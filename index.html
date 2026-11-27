@@ -685,7 +685,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
   if(k==='assets')return assets;return null}};
 })();
 </script>
-<script src="src/xlcalc.js" defer></script>
+<script src="src/xlcalc.js?v=f23449a2" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
 </head>
