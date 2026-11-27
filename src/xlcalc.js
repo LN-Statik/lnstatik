@@ -3,7 +3,7 @@
    cez Microsoft Graph, Excel Online prepočíta a OneDrive vráti PDF – presne tlač Excelu.
    Vzorce ani šablóny nie sú v tomto repozitári. */
 (function(){
-const TPLS={etics:{file:'3_Template/Kotvenie ETICS steny.xlsx',man:'3_Template/Kotvenie ETICS steny.json',mod:'xl_etics',short:'Kotvenie ETICS – steny'}};
+const TPLS={etics:{file:'3_Template/Kotvenie ETICS steny.xlsx',man:'3_Template/Kotvenie ETICS steny.json',mod:'xl_etics',short:'Kotvenie ETICS steny'}};
 const WORK='4_LNStatik/3_Vypocty_rozpracovane';
 const XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const $=s=>document.querySelector(s);
