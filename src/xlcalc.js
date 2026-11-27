@@ -36,12 +36,12 @@ async function open(tid,opt={}){
   const manP=(async()=>{const mi=await AUTH.item(T.man);if(!mi)throw new Error('Chýba popis šablóny '+T.man);const m=await (await G(`/me/drive/items/${mi.id}/content`)).json();lsSet('man_'+tid,m);return m})();
   shell('Načítavam…');
   try{
-    X.man=cm||await manP;if(cm)manP.then(m=>{if(X&&JSON.stringify(m)!==JSON.stringify(cm)){X.man=m}}).catch(()=>{});
+    X.man=cm&&cm.inputs&&cm.inputs[0]&&'def' in cm.inputs[0]?cm:await manP;if(cm)manP.then(m=>{if(X&&JSON.stringify(m)!==JSON.stringify(cm)){X.man=m}}).catch(()=>{});
     shell();
     let f=null;
     if(opt.path){f=await AUTH.item(opt.path);if(!f)throw new Error('Súbor výpočtu sa nenašiel: '+opt.path);f.path=opt.path;X.proj=opt.proj||null;X.calcIdx=opt.calcIdx}
     else{const last=lsGet('work_'+tid);if(last&&last.path){f=await AUTH.item(last.path);if(f)f.path=last.path}}
-    if(!f)f=await newFile();
+    if(!f){defaults();renderSide();f=await newFile();X.file={id:f.id,path:f.path,name:f.name};renderSide();await X.tplShown;status('Nový výpočet – vyplň sivé polia');return}
     X.file={id:f.id,path:f.path,name:f.name};
     status('Načítavam tlač a hodnoty z Excelu…',false,true);
     const cached=await pdfCache(X.file.id);
@@ -52,7 +52,8 @@ async function open(tid,opt={}){
 }
 async function newFile(){
   status('Vytváram nový výpočet zo šablóny…');
-  const t=await AUTH.item(X.T.file);if(!t)throw new Error('Šablóna sa nenašla: '+X.T.file);
+  const t=await AUTH.item(X.T.file);if(!t)throw new Error('Šablóna sa nenašla: '+X.T.file);X.tplId=t.id;
+  X.tplShown=tplPdf().catch(e=>console.warn(e));   // tlač šablóny sa zobrazí, kým sa súbor kopíruje
   const blob=await (await G(`/me/drive/items/${t.id}/content`)).blob();
   await AUTH.mkdir(WORK);
   const name=`${X.man.short} ${stamp()}.xlsx`,path=`${WORK}/${name}`;
@@ -60,9 +61,12 @@ async function newFile(){
   if(!f||!f.id){await new Promise(r=>setTimeout(r,800));f=await AUTH.item(path)}
   if(!f||!f.id)throw new Error('Nový súbor výpočtu sa nepodarilo vytvoriť');
   lsSet('work_'+X.tid,{path});f.path=path;
-  // PDF = len výpočtový hárok
-  for(const h of X.man.hide||[])await G(`/me/drive/items/${f.id}/workbook/worksheets/${encodeURIComponent(h)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({visibility:'Hidden'})});
   return f}
+// nový výpočet: hodnoty a tlač sú zo šablóny (tlač prázdnej šablóny sa pamätá) – nič netreba čítať z Excelu
+function defaults(){X.vals={};X.res={};X.man.inputs.forEach(f=>X.vals[f.n]=f.def??'');X.man.header.forEach(f=>X.vals[f.n]='');X.man.zones.forEach(z=>X.vals[z.volba]='')}
+async function tplPdf(){
+  const id=X.tplId;const c=await pdfCache('tpl:'+id,id);if(c)return showPdf(c.blob);
+  const r=await G(`/me/drive/items/${id}/content?format=pdf`);if(!r.ok)throw new Error('PDF šablóny '+r.status);const b=await r.blob();await showPdf(b);pdfCacheSet('tpl:'+id,b,id)}
 function close(){const d=$('#xlc');if(d)d.remove();document.body.style.overflow='';if(X&&X.pdfUrl)URL.revokeObjectURL(X.pdfUrl);X=null}
 
 // ---------- čítanie / zápis ----------
@@ -129,8 +133,8 @@ const IDBX={p:null,db(){return this.p||(this.p=new Promise((ok,er)=>{const r=ind
   async get(k){const d=await this.db();return new Promise(ok=>{const q=d.transaction('pdf').objectStore('pdf').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})},
   async set(k,v){const d=await this.db();d.transaction('pdf','readwrite').objectStore('pdf').put(v,k)}};
 async function etag(id){const r=await G(`/me/drive/items/${id}?$select=eTag`);return r.ok?(await r.json()).eTag:null}
-async function pdfCache(id){try{const [c,e]=await Promise.all([IDBX.get(id),etag(id)]);return c&&e&&c.etag===e?c:null}catch(x){return null}}
-async function pdfCacheSet(id,blob){try{const e=await etag(id);if(e)await IDBX.set(id,{etag:e,blob})}catch(x){}}
+async function pdfCache(key,id){try{const [c,e]=await Promise.all([IDBX.get(key),etag(id||key)]);return c&&e&&c.etag===e?c:null}catch(x){return null}}
+async function pdfCacheSet(key,blob,id){try{const e=await etag(id||key);if(e)await IDBX.set(key,{etag:e,blob})}catch(x){}}
 // poloha vstupných buniek: riadok podľa textu popisu v PDF, stĺpce podľa šírok stĺpcov Excelu
 function layout(){
   const M=X.man,cols=Object.keys(M.cols),cum={};let acc=0;cols.forEach(c=>{cum[c]=acc;acc+=M.cols[c]});cum._end=acc;
@@ -180,7 +184,7 @@ function shell(msg){
   $('#xlc-new').onclick=async()=>{if(!X||X.busy)return;
     if(!await ask('Nový výpočet','Otvorí sa prázdny výpočet zo šablóny. Rozpracovaný výpočet ostane uložený v OneDrive – v priečinku rozpracovaných výpočtov.','Začať nový výpočet'))return;
     X.proj=null;X.calcIdx=null;
-    try{clearTimeout(tmr);X.pend={};const f=await newFile();X.file={id:f.id,path:f.path,name:f.name};X.vals={};X.res={};await readAll();renderSide();await refreshPdf()}catch(e){status('Chyba: '+e.message,true)}};
+    try{clearTimeout(tmr);X.pend={};status('Vytváram nový výpočet…',false,true);defaults();renderSide();const f=await newFile();X.file={id:f.id,path:f.path,name:f.name};renderSide();await X.tplShown;status('Nový výpočet – vyplň sivé polia')}catch(e){status('Chyba: '+e.message,true)}};
   $('#xlc-dl').onclick=()=>{if(!X||!X.pdfBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(X.pdfBlob);a.download=pdfName();a.click()};
   $('#xlc-open').onclick=()=>{if(!X||!X.pdfBlob)return;window.open(URL.createObjectURL(X.pdfBlob),'_blank')};
   $('#xlc-save').onclick=saveDlg;
