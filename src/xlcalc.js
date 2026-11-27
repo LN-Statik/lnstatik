@@ -83,15 +83,20 @@ async function readRes(sid){
   X.res.h=X.vals.h}
 function setVal(n,v){X.pend[n]=v;X.vals[n]=v;renderSide();overlay();schedule()}
 let tmr=null;
-function schedule(){clearTimeout(tmr);status('Zmena čaká na prepočet…');tmr=setTimeout(recalc,900)}
+// relácia Excelu sa otvára už pri kliknutí do poľa, aby prepočet nečakal na jej vytvorenie
+function ses(){if(X.sesP&&Date.now()-X.sesT<240000)return X.sesP;X.sesT=Date.now();
+  X.sesP=(async()=>(await J(await G(`/me/drive/items/${X.file.id}/workbook/createSession`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persistChanges:true})}))).id)();
+  X.sesP.catch(()=>{X.sesP=null});return X.sesP}
+const warm=()=>{if(X&&X.file&&!X.busy)ses()};
+function schedule(){clearTimeout(tmr);status('Zmena čaká na prepočet…');warm();tmr=setTimeout(recalc,600)}
 async function recalc(){
   if(!X||!Object.keys(X.pend).length)return;
   if(X.busy){X.again=true;return}
   X.busy=true;const T0=performance.now();const P=X.pend;X.pend={};
   try{
     status('Prepočítavam v Exceli…',false,true);
-    const ses=await J(await G(`/me/drive/items/${X.file.id}/workbook/createSession`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persistChanges:true})}));
-    const H={'workbook-session-id':ses.id};
+    const sid=await ses();X.sesP=null;
+    const H={'workbook-session-id':sid};
     const reqs=Object.entries(P).map(([n,v])=>{const f=allFields().find(x=>x.n===n)||{};
       if(v===''||v==null)return {method:'POST',url:rel(nmU(X.file.id,n))+'/clear',headers:H,body:{applyTo:'Contents'}};
       let val=v;if(f.kind==='num'||(f.kind==='list'&&typeof v==='number')){const x=Number(String(v).replace(',','.'));if(!isNaN(x))val=x}
@@ -99,7 +104,7 @@ async function recalc(){
     const rs=await batch(reqs,true);
     const bad=rs.find(r=>!r||r.status>=300);if(bad)throw new Error('Zápis do Excelu zlyhal ('+(bad&&bad.status)+')');
     // ak sa zmenila krajina, mohla sa zmeniť ponuka oblastí
-    await readRes(ses.id);
+    await readRes(sid);
     await G(`/me/drive/items/${X.file.id}/workbook/closeSession`,{method:'POST',headers:H});
     renderSide();
     await refreshPdf(T0);
@@ -163,7 +168,7 @@ function overlay(){
       else h=`<input class="x-ed" style="${pos}" data-n="${f.n}" value="${esc(fmtShow(f,X.vals[f.n]))}" inputmode="decimal">`;
     }else h=`<button class="x-cell${pend?' x-pend':''}${empty&&f.req?' x-miss':''}" style="${pos}" data-n="${f.n}" title="${esc(f.label)}">${pend?`<span>${esc(fmtShow(f,X.vals[f.n]))}</span>`:''}</button>`;
     c.p.ov.insertAdjacentHTML('beforeend',h)}
-  document.querySelectorAll('#xlc .x-cell').forEach(b=>b.onclick=()=>{X.act=b.dataset.n;overlay();const e=document.querySelector('#xlc .x-ed');if(e){e.focus();if(e.select)e.select()}});
+  document.querySelectorAll('#xlc .x-cell').forEach(b=>b.onclick=()=>{warm();X.act=b.dataset.n;overlay();const e=document.querySelector('#xlc .x-ed');if(e){e.focus();if(e.select)e.select()}});
   const e=document.querySelector('#xlc .x-ed');if(e){const n=e.dataset.n,f=X.man.inputs.find(x=>x.n===n);
     const commit=()=>{if(X.act!==n)return;X.act=null;let v=e.value.trim();if(f.kind==='num'&&v!==''){const x=Number(v.replace(',','.'));if(isNaN(x)){toast('Zadaj číslo');overlay();return}v=x}
       if(String(v)!==String(X.vals[n]??''))setVal(n,v);else overlay()};
@@ -216,6 +221,7 @@ function renderSide(){
     ${M.header.map(f=>`<label><span>${esc(f.label)}</span>${f.opts?`<select data-h="${f.n}" class="${f.req&&!V[f.n]?'x-miss':''}"><option value=""></option>${f.opts.map(o=>`<option${o===V[f.n]?' selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input data-h="${f.n}" value="${esc(V[f.n]??'')}" class="${f.req&&!V[f.n]?'x-miss':''}">`}</label>`).join('')}
   </section>
   <section class="x-ft"><div class="x-dim">Súbor: ${esc(X.file?X.file.path||X.file.name:'')}</div><div class="x-dim">Sivé polia v tlači sa dajú meniť – klikni do nich. Všetko ostatné počíta tvoj Excel.</div></section>`;
+  s.querySelectorAll('select,input').forEach(e=>e.addEventListener('focus',warm));
   s.querySelectorAll('[data-v]').forEach(e=>e.onchange=()=>setVal(e.dataset.v,e.value===''?'':Number(e.value)));
   s.querySelectorAll('[data-h]').forEach(e=>{const n=e.dataset.h;const go=()=>{const v=e.value.trim();if(v!==String(V[n]??''))setVal(n,v)};if(e.tagName==='SELECT')e.onchange=go;else{e.onchange=go;e.onkeydown=ev=>{if(ev.key==='Enter')e.blur()}}});
 }
