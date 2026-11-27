@@ -90,6 +90,37 @@ tbody tr.click:hover td{background:#F7F8F7}
 .clist .cmain b{flex:none;font-size:14.5px;white-space:nowrap}
 .clist .cmain span{margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .clist .cnorm{font-size:11.5px;padding:2px 9px;justify-self:end;max-width:168px;overflow:hidden;text-overflow:ellipsis}.cxl{justify-self:end}.clist .carr{font-size:18px}
+.ccat{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0;margin:-8px 0 0;min-height:70vh}
+.ctree{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 10px;align-self:start;position:sticky;top:12px;display:flex;flex-direction:column;gap:2px}
+.cth{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8A8B8F;padding:0 10px 8px}.cth.cemp{border-top:1px solid var(--line2);margin-top:10px;padding-top:14px}
+.ctm{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:6px;font-size:14px;font-weight:600}
+.ctm:hover{background:var(--line2)}.ctm.on{background:#FBEDEB;color:#9E2E22}
+.cb{flex:0 0 22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#1C1D1F;color:#fff}.cb.on{background:#C0392B}.cb.d{background:#F3F3F1;color:#B0B0AC}
+.cn1{flex:1;text-align:left}.cct{font-size:11px;font-weight:600;min-width:20px;text-align:center;padding:2px 6px;border-radius:10px;background:#F0F0ED;color:#6A6B70}
+.cchev{flex:0 0 14px;width:14px;height:14px;fill:none;stroke:#8A8B8F;stroke-width:2;transition:transform .15s}.cchev.o{transform:rotate(90deg)}
+.ctg{position:relative;margin:2px 0 8px 21px;padding-left:12px;display:flex;flex-direction:column;gap:1px;border-left:1px solid var(--line)}
+.ctgi{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;border-radius:6px;font-size:13.5px;color:#33343A}
+.ctgi i{position:relative;left:-16px;margin-right:-10px;flex:0 0 7px;height:7px;border-radius:4px;background:#fff;border:1px solid #BDBDB8;box-sizing:border-box}
+.ctgi span{flex:1}.ctgi em{font-style:normal;font-size:12px;color:#8A8B8F}.ctgi:hover{background:var(--line2)}
+.ctgi.on{background:#FBEDEB;color:#9E2E22;font-weight:600}.ctgi.on i{background:#C0392B;border-color:#C0392B}
+.cte{display:flex;align-items:center;gap:10px;padding:6px 10px;font-size:14px;color:#9A9B9F}.cte small{font-size:11.5px}
+.ctdb{all:unset;cursor:pointer;margin-top:14px;padding:10px;border-top:1px solid var(--line2);font-size:13px;color:#6A6B70}.ctdb:hover{color:#C0392B}
+.cmn{padding:0 0 40px 26px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.cmh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}.cmh h1{margin:0;font-size:26px}
+.csr{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 10px;height:36px;flex:0 1 320px}
+.csr svg{width:16px;height:16px;fill:none;stroke:#8A8B8F;stroke-width:1.8;flex:none}.csr input{all:unset;flex:1;font-size:14px;min-width:0}
+.cchips{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.cchips .dim{font-size:13px;margin-right:2px}
+.cchips button{all:unset;cursor:pointer;font-size:13px;padding:4px 12px;border:1px solid #CFCFCA;background:var(--surface);border-radius:999px}
+.cchips button:hover{border-color:#8A8B8F}.cchips button.on{background:#C0392B;border-color:#C0392B;color:#fff}
+.ctiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.ctile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s,border-color .15s}
+.ctile:hover{border-color:#B9BBBE;box-shadow:0 4px 14px rgba(20,25,30,.08)}.ctile:focus-visible{outline:2px solid #C0392B;outline-offset:2px}
+.csk{position:relative;height:118px;display:flex;align-items:center;justify-content:center;background:#FBFBFA;border-bottom:1px solid var(--line2)}.csk svg{width:190px;height:96px}
+.csk .cxl{position:absolute;top:8px;right:8px;background:#fff}
+.cti{padding:11px 14px 13px;display:flex;flex-direction:column;gap:6px}.cco{font-size:11.5px;font-weight:600;color:#C0392B}.cti b{font-size:15px;line-height:1.3}
+.ctgs{display:flex;flex-wrap:wrap;gap:5px}.ctgs i{display:inline-block;font-style:normal;font-size:11.5px;padding:2px 7px;background:#F0F0ED;color:#33343A;border-radius:4px}
+.crec2{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px}.crec2 h3{margin:0 0 4px;font-size:15px}
+@media(max-width:860px){.ccat{grid-template-columns:1fr}.ctree{position:static}.cmn{padding:16px 0 30px}}
 .cxl{font-size:11px;font-weight:600;color:#1D6F42;border:1px solid #9CC8AE;border-radius:4px;padding:1px 6px}
 .cgrp{margin-bottom:14px}.cgh{margin:0 0 6px 2px}
 @media(max-width:700px){.clist .crow{grid-template-columns:30px minmax(0,1fr) auto 12px}.clist .crow>span:nth-child(3):empty{display:none}.clist .cmain{display:block}.clist .cmain span{display:block}.clist .cnorm{display:none}}
@@ -1402,16 +1433,39 @@ const CMATS=['Drevo','Oceľ','Betón','Murivo','ETICS','Zaťaženia'];
 const CMOD_N={xl_etics:'Kotvenie ETICS steny',lat:'Latovanie a debnenie',joh:'Johansen',nosnik:'Prostý nosník',strmen:'Trámový strmeň',tram:'Drevený trám'};
 const CICO={etics:`<svg viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="2" fill="#F6EFE3" stroke="#CDB48A"/><path d="M10 15h28M10 24h28M10 33h28M19 15v9M33 15v9M12 24v9M26 24v9" stroke="#4E555D" stroke-width="1.4"/>${[[19,15],[33,15],[12,24],[26,24],[19,33],[33,33],[14,19.5],[26,19.5],[19,28.5],[33,28.5]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6" fill="#fff" stroke="#C0392B" stroke-width="1.1"/>`).join('')}</svg>`,lat:`<svg viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="2" fill="#F6EFE3" stroke="#CDB48A"/><path d="M8 36 L40 14" stroke="#4E555D" stroke-width="2"/>${[0,1,2,3].map(i=>`<rect x="${11+i*7.5}" y="${29-i*5.2}" width="5" height="4" fill="#EADCC6" stroke="#8A6A3E" transform="rotate(-34 ${13+i*7.5} ${31-i*5.2})"/>`).join('')}</svg>`,joh:`<svg viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="2" fill="#F6EFE3" stroke="#CDB48A"/><rect x="8" y="14" width="32" height="9" fill="#EADCC6" stroke="#8A6A3E"/><rect x="8" y="25" width="32" height="9" fill="#EADCC6" stroke="#8A6A3E"/><path d="M24 11 V37" stroke="#3E4A56" stroke-width="2.4"/><path d="M20 11 h8" stroke="#3E4A56" stroke-width="2.4"/></svg>`,nosnik:`<svg viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="2" fill="#F6EFE3" stroke="#CDB48A"/><path d="M9 17 H39" stroke="#C0762A" stroke-width="1.4"/><path d="M12 13 v3 M18 13 v3 M24 13 v3 M30 13 v3 M36 13 v3" stroke="#C0762A" stroke-width="1.2"/><rect x="9" y="19" width="30" height="6" fill="#EADCC6" stroke="#4E555D"/><path d="M9 25 l-3 5 h6 z M39 25 l-3 5 h6 z" fill="#fff" stroke="#4E555D"/><path d="M9 33 Q24 38 39 33" fill="none" stroke="#9AA0A8" stroke-dasharray="2 2"/></svg>`,strmen:`<svg viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="2" fill="#F6EFE3" stroke="#CDB48A"/><rect x="12" y="14" width="7" height="22" rx="1.5" fill="#D5D9DD" stroke="#4E555D"/><rect x="29" y="14" width="7" height="22" rx="1.5" fill="#D5D9DD" stroke="#4E555D"/><rect x="19" y="18" width="10" height="17" fill="#EADCC6" stroke="#4E555D"/><path d="M19 35 h10" stroke="#4E555D" stroke-width="2"/>${[17,22,27,32].map(y=>`<circle cx="15.5" cy="${y}" r="1.1" fill="#1F2328"/><circle cx="32.5" cy="${y}" r="1.1" fill="#1F2328"/>`).join('')}</svg>`};
 function vCalcs(){if(S.calc&&S.calc.startsWith('xl_')){const t=S.calc.slice(3);S.calc=null;setTimeout(()=>window.XLC?XLC.start(t):toast('Modul sa načítava, skús znova'))}if(S.calc&&S.calc.startsWith('joh_')){const t=S.calc.slice(4);S.dIn=S.dIn||{};const I=dIn('joh');I.typ=t;I.f='';S.calc='joh'}if(S.calc==='strmen')return vStrmen();if(DOCMODS.includes(S.calc))return vDoc(S.calc);if(S.calc==='db'){S.calc=null;S.view='databaza';return vCalcDb()}
-  const q=(S.cQ||'').toLowerCase(),F=S.cF||'';
-  const mods=CMODS.filter(m=>(!F||m.mat===F)&&(!q||[m.n,m.d,m.cat,m.mat,m.norm].join(' ').toLowerCase().includes(q)));
+  return vCat()}
+// ===== Katalóg výpočtov: strom materiál › skupina, štítky, dlaždice so skicou =====
+const CTREE=[{id:'Drevo',b:'D',norm:'STN EN 1995-1-1'},{id:'ETICS',b:'E',norm:'STN 73 2902'},{id:'Oceľ',b:'O',norm:'STN EN 1993'},{id:'Betón',b:'B',norm:'STN EN 1992'},{id:'Murivo',b:'M',norm:'STN EN 1996'},{id:'Zaťaženia',b:'Z',norm:'STN EN 1990, 1991'}];
+const CTAGS={lat:['ohyb','priehyb','sneh','vietor'],joh_klinec:['strih','vzdialenosti'],joh_svornik:['strih','vzdialenosti'],joh_sponka:['strih','vzdialenosti'],joh_skrutka:['strih','vytiahnutie'],nosnik:['ohyb','šmyk','priehyb'],strmen:['strih','databáza'],xl_etics:['vietor','vytiahnutie','hmoždinky']};
+const CSK={batten:'<path d="M20 85L100 20l80 65" stroke="#1C1D1F" stroke-width="5"/><path d="M40 76l-6-6M60 60l-6-6M80 44l-6-6M120 44l6-6M140 60l6-6M160 76l6-6" stroke="#C0392B" stroke-width="5"/>',
+ dowel:'<rect x="20" y="30" width="110" height="26" stroke="#1C1D1F" stroke-width="2"/><rect x="70" y="50" width="110" height="26" stroke="#1C1D1F" stroke-width="2" fill="#FBFBFA"/><path d="M85 22v62M105 22v62M125 22v62" stroke="#C0392B" stroke-width="3"/>',
+ beam:'<path d="M20 55h160" stroke="#1C1D1F" stroke-width="5"/><path d="M20 58l-10 16h20zM180 58l-10 16h20z" stroke="#1C1D1F" stroke-width="2"/><path d="M20 22h160M35 22v24M65 22v24M95 22v24M125 22v24M155 22v24" stroke="#C0392B" stroke-width="1.5"/><path d="M30 42l5 6 5-6M60 42l5 6 5-6M90 42l5 6 5-6M120 42l5 6 5-6M150 42l5 6 5-6" stroke="#C0392B" stroke-width="1.5"/><path d="M20 85q80 14 160 0" stroke="#8E8F94" stroke-dasharray="4 4"/>',
+ hanger:'<rect x="20" y="15" width="40" height="75" stroke="#1C1D1F" stroke-width="2"/><rect x="60" y="35" width="120" height="30" stroke="#1C1D1F" stroke-width="2"/><path d="M60 30h20v40H60" stroke="#C0392B" stroke-width="3"/><path d="M130 10v20M124 22l6 8 6-8" stroke="#C0392B" stroke-width="1.5"/>',
+ etics:'<rect x="60" y="10" width="80" height="80" stroke="#1C1D1F" stroke-width="2"/><path d="M60 50h80M100 10v80" stroke="#8E8F94"/>'+[[60,10],[100,10],[140,10],[80,30],[120,30],[60,50],[100,50],[140,50],[80,70],[120,70]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="#C0392B"/>`).join('')+'<path d="M14 35h30M36 29l8 6-8 6M14 60h30M36 54l8 6-8 6" stroke="#8E8F94" stroke-width="1.5"/>'};
+const CSKM={lat:'batten',joh:'dowel',nosnik:'beam',strmen:'hanger',etics:'etics'};
+function cCode(m){const b=(CTREE.find(t=>t.id===m.mat)||{}).b||'X';const g=m.cat.normalize('NFD').replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase();const same=CMODS.filter(x=>x.mat===m.mat&&x.cat===m.cat);return `${b}-${g}-${String(same.indexOf(m)+1).padStart(2,'0')}`}
+function vCat(){
+  const q=(S.cQ||'').toLowerCase().trim();if(!S.cM||!CTREE.some(t=>t.id===S.cM))S.cM='Drevo';S.cOpen=S.cOpen||{[S.cM]:true};
+  const hit=m=>!q||[m.n,m.d,m.cat,m.mat,m.norm,cCode(m),...(CTAGS[m.id]||[])].join(' ').toLowerCase().includes(q);
+  const scoped=CMODS.filter(m=>(q||(m.mat===S.cM&&(!S.cG||m.cat===S.cG)))&&hit(m));
+  const tags=[];scoped.forEach(m=>(CTAGS[m.id]||[]).forEach(t=>{if(!tags.includes(t))tags.push(t)}));if(S.cT&&!tags.includes(S.cT))S.cT=null;
+  const tiles=scoped.filter(m=>!S.cT||(CTAGS[m.id]||[]).includes(S.cT));
+  const full=CTREE.filter(t=>CMODS.some(m=>m.mat===t.id)),empty=CTREE.filter(t=>!CMODS.some(m=>m.mat===t.id));
   const recent=[];pList().forEach(p=>(p.calcs||[]).forEach((c,i)=>recent.push({p,c,i})));recent.sort((a,b)=>String(b.c.date).localeCompare(String(a.c.date)));
-  const groups={};mods.forEach(m=>{const k=m.mat+' · '+m.cat;(groups[k]=groups[k]||[]).push(m)});
-  return `<div class="head"><div><h1>Výpočty</h1><p class="lead">Rýchle kalkulačky a výpočtové moduly. Protokol sa dá uložiť ako PDF priamo do zákazky.</p></div><button class="btn" onclick="go('databaza')">Databáza materiálov a prostriedkov</button></div>
-  <div class="cfil"><div class="seg">${[['','Všetko'],...CMATS.map(m=>[m,m])].map(([k,n])=>{const c=CMODS.filter(m=>!k||m.mat===k).length;return `<button class="${F===k?'on':''}" onclick="S.cF='${k}';render()">${n}${c?` <span class="cn">${c}</span>`:''}</button>`}).join('')}</div>
-   <input id="cq" type="search" placeholder="Hľadať výpočet…" value="${esc(S.cQ||'')}" oninput="S.cQ=this.value;const p=this.selectionStart;render();const i=$('#cq');i.focus();i.setSelectionRange(p,p)"></div>
-  <div class="clay"><div>${Object.keys(groups).length?Object.entries(groups).map(([g,ms])=>`<div class="cgrp"><div class="cgh">${esc(g)}</div><div class="clist">${ms.map(m=>`<button class="crow" onclick="S.calc='${m.id}';S.sIn=null;render()"><span class="cico">${CICO[m.ico]||''}</span><span class="cmain"><b>${esc(m.n)}</b></span>${m.xl?'<span class="cxl">Excel</span>':'<span></span>'}<span class="cnorm">${esc(m.norm)}</span><span class="carr">›</span></button>`).join('')}</div></div>`).join('')
-   :`<div class="panel dim">${F&&!CMODS.some(m=>m.mat===F)?`Pre ${esc(F.toLowerCase())} zatiaľ nie sú žiadne výpočty.`:'Nič sa nenašlo.'}</div>`}</div>
-   <div class="panel crec"><h3>Naposledy uložené výpočty</h3>${recent.length?recent.slice(0,8).map(r=>`<button class="crr" onclick="pOpenCalc('${r.p.id}',${r.i})"><b>${esc(r.c.name)}</b><span>${esc(CMOD_N[r.c.mod]||r.c.mod)} · ${esc(r.p.no)} · ${esc(fd(r.c.date))}</span>${r.c.u||!String(r.c.mod).startsWith('xl_')?`<span class="tag ${r.c.u<=1?'ok':'bad'}">${Math.round(r.c.u*100)} %</span>`:''}</button>`).join(''):'<p class="dim">Zatiaľ žiadne. Výpočet uložený do zákazky sa objaví tu.</p>'}</div></div>`}
+  const T=CTREE.find(t=>t.id===S.cM);
+  return `<div class="ccat"><nav class="ctree" aria-label="Materiály"><div class="cth">Materiál</div>
+   ${full.map(t=>{const open=!!S.cOpen[t.id],sel=!q&&S.cM===t.id,groups=[...new Set(CMODS.filter(m=>m.mat===t.id).map(m=>m.cat))];
+     return `<button class="ctm${sel?' on':''}" aria-expanded="${open}" onclick="cPickM('${t.id}')"><span class="cb${sel?' on':''}">${t.b}</span><span class="cn1">${esc(t.id)}</span><span class="cct">${CMODS.filter(m=>m.mat===t.id).length}</span><svg class="cchev${open?' o':''}" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+     ${open?`<div class="ctg"><button class="ctgi${sel&&!S.cG?' on':''}" onclick="S.cM='${t.id}';S.cG=null;S.cT=null;S.cQ='';render()"><i></i>Všetky</button>${groups.map(g=>`<button class="ctgi${sel&&S.cG===g?' on':''}" onclick="S.cM='${t.id}';S.cG='${g}';S.cT=null;S.cQ='';render()"><i></i><span>${esc(g)}</span><em>${CMODS.filter(m=>m.mat===t.id&&m.cat===g).length}</em></button>`).join('')}</div>`:''}`}).join('')}
+   ${empty.length?`<div class="cth cemp">Zatiaľ prázdne</div>${empty.map(t=>`<div class="cte"><span class="cb d">${t.b}</span><span class="cn1">${esc(t.id)}</span><small>${esc(t.norm.replace('STN ',''))}</small></div>`).join('')}`:''}
+   <button class="ctdb" onclick="go('databaza')">Databáza materiálov a prostriedkov ›</button></nav>
+  <div class="cmn"><div class="cmh"><h1>${q?`Hľadanie: „${esc(S.cQ)}“`:esc(T.id+(S.cG?' › '+S.cG:''))}</h1><span class="dim">${q?tiles.length+' výsledkov':esc(T.norm)}</span>
+    <label class="csr"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="cq" type="search" placeholder="Hľadaj výpočet, kód alebo normu" value="${esc(S.cQ||'')}" oninput="S.cQ=this.value;S.cT=null;const p=this.selectionStart;render();const i=$('#cq');i.focus();i.setSelectionRange(p,p)"></label></div>
+   ${tags.length?`<div class="cchips"><span class="dim">Posudzuje:</span>${tags.map(t=>`<button class="${S.cT===t?'on':''}" onclick="S.cT=S.cT==='${t}'?null:'${t}';render()">${esc(t)}</button>`).join('')}</div>`:''}
+   ${tiles.length?`<div class="ctiles">${tiles.map(m=>`<button class="ctile" onclick="S.calc='${m.id}';S.sIn=null;render()"><div class="csk"><svg viewBox="0 0 200 100" fill="none">${CSK[CSKM[m.ico]]||''}</svg>${m.xl?'<span class="cxl">Excel</span>':''}</div><div class="cti"><span class="cco">${cCode(m)} · ${esc(m.norm)}</span><b>${esc(m.n)}</b><span class="ctgs">${(CTAGS[m.id]||[]).map(t=>`<i>${esc(t)}</i>`).join('')}</span></div></button>`).join('')}</div>`:`<p class="dim">Nič sa nenašlo. Skús iné slovo alebo zruš štítok.</p>`}
+   <div class="crec2"><h3>Naposledy uložené výpočty</h3>${recent.length?recent.slice(0,6).map(r=>`<button class="crr" onclick="pOpenCalc('${r.p.id}',${r.i})"><b>${esc(r.c.name)}</b><span>${esc(CMOD_N[r.c.mod]||r.c.mod)} · ${esc(r.p.no)} · ${esc(fd(r.c.date))}</span>${r.c.u||!String(r.c.mod).startsWith('xl_')?`<span class="tag ${r.c.u<=1?'ok':'bad'}">${Math.round(r.c.u*100)} %</span>`:''}</button>`).join(''):'<p class="dim">Zatiaľ žiadne. Výpočet uložený do zákazky sa objaví tu.</p>'}</div>
+  </div></div>`}
+function cPickM(id){const open=!!(S.cOpen||{})[id];S.cOpen={...(S.cOpen||{}),[id]:!(open&&S.cM===id)};S.cM=id;S.cG=null;S.cT=null;S.cQ='';render()}
 function sInp(){if(!S.sIn)S.sIn={...SI0,vyp:(settings().biz||{}).name||''};return S.sIn}
 // ===== strmeň – postup výpočtu (spoločný pre obrazovku aj protokol) =====
 const n2=(x,d=2)=>f2(x,d);
