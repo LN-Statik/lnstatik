@@ -31,19 +31,23 @@ async function open(tid,opt={}){
   close();css();
   X={tid,T,man:null,file:null,vals:{},pend:{},busy:false,again:false,pdf:null,pdfBlob:null,pages:[],act:null,res:{},err:''};
   const d=document.createElement('div');d.id='xlc';document.body.appendChild(d);document.body.style.overflow='hidden';
-  shell('Načítavam šablónu…');
+  lib().catch(()=>{});   // pdf.js sa načíta popri tom
+  const cm=lsGet('man_'+tid);
+  const manP=(async()=>{const mi=await AUTH.item(T.man);if(!mi)throw new Error('Chýba popis šablóny '+T.man);const m=await (await G(`/me/drive/items/${mi.id}/content`)).json();lsSet('man_'+tid,m);return m})();
+  shell('Načítavam…');
   try{
-    const mi=await AUTH.item(T.man);if(!mi)throw new Error('Chýba popis šablóny '+T.man);
-    X.man=await (await G(`/me/drive/items/${mi.id}/content`)).json();
+    X.man=cm||await manP;if(cm)manP.then(m=>{if(X&&JSON.stringify(m)!==JSON.stringify(cm)){X.man=m}}).catch(()=>{});
     shell();
     let f=null;
     if(opt.path){f=await AUTH.item(opt.path);if(!f)throw new Error('Súbor výpočtu sa nenašiel: '+opt.path);f.path=opt.path;X.proj=opt.proj||null;X.calcIdx=opt.calcIdx}
     else{const last=lsGet('work_'+tid);if(last&&last.path){f=await AUTH.item(last.path);if(f)f.path=last.path}}
     if(!f)f=await newFile();
     X.file={id:f.id,path:f.path,name:f.name};
-    status('Načítavam hodnoty z Excelu…');
-    await readAll();renderSide();
-    await refreshPdf();
+    status('Načítavam tlač a hodnoty z Excelu…',false,true);
+    const cached=await pdfCache(X.file.id);
+    if(cached)await showPdf(cached.blob).catch(()=>{});
+    await Promise.all([readAll().then(()=>{renderSide();overlay()}),cached?Promise.resolve():refreshPdf()]);
+    if(cached)status('Tlač z Excelu je aktuálna');
   }catch(e){console.error(e);status('Chyba: '+e.message,true)}
 }
 async function newFile(){
@@ -90,7 +94,6 @@ async function recalc(){
     const bad=rs.find(r=>!r||r.status>=300);if(bad)throw new Error('Zápis do Excelu zlyhal ('+(bad&&bad.status)+')');
     // ak sa zmenila krajina, mohla sa zmeniť ponuka oblastí
     await readRes(ses.id);
-    for(const h of X.man.hide||[])await G(`/me/drive/items/${X.file.id}/workbook/worksheets/${encodeURIComponent(h)}`,{method:'PATCH',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({visibility:'Hidden'})});
     await G(`/me/drive/items/${X.file.id}/workbook/closeSession`,{method:'POST',headers:H});
     renderSide();
     await refreshPdf(T0);
@@ -105,17 +108,27 @@ async function refreshPdf(T0){
   T0=T0||performance.now();status('Pripravujem tlač z Excelu…',false,true);
   let b=null;for(let a=0;a<6&&!b;a++){if(a)await new Promise(r=>setTimeout(r,2000));const r=await G(`/me/drive/items/${X.file.id}/content?format=pdf`);if(r.ok)b=await r.blob()}
   if(!b)throw new Error('OneDrive nevytvoril PDF');
+  await showPdf(b);pdfCacheSet(X.file.id,b);
+  status(`Tlač z Excelu je aktuálna · ${((performance.now()-T0)/1000).toFixed(1)} s`);
+}
+async function showPdf(b){
   X.pdfBlob=b;const L=await lib();const doc=await L.getDocument({data:await b.arrayBuffer()}).promise;
   const host=$('#xlc-pages');const keep=host.scrollTop;const frag=document.createDocumentFragment();const pages=[];
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});const dpr=Math.min(2.5,(window.devicePixelRatio||1)*1.6);
     const cv=document.createElement('canvas');const v2=pg.getViewport({scale:dpr*(Math.min(860,host.clientWidth-40)/vp.width)});cv.width=v2.width;cv.height=v2.height;
     await pg.render({canvasContext:cv.getContext('2d'),viewport:v2}).promise;
     const tc=await pg.getTextContent();
-    const wrap=document.createElement('div');wrap.className='pg';wrap.id='xlc-p'+i;wrap.appendChild(cv);const ov=document.createElement('div');ov.className='ov';wrap.appendChild(ov);frag.appendChild(wrap);
+    const wrap=document.createElement('div');wrap.className='x-pg';wrap.id='xlc-p'+i;wrap.appendChild(cv);const ov=document.createElement('div');ov.className='x-ov';wrap.appendChild(ov);frag.appendChild(wrap);
     pages.push({i,vp,items:tc.items.filter(t=>t.str&&t.str.trim()),ov})}
   host.innerHTML='';host.appendChild(frag);host.scrollTop=keep;X.pages=pages;layout();overlay();thumbs();
-  status(`Tlač z Excelu je aktuálna · ${((performance.now()-T0)/1000).toFixed(1)} s`);
 }
+// posledná tlač každého súboru sa pamätá v prehliadači (eTag = verzia súboru), otvorenie je potom okamžité
+const IDBX={p:null,db(){return this.p||(this.p=new Promise((ok,er)=>{const r=indexedDB.open('lns_xlc',1);r.onupgradeneeded=()=>r.result.createObjectStore('pdf');r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)}))},
+  async get(k){const d=await this.db();return new Promise(ok=>{const q=d.transaction('pdf').objectStore('pdf').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})},
+  async set(k,v){const d=await this.db();d.transaction('pdf','readwrite').objectStore('pdf').put(v,k)}};
+async function etag(id){const r=await G(`/me/drive/items/${id}?$select=eTag`);return r.ok?(await r.json()).eTag:null}
+async function pdfCache(id){try{const [c,e]=await Promise.all([IDBX.get(id),etag(id)]);return c&&e&&c.etag===e?c:null}catch(x){return null}}
+async function pdfCacheSet(id,blob){try{const e=await etag(id);if(e)await IDBX.set(id,{etag:e,blob})}catch(x){}}
 // poloha vstupných buniek: riadok podľa textu popisu v PDF, stĺpce podľa šírok stĺpcov Excelu
 function layout(){
   const M=X.man,cols=Object.keys(M.cols),cum={};let acc=0;cols.forEach(c=>{cum[c]=acc;acc+=M.cols[c]});cum._end=acc;
@@ -140,27 +153,27 @@ function overlay(){
   for(const c of X.cells){const f=c.f,pos=`left:${c.l}%;top:${c.t}%;width:${c.w}%;height:${c.h}%`;const pend=f.n in X.pend,empty=X.vals[f.n]===''||X.vals[f.n]==null;
     let h;
     if(X.act===f.n){
-      if(f.kind==='list')h=`<select class="ed" style="${pos}" data-n="${f.n}">${empty?'<option value=""></option>':''}${opts(f).map(o=>`<option${String(o)===String(X.vals[f.n])?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
-      else h=`<input class="ed" style="${pos}" data-n="${f.n}" value="${esc(fmtShow(f,X.vals[f.n]))}" inputmode="decimal">`;
-    }else h=`<button class="cell${pend?' pend':''}${empty&&f.req?' miss':''}" style="${pos}" data-n="${f.n}" title="${esc(f.label)}">${pend?`<span>${esc(fmtShow(f,X.vals[f.n]))}</span>`:''}</button>`;
+      if(f.kind==='list')h=`<select class="x-ed" style="${pos}" data-n="${f.n}">${empty?'<option value=""></option>':''}${opts(f).map(o=>`<option${String(o)===String(X.vals[f.n])?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+      else h=`<input class="x-ed" style="${pos}" data-n="${f.n}" value="${esc(fmtShow(f,X.vals[f.n]))}" inputmode="decimal">`;
+    }else h=`<button class="x-cell${pend?' x-pend':''}${empty&&f.req?' x-miss':''}" style="${pos}" data-n="${f.n}" title="${esc(f.label)}">${pend?`<span>${esc(fmtShow(f,X.vals[f.n]))}</span>`:''}</button>`;
     c.p.ov.insertAdjacentHTML('beforeend',h)}
-  document.querySelectorAll('#xlc .cell').forEach(b=>b.onclick=()=>{X.act=b.dataset.n;overlay();const e=document.querySelector('#xlc .ed');if(e){e.focus();if(e.select)e.select()}});
-  const e=document.querySelector('#xlc .ed');if(e){const n=e.dataset.n,f=X.man.inputs.find(x=>x.n===n);
+  document.querySelectorAll('#xlc .x-cell').forEach(b=>b.onclick=()=>{X.act=b.dataset.n;overlay();const e=document.querySelector('#xlc .x-ed');if(e){e.focus();if(e.select)e.select()}});
+  const e=document.querySelector('#xlc .x-ed');if(e){const n=e.dataset.n,f=X.man.inputs.find(x=>x.n===n);
     const commit=()=>{if(X.act!==n)return;X.act=null;let v=e.value.trim();if(f.kind==='num'&&v!==''){const x=Number(v.replace(',','.'));if(isNaN(x)){toast('Zadaj číslo');overlay();return}v=x}
       if(String(v)!==String(X.vals[n]??''))setVal(n,v);else overlay()};
     if(e.tagName==='SELECT')e.onchange=commit;e.onblur=commit;
     e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();commit();nextCell(n)}else if(ev.key==='Escape'){X.act=null;overlay()}else if(ev.key==='Tab'){ev.preventDefault();commit();nextCell(n,ev.shiftKey)}}}
 }
-function nextCell(n,back){const i=X.cells.findIndex(c=>c.f.n===n);const c=X.cells[i+(back?-1:1)];if(!c)return;X.act=c.f.n;overlay();const e=document.querySelector('#xlc .ed');if(e){e.focus();if(e.select)e.select();e.scrollIntoView({block:'nearest'})}}
+function nextCell(n,back){const i=X.cells.findIndex(c=>c.f.n===n);const c=X.cells[i+(back?-1:1)];if(!c)return;X.act=c.f.n;overlay();const e=document.querySelector('#xlc .x-ed');if(e){e.focus();if(e.select)e.select();e.scrollIntoView({block:'nearest'})}}
 function thumbs(){const t=$('#xlc-th');if(!t)return;t.innerHTML='';X.pages.forEach(P=>{const src=P.ov.previousSibling;const c=document.createElement('canvas');c.width=96;c.height=Math.round(96*src.height/src.width);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
   const a=document.createElement('button');a.appendChild(c);a.insertAdjacentHTML('beforeend',`<span>${P.i}</span>`);a.onclick=()=>$('#xlc-p'+P.i).scrollIntoView({behavior:'smooth',block:'start'});t.appendChild(a)})}
 
 // ---------- vzhľad ----------
 function shell(msg){
   const M=X.man;const d=$('#xlc');
-  d.innerHTML=`<header><button class="bk" id="xlc-back">‹ Výpočty</button><span class="tt">${esc(M?M.short:'Výpočet')}<small>${esc(M?M.norm:'')}</small></span><span class="st" id="xlc-st">${esc(msg||'')}</span><span class="sp"></span>
-    <button class="hb" id="xlc-new">+ Nový výpočet</button><button class="hb" id="xlc-open">Otvoriť PDF</button><button class="hb" id="xlc-save">Uložiť do zákazky</button><button class="hb pr" id="xlc-dl">Stiahnuť PDF</button></header>
-   <div class="bd"><nav id="xlc-th"></nav><div class="pages" id="xlc-pages"><div class="ph">Tlač z Excelu sa načítava…</div></div><aside id="xlc-side"></aside></div>`;
+  d.innerHTML=`<header><button class="x-bk" id="xlc-back">‹ Výpočty</button><span class="x-tt">${esc(M?M.short:'Výpočet')}<small>${esc(M?M.norm:'')}</small></span><span class="x-st" id="xlc-st">${esc(msg||'')}</span><span class="x-sp"></span>
+    <button class="x-hb" id="xlc-new">+ Nový výpočet</button><button class="x-hb" id="xlc-open">Otvoriť PDF</button><button class="x-hb" id="xlc-save">Uložiť do zákazky</button><button class="x-hb x-pr" id="xlc-dl">Stiahnuť PDF</button></header>
+   <div class="x-bd"><nav id="xlc-th"></nav><div class="x-pages" id="xlc-pages"><div class="x-ph">Tlač z Excelu sa načítava…</div></div><aside id="xlc-side"></aside></div>`;
   $('#xlc-back').onclick=()=>close();
   $('#xlc-new').onclick=async()=>{if(!X||X.busy)return;if(!confirm('Začať nový výpočet zo šablóny? Rozpracovaný výpočet ostane uložený v OneDrive.'))return;
     try{X.file=null;X.vals={};X.pend={};const f=await newFile();X.file={id:f.id,path:f.path,name:f.name};await readAll();renderSide();await refreshPdf()}catch(e){status('Chyba: '+e.message,true)}};
@@ -169,37 +182,37 @@ function shell(msg){
   $('#xlc-save').onclick=saveDlg;
 }
 function pdfName(){const v=X.vals;return `${X.man.short} ${[v.cislo,v.objekt].filter(Boolean).join(' ')||stamp()}.pdf`.replace(/[\\/:*?"<>|]/g,'-')}
-function status(t,err,spin){const s=$('#xlc-st');if(s){s.textContent=t;s.className='st'+(err?' err':'')+(spin?' spin':'')}}
+function status(t,err,spin){const s=$('#xlc-st');if(s){s.textContent=t;s.className='x-st'+(err?' x-err':'')+(spin?' x-spin':'')}}
 function renderSide(){
   const s=$('#xlc-side');if(!s||!X.man)return;const M=X.man,V=X.vals,R=X.res;
   const req=M.req.map(q=>({d:q.desc,ok:!(V[q.n]===''||V[q.n]==null)}));const okN=req.filter(x=>x.ok).length;
   const z2=Number(V.h)>15;
   s.innerHTML=`
-  <section><div class="sh"><b>Kontrola zadania</b><span class="${okN===req.length?'good':'bad'}">${okN} z ${req.length}</span></div>
-    <div class="bar"><i style="width:${req.length?okN/req.length*100:0}%" class="${okN===req.length?'g':''}"></i></div>
-    ${req.filter(x=>!x.ok).map(x=>`<div class="ck"><i></i>${esc(x.d)}</div>`).join('')||'<div class="dim">Všetky povinné údaje sú vyplnené.</div>'}
+  <section><div class="x-sh"><b>Kontrola zadania</b><span class="${okN===req.length?'x-good':'x-bad'}">${okN} z ${req.length}</span></div>
+    <div class="x-bar"><i style="width:${req.length?okN/req.length*100:0}%" class="${okN===req.length?'x-g':''}"></i></div>
+    ${req.filter(x=>!x.ok).map(x=>`<div class="x-ck"><i></i>${esc(x.d)}</div>`).join('')||'<div class="x-dim">Všetky povinné údaje sú vyplnené.</div>'}
   </section>
-  <section><div class="sh"><b>Výsledok</b><span class="${R[M.status.ok]==='Vyhovuje'?'good':R[M.status.ok]==='Nevyhovuje'?'bad':'dim'}">${esc(R[M.status.ok]||'–')}</span></div>
-    <table class="zt"><tr><th>Oblasť</th><th>n</th><th>η</th><th>Ručná voľba</th></tr>
-    ${M.zones.map(z=>{const off=z.cond&&!z2;const v=V[z.volba];return `<tr class="${off?'off':''}"><td><b>${z.z}</b></td><td>${off?'–':esc(R[z.auto]||'–')}</td><td class="${R[z.ok]==='Nevyhovuje'?'bad':''}">${off?'–':esc(R[z.eta]||'–')}</td>
+  <section><div class="x-sh"><b>Výsledok</b><span class="${R[M.status.ok]==='Vyhovuje'?'x-good':R[M.status.ok]==='Nevyhovuje'?'x-bad':'x-dim'}">${esc(R[M.status.ok]||'–')}</span></div>
+    <table class="x-zt"><tr><th>Oblasť</th><th>n</th><th>η</th><th>Ručná voľba</th></tr>
+    ${M.zones.map(z=>{const off=z.cond&&!z2;const v=V[z.volba];return `<tr class="${off?'x-off':''}"><td><b>${z.z}</b></td><td>${off?'–':esc(R[z.auto]||'–')}</td><td class="${R[z.ok]==='Nevyhovuje'?'x-bad':''}">${off?'–':esc(R[z.eta]||'–')}</td>
       <td><select data-v="${z.volba}" ${off?'disabled':''}><option value="">auto</option>${M.volba_opts.map(o=>`<option${String(o)===String(v)?' selected':''}>${o}</option>`).join('')}</select></td></tr>`}).join('')}</table>
-    <div class="dim">n v ks/m². Ručná voľba sa netlačí – len vyberie schému.</div>
+    <div class="x-dim">n v ks/m². Ručná voľba sa netlačí – len vyberie schému.</div>
   </section>
-  <section><div class="sh"><b>Údaje do hlavičky</b><span class="dim">netlačia sa samostatne</span></div>
-    ${M.header.map(f=>`<label><span>${esc(f.label)}</span>${f.opts?`<select data-h="${f.n}" class="${f.req&&!V[f.n]?'miss':''}"><option value=""></option>${f.opts.map(o=>`<option${o===V[f.n]?' selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input data-h="${f.n}" value="${esc(V[f.n]??'')}" class="${f.req&&!V[f.n]?'miss':''}">`}</label>`).join('')}
+  <section><div class="x-sh"><b>Údaje do hlavičky</b><span class="x-dim">netlačia sa samostatne</span></div>
+    ${M.header.map(f=>`<label><span>${esc(f.label)}</span>${f.opts?`<select data-h="${f.n}" class="${f.req&&!V[f.n]?'x-miss':''}"><option value=""></option>${f.opts.map(o=>`<option${o===V[f.n]?' selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input data-h="${f.n}" value="${esc(V[f.n]??'')}" class="${f.req&&!V[f.n]?'x-miss':''}">`}</label>`).join('')}
   </section>
-  <section class="ft"><div class="dim">Súbor: ${esc(X.file?X.file.path||X.file.name:'')}</div><div class="dim">Sivé polia v tlači sa dajú meniť – klikni do nich. Všetko ostatné počíta tvoj Excel.</div></section>`;
+  <section class="x-ft"><div class="x-dim">Súbor: ${esc(X.file?X.file.path||X.file.name:'')}</div><div class="x-dim">Sivé polia v tlači sa dajú meniť – klikni do nich. Všetko ostatné počíta tvoj Excel.</div></section>`;
   s.querySelectorAll('[data-v]').forEach(e=>e.onchange=()=>setVal(e.dataset.v,e.value===''?'':Number(e.value)));
   s.querySelectorAll('[data-h]').forEach(e=>{const n=e.dataset.h;const go=()=>{const v=e.value.trim();if(v!==String(V[n]??''))setVal(n,v)};if(e.tagName==='SELECT')e.onchange=go;else{e.onchange=go;e.onkeydown=ev=>{if(ev.key==='Enter')e.blur()}}});
 }
 async function saveDlg(){
   if(!X||!X.pdfBlob)return;if(Object.keys(X.pend).length||X.busy){toast('Počkaj na dokončenie prepočtu');return}
   const ps=(typeof pList==='function'?pList():[]).filter(p=>!['zamietnuta','fakturovana'].includes(p.status)).sort((a,b)=>String(b.no).localeCompare(String(a.no)));
-  const d=document.createElement('div');d.className='dlg';
-  d.innerHTML=`<div class="box"><b>Uložiť do zákazky</b><select id="xlc-pj">${ps.map(p=>`<option value="${p.id}"${p.id===X.proj?' selected':''}>${esc(p.no)} – ${esc(p.name||p.place||p.client||'')}</option>`).join('')}</select>
+  const d=document.createElement('div');d.className='x-dlg';
+  d.innerHTML=`<div class="x-box"><b>Uložiť do zákazky</b><select id="xlc-pj">${ps.map(p=>`<option value="${p.id}"${p.id===X.proj?' selected':''}>${esc(p.no)} – ${esc(p.name||p.place||p.client||'')}</option>`).join('')}</select>
     <label><span>Názov výpočtu</span><input id="xlc-nm" value="${esc(X.vals.objekt||X.man.short)}"></label>
-    <div class="dim">Do priečinka zákazky (${esc(typeof P_CALC!=='undefined'?P_CALC:'Výpočty')}) sa uloží PDF aj Excel súbor výpočtu.</div>
-    <div class="row"><button class="hb" id="xlc-cn">Zrušiť</button><button class="hb pr" id="xlc-ok">Uložiť</button></div></div>`;
+    <div class="x-dim">Do priečinka zákazky (${esc(typeof P_CALC!=='undefined'?P_CALC:'Výpočty')}) sa uloží PDF aj Excel súbor výpočtu.</div>
+    <div class="x-row"><button class="x-hb" id="xlc-cn">Zrušiť</button><button class="x-hb x-pr" id="xlc-ok">Uložiť</button></div></div>`;
   $('#xlc').appendChild(d);$('#xlc-cn').onclick=()=>d.remove();
   $('#xlc-ok').onclick=async()=>{const id=$('#xlc-pj').value,nm=$('#xlc-nm').value.trim()||X.man.short;if(!id)return;$('#xlc-ok').disabled=true;
     try{const P={...S.items[id],id};await pMakeFolders(id,true);const dir=pFolder(P)+'/'+P_CALC;await AUTH.mkdir(dir);
@@ -214,43 +227,43 @@ async function saveDlg(){
 function css(){if($('#xlc-css'))return;const s=document.createElement('style');s.id='xlc-css';s.textContent=`
 #xlc{position:fixed;inset:0;z-index:900;background:#D9D9D6;color:#1C1D1F;font:14px/1.4 Geist,system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column}
 #xlc header{display:flex;align-items:center;gap:10px 14px;padding:8px 18px;background:#1C1D1F;color:#fff;flex-wrap:wrap}
-#xlc .bk{background:none;border:0;color:#A9AAAE;font:inherit;cursor:pointer;padding:6px 4px}#xlc .bk:hover{color:#fff}
-#xlc .tt{font-weight:600;font-size:15px}#xlc .tt small{font-weight:400;color:#8E8F94;margin-left:10px;font-size:12px}
-#xlc .st{font-size:12.5px;color:#A9AAAE}#xlc .st.err{color:#FF8A7A}#xlc .st.spin:before{content:'';display:inline-block;width:9px;height:9px;margin-right:7px;border:2px solid #6A6B70;border-top-color:#fff;border-radius:50%;animation:xlcs .8s linear infinite;vertical-align:-1px}
+#xlc .x-bk{background:none;border:0;color:#A9AAAE;font:inherit;cursor:pointer;padding:6px 4px}#xlc .x-bk:hover{color:#fff}
+#xlc .x-tt{font-weight:600;font-size:15px}#xlc .x-tt small{font-weight:400;color:#8E8F94;margin-left:10px;font-size:12px}
+#xlc .x-st{font-size:12.5px;color:#A9AAAE}#xlc .x-st.err{color:#FF8A7A}#xlc .x-st.spin:before{content:'';display:inline-block;width:9px;height:9px;margin-right:7px;border:2px solid #6A6B70;border-top-color:#fff;border-radius:50%;animation:xlcs .8s linear infinite;vertical-align:-1px}
 @keyframes xlcs{to{transform:rotate(360deg)}}
-#xlc .sp{flex:1}#xlc .hb{height:32px;padding:0 13px;border:1px solid #4A4B50;border-radius:5px;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-#xlc .hb:hover{border-color:#8E8F94}#xlc .hb.pr{background:#C0392B;border-color:#C0392B}#xlc .hb[disabled]{opacity:.5}
-#xlc .bd{flex:1;display:flex;min-height:0}
+#xlc .x-sp{flex:1}#xlc .x-hb{height:32px;padding:0 13px;border:1px solid #4A4B50;border-radius:5px;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#xlc .x-hb:hover{border-color:#8E8F94}#xlc .x-hb.pr{background:#C0392B;border-color:#C0392B}#xlc .x-hb[disabled]{opacity:.5}
+#xlc .x-bd{flex:1;display:flex;min-height:0}
 #xlc nav{flex:0 0 116px;overflow:auto;padding:18px 10px;display:flex;flex-direction:column;gap:12px;align-items:center}
 #xlc nav button{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:12px Geist,sans-serif;color:#4A4B50}
 #xlc nav canvas{box-shadow:0 1px 3px rgba(0,0,0,.25);background:#fff}
-#xlc .pages{flex:1;overflow:auto;padding:18px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:20px}
-#xlc .ph{margin-top:80px;color:#6A6B70}
-#xlc .pg{position:relative;width:min(860px,100%);background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}#xlc .pg canvas{width:100%;display:block}
-#xlc .ov{position:absolute;inset:0}
-#xlc .cell{all:unset;position:absolute;box-sizing:border-box;cursor:text;outline:1px dashed rgba(192,57,43,.45);outline-offset:-1px}
-#xlc .cell:hover{outline:2px solid #C0392B;background:rgba(192,57,43,.05)}
-#xlc .cell.miss{outline:1.5px solid rgba(192,57,43,.8)}
-#xlc .cell.pend{background:#FFF7D6;outline:1px solid #D9A400;display:flex;align-items:center;padding:0 6px;font-weight:700;font-size:12.5px;overflow:hidden;white-space:nowrap}
-#xlc .ed{position:absolute;box-sizing:border-box;border:2px solid #C0392B;background:#fff;font:700 13px Geist,sans-serif;padding:0 6px;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:2;min-height:22px}
+#xlc .x-pages{flex:1;overflow:auto;padding:18px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:20px}
+#xlc .x-ph{margin-top:80px;color:#6A6B70}
+#xlc .x-pg{position:relative;width:min(860px,100%);background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}#xlc .x-pg canvas{width:100%;display:block}
+#xlc .x-ov{position:absolute;inset:0}
+#xlc .x-cell{all:unset;position:absolute;box-sizing:border-box;cursor:text;outline:1px dashed rgba(192,57,43,.45);outline-offset:-1px}
+#xlc .x-cell:hover{outline:2px solid #C0392B;background:rgba(192,57,43,.05)}
+#xlc .x-cell.miss{outline:1.5px solid rgba(192,57,43,.8)}
+#xlc .x-cell.pend{background:#FFF7D6;outline:1px solid #D9A400;display:flex;align-items:center;padding:0 6px;font-weight:700;font-size:12.5px;overflow:hidden;white-space:nowrap}
+#xlc .x-ed{position:absolute;box-sizing:border-box;border:2px solid #C0392B;background:#fff;font:700 13px Geist,sans-serif;padding:0 6px;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:2;min-height:22px}
 #xlc aside{flex:0 0 320px;overflow:auto;padding:18px 18px 30px 0;display:flex;flex-direction:column;gap:14px}
 #xlc section{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:14px 16px;display:flex;flex-direction:column;gap:7px;font-size:13px}
-#xlc .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#xlc .sh b{font-size:13.5px}
-#xlc .good{color:#2F6B22;font-weight:600}#xlc .bad{color:#C0392B;font-weight:600}#xlc .dim{color:#6A6B70;font-size:12px}
-#xlc .bar{height:5px;background:#EDEDEA}#xlc .bar i{display:block;height:5px;background:#C0392B}#xlc .bar i.g{background:#2F6B22}
-#xlc .ck{display:flex;align-items:center;gap:8px;padding:2px 0;border-bottom:1px solid #F0F0ED}#xlc .ck i{width:7px;height:7px;border-radius:50%;background:#C0392B}
-#xlc .zt{width:100%;border-collapse:collapse}#xlc .zt th{font-weight:500;color:#6A6B70;font-size:12px;text-align:left;padding:2px 4px}#xlc .zt td{padding:3px 4px;border-top:1px solid #F0F0ED}
-#xlc .zt tr.off td{color:#A9AAAE}#xlc .zt select{width:72px}
+#xlc .x-sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#xlc .x-sh b{font-size:13.5px}
+#xlc .x-good{color:#2F6B22;font-weight:600}#xlc .x-bad{color:#C0392B;font-weight:600}#xlc .x-dim{color:#6A6B70;font-size:12px}
+#xlc .x-bar{height:5px;background:#EDEDEA}#xlc .x-bar i{display:block;height:5px;background:#C0392B}#xlc .x-bar i.g{background:#2F6B22}
+#xlc .x-ck{display:flex;align-items:center;gap:8px;padding:2px 0;border-bottom:1px solid #F0F0ED}#xlc .x-ck i{width:7px;height:7px;border-radius:50%;background:#C0392B}
+#xlc .x-zt{width:100%;border-collapse:collapse}#xlc .x-zt th{font-weight:500;color:#6A6B70;font-size:12px;text-align:left;padding:2px 4px}#xlc .x-zt td{padding:3px 4px;border-top:1px solid #F0F0ED}
+#xlc .x-zt tr.off td{color:#A9AAAE}#xlc .x-zt select{width:72px}
 #xlc label{display:flex;align-items:center;gap:8px}#xlc label span{flex:0 0 112px;color:#404040;font-style:italic}
 #xlc section input,#xlc section select{flex:1;min-width:0;height:26px;border:0;background:#F2F2F2;padding:0 6px;font:inherit;box-sizing:border-box}
-#xlc section .miss{background:#FBEFF3}#xlc section input:focus,#xlc section select:focus{outline:2px solid #C0392B;outline-offset:-1px}
-#xlc .ft{background:transparent;box-shadow:none;padding:0 4px}
-#xlc .dlg{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:5}
-#xlc .dlg .box{background:#fff;padding:20px;width:min(440px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-#xlc .dlg select,#xlc .dlg input{height:32px;border:1px solid #C9CDD2;padding:0 8px;font:inherit;flex:1}
-#xlc .dlg .row{display:flex;justify-content:flex-end;gap:8px}#xlc .dlg .hb{color:#1C1D1F;border-color:#C9CDD2}#xlc .dlg .hb.pr{color:#fff}
+#xlc section .x-miss{background:#FBEFF3}#xlc section input:focus,#xlc section select:focus{outline:2px solid #C0392B;outline-offset:-1px}
+#xlc .x-ft{background:transparent;box-shadow:none;padding:0 4px}
+#xlc .x-dlg{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:5}
+#xlc .x-dlg .x-box{background:#fff;padding:20px;width:min(440px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#xlc .x-dlg select,#xlc .x-dlg input{height:32px;border:1px solid #C9CDD2;padding:0 8px;font:inherit;flex:1}
+#xlc .x-dlg .x-row{display:flex;justify-content:flex-end;gap:8px}#xlc .x-dlg .x-hb{color:#1C1D1F;border-color:#C9CDD2}#xlc .x-dlg .x-hb.pr{color:#fff}
 @media(max-width:1100px){#xlc nav{display:none}}
-@media(max-width:820px){#xlc .bd{flex-direction:column;overflow:auto}#xlc .pages{overflow:visible}#xlc aside{flex:none;padding:0 14px 30px}}`;document.head.appendChild(s)}
+@media(max-width:820px){#xlc .x-bd{flex-direction:column;overflow:auto}#xlc .x-pages{overflow:visible}#xlc aside{flex:none;padding:0 14px 30px}}`;document.head.appendChild(s)}
 
 window.XLC={open,close,mods:TPLS};
 // priamy odkaz: app.lnstatik.sk/#xl/etics
