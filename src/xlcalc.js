@@ -336,7 +336,8 @@ function start(tid){
     ${rec.length?`<div class="x-rec"><div class="x-dim">Naposledy otvorené</div>${rec.map((r,i)=>`<button data-r="${i}"><b>${esc(r.name)}</b><span>${esc(r.proj||'rozpracované')} · ${esc(r.date)}</span></button>`).join('')}</div>`:''}`);
   d.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{lsSet('where',b.dataset.w);d.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x===b))});
   d.querySelector('#xs-cn').onclick=()=>d.close2();
-  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=rec[+b.dataset.r];d.close2();launch(r.web,null,r.dav)});
+  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const r=rec[+b.dataset.r];d.close2();if(r.dav||where()!=='desk'){launch(r.web,null,r.dav);return}
+    try{const f=await AUTH.item(r.path);const U=await urls(f.id);launch(U.webUrl,null,U.webDavUrl)}catch(e){toast('Súbor sa nenašiel')}});
   d.querySelector('#xs-nm').onkeydown=e=>{if(e.key==='Enter')d.querySelector('#xs-ok').click()};
   d.querySelector('#xs-ok').onclick=async()=>{const pid=d.querySelector('#xs-pj').value,nm=d.querySelector('#xs-nm').value.trim();
     const w=preWin('Pripravujem nový výpočet v Exceli…');const btn=d.querySelector('#xs-ok');btn.disabled=true;btn.textContent='Vytváram…';
