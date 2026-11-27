@@ -3,7 +3,7 @@
    cez Microsoft Graph, Excel Online prepočíta a OneDrive vráti PDF – presne tlač Excelu.
    Vzorce ani šablóny nie sú v tomto repozitári. */
 (function(){
-const TPLS={etics:{file:'3_Template/Kotvenie ETICS steny.xlsx',man:'3_Template/Kotvenie ETICS steny.json',mod:'xl_etics'}};
+const TPLS={etics:{file:'3_Template/Kotvenie ETICS steny.xlsx',man:'3_Template/Kotvenie ETICS steny.json',mod:'xl_etics',short:'Kotvenie ETICS – steny'}};
 const WORK='4_LNStatik/3_Vypocty_rozpracovane';
 const XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const $=s=>document.querySelector(s);
@@ -305,14 +305,71 @@ function css(){if($('#xlc-css'))return;const s=document.createElement('style');s
 #xlc section input,#xlc section select{flex:1;min-width:0;height:26px;border:0;background:#F2F2F2;padding:0 6px;font:inherit;box-sizing:border-box}
 #xlc section .x-miss{background:#FBEFF3}#xlc section input:focus,#xlc section select:focus{outline:2px solid #C0392B;outline-offset:-1px}
 #xlc .x-ft{background:transparent;box-shadow:none;padding:0 4px}
-#xlc .x-dlg{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:5}
-#xlc .x-dlg .x-box{background:#fff;padding:22px 24px 18px;border-top:3px solid #C0392B;width:min(440px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-#xlc .x-dlg select,#xlc .x-dlg input{height:32px;border:1px solid #C9CDD2;padding:0 8px;font:inherit;flex:1}
-#xlc .x-dt{font-size:16px}#xlc .x-dp{margin:0;color:#404040;line-height:1.5}#xlc .x-dlg .x-row{margin-top:4px;display:flex;justify-content:flex-end;gap:8px}#xlc .x-dlg .x-hb{color:#1C1D1F;border-color:#C9CDD2}#xlc .x-dlg .x-hb.x-pr{color:#fff}
+.x-dlg .x-hb{height:32px;padding:0 13px;border:1px solid #C9CDD2;border-radius:5px;background:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.x-dlg .x-hb.x-pr{background:#C0392B;border-color:#C0392B;color:#fff}.x-dlg .x-hb[disabled]{opacity:.6}
+#xlcd.x-dlg{position:fixed;z-index:950;font:14px/1.4 Geist,system-ui,sans-serif;color:#1C1D1F}#xlcd .x-box{width:min(480px,94vw)}#xlcd label{display:flex;align-items:center;gap:10px}#xlcd label span{flex:0 0 70px;color:#404040}#xlcd select,#xlcd input{flex:1;min-width:0;height:34px;border:1px solid #C9CDD2;padding:0 8px;font:inherit;box-sizing:border-box}
+#xlcd .x-seg{display:flex;border:1px solid #C9CDD2}#xlcd .x-seg button{flex:1;border:0;background:#fff;padding:8px;font:inherit;cursor:pointer;color:#404040}#xlcd .x-seg button.on{background:#1D6F42;color:#fff;font-weight:600}
+#xlcd .x-rec{border-top:1px solid #E6E6E6;padding-top:10px;display:flex;flex-direction:column;gap:2px}#xlcd .x-rec button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;padding:6px 4px;font-size:13px}#xlcd .x-rec button:hover{background:#F2F2F2}#xlcd .x-rec span{color:#6A6B70}
+.x-dlg{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:5}
+.x-dlg .x-box{background:#fff;padding:22px 24px 18px;border-top:3px solid #C0392B;width:min(440px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.x-dlg select,.x-dlg input{height:32px;border:1px solid #C9CDD2;padding:0 8px;font:inherit;flex:1}
+.x-dt{font-size:16px}.x-dp{margin:0;color:#404040;line-height:1.5}.x-dlg .x-row{margin-top:4px;display:flex;justify-content:flex-end;gap:8px}.x-dlg .x-hb{color:#1C1D1F;border-color:#C9CDD2}.x-dlg .x-hb.x-pr{color:#fff}
 @media(max-width:1100px){#xlc nav{display:none}}
 @media(max-width:820px){#xlc .x-bd{flex-direction:column;overflow:auto}#xlc .x-pages{overflow:visible}#xlc aside{flex:none;padding:0 14px 30px}}`;document.head.appendChild(s)}
 
-window.XLC={open,close,mods:TPLS};
+// ================= Excel ako editor: appka vytvorí súbor, otvorí ho v Exceli a z uloženého súboru robí PDF =================
+const where=()=>lsGet('where')||'web';
+function launch(webUrl,w){if(where()==='desk'){if(w)w.close();location.href='ms-excel:ofe|u|'+webUrl}else if(w)w.location=webUrl;else window.open(webUrl,'_blank')}
+function preWin(msg){if(where()==='desk')return null;const w=window.open('about:blank','_blank');try{w.document.write(`<title>LNStatik</title><p style="font:16px system-ui;padding:40px;color:#444">${msg}</p>`)}catch(e){}return w}
+function modal(html){css();const d=document.createElement('div');d.className='x-dlg';d.id='xlcd';d.innerHTML=`<div class="x-box">${html}</div>`;document.body.appendChild(d);
+  const key=e=>{if(e.key==='Escape')close2()};function close2(){d.remove();removeEventListener('keydown',key)}addEventListener('keydown',key);d.onclick=e=>{if(e.target===d)close2()};d.close2=close2;return d}
+function projs(){return (typeof pList==='function'?pList():[]).filter(p=>!['zamietnuta','fakturovana'].includes(p.status)).sort((a,b)=>String(b.no).localeCompare(String(a.no)))}
+function start(tid){
+  const T=TPLS[tid];if(!T){toast('Neznámy výpočet');return}
+  const rec=(lsGet('recent_'+tid)||[]).slice(0,5);const pre=window.S&&S.calcProj&&S.items[S.calcProj]?S.calcProj:'';
+  const d=modal(`<b class="x-dt">${esc(T.short)}</b>
+    <label><span>Zákazka</span><select id="xs-pj"><option value="">bez zákazky (rozpracované)</option>${projs().map(p=>`<option value="${p.id}"${p.id===pre?' selected':''}>${esc(p.no)} – ${esc(p.name||p.place||p.client||'')}</option>`).join('')}</select></label>
+    <label><span>Názov</span><input id="xs-nm" placeholder="napr. SO.01 – obvodové steny"></label>
+    <div class="x-seg"><button data-w="web" class="${where()==='web'?'on':''}">Excel v prehliadači</button><button data-w="desk" class="${where()==='desk'?'on':''}">Excel na ploche</button></div>
+    <div class="x-row"><button class="x-hb" id="xs-cn">Zrušiť</button><button class="x-hb x-pr" id="xs-ok">Nový výpočet</button></div>
+    ${rec.length?`<div class="x-rec"><div class="x-dim">Naposledy otvorené</div>${rec.map((r,i)=>`<button data-r="${i}"><b>${esc(r.name)}</b><span>${esc(r.proj||'rozpracované')} · ${esc(r.date)}</span></button>`).join('')}</div>`:''}`);
+  d.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{lsSet('where',b.dataset.w);d.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x===b))});
+  d.querySelector('#xs-cn').onclick=()=>d.close2();
+  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=rec[+b.dataset.r];d.close2();launch(r.web)});
+  d.querySelector('#xs-nm').onkeydown=e=>{if(e.key==='Enter')d.querySelector('#xs-ok').click()};
+  d.querySelector('#xs-ok').onclick=async()=>{const pid=d.querySelector('#xs-pj').value,nm=d.querySelector('#xs-nm').value.trim();
+    const w=preWin('Pripravujem nový výpočet v Exceli…');const btn=d.querySelector('#xs-ok');btn.disabled=true;btn.textContent='Vytváram…';
+    try{const t=await AUTH.item(T.file);if(!t)throw new Error('Šablóna sa nenašla: '+T.file);
+      const blob=await (await G(`/me/drive/items/${t.id}/content`)).blob();
+      let dir=WORK,base=`${T.short} ${stamp()}${nm?' '+nm:''}`,P=null;
+      if(pid){P={...S.items[pid],id:pid};await pMakeFolders(pid,true);dir=pFolder(P)+'/'+P_CALC;base=`${P.no}_${T.short}${nm?'_'+pSafe(nm):''}_${today()}`.replace(/[–—]/g,'-').replace(/ /g,'_')}
+      base=base.replace(/[\\/:*?"<>|]/g,'-');await AUTH.mkdir(dir);
+      let path=`${dir}/${base}.xlsx`;let f=await AUTH.putFile(path,blob,XLSX);if(!f||!f.webUrl){f=await AUTH.item(path)}
+      if(P){const o={...S.items[pid]};o.calcs=[...(o.calcs||[]),{mod:T.mod,name:nm||T.short,date:today(),xlsx:path,web:f.webUrl,url:'',file:'',u:0,res:''}];await save(pid,o)}
+      lsSet('recent_'+tid,[{name:nm||T.short,web:f.webUrl,path,date:today(),proj:P?P.no:''},...(lsGet('recent_'+tid)||[])].slice(0,8));
+      d.close2();launch(f.webUrl,w);toast(P?`Výpočet je v zákazke ${P.no} – PDF urobíš v zákazke tlačidlom Tlač PDF`:'Výpočet sa otvoril v Exceli')}
+    catch(e){console.error(e);if(w)w.close();btn.disabled=false;btn.textContent='Nový výpočet';toast('Chyba: '+e.message)}};
+  setTimeout(()=>d.querySelector('#xs-nm').focus(),30);
+}
+// otvorenie výpočtu zo zákazky
+async function openCalc(pid,i){const c=(S.items[pid].calcs||[])[i];if(!c)return;
+  if(c.web){launch(c.web);return}const w=preWin('Otváram výpočet v Exceli…');
+  try{const f=await AUTH.item(c.xlsx);if(!f)throw new Error('Súbor sa nenašiel');launch(f.webUrl,w);const o={...S.items[pid]};o.calcs=[...o.calcs];o.calcs[i]={...c,web:f.webUrl};await save(pid,o)}
+  catch(e){if(w)w.close();toast('Chyba: '+e.message)}}
+// PDF zo súboru v zákazke = tlač Excelu; uloží sa vedľa xlsx a doplní sa výsledok
+async function pdf(pid,i){const c=(S.items[pid].calcs||[])[i];if(!c||!c.xlsx)return;const tid=String(c.mod).slice(3),T=TPLS[tid];
+  const w=window.open('about:blank','_blank');try{w.document.write('<title>LNStatik</title><p style="font:16px system-ui;padding:40px;color:#444">Pripravujem tlač z Excelu…</p>')}catch(e){}
+  try{const f=await AUTH.item(c.xlsx);if(!f)throw new Error('Súbor výpočtu sa nenašiel');
+    const r=await G(`/me/drive/items/${f.id}/content?format=pdf`);if(!r.ok)throw new Error('OneDrive nevytvoril PDF ('+r.status+')');const b=await r.blob();
+    w.location=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));
+    const pp=c.xlsx.replace(/\.xlsx$/i,'.pdf');const up=await AUTH.putFile(pp,b,'application/pdf');
+    let u=c.u||0,res=c.res||'';
+    try{let m=lsGet('man_'+tid);if(!m){const mi=await AUTH.item(T.man);m=await (await G(`/me/drive/items/${mi.id}/content`)).json();lsSet('man_'+tid,m)}
+      const names=[m.status.ok,'h',...m.zones.map(z=>z.eta)];const rs=await batch(names.map(n=>({url:rel(nmU(f.id,n))+'?$select=text,values'})));
+      const v=rs.map(x=>x&&x.status===200?x.body:null);res=v[0]?v[0].text[0][0]:'';const h=v[1]?Number(v[1].values[0][0]):0;
+      const us=m.zones.map((z,k)=>(!z.cond||h>15)&&v[2+k]?parseFloat(String(v[2+k].text[0][0]).replace(',','.'))/100:NaN).filter(x=>!isNaN(x));u=us.length?Math.max(...us):0}catch(e){console.warn(e)}
+    const o={...S.items[pid]};o.calcs=[...o.calcs];o.calcs[i]={...c,url:up&&up.webUrl||c.url,file:pp.split('/').pop(),u,res,date:today()};await save(pid,o);toast('PDF je uložené v zákazke')}
+  catch(e){console.error(e);try{w.close()}catch(x){}toast('Chyba: '+e.message)}}
+window.XLC={open,close,start,openCalc,pdf,mods:TPLS};
 addEventListener('keydown',e=>{if(e.key==='F9'&&X&&$('#xlc')){e.preventDefault();recalc()}});
 // priamy odkaz: app.lnstatik.sk/#xl/etics
 function check(){const m=location.hash.match(/^#xl\/(\w+)/);if(!m)return;if(!window.AUTH||!AUTH.ok||!AUTH.graph||!AUTH.fsOk||!AUTH.fsOk()){setTimeout(check,400);return}
