@@ -130,7 +130,7 @@ AUTH.savePdf=async(inv,blob)=>{if(!base)return;const y=String(inv.issueDate||'')
 
 // ---------- súbory projektov ----------
 const proot=()=>base.replace(/\/4_LNStatik\/2_Financie$/,'');const rel=p=>proot()+'/'+String(p).replace(/^\/+/,'');
-AUTH.fsOk=()=>!!base;
+AUTH.fsOk=()=>!!base;AUTH.graph=(p,o)=>g(p,o);
 AUTH.mkdir=async(path)=>{const parts=String(path).split('/').filter(Boolean);let cur=proot();
   for(const nm of parts){const r=await g(`/me/drive/root:/${enc(cur)}:/children`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm,folder:{},'@microsoft.graph.conflictBehavior':'fail'})});
     if(!r.ok&&r.status!==409)throw new Error('mkdir '+r.status);cur+='/'+nm}
