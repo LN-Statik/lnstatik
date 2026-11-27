@@ -1,5 +1,7 @@
 #!/bin/sh
-# pripne verziu modulu výpočtov do index.html (prehliadač inak drží starý súbor až 10 min)
-h=$(md5sum src/xlcalc.js | cut -c1-8)
-sed -i -E "s#src/xlcalc\.js(\?v=[0-9a-f]+)?\"#src/xlcalc.js?v=$h\"#" index.html
-grep -o 'src/xlcalc.js?v=[0-9a-f]*' index.html
+# pripne verzie modulov do index.html (prehliadač inak drží starý súbor až 10 min)
+for m in xlcalc projekty ui; do
+  h=$(md5sum src/$m.js | cut -c1-8)
+  sed -i -E "s#src/$m\.js(\?v=[0-9a-f]+)?\"#src/$m.js?v=$h\"#" index.html
+done
+grep -o 'src/[a-z]*\.js?v=[0-9a-f]*' index.html

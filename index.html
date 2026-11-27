@@ -771,8 +771,9 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
   if(k==='assets')return assets;return null}};
 })();
 </script>
-<script src="src/ui.js" defer></script>
-<script src="src/xlcalc.js?v=e70a30a1" defer></script>
+<script src="src/ui.js?v=96aaf3c4" defer></script>
+<script src="src/projekty.js?v=4ad4834d" defer></script>
+<script src="src/xlcalc.js?v=9a6a7217" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
 </head>
@@ -945,6 +946,7 @@ const pYY=()=>String(new Date().getFullYear()).slice(2);
 function pNext(t){const pre=pYY()+(t==='cp'?'CP':'ZK');let mx=0;pList().forEach(p=>[p.no,p.cpNo].forEach(n=>{if(n&&n.startsWith(pre))mx=Math.max(mx,parseInt(n.slice(pre.length),10)||0)}));return pre+String(mx+1).padStart(3,'0')}
 function pName(p){const z=p.zl||{};return pSafe([p.no,z.code||P_CODE[z.type]||'Typ',p.place||'Mesto',p.client||'Meno'].join(' - ')).slice(0,90)}
 function pFolder(p){return p.folder||('1_Projekty/'+pName(p))}
+function pCalcDir(p){return pFolder(p)+'/'+(p.calcDir||P_CALC)}
 const pSt=p=>(PST[p.typ]||PST.cp)[p.status]||['?',''];
 const pFs=()=>window.AUTH&&AUTH.ok&&AUTH.fsOk&&AUTH.fsOk();
 function pHours(p){const ms=list('time').filter(e=>(e.note||'').toUpperCase().includes(p.no)||(p.cpNo&&(e.note||'').toUpperCase().includes(p.cpNo))).reduce((s,e)=>s+((e.end||Date.now())-e.start),0);return ms/36e5}
@@ -1675,7 +1677,7 @@ async function sPdf(toProj){const I=sInp();const R=strmenCalc(I);const P=S.calcP
  try{await need('html2pdf',LIB.h2p);const pages=await sPaginate(I,R,P);const h=$('#paper');h.innerHTML=`<style>${RCSS}</style>${pages}`;try{await document.fonts.ready}catch(e){}
   await Promise.all([...h.querySelectorAll('img')].map(im=>im.complete&&im.naturalWidth?0:new Promise(r=>{im.onload=im.onerror=r})));
   const blob=await html2pdf().set({margin:0,image:{type:'jpeg',quality:0.92},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true},jsPDF:{unit:'px',format:[794,1123],hotfixes:['px_scaling']},pagebreak:{mode:[]}}).from(h.querySelector('.rp')).outputPdf('blob');h.innerHTML='';
-  if(P&&toProj){let url='';if(pFs()){await pMakeFolders(P.id,true);const pp={...S.items[P.id],id:P.id};await AUTH.mkdir(pFolder(pp)+'/'+P_CALC);const r=await AUTH.putFile(pFolder(pp)+'/'+P_CALC+'/'+fn,blob,'application/pdf');url=r&&r.webUrl||''}
+  if(P&&toProj){let url='';if(pFs()){await pMakeFolders(P.id,true);const pp={...S.items[P.id],id:P.id};await AUTH.mkdir(pCalcDir(pp));const r=await AUTH.putFile(pCalcDir(pp)+'/'+fn,blob,'application/pdf');url=r&&r.webUrl||''}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
     const o={...S.items[P.id]};o.calcs=[...(o.calcs||[]),{mod:'strmen',name:I.prvok||'Strmeň',date:today(),u:R.all?Math.min(R.u,1):Math.max(R.u,1.0001),in:{...I},url,file:fn,res:R.navrh}];await save(P.id,o);toast('Výpočet je uložený v zákazke '+P.no)}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}catch(e){console.warn(e);toast('PDF sa nepodarilo vytvoriť')}}
@@ -2552,7 +2554,7 @@ async function docPdf(mod,toProj){const M=DOCM[mod];const I=dIn(mod);const P=S.c
  let R;try{R=M.calc(I)}catch(e){toast('Výpočet zlyhal');return}const fn=`${P?P.no+'_':''}${M.file}_${pSafe(I.prvok||'').replace(/[–—]/g,'-').replace(/ /g,'_')}_${today()}.pdf`;toast('Pripravujem PDF…');
  try{await need('html2pdf',LIB.h2p);const h=$('#paper');h.innerHTML=`<style>${DOCCSS}</style><div class="dpdf">${docStatic()}</div>`;try{await document.fonts.ready}catch(e){}await Promise.all([...h.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));h.querySelectorAll('img').forEach(i=>{const w=i.getBoundingClientRect().width||i.naturalWidth;i.style.width=w+'px';i.style.height='auto'});await sRaster(h);
   const blob=await html2pdf().set({margin:0,image:{type:'jpeg',quality:0.92},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true},jsPDF:{unit:'px',format:[794,1123],hotfixes:['px_scaling']},pagebreak:{mode:[]}}).from(h.querySelector('.dpdf')).outputPdf('blob');h.innerHTML='';
-  if(P&&toProj){let url='';if(pFs()){await pMakeFolders(P.id,true);const pp={...S.items[P.id],id:P.id};await AUTH.mkdir(pFolder(pp)+'/'+P_CALC);const r=await AUTH.putFile(pFolder(pp)+'/'+P_CALC+'/'+fn,blob,'application/pdf');url=r&&r.webUrl||''}
+  if(P&&toProj){let url='';if(pFs()){await pMakeFolders(P.id,true);const pp={...S.items[P.id],id:P.id};await AUTH.mkdir(pCalcDir(pp));const r=await AUTH.putFile(pCalcDir(pp)+'/'+fn,blob,'application/pdf');url=r&&r.webUrl||''}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}
     const o={...S.items[P.id]};o.calcs=[...(o.calcs||[]),{mod,name:I.prvok||M.n,date:today(),u:R.u,in:JSON.parse(JSON.stringify(I)),url,file:fn,res:R.sum||''}];await save(P.id,o);toast('Výpočet je uložený v zákazke '+P.no)}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()}}catch(e){console.warn(e);toast('PDF sa nepodarilo vytvoriť')}}
