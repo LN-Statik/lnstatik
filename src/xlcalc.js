@@ -56,8 +56,10 @@ async function newFile(){
   const blob=await (await G(`/me/drive/items/${t.id}/content`)).blob();
   await AUTH.mkdir(WORK);
   const name=`${X.man.short} ${stamp()}.xlsx`,path=`${WORK}/${name}`;
-  await AUTH.putFile(path,blob,XLSX);
-  const f=await AUTH.item(path);lsSet('work_'+X.tid,{path});f.path=path;
+  let f=await AUTH.putFile(path,blob,XLSX);
+  if(!f||!f.id){await new Promise(r=>setTimeout(r,800));f=await AUTH.item(path)}
+  if(!f||!f.id)throw new Error('Nový súbor výpočtu sa nepodarilo vytvoriť');
+  lsSet('work_'+X.tid,{path});f.path=path;
   // PDF = len výpočtový hárok
   for(const h of X.man.hide||[])await G(`/me/drive/items/${f.id}/workbook/worksheets/${encodeURIComponent(h)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({visibility:'Hidden'})});
   return f}
@@ -178,7 +180,7 @@ function shell(msg){
   $('#xlc-new').onclick=async()=>{if(!X||X.busy)return;
     if(!await ask('Nový výpočet','Otvorí sa prázdny výpočet zo šablóny. Rozpracovaný výpočet ostane uložený v OneDrive – v priečinku rozpracovaných výpočtov.','Začať nový výpočet'))return;
     X.proj=null;X.calcIdx=null;
-    try{X.file=null;X.vals={};X.pend={};const f=await newFile();X.file={id:f.id,path:f.path,name:f.name};await readAll();renderSide();await refreshPdf()}catch(e){status('Chyba: '+e.message,true)}};
+    try{clearTimeout(tmr);X.pend={};const f=await newFile();X.file={id:f.id,path:f.path,name:f.name};X.vals={};X.res={};await readAll();renderSide();await refreshPdf()}catch(e){status('Chyba: '+e.message,true)}};
   $('#xlc-dl').onclick=()=>{if(!X||!X.pdfBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(X.pdfBlob);a.download=pdfName();a.click()};
   $('#xlc-open').onclick=()=>{if(!X||!X.pdfBlob)return;window.open(URL.createObjectURL(X.pdfBlob),'_blank')};
   $('#xlc-save').onclick=saveDlg;
