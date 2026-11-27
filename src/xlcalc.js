@@ -175,12 +175,20 @@ function shell(msg){
     <button class="x-hb" id="xlc-new">+ Nový výpočet</button><button class="x-hb" id="xlc-open">Otvoriť PDF</button><button class="x-hb" id="xlc-save">Uložiť do zákazky</button><button class="x-hb x-pr" id="xlc-dl">Stiahnuť PDF</button></header>
    <div class="x-bd"><nav id="xlc-th"></nav><div class="x-pages" id="xlc-pages"><div class="x-ph">Tlač z Excelu sa načítava…</div></div><aside id="xlc-side"></aside></div>`;
   $('#xlc-back').onclick=()=>close();
-  $('#xlc-new').onclick=async()=>{if(!X||X.busy)return;if(!confirm('Začať nový výpočet zo šablóny? Rozpracovaný výpočet ostane uložený v OneDrive.'))return;
+  $('#xlc-new').onclick=async()=>{if(!X||X.busy)return;
+    if(!await ask('Nový výpočet','Otvorí sa prázdny výpočet zo šablóny. Rozpracovaný výpočet ostane uložený v OneDrive – v priečinku rozpracovaných výpočtov.','Začať nový výpočet'))return;
+    X.proj=null;X.calcIdx=null;
     try{X.file=null;X.vals={};X.pend={};const f=await newFile();X.file={id:f.id,path:f.path,name:f.name};await readAll();renderSide();await refreshPdf()}catch(e){status('Chyba: '+e.message,true)}};
   $('#xlc-dl').onclick=()=>{if(!X||!X.pdfBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(X.pdfBlob);a.download=pdfName();a.click()};
   $('#xlc-open').onclick=()=>{if(!X||!X.pdfBlob)return;window.open(URL.createObjectURL(X.pdfBlob),'_blank')};
   $('#xlc-save').onclick=saveDlg;
 }
+// potvrdzovacie okno v štýle appky (namiesto confirm prehliadača)
+function ask(title,text,ok,cancel){return new Promise(res=>{const d=document.createElement('div');d.className='x-dlg';
+  d.innerHTML=`<div class="x-box" role="dialog" aria-modal="true"><b class="x-dt">${esc(title)}</b><p class="x-dp">${esc(text)}</p><div class="x-row"><button class="x-hb" data-r="0">${esc(cancel||'Zrušiť')}</button><button class="x-hb x-pr" data-r="1">${esc(ok||'OK')}</button></div></div>`;
+  const done=v=>{d.remove();removeEventListener('keydown',key,true);res(v)};const key=e=>{if(e.key==='Escape'){e.stopPropagation();done(false)}else if(e.key==='Enter'){e.preventDefault();done(true)}};
+  d.onclick=e=>{if(e.target===d)done(false);const b=e.target.closest('[data-r]');if(b)done(b.dataset.r==='1')};addEventListener('keydown',key,true);
+  $('#xlc').appendChild(d);d.querySelector('.x-pr').focus()})}
 function pdfName(){const v=X.vals;return `${X.man.short} ${[v.cislo,v.objekt].filter(Boolean).join(' ')||stamp()}.pdf`.replace(/[\\/:*?"<>|]/g,'-')}
 function status(t,err,spin){const s=$('#xlc-st');if(s){s.textContent=t;s.className='x-st'+(err?' x-err':'')+(spin?' x-spin':'')}}
 function renderSide(){
@@ -259,9 +267,9 @@ function css(){if($('#xlc-css'))return;const s=document.createElement('style');s
 #xlc section .x-miss{background:#FBEFF3}#xlc section input:focus,#xlc section select:focus{outline:2px solid #C0392B;outline-offset:-1px}
 #xlc .x-ft{background:transparent;box-shadow:none;padding:0 4px}
 #xlc .x-dlg{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:5}
-#xlc .x-dlg .x-box{background:#fff;padding:20px;width:min(440px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#xlc .x-dlg .x-box{background:#fff;padding:22px 24px 18px;border-top:3px solid #C0392B;width:min(440px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #xlc .x-dlg select,#xlc .x-dlg input{height:32px;border:1px solid #C9CDD2;padding:0 8px;font:inherit;flex:1}
-#xlc .x-dlg .x-row{display:flex;justify-content:flex-end;gap:8px}#xlc .x-dlg .x-hb{color:#1C1D1F;border-color:#C9CDD2}#xlc .x-dlg .x-hb.pr{color:#fff}
+#xlc .x-dt{font-size:16px}#xlc .x-dp{margin:0;color:#404040;line-height:1.5}#xlc .x-dlg .x-row{margin-top:4px;display:flex;justify-content:flex-end;gap:8px}#xlc .x-dlg .x-hb{color:#1C1D1F;border-color:#C9CDD2}#xlc .x-dlg .x-hb.pr{color:#fff}
 @media(max-width:1100px){#xlc nav{display:none}}
 @media(max-width:820px){#xlc .x-bd{flex-direction:column;overflow:auto}#xlc .x-pages{overflow:visible}#xlc aside{flex:none;padding:0 14px 30px}}`;document.head.appendChild(s)}
 
