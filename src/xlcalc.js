@@ -318,7 +318,9 @@ function css(){if($('#xlc-css'))return;const s=document.createElement('style');s
 
 // ================= Excel ako editor: appka vytvorí súbor, otvorí ho v Exceli a z uloženého súboru robí PDF =================
 const where=()=>lsGet('where')||'web';
-function launch(webUrl,w){if(where()==='desk'){if(w)w.close();location.href='ms-excel:ofe|u|'+webUrl}else if(w)w.location=webUrl;else window.open(webUrl,'_blank')}
+// Excel na ploche potrebuje priamu adresu súboru (webDavUrl), nie odkaz na Excel pre web
+function launch(webUrl,w,dav){if(where()==='desk'){if(w)w.close();if(dav)location.href='ms-excel:ofe|u|'+dav;else toast('Chýba adresa súboru pre Excel na ploche')}else if(w)w.location=webUrl;else window.open(webUrl,'_blank')}
+async function urls(id){const r=await G(`/me/drive/items/${id}?$select=id,webUrl,webDavUrl`);return r.ok?r.json():{}}
 function preWin(msg){if(where()==='desk')return null;const w=window.open('about:blank','_blank');try{w.document.write(`<title>LNStatik</title><p style="font:16px system-ui;padding:40px;color:#444">${msg}</p>`)}catch(e){}return w}
 function modal(html){css();const d=document.createElement('div');d.className='x-dlg';d.id='xlcd';d.innerHTML=`<div class="x-box">${html}</div>`;document.body.appendChild(d);
   const key=e=>{if(e.key==='Escape')close2()};function close2(){d.remove();removeEventListener('keydown',key)}addEventListener('keydown',key);d.onclick=e=>{if(e.target===d)close2()};d.close2=close2;return d}
@@ -334,7 +336,7 @@ function start(tid){
     ${rec.length?`<div class="x-rec"><div class="x-dim">Naposledy otvorené</div>${rec.map((r,i)=>`<button data-r="${i}"><b>${esc(r.name)}</b><span>${esc(r.proj||'rozpracované')} · ${esc(r.date)}</span></button>`).join('')}</div>`:''}`);
   d.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{lsSet('where',b.dataset.w);d.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x===b))});
   d.querySelector('#xs-cn').onclick=()=>d.close2();
-  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=rec[+b.dataset.r];d.close2();launch(r.web)});
+  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=rec[+b.dataset.r];d.close2();launch(r.web,null,r.dav)});
   d.querySelector('#xs-nm').onkeydown=e=>{if(e.key==='Enter')d.querySelector('#xs-ok').click()};
   d.querySelector('#xs-ok').onclick=async()=>{const pid=d.querySelector('#xs-pj').value,nm=d.querySelector('#xs-nm').value.trim();
     const w=preWin('Pripravujem nový výpočet v Exceli…');const btn=d.querySelector('#xs-ok');btn.disabled=true;btn.textContent='Vytváram…';
@@ -343,17 +345,17 @@ function start(tid){
       let dir=WORK,base=`${T.short} ${stamp()}${nm?' '+nm:''}`,P=null;
       if(pid){P={...S.items[pid],id:pid};await pMakeFolders(pid,true);dir=pFolder(P)+'/'+P_CALC;base=`${P.no}_${T.short}${nm?'_'+pSafe(nm):''}_${today()}`.replace(/[–—]/g,'-').replace(/ /g,'_')}
       base=base.replace(/[\\/:*?"<>|]/g,'-');await AUTH.mkdir(dir);
-      let path=`${dir}/${base}.xlsx`;let f=await AUTH.putFile(path,blob,XLSX);if(!f||!f.webUrl){f=await AUTH.item(path)}
-      if(P){const o={...S.items[pid]};o.calcs=[...(o.calcs||[]),{mod:T.mod,name:nm||T.short,date:today(),xlsx:path,web:f.webUrl,url:'',file:'',u:0,res:''}];await save(pid,o)}
-      lsSet('recent_'+tid,[{name:nm||T.short,web:f.webUrl,path,date:today(),proj:P?P.no:''},...(lsGet('recent_'+tid)||[])].slice(0,8));
-      d.close2();launch(f.webUrl,w);toast(P?`Výpočet je v zákazke ${P.no} – PDF urobíš v zákazke tlačidlom Tlač PDF`:'Výpočet sa otvoril v Exceli')}
+      let path=`${dir}/${base}.xlsx`;let f=await AUTH.putFile(path,blob,XLSX);if(!f||!f.id){f=await AUTH.item(path)}const U=await urls(f.id);f.webUrl=U.webUrl||f.webUrl;f.dav=U.webDavUrl;
+      if(P){const o={...S.items[pid]};o.calcs=[...(o.calcs||[]),{mod:T.mod,name:nm||T.short,date:today(),xlsx:path,web:f.webUrl,dav:f.dav,url:'',file:'',u:0,res:''}];await save(pid,o)}
+      lsSet('recent_'+tid,[{name:nm||T.short,web:f.webUrl,dav:f.dav,path,date:today(),proj:P?P.no:''},...(lsGet('recent_'+tid)||[])].slice(0,8));
+      d.close2();launch(f.webUrl,w,f.dav);toast(P?`Výpočet je v zákazke ${P.no} – PDF urobíš v zákazke tlačidlom Tlač PDF`:'Výpočet sa otvoril v Exceli')}
     catch(e){console.error(e);if(w)w.close();btn.disabled=false;btn.textContent='Nový výpočet';toast('Chyba: '+e.message)}};
   setTimeout(()=>d.querySelector('#xs-nm').focus(),30);
 }
 // otvorenie výpočtu zo zákazky
 async function openCalc(pid,i){const c=(S.items[pid].calcs||[])[i];if(!c)return;
-  if(c.web){launch(c.web);return}const w=preWin('Otváram výpočet v Exceli…');
-  try{const f=await AUTH.item(c.xlsx);if(!f)throw new Error('Súbor sa nenašiel');launch(f.webUrl,w);const o={...S.items[pid]};o.calcs=[...o.calcs];o.calcs[i]={...c,web:f.webUrl};await save(pid,o)}
+  if(c.web&&c.dav){launch(c.web,null,c.dav);return}const w=preWin('Otváram výpočet v Exceli…');
+  try{const f=await AUTH.item(c.xlsx);if(!f)throw new Error('Súbor sa nenašiel');const U=await urls(f.id);launch(U.webUrl||f.webUrl,w,U.webDavUrl);const o={...S.items[pid]};o.calcs=[...o.calcs];o.calcs[i]={...c,web:U.webUrl||f.webUrl,dav:U.webDavUrl};await save(pid,o)}
   catch(e){if(w)w.close();toast('Chyba: '+e.message)}}
 // PDF zo súboru v zákazke = tlač Excelu; uloží sa vedľa xlsx a doplní sa výsledok
 async function pdf(pid,i){const c=(S.items[pid].calcs||[])[i];if(!c||!c.xlsx)return;const tid=String(c.mod).slice(3),T=TPLS[tid];
