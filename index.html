@@ -7,6 +7,7 @@
 <title>LNStatik</title>
 <link rel="preload" href="vendor/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="vendor/fonts/geist-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link href="vendor/fonts/fonts.css" rel="stylesheet">
+<script>try{if((localStorage.getItem('lns_theme')||'dark')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <script src="vendor/pbs.js" async></script>
 <style>
 :root{
@@ -96,10 +97,10 @@ tbody tr.click:hover td{background:#F7F8F7}
 .ctm{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:6px;font-size:14px;font-weight:600}
 .ctm:hover{background:var(--line2)}.ctm.on{background:#FBEDEB;color:#9E2E22}
 .cb{flex:0 0 22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#1C1D1F;color:#fff}.cb.on{background:#C0392B}.cb.d{background:#F3F3F1;color:#B0B0AC}
-.cn1{flex:1;text-align:left}.cct{font-size:11px;font-weight:600;min-width:20px;text-align:center;padding:2px 6px;border-radius:10px;background:#F0F0ED;color:#6A6B70}
+.cn1{flex:1;text-align:left}.cct{font-size:11px;font-weight:600;min-width:20px;text-align:center;padding:2px 6px;border-radius:10px;background:var(--line2);color:var(--muted)}
 .cchev{flex:0 0 14px;width:14px;height:14px;fill:none;stroke:#8A8B8F;stroke-width:2;transition:transform .15s}.cchev.o{transform:rotate(90deg)}
 .ctg{position:relative;margin:2px 0 8px 21px;padding-left:12px;display:flex;flex-direction:column;gap:1px;border-left:1px solid var(--line)}
-.ctgi{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;border-radius:6px;font-size:13.5px;color:#33343A}
+.ctgi{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:6px 10px;border-radius:6px;font-size:13.5px;color:var(--ink2)}
 .ctgi i{position:relative;left:-16px;margin-right:-10px;flex:0 0 7px;height:7px;border-radius:4px;background:#fff;border:1px solid #BDBDB8;box-sizing:border-box}
 .ctgi span{flex:1}.ctgi em{font-style:normal;font-size:12px;color:#8A8B8F}.ctgi:hover{background:var(--line2)}
 .ctgi.on{background:#FBEDEB;color:#9E2E22;font-weight:600}.ctgi.on i{background:#C0392B;border-color:#C0392B}
@@ -110,15 +111,15 @@ tbody tr.click:hover td{background:#F7F8F7}
 .csr{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 10px;height:36px;flex:0 1 320px}
 .csr svg{width:16px;height:16px;fill:none;stroke:#8A8B8F;stroke-width:1.8;flex:none}.csr input{all:unset;flex:1;font-size:14px;min-width:0}
 .cchips{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.cchips .dim{font-size:13px;margin-right:2px}
-.cchips button{all:unset;cursor:pointer;font-size:13px;padding:4px 12px;border:1px solid #CFCFCA;background:var(--surface);border-radius:999px}
+.cchips button{all:unset;cursor:pointer;font-size:13px;padding:4px 12px;border:1px solid var(--line);color:var(--ink2);background:var(--surface);border-radius:999px}
 .cchips button:hover{border-color:#8A8B8F}.cchips button.on{background:#C0392B;border-color:#C0392B;color:#fff}
 .ctiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .ctile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s,border-color .15s}
 .ctile:hover{border-color:#B9BBBE;box-shadow:0 4px 14px rgba(20,25,30,.08)}.ctile:focus-visible{outline:2px solid #C0392B;outline-offset:2px}
-.csk{position:relative;height:118px;display:flex;align-items:center;justify-content:center;background:#FBFBFA;border-bottom:1px solid var(--line2)}.csk svg{width:190px;height:96px}
+.csk{position:relative;height:118px;display:flex;align-items:center;justify-content:center;background:var(--skbg,#FBFBFA);border-bottom:1px solid var(--line2)}.csk svg{width:190px;height:96px}
 .csk .cxl{position:absolute;top:8px;right:8px;background:#fff}
 .cti{padding:11px 14px 13px;display:flex;flex-direction:column;gap:6px}.cco{font-size:11.5px;font-weight:600;color:#C0392B}.cti b{font-size:15px;line-height:1.3}
-.ctgs{display:flex;flex-wrap:wrap;gap:5px}.ctgs i{display:inline-block;font-style:normal;font-size:11.5px;padding:2px 7px;background:#F0F0ED;color:#33343A;border-radius:4px}
+.ctgs{display:flex;flex-wrap:wrap;gap:5px}.ctgs i{display:inline-block;font-style:normal;font-size:11.5px;padding:2px 7px;background:var(--line2);color:var(--ink2);border-radius:4px}
 .crec2{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px}.crec2 h3{margin:0 0 4px;font-size:15px}
 @media(max-width:860px){.ccat{grid-template-columns:1fr}.ctree{position:static}.cmn{padding:16px 0 30px}}
 .cxl{font-size:11px;font-weight:600;color:#1D6F42;border:1px solid #9CC8AE;border-radius:4px;padding:1px 6px}
@@ -530,6 +531,49 @@ tbody tr.click:hover td{background:#FAF9F7}
   .modal{border-radius:0}
 }
 
+
+/* ===== bočný panel: ikony a prepínač režimu ===== */
+aside nav button{display:flex;align-items:center;gap:11px}
+aside nav button .ni{width:18px;height:18px;flex:none;opacity:.75}
+aside nav button.on .ni,aside nav button:hover .ni{opacity:1}
+#nav button.nsub{padding-left:41px}
+.thbtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}.thbtn .ni{width:16px;height:16px}
+/* ===== tmavý režim ===== */
+html.dark{color-scheme:dark;
+  --paper:#111214;--surface:#191B1F;--ink:#ECEDEF;--ink2:#B3B7BD;--muted:#868B92;--ink3:#868B92;
+  --line:#2A2D33;--line2:#22252A;--hover:#202328;
+  --side:#0C0D0F;--side2:#17191C;--sideink:#B3B7BD;
+  --acc:#D9894A;--acc2:#3B2A1C;--ok:#4FB57F;--warn:#E0A33A;--bad:#E9604E;--stat:#6FA3D8;--band:#D9894A;
+  --sh:0 1px 2px rgba(0,0,0,.4);--sh2:0 12px 32px -12px rgba(0,0,0,.7);--skbg:#15171A}
+html.dark body{background:var(--paper);color:var(--ink)}
+html.dark aside{background:var(--side);border-right-color:#1E2024}
+html.dark aside nav button.on{background:#1C1F24;box-shadow:0 0 0 1px #2A2D33}
+html.dark .btn{background:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:none}
+html.dark .btn:hover{background:var(--hover);border-color:#3A3E45}
+html.dark .btn.p{background:#ECEDEF;border-color:#ECEDEF;color:#111214}html.dark .btn.p:hover{background:#FFFFFF}
+html.dark .btn.q{background:transparent}
+html.dark .lockbtn{background:var(--surface);color:var(--ink2);border-color:var(--line)}html.dark .lockbtn:hover{color:var(--ink);border-color:#3A3E45}
+html.dark .panel,html.dark .fig,html.dark .modal{background:var(--surface);border-color:var(--line)}
+html.dark .fig.total,html.dark .mini{background:#24272C;border-color:#2E3238}
+html.dark input,html.dark select,html.dark textarea{background:#131518;color:var(--ink);border-color:var(--line)}
+html.dark input::placeholder,html.dark textarea::placeholder{color:#6B7077}
+html.dark .tag{background:#23262B;color:var(--ink2)}html.dark .tag.ok{background:rgba(79,181,127,.15);color:#7FD3A6}html.dark .tag.bad{background:rgba(233,96,78,.15);color:#F29A8D}html.dark .tag.warn{background:rgba(224,163,58,.15);color:#EBC07A}
+html.dark table th{color:var(--muted)}html.dark td,html.dark th{border-color:var(--line)}
+html.dark .toast{background:#ECEDEF;color:#111214}
+html.dark .ov{background:rgba(0,0,0,.6)}
+html.dark ::selection{background:#4A3420}
+/* papierové náhľady protokolov ostávajú biele */
+html.dark .pg,html.dark .dpg,html.dark #paper,html.dark .rp{color:#1F2328;background:#fff}
+/* katalóg výpočtov */
+html.dark .ctm.on,html.dark .ctgi.on{background:rgba(192,57,43,.2);color:#F3A99C}
+html.dark .cb{background:#2C2F35}html.dark .cb.on{background:#C0392B}html.dark .cb.d{background:#1E2024;color:#5B6066}
+html.dark .ctile:hover{border-color:#3A3E45;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+html.dark .csk svg [stroke="#1C1D1F"]{stroke:#D5D8DC}html.dark .csk svg [fill="#FBFBFA"]{fill:#15171A}
+html.dark .cco{color:#EE7B6A}html.dark .cxl{color:#6CCB95;border-color:#2F5E43;background:transparent}
+html.dark .cchips button.on{background:#C0392B;border-color:#C0392B;color:#fff}
+html.dark .csr{background:var(--surface)}
+html.dark .cte{color:#5E636A}
+html.dark .ctgi i{background:var(--surface);border-color:#4A4E55}html.dark .ctgi.on i{background:#C0392B;border-color:#C0392B}html.dark .csr input{background:transparent;border:0}html.dark .ctg{border-left-color:var(--line)}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -727,6 +771,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
   if(k==='assets')return assets;return null}};
 })();
 </script>
+<script src="src/ui.js" defer></script>
 <script src="src/xlcalc.js?v=e70a30a1" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
