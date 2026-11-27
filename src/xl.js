@@ -76,6 +76,8 @@ async function run(){
     await J(await G(wb(f.id,'/application/calculate'),{method:'POST',headers:H,body:JSON.stringify({calculationType:'Full'})}));
     const res=[];for(const k of RESULTS){try{const r=await J(await G(wb(f.id,nm(k))+'?$select=values,text',{headers:H}));res.push([k,r.text[0][0]])}catch(e){res.push([k,'?'])}}
     $('#xl-res').innerHTML=res.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+    // tlač = len výpočtový hárok (Excel tlačí aktívny hárok; konverzia OneDrive tlačí všetky viditeľné)
+    await J(await G(wb(f.id,`/worksheets/${encodeURIComponent('Podklady')}`),{method:'PATCH',headers:H,body:JSON.stringify({visibility:'Hidden'})}));
     await G(wb(f.id,'/closeSession'),{method:'POST',headers:H});
     log(`3. Prepočítané v Exceli – ${dt()}`);
     // 4) PDF (OneDrive konverzia = tlač Excelu); po uložení relácie chvíľu trvá, kým sa súbor zapíše
