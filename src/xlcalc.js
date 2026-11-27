@@ -29,7 +29,7 @@ const rel=u=>u.replace('https://graph.microsoft.com/v1.0','');
 async function open(tid,opt={}){
   const T=TPLS[tid];if(!T){toast&&toast('Neznámy výpočet');return}
   close();css();
-  X={tid,T,man:null,file:null,vals:{},pend:{},busy:false,again:false,pdf:null,pdfBlob:null,pages:[],act:null,res:{},err:''};
+  X={mode:'excel',tid,T,man:null,file:null,vals:{},pend:{},busy:false,again:false,pdf:null,pdfBlob:null,pages:[],act:null,res:{},err:''};
   const d=document.createElement('div');d.id='xlc';document.body.appendChild(d);document.body.style.overflow='hidden';
   lib().catch(()=>{});   // pdf.js sa načíta popri tom
   const cm=lsGet('man_'+tid);
@@ -41,13 +41,14 @@ async function open(tid,opt={}){
     let f=null;
     if(opt.path){f=await AUTH.item(opt.path);if(!f)throw new Error('Súbor výpočtu sa nenašiel: '+opt.path);f.path=opt.path;X.proj=opt.proj||null;X.calcIdx=opt.calcIdx}
     else{const last=lsGet('work_'+tid);if(last&&last.path){f=await AUTH.item(last.path);if(f)f.path=last.path}}
-    if(!f){defaults();renderSide();f=await newFile();X.file={id:f.id,path:f.path,name:f.name};renderSide();await X.tplShown;status('Nový výpočet – vyplň sivé polia');return}
-    X.file={id:f.id,path:f.path,name:f.name};
+    if(!f){defaults();renderSide();f=await newFile();X.file={id:f.id,path:f.path,name:f.name,webUrl:f.webUrl};renderSide();await X.tplShown;X.etag=await etag(f.id).catch(()=>null);status('Nový výpočet je pripravený – klikni Otvoriť v Exceli');return}
+    X.file={id:f.id,path:f.path,name:f.name,webUrl:f.webUrl};
     status('Načítavam tlač a hodnoty z Excelu…',false,true);
     const cached=await pdfCache(X.file.id);
     if(cached)await showPdf(cached.blob).catch(()=>{});
     await Promise.all([readAll().then(()=>{renderSide();overlay()}),cached?Promise.resolve():refreshPdf()]);
     if(cached)status('Tlač z Excelu je aktuálna');
+    X.etag=await etag(X.file.id).catch(()=>null);
   }catch(e){console.error(e);status('Chyba: '+e.message,true)}
 }
 async function newFile(){
@@ -165,7 +166,7 @@ function fmtShow(f,v){if(v===''||v==null)return '';if(f.kind==='num'){const x=Nu
 function opts(f){let o=f.opts||[];if(f.n==='oblast'&&X.vals.krajina!=='Česko')o=o.filter(x=>x!=='V');return o}
 function edDone(){if(X.deferPdf&&!X.act){const b=X.deferPdf;X.deferPdf=null;showPdf(b)}schedule()}
 function overlay(){
-  if(!X||!X.cells)return;X.pages.forEach(P=>P.ov.innerHTML='');
+  if(!X||!X.cells)return;if(X.mode==='excel'){X.pages.forEach(P=>P.ov.innerHTML='');return}X.pages.forEach(P=>P.ov.innerHTML='');
   for(const c of X.cells){const f=c.f,pos=`left:${c.l}%;top:${c.t}%;width:${c.w}%;height:${c.h}%`;const pend=f.n in X.pend,empty=X.vals[f.n]===''||X.vals[f.n]==null;
     let h;
     if(X.act===f.n){
@@ -191,14 +192,18 @@ function thumbs(){const t=$('#xlc-th');if(!t)return;t.innerHTML='';X.pages.forEa
 function shell(msg){
   const M=X.man;const d=$('#xlc');
   d.innerHTML=`<header><button class="x-bk" id="xlc-back">‹ Výpočty</button><span class="x-tt">${esc(M?M.short:'Výpočet')}<small>${esc(M?M.norm:'')}</small></span><span class="x-st" id="xlc-st">${esc(msg||'')}</span><span class="x-sp"></span>
-    <button class="x-hb" id="xlc-calc" title="F9">Prepočítať</button><button class="x-hb" id="xlc-new">+ Nový výpočet</button><button class="x-hb" id="xlc-open">Otvoriť PDF</button><button class="x-hb" id="xlc-save">Uložiť do zákazky</button><button class="x-hb x-pr" id="xlc-dl">Stiahnuť PDF</button></header>
+    <button class="x-hb x-xl" id="xlc-xl">Otvoriť v Exceli</button><button class="x-hb" id="xlc-xld" title="Otvorí súbor v Exceli nainštalovanom v počítači">na ploche</button><button class="x-hb" id="xlc-ref">Obnoviť tlač</button><button class="x-hb" id="xlc-new">+ Nový výpočet</button><button class="x-hb" id="xlc-open">Otvoriť PDF</button><button class="x-hb" id="xlc-save">Uložiť do zákazky</button><button class="x-hb x-pr" id="xlc-dl">Stiahnuť PDF</button></header>
    <div class="x-bd"><nav id="xlc-th"></nav><div class="x-pages" id="xlc-pages"><div class="x-ph">Tlač z Excelu sa načítava…</div></div><aside id="xlc-side"></aside></div>`;
   $('#xlc-back').onclick=()=>close();
-  $('#xlc-calc').onclick=()=>{if(X&&X.act){const e=document.querySelector('#xlc .x-ed');if(e)e.blur()}recalc()};
+  $('#xlc-xl').onclick=()=>openXl();
+  $('#xlc-xld').onclick=()=>{if(X&&X.file&&X.file.webUrl)location.href='ms-excel:ofe|u|'+X.file.webUrl};
+  $('#xlc-ref').onclick=()=>sync(true);
   $('#xlc-new').onclick=async()=>{if(!X||X.busy)return;
     if(!await ask('Nový výpočet','Otvorí sa prázdny výpočet zo šablóny. Rozpracovaný výpočet ostane uložený v OneDrive – v priečinku rozpracovaných výpočtov.','Začať nový výpočet'))return;
     X.proj=null;X.calcIdx=null;
-    try{clearTimeout(tmr);X.pend={};status('Vytváram nový výpočet…',false,true);defaults();renderSide();const f=await newFile();X.file={id:f.id,path:f.path,name:f.name};renderSide();await X.tplShown;status('Nový výpočet – vyplň sivé polia')}catch(e){status('Chyba: '+e.message,true)}};
+    const w=window.open('about:blank','_blank');   // okno treba otvoriť hneď pri kliknutí, inak ho prehliadač zablokuje
+    try{if(w)w.document.write('<p style="font:16px system-ui;padding:40px">Pripravujem nový výpočet v Exceli…</p>');clearTimeout(tmr);X.pend={};status('Vytváram nový výpočet…',false,true);defaults();renderSide();const f=await newFile();X.file={id:f.id,path:f.path,name:f.name,webUrl:f.webUrl};X.etag=null;renderSide();
+      if(w)w.location=f.webUrl;await X.tplShown;status('Nový výpočet je otvorený v Exceli – po vyplnení sa sem vráť')}catch(e){if(w)w.close();status('Chyba: '+e.message,true)}};
   $('#xlc-dl').onclick=()=>{if(!X||!X.pdfBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(X.pdfBlob);a.download=pdfName();a.click()};
   $('#xlc-open').onclick=()=>{if(!X||!X.pdfBlob)return;window.open(URL.createObjectURL(X.pdfBlob),'_blank')};
   $('#xlc-save').onclick=saveDlg;
@@ -209,6 +214,18 @@ function ask(title,text,ok,cancel){return new Promise(res=>{const d=document.cre
   const done=v=>{d.remove();removeEventListener('keydown',key,true);res(v)};const key=e=>{if(e.key==='Escape'){e.stopPropagation();done(false)}else if(e.key==='Enter'){e.preventDefault();done(true)}};
   d.onclick=e=>{if(e.target===d)done(false);const b=e.target.closest('[data-r]');if(b)done(b.dataset.r==='1')};addEventListener('keydown',key,true);
   $('#xlc').appendChild(d);d.querySelector('.x-pr').focus()})}
+// ---------- režim Excel: vypĺňa sa v Exceli, appka robí tlač, kontrolu a uloženie ----------
+function openXl(){if(!X||!X.file||!X.file.webUrl)return;window.open(X.file.webUrl,'_blank');status('Výpočet je otvorený v Exceli – po vyplnení sa sem vráť, tlač sa obnoví sama')}
+let syncing=false;
+async function sync(force){
+  if(!X||!X.file||syncing)return;syncing=true;
+  try{const e=await etag(X.file.id);
+    if(force||!X.etag||e!==X.etag){status('Načítavam zmeny z Excelu…',false,true);const T0=performance.now();X.etag=e;
+      await Promise.all([readAll().then(()=>renderSide()),refreshPdf(T0)])}
+  }catch(er){console.error(er);status('Chyba: '+er.message,true)}
+  syncing=false}
+function onBack(){if(document.visibilityState!=='visible'||!X||X.mode!=='excel')return;sync();setTimeout(()=>sync(),5000)}   // Excel ukladá s malým oneskorením
+document.addEventListener('visibilitychange',onBack);addEventListener('focus',onBack);
 function pdfName(){const v=X.vals;return `${X.man.short} ${[v.cislo,v.objekt].filter(Boolean).join(' ')||stamp()}.pdf`.replace(/[\\/:*?"<>|]/g,'-')}
 function status(t,err,spin){const s=$('#xlc-st');if(s){s.textContent=t;s.className='x-st'+(err?' x-err':'')+(spin?' x-spin':'')}}
 function renderSide(){
@@ -229,7 +246,8 @@ function renderSide(){
   <section><div class="x-sh"><b>Údaje do hlavičky</b><span class="x-dim">netlačia sa samostatne</span></div>
     ${M.header.map(f=>`<label><span>${esc(f.label)}</span>${f.opts?`<select data-h="${f.n}" class="${f.req&&!V[f.n]?'x-miss':''}"><option value=""></option>${f.opts.map(o=>`<option${o===V[f.n]?' selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input data-h="${f.n}" value="${esc(V[f.n]??'')}" class="${f.req&&!V[f.n]?'x-miss':''}">`}</label>`).join('')}
   </section>
-  <section class="x-ft"><div class="x-dim">Súbor: ${esc(X.file?X.file.path||X.file.name:'')}</div><div class="x-dim">Sivé polia v tlači sa dajú meniť – klikni do nich. Všetko ostatné počíta tvoj Excel.</div></section>`;
+  <section class="x-ft"><div class="x-dim">Súbor: ${esc(X.file?X.file.path||X.file.name:'')}</div><div class="x-dim">${X.mode==='excel'?'Údaje sa zadávajú v Exceli (Otvoriť v Exceli). Keď sa sem vrátiš, tlač, kontrola aj výsledky sa obnovia samy.':'Sivé polia v tlači sa dajú meniť – klikni do nich. Všetko ostatné počíta tvoj Excel.'}</div></section>`;
+  if(X.mode==='excel'){s.querySelectorAll('select,input').forEach(e=>e.disabled=true);return}
   s.querySelectorAll('select,input').forEach(e=>e.addEventListener('focus',warm));
   s.querySelectorAll('[data-v]').forEach(e=>e.onchange=()=>setVal(e.dataset.v,e.value===''?'':Number(e.value)));
   s.querySelectorAll('[data-h]').forEach(e=>{const n=e.dataset.h;const go=()=>{const v=e.value.trim();if(v!==String(V[n]??''))setVal(n,v)};if(e.tagName==='SELECT')e.onchange=go;else{e.onchange=go;e.onkeydown=ev=>{if(ev.key==='Enter')e.blur()}}});
@@ -261,7 +279,7 @@ function css(){if($('#xlc-css'))return;const s=document.createElement('style');s
 #xlc .x-st{font-size:12.5px;color:#A9AAAE}#xlc .x-st.x-err{color:#FF8A7A}#xlc .x-st.x-spin:before{content:'';display:inline-block;width:9px;height:9px;margin-right:7px;border:2px solid #6A6B70;border-top-color:#fff;border-radius:50%;animation:xlcs .8s linear infinite;vertical-align:-1px}
 @keyframes xlcs{to{transform:rotate(360deg)}}
 #xlc .x-sp{flex:1}#xlc .x-hb{height:32px;padding:0 13px;border:1px solid #4A4B50;border-radius:5px;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-#xlc .x-hb:hover{border-color:#8E8F94}#xlc .x-hb.x-hot{border-color:#E8B400;color:#FFE27A}#xlc .x-hb.x-pr{background:#C0392B;border-color:#C0392B}#xlc .x-hb[disabled]{opacity:.5}
+#xlc .x-hb:hover{border-color:#8E8F94}#xlc .x-hb.x-xl{background:#1D6F42;border-color:#1D6F42}#xlc .x-hb.x-xl:hover{background:#185C37}#xlc section select:disabled,#xlc section input:disabled{color:#1C1D1F;opacity:1;cursor:default}#xlc .x-hb.x-hot{border-color:#E8B400;color:#FFE27A}#xlc .x-hb.x-pr{background:#C0392B;border-color:#C0392B}#xlc .x-hb[disabled]{opacity:.5}
 #xlc .x-bd{flex:1;display:flex;min-height:0}
 #xlc nav{flex:0 0 116px;overflow:auto;padding:18px 10px;display:flex;flex-direction:column;gap:12px;align-items:center}
 #xlc nav button{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:12px Geist,sans-serif;color:#4A4B50}
