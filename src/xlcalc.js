@@ -88,9 +88,12 @@ function ses(){if(X.sesP&&Date.now()-X.sesT<240000)return X.sesP;X.sesT=Date.now
   X.sesP=(async()=>(await J(await G(`/me/drive/items/${X.file.id}/workbook/createSession`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persistChanges:true})}))).id)();
   X.sesP.catch(()=>{X.sesP=null});return X.sesP}
 const warm=()=>{if(X&&X.file&&!X.busy)ses()};
-function schedule(){clearTimeout(tmr);status('Zmena čaká na prepočet…');warm();tmr=setTimeout(recalc,600)}
+function schedule(){clearTimeout(tmr);warm();const n=Object.keys(X.pend).length;pendUi();if(!n)return;
+  if(X.act){status(`Zmeny: ${n} · prepočíta sa po dopísaní (alebo F9)`);return}
+  status(`Zmeny: ${n} · prepočet o chvíľu… (F9 hneď)`);tmr=setTimeout(recalc,1600)}
+function pendUi(){const b=$('#xlc-calc');if(!b)return;const n=X?Object.keys(X.pend).length:0;b.textContent=n?`Prepočítať (${n})`:'Prepočítať';b.classList.toggle('x-hot',!!n)}
 async function recalc(){
-  if(!X||!Object.keys(X.pend).length)return;
+  clearTimeout(tmr);if(!X||!Object.keys(X.pend).length)return;
   if(X.busy){X.again=true;return}
   X.busy=true;const T0=performance.now();const P=X.pend;X.pend={};
   try{
@@ -106,7 +109,7 @@ async function recalc(){
     // ak sa zmenila krajina, mohla sa zmeniť ponuka oblastí
     await readRes(sid);
     await G(`/me/drive/items/${X.file.id}/workbook/closeSession`,{method:'POST',headers:H});
-    renderSide();
+    renderSide();pendUi();
     await refreshPdf(T0);
   }catch(e){console.error(e);Object.assign(X.pend,P);status('Chyba: '+e.message,true)}
   X.busy=false;if(X&&X.again){X.again=false;recalc()}
@@ -123,6 +126,7 @@ async function refreshPdf(T0){
   status(`Tlač z Excelu je aktuálna · ${((performance.now()-T0)/1000).toFixed(1)} s`);
 }
 async function showPdf(b){
+  if(X.act){X.deferPdf=b;return}
   X.pdfBlob=b;const L=await lib();const doc=await L.getDocument({data:await b.arrayBuffer()}).promise;
   const host=$('#xlc-pages');const keep=host.scrollTop;const frag=document.createDocumentFragment();const pages=[];
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});const dpr=Math.min(2.5,(window.devicePixelRatio||1)*1.6);
@@ -159,6 +163,7 @@ function layout(){
 }
 function fmtShow(f,v){if(v===''||v==null)return '';if(f.kind==='num'){const x=Number(v);if(isNaN(x))return String(v);const d=(String(f.fmt||'').match(/0\.(0+)/)||['',''])[1].length;return x.toFixed(d)}return String(v)}
 function opts(f){let o=f.opts||[];if(f.n==='oblast'&&X.vals.krajina!=='Česko')o=o.filter(x=>x!=='V');return o}
+function edDone(){if(X.deferPdf&&!X.act){const b=X.deferPdf;X.deferPdf=null;showPdf(b)}schedule()}
 function overlay(){
   if(!X||!X.cells)return;X.pages.forEach(P=>P.ov.innerHTML='');
   for(const c of X.cells){const f=c.f,pos=`left:${c.l}%;top:${c.t}%;width:${c.w}%;height:${c.h}%`;const pend=f.n in X.pend,empty=X.vals[f.n]===''||X.vals[f.n]==null;
@@ -168,14 +173,17 @@ function overlay(){
       else h=`<input class="x-ed" style="${pos}" data-n="${f.n}" value="${esc(fmtShow(f,X.vals[f.n]))}" inputmode="decimal">`;
     }else h=`<button class="x-cell${pend?' x-pend':''}${empty&&f.req?' x-miss':''}" style="${pos}" data-n="${f.n}" title="${esc(f.label)}">${pend?`<span>${esc(fmtShow(f,X.vals[f.n]))}</span>`:''}</button>`;
     c.p.ov.insertAdjacentHTML('beforeend',h)}
-  document.querySelectorAll('#xlc .x-cell').forEach(b=>b.onclick=()=>{warm();X.act=b.dataset.n;overlay();const e=document.querySelector('#xlc .x-ed');if(e){e.focus();if(e.select)e.select()}});
+  X.commitCur=null;
+  document.querySelectorAll('#xlc .x-cell').forEach(b=>b.onmousedown=ev=>{ev.preventDefault();warm();if(X.commitCur)X.commitCur(true);X.act=b.dataset.n;overlay();const e=document.querySelector('#xlc .x-ed');if(e){e.focus();if(e.select)e.select()}});
   const e=document.querySelector('#xlc .x-ed');if(e){const n=e.dataset.n,f=X.man.inputs.find(x=>x.n===n);
-    const commit=()=>{if(X.act!==n)return;X.act=null;let v=e.value.trim();if(f.kind==='num'&&v!==''){const x=Number(v.replace(',','.'));if(isNaN(x)){toast('Zadaj číslo');overlay();return}v=x}
-      if(String(v)!==String(X.vals[n]??''))setVal(n,v);else overlay()};
-    if(e.tagName==='SELECT')e.onchange=commit;e.onblur=commit;
-    e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();commit();nextCell(n)}else if(ev.key==='Escape'){X.act=null;overlay()}else if(ev.key==='Tab'){ev.preventDefault();commit();nextCell(n,ev.shiftKey)}}}
+    const commit=(stay)=>{if(X.act!==n)return;X.act=null;let v=e.value.trim();if(f.kind==='num'&&v!==''){const x=Number(v.replace(',','.'));if(isNaN(x)){toast('Zadaj číslo');overlay();return}v=x}
+      if(String(v)!==String(X.vals[n]??'')){X.pend[n]=v;X.vals[n]=v;renderSide()}
+      if(!stay){overlay();edDone()}};
+    X.commitCur=commit;
+    if(e.tagName==='SELECT')e.onchange=()=>commit();e.onblur=()=>setTimeout(()=>{if(X&&X.act===n)commit()},0);
+    e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key==='Tab'){ev.preventDefault();commit(true);nextCell(n,ev.key==='Tab'&&ev.shiftKey)}else if(ev.key==='Escape'){X.act=null;overlay();edDone()}else if(ev.key==='F9'){ev.preventDefault();commit();recalc()}}}
 }
-function nextCell(n,back){const i=X.cells.findIndex(c=>c.f.n===n);const c=X.cells[i+(back?-1:1)];if(!c)return;X.act=c.f.n;overlay();const e=document.querySelector('#xlc .x-ed');if(e){e.focus();if(e.select)e.select();e.scrollIntoView({block:'nearest'})}}
+function nextCell(n,back){const i=X.cells.findIndex(c=>c.f.n===n);const c=X.cells[i+(back?-1:1)];if(!c){overlay();edDone();return}X.act=c.f.n;overlay();const e=document.querySelector('#xlc .x-ed');if(e){e.focus();if(e.select)e.select();e.scrollIntoView({block:'nearest'})}}
 function thumbs(){const t=$('#xlc-th');if(!t)return;t.innerHTML='';X.pages.forEach(P=>{const src=P.ov.previousSibling;const c=document.createElement('canvas');c.width=96;c.height=Math.round(96*src.height/src.width);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
   const a=document.createElement('button');a.appendChild(c);a.insertAdjacentHTML('beforeend',`<span>${P.i}</span>`);a.onclick=()=>$('#xlc-p'+P.i).scrollIntoView({behavior:'smooth',block:'start'});t.appendChild(a)})}
 
@@ -183,9 +191,10 @@ function thumbs(){const t=$('#xlc-th');if(!t)return;t.innerHTML='';X.pages.forEa
 function shell(msg){
   const M=X.man;const d=$('#xlc');
   d.innerHTML=`<header><button class="x-bk" id="xlc-back">‹ Výpočty</button><span class="x-tt">${esc(M?M.short:'Výpočet')}<small>${esc(M?M.norm:'')}</small></span><span class="x-st" id="xlc-st">${esc(msg||'')}</span><span class="x-sp"></span>
-    <button class="x-hb" id="xlc-new">+ Nový výpočet</button><button class="x-hb" id="xlc-open">Otvoriť PDF</button><button class="x-hb" id="xlc-save">Uložiť do zákazky</button><button class="x-hb x-pr" id="xlc-dl">Stiahnuť PDF</button></header>
+    <button class="x-hb" id="xlc-calc" title="F9">Prepočítať</button><button class="x-hb" id="xlc-new">+ Nový výpočet</button><button class="x-hb" id="xlc-open">Otvoriť PDF</button><button class="x-hb" id="xlc-save">Uložiť do zákazky</button><button class="x-hb x-pr" id="xlc-dl">Stiahnuť PDF</button></header>
    <div class="x-bd"><nav id="xlc-th"></nav><div class="x-pages" id="xlc-pages"><div class="x-ph">Tlač z Excelu sa načítava…</div></div><aside id="xlc-side"></aside></div>`;
   $('#xlc-back').onclick=()=>close();
+  $('#xlc-calc').onclick=()=>{if(X&&X.act){const e=document.querySelector('#xlc .x-ed');if(e)e.blur()}recalc()};
   $('#xlc-new').onclick=async()=>{if(!X||X.busy)return;
     if(!await ask('Nový výpočet','Otvorí sa prázdny výpočet zo šablóny. Rozpracovaný výpočet ostane uložený v OneDrive – v priečinku rozpracovaných výpočtov.','Začať nový výpočet'))return;
     X.proj=null;X.calcIdx=null;
@@ -249,10 +258,10 @@ function css(){if($('#xlc-css'))return;const s=document.createElement('style');s
 #xlc header{display:flex;align-items:center;gap:10px 14px;padding:8px 18px;background:#1C1D1F;color:#fff;flex-wrap:wrap}
 #xlc .x-bk{background:none;border:0;color:#A9AAAE;font:inherit;cursor:pointer;padding:6px 4px}#xlc .x-bk:hover{color:#fff}
 #xlc .x-tt{font-weight:600;font-size:15px}#xlc .x-tt small{font-weight:400;color:#8E8F94;margin-left:10px;font-size:12px}
-#xlc .x-st{font-size:12.5px;color:#A9AAAE}#xlc .x-st.err{color:#FF8A7A}#xlc .x-st.spin:before{content:'';display:inline-block;width:9px;height:9px;margin-right:7px;border:2px solid #6A6B70;border-top-color:#fff;border-radius:50%;animation:xlcs .8s linear infinite;vertical-align:-1px}
+#xlc .x-st{font-size:12.5px;color:#A9AAAE}#xlc .x-st.x-err{color:#FF8A7A}#xlc .x-st.x-spin:before{content:'';display:inline-block;width:9px;height:9px;margin-right:7px;border:2px solid #6A6B70;border-top-color:#fff;border-radius:50%;animation:xlcs .8s linear infinite;vertical-align:-1px}
 @keyframes xlcs{to{transform:rotate(360deg)}}
 #xlc .x-sp{flex:1}#xlc .x-hb{height:32px;padding:0 13px;border:1px solid #4A4B50;border-radius:5px;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-#xlc .x-hb:hover{border-color:#8E8F94}#xlc .x-hb.pr{background:#C0392B;border-color:#C0392B}#xlc .x-hb[disabled]{opacity:.5}
+#xlc .x-hb:hover{border-color:#8E8F94}#xlc .x-hb.x-hot{border-color:#E8B400;color:#FFE27A}#xlc .x-hb.x-pr{background:#C0392B;border-color:#C0392B}#xlc .x-hb[disabled]{opacity:.5}
 #xlc .x-bd{flex:1;display:flex;min-height:0}
 #xlc nav{flex:0 0 116px;overflow:auto;padding:18px 10px;display:flex;flex-direction:column;gap:12px;align-items:center}
 #xlc nav button{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:12px Geist,sans-serif;color:#4A4B50}
@@ -263,17 +272,17 @@ function css(){if($('#xlc-css'))return;const s=document.createElement('style');s
 #xlc .x-ov{position:absolute;inset:0}
 #xlc .x-cell{all:unset;position:absolute;box-sizing:border-box;cursor:text;outline:1px dashed rgba(192,57,43,.45);outline-offset:-1px}
 #xlc .x-cell:hover{outline:2px solid #C0392B;background:rgba(192,57,43,.05)}
-#xlc .x-cell.miss{outline:1.5px solid rgba(192,57,43,.8)}
-#xlc .x-cell.pend{background:#FFF7D6;outline:1px solid #D9A400;display:flex;align-items:center;padding:0 6px;font-weight:700;font-size:12.5px;overflow:hidden;white-space:nowrap}
-#xlc .x-ed{position:absolute;box-sizing:border-box;border:2px solid #C0392B;background:#fff;font:700 13px Geist,sans-serif;padding:0 6px;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:2;min-height:22px}
+#xlc .x-cell.x-miss{outline:1.5px solid rgba(192,57,43,.8)}
+#xlc .x-cell.x-pend{background:#FFF3C4;color:#1C1D1F;font-family:Geist,sans-serif;outline:1px solid #D9A400;display:flex;align-items:center;padding:0 6px;font-weight:700;font-size:12.5px;overflow:hidden;white-space:nowrap}
+#xlc .x-ed{all:unset;position:absolute;box-sizing:border-box;border:2px solid #C0392B;background:#fff;font:700 13px Geist,sans-serif;padding:0 6px;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:2;min-height:22px;border-radius:0;color:#1C1D1F}#xlc select.x-ed{appearance:auto;cursor:pointer}
 #xlc aside{flex:0 0 320px;overflow:auto;padding:18px 18px 30px 0;display:flex;flex-direction:column;gap:14px}
 #xlc section{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:14px 16px;display:flex;flex-direction:column;gap:7px;font-size:13px}
 #xlc .x-sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#xlc .x-sh b{font-size:13.5px}
 #xlc .x-good{color:#2F6B22;font-weight:600}#xlc .x-bad{color:#C0392B;font-weight:600}#xlc .x-dim{color:#6A6B70;font-size:12px}
-#xlc .x-bar{height:5px;background:#EDEDEA}#xlc .x-bar i{display:block;height:5px;background:#C0392B}#xlc .x-bar i.g{background:#2F6B22}
+#xlc .x-bar{height:5px;background:#EDEDEA}#xlc .x-bar i{display:block;height:5px;background:#C0392B}#xlc .x-bar i.x-g{background:#2F6B22}
 #xlc .x-ck{display:flex;align-items:center;gap:8px;padding:2px 0;border-bottom:1px solid #F0F0ED}#xlc .x-ck i{width:7px;height:7px;border-radius:50%;background:#C0392B}
 #xlc .x-zt{width:100%;border-collapse:collapse}#xlc .x-zt th{font-weight:500;color:#6A6B70;font-size:12px;text-align:left;padding:2px 4px}#xlc .x-zt td{padding:3px 4px;border-top:1px solid #F0F0ED}
-#xlc .x-zt tr.off td{color:#A9AAAE}#xlc .x-zt select{width:72px}
+#xlc .x-zt tr.x-off td{color:#A9AAAE}#xlc .x-zt select{width:72px}
 #xlc label{display:flex;align-items:center;gap:8px}#xlc label span{flex:0 0 112px;color:#404040;font-style:italic}
 #xlc section input,#xlc section select{flex:1;min-width:0;height:26px;border:0;background:#F2F2F2;padding:0 6px;font:inherit;box-sizing:border-box}
 #xlc section .x-miss{background:#FBEFF3}#xlc section input:focus,#xlc section select:focus{outline:2px solid #C0392B;outline-offset:-1px}
@@ -281,11 +290,12 @@ function css(){if($('#xlc-css'))return;const s=document.createElement('style');s
 #xlc .x-dlg{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:5}
 #xlc .x-dlg .x-box{background:#fff;padding:22px 24px 18px;border-top:3px solid #C0392B;width:min(440px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #xlc .x-dlg select,#xlc .x-dlg input{height:32px;border:1px solid #C9CDD2;padding:0 8px;font:inherit;flex:1}
-#xlc .x-dt{font-size:16px}#xlc .x-dp{margin:0;color:#404040;line-height:1.5}#xlc .x-dlg .x-row{margin-top:4px;display:flex;justify-content:flex-end;gap:8px}#xlc .x-dlg .x-hb{color:#1C1D1F;border-color:#C9CDD2}#xlc .x-dlg .x-hb.pr{color:#fff}
+#xlc .x-dt{font-size:16px}#xlc .x-dp{margin:0;color:#404040;line-height:1.5}#xlc .x-dlg .x-row{margin-top:4px;display:flex;justify-content:flex-end;gap:8px}#xlc .x-dlg .x-hb{color:#1C1D1F;border-color:#C9CDD2}#xlc .x-dlg .x-hb.x-pr{color:#fff}
 @media(max-width:1100px){#xlc nav{display:none}}
 @media(max-width:820px){#xlc .x-bd{flex-direction:column;overflow:auto}#xlc .x-pages{overflow:visible}#xlc aside{flex:none;padding:0 14px 30px}}`;document.head.appendChild(s)}
 
 window.XLC={open,close,mods:TPLS};
+addEventListener('keydown',e=>{if(e.key==='F9'&&X&&$('#xlc')){e.preventDefault();recalc()}});
 // priamy odkaz: app.lnstatik.sk/#xl/etics
 function check(){const m=location.hash.match(/^#xl\/(\w+)/);if(!m)return;if(!window.AUTH||!AUTH.ok||!AUTH.graph||!AUTH.fsOk||!AUTH.fsOk()){setTimeout(check,400);return}
   history.replaceState(null,'',location.pathname+'#vypocty');open(m[1])}
