@@ -96,9 +96,14 @@ async function showPdf(id,label){const T=performance.now();$('#xl-main').innerHT
   const b=await r.blob();if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));
   $('#xl-main').innerHTML=`<iframe src="${pdfUrl}"></iframe>`;log(`PDF ${label}: ${((performance.now()-T)/1000).toFixed(1)} s`)}
 async function diag(){
-  if(busy)return;busy=true;$('#xl-log').innerHTML='';const res=$('#xl-res');res.innerHTML='<tr><td colspan="2"><b>Úprava cez Excel Online</b></td></tr>';
-  for(const [label,path] of DIAG){let st='';try{const it=await AUTH.item(path);if(!it)throw new Error('súbor nenájdený');
-      const ses=await J(await G(wb(it.id,'/createSession'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persistChanges:false})}));
+  if(busy)return;busy=true;$('#xl-log').innerHTML='';const res=$('#xl-res');res.innerHTML='<tr><td colspan="2"><b>Úprava s uložením (Excel Online)</b></td></tr>';
+  await AUTH.mkdir('3_Template/_diag/_kopie');
+  for(const [label,path0] of DIAG){let st='',path=path0;try{const src=await AUTH.item(path0);if(!src)throw new Error('súbor nenájdený');
+      // úprava s uložením – na kópii, aby sa originál nezmenil
+      path='3_Template/_diag/_kopie/'+path0.split('/').pop();const bl=await (await G(`/me/drive/items/${src.id}/content`)).blob();
+      await AUTH.putFile(path,bl,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      const it=await AUTH.item(path);
+      const ses=await J(await G(wb(it.id,'/createSession'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persistChanges:true})}));
       const H={'Content-Type':'application/json','workbook-session-id':ses.id};
       await J(await G(wb(it.id,nm('h')),{method:'PATCH',headers:H,body:JSON.stringify({values:[[15]]})}));
       const r=await J(await G(wb(it.id,nm('n_A1'))+'?$select=text',{headers:H}));
