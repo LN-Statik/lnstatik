@@ -26,7 +26,7 @@ function css(){if($('#xl-css'))return;const s=document.createElement('style');s.
 #xl button[disabled]{opacity:.5;cursor:wait}#xl .ghost{background:#E5E7EB;color:#1F2328;font-weight:500}
 #xl .log{margin-top:16px;font:12px/1.5 ui-monospace,Consolas,monospace;color:#374151;white-space:pre-wrap}
 #xl .res td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-#xl .err{color:#B42318}#xl main{display:flex;align-items:center;justify-content:center;color:#9CA3AF}
+#xl .err{color:#B42318}#xl .res a{color:#2B6CB0;font-weight:500;margin-left:4px}#xl main{display:flex;align-items:center;justify-content:center;color:#9CA3AF}
 #xl iframe{width:100%;height:100%;border:0;background:#525659}#xl .x{position:absolute;top:10px;right:14px;text-decoration:none;color:#6B7280;font-size:13px}
 @media(max-width:800px){#xl{grid-template-columns:1fr;grid-template-rows:auto 70vh}}`;document.head.appendChild(s)}
 
@@ -38,11 +38,12 @@ async function open(){
   d.innerHTML=`<aside><h1>Kotvenie ETICS – steny</h1><div class="sub">Test výpočtu cez Excel v OneDrive</div>
    <table>${FIELDS.map(([k,l])=>`<tr><td>${l}</td><td><input data-n="${k}"></td></tr>`).join('')}</table>
    <button id="xl-go" disabled>Prepočítať a vytvoriť PDF</button>
+   <button id="xl-diag" class="ghost">Diagnostika súborov</button>
    <table class="res" id="xl-res" style="margin-top:14px"></table>
    <div class="log" id="xl-log"></div></aside><main id="xl-main">PDF sa zobrazí tu</main><a class="x" href="#">Zavrieť ✕</a>`;
   document.body.appendChild(d);
   d.querySelector('.x').onclick=e=>{e.preventDefault();close();history.replaceState(null,'',location.pathname)};
-  $('#xl-go').onclick=run;
+  $('#xl-go').onclick=run;$('#xl-diag').onclick=diag;
   try{
     log('Hľadám šablónu…');const t0=performance.now();
     const it=await AUTH.item(TPL);if(!it)throw new Error('Šablóna nenájdená: '+TPL);tplId=it.id;
@@ -88,6 +89,25 @@ async function run(){
   }catch(e){log('Chyba: '+e.message,'err');console.error(e)}
   busy=false;btn.disabled=false;
 }
+
+const DIAG=[['Šablóna (pôvodná)',TPL],['1 – bez kamery','3_Template/_diag/1_bez_kamery.xlsx'],['2 – bez vodoznaku','3_Template/_diag/2_bez_vodoznaku.xlsx'],['3 – bez oboch','3_Template/_diag/3_bez_oboch.xlsx']];
+async function showPdf(id,label){const T=performance.now();$('#xl-main').innerHTML='Vytváram PDF…';
+  const r=await G(`/me/drive/items/${id}/content?format=pdf`);if(!r.ok){$('#xl-main').textContent='PDF chyba '+r.status;return}
+  const b=await r.blob();if(pdfUrl)URL.revokeObjectURL(pdfUrl);pdfUrl=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));
+  $('#xl-main').innerHTML=`<iframe src="${pdfUrl}"></iframe>`;log(`PDF ${label}: ${((performance.now()-T)/1000).toFixed(1)} s`)}
+async function diag(){
+  if(busy)return;busy=true;$('#xl-log').innerHTML='';const res=$('#xl-res');res.innerHTML='<tr><td colspan="2"><b>Úprava cez Excel Online</b></td></tr>';
+  for(const [label,path] of DIAG){let st='';try{const it=await AUTH.item(path);if(!it)throw new Error('súbor nenájdený');
+      const ses=await J(await G(wb(it.id,'/createSession'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({persistChanges:false})}));
+      const H={'Content-Type':'application/json','workbook-session-id':ses.id};
+      await J(await G(wb(it.id,nm('h')),{method:'PATCH',headers:H,body:JSON.stringify({values:[[15]]})}));
+      const r=await J(await G(wb(it.id,nm('n_A1'))+'?$select=text',{headers:H}));
+      await G(wb(it.id,'/closeSession'),{method:'POST',headers:H});st=`✔ ide (n=${r.text[0][0]})`;
+      res.insertAdjacentHTML('beforeend',`<tr><td>${esc(label)}</td><td>${esc(st)} <a href="#" data-pdf="${it.id}" data-l="${esc(label)}">PDF</a></td></tr>`)}
+    catch(e){res.insertAdjacentHTML('beforeend',`<tr><td>${esc(label)}</td><td class="err">✘ ${esc(String(e.message).slice(0,40))}</td></tr>`);
+      try{const it=await AUTH.item(path);if(it)res.lastElementChild.lastElementChild.insertAdjacentHTML('beforeend',` <a href="#" data-pdf="${it.id}" data-l="${esc(label)}">PDF</a>`)}catch(x){}}}
+  res.querySelectorAll('[data-pdf]').forEach(a=>a.onclick=e=>{e.preventDefault();showPdf(a.dataset.pdf,a.dataset.l)});
+  busy=false}
 
 function check(){if(location.hash!=='#excel'){close();return}
   if(!window.AUTH||!AUTH.ok||!AUTH.graph||!AUTH.fsOk||!AUTH.fsOk()){setTimeout(check,400);return}open()}
