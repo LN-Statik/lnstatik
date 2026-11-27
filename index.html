@@ -773,7 +773,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 </script>
 <script src="src/ui.js?v=96aaf3c4" defer></script>
 <script src="src/projekty.js?v=4ad4834d" defer></script>
-<script src="src/xlcalc.js?v=9a6a7217" defer></script>
+<script src="src/xlcalc.js?v=b17a29f9" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
 </head>
@@ -946,7 +946,7 @@ const pYY=()=>String(new Date().getFullYear()).slice(2);
 function pNext(t){const pre=pYY()+(t==='cp'?'CP':'ZK');let mx=0;pList().forEach(p=>[p.no,p.cpNo].forEach(n=>{if(n&&n.startsWith(pre))mx=Math.max(mx,parseInt(n.slice(pre.length),10)||0)}));return pre+String(mx+1).padStart(3,'0')}
 function pName(p){const z=p.zl||{};return pSafe([p.no,z.code||P_CODE[z.type]||'Typ',p.place||'Mesto',p.client||'Meno'].join(' - ')).slice(0,90)}
 function pFolder(p){return p.folder||('1_Projekty/'+pName(p))}
-function pCalcDir(p){return pFolder(p)+'/'+(p.calcDir||P_CALC)}
+function pCalcDir(p){if(p.tpl)return p.calcDir?pFolder(p)+'/'+p.calcDir:pFolder(p);return pFolder(p)+'/'+(p.calcDir||P_CALC)}
 const pSt=p=>(PST[p.typ]||PST.cp)[p.status]||['?',''];
 const pFs=()=>window.AUTH&&AUTH.ok&&AUTH.fsOk&&AUTH.fsOk();
 function pHours(p){const ms=list('time').filter(e=>(e.note||'').toUpperCase().includes(p.no)||(p.cpNo&&(e.note||'').toUpperCase().includes(p.cpNo))).reduce((s,e)=>s+((e.end||Date.now())-e.start),0);return ms/36e5}

@@ -344,7 +344,7 @@ function start(tid){
     try{const t=await AUTH.item(T.file);if(!t)throw new Error('Šablóna sa nenašla: '+T.file);
       const blob=await (await G(`/me/drive/items/${t.id}/content`)).blob();
       let dir=WORK,base=`${T.short} ${stamp()}${nm?' '+nm:''}`,P=null;
-      if(pid){P={...S.items[pid],id:pid};if(!P.calcDir)await pMakeFolders(pid,true);dir=pCalcDir(P);base=`${P.no}_${T.short}${nm?'_'+pSafe(nm):''}_${today()}`.replace(/[–—]/g,'-').replace(/ /g,'_')}
+      if(pid){P={...S.items[pid],id:pid};if(!P.tpl)await pMakeFolders(pid,true);dir=pCalcDir(P);base=`${P.no}_${T.short}${nm?'_'+pSafe(nm):''}_${today()}`.replace(/[–—]/g,'-').replace(/ /g,'_')}
       base=base.replace(/[\\/:*?"<>|]/g,'-');await AUTH.mkdir(dir);
       let path=`${dir}/${base}.xlsx`;let f=await AUTH.putFile(path,blob,XLSX);if(!f||!f.id){f=await AUTH.item(path)}const U=await urls(f.id);f.webUrl=U.webUrl||f.webUrl;f.dav=U.webDavUrl;
       if(P){const o={...S.items[pid]};o.calcs=[...(o.calcs||[]),{mod:T.mod,name:nm||T.short,date:today(),xlsx:path,web:f.webUrl,dav:f.dav,url:'',file:'',u:0,res:''}];await save(pid,o)}
