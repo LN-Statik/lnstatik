@@ -31,6 +31,43 @@ const TH=(rc,dep,len,pitch,m,o)=>M(threadGeo(rc,dep,len,pitch,o),m);
 function torx(R,y,m){const s=new T.Shape();for(let i=0;i<=12;i++){const a=i/12*Math.PI*2,r=i%2?R*.62:R;const x=Math.cos(a)*r,z=Math.sin(a)*r;i?s.lineTo(x,z):s.moveTo(x,z)}const g=new T.ShapeGeometry(s,6);g.rotateX(-Math.PI/2);const o=new T.Mesh(g,mat(m||'black'));o.position.y=y;return o}
 function lathe(pts,m,seg){return M(new T.LatheGeometry(pts.map(p=>new T.Vector2(p[0],p[1])),seg||40),m)}
 
+// ---------- drevo: procedurálne textúry (rezivo, KVH, BSH, DUO/TRIO, OSB, preglejka) ----------
+const WPAL={kvh:['#E8C996','#D4AE74','#B08550'],rez:['#CDAA78','#B9946A','#8F6C45'],bsh:['#E0A85E','#C98E45','#9A6125'],duo:['#EBD39A','#DDC383','#B3954F']};
+function cvs(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+function rng(seed){let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647}
+function woodTyp(d){if(d.typ)return d.typ;const n=String(d.kind||'')+' '+(d.gr||'');if(/OSB/i.test(n))return 'osb';if(/pregl/i.test(n))return 'pregl';if(/\bDUO\b|\bTRIO\b/i.test(n))return 'duo';if(/BSH|GL\d/i.test(n))return 'bsh';if(/KVH/i.test(n))return 'kvh';return 'rez'}
+// čelo: letokruhy; lam = počet lamiel (0 = masív)
+function endTex(typ,b,h,lam,seed){const P=WPAL[typ],R=rng(seed),k=512/Math.max(b,h),W=Math.round(b*k),H=Math.round(h*k);return cvs(W,H,(x,W,H)=>{
+  const ring=(cx,cy,n,dr,y0,y1)=>{x.save();x.beginPath();x.rect(0,y0,W,y1-y0);x.clip();x.fillStyle=P[0];x.fillRect(0,y0,W,y1-y0);
+    for(let i=n;i>0;i--){const r=i*dr;const g=x.createRadialGradient(cx,cy,Math.max(0,r-dr),cx,cy,r);g.addColorStop(0,P[0]);g.addColorStop(.72,P[1]);g.addColorStop(.86,P[2]);g.addColorStop(1,P[0]);x.fillStyle=g;x.beginPath();x.ellipse(cx,cy,r,r*(.94+R()*.08),R()*.2,0,Math.PI*2);x.fill()}x.restore()};
+  if(lam){const lh=H/lam;for(let i=0;i<lam;i++){ring(W*(.15+.7*R()),i*lh+(i%2?-lh*.8:lh*1.8),40,lh*.16+R()*3,i*lh,(i+1)*lh);if(i){x.fillStyle='rgba(80,45,15,.85)';x.fillRect(0,i*lh-1.5,W,3)}}}
+  else{ring(W*(.3+.4*R()),H*(1.1+.5*R()),60,Math.max(W,H)/28,0,H);if(typ!=='rez'||R()>.3){x.strokeStyle='rgba(70,45,20,.7)';x.lineWidth=2.5;x.beginPath();const sx=W*(.3+.4*R());x.moveTo(sx,H);x.lineTo(sx+(R()-.5)*20,H*.72);x.lineTo(sx+(R()-.5)*30,H*.6);x.stroke()}}
+  x.fillStyle='rgba(255,255,255,.05)';x.fillRect(0,0,W,H)})}
+// bok / plocha: vlákna pozdĺž dĺžky, „katedrály“, hrče, škáry lamiel, stopy po píle
+function sideTex(typ,wid,lam,seed,top){const P=WPAL[typ],R=rng(seed),W=1024,H=Math.max(64,Math.round(1024*wid/800));return cvs(W,H,(x,W,H)=>{x.fillStyle=P[0];x.fillRect(0,0,W,H);
+  for(let i=0;i<90;i++){const y=R()*H;x.strokeStyle=`rgba(${typ==='bsh'?'140,85,30':'150,110,60'},${.12+R()*.25})`;x.lineWidth=.6+R()*1.6;x.beginPath();x.moveTo(0,y);for(let X=0;X<=W;X+=64)x.lineTo(X,y+Math.sin(X/180+i)*3*R());x.stroke()}
+  if(top&&!lam)for(let k=0;k<5;k++){const cx=R()*W,cy=H*(.2+.6*R());for(let r=1;r<7;r++){x.strokeStyle=`rgba(150,105,55,${.35-r*.03})`;x.lineWidth=1.2;x.beginPath();x.ellipse(cx,cy,30+r*28,6+r*H*.06,0,Math.PI*.5,Math.PI*1.5);x.stroke()}}
+  if(!lam&&typ!=='duo')for(let k=0;k<2+R()*2;k++){const cx=R()*W,cy=H*(.15+.7*R()),r=4+R()*8;const g=x.createRadialGradient(cx,cy,0,cx,cy,r*2);g.addColorStop(0,'#6B4420');g.addColorStop(.45,'#8E6030');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.ellipse(cx,cy,r*2,r*1.2,0,0,Math.PI*2);x.fill()}
+  if(typ==='kvh'&&!top){const fx=W*(.3+.4*R());x.strokeStyle='rgba(100,70,35,.6)';x.lineWidth=1.3;x.beginPath();for(let y=0,k=0;y<=H;y+=H/8,k++)x.lineTo(fx+(k%2?10:-10),y);x.stroke()}
+  if(lam&&!top){const lh=H/lam;for(let i=1;i<lam;i++){x.fillStyle='rgba(80,45,15,.8)';x.fillRect(0,i*lh-1.5,W,3)}for(let i=0;i<lam;i++){const fx=W*(.1+.8*R());x.strokeStyle='rgba(100,60,25,.55)';x.lineWidth=1.2;x.beginPath();for(let y=i*lh,k=0;y<=(i+1)*lh;y+=lh/6,k++)x.lineTo(fx+(k%2?7:-7),y);x.stroke()}}
+  if(typ==='rez')for(let X=0;X<W;X+=18+R()*20){x.strokeStyle=`rgba(90,65,40,${.08+R()*.1})`;x.lineWidth=1.5;x.beginPath();x.moveTo(X,0);x.quadraticCurveTo(X+8,H/2,X,H);x.stroke()}})}
+function osbTex(seed){const R=rng(seed);return cvs(1024,1024,(x,W,H)=>{x.fillStyle='#C9A060';x.fillRect(0,0,W,H);const C=['#D9B272','#BE8E4C','#E8C890','#B07C3E','#CFA25E','#F0D49E','#A87538'];
+  for(let i=0;i<5200;i++){const cx=R()*W,cy=R()*H,l=28+R()*60,w=7+R()*12,a=(i%3?0:Math.PI/2)+(R()-.5)*.9;x.save();x.translate(cx,cy);x.rotate(a);x.fillStyle=C[i%C.length];x.globalAlpha=.85;x.fillRect(-l/2,-w/2,l,w);x.globalAlpha=.25;x.strokeStyle='#6E4A1E';x.lineWidth=.8;x.strokeRect(-l/2,-w/2,l,w);x.restore()}
+  x.globalAlpha=.55;x.fillStyle='#2F5D9E';x.font='bold 54px sans-serif';x.save();x.translate(300,520);x.rotate(-.05);x.fillText('OSB/3  EN 300',0,0);x.restore();x.globalAlpha=1})}
+function osbEdge(){return cvs(512,64,(x,W,H)=>{x.fillStyle='#B88C4E';x.fillRect(0,0,W,H);const R=rng(77);for(let i=0;i<600;i++){x.fillStyle=['#9C7038','#D3AA68','#8A602C'][i%3];x.fillRect(R()*W,R()*H,6+R()*12,1.5+R()*2.5)}})}
+function plyTex(){const R=rng(31);return cvs(1024,1024,(x,W,H)=>{x.fillStyle='#E6CB98';x.fillRect(0,0,W,H);for(let i=0;i<70;i++){const y=R()*H;x.strokeStyle=`rgba(160,120,65,${.18+R()*.3})`;x.lineWidth=1+R()*2.5;x.beginPath();x.moveTo(0,y);for(let X=0;X<=W;X+=40)x.lineTo(X,y+Math.sin(X/120+i)*10*R());x.stroke()}
+  for(let k=0;k<4;k++){const cx=R()*W,cy=R()*H;x.fillStyle='rgba(150,110,60,.35)';x.beginPath();x.ellipse(cx,cy,10,5,0,0,Math.PI*2);x.fill()}})}
+function plyEdge(t){const n=Math.max(5,Math.round(t/1.5));return cvs(512,128,(x,W,H)=>{for(let i=0;i<n;i++){x.fillStyle=i%2?'#B8955E':'#F0DDB4';x.fillRect(0,i*H/n,W,H/n+1);x.fillStyle='rgba(90,60,30,.5)';x.fillRect(0,i*H/n,W,1.2)}})}
+const WM=(map,o={})=>new T.MeshStandardMaterial({map,color:o.c||0xbdb3a3,roughness:o.r||.8,metalness:0,envMapIntensity:.55});
+function wood3d(d){const typ=woodTyp(d),seed=Math.round((+d.b||0)*31+(+d.h||0)*17+(+d.t||0)*7)+1;
+  if(typ==='osb'||typ==='pregl'){const t=+d.t||18,A=800,B=500,osb=typ==='osb';const top=osb?osbTex(seed):plyTex(),ed=osb?osbEdge():plyEdge(t);
+    const eA=ed.clone();eA.needsUpdate=true;eA.wrapS=T.RepeatWrapping;eA.repeat.set(3,1);const eB=ed.clone();eB.needsUpdate=true;eB.wrapS=T.RepeatWrapping;eB.repeat.set(2,1);
+    const m=[WM(eB),WM(eB),WM(top,{r:osb?.85:.6}),WM(top),WM(eA),WM(eA)];const g=new T.BoxGeometry(A,Math.max(t,6),B);const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;return o}
+  const b=+d.b||60,h=+d.h||160,L=Math.max(700,Math.max(b,h)*4.5),lam=typ==='bsh'?Math.max(3,Math.round(h/40)):typ==='duo'?(b>=160&&b>h*.9?3:2):0;
+  const end=endTex(typ,b,h,lam,seed),sd=sideTex(typ,h,lam,seed+3,false),tp=sideTex(typ,b,0,seed+9,true);
+  // BoxGeometry poradie: +x,-x,+y,-y,+z,-z ; dĺžka pozdĺž x
+  const m=[WM(end),WM(end),WM(tp),WM(tp),WM(sd),WM(sd)];const o=new T.Mesh(new T.BoxGeometry(L,h,b),m);o.castShadow=o.receiveShadow=true;o.rotation.y=-.5;return o}
+
 // ---------- tvary ----------
 const SH={
   vrut(d){const D=d.d||8,L=d.l||120,v=d.v||'tanier',m=v==='hex'?'zinc':'yellow',g=G(),tl=Math.min(L*.62,Math.max(L*.45,D*6));
@@ -109,7 +146,8 @@ const SH={
   patka(d){const B=d.b||140,g=G();const base=plate(B+40,B+40,6,[[-B/2,-B/2,7],[B/2,-B/2,7],[-B/2,B/2,7],[B/2,B/2,7]],'steel');base.rotation.x=-Math.PI/2;g.add(base);
     const tube=M(new T.CylinderGeometry(14,14,90,24),'steel');tube.position.y=45;g.add(tube);[-1,1].forEach(s=>{const f=plate(B*.7,120,5,[[0,20,6],[0,-20,6]],'steel');f.rotation.y=Math.PI/2;f.position.set(s*(B*.32),150,0);g.add(f)});
     const top=plate(B*.7,B*.7,6,[],'steel');top.rotation.x=-Math.PI/2;top.position.y=90;g.add(top);g.position.y=-100;return g},
-  hranol(d){const b=d.b||60,h=d.h||160;const g=new T.BoxGeometry(b,h,600);return M(g,'wood')},
+  hranol(d){return wood3d(d)},
+
   kartusa(){const g=G();g.add(lathe([[0,-100],[24,-100],[25,-96],[25,96],[24,100],[10,100],[10,106],[0,106]],'grey',40));
     const lb=M(new T.CylinderGeometry(25.4,25.4,120,40,1,true),'red');lb.position.y=-5;g.add(lb);const n=lathe([[0,190],[2.5,190],[9,112],[11,106],[0,106]],'plast',24);g.add(n);
     const pl=M(new T.CylinderGeometry(22,22,4,32),'blk');pl.position.y=-98;g.add(pl);return g},
