@@ -96,12 +96,12 @@ function pChat(){if(!srv()||!window.CHAT)return '';const C=CHAT.convs().filter(c
 function pWf(D){const u=U();if(!u.WF)return '';const me0=me()?me().login:'';const W=D.cps.filter(p=>u.wfOf(p));if(!W.length&&!can('wf.design'))return '';
   const sec=[];const rows=(L,right)=>L.map(p=>`<button class="h1r r" onclick="${openP(p.id)}"><i class="hk2 cp">CP</i>${name1(p,u)}<span class="h1x" data-notr>${esc((p.rep||{}).name||'')}</span><span class="h1w">${esc(when(String(p.wf.at||'')))}</span><span class="h1s">${right(p)}</span></button>`).join('');
   if(can('wf.design')){const take=W.filter(p=>['n_cak','o_cak'].includes(p.wf.s)),mine=W.filter(p=>['n_rob','o_rob'].includes(p.wf.s)&&p.wf.by===me0);
-    if(take.length)sec.push(`<h4>✋ Čaká na projektanta – prevezmi</h4><div class="h1l">${rows(take,p=>`<span class="hbt" onclick="event.stopPropagation();PJ.wf('${p.id}','${p.wf.s==='n_cak'?'take':'otake'}')">Prevziať</span>`)}</div>`);
-    if(mine.length)sec.push(`<h4>🛠️ Robím</h4><div class="h1l">${rows(mine,p=>p.wf.s==='n_rob'?'Návrh':'Odsúhlasenie')}</div>`)}
+    if(take.length)sec.push(`<h4>${LNI('hand')}<span>Čaká na projektanta – prevezmi</span></h4><div class="h1l">${rows(take,p=>`<span class="hbt" onclick="event.stopPropagation();PJ.wf('${p.id}','${p.wf.s==='n_cak'?'take':'otake'}')">Prevziať</span>`)}</div>`);
+    if(mine.length)sec.push(`<h4>${LNI('tool')}<span>Robím</span></h4><div class="h1l">${rows(mine,p=>p.wf.s==='n_rob'?'Návrh':'Odsúhlasenie')}</div>`)}
   if(can('cp.status')){const send=W.filter(p=>['n_hot','o_hot'].includes(p.wf.s)),inv=W.filter(p=>['n_inv','o_inv'].includes(p.wf.s));
-    if(send.length)sec.push(`<h4>📤 Hotové – poslať investorovi</h4><div class="h1l">${rows(send,p=>p.wf.s==='n_hot'?'Návrh':'Odsúhlasenie')}</div>`);
-    if(inv.length)sec.push(`<h4>⏳ U investora</h4><div class="h1l">${rows(inv,p=>p.wf.s==='n_inv'?'Návrh':'Odsúhlasenie')}</div>`)}
-  const others=W.filter(p=>['n_rob','o_rob'].includes(p.wf.s)&&p.wf.by!==me0);if(others.length&&can('wf.design'))sec.push(`<h4>👷 Robia kolegovia</h4><div class="h1l">${rows(others,p=>esc(p.wf.byn||''))}</div>`);
+    if(send.length)sec.push(`<h4>${LNI('send')}<span>Hotové – poslať investorovi</span></h4><div class="h1l">${rows(send,p=>p.wf.s==='n_hot'?'Návrh':'Odsúhlasenie')}</div>`);
+    if(inv.length)sec.push(`<h4>${LNI('clock')}<span>U investora</span></h4><div class="h1l">${rows(inv,p=>p.wf.s==='n_inv'?'Návrh':'Odsúhlasenie')}</div>`)}
+  const others=W.filter(p=>['n_rob','o_rob'].includes(p.wf.s)&&p.wf.by!==me0);if(others.length&&can('wf.design'))sec.push(`<h4>${LNI('team')}<span>Robia kolegovia</span></h4><div class="h1l">${rows(others,p=>esc(p.wf.byn||''))}</div>`);
   return `<div class="hp"><div class="hph"><h3>Návrhy a odsúhlasenia</h3><span class="pjsp"></span><button class="hlink" onclick="${fl({st:'navrh'})}">všetky</button></div>${sec.join('')||'<p class="dim hempty">Nič nečaká.</p>'}</div>`}
 function pDeadlines(D){const u=U();if(!D.dl.length)return `<div class="hp"><div class="hph"><h3>Termíny</h3><span class="pjsp"></span><span class="dim hsm">3 týždne bez termínu</span></div></div>`;
   return `<div class="hp"><div class="hph"><h3>Termíny</h3><span class="pjsp"></span><span class="dim hsm">najbližšie 3 týždne</span></div><div class="h1l">${D.dl.slice(0,8).map(({p,n})=>`<button class="h1r dl" onclick="${openP(p.id)}"><span class="h1n"><b data-notr>${esc(u.fname(p))}</b></span><span class="h1t">${esc(fd(p.deadline).replace(/\.\d{4}$/,''))}</span><span class="h1d ${n<0?'bad':n<=3?'warn':''}">${n<0?`−${-n}&thinsp;d`:n===0?'dnes':`${n}&thinsp;d`}</span></button>`).join('')}</div></div>`}
@@ -207,7 +207,7 @@ const css=document.createElement('style');css.textContent=`
 .hcol{display:flex;flex-direction:column;gap:16px;min-width:0}
 .hp{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .hph{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.hph h3{margin:0;font-size:15px}.hph .dim{font-size:12.5px}.hph .btn{width:auto;align-self:center}
-.hp h4{margin:8px 0 0;font-size:12px;font-weight:600;color:var(--muted)}
+.hp h4{margin:8px 0 0;font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px}.hp h4 .lni{width:14px;height:14px}
 .hl{display:flex;flex-direction:column}
 .hr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;margin:0 -6px;border-radius:8px;border-top:1px solid var(--line2)}
 .hl .hr:first-child{border-top-color:transparent}.hr:hover{background:var(--hover)}
