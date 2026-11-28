@@ -50,7 +50,7 @@ const fail = (s, m) => { throw new HttpError(s, m); };
 function cors(req, env) {
   const o = req.headers.get('Origin') || '';
   const allow = String(env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
-  return allow.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-View-As', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' } : { 'Vary': 'Origin' };
+  return allow.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-View-As, X-Up, X-Sig, X-Size, X-Off', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' } : { 'Vary': 'Origin' };
 }
 const json = (data, status = 200, h = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...h } });
 
@@ -455,6 +455,18 @@ async function fsRoute(req, env, url, u, body) {
     else { const buf = new Uint8Array(await req.arrayBuffer()); const CH = 10 * 327680;
       for (let o = 0; o < buf.length; o += CH) { const part = buf.slice(o, o + CH); const r = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${o}-${o + part.length - 1}/${buf.length}` }, body: part }); if (!r.ok) fail(502, 'Nahrávanie zlyhalo (' + r.status + ')'); if (r.status === 200 || r.status === 201) item = await r.json(); } }
     await audit(env, u.login, null, 'upload', path); return json({ item: item ? pick(item) : null }); }
+  // veľký súbor (aj nad 100 MB): prehliadač ho pošle po ~10 MB kúskoch, server ich len podá do OneDrive
+  if (p === '/api/fs/upload' && m === 'POST') { await fsAllowed(env, u, path, true); const b = await body(); const size = Number(b.size || 0); if (!(size > 0) || size > 4 * 1024 ** 3) fail(400, 'Neplatná veľkosť súboru');
+    const conflict = url.searchParams.get('conflict') === 'rename' ? 'rename' : 'replace';
+    const s = await graph(env, `${me}/root:/${full(path)}:/createUploadSession`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': conflict } }) }); if (!s.ok) fail(502, 'Nahrávanie zlyhalo (' + s.status + ')');
+    const { uploadUrl } = await s.json(); return json({ up: uploadUrl, sig: await upSig(env, uploadUrl, size, u.login) }); }
+  if (p === '/api/fs/chunk' && m === 'PUT') { const up = req.headers.get('X-Up') || '', size = Number(req.headers.get('X-Size') || 0), off = Number(req.headers.get('X-Off') || 0);
+    if (!up || req.headers.get('X-Sig') !== await upSig(env, up, size, u.login)) fail(403, 'Neplatné nahrávanie');
+    const part = new Uint8Array(await req.arrayBuffer()); if (!part.length || part.length > 16 * 1024 * 1024 || off < 0 || off + part.length > size || (off + part.length < size && part.length % 327680)) fail(400, 'Neplatný kúsok súboru');
+    const r = await fetch(up, { method: 'PUT', headers: { 'Content-Range': `bytes ${off}-${off + part.length - 1}/${size}` }, body: part });
+    if (!r.ok) fail(502, 'Nahrávanie zlyhalo (' + r.status + ')');
+    if (r.status === 200 || r.status === 201) { const it = await r.json(); await audit(env, u.login, null, 'upload', it.name || ''); return json({ done: true, item: pick(it) }); }
+    return json({ done: false }); }
   if (p === '/api/fs/move' && m === 'POST') { const b = await body(); const from = cleanPath(b.from), to = cleanPath(b.toDir); await fsAllowed(env, u, from, true); await fsAllowed(env, u, to, true);
     const [a, d] = await Promise.all([graph(env, `${me}/root:/${full(from)}?$select=id`), graph(env, `${me}/root:/${full(to)}?$select=id`)]); if (!a.ok || !d.ok) fail(404, 'Priečinok sa nenašiel');
     const r = await graph(env, `${me}/items/${(await a.json()).id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parentReference: { id: (await d.json()).id } }) }); if (!r.ok) fail(502, 'Presun zlyhal (' + r.status + ')'); return json({ ok: true }); }
@@ -464,6 +476,8 @@ async function fsRoute(req, env, url, u, body) {
   fail(404, 'Neznáma adresa');
 }
 
+export async function upSig(env, url, size, login) { const k = await crypto.subtle.importKey('raw', enc.encode('up|' + (env.PIN_KEY || env.MS_CLIENT_SECRET || 'x')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', k, enc.encode(url + '|' + size + '|' + login)); return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join(''); }
 // nahrávanie veľkého súboru do OneDrive po 3,2 MB kúskoch priamo z prichádzajúceho prúdu
 export async function streamUp(body, len, uploadUrl, fetchFn) {
   const CH = 10 * 327680, rd = body.getReader(); const pend = []; let plen = 0, off = 0, item = null;

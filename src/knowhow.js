@@ -57,17 +57,22 @@ async function draw(el){try{const p=await DOC.getPage(+el.dataset.p);const W=el.
 window.KH={open,
   zoom(d){ZOOM=Math.min(2.5,Math.max(.5,ZOOM+(d>0?.25:-.25)));pages()},
   full(){if(BLOB)window.open(BLOB,'_blank')},
-  async upload(files){if(!files||!files.length)return;const L=[...files],bad=[],big=[];let ok=0;toast(`Nahrávam ${L.length} ${L.length===1?'súbor':L.length<5?'súbory':'súborov'} – jeden po druhom, nechaj stránku otvorenú`);
-    for(const f of L){if(f.size>99*1048576){big.push(f.name);continue}try{await AUTH.upload(LIT+'/'+f.name,f);ok++}catch(e){bad.push(f.name)}}
+  async upload(files){if(!files||!files.length)return;const all=[...files],bad=[],big=[],okN=[];let ok=0;
+    // čo už v knižnici je (rovnaký názov), sa nenahráva znova – žiadne duplikáty
+    let have=new Set();try{const it=await AUTH.listDir(LIT)||[];have=new Set(it.filter(x=>x.file).map(x=>x.name.toLowerCase()));for(const x of it.filter(x=>x.folder)){const ch=await AUTH.listDir(LIT+'/'+x.name).catch(()=>[])||[];ch.filter(c=>c.file).forEach(c=>have.add(c.name.toLowerCase()))}}catch(e){}
+    const dup=all.filter(f=>have.has(f.name.toLowerCase())).map(f=>f.name);const L=all.filter(f=>!have.has(f.name.toLowerCase()));toast(`Nahrávam ${L.length} ${L.length===1?'súbor':L.length<5?'súbory':'súborov'} – jeden po druhom, nechaj stránku otvorenú`);
+    for(const f of L){if(f.size>2000*1048576){big.push(f.name);continue}try{await AUTH.upload(LIT+'/'+f.name,f);ok++;okN.push(f.name)}catch(e){bad.push(f.name)}}
     LS=null;render();
-    if(!bad.length&&!big.length)toast(`Nahrané: ${ok}`);
-    else modal(`<h2>Nahrávanie dokončené</h2><p>Nahrané: <b>${ok}</b> z ${L.length}.</p>${big.length?`<p><b>Príliš veľké (nad 99 MB)</b> – server ich neprijme, treba ich zmenšiť alebo nahrať priamo do OneDrive:</p><ul>${big.map(n=>`<li data-notr>${esc(n)}</li>`).join('')}</ul>`:''}${bad.length?`<p><b>Nepodarilo sa nahrať</b> – skús ich znova:</p><ul>${bad.map(n=>`<li data-notr>${esc(n)}</li>`).join('')}</ul>`:''}<div class="mfoot"><div></div><button class="btn p" onclick="closeModal()">OK</button></div>`)},
+    const li=a=>`<ul class="khul">${a.map(n=>`<li data-notr>${esc(n)}</li>`).join('')}</ul>`;
+    if(!bad.length&&!big.length&&!dup.length)toast(`Nahrané: ${ok}`);
+    else modal(`<h2>Nahrávanie dokončené</h2><p>Nahrané: <b>${ok}</b> z ${all.length}.</p>${okN.length?`<details><summary>Nahrané teraz (${okN.length})</summary>${li(okN)}</details>`:''}${dup.length?`<p><b>Už boli v knižnici</b> – preskočené, aby nevznikli duplikáty:</p>${li(dup)}`:''}${big.length?`<p><b>Príliš veľké (nad 2 GB)</b> – nahraj ich priamo do OneDrive:</p><ul>${big.map(n=>`<li data-notr>${esc(n)}</li>`).join('')}</ul>`:''}${bad.length?`<p><b>Nepodarilo sa nahrať</b> – skús ich znova:</p><ul>${bad.map(n=>`<li data-notr>${esc(n)}</li>`).join('')}</ul>`:''}<div class="mfoot"><div></div><button class="btn p" onclick="closeModal()">OK</button></div>`)},
   async openDir(){const w=window.open('about:blank','_blank');try{let it=await AUTH.item(LIT);if(!it){await AUTH.mkdir(LIT);it=await AUTH.item(LIT)}if(it&&it.webUrl)w.location=it.webUrl;else w.close()}catch(e){w.close();toast('Priečinok sa nepodarilo otvoriť')}}};
 const css=document.createElement('style');css.textContent=`
 .kwt{display:inline-flex;margin-top:12px;background:var(--line2);border-radius:9px;padding:3px;gap:2px}.kwt button{all:unset;cursor:pointer;padding:0 14px;height:28px;line-height:28px;border-radius:7px;font-size:13.5px;color:var(--ink2)}.kwt button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .head label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .litg{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
 .lits{display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 210px);overflow:auto;position:sticky;top:16px}.lits input{margin-bottom:8px}
+.khul{max-height:160px;overflow:auto;margin:6px 0 10px;padding-left:20px;font-size:13.5px}
 .litb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;font-size:13.5px}.litb:hover{background:var(--hover)}.litb.on{background:rgba(192,57,43,.12)}
 .litb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.litb small{font-size:11.5px;color:var(--muted)}
 .litx{font-style:normal;font-size:9.5px;font-weight:700;text-align:center;padding:3px 0;border-radius:4px;background:var(--line2);color:var(--muted)}.litx.pdf{background:rgba(192,57,43,.16);color:#EE7B6A}
