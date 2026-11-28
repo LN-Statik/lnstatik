@@ -46,6 +46,11 @@ function mobile(){if(document.getElementById('mbar'))return;
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('aside button');if(t&&!t.classList.contains('admTg')&&document.body.classList.contains('navopen'))setTimeout(close,60)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
 const mcss=document.createElement('style');mcss.textContent=`
+/* nenápadné poradové čísla v zoznamoch (projekty, CP, sklad, databáza, objednávatelia, vylepšenia) */
+*:has(> :is(.pvr,.sk-row,.obr,.zlr)){counter-reset:lnrow}
+:is(.pvr,.sk-row,.obr,.zlr):not(.pvhd){position:relative;counter-increment:lnrow}
+:is(.pvr,.sk-row,.obr,.zlr):not(.pvhd)::before{content:counter(lnrow);position:absolute;left:0;width:22px;text-align:right;padding-right:4px;box-sizing:border-box;top:50%;transform:translateY(-50%);font-size:10px;line-height:1;font-weight:500;font-variant-numeric:tabular-nums;color:var(--muted);opacity:.45;pointer-events:none}
+.pvr,.sk-row,.sk-th,.obr{padding-left:26px!important}.zlr{padding-left:28px!important}
 /* aktívna položka menu: farebný prechod do strateny zľava doprava (bez rámika) */
 html aside nav button.on,html.dark aside nav button.on{background:linear-gradient(90deg,rgba(79,181,127,.13),rgba(79,181,127,.04) 60%,rgba(79,181,127,0))!important;box-shadow:none!important;color:var(--ink)!important;font-weight:600}
 html:not(.dark) aside nav button.on{background:linear-gradient(90deg,rgba(47,138,18,.10),rgba(47,138,18,.03) 60%,rgba(47,138,18,0))!important}
