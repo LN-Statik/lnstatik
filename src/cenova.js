@@ -81,20 +81,20 @@ function calc(p){const Q=p.q||{},lg=lgOf(p),d=Q.d||{},I=Q.it||{};
   const c={pl,ps,km:nz(Q.km),stitM2:nz((I.stit||{}).qty),podbM2:nz((I.podb||{}).qty),bk:0};
   const rows={};let mat=0,pr=0,opt=0;
   const lensOf=(k)=>{const L=(I[k]||{}).len||{};if(k==='bsh')return BSH.map(h=>({n:`140/${h}`,m:nz(L[h]),v:0.14*h/1000*nz(L[h])}));return KVH.map(([b,h])=>({n:`${b}/${h}`,m:nz(L[b+'x'+h]),v:b/1000*h/1000*nz(L[b+'x'+h])}))};
-  IT.forEach(t=>{const s=I[t.k]||{},st=s.st||t.def;let auto=0,qty=0,price=s.price!==undefined&&s.price!==''?nz(s.price):(t.pk?priceOf(lg,t.pk):0),base=0,label=t[lg],extra='';
-    if(t.lens){const L=lensOf(t.k);qty=L.reduce((a,x)=>a+x.m,0);const vol=L.reduce((a,x)=>a+x.v,0);base=c5(vol*price);auto=qty;extra=vol;label=qty?`${t[lg]}, ${fmtN(qty,1)} m`:t[lg];if(st==='in'||st==='opt')c.bk+=qty}
+  IT.forEach(t=>{const s=I[t.k]||{},st=s.st||t.def;let f='',auto=0,qty=0,price=s.price!==undefined&&s.price!==''?nz(s.price):(t.pk?priceOf(lg,t.pk):0),base=0,label=t[lg],extra='';
+    if(t.lens){const L=lensOf(t.k);qty=L.reduce((a,x)=>a+x.m,0);const vol=L.reduce((a,x)=>a+x.v,0);base=c5(vol*price);auto=qty;extra=vol;f=qty?`${fmtN(qty,1)} m = ${fmtN(vol,3)} m³ × ${fmtN(price,2)} €/m³`:'zadaj dĺžky prierezov';label=qty?`${t[lg]}, ${fmtN(qty,1)} m`:t[lg];if(st==='in'||st==='opt')c.bk+=qty}
     else{auto=t.q?t.q(c):0;qty=s.qty!==undefined&&s.qty!==''?nz(s.qty):auto;
-      if(t.k==='krov'){base=c5(qty*price)+(dget(p,'ulozny')==='ano'?c5(priceOf(lg,'ulozny')):0)+(dget(p,'fv')==='ano'?c5(pl*priceOf(lg,'fvm2')):0)}
-      else if(t.deb){const ty=OPT.deb.find(x=>x[0]===(s.ty||'d25'))||OPT.deb[0];const m3=qty*ty[3]/1000*1.2;base=c5(m3*price);extra=m3;label=ty[lg==='hu'?2:1]}
-      else if(t.k==='podb'){const ks=Math.ceil(qty/3.125);base=c5(ks*price);extra=ks}
-      else if(t.k==='laty'){base=c5(qty*price);label=qty?`${t[lg]}, ${fmtN(qty)} m`:t[lg]}
-      else if(t.k==='doprava'){base=c5(c5(qty)*price*2)}
-      else if(t.k==='mont'){base=c5(qty*price)+(c.bk?c5(c.bk*price):0)}
-      else base=c5(qty*price);
-      if(t.min&&base>0&&base<t.min)base=t.min}
+      if(t.k==='krov'){f=`${fmtN(qty,1)} m² × ${fmtN(price,2)} €/m²`+(dget(p,'ulozny')==='ano'?` + úložný priestor ${fmtN(priceOf(lg,'ulozny'))} €`:'')+(dget(p,'fv')==='ano'?` + fotovoltika ${fmtN(priceOf(lg,'fvm2'),2)} €/m²`:'');base=c5(qty*price)+(dget(p,'ulozny')==='ano'?c5(priceOf(lg,'ulozny')):0)+(dget(p,'fv')==='ano'?c5(pl*priceOf(lg,'fvm2')):0)}
+      else if(t.deb){const ty=OPT.deb.find(x=>x[0]===(s.ty||'d25'))||OPT.deb[0];const m3=qty*ty[3]/1000*1.2;base=c5(m3*price);f=`${fmtN(qty,1)} m² → ${fmtN(m3,2)} m³ (+20 %) × ${fmtN(price,2)} €/m³`;extra=m3;label=ty[lg==='hu'?2:1]}
+      else if(t.k==='podb'){const ks=Math.ceil(qty/3.125);base=c5(ks*price);f=`${fmtN(qty,1)} m² → ${ks} ks dosiek × ${fmtN(price,2)} €`;extra=ks}
+      else if(t.k==='laty'){base=c5(qty*price);f=`${fmtN(qty)} m (plocha v sklone × 5,8) × ${fmtN(price,2)} €/m`;label=qty?`${t[lg]}, ${fmtN(qty)} m`:t[lg]}
+      else if(t.k==='doprava'){base=c5(c5(qty)*price*2);f=`${fmtN(c5(qty))} km × 2 (tam aj späť) × ${fmtN(price,2)} €/km`}
+      else if(t.k==='mont'){base=c5(qty*price)+(c.bk?c5(c.bk*price):0);f=`${fmtN(qty,1)} m² × ${fmtN(price,2)} €/m²`+(c.bk?` + BSH/KVH ${fmtN(c.bk,1)} m`:'')}
+      else{base=c5(qty*price);f=`${fmtN(qty,1)} ${t.unit} × ${fmtN(price,2)} €`}
+      if(t.min&&base>0&&base<t.min){base=t.min;f+=` (min. ${t.min} €)`}}
     if(t.typ&&s.typ)label=`${t[lg]}, ${s.typ}`;if(s.label)label=s.label;
-    const man=s.man!==undefined&&s.man!=='';const amt=Math.ceil((man?nz(s.man):base)+nz(s.add)-nz(s.disc));
-    rows[t.k]={t,st,qty,auto,price,base,amt,label,extra,man,sub:t.sub?t.sub[lg]:null};
+    const man=s.man!==undefined&&s.man!=='';if(man)f='cena zadaná ručne';if(nz(s.add))f+=` + ${fmtN(nz(s.add))} €`;if(nz(s.disc))f+=` − zľava ${fmtN(nz(s.disc))} €`;const amt=Math.ceil((man?nz(s.man):base)+nz(s.add)-nz(s.disc));
+    rows[t.k]={t,st,qty,auto,price,base,amt,label,extra,man,f,sub:t.sub?t.sub[lg]:null};
     if(st==='in'){if(t.cat==='MAT')mat+=amt;else pr+=amt}else if(st==='opt')opt+=amt});
   const sub=mat+pr,dE=nz(Q.disc),dP=nz(Q.discP),disc=dE+sub*dP/100,net=sub-disc,vat=Q.vat!==undefined&&Q.vat!==''?nz(Q.vat):(lg==='hu'?27:23),vatA=net*vat/100;
   return {lg,c,rows,mat,pr,sub,disc,dP,net,vat,vatA,gross:net+vatA,opt}}
@@ -103,7 +103,7 @@ function calc(p){const Q=p.q||{},lg=lgOf(p),d=Q.d||{},I=Q.it||{};
 const CX={I:[8,1000],II:[6.5,800],III:[5,600]};
 function cost(p){const K=(p.q||{}).cost||{},pl=nz(dget(p,'plocha'));const cx=CX[K.cx||'I']||CX.I;
   const rez=nz(K.rez),str=K.str!==undefined&&K.str!==''?nz(K.str):12.5,rc=K.rc!==undefined&&K.rc!==''?nz(K.rc):355,ks=nz(K.ks),kg=nz(K.kg),kc=K.kc!==undefined&&K.kc!==''?nz(K.kc):4,pom=nz(K.pom);
-  const reziv=rez*(1+str/100)*rc,plech=kg*kc,pomoc=rez*0.15*300,pomur=pom*0.045*0.145*rc,spoj=Math.ceil(pl*0.85/10)*10,mat=reziv+plech+pomoc+pomur+spoj;
+  const mr=K.mrez!==undefined&&K.mrez!==''?nz(K.mrez):rez*0.15,mc=K.mrc!==undefined&&K.mrc!==''?nz(K.mrc):300,pb=nz(K.pb)||45,ph=nz(K.ph)||145;const reziv=rez*(1+str/100)*rc,plech=kg*kc,pomoc=mr*mc,pomur=pom*pb/1000*ph/1000*rc,spoj=Math.ceil(pl*0.85/10)*10,mat=reziv+plech+pomoc+pomur+spoj;
   const hp=Math.ceil(rez/(cx[0]/8))+1,hl=Math.ceil(ks/(cx[1]/8)/2)*2+1;const proj=pl*1.15,vyr=(2*hp+6*hl)*15.5,prace=proj+vyr,spolu=mat+prace;
   const rez6=K.rez6!==undefined&&K.rez6!==''?nz(K.rez6):6,zisk=K.zisk!==undefined&&K.zisk!==''?nz(K.zisk):6;const fin=spolu*(1+rez6/100)*(1+zisk/100);
   return {ok:rez>0&&pl>0,reziv,plech,pomoc,pomur,spoj,mat,proj,vyr,hp:2*hp,hl:6*hl,prace,spolu,fin,m2:pl?fin/pl:0}}
@@ -141,30 +141,24 @@ async function docs(id){const b=document.getElementById('cpqFs'),p=S.items[id];i
   catch(e){const b2=document.getElementById('cpqFs');if(b2)b2.innerHTML='<p class="dim">Priečinok Podklady sa nepodarilo načítať.</p>'}}
 async function up(id,files){const p=S.items[id];if(!p||!files||!files.length)return;try{for(const f of files)await AUTH.upload(pdir(p)+'/'+f.name,f);toast('Nahrané');docs(id)}catch(e){toast('Nahrávanie zlyhalo')}}
 
-const STS=[['in','V cene'],['opt','Voliteľne'],['off','Nie']];const COMMON=['krov','bsh','kvh','laty','stit','mont','doprava','zeriav'];
+const STS=[['in','V cene','<path d="M5 12.5l4.5 4.5L19 7.5"/>'],['opt','Voliteľne','<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>'],['off','Nie','<path d="M7 7l10 10M17 7L7 17"/>']];
+const IIC={krov:'<path d="M2 19h20L12 5z"/><path d="M7 19l5-7 5 7M12 12v7"/>',bsh:'<rect x="3" y="8" width="18" height="8" rx="1"/><path d="M3 12h18"/>',kvh:'<rect x="3" y="8" width="18" height="8" rx="1"/><path d="M8 8v8M16 8v8"/>',laty:'<path d="M3 7h18M3 12h18M3 17h18"/>',deb:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 9.5h18M3 14h18"/>',stit:'<path d="M3 20h18L12 6z"/><path d="M8 20v-5h8v5"/>',podb:'<path d="M3 9l9-5 9 5"/><path d="M3 9h18v3H3z"/>',kryt:'<path d="M3 11l9-7 9 7"/><path d="M5 10v9h14v-9"/><path d="M5 14h14"/>',odkv:'<path d="M3 7h18v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M17 13v7"/>',spoj:'<path d="M12 3v14M9 6h6M10 17l2 4 2-4"/>',mont:'<path d="M14 5l5 5-9 9H5v-5z"/><path d="M12 7l5 5"/>',mfol:'<path d="M3 10l9-6 9 6v9H3z"/><path d="M3 14h18"/>',mdeb:'<path d="M14 5l5 5-9 9H5v-5z"/>',mstit:'<path d="M14 5l5 5-9 9H5v-5z"/>',mopl:'<path d="M14 5l5 5-9 9H5v-5z"/>',mkryt:'<path d="M14 5l5 5-9 9H5v-5z"/>',modk:'<path d="M14 5l5 5-9 9H5v-5z"/>',mine:'<path d="M14 5l5 5-9 9H5v-5z"/>',doprava:'<path d="M2 6h12v10H2zM14 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="18" cy="17.5" r="1.8"/>',lerak:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',zeriav:'<path d="M5 21V4h3v17M3 21h8M8 5h13M8 5l5 4M18 5v6"/><path d="M16.5 11h3v2h-3z"/>'};
+const iic=k=>`<svg viewBox="0 0 24 24">${IIC[k]||''}</svg>`;const COMMON=['krov','bsh','kvh','laty','stit','mont','doprava','zeriav'];
 function part4(id,p){const Q=p.q||{},R=calc(p),lg=R.lg,dis=!ed(p),showAll=S.cpqAll,adv=S.cpqAdv;
-  const row=t=>{const r=R.rows[t.k],s=(Q.it||{})[t.k]||{};if(!showAll&&r.st==='off'&&!COMMON.includes(t.k))return '';const pre='it.'+t.k+'.';
-    let mid='';
-    if(t.lens){const L=s.len||{};mid=`<div class="cpq-lens">${(t.k==='bsh'?BSH.map(h=>[h,'140/'+h]):KVH.map(([b,h])=>[b+'x'+h,b+'/'+h])).map(([kk,n])=>`<label><span>${n}</span>${inp(pre+'len.'+kk,L[kk]||'',{n:1,ph:'0',dis})}<em>m</em></label>`).join('')}</div>`}
-    if(t.deb)mid=`<div class="cpq-x">${`<select data-f="${pre}ty" data-re="1"${dis?' disabled':''}>${OPT.deb.map(x=>`<option value="${x[0]}"${x[0]===(s.ty||'d25')?' selected':''}>${esc(x[1])}</option>`).join('')}</select>`}<small data-c="x.${t.k}">${fmtN(r.extra,2)} m³</small></div>`;
-    if(t.typ)mid=`<div class="cpq-x">${inp(pre+'typ',s.typ||'',{ph:'typ / popis',dis})}</div>`;
-    if(t.k==='podb')mid=`<div class="cpq-x"><small data-c="x.podb">${fmtN(r.extra)} ks dosiek</small></div>`;
-    if(t.k==='krov')mid=`<div class="cpq-x"><small>${dget(p,'ulozny')==='ano'?'+ prirážka úložný priestor ':''}${dget(p,'fv')==='ano'?'+ prirážka fotovoltika':''}</small></div>`;
-    if(t.k==='doprava')mid=`<div class="cpq-x"><small>tam aj späť · ${priceOf(lg,'doprava')} €/km</small></div>`;
-    const qtyCell=t.lens?`<span class="cpq-q" data-c="q.${t.k}">${fmtN(r.qty,1)}</span>`:`${inp(pre+'qty',s.qty!==undefined&&s.qty!==''?s.qty:'',{n:1,ph:fmtN(r.auto,1),dis,cls:'cpq-qi'})}`;
-    return `<tr class="cpq-r st-${r.st}" data-k="${t.k}"><td><div class="cpq-seg${dis?' dis':''}">${STS.map(([k,n])=>`<button type="button" class="${k===r.st||(k==='off'&&r.st==='nie')?'on s-'+k:''}" ${dis?'disabled':`onclick="CPQ.st('${id}','${t.k}','${k}')"`}>${n}</button>`).join('')}</div>${adv&&r.st!=='in'&&r.st!=='opt'?`<label class="cpq-nie"><input type="checkbox" ${r.st==='nie'?'checked':''} ${dis?'disabled':''} onchange="CPQ.st('${id}','${t.k}',this.checked?'nie':'off')"> uviesť v ponuke „nie“</label>`:''}</td>
-      <td class="cpq-lb"><b data-notr>${esc(t[UI()===2?'hu':'sk'])}</b>${mid}</td>
-      <td class="cpq-qc">${qtyCell}<em>${t.unit}</em></td>
-      ${adv?`<td>${inp(pre+'price',s.price!==undefined?s.price:'',{n:1,ph:fmtN(r.price,2),dis,cls:'cpq-pi'})}</td>
-      <td>${inp(pre+'add',s.add||'',{n:1,ph:'+ €',dis,cls:'cpq-ai'})}</td>
-      <td>${inp(pre+'disc',s.disc||'',{n:1,ph:'− €',dis,cls:'cpq-ai'})}</td>
-      <td>${inp(pre+'man',s.man||'',{n:1,ph:fmtN(r.base),dis,cls:'cpq-mi'})}</td>`:''}
-      <td class="cpq-amt" data-c="a.${t.k}">${r.st==='nie'?'<i>nie</i>':eur0(r.amt)}</td></tr>`};
-  const grp=(cat,title)=>`<tr class="cpq-gh"><th colspan="${adv?8:4}">${title}</th></tr>${IT.filter(t=>t.cat===cat).map(row).join('')}`;
+  const row=t=>{const r=R.rows[t.k],s=(Q.it||{})[t.k]||{};if(!showAll&&r.st==='off'&&!COMMON.includes(t.k))return '';const pre='it.'+t.k+'.';const st=r.st==='nie'?'off':r.st,on=st!=='off';
+    const seg=`<div class="cpq-st3${dis?' dis':''}">${STS.map(([k,n,ic])=>`<button type="button" class="${k===st?'on s-'+k:''}" title="${n}" ${dis?'disabled':`onclick="CPQ.st('${id}','${t.k}','${k}')"`}><svg viewBox="0 0 24 24">${ic}</svg><span>${n}</span></button>`).join('')}</div>`;
+    let ex='';
+    if(t.lens){const L=s.len||{};ex=`<div class="cpq-lens">${(t.k==='bsh'?BSH.map(h=>[h,'140/'+h]):KVH.map(([b,h])=>[b+'x'+h,b+'/'+h])).map(([kk,n])=>`<label><span>${n}</span>${inp(pre+'len.'+kk,L[kk]||'',{n:1,ph:'0',dis})}<em>m</em></label>`).join('')}</div>`}
+    else{const q=`<label class="cpq-qq"><span>Množstvo</span>${inp(pre+'qty',s.qty!==undefined&&s.qty!==''?s.qty:'',{n:1,ph:fmtN(r.auto,1),dis,cls:'cpq-qi'})}<em>${t.unit}</em></label>`;
+      ex=`<div class="cpq-ex">${q}${t.deb?`<select data-f="${pre}ty" data-re="1"${dis?' disabled':''}>${OPT.deb.map(x=>`<option value="${x[0]}"${x[0]===(s.ty||'d25')?' selected':''}>${esc(x[1])}</option>`).join('')}</select>`:''}${t.typ?inp(pre+'typ',s.typ||'',{ph:'typ / popis',dis}):''}</div>`}
+    const advH=adv?`<div class="cpq-adv"><label><span>Jedn. cena</span>${inp(pre+'price',s.price!==undefined?s.price:'',{n:1,ph:fmtN(r.price,2),dis,cls:'cpq-pi'})}</label><label><span>+ prid. hodnota €</span>${inp(pre+'add',s.add||'',{n:1,ph:'0',dis})}</label><label><span>− zľava €</span>${inp(pre+'disc',s.disc||'',{n:1,ph:'0',dis})}</label><label><span>Cena ručne €</span>${inp(pre+'man',s.man||'',{n:1,ph:fmtN(r.base),dis,cls:'cpq-mi'})}</label>${t.cat==='PR'||t.k!=='krov'?`<label class="cpq-nie"><input type="checkbox" ${r.st==='nie'?'checked':''} ${dis||on?'disabled':''} onchange="CPQ.st('${id}','${t.k}',this.checked?'nie':'off')"> pri „Nie“ uviesť v ponuke „nie“</label>`:''}</div>`:'';
+    return `<div class="cpq-it st-${st}" data-k="${t.k}"><div class="cpq-ic">${iic(t.k)}</div><div class="cpq-im"><div class="cpq-ih"><b data-notr>${esc(t[UI()===2?'hu':'sk'])}</b>${seg}</div>
+      ${on?`${ex}<div class="cpq-fx" data-c="f.${t.k}">${esc(r.f||'')}</div>${advH}`:''}</div><div class="cpq-ia" data-c="a.${t.k}">${on?`${st==='opt'?'<small>voliteľné</small>':''}${eur0(r.amt)}`:'<small>nie je v ponuke</small>'}</div></div>`};
+  const grp=(cat,title)=>`<div class="cpq-gt"><span>${title}</span><b data-c="t.${cat==='MAT'?'mat':'pr'}">${eur0(cat==='MAT'?R.mat:R.pr)}</b></div>${IT.filter(t=>t.cat===cat).map(row).join('')}`;
   const objO=objOf(p);
   return `<section class="cpq-s" id="cpq4"><header><span class="cpq-n">4</span><div><h3>Nacenenie</h3><small>Ako v Exceli – položky, množstvá, jednotkové ceny, pridaná hodnota a zľavy. Výstup ide v jazyku trhu: <b>${lg==='hu'?'maďarsky':'slovensky'}</b>.</small></div></header><div class="cpq-tools">
       <label class="cpq-tg"><input type="checkbox" ${showAll?'checked':''} onchange="S.cpqAll=this.checked;CPQ.re('${id}')"> ďalšie položky (debnenie, krytina, odkvap…)</label><label class="cpq-tg"><input type="checkbox" ${adv?'checked':''} onchange="S.cpqAdv=this.checked;CPQ.re('${id}')"> rozšírené úpravy cien</label><span class="pjsp"></span>${!window.AUTH||!AUTH.srv||AUTH.admin?`<button class="btn sm" onclick="CPQ.prices()">Cenník</button>`:''}</div>
-    <p class="cpq-help">Pri každej položke vyber <b>V cene</b>, <b>Voliteľne</b> (zákazník si môže priplatiť) alebo <b>Nie</b>. Množstvá a ceny sa dopočítajú samé z údajov strechy a cenníka – sivé číslo je návrh, prepíš ho len keď treba.</p>
+    <p class="cpq-help"><b>✓ V cene</b> = je v cene ponuky · <b>+ Voliteľne</b> = zákazník si môže priplatiť · <b>✕ Nie</b> = nie je v ponuke. Množstvá a ceny sa vypočítajú samé – sivé číslo je návrh, prepíš ho len keď treba.</p>
     <div class="cpq-hd">
       <label class="cpq-f"><span>Vzdialenosť (doprava)</span><div class="cpq-c">${inp('km',Q.km||'',{n:1,ph:'0',dis})}<em>km</em></div></label>
       <label class="cpq-f"><span>Platnosť ponuky</span><div class="cpq-c">${inp('valid',Q.valid||'',{n:1,ph:'30',dis})}<em>dní</em></div></label>
@@ -172,8 +166,7 @@ function part4(id,p){const Q=p.q||{},R=calc(p),lg=R.lg,dis=!ed(p),showAll=S.cpqA
       <label class="cpq-f"><span>Kontaktná osoba</span><div class="cpq-c cpq-ro" data-notr>${esc((p.rep||{}).name||'—')}</div></label>
       <label class="cpq-f cpq-w2"><span>Poznámka viditeľná v ponuke</span><div class="cpq-c">${inp('vnote',Q.vnote||'',{ph:'napr. Doprava je počítaná pri vývoze 2 krovov súčasne.',dis})}</div></label>
     </div>
-    <div class="cpq-tw"><table class="cpq-t${adv?' adv':''}"><thead><tr><th>V ponuke</th><th>Položka</th><th>Množstvo</th>${adv?'<th>Jedn. cena</th><th>Prid. hodnota</th><th>Zľava</th><th>Cena ručne</th>':''}<th>Spolu</th></tr></thead>
-      <tbody>${grp('MAT','Materiál')}${grp('PR','Práca')}</tbody></table></div>
+    <div class="cpq-list">${grp('MAT','Materiál')}${grp('PR','Práca')}</div>
     <div class="cpq-sum">
       <div class="cpq-disc"><label class="cpq-f"><span>Zľava z celku</span><div class="cpq-c">${inp('disc',Q.disc||'',{n:1,ph:'0',dis})}<em>€</em></div></label><label class="cpq-f"><span>Zľava z celku</span><div class="cpq-c">${inp('discP',Q.discP||'',{n:1,ph:'0',dis})}<em>%</em></div></label><small class="cpq-warn" data-c="dwarn">${R.dP>8?'Zľava nad 8 % – treba schválenie.':''}</small><small class="cpq-warn" data-c="kwarn">${kmWarn(R)}</small></div>
       <dl><div><dt>Materiál</dt><dd data-c="t.mat">${eur0(R.mat)}</dd></div><div><dt>Práca</dt><dd data-c="t.pr">${eur0(R.pr)}</dd></div><div><dt>Zľava</dt><dd data-c="t.disc">${R.disc?'− '+eur0(R.disc):'—'}</dd></div><div class="b"><dt>Celkom bez DPH</dt><dd data-c="t.net">${eur(R.net,'sk')}</dd></div><div><dt data-c="t.vatl">DPH ${R.vat} %</dt><dd data-c="t.vat">${eur(R.vatA,'sk')}</dd></div><div class="b2"><dt>Celkom s DPH</dt><dd data-c="t.gross">${eur(R.gross,'sk')}</dd></div><div class="o"><dt>Voliteľné položky</dt><dd data-c="t.opt">${R.opt?eur0(R.opt):'—'}</dd></div></dl>
@@ -192,12 +185,16 @@ const objOf=p=>{const n=String(p.client||'').normalize('NFD').replace(/[\u0300-\
 const qno=p=>{const r=(p.q||{}).rev||0;return String(p.no||'')+(r?'_'+r:'')};
 
 function costHtml(id,p){const K=(p.q||{}).cost||{},C=cost(p),dis=!ed(p),f=(k,l,u,ph)=>`<label class="cpq-f"><span>${l}</span><div class="cpq-c">${inp('cost.'+k,K[k]!==undefined?K[k]:'',{n:1,ph:ph||'',dis})}<em>${u}</em></div></label>`;
-  return `<details class="cpq-d"${K.rez?' open':''}><summary>Kalkulácia nákladov krovu <small>(interná – z údajov projektanta po návrhu: rezivo, plechy)</small></summary>
+  return `<details class="cpq-d"${K.rez?' open':''}><summary>Kalkulácia nákladov krovu <small>(interná – vypĺňa projektant po návrhu z Pamiru)</small></summary>
     <div class="cpq-cost"><div class="cpq-cg">
       <label class="cpq-f"><span>Komplikovanosť</span><div class="cpq-c"><select data-f="cost.cx"${dis?' disabled':''}>${[['I','I – jednoduchá (sedlo)'],['II','II – veľa tvarov (valba)'],['III','III – veľa plechov (plochá)']].map(([v,n])=>`<option value="${v}"${(K.cx||'I')===v?' selected':''}>${n}</option>`).join('')}</select></div></label>
-      ${f('rez','Rezivo','m³')}${f('str','Stratné','%','12,5')}${f('rc','Cena reziva','€/m³','355')}${f('ks','Plechy','ks')}${f('kg','Plechy – hmotnosť','kg')}${f('kc','Cena plechov','€/kg','4')}${f('pom','Pomúrnica 45/145','m')}${f('rez6','Réžia','%','6')}${f('zisk','Zisk','%','6')}
+      <div class="cpq-cgh">Rezivo</div>${f('rez','Do výroby (väzníky)','m³')}${f('rc','Cena','€/m³','355')}${f('str','Stratné','%','12,5')}<span></span>${f('mrez','Montážne (stuženie, zavetrenie)','m³',fmtN(nz(K.rez)*0.15,2))}${f('mrc','Cena','€/m³','300')}
+      <div class="cpq-cgh">Pomúrnica</div>${f('pom','Dĺžka','m')}<label class="cpq-f"><span>Profil</span><div class="cpq-c">${inp('cost.pb',K.pb||'',{n:1,ph:'45',dis})}<em>/</em>${inp('cost.ph',K.ph||'',{n:1,ph:'145',dis})}<em>mm</em></div></label>
+      <div class="cpq-cgh">Styčníkové plechy</div>${f('ks','Počet','ks')}${f('kg','Hmotnosť','kg')}${f('kc','Cena','€/kg','4')}<span></span>
+      <div class="cpq-cgh">Prirážky</div>${f('rez6','Réžia','%','6')}${f('zisk','Zisk','%','6')}
+      <p class="cpq-pam">Údaje vypĺňa projektant z výstupu Pamiru. Neskôr sa sem bude dať načítať priamo export z Pamiru (Excel).</p>
     </div><div class="cpq-cr" data-c="cost">${costRes(id,p,C)}</div></div></details>`}
-const costRes=(id,p,C)=>C.ok?`<dl><div><dt>Materiál</dt><dd>${eur0(C.mat)}</dd></div><div><dt>Projekcia</dt><dd>${eur0(C.proj)}</dd></div><div><dt>Výroba (píla ${C.hp} h, lis ${C.hl} h)</dt><dd>${eur0(C.vyr)}</dd></div><div><dt>Spolu náklady</dt><dd>${eur0(C.spolu)}</dd></div><div class="b"><dt>S réžiou a ziskom</dt><dd>${eur0(C.fin)}</dd></div><div class="b2"><dt>Odporúčaná cena krovu</dt><dd>${fmtN(C.m2,2)} €/m²</dd></div></dl>${ed(p)?`<button class="btn sm" onclick="CPQ.useCost('${id}')">Použiť ako jednotkovú cenu krovu</button>`:''}`:'<p class="dim">Zadaj pôdorysnú plochu, rezivo (m³) a plechy – vypočíta sa náklad a odporúčaná cena za m².</p>';
+const costRes=(id,p,C)=>C.ok?`<dl><div><dt>Rezivo do výroby</dt><dd>${eur0(C.reziv)}</dd></div><div><dt>Montážne rezivo</dt><dd>${eur0(C.pomoc)}</dd></div><div><dt>Pomúrnica + plechy + spoj. mat.</dt><dd>${eur0(C.pomur+C.plech+C.spoj)}</dd></div><div><dt>Projekcia</dt><dd>${eur0(C.proj)}</dd></div><div><dt>Výroba (píla ${C.hp} h, lis ${C.hl} h)</dt><dd>${eur0(C.vyr)}</dd></div><div><dt>Spolu náklady</dt><dd>${eur0(C.spolu)}</dd></div><div class="b"><dt>S réžiou a ziskom</dt><dd>${eur0(C.fin)}</dd></div><div class="b2"><dt>Odporúčaná cena krovu</dt><dd>${fmtN(C.m2,2)} €/m²</dd></div></dl>${ed(p)?`<button class="btn sm" onclick="CPQ.useCost('${id}')">Použiť ako jednotkovú cenu krovu</button>`:''}`:'<p class="dim">Zadaj pôdorysnú plochu, rezivo (m³) a plechy – vypočíta sa náklad a odporúčaná cena za m².</p>';
 
 // ---------- živý prepočet ----------
 function refresh(id){const p=S.items[id];const root=document.getElementById('cpq');if(!p||!root)return;const R=calc(p),miss=missing(p);
@@ -205,8 +202,8 @@ function refresh(id){const p=S.items[id];const root=document.getElementById('cpq
   set('miss',miss.length?`Chýba ${miss.length} z ${REQ.length}`:'Kompletné');root.querySelectorAll('[data-c="miss"]').forEach(e=>e.className='cpq-st '+(miss.length?'w':'ok'));
   if(S.cpqMiss===id)root.querySelectorAll('.cpq-f[data-k]').forEach(e=>{const k=e.dataset.k;e.classList.toggle('bad',REQ.includes(k)&&!dget(p,k))});
   set('geo',geoTxt(p));
-  IT.forEach(t=>{const r=R.rows[t.k];set('a.'+t.k,r.st==='nie'?'<i>nie</i>':eur0(r.amt));set('q.'+t.k,fmtN(r.qty,1));if(t.deb)set('x.'+t.k,fmtN(r.extra,2)+' m³');if(t.k==='podb')set('x.podb',fmtN(r.extra)+' ks dosiek');
-    const tr=root.querySelector(`tr[data-k="${t.k}"]`);if(tr){const qi=tr.querySelector('.cpq-qi');if(qi)qi.placeholder=fmtN(r.auto,1);const pi=tr.querySelector('.cpq-pi');if(pi)pi.placeholder=fmtN(r.price,2);const mi=tr.querySelector('.cpq-mi');if(mi)mi.placeholder=fmtN(r.base)}});
+  IT.forEach(t=>{const r=R.rows[t.k];const st=r.st==='nie'?'off':r.st;set('a.'+t.k,st!=='off'?`${st==='opt'?'<small>voliteľné</small>':''}${eur0(r.amt)}`:'<small>nie je v ponuke</small>');set('f.'+t.k,esc(r.f||''));set('q.'+t.k,fmtN(r.qty,1));if(t.deb)set('x.'+t.k,fmtN(r.extra,2)+' m³');if(t.k==='podb')set('x.podb',fmtN(r.extra)+' ks dosiek');
+    const tr=root.querySelector(`.cpq-it[data-k="${t.k}"]`);if(tr){const qi=tr.querySelector('.cpq-qi');if(qi)qi.placeholder=fmtN(r.auto,1);const pi=tr.querySelector('.cpq-pi');if(pi)pi.placeholder=fmtN(r.price,2);const mi=tr.querySelector('.cpq-mi');if(mi)mi.placeholder=fmtN(r.base)}});
   set('t.mat',eur0(R.mat));set('t.pr',eur0(R.pr));set('t.disc',R.disc?'− '+eur0(R.disc):'—');set('t.net',eur(R.net,'sk'));set('t.vatl','DPH '+R.vat+' %');set('t.vat',eur(R.vatA,'sk'));set('t.gross',eur(R.gross,'sk'));set('t.opt',R.opt?eur0(R.opt):'—');
   set('dwarn',R.dP>8?'Zľava nad 8 % – treba schválenie.':'');set('kwarn',kmWarn(R));set('cost',costRes(id,p,cost(p)));
   const tb=document.getElementById('cpqTabs');if(tb)tb.innerHTML=tabsInner(id,{...p,id},root.dataset.k);set('hint',root.dataset.k==='s1'&&miss.length?`Vyplň ešte ${miss.length} ${miss.length===1?'údaj':miss.length<5?'údaje':'údajov'} označené hviezdičkou.`:'');
@@ -367,6 +364,20 @@ const css=document.createElement('style');css.textContent=`
 .cpq-t{width:100%;border-collapse:collapse;font-size:13px;min-width:860px}.cpq-t th{font-size:11.5px;font-weight:550;color:var(--muted);text-align:left;padding:7px 8px;background:var(--line2);white-space:nowrap}
 .cpq-t td{padding:5px 8px;border-top:1px solid var(--line2);vertical-align:top}.cpq-t tr.cpq-gh th{background:transparent;color:var(--ink2);font-size:12px;font-weight:650;padding-top:12px;border-top:1px solid var(--line2)}
 .cpq-t input,.cpq-t select{height:30px;font-size:12.5px;padding:0 7px;border-radius:6px;width:100%;box-sizing:border-box}
+.cpq-list{display:flex;flex-direction:column;gap:6px}.cpq-gt{display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 2px;font-size:12px;font-weight:650;color:var(--ink2);text-transform:none}.cpq-gt b{font-variant-numeric:tabular-nums}
+.cpq-it{display:grid;grid-template-columns:40px minmax(0,1fr) 120px;gap:12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);transition:background .12s,border-color .12s}
+.cpq-it.st-in{border-color:color-mix(in srgb,#3E9B5E 45%,var(--line));background:color-mix(in srgb,#3E9B5E 5%,var(--surface))}.cpq-it.st-opt{border-color:color-mix(in srgb,#6FA3D8 45%,var(--line));background:color-mix(in srgb,#6FA3D8 5%,var(--surface))}.cpq-it.st-off{padding:6px 12px;opacity:.7}
+.cpq-ic{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;background:var(--line2);color:var(--muted)}.cpq-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.st-in .cpq-ic{background:rgba(62,155,94,.14);color:#3E9B5E}.st-opt .cpq-ic{background:rgba(111,163,216,.14);color:#6FA3D8}.st-off .cpq-ic{width:30px;height:30px;background:transparent}.st-off .cpq-ic svg{width:18px;height:18px}
+.cpq-ih{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;min-height:30px}.cpq-ih b{font-size:14px;font-weight:600;flex:1;min-width:180px}.st-off .cpq-ih b{font-weight:500;color:var(--muted)}
+.cpq-st3{display:inline-flex;gap:4px}.cpq-st3 button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--line);font-size:12.5px;color:var(--muted);white-space:nowrap}.cpq-st3 button:hover{color:var(--ink);border-color:var(--muted)}.cpq-st3.dis button{cursor:default}
+.cpq-st3 svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.cpq-st3 button.on{font-weight:650;color:#fff}.cpq-st3 .s-in{background:#3E9B5E;border-color:#3E9B5E}.cpq-st3 .s-opt{background:#4F86C6;border-color:#4F86C6}.cpq-st3 .s-off{background:var(--muted);border-color:var(--muted);color:var(--surface)!important}
+.cpq-ex{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.cpq-qq{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}.cpq-qq input{width:90px;height:32px;padding:0 9px;font-size:13.5px;border-radius:7px}.cpq-qq em{font-style:normal}.cpq-ex select,.cpq-ex>input{height:32px;max-width:260px;font-size:13px;padding:0 9px;border-radius:7px}
+.cpq-fx{margin-top:6px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.cpq-fx::before{content:'= ';color:var(--ink2)}
+.cpq-ia{text-align:right;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;padding-top:4px;white-space:nowrap}.cpq-ia small{display:block;font-size:11px;font-weight:500;color:var(--muted)}.st-opt .cpq-ia{color:#6FA3D8}.st-off .cpq-ia{padding-top:6px}
+.cpq-adv{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line2)}.cpq-adv label{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}.cpq-adv input{width:84px;height:30px;padding:0 8px;font-size:12.5px;border-radius:6px}.cpq-adv .cpq-nie input{width:auto;height:auto}
+.cpq-lens{margin-top:8px}
+@media(max-width:700px){.cpq-it{grid-template-columns:34px minmax(0,1fr);gap:8px 10px}.cpq-ia{grid-column:2;text-align:left;padding-top:0}.cpq-ic{width:34px;height:34px}.cpq-st3{width:100%}.cpq-st3 button{flex:1;justify-content:center;height:34px}.cpq-ih b{min-width:0;flex-basis:100%}}
 .cpq-seg{display:inline-flex;background:var(--line2);border-radius:8px;padding:2px;gap:2px}.cpq-seg button{all:unset;cursor:pointer;padding:0 9px;height:26px;line-height:26px;border-radius:6px;font-size:12px;color:var(--ink2);white-space:nowrap}.cpq-seg button:hover{color:var(--ink)}.cpq-seg.dis button{cursor:default}
 .cpq-seg button.on{background:var(--surface);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.25)}.cpq-seg button.s-in{color:#3E9B5E}.cpq-seg button.s-opt{color:#6FA3D8}.cpq-seg button.s-off{color:var(--muted)}
 .cpq-nie{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);margin-top:4px}.cpq-nie input{width:auto!important;height:auto!important;margin:0}
@@ -383,7 +394,7 @@ const css=document.createElement('style');css.textContent=`
 .cpq-sum .b2,.cpq-cr .b2{background:color-mix(in srgb,#C0392B 12%,transparent)}.cpq-sum .b2 dt,.cpq-sum .b2 dd,.cpq-cr .b2 dt,.cpq-cr .b2 dd{color:var(--ink);font-weight:700}.cpq-sum .o dd{color:#6FA3D8}
 .cpq-d{margin-top:12px;border:1px solid var(--line2);border-radius:10px;padding:0 12px}.cpq-d>summary{cursor:pointer;padding:10px 0;font-size:13.5px;font-weight:600}.cpq-d>summary small{font-weight:400;color:var(--muted)}.cpq-d[open]{padding-bottom:12px}
 .cpq-bill{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 22px}
-.cpq-cost{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px}.cpq-cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;align-content:start}.cpq-cr .btn{margin-top:8px}
+.cpq-cost{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px}.cpq-cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;align-content:start}.cpq-cr .btn{margin-top:8px}.cpq-cgh{grid-column:1/-1;font-size:12px;font-weight:650;color:var(--ink2);margin-top:8px;padding-bottom:3px;border-bottom:1px solid var(--line2)}.cpq-pam{grid-column:1/-1;margin:8px 0 0;font-size:12px;color:var(--muted)}
 .cpq-out{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line2)}.cpq-out>div b{display:block;font-size:13.5px}.cpq-out small{color:var(--muted);font-size:12px}
 .modal.cpq-wide{max-width:900px;padding:0;overflow:hidden}.cpq-pv{display:flex;flex-direction:column;max-height:88vh}.cpq-pvh{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .cpq-pvb{overflow:auto;background:#8a8d93;padding:18px;flex:1}.cpq-pvs{width:794px;margin:0 auto;transform-origin:top center}.cpq-pvs .q-pg{box-shadow:0 4px 24px rgba(0,0,0,.3);margin-bottom:16px}
