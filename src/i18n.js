@@ -7,6 +7,20 @@ let L='sk';try{L=localStorage.getItem('lns_lang')==='hu'?'hu':'sk'}catch(e){}
 window.LANG=L;document.documentElement.lang=L;
 
 const HU={
+// --- výroba
+'Plán výroby':'Gyártási terv','Na tabuli':'A táblán','Plocha spolu':'Összes felület','Laty spolu':'Összes léc','Expedované':'Kiszállítva','Meškajú':'Késésben','Udalosti':'Események','Udalosť':'Esemény','Položka':'Tétel',
+'Dnes':'Ma','Zásobník':'Várólista','Do zásobníka':'Várólistára','Bez termínu':'Határidő nélkül','Štátny sviatok':'Állami ünnep','Dovolenka':'Szabadság','Servis stroja':'Gépszerviz','Montáž':'Szerelés','Voľno / sviatok':'Szabadnap / ünnep','Iné':'Egyéb',
+'Magnetky presúvaj ťahaním myšou.':'A mágneseket egérrel húzva mozgathatod.','Podklady z výroby':'Gyártási dokumentumok','Expedícia':'Kiszállítás','Doprava / montáž':'Szállítás / szerelés','Plocha':'Felület','Laty':'Léc','Materiál':'Anyag',
+'Miesto':'Helyszín','Obchodný zástupca':'Üzletkötő','Termín projektu':'Projekt határideje','Stav projektu':'Projekt állapota','Označiť ako expedované':'Megjelölés kiszállítottként','Otvoriť projekt':'Projekt megnyitása','Upraviť':'Szerkesztés',
+'Posunúť expedíciu':'Kiszállítás áthelyezése','− týždeň':'− hét','− deň':'− nap','+ deň':'+ nap','+ týždeň':'+ hét','Na dátum':'Dátumra','Nahrať':'Feltöltés',
+'Nová položka na tabuľu':'Új tétel a táblára','Upraviť položku':'Tétel szerkesztése','Projekt':'Projekt','Text na magnetke':'Szöveg a mágnesen','Číslo projektu':'Projektszám','Deň expedície':'Kiszállítás napja','Plánovaný mesiac (zásobník)':'Tervezett hónap (várólista)',
+'Prázdne = zásobník':'Üres = várólista','Plocha [m²]':'Felület [m²]','Laty [m]':'Léc [m]','Poznámka':'Megjegyzés','Uložiť':'Mentés','Zrušiť':'Mégse','Odstrániť':'Törlés',
+'Nová udalosť na tabuli':'Új esemény a táblán','Upraviť udalosť':'Esemény szerkesztése','Typ':'Típus','Text na pruhu':'Szöveg a csíkon','Od':'Tól','Do':'Ig',
+'Doprava a montážne tímy':'Szállítás és szerelőcsapatok','Predvolené':'Alapértelmezett','Odstrániť položku z tabule?':'Eltávolítod a tételt a tábláról?',
+'Klikni na položku na tabuli – tu sa zobrazia údaje projektu a podklady z výroby.':'Kattints egy tételre a táblán – itt jelennek meg a projekt adatai és a gyártási dokumentumok.',
+'Priečinok je zatiaľ prázdny.':'A mappa még üres.','Položka nie je prepojená s projektom.':'A tétel nincs projekthez kapcsolva.','Prepojiť s projektom':'Összekapcsolás projekttel',
+'Sem pretiahni položku, ktorá ešte nemá deň expedície.':'Ide húzd azt a tételt, amelynek még nincs kiszállítási napja.','Žiadne položky bez dňa expedície.':'Nincs tétel kiszállítási nap nélkül.',
+'Po':'H','Ut':'K','St':'Sze','Št':'Cs','Pi':'P','Pondelok':'Hétfő','Utorok':'Kedd','Streda':'Szerda','Štvrtok':'Csütörtök','Piatok':'Péntek',
 // --- prihlásenie, účet
 'Prihlasovacie meno (napr. j.novak)':'Felhasználónév (pl. j.novak)','Prihlasovacie meno':'Felhasználónév','Heslo':'Jelszó','Prihlásiť sa':'Bejelentkezés',
 'Zapamätať si meno v tomto prehliadači':'Név megjegyzése ebben a böngészőben','Nastav si vlastné heslo.':'Állítsd be a saját jelszavadat.',
@@ -120,6 +134,7 @@ const HU={
 };
 // vzory (text s číslami a názvami)
 const RX=[
+[/^(\d+)\. týždeň$/,'$1. hét'],[/^· (\d+)\. týž\.$/,'· $1. hét'],[/^(\d+) bez dňa expedície$/,'$1 kiszállítási nap nélkül'],[/^Presunuté na (\S+) (.+)$/,(m,a,b)=>'Áthelyezve: '+({pondelok:'hétfő',utorok:'kedd',stredu:'szerda',štvrtok:'csütörtök',piatok:'péntek'}[a]||a)+' '+b],[/^Laty (\d.*) m$/,'Léc $1 m'],[/^Zásobník · (.+)$/,'Várólista · $1'],
 [/^Návrh – robí (.+)$/,'Terv – készíti: $1'],[/^Odsúhlasenie – robí (.+)$/,'Jóváhagyás – készíti: $1'],[/^Návrh prevzal (.+)$/,'A tervet átvette: $1'],[/^Odsúhlasenie prevzal (.+)$/,'A jóváhagyást átvette: $1'],[/^od (\d.+)$/,'$1 óta'],
 [/^(\p{Extended_Pictographic}\uFE0F?\s)(.+)$/u,(m,a,b)=>a+tr(b)],[/^(SK|HU) – (.+)$/,(m,a,b)=>a+' – '+tr(b)],
 [/^(\d+) (ponuka\/projekt|ponuky\/projekty|ponúk\/projektov)$/,'$1 ajánlat/projekt'],

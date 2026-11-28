@@ -1,0 +1,4 @@
+UPDATE roles SET perms = CASE WHEN perms='[]' THEN '["vyr.view","vyr.edit"]' ELSE REPLACE(perms, ']', ',"vyr.view","vyr.edit"]') END WHERE key IN ('vyroba','hlavny','majitel') AND perms NOT LIKE '%vyr.view%';
+UPDATE roles SET perms = CASE WHEN perms='[]' THEN '["vyr.view"]' ELSE REPLACE(perms, ']', ',"vyr.view"]') END WHERE key IN ('sklad','projektant','obchodnik','zakladatel') AND perms NOT LIKE '%vyr.view%';
+UPDATE users SET perms = CASE WHEN perms='[]' OR perms IS NULL THEN '["vyr.view","vyr.edit"]' ELSE REPLACE(perms, ']', ',"vyr.view","vyr.edit"]') END WHERE role IN ('vyroba','hlavny','majitel') AND (perms IS NULL OR perms NOT LIKE '%vyr.view%');
+UPDATE users SET perms = CASE WHEN perms='[]' OR perms IS NULL THEN '["vyr.view"]' ELSE REPLACE(perms, ']', ',"vyr.view"]') END WHERE role IN ('sklad','projektant','obchodnik','zakladatel') AND (perms IS NULL OR perms NOT LIKE '%vyr.view%');
