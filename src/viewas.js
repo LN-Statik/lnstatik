@@ -13,8 +13,13 @@ function go(login){try{login?sessionStorage.setItem('lns_viewas',login):sessionS
   try{localStorage.setItem('lns_htab','projekcia')}catch(e){}if(typeof closeModal==='function')closeModal();location.reload()}
 function av(p){return p.photo?`<img class="vaav" src="${esc(p.photo)}" alt="">`:`<span class="vaav">${esc(String(p.name||p.login).split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</span>`}
 function open(){const P=Object.values(window.PEOPLE||{}).filter(p=>p.active!==0&&p.role!=='admin');const v=cur();
-  const G={};P.forEach(p=>(G[p.roleName||'Bez roly']=G[p.roleName||'Bez roly']||[]).push(p));
-  const grp=Object.keys(G).sort((a,b)=>a.localeCompare(b,'sk')).map(g=>`<div class="vagh">${esc(g)}</div>${G[g].sort((a,b)=>String(a.name).localeCompare(String(b.name),'sk')).map(p=>`<button class="vai ${v===p.login?'on':''}" onclick="VIEWAS.go('${p.login}')">${av(p)}<span><b data-notr>${esc(p.name||p.login)}</b><small>${esc(p.title||p.dept||p.roleName||'')}</small></span>${v===p.login?'<i>práve prezeráš</i>':'<em>Náhľad ›</em>'}</button>`).join('')}`).join('');
+  const DN=[['vedenie','Vedenie'],['ekonomika','Administratíva'],['obchod','Obchod'],['projekcia','Projekcia'],['it','IT'],['vyroba','Výroba'],['montaz','Montážne tímy'],['','Ostatní']];
+  const dsOf=p=>{const d=String(p.dept||'').split(',').filter(Boolean);if(p.owner&&!d.includes('vedenie'))d.unshift('vedenie');return d},isLead=(p,k)=>!!k&&(String(p.lead||'')==='1'||String(p.lead||'').split(',').includes(k));
+  const srt=k=>(a,b)=>(k==='vedenie'?(b.owner?1:0)-(a.owner?1:0):0)||(isLead(b,k)?1:0)-(isLead(a,k)?1:0)||String(a.name).localeCompare(String(b.name),'sk');
+  const row=p=>`<button class="vai ${v===p.login?'on':''}" onclick="VIEWAS.go('${p.login}')">${av(p)}<span><b data-notr>${esc(p.name||p.login)}</b><small>${esc(p.title||p.roleName||'')}</small></span>${v===p.login?'<i>práve prezeráš</i>':'<em>Náhľad ›</em>'}</button>`;
+  const grp=DN.map(([k,n])=>{const L=P.filter(p=>k?dsOf(p).includes(k):!dsOf(p).length).sort(srt(k));if(!L.length)return '';
+    if(k==='montaz'){const T={};L.forEach(p=>(T[p.team||'Tím']=T[p.team||'Tím']||[]).push(p));return `<div class="vagh">${n}</div>${Object.entries(T).sort((a,b)=>a[0].localeCompare(b[0],'sk',{numeric:true})).map(([t,M])=>`<div class="vagt" data-notr>${esc(t)}</div>${M.sort(srt(k)).map(row).join('')}`).join('')}`}
+    return `<div class="vagh">${n}</div>${L.map(row).join('')}`}).join('');
   modal(`<div class="va"><div class="vahd">${GEAR}<h2>Zobraziť aplikáciu ako…</h2></div>
     <button class="vai vame ${!v&&WM()!=='proj'?'on':''}" onclick="${v?"VIEWAS.go('')":"VIEWAS.wm('')"}"><span class="vaav adm">${GEAR}</span><span><b>Administrátor</b><small>môj plný pohľad so všetkými právami</small></span>${!v&&WM()!=='proj'?'<i>teraz</i>':'<em>Späť ›</em>'}</button>
     ${!v?`<button class="vai vame ${WM()==='proj'?'on':''}" style="margin-top:6px" onclick="VIEWAS.wm('${WM()==='proj'?'':'proj'}')"><span class="vaav adm"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span><span><b>Pracovný režim – projektant</b><small>stále si admin, ale menu je len to, čo treba na prácu</small></span>${WM()==='proj'?'<i>zapnutý · vypnúť ›</i>':'<em>Zapnúť ›</em>'}</button>`:''}
@@ -57,6 +62,7 @@ html.va-on .app{padding-bottom:60px}
 .vai b{display:block;font-size:14px;font-weight:600}.vai small{display:block;font-size:12.5px;color:var(--muted)}.vai em{font-style:normal;font-size:12.5px;color:#4FB57F;font-weight:600}.vai i{font-style:normal;font-size:12px;color:#E0A33A;font-weight:600}
 .vame{border:1px solid var(--line)}.vame.on{box-shadow:inset 3px 0 0 #4FB57F}
 .vaav{width:38px;height:38px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#2F6B48;color:#fff;font-weight:700;font-size:14px}.vaav.adm{background:var(--hover);color:var(--ink)}.vaav.adm svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+.vagt{font-size:11.5px;color:var(--muted);margin:6px 10px 2px;opacity:.85}
 .vaft{display:flex;justify-content:flex-end;margin-top:14px}
 @media (max-width:900px){.va{width:auto}.val{max-height:none}}
 `;document.head.appendChild(css);
