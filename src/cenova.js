@@ -238,12 +238,17 @@ function stepD(id,p){const miss=missing(p),c=calc(p).c,dis=!ed(p);const pct=Math
       <div class="cq-calc" data-c="geo">${geoTxt(p)}</div>`)}
     ${box(I(KRYT.skridla),'Zaťaženie','Krytina, strop a ďalšie zaťaženia.',`<div class="cq-sub"><span>Horný pás – krytina<i>*</i></span>${tiles(id,p,'horny','horny',KRYT,6)}</div>${dget(p,'horny')==='ine'?`<div class="cq-g2">${fld(id,p,'hornyT','Popis krytiny',{w:1,ph:'napr. betónová škridla 50 kg/m²'})}</div>`:''}
       <div class="cq-sub"><span>Spodný pás – strop<i>*</i></span>${tiles(id,p,'spodny','spodny',null,4)}</div>
-      <div class="cq-g4"><div class="cq-sub"><span>Úložný priestor<i>*</i></span>${yn(id,p,'ulozny')}</div><div class="cq-sub"><span>Fotovoltika<i>*</i></span>${yn(id,p,'fv')}</div>${fld(id,p,'vietor','Vietor',{n:1,u:'kg/m²',ph:'podľa miesta'})}${fld(id,p,'sneh','Sneh',{n:1,u:'kg/m²',ph:'podľa miesta'})}</div>
+      <div class="cq-g2"><div class="cq-sub"><span>Úložný priestor<i>*</i></span>${yn(id,p,'ulozny')}</div><div class="cq-sub"><span>Fotovoltika<i>*</i></span>${yn(id,p,'fv')}</div></div>
       <div class="cq-g2">${fld(id,p,'zine','Iné zaťaženie',{w:1,ph:'technika, vzduchotechnika, solárne kolektory…'})}</div>`)}
+    ${projBox(id,p)}
   </div>
   <div class="cq-ds"><section class="cq-box cq-pod"><header><span class="cq-bi">${I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>')}</span><div><h4>Podklady</h4><small>Výkresy, rezy, pôdorysy a fotky od zákazníka.</small></div></header>
     ${!p._ro&&can('files.upload')?`<label class="cq-drop" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="event.preventDefault();this.classList.remove('drag');CPQ.up('${id}',event.dataTransfer.files)"><svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg><b>Pretiahni súbory sem</b><small>alebo klikni a vyber z počítača</small><input type="file" multiple hidden onchange="CPQ.up('${id}',this.files);this.value=''"></label>`:''}
     <div class="cpq-fs" id="cpqFs"><p class="dim">${p._ro?'Podklady sú spoločné pre všetky verzie.':'Načítavam…'}</p></div></section></div></div>`}
+function projBox(id,p){const canP=!p._ro&&(!window.AUTH||!AUTH.srv||AUTH.admin||AUTH.can('wf.design'));const v=k=>dget(p,k);
+  return `<section class="cq-box cq-proj"><header><span class="cq-bi"><svg viewBox="0 0 24 24"><path d="M4 20L20 4M4 20h16M4 20V4"/></svg></span><div><h4>Určí projektant</h4><small>Zaťaženie vetrom a snehom podľa miesta stavby – doplní projektant pri návrhu alebo pri projekte na odsúhlasenie.</small></div></header>
+    ${canP?`<div class="cq-g2">${fld(id,p,'vietor','Vietor',{n:1,u:'kg/m²',ph:'podľa miesta stavby'})}${fld(id,p,'sneh','Sneh',{n:1,u:'kg/m²',ph:'podľa miesta stavby'})}</div>`
+      :`<div class="cq-pv2"><div><span>Vietor</span><b>${v('vietor')?esc(v('vietor'))+' kg/m²':'doplní projektant'}</b></div><div><span>Sneh</span><b>${v('sneh')?esc(v('sneh'))+' kg/m²':'doplní projektant'}</b></div></div>`}</section>`}
 const geoTxt=p=>{const c=calc(p).c;return c.pl?`<span>Plocha v sklone <b>${fmtN(c.ps,1)} m²</b></span><span>Laty cca <b>${fmtN(mr5(c.ps*5.8))} m</b></span>${dget(p,'sklon')?`<span>Výška hrebeňa pri šírke ${dget(p,'rozmery')?esc(dget(p,'rozmery')):'—'}</span>`:''}`:'Po zadaní plochy a sklonu sa dopočíta plocha v sklone a laty.'};
 
 // ---------- krok 2: nacenenie po skupinách ----------
@@ -602,6 +607,7 @@ const css=document.createElement('style');css.textContent=`
 .cq-tl.bad button{border-color:color-mix(in srgb,#E0A33A 55%,var(--line))}
 .cq-yn{display:flex;gap:6px}.cq-yn button{all:unset;cursor:pointer;flex:1;text-align:center;height:38px;line-height:38px;border:1.5px solid var(--line);border-radius:9px;font-size:13.5px;color:var(--ink2)}.cq-yn button:hover:not([disabled]){border-color:var(--muted)}.cq-yn button.on.ano{border-color:#3E9B5E;background:rgba(62,155,94,.12);color:var(--ink);font-weight:650}.cq-yn button.on.nie{border-color:var(--muted);background:var(--line2);color:var(--ink);font-weight:650}.cq-yn.bad button{border-color:color-mix(in srgb,#E0A33A 55%,var(--line))}
 .cq-calc{display:flex;flex-wrap:wrap;gap:6px 18px;padding:9px 12px;border-radius:9px;background:var(--line2);font-size:12.5px;color:var(--muted)}.cq-calc b{color:var(--ink);font-weight:650}
+.cq-proj{border-style:dashed}.cq-pv2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cq-pv2 span{display:block;font-size:12px;color:var(--muted)}.cq-pv2 b{font-size:14px;font-weight:600}
 .cq-drop{display:flex;flex-direction:column;align-items:center;gap:3px;padding:20px 12px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;text-align:center;transition:all .15s;margin-bottom:10px}.cq-drop:hover,.cq-drop.drag{border-color:#4F86C6;background:rgba(79,134,198,.08)}
 .cq-drop svg{width:28px;height:28px;fill:none;stroke:#4F86C6;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cq-drop b{font-size:13.5px}.cq-drop small{font-size:12px;color:var(--muted)}
 .cq-pod .pjfl{grid-template-columns:1fr!important}
