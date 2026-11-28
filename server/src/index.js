@@ -15,11 +15,12 @@ const PRESET = {
   admin: PERMS.map(p => p[0]),
   zakladatel: ['cp.view', 'zk.view', 'log.write', 'calc.view', 'files.view'],
   obchodnik: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'log.write', 'calc.view', 'files.view', 'files.upload'],
+  hlavny: PERMS.map(p => p[0]).filter(k => k !== 'del'),
   projektant: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'zk.edit', 'zk.phase', 'zk.done', 'log.write', 'calc.view', 'calc.edit', 'files.view', 'files.upload'],
   vyroba: ['zk.view', 'zk.done', 'log.write', 'calc.view', 'files.view', 'files.upload'],
   sklad: ['zk.view', 'zk.done', 'log.write', 'files.view'],
 };
-const ROLE_N = { admin: 'Administrátor', zakladatel: 'Zakladateľ', obchodnik: 'Obchodník', projektant: 'Projektant', vyroba: 'Šéf výroby', sklad: 'Skladník', vlastne: 'Vlastné práva' };
+const ROLE_N = { admin: 'Administrátor', zakladatel: 'Zakladateľ', hlavny: 'Hlavný projektant', projektant: 'Projektant', obchodnik: 'Obchodník', vyroba: 'Šéf výroby', sklad: 'Skladník', vlastne: 'Vlastné práva' };
 const SESSION_DAYS = 30, MAX_FAIL = 5, LOCK_MIN = 15;
 
 // ---------- pomocné ----------
@@ -75,7 +76,9 @@ async function pinDec(env, s) { try { const k = await aesKey(env); if (!k || !s)
 async function setPin(env, login, pin, mustChange) {
   const salt = rnd(16); await env.DB.prepare('UPDATE users SET pin_hash=?, pin_salt=?, pin_enc=?, must_change=?, failed=0, locked_until=0 WHERE login=?').bind(await pinHash(pin, salt), salt, await pinEnc(env, pin), mustChange ? 1 : 0, login).run();
 }
-const okPin = p => /^\d{4}$/.test(p);
+const okPin = p => typeof p === 'string' && p.length >= 4 && p.length <= 64;
+const okPw = p => typeof p === 'string' && p.length >= 6 && p.length <= 64 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p);
+const PW_MSG = 'Heslo musí mať aspoň 6 znakov a obsahovať malé písmeno, veľké písmeno a číslo';
 const okLogin = l => /^[a-z]{1,6}$/.test(l);
 
 // ---------- relácie ----------
@@ -85,10 +88,10 @@ async function newSession(env, login, ua) {
 }
 async function auth(req, env) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''); if (!t) fail(401, 'Prihlás sa');
-  const s = await env.DB.prepare('SELECT s.login, s.expires_at, u.role, u.name, u.perms, u.active, u.must_change FROM sessions s JOIN users u ON u.login=s.login WHERE s.token_hash=?').bind(await sha(t)).first();
+  const s = await env.DB.prepare('SELECT s.login, s.expires_at, u.role, u.name, u.perms, u.active, u.must_change, u.photo FROM sessions s JOIN users u ON u.login=s.login WHERE s.token_hash=?').bind(await sha(t)).first();
   if (!s || s.expires_at < now() || !s.active) fail(401, 'Prihlásenie vypršalo');
   const perms = new Set(s.role === 'admin' ? PRESET.admin : JSON.parse(s.perms || '[]'));
-  return { login: s.login, role: s.role, name: s.name, perms, admin: s.role === 'admin', mustChange: !!s.must_change, th: await sha(t), can: k => s.role === 'admin' || perms.has(k) };
+  return { login: s.login, role: s.role, name: s.name, photo: s.photo || null, perms, admin: s.role === 'admin', mustChange: !!s.must_change, th: await sha(t), can: k => s.role === 'admin' || perms.has(k) };
 }
 
 // ---------- práva na zápis ----------
@@ -160,13 +163,15 @@ async function route(req, env, url) {
         return json({ token: await newSession(env, a.login, req.headers.get('User-Agent')), mustChange: false }); }
     }
     // 2) iniciály + 4-miestny PIN
-    const raw = typed.toLowerCase().replace(/\s+/g, '');
-    const mm = raw.match(/^([a-z]+)(\d*)$/); if (!mm) fail(401, 'Nesprávne prihlasovacie údaje');
-    const login = mm[1], pin = mm[2] || String(b.pin || '');
+    let login, pin;
+    if (b.pin) { login = typed.toLowerCase().replace(/\s+/g, ''); pin = String(b.pin); }
+    else { const mm = typed.toLowerCase().replace(/\s+/g, '').match(/^([a-z]+)(\d+)$/); if (!mm) fail(401, 'Nesprávne prihlasovacie údaje'); login = mm[1]; pin = mm[2]; }
+    if (!/^[a-z]{1,6}$/.test(login)) fail(401, 'Nesprávne prihlasovacie údaje');
     const u = await env.DB.prepare('SELECT * FROM users WHERE login=?').bind(login).first();
     if (!u || !u.active) { await sha(rnd(8)); fail(401, 'Nesprávne prihlasovacie údaje'); }
     if (u.locked_until > now()) fail(429, `Príliš veľa nesprávnych pokusov. Skús to o ${Math.ceil((u.locked_until - now()) / 60000)} min.`);
-    if (!okPin(pin) || !u.pin_hash || await pinHash(pin, u.pin_salt) !== u.pin_hash) {
+    const pwOk = u.pw_hash && b.pin && await pinHash(pin, u.pw_salt) === u.pw_hash;
+    if (!pwOk && (!okPin(pin) || !u.pin_hash || await pinHash(pin, u.pin_salt) !== u.pin_hash)) {
       const f = u.failed + 1; await env.DB.prepare('UPDATE users SET failed=?, locked_until=? WHERE login=?').bind(f >= MAX_FAIL ? 0 : f, f >= MAX_FAIL ? now() + LOCK_MIN * 60e3 : 0, login).run();
       await audit(env, login, null, 'login_fail'); fail(401, f >= MAX_FAIL ? `Účet je na ${LOCK_MIN} minút zablokovaný` : 'Nesprávne prihlasovacie údaje');
     }
@@ -179,7 +184,7 @@ async function route(req, env, url) {
   if (p === '/api/auth/logout' && m === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(u.th).run(); return json({ ok: true }); }
   // vlastný PIN (pri prvom prihlásení povinne)
   if (p === '/api/auth/pin' && m === 'POST') {
-    const b = await body(); const pin = String(b.pin || ''); if (!okPin(pin)) fail(400, 'PIN musia byť 4 číslice');
+    const b = await body(); const pin = String(b.pin || ''); if (!okPw(pin)) fail(400, PW_MSG);
     await setPin(env, u.login, pin, false); await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(u.login, u.th).run();
     await audit(env, u.login, null, 'pin_set'); return json({ ok: true });
   }
@@ -190,8 +195,11 @@ async function route(req, env, url) {
     const salt = rnd(16); await env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=? WHERE login=?').bind(await pinHash(pw, salt), salt, u.login).run();
     await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(u.login, u.th).run(); await audit(env, u.login, null, 'password_set'); return json({ ok: true });
   }
-  if (p === '/api/me') return json({ login: u.login, name: u.name, role: u.role, roleName: ROLE_N[u.role] || u.role, admin: u.admin, perms: [...u.perms], mustChange: u.mustChange, ws: u.admin ? ['tectum', 'private'] : ['tectum'], permList: PERMS });
+  if (p === '/api/me') return json({ login: u.login, name: u.name, photo: u.photo, role: u.role, roleName: ROLE_N[u.role] || u.role, admin: u.admin, perms: [...u.perms], mustChange: u.mustChange, ws: u.admin ? ['tectum', 'private'] : ['tectum'], permList: PERMS });
   if (u.mustChange) fail(403, 'Najprv si nastav vlastný PIN');
+  if (p === '/api/people') { const rs = await env.DB.prepare('SELECT login,name,role,photo FROM users WHERE active=1 ORDER BY name').all(); return json({ people: rs.results.map(r => ({ ...r, roleName: ROLE_N[r.role] || r.role })) }); }
+  // vlastná fotka
+  if (p === '/api/me/photo' && m === 'POST') { const b = await body(); const ph = b.photo ? String(b.photo) : null; if (ph && (!/^data:image\/(jpeg|png|webp);base64,/.test(ph) || ph.length > 80000)) fail(400, 'Fotka musí byť malý obrázok'); await env.DB.prepare('UPDATE users SET photo=? WHERE login=?').bind(ph, u.login).run(); return json({ ok: true }); }
 
   // --- záznamy
   if (p === '/api/items' && m === 'GET') {
@@ -265,8 +273,8 @@ async function route(req, env, url) {
   if (p.startsWith('/api/users')) {
     if (!u.admin) fail(403, 'Len pre administrátora');
     if (p === '/api/users' && m === 'GET') {
-      const rs = await env.DB.prepare('SELECT login,name,role,perms,pin_enc,must_change,active,locked_until,created_at,last_login FROM users ORDER BY name').all();
-      const users = []; for (const r of rs.results) users.push({ login: r.login, name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login });
+      const rs = await env.DB.prepare('SELECT login,name,role,perms,pin_enc,must_change,active,locked_until,created_at,last_login,photo FROM users ORDER BY name').all();
+      const users = []; for (const r of rs.results) users.push({ login: r.login, name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login, photo: r.photo || null });
       return json({ users, perms: PERMS, presets: PRESET, roles: ROLE_N });
     }
     const mu = p.match(/^\/api\/users\/([a-z]{1,6})$/); if (!mu) fail(404, 'Neznáma adresa');
@@ -276,12 +284,13 @@ async function route(req, env, url) {
       if (login === u.login && role !== 'admin') fail(400, 'Sám sebe rolu administrátora neodoberieš');
       const perms = (Array.isArray(b.perms) ? b.perms : []).filter(k => PERMS.some(p => p[0] === k));
       const ex = await env.DB.prepare('SELECT login FROM users WHERE login=?').bind(login).first();
-      if (!ex) { if (!okLogin(login)) fail(400, 'Prihlasovacie meno = iniciály malými písmenami (1–6 písmen)'); if (!okPin(String(b.pin || ''))) fail(400, 'Zadaj dočasný 4-miestny PIN');
+      if (!ex) { if (!okLogin(login)) fail(400, 'Prihlasovacie meno = iniciály malými písmenami (1–6 písmen)'); if (!okPin(String(b.pin || ''))) fail(400, 'Zadaj dočasné heslo (aspoň 4 znaky)');
         await env.DB.prepare('INSERT INTO users (login,name,role,perms,active,created_at) VALUES (?,?,?,?,1,?)').bind(login, String(b.name || '').slice(0, 100), role, JSON.stringify(perms), iso()).run(); await setPin(env, login, String(b.pin), true); }
       else { await env.DB.prepare('UPDATE users SET name=?, role=?, perms=?, active=? WHERE login=?').bind(String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, login).run();
-        if (b.pin) { if (!okPin(String(b.pin))) fail(400, 'PIN musia byť 4 číslice'); await setPin(env, login, String(b.pin), login !== u.login && b.mustChange !== false); }
+        if (b.pin) { if (!okPin(String(b.pin))) fail(400, 'Heslo musí mať aspoň 4 znaky'); await setPin(env, login, String(b.pin), login !== u.login && b.mustChange !== false); }
         if (b.unlock) await env.DB.prepare('UPDATE users SET failed=0, locked_until=0 WHERE login=?').bind(login).run();
         if (b.active === false || b.pin) await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(login, u.th).run(); }
+      if (b.photo !== undefined) { const ph = b.photo ? String(b.photo) : null; if (ph && (!/^data:image\/(jpeg|png|webp);base64,/.test(ph) || ph.length > 80000)) fail(400, 'Fotka musí byť malý obrázok'); await env.DB.prepare('UPDATE users SET photo=? WHERE login=?').bind(ph, login).run(); }
       await audit(env, u.login, null, ex ? 'user_set' : 'user_new', login + ' ' + role); return json({ ok: true });
     }
     if (m === 'DELETE') { if (login === u.login) fail(400, 'Sám seba nezmažeš'); await env.DB.prepare('DELETE FROM users WHERE login=?').bind(login).run(); await env.DB.prepare('DELETE FROM sessions WHERE login=?').bind(login).run(); await audit(env, u.login, null, 'user_del', login); return json({ ok: true }); }
