@@ -78,19 +78,18 @@ async function migrateOld(){if(migr||!AUTH.admin||typeof list!=='function')retur
   ZL=null;render()}
 function zlep(){if(!ZL){ZL='load';migrateOld();SRV.apiJ('/reports').then(j=>{ZL=j.reports;render()}).catch(e=>{ZL=null;toast(e.message)})}
   const F=S.zlF=S.zlF||{st:'open',t:'',mine:false};
-  const head=`<div class="pjh"><div><h1>Vylepšenia</h1><p class="dim" style="margin:4px 0 0">Nápady, problémy a otázky k aplikácii od celého tímu – kto čo napísal, kedy a ako sa to vyriešilo.</p></div><span class="pjsp"></span><button class="btn p" onclick="KONTA.report()">+ Nový nápad alebo problém</button></div>`;
+  const head=`<div class="pjh zlhd"><div><h1>Vylepšenia</h1><p class="dim zllead">Nápady, problémy a otázky k aplikácii od celého tímu – kto čo napísal, kedy a ako sa to vyriešilo.</p></div><span class="pjsp"></span><button class="btn p zlnew" onclick="KONTA.report()"><span class="zlnl">+ Nový nápad alebo problém</span><span class="zlns">+ Nový</span></button></div>`;
   if(!Array.isArray(ZL))return `<div class="pj">${head}<p class="dim">Načítavam…</p></div>`;
   const L=ZL.filter(r=>(F.st==='all'||(F.st==='open'?['nove','riesi_sa'].includes(r.status):r.status===F.st))&&(!F.t||r.type===F.t)&&(!F.mine||r.login===AUTH.me.login));
   const cnt=k=>ZL.filter(r=>r.status===k).length;
   return `<div class="pj">${head}
-   <div class="pjtb"><div class="pjtb1"><div class="seg">${[['open','Otvorené'],['hotove','Vyriešené'],['zamietnute','Zamietnuté'],['all','Všetky']].map(([k,n])=>`<button class="${F.st===k?'on':''}" onclick="S.zlF.st='${k}';render()">${n}</button>`).join('')}</div>
-    <div class="seg">${[['','Všetky typy'],['napad','Nápady'],['problem','Problémy'],['otazka','Otázky']].map(([k,n])=>`<button class="${F.t===k?'on':''}" onclick="S.zlF.t='${k}';render()">${n}</button>`).join('')}</div>
-    <label class="zlm"><input type="checkbox" ${F.mine?'checked':''} onchange="S.zlF.mine=this.checked;render()"> len moje</label><span class="pjsp"></span><span class="pjcnt">${cnt('nove')} nové · ${cnt('riesi_sa')} v riešení · ${cnt('hotove')} vyriešené</span></div></div>
+   <div class="zltb"><div class="zlrow">${[['open','Otvorené',cnt('nove')+cnt('riesi_sa')],['hotove','Vyriešené',cnt('hotove')],['zamietnute','Zamietnuté',cnt('zamietnute')],['all','Všetky',ZL.length]].map(([k,n,c])=>`<button class="zlch ${F.st===k?'on':''}" onclick="S.zlF.st='${k}';render()">${n}<b>${c}</b></button>`).join('')}</div>
+    <div class="zlrow">${[['','Všetky typy'],['napad','Nápady'],['problem','Problémy'],['otazka','Otázky']].map(([k,n])=>`<button class="zlch sm ${F.t===k?'on':''}" onclick="S.zlF.t='${k}';render()">${n}</button>`).join('')}<i class="zlsep"></i><button class="zlch sm ${F.mine?'on':''}" onclick="S.zlF.mine=!S.zlF.mine;render()">${F.mine?'✓ ':''}Len moje</button></div></div>
    <div class="zll">${L.map(r=>{const t=RT[r.type]||RT.problem,sn=(RS.find(x=>x[0]===r.status)||[0,r.status])[1];
      return `<div class="zlc ${r.status}"><div class="zlh">${av(PEOPLE[r.login]&&PEOPLE[r.login].photo,r.login,30)}<div class="zla"><b data-notr>${esc(r.name||r.login)}</b><small>${fdt(r.at)}</small></div><i class="zlt" style="--c:${t[1]}">${t[0]}</i><span class="pjsp"></span>
        ${AUTH.admin?`<select class="zls" onchange="KONTA.zlSet(${r.id},this.value)">${RS.map(([k,n])=>`<option value="${k}" ${r.status===k?'selected':''}>${n}</option>`).join('')}</select>`:`<span class="zlst ${r.status}">${sn}</span>`}</div>
       <p class="zlx" data-notr>${esc(r.text)}</p>
-      ${AUTH.admin?`<textarea class="zln" rows="1" placeholder="Odpoveď / ako sa to vyriešilo (uvidia ju všetci)" onchange="KONTA.zlSet(${r.id},null,this.value)">${esc(r.note||'')}</textarea>${r.page?`<small class="dim">${esc(r.page)}</small>`:''}`:r.note?`<div class="zlr"><b>Odpoveď</b><span data-notr>${esc(r.note)}</span></div>`:''}</div>`}).join('')||'<div class="pjempty">Nič tu nie je. Pridaj prvý nápad tlačidlom hore.</div>'}</div></div>`}
+      ${AUTH.admin?`<textarea class="zln" rows="1" placeholder="Odpoveď – ako sa to vyriešilo…" onchange="KONTA.zlSet(${r.id},null,this.value)">${esc(r.note||'')}</textarea>${r.page?`<small class="dim">${esc(r.page)}</small>`:''}`:r.note?`<div class="zlr"><b>Odpoveď</b><span data-notr>${esc(r.note)}</span></div>`:''}</div>`}).join('')||'<div class="pjempty">Nič tu nie je. Pridaj prvý nápad tlačidlom hore.</div>'}</div></div>`}
 async function zlSet(id,status,note){const r=ZL.find(x=>x.id===id);if(status)r.status=status;if(note!=null)r.note=note;try{await SRV.apiJ('/reports/'+id,{method:'PUT',json:{status:r.status,note:r.note||''}});badge();if(status)render()}catch(e){toast(e.message)}}
 // ---------- stránky pre administrátora ----------
 function view(){if(!AUTH.admin||!S.admin){S.srvPage=null;return ''}
@@ -157,6 +156,16 @@ const st=document.createElement('style');st.textContent=`
 .kav{border-radius:50%;object-fit:cover;flex:none;display:inline-flex}.ki{align-items:center;justify-content:center;background:#2F6B48;color:#fff;font-weight:700}
 .mlang{display:flex;gap:6px}.mlang button{all:unset;cursor:pointer;padding:8px 14px;border:1px solid var(--line);border-radius:9px;font-size:14px}.mlang button.on{border-color:#5A8F2E;box-shadow:0 0 0 1px #5A8F2E inset;font-weight:600}
 .zll{display:flex;flex-direction:column;gap:10px}
+.zllead{margin:4px 0 0}.zlns{display:none}
+.zltb{display:flex;flex-direction:column;gap:8px;margin:4px 0 14px}.zlrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.zlch{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border:1px solid var(--line);border-radius:16px;font-size:13.5px;color:var(--ink2);white-space:nowrap;flex:none}
+.zlch:hover{border-color:var(--muted);color:var(--ink)}.zlch b{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.zlch.on{background:var(--ink);border-color:var(--ink);color:var(--surface);font-weight:600}.zlch.on b{color:inherit;opacity:.7}
+.zlch.sm{height:28px;padding:0 11px;font-size:12.5px}.zlsep{width:1px;height:18px;background:var(--line);margin:0 2px;flex:none}
+@media(max-width:700px){.zlhd{flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;margin-bottom:6px}.zlhd h1{font-size:24px;margin:0}.zllead{display:none}.zlnl{display:none}.zlns{display:inline}.zlnew{height:36px!important;padding:0 14px!important;flex:0 0 auto!important;width:auto!important}
+ .zltb{margin:0 -16px 12px;gap:6px}.zlrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 16px}.zlrow::-webkit-scrollbar{display:none}
+ .zlch{height:30px;padding:0 11px;font-size:13px}.zlch.sm{height:27px;padding:0 10px;font-size:12px}
+ .zll{gap:8px}.zlc{padding:11px 12px;gap:6px;border-radius:11px}.zlh{gap:8px;flex-wrap:nowrap}.zla{min-width:0}.zla b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zls{max-width:100px;flex:none;padding:0 4px!important}.zla small{white-space:nowrap}.zlt{font-size:10.5px;padding:2px 6px;flex:none}.zln{min-height:38px}.zla b{font-size:13px}.zla small{font-size:11px}.zlx{font-size:13.5px}.zls{height:30px;font-size:12.5px}.zln{font-size:13px}}
 .zlc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}.zlc.hotove,.zlc.zamietnute{opacity:.72}
 .zlh{display:flex;align-items:center;gap:10px}.zla b{display:block;font-size:13.5px}.zla small{font-size:12px;color:var(--muted)}
 .zlt{font-style:normal;font-size:11.5px;font-weight:650;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);padding:2px 8px;border-radius:5px}
