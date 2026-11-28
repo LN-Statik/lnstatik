@@ -303,7 +303,15 @@ function sumHtml(id,p,R){const Q=p.q||{},dis=!ed(p),lg=R.lg,tot=R.sub||1;
     <div class="cq-st2"><div><span>Celkom bez DPH</span><b data-c="t.net">${eur(R.net,'sk')}</b></div><div class="cq-vat"><span>DPH <select data-f="vat"${dis?' disabled':''}>${[[lg==='hu'?27:23,(lg==='hu'?27:23)+' %'],[0,'0 % (prenesenie)'],[lg==='hu'?23:27,(lg==='hu'?23:27)+' %']].map(([v,n])=>`<option value="${v}"${R.vat===v?' selected':''}>${n}</option>`).join('')}</select></span><b data-c="t.vat">${eur(R.vatA,'sk')}</b></div><div class="cq-gr"><span>Celkom s DPH</span><b data-c="t.gross">${eur(R.gross,'sk')}</b></div><div class="cq-op"><span>Voliteľné položky navyše</span><b data-c="t.opt">${R.opt?'+ '+eur0(R.opt):'—'}</b></div></div></div>
     <div data-c="pl">${plHtml(id,p)}</div></section>`}
 function stepN(id,p){const R=calc(p);return `<div class="cq-n">${p._ro?'':!window.AUTH||!AUTH.srv||AUTH.admin?`<div class="cq-nt"><small>Množstvá a ceny (podčiarknuté) zmeníš kliknutím. ⋯ = pridaná hodnota, zľava, ručná cena.</small><span class="pjsp"></span><button class="btn sm" onclick="CPQ.prices()">Cenník a fotka</button></div>`:`<div class="cq-nt"><small>Množstvá a ceny (podčiarknuté) zmeníš kliknutím. ⋯ = pridaná hodnota, zľava, ručná cena.</small></div>`}
-  <div class="cqa">${GRP.map((g,i)=>grpHtml(id,p,R,g,i+1)).join('')}<div class="cqa-tot"><span>Spolu v cene (bez DPH, pred zľavou)</span><b data-c="t.sub">${eur0(R.sub)}</b></div></div>${costHtml(id,p)}${sumHtml(id,p,R)}</div>`}
+  <div class="cqa">${GRP.map((g,i)=>grpHtml(id,p,R,g,i+1)).join('')}${totHtml(id,p,R)}</div>${costHtml(id,p)}</div>`}
+function totHtml(id,p,R){const Q=p.q||{},dis=!ed(p),lg=R.lg;
+  return `<div class="cqa-t"><div class="cqa-tr"><span>Spolu položky v cene</span><b data-c="t.sub">${eur0(R.sub)}</b></div>
+   <div class="cqa-tr cqa-tdisc"><span>Zľava z celku</span><span class="cqa-di">${inp('disc',Q.disc||'',{n:1,ph:'0',dis})}<em>€</em>${inp('discP',Q.discP||'',{n:1,ph:'0',dis})}<em>%</em></span><b class="cpq-neg" data-c="t.disc">${R.disc?'− '+eur0(R.disc):'—'}</b></div>
+   <div class="cqa-tw"><small class="cpq-warn" data-c="dwarn">${R.dP>8?'Zľava nad 8 % – treba schválenie.':''}</small><small class="cpq-warn" data-c="kwarn">${kmWarn(R)}</small></div>
+   <div class="cqa-tr"><span>Celkom bez DPH</span><b data-c="t.net">${eur(R.net,'sk')}</b></div>
+   <div class="cqa-tr"><span>DPH <select data-f="vat"${dis?' disabled':''}>${[[lg==='hu'?27:23,(lg==='hu'?27:23)+' %'],[0,'0 % (prenesenie)'],[lg==='hu'?23:27,(lg==='hu'?23:27)+' %']].map(([v,n])=>`<option value="${v}"${R.vat===v?' selected':''}>${n}</option>`).join('')}</select></span><b data-c="t.vat">${eur(R.vatA,'sk')}</b></div>
+   <div class="cqa-tr cqa-tg2"><span>Celkom s DPH</span><b data-c="t.gross">${eur(R.gross,'sk')}</b></div>
+   <div class="cqa-tr cqa-top"><span>Voliteľné položky navyše (nie sú v cene)</span><b data-c="t.opt">${R.opt?'+ '+eur0(R.opt):'—'}</b></div></div>`}
 
 // ---------- krok 3: poznámky ----------
 function stepP(id,p){const Q=p.q||{},dis=!ed(p),lg=lgOf(p);const ta=(path,v,rows,ph)=>`<textarea data-f="${path}" rows="${rows}" placeholder="${esc(ph)}"${dis?' disabled':''}>${esc(v||'')}</textarea>`;
@@ -369,7 +377,7 @@ function refresh(id){const p=S.items[id];const root=document.getElementById('cpq
   set('geo',geoTxt(p));
   IT.forEach(t=>{const r=R.rows[t.k];set('a.'+t.k,r.st==='nie'?'<small>nie</small>':`${r.st==='opt'?'<small>voliteľné</small>':''}${eur0(r.amt)}`);const fe=root.querySelector(`[data-c="f.${t.k}"]`);if(fe&&!fe.contains(document.activeElement))fe.innerHTML=fhtml(id,pp,R,t)});
   GRP.forEach(g=>{const sm=gsum(R,g[2].split(','));set('g.'+g[0],eur0(sm.in));set('g2.'+g[0],eur0(sm.in));set('go.'+g[0],sm.opt?'+ voliteľné '+eur0(sm.opt):'')});
-  set('t.sub',eur0(R.sub));set('t.disc',R.disc?'− '+eur0(R.disc):'');set('t.opt',R.opt?'+ '+eur0(R.opt):'—');set('t.net',eur(R.net,'sk'));set('t.vat',eur(R.vatA,'sk'));set('t.gross',eur(R.gross,'sk'));
+  set('t.sub',eur0(R.sub));set('t.disc',R.disc?'− '+eur0(R.disc):'—');set('t.opt',R.opt?'+ '+eur0(R.opt):'—');set('t.net',eur(R.net,'sk'));set('t.vat',eur(R.vatA,'sk'));set('t.gross',eur(R.gross,'sk'));
   set('dwarn',R.dP>8?'Zľava nad 8 % – treba schválenie.':'');set('kwarn',kmWarn(R));set('cost',costRes(id,pp,cost(p)));set('pl',plHtml(id,pp));
   set('hint',root.dataset.k==='d'&&miss.length?`Vyplň ešte ${miss.length} ${miss.length===1?'údaj':miss.length<5?'údaje':'údajov'} označené hviezdičkou.`:'');
   const rw=document.getElementById('cqRows');if(rw&&!rw.contains(document.activeElement))rw.innerHTML=rowsHtml(id,pp)}
@@ -720,6 +728,14 @@ html.dark .cq{--qa:#5cc93a;--qa2:#7ad957;--qag:rgba(92,201,58,.32);--qs:#121614;
 .cqa-add{position:relative;padding:6px 18px 0 74px}.cqa-addb{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--qa);padding:5px 8px;margin-left:-8px;border-radius:6px}.cqa-addb:hover{background:var(--qh)}
 .cqa-menu{position:absolute;left:66px;top:100%;z-index:40;min-width:260px;max-width:min(420px,86vw);max-height:300px;overflow:auto;background:var(--qs);border:1px solid var(--qb);border-radius:10px;box-shadow:0 16px 40px -16px rgba(0,0,0,.5);padding:4px}
 .cqa-menu button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:block;padding:7px 10px;border-radius:7px;font-size:12.5px;color:var(--qt)}.cqa-menu button:hover{background:var(--qb2)}
+.cqa-t{border-top:1px solid var(--qb);background:var(--qb2);padding:6px 0}
+.cqa-tr{display:flex;align-items:center;gap:12px;padding:7px 18px;font-size:13.5px}.cqa-tr>span:first-child{flex:1;color:var(--qm);display:flex;align-items:center;gap:8px}.cqa-tr b{font-variant-numeric:tabular-nums;font-weight:650;color:var(--qt);white-space:nowrap;min-width:110px;text-align:right}
+.cqa-tr select{height:26px;font-size:12px;padding:0 4px;border-radius:6px;width:auto!important;max-width:150px}
+.cqa-di{display:flex;align-items:center;gap:4px}.cqa-di input{width:74px!important;height:28px;text-align:right;font-size:13px}.cqa-di em{font-style:normal;font-size:12px;color:var(--qm);margin-right:6px}
+.cqa-tw{padding:0 18px}.cqa-tw small:empty{display:none}.cqa-tw small{display:block;font-size:12px;margin:0 0 4px}
+.cqa-tg2{border-top:1px solid var(--qb);margin-top:4px;padding-top:11px;padding-bottom:11px}.cqa-tg2>span:first-child{color:var(--qt)!important;font-weight:650;font-size:14.5px}.cqa-tg2 b{font-size:19px;font-weight:750}
+.cqa-top b{color:var(--qm);font-weight:500}
+@media(max-width:760px){.cqa-tr{padding:7px 12px;flex-wrap:wrap}.cqa-tdisc .cqa-di{order:3;width:100%}.cqa-tr b{min-width:0}.cqa-tw{padding:0 12px}}
 .cqa-tot{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;border-top:1px solid var(--qb);background:var(--qb2)}.cqa-tot span{font-size:13px;color:var(--qm)}.cqa-tot b{font-size:17px;font-weight:750;color:var(--qt);font-variant-numeric:tabular-nums}
 .cqa .cpq-adv{margin-top:8px}
 .cq .cq-sum{border-color:var(--qb)!important;box-shadow:none!important}.cq .cq-sl i b{background:var(--qm)!important;opacity:.55}.cq .cq-gr{background:var(--qb2)!important}.cq .cq-gr b{color:var(--qt)!important}
