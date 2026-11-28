@@ -215,20 +215,20 @@ function bind(id){const root=document.getElementById('cpq');if(!root||root.datas
   root.addEventListener('input',h);root.addEventListener('change',e=>{if(e.target.tagName==='SELECT')h(e)})}
 function re(id){const root=document.getElementById('cpq');const p=S.items[id];if(!root||!p)return;const y=scrollY;root.innerHTML=inner(id,{...p,id},root.dataset.k||'s1');scrollTo(0,y)}
 // ---------- kroky (záložky podľa postupu) ----------
-const STEPS=[['s1','Údaje pre návrh'],['s2','Podklady a poznámka'],['s3','Nacenenie'],['s4','Ponuka pre zákazníka']];
+const STEPS=[['pod','Podklady'],['s1','Údaje pre návrh'],['s3','Nacenenie'],['s4','Ponuka pre zákazníka']];
 const dn=p=>(p.q||{}).done||{};
 const okStep=(p,k)=>k==='s1'?!missing(p).length:k==='s3'?!!dn(p).s3&&calc(p).net>0:k==='s4'?!!dn(p).s4:!!dn(p)[k];
-const isOpen=(p,k)=>{const i=STEPS.findIndex(x=>x[0]===k);return i<=0||STEPS.slice(0,i).every(x=>okStep(p,x[0]))};
-function tab(id,p){let t=S.cpTab;if(t&&t!=='cp'&&(t==='log'||isOpen(p,t)))return t;const f=STEPS.find(x=>!okStep(p,x[0]));return f&&isOpen(p,f[0])?f[0]:'s4'}
-const stepNote=(p,k)=>{if(k==='s1'){const m=missing(p).length;return m?`chýba ${m}`:'hotové'}if(k==='s3'){const n=calc(p).net;return okStep(p,'s3')?eur0(n):n?eur0(n)+' – potvrď':''}if(k==='s4')return dn(p).s4?'PDF vytvorené':'';return okStep(p,k)?'hotové':'nepovinné'};
+const isOpen=(p,k)=>{if(k==='pod')return true;const i=STEPS.findIndex(x=>x[0]===k);return STEPS.slice(0,i).filter(x=>x[0]!=='pod').every(x=>okStep(p,x[0]))};
+function tab(id,p){let t=S.cpTab;if(t&&STEPS.concat([['log']]).some(x=>x[0]===t)&&(t==='log'||isOpen(p,t)))return t;if(!dn(p).pod&&missing(p).length)return 'pod';const f=STEPS.filter(x=>x[0]!=='pod').find(x=>!okStep(p,x[0]));return f&&isOpen(p,f[0])?f[0]:'s4'}
+const stepNote=(p,k)=>{if(k==='s1'){const m=missing(p).length;return m?`chýba ${m}`:'hotové'}if(k==='s3'){const n=calc(p).net;return okStep(p,'s3')?eur0(n):n?eur0(n)+' – potvrď':''}if(k==='s4')return dn(p).s4?'PDF vytvorené':'';if(k==='pod')return dn(p).pod?'otvorené vždy':'výkresy, fotky';return ''};
 function tabsInner(id,p,t){return STEPS.map(([k,n],i)=>{const ok=okStep(p,k),op=isOpen(p,k);return `<button class="${t===k?'on':''}${ok?' ok':''}" ${op?`onclick="S.cpTab='${k}';render()"`:'disabled title="Najprv dokonči predchádzajúci krok"'}><i>${ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':i+1}</i><span>${n}<small>${stepNote(p,k)}</small></span></button>`}).join('<em></em>')+`<span class="pjsp"></span><button class="cpq-tlog${t==='log'?' on':''}" onclick="S.cpTab='log';render()">Priebeh a súbory</button>`}
-const tabs=(id,p,t)=>`<div class="cpq-steps" id="cpqTabs">${tabsInner(id,p,t)}</div>`;
+const _t=0;const tabs=(id,p,t)=>`<div class="cpq-steps" id="cpqTabs">${tabsInner(id,p,t)}</div>`;
 function navHtml(id,p,k){const i=STEPS.findIndex(x=>x[0]===k),prev=STEPS[i-1],next=STEPS[i+1];const m=k==='s1'?missing(p).length:0;
   return `<div class="cpq-nav">${prev?`<button class="btn" onclick="S.cpTab='${prev[0]}';render();scrollTo(0,0)">‹ Späť</button>`:'<span></span>'}<span class="cpq-hint" data-c="hint">${k==='s1'&&m?`Vyplň ešte ${m} ${m===1?'údaj':m<5?'údaje':'údajov'} označené hviezdičkou.`:''}</span>${next?`<button class="btn p" id="cpqNext" onclick="CPQ.next('${id}','${k}')">Ďalej: ${next[1]} ›</button>`:''}</div>`}
 function outHtml(id,p){const Q=p.q||{},R=calc(p),dis=!ed(p);return `<section class="cpq-s"><div class="cpq-fin"><div><small>Cena bez DPH</small><b>${eur(R.net,'sk')}</b><span>s DPH ${eur(R.gross,'sk')}${R.opt?` · voliteľné položky ${eur0(R.opt)}`:''}</span></div>
     <div class="cpq-fa"><button class="btn" onclick="CPQ.prev('${id}','cp')">Náhľad ponuky</button><button class="btn p" onclick="CPQ.pdf('${id}','cp')">Stiahnuť ponuku (PDF)</button><button class="btn" onclick="CPQ.pdf('${id}','obj')">Objednávka (PDF)</button></div></div>
   <div class="cpq-out"><small>Číslo ponuky: <b data-notr>${esc(qno(p))}</b>${(Q.ver||[]).length?` · predchádzajúce verzie: ${(Q.ver||[]).map(v=>`${esc(v.no)} (${eur0(v.net)})`).join(', ')}`:''}</small><span class="pjsp"></span>${tset().cpPhoto?`<label class="cpq-tg"><input type="checkbox" ${Q.noPhoto?'':'checked'} ${dis?'disabled':''} onchange="CPQ.set('${id}','noPhoto',!this.checked)"> s fotkou</label>`:''}${ed(p)?`<button class="btn sm" onclick="CPQ.ver('${id}')">Nová verzia ponuky</button>`:''}</div></section>`}
-const inner=(id,p,k)=>(k==='s1'?part1(id,p):k==='s2'?part2(id,p)+part3(id,p):k==='s3'?part4(id,p):outHtml(id,p))+navHtml(id,p,k);
+const inner=(id,p,k)=>(k==='pod'?part3(id,p):k==='s1'?part1(id,p)+part2(id,p):k==='s3'?part4(id,p):outHtml(id,p))+navHtml(id,p,k);
 function html(id,p,k){k=k||tab(id,p);setTimeout(()=>bind(id),0);return `<div class="cpq" id="cpq" data-k="${k}">${inner(id,p,k)}</div>`}
 function next(id,k){const p=S.items[id];if(k==='s1'&&missing(p).length){S.cpqMiss=id;re(id);toast('Vyplň údaje označené hviezdičkou');const e=document.querySelector('.cpq-f.bad');if(e)e.scrollIntoView({behavior:'smooth',block:'center'});return}
   if(k==='s3'&&!(calc(p).net>0)){toast('Ponuka zatiaľ nemá žiadnu cenu');return}

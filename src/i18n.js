@@ -7,6 +7,7 @@ let L='sk';try{L=localStorage.getItem('lns_lang')==='hu'?'hu':'sk'}catch(e){}
 window.LANG=L;document.documentElement.lang=L;
 
 const HU={
+'otvorené vždy':'mindig elérhető','výkresy, fotky':'rajzok, fotók',
 'nie je v ponuke':'nincs az ajánlatban','voliteľné':'opcionális','Do výroby (väzníky)':'Gyártáshoz (tartók)','Montážne (stuženie, zavetrenie)':'Szereléshez (merevítés, szélrács)','Pomúrnica':'Talpszelemen','Styčníkové plechy':'Szeglemezek','Prirážky':'Pótlékok','Dĺžka':'Hossz','Profil':'Profil','Počet':'Darab','Hmotnosť':'Tömeg','Cena':'Ár','Réžia':'Rezsi','Zisk':'Nyereség','Stratné':'Veszteség',
 'Údaje vypĺňa projektant z výstupu Pamiru. Neskôr sa sem bude dať načítať priamo export z Pamiru (Excel).':'Az adatokat a tervező tölti ki a Pamir kimenetéből. Később a Pamir exportja (Excel) közvetlenül betölthető lesz.',
 'Podklady a poznámka':'Dokumentumok és megjegyzés','Ponuka pre zákazníka':'Ajánlat az ügyfélnek','hotové':'kész','nepovinné':'nem kötelező','PDF vytvorené':'PDF elkészült','‹ Späť':'‹ Vissza','Cena bez DPH':'Nettó ár','Stiahnuť ponuku (PDF)':'Ajánlat letöltése (PDF)','Objednávka (PDF)':'Megrendelés (PDF)','Nová verzia ponuky':'Új ajánlatverzió','Vyplň údaje označené hviezdičkou':'Töltsd ki a csillaggal jelölt adatokat','Ponuka zatiaľ nemá žiadnu cenu':'Az ajánlatnak még nincs ára','Najprv dokonči predchádzajúci krok':'Előbb fejezd be az előző lépést',
