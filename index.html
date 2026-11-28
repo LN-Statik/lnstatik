@@ -805,7 +805,6 @@ navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=
       <button data-v="wiki">Wiki</button>
       <div id="nsCalc"><div class="sep"></div><small>Výpočty</small>
       <button data-v="vypocty">Výpočty</button>
-      <button data-v="databaza">Databáza</button>
       <button data-v="vyroba">Výroba</button>
       <button data-v="sklad">Sklad</button>
       <button data-v="montaz">Montáž</button></div>
@@ -1528,7 +1527,7 @@ function vCat(){
      return `<button class="ctm${sel?' on':''}" aria-expanded="${open}" onclick="cPickM('${t.id}')"><span class="cb${sel?' on':''}">${t.b}</span><span class="cn1">${esc(t.id)}</span><span class="cct">${CMODS.filter(m=>m.mat===t.id).length}</span><svg class="cchev${open?' o':''}" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
      ${open?`<div class="ctg">${groups.map(g=>`<button class="ctgi${sel&&S.cG===g?' on':''}" onclick="S.cG=S.cM==='${t.id}'&&S.cG==='${g}'?null:'${g}';S.cM='${t.id}';S.cT=null;S.cQ='';render()"><i></i><span>${esc(g)}</span><em>${CMODS.filter(m=>m.mat===t.id&&m.cat===g).length}</em></button>`).join('')}</div>`:''}`}).join('')}
    ${empty.length?`<div class="cth cemp">Zatiaľ prázdne</div>${empty.map(t=>`<div class="cte"><span class="cb d">${t.b}</span><span class="cn1">${esc(t.id)}</span><small>${esc(t.norm.replace('STN ',''))}</small></div>`).join('')}`:''}
-   <button class="ctdb" onclick="go('databaza')">Databáza materiálov a prostriedkov ›</button></nav>
+</nav>
   <div class="cmn"><div class="cmh"><h1>${q?`Hľadanie: „${esc(S.cQ)}“`:esc(T.id+(S.cG?' › '+S.cG:''))}</h1><span class="dim">${q?tiles.length+' výsledkov':esc(T.norm)}</span>
     <label class="csr"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="cq" type="search" placeholder="Hľadaj výpočet, kód alebo normu" value="${esc(S.cQ||'')}" oninput="S.cQ=this.value;S.cT=null;const p=this.selectionStart;render();const i=$('#cq');i.focus();i.setSelectionRange(p,p)"></label></div>
    ${tags.length?`<div class="cchips"><span class="dim">Posudzuje:</span>${tags.map(t=>`<button class="${S.cT===t?'on':''}" onclick="S.cT=S.cT==='${t}'?null:'${t}';render()">${esc(t)}</button>`).join('')}</div>`:''}
