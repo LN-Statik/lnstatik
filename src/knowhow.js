@@ -1,6 +1,6 @@
 /* LNStatik – Know-how: Pomôcky a Wiki (stránky + literatúra z OneDrive s náhľadom A4) */
 (function(){
-const LIT='2_Literatura';
+const LIT='2_Design/TECTUM';
 const srv=()=>!!(window.AUTH&&AUTH.srv);
 const canKh=()=>!srv()||AUTH.can('kh.edit');
 const strip=(h,res)=>canKh()?h:res.reduce((x,re)=>x.replace(re,''),h);

@@ -387,7 +387,7 @@ const ROOT_DIR = env => env.DRIVE_ROOT || 'Dokumenty/1-- LNStatik';
 const cleanPath = p => { const s = String(p || '').replace(/\\/g, '/').split('/').filter(x => x && x !== '.' ); if (s.some(x => x === '..')) fail(400, 'Neplatná cesta'); return s.join('/'); };
 // ostatní smú len do priečinkov firemných projektov a CP, ktoré vidia; Excel súbory (vzorce) nikdy
 const XL = /\.(xlsx|xlsm|xltx|xltm|xls|xlsb)$/i;
-const LIT = '2_Literatura';
+const LIT = '2_Design/TECTUM';
 async function fsAllowed(env, u, path, write) {
   if (u.admin) return;
   if (!write && (path === LIT || path.startsWith(LIT + '/'))) return;
