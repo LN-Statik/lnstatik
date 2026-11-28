@@ -484,7 +484,34 @@ const PJ=window.PJ={pick,hpick,board,wf,wfStart,objOpen,objStar,objEdit,objDel,u
   tRemove(){if(tpls().filter(t=>kindOf(t)===kindOf(TE)).length<2){toast('Posledná šablóna tohto typu sa nedá zmazať');return}const all=tpls().filter(t=>t.id!==TE.id);saveT({ptpl:all});S.pTplSel=null;TE=null;toast('Šablóna je zmazaná')},
   tDefault(){if(!tpls().some(t=>t.id===TE.id)){toast('Najprv šablónu ulož');return}saveT({[kindOf(TE)==='cp'?'ptplDefCp':'ptplDef']:TE.id});toast(TE.name+' je predvolená')}};
 
-window.vProjects=function(){if(S.srvPage&&window.KONTA){const h=KONTA.view();if(h)return h}if(S.pTpl)return vTpl();if(S.proj&&S.items[S.proj])return vDetail(S.proj);S.proj=null;return vList()};
+
+// ---------- archív 2025 → Tectum (jednorazovo, pri otvorení Projektov administrátorom; každý projekt má pevné id, takže sa nič nezdvojí) ----------
+const AB='5_Archív/2025 Projekty/';
+const ARCH25=[
+ ['2501-001','2501-001_RD_Csonka_Želiezovce','RD Csonka','Csonka','Želiezovce','SK','RD','N','2025-01-20','2025-07-02','Statický posudok krovu – výkresy P1, P2 (ST01) odovzdané.'],
+ ['2502-001','2502-001_RD_Kovács_Želiezovce','RD Kovács','Kovács','Želiezovce','SK','RD','N','2025-09-19','2025-11-06','Výroba vedená ako 25ZK030 – spojovací materiál (SP), výpis pre sklad a montáž.'],
+ ['25ZK002','25ZK002_BD_Varjú-Tahitótfalu','BD Varjú','Varjú','Tahitótfalu','HU','BD','N','2025-08-21','2025-09-21','Statika a spojovací materiál. Súvisí s 2509-002.'],
+ ['2509-002','2509-002_BD_Varjú-Tahitótfalu','BD Varjú – výroba','Varjú','Tahitótfalu','HU','BD','N','2025-09-01','2026-07-18','Výrobný výkres spojovacieho materiálu. Súvisí s 25ZK002.'],
+ ['2510-001','2510-001_VS_Sútoková-šachta_','Sútoková šachta','','','SK','IN','N','2025-09-23','2025-10-05','Realizačný projekt SO 05 – sútoková šachta (ST03 odľahčenie).'],
+ ['2510-002','2510-002_Wavebenchek_Švajčiarsko','Wavebench – schodisko a lavice','','Švajčiarsko','CH','G','N','2025-10-27','2026-01-09','Model SCIA a výkresy podpôr (IFC od architekta).'],
+ ['2510-003','2510-003_Obnova-Trnava','Obnova SZŠ Trnava – kotvenie strechy','','Trnava','SK','OB','O','2025-10-02','2025-10-06','Posúdenie kotvenia strechy SO-01 a výkresy kotvenia.'],
+ ['2510-004','2510-004_Obnova-Bratislava','Obnova Bratislava – kotvenie strechy','','Bratislava','SK','BD','O','2025-10-15','2025-10-19','Časť 1 – návrh kotvenia strechy SO-01.'],
+ ['2511-001','2511_001_Kupola-Jasenovo','Konštrukcia pod kupolu','','Jasenovo','SK','OB','R','2025-02-12','2025-10-22','PSP a RP – doska pod kupolu (ST02 výkres výstuže).'],
+ ['2511-002','2511-002_Žirafovňa-Bojnice','Pavilón žiráf – ZOO Bojnice','','Bojnice','SK','OB','N','2025-11-23','2026-03-26','Statika budovy, oporný múr (GEO5), zaťaženia vrátane nárazu žirafou, revízia RP.'],
+ ['25ZK0121','25ZK0121_Pepo','Pepo','Pepo','','SK','RD','N','2025-09-19','2026-02-22','Spojovací materiál – výpis SP01.'],
+ ['25ZK040','25ZK040_RD-Pavol_Komárno','RD Pavol','Pavol','Komárno','SK','RD','N','2026-02-01','2026-02-22','Spojovací materiál – detaily a výpis pre sklad (SP).'],
+ ['25ZK085','25ZK085_SK_RD_Šindler -Nitra','RD Šindler – letný dom','Šindler','Nitra – Krškany','SK','RD','N','2025-06-17','2025-07-14','CP → objednávka KR+OS, návrh krovu odsúhlasený, preberací protokol.'],
+ ['240301','240301_Čecho_OM_Plot Dúbravka','Oporný múr – plot Dúbravka','Čecho','Bratislava – Dúbravka','SK','OM','R','2025-03-01','2026-03-31','Sanácia oporného múru (JV) – výkresy.']];
+let ARCH_DONE=false;
+function importArch25(){if(ARCH_DONE||!(window.AUTH&&AUTH.srv&&AUTH.admin)||(AUTH.view))return;ARCH_DONE=true;
+  const T=tpls().find(t=>kindOf(t)==='zk')||DEF_TPL,P=phasesOf({tpl:T.id})||T.phases||DEF_PH,me=(window.PEOPLE||{})[(AUTH.me||{}).login]||AUTH.me;let n=0;
+  ARCH25.forEach(([no,dir,title,client,place,kr,typ,ch,from,to,note])=>{const id='arch25-'+no.toLowerCase().replace(/[^a-z0-9]/g,'');if(S.items[id]||projs().some(p=>p.no===no))return;
+    const done={};P.forEach(ph=>{done[ph.id]={};(ph.out||[]).forEach((o,k)=>done[ph.id][k]=true)});
+    save(id,{kind:'proj',mk:kr==='HU'?'hu':'sk',typ:'zk',no,title,client,place,parts:{'Krajina':kr,'Typ stavby':typ,'Charakter':ch,'Objednávateľ':client,'Mesto':place,'Názov':title},
+      status:'odovzdana',phase:P[P.length-1].id,done,created:from,doneAt:to,arch:2025,tpl:T.id,folder:AB+dir,calcDir:T.calc||'',rep:repFrom(me),des:me?[me.name||me.login]:[],cpIds:[],calcs:[],zl:{},
+      log:[{id:uid(),k:'pozn',d:from+'T08:00',t:'Projekt založený'},{id:uid(),k:'pozn',d:to+'T16:00',t:note},{id:uid(),k:'stav',d:nowLocal(),t:'Prenesené z archívu 2025 (priečinok '+dir+')'}]});n++});
+  if(n)toast('Archív 2025: prenesených '+n+' projektov')}
+window.vProjects=function(){setTimeout(importArch25,600);if(S.srvPage&&window.KONTA){const h=KONTA.view();if(h)return h}if(S.pTpl)return vTpl();if(S.proj&&S.items[S.proj])return vDetail(S.proj);S.proj=null;return vList()};
 const css=document.createElement('style');css.textContent=`
 .pvsub{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}.pvsub button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border:1px solid var(--line);border-radius:15px;font-size:13px;color:var(--ink2)}.pvsub button:hover{border-color:var(--muted);color:var(--ink)}.pvsub button b{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.pvsub button.on{background:var(--ink);border-color:var(--ink);color:var(--surface);font-weight:600}.pvsub button.on b{color:inherit;opacity:.7}
 .pbx2{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}.pbl{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
