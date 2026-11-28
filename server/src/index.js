@@ -3,9 +3,24 @@
 // Dáta: záznamy v D1 rozdelené do priestorov 'tectum' (firma) a 'private' (len admin).
 // Práva podľa roly sa kontrolujú tu na serveri, nie v appke.
 
-const ROLES = ['admin', 'zakladatel', 'obchodnik', 'projektant', 'vyroba', 'sklad'];
-const ROLE_N = { admin: 'Administrátor', zakladatel: 'Zakladateľ', obchodnik: 'Obchodník', projektant: 'Projektant', vyroba: 'Šéf výroby', sklad: 'Skladník' };
-const SESSION_DAYS = 30, CODE_MIN = 10, CODE_TRIES = 5;
+// práva jednotlivých kont – admin ich nastavuje každému zvlášť; predvoľby len vyplnia zaškrtávacie polia
+const PERMS = [
+  ['cp.view', 'Cenové ponuky – vidieť'], ['cp.create', 'Cenové ponuky – zakladať'], ['cp.edit', 'Cenové ponuky – upravovať údaje'], ['cp.status', 'Cenové ponuky – meniť stav'],
+  ['zk.view', 'Projekty – vidieť'], ['zk.create', 'Projekty – zakladať (z prijatej CP)'], ['zk.edit', 'Projekty – upravovať údaje, karty, zástupcu'],
+  ['zk.phase', 'Projekty – posúvať fázy'], ['zk.done', 'Projekty – odškrtávať výstupy fáz'], ['log.write', 'Časová os – pridávať záznamy'],
+  ['calc.view', 'Výpočty – vidieť PDF'], ['calc.edit', 'Výpočty – zakladať a upravovať'], ['files.view', 'Súbory – vidieť a sťahovať'], ['files.upload', 'Súbory – nahrávať'],
+  ['tpl.edit', 'Šablóny – upravovať'], ['del', 'Mazať CP a projekty'],
+];
+const PRESET = {
+  admin: PERMS.map(p => p[0]),
+  zakladatel: ['cp.view', 'zk.view', 'log.write', 'calc.view', 'files.view'],
+  obchodnik: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'log.write', 'calc.view', 'files.view', 'files.upload'],
+  projektant: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'zk.edit', 'zk.phase', 'zk.done', 'log.write', 'calc.view', 'calc.edit', 'files.view', 'files.upload'],
+  vyroba: ['zk.view', 'zk.done', 'log.write', 'calc.view', 'files.view', 'files.upload'],
+  sklad: ['zk.view', 'zk.done', 'log.write', 'files.view'],
+};
+const ROLE_N = { admin: 'Administrátor', zakladatel: 'Zakladateľ', obchodnik: 'Obchodník', projektant: 'Projektant', vyroba: 'Šéf výroby', sklad: 'Skladník', vlastne: 'Vlastné práva' };
+const SESSION_DAYS = 30, MAX_FAIL = 5, LOCK_MIN = 15;
 
 // ---------- pomocné ----------
 const now = () => Date.now();
@@ -33,94 +48,98 @@ async function rate(env, key, max, windowSec) {
   await env.DB.prepare('UPDATE rate SET n=n+1 WHERE k=?').bind(key).run();
 }
 async function audit(env, email, item, action, detail) {
-  await env.DB.prepare('INSERT INTO audit (at,email,item,action,detail) VALUES (?,?,?,?,?)').bind(iso(), email, item || null, action, detail ? String(detail).slice(0, 500) : null).run();
+  await env.DB.prepare('INSERT INTO audit (at,login,item,action,detail) VALUES (?,?,?,?,?)').bind(iso(), email, item || null, action, detail ? String(detail).slice(0, 500) : null).run();
 }
 
-// ---------- Microsoft Graph (app-only) ----------
+// ---------- Microsoft Graph (app-only) – len úložisko súborov a záloha ----------
 let gTok = null;
 async function graphToken(env) {
   if (gTok && gTok.exp > now() + 60000) return gTok.t;
-  if (!env.MS_CLIENT_SECRET) fail(500, 'Server nemá nastavený prístup k Microsoft 365');
+  if (!env.MS_CLIENT_SECRET) fail(500, 'Server nemá nastavený prístup k OneDrive');
   const r = await fetch(`https://login.microsoftonline.com/${env.MS_TENANT_ID}/oauth2/v2.0/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: env.MS_CLIENT_ID, client_secret: env.MS_CLIENT_SECRET, scope: 'https://graph.microsoft.com/.default', grant_type: 'client_credentials' }) });
-  const j = await r.json(); if (!r.ok) fail(500, 'Microsoft 365: ' + (j.error_description || j.error || r.status));
+  const j = await r.json(); if (!r.ok) fail(500, 'OneDrive: ' + (j.error_description || j.error || r.status));
   gTok = { t: j.access_token, exp: now() + j.expires_in * 1000 }; return gTok.t;
 }
 async function graph(env, path, opt = {}) { const t = await graphToken(env); return fetch('https://graph.microsoft.com/v1.0' + path, { ...opt, headers: { Authorization: 'Bearer ' + t, ...(opt.headers || {}) } }); }
-async function sendMail(env, to, subject, html) {
-  if (env.DEV_MAIL_LOG === '1') { console.log('MAIL', to, subject, html); return; }
-  const r = await graph(env, `/users/${encodeURIComponent(env.MAIL_FROM)}/sendMail`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: { subject, body: { contentType: 'HTML', content: html }, toRecipients: [{ emailAddress: { address: to } }] }, saveToSentItems: false }) });
-  if (!r.ok) fail(502, 'E-mail sa nepodarilo odoslať (' + r.status + ')');
-}
 
-// ---------- overenie Microsoft prihlásenia (admin) ----------
-let jwks = null;
-const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
-async function verifyMs(env, token) {
-  const [h, p, sig] = String(token).split('.'); if (!sig) fail(401, 'Neplatné prihlásenie');
-  const head = JSON.parse(new TextDecoder().decode(b64u(h))), pay = JSON.parse(new TextDecoder().decode(b64u(p)));
-  if (!jwks || jwks.exp < now()) { const r = await fetch(`https://login.microsoftonline.com/${env.MS_TENANT_ID}/discovery/v2.0/keys`); jwks = { keys: (await r.json()).keys, exp: now() + 6 * 3600e3 }; }
-  const jwk = jwks.keys.find(k => k.kid === head.kid); if (!jwk) fail(401, 'Neznámy kľúč prihlásenia');
-  const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(sig), enc.encode(h + '.' + p)); if (!ok) fail(401, 'Neplatný podpis prihlásenia');
-  if (pay.aud !== env.MS_CLIENT_ID || pay.tid !== env.MS_TENANT_ID || pay.iss !== `https://login.microsoftonline.com/${env.MS_TENANT_ID}/v2.0` || pay.exp * 1000 < now()) fail(401, 'Prihlásenie vypršalo');
-  return normEmail(pay.preferred_username || pay.email || pay.upn);
+// ---------- PIN: PBKDF2 na overenie, AES-GCM aby ho admin mohol zobraziť ----------
+async function pinHash(pin, salt) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 100000 }, k, 256);
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
+async function aesKey(env) { if (!env.PIN_KEY) return null; const raw = await crypto.subtle.digest('SHA-256', enc.encode(env.PIN_KEY)); return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); }
+async function pinEnc(env, pin) { const k = await aesKey(env); if (!k) return null; const iv = crypto.getRandomValues(new Uint8Array(12)); const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(pin))); return btoa(String.fromCharCode(...iv, ...c)); }
+async function pinDec(env, s) { try { const k = await aesKey(env); if (!k || !s) return null; const b = Uint8Array.from(atob(s), c => c.charCodeAt(0)); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12))); } catch { return null; } }
+async function setPin(env, login, pin, mustChange) {
+  const salt = rnd(16); await env.DB.prepare('UPDATE users SET pin_hash=?, pin_salt=?, pin_enc=?, must_change=?, failed=0, locked_until=0 WHERE login=?').bind(await pinHash(pin, salt), salt, await pinEnc(env, pin), mustChange ? 1 : 0, login).run();
+}
+const okPin = p => /^\d{4}$/.test(p);
+const okLogin = l => /^[a-z]{1,6}$/.test(l);
 
 // ---------- relácie ----------
-async function newSession(env, email, ua) {
-  const t = rnd(32); await env.DB.prepare('INSERT INTO sessions (token_hash,email,expires_at,created_at,ua) VALUES (?,?,?,?,?)').bind(await sha(t), email, now() + SESSION_DAYS * 864e5, now(), String(ua || '').slice(0, 200)).run();
-  await env.DB.prepare('UPDATE users SET last_login=? WHERE email=?').bind(iso(), email).run(); return t;
+async function newSession(env, login, ua) {
+  const t = rnd(32); await env.DB.prepare('INSERT INTO sessions (token_hash,login,expires_at,created_at,ua) VALUES (?,?,?,?,?)').bind(await sha(t), login, now() + SESSION_DAYS * 864e5, now(), String(ua || '').slice(0, 200)).run();
+  await env.DB.prepare('UPDATE users SET last_login=? WHERE login=?').bind(iso(), login).run(); return t;
 }
 async function auth(req, env) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''); if (!t) fail(401, 'Prihlás sa');
-  const s = await env.DB.prepare('SELECT s.email, s.expires_at, u.role, u.name, u.active FROM sessions s JOIN users u ON u.email=s.email WHERE s.token_hash=?').bind(await sha(t)).first();
+  const s = await env.DB.prepare('SELECT s.login, s.expires_at, u.role, u.name, u.perms, u.active, u.must_change FROM sessions s JOIN users u ON u.login=s.login WHERE s.token_hash=?').bind(await sha(t)).first();
   if (!s || s.expires_at < now() || !s.active) fail(401, 'Prihlásenie vypršalo');
-  return { email: s.email, role: s.role, name: s.name, th: await sha(t) };
+  const perms = new Set(s.role === 'admin' ? PRESET.admin : JSON.parse(s.perms || '[]'));
+  return { login: s.login, role: s.role, name: s.name, perms, admin: s.role === 'admin', mustChange: !!s.must_change, th: await sha(t), can: k => s.role === 'admin' || perms.has(k) };
 }
 
-// ---------- práva ----------
-const canSeeWs = (u, ws) => ws === 'tectum' || (ws === 'private' && u.role === 'admin');
-// ktoré kľúče projektu smie rola meniť (null = všetky)
-const PROJ_KEYS = {
-  admin: null, projektant: null,
-  obchodnik: { cp: null, zk: ['log', 'rep', 'cpIds', 'cards'] },
-  vyroba: { cp: ['log'], zk: ['log', 'done'] },
-  sklad: { cp: ['log'], zk: ['log', 'done'] },
-  zakladatel: { cp: ['log'], zk: ['log'] },
-};
-const CREATE = { proj: { admin: ['cp', 'zk'], projektant: ['cp', 'zk'], obchodnik: ['cp', 'zk'] }, client: ['admin', 'projektant', 'obchodnik'], settings: ['admin'] };
+// ---------- práva na zápis ----------
+const canSeeWs = (u, ws) => ws === 'tectum' || (ws === 'private' && u.admin);
+const noBy = l => { if (!l || typeof l !== 'object') return l; const { by, byn, ...r } = l; return r; };
+// ktorý údaj projektu vyžaduje ktoré právo
+function needFor(typ, key) {
+  if (key === 'log') return 'log.write';
+  if (key === 'calcs') return 'calc.edit';
+  if (typ === 'cp') return key === 'status' ? 'cp.status' : 'cp.edit';
+  if (key === 'phase' || key === 'status') return 'zk.phase';
+  if (key === 'done') return 'zk.done';
+  return 'zk.edit';
+}
 function checkWrite(u, ws, kind, before, after, isDelete) {
   if (!canSeeWs(u, ws)) fail(403, 'Do tohto priestoru nemáš prístup');
-  if (ws === 'private') return;                       // súkromný priestor = len admin
-  if (u.role === 'admin') return;
-  if (isDelete) fail(403, 'Mazať môže len administrátor');
+  if (u.admin) return;
+  if (isDelete) { if (!u.can('del')) fail(403, 'Na mazanie nemáš oprávnenie'); return; }
   if (kind === 'proj') {
     const typ = (after || before).typ === 'cp' ? 'cp' : 'zk';
-    if (!before) { if (!(CREATE.proj[u.role] || []).includes(typ)) fail(403, 'Na založenie nemáš oprávnenie'); return; }
-    const allowed = PROJ_KEYS[u.role] === null ? null : (PROJ_KEYS[u.role] || {})[typ];
-    if (allowed === undefined) fail(403, 'Na úpravu nemáš oprávnenie');
-    if (allowed) {
-      const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
-      for (const k of keys) if (JSON.stringify(before[k]) !== JSON.stringify(after[k]) && !allowed.includes(k)) fail(403, `Údaj „${k}“ nemôžeš meniť`);
+    if (!u.can(typ + '.view')) fail(403, 'Na túto časť nemáš prístup');
+    if (!before) { if (!u.can(typ + '.create')) fail(403, typ === 'cp' ? 'Na zakladanie CP nemáš oprávnenie' : 'Na zakladanie projektov nemáš oprávnenie'); return; }
+    const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+    for (const k of keys) {
+      const a = k === 'log' ? (after.log || []).map(noBy) : after[k], b = k === 'log' ? (before.log || []).map(noBy) : before[k];
+      if (JSON.stringify(a) === JSON.stringify(b)) continue;
+      const need = needFor(typ, k); if (!u.can(need)) fail(403, `Na túto zmenu nemáš oprávnenie (${(PERMS.find(p => p[0] === need) || [0, need])[1]})`);
     }
-    // časová os: ostatní môžu len pridávať, nie meniť ani mazať cudzie záznamy
+    // časová os: bez práva na úpravu projektu sa záznamy dajú len pridávať
     const bl = before.log || [], al = after.log || [];
-    if (!['admin', 'projektant'].includes(u.role)) { if (al.length < bl.length || bl.some((l, i) => JSON.stringify(noBy(l)) !== JSON.stringify(noBy(al[i])))) fail(403, 'Záznamy na časovej osi sa dajú len pridávať'); }
+    if (!u.can(typ + '.edit') && (al.length < bl.length || bl.some((l, i) => JSON.stringify(noBy(l)) !== JSON.stringify(noBy(al[i]))))) fail(403, 'Záznamy na časovej osi sa dajú len pridávať');
     return;
   }
-  if (kind === 'settings') fail(403, 'Šablóny mení len administrátor');
-  if ((CREATE[kind] || []).includes?.(u.role)) return;
+  if (kind === 'settings') { if (!u.can('tpl.edit')) fail(403, 'Šablóny môže meniť len administrátor'); return; }
+  if (kind === 'client') { if (!u.can('cp.edit') && !u.can('zk.edit')) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
   fail(403, 'Na úpravu nemáš oprávnenie');
 }
-const noBy = l => { if (!l || typeof l !== 'object') return l; const { by, byn, ...r } = l; return r; };
-// nové záznamy časovej osi dostanú autora od servera; existujúce si ponechajú pôvodného autora
 function stampLog(u, before, after) {
   if (!after || !Array.isArray(after.log)) return after;
   const old = new Map(((before && before.log) || []).map(l => [l.id, l]));
-  after.log = after.log.map(l => old.has(l.id) ? { ...noBy(l), ...(old.get(l.id).by ? { by: old.get(l.id).by, byn: old.get(l.id).byn } : {}) } : { ...noBy(l), by: u.email, byn: u.name || u.email });
+  after.log = after.log.map(l => old.has(l.id) ? { ...noBy(l), ...(old.get(l.id).by ? { by: old.get(l.id).by, byn: old.get(l.id).byn } : {}) } : { ...noBy(l), by: u.login, byn: u.name || u.login });
   return after;
+}
+// čo smie používateľ vidieť
+function visible(u, kind, data) {
+  if (u.admin || kind !== 'proj' || !data) return true;
+  return u.can(data.typ === 'cp' ? 'cp.view' : 'zk.view');
+}
+function strip(u, kind, data) {   // bez práva na výpočty nevidí výpočty
+  if (u.admin || kind !== 'proj' || !data || u.can('calc.view')) return data;
+  const { calcs, ...r } = data; return r;
 }
 
 // ---------- API ----------
@@ -129,45 +148,34 @@ async function route(req, env, url) {
   const body = async () => { try { return await req.json(); } catch { fail(400, 'Neplatné údaje'); } };
   const ip = req.headers.get('CF-Connecting-IP') || 'x';
 
-  // --- prihlásenie kódom z e-mailu
-  if (p === '/api/auth/code' && m === 'POST') {
-    const { email: e0 } = await body(); const email = normEmail(e0); if (!okEmail(email)) fail(400, 'Zadaj platný e-mail');
-    await rate(env, 'ip:' + ip, 20, 3600); await rate(env, 'em:' + email, 5, 3600);
-    const u = await env.DB.prepare('SELECT email,name,active FROM users WHERE email=?').bind(email).first();
-    const res = { ok: true };
-    if (u && u.active) {
-      const c = code6(); await env.DB.prepare('INSERT OR REPLACE INTO login_codes (email,code_hash,expires_at,attempts,sent_at) VALUES (?,?,?,0,?)').bind(email, await sha(email + ':' + c + ':' + (env.CODE_PEPPER || '')), now() + CODE_MIN * 60e3, now()).run();
-      await sendMail(env, email, `Prihlasovací kód: ${c}`, `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#222"><p>Dobrý deň${u.name ? ' ' + u.name : ''},</p><p>váš kód na prihlásenie do aplikácie TECTUM NOVUM:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${c}</p><p>Kód platí ${CODE_MIN} minút. Ak ste sa neprihlasovali, správu ignorujte.</p></div>`);
-      if (env.DEV_MAIL_LOG === '1') res.dev = c;
-      await audit(env, email, null, 'code_sent');
+  // --- prihlásenie: iniciály + 4-miestny PIN, napr. ln1746
+  if (p === '/api/auth/login' && m === 'POST') {
+    const b = await body(); const raw = String(b.login || '').trim().toLowerCase().replace(/\s+/g, '');
+    const mm = raw.match(/^([a-z]+)(\d*)$/); if (!mm) fail(400, 'Zadaj iniciály a PIN, napr. ln1234');
+    const login = mm[1], pin = mm[2] || String(b.pin || '');
+    await rate(env, 'ip:' + ip, 40, 3600);
+    const u = await env.DB.prepare('SELECT * FROM users WHERE login=?').bind(login).first();
+    if (!u || !u.active) { await sha(rnd(8)); fail(401, 'Nesprávne prihlasovacie údaje'); }
+    if (u.locked_until > now()) fail(429, `Príliš veľa nesprávnych pokusov. Skús to o ${Math.ceil((u.locked_until - now()) / 60000)} min.`);
+    if (!okPin(pin) || !u.pin_hash || await pinHash(pin, u.pin_salt) !== u.pin_hash) {
+      const f = u.failed + 1; await env.DB.prepare('UPDATE users SET failed=?, locked_until=? WHERE login=?').bind(f >= MAX_FAIL ? 0 : f, f >= MAX_FAIL ? now() + LOCK_MIN * 60e3 : 0, login).run();
+      await audit(env, login, null, 'login_fail'); fail(401, f >= MAX_FAIL ? `Účet je na ${LOCK_MIN} minút zablokovaný` : 'Nesprávne prihlasovacie údaje');
     }
-    return json(res);   // rovnaká odpoveď aj pre neznámy e-mail
-  }
-  if (p === '/api/auth/verify' && m === 'POST') {
-    const b = await body(); const email = normEmail(b.email), c = String(b.code || '').replace(/\D/g, '');
-    await rate(env, 'vip:' + ip, 30, 3600);
-    const r = await env.DB.prepare('SELECT * FROM login_codes WHERE email=?').bind(email).first();
-    if (!r || r.expires_at < now()) fail(401, 'Kód vypršal. Vyžiadaj si nový.');
-    if (r.attempts >= CODE_TRIES) fail(429, 'Príliš veľa nesprávnych pokusov. Vyžiadaj si nový kód.');
-    if (r.code_hash !== await sha(email + ':' + c + ':' + (env.CODE_PEPPER || ''))) { await env.DB.prepare('UPDATE login_codes SET attempts=attempts+1 WHERE email=?').bind(email).run(); fail(401, 'Nesprávny kód'); }
-    await env.DB.prepare('DELETE FROM login_codes WHERE email=?').bind(email).run();
-    const u = await env.DB.prepare('SELECT active FROM users WHERE email=?').bind(email).first(); if (!u || !u.active) fail(403, 'Účet nie je aktívny');
-    await audit(env, email, null, 'login', 'code');
-    return json({ token: await newSession(env, email, req.headers.get('User-Agent')) });
-  }
-  // --- prihlásenie Microsoftom (admin a ďalší s kontom v LN-Statika)
-  if (p === '/api/auth/ms' && m === 'POST') {
-    const { idToken } = await body(); const email = await verifyMs(env, idToken);
-    let u = await env.DB.prepare('SELECT active FROM users WHERE email=?').bind(email).first();
-    if (!u && env.ADMIN_EMAIL && email === normEmail(env.ADMIN_EMAIL)) { await env.DB.prepare('INSERT INTO users (email,name,role,active,created_at) VALUES (?,?,?,1,?)').bind(email, 'Administrátor', 'admin', iso()).run(); u = { active: 1 }; }
-    if (!u || !u.active) fail(403, 'Tento účet nemá prístup');
-    await audit(env, email, null, 'login', 'microsoft');
-    return json({ token: await newSession(env, email, req.headers.get('User-Agent')) });
+    await env.DB.prepare('UPDATE users SET failed=0, locked_until=0 WHERE login=?').bind(login).run();
+    await audit(env, login, null, 'login');
+    return json({ token: await newSession(env, login, req.headers.get('User-Agent')), mustChange: !!u.must_change });
   }
 
   const u = await auth(req, env);
   if (p === '/api/auth/logout' && m === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(u.th).run(); return json({ ok: true }); }
-  if (p === '/api/me') return json({ email: u.email, name: u.name, role: u.role, roleName: ROLE_N[u.role], ws: u.role === 'admin' ? ['tectum', 'private'] : ['tectum'] });
+  // vlastný PIN (pri prvom prihlásení povinne)
+  if (p === '/api/auth/pin' && m === 'POST') {
+    const b = await body(); const pin = String(b.pin || ''); if (!okPin(pin)) fail(400, 'PIN musia byť 4 číslice');
+    await setPin(env, u.login, pin, false); await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(u.login, u.th).run();
+    await audit(env, u.login, null, 'pin_set'); return json({ ok: true });
+  }
+  if (p === '/api/me') return json({ login: u.login, name: u.name, role: u.role, roleName: ROLE_N[u.role] || u.role, admin: u.admin, perms: [...u.perms], mustChange: u.mustChange, ws: u.admin ? ['tectum', 'private'] : ['tectum'], permList: PERMS });
+  if (u.mustChange) fail(403, 'Najprv si nastav vlastný PIN');
 
   // --- záznamy
   if (p === '/api/items' && m === 'GET') {
@@ -175,7 +183,9 @@ async function route(req, env, url) {
     if (!canSeeWs(u, ws)) fail(403, 'Do tohto priestoru nemáš prístup');
     const rs = since ? await env.DB.prepare('SELECT id,kind,data,version,updated_at,updated_by,deleted FROM items WHERE ws=? AND updated_at>? ORDER BY updated_at').bind(ws, since).all()
       : await env.DB.prepare('SELECT id,kind,data,version,updated_at,updated_by,deleted FROM items WHERE ws=? AND deleted=0').bind(ws).all();
-    return json({ now: iso(), items: rs.results.map(r => ({ id: r.id, kind: r.kind, v: r.version, at: r.updated_at, by: r.updated_by, deleted: !!r.deleted, data: r.deleted ? null : JSON.parse(r.data) })) });
+    const out = [];
+    for (const r of rs.results) { const d = r.deleted ? null : JSON.parse(r.data); if (d && !visible(u, r.kind, d)) continue; out.push({ id: r.id, kind: r.kind, v: r.version, at: r.updated_at, by: r.updated_by, deleted: !!r.deleted, data: strip(u, r.kind, d) }); }
+    return json({ now: iso(), items: out });
   }
   const mi = p.match(/^\/api\/items\/([\w-]{1,64})$/);
   if (mi && (m === 'PUT' || m === 'DELETE')) {
@@ -183,56 +193,97 @@ async function route(req, env, url) {
     if (m === 'DELETE') {
       if (!cur || cur.deleted) return json({ ok: true });
       checkWrite(u, cur.ws, cur.kind, JSON.parse(cur.data), null, true);
-      await env.DB.prepare('UPDATE items SET deleted=1, version=version+1, updated_at=?, updated_by=? WHERE id=?').bind(iso(), u.email, id).run();
-      await audit(env, u.email, id, 'delete', cur.kind); return json({ ok: true });
+      await env.DB.prepare('UPDATE items SET deleted=1, version=version+1, updated_at=?, updated_by=? WHERE id=?').bind(iso(), u.login, id).run();
+      await audit(env, u.login, id, 'delete', cur.kind); return json({ ok: true });
     }
     const b = await body(); const ws = cur ? cur.ws : (b.ws || 'tectum'), kind = cur ? cur.kind : String(b.kind || (b.data && b.data.kind) || '');
     if (!kind || typeof b.data !== 'object' || !b.data) fail(400, 'Chýbajú údaje');
     if (JSON.stringify(b.data).length > 900000) fail(413, 'Záznam je príliš veľký');
     const before = cur && !cur.deleted ? JSON.parse(cur.data) : null;
-    if (cur && b.v != null && Number(b.v) !== cur.version) return json({ conflict: true, item: { id, v: cur.version, at: cur.updated_at, by: cur.updated_by, data: before } }, 409);
-    checkWrite(u, ws, kind, before, b.data, false);
-    const data = stampLog(u, before, b.data), at = iso();
-    if (cur) await env.DB.prepare('UPDATE items SET data=?, version=version+1, updated_at=?, updated_by=?, deleted=0 WHERE id=?').bind(JSON.stringify(data), at, u.email, id).run();
-    else await env.DB.prepare('INSERT INTO items (id,ws,kind,data,version,updated_at,updated_by) VALUES (?,?,?,?,1,?,?)').bind(id, ws, kind, JSON.stringify(data), at, u.email).run();
-    await audit(env, u.email, id, cur ? 'update' : 'create', kind);
-    return json({ ok: true, v: cur ? cur.version + 1 : 1, at, data });
+    if (cur && b.v != null && Number(b.v) !== cur.version) return json({ conflict: true, item: { id, v: cur.version, at: cur.updated_at, by: cur.updated_by, data: strip(u, cur.kind, before) } }, 409);
+    // kto nevidí výpočty, nemôže ich ani prepísať – doplníme ich zo servera
+    let next = b.data; if (before && kind === 'proj' && !u.admin && !u.can('calc.view') && before.calcs) next = { ...next, calcs: before.calcs };
+    checkWrite(u, ws, kind, before, next, false);
+    const data = stampLog(u, before, next), at = iso();
+    if (cur) await env.DB.prepare('UPDATE items SET data=?, version=version+1, updated_at=?, updated_by=?, deleted=0 WHERE id=?').bind(JSON.stringify(data), at, u.login, id).run();
+    else await env.DB.prepare('INSERT INTO items (id,ws,kind,data,version,updated_at,updated_by) VALUES (?,?,?,?,1,?,?)').bind(id, ws, kind, JSON.stringify(data), at, u.login).run();
+    await audit(env, u.login, id, cur ? 'update' : 'create', kind);
+    return json({ ok: true, v: cur ? cur.version + 1 : 1, at, data: strip(u, kind, data) });
   }
 
-  // --- používatelia (len admin)
-  if (p.startsWith('/api/users')) {
-    if (u.role !== 'admin') fail(403, 'Len pre administrátora');
-    if (p === '/api/users' && m === 'GET') { const rs = await env.DB.prepare('SELECT email,name,role,active,created_at,last_login FROM users ORDER BY role,name').all(); return json({ users: rs.results, roles: ROLES.map(r => ({ id: r, n: ROLE_N[r] })) }); }
-    const mu = p.match(/^\/api\/users\/(.+)$/); if (!mu) fail(404, 'Neznáma adresa');
-    const email = normEmail(decodeURIComponent(mu[1])); if (!okEmail(email)) fail(400, 'Neplatný e-mail');
-    if (m === 'PUT') {
-      const b = await body(); if (!ROLES.includes(b.role)) fail(400, 'Neznáma rola');
-      if (email === u.email && b.role !== 'admin') fail(400, 'Sám sebe rolu administrátora neodoberieš');
-      await env.DB.prepare('INSERT INTO users (email,name,role,active,created_at) VALUES (?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET name=excluded.name, role=excluded.role, active=excluded.active').bind(email, String(b.name || '').slice(0, 100), b.role, b.active === false ? 0 : 1, iso()).run();
-      if (b.active === false) await env.DB.prepare('DELETE FROM sessions WHERE email=?').bind(email).run();
-      if (b.invite) await sendMail(env, email, 'Pozvánka do aplikácie TECTUM NOVUM', `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:15px;color:#222"><p>Dobrý deň${b.name ? ' ' + b.name : ''},</p><p>boli ste pridaný do aplikácie TECTUM NOVUM ako <b>${ROLE_N[b.role]}</b>.</p><p>Prihlásite sa na <a href="${env.APP_URL || 'https://app.lnstatik.sk'}">${env.APP_URL || 'app.lnstatik.sk'}</a> – zadajte svoj e-mail a kód, ktorý vám príde.</p></div>`);
-      await audit(env, u.email, null, 'user_set', email + ' ' + b.role); return json({ ok: true });
-    }
-    if (m === 'DELETE') { if (email === u.email) fail(400, 'Sám seba nezmažeš'); await env.DB.prepare('DELETE FROM users WHERE email=?').bind(email).run(); await env.DB.prepare('DELETE FROM sessions WHERE email=?').bind(email).run(); await audit(env, u.email, null, 'user_del', email); return json({ ok: true }); }
+  // --- hlásenia (problémy, nápady) – píše každý, číta a vybavuje admin
+  if (p === '/api/reports' && m === 'POST') {
+    const b = await body(); const text = String(b.text || '').trim(); if (text.length < 3) fail(400, 'Napíš, čo sa stalo');
+    await rate(env, 'rep:' + u.login, 30, 3600);
+    const type = ['problem', 'napad', 'otazka'].includes(b.type) ? b.type : 'problem';
+    await env.DB.prepare('INSERT INTO reports (at,login,type,text,page,status) VALUES (?,?,?,?,?,?)').bind(iso(), u.login, type, text.slice(0, 5000), String(b.page || '').slice(0, 200), 'nove').run();
+    return json({ ok: true });
   }
-  if (p === '/api/audit' && u.role === 'admin') { const rs = await env.DB.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 300').all(); return json({ audit: rs.results }); }
+  if (p === '/api/reports' && m === 'GET') {
+    const rs = u.admin ? await env.DB.prepare('SELECT r.*, u.name FROM reports r LEFT JOIN users u ON u.login=r.login ORDER BY r.id DESC LIMIT 500').all()
+      : await env.DB.prepare('SELECT * FROM reports WHERE login=? ORDER BY id DESC LIMIT 100').bind(u.login).all();
+    return json({ reports: rs.results });
+  }
+  const mr = p.match(/^\/api\/reports\/(\d+)$/);
+  if (mr && m === 'PUT') {
+    if (!u.admin) fail(403, 'Len pre administrátora');
+    const b = await body(); if (!['nove', 'riesi_sa', 'hotove', 'zamietnute'].includes(b.status)) fail(400, 'Neznámy stav');
+    await env.DB.prepare('UPDATE reports SET status=?, note=?, updated_at=? WHERE id=?').bind(b.status, String(b.note || '').slice(0, 2000), iso(), Number(mr[1])).run(); return json({ ok: true });
+  }
+
+  // --- kontá (len admin)
+  if (p.startsWith('/api/users')) {
+    if (!u.admin) fail(403, 'Len pre administrátora');
+    if (p === '/api/users' && m === 'GET') {
+      const rs = await env.DB.prepare('SELECT login,name,role,perms,pin_enc,must_change,active,locked_until,created_at,last_login FROM users ORDER BY name').all();
+      const users = []; for (const r of rs.results) users.push({ login: r.login, name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login });
+      return json({ users, perms: PERMS, presets: PRESET, roles: ROLE_N });
+    }
+    const mu = p.match(/^\/api\/users\/([a-z]{1,6})$/); if (!mu) fail(404, 'Neznáma adresa');
+    const login = mu[1];
+    if (m === 'PUT') {
+      const b = await body(); const role = ROLE_N[b.role] ? b.role : 'vlastne';
+      if (login === u.login && role !== 'admin') fail(400, 'Sám sebe rolu administrátora neodoberieš');
+      const perms = (Array.isArray(b.perms) ? b.perms : []).filter(k => PERMS.some(p => p[0] === k));
+      const ex = await env.DB.prepare('SELECT login FROM users WHERE login=?').bind(login).first();
+      if (!ex) { if (!okLogin(login)) fail(400, 'Prihlasovacie meno = iniciály malými písmenami (1–6 písmen)'); if (!okPin(String(b.pin || ''))) fail(400, 'Zadaj dočasný 4-miestny PIN');
+        await env.DB.prepare('INSERT INTO users (login,name,role,perms,active,created_at) VALUES (?,?,?,?,1,?)').bind(login, String(b.name || '').slice(0, 100), role, JSON.stringify(perms), iso()).run(); await setPin(env, login, String(b.pin), true); }
+      else { await env.DB.prepare('UPDATE users SET name=?, role=?, perms=?, active=? WHERE login=?').bind(String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, login).run();
+        if (b.pin) { if (!okPin(String(b.pin))) fail(400, 'PIN musia byť 4 číslice'); await setPin(env, login, String(b.pin), login !== u.login && b.mustChange !== false); }
+        if (b.unlock) await env.DB.prepare('UPDATE users SET failed=0, locked_until=0 WHERE login=?').bind(login).run();
+        if (b.active === false || b.pin) await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(login, u.th).run(); }
+      await audit(env, u.login, null, ex ? 'user_set' : 'user_new', login + ' ' + role); return json({ ok: true });
+    }
+    if (m === 'DELETE') { if (login === u.login) fail(400, 'Sám seba nezmažeš'); await env.DB.prepare('DELETE FROM users WHERE login=?').bind(login).run(); await env.DB.prepare('DELETE FROM sessions WHERE login=?').bind(login).run(); await audit(env, u.login, null, 'user_del', login); return json({ ok: true }); }
+  }
+  if (p === '/api/audit' && u.admin) { const rs = await env.DB.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 300').all(); return json({ audit: rs.results }); }
   fail(404, 'Neznáma adresa');
+}
+
+// prvý administrátor: pri prázdnej databáze sa vytvorí z ADMIN_LOGIN a ADMIN_PIN (tajný údaj)
+async function bootstrap(env) {
+  if (!env.ADMIN_LOGIN || !env.ADMIN_PIN) return;
+  const c = await env.DB.prepare('SELECT COUNT(*) n FROM users').first(); if (c.n > 0) return;
+  await env.DB.prepare('INSERT INTO users (login,name,role,perms,active,created_at) VALUES (?,?,?,?,1,?)').bind(env.ADMIN_LOGIN, env.ADMIN_NAME || 'Administrátor', 'admin', '[]', iso()).run();
+  await setPin(env, env.ADMIN_LOGIN, env.ADMIN_PIN, false);
 }
 
 // denná záloha databázy do OneDrive admina
 async function backup(env) {
-  if (!env.ADMIN_EMAIL || !env.MS_CLIENT_SECRET) return;
-  const items = (await env.DB.prepare('SELECT * FROM items').all()).results, users = (await env.DB.prepare('SELECT email,name,role,active FROM users').all()).results;
+  if (!env.BACKUP_USER || !env.MS_CLIENT_SECRET) return;
+  const items = (await env.DB.prepare('SELECT * FROM items').all()).results, users = (await env.DB.prepare('SELECT login,name,role,perms,active FROM users').all()).results, reports = (await env.DB.prepare('SELECT * FROM reports').all()).results;
   const path = `${env.BACKUP_DIR || 'Dokumenty/1-- LNStatik/4_LNStatik/Zaloha_TECTUM'}/tectum-${iso().slice(0, 10)}.json`;
-  const r = await graph(env, `/users/${encodeURIComponent(env.ADMIN_EMAIL)}/drive/root:/${path.split('/').map(encodeURIComponent).join('/')}:/content`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at: iso(), users, items }) });
+  const r = await graph(env, `/users/${encodeURIComponent(env.BACKUP_USER)}/drive/root:/${path.split('/').map(encodeURIComponent).join('/')}:/content`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at: iso(), users, items, reports }) });
   if (!r.ok) console.log('záloha zlyhala', r.status, await r.text());
 }
 
+let booted = false;
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), h = cors(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     try {
+      if (!booted) { await bootstrap(env); booted = true; }
       if (url.pathname === '/api/health') return json({ ok: true, at: iso() }, 200, h);
       const r = await route(req, env, url); for (const [k, v] of Object.entries(h)) r.headers.set(k, v); return r;
     } catch (e) {
