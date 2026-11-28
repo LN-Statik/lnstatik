@@ -69,8 +69,8 @@ function icoKey(x){const d=x.d||{},sh=x.sh;if(!sh)return '';const v=d.v||(sh==='
 // ikona reziva podľa prierezu (b×h) a druhu – izometrický hranol s letokruhmi na čele
 let RZN=0;
 function rezIco(b,h,gr,cls){b=+b||60;h=+h||160;gr=String(gr||'C24');const id='rz'+(++RZN),bsh=/GL/i.test(gr),lat=Math.max(b,h)<=60&&Math.min(b,h)<=50,dos=Math.min(b,h)<=30&&Math.max(b,h)>=90;
-  const dx=.8,dy=-.46,W=60,H=60;if(dos&&h<b){}else if(dos){const t=b;b=h;h=t}const mx=Math.max(b,h),s=(9+27*Math.pow(Math.min(mx,400)/400,.6))/mx;let w=b*s,hh=h*s;
-  const L=Math.min((W-4-w)/dx,(H-4-hh)/-dy);const x0=(W-(w+L*dx))/2,y0=(H-(hh-L*dy))/2-L*dy;
+  const dx=.8,dy=-.46,W=60,H=60;if(dos&&h<b){}else if(dos){const t=b;b=h;h=t}const mx=Math.max(b,h),s=(14+30*Math.pow(Math.min(mx,400)/400,.6))/mx;let w=b*s,hh=h*s;
+  const L=Math.min((W-4-w)/dx,(H-4-hh)/-dy,34);const x0=(W-(w+L*dx))/2,y0=(H-(hh-L*dy))/2-L*dy;
   const P=a=>a.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ');
   const A=[x0,y0],B=[x0+w,y0],C=[x0+w,y0+hh],D=[x0,y0+hh],o=p=>[p[0]+L*dx,p[1]+L*dy];
   const pal=bsh?{e:'#D9B47A',t:'#F1DCAE',s:'#E3C58E',r:'#B88A4E',g:'#C9A46A'}:gr==='S10'?{e:'#CFA567',t:'#E9CF9C',s:'#DAB97F',r:'#A97B42',g:'#BE9A61'}:{e:'#DDB677',t:'#F3DFB2',s:'#E6C891',r:'#B98B4C',g:'#CDA86E'};
