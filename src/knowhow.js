@@ -29,13 +29,15 @@ async function load(){LS='load';lsErr='';render();
     out.sort((a,b)=>a.cat.localeCompare(b.cat,'sk')||a.name.localeCompare(b.name,'sk'));LS=out}
   catch(e){LS=[];lsErr=e.message||'Literatúru sa nepodarilo načítať.'}render()}
 function vLit(tabs){if(LS===null)setTimeout(load,0);
-  const q=(S.lq||'').toLowerCase();const L=Array.isArray(LS)?LS.filter(f=>!q||(f.name+' '+f.cat).toLowerCase().includes(q)):[];
+  const q=(S.lq||'').toLowerCase();const P=pref(),FV=S.lf||'';const tg=f=>P.tags[f.path]||[];
+  const L=Array.isArray(LS)?LS.filter(f=>(!q||(f.name+' '+f.cat+' '+tg(f).join(' ')).toLowerCase().includes(q))&&(!FV||(FV==='*'?P.fav[f.path]:FV==='-'?!tg(f).length:tg(f).includes(FV)))):[];
+  const nFav=Array.isArray(LS)?LS.filter(f=>P.fav[f.path]).length:0;
   const groups={};L.forEach(f=>(groups[f.cat||'Všeobecné']=groups[f.cat||'Všeobecné']||[]).push(f));
   const adm=srv()&&AUTH.admin;
   return `<div class="head"><div><h1>Wiki</h1><p class="lead">Firemné know-how, postupy a odborná literatúra.</p>${tabs}</div>${adm?`<div style="display:flex;gap:8px"><label class="btn">Nahrať knihy<input type="file" multiple accept=".pdf,application/pdf" hidden onchange="KH.upload(this.files);this.value=''"></label></div>`:''}</div>
-   <div class="litg"><div class="panel lits"><input placeholder="Hľadať v literatúre…" value="${(S.lq||'').replace(/"/g,'&quot;')}" oninput="S.lq=this.value;clearTimeout(window._lq);window._lq=setTimeout(()=>{render();const i=document.querySelector('.lits input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)">
+   <div class="litg"><div class="panel lits"><input placeholder="Hľadať v literatúre…" value="${(S.lq||'').replace(/"/g,'&quot;')}" oninput="S.lq=this.value;clearTimeout(window._lq);window._lq=setTimeout(()=>{render();const i=document.querySelector('.lits input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)">${Array.isArray(LS)&&LS.length?`<div class="litf">${litDD(P,FV,nFav)}</div>`:''}
     ${LS==='load'?'<p class="dim" style="padding:8px 4px">Načítavam…</p>':lsErr?`<p class="dim" style="padding:8px 4px">${esc(lsErr)}</p>`:!L.length?`<p class="dim" style="padding:8px 4px">${q?'Nič sa nenašlo.':'Zatiaľ tu nie sú žiadne knihy.'+(adm?' Nahraj ich tlačidlom Nahrať knihy. Podpriečinky sa zobrazia ako kapitoly.':'')}</p>`:
-     Object.entries(groups).map(([g,fs])=>`<div class="wgh">${esc(g)}</div>${fs.map(f=>`<button class="litb ${CUR===f.path?'on':''}" onclick="KH.open('${esc(f.path.replace(/'/g,"\\'"))}')"><i class="litic ${ext(f.name)}"><svg viewBox="0 0 24 30"><path class="pg" d="M3 1.5h12.5L22.5 8.5v18a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2v-23a2 2 0 0 1 2-2z"/><path class="fo" d="M15.5 1.5v5a2 2 0 0 0 2 2h5"/></svg><em>${esc(ext(f.name).toUpperCase().slice(0,4)||'?')}</em></i><span class="litnm"><b data-notr title="${esc(f.name)}">${esc(f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s+-\s+/g,' – '))}</b><small>${fmtSize(f.size)}</small></span></button>`).join('')}`).join('')}</div>
+     Object.entries(groups).map(([g,fs])=>`<div class="wgh">${esc(g)}</div>${fs.map(f=>{const pq=esc(f.path.replace(/'/g,"\\'"));return `<div class="litrow${P.fav[f.path]?' fav':''}${MN===f.path?' mn':''}"><button class="litb ${CUR===f.path?'on':''}" onclick="KH.open('${pq}')"><i class="litic ${ext(f.name)}"><svg viewBox="0 0 24 30"><path class="pg" d="M3 1.5h12.5L22.5 8.5v18a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2v-23a2 2 0 0 1 2-2z"/><path class="fo" d="M15.5 1.5v5a2 2 0 0 0 2 2h5"/></svg><em>${esc(ext(f.name).toUpperCase().slice(0,4)||'?')}</em></i><span class="litnm"><b data-notr title="${esc(f.name)}">${esc(f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s+-\s+/g,' – '))}</b><small>${fmtSize(f.size)}${tg(f).length?` · <span class="littg">${tg(f).map(esc).join(', ')}</span>`:''}</small></span></button><button class="litst" title="${P.fav[f.path]?'Odobrať z obľúbených':'Pridať do obľúbených'}" onclick="KH.fav('${pq}')">${P.fav[f.path]?'★':'☆'}</button><button class="litmb" title="Štítky" onclick="event.stopPropagation();KH.menu('${pq}')">⋯</button>${MN===f.path?tagMenu(P,f.path):''}</div>`}).join('')}`).join('')}</div>
     <div class="panel litv" id="litv">${CUR?'':`<div class="empty"><p>Vyber knihu vľavo – otvorí sa tu na čítanie.</p></div>`}</div></div>`}
 async function lib(){if(window._pdfjs)return window._pdfjs;const m=await import(location.origin+'/vendor/pdfjs/pdf.min.mjs');m.GlobalWorkerOptions.workerSrc=location.origin+'/vendor/pdfjs/pdf.worker.min.mjs';window._pdfjs=m;return m}
 async function open(path){CUR=path;ZOOM=1;render();const box=document.getElementById('litv');if(!box)return;const f=(LS||[]).find(x=>x.path===path)||{name:path.split('/').pop()};
@@ -54,6 +56,20 @@ async function pages(){const box=document.getElementById('litpages');if(!box||!D
   box.querySelectorAll('.litp').forEach(el=>IO.observe(el))}
 async function draw(el){try{const p=await DOC.getPage(+el.dataset.p);const W=el.clientWidth;const v0=p.getViewport({scale:1});const dpr=Math.min(window.devicePixelRatio||1,2);const v=p.getViewport({scale:W/v0.width*dpr});
   const c=document.createElement('canvas');c.width=v.width;c.height=v.height;c.style.width='100%';c.style.height='100%';await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;el.innerHTML='';el.appendChild(c)}catch(e){console.warn(e)}}
+// ---------- moje obľúbené a štítky kníh (každé konto má svoje) ----------
+const myId=()=>'pref-lit-'+String((AUTH.me&&AUTH.me.login)||'local').replace(/[^\w-]/g,'');
+function pref(){const o=S.items[myId()]||{};return {fav:o.fav||{},tags:o.tags||{},cats:o.cats||[]}}
+let PT=null;function setPref(fn){const id=myId();const cur=S.items[id]||{kind:'pref',owner:(AUTH.me&&AUTH.me.login)||'local',fav:{},tags:{},cats:[]};const o=JSON.parse(JSON.stringify(cur));o.kind='pref';o.owner=(AUTH.me&&AUTH.me.login)||'local';o.fav=o.fav||{};o.tags=o.tags||{};o.cats=o.cats||[];fn(o);S.items[id]=o;render();
+  clearTimeout(PT);PT=setTimeout(()=>{const c=JSON.parse(JSON.stringify(S.items[id]));delete c.id;if(typeof col!=='undefined'&&col)(Q[id]=(Q[id]||Promise.resolve()).then(()=>col.doc(id).set(c))).catch(()=>toast('Uloženie zlyhalo'))},500)}
+let MN=null,DD=false;
+function litDD(P,FV,nFav){const lab=FV==='*'?'★ Obľúbené':FV==='-'?'Bez štítku':FV||'Všetky knihy';
+  const opt=(v,t,n)=>`<button class="${FV===v?'on':''}" onclick="KH.lf('${esc(v.replace(/'/g,"\\'"))}')"><span>${t}</span>${n!=null?`<small>${n}</small>`:''}${FV===v?'<i>✓</i>':''}</button>`;
+  const cnt=c=>(LS||[]).filter(f=>(P.tags[f.path]||[]).includes(c)).length;
+  return `<div class="litdd${DD?' op':''}"><button class="litddb" onclick="event.stopPropagation();KH.dd()"><span>Zobraziť</span><b>${esc(lab)}</b><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+   ${DD?`<div class="litddm" onclick="event.stopPropagation()">${opt('','Všetky knihy',(LS||[]).length)}${opt('*','★ Obľúbené',nFav)}${P.cats.length?'<hr>'+P.cats.map(c=>opt(c,esc(c),cnt(c))).join('')+opt('-','Bez štítku',(LS||[]).filter(f=>!(P.tags[f.path]||[]).length).length):''}<hr><button onclick="KH.newCat()"><span>+ Nový štítok…</span></button>${P.cats.length?'<button onclick="KH.cats()"><span>Upraviť štítky…</span></button>':''}</div>`:''}</div>`}
+function tagMenu(P,path){const has=P.tags[path]||[];const pq=esc(path.replace(/'/g,"\\'"));
+  return `<div class="litmn" onclick="event.stopPropagation()"><div class="litmh">Štítky pre túto knihu</div>${P.cats.map(c=>`<button onclick="KH.tag('${pq}','${esc(c.replace(/'/g,"\\'"))}')"><i class="${has.includes(c)?'on':''}">${has.includes(c)?'✓':''}</i><span>${esc(c)}</span></button>`).join('')||'<p class="dim">Zatiaľ nemáš žiadne štítky.</p>'}<hr><button onclick="KH.newCat('${pq}')"><i>+</i><span>Nový štítok…</span></button></div>`}
+document.addEventListener('click',()=>{if(MN||DD){MN=null;DD=false;render()}});
 // ---------- fronta nahrávania: čo sa má nahrať, čo sa nahralo, čo práve ide ----------
 let UQ=null;
 const QS={wait:['čaká','○'],up:['nahráva sa',''],ok:['nahrané','✓'],dup:['už v knižnici','='],err:['chyba','!']};
@@ -68,6 +84,15 @@ function qDraw(){const b=qEl();if(!b)return;const L=UQ.L,c=k=>L.filter(x=>x.st==
   if(cur&&UQ.open){const e=document.getElementById('khq'+L.indexOf(cur));const l=b.querySelector('.khql');if(e&&l&&(e.offsetTop<l.scrollTop||e.offsetTop>l.scrollTop+l.clientHeight-40))l.scrollTop=e.offsetTop-l.clientHeight/2}}
 let qT=0;function qBar(x){const now=performance.now();if(now-qT<120)return;qT=now;qDraw()}
 window.KH={open,
+  fav(p){setPref(o=>{if(o.fav[p])delete o.fav[p];else o.fav[p]=1})},
+  menu(p){MN=MN===p?null:p;DD=false;render()},dd(){DD=!DD;MN=null;render()},lf(v){S.lf=v;DD=false;render()},
+  tag(p,c){setPref(o=>{const a=o.tags[p]||[];o.tags[p]=a.includes(c)?a.filter(x=>x!==c):[...a,c];if(!o.tags[p].length)delete o.tags[p]})},
+  newCat(p){MN=null;DD=false;modal(`<h2>Nový štítok</h2><form id="litnf"><div class="f"><label>Názov štítka</label><input name="n" maxlength="40" placeholder="napr. Statika, Normy, Spoje" required></div><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Pridať</button></div></div></form>`);
+    const fm=document.getElementById('litnf');setTimeout(()=>fm.n.focus(),30);fm.onsubmit=e=>{e.preventDefault();KH._addCat(fm.n.value,p);closeModal()}},
+  _addCat(v,p){const n=String(v||'').trim().slice(0,40);if(!n)return;setPref(o=>{if(!o.cats.includes(n))o.cats.push(n);o.cats.sort((a,b)=>a.localeCompare(b,'sk'));if(p){const a=o.tags[p]||[];if(!a.includes(n))o.tags[p]=[...a,n]}});MN=p||null;DD=false},
+  cats(){DD=false;const P=pref();modal(`<h2>Moje štítky</h2><p class="dim">Štítky a obľúbené knihy vidíš len ty.</p><div class="litcl">${P.cats.map(c=>`<div><input value="${esc(c)}" data-old="${esc(c)}" maxlength="40"><button class="btn sm" onclick="this.parentNode.remove()">Zmazať</button></div>`).join('')}</div><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" onclick="KH.catsSave()">Uložiť</button></div></div>`)},
+  catsSave(){const rows=[...document.querySelectorAll('.litcl>div')].map(d=>{const i=d.querySelector('input');return [i.dataset.old,i.value.trim()]}).filter(x=>x[1]);const keep=new Map(rows);
+    setPref(o=>{const P0=o.cats;o.cats=[...new Set(rows.map(x=>x[1]))].sort((a,b)=>a.localeCompare(b,'sk'));for(const k in o.tags){o.tags[k]=[...new Set(o.tags[k].filter(c=>keep.has(c)).map(c=>keep.get(c)))];if(!o.tags[k].length)delete o.tags[k]}if(S.lf&&!['*','-'].includes(S.lf))S.lf=keep.get(S.lf)||''});closeModal()},
   zoom(d){ZOOM=Math.min(2.5,Math.max(.5,ZOOM+(d>0?.25:-.25)));pages()},
   full(){if(BLOB)window.open(BLOB,'_blank')},
   async upload(files){if(!files||!files.length)return;if(UQ&&UQ.run){toast('Nahrávanie ešte beží – počkaj, kým skončí');return}
@@ -100,18 +125,29 @@ const css=document.createElement('style');css.textContent=`
 .khspin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:#4FB57F;animation:khsp .8s linear infinite}@keyframes khsp{to{transform:rotate(360deg)}}
 .khqf{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 12px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
 @media(max-width:700px){#khq{right:12px;left:12px;bottom:12px;width:auto}}
-.litb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px;border-radius:8px}
+.litb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px;border-radius:8px}
 .litb:hover{background:var(--hover)}
 .litb.on{background:var(--hover);box-shadow:inset 3px 0 0 #E2574C}
+.litrow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;border-radius:8px}.litrow:hover{background:var(--hover)}.litrow .litb:hover{background:none}
+.litst,.litmb{all:unset;cursor:pointer;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--muted);font-size:15px;opacity:0}
+.litrow:hover .litst,.litrow:hover .litmb,.litrow.fav .litst,.litrow.mn .litmb{opacity:1}.litrow.fav .litst{color:#E0A33A}.litst:hover,.litmb:hover{background:var(--line2);color:var(--ink)}.litmb{font-size:16px;margin-right:2px}
+@media(hover:none){.litst,.litmb{opacity:.55}.litrow.fav .litst{opacity:1}}
+.littg{color:#4FB57F}
+.litf{margin:-2px 0 8px}.litdd{position:relative}.litddb{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px}.litddb span{color:var(--muted)}.litddb b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.litddb svg{width:14px;height:14px;margin-left:auto;fill:none;stroke:var(--muted);stroke-width:2;flex:none}.litdd.op .litddb{border-color:#4FB57F}
+.litddm,.litmn{position:absolute;z-index:70;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px -14px rgba(0,0,0,.55);padding:4px;max-height:320px;overflow:auto}.litddm{top:calc(100% + 4px);left:0;right:0}.litmn{top:calc(100% - 2px);right:4px;width:210px}
+.litddm button,.litmn button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;font-size:12.5px}.litddm button:hover,.litmn button:hover{background:var(--hover)}
+.litddm button small{margin-left:auto;color:var(--muted);font-size:11px}.litddm button i{font-style:normal;color:#4FB57F}.litddm button.on{font-weight:600}.litddm hr,.litmn hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.litmh{font-size:11px;color:var(--muted);padding:4px 9px 2px}.litmn p{font-size:12px;padding:4px 9px;margin:0}.litmn button i{font-style:normal;width:15px;height:15px;border:1.5px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;flex:none}.litmn button i.on{background:#4FB57F;border-color:#4FB57F;color:#fff}
+.litcl{display:flex;flex-direction:column;gap:6px;margin:10px 0}.litcl>div{display:flex;gap:6px}.litcl input{flex:1}
 .litnm{min-width:0;display:flex;flex-direction:column;gap:1px}
 .litnm b{font-size:12.5px;font-weight:500;line-height:1.3;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .litb.on .litnm b{font-weight:650}
 .litnm small{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.litic{position:relative;width:24px;height:30px;display:block;font-style:normal}
-.litic svg{width:24px;height:30px;display:block}.litic .pg{fill:var(--line2);stroke:var(--line);stroke-width:1}.litic .fo{fill:none;stroke:var(--line);stroke-width:1}
-.litic em{position:absolute;left:-3px;bottom:5px;font-style:normal;font-size:7.5px;font-weight:800;letter-spacing:.02em;line-height:1;padding:2px 3px;border-radius:2.5px;background:#8E9399;color:#fff}
-.litic.pdf .pg{fill:rgba(226,87,76,.10);stroke:rgba(226,87,76,.55)}.litic.pdf .fo{stroke:rgba(226,87,76,.55)}.litic.pdf em{background:#E2574C}
-.litic.docx em,.litic.doc em{background:#3B7DD8}.litic.xlsx em,.litic.xls em{background:#2E8B57}
+.litic{position:relative;width:19px;height:24px;display:block;font-style:normal;justify-self:center}
+.litic svg{width:19px;height:24px;display:block}.litic .pg{fill:var(--line2);stroke:var(--line);stroke-width:1.2}.litic .fo{fill:none;stroke:var(--line);stroke-width:1.2}
+.litic em{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-style:normal;font-size:6.5px;font-weight:800;letter-spacing:.03em;line-height:1;color:var(--muted)}
+.litic.pdf .pg{fill:rgba(229,72,77,.16);stroke:#E5484D}.litic.pdf .fo{stroke:#E5484D}.litic.pdf em{color:#F2555A}
+.litic.docx .pg,.litic.doc .pg{fill:rgba(59,125,216,.16);stroke:#3B7DD8}.litic.docx .fo,.litic.doc .fo{stroke:#3B7DD8}.litic.docx em,.litic.doc em{color:#5B95E8}
 .litv{padding:0;overflow:hidden;min-height:60vh;display:flex;flex-direction:column}.litv>.empty{margin:auto}
 .litbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}.litbar b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.litbar .btn{width:auto}.litbar .dim{font-size:12.5px}
 .litpages{display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 12px;background:#2A2B2F;height:calc(100vh - 230px);overflow:auto}
