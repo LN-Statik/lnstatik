@@ -54,7 +54,7 @@ const SH={
     if(v==='per'){const g=G();const t=M(new T.TorusGeometry(D*.7,D*.14,8,40,Math.PI*1.92),'black');t.rotation.x=Math.PI/2;g.add(t);return g}
     return ring(v==='big'?D*1.5:D,D*.54,v==='big'?D*.25:D*.17,'zinc')},
   bulldog(d){const D=d.d||62,g=G();const r=ring(D/2,D*.2,1.2,'zinc');g.add(r);for(let i=0;i<16;i++){const a=i/16*Math.PI*2;const t=M(new T.ConeGeometry(D*.045,D*.14,4),'zinc');t.position.set(Math.cos(a)*D*.44,(i%2?1:-1)*D*.07,Math.sin(a)*D*.44);if(i%2===0)t.rotation.x=Math.PI;g.add(t)}return g},
-  styc(d){const w=d.w||76,l=d.l||152,g=G();const p=plate(w,l,1.5,[],'zinc');p.rotation.x=-Math.PI/2;g.add(p);for(let x=-w/2+6;x<w/2-3;x+=9)for(let y=-l/2+6;y<l/2-3;y+=11){const t=M(new T.BoxGeometry(1.2,7,3),'zinc');t.position.set(x,-3.5,y);g.add(t)}return g},
+  styc(d){const w=d.w||76,l=d.l||152,g=G();g.rotation.x=-.75;const p=plate(w,l,1.5,[],'zinc');p.rotation.x=-Math.PI/2;g.add(p);for(let x=-w/2+6;x<w/2-3;x+=9)for(let y=-l/2+6;y<l/2-3;y+=11){const t=M(new T.BoxGeometry(1.2,7,3),'zinc');t.position.set(x,-3.5,y);g.add(t)}return g},
   skoba(d){const L=d.l||200,D=d.d||10,g=G();const top=M(new T.CylinderGeometry(D/2,D/2,L,16),'steel');top.rotation.z=Math.PI/2;g.add(top);[-1,1].forEach(s=>{const leg=M(new T.ConeGeometry(D/2,D*6,16),'steel');leg.rotation.x=Math.PI;leg.position.set(s*L/2,-D*3,0);g.add(leg)});return g},
   kotva(d){const D=d.M||12,L=d.l||180,g=G();const rod=M(new T.CylinderGeometry(D*.48,D*.48,L,20),d.chem?'yellow':'zinc');rod.position.y=-L/2;g.add(rod);
     const th=thread(D*.5,L*(d.chem?.95:.45),D*.15,d.chem?'yellow':'zinc');th.position.y=-D*.4;g.add(th);
@@ -86,7 +86,7 @@ const SH={
   plyn(){const g=G();const c=M(new T.CylinderGeometry(28,28,120,28),'red');g.add(c);const tp=M(new T.CylinderGeometry(14,28,22,28),'grey');tp.position.y=71;g.add(tp);return g}
 };
 const SLIM=['vrut','vgz','klinec','skrutka','kotva','tyc','betvrut','kolik'];
-function build(it,lay){const f=SH[(it||{}).sh];if(!f)return null;const o=f({...(it.d||{}),kind:it.n});if(lay!==false&&SLIM.includes(it.sh)){const w=G();o.rotation.z=-Math.PI/2.7;w.add(o);return w}return o}
+function build(it,lay){const f=SH[(it||{}).sh];if(!f)return null;const o=f({...(it.d||{}),kind:it.n});if(lay!==false&&SLIM.includes(it.sh)){const w=G();o.rotation.z=lay==='ico'?-Math.PI/4.2:-Math.PI/2.7;w.add(o);return w}return o}
 
 // ---------- scéna ----------
 function scene(el,obj,opt={}){const W=el.clientWidth||600,H=el.clientHeight||360;
@@ -112,7 +112,11 @@ function detailObj(d,byCode){const g=G();const its=(d.it||[]).map(x=>({x,it:x.c&
   return g.children.length?g:null}
 async function snap(d,byCode){await lib();const o=detailObj(d,byCode);if(!o)return '';const el=document.createElement('div');el.style.cssText='position:fixed;left:-9999px;top:0;width:520px;height:360px';document.body.appendChild(el);
   const {r,sc,cam}=scene(el,o,{snap:true,bg:0xf4f6f4});r.render(sc,cam);const url=r.domElement.toDataURL('image/jpeg',.88);r.dispose();el.remove();return url}
-async function icon(it,size){await lib();const o=build(it,true);if(!o)return '';const el=document.createElement('div');el.style.cssText=`position:fixed;left:-9999px;top:0;width:${size}px;height:${size}px`;document.body.appendChild(el);
-  const {r,sc,cam,R}=scene(el,o,{snap:true});cam.position.set(R*1.15,R*.95,R*1.35);cam.lookAt(0,0,0);cam.fov=30;cam.updateProjectionMatrix();r.setClearColor(0x000000,0);r.render(sc,cam);const url=r.domElement.toDataURL('image/png');r.dispose();el.remove();return url}
+async function icon(it,size){await lib();const o=build(it,'ico');if(!o)return '';const el=document.createElement('div');el.style.cssText=`position:fixed;left:-9999px;top:0;width:${size}px;height:${size}px`;document.body.appendChild(el);
+  const {r,sc,cam}=scene(el,o,{snap:true});const sp=new T.Box3().setFromObject(o).getBoundingSphere(new T.Sphere());cam.fov=30;const dist=sp.radius/Math.sin(cam.fov/2*Math.PI/180)*1.02;const dir=new T.Vector3(1.15,.95,1.35).normalize();cam.position.copy(sp.center).addScaledVector(dir,dist);cam.near=dist/50;cam.far=dist*10;cam.lookAt(sp.center);cam.updateProjectionMatrix();r.setClearColor(0x000000,0);r.render(sc,cam);
+  // orež prázdne okraje a vycentruj do štvorca – aj tenký vrut je potom dobre vidieť
+  const src=r.domElement,W=src.width,H=src.height,c1=document.createElement('canvas');c1.width=W;c1.height=H;const x1=c1.getContext('2d');x1.drawImage(src,0,0);const px=x1.getImageData(0,0,W,H).data;let a=W,b=H,c=0,d=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[(y*W+x)*4+3]>8){if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}
+  r.dispose();el.remove();if(c<=a)return '';const bw=c-a+1,bh=d-b+1,sz=Math.round(Math.max(bw,bh)*1.08),out=document.createElement('canvas');out.width=out.height=size;const x2=out.getContext('2d');const k=size/sz;x2.imageSmoothingQuality='high';x2.drawImage(c1,a,b,bw,bh,(size-bw*k)/2,(size-bh*k)/2,bw*k,bh*k);return out.toDataURL('image/png')}
 window.SK3D={icon,item:(el,it)=>mount(el,SH[it.sh]?()=>build(it):null),detail:(el,d,byCode)=>mount(el,()=>detailObj(d,byCode)).catch(e=>{el.innerHTML='<p class="dim">3D sa nepodarilo načítať.</p>'}),snap,stop};
 })();

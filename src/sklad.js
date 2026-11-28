@@ -20,6 +20,54 @@ const UNITS={ks:'ks',m:'m',bal:'bal',m3:'m³'};
 const TYPES={in:['Príjem','+'],out:['Výdaj na zákazku','−'],ret:['Vrátenie zo zákazky','+'],scrap:['Odpis','−'],inv:['Inventúra','±']};
 const sign=(t,q)=>t==='in'||t==='ret'?q:t==='inv'?q:-q;
 
+// ---------- knižnica typov prvkov (na pridávanie a ikony) ----------
+// k: kľúč ikony (vendor/sklad-ico/k.png), f: polia formulára, nm: názov z rozmerov, L: dĺžka sa dá zadať viackrát (vytvorí viac položiek)
+const LIB=[
+ ['spoj','vrut-tanier','Vrut s tanierovou hlavou (THT)','vrut',{v:'tanier',d:8,l:120},['d','l'],o=>`THT Ø${fmtD(o.d)}-${o.l}`,1],
+ ['spoj','vrut-zapust','Vrut so zápustnou hlavou','vrut',{v:'zapust',d:6,l:100},['d','l'],o=>`Vrut zápustný Ø${fmtD(o.d)}×${o.l}`,1],
+ ['spoj','vrut-hex','Vrut so šesťhrannou hlavou (DIN 571)','vrut',{v:'hex',d:10,l:120},['d','l'],o=>`Vrut 6-hranný Ø${fmtD(o.d)}×${o.l}`,1],
+ ['spoj','vgz','Celozávitový vrut (VGZ)','vgz',{d:7,l:180},['d','l'],o=>`VGZ Ø${fmtD(o.d)}-${o.l}`,1],
+ ['spoj','klinec-konvex','Kotviaci klinec (konvex)','klinec',{v:'konvex',d:4,l:40},['d','l'],o=>`Konvex Ø${fmtD(o.d)}-${o.l}`,1],
+ ['spoj','klinec-hladky','Klinec hladký / do klincovačky','klinec',{v:'hladky',d:3.1,l:90},['d','l'],o=>`Klinec Ø${fmtD(o.d)}×${o.l}`,1],
+ ['spoj','sponka','Sponka do sponkovačky','sponka',{w:12,l:40},['w','l'],o=>`Sponka ${o.w}/${o.l}`,1],
+ ['spoj','kolik','Oceľový kolík','kolik',{d:12,l:160},['d','l'],o=>`Kolík Ø${fmtD(o.d)}×${o.l}`,1],
+ ['kot','skrutka','Metrická skrutka (šesťhranná)','skrutka',{M:12,l:120},['M','l'],o=>`Metrická skrutka M${o.M}-${o.l}`,1],
+ ['kot','skrutka-vratova','Vratová skrutka (DIN 603)','skrutka',{v:'vratova',M:10,l:120},['M','l'],o=>`Vratová skrutka M${o.M}×${o.l}`,1],
+ ['kot','kotva','Rozperná kotva (klinová)','kotva',{M:12,l:180},['M','l'],o=>`Kotva M${o.M}-${o.l}`,1],
+ ['kot','kotva-chem','Chemická kotva (závitová tyč)','kotva',{chem:1,M:12,l:180},['M','l'],o=>`Kotva M${o.M}-${o.l} chemická`,1],
+ ['kot','betvrut','Skrutka do betónu','betvrut',{d:10,l:100},['d','l'],o=>`Skrutka do betónu Ø${fmtD(o.d)}×${o.l}`,1],
+ ['kot','tyc','Závitová tyč','tyc',{M:12,l:1000},['M','l'],o=>`Závitová tyč M${o.M}-${o.l/1000}m`,1],
+ ['kot','hmozd','Mosadzná rozperná kotva','hmozd',{M:12,l:60},['M'],o=>`Mosadzná rozperná kotva M${o.M}`],
+ ['kot','hmozd-plast','Rámová / plastová hmoždinka','hmozd',{v:'plast',d:10,l:100},['d','l'],o=>`Hmoždinka Ø${fmtD(o.d)}×${o.l}`,1],
+ ['pod','matica','Matica šesťhranná','matica',{M:12},['M'],o=>`Matica M${o.M}`],
+ ['pod','matica-spoj','Spojovacia (predlžovacia) matica','matica',{v:'spoj',M:12,l:36},['M','l'],o=>`Spojovacia matica M${o.M}×${o.l}`],
+ ['pod','matica-samo','Samoistiaca matica (s nylonom)','matica',{v:'samo',M:12},['M'],o=>`Samoistiaca matica M${o.M}`],
+ ['pod','matica-krid','Krídlová matica','matica',{v:'krid',M:10},['M'],o=>`Krídlová matica M${o.M}`],
+ ['pod','matica-kup','Klobúková (uzatváracia) matica','matica',{v:'kup',M:12},['M'],o=>`Klobúková matica M${o.M}`],
+ ['pod','podlozka','Podložka malá (DIN 125)','podlozka',{M:12},['M'],o=>`Malá podložka M${o.M}`],
+ ['pod','podlozka-big','Podložka veľká (DIN 9021)','podlozka',{v:'big',big:1,M:12},['M'],o=>`Veľká podložka M${o.M}`],
+ ['pod','podlozka-stv','Podložka štvorcová do dreva (DIN 436)','podlozka',{v:'stv',M:12},['M'],o=>`Štvorcová podložka M${o.M}`],
+ ['pod','podlozka-per','Pružná (pérová) podložka','podlozka',{v:'per',M:12},['M'],o=>`Pérová podložka M${o.M}`],
+ ['kov','bulldog','Hmoždík Bulldog (ozubený krúžok)','bulldog',{d:62},['d'],o=>`Bulldog Ø${o.d}`],
+ ['kov','uholnik','Uholník','uholnik',{a:90,b:90,w:65,t:2.5},['a','b','w'],o=>`Uholník ${o.a}×${o.b}×${o.w}`],
+ ['kov','uholnik-rib','Uholník s výstuhou','uholnik',{a:105,b:105,w:90,t:3,rib:1},['a','b','w'],o=>`Uholník s výstuhou ${o.a}×${o.b}×${o.w}`],
+ ['kov','strmen','Strmeň (trámová botka)','strmen',{b:100,h:140},['b','h'],o=>`Strmeň ${o.b}×${o.h}`],
+ ['kov','strmen-in','Strmeň vnútorný','strmen',{b:100,h:140,inner:1},['b','h'],o=>`Strmeň vnútorný ${o.b}×${o.h}`],
+ ['kov','pas','Perforovaný / zavetrovací pás','pas',{w:40,l:300},['w','l'],o=>`Zavetrovací pás ${o.w} mm, dl. ${o.l} mm`],
+ ['kov','spojka','Krokvová spojka','spojka',{l:170,w:32},['l','w'],o=>`Krokvová spojka ${o.l}`],
+ ['kov','patka','Pätka stĺpa','patka',{b:140},['b'],o=>`Pätka stĺpa ${o.b}`],
+ ['kov','styc','Styčníková doska (s tŕňmi)','styc',{w:76,l:152},['w','l'],o=>`Styčníková doska ${o.w}×${o.l}`],
+ ['kov','skoba','Tesárska skoba','skoba',{d:10,l:200},['d','l'],o=>`Tesárska skoba ${o.d}/${o.l}`],
+ ['rez','hranol','Rezivo / hranol','hranol',{b:60,h:160},['b','h','gr'],o=>`${o.gr&&/GL/i.test(o.gr)?'BSH':'KVH'} ${o.gr||'C24'} ${o.b}×${o.h}`],
+ ['dop','kartusa','Chemické lepidlo (kartuša)','kartusa',{},[],o=>`Chemické lepidlo`],
+ ['dop','plyn','Plyn do klincovačky','plyn',{},[],o=>`Plyn do klincovačky`]];
+const fmtD=v=>String(v).replace('.',',').replace(/^(\d+)$/,'$1,0');
+const FL={d:['Priemer Ø','mm'],l:['Dĺžka','mm'],M:['Závit M',''],w:['Šírka','mm'],a:['Rameno a','mm'],b:['Šírka b','mm'],h:['Výška h','mm'],gr:['Trieda','']};
+// kľúč ikony pre položku katalógu
+function icoKey(x){const d=x.d||{},sh=x.sh;if(!sh)return '';const v=d.v||(sh==='podlozka'&&d.big?'big':sh==='kotva'&&d.chem?'chem':sh==='uholnik'&&d.rib?'rib':sh==='strmen'&&d.inner?'in':'');
+  const k=sh==='vrut'?'vrut-'+(v||'tanier'):sh==='klinec'?'klinec-'+(v||'konvex'):v?sh+'-'+v:sh;return LIB.some(t=>t[1]===k)?k:sh}
+const icoImg=(x,cls='')=>{const k=icoKey(x);return k?`<img class="sk-ico ${cls}" src="vendor/sklad-ico/${k}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="sk-ico ${cls}"></span>`};
+
 // ---------- predvolený katalóg (zo spoločného Excelu SP + rezivo) ----------
 function seed(){const L=[];let n={};const add=(cat,pre,o)=>{n[pre]=(n[pre]||0)+1;L.push({c:pre+'-'+String(n[pre]).padStart(3,'0'),cat,u:'ks',...o})};
   const K=[['Malý uhoľník | 05_21','Malý uhoľník','Sarokösszekötő (kicsi)','uholnik',{a:50,b:50,w:35,t:2}],['Stredný uhoľník | 05_22','Stredný uhoľník','Sarokösszekötő (közepes)','uholnik',{a:70,b:70,w:55,t:2}],['Veľký uhoľník | 05_23','Veľký uhoľník','Sarokösszekötő (nagy)','uholnik',{a:90,b:90,w:65,t:2.5}],
@@ -97,7 +145,7 @@ function vHome(){const L=cat(),st=stock(),rs=reserved();const low=L.filter(x=>{c
   const P=projs().map(p=>({p,b:bom(p.id)})).filter(x=>x.b&&!x.b.closed);const mv=moves().slice(0,8);
   const short=[];P.forEach(({p,b})=>{const {m}=need(b),is=issued(p.id);let n=0;for(const c in m){const left=m[c]-(is[c]||0);if(left>0&&(st[c]||0)<left)n++}if(n)short.push({p,n})});
   return `<div class="sk-kpi"><div><span>Položiek v katalógu</span><b>${L.length}</b></div><div><span>Treba doobjednať</span><b class="${low.length?'bad':''}">${low.length}</b></div><div><span>Otvorené výpisy</span><b>${P.length}</b></div><div><span>Pohyby tento mesiac</span><b>${moves().filter(x=>String(x.at).slice(0,7)===new Date().toISOString().slice(0,7)).length}</b></div></div>
-   <div class="sk-g2"><section class="sk-card"><h3>Treba doobjednať</h3>${low.length?`<div class="sk-tl">${low.slice(0,12).map(x=>{const fr=(st[x.c]||0)-(rs[x.c]||0);return `<button class="sk-tr" onclick="SKLD.item('${x.c}')"><span class="sk-code">${x.c}</span><span class="sk-nm">${E(x.n)}</span><span class="sk-q ${fr<0?'bad':'warn'}">${qfmt(fr,x)}</span><span class="sk-min">${x.min?'minimum '+qfmt(x.min,x):(rs[x.c]?'rezervované na zákazky '+qfmt(rs[x.c],x):'zásoba v mínuse')}</span></button>`}).join('')}</div>`:'<p class="dim sk-empty">Všetko je nad minimom.</p>'}</section>
+   <div class="sk-g2"><section class="sk-card"><h3>Treba doobjednať</h3>${low.length?`<div class="sk-tl">${low.slice(0,12).map(x=>{const fr=(st[x.c]||0)-(rs[x.c]||0);return `<button class="sk-tr" onclick="SKLD.item('${x.c}')"><span class="sk-code">${x.c}</span><span class="sk-nm sk-nmi">${icoImg(x,'sm')}${E(x.n)}</span><span class="sk-q ${fr<0?'bad':'warn'}">${qfmt(fr,x)}</span><span class="sk-min">${x.min?'minimum '+qfmt(x.min,x):(rs[x.c]?'rezervované na zákazky '+qfmt(rs[x.c],x):'zásoba v mínuse')}</span></button>`}).join('')}</div>`:'<p class="dim sk-empty">Všetko je nad minimom.</p>'}</section>
     <section class="sk-card"><h3>Zákazky, ktorým niečo chýba</h3>${short.length?`<div class="sk-tl">${short.map(({p,n})=>`<button class="sk-tr" onclick="SKLD.openBom('${p.id}')"><span class="sk-code">${E(p.no)}</span><span class="sk-nm">${E(pnm(p))}</span><span class="sk-q bad">${n} ${n===1?'položka':n<5?'položky':'položiek'}</span></button>`).join('')}</div>`:'<p class="dim sk-empty">Na všetky otvorené výpisy je materiál na sklade.</p>'}
     <h3 style="margin-top:18px">Posledné pohyby</h3>${mv.length?`<div class="sk-tl">${mv.map(mvRow).join('')}</div>`:'<p class="dim sk-empty">Zatiaľ žiadne pohyby.</p>'}</section></div>`}
 const pnm=p=>{const n=String(p.name||''),no=String(p.no||'');return (n.startsWith(no)?n.slice(no.length):n).replace(/^[\s_\-–]+/,'').replace(/_/g,' ')||no};
@@ -109,9 +157,9 @@ function vCat(){const C=S.skC||'kov',q=norm(S.skQ||''),st=stock(),rs=reserved();
   const L=cat().filter(x=>(q?norm(x.c+' '+x.n+' '+(x.hu||'')+' '+(x.xl||'')).includes(q):x.cat===C));
   return `<div class="sk-cat"><div class="sk-cats"><input class="sk-q" placeholder="Hľadať kód alebo názov…" value="${E(S.skQ||'')}" oninput="S.skQ=this.value;clearTimeout(window._skq);window._skq=setTimeout(()=>{render();const i=document.querySelector('.sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},220)">
      ${CATS.map(([k,n,s])=>`<button class="${!q&&C===k?'on':''}" onclick="S.skC='${k}';S.skQ='';render()">${ico(k)}<span><b>${n}</b><small>${cat().filter(x=>x.cat===k).length} položiek</small></span></button>`).join('')}
-     ${canCat()?`<button class="sk-addc" onclick="SKLD.edit()">+ Nová položka</button>`:''}</div>
-    <section class="sk-tab"><div class="sk-th"><span>Kód</span><span>Názov</span><span class="r">Na sklade</span><span class="r">Rezervované</span><span class="r">Voľné</span></div>
-     ${L.map(x=>{const s=st[x.c]||0,r=rs[x.c]||0,f=s-r;return `<button class="sk-row" onclick="SKLD.item('${x.c}')"><span class="sk-code">${x.c}</span><span class="sk-nm"><b>${E(x.n)}</b>${x.loc?`<small>${E(x.loc)}</small>`:''}</span><span class="r">${qfmt(s,x)}</span><span class="r dim">${r?qfmt(r,x):'–'}</span><span class="r"><b class="${f<0?'bad':x.min&&f<x.min?'warn':''}">${qfmt(f,x)}</b></span></button>`}).join('')||'<p class="dim sk-empty">Nič sa nenašlo.</p>'}</section></div>`}
+     ${canCat()?`<button class="sk-addc" onclick="SKLD.add()">+ Pridať prvky</button>`:''}</div>
+    <section class="sk-tab"><div class="sk-th sk-ci2"><span></span><span>Kód</span><span>Názov</span><span class="r">Na sklade</span><span class="r">Rezervované</span><span class="r">Voľné</span></div>
+     ${L.map(x=>{const s=st[x.c]||0,r=rs[x.c]||0,f=s-r;return `<button class="sk-row sk-ci2" onclick="SKLD.item('${x.c}')"><span>${icoImg(x)}</span><span class="sk-code">${x.c}</span><span class="sk-nm"><b>${E(x.n)}</b>${x.loc?`<small>${E(x.loc)}</small>`:''}</span><span class="r">${qfmt(s,x)}</span><span class="r dim">${r?qfmt(r,x):'–'}</span><span class="r"><b class="${f<0?'bad':x.min&&f<x.min?'warn':''}">${qfmt(f,x)}</b></span></button>`}).join('')||'<p class="dim sk-empty">Nič sa nenašlo.</p>'}</section></div>`}
 
 // ---------- detail položky ----------
 function itemDlg(c){const x=byCode(c);if(!x)return;const st=stock(),rs=reserved(),s=st[c]||0,r=rs[c]||0;const mv=moves().filter(m=>m.c===c).slice(0,10);
@@ -128,14 +176,40 @@ function editDlg(c){const x=c?byCode(c):{c:'',n:'',cat:S.skC||'kov',u:'ks',sh:''
   modal(`<h2>${c?'Upraviť položku':'Nová položka'}</h2><form id="skf"><div class="fr"><div class="f" style="max-width:140px"><label>Kód</label><input name="c" value="${E(x.c)}" ${c?'disabled':''} placeholder="napr. KV-021" required></div><div class="f"><label>Názov</label><input name="n" value="${E(x.n)}" required></div></div>
    <div class="fr"><div class="f"><label>Názov po maďarsky</label><input name="hu" value="${E(x.hu||'')}"></div><div class="f"><label>Názov v Exceli SP / LNS (na import)</label><input name="xl" value="${E(x.xl||'')}"></div></div>
    <div class="fr"><div class="f"><label>Kategória</label><select name="cat">${CATS.map(([k,n])=>`<option value="${k}" ${x.cat===k?'selected':''}>${n}</option>`).join('')}</select></div><div class="f"><label>Jednotka</label><select name="u">${Object.entries(UNITS).map(([k,n])=>`<option value="${k}" ${x.u===k?'selected':''}>${n}</option>`).join('')}</select></div><div class="f"><label>Minimálna zásoba</label><input name="min" type="number" step="any" value="${x.min||0}"></div></div>
-   <div class="fr"><div class="f"><label>Tvar pre 3D</label><select name="sh">${[['','—'],['uholnik','uholník'],['strmen','strmeň / záves'],['pas','perforovaný pás'],['spojka','krokvová spojka'],['patka','pätka stĺpa'],['vrut','vrut s tanierovou hlavou'],['vgz','vrut celozávitový'],['klinec','klinec konvex'],['skrutka','metrická skrutka'],['kotva','kotva'],['tyc','závitová tyč'],['hmozd','hmoždinka'],['podlozka','podložka'],['matica','matica'],['hranol','hranol / rezivo'],['kartusa','kartuša'],['plyn','plyn']].map(([k,n])=>`<option value="${k}" ${x.sh===k?'selected':''}>${n}</option>`).join('')}</select></div>
+   <div class="fr"><div class="f"><label>Typ prvku (ikona a 3D)</label><select name="sh"><option value="">—</option>${LIB.map(t=>`<option value="${t[1]}" ${icoKey(x)===t[1]?'selected':''}>${E(t[2])}</option>`).join('')}</select></div>
     <div class="f"><label>Rozmery (napr. b=140 h=200 alebo d=8 l=120 alebo M=12 l=180)</label><input name="d" value="${E(Object.entries(d).map(([k,v])=>k+'='+v).join(' '))}"></div></div>
    <div class="fr"><div class="f"><label>Umiestnenie v sklade</label><input name="loc" value="${E(x.loc||'')}" placeholder="napr. regál B2"></div><div class="f"><label>Balenie (ks v balení)</label><input name="pack" type="number" value="${x.pack||''}"></div><div class="f"><label>Dodávateľ</label><input name="sup" value="${E(x.sup||'')}"></div></div>
    <div class="mfoot"><div></div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Uložiť</button></div></div></form>`);
   const f=document.getElementById('skf');f.onsubmit=e=>{e.preventDefault();const code=(c||f.c.value).trim().toUpperCase();if(!c&&byCode(code)){toast('Tento kód už existuje');return}
     const dd={};String(f.d.value).split(/[\s,;]+/).forEach(p=>{const m=p.match(/^(\w+)=(.+)$/);if(m)dd[m[1]]=isNaN(+m[2])?m[2]:+m[2]});
-    const o={...x,c:code,n:f.n.value.trim(),hu:f.hu.value.trim(),xl:f.xl.value.trim(),cat:f.cat.value,u:f.u.value,min:+f.min.value||0,sh:f.sh.value,d:dd,loc:f.loc.value.trim(),pack:+f.pack.value||0,sup:f.sup.value.trim()};
+    const lt=LIB.find(t=>t[1]===f.sh.value);if(lt){if(lt[4].v)dd.v=lt[4].v;else delete dd.v;['big','chem','rib','inner'].forEach(k=>{if(lt[4][k])dd[k]=lt[4][k];else delete dd[k]})}
+    const o={...x,c:code,n:f.n.value.trim(),hu:f.hu.value.trim(),xl:f.xl.value.trim(),cat:f.cat.value,u:f.u.value,min:+f.min.value||0,sh:lt?lt[3]:'',d:dd,loc:f.loc.value.trim(),pack:+f.pack.value||0,sup:f.sup.value.trim()};
     const L=cat().slice();const i=L.findIndex(y=>y.c===code);if(i>=0)L[i]=o;else L.push(o);saveCat(L);closeModal();toast('Uložené')}}
+
+// ---------- pridať prvky (z knižnice typov) ----------
+const PRE={kov:'KV',spoj:'SP',kot:'KT',rez:'RZ',dop:'DP'};
+function nextCode(pre,L){let n=0;L.forEach(x=>{const m=String(x.c).match(new RegExp('^'+pre+'-(\\d+)$'));if(m)n=Math.max(n,+m[1])});return pre+'-'+String(n+1).padStart(3,'0')}
+let ADDQ='';
+function addDlg(){if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}const q=norm(ADDQ);
+  const groups=CATS.map(([k,n])=>[k,n,LIB.filter(t=>t[0]===k&&(!q||norm(t[2]).includes(q)))]).filter(g=>g[2].length);
+  modal(`<div class="sk-add"><div class="sk-ith"><div><h2>Pridať prvky do katalógu</h2><p class="dim">Vyber typ prvku – potom zadáš rozmery. Viac dĺžok naraz oddeľ čiarkou.</p></div><button class="btn sm" onclick="closeModal()">Zavrieť</button></div>
+   <input class="sk-q" placeholder="Hľadať typ (vrut, matica, kotva, strmeň…)" value="${E(ADDQ)}" oninput="SKLD._aq(this.value)">
+   <div id="skag">${groups.map(([k,n,L])=>`<div class="sk-agh">${n}</div><div class="sk-ag">${L.map(t=>`<button onclick="SKLD.addType('${t[1]}')"><img src="vendor/sklad-ico/${t[1]}.png" alt="" loading="lazy"><span>${E(t[2])}</span></button>`).join('')}</div>`).join('')||'<p class="dim">Nič sa nenašlo.</p>'}</div>
+   <div class="sk-agf"><button class="hlink" onclick="SKLD.edit()">alebo pridať vlastnú položku ručne ›</button></div></div>`)}
+function addTypeDlg(key){const t=LIB.find(x=>x[1]===key);if(!t)return;const [kat,k,label,sh,def,fields,nm,multi]=t;
+  const fld=f=>{const [lab,u]=FL[f];const dv=def[f]!=null?def[f]:'';return `<div class="f"><label>${lab}${u?' ['+u+']':''}${multi&&f==='l'?' – viac hodnôt oddeľ čiarkou':''}${f==='M'?' – aj viac, napr. 10, 12, 16':''}</label><input name="${f}" value="${E(String(dv))}" ${f==='gr'?'':'inputmode="decimal"'} oninput="SKLD._prev()"></div>`};
+  modal(`<div class="sk-add"><div class="sk-ith"><div style="display:flex;gap:14px;align-items:center"><img class="sk-aico" src="vendor/sklad-ico/${k}.png" alt=""><div><small class="dim">${E((CATS.find(c=>c[0]===kat)||[])[1]||'')}</small><h2>${E(label)}</h2></div></div><button class="btn sm" onclick="SKLD.add()">‹ Späť</button></div>
+   <form id="ska"><div class="fr">${fields.map(fld).join('')}</div>
+   <div class="fr"><div class="f"><label>Jednotka</label><select name="u">${Object.entries(UNITS).map(([kk,n])=>`<option value="${kk}" ${(kat==='rez'?'m':'ks')===kk?'selected':''}>${n}</option>`).join('')}</select></div><div class="f"><label>Minimálna zásoba</label><input name="min" type="number" step="any" value="0"></div><div class="f"><label>Balenie (ks)</label><input name="pack" type="number" value=""></div><div class="f"><label>Umiestnenie</label><input name="loc" placeholder="napr. regál B2"></div></div>
+   <label class="sk-lbl">Vytvorí sa:</label><div id="skap" class="sk-ap"></div>
+   <div class="mfoot"><div></div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Pridať do katalógu</button></div></div></form></div>`);
+  const f=document.getElementById('ska');
+  const rows=()=>{const vals={};fields.forEach(x=>{const raw=String(f[x].value).trim();vals[x]=x==='gr'?[raw]:raw.split(/[;,\s]+/).filter(Boolean).map(v=>+v.replace(',','.')).filter(v=>v>0)});
+    let combos=[{}];fields.forEach(x=>{const vs=vals[x].length?vals[x]:[def[x]];combos=combos.flatMap(c=>vs.map(v=>({...c,[x]:v})))});
+    const L=cat().slice();return combos.map(o=>{const d={...def,...o};delete d.gr;if(o.gr)d.gr=o.gr;const n=nm(o);const pre=kat==='pod'?(sh==='matica'?'MT':'PD'):PRE[kat];const dup=L.find(x=>norm(x.n)===norm(n));const c=dup?dup.c:nextCode(pre,L);if(!dup)L.push({c});return {c,n,d,dup:!!dup}})};
+  SKLD._prev=()=>{const R=rows();document.getElementById('skap').innerHTML=R.map(r=>`<div class="${r.dup?'dup':''}"><span class="sk-code">${r.c}</span><span>${E(r.n)}</span>${r.dup?'<i>už je v katalógu</i>':''}</div>`).join('')};SKLD._prev();
+  f.onsubmit=e=>{e.preventDefault();const R=rows().filter(r=>!r.dup);if(!R.length){toast('Všetky už sú v katalógu');return}
+    const L=cat().slice();R.forEach(r=>L.push({c:r.c,n:r.n,cat:kat,u:f.u.value,sh,d:r.d,min:+f.min.value||0,pack:+f.pack.value||0,loc:f.loc.value.trim()}));saveCat(L);closeModal();toast(`Pridané: ${R.length} ${R.length===1?'položka':R.length<5?'položky':'položiek'}`);S.skT='katalog';S.skC=kat;S.skQ='';render()}}
 
 // ---------- pohyb (príjem / výdaj / odpis / vrátenie) ----------
 function moveDlg(t,c,pid){if(!canEdit()){toast('Na pohyby v sklade nemáš oprávnenie');return}
@@ -187,7 +261,7 @@ function vBom(pid){const p=S.items[pid];if(!p){S.skP=null;return vBoms()}const b
     ${(b.tim||[]).length?`<div class="sk-tab0"><div class="sk-th sk-tm"><span>Pozícia</span><span>Profil</span><span class="r">Dĺžka</span><span class="r">Ks</span><span class="r">Spolu</span><span class="r">m³</span></div>${b.tim.map((t,i)=>{const bm=(+t.n||0)*(+t.l||0)/1000;return `<button class="sk-row sk-tm" ${ed?`onclick="SKLD.tim('${pid}',${i})"`:''}><span><b>${E(t.pos||'')}</b>${t.note?` <small class="dim">${E(t.note)}</small>`:''}</span><span>${t.b}×${t.h} ${E(t.gr||'')}${timberItem(t)?'':' <small class="bad">nie je v katalógu</small>'}</span><span class="r">${N(t.l)} mm</span><span class="r">${N(t.n)}</span><span class="r">${N(bm,1)} m</span><span class="r">${N(bm*t.b*t.h/1e6,3)}</span></button>`}).join('')}
      <div class="sk-tsum">${Object.entries(tm).map(([k,v])=>`<span><b>${k}</b> ${N(v.bm,1)} m · ${N(v.m3,3)} m³</span>`).join('')}<span><b>Spolu</b> ${N(Object.values(tm).reduce((a,v)=>a+v.m3,0),3)} m³</span></div></div>`:'<p class="dim sk-empty">Žiadne rezivo vo výpise.</p>'}</section>
    <section class="sk-card sk-pad0"><div class="sk-sh"><h3>Materiál spolu na zákazku</h3><span class="dim">${left?`${left} ${left===1?'položka čaká':'položiek čaká'} na výdaj`:lines.length?'všetko vydané':''}</span><span class="pjsp"></span>${canEdit()&&left?`<button class="btn p sm" onclick="SKLD.issue('${pid}')">Vydať zo skladu</button>`:''}${canEdit()&&Object.keys(is).length?`<button class="btn sm" onclick="SKLD.ret('${pid}')">Vrátiť nepoužité</button>`:''}${ed?`<button class="btn sm" onclick="SKLD.extra('${pid}')">+ Položka navyše</button>`:''}</div>
-    ${lines.length?`<div class="sk-tab0"><div class="sk-th sk-ln"><span>Kód</span><span>Materiál</span><span class="r">Treba</span><span class="r">Vydané</span><span class="r">Na sklade</span><span></span></div>${lines.map(l=>{const rest=l.q-l.iss,s=st[l.c]||0;return `<div class="sk-row sk-ln"><span class="sk-code">${l.c}</span><span class="sk-nm"><b>${E(l.it.n)}</b></span><span class="r">${qfmt(l.q,l.it)}</span><span class="r ${l.iss>=l.q-0.0001?'pos':''}">${l.iss?qfmt(l.iss,l.it):'–'}</span><span class="r ${rest>0.0001&&s<rest?'bad':''}">${qfmt(s,l.it)}</span><span class="r">${rest>0.0001?(s<rest?`<i class="sk-st bad">chýba ${qfmt(rest-s,l.it)}</i>`:'<i class="sk-st info">pripravené</i>'):'<i class="sk-st ok">✓ vydané</i>'}</span></div>`}).join('')}</div>`:'<p class="dim sk-empty">Výpis je prázdny.</p>'}
+    ${lines.length?`<div class="sk-tab0"><div class="sk-th sk-ln"><span>Kód</span><span>Materiál</span><span class="r">Treba</span><span class="r">Vydané</span><span class="r">Na sklade</span><span></span></div>${lines.map(l=>{const rest=l.q-l.iss,s=st[l.c]||0;return `<div class="sk-row sk-ln"><span class="sk-code">${l.c}</span><span class="sk-nm sk-nmi">${icoImg(l.it,'sm')}<b>${E(l.it.n)}</b></span><span class="r">${qfmt(l.q,l.it)}</span><span class="r ${l.iss>=l.q-0.0001?'pos':''}">${l.iss?qfmt(l.iss,l.it):'–'}</span><span class="r ${rest>0.0001&&s<rest?'bad':''}">${qfmt(s,l.it)}</span><span class="r">${rest>0.0001?(s<rest?`<i class="sk-st bad">chýba ${qfmt(rest-s,l.it)}</i>`:'<i class="sk-st info">pripravené</i>'):'<i class="sk-st ok">✓ vydané</i>'}</span></div>`}).join('')}</div>`:'<p class="dim sk-empty">Výpis je prázdny.</p>'}
     ${miss.length?`<div class="sk-warn"><b>Nespárované s katalógom</b> – doplň položku do katalógu (pole „Názov v Exceli SP / LNS“) alebo uprav detail:<ul>${miss.map(x=>`<li>${E(x.name)} · ${N(x.q,1)} ${x.u||'ks'}${x.sym?' · detail '+E(x.sym):''}</li>`).join('')}</ul></div>`:''}</section>
    ${ed&&bom(pid)?`<div class="sk-foot"><button class="btn sm" onclick="SKLD.close('${pid}')">Uzavrieť výpis</button><button class="btn sm q" onclick="SKLD.clear('${pid}')">Vymazať výpis</button></div>`:b.closed&&canBom()?`<div class="sk-foot"><span class="dim">Výpis je uzavretý.</span><button class="btn sm" onclick="SKLD.reopen('${pid}')">Znova otvoriť</button></div>`:''}`}
 
@@ -281,7 +355,7 @@ async function printBom(pid){const p=S.items[pid],b=bom(pid);if(!p||!b){toast('V
   try{const blob=await htmlPdf(`<div class="mp">${css}${pages.join('')}</div>`);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${p.no}_spojovaci_montaz.pdf`;a.click()}catch(e){toast('PDF sa nepodarilo vytvoriť')}}
 
 // ---------- verejné akcie ----------
-window.SKLD={item:itemDlg,edit:c=>{if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}editDlg(c)},move:moveDlg,csv,
+window.SKLD={add:addDlg,addType:addTypeDlg,_aq(v){ADDQ=v;clearTimeout(window._skaq);window._skaq=setTimeout(()=>{addDlg();const i=document.querySelector('.sk-add .sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)},item:itemDlg,edit:c=>{if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}editDlg(c)},move:moveDlg,csv,
   openBom(pid){S.skT='vypisy';S.skP=pid;if(S.view!=='sklad')go('sklad');else render();scrollTo(0,0)},
   det:detDlg,tim:timDlg,extra:extraDlg,issue,ret:retDlg,impXl,impLns,print:printBom,fmt:fmtDlg,
   fmtDl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(FMT,null,2)],{type:'application/json'}));a.download='lns-vypis-vzor.json';a.click()},
@@ -294,7 +368,7 @@ window.SKLD={item:itemDlg,edit:c=>{if(!canCat()){toast('Katalóg môže meniť l
   invSave(){const D=S.skInv||{},st=stock();let n=0;const note='Inventúra '+new Date().toLocaleDateString('sk-SK');for(const c in D){const df=Math.round((D[c]-(st[c]||0))*1000)/1000;if(df){addMove({t:'inv',c,q:df,note});n++}}S.skInv={};toast(n?`Inventúra uložená – ${n} ${n===1?'rozdiel':'rozdielov'}`:'Bez rozdielov – nič sa nemenilo');render()},
   // pre Projekty: krátky súhrn výpisu
   summary(pid){const b=bom(pid);if(!b)return null;const {m}=need(b),is=issued(pid),st=stock();let left=0,miss=0;for(const c in m){const l=m[c]-(is[c]||0);if(l>0.0001){left++;if((st[c]||0)<l)miss++}}return {det:(b.det||[]).length,lines:Object.keys(m).length,left,miss,closed:!!b.closed}},
-  catalog:cat,byCode,stock};
+  catalog:cat,byCode,stock,lib:LIB};
 
 const css=document.createElement('style');css.textContent=`
 .sk-hd{display:flex;align-items:flex-start;gap:16px;margin-bottom:14px}.sk-hd h1{margin:0}.sk-hd p{margin:4px 0 0}.sk-ha{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
@@ -340,9 +414,16 @@ input.sk-q{width:100%;box-sizing:border-box;height:36px;border:1px solid var(--l
 .sk-ia{display:flex;gap:6px;flex-wrap:wrap}.sk-h3{font-size:14px;margin:16px 0 6px}
 .sk-lbl{display:block;font-size:12.5px;color:var(--muted);margin:6px 0}.sk-dr{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:6px;margin-bottom:6px}
 .sk-iss{display:flex;flex-direction:column;max-height:50vh;overflow:auto;border:1px solid var(--line2);border-radius:10px}.sk-iss label{display:grid;grid-template-columns:70px minmax(0,1fr) 90px 26px;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line2);font-size:13px}.sk-iss label:first-child{border-top:0}.sk-iss input{height:30px;text-align:right}.sk-iss em{font-style:normal;color:var(--muted);font-size:12px}.sk-iss i{grid-column:2/5;font-style:normal;font-size:11.5px}
+.sk-ico{width:34px;height:34px;object-fit:contain;display:block}.sk-ico.sm{width:26px;height:26px;flex:none}.sk-nmi{display:flex;align-items:center;gap:8px}
+.sk-ci2{grid-template-columns:44px 80px minmax(0,1fr) 110px 110px 110px!important}
+.modal:has(.sk-add){max-width:880px}.sk-add .sk-q{margin:4px 0 10px}.sk-agh{font-size:12px;font-weight:650;color:var(--muted);margin:12px 2px 6px}
+.sk-ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.sk-ag button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px;border:1px solid var(--line);border-radius:12px;text-align:center;font-size:12.5px;line-height:1.3;background:var(--surface)}
+.sk-ag button:hover{border-color:#4FB57F;background:var(--hover)}.sk-ag img{width:72px;height:72px;object-fit:contain}.sk-agf{margin-top:14px;text-align:right}
+.sk-aico{width:64px;height:64px;object-fit:contain;background:var(--line2);border-radius:12px}
+.sk-ap{border:1px solid var(--line2);border-radius:10px;max-height:200px;overflow:auto}.sk-ap>div{display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:10px;padding:7px 12px;border-top:1px solid var(--line2);font-size:13px}.sk-ap>div:first-child{border-top:0}.sk-ap .dup{opacity:.55}.sk-ap i{font-style:normal;font-size:11.5px;color:#E0A33A}
 .sk-pre{background:var(--line2);border-radius:10px;padding:12px;font-size:11.5px;max-height:44vh;overflow:auto;white-space:pre}.sk-ul{font-size:13px;padding-left:18px}
 @media(max-width:900px){.sk-g2,.sk-cat,.sk-itg{grid-template-columns:1fr}.sk-cats{position:static;flex-direction:row;flex-wrap:wrap}.sk-cats>button{padding:6px 8px}.sk-cats small{display:none}.sk-kpi{grid-template-columns:1fr 1fr}.sk-kpi>div:nth-child(3){border-left:0}.sk-kpi>div:nth-child(n+3){border-top:1px solid var(--line2)}}
-@media(max-width:700px){.sk-hd{flex-wrap:wrap}.sk-ha{margin-left:0}.sk-th{display:none}.sk-row{grid-template-columns:minmax(0,1fr) auto!important;gap:2px 10px;padding:10px 12px}.sk-row>*:nth-child(1){grid-column:1}.sk-row>.sk-nm{grid-column:1}.sk-row>.r{grid-column:2;grid-row:1/3}.sk-row>.r~.r{display:none}.sk-ln>.r:last-child,.sk-bl>span:nth-child(4){display:block!important;grid-column:1/3;grid-row:auto;text-align:left}
+@media(max-width:700px){.sk-ci2{grid-template-columns:40px minmax(0,1fr) auto!important}.sk-ci2>.sk-code{display:none}.sk-ci2>span:first-child{grid-row:1/3}.sk-ci2>.sk-nm{grid-column:2!important}.sk-ci2>.r{grid-column:3!important}.sk-hd{flex-wrap:wrap}.sk-ha{margin-left:0}.sk-th{display:none}.sk-row{grid-template-columns:minmax(0,1fr) auto!important;gap:2px 10px;padding:10px 12px}.sk-row>*:nth-child(1){grid-column:1}.sk-row>.sk-nm{grid-column:1}.sk-row>.r{grid-column:2;grid-row:1/3}.sk-row>.r~.r{display:none}.sk-ln>.r:last-child,.sk-bl>span:nth-child(4){display:block!important;grid-column:1/3;grid-row:auto;text-align:left}
  .sk-det{grid-template-columns:54px minmax(0,1fr);padding:10px 12px}.sk-da{grid-column:1/3}.sk-sh{padding:10px 12px}.sk-3d{height:240px}}
 `;document.head.appendChild(css);
 })();
