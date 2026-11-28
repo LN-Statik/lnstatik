@@ -51,6 +51,24 @@ function reportDlg(){const page=S.srvPage||S.view;const pj=S.proj&&S.items[S.pro
   f.onsubmit=async ev=>{ev.preventDefault();try{await SRV.apiJ('/reports',{method:'POST',json:{type:new FormData(f).get('t'),text:f.x.value,page:page+(pj?' · '+pj:'')}});closeModal();ZL=null;if(S.view==='zlepsenia')render();toast('Ďakujem, hlásenie je odoslané')}catch(e){toast(e.message)}}}
 async function myReports(){try{const j=await SRV.apiJ('/reports');modal(`<h2>Moje hlásenia</h2><div class="rlist">${j.reports.map(r=>`<div class="rcard"><div class="rh"><i style="--c:${(RT[r.type]||RT.problem)[1]}">${(RT[r.type]||RT.problem)[0]}</i><span>${fdt(r.at)}</span><b class="rst ${r.status}">${(RS.find(x=>x[0]===r.status)||[0,r.status])[1]}</b></div><p>${esc(r.text)}</p>${r.note?`<p class="rnote">${esc(r.note)}</p>`:''}</div>`).join('')||'<p class="dim">Zatiaľ žiadne.</p>'}</div><div class="mfoot"><div></div><button class="btn" onclick="closeModal()">Zavrieť</button></div>`)}catch(e){toast(e.message)}}
 
+// ---------- roly: hromadné nastavenie práv ----------
+let RO=null;
+async function rolesDlg(){try{RO=await SRV.apiJ('/roles')}catch(e){toast(e.message);return}
+  modal(`<h2>Roly a ich práva</h2><p class="dim">Rola je predvoľba práv. Keď zmeníš práva roly, zmenia sa naraz všetkým kontám s touto rolou. Kontá s „Vlastnými právami“ sa nemenia${RO.custom?' ('+RO.custom+')':''}.</p>
+   <div class="rolel">${RO.roles.map(r=>`<button class="rolei" onclick="KONTA.roleEdit('${r.key}')"><b>${esc(r.name)}</b><small>${r.perms.length} z ${RO.perms.length} práv · ${r.users} ${r.users===1?'konto':r.users>1&&r.users<5?'kontá':'kont'}</small><em>›</em></button>`).join('')}
+    <div class="rolei fixed"><b>Administrátor</b><small>všetky práva · nedá sa meniť</small></div></div>
+   <div class="mfoot"><button class="btn" onclick="KONTA.roleEdit()">+ Nová rola</button><button class="btn" onclick="closeModal();U=null;render()">Zavrieť</button></div>`)}
+function roleEdit(key){const r=key?RO.roles.find(x=>x.key===key):{key:'',name:'',perms:[],users:0};const isNew=!key;const groups={};RO.perms.forEach(([k,n])=>{const g=n.split(' – ')[0];(groups[g]=groups[g]||[]).push([k,n.split(' – ')[1]||n])});
+  modal(`<h2>${isNew?'Nová rola':esc(r.name)}</h2><form id="rof"><div class="f"><label>Názov roly</label><input name="name" value="${esc(r.name)}" placeholder="napr. Technik, Asistentka" required></div>
+   <div class="kperm">${Object.entries(groups).map(([g,ps])=>`<div class="kg"><b>${esc(g)}</b>${ps.map(([k,n])=>`<label><input type="checkbox" name="p" value="${k}" ${r.perms.includes(k)?'checked':''}> ${esc(n)}</label>`).join('')}</div>`).join('')}</div>
+   ${r.users?`<label class="zlm" style="margin-top:10px"><input type="checkbox" name="apply" checked> zmeniť práva aj všetkým ${r.users} kontám s touto rolou</label>`:''}
+   <div class="mfoot"><div>${isNew?'':`<button type="button" class="btn q" onclick="KONTA.roleDel('${r.key}')">Zmazať rolu</button>`}</div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="KONTA.roles()">Späť</button><button class="btn p">Uložiť rolu</button></div></div></form>`);
+  const f=document.getElementById('rof');f.onsubmit=async ev=>{ev.preventDefault();const name=f.name.value.trim();const k=key||(name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,24)||'rola')+(key?'':'_'+Math.random().toString(36).slice(2,5));
+    try{const j=await SRV.apiJ('/roles/'+k,{method:'PUT',json:{name,perms:[...f.querySelectorAll('[name=p]:checked')].map(x=>x.value),apply:f.apply?f.apply.checked:true}});toast(j.updated?`Rola je uložená – práva zmenené ${j.updated} kontám`:'Rola je uložená');U=null;rolesDlg()}catch(e){toast(e.message)}}}
+function roleDel(key){const r=RO.roles.find(x=>x.key===key);
+  modal(`<h2>Zmazať rolu ${esc(r.name)}?</h2>${r.users?`<p>Rolu má ${r.users} ${r.users===1?'konto':r.users<5?'kontá':'kont'}. Akú rolu im dať namiesto nej?</p><div class="f"><select id="roTo">${RO.roles.filter(x=>x.key!==key).map(x=>`<option value="${x.key}">${esc(x.name)}</option>`).join('')}</select></div>`:'<p>Rolu nemá žiadne konto.</p>'}
+   <div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="KONTA.roleEdit('${key}')">Zrušiť</button><button class="btn p pjred" id="roDel">Zmazať rolu</button></div></div>`);
+  document.getElementById('roDel').onclick=async()=>{const to=document.getElementById('roTo');try{await SRV.apiJ('/roles/'+key,{method:'DELETE',json:{to:to?to.value:''}});toast('Rola je zmazaná');U=null;rolesDlg()}catch(e){toast(e.message)}}}
 // ---------- Vylepšenia: všetky hlásenia a nápady, vidí ich každý ----------
 let ZL=null,migr=false;
 async function migrateOld(){if(migr||!AUTH.admin||typeof list!=='function')return;migr=true;const old=list('navrh').filter(n=>!n.mig);if(!old.length)return;
@@ -80,7 +98,7 @@ function view(){if(!AUTH.admin||!S.admin){S.srvPage=null;return ''}
   return ''}
 function permSum(u){if(u.role==='admin')return 'všetko';const n=u.perms.length;return n?n+' z '+U.perms.length:'žiadne'}
 function vUsers(){if(!U||U==='load')return '<div class="pj"><h1>Kontá a práva</h1><p class="dim">Načítavam…</p></div>';
-  return `<div class="pj"><div class="pjh"><h1>Kontá a práva</h1><span class="pjsp"></span><button class="btn" onclick="KONTA.pwDlg()">Zmeniť moje heslo</button><button class="btn p" onclick="KONTA.edit()">+ Nové konto</button></div>
+  return `<div class="pj"><div class="pjh"><h1>Kontá a práva</h1><span class="pjsp"></span><button class="btn" onclick="KONTA.pwDlg()">Zmeniť moje heslo</button><button class="btn" onclick="KONTA.roles()">Roly a ich práva</button><button class="btn p" onclick="KONTA.edit()">+ Nové konto</button></div>
    <p class="dim">Každý sa prihlasuje menom v tvare j.novak a vlastným heslom. Nové konto dostane dočasné heslo, pri prvom prihlásení si nastaví vlastné (min. 6 znakov, malé a veľké písmeno, číslo).</p>
    <div class="pjt"><div class="kr khd"><span>Meno</span><span>Prihlásenie</span><span>Heslo</span><span>Rola</span><span>Práva</span><span>Naposledy</span></div>
    ${U.users.map(u=>`<button class="kr" onclick="KONTA.edit('${u.login}')"><span class="kn">${av(u.photo,u.login,30)}<b>${esc(u.name||u.login)}</b>${!u.active?'<i class="tag bad">vypnuté</i>':u.locked?'<i class="tag warn">zamknuté</i>':''}</span><span class="kmono">${esc(u.username||'–')}</span>
@@ -123,7 +141,7 @@ function vReports(){if(!REP||REP==='load')return '<div class="pj"><h1>Hlásenia<
      <p>${esc(r.text)}</p><textarea rows="1" placeholder="Poznámka / odpoveď (uvidí ju autor)" onchange="KONTA.setRep(${r.id},null,this.value)">${esc(r.note||'')}</textarea></div>`).join('')||'<div class="pjempty">Žiadne hlásenia.</div>'}</div></div>`}
 async function setRep(id,status,note){const r=REP.find(x=>x.id===id);if(status)r.status=status;if(note!=null)r.note=note;try{await SRV.apiJ('/reports/'+id,{method:'PUT',json:{status:r.status,note:r.note||''}});badge();if(status)render()}catch(e){toast(e.message)}}
 
-window.KONTA={view,edit,del,unlock,pwDlg,setRep,myReports,zlep,zlSet,report:()=>reportDlg(),reveal:l=>{show[l]=!show[l];render()}};
+window.KONTA={roles:rolesDlg,roleEdit,roleDel,view,edit,del,unlock,pwDlg,setRep,myReports,zlep,zlSet,report:()=>reportDlg(),reveal:l=>{show[l]=!show[l];render()}};
 const st=document.createElement('style');st.textContent=`
 .tbrand{display:block;padding:2px 4px}.tbrand img{width:150px;height:auto;display:block}.tbrand .dk{display:none}html.dark .tbrand .lt{display:none}html.dark .tbrand .dk{display:block}
 .mechip{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:8px;border-radius:10px}.mechip:hover{background:var(--hover)}.mechip b{display:block;font-size:13.5px;color:var(--ink)}.mechip small{font-size:11.5px;color:var(--muted)}
@@ -140,6 +158,7 @@ const st=document.createElement('style');st.textContent=`
 .zln{width:100%;min-height:34px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13.5px;background:var(--surface);color:var(--ink);resize:vertical}
 .zlm{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink2);cursor:pointer}.zlm input{width:15px;height:15px;accent-color:#5A8F2E}
 .spbadge{font-style:normal;margin-left:auto;font-size:11px;font-weight:700;background:#C0392B;color:#fff;border-radius:999px;padding:0 6px;line-height:18px}.spbadge:empty{display:none}
+.rolel{display:flex;flex-direction:column;gap:6px;margin:10px 0}.rolei{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;padding:10px 14px;border:1px solid var(--line);border-radius:10px}.rolei:hover{background:var(--hover)}.rolei small{grid-column:1;font-size:12.5px;color:var(--muted)}.rolei em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;color:var(--muted);font-size:18px}.rolei.fixed{cursor:default;opacity:.6}.rolei.fixed:hover{background:none}
 .kn{display:flex!important;align-items:center;gap:10px}.kph{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .repb{margin-top:8px}.sigs{display:flex;align-items:center;gap:8px;margin-top:auto;padding:16px 12px 2px;font-size:11.5px;color:var(--ink2);line-height:1.25;white-space:nowrap}.sigs small{display:block;font-size:10px;color:var(--muted)}.sigs b{font-weight:600}
 #nav em{font-style:normal;font-size:11px;font-weight:700;background:#C0392B;color:#fff;border-radius:9px;padding:0 6px;margin-left:auto}#nav em:empty{display:none}

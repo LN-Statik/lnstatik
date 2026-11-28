@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS roles (
+  key TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  perms TEXT NOT NULL,
+  sort INTEGER DEFAULT 0
+);
