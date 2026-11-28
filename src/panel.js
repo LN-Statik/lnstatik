@@ -219,6 +219,7 @@ const css=document.createElement('style');css.textContent=`
 .fgft{margin-top:auto;padding-top:10px;border-top:1px solid #e3e8e4;font-size:10.5px;color:#6a756f}
 .fgpdf{background:var(--hover);border-radius:10px;padding:4px;display:flex;justify-content:center;min-height:300px;align-items:flex-start}.fgpdf canvas{border-radius:4px;box-shadow:0 6px 24px -12px rgba(0,0,0,.4)}.fgpdf p{padding:30px}
 @media(max-width:600px){.mph{gap:12px;margin:0 0 10px}.mphav{width:40px;height:40px;font-size:15px}.mph h1{font-size:19px}.mph p{font-size:12.5px;margin-top:1px}.mpt{margin-bottom:12px}.mpt button{padding:8px 10px 10px;font-size:13.5px;gap:6px}.mpt svg{display:none}}
+@media(max-width:1280px){.fg{grid-template-columns:1fr;gap:12px}.fgside{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px}.fgset,.fgh,.fgup{grid-column:1/-1}.fgi{border:1px solid var(--line);padding:7px 9px}.fgi.on{border-color:#4FB57F}.fgpage{margin:0 auto}}
 @media(max-width:860px){.pblog,.fg{grid-template-columns:1fr}.pbside,.fgside{position:static}.pblog.ed .pbside{display:none}.pblog .pbbk{display:inline-flex}.pblog:not(.ed) .pbmain{display:none}
  .fgside{flex-direction:row;overflow-x:auto;gap:6px}.fgi{grid-template-columns:30px auto;flex:none}.fgi small,.fgh{display:none}.fgpage{padding:24px 22px;aspect-ratio:auto}}
 `;document.head.appendChild(css);

@@ -56,6 +56,7 @@ html .pjtb1{align-items:center}
 @media (max-width:700px){html .btn{height:40px}html .btn.sm{height:34px}}
 
 #mbar,#navbd{display:none}
+@media (min-width:901px){aside{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}aside::-webkit-scrollbar{display:none}}
 @media (max-width:900px){
  html body:not(.m-start) .app{display:block!important}
  html aside{position:fixed!important;top:0!important;left:0;bottom:0;height:100%!important;width:min(292px,86vw);z-index:960;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:6px!important;padding:16px 12px calc(18px + env(safe-area-inset-bottom))!important;overflow-y:auto;overscroll-behavior:contain;transform:translateX(-104%);transition:transform .22s ease;background:var(--side)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:20px 0 50px -20px rgba(0,0,0,.6)}
