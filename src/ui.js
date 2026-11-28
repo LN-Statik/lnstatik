@@ -38,6 +38,22 @@ function mobile(){if(document.getElementById('mbar'))return;
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('aside button');if(t&&!t.classList.contains('admTg')&&document.body.classList.contains('navopen'))setTimeout(close,60)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
 const mcss=document.createElement('style');mcss.textContent=`
+/* jednotné výšky ovládacích prvkov – všetko v jednom riadku je rovnako vysoké a zarovnané */
+html .btn{box-sizing:border-box;height:38px;padding:0 14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;vertical-align:middle;font-size:14px}
+html .btn.sm{height:30px;padding:0 11px;font-size:13px;border-radius:8px}
+html .btn svg{flex:none}
+html .pjs{height:38px;box-sizing:border-box}
+html .pjicb{height:38px!important;width:38px!important}
+html .pjh,html .head,html .mfoot>div,html .nwff,html .wfb,html .obtb{align-items:center}
+html .head>div:last-child{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+html .mfoot{align-items:center}
+html .pjtb select.pill,html .pjtb .seg{height:34px;box-sizing:border-box}
+html .pjtb .seg button{display:inline-flex;align-items:center;height:28px;line-height:1}
+html input[type=checkbox]{vertical-align:middle;margin-top:0}
+html .zlm{display:inline-flex;align-items:center;gap:7px;line-height:1.2}html .zlm input,html .kact input,html .pjstal input,html .lgrm input{margin:0;flex:none}
+html .pjtb1{align-items:center}
+@media (max-width:700px){html .btn{height:40px}html .btn.sm{height:34px}}
+
 #mbar,#navbd{display:none}
 @media (max-width:900px){
  html body:not(.m-start) .app{display:block!important}
