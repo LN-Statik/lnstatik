@@ -240,11 +240,17 @@ function mvRow(x){const it=byCode(x.c)||{n:x.c};const p=x.proj&&S.items[x.proj];
   return `<div class="sk-tr sk-mv"><span class="sk-mt t-${x.t}">${TYPES[x.t]?TYPES[x.t][0]:x.t}</span><span class="sk-nm">${E(it.n)}${p?` <small>· ${E(p.no)}</small>`:''}${x.note?` <small>· ${E(x.note)}</small>`:''}</span><span class="sk-q ${q<0?'neg':'pos'}">${q>0?'+':''}${qfmt(q,it)}</span><span class="sk-min">${E(dt(x.at))} · ${E(x.byn||x.by||'')}</span></div>`}
 
 // ---------- katalóg ----------
+// podkapitoly v kategórii podľa druhu prvku
+const SUBN={uholnik:'Uholníky',strmen:'Strmene',pas:'Pásy',spojka:'Spojky',patka:'Pätky stĺpov',styc:'Styčníkové dosky',skoba:'Skoby',bulldog:'Hmoždíky Bulldog',vrut:'Vruty',vgz:'Celozávitové vruty',klinec:'Klince',sponka:'Sponky',kolik:'Kolíky',
+  kotva:'Kotvy',skrutka:'Skrutky',tyc:'Závitové tyče',betvrut:'Skrutky do betónu',hmozd:'Hmoždinky',matica:'Matice',podlozka:'Podložky',kartusa:'Chémia',plyn:'Plyn',
+  kvh:'KVH',rez:'Rezivo, laty, dosky',bsh:'BSH',duo:'DUO / TRIO',osb:'OSB',pregl:'Preglejka'};
+const subOf=x=>x.sh==='hranol'?rezTyp(x):(x.sh||'_');const subName=k=>SUBN[k]||'Ostatné';
+function subs(C){const m={};cat().filter(x=>x.cat===C).forEach(x=>{const k=subOf(x);m[k]=(m[k]||0)+1});const ord=Object.keys(SUBN);return Object.entries(m).sort((a,b)=>(ord.indexOf(a[0])+1||99)-(ord.indexOf(b[0])+1||99))}
 function vCat(){const C=S.skC||'kov',q=norm(S.skQ||''),st=stock(),rs=reserved();
-  const L=cat().filter(x=>(q?norm(x.c+' '+x.n+' '+(x.hu||'')+' '+(x.xl||'')).includes(q):x.cat===C));
+  const SB=subs(C),sb=SB.some(([k])=>k===S.skS)?S.skS:'';const L=cat().filter(x=>(q?norm(x.c+' '+x.n+' '+(x.hu||'')+' '+(x.xl||'')).includes(q):x.cat===C&&(!sb||subOf(x)===sb)));
   return `<div class="sk-cat"><div class="sk-cats"><input class="sk-q" placeholder="Hľadať kód alebo názov…" value="${E(S.skQ||'')}" oninput="S.skQ=this.value;clearTimeout(window._skq);window._skq=setTimeout(()=>{render();const i=document.querySelector('.sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},220)">
-     ${CATS.map(([k,n,s])=>`<button class="${!q&&C===k?'on':''}" onclick="S.skC='${k}';S.skQ='';render()">${ico(k)}<span><b>${n}</b><small>${cat().filter(x=>x.cat===k).length} položiek</small></span></button>`).join('')}
-     ${canCat()?`<button class="sk-addc" onclick="SKLD.add()">+ Pridať prvky</button>`:''}</div>
+     ${CATS.map(([k,n,s])=>`<button class="${!q&&C===k?'on':''}" onclick="S.skC='${k}';S.skS='';S.skQ='';render()">${ico(k)}<span><b>${n}</b><small>${cat().filter(x=>x.cat===k).length} položiek</small></span></button>${!q&&C===k&&SB.length>1?`<div class="sk-subs"><button class="${!sb?'on':''}" onclick="S.skS='';render()">Všetko</button>${SB.map(([kk,nn])=>`<button class="${sb===kk?'on':''}" onclick="S.skS='${kk}';render()">${E(subName(kk))}<i>${nn}</i></button>`).join('')}</div>`:''}`).join('')}
+     ${canCat()?`<button class="sk-addc" onclick="SKLD.add('${C}')">+ Pridať: ${E((CATS.find(c=>c[0]===C)||[0,''])[1])}</button>`:''}</div>
     <section class="sk-tab"><div class="sk-th sk-ci2"><span></span><span>Kód</span><span>Názov</span><span class="r">Na sklade</span><span class="r">Rezervované</span><span class="r">Voľné</span></div>
      ${L.map(x=>{const s=st[x.c]||0,r=rs[x.c]||0,f=s-r;return `<button class="sk-row sk-ci2" onclick="SKLD.item('${x.c}')"><span>${icoImg(x)}</span><span class="sk-code">${x.c}</span><span class="sk-nm"><b>${E(x.n)}</b>${x.loc?`<small>${E(x.loc)}</small>`:''}</span><span class="r">${qfmt(s,x)}</span><span class="r dim">${r?qfmt(r,x):'–'}</span><span class="r"><b class="${f<0?'bad':x.min&&f<x.min?'warn':''}">${qfmt(f,x)}</b></span></button>`}).join('')||'<p class="dim sk-empty">Nič sa nenašlo.</p>'}</section></div>`}
 
@@ -276,12 +282,12 @@ function editDlg(c){const x=c?byCode(c):{c:'',n:'',cat:S.skC||'kov',u:'ks',sh:''
 // ---------- pridať prvky (z knižnice typov) ----------
 const PRE={kov:'KV',spoj:'SP',kot:'KT',rez:'RZ',dop:'DP'};
 function nextCode(pre,L){let n=0;L.forEach(x=>{const m=String(x.c).match(new RegExp('^'+pre+'-(\\d+)$'));if(m)n=Math.max(n,+m[1])});return pre+'-'+String(n+1).padStart(3,'0')}
-let ADDQ='';
-function addDlg(){if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}const q=norm(ADDQ);
-  const groups=CATS.map(([k,n])=>[k,n,LIB.filter(t=>t[0]===k&&(!q||norm(t[2]).includes(q)))]).filter(g=>g[2].length);
-  modal(`<div class="sk-add"><div class="sk-ith"><div><h2>Pridať prvky do katalógu</h2><p class="dim">Vyber typ prvku – potom zadáš rozmery. Viac dĺžok naraz oddeľ čiarkou.</p></div><button class="btn sm" onclick="closeModal()">Zavrieť</button></div>
+let ADDK='',ADDQ='';
+function addDlg(k0){if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}if(k0!==undefined)ADDK=k0||'';const q=norm(ADDQ),KN=(CATS.find(c=>c[0]===ADDK)||[0,''])[1];
+  const groups=CATS.filter(([k])=>!ADDK||k===ADDK).map(([k,n])=>[k,n,LIB.filter(t=>t[0]===k&&(!q||norm(t[2]).includes(q)))]).filter(g=>g[2].length);
+  modal(`<div class="sk-add"><div class="sk-ith"><div><h2>Pridať prvky${KN?': '+E(KN):' do katalógu'}</h2><p class="dim">Vyber typ prvku – potom zadáš rozmery. Viac dĺžok naraz oddeľ čiarkou.${ADDK?` <a href="#" onclick="SKLD.add('');return false">Zobraziť všetky typy</a>`:''}</p></div><button class="btn sm" onclick="closeModal()">Zavrieť</button></div>
    <input class="sk-q" placeholder="Hľadať typ (vrut, matica, kotva, strmeň…)" value="${E(ADDQ)}" oninput="SKLD._aq(this.value)">
-   <div id="skag">${groups.map(([k,n,L])=>`<div class="sk-agh">${n}</div><div class="sk-ag">${L.map(t=>`<button onclick="SKLD.addType('${t[1]}')">${libIco(t)}<span>${E(t[2])}</span></button>`).join('')}</div>`).join('')||'<p class="dim">Nič sa nenašlo.</p>'}</div>
+   <div id="skag">${groups.map(([k,n,L])=>`${ADDK?'':`<div class="sk-agh">${n}</div>`}<div class="sk-ag">${L.map(t=>`<button onclick="SKLD.addType('${t[1]}')">${libIco(t)}<span>${E(t[2])}</span></button>`).join('')}</div>`).join('')||'<p class="dim">Nič sa nenašlo.</p>'}</div>
    <div class="sk-agf"><button class="hlink" onclick="SKLD.edit()">alebo pridať vlastnú položku ručne ›</button></div></div>`)}
 function addTypeDlg(key){const t=LIB.find(x=>x[1]===key);if(!t)return;const [kat,k,label,sh,def,fields,nm,multi]=t;
   const fld=f=>{const [lab,u]=FL[f];const dv=def[f]!=null?def[f]:'';return `<div class="f"><label>${lab}${u?' ['+u+']':''}${multi&&f==='l'?' – viac hodnôt oddeľ čiarkou':''}${f==='M'?' – aj viac, napr. 10, 12, 16':''}</label><input name="${f}" value="${E(String(dv))}" ${f==='gr'?'':'inputmode="decimal"'} oninput="SKLD._prev()"></div>`};
@@ -496,6 +502,7 @@ const css=document.createElement('style');css.textContent=`
 .sk-mt{font-size:11px;font-weight:650;padding:2px 7px;border-radius:5px;background:var(--line2);white-space:nowrap}.sk-mt.t-in,.sk-mt.t-ret{color:#4FB57F}.sk-mt.t-out{color:#6FA3D8}.sk-mt.t-scrap{color:#EE7B6A}.sk-mt.t-inv{color:#E0A33A}
 .sk-cat{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:start}
 .sk-cats{display:flex;flex-direction:column;gap:2px;position:sticky;top:12px}.sk-cats>button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px}.sk-cats>button:hover,.sk-cats>button.on{background:var(--hover)}.sk-cats>button.on b{color:var(--ink)}
+.sk-subs{display:flex;flex-direction:column;gap:1px;margin:2px 0 6px 40px;border-left:1px solid var(--line);padding-left:6px}.sk-subs button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);padding:4px 8px;border-radius:7px}.sk-subs button:hover{background:var(--hover);color:var(--ink)}.sk-subs button.on{color:var(--ink);font-weight:600;background:var(--hover)}.sk-subs i{font-style:normal;font-size:11px;opacity:.7}
 .sk-cats b{display:block;font-size:13.5px;font-weight:600}.sk-cats small{font-size:11.5px;color:var(--muted)}.sk-ci{width:20px;height:20px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 input.sk-q{width:100%;box-sizing:border-box;height:36px;border:1px solid var(--line);border-radius:9px;padding:0 12px;font:inherit;font-size:13.5px;background:var(--surface);color:var(--ink);margin-bottom:8px;font-weight:400}
 .sk-addc{all:unset;cursor:pointer;font-size:13px;font-weight:600;color:#4FB57F;padding:8px 10px}
@@ -535,7 +542,7 @@ input.sk-q{width:100%;box-sizing:border-box;height:36px;border:1px solid var(--l
 .vz-bar{display:flex;align-items:center;gap:12px;padding:8px 14px calc(8px);padding-top:calc(8px + env(safe-area-inset-top));background:var(--surface);border-bottom:1px solid var(--line)}.vz-bar b{font-size:14px}.vz-bar .dim{font-size:13px}
 html.vz-on body{overflow:hidden}
 .sk-pre{background:var(--line2);border-radius:10px;padding:12px;font-size:11.5px;max-height:44vh;overflow:auto;white-space:pre}.sk-ul{font-size:13px;padding-left:18px}
-@media(max-width:900px){.sk-g2,.sk-cat,.sk-itg{grid-template-columns:1fr}.sk-cats{position:static;flex-direction:row;flex-wrap:wrap}.sk-cats>button{padding:6px 8px}.sk-cats small{display:none}.sk-kpi{grid-template-columns:1fr 1fr}.sk-kpi>div:nth-child(3){border-left:0}.sk-kpi>div:nth-child(n+3){border-top:1px solid var(--line2)}}
+@media(max-width:900px){.sk-subs{flex-direction:row;flex-wrap:wrap;margin:4px 0;border:0;padding:0;width:100%}.sk-subs button{border:1px solid var(--line);padding:4px 9px}.sk-g2,.sk-cat,.sk-itg{grid-template-columns:1fr}.sk-cats{position:static;flex-direction:row;flex-wrap:wrap}.sk-cats>button{padding:6px 8px}.sk-cats small{display:none}.sk-kpi{grid-template-columns:1fr 1fr}.sk-kpi>div:nth-child(3){border-left:0}.sk-kpi>div:nth-child(n+3){border-top:1px solid var(--line2)}}
 @media(max-width:700px){.sk-ci2{grid-template-columns:40px minmax(0,1fr) auto!important}.sk-ci2>.sk-code{display:none}.sk-ci2>span:first-child{grid-row:1/3}.sk-ci2>.sk-nm{grid-column:2!important}.sk-ci2>.r{grid-column:3!important}.sk-hd{flex-wrap:wrap}.sk-ha{margin-left:0}.sk-th{display:none}.sk-row{grid-template-columns:minmax(0,1fr) auto!important;gap:2px 10px;padding:10px 12px}.sk-row>*:nth-child(1){grid-column:1}.sk-row>.sk-nm{grid-column:1}.sk-row>.r{grid-column:2;grid-row:1/3}.sk-row>.r~.r{display:none}.sk-ln>.r:last-child,.sk-bl>span:nth-child(4){display:block!important;grid-column:1/3;grid-row:auto;text-align:left}
  .sk-det{grid-template-columns:54px minmax(0,1fr);padding:10px 12px}.sk-da{grid-column:1/3}.sk-sh{padding:10px 12px}.sk-3d{height:240px}}
 `;document.head.appendChild(css);
