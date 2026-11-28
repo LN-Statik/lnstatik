@@ -172,20 +172,20 @@ AUTH.listDir=async p=>{const j=await apiJ('/fs/list'+q(p));return j.items};
 AUTH.item=async p=>{try{const j=await apiJ('/fs/item'+q(p));return j.item}catch(e){return null}};
 AUTH.mkdir=async p=>{const j=await apiJ('/fs/mkdir'+q(p),{method:'POST',json:{}});return j.item};
 AUTH.putFile=async(p,blob,type)=>{const j=await apiJ('/fs/file'+q(p),{method:'PUT',headers:{'Content-Type':type||'application/octet-stream'},body:blob});return j.item};
-function xhrPut(url,body,type,label){return new Promise((res,rej)=>{const id=PROG.start(label,true);const x=new XMLHttpRequest();x.open('PUT',API+url);if(TOK)x.setRequestHeader('Authorization','Bearer '+TOK);if(VIEW)x.setRequestHeader('X-View-As',VIEW);x.setRequestHeader('Content-Type',type||'application/octet-stream');
-  x.upload.onprogress=e=>{if(e.lengthComputable)PROG.set(id,e.loaded/e.total*.95)};
+function xhrPut(url,body,type,label,onp){return new Promise((res,rej)=>{const id=onp?0:PROG.start(label,true);const x=new XMLHttpRequest();x.open('PUT',API+url);if(TOK)x.setRequestHeader('Authorization','Bearer '+TOK);if(VIEW)x.setRequestHeader('X-View-As',VIEW);x.setRequestHeader('Content-Type',type||'application/octet-stream');
+  x.upload.onprogress=e=>{if(e.lengthComputable){if(onp)onp(e.loaded/e.total*.97);else PROG.set(id,e.loaded/e.total*.95)}};
   x.onload=()=>{PROG.done(id);let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===401){logoutLocal();rej(new Error('Prihlásenie vypršalo'));return}if(x.status>=400){rej(new Error(j.error||('Server '+x.status)));return}res(j)};
   x.onerror=()=>{PROG.done(id);rej(new Error('Nahrávanie zlyhalo'))};x.send(body)})}
-AUTH.upload=async(p,file)=>{if(file.size>60*1048576)return bigUp(p,file);const j=await xhrPut('/fs/file'+q(p)+'&conflict=rename',file,file.type,'Nahrávam '+(file.name||'súbor'));return j.item||{}};
+AUTH.upload=async(p,file,onp)=>{if(file.size>60*1048576)return bigUp(p,file,onp);const j=await xhrPut('/fs/file'+q(p)+'&conflict=rename',file,file.type,'Nahrávam '+(file.name||'súbor'),onp);return j.item||{}};
 // veľké súbory po kúskoch (~10 MB) – žiadny limit veľkosti, pri výpadku sa kúsok skúsi znova
 function xhrChunk(h,blob,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',API+'/fs/chunk');if(TOK)x.setRequestHeader('Authorization','Bearer '+TOK);for(const k in h)x.setRequestHeader(k,h[k]);x.setRequestHeader('Content-Type','application/octet-stream');
   x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded)};x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===401){logoutLocal();rej(new Error('Prihlásenie vypršalo'));return}if(x.status>=400){const e=new Error(j.error||('Server '+x.status));e.status=x.status;rej(e);return}res(j)};x.onerror=()=>rej(new Error('Spojenie prerušené'));x.send(blob)})}
-async function bigUp(p,file){const id=PROG.start('Nahrávam '+(file.name||'súbor'),true);
+async function bigUp(p,file,onp){const id=onp?0:PROG.start('Nahrávam '+(file.name||'súbor'),true);const setP=v=>onp?onp(v):PROG.set(id,v);
   try{const s=await apiJ('/fs/upload'+q(p)+'&conflict=rename',{method:'POST',json:{size:file.size},quiet:true});const CH=30*327680;let item=null;
     for(let o=0;o<file.size;o+=CH){const part=file.slice(o,Math.min(o+CH,file.size));const h={'X-Up':s.up,'X-Sig':s.sig,'X-Size':String(file.size),'X-Off':String(o)};let j=null;
-      for(let t=0;t<3&&!j;t++){try{j=await xhrChunk(h,part,l=>PROG.set(id,(o+l)/file.size*.97))}catch(e){if(t===2||e.status===403||e.status===400)throw e;await new Promise(r=>setTimeout(r,1500*(t+1)))}}
+      for(let t=0;t<3&&!j;t++){try{j=await xhrChunk(h,part,l=>setP((o+l)/file.size*.97))}catch(e){if(t===2||e.status===403||e.status===400)throw e;await new Promise(r=>setTimeout(r,1500*(t+1)))}}
       if(j.done)item=j.item}
-    return item||{}}finally{PROG.done(id)}}
+    return item||{}}finally{if(id)PROG.done(id)}}
 AUTH.rename=async(p,name)=>{const j=await apiJ('/fs/rename'+q(p),{method:'POST',json:{name}});return j.item};
 AUTH.move=async(from,toDir)=>apiJ('/fs/move',{method:'POST',json:{from,toDir}});
 AUTH.remove=async p=>apiJ('/fs/item'+q(p),{method:'DELETE'});
