@@ -8,3 +8,4 @@ Cloudflare Worker + databáza D1. Nasadzuje sa automaticky (GitHub Actions → `
 - hlásenia používateľov, audit, denná záloha do OneDrive
 
 Tajné údaje sú len v GitHub Secrets / Cloudflare, nikdy v tomto repozitári.
+
