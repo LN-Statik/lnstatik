@@ -7,6 +7,7 @@ let L='sk';try{L=localStorage.getItem('lns_lang')==='hu'?'hu':'sk'}catch(e){}
 window.LANG=L;document.documentElement.lang=L;
 
 const HU={
+'Podklady a poznámka':'Dokumentumok és megjegyzés','Ponuka pre zákazníka':'Ajánlat az ügyfélnek','hotové':'kész','nepovinné':'nem kötelező','PDF vytvorené':'PDF elkészült','‹ Späť':'‹ Vissza','Cena bez DPH':'Nettó ár','Stiahnuť ponuku (PDF)':'Ajánlat letöltése (PDF)','Objednávka (PDF)':'Megrendelés (PDF)','Nová verzia ponuky':'Új ajánlatverzió','Vyplň údaje označené hviezdičkou':'Töltsd ki a csillaggal jelölt adatokat','Ponuka zatiaľ nemá žiadnu cenu':'Az ajánlatnak még nincs ára','Najprv dokonči predchádzajúci krok':'Előbb fejezd be az előző lépést',
 'Cenová ponuka':'Árajánlat','Priebeh a súbory':'Előzmények és fájlok','chýbajú údaje pre návrh':'hiányoznak a tervezési adatok','Údaje pre návrh':'Tervezési adatok','Vypĺňa sa vždy – aj keď sa návrh nerobí.':'Mindig ki kell tölteni – akkor is, ha nem készül terv.','Kompletné':'Teljes',
 'Stavba':'Építkezés','Geometria strechy':'Tető geometriája','Zaťaženie':'Terhelés','Názov stavby':'Munka megnevezése','Miesto stavby':'Helyszín','Parcelné číslo':'Helyrajzi szám','Pôdorysné rozmery (d × š)':'Alaprajzi méretek (h × sz)','Tvar strechy':'Tetőforma','Sklon strechy':'Hajlásszög','Pôdorysná plocha':'Tető alapterülete','Vyloženie od múru':'Ereszkilógás (tartófaltól)','Tvar rímsy':'Ereszkialakítás','Zaťažovacia šírka nosníkov':'Tartók távolsága','Štíty':'Oromfalak','Priestor pod strechou':'Tetőtér',
 'Horný pás (krytina)':'Felső öv (héjazat)','Krytina – popis':'Héjazat – leírás','Spodný pás (strop)':'Alsó öv (mennyezet)','Vietor':'Szélteher','Sneh':'Hóteher','Úložný priestor':'Rakodótér','Fotovoltika':'Napelem','Iné zaťaženie (technika, VZT…)':'Egyéb teher (gépészet, szellőzés…)','podľa statiky':'statikai méretezés alapján','podľa miesta stavby':'helyszín szerint',
@@ -152,6 +153,7 @@ const HU={
 };
 // vzory (text s číslami a názvami)
 const RX=[
+[/^Ďalej: (.+) ›$/,(m,a)=>'Tovább: '+tr(a)+' ›'],[/^chýba (\d+)$/,'hiányzik $1'],[/^Vyplň ešte (\d+) (údaj|údaje|údajov) označené hviezdičkou\.$/,'Még $1 csillaggal jelölt adatot tölts ki.'],
 [/^(\d+)\. týždeň$/,'$1. hét'],[/^Pustiť na (.+)$/,'Ide: $1'],[/^· (\d+)\. týž\.$/,'· $1. hét'],[/^(\d+) bez dňa expedície$/,'$1 kiszállítási nap nélkül'],[/^Presunuté na (\S+) (.+)$/,(m,a,b)=>'Áthelyezve: '+({pondelok:'hétfő',utorok:'kedd',stredu:'szerda',štvrtok:'csütörtök',piatok:'péntek'}[a]||a)+' '+b],[/^Laty (\d.*) m$/,'Léc $1 m'],[/^Zásobník · (.+)$/,'Várólista · $1'],
 [/^Návrh – robí (.+)$/,'Terv – készíti: $1'],[/^Odsúhlasenie – robí (.+)$/,'Jóváhagyás – készíti: $1'],[/^Návrh prevzal (.+)$/,'A tervet átvette: $1'],[/^Odsúhlasenie prevzal (.+)$/,'A jóváhagyást átvette: $1'],[/^od (\d.+)$/,'$1 óta'],
 [/^(\p{Extended_Pictographic}\uFE0F?\s)(.+)$/u,(m,a,b)=>a+tr(b)],[/^(SK|HU) – (.+)$/,(m,a,b)=>a+' – '+tr(b)],

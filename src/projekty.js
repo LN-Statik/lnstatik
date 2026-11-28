@@ -231,8 +231,7 @@ function vDetail(id){const p={...S.items[id],id};if(p.tpl&&!isCP(p)&&!p.phase)p.
    ${cell('Termín',p.deadline?`<span class="${dueOf(p)==='over'?'pvbad':dueOf(p)==='soon'?'pvwarn':''}">${esc(fd(p.deadline))}</span>`:'')}${cell('Založené',esc(fd(p.created)))}${myMk()==='all'&&window.AUTH&&AUTH.srv?cell('Trh',mkOf(p).toUpperCase()):''}
    ${(p.cpIds||[]).length?cell('Z ponuky',(p.cpIds||[]).map(link).filter(Boolean).join(', ')):''}${isCP(p)&&p.zkId&&S.items[p.zkId]?cell('Projekt',link(p.zkId)):''}</div>
   ${isCP(p)?wfHtml(id,p):''}${!isCP(p)&&p.phase?phaseHtml(id,p):''}
-  ${(()=>{if(!isCP(p)||!window.CPQ)return '<div class="pdg">';const t=S.cpTab||'cp',m=CPQ.missing(p).length,n=CPQ.tot(p);
-    return `<div class="cpq-tabs"><button class="${t==='cp'?'on':''}" onclick="S.cpTab='cp';render()">Cenová ponuka <small id="cpqTi">${m?'chýbajú údaje pre návrh':n?Math.round(n).toLocaleString('sk-SK')+' € bez DPH':''}</small></button><button class="${t==='log'?'on':''}" onclick="S.cpTab='log';render()">Priebeh a súbory</button></div>${t==='cp'?CPQ.html(id,p)+'<div class="pdg" style="display:none">':'<div class="pdg">'}`})()}<div class="pdm">
+  ${(()=>{if(!isCP(p)||!window.CPQ)return '<div class="pdg">';const t=CPQ.tab(id,p);return CPQ.tabs(id,p,t)+(t!=='log'?CPQ.html(id,p,t)+'<div class="pdg" style="display:none">':'<div class="pdg">')})()}<div class="pdm">
    <section class="pds"><div class="pdsh"><h3>Priebeh projektu</h3><span class="dim">zmeny, dohody, telefonáty</span></div>
     <div class="tl">${tlHtml(id,p)}</div>
     ${can('log.write')?`<form class="pjlf" onsubmit="event.preventDefault();PJ.logAdd('${id}',this)"><select name="k">${LK.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><input type="datetime-local" name="d" value="${nowLocal()}"><input name="t" placeholder="Čo sa stalo – napr. OZ poslal novú skladbu strechy" required><button class="btn sm p">Pridať</button></form>`:''}</section>
