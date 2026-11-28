@@ -143,17 +143,23 @@ const own=()=>{try{return (window.S&&S.items&&S.items.tsettings&&S.items.tsettin
 function tr(s){if(L!=='hu'||!s)return s;const k=String(s).trim();if(!k)return s;const o=own();if(o[k])return o[k];if(HU[k])return HU[k];
   for(const [re,rep] of RX){if(re.test(k))return k.replace(re,rep)}return s}
 window.tr=tr;window.HU_BASE=HU;
-window.setLang=function(l,reload,manual){l=l==='hu'?'hu':'sk';try{localStorage.setItem('lns_lang',l);if(manual)localStorage.setItem('lns_lang_set','1')}catch(e){}if(reload!==false&&l!==L)location.reload()};
-if(L!=='hu')return;
+const ORIG=new WeakMap();let ON=false;
 // ---------- preklad obrazovky ----------
 const SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','CODE','PRE']);
-function trText(n){const v=n.nodeValue;if(!v||!/[A-Za-zÀ-ž]/.test(v))return;const k=v.trim();const t=tr(k);if(t!==k)n.nodeValue=v.replace(k,t)}
-function trEl(e){for(const a of ['placeholder','title','aria-label']){const v=e.getAttribute&&e.getAttribute(a);if(v){const t=tr(v);if(t!==v)e.setAttribute(a,t)}}}
+function trText(n){const v=n.nodeValue;if(!v||!/[A-Za-zÀ-ž]/.test(v))return;const k=v.trim();const t=tr(k);if(t!==k){if(!ORIG.has(n))ORIG.set(n,v);n.nodeValue=v.replace(k,t)}}
+function trEl(e){for(const a of ['placeholder','title','aria-label']){const v=e.getAttribute&&e.getAttribute(a);if(v){const t=tr(v);if(t!==v){if(!e.hasAttribute('data-o-'+a))e.setAttribute('data-o-'+a,v);e.setAttribute(a,t)}}}}
+const acc=n=>n.nodeType===1?(SKIP.has(n.nodeName)||n.hasAttribute('data-notr')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT):NodeFilter.FILTER_ACCEPT;
 function walk(root){if(root.nodeType===3){const p=root.parentNode;if(p&&!SKIP.has(p.nodeName)&&!(p.closest&&p.closest('[data-notr]')))trText(root);return}
-  if(root.nodeType!==1||SKIP.has(root.nodeName)||root.hasAttribute('data-notr'))return;trEl(root);
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeType===1?(SKIP.has(n.nodeName)||n.hasAttribute('data-notr')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT):NodeFilter.FILTER_ACCEPT});
+  if(root.nodeType!==1||SKIP.has(root.nodeName)||root.hasAttribute('data-notr')||(root.closest&&root.closest('[data-notr]')))return;trEl(root);
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:acc});
   let n;while((n=w.nextNode())){if(n.nodeType===3)trText(n);else trEl(n)}}
-const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(walk);else if(m.type==='attributes')trEl(m.target)}});
-function start(){walk(document.body);mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder','title']})}
-if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+function unwalk(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){if(n.nodeType===3){if(ORIG.has(n))n.nodeValue=ORIG.get(n)}else for(const a of ['placeholder','title','aria-label']){const o=n.getAttribute('data-o-'+a);if(o!=null){n.setAttribute(a,o);n.removeAttribute('data-o-'+a)}}}}
+const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(walk);else if(m.type==='attributes'&&!m.attributeName.startsWith('data-'))trEl(m.target)}});
+function start(){if(ON||!document.body)return;ON=true;walk(document.body);mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder','title']})}
+function stop(){if(!ON)return;ON=false;mo.disconnect();unwalk()}
+// zmena jazyka bez znovunačítania stránky
+window.setLang=function(l){l=l==='hu'?'hu':'sk';try{localStorage.setItem('lns_lang',l)}catch(e){}if(l===L)return;L=l;window.LANG=l;document.documentElement.lang=l;
+  if(l==='hu')start();else stop();if(typeof render==='function')try{render()}catch(e){}};
+if(L==='hu'){if(document.body)start();else document.addEventListener('DOMContentLoaded',start)}
 })();

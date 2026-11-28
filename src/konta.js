@@ -34,7 +34,7 @@ function meMenu(){const L=window.LANG||'sk';
    <div class="f"><label>Jazyk</label><div class="mlang" data-notr><button type="button" class="${L==='sk'?'on':''}" data-l="sk">Slovenčina</button><button type="button" class="${L==='hu'?'on':''}" data-l="hu">Magyar</button></div></div></div>
    <div class="mfoot"><div></div><button class="btn" onclick="closeModal()">Zavrieť</button></div>`);
   document.getElementById('mmPh').onclick=()=>pickPhoto(async d=>{try{await SRV.apiJ('/me/photo',{method:'POST',json:{photo:d}});AUTH.me.photo=d;const c=document.getElementById('meChip');if(c)c.remove();closeModal();people();side();toast('Fotka je uložená')}catch(e){toast(e.message)}});
-  document.querySelectorAll('.mlang button').forEach(b=>b.onclick=async()=>{const l=b.dataset.l;if(l===L)return;try{await SRV.apiJ('/me/lang',{method:'POST',json:{lang:l}})}catch(e){}setLang(l)})}
+  document.querySelectorAll('.mlang button').forEach(b=>b.onclick=async()=>{const l=b.dataset.l;if(l===L)return;try{await SRV.apiJ('/me/lang',{method:'POST',json:{lang:l}})}catch(e){}AUTH.me.lang=l;closeModal();setLang(l)})}
 // ---------- hlásenie od používateľa ----------
 function reportDlg(){const page=S.srvPage||S.view;const pj=S.proj&&S.items[S.proj]?S.items[S.proj].no:'';
   modal(`<h2>Nahlásiť problém alebo nápad</h2><p class="dim">Napíš, čo si chcel urobiť a čo nešlo, alebo čo by ti pomohlo. Správa príde administrátorovi.</p>

@@ -51,10 +51,11 @@ AUTH.loginHTML=function(){let LAST='';try{LAST=localStorage.getItem('lns_last')|
     <ul class="lgr"><li>aspoň 6 znakov</li><li>aspoň jedno malé a jedno veľké písmeno</li><li>aspoň jedno číslo</li></ul>
     <p class="lgw">Nepoužívaj heslo, ktoré už máš inde (e-mail, banka a pod.). Administrátor aplikácie môže heslá vidieť.</p>
     <form onsubmit="event.preventDefault();SRV.setPin(this)"><input name="p" type="password" maxlength="64" autocomplete="new-password" placeholder="nové heslo" required><input name="p2" type="password" maxlength="64" autocomplete="new-password" placeholder="zopakuj heslo" required><button>Uložiť heslo</button></form><p class="lge" id="lge"></p>${sign()}</div>`;
-  return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.svg?v=3" alt="">
-    <form onsubmit="event.preventDefault();SRV.login(this)"><input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Prihlasovacie meno (napr. j.novak)" aria-label="Prihlasovacie meno" value="${esc(LAST)}" ${LAST?'':'autofocus'}><input name="l" type="password" autocomplete="current-password" placeholder="Heslo" aria-label="Heslo" required ${LAST?'autofocus':''}><label class="lgrm"><input type="checkbox" name="rm" ${LAST?'checked':''}> Zapamätať si meno v tomto prehliadači</label><button>Prihlásiť sa</button></form><div class="lglang" data-notr><button type="button" class="${window.LANG!=='hu'?'on':''}" onclick="setLang('sk',true,true)">SK</button><button type="button" class="${window.LANG==='hu'?'on':''}" onclick="setLang('hu',true,true)">HU</button></div><p class="lge" id="lge"></p>${sign()}</div>`};
+  return `<div class="lgn" data-notr><img class="lgl" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.svg?v=3" alt="">
+    <form onsubmit="event.preventDefault();SRV.login(this)"><input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username (e.g. j.novak)" aria-label="Username" value="${esc(LAST)}" ${LAST?'':'autofocus'}><input name="l" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required ${LAST?'autofocus':''}><label class="lgrm"><input type="checkbox" name="rm" ${LAST?'checked':''}> Remember me on this browser</label><button>Sign in</button></form><p class="lge" id="lge"></p>${sign()}</div>`};
 function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs">${m}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`}
-const err=t=>{const e=document.getElementById('lge');if(e)e.textContent=t};
+const EN={'Nesprávne prihlasovacie údaje':'Wrong username or password','Zadaj prihlasovacie heslo':'Enter your password','Príliš veľa pokusov. Skús to o chvíľu.':'Too many attempts. Try again in a moment.'};
+const err=t=>{const e=document.getElementById('lge');if(!e)return;if(e.closest('[data-notr]')){const m=String(t).match(/(\d+) min/);t=EN[t]||(/zablokovaný|nesprávnych pokusov/.test(t)&&m?'Too many failed attempts. Try again in '+m[1]+' min.':/Failed to fetch|NetworkError/.test(t)?'Server not reachable':t)}e.textContent=t};
 SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');
   try{const r=await apiJ('/auth/login',{method:'POST',json:f.u.value.trim()?{login:f.u.value.trim(),pin:f.l.value}:{login:f.l.value}});TOK=r.token;try{sessionStorage.setItem('lns_tok',TOK);if(f.rm.checked&&f.u.value.trim())localStorage.setItem('lns_last',f.u.value.trim().toLowerCase());else localStorage.removeItem('lns_last')}catch(e){}await boot()}
   catch(e){err(e.message);b.disabled=false;f.l.select()}};
@@ -64,9 +65,7 @@ AUTH.logout=async()=>{try{await api('/auth/logout',{method:'POST'})}catch(e){}lo
 
 async function boot(){
   try{AUTH.me=await apiJ('/me')}catch(e){AUTH.me=null;AUTH.ready=true;if(typeof render==='function')render();return}
-  let man=false;try{man=!!localStorage.getItem('lns_lang_set');localStorage.removeItem('lns_lang_set')}catch(e){}
-  if(man&&AUTH.me.lang!==window.LANG){AUTH.me.lang=window.LANG;api('/me/lang',{method:'POST',json:{lang:window.LANG}}).catch(()=>{})}
-  else if(AUTH.me.lang&&AUTH.me.lang!==window.LANG&&window.setLang){setLang(AUTH.me.lang);return}
+  if(AUTH.me.lang&&AUTH.me.lang!==window.LANG&&window.setLang)setLang(AUTH.me.lang);
   AUTH.ready=true;AUTH.user=AUTH.me.name||AUTH.me.login;AUTH.admin=!!AUTH.me.admin;AUTH.owner=AUTH.admin;
   document.documentElement.classList.toggle('srvu',!AUTH.admin);
   if(AUTH.me.mustChange){AUTH.ok=false;if(typeof render==='function')render();return}
