@@ -582,8 +582,8 @@ html.dark .ctgi i{background:var(--surface);border-color:#4A4E55}html.dark .ctgi
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="src/i18n.js?v=263b8f88"></script>
-<script src="src/server.js?v=a9e3bc07"></script>
+<script src="src/i18n.js?v=132b221a"></script>
+<script src="src/server.js?v=87d44fe2"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="config.js"></script>
 <script>/* LNStatik – úložisko v OneDrive (Microsoft Graph) namiesto claude.ai.
@@ -786,7 +786,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 <script src="src/home.js?v=d1971615" defer></script>
 <script src="src/xlcalc.js?v=acf2f19b" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
+navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;if(window.LNS_UPDATING&&LNS_UPDATING())return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
 </head>
 <body>
 <div class="app">
@@ -901,7 +901,7 @@ async function init(){
 // ===== úvod / zámok =====
 async function pinHash(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lnstatik:'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function drawGate(){const now=new Date();const run=settings().running;const g=$('#gate');
-  if(window.AUTH&&!AUTH.ok){g.innerHTML=AUTH.ready?AUTH.loginHTML():'<div class="gate"><p class="dim">Načítavam…</p></div>';return}const ask=S.gatePin;
+  if(window.AUTH&&!AUTH.ok){g.innerHTML=AUTH.ready?AUTH.loginHTML():(AUTH.loadingHTML?AUTH.loadingHTML():'<div class="gate"><p class="dim">Načítavam…</p></div>');return}const ask=S.gatePin;
   g.innerHTML=`<div class="gate"><div class="lg">${sig(15,'#8B929B','#1F2328')}</div>
    <div class="day">${now.toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'})}</div><div class="dt">${now.toLocaleDateString('sk-SK',{weekday:'long',day:'numeric',month:'long'})}</div>
    <button class="gb" onclick="toWork()"><span>Pracovňa<small>čas, projekty, výpočty</small>${run?'<span class="dot" title="Stopky bežia"></span>':''}</span><span class="ar">›</span></button>
