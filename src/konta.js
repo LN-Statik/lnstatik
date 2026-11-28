@@ -18,7 +18,7 @@ setTimeout(people,2500);setInterval(people,300000);
 
 // ---------- bočný panel: kontá, hlásenia, nahlásiť, podpis ----------
 function side(){const nav=document.getElementById('nav');const aside=document.querySelector('aside');if(!nav||!aside||!AUTH.ok)return;
-  if(AUTH.admin&&!document.getElementById('spK')){nav.insertAdjacentHTML('beforeend',`<div class="sep"></div><small>TECTUM</small><button id="spK" data-sp="konta">Kontá a práva</button><button id="spT" data-sp="sablony">Šablóny projektov</button>`)}
+  if(AUTH.admin&&!document.getElementById('spK')){nav.insertAdjacentHTML('beforeend',`<div id="spNav"><div class="sep"></div><small>TECTUM</small><button id="spK" data-sp="konta">Kontá a práva</button><button id="spT" data-sp="sablony">Šablóny projektov</button></div>`)}
   if(!document.getElementById('meChip')&&AUTH.me){const st=document.getElementById('status');st.insertAdjacentHTML('beforebegin',`<button id="meChip" class="mechip" title="Môj profil">${av(AUTH.me.photo,AUTH.me.login,30)}<span><b>${esc(AUTH.me.name||AUTH.me.login)}</b><small>${esc(AUTH.me.roleName||'')}</small></span></button>`);
     document.getElementById('meChip').onclick=meMenu}
   if(!document.getElementById('sigSide')){aside.insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs">${typeof lnMark==='function'?lnMark(13,'#8B929B','currentColor'):''}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`)}

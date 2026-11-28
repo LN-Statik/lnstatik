@@ -25,13 +25,21 @@ const svg=d=>`<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentCol
 function icons(){document.querySelectorAll('#nav button[data-v]').forEach(b=>{if(b.querySelector('.ni'))return;const d=P[b.dataset.v];if(d)b.insertAdjacentHTML('afterbegin',svg(d))})}
 const dark=()=>document.documentElement.classList.contains('dark');
 function setTheme(t){document.documentElement.classList.toggle('dark',t==='dark');try{localStorage.setItem('lns_theme',t)}catch(e){}btn()}
+// obnovenie appky na najnovšiu verziu (namiesto Ctrl+Shift+R): zmaže uloženú kópiu a načíta všetko nanovo zo servera
+window.LNS_REFRESH=async function(){document.querySelectorAll('#mbRef svg,#rfBtn svg').forEach(s=>s.classList.add('spin'));
+  try{if(window.caches){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}}catch(e){}
+  try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}
+  try{sessionStorage.setItem('lns_swr',Date.now())}catch(e){}const u=new URL(location.href);u.searchParams.set('r',Date.now().toString(36));location.replace(u.toString())};
+// po obnovení odstráň pomocný parameter z adresy
+try{const u=new URL(location.href);if(u.searchParams.has('r')){u.searchParams.delete('r');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
 function btn(){let b=document.getElementById('thBtn');const a=document.querySelector('aside');if(!a)return;
   if(!b){b=document.createElement('button');b.id='thBtn';b.className='lockbtn thbtn';b.onclick=()=>setTheme(dark()?'light':'dark');const st=document.getElementById('status');a.insertBefore(b,st?st.nextSibling:null)}
+  if(!document.getElementById('rfBtn')){const r=document.createElement('button');r.id='rfBtn';r.className='lockbtn thbtn';r.title='Načíta najnovšiu verziu appky';r.onclick=()=>LNS_REFRESH();r.innerHTML=svg('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>')+'Obnoviť aplikáciu';b.parentNode.insertBefore(r,b.nextSibling)}
   b.innerHTML=dark()?svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')+'Svetlý režim':svg('<path d="M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5z"/>')+'Tmavý režim'}
 // ---------- mobil a tablet: horná lišta + vysúvacie menu ----------
 function mobile(){if(document.getElementById('mbar'))return;
   const bar=document.createElement('div');bar.id='mbar';
-  bar.innerHTML=`<button id="mbMenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="mbl" onclick="go('uvod')"><img class="lt" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="dk" src="vendor/brand/tectum-dark.svg?v=3" alt=""></div><button id="mbChat" aria-label="Správy" onclick="window.CHAT&&CHAT.toggle()"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><em class="chbadge"></em></button>`;
+  bar.innerHTML=`<button id="mbMenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span style="width:44px;flex:none"></span><div class="mbl" onclick="go('uvod')"><img class="lt" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="dk" src="vendor/brand/tectum-dark.svg?v=3" alt=""></div><button id="mbRef" aria-label="Obnoviť aplikáciu" title="Obnoviť na najnovšiu verziu" onclick="LNS_REFRESH()"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><button id="mbChat" aria-label="Správy" onclick="window.CHAT&&CHAT.toggle()"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><em class="chbadge"></em></button>`;
   document.body.appendChild(bar);const bd=document.createElement('div');bd.id='navbd';document.body.appendChild(bd);
   const close=()=>document.body.classList.remove('navopen');
   document.getElementById('mbMenu').onclick=()=>document.body.classList.toggle('navopen');bd.onclick=close;
@@ -72,7 +80,8 @@ html .pjtb1{align-items:center}
  #mbar{display:flex;position:fixed;top:0;left:0;right:0;z-index:940;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;align-items:center;gap:6px;background:var(--side);border-bottom:1px solid var(--line)}
  #mbar button{all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:var(--sideink,#C9CBD0);position:relative}#mbar button:active{background:var(--side2)}
  #mbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
- #mbar .mbl{flex:1;display:flex;justify-content:center;cursor:pointer}#mbar .mbl img{height:26px;width:auto;aspect-ratio:698/170}#mbar .dk{display:none}html.dark #mbar .dk{display:block}html.dark #mbar .lt{display:none}
+ @keyframes lnspin{to{transform:rotate(360deg)}}svg.spin{animation:lnspin .8s linear infinite}
+#mbar .mbl{flex:1;display:flex;justify-content:center;cursor:pointer}#mbar .mbl img{height:26px;width:auto;aspect-ratio:698/170}#mbar .dk{display:none}html.dark #mbar .dk{display:block}html.dark #mbar .lt{display:none}
  #mbar .chbadge{position:absolute;top:6px;right:4px}
  #navbd{display:block;position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}body.navopen #navbd{opacity:1;pointer-events:auto}
  html main,html #main{padding-top:calc(72px + env(safe-area-inset-top))!important}

@@ -778,21 +778,23 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
   if(k==='assets')return assets;return null}};
 })();
 </script>
-<script src="src/ui.js?v=9ba59177" defer></script>
-<script src="src/konta.js?v=86f9d9a2" defer></script>
+<script src="src/ui.js?v=c0877468" defer></script>
+<script src="src/konta.js?v=5fcd5814" defer></script>
 <script src="src/projekty.js?v=4dba4670" defer></script>
 <script src="src/chat.js?v=2d098a69" defer></script>
 <script src="src/vyroba.js?v=41a672e7" defer></script>
 <script src="src/cenova.js?v=593ab2ed" defer></script>
 <script src="src/panel.js?v=e792f9f6" defer></script>
-<script src="src/viewas.js?v=a2f52ac7" defer></script>
+<script src="src/viewas.js?v=655c6f48" defer></script>
 <script src="src/install.js?v=cee8bc9e" defer></script>
 <script src="src/sklad.js?v=f1e9d302" defer></script>
 <script src="src/sklad3d.js?v=b0d76c8f" defer></script>
 <script src="src/knowhow.js?v=1b2c9472" defer></script>
 <script src="src/home.js?v=8890a227" defer></script>
 <script src="src/xlcalc.js?v=acf2f19b" defer></script>
-<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{}));
+// keď sa práve nainštaluje nová verzia appky, raz sa stránka sama obnoví – nech je hneď aktuálna
+(function(){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||performance.now()>12000)return;try{if(sessionStorage.getItem('lns_swr')&&Date.now()-sessionStorage.getItem('lns_swr')<15000)return;sessionStorage.setItem('lns_swr',Date.now())}catch(e){}if(window.LNS_UPDATING&&LNS_UPDATING())return;location.reload()})})();
 navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;if(window.LNS_UPDATING&&LNS_UPDATING())return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
 </head>
 <body>
