@@ -11,7 +11,7 @@ let U=null,REP=null,show={};
 function side(){const nav=document.getElementById('nav');const aside=document.querySelector('aside');if(!nav||!aside||!AUTH.ok)return;
   if(AUTH.admin&&!document.getElementById('spK')){nav.insertAdjacentHTML('beforeend',`<div class="sep"></div><small>TECTUM</small><button id="spK" data-sp="konta">Kontá a práva</button><button id="spH" data-sp="hlasenia">Hlásenia <em id="spHn"></em></button>`)}
   if(!document.getElementById('repBtn')){const st=document.getElementById('status');st.insertAdjacentHTML('beforebegin',`<button id="repBtn" class="lockbtn repb">Nahlásiť problém alebo nápad</button>`);document.getElementById('repBtn').onclick=reportDlg}
-  if(!document.getElementById('sigSide')){aside.insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs"><img src="icons/icon-192.png" alt=""><span>Aplikáciu vyhotovil<br><b>LNStatik – Ladislav Nagy</b></span></div>`)}
+  if(!document.getElementById('sigSide')){aside.insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs">${typeof lnMark==='function'?lnMark(13,'#8B929B','currentColor'):''}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`)}
   nav.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',S.srvPage===b.dataset.sp))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button');if(!b)return;
   if(b.dataset.sp){e.stopPropagation();S.srvPage=b.dataset.sp;S.view='projekty';S.proj=null;S.pTpl=false;if(b.dataset.sp==='konta')U=null;if(b.dataset.sp==='hlasenia')REP=null;render();scrollTo(0,0)}
@@ -76,7 +76,7 @@ async function setRep(id,status,note){const r=REP.find(x=>x.id===id);if(status)r
 window.KONTA={view,edit,del,unlock,pwDlg,setRep,myReports,reveal:l=>{show[l]=!show[l];render()}};
 const st=document.createElement('style');st.textContent=`
 .tbrand{display:block;padding:2px 4px}.tbrand img{width:150px;height:auto;display:block}.tbrand .dk{display:none}html.dark .tbrand .lt{display:none}html.dark .tbrand .dk{display:block}
-.repb{margin-top:8px}.sigs{display:flex;align-items:center;gap:9px;margin-top:auto;padding:16px 12px 2px;font-size:11px;color:var(--muted);line-height:1.35}.sigs img{width:22px;height:22px;border-radius:5px;opacity:.8}.sigs b{font-weight:600;color:var(--ink2)}
+.repb{margin-top:8px}.sigs{display:flex;align-items:center;gap:8px;margin-top:auto;padding:16px 12px 2px;font-size:11.5px;color:var(--ink2);line-height:1.25;white-space:nowrap}.sigs small{display:block;font-size:10px;color:var(--muted)}.sigs b{font-weight:600}
 #nav em{font-style:normal;font-size:11px;font-weight:700;background:#C0392B;color:#fff;border-radius:9px;padding:0 6px;margin-left:auto}#nav em:empty{display:none}
 .kr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.6fr) 100px 110px 130px 100px 150px;gap:12px;align-items:center;width:100%;padding:11px 18px;border-top:1px solid var(--line2);cursor:pointer;font-size:14px}.kr:first-child{border-top:0}.kr:not(.khd):hover{background:var(--hover)}.khd{cursor:default;font-size:12px;color:var(--muted);font-weight:600}
 .kr .tag{font-style:normal;margin-left:8px}.kmono{font-family:ui-monospace,Consolas,monospace;font-size:13.5px}.kmono small{font-family:inherit;color:var(--muted);font-size:11px}

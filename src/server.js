@@ -52,7 +52,7 @@ AUTH.loginHTML=function(){
   return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.png?v=2" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.png?v=2" alt="">
     <form onsubmit="event.preventDefault();SRV.login(this)"><input name="l" type="password" autocomplete="current-password" placeholder="Prihlasovacie heslo" aria-label="Prihlasovacie heslo" required autofocus><button>Prihlásiť sa</button></form>
     <p class="lgh">Iniciály a tvoj PIN spolu, napr. <b>ab1234</b></p><p class="lge" id="lge"></p>${sign()}</div>`};
-function sign(){return `<div class="lgs"><img src="icons/icon-192.png" alt=""><span>Aplikáciu vyhotovil<br><b>LNStatik – Ladislav Nagy</b></span></div>`}
+function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs">${m}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`}
 const err=t=>{const e=document.getElementById('lge');if(e)e.textContent=t};
 SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');
   try{const r=await apiJ('/auth/login',{method:'POST',json:{login:f.l.value}});TOK=r.token;try{localStorage.setItem('lns_tok',TOK)}catch(e){}await boot()}
@@ -143,7 +143,7 @@ html.dark #gate{background:var(--paper)}
 .lgn input:focus{outline:2px solid #5A8F2E;outline-offset:1px}
 .lgn button{height:48px;border:0;border-radius:12px;background:#5A8F2E;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}.lgn button:hover{background:#4C7A26}.lgn button[disabled]{opacity:.6}
 .lgh{font-size:13px!important;color:var(--muted)!important}.lge{color:#E9604E!important;min-height:20px;font-size:14px!important}
-.lgs{display:flex;align-items:center;gap:10px;margin-top:28px;font-size:11.5px;color:var(--muted);text-align:left;line-height:1.35}.lgs img{width:26px;height:26px;border-radius:6px;opacity:.85}.lgs b{font-weight:600;color:var(--ink2)}
+.lgs{display:flex;align-items:center;gap:8px;margin-top:28px;font-size:12px;color:var(--ink2);text-align:left;line-height:1.25}.lgs small{display:block;font-size:10.5px;color:var(--muted)}.lgs b{font-weight:600}
 html.srvu #nav button[data-v]:not([data-v=projekty]){display:none}html.srvu #nav .sep,html.srvu #admNav,html.srvu #lockBtn{display:none!important}`;
 document.head.appendChild(st);
 if(TOK)boot();else{AUTH.ready=true}
