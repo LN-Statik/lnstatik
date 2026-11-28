@@ -38,7 +38,7 @@ let authedRes;const authed=new Promise(r=>authedRes=r);
 
 async function api(path,opt={}){const h={...(opt.headers||{})};if(TOK)h.Authorization='Bearer '+TOK;if(opt.json!==undefined){h['Content-Type']='application/json';opt.body=JSON.stringify(opt.json)}
   const r=await fetch(API+path,{...opt,headers:h});
-  if(r.status===401&&!path.startsWith('/auth/login')){logoutLocal();throw new Error('Prihlásenie vypršalo')}
+  if(r.status===401&&!path.startsWith('/auth/login')){if(TOK||AUTH.ok)logoutLocal();throw new Error('Prihlásenie vypršalo')}
   return r}
 async function apiJ(path,opt){const r=await api(path,opt);let j={};try{j=await r.json()}catch(e){}if(!r.ok&&r.status!==409){const e=new Error(j.error||('Server '+r.status));e.status=r.status;e.body=j;throw e}j._status=r.status;return j}
 window.SRV={api,apiJ,API};
@@ -139,7 +139,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 const st=document.createElement('style');st.textContent=`
 html.dark #gate{background:var(--paper)}
 .lgn{width:min(360px,92vw);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
-.lgl{width:240px;height:auto}.lgl.d{display:none}html.dark .lgl{display:none}html.dark .lgl.d{display:block}
+.lgl{width:240px;height:auto;aspect-ratio:698/170}.lgl.d{display:none}html.dark .lgl{display:none}html.dark .lgl.d{display:block}
 .lgn h1{font-size:22px;margin:4px 0 0}.lgn p{margin:0;color:var(--ink2);font-size:14px}
 .lgn form{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:8px}
 .lgn input{height:48px;border:1px solid var(--line);border-radius:12px;padding:0 16px;font:inherit;font-size:17px;background:var(--surface);color:var(--ink);text-align:center;letter-spacing:.04em}
