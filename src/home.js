@@ -96,12 +96,46 @@ function pDeadlines(D){const u=U();if(!D.dl.length)return `<div class="hp"><div 
 function pFeed(D){const F=D.feed.slice(0,8);if(!F.length)return '';const u=U();
   return `<div class="hp"><div class="hph"><h3>Posledné zmeny</h3><span class="pjsp"></span><span class="dim hsm">celý tím</span></div><div class="hfd">${F.map(f=>`<button class="hfe" onclick="${openP(f.p.id)}">${initials(f.l.by,f.l.byn)}<span><b data-notr>${esc(f.l.byn||f.l.by||'')}</b> <small data-notr>${f.l.byn||f.l.by?'· ':''}${esc(f.p.no||'')}</small><em data-notr>${esc(String(f.l.t||'').slice(0,110))}</em></span><time>${esc(when(f.d))}</time></button>`).join('')}</div></div>`}
 window.vHome=function(){if(!U())return '<p class="dim">Načítavam…</p>';const D=data();
-  const cp=pCp(D),zk=pZk(D);
-  return `<div class="home">${hero(D)}
+  const cp=pCp(D),zk=pZk(D);const m=me();
+  return `<div class="home"><div class="head"><div><h1>Môj panel</h1><p class="lead">${m?`<span data-notr>${esc(m.name||'')}</span>${m.roleName?' · '+esc(m.roleName):''}`:'Prehľad tvojej práce'}</p></div></div>
    <div class="hg">
     <div class="hcol">${pRecent(D)}${D.cpFirst?cp+zk:zk+cp}</div>
     <div class="hcol hside">${pDeadlines(D)}${pFeed(D)}</div>
    </div></div>`};
+
+// ---------- Úvod: výveska s aktualitami pre všetkých ----------
+const canNews=()=>!srv()||AUTH.can('news.write');
+let NE=null;   // rozpísaný / upravovaný oznam
+const seenKey=()=>'lns_news_seen_'+(me()?me().login:'');
+const seenAt=()=>{try{return localStorage.getItem(seenKey())||''}catch(e){return ''}};
+const newsAll=()=>list('news').sort((a,b)=>(!!b.pin-!!a.pin)||String(b.at||'').localeCompare(String(a.at||'')));
+function linkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,'<br>')}
+function fdt(s){if(!s)return '';const d=new Date(s);return isNaN(d)?s:d.toLocaleString(window.LANG==='hu'?'hu-HU':'sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function composer(){const e=NE||{};return `<form class="nwf" onsubmit="event.preventDefault();HOME.post(this)">
+   <input name="title" placeholder="Nadpis (nepovinné)" value="${esc(e.title||'')}" maxlength="140">
+   <textarea name="text" rows="${e.id?5:3}" placeholder="Čo chceš oznámiť? Napr. zmena v postupe, nový dodávateľ, firemná akcia…" required>${esc(e.text||'')}</textarea>
+   <div class="nwff"><label class="zlm"><input type="checkbox" name="pin" ${e.pin?'checked':''}> pripnúť navrch</label><span class="pjsp"></span>${e.id?`<button type="button" class="btn" onclick="HOME.cancel()">Zrušiť</button>`:''}<button class="btn p">${e.id?'Uložiť':'Uverejniť'}</button></div></form>`}
+window.vNews=function(){const D=U()?data():{feed:[],dl:[],t:todayS()};const N=newsAll();const seen=seenAt();const login=me()?me().login:'';
+  setTimeout(()=>{try{const top=N.map(n=>String(n.at||'')).sort().pop();if(top&&top>seen)localStorage.setItem(seenKey(),top)}catch(e){}badge()},1500);
+  return `<div class="home">${hero(D)}
+   <div class="nwg"><div class="hcol">
+    ${canNews()?`<div class="hp">${composer()}</div>`:''}
+    ${N.length?N.map(n=>{const own=!srv()||AUTH.admin||n.by===login;const fresh=seen&&String(n.at||'')>seen&&n.by!==login;
+      return `<article class="hp nw ${n.pin?'pin':''} ${fresh?'fresh':''}"><div class="nwh">${initials(n.by,n.byn)}<div class="nwa"><b data-notr>${esc(n.byn||n.by||'')}</b><small>${esc(fdt(n.at))}${n.upd?' · <span>upravené</span>':''}</small></div><span class="pjsp"></span>${n.pin?'<i class="nwpin">Pripnuté</i>':''}${fresh?'<i class="nwnew">Nové</i>':''}
+        ${own&&canNews()?`<button class="hlink" onclick="HOME.edit('${n.id}')">upraviť</button><button class="hlink" onclick="HOME.del('${n.id}')">zmazať</button>`:''}</div>
+       ${n.title?`<h3 data-notr>${esc(n.title)}</h3>`:''}<div class="nwt" data-notr>${linkify(n.text||'')}</div></article>`}).join('')
+     :`<div class="hp"><p class="dim hempty"><span>Na výveske zatiaľ nič nie je.</span>${canNews()?' <span>Napíš prvý oznam vyššie.</span>':''}</p></div>`}
+   </div></div></div>`};
+function badge(){const b=document.querySelector('#nav [data-v=uvod]');if(!b)return;let e=b.querySelector('.spbadge');if(!e){e=document.createElement('em');e.className='spbadge';b.appendChild(e)}
+  const seen=seenAt(),login=me()?me().login:'';const n=seen?list('news').filter(x=>String(x.at||'')>seen&&x.by!==login).length:0;e.textContent=n?n:''}
+setInterval(()=>{if(window.AUTH&&AUTH.ok&&typeof list==='function')badge()},5000);
+window.HOME={
+  post(f){const d=new FormData(f);const text=String(d.get('text')||'').trim();if(!text)return;const o={...(NE&&NE.id?S.items[NE.id]:{}),kind:'news',title:String(d.get('title')||'').trim(),text,pin:!!d.get('pin')};
+    if(!srv()&&!o.at){o.at=new Date().toISOString();o.byn=(window.AUTH&&AUTH.user)||''}
+    const id=NE&&NE.id?NE.id:'nw_'+uid();NE=null;save(id,o);toast(o.pin?'Oznam je pripnutý na výveske':'Oznam je uverejnený')},
+  edit(id){NE={...S.items[id],id};render();scrollTo(0,0)},
+  cancel(){NE=null;render()},
+  del(id){modal(`<h2>Zmazať oznam?</h2><p>Oznam zmizne z vývesky pre všetkých.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" onclick="closeModal();del('${id}');toast('Oznam je zmazaný')">Zmazať</button></div></div>`)}};
 
 const css=document.createElement('style');css.textContent=`
 .home{display:flex;flex-direction:column;gap:16px}
@@ -188,6 +222,14 @@ const css=document.createElement('style');css.textContent=`
 .hflags{display:flex;gap:14px;font-size:12.5px;flex-wrap:wrap}.hflags b{font-weight:600}.hflags .bad{color:#EE7B6A}.hflags .warn{color:#E0A33A}.hflags .info{color:#6FA3D8}.hflags .ok{color:#4FB57F}
 @media(max-width:800px){.h1r.r{grid-template-columns:auto minmax(0,1fr) 70px}.h1r.r .h1x,.h1r.r .h1s{display:none}.h1r{grid-template-columns:8px minmax(0,1fr) 44px 80px}.h1r .h1m{display:none}.h1r.r{grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr) 76px 120px}.h1x{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h1w{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}.h1s{font-size:12px;color:var(--ink2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h1r.dl{grid-template-columns:minmax(0,1fr) 54px 46px}.hsm{font-size:12px}
 .h1r.z{grid-template-columns:minmax(0,1fr) auto 80px}.h1r.z .h1ph{display:none}}
+
+.nwg{display:grid;grid-template-columns:minmax(0,760px);gap:16px}
+.nwf{display:flex;flex-direction:column;gap:8px}.nwf input:not([type=checkbox]),.nwf textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font:inherit;background:var(--surface);color:var(--ink);resize:vertical}.nwf input{font-weight:600}
+.nwff{display:flex;align-items:center;gap:8px}.nwff .btn{width:auto}
+.nw{gap:6px}.nw.pin{border-color:rgba(224,168,103,.55)}.nw.fresh{box-shadow:0 0 0 1px #4FB57F inset}
+.nwh{display:flex;align-items:center;gap:10px}.nwh .hav{width:30px;height:30px;font-size:11px!important}.nwa b{display:block;font-size:13.5px}.nwa small{font-size:12px;color:var(--muted)}
+.nwpin{font-style:normal;font-size:11.5px;font-weight:600;color:#E0A867}.nwnew{font-style:normal;font-size:11.5px;font-weight:600;color:#4FB57F}
+.nw h3{margin:4px 0 0;font-size:16px}.nwt{font-size:14px;line-height:1.55;color:var(--ink2)}.nwt a{color:#6FA3D8}
 `;
 document.head.appendChild(css);
 })();

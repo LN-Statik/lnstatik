@@ -18,7 +18,6 @@ function side(){const nav=document.getElementById('nav');const aside=document.qu
   if(AUTH.admin&&!document.getElementById('spK')){nav.insertAdjacentHTML('beforeend',`<div class="sep"></div><small>TECTUM</small><button id="spK" data-sp="konta">Kontá a práva</button>`)}
   if(!document.getElementById('meChip')&&AUTH.me){const st=document.getElementById('status');st.insertAdjacentHTML('beforebegin',`<button id="meChip" class="mechip" title="Môj profil">${av(AUTH.me.photo,AUTH.me.login,30)}<span><b>${esc(AUTH.me.name||AUTH.me.login)}</b><small>${esc(AUTH.me.roleName||'')}</small></span></button>`);
     document.getElementById('meChip').onclick=meMenu}
-  if(!document.getElementById('repBtn')){const st=document.getElementById('status');st.insertAdjacentHTML('beforebegin',`<button id="repBtn" class="lockbtn repb">Nahlásiť problém alebo nápad</button>`);document.getElementById('repBtn').onclick=reportDlg}
   if(!document.getElementById('sigSide')){aside.insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs">${typeof lnMark==='function'?lnMark(13,'#8B929B','currentColor'):''}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`)}
   const zb=nav.querySelector('[data-v=zlepsenia]');if(zb&&!document.getElementById('spHn'))zb.insertAdjacentHTML('beforeend','<em id="spHn" class="spbadge"></em>');
   nav.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',S.srvPage===b.dataset.sp))}

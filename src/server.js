@@ -74,7 +74,7 @@ AUTH.can=k=>!!(AUTH.admin||(AUTH.me&&AUTH.me.perms||[]).includes(k));
 
 // ---------- údaje ----------
 // kam patrí záznam: projekty a CP podľa priestoru, šablóny projektov do firmy, všetko ostatné je súkromné (admin)
-const WS_T=new Set(['proj','client','tsettings']);
+const WS_T=new Set(['proj','client','tsettings','news','wiki','tahak']);
 const wsOf=(id,d)=>{if(!d)return 'tectum';if(d.ws==='private')return 'private';if(d.kind==='client')return d.ws||'private';return WS_T.has(d.kind)||id==='tsettings'?'tectum':'private'};
 const V={},WS={};let listeners=[],items={},since={},polling=null,loaded=false;
 const emit=()=>{const docs=Object.entries(items).map(([id,d])=>({id,exists:true,data:()=>JSON.parse(JSON.stringify(d))}));listeners.forEach(f=>f({docs,metadata:{fromCache:false}}))};
@@ -97,6 +97,7 @@ const col={doc:id=>({
   delete:async()=>{delete items[id];saving=saving.then(async()=>{const r=await api('/items/'+encodeURIComponent(id),{method:'DELETE'});if(!r.ok){const j=await r.json().catch(()=>({}));if(typeof toast==='function')toast(j.error||'Mazanie zlyhalo');await pull(true);emit()}else delete V[id]});return saving}}),
   onSnapshot:(f,errCb)=>{listeners.push(f);
     (async()=>{try{await authed;await pull(true);loaded=true;emit();setStatus('Uložené na serveri');
+      if(AUTH.admin)for(const id of Object.keys(items)){const d=items[id];if(['wiki','tahak'].includes(d.kind)&&WS[id]==='private'){WS[id]='tectum';saving=saving.then(()=>put(id,d)).catch(e=>console.warn(e))}}
       clearInterval(polling);polling=setInterval(async()=>{if(document.hidden||Object.keys(pend).length)return;try{if(await pull(false))emit()}catch(e){}},15000)}
       catch(e){console.error(e);errCb&&errCb(e)}})();
     return()=>{listeners=listeners.filter(x=>x!==f)}}};
@@ -147,7 +148,7 @@ html.dark #gate{background:var(--paper)}
 .lgn button{height:48px;border:0;border-radius:12px;background:#5A8F2E;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}.lgn button:hover{background:#4C7A26}.lgn button[disabled]{opacity:.6}
 .lglang{display:flex;justify-content:center;gap:4px;margin-top:4px}.lglang button{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);padding:3px 9px;border-radius:6px}.lglang button.on{background:var(--line2);color:var(--ink)}.lgrm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;margin:2px 0}.lgrm input{width:16px;height:16px;padding:0;accent-color:#5A8F2E;margin:0}.lgh{font-size:13px!important;color:var(--muted)!important}.lgr{text-align:left;margin:4px auto 8px;padding-left:20px;font-size:13.5px;color:var(--muted);max-width:300px}.lgw{font-size:13px!important;color:#D9A13B!important;max-width:320px;margin:0 auto 10px!important}.lge{color:#E9604E!important;min-height:20px;font-size:14px!important}
 .lgs{display:flex;align-items:center;gap:8px;margin-top:28px;font-size:12px;color:var(--ink2);text-align:left;line-height:1.25}.lgs small{display:block;font-size:10.5px;color:var(--muted)}.lgs b{font-weight:600}
-html.srvu #nav button[data-v]:not([data-v=projekty]):not([data-v=uvod]):not([data-v=zlepsenia]){display:none}html.srvu #nav .sep,html.srvu #admNav,html.srvu #lockBtn{display:none!important}`;
+html.srvu #nav button[data-v]:not([data-v=projekty]):not([data-v=uvod]):not([data-v=panel]):not([data-v=zlepsenia]):not([data-v=tahaky]):not([data-v=wiki]){display:none}html.srvu #nsCalc,html.srvu #nsAdm,html.srvu #admNav,html.srvu #lockBtn{display:none!important}`;
 document.head.appendChild(st);
 if(TOK)boot();else{AUTH.ready=true}
 })();

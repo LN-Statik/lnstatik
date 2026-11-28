@@ -10,13 +10,14 @@ const PERMS = [
   ['zk.phase', 'Projekty – posúvať fázy'], ['zk.done', 'Projekty – odškrtávať výstupy fáz'], ['log.write', 'Časová os – pridávať záznamy'],
   ['calc.view', 'Výpočty – vidieť PDF'], ['calc.edit', 'Výpočty – zakladať a upravovať'], ['files.view', 'Súbory – vidieť a sťahovať'], ['files.upload', 'Súbory – nahrávať'],
   ['tpl.edit', 'Šablóny – upravovať'], ['del', 'Mazať CP a projekty'],
+  ['news.write', 'Úvod – písať aktuality na výveske'], ['kh.edit', 'Pomôcky a Wiki – upravovať'],
 ];
 const PRESET = {
   admin: PERMS.map(p => p[0]),
-  zakladatel: ['cp.view', 'zk.view', 'log.write', 'calc.view', 'files.view'],
+  zakladatel: ['cp.view', 'zk.view', 'log.write', 'calc.view', 'files.view', 'news.write'],
   obchodnik: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'log.write', 'calc.view', 'files.view', 'files.upload'],
   hlavny: PERMS.map(p => p[0]).filter(k => k !== 'del'),
-  projektant: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'zk.edit', 'zk.phase', 'zk.done', 'log.write', 'calc.view', 'calc.edit', 'files.view', 'files.upload'],
+  projektant: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'zk.edit', 'zk.phase', 'zk.done', 'log.write', 'calc.view', 'calc.edit', 'files.view', 'files.upload', 'kh.edit'],
   vyroba: ['zk.view', 'zk.done', 'log.write', 'calc.view', 'files.view', 'files.upload'],
   sklad: ['zk.view', 'zk.done', 'log.write', 'files.view'],
 };
@@ -112,6 +113,8 @@ function needFor(typ, key) {
 function checkWrite(u, ws, kind, before, after, isDelete) {
   if (!canSeeWs(u, ws)) fail(403, 'Do tohto priestoru nemáš prístup');
   if (u.admin) return;
+  if (kind === 'news') { const own = before && before.by === u.login; if (!u.can('news.write') || (before && !own)) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
+  if (kind === 'wiki' || kind === 'tahak') { if (!u.can('kh.edit')) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
   if (isDelete) { if (!u.can('del')) fail(403, 'Na mazanie nemáš oprávnenie'); return; }
   if (kind === 'proj') {
     const typ = (after || before).typ === 'cp' ? 'cp' : 'zk';
@@ -134,6 +137,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   fail(403, 'Na úpravu nemáš oprávnenie');
 }
 function stampLog(u, before, after) {
+  if (after && after.kind === 'news') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.upd = iso(); } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
   if (!after || !Array.isArray(after.log)) return after;
   const old = new Map(((before && before.log) || []).map(l => [l.id, l]));
   after.log = after.log.map(l => old.has(l.id) ? { ...noBy(l), ...(old.get(l.id).by ? { by: old.get(l.id).by, byn: old.get(l.id).byn } : {}) } : { ...noBy(l), by: u.login, byn: u.name || u.login });
@@ -228,7 +232,8 @@ async function route(req, env, url) {
       await env.DB.prepare('UPDATE items SET deleted=1, version=version+1, updated_at=?, updated_by=? WHERE id=?').bind(iso(), u.login, id).run();
       await audit(env, u.login, id, 'delete', cur.kind); return json({ ok: true });
     }
-    const b = await body(); const ws = cur ? cur.ws : (b.ws || 'tectum'), kind = cur ? cur.kind : String(b.kind || (b.data && b.data.kind) || '');
+    const b = await body(); let mv = null; if (cur && u.admin && ['tectum', 'private'].includes(b.ws) && b.ws !== cur.ws) mv = b.ws;
+    const ws = mv || (cur ? cur.ws : (b.ws || 'tectum')), kind = cur ? cur.kind : String(b.kind || (b.data && b.data.kind) || '');
     if (!kind || typeof b.data !== 'object' || !b.data) fail(400, 'Chýbajú údaje');
     if (JSON.stringify(b.data).length > 900000) fail(413, 'Záznam je príliš veľký');
     const before = cur && !cur.deleted ? JSON.parse(cur.data) : null;
@@ -238,7 +243,7 @@ async function route(req, env, url) {
     if (kind === 'proj' && !u.admin && u.market !== 'all') { next = { ...next }; if (!before) next.mk = u.market; else if ('mk' in before) next.mk = before.mk; else delete next.mk; }
     checkWrite(u, ws, kind, before, next, false);
     const data = stampLog(u, before, next), at = iso();
-    if (cur) await env.DB.prepare('UPDATE items SET data=?, version=version+1, updated_at=?, updated_by=?, deleted=0 WHERE id=?').bind(JSON.stringify(data), at, u.login, id).run();
+    if (cur) await env.DB.prepare('UPDATE items SET data=?, ws=?, version=version+1, updated_at=?, updated_by=?, deleted=0 WHERE id=?').bind(JSON.stringify(data), ws, at, u.login, id).run();
     else await env.DB.prepare('INSERT INTO items (id,ws,kind,data,version,updated_at,updated_by) VALUES (?,?,?,?,1,?,?)').bind(id, ws, kind, JSON.stringify(data), at, u.login).run();
     await audit(env, u.login, id, cur ? 'update' : 'create', kind);
     return json({ ok: true, v: cur ? cur.version + 1 : 1, at, data: strip(u, kind, data) });
@@ -321,8 +326,10 @@ const ROOT_DIR = env => env.DRIVE_ROOT || 'Dokumenty/1-- LNStatik';
 const cleanPath = p => { const s = String(p || '').replace(/\\/g, '/').split('/').filter(x => x && x !== '.' ); if (s.some(x => x === '..')) fail(400, 'Neplatná cesta'); return s.join('/'); };
 // ostatní smú len do priečinkov firemných projektov a CP, ktoré vidia; Excel súbory (vzorce) nikdy
 const XL = /\.(xlsx|xlsm|xltx|xltm|xls|xlsb)$/i;
+const LIT = '2_Literatura';
 async function fsAllowed(env, u, path, write) {
   if (u.admin) return;
+  if (!write && (path === LIT || path.startsWith(LIT + '/'))) return;
   if (!u.can(write ? 'files.upload' : 'files.view')) fail(403, write ? 'Na nahrávanie súborov nemáš oprávnenie' : 'Na prezeranie súborov nemáš oprávnenie');
   if (XL.test(path)) fail(403, 'Súbory Excel sú len pre administrátora – otvor PDF');
   const rs = (await env.DB.prepare("SELECT data FROM items WHERE ws='tectum' AND kind='proj' AND deleted=0").all()).results;

@@ -582,8 +582,8 @@ html.dark .ctgi i{background:var(--surface);border-color:#4A4E55}html.dark .ctgi
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="src/i18n.js?v=c74b51fa"></script>
-<script src="src/server.js?v=e709ea38"></script>
+<script src="src/i18n.js?v=b0245fd3"></script>
+<script src="src/server.js?v=a9e3bc07"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="config.js"></script>
 <script>/* LNStatik – úložisko v OneDrive (Microsoft Graph) namiesto claude.ai.
@@ -778,10 +778,11 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
   if(k==='assets')return assets;return null}};
 })();
 </script>
-<script src="src/ui.js?v=556e59eb" defer></script>
-<script src="src/konta.js?v=b4fce7a2" defer></script>
+<script src="src/ui.js?v=d19b07ba" defer></script>
+<script src="src/konta.js?v=8be44ca5" defer></script>
 <script src="src/projekty.js?v=173f6fe4" defer></script>
-<script src="src/home.js?v=8fc96191" defer></script>
+<script src="src/knowhow.js?v=30413f6c" defer></script>
+<script src="src/home.js?v=06ef7c5c" defer></script>
 <script src="src/xlcalc.js?v=acf2f19b" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
@@ -792,14 +793,20 @@ navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=
     <div class="brand" id="brand"></div>
     <nav id="nav">
       <button data-v="uvod">Úvod</button>
+      <button data-v="panel">Môj panel</button>
       <button data-v="projekty">Projekty</button>
-      <button data-v="tahaky">Ťaháky</button>
-      <button data-v="vypocty">Výpočty</button>
-      <button data-v="databaza" class="nsub">Databáza</button>
-      <button data-v="wiki">Wiki</button>
       <button data-v="zlepsenia">Vylepšenia</button>
-      <div class="sep"></div>
-      <button data-v="admin" id="admBtn">Admin</button>
+      <div class="sep"></div><small>Know-how</small>
+      <button data-v="tahaky">Pomôcky</button>
+      <button data-v="wiki">Wiki</button>
+      <div id="nsCalc"><div class="sep"></div><small>Výpočty</small>
+      <button data-v="vypocty">Výpočty</button>
+      <button data-v="databaza">Databáza</button>
+      <button data-v="vyroba">Výroba</button>
+      <button data-v="sklad">Sklad</button>
+      <button data-v="montaz">Montáž</button></div>
+      <div id="nsAdm"><div class="sep"></div>
+      <button data-v="admin" id="admBtn">Admin</button></div>
       <div id="admNav">
       <button type="button" class="admTg" onclick="admTg()"><span>Admin</span><i>›</i></button>
       <div id="admIn">
@@ -863,7 +870,7 @@ const IMPORT={biz:{},clients:[],invoices:[]};
 
 // ===== state / storage =====
 const ADMV=['prehlad','faktury','cas','odberatelia','vydavky','kapela','kalendar','nastavenia'];
-const VIEWS=['uvod','projekty','tahaky','vypocty','databaza','wiki','zlepsenia','prehlad','faktury','cas','odberatelia','vydavky','kapela','kalendar','nastavenia'];
+const VIEWS=['uvod','panel','projekty','tahaky','vypocty','databaza','vyroba','sklad','montaz','wiki','zlepsenia','prehlad','faktury','cas','odberatelia','vydavky','kapela','kalendar','nastavenia'];
 const S={items:{},view:'uvod',admin:false,year:new Date().getFullYear(),invF:'all',evF:'year',timeF:'month',mode:'start'};
 let col=null;const Q={};
 const DEF={kind:'settings',biz:{...IMPORT.biz},vatPayer:false,vatRate:23,rate:25,dueDays:14,prefix:'',desc:DESC,sign:'',logo:'',running:null,pin:''};
@@ -1721,14 +1728,14 @@ function render(){
   const authed=!window.AUTH||AUTH.ok;S.mode=authed?'app':'start';
   document.body.classList.toggle('m-start',!authed);document.body.classList.remove('m-time','m-wide');document.body.classList.toggle('adm',!!S.admin);document.body.classList.toggle('nown',!!(window.AUTH&&AUTH.ok&&AUTH.owner===false));
   if(!authed){drawGate();return}
-  if(window.AUTH&&AUTH.srv&&!AUTH.admin&&!['uvod','projekty','zlepsenia'].includes(S.view))S.view='uvod';
+  if(window.AUTH&&AUTH.srv&&!AUTH.admin&&!['uvod','panel','projekty','zlepsenia','tahaky','wiki'].includes(S.view))S.view='uvod';
   if(ADMV.includes(S.view)&&!S.admin)S.view='uvod';if(!VIEWS.includes(S.view))S.view='uvod';
   drawBrand();
   document.querySelectorAll('#nav button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view||b.dataset.v==='admin'&&S.admin&&!ADMV.includes(S.view)&&false));
   const r=settings().running;
   $('#mini').innerHTML=r&&S.view!=='uvod'?`<div class="mini" onclick="go('uvod')"><div class="c" id="miniClock">${dur(Date.now()-r.start)}</div><div class="s">${esc(r.client||'')}${r.note?' – '+esc(r.note):''}</div></div>`:'';
   const off=S.offline?`<div class="note">Dáta sa nepodarilo načítať z OneDrive. Skontroluj pripojenie a obnov stránku.</div>`:'';
-  $('#main').innerHTML=off+({zlepsenia:()=>window.KONTA&&KONTA.zlep?KONTA.zlep():'<div class="pj"><h1>Vylepšenia</h1><p class="dim">Dostupné v režime servera.</p></div>',uvod:()=>vHome(),tahaky:vTahaky,databaza:vCalcDb,wiki:vWiki,prehlad:vOverview,projekty:vProjects,vypocty:vCalcs,faktury:vInvoices,cas:vTime,odberatelia:vClients,vydavky:vExpenses,kapela:vBand,kalendar:vCal,nastavenia:vSettings})[S.view]();
+  $('#main').innerHTML=off+({zlepsenia:()=>window.KONTA&&KONTA.zlep?KONTA.zlep():'<div class="pj"><h1>Vylepšenia</h1><p class="dim">Dostupné v režime servera.</p></div>',uvod:()=>window.vNews?vNews():vHome(),panel:()=>vHome(),vyroba:()=>vSoon('Výroba','Výrobné podklady, kusovníky a zoznamy na rezanie.'),sklad:()=>vSoon('Sklad','Prehľad materiálu na sklade a výdajky na zákazky.'),montaz:()=>vSoon('Montáž','Plán montáží, montážne návody a protokoly.'),wiki:()=>window.vWikiX?vWikiX():vWiki(),tahaky:vTahaky,databaza:vCalcDb,prehlad:vOverview,projekty:vProjects,vypocty:vCalcs,faktury:vInvoices,cas:vTime,odberatelia:vClients,vydavky:vExpenses,kapela:vBand,kalendar:vCal,nastavenia:vSettings})[S.view]();
   if(S.view==='prehlad')bindChart();
   if(fk){const el=document.getElementById(fk.id);if(el&&el!==document.activeElement){el.focus({preventScroll:true});try{if(fk.s!=null)el.setSelectionRange(fk.s,fk.e)}catch(x){}}}
 }
@@ -2379,6 +2386,7 @@ function vWiki(){const all=list('wiki').sort((a,b)=>(a.cat||'').localeCompare(b.
  return `<div class="head"><div><h1>Wiki</h1><p class="lead">Súkromné poznámky a know-how.</p></div><button class="btn p" onclick="S.wikiEdit='new';render()">Nová stránka</button></div>
  <div class="wgrid"><div class="panel wside"><input placeholder="Hľadať…" value="${esc(S.wq||'')}" oninput="S.wq=this.value;clearTimeout(window._wq);window._wq=setTimeout(()=>{render();const i=document.querySelector('.wside input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)">
   ${Object.entries(cats).map(([c,ps])=>`<div class="wgh">${esc(c)}</div>${ps.map(p=>`<button class="${p.id===S.wp?'on':''}" onclick="S.wp='${p.id}';S.wikiEdit=null;render()">${esc(p.title||'Bez názvu')}</button>`).join('')}`).join('')||'<div class="dim" style="padding:8px 4px">Nič sa nenašlo.</div>'}</div><div>${right}</div></div>`}
+function vSoon(t,d){return `<div class="head"><div><h1>${t}</h1><p class="lead">${d}</p></div></div><div class="panel"><div class="empty"><p>Táto časť sa pripravuje.</p></div></div>`}
 function wkSave(){const t=$('#wt').value.trim();if(!t){toast('Zadaj názov');return}const id=S.wikiEdit==='new'?'wk_'+uid():S.wikiEdit;
  const o={...(S.items[id]||{}),kind:'wiki',title:t,cat:$('#wc').value.trim(),body:$('#wb').value,upd:Date.now()};S.wikiEdit=null;S.wp=id;save(id,o);toast('Uložené')}
 function wkDel(id){if(!confirm('Zmazať stránku?'))return;S.wikiEdit=null;S.wp=null;del(id)}
@@ -2440,7 +2448,7 @@ function vTahaky(){const T=S.tT||'vazby';const own=list('tahak').sort((a,b)=>(a.
   <div class="tgrid2"><div class="tbox"><h4>Svorníky / kolíky (tab. 8.4 / 8.5)</h4><table class="ttb"><tr><td>a<sub>1</sub></td><td>(4 + |cos α|)·d (svorník), (3 + 2|cos α|)·d (kolík)</td></tr><tr><td>a<sub>2</sub></td><td>4·d (svorník), 3·d (kolík)</td></tr><tr><td>a<sub>3,t</sub></td><td>max(7d; 80 mm)</td></tr><tr><td>a<sub>4,t</sub></td><td>max[(2 + 2 sin α)·d; 3d]</td></tr><tr><td>a<sub>4,c</sub></td><td>3·d</td></tr></table></div>
   <div class="tbox"><h4>Rýchle pravidlá</h4><ul class="tul"><li>Hĺbka vniku hladkého klinca ≥ 8d (plná únosnosť), min. 6d.</li><li>Účinný počet v rade: n<sub>ef</sub> = n<sup>k<sub>ef</sub></sup> (klince bez predvŕtania k<sub>ef</sub> = 1,0 pri a<sub>1</sub> ≥ 14d).</li><li>Svorník: podložka min. 3d, hrúbka 0,3d.</li><li>Otvor pre svorník najviac d + 1 mm.</li><li>Skrutky d &gt; 6 mm: predvŕtanie 0,7d v závitovej časti.</li></ul></div></div>`;
  if(T==='vlastne')body=own.length?`<div class="tvl">${own.map(t=>`<div class="tbox"><div style="display:flex;justify-content:space-between;align-items:center"><h4 style="margin:0">${esc(t.title)}</h4><button class="btn q sm" onclick="thEdit('${t.id}')">Upraviť</button></div><div class="wbody">${wkMd(t.body)}</div></div>`).join('')}</div>`:`<div class="panel"><div class="empty"><p>Sem si pridávaj vlastné ťaháky – tabuľky, výcuc z normy, postupy. Zapisujú sa rovnako ako wiki.</p><button class="btn p" onclick="thEdit()">Nový ťahák</button></div></div>`;
- return `<div class="head"><div><h1>Ťaháky</h1><p class="lead">Materiály, výcuc z noriem a pomôcky pre rýchly návrh.</p></div><button class="btn" onclick="thEdit()">Nový ťahák</button></div>
+ return `<div class="head"><div><h1>Pomôcky</h1><p class="lead">Tabuľky, materiály, výcuc z noriem a pomôcky pre každodennú prácu.</p></div><button class="btn" onclick="thEdit()">Nová pomôcka</button></div>
   <div class="seg tseg">${TABS.map(([k,n])=>`<button class="${T===k?'on':''}" onclick="S.tT='${k}';render()">${n}</button>`).join('')}</div><div class="tbody">${body}</div>`}
 function thEdit(id){const t=id?S.items[id]:{title:'',body:''};modal(`<h2>${id?'Upraviť ťahák':'Nový ťahák'}</h2><div class="f"><label>Názov</label><input id="thT" value="${esc(t.title||'')}"></div><div class="f"><label>Obsah</label><textarea id="thB" style="min-height:280px;font:14px/1.5 ui-monospace,Menlo,monospace">${esc(t.body||'')}</textarea></div><div class="whelp"># nadpis · - odrážka · **tučné** · | stĺpec | stĺpec |</div>
  <div class="mfoot"><div>${id?`<button class="btn q" onclick="if(confirm('Zmazať ťahák?')){closeModal();del('${id}')}">Zmazať</button>`:''}</div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" onclick="thSave('${id||''}')">Uložiť</button></div></div>`)}
