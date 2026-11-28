@@ -7,6 +7,8 @@ let L='sk';try{L=localStorage.getItem('lns_lang')==='hu'?'hu':'sk'}catch(e){}
 window.LANG=L;document.documentElement.lang=L;
 
 const HU={
+'Projektant':'Tervező','Projektant / statik':'Tervező / statikus','— bez projektanta':'— tervező nélkül','— nezadaný —':'— nincs megadva —',
+'Čo ďalej s touto CP?':'Mi legyen ezzel az ajánlattal?','Ak treba projektanta, pošli ju na návrh alebo na odsúhlasenie.':'Ha tervező kell, küldd tervezésre vagy jóváhagyásra.','Chcem návrh':'Tervet kérek','Chcem odsúhlasenie':'Jóváhagyást kérek','CP vedie ten, kto ju založil:':'Az ajánlatot az viszi, aki létrehozta:',
 // --- výroba
 'Plán výroby':'Gyártási terv','Na tabuli':'A táblán','Plocha spolu':'Összes felület','Laty spolu':'Összes léc','Expedované':'Kiszállítva','Meškajú':'Késésben','Udalosti':'Események','Udalosť':'Esemény','Položka':'Tétel',
 'Dnes':'Ma','Zásobník':'Várólista','Do zásobníka':'Várólistára','Bez termínu':'Határidő nélkül','Štátny sviatok':'Állami ünnep','Dovolenka':'Szabadság','Servis stroja':'Gépszerviz','Montáž':'Szerelés','Voľno / sviatok':'Szabadnap / ünnep','Iné':'Egyéb',
