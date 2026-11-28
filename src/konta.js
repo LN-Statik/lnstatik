@@ -1,0 +1,91 @@
+/* TECTUM NOVUM – kontá, práva a hlásenia (len v režime servera) */
+(function(){
+if(!window.LNS_SRV)return;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fdt=s=>{if(!s)return '–';const d=new Date(s);return isNaN(d)?s:d.toLocaleString('sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+const RT={problem:['Problém','#E9604E'],napad:['Nápad','#4FB57F'],otazka:['Otázka','#6FA3D8']};
+const RS=[['nove','Nové'],['riesi_sa','Rieši sa'],['hotove','Hotové'],['zamietnute','Zamietnuté']];
+let U=null,REP=null,show={};
+
+// ---------- bočný panel: kontá, hlásenia, nahlásiť, podpis ----------
+function side(){const nav=document.getElementById('nav');const aside=document.querySelector('aside');if(!nav||!aside||!AUTH.ok)return;
+  if(AUTH.admin&&!document.getElementById('spK')){nav.insertAdjacentHTML('beforeend',`<div class="sep"></div><small>TECTUM</small><button id="spK" data-sp="konta">Kontá a práva</button><button id="spH" data-sp="hlasenia">Hlásenia <em id="spHn"></em></button>`)}
+  if(!document.getElementById('repBtn')){const st=document.getElementById('status');st.insertAdjacentHTML('beforebegin',`<button id="repBtn" class="lockbtn repb">Nahlásiť problém alebo nápad</button>`);document.getElementById('repBtn').onclick=reportDlg}
+  if(!document.getElementById('sigSide')){aside.insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs"><img src="icons/icon-192.png" alt=""><span>Aplikáciu vyhotovil<br><b>LN Statika – Bc. Ladislav Nagy</b></span></div>`)}
+  nav.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',S.srvPage===b.dataset.sp))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button');if(!b)return;
+  if(b.dataset.sp){e.stopPropagation();S.srvPage=b.dataset.sp;S.view='projekty';S.proj=null;S.pTpl=false;if(b.dataset.sp==='konta')U=null;if(b.dataset.sp==='hlasenia')REP=null;render();scrollTo(0,0)}
+  else if(b.dataset.v)S.srvPage=null},true);
+const _r=window.render;   // po každom vykreslení doplň bočný panel
+setInterval(()=>{if(window.AUTH&&AUTH.ok)side()},700);
+async function badge(){if(!AUTH.admin)return;try{const j=await SRV.apiJ('/reports');const n=j.reports.filter(r=>r.status==='nove').length;const e=document.getElementById('spHn');if(e)e.textContent=n?n:''}catch(e){}}
+setInterval(badge,60000);setTimeout(badge,3000);
+
+// ---------- hlásenie od používateľa ----------
+function reportDlg(){const page=S.srvPage||S.view;const pj=S.proj&&S.items[S.proj]?S.items[S.proj].no:'';
+  modal(`<h2>Nahlásiť problém alebo nápad</h2><p class="dim">Napíš, čo si chcel urobiť a čo nešlo, alebo čo by ti pomohlo. Správa príde administrátorovi.</p>
+   <form id="repF"><div class="rseg">${Object.entries(RT).map(([k,[n,c]],i)=>`<label><input type="radio" name="t" value="${k}" ${i?'':'checked'}><span style="--c:${c}">${n}</span></label>`).join('')}</div>
+   <div class="f"><textarea name="x" rows="6" placeholder="Napr.: Chcel som k CP pridať výkres, ale nevedel som, kde sa nahráva." required></textarea></div>
+   <p class="dim" style="font-size:12.5px">Pripojí sa aj obrazovka: ${esc(page)}${pj?' · '+esc(pj):''}</p>
+   <div class="mfoot"><button type="button" class="btn q" onclick="KONTA.myReports()">Moje hlásenia</button><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Odoslať</button></div></div></form>`);
+  const f=document.getElementById('repF');setTimeout(()=>f.x.focus(),40);
+  f.onsubmit=async ev=>{ev.preventDefault();try{await SRV.apiJ('/reports',{method:'POST',json:{type:new FormData(f).get('t'),text:f.x.value,page:page+(pj?' · '+pj:'')}});closeModal();toast('Ďakujem, hlásenie je odoslané')}catch(e){toast(e.message)}}}
+async function myReports(){try{const j=await SRV.apiJ('/reports');modal(`<h2>Moje hlásenia</h2><div class="rlist">${j.reports.map(r=>`<div class="rcard"><div class="rh"><i style="--c:${(RT[r.type]||RT.problem)[1]}">${(RT[r.type]||RT.problem)[0]}</i><span>${fdt(r.at)}</span><b class="rst ${r.status}">${(RS.find(x=>x[0]===r.status)||[0,r.status])[1]}</b></div><p>${esc(r.text)}</p>${r.note?`<p class="rnote">${esc(r.note)}</p>`:''}</div>`).join('')||'<p class="dim">Zatiaľ žiadne.</p>'}</div><div class="mfoot"><div></div><button class="btn" onclick="closeModal()">Zavrieť</button></div>`)}catch(e){toast(e.message)}}
+
+// ---------- stránky pre administrátora ----------
+function view(){if(!AUTH.admin){S.srvPage=null;return ''}
+  if(S.srvPage==='konta'){if(!U){U='load';SRV.apiJ('/users').then(j=>{U=j;render()}).catch(e=>{U=null;toast(e.message)})}return vUsers()}
+  if(S.srvPage==='hlasenia'){if(!REP){REP='load';SRV.apiJ('/reports').then(j=>{REP=j.reports;render()}).catch(e=>{REP=null;toast(e.message)})}return vReports()}
+  return ''}
+function permSum(u){if(u.role==='admin')return 'všetko';const n=u.perms.length;return n?n+' z '+U.perms.length:'žiadne'}
+function vUsers(){if(!U||U==='load')return '<div class="pj"><h1>Kontá a práva</h1><p class="dim">Načítavam…</p></div>';
+  return `<div class="pj"><div class="pjh"><h1>Kontá a práva</h1><span class="pjsp"></span><button class="btn" onclick="KONTA.pwDlg()">Zmeniť moje heslo</button><button class="btn p" onclick="KONTA.edit()">+ Nové konto</button></div>
+   <p class="dim">Každý sa prihlasuje svojimi iniciálami a vlastným 4-miestnym PIN-om (napr. pk4821). Nové konto dostane dočasný PIN, pri prvom prihlásení si nastaví vlastný.</p>
+   <div class="pjt"><div class="kr khd"><span>Meno</span><span>Prihlásenie</span><span>PIN</span><span>Rola</span><span>Práva</span><span>Naposledy</span></div>
+   ${U.users.map(u=>`<button class="kr" onclick="KONTA.edit('${u.login}')"><span><b>${esc(u.name||u.login)}</b>${!u.active?'<i class="tag bad">vypnuté</i>':u.locked?'<i class="tag warn">zamknuté</i>':''}</span><span class="kmono">${esc(u.login)}</span>
+     <span class="kmono" onclick="event.stopPropagation();KONTA.reveal('${u.login}')">${u.role==='admin'&&!u.pin?'heslo':show[u.login]?esc(u.pin||'–'):'••••'}${u.mustChange?' <small>dočasný</small>':''}</span><span>${esc(U.roles[u.role]||u.role)}</span><span>${permSum(u)}</span><span class="dim">${fdt(u.lastLogin)}</span></button>`).join('')}</div></div>`}
+function edit(login){const u=login?U.users.find(x=>x.login===login):{login:'',name:'',role:'obchodnik',perms:[...U.presets.obchodnik],active:true};const isNew=!login;
+  const tmp=String(Math.floor(1000+Math.random()*9000));const groups={};U.perms.forEach(([k,n])=>{const g=n.split(' – ')[0];(groups[g]=groups[g]||[]).push([k,n.split(' – ')[1]||n])});
+  modal(`<h2>${isNew?'Nové konto':esc(u.name||u.login)}</h2><form id="kf">
+   <div class="fr"><div class="f" style="max-width:130px"><label>Iniciály</label><input name="login" value="${esc(u.login)}" ${isNew?'':'disabled'} maxlength="6" pattern="[a-z]{1,6}" placeholder="napr. pk" required></div><div class="f"><label>Meno a priezvisko</label><input name="name" value="${esc(u.name)}" required></div></div>
+   <div class="fr"><div class="f"><label>${isNew?'Dočasný PIN':'Nový PIN'} <span class="dim">${isNew?'(povieš mu ho, pri prvom prihlásení si nastaví vlastný)':'(nechaj prázdne, ak meniť nechceš)'}</span></label><input name="pin" inputmode="numeric" maxlength="4" pattern="\\d{4}" value="${isNew?tmp:''}" ${isNew?'required':''}></div>
+     <div class="f"><label>Predvoľba práv</label><select name="role">${Object.entries(U.roles).filter(([k])=>k!=='vlastne'||u.role==='vlastne').map(([k,n])=>`<option value="${k}" ${u.role===k?'selected':''}>${n}</option>`).join('')}</select></div></div>
+   <div class="kperm" id="kperm">${Object.entries(groups).map(([g,L])=>`<div class="kg"><b>${esc(g)}</b>${L.map(([k,n])=>`<label><input type="checkbox" name="p" value="${k}" ${u.role==='admin'||u.perms.includes(k)?'checked':''} ${u.role==='admin'?'disabled':''}> ${esc(n)}</label>`).join('')}</div>`).join('')}</div>
+   ${isNew?'':`<label class="kact"><input type="checkbox" name="active" ${u.active?'checked':''} ${u.login===AUTH.me.login?'disabled':''}> Konto je aktívne (vypnuté sa nedokáže prihlásiť)</label>`}
+   <div class="mfoot"><div style="display:flex;gap:8px">${!isNew&&u.login!==AUTH.me.login?`<button type="button" class="btn q" onclick="KONTA.del('${u.login}')">Zmazať konto</button>`:''}${!isNew&&u.locked?`<button type="button" class="btn q" onclick="KONTA.unlock('${u.login}')">Odomknúť</button>`:''}</div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">${isNew?'Vytvoriť konto':'Uložiť'}</button></div></div></form>`);
+  const f=document.getElementById('kf');
+  f.role.onchange=()=>{const r=f.role.value,ps=U.presets[r];f.querySelectorAll('[name=p]').forEach(c=>{c.disabled=r==='admin';if(ps)c.checked=r==='admin'||ps.includes(c.value)})};
+  f.querySelectorAll('[name=p]').forEach(c=>c.onchange=()=>{const sel=[...f.querySelectorAll('[name=p]:checked')].map(x=>x.value).sort().join();const m=Object.entries(U.presets).find(([k,v])=>k!=='admin'&&[...v].sort().join()===sel);f.role.value=m?m[0]:(f.role.querySelector('[value=vlastne]')?'vlastne':f.role.value);if(!m&&!f.role.querySelector('[value=vlastne]')){f.role.insertAdjacentHTML('beforeend','<option value="vlastne">Vlastné práva</option>');f.role.value='vlastne'}});
+  f.onsubmit=async ev=>{ev.preventDefault();const lg=(f.login.value||u.login).trim().toLowerCase();if(!/^[a-z]{1,6}$/.test(lg)){toast('Iniciály: 1 až 6 malých písmen bez diakritiky');return}
+    const body={name:f.name.value.trim(),role:f.role.value,perms:[...f.querySelectorAll('[name=p]:checked')].map(x=>x.value),active:isNew?true:(f.active?f.active.checked:true)};if(f.pin.value)body.pin=f.pin.value;
+    try{await SRV.apiJ('/users/'+lg,{method:'PUT',json:body});closeModal();U=null;render();toast(isNew?`Konto ${lg} je vytvorené – prihlási sa ako ${lg}${f.pin.value}`:'Uložené')}catch(e){toast(e.message)}};
+}
+function del(login){modal(`<h2>Zmazať konto ${esc(login)}?</h2><p>Konto sa nebude dať použiť. Záznamy, ktoré urobil, ostanú aj s jeho menom.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" id="kdel">Zmazať konto</button></div></div>`);document.getElementById('kdel').onclick=async()=>{try{await SRV.apiJ('/users/'+login,{method:'DELETE'});closeModal();U=null;render()}catch(e){toast(e.message)}}}
+async function unlock(login){const u=U.users.find(x=>x.login===login);try{await SRV.apiJ('/users/'+login,{method:'PUT',json:{name:u.name,role:u.role,perms:u.perms,active:u.active,unlock:true}});closeModal();U=null;render();toast('Odomknuté')}catch(e){toast(e.message)}}
+function pwDlg(){modal(`<h2>Zmeniť moje heslo</h2><form id="pwf"><div class="f"><label>Nové heslo (aspoň 8 znakov)</label><input name="a" type="password" autocomplete="new-password" required></div><div class="f"><label>Zopakuj heslo</label><input name="b" type="password" autocomplete="new-password" required></div><p class="dim">Na ostatných zariadeniach sa odhlásiš.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Zmeniť</button></div></div></form>`);
+  const f=document.getElementById('pwf');f.onsubmit=async ev=>{ev.preventDefault();if(f.a.value!==f.b.value){toast('Heslá sa nezhodujú');return}try{await SRV.apiJ('/auth/password',{method:'POST',json:{password:f.a.value}});closeModal();toast('Heslo je zmenené')}catch(e){toast(e.message)}}}
+function vReports(){if(!REP||REP==='load')return '<div class="pj"><h1>Hlásenia</h1><p class="dim">Načítavam…</p></div>';const F=S.repF||'open';
+  const L=REP.filter(r=>F==='all'||(F==='open'?['nove','riesi_sa'].includes(r.status):r.status===F));
+  return `<div class="pj"><div class="pjh"><h1>Hlásenia</h1><span class="pjsp"></span></div>
+   <div class="pjtb"><div class="pjtb1"><div class="seg">${[['open','Otvorené'],['hotove','Hotové'],['zamietnute','Zamietnuté'],['all','Všetky']].map(([k,n])=>`<button class="${F===k?'on':''}" onclick="S.repF='${k}';render()">${n}</button>`).join('')}</div><span class="pjsp"></span><span class="pjcnt">${L.length} z ${REP.length}</span></div></div>
+   <div class="rlist">${L.map(r=>`<div class="rcard"><div class="rh"><i style="--c:${(RT[r.type]||RT.problem)[1]}">${(RT[r.type]||RT.problem)[0]}</i><b>${esc(r.name||r.login)}</b><span>${fdt(r.at)}${r.page?' · '+esc(r.page):''}</span><span class="pjsp"></span>
+     <select onchange="KONTA.setRep(${r.id},this.value)">${RS.map(([k,n])=>`<option value="${k}" ${r.status===k?'selected':''}>${n}</option>`).join('')}</select></div>
+     <p>${esc(r.text)}</p><textarea rows="1" placeholder="Poznámka / odpoveď (uvidí ju autor)" onchange="KONTA.setRep(${r.id},null,this.value)">${esc(r.note||'')}</textarea></div>`).join('')||'<div class="pjempty">Žiadne hlásenia.</div>'}</div></div>`}
+async function setRep(id,status,note){const r=REP.find(x=>x.id===id);if(status)r.status=status;if(note!=null)r.note=note;try{await SRV.apiJ('/reports/'+id,{method:'PUT',json:{status:r.status,note:r.note||''}});badge();if(status)render()}catch(e){toast(e.message)}}
+
+window.KONTA={view,edit,del,unlock,pwDlg,setRep,myReports,reveal:l=>{show[l]=!show[l];render()}};
+const st=document.createElement('style');st.textContent=`
+.tbrand{display:block;padding:2px 4px}.tbrand img{width:150px;height:auto;display:block}.tbrand .dk{display:none}html.dark .tbrand .lt{display:none}html.dark .tbrand .dk{display:block}
+.repb{margin-top:8px}.sigs{display:flex;align-items:center;gap:9px;margin-top:auto;padding:16px 12px 2px;font-size:11px;color:var(--muted);line-height:1.35}.sigs img{width:22px;height:22px;border-radius:5px;opacity:.8}.sigs b{font-weight:600;color:var(--ink2)}
+#nav em{font-style:normal;font-size:11px;font-weight:700;background:#C0392B;color:#fff;border-radius:9px;padding:0 6px;margin-left:auto}#nav em:empty{display:none}
+.kr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.6fr) 100px 110px 130px 100px 150px;gap:12px;align-items:center;width:100%;padding:11px 18px;border-top:1px solid var(--line2);cursor:pointer;font-size:14px}.kr:first-child{border-top:0}.kr:not(.khd):hover{background:var(--hover)}.khd{cursor:default;font-size:12px;color:var(--muted);font-weight:600}
+.kr .tag{font-style:normal;margin-left:8px}.kmono{font-family:ui-monospace,Consolas,monospace;font-size:13.5px}.kmono small{font-family:inherit;color:var(--muted);font-size:11px}
+.kperm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:10px}.kg{display:flex;flex-direction:column;gap:5px}.kg b{font-size:13px;margin-bottom:2px}.kg label,.kact{display:flex;align-items:center;gap:7px;font-size:13.5px;cursor:pointer}.kg input,.kact input{width:16px;height:16px;accent-color:#5A8F2E}
+.rseg{display:flex;gap:8px;margin:10px 0}.rseg label{cursor:pointer}.rseg input{display:none}.rseg span{display:inline-block;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:13.5px}.rseg input:checked+span{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);font-weight:600}
+.rlist{display:flex;flex-direction:column;gap:10px}.rcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.rh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}.rh i{font-style:normal;font-size:11.5px;font-weight:700;color:var(--c)}.rh span{color:var(--muted)}.rh select{width:auto;height:30px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
+.rcard p{margin:0;white-space:pre-wrap;font-size:14px}.rcard textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:transparent;color:var(--ink);resize:vertical}.rnote{color:var(--ink2);border-left:3px solid #5A8F2E;padding-left:8px}
+.rst{margin-left:auto;font-size:12px}.rst.hotove{color:#4FB57F}.rst.zamietnute{color:var(--muted)}.rst.nove{color:#E0A33A}
+@media(max-width:900px){.kr{grid-template-columns:minmax(0,1fr) 90px 90px}.kr>span:nth-child(n+4){display:none}.kperm{grid-template-columns:1fr}}`;
+document.head.appendChild(st);
+})();

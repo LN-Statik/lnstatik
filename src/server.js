@@ -1,0 +1,149 @@
+/* LNStatik / TECTUM NOVUM – prepojenie appky so serverom (Cloudflare).
+   Nahrádza prihlásenie cez Microsoft a ukladanie do OneDrive z prehliadača:
+   - prihlásenie heslom (admin) alebo iniciálami + PIN,
+   - údaje v databáze servera (priestory 'tectum' a 'private'),
+   - súbory v OneDrive cez server.
+   Poskytuje rovnaké rozhranie ako pôvodné úložisko: window.AUTH a claude.use('db'|'user'|'downloads'|'assets'). */
+(function(){
+const API='https://lnstatik-api.lnstatika.workers.dev/api';
+// režim servera: zapína sa ?srv=1 (vypína ?srv=0); po presune údajov bude predvolený
+try{const q=new URLSearchParams(location.search);if(q.has('srv')){localStorage.setItem('lns_srv',q.get('srv')==='0'?'0':'1');history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
+const ON=(()=>{try{return localStorage.getItem('lns_srv')==='1'}catch(e){return false}})();
+window.LNS_SRV=ON;
+// ---------- jednorazový presun údajov z OneDrive na server (spúšťa sa v pôvodnom režime) ----------
+window.LNS_MIGRATE=function(){
+  const it=window.S&&S.items||{};const n={proj:0,ost:0};Object.values(it).forEach(v=>{if(v&&v.kind==='proj')n.proj++;else n.ost++});
+  modal(`<h2>Presun na server TECTUM NOVUM</h2><p>Všetky údaje appky sa skopírujú na server. Údaje v OneDrive ostanú nedotknuté ako záloha.</p>
+   <form id="migF"><div class="f"><label>Projekty a CP (${n.proj}) presunúť do</label><select name="ws"><option value="tectum">Firemné projekty (TECTUM)</option><option value="private">Moje projekty (len ja)</option></select></div>
+   <p class="dim">Ostatné (${n.ost}: odberatelia, faktúry, čas, výdavky, kapela, nastavenia…) pôjdu do priestoru, ktorý vidíš len ty. Šablóny projektov budú spoločné pre firmu.</p>
+   <div class="f"><label>Tvoje heslo do servera</label><input name="pw" type="password" autocomplete="current-password" required></div>
+   <p class="dim" id="migS"></p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Presunúť a prepnúť appku</button></div></div></form>`);
+  const f=document.getElementById('migF'),st=t=>{document.getElementById('migS').textContent=t};
+  f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('.btn.p');b.disabled=true;
+    try{st('Prihlasujem…');let r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:f.pw.value})});let j=await r.json();if(!r.ok)throw new Error(j.error||'Prihlásenie zlyhalo');
+      const tok=j.token,H={'Content-Type':'application/json',Authorization:'Bearer '+tok};const pws=f.ws.value;
+      const ent=Object.entries(it);const st0=it.settings||{};
+      const T={kind:'tsettings',ptpl:st0.ptpl,pcard:st0.pcard,ptplDef:st0.ptplDef,ptplDefCp:st0.ptplDefCp};Object.keys(T).forEach(k=>T[k]===undefined&&delete T[k]);
+      const jobs=ent.map(([id,d])=>{const ws=d.kind==='proj'?pws:'private';const data={...d};delete data.ws;return {id,ws,kind:d.kind||(id==='settings'?'settings':'misc'),data}});
+      jobs.push({id:'tsettings',ws:'tectum',kind:'tsettings',data:T});
+      let k=0;for(const x of jobs){k++;st(`Kopírujem ${k} / ${jobs.length}…`);r=await fetch(API+'/items/'+encodeURIComponent(x.id),{method:'PUT',headers:H,body:JSON.stringify({ws:x.ws,kind:x.kind,data:x.data})});if(!r.ok){j=await r.json().catch(()=>({}));throw new Error((j.error||'Chyba')+' pri '+x.id)}}
+      localStorage.setItem('lns_tok',tok);localStorage.setItem('lns_srv','1');st('Hotovo – prepínam appku…');setTimeout(()=>location.reload(),800)}
+    catch(e){st('Chyba: '+e.message);b.disabled=false}}};
+if(!ON){setInterval(()=>{if(window.AUTH&&AUTH.ok&&AUTH.owner!==false&&!document.getElementById('migBtn')){const st=document.getElementById('status');if(st){st.insertAdjacentHTML('beforebegin','<button id="migBtn" class="lockbtn" style="border-color:#5A8F2E;color:#7FC456" onclick="LNS_MIGRATE()">Prejsť na server TECTUM</button>')}}},1500);return}
+
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let TOK=null;try{TOK=localStorage.getItem('lns_tok')}catch(e){}
+const AUTH={ok:false,ready:false,err:'',user:'',owner:false,admin:false,srv:true,me:null};window.AUTH=AUTH;
+let authedRes;const authed=new Promise(r=>authedRes=r);
+
+async function api(path,opt={}){const h={...(opt.headers||{})};if(TOK)h.Authorization='Bearer '+TOK;if(opt.json!==undefined){h['Content-Type']='application/json';opt.body=JSON.stringify(opt.json)}
+  const r=await fetch(API+path,{...opt,headers:h});
+  if(r.status===401&&!path.startsWith('/auth/login')){logoutLocal();throw new Error('Prihlásenie vypršalo')}
+  return r}
+async function apiJ(path,opt){const r=await api(path,opt);let j={};try{j=await r.json()}catch(e){}if(!r.ok&&r.status!==409){const e=new Error(j.error||('Server '+r.status));e.status=r.status;e.body=j;throw e}j._status=r.status;return j}
+window.SRV={api,apiJ,API};
+function logoutLocal(){TOK=null;try{localStorage.removeItem('lns_tok')}catch(e){}AUTH.ok=false;if(typeof render==='function')render()}
+
+// ---------- prihlasovacia obrazovka ----------
+AUTH.loginHTML=function(){
+  if(AUTH.me&&AUTH.me.mustChange)return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.png" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.png" alt="">
+    <h1>Vitaj, ${esc(AUTH.me.name||AUTH.me.login)}</h1><p>Nastav si vlastný štvormiestny PIN. Odteraz sa budeš prihlasovať ako <b>${esc(AUTH.me.login)}</b> + PIN.</p>
+    <form onsubmit="event.preventDefault();SRV.setPin(this)"><input name="p" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="nový PIN (4 číslice)" required><input name="p2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="zopakuj PIN" required><button>Uložiť PIN</button></form><p class="lge" id="lge"></p>${sign()}</div>`;
+  return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.png" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.png" alt="">
+    <form onsubmit="event.preventDefault();SRV.login(this)"><input name="l" type="password" autocomplete="current-password" placeholder="Prihlasovacie heslo" aria-label="Prihlasovacie heslo" required autofocus><button>Prihlásiť sa</button></form>
+    <p class="lgh">Iniciály a tvoj PIN spolu, napr. <b>ab1234</b></p><p class="lge" id="lge"></p>${sign()}</div>`};
+function sign(){return `<div class="lgs"><img src="icons/icon-192.png" alt=""><span>Aplikáciu vyhotovil<br><b>LN Statika – Bc. Ladislav Nagy</b></span></div>`}
+const err=t=>{const e=document.getElementById('lge');if(e)e.textContent=t};
+SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');
+  try{const r=await apiJ('/auth/login',{method:'POST',json:{login:f.l.value}});TOK=r.token;try{localStorage.setItem('lns_tok',TOK)}catch(e){}await boot()}
+  catch(e){err(e.message);b.disabled=false;f.l.select()}};
+SRV.setPin=async f=>{if(f.p.value!==f.p2.value){err('PIN-y sa nezhodujú');return}if(!/^\d{4}$/.test(f.p.value)){err('PIN musia byť 4 číslice');return}
+  try{await apiJ('/auth/pin',{method:'POST',json:{pin:f.p.value}});await boot()}catch(e){err(e.message)}};
+AUTH.logout=async()=>{try{await api('/auth/logout',{method:'POST'})}catch(e){}logoutLocal();location.reload()};
+
+async function boot(){
+  try{AUTH.me=await apiJ('/me')}catch(e){AUTH.me=null;AUTH.ready=true;if(typeof render==='function')render();return}
+  AUTH.ready=true;AUTH.user=AUTH.me.name||AUTH.me.login;AUTH.admin=!!AUTH.me.admin;AUTH.owner=AUTH.admin;
+  document.documentElement.classList.toggle('srvu',!AUTH.admin);
+  if(AUTH.me.mustChange){AUTH.ok=false;if(typeof render==='function')render();return}
+  AUTH.ok=true;authedRes();if(typeof render==='function')render()}
+AUTH.can=k=>!!(AUTH.admin||(AUTH.me&&AUTH.me.perms||[]).includes(k));
+
+// ---------- údaje ----------
+// kam patrí záznam: projekty a CP podľa priestoru, šablóny projektov do firmy, všetko ostatné je súkromné (admin)
+const WS_T=new Set(['proj','client','tsettings']);
+const wsOf=(id,d)=>{if(!d)return 'tectum';if(d.ws==='private')return 'private';if(d.kind==='client')return d.ws||'private';return WS_T.has(d.kind)||id==='tsettings'?'tectum':'private'};
+const V={},WS={};let listeners=[],items={},since={},polling=null,loaded=false;
+const emit=()=>{const docs=Object.entries(items).map(([id,d])=>({id,exists:true,data:()=>JSON.parse(JSON.stringify(d))}));listeners.forEach(f=>f({docs,metadata:{fromCache:false}}))};
+function setStatus(t){const s=document.getElementById('status');if(s)s.textContent=t}
+async function pull(full){const spaces=AUTH.admin?['tectum','private']:['tectum'];let ch=false;
+  for(const ws of spaces){const q=full||!since[ws]?'':'&since='+encodeURIComponent(since[ws]);const r=await apiJ('/items?ws='+ws+q);since[ws]=r.now;
+    for(const it of r.items){if(it.deleted){if(items[it.id]){delete items[it.id];ch=true}delete V[it.id];continue}
+      if(pend[it.id])continue;items[it.id]={...it.data,...(ws==='private'&&it.data.kind==='proj'?{ws:'private'}:{})};V[it.id]=it.v;WS[it.id]=ws;ch=true}}
+  return ch}
+const pend={};let saving=Promise.resolve();
+async function put(id,d){const ws=WS[id]||wsOf(id,d);const data={...d};if(ws==='private')delete data.ws;
+  const r=await api('/items/'+encodeURIComponent(id),{method:'PUT',json:{ws,kind:d.kind||(id==='settings'?'settings':id==='tsettings'?'tsettings':''),data,v:V[id]}});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===409){V[id]=j.item.v;items[id]=j.item.data;emit();if(typeof toast==='function')toast('Medzitým to zmenil '+(j.item.by||'niekto iný')+' – zobrazujem aktuálnu verziu, zmenu urob znova.');return}
+  if(!r.ok){if(typeof toast==='function')toast(j.error||'Uloženie zlyhalo');await pull(true).catch(()=>{});emit();return}
+  V[id]=j.v;WS[id]=ws;items[id]={...j.data,...(ws==='private'&&d.kind==='proj'?{ws:'private'}:{})}}
+const col={doc:id=>({
+  set:async d=>{items[id]=JSON.parse(JSON.stringify(d));pend[id]=1;setStatus('Ukladám…');
+    saving=saving.then(()=>put(id,d)).catch(e=>{console.warn(e);if(typeof toast==='function')toast(e.message)}).finally(()=>{delete pend[id];setStatus('Uložené')});return saving},
+  delete:async()=>{delete items[id];saving=saving.then(async()=>{const r=await api('/items/'+encodeURIComponent(id),{method:'DELETE'});if(!r.ok){const j=await r.json().catch(()=>({}));if(typeof toast==='function')toast(j.error||'Mazanie zlyhalo');await pull(true);emit()}else delete V[id]});return saving}}),
+  onSnapshot:(f,errCb)=>{listeners.push(f);
+    (async()=>{try{await authed;await pull(true);loaded=true;emit();setStatus('Uložené na serveri');
+      clearInterval(polling);polling=setInterval(async()=>{if(document.hidden||Object.keys(pend).length)return;try{if(await pull(false))emit()}catch(e){}},15000)}
+      catch(e){console.error(e);errCb&&errCb(e)}})();
+    return()=>{listeners=listeners.filter(x=>x!==f)}}};
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&loaded&&!Object.keys(pend).length){try{if(await pull(false))emit()}catch(e){}}});
+
+// ---------- súbory (OneDrive cez server) ----------
+const q=p=>'?path='+encodeURIComponent(String(p||'').replace(/^\/+/,''));
+AUTH.fsOk=()=>AUTH.ok;
+AUTH.listDir=async p=>{const j=await apiJ('/fs/list'+q(p));return j.items};
+AUTH.item=async p=>{try{const j=await apiJ('/fs/item'+q(p));return j.item}catch(e){return null}};
+AUTH.mkdir=async p=>{const j=await apiJ('/fs/mkdir'+q(p),{method:'POST',json:{}});return j.item};
+AUTH.putFile=async(p,blob,type)=>{const j=await apiJ('/fs/file'+q(p),{method:'PUT',headers:{'Content-Type':type||'application/octet-stream'},body:blob});return j.item};
+AUTH.upload=async(p,file)=>{const j=await apiJ('/fs/file'+q(p)+'&conflict=rename',{method:'PUT',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});return j.item||{}};
+AUTH.rename=async(p,name)=>{const j=await apiJ('/fs/rename'+q(p),{method:'POST',json:{name}});return j.item};
+AUTH.move=async(from,toDir)=>apiJ('/fs/move',{method:'POST',json:{from,toDir}});
+AUTH.remove=async p=>apiJ('/fs/item'+q(p),{method:'DELETE'});
+AUTH.download=async(p,pdf)=>{const r=await api('/fs/file'+q(p)+(pdf?'&format=pdf':''));if(!r.ok)throw new Error('Súbor sa nepodarilo otvoriť');return r.blob()};
+AUTH.openFile=async(p,pdf)=>{const w=window.open('about:blank','_blank');try{const b=await AUTH.download(p,pdf);const u=URL.createObjectURL(b);if(w)w.location=u;else location.href=u}catch(e){if(w)w.close();if(typeof toast==='function')toast(e.message)}};
+// administrátor: priamy prístup do OneDrive (Excel výpočty) – rovnaké volania ako Microsoft Graph
+AUTH.graph=async(path,opt={})=>{const p=String(path).replace('https://graph.microsoft.com/v1.0','');
+  let body=opt.body;if(body instanceof Blob||body instanceof ArrayBuffer){// nahrávanie súboru do OneDrive
+    const m=p.match(/^\/me\/drive\/root:\/(.+):\/content/);if(m){const rel=decodeURIComponent(m[1]).replace(/^Dokumenty\/1-- LNStatik\/?/,'');const r=await api('/fs/file'+q(rel),{method:'PUT',headers:{'Content-Type':(opt.headers||{})['Content-Type']||'application/octet-stream'},body});return r}
+    throw new Error('Nepodporované nahrávanie')}
+  return api('/graph',{method:'POST',json:{path:p,method:opt.method||'GET',headers:Object.fromEntries(Object.entries(opt.headers||{}).filter(([k])=>!/authorization/i.test(k))),body:body==null?null:body}})};
+AUTH.savePdf=async(inv,blob)=>{if(!AUTH.admin)return;const y=String(inv.issueDate||'').slice(0,4)||'bez_roku';const n=String(inv.number||'faktura').replace(/[^\w-]/g,'');
+  try{await AUTH.putFile('4_LNStatik/2_Financie/LNStatik_zaloha/Faktury_PDF/'+y+'/Faktura_'+n+'.pdf',blob,'application/pdf')}catch(e){console.warn('pdf',e)}};
+AUTH.calSync=async(evs,map)=>map;   // kalendár v Outlooku zatiaľ len v pôvodnom režime
+AUTH.mailDraft=async()=>{throw new Error('Koncept v Outlooku je zatiaľ dostupný len v pôvodnom režime')};
+const ATT='4_LNStatik/2_Financie/LNStatik_data/Prilohy';
+const assets={upload:async(file,{type}={})=>{const name=Date.now().toString(36)+'_'+(file.name||'priloha').replace(/[\\/:*?"<>|#%]/g,'_');const it=await AUTH.putFile(ATT+'/'+name,file,type||file.type);return {id:'srv:'+ATT+'/'+name,contentType:type||file.type,sizeBytes:file.size}},
+  delete:async id=>{if(String(id).startsWith('srv:'))await AUTH.remove(String(id).slice(4))}};
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="/_blob/"]');if(!a)return;e.preventDefault();e.stopPropagation();const id=decodeURIComponent(a.getAttribute('href').slice(7));
+  if(id.startsWith('srv:'))AUTH.openFile(id.slice(4));else if(typeof toast==='function')toast('Staršia príloha – otvor ju v OneDrive')},true);
+const downloads={save:async(name,blob)=>{const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+
+window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
+  if(k==='db')return {collection:()=>col};if(k==='user')return {id:async()=>'srv'};if(k==='downloads')return downloads;if(k==='assets')return assets;return null}};
+
+// ---------- vzhľad prihlasovania a obmedzení ----------
+const st=document.createElement('style');st.textContent=`
+.lgn{width:min(360px,92vw);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.lgl{width:240px;height:auto}.lgl.d{display:none}html.dark .lgl{display:none}html.dark .lgl.d{display:block}
+.lgn h1{font-size:22px;margin:4px 0 0}.lgn p{margin:0;color:var(--ink2);font-size:14px}
+.lgn form{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:8px}
+.lgn input{height:48px;border:1px solid var(--line);border-radius:12px;padding:0 16px;font:inherit;font-size:17px;background:var(--surface);color:var(--ink);text-align:center;letter-spacing:.04em}
+.lgn input:focus{outline:2px solid #5A8F2E;outline-offset:1px}
+.lgn button{height:48px;border:0;border-radius:12px;background:#5A8F2E;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}.lgn button:hover{background:#4C7A26}.lgn button[disabled]{opacity:.6}
+.lgh{font-size:13px!important;color:var(--muted)!important}.lge{color:#E9604E!important;min-height:20px;font-size:14px!important}
+.lgs{display:flex;align-items:center;gap:10px;margin-top:28px;font-size:11.5px;color:var(--muted);text-align:left;line-height:1.35}.lgs img{width:26px;height:26px;border-radius:6px;opacity:.85}.lgs b{font-weight:600;color:var(--ink2)}
+html.srvu #nav button[data-v]:not([data-v=projekty]){display:none}html.srvu #nav .sep,html.srvu #admNav,html.srvu #lockBtn{display:none!important}`;
+document.head.appendChild(st);
+if(TOK)boot();else{AUTH.ready=true}
+})();
