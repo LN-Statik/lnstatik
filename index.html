@@ -790,7 +790,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 <script src="src/sklad.js?v=f1e9d302" defer></script>
 <script src="src/sklad3d.js?v=b0d76c8f" defer></script>
 <script src="src/knowhow.js?v=1b2c9472" defer></script>
-<script src="src/home.js?v=8890a227" defer></script>
+<script src="src/home.js?v=7cc256ef" defer></script>
 <script src="src/xlcalc.js?v=acf2f19b" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{}));
 // keď sa práve nainštaluje nová verzia appky, raz sa stránka sama obnoví – nech je hneď aktuálna
@@ -808,8 +808,6 @@ navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=
       <button data-v="zlepsenia">Vylepšenia</button>
       <div class="sep"></div><small>Know-how</small>
       <button data-v="wiki">Wiki</button>
-      <div id="nsCalc"><div class="sep"></div><small>Výpočty</small>
-      <button data-v="vypocty">Výpočty</button></div>
       <div id="nsOps"><div class="sep"></div><small>Prevádzka</small>
       <button data-v="vyroba">Výroba</button>
       <button data-v="sklad">Sklad</button>
@@ -1511,7 +1509,7 @@ function vCalcs(){if(S.calc&&S.calc.startsWith('xl_')){const t=S.calc.slice(3);S
   return vCat()}
 // ===== Katalóg výpočtov: strom materiál › skupina, štítky, dlaždice so skicou =====
 const CTREE=[{id:'Drevo',b:'D',norm:'STN EN 1995-1-1'},{id:'ETICS',b:'E',norm:'STN 73 2902'},{id:'Oceľ',b:'O',norm:'STN EN 1993'},{id:'Betón',b:'B',norm:'STN EN 1992'},{id:'Murivo',b:'M',norm:'STN EN 1996'},{id:'Zaťaženia',b:'Z',norm:'STN EN 1990, 1991'}];
-const CTAGS={lat:['ohyb','priehyb','sneh','vietor'],joh_klinec:['strih','vzdialenosti'],joh_svornik:['strih','vzdialenosti'],joh_sponka:['strih','vzdialenosti'],joh_skrutka:['strih','vytiahnutie'],nosnik:['ohyb','šmyk','priehyb'],strmen:['strih','databáza'],xl_etics:['vietor','vytiahnutie','hmoždinky']};
+const CTAGS={lat:['ohyb','priehyb','sneh','vietor'],joh_klinec:['strih','vzdialenosti'],joh_svornik:['strih','vzdialenosti'],joh_sponka:['strih','vzdialenosti'],joh_skrutka:['strih','vytiahnutie'],nosnik:['ohyb','šmyk','priehyb'],strmen:['strih','kovanie'],xl_etics:['vietor','vytiahnutie','hmoždinky']};
 const CSK={batten:'<path d="M20 85L100 20l80 65" stroke="#1C1D1F" stroke-width="5"/><path d="M40 76l-6-6M60 60l-6-6M80 44l-6-6M120 44l6-6M140 60l6-6M160 76l6-6" stroke="#C0392B" stroke-width="5"/>',
  dowel:'<rect x="20" y="30" width="110" height="26" stroke="#1C1D1F" stroke-width="2"/><rect x="70" y="50" width="110" height="26" stroke="#1C1D1F" stroke-width="2" fill="#FBFBFA"/><path d="M85 22v62M105 22v62M125 22v62" stroke="#C0392B" stroke-width="3"/>',
  beam:'<path d="M20 55h160" stroke="#1C1D1F" stroke-width="5"/><path d="M20 58l-10 16h20zM180 58l-10 16h20z" stroke="#1C1D1F" stroke-width="2"/><path d="M20 22h160M35 22v24M65 22v24M95 22v24M125 22v24M155 22v24" stroke="#C0392B" stroke-width="1.5"/><path d="M30 42l5 6 5-6M60 42l5 6 5-6M90 42l5 6 5-6M120 42l5 6 5-6M150 42l5 6 5-6" stroke="#C0392B" stroke-width="1.5"/><path d="M20 85q80 14 160 0" stroke="#8E8F94" stroke-dasharray="4 4"/>',
@@ -1716,7 +1714,7 @@ function pOpenCalc(id,i){const c=(S.items[id].calcs||[])[i];if(!c)return;S.calcP
 // ===== nav =====
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){if(b.dataset.v==='projekty')S.proj=null;if(b.dataset.v==='vypocty')S.calc=null;go(b.dataset.v)}});
 function toWork(v){go(v||'uvod')}
-function go(v){if(v==='admin'){enterFull();return}if(ADMV.includes(v)&&!S.admin){enterFull();return}S.view=v;try{history.replaceState(null,'','#'+v)}catch(e){}render();window.scrollTo(0,0)}
+function go(v){if(v==='vypocty'&&window.AUTH&&AUTH.srv){S.hTab='vypocty';try{localStorage.setItem('lns_htab','vypocty')}catch(e){}v='panel'}if(v==='admin'){enterFull();return}if(ADMV.includes(v)&&!S.admin){enterFull();return}S.view=v;try{history.replaceState(null,'','#'+v)}catch(e){}render();window.scrollTo(0,0)}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){if(b.dataset.v==='projekty')S.proj=null;if(b.dataset.v==='vypocty')S.calc=null;if(b.dataset.v==='wiki')S.wikiEdit=null;go(b.dataset.v)}});
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==S.view&&(S.admin||!ADMV.includes(v))){S.view=v;render()}});
 function render(){

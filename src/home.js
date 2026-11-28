@@ -110,17 +110,20 @@ function pFeed(D){const F=D.feed.slice(0,8);if(!F.length)return '';const u=U();
 // projektant: na paneli len prehľad návrhov/odsúhlasení/projektov – bez obchodných súhrnov
 const isDes=()=>{if(!srv()||isAdm())return false;const m=me()||{};if(m.owner)return false;return can('wf.design')&&!['obchodnik','majitel'].includes(m.role)};
 // Môj panel pre projekciu (a admina): meno + rola, pod tým karty Správy / Projekcia / Osobný blog / Fígle
-const TABS=[['spravy','Správy','M4 5h16v11H9l-5 4z'],['projekcia','Projekcia','M3 21h18 M5 21V10l7-6 7 6v11 M9 21v-6h6v6'],['blog','Osobný blog','M4 20h4L19 9l-4-4L4 16z M13 7l4 4'],['figle','Fígle','M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z']];
-const tabOf=()=>{let t=S.hTab;if(!t)try{t=localStorage.getItem('lns_htab')}catch(e){}return TABS.some(x=>x[0]===t)?t:'projekcia'};
+const TABS=[['spravy','Správy','M4 5h16v11H9l-5 4z'],['projekcia','Projekcia','M3 21h18 M5 21V10l7-6 7 6v11 M9 21v-6h6v6'],['blog','Osobný blog','M4 20h4L19 9l-4-4L4 16z M13 7l4 4'],['vypocty','Výpočty','M5 3h14v18H5z M8 7h8 M8 11h2 M12 11h2 M16 11h0 M8 15h2 M12 15h2 M8 18h6'],['figle','Fígle','M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z']];
+const canCalc=()=>{if(!srv()||isAdm())return true;const m=me()||{};return ['hlavny','projektant'].includes(m.role)||can('wf.design')||can('calc.edit')};
+const tabsFor=()=>TABS.filter(t=>t[0]!=='vypocty'||canCalc());
+const tabOf=()=>{let t=S.hTab;if(!t)try{t=localStorage.getItem('lns_htab')}catch(e){}return tabsFor().some(x=>x[0]===t)?t:'projekcia'};
 window.HTAB=t=>{S.hTab=t;try{localStorage.setItem('lns_htab',t)}catch(e){}render();scrollTo(0,0)};
 function tabbed(D){const m=me()||{};const t=tabOf();const un=window.CHAT&&CHAT.unread?CHAT.unread():0;
   const av=m.photo?`<img class="mphav" src="${esc(m.photo)}" alt="">`:`<span class="mphav">${esc(String(m.name||m.login||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</span>`;
   const body=t==='spravy'?(window.CHAT&&CHAT.inline?CHAT.inline():'<p class="dim">Správy fungujú len po prihlásení na server.</p>')
+    :t==='vypocty'?(typeof vCalcs==='function'?`<div class="mpcalc">${vCalcs()}</div>`:'')
     :t==='blog'?(window.PNL?PNL.blog():''):t==='figle'?(window.PNL?PNL.figle():'')
     :`${window.PJ&&PJ.board?PJ.board():''}<div class="hg"><div class="hcol">${pDeadlines(D)}</div><div class="hcol hside">${pFeed(D)}</div></div>`;
   if(window.PNL)setTimeout(()=>PNL.after(),0);
   return `<div class="home"><div class="mph">${av}<div><h1 data-notr>${esc(m.name||m.login||'')}</h1><p><span class="mphr">${esc(m.roleName||(isAdm()?'Administrátor':''))}</span></p></div></div>
-   <div class="mpt">${TABS.map(([k,n,d])=>(k==='projekcia'&&!(isAdm()||['hlavny','projektant'].includes(m.role))?[k,'Projekty',d]:[k,n,d])).map(([k,n,d])=>`<button class="${t===k?'on':''}" onclick="HTAB('${k}')"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}${k==='spravy'?`<em class="chbadge">${un||''}</em>`:''}</button>`).join('')}</div>
+   <div class="mpt">${tabsFor().map(([k,n,d])=>(k==='projekcia'&&!(isAdm()||['hlavny','projektant'].includes(m.role))?[k,'Projekty',d]:[k,n,d])).map(([k,n,d])=>`<button class="${t===k?'on':''}" onclick="HTAB('${k}')"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}${k==='spravy'?`<em class="chbadge">${un||''}</em>`:''}</button>`).join('')}</div>
    ${body}</div>`}
 window.vHome=function(){if(!U())return '<p class="dim">Načítavam…</p>';const D=data();
   if(srv())return tabbed(D);
