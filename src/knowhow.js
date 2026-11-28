@@ -57,7 +57,11 @@ async function draw(el){try{const p=await DOC.getPage(+el.dataset.p);const W=el.
 window.KH={open,
   zoom(d){ZOOM=Math.min(2.5,Math.max(.5,ZOOM+(d>0?.25:-.25)));pages()},
   full(){if(BLOB)window.open(BLOB,'_blank')},
-  async upload(files){if(!files||!files.length)return;toast(`Nahrávam ${files.length} súbor(y)…`);try{for(const f of files)await AUTH.upload(LIT+'/'+f.name,f);toast('Nahrané');LS=null;render()}catch(e){toast('Nahrávanie zlyhalo')}},
+  async upload(files){if(!files||!files.length)return;const L=[...files],bad=[],big=[];let ok=0;toast(`Nahrávam ${L.length} ${L.length===1?'súbor':L.length<5?'súbory':'súborov'} – jeden po druhom, nechaj stránku otvorenú`);
+    for(const f of L){if(f.size>99*1048576){big.push(f.name);continue}try{await AUTH.upload(LIT+'/'+f.name,f);ok++}catch(e){bad.push(f.name)}}
+    LS=null;render();
+    if(!bad.length&&!big.length)toast(`Nahrané: ${ok}`);
+    else modal(`<h2>Nahrávanie dokončené</h2><p>Nahrané: <b>${ok}</b> z ${L.length}.</p>${big.length?`<p><b>Príliš veľké (nad 99 MB)</b> – server ich neprijme, treba ich zmenšiť alebo nahrať priamo do OneDrive:</p><ul>${big.map(n=>`<li data-notr>${esc(n)}</li>`).join('')}</ul>`:''}${bad.length?`<p><b>Nepodarilo sa nahrať</b> – skús ich znova:</p><ul>${bad.map(n=>`<li data-notr>${esc(n)}</li>`).join('')}</ul>`:''}<div class="mfoot"><div></div><button class="btn p" onclick="closeModal()">OK</button></div>`)},
   async openDir(){const w=window.open('about:blank','_blank');try{let it=await AUTH.item(LIT);if(!it){await AUTH.mkdir(LIT);it=await AUTH.item(LIT)}if(it&&it.webUrl)w.location=it.webUrl;else w.close()}catch(e){w.close();toast('Priečinok sa nepodarilo otvoriť')}}};
 const css=document.createElement('style');css.textContent=`
 .kwt{display:inline-flex;margin-top:12px;background:var(--line2);border-radius:9px;padding:3px;gap:2px}.kwt button{all:unset;cursor:pointer;padding:0 14px;height:28px;line-height:28px;border-radius:7px;font-size:13.5px;color:var(--ink2)}.kwt button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.25)}

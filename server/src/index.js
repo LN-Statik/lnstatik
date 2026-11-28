@@ -450,8 +450,10 @@ async function fsRoute(req, env, url, u, body) {
     const conflict = url.searchParams.get('conflict') === 'rename' ? 'rename' : 'replace'; const len = Number(req.headers.get('Content-Length') || 0);
     if (len <= 4 * 1024 * 1024) { const r = await graph(env, `${me}/root:/${full(path)}:/content?@microsoft.graph.conflictBehavior=${conflict}`, { method: 'PUT', headers: { 'Content-Type': req.headers.get('Content-Type') || 'application/octet-stream' }, body: await req.arrayBuffer() }); if (!r.ok) fail(502, 'Nahrávanie zlyhalo (' + r.status + ')'); await audit(env, u.login, null, 'upload', path); return json({ item: pick(await r.json()) }); }
     const s = await graph(env, `${me}/root:/${full(path)}:/createUploadSession`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': conflict } }) }); if (!s.ok) fail(502, 'Nahrávanie zlyhalo (' + s.status + ')');
-    const { uploadUrl } = await s.json(); const buf = new Uint8Array(await req.arrayBuffer()); const CH = 10 * 327680; let item = null;
-    for (let o = 0; o < buf.length; o += CH) { const part = buf.slice(o, o + CH); const r = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${o}-${o + part.length - 1}/${buf.length}` }, body: part }); if (!r.ok) fail(502, 'Nahrávanie zlyhalo (' + r.status + ')'); if (r.status === 200 || r.status === 201) item = await r.json(); }
+    const { uploadUrl } = await s.json(); let item = null;
+    if (len && req.body) item = await streamUp(req.body, len, uploadUrl, fetch);   // po kúskoch – aj veľká kniha nezaberie pamäť
+    else { const buf = new Uint8Array(await req.arrayBuffer()); const CH = 10 * 327680;
+      for (let o = 0; o < buf.length; o += CH) { const part = buf.slice(o, o + CH); const r = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${o}-${o + part.length - 1}/${buf.length}` }, body: part }); if (!r.ok) fail(502, 'Nahrávanie zlyhalo (' + r.status + ')'); if (r.status === 200 || r.status === 201) item = await r.json(); } }
     await audit(env, u.login, null, 'upload', path); return json({ item: item ? pick(item) : null }); }
   if (p === '/api/fs/move' && m === 'POST') { const b = await body(); const from = cleanPath(b.from), to = cleanPath(b.toDir); await fsAllowed(env, u, from, true); await fsAllowed(env, u, to, true);
     const [a, d] = await Promise.all([graph(env, `${me}/root:/${full(from)}?$select=id`), graph(env, `${me}/root:/${full(to)}?$select=id`)]); if (!a.ok || !d.ok) fail(404, 'Priečinok sa nenašiel');
@@ -460,6 +462,26 @@ async function fsRoute(req, env, url, u, body) {
   if (p === '/api/fs/item' && m === 'DELETE') { if (!u.admin && !u.can('del')) fail(403, 'Na mazanie nemáš oprávnenie'); await fsAllowed(env, u, path, true); const it = await graph(env, `${me}/root:/${full(path)}?$select=id`); if (it.status === 404) return json({ ok: true });
     const r = await graph(env, `${me}/items/${(await it.json()).id}`, { method: 'DELETE' }); if (!r.ok && r.status !== 204) fail(502, 'Mazanie zlyhalo (' + r.status + ')'); await audit(env, u.login, null, 'fs_delete', path); return json({ ok: true }); }
   fail(404, 'Neznáma adresa');
+}
+
+// nahrávanie veľkého súboru do OneDrive po 3,2 MB kúskoch priamo z prichádzajúceho prúdu
+export async function streamUp(body, len, uploadUrl, fetchFn) {
+  const CH = 10 * 327680, rd = body.getReader(); const pend = []; let plen = 0, off = 0, item = null;
+  const send = async final => {
+    while (plen >= CH || (final && plen > 0)) {
+      const n = Math.min(CH, plen), part = new Uint8Array(n); let k = 0;
+      while (k < n) { const c = pend[0], take = Math.min(c.length, n - k); part.set(c.subarray(0, take), k); k += take; if (take === c.length) pend.shift(); else pend[0] = c.subarray(take); }
+      plen -= n;
+      const r = await fetchFn(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${off}-${off + n - 1}/${len}` }, body: part });
+      if (!r.ok) { try { await fetchFn(uploadUrl, { method: 'DELETE' }); } catch (e) {} fail(502, 'Nahrávanie zlyhalo (' + r.status + ')'); }
+      if (r.status === 200 || r.status === 201) item = await r.json();
+      off += n;
+    }
+  };
+  for (;;) { const { done, value } = await rd.read(); if (done) break; if (!value || !value.length) continue; pend.push(value); plen += value.length; if (off + plen > len) fail(400, 'Súbor je väčší, ako bolo ohlásené'); if (plen >= CH) await send(false); }
+  await send(true);
+  if (off !== len) { try { await fetchFn(uploadUrl, { method: 'DELETE' }); } catch (e) {} fail(400, 'Súbor neprišiel celý – skús ho nahrať znova'); }
+  return item;
 }
 
 // prvý administrátor: pri prázdnej databáze sa vytvorí z ADMIN_LOGIN a ADMIN_PASSWORD (tajný údaj)
