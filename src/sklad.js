@@ -216,13 +216,13 @@ function dd(id,label,val,opts,on){const cur=(opts.find(o=>o[0]===val)||opts[0]||
 document.addEventListener('click',()=>{if(window._skDD){window._skDD=null;render()}});
 
 // ---------- hlavný pohľad ----------
-const TABS=[['prehlad','Prehľad'],['katalog','Materiál'],['vypisy','Výpisy projektov'],['pohyby','Pohyby'],['inventura','Inventúra']];
+const TABS=[['prehlad','Prehľad'],['katalog','Materiál'],['db','Databáza'],['vypisy','Výpisy projektov'],['pohyby','Pohyby'],['inventura','Inventúra']];
 let SEEDED=false;
 window.vSklad=function(){const T=S.skT||'prehlad';
   // doplnenie nových druhov materiálu do existujúceho katalógu (DUO/TRIO, rezivo, OSB, preglejka) – raz
   {const o=S.items[KID];if(o&&Array.isArray(o.items)&&!(o.sv>=2)&&canCat()&&!SEEDED){SEEDED=true;setTimeout(()=>{const L=o.items.slice(),have=new Set(L.map(x=>norm(x.n)));seed().filter(x=>x.cat==='rez'&&x.d&&['duo','rez','osb','pregl'].includes(x.d.typ)&&!have.has(norm(x.n))).forEach(x=>{L.push({...x,c:nextCode('RZ',L)})});saveCat(L,2)},400)}}if(!SEEDED&&!S.items[KID]&&canCat()&&window.AUTH&&AUTH.ok&&Object.keys(S.items).length){SEEDED=true;setTimeout(()=>{if(!S.items[KID])saveCat(seed())},400)}
   if(S.skP&&T==='vypisy')return wrap(T,vBom(S.skP));
-  return wrap(T,T==='katalog'?vCat():T==='vypisy'?vBoms():T==='pohyby'?vMoves():T==='inventura'?vInv():vHome())};
+  return wrap(T,T==='katalog'?vCat():T==='db'?vDb():T==='vypisy'?vBoms():T==='pohyby'?vMoves():T==='inventura'?vInv():vHome())};
 function wrap(T,body){const acts=canEdit()?`<button class="btn" onclick="SKLD.move('in')">+ Príjem</button><button class="btn" onclick="SKLD.move('out')">− Výdaj</button>`:'';
   return `<div class="sk"><div class="sk-hd"><div><h1>Sklad</h1><p class="dim">Materiál, zásoby a výpisy na zákazky – jeden zoznam pre projekciu, výrobu, sklad aj montáž.</p></div><div class="sk-ha">${acts}</div></div>
    <div class="sk-tabs">${TABS.map(([k,n])=>`<button class="${T===k?'on':''}" onclick="S.skT='${k}';S.skP=null;render()">${n}</button>`).join('')}</div>${body}</div>`}
@@ -253,6 +253,59 @@ function vCat(){const C=S.skC||'kov',q=norm(S.skQ||''),st=stock(),rs=reserved();
      ${canCat()?`<button class="sk-addc" onclick="SKLD.add('${C}')">+ Pridať: ${E((CATS.find(c=>c[0]===C)||[0,''])[1])}</button>`:''}</div>
     <section class="sk-tab"><div class="sk-th sk-ci2"><span></span><span>Kód</span><span>Názov</span><span class="r">Na sklade</span><span class="r">Rezervované</span><span class="r">Voľné</span></div>
      ${L.map(x=>{const s=st[x.c]||0,r=rs[x.c]||0,f=s-r;return `<button class="sk-row sk-ci2" onclick="SKLD.item('${x.c}')"><span>${icoImg(x)}</span><span class="sk-code">${x.c}</span><span class="sk-nm"><b>${E(x.n)}</b>${x.loc?`<small>${E(x.loc)}</small>`:''}</span><span class="r">${qfmt(s,x)}</span><span class="r dim">${r?qfmt(r,x):'–'}</span><span class="r"><b class="${f<0?'bad':x.min&&f<x.min?'warn':''}">${qfmt(f,x)}</b></span></button>`}).join('')||'<p class="dim sk-empty">Nič sa nenašlo.</p>'}</section></div>`}
+
+// ---------- databáza: všetky bežné prvky v štandardných rozmeroch; hviezdička = firemný štandard (obľúbené) → položka je v Materiáli ----------
+const DX=(o,k,v)=>o.flatMap(a=>v.map(x=>({...a,[k]:x})));const DR=(k,v)=>v.map(x=>({[k]:x}));
+const DBS={'vrut-tanier':DX(DX([{}],'d',[6,8,10,12]),'l',[60,80,100,120,140,160,180,200,220,240,260,280,300,350,400]).filter(o=>o.l>=o.d*8),
+  'vrut-zapust':DX(DX([{}],'d',[4,4.5,5,6,8]),'l',[30,40,50,60,70,80,100,120,140,160,200,240]).filter(o=>o.l>=o.d*6&&o.l<=o.d*40),
+  'vrut-hex':DX(DX([{}],'d',[8,10,12]),'l',[60,80,100,120,140,160,180,200,240]),
+  vgz:DX(DX([{}],'d',[7,9,11,13]),'l',[100,140,180,220,260,300,340,380,430,480,530,600]).filter(o=>o.l>=o.d*14),
+  'klinec-konvex':DX(DX([{}],'d',[4,6]),'l',[35,40,50,60,75,100]).filter(o=>o.d===4?o.l<=75:o.l>=60),
+  'klinec-hladky':DX(DX([{}],'d',[2.8,3.1,3.4]),'l',[50,63,75,90]),
+  sponka:DX(DX([{}],'w',[10.6,12]),'l',[25,32,40,50]),
+  kolik:DX(DX([{}],'d',[8,10,12,16,20,24]),'l',[80,100,120,140,160,180,200,240,280,320]).filter(o=>o.l>=o.d*6),
+  skrutka:DX(DX([{}],'M',[8,10,12,16,20,24]),'l',[40,60,80,100,120,140,160,180,200,220,240,260,280,300]).filter(o=>o.l>=o.M*3),
+  'skrutka-vratova':DX(DX([{}],'M',[8,10,12,16]),'l',[60,80,100,120,140,160,180,200,240]),
+  kotva:DX(DX([{}],'M',[8,10,12,16,20]),'l',[75,100,120,140,160,180,220,250,300]).filter(o=>o.l>=o.M*7),
+  'kotva-chem':DX(DX([{}],'M',[8,10,12,16,20,24]),'l',[110,130,160,190,220,260,300]),
+  betvrut:DX(DX([{}],'d',[7.5,10,12,14]),'l',[60,80,100,120,150,200,250,300]),
+  tyc:DX(DX([{}],'M',[6,8,10,12,14,16,20,24]),'l',[1000,2000,3000]),
+  hmozd:DR('M',[6,8,10,12,16]),'hmozd-plast':DX(DX([{}],'d',[8,10,14]),'l',[60,80,100,120,140,160,200]),
+  matica:DR('M',[6,8,10,12,14,16,20,24,27,30]),'matica-spoj':DR('M',[8,10,12,16,20,24]).map(o=>({...o,l:o.M*3})),'matica-samo':DR('M',[6,8,10,12,16,20]),'matica-krid':DR('M',[6,8,10,12]),'matica-kup':DR('M',[8,10,12,16]),
+  podlozka:DR('M',[6,8,10,12,14,16,20,24,27,30]),'podlozka-big':DR('M',[6,8,10,12,16,20,24]),'podlozka-stv':DR('M',[10,12,16,20,24]),'podlozka-per':DR('M',[6,8,10,12,16,20]),
+  bulldog:DR('d',[50,62,75,95,117]),
+  uholnik:[[40,40,40],[50,50,35],[60,60,45],[70,70,55],[90,90,65],[105,105,90],[120,120,90],[150,150,65]].map(([a,b,w])=>({a,b,w})),
+  'uholnik-rib':[[70,70,55],[90,90,65],[105,105,90],[150,150,90],[170,170,90]].map(([a,b,w])=>({a,b,w})),
+  strmen:[[40,110],[46,138],[50,135],[60,100],[60,120],[60,160],[70,125],[80,120],[80,150],[80,180],[100,140],[100,160],[100,200],[120,160],[120,200],[140,180],[140,200],[160,200],[160,240],[200,200],[200,240]].map(([b,h])=>({b,h})),
+  'strmen-in':[[60,120],[80,150],[100,140],[100,200],[120,200],[140,200],[160,200],[200,240]].map(([b,h])=>({b,h})),
+  pas:DX(DX([{}],'w',[20,25,40,60,80]),'l',[300,500,1000,10000,25000]),
+  spojka:[[170,32],[210,32],[250,35],[290,35],[330,35]].map(([l,w])=>({l,w})),
+  patka:DR('b',[70,90,100,120,140,160,200]),
+  styc:[[52,104],[76,152],[102,152],[127,229],[152,254]].map(([w,l])=>({w,l})),
+  skoba:DX(DX([{}],'d',[8,10,12]),'l',[150,200,250,300,400]),
+  hranol:[[40,60],[60,80],[60,100],[60,120],[60,140],[60,160],[60,180],[60,200],[60,220],[60,240],[80,80],[80,100],[80,120],[80,140],[80,160],[80,180],[80,200],[80,220],[80,240],[100,100],[100,120],[100,140],[100,160],[100,200],[100,240],[120,120],[120,140],[120,160],[120,200],[120,240],[140,140],[140,160],[140,200],[140,240],[160,160],[160,200],[160,240],[200,200]].map(([b,h])=>({b,h,gr:'C24'})),
+  rezivo:[[25,100],[25,150],[30,50],[40,60],[50,50],[50,80],[50,100],[50,150],[60,80],[60,120],[60,160],[80,80],[80,160],[100,100],[100,160],[100,200],[120,120],[120,200],[140,140],[160,160]].map(([b,h])=>({b,h,gr:'S10'})),
+  bsh:[[80,160],[100,200],[100,240],[120,200],[120,240],[120,280],[140,240],[140,280],[140,320],[160,240],[160,320],[160,360],[180,360],[200,200],[200,400],[200,480],[240,480]].map(([b,h])=>({b,h,gr:'GL24h'})),
+  duo:[[80,120],[80,160],[80,200],[100,160],[100,200],[100,240],[120,200],[120,240],[140,200],[160,160],[160,200],[200,200],[200,240]].map(([b,h])=>({b,h,gr:'C24'})),
+  osb:DR('t',[8,10,12,15,18,22,25]).map(o=>({...o,gr:'OSB/3'})),pregl:DR('t',[6,9,12,15,18,21,24,27]).map(o=>({...o,gr:'brezová'})),kartusa:[{}],plyn:[{}]};
+let DBC=null;function dbAll(){if(DBC)return DBC;DBC=[];LIB.forEach(t=>{const [kat,k,label,sh,def,fields,nm]=t;(DBS[k]||[{}]).forEach(o=>{const d={...def,...o};const n=nm(d);DBC.push({k,n,cat:kat,sh,d,u:kat==='rez'?(d.typ==='osb'||d.typ==='pregl'?'m2':'m'):'ks',t:label})})});return DBC}
+function dbFav(){const m=new Map();cat().forEach(x=>m.set(norm(x.n),x));return m}
+function dbUsed(c){if(moves().some(m=>m.c===c))return 'má pohyby v sklade';const re=new RegExp('"'+c.replace(/[-]/g,'\\-')+'"');return Object.values(S.items).some(v=>v&&v.kind==='pbom'&&re.test(JSON.stringify(v)))?'je vo výpise projektu':''}
+function dbToggle(i){if(!canCat()){toast('Firemný štandard môže meniť len správca skladu');return}const x=dbAll()[i];if(!x)return;const F=dbFav(),ex=F.get(norm(x.n)),L=cat().slice();
+  if(ex){const why=dbUsed(ex.c);if(why){toast(`${ex.c} sa nedá odobrať – ${why}`);return}saveCat(L.filter(y=>y.c!==ex.c));toast('Odobraté z firemného štandardu')}
+  else{const pre=x.cat==='pod'?(x.sh==='matica'?'MT':'PD'):PRE[x.cat];L.push({c:nextCode(pre,L),n:x.n,cat:x.cat,u:x.u,sh:x.sh,d:x.d,min:0});saveCat(L);toast('Pridané do firemného štandardu (Materiál)')}
+  render()}
+function vDb(){const all=dbAll(),F=dbFav(),C=S.skDC||'kov',q=norm(S.skDQ||''),fl=S.skDF||'all';
+  const inC=all.map((x,i)=>({x,i})).filter(o=>o.x.cat===C);const subOfD=x=>x.sh==='hranol'?x.d.typ:x.sh;const SBm={};inC.forEach(o=>{const k=subOfD(o.x);SBm[k]=(SBm[k]||0)+1});const ord=Object.keys(SUBN);const SB=Object.entries(SBm).sort((a,b)=>(ord.indexOf(a[0])+1||99)-(ord.indexOf(b[0])+1||99));
+  const sb=SB.some(([k])=>k===S.skDS)?S.skDS:'';
+  const L=(q?all.map((x,i)=>({x,i})).filter(o=>norm(o.x.n+' '+o.x.t).includes(q)):inC.filter(o=>!sb||subOfD(o.x)===sb)).filter(o=>fl==='all'||(fl==='fav')===F.has(norm(o.x.n)));
+  const nF=all.filter(x=>F.has(norm(x.n))).length,MAX=400;
+  return `<div class="sk-cat"><div class="sk-cats"><input class="sk-q sk-dq" placeholder="Hľadať v databáze (napr. THT 8, M12, strmeň 100)…" value="${E(S.skDQ||'')}" oninput="S.skDQ=this.value;clearTimeout(window._skq);window._skq=setTimeout(()=>{render();const i=document.querySelector('.sk-dq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},220)">
+     ${CATS.map(([k,n])=>`<button class="${!q&&C===k?'on':''}" onclick="S.skDC='${k}';S.skDS='';S.skDQ='';render()">${ico(k)}<span><b>${n}</b><small>${all.filter(x=>x.cat===k).length} v databáze · ${all.filter(x=>x.cat===k&&F.has(norm(x.n))).length} ★</small></span></button>${!q&&C===k&&SB.length>1?`<div class="sk-subs"><button class="${!sb?'on':''}" onclick="S.skDS='';render()">Všetko</button>${SB.map(([kk,nn])=>`<button class="${sb===kk?'on':''}" onclick="S.skDS='${kk}';render()">${E(subName(kk))}<i>${nn}</i></button>`).join('')}</div>`:''}`).join('')}</div>
+    <section><div class="sk-dbh"><div class="sk-seg">${[['all','Všetko'],['fav','★ Firemný štandard'],['no','Neoznačené']].map(([k,n])=>`<button class="${fl===k?'on':''}" onclick="S.skDF='${k}';render()">${n}</button>`).join('')}</div><span class="dim">${L.length} položiek · vo firemnom štandarde ${nF}</span></div>
+     <div class="sk-tab"><div class="sk-th sk-dbr"><span></span><span>Názov</span><span>Typ</span><span class="r">Kód v sklade</span><span></span></div>
+     ${L.slice(0,MAX).map(({x,i})=>{const f=F.get(norm(x.n));return `<div class="sk-row sk-dbr${f?' fav':''}"><span>${icoImg(x)}</span><span class="sk-nm"><b>${E(x.n)}</b></span><span class="dim sk-dbt">${E(x.t)}</span><span class="r sk-code">${f?f.c:''}</span><span class="r"><button class="sk-star${f?' on':''}" title="${f?'Odobrať z firemného štandardu':'Pridať do firemného štandardu (zobrazí sa v Materiáli)'}" onclick="SKLD.dbT(${i})" ${canCat()?'':'disabled'}><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button></span></div>`}).join('')||'<p class="dim sk-empty">Nič sa nenašlo.</p>'}
+     ${L.length>MAX?`<p class="dim sk-empty">Zobrazených prvých ${MAX} – spresni hľadanie.</p>`:''}</div></section></div>`}
 
 // ---------- detail položky ----------
 function itemDlg(c){const x=byCode(c);if(!x)return;const st=stock(),rs=reserved(),s=st[c]||0,r=rs[c]||0;const mv=moves().filter(m=>m.c===c).slice(0,10);
@@ -471,7 +524,7 @@ async function vazTake(pid){const p=S.items[pid];if(!p)return;try{const zk=Strin
   catch(e){toast('Prevzatie zlyhalo: '+(e.message||e))}}
 
 // ---------- verejné akcie ----------
-window.SKLD={vaz:vazOpen,vazClose,vazTake,add:addDlg,addType:addTypeDlg,_aq(v){ADDQ=v;clearTimeout(window._skaq);window._skaq=setTimeout(()=>{addDlg();const i=document.querySelector('.sk-add .sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)},item:itemDlg,edit:c=>{if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}editDlg(c)},move:moveDlg,csv,
+window.SKLD={dbT:dbToggle,vaz:vazOpen,vazClose,vazTake,add:addDlg,addType:addTypeDlg,_aq(v){ADDQ=v;clearTimeout(window._skaq);window._skaq=setTimeout(()=>{addDlg();const i=document.querySelector('.sk-add .sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)},item:itemDlg,edit:c=>{if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}editDlg(c)},move:moveDlg,csv,
   openBom(pid){S.skT='vypisy';S.skP=pid;if(S.view!=='sklad')go('sklad');else render();scrollTo(0,0)},
   det:detDlg,tim:timDlg,extra:extraDlg,issue,ret:retDlg,impXl,impLns,print:printBom,fmt:fmtDlg,
   fmtDl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(FMT,null,2)],{type:'application/json'}));a.download='lns-vypis-vzor.json';a.click()},
@@ -502,6 +555,10 @@ const css=document.createElement('style');css.textContent=`
 .sk-mt{font-size:11px;font-weight:650;padding:2px 7px;border-radius:5px;background:var(--line2);white-space:nowrap}.sk-mt.t-in,.sk-mt.t-ret{color:#4FB57F}.sk-mt.t-out{color:#6FA3D8}.sk-mt.t-scrap{color:#EE7B6A}.sk-mt.t-inv{color:#E0A33A}
 .sk-cat{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:start}
 .sk-cats{display:flex;flex-direction:column;gap:2px;position:sticky;top:12px}.sk-cats>button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px}.sk-cats>button:hover,.sk-cats>button.on{background:var(--hover)}.sk-cats>button.on b{color:var(--ink)}
+.sk-dbh{display:flex;align-items:center;gap:14px;margin-bottom:10px;flex-wrap:wrap}.sk-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.sk-seg button{all:unset;cursor:pointer;padding:6px 12px;font-size:13px;color:var(--muted)}.sk-seg button+button{border-left:1px solid var(--line)}.sk-seg button.on{background:var(--hover);color:var(--ink);font-weight:600}
+.sk-dbr{display:grid;grid-template-columns:48px minmax(0,1.4fr) minmax(0,1fr) 90px 48px;gap:10px;align-items:center}.sk-dbr.fav .sk-nm b{color:var(--ink)}.sk-dbt{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-star{all:unset;cursor:pointer;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}.sk-star:hover{background:var(--hover)}.sk-star svg{width:19px;height:19px;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linejoin:round}.sk-star.on svg{fill:#D9A93A;stroke:#D9A93A}.sk-star:disabled{cursor:default}
+@media(max-width:900px){.sk-dbr{grid-template-columns:40px minmax(0,1fr) auto 40px}.sk-dbt{display:none}}
 .sk-subs{display:flex;flex-direction:column;gap:1px;margin:2px 0 6px 40px;border-left:1px solid var(--line);padding-left:6px}.sk-subs button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);padding:4px 8px;border-radius:7px}.sk-subs button:hover{background:var(--hover);color:var(--ink)}.sk-subs button.on{color:var(--ink);font-weight:600;background:var(--hover)}.sk-subs i{font-style:normal;font-size:11px;opacity:.7}
 .sk-cats b{display:block;font-size:13.5px;font-weight:600}.sk-cats small{font-size:11.5px;color:var(--muted)}.sk-ci{width:20px;height:20px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 input.sk-q{width:100%;box-sizing:border-box;height:36px;border:1px solid var(--line);border-radius:9px;padding:0 12px;font:inherit;font-size:13.5px;background:var(--surface);color:var(--ink);margin-bottom:8px;font-weight:400}
