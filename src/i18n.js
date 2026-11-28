@@ -1,0 +1,159 @@
+/* LNStatik – jazyk rozhrania (slovenčina / maďarčina)
+   Appka je napísaná po slovensky. Pri maďarčine sa texty na obrazovke prekladajú podľa slovníka nižšie
+   (presná zhoda textu alebo vzor). Vlastné texty zo šablón (fázy, výstupy, karty) dopĺňa admin
+   v Šablóny → Preklady do maďarčiny (uložené v tsettings.trans). */
+(function(){
+let L='sk';try{L=localStorage.getItem('lns_lang')==='hu'?'hu':'sk'}catch(e){}
+window.LANG=L;document.documentElement.lang=L;
+
+const HU={
+// --- prihlásenie, účet
+'Prihlasovacie meno (napr. j.novak)':'Felhasználónév (pl. j.novak)','Prihlasovacie meno':'Felhasználónév','Heslo':'Jelszó','Prihlásiť sa':'Bejelentkezés',
+'Zapamätať si meno v tomto prehliadači':'Név megjegyzése ebben a böngészőben','Nastav si vlastné heslo.':'Állítsd be a saját jelszavadat.',
+'Odteraz sa budeš prihlasovať menom':'Mostantól ezzel a névvel jelentkezel be:','a týmto heslom.':'és ezzel a jelszóval.',
+'aspoň 6 znakov':'legalább 6 karakter','aspoň jedno malé a jedno veľké písmeno':'legalább egy kis- és egy nagybetű','aspoň jedno číslo':'legalább egy szám',
+'Nepoužívaj heslo, ktoré už máš inde (e-mail, banka a pod.). Administrátor aplikácie môže heslá vidieť.':'Ne használj olyan jelszót, amelyet máshol is használsz (e-mail, bank stb.). Az alkalmazás adminisztrátora láthatja a jelszavakat.',
+'nové heslo':'új jelszó','zopakuj heslo':'jelszó újra','Uložiť heslo':'Jelszó mentése','Heslá sa nezhodujú':'A jelszavak nem egyeznek',
+'Heslo musí mať aspoň 6 znakov, malé a veľké písmeno a číslo':'A jelszónak legalább 6 karakterből kell állnia, kis- és nagybetűvel és számmal',
+'Heslo musí mať aspoň 6 znakov a obsahovať malé písmeno, veľké písmeno a číslo':'A jelszónak legalább 6 karakterből kell állnia, és tartalmaznia kell kisbetűt, nagybetűt és számot',
+'Odhlásiť sa':'Kijelentkezés','Svetlý režim':'Világos mód','Tmavý režim':'Sötét mód','Uložené na serveri':'Mentve a szerveren','Uložené':'Mentve','Ukladám…':'Mentés…','Načítavam…':'Betöltés…',
+'Zmeniť fotku':'Fotó módosítása','Pridať fotku':'Fotó hozzáadása','Odstrániť':'Eltávolítás','Fotka je uložená':'A fotó elmentve','Jazyk':'Nyelv','Slovenčina':'Szlovák','Magyar':'Magyar','Zmeniť moju fotku':'Fotóm módosítása',
+'Administrátor':'Adminisztrátor','Zakladateľ':'Alapító','Hlavný projektant':'Vezető tervező','Projektant':'Tervező','Obchodník':'Üzletkötő','Šéf výroby':'Gyártásvezető','Skladník':'Raktáros','Vlastné práva':'Egyéni jogok',
+// --- hlásenia
+'Nahlásiť problém alebo nápad':'Probléma vagy ötlet bejelentése','Napíš, čo si chcel urobiť a čo nešlo, alebo čo by ti pomohlo. Správa príde administrátorovi.':'Írd le, mit szerettél volna csinálni és mi nem sikerült, vagy mi segítene. Az üzenet az adminisztrátorhoz kerül.',
+'Problém':'Probléma','Nápad':'Ötlet','Otázka':'Kérdés','Napr.: Chcel som k CP pridať výkres, ale nevedel som, kde sa nahráva.':'Pl.: Rajzot akartam csatolni az árajánlathoz, de nem találtam, hol lehet feltölteni.',
+'Moje hlásenia':'Bejelentéseim','Odoslať':'Küldés','Ďakujem, hlásenie je odoslané':'Köszönöm, a bejelentés elküldve','Zatiaľ žiadne.':'Még nincs.','Zavrieť':'Bezárás',
+'Nové':'Új','Rieši sa':'Folyamatban','Hotové':'Kész','Zamietnuté':'Elutasítva','Napíš, čo sa stalo':'Írd le, mi történt',
+// --- všeobecné
+'Zrušiť':'Mégse','Uložiť':'Mentés','Áno':'Igen','Nie':'Nem','Projekty':'Projektek','Projekt':'Projekt','Úvod':'Kezdőlap','Výpočty':'Számítások',
+'Zmazať':'Törlés','Upraviť':'Szerkesztés','Hore':'Fel','Vyššie':'Feljebb','Nižšie':'Lejjebb',
+// --- zoznam projektov
+'Hľadaj číslo CP/ZK, názov, klienta, zástupcu':'Keresés: szám, név, ügyfél, üzletkötő','Šablóny':'Sablonok','+ Cenová ponuka':'+ Árajánlat','+ Projekt':'+ Projekt',
+'Firemné projekty':'Céges projektek','Moje projekty':'Saját projektek','vidíš len ty':'csak te látod',
+'Všetko':'Minden','Cenové ponuky':'Árajánlatok','Rozpracované':'Folyamatban','Ukončené':'Lezárt','Všetky':'Összes','Zrušiť filtre':'Szűrők törlése','Zoradiť':'Rendezés',
+'↓ Číslo – najnovšie':'↓ Szám – legújabb','↑ Číslo – najstaršie':'↑ Szám – legrégebbi','Názov A–Z':'Név A–Z','Klient A–Z':'Ügyfél A–Z',
+'Fáza: všetky':'Fázis: összes','Zástupca: všetci':'Üzletkötő: mind','Rok: všetky':'Év: összes','Obchodný zástupca':'Üzletkötő','Stav / fáza':'Állapot / fázis',
+'Nič sa nenašlo.':'Nincs találat.','Zatiaľ nič. Začni tlačidlom':'Még nincs semmi. Kezdd ezzel a gombbal:',
+// stavy
+'Rozpracovaná':'Folyamatban','Odoslaná':'Elküldve','Prijatá':'Elfogadva','Zamietnutá':'Elutasítva',
+'Rozpracovaný':'Folyamatban','Cenová ponuka':'Árajánlat','Odovzdaný':'Átadva','Vyfakturovaný':'Számlázva','Pozastavený':'Felfüggesztve','Zamietnutý':'Elutasítva','Ponuka prijatá':'Ajánlat elfogadva','Ponuka odoslaná':'Ajánlat elküldve',
+// --- nový projekt
+'Nová cenová ponuka':'Új árajánlat','Nový projekt':'Új projekt','Z cenovej ponuky':'Árajánlatból','bez cenovej ponuky':'árajánlat nélkül','Šablóna':'Sablon','Číslo CP':'Árajánlat száma','Zákazkové číslo':'Megrendelésszám',
+'Názov v appke':'Név az alkalmazásban','(nepovinné)':'(nem kötelező)','ak ho nevyplníš, použije sa názov priečinka':'ha üresen hagyod, a mappa neve lesz használva',
+'Založiť CP':'Árajánlat létrehozása','Založiť projekt':'Projekt létrehozása','Priečinok:':'Mappa:','Výpočty pôjdu do':'A számítások helye:','koreňa projektu':'a projekt gyökérmappája','Najprv vytvor šablónu':'Előbb hozz létre sablont',
+'Vytváram priečinky v OneDrive…':'Mappák létrehozása a OneDrive-ban…','Cenová ponuka je založená':'Az árajánlat létrejött','Projekt je založený':'A projekt létrejött','Projekt je založený a CP je presunutá do neho':'A projekt létrejött, és az árajánlat átkerült bele',
+'Krajina':'Ország','Typ stavby':'Építmény típusa','Charakter':'Jelleg','Mesto':'Város','Objednávateľ':'Megrendelő','Názov':'Név','Vlastný text':'Saját szöveg','Vlastný zoznam':'Saját lista',
+'Slovensko':'Szlovákia','Česko':'Csehország','Rakúsko':'Ausztria','Maďarsko':'Magyarország','Poľsko':'Lengyelország','Nemecko':'Németország',
+'Rodinný dom':'Családi ház','Bytový dom':'Társasház','Garáž, terasa, altánok, menšie objekty, prístrešky':'Garázs, terasz, pavilon, kisebb építmények, előtetők','Občianske stavby':'Középületek','Priemyselné stavby':'Ipari épületek','Čistička odpadových vôd':'Szennyvíztisztító','Poľnohospodárske stavby':'Mezőgazdasági épületek','Inžinierske stavby':'Mérnöki létesítmények','Oporné múry':'Támfalak','Výťah':'Felvonó',
+'Novostavba':'Új építés','Rekonštrukcia':'Felújítás','Prístavba':'Hozzáépítés','Nadstavba':'Ráépítés','Obnova':'Megújítás',
+// --- CP -> projekt
+'Priradiť cenovú ponuku':'Árajánlat hozzárendelése','Priečinok CP sa presunie do priečinka projektu podľa šablóny.':'Az árajánlat mappája a sablon szerint átkerül a projekt mappájába.','Nie je žiadna voľná cenová ponuka':'Nincs szabad árajánlat',
+'Vytvor nový projekt so zákazkovým číslom, alebo ponuku priraď k existujúcemu projektu.':'Hozz létre új projektet megrendelésszámmal, vagy rendeld hozzá az ajánlatot egy meglévő projekthez.',
+'+ Nový projekt zo zákazkovým číslom':'+ Új projekt megrendelésszámmal','údaje z CP sa predvyplnia, priečinok CP sa presunie do projektu':'az árajánlat adatai előre kitöltődnek, a mappája átkerül a projektbe',
+'Priečinok CP je presunutý do projektu':'Az árajánlat mappája átkerült a projektbe','CP je priradená (jej priečinok sa nenašiel, nepresúval sa)':'Az árajánlat hozzárendelve (a mappája nem található, nem lett áthelyezve)',
+// --- detail
+'‹ Projekty':'‹ Projektek','(bez názvu)':'(névtelen)','Ponuka prijatá → projekt':'Ajánlat elfogadva → projekt','Upraviť údaje':'Adatok szerkesztése','Otvoriť v OneDrive':'Megnyitás a OneDrive-ban',
+'Základné údaje':'Alapadatok','Klient / investor':'Ügyfél / beruházó','Miesto stavby':'Építés helye','Založený':'Létrehozva','Termín':'Határidő','Priečinok':'Mappa',
+'Meno':'Név','Firma':'Cég','Telefón':'Telefon','E-mail':'E-mail','Nezadaný. Doplň cez Upraviť údaje.':'Nincs megadva. Pótold az Adatok szerkesztése gombbal.',
+'Upraviť kartu':'Kártya szerkesztése','Prázdna karta – doplň cez ✎.':'Üres kártya – töltsd ki a ✎ gombbal.','Priradiť CP':'Árajánlat hozzárendelése','Žiadna. Priraď ju cez +.':'Nincs. Rendeld hozzá a + gombbal.',
+'+ Pridať kartu':'+ Kártya hozzáadása','napr. Strecha, Zaťaženia, Kontakty na stavbe – vlastné riadky, uložiteľné ako šablóna':'pl. Tető, Terhek, Kapcsolattartók – saját sorok, sablonként menthető',
+'+ Výpočet z katalógu':'+ Számítás a katalógusból','Tlač PDF':'PDF nyomtatás','Otvoriť v Exceli':'Megnyitás Excelben','Otvoriť':'Megnyitás','Premenovať':'Átnevezés','Odstrániť zo zoznamu':'Eltávolítás a listából','Zatiaľ žiadne výpočty.':'Még nincs számítás.',
+'Priebeh projektu':'A projekt menete','zmeny, dohody, telefonáty – zoradené podľa času':'változások, megállapodások, telefonok – időrendben',
+'Čo sa stalo – napr. OZ poslal novú skladbu strechy':'Mi történt – pl. az üzletkötő új tetőrétegrendet küldött','Pridať záznam':'Bejegyzés hozzáadása','Zatiaľ žiadne záznamy.':'Még nincs bejegyzés.',
+'Zmena':'Változás','Poznámka':'Megjegyzés','Telefonát':'Telefonhívás','Dohoda':'Megállapodás','Odovzdanie':'Átadás','Stav':'Állapot',
+'Podklady a priečinky':'Dokumentumok és mappák','Doplniť priečinky podľa šablóny':'Mappák pótlása a sablon szerint','Načítavam priečinky…':'Mappák betöltése…','OneDrive nie je pripojený.':'A OneDrive nincs csatlakoztatva.',
+'Priečinok projektu ešte neexistuje.':'A projekt mappája még nem létezik.','Vytvoriť priečinky':'Mappák létrehozása','Nahrať súbory sem':'Fájlok feltöltése ide',
+'Prázdny priečinok. Súbory sem môžeš aj pretiahnuť.':'Üres mappa. A fájlokat ide is húzhatod.','Priečinky sa nepodarilo načítať.':'A mappákat nem sikerült betölteni.','Nahrané':'Feltöltve','Nahrávanie zlyhalo':'A feltöltés sikertelen',
+'Priečinok ešte neexistuje':'A mappa még nem létezik','Priečinok sa nepodarilo otvoriť':'A mappát nem sikerült megnyitni',
+// úprava
+'Základné':'Alapadatok','Názov projektu':'Projekt neve','Poznámka:':'Megjegyzés:',
+// karty
+'Pridať kartu':'Kártya hozzáadása','vlastné riadky':'saját sorok','Karta projektu':'Projektkártya','Názov karty':'Kártya neve','Údaj':'Adat','Hodnota':'Érték','Odstrániť riadok':'Sor eltávolítása',
+'+ Riadok':'+ Sor','Zmazať kartu':'Kártya törlése','Uložiť ako šablónu karty':'Mentés kártyasablonként','Prázdna karta':'Üres kártya','Nová karta':'Új kártya','Karta':'Kártya','Strecha':'Tető',
+'Typ strechy':'Tető típusa','Systém / výrobca':'Rendszer / gyártó','Hydroizolácia / krytina':'Vízszigetelés / tetőfedés','Nosná konštrukcia':'Tartószerkezet','Tepelná izolácia':'Hőszigetelés','Sklon [°]':'Hajlásszög [°]','Plocha [m²]':'Terület [m²]','Výška objektu [m]':'Épületmagasság [m]','Pôdorys (d × š) [m]':'Alaprajz (h × sz) [m]','Veterná / snehová oblasť':'Szél- / hóteher-zóna',
+'Plochá':'Lapostető','Šikmá':'Magastető','Pultová':'Félnyereg','Oblúková':'Íves','Iná':'Egyéb','Betón':'Beton','Trapézový plech':'Trapézlemez','Drevo':'Fa','Oceľ':'Acél',
+// fázy (predvolené)
+'Zameranie':'Felmérés','Zameranie objektu':'Az épület felmérése','Fotodokumentácia':'Fotódokumentáció','Projekt na odsúhlasenie':'Jóváhagyási terv','Výkresy na odsúhlasenie':'Rajzok jóváhagyásra','Odoslané klientovi':'Elküldve az ügyfélnek','Odsúhlasené klientom':'Ügyfél által jóváhagyva',
+'Záloha':'Előleg','Zálohová faktúra':'Előlegszámla','Záloha uhradená':'Előleg kifizetve','Realizácia':'Kivitelezés','Realizačný projekt':'Kiviteli terv','Výrobné výkresy':'Gyártási rajzok','Spojovací materiál':'Kötőelemek','Čiastkové posúdenia':'Részszámítások','Ostatné dokumenty':'Egyéb dokumentumok','Odovzdané':'Átadva','Vyfakturované':'Számlázva',
+// výpočty
+'Premenovať výpočet':'Számítás átnevezése','Názov v projekte':'Név a projektben','Odstrániť výpočet zo zoznamu?':'Eltávolítod a számítást a listából?','PDF je uložené v zákazke':'A PDF a projektben elmentve','Počkaj na dokončenie prepočtu':'Várd meg az újraszámolás végét',
+// zmazanie
+'Zmazať natrvalo z appky':'Végleges törlés az alkalmazásból','Na potvrdenie zadaj PIN':'Megerősítéshez add meg a PIN-t','Zmazané z appky':'Törölve az alkalmazásból','Zmazané – priečinok je v koši OneDrive':'Törölve – a mappa a OneDrive lomtárában van','Nesprávny PIN':'Hibás PIN',
+// šablóny
+'+ Šablóna CP':'+ Árajánlat-sablon','+ Šablóna projektu':'+ Projektsablon','Duplikovať':'Másolás','neuložená':'nincs mentve','Nová šablóna':'Új sablon','Kde vznikajú priečinky':'Hol jönnek létre a mappák','napr. TECTUM, LERAC':'pl. TECTUM, LERAC',
+'Zatiaľ žiadne priečinky.':'Még nincs mappa.','+ Priečinok':'+ Mappa','výpočty do koreňa projektu':'számítások a projekt gyökerébe','výpočty':'számítások','Sem sa ukladajú výpočty':'Ide kerülnek a számítások','Sem sa presunie priečinok cenovej ponuky':'Ide kerül az árajánlat mappája',
+'Pridať podpriečinok':'Almappa hozzáadása','Fázy projektu':'Projektfázisok','Názov priečinka projektu':'A projektmappa neve','Zmazať šablónu':'Sablon törlése','Nastaviť ako predvolenú':'Beállítás alapértelmezettként','Uložiť šablónu':'Sablon mentése',
+'Číslo projektu':'Projektszám','Medzery v názvoch':'Szóközök a nevekben','ponechať':'megtartás','nahradiť _':'csere: _','nahradiť -':'csere: -','medzera':'szóköz','nič':'semmi','Oddeľovač pred časťou':'Elválasztó a rész előtt',
+'zoznam':'lista','text':'szöveg','+ Pridať časť':'+ Rész hozzáadása','Príklad:':'Példa:','+ Fáza':'+ Fázis','Nová fáza':'Új fázis','výstupy fázy, jeden na riadok':'a fázis kimenetei, soronként egy',
+'Po prijatí ponuky prechádza projekt týmito fázami. Výstupy sú body na odškrtnutie (jeden na riadok).':'Az ajánlat elfogadása után a projekt ezeken a fázisokon megy át. A kimenetek kipipálható pontok (soronként egy).',
+'Šablóna je uložená':'A sablon elmentve','Šablóna je zmazaná':'A sablon törölve','Zadaj názov šablóny':'Add meg a sablon nevét','Najprv šablónu ulož':'Előbb mentsd a sablont','Použiť':'Alkalmaz','Nový priečinok':'Új mappa',
+'Preklady do maďarčiny':'Magyar fordítások','Uložiť preklady':'Fordítások mentése','Preklady sú uložené':'A fordítások elmentve',
+// chyby zo servera
+'Chýbajú údaje':'Hiányzó adatok','Do tohto priestoru nemáš prístup':'Ehhez a részhez nincs hozzáférésed','Fotka musí byť malý obrázok':'A fotó legyen kis méretű kép','K tomuto priečinku nemáš prístup':'Ehhez a mappához nincs hozzáférésed',
+'Len pre administrátora':'Csak adminisztrátornak','Na mazanie nemáš oprávnenie':'Nincs jogosultságod a törléshez','Na túto časť nemáš prístup':'Ehhez a részhez nincs hozzáférésed','Na úpravu nemáš oprávnenie':'Nincs jogosultságod a szerkesztéshez',
+'Najprv si nastav vlastné heslo':'Előbb állítsd be a saját jelszavadat','Neplatná cesta':'Érvénytelen útvonal','Neplatné údaje':'Érvénytelen adatok','Nesprávne prihlasovacie údaje':'Hibás bejelentkezési adatok','Priečinok sa nenašiel':'A mappa nem található',
+'Prihlás sa':'Jelentkezz be','Prihlásenie vypršalo':'A bejelentkezés lejárt','Príliš veľa pokusov. Skús to o chvíľu.':'Túl sok próbálkozás. Próbáld újra kicsit később.','Súbory Excel sú len pre administrátora – otvor PDF':'Az Excel-fájlok csak az adminisztrátornak érhetők el – nyisd meg a PDF-et',
+'Zadaj prihlasovacie heslo':'Add meg a jelszót','Záznam je príliš veľký':'A bejegyzés túl nagy','Záznamy na časovej osi sa dajú len pridávať':'Az idővonal bejegyzéseit csak hozzáadni lehet','Šablóny môže meniť len administrátor':'A sablonokat csak az adminisztrátor módosíthatja',
+'Neznámy stav':'Ismeretlen állapot','Staršia príloha – otvor ju v OneDrive':'Régebbi melléklet – nyisd meg a OneDrive-ban'
+};
+// vzory (text s číslami a názvami)
+const RX=[
+[/^(\d+) z (\d+)$/,'$1 / $2'],
+[/^Vitaj, (.+)$/,'Üdv, $1'],
+[/^Priečinok (.+) sa presunie do$/,'A(z) $1 mappa helye:'],
+[/^\+(\d+) (deň|dni|dní)$/,'+$1 nap'],
+[/^(\d+) \/ (\d+)$/,'$1 / $2'],
+[/^Fáza: (.+)$/,(m,a)=>'Fázis: '+tr(a)],
+[/^Stav: Prijatá – projekt (.+)$/,'Állapot: Elfogadva – projekt $1'],
+[/^Stav: (.+)$/,(m,a)=>'Állapot: '+tr(a)],
+[/^Hotové: (.+)$/,(m,a)=>'Kész: '+tr(a)],
+[/^Ďalej: (.+) ›$/,(m,a)=>'Tovább: '+tr(a)+' ›'],
+[/^(.+) – výstupy:$/,(m,a)=>tr(a)+' – kimenetek:'],
+[/^Cenová ponuka založená$/,'Árajánlat létrehozva'],
+[/^Projekt založený z ponuky (.+)$/,'Projekt létrehozva a(z) $1 ajánlatból'],
+[/^Projekt založený$/,'Projekt létrehozva'],
+[/^Priradená cenová ponuka (.+)$/,'Hozzárendelt árajánlat: $1'],
+[/^CP · (.+)$/,(m,a)=>'Árajánlat · '+tr(a)],
+[/^Cenová ponuka · (.*)$/,'Árajánlat · $1'],
+[/^ · z ponuky $/,' · ajánlatból: '],[/^ · projekt $/,' · projekt '],
+[/^ · z (.+)$/,' · ajánlatból: $1'],
+[/^ · (\d+) výpočty$/,' · $1 számítás'],
+[/^ukladajú sa do (.+)$/,(m,a)=>'mentés helye: '+tr(a)],
+[/^Ponuka (.+) je prijatá$/,'A(z) $1 ajánlat elfogadva'],
+[/^Priradiť k (.+)$/,'Hozzárendelés: $1'],
+[/^(.+) – údaje projektu$/,'$1 – projekt adatai'],
+[/^Číslo (.+) už existuje$/,'A(z) $1 szám már létezik'],
+[/^Nahrávam (\d+) súbor\(y\)…$/,'$1 fájl feltöltése…'],
+[/^Zmazať cenovú ponuku (.+)\?$/,'Törlöd a(z) $1 árajánlatot?'],[/^Zmazať projekt (.+)\?$/,'Törlöd a(z) $1 projektet?'],
+[/^Na potvrdenie napíš číslo (.+)$/,'Megerősítéshez írd be a számot: $1'],[/^Zadaj presne číslo (.+)$/,'Írd be pontosan a számot: $1'],
+[/^Pripojí sa aj obrazovka: (.+)$/,'Csatolva lesz a képernyő is: $1'],
+[/^Výpočet je v projekte (.+)\. PDF urobíš v projekte tlačidlom Tlač PDF\.$/,'A számítás a(z) $1 projektben van. A PDF-et a projektben a PDF nyomtatás gombbal készíted.'],
+[/^Výpočet je uložený v zákazke (.+)$/,'A számítás elmentve a projektben: $1'],
+[/^Príliš veľa nesprávnych pokusov\. Skús to o (\d+) min\.$/,'Túl sok hibás próbálkozás. Próbáld újra $1 perc múlva.'],
+[/^Účet je na (\d+) minút zablokovaný$/,'A fiók $1 percre zárolva'],
+[/^Medzitým to zmenil (.+)$/,'Közben módosította: $1'],
+[/^Šablóna karty „(.+)“ je uložená – nájdeš ju v Pridať kartu$/,'A(z) „$1” kártyasablon elmentve – a Kártya hozzáadása alatt találod'],
+[/^Priečinky sú podľa šablóny (.+)$/,'A mappák a(z) $1 sablon szerint készültek'],
+[/^Výpočty z Excelu sa uložia do: $/,'Az Excel-számítások helye: '],
+[/^(\d+) priečinkov( · (\d+) fáz)?$/,(m,a,b,c)=>a+' mappa'+(c?' · '+c+' fázis':'')],
+[/^predvolená · (\d+) priečinkov( · (\d+) fáz)?$/,(m,a,b,c)=>'alapértelmezett · '+a+' mappa'+(c?' · '+c+' fázis':'')],
+[/^Položky \((\d+)\)$/,'Elemek ($1)']
+];
+const own=()=>{try{return (window.S&&S.items&&S.items.tsettings&&S.items.tsettings.trans)||{}}catch(e){return {}}};
+function tr(s){if(L!=='hu'||!s)return s;const k=String(s).trim();if(!k)return s;const o=own();if(o[k])return o[k];if(HU[k])return HU[k];
+  for(const [re,rep] of RX){if(re.test(k))return k.replace(re,rep)}return s}
+window.tr=tr;window.HU_BASE=HU;
+window.setLang=function(l,reload,manual){l=l==='hu'?'hu':'sk';try{localStorage.setItem('lns_lang',l);if(manual)localStorage.setItem('lns_lang_set','1')}catch(e){}if(reload!==false&&l!==L)location.reload()};
+if(L!=='hu')return;
+// ---------- preklad obrazovky ----------
+const SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','CODE','PRE']);
+function trText(n){const v=n.nodeValue;if(!v||!/[A-Za-zÀ-ž]/.test(v))return;const k=v.trim();const t=tr(k);if(t!==k)n.nodeValue=v.replace(k,t)}
+function trEl(e){for(const a of ['placeholder','title','aria-label']){const v=e.getAttribute&&e.getAttribute(a);if(v){const t=tr(v);if(t!==v)e.setAttribute(a,t)}}}
+function walk(root){if(root.nodeType===3){const p=root.parentNode;if(p&&!SKIP.has(p.nodeName)&&!(p.closest&&p.closest('[data-notr]')))trText(root);return}
+  if(root.nodeType!==1||SKIP.has(root.nodeName)||root.hasAttribute('data-notr'))return;trEl(root);
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeType===1?(SKIP.has(n.nodeName)||n.hasAttribute('data-notr')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT):NodeFilter.FILTER_ACCEPT});
+  let n;while((n=w.nextNode())){if(n.nodeType===3)trText(n);else trEl(n)}}
+const mo=new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(walk);else if(m.type==='attributes')trEl(m.target)}});
+function start(){walk(document.body);mo.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder','title']})}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();

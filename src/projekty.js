@@ -268,7 +268,14 @@ function vTpl(){const T=tpls();if(!TE){const t=T.find(x=>x.id===S.pTplSel)||T[0]
     <p class="dim">Výpočty z Excelu sa uložia do: <b>${esc(TE.calc||'koreňa')}</b>.${kindOf(TE)==='zk'?` Priečinok prijatej cenovej ponuky sa presunie do: <b>${esc(TE.cpDir||'koreňa projektu')}</b>.`:''} Zmena šablóny sa týka len nových ${kindOf(TE)==='cp'?'CP':'projektov'}.</p>
     ${kindOf(TE)==='zk'?`<h3 class="tph">Fázy projektu</h3>${phasesEd()}`:''}
     <h3 class="tph">Názov priečinka projektu</h3>${namingEd()}
-    <div class="mfoot"><div style="display:flex;gap:8px">${T.some(t=>t.id===TE.id)?`<button class="btn q" onclick="PJ.tRemove()">Zmazať šablónu</button>`:''}<button class="btn q" onclick="PJ.tDefault()">Nastaviť ako predvolenú</button></div><button class="btn p" onclick="PJ.tSave()">Uložiť šablónu</button></div></div></div></div>`}
+    <div class="mfoot"><div style="display:flex;gap:8px">${T.some(t=>t.id===TE.id)?`<button class="btn q" onclick="PJ.tRemove()">Zmazať šablónu</button>`:''}<button class="btn q" onclick="PJ.tDefault()">Nastaviť ako predvolenú</button></div><button class="btn p" onclick="PJ.tSave()">Uložiť šablónu</button></div></div></div>${trEd()}</div>`}
+function trTexts(){const set=new Set();const add=x=>{x=String(x||'').trim();if(x&&!/^[\d\s.,\-–_/()]+$/.test(x))set.add(x)};
+  tpls().forEach(t=>{(kindOf(t)==='zk'?(t.phases||DEF_PH):[]).forEach(ph=>{add(ph.n);(ph.out||[]).forEach(add)});(naming(t).parts||[]).forEach(pt=>{add(pt.label);(pt.opts||[]).forEach(o=>add(o[1]))})});
+  cardTpls().forEach(c=>{add(c.title);(c.rows||[]).forEach(r=>add(r.l))});return [...set]}
+function trEd(){const T=trTexts(),own=tset().trans||{},B=window.HU_BASE||{};
+  return `<div class="pjc" data-notr><div class="pjch"><h3>Preklady do maďarčiny</h3><span class="dim">texty zo šablón (fázy, výstupy, karty, časti názvu) – tak ich uvidia používatelia s maďarčinou</span><span class="pjsp"></span><button class="btn sm p" onclick="PJ.trSave()">Uložiť preklady</button></div>
+   <div class="trg" id="trg">${T.map(x=>`<label><span>${esc(x)}</span><input data-sk="${esc(x)}" value="${esc(own[x]||'')}" placeholder="${esc(B[x]||'chýba preklad')}"></label>`).join('')}</div>
+   <p class="dim" style="font-size:12.5px">Sivý text je predvolený preklad – použije sa, ak políčko necháš prázdne. Kde preklad chýba, zobrazí sa slovenský text.</p></div>`}
 function namingEd(){if(!TE.naming)TE.naming=JSON.parse(JSON.stringify(DEF_NAMING));const N=TE.naming;
   const SEPS=[['_','_'],['-','-'],[' - ',' - '],[' – ',' – '],[' ','medzera'],['','nič']];
   const ex={};N.parts.forEach(pt=>ex[pt.id]=pt.t==='list'?((pt.opts||[])[0]||[''])[0]:({place:'Zlaté Moravce',client:'Bielik',title:'Hala Senec'}[pt.role]||pt.label));
@@ -292,6 +299,7 @@ function calcDel(id,i){const c=S.items[id].calcs[i];modal(`<h2>Odstrániť výpo
 const PJ=window.PJ={newDlg,moveCp,assignCp,toProject,phase,done,calcRen,calcDel,cardAdd,cardNew,cardEdit,cardDel,cardTplSave,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
   drop(ev,id){ev.preventDefault();ev.currentTarget.classList.remove('drag');upload(id,ev.dataTransfer.files)},
   tReset(){TE=null},
+  trSave(){const o={...(tset().trans||{})};document.querySelectorAll('#trg input').forEach(i=>{const k=i.dataset.sk,v=i.value.trim();if(v)o[k]=v;else delete o[k]});saveT({trans:o});toast('Preklady sú uložené')},
   tBase(v){TE.base=v.trim().replace(/^\/+|\/+$/g,'')||ROOT},tCp(v){TE.cpDir=v;render()},
   pSet(k,f,v){TE.phases[k][f]=f==='out'?String(v).split('\n').map(x=>x.trim()).filter(Boolean):v.trim()},
   pAdd(){TE.phases.push({id:uid(),n:'Nová fáza',out:[]});render()},pDel(k){if(TE.phases.length<2)return;TE.phases.splice(k,1);render()},
@@ -393,6 +401,7 @@ const css=document.createElement('style');css.textContent=`
 .tpn{display:flex;align-items:center;gap:6px;padding-left:calc(var(--d)*26px)}.tpn>svg{width:18px;height:18px;flex:none;fill:none;stroke:#D9A441;stroke-width:1.6}
 .tpn>input{flex:1;min-width:0;height:32px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font:inherit;background:var(--surface);color:var(--ink)}
 .tpn>button{all:unset;cursor:pointer;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--muted);font-size:15px}.tpn>button:hover{background:var(--hover);color:var(--ink)}
+.trg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;margin:6px 0}.trg label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:13.5px}.trg input{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font:inherit;background:var(--surface);color:var(--ink)}@media(max-width:1000px){.trg{grid-template-columns:1fr}}
 .tph{margin:18px 0 6px}.tplh{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:10px 12px 4px}
 .phe{display:flex;flex-direction:column;gap:8px;margin:8px 0}.pher{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start}.phen{width:24px;height:24px;border-radius:50%;background:var(--line2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-top:4px}
 .pher>div{display:flex;flex-direction:column;gap:4px}.pher input,.pher textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;background:var(--surface);color:var(--ink)}.pher input{font-weight:600}.pher textarea{font-size:13px;resize:vertical}
