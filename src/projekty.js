@@ -659,7 +659,7 @@ const css=document.createElement('style');css.textContent=`
 @media(max-width:1100px){.pvr{grid-template-columns:104px minmax(0,1fr) 80px minmax(0,190px) 88px!important}}
 @media(max-width:900px){.pvtb{flex-wrap:wrap}.pvc1{flex:1 1 30%;border-top:1px solid var(--line2)}.pvsep{display:none}}
 @media(max-width:700px){.pvtb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:10px}.pvtb::-webkit-scrollbar{display:none}
- .pvlo{display:none}.pvsh{display:inline!important}.pvc1{flex:1 0 auto;min-width:max-content;flex-direction:row;align-items:baseline;justify-content:center;gap:4px;padding:8px 8px;border-top:0}.pvc1 span{font-size:12px;overflow:visible}.pvc1 b{font-size:13.5px}
+ .pvlo{display:none}.pvsh{display:inline!important}.pvtb .pvc1{flex:1 0 auto;min-width:max-content;flex-direction:row;align-items:baseline;justify-content:center;gap:3px;padding:7px 5px;border-top:0}.pvtb .pvc1 span{font-size:11.5px;overflow:visible}.pvtb .pvc1 b{font-size:11.5px;font-weight:650;color:var(--muted)}.pvtb .pvc1.on b{color:var(--ink)}
  .pvsub{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-2px -16px 0;padding:0 16px}.pvsub::-webkit-scrollbar{display:none}.pvsub button{flex:none;height:27px;padding:0 10px;font-size:12px;gap:5px}}
 @media(max-width:760px){.pvr{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"no dl" "n n" "sb st"!important}.pvsb{grid-area:sb}.pvst{justify-content:flex-end}.pvc1{flex:1 1 45%;padding:9px 12px}.pvc1 b{font-size:19px}.pvfs{display:none}}
 
