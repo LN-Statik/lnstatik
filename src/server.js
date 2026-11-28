@@ -29,7 +29,7 @@ window.LNS_MIGRATE=function(){
       let k=0;for(const x of jobs){k++;st(`Kopírujem ${k} / ${jobs.length}…`);r=await fetch(API+'/items/'+encodeURIComponent(x.id),{method:'PUT',headers:H,body:JSON.stringify({ws:x.ws,kind:x.kind,data:x.data})});if(!r.ok){j=await r.json().catch(()=>({}));throw new Error((j.error||'Chyba')+' pri '+x.id)}}
       localStorage.setItem('lns_tok',tok);localStorage.setItem('lns_srv','1');st('Hotovo – prepínam appku…');setTimeout(()=>location.reload(),800)}
     catch(e){st('Chyba: '+e.message);b.disabled=false}}};
-if(!ON){setInterval(()=>{if(window.AUTH&&AUTH.ok&&AUTH.owner!==false&&!document.getElementById('migBtn')){const st=document.getElementById('status');if(st){st.insertAdjacentHTML('beforebegin','<button id="migBtn" class="lockbtn" style="border-color:#5A8F2E;color:#7FC456" onclick="LNS_MIGRATE()">Prejsť na server TECTUM</button>')}}},1500);return}
+if(!ON){setInterval(()=>{const A=window.AUTH;if(A&&A.ok&&A.owner!==false&&!document.getElementById('migBtn')){const st=document.getElementById('status');if(st){st.insertAdjacentHTML('beforebegin','<button id="migBtn" class="lockbtn" style="border-color:#5A8F2E;color:#7FC456" onclick="LNS_MIGRATE()">Prejsť na server TECTUM</button>')}}},1500);return}
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let TOK=null;try{TOK=localStorage.getItem('lns_tok')}catch(e){}
