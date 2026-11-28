@@ -694,8 +694,8 @@ const css=document.createElement('style');css.textContent=`
   .cpq-seg{display:flex}.cpq-seg button{flex:1;text-align:center;height:32px;line-height:32px;font-size:13px}.cpq-hd{grid-template-columns:1fr 1fr}.cpq-sum dl{order:-1}}
 @media(max-width:700px){.cpq-dg,.cpq-bill,.cpq-cg{grid-template-columns:1fr}.cpq-s{padding:12px}.cpq-pvs{transform:scale(.45);margin-bottom:-600px}.cpq-disc{grid-template-columns:1fr 1fr}}
 /* ===== TECTUM štýl pre cenové ponuky: čierna / grafit / zelená ===== */
-.cq{--qa:#2f8a12;--qa2:#3fa31f;--qag:rgba(63,163,31,.35);--qs:#ffffff;--qs2:#f6f8f5;--qb:rgba(18,28,16,.09);--qb2:rgba(18,28,16,.06);--qt:#141a13;--qm:#6d776b;--qh:rgba(47,138,18,.07);--qsh:0 1px 2px rgba(10,20,8,.05),0 8px 24px -16px rgba(10,20,8,.18)}
-html.dark .cq{--qa:#5cc93a;--qa2:#7ad957;--qag:rgba(92,201,58,.32);--qs:#121614;--qs2:#0c0f0d;--qb:rgba(255,255,255,.07);--qb2:rgba(255,255,255,.045);--qt:#e9eee8;--qm:#848e85;--qh:rgba(92,201,58,.08);--qsh:inset 0 1px 0 rgba(255,255,255,.035),0 18px 40px -24px rgba(0,0,0,.9)}
+.cq{--qa:#2F6B48;--qa2:#3A7A55;--qag:transparent;--qs:#ffffff;--qs2:#f6f8f5;--qb:rgba(18,28,16,.09);--qb2:rgba(18,28,16,.06);--qt:#141a13;--qm:#6d776b;--qh:rgba(47,107,72,.06);--qsh:0 1px 2px rgba(10,20,8,.05),0 8px 24px -16px rgba(10,20,8,.18)}
+html.dark .cq{--qa:#5E9A72;--qa2:#6FAA82;--qag:transparent;--qs:#121614;--qs2:#0c0f0d;--qb:rgba(255,255,255,.07);--qb2:rgba(255,255,255,.045);--qt:#e9eee8;--qm:#848e85;--qh:rgba(94,154,114,.08);--qsh:inset 0 1px 0 rgba(255,255,255,.035),0 18px 40px -24px rgba(0,0,0,.9)}
 .cqa{border:1px solid var(--qb);border-radius:12px;background:var(--qs);overflow:hidden;margin-bottom:14px}
 .cqa-g+.cqa-g{border-top:1px solid var(--qb)}
 .cqa-gh{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 18px}
@@ -740,12 +740,12 @@ html.dark .cq{--qa:#5cc93a;--qa2:#7ad957;--qag:rgba(92,201,58,.32);--qs:#121614;
 html.dark .cq .cq-box,html.dark .cq .cq-grp,html.dark .cq .cq-sum,html.dark .cq .cqr,html.dark .cq .cq-prog,html.dark .cq .cq-kpi,html.dark .cq .cpq-d{background:linear-gradient(180deg,#151a17,#111412)}
 .cq .cq-top h3{font-size:18px;letter-spacing:-.01em}.cq .cq-top small,.cq small,.cq .dim{color:var(--qm)}
 .cq .btn{border-radius:10px;border-color:var(--qb);background:var(--qs)}.cq .btn:hover{border-color:color-mix(in srgb,var(--qa) 50%,var(--qb))}
-html .cq .btn.p,html.dark .cq .btn.p{background:var(--qa);border-color:var(--qa);color:#fff;box-shadow:0 6px 18px -8px var(--qag)}html.dark .cq .btn.p{color:#08130a}html .cq .btn.p:hover,html.dark .cq .btn.p:hover{background:var(--qa2);border-color:var(--qa2)}
+html .cq .btn.p{background:#2F6B48;border-color:#2F6B48;color:#fff;box-shadow:none}html.dark .cq .btn.p{background:#3D7556;border-color:#3D7556;color:#fff;box-shadow:none}html.dark .cq .btn.p{color:#08130a}html .cq .btn.p:hover,html.dark .cq .btn.p:hover{background:var(--qa2);border-color:var(--qa2)}
 .cq input,.cq select,.cq textarea{background:var(--qs2);border:1px solid var(--qb);border-radius:10px;color:var(--qt);transition:border-color .15s,box-shadow .15s}
 .cq input:focus,.cq select:focus,.cq textarea:focus{outline:none;border-color:var(--qa);box-shadow:0 0 0 3px color-mix(in srgb,var(--qa) 20%,transparent)}
 /* riadky verzií */
 .cq .cqr{padding:10px 14px 10px 10px}.cq .cqr:hover{border-color:color-mix(in srgb,var(--qa) 35%,var(--qb))}
-.cq .cqr.on{border-color:var(--qa);box-shadow:0 0 0 1px var(--qa),0 0 34px -10px var(--qag),var(--qsh)}
+.cq .cqr.on{border-color:color-mix(in srgb,var(--qa) 60%,var(--qb));box-shadow:inset 3px 0 0 var(--qa),var(--qsh)}
 .cq .cqr-pin i{border-radius:7px;border-color:var(--qb)}.cq .cqr.on .cqr-pin i{background:var(--qa);border-color:var(--qa);box-shadow:0 0 14px var(--qag)}html.dark .cq .cqr.on .cqr-pin i{color:#08130a}
 .cq .cqr.cur .cqr-id b{color:var(--qa)}
 .cq .cqr-st i{border-color:var(--qb);background:var(--qs2)}.cq .cqr-st .ok i{background:var(--qa);border-color:var(--qa);box-shadow:0 0 12px -2px var(--qag)}html.dark .cq .cqr-st .ok i{color:#08130a}
