@@ -89,7 +89,7 @@ function newDlg(){
     const role=r=>{const pt=N.parts.find(x=>x.role===r);return pt?v[pt.id]||'':''};
     const fname=folderName(t,no,v);const parts={};N.parts.forEach(pt=>parts[pt.label]=v[pt.id]||'');
     const id=uid();const o={kind:'proj',typ:'zk',no,title:f.title.value.trim()||role('title')||fname.slice(no.length).replace(/^[\s_\-–]+/,''),client:role('client'),place:role('place'),parts,status:'rozprac',created:today(),
-      tpl:t.id,folder:ROOT+'/'+fname,calcDir:t.calc||'',rep:{},roof:{},log:[{id:uid(),d:today(),t:'Projekt založený'}],calcs:[],zl:{}};
+      tpl:t.id,folder:ROOT+'/'+fname,calcDir:t.calc||'',rep:{},roof:{},log:[{id:uid(),k:'pozn',d:nowLocal(),t:'Projekt založený'}],calcs:[],zl:{}};
     save(id,o);closeModal();S.proj=id;render();scrollTo(0,0);
     if(pFs()){toast('Vytváram priečinky v OneDrive…');await window.pMakeFolders(id,true);toast('Projekt je založený aj s priečinkami')}};
 }
@@ -98,7 +98,7 @@ function newDlg(){
 function vDetail(id){const p={...S.items[id],id};const r=p.rep||{},rf=p.roof||{},T=tplOf(p);
   const row=(l,v)=>v?`<div class="pjkv"><span>${l}</span><b>${v}</b></div>`:'';
   const calcs=(p.calcs||[]).map((c,i)=>({c,i})).reverse();
-  const log=[...(p.log||[])].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+  
   setTimeout(()=>browse(id,S.pDir||''),0);
   return `<div class="pj">
   <button class="pjback" onclick="S.proj=null;S.pDir='';render()">‹ Projekty</button>
@@ -108,13 +108,14 @@ function vDetail(id){const p={...S.items[id],id};const r=p.rep||{},rf=p.roof||{}
   <div class="pjg">
    <div class="pjc"><div class="pjch"><h3>Základné údaje</h3></div>${row('Klient / investor',esc(p.client))}${row('Miesto stavby',esc(p.place))}${row('Založený',fd(p.created))}${row('Termín',fd(p.deadline))}${Object.entries(p.parts||{}).map(([k,v])=>row(esc(k),esc(v))).join('')}${row('Šablóna',esc(T?T.name:''))}${row('Priečinok',esc(pFolder(p)))}${p.note?`<p class="pjnote">${esc(p.note)}</p>`:''}</div>
    <div class="pjc"><div class="pjch"><h3>Obchodný zástupca</h3></div>${r.name?`${row('Meno',esc(r.name))}${row('Firma',esc(r.firm))}${row('Telefón',r.phone?`<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>`:'')}${row('E-mail',r.email?`<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:'')}`:'<p class="dim">Nezadaný. Doplň cez Upraviť údaje.</p>'}</div>
-   <div class="pjc"><div class="pjch"><h3>Strecha</h3></div>${ROOF.some(([k])=>rf[k])?ROOF.map(([k,l])=>row(l,esc(rf[k]))).join(''):'<p class="dim">Zatiaľ bez údajov. Doplň cez Upraviť údaje.</p>'}${rf.pozn?`<p class="pjnote">${esc(rf.pozn)}</p>`:''}</div>
-   <div class="pjc pjw"><div class="pjch"><h3>Výpočty</h3><span class="dim">ukladajú sa do ${esc((p.calcDir||(isNew(p)?'':P_CALC))||'koreňa projektu')}</span><span class="pjsp"></span><button class="btn sm p" onclick="S.calcProj='${id}';XLC.start('etics')">+ Kotvenie ETICS steny</button><button class="btn sm" onclick="S.calcProj='${id}';S.calc=null;go('vypocty')">Katalóg výpočtov</button></div>
+   ${cardsOf(p).map(c=>`<div class="pjc"><div class="pjch"><h3>${esc(c.title)}</h3><span class="pjsp"></span><button class="pjib" title="Upraviť kartu" onclick="PJ.cardEdit('${id}','${c.id}')">✎</button></div>${(c.rows||[]).filter(x=>x.v).map(x=>row(esc(x.l),esc(x.v).replace(/\n/g,'<br>'))).join('')||'<p class="dim">Prázdna karta – doplň cez ✎.</p>'}</div>`).join('')}
+   <div class="pjc pjadd"><button onclick="PJ.cardAdd('${id}')"><b>+ Pridať kartu</b><span>napr. Strecha, Zaťaženia, Kontakty na stavbe – vlastné riadky, uložiteľné ako šablóna</span></button></div>
+   <div class="pjc pjw"><div class="pjch"><h3>Výpočty</h3><span class="dim">ukladajú sa do ${esc((p.calcDir||(isNew(p)?'':P_CALC))||'koreňa projektu')}</span><span class="pjsp"></span><button class="btn sm p" onclick="S.calcProj='${id}';S.calc=null;go('vypocty')">+ Výpočet z katalógu</button></div>
     ${calcs.length?`<div class="pjcl">${calcs.map(({c,i})=>{const xl=String(c.mod).startsWith('xl_');return `<div class="pjcr"><span class="pjcn"><b>${esc(c.name)}</b><small>${esc(CMOD_N[c.mod]||c.mod)} · ${esc(fd(c.date))}${c.res?' · '+esc(c.res):''}</small></span>${c.u?`<i class="tag ${c.u<=1?'ok':'bad'}">${Math.round(c.u*100)} %</i>`:'<span></span>'}
       <span class="pjca">${xl?`<button class="btn sm" onclick="XLC.pdf('${id}',${i})">Tlač PDF</button>`:''}${c.url?`<a class="btn sm" href="${esc(c.url)}" target="_blank" rel="noopener">PDF</a>`:''}<button class="btn sm" onclick="pOpenCalc('${id}',${i})">${xl?'Otvoriť v Exceli':'Otvoriť'}</button><button class="btn sm pjic" title="Premenovať" onclick="PJ.calcRen('${id}',${i})">✎</button><button class="btn sm pjic" title="Odstrániť zo zoznamu" onclick="PJ.calcDel('${id}',${i})">×</button></span></div>`}).join('')}</div>`:'<p class="dim">Zatiaľ žiadne výpočty.</p>'}</div>
-   <div class="pjc"><div class="pjch"><h3>Zmeny a poznámky</h3></div>
-    <form class="pjlf" onsubmit="event.preventDefault();PJ.logAdd('${id}',this)"><input type="date" name="d" value="${today()}"><input name="t" placeholder="čo sa zmenilo, dohoda, telefonát…" required><button class="btn sm">Pridať</button></form>
-    <div class="pjlog">${log.map(l=>`<div class="pjle"><time>${fd(l.d)}</time><span>${esc(l.t)}</span><button title="Zmazať" onclick="PJ.logDel('${id}','${l.id}')">×</button></div>`).join('')||'<p class="dim">Zatiaľ nič.</p>'}</div></div>
+   <div class="pjc pjw"><div class="pjch"><h3>Priebeh projektu</h3><span class="dim">zmeny, dohody, telefonáty – zoradené podľa času</span></div>
+    <div class="tl">${tlHtml(id,p)}</div>
+    <form class="pjlf" onsubmit="event.preventDefault();PJ.logAdd('${id}',this)"><select name="k">${LK.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><input type="datetime-local" name="d" value="${nowLocal()}"><input name="t" placeholder="Čo sa stalo – napr. OZ poslal novú skladbu strechy" required><button class="btn sm p">Pridať záznam</button></form></div>
    <div class="pjc pjw"><div class="pjch"><h3>Podklady a priečinky</h3><span class="dim" id="pjDirLbl"></span><span class="pjsp"></span>${pFs()?`<button class="btn sm" onclick="pMakeFolders('${id}')">Doplniť priečinky podľa šablóny</button>`:''}</div>
     <div class="pjfs" id="pjFs" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="PJ.drop(event,'${id}')"><p class="dim">Načítavam priečinky…</p></div></div>
   </div></div>`}
@@ -148,14 +149,37 @@ function edit(id){const p={...S.items[id]};const r=p.rep||{},rf=p.roof||{};
    <div class="fr">${inp('place','Miesto stavby',p.place)}<div class="f"><label>Termín</label><input type="date" name="deadline" value="${esc(p.deadline||'')}"></div></div>
    <div class="f"><label>Poznámka</label><textarea name="note" rows="2">${esc(p.note||'')}</textarea></div>
    <h3>Obchodný zástupca</h3><div class="fr">${inp('r_name','Meno',r.name)}${inp('r_firm','Firma',r.firm)}</div><div class="fr">${inp('r_phone','Telefón',r.phone)}${inp('r_email','E-mail',r.email)}</div>
-   <h3>Strecha</h3><div class="pjrg">${ROOF.map(([k,l,o])=>o?`<div class="f"><label>${l}</label><select name="f_${k}"><option value=""></option>${o.map(x=>`<option${x===rf[k]?' selected':''}>${x}</option>`).join('')}</select></div>`:inp('f_'+k,l,rf[k])).join('')}</div>
-   <div class="f"><label>Poznámka k streche</label><textarea name="f_pozn" rows="2">${esc(rf.pozn||'')}</textarea></div>
    <div class="mfoot"><button type="button" class="btn q" onclick="PJ.delAsk('${id}')">Zmazať projekt</button><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Uložiť</button></div></div></form>`);
   const f=document.getElementById('pjef');f.onsubmit=ev=>{ev.preventDefault();const d=new FormData(f);const g=k=>String(d.get(k)||'').trim();
-    const roof={};ROOF.forEach(([k])=>{roof[k]=g('f_'+k)});roof.pozn=g('f_pozn');
-    set(id,{title:g('title'),client:g('client'),place:g('place'),deadline:g('deadline'),note:g('note'),rep:{name:g('r_name'),firm:g('r_firm'),phone:g('r_phone'),email:g('r_email')},roof});closeModal()}}
-function set(id,ch){const o={...S.items[id],...ch};if(ch.status&&ch.status!==S.items[id].status)o.log=[...(o.log||[]),{id:uid(),d:today(),t:'Stav: '+stName(ch.status)}];save(id,o)}
-function logAdd(id,f){const d=new FormData(f);const o={...S.items[id]};o.log=[...(o.log||[]),{id:uid(),d:d.get('d')||today(),t:String(d.get('t')).trim()}];save(id,o)}
+    set(id,{title:g('title'),client:g('client'),place:g('place'),deadline:g('deadline'),note:g('note'),rep:{name:g('r_name'),firm:g('r_firm'),phone:g('r_phone'),email:g('r_email')}});closeModal()}}
+// ---------- priebeh (časová os) ----------
+const LK=[['zmena','Zmena'],['pozn','Poznámka'],['tel','Telefonát'],['dohoda','Dohoda'],['odovz','Odovzdanie']];
+const LKC={zmena:'#E0A33A',pozn:'#8E9399',tel:'#6FA3D8',dohoda:'#4FB57F',odovz:'#C0392B',stav:'#B07CD8'};
+const nowLocal=()=>{const d=new Date(),q=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${q(d.getMonth()+1)}-${q(d.getDate())}T${q(d.getHours())}:${q(d.getMinutes())}`};
+const nowStamp=()=>nowLocal();
+function tlHtml(id,p){const L=[...(p.log||[])].map(l=>({...l,d:String(l.d||'')})).sort((a,b)=>a.d.localeCompare(b.d));if(!L.length)return '<p class="dim">Zatiaľ žiadne záznamy.</p>';
+  let last='';return L.map((l,k)=>{const day=l.d.slice(0,10),tm=l.d.length>10?l.d.slice(11,16):'';const head=day!==last?`<div class="tld">${fd(day)}${(()=>{const prev=L[k-1];if(!prev)return '';const n=Math.round((new Date(day)-new Date(prev.d.slice(0,10)))/864e5);return n>0?`<em>+${n} ${n===1?'deň':n<5?'dni':'dní'}</em>`:''})()}</div>`:'';last=day;
+    const kind=l.k||(String(l.t).startsWith('Stav:')?'stav':'pozn');const kn=(LK.find(x=>x[0]===kind)||[0,kind==='stav'?'Stav':'Poznámka'])[1];
+    return `${head}<div class="tle" style="--c:${LKC[kind]||'#8E9399'}"><time>${tm||''}</time><i></i><div><b>${esc(kn)}</b><span>${esc(l.t)}</span></div><button title="Zmazať" onclick="PJ.logDel('${id}','${l.id}')">×</button></div>`}).join('')}
+// ---------- vlastné karty projektu (Strecha a pod.) ----------
+const DEF_CARDS=[{title:'Strecha',rows:ROOF.map(([k,l])=>({l,v:''})).concat([{l:'Poznámka',v:''}])},{title:'Prázdna karta',rows:[{l:'',v:''}]}];
+const cardTpls=()=>settings().pcard&&settings().pcard.length?settings().pcard:DEF_CARDS;
+function cardsOf(p){if(p.cards)return p.cards;const rf=p.roof||{};if(ROOF.some(([k])=>rf[k])||rf.pozn)return [{id:'roof',title:'Strecha',rows:ROOF.map(([k,l])=>({l,v:rf[k]||''})).concat([{l:'Poznámka',v:rf.pozn||''}])}];return []}
+function cardAdd(id){const T=cardTpls();modal(`<h2>Pridať kartu</h2><div class="pjct">${T.map((t,i)=>`<button onclick="PJ.cardNew('${id}',${i})"><b>${esc(t.title)}</b><span>${t.rows.map(r=>r.l).filter(Boolean).slice(0,6).map(esc).join(', ')||'vlastné riadky'}</span></button>`).join('')}</div><div class="mfoot"><div></div><button class="btn" onclick="closeModal()">Zrušiť</button></div>`)}
+function cardNew(id,i){const t=cardTpls()[i];const o={...S.items[id]};const c={id:uid(),title:t.title==='Prázdna karta'?'Nová karta':t.title,rows:JSON.parse(JSON.stringify(t.rows))};o.cards=[...cardsOf(o),c];save(id,o);closeModal();cardEdit(id,c.id)}
+function cardEdit(id,cid){const c=JSON.parse(JSON.stringify(cardsOf(S.items[id]).find(x=>x.id===cid)));if(!c)return;
+  const draw=()=>{document.getElementById('pjcre').innerHTML=c.rows.map((r,k)=>`<div class="pjcrr"><input placeholder="Údaj" value="${esc(r.l)}" oninput="PJ._c.rows[${k}].l=this.value"><textarea rows="1" placeholder="Hodnota" oninput="PJ._c.rows[${k}].v=this.value">${esc(r.v)}</textarea><button type="button" title="Hore" onclick="PJ._cm(${k},-1)">↑</button><button type="button" title="Odstrániť riadok" onclick="PJ._cd(${k})">×</button></div>`).join('')};
+  PJ._c=c;PJ._cm=(k,d)=>{const j=k+d;if(j<0||j>=c.rows.length)return;c.rows.splice(j,0,c.rows.splice(k,1)[0]);draw()};PJ._cd=k=>{c.rows.splice(k,1);draw()};
+  modal(`<h2>Karta projektu</h2><form id="pjcf"><div class="f"><label>Názov karty</label><input name="t" value="${esc(c.title)}" oninput="PJ._c.title=this.value"></div><div id="pjcre" class="pjcre"></div>
+   <button type="button" class="btn sm" onclick="PJ._c.rows.push({l:'',v:''});PJ._cdraw()">+ Riadok</button>
+   <div class="mfoot"><div style="display:flex;gap:8px"><button type="button" class="btn q" onclick="PJ.cardDel('${id}','${cid}')">Zmazať kartu</button><button type="button" class="btn q" onclick="PJ.cardTplSave()">Uložiť ako šablónu karty</button></div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Uložiť</button></div></div></form>`);
+  PJ._cdraw=draw;draw();
+  document.getElementById('pjcf').onsubmit=ev=>{ev.preventDefault();const o={...S.items[id]};o.cards=cardsOf(o).map(x=>x.id===cid?{...c,title:c.title.trim()||'Karta',rows:c.rows.filter(r=>r.l||r.v)}:x);save(id,o);closeModal()}}
+function cardDel(id,cid){const o={...S.items[id]};o.cards=cardsOf(o).filter(x=>x.id!==cid);save(id,o);closeModal()}
+function cardTplSave(){const c=PJ._c;const T=[...cardTpls()];const t={title:(c.title||'Karta').trim(),rows:c.rows.filter(r=>r.l).map(r=>({l:r.l,v:''}))};const i=T.findIndex(x=>x.title===t.title);if(i>=0)T[i]=t;else T.splice(Math.max(0,T.length-1),0,t);
+  save('settings',{...S.items.settings,pcard:T});toast('Šablóna karty „'+t.title+'“ je uložená – nájdeš ju v Pridať kartu')}
+function set(id,ch){const o={...S.items[id],...ch};if(ch.status&&ch.status!==S.items[id].status)o.log=[...(o.log||[]),{id:uid(),k:'stav',d:nowStamp(),t:'Stav: '+stName(ch.status)}];save(id,o)}
+function logAdd(id,f){const d=new FormData(f);const o={...S.items[id]};o.log=[...(o.log||[]),{id:uid(),k:d.get('k')||'pozn',d:d.get('d')||nowStamp(),t:String(d.get('t')).trim()}];save(id,o)}
 function logDel(id,lid){const o={...S.items[id]};o.log=(o.log||[]).filter(l=>l.id!==lid);save(id,o)}
 function delAsk(id){const p=S.items[id];modal(`<h2>Zmazať projekt ${esc(p.no)}?</h2><p>Projekt zmizne z appky. Priečinok v OneDrive (${esc(pFolder(p))}) a jeho súbory ostanú nedotknuté.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" onclick="closeModal();S.proj=null;del('${id}')">Zmazať z appky</button></div></div>`)}
 async function openDir(id){const w=window.open('about:blank','_blank');try{const it=await AUTH.item(pFolder(S.items[id]));if(it&&it.webUrl)w.location=it.webUrl;else{w.close();toast('Priečinok ešte neexistuje')}}catch(e){w.close();toast('Priečinok sa nepodarilo otvoriť')}}
@@ -196,7 +220,7 @@ function calcRen(id,i){const c=S.items[id].calcs[i];modal(`<h2>Premenovať výpo
   const f=document.getElementById('pjcr');setTimeout(()=>{f.n.focus();f.n.select()},30);f.onsubmit=ev=>{ev.preventDefault();const o={...S.items[id]};o.calcs=[...o.calcs];o.calcs[i]={...c,name:String(new FormData(f).get('n')).trim()};save(id,o);closeModal()}}
 function calcDel(id,i){const c=S.items[id].calcs[i];modal(`<h2>Odstrániť výpočet zo zoznamu?</h2><p><b>${esc(c.name)}</b> zmizne z projektu v appke. Súbory xlsx a PDF v OneDrive ostanú.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" id="pjcd">Odstrániť</button></div></div>`);
   document.getElementById('pjcd').onclick=()=>{const o={...S.items[id]};o.calcs=o.calcs.filter((_,k)=>k!==i);save(id,o);closeModal()}}
-const PJ=window.PJ={newDlg,calcRen,calcDel,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
+const PJ=window.PJ={newDlg,calcRen,calcDel,cardAdd,cardNew,cardEdit,cardDel,cardTplSave,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
   drop(ev,id){ev.preventDefault();ev.currentTarget.classList.remove('drag');upload(id,ev.dataTransfer.files)},
   tReset(){TE=null},
   nSet(k,v){TE.naming[k]=k==='no'?v.trim():v;render()},
@@ -245,6 +269,20 @@ const css=document.createElement('style');css.textContent=`
 .pjkv a{color:inherit}.pjnote{margin:6px 0 0;font-size:13.5px;color:var(--ink2);white-space:pre-wrap}
 .pjcl{display:flex;flex-direction:column}.pjcr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line2)}.pjcr:first-child{border-top:0}
 .pjcn small{display:block;color:var(--muted);font-size:12.5px}.pjca{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.pjcr .tag{font-style:normal}.pjca .pjic{width:30px;padding-left:0;padding-right:0;color:var(--muted)}
+.tl{display:flex;flex-direction:column;margin:4px 0 12px}
+.tld{display:flex;align-items:baseline;gap:10px;font-size:12.5px;font-weight:650;color:var(--ink2);margin:12px 0 4px 64px}.tld:first-child{margin-top:0}.tld em{font-style:normal;font-weight:500;color:var(--muted)}
+.tle{display:grid;grid-template-columns:48px 16px minmax(0,1fr) 22px;gap:0 8px;align-items:start;position:relative;padding:5px 0}
+.tle time{font-size:12.5px;color:var(--muted);text-align:right;padding-top:1px;font-variant-numeric:tabular-nums}
+.tle i{position:relative;width:16px;align-self:stretch}.tle i::before{content:"";position:absolute;left:7px;top:-6px;bottom:-6px;width:2px;background:var(--line)}
+.tle i::after{content:"";position:absolute;left:3px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--surface)}
+.tle div{font-size:14px;line-height:1.45}.tle div b{font-size:11.5px;font-weight:650;color:var(--c);margin-right:8px;text-transform:uppercase;letter-spacing:.03em}
+.tle button{all:unset;cursor:pointer;color:var(--muted);visibility:hidden;text-align:center}.tle:hover button{visibility:visible}
+.pjlf select{width:auto;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;background:var(--surface);color:var(--ink)}.pjlf input[type=datetime-local]{width:200px;flex:none}
+.pjib{all:unset;cursor:pointer;color:var(--muted);width:26px;height:26px;text-align:center;border-radius:6px}.pjib:hover{background:var(--hover);color:var(--ink)}
+.pjadd{border-style:dashed;background:transparent;padding:0}.pjadd button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:4px;height:100%;min-height:120px;padding:16px 18px;border-radius:14px}.pjadd button:hover{background:var(--hover)}.pjadd span{font-size:13px;color:var(--muted)}
+.pjct{display:flex;flex-direction:column;gap:6px}.pjct button{all:unset;cursor:pointer;display:flex;flex-direction:column;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.pjct button:hover{background:var(--hover)}.pjct span{font-size:12.5px;color:var(--muted)}
+.pjcre{display:flex;flex-direction:column;gap:6px;margin:10px 0}.pjcrr{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) 28px 28px;gap:6px;align-items:start}
+.pjcrr input,.pjcrr textarea{width:100%;min-height:34px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;background:var(--surface);color:var(--ink);resize:vertical}.pjcrr button{all:unset;cursor:pointer;text-align:center;color:var(--muted);line-height:34px}
 .pjlf{display:flex;gap:6px}.pjlf input,.pjlf .btn{width:auto}.pjlf input[type=date]{width:140px;flex:none}.pjlf input[name=t]{flex:1;min-width:0}
 .pjlf input{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;background:var(--surface);color:var(--ink)}
 .pjlog{display:flex;flex-direction:column;max-height:260px;overflow:auto}.pjle{display:grid;grid-template-columns:86px 1fr 20px;gap:8px;padding:6px 0;border-top:1px solid var(--line2);font-size:13.5px}
