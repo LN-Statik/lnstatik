@@ -1,0 +1,2 @@
+UPDATE roles SET perms = CASE WHEN perms='[]' THEN '["wf.design"]' ELSE REPLACE(perms, ']', ',"wf.design"]') END WHERE key IN ('projektant','hlavny','majitel') AND perms NOT LIKE '%wf.design%';
+UPDATE users SET perms = CASE WHEN perms='[]' OR perms IS NULL THEN '["wf.design"]' ELSE REPLACE(perms, ']', ',"wf.design"]') END WHERE role IN ('projektant','hlavny','majitel') AND (perms IS NULL OR perms NOT LIKE '%wf.design%');

@@ -9,7 +9,7 @@ const PERMS = [
   ['zk.view', 'Projekty – vidieť'], ['zk.create', 'Projekty – zakladať (z prijatej CP)'], ['zk.edit', 'Projekty – upravovať údaje, karty, zástupcu'],
   ['zk.phase', 'Projekty – posúvať fázy'], ['zk.done', 'Projekty – odškrtávať výstupy fáz'], ['log.write', 'Časová os – pridávať záznamy'],
   ['calc.view', 'Výpočty – vidieť PDF'], ['calc.edit', 'Výpočty – zakladať a upravovať'], ['files.view', 'Súbory – vidieť a sťahovať'], ['files.upload', 'Súbory – nahrávať'],
-  ['del', 'Mazať CP a projekty'],
+  ['wf.design', 'Návrh a odsúhlasenie – preberať a odovzdávať (projektant)'], ['del', 'Mazať CP a projekty'],
   ['news.write', 'Úvod – písať aktuality na výveske'], ['kh.edit', 'Pomôcky a Wiki – upravovať'],
 ];
 const PRESET = {
@@ -17,7 +17,7 @@ const PRESET = {
   zakladatel: ['cp.view', 'zk.view', 'log.write', 'calc.view', 'files.view', 'news.write'],
   obchodnik: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'log.write', 'calc.view', 'files.view', 'files.upload'],
   hlavny: PERMS.map(p => p[0]).filter(k => k !== 'del'),
-  projektant: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'zk.edit', 'zk.phase', 'zk.done', 'log.write', 'calc.view', 'calc.edit', 'files.view', 'files.upload', 'kh.edit'],
+  projektant: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'zk.edit', 'zk.phase', 'zk.done', 'log.write', 'calc.view', 'calc.edit', 'files.view', 'files.upload', 'kh.edit', 'wf.design'],
   vyroba: ['zk.view', 'zk.done', 'log.write', 'calc.view', 'files.view', 'files.upload'],
   sklad: ['zk.view', 'zk.done', 'log.write', 'files.view'],
 };
@@ -137,6 +137,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
     for (const k of keys) {
       const a = k === 'log' ? (after.log || []).map(noBy) : after[k], b = k === 'log' ? (before.log || []).map(noBy) : before[k];
       if (JSON.stringify(a) === JSON.stringify(b)) continue;
+      if (k === 'wf') { if (!u.can('wf.design') && !u.can('cp.status')) fail(403, 'Na túto zmenu nemáš oprávnenie'); continue; }
       const need = needFor(typ, k); if (!u.can(need)) fail(403, `Na túto zmenu nemáš oprávnenie (${(PERMS.find(p => p[0] === need) || [0, need])[1]})`);
     }
     // časová os: bez práva na úpravu projektu sa záznamy dajú len pridávať

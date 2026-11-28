@@ -64,7 +64,7 @@ const dn=n=>n===1?'deň':n>1&&n<5?'dni':'dní';
 const sentD=p=>(p.log||[]).filter(l=>/Odoslan/.test(String(l.t))).map(l=>String(l.d)).sort().pop()||String(p.created||'');
 const lastAct=p=>(p.log||[]).map(l=>String(l.d||'')).sort().pop()||String(p.created||'');
 const dlBadge=(p,t)=>{if(!p.deadline)return '<span class="hdl dim">bez termínu</span>';const n=dayDiff(p.deadline,t);return `<span class="hdl ${n<0?'bad':n<=7?'warn':''}">${esc(fd(p.deadline))}</span>`};
-const fl=o=>`S.pFl=Object.assign({typ:'',st:'act',ph:'',rep:'',yr:'',mk:'',sort:'no'},${JSON.stringify(o).replace(/"/g,"'")});S.proj=null;S.pTpl=false;go('projekty')`;
+const fl=o=>`S.pFl=Object.assign({typ:'',st:'all',ph:'',rep:'',yr:'',mk:'',sort:'no'},${JSON.stringify(o).replace(/"/g,"'")});S.proj=null;S.pTpl=false;go('projekty')`;
 function flow(items){return `<div class="hflow">${items.map((x,k)=>x?`${k&&!x.sep?'<i class="hfa">›</i>':''}${x.sep?'<i class="hfs"></i>':''}<button class="hfi" ${x.on?`onclick="${x.on}"`:'disabled'} style="--c:${x.c}"><b>${x.v}</b><span>${x.l}</span>${x.s?`<small>${x.s}</small>`:''}</button>`:'').join('')}</div>`}
 const name1=(p,u)=>`<span class="h1n"><b data-notr>${esc(u.fname(p))}</b>${p.client?`<small data-notr>${esc(p.client)}</small>`:''}</span>`;
 function pCp(D){if(!can('cp.view'))return '';const t=D.t,u=U();const by=s=>D.cps.filter(p=>(p.status||'rozprac')===s);
@@ -93,6 +93,16 @@ function pZk(D){if(!can('zk.view'))return '';const u=U(),t=D.t;const act=D.zks.f
    <div class="h1l">${rows.map(p=>`<button class="h1r z" onclick="${openP(p.id)}">${name1(p,u)}${steps(p)}<span class="h1t">${p.deadline?dlBadge(p,t):''}${ago(t,lastAct(p))>=14?`<small class="hst2">${ago(t,lastAct(p))}&thinsp;d</small>`:''}</span></button>`).join('')}${act.length>7?`<button class="hmore" onclick="${fl({typ:'zk'})}">+ ${act.length-7} ďalšie</button>`:''}</div>`:'<p class="dim hempty">Žiadne rozpracované projekty.</p>'}</div>`}
 function pChat(){if(!srv()||!window.CHAT)return '';const C=CHAT.convs().filter(c=>c.last).sort((a,b)=>String(b.last.at).localeCompare(String(a.last.at))).slice(0,4);const n=CHAT.unread();
   return `<div class="hp"><div class="hph"><h3>Správy</h3>${n?`<i class="hchn">${n}</i>`:''}<span class="pjsp"></span><button class="hplus" title="Nová správa" onclick="CHAT.open()">+</button></div>${C.length?`<div class="hfd">${C.map(c=>`<button class="hfe" onclick="CHAT.open('${c.login}')">${initials(c.login,(PEOPLE[c.login]||{}).name)}<span><b data-notr>${esc((PEOPLE[c.login]||{}).name||c.login)}</b><em data-notr class="${c.unread?'un':''}">${c.last.mine?'<span>Ty</span>: ':''}${esc(c.last.text)}</em></span><time>${c.unread?`<i class="hchn">${c.unread}</i>`:esc(when(String(c.last.at).slice(0,16)))}</time></button>`).join('')}</div>`:'<p class="dim hempty" style="font-size:13px">Napíš kolegovi – klikni na +.</p>'}</div>`}
+function pWf(D){const u=U();if(!u.WF)return '';const me0=me()?me().login:'';const W=D.cps.filter(p=>u.wfOf(p));if(!W.length&&!can('wf.design'))return '';
+  const sec=[];const rows=(L,right)=>L.map(p=>`<button class="h1r r" onclick="${openP(p.id)}"><i class="hk2 cp">CP</i>${name1(p,u)}<span class="h1x" data-notr>${esc((p.rep||{}).name||'')}</span><span class="h1w">${esc(when(String(p.wf.at||'')))}</span><span class="h1s">${right(p)}</span></button>`).join('');
+  if(can('wf.design')){const take=W.filter(p=>['n_cak','o_cak'].includes(p.wf.s)),mine=W.filter(p=>['n_rob','o_rob'].includes(p.wf.s)&&p.wf.by===me0);
+    if(take.length)sec.push(`<h4>✋ Čaká na projektanta – prevezmi</h4><div class="h1l">${rows(take,p=>`<span class="hbt" onclick="event.stopPropagation();PJ.wf('${p.id}','${p.wf.s==='n_cak'?'take':'otake'}')">Prevziať</span>`)}</div>`);
+    if(mine.length)sec.push(`<h4>🛠️ Robím</h4><div class="h1l">${rows(mine,p=>p.wf.s==='n_rob'?'Návrh':'Odsúhlasenie')}</div>`)}
+  if(can('cp.status')){const send=W.filter(p=>['n_hot','o_hot'].includes(p.wf.s)),inv=W.filter(p=>['n_inv','o_inv'].includes(p.wf.s));
+    if(send.length)sec.push(`<h4>📤 Hotové – poslať investorovi</h4><div class="h1l">${rows(send,p=>p.wf.s==='n_hot'?'Návrh':'Odsúhlasenie')}</div>`);
+    if(inv.length)sec.push(`<h4>⏳ U investora</h4><div class="h1l">${rows(inv,p=>p.wf.s==='n_inv'?'Návrh':'Odsúhlasenie')}</div>`)}
+  const others=W.filter(p=>['n_rob','o_rob'].includes(p.wf.s)&&p.wf.by!==me0);if(others.length&&can('wf.design'))sec.push(`<h4>👷 Robia kolegovia</h4><div class="h1l">${rows(others,p=>esc(p.wf.byn||''))}</div>`);
+  return `<div class="hp"><div class="hph"><h3>Návrhy a odsúhlasenia</h3><span class="pjsp"></span><button class="hlink" onclick="${fl({st:'navrh'})}">všetky</button></div>${sec.join('')||'<p class="dim hempty">Nič nečaká.</p>'}</div>`}
 function pDeadlines(D){const u=U();if(!D.dl.length)return `<div class="hp"><div class="hph"><h3>Termíny</h3><span class="pjsp"></span><span class="dim hsm">3 týždne bez termínu</span></div></div>`;
   return `<div class="hp"><div class="hph"><h3>Termíny</h3><span class="pjsp"></span><span class="dim hsm">najbližšie 3 týždne</span></div><div class="h1l">${D.dl.slice(0,8).map(({p,n})=>`<button class="h1r dl" onclick="${openP(p.id)}"><span class="h1n"><b data-notr>${esc(u.fname(p))}</b></span><span class="h1t">${esc(fd(p.deadline).replace(/\.\d{4}$/,''))}</span><span class="h1d ${n<0?'bad':n<=3?'warn':''}">${n<0?`−${-n}&thinsp;d`:n===0?'dnes':`${n}&thinsp;d`}</span></button>`).join('')}</div></div>`}
 function pFeed(D){const F=D.feed.slice(0,8);if(!F.length)return '';const u=U();
@@ -101,7 +111,7 @@ window.vHome=function(){if(!U())return '<p class="dim">Načítavam…</p>';const
   const cp=pCp(D),zk=pZk(D);const m=me();
   return `<div class="home"><div class="head"><div><h1>Môj panel</h1><p class="lead">${m?`<span data-notr>${esc(m.name||'')}</span>${m.roleName?' · '+esc(m.roleName):''}`:'Prehľad tvojej práce'}</p></div></div>
    <div class="hg">
-    <div class="hcol">${pRecent(D)}${D.cpFirst?cp+zk:zk+cp}</div>
+    <div class="hcol">${pWf(D)}${pRecent(D)}${D.cpFirst?cp+zk:zk+cp}</div>
     <div class="hcol hside">${pChat()}${pDeadlines(D)}${pFeed(D)}</div>
    </div></div>`};
 
@@ -239,6 +249,7 @@ const css=document.createElement('style');css.textContent=`
 .hlk b{font-size:14px}.hlk small{grid-column:1;font-size:12px;color:var(--muted)}.hlk em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;color:#E0A867}
 @media(max-width:1100px){.hg{grid-template-columns:1fr}.hh .htr{opacity:.35}}
 @media(max-width:700px){.hlk{grid-template-columns:repeat(2,minmax(0,1fr))}.hhs{flex-wrap:wrap}.hhs button{min-width:0;flex:1 1 40%}.hh h1{font-size:24px}}
+.hbt{display:inline-block;padding:3px 10px;border-radius:7px;background:#4FB57F;color:#fff;font-weight:600;font-size:12px;cursor:pointer}.hbt:hover{filter:brightness(1.1)}
 .hlink{all:unset;cursor:pointer;font-size:12.5px;color:var(--muted)}.hlink:hover{color:var(--ink);text-decoration:underline}
 .hplus{all:unset;cursor:pointer;width:24px;height:24px;border-radius:7px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--ink2)}.hplus:hover{background:var(--hover);color:var(--ink)}
 .hph{align-items:center}.hph .dim b{color:var(--ink2);font-weight:600}
