@@ -69,7 +69,7 @@ const HU={
 'Moje hlásenia':'Bejelentéseim','Odoslať':'Küldés','Ďakujem, hlásenie je odoslané':'Köszönöm, a bejelentés elküldve','Zatiaľ žiadne.':'Még nincs.','Zavrieť':'Bezárás',
 'Nové':'Új','Rieši sa':'Folyamatban','Hotové':'Kész','Zamietnuté':'Elutasítva','Napíš, čo sa stalo':'Írd le, mi történt',
 // --- všeobecné
-'Zrušiť':'Mégse','Uložiť':'Mentés','Áno':'Igen','Nie':'Nem','Projekty':'Projektek','Projekt':'Projekt','Úvod':'Kezdőlap','Výpočty':'Számítások','Ťaháky':'Segédletek','Databáza':'Adatbázis','Wiki':'Wiki',
+'Zrušiť':'Mégse','Uložiť':'Mentés','Áno':'Igen','Nie':'Nem','Projekty':'Projektek','Projekt':'Projekt','Úvod':'Kezdőlap','Domov':'Kezdőlap','Výpočty':'Számítások','Ťaháky':'Segédletek','Databáza':'Adatbázis','Wiki':'Wiki',
 'Zmazať':'Törlés','Upraviť':'Szerkesztés','Hore':'Fel','Vyššie':'Feljebb','Nižšie':'Lejjebb',
 // --- zoznam projektov
 'Hľadaj číslo CP/ZK, názov, klienta, zástupcu':'Keresés: szám, név, ügyfél, üzletkötő','Šablóny':'Sablonok','+ Cenová ponuka':'+ Árajánlat','+ Projekt':'+ Projekt',

@@ -582,7 +582,7 @@ html.dark .ctgi i{background:var(--surface);border-color:#4A4E55}html.dark .ctgi
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="src/i18n.js?v=29532281"></script>
+<script src="src/i18n.js?v=2b35f808"></script>
 <script src="src/server.js?v=316ddbae"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="config.js"></script>
@@ -796,7 +796,7 @@ navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=
   <aside>
     <div class="brand" id="brand"></div>
     <nav id="nav">
-      <button data-v="uvod">Úvod</button>
+      <button data-v="uvod">Domov</button>
       <button data-v="panel">Môj panel</button>
       <button data-v="projekty">Projekty</button>
       <button data-v="zlepsenia">Vylepšenia</button>
@@ -2836,7 +2836,7 @@ function vTimeAll(){const st=settings(),run=st.running;const nm=e=>e.client||e.p
    <tr><td colspan="3" class="b">Spolu</td><td class="r b">${fh(yrE.reduce((s,e)=>s+(e.end-e.start),0))}</td></tr></tbody></table>`:'<div class="empty"><p>V tomto roku žiadne záznamy.</p></div>'}</div>`}
 function vTime(){if(S.view!=='uvod')return vTimeAll();
   const st=settings();const F=S.firm||null;const FL=clientNames();const now0=new Date();
-  const hd=`<div class="head"><div><h1>Úvod</h1><p class="lead">${(s=>s[0].toUpperCase()+s.slice(1))(now0.toLocaleDateString('sk-SK',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p></div><div style="display:flex;gap:10px;align-items:center"><select id="firmSel" style="min-width:230px;font-size:15px;font-weight:600" onchange="selFirm(this.value)"><option value="">— vyber firmu —</option>${FL.map(n=>`<option ${F&&fkey(n)===F.key?'selected':''}>${esc(n)}</option>`).join('')}</select>${F?'<button class="btn" onclick="editTime()">Pridať čas ručne</button>':''}</div></div>`;
+  const hd=`<div class="head"><div><h1>Domov</h1><p class="lead">${(s=>s[0].toUpperCase()+s.slice(1))(now0.toLocaleDateString('sk-SK',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p></div><div style="display:flex;gap:10px;align-items:center"><select id="firmSel" style="min-width:230px;font-size:15px;font-weight:600" onchange="selFirm(this.value)"><option value="">— vyber firmu —</option>${FL.map(n=>`<option ${F&&fkey(n)===F.key?'selected':''}>${esc(n)}</option>`).join('')}</select>${F?'<button class="btn" onclick="editTime()">Pridať čas ručne</button>':''}</div></div>`;
   if(!F){const r0=st.running;return hd+`<div class="panel" style="margin-bottom:22px"><div class="timer"><div class="clock ${r0?'run':''}" ${r0?'id="clock"':''}>${r0?dur(Date.now()-r0.start):'00:00:00'}</div><div>${r0?`<div class="b" style="font-size:18px">${esc(r0.client)}</div><div class="dim">${esc(r0.note||'Bez popisu')}</div>`:'<div class="dim" style="font-size:15px">Vyber firmu hore a spusti časomer.</div>'}</div>${r0?'<button class="go stop" onclick="stopTimer()" aria-label="Zastaviť">■</button>':''}</div></div>`+homeCards()}
 const runAll=st.running;const run=runAll&&(!F||fkey(runAll.client)===F.key)?runAll:null;const other=runAll&&!run;const names=clientNames();
   if(F)S.tClient=F.name;else if(!S.tCustom&&!names.includes(S.tClient))S.tClient=names[0]||'';
