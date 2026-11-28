@@ -134,7 +134,7 @@ AUTH.can=k=>!!(AUTH.admin||(AUTH.me&&AUTH.me.perms||[]).includes(k));
 
 // ---------- údaje ----------
 // kam patrí záznam: projekty a CP podľa priestoru, šablóny projektov do firmy, všetko ostatné je súkromné (admin)
-const WS_T=new Set(['proj','client','tsettings','news','wiki','tahak','objed','vyr','vyrev','pnote','pref']);
+const WS_T=new Set(['proj','client','tsettings','news','wiki','tahak','objed','vyr','vyrev','pnote','pref','litcat']);
 const wsOf=(id,d)=>{if(!d)return 'tectum';if(d.ws==='private')return 'private';if(d.kind==='client')return d.ws||'private';return WS_T.has(d.kind)||id==='tsettings'?'tectum':'private'};
 const V={},WS={};let listeners=[],items={},since={},polling=null,loaded=false;
 const emit=()=>{const docs=Object.entries(items).map(([id,d])=>({id,exists:true,data:()=>JSON.parse(JSON.stringify(d))}));listeners.forEach(f=>f({docs,metadata:{fromCache:false}}))};
