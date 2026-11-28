@@ -114,6 +114,7 @@ const HU={
 };
 // vzory (text s číslami a názvami)
 const RX=[
+[/^(\p{Extended_Pictographic}\uFE0F?\s)(.+)$/u,(m,a,b)=>a+tr(b)],[/^(SK|HU) – (.+)$/,(m,a,b)=>a+' – '+tr(b)],
 [/^(\d+) (ponuka\/projekt|ponuky\/projekty|ponúk\/projektov)$/,'$1 ajánlat/projekt'],
 [/^Nahrávam (?!\d)(.+)$/,'Feltöltés: $1'],[/^Načítavam (.+\..+)$/,'Betöltés: $1'],
 [/^(\d+)\. týždeň$/,'$1. hét'],

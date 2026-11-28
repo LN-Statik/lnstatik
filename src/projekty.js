@@ -86,11 +86,11 @@ function vList(){
    <div class="seg">${[['act','Rozpracované'],['done','Ukončené'],['all','Všetky']].map(([v,n])=>`<button class="${Fl.st===v?'on':''}" onclick="S.pFl.st='${v}';render()">${n}</button>`).join('')}</div>
    <span class="pjsp"></span>${nF?`<button class="pjclr" onclick="S.pFl=null;render()">Zrušiť filtre</button>`:''}<span class="pjcnt">${shown.length} z ${all.length}</span>
    <select class="pill srt" ${set('sort')} title="Zoradiť">${opt('no','↓ Číslo – najnovšie',Fl.sort)}${opt('no2','↑ Číslo – najstaršie',Fl.sort)}${opt('nm','Názov A–Z',Fl.sort)}${opt('cl','Klient A–Z',Fl.sort)}</select></div>
-   <div class="pjtb2"><select class="pill${Fl.ph?' on':''}" ${set('ph')}>${opt('','Fáza: všetky',Fl.ph)}<optgroup label="Cenové ponuky">${ST_CP.map(([k,n])=>opt('cp:'+k,n,Fl.ph)).join('')}</optgroup><optgroup label="Projekty">${phs.map(ph=>opt(ph.id,ph.n,Fl.ph)).join('')}</optgroup></select>
-   <select class="pill${Fl.rep?' on':''}" ${set('rep')}>${opt('','Zástupca: všetci',Fl.rep)}${repsL.map(r=>opt(r,r,Fl.rep)).join('')}</select>
-   <select class="pill${Fl.yr?' on':''}" ${set('yr')}>${opt('','Rok: všetky',Fl.yr)}${yrs.map(y=>opt(y,y,Fl.yr)).join('')}</select>
-   <select class="pill${Fl.ob?' on':''}" ${set('ob')}>${opt('','Objednávateľ: všetci',Fl.ob)}${opt('*','★ Stáli objednávatelia',Fl.ob)}${objs().filter(o=>o.st).map(o=>opt(nkey(o.name),'★ '+o.name,Fl.ob)).join('')}</select>
-   ${myMk()==='all'&&window.AUTH&&AUTH.srv?`<select class="pill${Fl.mk?' on':''}" ${set('mk')}>${opt('','Trh: všetky',Fl.mk)}${opt('sk','Slovensko',Fl.mk)}${opt('hu','Maďarsko',Fl.mk)}</select>`:''}
+   <div class="pjtb2"><select class="pill${Fl.ph?' on':''}" ${set('ph')}>${opt('','🔄 Fáza: všetky',Fl.ph)}<optgroup label="Cenové ponuky">${ST_CP.map(([k,n])=>opt('cp:'+k,'🔄 '+n,Fl.ph)).join('')}</optgroup><optgroup label="Projekty">${phs.map(ph=>opt(ph.id,'🔄 '+ph.n,Fl.ph)).join('')}</optgroup></select>
+   <select class="pill${Fl.rep?' on':''}" ${set('rep')}>${opt('','👔 Zástupca: všetci',Fl.rep)}${repsL.map(r=>opt(r,'👔 '+r,Fl.rep)).join('')}</select>
+   <select class="pill${Fl.yr?' on':''}" ${set('yr')}>${opt('','📅 Rok: všetky',Fl.yr)}${yrs.map(y=>opt(y,'📅 '+y,Fl.yr)).join('')}</select>
+   <select class="pill${Fl.ob?' on':''}" ${set('ob')}>${opt('','🏢 Objednávateľ: všetci',Fl.ob)}${opt('*','⭐ Stáli objednávatelia',Fl.ob)}${objs().filter(o=>o.st).map(o=>opt(nkey(o.name),'⭐ '+o.name,Fl.ob)).join('')}</select>
+   ${myMk()==='all'&&window.AUTH&&AUTH.srv?`<select class="pill${Fl.mk?' on':''}" ${set('mk')}>${opt('','🌍 Trh: všetky',Fl.mk)}${opt('sk','🌍 SK – Slovensko',Fl.mk)}${opt('hu','🌍 HU – Maďarsko',Fl.mk)}</select>`:''}
 </div></div>
   ${shown.length?`<div class="pjt"><div class="pjr pjhd"><span>Projekt</span><span>Obchodný zástupca</span><span>Stav / fáza</span></div>
    ${shown.map(p=>{const st=stateOf(p),cps=(p.cpIds||[]).map(c=>S.items[c]).filter(Boolean);return `<button class="pjr" onclick="S.proj='${p.id}';render();scrollTo(0,0)"><span class="pjn"><b><i class="pjk ${isCP(p)?'cp':'zk'}">${isCP(p)?'CP':'ZK'}</i>${myMk()==='all'&&mkOf(p)==='hu'?'<i class="pjk hu">HU</i>':''}${esc(fname(p))}</b><small>${esc([p.client,p.place].filter(Boolean).join(' · '))}${cps.length?' · z '+cps.map(c=>esc(c.no)).join(', '):''}${isCP(p)&&p.zkId&&S.items[p.zkId]?' · projekt '+esc(S.items[p.zkId].no):''}</small></span>
