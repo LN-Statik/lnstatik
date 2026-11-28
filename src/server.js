@@ -5,7 +5,7 @@
    - súbory v OneDrive cez server.
    Poskytuje rovnaké rozhranie ako pôvodné úložisko: window.AUTH a claude.use('db'|'user'|'downloads'|'assets'). */
 (function(){
-const API='https://lnstatik-api.lnstatika.workers.dev/api';
+const API=(()=>{try{return localStorage.getItem('lns_api')||''}catch(e){return ''}})()||'https://lnstatik-api.lnstatika.workers.dev/api';
 // režim servera: zapína sa ?srv=1 (vypína ?srv=0); po presune údajov bude predvolený
 try{const q=new URLSearchParams(location.search);if(q.has('srv')){localStorage.setItem('lns_srv',q.get('srv')==='0'?'0':'1');history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
 const ON=(()=>{try{return localStorage.getItem('lns_srv')==='1'}catch(e){return false}})();
@@ -134,6 +134,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 
 // ---------- vzhľad prihlasovania a obmedzení ----------
 const st=document.createElement('style');st.textContent=`
+html.dark #gate{background:var(--paper)}
 .lgn{width:min(360px,92vw);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
 .lgl{width:240px;height:auto}.lgl.d{display:none}html.dark .lgl{display:none}html.dark .lgl.d{display:block}
 .lgn h1{font-size:22px;margin:4px 0 0}.lgn p{margin:0;color:var(--ink2);font-size:14px}
