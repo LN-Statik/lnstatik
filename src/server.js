@@ -78,7 +78,7 @@ function bootOv(on,cancel,login){let o=document.getElementById('bootov');
   if(BOOT.on)return;Object.assign(BOOT,{on:true,ready:false,upd:false,auth:!login,t0:performance.now(),p:0});
   if(!o){o=document.createElement('div');o.id='bootov';(document.body||document.documentElement).appendChild(o)}
   o.className='';o.innerHTML=`<div class="bcard"><div class="blogo"><img class="lt" src="vendor/brand/tectum.svg?v=3" alt=""><img class="dk" src="vendor/brand/tectum-dark.svg?v=3" alt=""></div>
-    <div class="brow"><span id="bstep">${T2(STEPS[0][1])}</span><b id="bpct">0 %</b></div><div class="bbar"><i id="bfill"></i></div><div class="bsub">LNStatik · TECTUM NOVUM</div></div>`;
+    <div class="brow"><span id="bstep">${T2(STEPS[0][1])}</span><b id="bpct">0 %</b></div><div class="bbar"><i id="bfill"></i></div><div class="bsub">LNS · TECTUM NOVUM</div></div>`;
   clearTimeout(bootOv.t);bootOv.t=setTimeout(()=>{BOOT.ready=true},20000);tick()}
 function bootFail(msg,done){BOOT.on=false;cancelAnimationFrame(BOOT.raf);const o=document.getElementById('bootov');if(!o){done&&done();return}
   const st=document.getElementById('bstep'),fl=document.getElementById('bfill');if(st){st.textContent=msg;st.classList.add('berr')}if(fl)fl.classList.add('berr');const pc=document.getElementById('bpct');if(pc)pc.textContent='';
