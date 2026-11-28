@@ -94,7 +94,7 @@ const HU={
 'Najprv si nastav vlastné heslo':'Előbb állítsd be a saját jelszavadat','Neplatná cesta':'Érvénytelen útvonal','Neplatné údaje':'Érvénytelen adatok','Nesprávne prihlasovacie údaje':'Hibás bejelentkezési adatok','Priečinok sa nenašiel':'A mappa nem található',
 'Prihlás sa':'Jelentkezz be','Prihlásenie vypršalo':'A bejelentkezés lejárt','Príliš veľa pokusov. Skús to o chvíľu.':'Túl sok próbálkozás. Próbáld újra kicsit később.','Súbory Excel sú len pre administrátora – otvor PDF':'Az Excel-fájlok csak az adminisztrátornak érhetők el – nyisd meg a PDF-et',
 'Zadaj prihlasovacie heslo':'Add meg a jelszót','Záznam je príliš veľký':'A bejegyzés túl nagy','Záznamy na časovej osi sa dajú len pridávať':'Az idővonal bejegyzéseit csak hozzáadni lehet','Šablóny môže meniť len administrátor':'A sablonokat csak az adminisztrátor módosíthatja',
-'Neznámy stav':'Ismeretlen állapot','Staršia príloha – otvor ju v OneDrive':'Régebbi melléklet – nyisd meg a OneDrive-ban'
+'Neznámy stav':'Ismeretlen állapot','Trh':'Piac','Trh: všetky':'Piac: összes','Staršia príloha – otvor ju v OneDrive':'Régebbi melléklet – nyisd meg a OneDrive-ban'
 };
 // vzory (text s číslami a názvami)
 const RX=[

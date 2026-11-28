@@ -91,10 +91,10 @@ async function newSession(env, login, ua) {
 }
 async function auth(req, env) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''); if (!t) fail(401, 'Prihlás sa');
-  const s = await env.DB.prepare('SELECT s.login, s.expires_at, u.role, u.name, u.perms, u.active, u.must_change, u.photo, u.username, u.lang FROM sessions s JOIN users u ON u.login=s.login WHERE s.token_hash=?').bind(await sha(t)).first();
+  const s = await env.DB.prepare('SELECT s.login, s.expires_at, u.role, u.name, u.perms, u.active, u.must_change, u.photo, u.username, u.lang, u.market FROM sessions s JOIN users u ON u.login=s.login WHERE s.token_hash=?').bind(await sha(t)).first();
   if (!s || s.expires_at < now() || !s.active) fail(401, 'Prihlásenie vypršalo');
   const perms = new Set(s.role === 'admin' ? PRESET.admin : JSON.parse(s.perms || '[]'));
-  return { login: s.login, role: s.role, name: s.name, photo: s.photo || null, username: s.username || null, lang: s.lang === 'hu' ? 'hu' : 'sk', perms, admin: s.role === 'admin', mustChange: !!s.must_change, th: await sha(t), can: k => s.role === 'admin' || perms.has(k) };
+  return { login: s.login, role: s.role, name: s.name, photo: s.photo || null, username: s.username || null, lang: s.lang === 'hu' ? 'hu' : 'sk', market: s.role === 'admin' ? 'all' : (['sk', 'hu', 'all'].includes(s.market) ? s.market : 'sk'), perms, admin: s.role === 'admin', mustChange: !!s.must_change, th: await sha(t), can: k => s.role === 'admin' || perms.has(k) };
 }
 
 // ---------- práva na zápis ----------
@@ -115,6 +115,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   if (isDelete) { if (!u.can('del')) fail(403, 'Na mazanie nemáš oprávnenie'); return; }
   if (kind === 'proj') {
     const typ = (after || before).typ === 'cp' ? 'cp' : 'zk';
+    if (before && !mkOk(u, before)) fail(403, 'Na túto časť nemáš prístup');
     if (!u.can(typ + '.view')) fail(403, 'Na túto časť nemáš prístup');
     if (!before) { if (!u.can(typ + '.create')) fail(403, typ === 'cp' ? 'Na zakladanie CP nemáš oprávnenie' : 'Na zakladanie projektov nemáš oprávnenie'); return; }
     const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
@@ -139,9 +140,11 @@ function stampLog(u, before, after) {
   return after;
 }
 // čo smie používateľ vidieť
+const mkOf = d => (d && d.mk === 'hu') ? 'hu' : 'sk';
+const mkOk = (u, d) => u.admin || u.market === 'all' || mkOf(d) === u.market;
 function visible(u, kind, data) {
   if (u.admin || kind !== 'proj' || !data) return true;
-  return u.can(data.typ === 'cp' ? 'cp.view' : 'zk.view');
+  return mkOk(u, data) && u.can(data.typ === 'cp' ? 'cp.view' : 'zk.view');
 }
 function strip(u, kind, data) {   // bez práva na výpočty nevidí výpočty
   if (u.admin || kind !== 'proj' || !data || u.can('calc.view')) return data;
@@ -199,7 +202,7 @@ async function route(req, env, url) {
     const salt = rnd(16); await env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=? WHERE login=?').bind(await pinHash(pw, salt), salt, u.login).run();
     await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(u.login, u.th).run(); await audit(env, u.login, null, 'password_set'); return json({ ok: true });
   }
-  if (p === '/api/me') return json({ login: u.login, username: u.username, lang: u.lang, name: u.name, photo: u.photo, role: u.role, roleName: ROLE_N[u.role] || u.role, admin: u.admin, perms: [...u.perms], mustChange: u.mustChange, ws: u.admin ? ['tectum', 'private'] : ['tectum'], permList: PERMS });
+  if (p === '/api/me') return json({ login: u.login, username: u.username, lang: u.lang, market: u.market, name: u.name, photo: u.photo, role: u.role, roleName: ROLE_N[u.role] || u.role, admin: u.admin, perms: [...u.perms], mustChange: u.mustChange, ws: u.admin ? ['tectum', 'private'] : ['tectum'], permList: PERMS });
   if (p === '/api/me/lang' && m === 'POST') { const b = await body(); await env.DB.prepare('UPDATE users SET lang=? WHERE login=?').bind(b.lang === 'hu' ? 'hu' : 'sk', u.login).run(); return json({ ok: true }); }
   if (u.mustChange) fail(403, 'Najprv si nastav vlastné heslo');
   if (p === '/api/people') { const rs = await env.DB.prepare('SELECT login,name,role,photo FROM users WHERE active=1 ORDER BY name').all(); return json({ people: rs.results.map(r => ({ ...r, roleName: ROLE_N[r.role] || r.role })) }); }
@@ -221,7 +224,7 @@ async function route(req, env, url) {
     const id = mi[1]; const cur = await env.DB.prepare('SELECT * FROM items WHERE id=?').bind(id).first();
     if (m === 'DELETE') {
       if (!cur || cur.deleted) return json({ ok: true });
-      checkWrite(u, cur.ws, cur.kind, JSON.parse(cur.data), null, true);
+      { const bd = JSON.parse(cur.data); if (cur.kind === 'proj' && !mkOk(u, bd)) fail(403, 'Na túto časť nemáš prístup'); checkWrite(u, cur.ws, cur.kind, bd, null, true); }
       await env.DB.prepare('UPDATE items SET deleted=1, version=version+1, updated_at=?, updated_by=? WHERE id=?').bind(iso(), u.login, id).run();
       await audit(env, u.login, id, 'delete', cur.kind); return json({ ok: true });
     }
@@ -232,6 +235,7 @@ async function route(req, env, url) {
     if (cur && b.v != null && Number(b.v) !== cur.version) return json({ conflict: true, item: { id, v: cur.version, at: cur.updated_at, by: cur.updated_by, data: strip(u, cur.kind, before) } }, 409);
     // kto nevidí výpočty, nemôže ich ani prepísať – doplníme ich zo servera
     let next = b.data; if (before && kind === 'proj' && !u.admin && !u.can('calc.view') && before.calcs) next = { ...next, calcs: before.calcs };
+    if (kind === 'proj' && !u.admin && u.market !== 'all') { next = { ...next }; if (!before) next.mk = u.market; else if ('mk' in before) next.mk = before.mk; else delete next.mk; }
     checkWrite(u, ws, kind, before, next, false);
     const data = stampLog(u, before, next), at = iso();
     if (cur) await env.DB.prepare('UPDATE items SET data=?, version=version+1, updated_at=?, updated_by=?, deleted=0 WHERE id=?').bind(JSON.stringify(data), at, u.login, id).run();
@@ -278,8 +282,8 @@ async function route(req, env, url) {
   if (p.startsWith('/api/users')) {
     if (!u.admin) fail(403, 'Len pre administrátora');
     if (p === '/api/users' && m === 'GET') {
-      const rs = await env.DB.prepare('SELECT login,username,lang,name,role,perms,pin_enc,must_change,active,locked_until,created_at,last_login,photo FROM users ORDER BY name').all();
-      const users = []; for (const r of rs.results) users.push({ login: r.login, username: r.username || null, lang: r.lang === 'hu' ? 'hu' : 'sk', name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login, photo: r.photo || null });
+      const rs = await env.DB.prepare('SELECT login,username,lang,market,name,role,perms,pin_enc,must_change,active,locked_until,created_at,last_login,photo FROM users ORDER BY name').all();
+      const users = []; for (const r of rs.results) users.push({ login: r.login, username: r.username || null, lang: r.lang === 'hu' ? 'hu' : 'sk', market: ['sk', 'hu', 'all'].includes(r.market) ? r.market : 'sk', name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login, photo: r.photo || null });
       return json({ users, perms: PERMS, presets: PRESET, roles: ROLE_N });
     }
     const mu = p.match(/^\/api\/users\/([a-z]{1,6})$/); if (!mu) fail(404, 'Neznáma adresa');
@@ -300,6 +304,7 @@ async function route(req, env, url) {
         if (b.unlock) await env.DB.prepare('UPDATE users SET failed=0, locked_until=0 WHERE login=?').bind(login).run();
         if (b.active === false || b.pin) await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(login, u.th).run(); }
       if (un) await env.DB.prepare('UPDATE users SET username=? WHERE login=?').bind(un, login).run();
+      if (b.market !== undefined) await env.DB.prepare('UPDATE users SET market=? WHERE login=?').bind(['sk', 'hu', 'all'].includes(b.market) ? b.market : 'sk', login).run();
       if (b.lang !== undefined) await env.DB.prepare('UPDATE users SET lang=? WHERE login=?').bind(b.lang === 'hu' ? 'hu' : 'sk', login).run();
       if (b.photo !== undefined) { const ph = b.photo ? String(b.photo) : null; if (ph && (!/^data:image\/(jpeg|png|webp);base64,/.test(ph) || ph.length > 80000)) fail(400, 'Fotka musí byť malý obrázok'); await env.DB.prepare('UPDATE users SET photo=? WHERE login=?').bind(ph, login).run(); }
       await audit(env, u.login, null, ex ? 'user_set' : 'user_new', login + ' ' + role); return json({ ok: true });
