@@ -94,7 +94,9 @@ const HU={
 'Najprv si nastav vlastné heslo':'Előbb állítsd be a saját jelszavadat','Neplatná cesta':'Érvénytelen útvonal','Neplatné údaje':'Érvénytelen adatok','Nesprávne prihlasovacie údaje':'Hibás bejelentkezési adatok','Priečinok sa nenašiel':'A mappa nem található',
 'Prihlás sa':'Jelentkezz be','Prihlásenie vypršalo':'A bejelentkezés lejárt','Príliš veľa pokusov. Skús to o chvíľu.':'Túl sok próbálkozás. Próbáld újra kicsit később.','Súbory Excel sú len pre administrátora – otvor PDF':'Az Excel-fájlok csak az adminisztrátornak érhetők el – nyisd meg a PDF-et',
 'Zadaj prihlasovacie heslo':'Add meg a jelszót','Záznam je príliš veľký':'A bejegyzés túl nagy','Záznamy na časovej osi sa dajú len pridávať':'Az idővonal bejegyzéseit csak hozzáadni lehet','Šablóny môže meniť len administrátor':'A sablonokat csak az adminisztrátor módosíthatja',
-'Vylepšenia':'Fejlesztések','Dobré ráno':'Jó reggelt','Dobrý deň':'Jó napot','Dobrý večer':'Jó estét','otvorené CP':'nyitott árajánlat','rozpracované projekty':'folyamatban lévő projekt','termíny do 7 dní':'határidő 7 napon belül','termíny do 7 dní · po termíne':'határidő 7 napon belül · lejárt','záznamy dnes':'mai bejegyzés',
+'Všetky ponuky':'Összes ajánlat','Všetky projekty':'Összes projekt','rozpracované':'folyamatban','odoslané klientovi':'elküldve az ügyfélnek','prijaté za 90 dní':'elfogadva 90 nap alatt','úspešnosť ponúk':'ajánlatok sikeressége','prijaté / rozhodnuté za 90 dní':'elfogadott / eldöntött 90 nap alatt',
+'Prijaté ponuky bez projektu':'Elfogadott ajánlatok projekt nélkül','Klient ponuku prijal, ale ešte nemá zákazkové číslo.':'Az ügyfél elfogadta az ajánlatot, de még nincs megrendelésszáma.','Vytvoriť projekt':'Projekt létrehozása',
+'Otvorené ponuky':'Nyitott ajánlatok','Čaká / vek':'Vár / kor','bez termínu':'nincs határidő','po termíne':'lejárt','termín do 7 dní':'határidő 7 napon belül','bez pohybu 14+ dní':'14+ napja nincs változás','bez pohybu':'nincs változás','Ďalej:':'Következő:','Vylepšenia':'Fejlesztések','Dobré ráno':'Jó reggelt','Dobrý deň':'Jó napot','Dobrý večer':'Jó estét','otvorené CP':'nyitott árajánlat','rozpracované projekty':'folyamatban lévő projekt','termíny do 7 dní':'határidő 7 napon belül','termíny do 7 dní · po termíne':'határidő 7 napon belül · lejárt','záznamy dnes':'mai bejegyzés',
 'Pokračuj, kde si skončil':'Folytasd, ahol abbahagytad','tvoje CP a projekty':'a te árajánlataid és projektjeid','naposledy upravované':'legutóbb módosított','Čakajú na odpoveď klienta':'Ügyfél válaszára vár','Žiadne otvorené cenové ponuky.':'Nincs nyitott árajánlat.',
 'Projekty podľa fázy':'Projektek fázisok szerint','Žiadne rozpracované projekty.':'Nincs folyamatban lévő projekt.','Termíny':'Határidők','najbližšie 3 týždne':'a következő 3 hét','Na najbližšie 3 týždne nie je žiadny termín.':'A következő 3 hétben nincs határidő.',
 'po termíne':'lejárt','dnes':'ma','včera':'tegnap','o':'még','d':'nap','deň':'nap','dni':'nap','dní':'nap','Posledné zmeny':'Legutóbbi változások','celý tím':'az egész csapat',
@@ -104,6 +106,7 @@ const HU={
 };
 // vzory (text s číslami a názvami)
 const RX=[
+[/^priemerne čakajú (\d+) (deň|dni|dní)$/,'átlagosan $1 napja várnak'],[/^zamietnuté (\d+)$/,'elutasítva $1'],[/^bez termínu (\d+)$/,'határidő nélkül $1'],[/^Zobraziť všetkých (\d+)$/,'Mind a(z) $1 megjelenítése'],
 [/^dnes (\d\d:\d\d)$/,'ma $1'],[/^pred (\d+) dňami$/,'$1 napja'],[/^\+ (\d+) ďalšie$/,'+ $1 további'],[/^(\d+) rozpracovaných$/,'$1 folyamatban'],
 [/^(\d+) nové · (\d+) v riešení · (\d+) vyriešené$/,'$1 új · $2 folyamatban · $3 megoldva'],[/^TECTUM NOVUM · (.+)$/,(m,a)=>'TECTUM NOVUM · '+tr(a)],
 [/^(\d+) z (\d+)$/,'$1 / $2'],
