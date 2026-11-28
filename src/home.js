@@ -150,7 +150,7 @@ window.vNews=function(){const D=U()?data():{feed:[],dl:[],t:todayS(),zks:[],cps:
     ${top?post(top,login,seen,true):''}
     ${rest.length?`<div class="nwlist">${rest.map(n=>post(n,login,seen,false)).join('')}</div>`:''}
     ${!N.length?`<div class="hp nwempty"><b>Zatiaľ žiadne oznamy</b><span>Tu sa budú zobrazovať novinky, oznamy a dôležité informácie pre celú firmu.</span></div>`:''}
-   </div><div class="hcol">${wNumbers(D)}${wApp()}${wTeam()}</div></div></div>`};
+   </div><div class="hcol">${wApp()}${wTeam()}</div></div></div>`};
 function badge(){const b=document.querySelector('#nav [data-v=uvod]');if(!b)return;let e=b.querySelector('.spbadge');if(!e){e=document.createElement('em');e.className='spbadge';b.appendChild(e)}
   const seen=seenAt(),login=me()?me().login:'';const n=seen?list('news').filter(x=>String(x.at||'')>seen&&x.by!==login).length:0;e.textContent=n?n:''}
 setInterval(()=>{if(window.AUTH&&AUTH.ok&&typeof list==='function')badge()},5000);
