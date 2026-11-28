@@ -443,6 +443,21 @@ async function fsRoute(req, env, url, u, body) {
   if (p === '/api/fs/list' && m === 'GET') { await fsAllowed(env, u, path, false);
     const r = await graph(env, `${me}/root:/${full(path)}:/children?$select=id,name,size,lastModifiedDateTime,folder,file,webUrl&$top=500`); if (r.status === 404) return json({ items: null }); if (!r.ok) fail(502, 'OneDrive ' + r.status);
     return json({ items: (await r.json()).value.filter(it => u.admin || !(it.file && XL.test(it.name))).map(pick) }); }
+  // správca: hľadanie priečinkov v OneDrive (napr. 25ZK) – vracia cesty voči koreňu Tectumu
+  if (p === '/api/fs/search' && m === 'GET') { if (!u.admin) fail(403, 'Len pre správcu');
+    const q = String(url.searchParams.get('q') || '').replace(/'/g, "''").slice(0, 60); if (q.length < 2) fail(400, 'Zadaj hľadaný text');
+    const out = []; let next = `${me}/root:/${full(path)}:/search(q='${encodeURIComponent(q)}')?$select=id,name,folder,parentReference,createdDateTime,lastModifiedDateTime&$top=200`; const R = ROOT_DIR(env);
+    for (let k = 0; k < 8 && next; k++) { const r = await graph(env, next.replace('https://graph.microsoft.com/v1.0', '')); if (!r.ok) fail(502, 'OneDrive ' + r.status); const j = await r.json();
+      for (const it of j.value || []) { if (!it.folder) continue; let pp = decodeURIComponent(String((it.parentReference || {}).path || '')); const i = pp.indexOf(':/'); pp = i >= 0 ? pp.slice(i + 2) : '';
+        const rel = pp === R ? '' : pp.startsWith(R + '/') ? pp.slice(R.length + 1) : null; if (rel === null) continue; out.push({ name: it.name, path: (rel ? rel + '/' : '') + it.name, created: it.createdDateTime, modified: it.lastModifiedDateTime }); }
+      next = j['@odata.nextLink'] || ''; }
+    return json({ items: out }); }
+  // správca: kópia súboru / priečinka do iného priečinka (OneDrive kopíruje na pozadí, originál ostáva)
+  if (p === '/api/fs/copy' && m === 'POST') { if (!u.admin) fail(403, 'Len pre správcu'); const b = await body(); const from = cleanPath(b.from), to = cleanPath(b.toDir);
+    const [a, d] = await Promise.all([graph(env, `${me}/root:/${full(from)}?$select=id,name`), graph(env, `${me}/root:/${full(to)}?$select=id,parentReference`)]); if (!a.ok || !d.ok) fail(404, 'Priečinok sa nenašiel');
+    const A = await a.json(), D = await d.json();
+    const r = await graph(env, `${me}/items/${A.id}/copy?@microsoft.graph.conflictBehavior=rename`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parentReference: { driveId: (D.parentReference || {}).driveId, id: D.id }, name: b.name || A.name }) });
+    if (!r.ok && r.status !== 202) fail(502, 'Kopírovanie zlyhalo (' + r.status + ')'); return json({ ok: true }); }
   if (p === '/api/fs/item' && m === 'GET') { await fsAllowed(env, u, path, false);
     const r = await graph(env, `${me}/root:/${full(path)}?$select=id,name,size,lastModifiedDateTime,folder,file,webUrl,webDavUrl`); if (r.status === 404) return json({ item: null }); if (!r.ok) fail(502, 'OneDrive ' + r.status);
     return json({ item: pick(await r.json()) }); }

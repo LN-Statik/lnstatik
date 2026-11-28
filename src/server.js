@@ -187,7 +187,7 @@ async function bigUp(p,file,onp){const id=onp?0:PROG.start('Nahrávam '+(file.na
       if(j.done)item=j.item}
     return item||{}}finally{if(id)PROG.done(id)}}
 AUTH.rename=async(p,name)=>{const j=await apiJ('/fs/rename'+q(p),{method:'POST',json:{name}});return j.item};
-AUTH.move=async(from,toDir)=>apiJ('/fs/move',{method:'POST',json:{from,toDir}});
+AUTH.move=async(from,toDir)=>apiJ('/fs/move',{method:'POST',json:{from,toDir}});AUTH.copy=async(from,toDir)=>apiJ('/fs/copy',{method:'POST',json:{from,toDir}});AUTH.search=async(q,p)=>{const j=await apiJ('/fs/search?q='+encodeURIComponent(q)+'&path='+encodeURIComponent(p||''));return j.items||[]};
 AUTH.remove=async p=>apiJ('/fs/item'+q(p),{method:'DELETE'});
 AUTH.download=async(p,pdf,label)=>{const id=PROG.start(label||'Načítavam '+String(p).split('/').pop(),true);try{const r=await api('/fs/file'+q(p)+(pdf?'&format=pdf':''));if(!r.ok)throw new Error('Súbor sa nepodarilo otvoriť');
   const tot=+r.headers.get('Content-Length')||0;if(!r.body||!tot){PROG.set(id,.6);const b=await r.blob();return b}

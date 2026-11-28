@@ -158,7 +158,7 @@ function vList(){
   return `<div class="pj pv">
   <header class="pvh"><div class="pvt"><h1>Projekty</h1><span class="pvc">${shown.length===all.length?all.length:shown.length+' z '+all.length}</span></div>
    <div class="pva"><label class="pvq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="pjq" type="search" placeholder="Hľadať číslo, názov, klienta…" value="${esc(S.pQ||'')}" oninput="S.pQ=this.value;const c=this.selectionStart;render();const i=document.getElementById('pjq');i.focus();i.setSelectionRange(c,c)"></label><button class="pvfbtn${S.pfOpen?' on':''}" onclick="S.pfOpen=!S.pfOpen;render()"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtre${nF?`<em>${nF}</em>`:''}</button>
-    <span class="pvbtns"><button class="btn" onclick="PJ.objOpen()">Objednávatelia</button>${can('cp.create')?`<button class="btn" onclick="PJ.newDlg('cp')">Nová CP</button>`:''}${can('zk.create')?`<button class="btn p" onclick="PJ.newDlg('zk')">Nový projekt</button>`:''}</span></div></header>
+    <span class="pvbtns">${window.AUTH&&AUTH.admin&&AUTH.srv?`<button class="btn" onclick="PJ.importDlg()" title="Načítať projekty 2025 z OneDrive">Import 2025</button>`:''}<button class="btn" onclick="PJ.objOpen()">Objednávatelia</button>${can('cp.create')?`<button class="btn" onclick="PJ.newDlg('cp')">Nová CP</button>`:''}${can('zk.create')?`<button class="btn p" onclick="PJ.newDlg('zk')">Nový projekt</button>`:''}</span></div></header>
   ${ws?`<nav class="pvws"><button class="${S.pWs!=='private'?'on':''}" onclick="S.pWs='';render()">Firemné projekty</button><button class="${S.pWs==='private'?'on':''}" onclick="S.pWs='private';render()">Moje projekty <small>len pre teba</small></button></nav>`:''}
   ${tilesHtml(all,Fl,'PJ.pick')}
   <div class="pvf${S.pfOpen?' open':''}"><div class="pvtype">${[['','Všetko'],['cp','CP'],['zk','Projekty']].map(([v,n])=>`<button class="${Fl.typ===v?'on':''}" onclick="S.pFl.typ='${v}';render()">${n}</button>`).join('')}</div><i class="pvfs"></i>
@@ -171,7 +171,7 @@ function vList(){
    <span class="pjsp"></span>${nF?`<button class="pvclr" onclick="S.pFl=null;render()">Zrušiť filtre</button>`:''}
 </div>
   ${shown.length?`<div class="pvt2"><div class="pvr pvhd"><span><button class="pvhs ${['no','no2'].includes(Fl.sort||'no')?'on':''}" onclick="S.pFl.sort='${(Fl.sort||'no')==='no'?'no2':'no'}';render()">Číslo${(Fl.sort||'no')==='no'?' ↓':Fl.sort==='no2'?' ↑':''}</button></span><span><button class="pvhs ${Fl.sort==='nm'?'on':''}" onclick="S.pFl.sort='${Fl.sort==='nm'?'no':'nm'}';render()">Názov${Fl.sort==='nm'?' A–Z':''}</button></span><span>Postup</span><span>Zástupca</span><span>Stav</span><span style="text-align:right"><button class="pvhs ${Fl.sort==='dl'?'on':''}" onclick="S.pFl.sort='${Fl.sort==='dl'?'no':'dl'}';render()">Termín${Fl.sort==='dl'?' ↑':''}</button></span></div>
-   ${shown.map(p=>{const st=stateOf(p),g=grpOf(p),lk=isCP(p)&&p.zkId?S.items[p.zkId]:null;return `<button class="pvr${lk?' pvlk':''}" onclick="S.proj='${p.id}';render();scrollTo(0,0)"><span class="pvno">${esc(p.no||'')}${myMk()==='all'&&mkOf(p)==='hu'?'<i class="pvhu">HU</i>':''}</span>
+   ${shown.map(p=>{const st=stateOf(p),g=grpOf(p),lk=isCP(p)&&p.zkId?S.items[p.zkId]:null;return `<button class="pvr${lk?' pvlk':''}" onclick="S.proj='${p.id}';render();scrollTo(0,0)"><span class="pvno">${esc(p.no||'')}${p.druh==='WW'?'<i class="pvhu pvww" title="Čierna zákazka">WW</i>':p.druh==='KR'?'<i class="pvhu pvkr" title="Predaj krytiny">KR</i>':''}${myMk()==='all'&&mkOf(p)==='hu'?'<i class="pvhu">HU</i>':''}</span>
      <span class="pvn"><b data-notr>${esc(rest(p)||'—')}</b></span>${stepBar(p)}<span class="pvrep" data-notr>${esc((p.rep||{}).name||'—')}</span>
      ${lk?`<span class="pvst pvlks" title="Táto CP je už v zákazke ${esc(lk.no||'')}"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>v zákazke <b data-notr>${esc(lk.no||'')}</b></span></span>`:`${st.n?`<span class="pvst"><i style="background:${SC[g]||'#8E9399'}"></i><span>${esc(st.n)}</span></span>`:'<span class="pvst pvdim">—</span>'}`}<span class="pvdl">${lk?'':dl(p)}</span></button>`}).join('')}</div>`
    :`<div class="pvempty">${all.length?'Nič sa nenašlo. Skús zmeniť filtre.':'Zatiaľ tu nič nie je. Začni tlačidlom <b>Nová CP</b>.'}</div>`}
@@ -454,7 +454,7 @@ function objEdit(id){const o=id?{...S.items[id]}:{name:'',st:false,phone:'',emai
   const f=document.getElementById('obf');f.onsubmit=ev=>{ev.preventDefault();const name=f.name.value.trim();if(!name)return;const dup=findObj(name);if(dup&&dup.id!==id){toast('Objednávateľ '+dup.name+' už existuje');return}
     const d={...o,kind:'objed',name,st:f.st.checked,phone:f.phone.value.trim(),email:f.email.value.trim(),note:f.note.value.trim()};delete d.id;save(id||'ob_'+uid(),d);toast('Uložené');objOpen()}}
 function objDel(id){const o=S.items[id];modal(`<h2>Zmazať objednávateľa?</h2><p><b data-notr>${esc(o.name)}</b> sa odstráni z databázy objednávateľov. Cenové ponuky a projekty ostanú bez zmeny.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="PJ.objEdit('${id}')">Zrušiť</button><button class="btn p pjred" onclick="del('${id}');PJ.objOpen()">Zmazať</button></div></div>`)}
-const PJ=window.PJ={pick,hpick,board,wf,wfStart,objOpen,objStar,objEdit,objDel,util:{stateOf,phasesOf,isCP,fname,mkOf,tplOf,wfOf,grpOf,WF},newDlg,moveCp,assignCp,toProject,phase,done,calcRen,calcDel,cardAdd,cardNew,cardEdit,cardDel,cardTplSave,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
+const PJ=window.PJ={importDlg,pick,hpick,board,wf,wfStart,objOpen,objStar,objEdit,objDel,util:{stateOf,phasesOf,isCP,fname,mkOf,tplOf,wfOf,grpOf,WF},newDlg,moveCp,assignCp,toProject,phase,done,calcRen,calcDel,cardAdd,cardNew,cardEdit,cardDel,cardTplSave,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
   drop(ev,id){ev.preventDefault();ev.currentTarget.classList.remove('drag');upload(id,ev.dataTransfer.files)},
   tReset(){TE=null},
   trSave(){const o={...(tset().trans||{})};document.querySelectorAll('#trg input').forEach(i=>{const k=i.dataset.sk,v=i.value.trim();if(v)o[k]=v;else delete o[k]});saveT({trans:o});toast('Preklady sú uložené')},
@@ -502,16 +502,44 @@ const ARCH25=[
  ['25ZK040','25ZK040_RD-Pavol_Komárno','RD Pavol','Pavol','Komárno','SK','RD','N','2026-02-01','2026-02-22','Spojovací materiál – detaily a výpis pre sklad (SP).'],
  ['25ZK085','25ZK085_SK_RD_Šindler -Nitra','RD Šindler – letný dom','Šindler','Nitra – Krškany','SK','RD','N','2025-06-17','2025-07-14','CP → objednávka KR+OS, návrh krovu odsúhlasený, preberací protokol.'],
  ['240301','240301_Čecho_OM_Plot Dúbravka','Oporný múr – plot Dúbravka','Čecho','Bratislava – Dúbravka','SK','OM','R','2025-03-01','2026-03-31','Sanácia oporného múru (JV) – výkresy.']];
-let ARCH_DONE=false;
-function importArch25(){if(ARCH_DONE||!(window.AUTH&&AUTH.srv&&AUTH.admin)||(AUTH.view))return;ARCH_DONE=true;
-  const T=tpls().find(t=>kindOf(t)==='zk')||DEF_TPL,P=phasesOf({tpl:T.id})||T.phases||DEF_PH,me=(window.PEOPLE||{})[(AUTH.me||{}).login]||AUTH.me;let n=0;
-  ARCH25.forEach(([no,dir,title,client,place,kr,typ,ch,from,to,note])=>{const id='arch25-'+no.toLowerCase().replace(/[^a-z0-9]/g,'');if(S.items[id]||projs().some(p=>p.no===no))return;
-    const done={};P.forEach(ph=>{done[ph.id]={};(ph.out||[]).forEach((o,k)=>done[ph.id][k]=true)});
-    save(id,{kind:'proj',mk:kr==='HU'?'hu':'sk',typ:'zk',no,title,client,place,parts:{'Krajina':kr,'Typ stavby':typ,'Charakter':ch,'Objednávateľ':client,'Mesto':place,'Názov':title},
-      status:'odovzdana',phase:P[P.length-1].id,done,created:from,doneAt:to,arch:2025,tpl:T.id,folder:AB+dir,calcDir:T.calc||'',rep:repFrom(me),des:me?[me.name||me.login]:[],cpIds:[],calcs:[],zl:{},
-      log:[{id:uid(),k:'pozn',d:from+'T08:00',t:'Projekt založený'},{id:uid(),k:'pozn',d:to+'T16:00',t:note},{id:uid(),k:'stav',d:nowLocal(),t:'Prenesené z archívu 2025 (priečinok '+dir+')'}]});n++});
-  if(n)toast('Archív 2025: prenesených '+n+' projektov')}
-window.vProjects=function(){setTimeout(importArch25,600);if(S.srvPage&&window.KONTA){const h=KONTA.view();if(h)return h}if(S.pTpl)return vTpl();if(S.proj&&S.items[S.proj])return vDetail(S.proj);S.proj=null;return vList()};
+// Import: všetky projekty roku 2025 (ZK = zákazka, WW = čierna zákazka, KR = predaj krytiny; XX sa ignoruje) + známe priečinky archívu.
+// Pre každý sa založí projekt Tectumu a priečinok v 1_Projekty podľa šablóny; obsah starého priečinka sa SKOPÍRUJE do zodpovedajúcich podpriečinkov (originál ostáva).
+const DRUH={ZK:'Zákazka',WW:'Čierna zákazka',KR:'Predaj krytiny'};
+const TYPS=PRE.typ.opts.map(x=>x[0]),KRS=['SK','CZ','AT','HU','PL','DE','CH'];
+function parseDir(name){const m=name.match(/^(\d{2}(?:ZK|WW|KR|XX)\d{2,4}|\d{4}[-_]\d{3}|\d{6})[\s_\-]*(.*)$/i);if(!m)return null;let no=m[1].toUpperCase().replace('_','-'),rest=m[2];
+  const dr=(no.match(/^\d{2}(ZK|WW|KR|XX)/)||[])[1]||'';const tk=rest.split('_').map(x=>x.trim()).filter(Boolean);let kr='',typ='';
+  const rest2=[];tk.forEach(t=>{const u=t.toUpperCase();if(!kr&&KRS.includes(u))kr=u;else if(!typ&&TYPS.includes(u))typ=u;else rest2.push(t)});
+  let client='',place='';const j=rest2.join('_'),dm=rest2.length===1&&rest2[0].match(/^(.*?)\s*[-–]\s*([^-–]+)$/);
+  if(dm){client=dm[1].trim();place=dm[2].trim()}else if(rest2.length>=2){client=rest2[0].replace(/\s*[-–]\s*$/,'');place=rest2[1].replace(/^\s*[-–]\s*/,'')}else client=rest2[0]||'';const txt=rest2.join(' ').replace(/\s+/g,' ').trim();
+  return {no,dr,kr,typ,client,place,title:txt.replace(/\s*[-–]\s*/g,' – ')||no}}
+const SUBMAP=[[/podklad|^\d*[\s._]*aa\b|architekt/i,/podklad/i],[/\bcp\b|ponuk|^\d*[\s._]*n[áa]vrh/i,/cp|ponuk/i],[/[úu]čto|ucto|fakt|objedn/i,/[úu]čto|ucto/i],[/statik|posud|scia|psp|za[ťt]a[žz]|\brp\b|_rp|v[ýy]po[čc]|geo5|model|revízia|revizia|st pozn/i,/statik/i],[/v[ýy]rob/i,/v[ýy]rob/i],[/odovzd/i,/odovzd/i],[/fotk/i,/fotk/i]];
+function subFor(T,nm){const tree=(T.tree||[]).map(n=>n.n);for(const [src,dst] of SUBMAP)if(src.test(nm.replace(/^[\d._\s]+/,''))||src.test(nm)){const t=tree.find(x=>dst.test(x));if(t)return t}return ''}
+async function importArch(log){const T=tpls().find(t=>kindOf(t)==='zk')||DEF_TPL,P=phasesOf({tpl:T.id}),me=(window.PEOPLE||{})[(AUTH.me||{}).login]||AUTH.me,base=baseOf(T,'25');
+  log('Hľadám projekty 2025 v OneDrive…');const C=new Map();const add=(it,arch)=>{const d=parseDir(it.name);if(!d||d.dr==='XX'||!/^25|^24/.test(d.no))return;if(!/^25/.test(d.no)&&!arch)return;const o=C.get(d.no);if(!o||(/1_Projekty/.test(o.path)&&!/1_Projekty/.test(it.path)&&false))C.set(d.no,{...d,...it,arch:!!arch})};
+  try{(await AUTH.listDir(AB.slice(0,-1))||[]).filter(x=>x.folder).forEach(x=>add({name:x.name,path:AB+x.name,modified:x.lastModifiedDateTime},true))}catch(e){log('Archív 2025: '+e.message)}
+  for(const q of ['25ZK','25WW','25KR']){try{(await AUTH.search(q)).forEach(it=>{if(it.path.split('/').length>4)return;add(it,/arch[íi]v/i.test(it.path))})}catch(e){log('Hľadanie '+q+': '+e.message)}}
+  const L=[...C.values()].sort((a,b)=>a.no.localeCompare(b.no,'sk',{numeric:true}));log('Nájdené: '+L.length+' projektov ('+Object.keys(DRUH).map(k=>k+' '+L.filter(x=>x.dr===k).length).join(', ')+', ostatné '+L.filter(x=>!x.dr).length+')');
+  let n=0,cp=0;for(const d of L){const id='arch25-'+d.no.toLowerCase().replace(/[^a-z0-9]/g,'');const ex=S.items[id]||projs().find(p=>p.no===d.no&&p.arch);
+    if(projs().some(p=>p.no===d.no&&!p.arch&&p.id!==id)){log(d.no+' – už je v Tectume, preskakujem');continue}
+    const k=ARCH25.find(x=>x[0]===d.no);const inP=/^1_Projekty\//.test(d.path);const fname=safe(d.name);const target=inP?d.path:base+'/'+fname;
+    const done={};P.forEach(ph=>{done[ph.id]={};(ph.out||[]).forEach((o,i)=>done[ph.id][i]=true)});
+    const created=k?k[8]:String(d.created||d.modified||'2025-01-01').slice(0,10),to=k?k[9]:String(d.modified||'').slice(0,10);
+    const o={...(ex||{}),kind:'proj',mk:(k?k[5]:d.kr)==='HU'?'hu':'sk',typ:'zk',no:d.no,title:k?k[2]:d.title,client:k?k[3]:d.client,place:k?k[4]:d.place,druh:d.dr||'',
+      parts:{'Krajina':k?k[5]:d.kr,'Typ stavby':k?k[6]:d.typ,'Charakter':k?k[7]:'','Objednávateľ':k?k[3]:d.client,'Mesto':k?k[4]:d.place,'Názov':k?k[2]:d.title,'Druh':DRUH[d.dr]||''},
+      status:d.arch?'odovzdana':(ex&&ex.status)||'rozprac',phase:d.arch?P[P.length-1].id:(ex&&ex.phase)||P[0].id,done:d.arch?done:(ex&&ex.done)||{},created,doneAt:d.arch?to:'',arch:d.arch?2025:0,tpl:T.id,folder:target,archFolder:d.arch?d.path:'',calcDir:T.calc||'',
+      rep:(ex&&ex.rep)||repFrom(me),des:(ex&&ex.des)||(me?[me.name||me.login]:[]),cpIds:(ex&&ex.cpIds)||[],calcs:(ex&&ex.calcs)||[],zl:(ex&&ex.zl)||{},
+      log:(ex&&ex.log&&ex.log.length)?ex.log:[{id:uid(),k:'pozn',d:created+'T08:00',t:(DRUH[d.dr]||'Projekt')+' založená'},...(k?[{id:uid(),k:'pozn',d:(to||created)+'T16:00',t:k[10]}]:[])]};
+    if(d.arch&&!(ex&&ex.copied)){log(d.no+' – priečinok '+target+' a kópia podkladov…');try{await AUTH.mkdir(target);await mkTree(target,T.tree);const ch=await AUTH.listDir(d.path)||[];
+        for(const c of ch){if(/^desktop\.ini$/i.test(c.name))continue;const sub=c.folder?subFor(T,c.name):'';
+          if(sub){const in2=await AUTH.listDir(d.path+'/'+c.name)||[];for(const g of in2){await AUTH.copy(d.path+'/'+c.name+'/'+g.name,target+'/'+sub);cp++}}
+          else{await AUTH.copy(d.path+'/'+c.name,target);cp++}}
+        o.copied=1;o.log=[...o.log,{id:uid(),k:'stav',d:nowLocal(),t:'Prenesené z archívu 2025 – podklady skopírované z '+d.path+' do priečinkov šablóny'}]}catch(e){log(d.no+' – chyba: '+e.message);o.log=[...o.log,{id:uid(),k:'pozn',d:nowLocal(),t:'Kopírovanie z archívu zlyhalo: '+e.message}]}}
+    save(ex?ex.id||id:id,o);n++;log(d.no+' ✓ '+(DRUH[d.dr]||'')+' '+(o.title||''))}
+  log('Hotovo: '+n+' projektov, '+cp+' kópií spustených (OneDrive dokopíruje veľké súbory na pozadí).');toast('Archív 2025 je v Tectume');render()}
+function importDlg(){if(!(window.AUTH&&AUTH.admin)){toast('Len pre správcu');return}modal(`<h2>Projekty 2025 → Tectum</h2><p class="dim">Nájde všetky projekty roku 2025 (ZK zákazka, WW čierna zákazka, KR predaj krytiny; XX sa vynechá) aj priečinky v 5_Archív/2025 Projekty, založí ich v Tectume a vytvorí im priečinky v 1_Projekty podľa šablóny. Podklady z archívu sa skopírujú – originály ostanú nedotknuté.</p>
+  <pre id="pjimp" style="max-height:46vh;overflow:auto;font-size:12.5px;background:var(--hover);padding:10px;border-radius:9px;white-space:pre-wrap">Pripravené.</pre><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zavrieť</button><button class="btn p" id="pjimpgo">Spustiť</button></div></div>`);
+  const el=document.getElementById('pjimp'),go=document.getElementById('pjimpgo');go.onclick=async()=>{go.disabled=true;el.textContent='';const log=t=>{el.textContent+=t+'\n';el.scrollTop=1e9};try{await importArch(log)}catch(e){log('Chyba: '+e.message)}go.textContent='Hotovo'}}
+window.vProjects=function(){if(S.srvPage&&window.KONTA){const h=KONTA.view();if(h)return h}if(S.pTpl)return vTpl();if(S.proj&&S.items[S.proj])return vDetail(S.proj);S.proj=null;return vList()};
 const css=document.createElement('style');css.textContent=`
 .pvsub{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}.pvsub button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border:1px solid var(--line);border-radius:15px;font-size:13px;color:var(--ink2)}.pvsub button:hover{border-color:var(--muted);color:var(--ink)}.pvsub button b{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.pvsub button.on{background:var(--ink);border-color:var(--ink);color:var(--surface);font-weight:600}.pvsub button.on b{color:inherit;opacity:.7}
 .pbx2{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}.pbl{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
@@ -661,7 +689,7 @@ const css=document.createElement('style');css.textContent=`
 .pvr:first-child{border-top:0}.pvr:not(.pvhd):hover{background:var(--hover)}
 .pvhd{cursor:default;min-height:36px;font-size:12px;color:var(--muted);font-weight:550;background:var(--line2)}
 .pvno{font-variant-numeric:tabular-nums;font-weight:600;font-size:13.5px;letter-spacing:.01em;display:flex;align-items:center;gap:6px}
-.pvhu{font-style:normal;font-size:10px;font-weight:700;color:#4FB57F;border:1px solid rgba(79,181,127,.45);border-radius:4px;padding:0 4px}
+.pvhu{font-style:normal;font-size:10px;font-weight:700;color:#4FB57F;border:1px solid rgba(79,181,127,.45);border-radius:4px;padding:0 4px}.pvhu+.pvhu{margin-left:4px}.pvww{color:#C9A227;border-color:rgba(201,162,39,.5)}.pvkr{color:#6FA0D8;border-color:rgba(111,160,216,.5)}
 .pvn{min-width:0}.pvn b{display:block;font-size:14px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pvn small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .pvrep{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pvst{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);min-width:0}.pvst i{width:7px;height:7px;border-radius:50%;flex:none}.pvst span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
