@@ -46,10 +46,10 @@ function logoutLocal(){TOK=null;try{localStorage.removeItem('lns_tok')}catch(e){
 
 // ---------- prihlasovacia obrazovka ----------
 AUTH.loginHTML=function(){
-  if(AUTH.me&&AUTH.me.mustChange)return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.png" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.png" alt="">
+  if(AUTH.me&&AUTH.me.mustChange)return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.png?v=2" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.png?v=2" alt="">
     <h1>Vitaj, ${esc(AUTH.me.name||AUTH.me.login)}</h1><p>Nastav si vlastný štvormiestny PIN. Odteraz sa budeš prihlasovať ako <b>${esc(AUTH.me.login)}</b> + PIN.</p>
     <form onsubmit="event.preventDefault();SRV.setPin(this)"><input name="p" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="nový PIN (4 číslice)" required><input name="p2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="zopakuj PIN" required><button>Uložiť PIN</button></form><p class="lge" id="lge"></p>${sign()}</div>`;
-  return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.png" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.png" alt="">
+  return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.png?v=2" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.png?v=2" alt="">
     <form onsubmit="event.preventDefault();SRV.login(this)"><input name="l" type="password" autocomplete="current-password" placeholder="Prihlasovacie heslo" aria-label="Prihlasovacie heslo" required autofocus><button>Prihlásiť sa</button></form>
     <p class="lgh">Iniciály a tvoj PIN spolu, napr. <b>ab1234</b></p><p class="lge" id="lge"></p>${sign()}</div>`};
 function sign(){return `<div class="lgs"><img src="icons/icon-192.png" alt=""><span>Aplikáciu vyhotovil<br><b>LN Statika – Bc. Ladislav Nagy</b></span></div>`}

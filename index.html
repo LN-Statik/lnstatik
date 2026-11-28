@@ -577,7 +577,7 @@ html.dark .ctgi i{background:var(--surface);border-color:#4A4E55}html.dark .ctgi
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="src/server.js?v=9f234665"></script>
+<script src="src/server.js?v=f2d2f4a7"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="config.js"></script>
 <script>/* LNStatik – úložisko v OneDrive (Microsoft Graph) namiesto claude.ai.
@@ -774,7 +774,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 </script>
 <script src="src/ui.js?v=96aaf3c4" defer></script>
 <script src="src/konta.js?v=56f3dabe" defer></script>
-<script src="src/projekty.js?v=34c82db9" defer></script>
+<script src="src/projekty.js?v=f5bea267" defer></script>
 <script src="src/xlcalc.js?v=acf2f19b" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
@@ -844,7 +844,7 @@ const sig=(size,color,ink,lcol)=>`<span style="display:inline-flex;align-items:c
 function logoSVG(front,back,knock){
   return `<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M34 76 L66 8 L98 76" fill="none" stroke="${back}" stroke-width="8.5" stroke-linejoin="miter" stroke-miterlimit="10"/><path d="M8 76 L40 18 L72 76" fill="none" stroke="${knock}" stroke-width="18.7" stroke-linejoin="miter" stroke-miterlimit="10"/><path d="M8 76 L40 18 L72 76" fill="none" stroke="${front}" stroke-width="8.5" stroke-linejoin="miter" stroke-miterlimit="10"/></svg>`;
 }
-function drawBrand(){if(window.AUTH&&AUTH.srv){const b=$('#brand');if(!b.querySelector('.tbrand'))b.innerHTML='<span class="tbrand"><img class="lt" src="vendor/brand/tectum.png" alt="TECTUM NOVUM"><img class="dk" src="vendor/brand/tectum-dark.png" alt=""></span>';return}$('#brand').innerHTML=sig(12,'#8B8B94','#17171A','#A8A8B0')}
+function drawBrand(){if(window.AUTH&&AUTH.srv){const b=$('#brand');if(!b.querySelector('.tbrand'))b.innerHTML='<span class="tbrand"><img class="lt" src="vendor/brand/tectum.png?v=2" alt="TECTUM NOVUM"><img class="dk" src="vendor/brand/tectum-dark.png?v=2" alt=""></span>';return}$('#brand').innerHTML=sig(12,'#8B8B94','#17171A','#A8A8B0')}
 
 // ===== imported data (from Excel) =====
 const SIGN='';
