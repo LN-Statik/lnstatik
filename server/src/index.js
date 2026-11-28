@@ -199,6 +199,14 @@ async function route(req, env, url) {
     const u = await env.DB.prepare('SELECT * FROM users WHERE login=?').bind(login).first();
     if (!u || !u.active) { await sha(rnd(8)); fail(401, 'Nesprávne prihlasovacie údaje'); }
     if (u.locked_until > now()) fail(429, `Príliš veľa nesprávnych pokusov. Skús to o ${Math.ceil((u.locked_until - now()) / 60000)} min.`);
+    // prvé prihlásenie (alebo po resete): čo zadá, bude jeho heslo – po potvrdení druhým zadaním
+    if (b.pin && !u.pin_hash && !u.pw_hash) {
+      if (!okPw(pin)) fail(400, PW_MSG);
+      if (b.confirm === undefined) return json({ needConfirm: true });
+      if (String(b.confirm) !== pin) fail(400, 'Heslá sa nezhodujú');
+      await setPin(env, login, pin, false); await audit(env, login, null, 'pw_first');
+      return json({ token: await newSession(env, login, req.headers.get('User-Agent')), mustChange: false });
+    }
     const pwOk = u.pw_hash && b.pin && await pinHash(pin, u.pw_salt) === u.pw_hash;
     if (!pwOk && (!okPin(pin) || !u.pin_hash || await pinHash(pin, u.pin_salt) !== u.pin_hash)) {
       const f = u.failed + 1; await env.DB.prepare('UPDATE users SET failed=?, locked_until=? WHERE login=?').bind(f >= MAX_FAIL ? 0 : f, f >= MAX_FAIL ? now() + LOCK_MIN * 60e3 : 0, login).run();
@@ -342,8 +350,8 @@ async function route(req, env, url) {
   if (p.startsWith('/api/users')) {
     if (!u.admin) fail(403, 'Len pre administrátora');
     if (p === '/api/users' && m === 'GET') {
-      const rs = await env.DB.prepare('SELECT login,username,lang,market,phone,email,about,dept,team,lead,listed,title,owner,name,role,perms,pin_enc,must_change,active,locked_until,created_at,last_login,photo FROM users ORDER BY name').all();
-      const users = []; for (const r of rs.results) users.push({ login: r.login, username: r.username || null, lang: r.lang === 'hu' ? 'hu' : 'sk', market: ['sk', 'hu', 'all'].includes(r.market) ? r.market : 'sk', phone: r.phone || '', email: r.email || '', about: r.about || '', dept: r.dept || '', team: r.team || '', lead: r.lead ? String(r.lead) : '', listed: !!r.listed, title: r.title || '', owner: !!r.owner, name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login, photo: r.photo || null });
+      const rs = await env.DB.prepare('SELECT login,username,lang,market,phone,email,about,dept,team,lead,listed,title,owner,name,role,perms,pin_enc,pin_hash,pw_hash,must_change,active,locked_until,created_at,last_login,photo FROM users ORDER BY name').all();
+      const users = []; for (const r of rs.results) users.push({ login: r.login, username: r.username || null, lang: r.lang === 'hu' ? 'hu' : 'sk', market: ['sk', 'hu', 'all'].includes(r.market) ? r.market : 'sk', phone: r.phone || '', email: r.email || '', about: r.about || '', dept: r.dept || '', team: r.team || '', lead: r.lead ? String(r.lead) : '', listed: !!r.listed, title: r.title || '', owner: !!r.owner, name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), nopw: !r.pin_hash && !r.pw_hash, mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login, photo: r.photo || null });
       const RL = await roles(env); return json({ users, perms: PERMS, presets: RL.presets, roles: RL.names });
     }
     const mu = p.match(/^\/api\/users\/([a-z]{1,6})$/); if (!mu) fail(404, 'Neznáma adresa');
@@ -361,7 +369,7 @@ async function route(req, env, url) {
       let ph; if (b.photo !== undefined) { ph = b.photo ? String(b.photo) : null; if (ph && (!/^data:image\/(jpeg|png|webp);base64,/.test(ph) || ph.length > 80000)) fail(400, 'Fotka musí byť malý obrázok'); }
       if (b.pin && !okPin(String(b.pin))) fail(400, ex ? 'Heslo musí mať aspoň 4 znaky' : 'Zadaj dočasné heslo (aspoň 4 znaky)');
       const st = [], P = (q, ...a) => st.push(env.DB.prepare(q).bind(...a));
-      if (!ex) { if (!okLogin(login)) fail(400, 'Iniciály: 1–6 písmen bez diakritiky'); if (!b.pin && b.listed) b.pin = rnd(8); if (!b.pin) fail(400, 'Zadaj dočasné heslo (aspoň 4 znaky)');
+      if (!ex) { if (!okLogin(login)) fail(400, 'Iniciály: 1–6 písmen bez diakritiky'); if (!b.pin && b.listed) b.pin = rnd(8);
         P('INSERT INTO users (login,name,role,perms,active,created_at) VALUES (?,?,?,?,?,?)', login, String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, iso()); }
       else { P('UPDATE users SET name=?, role=?, perms=?, active=? WHERE login=?', String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, login);
         if (b.unlock) P('UPDATE users SET failed=0, locked_until=0 WHERE login=?', login);
@@ -376,7 +384,8 @@ async function route(req, env, url) {
       if (b.photo !== undefined) P('UPDATE users SET photo=? WHERE login=?', ph, login);
       P('INSERT INTO audit (at, login, item, action, detail) VALUES (?,?,?,?,?)', iso(), u.login, null, ex ? 'user_set' : 'user_new', login + ' ' + role);
       await env.DB.batch(st);
-      if (b.pin) await setPin(env, login, String(b.pin), !ex || (login !== u.login && b.mustChange !== false));
+      if (b.resetPw && ex && login !== u.login) { await env.DB.prepare('UPDATE users SET pin_hash=NULL, pin_salt=NULL, pin_enc=NULL, must_change=0, failed=0, locked_until=0 WHERE login=?').bind(login).run(); await env.DB.prepare('DELETE FROM sessions WHERE login=?').bind(login).run(); await audit(env, u.login, null, 'pw_reset', login); }
+      else if (b.pin) await setPin(env, login, String(b.pin), !ex || (login !== u.login && b.mustChange !== false));
       return json({ ok: true });
     }
     if (m === 'DELETE') { if (login === u.login) fail(400, 'Sám seba nezmažeš'); await env.DB.prepare('DELETE FROM users WHERE login=?').bind(login).run(); await env.DB.prepare('DELETE FROM sessions WHERE login=?').bind(login).run(); await audit(env, u.login, null, 'user_del', login); return json({ ok: true }); }
