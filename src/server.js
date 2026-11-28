@@ -56,17 +56,20 @@ AUTH.loginHTML=function(){let LAST='';try{LAST=localStorage.getItem('lns_last')|
 // načítavanie po prihlásení a automatická aktualizácia
 const T2=t=>window.tr?tr(t):t;
 // načítavacia tabuľka s ukazovateľom – trvá vždy rovnako dlho (D), dlhšie len pri aktualizácii
-const BOOT={on:false,ready:false,upd:false,t0:0,p:0,raf:0};const D=1700;
+const BOOT={on:false,ready:false,upd:false,auth:true,t0:0,p:0,raf:0};const D=1700;
 const STEPS=[[0,'Overujem prihlásenie'],[.3,'Načítavam projekty a údaje'],[.62,'Pripravujem pracovné prostredie'],[.9,'Hotovo']];
-function bootOv(on,cancel){let o=document.getElementById('bootov');
+function bootOv(on,cancel,login){let o=document.getElementById('bootov');
   if(!on){if(cancel){BOOT.on=false;cancelAnimationFrame(BOOT.raf);if(o)o.remove();return}BOOT.ready=true;return}
-  if(BOOT.on)return;Object.assign(BOOT,{on:true,ready:false,upd:false,t0:performance.now(),p:0});
+  if(BOOT.on)return;Object.assign(BOOT,{on:true,ready:false,upd:false,auth:!login,t0:performance.now(),p:0});
   if(!o){o=document.createElement('div');o.id='bootov';(document.body||document.documentElement).appendChild(o)}
   o.className='';o.innerHTML=`<div class="bcard"><div class="blogo"><img class="lt" src="vendor/brand/tectum.svg?v=3" alt=""><img class="dk" src="vendor/brand/tectum-dark.svg?v=3" alt=""></div>
     <div class="brow"><span id="bstep">${T2(STEPS[0][1])}</span><b id="bpct">0 %</b></div><div class="bbar"><i id="bfill"></i></div><div class="bsub">LNStatik · TECTUM NOVUM</div></div>`;
   clearTimeout(bootOv.t);bootOv.t=setTimeout(()=>{BOOT.ready=true},20000);tick()}
+function bootFail(msg,done){BOOT.on=false;cancelAnimationFrame(BOOT.raf);const o=document.getElementById('bootov');if(!o){done&&done();return}
+  const st=document.getElementById('bstep'),fl=document.getElementById('bfill');if(st){st.textContent=msg;st.classList.add('berr')}if(fl)fl.classList.add('berr');const pc=document.getElementById('bpct');if(pc)pc.textContent='';
+  setTimeout(()=>{o.classList.add('out');setTimeout(()=>{if(!BOOT.on)o.remove();done&&done()},320)},1300)}
 function tick(){if(!BOOT.on)return;const now=performance.now();let goal;
-  if(BOOT.upd){goal=Math.min(1,BOOT.p+.006)}else{const lin=Math.min(1,(now-BOOT.t0)/D);const e=1-Math.pow(1-lin,2.2);goal=BOOT.ready?e:Math.min(e,.9)}
+  if(BOOT.upd){goal=Math.min(1,BOOT.p+.006)}else{const lin=Math.min(1,(now-BOOT.t0)/D);const e=1-Math.pow(1-lin,2.2);goal=BOOT.ready?e:Math.min(e,BOOT.auth?.9:.28)}
   BOOT.p+=(goal-BOOT.p)*.18;if(goal-BOOT.p<.002)BOOT.p=goal;
   const f=document.getElementById('bfill'),pc=document.getElementById('bpct'),st=document.getElementById('bstep');
   if(f)f.style.width=(BOOT.p*100).toFixed(1)+'%';if(pc)pc.textContent=Math.round(BOOT.p*100)+' %';
@@ -82,9 +85,9 @@ window.LNS_UPDATING=function(){const ov=document.getElementById('bootov');if(win
 function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs">${m}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`}
 const EN={'Nesprávne prihlasovacie údaje':'Wrong username or password','Zadaj prihlasovacie heslo':'Enter your password','Príliš veľa pokusov. Skús to o chvíľu.':'Too many attempts. Try again in a moment.'};
 const err=t=>{const e=document.getElementById('lge');if(!e)return;if(e.closest('[data-notr]')){const m=String(t).match(/(\d+) min/);t=EN[t]||(/zablokovaný|nesprávnych pokusov/.test(t)&&m?'Too many failed attempts. Try again in '+m[1]+' min.':/Failed to fetch|NetworkError/.test(t)?'Server not reachable':t)}e.textContent=t};
-SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');b.classList.add('busy');b.innerHTML='<i class="spin"></i>Signing in…';
-  try{const r=await apiJ('/auth/login',{method:'POST',json:f.u.value.trim()?{login:f.u.value.trim(),pin:f.l.value}:{login:f.l.value}});bootOv(true);TOK=r.token;try{sessionStorage.setItem('lns_tok',TOK);if(f.rm.checked&&f.u.value.trim())localStorage.setItem('lns_last',f.u.value.trim().toLowerCase());else localStorage.removeItem('lns_last')}catch(e){}await boot()}
-  catch(e){err(e.message);b.disabled=false;b.classList.remove('busy');b.textContent='Sign in';f.l.select()}};
+SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');bootOv(true,false,true);
+  try{const r=await apiJ('/auth/login',{method:'POST',json:f.u.value.trim()?{login:f.u.value.trim(),pin:f.l.value}:{login:f.l.value}});BOOT.auth=true;TOK=r.token;try{sessionStorage.setItem('lns_tok',TOK);if(f.rm.checked&&f.u.value.trim())localStorage.setItem('lns_last',f.u.value.trim().toLowerCase());else localStorage.removeItem('lns_last')}catch(e){}await boot()}
+  catch(e){err(e.message);const m=(document.getElementById('lge')||{}).textContent||e.message;bootFail(m,()=>{b.disabled=false;f.l.select()})}};
 SRV.setPin=async f=>{const v=f.p.value;if(v!==f.p2.value){err('Heslá sa nezhodujú');return}if(v.length<6||!/[a-z]/.test(v)||!/[A-Z]/.test(v)||!/\d/.test(v)){err('Heslo musí mať aspoň 6 znakov, malé a veľké písmeno a číslo');return}
   try{await apiJ('/auth/pin',{method:'POST',json:{pin:f.p.value}});await boot()}catch(e){err(e.message)}};
 AUTH.logout=async()=>{try{await api('/auth/logout',{method:'POST'})}catch(e){}logoutLocal();location.reload()};
@@ -175,11 +178,12 @@ html.dark #gate{background:var(--paper)}
 .lglang{display:flex;justify-content:center;gap:4px;margin-top:4px}.lglang button{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);padding:3px 9px;border-radius:6px}.lglang button.on{background:var(--line2);color:var(--ink)}.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:lspin .7s linear infinite;vertical-align:-2px;margin-right:8px;opacity:.85}.spin.big{width:26px;height:26px;border-width:2.5px;margin:0}@keyframes lspin{to{transform:rotate(360deg)}}
 .lgn button.busy{opacity:.85;cursor:wait}.lgload{color:var(--muted)!important;font-size:14px!important}
 .lgu{min-height:18px;font-size:12.5px!important;color:#7FB069!important;margin:0!important}.lgu.fixed{position:fixed;left:0;right:0;bottom:24px;text-align:center;z-index:2000}
-#bootov{position:fixed;inset:0;z-index:1500;background:var(--bg,#0B0B0C);display:flex;align-items:center;justify-content:center;animation:bfade .2s ease-out;transition:opacity .3s}#bootov.out{opacity:0}@keyframes bfade{from{opacity:0}}
+#bootov{position:fixed;inset:0;z-index:1500;background:var(--bg,#0B0B0C);display:flex;align-items:center;justify-content:center;transition:opacity .3s}#bootov .bcard{animation:bfade .25s ease-out}#bootov.out{opacity:0}@keyframes bfade{from{opacity:0;transform:translateY(6px)}}
 #bootov .bcard{width:min(400px,88vw);padding:28px 30px 22px;border:1px solid var(--line,#26282C);border-radius:16px;background:var(--surface,#16171A);box-shadow:0 24px 60px -30px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px}
 #bootov .blogo{display:flex;justify-content:center;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--line2,#1F2124)}#bootov .blogo img{width:190px;height:auto;aspect-ratio:698/170}#bootov .dk{display:none}html.dark #bootov .dk{display:block}html.dark #bootov .lt{display:none}
 #bootov .brow{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink2,#C9CBD0)}#bootov .brow b{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink,#fff)}
 #bootov .bbar{height:6px;border-radius:4px;background:var(--line2,#1F2124);overflow:hidden}#bootov .bbar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#3F8A16,#7FB069)}
+#bootov .berr{color:#EE7B6A!important}#bootov .bbar i.berr{background:#C0392B}
 #bootov .bsub{border:0;background:none;padding:0;margin:2px 0 0;font-size:11.5px;color:var(--muted,#8B929B);text-align:center}
 .lgrm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;margin:2px 0}.lgrm input{width:16px;height:16px;padding:0;accent-color:#5A8F2E;margin:0}.lgh{font-size:13px!important;color:var(--muted)!important}.lgr{text-align:left;margin:4px auto 8px;padding-left:20px;font-size:13.5px;color:var(--muted);max-width:300px}.lgw{font-size:13px!important;color:#D9A13B!important;max-width:320px;margin:0 auto 10px!important}.lge{color:#E9604E!important;min-height:20px;font-size:14px!important}
 .lgs{display:flex;align-items:center;gap:8px;margin-top:28px;font-size:12px;color:var(--ink2);text-align:left;line-height:1.25}.lgs small{display:block;font-size:10.5px;color:var(--muted)}.lgs b{font-weight:600}
