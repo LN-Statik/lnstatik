@@ -107,13 +107,15 @@ function pDeadlines(D){const u=U();if(!D.dl.length)return `<div class="hp"><div 
   return `<div class="hp"><div class="hph"><h3>Termíny</h3><span class="pjsp"></span><span class="dim hsm">najbližšie 3 týždne</span></div><div class="h1l">${D.dl.slice(0,8).map(({p,n})=>`<button class="h1r dl" onclick="${openP(p.id)}"><span class="h1n"><b data-notr>${esc(u.fname(p))}</b></span><span class="h1t">${esc(fd(p.deadline).replace(/\.\d{4}$/,''))}</span><span class="h1d ${n<0?'bad':n<=3?'warn':''}">${n<0?`−${-n}&thinsp;d`:n===0?'dnes':`${n}&thinsp;d`}</span></button>`).join('')}</div></div>`}
 function pFeed(D){const F=D.feed.slice(0,8);if(!F.length)return '';const u=U();
   return `<div class="hp"><div class="hph"><h3>Posledné zmeny</h3><span class="pjsp"></span><span class="dim hsm">celý tím</span></div><div class="hfd">${F.map(f=>`<button class="hfe" onclick="${openP(f.p.id)}">${initials(f.l.by,f.l.byn)}<span><b data-notr>${esc(f.l.byn||f.l.by||'')}</b> <small data-notr>${f.l.byn||f.l.by?'· ':''}${esc(f.p.no||'')}</small><em data-notr>${esc(String(f.l.t||'').slice(0,110))}</em></span><time>${esc(when(f.d))}</time></button>`).join('')}</div></div>`}
+// projektant: na paneli len prehľad návrhov/odsúhlasení/projektov – bez obchodných súhrnov
+const isDes=()=>{if(!srv()||isAdm())return false;const m=me()||{};if(m.owner)return false;return can('wf.design')&&!['obchodnik','majitel'].includes(m.role)};
 window.vHome=function(){if(!U())return '<p class="dim">Načítavam…</p>';const D=data();
   const cp=pCp(D),zk=pZk(D);const m=me();
   return `<div class="home"><div class="head"><div><h1>Môj panel</h1><p class="lead">${m?`<span data-notr>${esc(m.name||'')}</span>${m.roleName?' · '+esc(m.roleName):''}`:'Prehľad tvojej práce'}</p></div></div>
    ${window.PJ&&PJ.board?PJ.board():''}
    <div class="hg">
-    <div class="hcol">${window.PJ&&PJ.board?'':pWf(D)}${pRecent(D)}${D.cpFirst?cp+zk:zk+cp}</div>
-    <div class="hcol hside">${pChat()}${pDeadlines(D)}${pFeed(D)}</div>
+    ${isDes()?`<div class="hcol">${pDeadlines(D)}${pFeed(D)}</div><div class="hcol hside">${pChat()}</div>`:`<div class="hcol">${window.PJ&&PJ.board?'':pWf(D)}${pRecent(D)}${D.cpFirst?cp+zk:zk+cp}</div>
+    <div class="hcol hside">${pChat()}${pDeadlines(D)}${pFeed(D)}</div>`}
    </div></div>`};
 
 // ---------- Úvod: výveska s aktualitami pre všetkých ----------
