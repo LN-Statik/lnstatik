@@ -524,6 +524,12 @@ const css=document.createElement('style');css.textContent=`
 .nmr select,.nmr input{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 6px;font:inherit;background:var(--surface);color:var(--ink);width:100%}.nmr>button:not(.btn){all:unset;cursor:pointer;text-align:center;color:var(--muted)}.nmr>button:not(.btn):hover{color:var(--ink)}.nmt{font-size:12px;color:var(--muted)}
 .tpb select{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 6px;font:inherit;background:var(--surface);color:var(--ink);width:auto}.nmx{margin:10px 0 0;padding:10px 12px;background:var(--line2);border-radius:8px;font-size:13.5px;overflow-wrap:anywhere}
 .tpc{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);white-space:nowrap;cursor:pointer}.tpb{display:flex;align-items:center;gap:14px}
-@media(max-width:1000px){.pjg{grid-template-columns:1fr}.pjr{grid-template-columns:minmax(0,1fr) 120px}.pjr>span:nth-child(2){display:none}.tpg{grid-template-columns:1fr}}`;
+@media(max-width:1000px){.pjg{grid-template-columns:1fr}.pjr{grid-template-columns:minmax(0,1fr) auto}.pjr>span:nth-child(2){display:none}.pjr .tag{max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}.tpg{grid-template-columns:1fr}}
+@media(max-width:700px){.pjr{grid-template-columns:minmax(0,1fr);gap:6px;padding:11px 14px}.pjhd{display:none!important}.pjr .tag{max-width:100%}
+ .pjrg{grid-template-columns:1fr}.pjmk{flex-wrap:wrap;height:auto;min-height:40px}.pjmk button{padding:8px 12px}.pjnr .f{flex:1 1 auto}
+ .pjh .pjs{flex:1 1 100%;order:5}.pjh .btn{flex:1 1 auto}.pjtb .seg{flex-wrap:wrap}.pjtb2{grid-template-columns:1fr 1fr}.pjtb1 select.srt{flex:1 1 100%}
+ .wfs{flex-wrap:wrap}.wfs em{max-width:24px}.wfb .btn{flex:1 1 auto}.phs{scroll-snap-type:x mandatory}.ph{scroll-snap-align:start;min-width:140px}
+ .pjcr{grid-template-columns:1fr;gap:6px}.pjca{justify-content:flex-start}.pjlf{flex-wrap:wrap}.pjlf input[type=datetime-local]{width:100%}.pjfl{grid-template-columns:1fr}
+ .obtb{flex-wrap:wrap}.tpn{padding-left:calc(var(--d)*14px)}.nmr{grid-template-columns:1fr 1fr;row-gap:4px}.trg label{grid-template-columns:1fr}}`;
 document.head.appendChild(css);
 })();

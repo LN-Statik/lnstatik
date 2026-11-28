@@ -28,7 +28,40 @@ function setTheme(t){document.documentElement.classList.toggle('dark',t==='dark'
 function btn(){let b=document.getElementById('thBtn');const a=document.querySelector('aside');if(!a)return;
   if(!b){b=document.createElement('button');b.id='thBtn';b.className='lockbtn thbtn';b.onclick=()=>setTheme(dark()?'light':'dark');const st=document.getElementById('status');a.insertBefore(b,st?st.nextSibling:null)}
   b.innerHTML=dark()?svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')+'Svetlý režim':svg('<path d="M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5z"/>')+'Tmavý režim'}
-function init(){icons();btn()}
+// ---------- mobil a tablet: horná lišta + vysúvacie menu ----------
+function mobile(){if(document.getElementById('mbar'))return;
+  const bar=document.createElement('div');bar.id='mbar';
+  bar.innerHTML=`<button id="mbMenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="mbl" onclick="go('uvod')"><img class="lt" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="dk" src="vendor/brand/tectum-dark.svg?v=3" alt=""></div><button id="mbChat" aria-label="Správy" onclick="window.CHAT&&CHAT.toggle()"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><em class="chbadge"></em></button>`;
+  document.body.appendChild(bar);const bd=document.createElement('div');bd.id='navbd';document.body.appendChild(bd);
+  const close=()=>document.body.classList.remove('navopen');
+  document.getElementById('mbMenu').onclick=()=>document.body.classList.toggle('navopen');bd.onclick=close;
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('aside button');if(t&&!t.classList.contains('admTg')&&document.body.classList.contains('navopen'))setTimeout(close,60)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
+const mcss=document.createElement('style');mcss.textContent=`
+#mbar,#navbd{display:none}
+@media (max-width:900px){
+ html body:not(.m-start) .app{display:block!important}
+ html aside{position:fixed!important;top:0!important;left:0;bottom:0;height:100%!important;width:min(292px,86vw);z-index:960;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:6px!important;padding:16px 12px calc(18px + env(safe-area-inset-bottom))!important;overflow-y:auto;overscroll-behavior:contain;transform:translateX(-104%);transition:transform .22s ease;background:var(--side)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:20px 0 50px -20px rgba(0,0,0,.6)}
+ html body.navopen aside{transform:none}
+ html aside .brand{flex:none!important;order:0!important;margin:0 0 6px!important;padding:2px 4px!important}
+ html aside nav{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;overflow:visible!important;margin:0!important;padding:0!important;width:auto!important;order:0!important;gap:2px!important}
+ html aside nav button{white-space:normal!important;padding:10px 10px!important;border-radius:8px!important;flex:none!important;align-self:stretch!important;font-size:15px}
+ html aside nav button.on{background:var(--side2)!important;color:#fff!important;box-shadow:inset 3px 0 0 #fff!important}
+ html aside nav .sep,html aside nav small,html aside .save{display:block!important}
+ html aside .lockbtn{order:0!important;margin:6px 0 0!important;padding:9px 12px!important;font-size:14px!important}
+ html #nav .admTg{display:flex!important}html body.adm #admNav{display:block!important}html #admIn{display:none!important}html body.admx #admIn{display:block!important}html #admNav small{display:block!important}
+ html #mini{order:0!important;width:auto!important}
+ #mbar{display:flex;position:fixed;top:0;left:0;right:0;z-index:940;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;align-items:center;gap:6px;background:var(--side);border-bottom:1px solid var(--line)}
+ #mbar button{all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:var(--sideink,#C9CBD0);position:relative}#mbar button:active{background:var(--side2)}
+ #mbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ #mbar .mbl{flex:1;display:flex;justify-content:center;cursor:pointer}#mbar .mbl img{height:26px;width:auto;aspect-ratio:698/170}#mbar .dk{display:none}html.dark #mbar .dk{display:block}html.dark #mbar .lt{display:none}
+ #mbar .chbadge{position:absolute;top:6px;right:4px}
+ #navbd{display:block;position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}body.navopen #navbd{opacity:1;pointer-events:auto}
+ html main,html #main{padding-top:calc(72px + env(safe-area-inset-top))!important}
+ body.m-start #mbar,body.m-start #navbd{display:none}
+}
+`;document.head.appendChild(mcss);
+function init(){icons();btn();mobile()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 window.LNSUI={setTheme};
 })();

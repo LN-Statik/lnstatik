@@ -778,12 +778,12 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
   if(k==='assets')return assets;return null}};
 })();
 </script>
-<script src="src/ui.js?v=d19b07ba" defer></script>
-<script src="src/konta.js?v=2ef7ab9e" defer></script>
-<script src="src/projekty.js?v=547a1219" defer></script>
+<script src="src/ui.js?v=41141627" defer></script>
+<script src="src/konta.js?v=1cc4fe0b" defer></script>
+<script src="src/projekty.js?v=14d1d807" defer></script>
 <script src="src/chat.js?v=ae9b0a64" defer></script>
 <script src="src/knowhow.js?v=11b212d5" defer></script>
-<script src="src/home.js?v=3b564384" defer></script>
+<script src="src/home.js?v=6ac58eed" defer></script>
 <script src="src/xlcalc.js?v=acf2f19b" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;if(window.LNS_UPDATING&&LNS_UPDATING())return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
