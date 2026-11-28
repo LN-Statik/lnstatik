@@ -66,30 +66,56 @@ const FL={d:['Priemer Ø','mm'],l:['Dĺžka','mm'],M:['Závit M',''],w:['Šírka
 // kľúč ikony pre položku katalógu
 function icoKey(x){const d=x.d||{},sh=x.sh;if(!sh)return '';const v=d.v||(sh==='podlozka'&&d.big?'big':sh==='kotva'&&d.chem?'chem':sh==='uholnik'&&d.rib?'rib':sh==='strmen'&&d.inner?'in':'');
   const k=sh==='vrut'?'vrut-'+(v||'tanier'):sh==='klinec'?'klinec-'+(v||'konvex'):v?sh+'-'+v:sh;return LIB.some(t=>t[1]===k)?k:sh}
-// ikona reziva podľa prierezu (b×h) a druhu – izometrický hranol s letokruhmi na čele
+// ikona reziva podľa prierezu (b×h) a druhu – izometrický hranol: čelo s letokruhmi (jarné/letné drevo, trhlina), vlákna „katedrály“ na ploche, hrče, zrazené hrany;
+// BSH: lamely s vlastnými letokruhmi, škárami lepenia a zubovými spojmi, medová farba
 let RZN=0;
-function rezIco(b,h,gr,cls){b=+b||60;h=+h||160;gr=String(gr||'C24');const id='rz'+(++RZN),bsh=/GL/i.test(gr),lat=Math.max(b,h)<=60&&Math.min(b,h)<=50,dos=Math.min(b,h)<=30&&Math.max(b,h)>=90;
-  const dx=.8,dy=-.46,W=60,H=60;if(dos&&h<b){}else if(dos){const t=b;b=h;h=t}const mx=Math.max(b,h),s=(14+30*Math.pow(Math.min(mx,400)/400,.6))/mx;let w=b*s,hh=h*s;
-  const L=Math.min((W-4-w)/dx,(H-4-hh)/-dy,34);const x0=(W-(w+L*dx))/2,y0=(H-(hh-L*dy))/2-L*dy;
-  const P=a=>a.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ');
+function rezIco(b,h,gr,cls){b=+b||60;h=+h||160;gr=String(gr||'C24');const id='rz'+(++RZN),bsh=/GL/i.test(gr),sm=Math.max(b,h)<=60&&Math.min(b,h)<=50,dos=Math.min(b,h)<=30&&Math.max(b,h)>=90;
+  if(dos&&h>b){const t=b;b=h;h=t}
+  let sd=(b*31+h*17)%9973;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const dx=.8,dy=-.46,W=60,H=60,mx=Math.max(b,h),s=(14+30*Math.pow(Math.min(mx,400)/400,.6))/mx,w=b*s,hh=h*s;
+  const L=Math.min((W-4-w)/dx,(H-4-hh)/-dy,34),x0=(W-(w+L*dx))/2,y0=(H-(hh-L*dy))/2-L*dy;
+  const f=v=>v.toFixed(2),P=a=>a.map(p=>f(p[0])+','+f(p[1])).join(' ');
   const A=[x0,y0],B=[x0+w,y0],C=[x0+w,y0+hh],D=[x0,y0+hh],o=p=>[p[0]+L*dx,p[1]+L*dy];
-  const pal=bsh?{e:'#D9B47A',t:'#F1DCAE',s:'#E3C58E',r:'#B88A4E',g:'#C9A46A'}:gr==='S10'?{e:'#CFA567',t:'#E9CF9C',s:'#DAB97F',r:'#A97B42',g:'#BE9A61'}:{e:'#DDB677',t:'#F3DFB2',s:'#E6C891',r:'#B98B4C',g:'#CDA86E'};
-  let g='';
-  // letokruhy na čele: KVH – dreň mimo prierezu (rezivo z väčšej guľatiny); BSH – každá lamela má vlastné oblúky
-  let rings='';const cx=x0+w*.5,cy=y0+hh*1.35;
-  if(bsh){const n=Math.max(3,Math.round(h/40)),lh=hh/n;for(let i=0;i<n;i++){const yy=y0+i*lh,ccx=x0+w*(i%2?.3:.7),ccy=yy+lh*1.9;for(let k=1;k<4;k++)rings+=`<circle cx="${ccx.toFixed(1)}" cy="${ccy.toFixed(1)}" r="${(lh*.7+k*lh*.45).toFixed(1)}"/>`;if(i)g+=`<line x1="${x0}" y1="${yy.toFixed(2)}" x2="${x0+w}" y2="${yy.toFixed(2)}" stroke="#8D6534" stroke-width=".6"/><line x1="${(x0+w).toFixed(2)}" y1="${yy.toFixed(2)}" x2="${(x0+w+L*dx).toFixed(2)}" y2="${(yy+L*dy).toFixed(2)}" stroke="#A9814A" stroke-width=".45"/>`}}
-  else{const R=Math.hypot(w,hh)*1.6;for(let k=1;k<14;k++)rings+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(hh*.4+k*R/13).toFixed(1)}"/>`}
-  // vlákna na hornej a bočnej ploche
-  let fib='';const nf=lat?3:6;for(let i=1;i<nf;i++){const t=i/nf,q=[x0+w*t,y0],u=[x0+w,y0+hh*t];
-    fib+=`<path d="M${q[0].toFixed(1)},${q[1].toFixed(1)} q${(L*dx*.5).toFixed(1)},${(L*dy*.5+((i%2)?.6:-.6)).toFixed(1)} ${(L*dx).toFixed(1)},${(L*dy).toFixed(1)}" stroke="${pal.g}" stroke-width=".5" fill="none" opacity=".75"/>`;
-    if(!bsh)fib+=`<path d="M${u[0].toFixed(1)},${u[1].toFixed(1)} q${(L*dx*.5).toFixed(1)},${(L*dy*.5+((i%2)?-.7:.7)).toFixed(1)} ${(L*dx).toFixed(1)},${(L*dy).toFixed(1)}" stroke="${pal.g}" stroke-width=".5" fill="none" opacity=".6"/>`}
-  // KVH: zubový spoj (finger joint) na bočnej ploche; hrča na hornej
-  let fj='';if(!bsh&&!lat&&!dos){const t=.55,p0=[x0+w+L*dx*t,y0+L*dy*t],n=5,st=hh/n;let d=`M${p0[0].toFixed(1)},${p0[1].toFixed(1)}`;for(let i=0;i<n;i++)d+=` l${(i%2?-1.6:1.6)},${st.toFixed(2)}`;fj=`<path d="${d}" stroke="#A9814A" stroke-width=".4" fill="none" opacity=".7"/>`}
-  const kn=!bsh&&!lat?`<ellipse cx="${(x0+w*.45+L*dx*.3).toFixed(1)}" cy="${(y0+L*dy*.3).toFixed(1)}" rx="1.6" ry=".8" fill="#A57A43" opacity=".7"/>`:'';
-  return `<svg class="sk-ico ${cls||''}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><clipPath id="${id}"><polygon points="${P([A,B,C,D])}"/></clipPath><linearGradient id="${id}t" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${pal.t}"/><stop offset="1" stop-color="#FAF0D7"/></linearGradient></defs>
-<polygon points="${P([A,B,o(B),o(A)])}" fill="url(#${id}t)"/><polygon points="${P([B,C,o(C),o(B)])}" fill="${pal.s}"/>${fib}${fj}${kn}
-<polygon points="${P([A,B,C,D])}" fill="${pal.e}"/><g clip-path="url(#${id})" fill="none" stroke="${pal.r}" stroke-width=".5" opacity="${bsh?.5:.8}">${rings}</g>${g}
-<polygon points="${P([A,B,o(B),o(A)])}" fill="none" stroke="#9A7445" stroke-width=".5" stroke-linejoin="round"/><polygon points="${P([B,C,o(C),o(B)])}" fill="none" stroke="#9A7445" stroke-width=".5" stroke-linejoin="round"/><polygon points="${P([A,B,C,D])}" fill="none" stroke="#7E5A2E" stroke-width=".6" stroke-linejoin="round"/></svg>`}
+  const pal=bsh?{e:'#D49A4E',e2:'#CB9046',t:'#EDC27E',t2:'#F7DAA3',s:'#DDA75C',s2:'#C99048',r:'#9E6326',g:'#B9803D',k:'#7A4A1C',ln:'#6E4216'}
+    :sm||gr==='S10'?{e:'#D8B47C',e2:'#C9A26A',t:'#EBD3A2',t2:'#F4E2BF',s:'#DCBF8A',s2:'#CDAE77',r:'#A27845',g:'#BB9763',k:'#80592C',ln:'#8A6436'}
+    :{e:'#E2C08A',e2:'#D2AD74',t:'#F2DEB4',t2:'#FBEFD6',s:'#E6CC9A',s2:'#D6B985',r:'#AD8550',g:'#C8A673',k:'#86602F',ln:'#8E6A3A'};
+  let end='',top='',side='',over='';
+  // ---- čelo: letokruhy (každý krúžok = široké jarné + tenké tmavé letné drevo), mierne zvlnené
+  const ringsAt=(cx,cy,r0,dr,n,clipW)=>{let q='';for(let k=0;k<n;k++){const r=r0+k*dr,wob=dr*.18;let d='';for(let i=0;i<=36;i++){const a=i/36*Math.PI*2,rr=r+Math.sin(a*3+k)*wob*rnd();d+=(i?'L':'M')+f(cx+Math.cos(a)*rr)+','+f(cy+Math.sin(a)*rr*.96)}
+    q+=`<path d="${d}Z" stroke="${pal.r}" stroke-width="${f(Math.max(.3,dr*.22))}" opacity="${f(.55+.35*rnd())}"/>`}return q};
+  if(bsh){const n=Math.max(3,Math.round(h/40)),lh=hh/n;for(let i=0;i<n;i++){const yy=y0+i*lh,cx=x0+w*(.15+.7*rnd()),cy=yy+(i%2?-lh*.9:lh*1.9);
+      end+=`<rect x="${f(x0)}" y="${f(yy)}" width="${f(w)}" height="${f(lh)}" fill="${i%2?pal.e:pal.e2}"/>`;
+      end+=`<g clip-path="url(#${id}l${i})" fill="none">${ringsAt(cx,cy,lh*.6,lh*.42,8)}</g>`;over+=`<clipPath id="${id}l${i}"><rect x="${f(x0)}" y="${f(yy)}" width="${f(w)}" height="${f(lh)}"/></clipPath>`;
+      if(i){end+=`<line x1="${f(x0)}" y1="${f(yy)}" x2="${f(x0+w)}" y2="${f(yy)}" stroke="${pal.ln}" stroke-width=".55"/>`;side+=`<line x1="${f(x0+w)}" y1="${f(yy)}" x2="${f(x0+w+L*dx)}" y2="${f(yy+L*dy)}" stroke="${pal.ln}" stroke-width=".45" opacity=".85"/>`}
+      // zubový spoj lamely na boku (každá lamela inde)
+      const t=.2+.6*rnd(),px=x0+w+L*dx*t,py=yy+L*dy*t;let d=`M${f(px)},${f(py)}`;for(let k=0;k<4;k++)d+=` l${k%2?-1.1:1.1},${f(lh/4)}`;side+=`<path d="${d}" stroke="${pal.k}" stroke-width=".35" fill="none" opacity=".75"/>`;
+      // vlákna na boku lamely
+      for(let k=1;k<3;k++){const y=yy+lh*k/3;side+=`<path d="M${f(x0+w)},${f(y)} q${f(L*dx*.5)},${f(L*dy*.5+(rnd()-.5)*1.2)} ${f(L*dx)},${f(L*dy)}" stroke="${pal.g}" stroke-width=".35" fill="none" opacity=".6"/>`}}}
+  else{const cx=x0+w*(.3+.4*rnd()),cy=y0+hh*(1.15+.5*rnd()),R=Math.hypot(w,hh);end+=`<rect x="${f(x0)}" y="${f(y0)}" width="${f(w)}" height="${f(hh)}" fill="url(#${id}e)"/>`;
+    end+=`<g fill="none">${ringsAt(cx,cy,hh*.25,R/10,16)}</g>`;
+    if(!sm){const a=-Math.PI/2+(rnd()-.5)*.8,l=Math.min(w,hh)*.35;end+=`<path d="M${f(cx+Math.cos(a)*(cy-y0-hh))},${f(y0+hh)} l${f(Math.cos(a)*l*.5)},${f(-l*.6)} l${f(Math.cos(a)*l*.3+.4)},${f(-l*.4)}" stroke="${pal.k}" stroke-width=".55" fill="none" opacity=".8"/>`}
+    // horná plocha: „katedrály“ (tangenciálny rez) – vnorené oblúky pozdĺž vlákien
+    for(let k=0;k<4;k++){const c=.25+.5*rnd(),t0=.15+.2*k,sz=.18+.08*k,ax=x0+w*c,ay=y0;const p1=[ax-w*sz*.5,ay],tip=[ax+L*dx*(t0+.3),ay+L*dy*(t0+.3)],p2=[ax+w*sz*.5,ay];
+      top+=`<path d="M${f(p1[0]+L*dx*t0)},${f(p1[1]+L*dy*t0)} Q${f(tip[0]-w*sz*.4)},${f(tip[1])} ${f(tip[0])},${f(tip[1])} Q${f(tip[0]+w*sz*.2)},${f(tip[1]+.3)} ${f(p2[0]+L*dx*t0)},${f(p2[1]+L*dy*t0)}" stroke="${pal.g}" stroke-width=".45" fill="none" opacity=".75"/>`}
+    for(let k=1;k<5;k++){const t=k/5,u=[x0+w,y0+hh*t];side+=`<path d="M${f(u[0])},${f(u[1])} q${f(L*dx*.5)},${f(L*dy*.5+(rnd()-.5)*1.4)} ${f(L*dx)},${f(L*dy)}" stroke="${pal.g}" stroke-width=".4" fill="none" opacity=".6"/>`}
+    // hrče (tmavý okraj, svetlejší stred) na boku a na ploche
+    if(!sm){const kn=(px,py,rx,ry)=>`<ellipse cx="${f(px)}" cy="${f(py)}" rx="${f(rx)}" ry="${f(ry)}" fill="${pal.k}" opacity=".75"/><ellipse cx="${f(px)}" cy="${f(py)}" rx="${f(rx*.55)}" ry="${f(ry*.5)}" fill="${pal.r}"/>`;
+      const t=.35+.4*rnd(),v=.3+.4*rnd();side+=kn(x0+w+L*dx*t,y0+hh*v+L*dy*t,1.1,1.6);const t2=.2+.5*rnd();top+=kn(x0+w*.6+L*dx*t2,y0+L*dy*t2,1.5,.7);
+      if(!dos){const tf=.55+.2*rnd(),px=x0+w+L*dx*tf,py=y0+L*dy*tf;let d=`M${f(px)},${f(py)}`;for(let k=0;k<6;k++)d+=` l${k%2?-1:1},${f(hh/6)}`;side+=`<path d="${d}" stroke="${pal.k}" stroke-width=".35" fill="none" opacity=".6"/>`}}}
+  // BSH: vlákna a lesk na hornej ploche
+  if(bsh)for(let k=1;k<6;k++){const t=k/6;top+=`<path d="M${f(x0+w*t)},${f(y0)} q${f(L*dx*.5)},${f(L*dy*.5+(rnd()-.5))} ${f(L*dx)},${f(L*dy)}" stroke="${pal.g}" stroke-width=".4" fill="none" opacity=".6"/>`}
+  const ch=Math.min(1.2,Math.min(w,hh)*.06);   // zrazená hrana – svetlá linka
+  return `<svg class="sk-ico ${cls||''}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>${over}<linearGradient id="${id}t" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${pal.t}"/><stop offset="1" stop-color="${pal.t2}"/></linearGradient>
+<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal.s}"/><stop offset="1" stop-color="${pal.s2}"/></linearGradient><radialGradient id="${id}e" cx=".4" cy="1.1" r="1.2"><stop offset="0" stop-color="${pal.e2}"/><stop offset="1" stop-color="${pal.e}"/></radialGradient>
+<clipPath id="${id}c"><polygon points="${P([A,B,C,D])}"/></clipPath><clipPath id="${id}tc"><polygon points="${P([A,B,o(B),o(A)])}"/></clipPath><clipPath id="${id}sc"><polygon points="${P([B,C,o(C),o(B)])}"/></clipPath></defs>
+<polygon points="${P([A,B,o(B),o(A)])}" fill="url(#${id}t)"/><g clip-path="url(#${id}tc)">${top}</g>
+<polygon points="${P([B,C,o(C),o(B)])}" fill="url(#${id}s)"/><g clip-path="url(#${id}sc)">${side}</g>
+<g clip-path="url(#${id}c)">${end}</g>
+<polyline points="${P([o(A),o(B),o(C)])}" fill="none" stroke="${pal.ln}" stroke-width=".5" stroke-linejoin="round" opacity=".8"/>
+<line x1="${f(A[0])}" y1="${f(A[1])}" x2="${f(o(A)[0])}" y2="${f(o(A)[1])}" stroke="${pal.ln}" stroke-width=".5" opacity=".8"/>
+<line x1="${f(B[0])}" y1="${f(B[1]+ch*.3)}" x2="${f(o(B)[0])}" y2="${f(o(B)[1]+ch*.3)}" stroke="#FFF6E2" stroke-width="${f(ch)}" opacity=".55"/>
+<line x1="${f(C[0])}" y1="${f(C[1])}" x2="${f(o(C)[0])}" y2="${f(o(C)[1])}" stroke="${pal.ln}" stroke-width=".55" opacity=".8"/>
+<polygon points="${P([A,B,C,D])}" fill="none" stroke="${pal.ln}" stroke-width=".6" stroke-linejoin="round"/></svg>`}
 const icoImg=(x,cls='')=>{if(x.sh==='hranol'&&x.d&&x.d.b&&x.d.h)return rezIco(x.d.b,x.d.h,x.d.gr,cls);const k=icoKey(x);return k?`<img class="sk-ico ${cls}" src="vendor/sklad-ico/${k}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="sk-ico ${cls}"></span>`};
 
 // ---------- predvolený katalóg (zo spoločného Excelu SP + rezivo) ----------
