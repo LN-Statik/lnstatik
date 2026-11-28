@@ -317,6 +317,7 @@ async function route(req, env, url) {
 
   // --- súbory v OneDrive (cez server – používatelia nemusia mať konto Microsoft)
   if (p.startsWith('/api/fs/')) return fsRoute(req, env, url, u, body);
+  if (p === '/api/vaz' || p.startsWith('/api/vaz/')) return vazRoute(req, env, url, u, body);
   // --- priamy prístup administrátora k jeho OneDrive (Excel výpočty, PDF, šablóny)
   if (p === '/api/graph' && m === 'POST') {
     if (!u.admin) fail(403, 'Len pre administrátora');
@@ -502,6 +503,72 @@ export async function streamUp(body, len, uploadUrl, fetchFn) {
   await send(true);
   if (off !== len) { try { await fetchFn(uploadUrl, { method: 'DELETE' }); } catch (e) {} fail(400, 'Súbor neprišiel celý – skús ho nahrať znova'); }
   return item;
+}
+
+// ---------- LNS Väzník v Tectume: strecha z Pamiru zo zákazky v OneDrive + spoje v 3D ----------
+// Rovnaké požiadavky ako lokálny server LNS Väzníka (start.py): find, file, sp_load, sp_save, kniznica, nastavenia, ping.
+const VEXT = /\.(pmr|mxf|pdf|xlsx|dxf|dwg|json|ifc)$/i;
+async function vazRoute(req, env, url, u, body) {
+  const p = url.pathname, m = req.method, me = `/users/${encodeURIComponent(env.BACKUP_USER)}/drive`, ROOT = ROOT_DIR(env);
+  const full = path => encP(ROOT + (path ? '/' + path : ''));
+  const wide = u.admin || u.can('wf.design') || u.can('zk.edit') || u.can('skl.edit');   // smie hľadať aj v archíve zákaziek
+  const item = async id => { const r = await env.DB.prepare('SELECT data FROM items WHERE id=? AND deleted=0').bind(id).first(); return r ? JSON.parse(r.data) : null; };
+  const put = async (id, kind, data) => { const at = iso(); const ex = await env.DB.prepare('SELECT id FROM items WHERE id=?').bind(id).first();
+    if (ex) await env.DB.prepare('UPDATE items SET data=?, version=version+1, updated_at=?, updated_by=?, deleted=0 WHERE id=?').bind(JSON.stringify(data), at, u.login, id).run();
+    else await env.DB.prepare("INSERT INTO items (id,ws,kind,data,version,updated_at,updated_by) VALUES (?,'tectum',?,?,1,?,?)").bind(id, kind, JSON.stringify(data), at, u.login).run(); };
+  if (p === '/api/vaz/ping') return json({ ok: true, app: 'LNSVAZNIK', started: 0 });
+  if (p === '/api/vaz/nastavenia') return json({ roots: [{ path: 'OneDrive – projekty a archív Tectum', name: 'Tectum' }], tectum: true });
+  if (p === '/api/vaz/kniznica') {
+    if (m === 'GET') return json((await item('vaz-kniznica')) || {});
+    if (!(u.admin || u.can('wf.design'))) fail(403, 'Databázu spojov môže meniť len projektant');
+    const b = await body(); await put('vaz-kniznica', 'vazlib', b && typeof b === 'object' ? b : {}); return json({ ok: true });
+  }
+  if (p !== '/api/vaz' || m !== 'POST') fail(404, 'Neznáma požiadavka');
+  if (!u.can('zk.view') && !u.can('skl.view') && !u.admin) fail(403, 'K zákazkám nemáš prístup');
+  const b = await body(), op = b.op;
+  if (op === 'sp_load' || op === 'sp_save') {
+    const zk = String(b.zk || '').replace(/[^0-9A-Za-z_-]/g, '').toUpperCase(); if (zk.length < 4) fail(400, 'chýba zákazkové číslo');
+    if (op === 'sp_load') return json({ ok: true, data: await item('vazsp-' + zk) });
+    if (!wide) fail(403, 'Na úpravu spojov nemáš oprávnenie');
+    const d = b.data && typeof b.data === 'object' ? b.data : {}; d.kind = 'vazsp'; d.zk = zk; d.at = iso(); d.by = u.login;
+    if (JSON.stringify(d).length > 900000) fail(413, 'Spoje zákazky sú príliš veľké');
+    await put('vazsp-' + zk, 'vazsp', d); return json({ ok: true });
+  }
+  if (op === 'file') {
+    const path = cleanPath(b.p); if (!VEXT.test(path)) fail(400, 'Nepodporovaný súbor');
+    if (!wide) await fsAllowed(env, u, path, false);
+    const r = await graph(env, `${me}/root:/${full(path)}:/content`); if (!r.ok) fail(r.status === 404 ? 404 : 502, 'Súbor sa nepodarilo načítať');
+    return new Response(r.body, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } });
+  }
+  if (op !== 'find') fail(400, 'neznáma požiadavka');
+  const zk = String(b.zk || '').replace(/\s+/g, '').toUpperCase(); if (zk.length < 4) fail(400, 'zadaj zákazkové číslo (napr. 25ZK004)');
+  // 1) zákazka v Tectume a jej priečinok
+  let dir = '';
+  const rs = (await env.DB.prepare("SELECT data FROM items WHERE kind='proj' AND deleted=0").all()).results;
+  for (const r of rs) { const d = JSON.parse(r.data); if (String(d.no || '').toUpperCase() === zk && d.folder && visible(u, 'proj', d)) { dir = cleanPath(d.folder); break; } }
+  // 2) inak hľadanie v OneDrive (aj archív starších zákaziek)
+  if (!dir) {
+    if (!wide) return json({ ok: false, why: 'none', msg: 'Zákazka ' + zk + ' nemá v Tectume priradený priečinok.' });
+    const sr = await graph(env, `${me}/root:/${full('')}:/search(q='${encodeURIComponent(zk)}')?$select=name,folder,parentReference&$top=200`);
+    if (sr.ok) { const j = await sr.json(); const rx = new RegExp('(^|[^0-9])' + zk.replace(/[^0-9A-Z]/g, '') + '([^0-9]|$)', 'i');
+      const pre = '/drive/root:/' + ROOT + '/';
+      const C = (j.value || []).filter(x => x.folder && rx.test(x.name)).map(x => { let pp = decodeURIComponent(String((x.parentReference || {}).path || '')); const i = pp.indexOf(':/'); pp = i >= 0 ? pp.slice(i + 2) : pp; const rel = pp.startsWith(ROOT) ? pp.slice(ROOT.length).replace(/^\/+/, '') : null; return rel == null ? null : { path: (rel ? rel + '/' : '') + x.name, n: x.name }; }).filter(Boolean);
+      C.sort((a, c) => (c.n.toUpperCase().startsWith(zk) - a.n.toUpperCase().startsWith(zk)) || a.path.length - c.path.length);
+      if (C.length) dir = C[0].path; void pre; }
+  }
+  if (!dir) return json({ ok: false, why: 'none', msg: 'Zákazka ' + zk + ' sa v OneDrive nenašla.' });
+  // 3) súbory do hĺbky 4
+  const files = [], Q = [[dir, '', 0]]; let calls = 0;
+  while (Q.length && calls < 80 && files.length < 600) {
+    const [path, rel, dep] = Q.shift(); calls++;
+    let next = `${me}/root:/${full(path)}:/children?$select=name,size,lastModifiedDateTime,folder,file&$top=999`;
+    while (next) { const r = await graph(env, next.replace('https://graph.microsoft.com/v1.0', '')); if (!r.ok) break; const j = await r.json();
+      for (const x of j.value || []) { if (x.name.startsWith('.') || x.name.startsWith('~')) continue; const xr = rel ? rel + '/' + x.name : x.name;
+        if (x.folder) { if (dep < 3) Q.push([path + '/' + x.name, xr, dep + 1]); }
+        else if (VEXT.test(x.name)) files.push({ p: path + '/' + x.name, rel: xr, s: x.size || 0, t: Math.floor(Date.parse(x.lastModifiedDateTime || 0) / 1000) }); }
+      next = j['@odata.nextLink'] || null; }
+  }
+  return json({ ok: true, zk, dir, name: dir.split('/').pop(), other: [], files });
 }
 
 // prvý administrátor: pri prázdnej databáze sa vytvorí z ADMIN_LOGIN a ADMIN_PASSWORD (tajný údaj)
