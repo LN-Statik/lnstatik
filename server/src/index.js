@@ -293,10 +293,15 @@ async function route(req, env, url) {
 // ---------- súbory ----------
 const ROOT_DIR = env => env.DRIVE_ROOT || 'Dokumenty/1-- LNStatik';
 const cleanPath = p => { const s = String(p || '').replace(/\\/g, '/').split('/').filter(x => x && x !== '.' ); if (s.some(x => x === '..')) fail(400, 'Neplatná cesta'); return s.join('/'); };
-function fsAllowed(u, path, write) {
+// ostatní smú len do priečinkov firemných projektov a CP, ktoré vidia; Excel súbory (vzorce) nikdy
+const XL = /\.(xlsx|xlsm|xltx|xltm|xls|xlsb)$/i;
+async function fsAllowed(env, u, path, write) {
   if (u.admin) return;
-  if (!/^1_Projekty(\/|$)/.test(path)) fail(403, 'K tomuto priečinku nemáš prístup');
   if (!u.can(write ? 'files.upload' : 'files.view')) fail(403, write ? 'Na nahrávanie súborov nemáš oprávnenie' : 'Na prezeranie súborov nemáš oprávnenie');
+  if (XL.test(path)) fail(403, 'Súbory Excel sú len pre administrátora – otvor PDF');
+  const rs = (await env.DB.prepare("SELECT data FROM items WHERE ws='tectum' AND kind='proj' AND deleted=0").all()).results;
+  const ok = rs.some(r => { const d = JSON.parse(r.data); if (!visible(u, 'proj', d)) return false; const f = cleanPath(d.folder || ''); return f && (path === f || path.startsWith(f + '/')); });
+  if (!ok) fail(403, 'K tomuto priečinku nemáš prístup');
 }
 const encP = p => p.split('/').map(encodeURIComponent).join('/');
 async function fsRoute(req, env, url, u, body) {
@@ -304,31 +309,31 @@ async function fsRoute(req, env, url, u, body) {
   const full = path => encP(ROOT_DIR(env) + (path ? '/' + path : ''));
   const path = cleanPath(url.searchParams.get('path'));
   const pick = it => ({ id: it.id, name: it.name, size: it.size, lastModifiedDateTime: it.lastModifiedDateTime, folder: it.folder ? {} : undefined, file: it.file ? { mimeType: it.file.mimeType } : undefined, ...(u.admin ? { webUrl: it.webUrl, webDavUrl: it.webDavUrl } : {}) });
-  if (p === '/api/fs/list' && m === 'GET') { fsAllowed(u, path, false);
+  if (p === '/api/fs/list' && m === 'GET') { await fsAllowed(env, u, path, false);
     const r = await graph(env, `${me}/root:/${full(path)}:/children?$select=id,name,size,lastModifiedDateTime,folder,file,webUrl&$top=500`); if (r.status === 404) return json({ items: null }); if (!r.ok) fail(502, 'OneDrive ' + r.status);
-    return json({ items: (await r.json()).value.map(pick) }); }
-  if (p === '/api/fs/item' && m === 'GET') { fsAllowed(u, path, false);
+    return json({ items: (await r.json()).value.filter(it => u.admin || !(it.file && XL.test(it.name))).map(pick) }); }
+  if (p === '/api/fs/item' && m === 'GET') { await fsAllowed(env, u, path, false);
     const r = await graph(env, `${me}/root:/${full(path)}?$select=id,name,size,lastModifiedDateTime,folder,file,webUrl,webDavUrl`); if (r.status === 404) return json({ item: null }); if (!r.ok) fail(502, 'OneDrive ' + r.status);
     return json({ item: pick(await r.json()) }); }
-  if (p === '/api/fs/mkdir' && m === 'POST') { fsAllowed(u, path, true);
+  if (p === '/api/fs/mkdir' && m === 'POST') { await fsAllowed(env, u, path, true);
     let cur = ROOT_DIR(env); for (const nm of path.split('/')) { const r = await graph(env, `${me}/root:/${encP(cur)}:/children`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nm, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }) }); if (!r.ok && r.status !== 409) fail(502, 'OneDrive ' + r.status); cur += '/' + nm; }
     const it = await graph(env, `${me}/root:/${encP(cur)}?$select=id,name,webUrl,webDavUrl`); return json({ item: it.ok ? pick(await it.json()) : null }); }
-  if (p === '/api/fs/file' && m === 'GET') { fsAllowed(u, path, false);
+  if (p === '/api/fs/file' && m === 'GET') { await fsAllowed(env, u, path, false);
     const fmt = url.searchParams.get('format') === 'pdf' ? '?format=pdf' : '';
     const r = await graph(env, `${me}/root:/${full(path)}:/content${fmt}`); if (!r.ok) fail(r.status === 404 ? 404 : 502, r.status === 404 ? 'Súbor sa nenašiel' : 'OneDrive ' + r.status);
     const name = path.split('/').pop(); return new Response(r.body, { headers: { 'Content-Type': fmt ? 'application/pdf' : (r.headers.get('Content-Type') || 'application/octet-stream'), 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(fmt ? name.replace(/\.[^.]+$/, '.pdf') : name)}`, 'Cache-Control': 'no-store' } }); }
-  if (p === '/api/fs/file' && m === 'PUT') { fsAllowed(u, path, true);
+  if (p === '/api/fs/file' && m === 'PUT') { await fsAllowed(env, u, path, true);
     const conflict = url.searchParams.get('conflict') === 'rename' ? 'rename' : 'replace'; const len = Number(req.headers.get('Content-Length') || 0);
     if (len <= 4 * 1024 * 1024) { const r = await graph(env, `${me}/root:/${full(path)}:/content?@microsoft.graph.conflictBehavior=${conflict}`, { method: 'PUT', headers: { 'Content-Type': req.headers.get('Content-Type') || 'application/octet-stream' }, body: await req.arrayBuffer() }); if (!r.ok) fail(502, 'Nahrávanie zlyhalo (' + r.status + ')'); await audit(env, u.login, null, 'upload', path); return json({ item: pick(await r.json()) }); }
     const s = await graph(env, `${me}/root:/${full(path)}:/createUploadSession`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': conflict } }) }); if (!s.ok) fail(502, 'Nahrávanie zlyhalo (' + s.status + ')');
     const { uploadUrl } = await s.json(); const buf = new Uint8Array(await req.arrayBuffer()); const CH = 10 * 327680; let item = null;
     for (let o = 0; o < buf.length; o += CH) { const part = buf.slice(o, o + CH); const r = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${o}-${o + part.length - 1}/${buf.length}` }, body: part }); if (!r.ok) fail(502, 'Nahrávanie zlyhalo (' + r.status + ')'); if (r.status === 200 || r.status === 201) item = await r.json(); }
     await audit(env, u.login, null, 'upload', path); return json({ item: item ? pick(item) : null }); }
-  if (p === '/api/fs/move' && m === 'POST') { const b = await body(); const from = cleanPath(b.from), to = cleanPath(b.toDir); fsAllowed(u, from, true); fsAllowed(u, to, true);
+  if (p === '/api/fs/move' && m === 'POST') { const b = await body(); const from = cleanPath(b.from), to = cleanPath(b.toDir); await fsAllowed(env, u, from, true); await fsAllowed(env, u, to, true);
     const [a, d] = await Promise.all([graph(env, `${me}/root:/${full(from)}?$select=id`), graph(env, `${me}/root:/${full(to)}?$select=id`)]); if (!a.ok || !d.ok) fail(404, 'Priečinok sa nenašiel');
     const r = await graph(env, `${me}/items/${(await a.json()).id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parentReference: { id: (await d.json()).id } }) }); if (!r.ok) fail(502, 'Presun zlyhal (' + r.status + ')'); return json({ ok: true }); }
-  if (p === '/api/fs/rename' && m === 'POST') { const b = await body(); fsAllowed(u, path, true); const r = await graph(env, `${me}/root:/${full(path)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: String(b.name || '') }) }); if (!r.ok) fail(502, 'Premenovanie zlyhalo (' + r.status + ')'); return json({ item: pick(await r.json()) }); }
-  if (p === '/api/fs/item' && m === 'DELETE') { if (!u.admin && !u.can('del')) fail(403, 'Na mazanie nemáš oprávnenie'); fsAllowed(u, path, true); const it = await graph(env, `${me}/root:/${full(path)}?$select=id`); if (it.status === 404) return json({ ok: true });
+  if (p === '/api/fs/rename' && m === 'POST') { const b = await body(); await fsAllowed(env, u, path, true); const r = await graph(env, `${me}/root:/${full(path)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: String(b.name || '') }) }); if (!r.ok) fail(502, 'Premenovanie zlyhalo (' + r.status + ')'); return json({ item: pick(await r.json()) }); }
+  if (p === '/api/fs/item' && m === 'DELETE') { if (!u.admin && !u.can('del')) fail(403, 'Na mazanie nemáš oprávnenie'); await fsAllowed(env, u, path, true); const it = await graph(env, `${me}/root:/${full(path)}?$select=id`); if (it.status === 404) return json({ ok: true });
     const r = await graph(env, `${me}/items/${(await it.json()).id}`, { method: 'DELETE' }); if (!r.ok && r.status !== 204) fail(502, 'Mazanie zlyhalo (' + r.status + ')'); await audit(env, u.login, null, 'fs_delete', path); return json({ ok: true }); }
   fail(404, 'Neznáma adresa');
 }
