@@ -11,6 +11,7 @@ const PERMS = [
   ['calc.view', 'Výpočty – vidieť PDF'], ['calc.edit', 'Výpočty – zakladať a upravovať'], ['files.view', 'Súbory – vidieť a sťahovať'], ['files.upload', 'Súbory – nahrávať'],
   ['wf.design', 'Návrh a odsúhlasenie – preberať a odovzdávať (projektant)'], ['del', 'Mazať CP a projekty'],
   ['vyr.view', 'Výroba – vidieť plán výroby'], ['vyr.edit', 'Výroba – plánovať (presúvať, pridávať, odškrtávať)'],
+  ['skl.view', 'Sklad – vidieť materiál, zásoby a výpisy projektov'], ['skl.edit', 'Sklad – príjem, výdaj, odpis, inventúra, výpisy'], ['skl.cat', 'Sklad – upravovať katalóg materiálu'],
   ['news.write', 'Úvod – písať aktuality na výveske'], ['kh.edit', 'Pomôcky a Wiki – upravovať'],
 ];
 const PRESET = {
@@ -19,8 +20,8 @@ const PRESET = {
   obchodnik: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'log.write', 'calc.view', 'files.view', 'files.upload'],
   hlavny: PERMS.map(p => p[0]).filter(k => k !== 'del'),
   projektant: ['cp.view', 'cp.create', 'cp.edit', 'cp.status', 'zk.view', 'zk.create', 'zk.edit', 'zk.phase', 'zk.done', 'log.write', 'calc.view', 'calc.edit', 'files.view', 'files.upload', 'kh.edit', 'wf.design'],
-  vyroba: ['zk.view', 'zk.done', 'log.write', 'calc.view', 'files.view', 'files.upload', 'vyr.view', 'vyr.edit'],
-  sklad: ['zk.view', 'zk.done', 'log.write', 'files.view', 'vyr.view'],
+  vyroba: ['zk.view', 'zk.done', 'log.write', 'calc.view', 'files.view', 'files.upload', 'vyr.view', 'vyr.edit', 'skl.view', 'skl.edit'],
+  sklad: ['zk.view', 'zk.done', 'log.write', 'files.view', 'vyr.view', 'skl.view', 'skl.edit', 'skl.cat'],
 };
 const ROLE_N = { admin: 'Administrátor', zakladatel: 'Zakladateľ', hlavny: 'Hlavný projektant', projektant: 'Projektant', obchodnik: 'Obchodník', vyroba: 'Šéf výroby', sklad: 'Skladník', vlastne: 'Vlastné práva' };
 // roly sú v databáze (admin si ich upravuje); prvé spustenie ich naplní z predvolieb vyššie
@@ -139,6 +140,10 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   if (u.admin) return;
   if (kind === 'news') { const own = before && before.by === u.login; if (!u.can('news.write') || (before && !own)) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
   if (kind === 'vyr' || kind === 'vyrev') { if (!u.can('vyr.edit')) fail(403, 'Na plánovanie výroby nemáš oprávnenie'); return; }
+  // sklad: katalóg (skat), pohyby (smov – len pridávať), výpisy projektov (pbom)
+  if (kind === 'skat') { if (!u.can('skl.cat')) fail(403, 'Katalóg materiálu môže meniť len správca skladu'); return; }
+  if (kind === 'smov') { if (!(u.can('skl.edit') || u.can('vyr.edit'))) fail(403, 'Na pohyby v sklade nemáš oprávnenie'); if (before || isDelete) fail(403, 'Pohyb v sklade sa nedá meniť ani mazať – urob opravný pohyb'); return; }
+  if (kind === 'pbom') { if (!(u.can('skl.edit') || u.can('vyr.edit') || u.can('zk.edit') || u.can('wf.design'))) fail(403, 'Na výpis materiálu projektu nemáš oprávnenie'); return; }
   if (kind === 'objed') { if (!(u.can('cp.create') || u.can('cp.edit') || u.can('zk.edit'))) fail(403, 'Na úpravu nemáš oprávnenie'); if (before && !mkOk(u, before)) fail(403, 'Na túto časť nemáš prístup'); return; }
   if (kind === 'wiki' || kind === 'tahak') { if (!u.can('kh.edit')) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
   if (isDelete) { if (!u.can('del')) fail(403, 'Na mazanie nemáš oprávnenie'); return; }
@@ -177,6 +182,7 @@ function visible(u, kind, data) {
   if (kind === 'pnote' || kind === 'pref') return !u.view && !!data && data.owner === u.login;   // osobný blog – nevidí ani admin
   if (u.admin || !data) return true;
   if (kind === 'objed') return mkOk(u, data);
+  if (kind === 'skat' || kind === 'smov' || kind === 'pbom') return u.can('skl.view') || u.can('vyr.view') || u.can('zk.view');
   if (kind === 'vyr' || kind === 'vyrev') return u.can('vyr.view') && (kind === 'vyrev' || mkOk(u, data));
   if (kind !== 'proj') return true;
   return mkOk(u, data) && u.can(data.typ === 'cp' ? 'cp.view' : 'zk.view');
