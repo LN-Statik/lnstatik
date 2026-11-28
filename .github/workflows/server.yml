@@ -1,0 +1,35 @@
+# Nasadenie servera (Cloudflare Worker + D1) po každej zmene v priečinku server/.
+# Potrebné tajné údaje v GitHube (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, MS_CLIENT_SECRET, CODE_PEPPER
+# a premenné (Variables): ADMIN_EMAIL, MAIL_FROM
+name: server
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', '.github/workflows/server.yml']
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.SERVER_ENABLED == '1' }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i -g wrangler@4
+      - name: Databáza D1 (vytvorí sa pri prvom nasadení)
+        run: |
+          ID=$(wrangler d1 list --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const a=JSON.parse(s);const d=a.find(x=>x.name==='lnstatik');console.log(d?d.uuid:'')})")
+          if [ -z "$ID" ]; then wrangler d1 create lnstatik; ID=$(wrangler d1 list --json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{console.log(JSON.parse(s).find(x=>x.name==='lnstatik').uuid)})"); fi
+          sed -i "s/REPLACE_WITH_D1_ID/$ID/" wrangler.toml
+          sed -i "s/^ADMIN_EMAIL = .*/ADMIN_EMAIL = \"${{ vars.ADMIN_EMAIL }}\"/; s/^MAIL_FROM = .*/MAIL_FROM = \"${{ vars.MAIL_FROM }}\"/" wrangler.toml
+      - run: wrangler d1 migrations apply lnstatik --remote
+      - run: wrangler deploy
+      - name: Tajné údaje servera
+        run: |
+          printf '%s' "${{ secrets.MS_CLIENT_SECRET }}" | wrangler secret put MS_CLIENT_SECRET
+          printf '%s' "${{ secrets.CODE_PEPPER }}" | wrangler secret put CODE_PEPPER

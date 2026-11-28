@@ -1,0 +1,23 @@
+# Server appky LNStatik pre TECTUM NOVUM – Cloudflare Worker + D1
+name = "lnstatik-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lnstatik"
+database_id = "REPLACE_WITH_D1_ID"
+migrations_dir = "migrations"
+
+[vars]
+# adresy, z ktorých smie appka volať server
+ALLOWED_ORIGINS = "https://app.lnstatik.sk,http://localhost:8788"
+# Entra aplikácia (prihlásenie admina cez Microsoft, odosielanie kódov cez Graph)
+MS_CLIENT_ID = "39fe228f-32a9-4e0a-8d0d-6bda9930fd84"
+MS_TENANT_ID = "441d80ff-9e18-4f90-8d24-e96112348aab"
+ADMIN_EMAIL = ""
+MAIL_FROM = ""
+# tajné údaje sa nastavujú cez GitHub → Cloudflare (MS_CLIENT_SECRET), nikdy nie sem
+
+[triggers]
+crons = ["30 2 * * *"]
