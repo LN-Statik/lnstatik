@@ -334,7 +334,9 @@ async function route(req, env, url) {
     return json({ ok: true });
   }
   if (p === '/api/reports' && m === 'GET') {
-    const rs = await env.DB.prepare('SELECT r.*, u.name FROM reports r LEFT JOIN users u ON u.login=r.login ORDER BY r.at DESC, r.id DESC LIMIT 500').all();
+    // pracovník vidí len svoje hlásenia, administrátor všetky
+    const rs = u.admin ? await env.DB.prepare('SELECT r.*, u.name FROM reports r LEFT JOIN users u ON u.login=r.login ORDER BY r.at DESC, r.id DESC LIMIT 1000').all()
+      : await env.DB.prepare('SELECT r.*, u.name FROM reports r LEFT JOIN users u ON u.login=r.login WHERE r.login=? ORDER BY r.at DESC, r.id DESC LIMIT 500').bind(u.login).all();
     return json({ reports: u.admin ? rs.results : rs.results.map(({ page, ...r }) => r) });
   }
   const mr = p.match(/^\/api\/reports\/(\d+)$/);

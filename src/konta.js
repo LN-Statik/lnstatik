@@ -78,15 +78,20 @@ async function migrateOld(){if(migr||!AUTH.admin||typeof list!=='function')retur
   ZL=null;render()}
 function zlep(){if(!ZL){ZL='load';migrateOld();SRV.apiJ('/reports').then(j=>{ZL=j.reports;render()}).catch(e=>{ZL=null;toast(e.message)})}
   const F=S.zlF=S.zlF||{st:'open',t:'',mine:false};
-  const head=`<div class="pjh zlhd"><div><h1>Vylepšenia</h1><p class="dim zllead">Nápady, problémy a otázky k aplikácii od celého tímu – kto čo napísal, kedy a ako sa to vyriešilo.</p></div><span class="pjsp"></span><button class="btn p zlnew" onclick="KONTA.report()"><span class="zlnl">+ Nový nápad alebo problém</span><span class="zlns">+ Nový</span></button></div>`;
+  const head=`<div class="pjh zlhd"><div><h1>Vylepšenia</h1><p class="dim zllead">${AUTH.admin?'Nápady, problémy a otázky od celého tímu – kto, čo a kedy napísal a ako sa to vyriešilo.':'Tvoje nápady, problémy a otázky k aplikácii. Vidíš len to, čo si napísal ty – odpoveď od administrátora sa objaví priamo pri hlásení.'}</p></div><span class="pjsp"></span><button class="btn p zlnew" onclick="KONTA.report()"><span class="zlnl">+ Nový nápad alebo problém</span><span class="zlns">+ Nový</span></button></div>`;
   if(!Array.isArray(ZL))return `<div class="pj">${head}<p class="dim">Načítavam…</p></div>`;
-  const L=ZL.filter(r=>(F.st==='all'||(F.st==='open'?['nove','riesi_sa'].includes(r.status):r.status===F.st))&&(!F.t||r.type===F.t)&&(!F.mine||r.login===AUTH.me.login));
+  const adm=AUTH.admin;const L=ZL.filter(r=>(F.st==='all'||(F.st==='open'?['nove','riesi_sa'].includes(r.status):r.status===F.st))&&(!F.t||r.type===F.t)&&(!adm||!F.who||r.login===F.who));
+  // administrátor: kto koľko napísal (v aktuálnom stave/type)
+  const W={};ZL.filter(r=>(F.st==='all'||(F.st==='open'?['nove','riesi_sa'].includes(r.status):r.status===F.st))&&(!F.t||r.type===F.t)).forEach(r=>{W[r.login]=W[r.login]||{n:0,name:r.name||r.login,last:r.at};W[r.login].n++});
+  const dayOf=at=>{const d=new Date(at);if(isNaN(d))return '';const t=new Date();const dd=Math.round((new Date(t.toDateString())-new Date(d.toDateString()))/864e5);return dd===0?'Dnes':dd===1?'Včera':dd<7?d.toLocaleDateString('sk-SK',{weekday:'long'}).replace(/^./,c=>c.toUpperCase()):d.toLocaleDateString('sk-SK',{day:'numeric',month:'long',year:d.getFullYear()===t.getFullYear()?undefined:'numeric'})};
+  let lastDay='';
   const cnt=k=>ZL.filter(r=>r.status===k).length;
   return `<div class="pj">${head}
    <div class="zltb"><div class="zlrow">${[['open','Otvorené',cnt('nove')+cnt('riesi_sa')],['hotove','Vyriešené',cnt('hotove')],['zamietnute','Zamietnuté',cnt('zamietnute')],['all','Všetky',ZL.length]].map(([k,n,c])=>`<button class="zlch ${F.st===k?'on':''}" onclick="S.zlF.st='${k}';render()">${n}<b>${c}</b></button>`).join('')}</div>
-    <div class="zlrow">${[['','Všetky typy'],['napad','Nápady'],['problem','Problémy'],['otazka','Otázky']].map(([k,n])=>`<button class="zlch sm ${F.t===k?'on':''}" onclick="S.zlF.t='${k}';render()">${n}</button>`).join('')}<i class="zlsep"></i><button class="zlch sm ${F.mine?'on':''}" onclick="S.zlF.mine=!S.zlF.mine;render()">${F.mine?'✓ ':''}Len moje</button></div></div>
-   <div class="zll">${L.map(r=>{const t=RT[r.type]||RT.problem,sn=(RS.find(x=>x[0]===r.status)||[0,r.status])[1];
-     return `<div class="zlc ${r.status}"><div class="zlh">${av(PEOPLE[r.login]&&PEOPLE[r.login].photo,r.login,30)}<div class="zla"><b data-notr>${esc(r.name||r.login)}</b><small>${fdt(r.at)}</small></div><i class="zlt" style="--c:${t[1]}">${t[0]}</i><span class="pjsp"></span>
+    <div class="zlrow">${[['','Všetky typy'],['napad','Nápady'],['problem','Problémy'],['otazka','Otázky']].map(([k,n])=>`<button class="zlch sm ${F.t===k?'on':''}" onclick="S.zlF.t='${k}';render()">${n}</button>`).join('')}</div>
+    ${adm&&Object.keys(W).length?`<div class="zlrow zlwho"><button class="zlch sm ${!F.who?'on':''}" onclick="S.zlF.who='';render()">Všetci</button>${Object.entries(W).sort((a,b)=>b[1].n-a[1].n).map(([l,w])=>`<button class="zlch sm ${F.who===l?'on':''}" onclick="S.zlF.who='${l}';render()">${av(PEOPLE[l]&&PEOPLE[l].photo,l,18)}<span data-notr>${esc(w.name)}</span><b>${w.n}</b></button>`).join('')}</div>`:''}</div>
+   <div class="zll">${L.map(r=>{const t=RT[r.type]||RT.problem,sn=(RS.find(x=>x[0]===r.status)||[0,r.status])[1];const dy=dayOf(r.at),dh=dy!==lastDay?`<div class="zlday">${esc(dy)}</div>`:'';lastDay=dy;
+     return `${dh}<div class="zlc ${r.status}"><div class="zlh">${av(PEOPLE[r.login]&&PEOPLE[r.login].photo,r.login,30)}<div class="zla"><b data-notr>${esc(r.name||r.login)}</b><small>${fdt(r.at)}</small></div><i class="zlt" style="--c:${t[1]}">${t[0]}</i><span class="pjsp"></span>
        ${AUTH.admin?`<select class="zls" onchange="KONTA.zlSet(${r.id},this.value)">${RS.map(([k,n])=>`<option value="${k}" ${r.status===k?'selected':''}>${n}</option>`).join('')}</select>`:`<span class="zlst ${r.status}">${sn}</span>`}</div>
       <p class="zlx" data-notr>${esc(r.text)}</p>
       ${AUTH.admin?`<textarea class="zln" rows="1" placeholder="Odpoveď – ako sa to vyriešilo…" onchange="KONTA.zlSet(${r.id},null,this.value)">${esc(r.note||'')}</textarea>${r.page?`<small class="dim">${esc(r.page)}</small>`:''}`:r.note?`<div class="zlr"><b>Odpoveď</b><span data-notr>${esc(r.note)}</span></div>`:''}</div>`}).join('')||'<div class="pjempty">Nič tu nie je. Pridaj prvý nápad tlačidlom hore.</div>'}</div></div>`}
@@ -161,7 +166,8 @@ const st=document.createElement('style');st.textContent=`
 .zlch{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border:1px solid var(--line);border-radius:16px;font-size:13.5px;color:var(--ink2);white-space:nowrap;flex:none}
 .zlch:hover{border-color:var(--muted);color:var(--ink)}.zlch b{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .zlch.on{background:var(--ink);border-color:var(--ink);color:var(--surface);font-weight:600}.zlch.on b{color:inherit;opacity:.7}
-.zlch.sm{height:28px;padding:0 11px;font-size:12.5px}.zlsep{width:1px;height:18px;background:var(--line);margin:0 2px;flex:none}
+.zlch.sm{height:28px;padding:0 11px;font-size:12.5px}.zlwho .zlch{padding-left:5px}.zlwho .kav{width:18px;height:18px;font-size:8px}
+.zlday{font-size:12.5px;font-weight:650;color:var(--muted);margin:8px 2px 0}.zlday:first-child{margin-top:0}.zlsep{width:1px;height:18px;background:var(--line);margin:0 2px;flex:none}
 @media(max-width:700px){.zlhd{flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;margin-bottom:6px}.zlhd h1{font-size:24px;margin:0}.zllead{display:none}.zlnl{display:none}.zlns{display:inline}.zlnew{height:36px!important;padding:0 14px!important;flex:0 0 auto!important;width:auto!important}
  .zltb{margin:0 -16px 12px;gap:6px}.zlrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 16px}.zlrow::-webkit-scrollbar{display:none}
  .zlch{height:30px;padding:0 11px;font-size:13px}.zlch.sm{height:27px;padding:0 10px;font-size:12px}
