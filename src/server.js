@@ -43,15 +43,20 @@ async function api(path,opt={}){const h={...(opt.headers||{})};if(TOK)h.Authoriz
   return r}
 async function apiJ(path,opt){const r=await api(path,opt);let j={};try{j=await r.json()}catch(e){}if(!r.ok&&r.status!==409){const e=new Error(j.error||('Server '+r.status));e.status=r.status;e.body=j;throw e}j._status=r.status;return j}
 // ---------- ukazovateľ priebehu pre dlhšie operácie (ukladanie, nahrávanie, sťahovanie) ----------
-const PROG=(()=>{let seq=0;const J={};
+const PROG=(()=>{let seq=0,raf=0;const J={};
+  // plynulý ukazovateľ: zobrazená hodnota (d) sa jemne dobieha k skutočnej (p); kým server dokončuje, pomaly sa plíži ďalej
   function box(){let b=document.getElementById('prog');if(!b){b=document.createElement('div');b.id='prog';b.setAttribute('data-notr','');document.body.appendChild(b)}return b}
-  function draw(){const b=box();const L=Object.values(J).filter(j=>j.vis);b.className=L.length?'on':'';
-    b.innerHTML=L.map(j=>`<div class="prr"><div class="prt"><span>${(window.tr?tr(j.label):j.label).replace(/</g,'&lt;')}</span><b>${Math.round(j.p*100)} %</b></div><div class="prb"><i style="width:${(j.p*100).toFixed(1)}%"></i></div></div>`).join('')}
-  function start(label,real){const id=++seq;const j=J[id]={label,p:0,real:!!real,vis:false,t0:performance.now()};
-    j.show=setTimeout(()=>{j.vis=true;draw()},real?0:280);
-    if(!real)j.iv=setInterval(()=>{j.p+=(0.92-j.p)*0.08;if(j.vis)draw()},90);return id}
-  function set(id,p){const j=J[id];if(!j)return;j.p=Math.max(j.p,Math.min(1,p));if(j.vis)draw()}
-  function done(id){const j=J[id];if(!j)return;clearInterval(j.iv);clearTimeout(j.show);if(!j.vis){delete J[id];return}j.p=1;draw();setTimeout(()=>{delete J[id];draw()},420)}
+  function draw(){const b=box();const L=Object.entries(J).filter(([,j])=>j.vis);b.className=L.length?'on':'';
+    const have=new Set(L.map(([id])=>'pr'+id));[...b.children].forEach(c=>{if(!have.has(c.id))c.remove()});
+    L.forEach(([id,j])=>{let r=document.getElementById('pr'+id);if(!r){r=document.createElement('div');r.className='prr';r.id='pr'+id;r.innerHTML='<div class="prt"><span></span><b></b></div><div class="prb"><i></i></div>';b.appendChild(r)}
+      r.querySelector('span').textContent=window.tr?tr(j.label):j.label;r.querySelector('b').textContent=Math.floor(j.d*100)+' %';r.querySelector('i').style.transform=`scaleX(${j.d.toFixed(4)})`;r.classList.toggle('fin',j.fin)})}
+  function tick(){let any=false;for(const j of Object.values(J)){if(!j.fin&&j.real&&j.p>=.95)j.p=Math.min(.99,j.p+(.995-j.p)*.004);if(!j.fin&&!j.real)j.p+=(0.92-j.p)*.012;
+      const t=j.fin?1:j.p;j.d+=Math.max((t-j.d)*(j.fin?.14:.035),t>j.d?.0007:0);if(j.d>t)j.d=t;any=true}
+    draw();raf=any?requestAnimationFrame(tick):0}
+  const run=()=>{if(!raf)raf=requestAnimationFrame(tick)};
+  function start(label,real){const id=++seq;const j=J[id]={label,p:0,d:0,real:!!real,vis:false,fin:false};j.show=setTimeout(()=>{j.vis=true;run()},real?0:280);return id}
+  function set(id,p){const j=J[id];if(!j)return;j.p=Math.max(j.p,Math.min(1,p));run()}
+  function done(id){const j=J[id];if(!j)return;clearTimeout(j.show);if(!j.vis){delete J[id];return}j.fin=true;j.p=1;run();setTimeout(()=>{delete J[id];draw()},650)}
   return {start,set,done}})();
 window.PROG=PROG;
 const _apiJ=apiJ;
@@ -227,7 +232,7 @@ html.dark #gate{background:var(--paper)}
 #prog{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:1800;display:flex;flex-direction:column;gap:6px;transition:opacity .18s,transform .18s}#prog.on{opacity:1;transform:translateX(-50%)}
 #prog .prr{width:min(320px,86vw);padding:10px 14px 11px;background:var(--surface,#16171A);border:1px solid var(--line,#26282C);border-radius:12px;box-shadow:0 14px 34px -14px rgba(0,0,0,.55)}
 #prog .prt{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--ink2,#C9CBD0);margin-bottom:7px}#prog .prt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}#prog .prt b{font-variant-numeric:tabular-nums;color:var(--ink,#fff);font-weight:600;white-space:nowrap;flex:none}
-#prog .prb{height:4px;border-radius:3px;background:var(--line2,#1F2124);overflow:hidden}#prog .prb i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#3F8A16,#7FB069);transition:width .12s linear}
+#prog .prb{height:3px;border-radius:3px;background:var(--line2,#1F2124);overflow:hidden}#prog .prb i{display:block;height:100%;width:100%;border-radius:3px;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,#3F8A16,#7FB069);position:relative;overflow:hidden}#prog .prb i:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-100%);animation:prsh 1.8s ease-in-out infinite}#prog .prr.fin .prb i:after{display:none}@keyframes prsh{to{transform:translateX(100%)}}@media(prefers-reduced-motion:reduce){#prog .prb i:after{animation:none}}
 .lgrm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;margin:2px 0}.lgrm input{width:16px;height:16px;padding:0;accent-color:#5A8F2E;margin:0}.lgh{font-size:13px!important;color:var(--muted)!important}.lgr{text-align:left;margin:4px auto 8px;padding-left:20px;font-size:13.5px;color:var(--muted);max-width:300px}.lgw{font-size:13px!important;color:#D9A13B!important;max-width:320px;margin:0 auto 10px!important}.lge{color:#E9604E!important;min-height:20px;font-size:14px!important}
 .lgs{display:flex;align-items:center;gap:8px;margin-top:28px;font-size:12px;color:var(--ink2);text-align:left;line-height:1.25}.lgs small{display:block;font-size:10.5px;color:var(--muted)}.lgs b{font-weight:600}
 html.srvu #nav button[data-v]:not([data-v=projekty]):not([data-v=uvod]):not([data-v=panel]):not([data-v=zlepsenia]):not([data-v=tahaky]):not([data-v=wiki]):not([data-v=vyroba]){display:none}html.srvu:not(.pv-vyr) #nav button[data-v=vyroba]{display:none}html.srvu:not(.pv-vyr) #nsCalc,html.srvu #nsCalc button[data-v]:not([data-v=vyroba]),html.srvu #nsAdm,html.srvu #admNav,html.srvu #lockBtn{display:none!important}`;
