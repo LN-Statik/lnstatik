@@ -80,6 +80,9 @@ const okPin = p => typeof p === 'string' && p.length >= 4 && p.length <= 64;
 const okPw = p => typeof p === 'string' && p.length >= 6 && p.length <= 64 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p);
 const PW_MSG = 'Heslo musí mať aspoň 6 znakov a obsahovať malé písmeno, veľké písmeno a číslo';
 const okLogin = l => /^[a-z]{1,6}$/.test(l);
+const deacc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const okUser = n => /^[a-z]\.[a-z][a-z-]{0,40}\d?$/.test(n);
+const mkUser = name => { const w = deacc(name).replace(/[^a-z\s-]/g, ' ').split(/\s+/).filter(x => x && !/^(bc|ing|mgr|phd|ing\.)$/.test(x)); if (w.length < 2) return null; return w[0][0] + '.' + w[w.length - 1]; };
 
 // ---------- relácie ----------
 async function newSession(env, login, ua) {
@@ -88,10 +91,10 @@ async function newSession(env, login, ua) {
 }
 async function auth(req, env) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''); if (!t) fail(401, 'Prihlás sa');
-  const s = await env.DB.prepare('SELECT s.login, s.expires_at, u.role, u.name, u.perms, u.active, u.must_change, u.photo FROM sessions s JOIN users u ON u.login=s.login WHERE s.token_hash=?').bind(await sha(t)).first();
+  const s = await env.DB.prepare('SELECT s.login, s.expires_at, u.role, u.name, u.perms, u.active, u.must_change, u.photo, u.username FROM sessions s JOIN users u ON u.login=s.login WHERE s.token_hash=?').bind(await sha(t)).first();
   if (!s || s.expires_at < now() || !s.active) fail(401, 'Prihlásenie vypršalo');
   const perms = new Set(s.role === 'admin' ? PRESET.admin : JSON.parse(s.perms || '[]'));
-  return { login: s.login, role: s.role, name: s.name, photo: s.photo || null, perms, admin: s.role === 'admin', mustChange: !!s.must_change, th: await sha(t), can: k => s.role === 'admin' || perms.has(k) };
+  return { login: s.login, role: s.role, name: s.name, photo: s.photo || null, username: s.username || null, perms, admin: s.role === 'admin', mustChange: !!s.must_change, th: await sha(t), can: k => s.role === 'admin' || perms.has(k) };
 }
 
 // ---------- práva na zápis ----------
@@ -164,7 +167,8 @@ async function route(req, env, url) {
     }
     // 2) iniciály + 4-miestny PIN
     let login, pin;
-    if (b.pin) { login = typed.toLowerCase().replace(/\s+/g, ''); pin = String(b.pin); }
+    if (b.pin) { const nm = deacc(typed).replace(/\s+/g, ''); pin = String(b.pin);
+      const f = await env.DB.prepare('SELECT login FROM users WHERE username=? OR login=?').bind(nm, nm).first(); login = f ? f.login : (okLogin(nm) ? nm : 'x'); }
     else { const mm = typed.toLowerCase().replace(/\s+/g, '').match(/^([a-z]+)(\d+)$/); if (!mm) fail(401, 'Nesprávne prihlasovacie údaje'); login = mm[1]; pin = mm[2]; }
     if (!/^[a-z]{1,6}$/.test(login)) fail(401, 'Nesprávne prihlasovacie údaje');
     const u = await env.DB.prepare('SELECT * FROM users WHERE login=?').bind(login).first();
@@ -195,7 +199,7 @@ async function route(req, env, url) {
     const salt = rnd(16); await env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=? WHERE login=?').bind(await pinHash(pw, salt), salt, u.login).run();
     await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(u.login, u.th).run(); await audit(env, u.login, null, 'password_set'); return json({ ok: true });
   }
-  if (p === '/api/me') return json({ login: u.login, name: u.name, photo: u.photo, role: u.role, roleName: ROLE_N[u.role] || u.role, admin: u.admin, perms: [...u.perms], mustChange: u.mustChange, ws: u.admin ? ['tectum', 'private'] : ['tectum'], permList: PERMS });
+  if (p === '/api/me') return json({ login: u.login, username: u.username, name: u.name, photo: u.photo, role: u.role, roleName: ROLE_N[u.role] || u.role, admin: u.admin, perms: [...u.perms], mustChange: u.mustChange, ws: u.admin ? ['tectum', 'private'] : ['tectum'], permList: PERMS });
   if (u.mustChange) fail(403, 'Najprv si nastav vlastný PIN');
   if (p === '/api/people') { const rs = await env.DB.prepare('SELECT login,name,role,photo FROM users WHERE active=1 ORDER BY name').all(); return json({ people: rs.results.map(r => ({ ...r, roleName: ROLE_N[r.role] || r.role })) }); }
   // vlastná fotka
@@ -273,8 +277,8 @@ async function route(req, env, url) {
   if (p.startsWith('/api/users')) {
     if (!u.admin) fail(403, 'Len pre administrátora');
     if (p === '/api/users' && m === 'GET') {
-      const rs = await env.DB.prepare('SELECT login,name,role,perms,pin_enc,must_change,active,locked_until,created_at,last_login,photo FROM users ORDER BY name').all();
-      const users = []; for (const r of rs.results) users.push({ login: r.login, name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login, photo: r.photo || null });
+      const rs = await env.DB.prepare('SELECT login,username,name,role,perms,pin_enc,must_change,active,locked_until,created_at,last_login,photo FROM users ORDER BY name').all();
+      const users = []; for (const r of rs.results) users.push({ login: r.login, username: r.username || null, name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login, photo: r.photo || null });
       return json({ users, perms: PERMS, presets: PRESET, roles: ROLE_N });
     }
     const mu = p.match(/^\/api\/users\/([a-z]{1,6})$/); if (!mu) fail(404, 'Neznáma adresa');
@@ -284,12 +288,17 @@ async function route(req, env, url) {
       if (login === u.login && role !== 'admin') fail(400, 'Sám sebe rolu administrátora neodoberieš');
       const perms = (Array.isArray(b.perms) ? b.perms : []).filter(k => PERMS.some(p => p[0] === k));
       const ex = await env.DB.prepare('SELECT login FROM users WHERE login=?').bind(login).first();
+      let un = null;
+      if (b.username !== undefined || !ex) { un = deacc(b.username || mkUser(b.name) || '').trim();
+        if (!okUser(un)) fail(400, 'Prihlasovacie meno: prvé písmeno mena, bodka a priezvisko, napr. j.novak');
+        const t = await env.DB.prepare('SELECT login FROM users WHERE username=? AND login<>?').bind(un, login).first(); if (t) fail(400, `Prihlasovacie meno ${un} už má iné konto`); }
       if (!ex) { if (!okLogin(login)) fail(400, 'Iniciály: 1–6 písmen bez diakritiky'); if (!okPin(String(b.pin || ''))) fail(400, 'Zadaj dočasné heslo (aspoň 4 znaky)');
         await env.DB.prepare('INSERT INTO users (login,name,role,perms,active,created_at) VALUES (?,?,?,?,1,?)').bind(login, String(b.name || '').slice(0, 100), role, JSON.stringify(perms), iso()).run(); await setPin(env, login, String(b.pin), true); }
       else { await env.DB.prepare('UPDATE users SET name=?, role=?, perms=?, active=? WHERE login=?').bind(String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, login).run();
         if (b.pin) { if (!okPin(String(b.pin))) fail(400, 'Heslo musí mať aspoň 4 znaky'); await setPin(env, login, String(b.pin), login !== u.login && b.mustChange !== false); }
         if (b.unlock) await env.DB.prepare('UPDATE users SET failed=0, locked_until=0 WHERE login=?').bind(login).run();
         if (b.active === false || b.pin) await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(login, u.th).run(); }
+      if (un) await env.DB.prepare('UPDATE users SET username=? WHERE login=?').bind(un, login).run();
       if (b.photo !== undefined) { const ph = b.photo ? String(b.photo) : null; if (ph && (!/^data:image\/(jpeg|png|webp);base64,/.test(ph) || ph.length > 80000)) fail(400, 'Fotka musí byť malý obrázok'); await env.DB.prepare('UPDATE users SET photo=? WHERE login=?').bind(ph, login).run(); }
       await audit(env, u.login, null, ex ? 'user_set' : 'user_new', login + ' ' + role); return json({ ok: true });
     }
@@ -348,12 +357,18 @@ async function fsRoute(req, env, url, u, body) {
 }
 
 // prvý administrátor: pri prázdnej databáze sa vytvorí z ADMIN_LOGIN a ADMIN_PASSWORD (tajný údaj)
+async function fillUsers(env) {
+  try { const nu = (await env.DB.prepare('SELECT login,name FROM users WHERE username IS NULL').all()).results;
+    for (const r of nu) { const un = mkUser(r.name); if (un && okUser(un)) await env.DB.prepare('UPDATE users SET username=? WHERE login=? AND NOT EXISTS (SELECT 1 FROM users WHERE username=?)').bind(un, r.login, un).run(); } } catch (e) {}
+}
 async function bootstrap(env) {
   if (!env.ADMIN_LOGIN || !env.ADMIN_PASSWORD) return;
   await env.DB.prepare("UPDATE users SET name=TRIM(SUBSTR(name,4)) WHERE login=? AND name LIKE 'Bc.%'").bind(env.ADMIN_LOGIN).run();
+  await fillUsers(env);
   const c = await env.DB.prepare('SELECT COUNT(*) n FROM users').first(); if (c.n > 0) return;
   const salt = rnd(16);
   await env.DB.prepare('INSERT INTO users (login,name,role,perms,pw_hash,pw_salt,must_change,active,created_at) VALUES (?,?,?,?,?,?,0,1,?)').bind(env.ADMIN_LOGIN, env.ADMIN_NAME || 'Administrátor', 'admin', '[]', await pinHash(env.ADMIN_PASSWORD, salt), salt, iso()).run();
+  await fillUsers(env);
 }
 
 // denná záloha databázy do OneDrive admina

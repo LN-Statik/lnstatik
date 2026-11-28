@@ -45,18 +45,18 @@ window.SRV={api,apiJ,API};
 function logoutLocal(){TOK=null;try{sessionStorage.removeItem('lns_tok')}catch(e){}AUTH.ok=false;if(typeof render==='function')render()}
 
 // ---------- prihlasovacia obrazovka ----------
-AUTH.loginHTML=function(){
+AUTH.loginHTML=function(){let LAST='';try{LAST=localStorage.getItem('lns_last')||''}catch(e){}
   if(AUTH.me&&AUTH.me.mustChange)return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.svg?v=3" alt="">
-    <h1>Vitaj, ${esc(AUTH.me.name||AUTH.me.login)}</h1><p>Nastav si vlastné heslo. Odteraz sa budeš prihlasovať menom <b>${esc(AUTH.me.login.toUpperCase())}</b> a týmto heslom.</p>
+    <h1>Vitaj, ${esc(AUTH.me.name||AUTH.me.login)}</h1><p>Nastav si vlastné heslo. Odteraz sa budeš prihlasovať menom <b>${esc(AUTH.me.username||AUTH.me.login)}</b> a týmto heslom.</p>
     <ul class="lgr"><li>aspoň 6 znakov</li><li>aspoň jedno malé a jedno veľké písmeno</li><li>aspoň jedno číslo</li></ul>
     <p class="lgw">Nepoužívaj heslo, ktoré už máš inde (e-mail, banka a pod.). Administrátor aplikácie môže heslá vidieť.</p>
     <form onsubmit="event.preventDefault();SRV.setPin(this)"><input name="p" type="password" maxlength="64" autocomplete="new-password" placeholder="nové heslo" required><input name="p2" type="password" maxlength="64" autocomplete="new-password" placeholder="zopakuj heslo" required><button>Uložiť heslo</button></form><p class="lge" id="lge"></p>${sign()}</div>`;
   return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.svg?v=3" alt="">
-    <form onsubmit="event.preventDefault();SRV.login(this)"><input name="u" style="text-transform:uppercase" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Iniciály (napr. AB)" aria-label="Meno" value="${esc((()=>{try{return (localStorage.getItem('lns_last')||'').toUpperCase()}catch(e){return ''}})())}" ${(()=>{try{return localStorage.getItem('lns_last')?'':'autofocus'}catch(e){return 'autofocus'}})()}><input name="l" type="password" autocomplete="current-password" placeholder="Heslo" aria-label="Heslo" required ${(()=>{try{return localStorage.getItem('lns_last')?'autofocus':''}catch(e){return ''}})()}><button>Prihlásiť sa</button></form><p class="lge" id="lge"></p>${sign()}</div>`};
+    <form onsubmit="event.preventDefault();SRV.login(this)"><input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Prihlasovacie meno (napr. j.novak)" aria-label="Prihlasovacie meno" value="${esc(LAST)}" ${LAST?'':'autofocus'}><input name="l" type="password" autocomplete="current-password" placeholder="Heslo" aria-label="Heslo" required ${LAST?'autofocus':''}><label class="lgrm"><input type="checkbox" name="rm" ${LAST?'checked':''}> Zapamätať si meno v tomto prehliadači</label><button>Prihlásiť sa</button></form><p class="lge" id="lge"></p>${sign()}</div>`};
 function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs">${m}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`}
 const err=t=>{const e=document.getElementById('lge');if(e)e.textContent=t};
 SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');
-  try{const r=await apiJ('/auth/login',{method:'POST',json:f.u.value.trim()?{login:f.u.value.trim(),pin:f.l.value}:{login:f.l.value}});TOK=r.token;try{sessionStorage.setItem('lns_tok',TOK);localStorage.setItem('lns_last',f.u.value.trim().toLowerCase())}catch(e){}await boot()}
+  try{const r=await apiJ('/auth/login',{method:'POST',json:f.u.value.trim()?{login:f.u.value.trim(),pin:f.l.value}:{login:f.l.value}});TOK=r.token;try{sessionStorage.setItem('lns_tok',TOK);if(f.rm.checked&&f.u.value.trim())localStorage.setItem('lns_last',f.u.value.trim().toLowerCase());else localStorage.removeItem('lns_last')}catch(e){}await boot()}
   catch(e){err(e.message);b.disabled=false;f.l.select()}};
 SRV.setPin=async f=>{const v=f.p.value;if(v!==f.p2.value){err('Heslá sa nezhodujú');return}if(v.length<6||!/[a-z]/.test(v)||!/[A-Z]/.test(v)||!/\d/.test(v)){err('Heslo musí mať aspoň 6 znakov, malé a veľké písmeno a číslo');return}
   try{await apiJ('/auth/pin',{method:'POST',json:{pin:f.p.value}});await boot()}catch(e){err(e.message)}};
@@ -143,7 +143,7 @@ html.dark #gate{background:var(--paper)}
 .lgn input{height:48px;border:1px solid var(--line);border-radius:12px;padding:0 16px;font:inherit;font-size:17px;background:var(--surface);color:var(--ink);text-align:center;letter-spacing:.04em}
 .lgn input:focus{outline:2px solid #5A8F2E;outline-offset:1px}
 .lgn button{height:48px;border:0;border-radius:12px;background:#5A8F2E;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}.lgn button:hover{background:#4C7A26}.lgn button[disabled]{opacity:.6}
-.lgh{font-size:13px!important;color:var(--muted)!important}.lgr{text-align:left;margin:4px auto 8px;padding-left:20px;font-size:13.5px;color:var(--muted);max-width:300px}.lgw{font-size:13px!important;color:#D9A13B!important;max-width:320px;margin:0 auto 10px!important}.lge{color:#E9604E!important;min-height:20px;font-size:14px!important}
+.lgrm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;margin:2px 0}.lgrm input{width:16px;height:16px;padding:0;accent-color:#5A8F2E;margin:0}.lgh{font-size:13px!important;color:var(--muted)!important}.lgr{text-align:left;margin:4px auto 8px;padding-left:20px;font-size:13.5px;color:var(--muted);max-width:300px}.lgw{font-size:13px!important;color:#D9A13B!important;max-width:320px;margin:0 auto 10px!important}.lge{color:#E9604E!important;min-height:20px;font-size:14px!important}
 .lgs{display:flex;align-items:center;gap:8px;margin-top:28px;font-size:12px;color:var(--ink2);text-align:left;line-height:1.25}.lgs small{display:block;font-size:10.5px;color:var(--muted)}.lgs b{font-weight:600}
 html.srvu #nav button[data-v]:not([data-v=projekty]){display:none}html.srvu #nav .sep,html.srvu #admNav,html.srvu #lockBtn{display:none!important}`;
 document.head.appendChild(st);
