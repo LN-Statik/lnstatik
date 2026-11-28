@@ -125,7 +125,7 @@ function tabbed(D){const m=me()||{};const t=tabOf();const un=window.CHAT&&CHAT.u
 window.vHome=function(){if(!U())return '<p class="dim">Načítavam…</p>';const D=data();
   if(srv()&&(isDes()||AUTH.admin))return tabbed(D);
   const cp=pCp(D),zk=pZk(D);const m=me();
-  return `<div class="home"><div class="head"><div><h1>Môj panel</h1><p class="lead">${m?`<span data-notr>${esc(m.name||'')}</span>${m.roleName?' · '+esc(m.roleName):''}`:'Prehľad tvojej práce'}</p></div></div>
+  return `<div class="home"><div class="head"><div><h1>Kancelária</h1><p class="lead">${m?`<span data-notr>${esc(m.name||'')}</span>${m.roleName?' · '+esc(m.roleName):''}`:'Prehľad tvojej práce'}</p></div></div>
    ${window.PJ&&PJ.board?PJ.board():''}
    <div class="hg">
     ${isDes()?`<div class="hcol">${pDeadlines(D)}${pFeed(D)}</div><div class="hcol hside">${pChat()}</div>`:`<div class="hcol">${window.PJ&&PJ.board?'':pWf(D)}${pRecent(D)}${D.cpFirst?cp+zk:zk+cp}</div>
