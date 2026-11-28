@@ -14,7 +14,7 @@ function side(){const nav=document.getElementById('nav');const aside=document.qu
   if(!document.getElementById('sigSide')){aside.insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs">${typeof lnMark==='function'?lnMark(13,'#8B929B','currentColor'):''}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`)}
   nav.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',S.srvPage===b.dataset.sp))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button');if(!b)return;
-  if(b.dataset.sp){e.stopPropagation();S.srvPage=b.dataset.sp;S.view='projekty';S.proj=null;S.pTpl=false;if(b.dataset.sp==='konta')U=null;if(b.dataset.sp==='hlasenia')REP=null;render();scrollTo(0,0)}
+  if(b.dataset.sp){e.stopPropagation();if(!S.admin){enterFull();return}S.srvPage=b.dataset.sp;S.view='projekty';S.proj=null;S.pTpl=false;if(b.dataset.sp==='konta')U=null;if(b.dataset.sp==='hlasenia')REP=null;render();scrollTo(0,0)}
   else if(b.dataset.v)S.srvPage=null},true);
 const _r=window.render;   // po každom vykreslení doplň bočný panel
 setInterval(()=>{if(window.AUTH&&AUTH.ok)side()},700);
@@ -33,7 +33,7 @@ function reportDlg(){const page=S.srvPage||S.view;const pj=S.proj&&S.items[S.pro
 async function myReports(){try{const j=await SRV.apiJ('/reports');modal(`<h2>Moje hlásenia</h2><div class="rlist">${j.reports.map(r=>`<div class="rcard"><div class="rh"><i style="--c:${(RT[r.type]||RT.problem)[1]}">${(RT[r.type]||RT.problem)[0]}</i><span>${fdt(r.at)}</span><b class="rst ${r.status}">${(RS.find(x=>x[0]===r.status)||[0,r.status])[1]}</b></div><p>${esc(r.text)}</p>${r.note?`<p class="rnote">${esc(r.note)}</p>`:''}</div>`).join('')||'<p class="dim">Zatiaľ žiadne.</p>'}</div><div class="mfoot"><div></div><button class="btn" onclick="closeModal()">Zavrieť</button></div>`)}catch(e){toast(e.message)}}
 
 // ---------- stránky pre administrátora ----------
-function view(){if(!AUTH.admin){S.srvPage=null;return ''}
+function view(){if(!AUTH.admin||!S.admin){S.srvPage=null;return ''}
   if(S.srvPage==='konta'){if(!U){U='load';SRV.apiJ('/users').then(j=>{U=j;render()}).catch(e=>{U=null;toast(e.message)})}return vUsers()}
   if(S.srvPage==='hlasenia'){if(!REP){REP='load';SRV.apiJ('/reports').then(j=>{REP=j.reports;render()}).catch(e=>{REP=null;toast(e.message)})}return vReports()}
   return ''}

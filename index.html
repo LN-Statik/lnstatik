@@ -773,7 +773,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 })();
 </script>
 <script src="src/ui.js?v=96aaf3c4" defer></script>
-<script src="src/konta.js?v=8d883288" defer></script>
+<script src="src/konta.js?v=36f245b6" defer></script>
 <script src="src/projekty.js?v=f5bea267" defer></script>
 <script src="src/xlcalc.js?v=acf2f19b" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
@@ -1711,7 +1711,7 @@ function render(){
   const authed=!window.AUTH||AUTH.ok;S.mode=authed?'app':'start';
   document.body.classList.toggle('m-start',!authed);document.body.classList.remove('m-time','m-wide');document.body.classList.toggle('adm',!!S.admin);document.body.classList.toggle('nown',!!(window.AUTH&&AUTH.ok&&AUTH.owner===false));
   if(!authed){drawGate();return}
-  if(window.AUTH&&AUTH.srv){if(AUTH.admin)S.admin=true;else if(S.view!=='projekty')S.view='projekty'}
+  if(window.AUTH&&AUTH.srv&&!AUTH.admin&&S.view!=='projekty')S.view='projekty';
   if(ADMV.includes(S.view)&&!S.admin)S.view='uvod';if(!VIEWS.includes(S.view))S.view='uvod';
   drawBrand();
   document.querySelectorAll('#nav button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view||b.dataset.v==='admin'&&S.admin&&!ADMV.includes(S.view)&&false));
