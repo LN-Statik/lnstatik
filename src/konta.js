@@ -76,6 +76,7 @@ async function migrateOld(){if(migr||!AUTH.admin||typeof list!=='function')retur
   const M={'nový':'nove','v riešení':'riesi_sa','hotové':'hotove'};
   for(const n of old){try{await SRV.apiJ('/reports',{method:'POST',json:{type:'napad',text:n.t,at:new Date(n.at||Date.now()).toISOString(),status:M[n.st]||'nove',page:'staršie návrhy'}});save(n.id,{...n,mig:true})}catch(e){console.warn(e)}}
   ZL=null;render()}
+const zsel=(lab,v,on,opts)=>{const cur=(opts.find(o=>o[0]===v)||opts[0])[1];return `<label class="zlsel${v?' on':''}"><span>${lab}</span><b data-notr>${esc(cur)}</b><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg><select onchange="${on}">${opts.map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`};
 function zlep(){if(!ZL){ZL='load';migrateOld();SRV.apiJ('/reports').then(j=>{ZL=j.reports;render()}).catch(e=>{ZL=null;toast(e.message)})}
   const F=S.zlF=S.zlF||{st:'open',t:'',mine:false};
   const head=`<div class="pjh zlhd"><div><h1>Vylepšenia</h1><p class="dim zllead">${AUTH.admin?'Nápady, problémy a otázky od celého tímu – kto, čo a kedy napísal a ako sa to vyriešilo.':'Tvoje nápady, problémy a otázky k aplikácii. Vidíš len to, čo si napísal ty – odpoveď od administrátora sa objaví priamo pri hlásení.'}</p></div><span class="pjsp"></span><button class="btn p zlnew" onclick="KONTA.report()"><span class="zlnl">+ Nový nápad alebo problém</span><span class="zlns">+ Nový</span></button></div>`;
@@ -87,9 +88,9 @@ function zlep(){if(!ZL){ZL='load';migrateOld();SRV.apiJ('/reports').then(j=>{ZL=
   let lastDay='';
   const cnt=k=>ZL.filter(r=>r.status===k).length;
   return `<div class="pj">${head}
-   <div class="zltb"><div class="zlrow">${[['open','Otvorené',cnt('nove')+cnt('riesi_sa')],['hotove','Vyriešené',cnt('hotove')],['zamietnute','Zamietnuté',cnt('zamietnute')],['all','Všetky',ZL.length]].map(([k,n,c])=>`<button class="zlch ${F.st===k?'on':''}" onclick="S.zlF.st='${k}';render()">${n}<b>${c}</b></button>`).join('')}</div>
-    <div class="zlrow">${[['','Všetky typy'],['napad','Nápady'],['problem','Problémy'],['otazka','Otázky']].map(([k,n])=>`<button class="zlch sm ${F.t===k?'on':''}" onclick="S.zlF.t='${k}';render()">${n}</button>`).join('')}</div>
-    ${adm&&Object.keys(W).length?`<div class="zlrow zlwho"><button class="zlch sm ${!F.who?'on':''}" onclick="S.zlF.who='';render()">Všetci</button>${Object.entries(W).sort((a,b)=>b[1].n-a[1].n).map(([l,w])=>`<button class="zlch sm ${F.who===l?'on':''}" onclick="S.zlF.who='${l}';render()">${av(PEOPLE[l]&&PEOPLE[l].photo,l,18)}<span data-notr>${esc(w.name)}</span><b>${w.n}</b></button>`).join('')}</div>`:''}</div>
+   <div class="zltb"><div class="zltabs">${[['open','Otvorené',cnt('nove')+cnt('riesi_sa')],['hotove','Vyriešené',cnt('hotove')],['zamietnute','Zamietnuté',cnt('zamietnute')],['all','Všetky',ZL.length]].map(([k,n,c])=>`<button class="${F.st===k?'on':''}" onclick="S.zlF.st='${k}';render()">${n}<b>${c}</b></button>`).join('')}</div>
+    <div class="zlsels">${zsel('Typ',F.t,"S.zlF.t=this.value;render()",[['','Všetky'],['napad','Nápady'],['problem','Problémy'],['otazka','Otázky']])}
+    ${adm?zsel('Autor',F.who||'',"S.zlF.who=this.value;render()",[['','Všetci'],...Object.entries(W).sort((a,b)=>b[1].n-a[1].n).map(([l,w])=>[l,w.name+' ('+w.n+')'])]):''}</div></div>
    <div class="zll">${L.map(r=>{const t=RT[r.type]||RT.problem,sn=(RS.find(x=>x[0]===r.status)||[0,r.status])[1];const dy=dayOf(r.at),dh=dy!==lastDay?`<div class="zlday">${esc(dy)}</div>`:'';lastDay=dy;
      return `${dh}<div class="zlc ${r.status}"><div class="zlh">${av(PEOPLE[r.login]&&PEOPLE[r.login].photo,r.login,30)}<div class="zla"><b data-notr>${esc(r.name||r.login)}</b><small>${fdt(r.at)}</small></div><i class="zlt" style="--c:${t[1]}">${t[0]}</i><span class="pjsp"></span>
        ${AUTH.admin?`<select class="zls" onchange="KONTA.zlSet(${r.id},this.value)">${RS.map(([k,n])=>`<option value="${k}" ${r.status===k?'selected':''}>${n}</option>`).join('')}</select>`:`<span class="zlst ${r.status}">${sn}</span>`}</div>
@@ -162,15 +163,19 @@ const st=document.createElement('style');st.textContent=`
 .mlang{display:flex;gap:6px}.mlang button{all:unset;cursor:pointer;padding:8px 14px;border:1px solid var(--line);border-radius:9px;font-size:14px}.mlang button.on{border-color:#5A8F2E;box-shadow:0 0 0 1px #5A8F2E inset;font-weight:600}
 .zll{display:flex;flex-direction:column;gap:10px}
 .zllead{margin:4px 0 0}.zlns{display:none}
-.zltb{display:flex;flex-direction:column;gap:8px;margin:4px 0 14px}.zlrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.zlch{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border:1px solid var(--line);border-radius:16px;font-size:13.5px;color:var(--ink2);white-space:nowrap;flex:none}
-.zlch:hover{border-color:var(--muted);color:var(--ink)}.zlch b{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.zlch.on{background:var(--ink);border-color:var(--ink);color:var(--surface);font-weight:600}.zlch.on b{color:inherit;opacity:.7}
-.zlch.sm{height:28px;padding:0 11px;font-size:12.5px}.zlwho .zlch{padding-left:5px}.zlwho .kav{width:18px;height:18px;font-size:8px}
+.zltb{display:flex;flex-direction:column;gap:10px;margin:2px 0 14px}
+.zltabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.zltabs button{all:unset;cursor:pointer;text-align:center;padding:9px 4px 10px;font-size:14px;font-weight:550;color:var(--muted);border-bottom:2.5px solid transparent;margin-bottom:-1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zltabs button b{font-size:12px;font-weight:600;margin-left:6px;opacity:.75}.zltabs button:hover{color:var(--ink)}.zltabs button.on{color:var(--ink);border-bottom-color:#4FB57F}
+.zlsels{display:flex;gap:8px;flex-wrap:wrap}
+.zlsel{position:relative;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px 0 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-size:13.5px;cursor:pointer;min-width:0}
+.zlsel span{color:var(--muted)}.zlsel b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zlsel.on{border-color:#4FB57F}
+.zlsel svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;margin-left:auto}
+.zlsel select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
 .zlday{font-size:12.5px;font-weight:650;color:var(--muted);margin:8px 2px 0}.zlday:first-child{margin-top:0}.zlsep{width:1px;height:18px;background:var(--line);margin:0 2px;flex:none}
 @media(max-width:700px){.zlhd{flex-wrap:nowrap!important;align-items:center!important;gap:10px!important;margin-bottom:6px}.zlhd h1{font-size:24px;margin:0}.zllead{display:none}.zlnl{display:none}.zlns{display:inline}.zlnew{height:36px!important;padding:0 14px!important;flex:0 0 auto!important;width:auto!important}
- .zltb{margin:0 -16px 12px;gap:6px}.zlrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 16px}.zlrow::-webkit-scrollbar{display:none}
- .zlch{height:30px;padding:0 11px;font-size:13px}.zlch.sm{height:27px;padding:0 10px;font-size:12px}
+ .zltb{gap:8px;margin-bottom:12px}.zltabs button:not(.on) b{display:none}.zltabs button{font-size:13px;padding:8px 2px 9px}.zltabs button b{margin-left:4px;font-size:11px}
+ .zlsels{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.zlsel{height:34px;font-size:13px}
  .zll{gap:8px}.zlc{padding:11px 12px;gap:6px;border-radius:11px}.zlh{gap:8px;flex-wrap:nowrap}.zla{min-width:0}.zla b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.zls{max-width:100px;flex:none;padding:0 4px!important}.zla small{white-space:nowrap}.zlt{font-size:10.5px;padding:2px 6px;flex:none}.zln{min-height:38px}.zla b{font-size:13px}.zla small{font-size:11px}.zlx{font-size:13.5px}.zls{height:30px;font-size:12.5px}.zln{font-size:13px}}
 .zlc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}.zlc.hotove,.zlc.zamietnute{opacity:.72}
 .zlh{display:flex;align-items:center;gap:10px}.zla b{display:block;font-size:13.5px}.zla small{font-size:12px;color:var(--muted)}
