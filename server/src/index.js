@@ -350,6 +350,7 @@ async function fsRoute(req, env, url, u, body) {
 // prvý administrátor: pri prázdnej databáze sa vytvorí z ADMIN_LOGIN a ADMIN_PASSWORD (tajný údaj)
 async function bootstrap(env) {
   if (!env.ADMIN_LOGIN || !env.ADMIN_PASSWORD) return;
+  await env.DB.prepare("UPDATE users SET name=TRIM(SUBSTR(name,4)) WHERE login=? AND name LIKE 'Bc.%'").bind(env.ADMIN_LOGIN).run();
   const c = await env.DB.prepare('SELECT COUNT(*) n FROM users').first(); if (c.n > 0) return;
   const salt = rnd(16);
   await env.DB.prepare('INSERT INTO users (login,name,role,perms,pw_hash,pw_salt,must_change,active,created_at) VALUES (?,?,?,?,?,?,0,1,?)').bind(env.ADMIN_LOGIN, env.ADMIN_NAME || 'Administrátor', 'admin', '[]', await pinHash(env.ADMIN_PASSWORD, salt), salt, iso()).run();

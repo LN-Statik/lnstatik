@@ -574,6 +574,11 @@ html.dark .cchips button.on{background:#C0392B;border-color:#C0392B;color:#fff}
 html.dark .csr{background:var(--surface)}
 html.dark .cte{color:#5E636A}
 html.dark .ctgi i{background:var(--surface);border-color:#4A4E55}html.dark .ctgi.on i{background:#C0392B;border-color:#C0392B}html.dark .csr input{background:transparent;border:0}html.dark .ctg{border-left-color:var(--line)}
+
+#nav .admTg{display:flex;align-items:center;justify-content:space-between;width:100%;color:var(--muted);font-size:12px;font-weight:500;padding:10px 12px 4px;background:none}
+#nav .admTg i{font-style:normal;font-size:15px;transition:transform .15s}body.admx #nav .admTg i{transform:rotate(90deg)}
+#admIn{display:none}body.admx #admIn{display:block}
+@media (max-width:700px){#nav .admTg{display:none}#admIn,body.admx #admIn{display:contents}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -793,7 +798,8 @@ navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=
       <div class="sep"></div>
       <button data-v="admin" id="admBtn">Admin</button>
       <div id="admNav">
-      <small>Admin</small>
+      <button type="button" class="admTg" onclick="admTg()"><span>Admin</span><i>›</i></button>
+      <div id="admIn">
       <button data-v="prehlad">Prehľad</button>
       <button data-v="faktury">Faktúry</button>
       <button data-v="cas">Čas</button>
@@ -803,6 +809,7 @@ navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=
       <button data-v="kapela">Akcie</button>
       <button data-v="kalendar">Kalendár</button>
       <button data-v="nastavenia">Nastavenia</button>
+      </div>
       </div>
     </nav>
     <div id="mini"></div>
@@ -3046,5 +3053,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#mroot'))clos
 
 init();
 </script>
+<script>function admTg(){const on=!document.body.classList.contains('admx');document.body.classList.toggle('admx',on);try{localStorage.setItem('lns_admx',on?'1':'')}catch(e){}}
+document.addEventListener('DOMContentLoaded',()=>{try{if(localStorage.getItem('lns_admx'))document.body.classList.add('admx')}catch(e){}});</script>
 </body>
 </html>
