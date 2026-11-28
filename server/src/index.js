@@ -345,23 +345,29 @@ async function route(req, env, url) {
       const b = await body(); const RL = await roles(env); const role = RL.names[b.role] ? b.role : 'vlastne';
       if (login === u.login && role !== 'admin') fail(400, 'Sám sebe rolu administrátora neodoberieš');
       const perms = (Array.isArray(b.perms) ? b.perms : []).filter(k => PERMS.some(p => p[0] === k));
-      const ex = await env.DB.prepare('SELECT login FROM users WHERE login=?').bind(login).first();
-      let un = null;
-      if (b.username !== undefined || !ex) { un = deacc(b.username || mkUser(b.name) || '').trim();
-        if (!okUser(un)) fail(400, 'Prihlasovacie meno: prvé písmeno mena, bodka a priezvisko, napr. j.novak');
-        const t = await env.DB.prepare('SELECT login FROM users WHERE username=? AND login<>?').bind(un, login).first(); if (t) fail(400, `Prihlasovacie meno ${un} už má iné konto`); }
-      if (!ex) { if (!okLogin(login)) fail(400, 'Iniciály: 1–6 písmen bez diakritiky'); if (!okPin(String(b.pin || ''))) fail(400, 'Zadaj dočasné heslo (aspoň 4 znaky)');
-        await env.DB.prepare('INSERT INTO users (login,name,role,perms,active,created_at) VALUES (?,?,?,?,1,?)').bind(login, String(b.name || '').slice(0, 100), role, JSON.stringify(perms), iso()).run(); await setPin(env, login, String(b.pin), true); }
-      else { await env.DB.prepare('UPDATE users SET name=?, role=?, perms=?, active=? WHERE login=?').bind(String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, login).run();
-        if (b.pin) { if (!okPin(String(b.pin))) fail(400, 'Heslo musí mať aspoň 4 znaky'); await setPin(env, login, String(b.pin), login !== u.login && b.mustChange !== false); }
-        if (b.unlock) await env.DB.prepare('UPDATE users SET failed=0, locked_until=0 WHERE login=?').bind(login).run();
-        if (b.active === false || b.pin) await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(login, u.th).run(); }
-      if (un) await env.DB.prepare('UPDATE users SET username=? WHERE login=?').bind(un, login).run();
-      if (b.phone !== undefined || b.email !== undefined || b.about !== undefined) { const c = cleanContact(b); await env.DB.prepare('UPDATE users SET phone=?, email=?, about=? WHERE login=?').bind(c.phone, c.email, c.about, login).run(); }
-      if (b.market !== undefined) await env.DB.prepare('UPDATE users SET market=? WHERE login=?').bind(['sk', 'hu', 'all'].includes(b.market) ? b.market : 'sk', login).run();
-      if (b.lang !== undefined) await env.DB.prepare('UPDATE users SET lang=? WHERE login=?').bind(b.lang === 'hu' ? 'hu' : 'sk', login).run();
-      if (b.photo !== undefined) { const ph = b.photo ? String(b.photo) : null; if (ph && (!/^data:image\/(jpeg|png|webp);base64,/.test(ph) || ph.length > 80000)) fail(400, 'Fotka musí byť malý obrázok'); await env.DB.prepare('UPDATE users SET photo=? WHERE login=?').bind(ph, login).run(); }
-      await audit(env, u.login, null, ex ? 'user_set' : 'user_new', login + ' ' + role); return json({ ok: true });
+      // jedna kontrola + všetky zmeny naraz (D1 batch = jedna cesta na server)
+      let un = null; if (b.username !== undefined) un = deacc(b.username || mkUser(b.name) || '').trim();
+      const chk = (await env.DB.prepare('SELECT login, username FROM users WHERE login=? OR (username=? AND username IS NOT NULL)').bind(login, un || mkUser(b.name) || '-').all()).results;
+      const ex = chk.find(r => r.login === login);
+      if (!ex && un === null) un = deacc(mkUser(b.name) || '').trim();
+      if (un !== null) { if (!okUser(un)) fail(400, 'Prihlasovacie meno: prvé písmeno mena, bodka a priezvisko, napr. j.novak'); if (chk.some(r => r.login !== login && r.username === un)) fail(400, `Prihlasovacie meno ${un} už má iné konto`); }
+      let ph; if (b.photo !== undefined) { ph = b.photo ? String(b.photo) : null; if (ph && (!/^data:image\/(jpeg|png|webp);base64,/.test(ph) || ph.length > 80000)) fail(400, 'Fotka musí byť malý obrázok'); }
+      if (b.pin && !okPin(String(b.pin))) fail(400, ex ? 'Heslo musí mať aspoň 4 znaky' : 'Zadaj dočasné heslo (aspoň 4 znaky)');
+      const st = [], P = (q, ...a) => st.push(env.DB.prepare(q).bind(...a));
+      if (!ex) { if (!okLogin(login)) fail(400, 'Iniciály: 1–6 písmen bez diakritiky'); if (!b.pin) fail(400, 'Zadaj dočasné heslo (aspoň 4 znaky)');
+        P('INSERT INTO users (login,name,role,perms,active,created_at) VALUES (?,?,?,?,1,?)', login, String(b.name || '').slice(0, 100), role, JSON.stringify(perms), iso()); }
+      else { P('UPDATE users SET name=?, role=?, perms=?, active=? WHERE login=?', String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, login);
+        if (b.unlock) P('UPDATE users SET failed=0, locked_until=0 WHERE login=?', login);
+        if (b.active === false || b.pin) P('DELETE FROM sessions WHERE login=? AND token_hash<>?', login, u.th); }
+      if (un) P('UPDATE users SET username=? WHERE login=?', un, login);
+      if (b.phone !== undefined || b.email !== undefined || b.about !== undefined) { const c = cleanContact(b); P('UPDATE users SET phone=?, email=?, about=? WHERE login=?', c.phone, c.email, c.about, login); }
+      if (b.market !== undefined) P('UPDATE users SET market=? WHERE login=?', ['sk', 'hu', 'all'].includes(b.market) ? b.market : 'sk', login);
+      if (b.lang !== undefined) P('UPDATE users SET lang=? WHERE login=?', b.lang === 'hu' ? 'hu' : 'sk', login);
+      if (b.photo !== undefined) P('UPDATE users SET photo=? WHERE login=?', ph, login);
+      P('INSERT INTO audit (at, login, item, action, detail) VALUES (?,?,?,?,?)', iso(), u.login, null, ex ? 'user_set' : 'user_new', login + ' ' + role);
+      await env.DB.batch(st);
+      if (b.pin) await setPin(env, login, String(b.pin), !ex || (login !== u.login && b.mustChange !== false));
+      return json({ ok: true });
     }
     if (m === 'DELETE') { if (login === u.login) fail(400, 'Sám seba nezmažeš'); await env.DB.prepare('DELETE FROM users WHERE login=?').bind(login).run(); await env.DB.prepare('DELETE FROM sessions WHERE login=?').bind(login).run(); await audit(env, u.login, null, 'user_del', login); return json({ ok: true }); }
   }

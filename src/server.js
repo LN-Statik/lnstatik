@@ -41,7 +41,22 @@ async function api(path,opt={}){const h={...(opt.headers||{})};if(TOK)h.Authoriz
   if(r.status===401&&!path.startsWith('/auth/login')){if(TOK||AUTH.ok)logoutLocal();throw new Error('Prihlásenie vypršalo')}
   return r}
 async function apiJ(path,opt){const r=await api(path,opt);let j={};try{j=await r.json()}catch(e){}if(!r.ok&&r.status!==409){const e=new Error(j.error||('Server '+r.status));e.status=r.status;e.body=j;throw e}j._status=r.status;return j}
-window.SRV={api,apiJ,API};
+// ---------- ukazovateľ priebehu pre dlhšie operácie (ukladanie, nahrávanie, sťahovanie) ----------
+const PROG=(()=>{let seq=0;const J={};
+  function box(){let b=document.getElementById('prog');if(!b){b=document.createElement('div');b.id='prog';b.setAttribute('data-notr','');document.body.appendChild(b)}return b}
+  function draw(){const b=box();const L=Object.values(J).filter(j=>j.vis);b.className=L.length?'on':'';
+    b.innerHTML=L.map(j=>`<div class="prr"><div class="prt"><span>${(window.tr?tr(j.label):j.label).replace(/</g,'&lt;')}</span><b>${Math.round(j.p*100)} %</b></div><div class="prb"><i style="width:${(j.p*100).toFixed(1)}%"></i></div></div>`).join('')}
+  function start(label,real){const id=++seq;const j=J[id]={label,p:0,real:!!real,vis:false,t0:performance.now()};
+    j.show=setTimeout(()=>{j.vis=true;draw()},real?0:280);
+    if(!real)j.iv=setInterval(()=>{j.p+=(0.92-j.p)*0.08;if(j.vis)draw()},90);return id}
+  function set(id,p){const j=J[id];if(!j)return;j.p=Math.max(j.p,Math.min(1,p));if(j.vis)draw()}
+  function done(id){const j=J[id];if(!j)return;clearInterval(j.iv);clearTimeout(j.show);if(!j.vis){delete J[id];return}j.p=1;draw();setTimeout(()=>{delete J[id];draw()},420)}
+  return {start,set,done}})();
+window.PROG=PROG;
+const _apiJ=apiJ;
+async function apiJp(path,opt){const m=(opt&&opt.method)||'GET';if(m==='GET'||(opt&&opt.quiet))return _apiJ(path,opt);
+  const id=PROG.start(m==='DELETE'?'Mažem…':'Ukladám…');try{return await _apiJ(path,opt)}finally{PROG.done(id)}}
+window.SRV={api,apiJ:apiJp,API};
 function logoutLocal(){TOK=null;try{sessionStorage.removeItem('lns_tok')}catch(e){}AUTH.ok=false;if(typeof render==='function')render()}
 
 // ---------- prihlasovacia obrazovka ----------
@@ -114,7 +129,8 @@ async function pull(full){const spaces=AUTH.admin?['tectum','private']:['tectum'
       if(pend[it.id])continue;items[it.id]={...it.data,...(ws==='private'&&it.data.kind==='proj'?{ws:'private'}:{})};V[it.id]=it.v;WS[it.id]=ws;ch=true}}
   return ch}
 const pend={};let saving=Promise.resolve();
-async function put(id,d){const ws=WS[id]||wsOf(id,d);const data={...d};if(ws==='private')delete data.ws;
+async function put(id,d){const pid=PROG.start('Ukladám…');try{return await put0(id,d)}finally{PROG.done(pid)}}
+async function put0(id,d){const ws=WS[id]||wsOf(id,d);const data={...d};if(ws==='private')delete data.ws;
   const r=await api('/items/'+encodeURIComponent(id),{method:'PUT',json:{ws,kind:d.kind||(id==='settings'?'settings':id==='tsettings'?'tsettings':''),data,v:V[id]}});
   const j=await r.json().catch(()=>({}));
   if(r.status===409){V[id]=j.item.v;items[id]=j.item.data;emit();if(typeof toast==='function')toast('Medzitým to zmenil '+(j.item.by||'niekto iný')+' – zobrazujem aktuálnu verziu, zmenu urob znova.');return}
@@ -139,11 +155,18 @@ AUTH.listDir=async p=>{const j=await apiJ('/fs/list'+q(p));return j.items};
 AUTH.item=async p=>{try{const j=await apiJ('/fs/item'+q(p));return j.item}catch(e){return null}};
 AUTH.mkdir=async p=>{const j=await apiJ('/fs/mkdir'+q(p),{method:'POST',json:{}});return j.item};
 AUTH.putFile=async(p,blob,type)=>{const j=await apiJ('/fs/file'+q(p),{method:'PUT',headers:{'Content-Type':type||'application/octet-stream'},body:blob});return j.item};
-AUTH.upload=async(p,file)=>{const j=await apiJ('/fs/file'+q(p)+'&conflict=rename',{method:'PUT',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});return j.item||{}};
+function xhrPut(url,body,type,label){return new Promise((res,rej)=>{const id=PROG.start(label,true);const x=new XMLHttpRequest();x.open('PUT',API+url);if(TOK)x.setRequestHeader('Authorization','Bearer '+TOK);x.setRequestHeader('Content-Type',type||'application/octet-stream');
+  x.upload.onprogress=e=>{if(e.lengthComputable)PROG.set(id,e.loaded/e.total*.95)};
+  x.onload=()=>{PROG.done(id);let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===401){logoutLocal();rej(new Error('Prihlásenie vypršalo'));return}if(x.status>=400){rej(new Error(j.error||('Server '+x.status)));return}res(j)};
+  x.onerror=()=>{PROG.done(id);rej(new Error('Nahrávanie zlyhalo'))};x.send(body)})}
+AUTH.upload=async(p,file)=>{const j=await xhrPut('/fs/file'+q(p)+'&conflict=rename',file,file.type,'Nahrávam '+(file.name||'súbor'));return j.item||{}};
 AUTH.rename=async(p,name)=>{const j=await apiJ('/fs/rename'+q(p),{method:'POST',json:{name}});return j.item};
 AUTH.move=async(from,toDir)=>apiJ('/fs/move',{method:'POST',json:{from,toDir}});
 AUTH.remove=async p=>apiJ('/fs/item'+q(p),{method:'DELETE'});
-AUTH.download=async(p,pdf)=>{const r=await api('/fs/file'+q(p)+(pdf?'&format=pdf':''));if(!r.ok)throw new Error('Súbor sa nepodarilo otvoriť');return r.blob()};
+AUTH.download=async(p,pdf,label)=>{const id=PROG.start(label||'Načítavam '+String(p).split('/').pop(),true);try{const r=await api('/fs/file'+q(p)+(pdf?'&format=pdf':''));if(!r.ok)throw new Error('Súbor sa nepodarilo otvoriť');
+  const tot=+r.headers.get('Content-Length')||0;if(!r.body||!tot){PROG.set(id,.6);const b=await r.blob();return b}
+  const rd=r.body.getReader(),parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;PROG.set(id,got/tot)}
+  return new Blob(parts,{type:r.headers.get('Content-Type')||'application/octet-stream'})}finally{PROG.done(id)}};
 AUTH.openFile=async(p,pdf)=>{const w=window.open('about:blank','_blank');try{const b=await AUTH.download(p,pdf);const u=URL.createObjectURL(b);if(w)w.location=u;else location.href=u}catch(e){if(w)w.close();if(typeof toast==='function')toast(e.message)}};
 // administrátor: priamy prístup do OneDrive (Excel výpočty) – rovnaké volania ako Microsoft Graph
 AUTH.graph=async(path,opt={})=>{const p=String(path).replace('https://graph.microsoft.com/v1.0','');
@@ -185,6 +208,10 @@ html.dark #gate{background:var(--paper)}
 #bootov .bbar{height:6px;border-radius:4px;background:var(--line2,#1F2124);overflow:hidden}#bootov .bbar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#3F8A16,#7FB069)}
 #bootov .berr{color:#EE7B6A!important}#bootov .bbar i.berr{background:#C0392B}
 #bootov .bsub{border:0;background:none;padding:0;margin:2px 0 0;font-size:11.5px;color:var(--muted,#8B929B);text-align:center}
+#prog{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:1800;display:flex;flex-direction:column;gap:6px;transition:opacity .18s,transform .18s}#prog.on{opacity:1;transform:translateX(-50%)}
+#prog .prr{width:min(320px,86vw);padding:10px 14px 11px;background:var(--surface,#16171A);border:1px solid var(--line,#26282C);border-radius:12px;box-shadow:0 14px 34px -14px rgba(0,0,0,.55)}
+#prog .prt{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--ink2,#C9CBD0);margin-bottom:7px}#prog .prt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#prog .prt b{font-variant-numeric:tabular-nums;color:var(--ink,#fff);font-weight:600}
+#prog .prb{height:4px;border-radius:3px;background:var(--line2,#1F2124);overflow:hidden}#prog .prb i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#3F8A16,#7FB069);transition:width .12s linear}
 .lgrm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;margin:2px 0}.lgrm input{width:16px;height:16px;padding:0;accent-color:#5A8F2E;margin:0}.lgh{font-size:13px!important;color:var(--muted)!important}.lgr{text-align:left;margin:4px auto 8px;padding-left:20px;font-size:13.5px;color:var(--muted);max-width:300px}.lgw{font-size:13px!important;color:#D9A13B!important;max-width:320px;margin:0 auto 10px!important}.lge{color:#E9604E!important;min-height:20px;font-size:14px!important}
 .lgs{display:flex;align-items:center;gap:8px;margin-top:28px;font-size:12px;color:var(--ink2);text-align:left;line-height:1.25}.lgs small{display:block;font-size:10.5px;color:var(--muted)}.lgs b{font-weight:600}
 html.srvu #nav button[data-v]:not([data-v=projekty]):not([data-v=uvod]):not([data-v=panel]):not([data-v=zlepsenia]):not([data-v=tahaky]):not([data-v=wiki]){display:none}html.srvu #nsCalc,html.srvu #nsAdm,html.srvu #admNav,html.srvu #lockBtn{display:none!important}`;

@@ -42,7 +42,7 @@ async function loadThread(more){if(!WITH)return;try{const j=await SRV.apiJ('/cha
     // ✓✓ prečítané – obnov stav mojich správ
     if(more&&!j.messages.length){const r=await SRV.apiJ('/chat/'+WITH);MSG=r.messages}
     const nl=MSG.length?MSG[MSG.length-1].id:0;const changed=nl!==lastId||!more;lastId=nl;
-    if(MSG.some(x=>!x.mine&&!x.read)||!more){await SRV.apiJ('/chat/'+WITH+'/read',{method:'POST',json:{}}).catch(()=>{});MSG.forEach(x=>{if(!x.mine)x.read=true});const c=CONV.find(c=>c.login===WITH);if(c)c.unread=0;badge()}
+    if(MSG.some(x=>!x.mine&&!x.read)||!more){await SRV.apiJ('/chat/'+WITH+'/read',{method:'POST',json:{},quiet:true}).catch(()=>{});MSG.forEach(x=>{if(!x.mine)x.read=true});const c=CONV.find(c=>c.login===WITH);if(c)c.unread=0;badge()}
     const m=document.getElementById('chm');if(m&&(changed||more)){const atEnd=m.scrollHeight-m.scrollTop-m.clientHeight<60;m.innerHTML=thread();if(atEnd||!more)m.scrollTop=m.scrollHeight}}catch(e){}}
 window.CHAT={
   open(l){OPEN=true;WITH=l||null;MSG=[];lastId=0;draw();if(WITH){loadThread(false);clearInterval(ttmr);ttmr=setInterval(()=>loadThread(true),4000)}},
@@ -51,7 +51,7 @@ window.CHAT={
   toggle(){OPEN?CHAT.close():CHAT.open()},
   async send(f){const t=f.t.value.trim();if(!t||!WITH)return;f.t.value='';f.t.style.height='auto';
     MSG.push({id:0,at:new Date().toISOString(),mine:true,text:t});const m=document.getElementById('chm');if(m){m.innerHTML=thread();m.scrollTop=m.scrollHeight}
-    try{await SRV.apiJ('/chat/'+WITH,{method:'POST',json:{text:t}});MSG=MSG.filter(x=>x.id);await loadThread(false);poll()}catch(e){if(typeof toast==='function')toast(e.message)}},
+    try{await SRV.apiJ('/chat/'+WITH,{method:'POST',json:{text:t},quiet:true});MSG=MSG.filter(x=>x.id);await loadThread(false);poll()}catch(e){if(typeof toast==='function')toast(e.message)}},
   unread:unreadF,convs:()=>CONV,refresh:poll};
 // tlačidlo v bočnom paneli
 setInterval(()=>{if(!window.AUTH||!AUTH.ok)return;if(!document.getElementById('chBtn')){const st=document.getElementById('meChip')||document.getElementById('status');if(!st)return;
