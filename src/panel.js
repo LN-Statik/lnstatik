@@ -47,10 +47,10 @@ function relist(){const el=document.getElementById('pnl');if(!el)return;const s=
 function fit(){const t=document.querySelector('.pbtext');if(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}}
 
 // ================= Fígle – tipy pre projektanta =================
-const FIG='2_Design/TECTUM/Fígle';
+const FIG0='2_Design/TECTUM/Fígle';const FIG_=()=>FIG0+'/'+SETS[curSet()][0];
 let FP=0,FL=null,FDOC=null,FPG=1,FCUR=null;
 const tbl=(h,r)=>`<table class="fgt"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-const PAGES=[
+const P_PROJ=[
  {t:'Drevo – pevnostné triedy',k:'Materiál',h:()=>`<p class="fgl">Charakteristické hodnoty podľa EN 338 (rastlé drevo) a EN 14080 (lepené lamelové drevo). Pevnosti v N/mm², moduly v kN/mm², hustoty v kg/m³.</p>
   ${tbl(['','C16','C24','C30','GL24h','GL28h'],[
    ['f<sub>m,k</sub> ohyb','16','24','30','24','28'],['f<sub>t,0,k</sub> ťah ∥','8,5','14,5','19','19,2','22,3'],['f<sub>c,0,k</sub> tlak ∥','17','21','24','24','28'],
@@ -77,17 +77,71 @@ const PAGES=[
   ${tbl(['Krytina','g [kN/m²]','min. sklon (orient.)'],[['betónová škridla','0,45 – 0,55','22° (so zvýš. opatreniami menej)'],['pálená škridla','0,40 – 0,60','22° – 30°'],['prírodná bridlica','0,45 – 0,55','25°'],['plechová škridla (profil)','0,05 – 0,10','14°'],['falcovaný plech','0,05 – 0,08','3° – 7°'],['asfaltový šindeľ + debnenie','0,25 – 0,30','15°'],['extenzívna zelená strecha','1,00 – 1,50','podľa systému']])}
   ${tbl(['Vrstva','g [kN/m²]'],[['latovanie + kontralaty','0,05 – 0,08'],['debnenie 24 mm','0,12'],['minerálna vlna 200 mm','0,10 – 0,30'],['SDK podhľad + rošt','0,15 – 0,20'],['rastlé drevo (objemová)','4,2 – 5,0 kN/m³']])}`}
 ];
-async function figList(){FL='load';try{const it=window.AUTH&&AUTH.listDir?await AUTH.listDir(FIG):null;FL=(it||[]).filter(x=>x.file&&/\.pdf$/i.test(x.name)).map(x=>({name:x.name,path:FIG+'/'+x.name,size:x.size}))}catch(e){FL=[]}render()}
-function figle(){if(FL===null&&window.LNS_SRV&&window.AUTH&&AUTH.ok)setTimeout(figList,0);
+const box=(t,L,g)=>`<div class="fgbox${g?' g':''}"><b>${t}</b><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+const chk=(t,L)=>`<div class="fgbox"><b>${t}</b><ul class="fgchk">${L.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+const P_OBCH=[
+ {t:'Obhliadka – na čo sa opýtať',k:'Klient',h:()=>`<p class="fgl">Čím viac zistíš na prvom stretnutí, tým rýchlejšie a presnejšie bude návrh aj cena.</p>
+  ${chk('Stavba',['Novostavba alebo rekonštrukcia? Čo je pod strechou – obytné podkrovie, sklad, nič?','Rozmery pôdorysu, výška murív, hrúbka a materiál obvodových múrov','Je hotový veniec / pomúrnica? Kto ju robí?','Komíny, strešné okná, vikiere – koľko a kde'])}
+  ${chk('Strecha',['Tvar: sedlová, valbová, pultová, mansardová, iná','Sklon (aj približne) a typ krytiny – rozhoduje o zaťažení','Presahy strechy – štít a odkvap','Zateplenie medzi / nad krokvami?'])}
+  ${chk('Termíny a peniaze',['Kedy chce mať strechu hotovú – a je stavba na to pripravená?','Má projektovú dokumentáciu? Kto je projektant stavby?','Približný rozpočet – lepšie vedieť skôr ako neskôr'])}`},
+ {t:'Podklady pre návrh',k:'Cenová ponuka',h:()=>`<p class="fgl">Bez týchto vecí projektant nemôže začať. Nahraj ich do CP do časti Údaje pre návrh.</p>
+  ${chk('Minimum',['Pôdorys s rozmermi (aj ručný náčrt s kótami)','Rez alebo pohľad so sklonom a výškou hrebeňa','Lokalita stavby (mesto/obec) – kvôli snehu a vetru','Typ krytiny'])}
+  ${chk('Ideálne navyše',['Projektová dokumentácia (PDF / DWG)','Fotky existujúceho stavu','Požiadavky na podkrovie – svetlá výška, vikiere, okná'])}
+  ${box('Tip',['Čím presnejšie podklady, tým menej verzií CP. Jedna otázka navyše na obhliadke ušetrí týždeň neskôr.'],1)}`},
+ {t:'Námietky a odpovede',k:'Predaj',h:()=>`<p class="fgl">Najčastejšie vety klientov a ako na ne pokojne odpovedať.</p>
+  ${tbl(['Klient povie','Môžeš odpovedať'],[['„Je to drahé.“','Porovnajme, čo je v cene: návrh od statika, presne narezaný krov z výroby, rýchla montáž. Lacnejšie riešenie často znamená prácu navyše na stavbe.'],['„Iný mi to urobí lacnejšie.“','Pozrime sa spolu, či je ponuka porovnateľná – rezivo, spojovací materiál, doprava, montáž, statický výpočet.'],['„Nemám teraz čas sa rozhodnúť.“','Rozumiem. Ponuka platí do dátumu na CP – ozvem sa pár dní pred koncom platnosti.'],['„Potrebujem to hneď.“','Poviem ti reálny termín podľa plánu výroby. Radšej dodržaný termín ako sľub, ktorý nevyjde.']])}`},
+ {t:'Od CP po zákazku',k:'Postup',h:()=>`<p class="fgl">Ako ide cenová ponuka cez aplikáciu, krok za krokom.</p>
+  ${tbl(['Krok','Kto','Čo urobíš v aplikácii'],[['1. Založenie CP','obchodník','Nová CP – klient, lokalita, podklady'],['2. Návrh','projektant','Pošli na návrh – projektant príjme úlohu'],['3. Nacenenie','obchodník','Položky, ceny, verzia CP'],['4. Odoslanie','obchodník','Report a dokumenty – PDF klientovi'],['5. Odsúhlasenie','projektant','Po prijatí ponuky klientom'],['6. Zákazka','obchodník','Skopírovať CP do zákazky – dostane zákazkové číslo']])}
+  ${box('Pamätaj',['Každá zmena ceny = nová verzia CP, nie prepisovanie starej.','Poznámky pre projektanta píš do CP, nie do správ – ostanú pri zákazke.'])}`}
+];
+const P_VYR=[
+ {t:'Kontrola reziva',k:'Kvalita',h:()=>`<p class="fgl">Pred spracovaním skontroluj každú dodávku. Chybný kus je lacnejšie vyradiť pred rezaním.</p>
+  ${chk('Pri príjme',['Trieda a rozmery sedia s dodacím listom','Vlhkosť KVH / hranolov orientačne 15 ± 3 % – vlhkomer','Bez hniloby, plesne a napadnutia hmyzom','Hrče, trhliny a krivosť v medziach triedy'])}
+  ${box('Keď niečo nesedí',['Kus označ, odlož bokom a napíš do správy vedúcemu výroby.','Odfoť a pripni k zákazke – reklamácia sa potom rieši ľahšie.'],1)}`},
+ {t:'Značenie a balenie dielov',k:'Expedícia',h:()=>`<p class="fgl">Dobre označený diel = rýchla montáž bez hľadania.</p>
+  ${chk('Každý diel',['Číslo zákazky a pozícia podľa výkresu (napr. K12 – krokva 12)','Značka na rovnakom mieste, čitateľná aj po uložení','Spoje a otvory skontrolované podľa výkresu'])}
+  ${chk('Balík',['Diely ukladaj v poradí montáže – posledné nakladať prvé','Prekladky medzi vrstvami, upnutie páskou','Zoznam dielov priložený k balíku'])}`},
+ {t:'Bezpečnosť pri výrobe',k:'BOZP',h:()=>`<p class="fgl">Krátke pripomenutie pred každou zmenou.</p>
+  ${chk('Pred prácou',['Ochranné okuliare, slúchadlá, pracovná obuv','Kontrola krytov a bŕzd na pílach','Odsávanie zapnuté, okolie stroja bez odrezkov'])}
+  ${chk('Počas práce',['Nikdy neodstraňuj kryty za chodu','Dlhé kusy vždy vo dvojici alebo s podperou','Pri poruche stroj vypni a nahlás'])}`}
+];
+const P_SKL=[
+ {t:'Príjem materiálu',k:'Sklad',h:()=>`<p class="fgl">Každý príjem rovnako – potom sedí aj inventúra.</p>
+  ${chk('Postup',['Porovnaj dodací list s objednávkou – počty, rozmery, triedy','Skontroluj poškodenie a vlhkosť, pri probléme odfoť','Ulož na určené miesto, nie „zatiaľ niekam“','Zapíš príjem a pripni dodací list'])}`},
+ {t:'Skladovanie reziva',k:'Sklad',h:()=>`<p class="fgl">Drevo pracuje – zle uložené sa skriví alebo navlhne.</p>
+  ${chk('Pravidlá',['Nikdy priamo na zem – podklady z hranolov, rovina','Prekladky nad sebou v jednej línii, vzdialenosť orientačne 1 – 1,5 m','Zakryť proti dažďu, ale nechať vetrať zboku','Staršie kusy dopredu – prvé dnu, prvé von'])}`},
+ {t:'Nakládka a expedícia',k:'Doprava',h:()=>`<p class="fgl">Náklad musí prísť na stavbu celý a v poradí montáže.</p>
+  ${chk('Pred odjazdom',['Skontroluj zoznam dielov k zákazke','Ťažšie a dlhšie kusy dole, rovnomerne','Upínacie popruhy – každý balík zaistený','Presah nákladu označený, doklady v aute'])}`}
+];
+const P_VED=[
+ {t:'Týždenný prehľad',k:'Vedenie',h:()=>`<p class="fgl">Na čo sa pozrieť raz za týždeň v aplikácii.</p>
+  ${chk('Obchod',['Koľko CP je rozpracovaných a koľko u klienta','Ponuky, ktorým končí platnosť','Úspešnosť ponúk za posledné 3 mesiace'])}
+  ${chk('Výroba a projekcia',['Návrhy čakajúce na projektanta','Zákazky po termíne alebo s termínom do 7 dní','Plán výroby na najbližšie 2 týždne'])}
+  ${chk('Tím',['Nové hlásenia vo Vylepšeniach','Kto je preťažený – rozdelenie návrhov medzi projektantov'])}`},
+ {t:'Dobrá porada za 15 minút',k:'Vedenie',h:()=>`<p class="fgl">Krátke porady nad tabuľou Projekty fungujú lepšie ako dlhé.</p>
+  ${chk('Postup',['Čo sa od minulej porady dokončilo','Čo je zaseknuté a kto to odblokuje','Termíny na tento týždeň – kto, čo, dokedy','Záver napísať do správ alebo k zákazke'])}`}
+];
+const P_ALL=[
+ {t:'Ako používať aplikáciu',k:'Všeobecné',h:()=>`<p class="fgl">Pár vecí, ktoré ušetria čas každý deň.</p>
+  ${chk('Kancelária',['Správy – píš kolegom priamo v aplikácii, všetko ostane na jednom mieste','Osobný blog – tvoje poznámky a úlohy, nevidí ich nikto iný','Fígle – užitočné tipy pre tvoju prácu'])}
+  ${chk('Keď niečo nefunguje',['Vylepšenia → + Nový – napíš, čo sa stalo a kde','Na mobile si stránku občas obnov, nech máš najnovšiu verziu'])}`}
+];
+const SETS={projekcia:['Projekcia',P_PROJ],obchod:['Obchod',P_OBCH],vyroba:['Výroba',P_VYR],sklad:['Sklad',P_SKL],vedenie:['Vedenie',P_VED],vseob:['Všeobecné',P_ALL]};
+const setOfRole=r=>({admin:'projekcia',hlavny:'projekcia',projektant:'projekcia',obchodnik:'obchod',vyroba:'vyroba',sklad:'sklad',skladnik:'sklad',majitel:'vedenie',zakladatel:'vedenie'})[r]||'vseob';
+let FSET=null,PAGES=P_PROJ;
+const curSet=()=>{const m=me();return (m.admin&&FSET)||setOfRole(m.role)};
+
+async function figList(){FL='load';try{const it=window.AUTH&&AUTH.listDir?await AUTH.listDir(FIG_()):null;FL=(it||[]).filter(x=>x.file&&/\.pdf$/i.test(x.name)).map(x=>({name:x.name,path:FIG_()+'/'+x.name,size:x.size}))}catch(e){FL=[]}render()}
+function figle(){const cs=curSet();if(PAGES!==SETS[cs][1]){PAGES=SETS[cs][1];FP=0;FL=null;FCUR=null}if(FL===null&&window.LNS_SRV&&window.AUTH&&AUTH.ok)setTimeout(figList,0);
   const ext=Array.isArray(FL)?FL:[];const N=PAGES.length+ext.length;if(FP>=N)FP=0;const isExt=FP>=PAGES.length;const P=isExt?null:PAGES[FP],X=isExt?ext[FP-PAGES.length]:null;
   const adm=window.AUTH&&AUTH.admin;
-  return `<div class="fg"><div class="fgside">
+  return `<div class="fg"><div class="fgside">${adm?`<div class="fgset">${Object.entries(SETS).map(([k,[n]])=>`<button class="${cs===k?'on':''}" onclick="PNL.fset('${k}')">${n}</button>`).join('')}</div>`:''}
     ${PAGES.map((p,i)=>`<button class="fgi ${FP===i?'on':''}" onclick="PNL.fp(${i})"><i>${i+1}</i><span><b>${p.t}</b><small>${p.k}</small></span></button>`).join('')}
     ${ext.length?'<div class="fgh">Nahrané PDF</div>'+ext.map((x,j)=>`<button class="fgi ${FP===PAGES.length+j?'on':''}" onclick="PNL.fp(${PAGES.length+j})"><i>PDF</i><span><b data-notr>${esc(x.name.replace(/\.pdf$/i,''))}</b><small>z OneDrive</small></span></button>`).join(''):''}
     ${adm?`<label class="btn sm fgup">Nahrať PDF stránky<input type="file" multiple accept=".pdf,application/pdf" hidden onchange="PNL.up(this.files);this.value=''"></label>`:''}</div>
    <div class="fgmain"><div class="fgbar"><button class="btn sm" onclick="PNL.fp(${(FP-1+N)%N})" title="Predchádzajúca (←)">‹</button><span class="fgn">${FP+1} / ${N}</span><button class="btn sm" onclick="PNL.fp(${(FP+1)%N})" title="Ďalšia (→)">›</button><span class="pjsp"></span>
      ${isExt?`<span class="dim" id="fgpg"></span>`:`<button class="btn sm" onclick="PNL.pdf()">Stiahnuť PDF</button>`}</div>
-    ${isExt?`<div class="fgpdf" id="fgpdf"><p class="dim">Načítavam PDF…</p></div>`:`<div class="fgpage"><div class="fghd"><span>TECTUM · Fígle</span><span>${FP+1}</span></div><h2>${P.t}</h2>${P.h()}<div class="fgft">Interná pomôcka pre projekciu – orientačné hodnoty, záväzný je vždy výpočet a platná norma s NA.</div></div>`}
+    ${isExt?`<div class="fgpdf" id="fgpdf"><p class="dim">Načítavam PDF…</p></div>`:`<div class="fgpage"><div class="fghd"><span>TECTUM · Fígle · ${SETS[curSet()][0]}</span><span>${FP+1}</span></div><h2>${P.t}</h2>${P.h()}<div class="fgft">Interná pomôcka pre projekciu – orientačné hodnoty, záväzný je vždy výpočet a platná norma s NA.</div></div>`}
    </div></div>`}
 async function showPdf(){const X=(FL||[])[FP-PAGES.length];const box=document.getElementById('fgpdf');if(!X||!box)return;
   try{if(FCUR!==X.path){const b=await AUTH.download(X.path);let m=window._pdfjs;if(!m){m=await import(location.origin+'/vendor/pdfjs/pdf.min.mjs');m.GlobalWorkerOptions.workerSrc=location.origin+'/vendor/pdfjs/pdf.worker.min.mjs';window._pdfjs=m}
@@ -109,11 +163,12 @@ window.PNL={blog,figle,
   done(id){const o=S.items[id];if(!o)return;const n={...o,done:!o.done,upd:new Date().toISOString()};silent(id,n);render()},
   rm(id){const o=S.items[id];if(!o)return;if((o.title||o.text)&&!confirm('Zmazať túto poznámku?'))return;clearTimeout(T[id]);CUR=null;del(id)},
   bq(v){BQ=v;relist()},bf(k){BF=BF===k?'':k;render()},
+  fset(k){FSET=k;render()},
   fp(i){FP=i;render();const m=document.querySelector('.fgmain');if(m&&m.getBoundingClientRect().top<0)m.scrollIntoView({block:'start'})},
   pg(d){if(!FDOC)return;FPG=Math.min(FDOC.numPages,Math.max(1,FPG+d));showPdf()},
-  async up(files){if(!files||!files.length)return;toast('Nahrávam…');try{await AUTH.mkdir(FIG).catch(()=>{});for(const f of files)await AUTH.upload(FIG+'/'+f.name,f);toast('Nahrané');FL=null;render()}catch(e){toast('Nahrávanie zlyhalo')}},
+  async up(files){if(!files||!files.length)return;toast('Nahrávam…');try{await AUTH.mkdir(FIG0).catch(()=>{});await AUTH.mkdir(FIG_()).catch(()=>{});for(const f of files)await AUTH.upload(FIG_()+'/'+f.name,f);toast('Nahrané');FL=null;render()}catch(e){toast('Nahrávanie zlyhalo')}},
   async pdf(){const P=PAGES[FP];if(!P||typeof htmlPdf!=='function')return;toast('Pripravujem PDF…');
-    try{const b=await htmlPdf(`<div class="fgprint">${PAGES.map((p,i)=>`<div class="fgpage"><div class="fghd"><span>TECTUM · Fígle</span><span>${i+1}</span></div><h2>${p.t}</h2>${p.h()}<div class="fgft">Interná pomôcka pre projekciu – orientačné hodnoty, záväzný je vždy výpočet a platná norma s NA.</div></div>`).join('')}</div>`);
+    try{const b=await htmlPdf(`<div class="fgprint">${PAGES.map((p,i)=>`<div class="fgpage"><div class="fghd"><span>TECTUM · Fígle · ${SETS[curSet()][0]}</span><span>${i+1}</span></div><h2>${p.t}</h2>${p.h()}<div class="fgft">Interná pomôcka pre projekciu – orientačné hodnoty, záväzný je vždy výpočet a platná norma s NA.</div></div>`).join('')}</div>`);
       const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='TECTUM-Figle.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast('PDF sa nepodarilo vytvoriť')}}
 };
 
@@ -146,13 +201,15 @@ const css=document.createElement('style');css.textContent=`
 .pbtext{all:unset;display:block;width:100%;white-space:pre-wrap;font-size:15px;line-height:1.65;min-height:38vh;color:var(--ink);flex:1}
 .pbfoot{font-size:12px;margin-top:12px}
 .fg{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;align-items:start}
-.fgside{display:flex;flex-direction:column;gap:3px;position:sticky;top:12px}.fgh{font-size:12px;color:var(--muted);margin:12px 10px 4px;font-weight:600}
+.fgside{display:flex;flex-direction:column;gap:3px;position:sticky;top:12px}.fgset{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}.fgset button{all:unset;cursor:pointer;font-size:12px;padding:4px 9px;border-radius:7px;color:var(--muted)}.fgset button:hover{color:var(--ink)}.fgset button.on{background:var(--hover);color:var(--ink);font-weight:600}
+.fgchk{list-style:none;padding-left:0!important}.fgchk li{position:relative;padding-left:22px}.fgchk li:before{content:'';position:absolute;left:0;top:3px;width:12px;height:12px;border:1.5px solid #4FB57F;border-radius:3px}
+.fgh{font-size:12px;color:var(--muted);margin:12px 10px 4px;font-weight:600}
 .fgi{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:center;padding:9px 10px;border-radius:10px}.fgi:hover{background:var(--hover)}
 .fgi i{font-style:normal;width:30px;height:30px;border-radius:8px;background:var(--hover);display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:var(--muted)}.fgi.on{background:var(--hover)}.fgi.on i{background:#2F6B48;color:#fff}
 .fgi b{display:block;font-size:13.5px;font-weight:600}.fgi small{font-size:12px;color:var(--muted)}.fgup{margin-top:10px;align-self:flex-start}
 .fgmain{min-width:0}.fgbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}.fgn{font-size:13px;color:var(--muted);min-width:44px;text-align:center}
-.fgpage{background:#fff;color:#1d2420;width:100%;max-width:794px;aspect-ratio:794/1123;box-sizing:border-box;padding:46px 54px;border-radius:6px;box-shadow:0 12px 40px -18px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;font-size:12.5px;line-height:1.5;overflow:hidden}
-.fgprint .fgpage{border-radius:0;box-shadow:none;width:794px;height:1123px;max-width:none;aspect-ratio:auto;page-break-after:always}
+.fgpage{background:#fff;color:#1d2420;width:100%;max-width:794px;aspect-ratio:794/1123;box-sizing:border-box;padding:46px 54px;border-radius:6px;box-shadow:0 12px 40px -18px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;font-size:12.5px;line-height:1.5}
+.fgprint .fgpage{overflow:hidden;border-radius:0;box-shadow:none;width:794px;height:1123px;max-width:none;aspect-ratio:auto;page-break-after:always}
 .fghd{display:flex;justify-content:space-between;font-size:10.5px;color:#6a756f;border-bottom:2px solid #2F6B48;padding-bottom:8px;letter-spacing:.04em}
 .fgpage h2{font-size:24px;margin:22px 0 6px;color:#14301f;font-weight:700}.fgl{color:#4f5a54;margin:6px 0 12px}
 .fgt{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:12px}.fgt th{background:#eef4ef;color:#14301f;text-align:left;font-weight:650;padding:7px 9px}.fgt td{padding:6px 9px;border-bottom:1px solid #e3e8e4}.fgt td:not(:first-child),.fgt th:not(:first-child){text-align:center}

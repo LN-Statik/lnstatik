@@ -117,13 +117,13 @@ function tabbed(D){const m=me()||{};const t=tabOf();const un=window.CHAT&&CHAT.u
   const av=m.photo?`<img class="mphav" src="${esc(m.photo)}" alt="">`:`<span class="mphav">${esc(String(m.name||m.login||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</span>`;
   const body=t==='spravy'?(window.CHAT&&CHAT.inline?CHAT.inline():'<p class="dim">Správy fungujú len po prihlásení na server.</p>')
     :t==='blog'?(window.PNL?PNL.blog():''):t==='figle'?(window.PNL?PNL.figle():'')
-    :`${window.PJ&&PJ.board?PJ.board():''}<div class="hg">${isDes()?`<div class="hcol">${pDeadlines(D)}</div><div class="hcol hside">${pFeed(D)}</div>`:`<div class="hcol">${pRecent(D)}${D.cpFirst?pCp(D)+pZk(D):pZk(D)+pCp(D)}</div><div class="hcol hside">${pDeadlines(D)}${pFeed(D)}</div>`}</div>`;
+    :`${window.PJ&&PJ.board?PJ.board():''}<div class="hg"><div class="hcol">${pDeadlines(D)}</div><div class="hcol hside">${pFeed(D)}</div></div>`;
   if(window.PNL)setTimeout(()=>PNL.after(),0);
   return `<div class="home"><div class="mph">${av}<div><h1 data-notr>${esc(m.name||m.login||'')}</h1><p><span class="mphr">${esc(m.roleName||(isAdm()?'Administrátor':''))}</span></p></div></div>
-   <div class="mpt">${TABS.map(([k,n,d])=>`<button class="${t===k?'on':''}" onclick="HTAB('${k}')"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}${k==='spravy'?`<em class="chbadge">${un||''}</em>`:''}</button>`).join('')}</div>
+   <div class="mpt">${TABS.map(([k,n,d])=>(k==='projekcia'&&!(isAdm()||['hlavny','projektant'].includes(m.role))?[k,'Projekty',d]:[k,n,d])).map(([k,n,d])=>`<button class="${t===k?'on':''}" onclick="HTAB('${k}')"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}${k==='spravy'?`<em class="chbadge">${un||''}</em>`:''}</button>`).join('')}</div>
    ${body}</div>`}
 window.vHome=function(){if(!U())return '<p class="dim">Načítavam…</p>';const D=data();
-  if(srv()&&(isDes()||AUTH.admin))return tabbed(D);
+  if(srv())return tabbed(D);
   const cp=pCp(D),zk=pZk(D);const m=me();
   return `<div class="home"><div class="head"><div><h1>Kancelária</h1><p class="lead">${m?`<span data-notr>${esc(m.name||'')}</span>${m.roleName?' · '+esc(m.roleName):''}`:'Prehľad tvojej práce'}</p></div></div>
    ${window.PJ&&PJ.board?PJ.board():''}
