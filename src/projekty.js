@@ -61,9 +61,9 @@ function vList(){
    <label><span>Rok</span><select ${set('yr')}>${opt('','Všetky',Fl.yr)}${yrs.map(y=>opt(y,y,Fl.yr)).join('')}</select></label>
    <label><span>Zoradiť</span><select ${set('sort')}>${opt('no','Číslo – najnovšie',Fl.sort)}${opt('no2','Číslo – najstaršie',Fl.sort)}${opt('nm','Názov A–Z',Fl.sort)}${opt('cl','Klient A–Z',Fl.sort)}</select></label>
    <span class="pjsp"></span><span class="dim">${shown.length} z ${all.length}</span>${nF?`<button class="pjclr" onclick="S.pFl=null;render()">Zrušiť filtre</button>`:''}</div>
-  ${shown.length?`<div class="pjt"><div class="pjr pjhd"><span>Číslo</span><span>Projekt</span><span>Obchodný zástupca</span><span>Šablóna</span><span>Výpočty</span><span>Stav</span></div>
-   ${shown.map(p=>`<button class="pjr" onclick="S.proj='${p.id}';render();scrollTo(0,0)"><span class="pjno">${esc(p.no)}</span><span class="pjn"><b>${esc(p.title||'(bez názvu)')}</b><small>${esc([p.client,p.place].filter(Boolean).join(' · '))}</small></span>
-     <span>${esc((p.rep||{}).name||'–')}<small>${esc((p.rep||{}).firm||'')}</small></span><span>${esc((tplOf(p)||{}).name||(isNew(p)?'':'starý projekt'))}</span><span>${(p.calcs||[]).length||'–'}</span><span><i class="tag ${stCls(p.status)}">${esc(stName(p.status))}</i></span></button>`).join('')}</div>`
+  ${shown.length?`<div class="pjt"><div class="pjr pjhd"><span>Projekt</span><span>Obchodný zástupca</span><span>Stav</span></div>
+   ${shown.map(p=>`<button class="pjr" onclick="S.proj='${p.id}';render();scrollTo(0,0)"><span class="pjn"><b>${esc(String(pFolder(p)).split('/').pop())}</b><small>${esc([p.client,p.place].filter(Boolean).join(' · '))}</small></span>
+     <span>${esc((p.rep||{}).name||'–')}<small>${esc((p.rep||{}).firm||'')}</small></span><span><i class="tag ${stCls(p.status)}">${esc(stName(p.status))}</i></span></button>`).join('')}</div>`
    :`<div class="pjempty">${all.length?'Nič sa nenašlo.':'Zatiaľ žiadne projekty. Založ prvý tlačidlom <b>+ Nový projekt</b>.'}</div>`}
   </div>`}
 
@@ -255,7 +255,7 @@ const css=document.createElement('style');css.textContent=`
 .pjf select{width:auto;min-width:130px;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;font-size:13.5px;background:var(--surface);color:var(--ink)}.pjf .dim{font-size:13px;padding-bottom:8px}
 .pjclr{all:unset;cursor:pointer;font-size:13px;color:#C0392B;padding-bottom:8px}.pjclr:hover{text-decoration:underline}
 .pjt{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.pjr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:110px minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1fr) 70px 130px;gap:14px;align-items:center;width:100%;padding:11px 18px;border-top:1px solid var(--line2);cursor:pointer;font-size:14px}
+.pjr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,1.2fr) 150px;gap:14px;align-items:center;width:100%;padding:11px 18px;border-top:1px solid var(--line2);cursor:pointer;font-size:14px}
 .pjr:first-child{border-top:0}.pjr:not(.pjhd):hover{background:var(--hover)}.pjr small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pjr>span{min-width:0}.pjhd{cursor:default;font-size:12px;color:var(--muted);font-weight:600;padding:9px 18px}
 .pjno{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink2)}.pjn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -305,6 +305,6 @@ const css=document.createElement('style');css.textContent=`
 .nmr select,.nmr input{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 6px;font:inherit;background:var(--surface);color:var(--ink);width:100%}.nmr>button:not(.btn){all:unset;cursor:pointer;text-align:center;color:var(--muted)}.nmr>button:not(.btn):hover{color:var(--ink)}.nmt{font-size:12px;color:var(--muted)}
 .tpb select{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 6px;font:inherit;background:var(--surface);color:var(--ink);width:auto}.nmx{margin:10px 0 0;padding:10px 12px;background:var(--line2);border-radius:8px;font-size:13.5px;overflow-wrap:anywhere}
 .tpc{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);white-space:nowrap;cursor:pointer}.tpb{display:flex;align-items:center;gap:14px}
-@media(max-width:1000px){.pjg{grid-template-columns:1fr}.pjr{grid-template-columns:90px minmax(0,1fr) 110px}.pjr>span:nth-child(3),.pjr>span:nth-child(4),.pjr>span:nth-child(5){display:none}.tpg{grid-template-columns:1fr}}`;
+@media(max-width:1000px){.pjg{grid-template-columns:1fr}.pjr{grid-template-columns:minmax(0,1fr) 120px}.pjr>span:nth-child(2){display:none}.tpg{grid-template-columns:1fr}}`;
 document.head.appendChild(css);
 })();
