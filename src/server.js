@@ -47,12 +47,12 @@ function logoutLocal(){TOK=null;try{sessionStorage.removeItem('lns_tok')}catch(e
 // ---------- prihlasovacia obrazovka ----------
 AUTH.loginHTML=function(){
   if(AUTH.me&&AUTH.me.mustChange)return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.png?v=2" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.png?v=2" alt="">
-    <h1>Vitaj, ${esc(AUTH.me.name||AUTH.me.login)}</h1><p>Nastav si vlastné heslo. Odteraz sa budeš prihlasovať menom <b>${esc(AUTH.me.login)}</b> a týmto heslom.</p>
+    <h1>Vitaj, ${esc(AUTH.me.name||AUTH.me.login)}</h1><p>Nastav si vlastné heslo. Odteraz sa budeš prihlasovať menom <b>${esc(AUTH.me.login.toUpperCase())}</b> a týmto heslom.</p>
     <ul class="lgr"><li>aspoň 6 znakov</li><li>aspoň jedno malé a jedno veľké písmeno</li><li>aspoň jedno číslo</li></ul>
     <p class="lgw">Nepoužívaj heslo, ktoré už máš inde (e-mail, banka a pod.). Administrátor aplikácie môže heslá vidieť.</p>
     <form onsubmit="event.preventDefault();SRV.setPin(this)"><input name="p" type="password" maxlength="64" autocomplete="new-password" placeholder="nové heslo" required><input name="p2" type="password" maxlength="64" autocomplete="new-password" placeholder="zopakuj heslo" required><button>Uložiť heslo</button></form><p class="lge" id="lge"></p>${sign()}</div>`;
   return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.png?v=2" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.png?v=2" alt="">
-    <form onsubmit="event.preventDefault();SRV.login(this)"><input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Meno (iniciály, napr. ab)" aria-label="Meno" autofocus><input name="l" type="password" autocomplete="current-password" placeholder="Heslo" aria-label="Heslo" required><button>Prihlásiť sa</button></form><p class="lge" id="lge"></p>${sign()}</div>`};
+    <form onsubmit="event.preventDefault();SRV.login(this)"><input name="u" style="text-transform:uppercase" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Iniciály (napr. AB)" aria-label="Meno" autofocus><input name="l" type="password" autocomplete="current-password" placeholder="Heslo" aria-label="Heslo" required><button>Prihlásiť sa</button></form><p class="lge" id="lge"></p>${sign()}</div>`};
 function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs">${m}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`}
 const err=t=>{const e=document.getElementById('lge');if(e)e.textContent=t};
 SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');

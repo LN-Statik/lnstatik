@@ -284,7 +284,7 @@ async function route(req, env, url) {
       if (login === u.login && role !== 'admin') fail(400, 'Sám sebe rolu administrátora neodoberieš');
       const perms = (Array.isArray(b.perms) ? b.perms : []).filter(k => PERMS.some(p => p[0] === k));
       const ex = await env.DB.prepare('SELECT login FROM users WHERE login=?').bind(login).first();
-      if (!ex) { if (!okLogin(login)) fail(400, 'Prihlasovacie meno = iniciály malými písmenami (1–6 písmen)'); if (!okPin(String(b.pin || ''))) fail(400, 'Zadaj dočasné heslo (aspoň 4 znaky)');
+      if (!ex) { if (!okLogin(login)) fail(400, 'Iniciály: 1–6 písmen bez diakritiky'); if (!okPin(String(b.pin || ''))) fail(400, 'Zadaj dočasné heslo (aspoň 4 znaky)');
         await env.DB.prepare('INSERT INTO users (login,name,role,perms,active,created_at) VALUES (?,?,?,?,1,?)').bind(login, String(b.name || '').slice(0, 100), role, JSON.stringify(perms), iso()).run(); await setPin(env, login, String(b.pin), true); }
       else { await env.DB.prepare('UPDATE users SET name=?, role=?, perms=?, active=? WHERE login=?').bind(String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, login).run();
         if (b.pin) { if (!okPin(String(b.pin))) fail(400, 'Heslo musí mať aspoň 4 znaky'); await setPin(env, login, String(b.pin), login !== u.login && b.mustChange !== false); }
