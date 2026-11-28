@@ -64,6 +64,7 @@ html .pjtb1{align-items:center}
 @media (max-width:700px){html .btn{height:40px}html .btn.sm{height:34px}}
 
 #mbar,#navbd{display:none}
+#nsOps,#spNav{display:flex;flex-direction:column;gap:2px}#nsOps>button,#spNav>button,#nsAdm>button{width:100%;box-sizing:border-box}
 @media (min-width:901px){aside{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}aside::-webkit-scrollbar{display:none}}
 @media (max-width:900px){
  html body:not(.m-start) .app{display:block!important}
