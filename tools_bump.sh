@@ -1,6 +1,6 @@
 #!/bin/sh
 # pripne verzie modulov do index.html (prehliadač inak drží starý súbor až 10 min)
-for m in xlcalc projekty ui server konta i18n home knowhow chat vyroba cenova panel; do
+for m in xlcalc projekty ui server konta i18n home knowhow chat vyroba cenova panel viewas; do
   h=$(md5sum src/$m.js | cut -c1-8)
   sed -i -E "s#src/$m\.js(\?v=[0-9a-f]+)?\"#src/$m.js?v=$h\"#" index.html
 done

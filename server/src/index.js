@@ -50,7 +50,7 @@ const fail = (s, m) => { throw new HttpError(s, m); };
 function cors(req, env) {
   const o = req.headers.get('Origin') || '';
   const allow = String(env.ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean);
-  return allow.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' } : { 'Vary': 'Origin' };
+  return allow.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-View-As', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Max-Age': '86400', 'Vary': 'Origin' } : { 'Vary': 'Origin' };
 }
 const json = (data, status = 200, h = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...h } });
 
@@ -106,8 +106,19 @@ async function auth(req, env) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''); if (!t) fail(401, 'Prihlás sa');
   const s = await env.DB.prepare('SELECT s.login, s.expires_at, u.role, u.name, u.perms, u.active, u.must_change, u.photo, u.username, u.lang, u.market, u.phone, u.email, u.about FROM sessions s JOIN users u ON u.login=s.login WHERE s.token_hash=?').bind(await sha(t)).first();
   if (!s || s.expires_at < now() || !s.active) fail(401, 'Prihlásenie vypršalo');
+  const th = await sha(t);
+  // náhľad profilu: administrátor vidí aplikáciu presne ako iný používateľ – len na čítanie
+  const va = String(req.headers.get('X-View-As') || '').toLowerCase();
+  if (va && s.role === 'admin' && va !== s.login) {
+    const v = await env.DB.prepare('SELECT login, role, name, perms, active, must_change, photo, username, lang, market, phone, email, about FROM users WHERE login=?').bind(va).first();
+    if (!v) fail(404, 'Používateľ neexistuje');
+    return { ...mkU(v, th), view: true, viewer: s.login };
+  }
+  return mkU(s, th);
+}
+function mkU(s, th) {
   const perms = new Set(s.role === 'admin' ? PRESET.admin : JSON.parse(s.perms || '[]'));
-  return { login: s.login, role: s.role, name: s.name, photo: s.photo || null, username: s.username || null, phone: s.phone || '', email: s.email || '', about: s.about || '', lang: s.lang === 'hu' ? 'hu' : 'sk', market: s.role === 'admin' ? 'all' : (['sk', 'hu', 'all'].includes(s.market) ? s.market : 'sk'), perms, admin: s.role === 'admin', mustChange: !!s.must_change, th: await sha(t), can: k => s.role === 'admin' || perms.has(k) };
+  return { login: s.login, role: s.role, name: s.name, photo: s.photo || null, username: s.username || null, phone: s.phone || '', email: s.email || '', about: s.about || '', lang: s.lang === 'hu' ? 'hu' : 'sk', market: s.role === 'admin' ? 'all' : (['sk', 'hu', 'all'].includes(s.market) ? s.market : 'sk'), perms, admin: s.role === 'admin', mustChange: !!s.must_change, th, can: k => s.role === 'admin' || perms.has(k) };
 }
 
 // ---------- práva na zápis ----------
@@ -163,7 +174,7 @@ function stampLog(u, before, after) {
 const mkOf = d => (d && d.mk === 'hu') ? 'hu' : 'sk';
 const mkOk = (u, d) => u.admin || u.market === 'all' || mkOf(d) === u.market;
 function visible(u, kind, data) {
-  if (kind === 'pnote') return !!data && data.owner === u.login;   // osobný blog – nevidí ani admin
+  if (kind === 'pnote') return !u.view && !!data && data.owner === u.login;   // osobný blog – nevidí ani admin
   if (u.admin || !data) return true;
   if (kind === 'objed') return mkOk(u, data);
   if (kind === 'vyr' || kind === 'vyrev') return u.can('vyr.view') && (kind === 'vyrev' || mkOk(u, data));
@@ -220,6 +231,8 @@ async function route(req, env, url) {
   }
 
   const u = await auth(req, env);
+  if (u.view && m !== 'GET') fail(403, 'Režim náhľadu – len na prezeranie, nič sa neuloží');
+  if (u.view && p.startsWith('/api/chat')) return json(p === '/api/chat' ? { convs: [] } : { messages: [] });   // súkromné správy sa v náhľade nezobrazujú
   if (p === '/api/auth/logout' && m === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(u.th).run(); return json({ ok: true }); }
   // vlastný PIN (pri prvom prihlásení povinne)
   if (p === '/api/auth/pin' && m === 'POST') {
@@ -234,7 +247,7 @@ async function route(req, env, url) {
     const salt = rnd(16); await env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=? WHERE login=?').bind(await pinHash(pw, salt), salt, u.login).run();
     await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(u.login, u.th).run(); await audit(env, u.login, null, 'password_set'); return json({ ok: true });
   }
-  if (p === '/api/me') { const RL = await roles(env); return json({ login: u.login, username: u.username, lang: u.lang, market: u.market, phone: u.phone, email: u.email, about: u.about, name: u.name, photo: u.photo, role: u.role, roleName: roleName(RL, u.role), admin: u.admin, perms: [...u.perms], mustChange: u.mustChange, ws: u.admin ? ['tectum', 'private'] : ['tectum'], permList: PERMS }); }
+  if (p === '/api/me') { const RL = await roles(env); return json({ login: u.login, username: u.username, lang: u.lang, market: u.market, phone: u.phone, email: u.email, about: u.about, name: u.name, photo: u.photo, role: u.role, roleName: roleName(RL, u.role), admin: u.admin, perms: [...u.perms], mustChange: u.mustChange, view: !!u.view, viewer: u.viewer || null, ws: u.admin ? ['tectum', 'private'] : ['tectum'], permList: PERMS }); }
   if (p === '/api/me/lang' && m === 'POST') { const b = await body(); await env.DB.prepare('UPDATE users SET lang=? WHERE login=?').bind(b.lang === 'hu' ? 'hu' : 'sk', u.login).run(); return json({ ok: true }); }
   if (u.mustChange) fail(403, 'Najprv si nastav vlastné heslo');
   if (p === '/api/me/contact' && m === 'POST') { const b = await body(); const c = cleanContact(b); await env.DB.prepare('UPDATE users SET phone=?, email=?, about=? WHERE login=?').bind(c.phone, c.email, c.about, u.login).run(); return json({ ok: true }); }

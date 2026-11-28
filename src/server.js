@@ -36,7 +36,8 @@ let TOK=null;try{TOK=sessionStorage.getItem('lns_tok');localStorage.removeItem('
 const AUTH={ok:false,ready:false,err:'',user:'',owner:false,admin:false,srv:true,me:null};window.AUTH=AUTH;
 let authedRes;const authed=new Promise(r=>authedRes=r);
 
-async function api(path,opt={}){const h={...(opt.headers||{})};if(TOK)h.Authorization='Bearer '+TOK;if(opt.json!==undefined){h['Content-Type']='application/json';opt.body=JSON.stringify(opt.json)}
+const VIEW=(()=>{try{return sessionStorage.getItem('lns_viewas')||''}catch(e){return ''}})();
+async function api(path,opt={}){const h={...(opt.headers||{})};if(TOK)h.Authorization='Bearer '+TOK;if(VIEW&&TOK&&!path.startsWith('/auth/'))h['X-View-As']=VIEW;if(opt.json!==undefined){h['Content-Type']='application/json';opt.body=JSON.stringify(opt.json)}
   const r=await fetch(API+path,{...opt,headers:h});
   if(r.status===401&&!path.startsWith('/auth/login')){if(TOK||AUTH.ok)logoutLocal();throw new Error('Prihlásenie vypršalo')}
   return r}
@@ -57,7 +58,7 @@ const _apiJ=apiJ;
 async function apiJp(path,opt){const m=(opt&&opt.method)||'GET';if(m==='GET'||(opt&&opt.quiet))return _apiJ(path,opt);
   const id=PROG.start(m==='DELETE'?'Mažem…':'Ukladám…');try{return await _apiJ(path,opt)}finally{PROG.done(id)}}
 window.SRV={api,apiJ:apiJp,API};
-function logoutLocal(){TOK=null;try{sessionStorage.removeItem('lns_tok')}catch(e){}AUTH.ok=false;if(typeof render==='function')render()}
+function logoutLocal(){TOK=null;try{sessionStorage.removeItem('lns_tok');sessionStorage.removeItem('lns_viewas')}catch(e){}AUTH.ok=false;if(typeof render==='function')render()}
 
 // ---------- prihlasovacia obrazovka ----------
 AUTH.loginHTML=function(){let LAST='';try{LAST=localStorage.getItem('lns_last')||''}catch(e){}
@@ -118,7 +119,7 @@ SRV.setPin=async f=>{const v=f.p.value;if(v!==f.p2.value){err('Heslá sa nezhodu
 AUTH.logout=async()=>{try{await api('/auth/logout',{method:'POST'})}catch(e){}logoutLocal();location.reload()};
 
 async function boot(){
-  try{AUTH.me=await apiJ('/me')}catch(e){AUTH.me=null;AUTH.ready=true;bootOv(false,true);if(typeof render==='function')render();return}
+  try{AUTH.me=await apiJ('/me')}catch(e){if(VIEW&&e.status===404){try{sessionStorage.removeItem('lns_viewas')}catch(_){}location.reload();return}AUTH.me=null;AUTH.ready=true;bootOv(false,true);if(typeof render==='function')render();return}
   if(AUTH.me.lang&&AUTH.me.lang!==window.LANG&&window.setLang)setLang(AUTH.me.lang);
   AUTH.ready=true;AUTH.user=AUTH.me.name||AUTH.me.login;AUTH.admin=!!AUTH.me.admin;AUTH.owner=AUTH.admin;
   document.documentElement.classList.toggle('srvu',!AUTH.admin);document.documentElement.classList.toggle('pv-vyr',AUTH.admin||(AUTH.me.perms||[]).includes('vyr.view'));
@@ -146,10 +147,11 @@ async function put0(id,d){const ws=WS[id]||wsOf(id,d);const data={...d};if(ws===
   if(r.status===409){V[id]=j.item.v;items[id]=j.item.data;emit();if(typeof toast==='function')toast('Medzitým to zmenil '+(j.item.by||'niekto iný')+' – zobrazujem aktuálnu verziu, zmenu urob znova.');return}
   if(!r.ok){if(typeof toast==='function')toast(j.error||'Uloženie zlyhalo');await pull(true).catch(()=>{});emit();return}
   V[id]=j.v;WS[id]=ws;items[id]={...j.data,...(ws==='private'&&d.kind==='proj'?{ws:'private'}:{})}}
+const viewNo=()=>{if(typeof toast==='function')toast('Náhľad profilu – nič sa neuloží');emit()};
 const col={doc:id=>({
-  set:async d=>{items[id]=JSON.parse(JSON.stringify(d));pend[id]=1;setStatus('Ukladám…');
+  set:async d=>{if(VIEW&&AUTH.me&&AUTH.me.view){viewNo();return}items[id]=JSON.parse(JSON.stringify(d));pend[id]=1;setStatus('Ukladám…');
     saving=saving.then(()=>put(id,d)).catch(e=>{console.warn(e);if(typeof toast==='function')toast(e.message)}).finally(()=>{delete pend[id];setStatus('Uložené')});return saving},
-  delete:async()=>{delete items[id];saving=saving.then(async()=>{const r=await api('/items/'+encodeURIComponent(id),{method:'DELETE'});if(!r.ok){const j=await r.json().catch(()=>({}));if(typeof toast==='function')toast(j.error||'Mazanie zlyhalo');await pull(true);emit()}else delete V[id]});return saving}}),
+  delete:async()=>{if(VIEW&&AUTH.me&&AUTH.me.view){viewNo();return}delete items[id];saving=saving.then(async()=>{const r=await api('/items/'+encodeURIComponent(id),{method:'DELETE'});if(!r.ok){const j=await r.json().catch(()=>({}));if(typeof toast==='function')toast(j.error||'Mazanie zlyhalo');await pull(true);emit()}else delete V[id]});return saving}}),
   onSnapshot:(f,errCb)=>{listeners.push(f);
     (async()=>{try{await authed;await Promise.all([pull(true),apiJ('/people').then(j=>{const m={};j.people.forEach(p=>m[p.login]=p);window.PEOPLE=m;try{sessionStorage.setItem('lns_people',JSON.stringify(m))}catch(e){}}).catch(()=>{})]);loaded=true;emit();setStatus('Uložené na serveri');bootOv(false);
       if(AUTH.admin)for(const id of Object.keys(items)){const d=items[id];if(['wiki','tahak'].includes(d.kind)&&WS[id]==='private'){WS[id]='tectum';saving=saving.then(()=>put(id,d)).catch(e=>console.warn(e))}}
@@ -165,7 +167,7 @@ AUTH.listDir=async p=>{const j=await apiJ('/fs/list'+q(p));return j.items};
 AUTH.item=async p=>{try{const j=await apiJ('/fs/item'+q(p));return j.item}catch(e){return null}};
 AUTH.mkdir=async p=>{const j=await apiJ('/fs/mkdir'+q(p),{method:'POST',json:{}});return j.item};
 AUTH.putFile=async(p,blob,type)=>{const j=await apiJ('/fs/file'+q(p),{method:'PUT',headers:{'Content-Type':type||'application/octet-stream'},body:blob});return j.item};
-function xhrPut(url,body,type,label){return new Promise((res,rej)=>{const id=PROG.start(label,true);const x=new XMLHttpRequest();x.open('PUT',API+url);if(TOK)x.setRequestHeader('Authorization','Bearer '+TOK);x.setRequestHeader('Content-Type',type||'application/octet-stream');
+function xhrPut(url,body,type,label){return new Promise((res,rej)=>{const id=PROG.start(label,true);const x=new XMLHttpRequest();x.open('PUT',API+url);if(TOK)x.setRequestHeader('Authorization','Bearer '+TOK);if(VIEW)x.setRequestHeader('X-View-As',VIEW);x.setRequestHeader('Content-Type',type||'application/octet-stream');
   x.upload.onprogress=e=>{if(e.lengthComputable)PROG.set(id,e.loaded/e.total*.95)};
   x.onload=()=>{PROG.done(id);let j={};try{j=JSON.parse(x.responseText)}catch(e){}if(x.status===401){logoutLocal();rej(new Error('Prihlásenie vypršalo'));return}if(x.status>=400){rej(new Error(j.error||('Server '+x.status)));return}res(j)};
   x.onerror=()=>{PROG.done(id);rej(new Error('Nahrávanie zlyhalo'))};x.send(body)})}
