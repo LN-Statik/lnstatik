@@ -135,6 +135,12 @@ async function briefFiles(id){const b=document.getElementById('brf-'+id),p=S.ite
   try{const it=await AUTH.listDir(pFolder(p));const b2=document.getElementById('brf-'+id);if(!b2)return;if(!it){b2.innerHTML='<p class="dim">Priečinok projektu ešte neexistuje.</p>';return}
     const dirs=it.filter(x=>x.folder).sort((a,b)=>a.name.localeCompare(b.name,'sk'));b2.innerHTML=`<div class="pjfl">${dirs.map(x=>`<button class="pjfi d" onclick="S.proj='${id}';S.pDir='${esc(x.name.replace(/'/g,"\\'"))}';go('projekty');scrollTo(0,0)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>${esc(x.name)}</span></button>`).join('')}</div>`}
   catch(e){const b2=document.getElementById('brf-'+id);if(b2)b2.innerHTML='<p class="dim">Súbory sa nepodarilo načítať.</p>'}}
+const SORTS=[['no','Číslo'],['nm','Názov'],['pr','Postup'],['rep','Zástupca'],['st','Stav'],['cl','Objednávateľ'],['dl','Termín']];
+const sortK=F=>F.sort==='no2'?'no':(F.sort||'no'),sortD=F=>F.dir||(F.sort==='no2'?'asc':(F.sort||'no')==='no'?'desc':'asc');
+const progOf=p=>{if(isCP(p))return ['rozprac','poslana','prijata'].indexOf(p.status)/3;const P=phasesOf(p),i=P.findIndex(x=>x.id===p.phase);return (i<0?0:i)/Math.max(1,P.length)+(p.status==='odovzdana'||p.status==='fakturovana'?1:0)};
+function flip(){const F=S.pFl||(S.pFl={});F.sort=sortK(F);F.dir=sortD(F)==='asc'?'desc':'asc';render()}
+function srt(k){const F=S.pFl||(S.pFl={});if(sortK(F)===k)F.dir=sortD(F)==='asc'?'desc':'asc';else{F.sort=k;F.dir=k==='no'?'desc':'asc'}render()}
+const sh=(k,n,F)=>`<button class="pvhs ${sortK(F)===k?'on':''}" onclick="PJ.srt('${k}')" title="Zoradiť – klik znova obráti poradie">${n}${sortK(F)===k?(sortD(F)==='asc'?' ↑':' ↓'):''}</button>`;
 function vList(){
   const q=(S.pQ||'').toLowerCase().trim(),Fl=S.pFl=S.pFl||{typ:'',st:'all',ph:'',tpl:'',rep:'',yr:'',mk:'',ob:'',due:'',sort:'no'};
   Fl.due='';
@@ -143,7 +149,7 @@ function vList(){
   const okSt=p=>!Fl.st||Fl.st==='all'||(Fl.st==='act'?stateOf(p).act:Fl.st==='done'?!stateOf(p).act:inGrp(p,Fl.st,Fl.sub));
   const shown=all.filter(p=>(!Fl.typ||(Fl.typ==='cp')===isCP(p))&&okSt(p)&&(!Fl.ph||p.phase===Fl.ph||(Fl.ph.startsWith('cp:')&&isCP(p)&&p.status===Fl.ph.slice(3)))&&(!Fl.rep||(p.rep||{}).name===Fl.rep)&&(!Fl.pr||(Fl.pr==='-'?!desOf(p).length:desOf(p).includes(Fl.pr)))&&(!Fl.yr||yr(p)===Fl.yr)&&(!Fl.mk||mkOf(p)===Fl.mk)&&(!Fl.due||dueOf(p)===Fl.due||(Fl.due==='soon'&&dueOf(p)==='over'&&false))&&(!Fl.ob||(Fl.ob==='*'?!!(findObj(p.client)||{}).st:nkey(p.client)===Fl.ob)))
     .filter(p=>!q||[p.no,fname(p),p.title,p.client,p.place,(p.rep||{}).name,(p.rep||{}).firm,...(p.cpIds||[]).map(c=>(S.items[c]||{}).no),...Object.values(p.parts||{})].join(' ').toLowerCase().includes(q))
-    .sort({no:(a,b)=>String(b.no).localeCompare(String(a.no)),no2:(a,b)=>String(a.no).localeCompare(String(b.no)),nm:(a,b)=>fname(a).localeCompare(fname(b),'sk'),cl:(a,b)=>String(a.client).localeCompare(String(b.client),'sk'),dl:(a,b)=>String(a.deadline||'9999').localeCompare(String(b.deadline||'9999'))}[Fl.sort]||(()=>0));
+    .sort((a,b)=>{const k=sortK(Fl),d=sortD(Fl)==='desc'?-1:1;const C={no:()=>String(a.no).localeCompare(String(b.no),'sk',{numeric:true}),nm:()=>fname(a).localeCompare(fname(b),'sk'),pr:()=>progOf(a)-progOf(b),rep:()=>String((a.rep||{}).name||'~').localeCompare(String((b.rep||{}).name||'~'),'sk'),st:()=>String(stateOf(a).n||'~').localeCompare(String(stateOf(b).n||'~'),'sk'),cl:()=>String(a.client||'~').localeCompare(String(b.client||'~'),'sk'),dl:()=>String(a.deadline||'9999').localeCompare(String(b.deadline||'9999'))}[k]||(()=>0);return (C()||String(a.no).localeCompare(String(b.no)))*d});
   const opt=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
   const set=k=>`onchange="S.pFl.${k}=this.value;render()"`;
   const repsL=[...new Set([...salesPeople().map(x=>x.name),...all.map(p=>(p.rep||{}).name)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));
@@ -168,9 +174,10 @@ function vList(){
    ${sel('ob','Objednávateľ','client',`${opt('','Všetci',Fl.ob)}${opt('*','★ Stáli',Fl.ob)}${objs().filter(o=>o.st).map(o=>opt(nkey(o.name),'★ '+o.name,Fl.ob)).join('')}`,Fl.ob)}
    ${sel('yr','Rok','year',`${opt('','Všetky',Fl.yr)}${yrs.map(y=>opt(y,y,Fl.yr)).join('')}`,Fl.yr)}
    ${myMk()==='all'&&window.AUTH&&AUTH.srv?sel('mk','Trh','market',`${opt('','Všetky',Fl.mk)}${opt('sk','SK',Fl.mk)}${opt('hu','HU',Fl.mk)}`,Fl.mk):''}
+   <span class="pvsort">${sel('sort','Zoradiť','sort',SORTS.map(([k,n])=>opt(k,n,sortK(Fl))).join(''),false)}<button class="pvdir" onclick="PJ.flip()" title="Obrátiť poradie">${sortD(Fl)==='asc'?'↑ vzostupne':'↓ zostupne'}</button></span>
    <span class="pjsp"></span>${nF?`<button class="pvclr" onclick="S.pFl=null;render()">Zrušiť filtre</button>`:''}
 </div>
-  ${shown.length?`<div class="pvt2"><div class="pvr pvhd"><span><button class="pvhs ${['no','no2'].includes(Fl.sort||'no')?'on':''}" onclick="S.pFl.sort='${(Fl.sort||'no')==='no'?'no2':'no'}';render()">Číslo${(Fl.sort||'no')==='no'?' ↓':Fl.sort==='no2'?' ↑':''}</button></span><span><button class="pvhs ${Fl.sort==='nm'?'on':''}" onclick="S.pFl.sort='${Fl.sort==='nm'?'no':'nm'}';render()">Názov${Fl.sort==='nm'?' A–Z':''}</button></span><span>Postup</span><span>Zástupca</span><span>Stav</span><span style="text-align:right"><button class="pvhs ${Fl.sort==='dl'?'on':''}" onclick="S.pFl.sort='${Fl.sort==='dl'?'no':'dl'}';render()">Termín${Fl.sort==='dl'?' ↑':''}</button></span></div>
+  ${shown.length?`<div class="pvt2"><div class="pvr pvhd"><span>${sh('no','Číslo',Fl)}</span><span>${sh('nm','Názov',Fl)}</span><span>${sh('pr','Postup',Fl)}</span><span>${sh('rep','Zástupca',Fl)}</span><span>${sh('st','Stav',Fl)}</span><span style="text-align:right">${sh('dl','Termín',Fl)}</span></div>
    ${shown.map(p=>{const st=stateOf(p),g=grpOf(p),lk=isCP(p)&&p.zkId?S.items[p.zkId]:null;return `<button class="pvr${lk?' pvlk':''}" onclick="S.proj='${p.id}';render();scrollTo(0,0)"><span class="pvno">${esc(p.no||'')}${p.druh==='WW'?'<i class="pvhu pvww" title="Čierna zákazka">WW</i>':p.druh==='KR'?'<i class="pvhu pvkr" title="Predaj krytiny">KR</i>':''}${myMk()==='all'&&mkOf(p)==='hu'?'<i class="pvhu">HU</i>':''}</span>
      <span class="pvn"><b data-notr>${esc(rest(p)||'—')}</b></span>${stepBar(p)}<span class="pvrep" data-notr>${esc((p.rep||{}).name||'—')}</span>
      ${lk?`<span class="pvst pvlks" title="Táto CP je už v zákazke ${esc(lk.no||'')}"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>v zákazke <b data-notr>${esc(lk.no||'')}</b></span></span>`:`${st.n?`<span class="pvst"><i style="background:${SC[g]||'#8E9399'}"></i><span>${esc(st.n)}</span></span>`:'<span class="pvst pvdim">—</span>'}`}<span class="pvdl">${lk?'':dl(p)}</span></button>`}).join('')}</div>`
@@ -454,7 +461,7 @@ function objEdit(id){const o=id?{...S.items[id]}:{name:'',st:false,phone:'',emai
   const f=document.getElementById('obf');f.onsubmit=ev=>{ev.preventDefault();const name=f.name.value.trim();if(!name)return;const dup=findObj(name);if(dup&&dup.id!==id){toast('Objednávateľ '+dup.name+' už existuje');return}
     const d={...o,kind:'objed',name,st:f.st.checked,phone:f.phone.value.trim(),email:f.email.value.trim(),note:f.note.value.trim()};delete d.id;save(id||'ob_'+uid(),d);toast('Uložené');objOpen()}}
 function objDel(id){const o=S.items[id];modal(`<h2>Zmazať objednávateľa?</h2><p><b data-notr>${esc(o.name)}</b> sa odstráni z databázy objednávateľov. Cenové ponuky a projekty ostanú bez zmeny.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="PJ.objEdit('${id}')">Zrušiť</button><button class="btn p pjred" onclick="del('${id}');PJ.objOpen()">Zmazať</button></div></div>`)}
-const PJ=window.PJ={importDlg,pick,hpick,board,wf,wfStart,objOpen,objStar,objEdit,objDel,util:{stateOf,phasesOf,isCP,fname,mkOf,tplOf,wfOf,grpOf,WF},newDlg,moveCp,assignCp,toProject,phase,done,calcRen,calcDel,cardAdd,cardNew,cardEdit,cardDel,cardTplSave,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
+const PJ=window.PJ={srt,flip,importDlg,pick,hpick,board,wf,wfStart,objOpen,objStar,objEdit,objDel,util:{stateOf,phasesOf,isCP,fname,mkOf,tplOf,wfOf,grpOf,WF},newDlg,moveCp,assignCp,toProject,phase,done,calcRen,calcDel,cardAdd,cardNew,cardEdit,cardDel,cardTplSave,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
   drop(ev,id){ev.preventDefault();ev.currentTarget.classList.remove('drag');upload(id,ev.dataTransfer.files)},
   tReset(){TE=null},
   trSave(){const o={...(tset().trans||{})};document.querySelectorAll('#trg input').forEach(i=>{const k=i.dataset.sk,v=i.value.trim();if(v)o[k]=v;else delete o[k]});saveT({trans:o});toast('Preklady sú uložené')},
@@ -691,6 +698,8 @@ const css=document.createElement('style');css.textContent=`
 .pvr:first-child{border-top:0}.pvr:not(.pvhd):hover{background:var(--hover)}
 .pvhd{cursor:default;min-height:36px;font-size:12px;color:var(--muted);font-weight:550;background:var(--line2)}
 .pvno{font-variant-numeric:tabular-nums;font-weight:600;font-size:13.5px;letter-spacing:.01em;display:flex;align-items:center;gap:6px}
+ @media(max-width:700px){.phs{display:grid!important;grid-template-columns:1fr 1fr;overflow:visible!important}.phs .ph{min-width:0!important;border-bottom:1px solid var(--line2)}.phs .ph:last-child:nth-child(odd){grid-column:1/-1}}
+.pvsort{display:inline-flex;align-items:center;gap:2px}.pvdir{all:unset;cursor:pointer;height:32px;padding:0 10px;border-radius:8px;font-size:12.5px;color:var(--ink2);white-space:nowrap}.pvdir:hover{background:var(--hover)}@media(min-width:901px){.pvsort{display:none}}
 .pvhu{font-style:normal;font-size:10px;font-weight:700;color:#4FB57F;border:1px solid rgba(79,181,127,.45);border-radius:4px;padding:0 4px}.pvhu+.pvhu{margin-left:4px}.pvww{color:#C9A227;border-color:rgba(201,162,39,.5)}.pvkr{color:#6FA0D8;border-color:rgba(111,160,216,.5)}
 .pvn{min-width:0}.pvn b{display:block;font-size:14px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pvn small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .pvrep{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -718,7 +727,7 @@ const css=document.createElement('style');css.textContent=`
  .pvfbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;font-weight:550;color:var(--ink);background:var(--surface)}
  .pvfbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.pvfbtn.on{border-color:var(--ink)}
  .pvfbtn em{font-style:normal;font-size:11px;font-weight:700;background:#4FB57F;color:#fff;border-radius:999px;padding:0 6px;line-height:17px}
- .pvbtns{display:flex;gap:6px;grid-column:1/-1}.pvbtns .btn{flex:1 1 0;min-width:0;height:34px;padding:0 6px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pvbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;grid-column:1/-1}.pvbtns .btn{flex:1 1 auto;min-width:0;height:34px;padding:0 8px;font-size:12.5px;white-space:nowrap}
  .pvf{display:none!important}.pvf.open{display:flex!important;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-top:0}
  .pvws{margin:0}.pvws button{font-size:13px}}
 .pvr{grid-template-columns:112px minmax(0,1fr) 92px minmax(0,150px) minmax(0,210px) 92px!important}

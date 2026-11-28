@@ -111,3 +111,23 @@ function init(){icons();btn();mobile()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 window.LNSUI={setTheme};
 })();
+
+// ---------- telefón / tablet: namiesto veľkého systémového zoznamu malé rozbaľovacie menu pri prvku (platí pre všetky výbery v aplikácii) ----------
+(function(){const coarse=()=>matchMedia('(pointer:coarse)').matches||innerWidth<=900;let M=null,T0=null;
+  const css=document.createElement('style');css.textContent=`.lnsdd{position:fixed;z-index:2000;background:var(--surface,#1d1f23);color:var(--ink,#eee);border:1px solid var(--line,#333);border-radius:12px;box-shadow:0 18px 40px -12px rgba(0,0,0,.55);padding:4px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.lnsdd button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:8px 12px;border-radius:8px;font-size:14px;line-height:1.25;cursor:pointer}.lnsdd button:active,.lnsdd button.on{background:var(--hover,#2a2d32)}.lnsdd button.on{font-weight:600}.lnsdd button span{flex:1;min-width:0}.lnsdd button i{font-style:normal;color:#4FB57F}
+.lnsdd button[disabled]{opacity:.4}.lnsdd .g{font-size:11.5px;color:var(--muted,#999);font-weight:600;padding:8px 12px 3px}`;document.head.appendChild(css);
+  function close(){if(M){M.remove();M=null;removeEventListener('scroll',close,true);removeEventListener('resize',close)}}
+  function open(sel){close();const r=sel.getBoundingClientRect(),host=sel.closest('label,.pvs,.f')||sel,hr=host.getBoundingClientRect();const m=document.createElement('div');m.className='lnsdd';m.setAttribute('role','listbox');
+    let h='';[...sel.children].forEach(ch=>{const one=o=>`<button type="button" data-v="${encodeURIComponent(o.value)}" class="${o.selected?'on':''}" ${o.disabled?'disabled':''}><span>${o.textContent.replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;')}</span>${o.selected?'<i>✓</i>':''}</button>`;
+      if(ch.tagName==='OPTGROUP')h+=`<div class="g">${ch.label}</div>`+[...ch.children].map(one).join('');else if(ch.tagName==='OPTION')h+=one(ch)});m.innerHTML=h;document.body.appendChild(m);
+    const W=Math.min(innerWidth-16,Math.max(hr.width,200,Math.min(300,m.scrollWidth+8)));const below=innerHeight-hr.bottom-12,above=hr.top-12,up=below<220&&above>below;const mh=Math.min(Math.max(up?above:below,160),Math.round(innerHeight*.5),360);
+    m.style.width=W+'px';m.style.maxHeight=mh+'px';m.style.left=Math.max(8,Math.min(hr.left,innerWidth-W-8))+'px';if(up)m.style.bottom=(innerHeight-hr.top+4)+'px';else m.style.top=(hr.bottom+4)+'px';
+    const on=m.querySelector('.on');if(on)on.scrollIntoView({block:'center'});
+    m.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b||b.disabled)return;const v=decodeURIComponent(b.dataset.v);close();if(sel.value!==v){sel.value=v;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}};
+    M=m;setTimeout(()=>{addEventListener('scroll',e=>{if(M&&!M.contains(e.target))close()},true);addEventListener('resize',close)},0)}
+  document.addEventListener('touchstart',e=>{const s=e.target.closest&&e.target.closest('select');T0=s&&!s.multiple&&!(s.size>1)&&!s.disabled?{s,x:e.touches[0].clientX,y:e.touches[0].clientY}:null;if(M&&!M.contains(e.target)&&!s)close()},{capture:true,passive:true});
+  document.addEventListener('touchend',e=>{if(!T0||!coarse())return;const t=e.changedTouches[0];if(Math.abs(t.clientX-T0.x)>10||Math.abs(t.clientY-T0.y)>10){T0=null;return}e.preventDefault();const s=T0.s;T0=null;s.blur();open(s)},{capture:true});
+  document.addEventListener('mousedown',e=>{const s=e.target.closest&&e.target.closest('select');if(s&&M)e.preventDefault();if(M&&!M.contains(e.target))close()},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+})();
