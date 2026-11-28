@@ -111,30 +111,56 @@ const seenAt=()=>{try{return localStorage.getItem(seenKey())||''}catch(e){return
 const newsAll=()=>list('news').sort((a,b)=>(!!b.pin-!!a.pin)||String(b.at||'').localeCompare(String(a.at||'')));
 function linkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,'<br>')}
 function fdt(s){if(!s)return '';const d=new Date(s);return isNaN(d)?s:d.toLocaleString(window.LANG==='hu'?'hu-HU':'sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})}
-function composer(){const e=NE||{};return `<form class="nwf" onsubmit="event.preventDefault();HOME.post(this)">
-   <input name="title" placeholder="Nadpis (nepovinné)" value="${esc(e.title||'')}" maxlength="140">
-   <textarea name="text" rows="${e.id?5:3}" placeholder="Čo chceš oznámiť? Napr. zmena v postupe, nový dodávateľ, firemná akcia…" required>${esc(e.text||'')}</textarea>
-   <div class="nwff"><label class="zlm"><input type="checkbox" name="pin" ${e.pin?'checked':''}> pripnúť navrch</label><span class="pjsp"></span>${e.id?`<button type="button" class="btn" onclick="HOME.cancel()">Zrušiť</button>`:''}<button class="btn p">${e.id?'Uložiť':'Uverejniť'}</button></div></form>`}
-window.vNews=function(){const D=U()?data():{feed:[],dl:[],t:todayS()};const N=newsAll();const seen=seenAt();const login=me()?me().login:'';
+const CATS={oznam:['Oznam','#6FA3D8'],novinka:['Novinka','#4FB57F'],bozp:['Bezpečnosť','#EE7B6A'],akcia:['Akcia','#E0A867'],tim:['Tím','#B07CD8']};
+let CMP=false,ZLC=null;
+function composer(){const e=NE||{};if(!CMP&&!e.id)return `<button class="nwopen" onclick="HOME.open()"><span class="nwplus">+</span><span>Napíš oznam pre celú firmu…</span></button>`;
+  return `<form class="hp nwf" onsubmit="event.preventDefault();HOME.post(this)"><div class="nwcats">${Object.entries(CATS).map(([k,[n,c]])=>`<label style="--c:${c}"><input type="radio" name="cat" value="${k}" ${(e.cat||'oznam')===k?'checked':''}><span>${n}</span></label>`).join('')}</div>
+   <input name="title" placeholder="Nadpis" value="${esc(e.title||'')}" maxlength="140" required>
+   <textarea name="text" rows="4" placeholder="Text oznamu…" required>${esc(e.text||'')}</textarea>
+   <div class="nwff"><label class="zlm"><input type="checkbox" name="pin" ${e.pin?'checked':''}> pripnúť ako hlavnú správu</label><span class="pjsp"></span><button type="button" class="btn" onclick="HOME.cancel()">Zrušiť</button><button class="btn p">${e.id?'Uložiť':'Uverejniť'}</button></div></form>`}
+function banner(){const now=new Date();const lg=window.LANG==='hu'?'hu-HU':'sk-SK';
+  const dt=(s=>s[0].toUpperCase()+s.slice(1))(now.toLocaleDateString(lg,{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+  const d=new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));const dn=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-dn);const wk=Math.ceil(((d-new Date(Date.UTC(d.getUTCFullYear(),0,1)))/864e5+1)/7);
+  const grid=Array.from({length:25},(_,i)=>`<path d="M${i*50} 0V320"/>`).join('')+Array.from({length:7},(_,i)=>`<path d="M0 ${i*50}H1200"/>`).join('');
+  return `<section class="hh nwb"><svg class="hbg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="hhg" cx="85%" cy="10%" r="70%"><stop offset="0" stop-color="#3A2F25"/><stop offset="1" stop-color="#17171A"/></radialGradient></defs><rect width="1200" height="320" fill="url(#hhg)"/><g stroke="#fff" stroke-opacity=".035" stroke-width="1">${grid}</g></svg>
+   <svg class="htr" viewBox="36 62 470 176" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">${truss()}</svg>
+   <div class="hhi nwbi"><img class="nwlogo" src="vendor/brand/tectum-dark.svg?v=3" alt="TECTUM NOVUM"><div class="nwbt"><b>Informačný panel</b><span>${esc(dt)} · <span>${wk}. týždeň</span></span></div></div></section>`}
+function wNumbers(D){const u=U();if(!u)return '';const t=D.t,mo=t.slice(0,7);
+  const zk=D.zks.filter(D.act).length,cp=D.cps.filter(p=>['rozprac','poslana'].includes(p.status||'rozprac')).length;
+  const done=D.feed.filter(f=>f.d.slice(0,7)===mo&&/^Fáza: /.test(String(f.l.t))&&u.phasesOf(f.p).slice(-1)[0]&&String(f.l.t).endsWith(u.phasesOf(f.p).slice(-1)[0].n)).length;
+  const won=D.cps.filter(p=>p.status==='prijata'&&(p.log||[]).some(l=>String(l.d||'').slice(0,7)===mo&&/Prijat/.test(String(l.t)))).length;
+  const it=[];if(can('zk.view'))it.push([zk,'rozpracovaných projektov']);if(can('cp.view'))it.push([cp,'otvorených ponúk'],[won,'prijatých ponúk tento mesiac']);if(can('zk.view'))it.push([done,'ukončených projektov tento mesiac']);
+  if(!it.length)return '';
+  return `<div class="hp nww"><div class="hph"><h3>Firma v číslach</h3></div><div class="nwnum">${it.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>`}
+function wTeam(){const P=Object.values(window.PEOPLE||{});if(!P.length)return '';
+  return `<div class="hp nww"><div class="hph"><h3>Náš tím</h3><span class="pjsp"></span><span class="dim hsm">${P.length}</span></div><div class="nwteam">${P.map(p=>`<div class="nwtm">${initials(p.login,p.name)}<span><b data-notr>${esc(p.name||p.login)}</b><small>${esc(p.roleName||'')}</small></span></div>`).join('')}</div></div>`}
+function wApp(){if(!srv())return '';if(ZLC===null){ZLC='load';SRV.apiJ('/reports').then(j=>{ZLC=j.reports;if(S.view==='uvod')render()}).catch(()=>{ZLC=[]})}
+  if(!Array.isArray(ZLC))return '';const L=ZLC.filter(r=>r.status==='hotove').slice(0,4);if(!L.length)return '';
+  return `<div class="hp nww"><div class="hph"><h3>Novinky v aplikácii</h3><span class="pjsp"></span><button class="hlink" onclick="go('zlepsenia')">všetky</button></div><div class="nwapp">${L.map(r=>`<div><i></i><span data-notr>${esc(String(r.text).slice(0,120))}</span></div>`).join('')}</div></div>`}
+function post(n,login,seen,big){const own=!srv()||AUTH.admin||n.by===login;const fresh=seen&&String(n.at||'')>seen&&n.by!==login;const c=CATS[n.cat]||CATS.oznam;
+  return `<article class="hp nw ${big?'big':''} ${fresh?'fresh':''}" style="--c:${c[1]}"><div class="nwtop"><i class="nwcat">${c[0]}</i>${n.pin?'<i class="nwpin">Hlavná správa</i>':''}${fresh?'<i class="nwnew">Nové</i>':''}<span class="pjsp"></span>${own&&canNews()?`<button class="hlink" onclick="HOME.edit('${n.id}')">upraviť</button><button class="hlink" onclick="HOME.del('${n.id}')">zmazať</button>`:''}</div>
+   ${n.title?`<h3 data-notr>${esc(n.title)}</h3>`:''}<div class="nwt" data-notr>${linkify(n.text||'')}</div>
+   <div class="nwh">${initials(n.by,n.byn)}<span><b data-notr>${esc(n.byn||n.by||'')}</b> · ${esc(fdt(n.at))}${n.upd?' · <span>upravené</span>':''}</span></div></article>`}
+window.vNews=function(){const D=U()?data():{feed:[],dl:[],t:todayS(),zks:[],cps:[],act:()=>false};const N=newsAll();const seen=seenAt();const login=me()?me().login:'';
   setTimeout(()=>{try{const top=N.map(n=>String(n.at||'')).sort().pop();if(top&&top>seen)localStorage.setItem(seenKey(),top)}catch(e){}badge()},1500);
-  return `<div class="home">${hero(D)}
-   <div class="nwg"><div class="hcol">
-    ${canNews()?`<div class="hp">${composer()}</div>`:''}
-    ${N.length?N.map(n=>{const own=!srv()||AUTH.admin||n.by===login;const fresh=seen&&String(n.at||'')>seen&&n.by!==login;
-      return `<article class="hp nw ${n.pin?'pin':''} ${fresh?'fresh':''}"><div class="nwh">${initials(n.by,n.byn)}<div class="nwa"><b data-notr>${esc(n.byn||n.by||'')}</b><small>${esc(fdt(n.at))}${n.upd?' · <span>upravené</span>':''}</small></div><span class="pjsp"></span>${n.pin?'<i class="nwpin">Pripnuté</i>':''}${fresh?'<i class="nwnew">Nové</i>':''}
-        ${own&&canNews()?`<button class="hlink" onclick="HOME.edit('${n.id}')">upraviť</button><button class="hlink" onclick="HOME.del('${n.id}')">zmazať</button>`:''}</div>
-       ${n.title?`<h3 data-notr>${esc(n.title)}</h3>`:''}<div class="nwt" data-notr>${linkify(n.text||'')}</div></article>`}).join('')
-     :`<div class="hp"><p class="dim hempty"><span>Na výveske zatiaľ nič nie je.</span>${canNews()?' <span>Napíš prvý oznam vyššie.</span>':''}</p></div>`}
-   </div></div></div>`};
+  const top=N.find(n=>n.pin),rest=N.filter(n=>n!==top);
+  return `<div class="nwpage">${banner()}
+   <div class="nwgrid"><div class="hcol">
+    ${canNews()?composer():''}
+    ${top?post(top,login,seen,true):''}
+    ${rest.length?`<div class="nwlist">${rest.map(n=>post(n,login,seen,false)).join('')}</div>`:''}
+    ${!N.length?`<div class="hp nwempty"><b>Zatiaľ žiadne oznamy</b><span>Tu sa budú zobrazovať novinky, oznamy a dôležité informácie pre celú firmu.</span></div>`:''}
+   </div><div class="hcol">${wNumbers(D)}${wApp()}${wTeam()}</div></div></div>`};
 function badge(){const b=document.querySelector('#nav [data-v=uvod]');if(!b)return;let e=b.querySelector('.spbadge');if(!e){e=document.createElement('em');e.className='spbadge';b.appendChild(e)}
   const seen=seenAt(),login=me()?me().login:'';const n=seen?list('news').filter(x=>String(x.at||'')>seen&&x.by!==login).length:0;e.textContent=n?n:''}
 setInterval(()=>{if(window.AUTH&&AUTH.ok&&typeof list==='function')badge()},5000);
 window.HOME={
-  post(f){const d=new FormData(f);const text=String(d.get('text')||'').trim();if(!text)return;const o={...(NE&&NE.id?S.items[NE.id]:{}),kind:'news',title:String(d.get('title')||'').trim(),text,pin:!!d.get('pin')};
+  open(){CMP=true;render();setTimeout(()=>{const i=document.querySelector('.nwf input[name=title]');if(i)i.focus()},30)},
+  post(f){const d=new FormData(f);const text=String(d.get('text')||'').trim();if(!text)return;const o={...(NE&&NE.id?S.items[NE.id]:{}),kind:'news',cat:String(d.get('cat')||'oznam'),title:String(d.get('title')||'').trim(),text,pin:!!d.get('pin')};CMP=false;
     if(!srv()&&!o.at){o.at=new Date().toISOString();o.byn=(window.AUTH&&AUTH.user)||''}
     const id=NE&&NE.id?NE.id:'nw_'+uid();NE=null;save(id,o);toast(o.pin?'Oznam je pripnutý na výveske':'Oznam je uverejnený')},
   edit(id){NE={...S.items[id],id};render();scrollTo(0,0)},
-  cancel(){NE=null;render()},
+  cancel(){NE=null;CMP=false;render()},
   del(id){modal(`<h2>Zmazať oznam?</h2><p>Oznam zmizne z vývesky pre všetkých.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" onclick="closeModal();del('${id}');toast('Oznam je zmazaný')">Zmazať</button></div></div>`)}};
 
 const css=document.createElement('style');css.textContent=`
@@ -223,7 +249,23 @@ const css=document.createElement('style');css.textContent=`
 @media(max-width:800px){.h1r.r{grid-template-columns:auto minmax(0,1fr) 70px}.h1r.r .h1x,.h1r.r .h1s{display:none}.h1r{grid-template-columns:8px minmax(0,1fr) 44px 80px}.h1r .h1m{display:none}.h1r.r{grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr) 76px 120px}.h1x{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h1w{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}.h1s{font-size:12px;color:var(--ink2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h1r.dl{grid-template-columns:minmax(0,1fr) 54px 46px}.hsm{font-size:12px}
 .h1r.z{grid-template-columns:minmax(0,1fr) auto 80px}.h1r.z .h1ph{display:none}}
 
-.nwg{display:grid;grid-template-columns:minmax(0,760px);gap:16px}
+.nwpage{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.nwb .hhi{min-height:130px;justify-content:flex-start;padding-left:34px}.nwbi{flex-direction:row!important;align-items:center;gap:22px!important}.nwlogo{width:210px;height:auto;aspect-ratio:698/170}
+.nwbt{display:flex;flex-direction:column;gap:3px;padding-left:22px;border-left:1px solid rgba(255,255,255,.14)}.nwbt b{font-size:20px;font-weight:600;color:#fff;letter-spacing:-.01em}.nwbt span{font-size:13.5px;color:#A3A3AC}
+.nwgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.nwopen{all:unset;box-sizing:border-box;cursor:text;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:var(--muted);font-size:14px}.nwopen:hover{border-color:#5A5E66}
+.nwplus{width:26px;height:26px;border-radius:50%;background:var(--line2);display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink2)}
+.nwcats{display:flex;gap:6px;flex-wrap:wrap}.nwcats label{cursor:pointer}.nwcats input{display:none}.nwcats span{display:inline-block;font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}.nwcats input:checked+span{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);font-weight:600}
+.nw{gap:8px;border-top:3px solid var(--c)}.nw.big{padding:22px 24px}.nw.big h3{font-size:22px;letter-spacing:-.02em}.nw.big .nwt{font-size:15px}
+.nwtop{display:flex;align-items:center;gap:10px}.nwcat{font-style:normal;font-size:11.5px;font-weight:650;color:var(--c)}
+.nwlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.nw .nwh{margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--muted)}.nw .nwh .hav{width:22px;height:22px;font-size:9.5px!important}.nw .nwh b{color:var(--ink2);font-weight:600}
+.nwempty{align-items:center;text-align:center;padding:40px 24px}.nwempty b{font-size:15px}.nwempty span{color:var(--muted);font-size:13.5px;max-width:420px}
+.nww{gap:10px}.nwnum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}.nwnum b{display:block;font-size:24px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.nwnum span{font-size:12px;color:var(--muted);line-height:1.3;display:block}
+.nwteam{display:flex;flex-direction:column;gap:8px}.nwtm{display:flex;align-items:center;gap:10px}.nwtm .hav{width:30px;height:30px;font-size:11px!important}.nwtm b{display:block;font-size:13.5px;font-weight:550}.nwtm small{font-size:12px;color:var(--muted)}
+.nwapp{display:flex;flex-direction:column;gap:7px}.nwapp div{display:flex;gap:9px;font-size:13px;line-height:1.4;color:var(--ink2)}.nwapp i{width:6px;height:6px;border-radius:50%;background:#4FB57F;margin-top:6px;flex:none}
+@media(max-width:1000px){.nwgrid{grid-template-columns:1fr}.nwlist{grid-template-columns:1fr}.nwlogo{width:150px}}
+@media(max-width:600px){.nwbi{flex-direction:column!important;align-items:flex-start!important}.nwbt{border-left:0;padding-left:0}}
 .nwf{display:flex;flex-direction:column;gap:8px}.nwf input:not([type=checkbox]),.nwf textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font:inherit;background:var(--surface);color:var(--ink);resize:vertical}.nwf input{font-weight:600}
 .nwff{display:flex;align-items:center;gap:8px}.nwff .btn{width:auto}
 .nw{gap:6px}.nw.pin{border-color:rgba(224,168,103,.55)}.nw.fresh{box-shadow:0 0 0 1px #4FB57F inset}
