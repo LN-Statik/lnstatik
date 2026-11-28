@@ -54,6 +54,15 @@ const findObj=n=>{const k=nkey(n);return k?objs().find(o=>nkey(o.name)===k):null
 function objSave(name,st,mk){name=String(name||'').trim();if(!name)return;const o=findObj(name);
   if(o){if(st!==undefined&&!!o.st!==!!st){const{id,...d}=o;save(id,{...d,st:!!st})}return}
   save('ob_'+uid(),{kind:'objed',name,st:!!st,mk:mk||'sk',created:today()})}
+// našepkávač objednávateľov (databáza + doterajšie CP a projekty)
+function acList(){const m=new Map();objs().forEach(o=>m.set(nkey(o.name),{name:o.name,st:!!o.st,n:0}));projs().forEach(p=>{const k=nkey(p.client);if(!k)return;const e=m.get(k)||{name:String(p.client).trim(),st:false,n:0};e.n++;m.set(k,e)});return [...m.values()]}
+function acBind(inp,box,pick){let L=[],ix=-1;const close=()=>{box.classList.remove('on');ix=-1};
+  const draw=()=>{const q=nkey(inp.value);const all=acList();L=all.filter(o=>!q||nkey(o.name).includes(q)).sort((a,b)=>(nkey(a.name).startsWith(q)?0:1)-(nkey(b.name).startsWith(q)?0:1)||(b.st-a.st)||(b.n-a.n)||a.name.localeCompare(b.name,'sk')).slice(0,8);
+    if(!L.length||(L.length===1&&nkey(L[0].name)===q)){close();return}
+    box.innerHTML=L.map((o,i)=>`<button type="button" class="${i===ix?'on':''}" data-i="${i}">${o.st?'<i>★</i>':'<i></i>'}<span data-notr>${esc(o.name)}</span>${o.n?`<small>${o.n}×</small>`:''}</button>`).join('');box.classList.add('on')};
+  inp.addEventListener('input',()=>{ix=-1;draw();pick(inp.value)});inp.addEventListener('focus',draw);inp.addEventListener('blur',()=>setTimeout(close,150));
+  inp.addEventListener('keydown',e=>{if(!box.classList.contains('on'))return;if(e.key==='ArrowDown'){e.preventDefault();ix=Math.min(L.length-1,ix+1);draw()}else if(e.key==='ArrowUp'){e.preventDefault();ix=Math.max(0,ix-1);draw()}else if(e.key==='Enter'&&ix>=0){e.preventDefault();inp.value=L[ix].name;close();pick(inp.value)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}},true);
+  box.addEventListener('mousedown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();inp.value=L[+b.dataset.i].name;close();pick(inp.value)})}
 const objCount=n=>{const k=nkey(n);return projs().filter(p=>nkey(p.client)===k).length};   // projekty založené novou verziou
 
 // ---------- priečinky podľa šablóny ----------
@@ -123,9 +132,9 @@ function newDlg(kind,cpId){kind=kind||'zk';
   const fields=()=>{const t=cur(),N=naming(t),c=src();num();
     const pre=pt=>{if(!c)return '';if(pt.role==='client')return c.client||'';if(pt.role==='place')return c.place||'';if(pt.role==='title')return c.title||'';return (c.parts||{})[pt.label]||''};
     document.getElementById('pjparts').innerHTML=N.parts.filter(pt=>pt.k!=='krajina').map(pt=>pt.t==='list'?`<div class="f"><label>${esc(pt.label)}</label><select data-pt="${pt.id}"><option value=""></option>${(pt.opts||[]).map(([cc,d])=>`<option value="${esc(cc)}"${pre(pt)===cc?' selected':''}>${esc(cc)}${d?' – '+esc(d):''}</option>`).join('')}</select></div>`
-      :pt.role==='client'?`<div class="f"><label>${esc(pt.label)}</label><input data-pt="${pt.id}" data-cl="1" value="${esc(pre(pt))}" list="pjcl" autocomplete="off"><label class="pjstal"><input type="checkbox" id="pjstal" ${(findObj(pre(pt))||{}).st?'checked':''}> <span>★ stály objednávateľ</span></label></div>`
-      :`<div class="f"><label>${esc(pt.label)}</label><input data-pt="${pt.id}" value="${esc(pre(pt))}"></div>`).join('')+`<datalist id="pjcl">${objs().map(o=>`<option value="${esc(o.name)}">${o.st?'★ stály':''}</option>`).join('')}</datalist>`;
-    const ci=f.querySelector('[data-cl]');if(ci)ci.addEventListener('input',()=>{const o=findObj(ci.value);const cb=document.getElementById('pjstal');if(cb&&o)cb.checked=!!o.st});upd()};
+      :pt.role==='client'?`<div class="f"><label>${esc(pt.label)}</label><div class="acw"><input data-pt="${pt.id}" data-cl="1" value="${esc(pre(pt))}" autocomplete="off" placeholder="začni písať – ponúkne uložených"><div class="acl" id="pjac"></div></div><label class="pjstal"><input type="checkbox" id="pjstal" ${(findObj(pre(pt))||{}).st?'checked':''}> <span>★ stály objednávateľ</span></label></div>`
+      :`<div class="f"><label>${esc(pt.label)}</label><input data-pt="${pt.id}" value="${esc(pre(pt))}"></div>`).join('');
+    const ci=f.querySelector('[data-cl]');if(ci)acBind(ci,document.getElementById('pjac'),n=>{const o=findObj(n);const cb=document.getElementById('pjstal');if(cb)cb.checked=!!(o&&o.st);upd()});upd()};
   const upd=()=>{const t=cur(),c=src();document.getElementById('pjpath').innerHTML=`Priečinok a názov: <b>${esc(baseOf(t,f.yy.value))}/${esc(folderName(t,f.no.value,vals()))}</b>${c?`<br>Priečinok ${esc(fname(c))} sa presunie do <b>${esc(t.cpDir||'koreňa projektu')}</b>.`:''}${kind==='zk'?`<br>Výpočty pôjdu do <b>${esc(t.calc||'koreňa projektu')}</b>.`:''}`};
   f.querySelectorAll('.pjmk button').forEach(b=>b.onclick=()=>{f.mk.value=b.dataset.mk;f.querySelectorAll('.pjmk button').forEach(x=>x.classList.toggle('on',x===b));upd()});
   f.yy.oninput=()=>{f.yy.value=f.yy.value.replace(/\D/g,'').slice(0,2);if(f.yy.value.length===2)num();upd()};
@@ -440,6 +449,8 @@ const css=document.createElement('style');css.textContent=`
 .pjfi{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line2);border-radius:9px;font-size:13.5px;min-width:0}
 .pjfi:hover{border-color:var(--line);background:var(--hover)}.pjfi svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.6}.pjfi.d svg{stroke:#D9A441}
 .pjfi span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pjfi small{color:var(--muted);font-size:11.5px}
+.acw{position:relative}.acl{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:50;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 30px -12px rgba(0,0,0,.55);padding:4px;max-height:260px;overflow:auto}.acl.on{display:block}
+.acl button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:7px;font-size:14px}.acl button:hover,.acl button.on{background:var(--hover)}.acl i{font-style:normal;color:#E0A867}.acl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acl small{font-size:11.5px;color:var(--muted)}
 .pjstal{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);margin-top:6px;cursor:pointer;font-weight:400!important}.pjstal input{width:15px;height:15px;accent-color:#E0A867}.pjstal span{color:#E0A867}
 .obtb{display:flex;gap:10px;align-items:center;margin-bottom:8px}.obtb input#obq{flex:1}.obtb .btn{width:auto}.obl{display:flex;flex-direction:column;max-height:55vh;overflow:auto}.obr{display:flex;align-items:center;gap:10px;padding:7px 2px;border-top:1px solid var(--line2)}.obr:first-child{border-top:0}.obn{flex:1;min-width:0}.obn b{display:block;font-size:14px;font-weight:550}.obn small{font-size:12px;color:var(--muted)}
 .obs{all:unset;cursor:pointer;font-style:normal;font-size:17px;color:var(--line);width:24px;text-align:center}.obs.on{color:#E0A867}
