@@ -327,31 +327,28 @@ function modal(html){css();const d=document.createElement('div');d.className='x-
 function projs(){return (typeof pList==='function'?pList():[]).filter(p=>!['zamietnuta','fakturovana'].includes(p.status)).sort((a,b)=>String(b.no).localeCompare(String(a.no)))}
 function start(tid){
   const T=TPLS[tid];if(!T){toast('Neznámy výpočet');return}
-  const rec=(lsGet('recent_'+tid)||[]).slice(0,5);const pre=window.S&&S.calcProj&&S.items[S.calcProj]?S.calcProj:'';
+  const ps=projs();if(!ps.length){toast('Najprv založ projekt v Projektoch');return}
+  const pre=window.S&&S.calcProj&&S.items[S.calcProj]?S.calcProj:'';
   const d=modal(`<b class="x-dt">${esc(T.short)}</b>
-    <label><span>Zákazka</span><select id="xs-pj"><option value="">bez zákazky (rozpracované)</option>${projs().map(p=>`<option value="${p.id}"${p.id===pre?' selected':''}>${esc(p.no)} – ${esc(p.name||p.place||p.client||'')}</option>`).join('')}</select></label>
-    <label><span>Názov</span><input id="xs-nm" placeholder="napr. SO.01 – obvodové steny"></label>
+    <label><span>Projekt</span><select id="xs-pj">${pre?'':'<option value="" disabled selected>vyber zákazku alebo CP</option>'}${ps.map(p=>`<option value="${p.id}"${p.id===pre?' selected':''}>${esc(p.no)} – ${esc(p.title||p.place||p.client||'')}</option>`).join('')}</select></label>
+    <p class="x-dp" id="xs-nm"></p>
     <div class="x-seg"><button data-w="web" class="${where()==='web'?'on':''}">Excel v prehliadači</button><button data-w="desk" class="${where()==='desk'?'on':''}">Excel na ploche</button></div>
-    <div class="x-row"><button class="x-hb" id="xs-cn">Zrušiť</button><button class="x-hb x-pr" id="xs-ok">Nový výpočet</button></div>
-    ${rec.length?`<div class="x-rec"><div class="x-dim">Naposledy otvorené</div>${rec.map((r,i)=>`<button data-r="${i}"><b>${esc(r.name)}</b><span>${esc(r.proj||'rozpracované')} · ${esc(r.date)}</span></button>`).join('')}</div>`:''}`);
+    <div class="x-row"><button class="x-hb" id="xs-cn">Zrušiť</button><button class="x-hb x-pr" id="xs-ok">Vytvoriť výpočet</button></div>`);
+  const sel=d.querySelector('#xs-pj');
+  const nameFor=pid=>{const P=S.items[pid];if(!P)return null;const n=(P.calcs||[]).filter(c=>c.mod===T.mod).length;return `${P.no}_${T.short}${n?'_'+(n+1):''}`};
+  const upd=()=>{const n=nameFor(sel.value);d.querySelector('#xs-nm').innerHTML=n?`Vytvorí sa <b>${esc(n)}.xlsx</b> v priečinku projektu na výpočty a otvorí sa v Exceli.`:'Výpočet sa uloží do vybraného projektu.'};sel.onchange=upd;upd();
   d.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{lsSet('where',b.dataset.w);d.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x===b))});
   d.querySelector('#xs-cn').onclick=()=>d.close2();
-  d.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const r=rec[+b.dataset.r];d.close2();if(r.dav||where()!=='desk'){launch(r.web,null,r.dav);return}
-    try{const f=await AUTH.item(r.path);const U=await urls(f.id);launch(U.webUrl,null,U.webDavUrl)}catch(e){toast('Súbor sa nenašiel')}});
-  d.querySelector('#xs-nm').onkeydown=e=>{if(e.key==='Enter')d.querySelector('#xs-ok').click()};
-  d.querySelector('#xs-ok').onclick=async()=>{const pid=d.querySelector('#xs-pj').value,nm=d.querySelector('#xs-nm').value.trim();
+  d.querySelector('#xs-ok').onclick=async()=>{const pid=sel.value;if(!pid){toast('Vyber projekt');sel.focus();return}
     const w=preWin('Pripravujem nový výpočet v Exceli…');const btn=d.querySelector('#xs-ok');btn.disabled=true;btn.textContent='Vytváram…';
     try{const t=await AUTH.item(T.file);if(!t)throw new Error('Šablóna sa nenašla: '+T.file);
       const blob=await (await G(`/me/drive/items/${t.id}/content`)).blob();
-      let dir=WORK,base=`${T.short} ${stamp()}${nm?' '+nm:''}`,P=null;
-      if(pid){P={...S.items[pid],id:pid};if(!P.tpl)await pMakeFolders(pid,true);dir=pCalcDir(P);base=`${P.no}_${T.short}${nm?'_'+pSafe(nm):''}_${today()}`.replace(/[–—]/g,'-').replace(/ /g,'_')}
-      base=base.replace(/[\\/:*?"<>|]/g,'-');await AUTH.mkdir(dir);
-      let path=`${dir}/${base}.xlsx`;let f=await AUTH.putFile(path,blob,XLSX);if(!f||!f.id){f=await AUTH.item(path)}const U=await urls(f.id);f.webUrl=U.webUrl||f.webUrl;f.dav=U.webDavUrl;
-      if(P){const o={...S.items[pid]};o.calcs=[...(o.calcs||[]),{mod:T.mod,name:nm||T.short,date:today(),xlsx:path,web:f.webUrl,dav:f.dav,url:'',file:'',u:0,res:''}];await save(pid,o)}
-      lsSet('recent_'+tid,[{name:nm||T.short,web:f.webUrl,dav:f.dav,path,date:today(),proj:P?P.no:''},...(lsGet('recent_'+tid)||[])].slice(0,8));
-      d.close2();launch(f.webUrl,w,f.dav);toast(P?`Výpočet je v zákazke ${P.no} – PDF urobíš v zákazke tlačidlom Tlač PDF`:'Výpočet sa otvoril v Exceli')}
-    catch(e){console.error(e);if(w)w.close();btn.disabled=false;btn.textContent='Nový výpočet';toast('Chyba: '+e.message)}};
-  setTimeout(()=>d.querySelector('#xs-nm').focus(),30);
+      const P={...S.items[pid],id:pid};if(!P.tpl)await pMakeFolders(pid,true);const dir=pCalcDir(P);await AUTH.mkdir(dir);
+      const base=nameFor(pid).replace(/[\\\\/:*?"<>|]/g,'-');const path=`${dir}/${base}.xlsx`;
+      let f=await AUTH.putFile(path,blob,XLSX);if(!f||!f.id){f=await AUTH.item(path)}const U=await urls(f.id);f.webUrl=U.webUrl||f.webUrl;f.dav=U.webDavUrl;
+      const o={...S.items[pid]};o.calcs=[...(o.calcs||[]),{mod:T.mod,name:base.replace(/_/g,' '),date:today(),xlsx:path,web:f.webUrl,dav:f.dav,url:'',file:'',u:0,res:''}];await save(pid,o);
+      d.close2();launch(f.webUrl,w,f.dav);toast(`Výpočet je v projekte ${P.no}. PDF urobíš v projekte tlačidlom Tlač PDF.`)}
+    catch(e){console.error(e);if(w)w.close();btn.disabled=false;btn.textContent='Vytvoriť výpočet';toast('Chyba: '+e.message)}};
 }
 // otvorenie výpočtu zo zákazky
 async function openCalc(pid,i){const c=(S.items[pid].calcs||[])[i];if(!c)return;
