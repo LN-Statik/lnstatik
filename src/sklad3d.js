@@ -102,11 +102,9 @@ const SH={
       const skip=(d.side==='l'&&sx>0)||(d.side==='r'&&sx<0);if(fl&&!skip){const f=plate(fl,h,t,grid(fl-8,h-16,12,2.6,7));f.position.set(sx*(b/2+t+fl/2),h/2,-dep/2);g.add(f)}
       if(d.inner){const f=plate(30,h,t,grid(22,h-16,12,2.6,7));f.position.set(sx*(b/2-15),h/2,-dep/2);g.add(f)}});
     g.position.y=-h/2;return g},
-  pas(d){const l=d.l||300,w=d.w||40,t=d.t||2,g=G();const turns=4.2,r0=w*.55,seg=Math.round(turns*48),P=[],I=[],U=[];
-    for(let i=0;i<=seg;i++){const a=i/48*Math.PI*2,r=r0+i/seg*turns*t*2.2;[[0],[1]].forEach(([k])=>{P.push(Math.cos(a)*r,(k-.5)*w,Math.sin(a)*r)})}
-    for(let i=0;i<seg;i++){const a=i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(P,3));gg.setIndex(I);gg.computeVertexNormals();
-    const roll=M(gg,'zinc');roll.material=new T.MeshStandardMaterial({color:0xc3c9cf,metalness:.85,roughness:.32,side:T.DoubleSide});g.add(roll);
-    const tail=plate(w,l*.35,t,grid(w-10,l*.35-10,10,2.5,5));const re=r0+turns*t*2.2;tail.rotation.set(0,0,Math.PI/2);tail.rotation.x=Math.PI/2;tail.position.set(re,0,l*.175);tail.rotation.set(Math.PI/2,0,Math.PI/2);g.add(tail);return g},
+  pas(d){const l=Math.min(d.l||300,260),w=d.w||40,t=d.t||2,g=G(),a=l*.62,b=l*.38;   // pás ohnutý cez hranu (ako sa montuje)
+    const p1=plate(w,a,t,grid(w-10,a-8,10,2.5,5));p1.position.y=a/2;g.add(p1);const p2=plate(w,b,t,grid(w-10,b-8,10,2.5,5));p2.rotation.x=-Math.PI/2;p2.position.set(0,0,b/2);g.add(p2);g.rotation.y=-.6;return g},
+
   spojka(d){const l=d.l||170,w=d.w||32,t=d.t||2,g=G();const a=plate(w,l/2,t,grid(w-10,l/2-8,10,2.4,6));a.position.y=l/4;g.add(a);const b=plate(w,l/2,t,grid(w-10,l/2-8,10,2.4,6));b.rotation.y=Math.PI/2;b.position.y=-l/4;g.add(b);return g},
   patka(d){const B=d.b||140,g=G();const base=plate(B+40,B+40,6,[[-B/2,-B/2,7],[B/2,-B/2,7],[-B/2,B/2,7],[B/2,B/2,7]],'steel');base.rotation.x=-Math.PI/2;g.add(base);
     const tube=M(new T.CylinderGeometry(14,14,90,24),'steel');tube.position.y=45;g.add(tube);[-1,1].forEach(s=>{const f=plate(B*.7,120,5,[[0,20,6],[0,-20,6]],'steel');f.rotation.y=Math.PI/2;f.position.set(s*(B*.32),150,0);g.add(f)});

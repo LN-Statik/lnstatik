@@ -16,7 +16,7 @@ const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 
 // ---------- kategórie a tvary ----------
 const CATS=[['kov','Kovanie','uholníky, strmene, pásy, pätky'],['spoj','Vruty a klince','THT, VGZ, konvex'],['kot','Kotvy a skrutky','kotvy, metrické skrutky, závitové tyče'],['pod','Podložky a matice',''],['rez','Rezivo','KVH, BSH, laty'],['dop','Doplnky a chémia','lepidlá, plyn, ostatné']];
-const UNITS={ks:'ks',m:'m',bal:'bal',m3:'m³'};
+const UNITS={ks:'ks',m:'m',m2:'m²',bal:'bal',m3:'m³'};
 const TYPES={in:['Príjem','+'],out:['Výdaj na zákazku','−'],ret:['Vrátenie zo zákazky','+'],scrap:['Odpis','−'],inv:['Inventúra','±']};
 const sign=(t,q)=>t==='in'||t==='ret'?q:t==='inv'?q:-q;
 
@@ -58,32 +58,39 @@ const LIB=[
  ['kov','patka','Pätka stĺpa','patka',{b:140},['b'],o=>`Pätka stĺpa ${o.b}`],
  ['kov','styc','Styčníková doska (s tŕňmi)','styc',{w:76,l:152},['w','l'],o=>`Styčníková doska ${o.w}×${o.l}`],
  ['kov','skoba','Tesárska skoba','skoba',{d:10,l:200},['d','l'],o=>`Tesárska skoba ${o.d}/${o.l}`],
- ['rez','hranol','Rezivo / hranol','hranol',{b:60,h:160},['b','h','gr'],o=>`${o.gr&&/GL/i.test(o.gr)?'BSH':'KVH'} ${o.gr||'C24'} ${o.b}×${o.h}`],
+ ['rez','hranol','KVH hranol','hranol',{b:60,h:160,gr:'C24',typ:'kvh'},['b','h','gr'],o=>`KVH ${o.gr||'C24'} ${o.b}×${o.h}`],
+ ['rez','rezivo','Rezivo (sušené / surové)','hranol',{b:100,h:160,gr:'S10',typ:'rez'},['b','h','gr'],o=>`Rezivo ${o.gr||'S10'} ${o.b}×${o.h}`],
+ ['rez','bsh','BSH lepené lamelové drevo','hranol',{b:120,h:240,gr:'GL24h',typ:'bsh'},['b','h','gr'],o=>`BSH ${o.gr||'GL24h'} ${o.b}×${o.h}`],
+ ['rez','duo','DUO / TRIO hranol','hranol',{b:100,h:200,gr:'C24',typ:'duo'},['b','h','gr'],o=>`${+o.b>=160&&+o.b>+o.h*.9?'TRIO':'DUO'} ${o.gr||'C24'} ${o.b}×${o.h}`],
+ ['rez','osb','OSB doska','hranol',{t:18,typ:'osb',gr:'OSB/3'},['t','gr'],o=>`${o.gr||'OSB/3'} ${o.t} mm`],
+ ['rez','pregl','Preglejka','hranol',{t:18,typ:'pregl',gr:'brezová'},['t','gr'],o=>`Preglejka ${o.gr||'brezová'} ${o.t} mm`],
  ['dop','kartusa','Chemické lepidlo (kartuša)','kartusa',{},[],o=>`Chemické lepidlo`],
  ['dop','plyn','Plyn do klincovačky','plyn',{},[],o=>`Plyn do klincovačky`]];
 const fmtD=v=>String(v).replace('.',',').replace(/^(\d+)$/,'$1,0');
-const FL={d:['Priemer Ø','mm'],l:['Dĺžka','mm'],M:['Závit M',''],w:['Šírka','mm'],a:['Rameno a','mm'],b:['Šírka b','mm'],h:['Výška h','mm'],gr:['Trieda','']};
+const FL={d:['Priemer Ø','mm'],l:['Dĺžka','mm'],M:['Závit M',''],w:['Šírka','mm'],a:['Rameno a','mm'],b:['Šírka b','mm'],h:['Výška h','mm'],gr:['Trieda / druh',''],t:['Hrúbka','mm']};
 // kľúč ikony pre položku katalógu
-function icoKey(x){const d=x.d||{},sh=x.sh;if(!sh)return '';const v=d.v||(sh==='podlozka'&&d.big?'big':sh==='kotva'&&d.chem?'chem':sh==='uholnik'&&d.rib?'rib':sh==='strmen'&&d.inner?'in':'');
+function icoKey(x){const d=x.d||{},sh=x.sh;if(!sh)return '';if(sh==='hranol')return ({kvh:'hranol',rez:'rezivo',bsh:'bsh',duo:'duo',osb:'osb',pregl:'pregl'})[rezTyp(x)];const v=d.v||(sh==='podlozka'&&d.big?'big':sh==='kotva'&&d.chem?'chem':sh==='uholnik'&&d.rib?'rib':sh==='strmen'&&d.inner?'in':'');
   const k=sh==='vrut'?'vrut-'+(v||'tanier'):sh==='klinec'?'klinec-'+(v||'konvex'):v?sh+'-'+v:sh;return LIB.some(t=>t[1]===k)?k:sh}
 // ikona reziva podľa prierezu (b×h) a druhu – izometrický hranol: čelo s letokruhmi (jarné/letné drevo, trhlina), vlákna „katedrály“ na ploche, hrče, zrazené hrany;
 // BSH: lamely s vlastnými letokruhmi, škárami lepenia a zubovými spojmi, medová farba
 let RZN=0;
-function rezIco(b,h,gr,cls){b=+b||60;h=+h||160;gr=String(gr||'C24');const id='rz'+(++RZN),bsh=/GL/i.test(gr),sm=Math.max(b,h)<=60&&Math.min(b,h)<=50,dos=Math.min(b,h)<=30&&Math.max(b,h)>=90;
+function rezIco(b,h,gr,cls,typ){b=+b||60;h=+h||160;gr=String(gr||'C24');typ=typ||(/GL/i.test(gr)?'bsh':'kvh');const id='rz'+(++RZN),bsh=typ==='bsh'||typ==='duo',duo=typ==='duo',raw=typ==='rez',sm=Math.max(b,h)<=60&&Math.min(b,h)<=50,dos=Math.min(b,h)<=30&&Math.max(b,h)>=90;
   if(dos&&h>b){const t=b;b=h;h=t}
   let sd=(b*31+h*17)%9973;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const dx=.8,dy=-.46,W=60,H=60,mx=Math.max(b,h),s=(14+30*Math.pow(Math.min(mx,400)/400,.6))/mx,w=b*s,hh=h*s;
   const L=Math.min((W-4-w)/dx,(H-4-hh)/-dy,34),x0=(W-(w+L*dx))/2,y0=(H-(hh-L*dy))/2-L*dy;
   const f=v=>v.toFixed(2),P=a=>a.map(p=>f(p[0])+','+f(p[1])).join(' ');
   const A=[x0,y0],B=[x0+w,y0],C=[x0+w,y0+hh],D=[x0,y0+hh],o=p=>[p[0]+L*dx,p[1]+L*dy];
-  const pal=bsh?{e:'#D49A4E',e2:'#CB9046',t:'#EDC27E',t2:'#F7DAA3',s:'#DDA75C',s2:'#C99048',r:'#9E6326',g:'#B9803D',k:'#7A4A1C',ln:'#6E4216'}
-    :sm||gr==='S10'?{e:'#D8B47C',e2:'#C9A26A',t:'#EBD3A2',t2:'#F4E2BF',s:'#DCBF8A',s2:'#CDAE77',r:'#A27845',g:'#BB9763',k:'#80592C',ln:'#8A6436'}
-    :{e:'#E2C08A',e2:'#D2AD74',t:'#F2DEB4',t2:'#FBEFD6',s:'#E6CC9A',s2:'#D6B985',r:'#AD8550',g:'#C8A673',k:'#86602F',ln:'#8E6A3A'};
+  const PAL={bsh:{e:'#D49A4E',e2:'#CB9046',t:'#EDC27E',t2:'#F7DAA3',s:'#DDA75C',s2:'#C99048',r:'#9E6326',g:'#B9803D',k:'#7A4A1C',ln:'#6E4216'},
+    duo:{e:'#E6CD8E',e2:'#DCC07C',t:'#F4E6B8',t2:'#FFF6DA',s:'#EAD49E',s2:'#DCC287',r:'#B3954F',g:'#CDB273',k:'#8C7034',ln:'#8A6E34'},
+    rez:{e:'#C9A777',e2:'#B8946A',t:'#D9BE92',t2:'#E6CFA8',s:'#CDB088',s2:'#BB9C73',r:'#94714A',g:'#A9875E',k:'#6F5232',ln:'#77593A'},
+    kvh:{e:'#E2C08A',e2:'#D2AD74',t:'#F2DEB4',t2:'#FBEFD6',s:'#E6CC9A',s2:'#D6B985',r:'#AD8550',g:'#C8A673',k:'#86602F',ln:'#8E6A3A'}};
+  const pal=PAL[typ]||(sm?PAL.rez:PAL.kvh);
   let end='',top='',side='',over='';
   // ---- čelo: letokruhy (každý krúžok = široké jarné + tenké tmavé letné drevo), mierne zvlnené
   const ringsAt=(cx,cy,r0,dr,n,clipW)=>{let q='';for(let k=0;k<n;k++){const r=r0+k*dr,wob=dr*.18;let d='';for(let i=0;i<=36;i++){const a=i/36*Math.PI*2,rr=r+Math.sin(a*3+k)*wob*rnd();d+=(i?'L':'M')+f(cx+Math.cos(a)*rr)+','+f(cy+Math.sin(a)*rr*.96)}
     q+=`<path d="${d}Z" stroke="${pal.r}" stroke-width="${f(Math.max(.3,dr*.22))}" opacity="${f(.55+.35*rnd())}"/>`}return q};
-  if(bsh){const n=Math.max(3,Math.round(h/40)),lh=hh/n;for(let i=0;i<n;i++){const yy=y0+i*lh,cx=x0+w*(.15+.7*rnd()),cy=yy+(i%2?-lh*.9:lh*1.9);
+  if(bsh){const n=duo?(b>=160&&b>h*.9?3:2):Math.max(3,Math.round(h/40)),lh=hh/n;for(let i=0;i<n;i++){const yy=y0+i*lh,cx=x0+w*(.15+.7*rnd()),cy=yy+(i%2?-lh*.9:lh*1.9);
       end+=`<rect x="${f(x0)}" y="${f(yy)}" width="${f(w)}" height="${f(lh)}" fill="${i%2?pal.e:pal.e2}"/>`;
       end+=`<g clip-path="url(#${id}l${i})" fill="none">${ringsAt(cx,cy,lh*.6,lh*.42,8)}</g>`;over+=`<clipPath id="${id}l${i}"><rect x="${f(x0)}" y="${f(yy)}" width="${f(w)}" height="${f(lh)}"/></clipPath>`;
       if(i){end+=`<line x1="${f(x0)}" y1="${f(yy)}" x2="${f(x0+w)}" y2="${f(yy)}" stroke="${pal.ln}" stroke-width=".55"/>`;side+=`<line x1="${f(x0+w)}" y1="${f(yy)}" x2="${f(x0+w+L*dx)}" y2="${f(yy+L*dy)}" stroke="${pal.ln}" stroke-width=".45" opacity=".85"/>`}
@@ -101,7 +108,11 @@ function rezIco(b,h,gr,cls){b=+b||60;h=+h||160;gr=String(gr||'C24');const id='rz
     // hrče (tmavý okraj, svetlejší stred) na boku a na ploche
     if(!sm){const kn=(px,py,rx,ry)=>`<ellipse cx="${f(px)}" cy="${f(py)}" rx="${f(rx)}" ry="${f(ry)}" fill="${pal.k}" opacity=".75"/><ellipse cx="${f(px)}" cy="${f(py)}" rx="${f(rx*.55)}" ry="${f(ry*.5)}" fill="${pal.r}"/>`;
       const t=.35+.4*rnd(),v=.3+.4*rnd();side+=kn(x0+w+L*dx*t,y0+hh*v+L*dy*t,1.1,1.6);const t2=.2+.5*rnd();top+=kn(x0+w*.6+L*dx*t2,y0+L*dy*t2,1.5,.7);
-      if(!dos){const tf=.55+.2*rnd(),px=x0+w+L*dx*tf,py=y0+L*dy*tf;let d=`M${f(px)},${f(py)}`;for(let k=0;k<6;k++)d+=` l${k%2?-1:1},${f(hh/6)}`;side+=`<path d="${d}" stroke="${pal.k}" stroke-width=".35" fill="none" opacity=".6"/>`}}}
+      if(!dos&&!raw){const tf=.55+.2*rnd(),px=x0+w+L*dx*tf,py=y0+L*dy*tf;let d=`M${f(px)},${f(py)}`;for(let k=0;k<6;k++)d+=` l${k%2?-1:1},${f(hh/6)}`;side+=`<path d="${d}" stroke="${pal.k}" stroke-width=".35" fill="none" opacity=".6"/>`}}}
+  // surové rezivo: stopy po píle (priečne oblúky) a tmavšie hrany
+  if(raw){for(let k=0;k<6;k++){const t=.08+.16*k+rnd()*.06,c=(rnd()-.5)*2;top+=`<path d="M${f(x0+L*dx*t)},${f(y0+L*dy*t)} q${f(w*.5)},${f(1.4+c)} ${f(w)},${f(c*.3)}" stroke="${pal.k}" stroke-width="${f(.25+rnd()*.25)}" fill="none" opacity="${f(.2+rnd()*.2)}"/>`;
+    const t2=.1+.15*k+rnd()*.05;side+=`<path d="M${f(x0+w+L*dx*t2)},${f(y0+L*dy*t2)} q${f(1.3+c)},${f(hh*.5)} ${f(c*.4)},${f(hh)}" stroke="${pal.k}" stroke-width="${f(.25+rnd()*.2)}" fill="none" opacity="${f(.18+rnd()*.18)}"/>`}
+    side+=`<path d="M${f(x0+w)},${f(y0+hh)} l${f(L*dx)},${f(L*dy)}" stroke="#7A5E3C" stroke-width="1.6" opacity=".25"/>`}
   // BSH: vlákna a lesk na hornej ploche
   if(bsh)for(let k=1;k<6;k++){const t=k/6;top+=`<path d="M${f(x0+w*t)},${f(y0)} q${f(L*dx*.5)},${f(L*dy*.5+(rnd()-.5))} ${f(L*dx)},${f(L*dy)}" stroke="${pal.g}" stroke-width=".4" fill="none" opacity=".6"/>`}
   const ch=Math.min(1.2,Math.min(w,hh)*.06);   // zrazená hrana – svetlá linka
@@ -116,7 +127,27 @@ function rezIco(b,h,gr,cls){b=+b||60;h=+h||160;gr=String(gr||'C24');const id='rz
 <line x1="${f(B[0])}" y1="${f(B[1]+ch*.3)}" x2="${f(o(B)[0])}" y2="${f(o(B)[1]+ch*.3)}" stroke="#FFF6E2" stroke-width="${f(ch)}" opacity=".55"/>
 <line x1="${f(C[0])}" y1="${f(C[1])}" x2="${f(o(C)[0])}" y2="${f(o(C)[1])}" stroke="${pal.ln}" stroke-width=".55" opacity=".8"/>
 <polygon points="${P([A,B,C,D])}" fill="none" stroke="${pal.ln}" stroke-width=".6" stroke-linejoin="round"/></svg>`}
-const icoImg=(x,cls='')=>{if(x.sh==='hranol'&&x.d&&x.d.b&&x.d.h)return rezIco(x.d.b,x.d.h,x.d.gr,cls);const k=icoKey(x);return k?`<img class="sk-ico ${cls}" src="vendor/sklad-ico/${k}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="sk-ico ${cls}"></span>`};
+function rezTyp(x){const d=x.d||{},n=String(x.n||'')+' '+(d.gr||'');if(d.typ)return d.typ;if(/OSB/i.test(n))return 'osb';if(/pregl|plywood|rétegelt/i.test(n))return 'pregl';if(/\bDUO\b|\bTRIO\b/i.test(n))return 'duo';if(/BSH|GL\d/i.test(n))return 'bsh';if(/KVH/i.test(n))return 'kvh';return 'rez'}
+// doska (OSB / preglejka): naplocho ležiaca tabuľa; OSB – lisované triesky v rôznych smeroch a odtieňoch, preglejka – svetlá dyha s kresbou a vrstvy na hrane
+function dosIco(typ,t,cls){t=+t||18;const id='ds'+(++RZN),f=v=>v.toFixed(2);let sd=(t*131+(typ==='osb'?7:3))%9973;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const W=60,H=60,ax=[.8,.46],ay=[-.8,.34],a=40,b=26,th=Math.max(2.2,Math.min(6,t*.22)),ox=30-(a*ax[0]+b*ay[0])/2,oy=16;
+  const p=(u,v,z)=>[ox+u*ax[0]+v*ay[0],oy+u*ax[1]+v*ay[1]+z],P=A=>A.map(q=>f(q[0])+','+f(q[1])).join(' ');
+  const T=[p(0,0,0),p(a,0,0),p(a,b,0),p(0,b,0)],F1=[p(0,b,0),p(a,b,0),p(a,b,th),p(0,b,th)],F2=[p(a,0,0),p(a,b,0),p(a,b,th),p(a,0,th)];
+  let top='',e1='',e2='';const osb=typ==='osb';
+  const C=osb?{t:'#D6AE6A',e:'#B98A47',e2:'#A77A3C',ln:'#7A5526'}:{t:'#EEDDBA',e:'#E2CB9C',e2:'#D7BE8C',ln:'#9C8257'};
+  if(osb){const cols=['#C99A52','#E3BE7C','#B9843F','#D8AC64','#EED29A','#AF7E3E','#CFA35E'];for(let i=0;i<150;i++){const u=rnd()*a,v=rnd()*b,l=2.5+rnd()*4,wd=.7+rnd()*1.1,ang=(rnd()-.5)*(i%3?0.5:3.1),c=p(u,v,0);
+      const dxu=Math.cos(ang)*l,dvu=Math.sin(ang)*l,q1=[c[0]+dxu*ax[0]*.5+dvu*ay[0]*.5,c[1]+dxu*ax[1]*.5+dvu*ay[1]*.5],q2=[c[0]-dxu*ax[0]*.5-dvu*ay[0]*.5,c[1]-dxu*ax[1]*.5-dvu*ay[1]*.5];
+      top+=`<line x1="${f(q1[0])}" y1="${f(q1[1])}" x2="${f(q2[0])}" y2="${f(q2[1])}" stroke="${cols[i%cols.length]}" stroke-width="${f(wd)}" stroke-linecap="round" opacity=".9"/>`}
+    for(let i=0;i<26;i++){const u=rnd(),q=[F1[3][0]+(F1[2][0]-F1[3][0])*u,F1[3][1]+(F1[2][1]-F1[3][1])*u];e1+=`<line x1="${f(q[0])}" y1="${f(q[1]-th*.5)}" x2="${f(q[0]+.8+rnd())}" y2="${f(q[1]-th*.5+(rnd()-.5)*th*.6)}" stroke="#8F6630" stroke-width=".4" opacity=".7"/>`}
+    top+=`<text x="${f(p(a*.35,b*.55,0)[0])}" y="${f(p(a*.35,b*.55,0)[1])}" font-size="3.4" font-family="sans-serif" font-weight="700" fill="#2F5D9E" opacity=".55" transform="rotate(25 ${f(p(a*.35,b*.55,0)[0])} ${f(p(a*.35,b*.55,0)[1])})">OSB/3</text>`}
+  else{for(let k=0;k<7;k++){const v0=b*(.1+.12*k);let d='';for(let i=0;i<=12;i++){const u=a*i/12,q=p(u,v0+Math.sin(i*.8+k)*1.2,0);d+=(i?'L':'M')+f(q[0])+','+f(q[1])}top+=`<path d="${d}" stroke="#CDB68C" stroke-width=".45" fill="none" opacity=".8"/>`}
+    const n=Math.max(5,Math.round(t/1.5)),stp=th/n;for(let i=1;i<n;i++){[[F1,'e1'],[F2,'e2']].forEach(([F,k])=>{const y1=F[3][1]-th+i*stp,y2=F[2][1]-th+i*stp,l=`<line x1="${f(F[3][0])}" y1="${f(F[0][1]+i*stp)}" x2="${f(F[2][0])}" y2="${f(F[1][1]+i*stp)}" stroke="${i%2?'#B89A68':'#F2E3C4'}" stroke-width="${f(stp*.55)}"/>`;if(k==='e1')e1+=l;else e2+=l})}}
+  return `<svg class="sk-ico ${cls||''}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><clipPath id="${id}t"><polygon points="${P(T)}"/></clipPath><clipPath id="${id}a"><polygon points="${P(F1)}"/></clipPath><clipPath id="${id}b"><polygon points="${P(F2)}"/></clipPath></defs>
+<polygon points="${P(F1)}" fill="${C.e}"/><g clip-path="url(#${id}a)">${e1}</g><polygon points="${P(F2)}" fill="${C.e2}"/><g clip-path="url(#${id}b)">${e2}</g>
+<polygon points="${P(T)}" fill="${C.t}"/><g clip-path="url(#${id}t)">${top}</g>
+<polygon points="${P(T)}" fill="none" stroke="${C.ln}" stroke-width=".5" stroke-linejoin="round"/><polyline points="${P([F1[3],F1[2],F2[3]])}" fill="none" stroke="${C.ln}" stroke-width=".5"/><line x1="${f(F1[2][0])}" y1="${f(F1[2][1])}" x2="${f(F1[1][0])}" y2="${f(F1[1][1])}" stroke="${C.ln}" stroke-width=".5"/><line x1="${f(F1[3][0])}" y1="${f(F1[3][1])}" x2="${f(F1[0][0])}" y2="${f(F1[0][1])}" stroke="${C.ln}" stroke-width=".5"/><line x1="${f(F2[3][0])}" y1="${f(F2[3][1])}" x2="${f(F2[0][0])}" y2="${f(F2[0][1])}" stroke="${C.ln}" stroke-width=".5"/></svg>`}
+const libIco=(t,cls='')=>t[3]==='hranol'?icoImg({sh:'hranol',d:t[4],n:t[2]},cls):`<img class="${cls}" src="vendor/sklad-ico/${t[1]}.png" alt="" loading="lazy">`;
+const icoImg=(x,cls='')=>{if(x.sh==='hranol'&&x.d){const t=rezTyp(x);if(t==='osb'||t==='pregl')return dosIco(t,x.d.t||18,cls);if(x.d.b&&x.d.h)return rezIco(x.d.b,x.d.h,x.d.gr,cls,t)}const k=icoKey(x);return k?`<img class="sk-ico ${cls}" src="vendor/sklad-ico/${k}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="sk-ico ${cls}"></span>`};
 
 // ---------- predvolený katalóg (zo spoločného Excelu SP + rezivo) ----------
 function seed(){const L=[];let n={};const add=(cat,pre,o)=>{n[pre]=(n[pre]||0)+1;L.push({c:pre+'-'+String(n[pre]).padStart(3,'0'),cat,u:'ks',...o})};
@@ -142,6 +173,10 @@ function seed(){const L=[];let n={};const add=(cat,pre,o)=>{n[pre]=(n[pre]||0)+1
   [[60,120],[60,140],[60,160],[60,180],[60,200],[60,240],[80,120],[80,160],[80,200],[80,240],[100,100],[100,200],[120,120],[120,240],[140,140],[160,160]].forEach(([b,h])=>add('rez','RZ',{n:`KVH C24 ${b}×${h}`,hu:`KVH C24 ${b}x${h}`,sh:'hranol',u:'m',d:{b,h,gr:'C24'},min:0}));
   [[120,200],[120,240],[140,240],[140,280],[160,320],[200,400]].forEach(([b,h])=>add('rez','RZ',{n:`BSH GL24h ${b}×${h}`,hu:`BSH GL24h ${b}x${h}`,sh:'hranol',u:'m',d:{b,h,gr:'GL24h'},min:0}));
   [[30,50,'Strešná lata'],[40,60,'Strešná lata'],[50,50,'Kontralata'],[24,100,'Doska']].forEach(([b,h,t])=>add('rez','RZ',{n:`${t} ${b}×${h}`,hu:`${t} ${b}x${h}`,sh:'hranol',u:'m',d:{b,h,gr:'S10'},min:0}));
+  [[80,160],[100,200],[120,240],[160,160]].forEach(([b,h])=>add('rez','RZ',{n:`DUO C24 ${b}×${h}`,hu:`DUO C24 ${b}x${h}`,sh:'hranol',u:'m',d:{b,h,gr:'C24',typ:'duo'},min:0}));
+  [[100,160],[120,200],[140,140]].forEach(([b,h])=>add('rez','RZ',{n:`Rezivo S10 ${b}×${h}`,hu:`Fűrészáru S10 ${b}x${h}`,sh:'hranol',u:'m',d:{b,h,gr:'S10',typ:'rez'},min:0}));
+  [12,15,18,22].forEach(t=>add('rez','RZ',{n:`OSB/3 ${t} mm`,hu:`OSB/3 ${t} mm`,sh:'hranol',u:'m2',d:{t,gr:'OSB/3',typ:'osb'},min:0}));
+  [18,21].forEach(t=>add('rez','RZ',{n:`Preglejka brezová ${t} mm`,hu:`Rétegelt lemez ${t} mm`,sh:'hranol',u:'m2',d:{t,gr:'brezová',typ:'pregl'},min:0}));
   add('dop','DP',{xl:'Chemické lepidlo',n:'Chemické lepidlo (kartuša)',hu:'Vegyi rögzítés',sh:'kartusa',d:{}});
   add('dop','DP',{xl:'Plyn',n:'Plyn do klincovačky',hu:'Gázpatron',sh:'plyn',d:{}});
   return L}
@@ -169,7 +204,7 @@ function issued(pid){const m={};moves().forEach(x=>{if(x.proj!==pid)return;if(x.
 function reserved(){const r={};projs().forEach(p=>{const b=bom(p.id);if(!b||b.closed)return;const {m}=need(b),is=issued(p.id);for(const c in m){const left=m[c]-(is[c]||0);if(left>0)r[c]=(r[c]||0)+left}});return r}
 const unit=it=>UNITS[(it||{}).u]||'ks';
 const qfmt=(q,it)=>N(q,unit(it)==='m'?1:0)+' '+unit(it);
-function saveCat(items){save(KID,{kind:'skat',items,upd:new Date().toISOString()})}
+function saveCat(items,sv){const o=S.items[KID];save(KID,{kind:'skat',items,sv:sv||(o&&o.sv)||2,upd:new Date().toISOString()})}
 function addMove(o){const id='mv-'+uid();save(id,{kind:'smov',at:new Date().toISOString(),by:me().login,byn:me().name||me().login,...o});return id}
 
 // ---------- pomocné UI ----------
@@ -183,7 +218,9 @@ document.addEventListener('click',()=>{if(window._skDD){window._skDD=null;render
 // ---------- hlavný pohľad ----------
 const TABS=[['prehlad','Prehľad'],['katalog','Materiál'],['vypisy','Výpisy projektov'],['pohyby','Pohyby'],['inventura','Inventúra']];
 let SEEDED=false;
-window.vSklad=function(){const T=S.skT||'prehlad';if(!SEEDED&&!S.items[KID]&&canCat()&&window.AUTH&&AUTH.ok&&Object.keys(S.items).length){SEEDED=true;setTimeout(()=>{if(!S.items[KID])saveCat(seed())},400)}
+window.vSklad=function(){const T=S.skT||'prehlad';
+  // doplnenie nových druhov materiálu do existujúceho katalógu (DUO/TRIO, rezivo, OSB, preglejka) – raz
+  {const o=S.items[KID];if(o&&Array.isArray(o.items)&&!(o.sv>=2)&&canCat()&&!SEEDED){SEEDED=true;setTimeout(()=>{const L=o.items.slice(),have=new Set(L.map(x=>norm(x.n)));seed().filter(x=>x.cat==='rez'&&x.d&&['duo','rez','osb','pregl'].includes(x.d.typ)&&!have.has(norm(x.n))).forEach(x=>{L.push({...x,c:nextCode('RZ',L)})});saveCat(L,2)},400)}}if(!SEEDED&&!S.items[KID]&&canCat()&&window.AUTH&&AUTH.ok&&Object.keys(S.items).length){SEEDED=true;setTimeout(()=>{if(!S.items[KID])saveCat(seed())},400)}
   if(S.skP&&T==='vypisy')return wrap(T,vBom(S.skP));
   return wrap(T,T==='katalog'?vCat():T==='vypisy'?vBoms():T==='pohyby'?vMoves():T==='inventura'?vInv():vHome())};
 function wrap(T,body){const acts=canEdit()?`<button class="btn" onclick="SKLD.move('in')">+ Príjem</button><button class="btn" onclick="SKLD.move('out')">− Výdaj</button>`:'';
@@ -232,7 +269,7 @@ function editDlg(c){const x=c?byCode(c):{c:'',n:'',cat:S.skC||'kov',u:'ks',sh:''
    <div class="mfoot"><div></div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Uložiť</button></div></div></form>`);
   const f=document.getElementById('skf');f.onsubmit=e=>{e.preventDefault();const code=(c||f.c.value).trim().toUpperCase();if(!c&&byCode(code)){toast('Tento kód už existuje');return}
     const dd={};String(f.d.value).split(/[\s,;]+/).forEach(p=>{const m=p.match(/^(\w+)=(.+)$/);if(m)dd[m[1]]=isNaN(+m[2])?m[2]:+m[2]});
-    const lt=LIB.find(t=>t[1]===f.sh.value);if(lt){if(lt[4].v)dd.v=lt[4].v;else delete dd.v;['big','chem','rib','inner'].forEach(k=>{if(lt[4][k])dd[k]=lt[4][k];else delete dd[k]})}
+    const lt=LIB.find(t=>t[1]===f.sh.value);if(lt){if(lt[4].v)dd.v=lt[4].v;else delete dd.v;['big','chem','rib','inner','typ'].forEach(k=>{if(lt[4][k])dd[k]=lt[4][k];else delete dd[k]})}
     const o={...x,c:code,n:f.n.value.trim(),hu:f.hu.value.trim(),xl:f.xl.value.trim(),cat:f.cat.value,u:f.u.value,min:+f.min.value||0,sh:lt?lt[3]:'',d:dd,loc:f.loc.value.trim(),pack:+f.pack.value||0,sup:f.sup.value.trim()};
     const L=cat().slice();const i=L.findIndex(y=>y.c===code);if(i>=0)L[i]=o;else L.push(o);saveCat(L);closeModal();toast('Uložené')}}
 
@@ -244,13 +281,13 @@ function addDlg(){if(!canCat()){toast('Katalóg môže meniť len správca sklad
   const groups=CATS.map(([k,n])=>[k,n,LIB.filter(t=>t[0]===k&&(!q||norm(t[2]).includes(q)))]).filter(g=>g[2].length);
   modal(`<div class="sk-add"><div class="sk-ith"><div><h2>Pridať prvky do katalógu</h2><p class="dim">Vyber typ prvku – potom zadáš rozmery. Viac dĺžok naraz oddeľ čiarkou.</p></div><button class="btn sm" onclick="closeModal()">Zavrieť</button></div>
    <input class="sk-q" placeholder="Hľadať typ (vrut, matica, kotva, strmeň…)" value="${E(ADDQ)}" oninput="SKLD._aq(this.value)">
-   <div id="skag">${groups.map(([k,n,L])=>`<div class="sk-agh">${n}</div><div class="sk-ag">${L.map(t=>`<button onclick="SKLD.addType('${t[1]}')"><img src="vendor/sklad-ico/${t[1]}.png" alt="" loading="lazy"><span>${E(t[2])}</span></button>`).join('')}</div>`).join('')||'<p class="dim">Nič sa nenašlo.</p>'}</div>
+   <div id="skag">${groups.map(([k,n,L])=>`<div class="sk-agh">${n}</div><div class="sk-ag">${L.map(t=>`<button onclick="SKLD.addType('${t[1]}')">${libIco(t)}<span>${E(t[2])}</span></button>`).join('')}</div>`).join('')||'<p class="dim">Nič sa nenašlo.</p>'}</div>
    <div class="sk-agf"><button class="hlink" onclick="SKLD.edit()">alebo pridať vlastnú položku ručne ›</button></div></div>`)}
 function addTypeDlg(key){const t=LIB.find(x=>x[1]===key);if(!t)return;const [kat,k,label,sh,def,fields,nm,multi]=t;
   const fld=f=>{const [lab,u]=FL[f];const dv=def[f]!=null?def[f]:'';return `<div class="f"><label>${lab}${u?' ['+u+']':''}${multi&&f==='l'?' – viac hodnôt oddeľ čiarkou':''}${f==='M'?' – aj viac, napr. 10, 12, 16':''}</label><input name="${f}" value="${E(String(dv))}" ${f==='gr'?'':'inputmode="decimal"'} oninput="SKLD._prev()"></div>`};
-  modal(`<div class="sk-add"><div class="sk-ith"><div style="display:flex;gap:14px;align-items:center"><img class="sk-aico" src="vendor/sklad-ico/${k}.png" alt=""><div><small class="dim">${E((CATS.find(c=>c[0]===kat)||[])[1]||'')}</small><h2>${E(label)}</h2></div></div><button class="btn sm" onclick="SKLD.add()">‹ Späť</button></div>
+  modal(`<div class="sk-add"><div class="sk-ith"><div style="display:flex;gap:14px;align-items:center">${libIco(t,"sk-aico")}<div><small class="dim">${E((CATS.find(c=>c[0]===kat)||[])[1]||'')}</small><h2>${E(label)}</h2></div></div><button class="btn sm" onclick="SKLD.add()">‹ Späť</button></div>
    <form id="ska"><div class="fr">${fields.map(fld).join('')}</div>
-   <div class="fr"><div class="f"><label>Jednotka</label><select name="u">${Object.entries(UNITS).map(([kk,n])=>`<option value="${kk}" ${(kat==='rez'?'m':'ks')===kk?'selected':''}>${n}</option>`).join('')}</select></div><div class="f"><label>Minimálna zásoba</label><input name="min" type="number" step="any" value="0"></div><div class="f"><label>Balenie (ks)</label><input name="pack" type="number" value=""></div><div class="f"><label>Umiestnenie</label><input name="loc" placeholder="napr. regál B2"></div></div>
+   <div class="fr"><div class="f"><label>Jednotka</label><select name="u">${Object.entries(UNITS).map(([kk,n])=>`<option value="${kk}" ${(kat==='rez'?(def.typ==='osb'||def.typ==='pregl'?'m2':'m'):'ks')===kk?'selected':''}>${n}</option>`).join('')}</select></div><div class="f"><label>Minimálna zásoba</label><input name="min" type="number" step="any" value="0"></div><div class="f"><label>Balenie (ks)</label><input name="pack" type="number" value=""></div><div class="f"><label>Umiestnenie</label><input name="loc" placeholder="napr. regál B2"></div></div>
    <label class="sk-lbl">Vytvorí sa:</label><div id="skap" class="sk-ap"></div>
    <div class="mfoot"><div></div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Pridať do katalógu</button></div></div></form></div>`);
   const f=document.getElementById('ska');
