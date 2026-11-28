@@ -10,7 +10,9 @@ const mkUser=n=>{const w=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]
 const ini=n=>/^[a-z]{1,6}$/i.test(n||'')?n.toUpperCase():String(n||'?').split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 const av=(ph,name,sz)=>ph?`<img class="kav" src="${esc(ph)}" alt="" style="width:${sz}px;height:${sz}px">`:`<span class="kav ki" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.4)}px">${esc(ini(name))}</span>`;
 function pickPhoto(cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const im=new Image();im.onload=()=>{const S=192,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);cb(c.toDataURL('image/jpeg',.82));URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)};i.click()}
-window.PEOPLE={};async function people(){if(!window.AUTH||!AUTH.ok)return;try{const j=await SRV.apiJ('/people');const m={};j.people.forEach(p=>m[p.login]=p);window.PEOPLE=m}catch(e){}}
+window.PEOPLE={};try{window.PEOPLE=JSON.parse(sessionStorage.getItem('lns_people')||'{}')}catch(e){}
+async function people(){if(!window.AUTH||!AUTH.ok)return;try{const j=await SRV.apiJ('/people');const m={};j.people.forEach(p=>m[p.login]=p);const ch=JSON.stringify(m)!==JSON.stringify(window.PEOPLE);window.PEOPLE=m;try{sessionStorage.setItem('lns_people',JSON.stringify(m))}catch(e){}
+  if(ch&&window.S&&['uvod','panel'].includes(S.view)&&!document.getElementById('mroot')&&typeof render==='function')render()}catch(e){}}
 setTimeout(people,2500);setInterval(people,300000);
 
 // ---------- bočný panel: kontá, hlásenia, nahlásiť, podpis ----------
