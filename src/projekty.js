@@ -302,7 +302,7 @@ function calcRen(id,i){const c=S.items[id].calcs[i];modal(`<h2>Premenovať výpo
   const f=document.getElementById('pjcr');setTimeout(()=>{f.n.focus();f.n.select()},30);f.onsubmit=ev=>{ev.preventDefault();const o={...S.items[id]};o.calcs=[...o.calcs];o.calcs[i]={...c,name:String(new FormData(f).get('n')).trim()};save(id,o);closeModal()}}
 function calcDel(id,i){const c=S.items[id].calcs[i];modal(`<h2>Odstrániť výpočet zo zoznamu?</h2><p><b>${esc(c.name)}</b> zmizne z projektu v appke. Súbory xlsx a PDF v OneDrive ostanú.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" id="pjcd">Odstrániť</button></div></div>`);
   document.getElementById('pjcd').onclick=()=>{const o={...S.items[id]};o.calcs=o.calcs.filter((_,k)=>k!==i);save(id,o);closeModal()}}
-const PJ=window.PJ={newDlg,moveCp,assignCp,toProject,phase,done,calcRen,calcDel,cardAdd,cardNew,cardEdit,cardDel,cardTplSave,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
+const PJ=window.PJ={util:{stateOf,phasesOf,isCP,fname,mkOf,tplOf},newDlg,moveCp,assignCp,toProject,phase,done,calcRen,calcDel,cardAdd,cardNew,cardEdit,cardDel,cardTplSave,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
   drop(ev,id){ev.preventDefault();ev.currentTarget.classList.remove('drag');upload(id,ev.dataTransfer.files)},
   tReset(){TE=null},
   trSave(){const o={...(tset().trans||{})};document.querySelectorAll('#trg input').forEach(i=>{const k=i.dataset.sk,v=i.value.trim();if(v)o[k]=v;else delete o[k]});saveT({trans:o});toast('Preklady sú uložené')},

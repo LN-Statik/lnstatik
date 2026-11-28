@@ -582,8 +582,8 @@ html.dark .ctgi i{background:var(--surface);border-color:#4A4E55}html.dark .ctgi
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="src/i18n.js?v=fb905ba9"></script>
-<script src="src/server.js?v=f74bee76"></script>
+<script src="src/i18n.js?v=1b51a5d2"></script>
+<script src="src/server.js?v=e709ea38"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <script src="config.js"></script>
 <script>/* LNStatik – úložisko v OneDrive (Microsoft Graph) namiesto claude.ai.
@@ -778,9 +778,10 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
   if(k==='assets')return assets;return null}};
 })();
 </script>
-<script src="src/ui.js?v=96aaf3c4" defer></script>
-<script src="src/konta.js?v=376ffb8f" defer></script>
-<script src="src/projekty.js?v=4f4973c8" defer></script>
+<script src="src/ui.js?v=556e59eb" defer></script>
+<script src="src/konta.js?v=b4fce7a2" defer></script>
+<script src="src/projekty.js?v=173f6fe4" defer></script>
+<script src="src/home.js?v=cd18fba3" defer></script>
 <script src="src/xlcalc.js?v=acf2f19b" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
@@ -796,6 +797,7 @@ navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=
       <button data-v="vypocty">Výpočty</button>
       <button data-v="databaza" class="nsub">Databáza</button>
       <button data-v="wiki">Wiki</button>
+      <button data-v="zlepsenia">Vylepšenia</button>
       <div class="sep"></div>
       <button data-v="admin" id="admBtn">Admin</button>
       <div id="admNav">
@@ -861,7 +863,7 @@ const IMPORT={biz:{},clients:[],invoices:[]};
 
 // ===== state / storage =====
 const ADMV=['prehlad','faktury','cas','odberatelia','vydavky','kapela','kalendar','nastavenia'];
-const VIEWS=['uvod','projekty','tahaky','vypocty','databaza','wiki','prehlad','faktury','cas','odberatelia','vydavky','kapela','kalendar','nastavenia'];
+const VIEWS=['uvod','projekty','tahaky','vypocty','databaza','wiki','zlepsenia','prehlad','faktury','cas','odberatelia','vydavky','kapela','kalendar','nastavenia'];
 const S={items:{},view:'uvod',admin:false,year:new Date().getFullYear(),invF:'all',evF:'year',timeF:'month',mode:'start'};
 let col=null;const Q={};
 const DEF={kind:'settings',biz:{...IMPORT.biz},vatPayer:false,vatRate:23,rate:25,dueDays:14,prefix:'',desc:DESC,sign:'',logo:'',running:null,pin:''};
@@ -1719,14 +1721,14 @@ function render(){
   const authed=!window.AUTH||AUTH.ok;S.mode=authed?'app':'start';
   document.body.classList.toggle('m-start',!authed);document.body.classList.remove('m-time','m-wide');document.body.classList.toggle('adm',!!S.admin);document.body.classList.toggle('nown',!!(window.AUTH&&AUTH.ok&&AUTH.owner===false));
   if(!authed){drawGate();return}
-  if(window.AUTH&&AUTH.srv&&!AUTH.admin&&S.view!=='projekty')S.view='projekty';
+  if(window.AUTH&&AUTH.srv&&!AUTH.admin&&!['uvod','projekty','zlepsenia'].includes(S.view))S.view='uvod';
   if(ADMV.includes(S.view)&&!S.admin)S.view='uvod';if(!VIEWS.includes(S.view))S.view='uvod';
   drawBrand();
   document.querySelectorAll('#nav button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view||b.dataset.v==='admin'&&S.admin&&!ADMV.includes(S.view)&&false));
   const r=settings().running;
   $('#mini').innerHTML=r&&S.view!=='uvod'?`<div class="mini" onclick="go('uvod')"><div class="c" id="miniClock">${dur(Date.now()-r.start)}</div><div class="s">${esc(r.client||'')}${r.note?' – '+esc(r.note):''}</div></div>`:'';
   const off=S.offline?`<div class="note">Dáta sa nepodarilo načítať z OneDrive. Skontroluj pripojenie a obnov stránku.</div>`:'';
-  $('#main').innerHTML=off+({uvod:vHome,tahaky:vTahaky,databaza:vCalcDb,wiki:vWiki,prehlad:vOverview,projekty:vProjects,vypocty:vCalcs,faktury:vInvoices,cas:vTime,odberatelia:vClients,vydavky:vExpenses,kapela:vBand,kalendar:vCal,nastavenia:vSettings})[S.view]();
+  $('#main').innerHTML=off+({zlepsenia:()=>window.KONTA&&KONTA.zlep?KONTA.zlep():'<div class="pj"><h1>Vylepšenia</h1><p class="dim">Dostupné v režime servera.</p></div>',uvod:()=>vHome(),tahaky:vTahaky,databaza:vCalcDb,wiki:vWiki,prehlad:vOverview,projekty:vProjects,vypocty:vCalcs,faktury:vInvoices,cas:vTime,odberatelia:vClients,vydavky:vExpenses,kapela:vBand,kalendar:vCal,nastavenia:vSettings})[S.view]();
   if(S.view==='prehlad')bindChart();
   if(fk){const el=document.getElementById(fk.id);if(el&&el!==document.activeElement){el.focus({preventScroll:true});try{if(fk.s!=null)el.setSelectionRange(fk.s,fk.e)}catch(x){}}}
 }

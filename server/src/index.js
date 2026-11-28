@@ -263,13 +263,14 @@ async function route(req, env, url) {
     const b = await body(); const text = String(b.text || '').trim(); if (text.length < 3) fail(400, 'Napíš, čo sa stalo');
     await rate(env, 'rep:' + u.login, 30, 3600);
     const type = ['problem', 'napad', 'otazka'].includes(b.type) ? b.type : 'problem';
-    await env.DB.prepare('INSERT INTO reports (at,login,type,text,page,status) VALUES (?,?,?,?,?,?)').bind(iso(), u.login, type, text.slice(0, 5000), String(b.page || '').slice(0, 200), 'nove').run();
+    const at = u.admin && b.at && !isNaN(Date.parse(b.at)) ? new Date(b.at).toISOString() : iso();
+    const st = u.admin && ['nove', 'riesi_sa', 'hotove', 'zamietnute'].includes(b.status) ? b.status : 'nove';
+    await env.DB.prepare('INSERT INTO reports (at,login,type,text,page,status) VALUES (?,?,?,?,?,?)').bind(at, u.login, type, text.slice(0, 5000), String(b.page || '').slice(0, 200), st).run();
     return json({ ok: true });
   }
   if (p === '/api/reports' && m === 'GET') {
-    const rs = u.admin ? await env.DB.prepare('SELECT r.*, u.name FROM reports r LEFT JOIN users u ON u.login=r.login ORDER BY r.id DESC LIMIT 500').all()
-      : await env.DB.prepare('SELECT * FROM reports WHERE login=? ORDER BY id DESC LIMIT 100').bind(u.login).all();
-    return json({ reports: rs.results });
+    const rs = await env.DB.prepare('SELECT r.*, u.name FROM reports r LEFT JOIN users u ON u.login=r.login ORDER BY r.at DESC, r.id DESC LIMIT 500').all();
+    return json({ reports: u.admin ? rs.results : rs.results.map(({ page, ...r }) => r) });
   }
   const mr = p.match(/^\/api\/reports\/(\d+)$/);
   if (mr && m === 'PUT') {

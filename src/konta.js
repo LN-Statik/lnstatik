@@ -15,11 +15,12 @@ setTimeout(people,2500);setInterval(people,300000);
 
 // ---------- bočný panel: kontá, hlásenia, nahlásiť, podpis ----------
 function side(){const nav=document.getElementById('nav');const aside=document.querySelector('aside');if(!nav||!aside||!AUTH.ok)return;
-  if(AUTH.admin&&!document.getElementById('spK')){nav.insertAdjacentHTML('beforeend',`<div class="sep"></div><small>TECTUM</small><button id="spK" data-sp="konta">Kontá a práva</button><button id="spH" data-sp="hlasenia">Hlásenia <em id="spHn"></em></button>`)}
+  if(AUTH.admin&&!document.getElementById('spK')){nav.insertAdjacentHTML('beforeend',`<div class="sep"></div><small>TECTUM</small><button id="spK" data-sp="konta">Kontá a práva</button>`)}
   if(!document.getElementById('meChip')&&AUTH.me){const st=document.getElementById('status');st.insertAdjacentHTML('beforebegin',`<button id="meChip" class="mechip" title="Môj profil">${av(AUTH.me.photo,AUTH.me.login,30)}<span><b>${esc(AUTH.me.name||AUTH.me.login)}</b><small>${esc(AUTH.me.roleName||'')}</small></span></button>`);
     document.getElementById('meChip').onclick=meMenu}
   if(!document.getElementById('repBtn')){const st=document.getElementById('status');st.insertAdjacentHTML('beforebegin',`<button id="repBtn" class="lockbtn repb">Nahlásiť problém alebo nápad</button>`);document.getElementById('repBtn').onclick=reportDlg}
   if(!document.getElementById('sigSide')){aside.insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs">${typeof lnMark==='function'?lnMark(13,'#8B929B','currentColor'):''}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`)}
+  const zb=nav.querySelector('[data-v=zlepsenia]');if(zb&&!document.getElementById('spHn'))zb.insertAdjacentHTML('beforeend','<em id="spHn" class="spbadge"></em>');
   nav.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',S.srvPage===b.dataset.sp))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button');if(!b)return;
   if(b.dataset.sp){e.stopPropagation();if(!S.admin){enterFull();return}S.srvPage=b.dataset.sp;S.view='projekty';S.proj=null;S.pTpl=false;if(b.dataset.sp==='konta')U=null;if(b.dataset.sp==='hlasenia')REP=null;render();scrollTo(0,0)}
@@ -41,11 +42,33 @@ function reportDlg(){const page=S.srvPage||S.view;const pj=S.proj&&S.items[S.pro
    <form id="repF"><div class="rseg">${Object.entries(RT).map(([k,[n,c]],i)=>`<label><input type="radio" name="t" value="${k}" ${i?'':'checked'}><span style="--c:${c}">${n}</span></label>`).join('')}</div>
    <div class="f"><textarea name="x" rows="6" placeholder="Napr.: Chcel som k CP pridať výkres, ale nevedel som, kde sa nahráva." required></textarea></div>
    <p class="dim" style="font-size:12.5px">Pripojí sa aj obrazovka: ${esc(page)}${pj?' · '+esc(pj):''}</p>
-   <div class="mfoot"><button type="button" class="btn q" onclick="KONTA.myReports()">Moje hlásenia</button><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Odoslať</button></div></div></form>`);
+   <div class="mfoot"><button type="button" class="btn q" onclick="closeModal();go('zlepsenia')">Všetky hlásenia</button><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Odoslať</button></div></div></form>`);
   const f=document.getElementById('repF');setTimeout(()=>f.x.focus(),40);
-  f.onsubmit=async ev=>{ev.preventDefault();try{await SRV.apiJ('/reports',{method:'POST',json:{type:new FormData(f).get('t'),text:f.x.value,page:page+(pj?' · '+pj:'')}});closeModal();toast('Ďakujem, hlásenie je odoslané')}catch(e){toast(e.message)}}}
+  f.onsubmit=async ev=>{ev.preventDefault();try{await SRV.apiJ('/reports',{method:'POST',json:{type:new FormData(f).get('t'),text:f.x.value,page:page+(pj?' · '+pj:'')}});closeModal();ZL=null;if(S.view==='zlepsenia')render();toast('Ďakujem, hlásenie je odoslané')}catch(e){toast(e.message)}}}
 async function myReports(){try{const j=await SRV.apiJ('/reports');modal(`<h2>Moje hlásenia</h2><div class="rlist">${j.reports.map(r=>`<div class="rcard"><div class="rh"><i style="--c:${(RT[r.type]||RT.problem)[1]}">${(RT[r.type]||RT.problem)[0]}</i><span>${fdt(r.at)}</span><b class="rst ${r.status}">${(RS.find(x=>x[0]===r.status)||[0,r.status])[1]}</b></div><p>${esc(r.text)}</p>${r.note?`<p class="rnote">${esc(r.note)}</p>`:''}</div>`).join('')||'<p class="dim">Zatiaľ žiadne.</p>'}</div><div class="mfoot"><div></div><button class="btn" onclick="closeModal()">Zavrieť</button></div>`)}catch(e){toast(e.message)}}
 
+// ---------- Vylepšenia: všetky hlásenia a nápady, vidí ich každý ----------
+let ZL=null,migr=false;
+async function migrateOld(){if(migr||!AUTH.admin||typeof list!=='function')return;migr=true;const old=list('navrh').filter(n=>!n.mig);if(!old.length)return;
+  const M={'nový':'nove','v riešení':'riesi_sa','hotové':'hotove'};
+  for(const n of old){try{await SRV.apiJ('/reports',{method:'POST',json:{type:'napad',text:n.t,at:new Date(n.at||Date.now()).toISOString(),status:M[n.st]||'nove',page:'staršie návrhy'}});save(n.id,{...n,mig:true})}catch(e){console.warn(e)}}
+  ZL=null;render()}
+function zlep(){if(!ZL){ZL='load';migrateOld();SRV.apiJ('/reports').then(j=>{ZL=j.reports;render()}).catch(e=>{ZL=null;toast(e.message)})}
+  const F=S.zlF=S.zlF||{st:'open',t:'',mine:false};
+  const head=`<div class="pjh"><div><h1>Vylepšenia</h1><p class="dim" style="margin:4px 0 0">Nápady, problémy a otázky k aplikácii od celého tímu – kto čo napísal, kedy a ako sa to vyriešilo.</p></div><span class="pjsp"></span><button class="btn p" onclick="KONTA.report()">+ Nový nápad alebo problém</button></div>`;
+  if(!Array.isArray(ZL))return `<div class="pj">${head}<p class="dim">Načítavam…</p></div>`;
+  const L=ZL.filter(r=>(F.st==='all'||(F.st==='open'?['nove','riesi_sa'].includes(r.status):r.status===F.st))&&(!F.t||r.type===F.t)&&(!F.mine||r.login===AUTH.me.login));
+  const cnt=k=>ZL.filter(r=>r.status===k).length;
+  return `<div class="pj">${head}
+   <div class="pjtb"><div class="pjtb1"><div class="seg">${[['open','Otvorené'],['hotove','Vyriešené'],['zamietnute','Zamietnuté'],['all','Všetky']].map(([k,n])=>`<button class="${F.st===k?'on':''}" onclick="S.zlF.st='${k}';render()">${n}</button>`).join('')}</div>
+    <div class="seg">${[['','Všetky typy'],['napad','Nápady'],['problem','Problémy'],['otazka','Otázky']].map(([k,n])=>`<button class="${F.t===k?'on':''}" onclick="S.zlF.t='${k}';render()">${n}</button>`).join('')}</div>
+    <label class="zlm"><input type="checkbox" ${F.mine?'checked':''} onchange="S.zlF.mine=this.checked;render()"> len moje</label><span class="pjsp"></span><span class="pjcnt">${cnt('nove')} nové · ${cnt('riesi_sa')} v riešení · ${cnt('hotove')} vyriešené</span></div></div>
+   <div class="zll">${L.map(r=>{const t=RT[r.type]||RT.problem,sn=(RS.find(x=>x[0]===r.status)||[0,r.status])[1];
+     return `<div class="zlc ${r.status}"><div class="zlh">${av(PEOPLE[r.login]&&PEOPLE[r.login].photo,r.login,30)}<div class="zla"><b data-notr>${esc(r.name||r.login)}</b><small>${fdt(r.at)}</small></div><i class="zlt" style="--c:${t[1]}">${t[0]}</i><span class="pjsp"></span>
+       ${AUTH.admin?`<select class="zls" onchange="KONTA.zlSet(${r.id},this.value)">${RS.map(([k,n])=>`<option value="${k}" ${r.status===k?'selected':''}>${n}</option>`).join('')}</select>`:`<span class="zlst ${r.status}">${sn}</span>`}</div>
+      <p class="zlx" data-notr>${esc(r.text)}</p>
+      ${AUTH.admin?`<textarea class="zln" rows="1" placeholder="Odpoveď / ako sa to vyriešilo (uvidia ju všetci)" onchange="KONTA.zlSet(${r.id},null,this.value)">${esc(r.note||'')}</textarea>${r.page?`<small class="dim">${esc(r.page)}</small>`:''}`:r.note?`<div class="zlr"><b>Odpoveď</b><span data-notr>${esc(r.note)}</span></div>`:''}</div>`}).join('')||'<div class="pjempty">Nič tu nie je. Pridaj prvý nápad tlačidlom hore.</div>'}</div></div>`}
+async function zlSet(id,status,note){const r=ZL.find(x=>x.id===id);if(status)r.status=status;if(note!=null)r.note=note;try{await SRV.apiJ('/reports/'+id,{method:'PUT',json:{status:r.status,note:r.note||''}});badge();if(status)render()}catch(e){toast(e.message)}}
 // ---------- stránky pre administrátora ----------
 function view(){if(!AUTH.admin||!S.admin){S.srvPage=null;return ''}
   if(S.srvPage==='konta'){if(!U){U='load';SRV.apiJ('/users').then(j=>{U=j;render()}).catch(e=>{U=null;toast(e.message)})}return vUsers()}
@@ -94,12 +117,23 @@ function vReports(){if(!REP||REP==='load')return '<div class="pj"><h1>Hlásenia<
      <p>${esc(r.text)}</p><textarea rows="1" placeholder="Poznámka / odpoveď (uvidí ju autor)" onchange="KONTA.setRep(${r.id},null,this.value)">${esc(r.note||'')}</textarea></div>`).join('')||'<div class="pjempty">Žiadne hlásenia.</div>'}</div></div>`}
 async function setRep(id,status,note){const r=REP.find(x=>x.id===id);if(status)r.status=status;if(note!=null)r.note=note;try{await SRV.apiJ('/reports/'+id,{method:'PUT',json:{status:r.status,note:r.note||''}});badge();if(status)render()}catch(e){toast(e.message)}}
 
-window.KONTA={view,edit,del,unlock,pwDlg,setRep,myReports,reveal:l=>{show[l]=!show[l];render()}};
+window.KONTA={view,edit,del,unlock,pwDlg,setRep,myReports,zlep,zlSet,report:()=>reportDlg(),reveal:l=>{show[l]=!show[l];render()}};
 const st=document.createElement('style');st.textContent=`
 .tbrand{display:block;padding:2px 4px}.tbrand img{width:150px;height:auto;display:block}.tbrand .dk{display:none}html.dark .tbrand .lt{display:none}html.dark .tbrand .dk{display:block}
 .mechip{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:8px;border-radius:10px}.mechip:hover{background:var(--hover)}.mechip b{display:block;font-size:13.5px;color:var(--ink)}.mechip small{font-size:11.5px;color:var(--muted)}
 .kav{border-radius:50%;object-fit:cover;flex:none;display:inline-flex}.ki{align-items:center;justify-content:center;background:#2F6B48;color:#fff;font-weight:700}
 .mlang{display:flex;gap:6px}.mlang button{all:unset;cursor:pointer;padding:8px 14px;border:1px solid var(--line);border-radius:9px;font-size:14px}.mlang button.on{border-color:#5A8F2E;box-shadow:0 0 0 1px #5A8F2E inset;font-weight:600}
+.zll{display:flex;flex-direction:column;gap:10px}
+.zlc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}.zlc.hotove,.zlc.zamietnute{opacity:.72}
+.zlh{display:flex;align-items:center;gap:10px}.zla b{display:block;font-size:13.5px}.zla small{font-size:12px;color:var(--muted)}
+.zlt{font-style:normal;font-size:11.5px;font-weight:650;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);padding:2px 8px;border-radius:5px}
+.zls{width:auto;height:32px;border-radius:8px;padding:0 8px;font:inherit;font-size:13px}
+.zlst{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--line2);color:var(--ink2)}.zlst.nove{color:#E0A33A}.zlst.riesi_sa{color:#6FA3D8}.zlst.hotove{color:#4FB57F}.zlst.zamietnute{color:#EE7B6A}
+.zlx{margin:0;font-size:14px;line-height:1.5;white-space:pre-wrap}
+.zlr{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-left:3px solid #4FB57F;background:var(--line2);border-radius:0 8px 8px 0;font-size:13.5px}.zlr b{font-size:11.5px;color:#4FB57F}
+.zln{width:100%;min-height:34px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13.5px;background:var(--surface);color:var(--ink);resize:vertical}
+.zlm{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink2);cursor:pointer}.zlm input{width:15px;height:15px;accent-color:#5A8F2E}
+.spbadge{font-style:normal;margin-left:auto;font-size:11px;font-weight:700;background:#C0392B;color:#fff;border-radius:999px;padding:0 6px;line-height:18px}.spbadge:empty{display:none}
 .kn{display:flex!important;align-items:center;gap:10px}.kph{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .repb{margin-top:8px}.sigs{display:flex;align-items:center;gap:8px;margin-top:auto;padding:16px 12px 2px;font-size:11.5px;color:var(--ink2);line-height:1.25;white-space:nowrap}.sigs small{display:block;font-size:10px;color:var(--muted)}.sigs b{font-weight:600}
 #nav em{font-style:normal;font-size:11px;font-weight:700;background:#C0392B;color:#fff;border-radius:9px;padding:0 6px;margin-left:auto}#nav em:empty{display:none}

@@ -94,10 +94,18 @@ const HU={
 'Najprv si nastav vlastné heslo':'Előbb állítsd be a saját jelszavadat','Neplatná cesta':'Érvénytelen útvonal','Neplatné údaje':'Érvénytelen adatok','Nesprávne prihlasovacie údaje':'Hibás bejelentkezési adatok','Priečinok sa nenašiel':'A mappa nem található',
 'Prihlás sa':'Jelentkezz be','Prihlásenie vypršalo':'A bejelentkezés lejárt','Príliš veľa pokusov. Skús to o chvíľu.':'Túl sok próbálkozás. Próbáld újra kicsit később.','Súbory Excel sú len pre administrátora – otvor PDF':'Az Excel-fájlok csak az adminisztrátornak érhetők el – nyisd meg a PDF-et',
 'Zadaj prihlasovacie heslo':'Add meg a jelszót','Záznam je príliš veľký':'A bejegyzés túl nagy','Záznamy na časovej osi sa dajú len pridávať':'Az idővonal bejegyzéseit csak hozzáadni lehet','Šablóny môže meniť len administrátor':'A sablonokat csak az adminisztrátor módosíthatja',
-'Neznámy stav':'Ismeretlen állapot','Trh':'Piac','Trh: všetky':'Piac: összes','Staršia príloha – otvor ju v OneDrive':'Régebbi melléklet – nyisd meg a OneDrive-ban'
+'Vylepšenia':'Fejlesztések','Dobré ráno':'Jó reggelt','Dobrý deň':'Jó napot','Dobrý večer':'Jó estét','otvorené CP':'nyitott árajánlat','rozpracované projekty':'folyamatban lévő projekt','termíny do 7 dní':'határidő 7 napon belül','termíny do 7 dní · po termíne':'határidő 7 napon belül · lejárt','záznamy dnes':'mai bejegyzés',
+'Pokračuj, kde si skončil':'Folytasd, ahol abbahagytad','tvoje CP a projekty':'a te árajánlataid és projektjeid','naposledy upravované':'legutóbb módosított','Čakajú na odpoveď klienta':'Ügyfél válaszára vár','Žiadne otvorené cenové ponuky.':'Nincs nyitott árajánlat.',
+'Projekty podľa fázy':'Projektek fázisok szerint','Žiadne rozpracované projekty.':'Nincs folyamatban lévő projekt.','Termíny':'Határidők','najbližšie 3 týždne':'a következő 3 hét','Na najbližšie 3 týždne nie je žiadny termín.':'A következő 3 hétben nincs határidő.',
+'po termíne':'lejárt','dnes':'ma','včera':'tegnap','o':'még','d':'nap','deň':'nap','dni':'nap','dní':'nap','Posledné zmeny':'Legutóbbi változások','celý tím':'az egész csapat',
+'Nápady, problémy a otázky k aplikácii od celého tímu – kto čo napísal, kedy a ako sa to vyriešilo.':'Ötletek, problémák és kérdések az alkalmazással kapcsolatban az egész csapattól – ki mit írt, mikor, és hogyan oldódott meg.',
+'+ Nový nápad alebo problém':'+ Új ötlet vagy probléma','Otvorené':'Nyitott','Vyriešené':'Megoldva','Všetky typy':'Minden típus','Nápady':'Ötletek','Problémy':'Problémák','Otázky':'Kérdések','len moje':'csak a sajátjaim','Odpoveď':'Válasz','Všetky hlásenia':'Összes bejelentés',
+'Nič tu nie je. Pridaj prvý nápad tlačidlom hore.':'Még nincs itt semmi. Add hozzá az első ötletet a fenti gombbal.','Načítavam…':'Betöltés…','Neznámy stav':'Ismeretlen állapot','Trh':'Piac','Trh: všetky':'Piac: összes','Staršia príloha – otvor ju v OneDrive':'Régebbi melléklet – nyisd meg a OneDrive-ban'
 };
 // vzory (text s číslami a názvami)
 const RX=[
+[/^dnes (\d\d:\d\d)$/,'ma $1'],[/^pred (\d+) dňami$/,'$1 napja'],[/^\+ (\d+) ďalšie$/,'+ $1 további'],[/^(\d+) rozpracovaných$/,'$1 folyamatban'],
+[/^(\d+) nové · (\d+) v riešení · (\d+) vyriešené$/,'$1 új · $2 folyamatban · $3 megoldva'],[/^TECTUM NOVUM · (.+)$/,(m,a)=>'TECTUM NOVUM · '+tr(a)],
 [/^(\d+) z (\d+)$/,'$1 / $2'],
 [/^Vitaj, (.+)$/,'Üdv, $1'],
 [/^Priečinok (.+) sa presunie do$/,'A(z) $1 mappa helye:'],
