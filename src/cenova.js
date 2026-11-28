@@ -272,7 +272,7 @@ const geoTxt=p=>{const c=calc(p).c;return c.pl?`<span>Plocha v sklone <b>${fmtN(
 // ---------- krok 2: nacenenie po skupinách ----------
 const GRP=[['kon','Konštrukcia krovu','krov,bsh,kvh','<path d="M2 19h20L12 5z"/><path d="M7 19l5-7 5 7M12 12v7"/>'],['dop','Strešné doplnky a materiál','laty,deb,stit,podb,kryt,odkv,spoj','<path d="M3 7h18M3 12h18M3 17h18"/>'],['mon','Montáž','mont,mfol,mdeb,mstit,mopl,mkryt,modk,mine','<path d="M14 5l5 5-9 9H5v-5z"/><path d="M12 7l5 5"/>'],['dpr','Doprava a manipulácia','doprava,lerak,zeriav','<path d="M2 6h12v10H2zM14 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="18" cy="17.5" r="1.8"/>']];
 const gsum=(R,ks)=>ks.reduce((a,k)=>{const r=R.rows[k];if(r.st==='in')a.in+=r.amt;else if(r.st==='opt')a.opt+=r.amt;return a},{in:0,opt:0});
-function itemRow(id,p,R,t){const Q=p.q||{},r=R.rows[t.k],s=(Q.it||{})[t.k]||{},pre='it.'+t.k+'.',dis=!ed(p),lg=R.lg,st=r.st,OP=S.cpqOpen||(S.cpqOpen={}),ok=OP[id+t.k];
+function itemRow(id,p,R,t,num){const Q=p.q||{},r=R.rows[t.k],s=(Q.it||{})[t.k]||{},pre='it.'+t.k+'.',dis=!ed(p),lg=R.lg,st=r.st,OP=S.cpqOpen||(S.cpqOpen={}),ok=OP[id+t.k];
   const seg=`<div class="cq-seg">${[['in','V cene'],['opt','Voliteľne']].map(([k,n])=>`<button type="button" class="${k===st?'on s-'+k:''}" ${dis?'disabled':`onclick="CPQ.st('${id}','${t.k}','${k}')"`}>${n}</button>`).join('')}${dis?'':`<button type="button" class="cq-x" title="Odobrať z ponuky" onclick="CPQ.st('${id}','${t.k}','off')"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`}</div>`;
   let ex='';
   if(st!=='nie'&&t.lens){const L=s.len||{};ex=`<div class="cpq-lens">${(t.k==='bsh'?BSH.map(h=>[h,'140/'+h]):KVH.map(([b,h])=>[b+'x'+h,b+'/'+h])).map(([kk,n])=>`<label><span>${n}</span>${inp(pre+'len.'+kk,L[kk]||'',{n:1,ph:'0',dis})}<em>m</em></label>`).join('')}</div>`}
@@ -282,18 +282,18 @@ function itemRow(id,p,R,t){const Q=p.q||{},r=R.rows[t.k],s=(Q.it||{})[t.k]||{},p
     <label class="cpq-nie"><input type="checkbox" ${st==='nie'?'checked':''} onchange="CPQ.st('${id}','${t.k}',this.checked?'nie':'in')"> uviesť v ponuke s textom „${lg==='hu'?'nem':'nie'}“ (napr. montáž nie je v cene)</label>
     ${(!window.AUTH||!AUTH.srv||AUTH.admin)&&t.pk&&s.price!==undefined&&s.price!==''&&nz(s.price)!==priceOf(lg,t.pk)?`<button class="hlink" onclick="CPQ.toPrice('${id}','${t.k}')">uložiť ${fmtN(nz(s.price),2)} € ako cenníkovú cenu (${lg.toUpperCase()})</button>`:''}</div>`:'';
   const tg=dis?`<span class="cqa-stt s-${st}">${st==='opt'?'voliteľné':st==='nie'?'nie':'v cene'}</span>`:`<div class="cqa-tg">${[['in','v cene'],['opt','voliteľné']].map(([k,n])=>`<button type="button" class="${k===st?'on s-'+k:''}" onclick="CPQ.st('${id}','${t.k}','${k}')">${n}</button>`).join('')}</div>`;
-  return `<div class="cqa-it st-${st}" data-k="${t.k}"><div class="cqa-in"><b data-notr>${esc(s.label||t[UI()===2?'hu':'sk'])}</b>
+  return `<div class="cqa-it st-${st}" data-k="${t.k}">${num?`<span class="cqa-ino">${num}</span>`:''}<div class="cqa-in"><b data-notr>${esc(s.label||t[UI()===2?'hu':'sk'])}</b>
     ${st==='nie'?`<div class="cqa-f"><i>v ponuke bude uvedené „${lg==='hu'?'nem':'nie'}“</i></div>`:`${ex}<div class="cqa-f cpq-fx" data-c="f.${t.k}">${fhtml(id,p,R,t)}</div>`}${panel}</div>
     ${tg}<div class="cqa-am" data-c="a.${t.k}">${st==='nie'?'<small>nie</small>':`${st==='opt'?'<small>voliteľné</small>':''}${eur0(r.amt)}`}</div>
     <div class="cqa-act">${dis?'':`<button class="cqa-ib${ok?' on':''}" title="Pridaná hodnota, zľava, ručná cena, text…" onclick="S.cpqOpen['${id+t.k}']=!S.cpqOpen['${id+t.k}'];CPQ.re('${id}')"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><button class="cqa-ib" title="Odobrať z ponuky" onclick="CPQ.st('${id}','${t.k}','off')"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`}</div></div>`}
-function grpHtml(id,p,R,g){const ks=g[2].split(','),act=ks.filter(k=>R.rows[k].st!=='off'),off=ks.filter(k=>R.rows[k].st==='off'),sm=gsum(R,ks),dis=!ed(p);
+function grpHtml(id,p,R,g,gi){const ks=g[2].split(','),act=ks.filter(k=>R.rows[k].st!=='off'),off=ks.filter(k=>R.rows[k].st==='off'),sm=gsum(R,ks),dis=!ed(p);
   const GO=S.cqG||(S.cqG={}),open=!!GO[id+g[0]],addOpen=S.cqAdd===id+g[0];
   const forWhat=act.filter(k=>R.rows[k].st==='in').map(k=>IT.find(t=>t.k===k).sk.split(' (')[0].replace('Certifikovaný krov z priehradových väzníkov','krov z väzníkov')).join(', ');
   const n=act.length,optW=act.filter(k=>R.rows[k].st==='opt').map(k=>IT.find(t=>t.k===k).sk.split(' (')[0]).join(', ');
   return `<section class="cqa-g${open?' op':''}${n?'':' empty'}"><button type="button" class="cqa-gh" onclick="S.cqG['${id+g[0]}']=!S.cqG['${id+g[0]}'];CPQ.re('${id}')"><svg class="cqa-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span class="cqa-gi"><svg viewBox="0 0 24 24">${g[3]}</svg></span>
-     <span class="cqa-gt"><b>${g[1]}</b><small data-c="gw.${g[0]}">${forWhat?esc(forWhat):''}${optW?(forWhat?' · ':'')+'voliteľne: '+esc(optW):''}${!forWhat&&!optW?'zatiaľ nič':''}</small></span><span class="cqa-gn">${n?n+' '+(n===1?'položka':n<5?'položky':'položiek'):''}</span>
+     <span class="cqa-gt"><b>${gi?`<span class="cqa-gno">${gi}.</span>`:''}${g[1]}</b><small data-c="gw.${g[0]}">${forWhat?esc(forWhat):''}${optW?(forWhat?' · ':'')+'voliteľne: '+esc(optW):''}${!forWhat&&!optW?'zatiaľ nič':''}</small></span><span class="cqa-gn">${n?n+' '+(n===1?'položka':n<5?'položky':'položiek'):''}</span>
      <span class="cqa-gs"><b data-c="g.${g[0]}">${eur0(sm.in)}</b><small data-c="go.${g[0]}">${sm.opt?'+ voliteľné '+eur0(sm.opt):''}</small></span></button>
-    ${open?`<div class="cqa-gb">${act.map(k=>itemRow(id,p,R,IT.find(t=>t.k===k))).join('')||'<p class="cqa-none">V tejto časti zatiaľ nič nenaceňuješ.</p>'}
+    ${open?`<div class="cqa-gb">${act.map((k,i)=>itemRow(id,p,R,IT.find(t=>t.k===k),gi?gi+'.'+(i+1):'')).join('')||'<p class="cqa-none">V tejto časti zatiaľ nič nenaceňuješ.</p>'}
       ${off.length&&!dis?`<div class="cqa-add"><button type="button" class="cqa-addb" onclick="event.stopPropagation();S.cqAdd=S.cqAdd==='${id+g[0]}'?null:'${id+g[0]}';CPQ.re('${id}')">+ Pridať položku</button>${addOpen?`<div class="cqa-menu" onclick="event.stopPropagation()">${off.map(k=>{const t=IT.find(x=>x.k===k);return `<button type="button" onclick="S.cqAdd=null;CPQ.st('${id}','${k}','in')">${esc(t.sk)}</button>`}).join('')}</div>`:''}</div>`:''}</div>`:''}</section>`}
 function sumHtml(id,p,R){const Q=p.q||{},dis=!ed(p),lg=R.lg,tot=R.sub||1;
   return `<section class="cq-sum"><header><h4>Celkový sumár ponuky <span data-notr>${esc(qno(p))}</span></h4><small>Ponuka bude ${lg==='hu'?'v maďarčine':'v slovenčine'} · platnosť ${esc(Q.valid||30)} dní</small></header>
@@ -303,7 +303,7 @@ function sumHtml(id,p,R){const Q=p.q||{},dis=!ed(p),lg=R.lg,tot=R.sub||1;
     <div class="cq-st2"><div><span>Celkom bez DPH</span><b data-c="t.net">${eur(R.net,'sk')}</b></div><div class="cq-vat"><span>DPH <select data-f="vat"${dis?' disabled':''}>${[[lg==='hu'?27:23,(lg==='hu'?27:23)+' %'],[0,'0 % (prenesenie)'],[lg==='hu'?23:27,(lg==='hu'?23:27)+' %']].map(([v,n])=>`<option value="${v}"${R.vat===v?' selected':''}>${n}</option>`).join('')}</select></span><b data-c="t.vat">${eur(R.vatA,'sk')}</b></div><div class="cq-gr"><span>Celkom s DPH</span><b data-c="t.gross">${eur(R.gross,'sk')}</b></div><div class="cq-op"><span>Voliteľné položky navyše</span><b data-c="t.opt">${R.opt?'+ '+eur0(R.opt):'—'}</b></div></div></div>
     <div data-c="pl">${plHtml(id,p)}</div></section>`}
 function stepN(id,p){const R=calc(p);return `<div class="cq-n">${p._ro?'':!window.AUTH||!AUTH.srv||AUTH.admin?`<div class="cq-nt"><small>Množstvá a ceny (podčiarknuté) zmeníš kliknutím. ⋯ = pridaná hodnota, zľava, ručná cena.</small><span class="pjsp"></span><button class="btn sm" onclick="CPQ.prices()">Cenník a fotka</button></div>`:`<div class="cq-nt"><small>Množstvá a ceny (podčiarknuté) zmeníš kliknutím. ⋯ = pridaná hodnota, zľava, ručná cena.</small></div>`}
-  <div class="cqa">${GRP.map(g=>grpHtml(id,p,R,g)).join('')}<div class="cqa-tot"><span>Spolu v cene (bez DPH, pred zľavou)</span><b data-c="t.sub">${eur0(R.sub)}</b></div></div>${costHtml(id,p)}${sumHtml(id,p,R)}</div>`}
+  <div class="cqa">${GRP.map((g,i)=>grpHtml(id,p,R,g,i+1)).join('')}<div class="cqa-tot"><span>Spolu v cene (bez DPH, pred zľavou)</span><b data-c="t.sub">${eur0(R.sub)}</b></div></div>${costHtml(id,p)}${sumHtml(id,p,R)}</div>`}
 
 // ---------- krok 3: poznámky ----------
 function stepP(id,p){const Q=p.q||{},dis=!ed(p),lg=lgOf(p);const ta=(path,v,rows,ph)=>`<textarea data-f="${path}" rows="${rows}" placeholder="${esc(ph)}"${dis?' disabled':''}>${esc(v||'')}</textarea>`;
@@ -714,6 +714,8 @@ html.dark .cq{--qa:#5cc93a;--qa2:#7ad957;--qag:rgba(92,201,58,.32);--qs:#121614;
 .cqa-stt{font-size:11.5px;color:var(--qm);margin-top:3px}.cqa-stt.s-in{color:var(--qa)}
 .cqa-am{text-align:right;font-size:14px;font-weight:650;color:var(--qt);font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:1px}.cqa-am small{display:block;font-size:10.5px;font-weight:500;color:var(--qm)}.cqa-it.st-opt .cqa-am{color:var(--qm)}
 .cqa-act{display:flex;gap:2px;justify-content:flex-end}.cqa-ib{all:unset;cursor:pointer;width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--qm)}.cqa-ib:hover,.cqa-ib.on{background:var(--qb);color:var(--qt)}.cqa-ib svg{width:15px;height:15px;fill:currentColor;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.cqa-ib svg path{fill:none}
+.cqa-gno{color:var(--qm);font-weight:600;margin-right:7px;font-variant-numeric:tabular-nums}
+.cqa-ino{position:absolute;left:28px;top:12px;width:30px;text-align:right;font-size:12px;font-weight:600;color:var(--qm);font-variant-numeric:tabular-nums}
 .cqa-none{margin:8px 18px 4px 74px;font-size:12.5px;color:var(--qm)}
 .cqa-add{position:relative;padding:6px 18px 0 74px}.cqa-addb{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--qa);padding:5px 8px;margin-left:-8px;border-radius:6px}.cqa-addb:hover{background:var(--qh)}
 .cqa-menu{position:absolute;left:66px;top:100%;z-index:40;min-width:260px;max-width:min(420px,86vw);max-height:300px;overflow:auto;background:var(--qs);border:1px solid var(--qb);border-radius:10px;box-shadow:0 16px 40px -16px rgba(0,0,0,.5);padding:4px}
@@ -722,7 +724,7 @@ html.dark .cq{--qa:#5cc93a;--qa2:#7ad957;--qag:rgba(92,201,58,.32);--qs:#121614;
 .cqa .cpq-adv{margin-top:8px}
 .cq .cq-sum{border-color:var(--qb)!important;box-shadow:none!important}.cq .cq-sl i b{background:var(--qm)!important;opacity:.55}.cq .cq-gr{background:var(--qb2)!important}.cq .cq-gr b{color:var(--qt)!important}
 @media(max-width:760px){.cqa-gh{grid-template-columns:14px minmax(0,1fr) auto;gap:10px;padding:12px 12px}.cqa-gi,.cqa-gn{display:none}.cqa-gs b{font-size:15px}
- .cqa-it{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px 10px 36px;gap:6px 10px}.cqa-it+.cqa-it:before{left:36px;right:12px}.cqa-tg{grid-column:1;justify-self:start}.cqa-am{grid-row:1;grid-column:2}.cqa-act{grid-row:2;grid-column:2}
+ .cqa-ino{left:4px;top:11px;width:26px}.cqa-it{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px 10px 36px;gap:6px 10px}.cqa-it+.cqa-it:before{left:36px;right:12px}.cqa-tg{grid-column:1;justify-self:start}.cqa-am{grid-row:1;grid-column:2}.cqa-act{grid-row:2;grid-column:2}
  .cqa-add{padding-left:36px}.cqa-menu{left:28px}.cqa-none{margin-left:36px}}
 .cq{color:var(--qt)}
 .cq .cq-box,.cq .cq-grp,.cq .cq-sum,.cq .cqr,.cq .cq-prog,.cq .cq-kpi,.cq .cq-hero,.cq .cpq-d{background:var(--qs);border:1px solid var(--qb);border-radius:18px;box-shadow:var(--qsh)}
