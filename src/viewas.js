@@ -24,7 +24,7 @@ function band(){let b=document.getElementById('vaband');if(!viewing()){if(b)b.re
   if(!b){b=document.createElement('div');b.id='vaband';b.setAttribute('data-notr','');document.body.appendChild(b)}document.documentElement.classList.add('va-on');
   const m=AUTH.me;const h=`<span class="vaeye"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="vatx">Náhľad: <b>${esc(m.name||m.login)}</b><small>${esc(m.roleName||'')} · len na prezeranie</small></span><button onclick="VIEWAS.open()">Zmeniť</button><button class="vaend" onclick="VIEWAS.go('')">Ukončiť</button>`;
   if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h}}
-function buttons(){const ok=allowed();
+function buttons(){const ok=allowed()&&!viewing();   // v náhľade iného profilu sa ovláda len cez oranžový pruh dole
   const mb=document.getElementById('mbar');if(mb){let g=document.getElementById('mbGear');
     if(ok&&!g){const c=document.getElementById('mbChat');if(c){c.insertAdjacentHTML('beforebegin',`<button id="mbGear" aria-label="Náhľad profilov" onclick="VIEWAS.open()">${GEAR}</button>`);const m=document.getElementById('mbMenu');if(m)m.insertAdjacentHTML('afterend','<span id="mbSp"></span>')}}
     if(!ok&&g){g.remove();const s=document.getElementById('mbSp');if(s)s.remove()}}
