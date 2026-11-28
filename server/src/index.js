@@ -238,7 +238,7 @@ async function route(req, env, url) {
     if (!mc[2] && m === 'POST') { if (other === u.login) fail(400, 'Sám sebe správu nepošleš'); const b = await body(); const text = String(b.text || '').trim(); if (!text) fail(400, 'Prázdna správa'); await rate(env, 'chat:' + u.login, 300, 3600);
       const r = await env.DB.prepare('INSERT INTO messages (at, from_login, to_login, text) VALUES (?,?,?,?)').bind(iso(), u.login, other, text.slice(0, 4000)).run(); return json({ ok: true, id: r.meta.last_row_id }); }
   }
-  if (p === '/api/people') { const rs = await env.DB.prepare('SELECT login,name,role,photo,phone,email,about,dept,team,lead,active FROM users WHERE active=1 OR listed=1 ORDER BY name').all(); const RL = await roles(env); return json({ people: rs.results.map(r => ({ ...r, roleName: roleName(RL, r.role) })) }); }
+  if (p === '/api/people') { const rs = await env.DB.prepare('SELECT login,name,role,photo,phone,email,about,dept,team,lead,active,title FROM users WHERE active=1 OR listed=1 ORDER BY name').all(); const RL = await roles(env); return json({ people: rs.results.map(r => ({ ...r, roleName: roleName(RL, r.role) })) }); }
   // vlastná fotka
   if (p === '/api/me/photo' && m === 'POST') { const b = await body(); const ph = b.photo ? String(b.photo) : null; if (ph && (!/^data:image\/(jpeg|png|webp);base64,/.test(ph) || ph.length > 80000)) fail(400, 'Fotka musí byť malý obrázok'); await env.DB.prepare('UPDATE users SET photo=? WHERE login=?').bind(ph, u.login).run(); return json({ ok: true }); }
 
@@ -335,8 +335,8 @@ async function route(req, env, url) {
   if (p.startsWith('/api/users')) {
     if (!u.admin) fail(403, 'Len pre administrátora');
     if (p === '/api/users' && m === 'GET') {
-      const rs = await env.DB.prepare('SELECT login,username,lang,market,phone,email,about,dept,team,lead,listed,name,role,perms,pin_enc,must_change,active,locked_until,created_at,last_login,photo FROM users ORDER BY name').all();
-      const users = []; for (const r of rs.results) users.push({ login: r.login, username: r.username || null, lang: r.lang === 'hu' ? 'hu' : 'sk', market: ['sk', 'hu', 'all'].includes(r.market) ? r.market : 'sk', phone: r.phone || '', email: r.email || '', about: r.about || '', dept: r.dept || '', team: r.team || '', lead: !!r.lead, listed: !!r.listed, name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login, photo: r.photo || null });
+      const rs = await env.DB.prepare('SELECT login,username,lang,market,phone,email,about,dept,team,lead,listed,title,name,role,perms,pin_enc,must_change,active,locked_until,created_at,last_login,photo FROM users ORDER BY name').all();
+      const users = []; for (const r of rs.results) users.push({ login: r.login, username: r.username || null, lang: r.lang === 'hu' ? 'hu' : 'sk', market: ['sk', 'hu', 'all'].includes(r.market) ? r.market : 'sk', phone: r.phone || '', email: r.email || '', about: r.about || '', dept: r.dept || '', team: r.team || '', lead: r.lead ? String(r.lead) : '', listed: !!r.listed, title: r.title || '', name: r.name, role: r.role, perms: JSON.parse(r.perms || '[]'), pin: await pinDec(env, r.pin_enc), mustChange: !!r.must_change, active: !!r.active, locked: r.locked_until > now(), created: r.created_at, lastLogin: r.last_login, photo: r.photo || null });
       const RL = await roles(env); return json({ users, perms: PERMS, presets: RL.presets, roles: RL.names });
     }
     const mu = p.match(/^\/api\/users\/([a-z]{1,6})$/); if (!mu) fail(404, 'Neznáma adresa');
@@ -361,7 +361,8 @@ async function route(req, env, url) {
         if (b.active === false || b.pin) P('DELETE FROM sessions WHERE login=? AND token_hash<>?', login, u.th); }
       if (un) P('UPDATE users SET username=? WHERE login=?', un, login);
       if (b.phone !== undefined || b.email !== undefined || b.about !== undefined) { const c = cleanContact(b); P('UPDATE users SET phone=?, email=?, about=? WHERE login=?', c.phone, c.email, c.about, login); }
-      if (b.dept !== undefined) P('UPDATE users SET dept=?, team=?, lead=?, listed=? WHERE login=?', ['vedenie', 'ekonomika', 'projekcia', 'obchod', 'vyroba', 'montaz'].includes(b.dept) ? b.dept : null, String(b.team || '').trim().slice(0, 60) || null, b.lead ? 1 : 0, b.listed ? 1 : 0, login);
+      if (b.dept !== undefined) { const DK = ['vedenie', 'ekonomika', 'obchod', 'projekcia', 'it', 'vyroba', 'montaz']; const ls = v => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => String(x).trim()).filter(x => DK.includes(x)); const d = ls(b.dept), ld = ls(b.lead).filter(x => d.includes(x));
+        P('UPDATE users SET dept=?, team=?, lead=?, listed=?, title=? WHERE login=?', d.join(',') || null, d.includes('montaz') ? (String(b.team || '').trim().slice(0, 60) || null) : null, ld.join(',') || null, b.listed ? 1 : 0, String(b.title || '').trim().slice(0, 80) || null, login); }
       if (b.market !== undefined) P('UPDATE users SET market=? WHERE login=?', ['sk', 'hu', 'all'].includes(b.market) ? b.market : 'sk', login);
       if (b.lang !== undefined) P('UPDATE users SET lang=? WHERE login=?', b.lang === 'hu' ? 'hu' : 'sk', login);
       if (b.photo !== undefined) P('UPDATE users SET photo=? WHERE login=?', ph, login);
