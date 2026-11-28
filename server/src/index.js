@@ -9,7 +9,7 @@ const PERMS = [
   ['zk.view', 'Projekty – vidieť'], ['zk.create', 'Projekty – zakladať (z prijatej CP)'], ['zk.edit', 'Projekty – upravovať údaje, karty, zástupcu'],
   ['zk.phase', 'Projekty – posúvať fázy'], ['zk.done', 'Projekty – odškrtávať výstupy fáz'], ['log.write', 'Časová os – pridávať záznamy'],
   ['calc.view', 'Výpočty – vidieť PDF'], ['calc.edit', 'Výpočty – zakladať a upravovať'], ['files.view', 'Súbory – vidieť a sťahovať'], ['files.upload', 'Súbory – nahrávať'],
-  ['tpl.edit', 'Šablóny – upravovať'], ['del', 'Mazať CP a projekty'],
+  ['del', 'Mazať CP a projekty'],
   ['news.write', 'Úvod – písať aktuality na výveske'], ['kh.edit', 'Pomôcky a Wiki – upravovať'],
 ];
 const PRESET = {
@@ -144,7 +144,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
     if (!u.can(typ + '.edit') && (al.length < bl.length || bl.some((l, i) => JSON.stringify(noBy(l)) !== JSON.stringify(noBy(al[i]))))) fail(403, 'Záznamy na časovej osi sa dajú len pridávať');
     return;
   }
-  if (kind === 'settings' || kind === 'tsettings') { if (!u.can('tpl.edit')) fail(403, 'Šablóny môže meniť len administrátor'); return; }
+  if (kind === 'settings' || kind === 'tsettings') fail(403, 'Šablóny môže meniť len administrátor');
   if (kind === 'client') { if (!u.can('cp.edit') && !u.can('zk.edit')) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
   fail(403, 'Na úpravu nemáš oprávnenie');
 }
