@@ -47,8 +47,8 @@ function mobile(){if(document.getElementById('mbar'))return;
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
 const mcss=document.createElement('style');mcss.textContent=`
 /* aktívna položka menu: farebný prechod do strateny zľava doprava (bez rámika) */
-html aside nav button.on,html.dark aside nav button.on{background:linear-gradient(90deg,rgba(79,181,127,.26),rgba(79,181,127,.08) 55%,rgba(79,181,127,0))!important;box-shadow:none!important;color:var(--ink)!important;font-weight:600}
-html:not(.dark) aside nav button.on{background:linear-gradient(90deg,rgba(47,138,18,.18),rgba(47,138,18,.05) 55%,rgba(47,138,18,0))!important}
+html aside nav button.on,html.dark aside nav button.on{background:linear-gradient(90deg,rgba(79,181,127,.13),rgba(79,181,127,.04) 60%,rgba(79,181,127,0))!important;box-shadow:none!important;color:var(--ink)!important;font-weight:600}
+html:not(.dark) aside nav button.on{background:linear-gradient(90deg,rgba(47,138,18,.10),rgba(47,138,18,.03) 60%,rgba(47,138,18,0))!important}
 html aside nav button.on::before{background:#4FB57F!important;left:-14px!important}
 /* spodné tlačidlá panela: jemnejšie, zarovnané vľavo */
 html aside .lockbtn,html.dark aside .lockbtn{display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;height:36px!important;min-height:36px!important;box-sizing:border-box!important;padding:0 12px!important;line-height:1!important;margin:3px 0 0!important;border-radius:10px!important;border:1px solid transparent!important;background:rgba(255,255,255,.035)!important;color:var(--ink2)!important;font-size:13.5px!important;font-weight:500;opacity:1!important;transition:background .15s,color .15s}
