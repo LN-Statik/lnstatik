@@ -53,7 +53,7 @@ function vList(){
   const all=projs();
   const yr=p=>String(p.created||'').slice(0,4)||('20'+String(p.no||'').slice(0,2));
   const okSt=p=>Fl.st==='all'||(Fl.st==='act'?stateOf(p).act:!stateOf(p).act);
-  const shown=all.filter(p=>(!Fl.typ||(Fl.typ==='cp')===isCP(p))&&okSt(p)&&(!Fl.ph||p.phase===Fl.ph||(Fl.ph.startsWith('cp:')&&isCP(p)&&p.status===Fl.ph.slice(3)))&&(!Fl.tpl||(Fl.tpl==='-'?!p.tpl:p.tpl===Fl.tpl))&&(!Fl.rep||(p.rep||{}).name===Fl.rep)&&(!Fl.yr||yr(p)===Fl.yr))
+  const shown=all.filter(p=>(!Fl.typ||(Fl.typ==='cp')===isCP(p))&&okSt(p)&&(!Fl.ph||p.phase===Fl.ph||(Fl.ph.startsWith('cp:')&&isCP(p)&&p.status===Fl.ph.slice(3)))&&(!Fl.rep||(p.rep||{}).name===Fl.rep)&&(!Fl.yr||yr(p)===Fl.yr))
     .filter(p=>!q||[p.no,fname(p),p.title,p.client,p.place,(p.rep||{}).name,(p.rep||{}).firm,...(p.cpIds||[]).map(c=>(S.items[c]||{}).no),...Object.values(p.parts||{})].join(' ').toLowerCase().includes(q))
     .sort({no:(a,b)=>String(b.no).localeCompare(String(a.no)),no2:(a,b)=>String(a.no).localeCompare(String(b.no)),nm:(a,b)=>fname(a).localeCompare(fname(b),'sk'),cl:(a,b)=>String(a.client).localeCompare(String(b.client),'sk')}[Fl.sort]||(()=>0));
   const opt=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
@@ -61,7 +61,7 @@ function vList(){
   const repsL=[...new Set(all.map(p=>(p.rep||{}).name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));
   const yrs=[...new Set(all.map(yr).filter(Boolean))].sort().reverse();
   const phs=[];tpls().filter(t=>kindOf(t)==='zk').forEach(t=>(t.phases||DEF_PH).forEach(ph=>{if(!phs.some(x=>x.id===ph.id))phs.push(ph)}));
-  const nF=['typ','ph','tpl','rep','yr'].filter(k=>Fl[k]).length+(Fl.st!=='act'?1:0);
+  const nF=['typ','ph','rep','yr'].filter(k=>Fl[k]).length+(Fl.st!=='act'?1:0);
   return `<div class="pj">
   <div class="pjh"><h1>Projekty</h1><span class="pjsp"></span>
     <label class="pjs"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="pjq" type="search" placeholder="Hľadaj číslo CP/ZK, názov, klienta, zástupcu" value="${esc(S.pQ||'')}" oninput="S.pQ=this.value;const c=this.selectionStart;render();const i=document.getElementById('pjq');i.focus();i.setSelectionRange(c,c)"></label>
@@ -72,7 +72,6 @@ function vList(){
    <select class="pill srt" ${set('sort')} title="Zoradiť">${opt('no','↓ Číslo – najnovšie',Fl.sort)}${opt('no2','↑ Číslo – najstaršie',Fl.sort)}${opt('nm','Názov A–Z',Fl.sort)}${opt('cl','Klient A–Z',Fl.sort)}</select></div>
    <div class="pjtb2"><select class="pill${Fl.ph?' on':''}" ${set('ph')}>${opt('','Fáza: všetky',Fl.ph)}<optgroup label="Cenové ponuky">${ST_CP.map(([k,n])=>opt('cp:'+k,n,Fl.ph)).join('')}</optgroup><optgroup label="Projekty">${phs.map(ph=>opt(ph.id,ph.n,Fl.ph)).join('')}</optgroup></select>
    <select class="pill${Fl.rep?' on':''}" ${set('rep')}>${opt('','Zástupca: všetci',Fl.rep)}${repsL.map(r=>opt(r,r,Fl.rep)).join('')}</select>
-   <select class="pill${Fl.tpl?' on':''}" ${set('tpl')}>${opt('','Šablóna: všetky',Fl.tpl)}${tpls().map(t=>opt(t.id,t.name,Fl.tpl)).join('')}${all.some(p=>!p.tpl)?opt('-','Staré projekty',Fl.tpl):''}</select>
    <select class="pill${Fl.yr?' on':''}" ${set('yr')}>${opt('','Rok: všetky',Fl.yr)}${yrs.map(y=>opt(y,y,Fl.yr)).join('')}</select>
 </div></div>
   ${shown.length?`<div class="pjt"><div class="pjr pjhd"><span>Projekt</span><span>Obchodný zástupca</span><span>Stav / fáza</span></div>
@@ -324,7 +323,7 @@ const css=document.createElement('style');css.textContent=`
 .pjtb{display:flex;flex-direction:column;gap:8px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 .pjtb .seg{display:flex;background:var(--line2);border-radius:9px;padding:3px;gap:2px}.pjtb .seg button{all:unset;cursor:pointer;padding:0 12px;height:28px;line-height:28px;border-radius:7px;font-size:13.5px;color:var(--ink2);white-space:nowrap}
 .pjtb .seg button:hover{color:var(--ink)}.pjtb .seg button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.pjtb1{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pjtb2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pjtb2 select.pill{width:100%;text-overflow:ellipsis}
+.pjtb1{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pjtb2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pjtb2 select.pill{width:100%;text-overflow:ellipsis}
 @media(max-width:800px){.pjtb2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pjtb select.pill{width:auto;height:34px;border:1px solid var(--line);border-radius:9px;padding:0 28px 0 11px;font:inherit;font-size:13.5px;background-color:transparent;color:var(--ink2);cursor:pointer}
 .pjtb select.pill.on{border-color:#C0392B;color:var(--ink);background-color:rgba(192,57,43,.1)}.pjtb select.srt{color:var(--ink)}
