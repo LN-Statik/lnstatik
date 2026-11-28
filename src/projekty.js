@@ -200,7 +200,7 @@ function newDlg(kind,cpId){kind=kind||'zk';
     {const ci=f.querySelector('[data-cl]'),cb=document.getElementById('pjstal');if(ci&&ci.value.trim())objSave(ci.value,cb?cb.checked:false,c?mkOf(c):mkv())}
     const fn=folderName(t,no,v);const parts={};N.parts.forEach(pt=>parts[pt.label]=v[pt.id]||'');
     const mk=c?mkOf(c):mkv();if(f.yy.value.length!==2&&naming(t).no.includes('{YY}')){toast('Zadaj rok dvoma číslicami');return}const id=uid();const o={kind:'proj',mk,...(window.AUTH&&AUTH.srv&&AUTH.admin&&S.pWs==='private'?{ws:'private'}:{}),typ:kind,no,title:fn.slice(no.length).replace(/^[\s_\-–]+/,'')||role('title'),client:role('client'),place:role('place'),parts,status:'rozprac',created:today(),
-      tpl:t.id,folder:baseOf(t,f.yy.value)+'/'+fn,calcDir:t.calc||'',rep:kind==='cp'?repFrom((window.PEOPLE||{})[(window.AUTH&&AUTH.me||{}).login]||(window.AUTH&&AUTH.me)||null):f.rep&&f.rep.value?repFrom((window.PEOPLE||{})[f.rep.value]):c?{...(c.rep||{})}:{},des:c&&desOf(c).length?desOf(c):undefined,eng:c&&c.wf&&c.wf.byn?c.wf.byn:undefined,cards:c&&c.cards?JSON.parse(JSON.stringify(c.cards)):undefined,
+      tpl:t.id,folder:baseOf(t,f.yy.value)+'/'+fn,calcDir:t.calc||'',rep:kind==='cp'?repFrom((window.PEOPLE||{})[(window.AUTH&&AUTH.me||{}).login]||(window.AUTH&&AUTH.me)||null):f.rep&&f.rep.value?repFrom((window.PEOPLE||{})[f.rep.value]):c?{...(c.rep||{})}:{},des:c&&desOf(c).length?desOf(c):undefined,eng:c?(c.odsBy||(c.wf&&c.wf.byn)||(c.des||[]).slice(-1)[0]||undefined):undefined,cards:c&&c.cards?JSON.parse(JSON.stringify(c.cards)):undefined,
       log:[{id:uid(),k:'pozn',d:nowLocal(),t:kind==='cp'?'Cenová ponuka založená':'Projekt založený'+(c?' z ponuky '+c.no:'')}],calcs:[],zl:{}};
     if(kind==='cp'&&f.wf0&&f.wf0.value){o.wf={s:f.wf0.value,at:nowLocal()};o.log.push({id:uid(),k:'stav',d:nowLocal(),t:f.wf0.value==='n_cak'?'Poslané na návrh projektantom':'Poslané na odsúhlasenie'})}
     if(kind==='zk'){o.phase=(t.phases||DEF_PH)[0].id;o.cpIds=c?[c.id]:[];o.done={}}
@@ -210,7 +210,7 @@ function newDlg(kind,cpId){kind=kind||'zk';
     else if(c)linkCp(id,c.id)};
 }
 // CP -> projekt: prepojenie a presun priečinka CP do priečinka projektu
-function linkCp(zid,cid,newFolder){const z={...S.items[zid]},c={...S.items[cid]};const old=pFolder(c);
+function linkCp(zid,cid,newFolder){const z={...S.items[zid]},c={...S.items[cid]};if(!z.eng){const e=c.odsBy||(c.wf&&c.wf.byn)||(c.des||[]).slice(-1)[0];if(e)z.eng=e}const old=pFolder(c);
   if(newFolder){c.folder=newFolder;c.calcs=(c.calcs||[]).map(x=>x.xlsx&&x.xlsx.startsWith(old+'/')?{...x,xlsx:newFolder+x.xlsx.slice(old.length),web:'',dav:''}:x)}
   c.zkId=zid;if(c.status!=='prijata'){c.status='prijata';c.log=[...(c.log||[]),{id:uid(),k:'stav',d:nowLocal(),t:'Stav: Prijatá – projekt '+z.no}]}
   z.cpIds=[...new Set([...(z.cpIds||[]),cid])];z.log=[...(z.log||[]),{id:uid(),k:'pozn',d:nowLocal(),t:'Priradená cenová ponuka '+c.no}];save(cid,c);save(zid,z)}
@@ -338,7 +338,7 @@ function wf(id,act){const o={...S.items[id]};const w={...(o.wf||{})};const me=(w
    nok:()=>{w.s=w.by?'o_rob':'o_cak';o.status='rozprac';msg='Investor súhlasí s návrhom – ide na odsúhlasenie'},nback:()=>{w.s=w.by?'n_rob':'n_cak';o.status='rozprac';msg='Investor chce zmeny v návrhu'},
    otake:()=>{w.s='o_rob';w.by=me.login;w.byn=nm;o.des=[...new Set([...(o.des||[]),nm])];msg='Odsúhlasenie prevzal '+nm},orelease:()=>{w.s='o_cak';w.by=null;w.byn=null;msg='Odsúhlasenie uvoľnené pre iného projektanta'},
    odone:()=>{w.s='o_hot';msg='Odsúhlasenie je hotové'},osent:()=>{w.s='o_inv';o.status='poslana';msg='Odsúhlasenie odoslané investorovi'},
-   ook:()=>{w.s='done';o.status='prijata';msg='Investor potvrdil odsúhlasenie – ide do projektu'},oback:()=>{w.s=w.by?'o_rob':'o_cak';o.status='rozprac';msg='Investor chce zmeny v odsúhlasení'}};
+   ook:()=>{if(w.byn){o.odsBy=w.byn;o.odsLogin=w.by||''}w.s='done';o.status='prijata';msg='Investor potvrdil odsúhlasenie – ide do projektu'},oback:()=>{w.s=w.by?'o_rob':'o_cak';o.status='rozprac';msg='Investor chce zmeny v odsúhlasení'}};
   if(!T[act])return;T[act]();w.at=nowLocal();o.wf=w.s==='done'?null:w;if(!o.wf)delete o.wf;o.log=[...(o.log||[]),{id:uid(),k:'stav',d:nowLocal(),t:msg}];save(id,o);toast(msg);
   if(act==='ook'&&can('zk.create'))setTimeout(()=>toProject(id),300)}
 function wfStart(id,s0){if(window.CPQ&&S.items[id]&&isCP(S.items[id])&&!CPQ.ready(S.items[id])){CPQ.need(id);toast('Najprv vyplň údaje pre návrh (časť 1)');return}const o={...S.items[id]};o.wf={s:s0,at:nowLocal()};o.log=[...(o.log||[]),{id:uid(),k:'stav',d:nowLocal(),t:s0==='n_cak'?'Poslané na návrh projektantom':'Poslané na odsúhlasenie'}];save(id,o)}
