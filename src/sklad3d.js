@@ -4,7 +4,7 @@ let T=null,OC=null,RE=null,ENV=null;
 async function lib(){if(T)return;T=await import(location.origin+'/vendor/three/three.module.min.js');OC=(await import(location.origin+'/vendor/three/OrbitControls.js')).OrbitControls;try{RE=(await import(location.origin+'/vendor/three/RoomEnvironment.js')).RoomEnvironment}catch(e){}}
 // ---------- materiály ----------
 const MAT={};function mat(k){if(MAT[k])return MAT[k];const P={zinc:{color:0xc3c9cf,metalness:.85,roughness:.32},steel:{color:0x9aa1a8,metalness:.9,roughness:.38},yellow:{color:0xd9c26a,metalness:.85,roughness:.3},brass:{color:0xc9a24a,metalness:.95,roughness:.28},
-  wood:{color:0xd9b27c,metalness:0,roughness:.75},black:{color:0x2a2d31,metalness:.4,roughness:.5},red:{color:0xc8423c,metalness:.1,roughness:.5},nyl:{color:0x3b6fd6,metalness:0,roughness:.45},plast:{color:0xe8e4da,metalness:0,roughness:.6},grey:{color:0x80868c,metalness:.2,roughness:.6}}[k]||{color:0x999999};
+  wood:{color:0xd9b27c,metalness:0,roughness:.75},black:{color:0x2a2d31,metalness:.4,roughness:.5},red:{color:0xc8423c,metalness:.1,roughness:.5},nyl:{color:0x3b6fd6,metalness:0,roughness:.45},plast:{color:0xe8e4da,metalness:0,roughness:.6},grey:{color:0x80868c,metalness:.2,roughness:.6},bright:{color:0xdfe3e6,metalness:.95,roughness:.18},bluez:{color:0xb9c6d6,metalness:.85,roughness:.3},gascan:{color:0xd23a2f,metalness:.35,roughness:.35},blk:{color:0x1e2023,metalness:.1,roughness:.7}}[k]||{color:0x999999};
   return MAT[k]=new T.MeshStandardMaterial(P)}
 const M=(g,m)=>{const o=new T.Mesh(g,mat(m));o.castShadow=true;o.receiveShadow=true;return o};
 const G=()=>new T.Group();
@@ -20,52 +20,78 @@ const hexPrism=(w,h,m,hole)=>{const s=new T.Shape();for(let i=0;i<6;i++){const a
   if(hole){const p=new T.Path();p.absarc(0,0,hole,0,Math.PI*2,true);s.holes.push(p)}const g=new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:true,bevelSize:w*.04,bevelThickness:w*.04,bevelSegments:1,curveSegments:16});g.rotateX(-Math.PI/2);return M(g,m)};
 function ring(ro,ri,t,m){const s=new T.Shape();s.absarc(0,0,ro,0,Math.PI*2,false);const p=new T.Path();p.absarc(0,0,ri,0,Math.PI*2,true);s.holes.push(p);const g=new T.ExtrudeGeometry(s,{depth:t,bevelEnabled:false,curveSegments:32});g.rotateX(-Math.PI/2);return M(g,m)}
 
+// skutočný závit: plocha valca, ktorej polomer sleduje skrutkovicu (profil pílovitý/trojuholníkový); voliteľne zúžený hrot
+function threadGeo(rc,dep,len,pitch,o={}){const seg=o.seg||28,per=Math.max(4,Math.min(10,Math.floor(1400*pitch/len))),rows=Math.ceil(len/pitch*per),tip=o.tip||0,saw=o.saw;
+  const P=[],I=[];for(let j=0;j<=rows;j++){const y=-len*j/rows;for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2;let f=((-y/pitch-i/seg)%1+1)%1;let pr=saw?(f<.75?f/.75:(1-f)/.25):1-Math.abs(2*f-1);pr=Math.pow(pr,1.6);
+    let r=rc+dep*pr;const fade=o.run?Math.min(1,(-y)/(o.run)):1;r=rc+dep*pr*fade;if(tip&&-y>len-tip){const k=(len+y)/tip;r=r*k+rc*.08*(1-k)}P.push(Math.cos(a)*r,y,Math.sin(a)*r)}}
+  for(let j=0;j<rows;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i,b=a+seg+1;I.push(a,b,a+1,b,b+1,a+1)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g}
+const TH=(rc,dep,len,pitch,m,o)=>M(threadGeo(rc,dep,len,pitch,o),m);
+// hviezdicové vybranie Torx (tmavé, tesne nad hlavou)
+function torx(R,y,m){const s=new T.Shape();for(let i=0;i<=12;i++){const a=i/12*Math.PI*2,r=i%2?R*.62:R;const x=Math.cos(a)*r,z=Math.sin(a)*r;i?s.lineTo(x,z):s.moveTo(x,z)}const g=new T.ShapeGeometry(s,6);g.rotateX(-Math.PI/2);const o=new T.Mesh(g,mat(m||'black'));o.position.y=y;return o}
+function lathe(pts,m,seg){return M(new T.LatheGeometry(pts.map(p=>new T.Vector2(p[0],p[1])),seg||40),m)}
+
 // ---------- tvary ----------
 const SH={
-  vrut(d){const D=d.d||8,L=d.l||120,v=d.v||'tanier',m=v==='hex'?'zinc':'yellow',g=G();
-    if(v==='zapust'){const h=M(new T.CylinderGeometry(D*.95,D*.35,D*.6,32),m);h.position.y=-D*.3;g.add(h);const x=M(new T.BoxGeometry(D*1.1,D*.14,D*.14),'black');x.position.y=.01;g.add(x);const x2=x.clone();x2.rotation.y=Math.PI/2;g.add(x2)}
-    else if(v==='hex'){const h=hexPrism(D*1.6,D*.7,m);g.add(h);const w=ring(D*1.2,D*.5,D*.15,m);w.position.y=-D*.15;g.add(w)}
-    else{const head=M(new T.CylinderGeometry(D*1.25,D*1.25,D*.32,32),m);head.position.y=D*.16;g.add(head);const cap=M(new T.CylinderGeometry(D*.9,D*1.25,D*.25,32),m);cap.position.y=-D*.12;g.add(cap)}
-    const sh=M(new T.CylinderGeometry(D*.33,D*.33,L*.98,16),m);sh.position.y=-L/2;g.add(sh);const th=thread(D*.42,L*.58,D*.55,m);th.position.y=-L*.4;g.add(th);
-    const tip=M(new T.ConeGeometry(D*.33,D*1.1,16),m);tip.rotation.x=Math.PI;tip.position.y=-L-D*.3;g.add(tip);return g},
-  vgz(d){const D=d.d||7,L=d.l||180,g=G();const head=M(new T.CylinderGeometry(D*.62,D*.5,D*.9,24),'zinc');head.position.y=-D*.45;g.add(head);
-    const sh=M(new T.CylinderGeometry(D*.33,D*.33,L,16),'zinc');sh.position.y=-L/2;g.add(sh);const th=thread(D*.43,L*.92,D*.5,'zinc');th.position.y=-D;g.add(th);
-    const tip=M(new T.ConeGeometry(D*.33,D,16),'zinc');tip.rotation.x=Math.PI;tip.position.y=-L-D*.4;g.add(tip);return g},
-  klinec(d){const D=d.d||4,L=d.l||40,v=d.v||'konvex',g=G();const head=M(new T.CylinderGeometry(D*1.6,D*1.6,D*.35,28),v==='hladky'?'steel':'zinc');g.add(head);
-    const sh=M(new T.CylinderGeometry(D*.5,D*.5,L,14),v==='hladky'?'steel':'zinc');sh.position.y=-L/2;g.add(sh);
-    if(v!=='hladky')for(let y=D*2;y<L-D;y+=D*.75){const r=M(new T.TorusGeometry(D*.5,D*.12,6,18),'zinc');r.rotation.x=Math.PI/2;r.position.y=-y;g.add(r)}
-    const tip=M(new T.ConeGeometry(D*.5,D*1.4,14),v==='hladky'?'steel':'zinc');tip.rotation.x=Math.PI;tip.position.y=-L-D*.6;g.add(tip);return g},
-  sponka(d){const W=d.w||12,L=d.l||40,r=.6,g=G();const top=M(new T.BoxGeometry(W,r*2,r*2.4),'zinc');g.add(top);[-1,1].forEach(s=>{const leg=M(new T.BoxGeometry(r*2,L,r*2.4),'zinc');leg.position.set(s*(W/2-r),-L/2,0);g.add(leg)});return g},
-  kolik(d){const D=d.d||12,L=d.l||160,g=G();const c=M(new T.CylinderGeometry(D/2,D/2,L-D*.6,24),'steel');c.position.y=-L/2;g.add(c);const a=M(new T.CylinderGeometry(D*.38,D/2,D*.3,24),'steel');a.position.y=-D*.15;g.add(a);const b=M(new T.CylinderGeometry(D/2,D*.38,D*.3,24),'steel');b.position.y=-L+D*.15;g.add(b);return g},
-  skrutka(d){const D=d.M||12,L=d.l||120,g=G();
-    if(d.v==='vratova'){const h=M(new T.SphereGeometry(D*1.15,28,12,0,Math.PI*2,0,Math.PI/2),'zinc');h.scale.y=.45;g.add(h);const sq=M(new T.BoxGeometry(D,D*.6,D),'zinc');sq.position.y=-D*.3;g.add(sq)}
-    else g.add(hexPrism(D*1.6,D*.65,'zinc'));
-    const sh=M(new T.CylinderGeometry(D*.48,D*.48,L,20),'zinc');sh.position.y=-L/2;g.add(sh);const tl=Math.min(L,D*2.5+6);const th=thread(D*.5,tl,D*.15,'zinc');th.position.y=-L+tl;g.add(th);return g},
-  betvrut(d){const D=d.d||10,L=d.l||100,g=G();g.add(hexPrism(D*1.4,D*.6,'steel'));const w=ring(D*1.1,D*.45,D*.12,'steel');w.position.y=-D*.12;g.add(w);
-    const sh=M(new T.CylinderGeometry(D*.4,D*.4,L,18),'steel');sh.position.y=-L/2;g.add(sh);const th=thread(D*.5,L*.85,D*.9,'steel');th.position.y=-D*.6;g.add(th);return g},
-  matica(d){const D=d.M||12,v=d.v||'hex';
-    if(v==='spoj'){return hexPrism(D*1.6,d.l||D*3,'zinc',D*.5)}
-    if(v==='kup'){const g=G();g.add(hexPrism(D*1.6,D*.8,'zinc',0));const dm=M(new T.SphereGeometry(D*.75,24,12,0,Math.PI*2,0,Math.PI/2),'zinc');dm.position.y=D*.8;g.add(dm);return g}
-    if(v==='samo'){const g=G();g.add(hexPrism(D*1.6,D*.8,'zinc',D*.5));const n=ring(D*.7,D*.5,D*.3,'grey');n.position.y=D*.85;n.material=mat('nyl');g.add(n);const c=M(new T.CylinderGeometry(D*.8,D*.8,D*.3,6),'zinc');c.position.y=D*.95;g.add(c);return g}
-    if(v==='krid'){const g=G();const b=M(new T.CylinderGeometry(D*.75,D*.85,D*.9,24),'zinc');b.position.y=D*.45;g.add(b);[-1,1].forEach(s=>{const w=M(new T.BoxGeometry(D*1.1,D*1.1,D*.22),'zinc');w.position.set(s*D*1.15,D*.75,0);w.rotation.z=s*.35;g.add(w)});return g}
-    return hexPrism(D*1.6,D*.8,'zinc',D*.5)},
+  vrut(d){const D=d.d||8,L=d.l||120,v=d.v||'tanier',m=v==='hex'?'zinc':'yellow',g=G(),tl=Math.min(L*.62,Math.max(L*.45,D*6));
+    if(v==='zapust'){g.add(lathe([[0,0],[D*.98,0],[D*.98,-D*.08],[D*.36,-D*.62],[0,-D*.62]],m,40));for(let i=0;i<8;i++){const r=M(new T.BoxGeometry(D*.06,D*.4,D*.16),m);const a=i/8*Math.PI*2;r.position.set(Math.cos(a)*D*.55,-D*.36,Math.sin(a)*D*.55);r.rotation.y=-a;r.rotation.z=.75;g.add(r)}g.add(torx(D*.36,.02))}
+    else if(v==='hex'){const h=hexPrism(D*1.55,D*.62,m);h.position.y=D*.06;g.add(h);g.add(lathe([[0,0],[D*1.22,0],[D*1.22,-D*.16],[D*.36,-D*.24],[0,-D*.24]],m,40))}
+    else{g.add(lathe([[0,D*.22],[D*.95,D*.18],[D*1.25,D*.06],[D*1.25,-D*.04],[D*.9,-D*.2],[D*.36,-D*.42],[0,-D*.42]],m,48));for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=M(new T.BoxGeometry(D*.5,D*.08,D*.08),m);r.position.set(Math.cos(a)*D*.75,-D*.2,Math.sin(a)*D*.75);r.rotation.y=-a;g.add(r)}g.add(torx(D*.42,D*.225))}
+    const sl=L-tl;const sh=M(new T.CylinderGeometry(D*.36,D*.36,sl,20),m);sh.position.y=-sl/2;g.add(sh);
+    const th=TH(D*.3,D*.2,tl,D*.55,m,{tip:D*1.3,saw:true,run:D*.6});th.position.y=-sl;g.add(th);return g},
+  vgz(d){const D=d.D||d.d||7,L=d.l||180,g=G();g.add(lathe([[0,0],[D*.62,0],[D*.64,-D*.08],[D*.58,-D*.95],[D*.36,-D*1.05],[0,-D*1.05]],'zinc',36));g.add(torx(D*.36,.02));
+    const th=TH(D*.33,D*.17,L-D*1.05,D*.6,'zinc',{tip:D*1.4,saw:true,run:D*.5});th.position.y=-D*1.05;g.add(th);return g},
+  klinec(d){const D=d.d||4,L=d.l||40,v=d.v||'konvex',m=v==='hladky'?'steel':'bright',g=G();g.add(lathe([[0,D*.3],[D*1.05,D*.3],[D*1.18,D*.18],[D*1.18,0],[D*.7,-D*.05],[D*.5,-D*.4],[0,-D*.4]],m,40));
+    const pts=[[0,-D*.4],[D*.5,-D*.4]];const r0=D*.5,ring0=v==='hladky'?L:D*3;pts.push([r0,-ring0]);
+    if(v!=='hladky'){for(let y=ring0;y<L-D*1.8;y+=D*.42){pts.push([r0*.8,-(y+.01)],[r0*1.1,-(y+D*.4)],[r0*.8,-(y+D*.41)])}}
+    pts.push([r0,-(L-D*1.6)],[D*.06,-L],[0,-L]);g.add(lathe(pts,m,22));return g},
+  sponka(d){const W=d.w||12,L=d.l||40,r=.55,g=G();const top=M(new T.CylinderGeometry(r,r,W-r*2,10),'zinc');top.rotation.z=Math.PI/2;g.add(top);
+    [-1,1].forEach(s=>{const e=M(new T.SphereGeometry(r,10,8),'zinc');e.position.x=s*(W/2-r);g.add(e);const leg=M(new T.CylinderGeometry(r,r,L-2.2,10),'zinc');leg.position.set(s*(W/2-r),-(L-2.2)/2,0);g.add(leg);
+      const tp=M(new T.ConeGeometry(r,2.2,4),'zinc');tp.rotation.x=Math.PI;tp.rotation.y=Math.PI/4;tp.position.set(s*(W/2-r),-L+1.1,0);tp.scale.x=.55;g.add(tp)});
+    g.rotation.y=.5;return g},
+  kolik(d){const D=d.d||12,L=d.l||160,c=D*.12;return lathe([[0,0],[D/2-c,0],[D/2,-c],[D/2,-L+c],[D/2-c,-L],[0,-L]],'bright',36)},
+  skrutka(d){const D=d.M||12,L=d.l||120,g=G(),p=D<=8?D*.16:D*.145;
+    if(d.v==='vratova'){g.add(lathe([[0,D*.55],[D*.6,D*.5],[D*1.0,D*.3],[D*1.18,0],[0,0]],'zinc',40));const sq=M(new T.BoxGeometry(D,D*.62,D),'zinc');sq.position.y=-D*.31;g.add(sq)}
+    else{const h=hexPrism(D*1.6,D*.65,'zinc');g.add(h);const c=M(new T.CylinderGeometry(D*.76,D*.76,D*.04,6),'zinc');c.position.y=D*.66;c.rotation.y=Math.PI/6;g.add(c)}
+    const tl=Math.min(L,D*2+6+(L>125?6:0)),sl=L-tl,y0=d.v==='vratova'?-D*.62:0;if(sl>0){const sh=M(new T.CylinderGeometry(D*.5,D*.5,sl,24),'zinc');sh.position.y=y0-sl/2;g.add(sh)}
+    const th=TH(D*.43,D*.08,tl,p,'zinc',{seg:32});th.position.y=y0-sl;g.add(th);const ch=M(new T.CylinderGeometry(D*.43,D*.36,D*.08,24),'zinc');ch.position.y=y0-L-D*.04;g.add(ch);return g},
+  betvrut(d){const D=d.d||10,L=d.l||100,g=G();const h=hexPrism(D*1.35,D*.55,'bluez');h.position.y=D*.08;g.add(h);g.add(lathe([[0,0],[D*1.12,0],[D*1.12,-D*.12],[D*.4,-D*.2],[0,-D*.2]],'bluez',40));
+    const th=TH(D*.38,D*.16,L-D*.2,D*1.0,'bluez',{tip:D*.9,saw:true,seg:24});th.position.y=-D*.2;g.add(th);const th2=TH(D*.38,D*.06,L-D*.6,D*1.0,'bluez',{seg:24});th2.position.y=-D*.7;th2.rotation.y=Math.PI;g.add(th2);return g},
+  matica(d){const D=d.M||12,v=d.v||'hex',ch=o=>{const c=M(new T.CylinderGeometry(D*.81,D*.81,D*.02,6),'zinc');c.rotation.y=Math.PI/6;return c};
+    const inner=(h,y)=>{const t=TH(D*.43,D*.07,h,D*.15,'steel',{seg:24});t.material=new T.MeshStandardMaterial({color:0x8f969d,metalness:.9,roughness:.4,side:T.BackSide});t.position.y=y+h;return t};
+    if(v==='spoj'){const g=G(),H=d.l||D*3;g.add(hexPrism(D*1.6,H,'zinc',D*.5));g.add(inner(H,0));return g}
+    if(v==='kup'){const g=G();g.add(hexPrism(D*1.6,D*.8,'zinc',0));g.add(lathe([[0,D*1.45],[D*.38,D*1.4],[D*.66,D*1.18],[D*.76,D*.9],[D*.76,D*.8],[0,D*.8]],'zinc',36));return g}
+    if(v==='samo'){const g=G();g.add(hexPrism(D*1.6,D*.82,'zinc',D*.5));g.add(lathe([[D*.5,D*.82],[D*.78,D*.82],[D*.78,D*1.22],[D*.7,D*1.3],[D*.5,D*1.3]],'zinc',36));const n=ring(D*.66,D*.44,D*.26,'nyl');n.position.y=D*1.02;g.add(n);g.add(inner(D*.82,0));return g}
+    if(v==='krid'){const g=G();g.add(lathe([[D*.45,0],[D*.95,0],[D*.95,D*.12],[D*.62,D*.9],[D*.45,D*.9]],'zinc',36));
+      [-1,1].forEach(s=>{const sh=new T.Shape();sh.moveTo(0,0);sh.bezierCurveTo(D*.7,D*.1,D*1.35,D*.5,D*1.3,D*1.25);sh.bezierCurveTo(D*1.25,D*1.6,D*.75,D*1.5,D*.55,D*1.05);sh.lineTo(0,D*.6);sh.closePath();
+        const w=M(new T.ExtrudeGeometry(sh,{depth:D*.18,bevelEnabled:true,bevelSize:D*.04,bevelThickness:D*.04,bevelSegments:2,curveSegments:16}),'zinc');w.position.set(s*D*.5,D*.05,-D*.09);if(s<0){w.scale.x=-1}g.add(w)});return g}
+    const g=G();g.add(hexPrism(D*1.6,D*.8,'zinc',D*.5));g.add(inner(D*.8,0));return g},
   podlozka(d){const D=d.M||12,v=d.v||(d.big?'big':'');
     if(v==='stv'){const s=D*3.4;const g=plate(s,s,D*.35,[[0,0,D*.55]],'zinc');g.rotation.x=-Math.PI/2;return g}
-    if(v==='per'){const g=G();const t=M(new T.TorusGeometry(D*.7,D*.14,8,40,Math.PI*1.92),'black');t.rotation.x=Math.PI/2;g.add(t);return g}
+    if(v==='per'){const ro=D*.88,ri=D*.52,t=D*.22,seg=64,P=[],I=[],gap=.12,rise=t*1.1;for(let i=0;i<=seg;i++){const a=gap+i/seg*(Math.PI*2-2*gap),y=i/seg*rise;[[ri,0],[ro,0],[ro,t],[ri,t]].forEach(([r,h])=>P.push(Math.cos(a)*r,y+h,Math.sin(a)*r))}
+      for(let i=0;i<seg;i++)for(let k=0;k<4;k++){const a=i*4+k,b=i*4+(k+1)%4,c=a+4,dd=b+4;I.push(a,c,b,b,c,dd)}const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(P,3));gg.setIndex(I);gg.computeVertexNormals();
+      const m=M(gg,'zinc');m.material=new T.MeshStandardMaterial({color:0xc3c9cf,metalness:.85,roughness:.32,side:T.DoubleSide});return m}
     return ring(v==='big'?D*1.5:D,D*.54,v==='big'?D*.25:D*.17,'zinc')},
   bulldog(d){const D=d.d||62,g=G();const r=ring(D/2,D*.2,1.2,'zinc');g.add(r);for(let i=0;i<16;i++){const a=i/16*Math.PI*2;const t=M(new T.ConeGeometry(D*.045,D*.14,4),'zinc');t.position.set(Math.cos(a)*D*.44,(i%2?1:-1)*D*.07,Math.sin(a)*D*.44);if(i%2===0)t.rotation.x=Math.PI;g.add(t)}return g},
-  styc(d){const w=d.w||76,l=d.l||152,g=G();g.rotation.x=-.75;const p=plate(w,l,1.5,[],'zinc');p.rotation.x=-Math.PI/2;g.add(p);for(let x=-w/2+6;x<w/2-3;x+=9)for(let y=-l/2+6;y<l/2-3;y+=11){const t=M(new T.BoxGeometry(1.2,7,3),'zinc');t.position.set(x,-3.5,y);g.add(t)}return g},
-  skoba(d){const L=d.l||200,D=d.d||10,g=G();const top=M(new T.CylinderGeometry(D/2,D/2,L,16),'steel');top.rotation.z=Math.PI/2;g.add(top);[-1,1].forEach(s=>{const leg=M(new T.ConeGeometry(D/2,D*6,16),'steel');leg.rotation.x=Math.PI;leg.position.set(s*L/2,-D*3,0);g.add(leg)});return g},
-  kotva(d){const D=d.M||12,L=d.l||180,g=G();const rod=M(new T.CylinderGeometry(D*.48,D*.48,L,20),d.chem?'yellow':'zinc');rod.position.y=-L/2;g.add(rod);
-    const th=thread(D*.5,L*(d.chem?.95:.45),D*.15,d.chem?'yellow':'zinc');th.position.y=-D*.4;g.add(th);
+  styc(d){const w=d.w||76,l=d.l||152,t=1.2,g=G();const H=[];const tp=[];for(let x=-w/2+7;x<=w/2-6;x+=9.5)for(let y=-l/2+8;y<=l/2-8;y+=13){H.push([x,y]);tp.push([x,y])}
+    const s=new T.Shape();s.moveTo(-w/2,-l/2);s.lineTo(w/2,-l/2);s.lineTo(w/2,l/2);s.lineTo(-w/2,l/2);s.closePath();H.forEach(([x,y])=>{const p=new T.Path();p.moveTo(x-.7,y-5.5);p.lineTo(x+.7,y-5.5);p.lineTo(x+.7,y+5.5);p.lineTo(x-.7,y+5.5);p.closePath();s.holes.push(p)});
+    const pg=new T.ExtrudeGeometry(s,{depth:t,bevelEnabled:false});const pl=M(pg,'zinc');g.add(pl);
+    tp.forEach(([x,y])=>[-1,1].forEach(k=>{const ts=new T.Shape();ts.moveTo(-.7,0);ts.lineTo(.7,0);ts.lineTo(.2,7);ts.lineTo(-.2,7);ts.closePath();const tg=new T.ExtrudeGeometry(ts,{depth:t*.9,bevelEnabled:false});const m=M(tg,'zinc');m.rotation.x=Math.PI/2;m.position.set(x+(k>0?1.6:-1.6),y+k*5.2,t);g.add(m)}));
+    g.rotation.x=-Math.PI/2.4;g.rotation.z=.35;return g},
+  skoba(d){const L=d.l||200,D=d.d||10,a=D*.5,g=G(),leg=D*7;const top=M(new T.BoxGeometry(L-D,a*2,a*2),'black');top.material=mat('steel');g.add(top);
+    [-1,1].forEach(s=>{const k=M(new T.BoxGeometry(a*2,a*2,a*2),'steel');k.position.x=s*(L/2-D/2);g.add(k);const lg=G();const b=M(new T.BoxGeometry(a*2,leg-D*2,a*2),'steel');b.position.y=-(leg-D*2)/2;lg.add(b);
+      const tp=M(new T.ConeGeometry(a*1.41,D*2,4),'steel');tp.rotation.x=Math.PI;tp.rotation.y=Math.PI/4;tp.position.y=-leg+D;lg.add(tp);lg.position.set(s*(L/2-D/2),-a,0);if(s>0)lg.rotation.y=Math.PI/2;g.add(lg)});return g},
+  kotva(d){const D=d.M||12,L=d.l||180,g=G();const mm=d.chem?'yellow':'zinc',tl=L*(d.chem?.97:.5);const th=TH(D*.43,D*.07,tl,D*.15,mm,{seg:28});g.add(th);if(L-tl>0){const rod=M(new T.CylinderGeometry(D*.47,D*.47,L-tl,20),mm);rod.position.y=-tl-(L-tl)/2;g.add(rod)}
     if(!d.chem){const sl=M(new T.CylinderGeometry(D*.58,D*.58,D*1.6,20),'steel');sl.position.y=-L+D*1.4;g.add(sl);const cone=M(new T.CylinderGeometry(D*.5,D*.62,D*.6,20),'steel');cone.position.y=-L+D*.3;g.add(cone)}
     else{const tip=M(new T.ConeGeometry(D*.48,D,20),'yellow');tip.rotation.x=Math.PI;tip.position.y=-L-D*.4;g.add(tip)}
     const w=ring(D*1.1,D*.54,D*.18,'zinc');w.position.y=-D*1.0;g.add(w);const n=hexPrism(D*1.6,D*.8,'zinc',D*.5);n.position.y=-D*.82;g.add(n);return g},
-  tyc(d){const D=d.M||12,L=320,g=G();const rod=M(new T.CylinderGeometry(D*.48,D*.48,L,20),'zinc');rod.position.y=-L/2;g.add(rod);const th=thread(D*.5,L,D*.17,'zinc');g.add(th);return g},
+  tyc(d){const D=d.M||12,L=320;return TH(D*.43,D*.07,L,D*.15,'zinc',{seg:28})},
   hmozd(d){const D=d.M||d.d||12,L=d.l||100,g=G();
-    if(d.v==='plast'){const b=M(new T.CylinderGeometry(D*.5,D*.42,L,20),'plast');b.position.y=-L/2;g.add(b);for(let y=L*.25;y<L*.9;y+=D*.6){const r=M(new T.TorusGeometry(D*.5,D*.07,6,20),'plast');r.rotation.x=Math.PI/2;r.position.y=-y;g.add(r)}const c=M(new T.CylinderGeometry(D*.9,D*.9,D*.15,24),'plast');g.add(c);return g}
-    const sl=M(new T.CylinderGeometry(D*.7,D*.6,L*.6,24,1,true),'brass');sl.position.y=-L*.3;g.add(sl);
-    for(let i=0;i<4;i++){const c=M(new T.BoxGeometry(D*.18,L*.3,D*1.5),'black');c.position.y=-L*.45;c.rotation.y=i*Math.PI/4;g.add(c)}const h=hexPrism(D*1.5,D*.5,'zinc',0);h.position.y=D*.1;g.add(h);return g},
+    if(d.v==='plast'){const pts=[[0,D*.1],[D*.95,D*.1],[D*.95,0],[D*.5,0]];for(let y=D*.6;y<L-D;y+=D*.55)pts.push([D*.5,-y],[D*.62,-(y+D*.35)],[D*.46,-(y+D*.38)]);pts.push([D*.4,-L],[0,-L]);g.add(lathe(pts,'plast',24));
+      [0,1].forEach(i=>{const sl=M(new T.BoxGeometry(D*1.26,L*.5,D*.05),'grey');sl.position.y=-L*.6;sl.rotation.y=i*Math.PI/2;g.add(sl)});return g}
+    const sl=lathe([[D*.5,0],[D*.62,0],[D*.62,-L*.62],[D*.5,-L*.62]],'zinc',32);g.add(sl);[0,1,2].forEach(i=>{const c=M(new T.BoxGeometry(D*.12,L*.32,D*1.3),'blk');c.position.y=-L*.46;c.rotation.y=i*Math.PI/3;g.add(c)});
+    const cone=lathe([[0,-L*.62],[D*.5,-L*.62],[D*.62,-L],[0,-L]],'steel',32);g.add(cone);const w=ring(D*1.0,D*.5,D*.12,'zinc');w.position.y=D*.02;g.add(w);
+    const n=hexPrism(D*1.5,D*.55,'zinc',0);n.position.y=D*.16;g.add(n);const bolt=M(new T.CylinderGeometry(D*.4,D*.4,D*.4,20),'zinc');bolt.position.y=D*.9;g.add(bolt);return g},
   uholnik(d){const a=d.a||70,b=d.b||70,w=d.w||55,t=d.t||2,g=G();const H1=grid(w,a,10,2.6,8).filter(([x,y])=>y>-a/2+10);const H2=grid(w,b,10,2.6,8).filter(([x,y])=>y>-b/2+10);
     const p1=plate(w,a,t,H1);p1.position.set(0,a/2,0);g.add(p1);const p2=plate(w,b,t,H2);p2.rotation.x=-Math.PI/2;p2.position.set(0,0,b/2);g.add(p2);
     const ribs=d.rib?3:1;for(let i=0;i<ribs;i++){const s=new T.Shape();s.moveTo(0,0);s.lineTo(14,0);s.lineTo(0,14);s.closePath();const rg=new T.ExtrudeGeometry(s,{depth:t*1.5,bevelEnabled:false});rg.rotateY(-Math.PI/2);const r=M(rg,'zinc');r.position.set((i-(ribs-1)/2)*w*.3+t*.75,t/2,t/2);g.add(r)}
@@ -76,14 +102,21 @@ const SH={
       const skip=(d.side==='l'&&sx>0)||(d.side==='r'&&sx<0);if(fl&&!skip){const f=plate(fl,h,t,grid(fl-8,h-16,12,2.6,7));f.position.set(sx*(b/2+t+fl/2),h/2,-dep/2);g.add(f)}
       if(d.inner){const f=plate(30,h,t,grid(22,h-16,12,2.6,7));f.position.set(sx*(b/2-15),h/2,-dep/2);g.add(f)}});
     g.position.y=-h/2;return g},
-  pas(d){const l=d.l||300,w=d.w||40,t=d.t||2;const p=plate(w,l,t,grid(w-10,l-10,10,2.5,5));return p},
+  pas(d){const l=d.l||300,w=d.w||40,t=d.t||2,g=G();const turns=4.2,r0=w*.55,seg=Math.round(turns*48),P=[],I=[],U=[];
+    for(let i=0;i<=seg;i++){const a=i/48*Math.PI*2,r=r0+i/seg*turns*t*2.2;[[0],[1]].forEach(([k])=>{P.push(Math.cos(a)*r,(k-.5)*w,Math.sin(a)*r)})}
+    for(let i=0;i<seg;i++){const a=i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(P,3));gg.setIndex(I);gg.computeVertexNormals();
+    const roll=M(gg,'zinc');roll.material=new T.MeshStandardMaterial({color:0xc3c9cf,metalness:.85,roughness:.32,side:T.DoubleSide});g.add(roll);
+    const tail=plate(w,l*.35,t,grid(w-10,l*.35-10,10,2.5,5));const re=r0+turns*t*2.2;tail.rotation.set(0,0,Math.PI/2);tail.rotation.x=Math.PI/2;tail.position.set(re,0,l*.175);tail.rotation.set(Math.PI/2,0,Math.PI/2);g.add(tail);return g},
   spojka(d){const l=d.l||170,w=d.w||32,t=d.t||2,g=G();const a=plate(w,l/2,t,grid(w-10,l/2-8,10,2.4,6));a.position.y=l/4;g.add(a);const b=plate(w,l/2,t,grid(w-10,l/2-8,10,2.4,6));b.rotation.y=Math.PI/2;b.position.y=-l/4;g.add(b);return g},
   patka(d){const B=d.b||140,g=G();const base=plate(B+40,B+40,6,[[-B/2,-B/2,7],[B/2,-B/2,7],[-B/2,B/2,7],[B/2,B/2,7]],'steel');base.rotation.x=-Math.PI/2;g.add(base);
     const tube=M(new T.CylinderGeometry(14,14,90,24),'steel');tube.position.y=45;g.add(tube);[-1,1].forEach(s=>{const f=plate(B*.7,120,5,[[0,20,6],[0,-20,6]],'steel');f.rotation.y=Math.PI/2;f.position.set(s*(B*.32),150,0);g.add(f)});
     const top=plate(B*.7,B*.7,6,[],'steel');top.rotation.x=-Math.PI/2;top.position.y=90;g.add(top);g.position.y=-100;return g},
   hranol(d){const b=d.b||60,h=d.h||160;const g=new T.BoxGeometry(b,h,600);return M(g,'wood')},
-  kartusa(){const g=G();const c=M(new T.CylinderGeometry(25,25,200,28),'grey');g.add(c);const n=M(new T.ConeGeometry(8,80,18),'grey');n.position.y=140;g.add(n);const lb=M(new T.CylinderGeometry(25.5,25.5,90,28,1,true),'red');lb.position.y=-10;g.add(lb);return g},
-  plyn(){const g=G();const c=M(new T.CylinderGeometry(28,28,120,28),'red');g.add(c);const tp=M(new T.CylinderGeometry(14,28,22,28),'grey');tp.position.y=71;g.add(tp);return g}
+  kartusa(){const g=G();g.add(lathe([[0,-100],[24,-100],[25,-96],[25,96],[24,100],[10,100],[10,106],[0,106]],'grey',40));
+    const lb=M(new T.CylinderGeometry(25.4,25.4,120,40,1,true),'red');lb.position.y=-5;g.add(lb);const n=lathe([[0,190],[2.5,190],[9,112],[11,106],[0,106]],'plast',24);g.add(n);
+    const pl=M(new T.CylinderGeometry(22,22,4,32),'blk');pl.position.y=-98;g.add(pl);return g},
+  plyn(){const g=G();g.add(lathe([[0,-80],[15.5,-80],[16.5,-76],[16.5,70],[13,78],[6,80],[0,80]],'gascan',40));const lb=M(new T.CylinderGeometry(16.7,16.7,70,40,1,true),'zinc');lb.position.y=-15;g.add(lb);
+    g.add(lathe([[0,96],[3,96],[3,88],[7,86],[7,80],[0,80]],'blk',24));return g}
 };
 const SLIM=['vrut','vgz','klinec','skrutka','kotva','tyc','betvrut','kolik'];
 function build(it,lay){const f=SH[(it||{}).sh];if(!f)return null;const o=f({...(it.d||{}),kind:it.n});if(lay!==false&&SLIM.includes(it.sh)){const w=G();o.rotation.z=lay==='ico'?-Math.PI/4.2:-Math.PI/2.7;w.add(o);return w}return o}

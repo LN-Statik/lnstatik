@@ -66,7 +66,31 @@ const FL={d:['Priemer Ø','mm'],l:['Dĺžka','mm'],M:['Závit M',''],w:['Šírka
 // kľúč ikony pre položku katalógu
 function icoKey(x){const d=x.d||{},sh=x.sh;if(!sh)return '';const v=d.v||(sh==='podlozka'&&d.big?'big':sh==='kotva'&&d.chem?'chem':sh==='uholnik'&&d.rib?'rib':sh==='strmen'&&d.inner?'in':'');
   const k=sh==='vrut'?'vrut-'+(v||'tanier'):sh==='klinec'?'klinec-'+(v||'konvex'):v?sh+'-'+v:sh;return LIB.some(t=>t[1]===k)?k:sh}
-const icoImg=(x,cls='')=>{const k=icoKey(x);return k?`<img class="sk-ico ${cls}" src="vendor/sklad-ico/${k}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="sk-ico ${cls}"></span>`};
+// ikona reziva podľa prierezu (b×h) a druhu – izometrický hranol s letokruhmi na čele
+let RZN=0;
+function rezIco(b,h,gr,cls){b=+b||60;h=+h||160;gr=String(gr||'C24');const id='rz'+(++RZN),bsh=/GL/i.test(gr),lat=Math.max(b,h)<=60&&Math.min(b,h)<=50,dos=Math.min(b,h)<=30&&Math.max(b,h)>=90;
+  const dx=.8,dy=-.46,W=60,H=60;if(dos&&h<b){}else if(dos){const t=b;b=h;h=t}const mx=Math.max(b,h),s=(9+27*Math.pow(Math.min(mx,400)/400,.6))/mx;let w=b*s,hh=h*s;
+  const L=Math.min((W-4-w)/dx,(H-4-hh)/-dy);const x0=(W-(w+L*dx))/2,y0=(H-(hh-L*dy))/2-L*dy;
+  const P=a=>a.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ');
+  const A=[x0,y0],B=[x0+w,y0],C=[x0+w,y0+hh],D=[x0,y0+hh],o=p=>[p[0]+L*dx,p[1]+L*dy];
+  const pal=bsh?{e:'#D9B47A',t:'#F1DCAE',s:'#E3C58E',r:'#B88A4E',g:'#C9A46A'}:gr==='S10'?{e:'#CFA567',t:'#E9CF9C',s:'#DAB97F',r:'#A97B42',g:'#BE9A61'}:{e:'#DDB677',t:'#F3DFB2',s:'#E6C891',r:'#B98B4C',g:'#CDA86E'};
+  let g='';
+  // letokruhy na čele: KVH – dreň mimo prierezu (rezivo z väčšej guľatiny); BSH – každá lamela má vlastné oblúky
+  let rings='';const cx=x0+w*.5,cy=y0+hh*1.35;
+  if(bsh){const n=Math.max(3,Math.round(h/40)),lh=hh/n;for(let i=0;i<n;i++){const yy=y0+i*lh,ccx=x0+w*(i%2?.3:.7),ccy=yy+lh*1.9;for(let k=1;k<4;k++)rings+=`<circle cx="${ccx.toFixed(1)}" cy="${ccy.toFixed(1)}" r="${(lh*.7+k*lh*.45).toFixed(1)}"/>`;if(i)g+=`<line x1="${x0}" y1="${yy.toFixed(2)}" x2="${x0+w}" y2="${yy.toFixed(2)}" stroke="#8D6534" stroke-width=".6"/><line x1="${(x0+w).toFixed(2)}" y1="${yy.toFixed(2)}" x2="${(x0+w+L*dx).toFixed(2)}" y2="${(yy+L*dy).toFixed(2)}" stroke="#A9814A" stroke-width=".45"/>`}}
+  else{const R=Math.hypot(w,hh)*1.6;for(let k=1;k<14;k++)rings+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(hh*.4+k*R/13).toFixed(1)}"/>`}
+  // vlákna na hornej a bočnej ploche
+  let fib='';const nf=lat?3:6;for(let i=1;i<nf;i++){const t=i/nf,q=[x0+w*t,y0],u=[x0+w,y0+hh*t];
+    fib+=`<path d="M${q[0].toFixed(1)},${q[1].toFixed(1)} q${(L*dx*.5).toFixed(1)},${(L*dy*.5+((i%2)?.6:-.6)).toFixed(1)} ${(L*dx).toFixed(1)},${(L*dy).toFixed(1)}" stroke="${pal.g}" stroke-width=".5" fill="none" opacity=".75"/>`;
+    if(!bsh)fib+=`<path d="M${u[0].toFixed(1)},${u[1].toFixed(1)} q${(L*dx*.5).toFixed(1)},${(L*dy*.5+((i%2)?-.7:.7)).toFixed(1)} ${(L*dx).toFixed(1)},${(L*dy).toFixed(1)}" stroke="${pal.g}" stroke-width=".5" fill="none" opacity=".6"/>`}
+  // KVH: zubový spoj (finger joint) na bočnej ploche; hrča na hornej
+  let fj='';if(!bsh&&!lat&&!dos){const t=.55,p0=[x0+w+L*dx*t,y0+L*dy*t],n=5,st=hh/n;let d=`M${p0[0].toFixed(1)},${p0[1].toFixed(1)}`;for(let i=0;i<n;i++)d+=` l${(i%2?-1.6:1.6)},${st.toFixed(2)}`;fj=`<path d="${d}" stroke="#A9814A" stroke-width=".4" fill="none" opacity=".7"/>`}
+  const kn=!bsh&&!lat?`<ellipse cx="${(x0+w*.45+L*dx*.3).toFixed(1)}" cy="${(y0+L*dy*.3).toFixed(1)}" rx="1.6" ry=".8" fill="#A57A43" opacity=".7"/>`:'';
+  return `<svg class="sk-ico ${cls||''}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><clipPath id="${id}"><polygon points="${P([A,B,C,D])}"/></clipPath><linearGradient id="${id}t" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${pal.t}"/><stop offset="1" stop-color="#FAF0D7"/></linearGradient></defs>
+<polygon points="${P([A,B,o(B),o(A)])}" fill="url(#${id}t)"/><polygon points="${P([B,C,o(C),o(B)])}" fill="${pal.s}"/>${fib}${fj}${kn}
+<polygon points="${P([A,B,C,D])}" fill="${pal.e}"/><g clip-path="url(#${id})" fill="none" stroke="${pal.r}" stroke-width=".5" opacity="${bsh?.5:.8}">${rings}</g>${g}
+<polygon points="${P([A,B,o(B),o(A)])}" fill="none" stroke="#9A7445" stroke-width=".5" stroke-linejoin="round"/><polygon points="${P([B,C,o(C),o(B)])}" fill="none" stroke="#9A7445" stroke-width=".5" stroke-linejoin="round"/><polygon points="${P([A,B,C,D])}" fill="none" stroke="#7E5A2E" stroke-width=".6" stroke-linejoin="round"/></svg>`}
+const icoImg=(x,cls='')=>{if(x.sh==='hranol'&&x.d&&x.d.b&&x.d.h)return rezIco(x.d.b,x.d.h,x.d.gr,cls);const k=icoKey(x);return k?`<img class="sk-ico ${cls}" src="vendor/sklad-ico/${k}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="sk-ico ${cls}"></span>`};
 
 // ---------- predvolený katalóg (zo spoločného Excelu SP + rezivo) ----------
 function seed(){const L=[];let n={};const add=(cat,pre,o)=>{n[pre]=(n[pre]||0)+1;L.push({c:pre+'-'+String(n[pre]).padStart(3,'0'),cat,u:'ks',...o})};
