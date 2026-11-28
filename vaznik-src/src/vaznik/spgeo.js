@@ -1,0 +1,95 @@
+// ================================================================== SPOJE – 3D tvar kusov a typy spojov z kusov (recept s presnou polohou)
+// Kus v ráme kusu: počiatok = bod na ploche (hlava skrutky, ohyb uhoľníka), D = os do dreva, R = smer na ploche, W = R × D.
+// TYP SPOJA s kusmi: pc = [{pr, p [x y z] mm, rf [rx ry rz] väzba na rozmery miesta, d, r, acc [{pr, n}], kl}] v ráme miesta spoja (X k hostiteľovi / pozdĺž väzníka, Y naprieč, Z hore):
+//   rx 'h+' / 'h-' = ± polovica šírky hostiteľa (pomúrnica…), ry 'w+' / 'w-' = ± polovica hrúbky väzníka, rz 'b' = výška dolného pásu → typ sedí aj na hrubší väzník / iný pás.
+// Typy z katalógu bez pc dostanú kusy rozložené automaticky (autoPc) – po úprave v 3D sa uložia s presnou polohou.
+import * as THREE from 'three';
+import {hwHoles} from '../krov/krovhw.js';
+
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const ACC_KINDS = new Set(['pod', 'mat', 'plat', 'chem']);      // doplnky – nie samostatný kus (k tyči, kotve, skrutke)
+export const ROD_KINDS = new Set(['tht', 'skr', 'klin', 'kotva', 'tyc', 'hmoz']);
+
+// ------------------------------------------------------------------ tvar kusu (mm) + doplnky (podložky, matice, platne) pri hlave + klince uhoľníka
+export function pieceShape(pr, o = {}, L = null) {
+  const out = [], k = pr.k, d = pr.d || 6, l = pr.l || 100;
+  const cyl = (r, z0, z1, seg = 12) => { const g = new THREE.CylinderGeometry(r, r, Math.max(0.3, z1 - z0), seg); g.rotateX(Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2); return g; };
+  const bx = (x0, x1, y0, y1, z0, z1) => { const g = new THREE.BoxGeometry(Math.max(0.3, x1 - x0), Math.max(0.3, y1 - y0), Math.max(0.3, z1 - z0)); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return g; };
+  let z = 0;      // hlava / vrch nad plochou (-z = von)
+  const accs = (o.acc || []).map(a => ({a, p: L && L.pr[a.pr]})).filter(x => x.p);
+  if (ROD_KINDS.has(k)) {
+    // doplnky na hlave: platňa, podložka, matica (v poradí od plochy)
+    accs.forEach(({a, p}) => { for (let i = 0; i < Math.max(1, Math.min(4, a.n || 1)); i++) { if (p.k === 'plat') { const w = p.w || 100, h = p.h || w, t = p.t || 8; out.push({g: bx(-w / 2, w / 2, -h / 2, h / 2, z - t, z), m: 'steel'}); z -= t; }
+      else if (p.k === 'pod') { const t = Math.max(2, (p.d || d) * 0.25); out.push({g: cyl((p.w || d * 3) / 2, z - t, z, 18), m: 'zinc'}); z -= t; }
+      else if (p.k === 'mat') { const t = (p.d || d) * 0.8; out.push({g: cyl((p.d || d) * 0.92, z - t, z, 6), m: 'steel'}); z -= t; } } });
+    if (k === 'tht') { out.push({g: cyl(d / 2, 0, l - 1), m: 'steel'}); out.push({g: cyl(d * 0.35, l - 1, l, 6), m: 'steel'}); out.push({g: cyl(d * 1.25, z - 2.2, z, 18), m: 'steel'}); }
+    else if (k === 'klin') { out.push({g: cyl(d / 2, 0, l), m: 'steel'}); out.push({g: cyl(d * 1.15, z - 1.2, z, 12), m: 'steel'}); }
+    else if (k === 'skr') { out.push({g: cyl(d / 2, z, l), m: 'steel'}); out.push({g: cyl(d * 0.95, z - d * 0.65, z, 6), m: 'steel'}); }
+    else { const ll = k === 'tyc' ? Math.min(l, 400) : l, over = k === 'hmoz' ? 0 : d * 0.6; out.push({g: cyl(d / 2, z - over, ll), m: 'steel'}); if (k === 'kotva' && !accs.some(x => x.p.k === 'mat')) out.push({g: cyl(d * 0.92, z - d * 0.8, z, 6), m: 'steel'}); }
+  }
+  else if (k === 'uhol' || k === 'spojka') { const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, t = pr.t || 2;
+    out.push({g: bx(-w / 2, w / 2, 0, a, -t, 0), m: 'zinc'}); out.push({g: bx(-w / 2, w / 2, 0, t, -b, 0), m: 'zinc'});
+    // klince v otvoroch: rameno na ploche (do dreva po D), rameno na podklade (do podkladu proti R)
+    const kl = o.kl != null ? o.kl : (k === 'uhol' ? 4 : 4), np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
+    if (kl > 0) { const H1 = hwHoles(w, a, 15, k === 'uhol' && Math.abs(a - 70) < 1 ? {a: 70, holes: [[-15, 64, 5], [15, 64, 5], [-20, 46, 5], [20, 46, 5], [-10, 37.5, 5], [10, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]]} : null).filter(h => h[2] <= 6);
+      const pick = (H, n) => H.slice().sort((p, q) => p[1] - q[1]).filter((_, i, A) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n);
+      pick(H1, kl).forEach(([x, y]) => { out.push({g: cyl(np.d / 2, 0, np.l, 8).translate(x, y, 0), m: 'nail'}); out.push({g: cyl(np.d * 1.1, -t - 1, -t, 8).translate(x, y, 0), m: 'nail'}); });
+      pick(H1, kl).forEach(([x, y]) => { const g = cyl(np.d / 2, 0, np.l, 8); g.rotateX(Math.PI / 2); g.translate(x, -0.01, -Math.min(b - 6, y)); out.push({g, m: 'nail'}); }); } }
+  else if (k === 'pas') { const w = pr.w || 40, t = pr.t || 2; out.push({g: bx(-w / 2, w / 2, 0, o.len || l, -t, 0), m: 'zinc'}); }
+  else if (k === 'strm') { const w = pr.w || 50, h = pr.h || 135, t = pr.t || 2; out.push({g: bx(-w / 2 - t, -w / 2, 0, h, -60, 0), m: 'zinc'}); out.push({g: bx(w / 2, w / 2 + t, 0, h, -60, 0), m: 'zinc'}); out.push({g: bx(-w / 2 - t, w / 2 + t, -t, 0, -60, 0), m: 'zinc'}); }
+  else if (k === 'patka') { const w = pr.w || 140, t = pr.t || 4; out.push({g: bx(-w / 2, w / 2, -w / 2, w / 2, -t, 0), m: 'steel'}); out.push({g: cyl(10, 0, pr.h || 150, 12), m: 'steel'}); }
+  else if (k === 'plat') { const w = pr.w || 100, h = pr.h || w, t = pr.t || 8; out.push({g: bx(-w / 2, w / 2, -h / 2, h / 2, -t, 0), m: 'steel'}); }
+  else out.push({g: bx(-5, 5, -5, 5, -5, 0), m: 'zinc'});
+  return out;
+}
+// tvar → svet (m): bod P (mm), D, R
+export function placeShape(shape, P, D, R) { D = norm(D); R = norm(R); const W = cross(R, D);      // pravotočivá sústava (W, R, D) – inak sú steny otočené dnu a kus nie je vidno
+  const M = new THREE.Matrix4().makeBasis(new THREE.Vector3(...W), new THREE.Vector3(...R), new THREE.Vector3(...D)); M.setPosition(P[0], P[1], P[2]); const S = new THREE.Matrix4().makeScale(0.001, 0.001, 0.001).multiply(M);
+  shape.forEach(o => o.g.applyMatrix4(S)); return shape; }
+
+// ------------------------------------------------------------------ rám miesta spoja
+const base = (rf, c, i) => rf === 'h+' ? (c.hw || 0) : rf === 'h-' ? -(c.hw || 0) : rf === 'w+' ? (c.w2 || 22.5) : rf === 'w-' ? -(c.w2 || 22.5) : rf === 'b' ? (c.hB || 120) : rf === 'm' ? (c.mid != null ? c.mid : (c.w2 || 22.5) + 150) : 0;
+export function pcResolve(q, c) { const p = [0, 1, 2].map(i => base((q.rf || [])[i], c, i) + (q.p[i] || 0));
+  const toW = v => [0, 1, 2].map(j => c.at[j] * (v === p ? 1 : 0) + c.X[j] * v[0] + c.Y[j] * v[1] + c.Z[j] * v[2]);
+  return {P: [0, 1, 2].map(j => c.at[j] + c.X[j] * p[0] + c.Y[j] * p[1] + c.Z[j] * p[2]), D: toW(q.d), R: toW(q.r), p}; }
+// svet → záznam typu (väzba na rozmery miesta sa zistí sama: bod na líci väzníka / hostiteľa / vrchu pásu)
+export function pcFromWorld(P, D, R, c, extra) {
+  const rel = [P[0] - c.at[0], P[1] - c.at[1], P[2] - c.at[2]], loc = v => [dot(v, c.X), dot(v, c.Y), dot(v, c.Z)], p = loc(rel), rf = [0, 0, 0];
+  if (c.hw && Math.abs(Math.abs(p[0]) - c.hw) < 4) rf[0] = p[0] > 0 ? 'h+' : 'h-';
+  if (Math.abs(Math.abs(p[1]) - (c.w2 || 22.5)) < 4) rf[1] = p[1] > 0 ? 'w+' : 'w-';
+  if (c.mid != null && Math.abs(p[1] - c.mid) < 4) rf[1] = 'm';      // kotva v strede medzi väzníkmi
+  if (c.hB && Math.abs(p[2] - c.hB) < 4) rf[2] = 'b';
+  const pp = p.map((v, i) => Math.round((v - base(rf[i], c, i)) * 10) / 10), r6 = v => v.map(x => Math.round(x * 1e5) / 1e5);
+  return Object.assign({p: pp, rf: rf.some(Boolean) ? rf : undefined, d: r6(norm(loc(D))), r: r6(norm(loc(R)))}, extra || {});
+}
+
+// ------------------------------------------------------------------ automatické kusy typu z katalógu (bez presnej polohy)
+export function autoPc(ty, L, kd) {
+  const it = (ty.it || []).map(q => ({q, p: L.pr[q.pr]})).filter(o => o.p), out = [];
+  const rods = it.filter(o => ROD_KINDS.has(o.p.k) && !(o.p.k === 'klin' && o.q.n > 4)), uh = it.filter(o => o.p.k === 'uhol' || o.p.k === 'spojka');
+  const acc = it.filter(o => o.p.k === 'pod' || o.p.k === 'mat' || o.p.k === 'plat'), nRod = rods.filter(o => ['kotva', 'tyc', 'skr'].includes(o.p.k)).reduce((a, o) => a + o.q.n, 0) || 1;
+  const nails = it.filter(o => o.p.k === 'klin' && o.q.n > 4).reduce((a, o) => a + o.q.n, 0), nUh = uh.reduce((a, o) => a + o.q.n, 0);
+  rods.forEach(({q, p}) => { const n = Math.min(40, q.n); const ac = ['kotva', 'tyc', 'skr'].includes(p.k) ? acc.map(o => ({pr: o.q.pr, n: Math.max(1, Math.round(o.q.n / nRod))})) : undefined;
+    for (let i = 0; i < n; i++) {
+      if (kd === 'ul' && ['kotva', 'tyc', 'hmoz'].includes(p.k)) { out.push({pr: q.pr, p: [(i - (n - 1) / 2) * 60, 0, 0], rf: [0, 'm', 0], d: [0, 0, -1], r: [1, 0, 0], acc: ac}); continue; }
+      const step = Math.max(25, (p.d || 6) * 5), cols = n > 2 ? Math.ceil(n / 2) : n, ci = n > 2 ? Math.floor(i / 2) : i, x = (ci - (cols - 1) / 2) * step, y = n > 2 ? (i % 2 ? -10 : 10) : 0;
+      if (kd === 'zv') out.push({pr: q.pr, p: [x, 0, 0], rf: [0, 'w-', 0], d: [0, 1, 0], r: [0, 0, 1], acc: ac, zvb: 1});
+      else if (kd === 'vv') out.push({pr: q.pr, p: [0, y, 40 + x * 0], rf: ['h+', 0, 0], d: [-1, 0, 0], r: [0, 0, 1], acc: ac});
+      else out.push({pr: q.pr, p: [x, y, 0], rf: [0, 0, 'b'], d: [0, 0, -1], r: [1, 0, 0], acc: ac}); } });
+  // uhoľníky / spojky: striedavo z oboch strán; oproti sebe odsadené o 10 mm (klince 2 × 40 sa v hrúbke 45 stretnú)
+  let side = 0; uh.forEach(({q, p}) => { for (let i = 0; i < q.n; i++) { const sg = (side++ % 2) ? -1 : 1, pair = Math.floor(i / 2), w = p.w || 55, x = (pair - (Math.ceil(q.n / 2) - 1) / 2) * (w + 30) + (sg < 0 ? 10 : 0), kl = nUh ? Math.round(nails / nUh / 2) : 4;
+    if (kd === 'vv') out.push({pr: q.pr, p: [0, 0, 20], rf: [0, sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg, 0], r: [-1, 0, 0], kl});
+    else out.push({pr: q.pr, p: [x, 0, 0], rf: [0, sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg, 0], r: [0, 0, 1], kl}); } });
+  // zavetrovací pás: zvislo po boku pásu od vrchu po pomúrnicu a ďalej vodorovne po vrchu pomúrnice (na výpise 1 kus = 2 úseky)
+  it.filter(o => o.p.k === 'pas').forEach(({q, p}) => { for (let i = 0; i < q.n; i++) { const sg = i % 2 ? -1 : 1, x = Math.floor(i / 2) * 60, rfy = sg > 0 ? 'w+' : 'w-', L1 = 120, L2 = Math.max(40, (p.l || 300) - L1);
+    out.push({pr: q.pr, p: [x, 0, 0], rf: [0, rfy, 'b'], d: [0, -sg, 0], r: [0, 0, -1], len: L1}); out.push({pr: q.pr, p: [x, 0, 0], rf: [0, rfy, 0], d: [0, 0, -1], r: [0, sg, 0], len: L2, sub: 1}); } });
+  it.filter(o => o.p.k === 'strm').forEach(({q}) => { for (let i = 0; i < q.n; i++) out.push({pr: q.pr, p: [0, 0, 0], d: [1, 0, 0], r: [0, 0, 1]}); });
+  it.filter(o => o.p.k === 'patka').forEach(({q}) => { for (let i = 0; i < q.n; i++) out.push({pr: q.pr, p: [i * 200, 0, 0], d: [0, 0, -1], r: [1, 0, 0]}); });
+  return out;
+}
+export const typePc = (ty, L, kd) => (ty.pc && ty.pc.length ? ty.pc : autoPc(ty, L, kd || ty.kd));
+// kusy typu v mieste c → tvary vo svete (m)
+export function typeShapes(ty, c, L) { const out = []; typePc(ty, L, c.kd).forEach(q => { const pr = L.pr[q.pr]; if (!pr) return; let {P, D, R} = pcResolve(q, c);
+  if (q.zvb && c.kd === 'zv') P = [P[0] - c.Y[0] * (c.hB || 30), P[1] - c.Y[1] * (c.hB || 30), P[2] - c.Y[2] * (c.hB || 30)];      // skrutka cez zavetrenie: hlava na vonkajšom líci zavetrenia
+  out.push(...placeShape(pieceShape(pr, q, L), P, D, R)); }); return out; }

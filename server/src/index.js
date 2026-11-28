@@ -528,11 +528,25 @@ async function vazRoute(req, env, url, u, body) {
   const b = await body(), op = b.op;
   if (op === 'sp_load' || op === 'sp_save') {
     const zk = String(b.zk || '').replace(/[^0-9A-Za-z_-]/g, '').toUpperCase(); if (zk.length < 4) fail(400, 'chýba zákazkové číslo');
-    if (op === 'sp_load') return json({ ok: true, data: await item('vazsp-' + zk) });
+    const id = 'vazsp-' + zk, cur = await env.DB.prepare('SELECT data, version, updated_by FROM items WHERE id=? AND deleted=0').bind(id).first();
+    if (op === 'sp_load') return json({ ok: true, data: cur ? JSON.parse(cur.data) : null, rev: cur ? cur.version : 0 });
     if (!wide) fail(403, 'Na úpravu spojov nemáš oprávnenie');
-    const d = b.data && typeof b.data === 'object' ? b.data : {}; d.kind = 'vazsp'; d.zk = zk; d.at = iso(); d.by = u.login;
+    // ochrana údajov: uloženie len nad verziou, ktorú klient načítal; predchádzajúca verzia ide do histórie (posledných 60)
+    if (b.rev != null && cur && +b.rev !== cur.version) fail(409, 'Spoje tejto zákazky medzitým zmenil ' + (cur.updated_by || 'iný používateľ') + ' – otvor zákazku znova, tvoje zmeny sa neprepíšu.');
+    const d = b.data && typeof b.data === 'object' ? b.data : {}; if (!Array.isArray(d.list)) fail(400, 'Neplatné údaje spojov');
+    if (cur) { const old = JSON.parse(cur.data); if ((old.list || []).length > 5 && d.list.length === 0 && !b.force) fail(409, 'Uloženie by zmazalo všetky spoje zákazky – preto som ho zastavil.'); }
+    d.kind = 'vazsp'; d.zk = zk; d.at = iso(); d.by = u.login;
     if (JSON.stringify(d).length > 900000) fail(413, 'Spoje zákazky sú príliš veľké');
-    await put('vazsp-' + zk, 'vazsp', d); return json({ ok: true });
+    if (cur) { const at = iso(), hid = 'vazsph-' + zk + '-' + String(cur.version).padStart(6, '0');
+      await env.DB.prepare("INSERT OR REPLACE INTO items (id,ws,kind,data,version,updated_at,updated_by,deleted) VALUES (?,'vazhist','vazsph',?,1,?,?,0)").bind(hid, cur.data, at, cur.updated_by || u.login).run();
+      await env.DB.prepare("DELETE FROM items WHERE kind='vazsph' AND id LIKE ? AND id NOT IN (SELECT id FROM items WHERE kind='vazsph' AND id LIKE ? ORDER BY id DESC LIMIT 60)").bind('vazsph-' + zk + '-%', 'vazsph-' + zk + '-%').run(); }
+    await put(id, 'vazsp', d); return json({ ok: true, rev: cur ? cur.version + 1 : 1 });
+  }
+  if (op === 'sp_hist') {
+    const zk = String(b.zk || '').replace(/[^0-9A-Za-z_-]/g, '').toUpperCase();
+    const rs = (await env.DB.prepare("SELECT id, data, updated_at, updated_by FROM items WHERE kind='vazsph' AND id LIKE ? ORDER BY id DESC LIMIT 60").bind('vazsph-' + zk + '-%').all()).results;
+    if (b.id) { const r = rs.find(x => x.id === b.id); if (!r) fail(404, 'Verzia sa nenašla'); return json({ ok: true, data: JSON.parse(r.data) }); }
+    return json({ ok: true, list: rs.map(r => { const d = JSON.parse(r.data); return { id: r.id, at: d.at || r.updated_at, by: d.by || r.updated_by, n: (d.list || []).length }; }) });
   }
   if (op === 'file') {
     const path = cleanPath(b.p); if (!VEXT.test(path)) fail(400, 'Nepodporovaný súbor');

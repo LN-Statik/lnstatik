@@ -1,0 +1,19 @@
+{
+  "name": "vaznik-src",
+  "version": "1.0.0",
+  "description": "LNS Väzník – modul Tectumu (zdrojový kód)",
+  "main": "index.js",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "pdfjs-dist": "^4.10.38",
+    "polygon-clipping": "^0.15.7",
+    "three": "^0.170.0"
+  },
+  "private": true
+}

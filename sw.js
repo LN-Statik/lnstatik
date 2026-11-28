@@ -8,7 +8,7 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.a
 const net=(req,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('timeout')),ms);fetch(req,{cache:'no-store'}).then(r=>{clearTimeout(t);res(r)},e=>{clearTimeout(t);rej(e)})});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||/^\/(src)(\/|$)/.test(u.pathname))return;
   const doc=e.request.mode==='navigate'&&(u.pathname==='/'||/\/index\.html$/.test(u.pathname))&&!/^\/vaznik\//.test(u.pathname);
-  if(/^\/vaznik\//.test(u.pathname)&&/\.(html|js)$/.test(u.pathname)&&!/\/assets\//.test(u.pathname)){e.respondWith(fetch(e.request,{cache:'no-store'}).catch(()=>caches.match(e.request)));return}
+  if(/^\/vaznik\//.test(u.pathname)){e.respondWith(/\.html$|\/$/.test(u.pathname)?fetch(e.request,{cache:'no-store'}).catch(()=>caches.match(e.request)):fetch(e.request));return}
   // stránka, nastavenia, manifest a ikony: VŽDY najprv najnovšia verzia zo servera (pri každom otvorení a obnovení)
   if(doc||(!/^\/vaznik\//.test(u.pathname)&&/\/(index\.html|config\.js|manifest\.webmanifest|icons\/)/.test(u.pathname))||u.pathname==='/'){const key=doc?'index.html':e.request;
     e.respondWith(net(doc?'index.html':e.request,doc?6000:4000).then(async r=>{if(r.ok&&r.type==='basic'){const c=await caches.open(C);await c.put(key,r.clone())}return r})

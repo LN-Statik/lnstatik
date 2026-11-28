@@ -1,0 +1,120 @@
+// ================================================================== SPOJE NA KARTE VÄZNÍK – miesta spojov, osadené spoje, 3D kusy, výpis
+// Používateľ 10. 11. 2026: „načítať krov a pekne v 3D urobiť spoje a z toho spraviť montážny výkres, detaily, výpis spojovacích a spájacích prostriedkov“.
+// MIESTO SPOJA (contact) = stret dvoch prvkov, z ktorého sa určí rám spoja: počiatok `at` (mm, svet), osi X (smer pripájaného prvku), Y (naprieč), Z (hore):
+//   ul = väzník na pomúrnici (rovina väzníka × os pomúrnice, výška = vrch pomúrnice), vv = koniec väzníka na inom väzníku, zv = zavetrenie cez rovinu väzníka.
+// OSADENÝ SPOJ = {id, t kód typu, key miesto spoja, n násobok (prepis počtu)} – poloha sa vždy znova dopočíta z miesta → po zmene ide s prvkami, keď miesto zanikne, spoj je „bez miesta“ (červený).
+import * as THREE from 'three';
+import {vSpan} from '../apps/vazniky/geom3d.js';
+import {braceKind} from './zavetrenie.js';
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], (a[2] || 0) - (b[2] || 0)], dot2 = (a, b) => a[0] * b[0] + a[1] * b[1], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+
+// pomúrnice ako v 3D (os, polovica šírky, vrch) – pre miesta „väzník na pomúrnici“
+export function platesOf(R) {
+  return (R.pmr.layout.walls || []).map((w, i) => { if (!w.poly || w.poly.length < 4) return null; const lay = w.pl != null || w.gap != null; if (!(lay ? (w.pl > 1 && !w.tp && (w.ph || 0) > 0) : w.sup)) return null;
+    const P = w.poly, A = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], B = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2];
+    return {i, A, B, hw: (lay ? w.pl : (w.pw || 145)) / 2, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0), ph: lay ? w.ph : 45}; }).filter(Boolean);
+}
+// výška dolného pásu väzníka v mieste x (lokálne mm)
+const chordH = (F, x) => { const D = F.members.filter(m => /Doln/.test(m.kind || '')), v = D.length ? vSpan(D, x) : null; return v ? v[1] - v[0] : 120; };
+
+// všetky miesta spojov strechy (raz na načítanú strechu)
+const CC = new WeakMap();
+// tvar väzníka pre miesta spojov: s MXF skutočné prúty kusu (výroba), inak .pmr (25ZK046: .pmr starší → uhoľníky mimo väzníka)
+const GC = new WeakMap();
+function geoOf(S, F) { if (!S.mx) return F; let g = GC.get(S); if (g) return g; const P = S.members.flatMap(m => m.poly || []);
+  g = {members: S.members, box: P.length ? [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))] : F.box, brace: F.brace}; GC.set(S, g); return g; }
+export function contacts(R) {
+  if (CC.has(R)) return CC.get(R);
+  const out = [], PL = platesOf(R), stand = R.sol.map((S, k) => ({S, k, F: R.byMark[S.tm] && geoOf(S, R.byMark[S.tm])})).filter(o => o.F && !o.S.lie && Math.abs(o.S.s || 0) < 1e-6 && Math.hypot(o.S.u[0], o.S.u[1]) > 0.5);
+  const fr = (X, at) => { const Z = [0, 0, 1], Y = norm(cross(Z, X)); return {at, X, Y, Z}; };
+  // ul: väzník na pomúrnici
+  stand.forEach(({S, k, F}) => { if (F.brace || F.members.length < 2) return; const c = S.c || 1;
+    PL.forEach(p => { const d = sub(p.B, p.A), L = Math.hypot(d[0], d[1]); if (L < 1) return; const e = [d[0] / L, d[1] / L], den = S.u[0] * e[1] - S.u[1] * e[0]; if (Math.abs(den) < 0.05) return;
+      const w = sub(p.A, S.P0), t = (w[0] * e[1] - w[1] * e[0]) / den, s = (w[0] * S.u[1] - w[1] * S.u[0]) / den; if (s < -p.hw || s > L + p.hw) return;
+      const x = t / c; if (x < F.box[0] - 40 || x > F.box[2] + 40) return; const v = vSpan(F.members, Math.min(F.box[2] - 1, Math.max(F.box[0] + 1, x))); if (!v) return;
+      if (Math.abs(S.z + v[0] - p.top) > 120) return;
+      const at = [S.P0[0] + S.u[0] * t, S.P0[1] + S.u[1] * t, p.top], f = fr([S.u[0], S.u[1], 0], at), end = x - F.box[0] < 600 || F.box[2] - x < 600;
+      // skutočná šírka dreva v mieste uloženia (viacvrstvový väzník: na podpere môže byť len jedna vrstva – 25ZK046 V5) → stred a polovica šírky miesta
+      let w2 = S.w2; if (S.mx) { const {o, ex, ey, ez} = S.mx, ys = []; S.members.forEach(m => m.V.forEach(v => { const w = [0, 1, 2].map(i => o[i] + v[0] * ex[i] + v[1] * ey[i] + v[2] * ez[i]), r = sub(w, at);
+          if (Math.abs(dot2(r, f.X)) < p.hw + 30 && r[2] < 400) ys.push(dot2(r, f.Y)); }));
+        if (ys.length) { const y0 = Math.min(...ys), y1 = Math.max(...ys); w2 = (y1 - y0) / 2; const cy = (y0 + y1) / 2; if (Math.abs(cy) > 0.5) { at[0] += f.Y[0] * cy; at[1] += f.Y[1] * cy; } } }
+      out.push(Object.assign(f, {key: `ul:${k}:${p.i}`, kd: 'ul', k, tm: S.tm, w2, hB: chordH(F, x), hw: p.hw, he: Math.abs(dot2(S.u, e)) < 0.3 ? 'k' : 's', end})); }); });
+  // kotva medzi väzníkmi: c.mid = posun naprieč (os Y) do polovice medzery k susednému väzníku na tej istej pomúrnici (používateľ: „kotvu na stred medzi dvoma nosníkmi“)
+  const byW = {}; out.filter(c => c.kd === 'ul').forEach(c => { const w = c.key.split(':')[2]; (byW[w] = byW[w] || []).push(c); });
+  Object.values(byW).forEach(L => { const p = PL.find(q => q.i === +L[0].key.split(':')[2]); if (!p) return; const d = sub(p.B, p.A), l = Math.hypot(d[0], d[1]) || 1, e = [d[0] / l, d[1] / l];
+    const sv = L.map(c => ({c, s: dot2(sub(c.at, p.A), e)})).sort((a, b) => a.s - b.s);
+    sv.forEach((o, i) => { const nx = sv[i + 1], pv = sv[i - 1], sg = dot2(o.c.Y, e) >= 0 ? 1 : -1; let ds = nx && nx.s - o.s > 2 * (o.c.w2 || 22) + 60 ? (nx.s - o.s) / 2 : pv && o.s - pv.s > 2 * (o.c.w2 || 22) + 60 ? -(o.s - pv.s) / 2 : null;
+      if (ds != null && Math.abs(ds) > 900) ds = Math.sign(ds) * 500; if (ds != null) o.c.mid = Math.round(ds * sg); }); });
+  // vv: koniec väzníka na inom väzníku (námetok na nosnom, nárožák…)
+  stand.forEach(({S, k, F}) => { const c = S.c || 1;
+    [0, 1].forEach(j => { const x = j ? F.box[2] : F.box[0], E = [S.P0[0] + S.u[0] * x * c, S.P0[1] + S.u[1] * x * c];
+      stand.forEach(o => { if (o.k === k || Math.abs(dot2(o.S.u, S.u)) > 0.97) return; const H = o.S, rel = sub(E, H.P0), lat = dot2(rel, H.n), al = dot2(rel, H.u) / (H.c || 1);
+        if (Math.abs(lat) > H.w2 + 40 || al < o.F.box[0] - 20 || al > o.F.box[2] + 20) return;
+        const v = vSpan(F.members, j ? x - 30 : x + 30); if (!v) return; const at = [E[0], E[1], S.z + v[0]], X = j ? [S.u[0], S.u[1], 0] : [-S.u[0], -S.u[1], 0];
+        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true})); }); }); });
+  // zv: zavetrenie cez rovinu väzníka
+  (R.pmr.layout.braces || []).forEach((q, bi) => { const d = sub(q.b, q.a); const bk = braceKind(R, q);
+    stand.forEach(({S, k, F}) => { if (F.brace) return; const den = d[0] * S.n[0] + d[1] * S.n[1]; if (Math.abs(den) < 1e-6) return; const t = ((S.P0[0] - q.a[0]) * S.n[0] + (S.P0[1] - q.a[1]) * S.n[1]) / den; if (t < -0.01 || t > 1.01) return;
+      const P = [q.a[0] + d[0] * t, q.a[1] + d[1] * t, q.a[2] + d[2] * t], x = dot2(sub(P, S.P0), S.u) / (S.c || 1); if (x < F.box[0] - 30 || x > F.box[2] + 30) return;
+      out.push(Object.assign(fr([S.u[0], S.u[1], 0], P), {key: `zv:${bi}:${k}`, kd: 'zv', k, tm: S.tm, bk, w2: S.w2, hB: Math.min(q.w, q.h), hw: Math.max(q.w, q.h) / 2, bd: norm(d)})); }); });
+  CC.set(R, out); return out;
+}
+// „rovnaké miesto“ (Shift+klik): rovnaký druh, rovnaký typ väzníka, rovnaký vzťah
+export const sameKey = c => c.kd === 'ul' ? `ul|${c.tm}|${c.end ? 'e' : 'm'}|${c.he}` : c.kd === 'vv' ? `vv|${c.tm}|${c.host}` : `zv|${c.tm}|${c.bk}`;
+
+// ------------------------------------------------------------------ 3D kusy spoja (v ráme miesta; mm → m)
+const PO = {polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4};      // kovanie vždy nad plochou dreva (bez blikania)
+const MAT = {zinc: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xC3CBD1, metalness: 0.65, roughness: 0.35}, PO)), steel: () => new THREE.MeshStandardMaterial(Object.assign({color: 0x6F787F, metalness: 0.6, roughness: 0.4}, PO)),
+  nail: () => new THREE.MeshStandardMaterial(Object.assign({color: 0x9AA3A9, metalness: 0.5, roughness: 0.45}, PO)),
+  hl: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xE8730C, metalness: 0.3, roughness: 0.45, emissive: 0x401800}, PO)), bad: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xC62828, metalness: 0.2, roughness: 0.5}, PO))};
+function rod(d, l, p, dir) { const g = new THREE.CylinderGeometry(d / 2, d / 2, l, 10); g.rotateX(Math.PI / 2); return orient(g, p, dir, l / 2); }
+function disc(D, t, p, dir, six) { const g = new THREE.CylinderGeometry(D / 2, D / 2, t, six ? 6 : 16); g.rotateX(Math.PI / 2); return orient(g, p, dir, t / 2); }
+function orient(g, p, dir, off) { const Z = new THREE.Vector3(...dir).normalize(), ref = Math.abs(Z.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), X = new THREE.Vector3().crossVectors(ref, Z).normalize(), Y = new THREE.Vector3().crossVectors(Z, X);
+  g.applyMatrix4(new THREE.Matrix4().makeBasis(X, Y, Z)); g.translate(p[0] + Z.x * off, p[1] + Z.y * off, p[2] + Z.z * off); return g; }
+const box = (x0, x1, y0, y1, z0, z1) => { const g = new THREE.BoxGeometry(Math.max(0.5, x1 - x0), Math.max(0.5, y1 - y0), Math.max(0.5, z1 - z0)); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return g; };
+
+// kusy typu v mieste c (lokálne mm): {g: geometria, m: 'zinc' | 'steel'}
+export function pieces(c, ty, L) {
+  const out = [], it = (ty.it || []).map(q => ({q, p: L.pr[q.pr]})).filter(o => o.p), w2 = c.w2 || 22.5, hB = c.hB || 120, G = ty.g;
+  const has = k => it.find(o => o.p.k === k), pod = it.find(o => o.p.k === 'pod'), mat = it.find(o => o.p.k === 'mat');
+  let side = 0;
+  it.forEach(({q, p}) => { const n = Math.max(0, Math.min(40, q.n || 0));
+    if (p.k === 'tht' || p.k === 'skr' || p.k === 'klin' && n <= 4) {
+      for (let i = 0; i < n; i++) { const row = n > 2 ? (i % 2 ? -1 : 1) * Math.min(w2 * 0.45, 10) : 0, x = ((n > 2 ? Math.floor(i / 2) : i) - ((n > 2 ? Math.ceil(n / 2) : n) - 1) / 2) * Math.max(25, p.d * 5);
+        if (c.kd === 'zv') { const y0 = -(w2 + (c.hB || 30)); out.push({g: rod(p.d, p.l, [x, y0 + 2, 0], [0, 1, 0]), m: 'steel'}); out.push({g: disc(p.d * 2.4, 2.5, [x, y0, 0], [0, -1, 0]), m: 'steel'}); continue; }
+        const top = c.kd === 'vv' ? hB : hB; out.push({g: rod(p.d, p.l, [x, row, top - p.l], [0, 0, 1]), m: 'steel'}); out.push({g: disc(p.d * (p.k === 'skr' ? 1.8 : 2.4), p.k === 'skr' ? p.d * 0.65 : 2.5, [x, row, top], [0, 0, 1], p.k === 'skr'), m: 'steel'}); } }
+    else if (p.k === 'kotva' || p.k === 'tyc' || p.k === 'hmoz') { if (p.k === 'hmoz' && has('tyc')) return;
+      for (let i = 0; i < n; i++) { const y = (c.hw || 72) + 0 + (has('tyc') || p.k === 'kotva' ? 0 : 0), x = (i - (n - 1) / 2) * 60, yy = c.kd === 'ul' ? (c.mid != null ? c.mid : w2 + 160) : 0, l = p.k === 'tyc' ? 400 : p.l, pz = c.kd === 'ul' ? 0 : hB; void y;
+        out.push({g: rod(p.d, l, [x, yy, pz + p.d * 1.8 - l], [0, 0, 1]), m: 'steel'});
+        if (pod) out.push({g: disc(pod.p.w || p.d * 3, 3, [x, yy, pz], [0, 0, 1]), m: 'zinc'});
+        if (mat || p.k === 'kotva') out.push({g: disc(p.d * 1.75, p.d * 0.8, [x, yy, pz + 3], [0, 0, 1], true), m: 'steel'}); } }
+    else if (p.k === 'uhol' || p.k === 'spojka') { const a = p.a || 70, b = p.b || 70, w = p.w || 55, t = p.t || 2;
+      for (let i = 0; i < n; i++) { const sg = (side++ % 2) ? -1 : 1, x = (Math.floor(i / 2) - (Math.ceil(n / 2) - 1) / 2) * (w + 30), yf = sg * w2;
+        if (c.kd === 'ul') { out.push({g: box(x - w / 2, x + w / 2, sg > 0 ? yf : yf - t, sg > 0 ? yf + t : yf, 0, a), m: 'zinc'}); out.push({g: box(x - w / 2, x + w / 2, sg > 0 ? yf : yf - b, sg > 0 ? yf + b : yf, 0, t), m: 'zinc'}); }
+        else { out.push({g: box(x - w / 2, x + w / 2, sg > 0 ? yf : yf - t, sg > 0 ? yf + t : yf, 0, a), m: 'zinc'}); out.push({g: box(-t, b, sg > 0 ? yf : yf - t, sg > 0 ? yf + t : yf, 0, w), m: 'zinc'}); } } }
+    else if (p.k === 'pas') { const w = p.w || 40, t = p.t || 2;
+      for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * (w + 40);
+        out.push({g: box(x - w / 2, x + w / 2, -w2 - t, -w2, 0, hB), m: 'zinc'}); out.push({g: box(x - w / 2, x + w / 2, -w2 - t, w2 + t, hB, hB + t), m: 'zinc'}); out.push({g: box(x - w / 2, x + w / 2, w2, w2 + t, 0, hB), m: 'zinc'});
+        out.push({g: box(x - w / 2, x + w / 2, -w2 - 70, -w2, 0, t), m: 'zinc'}); out.push({g: box(x - w / 2, x + w / 2, w2, w2 + 70, 0, t), m: 'zinc'}); } }
+    else if (p.k === 'strm') { const w = Math.max(p.w || 50, 2 * w2), h = p.h || 135, t = p.t || 2;
+      for (let i = 0; i < n; i++) { out.push({g: box(-60, 0, -w / 2 - t, -w / 2, 0, h), m: 'zinc'}); out.push({g: box(-60, 0, w / 2, w / 2 + t, 0, h), m: 'zinc'}); out.push({g: box(-60, 0, -w / 2 - t, w / 2 + t, -t, 0), m: 'zinc'}); } }
+    else if (p.k === 'patka') { for (let i = 0; i < n; i++) out.push({g: box(-(p.w || 140) / 2, (p.w || 140) / 2, -(p.w || 140) / 2 + i * 0, (p.w || 140) / 2, -(p.t || 4), 0), m: 'steel'}); } });
+  void G; return out;
+}
+// kusy → svet (m): rám miesta
+export function toWorldGeo(g, c) { const X = new THREE.Vector3(...c.X), Y = new THREE.Vector3(...c.Y), Z = new THREE.Vector3(...c.Z), m = new THREE.Matrix4().makeBasis(X, Y, Z); m.setPosition(c.at[0], c.at[1], c.at[2]);
+  g.applyMatrix4(m); g.scale(0.001, 0.001, 0.001); return g; }
+export {MAT};
+
+// ------------------------------------------------------------------ výpis (montáž: typ × počet; sklad: súčty prostriedkov)
+export function vypis(SP, L) {
+  const cnt = {}, loose = {}; (SP.list || []).forEach(s => { if (s.pr) { if (!s.sub) { loose[s.pr] = (loose[s.pr] || 0) + 1; (s.acc || []).forEach(a => { loose[a.pr] = (loose[a.pr] || 0) + (a.n || 1); }); } return; } cnt[s.t] = (cnt[s.t] || 0) + (s.n || 1); });
+  const mont = Object.entries(cnt).map(([t, n]) => ({t, n, ty: L.ty[t]})).sort((a, b) => a.t.localeCompare(b.t, 'sk', {numeric: true}));
+  const sk = {}; mont.forEach(r => (r.ty ? r.ty.it : []).forEach(q => { const p = L.pr[q.pr]; if (!p) return; sk[q.pr] = sk[q.pr] || {p, n: 0}; sk[q.pr].n += q.n * r.n; }));
+  Object.entries(loose).forEach(([id, n]) => { const p = L.pr[id]; if (!p) return; sk[id] = sk[id] || {p, n: 0}; sk[id].n += n; });
+  const rows = Object.values(sk).sort((a, b) => a.p.g.localeCompare(b.p.g) || a.p.sk.localeCompare(b.p.sk, 'sk', {numeric: true}));
+  const konv = rows.filter(r => /konvex/i.test(r.p.sk)).reduce((a, r) => a + r.n, 0);
+  return {mont, loose: Object.entries(loose).map(([id, n]) => ({p: L.pr[id], id, n})).filter(r => r.p), rows, plyn: konv ? Math.ceil(konv / 1250) : 0, konv};
+}

@@ -1,0 +1,332 @@
+// ================================================================== KARTA VÄZNÍK (hlavička vedľa modelu) – väzníkový krov MiTek Pamir zo zákazky
+// používateľ 10. 11. 2026: „zadám zákazkové číslo → nájde priečinok → natiahne strechu z toho, čo tam je (.pmr + výrobné podklady);
+// v prvom rade musíme byť schopní natiahnuť strechu dobre“. Ďalej (neskôr): ručne pridať spojovací materiál a výpis spojovacích prostriedkov.
+// Kroky: 1) server nájde priečinok zákazky v umiestneniach projektov (store.vaz_op) – 05_Statika/**.pmr, 06_Výroba (MXF, výrobný výkres, TrussList…)
+//        2) .pmr → tvar a rozmiestnenie (apps/vazniky/pamir.js + geom3d.js), MXF → mená prútov a úkosy, výrobný výkres → kontrola dĺžok, uhlov, dosiek
+//        3) zobrazenie: 3D, pôdorys (rozmiestnenie, značky, rozostupy), väzník (prúty, úkosy, dosky, dĺžky), kontrola proti výrobným podkladom
+import * as THREE from 'three';
+import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {readPamir, compactPamir} from '../apps/vazniky/pamir.js';
+import {toWorld, planOf} from '../apps/vazniky/geom3d.js';
+import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/vazniky/layer3d.js';
+import {parseMxf} from './mxf.js';
+import {parseVyroba, parseTrussList, pdfPages} from './vyroba.js';
+import {buildRoof} from './model.js';
+import {BR_KINDS, braceKind, braceAxes} from './zavetrenie.js';
+import {SPS, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView} from './spui.js';
+import {lib as pdfLib} from '../podklady/pdfimport.js';
+import {call} from '../tectum/api.js';
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const fmL = v => typeof v === 'string' ? v.split('/').map(x => fm(+x)).join(' / ') : fm(v);
+const fm = (v, d = 0) => v == null || !isFinite(v) ? '–' : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('sk-SK', {minimumFractionDigits: d, maximumFractionDigits: d});
+const LS = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, LSset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* nič */ } };
+const BLUE = '#1F5FA8', WOOD = '#E9CF97', WOOD_L = '#F4E6C2', WOOD_D = '#3A2E1E', GREEN = '#2E7D4F', RED = '#C62828', ORANGE = '#E07B00';
+
+// stav karty (ostáva pri prepínaní kariet; dáta zákazky sa nemenia)
+const VZ = {zk: LS('lnsm_vzk'), busy: false, msg: '', find: null, used: {}, R: null, sel: null, view: LS('lnsm_vzk_v') || '3d', err: '', brOn: (() => { try { return JSON.parse(LS('lnsm_vzk_br') || '{}') || {}; } catch (e) { return {}; } })()};
+// druh zavetrenia (raz na načítanú strechu)
+const BKC = new WeakMap(), brKind = (R, q) => { if (!BKC.has(q)) BKC.set(q, braceKind(R, q)); return BKC.get(q); };
+let HOST = null, V3 = null;
+
+async function api(body, bin) {
+  const r = await call('/vaz', {method: 'POST', body: JSON.stringify(body)});
+  if (bin && r.ok && (r.headers.get('Content-Type') || '').startsWith('application/octet-stream')) return r.arrayBuffer();
+  const d = await r.json().catch(() => ({error: 'neplatná odpoveď servera (' + r.status + ')'}));
+  if (d.error) throw new Error(d.error); return d;
+}
+const fileBuf = p => api({op: 'file', p}, true);
+spInit(b => api(b));
+
+// ------------------------------------------------------------------ výber súborov zákazky
+function pickFiles(F, zk) {
+  const fs = F.files || [], low = f => f.rel.toLowerCase(), newest = A => A.slice().sort((a, b) => b.t - a.t)[0] || null;
+  const inStat = f => /(^|\/)0?5[_ ]/.test(f.rel), inVyr = f => /(^|\/)0?6[_ ]/.test(f.rel);
+  let pmr = fs.filter(f => /\.pmr$/i.test(f.rel)); const pS = pmr.filter(inStat); if (pS.length) pmr = pS; const pP = pmr.filter(f => /pamir/i.test(f.rel)); if (pP.length) pmr = pP;
+  const pZ = pmr.filter(f => f.rel.split('/').pop().toUpperCase().replace(/\.PMR$/, '') === zk); const pmrF = pZ.length ? newest(pZ) : newest(pmr);
+  const V = fs.filter(inVyr), pdf = V.filter(f => /\.pdf$/i.test(f.rel));
+  return {pmr: pmrF, pmrAll: pmr, mxf: newest(V.filter(f => /\.mxf$/i.test(f.rel))), vv: newest(pdf.filter(f => /vyrob|výrob/i.test(f.rel.split('/').pop()))),
+    tl: newest(pdf.filter(f => /trusslist/i.test(low(f)) && !/montaz/i.test(low(f)))), tlm: newest(pdf.filter(f => /trusslist.*montaz/i.test(low(f)))),
+    vk: pdf.filter(f => /výkres krovu|vykres krovu/i.test(f.rel)), v3d: newest(pdf.filter(f => /3d v[ýy]kres/i.test(f.rel))), plr: newest(pdf.filter(f => /plr/i.test(f.rel.split('/').pop()))),
+    mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f)))};
+}
+
+export async function vzkLoad(zk) {
+  zk = String(zk || '').replace(/\s+/g, '').toUpperCase(); if (!zk || VZ.busy) return;
+  Object.assign(VZ, {zk, busy: true, err: '', msg: 'Hľadám zákazku ' + zk + '…', R: null, sel: null, find: null, used: {}}); LSset('lnsm_vzk', zk); draw();
+  try {
+    const F = await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
+    const U = pickFiles(F, zk); VZ.find = F; VZ.used = U; if (!U.pmr) throw new Error('V priečinku ' + F.name + ' sa nenašiel projekt Pamiru (.pmr v 05_Statika).');
+    VZ.msg = 'Čítam ' + U.pmr.rel + '…'; draw();
+    const pmr = compactPamir(await readPamir(await fileBuf(U.pmr.p), t => { VZ.msg = 'Pamir: ' + t; status(); }));
+    let mxf = null, vyr = null, tl = null; const warn = [];
+    if (U.mxf) { VZ.msg = 'Čítam MXF…'; status(); try { mxf = parseMxf(new TextDecoder('utf-8').decode(await fileBuf(U.mxf.p))); } catch (e) { warn.push('MXF: ' + e.message); } }
+    if (U.vv || U.tl) { const L = await pdfLib();
+      if (U.vv) { VZ.msg = 'Čítam výrobný výkres…'; status(); try { vyr = parseVyroba(await pdfPages(L, await fileBuf(U.vv.p))); } catch (e) { warn.push('výrobný výkres: ' + e.message); } }
+      if (U.tl) { try { tl = parseTrussList(await pdfPages(L, await fileBuf(U.tl.p))); } catch (e) { warn.push('TrussList: ' + e.message); } } }
+    VZ.R = buildRoof({pmr, mxf, vyr, tl}); VZ.warn = warn; VZ.msg = '';
+    await spLoad(zk); if (SPS.err) warn.push(SPS.err);
+    VZ.sel = null;
+  } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; }
+  VZ.busy = false; draw();
+}
+
+// ------------------------------------------------------------------ stránka
+export function vzkOpen(page) { HOST = page; draw(); }
+function status() { const el = HOST && HOST.querySelector('.vzk-msg'); if (el) el.textContent = VZ.msg; }
+function chips() {
+  const U = VZ.used || {}, c = (f, t, n) => `<span class="vzk-chip${f ? ' ok' : ''}" title="${esc(f ? (Array.isArray(f) ? f.map(x => x.rel).join('\n') : f.rel) : 'nenájdené')}">${f ? '✓' : '–'} ${esc(t)}${n ? ' ' + n : ''}</span>`;
+  if (!VZ.find) return '';
+  return c(U.pmr, 'Pamir .pmr') + c(U.mxf, 'MXF') + c(U.vv, 'výrobný výkres') + c(U.tl, 'TrussList') + c(U.vk && U.vk.length ? U.vk : null, 'výkres krovu') + c(U.v3d, '3D výkres') + c(U.mat, 'materiál .xlsx') + c(U.laser && U.laser.length ? U.laser : null, 'laser DXF', U.laser && U.laser.length ? '(' + U.laser.length + ')' : '');
+}
+function draw() {
+  if (!HOST || !HOST.isConnected) return;
+  const R = VZ.R, T = R && VZ.sel ? R.types.find(t => t.mark === VZ.sel) : null;
+  const head = `<div class="vzk-top"><label>Zákazkové číslo <input id="vzk-zk" value="${esc(VZ.zk)}" placeholder="napr. 25ZK004" autocomplete="off" spellcheck="false"></label>
+    <button class="pri" id="vzk-go"${VZ.busy ? ' disabled' : ''}>Načítať</button>
+    ${VZ.find ? `<span class="vzk-dir" title="${esc(VZ.find.dir)}">${esc(VZ.find.name)}</span>` : ''}<span class="vzk-chips">${chips()}</span><span class="vzk-msg">${esc(VZ.msg)}</span></div>`;
+  let body = '';
+  if (VZ.err) body = `<div class="vzk-empty err">${esc(VZ.err)}</div>`;
+  else if (!R) body = `<div class="vzk-empty">${VZ.busy ? 'Načítavam…' : 'Zadaj zákazkové číslo a stlač <b>Načítať</b>. Program nájde priečinok zákazky v OneDrive (podľa projektu v Tectume), načíta projekt Pamiru (05_Statika) a výrobné podklady (06_Výroba) a postaví strechu.'}</div>`;
+  else {
+    const C = R.chk, nOk = R.types.filter(t => C[t.mark].ok).length;
+    const list = R.types.map(t => { const c = C[t.mark]; return `<tr data-mk="${esc(t.mark)}" class="${VZ.sel === t.mark ? 'on' : ''}"><td><b>${esc(t.mark)}</b></td><td class="r">${t.count}</td><td class="r">${fm(t.span)}</td><td class="r">${fm(t.height)}</td>
+      <td class="st ${c.ok ? 'ok' : 'bad'}" title="${esc(c.ok ? 'sedí s výrobnými podkladmi' : 'nesedí – pozri Kontrolu')}">${c.ok ? '✓' : '✗'}</td></tr>`; }).join('');
+    const views = [['3d', '3D'], ['plan', 'Pôdorys'], ['truss', 'Väzník'], ['sp', 'Výpis spojov'], ['chk', 'Kontrola']];
+    body = `<div class="vzk-body"><aside class="vzk-side"><div class="vzk-ph">${esc(R.meta.TextValue0 || '')} · ${esc(R.meta.TextValue1 || '')}<small>${esc(R.job)} · Pamir ${esc(String(R.meta.ProgramVersionName || '').split(' ')[0])}</small></div>
+        <table class="vzk-list"><thead><tr><th>Väzník</th><th class="r">ks</th><th class="r">dĺžka</th><th class="r">výška</th><th title="kontrola s výrobnými podkladmi">✓</th></tr></thead><tbody>${list}</tbody></table>
+        <div class="vzk-sum">${R.types.reduce((a, t) => a + t.count, 0)} kusov · ${R.types.length} typov · kontrola ${nOk}/${R.types.length}${(VZ.warn || []).length ? '<br><span class="err">' + VZ.warn.map(esc).join('<br>') + '</span>' : ''}</div></aside>
+      <main class="vzk-main"><div class="vzk-tabs">${views.map(([k, n]) => `<button data-v="${k}" class="${VZ.view === k ? 'on' : ''}">${n}</button>`).join('')}<span class="vzk-tt">${T ? esc(T.mark) + ' – ' + T.count + ' ks' : ''}</span><button class="vzk-sptg${SPS.on ? ' on' : ''}" id="vzk-sptg" title="kladenie spojov v 3D">Spoje</button></div>
+        <div class="vzk-view" id="vzk-view"></div></main></div>`;
+  }
+  HOST.innerHTML = `<div class="vzk">${head}${body}</div>`;
+  const zi = HOST.querySelector('#vzk-zk'); zi.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') vzkLoad(zi.value); };
+  HOST.querySelector('#vzk-go').onclick = () => vzkLoad(zi.value);
+  if (!R) { disposeV3(); return; }
+  HOST.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => select(tr.dataset.mk === VZ.sel ? null : tr.dataset.mk, true));
+  const tg = HOST.querySelector('#vzk-sptg'); if (tg) tg.onclick = () => { SPS.on = !SPS.on; if (!SPS.on) { SPS.P = SPS.T = null; } tg.classList.toggle('on', SPS.on); if (VZ.view !== '3d') { VZ.view = '3d'; LSset('lnsm_vzk_v', '3d'); draw(); } else if (V3 && V3.palDraw) V3.palDraw(); };
+  HOST.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { VZ.view = b.dataset.v; LSset('lnsm_vzk_v', VZ.view); if (VZ.view === 'truss' && !VZ.sel) { VZ.sel = R.types[0].mark; VZ.autoSel = true; } if (VZ.view === '3d' && VZ.autoSel) { VZ.sel = null; VZ.autoSel = false; } draw(); });
+  if (VZ.view === 'truss' && !VZ.sel) { VZ.sel = R.types[0].mark; VZ.autoSel = true; }      // výber len pre zobrazenie Väzník – v 3D sa nezvýrazní (používateľ: „tento väzník nebol modrý“)
+  drawView();
+}
+function select(mk, redraw) { VZ.sel = mk; VZ.autoSel = false; if (redraw && VZ.view !== 'truss') { HOST.querySelectorAll('[data-mk]').forEach(tr => tr.classList.toggle('on', tr.dataset.mk === mk)); const tt = HOST.querySelector('.vzk-tt'), T = mk && VZ.R.types.find(t => t.mark === mk); if (tt) tt.textContent = T ? T.mark + ' – ' + T.count + ' ks' : ''; if (VZ.view === '3d' && V3) V3.sel(mk); else drawView(); } else draw(); }
+function drawView() {
+  const box = HOST.querySelector('#vzk-view'); if (!box) return;
+  if (VZ.view !== '3d') disposeV3();
+  if (VZ.view === '3d') view3d(box);
+  else if (VZ.view === 'plan') planView(box);
+  else if (VZ.view === 'truss') trussView(box);
+  else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => { VZ.view = '3d'; LSset('lnsm_vzk_v', '3d'); draw(); });
+  else chkView(box);
+}
+
+// ------------------------------------------------------------------ 3D
+// steny: v Pamire sú všetky nosné (aj stĺpy sa kreslia ako krátke steny), textúra steny nás nezaujíma – klasická biela omietka, len tvar (používateľ 10. 11.)
+let PLASTER = null;
+function plasterMat() {
+  if (!PLASTER) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), im = x.createImageData(256, 256);
+    for (let i = 0; i < 256 * 256; i++) { const v = 238 + Math.floor((Math.random() + Math.random() - 1) * 9); im.data[i * 4] = v; im.data[i * 4 + 1] = v - 1; im.data[i * 4 + 2] = v - 4; im.data[i * 4 + 3] = 255; }
+    x.putImageData(im, 0, 0); PLASTER = new THREE.CanvasTexture(c); PLASTER.wrapS = PLASTER.wrapT = THREE.RepeatWrapping; PLASTER.repeat.set(1.5, 1.5); PLASTER.colorSpace = THREE.SRGBColorSpace; }
+  return new THREE.MeshStandardMaterial({color: 0xFFFFFF, emissive: 0x262626, map: PLASTER, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2});
+}
+function disposeV3() { if (V3) { V3.dispose(); V3 = null; } }
+function view3d(box) {
+  if (V3 && V3.box === box) { V3.sel(VZ.sel); return; }
+  disposeV3();
+  const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setClearColor(0xF3F5F7); box.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.05, 2000); cam.up.set(0, 0, 1);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa6b2, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-30, -40, 60); scene.add(sun);
+  const W = (S, v) => { const w = toWorld(S, v); return [w[0] / 1000, w[1] / 1000, w[2] / 1000]; }, G = new THREE.Group(); scene.add(G);
+  const per = {}, perE = {}, perP = {};
+  R.sol.forEach((S, si) => { const F = R.byMark[S.tm]; if (!F) return;
+    S.members.forEach((m, i) => { (per[S.tm] = per[S.tm] || []).push(solidGeo(m, S, W, i + si * 3)); (perE[S.tm] = perE[S.tm] || []).push(solidEdges(m, S, W)); });
+    const tn = F.members.length && F.members.every(m => m.sd), hd = tn ? Math.max(...F.members.map(m => m.depth)) / 2 : 0;
+    (S.plates || F.plates || []).forEach(p => { if (!p.at) return; [-1, 1].forEach(sd => (perP[S.tm] = perP[S.tm] || []).push(tn ? plateGeoT(p, sd, S, W, hd) : plateGeoW(p, sd, S, W))); }); });
+  // rez na stavbe: priesvitná oranžová oblasť cez celú hrúbku väzníka
+  const scG = []; R.sol.forEach(S => { const F = R.byMark[S.tm]; if (!F || !F.site) return; F.site.forEach(Q => { const sh = new THREE.Shape(Q.map(p => new THREE.Vector2(p[0], p[1]))), g = new THREE.ExtrudeGeometry(sh, {depth: 2 * S.w2 + 6, bevelEnabled: false}), a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) { const w = W(S, [a.getX(i), a.getY(i), a.getZ(i) - S.w2 - 3]); a.setXYZ(i, w[0], w[1], w[2]); } g.computeVertexNormals(); scG.push(g); }); });
+  const meshes = [], mats = {};
+  Object.entries(per).forEach(([mk, L]) => { const g = mergeGeometries(L, false); L.forEach(q => q.dispose()); if (!g) return;
+    const mat = mats[mk] = new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1});
+    const me = new THREE.Mesh(g, mat); me.userData.mk = mk; G.add(me); meshes.push(me);
+    const E = perE[mk]; if (E && E.length) { const eg = mergeGeometries(E, false); E.forEach(q => q.dispose()); if (eg) { const ls = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color: 0x4A3A24, transparent: true, opacity: 0.45})); ls.userData.mkE = mk; G.add(ls); } }
+    const P = perP[mk]; if (P && P.length) { const pg = mergeGeometries(P, false); P.forEach(q => q.dispose()); if (pg) G.add(new THREE.Mesh(pg, new THREE.MeshStandardMaterial({color: 0xB8C1C8, roughness: 0.6, metalness: 0.25}))); } });
+  if (scG.length) { const g = mergeGeometries(scG, false); scG.forEach(q => q.dispose()); G.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: 0xFF8A00, emissive: 0x6A3000, transparent: true, opacity: 0.55, depthWrite: false}))); }
+  // steny a pomúrnice (ako layer3d.addWalls): v Pamire sú všetky steny nosné (aj stĺpy = krátke steny); pomúrnica podľa vrstvy steny (pl šírka, ph výška, gap medzera pod väzníkom),
+  // staršie súbory bez vrstvy: na stene s prenosom zaťaženia pomúrnica 145 × 45 pod ±0; komín (malá skupina tenkých stien) nad strechu
+  { const WS = R.pmr.layout.walls || [], CH = chimneysOf(WS), zbs = WS.map(w => w.zb).filter(v => v != null), zm = zbs.length ? zbs.sort((a, b) => zbs.filter(v => v === b).length - zbs.filter(v => v === a).length)[0] : -3000;
+    const ext = (P, z, h) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0] / 1000, p[1] / 1000))), {depth: h, bevelEnabled: false}); g.translate(0, 0, z); return g; };
+    const zTop = Math.max(0, ...R.sol.flatMap(S => S.members.flatMap(m => m.V.map(v => W(S, v)[2])))), PG = [];
+    WS.forEach((w, i) => { if (!w.poly || w.poly.length < 3) return; const zb = (w.zb != null ? w.zb : zm) / 1000;
+      if (CH.has(i)) { G.add(new THREE.Mesh(ext(w.poly, zb, zTop + 0.5 - zb), new THREE.MeshStandardMaterial({color: 0xB55A3C, roughness: 0.9}))); return; }
+      const lay = w.pl != null || w.gap != null, ph = lay ? (w.ph || 0) / 1000 : 0.045, wt = ((w.zt || 0) - (lay ? (w.gap || 0) : 0)) / 1000, mt = wt - (lay ? ph : 0.045);
+      G.add(new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()));
+      if (lay ? (w.pl > 1 && !w.tp && ph > 0) : w.sup) { const P = w.poly, half = (lay ? w.pl : (w.pw || 145)) / 2, end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return [[m[0] - d[0] * half, m[1] - d[1] * half], [m[0] + d[0] * half, m[1] + d[1] * half]]; };
+        const A = end(P[0], P[1]), B = end(P[3] || P[2], P[2]); PG.push(ext([A[0], A[1], B[1], B[0]], mt, lay ? ph : 0.045)); } });
+    if (PG.length) { const g = mergeGeometries(PG, false); PG.forEach(q => q.dispose()); if (g) { const pm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: 0xC9A66B, roughness: 0.8})); pm.userData.pom = 1; G.add(pm); G.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({color: 0x5A4630, transparent: true, opacity: 0.5}))); } } }
+  // zavetrenie (Pamir LayoutBrace): druh podľa polohy voči väzníkom, natočenie prierezu z Pamiru (spodný pás vždy naplocho), skupiny sa dajú vypnúť
+  const BRG = {}; BR_KINDS.forEach(K => { const g = new THREE.Group(); g.visible = VZ.brOn[K.k] !== false; BRG[K.k] = g; G.add(g); });
+  (R.pmr.layout.braces || []).forEach(q => { const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]); if (L < 100) return;
+    const k = brKind(R, q), A = braceAxes(q, k), V = v => new THREE.Vector3(v[0], v[1], v[2]);
+    const geo = new THREE.BoxGeometry(L / 1000, A.h / 1000, A.t / 1000), m4 = new THREE.Matrix4().makeBasis(V(A.X), V(A.H), V(A.T)); m4.setPosition((q.a[0] + q.b[0]) / 2000, (q.a[1] + q.b[1]) / 2000, (q.a[2] + q.b[2]) / 2000); geo.applyMatrix4(m4);
+    BRG[k].add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: BR_KINDS.find(K => K.k === k).col, roughness: 0.7}))); });
+  if ((R.pmr.layout.braces || []).length) { const cnt = {}; (R.pmr.layout.braces || []).forEach(q => { const k = brKind(R, q); cnt[k] = (cnt[k] || 0) + 1; });
+    const bar = document.createElement('div'); bar.className = 'vzk-brbar'; bar.innerHTML = '<b>Zavetrenie</b>' + BR_KINDS.filter(K => cnt[K.k]).map(K => `<label><input type="checkbox" data-br="${K.k}"${VZ.brOn[K.k] !== false ? ' checked' : ''}><i style="background:${K.css}"></i>${K.n} <small>${cnt[K.k]}</small></label>`).join('');
+    box.appendChild(bar); bar.addEventListener('pointerdown', ev => ev.stopPropagation());
+    bar.querySelectorAll('[data-br]').forEach(c => c.onchange = () => { VZ.brOn[c.dataset.br] = c.checked; LSset('lnsm_vzk_br', JSON.stringify(VZ.brOn)); BRG[c.dataset.br].visible = c.checked; need = true; }); }
+  const bb = new THREE.Box3().setFromObject(G), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()).length();
+  const ctl = new OrbitControls(cam, renderer.domElement); ctl.mouseButtons = {LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN}; ctl.rotateSpeed = 0.58; ctl.target.copy(c);
+  cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update();
+  let need = true, alive = true; ctl.addEventListener('change', () => { need = true; });
+  const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };
+  const ro = new ResizeObserver(resize); ro.observe(box); resize();
+  const loop = () => { if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; renderer.render(scene, cam); } requestAnimationFrame(loop); };
+  // spoje: vrstva v 3D, paleta vpravo, kladenie / výber (spui.js)
+  const spL = spLayer3d({R, G, cam, dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw()});
+  const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
+  const xray = on => { xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? 0.3 : 1; m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
+  const palDraw = () => { spPalette(box, spL, palDraw, {xray}); const tg = HOST && HOST.querySelector('#vzk-sptg'); if (tg) tg.classList.toggle('on', SPS.on); if (!SPS.on) spL.leave(); }; palDraw();
+  renderer.domElement.addEventListener('pointermove', ev => spL.move(ev)); renderer.domElement.addEventListener('pointerleave', () => spL.leave());
+  const kd = ev => { if (!box.isConnected) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return; if (spL.key(ev)) ev.preventDefault(); }; window.addEventListener('keydown', kd);
+  // výber typu klikom (bez ťahania)
+  let d0 = null; renderer.domElement.addEventListener('pointerdown', ev => { d0 = [ev.clientX, ev.clientY, ev.button]; });
+  renderer.domElement.addEventListener('pointerup', ev => { if (!d0 || d0[2] !== 0 || Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) > 4) { d0 = null; return; } d0 = null;
+    const r = renderer.domElement.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam);
+    if (spL.click(ev, rc)) return; const h = rc.intersectObjects(meshes, false)[0]; select(h ? h.object.userData.mk : null, true); });
+  const api3 = {box, scene, cam, renderer, need: () => { need = true; },
+    sel: mk => { Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); need = true; },
+    palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
+  api3.spL = spL; V3 = api3; api3.sel(VZ.sel); loop();
+}
+
+// ------------------------------------------------------------------ SVG pomôcky (mm, os y hore → v SVG dole)
+const P = p => `${(+p[0]).toFixed(1)},${(-p[1]).toFixed(1)}`, poly = (Q, a) => `<polygon points="${Q.map(P).join(' ')}" ${a}/>`;
+const NS = 'vector-effect="non-scaling-stroke"';
+// zoom kolieskom k bodu, posun stredným tlačidlom (ľavé = výber), dvojklik kolieskom = celé
+function panZoom(svg, vb0) {
+  let vb = vb0.slice(); const set = () => svg.setAttribute('viewBox', vb.map(v => v.toFixed(1)).join(' '));
+  const pt = ev => { const r = svg.getBoundingClientRect(), s = Math.max(vb[2] / r.width, vb[3] / r.height), ox = (r.width * s - vb[2]) / 2, oy = (r.height * s - vb[3]) / 2; return [vb[0] - ox + (ev.clientX - r.left) * s, vb[1] - oy + (ev.clientY - r.top) * s, s]; };
+  svg.addEventListener('wheel', ev => { ev.preventDefault(); const [x, y] = pt(ev), k = Math.exp((ev.deltaY > 0 ? 1 : -1) * Math.min(0.35, Math.abs(ev.deltaY) / 400)); vb = [x - (x - vb[0]) * k, y - (y - vb[1]) * k, vb[2] * k, vb[3] * k]; set(); }, {passive: false});
+  let drag = null, midT = 0; svg.addEventListener('pointerdown', ev => { if (ev.button !== 1) return; ev.preventDefault(); const t = performance.now(); if (t - midT < 400) { vb = vb0.slice(); set(); midT = 0; return; } midT = t; drag = {x: ev.clientX, y: ev.clientY, vb: vb.slice(), s: pt(ev)[2]}; svg.setPointerCapture(ev.pointerId); });
+  svg.addEventListener('pointermove', ev => { if (!drag) return; vb = [drag.vb[0] - (ev.clientX - drag.x) * drag.s, drag.vb[1] - (ev.clientY - drag.y) * drag.s, vb[2], vb[3]]; set(); });
+  svg.addEventListener('pointerup', () => { drag = null; }); set();
+}
+const fitBox = (pts, pad) => { const xs = pts.map(p => p[0]), ys = pts.map(p => -p[1]), x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad; return [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0]; };
+// kóta: body a, b (mm), odsadenie off kolmo (+ vľavo od a→b), text v mm
+function dim(a, b, off, fs, col = GREEN, txt) {
+  const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]); if (L < 1) return ''; const u = [d[0] / L, d[1] / L], n = [-u[1], u[0]], A = [a[0] + n[0] * off, a[1] + n[1] * off], B = [b[0] + n[0] * off, b[1] + n[1] * off];
+  const t = fs * 0.35, tk = q => `<line x1="${(q[0] - (u[0] + n[0]) * t).toFixed(1)}" y1="${(-(q[1] - (u[1] + n[1]) * t)).toFixed(1)}" x2="${(q[0] + (u[0] + n[0]) * t).toFixed(1)}" y2="${(-(q[1] + (u[1] + n[1]) * t)).toFixed(1)}" stroke="${col}" ${NS}/>`;
+  let ang = Math.atan2(-u[1], u[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang < -90) ang += 180; const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+  return `<g class="dm"><line x1="${A[0].toFixed(1)}" y1="${(-A[1]).toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${(-B[1]).toFixed(1)}" stroke="${col}" ${NS}/>${tk(A)}${tk(B)}
+    <line x1="${a[0].toFixed(1)}" y1="${(-a[1]).toFixed(1)}" x2="${(A[0] + n[0] * t).toFixed(1)}" y2="${(-(A[1] + n[1] * t)).toFixed(1)}" stroke="${col}" stroke-opacity=".5" ${NS}/><line x1="${b[0].toFixed(1)}" y1="${(-b[1]).toFixed(1)}" x2="${(B[0] + n[0] * t).toFixed(1)}" y2="${(-(B[1] + n[1] * t)).toFixed(1)}" stroke="${col}" stroke-opacity=".5" ${NS}/>
+    <text x="${M[0].toFixed(1)}" y="${(-M[1]).toFixed(1)}" dy="-0.3em" font-size="${fs}" fill="${col}" text-anchor="middle" transform="rotate(${ang.toFixed(2)} ${M[0].toFixed(1)} ${(-M[1]).toFixed(1)})">${esc(txt != null ? txt : fm(L))}</text></g>`;
+}
+
+// ------------------------------------------------------------------ PÔDORYS (rozmiestnenie väzníkov ako Tectum: väzníky tmavo, štítové rebríky žlto, kóty zelené)
+function planView(box) {
+  const R = VZ.R, pts = [], out = [];
+  (R.pmr.layout.walls || []).forEach(w => { if (w.poly) { out.push(poly(w.poly, `fill="#E7EAEE" stroke="#A8B0B8" ${NS}`)); w.poly.forEach(p => pts.push(p)); } });
+  const items = R.sol.map(S => ({S, pl: planOf(S), T: R.types.find(t => t.mark === S.tm)})).filter(x => x.pl && x.pl.out && x.pl.out.length > 2);
+  items.forEach(x => x.pl.out.forEach(p => pts.push(p)));
+  if (!pts.length) { box.innerHTML = '<div class="vzk-empty">Pôdorys je prázdny.</div>'; return; }
+  const vb = fitBox(pts, 1600), fs = Math.max(120, Math.min(260, Math.max(vb[2], vb[3]) / 90));
+  items.forEach(({S, pl, T}) => { const on = VZ.sel === S.tm, lie = !!S.lie;
+    if (lie && pl.mem) pl.mem.forEach(q => out.push(poly(q, `fill="${on ? '#BFD5EE' : '#F2D45C'}" stroke="${on ? BLUE : '#6B5A1E'}" stroke-width="${on ? 1.4 : 0.7}" ${NS}`)));
+    out.push(`<g class="tr" data-mk="${esc(S.tm)}">${poly(pl.out, `fill="${lie ? 'none' : on ? '#BFD5EE' : T && T.brace ? '#DDE6D2' : WOOD_L}" fill-opacity="${lie ? 0 : 0.95}" stroke="${on ? BLUE : WOOD_D}" stroke-width="${on ? 1.6 : 0.9}" ${NS}`)}</g>`); });
+  // značky väzníkov: v strede kusu, pozdĺž osi
+  items.forEach(({S, pl}) => { let c = [pl.out.reduce((a, p) => a + p[0], 0) / pl.out.length, pl.out.reduce((a, p) => a + p[1], 0) / pl.out.length];
+    // rebrík leží nad väzníkom – značka mimo stredu
+    if (S.lie) { const t = pl.out.map(p => (p[0] - c[0]) * S.u[0] + (p[1] - c[1]) * S.u[1]), t0 = Math.min(...t), t1 = Math.max(...t), k = t0 + (t1 - t0) * 0.32; c = [c[0] + S.u[0] * k, c[1] + S.u[1] * k]; }
+    let ang = Math.atan2(-S.u[1], S.u[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang <= -90) ang += 180;
+    const off = S.lie ? 0 : fs * 0.15; out.push(`<text x="${(c[0] + S.n[0] * off).toFixed(1)}" y="${(-(c[1] + S.n[1] * off)).toFixed(1)}" font-size="${(fs * 0.9).toFixed(0)}" fill="${VZ.sel === S.tm ? BLUE : '#1D2B30'}" font-weight="600" text-anchor="middle" dominant-baseline="middle" stroke="#fff" stroke-width="${(fs * 0.25).toFixed(0)}" paint-order="stroke" transform="rotate(${ang.toFixed(2)} ${(c[0] + S.n[0] * off).toFixed(1)} ${(-(c[1] + S.n[1] * off)).toFixed(1)})" pointer-events="none">${esc(S.tm)}</text>`); });
+  // rozostupy hlavných (rovnobežných stojacich) väzníkov – reťaz kót pred okapom + celková
+  const stand = R.sol.filter(S => !S.lie && !(R.byMark[S.tm] || {}).brace), dirs = {};
+  stand.forEach(S => { const a = Math.round(((Math.atan2(S.u[1], S.u[0]) * 180 / Math.PI) % 180 + 180) % 180); (dirs[a] = dirs[a] || []).push(S); });
+  const main = Object.values(dirs).sort((a, b) => b.length - a.length)[0];
+  if (main && main.length > 1) { const u = main[0].u, n = [-u[1], u[0]], all = items.flatMap(x => x.pl.out), s0 = Math.min(...all.map(p => p[0] * u[0] + p[1] * u[1]));
+    const offs = [...new Set(main.map(S => Math.round((S.P0[0] * n[0] + S.P0[1] * n[1]) * 10) / 10))].sort((a, b) => a - b), at = t => [n[0] * t + u[0] * (s0 - fs * 3), n[1] * t + u[1] * (s0 - fs * 3)];
+    const lie = R.sol.filter(S => S.lie).map(S => planOf(S).out).filter(Boolean).flat().map(p => p[0] * n[0] + p[1] * n[1]), edge = lie.length ? [Math.min(...lie, offs[0]), Math.max(...lie, offs[offs.length - 1])] : null;
+    // ako výkres krovu Tectum: 1. rad líce steny – osi väzníkov – líce steny, 2. rad presah – medzi lícami stien – presah
+    const wn = (R.pmr.layout.walls || []).flatMap(w => (w.poly || []).map(p => p[0] * n[0] + p[1] * n[1])), wl = wn.length ? Math.min(...wn) : null, wr = wn.length ? Math.max(...wn) : null;
+    const wOk = wl != null && wl < offs[0] - 1 && wl > offs[0] - 1500 && wr > offs[offs.length - 1] + 1 && wr < offs[offs.length - 1] + 1500;
+    const ch1 = (wOk ? [wl] : []).concat(offs, wOk ? [wr] : []), lo = edge ? edge[0] : ch1[0], hi = edge ? edge[1] : ch1[ch1.length - 1];
+    for (let k = 0; k + 1 < ch1.length; k++) out.push(dim(at(ch1[k + 1]), at(ch1[k]), 0, fs * 0.8));
+    const ch2 = [lo].concat(wOk ? [wl, wr] : [], [hi]).filter((v, k, A) => !k || v - A[k - 1] > 1);
+    for (let k = 0; k + 1 < ch2.length; k++) out.push(dim(at(ch2[k + 1]), at(ch2[k]), fs * 2.4, fs * 0.9)); }
+  const SPP = spPlanSvg(R, fs); out.push(SPP.svg);
+  box.innerHTML = `<svg class="vzk-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">${out.join('')}</svg>${spLegendHtml(SPP.used)}<div class="vzk-hint">kolieskom priblížiť · stredným tlačidlom posun (dvojklik = celé) · klik na väzník = výber</div>`;
+  const svg = box.querySelector('svg'); panZoom(svg, vb);
+  svg.addEventListener('click', ev => { const g = ev.target.closest('[data-mk]'); select(g ? g.dataset.mk : null, true); });
+}
+
+// ------------------------------------------------------------------ VÄZNÍK (prúty ako na výrobnom výkrese: obrys, označenia, dosky, úkosy, dĺžky)
+function trussView(box) {
+  const R = VZ.R, T = R.types.find(t => t.mark === VZ.sel) || R.types[0]; if (!T) return;
+  const C = R.chk[T.mark], M = T.mem.filter(x => !x.ply), pts = M.flatMap(x => x.dim.out); if (!pts.length) { box.innerHTML = '<div class="vzk-empty">Väzník nemá prúty.</div>'; return; }
+  const vb0 = fitBox(pts, 600), fs = Math.max(40, Math.min(150, Math.max(vb0[2], vb0[3]) / 55)), out = [];
+  out.push(`<defs><pattern id="vzk-h" width="${fs * 0.35}" height="${fs * 0.35}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${fs * 0.35}" stroke="${RED}" stroke-width="${fs * 0.05}"/></pattern><pattern id="vzk-sc" width="${fs * 0.5}" height="${fs * 0.5}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V${fs * 0.5}M0 0H${fs * 0.5}" stroke="${ORANGE}" stroke-width="${fs * 0.05}"/></pattern></defs>`);
+  M.forEach(x => { out.push(poly(x.dim.out, `fill="${WOOD}" stroke="${WOOD_D}" stroke-width="0.8" ${NS}`)); });
+  // úkos (rez šikmo cez hrúbku): šrafovaná plôška pri konci prúta + uhol
+  // prút na hranu: plôška šikmej steny (priemet); prút naplocho (rebrík): klin medzi šikmým koncom a kolmým rezom
+  const H = (x, k) => { const D = x.dim; if (!x.flat) return (D.bev[k] || {}).P; const E = D.out, d = D.d, sOf = p => p[0] * d[0] + p[1] * d[1], mid = (D.s0 + D.s1) / 2; let best = null;
+    E.forEach((a, i) => { const b = E[(i + 1) % E.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 3) return; const c = Math.abs((b[0] - a[0]) * d[0] + (b[1] - a[1]) * d[1]) / l; if (c < 0.005 || c > 0.995) return;
+      const end = (sOf(a) + sOf(b)) / 2 < mid ? 0 : 1; if (end !== x.ukos[k].end || best) return; const [pi, po] = Math.abs(sOf(a) - mid) < Math.abs(sOf(b) - mid) ? [a, b] : [b, a], ds = sOf(po) - sOf(pi);
+      best = [pi, po, [po[0] - d[0] * ds, po[1] - d[1] * ds]]; }); return best; };
+  // popisy úkosov bez prekrývania: nad / pod / vedľa koncom, inak len šrafa (uhol je v tabuľke)
+  const busy = M.map(x => { const Hh = x.dim.out, c = [Hh.reduce((a, p) => a + p[0], 0) / Hh.length, Hh.reduce((a, p) => a + p[1], 0) / Hh.length]; return [c[0] - fs * 0.8, c[1] - fs * 0.6, c[0] + fs * 0.8, c[1] + fs * 0.6]; });
+  const free = r => !busy.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+  M.forEach(x => x.ukos.forEach((b, k) => { const Q = H(x, k); if (!Q) return; out.push(poly(Q, `fill="url(#vzk-h)" stroke="${RED}" stroke-width="0.8" ${NS}`)); const c = [Q.reduce((a, p) => a + p[0], 0) / Q.length, Q.reduce((a, p) => a + p[1], 0) / Q.length];
+    const t = 'úkos ' + fm(b.ang, 1) + '°', w = t.length * fs * 0.62 * 0.55, h = fs * 0.62;
+    for (const [dx, dy] of [[0, 1.1], [0, -1.5], [1, 0], [-1, 0], [0, 2.2], [0, -2.6]]) { const Y = c[1] + dy * fs, X2 = c[0] + dx * (w / 2 + fs * 0.4), r2 = [X2 - w / 2, Y - h * 0.2, X2 + w / 2, Y + h];
+      if (!free(r2)) continue; busy.push(r2);
+      out.push(`<text x="${X2.toFixed(1)}" y="${(-Y).toFixed(1)}" font-size="${h.toFixed(0)}" fill="${RED}" text-anchor="middle" stroke="#fff" stroke-width="${(fs * 0.16).toFixed(0)}" paint-order="stroke">${t}</text>`); break; } }));
+  // styčníkové dosky
+  T.plates.forEach(p => { const a = p.a * Math.PI / 180, u = [Math.cos(a), Math.sin(a)], v = [-u[1], u[0]], Q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [p.at[0] + s * p.l / 2 * u[0] + t * p.w / 2 * v[0], p.at[1] + s * p.l / 2 * u[1] + t * p.w / 2 * v[1]]);
+    out.push(`<g class="pl">${poly(Q, `fill="#C9D1D7" fill-opacity=".75" stroke="#55606A" stroke-width="0.7" ${NS}`)}<title>${esc(p.gauge + ' ' + p.type + ' (' + fm(p.w) + ' × ' + fm(p.l) + ')')}</title></g>`); });
+  // rez na stavbe (Pamir SiteCut): prút ide z výroby v celku, oblasť sa vyreže na stavbe – oranžový čiarkovaný obrys, krížová šrafa, popis
+  const SC = (T.F.site || []).map(Q => { const xs = Q.map(p => p[0]), ys = Q.map(p => p[1]); return {Q, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys)}; });
+  SC.forEach(c => { out.push(poly(c.Q, `fill="url(#vzk-sc)" stroke="${ORANGE}" stroke-width="1.4" stroke-dasharray="6 3" ${NS}`));
+    const t = 'rez na stavbe ' + fm(c.x1 - c.x0), X = (c.x0 + c.x1) / 2, Y = c.y0 - fs * 1.3, r2 = [X - t.length * fs * 0.3, Y - fs * 0.2, X + t.length * fs * 0.3, Y + fs * 0.8]; busy.push(r2);
+    out.push(`<text x="${X.toFixed(1)}" y="${(-Y).toFixed(1)}" font-size="${(fs * 0.8).toFixed(0)}" fill="${ORANGE}" font-weight="600" text-anchor="middle" stroke="#fff" stroke-width="${(fs * 0.16).toFixed(0)}" paint-order="stroke">${t}</text>`); });
+  // označenia prútov v strede (O1, U1, 1, 2…)
+  M.forEach(x => { const H = x.dim.out, c = [H.reduce((a, p) => a + p[0], 0) / H.length, H.reduce((a, p) => a + p[1], 0) / H.length];
+    out.push(`<text x="${c[0].toFixed(1)}" y="${(-c[1]).toFixed(1)}" font-size="${fs.toFixed(0)}" font-weight="600" fill="#1D2B30" text-anchor="middle" dominant-baseline="middle" stroke="${WOOD}" stroke-width="${(fs * 0.3).toFixed(0)}" paint-order="stroke">${esc(x.label)}</text>`); });
+  // celkové rozmery
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  out.push(dim([x1, y0], [x0, y0], fs * 3, fs, BLUE)); out.push(dim([x0, y0], [x0, y1], fs * 3, fs, BLUE));
+  const vb = [vb0[0] - fs * 4, vb0[1] - fs * 2, vb0[2] + fs * 6, vb0[3] + fs * 6];
+  const cut = {}; (C.cut || []).forEach(c => { cut[c.label] = c; });
+  const groups = []; M.forEach(x => { let g = groups.find(q => q.label === x.label); if (!g) groups.push(g = {label: x.label, kind: x.kind, b: x.b, h: x.h, grade: x.grade, L: [], LC: [], bev: [], ang: [], n: 0}); g.n++; g.L.push(Math.round(x.dim.len)); if (x.dim.lenC != null) g.LC.push(Math.round(x.dim.lenC)); x.ukos.forEach(b => g.bev.push(b.ang)); x.rez.forEach(a => g.ang.push(a.ang)); });
+  const ord = l => { const m = /^([A-Z]*)(\d*)/.exec(l); return (m[1] === 'O' ? 0 : m[1] === 'U' ? 1 : m[1] ? 3 : 2) * 1000 + (+m[2] || 0); };
+  groups.sort((a, b) => ord(a.label) - ord(b.label));
+  const uniq = A => [...new Set(A)];
+  const rows = groups.map(g => { const c = cut[g.label]; return `<tr class="${c ? (c.ok ? '' : 'bad') : ''}"><td><b>${esc(g.label)}</b></td><td>${esc(g.kind || '')}</td><td>${g.b || '–'} × ${g.h || '–'}</td><td class="r">${g.n * (T.S && T.S.ply || 1)}</td><td class="r">${uniq(g.L).map(v => fm(v)).join(' / ')}</td><td class="r">${uniq(g.LC).map(v => fm(v)).join(' / ') || '–'}</td>
+    <td class="ang">${uniq(g.ang).sort((a, b) => a - b).map(a => fm(a, 1) + '°').join(', ')}</td><td class="uk">${uniq(g.bev).map(a => fm(a, 1) + '°').join(', ')}</td><td class="r">${c && c.pdf ? fmL(c.pdf.len) + (c.pdf.lenC ? ' / ' + fmL(c.pdf.lenC) : '') : '–'}</td><td class="st ${c ? (c.ok ? 'ok' : 'bad') : ''}">${c ? (c.ok ? '✓' : '✗') : ''}</td></tr>`; }).join('');
+  const pl = {}; T.plates.forEach(p => { const k = p.gauge + ' ' + p.type + ' (' + fm(p.w) + '×' + fm(p.l) + ')'; pl[k] = (pl[k] || 0) + 2; });
+  const src = T.MX ? 'mená prútov z MXF' : M.some(x => x.byPdf) ? 'mená prútov podľa pořezovej schémy' : 'mená prútov odhadom (bez MXF a výrobného výkresu)';
+  box.innerHTML = `<div class="vzk-tr"><div class="vzk-trd"><svg class="vzk-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">${out.join('')}</svg>
+      <div class="vzk-hint">${esc(T.mark)} · ${T.count} ks · dĺžka ${fm(x1 - x0)} · výška ${fm(y1 - y0)} mm · ${esc(src)} · úkos = šrafovaný koniec (rez šikmo cez hrúbku prúta)${SC.length ? ' · <b style="color:' + ORANGE + '">rez na stavbe</b> = prút ide z výroby v celku, oranžová oblasť sa vyreže až na stavbe (' + SC.map(c => fm(c.x1 - c.x0) + ' mm od ' + fm(c.x0)).join(', ') + ')' : ''}</div></div>
+    <div class="vzk-trt"><table class="vzk-tab"><thead><tr><th>Prút</th><th>Druh</th><th>Prierez</th><th class="r">ks/väz.</th><th class="r">Celková</th><th class="r">Stredová</th><th>Uhly rezov</th><th>Úkos</th><th class="r">Výrobný výkres</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      <table class="vzk-tab"><thead><tr><th>Styčníkové dosky (obojstranne)</th><th class="r">ks/väz.</th></tr></thead><tbody>${Object.entries(pl).map(([k, n]) => `<tr><td>${esc(k)}</td><td class="r">${n}</td></tr>`).join('') || '<tr><td colspan="2">–</td></tr>'}</tbody></table></div></div>`;
+  panZoom(box.querySelector('svg'), vb);
+}
+
+// ------------------------------------------------------------------ KONTROLA proti výrobným podkladom
+function chkView(box) {
+  const R = VZ.R, C = R.chk, U = VZ.used || {};
+  const rows = R.types.map(T => { const c = C[T.mark], nc = c.cut.length, ok = c.cut.filter(x => x.ok).length, cn = c.count;
+    const bad = c.cut.filter(x => !x.ok).map(x => `${x.label}: ${x.miss === 'pdf' ? 'nie je v pořezovej schéme' : [x.okL === false ? 'dĺžka ' + (x.our.len || []).join('/') + ' ↔ ' + (x.pdf && x.pdf.len) : '', x.okC === false ? 'stredová ' + (x.our.lenC || []).join('/') + ' ↔ ' + (x.pdf && x.pdf.lenC) : '', x.okN === false ? 'počet ' + (x.our.n * 1) + ' ↔ ' + (x.pdf && x.pdf.total) : '', x.okS === false ? 'prierez' : ''].filter(Boolean).join(', ')}`);
+    const info = c.pmrDiff ? `projekt .pmr ≠ výroba: ${c.pmrDiff.n !== cn.plan ? 'v .pmr ' + c.pmrDiff.n + ' ks' : ''}${c.pmrDiff.n !== cn.plan && c.pmrDiff.max > 1.5 ? ', ' : ''}${c.pmrDiff.max > 1.5 ? 'tvar inak až o ' + fm(c.pmrDiff.max, 0) + ' mm' : ''}` : '';
+    if (c.mxf) c.mxf.bad.forEach(b => bad.push(`MXF ${b.label}${b.bev ? ' (úkos)' : ''}: ${fm(b.dev, 1)} mm`)); if (c.plates && !c.plates.ok) bad.push('dosky: ' + c.plates.rows.filter(r => r.our !== r.pdf).map(r => r.k.replace('|', ' ') + ' ' + r.our + '↔' + r.pdf).join(', '));
+    return `<tr class="${c.ok ? '' : 'bad'}" data-mk="${esc(T.mark)}"><td><b>${esc(T.mark)}</b></td><td class="r">${cn.plan}</td><td class="r">${cn.pdf ?? '–'}</td><td class="r">${cn.tl ?? '–'}</td><td class="r">${R.useMx ? 'podľa MXF' : c.mxf ? fm(c.mxf.max, 1) + ' mm' : '–'}</td><td class="r">${nc ? ok + ' / ' + nc : '–'}</td>
+      <td class="r">${c.plates ? (c.plates.ok ? '✓' : '✗') : '–'}</td><td class="r">${c.cut.length && c.cut.every(x => x.okA !== false) ? '✓' : c.cut.length ? '✗' : '–'}</td><td class="st ${c.ok ? 'ok' : 'bad'}">${c.ok ? '✓' : '✗'}</td><td class="ds">${bad.map(esc).join('<br>')}${info ? `${bad.length ? '<br>' : ''}<span class="vzk-inf">${esc(info)}</span>` : ''}</td></tr>`; }).join('');
+  box.innerHTML = `<div class="vzk-chk">${R.useMx ? '<p><b>Väzníky sú podľa výroby (MXF)</b> – tvary, dosky a počty presne ako sa vyrobia. Steny, pomúrnice a zavetrenie sú z .pmr. Kde sa uložený projekt .pmr líši od výroby (neskoršie úpravy pred výrobou), je to uvedené sivo.</p>' : ''}<p>Strecha z <b>${esc(U.pmr ? U.pmr.rel : '')}</b> porovnaná s výrobnými podkladmi: ${U.mxf ? '<b>MXF</b> (každý kus v priestore – všetky vrcholy prútov aj úkosy)' : 'MXF nie je'}, ${U.vv ? '<b>výrobný výkres</b> (pořezové schéma – dĺžky, uhly, prierezy, počty; výkaz – styčníkové dosky)' : 'výrobný výkres nie je'}, ${U.tl ? '<b>TrussList</b> (počty)' : 'TrussList nie je'}.</p>
+    <table class="vzk-tab"><thead><tr><th>Väzník</th><th class="r">ks pôdorys</th><th class="r">ks výkres</th><th class="r">ks TrussList</th><th class="r">MXF 3D max</th><th class="r">prúty sedia</th><th class="r">dosky</th><th class="r">uhly</th><th>✓</th><th>rozdiely</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="vzk-note">Tolerancia: dĺžky ±1 mm (výkres zaokrúhľuje na mm), uhly ±0,25°, MXF 1,5 mm.</p></div>`;
+  box.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => { VZ.sel = tr.dataset.mk; VZ.view = 'truss'; draw(); });
+}
+
+// pre testy
+if (typeof window !== 'undefined') window.__vaz = {VZ, SPS, v3: () => V3, load: vzkLoad, view: v => { VZ.view = v; draw(); }, select: mk => select(mk, false)};
