@@ -46,6 +46,18 @@ function mobile(){if(document.getElementById('mbar'))return;
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('aside button');if(t&&!t.classList.contains('admTg')&&document.body.classList.contains('navopen'))setTimeout(close,60)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
 const mcss=document.createElement('style');mcss.textContent=`
+/* aktívna položka menu: farebný prechod do strateny zľava doprava (bez rámika) */
+html aside nav button.on,html.dark aside nav button.on{background:linear-gradient(90deg,rgba(79,181,127,.26),rgba(79,181,127,.08) 55%,rgba(79,181,127,0))!important;box-shadow:none!important;color:var(--ink)!important;font-weight:600}
+html:not(.dark) aside nav button.on{background:linear-gradient(90deg,rgba(47,138,18,.18),rgba(47,138,18,.05) 55%,rgba(47,138,18,0))!important}
+html aside nav button.on::before{background:#4FB57F!important;left:-14px!important}
+/* spodné tlačidlá panela: jemnejšie, zarovnané vľavo */
+html aside .lockbtn,html.dark aside .lockbtn{display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;height:36px!important;min-height:36px!important;box-sizing:border-box!important;padding:0 12px!important;line-height:1!important;margin:3px 0 0!important;border-radius:10px!important;border:1px solid transparent!important;background:rgba(255,255,255,.035)!important;color:var(--ink2)!important;font-size:13.5px!important;font-weight:500;opacity:1!important;transition:background .15s,color .15s}
+html aside .lockbtn:hover{background:rgba(255,255,255,.075)!important;color:var(--ink)!important}
+html:not(.dark) aside .lockbtn{background:rgba(0,0,0,.035)!important}html:not(.dark) aside .lockbtn:hover{background:rgba(0,0,0,.07)!important}
+html aside .lockbtn svg{width:16px!important;height:16px!important;flex:none;opacity:.75}
+html aside .lockbtn.lgout{background:none!important;color:var(--muted)!important;margin-top:8px!important}html aside .lockbtn.lgout:hover{color:#EE7B6A!important;background:rgba(238,123,106,.08)!important}
+html aside .chbadge{margin-left:auto}
+
 html.dark{color-scheme:dark}html:not(.dark){color-scheme:light}
 /* jednotné výšky ovládacích prvkov – všetko v jednom riadku je rovnako vysoké a zarovnané */
 html .btn{box-sizing:border-box;height:38px;padding:0 14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;vertical-align:middle;font-size:14px}

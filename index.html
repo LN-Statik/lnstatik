@@ -778,7 +778,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
   if(k==='assets')return assets;return null}};
 })();
 </script>
-<script src="src/ui.js?v=059fe51c" defer></script>
+<script src="src/ui.js?v=4135b9b4" defer></script>
 <script src="src/konta.js?v=5fcd5814" defer></script>
 <script src="src/projekty.js?v=4dba4670" defer></script>
 <script src="src/chat.js?v=2d098a69" defer></script>
@@ -832,7 +832,7 @@ navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=
     <div id="mini"></div>
     <div class="save" id="status">Načítavam…</div>
     <button class="lockbtn" id="lockBtn" onclick="lockApp()">Zamknúť admin</button>
-    <button class="lockbtn" style="margin-top:6px;opacity:.75" onclick="if(window.AUTH&&AUTH.logout)AUTH.logout()">Odhlásiť sa</button>
+    <button class="lockbtn lgout" onclick="if(window.AUTH&&AUTH.logout)AUTH.logout()"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg>Odhlásiť sa</button>
   </aside>
   <main id="main"></main>
 </div>
