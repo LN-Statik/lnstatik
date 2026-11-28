@@ -38,11 +38,11 @@ const isCP=p=>p.typ==='cp';
 const ST_CP=[['rozprac','Rozpracovaná','warn'],['poslana','Odoslaná',''],['prijata','Prijatá','ok'],['zamietnuta','Zamietnutá','bad']];
 // ---------- priebeh CP: návrh → odsúhlasenie → projekt ----------
 const WF={
- n_cak:{g:'navrh',n:'Návrh – čaká na projektanta',c:'warn',a:[['take','Prevziať návrh','wf.design']]},
+ n_cak:{g:'navrh',n:'Návrh – čaká na projektanta',c:'warn',a:[['take','Prijímam úlohu – robím návrh','wf.design']]},
  n_rob:{g:'navrh',n:'Návrh – robí',c:'',a:[['ndone','Návrh je hotový','wf.design'],['release','Uvoľniť','wf.design']]},
  n_hot:{g:'navrh',n:'Návrh hotový – poslať investorovi',c:'ok',a:[['nsent','Odoslané investorovi','cp.status']]},
  n_inv:{g:'navrh',n:'Návrh u investora',c:'',a:[['nok','Investor súhlasí → odsúhlasenie','cp.status'],['nback','Investor chce zmeny','cp.status']]},
- o_cak:{g:'ods',n:'Odsúhlasenie – čaká na projektanta',c:'warn',a:[['otake','Prevziať odsúhlasenie','wf.design']]},
+ o_cak:{g:'ods',n:'Odsúhlasenie – čaká na projektanta',c:'warn',a:[['otake','Prijímam úlohu – robím odsúhlasenie','wf.design']]},
  o_rob:{g:'ods',n:'Odsúhlasenie – robí',c:'',a:[['odone','Odsúhlasenie je hotové','wf.design'],['orelease','Uvoľniť','wf.design']]},
  o_hot:{g:'ods',n:'Odsúhlasenie hotové – poslať investorovi',c:'ok',a:[['osent','Odoslané investorovi','cp.status']]},
  o_inv:{g:'ods',n:'Odsúhlasenie u investora',c:'',a:[['ook','Investor potvrdil → projekt','cp.status'],['oback','Investor chce zmeny','cp.status']]}};
@@ -117,7 +117,7 @@ function board(){const all=projs().filter(p=>!(window.AUTH&&AUTH.srv&&AUTH.admin
   const L=all.filter(p=>inGrp(p,F.st,F.sub)).sort((a,b)=>String((b.wf||{}).at||b.created||'').localeCompare(String((a.wf||{}).at||a.created||''))||String(b.no).localeCompare(String(a.no)));
   const rest=p=>{const n=fname(p),no=String(p.no||'');return n.startsWith(no)?n.slice(no.length).replace(/^[\s_\-–]+/,''):n};const SC={navrh:'#E0A33A',ods:'#6FA3D8',proj:'#4FB57F',ine:'#8E9399'};
   const row=p=>{const st=stateOf(p),w=wfOf(p),g=grpOf(p);const take=w&&can('wf.design')&&(w.s==='n_cak'||w.s==='o_cak');
-    const exp=can('wf.design'),op=exp&&S.hbOpen===p.id;return `<button class="pbr${op?' on':''}" onclick="${exp?`S.hbOpen=S.hbOpen==='${p.id}'?null:'${p.id}';render()`:`S.proj='${p.id}';S.pTpl=false;go('projekty');scrollTo(0,0)`}"><span class="pbn">${esc(p.no||'')}</span><span class="pbt"><b data-notr>${esc(rest(p)||'—')}</b></span><span class="pbx" data-notr>${esc((p.rep||{}).name||'')}</span><span class="pbs">${st.n?`<i style="background:${SC[g]}"></i>${esc(st.n)}`:''}</span>${take?`<span class="pbgo" onclick="event.stopPropagation();PJ.wf('${p.id}','${w.s==='n_cak'?'take':'otake'}')">Prevziať</span>`:`<span class="pbd">${p.deadline?esc(fd(p.deadline)):''}</span>`}</button>${op?brief(p):''}`};
+    const exp=can('wf.design'),op=exp&&S.hbOpen===p.id;return `<button class="pbr${op?' on':''}" onclick="${exp?`S.hbOpen=S.hbOpen==='${p.id}'?null:'${p.id}';render()`:`S.proj='${p.id}';S.pTpl=false;go('projekty');scrollTo(0,0)`}"><span class="pbn">${esc(p.no||'')}</span><span class="pbt"><b data-notr>${esc(rest(p)||'—')}</b></span><span class="pbx" data-notr>${esc((p.rep||{}).name||'')}</span><span class="pbs">${st.n?`<i style="background:${SC[g]}"></i>${esc(st.n)}`:''}</span>${take?`<span class="pbgo" onclick="event.stopPropagation();PJ.wf('${p.id}','${w.s==='n_cak'?'take':'otake'}')">Prijímam úlohu</span>`:`<span class="pbd">${p.deadline?esc(fd(p.deadline)):''}</span>`}</button>${op?brief(p):''}`};
   return `<section class="pbx2">${tilesHtml(all,F,'PJ.hpick')}<div class="pbl">${L.length?L.slice(0,15).map(row).join(''):`<p class="dim pbe">${F.st==='navrh'&&F.sub==='cak'?'Žiadny návrh nečaká na projektanta.':'Nič tu nie je.'}</p>`}${L.length>15?`<button class="hlink pbm" onclick="S.pFl={...(S.pFl||{}),st:'${F.st}',sub:'${F.sub||''}'};go('projekty')">Zobraziť všetkých ${L.length} v Projektoch ›</button>`:''}</div></section>`}
 // rozbalený riadok na Môj panel: všetko, čo potrebuje projektant
 function brief(p){const id=p.id,w=wfOf(p),r=p.rep||{};
@@ -355,8 +355,13 @@ function wf(id,act){const o={...S.items[id]};const w={...(o.wf||{})};const me=(w
    otake:()=>{w.s='o_rob';w.by=me.login;w.byn=nm;o.des=[...new Set([...(o.des||[]),nm])];msg='Odsúhlasenie prevzal '+nm},orelease:()=>{w.s='o_cak';w.by=null;w.byn=null;msg='Odsúhlasenie uvoľnené pre iného projektanta'},
    odone:()=>{w.s='o_hot';msg='Odsúhlasenie je hotové'},osent:()=>{w.s='o_inv';o.status='poslana';msg='Odsúhlasenie odoslané investorovi'},
    ook:()=>{if(w.byn){o.odsBy=w.byn;o.odsLogin=w.by||''}w.s='done';o.status='prijata';msg='Investor potvrdil odsúhlasenie – ide do projektu'},oback:()=>{w.s=w.by?'o_rob':'o_cak';o.status='rozprac';msg='Investor chce zmeny v odsúhlasení'}};
-  if(!T[act])return;T[act]();w.at=nowLocal();o.wf=w.s==='done'?null:w;if(!o.wf)delete o.wf;o.log=[...(o.log||[]),{id:uid(),k:'stav',d:nowLocal(),t:msg}];save(id,o);toast(msg);
+  if(!T[act])return;T[act]();w.at=nowLocal();notifyRep(o,act,nm);o.wf=w.s==='done'?null:w;if(!o.wf)delete o.wf;o.log=[...(o.log||[]),{id:uid(),k:'stav',d:nowLocal(),t:msg}];save(id,o);toast(msg);
   if(act==='ook'&&can('zk.create'))setTimeout(()=>toProject(id),300)}
+// správa obchodníkovi v chate, keď projektant prevezme alebo dokončí úlohu
+function notifyRep(o,act,nm){const r=o.rep||{},me=(window.AUTH&&AUTH.me)||{};if(!r.login||r.login===me.login||!window.SRV||!SRV.apiJ)return;
+  const nmP=`${o.no||''} ${fname(o).replace(String(o.no||''),'').replace(/^[\s_\-–]+/,'')}`.trim();
+  const t={take:`Prijal som úlohu – robím návrh ${nmP}.`,otake:`Prijal som úlohu – robím odsúhlasenie ${nmP}.`,ndone:`Návrh ${nmP} je hotový – môžeš ho poslať investorovi.`,odone:`Odsúhlasenie ${nmP} je hotové – môžeš ho poslať investorovi.`,release:`Návrh ${nmP} som uvoľnil – môže ho prevziať iný projektant.`,orelease:`Odsúhlasenie ${nmP} som uvoľnil – môže ho prevziať iný projektant.`}[act];
+  if(t)SRV.apiJ('/chat/'+r.login,{method:'POST',json:{text:t},quiet:true}).catch(()=>{})}
 function wfStart(id,s0){if(window.CPQ&&S.items[id]&&isCP(S.items[id])&&!CPQ.ready(S.items[id])){CPQ.need(id);toast('Najprv vyplň údaje pre návrh (časť 1)');return}const o={...S.items[id]};o.wf={s:s0,at:nowLocal()};o.log=[...(o.log||[]),{id:uid(),k:'stav',d:nowLocal(),t:s0==='n_cak'?'Poslané na návrh projektantom':'Poslané na odsúhlasenie'}];save(id,o)}
 function phaseHtml(id,p){const P=phasesOf(p),ci=Math.max(0,P.findIndex(x=>x.id===p.phase)),cur=P[ci],dn=(p.done||{})[cur.id]||{};
   const cnt=ph=>{const d=(p.done||{})[ph.id]||{};return (ph.out||[]).filter((_,k)=>d[k]).length};
