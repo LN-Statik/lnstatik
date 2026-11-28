@@ -517,7 +517,9 @@ function subFor(T,nm){const tree=(T.tree||[]).map(n=>n.n);for(const [src,dst] of
 async function importArch(log){const T=tpls().find(t=>kindOf(t)==='zk')||DEF_TPL,P=phasesOf({tpl:T.id}),me=(window.PEOPLE||{})[(AUTH.me||{}).login]||AUTH.me,base=baseOf(T,'25');
   log('Hľadám projekty 2025 v OneDrive…');const C=new Map();const add=(it,arch)=>{const d=parseDir(it.name);if(!d||d.dr==='XX'||!/^25|^24/.test(d.no))return;if(!/^25/.test(d.no)&&!arch)return;const o=C.get(d.no);if(!o||(/1_Projekty/.test(o.path)&&!/1_Projekty/.test(it.path)&&false))C.set(d.no,{...d,...it,arch:!!arch})};
   try{(await AUTH.listDir(AB.slice(0,-1))||[]).filter(x=>x.folder).forEach(x=>add({name:x.name,path:AB+x.name,modified:x.lastModifiedDateTime},true))}catch(e){log('Archív 2025: '+e.message)}
-  for(const q of ['25ZK','25WW','25KR']){try{(await AUTH.search(q)).forEach(it=>{if(it.path.split('/').length>4)return;add(it,/arch[íi]v/i.test(it.path))})}catch(e){log('Hľadanie '+q+': '+e.message)}}
+  // prehľadanie priečinkov (vyhľadávanie OneDrive server nemá povolené): 1_Projekty a 5_Archív do hĺbky 2
+  const walk=async(dir,dep)=>{let L0=[];try{L0=(await AUTH.listDir(dir))||[]}catch(e){return}for(const x of L0.filter(x=>x.folder)){const pth=dir+'/'+x.name;if(/^25(ZK|WW|KR)\d/i.test(x.name))add({name:x.name,path:pth,modified:x.lastModifiedDateTime},/arch[íi]v/i.test(pth));else if(dep>1&&!/^\d{2}(ZK|WW|KR|XX)\d/i.test(x.name))await walk(pth,dep-1)}};
+  for(const r of ['1_Projekty','5_Archív'])await walk(r,2);
   const L=[...C.values()].sort((a,b)=>a.no.localeCompare(b.no,'sk',{numeric:true}));log('Nájdené: '+L.length+' projektov ('+Object.keys(DRUH).map(k=>k+' '+L.filter(x=>x.dr===k).length).join(', ')+', ostatné '+L.filter(x=>!x.dr).length+')');
   let n=0,cp=0;for(const d of L){const id='arch25-'+d.no.toLowerCase().replace(/[^a-z0-9]/g,'');const ex=S.items[id]||projs().find(p=>p.no===d.no&&p.arch);
     if(projs().some(p=>p.no===d.no&&!p.arch&&p.id!==id)){log(d.no+' – už je v Tectume, preskakujem');continue}
