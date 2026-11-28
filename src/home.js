@@ -109,7 +109,21 @@ function pFeed(D){const F=D.feed.slice(0,8);if(!F.length)return '';const u=U();
   return `<div class="hp"><div class="hph"><h3>Posledné zmeny</h3><span class="pjsp"></span><span class="dim hsm">celý tím</span></div><div class="hfd">${F.map(f=>`<button class="hfe" onclick="${openP(f.p.id)}">${initials(f.l.by,f.l.byn)}<span><b data-notr>${esc(f.l.byn||f.l.by||'')}</b> <small data-notr>${f.l.byn||f.l.by?'· ':''}${esc(f.p.no||'')}</small><em data-notr>${esc(String(f.l.t||'').slice(0,110))}</em></span><time>${esc(when(f.d))}</time></button>`).join('')}</div></div>`}
 // projektant: na paneli len prehľad návrhov/odsúhlasení/projektov – bez obchodných súhrnov
 const isDes=()=>{if(!srv()||isAdm())return false;const m=me()||{};if(m.owner)return false;return can('wf.design')&&!['obchodnik','majitel'].includes(m.role)};
+// Môj panel pre projekciu (a admina): meno + rola, pod tým karty Správy / Projekcia / Osobný blog / Fígle
+const TABS=[['spravy','Správy','M4 5h16v11H9l-5 4z'],['projekcia','Projekcia','M3 21h18 M5 21V10l7-6 7 6v11 M9 21v-6h6v6'],['blog','Osobný blog','M4 20h4L19 9l-4-4L4 16z M13 7l4 4'],['figle','Fígle','M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z']];
+const tabOf=()=>{let t=S.hTab;if(!t)try{t=localStorage.getItem('lns_htab')}catch(e){}return TABS.some(x=>x[0]===t)?t:'projekcia'};
+window.HTAB=t=>{S.hTab=t;try{localStorage.setItem('lns_htab',t)}catch(e){}render();scrollTo(0,0)};
+function tabbed(D){const m=me()||{};const t=tabOf();const un=window.CHAT&&CHAT.unread?CHAT.unread():0;
+  const av=m.photo?`<img class="mphav" src="${esc(m.photo)}" alt="">`:`<span class="mphav">${esc(String(m.name||m.login||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</span>`;
+  const body=t==='spravy'?(window.CHAT&&CHAT.inline?CHAT.inline():'<p class="dim">Správy fungujú len po prihlásení na server.</p>')
+    :t==='blog'?(window.PNL?PNL.blog():''):t==='figle'?(window.PNL?PNL.figle():'')
+    :`${window.PJ&&PJ.board?PJ.board():''}<div class="hg">${isDes()?`<div class="hcol">${pDeadlines(D)}</div><div class="hcol hside">${pFeed(D)}</div>`:`<div class="hcol">${pRecent(D)}${D.cpFirst?pCp(D)+pZk(D):pZk(D)+pCp(D)}</div><div class="hcol hside">${pDeadlines(D)}${pFeed(D)}</div>`}</div>`;
+  if(window.PNL)setTimeout(()=>PNL.after(),0);
+  return `<div class="home"><div class="mph">${av}<div><h1 data-notr>${esc(m.name||m.login||'')}</h1><p><span class="mphr">${esc(m.roleName||(isAdm()?'Administrátor':''))}</span></p></div></div>
+   <div class="mpt">${TABS.map(([k,n,d])=>`<button class="${t===k?'on':''}" onclick="HTAB('${k}')"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}${k==='spravy'?`<em class="chbadge">${un||''}</em>`:''}</button>`).join('')}</div>
+   ${body}</div>`}
 window.vHome=function(){if(!U())return '<p class="dim">Načítavam…</p>';const D=data();
+  if(srv()&&(isDes()||AUTH.admin))return tabbed(D);
   const cp=pCp(D),zk=pZk(D);const m=me();
   return `<div class="home"><div class="head"><div><h1>Môj panel</h1><p class="lead">${m?`<span data-notr>${esc(m.name||'')}</span>${m.roleName?' · '+esc(m.roleName):''}`:'Prehľad tvojej práce'}</p></div></div>
    ${window.PJ&&PJ.board?PJ.board():''}

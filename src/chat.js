@@ -15,7 +15,7 @@ const unreadF=()=>CONV.reduce((s,c)=>s+(c.unread||0),0);
 // ---------- súhrn konverzácií (každých 12 s) ----------
 async function poll(){if(!window.AUTH||!AUTH.ok)return;try{const j=await SRV.apiJ('/chat');const prev=known;known={};
     j.convs.forEach(c=>{known[c.login]=c.last&&c.last.at;if(c.unread&&c.last&&!c.last.mine&&prev[c.login]!==undefined&&prev[c.login]!==c.last.at&&!(OPEN&&WITH===c.login))note(c)});
-    const sig=JSON.stringify(j.convs),ch=sig!==poll.sig;poll.sig=sig;CONV=j.convs;badge();if(OPEN&&!WITH)draw();if(ch&&window.S&&S.view==='panel'&&typeof render==='function'&&!document.getElementById('mroot'))render()}catch(e){}}
+    const sig=JSON.stringify(j.convs),ch=sig!==poll.sig;poll.sig=sig;CONV=j.convs;badge();if(OPEN&&!WITH)draw();if(inl()){if(ch)drawIn(true)}else if(ch&&window.S&&S.view==='panel'&&typeof render==='function'&&!document.getElementById('mroot'))render()}catch(e){}}
 function note(c){if(typeof toast!=='function')return;toast(`${nm(c.login)}: ${String(c.last.text).slice(0,70)}`);
   const t=document.querySelector('.toast:last-child,#toast');if(t){t.style.cursor='pointer';t.onclick=()=>CHAT.open(c.login)}}
 function badge(){const n=unreadF();document.querySelectorAll('.chbadge').forEach(e=>e.textContent=n?n:'');
@@ -33,6 +33,20 @@ function draw(){const d=shell();d.className=OPEN?'on':'';if(!OPEN){d.innerHTML='
     <div class="chm" id="chm">${thread()}</div>
     <form class="chf" onsubmit="event.preventDefault();CHAT.send(this)"><textarea name="t" rows="1" placeholder="${tr2('Napíš správu…')}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'"></textarea><button class="chs" title="${tr2('Odoslať')}"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></form>`;
   const m=document.getElementById('chm');if(m)m.scrollTop=m.scrollHeight;const t=d.querySelector('textarea');if(t)t.focus()}
+// ---------- vložený messenger (Môj panel → Správy) ----------
+const inl=()=>document.getElementById('chIn');let FQ='';
+function listHtml(){const P=Object.values(people()).filter(p=>p.login!==me().login&&(!FQ||String(p.name||p.login).toLowerCase().includes(FQ.toLowerCase())));const byL={};CONV.forEach(c=>byL[c.login]=c);
+  const L=P.map(p=>({p,c:byL[p.login]})).sort((a,b)=>String((b.c&&b.c.last&&b.c.last.at)||'').localeCompare(String((a.c&&a.c.last&&a.c.last.at)||''))||String(a.p.name).localeCompare(String(b.p.name),'sk'));
+  return L.length?L.map(({p,c})=>`<button class="chi ${c&&c.unread?'un':''} ${WITH===p.login?'on':''}" onclick="CHAT.open('${p.login}')">${av(p.login,40)}<span class="chim"><b>${esc(p.name||p.login)}</b><small>${c&&c.last?(c.last.mine?tr2('Ty')+': ':'')+esc(c.last.text):esc(tr2(p.roleName||''))}</small></span><span class="chir">${c&&c.last?`<time>${esc(tm(c.last.at))}</time>`:''}${c&&c.unread?`<em>${c.unread}</em>`:''}</span></button>`).join(''):`<p class="chempty">${tr2(FQ?'Nikto sa nenašiel.':'Zatiaľ tu nie sú žiadni kolegovia.')}</p>`}
+function drawIn(listOnly){const el=inl();if(!el)return;el.classList.toggle('th',!!WITH);
+  if(listOnly&&el.querySelector('.chinl')){el.querySelector('.chinl').innerHTML=listHtml();return}
+  const p=WITH?(people()[WITH]||{login:WITH}):null;
+  el.innerHTML=`<div class="chinside"><div class="chinsr"><input placeholder="${tr2('Hľadať kolegu…')}" value="${esc(FQ)}" oninput="CHAT.filter(this.value)"></div><div class="chinl">${listHtml()}</div></div>
+   <div class="chinmain">${p?`<div class="chh"><button class="chx chinbk" onclick="CHAT.inBack()" title="${tr2('Späť')}">‹</button>${av(WITH,36)}<span class="chhn"><b>${esc(p.name||WITH)}</b><small>${esc(tr2(p.roleName||''))}${p.phone?' · <a href="tel:'+esc(p.phone)+'">'+esc(p.phone)+'</a>':''}</small></span></div>
+    <div class="chm" id="chm">${thread()}</div>
+    <form class="chf" onsubmit="event.preventDefault();CHAT.send(this)"><textarea name="t" rows="1" placeholder="${tr2('Napíš správu…')}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'"></textarea><button class="chs" title="${tr2('Odoslať')}"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></form>`
+    :`<div class="chinempty"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><b>${tr2('Vyber kolegu vľavo')}</b><span>${tr2('Správy vidíte len vy dvaja.')}</span></div>`}</div>`;
+  const m=document.getElementById('chm');if(m)m.scrollTop=m.scrollHeight;const t=el.querySelector('textarea');if(t&&matchMedia('(pointer:fine)').matches)t.focus()}
 function thread(){if(!MSG.length)return `<p class="chempty">${tr2('Napíš prvú správu.')}</p>`;let last='';
   return MSG.map(x=>{const day=new Date(x.at).toDateString();const h=day!==last?`<div class="chday">${esc(new Date(x.at).toLocaleDateString(window.LANG==='hu'?'hu-HU':'sk-SK',{weekday:'long',day:'numeric',month:'long'}))}</div>`:'';last=day;
     return `${h}<div class="chb ${x.mine?'me':''}"><div>${linkify(x.text)}</div><time>${esc(new Date(x.at).toLocaleTimeString(window.LANG==='hu'?'hu-HU':'sk-SK',{hour:'2-digit',minute:'2-digit'}))}${x.mine&&x.read?' ✓✓':''}</time></div>`}).join('')}
@@ -45,10 +59,13 @@ async function loadThread(more){if(!WITH)return;try{const j=await SRV.apiJ('/cha
     if(MSG.some(x=>!x.mine&&!x.read)||!more){await SRV.apiJ('/chat/'+WITH+'/read',{method:'POST',json:{},quiet:true}).catch(()=>{});MSG.forEach(x=>{if(!x.mine)x.read=true});const c=CONV.find(c=>c.login===WITH);if(c)c.unread=0;badge()}
     const m=document.getElementById('chm');if(m&&(changed||more)){const atEnd=m.scrollHeight-m.scrollTop-m.clientHeight<60;m.innerHTML=thread();if(atEnd||!more)m.scrollTop=m.scrollHeight}}catch(e){}}
 window.CHAT={
-  open(l){OPEN=true;WITH=l||null;MSG=[];lastId=0;draw();if(WITH){loadThread(false);clearInterval(ttmr);ttmr=setInterval(()=>loadThread(true),4000)}},
+  open(l){if(inl()){WITH=l||null;MSG=[];lastId=0;drawIn();if(WITH){loadThread(false);clearInterval(ttmr);ttmr=setInterval(()=>{if(!inl()&&!OPEN){clearInterval(ttmr);return}loadThread(true)},4000)}return}OPEN=true;WITH=l||null;MSG=[];lastId=0;draw();if(WITH){loadThread(false);clearInterval(ttmr);ttmr=setInterval(()=>loadThread(true),4000)}},
   back(){WITH=null;clearInterval(ttmr);draw();poll()},
   close(){OPEN=false;WITH=null;clearInterval(ttmr);draw();poll()},
-  toggle(){OPEN?CHAT.close():CHAT.open()},
+  toggle(){if(inl()&&!OPEN){document.getElementById('chIn').scrollIntoView({behavior:'smooth',block:'start'});return}OPEN?CHAT.close():CHAT.open()},
+  inline(){setTimeout(()=>drawIn(),0);return `<div id="chIn" class="chin${WITH?' th':''}" data-notr><p class="chempty">${tr2('Načítavam…')}</p></div>`},
+  inBack(){WITH=null;clearInterval(ttmr);drawIn()},
+  filter(v){FQ=v;drawIn(true)},
   async send(f){const t=f.t.value.trim();if(!t||!WITH)return;f.t.value='';f.t.style.height='auto';
     MSG.push({id:0,at:new Date().toISOString(),mine:true,text:t});const m=document.getElementById('chm');if(m){m.innerHTML=thread();m.scrollTop=m.scrollHeight}
     try{await SRV.apiJ('/chat/'+WITH,{method:'POST',json:{text:t},quiet:true});MSG=MSG.filter(x=>x.id);await loadThread(false);poll()}catch(e){if(typeof toast==='function')toast(e.message)}},
@@ -75,6 +92,13 @@ const css=document.createElement('style');css.textContent=`
 .chb.me{align-self:flex-end;align-items:flex-end}.chb.me>div{background:#2F6B48;color:#fff;border-radius:14px 14px 4px 14px}.chb a{color:inherit;text-decoration:underline}
 .chf{display:flex;gap:8px;align-items:flex-end;padding:12px;border-top:1px solid var(--line)}.chf textarea{flex:1;resize:none;min-height:40px;max-height:140px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:var(--bg,var(--surface));color:var(--ink)}
 .chs{all:unset;cursor:pointer;width:40px;height:40px;border-radius:12px;background:#4FB57F;display:flex;align-items:center;justify-content:center}.chs svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.chin{display:grid;grid-template-columns:300px minmax(0,1fr);height:min(70vh,680px);min-height:420px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
+.chinside{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}.chinsr{padding:12px}.chinsr input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:var(--bg,var(--surface));color:var(--ink)}
+.chinl{flex:1;overflow:auto;padding:0 6px 6px}.chi.on{background:var(--hover);box-shadow:inset 3px 0 0 #4FB57F}
+.chinmain{display:flex;flex-direction:column;min-height:0;min-width:0}.chinmain .chm{background:linear-gradient(var(--surface),var(--surface))}
+.chinbk{display:none!important}
+.chinempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:13.5px}.chinempty svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round;opacity:.5;margin-bottom:6px}.chinempty b{color:var(--ink);font-size:15px;font-weight:600}
+@media(max-width:760px){.chin{grid-template-columns:1fr;height:calc(100vh - 230px)}.chin.th .chinside{display:none}.chin:not(.th) .chinmain{display:none}.chinbk{display:flex!important}}
 .chempty{color:var(--muted);font-size:13.5px;text-align:center;margin:30px 0}
 .chbtn{display:flex!important;align-items:center;justify-content:center;gap:8px;margin-top:8px}.chbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.chbadge{font-style:normal;font-size:11px;font-weight:700;background:#4FB57F;color:#fff;border-radius:999px;padding:0 6px;line-height:18px}.chbadge:empty{display:none}`;
 document.head.appendChild(css);

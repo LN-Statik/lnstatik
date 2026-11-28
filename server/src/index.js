@@ -124,6 +124,7 @@ function needFor(typ, key) {
 }
 function checkWrite(u, ws, kind, before, after, isDelete) {
   if (!canSeeWs(u, ws)) fail(403, 'Do tohto priestoru nemáš prístup');
+  if (kind === 'pnote') { if ((before && before.owner !== u.login) || (after && after.owner !== u.login)) fail(403, 'Osobné poznámky patria len autorovi'); return; }
   if (u.admin) return;
   if (kind === 'news') { const own = before && before.by === u.login; if (!u.can('news.write') || (before && !own)) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
   if (kind === 'vyr' || kind === 'vyrev') { if (!u.can('vyr.edit')) fail(403, 'Na plánovanie výroby nemáš oprávnenie'); return; }
@@ -162,6 +163,7 @@ function stampLog(u, before, after) {
 const mkOf = d => (d && d.mk === 'hu') ? 'hu' : 'sk';
 const mkOk = (u, d) => u.admin || u.market === 'all' || mkOf(d) === u.market;
 function visible(u, kind, data) {
+  if (kind === 'pnote') return !!data && data.owner === u.login;   // osobný blog – nevidí ani admin
   if (u.admin || !data) return true;
   if (kind === 'objed') return mkOk(u, data);
   if (kind === 'vyr' || kind === 'vyrev') return u.can('vyr.view') && (kind === 'vyrev' || mkOk(u, data));
@@ -281,6 +283,7 @@ async function route(req, env, url) {
     if (!kind || typeof b.data !== 'object' || !b.data) fail(400, 'Chýbajú údaje');
     if (JSON.stringify(b.data).length > 900000) fail(413, 'Záznam je príliš veľký');
     const before = cur && !cur.deleted ? JSON.parse(cur.data) : null;
+    if (kind === 'pnote' && cur && JSON.parse(cur.data).owner !== u.login) fail(403, 'Osobné poznámky patria len autorovi');
     if (cur && b.v != null && Number(b.v) !== cur.version) return json({ conflict: true, item: { id, v: cur.version, at: cur.updated_at, by: cur.updated_by, data: strip(u, cur.kind, before) } }, 409);
     // kto nevidí výpočty, nemôže ich ani prepísať – doplníme ich zo servera
     let next = b.data; if (before && kind === 'proj' && !u.admin && !u.can('calc.view') && before.calcs) next = { ...next, calcs: before.calcs };
