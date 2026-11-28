@@ -84,6 +84,8 @@ function acBind(inp,box,pick){let L=[],ix=-1;const close=()=>{box.classList.remo
   inp.addEventListener('input',()=>{ix=-1;draw();pick(inp.value)});inp.addEventListener('focus',draw);inp.addEventListener('blur',()=>setTimeout(close,150));
   inp.addEventListener('keydown',e=>{if(!box.classList.contains('on'))return;if(e.key==='ArrowDown'){e.preventDefault();ix=Math.min(L.length-1,ix+1);draw()}else if(e.key==='ArrowUp'){e.preventDefault();ix=Math.max(0,ix-1);draw()}else if(e.key==='Enter'&&ix>=0){e.preventDefault();inp.value=L[ix].name;close();pick(inp.value)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}},true);
   box.addEventListener('mousedown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();inp.value=L[+b.dataset.i].name;close();pick(inp.value)})}
+const salesPeople=()=>Object.values(window.PEOPLE||{}).filter(p=>p.active!==0&&(p.role==='obchodnik'||p.role==='majitel'||p.owner||/obchod/i.test(p.roleName||'')||String(p.dept||'').split(',').some(d=>d==='obchod'||d==='vedenie'))).sort((a,b)=>String(a.name).localeCompare(String(b.name),'sk'));
+const repFrom=pp=>pp?{name:pp.name||pp.login,login:pp.login,phone:pp.phone||'',email:pp.email||'',firm:'TECTUM NOVUM'}:{};
 const objCount=n=>{const k=nkey(n);return projs().filter(p=>nkey(p.client)===k).length};   // projekty založené novou verziou
 
 // ---------- priečinky podľa šablóny ----------
@@ -109,7 +111,7 @@ function vList(){
     .sort({no:(a,b)=>String(b.no).localeCompare(String(a.no)),no2:(a,b)=>String(a.no).localeCompare(String(b.no)),nm:(a,b)=>fname(a).localeCompare(fname(b),'sk'),cl:(a,b)=>String(a.client).localeCompare(String(b.client),'sk'),dl:(a,b)=>String(a.deadline||'9999').localeCompare(String(b.deadline||'9999'))}[Fl.sort]||(()=>0));
   const opt=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
   const set=k=>`onchange="S.pFl.${k}=this.value;render()"`;
-  const repsL=[...new Set(all.map(p=>(p.rep||{}).name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));
+  const repsL=[...new Set([...salesPeople().map(x=>x.name),...all.map(p=>(p.rep||{}).name)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));
   const yrs=[...new Set(all.map(yr).filter(Boolean))].sort().reverse();
   const phs=[];tpls().filter(t=>kindOf(t)==='zk').forEach(t=>(t.phases||DEF_PH).forEach(ph=>{if(!phs.some(x=>x.id===ph.id))phs.push(ph)}));
   const nF=['typ','ph','rep','yr','mk','ob','due'].filter(k=>Fl[k]).length+(Fl.st&&Fl.st!=='all'?1:0);
@@ -155,6 +157,7 @@ function newDlg(kind,cpId){kind=kind||'zk';
     ${mkSel?`<div class="f"><label>Trh</label><div class="pjmk" data-notr><input type="hidden" name="mk" value="${mk0}"><button type="button" data-mk="sk" class="${mk0==='sk'?'on':''}">SK</button><button type="button" data-mk="hu" class="${mk0==='hu'?'on':''}">HU</button></div></div>`:''}</div>
    ${kind==='cp'&&!cp?`<div class="f"><label>Začína</label><div class="pjmk pjwf" data-notr><input type="hidden" name="wf0" value="n_cak"><button type="button" data-w="n_cak" class="on">${ico('navrh')}Návrh</button><button type="button" data-w="o_cak">${ico('ods')}Odsúhlasenie</button><button type="button" data-w="">${ico('ine')}Bez projektanta</button></div></div>`:''}
    <div id="pjparts" class="pjrg"></div>
+   ${(()=>{const sp=salesPeople();const me0=window.AUTH&&AUTH.me?AUTH.me.login:'';const cr=cp&&cp.rep&&cp.rep.login;const def=cr||(sp.some(x=>x.login===me0)?me0:'');return sp.length?`<div class="f"><label>Obchodný zástupca</label><select name="rep"><option value="">— nezadaný —</option>${sp.map(x=>`<option value="${x.login}"${x.login===def?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:''})()}
    <p class="dim pjpath" id="pjpath"></p>
    <div class="mfoot"><div></div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">${kind==='cp'?'Založiť CP':'Založiť projekt'}</button></div></div></form>`);
   const f=document.getElementById('pjnf');const cur=()=>T.find(x=>x.id===f.tpl.value)||T[0];
@@ -179,7 +182,7 @@ function newDlg(kind,cpId){kind=kind||'zk';
     {const ci=f.querySelector('[data-cl]'),cb=document.getElementById('pjstal');if(ci&&ci.value.trim())objSave(ci.value,cb?cb.checked:false,c?mkOf(c):mkv())}
     const fn=folderName(t,no,v);const parts={};N.parts.forEach(pt=>parts[pt.label]=v[pt.id]||'');
     const mk=c?mkOf(c):mkv();if(f.yy.value.length!==2&&naming(t).no.includes('{YY}')){toast('Zadaj rok dvoma číslicami');return}const id=uid();const o={kind:'proj',mk,...(window.AUTH&&AUTH.srv&&AUTH.admin&&S.pWs==='private'?{ws:'private'}:{}),typ:kind,no,title:fn.slice(no.length).replace(/^[\s_\-–]+/,'')||role('title'),client:role('client'),place:role('place'),parts,status:'rozprac',created:today(),
-      tpl:t.id,folder:baseOf(t,f.yy.value)+'/'+fn,calcDir:t.calc||'',rep:c?{...(c.rep||{})}:{},cards:c&&c.cards?JSON.parse(JSON.stringify(c.cards)):undefined,
+      tpl:t.id,folder:baseOf(t,f.yy.value)+'/'+fn,calcDir:t.calc||'',rep:f.rep&&f.rep.value?repFrom((window.PEOPLE||{})[f.rep.value]):c?{...(c.rep||{})}:{},cards:c&&c.cards?JSON.parse(JSON.stringify(c.cards)):undefined,
       log:[{id:uid(),k:'pozn',d:nowLocal(),t:kind==='cp'?'Cenová ponuka založená':'Projekt založený'+(c?' z ponuky '+c.no:'')}],calcs:[],zl:{}};
     if(kind==='cp'&&f.wf0&&f.wf0.value){o.wf={s:f.wf0.value,at:nowLocal()};o.log.push({id:uid(),k:'stav',d:nowLocal(),t:f.wf0.value==='n_cak'?'Poslané na návrh projektantom':'Poslané na odsúhlasenie'})}
     if(kind==='zk'){o.phase=(t.phases||DEF_PH)[0].id;o.cpIds=c?[c.id]:[];o.done={}}
@@ -272,10 +275,11 @@ function edit(id){const p={...S.items[id]};const r=p.rep||{},rf=p.roof||{};
    <div class="fr">${inp('place','Miesto stavby',p.place)}<div class="f"><label>Termín</label><input type="date" name="deadline" value="${esc(p.deadline||'')}"></div></div>
    <div class="f"><label>Poznámka</label><textarea name="note" rows="2">${esc(p.note||'')}</textarea></div>
    ${myMk()==='all'&&window.AUTH&&AUTH.srv?`<div class="f" style="max-width:220px"><label>Trh</label><select name="mk"><option value="sk"${mkOf(p)==='sk'?' selected':''}>Slovensko</option><option value="hu"${mkOf(p)==='hu'?' selected':''}>Maďarsko</option></select></div>`:''}
-   <h3>Obchodný zástupca</h3><div class="fr">${inp('r_name','Meno',r.name)}${inp('r_firm','Firma',r.firm)}</div><div class="fr">${inp('r_phone','Telefón',r.phone)}${inp('r_email','E-mail',r.email)}</div>
+   <h3>Obchodný zástupca</h3>${salesPeople().length?`<div class="f"><label>Vybrať z kont obchodníkov</label><select id="pjrsel"><option value="">— ručne —</option>${salesPeople().map(x=>`<option value="${x.login}"${r.login===x.login||(!r.login&&r.name===x.name)?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:''}<div class="fr">${inp('r_name','Meno',r.name)}${inp('r_firm','Firma',r.firm)}</div><div class="fr">${inp('r_phone','Telefón',r.phone)}${inp('r_email','E-mail',r.email)}</div>
    <div class="mfoot"><div></div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Uložiť</button></div></div></form>`);
-  const f=document.getElementById('pjef');f.onsubmit=ev=>{ev.preventDefault();const d=new FormData(f);const g=k=>String(d.get(k)||'').trim();
-    set(id,{...(f.mk?{mk:f.mk.value}:{}),title:g('title'),client:g('client'),place:g('place'),deadline:g('deadline'),note:g('note'),rep:{name:g('r_name'),firm:g('r_firm'),phone:g('r_phone'),email:g('r_email')}});closeModal()}}
+  const f=document.getElementById('pjef');const rs=document.getElementById('pjrsel');if(rs)rs.onchange=()=>{const pp=(window.PEOPLE||{})[rs.value];if(!pp)return;const R0=repFrom(pp);f.r_name.value=R0.name;f.r_firm.value=R0.firm;f.r_phone.value=R0.phone;f.r_email.value=R0.email};
+  f.onsubmit=ev=>{ev.preventDefault();const d=new FormData(f);const g=k=>String(d.get(k)||'').trim();
+    set(id,{...(f.mk?{mk:f.mk.value}:{}),title:g('title'),client:g('client'),place:g('place'),deadline:g('deadline'),note:g('note'),rep:{name:g('r_name'),firm:g('r_firm'),phone:g('r_phone'),email:g('r_email'),...(rs&&rs.value&&((window.PEOPLE||{})[rs.value]||{}).name===g('r_name')?{login:rs.value}:{})}});closeModal()}}
 // ---------- priebeh (časová os) ----------
 const LK=[['zmena','Zmena'],['pozn','Poznámka'],['tel','Telefonát'],['dohoda','Dohoda'],['odovz','Odovzdanie']];
 const LKC={zmena:'#E0A33A',pozn:'#8E9399',tel:'#6FA3D8',dohoda:'#4FB57F',odovz:'#C0392B',stav:'#B07CD8'};

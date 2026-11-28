@@ -38,6 +38,7 @@ function mobile(){if(document.getElementById('mbar'))return;
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('aside button');if(t&&!t.classList.contains('admTg')&&document.body.classList.contains('navopen'))setTimeout(close,60)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
 const mcss=document.createElement('style');mcss.textContent=`
+html.dark{color-scheme:dark}html:not(.dark){color-scheme:light}
 /* jednotné výšky ovládacích prvkov – všetko v jednom riadku je rovnako vysoké a zarovnané */
 html .btn{box-sizing:border-box;height:38px;padding:0 14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;vertical-align:middle;font-size:14px}
 html .btn.sm{height:30px;padding:0 11px;font-size:13px;border-radius:8px}
