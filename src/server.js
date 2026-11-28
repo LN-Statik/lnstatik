@@ -52,7 +52,7 @@ AUTH.loginHTML=function(){
   return `<div class="lgn"><img class="lgl" src="vendor/brand/tectum.png?v=2" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.png?v=2" alt="">
     <form onsubmit="event.preventDefault();SRV.login(this)"><input name="l" type="password" autocomplete="current-password" placeholder="Prihlasovacie heslo" aria-label="Prihlasovacie heslo" required autofocus><button>Prihlásiť sa</button></form>
     <p class="lgh">Iniciály a tvoj PIN spolu, napr. <b>ab1234</b></p><p class="lge" id="lge"></p>${sign()}</div>`};
-function sign(){return `<div class="lgs"><img src="icons/icon-192.png" alt=""><span>Aplikáciu vyhotovil<br><b>LN Statika – Bc. Ladislav Nagy</b></span></div>`}
+function sign(){return `<div class="lgs"><img src="icons/icon-192.png" alt=""><span>Aplikáciu vyhotovil<br><b>LNStatik – Ladislav Nagy</b></span></div>`}
 const err=t=>{const e=document.getElementById('lge');if(e)e.textContent=t};
 SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');
   try{const r=await apiJ('/auth/login',{method:'POST',json:{login:f.l.value}});TOK=r.token;try{localStorage.setItem('lns_tok',TOK)}catch(e){}await boot()}

@@ -11,7 +11,7 @@ let U=null,REP=null,show={};
 function side(){const nav=document.getElementById('nav');const aside=document.querySelector('aside');if(!nav||!aside||!AUTH.ok)return;
   if(AUTH.admin&&!document.getElementById('spK')){nav.insertAdjacentHTML('beforeend',`<div class="sep"></div><small>TECTUM</small><button id="spK" data-sp="konta">Kontá a práva</button><button id="spH" data-sp="hlasenia">Hlásenia <em id="spHn"></em></button>`)}
   if(!document.getElementById('repBtn')){const st=document.getElementById('status');st.insertAdjacentHTML('beforebegin',`<button id="repBtn" class="lockbtn repb">Nahlásiť problém alebo nápad</button>`);document.getElementById('repBtn').onclick=reportDlg}
-  if(!document.getElementById('sigSide')){aside.insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs"><img src="icons/icon-192.png" alt=""><span>Aplikáciu vyhotovil<br><b>LN Statika – Bc. Ladislav Nagy</b></span></div>`)}
+  if(!document.getElementById('sigSide')){aside.insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs"><img src="icons/icon-192.png" alt=""><span>Aplikáciu vyhotovil<br><b>LNStatik – Ladislav Nagy</b></span></div>`)}
   nav.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',S.srvPage===b.dataset.sp))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button');if(!b)return;
   if(b.dataset.sp){e.stopPropagation();S.srvPage=b.dataset.sp;S.view='projekty';S.proj=null;S.pTpl=false;if(b.dataset.sp==='konta')U=null;if(b.dataset.sp==='hlasenia')REP=null;render();scrollTo(0,0)}
