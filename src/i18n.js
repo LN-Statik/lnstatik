@@ -7,6 +7,7 @@ let L='sk';try{L=localStorage.getItem('lns_lang')==='hu'?'hu':'sk'}catch(e){}
 window.LANG=L;document.documentElement.lang=L;
 
 const HU={
+'Čaká na projektanta':'Tervezőre vár','Rozpracované':'Folyamatban','Hotové / u investora':'Kész / a beruházónál','Voľné – prevezme ktokoľvek':'Szabad – bárki átveheti','Robí projektant':'A tervező dolgozik rajta','Žiadny návrh nečaká na projektanta.':'Nincs tervezőre váró terv.','Nič tu nie je.':'Itt nincs semmi.','Prevziať':'Átvétel',
 'Určí projektant':'A tervező határozza meg','doplní projektant':'a tervező tölti ki','Zaťaženie vetrom a snehom podľa miesta stavby – doplní projektant pri návrhu alebo pri projekte na odsúhlasenie.':'Szél- és hóteher a helyszín szerint – a tervező tölti ki a tervezéskor vagy a jóváhagyási tervnél.',
 'Cenové ponuky':'Árajánlatok','Prehľad':'Áttekintés','+ Nová verzia':'+ Új verzió','uzavretá':'lezárt','bez DPH':'nettó','odoslané':'elküldve','neodoslané':'nincs elküldve','kompletné':'teljes','Poznámky':'Megjegyzések','Report a dokumenty':'Riport és dokumentumok','Stavba':'Építkezés','Tvar strechy':'Tetőforma','Geometria':'Geometria','Zaťaženie':'Terhelés','Tvar rímsy':'Ereszkialakítás',
 'Konštrukcia krovu':'Tetőszerkezet','Strešné doplnky a materiál':'Tetőkiegészítők és anyag','Montáž':'Szerelés','Doprava a manipulácia':'Szállítás és anyagmozgatás','Pridať:':'Hozzáadás:','zatiaľ nič':'még semmi','Celkový sumár ponuky':'Az ajánlat összesítése','Pre projektanta':'A tervezőnek','Vlastné poznámky':'Saját megjegyzések','Text v ponuke pre zákazníka':'Szöveg az ügyfél ajánlatában',

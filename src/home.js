@@ -110,8 +110,9 @@ function pFeed(D){const F=D.feed.slice(0,8);if(!F.length)return '';const u=U();
 window.vHome=function(){if(!U())return '<p class="dim">Načítavam…</p>';const D=data();
   const cp=pCp(D),zk=pZk(D);const m=me();
   return `<div class="home"><div class="head"><div><h1>Môj panel</h1><p class="lead">${m?`<span data-notr>${esc(m.name||'')}</span>${m.roleName?' · '+esc(m.roleName):''}`:'Prehľad tvojej práce'}</p></div></div>
+   ${window.PJ&&PJ.board?PJ.board():''}
    <div class="hg">
-    <div class="hcol">${pWf(D)}${pRecent(D)}${D.cpFirst?cp+zk:zk+cp}</div>
+    <div class="hcol">${window.PJ&&PJ.board?'':pWf(D)}${pRecent(D)}${D.cpFirst?cp+zk:zk+cp}</div>
     <div class="hcol hside">${pChat()}${pDeadlines(D)}${pFeed(D)}</div>
    </div></div>`};
 
