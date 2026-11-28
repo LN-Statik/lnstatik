@@ -59,10 +59,10 @@ async function loadThread(more){if(!WITH)return;try{const j=await SRV.apiJ('/cha
     if(MSG.some(x=>!x.mine&&!x.read)||!more){await SRV.apiJ('/chat/'+WITH+'/read',{method:'POST',json:{},quiet:true}).catch(()=>{});MSG.forEach(x=>{if(!x.mine)x.read=true});const c=CONV.find(c=>c.login===WITH);if(c)c.unread=0;badge()}
     const m=document.getElementById('chm');if(m&&(changed||more)){const atEnd=m.scrollHeight-m.scrollTop-m.clientHeight<60;m.innerHTML=thread();if(atEnd||!more)m.scrollTop=m.scrollHeight}}catch(e){}}
 window.CHAT={
-  open(l){if(inl()){WITH=l||null;MSG=[];lastId=0;drawIn();if(WITH){loadThread(false);clearInterval(ttmr);ttmr=setInterval(()=>{if(!inl()&&!OPEN){clearInterval(ttmr);return}loadThread(true)},4000)}return}OPEN=true;WITH=l||null;MSG=[];lastId=0;draw();if(WITH){loadThread(false);clearInterval(ttmr);ttmr=setInterval(()=>loadThread(true),4000)}},
+  open(l){if(!inl()&&window.HTAB&&typeof go==='function'){S.hTab='spravy';try{localStorage.setItem('lns_htab','spravy')}catch(e){}go('panel');setTimeout(()=>CHAT.open(l),60);return}if(inl()){WITH=l||null;MSG=[];lastId=0;drawIn();if(WITH){loadThread(false);clearInterval(ttmr);ttmr=setInterval(()=>{if(!inl()&&!OPEN){clearInterval(ttmr);return}loadThread(true)},4000)}return}OPEN=true;WITH=l||null;MSG=[];lastId=0;draw();if(WITH){loadThread(false);clearInterval(ttmr);ttmr=setInterval(()=>loadThread(true),4000)}},
   back(){WITH=null;clearInterval(ttmr);draw();poll()},
   close(){OPEN=false;WITH=null;clearInterval(ttmr);draw();poll()},
-  toggle(){if(inl()&&!OPEN){document.getElementById('chIn').scrollIntoView({behavior:'smooth',block:'start'});return}OPEN?CHAT.close():CHAT.open()},
+  toggle(){if(inl()){document.getElementById('chIn').scrollIntoView({behavior:'smooth',block:'start'});return}CHAT.open()},
   inline(){setTimeout(()=>drawIn(),0);return `<div id="chIn" class="chin${WITH?' th':''}" data-notr><p class="chempty">${tr2('Načítavam…')}</p></div>`},
   inBack(){WITH=null;clearInterval(ttmr);drawIn()},
   filter(v){FQ=v;drawIn(true)},
@@ -70,9 +70,8 @@ window.CHAT={
     MSG.push({id:0,at:new Date().toISOString(),mine:true,text:t});const m=document.getElementById('chm');if(m){m.innerHTML=thread();m.scrollTop=m.scrollHeight}
     try{await SRV.apiJ('/chat/'+WITH,{method:'POST',json:{text:t},quiet:true});MSG=MSG.filter(x=>x.id);await loadThread(false);poll()}catch(e){if(typeof toast==='function')toast(e.message)}},
   unread:unreadF,convs:()=>CONV,refresh:poll};
-// tlačidlo v bočnom paneli
-setInterval(()=>{if(!window.AUTH||!AUTH.ok)return;if(!document.getElementById('chBtn')){const st=document.getElementById('meChip')||document.getElementById('status');if(!st)return;
-  st.insertAdjacentHTML('beforebegin',`<button id="chBtn" class="lockbtn chbtn" onclick="CHAT.toggle()"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Správy</span><em class="chbadge"></em></button>`);badge()}},800);
+// správy sú v Kancelárii (karta Správy); v bočnom paneli tlačidlo nie je
+setInterval(()=>{const b=document.getElementById('chBtn');if(b)b.remove()},1500);
 setTimeout(()=>{poll();tmr=setInterval(poll,12000)},2500);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&OPEN)CHAT.close()});
 const css=document.createElement('style');css.textContent=`

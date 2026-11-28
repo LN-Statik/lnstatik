@@ -28,8 +28,10 @@ function buttons(){const ok=allowed();
   const mb=document.getElementById('mbar');if(mb){let g=document.getElementById('mbGear');
     if(ok&&!g){const c=document.getElementById('mbChat');if(c){c.insertAdjacentHTML('beforebegin',`<button id="mbGear" aria-label="Náhľad profilov" onclick="VIEWAS.open()">${GEAR}</button>`);const m=document.getElementById('mbMenu');if(m)m.insertAdjacentHTML('afterend','<span id="mbSp"></span>')}}
     if(!ok&&g){g.remove();const s=document.getElementById('mbSp');if(s)s.remove()}}
-  const a=document.querySelector('aside');if(a){let d=document.getElementById('vaBtn');const anchor=document.getElementById('chBtn');
-    if(ok&&!d&&anchor){anchor.insertAdjacentHTML('beforebegin',`<button id="vaBtn" class="lockbtn chbtn" onclick="VIEWAS.open()">${GEAR}<span>Náhľad profilov</span></button>`)}
+  const a=document.querySelector('aside');if(a){let d=document.getElementById('vaBtn');const anchor=document.getElementById('meChip')||document.getElementById('status');
+    const th=document.getElementById('thBtn');
+    if(ok&&d&&th&&d.nextElementSibling!==th){th.insertAdjacentElement('beforebegin',d)}
+    if(ok&&!d&&(th||anchor)){(th||anchor).insertAdjacentHTML('beforebegin',`<button id="vaBtn" class="lockbtn chbtn" onclick="VIEWAS.open()">${GEAR}<span>Náhľad profilov</span></button>`)}
     if(!ok&&d)d.remove()}
   band()}
 function wmChip(){let c=document.getElementById('wmchip');const on=document.documentElement.classList.contains('wm-proj');if(!on){if(c)c.remove();return}
