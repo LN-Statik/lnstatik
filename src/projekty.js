@@ -105,6 +105,7 @@ const stepBar=p=>{const st=stepsOf(p);return `<span class="pvsb" title="${esc(st
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')&&document.getElementById('pjq')){e.preventDefault();document.getElementById('pjq').focus()}});
 function vList(){
   const q=(S.pQ||'').toLowerCase().trim(),Fl=S.pFl=S.pFl||{typ:'',st:'all',ph:'',tpl:'',rep:'',yr:'',mk:'',ob:'',due:'',sort:'no'};
+  Fl.due='';
   const all=projs().filter(p=>!(window.AUTH&&AUTH.srv&&AUTH.admin)||((p.ws==='private')===(S.pWs==='private')));
   const yr=p=>String(p.created||'').slice(0,4)||('20'+String(p.no||'').slice(0,2));
   const okSt=p=>!Fl.st||Fl.st==='all'||(Fl.st==='act'?stateOf(p).act:Fl.st==='done'?!stateOf(p).act:grpOf(p)===Fl.st);
@@ -128,7 +129,7 @@ function vList(){
     <button class="btn" onclick="PJ.objOpen()">Objednávatelia</button>${can('cp.create')?`<button class="btn" onclick="PJ.newDlg('cp')">Nová CP</button>`:''}${can('zk.create')?`<button class="btn p" onclick="PJ.newDlg('zk')">Nový projekt</button>`:''}</div></header>
   ${ws?`<nav class="pvws"><button class="${S.pWs!=='private'?'on':''}" onclick="S.pWs='';render()">Firemné projekty</button><button class="${S.pWs==='private'?'on':''}" onclick="S.pWs='private';render()">Moje projekty <small>len pre teba</small></button></nav>`:''}
   <div class="pvtb">${[['all','Všetky','#9AA0A6',all.length],['navrh','Návrh',SC.navrh],['ods','Odsúhlasenie',SC.ods],['proj','Projekt',SC.proj],['ine','Iné',SC.ine]].map(([v,n,c,cnt])=>{const k=cnt!=null?cnt:all.filter(p=>grpOf(p)===v).length;return `<button class="pvc1 ${(Fl.st||'all')===v?'on':''}" style="--c:${c}" onclick="S.pFl.st='${v}';render()"><span>${n}</span><b>${k}</b></button>`}).join('')}
-   <i class="pvsep"></i>${[['over','Po termíne','#EE7B6A'],['soon','Termín do 7 dní','#E0A33A']].map(([v,n,c])=>{const k=all.filter(p=>dueOf(p)===v).length;return `<button class="pvc1 due ${Fl.due===v?'on':''} ${k?'':'zero'}" style="--c:${c}" onclick="S.pFl.due=S.pFl.due==='${v}'?'':'${v}';render()"><span>${n}</span><b>${k}</b></button>`}).join('')}</div>
+</div>
   <div class="pvf"><div class="pvtype">${[['','Všetko'],['cp','CP'],['zk','Projekty']].map(([v,n])=>`<button class="${Fl.typ===v?'on':''}" onclick="S.pFl.typ='${v}';render()">${n}</button>`).join('')}</div><i class="pvfs"></i>
    ${sel('ph','Fáza','phase',`${opt('','Všetky',Fl.ph)}<optgroup label="Cenové ponuky">${ST_CP.map(([k,n])=>opt('cp:'+k,n,Fl.ph)).join('')}</optgroup><optgroup label="Projekty">${phs.map(ph=>opt(ph.id,ph.n,Fl.ph)).join('')}</optgroup>`,Fl.ph)}
    ${(()=>{const L=[...new Set([...engPeople().map(x=>x.name),...all.flatMap(desOf)])].sort((a,b)=>a.localeCompare(b,'sk'));return sel('pr','Projektant','eng',`${opt('','Všetci',Fl.pr)}${L.map(r=>opt(r,r,Fl.pr)).join('')}${opt('-','— bez projektanta',Fl.pr)}`,Fl.pr)})()}
