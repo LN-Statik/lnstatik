@@ -5,7 +5,7 @@ const SHELL=['./','index.html','config.js','manifest.webmanifest','vendor/msal-b
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const notify=()=>self.clients.matchAll({type:'window'}).then(cs=>cs.forEach(c=>c.postMessage({type:'lns-update'})));
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||/^\/(kalendar|akcie)(\/|$)/.test(u.pathname))return;
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||/^\/(api)(\/|$)/.test(u.pathname))return;
   const doc=e.request.mode==='navigate';const key=doc?'index.html':e.request;
   e.respondWith(caches.open(C).then(async c=>{const hit=await c.match(key,{ignoreSearch:true});
     const net=(doc?fetch('index.html',{cache:'no-cache'}):fetch(e.request)).then(async r=>{if(r.ok&&r.type==='basic'){

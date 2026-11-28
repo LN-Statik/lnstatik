@@ -22,7 +22,7 @@ AUTH.loginHTML=function(){
    <div class="day" style="font-size:26px">Prihlásenie</div><div class="dt" style="text-transform:none">Dáta sú uložené v tvojom OneDrive.</div>
    ${AUTH.err?`<p style="color:var(--bad);font-size:14px">${AUTH.err}</p>`:''}
    <button class="gb" onclick="AUTH.login()"><span>Prihlásiť sa cez Microsoft<small>Konto LN-Statika</small></span><span class="ar">›</span></button>
-   <a class="gb" href="/kalendar/" style="text-decoration:none;color:inherit"><span>SB Kalendár<small>Kapela – akcie a dovolenky</small></span><span class="ar">›</span></a></div>`};
+</div>`};
 AUTH.login=()=>msal.loginRedirect({scopes:SCOPES,prompt:REM?'select_account':'login'});
 AUTH.logout=()=>{try{IDB.clear().catch(()=>{});Object.keys(localStorage).filter(k=>k.startsWith('lns_base')||k.startsWith('xlc_')).forEach(k=>localStorage.removeItem(k));try{indexedDB.deleteDatabase('lns_xlc')}catch(x){}Object.keys(localStorage).filter(k=>k.startsWith('msal.')||k.includes(CFG.clientId)).forEach(k=>localStorage.removeItem(k));sessionStorage.clear()}catch(e){}msal.logoutRedirect({account})};
 

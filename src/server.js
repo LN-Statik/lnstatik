@@ -6,9 +6,9 @@
    Poskytuje rovnaké rozhranie ako pôvodné úložisko: window.AUTH a claude.use('db'|'user'|'downloads'|'assets'). */
 (function(){
 const API=(()=>{try{return localStorage.getItem('lns_api')||''}catch(e){return ''}})()||'https://lnstatik-api.lnstatika.workers.dev/api';
-// režim servera: zapína sa ?srv=1 (vypína ?srv=0); po presune údajov bude predvolený
+// režim servera je predvolený pre všetkých; starý osobný režim (OneDrive) len zámerne cez ?srv=0, späť ?srv=1
 try{const q=new URLSearchParams(location.search);if(q.has('srv')){localStorage.setItem('lns_srv',q.get('srv')==='0'?'0':'1');history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
-const ON=(()=>{try{return localStorage.getItem('lns_srv')==='1'}catch(e){return false}})();
+const ON=(()=>{try{return localStorage.getItem('lns_srv')!=='0'}catch(e){return true}})();
 window.LNS_SRV=ON;
 // ---------- jednorazový presun údajov z OneDrive na server (spúšťa sa v pôvodnom režime) ----------
 window.LNS_MIGRATE=function(){
