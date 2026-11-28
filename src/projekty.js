@@ -67,7 +67,7 @@ const ICP={navrh:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',ods:
  market:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
  hand:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 4 16.5L3 13a1.5 1.5 0 0 1 2.6-1.4L8 14"/>',tool:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
  send:'<path d="M4 12l16-8-6 16-2-7z"/>',clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',team:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6M18 14c2 .7 3 2.6 3 6"/>'};
-const ico=(k,cls)=>`<svg class="lni ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${ICP[k]||''}</svg>`;window.LNI=ico;
+const ico=(k,cls)=>`<svg class="lni i-${k} ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${ICP[k]||''}</svg>`;window.LNI=ico;
 // ---------- databáza objednávateľov ----------
 const nkey=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const objs=()=>Object.entries(S.items).filter(([,v])=>v.kind==='objed').map(([id,v])=>({...v,id})).sort((a,b)=>(!!b.st-!!a.st)||String(a.name).localeCompare(String(b.name),'sk'));
@@ -492,8 +492,11 @@ const css=document.createElement('style');css.textContent=`
 .acw{position:relative}.acl{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:50;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 30px -12px rgba(0,0,0,.55);padding:4px;max-height:260px;overflow:auto}.acl.on{display:block}
 .acl button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:7px;font-size:14px}.acl button:hover,.acl button.on{background:var(--hover)}.acl i{font-style:normal;color:#E0A867}.acl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acl small{font-size:11.5px;color:var(--muted)}
 .lni{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.pjtb .seg button.segi{display:inline-flex;align-items:center;gap:6px}.segi .lni{opacity:.75}.segi.on .lni{opacity:1}
-.pli{position:relative;display:block;min-width:0}.pli>.lni{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}.pjtb .pli select.pill{padding-left:33px!important;width:100%}.pli select.pill.on~.lni,.pli:has(select.on)>.lni{color:#E0A867}
+.i-navrh,.i-hand,.i-clock,.i-year{color:#E0A33A}.i-ods,.i-tool,.i-rep{color:#6FA3D8}.i-proj,.i-send,.i-client{color:#4FB57F}.i-ine{color:#9AA0A6}.i-all,.i-team,.i-phase{color:#B07CD8}.i-market{color:#4DB6AC}.i-star{color:#E0A867}
+.pli>.lni.i-phase{color:#B07CD8}.pli>.lni.i-rep{color:#6FA3D8}.pli>.lni.i-year{color:#E0A33A}.pli>.lni.i-client{color:#4FB57F}.pli>.lni.i-market{color:#4DB6AC}
+.wfst.past i .lni{color:#fff}
+.pjtb .seg button.segi{display:inline-flex;align-items:center;gap:6px}.segi .lni{opacity:.85}.segi.on .lni{opacity:1}
+.pli{position:relative;display:block;min-width:0}.pli>.lni{position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none}.pjtb .pli select.pill{padding-left:33px!important;width:100%}
 .pjmk button .lni{margin-right:7px}.wfst i .lni{width:14px;height:14px}
 .segc{font-size:11px;color:var(--muted);font-weight:500;margin-left:2px}
 .wf{display:flex;flex-direction:column;gap:10px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
