@@ -107,7 +107,9 @@ window.vHome=function(){if(!U())return '<p class="dim">Načítavam…</p>';const
 const canNews=()=>!srv()||AUTH.can('news.write');
 let NE=null;   // rozpísaný / upravovaný oznam
 const seenKey=()=>'lns_news_seen_'+(me()?me().login:'');
-const seenAt=()=>{try{return localStorage.getItem(seenKey())||''}catch(e){return ''}};
+const dflt=()=>{const d=new Date();d.setDate(d.getDate()-3);return d.toISOString()};
+const seenAt=()=>{try{return localStorage.getItem(seenKey())||dflt()}catch(e){return dflt()}};
+let SESS=null,ANIM=true;   // čo bolo prečítané pred týmto otvorením appky – nové oznamy ostanú zvýraznené do ďalšieho prihlásenia
 const newsAll=()=>list('news').sort((a,b)=>(!!b.pin-!!a.pin)||String(b.at||'').localeCompare(String(a.at||'')));
 function linkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,'<br>')}
 function fdt(s){if(!s)return '';const d=new Date(s);return isNaN(d)?s:d.toLocaleString(window.LANG==='hu'?'hu-HU':'sk-SK',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})}
@@ -138,11 +140,12 @@ function wApp(){if(!srv())return '';if(ZLC===null){ZLC='load';SRV.apiJ('/reports
   if(!Array.isArray(ZLC))return '';const L=ZLC.filter(r=>r.status==='hotove').slice(0,4);if(!L.length)return '';
   return `<div class="hp nww"><div class="hph"><h3>Novinky v aplikácii</h3><span class="pjsp"></span><button class="hlink" onclick="go('zlepsenia')">všetky</button></div><div class="nwapp">${L.map(r=>`<div><i></i><span data-notr>${esc(String(r.text).slice(0,120))}</span></div>`).join('')}</div></div>`}
 function post(n,login,seen,big){const own=!srv()||AUTH.admin||n.by===login;const fresh=seen&&String(n.at||'')>seen&&n.by!==login;const c=CATS[n.cat]||CATS.oznam;
-  return `<article class="hp nw ${big?'big':''} ${fresh?'fresh':''}" style="--c:${c[1]}"><div class="nwtop"><i class="nwcat">${c[0]}</i>${n.pin?'<i class="nwpin">Hlavná správa</i>':''}${fresh?'<i class="nwnew">Nové</i>':''}<span class="pjsp"></span>${own&&canNews()?`<button class="hlink" onclick="HOME.edit('${n.id}')">upraviť</button><button class="hlink" onclick="HOME.del('${n.id}')">zmazať</button>`:''}</div>
+  return `<article class="hp nw ${big?'big':''} ${fresh?'fresh':''} ${fresh&&ANIM?'anim':''}" style="--c:${c[1]}"><div class="nwtop"><i class="nwcat">${c[0]}</i>${n.pin?'<i class="nwpin">Hlavná správa</i>':''}${fresh?'<i class="nwnew">Nové</i>':''}<span class="pjsp"></span>${own&&canNews()?`<button class="hlink" onclick="HOME.edit('${n.id}')">upraviť</button><button class="hlink" onclick="HOME.del('${n.id}')">zmazať</button>`:''}</div>
    ${n.title?`<h3 data-notr>${esc(n.title)}</h3>`:''}<div class="nwt" data-notr>${linkify(n.text||'')}</div>
    <div class="nwh">${initials(n.by,n.byn)}<span><b data-notr>${esc(n.byn||n.by||'')}</b> · ${esc(fdt(n.at))}${n.upd?' · <span>upravené</span>':''}</span></div></article>`}
-window.vNews=function(){const D=U()?data():{feed:[],dl:[],t:todayS(),zks:[],cps:[],act:()=>false};const N=newsAll();const seen=seenAt();const login=me()?me().login:'';
-  setTimeout(()=>{try{const top=N.map(n=>String(n.at||'')).sort().pop();if(top&&top>seen)localStorage.setItem(seenKey(),top)}catch(e){}badge()},1500);
+window.vNews=function(){const D=U()?data():{feed:[],dl:[],t:todayS(),zks:[],cps:[],act:()=>false};const N=newsAll();const login=me()?me().login:'';
+  if(SESS===null&&window.AUTH&&AUTH.ok){const k='lns_news_sess_'+login;try{SESS=sessionStorage.getItem(k)}catch(e){}if(!SESS){SESS=seenAt();try{sessionStorage.setItem(k,SESS)}catch(e){}}setTimeout(()=>ANIM=false,4000)}const seen=SESS||seenAt();
+  setTimeout(()=>{try{const top=N.map(n=>String(n.at||'')).sort().pop();if(top&&top>(localStorage.getItem(seenKey())||''))localStorage.setItem(seenKey(),top)}catch(e){}badge()},800);
   const top=N.find(n=>n.pin),rest=N.filter(n=>n!==top);
   return `<div class="nwpage">${banner()}
    <div class="nwgrid"><div class="hcol">
@@ -152,7 +155,7 @@ window.vNews=function(){const D=U()?data():{feed:[],dl:[],t:todayS(),zks:[],cps:
     ${!N.length?`<div class="hp nwempty"><b>Zatiaľ žiadne oznamy</b><span>Tu sa budú zobrazovať novinky, oznamy a dôležité informácie pre celú firmu.</span></div>`:''}
    </div><div class="hcol">${wApp()}${wTeam()}</div></div></div>`};
 function badge(){const b=document.querySelector('#nav [data-v=uvod]');if(!b)return;let e=b.querySelector('.spbadge');if(!e){e=document.createElement('em');e.className='spbadge';b.appendChild(e)}
-  const seen=seenAt(),login=me()?me().login:'';const n=seen?list('news').filter(x=>String(x.at||'')>seen&&x.by!==login).length:0;e.textContent=n?n:''}
+  const seen=seenAt(),login=me()?me().login:'';const n=list('news').filter(x=>String(x.at||'')>seen&&x.by!==login).length;e.textContent=n?n:''}
 setInterval(()=>{if(window.AUTH&&AUTH.ok&&typeof list==='function')badge()},5000);
 window.HOME={
   open(){CMP=true;render();setTimeout(()=>{const i=document.querySelector('.nwf input[name=title]');if(i)i.focus()},30)},
@@ -256,7 +259,11 @@ const css=document.createElement('style');css.textContent=`
 .nwopen{all:unset;box-sizing:border-box;cursor:text;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:var(--muted);font-size:14px}.nwopen:hover{border-color:#5A5E66}
 .nwplus{width:26px;height:26px;border-radius:50%;background:var(--line2);display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink2)}
 .nwcats{display:flex;gap:6px;flex-wrap:wrap}.nwcats label{cursor:pointer}.nwcats input{display:none}.nwcats span{display:inline-block;font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}.nwcats input:checked+span{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);font-weight:600}
-.nw{gap:8px;border-top:3px solid var(--c)}.nw.big{padding:22px 24px}.nw.big h3{font-size:22px;letter-spacing:-.02em}.nw.big .nwt{font-size:15px}
+.nw{gap:8px;border-top:3px solid var(--c)}
+.nw.fresh{border-color:#4FB57F;background:linear-gradient(180deg,rgba(79,181,127,.10),transparent 70%),var(--surface);box-shadow:0 0 0 1px #4FB57F,0 10px 30px -14px rgba(79,181,127,.55)}.nw.fresh.anim{animation:nwglow 1.6s ease-out 2}
+.nw.fresh .nwnew{background:#4FB57F;color:#fff;padding:2px 8px;border-radius:999px}
+@keyframes nwglow{0%{box-shadow:0 0 0 1px #4FB57F,0 0 0 0 rgba(79,181,127,.55)}70%{box-shadow:0 0 0 1px #4FB57F,0 0 0 12px rgba(79,181,127,0)}100%{box-shadow:0 0 0 1px #4FB57F,0 10px 30px -14px rgba(79,181,127,.55)}}
+@media(prefers-reduced-motion:reduce){.nw.fresh.anim{animation:none}}.nw.big{padding:22px 24px}.nw.big h3{font-size:22px;letter-spacing:-.02em}.nw.big .nwt{font-size:15px}
 .nwtop{display:flex;align-items:center;gap:10px}.nwcat{font-style:normal;font-size:11.5px;font-weight:650;color:var(--c)}
 .nwlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .nw .nwh{margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--muted)}.nw .nwh .hav{width:22px;height:22px;font-size:9.5px!important}.nw .nwh b{color:var(--ink2);font-weight:600}
@@ -268,7 +275,7 @@ const css=document.createElement('style');css.textContent=`
 @media(max-width:600px){.nwbi{flex-direction:column!important;align-items:flex-start!important}.nwbt{border-left:0;padding-left:0}}
 .nwf{display:flex;flex-direction:column;gap:8px}.nwf input:not([type=checkbox]),.nwf textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font:inherit;background:var(--surface);color:var(--ink);resize:vertical}.nwf input{font-weight:600}
 .nwff{display:flex;align-items:center;gap:8px}.nwff .btn{width:auto}
-.nw{gap:6px}.nw.pin{border-color:rgba(224,168,103,.55)}.nw.fresh{box-shadow:0 0 0 1px #4FB57F inset}
+.nw{gap:6px}.nw.pin{border-color:rgba(224,168,103,.55)}
 .nwh{display:flex;align-items:center;gap:10px}.nwh .hav{width:30px;height:30px;font-size:11px!important}.nwa b{display:block;font-size:13.5px}.nwa small{font-size:12px;color:var(--muted)}
 .nwpin{font-style:normal;font-size:11.5px;font-weight:600;color:#E0A867}.nwnew{font-style:normal;font-size:11.5px;font-weight:600;color:#4FB57F}
 .nw h3{margin:4px 0 0;font-size:16px}.nwt{font-size:14px;line-height:1.55;color:var(--ink2)}.nwt a{color:#6FA3D8}
