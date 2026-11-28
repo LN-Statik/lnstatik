@@ -7,6 +7,7 @@ let L='sk';try{L=localStorage.getItem('lns_lang')==='hu'?'hu':'sk'}catch(e){}
 window.LANG=L;document.documentElement.lang=L;
 
 const HU={
+'Cenník a fotka':'Árlista és fotó','+ Ďalšie položky':'+ További tételek','Skryť nepoužité položky':'Nem használt tételek elrejtése','Zľava z celku':'Kedvezmény az egészből','Platnosť ponuky':'Ajánlat érvényessége','Poznámka v ponuke':'Megjegyzés az ajánlatban','aktuálna verzia':'aktuális verzió','Náhľad':'Előnézet','Čo som zmenil oproti cenníku':'Mit változtattam az árlistához képest','Podľa cenníka':'Árlista szerint','Predaná cena':'Eladási ár','Rozdiel':'Különbség','Zisk na kroví':'Nyereség a tetőszerkezeten','+ Nová verzia ponuky':'+ Új ajánlatverzió',
 'otvorené vždy':'mindig elérhető','výkresy, fotky':'rajzok, fotók',
 'nie je v ponuke':'nincs az ajánlatban','voliteľné':'opcionális','Do výroby (väzníky)':'Gyártáshoz (tartók)','Montážne (stuženie, zavetrenie)':'Szereléshez (merevítés, szélrács)','Pomúrnica':'Talpszelemen','Styčníkové plechy':'Szeglemezek','Prirážky':'Pótlékok','Dĺžka':'Hossz','Profil':'Profil','Počet':'Darab','Hmotnosť':'Tömeg','Cena':'Ár','Réžia':'Rezsi','Zisk':'Nyereség','Stratné':'Veszteség',
 'Údaje vypĺňa projektant z výstupu Pamiru. Neskôr sa sem bude dať načítať priamo export z Pamiru (Excel).':'Az adatokat a tervező tölti ki a Pamir kimenetéből. Később a Pamir exportja (Excel) közvetlenül betölthető lesz.',
