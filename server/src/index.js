@@ -150,10 +150,19 @@ async function route(req, env, url) {
 
   // --- prihlásenie: iniciály + 4-miestny PIN, napr. ln1746
   if (p === '/api/auth/login' && m === 'POST') {
-    const b = await body(); const raw = String(b.login || '').trim().toLowerCase().replace(/\s+/g, '');
-    const mm = raw.match(/^([a-z]+)(\d*)$/); if (!mm) fail(400, 'Zadaj iniciály a PIN, napr. ln1234');
-    const login = mm[1], pin = mm[2] || String(b.pin || '');
+    const b = await body(); const typed = String(b.login || '').trim(); if (!typed) fail(400, 'Zadaj prihlasovacie heslo');
     await rate(env, 'ip:' + ip, 40, 3600);
+    // 1) celé heslo (administrátor)
+    const pws = (await env.DB.prepare('SELECT * FROM users WHERE pw_hash IS NOT NULL AND active=1').all()).results;
+    for (const a of pws) {
+      if (a.locked_until > now()) continue;
+      if (await pinHash(typed, a.pw_salt) === a.pw_hash) { await env.DB.prepare('UPDATE users SET failed=0, locked_until=0 WHERE login=?').bind(a.login).run(); await audit(env, a.login, null, 'login', 'heslo');
+        return json({ token: await newSession(env, a.login, req.headers.get('User-Agent')), mustChange: false }); }
+    }
+    // 2) iniciály + 4-miestny PIN
+    const raw = typed.toLowerCase().replace(/\s+/g, '');
+    const mm = raw.match(/^([a-z]+)(\d*)$/); if (!mm) fail(401, 'Nesprávne prihlasovacie údaje');
+    const login = mm[1], pin = mm[2] || String(b.pin || '');
     const u = await env.DB.prepare('SELECT * FROM users WHERE login=?').bind(login).first();
     if (!u || !u.active) { await sha(rnd(8)); fail(401, 'Nesprávne prihlasovacie údaje'); }
     if (u.locked_until > now()) fail(429, `Príliš veľa nesprávnych pokusov. Skús to o ${Math.ceil((u.locked_until - now()) / 60000)} min.`);
@@ -173,6 +182,13 @@ async function route(req, env, url) {
     const b = await body(); const pin = String(b.pin || ''); if (!okPin(pin)) fail(400, 'PIN musia byť 4 číslice');
     await setPin(env, u.login, pin, false); await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(u.login, u.th).run();
     await audit(env, u.login, null, 'pin_set'); return json({ ok: true });
+  }
+  // vlastné celé heslo (administrátor)
+  if (p === '/api/auth/password' && m === 'POST') {
+    if (!u.admin) fail(403, 'Len pre administrátora');
+    const b = await body(); const pw = String(b.password || ''); if (pw.length < 8) fail(400, 'Heslo musí mať aspoň 8 znakov');
+    const salt = rnd(16); await env.DB.prepare('UPDATE users SET pw_hash=?, pw_salt=? WHERE login=?').bind(await pinHash(pw, salt), salt, u.login).run();
+    await env.DB.prepare('DELETE FROM sessions WHERE login=? AND token_hash<>?').bind(u.login, u.th).run(); await audit(env, u.login, null, 'password_set'); return json({ ok: true });
   }
   if (p === '/api/me') return json({ login: u.login, name: u.name, role: u.role, roleName: ROLE_N[u.role] || u.role, admin: u.admin, perms: [...u.perms], mustChange: u.mustChange, ws: u.admin ? ['tectum', 'private'] : ['tectum'], permList: PERMS });
   if (u.mustChange) fail(403, 'Najprv si nastav vlastný PIN');
@@ -260,12 +276,12 @@ async function route(req, env, url) {
   fail(404, 'Neznáma adresa');
 }
 
-// prvý administrátor: pri prázdnej databáze sa vytvorí z ADMIN_LOGIN a ADMIN_PIN (tajný údaj)
+// prvý administrátor: pri prázdnej databáze sa vytvorí z ADMIN_LOGIN a ADMIN_PASSWORD (tajný údaj)
 async function bootstrap(env) {
-  if (!env.ADMIN_LOGIN || !env.ADMIN_PIN) return;
+  if (!env.ADMIN_LOGIN || !env.ADMIN_PASSWORD) return;
   const c = await env.DB.prepare('SELECT COUNT(*) n FROM users').first(); if (c.n > 0) return;
-  await env.DB.prepare('INSERT INTO users (login,name,role,perms,active,created_at) VALUES (?,?,?,?,1,?)').bind(env.ADMIN_LOGIN, env.ADMIN_NAME || 'Administrátor', 'admin', '[]', iso()).run();
-  await setPin(env, env.ADMIN_LOGIN, env.ADMIN_PIN, false);
+  const salt = rnd(16);
+  await env.DB.prepare('INSERT INTO users (login,name,role,perms,pw_hash,pw_salt,must_change,active,created_at) VALUES (?,?,?,?,?,?,0,1,?)').bind(env.ADMIN_LOGIN, env.ADMIN_NAME || 'Administrátor', 'admin', '[]', await pinHash(env.ADMIN_PASSWORD, salt), salt, iso()).run();
 }
 
 // denná záloha databázy do OneDrive admina

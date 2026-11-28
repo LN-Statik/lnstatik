@@ -15,13 +15,13 @@ ALLOWED_ORIGINS = "https://app.lnstatik.sk,http://localhost:8788"
 # Entra aplikácia – prístup servera k OneDrive (úložisko súborov, záloha)
 MS_CLIENT_ID = "39fe228f-32a9-4e0a-8d0d-6bda9930fd84"
 MS_TENANT_ID = "441d80ff-9e18-4f90-8d24-e96112348aab"
-# prvý administrátor (PIN je tajný údaj ADMIN_PIN)
+# prvý administrátor (heslo je tajný údaj ADMIN_PASSWORD)
 ADMIN_LOGIN = "ln"
 ADMIN_NAME = "Bc. Ladislav Nagy"
 # OneDrive, do ktorého ide denná záloha (UPN admina)
 BACKUP_USER = ""
 APP_URL = "https://app.lnstatik.sk"
-# tajné údaje (MS_CLIENT_SECRET, ADMIN_PIN, PIN_KEY) sa nastavujú cez GitHub → Cloudflare, nikdy nie sem
+# tajné údaje (MS_CLIENT_SECRET, ADMIN_PASSWORD, PIN_KEY) sa nastavujú cez GitHub → Cloudflare, nikdy nie sem
 
 [triggers]
 crons = ["30 2 * * *"]

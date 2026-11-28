@@ -6,7 +6,9 @@ CREATE TABLE users (
   perms TEXT NOT NULL DEFAULT '{}',      -- JSON: konkrétne práva
   pin_hash TEXT,                   -- PBKDF2
   pin_salt TEXT,
-  pin_enc TEXT,                    -- PIN zašifrovaný kľúčom servera (len ak admin chce PIN vidieť)
+  pin_enc TEXT,                    -- PIN zašifrovaný kľúčom servera (admin ho vidí)
+  pw_hash TEXT,                    -- celé heslo (administrátor), napr. namiesto iniciál+PIN
+  pw_salt TEXT,
   must_change INTEGER NOT NULL DEFAULT 1,  -- pri prvom prihlásení si nastaví vlastný PIN
   active INTEGER NOT NULL DEFAULT 1,
   failed INTEGER NOT NULL DEFAULT 0,

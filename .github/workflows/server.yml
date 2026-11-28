@@ -1,6 +1,6 @@
 # Nasadenie servera (Cloudflare Worker + D1) po každej zmene v priečinku server/.
 # Potrebné tajné údaje v GitHube (Settings → Secrets and variables → Actions):
-#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, MS_CLIENT_SECRET, ADMIN_PIN, PIN_KEY
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, MS_CLIENT_SECRET, ADMIN_PASSWORD, PIN_KEY
 # a premenné (Variables): SERVER_ENABLED=1, BACKUP_USER
 name: server
 on:
@@ -32,5 +32,5 @@ jobs:
       - name: Tajné údaje servera
         run: |
           printf '%s' "${{ secrets.MS_CLIENT_SECRET }}" | wrangler secret put MS_CLIENT_SECRET
-          printf '%s' "${{ secrets.ADMIN_PIN }}" | wrangler secret put ADMIN_PIN
+          printf '%s' "${{ secrets.ADMIN_PASSWORD }}" | wrangler secret put ADMIN_PASSWORD
           printf '%s' "${{ secrets.PIN_KEY }}" | wrangler secret put PIN_KEY
