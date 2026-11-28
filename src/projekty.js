@@ -157,11 +157,11 @@ function vList(){
   const rest=p=>{const n=fname(p),no=String(p.no||'');return n.startsWith(no)?n.slice(no.length).replace(/^[\s_\-–]+/,''):n};
   return `<div class="pj pv">
   <header class="pvh"><div class="pvt"><h1>Projekty</h1><span class="pvc">${shown.length===all.length?all.length:shown.length+' z '+all.length}</span></div>
-   <div class="pva"><label class="pvq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="pjq" type="search" placeholder="Hľadať číslo, názov, klienta…" value="${esc(S.pQ||'')}" oninput="S.pQ=this.value;const c=this.selectionStart;render();const i=document.getElementById('pjq');i.focus();i.setSelectionRange(c,c)"></label>
-    <button class="btn" onclick="PJ.objOpen()">Objednávatelia</button>${can('cp.create')?`<button class="btn" onclick="PJ.newDlg('cp')">Nová CP</button>`:''}${can('zk.create')?`<button class="btn p" onclick="PJ.newDlg('zk')">Nový projekt</button>`:''}</div></header>
+   <div class="pva"><label class="pvq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="pjq" type="search" placeholder="Hľadať číslo, názov, klienta…" value="${esc(S.pQ||'')}" oninput="S.pQ=this.value;const c=this.selectionStart;render();const i=document.getElementById('pjq');i.focus();i.setSelectionRange(c,c)"></label><button class="pvfbtn${S.pfOpen?' on':''}" onclick="S.pfOpen=!S.pfOpen;render()"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtre${nF?`<em>${nF}</em>`:''}</button>
+    <span class="pvbtns"><button class="btn" onclick="PJ.objOpen()">Objednávatelia</button>${can('cp.create')?`<button class="btn" onclick="PJ.newDlg('cp')">Nová CP</button>`:''}${can('zk.create')?`<button class="btn p" onclick="PJ.newDlg('zk')">Nový projekt</button>`:''}</span></div></header>
   ${ws?`<nav class="pvws"><button class="${S.pWs!=='private'?'on':''}" onclick="S.pWs='';render()">Firemné projekty</button><button class="${S.pWs==='private'?'on':''}" onclick="S.pWs='private';render()">Moje projekty <small>len pre teba</small></button></nav>`:''}
   ${tilesHtml(all,Fl,'PJ.pick')}
-  <div class="pvf"><div class="pvtype">${[['','Všetko'],['cp','CP'],['zk','Projekty']].map(([v,n])=>`<button class="${Fl.typ===v?'on':''}" onclick="S.pFl.typ='${v}';render()">${n}</button>`).join('')}</div><i class="pvfs"></i>
+  <div class="pvf${S.pfOpen?' open':''}"><div class="pvtype">${[['','Všetko'],['cp','CP'],['zk','Projekty']].map(([v,n])=>`<button class="${Fl.typ===v?'on':''}" onclick="S.pFl.typ='${v}';render()">${n}</button>`).join('')}</div><i class="pvfs"></i>
    ${sel('ph','Fáza','phase',`${opt('','Všetky',Fl.ph)}<optgroup label="Cenové ponuky">${ST_CP.map(([k,n])=>opt('cp:'+k,n,Fl.ph)).join('')}</optgroup><optgroup label="Projekty">${phs.map(ph=>opt(ph.id,ph.n,Fl.ph)).join('')}</optgroup>`,Fl.ph)}
    ${(()=>{const L=[...new Set([...engPeople().map(x=>x.name),...all.flatMap(desOf)])].sort((a,b)=>a.localeCompare(b,'sk'));return sel('pr','Projektant','eng',`${opt('','Všetci',Fl.pr)}${L.map(r=>opt(r,r,Fl.pr)).join('')}${opt('-','— bez projektanta',Fl.pr)}`,Fl.pr)})()}
    ${sel('rep','Zástupca','rep',`${opt('','Všetci',Fl.rep)}${repsL.map(r=>opt(r,r,Fl.rep)).join('')}`,Fl.rep)}
@@ -654,6 +654,15 @@ const css=document.createElement('style');css.textContent=`
 .pvc1.due b{color:var(--c)}.pvc1.due.zero b{color:var(--muted);opacity:.6}
 .pvc1 em{font-style:normal}.pvsh{display:none}.pvsep{width:1px;background:var(--line);flex:none}
 .pvf .pvtype{padding:0;margin-right:2px}.pvfs{width:1px;height:18px;background:var(--line);margin:0 6px;flex:none}
+.pvbtns{display:contents}.pvfbtn{display:none}
+@media(max-width:700px){.pvh{gap:10px!important}.pvh h1{font-size:24px}
+ .pva{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px}.pva .pvq{width:auto;height:38px}
+ .pvfbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;font-weight:550;color:var(--ink);background:var(--surface)}
+ .pvfbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.pvfbtn.on{border-color:var(--ink)}
+ .pvfbtn em{font-style:normal;font-size:11px;font-weight:700;background:#4FB57F;color:#fff;border-radius:999px;padding:0 6px;line-height:17px}
+ .pvbtns{display:flex;gap:6px;grid-column:1/-1}.pvbtns .btn{flex:1 1 0;min-width:0;height:34px;padding:0 6px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pvf{display:none!important}.pvf.open{display:flex!important;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-top:0}
+ .pvws{margin:0}.pvws button{font-size:13px}}
 .pvr{grid-template-columns:112px minmax(0,1fr) 92px minmax(0,150px) minmax(0,210px) 92px!important}
 .pvsb{display:flex;gap:3px;align-items:center}.pvsb i{flex:1;height:5px;border-radius:2px;background:var(--line);max-width:26px}.pvsb i.d{background:#4FB57F}.pvsb i.c{background:#E0A867}.pvsb i.h{background:linear-gradient(90deg,#E0A867 50%,var(--line) 50%)}
 @media(max-width:1100px){.pvr{grid-template-columns:104px minmax(0,1fr) 80px minmax(0,190px) 88px!important}}
