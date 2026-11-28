@@ -58,5 +58,6 @@ html.va-on .app{padding-bottom:60px}
 .vame{border:1px solid var(--line)}.vame.on{box-shadow:inset 3px 0 0 #4FB57F}
 .vaav{width:38px;height:38px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#2F6B48;color:#fff;font-weight:700;font-size:14px}.vaav.adm{background:var(--hover);color:var(--ink)}.vaav.adm svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
 .vaft{display:flex;justify-content:flex-end;margin-top:14px}
+@media (max-width:900px){.va{width:auto}.val{max-height:none}}
 `;document.head.appendChild(css);
 })();

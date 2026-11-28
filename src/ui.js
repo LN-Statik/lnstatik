@@ -96,6 +96,7 @@ html .pjtb1{align-items:center}
  @keyframes lnspin{to{transform:rotate(360deg)}}svg.spin{animation:lnspin .8s linear infinite}
 #mbar .mbl{flex:1;display:flex;justify-content:center;cursor:pointer}#mbar .mbl img{height:26px;width:auto;aspect-ratio:698/170}#mbar .dk{display:none}html.dark #mbar .dk{display:block}html.dark #mbar .lt{display:none}
  #mbar .chbadge{position:absolute;top:6px;right:4px}
+ html .ov{top:calc(56px + env(safe-area-inset-top))}
  #navbd{display:block;position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}body.navopen #navbd{opacity:1;pointer-events:auto}
  html main,html #main{padding-top:calc(72px + env(safe-area-inset-top))!important}
  body.m-start #mbar,body.m-start #navbd{display:none}
