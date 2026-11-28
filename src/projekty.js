@@ -12,26 +12,26 @@ const PRE={
  char:{t:'list',label:'Charakter',opts:[['N','Novostavba'],['R','Rekonštrukcia'],['P','Prístavba'],['D','Nadstavba'],['O','Obnova']]},
  mesto:{t:'text',label:'Mesto',role:'place'},obj:{t:'text',label:'Objednávateľ',role:'client'},nazov:{t:'text',label:'Názov',role:'title'},
  text:{t:'text',label:'Vlastný text'},list:{t:'list',label:'Vlastný zoznam',opts:[]}};
-const DEF_NAMING={no:'{YY}ZK{NNN}',spaces:' ',parts:[{id:'p1',k:'nazov',t:'text',label:'Názov',role:'title',sep:' - '}]};
+const DEF_NAMING={no:'{YY}ZK{NNN}',spaces:'_',parts:[{id:'p1',k:'nazov',t:'text',label:'Názov',role:'title',sep:' - '}]};
 const naming=t=>(t&&t.naming)||DEF_NAMING;
 function nextNo(pat,yyo){const d=new Date(),yy=yyo&&/^\d{2}$/.test(yyo)?yyo:String(d.getFullYear()).slice(2),mm=String(d.getMonth()+1).padStart(2,'0');
   const m=pat.match(/N+/);const nl=m?m[0].length:3;const pre=pat.slice(0,m?m.index:pat.length).replace('{YY}',yy).replace('{MM}',mm).replace(/[{}]/g,'');const post=m?pat.slice(m.index+nl).replace(/[{}]/g,''):'';
   let mx=0;projs().forEach(p=>{const no=String(p.no||'');if(no.startsWith(pre)&&no.endsWith(post)){const n=parseInt(no.slice(pre.length,no.length-post.length||undefined),10);if(!isNaN(n)&&n>mx)mx=n}});
   return pre+String(mx+1).padStart(nl,'0')+post}
-function folderName(t,no,vals){const N=naming(t);const sp=v=>N.spaces&&N.spaces!==' '?String(v).trim().replace(/\s+/g,N.spaces):String(v).trim();
+function folderName(t,no,vals){const N=naming(t);const sp=v=>{let x=String(v).trim();if(N.spaces&&N.spaces!==' '){const c=N.spaces;x=x.replace(/\s+/g,c).split(c).filter(Boolean).join(c)}return x};
   let out=String(no||'');N.parts.forEach(pt=>{const v=vals[pt.id];if(v)out+=(out?pt.sep??'_':'')+sp(v)});return safe(out)}
 const ROOF=[['typ','Typ strechy',['Plochá','Šikmá','Pultová','Oblúková','Iná']],['system','Systém / výrobca'],['krytina','Hydroizolácia / krytina'],['konstr','Nosná konštrukcia',['Betón','Trapézový plech','Drevo','Oceľ','Iná']],['ti','Tepelná izolácia'],['sklon','Sklon [°]'],['plocha','Plocha [m²]'],['vyska','Výška objektu [m]'],['rozmer','Pôdorys (d × š) [m]'],['oblast','Veterná / snehová oblasť']];
 const ST=[['rozprac','Rozpracovaný','warn'],['cp','Cenová ponuka',''],['odovzdana','Odovzdaný','ok'],['fakturovana','Vyfakturovaný','ok'],['pozastavena','Pozastavený','bad'],['zamietnuta','Zamietnutý','bad'],['prijata','Ponuka prijatá','ok'],['poslana','Ponuka odoslaná','']];
 const stName=k=>(ST.find(x=>x[0]===k)||[k,k,''])[1],stCls=k=>(ST.find(x=>x[0]===k)||[0,0,''])[2];
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const safe=s=>String(s||'').replace(/[\\/:*?"<>|#%]/g,'-').replace(/\s+/g,' ').trim().slice(0,100);
-const CP_NAMING={no:'{YY}CP{NNN}',spaces:' ',parts:[{id:'c1',k:'krajina',t:'list',label:'Krajina',opts:[['SK','Slovensko'],['HU','Maďarsko']],sep:'_'},{id:'c2',k:'typ',t:'list',label:'Typ stavby',opts:PRE.typ.opts,sep:'_'},{id:'c3',k:'obj',t:'text',label:'Objednávateľ',role:'client',sep:'_'},{id:'c4',k:'mesto',t:'text',label:'Mesto',role:'place',sep:'_'},{id:'c5',k:'text',t:'text',label:'Vlastná poznámka',sep:'_'}]};
+const CP_NAMING={no:'{YY}CP{NNN}',spaces:'_',parts:[{id:'c1',k:'krajina',t:'list',label:'Krajina',opts:[['SK','Slovensko'],['HU','Maďarsko']],sep:'_'},{id:'c2',k:'typ',t:'list',label:'Typ stavby',opts:PRE.typ.opts,sep:'_'},{id:'c3',k:'obj',t:'text',label:'Objednávateľ',role:'client',sep:'_'},{id:'c4',k:'mesto',t:'text',label:'Mesto',role:'place',sep:'_'},{id:'c5',k:'text',t:'text',label:'Vlastná poznámka',sep:'_'}]};
 const DEF_CP={id:'cpstd',kind:'cp',name:'Cenová ponuka',base:'1_Projekty/00_Cenove_ponuky',calc:'',tree:[{n:'Podklady'},{n:'Ponuka'}],naming:CP_NAMING};
 const kindOf=t=>(t&&t.kind)||'zk';
 const tset=()=>S.items.tsettings||{ptpl:settings().ptpl,pcard:settings().pcard,ptplDef:settings().ptplDef,ptplDefCp:settings().ptplDefCp};
 const saveT=ch=>save('tsettings',{kind:'tsettings',...tset(),...ch});
 const can=k=>!window.AUTH||!AUTH.srv||AUTH.can(k);
-const tpls=()=>{let t=(tset().ptpl||[]).map(x=>kindOf(x)==='cp'&&x.naming&&x.naming.parts&&x.naming.parts.length===1&&x.naming.parts[0].k==='nazov'?{...x,naming:JSON.parse(JSON.stringify(CP_NAMING))}:x);if(!t.length)t=[DEF_TPL];if(!t.some(x=>kindOf(x)==='cp'))t=[...t,DEF_CP];return t};
+const tpls=()=>{let t=(tset().ptpl||[]).map(x=>kindOf(x)==='cp'&&x.naming&&x.naming.parts&&x.naming.parts.length===1&&x.naming.parts[0].k==='nazov'?{...x,naming:JSON.parse(JSON.stringify(CP_NAMING))}:kindOf(x)==='cp'&&x.naming&&x.naming.spaces===' '?{...x,naming:{...x.naming,spaces:'_'}}:x);if(!t.length)t=[DEF_TPL];if(!t.some(x=>kindOf(x)==='cp'))t=[...t,DEF_CP];return t};
 const phasesOf=p=>{const t=tplOf(p);return (t&&t.phases&&t.phases.length)?t.phases:DEF_PH};
 const isCP=p=>p.typ==='cp';
 const ST_CP=[['rozprac','Rozpracovaná','warn'],['poslana','Odoslaná',''],['prijata','Prijatá','ok'],['zamietnuta','Zamietnutá','bad']];
