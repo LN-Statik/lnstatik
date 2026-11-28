@@ -45,7 +45,15 @@ const projs=()=>pList();
 const isNew=p=>!!p.tpl;
 const mkOf=p=>p&&p.mk==='hu'?'hu':'sk';
 const myMk=()=>!window.AUTH||!AUTH.srv?'all':AUTH.admin?'all':((AUTH.me||{}).market||'sk');
-const MKN={sk:'Slovensko',hu:'Maďarsko'};   // projekty založené novou verziou
+const MKN={sk:'Slovensko',hu:'Maďarsko'};
+// ---------- databáza objednávateľov ----------
+const nkey=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const objs=()=>Object.entries(S.items).filter(([,v])=>v.kind==='objed').map(([id,v])=>({...v,id})).sort((a,b)=>(!!b.st-!!a.st)||String(a.name).localeCompare(String(b.name),'sk'));
+const findObj=n=>{const k=nkey(n);return k?objs().find(o=>nkey(o.name)===k):null};
+function objSave(name,st,mk){name=String(name||'').trim();if(!name)return;const o=findObj(name);
+  if(o){if(st!==undefined&&!!o.st!==!!st){const{id,...d}=o;save(id,{...d,st:!!st})}return}
+  save('ob_'+uid(),{kind:'objed',name,st:!!st,mk:mk||'sk',created:today()})}
+const objCount=n=>{const k=nkey(n);return projs().filter(p=>nkey(p.client)===k).length};   // projekty založené novou verziou
 
 // ---------- priečinky podľa šablóny ----------
 async function mkTree(base,nodes){for(const n of nodes||[]){const path=base+'/'+safe(n.n);await AUTH.mkdir(path);if(n.ch&&n.ch.length)await mkTree(path,n.ch)}}
@@ -56,11 +64,11 @@ window.pMakeFolders=async function(id,quiet){const p=S.items[id];if(!p||!isNew(p
 
 // ---------- zoznam ----------
 function vList(){
-  const q=(S.pQ||'').toLowerCase().trim(),Fl=S.pFl=S.pFl||{typ:'',st:'act',ph:'',tpl:'',rep:'',yr:'',mk:'',sort:'no'};
+  const q=(S.pQ||'').toLowerCase().trim(),Fl=S.pFl=S.pFl||{typ:'',st:'act',ph:'',tpl:'',rep:'',yr:'',mk:'',ob:'',sort:'no'};
   const all=projs().filter(p=>!(window.AUTH&&AUTH.srv&&AUTH.admin)||((p.ws==='private')===(S.pWs==='private')));
   const yr=p=>String(p.created||'').slice(0,4)||('20'+String(p.no||'').slice(0,2));
   const okSt=p=>Fl.st==='all'||(Fl.st==='act'?stateOf(p).act:!stateOf(p).act);
-  const shown=all.filter(p=>(!Fl.typ||(Fl.typ==='cp')===isCP(p))&&okSt(p)&&(!Fl.ph||p.phase===Fl.ph||(Fl.ph.startsWith('cp:')&&isCP(p)&&p.status===Fl.ph.slice(3)))&&(!Fl.rep||(p.rep||{}).name===Fl.rep)&&(!Fl.yr||yr(p)===Fl.yr)&&(!Fl.mk||mkOf(p)===Fl.mk))
+  const shown=all.filter(p=>(!Fl.typ||(Fl.typ==='cp')===isCP(p))&&okSt(p)&&(!Fl.ph||p.phase===Fl.ph||(Fl.ph.startsWith('cp:')&&isCP(p)&&p.status===Fl.ph.slice(3)))&&(!Fl.rep||(p.rep||{}).name===Fl.rep)&&(!Fl.yr||yr(p)===Fl.yr)&&(!Fl.mk||mkOf(p)===Fl.mk)&&(!Fl.ob||(Fl.ob==='*'?!!(findObj(p.client)||{}).st:nkey(p.client)===Fl.ob)))
     .filter(p=>!q||[p.no,fname(p),p.title,p.client,p.place,(p.rep||{}).name,(p.rep||{}).firm,...(p.cpIds||[]).map(c=>(S.items[c]||{}).no),...Object.values(p.parts||{})].join(' ').toLowerCase().includes(q))
     .sort({no:(a,b)=>String(b.no).localeCompare(String(a.no)),no2:(a,b)=>String(a.no).localeCompare(String(b.no)),nm:(a,b)=>fname(a).localeCompare(fname(b),'sk'),cl:(a,b)=>String(a.client).localeCompare(String(b.client),'sk')}[Fl.sort]||(()=>0));
   const opt=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
@@ -68,11 +76,11 @@ function vList(){
   const repsL=[...new Set(all.map(p=>(p.rep||{}).name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));
   const yrs=[...new Set(all.map(yr).filter(Boolean))].sort().reverse();
   const phs=[];tpls().filter(t=>kindOf(t)==='zk').forEach(t=>(t.phases||DEF_PH).forEach(ph=>{if(!phs.some(x=>x.id===ph.id))phs.push(ph)}));
-  const nF=['typ','ph','rep','yr','mk'].filter(k=>Fl[k]).length+(Fl.st!=='act'?1:0);
+  const nF=['typ','ph','rep','yr','mk','ob'].filter(k=>Fl[k]).length+(Fl.st!=='act'?1:0);
   return `<div class="pj">
   <div class="pjh"><h1>Projekty</h1><span class="pjsp"></span>
     <label class="pjs"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="pjq" type="search" placeholder="Hľadaj číslo CP/ZK, názov, klienta, zástupcu" value="${esc(S.pQ||'')}" oninput="S.pQ=this.value;const c=this.selectionStart;render();const i=document.getElementById('pjq');i.focus();i.setSelectionRange(c,c)"></label>
-    ${can('tpl.edit')?`<button class="btn" onclick="PJ.tplOpen()">Šablóny</button>`:''}${can('cp.create')?`<button class="btn" onclick="PJ.newDlg('cp')">+ Cenová ponuka</button>`:''}${can('zk.create')?`<button class="btn p" onclick="PJ.newDlg('zk')">+ Projekt</button>`:''}</div>
+    <button class="btn" onclick="PJ.objOpen()">Objednávatelia</button>${can('tpl.edit')?`<button class="btn" onclick="PJ.tplOpen()">Šablóny</button>`:''}${can('cp.create')?`<button class="btn" onclick="PJ.newDlg('cp')">+ Cenová ponuka</button>`:''}${can('zk.create')?`<button class="btn p" onclick="PJ.newDlg('zk')">+ Projekt</button>`:''}</div>
   ${window.AUTH&&AUTH.srv&&AUTH.admin?`<div class="pjws"><button class="${S.pWs!=='private'?'on':''}" onclick="S.pWs='';render()"><img src="vendor/brand/tectum.svg?v=3" class="lt" alt=""><img src="vendor/brand/tectum-dark.svg?v=3" class="dk" alt=""><span>Firemné projekty</span></button><button class="${S.pWs==='private'?'on':''}" onclick="S.pWs='private';render()"><b>Moje projekty</b><span>vidíš len ty</span></button></div>`:''}
   <div class="pjtb"><div class="pjtb1"><div class="seg">${[['','Všetko'],['cp','Cenové ponuky'],['zk','Projekty']].map(([v,n])=>`<button class="${Fl.typ===v?'on':''}" onclick="S.pFl.typ='${v}';render()">${n}</button>`).join('')}</div>
    <div class="seg">${[['act','Rozpracované'],['done','Ukončené'],['all','Všetky']].map(([v,n])=>`<button class="${Fl.st===v?'on':''}" onclick="S.pFl.st='${v}';render()">${n}</button>`).join('')}</div>
@@ -81,6 +89,7 @@ function vList(){
    <div class="pjtb2"><select class="pill${Fl.ph?' on':''}" ${set('ph')}>${opt('','Fáza: všetky',Fl.ph)}<optgroup label="Cenové ponuky">${ST_CP.map(([k,n])=>opt('cp:'+k,n,Fl.ph)).join('')}</optgroup><optgroup label="Projekty">${phs.map(ph=>opt(ph.id,ph.n,Fl.ph)).join('')}</optgroup></select>
    <select class="pill${Fl.rep?' on':''}" ${set('rep')}>${opt('','Zástupca: všetci',Fl.rep)}${repsL.map(r=>opt(r,r,Fl.rep)).join('')}</select>
    <select class="pill${Fl.yr?' on':''}" ${set('yr')}>${opt('','Rok: všetky',Fl.yr)}${yrs.map(y=>opt(y,y,Fl.yr)).join('')}</select>
+   <select class="pill${Fl.ob?' on':''}" ${set('ob')}>${opt('','Objednávateľ: všetci',Fl.ob)}${opt('*','★ Stáli objednávatelia',Fl.ob)}${objs().filter(o=>o.st).map(o=>opt(nkey(o.name),'★ '+o.name,Fl.ob)).join('')}</select>
    ${myMk()==='all'&&window.AUTH&&AUTH.srv?`<select class="pill${Fl.mk?' on':''}" ${set('mk')}>${opt('','Trh: všetky',Fl.mk)}${opt('sk','Slovensko',Fl.mk)}${opt('hu','Maďarsko',Fl.mk)}</select>`:''}
 </div></div>
   ${shown.length?`<div class="pjt"><div class="pjr pjhd"><span>Projekt</span><span>Obchodný zástupca</span><span>Stav / fáza</span></div>
@@ -113,7 +122,9 @@ function newDlg(kind,cpId){kind=kind||'zk';
   const fields=()=>{const t=cur(),N=naming(t),c=src();num();
     const pre=pt=>{if(!c)return '';if(pt.role==='client')return c.client||'';if(pt.role==='place')return c.place||'';if(pt.role==='title')return c.title||'';return (c.parts||{})[pt.label]||''};
     document.getElementById('pjparts').innerHTML=N.parts.filter(pt=>pt.k!=='krajina').map(pt=>pt.t==='list'?`<div class="f"><label>${esc(pt.label)}</label><select data-pt="${pt.id}"><option value=""></option>${(pt.opts||[]).map(([cc,d])=>`<option value="${esc(cc)}"${pre(pt)===cc?' selected':''}>${esc(cc)}${d?' – '+esc(d):''}</option>`).join('')}</select></div>`
-      :`<div class="f"><label>${esc(pt.label)}</label><input data-pt="${pt.id}" value="${esc(pre(pt))}" ${pt.role==='client'?'list="pjcl"':''}></div>`).join('')+`<datalist id="pjcl">${(typeof clientNames==='function'?clientNames():[]).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;upd()};
+      :pt.role==='client'?`<div class="f"><label>${esc(pt.label)}</label><input data-pt="${pt.id}" data-cl="1" value="${esc(pre(pt))}" list="pjcl" autocomplete="off"><label class="pjstal"><input type="checkbox" id="pjstal" ${(findObj(pre(pt))||{}).st?'checked':''}> <span>★ stály objednávateľ</span></label></div>`
+      :`<div class="f"><label>${esc(pt.label)}</label><input data-pt="${pt.id}" value="${esc(pre(pt))}"></div>`).join('')+`<datalist id="pjcl">${objs().map(o=>`<option value="${esc(o.name)}">${o.st?'★ stály':''}</option>`).join('')}</datalist>`;
+    const ci=f.querySelector('[data-cl]');if(ci)ci.addEventListener('input',()=>{const o=findObj(ci.value);const cb=document.getElementById('pjstal');if(cb&&o)cb.checked=!!o.st});upd()};
   const upd=()=>{const t=cur(),c=src();document.getElementById('pjpath').innerHTML=`Priečinok a názov: <b>${esc(t.base||ROOT)}/${esc(folderName(t,f.no.value,vals()))}</b>${c?`<br>Priečinok ${esc(fname(c))} sa presunie do <b>${esc(t.cpDir||'koreňa projektu')}</b>.`:''}${kind==='zk'?`<br>Výpočty pôjdu do <b>${esc(t.calc||'koreňa projektu')}</b>.`:''}`};
   f.querySelectorAll('.pjmk button').forEach(b=>b.onclick=()=>{f.mk.value=b.dataset.mk;f.querySelectorAll('.pjmk button').forEach(x=>x.classList.toggle('on',x===b));upd()});
   f.yy.oninput=()=>{f.yy.value=f.yy.value.replace(/\D/g,'').slice(0,2);if(f.yy.value.length===2)num();upd()};
@@ -121,6 +132,7 @@ function newDlg(kind,cpId){kind=kind||'zk';
   f.onsubmit=async ev=>{ev.preventDefault();const t=cur(),N=naming(t),v=vals(),no=f.no.value.trim(),c=src();
     if(projs().some(p=>p.no===no)){toast('Číslo '+no+' už existuje');return}
     const role=r=>{const pt=N.parts.find(x=>x.role===r);return pt?v[pt.id]||'':''};
+    {const ci=f.querySelector('[data-cl]'),cb=document.getElementById('pjstal');if(ci&&ci.value.trim())objSave(ci.value,cb?cb.checked:false,c?mkOf(c):mkv())}
     const fn=folderName(t,no,v);const parts={};N.parts.forEach(pt=>parts[pt.label]=v[pt.id]||'');
     const mk=c?mkOf(c):mkv();if(f.yy.value.length!==2&&naming(t).no.includes('{YY}')){toast('Zadaj rok dvoma číslicami');return}const id=uid();const o={kind:'proj',mk,...(window.AUTH&&AUTH.srv&&AUTH.admin&&S.pWs==='private'?{ws:'private'}:{}),typ:kind,no,title:fn.slice(no.length).replace(/^[\s_\-–]+/,'')||role('title'),client:role('client'),place:role('place'),parts,status:'rozprac',created:today(),
       tpl:t.id,folder:(t.base||ROOT)+'/'+fn,calcDir:t.calc||'',rep:c?{...(c.rep||{})}:{},cards:c&&c.cards?JSON.parse(JSON.stringify(c.cards)):undefined,
@@ -309,7 +321,27 @@ function calcRen(id,i){const c=S.items[id].calcs[i];modal(`<h2>Premenovať výpo
   const f=document.getElementById('pjcr');setTimeout(()=>{f.n.focus();f.n.select()},30);f.onsubmit=ev=>{ev.preventDefault();const o={...S.items[id]};o.calcs=[...o.calcs];o.calcs[i]={...c,name:String(new FormData(f).get('n')).trim()};save(id,o);closeModal()}}
 function calcDel(id,i){const c=S.items[id].calcs[i];modal(`<h2>Odstrániť výpočet zo zoznamu?</h2><p><b>${esc(c.name)}</b> zmizne z projektu v appke. Súbory xlsx a PDF v OneDrive ostanú.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" id="pjcd">Odstrániť</button></div></div>`);
   document.getElementById('pjcd').onclick=()=>{const o={...S.items[id]};o.calcs=o.calcs.filter((_,k)=>k!==i);save(id,o);closeModal()}}
-const PJ=window.PJ={util:{stateOf,phasesOf,isCP,fname,mkOf,tplOf},newDlg,moveCp,assignCp,toProject,phase,done,calcRen,calcDel,cardAdd,cardNew,cardEdit,cardDel,cardTplSave,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
+let OBQ='',OBST=false;
+function objOpen(){const canE=can('cp.create')||can('cp.edit')||can('zk.edit');const q=nkey(OBQ);
+  // doplň objednávateľov z existujúcich CP a projektov, ktorí ešte v databáze nie sú
+  const known=new Set(objs().map(o=>nkey(o.name)));const extra=[...new Set(projs().map(p=>String(p.client||'').trim()).filter(Boolean))].filter(n=>!known.has(nkey(n)));
+  const L=[...objs(),...extra.map(n=>({name:n,st:false,id:'',ghost:true}))].filter(o=>(!q||nkey(o.name).includes(q))&&(!OBST||o.st));
+  modal(`<h2>Objednávatelia</h2><div class="obtb"><input id="obq" placeholder="Hľadať objednávateľa…" value="${esc(OBQ)}"><label class="zlm"><input type="checkbox" id="obst" ${OBST?'checked':''}> len ★ stáli</label>${canE?`<button class="btn sm p" onclick="PJ.objEdit('')">+ Nový</button>`:''}</div>
+   <div class="obl">${L.map(o=>`<div class="obr">${canE?`<button class="obs ${o.st?'on':''}" title="stály objednávateľ" onclick="PJ.objStar('${esc(o.id)}','${esc(o.name.replace(/'/g,"\\'"))}')">★</button>`:`<i class="obs ${o.st?'on':''}">★</i>`}<span class="obn"><b data-notr>${esc(o.name)}</b><small>${[o.phone,o.email].filter(Boolean).map(esc).join(' · ')||''}</small></span><button class="hlink" onclick="closeModal();S.pFl=Object.assign(S.pFl||{},{ob:'${nkey(o.name)}',st:'all'});render()">${(n=>n+' '+(n===1?'ponuka/projekt':n>1&&n<5?'ponuky/projekty':'ponúk/projektov'))(objCount(o.name))}</button>${canE&&o.id?`<button class="hlink" onclick="PJ.objEdit('${o.id}')">upraviť</button>`:''}</div>`).join('')||'<p class="dim">Nič sa nenašlo.</p>'}</div>
+   <div class="mfoot"><div></div><button class="btn" onclick="closeModal()">Zavrieť</button></div>`);
+  const i=document.getElementById('obq');i.focus();i.setSelectionRange(i.value.length,i.value.length);i.oninput=()=>{OBQ=i.value;clearTimeout(objOpen.t);objOpen.t=setTimeout(objOpen,200)};
+  document.getElementById('obst').onchange=e=>{OBST=e.target.checked;objOpen()}}
+function objStar(id,name){if(id){const o=S.items[id];save(id,{...o,st:!o.st})}else objSave(name,true,myMk()==='all'?'sk':myMk());setTimeout(objOpen,50)}
+function objEdit(id){const o=id?{...S.items[id]}:{name:'',st:false,phone:'',email:'',note:'',mk:myMk()==='all'?'sk':myMk()};
+  modal(`<h2>${id?esc(o.name):'Nový objednávateľ'}</h2><form id="obf"><div class="f"><label>Názov / meno</label><input name="name" value="${esc(o.name)}" required></div>
+   <label class="zlm"><input type="checkbox" name="st" ${o.st?'checked':''}> ★ stály objednávateľ</label>
+   <div class="fr"><div class="f"><label>Telefón</label><input name="phone" value="${esc(o.phone||'')}"></div><div class="f"><label>E-mail</label><input name="email" value="${esc(o.email||'')}"></div></div>
+   <div class="f"><label>Poznámka</label><textarea name="note" rows="2">${esc(o.note||'')}</textarea></div>
+   <div class="mfoot"><div>${id&&(can('del')||!objCount(o.name))?`<button type="button" class="btn q" onclick="PJ.objDel('${id}')">Zmazať</button>`:''}</div><div style="display:flex;gap:8px"><button type="button" class="btn" onclick="PJ.objOpen()">Späť</button><button class="btn p">Uložiť</button></div></div></form>`);
+  const f=document.getElementById('obf');f.onsubmit=ev=>{ev.preventDefault();const name=f.name.value.trim();if(!name)return;const dup=findObj(name);if(dup&&dup.id!==id){toast('Objednávateľ '+dup.name+' už existuje');return}
+    const d={...o,kind:'objed',name,st:f.st.checked,phone:f.phone.value.trim(),email:f.email.value.trim(),note:f.note.value.trim()};delete d.id;save(id||'ob_'+uid(),d);toast('Uložené');objOpen()}}
+function objDel(id){const o=S.items[id];modal(`<h2>Zmazať objednávateľa?</h2><p><b data-notr>${esc(o.name)}</b> sa odstráni z databázy objednávateľov. Cenové ponuky a projekty ostanú bez zmeny.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="PJ.objEdit('${id}')">Zrušiť</button><button class="btn p pjred" onclick="del('${id}');PJ.objOpen()">Zmazať</button></div></div>`)}
+const PJ=window.PJ={objOpen,objStar,objEdit,objDel,util:{stateOf,phasesOf,isCP,fname,mkOf,tplOf},newDlg,moveCp,assignCp,toProject,phase,done,calcRen,calcDel,cardAdd,cardNew,cardEdit,cardDel,cardTplSave,edit,set,logAdd,logDel,delAsk,openDir,browse,upload,tplOpen,
   drop(ev,id){ev.preventDefault();ev.currentTarget.classList.remove('drag');upload(id,ev.dataTransfer.files)},
   tReset(){TE=null},
   trSave(){const o={...(tset().trans||{})};document.querySelectorAll('#trg input').forEach(i=>{const k=i.dataset.sk,v=i.value.trim();if(v)o[k]=v;else delete o[k]});saveT({trans:o});toast('Preklady sú uložené')},
@@ -407,6 +439,9 @@ const css=document.createElement('style');css.textContent=`
 .pjfi{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line2);border-radius:9px;font-size:13.5px;min-width:0}
 .pjfi:hover{border-color:var(--line);background:var(--hover)}.pjfi svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.6}.pjfi.d svg{stroke:#D9A441}
 .pjfi span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pjfi small{color:var(--muted);font-size:11.5px}
+.pjstal{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);margin-top:6px;cursor:pointer;font-weight:400!important}.pjstal input{width:15px;height:15px;accent-color:#E0A867}.pjstal span{color:#E0A867}
+.obtb{display:flex;gap:10px;align-items:center;margin-bottom:8px}.obtb input#obq{flex:1}.obtb .btn{width:auto}.obl{display:flex;flex-direction:column;max-height:55vh;overflow:auto}.obr{display:flex;align-items:center;gap:10px;padding:7px 2px;border-top:1px solid var(--line2)}.obr:first-child{border-top:0}.obn{flex:1;min-width:0}.obn b{display:block;font-size:14px;font-weight:550}.obn small{font-size:12px;color:var(--muted)}
+.obs{all:unset;cursor:pointer;font-style:normal;font-size:17px;color:var(--line);width:24px;text-align:center}.obs.on{color:#E0A867}
 .pjnr{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.pjyy{max-width:80px}.pjyy input{text-align:center;font-weight:600}.pjno{max-width:190px}.pjno input{font-weight:600;background:var(--line2)!important;cursor:default}
 .pjmk{display:flex;background:var(--line2);border-radius:9px;padding:3px;gap:2px;height:40px;box-sizing:border-box}.pjmk button{all:unset;cursor:pointer;padding:0 16px;border-radius:7px;font-weight:600;font-size:14px;color:var(--ink2);display:flex;align-items:center}.pjmk button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .pjform h3{margin:16px 0 6px;font-size:14px}.pjrg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.pjpath{font-size:13px}

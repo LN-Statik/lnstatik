@@ -125,6 +125,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   if (!canSeeWs(u, ws)) fail(403, 'Do tohto priestoru nemáš prístup');
   if (u.admin) return;
   if (kind === 'news') { const own = before && before.by === u.login; if (!u.can('news.write') || (before && !own)) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
+  if (kind === 'objed') { if (!(u.can('cp.create') || u.can('cp.edit') || u.can('zk.edit'))) fail(403, 'Na úpravu nemáš oprávnenie'); if (before && !mkOk(u, before)) fail(403, 'Na túto časť nemáš prístup'); return; }
   if (kind === 'wiki' || kind === 'tahak') { if (!u.can('kh.edit')) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
   if (isDelete) { if (!u.can('del')) fail(403, 'Na mazanie nemáš oprávnenie'); return; }
   if (kind === 'proj') {
@@ -158,7 +159,9 @@ function stampLog(u, before, after) {
 const mkOf = d => (d && d.mk === 'hu') ? 'hu' : 'sk';
 const mkOk = (u, d) => u.admin || u.market === 'all' || mkOf(d) === u.market;
 function visible(u, kind, data) {
-  if (u.admin || kind !== 'proj' || !data) return true;
+  if (u.admin || !data) return true;
+  if (kind === 'objed') return mkOk(u, data);
+  if (kind !== 'proj') return true;
   return mkOk(u, data) && u.can(data.typ === 'cp' ? 'cp.view' : 'zk.view');
 }
 function strip(u, kind, data) {   // bez práva na výpočty nevidí výpočty
@@ -269,7 +272,7 @@ async function route(req, env, url) {
     if (cur && b.v != null && Number(b.v) !== cur.version) return json({ conflict: true, item: { id, v: cur.version, at: cur.updated_at, by: cur.updated_by, data: strip(u, cur.kind, before) } }, 409);
     // kto nevidí výpočty, nemôže ich ani prepísať – doplníme ich zo servera
     let next = b.data; if (before && kind === 'proj' && !u.admin && !u.can('calc.view') && before.calcs) next = { ...next, calcs: before.calcs };
-    if (kind === 'proj' && !u.admin && u.market !== 'all') { next = { ...next }; if (!before) next.mk = u.market; else if ('mk' in before) next.mk = before.mk; else delete next.mk; }
+    if ((kind === 'proj' || kind === 'objed') && !u.admin && u.market !== 'all') { next = { ...next }; if (!before) next.mk = u.market; else if ('mk' in before) next.mk = before.mk; else delete next.mk; }
     checkWrite(u, ws, kind, before, next, false);
     const data = stampLog(u, before, next), at = iso();
     if (cur) await env.DB.prepare('UPDATE items SET data=?, ws=?, version=version+1, updated_at=?, updated_by=?, deleted=0 WHERE id=?').bind(JSON.stringify(data), ws, at, u.login, id).run();
