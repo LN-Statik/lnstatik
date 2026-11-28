@@ -27,12 +27,12 @@ window.LNS_MIGRATE=function(){
       const jobs=ent.map(([id,d])=>{const ws=d.kind==='proj'?pws:'private';const data={...d};delete data.ws;return {id,ws,kind:d.kind||(id==='settings'?'settings':'misc'),data}});
       jobs.push({id:'tsettings',ws:'tectum',kind:'tsettings',data:T});
       let k=0;for(const x of jobs){k++;st(`Kopírujem ${k} / ${jobs.length}…`);r=await fetch(API+'/items/'+encodeURIComponent(x.id),{method:'PUT',headers:H,body:JSON.stringify({ws:x.ws,kind:x.kind,data:x.data})});if(!r.ok){j=await r.json().catch(()=>({}));throw new Error((j.error||'Chyba')+' pri '+x.id)}}
-      localStorage.setItem('lns_tok',tok);localStorage.setItem('lns_srv','1');st('Hotovo – prepínam appku…');setTimeout(()=>location.reload(),800)}
+      sessionStorage.setItem('lns_tok',tok);localStorage.setItem('lns_srv','1');st('Hotovo – prepínam appku…');setTimeout(()=>location.reload(),800)}
     catch(e){st('Chyba: '+e.message);b.disabled=false}}};
 if(!ON){setInterval(()=>{const A=window.AUTH;if(A&&A.ok&&A.owner!==false&&!document.getElementById('migBtn')){const st=document.getElementById('status');if(st){st.insertAdjacentHTML('beforebegin','<button id="migBtn" class="lockbtn" style="border-color:#5A8F2E;color:#7FC456" onclick="LNS_MIGRATE()">Prejsť na server TECTUM</button>')}}},1500);return}
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let TOK=null;try{TOK=localStorage.getItem('lns_tok')}catch(e){}
+let TOK=null;try{TOK=sessionStorage.getItem('lns_tok');localStorage.removeItem('lns_tok')}catch(e){}
 const AUTH={ok:false,ready:false,err:'',user:'',owner:false,admin:false,srv:true,me:null};window.AUTH=AUTH;
 let authedRes;const authed=new Promise(r=>authedRes=r);
 
@@ -42,7 +42,7 @@ async function api(path,opt={}){const h={...(opt.headers||{})};if(TOK)h.Authoriz
   return r}
 async function apiJ(path,opt){const r=await api(path,opt);let j={};try{j=await r.json()}catch(e){}if(!r.ok&&r.status!==409){const e=new Error(j.error||('Server '+r.status));e.status=r.status;e.body=j;throw e}j._status=r.status;return j}
 window.SRV={api,apiJ,API};
-function logoutLocal(){TOK=null;try{localStorage.removeItem('lns_tok')}catch(e){}AUTH.ok=false;if(typeof render==='function')render()}
+function logoutLocal(){TOK=null;try{sessionStorage.removeItem('lns_tok')}catch(e){}AUTH.ok=false;if(typeof render==='function')render()}
 
 // ---------- prihlasovacia obrazovka ----------
 AUTH.loginHTML=function(){
@@ -56,7 +56,7 @@ AUTH.loginHTML=function(){
 function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs">${m}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`}
 const err=t=>{const e=document.getElementById('lge');if(e)e.textContent=t};
 SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');
-  try{const r=await apiJ('/auth/login',{method:'POST',json:f.u.value.trim()?{login:f.u.value.trim(),pin:f.l.value}:{login:f.l.value}});TOK=r.token;try{localStorage.setItem('lns_tok',TOK)}catch(e){}await boot()}
+  try{const r=await apiJ('/auth/login',{method:'POST',json:f.u.value.trim()?{login:f.u.value.trim(),pin:f.l.value}:{login:f.l.value}});TOK=r.token;try{sessionStorage.setItem('lns_tok',TOK)}catch(e){}await boot()}
   catch(e){err(e.message);b.disabled=false;f.l.select()}};
 SRV.setPin=async f=>{const v=f.p.value;if(v!==f.p2.value){err('Heslá sa nezhodujú');return}if(v.length<6||!/[a-z]/.test(v)||!/[A-Z]/.test(v)||!/\d/.test(v)){err('Heslo musí mať aspoň 6 znakov, malé a veľké písmeno a číslo');return}
   try{await apiJ('/auth/pin',{method:'POST',json:{pin:f.p.value}});await boot()}catch(e){err(e.message)}};
