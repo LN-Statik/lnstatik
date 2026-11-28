@@ -23,14 +23,14 @@ function blog(){const all=notes();const q=BQ.toLowerCase();
   const chip=(k,t,c)=>`<button class="pbf ${BF===k?'on':''}" onclick="PNL.bf('${k}')">${t}${c!=null?` <em>${c}</em>`:''}</button>`;
   return `<div class="pblog ${n?'ed':''}"><div class="pbside">
     <div class="pbtop"><button class="btn p pbnew" onclick="PNL.add('note')">+ Nová poznámka</button><button class="btn pbq" title="Nová úloha" onclick="PNL.add('todo')">${icon(TYP.todo[1])}</button><button class="btn pbq" title="Nový nápad" onclick="PNL.add('idea')">${icon(TYP.idea[1])}</button></div>
-    <input class="pbs" placeholder="Hľadať v poznámkach…" value="${esc(BQ)}" oninput="PNL.bq(this.value)">
+    <input class="pnsr" placeholder="Hľadať v poznámkach…" value="${esc(BQ)}" oninput="PNL.bq(this.value)">
     <div class="pbfs">${chip('','Všetko',all.length)}${chip('note','Poznámky')}${chip('open','Úlohy',open)}${chip('idea','Nápady')}</div>
-    <div class="pbl" id="pbl">${listHtml(L)}</div></div>
+    <div class="pnl" id="pnl">${listHtml(L)}</div></div>
    <div class="pbmain">${n?editor(n):`<div class="pbempty">${icon(TYP.note[1])}<b>Tvoj osobný zápisník</b><span>Poznámky, úlohy a nápady vidíš len ty – nikto iný, ani administrátor.</span><button class="btn p" onclick="PNL.add('note')">Napísať prvú poznámku</button></div>`}</div></div>`}
 function listHtml(L){if(!L.length)return `<p class="dim pbnone">${BQ||BF?'Nič sa nenašlo.':'Zatiaľ prázdne.'}</p>`;
   return L.map(x=>{const first=String(x.text||'').split('\n').find(l=>l.trim())||'';
     return `<button class="pbit ${CUR===x.id?'on':''} ${x.typ==='todo'&&x.done?'done':''}" style="--c:${x.color||'transparent'}" onclick="PNL.open('${x.id}')">
-      ${x.typ==='todo'?`<span class="pbck ${x.done?'on':''}" onclick="event.stopPropagation();PNL.done('${x.id}')">${icon(TYP.todo[1])}</span>`:icon(TYP[x.typ||'note'][1],'pbt')}
+      ${x.typ==='todo'?`<span class="pbck ${x.done?'on':''}" onclick="event.stopPropagation();PNL.done('${x.id}')">${icon(TYP.todo[1])}</span>`:icon(TYP[x.typ||'note'][1],'pnti')}
       <span class="pbtx"><b>${esc(x.title||'Bez názvu')}</b><small>${esc(first.slice(0,90))}</small></span><span class="pbmeta">${x.pin?'<i class="pbpin">●</i>':''}<time>${esc(when(x.upd||x.at))}</time></span></button>`}).join('')}
 function editor(n){return `<div class="pbed" style="--c:${n.color||'var(--line)'}">
    <div class="pbbar"><button class="btn sm pbbk" onclick="PNL.open(null)">‹ Späť</button>
@@ -43,7 +43,7 @@ function editor(n){return `<div class="pbed" style="--c:${n.color||'var(--line)'
    <input class="pbtitle" placeholder="Nadpis" value="${esc(n.title||'')}" oninput="PNL.set('title',this.value)">
    <textarea class="pbtext" placeholder="Píš… (zoznam začni pomlčkou)" oninput="PNL.set('text',this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px'">${esc(n.text||'')}</textarea>
    <div class="pbfoot dim">Vytvorené ${esc(when(n.at))}${n.upd?' · upravené '+esc(when(n.upd)):''} · ukladá sa samo</div></div>`}
-function relist(){const el=document.getElementById('pbl');if(!el)return;const s=blog();const t=document.createElement('div');t.innerHTML=s;const nl=t.querySelector('#pbl');if(nl)el.innerHTML=nl.innerHTML}
+function relist(){const el=document.getElementById('pnl');if(!el)return;const s=blog();const t=document.createElement('div');t.innerHTML=s;const nl=t.querySelector('#pnl');if(nl)el.innerHTML=nl.innerHTML}
 function fit(){const t=document.querySelector('.pbtext');if(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}}
 
 // ================= Fígle – tipy pre projektanta =================
@@ -127,11 +127,11 @@ const css=document.createElement('style');css.textContent=`
 .pbi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pblog{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}
 .pbside{display:flex;flex-direction:column;gap:10px;position:sticky;top:12px}.pbtop{display:flex;gap:6px}.pbnew{flex:1}.pbq{padding:0 10px!important;display:flex;align-items:center}
-.pbs{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink)}
+.pnsr{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:var(--surface);color:var(--ink)}
 .pbfs{display:flex;gap:6px;flex-wrap:wrap}.pbf{all:unset;cursor:pointer;font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}.pbf.on{background:#2F6B48;border-color:#2F6B48;color:#fff}.pbf em{font-style:normal;opacity:.7}
-.pbl{display:flex;flex-direction:column;gap:2px;max-height:62vh;overflow:auto}.pbnone{padding:10px 4px;font-size:13.5px}
+.pnl{display:flex;flex-direction:column;gap:2px;max-height:62vh;overflow:auto}.pbnone{padding:10px 4px;font-size:13.5px}
 .pbit{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 12px;border-radius:10px;box-shadow:inset 3px 0 0 var(--c)}
-.pbit:hover{background:var(--hover)}.pbit.on{background:var(--hover)}.pbit .pbt{color:var(--muted);margin-top:1px}
+.pbit:hover{background:var(--hover)}.pbit.on{background:var(--hover)}.pbit .pnti{color:var(--muted);margin-top:1px}
 .pbtx b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbtx small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .pbit.done .pbtx b{text-decoration:line-through;color:var(--muted)}
 .pbmeta{display:flex;align-items:center;gap:6px}.pbmeta time{font-size:11px;color:var(--muted);white-space:nowrap}.pbpin{font-style:normal;color:#4FB57F;font-size:9px}
@@ -161,7 +161,7 @@ const css=document.createElement('style');css.textContent=`
 .fgf{font-size:16px;font-weight:600;color:#14301f;letter-spacing:.01em}
 .fgft{margin-top:auto;padding-top:10px;border-top:1px solid #e3e8e4;font-size:10.5px;color:#6a756f}
 .fgpdf{background:var(--hover);border-radius:10px;padding:4px;display:flex;justify-content:center;min-height:300px;align-items:flex-start}.fgpdf canvas{border-radius:4px;box-shadow:0 6px 24px -12px rgba(0,0,0,.4)}.fgpdf p{padding:30px}
-@media(max-width:600px){.mpt button{padding:10px 10px 11px;font-size:13.5px;gap:6px}.mpt svg{display:none}.mph h1{font-size:22px}}
+@media(max-width:600px){.mph{gap:12px;margin:0 0 10px}.mphav{width:40px;height:40px;font-size:15px}.mph h1{font-size:19px}.mph p{font-size:12.5px;margin-top:1px}.mpt{margin-bottom:12px}.mpt button{padding:8px 10px 10px;font-size:13.5px;gap:6px}.mpt svg{display:none}}
 @media(max-width:860px){.pblog,.fg{grid-template-columns:1fr}.pbside,.fgside{position:static}.pblog.ed .pbside{display:none}.pblog .pbbk{display:inline-flex}.pblog:not(.ed) .pbmain{display:none}
  .fgside{flex-direction:row;overflow-x:auto;gap:6px}.fgi{grid-template-columns:30px auto;flex:none}.fgi small,.fgh{display:none}.fgpage{padding:24px 22px;aspect-ratio:auto}}
 `;document.head.appendChild(css);

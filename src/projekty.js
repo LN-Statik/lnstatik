@@ -109,7 +109,7 @@ const SUBS=[['cak','Čaká na projektanta'],['rob','Rozpracované'],['hot','Hoto
 const subDef=()=>can('wf.design')?'cak':'';
 const subOk=(p,sub)=>{if(!sub)return true;const w=wfOf(p);if(!w)return false;const t=w.s.slice(2);return sub==='cak'?t==='cak':sub==='rob'?t==='rob':t==='hot'||t==='inv'};
 const inGrp=(p,st,sub)=>(st==='all'||!st||grpOf(p)===st)&&(!(st==='navrh'||st==='ods')||subOk(p,sub));
-function tilesHtml(all,F,fn){return `<div class="pvtb">${GT.map(([v,n,c])=>{const k=v==='all'?all.length:all.filter(p=>grpOf(p)===v).length;return `<button class="pvc1 ${(F.st||'all')===v?'on':''}" style="--c:${c}" onclick="${fn}('${v}')"><span>${n}</span><b>${k}</b></button>`}).join('')}</div>
+function tilesHtml(all,F,fn){return `<div class="pvtb">${GT.map(([v,n,c])=>{const k=v==='all'?all.length:all.filter(p=>grpOf(p)===v).length;return `<button class="pvc1 ${(F.st||'all')===v?'on':''}" style="--c:${c}" onclick="${fn}('${v}')"><span>${n==='Odsúhlasenie'?'<em class="pvlo">Odsúhlasenie</em><em class="pvsh">Odsúhl.</em>':n}</span><b>${k}</b></button>`}).join('')}</div>
   ${F.st==='navrh'||F.st==='ods'?`<div class="pvsub">${SUBS.map(([v,n])=>{if(F.st==='ods')n={cak:'Voľné – prevezme ktokoľvek',rob:'Robí projektant',hot:'Hotové / u investora'}[v]||n;const k=all.filter(p=>grpOf(p)===F.st&&subOk(p,v)).length;return `<button class="${(F.sub||'')===v?'on':''}" onclick="${fn}('${F.st}','${v}')">${n}<b>${k}</b></button>`}).join('')}</div>`:''}`}
 function pick(v,sub){const F=S.pFl;F.st=v;F.sub=sub!==undefined?sub:(v==='navrh'||v==='ods'?subDef():'');render()}
 function hpick(v,sub){const F=S.hb||(S.hb={});F.st=v;F.sub=sub!==undefined?sub:(v==='navrh'||v==='ods'?subDef():'');render()}
@@ -652,12 +652,15 @@ const css=document.createElement('style');css.textContent=`
 .pvc1 span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pvc1.on span{color:var(--ink2)}
 .pvc1 b{font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--ink)}
 .pvc1.due b{color:var(--c)}.pvc1.due.zero b{color:var(--muted);opacity:.6}
-.pvsep{width:1px;background:var(--line);flex:none}
+.pvc1 em{font-style:normal}.pvsh{display:none}.pvsep{width:1px;background:var(--line);flex:none}
 .pvf .pvtype{padding:0;margin-right:2px}.pvfs{width:1px;height:18px;background:var(--line);margin:0 6px;flex:none}
 .pvr{grid-template-columns:112px minmax(0,1fr) 92px minmax(0,150px) minmax(0,210px) 92px!important}
 .pvsb{display:flex;gap:3px;align-items:center}.pvsb i{flex:1;height:5px;border-radius:2px;background:var(--line);max-width:26px}.pvsb i.d{background:#4FB57F}.pvsb i.c{background:#E0A867}.pvsb i.h{background:linear-gradient(90deg,#E0A867 50%,var(--line) 50%)}
 @media(max-width:1100px){.pvr{grid-template-columns:104px minmax(0,1fr) 80px minmax(0,190px) 88px!important}}
 @media(max-width:900px){.pvtb{flex-wrap:wrap}.pvc1{flex:1 1 30%;border-top:1px solid var(--line2)}.pvsep{display:none}}
+@media(max-width:700px){.pvtb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:10px}.pvtb::-webkit-scrollbar{display:none}
+ .pvlo{display:none}.pvsh{display:inline!important}.pvc1{flex:1 0 auto;min-width:max-content;flex-direction:row;align-items:baseline;justify-content:center;gap:4px;padding:8px 8px;border-top:0}.pvc1 span{font-size:12px;overflow:visible}.pvc1 b{font-size:13.5px}
+ .pvsub{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-2px -16px 0;padding:0 16px}.pvsub::-webkit-scrollbar{display:none}.pvsub button{flex:none;height:27px;padding:0 10px;font-size:12px;gap:5px}}
 @media(max-width:760px){.pvr{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"no dl" "n n" "sb st"!important}.pvsb{grid-area:sb}.pvst{justify-content:flex-end}.pvc1{flex:1 1 45%;padding:9px 12px}.pvc1 b{font-size:19px}.pvfs{display:none}}
 
 .pd{gap:16px}
