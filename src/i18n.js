@@ -7,6 +7,13 @@ let L='sk';try{L=localStorage.getItem('lns_lang')==='hu'?'hu':'sk'}catch(e){}
 window.LANG=L;document.documentElement.lang=L;
 
 const HU={
+'čaká na odsúhlasenie':'jóváhagyásra vár','nezaplatené':'nincs kifizetve','projekt chýba':'hiányzó projekt','Odsúhlasenie':'Jóváhagyás','Platba':'Fizetés','Odsúhlasené':'Jóváhagyva','Čaká na odsúhlasenie':'Jóváhagyásra vár','Záloha uhradená':'Előleg kifizetve','Nezaplatené':'Nincs kifizetve','neevidované':'nincs nyilvántartva','Fáza projektu':'Projekt fázisa',
+'Projekt (zákazka) *':'Projekt (megrendelés) *','Zákazkové číslo':'Megrendelésszám','Na tabuľu ide len projekt so zákazkovým číslom. Odsúhlasenie a platbu appka zistí sama z projektu.':'A táblára csak megrendelésszámmal rendelkező projekt kerülhet. A jóváhagyást és a fizetést az app a projektből állapítja meg.',
+'✓ odsúhlasené':'✓ jóváhagyva','✓ záloha uhradená':'✓ előleg kifizetve',
+'1 týždeň':'1 hét','2 týždne':'2 hét','3 týždne':'3 hét','Všetky tímy':'Minden csapat','Hľadať na tabuli…':'Keresés a táblán…','mešká':'késik','Späť':'Vissza','Presunuté do zásobníka':'Áthelyezve a várólistára',
+'Na tieto týždne zatiaľ nič nie je naplánované':'Ezekre a hetekre még nincs semmi tervezve','Pridaj položku tlačidlom vpravo hore, dvojklikom do dňa, alebo ju pretiahni zo zásobníka.':'Adj hozzá tételt a jobb felső gombbal, dupla kattintással egy napra, vagy húzd át a várólistáról.',
+'Výroba ešte nenaplánovala žiadnu expedíciu.':'A gyártás még nem tervezett kiszállítást.','Ťahaj myšou · ←/→ posunie zvolenú o deň, Shift o týždeň · D expedované':'Húzd egérrel · ←/→ egy nappal mozgat, Shift egy héttel · D kiszállítva',
+'Kapacita výroby [m² / týždeň]':'Gyártási kapacitás [m² / hét]','Pri týždni sa zobrazí, ako je vyťažený.':'A hétnél látszik, mennyire van kihasználva.','nezadaná':'nincs megadva','Doprava a montážne tímy':'Szállítás és szerelőcsapatok',
 'Projektant':'Tervező','Projektant / statik':'Tervező / statikus','— bez projektanta':'— tervező nélkül','— nezadaný —':'— nincs megadva —',
 'Čo ďalej s touto CP?':'Mi legyen ezzel az ajánlattal?','Ak treba projektanta, pošli ju na návrh alebo na odsúhlasenie.':'Ha tervező kell, küldd tervezésre vagy jóváhagyásra.','Chcem návrh':'Tervet kérek','Chcem odsúhlasenie':'Jóváhagyást kérek','CP vedie ten, kto ju založil:':'Az ajánlatot az viszi, aki létrehozta:',
 // --- výroba
@@ -136,7 +143,7 @@ const HU={
 };
 // vzory (text s číslami a názvami)
 const RX=[
-[/^(\d+)\. týždeň$/,'$1. hét'],[/^· (\d+)\. týž\.$/,'· $1. hét'],[/^(\d+) bez dňa expedície$/,'$1 kiszállítási nap nélkül'],[/^Presunuté na (\S+) (.+)$/,(m,a,b)=>'Áthelyezve: '+({pondelok:'hétfő',utorok:'kedd',stredu:'szerda',štvrtok:'csütörtök',piatok:'péntek'}[a]||a)+' '+b],[/^Laty (\d.*) m$/,'Léc $1 m'],[/^Zásobník · (.+)$/,'Várólista · $1'],
+[/^(\d+)\. týždeň$/,'$1. hét'],[/^Pustiť na (.+)$/,'Ide: $1'],[/^· (\d+)\. týž\.$/,'· $1. hét'],[/^(\d+) bez dňa expedície$/,'$1 kiszállítási nap nélkül'],[/^Presunuté na (\S+) (.+)$/,(m,a,b)=>'Áthelyezve: '+({pondelok:'hétfő',utorok:'kedd',stredu:'szerda',štvrtok:'csütörtök',piatok:'péntek'}[a]||a)+' '+b],[/^Laty (\d.*) m$/,'Léc $1 m'],[/^Zásobník · (.+)$/,'Várólista · $1'],
 [/^Návrh – robí (.+)$/,'Terv – készíti: $1'],[/^Odsúhlasenie – robí (.+)$/,'Jóváhagyás – készíti: $1'],[/^Návrh prevzal (.+)$/,'A tervet átvette: $1'],[/^Odsúhlasenie prevzal (.+)$/,'A jóváhagyást átvette: $1'],[/^od (\d.+)$/,'$1 óta'],
 [/^(\p{Extended_Pictographic}\uFE0F?\s)(.+)$/u,(m,a,b)=>a+tr(b)],[/^(SK|HU) – (.+)$/,(m,a,b)=>a+' – '+tr(b)],
 [/^(\d+) (ponuka\/projekt|ponuky\/projekty|ponúk\/projektov)$/,'$1 ajánlat/projekt'],

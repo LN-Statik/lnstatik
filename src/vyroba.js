@@ -52,22 +52,48 @@ const fmtN=n=>Math.round(n).toLocaleString('sk-SK');
 const IC={l:'<path d="M15 6l-6 6 6 6"/>',r:'<path d="M9 6l6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',ed:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',del:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
   cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',truck:'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   dir:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',up:'<path d="M12 16V5M7 10l5-5 5 5M5 19h14"/>',
-  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',ev:'<path d="M6 3v18M18 3v18"/><path d="M6 8h12M6 16h12"/>',box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'};
+  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',prn:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>',srch:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',clk:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',eur:'<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9"/>',ev:'<path d="M6 3v18M18 3v18"/><path d="M6 8h12M6 16h12"/>',box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'};
 const ic=(k,c)=>`<svg class="vyi ${c||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||''}</svg>`;
 
 // ---------- stav ----------
-const nW=()=>innerWidth>=1240?3:innerWidth>=820?2:1;
-let LASTN=nW();
-addEventListener('resize',()=>{const n=nW();if(n!==LASTN){LASTN=n;if(S.view==='vyroba')render()}});
+const autoN=()=>innerWidth>=1240?3:innerWidth>=820?2:1;
+const nW=()=>{const a=autoN();return S.vyN?Math.min(S.vyN,a):a};
+let LASTN=autoN();
+addEventListener('resize',()=>{const n=autoN();if(n!==LASTN){LASTN=n;if(S.view==='vyroba')render()}});
+
+// ---------- stav projektu: odsúhlasenie a platba (číta sa z fáz a výstupov projektu) ----------
+function pStat(p){if(!p||!U().phasesOf)return {appr:null,paid:null};const P=U().phasesOf(p)||[];const ci=Math.max(0,P.findIndex(x=>x.id===p.phase));const D=p.done||{};
+  const chk=(reOut,rePh)=>{for(let k=0;k<P.length;k++){const j=(P[k].out||[]).findIndex(o=>reOut.test(o));if(j>=0)return ci>k||!!(D[P[k].id]||{})[j]}
+    const k=P.findIndex(x=>rePh.test(x.n||'')||rePh.test(x.id||''));return k<0?null:ci>k};
+  const fin=p.status==='odovzdana'||p.status==='fakturovana';
+  return {appr:fin?true:chk(/odsúhlasen[éaý]|schválen/i,/odsúhlas|^ods$/i),paid:p.status==='fakturovana'?true:chk(/uhraden|zaplaten/i,/zálo|^zal$|platb/i)}}
+const stOf=v=>pStat(v&&v.pid&&S.items[v.pid]);
+
+// ---------- filter, späť, klávesy ----------
+const nk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const match=v=>!!v&&(!S.vyCrew||v.crew===S.vyCrew)&&(!S.vyQ||nk([v.title,v.place,v.no,v.client,v.crew,v.note].join(' ')).includes(nk(S.vyQ)));
+function utoast(msg,undo){document.querySelectorAll('.vyto').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast vyto';t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Späť</button>':''}`;
+  if(undo)t.querySelector('button').onclick=()=>{undo();t.remove()};document.body.appendChild(t);setTimeout(()=>t.remove(),5200)}
+function moveTo(id,d,how){const v=S.items[id];if(!v||v.kind!=='vyr'||(v.date||'')===d)return;const prev=JSON.parse(JSON.stringify(v));const o={...v,date:d};if(d)o.month=d.slice(0,7);save(id,o);
+  utoast(d?`Presunuté na ${DA[(dOf(d).getDay()+6)%7]} ${fd(d)}`:'Presunuté do zásobníka',()=>{save(id,prev);if(prev.date&&(prev.date<S.vyW||prev.date>=addD(S.vyW,7*nW()))){S.vyW=monday(prev.date);render()}})}
+addEventListener('keydown',e=>{if(S.view!=='vyroba'||!S.vySel||document.getElementById('mroot'))return;const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
+  const v=S.items[S.vySel];if(!v)return;
+  if(e.key==='Escape'){VY.sel('');e.preventDefault()}
+  else if(!canE())return;
+  else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&v.date){VY.shift(S.vySel,(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:1));e.preventDefault()}
+  else if(e.key==='Enter'){VY.edit(S.vySel);e.preventDefault()}
+  else if(e.key==='d'||e.key==='D'){VY.done(S.vySel);e.preventDefault()}});
 
 // ---------- magnetka ----------
 function card(v){const sel=S.vySel===v.id,cc=crewC(v.crew);
   const tg=(v.tags||[]).map(t=>{const x=TAGS.find(a=>a[0]===t);return x?`<i class="vyt" style="background:${x[2]};color:${x[3]}">${x[1]}</i>`:''}).join('');
   const meta=[v.area?`<span>${esc(v.area)} m²</span>`:'',v.laths?`<span>Laty ${esc(v.laths)} m</span>`:''].filter(Boolean).join('');
-  return `<div class="vyk${v.done?' dn':''}${sel?' on':''}" style="--cc:${cc}" ${canE()?`draggable="true" ondragstart="VY.ds(event,'${v.id}')" ondragend="VY.de()"`:''} onclick="VY.sel('${v.id}')" tabindex="0" onkeydown="if(event.key==='Enter')VY.sel('${v.id}')">
-    <div class="vyk1"><b data-notr>${esc(v.title||'(bez názvu)')}</b>${v.done?`<span class="vyok" title="Expedované">${ic('ok')}</span>`:''}</div>
+  const ps=stOf(v),late=v.date&&v.date<todayI()&&!v.done,dim=(S.vyQ||S.vyCrew)&&!match(v);
+  return `<div class="vyk${v.done?' dn':''}${sel?' on':''}${late?' late':''}${dim?' dim':''}" data-id="${v.id}" style="--cc:${cc}" ondblclick="event.stopPropagation()" ${canE()?`draggable="true" ondragstart="VY.ds(event,'${v.id}')" ondragend="VY.de()"`:''} onclick="VY.sel('${v.id}')" tabindex="0" onkeydown="if(event.key==='Enter')VY.sel('${v.id}')">
+    <div class="vyk1"><b data-notr>${esc(v.title||'(bez názvu)')}</b>${late?`<span class="vylate" title="Termín expedície prešiel a nie je označené ako expedované">mešká</span>`:''}${v.done?`<span class="vyok" title="Expedované">${ic('ok')}</span>`:''}</div>
     ${v.place||v.no?`<div class="vyk2" data-notr>${esc([v.place,v.no].filter(Boolean).join(' · '))}</div>`:''}
     ${meta?`<div class="vyk3">${meta}</div>`:''}
+    ${ps.appr===false||ps.paid===false||(v.pid&&!S.items[v.pid])?`<div class="vyk5">${ps.appr===false?`<span class="vyst w" title="Projekt ešte nie je odsúhlasený investorom">${ic('clk')}čaká na odsúhlasenie</span>`:''}${ps.paid===false?`<span class="vyst b" title="Záloha zatiaľ nie je uhradená">${ic('eur')}nezaplatené</span>`:''}${v.pid&&!S.items[v.pid]&&auth()&&!AUTH.can('zk.view')?'':v.pid&&!S.items[v.pid]?`<span class="vyst">projekt chýba</span>`:''}</div>`:''}
     ${tg||v.crew?`<div class="vyk4">${tg}${v.crew?`<em data-notr>${esc(v.crew)}</em>`:''}</div>`:''}
   </div>`}
 
@@ -79,23 +105,24 @@ function board(){const n=nW(),W0=S.vyW,T=todayI(),C=cards(),E=evs();
     const ev=E.filter(e=>e.from&&(e.to||e.from)>=days[0]&&e.from<=days[4]).map(e=>{const s=Math.max(0,days.findIndex(d=>d>=e.from));let x=days.length-1;while(x>0&&days[x]>(e.to||e.from))x--;return {e,s:e.from<days[0]?0:s,e2:x,e:x,ev:e}}).map(o=>({ev:o.ev,s:o.s,e:o.e2}));
     const ln=lanes(ev);const area=days.reduce((s,d)=>s+C.filter(c=>c.date===d).reduce((a,c)=>a+num(c.area),0),0);
     return {w,days,ev,ln,area}});
-  const cols=['44px',...W.map(x=>`minmax(0,1fr) ${Array(x.ln).fill('18px').join(' ')}`)].join(' ');
+  const cols=['44px',...W.map(x=>`minmax(0,1fr) ${Array(x.ln).fill(x.ev.length?'18px':'6px').join(' ')}`)].join(' ');const cap=num((S.items.tsettings||{}).vyrCap);
   let h=`<div class="vyg" style="grid-template-columns:${cols}">`;
   h+=`<div class="vyhc" style="grid-row:1;grid-column:1"></div>`;
   let col=2;const start=[];
   W.forEach((x,k)=>{start.push(col);const cur=x.days.includes(T)||(T>=x.w&&T<addD(x.w,7));
-    h+=`<div class="vywh${cur?' cur':''}" style="grid-row:1;grid-column:${col}/span ${1+x.ln}"><b>${weekNo(x.w)}. týždeň</b><span>${dm(x.days[0])} – ${dm(x.days[4])}</span>${x.area?`<em>${fmtN(x.area)} m²</em>`:''}</div>`;col+=1+x.ln});
+    h+=`<div class="vywh${cur?' cur':''}" style="grid-row:1;grid-column:${col}/span ${1+x.ln}"><b>${weekNo(x.w)}. týždeň</b><span>${dm(x.days[0])} – ${dm(x.days[4])}</span>${x.area||cap?`<em>${fmtN(x.area)}${cap?` / ${fmtN(cap)}`:''} m²</em>`:''}${cap?`<i class="vycap${x.area>cap?' over':x.area>cap*.85?' hi':''}"><i style="width:${Math.min(100,Math.round(x.area/cap*100))}%"></i></i>`:''}</div>`;col+=1+x.ln});
   [0,1,2,3,4].forEach(i=>{const td=W.some(x=>x.days[i]===T);
     h+=`<div class="vydl${td?' td':''}" style="grid-row:${i+2};grid-column:1" title="${DN[i]}"><b>${DS[i]}</b></div>`;
     W.forEach((x,k)=>{const d=x.days[i],ho=holOf(d),list=C.filter(c=>c.date===d).sort((a,b)=>(a.ord||0)-(b.ord||0)||String(a.title).localeCompare(String(b.title),'sk'));
-      h+=`<div class="vyd${d===T?' td':''}${ho?' ho':''}${d<T?' past':''}" style="grid-row:${i+2};grid-column:${start[k]}" data-d="${d}" ${canE()?`ondragover="VY.dov(event,this)" ondragleave="this.classList.remove('ov')" ondrop="VY.drop(event,'${d}')"`:''}>
+      h+=`<div class="vyd${d===T?' td':''}${ho?' ho':''}${d<T?' past':''}" style="grid-row:${i+2};grid-column:${start[k]}" data-d="${d}" data-lbl="Pustiť na ${DS[i]} ${dm(d)}" ${canE()?`ondblclick="if(event.target===this)VY.add('${d}')" ondragover="VY.dov(event,this)" ondragleave="this.classList.remove('ov')" ondrop="VY.drop(event,'${d}')"`:''}>
         ${ho?`<i class="vyho">Štátny sviatok</i>`:''}<div class="vydh"><span>${DS[i]} ${dm(d)}</span>${canE()?`<button class="vyadd" title="Pridať položku na ${dm(d)}" onclick="VY.add('${d}')">${ic('plus')}</button>`:''}</div>
-        ${ho&&!list.length?`<div class="vyhon">${esc(ho)}</div>`:''}${list.map(card).join('')}</div>`});
+        ${ho&&!list.length?`<div class="vyhon">${esc(ho)}</div>`:''}${list.map(card).join('')}${list.length>1?`<div class="vysum">${fmtN(list.reduce((a,c)=>a+num(c.area),0))} m²</div>`:''}</div>`});
   });
   W.forEach((x,k)=>{x.ev.forEach(o=>{const e=o.ev;const c=e.color||etC(e.type);
     h+=`<button class="vyev" style="grid-row:${o.s+2}/${o.e+3};grid-column:${start[k]+1+o.ln};--ec:${c}" title="${esc(e.text)} · ${dm(e.from)}${e.to&&e.to!==e.from?' – '+dm(e.to):''}" onclick="VY.evEdit('${e.id}')"><span data-notr>${esc(e.text)}</span></button>`});
     for(let l=0;l<x.ln;l++)h+=`<div class="vyln" style="grid-row:2/7;grid-column:${start[k]+1+l}"></div>`});
-  return h+'</div>'}
+  const empty=!C.some(c=>c.date&&c.date>=W[0].days[0]&&c.date<=W[W.length-1].days[4]);
+  return h+'</div>'+(empty?`<div class="vyempty"><div>${ic('truck')}<b>Na tieto týždne zatiaľ nič nie je naplánované</b><span>${canE()?'Pridaj položku tlačidlom vpravo hore, dvojklikom do dňa, alebo ju pretiahni zo zásobníka.':'Výroba ešte nenaplánovala žiadnu expedíciu.'}</span>${canE()?`<button class="btn sm p" onclick="VY.add('')">${ic('plus')}Položka</button>`:''}</div></div>`:'')}
 
 function backlog(){const L=cards().filter(c=>!c.date).sort((a,b)=>String(a.month||'9999').localeCompare(String(b.month||'9999'))||String(a.title).localeCompare(String(b.title),'sk'));
   const g={};L.forEach(c=>{const k=c.month||'';(g[k]=g[k]||[]).push(c)});
@@ -121,7 +148,7 @@ function detail(){const v0=S.vySel&&S.items[S.vySel];
       ${p?`<button class="btn sm" onclick="VY.openP('${v.pid}')">${ic('ext')}Otvoriť projekt</button>`:''}
       <button class="vyx" title="Zavrieť" onclick="VY.sel('')">×</button></div>
     <div class="pdtb">${cell('Expedícia',d)}${cell('Doprava / montáž',v.crew?`<span class="vycr" style="--cc:${crewC(v.crew)}" data-notr>${esc(v.crew)}</span>`:'')}${cell('Plocha',v.area?esc(v.area)+' m²':'')}${cell('Laty',v.laths?esc(v.laths)+' m':'')}${cell('Materiál',esc(tg))}
-      ${cell('Objednávateľ',`<span data-notr>${esc((p&&p.client)||v.client||'')}</span>`)}${cell('Miesto',`<span data-notr>${esc((p&&p.place)||v.place||'')}</span>`)}${cell('Obchodný zástupca',`<span data-notr>${esc(r.name||'')}</span>`)}${cell('Termín projektu',p&&p.deadline?fd(p.deadline):'')}${cell('Stav projektu',st?esc(st.n):'')}</div>
+      ${cell('Objednávateľ',`<span data-notr>${esc((p&&p.client)||v.client||'')}</span>`)}${cell('Miesto',`<span data-notr>${esc((p&&p.place)||v.place||'')}</span>`)}${cell('Obchodný zástupca',`<span data-notr>${esc(r.name||'')}</span>`)}${cell('Termín projektu',p&&p.deadline?fd(p.deadline):'')}${cell('Fáza projektu',st?esc(st.n):'')}${(()=>{const ps=pStat(p);const b=(x,ok,no)=>x===null?'<i class="pvdim">neevidované</i>':x?`<span class="vyok2">${ic('ok')}${ok}</span>`:`<span class="vyno">${no}</span>`;return cell('Odsúhlasenie',b(ps.appr,'Odsúhlasené','Čaká na odsúhlasenie'))+cell('Platba',b(ps.paid,'Záloha uhradená','Nezaplatené'))})()}</div>
     ${canE()?`<div class="vymv"><span>Posunúť expedíciu</span>${v.date?`<button class="btn sm" onclick="VY.shift('${v.id}',-5)">− týždeň</button><button class="btn sm" onclick="VY.shift('${v.id}',-1)">− deň</button><button class="btn sm" onclick="VY.shift('${v.id}',1)">+ deň</button><button class="btn sm" onclick="VY.shift('${v.id}',5)">+ týždeň</button>`:''}<label class="btn sm vycal">${ic('cal')}Na dátum<input type="date" value="${esc(v.date||'')}" onchange="if(this.value){const o={...S.items['${v.id}'],date:this.value,month:this.value.slice(0,7)};S.vyW=monday(this.value);save('${v.id}',o)}"></label>${v.date?`<button class="btn sm" onclick="VY.drop({preventDefault(){},dataTransfer:{getData:()=>'${v.id}'}},'')">Do zásobníka</button>`:''}</div>`:''}
     ${v.note?`<div class="vynote">${esc(v.note).replace(/\n/g,'<br>')}</div>`:''}
     <div class="vydcols">
@@ -165,26 +192,27 @@ const VY=window.VY={
   sel(id){if(S.vySel!==id){S.vyDir='';}S.vySel=id||'';S.vySelP=id&&S.items[id]?S.items[id].pid:'';render();if(id)setTimeout(()=>{const d=document.getElementById('vyDet');if(d){const r=d.getBoundingClientRect();if(r.top>innerHeight-120||r.top<0)d.scrollIntoView({behavior:'smooth',block:'start'})}},30)},
   nav(k){S.vyW=k===0?monday(todayI()):addD(S.vyW,7*k);render()},
   goto(v){if(v){S.vyW=monday(v);render()}},
-  ds(e,id){DRAG=id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',id)}catch(_){ }document.body.classList.add('vydrag')},
-  de(){DRAG=null;document.body.classList.remove('vydrag');document.querySelectorAll('.vyd.ov,.vybl.ov').forEach(x=>x.classList.remove('ov'))},
+  ds(e,id){DRAG=id;const el=e.target&&e.target.closest&&e.target.closest('.vyk');if(el)setTimeout(()=>el.classList.add('drg'),0);e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',id)}catch(_){ }document.body.classList.add('vydrag')},
+  de(){DRAG=null;document.body.classList.remove('vydrag');document.querySelectorAll('.vyd.ov,.vybl.ov').forEach(x=>x.classList.remove('ov'));document.querySelectorAll('.vyk.drg').forEach(x=>x.classList.remove('drg'))},
   dov(e,el){if(!DRAG)return;e.preventDefault();e.dataTransfer.dropEffect='move';el.classList.add('ov')},
   drop(e,d){e.preventDefault();const id=DRAG||e.dataTransfer.getData('text/plain');VY.de();const v=S.items[id];if(!v||v.kind!=='vyr')return;if((v.date||'')===d)return;
-    const o={...v,date:d};if(d)o.month=d.slice(0,7);save(id,o);toast(d?`Presunuté na ${DA[(dOf(d).getDay()+6)%7]} ${fd(d)}`:'Presunuté do zásobníka')},
+    moveTo(id,d)},
   shift(id,n){const v=S.items[id];if(!v||!v.date)return;let d=v.date;const st=Math.abs(n)>=5?7*Math.sign(n):Math.sign(n);let k=Math.abs(n)>=5?1:Math.abs(n);while(k>0){d=addD(d,st);const w=dOf(d).getDay();if(w===0||w===6)continue;k--}
-    save(id,{...v,date:d,month:d.slice(0,7)});if(d<S.vyW||d>=addD(S.vyW,7*nW()))S.vyW=monday(d);toast(`Presunuté na ${DA[(dOf(d).getDay()+6)%7]} ${fd(d)}`)},
+    if(d<S.vyW||d>=addD(S.vyW,7*nW()))S.vyW=monday(d);moveTo(id,d)},
   done(id){const v=S.items[id];if(!v)return;const me=(window.AUTH&&AUTH.me)||{};save(id,{...v,done:!v.done,doneAt:v.done?'':new Date().toISOString(),doneBy:v.done?'':(me.name||me.login||'')})},
   openP(pid){S.view='projekty';S.proj=pid;S.pTpl=false;try{history.pushState&&history.pushState(null,'','#projekty')}catch(_){}render();scrollTo(0,0)},
+  setN(n){S.vyN=n;render()},crew(c){S.vyCrew=S.vyCrew===c?'':c;render()},q(v){S.vyQ=v;document.querySelectorAll('.vyk').forEach(el=>el.classList.toggle('dim',!!(S.vyQ||S.vyCrew)&&!match({...S.items[el.dataset.id]})))},print(){document.documentElement.classList.add('vypr');setTimeout(()=>{print();document.documentElement.classList.remove('vypr')},50)},
   docs,upload,add:d=>edit(null,d),edit:id=>edit(id),evAdd:()=>evEdit(null),evEdit:id=>evEdit(id),crews:crewDlg
 };
 
 // ---------- dialógy ----------
 function edit(id,d0){const v=id?{...S.items[id]}:{kind:'vyr',title:'',pid:'',no:'',place:'',date:d0||'',month:d0?d0.slice(0,7):'',area:'',laths:'',tags:[],crew:'',note:''};
-  const P=projs().filter(p=>myMk()==='all'||((p.mk==='hu'?'hu':'sk')===myMk())).sort((a,b)=>String(b.no).localeCompare(String(a.no)));
+  const P=projs().filter(p=>p.typ!=='cp'&&p.no).filter(p=>myMk()==='all'||((p.mk==='hu'?'hu':'sk')===myMk())).sort((a,b)=>String(b.no).localeCompare(String(a.no)));
   const lab=p=>`${p.no} – ${pName(p)}`;const cur=v.pid&&S.items[v.pid]?lab({...S.items[v.pid]}):'';
   modal(`<h2>${id?'Upraviť položku':'Nová položka na tabuľu'}</h2><form id="vyf" class="vyform" autocomplete="off">
-    <div class="f"><label>Projekt</label><input name="proj" list="vyPl" value="${esc(cur)}" placeholder="Začni písať číslo alebo názov projektu"><datalist id="vyPl">${P.map(p=>`<option value="${esc(lab(p))}"></option>`).join('')}</datalist></div>
-    <div class="f"><label>Text na magnetke</label><input name="title" value="${esc(v.title)}" required placeholder="napr. RD Papp + laty + žeriav"></div>
-    <div class="vyf2"><div class="f"><label>Miesto</label><input name="place" value="${esc(v.place)}"></div><div class="f"><label>Číslo projektu</label><input name="no" value="${esc(v.no)}"></div></div>
+    <div class="f"><label>Projekt (zákazka) *</label><input name="proj" list="vyPl" value="${esc(cur)}" required placeholder="Začni písať zákazkové číslo alebo názov"><small class="dim">Na tabuľu ide len projekt so zákazkovým číslom. Odsúhlasenie a platbu appka zistí sama z projektu.</small><div id="vyPs" class="vyps"></div><datalist id="vyPl">${P.map(p=>`<option value="${esc(lab(p))}"></option>`).join('')}</datalist></div>
+    <div class="f"><label>Text na magnetke</label><input name="title" value="${esc(v.title)}" placeholder="prázdne = názov projektu, napr. RD Papp + laty + žeriav"></div>
+    <div class="vyf2"><div class="f"><label>Miesto</label><input name="place" value="${esc(v.place)}"></div><div class="f"><label>Zákazkové číslo</label><input name="no" value="${esc(v.no)}" readonly tabindex="-1"></div></div>
     <div class="vyf2"><div class="f"><label>Deň expedície</label><input type="date" name="date" value="${esc(v.date)}"><small class="dim">Prázdne = zásobník</small></div><div class="f"><label>Plánovaný mesiac (zásobník)</label><input type="month" name="month" value="${esc(v.month)}"></div></div>
     <div class="vyf2"><div class="f"><label>Plocha [m²]</label><input name="area" inputmode="decimal" value="${esc(v.area)}"></div><div class="f"><label>Laty [m]</label><input name="laths" inputmode="decimal" value="${esc(v.laths)}"></div></div>
     <div class="f"><label>Materiál</label><div class="vytg">${TAGS.map(t=>`<label class="vytc"><input type="checkbox" name="tg" value="${t[0]}"${(v.tags||[]).includes(t[0])?' checked':''}><i style="background:${t[2]};color:${t[3]}">${t[1]}</i></label>`).join('')}</div></div>
@@ -192,10 +220,12 @@ function edit(id,d0){const v=id?{...S.items[id]}:{kind:'vyr',title:'',pid:'',no:
     <div class="f"><label>Poznámka</label><textarea name="note" rows="2">${esc(v.note)}</textarea></div>
     <div class="mfoot">${id?`<button type="button" class="btn pjred" id="vydel">${ic('del')}Odstrániť</button>`:'<div></div>'}<div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">Uložiť</button></div></div></form>`);
   const f=document.getElementById('vyf');const find=s=>P.find(p=>lab(p)===s)||P.find(p=>s&&String(s).trim().split(/\s/)[0]===String(p.no));
-  f.proj.addEventListener('change',()=>{const p=find(f.proj.value);if(!p)return;f.proj.value=lab(p);f.no.value=p.no||'';if(!f.place.value)f.place.value=p.place||'';if(!f.title.value)f.title.value=pName(p);if(!f.area.value)f.area.value=pArea(p)});
+  const psh=p=>{const b=document.getElementById('vyPs');if(!b)return;if(!p){b.innerHTML='';return}const x=pStat(p);b.innerHTML=[x.appr===null?'':x.appr?'<span class="vyst">✓ odsúhlasené</span>':'<span class="vyst w">čaká na odsúhlasenie</span>',x.paid===null?'':x.paid?'<span class="vyst">✓ záloha uhradená</span>':'<span class="vyst b">nezaplatené</span>'].join('')};psh(find(f.proj.value));
+  f.proj.addEventListener('input',()=>psh(find(f.proj.value)));
+  f.proj.addEventListener('change',()=>{const p=find(f.proj.value);psh(p);if(!p)return;f.proj.value=lab(p);f.no.value=p.no||'';if(!f.place.value)f.place.value=p.place||'';if(!f.title.value)f.title.value=pName(p);if(!f.area.value)f.area.value=pArea(p)});
   f.date.addEventListener('change',()=>{if(f.date.value)f.month.value=f.date.value.slice(0,7)});
-  f.onsubmit=e=>{e.preventDefault();const p=find(f.proj.value);const o={...v,kind:'vyr',title:f.title.value.trim(),place:f.place.value.trim(),no:f.no.value.trim(),date:f.date.value,month:f.date.value?f.date.value.slice(0,7):f.month.value,area:f.area.value.trim(),laths:f.laths.value.trim(),tags:[...f.querySelectorAll('[name=tg]:checked')].map(x=>x.value),crew:f.crew.value,note:f.note.value.trim()};
-    if(p){o.pid=p.id;o.mk=p.mk==='hu'?'hu':'sk';o.client=p.client||''}else if(!f.proj.value.trim()){o.pid='';if(!o.mk)o.mk=myMk()==='hu'?'hu':'sk'}
+  f.onsubmit=e=>{e.preventDefault();const p=find(f.proj.value);if(!p){toast('Vyber projekt zo zoznamu – na tabuľu ide len projekt so zákazkovým číslom');f.proj.focus();return}if(!f.title.value.trim())f.title.value=pName(p);const o={...v,kind:'vyr',title:f.title.value.trim(),place:f.place.value.trim(),no:f.no.value.trim(),date:f.date.value,month:f.date.value?f.date.value.slice(0,7):f.month.value,area:f.area.value.trim(),laths:f.laths.value.trim(),tags:[...f.querySelectorAll('[name=tg]:checked')].map(x=>x.value),crew:f.crew.value,note:f.note.value.trim()};
+    if(p){o.pid=p.id;o.no=p.no||'';o.mk=p.mk==='hu'?'hu':'sk';o.client=p.client||''}else if(!f.proj.value.trim()){o.pid='';if(!o.mk)o.mk=myMk()==='hu'?'hu':'sk'}
     const nid=id||uid();if(!id){o.created=new Date().toISOString();const me=(window.AUTH&&AUTH.me)||{};o.by=me.name||me.login||''}
     closeModal();S.vySel=nid;S.vySelP=o.pid;S.vyDir='';if(o.date&&(o.date<S.vyW||o.date>=addD(S.vyW,7*nW())))S.vyW=monday(o.date);save(nid,o)};
   const dl=document.getElementById('vydel');if(dl)dl.onclick=()=>modal(`<h2>Odstrániť položku z tabule?</h2><p><b data-notr>${esc(v.title)}</b> zmizne z plánu výroby. Projekt a súbory ostanú bez zmeny.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="VY.edit('${id}')">Zrušiť</button><button class="btn p pjred" onclick="closeModal();S.vySel='';del('${id}')">Odstrániť</button></div></div>`);
@@ -210,14 +240,14 @@ function evEdit(id){if(!canE())return;const e=id?{...S.items[id]}:{kind:'vyrev',
   const f=document.getElementById('vye');f.from.addEventListener('change',()=>{if(f.to.value<f.from.value)f.to.value=f.from.value});
   f.onsubmit=x=>{x.preventDefault();let a=f.from.value,b=f.to.value||a;if(b<a)[a,b]=[b,a];const o={...e,kind:'vyrev',text:f.text.value.trim(),type:(f.querySelector('[name=type]:checked')||{}).value||'ine',from:a,to:b};delete o.color;closeModal();save(id||uid(),o)}}
 
-function crewDlg(){if(auth()&&!AUTH.admin)return;let L=JSON.parse(JSON.stringify(crews()));
-  const draw=()=>{modal(`<h2>Doprava a montážne tímy</h2><p class="dim">Mená na magnetkách. Farba je prúžok na magnetke.</p><div class="vycl">${L.map((c,i)=>`<div class="vycrw"><input type="color" value="${esc(c.c)}" data-i="${i}" data-k="c"><input value="${esc(c.n)}" data-i="${i}" data-k="n"><button class="btn sm pjic" title="Odstrániť" data-x="${i}">×</button></div>`).join('')}</div><button class="hlink" id="vycadd">+ pridať</button>
+function crewDlg(){if(auth()&&!AUTH.admin)return;let L=JSON.parse(JSON.stringify(crews())),CAP=String((S.items.tsettings||{}).vyrCap||'');
+  const draw=()=>{modal(`<h2>Doprava a montážne tímy</h2><p class="dim">Mená na magnetkách. Farba je prúžok na magnetke.</p><div class="vycl">${L.map((c,i)=>`<div class="vycrw"><input type="color" value="${esc(c.c)}" data-i="${i}" data-k="c"><input value="${esc(c.n)}" data-i="${i}" data-k="n"><button class="btn sm pjic" title="Odstrániť" data-x="${i}">×</button></div>`).join('')}</div><button class="hlink" id="vycadd">+ pridať</button><div class="f" style="margin-top:14px;max-width:260px"><label>Kapacita výroby [m² / týždeň]</label><input id="vycap" inputmode="numeric" value="${esc(CAP)}" placeholder="nezadaná" oninput="this.dataset.v=1"><small class="dim">Pri týždni sa zobrazí, ako je vyťažený.</small></div>
     <div class="mfoot"><button class="btn" id="vycdef">Predvolené</button><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" id="vycok">Uložiť</button></div></div>`);
-    document.querySelectorAll('.vycl input').forEach(x=>x.oninput=()=>{L[+x.dataset.i][x.dataset.k]=x.value});
+    document.getElementById('vycap').addEventListener('input',e=>{CAP=e.target.value});document.querySelectorAll('.vycl input').forEach(x=>x.oninput=()=>{L[+x.dataset.i][x.dataset.k]=x.value});
     document.querySelectorAll('.vycl [data-x]').forEach(x=>x.onclick=()=>{L.splice(+x.dataset.x,1);draw()});
     document.getElementById('vycadd').onclick=()=>{L.push({n:'',c:'#8E9399'});draw();const a=document.querySelectorAll('.vycl input[data-k=n]');a[a.length-1].focus()};
     document.getElementById('vycdef').onclick=()=>{L=JSON.parse(JSON.stringify(DEF_CREWS));draw()};
-    document.getElementById('vycok').onclick=()=>{const base=S.items.tsettings||{ptpl:settings().ptpl,pcard:settings().pcard,ptplDef:settings().ptplDef,ptplDefCp:settings().ptplDefCp};save('tsettings',{...base,kind:'tsettings',vyrCrews:L.filter(c=>c.n.trim()).map(c=>({n:c.n.trim(),c:c.c}))});closeModal();toast('Uložené')}};draw()}
+    document.getElementById('vycok').onclick=()=>{const base=S.items.tsettings||{ptpl:settings().ptpl,pcard:settings().pcard,ptplDef:settings().ptplDef,ptplDefCp:settings().ptplDefCp};save('tsettings',{...base,kind:'tsettings',vyrCrews:L.filter(c=>c.n.trim()).map(c=>({n:c.n.trim(),c:c.c})),vyrCap:(document.getElementById('vycap').value||'').replace(/\D/g,'')});closeModal();toast('Uložené')}};draw()}
 
 // ---------- stránka ----------
 window.vVyroba=function(){if(!S.vyW)S.vyW=monday(todayI());
@@ -226,27 +256,33 @@ window.vVyroba=function(){if(!S.vyW)S.vyW=monday(todayI());
   const late=C.filter(c=>c.date&&c.date<todayI()&&!c.done).length;
   const m1=dOf(S.vyW),m2=dOf(last);const ml=m1.getMonth()===m2.getMonth()?`${MN[m1.getMonth()]} ${m1.getFullYear()}`:`${MN[m1.getMonth()]} – ${MN[m2.getMonth()]} ${m2.getFullYear()}`;
   const evL=evs().filter(e=>(e.to||e.from)>=S.vyW&&e.from<=last).length;
-  return `<div class="pj vy">
+  const lateF=C.filter(c=>c.date&&c.date<todayI()&&!c.done).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const usedC=[...new Set(C.map(c=>c.crew).filter(Boolean))];const crL=[...crews().filter(c=>usedC.includes(c.n)),...usedC.filter(n=>!crews().some(c=>c.n===n)).map(n=>({n,c:'#8E9399'}))];
+  const pct=inR.length?Math.round(inR.filter(c=>c.done).length/inR.length*100):0;
+  return `<div class="pj vy"><div class="vyprint">
     <div class="vyhd"><div><h1>Plán výroby</h1><div class="vysub">${ml.charAt(0).toUpperCase()+ml.slice(1)}</div></div><span class="vysp"></span>
       <div class="vynav"><button class="btn sm pjic" title="Predchádzajúci týždeň" onclick="VY.nav(-1)">${ic('l')}</button><button class="btn sm" onclick="VY.nav(0)">Dnes</button><button class="btn sm pjic" title="Nasledujúci týždeň" onclick="VY.nav(1)">${ic('r')}</button>
         <label class="btn sm pjic vycal" title="Prejsť na dátum">${ic('cal')}<input type="date" onchange="VY.goto(this.value)"></label></div>
       ${canE()?`<button class="btn sm" onclick="VY.evAdd()">${ic('ev')}Udalosť</button><button class="btn sm p" onclick="VY.add('')">${ic('plus')}Položka</button>`:''}
-      ${!auth()||AUTH.admin?`<button class="btn sm pjic" title="Doprava a montážne tímy" onclick="VY.crews()">${ic('set')}</button>`:''}</div>
-    <div class="vytb"><div><span>Na tabuli</span><b>${inR.length}</b></div><div><span>Plocha spolu</span><b>${fmtN(inR.reduce((s,c)=>s+num(c.area),0))} m²</b></div><div><span>Laty spolu</span><b>${fmtN(inR.reduce((s,c)=>s+num(c.laths),0))} m</b></div><div><span>Expedované</span><b>${inR.filter(c=>c.done).length} / ${inR.length}</b></div><div class="${late?'bad':''}"><span>Meškajú</span><b>${late}</b></div><div><span>Udalosti</span><b>${evL}</b></div></div>
-    <div class="vyw">${board()}</div>
-    <div class="vylg">${TAGS.map(t=>`<span><i class="vyt" style="background:${t[2]};color:${t[3]}">${t[1]}</i></span>`).join('')}<span class="vysp"></span>${ET.filter(t=>t[0]!=='ine').map(t=>`<span><i class="vyed" style="--ec:${t[2]}"></i>${t[1]}</span>`).join('')}${canE()?'<span class="dim">Magnetky presúvaj ťahaním myšou.</span>':''}</div>
+      <button class="btn sm pjic" title="Vytlačiť tabuľu" onclick="VY.print()">${ic('prn')}</button>${!auth()||AUTH.admin?`<button class="btn sm pjic" title="Doprava, tímy a kapacita" onclick="VY.crews()">${ic('set')}</button>`:''}</div>
+    <div class="vytb"><div><span>Na tabuli</span><b>${inR.length}</b></div><div><span>Plocha spolu</span><b>${fmtN(inR.reduce((s,c)=>s+num(c.area),0))} m²</b></div><div><span>Laty spolu</span><b>${fmtN(inR.reduce((s,c)=>s+num(c.laths),0))} m</b></div><div><span>Expedované</span><b>${inR.filter(c=>c.done).length} / ${inR.length}</b><i class="vypb"><i style="width:${pct}%"></i></i></div>${late?`<button class="bad" title="Prejsť na najstaršiu meškajúcu položku" onclick="S.vyW=monday('${lateF.date}');VY.sel('${lateF.id}')"><span>Meškajú</span><b>${late}</b></button>`:'<div><span>Meškajú</span><b>0</b></div>'}<div><span>Udalosti</span><b>${evL}</b></div></div>
+    <div class="vyfb">${autoN()>1?`<div class="vyseg" role="group" aria-label="Počet týždňov">${[1,2,3].filter(k=>k<=autoN()).map(k=>`<button class="${nW()===k?'on':''}" onclick="VY.setN(${k})">${k} ${k===1?'týždeň':'týždne'}</button>`).join('')}</div>`:''}
+<label class="vyq">${ic('srch')}<input type="search" placeholder="Hľadať na tabuli…" value="${esc(S.vyQ||'')}" oninput="VY.q(this.value)"></label>
+      ${crL.length?`<div class="vycf"><button class="${!S.vyCrew?'on':''}" onclick="VY.crew('')">Všetky tímy</button>${crL.map(c=>`<button class="${S.vyCrew===c.n?'on':''}" style="--cc:${c.c}" onclick="VY.crew('${jsq(esc(c.n))}')" data-notr><i></i>${esc(c.n)}</button>`).join('')}</div>`:''}</div>
+    <div class="vyw">${board()}</div></div>
+    <div class="vylg">${TAGS.map(t=>`<span><i class="vyt" style="background:${t[2]};color:${t[3]}">${t[1]}</i></span>`).join('')}<span class="vysp"></span>${ET.filter(t=>t[0]!=='ine').map(t=>`<span><i class="vyed" style="--ec:${t[2]}"></i>${t[1]}</span>`).join('')}${canE()?'<span class="dim vykh">Ťahaj myšou · ←/→ posunie zvolenú o deň, Shift o týždeň · D expedované</span>':''}</div>
     ${detail()}
     ${backlog()}
   </div>`};
 
 // ---------- štýly ----------
 const css=document.createElement('style');css.textContent=`
-.vy{gap:14px}.vy .vyi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+.vy{gap:14px}.vyprint{display:flex;flex-direction:column;gap:14px}.vy .vyi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
 .vy .btn .vyi{margin-right:6px}.vy .btn.pjic .vyi{margin:0}.vysp{flex:1}
 .vyhd{display:flex;align-items:center;flex-wrap:wrap;gap:10px 10px}.vyhd h1{margin:0}.vysub{font-size:13px;color:var(--muted);margin-top:2px}
 .vynav{display:flex;gap:6px;align-items:center}.vycal{position:relative;overflow:hidden}.vycal input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .vytb{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
-.vytb>div{display:flex;flex-direction:column;gap:3px;padding:9px 16px 10px;border-left:1px solid var(--line2);min-width:0}.vytb>div:first-child{border-left:0}
+.vytb>*{display:flex;flex-direction:column;gap:3px;padding:9px 16px 10px;border-left:1px solid var(--line2);min-width:0}.vytb>*:first-child{border-left:0}
 .vytb span{font-size:11.5px;color:var(--muted)}.vytb b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.vytb .bad b{color:#C0392B}
 .vyw{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
 .vyg{display:grid;grid-template-rows:auto repeat(5,minmax(96px,auto))}
@@ -294,19 +330,44 @@ const css=document.createElement('style');css.textContent=`
 .vydt1{min-width:0}.vydt1 h2{margin:0;font-size:19px;font-weight:650}.vydno{font-size:12.5px;font-weight:600;color:#C0392B;font-variant-numeric:tabular-nums}
 .vyx{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:7px;font-size:20px;color:var(--muted)}.vyx:hover{background:var(--hover);color:var(--ink)}
 .vydone{border-color:#3E9B5E!important;color:#3E9B5E!important}
-.vydt .pdtb{grid-template-columns:repeat(5,minmax(0,1fr))}.vysm{font-size:11.5px;color:var(--muted);font-weight:500}
+.vydt .pdtb{grid-template-columns:repeat(4,minmax(0,1fr))}.vyok2{display:inline-flex;align-items:center;gap:5px;color:#3E9B5E}.vyok2 .vyi{width:14px;height:14px;stroke-width:2.4}.vyno{color:#E0A33A}
+.vyk5{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}.vyst{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;line-height:16px;padding:0 5px;border-radius:4px;color:var(--muted);border:1px solid var(--line)}.vyst .vyi{width:11px;height:11px;stroke-width:2.2}
+.vyst.w{color:#E0A33A;border-color:rgba(224,163,58,.5);background:rgba(224,163,58,.1)}.vyst.b{color:#E2665A;border-color:rgba(226,102,90,.5);background:rgba(226,102,90,.1)}.vysm{font-size:11.5px;color:var(--muted);font-weight:500}
 .vycr{display:inline-flex;align-items:center;gap:6px}.vycr::before{content:'';width:9px;height:9px;border-radius:2px;background:var(--cc)}
 .vymv{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.vymv>span{font-size:12px;color:var(--muted);margin-right:4px}.vymv .vycal{width:auto;display:inline-flex;align-items:center}.vynote{font-size:13.5px;color:var(--ink2);padding:9px 12px;border-left:3px solid var(--line);background:var(--line2);border-radius:0 8px 8px 0}
 .vydcols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.vydcols>.vydm:only-child{grid-column:1/-1}
 .vyds{display:flex;flex-direction:column;gap:12px}.vykv{border:1px solid var(--line2);border-radius:10px;padding:10px 12px}.vykv h4{margin:0 0 6px;font-size:12.5px;font-weight:650}
 .vykv>div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line2)}.vykv>div:first-of-type{border-top:0}.vykv span{color:var(--muted)}.vykv b{font-weight:550;text-align:right}
-.vyform .vyf2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.vyform input[readonly]{opacity:.6;cursor:default}.vyps{display:flex;gap:4px;margin-top:6px}.vyps:empty{display:none}.vyform .vyf2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .vytg{display:flex;gap:8px;flex-wrap:wrap}.vytc{display:inline-flex;align-items:center;gap:5px;cursor:pointer}.vytc input{width:auto;margin:0}.vytc i{font-style:normal;font-size:11px;font-weight:700;border-radius:4px;padding:2px 7px}
 .vyet{display:flex;flex-wrap:wrap;gap:6px 14px}.vyet label{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer;font-weight:400}.vyet input{width:auto;margin:0}.vyet i{width:10px;height:14px;border-radius:3px;background:color-mix(in srgb,var(--ec) 30%,var(--surface));border:1px solid var(--ec)}
 .vycl{display:flex;flex-direction:column;gap:6px;margin:8px 0}.vycrw{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center}.vycrw input[type=color]{width:40px;height:34px;padding:2px;border-radius:7px}
-@media(max-width:1100px){.vytb{grid-template-columns:repeat(3,minmax(0,1fr))}.vytb>div:nth-child(4){border-left:0}.vytb>div:nth-child(n+4){border-top:1px solid var(--line2)}.vydt .pdtb{grid-template-columns:repeat(3,minmax(0,1fr))}.vydcols{grid-template-columns:1fr}}
-@media(max-width:819px){.vyg{grid-template-rows:auto repeat(5,minmax(70px,auto))}.vyd .vydh{position:static;order:-1}.vyd .vydh>span{display:inline;font-weight:600;color:var(--ink2)}.vyadd{opacity:1}
-  .vytb{grid-template-columns:repeat(2,minmax(0,1fr))}.vytb>div:nth-child(n){border-left:1px solid var(--line2);border-top:1px solid var(--line2)}.vytb>div:nth-child(odd){border-left:0}.vytb>div:nth-child(-n+2){border-top:0}
+.vytb>button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:9px 16px 10px;border-left:1px solid var(--line2);min-width:0}.vytb>button:hover{background:color-mix(in srgb,#C0392B 8%,transparent)}.vytb>button span{text-decoration:underline dotted;text-underline-offset:3px}
+.vypb{display:block;height:3px;border-radius:2px;background:var(--line2);margin-top:3px;overflow:hidden}.vypb>i{display:block;height:100%;background:#3E9B5E;border-radius:2px}
+.vyfb{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.vyseg{display:flex;background:var(--line2);border-radius:9px;padding:3px;gap:2px;flex:none}.vyseg button{all:unset;cursor:pointer;padding:0 11px;height:26px;line-height:26px;border-radius:7px;font-size:13px;color:var(--ink2);white-space:nowrap}.vyseg button:hover{color:var(--ink)}.vyseg button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.vycf{display:flex;gap:4px;flex-wrap:wrap;min-width:0}.vycf button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:14px;font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.vycf button i{width:8px;height:8px;border-radius:50%;background:var(--cc)}.vycf button:hover{color:var(--ink);border-color:var(--muted)}.vycf button.on{color:var(--ink);font-weight:600;border-color:var(--cc,var(--ink2));background:color-mix(in srgb,var(--cc,#888) 14%,transparent)}
+.vyq{display:flex;align-items:center;gap:7px;height:32px;box-sizing:border-box;padding:0 10px;width:200px;max-width:100%;border:1px solid var(--line);border-radius:9px;background:var(--surface);cursor:text;color:var(--muted)}.vyq:focus-within{border-color:var(--muted)}
+.vyq input{all:unset;flex:1;min-width:0;font-size:13px;color:var(--ink)}.vyq .vyi{width:15px;height:15px}
+.vyw{position:relative}.vyk.dim{opacity:.18;filter:saturate(.3)}.vyk.drg{opacity:.35;transform:scale(.97)}
+.vyk.late{border-color:color-mix(in srgb,#C0392B 55%,var(--line))}.vylate{flex:none;font-size:9.5px;font-weight:700;color:#fff;background:#C0392B;border-radius:3px;padding:0 4px;line-height:15px;margin-top:1px}
+.vyk:hover{transform:translateY(-1px)}.vyk{transition:border-color .12s,box-shadow .12s,transform .12s,opacity .15s}
+.vyd.ov::after{content:attr(data-lbl);position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:11px;font-weight:600;color:#4F7FD8;background:var(--surface);border:1px solid color-mix(in srgb,#4F7FD8 50%,transparent);border-radius:5px;padding:1px 7px;white-space:nowrap;pointer-events:none}
+.vysum{margin-top:auto;align-self:flex-end;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+.vywh{position:relative;flex-wrap:wrap}.vycap{position:absolute;left:0;right:0;bottom:0;height:3px;background:color-mix(in srgb,var(--line) 70%,transparent)}.vycap>i{display:block;height:100%;background:#3E9B5E}.vycap.hi>i{background:#E0A33A}.vycap.over>i{background:#C0392B}
+.vyempty{position:absolute;inset:44px 0 0 44px;display:grid;place-items:center;pointer-events:none}.vyempty>div{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;max-width:360px;padding:18px 22px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.vyempty .vyi{width:26px;height:26px;color:#C0392B}.vyempty b{font-size:14px}.vyempty span{font-size:12.5px;color:var(--muted)}.vyempty .btn{margin-top:6px}
+.vyto{display:flex;align-items:center;gap:14px}.vyto button{all:unset;cursor:pointer;font-weight:650;color:#4F7FD8}.vyto button:hover{text-decoration:underline}
+@media(hover:none){.vykh{display:none}}
+@page{size:A4 landscape;margin:10mm}
+@media print{html.vypr body *{visibility:hidden!important}html.vypr .vyprint,html.vypr .vyprint *{visibility:visible!important}
+  html.vypr .vyprint{position:absolute;left:0;top:0;width:100%;--surface:#fff;--line:#bbb;--line2:#ddd;--ink:#000;--ink2:#222;--muted:#555;--hover:#eee;background:#fff;color:#000}
+  html.vypr .vyprint .btn,html.vypr .vyfb,html.vypr .vyadd,html.vypr .vyempty{display:none!important}html.vypr .vyk{box-shadow:none;break-inside:avoid}html.vypr .vyk.dim{opacity:1;filter:none}
+  html.vypr body{background:#fff!important}html.vypr .vyw{border-color:#999}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media(max-width:1100px){.vytb{grid-template-columns:repeat(3,minmax(0,1fr))}.vytb>*:nth-child(4){border-left:0}.vytb>*:nth-child(n+4){border-top:1px solid var(--line2)}.vydt .pdtb{grid-template-columns:repeat(3,minmax(0,1fr))}.vydcols{grid-template-columns:1fr}}
+@media(max-width:819px){.vycf{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding-bottom:2px}.vycf::-webkit-scrollbar{display:none}.vyq{flex:1;width:auto}.vyg{grid-template-rows:auto repeat(5,minmax(70px,auto))}.vyd .vydh{position:static;order:-1}.vyd .vydh>span{display:inline;font-weight:600;color:var(--ink2)}.vyadd{opacity:1}
+  .vytb{grid-template-columns:repeat(2,minmax(0,1fr))}.vytb>*:nth-child(n){border-left:1px solid var(--line2);border-top:1px solid var(--line2)}.vytb>*:nth-child(odd){border-left:0}.vytb>*:nth-child(-n+2){border-top:0}
   .vydt .pdtb{grid-template-columns:1fr 1fr}.vyhd .vysp{display:none}.vyhd>div:first-child{flex:1 1 100%}.vyform .vyf2{grid-template-columns:1fr}}
 `;document.head.appendChild(css);
 })();
