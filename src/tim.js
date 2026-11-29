@@ -69,13 +69,13 @@ function side(){const T0=todayI(),E=all();
   const y=T0.slice(0,4),myDov=E.filter(e=>e.who===me().login&&e.type==='dov'&&e.from.slice(0,4)===y);
   const used=myDov.filter(e=>e.st!=='req').reduce((s,e)=>s+days(e),0),pend=myDov.filter(e=>e.st==='req').reduce((s,e)=>s+days(e),0);
   const li=(e,x)=>`<button class="tmsr" onclick="TIM.open('${e.id}')">${e.type==='akcia'?`<span class="tmsd" style="--tc:${T(e.type)[2]}"></span>`:av(e.who,26)}<span><b data-notr>${esc(e.type==='akcia'?e.text||'Firemná akcia':nm(e.who))}</b><small>${esc(T(e.type)[1])} · ${range(e)}</small></span>${x||''}</button>`;
-  return `<aside class="tms">
+  return `<div class="tms">
     ${req.length?`<section class="tmsb tmreq"><h3>Na schválenie <i>${req.length}</i></h3>${req.map(e=>`<div class="tmrq">${li(e)}<div class="tmra"><button class="btn sm p" onclick="TIM.st('${e.id}','ok')">${ic('ok')}Schváliť</button><button class="btn sm" onclick="TIM.st('${e.id}','no')">Zamietnuť</button></div></div>`).join('')}</section>`:''}
     <section class="tmsb"><h3>Dnes ${today.length?`nie ${today.length===1?'je':'sú'} v práci`:''}</h3>${today.length?today.map(e=>li(e)).join(''):'<p class="tmem">Dnes sú všetci v práci.</p>'}</section>
     ${soon.length?`<section class="tmsb"><h3>Najbližšie 2 týždne</h3>${soon.map(e=>li(e)).join('')}</section>`:''}
     ${ak.length?`<section class="tmsb"><h3>Firemné akcie</h3>${ak.map(e=>li(e)).join('')}</section>`:''}
     <section class="tmsb tmme"><h3>Moja dovolenka ${y}</h3><div class="tmmy"><b>${fmtD(used)}</b><span>${dayW(used)} čerpané${pend?` · ${fmtD(pend)} čaká na schválenie`:''}</span></div></section>
-  </aside>`}
+  </div>`}
 
 window.vTim=function(){const d=dOf(m0());const lab=`${MN[d.getMonth()]} ${d.getFullYear()}`;const v=S.tmV||'cal';
   return `<div class="pj tm"><div class="tmhd"><div><h1>Tím</h1><div class="tmsub">${lab.charAt(0).toUpperCase()+lab.slice(1)}</div></div><span class="tmsp"></span>
