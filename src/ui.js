@@ -179,10 +179,19 @@ window.LNSUI={setTheme};
     toggle(v){const A=all();if(A[v]&&JSON.stringify(A[v])===JSON.stringify(snap(v))){delete A[v];put(A);toast('Predvolené zobrazenie zrušené')}else{A[v]=snap(v);put(A);toast('Uložené ako tvoje predvolené zobrazenie')}mark()},
     apply(v){const d=all()[v];if(!d)return;Object.entries(d).forEach(([k,x])=>{S[k]=JSON.parse(JSON.stringify(x));if(k==='hTab')try{localStorage.setItem('lns_htab',x)}catch(e){}})}};
   const PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v6"/></svg>';
-  function mark(){const nav=document.getElementById('nav');if(!nav)return;nav.querySelectorAll('button[data-v]').forEach(b=>{const v=b.dataset.v;if(!DK[v])return;let p=b.querySelector('.dvpin');if(!p){p=document.createElement('span');p.className='dvpin';p.innerHTML=PIN;p.title='Nastaviť aktuálne zobrazenie ako predvolené';p.onclick=e=>{e.stopPropagation();e.preventDefault();if(S.view!==v){go(v);return}DEFV.toggle(v)};b.appendChild(p)}p.classList.toggle('on',DEFV.has(v))})}
+  function mark(){document.querySelectorAll('#nav .dvpin').forEach(x=>x.remove());const v=S.view;const m=document.getElementById('main');if(!m||!DK[v])return;
+    let p=m.querySelector('.dvpin2');const on=DEFV.has(v);
+    if(!p){p=document.createElement('button');p.className='dvpin2';p.onclick=e=>{e.preventDefault();DEFV.toggle(v)};
+      const tabs=m.querySelector('.mpt2');const h=m.querySelector('h1');if(v==='panel'&&tabs)tabs.appendChild(p);else if(h)h.insertAdjacentElement('afterend',p);else return}
+    p.classList.toggle('on',on);p.title=on?'Toto je tvoje predvolené zobrazenie – klikni pre zrušenie':'Nastaviť toto zobrazenie ako predvolené (otvorí sa takto z menu)';p.innerHTML=PIN+'<span>'+(on?'Predvolené':'Nastaviť ako predvolené')+'</span>'}
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button[data-v]');if(b&&!e.target.closest('.dvpin')&&S.view!==b.dataset.v)DEFV.apply(b.dataset.v)},true);
-  setInterval(mark,1500);setTimeout(mark,300);
-  const st=document.createElement('style');st.textContent=`#nav button[data-v]{position:relative}.dvpin{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--muted);opacity:0;transition:opacity .15s,background .15s}.dvpin svg{width:13px;height:13px}#nav button.on .dvpin{opacity:.45}#nav button:hover .dvpin{opacity:.7}.dvpin:hover{opacity:1!important;background:rgba(255,255,255,.07);color:var(--ink)}.dvpin.on{opacity:.9!important;color:#c9a86a}.dvpin.on svg{fill:rgba(201,168,106,.25)}#nav button .spbadge~.dvpin,#nav button:has(.spbadge:not(:empty)) .dvpin{right:34px}@media (pointer:coarse){.dvpin{opacity:.45}}`;document.head.appendChild(st)})();
+  setInterval(mark,800);setTimeout(mark,300);
+  const st=document.createElement('style');st.textContent=`.dvpin2{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;margin-left:12px;border-radius:7px;font-size:11.5px!important;font-weight:400!important;color:var(--muted);opacity:.55;vertical-align:middle;white-space:nowrap;letter-spacing:0;transition:opacity .15s,background .15s}
+.dvpin2 svg{width:13px;height:13px}.dvpin2:hover{opacity:1;background:rgba(255,255,255,.05);color:var(--ink)}
+.dvpin2.on{opacity:.9;color:#c9a86a}.dvpin2.on svg{fill:rgba(201,168,106,.25)}
+.mpt2 .dvpin2{margin-left:auto;align-self:center}
+.dvpin2:not(.on) span{max-width:0;overflow:hidden;transition:max-width .2s}.dvpin2:not(.on):hover span{max-width:200px}
+@media (max-width:700px){.dvpin2 span{display:none}}`;document.head.appendChild(st)})();
 
 // ---------- kontrola novej verzie: porovná verzie súborov s tými na serveri ----------
 (function(){const sig=t=>(t.match(/src\/[a-z0-9]+\.js\?v=[0-9a-f]+/g)||[]).sort().join('|');
@@ -190,3 +199,12 @@ window.LNSUI={setTheme};
   async function check(){try{if(document.hidden||document.getElementById('upd'))return;const t=await (await fetch('index.html?_='+Date.now(),{cache:'no-store'})).text();const a=sig(t),b=mine();
     if(a&&b&&a!==b){if(window.LNS_UPDATING&&LNS_UPDATING())return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="LNS_REFRESH()">Obnoviť</button>';document.body.appendChild(d)}}catch(e){}}
   setTimeout(check,8000);setInterval(check,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})})();
+
+// ---------- menu: nový štýl označenia aktívnej a prejdenej položky ----------
+(function(){const st=document.createElement('style');st.textContent=`
+html body aside nav button[data-v],html body aside nav button[data-sp]{position:relative;background:none!important;box-shadow:none!important;border-radius:9px!important;transition:color .15s,background .15s}
+html body aside nav button[data-v]:not(.on):hover,html body aside nav button[data-sp]:not(.on):hover,html.dark body aside nav button[data-v]:not(.on):hover,html.dark body aside nav button[data-sp]:not(.on):hover{background:none!important;color:var(--ink)!important}
+html body aside nav button.on,html.dark body aside nav button.on{background:linear-gradient(90deg,rgba(201,168,106,.10),rgba(201,168,106,.02) 55%,transparent)!important;color:var(--ink)!important;font-weight:600}
+html body aside nav button.on::before{content:""!important;position:absolute!important;left:-14px!important;top:9px!important;bottom:9px!important;width:2px!important;height:auto!important;border-radius:2px!important;background:#c9a86a!important}
+html body aside nav button.on svg{color:#c9a86a!important;stroke:#c9a86a}
+`;document.head.appendChild(st)})();
