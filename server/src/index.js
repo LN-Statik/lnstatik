@@ -171,7 +171,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   fail(403, 'Na úpravu nemáš oprávnenie');
 }
 function stampLog(u, before, after) {
-  if (after && after.kind === 'newsc') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.nid = before.nid; } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
+  if (after && after.kind === 'newsc') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.nid = before.nid; if (before.pid) after.pid = before.pid; } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
   if (after && after.kind === 'news') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.upd = iso(); } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
   if (!after || !Array.isArray(after.log)) return after;
   const old = new Map(((before && before.log) || []).map(l => [l.id, l]));
