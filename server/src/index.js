@@ -137,6 +137,7 @@ function needFor(typ, key) {
 function checkWrite(u, ws, kind, before, after, isDelete) {
   if (!canSeeWs(u, ws)) fail(403, 'Do tohto priestoru nemáš prístup');
   if (kind === 'pnote' || kind === 'pref') { if ((before && before.owner !== u.login) || (after && after.owner !== u.login)) fail(403, 'Osobné poznámky patria len autorovi'); return; }
+  if (kind === 'newsc') { if (before && before.by !== u.login && !u.admin) fail(403, 'Komentár môže meniť len autor'); return; }
   if (u.admin) return;
   if (kind === 'news') { const own = before && before.by === u.login; if (!u.can('news.write') || (before && !own)) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
   if (kind === 'vyr' || kind === 'vyrev') { if (!u.can('vyr.edit')) fail(403, 'Na plánovanie výroby nemáš oprávnenie'); return; }
@@ -170,6 +171,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   fail(403, 'Na úpravu nemáš oprávnenie');
 }
 function stampLog(u, before, after) {
+  if (after && after.kind === 'newsc') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.nid = before.nid; } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
   if (after && after.kind === 'news') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.upd = iso(); } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
   if (!after || !Array.isArray(after.log)) return after;
   const old = new Map(((before && before.log) || []).map(l => [l.id, l]));
