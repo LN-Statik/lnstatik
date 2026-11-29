@@ -55,3 +55,8 @@ html.dk .vzk-sppal .tl b{color:#f1f2f4}html.dk .vzk-sppal .tl b em{color:#d7b779
 html.dk .vzk-sppal .ty,html.dk .vzk-sppal .ty *{color:#d9dbdf}html.dk .vzk-sppal .ty small,html.dk .vzk-sppal .ty .d{color:#8d939b}
 html.dk .vzk-sppal .ty b{color:#f1f2f4}
 html.dk .vzk-dlg .bd{overflow:auto}
+html.dk .vzk-sppal .sr span{color:#c9ccd1}html.dk .vzk-sppal .sr span small{color:#80868e}html.dk .vzk-sppal .sr b{color:#f1f2f4}
+html.dk .vzk-sppal .sr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.dk .vzk-sppal .sr:hover{background:rgba(255,255,255,.04)}html.dk .vzk-sppal .sr.on{background:rgba(232,115,12,.14);border-color:#e8730c}
+html.dk .vzk-sppal .sr em{color:#7fbf95}html.dk .vzk-sppal .gn{color:#80868e}
+html.dk .vzk-sppal .flt{background:#1b1c1f;color:#d9dbdf}
