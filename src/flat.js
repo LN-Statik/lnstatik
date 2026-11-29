@@ -78,10 +78,15 @@ html body #main .vyw .vyk .vyst{color:#b4b8bf!important}
 /* Výpočty – plochý zoznam, tmavé schémy */
 html.dark #main .crows{border-top:0!important;gap:2px}
 html.dark #main .crow{background:none!important;border:0!important;border-bottom:1px solid #1a1c1f!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important;outline:none!important}
-html.dark #main .crow-b{background:none!important;border:0!important;border-radius:10px!important;padding:10px 8px!important;box-shadow:none!important;outline:none!important}
+html.dark #main .crow-b{background:none!important;border:0!important;border-radius:8px!important;padding:5px 8px!important;box-shadow:none!important;outline:none!important;grid-template-columns:40px minmax(0,1fr) 170px auto!important;gap:14px!important}
 html.dark #main .crow-b:hover,html.dark #main .crow-b:focus-visible{background:rgba(255,255,255,.03)!important}
-html.dark #main .crsk{background:#0f1012!important;border-radius:8px!important;box-shadow:inset 0 0 0 1px #1d1f22}
+html.dark #main .crsk{width:40px!important;height:22px!important;background:none!important;border-radius:0!important;box-shadow:none!important}
+html.dark #main .crsk svg{width:40px!important;height:22px!important;filter:invert(1) hue-rotate(180deg) saturate(.6) brightness(1.15)!important}
+html.dark #main .crt small{display:none!important}
+html.dark #main .crt b{font-size:13.5px!important;font-weight:500!important;color:var(--ink2)!important}
+html.dark #main .crow-b:hover .crt b{color:var(--ink)!important}
+html.dark #main .crn{font-size:11.5px!important;line-height:1.35}
 html.dark #main .crsk svg{filter:invert(.86) hue-rotate(180deg) saturate(.7)}
-html.dark #main .cxl2{background:transparent!important;border:1px solid #2a2c30!important;color:#8e9096!important}
+html.dark #main .cxl2{background:transparent!important;border:0!important;color:#5f6268!important;font-size:11px!important;font-weight:500!important}
 html.dark #main .crn{color:#8e9096!important}
 `;document.head.appendChild(css)})();
