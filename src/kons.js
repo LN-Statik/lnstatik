@@ -29,13 +29,13 @@ let T={c:COLS[0],w:3,tool:'pen'},cur=null,ROOT=null,LASTROOM='',bgImg={},BGK='';
 function root(){if(ROOT)return ROOT;ROOT=document.createElement('div');ROOT.className='ks';
   ROOT.innerHTML=`<div class="ksl"><div class="kslh"><h1>Konzultácie</h1><button class="btn sm p" data-a="new">${ic('plus')}Nová</button></div><div class="kslist"></div></div>
   <section class="ksm"><div class="ksem"><div>${ic('room')}<b>Vyber alebo založ miestnosť</b><span>Miestnosť môže byť len pre teba, pre dvoch alebo pre skupinu – so spoločným plátnom, chatom a prílohami.</span><button class="btn p" data-a="new">${ic('plus')}Nová miestnosť</button></div></div>
-   <div class="ksroom" hidden><header class="ksh"><div class="kshn"><h2></h2><span></span></div><div class="ksmem"></div><button class="btn sm" data-a="edit">${ic('ed')}Upraviť</button></header>
+   <div class="ksroom" hidden><header class="ksh"><div class="kshn"><h2></h2><span></span></div><div class="ksmem"></div><button class="btn sm ksclr" data-a="clchat" title="Vymazať správy v chate">${ic('tr')}Vymazať chat</button><button class="btn sm" data-a="edit">${ic('ed')}Upraviť</button></header>
     <div class="ksbody"><div class="ksboard"><div class="kstools"></div><div class="kscw"><canvas></canvas></div></div>
      <div class="kschat"><div class="ksmsgs"></div><div class="ksatt" hidden></div><form class="kscomp"><label class="ksclip" title="Priložiť súbor">${ic('clip')}<input type="file" multiple hidden></label><textarea rows="1" placeholder="Napíš správu…"></textarea><button class="kssend" title="Odoslať">${ic('send')}</button></form></div></div></div></section>`;
   ROOT.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
     if(k==='new')dlg();else if(k==='edit')dlg(S.ksRoom);else if(k==='open'){S.ksRoom=a.dataset.id;seen(a.dataset.id);update(true)}
     else if(k==='tool'){T.tool=a.dataset.t;tools()}else if(k==='col'){T.c=a.dataset.c;T.tool='pen';tools()}else if(k==='w'){T.w=+a.dataset.w;tools()}
-    else if(k==='undo')undo();else if(k==='zi')KS_ZOOM(1.25);else if(k==='zo')KS_ZOOM(.8);else if(k==='zfit')KS_ZOOM(0);else if(k==='clear')clearAsk();else if(k==='bgoff')setBg('');
+    else if(k==='dmsg')del(a.dataset.id);else if(k==='clchat')clearChat();else if(k==='undo')undo();else if(k==='zi')KS_ZOOM(1.25);else if(k==='zo')KS_ZOOM(.8);else if(k==='zfit')KS_ZOOM(0);else if(k==='clear')clearAsk();else if(k==='bgoff')setBg('');
     else if(k==='tobg')setBg(a.dataset.id);else if(k==='att')openAtt(a.dataset.id);else if(k==='rmatt'){PEND.splice(+a.dataset.i,1);pendDraw()}});
   const f=ROOT.querySelector('.kscomp'),ta=f.querySelector('textarea');
   f.onsubmit=e=>{e.preventDefault();send()};ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
@@ -57,7 +57,7 @@ function update(force){const R=root();const L=rooms();if(S.ksRoom&&!L.some(r=>r.
 function chat(force){const box=ROOT.querySelector('.ksmsgs');const atB=box.scrollHeight-box.scrollTop-box.clientHeight<60;const M=msgs(S.ksRoom);const r=S.items[S.ksRoom]||{};
   let prev=null;box.innerHTML=M.length?M.map(m=>{const mine=m.by===me(),grp=prev&&prev.by===m.by&&(new Date(m.at)-new Date(prev.at))<5*60e3;prev=m;const a=m.att;
     const at=a?(a.type&&a.type.startsWith('image/')?`<button class="ksimg" data-a="att" data-id="${m.id}"><img src="${a.data}" alt="${esc(a.n)}"></button><span class="ksimga"><button data-a="tobg" data-id="${m.id}" title="Položiť ako podklad na plátno">${ic('img')}${r.bg===m.id?'na plátne':'na plátno'}</button></span>`:`<button class="ksfile" data-a="att" data-id="${m.id}">${ic('clip')}<span>${esc(a.n)}</span><small>${Math.round((a.size||0)/1024)} kB</small></button>`):'';
-    return `<div class="ksmsg${mine?' me':''}${grp?' grp':''}">${!mine&&!grp?`<span class="ksma">${av(m.by,26)}</span>`:'<span class="ksma"></span>'}<div>${!mine&&!grp?`<b>${esc(first(m.by))}</b>`:''}${m.t?`<p>${esc(m.t).replace(/\n/g,'<br>')}</p>`:''}${at}<small>${tm(m.at)}</small></div></div>`}).join(''):`<p class="ksnomsg">Tu je spoločný chat miestnosti. Môžeš priložiť obrázok alebo súbor a obrázok položiť na plátno.</p>`;
+    return `<div class="ksmsg${mine?' me':''}${grp?' grp':''}">${!mine&&!grp?`<span class="ksma">${av(m.by,26)}</span>`:'<span class="ksma"></span>'}<div>${!mine&&!grp?`<b>${esc(first(m.by))}</b>`:''}${m.t?`<p>${esc(m.t).replace(/\n/g,'<br>')}</p>`:''}${at}<small>${tm(m.at)}${mine?`<button class="ksdm" data-a="dmsg" data-id="${m.id}" title="Zmazať správu">${ic('x')}</button>`:''}</small></div></div>`}).join(''):`<p class="ksnomsg">Tu je spoločný chat miestnosti. Môžeš priložiť obrázok alebo súbor a obrázok položiť na plátno.</p>`;
   if(atB||force)box.scrollTop=box.scrollHeight}
 
 // ---------- prílohy ----------
@@ -123,6 +123,8 @@ function dlg(id){const r=id?{...S.items[id]}:{kind:'room',name:'',mem:[me()]};co
   f.onsubmit=e=>{e.preventDefault();const mem=[me(),...[...f.querySelectorAll('[name=m]:checked')].map(x=>x.value)];const nid=id||uid();const o={...r,kind:'room',name:f.name.value.trim()||'Miestnosť',mem};if(!id){o.by=me();o.at=new Date().toISOString()}closeModal();S.ksRoom=nid;save(nid,o);setTimeout(()=>update(true),50)};
   const d=document.getElementById('ksdel');if(d)d.onclick=()=>modal(`<h2>Zmazať miestnosť?</h2><p class="dim">Miestnosť <b>${esc(r.name)}</b> zmizne všetkým členom aj s plátnom a chatom.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="KONZ.edit('${id}')">Zrušiť</button><button class="btn p pjred" onclick="closeModal();KONZ.del('${id}')">Zmazať</button></div></div>`);
   setTimeout(()=>f.name.focus(),30)}
+function clearChat(){const r=S.items[S.ksRoom]||{};const own=r.by===me();const n=msgs(S.ksRoom).filter(m=>own||m.by===me()).length;if(!n){toast('Nemáš tu žiadne správy na zmazanie');return}
+  modal(`<h2>Vymazať chat?</h2><p class="dim">${own?'Zmažú sa všetky správy a prílohy v tejto miestnosti – všetkým členom.':'Zmažú sa tvoje správy a prílohy v tejto miestnosti ('+n+'). Celý chat môže vymazať ten, kto miestnosť založil.'} Plátno ostane.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p pjred" onclick="closeModal();KONZ.clearChat()">Vymazať</button></div></div>`)}
 function delRoom(id){msgs(id).forEach(m=>del(m.id));strokes(id).forEach(s=>del(s.id));del(id);S.ksRoom=''}
 
 // ---------- zapojenie do appky ----------
@@ -133,7 +135,7 @@ function mount(){const h=document.getElementById('ksHost');if(!h)return;const R=
 (function obs(){const m=document.getElementById('main');if(!m)return setTimeout(obs,200);new MutationObserver(()=>{if(S.view==='kons')mount()}).observe(m,{childList:true})})();
 setInterval(()=>{if(S.view==='kons'&&!document.hidden&&!cur&&window.SRV_SYNC)SRV_SYNC()},3000);
 let lastSig='';setInterval(()=>{if(S.view!=='kons'||!ROOT||!ROOT.isConnected)return;const sig=Object.keys(S.items).length+'|'+all('rmsg').length+'|'+all('rstk').length+'|'+JSON.stringify(S.items[S.ksRoom]||{}).length;if(sig!==lastSig){lastSig=sig;if(!cur)update()}},700);
-window.KONZ={edit:dlg,del:delRoom,clear:()=>strokes(S.ksRoom).forEach(s=>del(s.id)),unread:()=>rooms().reduce((n,r)=>n+unread(r.id),0)};
+window.KONZ={clearChat:()=>{const r=S.items[S.ksRoom]||{};msgs(S.ksRoom).filter(m=>r.by===me()||m.by===me()).forEach(m=>del(m.id));toast('Chat vymazaný')},edit:dlg,del:delRoom,clear:()=>strokes(S.ksRoom).forEach(s=>del(s.id)),unread:()=>rooms().reduce((n,r)=>n+unread(r.id),0)};
 
 // ---------- štýly ----------
 const st=document.createElement('style');st.textContent=`
@@ -169,7 +171,7 @@ html body main#main:has(.ksp){max-width:none!important;padding-bottom:16px!impor
 .ksmsg{display:flex;gap:7px;align-items:flex-end;margin-top:6px}.ksmsg.grp{margin-top:0}.ksma{width:26px;flex:none}
 .ksmsg>div{max-width:82%;display:flex;flex-direction:column;align-items:flex-start;gap:3px}.ksmsg b{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:2px}
 .ksmsg p{margin:0;padding:7px 11px;border-radius:14px 14px 14px 4px;background:#1f2125;font-size:13.5px;line-height:1.45;word-break:break-word}
-.ksmsg small{font-size:10.5px;color:#5f646c;margin:0 4px}
+.ksmsg small{font-size:10.5px;color:#5f646c;margin:0 4px;display:inline-flex;align-items:center;gap:4px}.ksdm{all:unset;cursor:pointer;opacity:0;color:#8f949b;display:inline-grid;place-items:center}.ksmsg:hover .ksdm{opacity:1}.ksdm:hover{color:#e2685c}.ksdm .ksi{width:12px;height:12px}@media(pointer:coarse){.ksdm{opacity:.6}}
 .ksmsg.me{justify-content:flex-end}.ksmsg.me .ksma{display:none}.ksmsg.me>div{align-items:flex-end}.ksmsg.me p{background:linear-gradient(180deg,#d7b779,#c09a57);color:#1d170c;border-radius:14px 14px 4px 14px}
 .ksimg{all:unset;cursor:zoom-in;display:block;border-radius:12px;overflow:hidden;max-width:220px}.ksimg img{display:block;max-width:220px;max-height:180px;object-fit:cover}
 .ksimga button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#9ea3aa;padding:2px 6px;border-radius:6px}.ksimga button:hover{color:#efe3c8;background:rgba(255,255,255,.05)}.ksimga .ksi{width:13px;height:13px}

@@ -147,7 +147,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   }
   if (kind === 'rmsg' || kind === 'rstk') {
     if (!checkWrite.mem || !checkWrite.mem.includes(u.login)) fail(403, 'Nie si členom miestnosti');
-    if (kind === 'rmsg' && before && before.by !== u.login) fail(403, 'Správu môže meniť len autor');
+    if (kind === 'rmsg' && before && before.by !== u.login && !(isDelete && checkWrite.owner === u.login)) fail(403, 'Správu môže meniť len autor');
     return;
   }
   if (kind === 'abs') {   // tímový kalendár: každý svoje, správca všetko; dovolenku schvaľuje správca
@@ -193,7 +193,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   if (kind === 'cpstd') { if (!u.can('cp.edit') && !u.can('cp.create')) fail(403, 'Štandardné položky môže meniť obchodník alebo správca'); if (isDelete) fail(403, 'Zoznam štandardných položiek sa nedá zmazať'); return; }
   fail(403, 'Na úpravu nemáš oprávnenie');
 }
-async function roomMem(env, kind, d) { if (kind !== 'rmsg' && kind !== 'rstk') return null; const r = d && d.room ? await env.DB.prepare("SELECT data FROM items WHERE id=? AND kind='room' AND deleted=0").bind(String(d.room)).first() : null; try { return r ? (JSON.parse(r.data).mem || []) : []; } catch (e) { return []; } }
+async function roomMem(env, kind, d) { checkWrite.owner = ''; if (kind !== 'rmsg' && kind !== 'rstk') return null; const r = d && d.room ? await env.DB.prepare("SELECT data FROM items WHERE id=? AND kind='room' AND deleted=0").bind(String(d.room)).first() : null; try { const x = r ? JSON.parse(r.data) : {}; checkWrite.owner = x.by || ''; return x.mem || []; } catch (e) { return []; } }
 function stampLog(u, before, after) {
   if (after && after.kind === 'newsc') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.nid = before.nid; if (before.pid) after.pid = before.pid; } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
   if (after && ['room', 'rmsg', 'rstk'].includes(after.kind)) { if (before) { after.by = before.by; after.at = before.at; if (before.room) after.room = before.room; } else { after.by = u.login; after.at = iso(); } return after; }
