@@ -620,4 +620,5 @@ html:not(.dark) .home .pbl{background:#fff!important;box-shadow:0 0 0 1px #e3e5e
 }
 `;
 document.head.appendChild(css);
+window.HOMEX={titleOf,ticoD,femOf,yrsOf,LV,raster,noGame};
 })();
