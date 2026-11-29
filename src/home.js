@@ -118,6 +118,17 @@ const canCalc=()=>{if(!srv()||isAdm())return true;const m=me()||{};return ['hlav
 const tabsFor=()=>TABS.filter(t=>(t[0]!=='vypocty'||canCalc())&&(t[0]!=='rebricek'||!(me()&&noGame(me().login))));
 const tabOf=()=>{let t=S.hTab;if(!t)try{t=localStorage.getItem('lns_htab')}catch(e){}return tabsFor().some(x=>x[0]===t)?t:'projekcia'};
 window.HTAB=t=>{S.hTab=t;try{localStorage.setItem('lns_htab',t)}catch(e){}render();scrollTo(0,0)};
+// vetvičky s ihličím a listami na hornom okraji hlavičky (stále, nielen cez sviatky)
+function twigs(){if(twigs.c)return twigs.c;let r=3;const R=()=>{r=(r*9301+49297)%233280;return r/233280};
+  const G=['#2f5a40','#3a6a4b','#47795a','#2a4f39','#55856a'],L=['#5f7d48','#6e8a4f','#4f6d3c'];const W=2600;let st='',nd='',lv='';
+  let x=0;while(x<W){const len=180+R()*260,x1=x+len;const y0=-2+R()*3;const cy=y0+3+R()*6;
+    st+=`<path d="M${x.toFixed(0)} ${y0.toFixed(1)}Q${((x+x1)/2).toFixed(0)} ${(cy+3).toFixed(1)} ${x1.toFixed(0)} ${(y0+R()*2).toFixed(1)}" stroke="#4a3a2a" stroke-width="1.6" fill="none" opacity=".75"/>`;
+    for(let t=0.03;t<0.98;t+=0.03+R()*0.04){const bx=x+len*t,by=y0+(2*(1-t)*t*(cy+3-y0))*2+(R()*1.5);const dir=R()<.5?-1:1,ang=(0.45+R()*0.75)*dir,tl=12+R()*16;
+      const ex=bx+Math.sin(ang)*tl,ey=by+Math.cos(ang)*tl*0.95;st+=`<path d="M${bx.toFixed(1)} ${by.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="#4a3a2a" stroke-width=".9" opacity=".7"/>`;
+      if(R()<.13){const a=(Math.atan2(ey-by,ex-bx)*180/Math.PI).toFixed(0);lv+=`<ellipse cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" rx="7" ry="3.2" transform="rotate(${a} ${ex.toFixed(1)} ${ey.toFixed(1)})" fill="${L[(R()*L.length)|0]}" opacity=".8"/><path d="M${(ex-4).toFixed(1)} ${ey.toFixed(1)}h8" transform="rotate(${a} ${ex.toFixed(1)} ${ey.toFixed(1)})" stroke="#3d5530" stroke-width=".5" opacity=".7"/>`}
+      else for(let u=0.1;u<=1;u+=0.085){const px=bx+(ex-bx)*u,py=by+(ey-by)*u;for(const sd of [-1,1]){const a2=ang+sd*(0.75+R()*0.5),nl=4.5+R()*4*(1.1-u*.5);nd+=`<path d="M${px.toFixed(1)} ${py.toFixed(1)}l${(Math.sin(a2)*nl).toFixed(1)} ${(Math.cos(a2)*nl).toFixed(1)}" stroke="${G[(R()*G.length)|0]}"/>`}}}
+    x=x1-20-R()*30}
+  return twigs.c=`<svg width="${W}" height="44" viewBox="0 0 ${W} 44"><g stroke-linecap="round">${st}</g><g stroke-width="1.25" stroke-linecap="round" fill="none" opacity=".92">${nd}</g>${lv}</svg>`}
 function tabbed(D){const m=me()||{};const t=tabOf();const un=window.CHAT&&CHAT.unread?CHAT.unread():0;
   const av=m.photo?`<img class="mphav" src="${esc(m.photo)}" alt="">`:`<span class="mphav">${esc(String(m.name||m.login||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</span>`;
   const body=t==='spravy'?(window.CHAT&&CHAT.inline?CHAT.inline():'<p class="dim">Správy fungujú len po prihlásení na server.</p>')
@@ -133,7 +144,7 @@ function tabbed(D){const m=me()||{};const t=tabOf();const un=window.CHAT&&CHAT.u
   const lit=Math.min(4,Math.floor((TT.i||0)/6));const bld=`<svg class="mpbl" viewBox="0 0 22 27" aria-hidden="true"><path d="M1 6L11 1l10 5" fill="none" stroke="currentColor" stroke-width="1.4"/>${[0,1,2,3,4].map(i=>`<rect x="3.5" y="${7+i*4}" width="15" height="3" rx=".8" fill="${4-i===lit?'#c9a86a':4-i<lit?'rgba(201,168,106,.38)':'rgba(255,255,255,.1)'}"/>`).join('')}</svg>`;
   const dot='<i class="mpdt"></i>';
   const tabsH=tabsFor().map(([k,n,d])=>(k==='projekcia'&&!(isAdm()||['hlavny','projektant'].includes(m.role))?[k,'Projekty',d]:[k,n,d])).map(([k,n])=>`<button class="${t===k?'on':''}" onclick="HTAB('${k}')">${n}${k==='spravy'?`<em class="chbadge">${un||''}</em>`:''}</button>`).join('');
-  return `<div class="home"><div class="mph2 mph3"><span class="mp3av">${av}</span><div class="mph2r"><b class="mpnm" data-notr>${esc(m.name||m.login||'')}</b>
+  return `<div class="home"><div class="mph2 mph3"><div class="mpwd" aria-hidden="true">${twigs()}</div><span class="mp3av">${av}</span><div class="mph2r"><b class="mpnm" data-notr>${esc(m.name||m.login||'')}</b>
     ${ng?'':`<button class="mpti" onclick="HTAB('rebricek')" title="Rebríček">${bld}<span>${esc(TT.n)}</span></button>`}<span class="pjsp"></span>
     ${nx?`<button class="mpin" onclick="S.proj='${nx.id}';go('projekty')">termín <b class="${nx.over?'mpov':''}">${esc(nx.no||'')} ${esc(nx.rel)}</b></button>`:''}
     ${wait&&nx?dot:''}${wait?`<span class="mpin"><b>${wait} ${wait===1?'návrh':wait<5?'návrhy':'návrhov'}</b> ${wait===1?'čaká':'čakajú'} na teba</span>`:''}</div>
@@ -657,6 +668,7 @@ html body #main .nwpage .nwc .nwct :is(input,textarea),html.dark body #main .nwp
 .nwct input:placeholder-shown+textarea:placeholder-shown:not(:focus){display:none!important}
 
 /* hlavička Kancelárie – variant 15: avatar presahuje cez horný okraj */
+.mpwd{position:absolute;left:0;right:0;top:0;height:44px;border-radius:18px 18px 0 0;pointer-events:none;z-index:0;overflow:hidden}.mpwd svg{position:absolute;left:-20px;top:0}html body .mph3{padding-top:40px!important}.mph3 .mp3av{z-index:2}.mph3>.ssk[data-t=xmas]{top:30px}
 .mph3{position:relative;margin-top:30px!important;padding:16px 28px 4px 108px!important}
 .mph3 .mp3av{position:absolute;left:28px;top:-26px;border-radius:50%;box-shadow:0 0 0 5px #111214;line-height:0}html:not(.dark) .mph3 .mp3av{box-shadow:0 0 0 5px #fff}
 .mph3 .mp3av .mphav{width:60px!important;height:60px!important;min-width:60px;font-size:20px!important;border-radius:50%}
