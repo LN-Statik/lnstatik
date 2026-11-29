@@ -138,11 +138,12 @@ function symAuto(ty, L) { L = L || lib(); const fam = symFam(ty, L), it = (ty.it
   const ht = ty.ht != null && ty.ht !== '' ? ty.ht : SEED_HT[ty.id] || (ty.kd === 'zv' ? 'd' : ty.kd === '*' ? 'hd' : 'd');
   const plate = n(['uhol', 'spojka', 'pas']), rods = n(['tht']); let mark = '';
   if (plate >= 2) mark = 'bars'; if (plate >= 4) mark += (mark ? ' ' : '') + 'dbl';
-  return {shape, fill: {d: 'full', h: 'line', hd: 'half', x: 'diag'}[ht] || 'full', mark, col: SYM_FAM[fam][0], fam}; }
+  const tag = fam === 'kotva' ? (it.some(o => o.p.k === 'chem' || /chem/i.test(o.p.sk || '')) ? 'C' : it.some(o => o.p.k === 'hmoz') ? 'R' : '') : '';
+  return {shape, fill: {d: 'full', h: 'line', hd: 'half', x: 'diag'}[ht] || 'full', mark, tag, col: SYM_FAM[fam][0], fam}; }
 // varianta: poradie medzi typmi, ktoré by mali rovnaký symbol (zobrazí sa malé číslo)
 let IDXC = {k: '', m: {}};
 function symIdx(ty, L) { L = L || lib(); const T = typeList(L), k = T.map(t => t.id + JSON.stringify(t.it) + t.kd + (t.ht || '') + JSON.stringify(t.sym || 0)).join('|');
-  if (IDXC.k !== k) { const m = {}, by = {}; T.forEach(t => { if (t.sym && Object.keys(t.sym).length) return; const S = symAuto(t, L), key = S.shape + S.fill + S.mark + S.col; (by[key] = by[key] || []).push(t.id); });
+  if (IDXC.k !== k) { const m = {}, by = {}; T.forEach(t => { if (t.sym && Object.keys(t.sym).length) return; const S = symAuto(t, L), key = S.shape + S.fill + S.mark + S.col + S.tag; (by[key] = by[key] || []).push(t.id); });
     Object.values(by).forEach(ids => { if (ids.length > 1) ids.forEach((id, i) => { m[id] = i + 1; }); }); IDXC = {k, m}; }
   return IDXC.m[ty.id] || 0; }
 export const symSet = () => (((office() || {}).spj || {}).symSet) || 'nove';
@@ -150,7 +151,7 @@ export function setSymSet(v) { const o = own(); o.symSet = v; officeSave(); }
 export function symOf(ty) { if (!ty) return {shape: 'ring', fill: 'line', mark: '', col: SYM_COL.I};
   const o = ty.sym || {}; if (o.shape || o.fill || o.col) { const A = ty.it ? symAuto(ty) : {shape: 'ring', fill: 'line', mark: '', col: SYM_COL.I}; return {shape: o.shape || A.shape, fill: o.fill || A.fill, mark: o.mark != null ? o.mark : A.mark, col: o.col || A.col, idx: o.idx || 0}; }
   if (!ty.it) { const g = ty.g || String(ty.id || 'I')[0]; return {shape: GSHAPE[g] || 'ring', fill: 'line', mark: '', col: SYM_COL[g] || '#333'}; }
-  const A = symAuto(ty); A.idx = 0; void symIdx; return A; }
+  const A = symAuto(ty); A.idx = symIdx(ty); return A; }
 void SEED_SYM;
 // SVG symbolu v strede (x, y), polomer r
 export function symSvgT(ty, x, y, r, colOver) { if (ty && symSet() === 'orig' && !(ty.sym && Object.keys(ty.sym).length)) { const o = origSym(ty.id, x, y, r, colOver); if (o) return o; }
@@ -173,7 +174,9 @@ export function symSvgT(ty, x, y, r, colOver) { if (ty && symSet() === 'orig' &&
       default: return `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(r * k * .85)}" ${fill} ${st}/>`; } };
   const MK = String(S.mark || '').split(' ');
   if (MK.includes('dbl')) g = shape(x, y - r * .5, .62) + shape(x, y + r * .55, .62); else g = shape(x, y);
-  if (S.idx) g += `<text x="${f(x + r * 1.05)}" y="${f(y + r * 1.2)}" font-family="Arial,sans-serif" font-size="${f(r * .82)}" font-weight="700" text-anchor="middle" fill="${col}">${S.idx}</text>`;
+  // písmeno kotvy (R rozperná, C chemická) vpravo ako na pôvodných symboloch; číslo varianty malé v strede tvaru (len keď je inak rovnaký symbol)
+  if (S.tag) g += `<text x="${f(x + r * 1.45)}" y="${f(y + r * .38)}" font-family="Arial,sans-serif" font-size="${f(r * 1.05)}" font-weight="700" text-anchor="middle" fill="${col}">${S.tag}</text>`;
+  if (S.idx) { const cy = S.shape === 'tri' ? y + r * .3 : y, inv = S.fill === 'full'; g += `<text x="${f(x)}" y="${f(cy + r * .3)}" font-family="Arial,sans-serif" font-size="${f(r * (S.shape === 'tri' ? .78 : .9))}" font-weight="700" text-anchor="middle" fill="${col}" stroke="#fff" stroke-width="${f(r * .22)}" paint-order="stroke">${S.idx}</text>`; void inv; }
   if (MK.includes('bars')) g += `<line x1="${f(x - r * 1.35)}" y1="${f(y - r * .7)}" x2="${f(x - r * 1.35)}" y2="${f(y + r * .7)}" ${st}/><line x1="${f(x + r * 1.35)}" y1="${f(y - r * .7)}" x2="${f(x + r * 1.35)}" y2="${f(y + r * .7)}" ${st}/>`;
   if (MK.includes('arrow')) g += `<path d="M${f(x - r * 1.6)} ${f(y + r * .7)}V${f(y - r * .8)}M${f(x - r * 1.95)} ${f(y - r * .4)}L${f(x - r * 1.6)} ${f(y - r * .85)}L${f(x - r * 1.25)} ${f(y - r * .4)}" ${st} fill="none"/>`;
   void P; return defs + g; }
