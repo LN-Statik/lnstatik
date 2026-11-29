@@ -40,7 +40,7 @@ const dget=(p,k)=>{const d=(p.q||{}).d||{};if(d[k]!==undefined&&d[k]!=='')return
 const unkL=p=>String(dget(p,'nz')||'').split(',').filter(Boolean);
 const stitOn=p=>lst(dget(p,'tvar')).some(t=>['sedlo','polvalba','pult','kombi','ine'].includes(t));
 const reqK=p=>[...REQ,'zsirka','pod','nas',...(stitOn(p)?['stit']:[])];
-const NOUNK=['tvar','rimsa','horny'];
+const NOUNK=['tvar','rimsa','horny','spodny'];
 const filled=(p,k)=>{if(!NOUNK.includes(k)&&unkL(p).includes(k))return true;if(k==='pod')return dget(p,'pod0')==='ano'||dget(p,'ulozny')==='ano'||dget(p,'podkr')==='ano';if(k==='nas')return dget(p,'nas0')==='ano'||dget(p,'fv')==='ano'||!!String(dget(p,'zx')||'');const v=dget(p,k);return !(v===''||v==null)};
 const missing=p=>reqK(p).filter(k=>!filled(p,k));
 const tick=(p,k)=>`<b class="c8tick${filled(p,k)?'':' e'}">${filled(p,k)?'✓':''}</b>`;
@@ -121,7 +121,7 @@ function setPath(id,path,val){const o=JSON.parse(JSON.stringify(S.items[id]));o.
   if(path.startsWith('d.'))trackChg(S.items[id],o,path.slice(2),val);
   if(path==='d.miesto')o.place=val;S.items[id]=o;persist(id)}
 // ---------- sledovanie zmien po odovzdaní údajov ----------
-const CHGL={tvar:'Tvar',sklon:'Sklon',plocha:'Pôdorys',vylozenie:'Vyloženie',zsirka:'Zať. šírka',rimsa:'Rímsa',stit:'Štíty',horny:'Krytina',hornyT:'Iná krytina',spodny:'Strop',ulozny:'Úložný priestor',podkr:'Obytné podkrovie',fv:'Fotovoltika',zx:'Na streche',zine:'Ešte niečo',nz:'Nezistené',call:'Zavolať pred návrhom',pod0:'Podstrešie – nič z toho',nas0:'Na streche – nič z toho',callT:'Dôvod telefonátu'};
+const CHGL={tvar:'Tvar',sklon:'Sklon',plocha:'Pôdorys',vylozenie:'Vyloženie',zsirka:'Zať. šírka',rimsa:'Rímsa',stit:'Štíty',horny:'Krytina',hornyT:'Iná krytina',spodnyT:'Iný strop',spodny:'Strop',ulozny:'Úložný priestor',podkr:'Obytné podkrovie',fv:'Fotovoltika',zx:'Na streche',zine:'Ešte niečo',nz:'Nezistené',call:'Zavolať pred návrhom',pod0:'Podstrešie – nič z toho',nas0:'Na streche – nič z toho',callT:'Dôvod telefonátu'};
 const chgLocked=p=>!!(p.wf||(((p.q||{}).done||{}).d)||(p.q||{}).sent||(p.log||[]).some(l=>/Poslané na (návrh|odsúhlasenie)/.test(l.t||'')));
 function chgVal(k,v){v=v==null?'':String(v);if(!v)return '—';if(k==='zx')return v.split(',').map(x=>(ZX.find(z=>z[0]===x)||[0,x])[1]).join(', ');if(k==='nz')return v.split(',').map(x=>CHGL[x]||x).join(', ');if(['ulozny','podkr','fv'].includes(k))return v==='ano'?'áno':'nie';if(OPT[k])return ol(k,v).replace(/ \(\d+ kg\/m²\)/g,'')||v;return v}
 const chgLbl=k=>k.startsWith('pn_')?'Poznámka – '+(CHGL[{geo:'sklon',pod:'ulozny',nas:'zx'}[k.slice(3)]]||CHGL[k.slice(3)]||k.slice(3)).replace('Sklon','geometria').replace('Úložný priestor','podstrešie').replace('Na streche','na streche'):CHGL[k]||k;
@@ -319,6 +319,7 @@ function stepD(id,p){const miss=missing(p),pct=Math.round((reqK(p).length-miss.l
     ${popRow(id,p,'Krytina','horny',1,1)}
     ${has(p,'horny','ine')?`<div class="c8row"><span class="c8k"><b class="c8tick o"></b>Iná krytina</span><div class="c8v"><div class="c8in">${fld(id,p,'hornyT','',{w:1,ph:'napr. betónová škridla 50 kg/m²'})}</div></div><span></span></div>`:''}
     ${popRow(id,p,'Strop','spodny',1,1)}
+    ${has(p,'spodny','ine')?`<div class="c8row"><span class="c8k"><b class="c8tick o"></b>Iný strop</span><div class="c8v"><div class="c8in">${fld(id,p,'spodnyT','',{w:1,ph:'napr. drevený trámový strop, SDK na roštoch…'})}</div></div><span></span></div>`:''}
     ${popRow(id,p,'Podstrešie','pod',0,1)}
     ${popRow(id,p,'Na streche','nas',0,1)}
     <div class="c8row"><span class="c8k"><b class="c8tick o"></b>Ešte niečo</span><div class="c8v"><div class="c8in">${fld(id,p,'zine','',{w:1,ph:'len ak to nie je v zozname vyššie'})}</div></div><span></span></div>
