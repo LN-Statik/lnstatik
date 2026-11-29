@@ -11,7 +11,7 @@ import * as THREE from 'three';
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
 const V = a => new THREE.Vector3(a[0] / 1000, a[1] / 1000, a[2] / 1000);
-const fm = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK', {maximumFractionDigits: 1});
+const fm = v => (Math.round(v * 2) / 2).toLocaleString('sk-SK', {maximumFractionDigits: 1});
 const AX = {U: 0, V: 1, N: 2}, FACE_AX = {U: ['V', 'N'], V: ['U', 'N'], N: ['U', 'V']};
 export const RODS = new Set(['tht', 'skr', 'klin', 'kotva', 'tyc', 'hmoz']);
 
@@ -23,11 +23,14 @@ export function rowsOf(s) { const n1 = Math.max(1, Math.round(+((s.rn || [])[0])
 export function edit3d(A) {
   // A: {R, cam, dom, ctl, pickEl, elFrame, pieceLocal, pieceGeos, snapsAlong, lib, need, save, rebuild, changed, hideSp, ghost, clear, elName, MAT}
   const host = A.dom.parentNode, ov = document.createElement('div'); ov.className = 'vzk-3dov'; host.appendChild(ov);
+  // údaje o kuse a prichytení v pevnom rámčeku vľavo dole (nič neprekrýva kóty ani kus)
+  const info = document.createElement('div'); info.className = 'vzk-3dinfo'; host.appendChild(info); let INFO = [];
+  const infoAdd = h => { INFO.push(h); info.innerHTML = INFO.map(x => `<div>${x}</div>`).join(''); info.style.display = 'block'; };
   const lines = new THREE.Group(); lines.renderOrder = 20; A.G.add(lines);
   let items = [];      // {P: Vector3, el, dx, dy}
   const LM = col => new THREE.LineBasicMaterial({color: col, depthTest: false, transparent: true, opacity: 0.95});
-  function clearAll() { items = items.filter(o => { if (o.keep) return true; o.el.remove(); return false; }); lines.children.slice().forEach(o => { lines.remove(o); o.geometry.dispose(); o.material.dispose(); }); }
-  const label = (P, txt, cls, dx = 0, dy = 0) => { const el = document.createElement('div'); el.className = 'vzk-ov-l ' + (cls || ''); el.innerHTML = txt; ov.appendChild(el); const o = {P, el, dx, dy}; items.push(o); return el; };
+  function clearAll() { INFO = []; info.innerHTML = ''; info.style.display = 'none'; items = items.filter(o => { if (o.keep) return true; o.el.remove(); return false; }); lines.children.slice().forEach(o => { lines.remove(o); o.geometry.dispose(); o.material.dispose(); }); }
+  const label = (P, txt, cls, dx = 0, dy = 0) => { if (/\b(info|snap)\b/.test(cls || '')) { infoAdd(cls === 'snap' ? `<span class="sn">${txt}</span>` : txt); return document.createElement('div'); } const el = document.createElement('div'); el.className = 'vzk-ov-l ' + (cls || ''); el.innerHTML = txt; ov.appendChild(el); const o = {P, el, dx, dy}; items.push(o); return el; };
   const seg = (pts, col = '#6FA0F0') => { const g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.LineSegments(g, LM(col)); l.renderOrder = 20; l.raycast = () => {}; lines.add(l); };
   function post() { const r = A.dom.getBoundingClientRect(), hr = host.getBoundingClientRect(), v = new THREE.Vector3();
     items.forEach(o => { if (o.keep && o.fix) return; v.copy(o.P).project(A.cam); const vis = v.z < 1 && v.z > -1; o.el.style.display = vis ? '' : 'none'; if (!vis) return;
@@ -38,11 +41,11 @@ export function edit3d(A) {
   // ---------------------------------------------------------------- skutočné drevo pozdĺž osi kusu (lúč cez neviditeľné telesá prvkov, obojstranne)
   const rc = new THREE.Raycaster();
   function woodAlong(P, D, el) { rc.set(V(sub(P, mul(D, 3))), new THREE.Vector3(...D).normalize()); rc.near = 0; rc.far = 1.2;
-    const H = rc.intersectObjects(A.pickEl, false), same = o => JSON.stringify(o.userData.el) === JSON.stringify(el), mm = h => h.distance * 1000 - 3;
+    const H = rc.intersectObjects(A.pickEl, false); if (!el && H.length) el = H[0].object.userData.el; const same = o => JSON.stringify(o.userData.el) === JSON.stringify(el), mm = h => h.distance * 1000 - 3;
     const own = H.filter(h => same(h.object)); if (!own.length) return null; const t0 = Math.max(0, mm(own[0])), t1 = own.length > 1 ? mm(own[own.length > 1 ? 1 : 0]) : t0;
     const th = Math.max(0, t1 - t0); let nx = null;
     H.filter(h => !same(h.object) && mm(h) > t1 - 2).forEach(h => { const k = JSON.stringify(h.object.userData.el); if (!nx) nx = {el: h.object.userData.el, k, a: mm(h), b: null}; else if (nx.k === k && nx.b == null) nx.b = mm(h); });
-    if (nx && nx.b == null) nx.b = nx.a + 40; return {th, t0, nx: nx && nx.a - t1 < 60 ? {el: nx.el, gap: Math.max(0, nx.a - t1), to: nx.b - nx.a} : null}; }
+    if (nx && nx.b == null) nx.b = nx.a + 40; return {el, th, t0, nx: nx && nx.a - t1 < 60 ? {el: nx.el, gap: Math.max(0, nx.a - t1), to: nx.b - nx.a} : null}; }
   // potrebná dĺžka a najvhodnejší prostriedok z databázy (rovnaký druh a priemer)
   function fitLen(pr, W) { if (!W || !RODS.has(pr.k)) return null; const Lb = A.lib(), th = W.th, nx = W.nx, d = pr.d || 6;
     let need, max = Infinity; if (pr.k === 'skr') { need = th + (nx ? nx.gap + nx.to : 0) + Math.max(14, d * 1.6); }
@@ -52,6 +55,24 @@ export function edit3d(A) {
     let best = C.find(p => p.l >= need && p.l <= max) || (isFinite(max) ? C.filter(p => p.l <= max).pop() : null) || C.find(p => p.l >= need) || pr;
     return {need: Math.round(need), max: isFinite(max) ? Math.round(max) : null, pr: best, th, nx}; }
 
+  // ---------------------------------------------------------------- PRVKY OKOLO (používateľ: „vždy absolútne voľné, rozmery hľadať pri prvkoch okolo spojovacieho“)
+  // z bodu P (mm) po osiach roviny (svet, jednotkové) lúče tesne nad aj pod plochou (± 4 mm po N): prvý zásah na každú stranu = líce susedného prvku alebo okraj vlastného
+  const rc2 = new THREE.Raycaster();
+  function around(P, axes, N, own) { const sk = own ? JSON.stringify(own) : null;
+    return axes.map(ax => [-1, 1].map(sg => { let best = null; [4, -4].forEach(h => { const O = add(P, mul(N, h)), D = mul(ax, sg); rc2.set(V(O), new THREE.Vector3(...D)); rc2.near = 0.0006; rc2.far = 1.6;
+        const hh = rc2.intersectObjects(A.pickEl, false)[0]; if (!hh) return; const d = hh.distance * 1000, el = hh.object.userData.el, mine = sk && JSON.stringify(el) === sk && h < 0;
+        if (!best || d < best.d) best = {d, el, nm: mine ? 'okraj' : A.elName(el).split(' · ').pop()}; }); return best; })); }
+  // kóty k prvkom okolo; edit = klik na číslo → presná vzdialenosť (onShift(i, posun mm))
+  function aroundDims(P, axes, N, R, edit, onShift, col) { const pts = [], lift = mul(N, 1);
+    R.forEach((pair, i) => pair.forEach((h, j) => { if (!h || h.d < 0.4) return; const sg = j ? 1 : -1, Q = add(P, mul(axes[i], sg * h.d)), A0 = V(add(P, lift)), B0 = V(add(Q, lift)), tk = mul(axes[1 - i] || N, 6);
+      pts.push(A0, B0, V(add(add(Q, lift), tk)), V(add(add(Q, lift), mul(tk, -1)))); const el = label(A0.clone().lerp(B0, 0.5), fm(h.d), 'dim' + (edit ? ' ed' : ''), 0, -8); el.title = (sg < 0 ? 'k: ' : 'k: ') + h.nm;
+      if (edit) { el.onpointerdown = ev => ev.stopPropagation(); el.onclick = ev => { ev.stopPropagation(); const inp = document.createElement('input'); inp.value = fm(h.d); inp.className = 'vzk-ov-in'; el.textContent = ''; el.appendChild(inp); inp.focus(); inp.select();
+        const ok = () => { const v = +inp.value.replace(',', '.').replace(/\s/g, ''); if (isFinite(v) && v >= 0) onShift(i, sg < 0 ? v - h.d : h.d - v); else show(); }; inp.onkeydown = e2 => { e2.stopPropagation(); if (e2.key === 'Enter') ok(); if (e2.key === 'Escape') show(); }; inp.onblur = ok; }; } }));
+    seg(pts, col || (edit ? '#6FA0F0' : '#E8A15A')); }
+  // osi plochy kusu (svet) a bod hlavy
+  function faceAxes(s) { const F = A.elFrame(A.R, s.el); if (!F) return null; const q = A.pieceLocal(F, s); return {F, q, P: F.w(q.p), e1: norm(F.wd(q.e1)), e2: norm(F.wd(q.e2)), N: norm(F.wd(q.nOut))}; }
+  function dimsAround(s, edit) { const fa = faceAxes(s); if (!fa) return; const R = around(fa.P, [fa.e1, fa.e2], fa.N, s.el);
+    aroundDims(fa.P, [fa.e1, fa.e2], fa.N, R, edit, (i, sh) => { if (i === 0) s.c1 = Math.round((s.c1 + sh) * 2) / 2; else s.c2 = Math.round((s.c2 + sh) * 2) / 2; A.save(); A.rebuild(); A.changed(); }); return R; }
   // ---------------------------------------------------------------- kóty kusu na ploche (pozdĺž od koncov, naprieč od hrán)
   function dims(s, edit) { const F = A.elFrame(A.R, s.el); if (!F) return; const q = A.pieceLocal(F, s), [k1, k2] = [q.k1, q.k2], i1 = AX[k1], i2 = AX[k2], fa = s.f[0], ia = AX[fa], sg = s.f[1] === '+' ? 1 : -1;
     const lev = sg > 0 ? F.B[ia][1] : F.B[ia][0], B1 = F.B[i1], B2 = F.B[i2], P = (u, v, n = 0) => { const p = [0, 0, 0]; p[i1] = u; p[i2] = v; p[ia] = lev + sg * n; return V(F.w(p)); };
@@ -90,25 +111,26 @@ export function edit3d(A) {
   function preview(s) { A.hideSp(s.id); A.clear(A.ghost); const m = A.MAT.hl(); rowsOf(s).forEach(x => (A.pieceGeos(A.R, x, A.lib(), true) || []).forEach(o => A.ghost.add(new THREE.Mesh(o.g, m)))); A.need(); }
   function grips(s) { const F = A.elFrame(A.R, s.el), Lb = A.lib(), pr = Lb.pr[s.pr]; if (!F || !pr) return; const q = A.pieceLocal(F, s), P0 = F.w(q.p), D = norm(F.wd(q.d)), nOut = norm(F.wd(q.nOut)), e1 = norm(F.wd(q.e1)), e2 = norm(F.wd(q.e2)), i1 = AX[q.k1], i2 = AX[q.k2];
     // ✥ posun po ploche
-    const g1 = grip(V(add(P0, mul(nOut, 6))), '✥', 'mv', 'ťahaj = posun po ploche (chytá sa stred, uzly, líca a osi prvkov; Alt = po 1 mm)'); let c0 = [s.c1, s.c2], cur = null;
+    const g1 = grip(V(add(P0, mul(nOut, 6))), '✥', 'mv', 'ťahaj = voľný posun po 1 mm; so Shiftom sa chytá stred, uzly, líca a osi prvkov'); let c0 = [s.c1, s.c2], cur = null;
     drag(g1, ev => { const Pw = onPlane(ev, P0, nOut); if (!Pw) return; const lp = F.loc(Pw); let c1 = lp[i1], c2 = lp[i2]; const tol = 7 / pxPerMm(P0), sn = [];
-        if (!ev.altKey) { let b = null; A.snapsAlong(s.el, F, q.k1).forEach(([u, n]) => { const d = Math.abs(c1 - u); if (d < tol && (!b || d < b.d)) b = {u, n, d}; }); const st = pxPerMm(P0) >= 1.2 ? 1 : 5; if (b) { c1 = b.u; sn.push(b.n); } else c1 = Math.round(c1 / st) * st;
+        if (ev.shiftKey) { let b = null; A.snapsAlong(s.el, F, q.k1).forEach(([u, n]) => { const d = Math.abs(c1 - u); if (d < tol && (!b || d < b.d)) b = {u, n, d}; }); const st = pxPerMm(P0) >= 1.2 ? 1 : 5; if (b) { c1 = b.u; sn.push(b.n); } else c1 = Math.round(c1 / st) * st;
           const B2 = F.B[i2], m2 = (B2[0] + B2[1]) / 2; if (Math.abs(c2 - m2) < tol) { c2 = m2; sn.push('stred'); } else c2 = Math.round(c2 / st) * st; }
-        else { c1 = Math.round(c1); c2 = Math.round(c2); }
-        if (!ev.altKey && /uhol|spojka|strm/.test(pr.k)) { if (Math.abs(q.r[i1]) > 0.7) c1 = s.c1; else if (Math.abs(q.r[i2]) > 0.7) c2 = s.c2; if (!sn.length) sn.push('ohyb ostáva na líci (Alt = voľne)'); }
-        cur = Object.assign({}, s, {c1: Math.round(c1 * 10) / 10, c2: Math.round(c2 * 10) / 10}); preview(cur); clearAll(); dims(cur, false); if (sn.length) label(V(F.w(A.pieceLocal(F, cur).p)), sn.join(', '), 'snap', 12, -16); A.need(); },
+        else { const Pw2 = F.w(Object.assign([0, 0, 0], {[i1]: c1, [i2]: c2, [AX[s.f[0]]]: q.p[AX[s.f[0]]]})), Ar = around(Pw2, [e1, e2], nOut, s.el), pm = pxPerMm(P0);
+          [0, 1].forEach(j => { const pr2 = Ar[j], h = [pr2[0], pr2[1]].filter(Boolean).sort((a, b) => a.d - b.d)[0], v = j ? c2 : c1; let nv = Math.round(v); if (h) { const sg = h === pr2[0] ? -1 : 1, ref = v + sg * h.d, st = h.d < 60 || pm >= 2 ? 1 : 5; nv = ref - sg * Math.round(h.d / st) * st; } if (j) c2 = Math.round(nv * 2) / 2; else c1 = Math.round(nv * 2) / 2; }); }
+        if (/uhol|spojka|strm/.test(pr.k)) { if (Math.abs(q.r[i1]) > 0.7) c1 = s.c1; else if (Math.abs(q.r[i2]) > 0.7) c2 = s.c2; if (!sn.length) sn.push('ohyb ostáva na líci'); }
+        cur = Object.assign({}, s, {c1: Math.round(c1 * 2) / 2, c2: Math.round(c2 * 2) / 2}); preview(cur); clearAll(); dimsAround(cur, false); if (sn.length) label(V(F.w(A.pieceLocal(F, cur).p)), sn.join(', '), 'snap', 12, -16); A.need(); },
       () => { if (cur) { s.c1 = cur.c1; s.c2 = cur.c2; A.save(); } A.clear(A.ghost); A.rebuild(); A.changed(); });
     void c0;
     // ◎ sklon – hrot ide za myšou (rovina cez hrot kolmo na pohľad)
-    if (RODS.has(pr.k)) { const L0 = Math.min(pr.l || 100, pr.k === 'tyc' ? 400 : 1e9), T = add(P0, mul(D, L0)), g2 = grip(V(T), '◎', 'tl', 'ťahaj = sklon (po 5°, Alt = po 1°)'); let cs = null;
+    if (RODS.has(pr.k)) { const L0 = Math.min(pr.l || 100, pr.k === 'tyc' ? 400 : 1e9), T = add(P0, mul(D, L0)), g2 = grip(V(T), '◎', 'tl', 'ťahaj = sklon po 1°, so Shiftom po 5°'); let cs = null;
       drag(g2, ev => { const cd = A.cam.getWorldDirection(new THREE.Vector3()), Pw = onPlane(ev, T, [cd.x, cd.y, cd.z]); if (!Pw) return; let want = norm(sub(Pw, P0)); if (dot(want, nOut) > -0.15) return;
-          const Dl = [dot(want, F.U), dot(want, F.V), dot(want, F.N)], st = ev.altKey ? 1 : 5; let best = null;
+          const Dl = [dot(want, F.U), dot(want, F.V), dot(want, F.N)], st = ev.shiftKey ? 5 : 1; let best = null;
           for (let a1 = -75; a1 <= 75; a1 += st) for (let a2 = -75; a2 <= 75; a2 += st) { const d = A.pieceLocal(F, Object.assign({}, s, {a1, a2})).d, e = (d[0] - Dl[0]) ** 2 + (d[1] - Dl[1]) ** 2 + (d[2] - Dl[2]) ** 2; if (!best || e < best.e) best = {a1, a2, e}; }
           cs = Object.assign({}, s, {a1: best.a1 || undefined, a2: best.a2 || undefined}); preview(cs); clearAll(); label(V(Pw), `${best.a1 || 0}° / ${best.a2 || 0}°`, 'snap', 12, -14); A.need(); },
         () => { if (cs) { s.a1 = cs.a1; s.a2 = cs.a2; A.save(); } A.clear(A.ghost); A.rebuild(); A.changed(); }); }
     else {      // ↻ natočenie plechového kusu okolo osi kolmej na plochu
-      const Rw = norm(F.wd(q.r)), Pg = add(P0, add(mul(Rw, 70), mul(nOut, 6))), g3 = grip(V(Pg), '↻', 'rt', 'ťahaj = natočenie (po 15°, Alt = po 1°)'); let cr = null;
-      drag(g3, ev => { const Pw = onPlane(ev, P0, nOut); if (!Pw) return; const v = sub(Pw, P0), a = Math.atan2(dot(v, e2), dot(v, e1)) * 180 / Math.PI, r0 = Math.atan2(dot(Rw, e2), dot(Rw, e1)) * 180 / Math.PI, st = ev.altKey ? 1 : 15;
+      const Rw = norm(F.wd(q.r)), Pg = add(P0, add(mul(Rw, 70), mul(nOut, 6))), g3 = grip(V(Pg), '↻', 'rt', 'ťahaj = natočenie po 1°, so Shiftom po 15°'); let cr = null;
+      drag(g3, ev => { const Pw = onPlane(ev, P0, nOut); if (!Pw) return; const v = sub(Pw, P0), a = Math.atan2(dot(v, e2), dot(v, e1)) * 180 / Math.PI, r0 = Math.atan2(dot(Rw, e2), dot(Rw, e1)) * 180 / Math.PI, st = ev.shiftKey ? 15 : 1;
           let rot = Math.round((((s.rot || 0) + a - r0) % 360) / st) * st; if (rot > 180) rot -= 360; if (rot < -180) rot += 360; cr = Object.assign({}, s, {rot: rot || undefined}); preview(cr); clearAll(); label(V(Pw), `${rot}°`, 'snap', 12, -14); A.need(); },
         () => { if (cr) { s.rot = cr.rot; A.save(); } A.clear(A.ghost); A.rebuild(); A.changed(); }); }
     // dĺžka a čo spája
@@ -117,14 +139,20 @@ export function edit3d(A) {
 
   // ---------------------------------------------------------------- verejné
   let SEL = null;
-  function show() { if (DRAG) return; clearAll(); const s = SEL; if (s && s.pr) { dims(s, true); grips(s); } A.need(); }
-  function select(s) { SEL = s && s.pr ? s : null; show(); }
+  function show() { if (DRAG) return; clearAll(); const s = SEL; if (s && s.pr) { if (rowCount(s) > 1) dims(s, true); else dimsAround(s, true); grips(s); } else if (s && s.t && A.typeRef) { const T = A.typeRef(s); if (T) aroundDims(T.P, T.axes, T.N, around(T.P, T.axes, T.N, null), true, (i, sh) => { const dp = (s.dp || [0, 0, 0]).slice(); while (dp.length < 3) dp.push(0); dp[T.ix[i]] = Math.round((dp[T.ix[i]] + sh) * 10) / 10; s.dp = dp; A.save(); A.rebuild(); A.changed(); }); } A.need(); }
+  function select(s) { SEL = s || null; show(); }
   // náhľad pri kladení: o = hoverPiece; vráti kus s doplnenou dĺžkou a protikusom
   function hover(o, prId, keep) { clearAll(); if (!o) { A.need(); return null; } const Lb = A.lib(), pr0 = Lb.pr[prId]; if (!pr0) return null; const s = {pr: prId, el: o.el, f: o.f, c1: o.c1, c2: o.c2}; if (o.rr !== 1) s.rr = o.rr; if (o.rot) s.rot = o.rot; if (o.partner) s.nd = o.partner;
     let fit = null; if (RODS.has(pr0.k)) { const F = A.elFrame(A.R, o.el), q = A.pieceLocal(F, s), W = woodAlong(F.w(q.p), norm(F.wd(q.d)), o.el); fit = fitLen(pr0, W); if (fit && fit.pr && !keep) s.pr = fit.pr.id; if (fit && fit.nx) s.nd = fit.nx.el; }
-    dims(s, false); const pr = Lb.pr[s.pr]; const F = A.elFrame(A.R, o.el), P0 = F.w(A.pieceLocal(F, s).p);
+    dimsAround(s, false); if (o.snap && o.snap.length) infoAdd(`<span class="sn">${o.snap.join(', ')}</span>`); const pr = Lb.pr[s.pr]; const F = A.elFrame(A.R, o.el), P0 = F.w(A.pieceLocal(F, s).p);
     if (fit && /kotva|tyc|hmoz/.test(pr.k)) label(V(P0), `<b>${pr.sk}</b><br>${A.elName(o.el).split(' · ').pop()} ${fm(fit.th)} · do podkladu ${fm(Math.max(0, (pr.k === 'tyc' ? Math.min(pr.l, 400) : pr.l) - fit.th))} mm`, 'info', 16, 14);
     else if (fit) label(V(P0), `<b>${pr.sk}</b>${fit.need ? ` · potrebné ≥ ${fit.need}${fit.max ? ' (max ' + fit.max + ')' : ''}` : ''}<br>drevo ${fm(fit.th)}${fit.nx ? ` + medzera ${fm(fit.nx.gap)} + ${A.elName(fit.nx.el)} ${fm(fit.nx.to)}` : ' · bez protikusu'}${keep ? ' · Alt: presne vybraný prostriedok' : ''}`, 'info', 16, 14);
     A.need(); return s; }
-  return {pxmm: pxPerMm, post, show, select, hover, clear: () => { clearAll(); A.need(); }, dragging: () => DRAG, woodAlong, fitLen, dispose: () => { clearAll(); ov.remove(); A.G.remove(lines); }};
+  // kóty kotvy pri kladení typu: pozdĺž pomúrnice k lícam väzníkov (vlastného a susedných), naprieč od okrajov pomúrnice
+  function anchorDims(c, x, y, L0, R0, sn) { clearAll(); const w2 = c.w2 || 22.5, hw = c.hw || 72.5, z = c.at[2] + 1, W = (lx, ly) => V([c.at[0] + c.X[0] * lx + c.Y[0] * ly, c.at[1] + c.X[1] * lx + c.Y[1] * ly, z]), pts = [], off = -hw - 30;
+    const left = y > w2 ? w2 : L0 + w2, right = y < -w2 ? -w2 : R0 - w2;      // líca väzníkov okolo kotvy
+    [[left, y], [y, right]].forEach(([a, b]) => { if (b - a < 0.5 || Math.abs(a) > 1990 || Math.abs(b) > 1990) return; pts.push(W(off, a), W(off, b), W(off - 8, a), W(x, a), W(off - 8, b), W(x, b)); label(W(off, (a + b) / 2), fm(b - a), 'dim', 0, -8); });
+    const u2 = y + 60; pts.push(W(-hw, u2), W(x, u2), W(x, u2), W(hw, u2), W(-hw, y), W(-hw, u2 + 8), W(hw, y), W(hw, u2 + 8)); label(W((-hw + x) / 2, u2), fm(x + hw), 'dim', 0, -8); label(W((x + hw) / 2, u2), fm(hw - x), 'dim', 0, -8);
+    seg(pts, '#E8A15A'); if (sn.length) label(W(x, y), sn.join(', '), 'snap', 14, -18); A.need(); }
+  return {label, seg, infoAdd, around, aroundDims, clearAll, anchorDims, pxmm: pxPerMm, post, show, select, hover, clear: () => { clearAll(); A.need(); }, dragging: () => DRAG, woodAlong, fitLen, dispose: () => { clearAll(); ov.remove(); info.remove(); A.G.remove(lines); }};
 }

@@ -154,7 +154,7 @@ export function symOf(ty) { if (!ty) return {shape: 'ring', fill: 'line', mark: 
   const A = symAuto(ty); A.idx = symIdx(ty); return A; }
 void SEED_SYM;
 // SVG symbolu v strede (x, y), polomer r
-export function symSvgT(ty, x, y, r, colOver) { if (ty && symSet() === 'orig' && !(ty.sym && Object.keys(ty.sym).length)) { const o = origSym(ty.id, x, y, r, colOver); if (o) return o; }
+export function symSvgT(ty, x, y, r, colOver, noIdx) { if (ty && symSet() === 'orig' && !(ty.sym && Object.keys(ty.sym).length)) { const o = origSym(ty.id, x, y, r, colOver); if (o) return o; }
   const S = symOf(ty), col = colOver || S.col, f = n => n.toFixed(2), sw = Math.max(.9, r * .22), id = 'h' + Math.random().toString(36).slice(2, 7);
   const st = `stroke="${col}" stroke-width="${f(sw)}" stroke-linejoin="round" stroke-linecap="round"`, fill = S.fill === 'full' ? `fill="${col}" fill-opacity=".7"` : S.fill === 'half' || S.fill === 'diag' ? `fill="url(#${id})"` : 'fill="#fff" fill-opacity=".85"';
   const defs = S.fill === 'half' || S.fill === 'diag' ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="${S.fill === 'diag' ? 1 : 0}" y2="1"><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="${col}" stop-opacity=".7"/></linearGradient></defs>` : '';
@@ -176,7 +176,7 @@ export function symSvgT(ty, x, y, r, colOver) { if (ty && symSet() === 'orig' &&
   if (MK.includes('dbl')) g = shape(x, y - r * .5, .62) + shape(x, y + r * .55, .62); else g = shape(x, y);
   // písmeno kotvy (R rozperná, C chemická) vpravo ako na pôvodných symboloch; číslo varianty malé v strede tvaru (len keď je inak rovnaký symbol)
   if (S.tag) g += `<text x="${f(x + r * 1.45)}" y="${f(y + r * .38)}" font-family="Arial,sans-serif" font-size="${f(r * 1.05)}" font-weight="700" text-anchor="middle" fill="${col}">${S.tag}</text>`;
-  if (S.idx) { const cy = S.shape === 'tri' ? y + r * .3 : y, inv = S.fill === 'full'; g += `<text x="${f(x)}" y="${f(cy + r * .3)}" font-family="Arial,sans-serif" font-size="${f(r * (S.shape === 'tri' ? .78 : .9))}" font-weight="700" text-anchor="middle" fill="${col}" stroke="#fff" stroke-width="${f(r * .22)}" paint-order="stroke">${S.idx}</text>`; void inv; }
+  if (S.idx && !noIdx) { const cy = S.shape === 'tri' ? y + r * .3 : y, inv = S.fill === 'full'; g += `<text x="${f(x)}" y="${f(cy + r * .3)}" font-family="Arial,sans-serif" font-size="${f(r * (S.shape === 'tri' ? .78 : .9))}" font-weight="700" text-anchor="middle" fill="${col}" stroke="#fff" stroke-width="${f(r * .22)}" paint-order="stroke">${S.idx}</text>`; void inv; }
   if (MK.includes('bars')) g += `<line x1="${f(x - r * 1.35)}" y1="${f(y - r * .7)}" x2="${f(x - r * 1.35)}" y2="${f(y + r * .7)}" ${st}/><line x1="${f(x + r * 1.35)}" y1="${f(y - r * .7)}" x2="${f(x + r * 1.35)}" y2="${f(y + r * .7)}" ${st}/>`;
   if (MK.includes('arrow')) g += `<path d="M${f(x - r * 1.6)} ${f(y + r * .7)}V${f(y - r * .8)}M${f(x - r * 1.95)} ${f(y - r * .4)}L${f(x - r * 1.6)} ${f(y - r * .85)}L${f(x - r * 1.25)} ${f(y - r * .4)}" ${st} fill="none"/>`;
   void P; return defs + g; }
