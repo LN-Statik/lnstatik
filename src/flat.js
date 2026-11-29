@@ -76,12 +76,13 @@ html body #main .vyw .vycap>i{background:#8a8f97!important}html body #main .vyw 
 html body #main .vyw .vyk .vyst{color:#b4b8bf!important}
 
 /* Výpočty – plochý zoznam, tmavé schémy */
+#main .crsk .xic{width:40px;height:30px}#main .xic .xi1{stroke:var(--ink2)}#main .xic .xi2{stroke:var(--muted)}#main .crow-b:hover .xic .xi1{stroke:var(--ink)}
 html.dark #main .crows{border-top:0!important;gap:2px}
 html.dark #main .crow{background:none!important;border:0!important;border-bottom:1px solid #1a1c1f!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important;outline:none!important}
 html.dark #main .crow-b{background:none!important;border:0!important;border-radius:8px!important;padding:5px 8px!important;box-shadow:none!important;outline:none!important;grid-template-columns:40px minmax(0,1fr) 170px auto!important;gap:14px!important}
 html.dark #main .crow-b:hover,html.dark #main .crow-b:focus-visible{background:rgba(255,255,255,.03)!important}
 html.dark #main .crsk{width:40px!important;height:22px!important;background:none!important;border-radius:0!important;box-shadow:none!important}
-html.dark #main .crsk svg{width:40px!important;height:22px!important;filter:invert(1) hue-rotate(180deg) saturate(.6) brightness(1.15)!important}
+html.dark #main .crsk svg:not(.xic){width:40px!important;height:22px!important;filter:invert(1) hue-rotate(180deg) saturate(.6) brightness(1.15)!important}
 html.dark #main .crt small{display:none!important}
 html.dark #main .crt b{font-size:13.5px!important;font-weight:500!important;color:var(--ink2)!important}
 html.dark #main .crow-b:hover .crt b{color:var(--ink)!important}
