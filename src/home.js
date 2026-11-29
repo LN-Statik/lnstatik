@@ -348,6 +348,7 @@ html:not(.dark) .home .pbl{background:#fff!important;box-shadow:0 0 0 1px #e3e5e
 .home .pbr:has(.pbgo:hover){background:none!important}.home .pbgo{transition:background .12s,box-shadow .12s}.home .pbgo:hover{background:#fff!important;box-shadow:0 0 0 3px rgba(255,255,255,.18)}html:not(.dark) .home .pbgo:hover{background:#000!important;box-shadow:0 0 0 3px rgba(0,0,0,.12)}
 .nw2{border-top:1px solid rgba(255,255,255,.06)}html:not(.dark) .nw2{border-top-color:rgba(0,0,0,.06)}
 .nwtw .nwsh b{display:none}.nwtw .hph .hsm{font-size:11.5px;font-weight:500;color:var(--muted);opacity:.7;font-variant-numeric:tabular-nums;border:1px solid var(--line2);padding:1px 7px;border-radius:9px;line-height:1.4}
+.nwtw .nwtm b{font-size:13px!important;font-weight:500!important;color:#b9bbbf!important}.nwtw .nwtm small{color:#76797e!important;font-size:11.5px!important}.nwtw .nwtm .hav,.nwtw .nwtm .nwav img{width:28px!important;height:28px!important;opacity:.8}.nwtw .nwtm:hover b{color:var(--ink)!important}.nwtw .nwtm:hover .hav{opacity:1}.nwtw .nwown,.nwtw .nwlead{opacity:.75;font-weight:500!important}html:not(.dark) .nwtw .nwtm b{color:#4a4d52!important}
 `;
 document.head.appendChild(css);
 })();
