@@ -76,7 +76,7 @@ async function flush(){if(saving)return saving;
   saving=(async()=>{try{await ready;while(Object.keys(dirty).length)await push();setStatus('Uložené v OneDrive')}
     catch(e){console.error(e);setStatus('Neuložené – skúsim znova');clearTimeout(timer);timer=setTimeout(flush,8000)}
     finally{saving=null}})();return saving}
-function setStatus(t){const s=document.getElementById('status');if(s)s.textContent=t}
+function setStatus(t){const s=document.getElementById('status');if(s){s.textContent=t;s.title=t;s.dataset.s=/chyb|zlyh|offline|nepodar/i.test(t)?'err':/…|\.\.\./.test(t)?'busy':'ok'}}
 async function poll(){if(!loaded||document.hidden||Object.keys(dirty).length||saving)return;
   try{const m=await g(FILE()+'?$select=eTag');if(!m.ok)return;const e=(await m.json()).eTag;if(e!==etag){state=await pull();cacheSave();emit(false)}}catch(e){}}
 setInterval(poll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});

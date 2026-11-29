@@ -103,7 +103,7 @@ window.LNS_UPDATING=function(){const ov=document.getElementById('bootov');if(win
   const u=document.getElementById('lgu');const txt='Updating to the latest version…';
   if(u)u.innerHTML='<i class="spin"></i>'+txt;else{const d=document.createElement('div');d.className='lgu fixed';d.innerHTML='<i class="spin"></i>'+txt;document.body.appendChild(d)}
   setTimeout(()=>location.reload(),900);return true};
-function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs">${m}<span><small>Admin</small><b>LNStatik – Ladislav Nagy</b></span></div>`}
+function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs sigs">${m}<i class="sgd"></i><span><b>LNStatik</b><small>Ladislav Nagy</small></span></div>`}
 const EN={'Heslá sa nezhodujú':'The passwords do not match','Heslo musí mať aspoň 6 znakov a obsahovať malé písmeno, veľké písmeno a číslo':'The password needs at least 6 characters, a lowercase and an uppercase letter and a number','Nesprávne prihlasovacie údaje':'Wrong username or password','Zadaj prihlasovacie heslo':'Enter your password','Príliš veľa pokusov. Skús to o chvíľu.':'Too many attempts. Try again in a moment.'};
 const err=t=>{const e=document.getElementById('lge');if(!e)return;if(e.closest('[data-notr]')){const m=String(t).match(/(\d+) min/);t=EN[t]||(/zablokovaný|nesprávnych pokusov/.test(t)&&m?'Too many failed attempts. Try again in '+m[1]+' min.':/Failed to fetch|NetworkError/.test(t)?'Server not reachable':t)}e.textContent=t};
 SRV.eye=btn=>{const i=btn.parentNode.querySelector('input');const on=i.type==='password';i.type=on?'text':'password';btn.classList.toggle('on',on);btn.setAttribute('aria-label',on?'Hide password':'Show password');btn.title=on?'Hide password':'Show password';i.focus()};
@@ -138,7 +138,7 @@ const WS_T=new Set(['proj','client','tsettings','news','wiki','tahak','objed','v
 const wsOf=(id,d)=>{if(!d)return 'tectum';if(d.ws==='private')return 'private';if(d.kind==='client')return d.ws||'private';return WS_T.has(d.kind)||id==='tsettings'?'tectum':'private'};
 const V={},WS={};let listeners=[],items={},since={},polling=null,loaded=false;
 const emit=()=>{const docs=Object.entries(items).map(([id,d])=>({id,exists:true,data:()=>JSON.parse(JSON.stringify(d))}));listeners.forEach(f=>f({docs,metadata:{fromCache:false}}))};
-function setStatus(t){const s=document.getElementById('status');if(s)s.textContent=t}
+function setStatus(t){const s=document.getElementById('status');if(s){s.textContent=t;s.title=t;s.dataset.s=/chyb|zlyh|offline|nepodar/i.test(t)?'err':/…|\.\.\./.test(t)?'busy':'ok'}}
 async function pull(full){const spaces=AUTH.admin?['tectum','private']:['tectum'];let ch=false;
   for(const ws of spaces){const q=full||!since[ws]?'':'&since='+encodeURIComponent(since[ws]);const r=await apiJ('/items?ws='+ws+q);since[ws]=r.now;
     for(const it of r.items){if(it.deleted){if(items[it.id]){delete items[it.id];ch=true}delete V[it.id];continue}
