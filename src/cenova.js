@@ -116,7 +116,7 @@ function cost(p){const K=(p.q||{}).cost||{},pl=nz(dget(p,'plocha'));const cx=CX[
 
 // ---------- ukladanie bez prekreslenia (aby sa nestrácal kurzor) ----------
 const T={};
-function persist(id){clearTimeout(T[id]);T[id]=setTimeout(()=>{const c=JSON.parse(JSON.stringify(S.items[id]||{}));delete c.id;if(typeof col!=='undefined'&&col)(Q[id]=(Q[id]||Promise.resolve()).then(()=>col.doc(id).set(c))).catch(()=>toast('Uloženie zlyhalo. Skús to znova.'))},500)}
+function persist(id){const D=window.LNS_DIRTY=window.LNS_DIRTY||{};D[id]=JSON.parse(JSON.stringify(S.items[id]||{}));clearTimeout(T[id]);T[id]=setTimeout(()=>{const c=JSON.parse(JSON.stringify(D[id]||S.items[id]||{}));delete c.id;if(typeof col!=='undefined'&&col){const snap=D[id];(Q[id]=(Q[id]||Promise.resolve()).then(()=>col.doc(id).set(c))).then(()=>{if(D[id]===snap)delete D[id]}).catch(()=>{delete D[id];toast('Uloženie zlyhalo. Skús to znova.')})}else delete D[id]},300)}
 function setPath(id,path,val){const o=JSON.parse(JSON.stringify(S.items[id]));o.q=o.q||{};let x=o.q;const P=path.split('.');P.slice(0,-1).forEach(k=>{x[k]=x[k]&&typeof x[k]==='object'?x[k]:{};x=x[k]});x[P[P.length-1]]=val;
   if(path.startsWith('d.'))trackChg(S.items[id],o,path.slice(2),val);
   if(path==='d.miesto')o.place=val;S.items[id]=o;persist(id)}
