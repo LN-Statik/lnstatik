@@ -136,7 +136,7 @@ AUTH.mkdir=async(path)=>{const parts=String(path).split('/').filter(Boolean);let
     if(!r.ok&&r.status!==409)throw new Error('mkdir '+r.status);cur+='/'+nm}
   const it=await g(`/me/drive/root:/${enc(cur)}?$select=id,webUrl,name`);return it.ok?it.json():null};
 AUTH.putFile=async(path,blob,type)=>{const r=await g(`/me/drive/root:/${enc(rel(path))}:/content`,{method:'PUT',headers:{'Content-Type':type||'application/octet-stream'},body:blob});if(!r.ok)throw new Error('put '+r.status);return r.json()};
-AUTH.upload=async(path,file)=>{const pp=`/me/drive/root:/${enc(rel(path))}`;let item;
+AUTH.upload=async(path,file)=>{if(window.shrinkUp)[path,file]=await shrinkUp(path,file);const pp=`/me/drive/root:/${enc(rel(path))}`;let item;
   if(file.size<=4*1024*1024){const r=await g(pp+':/content?@microsoft.graph.conflictBehavior=rename',{method:'PUT',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});if(!r.ok)throw new Error('upload '+r.status);return r.json()}
   const s=await g(pp+':/createUploadSession',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'rename'}})});if(!s.ok)throw new Error('session '+s.status);const {uploadUrl}=await s.json();
   const CH=10*327680;for(let o=0;o<file.size;o+=CH){const part=file.slice(o,o+CH);const r=await fetch(uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${o+part.size-1}/${file.size}`},body:part});if(!r.ok)throw new Error('upload '+r.status);if(r.status===200||r.status===201)item=await r.json()}
