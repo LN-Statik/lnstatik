@@ -59,7 +59,14 @@ const ic=(k,c)=>`<svg class="vyi ${c||''}" viewBox="0 0 24 24" aria-hidden="true
 const autoN=()=>innerWidth>=1240?3:innerWidth>=820?2:1;
 const nW=()=>{const a=autoN();return S.vyN?Math.min(S.vyN,a):a};
 let LASTN=autoN();
-addEventListener('resize',()=>{const n=autoN();if(n!==LASTN){LASTN=n;if(S.view==='vyroba')render()}});
+addEventListener('resize',()=>{const n=autoN();if(n!==LASTN){LASTN=n;if(S.view==='vyroba')render()}else vyFit()});
+function vyFit(){const w=document.querySelector('#main .vyw');if(!w)return;const pj=w.closest('.pj.vy');
+  w.style.height='';const top=w.getBoundingClientRect().top;let below=0;let el=w.closest('.vyprint').nextElementSibling;
+  while(el){if(!el.classList.contains('vymo'))below+=el.offsetHeight+14;el=el.nextElementSibling}
+  const mb=parseFloat(getComputedStyle(document.getElementById('main')).paddingBottom)||0;
+  w.style.height=Math.max(innerWidth<700?420:320,innerHeight-top-below-Math.min(mb,24)-6)+'px';
+  const d=w.querySelector('.vyd');const rh=d?d.offsetHeight:200;w.classList.toggle('vyd1',rh<150);w.classList.toggle('vyd2',rh<104);w.classList.toggle('vyd3',rh<70)}
+(function obs(){const m=document.getElementById('main');if(!m)return setTimeout(obs,200);new MutationObserver(()=>{if(S.view==='vyroba')requestAnimationFrame(vyFit)}).observe(m,{childList:true})})();
 
 // ---------- stav projektu: odsúhlasenie a platba (číta sa z fáz a výstupov projektu) ----------
 function pStat(p){if(!p||!U().phasesOf)return {appr:null,paid:null};const P=U().phasesOf(p)||[];const ci=Math.max(0,P.findIndex(x=>x.id===p.phase));const D=p.done||{};
@@ -127,14 +134,15 @@ function board(){const n=nW(),W0=S.vyW,T=todayI(),C=cards(),E=evs();
 function backlog(){const L=cards().filter(c=>!c.date).sort((a,b)=>String(a.month||'9999').localeCompare(String(b.month||'9999'))||String(a.title).localeCompare(String(b.title),'sk'));
   const g={};L.forEach(c=>{const k=c.month||'';(g[k]=g[k]||[]).push(c)});
   const mlab=k=>{if(!k)return 'Bez termínu';const [y,m]=k.split('-');return `${MN[+m-1]} ${y}`};
-  return `<section class="vybl" ${canE()?`ondragover="VY.dov(event,this)" ondragleave="this.classList.remove('ov')" ondrop="VY.drop(event,'')"`:''}>
-    <div class="vysh"><h2>${ic('box')}Zásobník <small>${L.length?L.length+' bez dňa expedície':''}</small></h2><span class="vysp"></span>${canE()?`<button class="btn sm" onclick="VY.add('')">${ic('plus')}Do zásobníka</button>`:''}</div>
-    ${L.length?`<div class="vybg">${Object.keys(g).map(k=>`<div class="vybm"><div class="vybmh">${esc(mlab(k))}<small>${g[k].length}</small></div><div class="vybc">${g[k].map(card).join('')}</div></div>`).join('')}</div>`:`<p class="vyem">${canE()?'Sem pretiahni položku, ktorá ešte nemá deň expedície.':'Žiadne položky bez dňa expedície.'}</p>`}
+  return `<section class="vybl vybar" ${canE()?`ondragover="VY.dov(event,this)" ondragleave="this.classList.remove('ov')" ondrop="VY.drop(event,'')"`:''}>
+    <div class="vybt">${ic('box')}<b>Zásobník</b>${L.length?`<small>${L.length}</small>`:''}</div>
+    <div class="vybs">${L.length?Object.keys(g).map(k=>`<span class="vybml">${esc(mlab(k))}</span>${g[k].map(card).join('')}`).join(''):`<span class="vyem">${canE()?'Sem pretiahni položku, ktorá ešte nemá deň expedície.':'Žiadne položky bez dňa expedície.'}</span>`}</div>
+    ${canE()?`<button class="btn sm" onclick="VY.add('')">${ic('plus')}Do zásobníka</button>`:''}
   </section>`}
 
 // ---------- detail ----------
 function detail(){const v0=S.vySel&&S.items[S.vySel];
-  if(!v0||v0.kind!=='vyr')return `<section class="vydt vyhint">${ic('truck')}<span>Klikni na položku na tabuli – tu sa zobrazia údaje projektu a podklady z výroby.</span></section>`;
+  if(!v0||v0.kind!=='vyr')return '';
   const v={...v0,id:S.vySel},p=v.pid&&S.items[v.pid]?{...S.items[v.pid],id:v.pid}:null;
   const cell=(l,x)=>`<div class="pdc"><span>${l}</span><b>${x||'<i class="pvdim">—</i>'}</b></div>`;
   const d=v.date?`${DS[(dOf(v.date).getDay()+6)%7]||''} ${fd(v.date)} <small class="vysm">· ${weekNo(v.date)}. týž.</small>`:(v.month?`Zásobník · ${MN[+v.month.slice(5)-1]} ${v.month.slice(0,4)}`:'Zásobník');
@@ -189,7 +197,7 @@ async function upload(pid,files){const p=S.items[pid];if(!p||!files||!files.leng
 // ---------- akcie ----------
 let DRAG=null;
 const VY=window.VY={
-  sel(id){if(S.vySel!==id){S.vyDir='';}S.vySel=id||'';S.vySelP=id&&S.items[id]?S.items[id].pid:'';render();if(id)setTimeout(()=>{const d=document.getElementById('vyDet');if(d){const r=d.getBoundingClientRect();if(r.top>innerHeight-120||r.top<0)d.scrollIntoView({behavior:'smooth',block:'start'})}},30)},
+  sel(id){if(S.vySel!==id){S.vyDir='';}S.vySel=id||'';S.vySelP=id&&S.items[id]?S.items[id].pid:'';render()},
   nav(k){S.vyW=k===0?monday(todayI()):addD(S.vyW,7*k);render()},
   goto(v){if(v){S.vyW=monday(v);render()}},
   ds(e,id){DRAG=id;const el=e.target&&e.target.closest&&e.target.closest('.vyk');if(el)setTimeout(()=>el.classList.add('drg'),0);e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',id)}catch(_){ }document.body.classList.add('vydrag')},
@@ -265,14 +273,12 @@ window.vVyroba=function(){if(!S.vyW)S.vyW=monday(todayI());
         <label class="btn sm pjic vycal" title="Prejsť na dátum">${ic('cal')}<input type="date" onchange="VY.goto(this.value)"></label></div>
       ${canE()?`<button class="btn sm" onclick="VY.evAdd()">${ic('ev')}Udalosť</button><button class="btn sm p" onclick="VY.add('')">${ic('plus')}Položka</button>`:''}
       <button class="btn sm pjic" title="Vytlačiť tabuľu" onclick="VY.print()">${ic('prn')}</button>${!auth()||AUTH.admin?`<button class="btn sm pjic" title="Doprava, tímy a kapacita" onclick="VY.crews()">${ic('set')}</button>`:''}</div>
-    <div class="vytb"><div><span>Na tabuli</span><b>${inR.length}</b></div><div><span>Plocha spolu</span><b>${fmtN(inR.reduce((s,c)=>s+num(c.area),0))} m²</b></div><div><span>Laty spolu</span><b>${fmtN(inR.reduce((s,c)=>s+num(c.laths),0))} m</b></div><div><span>Expedované</span><b>${inR.filter(c=>c.done).length} / ${inR.length}</b><i class="vypb"><i style="width:${pct}%"></i></i></div>${late?`<button class="bad" title="Prejsť na najstaršiu meškajúcu položku" onclick="S.vyW=monday('${lateF.date}');VY.sel('${lateF.id}')"><span>Meškajú</span><b>${late}</b></button>`:'<div><span>Meškajú</span><b>0</b></div>'}<div><span>Udalosti</span><b>${evL}</b></div></div>
     <div class="vyfb">${autoN()>1?`<div class="vyseg" role="group" aria-label="Počet týždňov">${[1,2,3].filter(k=>k<=autoN()).map(k=>`<button class="${nW()===k?'on':''}" onclick="VY.setN(${k})">${k} ${k===1?'týždeň':'týždne'}</button>`).join('')}</div>`:''}
 <label class="vyq">${ic('srch')}<input type="search" placeholder="Hľadať na tabuli…" value="${esc(S.vyQ||'')}" oninput="VY.q(this.value)"></label>
-      ${crL.length?`<div class="vycf"><button class="${!S.vyCrew?'on':''}" onclick="VY.crew('')">Všetky tímy</button>${crL.map(c=>`<button class="${S.vyCrew===c.n?'on':''}" style="--cc:${c.c}" onclick="VY.crew('${jsq(esc(c.n))}')" data-notr><i></i>${esc(c.n)}</button>`).join('')}</div>`:''}</div>
+      ${crL.length?`<div class="vycf"><button class="${!S.vyCrew?'on':''}" onclick="VY.crew('')">Všetky tímy</button>${crL.map(c=>`<button class="${S.vyCrew===c.n?'on':''}" style="--cc:${c.c}" onclick="VY.crew('${jsq(esc(c.n))}')" data-notr><i></i>${esc(c.n)}</button>`).join('')}</div>`:''}<div class="vylg">${TAGS.map(t=>`<span><i class="vyt" style="background:${t[2]};color:${t[3]}">${t[1]}</i></span>`).join('')}${ET.filter(t=>t[0]!=='ine').map(t=>`<span><i class="vyed" style="--ec:${t[2]}"></i>${t[1]}</span>`).join('')}</div></div>
     <div class="vyw">${board()}</div></div>
-    <div class="vylg">${TAGS.map(t=>`<span><i class="vyt" style="background:${t[2]};color:${t[3]}">${t[1]}</i></span>`).join('')}<span class="vysp"></span>${ET.filter(t=>t[0]!=='ine').map(t=>`<span><i class="vyed" style="--ec:${t[2]}"></i>${t[1]}</span>`).join('')}${canE()?'<span class="dim vykh">Ťahaj myšou · ←/→ posunie zvolenú o deň, Shift o týždeň · D expedované</span>':''}</div>
-    ${detail()}
     ${backlog()}
+    ${(()=>{const d=detail();return d?`<div class="vymo" onclick="if(event.target===this)VY.sel('')">${d}</div>`:''})()}
   </div>`};
 
 // ---------- štýly ----------
@@ -363,11 +369,45 @@ const css=document.createElement('style');css.textContent=`
 @page{size:A4 landscape;margin:10mm}
 @media print{html.vypr body *{visibility:hidden!important}html.vypr .vyprint,html.vypr .vyprint *{visibility:visible!important}
   html.vypr .vyprint{position:absolute;left:0;top:0;width:100%;--surface:#fff;--line:#bbb;--line2:#ddd;--ink:#000;--ink2:#222;--muted:#555;--hover:#eee;background:#fff;color:#000}
-  html.vypr .vyprint .btn,html.vypr .vyfb,html.vypr .vyadd,html.vypr .vyempty{display:none!important}html.vypr .vyk{box-shadow:none;break-inside:avoid}html.vypr .vyk.dim{opacity:1;filter:none}
+  html.vypr .vymo,html.vypr .vybar,html.vypr .vyprint .btn,html.vypr .vyfb,html.vypr .vyadd,html.vypr .vyempty{display:none!important}html.vypr .vyk{box-shadow:none;break-inside:avoid}html.vypr .vyk.dim{opacity:1;filter:none}
   html.vypr body{background:#fff!important}html.vypr .vyw{border-color:#999}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(max-width:1100px){.vytb{grid-template-columns:repeat(3,minmax(0,1fr))}.vytb>*:nth-child(4){border-left:0}.vytb>*:nth-child(n+4){border-top:1px solid var(--line2)}.vydt .pdtb{grid-template-columns:repeat(3,minmax(0,1fr))}.vydcols{grid-template-columns:1fr}}
 @media(max-width:819px){.vycf{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding-bottom:2px}.vycf::-webkit-scrollbar{display:none}.vyq{flex:1;width:auto}.vyg{grid-template-rows:auto repeat(5,minmax(70px,auto))}.vyd .vydh{position:static;order:-1}.vyd .vydh>span{display:inline;font-weight:600;color:var(--ink2)}.vyadd{opacity:1}
   .vytb{grid-template-columns:repeat(2,minmax(0,1fr))}.vytb>*:nth-child(n){border-left:1px solid var(--line2);border-top:1px solid var(--line2)}.vytb>*:nth-child(odd){border-left:0}.vytb>*:nth-child(-n+2){border-top:0}
   .vydt .pdtb{grid-template-columns:1fr 1fr}.vyhd .vysp{display:none}.vyhd>div:first-child{flex:1 1 100%}.vyform .vyf2{grid-template-columns:1fr}}
+
+/* plná tabuľa + zásobník v jednom riadku + detail ako tabuľa */
+html body main#main:has(.pj.vy){max-width:none!important;padding-bottom:18px!important}
+html body #main .pj.vy{gap:12px}html body #main .vyprint{gap:12px}
+html body #main .vyw{display:flex!important;flex-direction:column;min-height:0;box-sizing:border-box}
+html body #main .vyw>.vyg{flex:1;min-height:0;grid-template-rows:auto repeat(5,minmax(0,1fr))!important}
+html body #main .vyw .vyd{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
+html body #main .vyfb .vylg{margin-left:auto;font-size:11.5px;gap:6px 12px}
+html body #main .vyw .vyd>.vyk{flex-shrink:0}
+html body #main .vyw.vyd1 .vyd .vyk5{display:none!important}
+html body #main .vyw.vyd2 .vyd :is(.vyk3,.vyk4){display:none!important}html body #main .vyw.vyd2 .vyd{gap:5px!important;padding:6px 7px!important}html body #main .vyw.vyd2 .vyd .vyk{padding:6px 9px 6px 10px!important}
+html body #main .vyw.vyd3 .vyd .vyk2{display:none!important}html body #main .vyw.vyd3 .vyd .vysum{display:none}
+@media(max-width:1599px){html body #main .vyfb .vylg{display:none}}
+html body #main .vymo .pdtb{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media(max-width:900px){html body #main .vymo .pdtb{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+html body #main .vymo .pdc b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+html body #main .vybs .vyk{padding:5px 9px 5px 10px!important;font-size:12px!important}html body #main .vybs .vyk :is(.vyk3,.vyk4,.vyk5){display:none!important}
+html body #main .vyhd{row-gap:4px}
+html body #main .vybar{display:flex!important;align-items:center;gap:12px;padding:7px 8px 7px 14px!important;min-height:46px;box-sizing:border-box}
+.vybt{display:flex;align-items:center;gap:7px;flex:none;font-size:13.5px}.vybt b{font-weight:600}.vybt small{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:9px;padding:0 6px;line-height:16px}.vybt .vyi{color:var(--muted)}
+.vybs{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:thin;padding:2px 0}
+.vybs .vyk{flex:0 0 220px;margin:0}.vybml{flex:none;font-size:11.5px;color:var(--muted);padding:0 2px 0 6px}.vybml::first-letter{text-transform:uppercase}.vybml:first-child{padding-left:0}
+.vybs .vyem{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vymo{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:4vh 3vw;background:rgba(6,7,9,.62);backdrop-filter:blur(3px);animation:vymoIn .16s ease-out}
+@keyframes vymoIn{from{opacity:0}to{opacity:1}}
+html body #main .vymo .vydt{width:min(1120px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:22px 26px 24px!important;gap:16px;border:12px solid #1b1c1f!important;border-bottom-width:22px!important;border-radius:16px!important;background:#121316!important;box-shadow:0 30px 80px rgba(0,0,0,.6)!important;animation:vydtIn .2s ease-out}
+@keyframes vydtIn{from{transform:translateY(8px) scale(.99);opacity:.4}to{transform:none;opacity:1}}
+html body #main .vymo .vydt1 h2{font-family:LNMarker,'Segoe Print',cursive;font-size:30px;font-weight:600;color:#f1f2f4;line-height:1.1}
+html body #main .vymo .vydno{color:#c9a96a;letter-spacing:.02em}
+html body #main .vymo .vyx{font-size:24px;width:34px;height:34px;border-radius:9px;color:#9aa0a8}
+html body #main .vymo .vyx:hover{background:rgba(255,255,255,.06);color:#fff}
+html body #main .vymo .pdtb{border-color:rgba(255,255,255,.06)!important;background:transparent!important}
+@media(prefers-reduced-motion:reduce){.vymo,.vymo .vydt{animation:none!important}}
+@media(max-width:700px){.vymo{padding:0}html body #main .vymo .vydt{border-width:0!important;border-radius:0!important;height:100%;padding:18px 16px!important}.vybs .vyk{flex-basis:180px}}
 `;document.head.appendChild(css);
 })();
