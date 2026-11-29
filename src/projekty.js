@@ -144,7 +144,7 @@ const sh=(k,n,F)=>`<button class="pvhs ${sortK(F)===k?'on':''}" onclick="PJ.srt(
 function vList(){
   const q=(S.pQ||'').toLowerCase().trim(),Fl=S.pFl=S.pFl||{typ:'',st:'all',ph:'',tpl:'',rep:'',yr:'',mk:'',ob:'',due:'',sort:'no'};
   Fl.due='';
-  const all=projs().filter(p=>!(window.AUTH&&AUTH.srv&&AUTH.admin)||((p.ws==='private')===(S.pWs==='private')));
+  const all=projs().filter(p=>!(window.AUTH&&AUTH.srv&&AUTH.admin)||p.ws!=='private');
   const yr=p=>String(p.created||'').slice(0,4)||('20'+String(p.no||'').slice(0,2));
   const okSt=p=>!Fl.st||Fl.st==='all'||(Fl.st==='act'?stateOf(p).act:Fl.st==='done'?!stateOf(p).act:inGrp(p,Fl.st,Fl.sub));
   const shown=all.filter(p=>(!Fl.typ||(Fl.typ==='cp')===isCP(p))&&okSt(p)&&(!Fl.ph||p.phase===Fl.ph||(Fl.ph.startsWith('cp:')&&isCP(p)&&p.status===Fl.ph.slice(3)))&&(!Fl.rep||(p.rep||{}).name===Fl.rep)&&(!Fl.pr||(Fl.pr==='-'?!desOf(p).length:desOf(p).includes(Fl.pr)))&&(!Fl.yr||yr(p)===Fl.yr)&&(!Fl.mk||mkOf(p)===Fl.mk)&&(!Fl.due||dueOf(p)===Fl.due||(Fl.due==='soon'&&dueOf(p)==='over'&&false))&&(!Fl.ob||(Fl.ob==='*'?!!(findObj(p.client)||{}).st:nkey(p.client)===Fl.ob)))
@@ -165,7 +165,7 @@ function vList(){
   <header class="pvh"><div class="pvt"><h1>Projekty</h1><span class="pvc">${shown.length===all.length?all.length:shown.length+' z '+all.length}</span></div>
    <div class="pva"><label class="pvq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="pjq" type="search" placeholder="Hľadať číslo, názov, klienta…" value="${esc(S.pQ||'')}" oninput="S.pQ=this.value;const c=this.selectionStart;render();const i=document.getElementById('pjq');i.focus();i.setSelectionRange(c,c)"></label><button class="pvfbtn${S.pfOpen?' on':''}" onclick="S.pfOpen=!S.pfOpen;render()"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtre${nF?`<em>${nF}</em>`:''}</button>
     <span class="pvbtns">${window.AUTH&&AUTH.admin&&AUTH.srv?`<button class="btn" onclick="PJ.importDlg()" title="Načítať projekty 2025 z OneDrive">Import 2025</button>`:''}<button class="btn" onclick="PJ.objOpen()">Objednávatelia</button>${can('cp.create')?`<button class="btn" onclick="PJ.newDlg('cp')">Nová CP</button>`:''}${can('zk.create')?`<button class="btn p" onclick="PJ.newDlg('zk')">Nový projekt</button>`:''}</span></div></header>
-  ${ws?`<nav class="pvws"><button class="${S.pWs!=='private'?'on':''}" onclick="S.pWs='';render()">Firemné projekty</button><button class="${S.pWs==='private'?'on':''}" onclick="S.pWs='private';render()">Moje projekty <small>len pre teba</small></button></nav>`:''}
+  <div class="pvqt">${[['','Všetko'],['cp','CP'],['zk','Projekty']].map(([v,n])=>`<button class="${Fl.typ===v?'on':''}" onclick="S.pFl.typ='${v}';render()">${n}</button>`).join('')}</div>
   ${tilesHtml(all,Fl,'PJ.pick')}
   <div class="pvf${S.pfOpen?' open':''}"><div class="pvtype">${[['','Všetko'],['cp','CP'],['zk','Projekty']].map(([v,n])=>`<button class="${Fl.typ===v?'on':''}" onclick="S.pFl.typ='${v}';render()">${n}</button>`).join('')}</div><i class="pvfs"></i>
    ${sel('ph','Fáza','phase',`${opt('','Všetky',Fl.ph)}<optgroup label="Cenové ponuky">${ST_CP.map(([k,n])=>opt('cp:'+k,n,Fl.ph)).join('')}</optgroup><optgroup label="Projekty">${phs.map(ph=>opt(ph.id,ph.n,Fl.ph)).join('')}</optgroup>`,Fl.ph)}
@@ -696,7 +696,7 @@ const css=document.createElement('style');css.textContent=`
 .pvtabs button{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;padding:9px 12px 11px;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
 .pvtabs button:hover{color:var(--ink)}.pvtabs button.on{color:var(--ink);font-weight:600;border-color:var(--ink)}
 .pvtabs i{width:7px;height:7px;border-radius:50%;flex:none}.pvtabs sup{font-size:11px;color:var(--muted);font-weight:500;top:0;font-variant-numeric:tabular-nums}
-.pvtype{display:flex;gap:2px;padding-bottom:7px}.pvtype button{all:unset;cursor:pointer;font-size:13px;color:var(--muted);padding:5px 10px;border-radius:7px}.pvtype button:hover{color:var(--ink)}.pvtype button.on{color:var(--ink);background:var(--line2);font-weight:600}
+.pvqt{display:none}@media(max-width:760px){.pvqt{display:flex;margin:10px 0 4px;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}.pvqt button{all:unset;flex:1;text-align:center;cursor:pointer;padding:8px 0;font-size:14px;color:var(--muted);border-radius:7px}.pvqt button.on{background:var(--line2);color:var(--ink);font-weight:650}.pvf .pvtype{display:none!important}}.pvtype{display:flex;gap:2px;padding-bottom:7px}.pvtype button{all:unset;cursor:pointer;font-size:13px;color:var(--muted);padding:5px 10px;border-radius:7px}.pvtype button:hover{color:var(--ink)}.pvtype button.on{color:var(--ink);background:var(--line2);font-weight:600}
 .pvf{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:-4px}
 .pvs{position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 26px 0 10px;border-radius:8px;cursor:pointer;color:var(--ink2);font-size:13px;white-space:nowrap}
 .pvs:hover{background:var(--hover)}.pvs .lni{width:14px;height:14px}.pvsl{color:var(--muted)}
