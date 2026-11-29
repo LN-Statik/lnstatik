@@ -25,7 +25,7 @@ html.dark #main .tag.ok{background:rgba(79,181,127,.1)!important}
 @font-face{font-family:LNMarker;src:url(vendor/fonts/caveat-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+1E00-1EFF;font-weight:600;font-display:swap}
 @font-face{font-family:LNMarker;src:url(vendor/fonts/caveat-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
 html body #main .vyw{position:relative!important;margin:4px 0 8px!important;border:14px solid #1b1c1f!important;border-bottom-width:34px!important;border-radius:16px!important;overflow:visible!important;color:#d9dbdf;
- background:radial-gradient(120% 90% at 20% 0%,rgba(120,150,200,.05),transparent 60%),radial-gradient(rgba(255,255,255,.045) 1px,transparent 1.2px) 0 0/22px 22px,#0d0f12!important;
+ background:radial-gradient(120% 90% at 20% 0%,rgba(120,150,200,.05),transparent 60%),#0e1013!important;
  box-shadow:inset 0 0 0 1px rgba(255,255,255,.04),inset 0 0 60px rgba(0,0,0,.5),0 0 0 1px #2a2c30,0 0 0 2px #0a0b0c,0 24px 48px rgba(0,0,0,.6)!important}
 html body #main .vyw::before{content:"";position:absolute;top:-9px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#2c3036;box-shadow:inset 0 0 1px #5a6070}
 html body #main .vyw::after{content:"";position:absolute;left:0;right:0;bottom:-28px;height:22px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22300%22%20height%3D%2222%22%20viewBox%3D%220%200%20300%2022%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%235f646c%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%2016l7-7%203%203-7%207h-3z%22/%3E%3Cpath%20d%3D%22M20%2010l3%203%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2252%22%20cy%3D%2211%22%20r%3D%225%22%20fill%3D%22%237fb2ff%22/%3E%3Ccircle%20cx%3D%2270%22%20cy%3D%2211%22%20r%3D%225%22%20fill%3D%22%23ff8a7a%22/%3E%3Ccircle%20cx%3D%2288%22%20cy%3D%2211%22%20r%3D%225%22%20fill%3D%22%237ed29a%22/%3E%3Ccircle%20cx%3D%22106%22%20cy%3D%2211%22%20r%3D%225%22%20fill%3D%22%23f2d38a%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%235f646c%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M130%2015l6-8h8l-6%208z%22/%3E%3Cpath%20d%3D%22M128%2017h14%22/%3E%3Cpath%20d%3D%22M160%206v10M155%2011h10%22/%3E%3Ccircle%20cx%3D%22185%22%20cy%3D%2211%22%20r%3D%224.5%22/%3E%3Cpath%20d%3D%22M188.5%2014.5l3%203%22/%3E%3C/g%3E%3Ctext%20x%3D%22292%22%20y%3D%2215%22%20text-anchor%3D%22end%22%20font-family%3D%22Inter%2CArial%22%20font-size%3D%229%22%20letter-spacing%3D%222%22%20fill%3D%22%234a4e55%22%3ETECTUM%20BOARD%3C/text%3E%3C/svg%3E") center/auto 22px no-repeat;pointer-events:none}
@@ -34,24 +34,24 @@ html body #main .vyw :is(.vyhc,.vywh){background:rgba(255,255,255,.015)!importan
 html body #main .vyw .vywh{border-bottom:1.5px solid rgba(127,178,255,.32)!important}
 html body #main .vyw .vywh b{font-family:LNMarker,'Segoe Print',cursive;font-size:23px;font-weight:600;color:#8fbcff;text-shadow:0 0 10px rgba(127,178,255,.25)}
 html body #main .vyw .vywh.cur b{color:#ff9a8a;text-shadow:0 0 10px rgba(255,138,122,.25)}
-html body #main .vyw .vywh span{color:#7b8089;font-family:LNMarker,cursive;font-size:17px}
-html body #main .vyw .vywh em{color:#86d6a2;font-family:LNMarker,cursive;font-size:17px;font-style:normal}
-html body #main .vyw .vydl{border-color:rgba(127,178,255,.08)!important}
+html body #main .vyw .vywh span{color:#a3a8b0;font-size:13px}
+html body #main .vyw .vywh em{color:#86d6a2;font-size:13px;font-weight:600;font-style:normal}
+html body #main .vyw .vydl{border-color:rgba(255,255,255,.075)!important;background:rgba(255,255,255,.015)}
 html body #main .vyw .vydl b{font-family:LNMarker,cursive;font-size:22px;font-weight:600;color:#ff9a8a}
 html body #main .vyw .vydl.td b{text-decoration:underline wavy rgba(255,154,138,.55);text-underline-offset:4px}
-html body #main .vyw .vyd{border-color:rgba(127,178,255,.08)!important;background:transparent!important}
-html body #main .vyw .vyd.td{background:rgba(242,211,138,.04)!important;box-shadow:inset 0 0 0 1px rgba(242,211,138,.12)}
-html body #main .vyw .vyd.past{opacity:.55}
+html body #main .vyw .vyd{border-color:rgba(255,255,255,.075)!important;background:transparent!important;padding:9px 8px!important;gap:8px!important}
+html body #main .vyw .vyd.td{background:rgba(242,211,138,.06)!important;box-shadow:inset 0 0 0 1.5px rgba(242,211,138,.35)}
+html body #main .vyw .vyd.past{opacity:.72}
 html body #main .vyw .vyd.ov{background:rgba(127,178,255,.07)!important}
 html body #main .vyw .vydh span{color:#6c717a}
 html body #main .vyw .vyadd{color:#8fbcff}
-html body #main .vyw .vyln{border-color:rgba(127,178,255,.1)!important}
+html body #main .vyw .vyln{border-color:rgba(255,255,255,.06)!important}
 html body #main .vyw .vyk{background:linear-gradient(180deg,#1d2025,#17191d)!important;color:#e7e8ea!important;border:1px solid rgba(255,255,255,.05)!important;border-left:3px solid var(--cc)!important;border-radius:8px!important;box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.3)!important;transform:none}
 html body #main .vyw .vyk:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.55),0 0 0 1px color-mix(in srgb,var(--cc) 45%,transparent)!important}
-html body #main .vyw .vyk::before{content:"";position:absolute;top:8px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--cc);box-shadow:0 0 8px var(--cc);opacity:.85}
-html body #main .vyw .vyk:has(.vylate)::before{display:none}
-html body #main .vyw .vyk :is(small,.vysm,span:not(.vyt):not(.vyst)){color:#8f949c}
-html body #main .vyw .vyst{border-color:rgba(255,255,255,.1)!important;color:#9a9fa7!important;background:transparent!important}
+html body #main .vyw .vyk{font-size:13px!important;line-height:1.38!important;padding:8px 10px 8px 11px!important}
+html body #main .vyw .vyk b,html body #main .vyw .vyk strong{font-size:14px;font-weight:650;color:#f4f5f6}
+html body #main .vyw .vyk :is(small,.vysm,span:not(.vyt):not(.vyst)){color:#b4b8bf}
+html body #main .vyw .vyst{border-color:rgba(255,255,255,.14)!important;color:#c3c7cd!important;background:transparent!important}
 html body #main .vyw .vysum{font-family:LNMarker,cursive;font-size:17px;color:#86d6a2;text-align:right}
 html body #main .vyw .vyev{background:color-mix(in srgb,var(--ec) 18%,#0d0f12)!important;border:1px solid color-mix(in srgb,var(--ec) 45%,transparent)!important;border-radius:6px!important}
 html body #main .vyw .vyev span{color:color-mix(in srgb,var(--ec) 70%,#fff)!important;font-weight:600}
