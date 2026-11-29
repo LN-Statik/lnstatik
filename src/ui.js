@@ -46,6 +46,7 @@ function mobile(){if(document.getElementById('mbar'))return;
   document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('aside button');if(t&&!t.classList.contains('admTg')&&document.body.classList.contains('navopen'))setTimeout(close,60)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
 const mcss=document.createElement('style');mcss.textContent=`
+@media (pointer:coarse),(max-width:1199px){html .btn{min-height:44px}html .btn.sm{min-height:38px}html aside nav button{min-height:46px}.pvr{min-height:56px}.pvqt button{padding:11px 0!important}}
 /* nenápadné poradové čísla v zoznamoch (projekty, CP, sklad, databáza, objednávatelia, vylepšenia) */
 *:has(> :is(.pvr,.sk-row,.obr,.zlr)){counter-reset:lnrow}
 :is(.pvr,.sk-row,.obr,.zlr):not(.pvhd){position:relative;counter-increment:lnrow}
