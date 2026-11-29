@@ -563,6 +563,17 @@ async function vazRoute(req, env, url, u, body) {
     if (b.id) { const r = rs.find(x => x.id === b.id); if (!r) fail(404, 'Verzia sa nenašla'); return json({ ok: true, data: JSON.parse(r.data) }); }
     return json({ ok: true, list: rs.map(r => { const d = JSON.parse(r.data); return { id: r.id, at: d.at || r.updated_at, by: d.by || r.updated_by, n: (d.list || []).length }; }) });
   }
+  // uložená kópia modelu strechy (JSON, gzip) v priečinku zákazky: 05_Statika/Tectum/model.json.gz + história
+  if (op === 'model_get' || op === 'model_put') {
+    const dir = cleanPath(b.dir); if (!dir) fail(400, 'chýba priečinok zákazky'); const base = dir + '/05_Statika/Tectum';
+    if (!wide) await fsAllowed(env, u, dir, op === 'model_put');
+    if (op === 'model_get') { const r = await graph(env, `${me}/root:/${full(base + '/model.json.gz')}:/content`); if (r.status === 404) return json({ ok: true, none: true }); if (!r.ok) fail(502, 'Kópiu modelu sa nepodarilo načítať');
+      return new Response(r.body, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } }); }
+    if (!wide) fail(403, 'Na uloženie modelu nemáš oprávnenie');
+    const bin = Uint8Array.from(atob(String(b.data || '')), c => c.charCodeAt(0)); if (bin.length < 20 || bin.length > 30 * 1024 * 1024) fail(400, 'Neplatná kópia modelu');
+    const put = async name => { const r = await graph(env, `${me}/root:/${full(base + '/' + name)}:/content`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bin }); if (!r.ok) fail(502, 'Kópiu modelu sa nepodarilo uložiť (' + r.status + ')'); };
+    await put('model.json.gz'); await put('historia/model-' + iso().replace(/[:.]/g, '-') + '.json.gz'); return json({ ok: true });
+  }
   if (op === 'file') {
     const path = cleanPath(b.p); if (!VEXT.test(path)) fail(400, 'Nepodporovaný súbor');
     if (!wide) await fsAllowed(env, u, path, false);

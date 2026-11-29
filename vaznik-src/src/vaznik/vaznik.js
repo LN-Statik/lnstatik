@@ -17,6 +17,7 @@ import {BR_KINDS, braceKind, braceAxes} from './zavetrenie.js';
 import {SPS, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView} from './spui.js';
 import {lib as pdfLib} from '../podklady/pdfimport.js';
 import {call} from '../tectum/api.js';
+import {SNAP_V, fpOf, fpSame, summary, diff, pack, unpack} from './kopia.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fmL = v => typeof v === 'string' ? v.split('/').map(x => fm(+x)).join(' / ') : fm(v);
@@ -52,23 +53,47 @@ function pickFiles(F, zk) {
     mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f)))};
 }
 
-export async function vzkLoad(zk) {
+// priebeh načítania – kroky s vlastným stavom (čaká / beží / hotovo / preskočené / chyba) a celkové percentá
+const STEPS = [['find', 'Hľadám zákazku v OneDrive'], ['copy', 'Uložená kópia modelu'], ['pmr', 'Pamir (.pmr) – tvar a rozmiestnenie'], ['mxf', 'MXF – presné tvary prútov'], ['vv', 'Výrobný výkres – dĺžky a počty'], ['tl', 'TrussList – počty kusov'], ['build', 'Stavba modelu a kontrola'], ['sp', 'Spoje zákazky'], ['save', 'Ukladám kópiu modelu']];
+function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '', f: 0})); VZ.t0 = Date.now(); }
+function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
+function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
+function progHtml() { const S = VZ.steps || [], p = pct(), ic = {wait: '<i class="w"></i>', run: '<i class="r"></i>', ok: '<i class="o">✓</i>', skip: '<i class="s">–</i>', err: '<i class="e">!</i>'};
+  return `<div class="vzk-prog"><div class="vzk-pgh"><b>Načítavam zákazku ${esc(VZ.zk)}</b><span>${p} %</span></div><div class="vzk-pgb"><i style="width:${p}%"></i></div>
+    <ul>${S.map(s => `<li class="${s.st}">${ic[s.st]}<span>${esc(s.n)}</span><small>${esc(s.t || '')}</small></li>`).join('')}</ul></div>`; }
+function prog() { const el = HOST && HOST.querySelector('.vzk-prog'); if (el) el.outerHTML = progHtml(); }
+export async function vzkLoad(zk, force) {
   zk = String(zk || '').replace(/\s+/g, '').toUpperCase(); if (!zk || VZ.busy) return;
-  Object.assign(VZ, {zk, busy: true, err: '', msg: 'Hľadám zákazku ' + zk + '…', R: null, sel: null, find: null, used: {}}); LSset('lnsm_vzk', zk); draw();
+  Object.assign(VZ, {zk, busy: true, err: '', msg: '', R: null, sel: null, find: null, used: {}, diff: null, fromCopy: false, snapAt: ''}); stepsInit(); LSset('lnsm_vzk', zk); draw();
   try {
-    const F = await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
+    step('find', 'run'); const F = await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
     const U = pickFiles(F, zk); VZ.find = F; VZ.used = U; if (!U.pmr) throw new Error('V priečinku ' + F.name + ' sa nenašiel projekt Pamiru (.pmr v 05_Statika).');
-    VZ.msg = 'Čítam ' + U.pmr.rel + '…'; draw();
-    const pmr = compactPamir(await readPamir(await fileBuf(U.pmr.p), t => { VZ.msg = 'Pamir: ' + t; status(); }));
-    let mxf = null, vyr = null, tl = null; const warn = [];
-    if (U.mxf) { VZ.msg = 'Čítam MXF…'; status(); try { mxf = parseMxf(new TextDecoder('utf-8').decode(await fileBuf(U.mxf.p))); } catch (e) { warn.push('MXF: ' + e.message); } }
-    if (U.vv || U.tl) { const L = await pdfLib();
-      if (U.vv) { VZ.msg = 'Čítam výrobný výkres…'; status(); try { vyr = parseVyroba(await pdfPages(L, await fileBuf(U.vv.p))); } catch (e) { warn.push('výrobný výkres: ' + e.message); } }
-      if (U.tl) { try { tl = parseTrussList(await pdfPages(L, await fileBuf(U.tl.p))); } catch (e) { warn.push('TrussList: ' + e.message); } } }
-    VZ.R = buildRoof({pmr, mxf, vyr, tl}); VZ.warn = warn; VZ.msg = '';
-    await spLoad(zk); if (SPS.err) warn.push(SPS.err);
+    step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
+    const fp = fpOf(U); let snap = null;
+    step('copy', 'run'); try { const r = await api({op: 'model_get', dir: F.dir}, true); if (r instanceof ArrayBuffer) snap = await unpack(r); } catch (e) { console.warn('kópia', e); }
+    const warn = []; let pmr, mxf = null, vyr = null, tl = null;
+    if (snap && snap.v === SNAP_V && fpSame(snap.fp, fp) && !force) {
+      step('copy', 'ok', 'podklady sa nezmenili – model z kópie (' + String(snap.at || '').slice(0, 16).replace('T', ' ') + ')'); ({pmr, mxf, vyr, tl} = snap); VZ.fromCopy = true; VZ.snapAt = snap.at;
+      ['pmr', 'mxf', 'vv', 'tl'].forEach(k => step(k, 'skip', U[k] ? 'z kópie' : 'nenájdené'));
+    } else {
+      step('copy', 'ok', snap ? (force ? 'načítavam znova z podkladov' : 'podklady sa zmenili – načítavam znova') : 'zatiaľ nie je – vytvorím ju');
+      step('pmr', 'run', U.pmr.rel); pmr = compactPamir(await readPamir(await fileBuf(U.pmr.p), t => { const m = /(\d+)\s*\/\s*(\d+)/.exec(t); step('pmr', null, U.pmr.rel + ' · ' + t, m ? +m[1] / +m[2] : null); })); step('pmr', 'ok', U.pmr.rel);
+      if (U.mxf) { step('mxf', 'run', U.mxf.rel); try { mxf = parseMxf(new TextDecoder('utf-8').decode(await fileBuf(U.mxf.p))); step('mxf', 'ok', U.mxf.rel + ' · ' + (mxf.inst || []).length + ' kusov'); } catch (e) { warn.push('MXF: ' + e.message); step('mxf', 'err', e.message); } } else step('mxf', 'skip', 'nenájdené – tvary z .pmr');
+      if (U.vv || U.tl) { const L = await pdfLib();
+        if (U.vv) { step('vv', 'run', U.vv.rel); try { vyr = parseVyroba(await pdfPages(L, await fileBuf(U.vv.p))); step('vv', 'ok', U.vv.rel); } catch (e) { warn.push('výrobný výkres: ' + e.message); step('vv', 'err', e.message); } } else step('vv', 'skip', 'nenájdený');
+        if (U.tl) { step('tl', 'run', U.tl.rel); try { tl = parseTrussList(await pdfPages(L, await fileBuf(U.tl.p))); step('tl', 'ok', U.tl.rel); } catch (e) { warn.push('TrussList: ' + e.message); step('tl', 'err', e.message); } } else step('tl', 'skip', 'nenájdený');
+      } else { step('vv', 'skip', 'nenájdený'); step('tl', 'skip', 'nenájdený'); }
+    }
+    step('build', 'run'); const keep = VZ.fromCopy ? null : JSON.stringify({pmr, mxf, vyr, tl});
+    VZ.R = buildRoof({pmr, mxf, vyr, tl}); VZ.warn = warn; const sum = summary(VZ.R);
+    const nOk = VZ.R.types.filter(t => VZ.R.chk[t.mark].ok).length; step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.types.reduce((a, t) => a + t.count, 0) + ' ks · kontrola ' + nOk + '/' + VZ.R.types.length);
+    if (snap && !VZ.fromCopy && snap.sum) { const d = diff(snap.sum, sum); VZ.diff = {list: d, at: snap.at, forced: !!force && fpSame(snap.fp, fp)}; }
+    step('sp', 'run'); await spLoad(zk); if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
+    if (!VZ.fromCopy) { step('save', 'run'); try { const data = await pack({v: SNAP_V, at: new Date().toISOString(), zk, fp, sum, ...JSON.parse(keep)}); await api({op: 'model_put', dir: F.dir, data}); step('save', 'ok', '05_Statika/Tectum/model.json.gz'); VZ.snapAt = new Date().toISOString(); }
+      catch (e) { step('save', 'err', e.message); warn.push('Kópiu modelu sa nepodarilo uložiť: ' + e.message); } }
+    else step('save', 'skip', 'netreba – kópia je aktuálna');
     VZ.sel = null;
-  } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; }
+  } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
   VZ.busy = false; draw();
 }
 
@@ -87,7 +112,8 @@ function draw() {
     <button class="pri" id="vzk-go"${VZ.busy ? ' disabled' : ''}>Načítať</button>
     ${VZ.find ? `<span class="vzk-dir" title="${esc(VZ.find.dir)}">${esc(VZ.find.name)}</span>` : ''}<span class="vzk-chips">${chips()}</span><span class="vzk-msg">${esc(VZ.msg)}</span></div>`;
   let body = '';
-  if (VZ.err) body = `<div class="vzk-empty err">${esc(VZ.err)}</div>`;
+  if (VZ.err) body = `<div class="vzk-empty err">${esc(VZ.err)}</div>${VZ.steps ? progHtml() : ''}`;
+  else if (!R && VZ.busy && VZ.steps) body = progHtml();
   else if (!R) body = `<div class="vzk-empty">${VZ.busy ? 'Načítavam…' : 'Zadaj zákazkové číslo a stlač <b>Načítať</b>. Program nájde priečinok zákazky v OneDrive (podľa projektu v Tectume), načíta projekt Pamiru (05_Statika) a výrobné podklady (06_Výroba) a postaví strechu.'}</div>`;
   else {
     const C = R.chk, nOk = R.types.filter(t => C[t.mark].ok).length;
@@ -96,13 +122,16 @@ function draw() {
     const views = [['3d', '3D'], ['plan', 'Pôdorys'], ['truss', 'Väzník'], ['sp', 'Výpis spojov'], ['chk', 'Kontrola']];
     body = `<div class="vzk-body"><aside class="vzk-side"><div class="vzk-ph">${esc(R.meta.TextValue0 || '')} · ${esc(R.meta.TextValue1 || '')}<small>${esc(R.job)} · Pamir ${esc(String(R.meta.ProgramVersionName || '').split(' ')[0])}</small></div>
         <table class="vzk-list"><thead><tr><th>Väzník</th><th class="r">ks</th><th class="r">dĺžka</th><th class="r">výška</th><th title="kontrola s výrobnými podkladmi">✓</th></tr></thead><tbody>${list}</tbody></table>
-        <div class="vzk-sum">${R.types.reduce((a, t) => a + t.count, 0)} kusov · ${R.types.length} typov · kontrola ${nOk}/${R.types.length}${(VZ.warn || []).length ? '<br><span class="err">' + VZ.warn.map(esc).join('<br>') + '</span>' : ''}</div></aside>
+        <div class="vzk-sum">${R.types.reduce((a, t) => a + t.count, 0)} kusov · ${R.types.length} typov · kontrola ${nOk}/${R.types.length}${(VZ.warn || []).length ? '<br><span class="err">' + VZ.warn.map(esc).join('<br>') + '</span>' : ''}</div>
+        <div class="vzk-src">${VZ.fromCopy ? `<span>Model z uloženej kópie · ${esc(String(VZ.snapAt || '').slice(0, 16).replace('T', ' '))}</span>` : VZ.snapAt ? `<span>Kópia modelu uložená · 05_Statika/Tectum</span>` : ''}<button id="vzk-reload" title="Načítať znova z .pmr, MXF a PDF a porovnať s kópiou">Načítať znova z podkladov</button></div>
+        ${VZ.diff ? `<div class="vzk-diff${VZ.diff.list.length ? ' ch' : ''}"><b>${VZ.diff.list.length ? (VZ.diff.forced ? 'Načítané znova – zmeny oproti kópii' : 'Podklady sa zmenili – zmeny v modeli') : VZ.diff.forced ? 'Načítané znova – model sa zhoduje s uloženou kópiou' : 'Podklady sa zmenili, model je rovnaký'}</b>${VZ.diff.list.length ? `<ul>${VZ.diff.list.slice(0, 40).map(t => `<li>${esc(t)}</li>`).join('')}</ul>${VZ.diff.list.length > 40 ? `<small>… a ďalších ${VZ.diff.list.length - 40}</small>` : ''}<small>Skontroluj spoje na zmenených väzníkoch.</small>` : ''}</div>` : ''}</aside>
       <main class="vzk-main"><div class="vzk-tabs">${views.map(([k, n]) => `<button data-v="${k}" class="${VZ.view === k ? 'on' : ''}">${n}</button>`).join('')}<span class="vzk-tt">${T ? esc(T.mark) + ' – ' + T.count + ' ks' : ''}</span><button class="vzk-sptg${SPS.on ? ' on' : ''}" id="vzk-sptg" title="kladenie spojov v 3D">Spoje</button></div>
         <div class="vzk-view" id="vzk-view"></div></main></div>`;
   }
   HOST.innerHTML = `<div class="vzk">${head}${body}</div>`;
   const zi = HOST.querySelector('#vzk-zk'); zi.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') vzkLoad(zi.value); };
   HOST.querySelector('#vzk-go').onclick = () => vzkLoad(zi.value);
+  const rl = HOST.querySelector('#vzk-reload'); if (rl) rl.onclick = () => vzkLoad(VZ.zk, true);
   if (!R) { disposeV3(); return; }
   HOST.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => select(tr.dataset.mk === VZ.sel ? null : tr.dataset.mk, true));
   const tg = HOST.querySelector('#vzk-sptg'); if (tg) tg.onclick = () => { SPS.on = !SPS.on; if (!SPS.on) { SPS.P = SPS.T = null; } tg.classList.toggle('on', SPS.on); if (VZ.view !== '3d') { VZ.view = '3d'; LSset('lnsm_vzk_v', '3d'); draw(); } else if (V3 && V3.palDraw) V3.palDraw(); };

@@ -99,9 +99,10 @@ export function buildRoof({pmr, mxf = null, vyr = null, tl = null}) {
 // ------------------------------------------------------------------ KONTROLA proti výrobným podkladom
 // 1) MXF – každý kus v budove: vrcholy všetkých prútov (aj úkosy) proti 3D prútom MXF; 2) pořezové schéma – dĺžky prútov podľa označenia;
 // 3) výkaz materiálu – styčníkové dosky (typ, rozmer, ks); 4) počty kusov (pôdorys ↔ výkres ↔ TrussList)
+const cntOk = (v, c) => v == null || v === c.plan || v === c.plan * (c.ply || 1);
 export function checkAll(R) {
   const out = {};
-  R.types.forEach(T => { out[T.mark] = {mxf: null, cut: [], plates: null, count: {plan: T.count, pdf: T.PV ? T.PV.count : null, tl: T.tlc}}; });
+  R.types.forEach(T => { out[T.mark] = {mxf: null, cut: [], plates: null, count: {plan: T.count, ply: (T.S && T.S.ply) || 1, pdf: T.PV ? T.PV.count : null, tl: T.tlc}}; });
   // 1) MXF v priestore (výška: MXF absolútne, náš model od spodku väzníkov → posun podľa najnižšieho bodu)
   if (R.mxf) { const ours = (R.sol0 || R.sol).map(S => ({S, V: S.members.map(m => m.V.map(v => toWorld(S, v)))}));
     const zm = Math.min(...R.mxf.inst.flatMap(I => (R.mxf.frames[I.name] || {members: []}).members.flatMap(q => mxfVerts(q).map(v => mxfWorld(I, v, v[2])[2])))), zo = Math.min(...ours.flatMap(o => o.V.flat().map(p => p[2]))), dz = zm - zo;
@@ -139,6 +140,8 @@ export function checkAll(R) {
     out[T.mark].plates = {rows: keys.map(k => ({k: nm[k] ? k.split('|')[0] + '|' + nm[k] : k, our: ours[k] || 0, pdf: pdf[k] || 0})), ok: keys.every(k => (ours[k] || 0) === (pdf[k] || 0))}; });
   // s MXF sú väzníky z výroby → odchýlka .pmr od MXF nie je chyba modelu, len upozornenie „projekt (.pmr) ≠ výroba“ (iný počet kusov, iné tvary)
   if (R.useMx) R.types.forEach(T => { const o = out[T.mark]; o.count.pmr = T.count0; o.pmrDiff = (o.mxf && o.mxf.max > 1.5) || T.count0 !== T.count ? {n: T.count0, max: o.mxf ? o.mxf.max : null, bad: o.mxf ? o.mxf.bad : []} : null; o.mxf0 = o.mxf; o.mxf = null; });
-  Object.values(out).forEach(o => { o.ok = (!o.mxf || o.mxf.max <= 1.5) && o.cut.every(c => c.ok) && (!o.plates || o.plates.ok) && (o.count.pdf == null || o.count.pdf === o.count.plan) && (o.count.tl == null || o.count.tl === o.count.plan); });
+  Object.values(out).forEach(o => { o.ok = (!o.mxf || o.mxf.max <= 1.5) && o.cut.every(c => c.ok) && (!o.plates || o.plates.ok) && cntOk(o.count.pdf, o.count) && cntOk(o.count.tl, o.count); });
+  // počet: výrobné podklady pri viacvrstvových väzníkoch (2×) uvádzajú buď väzníky, alebo jednotlivé vrstvy
+
   return out;
 }
