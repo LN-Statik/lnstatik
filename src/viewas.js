@@ -7,7 +7,7 @@ const viewing=()=>!!(window.AUTH&&AUTH.me&&AUTH.me.view);
 const allowed=()=>!!(window.AUTH&&AUTH.ok&&AUTH.me&&(AUTH.me.admin||AUTH.me.view));
 const GEAR='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 const WM=()=>{try{return localStorage.getItem('lns_work')||''}catch(e){return ''}};
-function applyWM(){const on=WM()==='proj'&&window.AUTH&&AUTH.me&&AUTH.me.admin&&!AUTH.me.view;document.documentElement.classList.toggle('wm-proj',!!on);if(on&&['admin','montaz','databaza'].includes(window.S&&S.view)){S.view='panel';if(typeof render==='function')render()}if(on&&window.S&&S.pWs==='private'){S.pWs=''}if(on&&window.S&&S.srvPage){S.srvPage=null;if(typeof render==='function')render()}}
+function applyWM(){const on=WM()==='proj'&&window.AUTH&&AUTH.me&&AUTH.me.admin&&!AUTH.me.view;document.documentElement.classList.toggle('wm-proj',!!on);if(on&&['admin','databaza'].includes(window.S&&S.view)){S.view='panel';if(typeof render==='function')render()}if(on&&window.S&&S.pWs==='private'){S.pWs=''}if(on&&window.S&&S.srvPage){S.srvPage=null;if(typeof render==='function')render()}}
 function setWM(v){try{v?localStorage.setItem('lns_work',v):localStorage.removeItem('lns_work')}catch(e){}if(typeof closeModal==='function')closeModal();applyWM();if(typeof render==='function')render();if(typeof toast==='function')toast(v?'Pracovný režim – vidíš len to, čo potrebuješ ako projektant':'Plný režim administrátora')}
 function go(login){try{login?sessionStorage.setItem('lns_viewas',login):sessionStorage.removeItem('lns_viewas')}catch(e){}
   try{localStorage.setItem('lns_htab','projekcia')}catch(e){}if(typeof closeModal==='function')closeModal();location.reload()}
@@ -45,7 +45,7 @@ setInterval(buttons,700);
 window.VIEWAS={open,go,wm:setWM};setInterval(applyWM,800);
 const css=document.createElement('style');css.textContent=`
 #mbSp{width:44px;flex:none}
-html.wm-proj #nsAdm,html.wm-proj #spNav,html.wm-proj #admNav,html.wm-proj #lockBtn,html.wm-proj #nav button[data-v=montaz],html.wm-proj .pvws{display:none!important}
+html.wm-proj #nsAdm,html.wm-proj #spNav,html.wm-proj #admNav,html.wm-proj #lockBtn,html.wm-proj .pvws{display:none!important}
 #wmchip{all:unset;cursor:pointer;position:fixed;right:16px;top:12px;z-index:900;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}#wmchip:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#4FB57F;margin-right:6px}
 @media(max-width:900px){#wmchip{bottom:auto;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%)}}
 #vaBtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
