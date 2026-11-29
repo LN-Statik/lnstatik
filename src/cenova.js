@@ -40,7 +40,7 @@ const dget=(p,k)=>{const d=(p.q||{}).d||{};if(d[k]!==undefined&&d[k]!=='')return
 const unkL=p=>String(dget(p,'nz')||'').split(',').filter(Boolean);
 const stitOn=p=>lst(dget(p,'tvar')).some(t=>['sedlo','polvalba','pult','kombi','ine'].includes(t));
 const reqK=p=>[...REQ,'zsirka','pod','nas',...(stitOn(p)?['stit']:[])];
-const NOUNK=['tvar'];
+const NOUNK=['tvar','rimsa'];
 const filled=(p,k)=>{if(!NOUNK.includes(k)&&unkL(p).includes(k))return true;if(k==='pod')return dget(p,'pod0')==='ano'||dget(p,'ulozny')==='ano'||dget(p,'podkr')==='ano';if(k==='nas')return dget(p,'nas0')==='ano'||dget(p,'fv')==='ano'||!!String(dget(p,'zx')||'');const v=dget(p,k);return !(v===''||v==null)};
 const missing=p=>reqK(p).filter(k=>!filled(p,k));
 const tick=(p,k)=>`<b class="c8tick${filled(p,k)?'':' e'}">${filled(p,k)?'✓':''}</b>`;
