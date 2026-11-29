@@ -649,6 +649,9 @@ html:not(.dark) .mpt2 button.on{color:#7a5a20}
 .mpt2 button.on::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;border-radius:2px;background:#c9a86a}
 .mpt2 .chbadge:empty{display:none}.mpt2 .chbadge{margin-left:6px}
 @media (max-width:700px){.mph2{padding:14px 16px 2px;border-radius:14px}.mph2r{gap:8px 10px;font-size:13px}.mpnm{font-size:16px;width:calc(100% - 52px)}.mph2r .mpdt:first-of-type{display:none}.mpt2{gap:18px}.mpt2 button{font-size:14px}}
+
+/* composer na Domove – nikdy žiadne podklady polí (ochrana pred globálnym štýlom) */
+html body #main .nwpage .nwc .nwct :is(input,textarea),html.dark body #main .nwpage .nwc .nwct :is(input,textarea){background:none!important;border:0!important;box-shadow:none!important;outline:none!important;border-radius:0!important}
 `;
 document.head.appendChild(css);
 window.HOMEX={titleOf,ticoD,femOf,yrsOf,LV,raster,noGame};
