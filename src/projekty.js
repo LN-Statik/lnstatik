@@ -136,7 +136,9 @@ function board(){const meL=((window.AUTH&&AUTH.me)||{}).login||'',meN=((window.A
     ['Moje zákazky',by(p=>p._i>0&&rep(p)),'']];
   if(v==='vyr')G=[['Pripravujú sa – naplánuj na tabuľu',by(p=>p._i===1||p._i===2),'Nič sa nepripravuje.'],['Vo výrobe',by(p=>p._i===3),''],['Na montáži',by(p=>p._i===4),'']];
   if(v==='mon')G=[['Na montáži',by(p=>p._i===4),'Teraz nie je nič na montáži.'],['Prídu z výroby',by(p=>p._i===3),'']];
-  const head=`<div class="pbhd"><span></span><span class="pbtk hd">${PATH.map(n=>`<button tabindex="-1" style="cursor:default"><b>${n}</b></button>`).join('')}</span><span></span><span></span><span></span></div>`;
+  const all3=[...new Set(G.flatMap(g=>g[1]))];const stp=S.hbStep;const cnt=PATH.map((_,k)=>all3.filter(p=>p._i===k).length);
+  if(stp!==undefined&&stp!=='')G=G.map(g=>[g[0],g[1].filter(p=>p._i===+stp),g[2]]);
+  const head=`<div class="pbhd"><span></span><span class="pbtk hd">${PATH.map((n,k)=>`<button class="${String(stp)===String(k)?'on':''}" onclick="S.hbStep=S.hbStep===${k}?'':${k};render()" title="Zobraziť len: ${n}"><b>${n}</b><small>${cnt[k]}</small></button>`).join('')}</span><span></span><span></span><span></span></div>`;
   return `<section class="pbx3">${R.length>1?`<div class="pqseg pbrole">${R.map(([k,n])=>`<button class="${v===k?'on':''}" onclick="S.hbV='${k}';try{localStorage.setItem('lns_hbv','${k}')}catch(e){};render()">${n}</button>`).join('')}</div>`:''}
     <div class="pbls">${head}${G.filter(g=>g[1].length||g[2]).map(([t,L,em])=>`<div class="pbgt"><b>${t}</b><span>${L.length||''}</span></div>${L.length?L.slice(0,25).map(p=>pbRow(p,'act')).join(''):`<p class="pqem">${em}</p>`}`).join('')}
     <button class="hlink pbm" onclick="go('projekty')">Všetky projekty ›</button></div></section>`}
