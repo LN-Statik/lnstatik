@@ -163,3 +163,18 @@ window.LNSUI={setTheme};
   document.addEventListener('mousedown',e=>{const s=e.target.closest&&e.target.closest('select');if(s&&M)e.preventDefault();if(M&&!M.contains(e.target))close()},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 })();
+
+// ---------- predvolené zobrazenie sekcie (každý používateľ si uloží vlastné) ----------
+(function(){const DK={panel:['hTab','hb'],projekty:['pFl','pWs'],vypocty:['cM','cG'],sklad:['skF','skQ'],vyroba:['vyF'],stat:['stF']};
+  const key=()=>'lns_defv_'+((window.AUTH&&AUTH.me&&AUTH.me.login)||'');
+  const all=()=>{try{return JSON.parse(localStorage.getItem(key())||'{}')}catch(e){return {}}};
+  const put=o=>{try{localStorage.setItem(key(),JSON.stringify(o))}catch(e){}};
+  const snap=v=>{const o={};(DK[v]||[]).forEach(k=>{if(S[k]!==undefined&&S[k]!==null)o[k]=JSON.parse(JSON.stringify(S[k]))});return o};
+  window.DEFV={has:v=>!!all()[v],
+    toggle(v){const A=all();if(A[v]&&JSON.stringify(A[v])===JSON.stringify(snap(v))){delete A[v];put(A);toast('Predvolené zobrazenie zrušené')}else{A[v]=snap(v);put(A);toast('Uložené ako tvoje predvolené zobrazenie')}mark()},
+    apply(v){const d=all()[v];if(!d)return;Object.entries(d).forEach(([k,x])=>{S[k]=JSON.parse(JSON.stringify(x));if(k==='hTab')try{localStorage.setItem('lns_htab',x)}catch(e){}})}};
+  const PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v6"/></svg>';
+  function mark(){const nav=document.getElementById('nav');if(!nav)return;nav.querySelectorAll('button[data-v]').forEach(b=>{const v=b.dataset.v;if(!DK[v])return;let p=b.querySelector('.dvpin');if(!p){p=document.createElement('span');p.className='dvpin';p.innerHTML=PIN;p.title='Nastaviť aktuálne zobrazenie ako predvolené';p.onclick=e=>{e.stopPropagation();e.preventDefault();if(S.view!==v){go(v);return}DEFV.toggle(v)};b.appendChild(p)}p.classList.toggle('on',DEFV.has(v))})}
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button[data-v]');if(b&&!e.target.closest('.dvpin')&&S.view!==b.dataset.v)DEFV.apply(b.dataset.v)},true);
+  setInterval(mark,1500);setTimeout(mark,300);
+  const st=document.createElement('style');st.textContent=`#nav button[data-v]{position:relative}.dvpin{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--muted);opacity:0;transition:opacity .15s,background .15s}.dvpin svg{width:13px;height:13px}#nav button.on .dvpin{opacity:.45}#nav button:hover .dvpin{opacity:.7}.dvpin:hover{opacity:1!important;background:rgba(255,255,255,.07);color:var(--ink)}.dvpin.on{opacity:.9!important;color:#c9a86a}.dvpin.on svg{fill:rgba(201,168,106,.25)}#nav button .spbadge~.dvpin,#nav button:has(.spbadge:not(:empty)) .dvpin{right:34px}@media (pointer:coarse){.dvpin{opacity:.45}}`;document.head.appendChild(st)})();
