@@ -123,6 +123,9 @@ export function autoPc(ty, L, kd) {
       const step = Math.max(25, (p.d || 6) * 5), cols = n > 2 ? Math.ceil(n / 2) : n, ci = n > 2 ? Math.floor(i / 2) : i, x = (ci - (cols - 1) / 2) * step, y = n > 2 ? (i % 2 ? -10 : 10) : 0;
       if (kd === 'zv') out.push({pr: q.pr, p: [x, 0, 0], rf: [0, 'w-', 0], d: [0, 1, 0], r: [0, 0, 1], acc: ac, zvb: 1});
       else if (kd === 'vv') out.push({pr: q.pr, p: [0, y, 40 + x * 0], rf: ['h+', 0, 0], d: [-1, 0, 0], r: [0, 0, 1], acc: ac});
+      else if (p.k === 'tht' || p.k === 'klin') {      // uloženie: šikmo z boku pásu cez pás do pomúrnice (35° od zvislice), striedavo z oboch strán
+        const th = 35 * Math.PI / 180, sg = i % 2 ? -1 : 1, h0 = Math.max(25, (p.l || 100) * Math.cos(th) - 25), xx = (Math.floor(i / 2) - (Math.ceil(n / 2) - 1) / 2) * 40 + (sg < 0 ? 15 : 0);
+        out.push({pr: q.pr, p: [xx, 0, h0], rf: [0, sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg * Math.sin(th), -Math.cos(th)], r: [1, 0, 0], acc: ac}); }
       else out.push({pr: q.pr, p: [x, y, 0], rf: [0, 0, 'b'], d: [0, 0, -1], r: [1, 0, 0], acc: ac}); } });
   // uhoľníky / spojky: striedavo z oboch strán; oproti sebe odsadené o 10 mm (klince 2 × 40 sa v hrúbke 45 stretnú)
   let side = 0; uh.forEach(({q, p}) => { for (let i = 0; i < q.n; i++) { const sg = (side++ % 2) ? -1 : 1, pair = Math.floor(i / 2), w = p.w || 55, x = (pair - (Math.ceil(q.n / 2) - 1) / 2) * (w + 30) + (sg < 0 ? 10 : 0), kl = nUh ? Math.round(nails / nUh / 2) : 4;

@@ -193,7 +193,7 @@ function view3d(box) {
     WS.forEach((w, i) => { if (!w.poly || w.poly.length < 3) return; const zb = (w.zb != null ? w.zb : zm) / 1000;
       if (CH.has(i)) { G.add(new THREE.Mesh(ext(w.poly, zb, zTop + 0.5 - zb), new THREE.MeshStandardMaterial({color: 0xB55A3C, roughness: 0.9}))); return; }
       const lay = w.pl != null || w.gap != null, ph = lay ? (w.ph || 0) / 1000 : 0.045, wt = ((w.zt || 0) - (lay ? (w.gap || 0) : 0)) / 1000, mt = wt - (lay ? ph : 0.045);
-      G.add(new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()));
+      { const wm = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); }
       if (lay ? (w.pl > 1 && !w.tp && ph > 0) : w.sup) { const P = w.poly, half = (lay ? w.pl : (w.pw || 145)) / 2, end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return [[m[0] - d[0] * half, m[1] - d[1] * half], [m[0] + d[0] * half, m[1] + d[1] * half]]; };
         const A = end(P[0], P[1]), B = end(P[3] || P[2], P[2]); PG.push(ext([A[0], A[1], B[1], B[0]], mt, lay ? ph : 0.045)); } });
     if (PG.length) { const g = mergeGeometries(PG, false); PG.forEach(q => q.dispose()); if (g) { const pm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: 0xC9A66B, roughness: 0.8})); pm.userData.pom = 1; G.add(pm); G.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({color: 0x5A4630, transparent: true, opacity: 0.5}))); } } }
@@ -239,7 +239,7 @@ function view3d(box) {
   SPS.mod = null; SPS.wsel = [];
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
   const xray = (on, op) => { xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? (op != null ? op : 0.3) : 1; m.depthWrite = !on; m.needsUpdate = true; });
-    G.children.filter(o => o.isMesh && o.userData.plt).forEach(o => { const m = o.material; m.transparent = on; m.opacity = on ? 0.22 : 1; m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
+    G.children.filter(o => o.isMesh && (o.userData.plt || o.userData.wall)).forEach(o => { const m = o.material; m.transparent = on; m.opacity = on ? (o.userData.wall ? 0.18 : 0.22) : 1; m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
   const palDraw = () => { spPalette(box, spL, palDraw, {xray}); const tg = HOST && HOST.querySelector('#vzk-sptg'); if (tg) tg.classList.toggle('on', SPS.on); if (!SPS.on) spL.leave(); }; palDraw();
   renderer.domElement.addEventListener('pointermove', ev => spL.move(ev)); renderer.domElement.addEventListener('pointerleave', () => spL.leave());
   const kd = ev => { if (!box.isConnected) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return; if (spL.key(ev)) ev.preventDefault(); }; window.addEventListener('keydown', kd);

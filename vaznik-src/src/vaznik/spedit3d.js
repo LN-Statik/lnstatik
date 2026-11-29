@@ -59,7 +59,7 @@ export function edit3d(A) {
   // z bodu P (mm) po osiach roviny (svet, jednotkové) lúče tesne nad aj pod plochou (± 4 mm po N): prvý zásah na každú stranu = líce susedného prvku alebo okraj vlastného
   const rc2 = new THREE.Raycaster();
   function around(P, axes, N, own) { const sk = own ? JSON.stringify(own) : null;
-    return axes.map(ax => [-1, 1].map(sg => { let best = null; [4, -4].forEach(h => { const O = add(P, mul(N, h)), D = mul(ax, sg); rc2.set(V(O), new THREE.Vector3(...D)); rc2.near = 0.0006; rc2.far = 1.6;
+    return axes.map(ax => [-1, 1].map(sg => { let best = null; [4, -4].forEach(h => { const O = add(P, mul(N, h)), D = mul(ax, sg); rc2.set(V(O), new THREE.Vector3(...D)); rc2.near = 0.0006; rc2.far = 0.6;
         const hh = rc2.intersectObjects(A.pickEl, false)[0]; if (!hh) return; const d = hh.distance * 1000, el = hh.object.userData.el, mine = sk && JSON.stringify(el) === sk && h < 0;
         if (!best || d < best.d) best = {d, el, nm: mine ? 'okraj' : A.elName(el).split(' · ').pop()}; }); return best; })); }
   // kóty k prvkom okolo; edit = klik na číslo → presná vzdialenosť (onShift(i, posun mm))
