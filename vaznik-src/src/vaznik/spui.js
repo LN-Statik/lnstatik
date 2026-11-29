@@ -9,7 +9,8 @@
 //   typ → „Upraviť kusy v 3D“ (rozloží na kusy, po úprave „Uložiť späť do typu“).
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS} from './spkat.js';
+import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf} from './spkat.js';
+import {sklad, skladAdd} from '../rozhranie/zadanie.js';
 import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf} from './spoje.js';
 import {pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS} from './spgeo.js';
 import {solidGeo} from '../apps/vazniky/layer3d.js';
@@ -41,6 +42,7 @@ export const spCan = () => ({u: UNDO.length, r: REDO.length});
 function spStatus(t, bad) { SPS.st = t; SPS.stBad = !!bad; try { window.dispatchEvent(new CustomEvent('lnsvz-status', {detail: {t, bad: !!bad}})); } catch (e) { /* nič */ } }
 function spSave() { track(); spSaveRaw(); }
 function spSaveRaw() { if (!SPS.ok) { spStatus('Spoje sa nenačítali – zmena sa neuloží', true); return; }
+  try { const Lb = lib(), m = {}; const ids = new Set(); (SPS.SP.list || []).forEach(e => { if (e.pr) ids.add(e.pr); (e.acc || []).forEach(a => ids.add(a.pr)); if (e.t && Lb.ty[e.t]) Lb.ty[e.t].it.forEach(q => ids.add(q.pr)); }); ids.forEach(id => { const x = skOf(Lb.pr[id]); if (x) m[id] = x.c; }); SPS.SP.skmap = m; } catch (e) { /* bez skladu */ }
   bkSet(SPS.zk, {rev: SPS.rev, SP: SPS.SP, t: Date.now()}); spStatus('Ukladám…'); clearTimeout(SAVE_T);
   SAVE_T = setTimeout(async function go() { if (SAVE_BUSY) { SAVE_T = setTimeout(go, 300); return; } const n = ++SAVE_N, zk = SPS.zk; SAVE_BUSY = true;
     try { const r = await API({op: 'sp_save', zk, data: SPS.SP, rev: SPS.rev}); if (zk !== SPS.zk) return; SPS.rev = r.rev || SPS.rev + 1; if (n === SAVE_N) { bkSet(zk, null); spStatus('Uložené'); } SPS.err = ''; }
@@ -390,10 +392,17 @@ export function spVypisView(box, R, open3d) {
     <table class="vzk-tab"><thead><tr><th>Detail</th><th>Symbol</th><th class="r">Počet</th><th>Rozpis prostriedkov na 1 symbol</th></tr></thead><tbody>${V.mont.map(r => `<tr><td><b>${esc(r.t)}</b></td><td>${symIcoT(r.ty, 24)}</td><td class="r">${r.n}</td><td>${esc(r.ty ? r.ty.it.map(q => q.n + '× ' + ((Lb.pr[q.pr] || {}).sk || q.pr)).join(' + ') : 'typ chýba v databáze')}</td></tr>`).join('') || '<tr><td colspan="4">–</td></tr>'}</tbody></table>
     ${V.loose.length ? `<h3>Jednotlivo položené prostriedky</h3><table class="vzk-tab"><thead><tr><th>Položka</th><th class="r">Počet</th></tr></thead><tbody>${V.loose.map(r => `<tr><td>${esc(r.p.sk)}</td><td class="r">${r.n}</td></tr>`).join('')}</tbody></table>` : ''}
     <h3>Výpis kovania a spojovacieho materiálu – sklad</h3>
-    <table class="vzk-tab"><thead><tr><th>Skupina</th><th>Položka</th><th>Položka (HU)</th><th class="r">Počet</th></tr></thead><tbody>${V.rows.map(r => `<tr><td>${esc(gN[r.p.g] || r.p.g)}</td><td>${esc(r.p.sk)}</td><td>${esc(r.p.hu || '')}</td><td class="r">${r.n}</td></tr>`).join('') || '<tr><td colspan="4">–</td></tr>'}
-      ${V.plyn ? `<tr><td>Doplnky</td><td>Plyn (náplň na ${V.konv} konvexov, 1 náplň / 1250 ks)</td><td>Gáz</td><td class="r">${V.plyn}</td></tr>` : ''}</tbody></table>
-    <p class="vzk-note"><button data-sp="db">Databáza spojov…</button> · ${open3d ? '<button data-sp="3d">Kladať spoje v 3D</button>' : ''}</p></div>`;
+    ${(() => { const has = (sklad().items || []).length; const un = V.rows.filter(r => !skOf(r.p)); const sh = V.rows.filter(r => { const x = skOf(r.p); return x && skStock(x.c) < r.n; });
+      return has ? `<div class="skbar"><span class="${un.length ? 'skno' : 'skok'}">${un.length ? `${un.length} ${un.length === 1 ? 'položka nie je' : 'položky nie sú'} v sklade Tectumu` : 'Všetky položky sú spárované so skladom'}</span>${sh.length ? `<span class="skno">na sklade chýba ${sh.length} ${sh.length === 1 ? 'položka' : sh.length < 5 ? 'položky' : 'položiek'}</span>` : V.rows.length ? '<span class="skok">všetko je na sklade</span>' : ''}${un.length ? '<button data-sp="skadd">Pridať nespárované do skladu</button>' : ''}</div>` : '<p class="vzk-note">Sklad Tectumu sa nenačítal – položky sa spárujú podľa názvu pri prevzatí.</p>'; })()}
+    <table class="vzk-tab"><thead><tr><th>Skupina</th><th>Položka</th><th>Položka (HU)</th><th class="r">Počet</th><th>Sklad</th><th class="r">Na sklade</th></tr></thead><tbody>${V.rows.map(r => { const x = skOf(r.p), st = x ? skStock(x.c) : null; return `<tr><td>${esc(gN[r.p.g] || r.p.g)}</td><td>${esc(r.p.sk)}</td><td>${esc(r.p.hu || '')}</td><td class="r">${r.n}</td><td>${x ? `<span class="skok" title="${esc(x.n)}">${esc(x.c)}</span>` : '<span class="skno">nespárované</span>'}</td><td class="r ${x && st < r.n ? 'skno' : ''}">${x ? st : '–'}</td></tr>`; }).join('') || '<tr><td colspan="6">–</td></tr>'}
+      ${V.plyn ? `<tr><td>Doplnky</td><td>Plyn (náplň na ${V.konv} konvexov, 1 náplň / 1250 ks)</td><td>Gáz</td><td class="r">${V.plyn}</td><td></td><td></td></tr>` : ''}</tbody></table>
+    <p class="vzk-note">${window.parent !== window && SPS.SP.list.length ? '<button class="pri" data-sp="take">Prevziať do výpisu zákazky v Sklade</button> ' : ''}<button data-sp="db">Databáza spojov…</button> · ${open3d ? '<button data-sp="3d">Kladať spoje v 3D</button>' : ''}</p></div>`;
   box.querySelector('[data-sp="db"]').onclick = () => spDbOpen(() => spVypisView(box, R, open3d));
+  { const b = box.querySelector('[data-sp="take"]'); if (b) b.onclick = () => { try { parent.postMessage({type: 'lnsvaz-take', zk: SPS.zk}, location.origin); } catch (e) { /* nič */ } }; }
+  { const b = box.querySelector('[data-sp="skadd"]'); if (b) b.onclick = async () => { const un = V.rows.filter(r => !skOf(r.p)); b.disabled = true; b.textContent = 'Pridávam…';
+    try { for (const r of un) { const p = r.p; const d = {}; if (p.d != null) d[['kotva', 'skr', 'tyc', 'hmoz'].includes(p.k) ? 'M' : 'd'] = p.d; ['l', 'a', 'b', 'w', 'h', 't'].forEach(k => { if (p[k] != null) d[k] = p[k]; });
+        await skladAdd({n: p.sk, hu: p.hu || '', cat: skCatOf(p), u: 'ks', sh: {tht: 'vrut', klin: 'klinec', kotva: 'kotva', skr: 'skrutka', tyc: 'tyc', uhol: 'uholnik', strm: 'strmen', pas: 'pas', spojka: 'spojka', patka: 'patka', mat: 'matica', pod: 'podlozka'}[p.k] || '', d}); }
+      spSaveRaw(); } catch (e) { alert('Pridanie do skladu zlyhalo: ' + e.message); } spVypisView(box, R, open3d); }; }
   const b3 = box.querySelector('[data-sp="3d"]'); if (b3) b3.onclick = open3d;
 }
 
@@ -419,10 +428,11 @@ export function spDbOpen(onClose) {
     else {
       if (DBE) { const p = DBE; h += `<div class="ed"><div class="row"><label class="w">Názov SK <input data-e="sk" value="${esc(p.sk || '')}"></label><label class="w">Názov HU <input data-e="hu" value="${esc(p.hu || '')}"></label></div>
           <div class="row"><label>Skupina <select data-e="g">${PR_GROUPS.map(([g, n]) => `<option value="${g}"${p.g === g ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label><label>Tvar <select data-e="k">${PR_KINDS.map(([k, n]) => `<option value="${k}"${p.k === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-          ${['d', 'l', 'a', 'b', 'w', 'h', 't'].map(k => `<label>${({d: 'Ø d', l: 'dĺžka l', a: 'rameno a', b: 'rameno b', w: 'šírka w', h: 'výška h', t: 'hrúbka t'})[k]} <input data-e="${k}" value="${p[k] ?? ''}" size="4"></label>`).join('')}</div>
+          ${['d', 'l', 'a', 'b', 'w', 'h', 't'].map(k => `<label>${({d: 'Ø d', l: 'dĺžka l', a: 'rameno a', b: 'rameno b', w: 'šírka w', h: 'výška h', t: 'hrúbka t'})[k]} <input data-e="${k}" value="${p[k] != null ? Math.round(+p[k] * 100) / 100 : ''}" size="4"></label>`).join('')}</div>
+          <div class="row"><label class="w">Položka v sklade Tectumu <select data-e="skc"><option value="">${(() => { const a = skOf(Object.assign({}, p, {skc: ''})); return a ? 'automaticky: ' + esc(a.c + ' · ' + a.n) : '— nespárované —'; })()}</option>${(sklad().items || []).slice().sort((a, b) => String(a.cat).localeCompare(b.cat) || String(a.n).localeCompare(b.n, 'sk', {numeric: true})).map(x => `<option value="${esc(x.c)}"${p.skc === x.c ? ' selected' : ''}>${esc(x.c + ' · ' + x.n)}</option>`).join('')}</select></label></div>
           <div class="row"><button class="pri" data-e="save">Uložiť</button><button data-e="cancel">Zrušiť</button>${p._old ? '<button data-e="del" class="dg">Zmazať</button>' : ''}</div></div>`; }
-      else h += `<div class="row"><button class="pri" data-db="newpr">＋ Nový prostriedok</button><span class="nn">Rozmery v mm – podľa nich sa kus kreslí v 3D.</span></div><table class="vzk-tab"><thead><tr><th>Skupina</th><th>Názov</th><th>Názov HU</th><th>Tvar</th><th>Rozmery</th></tr></thead><tbody>` +
-        PR.map(p => `<tr data-dbpr="${esc(p.id)}" class="ck"><td>${esc((PR_GROUPS.find(x => x[0] === p.g) || [0, p.g])[1])}</td><td>${esc(p.sk)}${p.own ? ' <i class="own">upravené</i>' : ''}</td><td>${esc(p.hu || '')}</td><td>${esc((PR_KINDS.find(x => x[0] === p.k) || [0, p.k])[1])}</td><td>${['d', 'l', 'a', 'b', 'w', 'h', 't'].filter(k => p[k] != null).map(k => k + ' ' + p[k]).join(', ')}</td></tr>`).join('') + '</tbody></table>'; }
+      else h += `<div class="row"><button class="pri" data-db="newpr">＋ Nový prostriedok</button><span class="nn">Rozmery v mm – podľa nich sa kus kreslí v 3D.</span></div><table class="vzk-tab"><thead><tr><th>Skupina</th><th>Názov</th><th>Názov HU</th><th>Tvar</th><th>Rozmery</th><th>Sklad</th></tr></thead><tbody>` +
+        PR.map(p => `<tr data-dbpr="${esc(p.id)}" class="ck"><td>${esc((PR_GROUPS.find(x => x[0] === p.g) || [0, p.g])[1])}</td><td>${esc(p.sk)}${p.own ? ' <i class="own">upravené</i>' : ''}</td><td>${esc(p.hu || '')}</td><td>${esc((PR_KINDS.find(x => x[0] === p.k) || [0, p.k])[1])}</td><td>${['d', 'l', 'a', 'b', 'w', 'h', 't'].filter(k => p[k] != null).map(k => k + ' ' + (Math.round(+p[k] * 10) / 10).toLocaleString('sk-SK')).join(', ')}</td><td>${(() => { const x = skOf(p); return x ? `<span class="skok">${esc(x.c)}</span>` : '<span class="skno">nespárované</span>'; })()}</td></tr>`).join('') + '</tbody></table>'; }
     ov.innerHTML = h + '</div></div>'; bind(); };
   const val = (k) => { const e = ov.querySelector(`[data-e="${k}"]`); return e ? e.value : undefined; };
   const bind = () => {
@@ -435,7 +445,7 @@ export function spDbOpen(onClose) {
     if (!DBE) return;
     const pull = () => { if (DBT === 'ty') { ['id', 'g', 'kd', 'sk'].forEach(k => { const v = val(k); if (v != null) DBE[k] = k === 'id' ? v.trim().toUpperCase() : v; }); { const sy = {}; document.querySelectorAll('[data-sy]').forEach(x => { sy[x.dataset.sy] = x.value; }); if (Object.keys(sy).length) DBE.sym = Object.assign({}, DBE.sym || {}, sy); }
         ov.querySelectorAll('[data-ei]').forEach(e => { const q = DBE.it[+e.dataset.ei]; if (!q) return; q[e.dataset.k] = e.dataset.k === 'n' ? Math.max(0, Math.round(+String(e.value).replace(',', '.') || 0)) : e.value; }); }
-      else { ['sk', 'hu', 'g', 'k'].forEach(k => { DBE[k] = val(k); }); ['d', 'l', 'a', 'b', 'w', 'h', 't'].forEach(k => { const v = String(val(k) || '').replace(',', '.').trim(); if (v === '') delete DBE[k]; else DBE[k] = +v; }); } };
+      else { ['sk', 'hu', 'g', 'k'].forEach(k => { DBE[k] = val(k); }); { const v = val('skc'); if (v) DBE.skc = v; else delete DBE.skc; } ['d', 'l', 'a', 'b', 'w', 'h', 't'].forEach(k => { const v = String(val(k) || '').replace(',', '.').trim(); if (v === '') delete DBE[k]; else DBE[k] = +v; }); } };
     const on = (k, f) => { const e = ov.querySelector(`[data-e="${k}"]`); if (e) e.onclick = f; };
     on('cancel', () => { DBE = null; draw(); });
     ov.querySelectorAll('[data-sy]').forEach(x => x.onchange = () => { pull(); draw(); });

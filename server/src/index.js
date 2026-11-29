@@ -572,6 +572,19 @@ async function vazRoute(req, env, url, u, body) {
     if (!(u.admin || u.can('wf.design'))) fail(403, 'Databázu spojov môže meniť len projektant');
     const b = await body(); await put('vaz-kniznica', 'vazlib', b && typeof b === 'object' ? b : {}); return json({ ok: true });
   }
+  // skladový katalóg a zásoby pre Väzník – prostriedky sa párujú s položkami skladu
+  if (p === '/api/vaz/sklad') {
+    if (m === 'GET') { const cat = (await item('skl-katalog')) || {}; const st = {};
+      (await env.DB.prepare("SELECT data FROM items WHERE kind='smov' AND deleted=0").all()).results.forEach(r => { try { const x = JSON.parse(r.data), q = +x.q || 0; st[x.c] = (st[x.c] || 0) + (x.t === 'in' || x.t === 'ret' || x.t === 'inv' ? q : -q); } catch (e) {} });
+      return json({ items: (cat.items || []).filter(x => x && x.cat !== 'rez').map(x => ({ c: x.c, n: x.n, xl: x.xl, hu: x.hu, cat: x.cat, u: x.u, sh: x.sh, d: x.d })), stock: st }); }
+    if (m === 'POST') { if (!(u.admin || u.can('skl.cat') || u.can('wf.design'))) fail(403, 'Do katalógu skladu môže pridávať projektant alebo správca skladu');
+      const b = await body(); const it = b && b.item; if (!it || !it.n || !['kov', 'spoj', 'kot', 'pod', 'dop'].includes(it.cat)) fail(400, 'Neúplná položka');
+      const cat = (await item('skl-katalog')) || { kind: 'skat', items: [], sv: 2 }; const L = Array.isArray(cat.items) ? cat.items : []; const key = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+      const ex = L.find(x => key(x.n) === key(it.n) || key(x.xl) === key(it.n)); if (ex) return json({ ok: true, c: ex.c, existed: true });
+      const pre = { kov: 'KV', spoj: 'SP', kot: 'KT', pod: 'PD', dop: 'DP' }[it.cat]; let n = 0; L.forEach(x => { const mm = String(x.c).match(new RegExp('^' + pre + '-(\\d+)$')); if (mm) n = Math.max(n, +mm[1]); });
+      const c = pre + '-' + String(n + 1).padStart(3, '0'); L.push({ c, cat: it.cat, u: it.u || 'ks', n: String(it.n).slice(0, 120), hu: String(it.hu || '').slice(0, 120), sh: it.sh || '', d: it.d && typeof it.d === 'object' ? it.d : {}, min: 0, by: 'vaznik' });
+      await put('skl-katalog', 'skat', { ...cat, kind: 'skat', items: L, upd: iso() }); return json({ ok: true, c }); }
+  }
   if (p !== '/api/vaz' || m !== 'POST') fail(404, 'Neznáma požiadavka');
   if (!u.can('zk.view') && !u.can('skl.view') && !u.admin) fail(403, 'K zákazkám nemáš prístup');
   const b = await body(), op = b.op;

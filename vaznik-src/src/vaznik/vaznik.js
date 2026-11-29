@@ -165,7 +165,7 @@ function view3d(box) {
   if (V3 && V3.box === box) { V3.sel(VZ.sel); return; }
   disposeV3();
   const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setClearColor(0xF3F5F7); box.appendChild(renderer.domElement);
+  renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x16171a : 0xF3F5F7); box.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.05, 2000); cam.up.set(0, 0, 1);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa6b2, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-30, -40, 60); scene.add(sun);
   const W = (S, v) => { const w = toWorld(S, v); return [w[0] / 1000, w[1] / 1000, w[2] / 1000]; }, G = new THREE.Group(); scene.add(G);

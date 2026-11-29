@@ -3,7 +3,24 @@
 // Základ = katalóg z 1_SP_Gen_Pro2026.xlsm (hárky Detaily, Spojovaci, Kovanie, Doplnky). Úpravy kancelárie sa ukladajú do šablóny kancelárie (office().spj – data/sablony.json, spoločné pre všetky zákazky).
 //   PROSTRIEDOK = jeden kus {id, sk, hu, g (sp spojovací / kov kovanie / dop doplnky), k druh tvaru (tht, klin, skr, kotva, tyc, hmoz, chem, mat, pod, uhol, spojka, pas, strm, patka, ine), d, l, a, b, w, h, t}
 //   TYP SPOJA   = recept {id (kód A01…), g skupina, sym symbol, kd kde sa kladie (ul uloženie na pomúrnici, vv väzník na väzníku, zv zavetrenie na väzníku, *), sk popis, it [{pr, n}], pc [kusy s presnou polohou – editor typu]}
-import {office, officeSave} from '../rozhranie/zadanie.js';
+import {office, officeSave, sklad} from '../rozhranie/zadanie.js';
+// ------------------------------------------------------------------ párovanie so skladom Tectumu
+export const skKey = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, '').replace(/[^a-z0-9]/g, '');
+const SK_CAT = {tht: 'spoj', klin: 'spoj', skr: 'kot', kotva: 'kot', tyc: 'kot', hmoz: 'kot', chem: 'kot', mat: 'pod', pod: 'pod', plat: 'kov', uhol: 'kov', spojka: 'kov', pas: 'kov', strm: 'kov', patka: 'kov', ine: 'dop'};
+export const skCatOf = p => p.g === 'dop' ? 'dop' : (SK_CAT[p.k] || (p.g === 'kov' ? 'kov' : 'spoj'));
+// položka skladu k prostriedku: 1) ručne priradený kód, 2) zhodný názov (SK, Excel, HU), 3) rovnaký druh a rozmery
+export function skOf(p) { const L = sklad().items || []; if (!p || !L.length) return null;
+  if (p.skc) { const x = L.find(i => i.c === p.skc); if (x) return x; }
+  const k = skKey(p.sk), kh = skKey(p.hu); let x = L.find(i => skKey(i.n) === k || skKey(i.xl) === k) || (kh && L.find(i => skKey(i.hu) === kh));
+  if (x) return x;
+  const d = i => i.d || {}, same = (a, b) => a != null && b != null && Math.abs(+a - +b) < .01;
+  if (p.k === 'tht') x = L.find(i => i.sh === 'vrut' && (d(i).v || 'tanier') === 'tanier' && same(d(i).d, p.d) && same(d(i).l, p.l));
+  else if (p.k === 'klin') x = L.find(i => i.sh === 'klinec' && same(d(i).d, p.d) && same(d(i).l, p.l));
+  else if (p.k === 'kotva') x = L.find(i => i.sh === 'kotva' && same(d(i).M, p.d) && same(d(i).l, p.l) && !!d(i).chem === /chem/i.test(p.sk));
+  else if (p.k === 'skr') x = L.find(i => i.sh === 'skrutka' && !d(i).v && same(d(i).M, p.d) && same(d(i).l, p.l));
+  else if (p.k === 'tyc') x = L.find(i => i.sh === 'tyc' && same(d(i).M, p.d));
+  return x || null; }
+export const skStock = c => (sklad().stock || {})[c] || 0;
 
 // ------------------------------------------------------------------ prostriedky (xlsm Spojovaci / Kovanie / Doplnky)
 const P = (id, sk, hu, g, k, o = {}) => Object.assign({id, sk, hu, g, k}, o);
