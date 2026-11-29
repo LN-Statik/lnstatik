@@ -125,8 +125,19 @@ function tabbed(D){const m=me()||{};const t=tabOf();const un=window.CHAT&&CHAT.u
     :t==='blog'?(window.PNL?PNL.blog():''):t==='figle'?(window.PNL?PNL.figle():''):t==='rebricek'?rebr(D)
     :`${window.PJ&&PJ.board?PJ.board():''}`;
   if(window.PNL)setTimeout(()=>PNL.after(),0);
-  return `<div class="home"><div class="mph">${av}<div>${ttag(m.login,'pre big')}<h1 data-notr>${esc(m.name||m.login||'')}</h1><p><span class="mphr">${esc(m.roleName||(isAdm()?'Administrátor':''))}</span></p></div></div>
-   <div class="mpt">${tabsFor().map(([k,n,d])=>(k==='projekcia'&&!(isAdm()||['hlavny','projektant'].includes(m.role))?[k,'Projekty',d]:[k,n,d])).map(([k,n,d])=>`<button class="${t===k?'on':''}" onclick="HTAB('${k}')"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}${k==='spravy'?`<em class="chbadge">${un||''}</em>`:''}</button>`).join('')}</div>
+  const UT=window.PJ&&PJ.util,TT=titleOf(m.login),ng=noGame(m.login);let nx=null,wait=0;
+  try{const L=(typeof pList==='function'?pList():[]);const td=new Date(new Date().toISOString().slice(0,10)+'T12:00');
+    nx=L.filter(p=>p.deadline&&UT&&UT.stateOf(p).act).sort((x,y)=>String(x.deadline).localeCompare(String(y.deadline)))[0]||null;
+    wait=L.filter(p=>{const w=UT&&UT.wfOf(p);return w&&((/_cak$/.test(w.s)&&can('wf.design'))||(/_rob$/.test(w.s)&&w.by===m.login))}).length;
+    if(nx){const n=Math.round((new Date(nx.deadline+'T12:00')-td)/864e5);nx.rel=n<0?`po termíne ${-n} d`:n===0?'dnes':n===1?'zajtra':n<5?`o ${n} dni`:`o ${n} dní`;nx.over=n<0}}catch(e){}
+  const lit=Math.min(4,Math.floor((TT.i||0)/6));const bld=`<svg class="mpbl" viewBox="0 0 22 27" aria-hidden="true"><path d="M1 6L11 1l10 5" fill="none" stroke="currentColor" stroke-width="1.4"/>${[0,1,2,3,4].map(i=>`<rect x="3.5" y="${7+i*4}" width="15" height="3" rx=".8" fill="${4-i===lit?'#c9a86a':4-i<lit?'rgba(201,168,106,.38)':'rgba(255,255,255,.1)'}"/>`).join('')}</svg>`;
+  const dot='<i class="mpdt"></i>';
+  const tabsH=tabsFor().map(([k,n,d])=>(k==='projekcia'&&!(isAdm()||['hlavny','projektant'].includes(m.role))?[k,'Projekty',d]:[k,n,d])).map(([k,n])=>`<button class="${t===k?'on':''}" onclick="HTAB('${k}')">${n}${k==='spravy'?`<em class="chbadge">${un||''}</em>`:''}</button>`).join('');
+  return `<div class="home"><div class="mph2"><div class="mph2r">${av}<b class="mpnm" data-notr>${esc(m.name||m.login||'')}</b>
+    ${ng?'':`${dot}<button class="mpti" onclick="HTAB('rebricek')" title="Rebríček">${bld}<span>${esc(TT.n)}</span></button>`}
+    ${nx?`${dot}<button class="mpin" onclick="S.proj='${nx.id}';go('projekty')">termín <b class="${nx.over?'mpov':''}">${esc(nx.no||'')} ${esc(nx.rel)}</b></button>`:''}
+    ${wait?`${dot}<span class="mpin"><b>${wait} ${wait===1?'návrh':wait<5?'návrhy':'návrhov'}</b> ${wait===1?'čaká':'čakajú'}</span>`:''}</div>
+   <div class="mpt2">${tabsH}</div></div>
    ${body}</div>`}
 
 // ---------- Rebríček: osobný postup ako hra ----------
@@ -618,6 +629,26 @@ html:not(.dark) .home .pbl{background:#fff!important;box-shadow:0 0 0 1px #e3e5e
  html body .nwcm .nwcq>span>.nwca{display:none!important}html body .nwcm:hover>.nwcq>span>.nwca{display:inline-flex!important}
  .nwcq p{font-size:13px!important}
 }
+
+/* hlavička Kancelárie – jeden riadok + karty ako text */
+.mph2{background:#131416;border-radius:18px;padding:18px 28px 4px;margin:0 0 22px}
+html:not(.dark) .mph2{background:#f3f4f5}
+.mph2r{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14.5px;color:var(--muted)}
+.mph2r .mphav{width:40px!important;height:40px!important;min-width:40px;font-size:14px!important}
+.mpnm{font-size:18px;font-weight:700;color:var(--ink)}
+.mpdt{width:4px;height:4px;border-radius:50%;background:#45474c;flex:none}
+.mpti,.mpin{all:unset;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--muted);white-space:nowrap}
+span.mpin{cursor:default}
+.mpti span{color:#c9a86a}.mpti:hover span{color:#e9dcc0}
+.mpbl{width:20px;height:25px;color:#c9a86a;flex:none}
+.mpin b{color:var(--ink);font-weight:500}.mpin b.mpov{color:#d9776a}.mpin:hover b{text-decoration:underline;text-underline-offset:3px}span.mpin:hover b{text-decoration:none}
+.mpt2{display:flex;gap:24px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.mpt2 button{all:unset;cursor:pointer;padding:8px 0 12px;font-size:14.5px;color:var(--muted);position:relative;white-space:nowrap}
+.mpt2 button:hover{color:var(--ink)}.mpt2 button.on{color:#e9dcc0}
+html:not(.dark) .mpt2 button.on{color:#7a5a20}
+.mpt2 button.on::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;border-radius:2px;background:#c9a86a}
+.mpt2 .chbadge:empty{display:none}.mpt2 .chbadge{margin-left:6px}
+@media (max-width:700px){.mph2{padding:14px 16px 2px;border-radius:14px}.mph2r{gap:8px 10px;font-size:13px}.mpnm{font-size:16px;width:calc(100% - 52px)}.mph2r .mpdt:first-of-type{display:none}.mpt2{gap:18px}.mpt2 button{font-size:14px}}
 `;
 document.head.appendChild(css);
 window.HOMEX={titleOf,ticoD,femOf,yrsOf,LV,raster,noGame};
