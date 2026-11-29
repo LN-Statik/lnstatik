@@ -2,12 +2,12 @@
 (function(){const css=document.createElement('style');css.textContent=`
 html.dark #main :is(.panel,.pvtb,.pvt2,.zlc,.vytb,.sk-kpi,.sk-card,.tvc,.vydt,.vybl,.cs,.kcard,.wkc,.wkl,.ccat .ctree,.crow-b,.crec2,.stw,.sttb){background:#131416!important;border-color:transparent!important;box-shadow:none!important}
 html.dark #main :is(.panel,.zlc,.sk-card,.vydt,.vybl,.tvc,.sk-kpi,.pvt2,.pvtb){border-radius:16px!important}
-html.dark #main :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,label.pvq,label.vyq){background:#0f1012!important;border-color:#1f2124!important}
-html.dark #main :is(input,select,textarea):focus{border-color:rgba(201,168,106,.45)!important;outline:none!important;box-shadow:none!important}
-html.dark #main .btn:not(.p):not(.d):not(.q){background:transparent!important;border:1px solid #25272b!important;color:var(--ink2)!important}
-html.dark #main .btn:not(.p):not(.d):not(.q):hover{background:rgba(255,255,255,.045)!important;color:var(--ink)!important}
-html.dark #main .btn.p{background:#ece9e2!important;border-color:#ece9e2!important;color:#151515!important}
-html.dark #main .btn.p:hover{background:#fff!important}
+html.dark #main :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,label.pvq,label.vyq):not(.nwpage *):not(.home *){background:#0f1012!important;border-color:#1f2124!important}
+html.dark #main :is(input,select,textarea):not(.nwpage *):not(.home *):focus{border-color:rgba(201,168,106,.45)!important;outline:none!important;box-shadow:none!important}
+html.dark #main .btn:not(.p):not(.d):not(.q):not(.nwpage *):not(.home *){background:transparent!important;border:1px solid #25272b!important;color:var(--ink2)!important}
+html.dark #main .btn:not(.p):not(.d):not(.q):not(.nwpage *):not(.home *):hover{background:rgba(255,255,255,.045)!important;color:var(--ink)!important}
+html.dark #main .btn.p:not(.nwpage *):not(.home *){background:#ece9e2!important;border-color:#ece9e2!important;color:#151515!important}
+html.dark #main .btn.p:not(.nwpage *):not(.home *):hover{background:#fff!important}
 html.dark #main :is(.zltabs,.sk-tabs){border-bottom-color:#1d1f22!important}
 html.dark #main :is(.zltabs,.sk-tabs) button.on{color:#e9dcc0!important;border-bottom-color:#c9a86a!important}
 html.dark #main .pvfbtn.on,html.dark #main .pvfbtn[aria-pressed=true]{color:#e9dcc0!important;border-color:#c9a86a!important}
@@ -16,8 +16,8 @@ html.dark #main :is(.seg,.vyseg) button{color:var(--muted)!important;background:
 html.dark #main :is(.seg,.vyseg) button.on{background:#202125!important;color:#e9dcc0!important;box-shadow:none!important}
 html.dark #main .tvc>svg,html.dark #main .tvc>.tvs{filter:invert(.9) hue-rotate(180deg) saturate(.8);opacity:.9}
 html.dark #main .tvm span{background:#0f1012!important;border-color:#1d1f22!important}html.dark #main .tvm b{color:var(--ink)!important}
-html.dark #main table th{color:var(--muted)!important;font-weight:500!important}
-html.dark #main :is(table td,table th){border-color:#1c1e21!important}
+html.dark #main table th:not(.nwpage *):not(.home *){color:var(--muted)!important;font-weight:500!important}
+html.dark #main :is(table td,table th):not(.nwpage *):not(.home *){border-color:#1c1e21!important}
 html.dark #main h1{letter-spacing:-.015em}
 html.dark #main .tag.ok{background:rgba(79,181,127,.1)!important}
 

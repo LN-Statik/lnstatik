@@ -21,7 +21,7 @@ function side(){const nav=document.getElementById('nav');const aside=document.qu
   if(AUTH.admin&&!document.getElementById('spK')){nav.insertAdjacentHTML('beforeend',`<div id="spNav"><div class="sep"></div><small>TECTUM</small><button id="spK" data-sp="konta">Kontá a práva</button><button id="spT" data-sp="sablony">Šablóny projektov</button></div>`)}
   if(!document.getElementById('meChip')&&AUTH.me){const ft=document.getElementById('sbFoot'),st=document.getElementById('status');(ft||st).insertAdjacentHTML(ft?'afterbegin':'beforebegin',`<button id="meChip" class="mechip" title="Môj profil">${av(AUTH.me.photo,AUTH.me.login,30)}<span><b>${esc(AUTH.me.name||AUTH.me.login)}</b><small>${esc(AUTH.me.roleName||'')}</small></span></button>`);
     document.getElementById('meChip').onclick=meMenu}
-  if(!document.getElementById('sigSide')){(document.getElementById('sbTools')||aside).insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs">${typeof lnMark==='function'?lnMark(13,'#8B929B','currentColor'):''}<i class="sgd"></i><span><b>LNStatik</b></span></div>`)}
+  if(!document.getElementById('sigSide')){aside.insertAdjacentHTML('beforeend',`<div id="sigSide" class="sigs">${typeof lnMark==='function'?lnMark(13,'#8B929B','currentColor'):''}<i class="sgd"></i><span><b>LNStatik</b></span></div>`)}
   const zb=nav.querySelector('[data-v=zlepsenia]');if(zb&&!document.getElementById('spHn'))zb.insertAdjacentHTML('beforeend','<em id="spHn" class="spbadge"></em>');
   nav.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',S.srvPage===b.dataset.sp))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button');if(!b)return;

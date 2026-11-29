@@ -78,7 +78,7 @@ const SIDE={xmas:()=>`<svg viewBox="0 0 70 46">${branch(72,4,165,46)}${bauble(36
 function decorate(){const t=cur();document.documentElement.dataset.ssn=t;
   document.querySelectorAll('.nwb').forEach(b=>{let d=b.querySelector(':scope>.ssnd');if(!t){if(d)d.remove();return}if(d&&d.dataset.t===t)return;if(d)d.remove();b.insertAdjacentHTML('beforeend',`<div class="ssnd" data-t="${t}">${DEC[t]()}</div>`)});
   document.querySelectorAll('.mph2').forEach(b=>{let d=b.querySelector(':scope>.ssk');if(!t){if(d)d.remove();return}if(d&&d.dataset.t===t)return;if(d)d.remove();b.insertAdjacentHTML('afterbegin',`<div class="ssk" data-t="${t}">${strip(t)}</div>`)});
-  const f=document.getElementById('sbFoot');if(f){let d=f.querySelector(':scope>.ssns');const h=t&&SIDE[t]&&SIDE[t]();if(!h){if(d)d.remove()}else if(!d||d.dataset.t!==t){if(d)d.remove();f.insertAdjacentHTML('afterbegin',`<div class="ssns" data-t="${t}">${h}</div>`)}}
+  const f=document.getElementById('sbFoot');if(f){let d=f.querySelector(':scope>.ssns');const h='';if(!h){if(d)d.remove()}else if(!d||d.dataset.t!==t){if(d)d.remove();f.insertAdjacentHTML('afterbegin',`<div class="ssns" data-t="${t}">${h}</div>`)}}
   sky(t)}
 
 // ---------- padanie: sneh veľmi jemne, lupienky, lístie, ohňostroj ----------
