@@ -166,6 +166,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   }
   if (kind === 'settings' || kind === 'tsettings') fail(403, 'Šablóny môže meniť len administrátor');
   if (kind === 'client') { if (!u.can('cp.edit') && !u.can('zk.edit')) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
+  if (kind === 'cpstd') { if (!u.can('cp.edit') && !u.can('cp.create')) fail(403, 'Štandardné položky môže meniť obchodník alebo správca'); if (isDelete) fail(403, 'Zoznam štandardných položiek sa nedá zmazať'); return; }
   fail(403, 'Na úpravu nemáš oprávnenie');
 }
 function stampLog(u, before, after) {
