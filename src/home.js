@@ -305,7 +305,7 @@ function fdt(s){if(!s)return '';const d=new Date(s);return isNaN(d)?s:d.toLocale
 const CATS={oznam:['Oznam','#6FA3D8'],novinka:['Novinka','#4FB57F'],bozp:['Bezpečnosť','#EE7B6A'],akcia:['Akcia','#E0A867'],tim:['Tím','#B07CD8']};
 let CMP=false,ZLC=null;
 function composer(){const e=NE||{},m=me()||{};const pin='<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v6"/></svg>';
-  return `<form class="nwc" onsubmit="event.preventDefault();HOME.post(this)">${initials(m.login,m.name)}<div class="nwct"><input name="title" placeholder="${e.id?'Nadpis':'Napíš oznam pre celú firmu…'}" value="${esc(e.title||'')}" maxlength="140" autocomplete="off" onkeydown="if(event.key==='Enter'&&(event.shiftKey||event.ctrlKey)){event.preventDefault();this.form.text.focus()}"><textarea name="text" rows="${e.id?4:1}" onkeydown="HOME.key(event,this)" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${esc(e.text||'')}</textarea>
+  return `<form class="nwc" onsubmit="event.preventDefault();HOME.post(this)">${initials(m.login,m.name)}<div class="nwct"><input name="title" placeholder="${e.id?'Nadpis':'Napíš oznam pre celú firmu…'}" value="${esc(e.title||'')}" maxlength="140" autocomplete="off" onkeydown="if(event.key==='Enter'&&(event.shiftKey||event.ctrlKey)){event.preventDefault();this.form.text.focus()}"><textarea name="text" placeholder=" " rows="${e.id?4:1}" onkeydown="HOME.key(event,this)" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'">${esc(e.text||'')}</textarea>
    <div class="nwcb"><div class="nwcats">${Object.entries(CATS).map(([k,[n,c]])=>`<label style="--c:${c}"><input type="radio" name="cat" value="${k}" ${(e.cat||'oznam')===k?'checked':''}><span>${n}</span></label>`).join('')}</div><label class="nwcp"><input type="checkbox" name="pin" ${e.pin?'checked':''}>${pin}<span>pripnúť</span></label><span class="pjsp"></span>${e.id?`<button type="button" class="nwcx" onclick="HOME.cancel()">Zrušiť</button>`:''}<button class="nwcs">${e.id?'Uložiť':'Zverejniť'}</button></div></div></form>`}
 function raster(){const C='#e0a867';let o='';for(let x=-1080;x<=480;x+=30)for(let y=14;y<=196;y+=26){const ins=x>=0&&x<=420&&y>170-(x<210?x:420-x)*0.55&&y<=170;const d=x<0?-x:x>420?x-420:0,f=Math.max(0,1-d/(x<0?700:90));const op=ins?.15+.5*(1-Math.abs(x-210)/210):.16*f*f;if(op<.015)continue;o+=`<circle cx="${x}" cy="${y}" r="1.6" fill="${C}" fill-opacity="${op.toFixed(3)}"/>`}return o+`<path d="M0 170L210 55L420 170" fill="none" stroke="${C}" stroke-opacity=".5" stroke-width="1.6" stroke-linejoin="round"/>`}
 const bnArt=()=>`<svg class="hbg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="hhg" cx="85%" cy="10%" r="65%"><stop offset="0" stop-color="#2a2219"/><stop offset="1" stop-color="#141416"/></radialGradient></defs><rect width="1200" height="320" fill="url(#hhg)"/></svg>
@@ -652,6 +652,9 @@ html:not(.dark) .mpt2 button.on{color:#7a5a20}
 
 /* composer na Domove – nikdy žiadne podklady polí (ochrana pred globálnym štýlom) */
 html body #main .nwpage .nwc .nwct :is(input,textarea),html.dark body #main .nwpage .nwc .nwct :is(input,textarea){background:none!important;border:0!important;box-shadow:none!important;outline:none!important;border-radius:0!important}
+
+/* jedno pole: riadok na text sa ukáže až keď začneš písať nadpis (alebo Shift+Enter) */
+.nwct input:placeholder-shown+textarea:placeholder-shown:not(:focus){display:none!important}
 `;
 document.head.appendChild(css);
 window.HOMEX={titleOf,ticoD,femOf,yrsOf,LV,raster,noGame};
