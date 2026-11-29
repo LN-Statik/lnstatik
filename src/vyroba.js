@@ -190,7 +190,7 @@ function detail(){const v0=S.vySel&&S.items[S.vySel];
   </section>`}
 
 const FC={};
-async function docs(pid,dir){const box=document.getElementById('vyFs');const p=S.items[pid];if(!box||!p)return;
+async function docsDir(pid,dir){const box=document.getElementById('vyFs');const p=S.items[pid];if(!box||!p)return;
   if(!(typeof pFs==='function'&&pFs())){box.innerHTML='<p class="vyem">OneDrive nie je pripojený.</p>';return}
   const key=pid+'|'+dir;if(FC[key])box.innerHTML=FC[key];
   const root=pFolder(p);
@@ -212,9 +212,50 @@ async function docs(pid,dir){const box=document.getElementById('vyFs');const p=S
     FC[key]=html;const b2=document.getElementById('vyFs');if(b2)b2.innerHTML=html;S.vyDir=dir;
     const l=document.getElementById('vyDirLbl');if(l)l.textContent=dir?'/ '+dir:'';
   }catch(e){console.warn(e);const b2=document.getElementById('vyFs');if(b2)b2.innerHTML='<p class="vyem">Súbory sa nepodarilo načítať.</p>'}}
-async function upload(pid,files){const p=S.items[pid];if(!p||!files||!files.length)return;const vd=(S.vyRoot||{})[pid]||'';
-  const dir=pFolder(p)+(vd?'/'+vd:'')+(S.vyDir?'/'+S.vyDir:'');
-  try{for(const f of files)await AUTH.upload(dir+'/'+f.name,f);toast('Nahrané');Object.keys(FC).forEach(k=>{if(k.startsWith(pid+'|'))delete FC[k]});docs(pid,S.vyDir||'')}catch(e){console.warn(e);toast('Nahrávanie zlyhalo')}}
+// ---------- podklady z výroby: pevné skupiny = podpriečinky v 06_Výroba ----------
+const SL=[
+  ['laser','Laser / CNC','Výroba','01_Laser',/laser|cnc|\.(dxf|bvx|btl|nc|bvn)$/i,'<path d="M4 20l7-7M13 11l7-7M14 4h6v6"/><circle cx="12" cy="12" r="1.5"/>'],
+  ['vyk','Výrobné výkresy','Výroba','02_Výrobné výkresy',/v[ýy]rob|gy[áa]rt|produkc/i,'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h4"/>'],
+  ['mon','Montážne výkresy','Montáž','03_Montážne výkresy',/mont[áa][žz]|szerel|tet[őo]rajz|kladac|kladač/i,'<path d="M3 20h18M5 20V10l7-5 7 5v10"/><path d="M9 20v-6h6v6"/>'],
+  ['ifc','3D model (IFC)','Výroba · prehliadač','04_3D model',/\.ifc$|\b3d\b/i,'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'],
+  ['sks','Spojovací materiál','Sklad · výdaj','05_Spojovací materiál – sklad',/sklad|rakt[áa]r|^sm[-_ ]/i,'<path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-6h8v6"/>'],
+  ['skm','Spojovací materiál','Montáž · výpis a výkres','06_Spojovací materiál – montáž',/spojov|k[öo]t[őo]elem|kotv|spoj/i,'<circle cx="12" cy="6" r="2.5"/><path d="M12 8.5V21M9 12h6M9 15.5h6"/>'],
+  ['m3d','3D model','Montáž · prehliadač','07_3D pre montáž',/3d.*mont|mont.*3d|viewer/i,'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/>'],
+  ['odv','Väzníky a rezivo','Odvoz · zoznam','08_Odvoz – väzníky a rezivo',/odvoz|v[äa]zn|rez[ií]v|truss|trus|sz[áa]ll|f[űu]r[ée]sz/i,'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>']];
+const SLP=['laser','m3d','ifc','sks','skm','odv','mon','vyk'];// poradie pri hádaní
+const slOf=k=>SL.find(x=>x[0]===k);
+const guess=n=>{for(const k of SLP){if(slOf(k)[4].test(n))return k}return ''};
+const fsz=b=>b>1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':b>1024?Math.round(b/1024)+' kB':'';
+const VD={};// pid -> {base,map:{slot:folderName},lists:{slot:[...]},loose:[],other:[]}
+async function vdRoot(pid){const p=S.items[pid];const root=pFolder(p);let vd=S.vyRoot&&S.vyRoot[pid];
+  if(vd===undefined){const it=await AUTH.listDir(root);if(!it)return null;const f=it.find(x=>x.folder&&/v[ýy]rob/i.test(x.name));vd=f?f.name:'';S.vyRoot=S.vyRoot||{};S.vyRoot[pid]=vd}
+  return root+(vd?'/'+vd:'')}
+async function docs(pid,dir){if(dir)return docsDir(pid,dir);const box=document.getElementById('vyFs');const p=S.items[pid];if(!box||!p)return;S.vyDir='';
+  if(!(typeof pFs==='function'&&pFs())){box.innerHTML='<p class="vyem">OneDrive nie je pripojený.</p>';return}
+  if(VD[pid])drawDocs(pid);
+  try{const base=await vdRoot(pid);if(base===null){box.innerHTML='<p class="vyem">Priečinok projektu ešte neexistuje.</p>';return}
+    const it=await AUTH.listDir(base)||[];const map={},other=[];
+    it.filter(x=>x.folder).forEach(x=>{const m=/^0?(\d)_/.exec(x.name);let k=m?(SL[+m[1]-1]||[])[0]:'';if(!k||map[k]){const g=SL.find(sl=>!map[sl[0]]&&sl[4].test(x.name));k=g&&!map[g[0]]?g[0]:''}if(k&&!map[k])map[k]=x.name;else other.push(x)});
+    const lists={};await Promise.all(Object.entries(map).map(async([k,f])=>{lists[k]=(await AUTH.listDir(base+'/'+f)||[]).sort((a,b)=>a.name.localeCompare(b.name,'sk'))}));
+    VD[pid]={base,map,lists,loose:it.filter(x=>x.file).sort((a,b)=>a.name.localeCompare(b.name,'sk')),other};
+    if(document.getElementById('vyFs')&&S.vySelP===pid)drawDocs(pid);
+  }catch(e){console.warn(e);const b2=document.getElementById('vyFs');if(b2&&!VD[pid])b2.innerHTML='<p class="vyem">Súbory sa nepodarilo načítať.</p>'}}
+function fileRow(path,x,drag){return `<a class="vyfr" ${x.webUrl?`href="${esc(x.webUrl)}" target="_blank" rel="noopener"`:`href="#" onclick="event.preventDefault();AUTH.openFile('${jsq(esc(path))}')"`} ${drag?`draggable="true" ondragstart="VY.fds(event,'${jsq(esc(path))}')"`:''} title="${esc(x.name)}"><span>${esc(x.name)}</span><small>${fsz(x.size||0)}</small></a>`}
+function drawDocs(pid){const box=document.getElementById('vyFs'),D=VD[pid];if(!box||!D)return;const up=canF('files.upload');
+  const tile=sl=>{const [k,n,who,def,,svg]=sl,f=D.map[k],L=(D.lists[k]||[]);const files=L.filter(x=>x.file),dirs=L.filter(x=>x.folder);
+    return `<div class="vyst2${files.length||dirs.length?'':' em'}" data-sl="${k}" ${up?`ondragover="VY.fov(event,this)" ondragleave="this.classList.remove('ov')" ondrop="VY.fdrop(event,'${pid}','${k}')"`:''}>
+      <div class="vysth"><i><svg viewBox="0 0 24 24">${svg}</svg></i><div><b>${n}</b><span>${who}</span></div>${up?`<label class="vystu" title="Nahrať do: ${esc(n)}">${ic('up')}<input type="file" multiple hidden onchange="VY.upload('${pid}',this.files,'${k}');this.value=''"></label>`:''}</div>
+      <div class="vystl">${dirs.map(x=>`<button class="vyfr d" onclick="VY.docs('${pid}','${jsq(esc(f+'/'+x.name))}')"><span>${ic('dir')}${esc(x.name)}</span></button>`).join('')}${files.map(x=>fileRow(D.base+'/'+f+'/'+x.name,x,up)).join('')}${!files.length&&!dirs.length?`<p>${up?'Pretiahni sem súbor':'Zatiaľ prázdne'}</p>`:''}</div></div>`};
+  const loose=D.loose,oth=D.other;
+  box.innerHTML=`<div class="vystg">${SL.map(tile).join('')}</div>
+    ${loose.length||oth.length?`<div class="vyloose"><div class="vylh"><b>Nezaradené</b><span>${up?'Pretiahni do skupiny alebo potvrď návrh':''}</span>${up&&loose.some(x=>guess(x.name))?`<button class="btn sm" onclick="VY.sortAll('${pid}')">Zaradiť podľa návrhov</button>`:''}</div>
+      <div class="vylr">${oth.map(x=>`<button class="vyfr d" onclick="VY.docs('${pid}','${jsq(esc(x.name))}')"><span>${ic('dir')}${esc(x.name)}</span></button>`).join('')}${loose.map(x=>{const g=guess(x.name);return `<div class="vylf">${fileRow(D.base+'/'+x.name,x,up)}${up&&g?`<button class="vylg2" title="Presunúť do: ${esc(slOf(g)[1])}" onclick="VY.fmove('${pid}','${jsq(esc(D.base+'/'+x.name))}','${g}')">→ ${esc(slOf(g)[1])}</button>`:''}</div>`}).join('')}</div></div>`:''}`;
+  const l=document.getElementById('vyDirLbl');if(l)l.textContent=''}
+async function slDir(pid,k){const D=VD[pid];if(D.map[k])return D.base+'/'+D.map[k];const n=slOf(k)[3];await AUTH.mkdir(D.base+'/'+n);D.map[k]=n;D.lists[k]=[];return D.base+'/'+n}
+async function upload(pid,files,k){const p=S.items[pid];if(!p||!files||!files.length)return;
+  try{let dir;if(k){if(!VD[pid])await docs(pid,'');dir=await slDir(pid,k)}else{const vd=(S.vyRoot||{})[pid]||'';dir=pFolder(p)+(vd?'/'+vd:'')+(S.vyDir?'/'+S.vyDir:'')}
+    for(const f of files)await AUTH.upload(dir+'/'+f.name,f);toast('Nahrané');Object.keys(FC).forEach(x=>{if(x.startsWith(pid+'|'))delete FC[x]});S.vyDir&&!k?docsDir(pid,S.vyDir):docs(pid,'')}catch(e){console.warn(e);toast(e.message||'Nahrávanie zlyhalo')}}
+async function fmove(pid,from,k){try{const to=await slDir(pid,k);await AUTH.move(from,to);docs(pid,'')}catch(e){console.warn(e);toast(e.message||'Presun zlyhal')}}
 
 // ---------- akcie ----------
 let DRAG=null;
@@ -233,7 +274,12 @@ const VY=window.VY={
   done(id){const v=S.items[id];if(!v)return;const me=(window.AUTH&&AUTH.me)||{};save(id,{...v,done:!v.done,doneAt:v.done?'':new Date().toISOString(),doneBy:v.done?'':(me.name||me.login||'')})},
   openP(pid){S.view='projekty';S.proj=pid;S.pTpl=false;try{history.pushState&&history.pushState(null,'','#projekty')}catch(_){}render();scrollTo(0,0)},
   setN(n){S.vyN=n;S.vyMode='';render()},crew(c){S.vyCrew=S.vyCrew===c?'':c;render()},q(v){S.vyQ=v;document.querySelectorAll('.vyk').forEach(el=>el.classList.toggle('dim',!!(S.vyQ||S.vyCrew)&&!match({...S.items[el.dataset.id]})))},print(){document.documentElement.classList.add('vypr');setTimeout(()=>{print();document.documentElement.classList.remove('vypr')},50)},
-  docs,upload,add:d=>edit(null,d),edit:id=>edit(id),evAdd:()=>evEdit(null),evEdit:id=>evEdit(id),crews:crewDlg
+  docs,upload,fmove,
+  fds(e,path){e.stopPropagation();e.dataTransfer.setData('text/x-vyfile',path);e.dataTransfer.effectAllowed='move'},
+  fov(e,el){const t=[...(e.dataTransfer.types||[])];if(!t.includes('text/x-vyfile')&&!t.includes('Files'))return;e.preventDefault();e.stopPropagation();el.classList.add('ov')},
+  fdrop(e,pid,k){e.preventDefault();e.stopPropagation();e.currentTarget.classList.remove('ov');const f=e.dataTransfer.getData('text/x-vyfile');if(f){if(!f.startsWith((VD[pid]||{}).base+'/'+((VD[pid]||{}).map||{})[k]+'/'))fmove(pid,f,k)}else if(e.dataTransfer.files&&e.dataTransfer.files.length)upload(pid,e.dataTransfer.files,k)},
+  async sortAll(pid){const D=VD[pid];if(!D)return;const L=D.loose.filter(x=>guess(x.name));try{for(const x of L){const to=await slDir(pid,guess(x.name));await AUTH.move(D.base+'/'+x.name,to)}toast('Zaradené: '+L.length)}catch(e){toast(e.message||'Presun zlyhal')}docs(pid,'')},
+  add:d=>edit(null,d),edit:id=>edit(id),evAdd:()=>evEdit(null),evEdit:id=>evEdit(id),crews:crewDlg
 };
 
 // ---------- dialógy ----------
@@ -436,6 +482,28 @@ html body #main .vybar .vyem{color:#5f646c;font-size:12px;font-style:italic}
 .vytdec .mk{display:block;width:34px;height:7px;border-radius:4px 2px 2px 4px;background:linear-gradient(90deg,var(--c) 0 7px,#2c2f34 7px 26px,#3a3e44 26px)}.vytdec .mk.b{--c:#7fb2ff}.vytdec .mk.r{--c:#ff8a7a}
 .vytdec .sp{display:block;width:38px;height:14px;border-radius:3px;background:linear-gradient(180deg,#3b3f45 0 4px,#c9b48a 4px);box-shadow:0 2px 3px rgba(0,0,0,.5)}
 @media(max-width:700px){.vytdec{display:none}html body #main .vybar.vybl{margin:-12px 6px 0!important}}
+
+/* podklady – skupiny */
+html body #main .vymo .vydcols{grid-template-columns:1fr!important}
+.vystg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vyst2{display:flex;flex-direction:column;min-width:0;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05);padding:10px 10px 8px;transition:background .12s,border-color .12s}
+.vyst2.em{background:transparent;border-style:dashed;border-color:rgba(255,255,255,.07)}.vyst2.ov{border-color:rgba(201,169,106,.7);background:rgba(201,169,106,.08)}
+.vysth{display:flex;align-items:center;gap:9px;margin-bottom:6px}.vysth i{width:28px;height:28px;border-radius:8px;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.05);color:#c9cdd2}.vysth i svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.vyst2.em .vysth i{color:#6f747c}.vysth>div{flex:1;min-width:0;display:flex;flex-direction:column}.vysth b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vysth span{font-size:11px;color:var(--muted)}
+.vystu{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:#8f949b;cursor:pointer;flex:none}.vystu:hover{background:rgba(255,255,255,.06);color:#fff}.vystu .vyi{margin:0!important;width:15px;height:15px}
+.vystl{display:flex;flex-direction:column;gap:1px;min-height:22px}.vystl p{margin:2px 2px;font-size:11.5px;color:#5f646c}
+.vyfr{display:flex;align-items:baseline;gap:8px;min-width:0;padding:4px 6px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:12.5px;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
+.vyfr:hover{background:rgba(255,255,255,.05)}.vyfr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}.vyfr small{flex:none;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.vyfr.d span{color:#d8c79d}.vyfr .vyi{width:14px;height:14px;margin:0!important}
+.vyfr[draggable=true]{cursor:grab}
+.vyloose{margin-top:12px;border-radius:12px;border:1px dashed rgba(255,255,255,.09);padding:10px 12px}
+.vylh{display:flex;align-items:center;gap:10px;margin-bottom:6px}.vylh b{font-size:12.5px}.vylh span{flex:1;font-size:11.5px;color:var(--muted)}
+.vylr{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 12px}.vylf{display:flex;align-items:center;gap:6px;min-width:0}.vylf .vyfr{flex:1}
+.vylg2{flex:none;border:0;background:rgba(201,169,106,.1);color:#d8c79d;font:inherit;font-size:11px;padding:3px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}.vylg2:hover{background:rgba(201,169,106,.2)}
+@media(max-width:1300px){.vystg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.vystg{grid-template-columns:1fr}}
+/* posun expedície – rovnaká výška tlačidiel */
+.vymv{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.vymv>span{font-size:12.5px;color:var(--muted);margin-right:4px}
+html body #main .vymv .btn{height:32px!important;min-height:32px;box-sizing:border-box;display:inline-flex!important;align-items:center;justify-content:center;padding-top:0!important;padding-bottom:0!important;line-height:1!important;margin:0!important;vertical-align:middle}
+html body #main .vymv .btn .vyi{margin-top:0!important;vertical-align:0}
 /* formulár položky – jednoduchý */
 .vyn [hidden]{display:none!important}.vyn .vyi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 html body #main .vyw .vym .vyk :is(.vyk2,.vyk3,.vyk4,.vyk5){display:none!important}html body #main .vyw .vym .vyk{padding:4px 8px 4px 9px!important;border-radius:6px!important}html body #main .vyw .vym .vyk b{font-size:12.5px!important;font-weight:600}
