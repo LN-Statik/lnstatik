@@ -334,6 +334,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
           <div class="mrow"><select data-madd><option value="">＋ pridať spoj…</option>${TL.map(t => `<option value="${esc(t.id)}">${esc(t.id)} – ${esc(itemsTxt(t, Lb))}</option>`).join('')}</select></div>
           ${same ? `<div class="rw"><button class="pri" data-msame>Použiť na všetky rovnaké uzly (${same})</button></div><div class="nn">Rovnaký uzol = rovnaký väzník a rovnaké uloženie. Spoje v nich sa nahradia týmto.</div>` : ''}
           <div class="nn">Kusy pridáš v záložke Prostriedky – ukáž na plochu dreva v uzle. Esc alebo ◀ Model = späť.</div></div>`; })() : ''}
+    ${(SPS.outdated || []).length ? `<div class="outd">Novšia verzia v databáze: <b>${SPS.outdated.map(esc).join(', ')}</b> – zákazka je na pôvodnej. <button data-sp="upd">Aktualizovať</button></div>` : ''}
     ${(() => { const cv = coverage(layer), cu = spCan(); return `<div class="aut"><div class="cov${cv.n ? ' miss' : ''}">${cv.n ? `Bez spoja: <b>${cv.n}</b> z ${cv.all} miest` : `Všetkých ${cv.all} miest má spoj`}</div>
       ${(() => { const gc = {}; SPS.SP.list.forEach(x => { const ty = x.t && Lb.ty[x.t]; if (ty) gc[ty.g] = (gc[ty.g] || 0) + 1; }); const H = SPS.hideG || []; const G2 = GROUPS.filter(([g]) => gc[g]);
         return G2.length > 1 ? `<div class="gch">${G2.map(([g, gn]) => `<button data-hg="${g}" class="${H.includes(g) ? 'off' : ''}" title="${esc(gn)} – zobraziť / skryť v 3D">${symIcoT({id: g + '01', g}, 16)}${gc[g]}</button>`).join('')}</div>` : ''; })()}
@@ -361,6 +362,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
     const ms = el.querySelector('[data-msame]'); if (ms && c) ms.onclick = () => { const sk = sameKey(c), here = SPS.SP.list.filter(x => x.t && x.key === c.key).map(x => ({t: x.t, n: x.n})); let k = 0;
       layer.C.forEach(q => { if (q.key === c.key || sameKey(q) !== sk) return; SPS.SP.list = SPS.SP.list.filter(x => !(x.t && x.key === q.key)); here.forEach(h => SPS.SP.list.push(Object.assign({id: uid(), t: h.t, key: q.key}, h.n > 1 ? {n: h.n} : {}))); k++; });
       done(); try { window.dispatchEvent(new CustomEvent('lnsvz-status', {detail: {t: 'Spoj použitý na ' + k + ' rovnakých uzlov'}})); } catch (e) { /* nič */ } }; }
+  { const u = q('[data-sp="upd"]'); if (u) u.onclick = () => { spUpdateTypes(); layer.rebuild(); redraw(); }; }
   q('[data-sp="real"]').onchange = e => { SPS.real = e.target.checked; layer.rebuild(); redraw(); };
   q('[data-sp="auto"]').onclick = () => { SPS.auto = !SPS.auto; redraw(); };
   const un = q('[data-sp="undo"]'), re = q('[data-sp="redo"]'); un.onclick = () => { if (spUndo()) { layer.rebuild(); redraw(); } }; re.onclick = () => { if (spRedo()) { layer.rebuild(); redraw(); } };

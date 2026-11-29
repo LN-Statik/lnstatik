@@ -302,3 +302,4 @@ button.dg{color:#c62828}
 .symkey .kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px}.symkey .kg h4{grid-column:1/-1;margin:4px 0 2px;font-size:12.5px}
 .symkey .kg div{display:flex;align-items:center;gap:8px;font-size:12.5px}
 .vzk-dlg label.ck2{display:flex;align-items:center;gap:5px}
+.vzk-sppal .outd{padding:7px 10px;font-size:12px;color:#e0a050;border-bottom:1px solid rgba(255,255,255,.07);display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex-shrink:0}
