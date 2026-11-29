@@ -14,7 +14,7 @@ import {parseMxf} from './mxf.js';
 import {parseVyroba, parseTrussList, pdfPages} from './vyroba.js';
 import {buildRoof} from './model.js';
 import {BR_KINDS, braceKind, braceAxes} from './zavetrenie.js';
-import {SPS, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView, thumbOf} from './spui.js';
+import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView, thumbOf} from './spui.js';
 import {lib as spLib} from './spkat.js';
 import {lib as pdfLib} from '../podklady/pdfimport.js';
 import {call} from '../tectum/api.js';
@@ -225,14 +225,14 @@ function view3d(box) {
     if (modBar) modBar.querySelectorAll('[data-mv]').forEach(b => b.classList.toggle('on', b.dataset.mv === k)); };
   // M = {P (mm), X, Y, key (miesto spoja alebo null), els (vybraté drevené prvky)}
   const openMod = M => { if (!M) return; if (!modSave) modSave = {p: cam.position.clone(), t: ctl.target.clone(), u: cam.up.clone(), n: cam.near, f: cam.far};
-    SPS.mod = M; SPS.on = true; SPS.sel = null; SPS.msel = []; SPS.T = SPS.P = null; SPS.wsel = M.els || []; xray(SPS.view !== 'plne', 0.06);
+    SPS.mod = M; SPS.on = true; SPS.sel = null; SPS.msel = []; SPS.T = SPS.P = null; SPS.wsel = M.els || []; xray(spView() !== 'plne', 0.06);
     const X = V3v(M.X).normalize(), Y = V3v(M.Y).normalize(), Z = new THREE.Vector3(0, 0, 1), hx = 0.85, hy = 0.85, z0 = 0.8, z1 = 1.3, Pv = V3v(M.P.map(v => v / 1000));
     const pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h); renderer.clippingPlanes = [pl(X, hx), pl(X.clone().negate(), hx), pl(Y, hy), pl(Y.clone().negate(), hy), pl(Z, z0), pl(Z.clone().negate(), z1)];
     if (!modBar) { modBar = document.createElement('div'); modBar.className = 'vzk-modbar'; box.appendChild(modBar); modBar.addEventListener('pointerdown', ev => ev.stopPropagation()); }
     modBar.innerHTML = `<button data-mx>◀ Model</button><b>Modelár spoja</b><span>${(M.els || []).map(e => esc(spL.elName(e))).join(' + ')}</span><i></i>${[['bok', 'Bok'], ['celo', 'Čelo'], ['zhora', 'Zhora'], ['3d', '3D']].map(([k, n]) => `<button data-mv="${k}">${n}</button>`).join('')}`;
     modBar.querySelector('[data-mx]').onclick = closeMod; modBar.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => modView(b.dataset.mv));
     modView('3d'); spL.rebuild(); palDraw(); };
-  const closeMod = () => { SPS.mod = null; SPS.sel = null; SPS.wsel = []; renderer.clippingPlanes = []; xray(SPS.view === 'pri' || SPS.view === 'kon' ? true : !!SPS.xray && SPS.view !== 'plne'); if (modBar) { modBar.remove(); modBar = null; }
+  const closeMod = () => { SPS.mod = null; SPS.sel = null; SPS.wsel = []; renderer.clippingPlanes = []; xray(spView() !== 'plne'); if (modBar) { modBar.remove(); modBar = null; }
     if (modSave) { cam.position.copy(modSave.p); ctl.target.copy(modSave.t); cam.up.copy(modSave.u); cam.near = modSave.n; cam.far = modSave.f; cam.updateProjectionMatrix(); ctl.update(); modSave = null; }
     spL.rebuild(); palDraw(); need = true; };
   const spL = spLayer3d({R, G, cam, ctl, onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod()});
