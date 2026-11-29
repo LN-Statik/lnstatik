@@ -192,11 +192,10 @@ function thumbs(){const t=$('#xlc-th');if(!t)return;t.innerHTML='';X.pages.forEa
 function shell(msg){
   const M=X.man;const d=$('#xlc');
   d.innerHTML=`<header><button class="x-bk" id="xlc-back">‹ Výpočty</button><span class="x-tt">${esc(M?M.short:'Výpočet')}<small>${esc(M?M.norm:'')}</small></span><span class="x-st" id="xlc-st">${esc(msg||'')}</span><span class="x-sp"></span>
-    <button class="x-hb x-xl" id="xlc-xl">Otvoriť v Exceli</button><button class="x-hb" id="xlc-xld" title="Otvorí súbor v Exceli nainštalovanom v počítači">na ploche</button><button class="x-hb" id="xlc-ref">Obnoviť tlač</button><button class="x-hb" id="xlc-new">+ Nový výpočet</button><button class="x-hb" id="xlc-open">Otvoriť PDF</button><button class="x-hb" id="xlc-save">Uložiť do zákazky</button><button class="x-hb x-pr" id="xlc-dl">Stiahnuť PDF</button></header>
+    <button class="x-hb x-xl" id="xlc-xl">Otvoriť v Exceli</button><button class="x-hb" id="xlc-ref">Obnoviť tlač</button><button class="x-hb" id="xlc-new">+ Nový výpočet</button><button class="x-hb" id="xlc-open">Otvoriť PDF</button><button class="x-hb" id="xlc-save">Uložiť do zákazky</button><button class="x-hb x-pr" id="xlc-dl">Stiahnuť PDF</button></header>
    <div class="x-bd"><nav id="xlc-th"></nav><div class="x-pages" id="xlc-pages"><div class="x-ph">Tlač z Excelu sa načítava…</div></div><aside id="xlc-side"></aside></div>`;
   $('#xlc-back').onclick=()=>close();
   $('#xlc-xl').onclick=()=>openXl();
-  $('#xlc-xld').onclick=()=>{if(X&&X.file&&X.file.webUrl)location.href='ms-excel:ofe|u|'+X.file.webUrl};
   $('#xlc-ref').onclick=()=>sync(true);
   $('#xlc-new').onclick=async()=>{if(!X||X.busy)return;
     if(!await ask('Nový výpočet','Otvorí sa prázdny výpočet zo šablóny. Rozpracovaný výpočet ostane uložený v OneDrive – v priečinku rozpracovaných výpočtov.','Začať nový výpočet'))return;
@@ -317,7 +316,7 @@ function css(){if($('#xlc-css'))return;const s=document.createElement('style');s
 @media(max-width:820px){#xlc .x-bd{flex-direction:column;overflow:auto}#xlc .x-pages{overflow:visible}#xlc aside{flex:none;padding:0 14px 30px}}`;document.head.appendChild(s)}
 
 // ================= Excel ako editor: appka vytvorí súbor, otvorí ho v Exceli a z uloženého súboru robí PDF =================
-const where=()=>lsGet('where')||'web';
+const where=()=>'web';
 // Excel na ploche potrebuje priamu adresu súboru (webDavUrl), nie odkaz na Excel pre web
 function launch(webUrl,w,dav){if(where()==='desk'){if(w)w.close();if(dav)location.href='ms-excel:ofe|u|'+dav;else toast('Chýba adresa súboru pre Excel na ploche')}else if(w)w.location=webUrl;else window.open(webUrl,'_blank')}
 async function urls(id){const r=await G(`/me/drive/items/${id}?$select=id,webUrl,webDavUrl`);return r.ok?r.json():{}}
@@ -328,22 +327,22 @@ function projs(){return (typeof pList==='function'?pList():[]).filter(p=>!['zami
 function start(tid){
   if(tid&&typeof tid==='object'){TPLS[tid.mod.slice(3)]=tid;tid=tid.mod.slice(3)}
   const T=TPLS[tid];if(!T){toast('Neznámy výpočet');return}
-  const ps=projs();if(!ps.length){toast('Najprv založ projekt v Projektoch');return}
+  const ps=projs();
   const pre=window.S&&S.calcProj&&S.items[S.calcProj]?S.calcProj:'';
   const d=modal(`<b class="x-dt">${esc(T.short)}</b>
-    <label><span>Projekt</span><select id="xs-pj">${pre?'':'<option value="" disabled selected>vyber zákazku alebo CP</option>'}${ps.map(p=>`<option value="${p.id}"${p.id===pre?' selected':''}>${esc(p.no)} – ${esc(p.title||p.place||p.client||'')}</option>`).join('')}</select></label>
+    <label><span>Projekt</span><select id="xs-pj">${pre?'':'<option value="" disabled selected>vyber zákazku alebo CP</option>'}<option value="__none">Bez projektu – len rozpracovaný výpočet</option>${ps.map(p=>`<option value="${p.id}"${p.id===pre?' selected':''}>${esc(p.no)} – ${esc(p.title||p.place||p.client||'')}</option>`).join('')}</select></label>
     <p class="x-dp" id="xs-nm"></p>
-    <div class="x-seg"><button data-w="web" class="${where()==='web'?'on':''}">Excel v prehliadači</button><button data-w="desk" class="${where()==='desk'?'on':''}">Excel na ploche</button></div>
     <div class="x-row"><button class="x-hb" id="xs-cn">Zrušiť</button><button class="x-hb x-pr" id="xs-ok">Vytvoriť výpočet</button></div>`);
   const sel=d.querySelector('#xs-pj');
   const nameFor=pid=>{const P=S.items[pid];if(!P)return null;const n=(P.calcs||[]).filter(c=>c.mod===T.mod).length;return `${P.no}_${T.short}${n?'_'+(n+1):''}`};
-  const upd=()=>{const n=nameFor(sel.value);d.querySelector('#xs-nm').innerHTML=n?`Vytvorí sa <b>${esc(n)}.xlsx</b> v priečinku projektu na výpočty a otvorí sa v Exceli.`:'Výpočet sa uloží do vybraného projektu.'};sel.onchange=upd;upd();
-  d.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{lsSet('where',b.dataset.w);d.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x===b))});
+  const upd=()=>{if(sel.value==='__none'){d.querySelector('#xs-nm').innerHTML=`Vytvorí sa <b>${esc(T.short)} ${esc(stamp())}.xlsx</b> v priečinku Rozpracované výpočty a otvorí sa v Exceli. Neuloží sa k žiadnemu projektu.`;return}const n=nameFor(sel.value);d.querySelector('#xs-nm').innerHTML=n?`Vytvorí sa <b>${esc(n)}.xlsx</b> v priečinku projektu na výpočty a otvorí sa v Exceli.`:'Výpočet sa uloží do vybraného projektu.'};sel.onchange=upd;upd();
+  
   d.querySelector('#xs-cn').onclick=()=>d.close2();
   d.querySelector('#xs-ok').onclick=async()=>{const pid=sel.value;if(!pid){toast('Vyber projekt');sel.focus();return}
     const w=preWin('Pripravujem nový výpočet v Exceli…');const btn=d.querySelector('#xs-ok');btn.disabled=true;btn.textContent='Vytváram…';
     try{const t=await AUTH.item(T.file);if(!t)throw new Error('Šablóna sa nenašla: '+T.file);
       const blob=await (await G(`/me/drive/items/${t.id}/content`)).blob();
+      if(pid==='__none'){await AUTH.mkdir(WORK);const path=`${WORK}/${(T.short+' '+stamp()).replace(/[\\/:*?"<>|]/g,'-')}.xlsx`;let f=await AUTH.putFile(path,blob,XLSX);if(!f||!f.id){f=await AUTH.item(path)}const U=await urls(f.id);d.close2();launch(U.webUrl||f.webUrl,w,U.webDavUrl);toast('Výpočet je v Rozpracovaných výpočtoch');return}
       const P={...S.items[pid],id:pid};if(!P.tpl)await pMakeFolders(pid,true);const dir=pCalcDir(P);await AUTH.mkdir(dir);
       const base=nameFor(pid).replace(/[\\\\/:*?"<>|]/g,'-');const path=`${dir}/${base}.xlsx`;
       let f=await AUTH.putFile(path,blob,XLSX);if(!f||!f.id){f=await AUTH.item(path)}const U=await urls(f.id);f.webUrl=U.webUrl||f.webUrl;f.dav=U.webDavUrl;

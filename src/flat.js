@@ -1,6 +1,6 @@
 /* LNStatik – jednotný „nový štýl“ (podľa Domova a Kancelárie) pre ostatné časti: ploché panely bez rámikov, zlatý akcent pri výbere */
 (function(){const css=document.createElement('style');css.textContent=`
-html.dark #main :is(.panel,.pvtb,.pvt2,.zlc,.vytb,.sk-kpi,.sk-card,.tvc,.vydt,.vybl,.cs,.kcard,.wkc,.wkl,.ccat .ctree,.crow-b,.crec2,.stw,.sttb){background:#131416!important;border-color:transparent!important;box-shadow:none!important}
+html.dark #main :is(.panel,.pvtb,.pvt2,.zlc,.vytb,.sk-kpi,.sk-card,.tvc,.vydt,.vybl,.cs,.kcard,.wkc,.wkl,.crec2,.stw,.sttb){background:#131416!important;border-color:transparent!important;box-shadow:none!important}
 html.dark #main :is(.panel,.zlc,.sk-card,.vydt,.vybl,.tvc,.sk-kpi,.pvt2,.pvtb){border-radius:16px!important}
 html.dark #main :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,label.pvq,label.vyq):not(.nwpage *):not(.home *){background:#0f1012!important;border-color:#1f2124!important}
 html.dark #main :is(input,select,textarea):not(.nwpage *):not(.home *):focus{border-color:rgba(201,168,106,.45)!important;outline:none!important;box-shadow:none!important}
@@ -74,4 +74,14 @@ html body #main .vyw .vyadd{color:#9a9fa7!important}
 html body #main .vyw .vywh.cur{border-top-color:rgba(242,211,138,.5)!important;box-shadow:none!important}
 html body #main .vyw .vycap>i{background:#8a8f97!important}html body #main .vyw .vycap.hi>i{background:#d9a54a!important}html body #main .vyw .vycap.over>i{background:#d9776a!important}
 html body #main .vyw .vyk .vyst{color:#b4b8bf!important}
+
+/* Výpočty – plochý zoznam, tmavé schémy */
+html.dark #main .crows{border-top:0!important;gap:2px}
+html.dark #main .crow{background:none!important;border:0!important;border-bottom:1px solid #1a1c1f!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important;outline:none!important}
+html.dark #main .crow-b{background:none!important;border:0!important;border-radius:10px!important;padding:10px 8px!important;box-shadow:none!important;outline:none!important}
+html.dark #main .crow-b:hover,html.dark #main .crow-b:focus-visible{background:rgba(255,255,255,.03)!important}
+html.dark #main .crsk{background:#0f1012!important;border-radius:8px!important;box-shadow:inset 0 0 0 1px #1d1f22}
+html.dark #main .crsk svg{filter:invert(.86) hue-rotate(180deg) saturate(.7)}
+html.dark #main .cxl2{background:transparent!important;border:1px solid #2a2c30!important;color:#8e9096!important}
+html.dark #main .crn{color:#8e9096!important}
 `;document.head.appendChild(css)})();
