@@ -326,6 +326,7 @@ function modal(html){css();const d=document.createElement('div');d.className='x-
   const key=e=>{if(e.key==='Escape')close2()};function close2(){d.remove();removeEventListener('keydown',key)}addEventListener('keydown',key);d.onclick=e=>{if(e.target===d)close2()};d.close2=close2;return d}
 function projs(){return (typeof pList==='function'?pList():[]).filter(p=>!['zamietnuta','fakturovana'].includes(p.status)).sort((a,b)=>String(b.no).localeCompare(String(a.no)))}
 function start(tid){
+  if(tid&&typeof tid==='object'){TPLS[tid.mod.slice(3)]=tid;tid=tid.mod.slice(3)}
   const T=TPLS[tid];if(!T){toast('Neznámy výpočet');return}
   const ps=projs();if(!ps.length){toast('Najprv založ projekt v Projektoch');return}
   const pre=window.S&&S.calcProj&&S.items[S.calcProj]?S.calcProj:'';

@@ -131,7 +131,13 @@ html body #sbTools .lockbtn::after{content:attr(aria-label);position:absolute;bo
 html body #sbTools .lockbtn:first-of-type::after{left:0;transform:translate(0,3px)}html body #sbTools .lgout::after{left:auto;right:0;transform:translate(0,3px)}
 html body #sbTools .lockbtn:hover::after{opacity:1;transform:translate(-50%,0)}html body #sbTools .lockbtn:first-of-type:hover::after,html body #sbTools .lgout:hover::after{transform:translate(0,0)}
 html body aside>#sigSide{margin-top:8px!important;padding:8px 10px 0!important}
-html body aside>#sigSide::before{display:none}
+html body aside>#sigSide::before{display:block!important;left:22%!important;right:22%!important;background:linear-gradient(90deg,transparent,rgba(224,168,103,.35),transparent)!important}
+html body aside>#sigSide{justify-content:center!important;padding:14px 0 2px!important;margin-top:12px!important}
+html body #sbFoot>#meChip{position:relative;border:1px solid transparent!important;border-radius:12px!important;padding:8px 10px!important;background:linear-gradient(var(--side),var(--side)) padding-box,linear-gradient(135deg,rgba(224,168,103,.42),rgba(255,255,255,.05) 38%,rgba(255,255,255,.03) 68%,rgba(224,168,103,.2)) border-box!important;transition:background .2s}
+html body #sbFoot>#meChip:hover{background:linear-gradient(rgba(255,255,255,.03),rgba(255,255,255,.03)) padding-box,linear-gradient(var(--side),var(--side)) padding-box,linear-gradient(135deg,rgba(224,168,103,.6),rgba(255,255,255,.08) 38%,rgba(255,255,255,.05) 68%,rgba(224,168,103,.32)) border-box!important}
+html body #sbFoot>#meChip>img,html body #sbFoot>#meChip>span:first-child{box-shadow:0 0 0 1.5px var(--side),0 0 0 2.5px rgba(224,168,103,.45)}
+html body #sbFoot>#meChip::after{content:"";position:absolute;right:10px;top:50%;width:5px;height:5px;border-right:1.4px solid var(--muted);border-bottom:1.4px solid var(--muted);transform:translateY(-50%) rotate(-45deg);opacity:.5}
+html body #sbFoot{border-top:0!important;padding-top:6px!important}
 `;document.head.appendChild(mcss);
 function init(){icons();btn();mobile()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
