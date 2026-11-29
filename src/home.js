@@ -563,6 +563,7 @@ html:not(.dark) .home .pbl{background:#fff!important;box-shadow:0 0 0 1px #e3e5e
 .nwtsg{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;color:#55575c;letter-spacing:.04em;padding:0 2px 0 6px;align-self:center}
 .nwtw .ticd.nmic{width:14px;height:14px;margin-right:6px;vertical-align:-2px}.nwtw .nwtm .tt2.tline,.nwtw .nwtm small{padding-left:20px;display:block}.nwtw .nwtm .tt2.tline{display:flex}.tt2.tline,.tt2.tline.t0,.tt2.tline.t1,.tt2.tline.t2,.tt2.tline.t3,.tt2.tline.t4,.tt2.tline.t5,.tt2.tline.t6,.tt2.tline.t7,.tt2.tline.t8{color:#7a6e94!important;opacity:.75!important}.tt2.tline.vln{color:#a8915c!important;opacity:.75!important}@media (max-width:1199px),(pointer:coarse) and (max-width:1400px){.nwtw .nwtm small{padding-left:20px}}
 .nwtw .nwtm .tt2.tline{display:none!important}
+.nwtw .ticd.nmic,.nwtsl .ticd.nmic{display:none!important}.nwtw .nwtm small{padding-left:0!important}
 `;
 document.head.appendChild(css);
 })();
