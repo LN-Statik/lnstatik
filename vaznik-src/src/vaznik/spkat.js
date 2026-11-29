@@ -129,6 +129,7 @@ export const SYM_WHERE = {x: 'pomúrnica → podklad', tri: 'väzník → pomúr
 export const CATS = [['std', 'Štandardné – takmer na každej streche'], ['cast', 'Menej časté'], ['spec', 'Špecifické'], ['dre', 'Drevostavby']];
 export const catOf = t => t.cat || (t.wd ? 'dre' : 'ABCDEFG'.includes(t.g) ? 'std' : t.g === 'H' ? 'cast' : 'spec');
 export const SYM_HT = [['d', 'spodný pás – plný'], ['h', 'horný pás – obrys'], ['hd', 'oba pásy – polovica'], ['x', 'diagonála / výplň – šikmo'], ['', 'podľa druhu miesta']];
+export const htOf = t => t ? (t.ht != null && t.ht !== '' ? t.ht : SEED_HT[t.id] || '') : '';
 const SEED_HT = {G01: 'h', G02: 'h', G03: 'h', F01: 'x', F02: 'x', F03: 'x', F04: 'x', F05: 'x', F06: 'x', D02: 'd', D05: 'd', D06: 'd', H04: 'hd', H05: 'hd', I01: 'hd', I02: 'hd'};
 export function symFam(ty, L) { const it = (ty.it || []).map(q => ({q, p: (L || lib()).pr[q.pr]})).filter(o => o.p), has = k => it.some(o => o.p.k === k);
   if (has('kotva') || has('tyc') || has('hmoz') || has('chem')) return 'kotva'; if (has('skr')) return 'skr'; if (has('strm') || has('patka')) return 'strm';
