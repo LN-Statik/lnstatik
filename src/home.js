@@ -119,16 +119,18 @@ const tabsFor=()=>TABS.filter(t=>(t[0]!=='vypocty'||canCalc())&&(t[0]!=='rebrice
 const tabOf=()=>{let t=S.hTab;if(!t)try{t=localStorage.getItem('lns_htab')}catch(e){}return tabsFor().some(x=>x[0]===t)?t:'projekcia'};
 window.HTAB=t=>{S.hTab=t;try{localStorage.setItem('lns_htab',t)}catch(e){}render();scrollTo(0,0)};
 // vetvičky s ihličím a listami na hornom okraji hlavičky (stále, nielen cez sviatky)
-function twigs(){if(twigs.c)return twigs.c;let r=3;const R=()=>{r=(r*9301+49297)%233280;return r/233280};
-  const G=['#2f5a40','#3a6a4b','#47795a','#2a4f39','#55856a'],L=['#5f7d48','#6e8a4f','#4f6d3c'];const W=2600;let st='',nd='',lv='';
-  let x=0;while(x<W){const len=180+R()*260,x1=x+len;const y0=-2+R()*3;const cy=y0+3+R()*6;
-    st+=`<path d="M${x.toFixed(0)} ${y0.toFixed(1)}Q${((x+x1)/2).toFixed(0)} ${(cy+3).toFixed(1)} ${x1.toFixed(0)} ${(y0+R()*2).toFixed(1)}" stroke="#4a3a2a" stroke-width="1.6" fill="none" opacity=".75"/>`;
-    for(let t=0.03;t<0.98;t+=0.03+R()*0.04){const bx=x+len*t,by=y0+(2*(1-t)*t*(cy+3-y0))*2+(R()*1.5);const dir=R()<.5?-1:1,ang=(0.45+R()*0.75)*dir,tl=12+R()*16;
-      const ex=bx+Math.sin(ang)*tl,ey=by+Math.cos(ang)*tl*0.95;st+=`<path d="M${bx.toFixed(1)} ${by.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="#4a3a2a" stroke-width=".9" opacity=".7"/>`;
-      if(R()<.13){const a=(Math.atan2(ey-by,ex-bx)*180/Math.PI).toFixed(0);lv+=`<ellipse cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" rx="7" ry="3.2" transform="rotate(${a} ${ex.toFixed(1)} ${ey.toFixed(1)})" fill="${L[(R()*L.length)|0]}" opacity=".8"/><path d="M${(ex-4).toFixed(1)} ${ey.toFixed(1)}h8" transform="rotate(${a} ${ex.toFixed(1)} ${ey.toFixed(1)})" stroke="#3d5530" stroke-width=".5" opacity=".7"/>`}
-      else for(let u=0.1;u<=1;u+=0.085){const px=bx+(ex-bx)*u,py=by+(ey-by)*u;for(const sd of [-1,1]){const a2=ang+sd*(0.75+R()*0.5),nl=4.5+R()*4*(1.1-u*.5);nd+=`<path d="M${px.toFixed(1)} ${py.toFixed(1)}l${(Math.sin(a2)*nl).toFixed(1)} ${(Math.cos(a2)*nl).toFixed(1)}" stroke="${G[(R()*G.length)|0]}"/>`}}}
-    x=x1-20-R()*30}
-  return twigs.c=`<svg width="${W}" height="44" viewBox="0 0 ${W} 44"><g stroke-linecap="round">${st}</g><g stroke-width="1.25" stroke-linecap="round" fill="none" opacity=".92">${nd}</g>${lv}</svg>`}
+function twigs(){if(twigs.c)return twigs.c;let r=5;const R=()=>{r=(r*9301+49297)%233280;return r/233280};const W=2600;
+  const leaf=(x,y,l,w,a,c,o)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)})" opacity="${o}"><path d="M0 0Q${(l*.45).toFixed(1)} ${(-w).toFixed(1)} ${l.toFixed(1)} 0Q${(l*.45).toFixed(1)} ${w.toFixed(1)} 0 0" fill="${c}"/><path d="M1 0H${(l*.85).toFixed(1)}" stroke="rgba(0,0,0,.25)" stroke-width=".5"/></g>`;
+  const needles=(x,y,a,c)=>{let o='';for(let k=0;k<9;k++){const an=a+(k-4)*0.22,l=6+R()*5;o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(an)*l).toFixed(1)} ${(Math.sin(an)*l).toFixed(1)}" stroke="${c}"/>`}return o};
+  const layer=(C,n,ymax,sz,op)=>{let h='';for(let i=0;i<n;i++){const x=R()*W,depth=Math.pow(R(),1.6),y=-4+depth*ymax+(Math.sin(x/37)+Math.sin(x/91))*3;const l=sz*(0.7+R()*0.7),w=l*(0.28+R()*0.14),a=40+R()*100;h+=leaf(x,y,l,w,a,C[(R()*C.length)|0],op)}return h};
+  let nd='';for(let i=0;i<70;i++){const x=R()*W,y=2+R()*18;nd+=needles(x,y,Math.PI*(0.3+R()*0.4),['#2c4a36','#35573f','#2a4232'][(R()*3)|0])}
+  const back=layer(['#1c2c22','#20332a','#243a2c','#1a2a20'],520,24,15,.95);
+  const mid=layer(['#2a4331','#304b36','#36533a','#2c4636','#3a5638'],420,30,13,.95);
+  const front=layer(['#3d5c3f','#47663f','#4f6d44','#55724a','#3f5f4a','#60784a'],260,34,11,.9);
+  const cone=(x,y,sc)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc.toFixed(2)})"><path d="M0 -6v-3" stroke="#3e3024" stroke-width="1"/><ellipse rx="3.6" ry="6" fill="#5a3e26"/><path d="M-3.2 -3.2Q0 -1.6 3.2 -3.2M-3.6 0Q0 1.8 3.6 0M-3.2 3.2Q0 4.8 3.2 3.2" stroke="#7b5739" stroke-width=".8" fill="none"/></g>`;
+  let cn='';for(let i=0;i<22;i++)cn+=cone(R()*W,14+R()*20,0.8+R()*0.4);
+  const sq=`<g transform="translate(760 17) scale(1.15)"><path d="M14 22C25 22 29 11 24.5 5.5C22 2 16.5 2.2 16 6.2C20 6.2 21.2 10 19.2 13.2C17.2 16.2 14 16 12.8 18.5Z" fill="#8a5833"/><path d="M17.5 5.5C19 4.6 21.6 5 22.6 7" stroke="#a87048" stroke-width=".8" fill="none"/><ellipse cx="10" cy="17" rx="6" ry="6.5" fill="#94613a"/><ellipse cx="8" cy="18.2" rx="3" ry="4.2" fill="#c49a6c"/><circle cx="6" cy="9.5" r="3.7" fill="#94613a"/><path d="M6.6 6.3L8.2 2.8 9 6.8Z" fill="#94613a"/><circle cx="4.7" cy="9" r=".65" fill="#1a120c"/><circle cx="2.6" cy="10.4" r=".5" fill="#2b1d13"/><g transform="translate(4 15)"><ellipse rx="2.3" ry="3.6" fill="#5a3e26"/><path d="M-2 -1Q0 0 2 -1M-2 1.4Q0 2.4 2 1.4" stroke="#7b5739" stroke-width=".6" fill="none"/></g><ellipse cx="5.4" cy="13.6" rx="1.6" ry="1.1" fill="#a87048"/><ellipse cx="9.5" cy="23.2" rx="3.2" ry="1.2" fill="#7a4e2e"/></g>`;
+  return twigs.c=`<svg width="${W}" height="50" viewBox="0 0 ${W} 50">${back}<g stroke-width="1" stroke-linecap="round" fill="none" opacity=".9">${nd}</g>${mid}${cn}${front}${sq}</svg>`}
 function tabbed(D){const m=me()||{};const t=tabOf();const un=window.CHAT&&CHAT.unread?CHAT.unread():0;
   const av=m.photo?`<img class="mphav" src="${esc(m.photo)}" alt="">`:`<span class="mphav">${esc(String(m.name||m.login||'?').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</span>`;
   const body=t==='spravy'?(window.CHAT&&CHAT.inline?CHAT.inline():'<p class="dim">Správy fungujú len po prihlásení na server.</p>')
@@ -668,7 +670,7 @@ html body #main .nwpage .nwc .nwct :is(input,textarea),html.dark body #main .nwp
 .nwct input:placeholder-shown+textarea:placeholder-shown:not(:focus){display:none!important}
 
 /* hlavička Kancelárie – variant 15: avatar presahuje cez horný okraj */
-.mpwd{position:absolute;left:0;right:0;top:0;height:44px;border-radius:18px 18px 0 0;pointer-events:none;z-index:0;overflow:hidden}.mpwd svg{position:absolute;left:-20px;top:0}html body .mph3{padding-top:40px!important}.mph3 .mp3av{z-index:2}.mph3>.ssk[data-t=xmas]{top:30px}
+.mpwd{position:absolute;left:0;right:0;top:0;height:50px;border-radius:18px 18px 0 0;pointer-events:none;z-index:0;overflow:hidden}.mpwd svg{position:absolute;left:-20px;top:0}html body .mph3{padding-top:40px!important}.mph3 .mp3av{z-index:2}.mph3>.ssk[data-t=xmas]{top:22px;z-index:1}html body .mph3{padding-top:46px!important}
 .mph3{position:relative;margin-top:30px!important;padding:16px 28px 4px 108px!important}
 .mph3 .mp3av{position:absolute;left:28px;top:-26px;border-radius:50%;box-shadow:0 0 0 5px #111214;line-height:0}html:not(.dark) .mph3 .mp3av{box-shadow:0 0 0 5px #fff}
 .mph3 .mp3av .mphav{width:60px!important;height:60px!important;min-width:60px;font-size:20px!important;border-radius:50%}
