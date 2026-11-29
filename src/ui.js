@@ -34,9 +34,9 @@ window.LNS_REFRESH=async function(){document.querySelectorAll('#mbRef svg,#rfBtn
 // po obnovení odstráň pomocný parameter z adresy
 try{const u=new URL(location.href);if(u.searchParams.has('r')){u.searchParams.delete('r');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}
 function btn(){let b=document.getElementById('thBtn');const a=document.querySelector('aside');if(!a)return;
-  if(!b){b=document.createElement('button');b.id='thBtn';b.className='lockbtn thbtn';b.onclick=()=>setTheme(dark()?'light':'dark');const st=document.getElementById('status');a.insertBefore(b,st?st.nextSibling:null)}
-  if(!document.getElementById('rfBtn')){const r=document.createElement('button');r.id='rfBtn';r.className='lockbtn thbtn';r.title='Načíta najnovšiu verziu appky';r.onclick=()=>LNS_REFRESH();r.innerHTML=svg('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>')+'Obnoviť aplikáciu';b.parentNode.insertBefore(r,b.nextSibling)}
-  b.innerHTML=dark()?svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')+'Svetlý režim':svg('<path d="M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5z"/>')+'Tmavý režim'}
+  if(!b){b=document.createElement('button');b.id='thBtn';b.className='lockbtn thbtn';b.onclick=()=>setTheme(dark()?'light':'dark');const tl=document.getElementById('sbTools'),st=document.getElementById('status');if(tl)tl.insertBefore(b,tl.firstChild);else a.insertBefore(b,st?st.nextSibling:null)}
+  if(!document.getElementById('rfBtn')){const r=document.createElement('button');r.id='rfBtn';r.className='lockbtn thbtn';r.setAttribute('aria-label','Obnoviť aplikáciu');r.onclick=()=>LNS_REFRESH();r.innerHTML=svg('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>')+'Obnoviť aplikáciu';b.parentNode.insertBefore(r,b.nextSibling)}
+  b.innerHTML=dark()?svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')+'Svetlý režim':svg('<path d="M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5z"/>')+'Tmavý režim';b.setAttribute('aria-label',dark()?'Svetlý režim':'Tmavý režim')}
 // ---------- mobil a tablet: horná lišta + vysúvacie menu ----------
 function mobile(){if(document.getElementById('mbar'))return;
   const bar=document.createElement('div');bar.id='mbar';
@@ -108,6 +108,26 @@ html .pjtb1{align-items:center}
  html main,html #main{padding-top:calc(72px + env(safe-area-inset-top))!important}
  body.m-start #mbar,body.m-start #navbd{display:none}
 }
+
+/* spodok bočného panela: profil + nástroje v jednej karte */
+html body #sbFoot{margin-top:auto;padding:6px;border-radius:14px;background:rgba(255,255,255,.022);border:1px solid rgba(255,255,255,.05);display:flex;flex-direction:column}
+html:not(.dark) body #sbFoot{background:rgba(0,0,0,.022);border-color:rgba(0,0,0,.06)}
+html body #sbFoot>#meChip{order:0!important;margin:0!important;padding:8px!important;border-radius:10px}
+html body #sbFoot>#sbTools{order:1;display:flex;align-items:center;gap:2px;margin:6px 2px 0;padding-top:6px;border-top:1px solid var(--line)}
+html body #sbFoot>#status{order:2!important;margin:6px 0 2px!important;padding:0 8px!important;font-size:11px!important;color:var(--muted)!important;display:flex;align-items:center;gap:7px;opacity:.85}
+html body #sbFoot>#status::before{content:"";width:5px;height:5px;border-radius:50%;background:#4FB57F;opacity:.8;flex:none}
+html body #sbTools .lockbtn,html.dark body #sbTools .lockbtn{position:relative;width:34px!important;height:32px!important;min-height:32px!important;padding:0!important;margin:0!important;justify-content:center!important;font-size:0!important;gap:0!important;background:transparent!important;border:0!important;border-radius:9px!important;color:var(--muted)!important;flex:none}
+html body #sbTools .lockbtn span{display:none}
+html body #sbTools .lockbtn svg{width:17px!important;height:17px!important;margin:0!important;flex:none}
+html body #sbTools .lockbtn:hover{background:rgba(255,255,255,.06)!important;color:var(--ink)!important}
+html:not(.dark) body #sbTools .lockbtn:hover{background:rgba(0,0,0,.05)!important}
+html body #sbTools .lgout{margin-left:auto!important}
+html body #sbTools .lgout:hover{color:#C46A7A!important;background:rgba(196,106,122,.09)!important}
+html body:not(.adm) #sbTools #lockBtn{display:none!important}
+html body #sbTools .lockbtn::after{content:attr(aria-label);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translate(-50%,3px);white-space:nowrap;font-size:11.5px;font-weight:500;padding:5px 9px;border-radius:7px;background:#1d1e21;color:#e6e7e9;border:1px solid rgba(255,255,255,.08);opacity:0;pointer-events:none;transition:opacity .12s,transform .12s;z-index:5}
+html body #sbTools .lockbtn:first-child::after{left:0;transform:translate(0,3px)}html body #sbTools .lgout::after{left:auto;right:0;transform:translate(0,3px)}
+html body #sbTools .lockbtn:hover::after{opacity:1;transform:translate(-50%,0)}html body #sbTools .lockbtn:first-child:hover::after,html body #sbTools .lgout:hover::after{transform:translate(0,0)}
+html body aside>#sigSide{margin-top:10px!important;padding:0 10px!important;opacity:.6}
 `;document.head.appendChild(mcss);
 function init(){icons();btn();mobile()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

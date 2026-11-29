@@ -36,7 +36,7 @@ function buttons(){const ok=allowed()&&!viewing();   // v náhľade iného profi
   const a=document.querySelector('aside');if(a){let d=document.getElementById('vaBtn');const anchor=document.getElementById('meChip')||document.getElementById('status');
     const th=document.getElementById('thBtn');
     if(ok&&d&&th&&d.nextElementSibling!==th){th.insertAdjacentElement('beforebegin',d)}
-    if(ok&&!d&&(th||anchor)){(th||anchor).insertAdjacentHTML('beforebegin',`<button id="vaBtn" class="lockbtn chbtn" onclick="VIEWAS.open()">${GEAR}<span>Náhľad profilov</span></button>`)}
+    if(ok&&!d&&(th||anchor)){(th||anchor).insertAdjacentHTML('beforebegin',`<button id="vaBtn" class="lockbtn chbtn" aria-label="Náhľad profilov" onclick="VIEWAS.open()">${GEAR}<span>Náhľad profilov</span></button>`)}
     if(!ok&&d)d.remove()}
   band()}
 function wmChip(){let c=document.getElementById('wmchip');const on=document.documentElement.classList.contains('wm-proj');if(!on){if(c)c.remove();return}
