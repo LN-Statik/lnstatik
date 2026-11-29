@@ -57,4 +57,21 @@ html body #main .vyw .vyev{background:color-mix(in srgb,var(--ec) 18%,#0d0f12)!i
 html body #main .vyw .vyev span{color:color-mix(in srgb,var(--ec) 70%,#fff)!important;font-weight:600}
 html body #main .vyw .vyhon{color:#7b8089}
 html body #main .vyw .vyempty b{font-family:LNMarker,cursive;font-size:24px;color:#8fbcff}
+
+/* Výroba – menej farieb: farba len pri tíme (okraj karty) a pri upozornení */
+html body #main .vyw .vyk .vyt{background:rgba(255,255,255,.07)!important;color:#c9ccd1!important;font-weight:600;letter-spacing:.03em}
+html body #main .vyw .vyk .vyk4 em{color:#9a9fa7!important}
+html body #main .vyw .vywh b,html body #main .vyw .vywh.cur b{color:#e3e5e8!important;text-shadow:none!important}
+html body #main .vyw .vywh.cur b{color:#f2d38a!important}
+html body #main .vyw .vywh em{color:#a3a8b0!important}
+html body #main .vyw .vywh{border-bottom-color:rgba(255,255,255,.12)!important}
+html body #main .vyw .vydl b{color:#c3c7cd!important}
+html body #main .vyw .vydl.td b{color:#f2d38a!important;text-decoration-color:rgba(242,211,138,.5)!important}
+html body #main .vyw .vysum{color:#9a9fa7!important}
+html body #main .vyw .vyev{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.1)!important}
+html body #main .vyw .vyev span{color:#b4b8bf!important;font-weight:500}
+html body #main .vyw .vyadd{color:#9a9fa7!important}
+html body #main .vyw .vywh.cur{border-top-color:rgba(242,211,138,.5)!important;box-shadow:none!important}
+html body #main .vyw .vycap>i{background:#8a8f97!important}html body #main .vyw .vycap.hi>i{background:#d9a54a!important}html body #main .vyw .vycap.over>i{background:#d9776a!important}
+html body #main .vyw .vyk .vyst{color:#b4b8bf!important}
 `;document.head.appendChild(css)})();
