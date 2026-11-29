@@ -92,6 +92,7 @@ export function edit3d(A) {
         if (!ev.altKey) { let b = null; A.snapsAlong(s.el, F, q.k1).forEach(([u, n]) => { const d = Math.abs(c1 - u); if (d < tol && (!b || d < b.d)) b = {u, n, d}; }); if (b) { c1 = b.u; sn.push(b.n); } else c1 = Math.round(c1 / 5) * 5;
           const B2 = F.B[i2], m2 = (B2[0] + B2[1]) / 2; if (Math.abs(c2 - m2) < tol) { c2 = m2; sn.push('stred'); } else c2 = Math.round(c2 / 5) * 5; }
         else { c1 = Math.round(c1); c2 = Math.round(c2); }
+        if (!ev.altKey && /uhol|spojka|strm/.test(pr.k)) { if (Math.abs(q.r[i1]) > 0.7) c1 = s.c1; else if (Math.abs(q.r[i2]) > 0.7) c2 = s.c2; if (!sn.length) sn.push('ohyb ostáva na líci (Alt = voľne)'); }
         cur = Object.assign({}, s, {c1: Math.round(c1 * 10) / 10, c2: Math.round(c2 * 10) / 10}); preview(cur); clearAll(); dims(cur, false); if (sn.length) label(V(F.w(A.pieceLocal(F, cur).p)), sn.join(', '), 'snap', 12, -16); A.need(); },
       () => { if (cur) { s.c1 = cur.c1; s.c2 = cur.c2; A.save(); } A.clear(A.ghost); A.rebuild(); A.changed(); });
     void c0;
@@ -116,7 +117,7 @@ export function edit3d(A) {
   function show() { if (DRAG) return; clearAll(); const s = SEL; if (s && s.pr) { dims(s, true); grips(s); } A.need(); }
   function select(s) { SEL = s && s.pr ? s : null; show(); }
   // náhľad pri kladení: o = hoverPiece; vráti kus s doplnenou dĺžkou a protikusom
-  function hover(o, prId, keep) { clearAll(); if (!o) { A.need(); return null; } const Lb = A.lib(), pr0 = Lb.pr[prId]; if (!pr0) return null; const s = {pr: prId, el: o.el, f: o.f, c1: o.c1, c2: o.c2}; if (o.rr !== 1) s.rr = o.rr;
+  function hover(o, prId, keep) { clearAll(); if (!o) { A.need(); return null; } const Lb = A.lib(), pr0 = Lb.pr[prId]; if (!pr0) return null; const s = {pr: prId, el: o.el, f: o.f, c1: o.c1, c2: o.c2}; if (o.rr !== 1) s.rr = o.rr; if (o.rot) s.rot = o.rot; if (o.partner) s.nd = o.partner;
     let fit = null; if (RODS.has(pr0.k)) { const F = A.elFrame(A.R, o.el), q = A.pieceLocal(F, s), W = woodAlong(F.w(q.p), norm(F.wd(q.d)), o.el); fit = fitLen(pr0, W); if (fit && fit.pr && !keep) s.pr = fit.pr.id; if (fit && fit.nx) s.nd = fit.nx.el; }
     dims(s, false); const pr = Lb.pr[s.pr]; const F = A.elFrame(A.R, o.el), P0 = F.w(A.pieceLocal(F, s).p);
     if (fit) label(V(P0), `<b>${pr.sk}</b>${fit.need ? ` · potrebné ≥ ${fit.need}${fit.max ? ' (max ' + fit.max + ')' : ''}` : ''}<br>drevo ${fm(fit.th)}${fit.nx ? ` + medzera ${fm(fit.nx.gap)} + ${A.elName(fit.nx.el)} ${fm(fit.nx.to)}` : ' · bez protikusu'}${keep ? ' · Alt: presne vybraný prostriedok' : ''}`, 'info', 16, 14);

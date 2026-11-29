@@ -63,16 +63,28 @@ export function pieceShape(pr, o = {}, L = null) {
       if (k === 'kotva' && !chem && hi) out.push({g: cyl(r * 1.25, ll - 3.2 * d, ll - d, 14), m: 'zinc'});
       if (chem) out.push({g: cyl(r * 1.55, ll * 0.45, ll, 14), m: 'chem'}); }
   }
-  else if (k === 'uhol' || k === 'spojka') { const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, t = pr.t || 2;
-    out.push({g: bx(-w / 2, w / 2, 0, a, -t, 0), m: 'zinc'}); out.push({g: bx(-w / 2, w / 2, 0, t, -b, 0), m: 'zinc'});
-    // klince v otvoroch: rameno na ploche (do dreva po D), rameno na podklade (do podkladu proti R)
-    const kl = o.kl != null ? o.kl : (k === 'uhol' ? 4 : 4), np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
-    if (kl > 0) { const H1 = hwHoles(w, a, 15, k === 'uhol' && Math.abs(a - 70) < 1 ? {a: 70, holes: [[-15, 64, 5], [15, 64, 5], [-20, 46, 5], [20, 46, 5], [-10, 37.5, 5], [10, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]]} : null).filter(h => h[2] <= 6);
-      const pick = (H, n) => H.slice().sort((p, q) => p[1] - q[1]).filter((_, i, A) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n);
-      pick(H1, kl).forEach(([x, y]) => { out.push({g: cyl(np.d / 2, 0, np.l, 8).translate(x, y, 0), m: 'nail'}); out.push({g: cyl(np.d * 1.1, -t - 1, -t, 8).translate(x, y, 0), m: 'nail'}); });
-      pick(H1, kl).forEach(([x, y]) => { const g = cyl(np.d / 2, 0, np.l, 8); g.rotateX(Math.PI / 2); g.translate(x, -0.01, -Math.min(b - 6, y)); out.push({g, m: 'nail'}); }); } }
+  else if (k === 'uhol' || k === 'spojka') {      // uhoľník / krokvová spojka: rameno A na ploche (pozdĺž R), rameno B von z plochy – dosadá na líce protikusu (y = 0); otvory, výstuha, klince v otvoroch
+    const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, t = pr.t || 2, hi = !!o.hi;
+    const HA = hwHoles(w, a, 15, k === 'uhol' && Math.abs(a - 70) < 1 ? {a: 70, holes: [[-15, 64, 5], [15, 64, 5], [-20, 46, 5], [20, 46, 5], [-10, 37.5, 5], [10, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]]} : null);
+    const HB = hwHoles(w, b, 15, k === 'uhol' && Math.abs(b - 70) < 1 ? {a: 70, holes: [[-15, 64, 5], [15, 64, 5], [-20, 46, 5], [20, 46, 5], [-10, 37.5, 5], [10, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]]} : null);
+    const leg = (H, len) => { if (!hi) return bx(-w / 2, w / 2, 0, len, 0, t); const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, len); sh.lineTo(-w / 2, len); sh.lineTo(-w / 2, 0);
+      H.forEach(([x, y, dd]) => { if (y + dd / 2 > len - 1 || y - dd / 2 < t + 0.5) return; const hp = new THREE.Path(); hp.absarc(x, y, (dd || 5) / 2, 0, Math.PI * 2, true); sh.holes.push(hp); });
+      return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: 6}); };
+    const gA = leg(HA, a); gA.translate(0, 0, -t); out.push({g: gA, m: 'zinc'});
+    const gB = leg(HB, b); gB.rotateX(-Math.PI / 2); out.push({g: gB, m: 'zinc'});      // (x, v, z) → (x, z, −v): y 0..t, z 0..−b
+    if (hi && k === 'uhol') [-w * 0.18, w * 0.18].forEach(x => { const r = new THREE.BoxGeometry(2.4, 13, 2.4); r.rotateX(Math.PI / 4); r.translate(x, t + 3.2, -t - 3.2); out.push({g: r, m: 'zinc'}); });
+    const kl = o.kl != null ? o.kl : 4, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
+    if (kl > 0) { const pick = (H, n, len) => H.filter(h => h[2] <= 6 && h[1] < len - 4).sort((p, q) => p[1] - q[1]).filter((_, i, A) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n);
+      const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null);
+      pick(HA, kl, a).forEach(([x, y]) => nail().forEach(q => { q.g.translate(x, y, 0); q.g.translate(0, 0, -t); out.push(q); }));
+      pick(HB, kl, b).forEach(([x, y]) => nail().forEach(q => { q.g.rotateX(Math.PI / 2); q.g.translate(x, t, -y); out.push(q); })); } }
   else if (k === 'pas') { const w = pr.w || 40, t = pr.t || 2; out.push({g: bx(-w / 2, w / 2, 0, o.len || l, -t, 0), m: 'zinc'}); }
-  else if (k === 'strm') { const w = pr.w || 50, h = pr.h || 135, t = pr.t || 2; out.push({g: bx(-w / 2 - t, -w / 2, 0, h, -60, 0), m: 'zinc'}); out.push({g: bx(w / 2, w / 2 + t, 0, h, -60, 0), m: 'zinc'}); out.push({g: bx(-w / 2 - t, w / 2 + t, -t, 0, -60, 0), m: 'zinc'}); }
+  else if (k === 'strm') {      // strmeň (záves): plocha = líce hostiteľa, nosník vychádza von (−z); bočnice, dno, krídla na hostiteľovi (vonkajší), klince v krídlach
+    const w = pr.w || 50, h = pr.h || 135, t = pr.t || 2, dp = Math.min(90, Math.max(50, h * 0.45)), inner = /vnútor/i.test(pr.sk || ''), wg = inner ? 0 : Math.min(40, Math.max(25, w * 0.4)), hi = !!o.hi;
+    out.push({g: bx(-w / 2 - t, -w / 2, 0, h, -dp, 0), m: 'zinc'}, {g: bx(w / 2, w / 2 + t, 0, h, -dp, 0), m: 'zinc'}, {g: bx(-w / 2 - t, w / 2 + t, -t, 0, -dp, 0), m: 'zinc'});
+    if (wg) [-1, 1].forEach(sg => { out.push({g: bx(sg > 0 ? w / 2 + t : -w / 2 - t - wg, sg > 0 ? w / 2 + t + wg : -w / 2 - t, 0, h, -t, 0), m: 'zinc'});
+      if (hi && L) { const np = Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40}; for (let y = 15; y < h - 8; y += 22) { const x = sg * (w / 2 + t + wg / 2); pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null).forEach(q => { q.g.translate(x, y, -t); out.push(q); }); } } });
+    if (hi && L) { const np = Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40}; [-1, 1].forEach(sg => { for (let y = 20; y < h - 15; y += 30) for (let z = -18; z > -dp + 10; z -= 26) pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null).forEach(q => { q.g.rotateY(-sg * Math.PI / 2); q.g.translate(sg * (w / 2 + t), y, z); out.push(q); }); }); } }
   else if (k === 'patka') { const w = pr.w || 140, t = pr.t || 4; out.push({g: bx(-w / 2, w / 2, -w / 2, w / 2, -t, 0), m: 'steel'}); out.push({g: cyl(10, 0, pr.h || 150, 12), m: 'steel'}); }
   else if (k === 'plat') { const w = pr.w || 100, h = pr.h || w, t = pr.t || 8; out.push({g: bx(-w / 2, w / 2, -h / 2, h / 2, -t, 0), m: 'steel'}); }
   else out.push({g: bx(-5, 5, -5, 5, -5, 0), m: 'zinc'});
