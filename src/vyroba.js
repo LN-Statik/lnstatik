@@ -26,7 +26,7 @@ function hol(y){if(HC[y])return HC[y];const e=easter(y),m={};
   [['01-01','Deň vzniku SR'],['01-06','Zjavenie Pána'],['05-01','Sviatok práce'],['05-08','Deň víťazstva nad fašizmom'],['07-05','Cyril a Metod'],['08-29','Výročie SNP'],['09-15','Sedembolestná Panna Mária'],['11-01','Všetkých svätých'],['12-24','Štedrý deň'],['12-25','1. sviatok vianočný'],['12-26','2. sviatok vianočný']]
     .forEach(([d,n])=>{if(y===2026&&(d==='05-08'||d==='09-15'))return;m[`${y}-${d}`]=n});
   m[addD(e,-2)]='Veľký piatok';m[addD(e,1)]='Veľkonočný pondelok';return HC[y]=m}
-const holOf=s=>hol(+s.slice(0,4))[s]||'';
+const holOf=s=>hol(+s.slice(0,4))[s]||'';window.SKHOL=holOf;
 
 // ---------- číselníky ----------
 const TAGS=[['osb','OSB','#3E9B5E','#fff'],['laty','LATY','#E98A2E','#fff'],['zeriav','ŽERIAV','#E3CF2F','#3a3200'],['dosky','DOSKY','#F2E58C','#4a4000']];
@@ -62,7 +62,7 @@ const autoN=()=>innerWidth>=1240?3:innerWidth>=820?2:1;
 const nW=()=>{const a=autoN();return S.vyN?Math.min(S.vyN,a):a};
 let LASTN=autoN();
 addEventListener('resize',()=>{const n=autoN();if(n!==LASTN){LASTN=n;if(S.view==='vyroba')render()}else vyFit()});
-let VYH=0;
+let VYH=Math.max(320,innerHeight-270);
 const isM=()=>S.vyMode==='m';const mon0=()=>S.vyM||todayI().slice(0,8)+'01';
 const mLab=(ml)=>{if(isM()){const d=dOf(mon0());ml=`${MN[d.getMonth()]} ${d.getFullYear()}`}return ml.charAt(0).toUpperCase()+ml.slice(1)};
 function soft(){const w=document.querySelector('#main .vyw'),sub=document.querySelector('#main .vysub');if(!w||!sub||document.querySelector('#main .vymo'))return render();
@@ -72,8 +72,11 @@ function vyFit(){const w=document.querySelector('#main .vyw');if(!w)return;const
   while(el){if(!el.classList.contains('vymo'))below+=el.offsetHeight+14;el=el.nextElementSibling}
   const mb=parseFloat(getComputedStyle(document.getElementById('main')).paddingBottom)||0;
   VYH=Math.round(Math.max(innerWidth<700?420:320,innerHeight-top-below-Math.min(mb,24)-6));if(w.style.height!==VYH+'px')w.style.height=VYH+'px';
+  // poistka: ak by stránka aj tak pretiekla (zalomený riadok, písmo), tabuľu o rozdiel zmenším
+  const lastE=[...pj.children].filter(x=>!x.classList.contains('vymo')).pop();const over=lastE?Math.ceil(lastE.getBoundingClientRect().bottom+8-innerHeight):0;if(over>0&&VYH>(innerWidth<700?420:320)){VYH=Math.max(innerWidth<700?420:320,VYH-over-2);w.style.height=VYH+'px'}
   const d=w.querySelector('.vyd');const rh=d?d.offsetHeight:200;w.classList.toggle('vyd1',rh<150);w.classList.toggle('vyd2',rh<104);w.classList.toggle('vyd3',rh<70)}
-(function obs(){const m=document.getElementById('main');if(!m)return setTimeout(obs,200);new MutationObserver(()=>{if(S.view==='vyroba')requestAnimationFrame(vyFit)}).observe(m,{childList:true})})();
+(function obs(){const m=document.getElementById('main');if(!m)return setTimeout(obs,200);new MutationObserver(()=>{if(S.view==='vyroba')requestAnimationFrame(vyFit)}).observe(m,{childList:true});let rw=0;if(window.ResizeObserver)new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w===rw)return;rw=w;if(S.view==='vyroba')requestAnimationFrame(vyFit)}).observe(m)})();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(S.view==='vyroba')vyFit()});
 
 // ---------- stav projektu: odsúhlasenie a platba (číta sa z fáz a výstupov projektu) ----------
 function pStat(p){if(!p||!U().phasesOf)return {appr:null,paid:null};const P=U().phasesOf(p)||[];const ci=Math.max(0,P.findIndex(x=>x.id===p.phase));const D=p.done||{};
@@ -465,7 +468,7 @@ html body #main .vybar{display:flex!important;align-items:center;gap:12px;paddin
 .vybs{flex:1;min-width:0;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:thin;padding:2px 0}
 .vybs .vyk{flex:0 0 220px;margin:0}.vybml{flex:none;font-size:11.5px;color:var(--muted);padding:0 2px 0 6px}.vybml::first-letter{text-transform:uppercase}.vybml:first-child{padding-left:0}
 .vybs .vyem{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vymo{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:4vh 3vw;background:rgba(6,7,9,.62);backdrop-filter:blur(3px);animation:vymoIn .16s ease-out}
+.vymo{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:4vh 3vw;background:rgba(6,7,9,.74);animation:vymoIn .16s ease-out}
 @keyframes vymoIn{from{opacity:0}to{opacity:1}}
 html body #main .vymo .vydt{width:min(1120px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:22px 26px 24px!important;gap:16px;border:12px solid #1b1c1f!important;border-bottom-width:22px!important;border-radius:16px!important;background:#121316!important;box-shadow:0 30px 80px rgba(0,0,0,.6)!important;animation:vydtIn .2s ease-out}
 @keyframes vydtIn{from{transform:translateY(8px) scale(.99);opacity:.4}to{transform:none;opacity:1}}

@@ -8,6 +8,7 @@ const P={
  vypocty:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h2"/><path d="M16 14v5"/>',
  databaza:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
  zlepsenia:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+ tim:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6M18 14c2 .7 3 2.6 3 6"/>',
  panel:'<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>',
  vyroba:'<path d="M3 21V10l6 4V10l6 4V6l6 4v11z"/><path d="M7 18h2M12 18h2M17 18h2"/>',
  sklad:'<path d="M3 9l9-5 9 5v12H3z"/><path d="M7 21v-8h10v8M7 17h10"/>',
@@ -170,7 +171,7 @@ window.LNSUI={setTheme};
 })();
 
 // ---------- predvolené zobrazenie sekcie (každý používateľ si uloží vlastné) ----------
-(function(){const DK={panel:['hTab','hb'],projekty:['pFl','pWs'],vypocty:['cM','cG'],sklad:['skF','skQ'],vyroba:['vyF'],stat:['stF']};
+(function(){const DK={panel:['hTab','hb'],projekty:['pFl','pWs'],vypocty:['cM','cG'],sklad:['skF','skQ'],vyroba:['vyN','vyMode','vyCrew'],tim:['tmV'],stat:['stF']};
   const key=()=>'lns_defv_'+((window.AUTH&&AUTH.me&&AUTH.me.login)||'');
   const all=()=>{try{return JSON.parse(localStorage.getItem(key())||'{}')}catch(e){return {}}};
   const put=o=>{try{localStorage.setItem(key(),JSON.stringify(o))}catch(e){}};
@@ -180,13 +181,13 @@ window.LNSUI={setTheme};
     apply(v){const d=all()[v];if(!d)return;Object.entries(d).forEach(([k,x])=>{S[k]=JSON.parse(JSON.stringify(x));if(k==='hTab')try{localStorage.setItem('lns_htab',x)}catch(e){}})}};
   const PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v6"/></svg>';
   function mark(){document.querySelectorAll('#nav .dvpin').forEach(x=>x.remove());const v=S.view;const m=document.getElementById('main');if(!m||!DK[v])return;
-    let p=m.querySelector('.dvpin2');const on=DEFV.has(v);
-    if(!p){p=document.createElement('button');p.className='dvpin2';p.onclick=e=>{e.preventDefault();DEFV.toggle(v)};
-      const tabs=m.querySelector('.mpt2');const h=m.querySelector('h1');if(v==='panel'&&tabs)tabs.appendChild(p);else if(h)h.insertAdjacentElement('afterend',p);else return}
-    p.classList.toggle('on',on);p.title=on?'Toto je tvoje predvolené zobrazenie – klikni pre zrušenie':'Nastaviť toto zobrazenie ako predvolené (otvorí sa takto z menu)';p.innerHTML=PIN+'<span>'+(on?'Predvolené':'Nastaviť ako predvolené')+'</span>'}
+    let p=m.querySelector('.dvpin2');const on=DEFV.has(v);if(p&&p.dataset.v!==v){p.remove();p=null}
+    if(!p){p=document.createElement('button');p.className='dvpin2';p.dataset.v=v;p.type='button';p.onclick=e=>{e.preventDefault();e.stopPropagation();DEFV.toggle(v)};
+      const tabs=m.querySelector('.mpt2');const h=m.querySelector('h1');if(v==='panel'&&tabs)tabs.appendChild(p);else if(h)h.appendChild(p);else return}
+    if(p.dataset.on===String(on))return;p.dataset.on=String(on);p.classList.toggle('on',on);p.title=on?'Toto je tvoje predvolené zobrazenie – klikni pre zrušenie':'Nastaviť toto zobrazenie ako predvolené (otvorí sa takto z menu)';p.innerHTML=PIN+'<span>'+(on?'Predvolené':'Nastaviť ako predvolené')+'</span>'}
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button[data-v]');if(b&&!e.target.closest('.dvpin')&&S.view!==b.dataset.v)DEFV.apply(b.dataset.v)},true);
-  setInterval(mark,800);setTimeout(mark,300);
-  const st=document.createElement('style');st.textContent=`.dvpin2{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;margin-left:12px;border-radius:7px;font-size:11.5px!important;font-weight:400!important;color:var(--muted);opacity:.55;vertical-align:middle;white-space:nowrap;letter-spacing:0;transition:opacity .15s,background .15s}
+  setInterval(mark,1500);setTimeout(mark,300);(function obs(){const m=document.getElementById('main');if(!m)return setTimeout(obs,200);new MutationObserver(()=>mark()).observe(m,{childList:true})})();
+  const st=document.createElement('style');st.textContent=`.dvpin2{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 8px;margin-left:10px;position:relative;top:-.12em;line-height:1.2;border-radius:7px;font-size:11.5px!important;font-weight:400!important;color:var(--muted);opacity:.55;vertical-align:middle;white-space:nowrap;letter-spacing:0;transition:opacity .15s,background .15s}
 .dvpin2 svg{width:13px;height:13px}.dvpin2:hover{opacity:1;background:rgba(255,255,255,.05);color:var(--ink)}
 .dvpin2.on{opacity:.9;color:#c9a86a}.dvpin2.on svg{fill:rgba(201,168,106,.25)}
 .mpt2 .dvpin2{margin-left:auto;align-self:center}

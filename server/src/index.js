@@ -12,7 +12,7 @@ const PERMS = [
   ['wf.design', 'Návrh a odsúhlasenie – preberať a odovzdávať (projektant)'], ['del', 'Mazať CP a projekty'],
   ['vyr.view', 'Výroba – vidieť plán výroby'], ['vyr.edit', 'Výroba – plánovať (presúvať, pridávať, odškrtávať)'],
   ['skl.view', 'Sklad – vidieť materiál, zásoby a výpisy projektov'], ['skl.edit', 'Sklad – príjem, výdaj, odpis, inventúra, výpisy'], ['skl.cat', 'Sklad – upravovať katalóg materiálu'],
-  ['news.write', 'Úvod – písať aktuality na výveske'], ['kh.edit', 'Pomôcky a Wiki – upravovať'],
+  ['news.write', 'Úvod – písať aktuality na výveske'], ['abs.mng', 'Tím – schvaľovať dovolenky a spravovať neprítomnosti'], ['kh.edit', 'Pomôcky a Wiki – upravovať'],
 ];
 const PRESET = {
   admin: PERMS.map(p => p[0]),
@@ -138,6 +138,17 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   if (!canSeeWs(u, ws)) fail(403, 'Do tohto priestoru nemáš prístup');
   if (kind === 'pnote' || kind === 'pref') { if ((before && before.owner !== u.login) || (after && after.owner !== u.login)) fail(403, 'Osobné poznámky patria len autorovi'); return; }
   if (kind === 'newsc') { if (before && before.by !== u.login && !u.admin) fail(403, 'Komentár môže meniť len autor'); return; }
+  if (kind === 'abs') {   // tímový kalendár: každý svoje, správca všetko; dovolenku schvaľuje správca
+    if (u.admin || u.can('abs.mng')) return;
+    const own = d => d && (d.who === u.login || (!d.who && d.by === u.login));
+    if (before && !own(before)) fail(403, 'Môžeš meniť len svoje záznamy');
+    if (after && !own(after)) fail(403, 'Záznam môžeš zadať len za seba');
+    if (after && after.st && after.st !== 'req') {
+      const same = before && before.st === after.st && ['type', 'from', 'to', 'half', 'who'].every(k => JSON.stringify(before[k]) === JSON.stringify(after[k]));
+      if (!same) fail(403, 'Dovolenku schvaľuje vedúci');
+    }
+    return;
+  }
   if (u.admin) return;
   if (kind === 'news') { const own = before && before.by === u.login; if (!u.can('news.write') || (before && !own)) fail(403, 'Na úpravu nemáš oprávnenie'); return; }
   if (kind === 'vyr' || kind === 'vyrev') { if (!u.can('vyr.edit')) fail(403, 'Na plánovanie výroby nemáš oprávnenie'); return; }
@@ -172,6 +183,7 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
 }
 function stampLog(u, before, after) {
   if (after && after.kind === 'newsc') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.nid = before.nid; if (before.pid) after.pid = before.pid; } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
+  if (after && after.kind === 'abs') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } if (after.st === 'ok' && (!before || before.st !== 'ok')) { after.okBy = u.name || u.login; after.okAt = iso(); } return after; }
   if (after && after.kind === 'news') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.upd = iso(); } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
   if (!after || !Array.isArray(after.log)) return after;
   const old = new Map(((before && before.log) || []).map(l => [l.id, l]));
