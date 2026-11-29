@@ -180,13 +180,13 @@ html:not(.dark) .chfin{background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08
 @media(max-width:760px){.chin{grid-template-columns:1fr!important;height:calc(100vh - 210px)!important;border-radius:14px!important}.chb2{max-width:84%}.chm2{padding:12px 14px}.chfh{display:none}}
 
 /* ---- chat ako aplikácia ---- */
-.chin{box-shadow:0 0 0 1px rgba(255,255,255,.05),0 18px 40px -20px rgba(0,0,0,.6)!important;height:calc(100vh - 250px)!important;max-height:820px!important}
-.chinmain{background:#0f1012}
+.chin{box-shadow:0 0 0 1px rgba(255,255,255,.05),0 18px 40px -20px rgba(0,0,0,.6)!important;height:clamp(460px,calc(100vh - 300px),800px)!important;max-height:none!important}
+.chinmain{background:#131416}
 html:not(.dark) .chinmain{background:#eef0f2}
-.chm2{background-image:radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.025),transparent 70%);background-size:auto;padding:14px 20px 8px!important}
+.chm2{background-image:none!important;padding:14px 20px 8px!important}
 html:not(.dark) .chm2{background-image:none}
-.chh2{background:#141518}html:not(.dark) .chh2{background:#fff}
-.chf2{background:#141518}html:not(.dark) .chf2{background:#fff}
+.chh2{background:transparent}html:not(.dark) .chh2{background:#fff}
+.chf2{background:transparent}html:not(.dark) .chf2{background:#fff}
 .chr2{display:flex;align-items:flex-end;gap:8px;margin-top:10px;max-width:100%}
 .chr2.cp{margin-top:2px}
 .chr2.me{justify-content:flex-end}

@@ -183,3 +183,10 @@ window.LNSUI={setTheme};
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button[data-v]');if(b&&!e.target.closest('.dvpin')&&S.view!==b.dataset.v)DEFV.apply(b.dataset.v)},true);
   setInterval(mark,1500);setTimeout(mark,300);
   const st=document.createElement('style');st.textContent=`#nav button[data-v]{position:relative}.dvpin{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--muted);opacity:0;transition:opacity .15s,background .15s}.dvpin svg{width:13px;height:13px}#nav button.on .dvpin{opacity:.45}#nav button:hover .dvpin{opacity:.7}.dvpin:hover{opacity:1!important;background:rgba(255,255,255,.07);color:var(--ink)}.dvpin.on{opacity:.9!important;color:#c9a86a}.dvpin.on svg{fill:rgba(201,168,106,.25)}#nav button .spbadge~.dvpin,#nav button:has(.spbadge:not(:empty)) .dvpin{right:34px}@media (pointer:coarse){.dvpin{opacity:.45}}`;document.head.appendChild(st)})();
+
+// ---------- kontrola novej verzie: porovná verzie súborov s tými na serveri ----------
+(function(){const sig=t=>(t.match(/src\/[a-z0-9]+\.js\?v=[0-9a-f]+/g)||[]).sort().join('|');
+  const mine=()=>sig([...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).join(' '));
+  async function check(){try{if(document.hidden||document.getElementById('upd'))return;const t=await (await fetch('index.html?_='+Date.now(),{cache:'no-store'})).text();const a=sig(t),b=mine();
+    if(a&&b&&a!==b){if(window.LNS_UPDATING&&LNS_UPDATING())return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="LNS_REFRESH()">Obnoviť</button>';document.body.appendChild(d)}}catch(e){}}
+  setTimeout(check,8000);setInterval(check,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})})();
