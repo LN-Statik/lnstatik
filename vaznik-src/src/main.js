@@ -3,6 +3,7 @@
 // Zdrojový kód je v repozitári (vaznik-src/), build: npm run build → vaznik/app.js
 import './vaznik.css';
 import './dark.css';
+import './ws.css';
 // tmavý vzhľad podľa režimu Tectumu (otvára sa v okne appky)
 try { const pd = parent && parent !== window && parent.document.documentElement; if (!pd || pd.classList.contains('dark') || (localStorage.getItem('lns_theme') || 'dark') === 'dark') document.documentElement.classList.add('dk'); } catch (e) { document.documentElement.classList.add('dk'); }
 import {officeLoad, skladLoad} from './rozhranie/zadanie.js';

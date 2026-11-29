@@ -1,35 +1,9 @@
 /* Tmavý vzhľad – zladené s Tectumom (zapína sa podľa režimu appky) */
-html.dk body,html.dk .vzk{background:#0f1012;color:#e4e6e9}
-html.dk #pg button{background:#1b1c1f;border-color:rgba(255,255,255,.1);color:#d9dbdf}
-html.dk #pg button:hover{border-color:rgba(215,183,121,.6);color:#efe3c8}
-html.dk #pg button.pri{background:#ece9e2;border-color:#ece9e2;color:#111}
-html.dk #pg button.pri:hover{background:#fff;color:#111}
-html.dk #pg input,html.dk #pg textarea,html.dk #pg select,html.dk .vzk-dlg input,html.dk .vzk-dlg select{background:#16171a;border:1px solid rgba(255,255,255,.1);color:#e4e6e9;border-radius:7px}
-html.dk #pg input:focus,html.dk #pg textarea:focus{border-color:#c9a96a;box-shadow:0 0 0 2px rgba(201,169,106,.18)}
+html.dk .vzk{background:#0f1012;color:#e4e6e9}
+html.dk .vzk-dlg input,html.dk .vzk-dlg select{background:#16171a;border:1px solid rgba(255,255,255,.1);color:#e4e6e9;border-radius:7px}
 html.dk .muted,html.dk .vzk-note{color:#8d939b}
-html.dk .vzk-top{background:#131416;border-bottom:1px solid rgba(255,255,255,.06)}
-html.dk .vzk-chip{background:transparent;border-color:rgba(255,255,255,.1);color:#8d939b}
-html.dk .vzk-chip.ok{color:#9fd8b0;border-color:rgba(126,210,154,.3);background:rgba(126,210,154,.06)}
-html.dk .vzk-side{background:#131416;border-right:1px solid rgba(255,255,255,.06)}
-html.dk .vzk-side *{border-color:rgba(255,255,255,.06)}
-html.dk .vzk-list td,html.dk .vzk-list th{border-color:rgba(255,255,255,.05)!important;color:#d9dbdf}
-html.dk .vzk-list th{color:#8d939b}
-html.dk .vzk-list tr:hover td{background:rgba(255,255,255,.03)}
-html.dk .vzk-list tr.on td{background:rgba(215,183,121,.1);color:#efe3c8}
-html.dk #page .vzk-tabs,html.dk .vzk-tabs{background:#0f1012}
-html.dk #page .vzk-tabs button{background:transparent;color:#8d939b;border-color:transparent}
-html.dk #page .vzk-tabs button.on{background:#131416;border-color:rgba(255,255,255,.06);color:#efe3c8}
-html.dk .vzk-view{background:#16171a;border-top:1px solid rgba(255,255,255,.06)}
 html.dk .vzk-view svg.vzk-svg{filter:invert(.9) hue-rotate(180deg) saturate(1.15)}
-html.dk .vzk-brbar,html.dk .vzk-leg,html.dk .k2bar,html.dk .swpan,html.dk .vzk-sppal{background:rgba(19,20,22,.96);border-color:rgba(255,255,255,.07);color:#d9dbdf;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-html.dk .vzk-sppal .hint,html.dk .vzk-sppal .selp{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.06);color:#aeb3b9}
-html.dk .vzk-sppal *{border-color:rgba(255,255,255,.07)}
-html.dk .vzk-sppal button.tl{background:#1b1c1f!important;border-color:rgba(255,255,255,.07)!important;color:#d9dbdf}
-html.dk .vzk-sppal button.tl:hover{background:#202125!important;border-color:rgba(255,255,255,.18)!important}
-html.dk .vzk-sppal button.tl.on,html.dk .vzk-sppal button.ty.on{background:rgba(232,115,12,.14)!important;border-color:#e8730c!important}
-html.dk .vzk-sppal button.ty:hover{background:rgba(255,255,255,.04)!important}
-html.dk .vzk-sppal .tb button{color:#8d939b}
-html.dk .vzk-sptg{background:#1b1c1f;border-color:rgba(255,255,255,.1);color:#d9dbdf}
+html.dk .vzk-leg,html.dk .k2bar,html.dk .swpan{background:rgba(19,20,22,.96);border-color:rgba(255,255,255,.07);color:#d9dbdf;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 html.dk .vzk-tab th{color:#8d939b;border-color:rgba(255,255,255,.08)!important}
 html.dk .vzk-tab td{border-color:rgba(255,255,255,.05)!important;color:#d9dbdf}
 html.dk .vzk-tab tr.bad td{background:rgba(224,138,126,.08)}
@@ -38,31 +12,20 @@ html.dk .vzk-chk h3,html.dk .vzk-spv h3{color:#f1f2f4}
 html.dk .vzk-ov,html.dk .set-bg{background:rgba(6,7,9,.7)}
 html.dk .vzk-dlg,html.dk .set{background:#131416;color:#e4e6e9;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 html.dk .vzk-dlg *{border-color:rgba(255,255,255,.07)}
-html.dk .vzk-dlg .tabs button{color:#8d939b}html.dk .vzk-dlg .tabs button.on{color:#efe3c8;border-bottom-color:#c9a96a}
+html.dk .vzk-dlg .tabs button{color:#8d939b}
+html.dk .vzk-dlg .tabs button.on{color:#efe3c8;border-bottom-color:#c9a96a}
 html.dk .vzk-dlg button{background:#1b1c1f;border:1px solid rgba(255,255,255,.1);color:#d9dbdf;border-radius:6px}
 html.dk .vzk-dlg button.pri{background:#ece9e2;color:#111;border-color:#ece9e2}
-html.dk .ted,html.dk .ted-pan{background:#131416;color:#d9dbdf}html.dk .ted-svg{background:#16171a}
+html.dk .ted,html.dk .ted-pan{background:#131416;color:#d9dbdf}
+html.dk .ted-svg{background:#16171a}
 html.dk .vzk-prog{background:#131416;border-color:rgba(255,255,255,.06);color:#d9dbdf;box-shadow:none}
-html.dk .vzk-pgb{background:rgba(255,255,255,.06)}html.dk .vzk-pgb i{background:#d7b779}
+html.dk .vzk-pgb{background:rgba(255,255,255,.06)}
+html.dk .vzk-pgb i{background:#d7b779}
 html.dk .m3lab{background:rgba(19,20,22,.95);color:#efe3c8}
 html.dk .vzk-sptip{background:rgba(19,20,22,.95)}
-html.dk .skok{color:#8fd0a0}html.dk .skno{color:#f0a196}
+html.dk .skok{color:#8fd0a0}
+html.dk .skno{color:#f0a196}
 html.dk .warn{color:#e4c48a}
-html.dk ::-webkit-scrollbar{width:10px;height:10px}html.dk ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:5px}
-html.dk .vzk-dir{color:#efe3c8}
-html.dk .vzk-src{color:#8d939b}
-html.dk .vzk-sppal .tl b{color:#f1f2f4}html.dk .vzk-sppal .tl b em{color:#d7b779}html.dk .vzk-sppal .tl span{color:#b9bdc3}html.dk .vzk-sppal .tl small{color:#7d838b}
-html.dk .vzk-sppal .ty,html.dk .vzk-sppal .ty *{color:#d9dbdf}html.dk .vzk-sppal .ty small,html.dk .vzk-sppal .ty .d{color:#8d939b}
-html.dk .vzk-sppal .ty b{color:#f1f2f4}
+html.dk ::-webkit-scrollbar{width:10px;height:10px}
+html.dk ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:5px}
 html.dk .vzk-dlg .bd{overflow:auto}
-html.dk .vzk-sppal .sr span{color:#c9ccd1}html.dk .vzk-sppal .sr span small{color:#80868e}html.dk .vzk-sppal .sr b{color:#f1f2f4}
-html.dk .vzk-sppal .sr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html.dk .vzk-sppal .sr:hover{background:rgba(255,255,255,.04)}html.dk .vzk-sppal .sr.on{background:rgba(232,115,12,.14);border-color:#e8730c}
-html.dk .vzk-sppal .sr em{color:#7fbf95}html.dk .vzk-sppal .gn{color:#80868e}
-html.dk .vzk-sppal .flt{background:#1b1c1f;color:#d9dbdf}
-html.dk .vzk-modbar{background:rgba(19,20,22,.96);border-color:rgba(255,255,255,.08);box-shadow:0 8px 24px rgba(0,0,0,.45);color:#d9dbdf}
-html.dk .vzk-modbar span{color:#8d939b}html.dk .vzk-modbar i{background:rgba(255,255,255,.1)}
-html.dk .vzk-modbar button.on{background:rgba(232,115,12,.18);color:#ffb066;border-color:#e8730c}
-html.dk .vzk-sppal .modp{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.07)}html.dk .vzk-sppal .modp .tt b{color:#f1f2f4}html.dk .vzk-sppal .modp .tt span{color:#aeb3b9}html.dk .vzk-sppal .modp .nn{color:#80868e}
-html.dk .vzk-sppal .modp .rw button.pri,html.dk .vzk-sppal .selp button.pri{background:#e8730c;border-color:#e8730c;color:#fff}
-html.dk .vzk-sppal .vwr .vw button.on,.vzk-sppal .vwr .vw button.on{border-color:#e8730c!important;color:#ff9a3d!important;background:rgba(232,115,12,.12)!important}

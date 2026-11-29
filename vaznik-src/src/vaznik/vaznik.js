@@ -28,7 +28,8 @@ const LS = k => { try { return localStorage.getItem(k) || ''; } catch (e) { retu
 const BLUE = '#1F5FA8', WOOD = '#E9CF97', WOOD_L = '#F4E6C2', WOOD_D = '#3A2E1E', GREEN = '#2E7D4F', RED = '#C62828', ORANGE = '#E07B00';
 
 // stav karty (ostáva pri prepínaní kariet; dáta zákazky sa nemenia)
-const VZ = {zk: LS('lnsm_vzk'), busy: false, msg: '', find: null, used: {}, R: null, sel: null, view: LS('lnsm_vzk_v') || '3d', err: '', brOn: (() => { try { return JSON.parse(LS('lnsm_vzk_br') || '{}') || {}; } catch (e) { return {}; } })()};
+const VZ = {zk: LS('lnsm_vzk'), busy: false, msg: '', find: null, used: {}, R: null, sel: null, view: (LS('lnsm_vzk_v') || '3d').replace('spoje', '3d'), err: '', brOn: (() => { try { return JSON.parse(LS('lnsm_vzk_br') || '{}') || {}; } catch (e) { return {}; } })()};
+if (LS('lnsm_vzk_v') === 'spoje') SPS.on = true;
 // druh zavetrenia (raz na načítanú strechu)
 const BKC = new WeakMap(), brKind = (R, q) => { if (!BKC.has(q)) BKC.set(q, braceKind(R, q)); return BKC.get(q); };
 let HOST = null, V3 = null;
@@ -102,53 +103,72 @@ export async function vzkLoad(zk, force) {
 // ------------------------------------------------------------------ stránka
 export function vzkOpen(page) { HOST = page; draw(); }
 function status() { const el = HOST && HOST.querySelector('.vzk-msg'); if (el) el.textContent = VZ.msg; }
+const PODS = () => { const U = VZ.used || {}; return [[U.pmr, 'Projekt Pamiru (.pmr)'], [U.mxf, 'MXF – výroba'], [U.vv, 'Výrobný výkres'], [U.tl, 'TrussList'], [U.vk && U.vk.length ? U.vk : null, 'Výkres krovu'], [U.v3d, '3D výkres'], [U.mat, 'Materiál .xlsx'], [U.laser && U.laser.length ? U.laser : null, 'Laser DXF' + (U.laser && U.laser.length ? ' (' + U.laser.length + ')' : '')]]; };
 function chips() {
-  const U = VZ.used || {}, c = (f, t, n) => `<span class="vzk-chip${f ? ' ok' : ''}" title="${esc(f ? (Array.isArray(f) ? f.map(x => x.rel).join('\n') : f.rel) : 'nenájdené')}">${f ? '✓' : '–'} ${esc(t)}${n ? ' ' + n : ''}</span>`;
   if (!VZ.find) return '';
-  return c(U.pmr, 'Pamir .pmr') + c(U.mxf, 'MXF') + c(U.vv, 'výrobný výkres') + c(U.tl, 'TrussList') + c(U.vk && U.vk.length ? U.vk : null, 'výkres krovu') + c(U.v3d, '3D výkres') + c(U.mat, 'materiál .xlsx') + c(U.laser && U.laser.length ? U.laser : null, 'laser DXF', U.laser && U.laser.length ? '(' + U.laser.length + ')' : '');
+  return PODS().map(([f, t]) => `<li class="${f ? 'ok' : ''}" title="${esc(f ? (Array.isArray(f) ? f.map(x => x.rel).join('\n') : f.rel) : 'nenájdené')}"><i>${f ? '✓' : '–'}</i>${esc(t)}</li>`).join('');
+}
+// pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
+const MODES = [['strecha', 'Strecha', 'model strechy v 3D – väzníky, steny, zavetrenie'], ['spoje', 'Spoje', 'kladenie a úprava spojov v 3D'], ['plan', 'Pôdorys', 'montážny pôdorys so symbolmi spojov'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi']];
+const modeOf = () => VZ.view === '3d' ? (SPS.on ? 'spoje' : 'strecha') : VZ.view;
+function syncMode() {
+  const root = HOST && HOST.querySelector('.vzk'); if (!root) return; const m = modeOf();
+  root.className = root.className.replace(/\bm-\w+/g, '').trim() + ' m-' + m;
+  root.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+}
+function setMode(m) {
+  const R = VZ.R; if (!R) return;
+  if (m === 'strecha' || m === 'spoje') { const was3 = VZ.view === '3d'; VZ.view = '3d'; SPS.on = m === 'spoje'; if (!SPS.on) { SPS.P = SPS.T = null; } LSset('lnsm_vzk_v', m === 'spoje' ? 'spoje' : '3d');
+    if (VZ.autoSel) { VZ.sel = null; VZ.autoSel = false; }
+    if (was3 && V3) { syncMode(); V3.palDraw(); V3.sel(VZ.sel); return; } draw(); return; }
+  VZ.view = m; LSset('lnsm_vzk_v', m); if (m === 'truss' && !VZ.sel) { VZ.sel = R.types[0].mark; VZ.autoSel = true; } draw();
 }
 function draw() {
   if (!HOST || !HOST.isConnected) return;
-  const R = VZ.R, T = R && VZ.sel ? R.types.find(t => t.mark === VZ.sel) : null;
-  const head = `<div class="vzk-top"><label>Zákazkové číslo <input id="vzk-zk" value="${esc(VZ.zk)}" placeholder="napr. 25ZK004" autocomplete="off" spellcheck="false"></label>
-    <button class="pri" id="vzk-go"${VZ.busy ? ' disabled' : ''}>Načítať</button>
-    ${VZ.find ? `<span class="vzk-dir" title="${esc(VZ.find.dir)}">${esc(VZ.find.name)}</span>` : ''}<span class="vzk-chips">${chips()}</span><span class="vzk-msg">${esc(VZ.msg)}</span></div>`;
+  const R = VZ.R, U = PODS(), nU = U.filter(x => x[0]).length, m = R ? modeOf() : 'none';
+  const pj = R ? `<div class="ws-pj"><b>${esc(R.meta.TextValue0 || VZ.find && VZ.find.name || VZ.zk)}${R.meta.TextValue1 ? ' · ' + esc(R.meta.TextValue1) : ''}</b><small title="${esc(VZ.find ? VZ.find.dir : '')}">${esc(VZ.find ? VZ.find.name : R.job)} · Pamir ${esc(String(R.meta.ProgramVersionName || '').split(' ')[0])}</small></div>` : VZ.find ? `<div class="ws-pj"><b>${esc(VZ.find.name)}</b></div>` : '';
+  const C = R && R.chk, nOk = R ? R.types.filter(t => C[t.mark].ok).length : 0, chkBad = R && nOk < R.types.length;
+  const modes = R ? `<nav class="ws-modes">${MODES.map(([k, n, t]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}" title="${esc(t)}">${n}${k === 'chk' ? `<i class="dot ${chkBad ? 'bad' : 'ok'}"></i>` : k === 'spoje' && SPS.SP.list.length ? `<em>${SPS.SP.list.length}</em>` : ''}</button>`).join('')}</nav>` : '<span class="ws-fill"></span>';
+  const head = `<header class="ws-hd"><div class="ws-id"><span class="ws-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 19 12 5l10 14M6.5 13h11M12 5v14M7 19l5-6 5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+      <label class="ws-zk" title="zákazkové číslo"><input id="vzk-zk" value="${esc(VZ.zk)}" placeholder="25ZK004" autocomplete="off" spellcheck="false"><button id="vzk-go"${VZ.busy ? ' disabled' : ''} title="načítať zákazku (Enter)">${VZ.busy ? '…' : 'Načítať'}</button></label>${pj}</div>
+    ${modes}
+    <div class="ws-st"><span class="vzk-msg">${esc(VZ.msg)}</span>${VZ.find ? `<div class="ws-podw"><button class="ws-pod${VZ.diff && VZ.diff.list.length ? ' ch' : ''}" id="ws-pod" title="výrobné podklady zákazky">Podklady <b>${nU}/${U.length}</b></button>
+      <div class="ws-pop" id="ws-pop"><div class="ws-poph">Podklady zákazky<small title="${esc(VZ.find.dir)}">${esc(VZ.find.name)}</small></div><ul class="ws-pods">${chips()}</ul>
+        ${R ? `<div class="ws-popf">${VZ.fromCopy ? `<span>Model z uloženej kópie · ${esc(String(VZ.snapAt || '').slice(0, 16).replace('T', ' '))}</span>` : VZ.snapAt ? '<span>Kópia modelu uložená v 05_Statika/Tectum</span>' : ''}<button id="vzk-reload" title="Načítať znova z .pmr, MXF a PDF a porovnať s kópiou">Načítať znova z podkladov</button></div>` : ''}</div></div>` : ''}</div></header>`;
   let body = '';
-  if (VZ.err) body = `<div class="vzk-empty err">${esc(VZ.err)}</div>${VZ.steps ? progHtml() : ''}`;
-  else if (!R && VZ.busy && VZ.steps) body = progHtml();
-  else if (!R) body = `<div class="vzk-empty">${VZ.busy ? 'Načítavam…' : 'Zadaj zákazkové číslo a stlač <b>Načítať</b>. Program nájde priečinok zákazky v OneDrive (podľa projektu v Tectume), načíta projekt Pamiru (05_Statika) a výrobné podklady (06_Výroba) a postaví strechu.'}</div>`;
+  if (VZ.err) body = `<div class="ws-empty err"><p>${esc(VZ.err)}</p>${VZ.steps ? progHtml() : ''}</div>`;
+  else if (!R && VZ.busy && VZ.steps) body = `<div class="ws-empty">${progHtml()}</div>`;
+  else if (!R) body = `<div class="ws-empty"><h2>${VZ.busy ? 'Načítavam zákazku…' : 'Otvor zákazku'}</h2>${VZ.busy ? '' : '<p>Zadaj zákazkové číslo hore a stlač <b>Načítať</b>. Program nájde priečinok zákazky v OneDrive, načíta projekt Pamiru (05_Statika) a výrobné podklady (06_Výroba) a postaví strechu.</p>'}</div>`;
   else {
-    const C = R.chk, nOk = R.types.filter(t => C[t.mark].ok).length;
     const list = R.types.map(t => { const c = C[t.mark]; return `<tr data-mk="${esc(t.mark)}" class="${VZ.sel === t.mark ? 'on' : ''}"><td><b>${esc(t.mark)}</b></td><td class="r">${t.count}</td><td class="r">${fm(t.span)}</td><td class="r">${fm(t.height)}</td>
       <td class="st ${c.ok ? 'ok' : 'bad'}" title="${esc(c.ok ? 'sedí s výrobnými podkladmi' : 'nesedí – pozri Kontrolu')}">${c.ok ? '✓' : '✗'}</td></tr>`; }).join('');
-    const views = [['3d', '3D'], ['plan', 'Pôdorys'], ['truss', 'Väzník'], ['sp', 'Výpis spojov'], ['chk', 'Kontrola']];
-    body = `<div class="vzk-body"><aside class="vzk-side"><div class="vzk-ph">${esc(R.meta.TextValue0 || '')} · ${esc(R.meta.TextValue1 || '')}<small>${esc(R.job)} · Pamir ${esc(String(R.meta.ProgramVersionName || '').split(' ')[0])}</small></div>
-        <table class="vzk-list"><thead><tr><th>Väzník</th><th class="r">ks</th><th class="r">dĺžka</th><th class="r">výška</th><th title="kontrola s výrobnými podkladmi">✓</th></tr></thead><tbody>${list}</tbody></table>
-        <div class="vzk-sum">${R.types.reduce((a, t) => a + t.count, 0)} kusov · ${R.types.length} typov · kontrola ${nOk}/${R.types.length}${(VZ.warn || []).length ? '<br><span class="err">' + VZ.warn.map(esc).join('<br>') + '</span>' : ''}</div>
-        <div class="vzk-src">${VZ.fromCopy ? `<span>Model z uloženej kópie · ${esc(String(VZ.snapAt || '').slice(0, 16).replace('T', ' '))}</span>` : VZ.snapAt ? `<span>Kópia modelu uložená · 05_Statika/Tectum</span>` : ''}<button id="vzk-reload" title="Načítať znova z .pmr, MXF a PDF a porovnať s kópiou">Načítať znova z podkladov</button></div>
-        ${VZ.diff ? `<div class="vzk-diff${VZ.diff.list.length ? ' ch' : ''}"><b>${VZ.diff.list.length ? (VZ.diff.forced ? 'Načítané znova – zmeny oproti kópii' : 'Podklady sa zmenili – zmeny v modeli') : VZ.diff.forced ? 'Načítané znova – model sa zhoduje s uloženou kópiou' : 'Podklady sa zmenili, model je rovnaký'}</b>${VZ.diff.list.length ? `<ul>${VZ.diff.list.slice(0, 40).map(t => `<li>${esc(t)}</li>`).join('')}</ul>${VZ.diff.list.length > 40 ? `<small>… a ďalších ${VZ.diff.list.length - 40}</small>` : ''}<small>Skontroluj spoje na zmenených väzníkoch.</small>` : ''}</div>` : ''}</aside>
-      <main class="vzk-main"><div class="vzk-tabs">${views.map(([k, n]) => `<button data-v="${k}" class="${VZ.view === k ? 'on' : ''}">${n}</button>`).join('')}<span class="vzk-tt">${T ? esc(T.mark) + ' – ' + T.count + ' ks' : ''}</span><button class="vzk-sptg${SPS.on ? ' on' : ''}" id="vzk-sptg" title="kladenie spojov v 3D">Spoje</button></div>
-        <div class="vzk-view" id="vzk-view"></div></main></div>`;
+    const nPc = R.types.reduce((a, t) => a + t.count, 0);
+    body = `<div class="ws-body"><aside class="ws-side vzk-side">
+        <div class="ws-sh"><b>Väzníky</b><span>${nPc} ks · ${R.types.length} typov</span></div>
+        ${VZ.diff ? `<div class="vzk-diff${VZ.diff.list.length ? ' ch' : ''}"><b>${VZ.diff.list.length ? (VZ.diff.forced ? 'Načítané znova – zmeny oproti kópii' : 'Podklady sa zmenili – zmeny v modeli') : VZ.diff.forced ? 'Načítané znova – model sa zhoduje s uloženou kópiou' : 'Podklady sa zmenili, model je rovnaký'}</b>${VZ.diff.list.length ? `<ul>${VZ.diff.list.slice(0, 40).map(t => `<li>${esc(t)}</li>`).join('')}</ul>${VZ.diff.list.length > 40 ? `<small>… a ďalších ${VZ.diff.list.length - 40}</small>` : ''}<small>Skontroluj spoje na zmenených väzníkoch.</small>` : ''}</div>` : ''}
+        <div class="ws-lw"><table class="vzk-list"><thead><tr><th>Typ</th><th class="r">ks</th><th class="r">dĺžka</th><th class="r">výška</th><th title="kontrola s výrobnými podkladmi">✓</th></tr></thead><tbody>${list}</tbody></table></div>
+        <div class="ws-sf ${chkBad ? 'bad' : 'ok'}">${chkBad ? `Nesedí s podkladmi: <b>${R.types.length - nOk}</b> z ${R.types.length} typov` : `Všetkých ${R.types.length} typov sedí s výrobnými podkladmi`}${(VZ.warn || []).length ? '<br><span class="err">' + VZ.warn.map(esc).join('<br>') + '</span>' : ''}</div></aside>
+      <main class="ws-main"><div class="vzk-view" id="vzk-view"></div></main></div>`;
   }
-  HOST.innerHTML = `<div class="vzk">${head}${body}</div>`;
+  HOST.innerHTML = `<div class="vzk ws m-${m}${LS('lnsm_vzk_side') === '0' ? ' side-off' : ''}">${head}${body}</div>`;
   const zi = HOST.querySelector('#vzk-zk'); zi.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') vzkLoad(zi.value); };
   HOST.querySelector('#vzk-go').onclick = () => vzkLoad(zi.value);
   const rl = HOST.querySelector('#vzk-reload'); if (rl) rl.onclick = () => vzkLoad(VZ.zk, true);
+  { const pb = HOST.querySelector('#ws-pod'), pp = HOST.querySelector('#ws-pop'); if (pb && pp) { pb.onclick = ev => { ev.stopPropagation(); pp.classList.toggle('open'); }; pp.onclick = ev => ev.stopPropagation(); if (!HOST._popL) { HOST._popL = 1; HOST.addEventListener('click', () => { const q = HOST.querySelector('#ws-pop'); if (q) q.classList.remove('open'); }); } } }
   if (!R) { disposeV3(); return; }
   HOST.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => select(tr.dataset.mk === VZ.sel ? null : tr.dataset.mk, true));
-  const tg = HOST.querySelector('#vzk-sptg'); if (tg) tg.onclick = () => { SPS.on = !SPS.on; if (!SPS.on) { SPS.P = SPS.T = null; } tg.classList.toggle('on', SPS.on); if (VZ.view !== '3d') { VZ.view = '3d'; LSset('lnsm_vzk_v', '3d'); draw(); } else if (V3 && V3.palDraw) V3.palDraw(); };
-  HOST.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { VZ.view = b.dataset.v; LSset('lnsm_vzk_v', VZ.view); if (VZ.view === 'truss' && !VZ.sel) { VZ.sel = R.types[0].mark; VZ.autoSel = true; } if (VZ.view === '3d' && VZ.autoSel) { VZ.sel = null; VZ.autoSel = false; } draw(); });
+  HOST.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
   if (VZ.view === 'truss' && !VZ.sel) { VZ.sel = R.types[0].mark; VZ.autoSel = true; }      // výber len pre zobrazenie Väzník – v 3D sa nezvýrazní (používateľ: „tento väzník nebol modrý“)
   drawView();
 }
-function select(mk, redraw) { VZ.sel = mk; VZ.autoSel = false; if (redraw && VZ.view !== 'truss') { HOST.querySelectorAll('[data-mk]').forEach(tr => tr.classList.toggle('on', tr.dataset.mk === mk)); const tt = HOST.querySelector('.vzk-tt'), T = mk && VZ.R.types.find(t => t.mark === mk); if (tt) tt.textContent = T ? T.mark + ' – ' + T.count + ' ks' : ''; if (VZ.view === '3d' && V3) V3.sel(mk); else drawView(); } else draw(); }
+function select(mk, redraw) { VZ.sel = mk; VZ.autoSel = false; if (redraw && VZ.view !== 'truss') { HOST.querySelectorAll('[data-mk]').forEach(tr => tr.classList.toggle('on', tr.dataset.mk === mk)); if (VZ.view === '3d' && V3) V3.sel(mk); else drawView(); } else draw(); }
 function drawView() {
   const box = HOST.querySelector('#vzk-view'); if (!box) return;
   if (VZ.view !== '3d') disposeV3();
   if (VZ.view === '3d') view3d(box);
   else if (VZ.view === 'plan') planView(box);
   else if (VZ.view === 'truss') trussView(box);
-  else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => { VZ.view = '3d'; LSset('lnsm_vzk_v', '3d'); draw(); });
+  else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => setMode('spoje'));
   else chkView(box);
 }
 
@@ -166,7 +186,7 @@ function view3d(box) {
   if (V3 && V3.box === box) { V3.sel(VZ.sel); return; }
   disposeV3();
   const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x16171a : 0xF3F5F7); box.appendChild(renderer.domElement);
+  renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x15171A : 0xEFEEEA); box.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.05, 2000); cam.up.set(0, 0, 1);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa6b2, 1.6)); const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-30, -40, 60); scene.add(sun);
   const W = (S, v) => { const w = toWorld(S, v); return [w[0] / 1000, w[1] / 1000, w[2] / 1000]; }, G = new THREE.Group(); scene.add(G);
@@ -203,14 +223,18 @@ function view3d(box) {
     const k = brKind(R, q), A = braceAxes(q, k), V = v => new THREE.Vector3(v[0], v[1], v[2]);
     const geo = new THREE.BoxGeometry(L / 1000, A.h / 1000, A.t / 1000), m4 = new THREE.Matrix4().makeBasis(V(A.X), V(A.H), V(A.T)); m4.setPosition((q.a[0] + q.b[0]) / 2000, (q.a[1] + q.b[1]) / 2000, (q.a[2] + q.b[2]) / 2000); geo.applyMatrix4(m4);
     BRG[k].add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: BR_KINDS.find(K => K.k === k).col, roughness: 0.7}))); });
-  if ((R.pmr.layout.braces || []).length) { const cnt = {}; (R.pmr.layout.braces || []).forEach(q => { const k = brKind(R, q); cnt[k] = (cnt[k] || 0) + 1; });
-    const bar = document.createElement('div'); bar.className = 'vzk-brbar'; bar.innerHTML = '<b>Zavetrenie</b>' + BR_KINDS.filter(K => cnt[K.k]).map(K => `<label><input type="checkbox" data-br="${K.k}"${VZ.brOn[K.k] !== false ? ' checked' : ''}><i style="background:${K.css}"></i>${K.n} <small>${cnt[K.k]}</small></label>`).join('');
+  { const cnt = {}; (R.pmr.layout.braces || []).forEach(q => { const k = brKind(R, q); cnt[k] = (cnt[k] || 0) + 1; }); const KS = BR_KINDS.filter(K => cnt[K.k]);
+    const bar = document.createElement('div'); bar.className = 'ws-tools';
+    bar.innerHTML = `<button data-side title="zoznam väzníkov – zobraziť / skryť"><svg viewBox="0 0 20 20" width="15" height="15"><rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v12" stroke="currentColor" stroke-width="1.5"/></svg></button><button data-home title="celá strecha (Home)"><svg viewBox="0 0 20 20" width="15" height="15"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>${KS.length ? `<div class="ws-lyw"><button data-lay title="vrstvy – zavetrenie">Vrstvy</button><div class="ws-lay"><b>Zavetrenie</b>${KS.map(K => `<label><input type="checkbox" data-br="${K.k}"${VZ.brOn[K.k] !== false ? ' checked' : ''}><i style="background:${K.css}"></i>${K.n}<small>${cnt[K.k]}</small></label>`).join('')}</div></div>` : ''}`;
     box.appendChild(bar); bar.addEventListener('pointerdown', ev => ev.stopPropagation());
+    const ly = bar.querySelector('[data-lay]'); if (ly) ly.onclick = () => bar.querySelector('.ws-lyw').classList.toggle('open');
+    bar.querySelector('[data-home]').onclick = () => home();
+    bar.querySelector('[data-side]').onclick = () => { const r = HOST.querySelector('.vzk'), off = !r.classList.contains('side-off'); r.classList.toggle('side-off', off); LSset('lnsm_vzk_side', off ? '0' : '1'); };
     bar.querySelectorAll('[data-br]').forEach(c => c.onchange = () => { VZ.brOn[c.dataset.br] = c.checked; LSset('lnsm_vzk_br', JSON.stringify(VZ.brOn)); BRG[c.dataset.br].visible = c.checked; need = true; }); }
   const bb = new THREE.Box3().setFromObject(G), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()).length();
   const ctl = new OrbitControls(cam, renderer.domElement); ctl.mouseButtons = {LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN}; ctl.rotateSpeed = 0.58; ctl.zoomToCursor = true; ctl.target.copy(c);
-  cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update();
-  let need = true, alive = true; ctl.addEventListener('change', () => { need = true; });
+  const home = () => { if (SPS.mod) return; cam.up.set(0, 0, 1); ctl.target.copy(c); cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update(); need = true; };
+  let need = true, alive = true; ctl.addEventListener('change', () => { need = true; }); home();
   const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };
   const ro = new ResizeObserver(resize); ro.observe(box); resize();
   const posts = []; const loop = () => { if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; renderer.render(scene, cam); posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); } requestAnimationFrame(loop); };
@@ -241,9 +265,9 @@ function view3d(box) {
   const xray = (on, op) => { xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? (op != null ? op : 0.3) : 1; m.depthWrite = !on; m.needsUpdate = true; });
     Object.values(BRG).forEach(g => g.children.forEach(o => { if (!o.material) return; const m = o.material; m.transparent = on; m.opacity = on ? Math.max(0.05, (op != null ? op : 0.3)) : 1; m.depthWrite = !on; m.needsUpdate = true; }));
     G.children.filter(o => o.isMesh && (o.userData.plt || o.userData.wall)).forEach(o => { const m = o.material; m.transparent = on; m.opacity = on ? (o.userData.wall ? 0.18 : 0.22) : 1; m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
-  const palDraw = () => { spPalette(box, spL, palDraw, {xray}); const tg = HOST && HOST.querySelector('#vzk-sptg'); if (tg) tg.classList.toggle('on', SPS.on); if (!SPS.on) spL.leave(); }; palDraw();
+  const palDraw = () => { spPalette(box, spL, palDraw, {xray}); syncMode(); if (!SPS.on) spL.leave(); }; palDraw();
   renderer.domElement.addEventListener('pointermove', ev => spL.move(ev)); renderer.domElement.addEventListener('pointerleave', () => spL.leave());
-  const kd = ev => { if (!box.isConnected) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return; if (spL.key(ev)) ev.preventDefault(); }; window.addEventListener('keydown', kd);
+  const kd = ev => { if (!box.isConnected) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return; if (ev.key === 'Home') { home(); ev.preventDefault(); return; } if (spL.key(ev)) ev.preventDefault(); }; window.addEventListener('keydown', kd);
   // výber typu klikom (bez ťahania)
   let d0 = null; renderer.domElement.addEventListener('pointerdown', ev => { d0 = [ev.clientX, ev.clientY, ev.button]; });
   renderer.domElement.addEventListener('pointerup', ev => { if (!d0 || d0[2] !== 0 || Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) > 4) { d0 = null; return; } d0 = null;
