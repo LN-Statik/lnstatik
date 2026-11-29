@@ -7,7 +7,7 @@ let L='sk';try{L=localStorage.getItem('lns_lang')==='hu'?'hu':'sk'}catch(e){}
 window.LANG=L;document.documentElement.lang=L;
 
 const HU={
-'Prijímam úlohu':'Elvállalom','Prijímam úlohu – robím návrh':'Elvállalom – készítem a tervet','Prijímam úlohu – robím odsúhlasenie':'Elvállalom – készítem a jóváhagyási tervet',
+'Prijímam úlohu':'Elvállalom','Zrušiť požiadavku na návrh':'Tervkérés visszavonása','Zrušiť požiadavku na odsúhlasenie':'Jóváhagyáskérés visszavonása','Prijímam úlohu – robím návrh':'Elvállalom – készítem a tervet','Prijímam úlohu – robím odsúhlasenie':'Elvállalom – készítem a jóváhagyási tervet',
 'Čaká na projektanta':'Tervezőre vár','Rozpracované':'Folyamatban','Hotové / u investora':'Kész / a beruházónál','Voľné – prevezme ktokoľvek':'Szabad – bárki átveheti','Robí projektant':'A tervező dolgozik rajta','Žiadny návrh nečaká na projektanta.':'Nincs tervezőre váró terv.','Nič tu nie je.':'Itt nincs semmi.','Prevziať':'Átvétel',
 'Určí projektant':'A tervező határozza meg','doplní projektant':'a tervező tölti ki','Zaťaženie vetrom a snehom podľa miesta stavby – doplní projektant pri návrhu alebo pri projekte na odsúhlasenie.':'Szél- és hóteher a helyszín szerint – a tervező tölti ki a tervezéskor vagy a jóváhagyási tervnél.',
 'Cenové ponuky':'Árajánlatok','Prehľad':'Áttekintés','+ Nová verzia':'+ Új verzió','uzavretá':'lezárt','bez DPH':'nettó','odoslané':'elküldve','neodoslané':'nincs elküldve','kompletné':'teljes','Poznámky':'Megjegyzések','Report a dokumenty':'Riport és dokumentumok','Stavba':'Építkezés','Tvar strechy':'Tetőforma','Geometria':'Geometria','Zaťaženie':'Terhelés','Tvar rímsy':'Ereszkialakítás',
