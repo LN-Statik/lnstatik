@@ -88,21 +88,44 @@ const SEED_TY = [
 ];
 
 // symbol do pôdorysu: tvar podľa skupiny, farba podľa skupiny, kód pri symbole
-export const SYM_COL = {A: '#7B3FA0', B: '#1F5FA8', C: '#2E7D4F', D: '#C62828', E: '#B8860B', F: '#00838F', G: '#6D4C41', H: '#D84315', I: '#455A64'};
-export function symSvg(g, x, y, r, col) { col = col || SYM_COL[g] || '#333'; const s = (a) => `stroke="${col}" stroke-width="${a || 1.2}" fill="none" vector-effect="non-scaling-stroke"`, f = n => n.toFixed(1);
-  switch (g) {
-    case 'A': return `<rect x="${f(x - r)}" y="${f(y - r)}" width="${f(2 * r)}" height="${f(2 * r)}" ${s()}/><line x1="${f(x - r)}" y1="${f(y - r)}" x2="${f(x + r)}" y2="${f(y + r)}" ${s()}/><line x1="${f(x - r)}" y1="${f(y + r)}" x2="${f(x + r)}" y2="${f(y - r)}" ${s()}/>`;
-    case 'B': return `<line x1="${f(x - r)}" y1="${f(y - r)}" x2="${f(x + r)}" y2="${f(y + r)}" ${s(1.6)}/><line x1="${f(x - r)}" y1="${f(y + r)}" x2="${f(x + r)}" y2="${f(y - r)}" ${s(1.6)}/>`;
-    case 'C': return `<polygon points="${f(x)},${f(y - r)} ${f(x + r)},${f(y + r * 0.8)} ${f(x - r)},${f(y + r * 0.8)}" ${s()}/>`;
-    case 'D': return `<path d="M${f(x - r)} ${f(y - r)}V${f(y + r)}H${f(x + r)}" ${s(1.6)}/>`;
-    case 'E': return `<polygon points="${f(x)},${f(y - r)} ${f(x + r)},${f(y)} ${f(x)},${f(y + r)} ${f(x - r)},${f(y)}" ${s()}/>`;
-    case 'F': return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" ${s()}/><line x1="${f(x - r)}" y1="${f(y)}" x2="${f(x + r)}" y2="${f(y)}" ${s()}/>`;
-    case 'G': return `<path d="M${f(x - r)} ${f(y + r * 0.6)}L${f(x)} ${f(y - r)}L${f(x + r)} ${f(y + r * 0.6)}" ${s(1.6)}/>`;
-    case 'H': return `<polygon points="${[0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 4 * Math.PI / 5; return f(x + r * Math.cos(a)) + ',' + f(y + r * Math.sin(a)); }).join(' ')}" ${s()}/>`;
-    default: return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" ${s()}/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.4)}" fill="${col}"/>`;
-  }
-}
-
+// ------------------------------------------------------------------ SYMBOLY SPOJOV (systém z SP_Gen / montážneho pôdorysu TECTUM)
+// Každý detail má vlastný symbol: TVAR a FARBA podľa skupiny (A kotvenie ✕ zelená, B THT △ oranžová, D uhoľníky ⊕ modrofialová, E krokvová spojka ▯▯ fialová,
+// F zavetrovací väzník ◇ žltá, G čiapka ✡/△/□ tyrkysová…), VÝPLŇ podľa polohy: obrys = zhora (hore), plný = zospodu (dole), polovica = hore aj dole,
+// ZNAČKA: bočné čiarky = z oboch strán prúta, dvojitý = dva kusy nad sebou. Typ si môže symbol nastaviť vlastný (ty.sym).
+export const SYM_COL = {A: '#1FA34A', B: '#EA5A0C', C: '#0B8FC7', D: '#5257A8', E: '#8E2AA8', F: '#E0A100', G: '#139E90', H: '#C62828', I: '#5B6B76'};
+export const SYM_SHAPES = [['x', 'krížik ✕'], ['tri', 'trojuholník △'], ['dia', 'kosoštvorec ◇'], ['circx', 'kruh s krížom ⊕'], ['sq', 'štvorec □'], ['dblrect', 'dvojitý obdĺžnik ▯▯'], ['star', 'hviezda ✡'], ['bar', 'pás ▬'], ['pent', 'päťuholník'], ['ring', 'kruh ○']];
+export const SYM_FILLS = [['line', 'obrys – zhora (hore)'], ['full', 'plný – zospodu (dole)'], ['half', 'polovica – hore aj dole']];
+export const SYM_MARKS = [['', 'bez značky'], ['bars', 'bočné čiarky – z oboch strán'], ['dbl', 'dvojitý – dva kusy'], ['arrow', 'šípka – smer']];
+const GSHAPE = {A: 'x', B: 'tri', C: 'bar', D: 'circx', E: 'dblrect', F: 'dia', G: 'star', H: 'pent', I: 'ring'};
+// symboly podľa pôvodného SP (výpis kovania – montáž)
+const SEED_SYM = {A01: ['x', 'line'], A02: ['x', 'line', 'bars'], A03: ['x', 'full'], B01: ['tri', 'line'], B02: ['tri', 'full'], B03: ['dia', 'half'], B04: ['tri', 'line', 'bars'],
+  C01: ['bar', 'full'], C02: ['bar', 'line'], D01: ['circx', 'line'], D02: ['circx', 'full'], D03: ['circx', 'line', 'dbl'], D04: ['sq', 'line'], D05: ['sq', 'full'], D06: ['circx', 'half'],
+  E01: ['dblrect', 'line'], E02: ['dblrect', 'full'], F01: ['dia', 'line', 'arrow'], F07: ['dia', 'line', 'dbl'], F08: ['dia', 'full', 'dbl'], G01: ['star', 'half'], G02: ['tri', 'full', 'bars'], G03: ['sq', 'full', 'bars']};
+export function symOf(ty) { if (!ty) return {shape: 'ring', fill: 'line', mark: '', col: SYM_COL.I}; const g = ty.g || String(ty.id || 'I')[0], n = +String(ty.id || '').replace(/\D/g, '') || 1, sd = SEED_SYM[ty.id], o = ty.sym || {};
+  return {shape: o.shape || (sd ? sd[0] : GSHAPE[g] || 'ring'), fill: o.fill || (sd ? sd[1] : n % 2 ? 'line' : 'full'), mark: o.mark != null ? o.mark : sd ? sd[2] || '' : n > 2 ? 'bars' : '', col: o.col || SYM_COL[g] || '#333'}; }
+// SVG symbolu v strede (x, y), polomer r
+export function symSvgT(ty, x, y, r, colOver) { const S = symOf(ty), col = colOver || S.col, f = n => n.toFixed(2), sw = Math.max(.8, r * .2), id = 'h' + Math.random().toString(36).slice(2, 7);
+  const st = `stroke="${col}" stroke-width="${f(sw)}" stroke-linejoin="round" stroke-linecap="round"`, fill = S.fill === 'full' ? `fill="${col}" fill-opacity=".55"` : S.fill === 'half' ? `fill="url(#${id})"` : 'fill="#fff" fill-opacity=".85"';
+  const defs = S.fill === 'half' ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="${col}" stop-opacity=".55"/></linearGradient></defs>` : '';
+  const P = a => a.map(([u, v]) => f(x + u * r) + ',' + f(y + v * r)).join(' '); let g = '';
+  const shape = (sx, sy, k = 1) => { const Q = a => a.map(([u, v]) => f(sx + u * r * k) + ',' + f(sy + v * r * k)).join(' ');
+    switch (S.shape) {
+      case 'x': return `<line x1="${f(sx - r * k * .85)}" y1="${f(sy - r * k * .85)}" x2="${f(sx + r * k * .85)}" y2="${f(sy + r * k * .85)}" ${st} stroke-width="${f(sw * 1.6)}"/><line x1="${f(sx - r * k * .85)}" y1="${f(sy + r * k * .85)}" x2="${f(sx + r * k * .85)}" y2="${f(sy - r * k * .85)}" ${st} stroke-width="${f(sw * 1.6)}"/>` + (S.fill === 'full' ? `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(r * k * .3)}" fill="${col}"/>` : '');
+      case 'tri': return `<polygon points="${Q([[0, -1], [.95, .75], [-.95, .75]])}" ${fill} ${st}/>`;
+      case 'dia': return `<polygon points="${Q([[0, -1], [.72, 0], [0, 1], [-.72, 0]])}" ${fill} ${st}/>` + (S.fill === 'half' ? `<line x1="${f(sx - r * k * .72)}" y1="${f(sy)}" x2="${f(sx + r * k * .72)}" y2="${f(sy)}" ${st}/>` : '');
+      case 'circx': return `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(r * k * .9)}" ${fill} ${st}/><line x1="${f(sx - r * k * .9)}" y1="${f(sy)}" x2="${f(sx + r * k * .9)}" y2="${f(sy)}" ${st}/><line x1="${f(sx)}" y1="${f(sy - r * k * .9)}" x2="${f(sx)}" y2="${f(sy + r * k * .9)}" ${st}/>`;
+      case 'sq': return `<rect x="${f(sx - r * k * .75)}" y="${f(sy - r * k * .75)}" width="${f(r * k * 1.5)}" height="${f(r * k * 1.5)}" ${fill} ${st}/>`;
+      case 'dblrect': return `<rect x="${f(sx - r * k * .6)}" y="${f(sy - r * k)}" width="${f(r * k * .55)}" height="${f(r * k * 1.4)}" ${fill} ${st}/><rect x="${f(sx + r * k * .05)}" y="${f(sy - r * k * .4)}" width="${f(r * k * .55)}" height="${f(r * k * 1.4)}" ${fill} ${st}/>`;
+      case 'star': return `<polygon points="${Q([[0, -1], [.87, .5], [-.87, .5]])}" ${fill} ${st}/><polygon points="${Q([[0, 1], [.87, -.5], [-.87, -.5]])}" ${fill} ${st}/>`;
+      case 'bar': return `<rect x="${f(sx - r * k)}" y="${f(sy - r * k * .35)}" width="${f(r * k * 2)}" height="${f(r * k * .7)}" ${fill} ${st}/>`;
+      case 'pent': return `<polygon points="${Q([0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [Math.cos(a), Math.sin(a)]; }))}" ${fill} ${st}/>`;
+      default: return `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(r * k * .85)}" ${fill} ${st}/>`; } };
+  if (S.mark === 'dbl') g = shape(x, y - r * .5, .62) + shape(x, y + r * .55, .62); else g = shape(x, y);
+  if (S.mark === 'bars') g += `<line x1="${f(x - r * 1.35)}" y1="${f(y - r * .7)}" x2="${f(x - r * 1.35)}" y2="${f(y + r * .7)}" ${st}/><line x1="${f(x + r * 1.35)}" y1="${f(y - r * .7)}" x2="${f(x + r * 1.35)}" y2="${f(y + r * .7)}" ${st}/>`;
+  if (S.mark === 'arrow') g += `<path d="M${f(x - r * 1.6)} ${f(y + r * .7)}V${f(y - r * .8)}M${f(x - r * 1.95)} ${f(y - r * .4)}L${f(x - r * 1.6)} ${f(y - r * .85)}L${f(x - r * 1.25)} ${f(y - r * .4)}" ${st} fill="none"/>`;
+  void P; return defs + g; }
+// starý podpis (skupina) – ponechaný kvôli kompatibilite
+export function symSvg(g, x, y, r, col) { return symSvgT({id: g + '01', g}, x, y, r, col); }
 // ------------------------------------------------------------------ knižnica = základ + úpravy kancelárie (office().spj = {pr: {id: zmena|null}, ty: {id: zmena|null}})
 const clone = o => JSON.parse(JSON.stringify(o));
 const own = () => { const O = office(); if (!O.spj) O.spj = {pr: {}, ty: {}}; O.spj.pr = O.spj.pr || {}; O.spj.ty = O.spj.ty || {}; return O.spj; };
