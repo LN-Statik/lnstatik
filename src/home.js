@@ -123,7 +123,7 @@ function tabbed(D){const m=me()||{};const t=tabOf();const un=window.CHAT&&CHAT.u
   const body=t==='spravy'?(window.CHAT&&CHAT.inline?CHAT.inline():'<p class="dim">Správy fungujú len po prihlásení na server.</p>')
     :t==='vypocty'?(typeof vCalcs==='function'?`<div class="mpcalc">${vCalcs()}</div>`:'')
     :t==='blog'?(window.PNL?PNL.blog():''):t==='figle'?(window.PNL?PNL.figle():'')
-    :`${window.PJ&&PJ.board?PJ.board():''}<div class="hg"><div class="hcol">${pDeadlines(D)}</div><div class="hcol hside">${pFeed(D)}</div></div>`;
+    :`${window.PJ&&PJ.board?PJ.board():''}`;
   if(window.PNL)setTimeout(()=>PNL.after(),0);
   return `<div class="home"><div class="mph">${av}<div><h1 data-notr>${esc(m.name||m.login||'')}</h1><p><span class="mphr">${esc(m.roleName||(isAdm()?'Administrátor':''))}</span></p></div></div>
    <div class="mpt">${tabsFor().map(([k,n,d])=>(k==='projekcia'&&!(isAdm()||['hlavny','projektant'].includes(m.role))?[k,'Projekty',d]:[k,n,d])).map(([k,n,d])=>`<button class="${t===k?'on':''}" onclick="HTAB('${k}')"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}${k==='spravy'?`<em class="chbadge">${un||''}</em>`:''}</button>`).join('')}</div>
@@ -369,7 +369,8 @@ html:not(.dark) .home .pbl{background:#fff!important;box-shadow:0 0 0 1px #e3e5e
 .nw2no{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border:1px solid rgba(255,255,255,.1);border-radius:9px;font-size:10px;color:#6f7277;font-variant-numeric:tabular-nums;flex:none}html:not(.dark) .nw2no{border-color:rgba(0,0,0,.12)}
 .nw2h>b,.nw2h>span,.nw2h>i,.nw2h>button,.nwcm .nwcq>span>*{line-height:18px!important;display:inline-flex;align-items:center}.nwcm .nwcq>span{align-items:center!important;line-height:18px}.nwcm small{font-size:11px!important}.nw2d{font-size:11.5px!important}
 .nwcm{align-items:flex-start}.nwcm>.hav{margin-top:7px!important}.nwcm.sub>.hav{margin-top:9px!important}.nwcm.sub .nwcm.sub>.hav{margin-top:10px!important}
-.nw2a{opacity:1!important;color:#4a4c50!important}.nw2a:hover{color:#e9eaeb!important}.nw2a.del:hover{color:#E2665A!important}html:not(.dark) .nw2a{color:#b4b7bb!important}html:not(.dark) .nw2a:hover{color:#16181a!important}
+.nw2a{opacity:1!important;color:#34363a!important}.nw2a:hover{color:#e9eaeb!important}.nw2a.del:hover{color:#E2665A!important}html:not(.dark) .nw2a{color:#cdd0d3!important}html:not(.dark) .nw2a:hover{color:#16181a!important}
+.home .pbt{display:flex;align-items:center;gap:10px;min-width:0}.home .pbt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pbch,.pbdl{font-style:normal;font-size:11px;white-space:nowrap;flex:none;padding:1px 7px;line-height:16px}.pbch{color:#f0dfe2;background:rgba(122,30,48,.55);box-shadow:inset 2px 0 0 #8e2a3e}.pbdl{color:#8b8d92;border:1px solid #2a2b2e}.pbdl.soon{color:#e0a867;border-color:rgba(224,168,103,.35)}.pbdl.late{color:#e2665a;border-color:rgba(226,102,90,.4)}
 `;
 document.head.appendChild(css);
 })();
