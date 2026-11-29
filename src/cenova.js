@@ -240,7 +240,7 @@ function stepD(id,p){const miss=missing(p),c=calc(p).c,dis=!ed(p);const pct=Math
       <div class="cq-sub"><span>Spodný pás – strop<i>*</i></span>${tiles(id,p,'spodny','spodny',null,4)}</div>
       <div class="cq-g2"><div class="cq-sub"><span>Úložný priestor<i>*</i></span>${yn(id,p,'ulozny')}</div><div class="cq-sub"><span>Fotovoltika<i>*</i></span>${yn(id,p,'fv')}</div></div>
       <div class="cq-g2">${fld(id,p,'zine','Iné zaťaženie',{w:1,ph:'technika, vzduchotechnika, solárne kolektory…'})}</div>`)}
-    ${projBox(id,p)}
+
   </div>
   <div class="cq-ds"><section class="cq-box cq-pod"><header><span class="cq-bi">${I('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>')}</span><div><h4>Podklady</h4><small>Výkresy, rezy, pôdorysy a fotky od zákazníka.</small></div></header>
     ${!p._ro&&can('files.upload')?`<label class="cq-drop" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="event.preventDefault();this.classList.remove('drag');CPQ.up('${id}',event.dataTransfer.files)"><svg viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 19h14"/></svg><b>Pretiahni súbory sem</b><small>alebo klikni a vyber z počítača</small><input type="file" multiple hidden onchange="CPQ.up('${id}',this.files);this.value=''"></label>`:''}
