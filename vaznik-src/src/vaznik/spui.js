@@ -189,8 +189,10 @@ export function spLayer3d(ctx) {
   function hoverPiece(ev) { const prk = (L().pr[SPS.P] || {}).k, anch = prk === 'kotva' || prk === 'tyc' || prk === 'hmoz', rc = ray(ev), h = rc.intersectObjects(anch ? pickEl.filter(m => m.userData.el.t === 'p') : pickEl, false)[0]; if (!h) return null; const el = h.object.userData.el, F = elFrame(R, el); if (!F) return null;
     const Pw = [h.point.x * 1000, h.point.y * 1000, h.point.z * 1000], nw = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : new THREE.Vector3(0, 0, 1), nv = [nw.x, nw.y, nw.z], ln = [dot(nv, F.U), dot(nv, F.V), dot(nv, F.N)];
     const ai = [0, 1, 2].reduce((b, i) => Math.abs(ln[i]) > Math.abs(ln[b]) ? i : b, 0), fa = 'UVN'[ai], f = fa + (ln[ai] > 0 ? '+' : '-'), [k1, k2] = FACE_AX[fa], lp = F.loc(Pw), pr = L().pr[SPS.P] || {};
-    const thr = Math.max(1.5, h.distance * 1000 * 0.014), B1 = F.B[AX[k1]], B2 = F.B[AX[k2]], snap = [];
-    let c1 = Math.round(lp[AX[k1]]), c2 = Math.round(lp[AX[k2]]), rr = 1;
+    // PRICHYTENIE CITLIVO (používateľ: „nie že budem pol kilometra od stredu a hneď ma to hodí na stred – presné, citlivé“): tolerancia v pixeloch obrazovky,
+    // mimo bodov krok podľa priblíženia (zblízka 1 mm, zďaleka 5 mm), Alt = bez prichytenia po 1 mm
+    const pxmm = E.pxmm(Pw), thr = ev.altKey ? -1 : 7 / pxmm, step = ev.altKey || pxmm >= 1.2 ? 1 : pxmm >= 0.3 ? 5 : 10, B1 = F.B[AX[k1]], B2 = F.B[AX[k2]], snap = [];
+    let c1 = Math.round(lp[AX[k1]] / step) * step, c2 = Math.round(lp[AX[k2]] / step) * step, rr = 1;
     let best = null; snapsAlong(el, F, k1).forEach(([u, n]) => { const d = Math.abs(lp[AX[k1]] - u); if (d < thr && (!best || d < best.d)) best = {u, n, d}; }); if (best) { c1 = Math.round(best.u * 10) / 10; snap.push(best.n); }
     const mid2 = (B2[0] + B2[1]) / 2; if (Math.abs(lp[AX[k2]] - mid2) < thr) { c2 = Math.round(mid2 * 10) / 10; snap.push('stred'); }
     let rot = 0, partner = null;
@@ -209,7 +211,7 @@ export function spLayer3d(ctx) {
       const Dv = new THREE.Vector3(...Dw), h = ray2.intersectObjects(pickEl, false).find(x => !same(x.object) && x.face && x.distance > 0.0005 && x.face.normal.clone().transformDirection(x.object.matrixWorld).dot(Dv) < -0.7); if (!h) return;
       const dist = h.distance * 1000; if (!best || dist < best.dist) best = {k, d, ik, dist, el: h.object.userData.el}; });
     if (!best) return null; const ok = best.k === k1 ? k2 : k1, io = AX[ok], Bo = F.B[io], c = lp.slice(); c[best.ik] = lp[best.ik] + best.d * best.dist;
-    let v = lp[io]; const mid = (Bo[0] + Bo[1]) / 2; if (Math.abs(v - mid) < thr * 2) v = mid; else if (ok === 'U') { let b2 = null; snapsAlong(el, F, 'U').forEach(([u]) => { const dd = Math.abs(v - u); if (dd < thr && (!b2 || dd < b2.dd)) b2 = {u, dd}; }); if (b2) v = b2.u; else v = Math.round(v / 5) * 5; } else v = Math.round(v / 5) * 5;
+    let v = lp[io]; const mid = (Bo[0] + Bo[1]) / 2; if (Math.abs(v - mid) < thr) v = mid; else if (ok === 'U') { let b2 = null; snapsAlong(el, F, 'U').forEach(([u]) => { const dd = Math.abs(v - u); if (dd < thr && (!b2 || dd < b2.dd)) b2 = {u, dd}; }); if (b2) v = b2.u; else v = Math.round(v); } else v = Math.round(v);
     if (Bo[1] - Bo[0] > w) v = Math.max(Bo[0] + w / 2, Math.min(Bo[1] - w / 2, v)); else v = mid; c[io] = v;
     const Rl = [0, 0, 0]; Rl[best.ik] = -best.d; const rot = bestRot(F, f, c, Rl, k1, k2);
     const dv = [0, 0, 0]; dv[best.ik] = best.d; const nO = [0, 0, 0]; nO[ia] = sg;

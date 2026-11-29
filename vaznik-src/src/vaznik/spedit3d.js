@@ -58,10 +58,13 @@ export function edit3d(A) {
     const R = rowsOf(s), cs1 = [...new Set(R.map(x => Math.round(x.c1 * 10) / 10))].sort((a, b) => a - b), cs2 = [...new Set(R.map(x => Math.round(x.c2 * 10) / 10))].sort((a, b) => a - b);
     const o2 = B2[0] - 32, pts = [], col = edit ? '#6FA0F0' : '#E8A15A';
     // pozdĺž: reťaz začiatok – kusy – koniec, vedľa plochy za hranou
-    const ch1 = [B1[0], ...cs1, B1[1]]; ch1.forEach(u => pts.push(P(u, u === B1[0] || u === B1[1] ? B2[0] : cs2[0]), P(u, o2 - 8)));
+    // pozdĺž: od najbližších charakteristických miest na oboch stranách (líca väzníkov / pomúrnice, uzly, konce prvku), nie od začiatku dlhej pomúrnice
+    const refs = A.snapsAlong(s.el, F, k1).filter(([, n]) => /líce|uzol|začiatok|koniec/.test(n)).map(([u, n]) => [u, n]), lo = cs1[0], hi = cs1[cs1.length - 1];
+    const L0 = refs.filter(([u]) => u < lo - 0.5).sort((a, b) => b[0] - a[0])[0] || [B1[0], 'začiatok'], R0 = refs.filter(([u]) => u > hi + 0.5).sort((a, b) => a[0] - b[0])[0] || [B1[1], 'koniec'];
+    const ch1 = [L0[0], ...cs1, R0[0]]; ch1.forEach((u, i) => pts.push(P(u, i === 0 || i === ch1.length - 1 ? B2[0] : cs2[0]), P(u, o2 - 8)));
     for (let i = 1; i < ch1.length; i++) { const a = ch1[i - 1], b = ch1[i]; if (b - a < 0.5) continue; pts.push(P(a, o2), P(b, o2));
-      const el = label(P((a + b) / 2, o2), fm(b - a), 'dim' + (edit && i <= 2 || edit && i === ch1.length - 1 ? ' ed' : ''), 0, -8);
-      if (edit) el.dataset.k = i === 1 ? 'o1' : i === ch1.length - 1 ? 'k1' : 'r1'; }
+      const el = label(P((a + b) / 2, o2), fm(b - a), 'dim' + (edit && i <= 2 || edit && i === ch1.length - 1 ? ' ed' : ''), 0, -8); el.title = i === 1 ? 'od: ' + L0[1] : i === ch1.length - 1 ? 'k: ' + R0[1] : 'rozteč';
+      if (edit) { el.dataset.k = i === 1 ? 'o1' : i === ch1.length - 1 ? 'k1' : 'r1'; el.dataset.ref = i === 1 ? L0[0] : R0[0]; } }
     // naprieč: hrana – rady – hrana, za posledným kusom
     const u2 = Math.min(B1[1] - 5, cs1[cs1.length - 1] + 45), ch2 = [B2[0], ...cs2, B2[1]];
     if (B2[1] - B2[0] > 8) { ch2.forEach(v => pts.push(P(cs1[cs1.length - 1], v), P(u2 + 8, v)));
@@ -72,7 +75,7 @@ export function edit3d(A) {
     if (edit) items.slice(-20).forEach(o => { if (!o.el.dataset.k) return; o.el.onpointerdown = ev => ev.stopPropagation(); o.el.onclick = ev => { ev.stopPropagation(); inlineEdit(o.el, s, B1, B2); }; }); }
   function inlineEdit(el, s, B1, B2) { const v0 = parseFloat(el.textContent.replace(/\s/g, '').replace(',', '.')); const inp = document.createElement('input'); inp.value = fm(v0); inp.className = 'vzk-ov-in'; el.textContent = ''; el.appendChild(inp); inp.focus(); inp.select();
     const ok = () => { const v = +inp.value.replace(',', '.').replace(/\s/g, ''); if (isFinite(v)) { const k = el.dataset.k, rs = (s.rs || [40, 30]).slice();
-        if (k === 'o1') s.c1 = B1[0] + v; else if (k === 'k1') s.c1 = B1[1] - v - (Math.max(1, (s.rn || [1])[0] || 1) - 1) * (+rs[0] || 0); else if (k === 'o2') s.c2 = B2[0] + v; else if (k === 'k2') s.c2 = B2[1] - v - (Math.max(1, (s.rn || [1, 1])[1] || 1) - 1) * (+rs[1] || 0);
+        const rf = +el.dataset.ref; if (k === 'o1') s.c1 = (isFinite(rf) ? rf : B1[0]) + v; else if (k === 'k1') s.c1 = (isFinite(rf) ? rf : B1[1]) - v - (Math.max(1, (s.rn || [1])[0] || 1) - 1) * (+rs[0] || 0); else if (k === 'o2') s.c2 = B2[0] + v; else if (k === 'k2') s.c2 = B2[1] - v - (Math.max(1, (s.rn || [1, 1])[1] || 1) - 1) * (+rs[1] || 0);
         else if (k === 'r1') { rs[0] = v; s.rs = rs; } else if (k === 'r2') { rs[1] = v; s.rs = rs; } A.save(); A.rebuild(); A.changed(); } else show(); };
     inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') ok(); if (ev.key === 'Escape') show(); }; inp.onblur = ok; }
 
@@ -88,9 +91,9 @@ export function edit3d(A) {
   function grips(s) { const F = A.elFrame(A.R, s.el), Lb = A.lib(), pr = Lb.pr[s.pr]; if (!F || !pr) return; const q = A.pieceLocal(F, s), P0 = F.w(q.p), D = norm(F.wd(q.d)), nOut = norm(F.wd(q.nOut)), e1 = norm(F.wd(q.e1)), e2 = norm(F.wd(q.e2)), i1 = AX[q.k1], i2 = AX[q.k2];
     // ✥ posun po ploche
     const g1 = grip(V(add(P0, mul(nOut, 6))), '✥', 'mv', 'ťahaj = posun po ploche (chytá sa stred, uzly, líca a osi prvkov; Alt = po 1 mm)'); let c0 = [s.c1, s.c2], cur = null;
-    drag(g1, ev => { const Pw = onPlane(ev, P0, nOut); if (!Pw) return; const lp = F.loc(Pw); let c1 = lp[i1], c2 = lp[i2]; const tol = 9 / pxPerMm(P0), sn = [];
-        if (!ev.altKey) { let b = null; A.snapsAlong(s.el, F, q.k1).forEach(([u, n]) => { const d = Math.abs(c1 - u); if (d < tol && (!b || d < b.d)) b = {u, n, d}; }); if (b) { c1 = b.u; sn.push(b.n); } else c1 = Math.round(c1 / 5) * 5;
-          const B2 = F.B[i2], m2 = (B2[0] + B2[1]) / 2; if (Math.abs(c2 - m2) < tol) { c2 = m2; sn.push('stred'); } else c2 = Math.round(c2 / 5) * 5; }
+    drag(g1, ev => { const Pw = onPlane(ev, P0, nOut); if (!Pw) return; const lp = F.loc(Pw); let c1 = lp[i1], c2 = lp[i2]; const tol = 7 / pxPerMm(P0), sn = [];
+        if (!ev.altKey) { let b = null; A.snapsAlong(s.el, F, q.k1).forEach(([u, n]) => { const d = Math.abs(c1 - u); if (d < tol && (!b || d < b.d)) b = {u, n, d}; }); const st = pxPerMm(P0) >= 1.2 ? 1 : 5; if (b) { c1 = b.u; sn.push(b.n); } else c1 = Math.round(c1 / st) * st;
+          const B2 = F.B[i2], m2 = (B2[0] + B2[1]) / 2; if (Math.abs(c2 - m2) < tol) { c2 = m2; sn.push('stred'); } else c2 = Math.round(c2 / st) * st; }
         else { c1 = Math.round(c1); c2 = Math.round(c2); }
         if (!ev.altKey && /uhol|spojka|strm/.test(pr.k)) { if (Math.abs(q.r[i1]) > 0.7) c1 = s.c1; else if (Math.abs(q.r[i2]) > 0.7) c2 = s.c2; if (!sn.length) sn.push('ohyb ostáva na líci (Alt = voľne)'); }
         cur = Object.assign({}, s, {c1: Math.round(c1 * 10) / 10, c2: Math.round(c2 * 10) / 10}); preview(cur); clearAll(); dims(cur, false); if (sn.length) label(V(F.w(A.pieceLocal(F, cur).p)), sn.join(', '), 'snap', 12, -16); A.need(); },
@@ -120,7 +123,8 @@ export function edit3d(A) {
   function hover(o, prId, keep) { clearAll(); if (!o) { A.need(); return null; } const Lb = A.lib(), pr0 = Lb.pr[prId]; if (!pr0) return null; const s = {pr: prId, el: o.el, f: o.f, c1: o.c1, c2: o.c2}; if (o.rr !== 1) s.rr = o.rr; if (o.rot) s.rot = o.rot; if (o.partner) s.nd = o.partner;
     let fit = null; if (RODS.has(pr0.k)) { const F = A.elFrame(A.R, o.el), q = A.pieceLocal(F, s), W = woodAlong(F.w(q.p), norm(F.wd(q.d)), o.el); fit = fitLen(pr0, W); if (fit && fit.pr && !keep) s.pr = fit.pr.id; if (fit && fit.nx) s.nd = fit.nx.el; }
     dims(s, false); const pr = Lb.pr[s.pr]; const F = A.elFrame(A.R, o.el), P0 = F.w(A.pieceLocal(F, s).p);
-    if (fit) label(V(P0), `<b>${pr.sk}</b>${fit.need ? ` · potrebné ≥ ${fit.need}${fit.max ? ' (max ' + fit.max + ')' : ''}` : ''}<br>drevo ${fm(fit.th)}${fit.nx ? ` + medzera ${fm(fit.nx.gap)} + ${A.elName(fit.nx.el)} ${fm(fit.nx.to)}` : ' · bez protikusu'}${keep ? ' · Alt: presne vybraný prostriedok' : ''}`, 'info', 16, 14);
+    if (fit && /kotva|tyc|hmoz/.test(pr.k)) label(V(P0), `<b>${pr.sk}</b><br>${A.elName(o.el).split(' · ').pop()} ${fm(fit.th)} · do podkladu ${fm(Math.max(0, (pr.k === 'tyc' ? Math.min(pr.l, 400) : pr.l) - fit.th))} mm`, 'info', 16, 14);
+    else if (fit) label(V(P0), `<b>${pr.sk}</b>${fit.need ? ` · potrebné ≥ ${fit.need}${fit.max ? ' (max ' + fit.max + ')' : ''}` : ''}<br>drevo ${fm(fit.th)}${fit.nx ? ` + medzera ${fm(fit.nx.gap)} + ${A.elName(fit.nx.el)} ${fm(fit.nx.to)}` : ' · bez protikusu'}${keep ? ' · Alt: presne vybraný prostriedok' : ''}`, 'info', 16, 14);
     A.need(); return s; }
-  return {post, show, select, hover, clear: () => { clearAll(); A.need(); }, dragging: () => DRAG, woodAlong, fitLen, dispose: () => { clearAll(); ov.remove(); A.G.remove(lines); }};
+  return {pxmm: pxPerMm, post, show, select, hover, clear: () => { clearAll(); A.need(); }, dragging: () => DRAG, woodAlong, fitLen, dispose: () => { clearAll(); ov.remove(); A.G.remove(lines); }};
 }
