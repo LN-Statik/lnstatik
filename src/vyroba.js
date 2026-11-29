@@ -159,7 +159,7 @@ function backlog(){const L=cards().filter(c=>!c.date).sort((a,b)=>String(a.month
   return `<section class="vybl vybar" ${canE()?`ondragover="VY.dov(event,this)" ondragleave="this.classList.remove('ov')" ondrop="VY.drop(event,'')"`:''}>
     <div class="vybt">${ic('box')}<b>Zásobník</b>${L.length?`<small>${L.length}</small>`:''}</div>
     <div class="vybs">${L.length?Object.keys(g).map(k=>`<span class="vybml">${esc(mlab(k))}</span>${g[k].map(card).join('')}`).join(''):`<span class="vyem">${canE()?'Sem pretiahni položku, ktorá ešte nemá deň expedície.':'Žiadne položky bez dňa expedície.'}</span>`}</div>
-    ${canE()?`<button class="btn sm" onclick="VY.add('')">${ic('plus')}Do zásobníka</button>`:''}
+    ${canE()?`<button class="vytadd" title="Pridať zákazku do zásobníka" onclick="VY.add('')">${ic('plus')}</button>`:''}<span class="vytdec" aria-hidden="true"><i class="mk b"></i><i class="mk r"></i><i class="sp"></i></span>
   </section>`}
 
 // ---------- detail ----------
@@ -417,6 +417,25 @@ const css=document.createElement('style');css.textContent=`
   .vydt .pdtb{grid-template-columns:1fr 1fr}.vyhd .vysp{display:none}.vyhd>div:first-child{flex:1 1 100%}.vyform .vyf2{grid-template-columns:1fr}}
 
 
+
+/* polička pod tabuľou (zásobník) */
+html body #main .pj.vy .vyw{border-bottom-width:14px!important;margin-bottom:0!important;border-radius:16px 16px 10px 10px!important}html body #main .pj.vy .vyw::after{display:none!important}
+html body #main .pj.vy .vybar.vybl{position:relative;margin:-12px 18px 0!important;padding:10px 12px 12px 16px!important;min-height:58px;gap:12px;border-radius:0 0 14px 14px!important;
+  background:linear-gradient(180deg,#0c0d0f 0,#1f2125 7px,#1a1b1e 60%,#141518 100%)!important;box-shadow:0 10px 18px -6px rgba(0,0,0,.6),inset 0 -1px 0 rgba(255,255,255,.05),inset 0 -3px 0 rgba(0,0,0,.25)!important}
+html body #main .vybar.vybl::before{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;border-radius:0 0 14px 14px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0));pointer-events:none}
+html body #main .vybar.ov{outline:1.5px dashed rgba(127,178,255,.5)!important;outline-offset:-4px}
+html body #main .vybar .vybt{font-size:11px;letter-spacing:.06em;color:#6f747c;flex-direction:column;align-items:flex-start;gap:2px;min-width:70px}html body #main .vybar .vybt .vyi{display:none}html body #main .vybar .vybt b{font-weight:600}html body #main .vybar .vybt small{border:0;padding:0;color:#8f949b;font-size:11px}
+html body #main .vybar .vybs{gap:10px;padding:2px 2px 4px}
+html body #main .vybar .vybs .vyk{flex:0 0 200px;background:linear-gradient(180deg,#24272c,#1c1e22)!important;border:1px solid rgba(255,255,255,.06)!important;border-left:3px solid var(--cc)!important;border-radius:7px!important;box-shadow:0 4px 8px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.04) inset!important;color:#e7e8ea}
+html body #main .vybar .vybs .vyk:hover{transform:translateY(-2px)}
+html body #main .vybar .vybs .vyk b{font-size:12.5px;color:#f1f2f4}html body #main .vybar .vybs .vyk2{font-size:11px;color:#9ea3aa}
+html body #main .vybar .vybml{color:#5f646c;font-size:10.5px;padding:0 0 0 6px}
+html body #main .vybar .vyem{color:#5f646c;font-size:12px;font-style:italic}
+.vytadd{flex:none;width:30px;height:30px;border-radius:8px;border:1px dashed rgba(255,255,255,.14);background:none;color:#8f949b;display:grid;place-items:center;cursor:pointer}.vytadd:hover{color:#fff;border-color:rgba(255,255,255,.3)}.vytadd .vyi{margin:0}
+.vytdec{flex:none;display:flex;align-items:flex-end;gap:6px;padding:0 4px 2px 8px;opacity:.85}
+.vytdec .mk{display:block;width:34px;height:7px;border-radius:4px 2px 2px 4px;background:linear-gradient(90deg,var(--c) 0 7px,#2c2f34 7px 26px,#3a3e44 26px)}.vytdec .mk.b{--c:#7fb2ff}.vytdec .mk.r{--c:#ff8a7a}
+.vytdec .sp{display:block;width:38px;height:14px;border-radius:3px;background:linear-gradient(180deg,#3b3f45 0 4px,#c9b48a 4px);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+@media(max-width:700px){.vytdec{display:none}html body #main .vybar.vybl{margin:-12px 6px 0!important}}
 /* formulár položky – jednoduchý */
 .vyn [hidden]{display:none!important}.vyn .vyi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 html body #main .vyw .vym .vyk :is(.vyk2,.vyk3,.vyk4,.vyk5){display:none!important}html body #main .vyw .vym .vyk{padding:4px 8px 4px 9px!important;border-radius:6px!important}html body #main .vyw .vym .vyk b{font-size:12.5px!important;font-weight:600}
