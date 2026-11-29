@@ -587,7 +587,7 @@ function secEvents(p,pp,k){const E=[],L=p.log||[];
   if(k==='n')L.filter(l=>/^Nacenenie/.test(l.t||'')).forEach(l=>E.push({d:l.d,t:l.t,by:l.by,c:'ok'}));
   if(k==='p')((pp.q||{}).chgP||[]).forEach(c=>E.push({d:c.at,t:'Upravené: '+(SPL[c.k]||c.k),s:String(c.to||'').slice(0,80),by:c.by,c:'chg'}));
   if(k==='f')L.filter(l=>l.k==='pod').forEach(l=>E.push({d:l.d,t:l.t,s:(l.files||[]).join(', '),by:l.by,c:'pod'}));
-  if(k==='r'){L.filter(l=>l.k==='stav'&&!/Údaje pre návrh|Zmena údajov|^Nacenenie/.test(l.t||'')).forEach(l=>E.push({d:l.d,t:l.t,by:l.by,c:'wf'}));((pp.q||{}).docs||[]).forEach(x=>E.push({d:x.at,t:'Vytvorený dokument '+(x.no||''),c:'ok'}));if((pp.q||{}).sent)E.push({d:pp.q.sent.at,t:'Ponuka odoslaná klientovi',c:'ok'})}
+  if(k==='r'){L.filter(l=>l.k==='stav'&&!/Údaje pre návrh|Zmena údajov|^Nacenenie/.test(l.t||'')).forEach(l=>E.push({d:l.d,t:l.t,by:l.by,c:'wfe'}));((pp.q||{}).docs||[]).forEach(x=>E.push({d:x.at,t:'Vytvorený dokument '+(x.no||''),c:'ok'}));if((pp.q||{}).sent)E.push({d:pp.q.sent.at,t:'Ponuka odoslaná klientovi',c:'ok'})}
   return E.map(e=>({...e,d:String(e.d||'').replace(' ','T')})).sort((a,b)=>a.d<b.d?1:-1)}
 const SEEN=()=>{try{return JSON.parse(localStorage.getItem('lns_seen')||'{}')}catch(e){return {}}};
 function seen(id,vi,k){const S2=SEEN();S2[id+'|'+vi+'|'+k]=new Date().toISOString().slice(0,16);try{localStorage.setItem('lns_seen',JSON.stringify(S2))}catch(e){}}
