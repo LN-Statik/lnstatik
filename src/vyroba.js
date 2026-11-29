@@ -32,6 +32,8 @@ const holOf=s=>hol(+s.slice(0,4))[s]||'';
 const TAGS=[['osb','OSB','#3E9B5E','#fff'],['laty','LATY','#E98A2E','#fff'],['zeriav','ŽERIAV','#E3CF2F','#3a3200'],['dosky','DOSKY','#F2E58C','#4a4000']];
 const DEF_CREWS=[['Tectum','#C0392B'],['Tibi','#4F7FD8'],['T&B','#2E9C8F'],['Bugár','#8E5BC9'],['Rigó','#D0732E'],['Gyertyák','#B0466E'],['Hatoň','#5E8F2F'],['EGYV','#5B6B7F'],['BSH','#A8862F'],['Vlastná doprava','#8E9399']].map(([n,c])=>({n,c}));
 const crews=()=>{const c=(S.items.tsettings||{}).vyrCrews;return c&&c.length?c:DEF_CREWS};
+const DEF_TRANS=['Tectum','Vlastná doprava'];const trans=()=>{const t=(S.items.tsettings||{}).vyrTrans;return t&&t.length?t:DEF_TRANS};
+const mcrews=()=>crews().filter(c=>!trans().includes(c.n)||c.n==='Tectum');
 const crewC=n=>(crews().find(c=>c.n===n)||{}).c||'#8E9399';
 const ET=[['dovolenka','Dovolenka','#6FA3D8'],['servis','Servis stroja','#C0392B'],['montaz','Montáž','#4FB57F'],['sviatok','Voľno / sviatok','#8E9399'],['ine','Iné','#B07CD8']];
 const etC=t=>(ET.find(x=>x[0]===t)||ET[4])[2];
@@ -83,7 +85,7 @@ const stOf=v=>pStat(v&&v.pid&&S.items[v.pid]);
 
 // ---------- filter, späť, klávesy ----------
 const nk=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const match=v=>!!v&&(!S.vyCrew||v.crew===S.vyCrew)&&(!S.vyQ||nk([v.title,v.place,v.no,v.client,v.crew,v.note].join(' ')).includes(nk(S.vyQ)));
+const match=v=>!!v&&(!S.vyCrew||v.crew===S.vyCrew)&&(!S.vyQ||nk([v.title,v.place,v.no,v.client,v.crew,v.trans,v.note].join(' ')).includes(nk(S.vyQ)));
 function utoast(msg,undo){document.querySelectorAll('.vyto').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast vyto';t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Späť</button>':''}`;
   if(undo)t.querySelector('button').onclick=()=>{undo();t.remove()};document.body.appendChild(t);setTimeout(()=>t.remove(),5200)}
 function moveTo(id,d,how){const v=S.items[id];if(!v||v.kind!=='vyr'||(v.date||'')===d)return;const prev=JSON.parse(JSON.stringify(v));const o={...v,date:d};if(d)o.month=d.slice(0,7);save(id,o);
@@ -106,7 +108,7 @@ function card(v){const sel=S.vySel===v.id,cc=crewC(v.crew);
     ${v.place||v.no?`<div class="vyk2" data-notr>${esc([v.place,v.no].filter(Boolean).join(' · '))}</div>`:''}
     ${meta?`<div class="vyk3">${meta}</div>`:''}
     ${ps.appr===false||ps.paid===false||(v.pid&&!S.items[v.pid])?`<div class="vyk5">${ps.appr===false?`<span class="vyst w" title="Projekt ešte nie je odsúhlasený investorom">${ic('clk')}čaká na odsúhlasenie</span>`:''}${ps.paid===false?`<span class="vyst b" title="Záloha zatiaľ nie je uhradená">${ic('eur')}nezaplatené</span>`:''}${v.pid&&!S.items[v.pid]&&auth()&&!AUTH.can('zk.view')?'':v.pid&&!S.items[v.pid]?`<span class="vyst">projekt chýba</span>`:''}</div>`:''}
-    ${tg||v.crew?`<div class="vyk4">${tg}${v.crew?`<em data-notr>${esc(v.crew)}</em>`:''}</div>`:''}
+    ${tg||v.crew||v.trans?`<div class="vyk4">${tg}${v.crew||v.trans?`<em data-notr>${esc([v.crew,v.trans&&v.trans!==v.crew?'doprava '+v.trans:''].filter(Boolean).join(' · '))}</em>`:''}</div>`:''}
   </div>`}
 
 // ---------- tabuľa ----------
@@ -172,7 +174,7 @@ function detail(){const v0=S.vySel&&S.items[S.vySel];
       ${canE()?`<button class="btn sm${v.done?' vydone':''}" onclick="VY.done('${v.id}')">${ic('ok')}${v.done?'Expedované':'Označiť ako expedované'}</button><button class="btn sm" onclick="VY.edit('${v.id}')">${ic('ed')}Upraviť</button>`:''}
       ${p?`<button class="btn sm" onclick="VY.openP('${v.pid}')">${ic('ext')}Otvoriť projekt</button>`:''}
       <button class="vyx" title="Zavrieť" onclick="VY.sel('')">×</button></div>
-    <div class="pdtb">${cell('Expedícia',d)}${cell('Doprava / montáž',v.crew?`<span class="vycr" style="--cc:${crewC(v.crew)}" data-notr>${esc(v.crew)}</span>`:'')}${cell('Plocha',v.area?esc(v.area)+' m²':'')}${cell('Laty',v.laths?esc(v.laths)+' m':'')}${cell('Materiál',esc(tg))}
+    <div class="pdtb">${cell('Expedícia',d)}${cell('Doprava',v.trans?`<span data-notr>${esc(v.trans)}</span>`:'')}${cell('Montáž',v.crew?`<span class="vycr" style="--cc:${crewC(v.crew)}" data-notr>${esc(v.crew)}</span>`:'')}${cell('Plocha',v.area?esc(v.area)+' m²':'')}${cell('Laty',v.laths?esc(v.laths)+' m':'')}${cell('Materiál',esc(tg))}
       ${cell('Objednávateľ',`<span data-notr>${esc((p&&p.client)||v.client||'')}</span>`)}${cell('Miesto',`<span data-notr>${esc((p&&p.place)||v.place||'')}</span>`)}${cell('Obchodný zástupca',`<span data-notr>${esc(r.name||'')}</span>`)}${cell('Termín projektu',p&&p.deadline?fd(p.deadline):'')}${cell('Fáza projektu',st?esc(st.n):'')}${(()=>{const ps=pStat(p);const b=(x,ok,no)=>x===null?'<i class="pvdim">neevidované</i>':x?`<span class="vyok2">${ic('ok')}${ok}</span>`:`<span class="vyno">${no}</span>`;return cell('Odsúhlasenie',b(ps.appr,'Odsúhlasené','Čaká na odsúhlasenie'))+cell('Platba',b(ps.paid,'Záloha uhradená','Nezaplatené'))})()}</div>
     ${canE()?`<div class="vymv"><span>Posunúť expedíciu</span>${v.date?`<button class="btn sm" onclick="VY.shift('${v.id}',-5)">− týždeň</button><button class="btn sm" onclick="VY.shift('${v.id}',-1)">− deň</button><button class="btn sm" onclick="VY.shift('${v.id}',1)">+ deň</button><button class="btn sm" onclick="VY.shift('${v.id}',5)">+ týždeň</button>`:''}<label class="btn sm vycal">${ic('cal')}Na dátum<input type="date" value="${esc(v.date||'')}" onchange="if(this.value){const o={...S.items['${v.id}'],date:this.value,month:this.value.slice(0,7)};S.vyW=monday(this.value);save('${v.id}',o)}"></label>${v.date?`<button class="btn sm" onclick="VY.drop({preventDefault(){},dataTransfer:{getData:()=>'${v.id}'}},'')">Do zásobníka</button>`:''}</div>`:''}
     ${v.note?`<div class="vynote">${esc(v.note).replace(/\n/g,'<br>')}</div>`:''}
@@ -241,12 +243,13 @@ function edit(id,d0){const v=id?{...S.items[id]}:{kind:'vyr',title:'',pid:'',no:
       <div class="vynsel"${curP?'':' hidden'} id="vynSel"></div>
       <div class="vynq"${curP?' hidden':''}>${ic('srch')}<input name="proj" value="${esc(cur)}" placeholder="Zákazkové číslo alebo názov"></div>
       <div class="vynl" id="vynL" hidden></div></div>
-    <div class="f"><label>Text na magnetke</label><input name="title" value="${esc(v.title)}" placeholder="Názov projektu"></div>
+    <input type="hidden" name="title" value="${esc(v.title)}">
     <div class="f"><label>Expedícia</label><div class="vynrow"><div class="vynseg" role="group"><button type="button" data-m="d" class="${bl?'':'on'}">Na deň</button><button type="button" data-m="b" class="${bl?'on':''}">Do zásobníka</button></div>
       <input type="date" name="date" value="${esc(v.date)}"${bl?' hidden':''}><input type="month" name="month" value="${esc(v.month)}" title="Plánovaný mesiac (nepovinné)"${bl?'':' hidden'}></div></div>
     <div class="vyf2"><div class="f"><label>Plocha</label><div class="vynu"><input name="area" inputmode="decimal" value="${esc(v.area)}"><span>m²</span></div></div><div class="f"><label>Laty</label><div class="vynu"><input name="laths" inputmode="decimal" value="${esc(v.laths)}"><span>m</span></div></div></div>
     <div class="f"><label>Materiál</label><div class="vynch">${TAGS.map(t=>`<label><input type="checkbox" name="tg" value="${t[0]}"${(v.tags||[]).includes(t[0])?' checked':''}><span>${t[1].charAt(0)+t[1].slice(1).toLowerCase()}</span></label>`).join('')}</div></div>
-    <div class="f"><label>Doprava / montáž</label><div class="vynch">${[...crews(),...(v.crew&&!crews().some(c=>c.n===v.crew)?[{n:v.crew,c:'#8E9399'}]:[])].map(c=>`<label><input type="radio" name="crew" value="${esc(c.n)}"${c.n===v.crew?' checked':''}><span><i style="background:${c.c}"></i>${esc(c.n)}</span></label>`).join('')}</div></div>
+    <div class="f"><label>Doprava</label><div class="vynch">${[...trans(),...(v.trans&&!trans().includes(v.trans)?[v.trans]:[])].map(n=>`<label><input type="radio" name="trans" value="${esc(n)}"${n===v.trans?' checked':''}><span>${esc(n)}</span></label>`).join('')}</div></div>
+    <div class="f"><label>Montáž</label><div class="vynch">${[...mcrews(),...(v.crew&&!mcrews().some(c=>c.n===v.crew)?[{n:v.crew,c:'#8E9399'}]:[])].map(c=>`<label><input type="radio" name="crew" value="${esc(c.n)}"${c.n===v.crew?' checked':''}><span><i style="background:${c.c}"></i>${esc(c.n)}</span></label>`).join('')}</div></div>
     <div class="f"><label>Poznámka</label><textarea name="note" rows="2" placeholder="Nepovinné">${esc(v.note)}</textarea></div>
     <input type="hidden" name="place" value="${esc(v.place)}"><input type="hidden" name="no" value="${esc(v.no)}">
     <div class="mfoot">${id?`<button type="button" class="btn pjred" id="vydel">${ic('del')}Odstrániť</button>`:'<div></div>'}<div style="display:flex;gap:8px"><button type="button" class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p">${id?'Uložiť':'Pridať na tabuľu'}</button></div></div></form>`);
@@ -259,20 +262,19 @@ function edit(id,d0){const v=id?{...S.items[id]}:{kind:'vyr',title:'',pid:'',no:
   let hi=0,M=[];const nrm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   const draw=q=>{const w=nrm(q).split(/\s+/).filter(Boolean);M=P.filter(p=>{const h=nrm(p.no+' '+pName(p)+' '+(p.place||'')+' '+(p.client||''));return w.every(x=>h.includes(x))}).slice(0,8);hi=0;
     list.innerHTML=M.length?M.map((p,k)=>`<button type="button" data-k="${k}" class="${k===hi?'on':''}"><b>${esc(p.no)}</b><span data-notr>${esc(pName(p))}</span>${p.place?`<small data-notr>${esc(p.place)}</small>`:''}</button>`).join(''):'<p>Žiadny projekt so zákazkovým číslom</p>';list.hidden=false};
-  const pick=p=>{PSEL=p;f.no.value=p.no||'';f.place.value=p.place||'';if(!f.title.value)f.title.placeholder=pName(p);if(!f.area.value&&pArea(p))f.area.value=pArea(p);showSel(p);f.title.focus()};
+  const pick=p=>{PSEL=p;f.no.value=p.no||'';f.place.value=p.place||'';if(!f.area.value&&pArea(p))f.area.value=pArea(p);showSel(p)};
   f.proj.addEventListener('input',()=>draw(f.proj.value));f.proj.addEventListener('focus',()=>draw(f.proj.value));
   f.proj.addEventListener('keydown',e=>{if(list.hidden)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){hi=(hi+(e.key==='ArrowDown'?1:-1)+M.length)%Math.max(1,M.length);list.querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',k===hi));e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();if(M[hi])pick(M[hi])}else if(e.key==='Escape'){list.hidden=true;e.stopPropagation()}});
   list.addEventListener('mousedown',e=>{const b=e.target.closest('button[data-k]');if(b){e.preventDefault();pick(M[+b.dataset.k])}});
   f.proj.addEventListener('blur',()=>setTimeout(()=>{list.hidden=true},120));
-  if(curP)f.title.placeholder=pName(curP);
   f.querySelectorAll('.vynseg button').forEach(b=>b.onclick=()=>{const d=b.dataset.m==='d';f.querySelectorAll('.vynseg button').forEach(x=>x.classList.toggle('on',x===b));f.date.hidden=!d;f.month.hidden=d;if(!d)f.date.value='';(d?f.date:f.month).focus()});
-  f.querySelectorAll('[name=crew]').forEach(r=>r.addEventListener('click',()=>{if(r.dataset.was==='1'){r.checked=false;r.dataset.was=''}else{f.querySelectorAll('[name=crew]').forEach(x=>x.dataset.was='');r.dataset.was='1'}}));f.querySelectorAll('[name=crew]:checked').forEach(r=>r.dataset.was='1');
-  f.onsubmit=e=>{e.preventDefault();const p=find();if(!p){toast('Vyber projekt zo zoznamu – na tabuľu ide len projekt so zákazkovým číslom');if(!qBox.hidden)f.proj.focus();return}if(!f.title.value.trim())f.title.value=pName(p);const o={...v,kind:'vyr',title:f.title.value.trim(),place:f.place.value.trim(),no:f.no.value.trim(),date:f.date.value,month:f.date.value?f.date.value.slice(0,7):f.month.value,area:f.area.value.trim(),laths:f.laths.value.trim(),tags:[...f.querySelectorAll('[name=tg]:checked')].map(x=>x.value),crew:(f.querySelector('[name=crew]:checked')||{}).value||'',note:f.note.value.trim()};
+  ['crew','trans'].forEach(nm=>{f.querySelectorAll(`[name=${nm}]`).forEach(r=>r.addEventListener('click',()=>{if(r.dataset.was==='1'){r.checked=false;r.dataset.was=''}else{f.querySelectorAll(`[name=${nm}]`).forEach(x=>x.dataset.was='');r.dataset.was='1'}}));f.querySelectorAll(`[name=${nm}]:checked`).forEach(r=>r.dataset.was='1')});
+  f.onsubmit=e=>{e.preventDefault();const p=find();if(!p){toast('Vyber projekt zo zoznamu – na tabuľu ide len projekt so zákazkovým číslom');if(!qBox.hidden)f.proj.focus();return}if(!f.title.value.trim()||!curP||curP.id!==p.id)f.title.value=pName(p);const o={...v,kind:'vyr',title:f.title.value.trim(),place:f.place.value.trim(),no:f.no.value.trim(),date:f.date.value,month:f.date.value?f.date.value.slice(0,7):f.month.value,area:f.area.value.trim(),laths:f.laths.value.trim(),tags:[...f.querySelectorAll('[name=tg]:checked')].map(x=>x.value),crew:(f.querySelector('[name=crew]:checked')||{}).value||'',trans:(f.querySelector('[name=trans]:checked')||{}).value||'',note:f.note.value.trim()};
     if(p){o.pid=p.id;o.no=p.no||'';o.mk=p.mk==='hu'?'hu':'sk';o.client=p.client||''}
     const nid=id||uid();if(!id){o.created=new Date().toISOString();const me=(window.AUTH&&AUTH.me)||{};o.by=me.name||me.login||''}
     closeModal();S.vySel=nid;S.vySelP=o.pid;S.vyDir='';if(o.date&&(o.date<S.vyW||o.date>=addD(S.vyW,7*nW())))S.vyW=monday(o.date);save(nid,o)};
   const dl=document.getElementById('vydel');if(dl)dl.onclick=()=>modal(`<h2>Odstrániť položku z tabule?</h2><p><b data-notr>${esc(v.title)}</b> zmizne z plánu výroby. Projekt a súbory ostanú bez zmeny.</p><div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="VY.edit('${id}')">Zrušiť</button><button class="btn p pjred" onclick="closeModal();S.vySel='';del('${id}')">Odstrániť</button></div></div>`);
-  setTimeout(()=>(curP?f.title:f.proj).focus(),30)}
+  setTimeout(()=>{if(!curP)f.proj.focus()},30)}
 
 function evEdit(id){if(!canE())return;const e=id?{...S.items[id]}:{kind:'vyrev',text:'',type:'dovolenka',from:S.vyW,to:addD(S.vyW,4)};
   modal(`<h2>${id?'Upraviť udalosť':'Nová udalosť na tabuli'}</h2><form id="vye" class="vyform">
@@ -283,14 +285,14 @@ function evEdit(id){if(!canE())return;const e=id?{...S.items[id]}:{kind:'vyrev',
   const f=document.getElementById('vye');f.from.addEventListener('change',()=>{if(f.to.value<f.from.value)f.to.value=f.from.value});
   f.onsubmit=x=>{x.preventDefault();let a=f.from.value,b=f.to.value||a;if(b<a)[a,b]=[b,a];const o={...e,kind:'vyrev',text:f.text.value.trim(),type:(f.querySelector('[name=type]:checked')||{}).value||'ine',from:a,to:b};delete o.color;closeModal();save(id||uid(),o)}}
 
-function crewDlg(){if(auth()&&!AUTH.admin)return;let L=JSON.parse(JSON.stringify(crews())),CAP=String((S.items.tsettings||{}).vyrCap||'');
-  const draw=()=>{modal(`<h2>Doprava a montážne tímy</h2><p class="dim">Mená na magnetkách. Farba je prúžok na magnetke.</p><div class="vycl">${L.map((c,i)=>`<div class="vycrw"><input type="color" value="${esc(c.c)}" data-i="${i}" data-k="c"><input value="${esc(c.n)}" data-i="${i}" data-k="n"><button class="btn sm pjic" title="Odstrániť" data-x="${i}">×</button></div>`).join('')}</div><button class="hlink" id="vycadd">+ pridať</button><div class="f" style="margin-top:14px;max-width:260px"><label>Kapacita výroby [m² / týždeň]</label><input id="vycap" inputmode="numeric" value="${esc(CAP)}" placeholder="nezadaná" oninput="this.dataset.v=1"><small class="dim">Pri týždni sa zobrazí, ako je vyťažený.</small></div>
+function crewDlg(){if(auth()&&!AUTH.admin)return;let TR=trans().join(', '),L=JSON.parse(JSON.stringify(crews())),CAP=String((S.items.tsettings||{}).vyrCap||'');
+  const draw=()=>{modal(`<h2>Doprava a montážne tímy</h2><div class="f" style="margin-bottom:14px"><label>Doprava (oddeľ čiarkou)</label><input id="vytr" value="${esc(TR)}"></div><p class="dim">Montážne tímy – farba je prúžok na magnetke.</p><div class="vycl">${L.map((c,i)=>`<div class="vycrw"><input type="color" value="${esc(c.c)}" data-i="${i}" data-k="c"><input value="${esc(c.n)}" data-i="${i}" data-k="n"><button class="btn sm pjic" title="Odstrániť" data-x="${i}">×</button></div>`).join('')}</div><button class="hlink" id="vycadd">+ pridať</button><div class="f" style="margin-top:14px;max-width:260px"><label>Kapacita výroby [m² / týždeň]</label><input id="vycap" inputmode="numeric" value="${esc(CAP)}" placeholder="nezadaná" oninput="this.dataset.v=1"><small class="dim">Pri týždni sa zobrazí, ako je vyťažený.</small></div>
     <div class="mfoot"><button class="btn" id="vycdef">Predvolené</button><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" id="vycok">Uložiť</button></div></div>`);
-    document.getElementById('vycap').addEventListener('input',e=>{CAP=e.target.value});document.querySelectorAll('.vycl input').forEach(x=>x.oninput=()=>{L[+x.dataset.i][x.dataset.k]=x.value});
+    document.getElementById('vycap').addEventListener('input',e=>{CAP=e.target.value});document.getElementById('vytr').addEventListener('input',e=>{TR=e.target.value});document.querySelectorAll('.vycl input').forEach(x=>x.oninput=()=>{L[+x.dataset.i][x.dataset.k]=x.value});
     document.querySelectorAll('.vycl [data-x]').forEach(x=>x.onclick=()=>{L.splice(+x.dataset.x,1);draw()});
     document.getElementById('vycadd').onclick=()=>{L.push({n:'',c:'#8E9399'});draw();const a=document.querySelectorAll('.vycl input[data-k=n]');a[a.length-1].focus()};
     document.getElementById('vycdef').onclick=()=>{L=JSON.parse(JSON.stringify(DEF_CREWS));draw()};
-    document.getElementById('vycok').onclick=()=>{const base=S.items.tsettings||{ptpl:settings().ptpl,pcard:settings().pcard,ptplDef:settings().ptplDef,ptplDefCp:settings().ptplDefCp};save('tsettings',{...base,kind:'tsettings',vyrCrews:L.filter(c=>c.n.trim()).map(c=>({n:c.n.trim(),c:c.c})),vyrCap:(document.getElementById('vycap').value||'').replace(/\D/g,'')});closeModal();toast('Uložené')}};draw()}
+    document.getElementById('vycok').onclick=()=>{const base=S.items.tsettings||{ptpl:settings().ptpl,pcard:settings().pcard,ptplDef:settings().ptplDef,ptplDefCp:settings().ptplDefCp};save('tsettings',{...base,kind:'tsettings',vyrCrews:L.filter(c=>c.n.trim()).map(c=>({n:c.n.trim(),c:c.c})),vyrCap:(document.getElementById('vycap').value||'').replace(/\D/g,''),vyrTrans:TR.split(',').map(x=>x.trim()).filter(Boolean)});closeModal();toast('Uložené')}};draw()}
 
 // ---------- stránka ----------
 window.vVyroba=function(){if(!S.vyW)S.vyW=monday(todayI());
