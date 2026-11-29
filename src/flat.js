@@ -76,6 +76,7 @@ html body #main .vyw .vycap>i{background:#8a8f97!important}html body #main .vyw 
 html body #main .vyw .vyk .vyst{color:#b4b8bf!important}
 
 /* Výpočty – plochý zoznam, tmavé schémy */
+#main .xlwork{margin-bottom:14px}#main .xlwr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}#main .xlwr:last-child{border-bottom:0}#main .xlwn{flex:1;min-width:0}#main .xlwn b{display:block;font-size:13.5px;font-weight:500}#main .xlwn small{font-size:11.5px;color:var(--muted)}
 #main .crsk .xic{width:40px;height:30px}#main .xic .xi1{stroke:var(--ink2)}#main .xic .xi2{stroke:var(--muted)}#main .crow-b:hover .xic .xi1{stroke:var(--ink)}
 html.dark #main .crows{border-top:0!important;gap:2px}
 html.dark #main .crow{background:none!important;border:0!important;border-bottom:1px solid #1a1c1f!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important;outline:none!important}

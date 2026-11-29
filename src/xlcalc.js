@@ -327,6 +327,7 @@ function projs(){return (typeof pList==='function'?pList():[]).filter(p=>!['zami
 function start(tid){
   if(tid&&typeof tid==='object'){TPLS[tid.mod.slice(3)]=tid;tid=tid.mod.slice(3)}
   const T=TPLS[tid];if(!T){toast('Neznámy výpočet');return}
+  if(!(window.S&&S.calcProj&&S.items[S.calcProj])){quick(T);return}
   const ps=projs();
   const pre=window.S&&S.calcProj&&S.items[S.calcProj]?S.calcProj:'';
   const d=modal(`<b class="x-dt">${esc(T.short)}</b>
@@ -369,7 +370,33 @@ async function pdf(pid,i){const c=(S.items[pid].calcs||[])[i];if(!c||!c.xlsx)ret
       const us=m.zones.map((z,k)=>(!z.cond||h>15)&&v[2+k]?parseFloat(String(v[2+k].text[0][0]).replace(',','.'))/100:NaN).filter(x=>!isNaN(x));u=us.length?Math.max(...us):0}catch(e){console.warn(e)}
     const o={...S.items[pid]};o.calcs=[...o.calcs];o.calcs[i]={...c,url:up&&up.webUrl||c.url,file:pp.split('/').pop(),u,res,date:today()};await save(pid,o);toast('PDF je uložené v zákazke')}
   catch(e){console.error(e);try{w.close()}catch(x){}toast('Chyba: '+e.message)}}
-window.XLC={open,close,start,openCalc,pdf,mods:TPLS};
+
+// ---------- rýchly výpočet bez projektu: hneď sa otvorí, do projektu sa uloží neskôr ----------
+async function quick(T){const w=preWin('Pripravujem výpočet v Exceli…');
+  try{const t=await AUTH.item(T.file);if(!t)throw new Error('Šablóna sa nenašla: '+T.file);
+    const blob=await (await G(`/me/drive/items/${t.id}/content`)).blob();await AUTH.mkdir(WORK);
+    const path=`${WORK}/${(T.short+' '+stamp()).replace(/[\\/:*?"<>|]/g,'-')}.xlsx`;let f=await AUTH.putFile(path,blob,XLSX);if(!f||!f.id){f=await AUTH.item(path)}
+    const U=await urls(f.id);const L=lsGet('wmods')||{};L[path.split('/').pop()]=T.mod;lsSet('wmods',L);launch(U.webUrl||f.webUrl,w,U.webDavUrl);
+    toast('Výpočet je otvorený v Exceli. Do projektu ho uložíš vo Výpočtoch → Rozpracované.');setTimeout(()=>{if(typeof render==='function'&&window.S&&S.view==='panel')render()},1500)}
+  catch(e){console.error(e);if(w)w.close();toast('Chyba: '+e.message)}}
+async function works(){const L=await AUTH.listDir(WORK).catch(()=>null);return (L||[]).filter(f=>f.file&&/\.xlsx$/i.test(f.name)).sort((a,b)=>String(b.lastModifiedDateTime).localeCompare(String(a.lastModifiedDateTime)))}
+async function openWork(name){const w=preWin('Otváram výpočet v Exceli…');try{const f=await AUTH.item(`${WORK}/${name}`);if(!f)throw new Error('Súbor sa nenašiel');const U=await urls(f.id);launch(U.webUrl||f.webUrl,w,U.webDavUrl)}catch(e){if(w)w.close();toast('Chyba: '+e.message)}}
+function assign(name){const ps=projs();if(!ps.length){toast('Najprv založ projekt v Projektoch');return}
+  const base=name.replace(/\.xlsx$/i,'').replace(/ \d{4}-\d{2}-\d{2} \d{2}-\d{2}$/,'');
+  const d=modal(`<b class="x-dt">Uložiť výpočet do projektu</b><p class="x-dp">${esc(name)}</p>
+    <label><span>Projekt</span><select id="xa-pj"><option value="" disabled selected>vyber zákazku alebo CP</option>${ps.map(p=>`<option value="${p.id}">${esc(p.no)} – ${esc(p.title||p.place||p.client||'')}</option>`).join('')}</select></label>
+    <div class="x-row"><button class="x-hb" id="xa-cn">Zrušiť</button><button class="x-hb x-pr" id="xa-ok">Uložiť do projektu</button></div>`);
+  d.querySelector('#xa-cn').onclick=()=>d.close2();
+  d.querySelector('#xa-ok').onclick=async()=>{const pid=d.querySelector('#xa-pj').value;if(!pid){toast('Vyber projekt');return}const btn=d.querySelector('#xa-ok');btn.disabled=true;btn.textContent='Ukladám…';
+    try{const src=await AUTH.item(`${WORK}/${name}`);if(!src)throw new Error('Súbor sa nenašiel');const blob=await (await G(`/me/drive/items/${src.id}/content`)).blob();
+      const P={...S.items[pid],id:pid};if(!P.tpl)await pMakeFolders(pid,true);const dir=pCalcDir(P);await AUTH.mkdir(dir);
+      const mod=(lsGet('wmods')||{})[name]||('xl_'+base.normalize('NFD').replace(/[^\w]+/g,'_').toLowerCase());
+      const n=(P.calcs||[]).filter(c=>c.mod===mod).length;const fn=`${P.no}_${base}${n?'_'+(n+1):''}`.replace(/[\\/:*?"<>|]/g,'-');const path=`${dir}/${fn}.xlsx`;
+      let f=await AUTH.putFile(path,blob,XLSX);if(!f||!f.id){f=await AUTH.item(path)}const U=await urls(f.id);
+      const o={...S.items[pid]};o.calcs=[...(o.calcs||[]),{mod,name:fn.replace(/_/g,' '),date:today(),xlsx:path,web:U.webUrl||f.webUrl,dav:U.webDavUrl,url:'',file:'',u:0,res:''}];await save(pid,o);
+      await G(`/me/drive/items/${src.id}`,{method:'DELETE'}).catch(()=>{});d.close2();toast(`Výpočet je uložený v projekte ${P.no}`);if(typeof render==='function')render()}
+    catch(e){console.error(e);btn.disabled=false;btn.textContent='Uložiť do projektu';toast('Chyba: '+e.message)}}}
+window.XLC={open,close,start,openCalc,pdf,mods:TPLS,works,openWork,assign};
 addEventListener('keydown',e=>{if(e.key==='F9'&&X&&$('#xlc')){e.preventDefault();recalc()}});
 // priamy odkaz: app.lnstatik.sk/#xl/etics
 function check(){const m=location.hash.match(/^#xl\/(\w+)/);if(!m)return;if(!window.AUTH||!AUTH.ok||!AUTH.graph||!AUTH.fsOk||!AUTH.fsOk()){setTimeout(check,400);return}

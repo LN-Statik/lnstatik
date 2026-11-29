@@ -793,13 +793,13 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 <script src="src/panel.js?v=e792f9f6" defer></script>
 <script src="src/viewas.js?v=950433f3" defer></script>
 <script src="src/season.js?v=8f2b7d92" defer></script>
-<script src="src/flat.js?v=30833bf8" defer></script>
+<script src="src/flat.js?v=6af38e17" defer></script>
 <script src="src/install.js?v=cee8bc9e" defer></script>
 <script src="src/sklad.js?v=74ac5001" defer></script>
 <script src="src/sklad3d.js?v=8284646d" defer></script>
 <script src="src/knowhow.js?v=1b2c9472" defer></script>
 <script src="src/home.js?v=e79327ef" defer></script>
-<script src="src/xlcalc.js?v=d5173c1a" defer></script>
+<script src="src/xlcalc.js?v=9c5acbf9" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{}));
 // keď sa práve nainštaluje nová verzia appky, raz sa stránka sama obnoví – nech je hneď aktuálna
 (function(){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||performance.now()>12000)return;try{if(sessionStorage.getItem('lns_swr')&&Date.now()-sessionStorage.getItem('lns_swr')<15000)return;sessionStorage.setItem('lns_swr',Date.now())}catch(e){}if(window.LNS_UPDATING&&LNS_UPDATING())return;location.reload()})})();
@@ -1550,7 +1550,8 @@ const CSKM={lat:'batten',joh:'dowel',nosnik:'beam',strmen:'hanger',etics:'etics'
 const xlUser=()=>Object.entries(S.items).filter(([k,v])=>v&&v.kind==='xlcalc').map(([k,v])=>({id:'xu_'+k,iid:k,n:v.n,mat:v.mat,cat:v.cat,norm:v.norm||'',d:v.d||'',sk:v.ico||'beam',xl:1,user:1,file:v.file})).sort((a,b)=>String(a.n).localeCompare(String(b.n),'sk'));
 const allCalcs=()=>[...CMODS,...XLB,...xlUser()];
 function cCode(m){const b=(CTREE.find(t=>t.id===m.mat)||{}).b||'X';const g=m.cat.normalize('NFD').replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase();const same=allCalcs().filter(x=>x.mat===m.mat&&x.cat===m.cat);same.indexOf=function(o){return this.findIndex(x=>x.id===o.id)};return `${b}-${g}-${String(same.indexOf(m)+1).padStart(2,'0')}`}
-function vCat(){const ALL=allCalcs();
+function xlWorkFill(){const el=document.getElementById('xlwork');if(!el||!window.XLC||!XLC.works)return;XLC.works().then(L=>{if(!L.length){el.hidden=true;return}el.hidden=false;el.querySelector('.xlwl').innerHTML=L.slice(0,12).map(f=>{const n=f.name.replace(/\.xlsx$/i,'');const m=n.match(/^(.*) (\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})$/);return `<div class="xlwr"><span class="xlwn"><b>${esc(m?m[1]:n)}</b><small>${m?`${+m[4]}. ${+m[3]}. ${m[2]} ${m[5]}:${m[6]}`:''}</small></span><button class="btn sm" onclick="XLC.openWork('${esc(f.name.replace(/'/g,"\\'"))}')">Otvoriť</button><button class="btn sm" onclick="XLC.assign('${esc(f.name.replace(/'/g,"\\'"))}')">Uložiť do projektu</button></div>`}).join('')}).catch(()=>{})}
+function vCat(){setTimeout(xlWorkFill,0);const ALL=allCalcs();
   const q=(S.cQ||'').toLowerCase().trim();if(!S.cM||!CTREE.some(t=>t.id===S.cM))S.cM='Zaťaženia';S.cOpen=S.cOpen||{[S.cM]:true};
   const hit=m=>!q||[m.n,m.d,m.cat,m.mat,m.norm,cCode(m),...(CTAGS[m.id]||[])].join(' ').toLowerCase().includes(q);
   const scoped=ALL.filter(m=>(q||(m.mat===S.cM&&(!S.cG||m.cat===S.cG)))&&hit(m));
@@ -1568,7 +1569,7 @@ function vCat(){const ALL=allCalcs();
   <div class="cmn"><div class="cmh"><h1>${q?`Hľadanie: „${esc(S.cQ)}“`:esc(T.id+(S.cG?' › '+S.cG:''))}</h1><span class="dim">${q?tiles.length+' výsledkov':esc(T.norm)}</span>
     ${window.AUTH&&AUTH.admin?`<button class="btn sm" onclick="xlEdit()">+ Nahrať Excel výpočet</button>`:''}<label class="csr"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="cq" type="search" placeholder="Hľadaj výpočet, kód alebo normu" value="${esc(S.cQ||'')}" oninput="S.cQ=this.value;S.cT=null;const p=this.selectionStart;render();const i=$('#cq');i.focus();i.setSelectionRange(p,p)"></label></div>
    ${tiles.length?`<div class="crows">${tiles.map(m=>`<div class="crow"><button class="crow-b" onclick="S.calc='${m.id}';S.sIn=null;render()"><span class="crsk">${XIC[m.sk]||`<svg viewBox="0 0 200 100" fill="none">${CSK[m.sk||CSKM[m.ico]]||''}</svg>`}</span><span class="crt"><b>${esc(m.n)}</b><small>${esc(m.d||'')}</small></span><span class="crn">${cCode(m)}<br><em>${esc(m.norm)}</em></span><span class="cxl2">Excel</span></button>${m.user&&AUTH.admin?`<span class="cra"><button title="Upraviť" onclick="xlEdit('${m.iid}')">upraviť</button></span>`:''}</div>`).join('')}</div>`:(q?`<p class="dim">Nič sa nenašlo.</p>`:`<div class="cnone"><b>Zatiaľ tu nie je žiadny výpočet</b><span>Výpočty sa budú pridávať ako Excel šablóny.</span></div>`)}
-   <div class="crec2"><h3>Naposledy uložené výpočty</h3>${recent.length?recent.slice(0,6).map(r=>`<button class="crr" onclick="pOpenCalc('${r.p.id}',${r.i})"><b>${esc(r.c.name)}</b><span>${esc(CMOD_N[r.c.mod]||r.c.mod)} · ${esc(r.p.no)} · ${esc(fd(r.c.date))}</span>${r.c.u||!String(r.c.mod).startsWith('xl_')?`<span class="tag ${r.c.u<=1?'ok':'bad'}">${Math.round(r.c.u*100)} %</span>`:''}</button>`).join(''):'<p class="dim">Zatiaľ žiadne. Výpočet uložený do zákazky sa objaví tu.</p>'}</div>
+   <div class="crec2 xlwork" id="xlwork" hidden><h3>Rozpracované výpočty</h3><div class="xlwl"></div></div><div class="crec2"><h3>Naposledy uložené výpočty</h3>${recent.length?recent.slice(0,6).map(r=>`<button class="crr" onclick="pOpenCalc('${r.p.id}',${r.i})"><b>${esc(r.c.name)}</b><span>${esc(CMOD_N[r.c.mod]||r.c.mod)} · ${esc(r.p.no)} · ${esc(fd(r.c.date))}</span>${r.c.u||!String(r.c.mod).startsWith('xl_')?`<span class="tag ${r.c.u<=1?'ok':'bad'}">${Math.round(r.c.u*100)} %</span>`:''}</button>`).join(''):'<p class="dim">Zatiaľ žiadne. Výpočet uložený do zákazky sa objaví tu.</p>'}</div>
   </div></div>`}
 
 // ---------- vlastné Excel výpočty (nahrá administrátor) ----------
