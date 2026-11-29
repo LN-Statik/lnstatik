@@ -398,7 +398,7 @@ async function route(req, env, url) {
       if (b.pin && !okPin(String(b.pin))) fail(400, ex ? 'Heslo musí mať aspoň 4 znaky' : 'Zadaj dočasné heslo (aspoň 4 znaky)');
       const st = [], P = (q, ...a) => st.push(env.DB.prepare(q).bind(...a));
       if (!ex) { if (!okLogin(login)) fail(400, 'Iniciály: 1–6 písmen bez diakritiky'); if (!b.pin && b.listed) b.pin = rnd(8);
-        P('INSERT INTO users (login,name,role,perms,active,created_at) VALUES (?,?,?,?,?,?)', login, String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, iso()); }
+        P('INSERT INTO users (login,name,role,perms,active,created_at,since) VALUES (?,?,?,?,?,?,?)', login, String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, iso(), iso().slice(0, 10)); }
       else { P('UPDATE users SET name=?, role=?, perms=?, active=? WHERE login=?', String(b.name || '').slice(0, 100), role, JSON.stringify(perms), b.active === false ? 0 : 1, login);
         if (b.unlock) P('UPDATE users SET failed=0, locked_until=0 WHERE login=?', login);
         if (b.active === false || b.pin) P('DELETE FROM sessions WHERE login=? AND token_hash<>?', login, u.th); }
