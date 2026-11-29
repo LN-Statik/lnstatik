@@ -90,4 +90,25 @@ html.dark #main .crn{font-size:11.5px!important;line-height:1.35}
 html.dark #main .crsk svg{filter:invert(.86) hue-rotate(180deg) saturate(.7)}
 html.dark #main .cxl2{background:transparent!important;border:0!important;color:#5f6268!important;font-size:11px!important;font-weight:500!important}
 html.dark #main .crn{color:#8e9096!important}
+
+/* Výpočty – panel Materiál (variant B) */
+html body #main .ccat .ctree{background:none!important;border:0!important;box-shadow:none!important;padding:0 6px 0 0!important}
+html body #main .ctree .cth{font-size:11.5px!important;font-weight:400!important;color:var(--muted)!important;opacity:.75;text-transform:none!important;letter-spacing:0!important;margin:0 0 8px 10px!important;padding:0!important}
+html body #main .ctree .ctm{position:relative;display:flex!important;align-items:center;gap:11px!important;width:100%;padding:8px 10px!important;margin:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--ink2)!important;font-size:14px!important;font-weight:400!important}
+html body #main .ctree .ctm:hover{color:var(--ink)!important}
+html body #main .ctree .ctm.on,html body #main .ctree .ctm[aria-expanded=true]{color:var(--ink)!important;font-weight:600!important}
+html body #main .ctree .ctm.on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:#c9a86a}
+html body #main .ctree .ctm .cb{width:18px!important;height:18px!important;min-width:18px;background:none!important;border:0!important;box-shadow:none!important;color:var(--muted)!important;padding:0!important}
+html body #main .ctree .ctm .cb svg{width:18px!important;height:18px!important;stroke-width:1.3!important}
+html body #main .ctree .ctm.on .cb{color:var(--ink)!important}
+html body #main .ctree .ctm .cct{margin-left:auto;font-size:11.5px!important;font-weight:400!important;color:var(--muted)!important;opacity:.6}
+html body #main .ctree .ctm .cchev{display:none!important}
+
+html body #main .ctree .ctg{margin:0 0 8px 19px!important;padding:2px 0 2px 10px!important;border-left:1px solid var(--line)!important;background:none!important;display:flex;flex-direction:column;gap:1px}
+html body #main .ctree .ctgi{display:flex!important;align-items:center;justify-content:space-between;padding:5px 10px!important;margin:0!important;border-radius:7px!important;background:none!important;border:0!important;font-size:12.5px!important;font-weight:400!important;color:var(--muted)!important;opacity:.8}
+html body #main .ctree .ctgi:hover{opacity:1;color:var(--ink2)!important}
+html body #main .ctree .ctgi i{display:none!important}
+html body #main .ctree .ctgi em{font-style:normal;font-size:11px!important;color:var(--muted)!important;opacity:.6}
+html body #main .ctree .ctgi.on{opacity:1;background:rgba(255,255,255,.05)!important;color:#e9dcc0!important;font-weight:500!important}
+html:not(.dark) body #main .ctree .ctgi.on{background:rgba(0,0,0,.05)!important;color:#7a5a20!important}
 `;document.head.appendChild(css)})();
