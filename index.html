@@ -784,7 +784,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
   if(k==='assets')return assets;return null}};
 })();
 </script>
-<script src="src/ui.js?v=0765130b" defer></script>
+<script src="src/ui.js?v=389475a5" defer></script>
 <script src="src/konta.js?v=c9dfd874" defer></script>
 <script src="src/projekty.js?v=6dbbb1f6" defer></script>
 <script src="src/chat.js?v=db792081" defer></script>
@@ -793,6 +793,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 <script src="src/panel.js?v=e792f9f6" defer></script>
 <script src="src/viewas.js?v=950433f3" defer></script>
 <script src="src/season.js?v=8f2b7d92" defer></script>
+<script src="src/kons.js?v=d0d2e02c" defer></script>
 <script src="src/tim.js?v=4c341c6e" defer></script>
 <script src="src/flat.js?v=6af38e17" defer></script>
 <script src="src/install.js?v=cee8bc9e" defer></script>
@@ -814,6 +815,7 @@ navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=
       <button data-v="uvod">Domov</button>
       <button data-v="panel">Kancelária</button>
       <button data-v="tim">Tím</button>
+      <button data-v="kons">Konzultácie</button>
       <button data-v="projekty">Projekty</button>
       <button data-v="stat">Štatistika</button>
       <button data-v="zlepsenia">Vylepšenia</button>
@@ -888,7 +890,7 @@ const IMPORT={biz:{},clients:[],invoices:[]};
 
 // ===== state / storage =====
 const ADMV=['prehlad','faktury','cas','odberatelia','vydavky','kapela','kalendar','nastavenia'];
-const VIEWS=['uvod','panel','tim','projekty','tahaky','vypocty','vyroba','sklad','montaz','wiki','zlepsenia','prehlad','faktury','cas','odberatelia','vydavky','kapela','kalendar','nastavenia','stat'];
+const VIEWS=['uvod','panel','tim','kons','projekty','tahaky','vypocty','vyroba','sklad','montaz','wiki','zlepsenia','prehlad','faktury','cas','odberatelia','vydavky','kapela','kalendar','nastavenia','stat'];
 const S={items:{},view:'uvod',admin:false,year:new Date().getFullYear(),invF:'all',evF:'year',timeF:'month',mode:'start'};
 let col=null;const Q={};
 const DEF={kind:'settings',biz:{...IMPORT.biz},vatPayer:false,vatRate:23,rate:25,dueDays:14,prefix:'',desc:DESC,sign:'',logo:'',running:null,pin:''};
@@ -1772,14 +1774,14 @@ function render(){
   const authed=!window.AUTH||AUTH.ok;S.mode=authed?'app':'start';
   document.body.classList.toggle('m-start',!authed);document.body.classList.remove('m-time','m-wide');document.body.classList.toggle('adm',!!S.admin);document.body.classList.toggle('nown',!!(window.AUTH&&AUTH.ok&&AUTH.owner===false));
   if(!authed){drawGate();return}
-  if(window.AUTH&&AUTH.srv&&!AUTH.admin&&!['uvod','panel','tim','projekty','stat','zlepsenia','tahaky','wiki',...((AUTH.me&&AUTH.me.perms||[]).includes('vyr.view')?['vyroba']:[]),...((AUTH.me&&AUTH.me.perms||[]).some(p=>['skl.view','vyr.view','zk.view'].includes(p))?['sklad']:[])].includes(S.view))S.view='uvod';
+  if(window.AUTH&&AUTH.srv&&!AUTH.admin&&!['uvod','panel','tim','kons','projekty','stat','zlepsenia','tahaky','wiki',...((AUTH.me&&AUTH.me.perms||[]).includes('vyr.view')?['vyroba']:[]),...((AUTH.me&&AUTH.me.perms||[]).some(p=>['skl.view','vyr.view','zk.view'].includes(p))?['sklad']:[])].includes(S.view))S.view='uvod';
   if(ADMV.includes(S.view)&&!S.admin)S.view='uvod';if(!VIEWS.includes(S.view))S.view='uvod';
   drawBrand();
   document.querySelectorAll('#nav button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view||b.dataset.v==='admin'&&S.admin&&!ADMV.includes(S.view)&&false));
   const r=settings().running;
   $('#mini').innerHTML=r&&S.view!=='uvod'?`<div class="mini" onclick="go('uvod')"><div class="c" id="miniClock">${dur(Date.now()-r.start)}</div><div class="s">${esc(r.client||'')}${r.note?' – '+esc(r.note):''}</div></div>`:'';
   const off=S.offline?`<div class="note">Dáta sa nepodarilo načítať z OneDrive. Skontroluj pripojenie a obnov stránku.</div>`:'';
-  $('#main').innerHTML=off+({zlepsenia:()=>window.KONTA&&KONTA.zlep?KONTA.zlep():'<div class="pj"><h1>Vylepšenia</h1><p class="dim">Dostupné v režime servera.</p></div>',uvod:()=>window.vNews?vNews():vHome(),panel:()=>vHome(),tim:()=>window.vTim?vTim():'',vyroba:()=>window.vVyroba?vVyroba():vSoon('Výroba','Plán výroby.'),sklad:()=>window.vSklad?vSklad():vSoon('Sklad','Prehľad materiálu na sklade a výdajky na zákazky.'),montaz:()=>vSoon('Montáž','Plán montáží, montážne návody a protokoly.'),wiki:()=>window.vWikiX?vWikiX():vWiki(),stat:()=>window.CPQ&&CPQ.vStat?CPQ.vStat():'',tahaky:vTahaky,prehlad:vOverview,projekty:vProjects,vypocty:vCalcs,faktury:vInvoices,cas:vTime,odberatelia:vClients,vydavky:vExpenses,kapela:vBand,kalendar:vCal,nastavenia:vSettings})[S.view]();
+  $('#main').innerHTML=off+({zlepsenia:()=>window.KONTA&&KONTA.zlep?KONTA.zlep():'<div class="pj"><h1>Vylepšenia</h1><p class="dim">Dostupné v režime servera.</p></div>',uvod:()=>window.vNews?vNews():vHome(),panel:()=>vHome(),tim:()=>window.vTim?vTim():'',kons:()=>window.vKons?vKons():'',vyroba:()=>window.vVyroba?vVyroba():vSoon('Výroba','Plán výroby.'),sklad:()=>window.vSklad?vSklad():vSoon('Sklad','Prehľad materiálu na sklade a výdajky na zákazky.'),montaz:()=>vSoon('Montáž','Plán montáží, montážne návody a protokoly.'),wiki:()=>window.vWikiX?vWikiX():vWiki(),stat:()=>window.CPQ&&CPQ.vStat?CPQ.vStat():'',tahaky:vTahaky,prehlad:vOverview,projekty:vProjects,vypocty:vCalcs,faktury:vInvoices,cas:vTime,odberatelia:vClients,vydavky:vExpenses,kapela:vBand,kalendar:vCal,nastavenia:vSettings})[S.view]();
   if(S.view==='prehlad')bindChart();
   if(fk){const el=document.getElementById(fk.id);if(el&&el!==document.activeElement){el.focus({preventScroll:true});try{if(fk.s!=null)el.setSelectionRange(fk.s,fk.e)}catch(x){}}}
 }

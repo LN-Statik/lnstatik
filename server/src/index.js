@@ -138,6 +138,18 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   if (!canSeeWs(u, ws)) fail(403, 'Do tohto priestoru nemáš prístup');
   if (kind === 'pnote' || kind === 'pref') { if ((before && before.owner !== u.login) || (after && after.owner !== u.login)) fail(403, 'Osobné poznámky patria len autorovi'); return; }
   if (kind === 'newsc') { if (before && before.by !== u.login && !u.admin) fail(403, 'Komentár môže meniť len autor'); return; }
+  if (kind === 'room') {   // konzultačná miestnosť – len členovia
+    const mem = d => Array.isArray(d && d.mem) ? d.mem : [];
+    if (before && !mem(before).includes(u.login)) fail(403, 'Nie si členom miestnosti');
+    if (after && !mem(after).includes(u.login)) fail(403, 'Miestnosť musí mať teba medzi členmi');
+    if (isDelete && before.by !== u.login) fail(403, 'Miestnosť môže zmazať len ten, kto ju založil');
+    return;
+  }
+  if (kind === 'rmsg' || kind === 'rstk') {
+    if (!checkWrite.mem || !checkWrite.mem.includes(u.login)) fail(403, 'Nie si členom miestnosti');
+    if (kind === 'rmsg' && before && before.by !== u.login) fail(403, 'Správu môže meniť len autor');
+    return;
+  }
   if (kind === 'abs') {   // tímový kalendár: každý svoje, správca všetko; dovolenku schvaľuje správca
     if (u.admin || u.can('abs.mng')) return;
     const own = d => d && (d.who === u.login || (!d.who && d.by === u.login));
@@ -181,8 +193,10 @@ function checkWrite(u, ws, kind, before, after, isDelete) {
   if (kind === 'cpstd') { if (!u.can('cp.edit') && !u.can('cp.create')) fail(403, 'Štandardné položky môže meniť obchodník alebo správca'); if (isDelete) fail(403, 'Zoznam štandardných položiek sa nedá zmazať'); return; }
   fail(403, 'Na úpravu nemáš oprávnenie');
 }
+async function roomMem(env, kind, d) { if (kind !== 'rmsg' && kind !== 'rstk') return null; const r = d && d.room ? await env.DB.prepare("SELECT data FROM items WHERE id=? AND kind='room' AND deleted=0").bind(String(d.room)).first() : null; try { return r ? (JSON.parse(r.data).mem || []) : []; } catch (e) { return []; } }
 function stampLog(u, before, after) {
   if (after && after.kind === 'newsc') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.nid = before.nid; if (before.pid) after.pid = before.pid; } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
+  if (after && ['room', 'rmsg', 'rstk'].includes(after.kind)) { if (before) { after.by = before.by; after.at = before.at; if (before.room) after.room = before.room; } else { after.by = u.login; after.at = iso(); } return after; }
   if (after && after.kind === 'abs') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } if (after.st === 'ok' && (!before || before.st !== 'ok')) { after.okBy = u.name || u.login; after.okAt = iso(); } return after; }
   if (after && after.kind === 'news') { if (before) { after.by = before.by; after.byn = before.byn; after.at = before.at; after.upd = iso(); } else { after.by = u.login; after.byn = u.name || u.login; after.at = iso(); } return after; }
   if (!after || !Array.isArray(after.log)) return after;
@@ -193,7 +207,9 @@ function stampLog(u, before, after) {
 // čo smie používateľ vidieť
 const mkOf = d => (d && d.mk === 'hu') ? 'hu' : 'sk';
 const mkOk = (u, d) => u.admin || u.market === 'all' || mkOf(d) === u.market;
-function visible(u, kind, data) {
+function visible(u, kind, data, rooms) {
+  if (kind === 'room') return !u.view && Array.isArray(data && data.mem) && data.mem.includes(u.login);
+  if (kind === 'rmsg' || kind === 'rstk') { const m = rooms && rooms[data && data.room]; return !u.view && !!m && m.includes(u.login); }
   if (kind === 'pnote' || kind === 'pref') return !u.view && !!data && data.owner === u.login;   // osobný blog – nevidí ani admin
   if (u.admin || !data) return true;
   if (kind === 'objed') return mkOk(u, data);
@@ -299,8 +315,9 @@ async function route(req, env, url) {
     if (!canSeeWs(u, ws)) fail(403, 'Do tohto priestoru nemáš prístup');
     const rs = since ? await env.DB.prepare('SELECT id,kind,data,version,updated_at,updated_by,deleted FROM items WHERE ws=? AND updated_at>? ORDER BY updated_at').bind(ws, since).all()
       : await env.DB.prepare('SELECT id,kind,data,version,updated_at,updated_by,deleted FROM items WHERE ws=? AND deleted=0').bind(ws).all();
-    const out = [];
-    for (const r of rs.results) { const d = r.deleted ? null : JSON.parse(r.data); if (d && !visible(u, r.kind, d)) continue; out.push({ id: r.id, kind: r.kind, v: r.version, at: r.updated_at, by: r.updated_by, deleted: !!r.deleted, data: strip(u, r.kind, d) }); }
+    const out = []; let rooms = null;
+    if (rs.results.some(r => r.kind === 'rmsg' || r.kind === 'rstk')) { rooms = {}; (await env.DB.prepare("SELECT id,data FROM items WHERE kind='room' AND deleted=0").all()).results.forEach(x => { try { rooms[x.id] = JSON.parse(x.data).mem || []; } catch (e) {} }); }
+    for (const r of rs.results) { const d = r.deleted ? null : JSON.parse(r.data); if (d && !visible(u, r.kind, d, rooms)) continue; out.push({ id: r.id, kind: r.kind, v: r.version, at: r.updated_at, by: r.updated_by, deleted: !!r.deleted, data: strip(u, r.kind, d) }); }
     return json({ now: iso(), items: out });
   }
   const mi = p.match(/^\/api\/items\/([\w-]{1,64})$/);
@@ -308,7 +325,7 @@ async function route(req, env, url) {
     const id = mi[1]; const cur = await env.DB.prepare('SELECT * FROM items WHERE id=?').bind(id).first();
     if (m === 'DELETE') {
       if (!cur || cur.deleted) return json({ ok: true });
-      { const bd = JSON.parse(cur.data); if (cur.kind === 'proj' && !mkOk(u, bd)) fail(403, 'Na túto časť nemáš prístup'); checkWrite(u, cur.ws, cur.kind, bd, null, true); }
+      { const bd = JSON.parse(cur.data); if (cur.kind === 'proj' && !mkOk(u, bd)) fail(403, 'Na túto časť nemáš prístup'); checkWrite.mem = await roomMem(env, cur.kind, bd); checkWrite(u, cur.ws, cur.kind, bd, null, true); }
       await env.DB.prepare('UPDATE items SET deleted=1, version=version+1, updated_at=?, updated_by=? WHERE id=?').bind(iso(), u.login, id).run();
       await audit(env, u.login, id, 'delete', cur.kind); return json({ ok: true });
     }
@@ -322,6 +339,7 @@ async function route(req, env, url) {
     // kto nevidí výpočty, nemôže ich ani prepísať – doplníme ich zo servera
     let next = b.data; if (before && kind === 'proj' && !u.admin && !u.can('calc.view') && before.calcs) next = { ...next, calcs: before.calcs };
     if ((kind === 'proj' || kind === 'objed') && !u.admin && u.market !== 'all') { next = { ...next }; if (!before) next.mk = u.market; else if ('mk' in before) next.mk = before.mk; else delete next.mk; }
+    checkWrite.mem = await roomMem(env, kind, before || next); if (before && next && (kind === 'rmsg' || kind === 'rstk')) next = { ...next, room: before.room };
     checkWrite(u, ws, kind, before, next, false);
     const data = stampLog(u, before, next), at = iso();
     if (cur) await env.DB.prepare('UPDATE items SET data=?, ws=?, version=version+1, updated_at=?, updated_by=?, deleted=0 WHERE id=?').bind(JSON.stringify(data), ws, at, u.login, id).run();

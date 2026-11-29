@@ -139,6 +139,7 @@ const wsOf=(id,d)=>{if(!d)return 'tectum';if(d.ws==='private')return 'private';i
 const V={},WS={};let listeners=[],items={},since={},polling=null,loaded=false;
 const emit=()=>{const docs=Object.entries(items).map(([id,d])=>({id,exists:true,data:()=>JSON.parse(JSON.stringify(d))}));listeners.forEach(f=>f({docs,metadata:{fromCache:false}}))};
 function setStatus(t){const s=document.getElementById('status');if(s){s.textContent=t;s.title=t;s.dataset.s=/chyb|zlyh|offline|nepodar/i.test(t)?'err':/…|\.\.\./.test(t)?'busy':'ok'}}
+window.SRV_SYNC=async full=>{try{if(await pull(!!full))emit()}catch(e){}};
 async function pull(full){const spaces=AUTH.admin?['tectum','private']:['tectum'];let ch=false;
   for(const ws of spaces){const q=full||!since[ws]?'':'&since='+encodeURIComponent(since[ws]);const r=await apiJ('/items?ws='+ws+q);since[ws]=r.now;
     for(const it of r.items){if(it.deleted){if(items[it.id]){delete items[it.id];ch=true}delete V[it.id];continue}
