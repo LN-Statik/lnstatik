@@ -54,19 +54,22 @@ function drawIn(listOnly){const el=inl();if(!el)return;el.classList.toggle('th',
    <div class="chinmain">${p?`<div class="chh2"><button class="chx chinbk" onclick="CHAT.inBack()" title="${tr2('Späť')}">‹</button>${av(WITH,38)}<span class="chhn2"><b>${esc(p.name||WITH)}</b><small>${esc(tr2(p.title||p.roleName||''))}</small></span><span class="chsp"></span>
        ${p.phone?`<a class="chact" href="tel:${esc(p.phone)}" title="${tr2('Zavolať')} ${esc(p.phone)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></a>`:''}${p.email?`<a class="chact" href="mailto:${esc(p.email)}" title="${tr2('E-mail')} ${esc(p.email)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a>`:''}${window.HOME&&HOME.person?`<button class="chact" onclick="HOME.person('${esc(WITH)}')" title="${tr2('Profil')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>`:''}</div>
     <div class="chm2" id="chm">${thread()}</div>
-    <form class="chf2" onsubmit="event.preventDefault();CHAT.send(this)"><div class="chfin"><textarea name="t" rows="1" placeholder="${tr2('Napíš správu pre')} ${esc(String(p.name||WITH).split(' ')[0])}…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,160)+'px';this.form.classList.toggle('has',!!this.value.trim())"></textarea><button class="chs2" title="${tr2('Odoslať')} (Enter)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div><div class="chfh">${tr2('Enter odošle · Shift+Enter nový riadok')}</div></form>`
+    <form class="chf2" onsubmit="event.preventDefault();CHAT.send(this)"><div class="chfin"><button type="button" class="chemo" title="${tr2('Emoji')}" onclick="CHAT.emo(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.4"/></svg></button><textarea name="t" rows="1" placeholder="${tr2('Napíš správu pre')} ${esc(String(p.name||WITH).split(' ')[0])}…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,160)+'px';this.form.classList.toggle('has',!!this.value.trim())"></textarea><button class="chs2" title="${tr2('Odoslať')} (Enter)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div><div class="chfh">${tr2('Enter odošle · Shift+Enter nový riadok')}</div></form>`
     :`<div class="chinempty2"><div class="chie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></div><b>${tr2('Vyber kolegu, s ktorým chceš písať')}</b><span>${tr2('Správy vidíte len vy dvaja.')}</span>${recent.length?`<div class="chrec">${recent.map(x=>`<button onclick="CHAT.open('${x.login}')">${av(x.login,30)}<span>${esc(String(x.name||x.login).split(' ')[0])}</span></button>`).join('')}</div>`:''}</div>`}</div>`;
   const m=document.getElementById('chm');if(m)m.scrollTop=m.scrollHeight;const t=el.querySelector('textarea');if(t&&matchMedia('(pointer:fine)').matches)t.focus()}
-function thread(){if(!MSG.length)return `<div class="chnone">${tr2('Zatiaľ žiadne správy. Napíš prvú.')}</div>`;const lg=window.LANG==='hu'?'hu-HU':'sk-SK';let lastDay='';const today=new Date().toDateString(),yest=new Date(Date.now()-864e5).toDateString();
-  const lastMine=[...MSG].reverse().find(x=>x.mine);
+function thread(){if(!MSG.length)return `<div class="chnone"><div class="chie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h10M7 14h6"/><path d="M4 5h16v11H9l-5 4z"/></svg></div>${tr2('Zatiaľ žiadne správy. Napíš prvú.')}</div>`;const lg=window.LANG==='hu'?'hu-HU':'sk-SK';let lastDay='';const today=new Date().toDateString(),yest=new Date(Date.now()-864e5).toDateString();
+  const ck2='<svg class="chck" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6.5l3 3 6.5-7"/><path d="M7 9.5l1 0 6.5-7"/></svg>',ck1='<svg class="chck" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5l3 3 6.5-7"/></svg>',clk='<svg class="chck" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="6" cy="6" r="4.5"/><path d="M6 3.5V6l1.7 1"/></svg>';
+  let firstUnread=MSG.findIndex(x=>!x.mine&&x._new);
   return MSG.map((x,i)=>{const d=new Date(x.at),day=d.toDateString();let h='';if(day!==lastDay){h=`<div class="chday2"><span>${day===today?tr2('Dnes'):day===yest?tr2('Včera'):esc(d.toLocaleDateString(lg,{weekday:'long',day:'numeric',month:'long'}))}</span></div>`;lastDay=day}
+    if(i===firstUnread)h+=`<div class="chnew"><span>${tr2('Nové správy')}</span></div>`;
     const prev=MSG[i-1],next=MSG[i+1];const sameP=prev&&prev.mine===x.mine&&new Date(x.at)-new Date(prev.at)<5*60e3&&new Date(prev.at).toDateString()===day&&!h;
     const sameN=next&&next.mine===x.mine&&new Date(next.at)-new Date(x.at)<5*60e3&&new Date(next.at).toDateString()===day;
-    const t=d.toLocaleTimeString(lg,{hour:'2-digit',minute:'2-digit'});
-    return `${h}<div class="chb2 ${x.mine?'me':''}${sameP?' cp':''}${sameN?' cn':''}"><div class="chbt" title="${esc(t)}">${linkify(x.text)}</div>${!sameN?`<time>${esc(t)}${x.mine&&x===lastMine?(x.read?' · '+tr2('Prečítané'):x.id?' · '+tr2('Doručené'):' · '+tr2('Odosiela sa…')):''}</time>`:''}</div>`}).join('')}
+    const t=d.toLocaleTimeString(lg,{hour:'2-digit',minute:'2-digit'});const st=x.mine?(x.read?`<span class="chrd">${ck2}</span>`:x.id?ck2.replace('chck','chck dl'):clk):'';
+    const emo=/^\p{Extended_Pictographic}{1,3}$/u.test(String(x.text).trim().replace(/\s/g,''));
+    return `${h}<div class="chr2 ${x.mine?'me':''}${sameP?' cp':''}${sameN?' cn':''}">${!x.mine?`<span class="chra">${sameN?'':av(WITH,28)}</span>`:''}<div class="chb2${emo?' emo':''}"><div class="chbt">${linkify(x.text)}<span class="chtm">${esc(t)}${st}</span></div></div></div>`}).join('')}
 const tr2=t=>window.tr?tr(t):t;
 async function loadThread(more){if(!WITH)return;try{const j=await SRV.apiJ('/chat/'+WITH+(more?'?after='+lastId:''));
-    if(more){if(j.messages.length){MSG=[...MSG.filter(x=>!j.messages.some(y=>y.id===x.id)),...j.messages];}}else MSG=j.messages;
+    if(more){if(j.messages.length){MSG=[...MSG.filter(x=>!j.messages.some(y=>y.id===x.id)),...j.messages];}}else{MSG=j.messages;MSG.forEach(x=>{if(!x.mine&&!x.read)x._new=true})}
     // ✓✓ prečítané – obnov stav mojich správ
     if(more&&!j.messages.length){const r=await SRV.apiJ('/chat/'+WITH);MSG=r.messages}
     const nl=MSG.length?MSG[MSG.length-1].id:0;const changed=nl!==lastId||!more;lastId=nl;
@@ -84,6 +87,7 @@ window.CHAT={
   async send(f){const t=f.t.value.trim();if(!t||!WITH)return;f.t.value='';f.t.style.height='auto';
     MSG.push({id:0,at:new Date().toISOString(),mine:true,text:t});const m=document.getElementById('chm');if(m){m.innerHTML=thread();m.scrollTop=m.scrollHeight}
     try{await SRV.apiJ('/chat/'+WITH,{method:'POST',json:{text:t},quiet:true});MSG=MSG.filter(x=>x.id);await loadThread(false);poll()}catch(e){if(typeof toast==='function')toast(e.message)}},
+  emo(b){const f=b.closest('form');let p=f.querySelector('.chemp');if(p){p.remove();return}const E=['👍','👌','🙏','😊','😂','🙂','👏','🔥','✅','❗','🤔','🏠','🪵','📐','📞','☕'];f.insertAdjacentHTML('beforeend',`<div class="chemp">${E.map(e=>`<button type="button">${e}</button>`).join('')}</div>`);p=f.querySelector('.chemp');p.querySelectorAll('button').forEach(x=>x.onclick=()=>{const t=f.t;const s0=t.selectionStart??t.value.length;t.value=t.value.slice(0,s0)+x.textContent+t.value.slice(t.selectionEnd??s0);t.focus();t.selectionStart=t.selectionEnd=s0+x.textContent.length;f.classList.add('has');p.remove()})},
   unread:unreadF,convs:()=>CONV,refresh:poll};
 // správy sú v Kancelárii (karta Správy); v bočnom paneli tlačidlo nie je
 setInterval(()=>{const b=document.getElementById('chBtn');if(b)b.remove()},1500);
@@ -174,6 +178,43 @@ html:not(.dark) .chfin{background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08
 .chinempty2 b{font-size:15px;color:var(--ink)}.chinempty2>span{font-size:13px;color:var(--muted)}
 .chrec{display:flex;gap:10px;margin-top:18px}.chrec button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px;border-radius:12px;font-size:12px;color:var(--ink2)}.chrec button:hover{background:rgba(255,255,255,.04)}
 @media(max-width:760px){.chin{grid-template-columns:1fr!important;height:calc(100vh - 210px)!important;border-radius:14px!important}.chb2{max-width:84%}.chm2{padding:12px 14px}.chfh{display:none}}
+
+/* ---- chat ako aplikácia ---- */
+.chin{box-shadow:0 0 0 1px rgba(255,255,255,.05),0 18px 40px -20px rgba(0,0,0,.6)!important;height:calc(100vh - 250px)!important;max-height:820px!important}
+.chinmain{background:#0f1012}
+html:not(.dark) .chinmain{background:#eef0f2}
+.chm2{background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1.3px);background-size:18px 18px;padding:14px 20px 8px!important}
+html:not(.dark) .chm2{background-image:radial-gradient(rgba(0,0,0,.05) 1px,transparent 1.3px)}
+.chh2{background:#141518}html:not(.dark) .chh2{background:#fff}
+.chf2{background:#141518}html:not(.dark) .chf2{background:#fff}
+.chr2{display:flex;align-items:flex-end;gap:8px;margin-top:10px;max-width:100%}
+.chr2.cp{margin-top:2px}
+.chr2.me{justify-content:flex-end}
+.chra{width:28px;flex:none;line-height:0}
+.chr2 .chb2{max-width:min(70%,560px);margin:0!important;align-self:auto}
+.chr2 .chbt{position:relative;padding:7px 10px 7px 12px;border-radius:14px;box-shadow:0 1px 1px rgba(0,0,0,.25)}
+.chr2:not(.cn) .chbt{border-bottom-left-radius:4px}
+.chr2.me:not(.cn) .chbt{border-bottom-left-radius:14px;border-bottom-right-radius:4px}
+.chr2.cp:not(.me) .chbt{border-top-left-radius:6px}.chr2.me.cp .chbt{border-top-right-radius:6px}
+.chr2.cn:not(.me) .chbt{border-bottom-left-radius:6px}.chr2.me.cn .chbt{border-bottom-right-radius:6px}
+.chr2:not(.cn):not(.me) .chbt::before{content:"";position:absolute;left:-5px;bottom:0;width:10px;height:10px;background:inherit;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.chr2.me:not(.cn) .chbt::before{content:"";position:absolute;right:-5px;bottom:0;width:10px;height:10px;background:inherit;clip-path:polygon(0 0,100% 100%,0 100%)}
+.chr2 .chbt{background:#202226}.chr2.me .chbt{background:#3a3226;color:#f3ead9}
+html:not(.dark) .chr2 .chbt{background:#fff;color:#1d1f22}html:not(.dark) .chr2.me .chbt{background:#efe2c8;color:#3a2e1a}
+.chtm{float:right;display:inline-flex;align-items:center;gap:3px;margin:8px 0 -4px 10px;font-size:10.5px;color:rgba(255,255,255,.42);white-space:nowrap;line-height:1}
+html:not(.dark) .chtm{color:rgba(0,0,0,.4)}
+.chr2.me .chtm{color:rgba(243,234,217,.5)}
+.chck{width:15px;height:11px}.chck.dl{opacity:.75}.chrd .chck{color:#7cc4ff}
+.chb2.emo .chbt{background:none!important;box-shadow:none!important;font-size:34px;line-height:1.1;padding:2px 4px}.chb2.emo .chbt::before{display:none}.chb2.emo .chtm{float:none;display:flex;justify-content:flex-end;margin:2px 0 0}
+.chnew{display:flex;align-items:center;gap:10px;margin:12px 0 4px;color:#c9a86a;font-size:11.5px}.chnew::before,.chnew::after{content:"";flex:1;height:1px;background:rgba(201,168,106,.3)}
+.chnone{display:flex;flex-direction:column;align-items:center;gap:6px}
+.chemo{all:unset;cursor:pointer;width:32px;height:32px;margin-left:-8px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}.chemo svg{width:20px;height:20px}.chemo:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.chf2{position:relative}
+.chemp{position:absolute;left:16px;bottom:calc(100% - 4px);display:grid;grid-template-columns:repeat(8,34px);gap:2px;padding:8px;border-radius:14px;background:#1c1d21;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06);z-index:5}
+html:not(.dark) .chemp{background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.15),0 0 0 1px rgba(0,0,0,.06)}
+.chemp button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:19px}.chemp button:hover{background:rgba(255,255,255,.07)}
+.chi2{padding:10px 10px!important}.chi2 .chav{width:44px!important;height:44px!important}
+.chfh{display:none}
 `;
 document.head.appendChild(css);
 })();
