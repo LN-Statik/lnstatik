@@ -12,7 +12,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
 import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf} from './spoje.js';
-import {pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS} from './spgeo.js';
+import {typeCenter, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS} from './spgeo.js';
 import {solidGeo} from '../apps/vazniky/layer3d.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
 import {braceKind, braceAxes} from './zavetrenie.js';
@@ -144,7 +144,7 @@ export function spLayer3d(ctx) {
     const im = new Image(); im.onload = () => { const g = cv.getContext('2d'); g.clearRect(0, 0, 96, 96); g.fillStyle = 'rgba(255,255,255,.0)'; g.drawImage(im, 0, 0, 96, 96); t.needsUpdate = true; need(); };
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="-12 -12 24 24"><circle r="10.5" fill="#fff" fill-opacity=".6"/>${symSvgT(ty, 0, 0, 7.5, col || null)}</svg>`); return t; };
   const addSym = (ty, c, id, sel, n, ckey) => { const m = new THREE.SpriteMaterial({map: symTex(ty, sel ? '#E8730C' : ''), depthTest: false, transparent: true, sizeAttenuation: false}); const sp = new THREE.Sprite(m);
-    const z = (c.at[2] || 0) + 260 + (n || 0) * 140; sp.position.set(c.at[0] / 1000, c.at[1] / 1000, z / 1000); const k = sel ? .046 : .027; sp.scale.set(k, k, 1); sp.renderOrder = 10; sp.userData.spid = id; if (ckey) { sp.userData.ckey = ckey; sp.scale.set(.018, .018, 1); } grp.add(sp); pickSp.push(sp); };
+    const z = (c.at[2] || 0) + 260 + (n || 0) * 140, ce = ty && ty.it ? typeCenter(ty, c, L()) : c.at; sp.position.set(ce[0] / 1000, ce[1] / 1000, z / 1000); const k = sel ? .046 : .027; sp.scale.set(k, k, 1); sp.renderOrder = 10; sp.userData.spid = id; if (ckey) { sp.userData.ckey = ckey; sp.scale.set(.018, .018, 1); } grp.add(sp); pickSp.push(sp); };
   const EMPTY = {id: '?', g: 'I', sym: {shape: 'dia', fill: 'line', mark: '', col: '#9AA3AB'}};
   const nearMod = P => { const M = SPS.mod; return !!M && Math.abs(P[0] - M.P[0]) < 950 && Math.abs(P[1] - M.P[1]) < 950 && Math.abs(P[2] - M.P[2]) < 1300; };
   // vybraté drevené prvky (spájajú sa) – nepriehľadné, ostatné drevo v modelári priesvitné
@@ -458,8 +458,8 @@ export function spPalette(box, layer, redraw, ctx = {}) {
 // ------------------------------------------------------------------ pôdorys: symboly spojov (montážny výkres – schematické umiestnenie)
 export function spPlanSvg(R, fs) {
   const C = contacts(R), byKey = Object.fromEntries(C.map(c => [c.key, c])), Lb = lib(), out = [], used = {}, at = {};
-  SPS.SP.list.forEach(s => { if (s.pr) return; const c = byKey[s.key], ty = Lb.ty[s.t]; if (!c || !ty) return; const k = Math.round(c.at[0] / 50) + ',' + Math.round(c.at[1] / 50), i = at[k] = (at[k] || 0) + 1;
-    const r = fs * 0.32, off = (i - 1) * r * 2.6, p = [c.at[0] - c.X[0] * (r * 1.6 + off), c.at[1] - c.X[1] * (r * 1.6 + off)];
+  SPS.SP.list.forEach(s => { if (s.pr) return; const c = byKey[s.key], ty = Lb.ty[s.t]; if (!c || !ty) return; const ce = typeCenter(ty, c, Lb), far = Math.hypot(ce[0] - c.at[0], ce[1] - c.at[1]) > 60, k = Math.round(ce[0] / 50) + ',' + Math.round(ce[1] / 50), i = at[k] = (at[k] || 0) + 1;
+    const r = fs * 0.32, off = (i - 1) * r * 2.6, p = far ? [ce[0] - c.X[0] * off, ce[1] - c.X[1] * off] : [c.at[0] - c.X[0] * (r * 1.6 + off), c.at[1] - c.X[1] * (r * 1.6 + off)];
     out.push(`<g class="sps" data-spid="${esc(s.id)}">${symSvgT(ty, p[0], -p[1], r, SPS.sel === s.id ? '#E8730C' : null)}<text x="${(p[0] + r * 1.2).toFixed(1)}" y="${(-p[1] - r * 1.1).toFixed(1)}" font-size="${(fs * 0.42).toFixed(0)}" fill="${symOf(ty).col}" stroke="#fff" stroke-width="${(fs * 0.1).toFixed(0)}" paint-order="stroke">${esc(s.t)}${s.n > 1 ? ' ×' + s.n : ''}</text></g>`);
     used[s.t] = (used[s.t] || 0) + (s.n || 1); });
   return {svg: out.join(''), used};

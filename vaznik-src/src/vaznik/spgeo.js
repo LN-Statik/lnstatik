@@ -140,3 +140,6 @@ export const typePc = (ty, L, kd) => (ty.pc && ty.pc.length ? ty.pc : autoPc(ty,
 export function typeShapes(ty, c, L, hi) { const out = []; typePc(ty, L, c.kd).forEach(q => { const pr = L.pr[q.pr]; if (!pr) return; let {P, D, R} = pcResolve(q, c);
   if (q.zvb && c.kd === 'zv') P = [P[0] - c.Y[0] * (c.hB || 30), P[1] - c.Y[1] * (c.hB || 30), P[2] - c.Y[2] * (c.hB || 30)];      // skrutka cez zavetrenie: hlava na vonkajšom líci zavetrenia
   out.push(...placeShape(pieceShape(pr, hi ? Object.assign({}, q, {hi: 1}) : q, L), P, D, R)); }); return out; }
+
+// stred kusov typu v mieste c (mm, svet) – symbol sa kreslí nad skutočnými kusmi (kotva v strede medzi väzníkmi, nie na osi väzníka)
+export function typeCenter(ty, c, L) { const P = typePc(ty, L, c.kd).map(q => pcResolve(q, c).P); if (!P.length) return c.at; return [0, 1, 2].map(i => P.reduce((a, p) => a + p[i], 0) / P.length); }
