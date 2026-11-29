@@ -30,7 +30,7 @@ function needles(x0,y0,x1,y1,n,len,col){let o='';for(let i=0;i<=n;i++){const t=i
   for(const s of [-1,1])for(const k of [.55,1]){const aa=a+s*(0.9+k*.25);o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(aa)*l*k).toFixed(1)} ${(Math.sin(aa)*l*k).toFixed(1)}" stroke="${col[(i+k*2)%col.length|0]}" stroke-width="1.15" stroke-linecap="round"/>`}}return o}
 function branch(x,y,ang,len){const r=ang/57.3,x1=x+Math.cos(r)*len,y1=y+Math.sin(r)*len;return `<path d="M${x} ${y}L${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="#3a2c20" stroke-width="2.6" stroke-linecap="round"/>${needles(x,y,x1,y1,Math.round(len/3.6),14,['#355a3f','#46714f','#5b8a62','#3f6648'])}`}
 function bauble(x,y,r,k){const g=id('bb'),C={r:['#e67a70','#8e2424','#5a1414'],g:['#f6dd9c','#b8893a','#6e4f1c'],b:['#9ec0dc','#34557a','#1b2d44']}[k];
-  return `<g class="sssw" style="transform-origin:${x}px ${(y-r*2.8).toFixed(1)}px;--sw:${R(5,8).toFixed(1)}s"><defs><radialGradient id="${g}" cx="34%" cy="30%" r="75%"><stop offset="0" stop-color="${C[0]}"/><stop offset=".55" stop-color="${C[1]}"/><stop offset="1" stop-color="${C[2]}"/></radialGradient></defs><path d="M${x} ${y-r*2.8}V${y-r}" stroke="rgba(230,210,170,.55)" stroke-width=".7"/><rect x="${x-r*.3}" y="${y-r*1.2}" width="${r*.6}" height="${r*.34}" rx="1" fill="#c9a86a"/><path d="M${x-r*.18} ${y-r*1.2}q${r*.18} ${-r*.35} ${r*.36} 0" fill="none" stroke="#c9a86a" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${g})"/><path d="M${x-r*.96} ${y+r*.1}q${r*.96} ${r*.42} ${r*1.92} 0" stroke="#f2d79a" stroke-opacity=".55" stroke-width=".8" fill="none"/><path d="M${x-r*.9} ${y-r*.22}q${r*.9} ${r*.36} ${r*1.8} 0" stroke="#f2d79a" stroke-opacity=".3" stroke-width=".5" fill="none" stroke-dasharray="1.5 2"/><ellipse cx="${x-r*.36}" cy="${y-r*.42}" rx="${r*.3}" ry="${r*.17}" fill="#fff" opacity=".5" transform="rotate(-35 ${x-r*.36} ${y-r*.42})"/><circle cx="${x+r*.42}" cy="${y+r*.44}" r="${r*.1}" fill="#fff" opacity=".22"/></g>`}
+  return `<g class="sssw" style="transform-origin:${x}px ${(y-r*2.8).toFixed(1)}px;--sw:${R(10,14).toFixed(1)}s"><defs><radialGradient id="${g}" cx="34%" cy="30%" r="75%"><stop offset="0" stop-color="${C[0]}"/><stop offset=".55" stop-color="${C[1]}"/><stop offset="1" stop-color="${C[2]}"/></radialGradient></defs><path d="M${x} ${y-r*2.8}V${y-r}" stroke="rgba(230,210,170,.55)" stroke-width=".7"/><rect x="${x-r*.3}" y="${y-r*1.2}" width="${r*.6}" height="${r*.34}" rx="1" fill="#c9a86a"/><path d="M${x-r*.18} ${y-r*1.2}q${r*.18} ${-r*.35} ${r*.36} 0" fill="none" stroke="#c9a86a" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${g})"/><path d="M${x-r*.96} ${y+r*.1}q${r*.96} ${r*.42} ${r*1.92} 0" stroke="#f2d79a" stroke-opacity=".55" stroke-width=".8" fill="none"/><path d="M${x-r*.9} ${y-r*.22}q${r*.9} ${r*.36} ${r*1.8} 0" stroke="#f2d79a" stroke-opacity=".3" stroke-width=".5" fill="none" stroke-dasharray="1.5 2"/><ellipse cx="${x-r*.36}" cy="${y-r*.42}" rx="${r*.3}" ry="${r*.17}" fill="#fff" opacity=".5" transform="rotate(-35 ${x-r*.36} ${y-r*.42})"/><circle cx="${x+r*.42}" cy="${y+r*.44}" r="${r*.1}" fill="#fff" opacity=".22"/></g>`}
 function cone(x,y,s){let o=`<g transform="translate(${x} ${y}) scale(${s}) rotate(18)">`;for(let i=0;i<5;i++)for(let j=-1;j<=1;j++){if(i===4&&j)continue;o+=`<ellipse cx="${j*4.2}" cy="${i*5.4}" rx="${4.4-i*.5}" ry="3.2" fill="${(i+j)%2?'#6a4528':'#7d5532'}" stroke="#3e2816" stroke-width=".5"/>`}return o+'</g>'}
 function star(x,y,s){return `<g class="ssstar" style="transform-origin:${x}px ${y}px"><path d="M${x} ${y-14*s}V${y-7*s}" stroke="rgba(230,210,170,.5)" stroke-width=".6"/><path d="M${x} ${y-7*s}l${2.1*s} ${4.4*s} ${4.8*s} .7-${3.5*s} ${3.4*s} .8 ${4.8*s}-${4.2*s}-${2.3*s}-${4.2*s} ${2.3*s}.8-${4.8*s}-${3.5*s}-${3.4*s} ${4.8*s}-.7z" fill="#e9c97f" stroke="#a9853f" stroke-width=".5"/></g>`}
 const sparkle=(x,y,s,d)=>`<path class="ssspk" style="--d:${d}s" d="M${x} ${y-s}Q${x} ${y} ${x+s} ${y}Q${x} ${y} ${x} ${y+s}Q${x} ${y} ${x-s} ${y}Q${x} ${y} ${x} ${y-s}Z" fill="#fff"/>`;
@@ -40,9 +40,9 @@ function frost(){return `<div class="ssfrost"></div><svg class="ssspark" viewBox
 
 // ================= SILVESTER =================
 function nye(){const y=new Date().getMonth()===11?new Date().getFullYear()+1:new Date().getFullYear(),g=id('yg');
-  const conf=Array.from({length:10},(_,i)=>`<i style="left:${R(2,98).toFixed(1)}%;--d:${R(0,9).toFixed(1)}s;--t:${R(7,13).toFixed(1)}s;--r:${R(-180,180)|0}deg;background:${['#e8c27a','#f3dca6','#d9d3c7','#b8893a'][i%4]};width:${R(3,6)|0}px;height:${R(6,10)|0}px"></i>`).join('');
+  const conf=Array.from({length:10},(_,i)=>`<i style="left:${R(2,98).toFixed(1)}%;--d:${R(0,9).toFixed(1)}s;--t:${R(14,22).toFixed(1)}s;--r:${R(-180,180)|0}deg;background:${['#e8c27a','#f3dca6','#d9d3c7','#b8893a'][i%4]};width:${R(3,6)|0}px;height:${R(6,10)|0}px"></i>`).join('');
   const glass=(x,r)=>`<g transform="translate(${x} 150) rotate(${r})"><path d="M-16 -62q16 22 32 0z" fill="rgba(243,220,166,.22)" stroke="#e9d4a4" stroke-width="1.1"/><path d="M-13 -58q13 16 26 0" fill="rgba(240,200,120,.35)"/><path d="M0 -46V-8M-12 -6h24" stroke="#e9d4a4" stroke-width="1.1"/>${[0,1,2,3].map(k=>`<circle class="ssbub" style="--d:${(k*0.7+x/100).toFixed(1)}s" cx="${(k%2?3:-3)+R(-3,3)}" cy="-54" r="${R(.8,1.5).toFixed(1)}" fill="#fff6dc"/>`).join('')}</g>`;
-  return `<svg class="ssyr" viewBox="0 0 420 130" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" x2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#b8893a" stop-opacity=".25"/><stop offset=".45" stop-color="#fff2cc" stop-opacity=".95"/><stop offset=".55" stop-color="#f3dca6" stop-opacity=".9"/><stop offset="1" stop-color="#b8893a" stop-opacity=".25"/><animateTransform attributeName="gradientTransform" type="translate" from="-1 0" to="1 0" dur="5s" repeatCount="indefinite"/></linearGradient></defs><text x="210" y="104" text-anchor="middle" font-size="112" font-weight="200" letter-spacing="8" fill="none" stroke="url(#${g})" stroke-width="1.3" font-family="inherit">${y}</text></svg>
+  return `<svg class="ssyr" viewBox="0 0 420 130" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" x2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#b8893a" stop-opacity=".25"/><stop offset=".45" stop-color="#fff2cc" stop-opacity=".95"/><stop offset=".55" stop-color="#f3dca6" stop-opacity=".9"/><stop offset="1" stop-color="#b8893a" stop-opacity=".25"/><animateTransform attributeName="gradientTransform" type="translate" from="-1 0" to="1 0" dur="14s" repeatCount="indefinite"/></linearGradient></defs><text x="210" y="104" text-anchor="middle" font-size="112" font-weight="200" letter-spacing="8" fill="none" stroke="url(#${g})" stroke-width="1.3" font-family="inherit">${y}</text></svg>
    <svg class="ssc ssgl" viewBox="0 0 200 160" aria-hidden="true">${glass(80,-12)}${glass(122,12)}<g class="ssclink">${[0,1,2,3,4].map(k=>`<path d="M101 ${76-k}l${(Math.cos(k*.8-2)*12).toFixed(1)} ${(Math.sin(k*.8-2)*12).toFixed(1)}" stroke="#f3dca6" stroke-width="1" stroke-linecap="round"/>`).join('')}</g></svg><div class="ssconf">${conf}</div>`}
 
 // ================= VEĽKÁ NOC =================
@@ -88,15 +88,15 @@ function sky(t){const want=matchMedia('(prefers-reduced-motion: reduce)').matche
   if(!cv){cv=document.createElement('canvas');cv.id='ssnSky';document.body.appendChild(cv);ctx=cv.getContext('2d');addEventListener('resize',size);size()}
   const n=want==='xmas'?Math.round(Math.min(22,innerWidth/70)):want==='east'?6:want==='hall'?5:0;for(let i=0;i<n;i++)P.push(mk(true));loop()}
 function size(){if(!cv)return;const r=devicePixelRatio||1;cv.width=innerWidth*r;cv.height=innerHeight*r;ctx.setTransform(r,0,0,r,0,0)}
-function mk(init){const W=innerWidth,H=innerHeight,z=Math.random();return {x:Math.random()*W,y:init?Math.random()*H:-12,z,r:kind==='xmas'?.5+z*1.1:2.4+z*2.4,vy:kind==='xmas'?.08+z*.22:.2+z*.35,ph:Math.random()*6.28,fl:Math.random()*6.28,rot:Math.random()*6.28,c:kind==='east'?['#f6dfe5','#f3e9ec','#ebc6d1'][Math.floor(Math.random()*3)]:['#b4652a','#8a4a22','#c98a3a','#6d3a1c'][Math.floor(Math.random()*4)]}}
+function mk(init){const W=innerWidth,H=innerHeight,z=Math.random();return {x:Math.random()*W,y:init?Math.random()*H:-12,z,r:kind==='xmas'?.5+z*1.1:2.4+z*2.4,vy:kind==='xmas'?.06+z*.16:.14+z*.22,ph:Math.random()*6.28,fl:Math.random()*6.28,rot:Math.random()*6.28,c:kind==='east'?['#f6dfe5','#f3e9ec','#ebc6d1'][Math.floor(Math.random()*3)]:['#b4652a','#8a4a22','#c98a3a','#6d3a1c'][Math.floor(Math.random()*4)]}}
 let fw=[],tk=0,wind=0;
 function loop(){if(!cv)return;const W=innerWidth,H=innerHeight;ctx.clearRect(0,0,W,H);
   if(!document.hidden){tk++;wind=Math.sin(tk/1100)*.25;
-    if(kind==='nye'){if(tk%420===1&&fw.length<200){const x=W*(.35+Math.random()*.55),y=40+Math.random()*110,c=['#f3dca6','#e9e2d3','#e8c27a','#d9b56f'][Math.floor(Math.random()*4)];for(let i=0;i<40;i++){const a=i/40*6.28+Math.random()*.1,s=.4+Math.random()*1.3;fw.push({x,y,px:x,py:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c})}}
-      ctx.lineCap='round';fw.forEach(p=>{p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vy+=.013;p.vx*=.982;p.vy*=.985;p.l-=.01;ctx.globalAlpha=Math.max(0,p.l)*.5;ctx.strokeStyle=p.c;ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(p.px-(p.x-p.px)*3,p.py-(p.y-p.py)*3);ctx.lineTo(p.x,p.y);ctx.stroke()});fw=fw.filter(p=>p.l>0)}
+    if(kind==='nye'){if(tk%900===1&&fw.length<120){const x=W*(.35+Math.random()*.55),y=40+Math.random()*110,c=['#f3dca6','#e9e2d3','#e8c27a','#d9b56f'][Math.floor(Math.random()*4)];for(let i=0;i<40;i++){const a=i/40*6.28+Math.random()*.1,s=.4+Math.random()*1.3;fw.push({x,y,px:x,py:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c})}}
+      ctx.lineCap='round';fw.forEach(p=>{p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vy+=.013;p.vx*=.982;p.vy*=.985;p.l-=.01;ctx.globalAlpha=Math.max(0,p.l)*.25;ctx.strokeStyle=p.c;ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(p.px-(p.x-p.px)*3,p.py-(p.y-p.py)*3);ctx.lineTo(p.x,p.y);ctx.stroke()});fw=fw.filter(p=>p.l>0)}
     P.forEach((p,i)=>{p.y+=p.vy;p.ph+=.006+p.z*.004;p.x+=Math.sin(p.ph)*(.12+p.z*.18)+wind*(.3+p.z*.6);p.rot+=.005+p.z*.008;p.fl+=.025;if(p.y>H+14||p.x<-30||p.x>W+30)P[i]=mk(false);
-      if(kind==='xmas'){ctx.globalAlpha=.05+p.z*.11;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.28);ctx.fill()}
-      else{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(Math.cos(p.fl),1);ctx.globalAlpha=(kind==='east'?.35:.3)+p.z*.2;ctx.fillStyle=p.c;ctx.beginPath();
+      if(kind==='xmas'){ctx.globalAlpha=.04+p.z*.08;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.28);ctx.fill()}
+      else{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(Math.cos(p.fl),1);ctx.globalAlpha=(kind==='east'?.22:.18)+p.z*.12;ctx.fillStyle=p.c;ctx.beginPath();
         if(kind==='east'){ctx.moveTo(0,-p.r);ctx.bezierCurveTo(p.r*.9,-p.r*.6,p.r*.6,p.r*.7,0,p.r);ctx.bezierCurveTo(-p.r*.6,p.r*.7,-p.r*.9,-p.r*.6,0,-p.r)}
         else{ctx.moveTo(0,-p.r*1.4);ctx.quadraticCurveTo(p.r*1.1,-p.r*.2,0,p.r*1.4);ctx.quadraticCurveTo(-p.r*1.1,-p.r*.2,0,-p.r*1.4)}
         ctx.fill();ctx.restore()}})}
@@ -109,39 +109,39 @@ const st=document.createElement('style');st.textContent=`
 .ssnd .ssg{position:absolute;left:0;top:-3px;width:100%;height:78px}
 .ssnd .sscap{position:absolute;left:0;top:0;width:100%;height:26px}
 .ssnd .ssc{position:absolute;top:0;right:0;width:260px;height:190px}
-.ssb .ssh{animation:ssGl 5s ease-in-out infinite;animation-delay:var(--d)}
-@keyframes ssGl{0%,100%{opacity:1}50%{opacity:.75}}
-.ssb{animation:ssBl 5s ease-in-out infinite;animation-delay:var(--d)}@keyframes ssBl{0%,100%{filter:none}50%{filter:brightness(.9)}}
-.sssw{animation:ssSw var(--sw,6s) ease-in-out infinite}@keyframes ssSw{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}
-.ssstar{animation:ssStar 7s ease-in-out infinite}@keyframes ssStar{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.35)}}
-.ssspk{opacity:0;animation:ssSpk 4.5s ease-in-out infinite;animation-delay:var(--d);transform-box:fill-box;transform-origin:center}@keyframes ssSpk{0%,70%,100%{opacity:0;transform:scale(.3)}82%{opacity:.85;transform:scale(1)}}
+.ssb .ssh{animation:ssGl 10s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes ssGl{0%,100%{opacity:1}50%{opacity:.88}}
+.ssb{animation:ssBl 10s ease-in-out infinite;animation-delay:var(--d)}@keyframes ssBl{0%,100%{filter:none}50%{filter:brightness(.95)}}
+.sssw{animation:ssSw var(--sw,6s) ease-in-out infinite}@keyframes ssSw{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+.ssstar{animation:ssStar 14s ease-in-out infinite}@keyframes ssStar{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.82)}}
+.ssspk{opacity:0;animation:ssSpk 9s ease-in-out infinite;animation-delay:var(--d);transform-box:fill-box;transform-origin:center}@keyframes ssSpk{0%,70%,100%{opacity:0;transform:scale(.3)}82%{opacity:.35;transform:scale(1)}}
 .ssfrost{position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(0deg,rgba(220,232,245,.07),transparent)}
 .ssspark{position:absolute;inset:0;width:100%;height:100%}
 .ssyr{position:absolute;right:20%;top:50%;transform:translateY(-50%);width:380px;height:118px}
 .ssgl{right:2%!important;width:200px!important;height:160px!important;top:auto!important;bottom:0}
-.ssbub{animation:ssBub 3.2s linear infinite;animation-delay:var(--d);opacity:0}@keyframes ssBub{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-34px);opacity:0}}
-.ssclink{opacity:0;animation:ssCl 6s ease-out infinite}@keyframes ssCl{0%,8%{opacity:0}12%{opacity:.9}30%,100%{opacity:0}}
+.ssbub{animation:ssBub 6s linear infinite;animation-delay:var(--d);opacity:0}@keyframes ssBub{0%{transform:translateY(0);opacity:0}15%{opacity:.45}100%{transform:translateY(-28px);opacity:0}}
+.ssclink{opacity:0;animation:ssCl 12s ease-out infinite}@keyframes ssCl{0%,8%{opacity:0}12%{opacity:.35}30%,100%{opacity:0}}
 .ssconf i{position:absolute;top:-12px;border-radius:1px;opacity:0;animation:ssCf var(--t) linear infinite;animation-delay:var(--d)}
-@keyframes ssCf{0%{transform:translateY(0) rotate(0);opacity:0}8%{opacity:.75}100%{transform:translateY(240px) rotate(var(--r));opacity:0}}
+@keyframes ssCf{0%{transform:translateY(0) rotate(0);opacity:0}8%{opacity:.3}100%{transform:translateY(240px) rotate(var(--r));opacity:0}}
 .ssnd .sseast{width:240px;height:170px;top:-2px}
 .ssbfs{position:absolute;inset:0;width:100%;height:100%}
-.ssbf{animation:ssBf 30s linear infinite}.ssbf.b1{animation-duration:38s;animation-delay:-16s}
+.ssbf{animation:ssBf 70s linear infinite}.ssbf.b1{animation-duration:38s;animation-delay:-16s}
 @keyframes ssBf{0%{transform:translate(-30px,110px)}25%{transform:translate(260px,60px)}50%{transform:translate(560px,100px)}75%{transform:translate(860px,40px)}100%{transform:translate(1240px,90px)}}
-.ssbfw{animation:ssBfw .28s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes ssBfw{to{transform:scaleX(.25)}}
+.ssbfw{animation:ssBfw .7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes ssBfw{to{transform:scaleX(.55)}}
 .ssmoon{position:absolute;right:9%;top:-30px;width:180px;height:180px;opacity:.72}
-.sscloud{animation:ssCld 26s ease-in-out infinite alternate}@keyframes ssCld{from{transform:translateX(-30px)}to{transform:translateX(70px)}}
+.sscloud{animation:ssCld 70s ease-in-out infinite alternate}@keyframes ssCld{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
 .ssweb{position:absolute;left:0;top:0;width:120px;height:120px}
 .ssnd .ssp{right:27%;width:60px;height:160px;top:0}
-.ssspd,.ssthr{animation:ssBob 7s ease-in-out infinite}.ssthr{transform-origin:30px 0;animation-name:ssThr}
-@keyframes ssBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}@keyframes ssThr{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.73)}}
+.ssspd,.ssthr{animation:ssBob 14s ease-in-out infinite}.ssthr{transform-origin:30px 0;animation-name:ssThr}
+@keyframes ssBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}@keyframes ssThr{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.906)}}
 .ssbats{position:absolute;inset:0;width:100%;height:100%}
-.ssbat{animation:ssBat 28s linear infinite}.ssbat.b1{animation-duration:34s;animation-delay:-9s}.ssbat.b2{animation-duration:41s;animation-delay:-22s}.ssbat.b3{animation-duration:47s;animation-delay:-31s}
-.sswing{animation:ssWing .3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes ssWing{from{transform:scaleY(1)}to{transform:scaleY(.3)}}
+.ssbat{animation:ssBat 60s linear infinite}.ssbat.b1{animation-duration:75s;animation-delay:-20s}.ssbat.b2{animation-duration:41s;animation-delay:-22s}.ssbat.b3{animation-duration:47s;animation-delay:-31s}
+.sswing{animation:ssWing .6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes ssWing{from{transform:scaleY(1)}to{transform:scaleY(.6)}}
 @keyframes ssBat{0%{transform:translate(-40px,80px) scale(.75)}20%{transform:translate(240px,46px) scale(1)}45%{transform:translate(560px,92px) scale(.65)}70%{transform:translate(880px,34px) scale(.9)}100%{transform:translate(1260px,70px) scale(.75)}}
 .sspump{position:absolute;right:31%;bottom:0;width:180px;height:80px}
-.ssflk{animation:ssFlk 2.6s steps(1) infinite}@keyframes ssFlk{0%,100%{opacity:1}18%{opacity:.72}21%{opacity:1}57%{opacity:.84}60%{opacity:1}}
-.ssglow{animation:ssGlw 3.4s ease-in-out infinite}@keyframes ssGlw{0%,100%{opacity:.8}45%{opacity:1}55%{opacity:.6}}
-.ssfog i{position:absolute;bottom:-26px;height:70px;width:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(200,200,215,.08),transparent);animation:ssFog 28s ease-in-out infinite alternate}.ssfog i+i{left:35%;animation-duration:36s;animation-direction:alternate-reverse}
+.ssflk{animation:ssFlk 2.6s steps(1) infinite}@keyframes ssFlk{0%,100%{opacity:1}18%{opacity:.9}21%{opacity:1}57%{opacity:.94}60%{opacity:1}}
+.ssglow{animation:ssGlw 7s ease-in-out infinite}@keyframes ssGlw{0%,100%{opacity:.8}45%{opacity:.9}55%{opacity:.75}}
+.ssfog i{position:absolute;bottom:-26px;height:70px;width:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(200,200,215,.08),transparent);animation:ssFog 60s ease-in-out infinite alternate}.ssfog i+i{left:35%;animation-duration:80s;animation-direction:alternate-reverse}
 @keyframes ssFog{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
 html[data-ssn=hall] .nwb{box-shadow:inset 0 -70px 90px -70px rgba(224,123,44,.22)}
 html[data-ssn=xmas] .nwb{box-shadow:inset 0 -70px 90px -70px rgba(158,59,59,.14)}
@@ -150,10 +150,10 @@ html[data-ssn=nye] .nwb{box-shadow:inset 0 -70px 90px -70px rgba(232,194,122,.14
 html[data-ssn=hall] .nwb .htr,html[data-ssn=nye] .nwb .htr{opacity:.45;transition:opacity .4s}
 .ssk{position:absolute;left:0;right:0;top:0;height:20px;pointer-events:none;overflow:hidden;border-radius:18px 18px 0 0}
 .sskx{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(200,190,160,.18) 10%,rgba(200,190,160,.18) 90%,transparent) 0 3px/100% 1px no-repeat}
-.sskx i{position:absolute;top:3px;width:4px;height:6px;margin-left:-2px;border-radius:0 0 3px 3px;box-shadow:0 0 6px 1px currentColor;animation:ssGl 4s ease-in-out infinite;animation-delay:var(--d);opacity:.8}
+.sskx i{position:absolute;top:3px;width:4px;height:6px;margin-left:-2px;border-radius:0 0 3px 3px;box-shadow:0 0 6px 1px currentColor;animation:ssGl 10s ease-in-out infinite;animation-delay:var(--d);opacity:.7}
 .sske{position:absolute;left:3%;width:94%;top:0;height:18px}
 .sskh{position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(224,123,44,.6),transparent)}
-.sskn{position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,#f3dca6,transparent);background-size:200% 100%;animation:ssSh 4s linear infinite}@keyframes ssSh{from{background-position:200% 0}to{background-position:-200% 0}}
+.sskn{position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,#f3dca6,transparent);background-size:200% 100%;animation:ssSh 12s linear infinite}@keyframes ssSh{from{background-position:200% 0}to{background-position:-200% 0}}
 #sbFoot{position:relative}.ssns{position:absolute;right:0;top:-30px;width:70px;height:46px;pointer-events:none}.ssns svg{width:100%;height:100%}
 @media (max-width:700px){.ssnd .ssc,.ssnd .ssfir,.ssnd .sseast{width:130px;height:96px}.ssgl{width:110px!important;height:88px!important}.ssyr{right:30%;width:180px;height:56px}.ssmoon{width:100px;height:100px;right:3%;top:-16px}.ssnd .ssp{right:34%;width:36px;height:96px}.sspump{right:30%;width:100px;height:44px}.ssweb{width:64px;height:64px}}
 @media (prefers-reduced-motion:reduce){.ssnd *,.ssk *{animation:none!important}.ssspk{opacity:.6}}
