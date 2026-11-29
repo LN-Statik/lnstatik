@@ -181,54 +181,50 @@ function nextOf(p,g){const id=p.id;
     if(k>=0&&can('zk.done'))return ['✓ '+ph.out[k],`PJ.done('${id}','${ph.id}',${k},true)`,1];
     if(k<0&&i<P.length-1&&can('zk.phase'))return ['Ďalej: '+P[i+1].n,`PJ.phase('${id}','${P[i+1].id}')`]}
   return null}
+// cesta zákazky – pevné kroky, rovnaké pre všetky
+const PATH=['Ponuka','Zameranie','Odsúhlasenie','Výkresy','Výroba','Montáž'];
+function stepOf(p){if(isCP(p))return 0;const v=vyrOf(p);if(v)return v.done?5:4;
+  const ph=(phasesOf(p).find(x=>x.id===p.phase)||{});const t=((ph.id||'')+' '+(ph.n||'')).toLowerCase();
+  if(/mont[áa][žz]/.test(t))return 5;if(/v[ýy]rob[ay]?(\s|$)|exped/.test(ph.n?ph.n.toLowerCase():''))return 4;if(/real|v[ýy]kres|v[ýy]robn/.test(t))return 3;if(/ods|odsúhl|odsuhl|z[áa]loh|zal\b/.test(t))return 2;if(/zam/.test(t))return 1;return p.tpl?1:2}
+function noteOf(p,i){const d=agoD(lastAct(p));
+  if(i===0){const w=wfOf(p);if(w){const x=w.s;const by=w.byn?w.byn.split(' ')[0]:'';return {n_cak:'návrh – čaká na projektanta',n_rob:'návrh robí '+by,n_hot:'návrh hotový – poslať klientovi',n_inv:'návrh u klienta',o_cak:'odsúhlasenie – čaká na projektanta',o_rob:'odsúhlasenie robí '+by,o_hot:'odsúhlasenie hotové – poslať',o_inv:'odsúhlasenie u klienta'}[x]||''}
+    return p.status==='prijata'?'klient prijal – založiť projekt':p.status==='poslana'?'čaká na klienta'+(d!==null?' '+d+' d':''):'nacenenie'}
+  if(i>=4){const v=vyrOf(p);if(v)return v.done?'expedované'+(v.date?' '+fd(v.date):''):v.date?'expedícia '+fd(v.date):'v zásobníku výroby'}
+  if(!p.tpl)return stName(p.status)||'';const P=phasesOf(p),ph=P.find(x=>x.id===p.phase)||P[0],dn=(p.done||{})[ph.id]||{};const k=(ph.out||[]).findIndex((_,j)=>!dn[j]);
+  return (ph.n&&!new RegExp(PATH[i],'i').test(ph.n)?ph.n.toLowerCase()+' · ':'')+(k>=0?ph.out[k].toLowerCase():'hotové')}
 function vList(){
   const q=(S.pQ||'').toLowerCase().trim(),Fl=S.pFl=S.pFl||{};
   const all=projs().filter(p=>!(window.AUTH&&AUTH.srv&&AUTH.admin)||p.ws!=='private');
   const yr=p=>String(p.created||'').slice(0,4)||('20'+String(p.no||'').slice(0,2));
   const meN=((window.AUTH&&AUTH.me)||{}).name||'',meL=((window.AUTH&&AUTH.me)||{}).login||'';
   const mine=p=>(p.rep||{}).login===meL||(p.rep||{}).name===meN||desOf(p).includes(meN)||(p.wf||{}).by===meL;
-  const okF=p=>(!Fl.mine||mine(p))&&(!Fl.rep||(p.rep||{}).name===Fl.rep)&&(!Fl.pr||(Fl.pr==='-'?!desOf(p).length:desOf(p).includes(Fl.pr)))&&(!Fl.mk||mkOf(p)===Fl.mk)&&(!Fl.ob||(Fl.ob==='*'?!!(findObj(p.client)||{}).st:nkey(p.client)===Fl.ob));
+  const okF=p=>(!Fl.mine||mine(p))&&(Fl.step===undefined||Fl.step===''||stageOf(p)==='done'||stageOf(p)==='sleep'||stepOf(p)===+Fl.step);
   const okQ=p=>!q||[p.no,fname(p),p.title,p.client,p.place,(p.rep||{}).name,(p.rep||{}).firm,...desOf(p),...(p.cpIds||[]).map(c=>(S.items[c]||{}).no),...Object.values(p.parts||{})].join(' ').toLowerCase().includes(q);
-  const shown=all.filter(p=>okF(p)&&okQ(p));const G={};STG.forEach(x=>G[x[0]]=[]);shown.forEach(p=>G[stageOf(p)].push(p));
-  const cnt=k=>G[k].length;const opt=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
-  const set=k=>`onchange="S.pFl.${k}=this.value;render()"`;
-  const sel=(k,label,ic,inner,on)=>{const m=inner.match(new RegExp('<option value="[^"]*" selected>([^<]*)</option>'))||inner.match(/<option value="[^"]*">([^<]*)<\/option>/);return `<label class="pvs${on?' on':''}">${ico(ic)}<span class="pvsl">${label}</span><b class="pvsv">${m?m[1]:''}</b><svg class="pvch" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg><select ${set(k)} aria-label="${label}">${inner}</select></label>`};
-  const repsL=[...new Set([...salesPeople().map(x=>x.name),...all.map(p=>(p.rep||{}).name)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));
-  const engL=[...new Set([...engPeople().map(x=>x.name),...all.flatMap(desOf)])].sort((a,b)=>a.localeCompare(b,'sk'));
-  const nF=['rep','pr','mk','ob'].filter(k=>Fl[k]).length;
+  const shown=all.filter(p=>okF(p)&&okQ(p));
+  const act=[],slp=[],dne=[];shown.forEach(p=>{const g=stageOf(p);(g==='done'?dne:g==='sleep'?slp:act).push(p)});
+  act.forEach(p=>p._i=stepOf(p));act.sort((a,b)=>a._i-b._i||String(b.no).localeCompare(String(a.no),'sk',{numeric:true}));
+  const cnt=PATH.map((_,i)=>all.filter(p=>!['done','sleep'].includes(stageOf(p))&&stepOf(p)===i&&(!Fl.mine||mine(p))).length);
   const rest=p=>{const n=fname(p),no=String(p.no||'');return n.startsWith(no)?n.slice(no.length).replace(/^[\s_\-–]+/,'').replace(/_/g,' '):n};
-  const SV=(k)=>`<svg viewBox="0 0 24 24">${STG.find(x=>x[0]===k)[3]}</svg>`;
-  const row=(p,g)=>{const sb=subOf(p,g),la=lastAct(p),ag=agoD(la),dl=p.deadline?Math.round((new Date(p.deadline+'T12:00')-new Date(today()+'T12:00'))/864e5):null;
-    const who=g==='cp'||g==='sleep'?((p.rep||{}).name||desOf(p)[0]||''):(desOf(p)[0]||(p.rep||{}).name||'');const lk=isCP(p)&&p.zkId?S.items[p.zkId]:null;const stale=g!=='done'&&g!=='sleep'&&ag>21;
-    return `<div class="pqr" onclick="S.proj='${p.id}';render();scrollTo(0,0)" role="button" tabindex="0" onkeydown="if(event.key==='Enter')this.click()">
-      <span class="pqno">${esc(p.no||'')}${p.druh==='WW'?'<i class="pvhu pvww">WW</i>':p.druh==='KR'?'<i class="pvhu pvkr">KR</i>':''}${myMk()==='all'&&mkOf(p)==='hu'?'<i class="pvhu">HU</i>':''}</span>
-      <span class="pqn"><b data-notr>${esc(rest(p)||'—')}</b><small data-notr>${esc([p.client,p.place].filter(Boolean).join(' · '))}</small></span>
-      <span class="pqs">${(()=>{const nx=g!=='done'&&g!=='sleep'?nextOf(p,g):null;return nx?`<button class="pqnx${nx[2]?' ck':''}" title="Ďalší krok" onclick="event.stopPropagation();${nx[1]}">${esc(nx[0])}</button>`:''})()||(g==='done'?(lk?`<em>v projekte ${esc(lk.no||'')}</em>`:`<em>${esc(stateOf(p).n||'Ukončené')}</em>`):sb[2]?`<em>${esc(sb[2])}</em>`:'')}</span>
-      <span class="pqw" data-notr>${esc(who)}</span>
-      <span class="pqa${stale?' st':''}" title="${la?'Posledná zmena '+esc(fd(la)):''}">${ag===null?'':ag===0?'dnes':ag===1?'včera':'pred '+ag+' d'}</span>
-      <span class="pqd">${g==='sleep'&&can(isCP(p)?'cp.edit':'zk.edit')?`<button class="pqwk" onclick="event.stopPropagation();PJ.wake('${p.id}')">Obnoviť</button>`:dl!==null&&g!=='done'?`<span class="${dl<0?'late':dl<=7?'soon':''}">${esc(fd(p.deadline))}</span>`:''}${g==='cp'&&can('cp.edit')?`<button class="pqzz" title="Odložiť – klient sa neozýva" onclick="event.stopPropagation();PJ.snooze('${p.id}')">${SV('sleep')}</button>`:''}</span></div>`};
-  const sec=(k)=>{const L=G[k];const def=STG.find(x=>x[0]===k);const coll=(k==='done'||k==='sleep')&&!q&&!(S.pqOpen||{})[k];
-    if(!L.length&&(k==='sleep'||(q&&k!=='done')))return '';
-    let body='';
-    if(!coll){if(k==='done'){const Y={};L.sort((a,b)=>String(b.no).localeCompare(String(a.no),'sk',{numeric:true})).forEach(p=>{(Y[yr(p)]=Y[yr(p)]||[]).push(p)});const lim=S.pqLim||40;let n=0;
-        body=Object.keys(Y).sort().reverse().map(y=>{if(n>=lim)return '';const part=Y[y].slice(0,lim-n);n+=part.length;return `<div class="pqsub"><span>${y}</span><i>${Y[y].length}</i></div>${part.map(p=>row(p,k)).join('')}`}).join('')+(L.length>lim?`<button class="pqmore" onclick="S.pqLim=${lim+60};render()">Zobraziť ďalšie (${L.length-lim})</button>`:'')}
-      else{const B={};L.forEach(p=>{const sb=subOf(p,k);const key=sb[0]+'|'+sb[1];(B[key]=B[key]||{o:sb[0],n:sb[1],L:[]}).L.push(p)});
-        body=Object.values(B).sort((a,b)=>a.o-b.o||a.n.localeCompare(b.n,'sk')).map(b=>`<div class="pqsub"><span>${esc(b.n)}</span><i>${b.L.length}</i></div>${b.L.sort((x,y)=>String(y.no).localeCompare(String(x.no),'sk',{numeric:true})).map(p=>row(p,k)).join('')}`).join('')||`<p class="pqem">${k==='cp'?'Žiadna rozpracovaná ponuka.':'Nič tu práve nie je.'}</p>`}}
-    return `<section class="pqsec pq-${k}${coll?' coll':''}" id="pq-${k}"><header class="pqh" ${k==='done'||k==='sleep'?`onclick="S.pqOpen={...(S.pqOpen||{}),${k}:!(S.pqOpen||{}).${k}};render()" role="button"`:''}><i>${SV(k)}</i><div><h2>${def[1]}</h2><span>${def[2]}</span></div><b>${L.length}</b>${k==='done'||k==='sleep'?`<em class="pqtg">${coll?'Zobraziť':'Skryť'}</em>`:''}</header>${coll?'':`<div class="pqlist">${body}</div>`}</section>`};
-  const road=['cp','prep','draw','make','done'];
+  const track=(i,note,dim)=>`<span class="pbtk${dim?' dim':''}" style="--i:${i}">${PATH.map((_,k)=>`<i class="${k<i?'d':k===i?'c':''}"></i>`).join('')}<em style="grid-column:${Math.min(i+1,PATH.length)}" class="${i>=PATH.length-2?'r':''}">${esc(note)}</em></span>`;
+  const row=(p,kind)=>{const i=kind==='done'?PATH.length:kind==='sleep'?stepOf(p):p._i;const who=i===0?((p.rep||{}).name||''):(desOf(p)[0]||(p.rep||{}).name||'');
+    const ag=agoD(lastAct(p)),nx=kind==='act'?nextOf(p,i===0?'cp':'prep'):null;const lk=isCP(p)&&p.zkId?S.items[p.zkId]:null;
+    const note=kind==='done'?(lk?'pokračuje v '+(lk.no||'projekte'):'ukončené'):kind==='sleep'?(isCP(p)?'bez odpovede '+(ag||0)+' d':'pozastavené'):noteOf(p,i);
+    return `<div class="pbr2${kind!=='act'?' mut':''}" role="button" tabindex="0" onclick="S.proj='${p.id}';render();scrollTo(0,0)" onkeydown="if(event.key==='Enter')this.click()">
+      <span class="pbnm"><b data-notr>${esc(rest(p)||'—')}</b><small><span class="pbno">${esc(p.no||'')}</span>${esc([p.client,p.place].filter(Boolean).join(' · '))}</small></span>
+      ${track(Math.min(i,PATH.length),note,kind!=='act')}
+      <span class="pbwho" data-notr>${esc(who)}</span>
+      <span class="pbact">${kind==='sleep'&&can(isCP(p)?'cp.edit':'zk.edit')?`<button class="pqwk" onclick="event.stopPropagation();PJ.wake('${p.id}')">Obnoviť</button>`:nx?`<button class="pqnx${nx[2]?' ck':''}" onclick="event.stopPropagation();${nx[1]}">${esc(nx[0])}</button>`:''}</span>
+      <span class="pqa${kind==='act'&&ag>21?' st':''}">${ag===null?'':ag===0?'dnes':ag===1?'včera':ag+' d'}</span></div>`};
+  const head=`<div class="pbhd"><span></span><span class="pbtk hd">${PATH.map((n,k)=>`<button class="${String(Fl.step)===String(k)?'on':''}" onclick="S.pFl.step=S.pFl.step===${k}?'':${k};render()" title="Zobraziť len: ${n}"><b>${n}</b><small>${cnt[k]}</small></button>`).join('')}</span><span></span><span></span><span></span></div>`;
+  const drawer=(k,title,L)=>{const open=q||(S.pqOpen||{})[k];if(!L.length)return '';const lim=S.pqLim||40;
+    return `<section class="pbdr"><button class="pbdh" onclick="S.pqOpen={...(S.pqOpen||{}),${k}:!(S.pqOpen||{}).${k}};render()"><b>${title}</b><span>${L.length}</span><i>${open?'Skryť':'Zobraziť'}</i></button>${open?L.sort((a,b)=>String(b.no).localeCompare(String(a.no),'sk',{numeric:true})).slice(0,lim).map(p=>row(p,k)).join('')+(L.length>lim?`<button class="pqmore" onclick="S.pqLim=${lim+60};render()">Zobraziť ďalšie (${L.length-lim})</button>`:''):''}</section>`};
   return `<div class="pj pv pq">
   <header class="pvh"><div class="pvt"><h1>Projekty</h1></div>
    <div class="pva"><label class="pvq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="pjq" type="search" placeholder="Hľadať aj v ukončených – číslo, názov, klient…" value="${esc(S.pQ||'')}" oninput="S.pQ=this.value;const c=this.selectionStart;render();const i=document.getElementById('pjq');i.focus();i.setSelectionRange(c,c)"></label>
-    <span class="pvbtns">${window.AUTH&&AUTH.admin&&AUTH.srv?`<button class="btn" onclick="PJ.importDlg()" title="Načítať projekty 2025 z OneDrive">Import 2025</button>`:''}<button class="btn" onclick="PJ.objOpen()">Objednávatelia</button>${can('cp.create')?`<button class="btn" onclick="PJ.newDlg('cp')">Nová CP</button>`:''}${can('zk.create')?`<button class="btn p" onclick="PJ.newDlg('zk')">Nový projekt</button>`:''}</span></div></header>
-  <nav class="pqroad" aria-label="Cesta zákazky">${road.map((k,i)=>`<button class="pqnode${cnt(k)?'':' z'}" onclick="PJ.jump('${k}')"><i>${SV(k)}</i><span>${STG.find(x=>x[0]===k)[1].replace('Výrobné a montážne výkresy','Výkresy').replace('Príprava projektu','Príprava')}</span><b>${cnt(k)}</b></button>${i<road.length-1?'<s></s>':''}`).join('')}${cnt('sleep')?`<button class="pqnode pqsl" onclick="PJ.jump('sleep')"><span>Odložené</span><b>${cnt('sleep')}</b></button>`:''}</nav>
-  <div class="pqfl"><div class="pqseg"><button class="${!Fl.mine?'on':''}" onclick="S.pFl.mine=false;render()">Všetky</button><button class="${Fl.mine?'on':''}" onclick="S.pFl.mine=true;render()">Moje</button></div>
-   ${sel('pr','Projektant','eng',`${opt('','Všetci',Fl.pr)}${engL.map(r=>opt(r,r,Fl.pr)).join('')}${opt('-','— bez projektanta',Fl.pr)}`,Fl.pr)}
-   ${sel('rep','Zástupca','rep',`${opt('','Všetci',Fl.rep)}${repsL.map(r=>opt(r,r,Fl.rep)).join('')}`,Fl.rep)}
-   ${sel('ob','Objednávateľ','client',`${opt('','Všetci',Fl.ob)}${opt('*','★ Stáli',Fl.ob)}${objs().filter(o=>o.st).map(o=>opt(nkey(o.name),'★ '+o.name,Fl.ob)).join('')}`,Fl.ob)}
-   ${myMk()==='all'&&window.AUTH&&AUTH.srv?sel('mk','Trh','market',`${opt('','Všetky',Fl.mk)}${opt('sk','SK',Fl.mk)}${opt('hu','HU',Fl.mk)}`,Fl.mk):''}
-   ${nF||Fl.mine?`<button class="pvclr" onclick="S.pFl=null;render()">Zrušiť filtre</button>`:''}${q?`<span class="pqqn">Nájdené: ${shown.length}</span>`:''}</div>
-  ${['cp','prep','draw','make','sleep','done'].map(sec).join('')}
-  ${!all.length?`<div class="pvempty">Zatiaľ tu nič nie je. Začni tlačidlom <b>Nová CP</b>.</div>`:q&&!shown.length?`<div class="pvempty">Nič sa nenašlo.</div>`:''}
+    <span class="pvbtns"><div class="pqseg"><button class="${!Fl.mine?'on':''}" onclick="S.pFl.mine=false;render()">Všetky</button><button class="${Fl.mine?'on':''}" onclick="S.pFl.mine=true;render()">Moje</button></div>${window.AUTH&&AUTH.admin&&AUTH.srv?`<button class="btn" onclick="PJ.importDlg()" title="Načítať projekty 2025 z OneDrive">Import 2025</button>`:''}<button class="btn" onclick="PJ.objOpen()">Objednávatelia</button>${can('cp.create')?`<button class="btn" onclick="PJ.newDlg('cp')">Nová CP</button>`:''}${can('zk.create')?`<button class="btn p" onclick="PJ.newDlg('zk')">Nový projekt</button>`:''}</span></div></header>
+  <section class="pbls">${head}${act.length?act.map((p,k)=>(k&&act[k-1]._i!==p._i?'<i class="pbgap"></i>':'')+row(p,'act')).join(''):`<p class="pqem">${q?'Medzi rozpracovanými sa nič nenašlo.':'Žiadna rozpracovaná zákazka.'}</p>`}</section>
+  ${drawer('sleep','Odložené',slp)}${drawer('done','Ukončené',dne)}
+  ${!all.length?`<div class="pvempty">Zatiaľ tu nič nie je. Začni tlačidlom <b>Nová CP</b>.</div>`:''}
   </div>`}
 function jump(k){if(k==='done'||k==='sleep'){S.pqOpen={...(S.pqOpen||{}),[k]:true};render()}setTimeout(()=>{const e=document.getElementById('pq-'+k);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},30)}
 function snooze(id){const o={...S.items[id]};o.sleep=true;o.log=[...(o.log||[]),{id:uid(),k:'stav',d:nowLocal(),t:'Odložené – klient sa neozýva'}];save(id,o);toast('Presunuté do Odložených')}
@@ -563,6 +559,32 @@ function objDel(id){const o=S.items[id];modal(`<h2>Zmazať objednávateľa?</h2>
 .pqem{margin:4px 12px 10px;font-size:12.5px;color:var(--muted)}
 .pqmore{all:unset;cursor:pointer;display:block;margin:8px auto 4px;font-size:12.5px;color:#c9a96a;padding:6px 12px;border-radius:7px}.pqmore:hover{background:rgba(255,255,255,.04)}
 .pqmiss{list-style:none;padding:0;margin:8px 0 16px;display:flex;flex-direction:column;gap:6px}.pqmiss li{display:flex;gap:10px;font-size:14px}.pqmiss li span{color:var(--muted);min-width:150px;font-size:12.5px}
+
+.pbls{border-radius:16px;background:#131416;padding:4px 10px 10px}
+.pbhd,.pbr2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) 120px 190px 46px;gap:18px;align-items:center}
+.pbhd{position:sticky;top:0;z-index:2;background:#131416;padding:12px 10px 10px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:4px}
+.pbtk{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center}
+.pbtk.hd button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;border-radius:8px}.pbtk.hd button:hover{background:rgba(255,255,255,.04)}
+.pbtk.hd b{font-size:12px;font-weight:500;color:var(--ink2)}.pbtk.hd small{font-size:11px;color:#6a7078;font-variant-numeric:tabular-nums}.pbtk.hd button.on b{color:#e4d3ac}.pbtk.hd button.on{background:rgba(215,183,121,.08)}
+.pbr2{padding:9px 10px 20px;border-radius:10px;cursor:pointer;transition:background .12s}.pbr2:hover{background:rgba(255,255,255,.035)}.pbr2:focus-visible{outline:2px solid #c9a96a;outline-offset:-2px}
+.pbnm{display:flex;flex-direction:column;min-width:0}.pbnm b{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbnm small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbno{color:#c9a96a;font-weight:600;margin-right:7px;font-variant-numeric:tabular-nums}
+.pbtk:not(.hd)::before{content:"";position:absolute;left:calc(100%/12);right:calc(100%/12);top:50%;height:2px;margin-top:-1px;background:rgba(255,255,255,.08);border-radius:1px}
+.pbtk:not(.hd)::after{content:"";position:absolute;left:calc(100%/12);top:50%;height:2px;margin-top:-1px;width:calc((100% - 100%/6) * var(--i) / 5);max-width:calc(100% - 100%/6);background:rgba(215,183,121,.55);border-radius:1px}
+.pbtk i{position:relative;z-index:1;justify-self:center;width:9px;height:9px;border-radius:50%;background:#2a2c30;box-shadow:0 0 0 3px #131416}
+.pbtk i.d{background:#a8946a}.pbtk i.c{width:15px;height:15px;background:#d7b779;box-shadow:0 0 0 3px #131416,0 0 0 6px rgba(215,183,121,.18)}
+.pbr2:hover .pbtk i{box-shadow:0 0 0 3px #1b1c1f}.pbr2:hover .pbtk i.c{box-shadow:0 0 0 3px #1b1c1f,0 0 0 6px rgba(215,183,121,.18)}
+.pbtk em{position:absolute;top:calc(50% + 12px);grid-row:1;font-style:normal;font-size:11.5px;color:#e4d3ac;white-space:nowrap;justify-self:center;max-width:220%;overflow:hidden;text-overflow:ellipsis}
+.pbtk em{position:static;grid-row:2;margin-top:6px;text-align:center;overflow:visible}.pbtk em.r{text-align:right;justify-self:end}
+.pbtk{grid-template-rows:15px auto}.pbtk i{grid-row:1}.pbtk:not(.hd)::before,.pbtk:not(.hd)::after{top:7.5px}
+.pbtk.dim::after{background:rgba(255,255,255,.18)}.pbtk.dim i.d{background:#4a4d52}.pbtk.dim i.c{background:#8e949c;box-shadow:0 0 0 3px #131416}.pbtk.dim em{color:var(--muted)}
+.pbr2.mut .pbnm b{color:var(--ink2)}
+.pbwho{font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbact{display:flex;justify-content:flex-end;min-width:0}.pbact .pqnx{max-width:100%}
+.pbgap{display:block;height:1px;margin:6px 10px;background:rgba(255,255,255,.05)}
+.pbdr{border-radius:16px;background:rgba(19,20,22,.7);padding:4px 10px}
+.pbdh{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:12px 10px}.pbdh b{font-size:14px;font-weight:600}.pbdh span{font-size:13px;color:var(--muted)}.pbdh i{margin-left:auto;font-style:normal;font-size:12px;color:var(--muted);padding:4px 10px;border-radius:7px;border:1px solid rgba(255,255,255,.08)}
+@media(max-width:1200px){.pbhd,.pbr2{grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) 170px 40px}.pbwho,.pbhd>span:nth-child(3){display:none}}
+@media(max-width:800px){.pbhd,.pbr2{grid-template-columns:minmax(0,1fr) 40px}.pbhd{display:none}.pbtk{grid-column:1/-1;grid-row:2}.pbact{grid-column:1/-1}.pqa{grid-row:1;grid-column:2}}
 @media(max-width:1200px){.pqr{grid-template-columns:90px minmax(0,1fr) minmax(0,220px) 70px 90px}.pqw{display:none}}
 @media(max-width:800px){.pqr{grid-template-columns:80px minmax(0,1fr) 80px;row-gap:4px}.pqs{grid-column:2/4;grid-row:2}.pqa{display:none}.pqnode span{display:none}.pqh span{display:none}}
 `;document.head.appendChild(st)}
