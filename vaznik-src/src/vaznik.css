@@ -262,3 +262,8 @@ button.dg{color:#c62828}
 .vzk-src{margin-top:8px;font-size:12px;color:#5d6873;display:flex;flex-direction:column;gap:6px}.vzk-src button{align-self:flex-start;font-size:12px;padding:4px 9px}
 .vzk-diff{margin-top:10px;padding:9px 11px;border-radius:8px;background:#eef6f1;border:1px solid #cfe5d7;font-size:12.5px}.vzk-diff.ch{background:#fff7e8;border-color:#f0d9a8}.vzk-diff ul{margin:6px 0 4px;padding-left:16px;max-height:180px;overflow:auto}.vzk-diff small{display:block;color:#6b5a2e}
 .vzk-src,.vzk-diff{margin-left:12px;margin-right:12px}
+.vzk-sppal .aut{padding:8px 10px;border-bottom:1px solid #e3e7eb;display:grid;gap:6px}.vzk-sppal .cov{font-size:12.5px;color:#2F6B48}.vzk-sppal .cov.miss{color:#9a5b00}
+.vzk-sppal .aut .rw{display:flex;gap:6px}.vzk-sppal .aut .rw button[disabled]{opacity:.4}.vzk-sppal .aut button.pri{background:#2F6B48;color:#fff;border-color:#2F6B48}
+.vzk-sppal .autp{display:grid;gap:7px;padding:8px;border:1px solid #e3e7eb;border-radius:8px;background:#f8faf9}.vzk-sppal .autp label{display:grid;gap:3px;font-size:12.5px}.vzk-sppal .autp label i{font-style:normal;color:#7b858f;font-size:11.5px}
+.vzk-sppal .autp label.ck{display:flex;gap:6px;align-items:center}.vzk-sppal .autp select{width:100%}.vzk-sppal .autp .nn{font-size:11.5px;color:#7b858f}
+.vzk-vv{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.vzk-vv button{font-size:12.5px;padding:5px 10px}.vzk-vv button:first-child{background:#2F6B48;color:#fff;border-color:#2F6B48}

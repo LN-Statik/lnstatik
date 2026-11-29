@@ -114,6 +114,9 @@ export function lib() {
   return {pr, ty};
 }
 export const typeList = L => Object.values(L.ty).sort((a, b) => a.id.localeCompare(b.id, 'sk', {numeric: true}));
+// pravidlá automatického návrhu spojov (druh miesta → typ spoja), spoločné pre firmu
+export const getRules = () => Object.assign({}, ((office() || {}).spj || {}).rules || {});
+export function saveRules(r) { const o = own(); o.rules = Object.assign({}, r); officeSave(); }
 export function saveType(t) { const o = own(); const c = clone(t); delete c.own; o.ty[t.id] = c; officeSave(); }
 export function delType(id) { const o = own(); if (SEED_TY.some(t => t.id === id)) o.ty[id] = null; else delete o.ty[id]; officeSave(); }
 export function savePr(p) { const o = own(); const c = clone(p); delete c.own; o.pr[p.id] = c; officeSave(); }

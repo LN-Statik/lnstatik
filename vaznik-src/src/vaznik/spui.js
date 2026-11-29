@@ -9,7 +9,7 @@
 //   typ → „Upraviť kusy v 3D“ (rozloží na kusy, po úprave „Uložiť späť do typu“).
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {lib, typeList, GROUPS, KD, symSvg, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS} from './spkat.js';
+import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS} from './spkat.js';
 import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf} from './spoje.js';
 import {pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS} from './spgeo.js';
 import {solidGeo} from '../apps/vazniky/layer3d.js';
@@ -26,13 +26,21 @@ export function spInit(api) { API = api; }
 //  • server pri každom uložení odloží predchádzajúcu verziu do histórie a odmietne uloženie, ak medzitým spoje zmenil niekto iný;
 //  • kým server uloženie nepotvrdí, drží sa záloha v prehliadači a ukladanie sa opakuje.
 const BK = zk => 'lnsvz_bk_' + zk, bkGet = zk => { try { return JSON.parse(localStorage.getItem(BK(zk)) || 'null'); } catch (e) { return null; } }, bkSet = (zk, v) => { try { if (v) localStorage.setItem(BK(zk), JSON.stringify(v)); else localStorage.removeItem(BK(zk)); } catch (e) { /* plné úložisko */ } };
-export async function spLoad(zk) { Object.assign(SPS, {zk, SP: {v: 1, list: []}, sel: null, msel: [], err: '', rev: 0, ok: false});
+export async function spLoad(zk) { Object.assign(SPS, {zk, SP: {v: 1, list: []}, sel: null, msel: [], err: '', rev: 0, ok: false, auto: false}); UNDO.length = REDO.length = 0; LAST = null;
   try { const d = await API({op: 'sp_load', zk}); if (d && d.data && Array.isArray(d.data.list)) SPS.SP = d.data; SPS.rev = d.rev || 0; SPS.ok = true;
     const bk = bkGet(zk); if (bk && bk.rev === SPS.rev && Array.isArray(bk.SP && bk.SP.list) && JSON.stringify(bk.SP) !== JSON.stringify(SPS.SP)) { SPS.SP = bk.SP; spStatus('Obnovené neuložené zmeny z tohto zariadenia'); spSave(); }
+    LAST = JSON.stringify(SPS.SP.list || []);
   } catch (e) { SPS.err = 'Spoje sa nepodarilo načítať: ' + e.message + ' – úpravy sa neuložia, kým sa načítanie nepodarí.'; } }
-let SAVE_N = 0, SAVE_BUSY = false;
+let SAVE_N = 0, SAVE_BUSY = false, LAST = null;
+// krok späť / dopredu (v rámci otvorenej zákazky)
+const UNDO = [], REDO = [];
+function track() { const cur = JSON.stringify(SPS.SP.list || []); if (LAST != null && LAST !== cur) { UNDO.push(LAST); if (UNDO.length > 80) UNDO.shift(); REDO.length = 0; } LAST = cur; }
+export function spUndo() { if (!UNDO.length) return false; REDO.push(JSON.stringify(SPS.SP.list)); const v = UNDO.pop(); SPS.SP.list = JSON.parse(v); LAST = v; SPS.sel = null; SPS.msel = []; spSaveRaw(); return true; }
+export function spRedo() { if (!REDO.length) return false; UNDO.push(JSON.stringify(SPS.SP.list)); const v = REDO.pop(); SPS.SP.list = JSON.parse(v); LAST = v; SPS.sel = null; SPS.msel = []; spSaveRaw(); return true; }
+export const spCan = () => ({u: UNDO.length, r: REDO.length});
 function spStatus(t, bad) { SPS.st = t; SPS.stBad = !!bad; try { window.dispatchEvent(new CustomEvent('lnsvz-status', {detail: {t, bad: !!bad}})); } catch (e) { /* nič */ } }
-function spSave() { if (!SPS.ok) { spStatus('Spoje sa nenačítali – zmena sa neuloží', true); return; }
+function spSave() { track(); spSaveRaw(); }
+function spSaveRaw() { if (!SPS.ok) { spStatus('Spoje sa nenačítali – zmena sa neuloží', true); return; }
   bkSet(SPS.zk, {rev: SPS.rev, SP: SPS.SP, t: Date.now()}); spStatus('Ukladám…'); clearTimeout(SAVE_T);
   SAVE_T = setTimeout(async function go() { if (SAVE_BUSY) { SAVE_T = setTimeout(go, 300); return; } const n = ++SAVE_N, zk = SPS.zk; SAVE_BUSY = true;
     try { const r = await API({op: 'sp_save', zk, data: SPS.SP, rev: SPS.rev}); if (zk !== SPS.zk) return; SPS.rev = r.rev || SPS.rev + 1; if (n === SAVE_N) { bkSet(zk, null); spStatus('Uložené'); } SPS.err = ''; }
@@ -183,6 +191,7 @@ export function spLayer3d(ctx) {
       SPS.on = true; rebuild(); ctx.changed && ctx.changed(); return true; }
     if (SPS.sel || SPS.msel.length) { SPS.sel = null; SPS.msel = []; rebuild(); ctx.changed && ctx.changed(); return !!SPS.on; } return !!SPS.on; }
   function key(ev) {
+    if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'y')) { const ok = (ev.key === 'y' || ev.shiftKey) ? spRedo() : spUndo(); if (ok) { rebuild(); ctx.changed && ctx.changed(); } return true; }
     if (ev.key === 'Escape') { if (SPS.P || SPS.T) { SPS.P = SPS.T = null; leave(); dom.style.cursor = ''; ctx.changed && ctx.changed(); return true; } if (SPS.sel || SPS.msel.length) { SPS.sel = null; SPS.msel = []; rebuild(); ctx.changed && ctx.changed(); return true; } return false; }
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && (SPS.sel || SPS.msel.length)) { const del = new Set([SPS.sel, ...SPS.msel]); SPS.SP.list = SPS.SP.list.filter(x => !del.has(x.id)); SPS.sel = null; SPS.msel = []; spSave(); rebuild(); ctx.changed && ctx.changed(); return true; }
     const s = SPS.sel && SPS.SP.list.find(x => x.id === SPS.sel); if (!s) return false;
@@ -221,6 +230,16 @@ export function spLayer3d(ctx) {
 // ------------------------------------------------------------------ PALETA (vpravo v 3D, len keď sú Spoje zapnuté)
 const KGROUP = [['tht', 'THT skrutky'], ['skr', 'Metrické skrutky (svorníky)'], ['klin', 'Klince'], ['kotva', 'Kotvy'], ['tyc', 'Závitové tyče'], ['hmoz', 'Hmoždinky'], ['uhol', 'Uhoľníky'], ['spojka', 'Krokvové spojky'], ['pas', 'Pásy'], ['strm', 'Strmene a závesy'], ['patka', 'Pätky']];
 const KD_SHORT = {ul: 'na pomúrnici', vv: 'väzník na väzníku', zv: 'zavetrenie', '*': 'kdekoľvek'};
+const RK = [['ul|e', 'Väzník na pomúrnici – uloženie na konci'], ['ul|m', 'Väzník na pomúrnici – stredná podpora'], ['vv', 'Väzník na väzníku'], ['zv', 'Zavetrenie na väzníku']];
+const kindKey = c => c.kd === 'ul' ? 'ul|' + (c.end ? 'e' : 'm') : c.kd;
+function coverage(layer) { const have = new Set(SPS.SP.list.filter(s => s.t && s.key).map(s => s.key)), miss = {}; layer.C.forEach(c => { if (!have.has(c.key)) { const k = kindKey(c); miss[k] = (miss[k] || 0) + 1; } });
+  return {miss, n: Object.values(miss).reduce((a, b) => a + b, 0), all: layer.C.length}; }
+function ruleDefaults(layer, Lb) { const R0 = getRules(), out = {}; RK.forEach(([k]) => { const kd = k.split('|')[0]; const used = {}; SPS.SP.list.forEach(s => { if (!s.t) return; const c = layer.byKey[s.key]; if (c && kindKey(c) === k) used[s.t] = (used[s.t] || 0) + 1; });
+  const top = Object.entries(used).sort((a, b) => b[1] - a[1])[0]; const first = typeList(Lb).find(t => t.kd === kd); out[k] = (R0[k] && Lb.ty[R0[k]]) ? R0[k] : top ? top[0] : first ? first.id : ''; }); return out; }
+function autoApply(layer, rules, mode) { const n0 = SPS.SP.list.length; let add = 0, rep = 0;
+  layer.C.forEach(c => { const t = rules[kindKey(c)]; if (!t) return; const ex = SPS.SP.list.filter(s => s.t && s.key === c.key);
+    if (ex.length && mode !== 'all') return; if (ex.length) { SPS.SP.list = SPS.SP.list.filter(s => !(s.t && s.key === c.key)); rep++; } else add++; SPS.SP.list.push({id: uid(), t, key: c.key}); });
+  void n0; spSave(); return {add, rep}; }
 export function spPalette(box, layer, redraw, ctx = {}) {
   const old = box.querySelector('.vzk-sppal'); if (old) old.remove(); if (!SPS.on) return null;
   const Lb = lib(), T = typeList(Lb), el = document.createElement('div'); el.className = 'vzk-sppal';
@@ -252,6 +271,12 @@ export function spPalette(box, layer, redraw, ctx = {}) {
       return `<button class="tl${SPS.T === t.id ? ' on' : ''}${off ? ' off' : ''}" data-spt="${esc(t.id)}" title="${esc(itemsTxt(t, Lb) + '\n' + (KD[t.kd] || ''))}">${im ? `<img src="${im}" alt="">` : '<i class="noim"></i>'}<b>${esc(t.id)}${cnt[t.id] ? `<em>${cnt[t.id]}</em>` : ''}</b><span>${esc(t.sk || itemsTxt(t, Lb))}</span><small>${esc(KD_SHORT[t.kd] || '')}${t.pc ? ' · presné' : ''}</small></button>`; }).join('') + '</div>'; }).join('');
   const prs = () => { const PR = Object.values(Lb.pr).filter(p => !ACC_KINDS.has(p.k) && (!f || p.sk.toLowerCase().includes(f))); return KGROUP.map(([k, n]) => { const L2 = PR.filter(p => p.k === k); if (!L2.length) return ''; return `<div class="gn">${esc(n)}</div>` + L2.map(p => `<button class="ty${SPS.P === p.id ? ' on' : ''}" data-spp="${esc(p.id)}"><span>${esc(p.sk)}</span>${cnt[p.id] ? `<i>${cnt[p.id]}</i>` : ''}</button>`).join(''); }).join(''); };
   el.innerHTML = `<div class="hd"><b>Spoje</b><span>${SPS.SP.list.length}</span><label class="xr" title="priehľadné drevo – vidno hĺbku skrutiek a klincov"><input type="checkbox" data-sp="xray"${SPS.xray ? ' checked' : ''}> priehľadne</label><button data-sp="off" title="vypnúť spoje">✕</button></div>
+    ${(() => { const cv = coverage(layer), cu = spCan(); return `<div class="aut"><div class="cov${cv.n ? ' miss' : ''}">${cv.n ? `Bez spoja: <b>${cv.n}</b> z ${cv.all} miest` : `Všetkých ${cv.all} miest má spoj`}</div>
+      <div class="rw"><button data-sp="auto" class="${SPS.auto ? 'on' : 'pri'}">Navrhnúť spoje automaticky</button><button data-sp="undo" title="Krok späť (Ctrl+Z)"${cu.u ? '' : ' disabled'}>↶</button><button data-sp="redo" title="Krok dopredu (Ctrl+Y)"${cu.r ? '' : ' disabled'}>↷</button></div>
+      ${SPS.auto ? (() => { const df = ruleDefaults(layer, Lb), TL = typeList(Lb); return `<div class="autp">${RK.map(([k, n]) => { const kd = k.split('|')[0], cnt = layer.C.filter(c => kindKey(c) === k).length; if (!cnt) return '';
+          return `<label>${esc(n)} <i>${cnt} miest${cv.miss[k] ? ' · ' + cv.miss[k] + ' bez spoja' : ''}</i><select data-rule="${k}"><option value="">— nič —</option>${TL.filter(t => t.kd === kd || t.kd === '*').map(t => `<option value="${esc(t.id)}"${df[k] === t.id ? ' selected' : ''}>${esc(t.id)} ${esc(t.sk || '')}</option>`).join('')}</select></label>`; }).join('')}
+        <label class="ck"><input type="radio" name="am" value="empty" checked> doplniť len miesta bez spoja</label><label class="ck"><input type="radio" name="am" value="all"> nahradiť aj existujúce spoje</label>
+        <div class="rw"><button class="pri" data-sp="autogo">Použiť na celú strechu</button><button data-sp="autox">Zavrieť</button></div><div class="nn">Výber sa zapamätá pre ďalšie zákazky. Výnimky potom uprav ručne – krok späť vráti všetko naraz.</div></div>`; })() : ''}</div>`; })()}
     <div class="tb"><button data-sptab="ty" class="${SPS.tab === 'ty' ? 'on' : ''}">Typy spojov</button><button data-sptab="pr" class="${SPS.tab === 'pr' ? 'on' : ''}">Prostriedky</button></div>
     ${SPS.P || SPS.T ? `<div class="hint">${SPS.P ? 'Ukáž na plochu prvku – prichytí sa na stred, uzol, os pomúrnice, konce. Klik = položiť.' : 'Ukáž na prvok – ukáže sa spoj na najbližšom mieste. Klik = položiť, Shift = všetky rovnaké.'} Esc = koniec.</div>` : ''}
     ${SPS.msg ? `<div class="hint err">${esc(SPS.msg)}</div>` : ''}${selH}
@@ -260,6 +285,12 @@ export function spPalette(box, layer, redraw, ctx = {}) {
   box.appendChild(el); el.addEventListener('pointerdown', ev => ev.stopPropagation()); el.addEventListener('keydown', ev => ev.stopPropagation());
   const q = s => el.querySelector(s), done = () => { spSave(); layer.rebuild(); redraw(); };
   q('[data-sp="off"]').onclick = () => { SPS.on = false; layer.setTool(null); redraw(); };
+  q('[data-sp="auto"]').onclick = () => { SPS.auto = !SPS.auto; redraw(); };
+  const un = q('[data-sp="undo"]'), re = q('[data-sp="redo"]'); un.onclick = () => { if (spUndo()) { layer.rebuild(); redraw(); } }; re.onclick = () => { if (spRedo()) { layer.rebuild(); redraw(); } };
+  if (SPS.auto) { q('[data-sp="autox"]').onclick = () => { SPS.auto = false; redraw(); };
+    q('[data-sp="autogo"]').onclick = () => { const rules = {}; el.querySelectorAll('[data-rule]').forEach(x => { rules[x.dataset.rule] = x.value; }); const mode = (el.querySelector('input[name="am"]:checked') || {}).value || 'empty';
+      saveRules(Object.assign(getRules(), rules)); const r = autoApply(layer, rules, mode); SPS.auto = false; SPS.msg = ''; layer.rebuild(); redraw();
+      try { window.dispatchEvent(new CustomEvent('lnsvz-status', {detail: {t: `Navrhnuté: ${r.add} nových spojov${r.rep ? ', ' + r.rep + ' nahradených' : ''}`}})); } catch (e) { /* nič */ } }; }
   q('[data-sp="xray"]').onchange = e => { SPS.xray = e.target.checked; ctx.xray && ctx.xray(SPS.xray); };
   el.querySelectorAll('[data-sptab]').forEach(b => b.onclick = () => { SPS.tab = b.dataset.sptab; SPS.flt = ''; redraw(); });
   el.querySelectorAll('[data-spp]').forEach(b => b.onclick = () => { layer.setTool('P', SPS.P === b.dataset.spp ? null : b.dataset.spp); redraw(); });

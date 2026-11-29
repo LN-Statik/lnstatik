@@ -17,6 +17,7 @@ import {BR_KINDS, braceKind, braceAxes} from './zavetrenie.js';
 import {SPS, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView} from './spui.js';
 import {lib as pdfLib} from '../podklady/pdfimport.js';
 import {call} from '../tectum/api.js';
+import {printSheets, dxf as dxfOut} from './vykres.js';
 import {SNAP_V, fpOf, fpSame, summary, diff, pack, unpack} from './kopia.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -336,9 +337,11 @@ function trussView(box) {
   const pl = {}; T.plates.forEach(p => { const k = p.gauge + ' ' + p.type + ' (' + fm(p.w) + '×' + fm(p.l) + ')'; pl[k] = (pl[k] || 0) + 2; });
   const src = T.MX ? 'mená prútov z MXF' : M.some(x => x.byPdf) ? 'mená prútov podľa pořezovej schémy' : 'mená prútov odhadom (bez MXF a výrobného výkresu)';
   box.innerHTML = `<div class="vzk-tr"><div class="vzk-trd"><svg class="vzk-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">${out.join('')}</svg>
-      <div class="vzk-hint">${esc(T.mark)} · ${T.count} ks · dĺžka ${fm(x1 - x0)} · výška ${fm(y1 - y0)} mm · ${esc(src)} · úkos = šrafovaný koniec (rez šikmo cez hrúbku prúta)${SC.length ? ' · <b style="color:' + ORANGE + '">rez na stavbe</b> = prút ide z výroby v celku, oranžová oblasť sa vyreže až na stavbe (' + SC.map(c => fm(c.x1 - c.x0) + ' mm od ' + fm(c.x0)).join(', ') + ')' : ''}</div></div>
+      <div class="vzk-vv"><button data-vv="one">Výrobný výkres ${esc(T.mark)}</button><button data-vv="all">Všetky typy + rezací zoznam</button><button data-vv="dxf">DXF</button></div><div class="vzk-hint">${esc(T.mark)} · ${T.count} ks · dĺžka ${fm(x1 - x0)} · výška ${fm(y1 - y0)} mm · ${esc(src)} · úkos = šrafovaný koniec (rez šikmo cez hrúbku prúta)${SC.length ? ' · <b style="color:' + ORANGE + '">rez na stavbe</b> = prút ide z výroby v celku, oranžová oblasť sa vyreže až na stavbe (' + SC.map(c => fm(c.x1 - c.x0) + ' mm od ' + fm(c.x0)).join(', ') + ')' : ''}</div></div>
     <div class="vzk-trt"><table class="vzk-tab"><thead><tr><th>Prút</th><th>Druh</th><th>Prierez</th><th class="r">ks/väz.</th><th class="r">Celková</th><th class="r">Stredová</th><th>Uhly rezov</th><th>Úkos</th><th class="r">Výrobný výkres</th><th></th></tr></thead><tbody>${rows}</tbody></table>
       <table class="vzk-tab"><thead><tr><th>Styčníkové dosky (obojstranne)</th><th class="r">ks/väz.</th></tr></thead><tbody>${Object.entries(pl).map(([k, n]) => `<tr><td>${esc(k)}</td><td class="r">${n}</td></tr>`).join('') || '<tr><td colspan="2">–</td></tr>'}</tbody></table></div></div>`;
+  const info = () => ({zk: VZ.zk, title: [R.meta.TextValue0, R.meta.TextValue1].filter(Boolean).join(' · '), date: new Date().toLocaleDateString('sk-SK'), by: (() => { try { const m = parent && parent.AUTH && parent.AUTH.me; return m ? (m.name || m.login || '') : ''; } catch (e) { return ''; } })()});
+  box.querySelectorAll('[data-vv]').forEach(b => b.onclick = () => { const k = b.dataset.vv; if (k === 'dxf') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([dxfOut(R)], {type: 'application/dxf'})); a.download = VZ.zk + '_vazniky.dxf'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return; } printSheets(R, k === 'one' ? [T.mark] : null, info()); });
   panZoom(box.querySelector('svg'), vb);
 }
 
