@@ -147,18 +147,25 @@ function tico(i,fem){const P=(d,o)=>`<path d="${d}"${o||''}/>`;let g='';const kn
 
 // tituly z Rebríčka pre všetkých
 const XPR=[['Návrh je hotový',25],['Odsúhlasenie je hotové',25],['prevzal',6],['Cenová ponuka založená',10],['odoslaná klientovi',10],['Klient ponuku prijal',30],['Fáza:',3],['uzamknuté',5]];let XPC=null,XPK='';
-function xpAll(){const IT=Object.values(S.items||{});const key=IT.length+':'+IT.reduce((a,p)=>a+((p&&p.log)||[]).length,0);if(XPC&&XPK===key)return XPC;const PL=window.PEOPLE||{},byN={};Object.values(PL).forEach(p=>{if(p.name)byN[p.name]=p.login});const X={};
-  const who=l=>PL[l.by]?l.by:byN[l.by]||byN[l.byn]||'';IT.forEach(p=>{if(!p||p.kind==='newsc'||p.kind==='news'||!Array.isArray(p.log))return;p.log.forEach(l=>{const w=who(l);if(!w)return;const t=String(l.t||'');const r=XPR.find(([k])=>t.includes(k));X[w]=(X[w]||0)+(r?r[1]:1)})});
-  IT.forEach(p=>{if(p&&p.kind==='newsc'&&p.by)X[p.by]=(X[p.by]||0)+2;if(p&&p.kind==='news'&&p.by)X[p.by]=(X[p.by]||0)+5});XPC=X;XPK=key;return X}
+const REQY={9:.5,11:1,14:2,16:3,19:5,22:7,25:10,27:12,29:15};
+const yrs=y=>y<1?Math.round(y*12)+' mesiacov':y===1?'1 rok':y<5?y+' roky':y+' rokov';
+function xpAll(){const IT=Object.values(S.items||{});const key=IT.length+':'+IT.reduce((a,p)=>a+((p&&p.log)||[]).length,0)+':'+Object.keys(window.PEOPLE||{}).length;if(XPC&&XPK===key)return XPC;const PL=window.PEOPLE||{},byN={};Object.values(PL).forEach(p=>{if(p.name)byN[p.name]=p.login});const X={};
+  const add=(w,d,v)=>{if(!w)return;const k=String(d||'').slice(0,10);(X[w]=X[w]||{})[k]=(X[w][k]||0)+v};const who=l=>PL[l.by]?l.by:byN[l.by]||byN[l.byn]||'';
+  IT.forEach(p=>{if(!p||p.kind==='newsc'||p.kind==='news'||!Array.isArray(p.log))return;p.log.forEach(l=>{const t=String(l.t||'');const r=XPR.find(([k])=>t.includes(k));add(who(l),l.d,r?r[1]:1)})});
+  IT.forEach(p=>{if(p&&p.kind==='newsc')add(p.by,p.at,2);if(p&&p.kind==='news')add(p.by,p.at,5)});XPC=X;XPK=key;return X}
 const femOf=login=>{const p=(window.PEOPLE||{})[login]||{};if(p.sex)return p.sex==='f';const n=String(p.name||'').trim().split(/\s+/),fn=(n[0]||'').toLowerCase(),ln=(n[n.length-1]||'').toLowerCase();return /ová$|ská$|cká$|ná$|á$/.test(ln)||/^(emese|erzsébet|ildikó|kinga|zsófia|noémi|enikő|réka|edit|ingrid|miriam|dagmar|ester|nikol|beáta)$/.test(fn)||(/a$/.test(fn)&&!/^(nikola|luca|sasha)$/.test(fn))};
 window.LNFEM=femOf;window.LNTICO=tico;
-function titleOf(login){const xp=xpAll()[login]||0;const i=LV.reduce((a,x,k)=>xp>=x[0]?k:a,0);return {i,n:LV[i][1],xp}}
+const sinceOf=login=>{const p=(window.PEOPLE||{})[login]||{};return String(p.since||p.created_at||'').slice(0,10)};
+const unlockOf=(login,i)=>{const y=REQY[i];if(!y)return '';const s0=sinceOf(login);if(!s0)return '';const d=new Date(s0+'T12:00');d.setMonth(d.getMonth()+Math.round(y*12));return d.toISOString().slice(0,10)};
+function titleOf(login){const D=xpAll()[login]||{};const td=new Date().toISOString().slice(0,10);const U=Object.keys(REQY).map(Number).map(i=>[i,unlockOf(login,i)]);let eff=0,raw=0;
+  Object.keys(D).sort().forEach(d=>{const v=D[d];raw+=v;eff+=v;U.forEach(([i,u])=>{if(u&&d<u)eff=Math.min(eff,LV[i][0]-1)})});U.forEach(([i,u])=>{if(u&&td<u)eff=Math.min(eff,LV[i][0]-1)});
+  const i=LV.reduce((a,x,k)=>eff>=x[0]?k:a,0);const lock=U.find(([k,u])=>u&&td<u&&k===i+1&&raw>=LV[k][0]-1)||null;return {i,n:LV[i][1],xp:eff,raw,lock:lock?{i:lock[0],at:lock[1]}:null}}
 window.LNTITLE=titleOf;
 const ttag=(login,cls)=>{const t=titleOf(login);return `<i class="tt2 t${tierOf(t.i)}${cls?' '+cls:''}" title="${t.xp} bodov · úroveň ${t.i+1} z ${LV.length}">${tico(t.i,femOf(login))}<em>${t.i+1}</em>${t.n}</i>`};
 function rebr(D){const m=me()||{},mine=l=>l&&(l.by===m.login||(m.name&&(l.by===m.name||l.byn===m.name)));const R=[['Návrh je hotový',25,'navrh'],['Odsúhlasenie je hotové',25,'ods'],['prevzal',6,'take'],['Cenová ponuka založená',10,'cp'],['odoslaná klientovi',10,'sent'],['Klient ponuku prijal',30,'win'],['Fáza:',3,'faza'],['uzamknuté',5,'lock']];
   const ds=k=>`${k.getFullYear()}-${String(k.getMonth()+1).padStart(2,'0')}-${String(k.getDate()).padStart(2,'0')}`;
   const C={},DAY={},DXP={};let xp=0;D.feed.forEach(({l,d})=>{if(!mine(l))return;const dk=String(d).slice(0,10);DAY[dk]=(DAY[dk]||0)+1;const t=String(l.t||'');const r=R.find(([k])=>t.includes(k));const v=r?r[1]:1;xp+=v;DXP[dk]=(DXP[dk]||0)+v;const k=r?r[2]:'ine';C[k]=(C[k]||0)+1});
-  const cm=list('newsc').filter(c=>c.by===m.login).length,nw=list('news').filter(n=>n.by===m.login).length;xp+=cm*2+nw*5;xp=Math.max(xp,xpAll()[m.login]||0);
+  const cm=list('newsc').filter(c=>c.by===m.login).length,nw=list('news').filter(n=>n.by===m.login).length;xp+=cm*2+nw*5;const TT=titleOf(m.login);xp=TT.xp;
   let st=0;for(let i=0;i<400;i++){const ks=ds(new Date(Date.now()-i*864e5));if(DAY[ks])st++;else if(i>0)break}
   const li=LV.reduce((a,x,i)=>xp>=x[0]?i:a,0),cur=LV[li],nx=LV[li+1],pc=nx?Math.round((xp-cur[0])/(nx[0]-cur[0])*100):100;
   // týždeň (po–ne)
@@ -187,7 +194,7 @@ function rebr(D){const m=me()||{},mine=l=>l&&(l.by===m.login||(m.name&&(l.by===m
   // nová úroveň od poslednej návštevy
   let up=false;try{const k='lns_lv_'+(m.login||''),o=+localStorage.getItem(k);if(localStorage.getItem(k)!==null&&li>o)up=true;localStorage.setItem(k,li)}catch(e){}
   return `<div class="rb2">${up?`<div class="rbup"><span>🎉</span><b>Nová úroveň: ${cur[1]}</b><small>krov dostal ďalší prvok</small>${Array.from({length:14},(_,i)=>`<i style="--x:${(i*37)%100}%;--d:${(i%5)*.15}s"></i>`).join('')}</div>`:''}
-   <div class="rbx"><div class="rbtw">${truss}<div class="rbtl"><small>Úroveň ${li+1} z ${LV.length}</small><b>${tico(li,femOf(m.login))}${cur[1]}</b><span>${nx?`ďalej: ${nx[1]} · chýba ${nx[0]-xp} b`:'krov je hotový – najvyššia úroveň'}</span></div></div><div class="rbgw">${ring}<small>${pc} % do ďalšej úrovne</small></div></div>
+   <div class="rbx"><div class="rbtw">${truss}<div class="rbtl"><small>Úroveň ${li+1} z ${LV.length}</small><b>${tico(li,femOf(m.login))}${cur[1]}</b><span>${TT.lock?`🔒 ${nx[1]} sa odomkne ${fd(TT.lock.at)} – po ${yrs(REQY[TT.lock.i])} vo firme`:nx?`ďalej: ${nx[1]} · chýba ${nx[0]-xp} b${REQY[li+1]?` · treba ${yrs(REQY[li+1])} vo firme`:''}`:'krov je hotový – najvyššia úroveň'}</span></div></div><div class="rbgw">${ring}<small>${pc} % do ďalšej úrovne</small></div></div>
    <div class="rbc"><div><small>Séria</small><b>${st} ${st===1?'deň':st>1&&st<5?'dni':'dní'}</b><div class="rbd">${Array.from({length:7},(_,i)=>{const k=new Date(Date.now()-(6-i)*864e5);return `<i class="${DAY[ds(k)]?'on':''}"></i>`}).join('')}</div></div>
     <div><small>Týždenný cieľ</small><b>${wxp} / ${goal} b</b><div class="rbq"><i style="width:${wp}%"></i></div></div>
     <div><small>Najbližší odznak</small>${nxA?`<b>${nxA[0]}</b><span>${nxA[1]} · ${Math.min(nxA[3],nxA[4])}/${nxA[4]}</span>`:'<b>Všetky získané</b>'}</div></div>
@@ -197,8 +204,8 @@ function rebr(D){const m=me()||{},mine=l=>l&&(l.by===m.login||(m.name&&(l.by===m
    <div class="rbh2"><small>Aktivita za posledný rok</small><div class="rbhm">${hm}</div></div>
    <div class="rba2">${A.map(([n,h,ic,v,t])=>{const ok=v>=t;return `<div class="${ok?'ok':''}"><svg viewBox="0 0 24 24">${ICO[ic]}</svg><b>${n}</b><small>${ok?'získané':`${Math.min(v,t)}/${t} · ${h}`}</small>${ok?'':`<i style="width:${Math.round(Math.min(v,t)/t*100)}%"></i>`}</div>`}).join('')}</div>
    <div class="rbl2"><div class="rbl2h"><small>Cesta k legende</small><span>${li+1} / ${LV.length}</span></div>${(()=>{let c=0;const RD={};Object.keys(DXP).sort().forEach(k=>{c+=DXP[k];LV.forEach((x,i)=>{if(!RD[i]&&c>=x[0])RD[i]=k})});return LV.map((x,i)=>{const st=i<li?'ok':i===li?'on':i===li+1?'nx':'';const t=tierOf(i);const need=x[0];const got=i<=li;const pr=i===li+1?Math.round((xp-cur[0])/(x[0]-cur[0])*100):0;
-     return `<details class="rbl2r ${st} t${t}"${i===li?' open':''}><summary><i class="rbl2n"></i><em>${i+1}</em><b>${tico(i,femOf(m.login))}${x[1]}</b><span class="rbl2s">${got?(i===0?'štart':RD[i]?'dosiahnuté '+fd(RD[i]):'dosiahnuté'):i===li+1?`<u><s style="width:${pr}%"></s></u>chýba ${need-xp} b`:`${need.toLocaleString('sk')} b`}</span></summary>
-      <div class="rbl2d"><p>${x[2]}</p>${i?`<ul><li><b>${need.toLocaleString('sk')}</b> bodov spolu</li><li>≈ <b>${Math.ceil(need/25)}</b> hotových návrhov alebo odsúhlasení</li><li>alebo ≈ <b>${Math.ceil(need/30)}</b> prijatých ponúk</li><li>alebo ≈ <b>${Math.ceil(need/10)}</b> nových a odoslaných ponúk</li></ul>`:'<ul><li>Stačí sa prihlásiť a začať.</li></ul>'}</div></details>`}).join('')})()}</div>
+     return `<details class="rbl2r ${st} t${t}"${i===li?' open':''}><summary><i class="rbl2n"></i><em>${i+1}</em><b>${tico(i,femOf(m.login))}${x[1]}${REQY[i]?`<small class="rbly${i>li&&unlockOf(m.login,i)>new Date().toISOString().slice(0,10)?' lk':''}">${i>li&&unlockOf(m.login,i)>new Date().toISOString().slice(0,10)?'🔒 ':''}${yrs(REQY[i])} vo firme</small>`:''}</b><span class="rbl2s">${got?(i===0?'štart':RD[i]?'dosiahnuté '+fd(RD[i]):'dosiahnuté'):i===li+1?`<u><s style="width:${pr}%"></s></u>chýba ${need-xp} b`:`${need.toLocaleString('sk')} b`}</span></summary>
+      <div class="rbl2d"><p>${x[2]}</p>${i?`<ul><li><b>${need.toLocaleString('sk')}</b> bodov spolu</li><li>≈ <b>${Math.ceil(need/25)}</b> hotových návrhov alebo odsúhlasení</li><li>alebo ≈ <b>${Math.ceil(need/30)}</b> prijatých ponúk</li><li>alebo ≈ <b>${Math.ceil(need/10)}</b> nových a odoslaných ponúk</li>${REQY[i]?`<li>a zároveň aspoň <b>${yrs(REQY[i])}</b> vo firme${unlockOf(m.login,i)?` (u teba od ${fd(unlockOf(m.login,i))})`:''} – body sa do tejto úrovne rátajú až odvtedy</li>`:''}</ul>`:'<ul><li>Stačí sa prihlásiť a začať.</li></ul>'}</div></details>`}).join('')})()}</div>
    <details class="rbn2"><summary>Ako sa získavajú body</summary><p>Prijatá ponuka 30 · hotový návrh alebo odsúhlasenie 25 · nová ponuka a odoslanie 10 · prevzatá úloha 6 · uzamknuté údaje 5 · oznam 5 · zmena fázy 3 · komentár 2 · ostatné kroky 1. Každá úroveň pridá na krov ďalší prvok.</p></details></div>`}
 window.vHome=function(){if(!U())return '<p class="dim">Načítavam…</p>';const D=data();
   if(srv())return tabbed(D);
@@ -480,6 +487,7 @@ html:not(.dark) .home .pbl{background:#fff!important;box-shadow:0 0 0 1px #e3e5e
 .rbl2d{padding:2px 18px 12px 78px}.rbl2d p{margin:0 0 6px;font-size:12.5px;color:#a4a6aa;font-style:italic}.rbl2d ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px}.rbl2d li{font-size:12px;color:#76797e}.rbl2d li b{color:#d6d7d9;font-weight:600}@media(max-width:760px){.rbl2d{padding-left:56px}.rbl2s u{width:40px}}
 .tt2{font-style:normal;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:500;color:#76797e;white-space:nowrap;line-height:14px}.tt2 .tico{width:13px;height:13px;flex:none}.tt2 em{font-style:normal;font-size:9.5px;color:inherit;opacity:.7;font-variant-numeric:tabular-nums}.tt2.pre{display:flex;margin-bottom:1px}.tt2.big{font-size:12px;gap:6px}.tt2.big .tico{width:18px;height:18px}.tt2.t2,.tt2.t3{color:#a4a6aa}.tt2.t4,.tt2.t5{color:#c9a273}.tt2.t6,.tt2.t7{color:#e0a867}.tt2.t8{color:#f3d39a}.tico{display:inline-block;vertical-align:-3px}.rbl2r b .tico{width:20px;height:20px;margin-right:8px;vertical-align:-5px}.rbl2r.on b .tico{width:24px;height:24px}.rbtl b .tico{width:30px;height:30px;margin-right:8px;vertical-align:-4px;color:#e0a867}.nwtsl small .tico{width:11px;height:11px;margin-right:2px}.nwtm .tt2.pre{margin-bottom:0}
 .rbl2r.t8 b .tico{color:#e0a867}
+.rbly{font-size:10.5px;font-weight:500;color:#55575c;margin-left:10px;-webkit-text-fill-color:#55575c}.rbly.lk{color:#8e5a66;-webkit-text-fill-color:#8e5a66}
 `;
 document.head.appendChild(css);
 })();
