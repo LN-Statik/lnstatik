@@ -590,7 +590,7 @@ function secEvents(p,pp,k){const E=[],L=p.log||[];
   if(k==='r'){L.filter(l=>l.k==='stav'&&!/Údaje pre návrh|Zmena údajov|^Nacenenie/.test(l.t||'')).forEach(l=>E.push({d:l.d,t:l.t,by:l.by,c:'wfe'}));((pp.q||{}).docs||[]).forEach(x=>E.push({d:x.at,t:'Vytvorený dokument '+(x.no||''),c:'ok'}));if((pp.q||{}).sent)E.push({d:pp.q.sent.at,t:'Ponuka odoslaná klientovi',c:'ok'})}
   return E.map(e=>({...e,d:String(e.d||'').replace(' ','T')})).sort((a,b)=>a.d<b.d?1:-1)}
 const SEEN=()=>{try{return JSON.parse(localStorage.getItem('lns_seen')||'{}')}catch(e){return {}}};
-function seen(id,vi,k){const S2=SEEN();S2[id+'|'+vi+'|'+k]=new Date().toISOString().slice(0,16);try{localStorage.setItem('lns_seen',JSON.stringify(S2))}catch(e){}}
+function seen(id,vi,k){const S2=SEEN();const D=new Date();S2[id+'|'+vi+'|'+k]=new Date(D-D.getTimezoneOffset()*6e4).toISOString().slice(0,16);try{localStorage.setItem('lns_seen',JSON.stringify(S2))}catch(e){}}
 function unread(p,pp,id,vi,k){const E=secEvents(p,pp,k);if(!E.length)return false;const me=meN(),last=E.find(e=>e.by!==me)||null;if(!last)return false;const t=SEEN()[id+'|'+vi+'|'+k];return !t||last.d.slice(0,16)>t}
 function secTl(id,p,pp,k,vi){const E=secEvents(p,pp,k),op=!!(S.cpTlo||{})[id+k];if(!E.length)return `<div class="c8zl0">Časová os zmien – zatiaľ bez zmien</div>`;
   const t=SEEN()[id+'|'+vi+'|'+k],me=meN(),isNew=e=>e.by!==me&&(!t||e.d.slice(0,16)>t),nN=E.filter(isNew).length,show=op?E.length:Math.max(3,nN),V=E.slice(0,show),rest=E.length-V.length;
