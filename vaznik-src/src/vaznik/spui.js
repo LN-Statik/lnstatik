@@ -16,6 +16,7 @@ import {pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_
 import {solidGeo} from '../apps/vazniky/layer3d.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
 import {braceKind, braceAxes} from './zavetrenie.js';
+import {edit3d, rowsOf, rowCount, RODS} from './spedit3d.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fm = (v, d = 0) => v == null || !isFinite(v) ? '–' : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('sk-SK', {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -86,7 +87,7 @@ export function pieceLocal(F, s) {
 }
 // kus → svet (mm): P, D, R
 function pieceWorld(R, s) { const F = elFrame(R, s.el); if (!F) return null; const q = pieceLocal(F, s); return {P: F.w(q.p), D: norm(F.wd(q.d)), R: norm(F.wd(q.r)), F, q}; }
-function pieceGeos(R, s, L) { const pr = L.pr[s.pr], w = pr && pieceWorld(R, s); if (!w) return null; return placeShape(pieceShape(pr, s, L), w.P, w.D, w.R); }
+function pieceGeos(R, s, L, hi) { const pr = L.pr[s.pr], w = pr && pieceWorld(R, s); if (!w) return null; return placeShape(pieceShape(pr, hi ? Object.assign({}, s, {hi: 1}) : s, L), w.P, w.D, w.R); }
 
 // ------------------------------------------------------------------ NÁHĽAD TYPU (obrázok detailu do palety): vzorové prvky podľa druhu miesta + kusy typu
 const THC = new Map(); let THR = null;
@@ -106,7 +107,7 @@ export function thumbOf(ty, L) {
     const {c, W} = sampleOf(ty.kd), wm = new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.8, transparent: true, opacity: 0.55, depthWrite: false}), em = new THREE.LineBasicMaterial({color: 0x6B5A3A, transparent: true, opacity: 0.55});
     W.forEach(b => { const g = new THREE.BoxGeometry((b[1] - b[0]) / 1000, (b[3] - b[2]) / 1000, (b[5] - b[4]) / 1000); g.translate((b[0] + b[1]) / 2000, (b[2] + b[3]) / 2000, (b[4] + b[5]) / 2000);
       if (c.kd === 'zv' && b === W[1]) { g.rotateY(-0.5); } const me = new THREE.Mesh(g, wm); me.renderOrder = 2; sc.add(me); sc.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), em)); });
-    const mats = {}; typeShapes(ty, c, L).forEach(o => { const m = mats[o.m] || (mats[o.m] = (MAT[o.m] || MAT.zinc)()); const me = new THREE.Mesh(o.g, m); me.renderOrder = 1; sc.add(me); });
+    const mats = {}; typeShapes(ty, c, L, true).forEach(o => { const m = mats[o.m] || (mats[o.m] = (MAT[o.m] || MAT.zinc)()); const me = new THREE.Mesh(o.g, m); me.renderOrder = 1; sc.add(me); });
     const cam = new THREE.PerspectiveCamera(30, 150 / 104, 0.01, 20); cam.up.set(0, 0, 1); cam.position.set(c.kd === 'vv' ? -0.42 : -0.33, -0.52, 0.34); cam.lookAt(c.kd === 'vv' ? -0.06 : 0, 0, 0.035);
     THR.setClearColor(0x000000, 0); THR.render(sc, cam); const url = THR.domElement.toDataURL('image/png');
     sc.traverse(o => { if (o.geometry) o.geometry.dispose(); }); Object.values(mats).forEach(m => m.dispose()); wm.dispose(); em.dispose();
@@ -121,7 +122,7 @@ export function spLayer3d(ctx) {
   const grp = new THREE.Group(); G.add(grp); const ghost = new THREE.Group(); G.add(ghost); const hov = new THREE.Group(); G.add(hov);
   let pickSp = [];
   // plochy na kladenie: prúty väzníkov (každý zvlášť), pomúrnice, zavetrenie – neviditeľné telesá s presnými stenami
-  const pickEl = [], pm = new THREE.MeshBasicMaterial({visible: false}), W = (S, v) => { const w = toWorld(S, v); return [w[0] / 1000, w[1] / 1000, w[2] / 1000]; };
+  const pickEl = [], pm = new THREE.MeshBasicMaterial({visible: false, side: THREE.DoubleSide}), W = (S, v) => { const w = toWorld(S, v); return [w[0] / 1000, w[1] / 1000, w[2] / 1000]; };
   R.sol.forEach((S, k) => S.members.forEach((m, mi) => { const g = solidGeo(m, S, W, 0), me = new THREE.Mesh(g, pm); me.userData.el = {t: 'm', k, mi}; pickEl.push(me); }));
   const boxMesh = (F, el) => { const g = new THREE.BoxGeometry((F.B[0][1] - F.B[0][0]) / 1000, (F.B[1][1] - F.B[1][0]) / 1000, (F.B[2][1] - F.B[2][0]) / 1000), c = F.w([(F.B[0][0] + F.B[0][1]) / 2, (F.B[1][0] + F.B[1][1]) / 2, (F.B[2][0] + F.B[2][1]) / 2]);
     const mx = new THREE.Matrix4().makeBasis(new THREE.Vector3(...F.U), new THREE.Vector3(...F.V), new THREE.Vector3(...F.N)); mx.setPosition(c[0] / 1000, c[1] / 1000, c[2] / 1000); g.applyMatrix4(mx); const me = new THREE.Mesh(g, pm); me.userData.el = el; pickEl.push(me); };
@@ -132,7 +133,7 @@ export function spLayer3d(ctx) {
   const clear = g => g.children.slice().forEach(o => { g.remove(o); if (o.isGroup) { clear(o); return; } if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   const isSel = id => SPS.sel === id || SPS.msel.includes(id);
   const addShapes = (shapes, id, sel) => { const by = {}; shapes.forEach(o => (by[sel ? 'hl' : o.m] = by[sel ? 'hl' : o.m] || []).push(o.g));
-    Object.entries(by).forEach(([m, gs]) => { const g = mergeGeometries(gs, false); gs.forEach(x => x.dispose()); if (!g) return; const me = new THREE.Mesh(g, (MAT[m] || MAT.zinc)()); me.userData.spid = id; grp.add(me); pickSp.push(me); }); };
+    Object.entries(by).forEach(([m, gs]) => { gs.forEach(x => { ['uv', 'uv1', 'uv2'].forEach(a => { if (x.attributes[a]) x.deleteAttribute(a); }); if (!x.index) x.setIndex([...Array(x.attributes.position.count).keys()]); }); const g = mergeGeometries(gs, false); gs.forEach(x => x.dispose()); if (!g) return; const me = new THREE.Mesh(g, (MAT[m] || MAT.zinc)()); me.userData.spid = id; grp.add(me); pickSp.push(me); }); };
   // spoj ako symbol (ako na montážnom pôdoryse): stále rovnako veľký na obrazovke, nad miestom spoja; skutočné kusy len pri vybratom spoji alebo s voľbou „3D detail“
   const symTex = (ty, col) => { const k = (ty ? ty.id : '?') + '|' + col + '|' + JSON.stringify(ty && ty.sym || 0); if (SYMTX.has(k)) return SYMTX.get(k);
     const cv = document.createElement('canvas'); cv.width = cv.height = 96; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; SYMTX.set(k, t);
@@ -145,8 +146,13 @@ export function spLayer3d(ctx) {
   // vybraté drevené prvky (spájajú sa) – nepriehľadné, ostatné drevo v modelári priesvitné
   const wsg = new THREE.Group(); G.add(wsg); const WOODM = () => new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
   const HLM = () => new THREE.MeshStandardMaterial({color: 0x8DB4E2, emissive: 0x0A2A5A, roughness: 0.6, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
-  function wsDraw() { clear(wsg); (SPS.wsel || []).forEach((el, i) => { const src = pickEl.find(m => JSON.stringify(m.userData.el) === JSON.stringify(el)); if (!src) return; const me = new THREE.Mesh(src.geometry.clone(), SPS.mod ? WOODM() : HLM()); me.applyMatrix4(src.matrixWorld); me.userData.wi = i; wsg.add(me);
-    if (SPS.mod) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry, 25), new THREE.LineBasicMaterial({color: i ? 0x6B4A22 : 0x1F5FA8})); e.applyMatrix4(src.matrixWorld); wsg.add(e); } }); }
+  // MODELÁR: drevo uzla ako v LNS Model – polopriehľadné drevo s hranami (spájané prvky modré hrany), kovanie cez neho vidno
+  const WOODT = () => new THREE.MeshStandardMaterial({color: 0xD9BC86, roughness: 0.8, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide});
+  function wsDraw() { clear(wsg); const W0 = SPS.wsel || [], isW = el => W0.some(e => JSON.stringify(e) === JSON.stringify(el));
+    if (SPS.mod) { const M = SPS.mod, c = new THREE.Vector3(M.P[0] / 1000, M.P[1] / 1000, M.P[2] / 1000 + 0.05), bx = new THREE.Box3(c.clone().subScalar(0.95), c.clone().addScalar(0.95)); bx.min.z = c.z - 0.85; bx.max.z = c.z + 1.3;
+      pickEl.forEach(src => { const bb = new THREE.Box3().setFromObject(src); if (!bb.intersectsBox(bx)) return; const w = isW(src.userData.el), me = new THREE.Mesh(src.geometry.clone(), WOODT()); me.applyMatrix4(src.matrixWorld); me.renderOrder = 3; me.raycast = () => {}; wsg.add(me);
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(src.geometry, 25), new THREE.LineBasicMaterial({color: w ? 0x3B8FF0 : 0x9C7A44, transparent: true, opacity: w ? 1 : 0.85})); e.applyMatrix4(src.matrixWorld); e.raycast = () => {}; wsg.add(e); }); return; }
+    W0.forEach((el, i) => { const src = pickEl.find(m => JSON.stringify(m.userData.el) === JSON.stringify(el)); if (!src) return; const me = new THREE.Mesh(src.geometry.clone(), HLM()); me.applyMatrix4(src.matrixWorld); me.userData.wi = i; me.raycast = () => {}; wsg.add(me); }); }
   const elName = el => { const F = elFrame(R, el); return F ? F.nm : '?'; };
   // stretnutie vybratých prvkov: miesto spoja (ak ho program pozná) alebo stred prieniku ich obálok
   function meetOf(els) { if (!els || els.length < 2) return null; const ks = els.filter(e => e.t === 'm').map(e => e.k), ps = els.filter(e => e.t === 'p').map(e => e.i);
@@ -158,11 +164,11 @@ export function spLayer3d(ctx) {
   function rebuild() { clear(grp); pickSp = []; wsDraw(); const Lb = L(), stack = {}, have = new Set();
     SPS.SP.list.forEach(s => { if (s.t && s.key) have.add(s.key); });
     SPS.SP.list.forEach(s => { const sel = isSel(s.id);
-      if (s.pr) { if (SPS.mod) { const w = pieceWorld(R, s); if (!w || !nearMod(w.P)) return; } const gs = pieceGeos(R, s, Lb); if (gs) addShapes(gs, s.id, sel); return; }
+      if (s.pr) { if (SPS.mod) { const w = pieceWorld(R, s); if (!w || !nearMod(w.P)) return; } const gs = rowsOf(s).flatMap(x => pieceGeos(R, x, Lb, !!SPS.mod || sel) || []); if (gs.length) addShapes(gs, s.id, sel); return; }
       const c = byKey[s.key], ty = Lb.ty[s.t]; if (!c || !ty) return; const n = stack[s.key] = (stack[s.key] || 0) + 1;
-      if (SPS.mod) { if (nearMod(c.at)) addShapes(typeShapes(ty, c, Lb), s.id, sel); return; }
-      const hid = SPS.hideG && SPS.hideG.includes(ty.g) && !sel; if (hid) return; if (SPS.real || sel) addShapes(typeShapes(ty, c, Lb), s.id, sel); if (!SPS.real) addSym(ty, c, s.id, sel, n - 1); });
-    need(); }
+      if (SPS.mod) { if (nearMod(c.at)) addShapes(typeShapes(ty, c, Lb, true), s.id, sel); return; }
+      const hid = SPS.hideG && SPS.hideG.includes(ty.g) && !sel; if (hid) return; if (SPS.real || sel) addShapes(typeShapes(ty, c, Lb, sel), s.id, sel); if (!SPS.real) addSym(ty, c, s.id, sel, n - 1); });
+    if (E) E.select(SPS.sel && !SPS.msel.length ? SPS.SP.list.find(x => x.id === SPS.sel) : null); need(); }
   // údaj pri kurzore (malé písmo)
   const tip = document.createElement('div'); tip.className = 'vzk-sptip'; tip.style.display = 'none'; dom.parentNode.appendChild(tip);
   const showTip = (ev, html) => { if (!html || !ev) { tip.style.display = 'none'; return; } const r = dom.parentNode.getBoundingClientRect(); tip.innerHTML = html; tip.style.display = ''; tip.style.left = (ev.clientX - r.left + 14) + 'px'; tip.style.top = (ev.clientY - r.top + 12) + 'px'; };
@@ -186,7 +192,7 @@ export function spLayer3d(ctx) {
     if (pr.k === 'uhol' || pr.k === 'spojka' || pr.k === 'pas' || pr.k === 'strm') { if (lp[AX[k2]] - B2[0] < B2[1] - lp[AX[k2]]) { c2 = B2[0]; rr = 1; } else { c2 = B2[1]; rr = -1; } snap.push('hrana'); }
     return {el, F, f, c1, c2, rr, k1, k2, B1, B2, snap}; }
   function tipFor(o) { const pr = L().pr[SPS.P] || {}; return `<b>${esc(pr.sk || '')}</b>${o.snap.length ? ' · <span class="sn">' + esc(o.snap.join(', ')) + '</span>' : ''}<br>${esc(o.F.nm)} · ${AXN[o.k1]} ${fm(o.c1 - o.B1[0])} / ${fm(o.B1[1] - o.c1)} · ${AXN[o.k2]} ${fm(o.c2 - o.B2[0])} / ${fm(o.B2[1] - o.c2)}`; }
-  function showGhost(o) { clear(ghost); if (!o) { need(); return; } const s = {pr: SPS.P, el: o.el, f: o.f, c1: o.c1, c2: o.c2, rr: o.rr}, gs = pieceGeos(R, s, L()); if (!gs) return;
+  function showGhost(o) { clear(ghost); if (!o || !o.s) { need(); return; } const s = o.s, gs = pieceGeos(R, s, L(), true); if (!gs) return;
     const m = new THREE.MeshStandardMaterial({color: 0xE8730C, transparent: true, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6}); gs.forEach(x => ghost.add(new THREE.Mesh(x.g, m)));
     const F = o.F, q = pieceLocal(F, s), P0 = F.w(q.p), e1 = norm(F.wd(q.e1)), e2 = norm(F.wd(q.e2)), A1 = o.B1, ln = 60;
     // tenký kríž na ploche + čiara po celej ploche v smere osi (vidno polohu voči koncom)
@@ -200,14 +206,14 @@ export function spLayer3d(ctx) {
   let cur = null;
   function move(ev) {
     if (!SPS.on) return;
-    if (SPS.P) { cur = hoverPiece(ev); showGhost(cur); showTip(ev, cur && tipFor(cur)); dom.style.cursor = cur ? 'none' : 'crosshair'; return; }
+    if (SPS.P) { cur = hoverPiece(ev); if (cur) cur.s = E.hover(cur, SPS.P, ev.altKey); else E.hover(null); showGhost(cur); showTip(ev, cur && cur.snap.length ? '<span class="sn">' + esc(cur.snap.join(', ')) + '</span>' : ''); dom.style.cursor = cur ? 'none' : 'crosshair'; return; }
     if (SPS.T) { const c = hoverType(ev); cur = c; showType(c, ev.shiftKey); showTip(ev, c ? `<b>${esc(SPS.T)}</b> · ${esc(c.kd === 'ul' ? c.tm + ' na pomúrnici' : c.kd === 'vv' ? c.tm + ' na ' + c.host : 'zavetrenie · ' + c.tm)}${ev.shiftKey ? ' · všetky rovnaké (' + C.filter(o => sameKey(o) === sameKey(c)).length + ')' : ''}` : ''); dom.style.cursor = c ? 'copy' : 'crosshair'; return; }
     showTip(ev, ''); }
-  function leave() { showTip(null, ''); clear(ghost); clear(hov); need(); }
+  function leave() { showTip(null, ''); clear(ghost); clear(hov); if (E && SPS.P) E.hover(null); need(); }
   function placeType(c, all) { const list = all ? C.filter(o => sameKey(o) === sameKey(c)) : [c];
     list.forEach(o => { if (SPS.SP.list.some(s => s.key === o.key && s.t === SPS.T)) return; SPS.SP.list.push({id: uid(), t: SPS.T, key: o.key}); }); spSave(); rebuild(); ctx.changed && ctx.changed(); }
   function click(ev, rc) {
-    if (SPS.on && SPS.P) { const o = hoverPiece(ev); if (o) { const pr = L().pr[SPS.P] || {}, s = {id: uid(), pr: SPS.P, el: o.el, f: o.f, c1: o.c1, c2: o.c2}; if (o.rr !== 1) s.rr = o.rr;
+    if (SPS.on && SPS.P) { const o = hoverPiece(ev); if (o) { const h = E.hover(o, SPS.P, ev.altKey) || {pr: SPS.P}, pr = L().pr[h.pr] || {}, s = {id: uid(), pr: h.pr, el: o.el, f: o.f, c1: o.c1, c2: o.c2}; if (o.rr !== 1) s.rr = o.rr; if (h.nd) s.nd = h.nd; if (!ev.shiftKey) { SPS.P = null; dom.style.cursor = ''; E.hover(null); clear(ghost); }
       // uhoľník oproti inému uhoľníku na tom istom mieste a tenké rezivo (klince by sa stretli) → odsadiť o 10 mm
       if (pr.k === 'uhol' || pr.k === 'spojka') { const opp = o.f[0] + (o.f[1] === '+' ? '-' : '+'), F = o.F, th = F.B[AX[o.f[0]]][1] - F.B[AX[o.f[0]]][0];
         if (th < 2 * 40 && SPS.SP.list.some(x => x.pr && JSON.stringify(x.el) === JSON.stringify(o.el) && x.f === opp && Math.abs(x.c1 - s.c1) < 12)) s.c1 += 10; }
@@ -250,15 +256,18 @@ export function spLayer3d(ctx) {
       const e = toElemPiece(P, D, Rr, extra); if (e) out.push(e); });
     if (!out.length) return 0; SPS.SP.list = SPS.SP.list.filter(x => x !== s).concat(out); SPS.sel = null; SPS.msel = out.map(x => x.id); spSave(); rebuild(); return out.length; }
   // vybraté kusy → typ spoja (poloha v ráme najbližšieho miesta spoja)
-  function asType(ids) { const Lb = L(), P = SPS.SP.list.filter(x => ids.includes(x.id) && x.pr), Wp = P.map(s => ({s, w: pieceWorld(R, s)})).filter(o => o.w); if (!Wp.length) return null;
+  function asType(ids) { const Lb = L(), P = SPS.SP.list.filter(x => ids.includes(x.id) && x.pr).flatMap(rowsOf), Wp = P.map(s => ({s, w: pieceWorld(R, s)})).filter(o => o.w); if (!Wp.length) return null;
     const cen = mul(Wp.reduce((a, o) => add(a, o.w.P), [0, 0, 0]), 1 / Wp.length); let best = null; C.forEach(c => { const d = Math.hypot(...sub(cen, c.at)); if (!best || d < best.d) best = {c, d}; }); if (!best || best.d > 900) return null;
     const c = best.c, pc = Wp.map(({s, w}) => pcFromWorld(w.P, w.D, w.R, c, Object.assign({pr: s.pr}, s.acc ? {acc: s.acc} : {}, s.kl != null ? {kl: s.kl} : {}, s.len ? {len: s.len} : {}, s.sub ? {sub: 1} : {})));
     const cnt = {}; P.forEach(s => { if (s.sub) return; cnt[s.pr] = (cnt[s.pr] || 0) + 1; (s.acc || []).forEach(a => { cnt[a.pr] = (cnt[a.pr] || 0) + (a.n || 1); }); const pr = Lb.pr[s.pr]; if (pr && (pr.k === 'uhol' || pr.k === 'spojka')) { const kl = s.kl != null ? s.kl : 4, kp = Object.values(Lb.pr).find(p => p.k === 'klin'); if (kp && kl) cnt[kp.id] = (cnt[kp.id] || 0) + kl * 2; } });
     return {c, pc, it: Object.entries(cnt).map(([pr, n]) => ({pr, n})), grp: P.find(s => s.g) && P.find(s => s.g).g}; }
   function commitType(ids, meta) { const r = asType(ids); if (!r) return null; const ty = Object.assign({id: meta.id, g: meta.g || meta.id[0] || 'I', kd: r.c.kd, sk: meta.sk || '', it: r.it, pc: r.pc}); saveType(ty);
     SPS.SP.list = SPS.SP.list.filter(x => !ids.includes(x.id)); SPS.SP.list.push({id: uid(), t: ty.id, key: r.c.key}); SPS.msel = []; SPS.sel = null; spSave(); rebuild(); return ty; }
+  const hideSp = id => { grp.children.forEach(o => { if (o.userData.spid === id) o.visible = false; }); };
+  const E = edit3d({R, G, cam, dom, ctl: ctx.ctl || {set enabled(v) {}}, pickEl, elFrame, pieceLocal, pieceGeos, snapsAlong, lib: L, need, save: () => spSave(), rebuild: () => rebuild(), changed: () => ctx.changed && ctx.changed(), hideSp, ghost, clear, elName, MAT});
+  if (ctx.onPost) ctx.onPost(() => E.post());
   rebuild();
-  return {meetOf, elName, rebuild, move, leave, click, key, explode, asType, commitType, setTool: (k, v) => { SPS.P = k === 'P' ? v : null; SPS.T = k === 'T' ? v : null; SPS.sel = null; SPS.msel = []; leave(); dom.style.cursor = v ? 'crosshair' : ''; rebuild(); }, C, byKey, R, dispose: () => tip.remove()};
+  return {openMod: M => ctx.openMod && ctx.openMod(M), closeMod: () => ctx.closeMod && ctx.closeMod(), meetOf, elName, rebuild, move, leave, click, key, explode, asType, commitType, setTool: (k, v) => { SPS.P = k === 'P' ? v : null; SPS.T = k === 'T' ? v : null; SPS.sel = null; SPS.msel = []; leave(); dom.style.cursor = v ? 'crosshair' : ''; rebuild(); }, C, byKey, R, E, dispose: () => { tip.remove(); E.dispose(); }};
 }
 
 // ------------------------------------------------------------------ PALETA (vpravo v 3D, len keď sú Spoje zapnuté)
@@ -289,9 +298,13 @@ export function spPalette(box, layer, redraw, ctx = {}) {
   else if (sel && sel.pr) { const F = elFrame(layer.R, sel.el), pr = Lb.pr[sel.pr] || {}; if (F) { const [k1, k2] = FACE_AX[sel.f[0]], B1 = F.B[AX[k1]], B2 = F.B[AX[k2]], th = F.B[AX[sel.f[0]]][1] - F.B[AX[sel.f[0]]][0];
     const fld = (k, lab, v) => `<label>${lab}<input data-spf="${k}" value="${fm(v, Math.abs(v % 1) > 0.05 ? 1 : 0)}"></label>`;
     const accOpt = (v) => Object.values(Lb.pr).filter(p => p.k === 'pod' || p.k === 'mat' || p.k === 'plat').filter(p => p.k === 'plat' || !pr.d || p.d === pr.d || p.id === v).map(p => `<option value="${esc(p.id)}"${p.id === v ? ' selected' : ''}>${esc(p.sk)}</option>`).join('');
-    const pen = ROD_KINDS.has(pr.k) && pr.l ? `<div class="nn">dĺžka ${pr.l} mm · v dreve ${fm(Math.min(pr.l, th) - (sel.e || 0) > 0 ? pr.l - (sel.e || 0) : 0)} mm · hrúbka prvku ${fm(th)} mm${pr.l > th ? ' (prechádza do ďalšieho prvku ' + fm(pr.l - th) + ' mm)' : ''}</div>` : '';
-    selH = `<div class="selp"><div class="tt"><b>${esc(pr.sk || sel.pr)}</b><span>${esc(F.nm)}${sel.g ? ' · z typu ' + esc(sel.g.t) : ''}</span></div>
+    const pen = ROD_KINDS.has(pr.k) && pr.l ? (() => { const q = pieceLocal(F, sel), P0 = F.w(q.p), D = norm(F.wd(q.d)), W = layer.E.woodAlong(P0, D, sel.el); if (!W) return '';
+      const ln = pr.k === 'tyc' ? Math.min(pr.l, 400) : pr.l, inOwn = Math.min(ln, W.th), rest = ln - W.th - (W.nx ? W.nx.gap : 0), inNx = W.nx ? Math.max(0, Math.min(rest, W.nx.to)) : 0, out = W.nx ? rest - W.nx.to : rest;
+      const ok = !W.nx ? (pr.k === 'kotva' || pr.k === 'tyc' ? 1 : out <= 0) : pr.k === 'skr' ? out > 0 : out <= 0 && inNx >= Math.min(W.nx.to, 4 * (pr.d || 6));
+      return `<div class="nn${ok ? '' : ' warn'}">dĺžka ${ln} mm · ${esc(F.nm.split(' · ').pop())} ${fm(inOwn)} mm${W.nx ? ` · ${esc(layer.elName(W.nx.el))} ${fm(inNx)} z ${fm(W.nx.to)} mm` : ''}${out > 0.5 ? ` · <b>vyčnieva ${fm(out)} mm</b>` : W.nx && rest < W.nx.to ? ` · ostáva ${fm(W.nx.to - rest)} mm` : ''}</div>`; })() : '';
+    selH = `<div class="selp"><div class="tt"><b>${esc(pr.sk || sel.pr)}</b><span>${esc(F.nm)}${sel.nd ? ' → ' + esc(layer.elName(sel.nd)) : ''}${sel.g ? ' · z typu ' + esc(sel.g.t) : ''}${rowCount(sel) > 1 ? ' · ' + rowCount(sel) + ' ks' : ''}</span></div>
       <div class="g2">${fld('o1', AXN[k1] + ' od začiatku', sel.c1 - B1[0])}${fld('k1', 'od konca', B1[1] - sel.c1)}${fld('o2', AXN[k2] + ' od hrany', sel.c2 - B2[0])}${fld('k2', 'od druhej hrany', B2[1] - sel.c2)}
+      ${fld('rn1', 'rad pozdĺž ks', (sel.rn || [1])[0] || 1)}${fld('rs1', 'rozteč pozdĺž', (sel.rs || [40, 30])[0])}${fld('rn2', 'rad naprieč ks', (sel.rn || [1, 1])[1] || 1)}${fld('rs2', 'rozteč naprieč', (sel.rs || [40, 30])[1])}
       ${fld('a1', 'sklon pozdĺž °', sel.a1 || 0)}${fld('a2', 'sklon naprieč °', sel.a2 || 0)}${fld('rot', 'natočenie °', sel.rot || 0)}${fld('e', 'zapustenie mm', sel.e || 0)}</div>${pen}
       ${['kotva', 'tyc', 'skr', 'hmoz', 'tht'].includes(pr.k) ? `<div class="acc"><div class="ah">Doplnky <button data-acc="add">＋ doplnok</button></div>${(sel.acc || []).map((a, i) => `<div class="ar"><select data-acci="${i}" data-k="pr">${accOpt(a.pr)}</select><input data-acci="${i}" data-k="n" value="${a.n || 1}" size="2">×<button data-accdel="${i}">✕</button></div>`).join('') || '<div class="nn">podložka, matica, oceľová platňa – pri hlave</div>'}</div>` : ''}
       ${pr.k === 'uhol' || pr.k === 'spojka' ? `<div class="g2">${fld('kl', 'klince na rameno', sel.kl != null ? sel.kl : 4)}</div>` : ''}
@@ -331,7 +344,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
   const q = s => el.querySelector(s), done = () => { spSave(); layer.rebuild(); redraw(); };
   q('[data-sp="off"]').onclick = () => { SPS.on = false; layer.setTool(null); redraw(); };
   el.querySelectorAll('[data-hg]').forEach(b => b.onclick = () => { const H = SPS.hideG = SPS.hideG || [], g = b.dataset.hg, i = H.indexOf(g); if (i >= 0) H.splice(i, 1); else H.push(g); layer.rebuild(); redraw(); });
-  const mo = el.querySelector('[data-mopen]'); if (mo) mo.onclick = () => { const M = layer.meetOf(SPS.wsel); if (M && ctx.openMod) ctx.openMod(M); else { SPS.msg = 'Vybraté prvky sa nestretávajú.'; redraw(); } };
+  const mo = el.querySelector('[data-mopen]'); if (mo) mo.onclick = () => { const M = layer.meetOf(SPS.wsel); const om = ctx.openMod || layer.openMod; if (M && om) om(M); else { SPS.msg = 'Vybraté prvky sa nestretávajú.'; redraw(); } };
   const mc = el.querySelector('[data-mclr]'); if (mc) mc.onclick = () => { SPS.wsel = []; layer.rebuild(); redraw(); };
   if (SPS.mod) { const c = SPS.mod.key ? layer.byKey[SPS.mod.key] : null;
     el.querySelectorAll('[data-mty]').forEach(x => x.onchange = () => { const sp = SPS.SP.list.find(y => y.id === x.dataset.mty); if (sp) { sp.t = x.value; done(); } });
@@ -359,7 +372,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
   if (sel) { const dl = q('[data-sp="del"]'); if (dl) dl.onclick = () => { SPS.SP.list = SPS.SP.list.filter(s => s !== sel); SPS.sel = null; done(); };
     if (sel.pr) { const F = elFrame(layer.R, sel.el), [k1, k2] = FACE_AX[sel.f[0]], B1 = F.B[AX[k1]], B2 = F.B[AX[k2]], num = v => +String(v).replace(',', '.').replace(/\s/g, '');
       el.querySelectorAll('[data-spf]').forEach(inp => { inp.onkeydown = ev => { if (ev.key === 'Enter') inp.blur(); ev.stopPropagation(); }; inp.onchange = () => { const v = num(inp.value); if (!isFinite(v)) return redraw();
-        ({o1: () => { sel.c1 = B1[0] + v; }, k1: () => { sel.c1 = B1[1] - v; }, o2: () => { sel.c2 = B2[0] + v; }, k2: () => { sel.c2 = B2[1] - v; }, a1: () => { sel.a1 = v || undefined; }, a2: () => { sel.a2 = v || undefined; }, rot: () => { sel.rot = v || undefined; }, e: () => { sel.e = v || undefined; }, kl: () => { sel.kl = Math.max(0, Math.round(v)); }})[inp.dataset.spf](); done(); }; });
+        ({o1: () => { sel.c1 = B1[0] + v; }, k1: () => { sel.c1 = B1[1] - v; }, o2: () => { sel.c2 = B2[0] + v; }, k2: () => { sel.c2 = B2[1] - v; }, a1: () => { sel.a1 = v || undefined; }, a2: () => { sel.a2 = v || undefined; }, rot: () => { sel.rot = v || undefined; }, e: () => { sel.e = v || undefined; }, kl: () => { sel.kl = Math.max(0, Math.round(v)); }, rn1: () => { const r = (sel.rn || [1, 1]).slice(); r[0] = Math.max(1, Math.min(40, Math.round(v))); sel.rn = r[0] > 1 || r[1] > 1 ? r : undefined; }, rn2: () => { const r = (sel.rn || [1, 1]).slice(); r[1] = Math.max(1, Math.min(20, Math.round(v))); sel.rn = r[0] > 1 || r[1] > 1 ? r : undefined; }, rs1: () => { const r = (sel.rs || [40, 30]).slice(); r[0] = v; sel.rs = r; }, rs2: () => { const r = (sel.rs || [40, 30]).slice(); r[1] = v; sel.rs = r; }})[inp.dataset.spf](); done(); }; });
       q('[data-sp="pr"]').onchange = e => { sel.pr = e.target.value; done(); };
       q('[data-sp="dup"]').onclick = () => { const c = JSON.parse(JSON.stringify(sel)); c.id = uid(); c.c1 += 30; SPS.SP.list.push(c); SPS.sel = c.id; done(); };
       const aa = q('[data-acc="add"]'); if (aa) aa.onclick = () => { const pr = Lb.pr[sel.pr] || {}, p = Object.values(Lb.pr).find(x => x.k === 'pod' && x.d === pr.d) || Object.values(Lb.pr).find(x => x.k === 'pod'); sel.acc = (sel.acc || []).concat([{pr: p.id, n: 1}]); done(); };

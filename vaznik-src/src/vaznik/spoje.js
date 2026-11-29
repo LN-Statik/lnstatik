@@ -66,8 +66,8 @@ export const sameKey = c => c.kd === 'ul' ? `ul|${c.tm}|${c.end ? 'e' : 'm'}|${c
 
 // ------------------------------------------------------------------ 3D kusy spoja (v ráme miesta; mm → m)
 const PO = {polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4};      // kovanie vždy nad plochou dreva (bez blikania)
-const MAT = {zinc: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xC3CBD1, metalness: 0.65, roughness: 0.35}, PO)), steel: () => new THREE.MeshStandardMaterial(Object.assign({color: 0x6F787F, metalness: 0.6, roughness: 0.4}, PO)),
-  nail: () => new THREE.MeshStandardMaterial(Object.assign({color: 0x9AA3A9, metalness: 0.5, roughness: 0.45}, PO)),
+const MAT = {yz: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xD8C890, metalness: 0.3, roughness: 0.42}, PO)), dark: () => new THREE.MeshBasicMaterial({color: 0x2B2418}), brass: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xD4B456, metalness: 0.35, roughness: 0.35}, PO)), chem: () => new THREE.MeshStandardMaterial(Object.assign({color: 0x8E9A6A, roughness: 0.9, transparent: true, opacity: 0.55}, PO)), zinc: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xCBD3D9, metalness: 0.3, roughness: 0.4}, PO)), steel: () => new THREE.MeshStandardMaterial(Object.assign({color: 0x9AA3AA, metalness: 0.3, roughness: 0.45}, PO)),
+  nail: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xB3BBC1, metalness: 0.25, roughness: 0.45}, PO)),
   hl: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xE8730C, metalness: 0.3, roughness: 0.45, emissive: 0x401800}, PO)), bad: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xC62828, metalness: 0.2, roughness: 0.5}, PO))};
 function rod(d, l, p, dir) { const g = new THREE.CylinderGeometry(d / 2, d / 2, l, 10); g.rotateX(Math.PI / 2); return orient(g, p, dir, l / 2); }
 function disc(D, t, p, dir, six) { const g = new THREE.CylinderGeometry(D / 2, D / 2, t, six ? 6 : 16); g.rotateX(Math.PI / 2); return orient(g, p, dir, t / 2); }
@@ -110,7 +110,8 @@ export {MAT};
 
 // ------------------------------------------------------------------ výpis (montáž: typ × počet; sklad: súčty prostriedkov)
 export function vypis(SP, L) {
-  const cnt = {}, loose = {}; (SP.list || []).forEach(s => { if (s.pr) { if (!s.sub) { loose[s.pr] = (loose[s.pr] || 0) + 1; (s.acc || []).forEach(a => { loose[a.pr] = (loose[a.pr] || 0) + (a.n || 1); }); } return; } cnt[s.t] = (cnt[s.t] || 0) + (s.n || 1); });
+  const cnt = {}, loose = {}; (SP.list || []).forEach(s => { if (s.pr) { if (!s.sub) { const k = Math.max(1, Math.round(+((s.rn || [])[0]) || 1)) * Math.max(1, Math.round(+((s.rn || [])[1]) || 1)), p = L.pr[s.pr]; loose[s.pr] = (loose[s.pr] || 0) + k; (s.acc || []).forEach(a => { loose[a.pr] = (loose[a.pr] || 0) + (a.n || 1) * k; });
+      if (p && (p.k === 'uhol' || p.k === 'spojka')) { const kp = Object.values(L.pr).find(x => x.k === 'klin'), kl = s.kl != null ? s.kl : 4; if (kp && kl) loose[kp.id] = (loose[kp.id] || 0) + kl * 2 * k; } } return; } cnt[s.t] = (cnt[s.t] || 0) + (s.n || 1); });
   const mont = Object.entries(cnt).map(([t, n]) => ({t, n, ty: L.ty[t]})).sort((a, b) => a.t.localeCompare(b.t, 'sk', {numeric: true}));
   const sk = {}; mont.forEach(r => (r.ty ? r.ty.it : []).forEach(q => { const p = L.pr[q.pr]; if (!p) return; sk[q.pr] = sk[q.pr] || {p, n: 0}; sk[q.pr].n += q.n * r.n; }));
   Object.entries(loose).forEach(([id, n]) => { const p = L.pr[id]; if (!p) return; sk[id] = sk[id] || {p, n: 0}; sk[id].n += n; });

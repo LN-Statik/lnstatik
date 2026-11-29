@@ -182,7 +182,7 @@ function view3d(box) {
     const mat = mats[mk] = new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1});
     const me = new THREE.Mesh(g, mat); me.userData.mk = mk; G.add(me); meshes.push(me);
     const E = perE[mk]; if (E && E.length) { const eg = mergeGeometries(E, false); E.forEach(q => q.dispose()); if (eg) { const ls = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color: 0x4A3A24, transparent: true, opacity: 0.45})); ls.userData.mkE = mk; G.add(ls); } }
-    const P = perP[mk]; if (P && P.length) { const pg = mergeGeometries(P, false); P.forEach(q => q.dispose()); if (pg) G.add(new THREE.Mesh(pg, new THREE.MeshStandardMaterial({color: 0xB8C1C8, roughness: 0.6, metalness: 0.25}))); } });
+    const P = perP[mk]; if (P && P.length) { const pg = mergeGeometries(P, false); P.forEach(q => q.dispose()); if (pg) { const pme = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({color: 0xB8C1C8, roughness: 0.6, metalness: 0.25})); pme.userData.plt = 1; G.add(pme); } } });
   if (scG.length) { const g = mergeGeometries(scG, false); scG.forEach(q => q.dispose()); G.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: 0xFF8A00, emissive: 0x6A3000, transparent: true, opacity: 0.55, depthWrite: false}))); }
   // steny a pomúrnice (ako layer3d.addWalls): v Pamire sú všetky steny nosné (aj stĺpy = krátke steny); pomúrnica podľa vrstvy steny (pl šírka, ph výška, gap medzera pod väzníkom),
   // staršie súbory bez vrstvy: na stene s prenosom zaťaženia pomúrnica 145 × 45 pod ±0; komín (malá skupina tenkých stien) nad strechu
@@ -212,19 +212,19 @@ function view3d(box) {
   let need = true, alive = true; ctl.addEventListener('change', () => { need = true; });
   const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };
   const ro = new ResizeObserver(resize); ro.observe(box); resize();
-  const loop = () => { if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; renderer.render(scene, cam); } requestAnimationFrame(loop); };
+  const posts = []; const loop = () => { if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; renderer.render(scene, cam); posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); } requestAnimationFrame(loop); };
   // spoje: vrstva v 3D, paleta vpravo, kladenie / výber (spui.js)
   // MODELÁR SPOJA (princíp z LNS Model): v bežnom 3D len symboly / body uzlov; klik na uzol = v 3D ostane len okolie uzla (orezanie),
   // pohľady natočené podľa väzníka (Bok / Čelo / Zhora / 3D), skutočné kusy spoja, vpravo len nastavenia uzla; Esc alebo ◀ Model = späť
   let modSave = null, modBar = null;
   const V3v = a => new THREE.Vector3(a[0], a[1], a[2]);
-  const modView = k => { const M = SPS.mod; if (!M) return; const P = V3v(M.P).multiplyScalar(1 / 1000), X = V3v(M.X), Y = V3v(M.Y), Z = new THREE.Vector3(0, 0, 1), d = 2.2;
+  const modView = k => { const M = SPS.mod; if (!M) return; const P = V3v(M.P).multiplyScalar(1 / 1000).add(new THREE.Vector3(0, 0, 0.07)), X = V3v(M.X), Y = V3v(M.Y), Z = new THREE.Vector3(0, 0, 1), d = 0.85;
     const dir = k === 'bok' ? Y.clone().negate() : k === 'celo' ? X.clone().negate() : k === 'zhora' ? Z.clone() : X.clone().multiplyScalar(-0.55).add(Y.clone().multiplyScalar(-0.75)).add(Z.clone().multiplyScalar(0.6)).normalize();
     cam.up.copy(k === 'zhora' ? Y : Z); ctl.target.copy(P); cam.position.copy(P.clone().add(dir.multiplyScalar(d))); cam.near = 0.01; cam.far = 200; cam.updateProjectionMatrix(); ctl.update(); need = true;
     if (modBar) modBar.querySelectorAll('[data-mv]').forEach(b => b.classList.toggle('on', b.dataset.mv === k)); };
   // M = {P (mm), X, Y, key (miesto spoja alebo null), els (vybraté drevené prvky)}
   const openMod = M => { if (!M) return; if (!modSave) modSave = {p: cam.position.clone(), t: ctl.target.clone(), u: cam.up.clone(), n: cam.near, f: cam.far};
-    SPS.mod = M; SPS.on = true; SPS.sel = null; SPS.msel = []; SPS.T = SPS.P = null; SPS.wsel = M.els || []; xray(true);
+    SPS.mod = M; SPS.on = true; SPS.sel = null; SPS.msel = []; SPS.T = SPS.P = null; SPS.wsel = M.els || []; xray(true, 0.06);
     const X = V3v(M.X).normalize(), Y = V3v(M.Y).normalize(), Z = new THREE.Vector3(0, 0, 1), hx = 0.85, hy = 0.85, z0 = 0.8, z1 = 1.3, Pv = V3v(M.P.map(v => v / 1000));
     const pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h); renderer.clippingPlanes = [pl(X, hx), pl(X.clone().negate(), hx), pl(Y, hy), pl(Y.clone().negate(), hy), pl(Z, z0), pl(Z.clone().negate(), z1)];
     if (!modBar) { modBar = document.createElement('div'); modBar.className = 'vzk-modbar'; box.appendChild(modBar); modBar.addEventListener('pointerdown', ev => ev.stopPropagation()); }
@@ -234,10 +234,11 @@ function view3d(box) {
   const closeMod = () => { SPS.mod = null; SPS.sel = null; SPS.wsel = []; renderer.clippingPlanes = []; xray(!!SPS.xray); if (modBar) { modBar.remove(); modBar = null; }
     if (modSave) { cam.position.copy(modSave.p); ctl.target.copy(modSave.t); cam.up.copy(modSave.u); cam.near = modSave.n; cam.far = modSave.f; cam.updateProjectionMatrix(); ctl.update(); modSave = null; }
     spL.rebuild(); palDraw(); need = true; };
-  const spL = spLayer3d({R, G, cam, dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod()});
+  const spL = spLayer3d({R, G, cam, ctl, onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod()});
   SPS.mod = null; SPS.wsel = [];
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
-  const xray = on => { xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? 0.3 : 1; m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
+  const xray = (on, op) => { xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? (op != null ? op : 0.3) : 1; m.depthWrite = !on; m.needsUpdate = true; });
+    G.children.filter(o => o.isMesh && o.userData.plt).forEach(o => { const m = o.material; m.transparent = on; m.opacity = on ? 0.22 : 1; m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
   const palDraw = () => { spPalette(box, spL, palDraw, {xray}); const tg = HOST && HOST.querySelector('#vzk-sptg'); if (tg) tg.classList.toggle('on', SPS.on); if (!SPS.on) spL.leave(); }; palDraw();
   renderer.domElement.addEventListener('pointermove', ev => spL.move(ev)); renderer.domElement.addEventListener('pointerleave', () => spL.leave());
   const kd = ev => { if (!box.isConnected) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return; if (spL.key(ev)) ev.preventDefault(); }; window.addEventListener('keydown', kd);
@@ -249,7 +250,7 @@ function view3d(box) {
   const api3 = {box, scene, cam, renderer, need: () => { need = true; },
     sel: mk => { Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); need = true; },
     palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
-  api3.spL = spL; V3 = api3; api3.sel(VZ.sel); loop();
+  api3.spL = spL; api3.openMod = openMod; api3.modView = modView; api3.ctl = ctl; window.__vzk = api3; V3 = api3; api3.sel(VZ.sel); loop();
 }
 
 // ------------------------------------------------------------------ SVG pomôcky (mm, os y hore → v SVG dole)

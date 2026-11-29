@@ -11,6 +11,19 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const ACC_KINDS = new Set(['pod', 'mat', 'plat', 'chem']);      // doplnky – nie samostatný kus (k tyči, kotve, skrutke)
 export const ROD_KINDS = new Set(['tht', 'skr', 'klin', 'kotva', 'tyc', 'hmoz']);
 
+// závit – mriežka (uhol × dĺžka), polomer podľa fázy skrutkovice (zub + jadro), na konci zúženie do hrotu (LNS Model d481); mm, os +z od 0 po L; cache
+const THRC = new Map();
+export function thrGeo(L, ro, ri, pitch, tip) {
+  const key = [L, ro, ri, pitch, tip].map(v => Math.round(v * 100)).join(','); if (THRC.has(key)) return THRC.get(key);
+  const nt = 16, nz = Math.max(8, Math.min(900, Math.ceil(L / pitch * 7))), pos = [], idx = [];
+  for (let i = 0; i <= nz; i++) { const z = L * i / nz, tp = tip > 0 && z > L - tip ? Math.max(0.04, (L - z) / tip) : 1;
+    for (let j = 0; j <= nt; j++) { const th = j / nt * Math.PI * 2; let ph = (z / pitch - j / nt) % 1; if (ph < 0) ph += 1; const f = Math.max(0, 1 - Math.abs(ph - 0.5) * 3.2); let rr = (ri + (ro - ri) * f) * tp;
+      if (!(tip > 0) && z > L - pitch) rr = Math.min(rr, ri + (ro - ri) * Math.max(0, (L - z) / pitch)); pos.push(Math.cos(th) * rr, Math.sin(th) * rr, z); } }
+  for (let i = 0; i < nz; i++) for (let j = 0; j < nt; j++) { const a = i * (nt + 1) + j, b = a + nt + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const c0 = pos.length / 3; pos.push(0, 0, 0); for (let j = 0; j < nt; j++) idx.push(c0, j + 1, j);
+  const c1 = pos.length / 3, bs = nz * (nt + 1); pos.push(0, 0, L); for (let j = 0; j < nt; j++) idx.push(c1, bs + j, bs + j + 1);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); THRC.set(key, g); return g;
+}
 // ------------------------------------------------------------------ tvar kusu (mm) + doplnky (podložky, matice, platne) pri hlave + klince uhoľníka
 export function pieceShape(pr, o = {}, L = null) {
   const out = [], k = pr.k, d = pr.d || 6, l = pr.l || 100;
@@ -19,14 +32,36 @@ export function pieceShape(pr, o = {}, L = null) {
   let z = 0;      // hlava / vrch nad plochou (-z = von)
   const accs = (o.acc || []).map(a => ({a, p: L && L.pr[a.pr]})).filter(x => x.p);
   if (ROD_KINDS.has(k)) {
-    // doplnky na hlave: platňa, podložka, matica (v poradí od plochy)
-    accs.forEach(({a, p}) => { for (let i = 0; i < Math.max(1, Math.min(4, a.n || 1)); i++) { if (p.k === 'plat') { const w = p.w || 100, h = p.h || w, t = p.t || 8; out.push({g: bx(-w / 2, w / 2, -h / 2, h / 2, z - t, z), m: 'steel'}); z -= t; }
-      else if (p.k === 'pod') { const t = Math.max(2, (p.d || d) * 0.25); out.push({g: cyl((p.w || d * 3) / 2, z - t, z, 18), m: 'zinc'}); z -= t; }
-      else if (p.k === 'mat') { const t = (p.d || d) * 0.8; out.push({g: cyl((p.d || d) * 0.92, z - t, z, 6), m: 'steel'}); z -= t; } } });
-    if (k === 'tht') { out.push({g: cyl(d / 2, 0, l - 1), m: 'steel'}); out.push({g: cyl(d * 0.35, l - 1, l, 6), m: 'steel'}); out.push({g: cyl(d * 1.25, z - 2.2, z, 18), m: 'steel'}); }
-    else if (k === 'klin') { out.push({g: cyl(d / 2, 0, l), m: 'steel'}); out.push({g: cyl(d * 1.15, z - 1.2, z, 12), m: 'steel'}); }
-    else if (k === 'skr') { out.push({g: cyl(d / 2, z, l), m: 'steel'}); out.push({g: cyl(d * 0.95, z - d * 0.65, z, 6), m: 'steel'}); }
-    else { const ll = k === 'tyc' ? Math.min(l, 400) : l, over = k === 'hmoz' ? 0 : d * 0.6; out.push({g: cyl(d / 2, z - over, ll), m: 'steel'}); if (k === 'kotva' && !accs.some(x => x.p.k === 'mat')) out.push({g: cyl(d * 0.92, z - d * 0.8, z, 6), m: 'steel'}); }
+    // REALISTICKÝ TVAR (princíp z LNS Model d479–d494): závit ako teleso so stúpaním, hlava podľa druhu, podložky a matice podľa DIN.
+    // hi = plný detail (modelár, vybraný spoj, náhľad typu); inak zjednodušený tvar (celá strecha – stovky kusov).
+    const hi = !!o.hi, r = d / 2, thr = (z0, z1, ro, ri, pitch, tip) => { if (z1 - z0 < 0.5) return; out.push({g: hi ? thrGeo(z1 - z0, ro, ri, pitch, tip).clone().translate(0, 0, z0) : cyl(ro * 0.92, z0, z1, 10), m: k === 'tht' || k === 'klin' ? 'yz' : 'steel'}); };
+    const cone = (r1, r2, z0, z1, seg = 14) => { const g = new THREE.CylinderGeometry(r2, r1, Math.max(0.3, z1 - z0), seg); g.rotateX(Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2); return g; };
+    const hw = accs.filter(x => x.p.k === 'pod' || x.p.k === 'mat' || x.p.k === 'plat'), pw = p => Math.max(1.6, (p.d || d) * 0.22), nh = p => (p.d || d) * 0.84;
+    const stack = (L2, z0, sg) => { let zz = z0; L2.forEach(({a, p}) => { for (let i = 0; i < Math.max(1, Math.min(4, a.n || 1)); i++) {
+      if (p.k === 'plat') { const w = p.w || 100, h = p.h || w, t = p.t || 8; out.push({g: bx(-w / 2, w / 2, -h / 2, h / 2, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t)), m: 'steel'}); zz += sg * t; }
+      else if (p.k === 'pod') { const t = pw(p); out.push({g: cyl((p.w || d * 3) / 2, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t), 22), m: 'zinc'}); zz += sg * t; }
+      else if (p.k === 'mat') { const t = nh(p); out.push({g: cyl((p.d || d) * 0.92, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t), 6), m: 'steel'}); zz += sg * t; } } }); return zz; };
+    if (k === 'tht') {      // skrutka s talierovou hlavou: hlava na líci, hladký driek, čiastočný závit, hrot
+      const tl = Math.min(l * 0.6, Math.max(50, l * 0.45)), z = stack(hw, 0, -1);
+      out.push({g: cyl(d * 1.25, z - 2.2, z, 24), m: 'yz'}, {g: cone(d * 1.25, d * 0.62, z, z + d * 0.45, 24), m: 'yz'});
+      out.push({g: cyl(r * 0.72, z + d * 0.45, l - tl, 12), m: 'yz'}); thr(l - tl, l, r, r * 0.6, Math.max(1.6, r * 0.95), Math.min(tl * 0.3, 3.4 * r));
+      if (hi) out.push({g: bx(-d * 0.55, d * 0.55, -d * 0.09, d * 0.09, z - 2.35, z - 2.15), m: 'dark'}, {g: bx(-d * 0.09, d * 0.09, -d * 0.55, d * 0.55, z - 2.35, z - 2.15), m: 'dark'}); }
+    else if (k === 'klin') {      // konvexný klinec: plochá hlava, hladký driek, krúžky, hrot
+      out.push({g: cyl(d * 1.1, -d * 0.4, 0, 16), m: 'nail'}, {g: cyl(r, 0, l - 2.2 * r, 10), m: 'nail'}, {g: cone(r, 0.15, l - 2.2 * r, l, 10), m: 'nail'});
+      if (hi) for (let q = 0; q < 10; q++) { const t = l * 0.32 + l * 0.55 * q / 10; out.push({g: cone(r, r * 1.28, t, t + l * 0.045, 10), m: 'nail'}); } }
+    else if (k === 'skr') {      // metrická skrutka (svorník): šesťhranná hlava + podložka na líci, na druhej strane podložka a matica
+      const head = hw.filter(x => x.p.k !== 'mat'), nut = hw.filter(x => x.p.k === 'mat'), hd = head.slice(0, 1).map(x => ({a: Object.assign({}, x.a, {n: 1}), p: x.p})), tl = head.length ? [{a: Object.assign({}, head[0].a, {n: Math.max(0, (head[0].a.n || 1) - 1)}), p: head[0].p}].filter(x => x.a.n > 0) : [];
+      const z = stack(hd, 0, -1); out.push({g: cyl(d * 0.92, z - d * 0.65, z, 6), m: 'steel'});
+      const over = tl.reduce((a, x) => a + pw(x.p) * (x.a.n || 1), 0) + nut.reduce((a, x) => a + nh(x.p) * Math.max(1, x.a.n || 1), 0) + Math.max(3, d * 0.3), th = Math.max(10, (o.th || l - over));
+      out.push({g: cyl(r * 0.98, z, th * 0.5, 14), m: 'steel'}); thr(th * 0.5, l, r, r * 0.84, Math.max(1.25, r * 0.3), 0);
+      stack(tl.concat(nut.length ? nut : []), th, 1); }
+    else if (k === 'hmoz') {      // rozperná kotva (mosadz) / rámová hmoždinka
+      out.push({g: cyl(r * 1.35, 0, l, 14), m: 'brass'}); if (hi) for (let q = 1; q < 5; q++) out.push({g: cyl(r * 1.45, l * q / 5 - 1, l * q / 5 + 1, 14), m: 'brass'}); }
+    else {      // kotva / závitová tyč: celý závit, na líci podložka a matica, kúsok tyče nad nimi
+      const ll = k === 'tyc' ? Math.min(l, o.len || 400) : l, chem = /chem/i.test(pr.sk || '') || accs.some(x => x.p.k === 'chem');
+      const z = stack(hw.length ? hw : [{a: {n: 1}, p: {k: 'pod', d, w: d * 3}}, {a: {n: 1}, p: {k: 'mat', d}}], 0, -1); thr(z - d * 0.6, ll, r, r * 0.84, Math.max(1.25, r * 0.3), 0);
+      if (k === 'kotva' && !chem && hi) out.push({g: cyl(r * 1.25, ll - 3.2 * d, ll - d, 14), m: 'zinc'});
+      if (chem) out.push({g: cyl(r * 1.55, ll * 0.45, ll, 14), m: 'chem'}); }
   }
   else if (k === 'uhol' || k === 'spojka') { const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, t = pr.t || 2;
     out.push({g: bx(-w / 2, w / 2, 0, a, -t, 0), m: 'zinc'}); out.push({g: bx(-w / 2, w / 2, 0, t, -b, 0), m: 'zinc'});
@@ -90,6 +125,6 @@ export function autoPc(ty, L, kd) {
 }
 export const typePc = (ty, L, kd) => (ty.pc && ty.pc.length ? ty.pc : autoPc(ty, L, kd || ty.kd));
 // kusy typu v mieste c → tvary vo svete (m)
-export function typeShapes(ty, c, L) { const out = []; typePc(ty, L, c.kd).forEach(q => { const pr = L.pr[q.pr]; if (!pr) return; let {P, D, R} = pcResolve(q, c);
+export function typeShapes(ty, c, L, hi) { const out = []; typePc(ty, L, c.kd).forEach(q => { const pr = L.pr[q.pr]; if (!pr) return; let {P, D, R} = pcResolve(q, c);
   if (q.zvb && c.kd === 'zv') P = [P[0] - c.Y[0] * (c.hB || 30), P[1] - c.Y[1] * (c.hB || 30), P[2] - c.Y[2] * (c.hB || 30)];      // skrutka cez zavetrenie: hlava na vonkajšom líci zavetrenia
-  out.push(...placeShape(pieceShape(pr, q, L), P, D, R)); }); return out; }
+  out.push(...placeShape(pieceShape(pr, hi ? Object.assign({}, q, {hi: 1}) : q, L), P, D, R)); }); return out; }
