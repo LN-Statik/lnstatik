@@ -86,17 +86,17 @@ const SEED_TY = [
   T('A01', 'ul', [['KOTVA12-180', 1], ['PODV12', 1]], 'kotva pomúrnice'),
   T('A02', 'ul', [['TYC12-1M', 1], ['PODV12', 1], ['MAT12', 1], ['HMOZ12', 1]], 'závitová tyč + rozperná kotva'),
   T('A03', 'ul', [['TYC12-1M', 1], ['PODV12', 1], ['MAT12', 1], ['CHEM', 1]], 'závitová tyč + chemická kotva'),
-  T('B01', 'ul', [['THT6-100', 2]], 'THT do pomúrnice'), T('B02', 'ul', [['THT8-120', 2]], 'THT do pomúrnice'),
-  T('B03', 'ul', [['THT6-100', 4]], 'THT do pomúrnice'), T('B04', 'ul', [['THT6-120', 2]], 'THT do pomúrnice'),
-  T('C01', 'ul', [['KONVEX4-40', 16], ['PAS40', 2]], 'zavetrovací pás obojstranne'), T('C02', 'ul', [['KONVEX4-40', 8], ['PAS40', 1]], 'zavetrovací pás jednostranne'),
-  T('D01', 'ul', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky'), T('D02', 'vv', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky'),
-  T('D03', 'ul', [['KONVEX4-40', 32], ['UHOL05-21', 4]], '4 uhoľníky'), T('D04', 'ul', [['KONVEX4-40', 8], ['UHOL05-21', 1]], '1 uhoľník'),
-  T('D05', 'vv', [['KONVEX4-40', 8], ['UHOL05-21', 1]], '1 uhoľník'), T('D06', 'vv', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky'),
-  T('E01', 'ul', [['KONVEX4-40', 8], ['SPOJKA05-31', 1]], 'krokvová spojka'), T('E02', 'ul', [['KONVEX4-40', 16], ['SPOJKA05-31', 2]], '2 krokvové spojky'),
+  T('B01', '*', [['THT6-100', 2]], '2× THT Ø6,0-100 – horný pás'), T('B02', '*', [['THT8-120', 2]], '2× THT – spodný pás'),
+  T('B03', '*', [['THT6-100', 4]], 'THT – spodný aj horný pás (2 dole, 2 hore)'), T('B04', '*', [['THT6-120', 2]], '2× THT Ø6,0-120 – spodný pás'),
+  T('C01', '*', [['KONVEX4-40', 16], ['PAS40', 2]], 'zavetrovací pás obojstranne'), T('C02', '*', [['KONVEX4-40', 8], ['PAS40', 1]], 'zavetrovací pás jednostranne'),
+  T('D01', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky'), T('D02', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky'),
+  T('D03', '*', [['KONVEX4-40', 32], ['UHOL05-21', 4]], '4 uhoľníky'), T('D04', '*', [['KONVEX4-40', 8], ['UHOL05-21', 1]], '1 uhoľník'),
+  T('D05', '*', [['KONVEX4-40', 8], ['UHOL05-21', 1]], '1 uhoľník'), T('D06', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky'),
+  T('E01', '*', [['KONVEX4-40', 8], ['SPOJKA05-31', 1]], 'krokvová spojka – horný pás'), T('E02', '*', [['KONVEX4-40', 16], ['SPOJKA05-31', 2]], 'krokvová spojka – spodný pás'),
   T('F01', 'zv', [['THT6-120', 7]], 'zavetrovací väzník bez OSB'), T('F02', 'zv', [['THT6-120', 7]], 'zavetrovací väzník bez OSB'), T('F03', 'zv', [['THT6-120', 7]], 'zavetrovací väzník bez OSB'),
   T('F04', 'zv', [['THT6-180', 7]], 'zavetrovací väzník s OSB'), T('F05', 'zv', [['THT6-180', 7]], 'zavetrovací väzník s OSB'), T('F06', 'zv', [['THT6-180', 7]], 'zavetrovací väzník s OSB'),
   T('F07', 'zv', [['THT6-120', 1]], 'zavetrenie – 1 THT'), T('F08', 'zv', [['THT6-180', 1]], 'zavetrenie – 1 THT cez OSB'),
-  T('G01', 'vv', [['THT8-160', 2]], 'čiapka'), T('G02', 'vv', [['THT8-120', 2]], 'čiapka'), T('G03', 'vv', [['KONVEX4-40', 8], ['UHOL05-21', 1]], 'čiapka s uhoľníkom'),
+  T('G01', '*', [['THT8-160', 2]], 'čiapka'), T('G02', '*', [['THT8-120', 2]], 'čiapka'), T('G03', '*', [['KONVEX4-40', 8], ['UHOL05-21', 1]], 'čiapka s uhoľníkom'),
   T('H01', '*', [['KONVEX4-40', 2], ['STRMV140-140', 1]], 'strmeň 140×140'), T('H02', '*', [['KONVEX4-40', 2], ['STRM50-135', 1]], 'strmeň 50×135'),
   T('H03', '*', [['KOTVA10-120', 4], ['PODM10', 8], ['PATKA', 2]], 'pätky stĺpa'), T('H04', '*', [['THT8-100', 1]], 'THT'), T('H05', '*', [['THT8-400', 2]], 'dlhé THT'),
   T('H06', '*', [['KOTVA10-120CHS', 2], ['PODV10', 2], ['STRMV140-140', 1]], 'strmeň na chemických kotvách'), T('H07', '*', [['KOTVA10-120CHS', 2], ['PODV10', 2], ['STRMV-MAX', 1]], 'veľký strmeň na kotvách'),
@@ -130,7 +130,7 @@ export const CATS = [['std', 'Štandardné – takmer na každej streche'], ['ca
 export const catOf = t => t.cat || (t.wd ? 'dre' : 'ABCDEFG'.includes(t.g) ? 'std' : t.g === 'H' ? 'cast' : 'spec');
 export const SYM_HT = [['d', 'spodný pás – plný'], ['h', 'horný pás – obrys'], ['hd', 'oba pásy – polovica'], ['x', 'diagonála / výplň – šikmo'], ['', 'podľa druhu miesta']];
 export const htOf = t => t ? (t.ht != null && t.ht !== '' ? t.ht : SEED_HT[t.id] || '') : '';
-const SEED_HT = {G01: 'h', G02: 'h', G03: 'h', F01: 'x', F02: 'x', F03: 'x', F04: 'x', F05: 'x', F06: 'x', D02: 'd', D05: 'd', D06: 'd', H04: 'hd', H05: 'hd', I01: 'hd', I02: 'hd'};
+const SEED_HT = {B01: 'h', B02: 'd', B03: 'hd', B04: 'd', E01: 'h', E02: 'd', G01: 'h', G02: 'h', G03: 'h', F01: 'x', F02: 'x', F03: 'x', F04: 'x', F05: 'x', F06: 'x', D02: 'd', D05: 'd', D06: 'd', H04: 'hd', H05: 'hd', I01: 'hd', I02: 'hd'};
 export function symFam(ty, L) { const it = (ty.it || []).map(q => ({q, p: (L || lib()).pr[q.pr]})).filter(o => o.p), has = k => it.some(o => o.p.k === k);
   if (has('kotva') || has('tyc') || has('hmoz') || has('chem')) return 'kotva'; if (has('skr')) return 'skr'; if (has('strm') || has('patka')) return 'strm';
   if (has('uhol') || has('spojka')) return 'uhol'; if (has('pas')) return 'pas'; if (has('tht')) return 'tht'; return 'klin'; }
@@ -147,7 +147,7 @@ function symIdx(ty, L) { L = L || lib(); const T = typeList(L), k = T.map(t => t
   if (IDXC.k !== k) { const m = {}, by = {}; T.forEach(t => { if (t.sym && Object.keys(t.sym).length) return; const S = symAuto(t, L), key = S.shape + S.fill + S.mark + S.col + S.tag; (by[key] = by[key] || []).push(t.id); });
     Object.values(by).forEach(ids => { if (ids.length > 1) ids.forEach((id, i) => { m[id] = i + 1; }); }); IDXC = {k, m}; }
   return IDXC.m[ty.id] || 0; }
-export const symSet = () => (((office() || {}).spj || {}).symSet) || 'nove';
+export const symSet = () => (((office() || {}).spj || {}).symSet) || 'orig';
 export function setSymSet(v) { const o = own(); o.symSet = v; officeSave(); }
 export function symOf(ty) { if (!ty) return {shape: 'ring', fill: 'line', mark: '', col: SYM_COL.I};
   const o = ty.sym || {}; if (o.shape || o.fill || o.col) { const A = ty.it ? symAuto(ty) : {shape: 'ring', fill: 'line', mark: '', col: SYM_COL.I}; return {shape: o.shape || A.shape, fill: o.fill || A.fill, mark: o.mark != null ? o.mark : A.mark, col: o.col || A.col, idx: o.idx || 0}; }

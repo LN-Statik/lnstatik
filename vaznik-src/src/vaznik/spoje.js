@@ -54,10 +54,9 @@ export function contacts(R) {
       stand.forEach(o => { if (o.k === k || Math.abs(dot2(o.S.u, S.u)) > 0.97) return; const H = o.S, rel = sub(E, H.P0), lat = dot2(rel, H.n), al = dot2(rel, H.u) / (H.c || 1);
         if (Math.abs(lat) > H.w2 + 40 || al < o.F.box[0] - 20 || al > o.F.box[2] + 20) return;
         const v = vSpan(F.members, j ? x - 30 : x + 30); if (!v) return; const at = [E[0], E[1], S.z + v[0]], X = j ? [S.u[0], S.u[1], 0] : [-S.u[0], -S.u[1], 0];
-        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true, lev: 'd'}));
-        // horný pás námetku na hostiteľovi (nárožný / nosný väzník) – samostatné miesto spoja, keď horný pás siaha až ku koncu
-        const xx = j ? x - 30 : x + 30, hT = topH(F, xx), hBo = chordH(F, xx); if (v[1] - v[0] > hBo + hT + 20) { const at2 = [E[0], E[1], S.z + v[1] - hT];
-          out.push(Object.assign(fr(X, at2), {key: `vv:${k}:${j}:${o.k}:h`, kd: 'vv', k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: hT, hw: H.w2, end: true, lev: 'h'})); } }); }); });
+        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true}));
+        // horný pás námetku (pre detaily „horný pás“ / „spodný aj horný“): výška spodku horného pásu nad miestom (zT) a jeho výška (hT) – ten istý uzol, ako na pôvodnom výkrese
+        { const xx = j ? x - 30 : x + 30, hT = topH(F, xx), hBo = chordH(F, xx), c0 = out[out.length - 1]; if (v[1] - v[0] > hBo + hT + 20) { c0.zT = Math.round(v[1] - v[0] - hT); c0.hT = hT; } } }); }); });
   // zv: zavetrenie cez rovinu väzníka
   (R.pmr.layout.braces || []).forEach((q, bi) => { const d = sub(q.b, q.a); const bk = braceKind(R, q);
     stand.forEach(({S, k, F}) => { if (F.brace) return; const den = d[0] * S.n[0] + d[1] * S.n[1]; if (Math.abs(den) < 1e-6) return; const t = ((S.P0[0] - q.a[0]) * S.n[0] + (S.P0[1] - q.a[1]) * S.n[1]) / den; if (t < -0.01 || t > 1.01) return;
@@ -66,7 +65,7 @@ export function contacts(R) {
   CC.set(R, out); return out;
 }
 // „rovnaké miesto“ (Shift+klik): rovnaký druh, rovnaký typ väzníka, rovnaký vzťah
-export const sameKey = c => c.kd === 'ul' ? `ul|${c.tm}|${c.end ? 'e' : 'm'}|${c.he}` : c.kd === 'vv' ? `vv|${c.tm}|${c.host}|${c.lev || 'd'}` : `zv|${c.tm}|${c.bk}`;
+export const sameKey = c => c.kd === 'ul' ? `ul|${c.tm}|${c.end ? 'e' : 'm'}|${c.he}` : c.kd === 'vv' ? `vv|${c.tm}|${c.host}` : `zv|${c.tm}|${c.bk}`;
 
 // ------------------------------------------------------------------ 3D kusy spoja (v ráme miesta; mm → m)
 const PO = {polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4};      // kovanie vždy nad plochou dreva (bez blikania)

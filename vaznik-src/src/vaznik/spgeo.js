@@ -96,8 +96,8 @@ export function placeShape(shape, P, D, R) { D = norm(D); R = norm(R); const W =
   shape.forEach(o => o.g.applyMatrix4(S)); return shape; }
 
 // ------------------------------------------------------------------ rám miesta spoja
-const base = (rf, c, i) => rf === 'h+' ? (c.hw || 0) : rf === 'h-' ? -(c.hw || 0) : rf === 'w+' ? (c.w2 || 22.5) : rf === 'w-' ? -(c.w2 || 22.5) : rf === 'b' ? (c.hB || 120) : rf === 'm' ? (c.mid != null ? c.mid : (c.w2 || 22.5) + 150) : 0;
-export function pcResolve(q, c) { const p = [0, 1, 2].map(i => base((q.rf || [])[i], c, i) + (q.p[i] || 0));
+const base = (rf, c, i) => rf === 'h+' ? (c.hw || 0) : rf === 'h-' ? -(c.hw || 0) : rf === 'w+' ? (c.w2 || 22.5) : rf === 'w-' ? -(c.w2 || 22.5) : rf === 'b' ? (c.hB || 120) : rf === 't' ? (c.zT != null ? c.zT : (c.hB || 120) + 400) : rf === 'tt' ? (c.zT != null ? c.zT + (c.hT || 120) : (c.hB || 120) + 520) : rf === 'm' ? (c.mid != null ? c.mid : (c.w2 || 22.5) + 150) : 0;
+export function pcResolve(q, c) { const p = [0, 1, 2].map(i => base((q.rf || [])[i], c, i) + (q.p[i] || 0)); if (q.fz != null) p[2] += q.fz * ((q.rf || [])[2] === 't' ? (c.hT || 120) : (c.hB || 120));
   const toW = v => [0, 1, 2].map(j => c.at[j] * (v === p ? 1 : 0) + c.X[j] * v[0] + c.Y[j] * v[1] + c.Z[j] * v[2]);
   return {P: [0, 1, 2].map(j => c.at[j] + c.X[j] * p[0] + c.Y[j] * p[1] + c.Z[j] * p[2]), D: toW(q.d), R: toW(q.r), p}; }
 // svet → záznam typu (väzba na rozmery miesta sa zistí sama: bod na líci väzníka / hostiteľa / vrchu pásu)
@@ -112,6 +112,7 @@ export function pcFromWorld(P, D, R, c, extra) {
 }
 
 // ------------------------------------------------------------------ automatické kusy typu z katalógu (bez presnej polohy)
+const HT0 = {B01: 'h', B02: 'd', B03: 'hd', B04: 'd', E01: 'h', E02: 'd'};
 export function autoPc(ty, L, kd) {
   const it = (ty.it || []).map(q => ({q, p: L.pr[q.pr]})).filter(o => o.p), out = [];
   const rods = it.filter(o => ROD_KINDS.has(o.p.k) && !(o.p.k === 'klin' && o.q.n > 4)), uh = it.filter(o => o.p.k === 'uhol' || o.p.k === 'spojka');
@@ -122,6 +123,10 @@ export function autoPc(ty, L, kd) {
       if (kd === 'ul' && ['kotva', 'tyc', 'hmoz'].includes(p.k)) { out.push({pr: q.pr, p: [(i - (n - 1) / 2) * 60, 0, 0], rf: [0, 'm', 0], d: [0, 0, -1], r: [1, 0, 0], acc: ac}); continue; }
       const step = Math.max(25, (p.d || 6) * 5), cols = n > 2 ? Math.ceil(n / 2) : n, ci = n > 2 ? Math.floor(i / 2) : i, x = (ci - (cols - 1) / 2) * step, y = n > 2 ? (i % 2 ? -10 : 10) : 0;
       if (kd === 'zv') out.push({pr: q.pr, p: [x, 0, 0], rf: [0, 'w-', 0], d: [0, 1, 0], r: [0, 0, 1], acc: ac, zvb: 1});
+      else if (kd === 'vv' && p.k === 'tht') {      // námetok na väzníku / nárožáku (montážny návod C01–C03): z boku námetku 60 mm od konca šikmo v pôdoryse do hostiteľa, 2 nad sebou v páse, z jednej strany
+        const lv = (ty.ht || HT0[ty.id] || 'd'), lvs = lv === 'hd' ? ['d', 't'] : lv === 'h' ? ['t'] : ['d'], per = Math.max(1, Math.round(n / lvs.length)), li = Math.floor(i / per), k2 = i % per, lvl = lvs[Math.min(li, lvs.length - 1)];
+        const fr = per > 1 ? (k2 + 1) / (per + 1) : 0.5, a = 45 * Math.PI / 180;
+        out.push({pr: q.pr, p: [-60, 0, 0], rf: [0, 'w+', lvl === 't' ? 't' : 0], fz: fr, d: [Math.sin(a), -Math.cos(a), 0], r: [0, 0, 1], acc: ac, lv: lvl}); }
       else if (kd === 'vv') out.push({pr: q.pr, p: [0, y, 40 + x * 0], rf: ['h+', 0, 0], d: [-1, 0, 0], r: [0, 0, 1], acc: ac});
       else if (p.k === 'tht' || p.k === 'klin') {      // uloženie: šikmo z boku pásu cez pás do pomúrnice (35° od zvislice), striedavo z oboch strán
         const th = 35 * Math.PI / 180, sg = i % 2 ? -1 : 1, h0 = Math.max(25, (p.l || 100) * Math.cos(th) - 25), xx = (Math.floor(i / 2) - (Math.ceil(n / 2) - 1) / 2) * 40 + (sg < 0 ? 15 : 0);
