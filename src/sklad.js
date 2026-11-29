@@ -216,7 +216,7 @@ function dd(id,label,val,opts,on){const cur=(opts.find(o=>o[0]===val)||opts[0]||
 document.addEventListener('click',()=>{if(window._skDD){window._skDD=null;render()}});
 
 // ---------- hlavný pohľad ----------
-const TABS=[['prehlad','Prehľad'],['katalog','Materiál'],['db','Databáza'],['vypisy','Výpisy projektov'],['pohyby','Pohyby'],['inventura','Inventúra']];
+const TABS=[['prehlad','Prehľad'],['katalog','Materiál'],['vypisy','Zákazky'],['pohyby','Pohyby'],['inventura','Inventúra'],['db','Databáza']];
 let SEEDED=false;
 window.vSklad=function(){const T=S.skT||'prehlad';
   // doplnenie nových druhov materiálu do existujúceho katalógu (DUO/TRIO, rezivo, OSB, preglejka) – raz
@@ -224,18 +224,37 @@ window.vSklad=function(){const T=S.skT||'prehlad';
   if(S.skP&&T==='vypisy')return wrap(T,vBom(S.skP));
   return wrap(T,T==='katalog'?vCat():T==='db'?vDb():T==='vypisy'?vBoms():T==='pohyby'?vMoves():T==='inventura'?vInv():vHome())};
 function wrap(T,body){const acts=canEdit()?`<button class="btn" onclick="SKLD.move('in')">+ Príjem</button><button class="btn" onclick="SKLD.move('out')">− Výdaj</button>`:'';
-  return `<div class="sk"><div class="sk-hd"><div><h1>Sklad</h1><p class="dim">Materiál, zásoby a výpisy na zákazky – jeden zoznam pre projekciu, výrobu, sklad aj montáž.</p></div><div class="sk-ha">${acts}</div></div>
+  return `<div class="sk"><div class="sk-hd"><div><h1>Sklad</h1></div><div class="sk-ha">${acts}</div></div>
    <div class="sk-tabs">${TABS.map(([k,n])=>`<button class="${T===k?'on':''}" onclick="S.skT='${k}';S.skP=null;render()">${n}</button>`).join('')}</div>${body}</div>`}
 
 // ---------- prehľad ----------
-function vHome(){const L=cat(),st=stock(),rs=reserved();const low=L.filter(x=>{const f=(st[x.c]||0)-(rs[x.c]||0);return x.min?f<x.min:f<0});
-  const P=projs().map(p=>({p,b:bom(p.id)})).filter(x=>x.b&&!x.b.closed);const mv=moves().slice(0,8);
-  const short=[];P.forEach(({p,b})=>{const {m}=need(b),is=issued(p.id);let n=0;for(const c in m){const left=m[c]-(is[c]||0);if(left>0&&(st[c]||0)<left)n++}if(n)short.push({p,n})});
-  return `<div class="sk-kpi"><button onclick="S.skT='katalog';S.skLow=false;S.skQ='';render()"><span>Položiek v katalógu</span><b>${L.length}</b></button><button onclick="S.skT='katalog';S.skLow=true;S.skQ='';render()"><span>Treba doobjednať</span><b class="${low.length?'bad':''}">${low.length}</b></button><button onclick="S.skT='vypisy';render()"><span>Otvorené výpisy</span><b>${P.length}</b></button><button onclick="S.skT='pohyby';render()"><span>Pohyby tento mesiac</span><b>${moves().filter(x=>String(x.at).slice(0,7)===new Date().toISOString().slice(0,7)).length}</b></div></div>
-   <div class="sk-g2"><section class="sk-card"><h3>Treba doobjednať</h3>${low.length?`<div class="sk-tl">${low.slice(0,12).map(x=>{const fr=(st[x.c]||0)-(rs[x.c]||0);return `<button class="sk-tr" onclick="SKLD.item('${x.c}')"><span class="sk-code">${x.c}</span><span class="sk-nm sk-nmi">${icoImg(x,'sm')}${E(x.n)}</span><span class="sk-q ${fr<0?'bad':'warn'}">${qfmt(fr,x)}</span><span class="sk-min">${x.min?'minimum '+qfmt(x.min,x):(rs[x.c]?'rezervované na zákazky '+qfmt(rs[x.c],x):'zásoba v mínuse')}</span></button>`}).join('')}</div>`:'<p class="dim sk-empty">Všetko je nad minimom.</p>'}</section>
-    <section class="sk-card"><h3>Zákazky, ktorým niečo chýba</h3>${short.length?`<div class="sk-tl">${short.map(({p,n})=>`<button class="sk-tr" onclick="SKLD.openBom('${p.id}')"><span class="sk-code">${E(p.no)}</span><span class="sk-nm">${E(pnm(p))}</span><span class="sk-q bad">${n} ${n===1?'položka':n<5?'položky':'položiek'}</span></button>`).join('')}</div>`:'<p class="dim sk-empty">Na všetky otvorené výpisy je materiál na sklade.</p>'}
-    <h3 style="margin-top:18px">Posledné pohyby</h3>${mv.length?`<div class="sk-tl">${mv.map(mvRow).join('')}</div>`:'<p class="dim sk-empty">Zatiaľ žiadne pohyby.</p>'}</section></div>`}
-const pnm=p=>{const n=String(p.name||''),no=String(p.no||'');return (n.startsWith(no)?n.slice(no.length):n).replace(/^[\s_\-–]+/,'').replace(/_/g,' ')||no};
+const vyrOf=pid=>{let r=null;for(const v of Object.values(S.items))if(v&&v.kind==='vyr'&&v.pid===pid&&!v.done){if(!r||(v.date||'9')<(r.date||'9'))r=v}return r};
+const bomState=(pid,st)=>{const b=bom(pid);if(!b)return {k:'none',n:0};const {m}=need(b),is=issued(pid);let left=0,miss=0;for(const c in m){const l=m[c]-(is[c]||0);if(l>0.0001){left++;if((st[c]||0)<l)miss++}}return {k:b.closed?'closed':!left?'done':miss?'miss':Object.keys(is).length?'part':'ready',n:miss,left}};
+const BST={none:['bez výpisu','mut'],ready:['materiál je na sklade','ok'],part:['čiastočne vydané','warn'],miss:['chýba','bad'],done:['vydané','ok'],closed:['uzavretý','mut']};
+const ddm=d=>{if(!d)return '';const x=new Date(d+'T12:00');return `${x.getDate()}. ${x.getMonth()+1}.`};
+const DNS=['ne','po','ut','st','št','pi','so'];
+function vHome(){const L=cat(),st=stock(),rs=reserved();const low=L.filter(x=>{const f=(st[x.c]||0)-(rs[x.c]||0);return x.min?f<x.min:f<0}).sort((a,b)=>((st[a.c]||0)-(rs[a.c]||0))-((st[b.c]||0)-(rs[b.c]||0)));
+  const T=new Date().toISOString().slice(0,10);const lim=new Date(Date.now()+21*864e5).toISOString().slice(0,10);
+  const V=Object.values(S.items).filter(v=>v&&v.kind==='vyr'&&!v.done&&v.pid&&S.items[v.pid]&&((v.date&&v.date<=lim)||(!v.date))).sort((a,b)=>(a.date?0:1)-(b.date?0:1)||String(a.date||a.month||'').localeCompare(String(b.date||b.month||'')));
+  const seen=new Set(),prod=V.filter(v=>!seen.has(v.pid)&&seen.add(v.pid)).slice(0,14);
+  const mv=moves().slice(0,8);const mo=moves().filter(x=>String(x.at).slice(0,7)===T.slice(0,7)).length;
+  const kpi=(n,l,cls,fn)=>`<button class="sk2k" onclick="${fn}"><b class="${cls||''}">${n}</b><span>${l}</span></button>`;
+  return `<div class="sk2kp">${kpi(prod.length,'zákaziek na výrobu','','S.skT=\'vypisy\';render()')}${kpi(low.length,'treba doobjednať',low.length?'bad':'','S.skT=\'katalog\';S.skLow=true;S.skQ=\'\';render()')}${kpi(L.length,'položiek v katalógu','','S.skT=\'katalog\';S.skLow=false;render()')}${kpi(mo,'pohybov tento mesiac','','S.skT=\'pohyby\';render()')}</div>
+   <div class="sk2g"><section class="sk2c"><header><h3>Na výrobu</h3><span>zákazky z plánu výroby a stav ich materiálu</span></header>
+     ${prod.length?prod.map(v=>{const p={...S.items[v.pid],id:v.pid},bs=bomState(v.pid,st),late=v.date&&v.date<T;const d=v.date?new Date(v.date+'T12:00'):null;
+       return `<button class="sk2r" onclick="SKLD.openBom('${v.pid}')"><span class="sk2d${late?' late':''}">${d?`<b>${ddm(v.date)}</b><small>${DNS[d.getDay()]}</small>`:`<b>—</b><small>zásobník</small>`}</span><span class="sk2n"><b>${E(pnm(p))}</b><small>${E(p.no)}${v.area?' · '+E(v.area)+' m²':''}</small></span><i class="sk2s ${BST[bs.k][1]}">${bs.k==='miss'?`chýba ${bs.n} ${bs.n===1?'položka':bs.n<5?'položky':'položiek'}`:BST[bs.k][0]}</i></button>`}).join(''):'<p class="sk2e">Vo výrobe nie je nič naplánované na najbližšie 3 týždne.</p>'}
+   </section>
+   <div class="sk2col"><section class="sk2c"><header><h3>Doobjednať</h3><span>${low.length?low.length+' '+(low.length===1?'položka':low.length<5?'položky':'položiek'):''}</span>${low.length?`<button class="btn sm" onclick="SKLD.order()">Zoznam na objednávku</button>`:''}</header>
+     ${low.length?low.slice(0,10).map(x=>{const fr=(st[x.c]||0)-(rs[x.c]||0);return `<button class="sk2r sm" onclick="SKLD.item('${x.c}')"><span class="sk2i">${icoImg(x,'sm')}</span><span class="sk2n"><b>${E(x.n)}</b><small>${x.c}${x.min?' · minimum '+qfmt(x.min,x):rs[x.c]?' · rezervované '+qfmt(rs[x.c],x):''}</small></span><span class="sk2q ${fr<0?'bad':'warn'}">${qfmt(fr,x)}</span></button>`}).join('')+(low.length>10?`<button class="sk2more" onclick="S.skT='katalog';S.skLow=true;render()">Všetkých ${low.length} ›</button>`:''):'<p class="sk2e">Všetko je nad minimom.</p>'}</section>
+    <section class="sk2c"><header><h3>Posledné pohyby</h3><button class="sk2more in" onclick="S.skT='pohyby';render()">Všetky ›</button></header>
+     ${mv.length?mv.map(x=>{const it=byCode(x.c)||{n:x.c};const q=sign(x.t,+x.q||0);const pr=x.proj&&S.items[x.proj];return `<div class="sk2r sm nob"><i class="sk2t t-${x.t}">${TYPES[x.t]?TYPES[x.t][1]:''}</i><span class="sk2n"><b>${E(it.n)}</b><small>${E(dt(x.at))}${pr?' · '+E(pr.no):''}${x.note?' · '+E(x.note):''}</small></span><span class="sk2q ${q<0?'neg':'pos'}">${q>0?'+':''}${qfmt(q,it)}</span></div>`}).join(''):'<p class="sk2e">Zatiaľ žiadne pohyby.</p>'}</section></div></div>`}
+function orderDlg(){const L=cat(),st=stock(),rs=reserved();const low=L.filter(x=>{const f=(st[x.c]||0)-(rs[x.c]||0);return x.min?f<x.min:f<0});
+  const rows=low.map(x=>{const f=(st[x.c]||0)-(rs[x.c]||0);const q=Math.max(0,(x.min||0)-f);return [x.c,x.n,q,unit(x)]});
+  const txt=rows.map(r=>`${r[0]}\t${r[1]}\t${N(r[2],r[3]==='m'?1:0)} ${r[3]}`).join('\n');
+  modal(`<h2>Zoznam na objednávku</h2><p class="dim">Množstvo doplní zásobu na minimum, vrátane materiálu rezervovaného na zákazky.</p><div class="sk2ol">${rows.map(r=>`<div><span>${E(r[0])}</span><b>${E(r[1])}</b><em>${N(r[2],r[3]==='m'?1:0)} ${E(r[3])}</em></div>`).join('')}</div>
+    <div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zavrieť</button><button class="btn p" id="sk2cp">Skopírovať</button></div></div>`);
+  document.getElementById('sk2cp').onclick=()=>{navigator.clipboard.writeText(txt).then(()=>toast('Skopírované – vlož do e-mailu alebo Excelu'),()=>toast('Kopírovanie zlyhalo'))}}
+const pnm=p=>{const n=String((window.PJ&&PJ.util&&PJ.util.fname?PJ.util.fname(p):p.name)||''),no=String(p.no||'');return (n.startsWith(no)?n.slice(no.length):n).replace(/^[\s_\-–]+/,'').replace(/_/g,' ')||no};
 function mvRow(x){const it=byCode(x.c)||{n:x.c};const p=x.proj&&S.items[x.proj];const q=sign(x.t,+x.q||0);
   return `<div class="sk-tr sk-mv"><span class="sk-mt t-${x.t}">${TYPES[x.t]?TYPES[x.t][0]:x.t}</span><span class="sk-nm"><a href="#" class="sk-ln" onclick="event.preventDefault();SKLD.item('${E(x.c)}')">${E(it.n)}</a>${p?` <small>· <a href="#" class="sk-ln" title="Otvoriť projekt" onclick="event.preventDefault();S.proj='${E(x.proj)}';go('projekty')">${E(p.no)}</a></small>`:''}${x.note?` <small>· ${E(x.note)}</small>`:''}</span><span class="sk-q ${q<0?'neg':'pos'}">${q>0?'+':''}${qfmt(q,it)}</span><span class="sk-min">${E(dt(x.at))} · ${E(x.byn||x.by||'')}</span></div>`}
 
@@ -388,14 +407,14 @@ function vInv(){const C=S.skIC||'kov',st=stock(),D=S.skInv||(S.skInv={});const L
    ${L.map(x=>{const s=st[x.c]||0,v=D[x.c];const df=v==null?null:v-s;return `<div class="sk-row sk-inv"><span class="sk-code">${x.c}</span><span class="sk-nm"><b>${E(x.n)}</b></span><span class="r">${qfmt(s,x)}</span><span class="r"><input type="number" step="any" value="${v==null?'':v}" placeholder="${N(s,1)}" ${canEdit()?'':'disabled'} onchange="SKLD.inv('${x.c}',this.value)"></span><span class="r ${df?df<0?'bad':'pos':''}">${df==null?'':(df>0?'+':'')+qfmt(df,x)}</span></div>`}).join('')}</section>`}
 
 // ---------- výpisy projektov ----------
-function vBoms(){const P=projs();const st=stock();const q=norm(S.skBQ||'');
-  const L=P.filter(p=>!q||norm(p.no+' '+p.name).includes(q)).map(p=>{const b=bom(p.id);let state='none',miss=0,nd=0,iss=false;
-    if(b){nd=(b.det||[]).length;const {m}=need(b),is=issued(p.id);let left=0;for(const c in m){const l=m[c]-(is[c]||0);if(l>0.0001){left++;if((st[c]||0)<l)miss++}}state=b.closed?'closed':left?(Object.keys(is).length?'part':'open'):'done';iss=Object.keys(is).length>0}return {p,b,state,miss,nd}});
-  const ST={none:['bez výpisu',''],open:['pripravený','info'],part:['čiastočne vydané','warn'],done:['všetko vydané','ok'],closed:['uzavretý','']};
-  return `<div class="sk-fbar"><input class="sk-q" placeholder="Hľadať zákazku…" value="${E(S.skBQ||'')}" oninput="S.skBQ=this.value;clearTimeout(window._skq);window._skq=setTimeout(()=>{render();const i=document.querySelector('.sk-fbar .sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},220)"><span class="pjsp"></span><button class="btn sm" onclick="SKLD.fmt()">Formát pre LNS väzník</button></div>
-   <section class="sk-tab"><div class="sk-th sk-bl"><span>Zákazka</span><span>Názov</span><span>Detaily</span><span>Stav</span><span class="r">Chýba na sklade</span></div>
-   ${L.map(({p,state,miss,nd})=>`<button class="sk-row sk-bl" onclick="SKLD.openBom('${p.id}')"><span class="sk-code">${E(p.no)}</span><span class="sk-nm"><b>${E(pnm(p))}</b></span><span class="dim">${nd||'–'}</span><span><i class="sk-st ${ST[state][1]}">${ST[state][0]}</i></span><span class="r ${miss?'bad':'dim'}">${miss?miss+' '+(miss===1?'položka':miss<5?'položky':'položiek'):'–'}</span></button>`).join('')||'<p class="dim sk-empty">Žiadne zákazky so zákazkovým číslom.</p>'}</section>`}
-
+function vBoms(){const st=stock();const q=norm(S.skBQ||'');const U=window.PJ&&PJ.util;const fin=p=>U&&U.stageOf?U.stageOf(p)==='done':false;
+  const P=projs().filter(p=>S.skBAll||!fin(p)||bom(p.id));
+  const L=P.filter(p=>!q||norm(p.no+' '+pnm(p)).includes(q)).map(p=>{const b=bom(p.id),bs=bomState(p.id,st),v=vyrOf(p.id);return {p,b,bs,v,nd:b?(b.det||[]).length:0}})
+    .sort((a,b)=>(a.v&&a.v.date?0:a.v?1:2)-(b.v&&b.v.date?0:b.v?1:2)||String((a.v||{}).date||'').localeCompare(String((b.v||{}).date||''))||String(b.p.no).localeCompare(String(a.p.no)));
+  const nf=projs().filter(fin).length;
+  return `<div class="sk-fbar"><input class="sk-q" placeholder="Hľadať zákazku…" value="${E(S.skBQ||'')}" oninput="S.skBQ=this.value;clearTimeout(window._skq);window._skq=setTimeout(()=>{render();const i=document.querySelector('.sk-fbar .sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},220)"><label class="sk2tg"><input type="checkbox" ${S.skBAll?'checked':''} onchange="S.skBAll=this.checked;render()"> aj ukončené (${nf})</label><span class="pjsp"></span><button class="btn sm" onclick="SKLD.fmt()">Formát pre LNS väzník</button></div>
+   <section class="sk-tab sk2bl"><div class="sk-th sk2bh"><span>Expedícia</span><span>Zákazka</span><span>Detaily</span><span>Materiál</span></div>
+   ${L.map(({p,bs,v,nd})=>`<button class="sk-row sk2bh" onclick="SKLD.openBom('${p.id}')"><span class="sk2d sm${v&&v.date&&v.date<new Date().toISOString().slice(0,10)?' late':''}">${v?(v.date?`<b>${ddm(v.date)}</b>`:'<small>zásobník</small>'):'<small>—</small>'}</span><span class="sk2n"><b>${E(pnm(p))}</b><small>${E(p.no)}</small></span><span class="dim">${nd||'–'}</span><span><i class="sk2s ${BST[bs.k][1]}">${bs.k==='miss'?`chýba ${bs.n} ${bs.n===1?'položka':bs.n<5?'položky':'položiek'}`:BST[bs.k][0]}</i></span></button>`).join('')||'<p class="dim sk-empty">Žiadne zákazky.</p>'}</section>`}
 function vBom(pid){const p=S.items[pid];if(!p){S.skP=null;return vBoms()}const b=bom(pid)||{det:[],tim:[],extra:[]};const st=stock(),is=issued(pid);const {m,miss}=need(b);const ed=canBom()&&!b.closed;
   const lines=Object.entries(m).map(([c,q])=>({c,q,it:byCode(c),iss:is[c]||0})).sort((a,b)=>CATS.findIndex(k=>k[0]===a.it.cat)-CATS.findIndex(k=>k[0]===b.it.cat)||a.c.localeCompare(b.c));
   const left=lines.reduce((a,l)=>a+(l.q-l.iss>0.0001?1:0),0);
@@ -525,7 +544,7 @@ async function vazTake(pid){const p=S.items[pid];if(!p)return;try{const zk=Strin
   catch(e){toast('Prevzatie zlyhalo: '+(e.message||e))}}
 
 // ---------- verejné akcie ----------
-window.SKLD={dbT:dbToggle,vaz:vazOpen,vazClose,vazTake,add:addDlg,addType:addTypeDlg,_aq(v){ADDQ=v;clearTimeout(window._skaq);window._skaq=setTimeout(()=>{addDlg();const i=document.querySelector('.sk-add .sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)},item:itemDlg,edit:c=>{if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}editDlg(c)},move:moveDlg,csv,
+window.SKLD={order:orderDlg,dbT:dbToggle,vaz:vazOpen,vazClose,vazTake,add:addDlg,addType:addTypeDlg,_aq(v){ADDQ=v;clearTimeout(window._skaq);window._skaq=setTimeout(()=>{addDlg();const i=document.querySelector('.sk-add .sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)},item:itemDlg,edit:c=>{if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}editDlg(c)},move:moveDlg,csv,
   openBom(pid){S.skT='vypisy';S.skP=pid;if(S.view!=='sklad')go('sklad');else render();scrollTo(0,0)},
   det:detDlg,tim:timDlg,extra:extraDlg,issue,ret:retDlg,impXl,impLns,print:printBom,fmt:fmtDlg,
   fmtDl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(FMT,null,2)],{type:'application/json'}));a.download='lns-vypis-vzor.json';a.click()},
@@ -603,5 +622,30 @@ html.vz-on body{overflow:hidden}
 @media(max-width:900px){.sk-subs{flex-direction:row;flex-wrap:wrap;margin:4px 0;border:0;padding:0;width:100%}.sk-subs button{border:1px solid var(--line);padding:4px 9px}.sk-g2,.sk-cat,.sk-itg{grid-template-columns:1fr}.sk-cats{position:static;flex-direction:row;flex-wrap:wrap}.sk-cats>button{padding:6px 8px}.sk-cats small{display:none}.sk-kpi{grid-template-columns:1fr 1fr}.sk-kpi>div:nth-child(3){border-left:0}.sk-kpi>div:nth-child(n+3){border-top:1px solid var(--line2)}}
 @media(max-width:700px){.sk-ci2{grid-template-columns:40px minmax(0,1fr) auto!important}.sk-ci2>.sk-code{display:none}.sk-ci2>span:first-child{grid-row:1/3}.sk-ci2>.sk-nm{grid-column:2!important}.sk-ci2>.r{grid-column:3!important}.sk-hd{flex-wrap:wrap}.sk-ha{margin-left:0}.sk-th{display:none}.sk-row{grid-template-columns:minmax(0,1fr) auto!important;gap:2px 10px;padding:10px 12px}.sk-row>*:nth-child(1){grid-column:1}.sk-row>.sk-nm{grid-column:1}.sk-row>.r{grid-column:2;grid-row:1/3}.sk-row>.r~.r{display:none}.sk-ln>.r:last-child,.sk-bl>span:nth-child(4){display:block!important;grid-column:1/3;grid-row:auto;text-align:left}
  .sk-det{grid-template-columns:54px minmax(0,1fr);padding:10px 12px}.sk-da{grid-column:1/3}.sk-sh{padding:10px 12px}.sk-3d{height:240px}}
+
+/* sklad – nový prehľad */
+html body main#main:has(.sk){max-width:1400px}
+.sk2kp{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.sk2k{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:10px 16px;border-radius:12px;background:#131416;transition:background .12s}.sk2k:hover{background:#18191c}
+.sk2k b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}.sk2k b.bad{color:#e08a7e}.sk2k span{font-size:12.5px;color:var(--muted)}
+.sk2g{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}.sk2col{display:flex;flex-direction:column;gap:14px}
+.sk2c{border-radius:16px;background:#131416;padding:6px 8px 8px}
+.sk2c header{display:flex;align-items:center;gap:10px;padding:10px 10px 8px}.sk2c header h3{margin:0;font-size:14.5px;font-weight:600}.sk2c header span{flex:1;font-size:12px;color:var(--muted)}
+.sk2r{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:10px;transition:background .12s}.sk2r:hover{background:rgba(255,255,255,.035)}.sk2r.nob{cursor:default}.sk2r.nob:hover{background:none}.sk2r.sm{padding:6px 10px}
+.sk2d{width:52px;flex:none;display:flex;flex-direction:column;align-items:center;line-height:1.15;padding:4px 0;border-radius:8px;background:rgba(255,255,255,.035)}.sk2d b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.sk2d small{font-size:10.5px;color:var(--muted)}.sk2d.late{background:rgba(224,138,126,.12)}.sk2d.late b{color:#e08a7e}
+.sk2d.sm{width:auto;background:none;align-items:flex-start;padding:0}
+.sk2n{flex:1;min-width:0;display:flex;flex-direction:column}.sk2n b{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sk2n small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk2s{font-style:normal;font-size:11.5px;padding:3px 9px;border-radius:7px;white-space:nowrap;flex:none}.sk2s.ok{color:#9fd8b0;background:rgba(126,210,154,.1)}.sk2s.warn{color:#e4c48a;background:rgba(215,183,121,.1)}.sk2s.bad{color:#f0a196;background:rgba(224,138,126,.12)}.sk2s.mut{color:var(--muted);background:rgba(255,255,255,.04)}
+.sk2i{width:30px;height:30px;flex:none;display:grid;place-items:center}.sk2i .sk-ico,.sk2i svg{width:28px!important;height:28px!important}
+.sk2q{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.sk2q.bad,.sk2q.neg{color:#e08a7e}.sk2q.warn{color:#e4c48a}.sk2q.pos{color:#8fd0a0}
+.sk2t{width:22px;height:22px;border-radius:6px;flex:none;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:600;background:rgba(255,255,255,.05);color:var(--ink2)}.sk2t.t-in,.sk2t.t-ret{color:#8fd0a0}.sk2t.t-out,.sk2t.t-scrap{color:#e08a7e}
+.sk2e{margin:4px 10px 10px;font-size:12.5px;color:var(--muted)}
+.sk2more{all:unset;cursor:pointer;display:block;margin:4px auto 2px;font-size:12px;color:#c9a96a;padding:4px 10px;border-radius:7px}.sk2more:hover{background:rgba(255,255,255,.04)}.sk2more.in{margin:0 0 0 auto}
+.sk2ol{display:flex;flex-direction:column;gap:2px;max-height:50vh;overflow:auto;margin:10px 0 16px}.sk2ol div{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px}.sk2ol span{color:var(--muted);font-variant-numeric:tabular-nums}.sk2ol em{font-style:normal;font-weight:600}
+.sk2bh{grid-template-columns:90px minmax(0,1fr) 80px 200px!important}
+.sk2tg{display:inline-flex!important;flex:none!important;width:auto!important;white-space:nowrap;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:12px;cursor:pointer}.sk2tg input{accent-color:#d7b779;width:15px!important;height:15px;flex:none;margin:0}
+/* materiál – hustejšie riadky */
+html body #main .sk .sk-row{padding-top:5px!important;padding-bottom:5px!important;min-height:0}html body #main .sk .sk-row .sk-ico{width:26px!important;height:26px!important}
+@media(max-width:1000px){.sk2g{grid-template-columns:1fr}}
 `;document.head.appendChild(css);
 })();
