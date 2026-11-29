@@ -140,7 +140,15 @@ export function edit3d(A) {
   // ---------------------------------------------------------------- verejné
   let SEL = null;
   function show() { if (DRAG) return; clearAll(); const s = SEL; if (s && s.pr) { if (rowCount(s) > 1) dims(s, true); else dimsAround(s, true); grips(s); } else if (s && s.t && A.typeRef) { const T = A.typeRef(s); if (T) aroundDims(T.P, T.axes, T.N, around(T.P, T.axes, T.N, null), true, (i, sh) => { const dp = (s.dp || [0, 0, 0]).slice(); while (dp.length < 3) dp.push(0); dp[T.ix[i]] = Math.round((dp[T.ix[i]] + sh) * 10) / 10; s.dp = dp; A.save(); A.rebuild(); A.changed(); }); } A.need(); }
-  function select(s) { SEL = s || null; show(); }
+  function select(s) { SEL = s || null; MANY = null; show(); }
+  // VIAC KUSOV NARAZ: spoločný úchop ✥ v ťažisku, posun vo svete premietnutý na plochu každého kusu
+  let MANY = null;
+  function selectMany(L) { SEL = null; MANY = L && L.length > 1 ? L : null; if (!MANY) { show(); return; } if (DRAG) return; clearAll(); const W = MANY.map(s => faceAxes(s)).filter(Boolean); if (!W.length) return;
+    const cen = mul(W.reduce((a, w) => add(a, w.P), [0, 0, 0]), 1 / W.length), N0 = W[0].N, g = grip(V(add(cen, mul(N0, 8))), '✥', 'mv', 'ťahaj = posun všetkých vybratých kusov (Shift = po 5 mm)'); let delta = null;
+    infoAdd(`<b>${MANY.length} kusov</b> · ťahaj ✥ = posun všetkých · šípky = po 1 mm (Shift 10 mm)`);
+    drag(g, ev => { const Pw = onPlane(ev, cen, N0); if (!Pw) return; let dv = sub(Pw, cen); const st = ev.shiftKey ? 5 : 1; delta = dv; A.clear(A.ghost); const m = A.MAT.hl();
+        MANY.forEach(s => { const w = faceAxes(s); if (!w) return; A.hideSp(s.id); const c = Object.assign({}, s, {c1: Math.round((s.c1 + dot(dv, w.e1)) / st) * st, c2: Math.round((s.c2 + dot(dv, w.e2)) / st) * st}); rowsOf(c).forEach(x => (A.pieceGeos(A.R, x, A.lib(), true) || []).forEach(o => A.ghost.add(new THREE.Mesh(o.g, m)))); }); A.need(); },
+      ev => { if (delta) { const st = ev && ev.shiftKey ? 5 : 1; MANY.forEach(s => { const w = faceAxes(s); if (!w) return; s.c1 = Math.round((s.c1 + dot(delta, w.e1)) / st) * st; s.c2 = Math.round((s.c2 + dot(delta, w.e2)) / st) * st; }); A.save(); } A.clear(A.ghost); A.rebuild(); A.changed(); }); A.need(); }
   // náhľad pri kladení: o = hoverPiece; vráti kus s doplnenou dĺžkou a protikusom
   function hover(o, prId, keep) { clearAll(); if (!o) { A.need(); return null; } const Lb = A.lib(), pr0 = Lb.pr[prId]; if (!pr0) return null; const s = {pr: prId, el: o.el, f: o.f, c1: o.c1, c2: o.c2}; if (o.rr !== 1) s.rr = o.rr; if (o.rot) s.rot = o.rot; if (o.partner) s.nd = o.partner;
     let fit = null; if (RODS.has(pr0.k)) { const F = A.elFrame(A.R, o.el), q = A.pieceLocal(F, s), W = woodAlong(F.w(q.p), norm(F.wd(q.d)), o.el); fit = fitLen(pr0, W); if (fit && fit.pr && !keep) s.pr = fit.pr.id; if (fit && fit.nx) s.nd = fit.nx.el; }
@@ -154,5 +162,5 @@ export function edit3d(A) {
     [[left, y], [y, right]].forEach(([a, b]) => { if (b - a < 0.5 || Math.abs(a) > 1990 || Math.abs(b) > 1990) return; pts.push(W(off, a), W(off, b), W(off - 8, a), W(x, a), W(off - 8, b), W(x, b)); label(W(off, (a + b) / 2), fm(b - a), 'dim', 0, -8); });
     const u2 = y + 60; pts.push(W(-hw, u2), W(x, u2), W(x, u2), W(hw, u2), W(-hw, y), W(-hw, u2 + 8), W(hw, y), W(hw, u2 + 8)); label(W((-hw + x) / 2, u2), fm(x + hw), 'dim', 0, -8); label(W((x + hw) / 2, u2), fm(hw - x), 'dim', 0, -8);
     seg(pts, '#E8A15A'); if (sn.length) label(W(x, y), sn.join(', '), 'snap', 14, -18); A.need(); }
-  return {label, seg, infoAdd, around, aroundDims, clearAll, anchorDims, pxmm: pxPerMm, post, show, select, hover, clear: () => { clearAll(); A.need(); }, dragging: () => DRAG, woodAlong, fitLen, dispose: () => { clearAll(); ov.remove(); info.remove(); A.G.remove(lines); }};
+  return {selectMany, label, seg, infoAdd, around, aroundDims, clearAll, anchorDims, pxmm: pxPerMm, post, show, select, hover, clear: () => { clearAll(); A.need(); }, dragging: () => DRAG, woodAlong, fitLen, dispose: () => { clearAll(); ov.remove(); info.remove(); A.G.remove(lines); }};
 }

@@ -173,7 +173,7 @@ export function spLayer3d(ctx) {
       const c = cOf(s, byKey[s.key]), ty = Lb.ty[s.t]; if (!c || !ty) return; const n = stack[s.key] = (stack[s.key] || 0) + 1;
       if (SPS.mod) { if (nearMod(c.at)) addShapes(typeShapesFit(ty, c, Lb, true), s.id, sel); return; }
       const hid = SPS.hideG && SPS.hideG.includes(ty.g) && !sel; if (hid) return; addShapes(typeShapesFit(ty, c, Lb, sel), s.id, sel); if (!SPS.nosym) addSym(ty, c, s.id, sel, n - 1); });
-    if (E) E.select(SPS.sel && !SPS.msel.length ? SPS.SP.list.find(x => x.id === SPS.sel) : null); kDraw(); nodeDraw(); need(); }
+    if (E) { if (SPS.msel.length > 1) E.selectMany(SPS.SP.list.filter(x => SPS.msel.includes(x.id) && x.pr)); else E.select(SPS.sel && !SPS.msel.length ? SPS.SP.list.find(x => x.id === SPS.sel) : null); } kDraw(); nodeDraw(); need(); }
   // údaj pri kurzore (malé písmo)
   const tip = document.createElement('div'); tip.className = 'vzk-sptip'; tip.style.display = 'none'; dom.parentNode.appendChild(tip);
   const showTip = (ev, html) => { if (!html || !ev) { tip.style.display = 'none'; return; } const r = dom.parentNode.getBoundingClientRect(); tip.innerHTML = html; tip.style.display = ''; tip.style.left = (ev.clientX - r.left + 14) + 'px'; tip.style.top = (ev.clientY - r.top + 12) + 'px'; };
@@ -316,6 +316,7 @@ export function spLayer3d(ctx) {
     if (ev.key === 'Escape' && SPS.mod && !SPS.P && !SPS.T && !SPS.sel && !SPS.msel.length) { ctx.closeMod && ctx.closeMod(); return true; }
     if (ev.key === 'Escape') { if (SPS.P || SPS.T) { SPS.P = SPS.T = null; leave(); E.clear(); dom.style.cursor = ''; toolView(); ctx.changed && ctx.changed(); return true; } if (SPS.sel || SPS.msel.length) { SPS.sel = null; SPS.msel = []; rebuild(); ctx.changed && ctx.changed(); return true; } return false; }
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && (SPS.sel || SPS.msel.length)) { const del = new Set([SPS.sel, ...SPS.msel]); SPS.SP.list = SPS.SP.list.filter(x => !del.has(x.id) && !del.has(x.of)); SPS.sel = null; SPS.msel = []; spSave(); rebuild(); ctx.changed && ctx.changed(); return true; }
+    if (SPS.msel.length > 1 && /^Arrow/.test(ev.key)) { const st = ev.shiftKey ? 10 : 1; SPS.SP.list.filter(x => SPS.msel.includes(x.id) && x.pr).forEach(x => { if (ev.key === 'ArrowLeft') x.c1 -= st; if (ev.key === 'ArrowRight') x.c1 += st; if (ev.key === 'ArrowUp') x.c2 += st; if (ev.key === 'ArrowDown') x.c2 -= st; }); spSave(); rebuild(); ctx.changed && ctx.changed(); return true; }
     const s = SPS.sel && SPS.SP.list.find(x => x.id === SPS.sel); if (!s) return false;
     if (s.pr && /^Arrow/.test(ev.key)) { const st = ev.shiftKey ? 10 : 1; if (ev.key === 'ArrowLeft') s.c1 -= st; if (ev.key === 'ArrowRight') s.c1 += st; if (ev.key === 'ArrowUp') s.c2 += st; if (ev.key === 'ArrowDown') s.c2 -= st; spSave(); rebuild(); ctx.changed && ctx.changed(); return true; }
     return false; }
@@ -399,14 +400,20 @@ export function spLayer3d(ctx) {
   // ---------------------------------------------------------------- PRVOK NAJPRV (používateľ: „kliknem na drevený prvok – ak označím námetok, ukážu sa len detaily pre námetok“)
   // THT V UZLE NÁMETKU NA SKUTOČNOM PRÚTE (montážny návod C01–C03): bok skutočného pásu z MXF, skutočný koniec pásu na tej strane (lúč), hlava 60 mm od konca,
   // šikmo 45° v pôdoryse k hostiteľovi; strana = tá, kde je pri konci viac dreva. Ostatné kusy podľa rámu miesta.
-  const rcF = new THREE.Raycaster();
+  const rcF = new THREE.Raycaster(), VVC = new Map();
   function vvScrew(c, q) { const Z = [0, 0, 1], lv = q.lv || 'd', z0 = lv === 't' ? (c.zT != null ? c.zT : null) : 0; if (z0 == null) return null; const hh = lv === 't' ? (c.hT || 120) : (c.hB || 120), fz = q.fz != null ? q.fz : 0.5;
     const mi = memberAt(c.k, add(add(c.at, mul(c.X, -120)), mul(Z, z0 + hh / 2))); if (mi == null) return null; const el = {t: 'm', k: c.k, mi}, F = elFrame(R, el), mesh = pickEl.find(m => m.userData.el.t === 'm' && m.userData.el.k === c.k && m.userData.el.mi === mi); if (!F || !mesh) return null;
     const s0 = dot(F.U, c.X) >= 0 ? 1 : -1, O = add(add(c.at, mul(c.X, -150)), mul(Z, z0 + fz * hh)), lo = F.loc(O);
     const endOn = sg => { const l = lo.slice(); l[2] = (sg > 0 ? F.B[2][1] : F.B[2][0]) - sg * 4; const Ow = F.w(l), Dw = mul(F.U, s0); rcF.set(new THREE.Vector3(Ow[0] / 1000, Ow[1] / 1000, Ow[2] / 1000), new THREE.Vector3(...Dw)); rcF.far = 0.6; const h = rcF.intersectObject(mesh, false)[0]; return h ? h.distance * 1000 : null; };
-    const H = R.sol[+c.key.split(':')[3]]; let hin = H ? norm([H.n[0], H.n[1], 0]) : norm([c.X[0], c.X[1], 0]); if (dot(hin, c.X) < 0) hin = mul(hin, -1);      // kolmo do líca hostiteľa
-    const sgP = dot(mul(F.N, -1), hin) > 0 ? 1 : -1, eP = endOn(sgP), eM = endOn(-sgP); const sg = eP != null ? sgP : -sgP, de = eP != null ? eP : eM; if (de == null) return null;
-    const l = lo.slice(); l[0] += s0 * (de - 60); l[2] = sg > 0 ? F.B[2][1] : F.B[2][0]; const P = F.w(l); let D = hin; if (Math.abs(dot(D, F.N)) < 0.35) D = norm(add(mul(F.N, -sg * 0.7071), mul(F.U, s0 * 0.7071)));
+    // HĽADANIE POLOHY BEZ VYČNIEVANIA (používateľ: „skús tak, aby to nevyčnievalo“): strana × odsadenie od konca × uhol v pôdoryse, skutočné drevo lúčom
+    const pr = L().pr[q.pr] || {}, Ls = pr.l || 100, d = pr.d || 6, ck = c.key + '|' + q.lv + '|' + (q.fz || 0) + '|' + q.pr; if (VVC.has(ck)) return VVC.get(ck);
+    const hostK = +c.key.split(':')[3]; let best = null;
+    [1, -1].forEach(sg => { const de = endOn(sg); if (de == null) return; [60, 80, 100, 120].forEach(off => { const l = lo.slice(); l[0] += s0 * (de - off); l[2] = sg > 0 ? F.B[2][1] : F.B[2][0]; const P = F.w(l);
+      for (let ang = 20; ang <= 70; ang += 5) { const ar = ang * Math.PI / 180, D = norm(add(mul(F.U, s0 * Math.cos(ar)), mul(F.N, -sg * Math.sin(ar)))), W = E.woodAlong(P, D, el); if (!W) continue;
+        const nx = W.nx, inHost = nx && nx.el.t === 'm' && nx.el.k === hostK, reach = W.th + (nx ? nx.gap + nx.to : 0), out = Ls - reach, emb = nx ? Math.min(nx.to, Ls - W.th - nx.gap) : 0;
+        const sc = (out > 0.5 ? 1000 + out * 20 : 0) + (!nx ? 3000 : 0) + (nx && !inHost ? 400 : 0) + (emb < 6 * d ? 600 + (6 * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + (off - 60) * 1.5;
+        if (!best || sc < best.sc) best = {sc, P, D}; } }); });
+    const res = best ? {P: best.P, D: best.D, R: norm(cross(best.D, cross(Z, best.D)))} : null; VVC.set(ck, res); return res;
     return {P, D, R: norm(cross(D, cross(Z, D))) }; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];
     typePc(ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr) return; const f = pr.k === 'tht' && q.lv ? vvScrew(c, q) : null;
