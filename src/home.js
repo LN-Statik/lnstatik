@@ -133,10 +133,10 @@ function tabbed(D){const m=me()||{};const t=tabOf();const un=window.CHAT&&CHAT.u
   const lit=Math.min(4,Math.floor((TT.i||0)/6));const bld=`<svg class="mpbl" viewBox="0 0 22 27" aria-hidden="true"><path d="M1 6L11 1l10 5" fill="none" stroke="currentColor" stroke-width="1.4"/>${[0,1,2,3,4].map(i=>`<rect x="3.5" y="${7+i*4}" width="15" height="3" rx=".8" fill="${4-i===lit?'#c9a86a':4-i<lit?'rgba(201,168,106,.38)':'rgba(255,255,255,.1)'}"/>`).join('')}</svg>`;
   const dot='<i class="mpdt"></i>';
   const tabsH=tabsFor().map(([k,n,d])=>(k==='projekcia'&&!(isAdm()||['hlavny','projektant'].includes(m.role))?[k,'Projekty',d]:[k,n,d])).map(([k,n])=>`<button class="${t===k?'on':''}" onclick="HTAB('${k}')">${n}${k==='spravy'?`<em class="chbadge">${un||''}</em>`:''}</button>`).join('');
-  return `<div class="home"><div class="mph2"><div class="mph2r">${av}<b class="mpnm" data-notr>${esc(m.name||m.login||'')}</b>
-    ${ng?'':`${dot}<button class="mpti" onclick="HTAB('rebricek')" title="Rebríček">${bld}<span>${esc(TT.n)}</span></button>`}
-    ${nx?`${dot}<button class="mpin" onclick="S.proj='${nx.id}';go('projekty')">termín <b class="${nx.over?'mpov':''}">${esc(nx.no||'')} ${esc(nx.rel)}</b></button>`:''}
-    ${wait?`${dot}<span class="mpin"><b>${wait} ${wait===1?'návrh':wait<5?'návrhy':'návrhov'}</b> ${wait===1?'čaká':'čakajú'}</span>`:''}</div>
+  return `<div class="home"><div class="mph2 mph3"><span class="mp3av">${av}</span><div class="mph2r"><b class="mpnm" data-notr>${esc(m.name||m.login||'')}</b>
+    ${ng?'':`<button class="mpti" onclick="HTAB('rebricek')" title="Rebríček">${bld}<span>${esc(TT.n)}</span></button>`}<span class="pjsp"></span>
+    ${nx?`<button class="mpin" onclick="S.proj='${nx.id}';go('projekty')">termín <b class="${nx.over?'mpov':''}">${esc(nx.no||'')} ${esc(nx.rel)}</b></button>`:''}
+    ${wait&&nx?dot:''}${wait?`<span class="mpin"><b>${wait} ${wait===1?'návrh':wait<5?'návrhy':'návrhov'}</b> ${wait===1?'čaká':'čakajú'} na teba</span>`:''}</div>
    <div class="mpt2">${tabsH}</div></div>
    ${body}</div>`}
 
@@ -655,6 +655,16 @@ html body #main .nwpage .nwc .nwct :is(input,textarea),html.dark body #main .nwp
 
 /* jedno pole: riadok na text sa ukáže až keď začneš písať nadpis (alebo Shift+Enter) */
 .nwct input:placeholder-shown+textarea:placeholder-shown:not(:focus){display:none!important}
+
+/* hlavička Kancelárie – variant 15: avatar presahuje cez horný okraj */
+.mph3{position:relative;margin-top:30px!important;padding:16px 28px 4px 108px!important}
+.mph3 .mp3av{position:absolute;left:28px;top:-26px;border-radius:50%;box-shadow:0 0 0 5px #111214;line-height:0}html:not(.dark) .mph3 .mp3av{box-shadow:0 0 0 5px #fff}
+.mph3 .mp3av .mphav{width:60px!important;height:60px!important;min-width:60px;font-size:20px!important;border-radius:50%}
+.mph3 .mph2r{gap:12px!important;min-height:30px}
+.mph3 .mpnm{font-size:19px}
+.mph3 .mpti span{font-size:13.5px}
+.mph3 .mpt2{margin-left:-80px}
+@media (max-width:700px){.mph3{padding:14px 16px 2px 84px!important;margin-top:26px!important}.mph3 .mp3av{left:16px;top:-20px}.mph3 .mp3av .mphav{width:52px!important;height:52px!important;min-width:52px}.mph3 .mpt2{margin-left:-68px}.mph3 .mph2r .pjsp{display:none}.mph3 .mpnm{width:auto!important}}
 `;
 document.head.appendChild(css);
 window.HOMEX={titleOf,ticoD,femOf,yrsOf,LV,raster,noGame};
