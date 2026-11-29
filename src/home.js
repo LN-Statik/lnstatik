@@ -113,7 +113,7 @@ let FSEEN=null;function pFeed(D){const F=D.feed.slice(0,8);if(!F.length)return '
 // projektant: na paneli len prehľad návrhov/odsúhlasení/projektov – bez obchodných súhrnov
 const isDes=()=>{if(!srv()||isAdm())return false;const m=me()||{};if(m.owner)return false;return can('wf.design')&&!['obchodnik','majitel'].includes(m.role)};
 // Môj panel pre projekciu (a admina): meno + rola, pod tým karty Správy / Projekcia / Osobný blog / Fígle
-const TABS=[['spravy','Správy','M4 5h16v11H9l-5 4z'],['projekcia','Projekcia','M3 21h18 M5 21V10l7-6 7 6v11 M9 21v-6h6v6'],['blog','Osobný blog','M4 20h4L19 9l-4-4L4 16z M13 7l4 4'],['vypocty','Výpočty','M5 3h14v18H5z M8 7h8 M8 11h2 M12 11h2 M16 11h0 M8 15h2 M12 15h2 M8 18h6'],['rebricek','Rebríček','M7 3v18 M17 3v18 M7 7h10 M7 12h10 M7 17h10'],['figle','Fígle','M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z']];
+const TABS=[['spravy','Správy','M4 5h16v11H9l-5 4z'],['projekcia','Projekcia','M3 21h18 M5 21V10l7-6 7 6v11 M9 21v-6h6v6'],['vypocty','Výpočty','M5 3h14v18H5z M8 7h8 M8 11h2 M12 11h2 M16 11h0 M8 15h2 M12 15h2 M8 18h6'],['blog','Osobný blog','M4 20h4L19 9l-4-4L4 16z M13 7l4 4'],['rebricek','Rebríček','M7 3v18 M17 3v18 M7 7h10 M7 12h10 M7 17h10'],['figle','Fígle','M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z']];
 const canCalc=()=>{if(!srv()||isAdm())return true;const m=me()||{};return ['hlavny','projektant'].includes(m.role)||can('wf.design')||can('calc.edit')};
 const tabsFor=()=>TABS.filter(t=>(t[0]!=='vypocty'||canCalc())&&(t[0]!=='rebricek'||!(me()&&noGame(me().login))));
 const tabOf=()=>{let t=S.hTab;if(!t)try{t=localStorage.getItem('lns_htab')}catch(e){}return tabsFor().some(x=>x[0]===t)?t:'projekcia'};
