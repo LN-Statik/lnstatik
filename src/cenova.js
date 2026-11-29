@@ -322,7 +322,7 @@ function stepD(id,p){const miss=missing(p),pct=Math.round((reqK(p).length-miss.l
     ${has(p,'spodny','ine')?`<div class="c8row"><span class="c8k"><b class="c8tick o"></b>Iný strop</span><div class="c8v"><div class="c8in">${fld(id,p,'spodnyT','',{w:1,ph:'napr. drevený trámový strop, SDK na roštoch…'})}</div></div><span></span></div>`:''}
     ${popRow(id,p,'Podstrešie','pod',0,1)}
     ${popRow(id,p,'Na streche','nas',0,1)}
-    <div class="c8row"><span class="c8k"><b class="c8tick o"></b>Ešte niečo</span><div class="c8v"><div class="c8in">${fld(id,p,'zine','',{w:1,ph:'len ak to nie je v zozname vyššie'})}</div></div><span></span></div>
+    <div class="c8row"><span class="c8k"><b class="c8tick o"></b>Ešte niečo</span><div class="c8v"><div class="c8in">${fld(id,p,'zine','',{w:1,ph:'nepovinné – len ak to nie je v zozname vyššie'})}</div></div><span></span></div>
   </div>`}
 // stručný prehľad CP pre projektanta (Môj panel – rozbalený riadok)
 function brief(id){const p={...S.items[id],id},c=calc(p).c,Q=p.q||{},v=k=>dget(p,k);const miss=missing(p);
