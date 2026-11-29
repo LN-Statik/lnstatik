@@ -1579,7 +1579,7 @@ function xlEdit(k){const v=k?S.items[k]:{mat:S.cM||'Zaťaženia',cat:S.cG||'',ic
   document.getElementById('xlf').onsubmit=async e=>{e.preventDefault();const f=e.target,fl=f.file.files[0];const o={...(k?S.items[k]:{}),kind:'xlcalc',n:f.n.value.trim(),mat:f.mat.value,cat:f.cat.value.trim()||'Ostatné',norm:f.norm.value.trim(),d:f.d.value.trim(),ico:(f.querySelector('[name=ico]:checked')||{}).value||'beam'};
     try{if(fl){toast('Nahrávam Excel…');const nm=(o.n||fl.name).replace(/[\\/:*?"<>|]/g,'-')+'.'+(fl.name.split('.').pop()||'xlsx');await AUTH.upload(XLDIR+'/'+nm,fl);o.file=XLDIR+'/'+nm}if(!o.file)throw new Error('Vyber Excel súbor');save(k||('xc_'+uid()),o);closeModal();toast('Výpočet je uložený')}catch(er){toast('Nahrávanie zlyhalo: '+er.message)}}}
 function xlDel(k){if(!confirm('Odstrániť tento výpočet zo zoznamu? Súbor v OneDrive ostane.'))return;del(k);closeModal()}
-function cPickM(id){const open=!!(S.cOpen||{})[id];S.cOpen={...(S.cOpen||{}),[id]:!(open&&S.cM===id)};S.cM=id;S.cG=null;S.cT=null;S.cQ='';render()}
+function cPickM(id){const open=!!(S.cOpen||{})[id];S.cOpen={[id]:!(open&&S.cM===id)};S.cM=id;S.cG=null;S.cT=null;S.cQ='';render()}
 function sInp(){if(!S.sIn)S.sIn={...SI0,vyp:(settings().biz||{}).name||''};return S.sIn}
 // ===== strmeň – postup výpočtu (spoločný pre obrazovku aj protokol) =====
 const n2=(x,d=2)=>f2(x,d);
