@@ -98,6 +98,7 @@ export function placeShape(shape, P, D, R) { D = norm(D); R = norm(R); const W =
 // ------------------------------------------------------------------ rám miesta spoja
 const base = (rf, c, i) => rf === 'h+' ? (c.hw || 0) : rf === 'h-' ? -(c.hw || 0) : rf === 'w+' ? (c.w2 || 22.5) : rf === 'w-' ? -(c.w2 || 22.5) : rf === 'b' ? (c.hB || 120) : rf === 't' ? (c.zT != null ? c.zT : (c.hB || 120) + 400) : rf === 'tt' ? (c.zT != null ? c.zT + (c.hT || 120) : (c.hB || 120) + 520) : rf === 'm' ? (c.mid != null ? c.mid : (c.w2 || 22.5) + 150) : 0;
 export function pcResolve(q, c) { const p = [0, 1, 2].map(i => base((q.rf || [])[i], c, i) + (q.p[i] || 0)); if (q.fz != null) p[2] += q.fz * ((q.rf || [])[2] === 't' ? (c.hT || 120) : (c.hB || 120));
+  if ((q.rf || [])[1] === 'm' && c.midXY) { p[0] = c.midXY[0] + (q.p[0] || 0); p[1] = c.midXY[1] + (q.p[1] || 0); }
   const toW = v => [0, 1, 2].map(j => c.at[j] * (v === p ? 1 : 0) + c.X[j] * v[0] + c.Y[j] * v[1] + c.Z[j] * v[2]);
   return {P: [0, 1, 2].map(j => c.at[j] + c.X[j] * p[0] + c.Y[j] * p[1] + c.Z[j] * p[2]), D: toW(q.d), R: toW(q.r), p}; }
 // svet → záznam typu (väzba na rozmery miesta sa zistí sama: bod na líci väzníka / hostiteľa / vrchu pásu)
@@ -107,7 +108,8 @@ export function pcFromWorld(P, D, R, c, extra) {
   if (Math.abs(Math.abs(p[1]) - (c.w2 || 22.5)) < 4) rf[1] = p[1] > 0 ? 'w+' : 'w-';
   if (c.mid != null && Math.abs(p[1] - c.mid) < 4) rf[1] = 'm';      // kotva v strede medzi väzníkmi
   if (c.hB && Math.abs(p[2] - c.hB) < 4) rf[2] = 'b';
-  const pp = p.map((v, i) => Math.round((v - base(rf[i], c, i)) * 10) / 10), r6 = v => v.map(x => Math.round(x * 1e5) / 1e5);
+  if (c.midXY && Math.abs(p[0] - c.midXY[0]) < 6 && Math.abs(p[1] - c.midXY[1]) < 6) { rf[0] = 0; rf[1] = 'm'; }
+  const pp = p.map((v, i) => Math.round((v - (rf[1] === 'm' && c.midXY && i < 2 ? c.midXY[i] : base(rf[i], c, i))) * 10) / 10), r6 = v => v.map(x => Math.round(x * 1e5) / 1e5);
   return Object.assign({p: pp, rf: rf.some(Boolean) ? rf : undefined, d: r6(norm(loc(D))), r: r6(norm(loc(R)))}, extra || {});
 }
 

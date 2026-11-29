@@ -47,7 +47,9 @@ export function contacts(R) {
   Object.values(byW).forEach(L => { const p = PL.find(q => q.i === +L[0].key.split(':')[2]); if (!p) return; const d = sub(p.B, p.A), l = Math.hypot(d[0], d[1]) || 1, e = [d[0] / l, d[1] / l];
     const sv = L.map(c => ({c, s: dot2(sub(c.at, p.A), e)})).sort((a, b) => a.s - b.s);
     sv.forEach((o, i) => { const nx = sv[i + 1], pv = sv[i - 1], sg = dot2(o.c.Y, e) >= 0 ? 1 : -1; let ds = nx && nx.s - o.s > 2 * (o.c.w2 || 22) + 60 ? (nx.s - o.s) / 2 : pv && o.s - pv.s > 2 * (o.c.w2 || 22) + 60 ? -(o.s - pv.s) / 2 : null;
-      if (ds != null && Math.abs(ds) > 900) ds = Math.sign(ds) * 500; if (ds != null) o.c.mid = Math.round(ds * sg); }); });
+      if (ds != null && Math.abs(ds) > 900) ds = Math.sign(ds) * 500; if (ds != null) o.c.mid = Math.round(ds * sg);
+      // kotva po OSI POMÚRNICE (aj pri šikmom nárožnom väzníku), najďalej 80 mm od konca pomúrnice → posun v ráme miesta (midXY)
+      if (ds != null) { const t = Math.max(80, Math.min(l - 80, o.s + ds)), M = [p.A[0] + e[0] * t, p.A[1] + e[1] * t], r = [M[0] - o.c.at[0], M[1] - o.c.at[1]]; o.c.midXY = [Math.round(r[0] * o.c.X[0] + r[1] * o.c.X[1]), Math.round(r[0] * o.c.Y[0] + r[1] * o.c.Y[1])]; } }); });
   // vv: koniec väzníka na inom väzníku (námetok na nosnom, nárožák…)
   stand.forEach(({S, k, F}) => { const c = S.c || 1;
     [0, 1].forEach(j => { const x = j ? F.box[2] : F.box[0], E = [S.P0[0] + S.u[0] * x * c, S.P0[1] + S.u[1] * x * c];
