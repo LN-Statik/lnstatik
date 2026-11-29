@@ -297,3 +297,8 @@ button.dg{color:#c62828}
 .vzk-ov-l.snap{transform:none;color:#ffb066}
 .vzk-ov-in{width:58px;font:11px system-ui;padding:1px 3px;border:1px solid #e8730c;border-radius:3px;background:#16171a;color:#fff}
 .vzk-sppal .nn.warn{color:#e0803a}
+.vzk-tab tr.cath td{font-weight:600;font-size:11.5px;color:#7b858f;padding-top:12px;background:none!important;cursor:default}.vzk-tab tr.cath td span{font-weight:400;margin-left:4px}
+.symkey{display:grid;gap:12px}.symkey .row{display:flex;gap:6px;align-items:center}.symkey .row button.on{border-color:#e8730c;color:#e8730c}
+.symkey .kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px}.symkey .kg h4{grid-column:1/-1;margin:4px 0 2px;font-size:12.5px}
+.symkey .kg div{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.vzk-dlg label.ck2{display:flex;align-items:center;gap:5px}

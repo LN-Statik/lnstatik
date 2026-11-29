@@ -111,25 +111,56 @@ const SEED_TY = [
 // F zavetrovací väzník ◇ žltá, G čiapka ✡/△/□ tyrkysová…), VÝPLŇ podľa polohy: obrys = zhora (hore), plný = zospodu (dole), polovica = hore aj dole,
 // ZNAČKA: bočné čiarky = z oboch strán prúta, dvojitý = dva kusy nad sebou. Typ si môže symbol nastaviť vlastný (ty.sym).
 export const SYM_COL = {A: '#1FA34A', B: '#EA5A0C', C: '#0B8FC7', D: '#5257A8', E: '#8E2AA8', F: '#E0A100', G: '#139E90', H: '#C62828', I: '#5B6B76'};
-export const SYM_SHAPES = [['x', 'krížik ✕'], ['tri', 'trojuholník △'], ['dia', 'kosoštvorec ◇'], ['circx', 'kruh s krížom ⊕'], ['sq', 'štvorec □'], ['dblrect', 'dvojitý obdĺžnik ▯▯'], ['star', 'hviezda ✡'], ['bar', 'pás ▬'], ['pent', 'päťuholník'], ['ring', 'kruh ○']];
-export const SYM_FILLS = [['line', 'obrys – zhora (hore)'], ['full', 'plný – zospodu (dole)'], ['half', 'polovica – hore aj dole']];
-export const SYM_MARKS = [['', 'bez značky'], ['bars', 'bočné čiarky – z oboch strán'], ['dbl', 'dvojitý – dva kusy'], ['arrow', 'šípka – smer']];
+export const SYM_SHAPES = [['x', '✕ pomúrnica → podklad'], ['tri', '△ väzník → pomúrnica'], ['sq', '□ väzník → väzník'], ['dia', '◇ zavetrenie → väzník'], ['ring', '○ samostatný detail'], ['hex', '⬡ drevostavba'], ['circx', '⊕ kruh s krížom'], ['dblrect', '▯▯ dvojitý obdĺžnik'], ['star', '✡ hviezda'], ['bar', '▬ pás'], ['pent', '⬠ päťuholník']];
+export const SYM_FILLS = [['line', 'obrys – horný pás'], ['full', 'plný – spodný pás'], ['half', 'polovica – oba pásy'], ['diag', 'šikmo – diagonála / výplň']];
+export const SYM_MARKS = [['', 'bez značky'], ['bars', 'bočné čiarky – z oboch strán'], ['dbl', 'zdvojený – dva kusy nad sebou'], ['bars dbl', 'z oboch strán + dva kusy'], ['arrow', 'šípka – smer']];
 const GSHAPE = {A: 'x', B: 'tri', C: 'bar', D: 'circx', E: 'dblrect', F: 'dia', G: 'star', H: 'pent', I: 'ring'};
 // symboly podľa pôvodného SP (výpis kovania – montáž)
 const SEED_SYM = {A01: ['x', 'line'], A02: ['x', 'line', 'bars'], A03: ['x', 'full'], B01: ['tri', 'line'], B02: ['tri', 'full'], B03: ['dia', 'half'], B04: ['tri', 'line', 'bars'],
   C01: ['bar', 'full'], C02: ['bar', 'line'], D01: ['circx', 'line'], D02: ['circx', 'full'], D03: ['circx', 'line', 'dbl'], D04: ['sq', 'line'], D05: ['sq', 'full'], D06: ['circx', 'half'],
   E01: ['dblrect', 'line'], E02: ['dblrect', 'full'], F01: ['dia', 'line', 'arrow'], F07: ['dia', 'line', 'dbl'], F08: ['dia', 'full', 'dbl'], G01: ['star', 'half'], G02: ['tri', 'full', 'bars'], G03: ['sq', 'full', 'bars']};
-export function symOf(ty) { if (!ty) return {shape: 'ring', fill: 'line', mark: '', col: SYM_COL.I}; const g = ty.g || String(ty.id || 'I')[0], n = +String(ty.id || '').replace(/\D/g, '') || 1, sd = SEED_SYM[ty.id], o = ty.sym || {};
-  return {shape: o.shape || (sd ? sd[0] : GSHAPE[g] || 'ring'), fill: o.fill || (sd ? sd[1] : n % 2 ? 'line' : 'full'), mark: o.mark != null ? o.mark : sd ? sd[2] || '' : n > 2 ? 'bars' : '', col: o.col || SYM_COL[g] || '#333'}; }
+// ================================================================== NOVÁ SADA SYMBOLOV (29. 11. 2026) – symbol sa ODVODÍ z detailu, aby sa dal prečítať bez legendy:
+//   TVAR = čo spája:  ✕ pomúrnica → podklad (kotvenie) · △ väzník → pomúrnica · □ väzník → väzník · ◇ zavetrenie → väzník · ○ samostatný detail · ⬡ drevostavba
+//   FARBA = čím:      oranžová THT · indigová uhoľník / spojka s klincami · modrá pás · zelená kotva · červená svorník · fialová strmeň / pätka · sivá klince
+//   VÝPLŇ = výška:    obrys = horný pás · plný = spodný pás · polovica (hore obrys, dole plná) = oba pásy · šikmá polovica = diagonála / výplňový prút
+//   ZNAČKY:           bočné čiarky = z oboch strán prúta · zdvojený = dva kusy nad sebou (presný detail hovorí kód pri symbole)
+export const SYM_FAM = {tht: ['#E2550A', 'THT skrutky'], uhol: ['#3F44A0', 'uhoľník / spojka + klince'], pas: ['#0A70B5', 'zavetrovací pás'], kotva: ['#1B8A3A', 'kotva / závitová tyč'], skr: ['#C21F1F', 'svorník (metrická skrutka)'], strm: ['#7A1E9E', 'strmeň / záves / pätka'], klin: ['#4C5860', 'klince']};
+export const SYM_WHERE = {x: 'pomúrnica → podklad', tri: 'väzník → pomúrnica', sq: 'väzník → väzník', dia: 'zavetrenie → väzník', ring: 'samostatný detail', hex: 'drevostavba'};
+export const CATS = [['std', 'Štandardné – takmer na každej streche'], ['cast', 'Menej časté'], ['spec', 'Špecifické'], ['dre', 'Drevostavby']];
+export const catOf = t => t.cat || (t.wd ? 'dre' : 'ABCDEFG'.includes(t.g) ? 'std' : t.g === 'H' ? 'cast' : 'spec');
+export const SYM_HT = [['d', 'spodný pás – plný'], ['h', 'horný pás – obrys'], ['hd', 'oba pásy – polovica'], ['x', 'diagonála / výplň – šikmo'], ['', 'podľa druhu miesta']];
+const SEED_HT = {G01: 'h', G02: 'h', G03: 'h', F01: 'x', F02: 'x', F03: 'x', F04: 'x', F05: 'x', F06: 'x', D02: 'd', D05: 'd', D06: 'd', H04: 'hd', H05: 'hd', I01: 'hd', I02: 'hd'};
+export function symFam(ty, L) { const it = (ty.it || []).map(q => ({q, p: (L || lib()).pr[q.pr]})).filter(o => o.p), has = k => it.some(o => o.p.k === k);
+  if (has('kotva') || has('tyc') || has('hmoz') || has('chem')) return 'kotva'; if (has('skr')) return 'skr'; if (has('strm') || has('patka')) return 'strm';
+  if (has('uhol') || has('spojka')) return 'uhol'; if (has('pas')) return 'pas'; if (has('tht')) return 'tht'; return 'klin'; }
+function symAuto(ty, L) { L = L || lib(); const fam = symFam(ty, L), it = (ty.it || []).map(q => ({q, p: L.pr[q.pr]})).filter(o => o.p), n = k => it.filter(o => k.includes(o.p.k)).reduce((a, o) => a + o.q.n, 0);
+  const shape = ty.wd ? 'hex' : fam === 'kotva' ? 'x' : ty.kd === 'ul' ? 'tri' : ty.kd === 'vv' ? 'sq' : ty.kd === 'zv' ? 'dia' : 'ring';
+  const ht = ty.ht != null && ty.ht !== '' ? ty.ht : SEED_HT[ty.id] || (ty.kd === 'zv' ? 'd' : ty.kd === '*' ? 'hd' : 'd');
+  const plate = n(['uhol', 'spojka', 'pas']), rods = n(['tht']); let mark = '';
+  if (plate >= 2) mark = 'bars'; if (plate >= 4) mark += (mark ? ' ' : '') + 'dbl';
+  return {shape, fill: {d: 'full', h: 'line', hd: 'half', x: 'diag'}[ht] || 'full', mark, col: SYM_FAM[fam][0], fam}; }
+// varianta: poradie medzi typmi, ktoré by mali rovnaký symbol (zobrazí sa malé číslo)
+let IDXC = {k: '', m: {}};
+function symIdx(ty, L) { L = L || lib(); const T = typeList(L), k = T.map(t => t.id + JSON.stringify(t.it) + t.kd + (t.ht || '') + JSON.stringify(t.sym || 0)).join('|');
+  if (IDXC.k !== k) { const m = {}, by = {}; T.forEach(t => { if (t.sym && Object.keys(t.sym).length) return; const S = symAuto(t, L), key = S.shape + S.fill + S.mark + S.col; (by[key] = by[key] || []).push(t.id); });
+    Object.values(by).forEach(ids => { if (ids.length > 1) ids.forEach((id, i) => { m[id] = i + 1; }); }); IDXC = {k, m}; }
+  return IDXC.m[ty.id] || 0; }
+export const symSet = () => (((office() || {}).spj || {}).symSet) || 'nove';
+export function setSymSet(v) { const o = own(); o.symSet = v; officeSave(); }
+export function symOf(ty) { if (!ty) return {shape: 'ring', fill: 'line', mark: '', col: SYM_COL.I};
+  const o = ty.sym || {}; if (o.shape || o.fill || o.col) { const A = ty.it ? symAuto(ty) : {shape: 'ring', fill: 'line', mark: '', col: SYM_COL.I}; return {shape: o.shape || A.shape, fill: o.fill || A.fill, mark: o.mark != null ? o.mark : A.mark, col: o.col || A.col, idx: o.idx || 0}; }
+  if (!ty.it) { const g = ty.g || String(ty.id || 'I')[0]; return {shape: GSHAPE[g] || 'ring', fill: 'line', mark: '', col: SYM_COL[g] || '#333'}; }
+  const A = symAuto(ty); A.idx = 0; void symIdx; return A; }
+void SEED_SYM;
 // SVG symbolu v strede (x, y), polomer r
-export function symSvgT(ty, x, y, r, colOver) { if (ty && !(ty.sym && Object.keys(ty.sym).length)) { const o = origSym(ty.id, x, y, r, colOver); if (o) return o; }
-  const S = symOf(ty), col = colOver || S.col, f = n => n.toFixed(2), sw = Math.max(.8, r * .2), id = 'h' + Math.random().toString(36).slice(2, 7);
-  const st = `stroke="${col}" stroke-width="${f(sw)}" stroke-linejoin="round" stroke-linecap="round"`, fill = S.fill === 'full' ? `fill="${col}" fill-opacity=".55"` : S.fill === 'half' ? `fill="url(#${id})"` : 'fill="#fff" fill-opacity=".85"';
-  const defs = S.fill === 'half' ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="${col}" stop-opacity=".55"/></linearGradient></defs>` : '';
+export function symSvgT(ty, x, y, r, colOver) { if (ty && symSet() === 'orig' && !(ty.sym && Object.keys(ty.sym).length)) { const o = origSym(ty.id, x, y, r, colOver); if (o) return o; }
+  const S = symOf(ty), col = colOver || S.col, f = n => n.toFixed(2), sw = Math.max(.9, r * .22), id = 'h' + Math.random().toString(36).slice(2, 7);
+  const st = `stroke="${col}" stroke-width="${f(sw)}" stroke-linejoin="round" stroke-linecap="round"`, fill = S.fill === 'full' ? `fill="${col}" fill-opacity=".7"` : S.fill === 'half' || S.fill === 'diag' ? `fill="url(#${id})"` : 'fill="#fff" fill-opacity=".85"';
+  const defs = S.fill === 'half' || S.fill === 'diag' ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="${S.fill === 'diag' ? 1 : 0}" y2="1"><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="${col}" stop-opacity=".7"/></linearGradient></defs>` : '';
   const P = a => a.map(([u, v]) => f(x + u * r) + ',' + f(y + v * r)).join(' '); let g = '';
   const shape = (sx, sy, k = 1) => { const Q = a => a.map(([u, v]) => f(sx + u * r * k) + ',' + f(sy + v * r * k)).join(' ');
     switch (S.shape) {
-      case 'x': return `<line x1="${f(sx - r * k * .85)}" y1="${f(sy - r * k * .85)}" x2="${f(sx + r * k * .85)}" y2="${f(sy + r * k * .85)}" ${st} stroke-width="${f(sw * 1.6)}"/><line x1="${f(sx - r * k * .85)}" y1="${f(sy + r * k * .85)}" x2="${f(sx + r * k * .85)}" y2="${f(sy - r * k * .85)}" ${st} stroke-width="${f(sw * 1.6)}"/>` + (S.fill === 'full' ? `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(r * k * .3)}" fill="${col}"/>` : '');
+      case 'x': return `<line x1="${f(sx - r * k * .85)}" y1="${f(sy - r * k * .85)}" x2="${f(sx + r * k * .85)}" y2="${f(sy + r * k * .85)}" ${st.replace(/stroke-width="[^"]*"/, `stroke-width="${f(sw * 1.6)}"`)}/><line x1="${f(sx - r * k * .85)}" y1="${f(sy + r * k * .85)}" x2="${f(sx + r * k * .85)}" y2="${f(sy - r * k * .85)}" ${st.replace(/stroke-width="[^"]*"/, `stroke-width="${f(sw * 1.6)}"`)}/>` + (S.fill === 'full' ? `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(r * k * .3)}" fill="${col}"/>` : '');
       case 'tri': return `<polygon points="${Q([[0, -1], [.95, .75], [-.95, .75]])}" ${fill} ${st}/>`;
       case 'dia': return `<polygon points="${Q([[0, -1], [.72, 0], [0, 1], [-.72, 0]])}" ${fill} ${st}/>` + (S.fill === 'half' ? `<line x1="${f(sx - r * k * .72)}" y1="${f(sy)}" x2="${f(sx + r * k * .72)}" y2="${f(sy)}" ${st}/>` : '');
       case 'circx': return `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(r * k * .9)}" ${fill} ${st}/><line x1="${f(sx - r * k * .9)}" y1="${f(sy)}" x2="${f(sx + r * k * .9)}" y2="${f(sy)}" ${st}/><line x1="${f(sx)}" y1="${f(sy - r * k * .9)}" x2="${f(sx)}" y2="${f(sy + r * k * .9)}" ${st}/>`;
@@ -137,29 +168,38 @@ export function symSvgT(ty, x, y, r, colOver) { if (ty && !(ty.sym && Object.key
       case 'dblrect': return `<rect x="${f(sx - r * k * .6)}" y="${f(sy - r * k)}" width="${f(r * k * .55)}" height="${f(r * k * 1.4)}" ${fill} ${st}/><rect x="${f(sx + r * k * .05)}" y="${f(sy - r * k * .4)}" width="${f(r * k * .55)}" height="${f(r * k * 1.4)}" ${fill} ${st}/>`;
       case 'star': return `<polygon points="${Q([[0, -1], [.87, .5], [-.87, .5]])}" ${fill} ${st}/><polygon points="${Q([[0, 1], [.87, -.5], [-.87, -.5]])}" ${fill} ${st}/>`;
       case 'bar': return `<rect x="${f(sx - r * k)}" y="${f(sy - r * k * .35)}" width="${f(r * k * 2)}" height="${f(r * k * .7)}" ${fill} ${st}/>`;
+      case 'hex': return `<polygon points="${Q([0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return [Math.cos(a) * .95, Math.sin(a) * .95]; }))}" ${fill} ${st}/>`;
       case 'pent': return `<polygon points="${Q([0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [Math.cos(a), Math.sin(a)]; }))}" ${fill} ${st}/>`;
       default: return `<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(r * k * .85)}" ${fill} ${st}/>`; } };
-  if (S.mark === 'dbl') g = shape(x, y - r * .5, .62) + shape(x, y + r * .55, .62); else g = shape(x, y);
-  if (S.mark === 'bars') g += `<line x1="${f(x - r * 1.35)}" y1="${f(y - r * .7)}" x2="${f(x - r * 1.35)}" y2="${f(y + r * .7)}" ${st}/><line x1="${f(x + r * 1.35)}" y1="${f(y - r * .7)}" x2="${f(x + r * 1.35)}" y2="${f(y + r * .7)}" ${st}/>`;
-  if (S.mark === 'arrow') g += `<path d="M${f(x - r * 1.6)} ${f(y + r * .7)}V${f(y - r * .8)}M${f(x - r * 1.95)} ${f(y - r * .4)}L${f(x - r * 1.6)} ${f(y - r * .85)}L${f(x - r * 1.25)} ${f(y - r * .4)}" ${st} fill="none"/>`;
+  const MK = String(S.mark || '').split(' ');
+  if (MK.includes('dbl')) g = shape(x, y - r * .5, .62) + shape(x, y + r * .55, .62); else g = shape(x, y);
+  if (S.idx) g += `<text x="${f(x + r * 1.05)}" y="${f(y + r * 1.2)}" font-family="Arial,sans-serif" font-size="${f(r * .82)}" font-weight="700" text-anchor="middle" fill="${col}">${S.idx}</text>`;
+  if (MK.includes('bars')) g += `<line x1="${f(x - r * 1.35)}" y1="${f(y - r * .7)}" x2="${f(x - r * 1.35)}" y2="${f(y + r * .7)}" ${st}/><line x1="${f(x + r * 1.35)}" y1="${f(y - r * .7)}" x2="${f(x + r * 1.35)}" y2="${f(y + r * .7)}" ${st}/>`;
+  if (MK.includes('arrow')) g += `<path d="M${f(x - r * 1.6)} ${f(y + r * .7)}V${f(y - r * .8)}M${f(x - r * 1.95)} ${f(y - r * .4)}L${f(x - r * 1.6)} ${f(y - r * .85)}L${f(x - r * 1.25)} ${f(y - r * .4)}" ${st} fill="none"/>`;
   void P; return defs + g; }
 // starý podpis (skupina) – ponechaný kvôli kompatibilite
 export function symSvg(g, x, y, r, col) { return symSvgT({id: g + '01', g}, x, y, r, col); }
 // ------------------------------------------------------------------ knižnica = základ + úpravy kancelárie (office().spj = {pr: {id: zmena|null}, ty: {id: zmena|null}})
 const clone = o => JSON.parse(JSON.stringify(o));
 const own = () => { const O = office(); if (!O.spj) O.spj = {pr: {}, ty: {}}; O.spj.pr = O.spj.pr || {}; O.spj.ty = O.spj.ty || {}; return O.spj; };
-export function lib() {
+// VERZIE DETAILOV: zákazka si pamätá verziu detailu, s ktorou bola navrhnutá (SP.tys) – keď sa detail v databáze prepíše, stará zákazka ostáva na svojej verzii, kým ju niekto neaktualizuje
+let JOBTY = null; export function setJobTy(m) { JOBTY = m && Object.keys(m).length ? m : null; }
+export const jobTy = () => JOBTY || {};
+export function lib(base) {
   const o = (office() || {}).spj || {}, pr = {}, ty = {};
   SEED_PR.forEach(p => { pr[p.id] = clone(p); }); SEED_TY.forEach(t => { ty[t.id] = clone(t); });
   Object.entries(o.pr || {}).forEach(([id, v]) => { if (v === null) delete pr[id]; else pr[id] = Object.assign(pr[id] || {id}, v, {own: true}); });
   Object.entries(o.ty || {}).forEach(([id, v]) => { if (v === null) delete ty[id]; else ty[id] = Object.assign(ty[id] || {id, g: id[0] || 'I', kd: '*', it: [], sk: ''}, v, {own: true}); });
+  if (JOBTY && !base) Object.entries(JOBTY).forEach(([id, v]) => { ty[id] = Object.assign({}, v, {job: true, newer: ty[id] ? ty[id].ver || 1 : 0}); });
   return {pr, ty};
 }
 export const typeList = L => Object.values(L.ty).sort((a, b) => a.id.localeCompare(b.id, 'sk', {numeric: true}));
 // pravidlá automatického návrhu spojov (druh miesta → typ spoja), spoločné pre firmu
 export const getRules = () => Object.assign({}, ((office() || {}).spj || {}).rules || {});
 export function saveRules(r) { const o = own(); o.rules = Object.assign({}, r); officeSave(); }
-export function saveType(t) { const o = own(); const c = clone(t); delete c.own; o.ty[t.id] = c; officeSave(); }
+export function saveType(t, bump) { const o = own(); const c = clone(t); delete c.own; delete c.job; delete c.newer; const old = lib(true).ty[t.id];
+  if (bump && old) { c.ver = (old.ver || 1) + 1; c.hist = (old.hist || []).concat([{ver: old.ver || 1, it: old.it, pc: old.pc, t: Date.now()}]).slice(-6); c.hist.forEach(h => { if (h.pc === undefined) delete h.pc; }); }
+  else if (!old) c.ver = c.ver || 1; o.ty[t.id] = c; officeSave(); }
 export function delType(id) { const o = own(); if (SEED_TY.some(t => t.id === id)) o.ty[id] = null; else delete o.ty[id]; officeSave(); }
 export function savePr(p) { const o = own(); const c = clone(p); delete c.own; o.pr[p.id] = c; officeSave(); }
 export function delPr(id) { const o = own(); if (SEED_PR.some(p => p.id === id)) o.pr[id] = null; else delete o.pr[id]; officeSave(); }
