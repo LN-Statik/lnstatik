@@ -784,7 +784,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
   if(k==='assets')return assets;return null}};
 })();
 </script>
-<script src="src/ui.js?v=389475a5" defer></script>
+<script src="src/ui.js?v=ec813d69" defer></script>
 <script src="src/konta.js?v=c9dfd874" defer></script>
 <script src="src/projekty.js?v=6dbbb1f6" defer></script>
 <script src="src/chat.js?v=db792081" defer></script>
@@ -800,12 +800,12 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 <script src="src/sklad.js?v=74ac5001" defer></script>
 <script src="src/sklad3d.js?v=8284646d" defer></script>
 <script src="src/knowhow.js?v=1b2c9472" defer></script>
-<script src="src/home.js?v=e82b875a" defer></script>
+<script src="src/home.js?v=09b84e29" defer></script>
 <script src="src/xlcalc.js?v=9c5acbf9" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{}));
 // keď sa práve nainštaluje nová verzia appky, raz sa stránka sama obnoví – nech je hneď aktuálna
 (function(){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||performance.now()>12000)return;try{if(sessionStorage.getItem('lns_swr')&&Date.now()-sessionStorage.getItem('lns_swr')<15000)return;sessionStorage.setItem('lns_swr',Date.now())}catch(e){}if(window.LNS_UPDATING&&LNS_UPDATING())return;location.reload()})})();
-navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update'||document.getElementById('upd'))return;if(window.LNS_UPDATING&&LNS_UPDATING())return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="location.reload()">Obnoviť</button>';document.body.appendChild(d)})}</script>
+navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update')return;if(window.LNS_UPDATING&&LNS_UPDATING())return;if(window.LNS_HASUPD)LNS_HASUPD()})}</script>
 </head>
 <body>
 <div class="app">

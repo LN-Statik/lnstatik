@@ -196,10 +196,14 @@ window.LNSUI={setTheme};
 @media (max-width:700px){.dvpin2 span{display:none}}`;document.head.appendChild(st)})();
 
 // ---------- kontrola novej verzie: porovná verzie súborov s tými na serveri ----------
+window.LNS_HASUPD=()=>{document.body.classList.add('hasupd');document.querySelectorAll('#rfBtn,#mbRef').forEach(b=>{b.title='Je pripravená nová verzia appky – klikni a obnov';b.setAttribute('aria-label',b.title)})};
+{const st=document.createElement('style');st.textContent=`body.hasupd #rfBtn,body.hasupd #mbRef{position:relative;color:#ff5a4e!important}body.hasupd #rfBtn svg,body.hasupd #mbRef svg{stroke:#ff5a4e!important;filter:drop-shadow(0 0 4px rgba(255,90,78,.75))}
+body.hasupd #rfBtn,body.hasupd #mbRef{border-radius:50%;animation:updP 1.8s ease-out infinite;background:rgba(255,90,78,.1)!important}
+@keyframes updP{0%{box-shadow:0 0 0 0 rgba(255,90,78,.5)}100%{box-shadow:0 0 0 9px rgba(255,90,78,0)}}@media(prefers-reduced-motion:reduce){body.hasupd #rfBtn,body.hasupd #mbRef{animation:none}}`;document.head.appendChild(st)}
 (function(){const sig=t=>(t.match(/src\/[a-z0-9]+\.js\?v=[0-9a-f]+/g)||[]).sort().join('|');
   const mine=()=>sig([...document.querySelectorAll('script[src]')].map(x=>x.getAttribute('src')).join(' '));
-  async function check(){try{if(document.hidden||document.getElementById('upd'))return;const t=await (await fetch('index.html?_='+Date.now(),{cache:'no-store'})).text();const a=sig(t),b=mine();
-    if(a&&b&&a!==b){if(window.LNS_UPDATING&&LNS_UPDATING())return;const d=document.createElement('div');d.id='upd';d.className='upd';d.innerHTML='<span>Je pripravená nová verzia appky.</span><button type="button" onclick="LNS_REFRESH()">Obnoviť</button>';document.body.appendChild(d)}}catch(e){}}
+  async function check(){try{if(document.hidden||document.body.classList.contains('hasupd'))return;const t=await (await fetch('index.html?_='+Date.now(),{cache:'no-store'})).text();const a=sig(t),b=mine();
+    if(a&&b&&a!==b){if(window.LNS_UPDATING&&LNS_UPDATING())return;LNS_HASUPD()}}catch(e){}}
   setTimeout(check,8000);setInterval(check,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})})();
 
 // ---------- menu: nový štýl označenia aktívnej a prejdenej položky ----------

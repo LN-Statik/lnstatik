@@ -352,7 +352,7 @@ function wTeam(){const P=Object.values(window.PEOPLE||{});if(!P.length)return ''
     if(k==='montaz'){const T={};L.forEach(p=>(T[p.team||'Tím']=T[p.team||'Tím']||[]).push(p));
       return `<div class="nwsec"><div class="nwsh"><span>${n}</span><b>${L.length}</b></div>${Object.entries(T).sort((a,b)=>a[0].localeCompare(b[0],'sk',{numeric:true})).map(([t,M])=>`<div class="nwtt" data-notr>${esc(t)}</div>${M.sort(srtK(k)).map(p=>row(p,k)).join('')}`).join('')}</div>`}
     return `<div class="nwsec"><div class="nwsh"><span>${n}</span><b>${L.length}</b></div>${L.map(p=>row(p,k)).join('')}</div>`}).join('');
-  return `<div class="nwtw"><div class="hph"><h3>Náš tím</h3><span class="pjsp"></span><span class="dim hsm">${P.length}</span><button class="nwthide" onclick="HTEAM(false)" title="Zbaliť">Skryť</button></div><div class="nwteam">${sec}</div></div>`}
+  return `<div class="nwtw"><div class="hph"><h3>Náš tím</h3><span class="pjsp"></span><span class="dim hsm">${P.length}</span>${isDesk()?'':'<button class="nwthide" onclick="HTEAM(false)" title="Zbaliť">Skryť</button>'}</div><div class="nwteam">${sec}</div></div>`}
 function wApp(){if(!srv())return '';if(ZLC===null){ZLC='load';SRV.apiJ('/reports').then(j=>{ZLC=j.reports;if(S.view==='uvod')render()}).catch(()=>{ZLC=[]})}
   if(!Array.isArray(ZLC))return '';const L=ZLC.filter(r=>r.status==='hotove').slice(0,4);if(!L.length)return '';
   return `<div class="hp nww"><div class="hph"><h3>Novinky v aplikácii</h3><span class="pjsp"></span><button class="hlink" onclick="go('zlepsenia')">všetky</button></div><div class="nwapp">${L.map(r=>`<div><i></i><span data-notr>${esc(String(r.text).slice(0,120))}</span></div>`).join('')}</div></div>`}
@@ -380,10 +380,11 @@ window.vNews=function(){const D=U()?data():{feed:[],dl:[],t:todayS(),zks:[],cps:
     ${rest.length?`<div class="nwlist2">${rest.map(n=>post(n,login,seen,false)).join('')}</div>`:''}
     ${!N.length?`<p class="nwe0">Zatiaľ žiadne oznamy.</p>`:''}
    </div>${tOpen()?`<div class="hcol">${wApp()}${wTeam()}</div>`:''}</div></div>`};
-function tOpen(){if(S.nwTeam===undefined)try{S.nwTeam=localStorage.getItem('lns_nwteam')==='1'}catch(e){S.nwTeam=false}return !!S.nwTeam}
+const isDesk=()=>matchMedia('(min-width:1200px) and (pointer:fine),(min-width:1401px)').matches;
+function tOpen(){if(isDesk())return true;if(S.nwTeam===undefined)try{S.nwTeam=localStorage.getItem('lns_nwteam')==='1'}catch(e){S.nwTeam=false}return !!S.nwTeam}
 window.HTEAM=v=>{S.nwTeam=v;try{localStorage.setItem('lns_nwteam',v?'1':'0')}catch(e){}render()};
 function teamBar(){const P=Object.values(window.PEOPLE||{}).filter(p=>p.active!==0||p.listed);if(!P.length)return '';const sh=P.filter(p=>p.photo).concat(P.filter(p=>!p.photo)).slice(0,7);
-  return `<button class="nwtbar" onclick="HTEAM(true)" aria-expanded="false"><b>Náš tím</b><span class="nwtbs">${sh.map(p=>p.photo?`<img src="${esc(p.photo)}" alt="">`:`<i>${esc(String(p.name||p.login).split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase())}</i>`).join('')}</span><span class="nwtbn">${P.length}</span><span class="pjsp"></span><em>Zobraziť kolegov</em><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>`}
+  return `<button class="nwtbar" onclick="HTEAM(true)" aria-expanded="false"><b>Náš tím</b><span class="nwtbi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6M18 14c2 .7 3 2.6 3 6"/></svg></span><span class="nwtbn">${P.length}</span><span class="pjsp"></span><em>Zobraziť kolegov</em><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>`}
 function badge(){const b=document.querySelector('#nav [data-v=uvod]');if(!b)return;let e=b.querySelector('.spbadge');if(!e){e=document.createElement('em');e.className='spbadge';b.appendChild(e)}
   const seen=seenAt(),login=me()?me().login:'';const n=list('news').filter(x=>String(x.at||'')>seen&&x.by!==login).length;e.textContent=n?n:''}
 setInterval(()=>{if(window.AUTH&&AUTH.ok&&typeof list==='function')badge()},5000);
@@ -585,7 +586,7 @@ html:not(.dark) .home .pbl{background:#fff!important;box-shadow:0 0 0 1px #e3e5e
 .nwtbar{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;margin-bottom:12px;border-radius:14px;background:#131416;transition:background .15s}
 .nwtbar:hover{background:#18191c}.nwtbar b{font-size:13.5px;font-weight:600}.nwtbar em{font-style:normal;font-size:12.5px;color:var(--muted)}.nwtbar svg{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nwtbs{display:flex}.nwtbs img,.nwtbs i{width:24px;height:24px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #131416;margin-left:-6px;font-style:normal;font-size:9.5px;font-weight:600;display:grid;place-items:center;background:#2a2d32;color:#c9ccd1}.nwtbs>:first-child{margin-left:0}
-.nwtbn{font-size:12.5px;color:var(--muted)}
+.nwtbn{font-size:12.5px;color:var(--muted)}.nwtbi{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.05);order:-1}.nwtbi svg{width:16px;height:16px;fill:none;stroke:#c9cdd2;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nwthide{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:3px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.08);margin-left:8px}.nwthide:hover{color:var(--ink);border-color:rgba(255,255,255,.2)}
 .nwtsh{display:flex;align-items:center;gap:8px}.nwtsh .nwthide{margin-left:auto}
 @media(max-width:700px){.nwtbar em{display:none}}
