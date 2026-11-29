@@ -338,6 +338,7 @@ html:not(.dark) .home .chin,html:not(.dark) .home .pbempty,html:not(.dark) .home
 .home .pbl{background:#1b1b1e!important}.home .pbr{color:#f2f2f3}
 .home .hg .hp{background:none!important;padding:10px 0!important;border-top:1px solid #1c1d20!important}.home .hg .hp .hph h3{font-size:12.5px!important;color:#8b8d92;font-weight:500}.home .hg .hp,.home .hg .hp *{--ink:#a4a6aa;color:inherit}.home .hg .hp{color:#a4a6aa}.home .hg .hp b{color:#b9bbbf!important;font-weight:550}.home .hg .hp .hav{opacity:.75}
 html:not(.dark) .home .pbl{background:#fff!important;box-shadow:0 0 0 1px #e3e5e8}html:not(.dark) .home .hg .hp b{color:#4a4d52!important}
+.home .pvc1.on{background:#1b1b1e!important}.home .pvc1.on span{color:#d6d7d9!important}.home .pvc1.on b{color:#f2f2f3!important}.home .pvc1.on::before{background:#f2f2f3!important;height:2px!important;opacity:1!important}html:not(.dark) .home .pvc1.on{background:#f1f2f3!important}html:not(.dark) .home .pvc1.on b{color:#16181a!important}html:not(.dark) .home .pvc1.on::before{background:#16181a!important}
 `;
 document.head.appendChild(css);
 })();
