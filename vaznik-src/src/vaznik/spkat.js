@@ -3,6 +3,7 @@
 // Základ = katalóg z 1_SP_Gen_Pro2026.xlsm (hárky Detaily, Spojovaci, Kovanie, Doplnky). Úpravy kancelárie sa ukladajú do šablóny kancelárie (office().spj – data/sablony.json, spoločné pre všetky zákazky).
 //   PROSTRIEDOK = jeden kus {id, sk, hu, g (sp spojovací / kov kovanie / dop doplnky), k druh tvaru (tht, klin, skr, kotva, tyc, hmoz, chem, mat, pod, uhol, spojka, pas, strm, patka, ine), d, l, a, b, w, h, t}
 //   TYP SPOJA   = recept {id (kód A01…), g skupina, sym symbol, kd kde sa kladie (ul uloženie na pomúrnici, vv väzník na väzníku, zv zavetrenie na väzníku, *), sk popis, it [{pr, n}], pc [kusy s presnou polohou – editor typu]}
+import {origSym} from './symorig.js';
 import {office, officeSave, sklad} from '../rozhranie/zadanie.js';
 // ------------------------------------------------------------------ párovanie so skladom Tectumu
 export const skKey = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, '').replace(/[^a-z0-9]/g, '');
@@ -121,7 +122,8 @@ const SEED_SYM = {A01: ['x', 'line'], A02: ['x', 'line', 'bars'], A03: ['x', 'fu
 export function symOf(ty) { if (!ty) return {shape: 'ring', fill: 'line', mark: '', col: SYM_COL.I}; const g = ty.g || String(ty.id || 'I')[0], n = +String(ty.id || '').replace(/\D/g, '') || 1, sd = SEED_SYM[ty.id], o = ty.sym || {};
   return {shape: o.shape || (sd ? sd[0] : GSHAPE[g] || 'ring'), fill: o.fill || (sd ? sd[1] : n % 2 ? 'line' : 'full'), mark: o.mark != null ? o.mark : sd ? sd[2] || '' : n > 2 ? 'bars' : '', col: o.col || SYM_COL[g] || '#333'}; }
 // SVG symbolu v strede (x, y), polomer r
-export function symSvgT(ty, x, y, r, colOver) { const S = symOf(ty), col = colOver || S.col, f = n => n.toFixed(2), sw = Math.max(.8, r * .2), id = 'h' + Math.random().toString(36).slice(2, 7);
+export function symSvgT(ty, x, y, r, colOver) { if (ty && !(ty.sym && Object.keys(ty.sym).length)) { const o = origSym(ty.id, x, y, r, colOver); if (o) return o; }
+  const S = symOf(ty), col = colOver || S.col, f = n => n.toFixed(2), sw = Math.max(.8, r * .2), id = 'h' + Math.random().toString(36).slice(2, 7);
   const st = `stroke="${col}" stroke-width="${f(sw)}" stroke-linejoin="round" stroke-linecap="round"`, fill = S.fill === 'full' ? `fill="${col}" fill-opacity=".55"` : S.fill === 'half' ? `fill="url(#${id})"` : 'fill="#fff" fill-opacity=".85"';
   const defs = S.fill === 'half' ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="${col}" stop-opacity=".55"/></linearGradient></defs>` : '';
   const P = a => a.map(([u, v]) => f(x + u * r) + ',' + f(y + v * r)).join(' '); let g = '';
