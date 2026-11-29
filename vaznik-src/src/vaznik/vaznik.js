@@ -214,7 +214,28 @@ function view3d(box) {
   const ro = new ResizeObserver(resize); ro.observe(box); resize();
   const loop = () => { if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; renderer.render(scene, cam); } requestAnimationFrame(loop); };
   // spoje: vrstva v 3D, paleta vpravo, kladenie / výber (spui.js)
-  const spL = spLayer3d({R, G, cam, dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw()});
+  // MODELÁR SPOJA (princíp z LNS Model): v bežnom 3D len symboly / body uzlov; klik na uzol = v 3D ostane len okolie uzla (orezanie),
+  // pohľady natočené podľa väzníka (Bok / Čelo / Zhora / 3D), skutočné kusy spoja, vpravo len nastavenia uzla; Esc alebo ◀ Model = späť
+  let modSave = null, modBar = null;
+  const V3v = a => new THREE.Vector3(a[0], a[1], a[2]);
+  const modView = k => { const c = spL.byKey[SPS.mod]; if (!c) return; const P = V3v(c.at).multiplyScalar(1 / 1000), X = V3v(c.X), Y = V3v(c.Y), Z = new THREE.Vector3(0, 0, 1), d = 2.4;
+    const dir = k === 'bok' ? Y.clone().negate() : k === 'celo' ? X.clone().negate() : k === 'zhora' ? Z.clone() : X.clone().multiplyScalar(-0.55).add(Y.clone().multiplyScalar(-0.75)).add(Z.clone().multiplyScalar(0.6)).normalize();
+    cam.up.copy(k === 'zhora' ? Y : Z); ctl.target.copy(P); cam.position.copy(P.clone().add(dir.multiplyScalar(d))); cam.near = 0.01; cam.far = 200; cam.updateProjectionMatrix(); ctl.update(); need = true;
+    if (modBar) modBar.querySelectorAll('[data-mv]').forEach(b => b.classList.toggle('on', b.dataset.mv === k)); };
+  const openMod = key => { const c = spL.byKey[key]; if (!c) return; if (!modSave) modSave = {p: cam.position.clone(), t: ctl.target.clone(), u: cam.up.clone(), n: cam.near, f: cam.far};
+    SPS.mod = key; SPS.on = true; SPS.sel = null; SPS.msel = []; SPS.T = SPS.P = null;
+    const P = c.at.map(v => v / 1000), X = V3v(c.X).normalize(), Y = V3v(c.Y).normalize(), Z = new THREE.Vector3(0, 0, 1), hx = 0.85, hy = 0.85, z0 = 0.75, z1 = 1.25, Pv = V3v(P);
+    const pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h); renderer.clippingPlanes = [pl(X, hx), pl(X.clone().negate(), hx), pl(Y, hy), pl(Y.clone().negate(), hy), pl(Z, z0), pl(Z.clone().negate(), z1)];
+    if (!modBar) { modBar = document.createElement('div'); modBar.className = 'vzk-modbar'; box.appendChild(modBar); modBar.addEventListener('pointerdown', ev => ev.stopPropagation()); }
+    const nm = c.kd === 'ul' ? c.tm + ' na pomúrnici' : c.kd === 'vv' ? c.tm + ' na ' + c.host : 'zavetrenie · ' + c.tm;
+    modBar.innerHTML = `<button data-mx>◀ Model</button><b>Modelár spoja</b><span>${esc(nm)}</span><i></i>${[['bok', 'Bok'], ['celo', 'Čelo'], ['zhora', 'Zhora'], ['3d', '3D']].map(([k, n]) => `<button data-mv="${k}">${n}</button>`).join('')}`;
+    modBar.querySelector('[data-mx]').onclick = closeMod; modBar.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => modView(b.dataset.mv));
+    modView('3d'); spL.rebuild(); palDraw(); };
+  const closeMod = () => { SPS.mod = null; SPS.sel = null; renderer.clippingPlanes = []; if (modBar) { modBar.remove(); modBar = null; }
+    if (modSave) { cam.position.copy(modSave.p); ctl.target.copy(modSave.t); cam.up.copy(modSave.u); cam.near = modSave.n; cam.far = modSave.f; cam.updateProjectionMatrix(); ctl.update(); modSave = null; }
+    spL.rebuild(); palDraw(); need = true; };
+  const spL = spLayer3d({R, G, cam, dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod()});
+  SPS.mod = null; window.vzkMod = k => openMod(k); window.vzkKeys = () => Object.keys(spL.byKey);
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
   const xray = on => { xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? 0.3 : 1; m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
   const palDraw = () => { spPalette(box, spL, palDraw, {xray}); const tg = HOST && HOST.querySelector('#vzk-sptg'); if (tg) tg.classList.toggle('on', SPS.on); if (!SPS.on) spL.leave(); }; palDraw();
