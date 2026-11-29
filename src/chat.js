@@ -34,14 +34,14 @@ function draw(){const d=shell();d.className=OPEN?'on':'';if(!OPEN){d.innerHTML='
     <form class="chf" onsubmit="event.preventDefault();CHAT.send(this)"><textarea name="t" rows="1" placeholder="${tr2('Napíš správu…')}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'"></textarea><button class="chs" title="${tr2('Odoslať')}"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></form>`;
   const m=document.getElementById('chm');if(m)m.scrollTop=m.scrollHeight;const t=d.querySelector('textarea');if(t)t.focus()}
 // ---------- vložený messenger (Môj panel → Správy) ----------
-const inl=()=>document.getElementById('chIn');let FQ='';
-function listHtml(){const P=Object.values(people()).filter(p=>p.login!==me().login&&(!FQ||String(p.name||p.login).toLowerCase().includes(FQ.toLowerCase())));const byL={};CONV.forEach(c=>byL[c.login]=c);
+const inl=()=>document.getElementById('chIn');let FQ='',FD='';const DPN=[['vedenie','Vedenie'],['ekonomika','Administratíva'],['obchod','Obchod'],['projekcia','Projekcia'],['it','IT'],['vyroba','Výroba'],['montaz','Montáž']];const dOf=p=>{const d=String(p.dept||'').split(',').filter(Boolean);if(p.owner&&!d.includes('vedenie'))d.unshift('vedenie');return d};
+function listHtml(){const P=Object.values(people()).filter(p=>p.login!==me().login&&(!FD||dOf(p).includes(FD))&&(!FQ||String(p.name||p.login).toLowerCase().includes(FQ.toLowerCase())));const byL={};CONV.forEach(c=>byL[c.login]=c);
   const L=P.map(p=>({p,c:byL[p.login]})).sort((a,b)=>String((b.c&&b.c.last&&b.c.last.at)||'').localeCompare(String((a.c&&a.c.last&&a.c.last.at)||''))||String(a.p.name).localeCompare(String(b.p.name),'sk'));
   return L.length?L.map(({p,c})=>`<button class="chi ${c&&c.unread?'un':''} ${WITH===p.login?'on':''}" onclick="CHAT.open('${p.login}')">${av(p.login,40)}<span class="chim"><b>${esc(p.name||p.login)}</b><small>${c&&c.last?(c.last.mine?tr2('Ty')+': ':'')+esc(c.last.text):esc(tr2(p.roleName||''))}</small></span><span class="chir">${c&&c.last?`<time>${esc(tm(c.last.at))}</time>`:''}${c&&c.unread?`<em>${c.unread}</em>`:''}</span></button>`).join(''):`<p class="chempty">${tr2(FQ?'Nikto sa nenašiel.':'Zatiaľ tu nie sú žiadni kolegovia.')}</p>`}
 function drawIn(listOnly){const el=inl();if(!el)return;el.classList.toggle('th',!!WITH);
   if(listOnly&&el.querySelector('.chinl')){el.querySelector('.chinl').innerHTML=listHtml();return}
   const p=WITH?(people()[WITH]||{login:WITH}):null;
-  el.innerHTML=`<div class="chinside"><div class="chinsr"><input placeholder="${tr2('Hľadať kolegu…')}" value="${esc(FQ)}" oninput="CHAT.filter(this.value)"></div><div class="chinl">${listHtml()}</div></div>
+  el.innerHTML=`<div class="chinside"><div class="chinsr"><input placeholder="${tr2('Hľadať kolegu…')}" value="${esc(FQ)}" oninput="CHAT.filter(this.value)">${(()=>{const P=Object.values(people()).filter(p=>p.login!==me().login);const D=DPN.filter(([k])=>P.some(p=>dOf(p).includes(k)));return D.length?`<div class="chdp"><button class="${FD?'':'on'}" onclick="CHAT.dept('')">Všetci</button>${D.map(([k,n])=>`<button class="${FD===k?'on':''}" onclick="CHAT.dept('${k}')">${n}</button>`).join('')}</div>`:''})()}</div><div class="chinl">${listHtml()}</div></div>
    <div class="chinmain">${p?`<div class="chh"><button class="chx chinbk" onclick="CHAT.inBack()" title="${tr2('Späť')}">‹</button>${av(WITH,36)}<span class="chhn"><b>${esc(p.name||WITH)}</b><small>${esc(tr2(p.roleName||''))}${p.phone?' · <a href="tel:'+esc(p.phone)+'">'+esc(p.phone)+'</a>':''}</small></span></div>
     <div class="chm" id="chm">${thread()}</div>
     <form class="chf" onsubmit="event.preventDefault();CHAT.send(this)"><textarea name="t" rows="1" placeholder="${tr2('Napíš správu…')}" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'"></textarea><button class="chs" title="${tr2('Odoslať')}"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-7z"/></svg></button></form>`
@@ -66,6 +66,7 @@ window.CHAT={
   inline(){setTimeout(()=>drawIn(),0);return `<div id="chIn" class="chin${WITH?' th':''}" data-notr><p class="chempty">${tr2('Načítavam…')}</p></div>`},
   inBack(){WITH=null;clearInterval(ttmr);drawIn()},
   filter(v){FQ=v;drawIn(true)},
+  dept(k){FD=k;drawIn()},
   async send(f){const t=f.t.value.trim();if(!t||!WITH)return;f.t.value='';f.t.style.height='auto';
     MSG.push({id:0,at:new Date().toISOString(),mine:true,text:t});const m=document.getElementById('chm');if(m){m.innerHTML=thread();m.scrollTop=m.scrollHeight}
     try{await SRV.apiJ('/chat/'+WITH,{method:'POST',json:{text:t},quiet:true});MSG=MSG.filter(x=>x.id);await loadThread(false);poll()}catch(e){if(typeof toast==='function')toast(e.message)}},
