@@ -153,12 +153,13 @@ function mboard(){const m0=mon0(),T=todayI(),C=cards(),E=evs(),mm=m0.slice(0,7);
         <div class="vymn"><span>${+d.slice(8)}.${out?` ${+d.slice(5,7)}.`:''}</span>${ho?`<i class="vyho" title="${esc(ho)}">sviatok</i>`:''}${list.length>1?`<em>${fmtN(list.reduce((a,c)=>a+num(c.area),0))} m²</em>`:''}</div>
         ${ev.map(e=>`<button class="vymev" style="--ec:${e.color||etC(e.type)}" onclick="VY.evEdit('${e.id}')" title="${esc(e.text)}"><span data-notr>${esc(e.text)}</span></button>`).join('')}${list.map(card).join('')}</div>`})});
   return h+'</div>'}
+function ghosts(){if(!U().stepOf)return [];const has=new Set(all('vyr').map(v=>v.pid).filter(Boolean));return projs().filter(p=>!U().isCP(p)&&p.tpl&&!has.has(p.id)&&U().stageOf(p)!=='done'&&U().stageOf(p)!=='sleep'&&[1,2].includes(U().stepOf(p))&&mkOk(p)).sort((a,b)=>String(b.no).localeCompare(String(a.no)))}
 function backlog(){const L=cards().filter(c=>!c.date).sort((a,b)=>String(a.month||'9999').localeCompare(String(b.month||'9999'))||String(a.title).localeCompare(String(b.title),'sk'));
   const g={};L.forEach(c=>{const k=c.month||'';(g[k]=g[k]||[]).push(c)});
   const mlab=k=>{if(!k)return 'Bez termínu';const [y,m]=k.split('-');return `${MN[+m-1]} ${y}`};
   return `<section class="vybl vybar" ${canE()?`ondragover="VY.dov(event,this)" ondragleave="this.classList.remove('ov')" ondrop="VY.drop(event,'')"`:''}>
     <div class="vybt">${ic('box')}<b>Zásobník</b>${L.length?`<small>${L.length}</small>`:''}</div>
-    <div class="vybs">${L.length?Object.keys(g).map(k=>`<span class="vybml">${esc(mlab(k))}</span>${g[k].map(card).join('')}`).join(''):`<span class="vyem">${canE()?'Sem pretiahni položku, ktorá ešte nemá deň expedície.':'Žiadne položky bez dňa expedície.'}</span>`}</div>
+    <div class="vybs">${ghosts().map(p=>`<button class="vygh" title="Pripravuje sa – klikni a naplánuj" onclick="VY.addP('${p.id}')"><b data-notr>${esc(pName(p)||p.no)}</b><small>${esc(p.no||'')} · ${U().stepOf(p)===1?'odsúhlasenie':'zákazka'}</small></button>`).join('')}${L.length?Object.keys(g).map(k=>`<span class="vybml">${esc(mlab(k))}</span>${g[k].map(card).join('')}`).join(''):(ghosts().length?'':`<span class="vyem">${canE()?'Sem pretiahni položku, ktorá ešte nemá deň expedície.':'Žiadne položky bez dňa expedície.'}</span>`)}</div>
     ${canE()?`<button class="vytadd" title="Pridať zákazku do zásobníka" onclick="VY.add('')">${ic('plus')}</button>`:''}<span class="vytdec" aria-hidden="true"><i class="mk b"></i><i class="mk r"></i><i class="sp"></i></span>
   </section>`}
 
@@ -271,7 +272,7 @@ const VY=window.VY={
     moveTo(id,d)},
   shift(id,n){const v=S.items[id];if(!v||!v.date)return;let d=v.date;const st=Math.abs(n)>=5?7*Math.sign(n):Math.sign(n);let k=Math.abs(n)>=5?1:Math.abs(n);while(k>0){d=addD(d,st);const w=dOf(d).getDay();if(w===0||w===6)continue;k--}
     if(d<S.vyW||d>=addD(S.vyW,7*nW()))S.vyW=monday(d);moveTo(id,d)},
-  done(id){const v=S.items[id];if(!v)return;const me=(window.AUTH&&AUTH.me)||{};save(id,{...v,done:!v.done,doneAt:v.done?'':new Date().toISOString(),doneBy:v.done?'':(me.name||me.login||'')})},
+  done(id){const v=S.items[id];if(!v)return;const me=(window.AUTH&&AUTH.me)||{};const P=v.pid&&S.items[v.pid];if(!v.done&&P&&P.phase==='vyr'&&window.PJ&&(!auth()||(AUTH.can('zk.done')&&AUTH.can('zk.phase'))))setTimeout(()=>PJ.done(v.pid,'vyr',0,true),300);save(id,{...v,done:!v.done,doneAt:v.done?'':new Date().toISOString(),doneBy:v.done?'':(me.name||me.login||'')})},
   openP(pid){S.view='projekty';S.proj=pid;S.pTpl=false;try{history.pushState&&history.pushState(null,'','#projekty')}catch(_){}render();scrollTo(0,0)},
   setN(n){S.vyN=n;S.vyMode='';render()},crew(c){S.vyCrew=S.vyCrew===c?'':c;render()},q(v){S.vyQ=v;document.querySelectorAll('.vyk').forEach(el=>el.classList.toggle('dim',!!(S.vyQ||S.vyCrew)&&!match({...S.items[el.dataset.id]})))},print(){document.documentElement.classList.add('vypr');setTimeout(()=>{print();document.documentElement.classList.remove('vypr')},50)},
   docs,upload,fmove,
@@ -279,11 +280,11 @@ const VY=window.VY={
   fov(e,el){const t=[...(e.dataTransfer.types||[])];if(!t.includes('text/x-vyfile')&&!t.includes('Files'))return;e.preventDefault();e.stopPropagation();el.classList.add('ov')},
   fdrop(e,pid,k){e.preventDefault();e.stopPropagation();e.currentTarget.classList.remove('ov');const f=e.dataTransfer.getData('text/x-vyfile');if(f){if(!f.startsWith((VD[pid]||{}).base+'/'+((VD[pid]||{}).map||{})[k]+'/'))fmove(pid,f,k)}else if(e.dataTransfer.files&&e.dataTransfer.files.length)upload(pid,e.dataTransfer.files,k)},
   async sortAll(pid){const D=VD[pid];if(!D)return;const L=D.loose.filter(x=>guess(x.name));try{for(const x of L){const to=await slDir(pid,guess(x.name));await AUTH.move(D.base+'/'+x.name,to)}toast('Zaradené: '+L.length)}catch(e){toast(e.message||'Presun zlyhal')}docs(pid,'')},
-  add:d=>edit(null,d),edit:id=>edit(id),evAdd:()=>evEdit(null),evEdit:id=>evEdit(id),crews:crewDlg
+  add:d=>edit(null,d),addP:pid=>edit(null,'',pid),edit:id=>edit(id),evAdd:()=>evEdit(null),evEdit:id=>evEdit(id),crews:crewDlg
 };
 
 // ---------- dialógy ----------
-function edit(id,d0){const v=id?{...S.items[id]}:{kind:'vyr',title:'',pid:'',no:'',place:'',date:d0||'',month:d0?d0.slice(0,7):'',area:'',laths:'',tags:[],crew:'',note:''};
+function edit(id,d0,pid0){const v=id?{...S.items[id]}:{kind:'vyr',title:'',pid:pid0||'',no:'',place:'',date:d0||'',month:d0?d0.slice(0,7):'',area:'',laths:'',tags:[],crew:'',note:''};
   const P=projs().filter(p=>p.typ!=='cp'&&p.no).filter(p=>myMk()==='all'||((p.mk==='hu'?'hu':'sk')===myMk())).sort((a,b)=>String(b.no).localeCompare(String(a.no)));
   const lab=p=>`${p.no} – ${pName(p)}`;const cur=v.pid&&S.items[v.pid]?lab({...S.items[v.pid]}):'';
   const curP=v.pid&&S.items[v.pid]?{...S.items[v.pid],id:v.pid}:null;const bl=!v.date&&!!id;
@@ -307,7 +308,7 @@ function edit(id,d0){const v=id?{...S.items[id]}:{kind:'vyr',title:'',pid:'',no:
   const stH=p=>{const x=pStat(p);return [x.appr===false?'<span class="vyst w">čaká na odsúhlasenie</span>':'',x.paid===false?'<span class="vyst b">nezaplatené</span>':''].join('')};
   const showSel=p=>{selBox.innerHTML=`<div><b>${esc(p.no)}</b><span data-notr>${esc(pName(p))}${p.place?' · '+esc(p.place):''}</span>${stH(p)?`<em>${stH(p)}</em>`:''}</div><button type="button" class="hlink">Zmeniť</button>`;selBox.hidden=false;qBox.hidden=true;list.hidden=true;
     selBox.querySelector('button').onclick=()=>{selBox.hidden=true;qBox.hidden=false;f.proj.value='';f.proj.focus();draw('')}};
-  if(curP)showSel(curP);
+  if(curP){showSel(curP);if(!id){f.no.value=curP.no||'';f.place.value=curP.place||'';if(!f.area.value&&pArea(curP))f.area.value=pArea(curP)}}
   let hi=0,M=[];const nrm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   const draw=q=>{const w=nrm(q).split(/\s+/).filter(Boolean);M=P.filter(p=>{const h=nrm(p.no+' '+pName(p)+' '+(p.place||'')+' '+(p.client||''));return w.every(x=>h.includes(x))}).slice(0,8);hi=0;
     list.innerHTML=M.length?M.map((p,k)=>`<button type="button" data-k="${k}" class="${k===hi?'on':''}"><b>${esc(p.no)}</b><span data-notr>${esc(pName(p))}</span>${p.place?`<small data-notr>${esc(p.place)}</small>`:''}</button>`).join(''):'<p>Žiadny projekt so zákazkovým číslom</p>';list.hidden=false};
@@ -504,6 +505,9 @@ html body #main .vymo .vydcols{grid-template-columns:1fr!important}
 .vymv{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.vymv>span{font-size:12.5px;color:var(--muted);margin-right:4px}
 html body #main .vymv .btn{height:32px!important;min-height:32px;box-sizing:border-box;display:inline-flex!important;align-items:center;justify-content:center;padding-top:0!important;padding-bottom:0!important;line-height:1!important;margin:0!important;vertical-align:middle}
 html body #main .vymv .btn .vyi{margin-top:0!important;vertical-align:0}
+
+.vygh{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 180px;display:flex;flex-direction:column;gap:1px;padding:5px 9px;border-radius:7px;border:1px dashed rgba(255,255,255,.18);color:#b9bdc3;background:rgba(255,255,255,.015)}
+.vygh:hover{border-color:rgba(215,183,121,.6);color:#efe3c8}.vygh b{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vygh small{font-size:10.5px;color:#7d838b}
 /* formulár položky – jednoduchý */
 .vyn [hidden]{display:none!important}.vyn .vyi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 html body #main .vyw .vym .vyk :is(.vyk2,.vyk3,.vyk4,.vyk5){display:none!important}html body #main .vyw .vym .vyk{padding:4px 8px 4px 9px!important;border-radius:6px!important}html body #main .vyw .vym .vyk b{font-size:12.5px!important;font-weight:600}
