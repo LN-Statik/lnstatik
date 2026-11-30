@@ -217,7 +217,7 @@ function draw() {
       const sync = () => fb.classList.toggle('on', !!fsEl()); sync(); ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => D.addEventListener(ev, sync));
       fb.onclick = () => { try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); else { const r = tgt.requestFullscreen ? tgt.requestFullscreen({navigationUI: 'hide'}) : tgt.webkitRequestFullscreen && tgt.webkitRequestFullscreen(); if (r && r.catch) r.catch(() => { const de = document.documentElement; (de.requestFullscreen || de.webkitRequestFullscreen).call(de); }); } } catch (e) { console.warn(e); } }; } }
   { const pb = HOST.querySelector('#ws-pod'), pp = HOST.querySelector('#ws-pop'); if (pb && pp) { pb.onclick = ev => { ev.stopPropagation(); pp.classList.toggle('open'); }; pp.onclick = ev => ev.stopPropagation(); if (!HOST._popL) { HOST._popL = 1; HOST.addEventListener('click', () => { const q = HOST.querySelector('#ws-pop'); if (q) q.classList.remove('open'); }); } } }
-  HOST.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { VZ.work = b.dataset.wk === '1'; if (!VZ.work && VZ.rep) repClose(); draw(); if (V3) { V3.spL.rebuild(); V3.palDraw(); } });
+  HOST.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { if ((b.dataset.wk === '1') === VZ.work) return; VZ.work = b.dataset.wk === '1'; if (!VZ.work && VZ.rep) repClose(); if (V3 && V3.vwPick && VZ.work) V3.vwPick(null); VZ.noRb = true; draw(); VZ.noRb = false; });      /* prepnutie bez prestavby 3D – len hlavička, panely a farby (používateľ 30. 11.) */
   { const o = HOST.querySelector('#ws-out'); if (o) o.onclick = () => { try { window.parent.AUTH.logout(); } catch (e) { /* nič */ } }; }
   { const k = HOST.querySelector('#vzk-pk'); if (k) k.onclick = () => { VZ.pick = !VZ.pick; draw(); }; }
   { const k2 = HOST.querySelector('[data-pk2]'); if (k2) k2.onclick = () => { VZ.err = ''; VZ.pick = true; draw(); }; }
@@ -310,7 +310,7 @@ function beamSplit(WS, zm) { const out = [], full = WS.map((w, i) => ({w, i})).f
     if (cut.beam[1] - cut.beam[0] > 20) out.push([Object.assign({}, w, {poly: piece(cut.beam)}), i]); });
   return out; }
 function view3d(box) {
-  if (V3 && V3.box === box) { V3.sel(VZ.sel); try { V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.error(e); } V3.need(); return; }
+  if (V3 && V3.box === box) { V3.sel(VZ.sel); try { if (!VZ.noRb) V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.error(e); } V3.need(); return; }
   disposeV3();
   const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x0B0C0E : 0xEFEEEA); box.appendChild(renderer.domElement);
@@ -442,8 +442,9 @@ function view3d(box) {
   // plynulý presun pohľadu k bodu (príklady v štandardoch) – bez modelára, smer pohľadu ostáva
   let fa = 0; const Vv = (x, y, z) => new THREE.Vector3(x, y, z); const focusAt = (Pmm, dist = 1.1) => { const P = Vv(Pmm[0] / 1000, Pmm[1] / 1000, Pmm[2] / 1000), dir = cam.position.clone().sub(ctl.target).normalize(), c1 = P.clone().add(dir.multiplyScalar(dist)), t0 = ctl.target.clone(), c0 = cam.position.clone(), st = performance.now(); cancelAnimationFrame(fa);
     const step = () => { const u = Math.min(1, (performance.now() - st) / 450), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; ctl.target.lerpVectors(t0, P, e); cam.position.lerpVectors(c0, c1, e); cam.near = 0.01; cam.updateProjectionMatrix(); ctl.update(); need = true; if (u < 1) fa = requestAnimationFrame(step); }; step(); };
+  let selLast;      /* rovnaký výber = žiadna zmena materiálov (bez sekania pri prepínaní) */
   const api3 = {box, scene, cam, renderer, need: () => { need = true; },
-    sel: mk => { if (!VZ.work) mk = null;      /* prehliadač: výber = izolácia, nie modré zvýraznenie */ Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); if (spView() !== 'plne') xray(true, SPS.mod ? 0.06 : undefined);      /* priesvitné ostane priesvitné aj po zrušení výberu */ need = true; },
+    sel: mk => { if (!VZ.work) mk = null; if (mk === selLast) { need = true; return; } selLast = mk;      /* prehliadač: výber = izolácia, nie modré zvýraznenie */ Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); if (spView() !== 'plne') xray(true, SPS.mod ? 0.06 : undefined);      /* priesvitné ostane priesvitné aj po zrušení výberu */ need = true; },
     palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
   api3.iso = (mk, fly) => iso(mk, fly);
   // PREHLIADAČ: vybraný typ väzníka ostane, ostatné len jemné prerušované obrysy; čísla kusov; kamera na ne (používateľ 30. 11.)
