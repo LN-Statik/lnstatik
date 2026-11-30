@@ -189,7 +189,7 @@ const PTQ = []; let PTQt = 0;
 const VEC_K = new Set(['tht', 'klin', 'skr', 'kotva', 'tyc', 'hmoz']);
 function vecThumb(p, L) {      /* spojovací prostriedok ako vektor v jednej mierke pre celý druh – dĺžka a hrúbka sa dajú porovnať na prvý pohľad */
   const G = Object.values(L.pr || {}).filter(q => q.k === p.k), lm = Math.max(1, ...G.map(q => +q.l || 0)), dm = Math.max(1, ...G.map(q => +q.d || 0)), d = +p.d || dm * 0.6, l = +p.l || lm * 0.6;
-  const x0 = 12, len = Math.max(10, 78 * l / lm), th = 2 + 7 * d / dm, cy = 20, col = p.k === 'tht' ? '#E7C76B' : p.k === 'klin' ? '#C9CED6' : p.k === 'hmoz' ? '#9AA3AD' : '#B9C0C8', dk = p.k === 'tht' ? '#9C7F2E' : '#6E7680';
+  const x0 = 12, len = Math.max(10, 78 * l / lm), th = 1.5 + 6 * Math.pow(d / dm, 2), cy = 20, col = p.k === 'tht' ? '#E7C76B' : p.k === 'klin' ? '#C9CED6' : p.k === 'hmoz' ? '#9AA3AD' : '#B9C0C8', dk = p.k === 'tht' ? '#9C7F2E' : '#6E7680';
   let o = '', head = '', thr = 0, tip = p.k === 'tht' || p.k === 'klin';
   if (p.k === 'tht') { head = `<rect x="${x0 - 2.6}" y="${cy - th * 1.25}" width="3" height="${th * 2.5}" rx="1.2" fill="${col}" stroke="${dk}" stroke-width=".7"/>`; thr = 0.55; }
   else if (p.k === 'klin') head = `<rect x="${x0 - 1.8}" y="${cy - th * 1.1}" width="2" height="${th * 2.2}" rx=".8" fill="${col}" stroke="${dk}" stroke-width=".6"/>`;
