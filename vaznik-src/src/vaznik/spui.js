@@ -58,13 +58,16 @@ function spSaveRaw() { if (!SPS.ok) { spStatus('Spoje sa nenačítali – zmena 
       SPS.err = 'Spoje sa zatiaľ neuložili (' + e.message + ') – skúšam znova, zmeny sú zálohované v tomto zariadení.'; spStatus('Neuložené – skúšam znova', true); SAVE_T = setTimeout(go, 5000); } finally { SAVE_BUSY = false; } }, 400); }
 const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const symIco = (g, sz = 18) => `<svg width="${sz}" height="${sz}" viewBox="-10 -10 20 20">${symSvg(g, 0, 0, 7)}</svg>`;
-const SYMBB = new Map();
+const SYMBB = new Map(), SYMWH = new Map();
 function symBox(ty) { const k = ty.id + '|' + JSON.stringify(ty.sym || {}); if (SYMBB.has(k)) return SYMBB.get(k); let v = '-12 -12 24 24';
   try { const ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg'); sv.setAttribute('width', '0'); sv.setAttribute('height', '0'); sv.style.cssText = 'position:absolute;left:-99px;visibility:hidden'; sv.innerHTML = '<g>' + symSvgT(ty, 0, 0, 7.5, null, true).replace(/<circle[^>]*fill-opacity="\.001"[^>]*\/>/g, '') + '</g>'; document.body.appendChild(sv);
-    const b = sv.firstChild.getBBox(); sv.remove(); if (b.width > 0.5) { const m = Math.max(b.width, b.height) / 2 * 1.16 + 0.6, cx = b.x + b.width / 2, cy = b.y + b.height / 2; v = `${(cx - m).toFixed(2)} ${(cy - m).toFixed(2)} ${(2 * m).toFixed(2)} ${(2 * m).toFixed(2)}`; } } catch (e) { /* nič */ }
+    const b = sv.firstChild.getBBox(); sv.remove(); if (b.width > 0.5) { SYMWH.set(k, (b.width + b.height) / 4); const m = Math.max(b.width, b.height) / 2 * 1.16 + 0.6, cx = b.x + b.width / 2, cy = b.y + b.height / 2; v = `${(cx - m).toFixed(2)} ${(cy - m).toFixed(2)} ${(2 * m).toFixed(2)} ${(2 * m).toFixed(2)}`; } } catch (e) { /* nič */ }
   SYMBB.set(k, v); return v; }
 // symbol v knižnici na tmavom podklade: na celú plochu, „biela“ výplň = prázdna (len obrys), tmavé farby čiar zosvetlené – plný vs. prázdny symbol je hneď vidno
 const DARKC = {'#474C99': '#A9AEF5', '#A3A6CF': '#4F54A8', '#99329F': '#DE84E3', '#D59BDB': '#83378A', '#1C6FD8': '#5AA2FF'};
+export const symIcoP = (ty, sz = 30) => `<svg width="${sz}" height="${sz}" viewBox="${symBox(ty)}">${symSvgT(ty, 0, 0, 7.5, null, true)}</svg>`;      // na papier: pôvodné farby, symbol na celú plochu
+// polovičný rozmer symbolu pri r = 7.5 (bez okraja) – na zjednotenie veľkosti značiek na výkrese
+export function symHalf(ty) { const v = symBox(ty).split(' ').map(Number), k = ty.id + '|' + JSON.stringify(ty.sym || {}), mx = Math.max(1, (v[2] / 2 - 0.6) / 1.16); return Math.max(mx * 0.8, SYMWH.get(k) || mx); }      /* priemer šírky a výšky – úzky symbol (B03) nie je drobný */
 export const symIcoL = (ty, sz = 30) => `<svg width="${sz}" height="${sz}" viewBox="${symBox(ty)}">${symSvgT(ty, 0, 0, 7.5, null, true).replace(/fill="#fff" fill-opacity="\.9"/g, 'fill="none"').replace(/fill="#fff"(?! fill-opacity="\.001")/g, 'fill="none"').replace(/#[0-9A-Fa-f]{6}/g, c => DARKC[c.toUpperCase()] || c)}</svg>`;
 export const symIcoT = (ty, sz = 22) => `<svg width="${sz}" height="${sz}" viewBox="-12 -12 24 24">${symSvgT(ty, 0, 0, 7.5, null, sz < 30)}</svg>`;
 const itemsTxt = (ty, Lb) => (ty.it || []).map(q => q.n + '× ' + ((Lb.pr[q.pr] || {}).sk || q.pr)).join(' + ');
@@ -225,7 +228,7 @@ export function spLayer3d(ctx) {
   pickEl.forEach(m => m.updateMatrixWorld(true));
   const L = () => lib();
   // veľkosť symbolov podľa vzdialenosti (používateľ 30. 11.): z diaľky malé, bližšie väčšie, pri samotnom spoji zmiznú (vidno skutočné kusy) → nezakrývajú
-  const symUpd = () => { let ch = false; const cp = cam.position; grp.children.forEach(o => { if (!o.isSprite || !o.userData.sym) return; const d = o.position.distanceTo(cp), base = d > 25 ? 0.013 : d > 12 ? 0.013 + (25 - d) / 13 * 0.005 : d > 4 ? 0.018 + (12 - d) / 8 * 0.006 : 0.024, kk = base * (o.userData.k0 || 1), op = d < 0.9 ? 0 : d < 1.6 ? (d - 0.9) / 0.7 : 1;
+  const symUpd = () => { let ch = false; const cp = cam.position; grp.children.forEach(o => { if (!o.isSprite || !o.userData.sym) return; const d = o.position.distanceTo(cp), base = d > 25 ? 0.0095 : d > 12 ? 0.0095 + (25 - d) / 13 * 0.0035 : d > 4 ? 0.013 + (12 - d) / 8 * 0.005 : 0.018, kk = base * (o.userData.k0 || 1), op = d < 0.9 ? 0 : d < 1.6 ? (d - 0.9) / 0.7 : 1;
       if (Math.abs(o.scale.x - kk) > 1e-4 || Math.abs(o.material.opacity - op) > 0.01) { o.scale.set(kk, kk, 1); o.material.opacity = op; ch = true;       } }); if (ch) need(); };
   if (ctx.onPost) ctx.onPost(symUpd);
   const clear = g => g.children.slice().forEach(o => { g.remove(o); if (o.isGroup) { clear(o); return; } if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.material && !(o.material.userData && o.material.userData.shared)) o.material.dispose(); });
@@ -663,7 +666,7 @@ export function spLayer3d(ctx) {
         if (out.some(o => o.pi === p.i && (Math.abs(o.s - sN) < 2 * rW + 60 || o.s > Math.min(nb.s, t.s) && o.s < Math.max(nb.s, t.s) && Math.abs(o.s - t.s) <= 700))) return;      /* krajné pole už má kotvu v strede do 700 mm od konca → stačí tá (používateľ 30. 11.: „prečo dve a nie na stred?“) */ at(sN, t.c, 'koniec – v krajnom poli pri väzníku'); }); });
     return out; }
   // náhľad (oranžový) má aj symbol – oranžovo, aby bolo vidno, kam pôjde nový spoj (používateľ 30. 11.: „chýbajú symboly“)
-  function ghostSym(ty, c) { if (SPS.nosym) return; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: symTex(ty, '#E8730C'), depthTest: false, transparent: true, sizeAttenuation: false})); const ce = ty && ty.it ? typeCenter(ty, c, L()) : c.at; sp.position.set(ce[0] / 1000, ce[1] / 1000, ((ce[2] != null ? ce[2] : c.at[2] || 0) + 85) / 1000); sp.scale.set(.02, .02, 1); sp.renderOrder = 11; ghost.add(sp); }
+  function ghostSym(ty, c) { if (SPS.nosym) return; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: symTex(ty, '#E8730C'), depthTest: false, transparent: true, sizeAttenuation: false})); const ce = ty && ty.it ? typeCenter(ty, c, L()) : c.at; sp.position.set(ce[0] / 1000, ce[1] / 1000, ((ce[2] != null ? ce[2] : c.at[2] || 0) + 85) / 1000); sp.scale.set(.015, .015, 1); sp.renderOrder = 11; ghost.add(sp); }
   function previewGen(t, list) { clear(ghost); const ty = L().ty[t]; if (!ty) { need(); return; } const m = new THREE.MeshStandardMaterial({color: 0xE8730C, transparent: true, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6});
     list.forEach(g => { const c = byKey[g.key]; if (c) { const cc = cOf({dp: g.dp}, c); typeShapesFit(ty, cc, L(), false).forEach(x => ghost.add(new THREE.Mesh(x.g, m))); ghostSym(ty, cc); } }); need(); }
   function previewTypes(ids, key) { clear(ghost); const c = byKey[key]; if (!c) { need(); return; } const m = new THREE.MeshStandardMaterial({color: 0xE8730C, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6}); ids.forEach(id => { const ty = L().ty[id]; if (ty) { typeShapesFit(ty, c, L(), true).forEach(x => ghost.add(new THREE.Mesh(x.g, m))); ghostSym(ty, c); } }); need(); }
@@ -973,10 +976,17 @@ export function spPalette(box, layer, redraw, ctx = {}) {
 // ------------------------------------------------------------------ pôdorys: symboly spojov (montážny výkres – schematické umiestnenie)
 export function spPlanSvg(R, fs, k = 1) {
   const C = contacts(R), byKey = Object.fromEntries(C.map(c => [c.key, c])), Lb = lib(), out = [], used = {}, at = {};
-  SPS.SP.list.forEach(s => { if (s.pr) return; const c = cOf(s, byKey[s.key]), ty = Lb.ty[s.t]; if (!c || !ty) return; const ce = typeCenter(ty, c, Lb), far = Math.hypot(ce[0] - c.at[0], ce[1] - c.at[1]) > 60, kk = Math.round(ce[0] / 50) + ',' + Math.round(ce[1] / 50), i = at[kk] = (at[kk] || 0) + 1;      // (kk – predtým prekrylo mierku k → NaN, značky sa nekreslili)
-    const r = fs * 0.32 * k, off = (i - 1) * r * 2.6, p = far ? [ce[0] - c.X[0] * off, ce[1] - c.X[1] * off] : [c.at[0] - c.X[0] * (r * 1.6 + off), c.at[1] - c.X[1] * (r * 1.6 + off)];
-    out.push(`<g class="sps" data-spid="${esc(s.id)}">${symSvgT(ty, p[0], -p[1], r, k === 1 && SPS.sel === s.id ? '#E8730C' : null)}${s.n > 1 ? `<text x="${(p[0] + r * 1.2).toFixed(1)}" y="${(-p[1] - r * 1.1).toFixed(1)}" font-size="${(fs * 0.42).toFixed(0)}" fill="${symOf(ty).col}" stroke="#fff" stroke-width="${(fs * 0.1).toFixed(0)}" paint-order="stroke">×${s.n}</text>` : ''}<title>${esc(s.t + (ty.sk ? ' – ' + ty.sk : ''))}</title></g>`);      // montážny výkres: bez popisu pri značke – kód a číslo nesie samotný symbol (používateľ 30. 11.)
+  // ZNAČKY NA VÝKRESE (používateľ 30. 11.: „montážnik nech to nemusí lúštiť, ale nie príliš veľké“): každý symbol rovnako veľký (na papieri Ø ≈ 3,6 mm pri k = 2,6),
+  // pri strete sa značka odsunie na voľné miesto a k miestu spoja vedie tenká odkazová čiara
+  const H = fs * 0.2 * k, placed = [], lead = [];
+  const free = (q, h) => placed.every(o => Math.hypot(o[0] - q[0], o[1] - q[1]) >= (o[2] + h) * 1.08);
+  SPS.SP.list.forEach(s => { if (s.pr) return; const c = cOf(s, byKey[s.key]), ty = Lb.ty[s.t]; if (!c || !ty) return; const ce = typeCenter(ty, c, Lb), far = Math.hypot(ce[0] - c.at[0], ce[1] - c.at[1]) > 60;
+    const p0 = far ? [ce[0], ce[1]] : [c.at[0], c.at[1]], anc = p0, Hs = H * (ty.g === 'A' ? 0.82 : 1);      /* značka priamo na mieste spoja (os väzníka × os pomúrnice); až keď tam niečo je, odsunie sa s odkazovou čiarou */
+    let p = p0; if (!free(p, Hs)) { const ax = Math.atan2(c.X[1], c.X[0]); let ok = null; for (const d of [2.1, 3.0, 4.0, 5.2, 6.4]) { for (const a of [Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI * 0.75, -Math.PI * 0.75, Math.PI / 4, -Math.PI / 4, 0]) { const q = [p0[0] + Math.cos(ax + a) * H * d, p0[1] + Math.sin(ax + a) * H * d]; if (free(q, Hs)) { ok = q; break; } } if (ok) break; } if (ok) { p = ok; lead.push([anc, p]); } }
+    placed.push([p[0], p[1], Hs]); const rr = 7.5 * Hs / symHalf(ty);
+    out.push(`<g class="sps" data-spid="${esc(s.id)}">${symSvgT(ty, p[0], -p[1], rr, k === 1 && SPS.sel === s.id ? '#E8730C' : null)}${s.n > 1 ? `<text x="${(p[0] + H * 1.1).toFixed(1)}" y="${(-p[1] - H * 0.9).toFixed(1)}" font-size="${(fs * 0.42).toFixed(0)}" fill="${symOf(ty).col}" stroke="#fff" stroke-width="${(fs * 0.1).toFixed(0)}" paint-order="stroke">×${s.n}</text>` : ''}<title>${esc(s.t + (ty.sk ? ' – ' + ty.sk : ''))}</title></g>`);
     used[s.t] = (used[s.t] || 0) + (s.n || 1); });
+  if (lead.length) out.unshift(`<g class="spl" stroke="#5B6168" stroke-width="${(fs * 0.035 * k / 2.6 * 2.6).toFixed(1)}" fill="none">${lead.map(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, e = [b[0] - dx / l * H * 0.95, b[1] - dy / l * H * 0.95]; return `<line x1="${a[0].toFixed(1)}" y1="${(-a[1]).toFixed(1)}" x2="${e[0].toFixed(1)}" y2="${(-e[1]).toFixed(1)}"/><circle cx="${a[0].toFixed(1)}" cy="${(-a[1]).toFixed(1)}" r="${(H * 0.12).toFixed(1)}" fill="#5B6168" stroke="none"/>`; }).join('')}</g>`);
   return {svg: out.join(''), used};
 }
 export function spLegendHtml(used) { const Lb = lib(), K = Object.keys(used).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})); if (!K.length) return '';
@@ -1004,7 +1014,7 @@ export function spSheets(R, LG) {
   const itemsOf = ty => { const B = tyItemsByLevel(ty, Lb), rows = its => its.map(q => ({q, p: Lb.pr[q.pr]})).filter(o => o.p).sort((a, b) => GO[grp(a.p)] - GO[grp(b.p)]);
     return B ? ['h', 'd', 'x'].filter(k => B[k]).map(k => ({lv: k === 'h' ? (HU ? 'felső öv' : 'horný pás') : k === 'd' ? (HU ? 'alsó öv' : 'spodný pás') : '', r: rows(Object.entries(B[k]).map(([pr, n]) => ({pr, n})))})) : [{lv: '', r: rows(ty.it || [])}]; };
   const card = r => { const ty = r.ty; if (!ty) return ''; const G2 = itemsOf(ty), im = imgOf(ty);
-    return `<div class="mk"><div class="mk-l">${im ? `<img src="${im}" alt="">` : ''}</div><div class="mk-m"><div class="mk-h"><span class="mk-sy">${symIcoT(ty, 34)}</span><b class="mk-c">${esc(ty.id)}</b><span class="mk-n">${esc(ty.sk || '')}</span></div>
+    return `<div class="mk"><div class="mk-l">${im ? `<img src="${im}" alt="">` : ''}</div><div class="mk-m"><div class="mk-h"><span class="mk-sy">${symIcoP(ty, 34)}</span><b class="mk-c">${esc(ty.id)}</b><span class="mk-n">${esc(ty.sk || '')}</span></div>
       <div class="mk-one"><small>${HU ? 'Egy helyre' : 'Na 1 miesto'}</small>${G2.map(g => `${g.lv ? `<em>${g.lv}</em>` : ''}${g.r.map(({q, p}) => `<div class="mk-i"><b>${q.n}×</b><span>${esc(nm(p))}</span></div>`).join('')}`).join('')}</div></div>
       <div class="mk-r"><div class="mk-k"><b>${r.n}</b><small>${HU ? 'hely' : r.n === 1 ? 'miesto' : r.n < 5 ? 'miesta' : 'miest'}</small></div><div class="mk-s"><small>${HU ? 'Összesen' : 'Spolu'}</small>${G2.flatMap(g => g.r).reduce((acc, {q, p}) => { const e = acc.find(x => x.p === p); if (e) e.n += q.n; else acc.push({p, n: q.n}); return acc; }, []).map(({p, n}) => `<div><b>${(n * r.n).toLocaleString('sk-SK')}</b> ${esc(nm(p))}</div>`).join('')}</div></div></div>`; };
   const rez = V.mont.filter(r => r.rez);

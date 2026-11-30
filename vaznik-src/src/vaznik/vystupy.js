@@ -4,7 +4,7 @@ import {SPS, spSheets, detailImg, spUsedKd, spRezy, spRezSave} from './spui.js';
 import {tyItemsByLevel} from './spgeo.js';
 import {lib} from './spkat.js';
 import {LOGO} from './logo.js';
-import {symIcoT} from './spui.js';
+import {symIcoT, symIcoP} from './spui.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } return null; };
@@ -41,7 +41,7 @@ function sheetMont(ctx, nr) {
   const wmm = Math.min(AW, P.vb[2] / M), hmm = Math.min(AH, P.vb[3] / M);
   const Lb = lib(), used = Object.keys(P.used).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));
   const nm = id => (Lb.pr[id] || {}).sk || id;
-  const legend = used.map(t => { const ty = Lb.ty[t]; return `<div class="lgi"><span class="sy">${symIcoT(ty, 40)}</span><div class="tx"><div class="h"><b>${esc(t)}</b><em>${P.used[t]} ks</em></div><div class="s">${esc(ty ? ty.sk || '' : '')}</div><div class="r">${esc(ty ? ty.it.map(q => q.n + '× ' + nm(q.pr)).join(' · ') : '')}</div></div></div>`; }).join('');
+  const legend = used.map(t => { const ty = Lb.ty[t]; return `<div class="lgi"><span class="sy">${symIcoP(ty, 34)}</span><div class="tx"><div class="h"><b>${esc(t)}</b><em>${P.used[t]} ks</em></div><div class="s">${esc(ty ? ty.sk || '' : '')}</div><div class="r">${esc(ty ? ty.it.map(q => q.n + '× ' + nm(q.pr)).join(' · ') : '')}</div></div></div>`; }).join('');
   const bar = (() => { const step = M <= 75 ? 500 : M <= 150 ? 1000 : 2000, n = 5, wm = step / M; return `<div class="sbar"><div class="sbr">${Array.from({length: n}, (_, i) => `<i style="width:${wm}mm" class="${i % 2 ? '' : 'k'}"></i>`).join('')}</div><div class="sbt">${Array.from({length: n + 1}, (_, i) => `<span style="width:${i < n ? wm : 0}mm">${i * step / 1000}</span>`).join('')}<em>m</em></div><b>M 1:${M}</b></div>`; })();
   const zones = (n, a) => Array.from({length: n}, (_, i) => `<span>${a ? String.fromCharCode(65 + i) : i + 1}</span>`).join('');
   return `<div class="sht a3l mont"><div class="zn zt">${zones(8)}</div><div class="zn zb">${zones(8)}</div><div class="zn zl">${zones(6, 1)}</div><div class="zn zr">${zones(6, 1)}</div>
@@ -67,7 +67,7 @@ function sheetDet(ctx, it, nr) {
   const im = v => { const k = k0 + '|' + v; if (!IMG.has(k)) IMG.set(k, detailImg(ty, Lb, kd, v, v === '3d' ? 1400 : 700, v === '3d' ? 900 : 520)); return IMG.get(k); };
   const B = tyItemsByLevel(ty, Lb), rowsOfIt = its => its.map(q => ({q, p: Lb.pr[q.pr]})).filter(o => o.p);
   const items = rowsOfIt(ty.it || []), lvRows = B ? ['h', 'd', 'x'].filter(k => B[k]).map(k => ({k, n: k === 'h' ? 'Horný pás' : k === 'd' ? 'Spodný pás' : 'Ostatné', r: rowsOfIt(Object.entries(B[k]).map(([pr, n]) => ({pr, n})))})) : null;
-  return `<div class="sht a4p"><div class="frm"><div class="dh"><span class="dsy">${symIcoT(ty, 54)}</span><div><h3>Detail ${esc(ty.id)}</h3><p>${esc(ty.sk || '')}</p></div><div class="dn"><b>${it.cnt}×</b><small>v zákazke</small></div></div>
+  return `<div class="sht a4p"><div class="frm"><div class="dh"><span class="dsy">${symIcoP(ty, 48)}</span><div><h3>Detail ${esc(ty.id)}</h3><p>${esc(ty.sk || '')}</p></div><div class="dn"><b>${it.cnt}×</b><small>v zákazke</small></div></div>
     <div class="d3"><img src="${im('3d')}" alt=""></div>
     <div class="dv">${[['bok', 'Bok'], ['celo', 'Čelo'], ['zhora', 'Zhora']].map(([v, n]) => `<figure><img src="${im(v)}" alt=""><figcaption>${n}</figcaption></figure>`).join('')}</div>
     <table class="lg dt"><thead><tr><th>Položka</th><th class="c">ks / 1 detail</th><th class="c">ks spolu</th></tr></thead><tbody>${lvRows ? lvRows.map(L2 => `<tr class="lvh"><td colspan="3">${L2.n}</td></tr>` + L2.r.map(({q, p}) => `<tr><td>${esc(p.sk)}</td><td class="c">${q.n}</td><td class="c"><b>${q.n * it.cnt}</b></td></tr>`).join('')).join('') : items.map(({q, p}) => `<tr><td>${esc(p.sk)}</td><td class="c">${q.n}</td><td class="c"><b>${q.n * it.cnt}</b></td></tr>`).join('')}</tbody></table>

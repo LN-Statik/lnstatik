@@ -240,7 +240,7 @@ function view3d(box) {
   if (V3 && V3.box === box) { V3.sel(VZ.sel); return; }
   disposeV3();
   const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x15171A : 0xEFEEEA); box.appendChild(renderer.domElement);
+  renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x0B0C0E : 0xEFEEEA); box.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.05, 2000); cam.up.set(0, 0, 1);
   // svetlo: čitateľné za každých podmienok (aj tablet na slnku) a pritom reálne – mäkké okolie (odrazy na pozinku), slnko na tvar a „čelovka“ od kamery, aby strana, na ktorú sa pozeráš, nebola nikdy v tme
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8d98a4, 1.15)); const sun = new THREE.DirectionalLight(0xfff6e8, 1.5); sun.position.set(-30, -40, 60); scene.add(sun);
@@ -422,7 +422,7 @@ function rezImg(z, W, H) {
     cam.up.set(0, 0, 1); cam.position.copy(c.clone().addScaledVector(N, -200)); cam.lookAt(c); cam.updateProjectionMatrix();
     renderer.setSize(W, H, false); renderer.clippingPlanes = [plane]; renderer.setClearColor(0xffffff, 1); renderer.render(scene, cam);
     const url = renderer.domElement.toDataURL('image/png');
-    renderer.clippingPlanes = []; renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x15171A : 0xEFEEEA); hid.forEach(o => { o.visible = true; });
+    renderer.clippingPlanes = []; renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x0B0C0E : 0xEFEEEA); hid.forEach(o => { o.visible = true; });
     return url;
   } catch (e) { console.error(e); return ''; }
 }
