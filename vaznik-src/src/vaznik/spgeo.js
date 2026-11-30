@@ -42,8 +42,13 @@ export const isKPL4 = pr => !!pr && pr.k === 'uhol' && !!pr.kpl4;      // len po
 // KPL 4 – otvory na ramene (x od osi, y od vonkajšej hrany ohybu), podľa výkresu DOMAX 4054
 export const KPL4_HOLES = [[-15, 64, 5], [15, 64, 5], [0, 57.5, 11], [-20, 46, 5], [20, 46, 5], [-9, 37.5, 5], [9, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]];
 // klince podľa ETA 22/0631 obr. 152 (8 na rameno); pri menšom počte najprv stredné rady
-const KPL4_NAILS = [[-20, 46], [20, 46], [-20, 28], [20, 28], [-15, 64], [15, 64], [-20, 10], [20, 10]];
-export function uhNails(pr, kl, dn) { if (isKPL4(pr)) { const n = Math.max(0, Math.min(8, kl)); return {A: KPL4_NAILS.slice(0, n), B: KPL4_NAILS.slice(0, n)}; } const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, H = (len, std) => std ? UH70 : hwHoles(w, len, 15);
+// STATIKA (používateľ 30. 11.): rameno A = do väzníka (zvislé), rameno B = do pomúrnice (vodorovné).
+//  • zdvih od vetra: klince v A sú v strihu a väzník ich ťahá hore → zaťažená je spodná hrana pásu = ohyb; EC5 a4,t = (5 + 2 sin α)·d = 7d (bez × 0,7)
+//    → do väzníka najprv rady ĎALEKO od ohybu (64, 46 mm), rad 10 mm až pri plnom priklincovaní
+//  • klince v B sú pri zdvihu na vytiahnutie a rameno sa odlupuje od ohybu (páčenie) → najviac pracujú klince PRI ohybe → do pomúrnice najprv rady 10, 28 mm
+const KPL4_NAILS_A = [[-15, 64], [15, 64], [-20, 46], [20, 46], [-20, 28], [20, 28], [-20, 10], [20, 10]];
+const KPL4_NAILS_B = [[-20, 10], [20, 10], [-20, 28], [20, 28], [-20, 46], [20, 46], [-15, 64], [15, 64]];
+export function uhNails(pr, kl, dn) { if (isKPL4(pr)) { const n = Math.max(0, Math.min(8, kl)); return {A: KPL4_NAILS_A.slice(0, n), B: KPL4_NAILS_B.slice(0, n)}; } const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, H = (len, std) => std ? UH70 : hwHoles(w, len, 15);
   const pick = (Hs, n, len, ymin) => Hs.filter(h => h[2] <= 6 && h[1] < len - 4 && h[1] >= ymin).sort((p, q) => p[1] - q[1] || p[0] - q[0]).filter((_, i, A) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n);
   return {A: pick(H(a, Math.abs(a - 70) < 1), kl, a, 5 * (dn || 4) - 0.5), B: pick(H(b, Math.abs(b - 70) < 1), kl, b, 0)}; }
 export function pieceShape(pr, o = {}, L = null) {
