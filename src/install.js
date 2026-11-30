@@ -21,7 +21,7 @@ window.INST={
 // po prihlásení chvíľu počkaj, nech to neruší pri štarte
 setInterval(()=>{if(window.AUTH&&AUTH.ok&&!shown){if(!tryShow.t)tryShow.t=Date.now();if(Date.now()-tryShow.t>4000)tryShow()}},1000);
 const css=document.createElement('style');css.textContent=`
-#instb{position:fixed;left:50%;bottom:20px;z-index:1750;transform:translate(-50%,24px);opacity:0;transition:opacity .25s,transform .25s;width:min(520px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px -18px rgba(0,0,0,.6)}
+html.vz-on #instb{display:none!important}#instb{position:fixed;left:50%;bottom:20px;z-index:1750;transform:translate(-50%,24px);opacity:0;transition:opacity .25s,transform .25s;width:min(520px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px -18px rgba(0,0,0,.6)}
 #instb.on{opacity:1;transform:translate(-50%,0)}
 #instb img{border-radius:11px;flex:none}
 .instt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.instt>b{font-size:14.5px}.instt span{font-size:12.5px;color:var(--muted);line-height:1.45}.instt span b{color:var(--ink);font-weight:600}
