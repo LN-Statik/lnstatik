@@ -15,6 +15,7 @@ import {useOf, noteUse} from './spkat.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
 import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf} from './spoje.js';
+import {SPP} from './spravidla.js';
 import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel, uhNails, withEdges, isKPL4, KPL4_HOLES} from './spgeo.js';
 import {solidGeo} from '../apps/vazniky/layer3d.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
@@ -272,7 +273,7 @@ export function spLayer3d(ctx) {
   // symbol spoja námetku: na osi námetku v pevnej vzdialenosti od OSI hostiteľa (nárožáka) – rohové dvojice sú tak zhora súmerné (používateľ 30. 11.)
   const vvSymP = c => { const H = R.sol[+c.key.split(':')[3]], z = c.at[2] + (c.hB || 120); let t = 0;
     if (H && H.P0 && H.u) { const ux = H.u[0], uy = H.u[1], dx = -c.X[0], dy = -c.X[1], den = dx * uy - dy * ux; if (Math.abs(den) > 1e-3) { const rx = H.P0[0] - c.at[0], ry = H.P0[1] - c.at[1]; t = (rx * uy - ry * ux) / den; } }
-    if (!(Math.abs(t) < 400)) t = 0; const d = t + 330; return [c.at[0] - c.X[0] * d, c.at[1] - c.X[1] * d, z]; };
+    if (!(Math.abs(t) < 400)) t = 0; const d = t + SPP.sym.vvFromHostAxis; return [c.at[0] - c.X[0] * d, c.at[1] - c.X[1] * d, z]; };
   const addSym = (ty, c, id, sel, n, ckey) => { const m = new THREE.SpriteMaterial({map: symTex(ty, sel ? '#E8730C' : ''), depthTest: false, transparent: true, sizeAttenuation: false}); const sp = new THREE.Sprite(m);
     const ce = c.kd === 'vv' ? vvSymP(c) : ty && ty.it ? typeCenter(ty, c, L()) : c.at;      /* vv: symbol vždy na námetku 230 mm od konca nad spodným pásom – rovnako pri všetkých (používateľ 30. 11.: „symboly všeliako osadené“) */
     const z = (c.kd === 'ul' ? (c.at[2] || 0) + 150 : (ce[2] != null ? ce[2] : (c.at[2] || 0)) + 85) + (n || 0) * 90;      /* na pomúrnici všetky symboly v rovnakej výške nad pomúrnicou (používateľ 30. 11.) */ sp.position.set(ce[0] / 1000, ce[1] / 1000, z / 1000); sp.userData.k0 = sel ? 1.6 : 1; sp.scale.set(.022, .022, 1); sp.renderOrder = 10; sp.userData.spid = id; sp.userData.sym = 1; /* tesne nad svojím spojom (nie pri susednom) */ if (ckey) { sp.userData.ckey = ckey; sp.userData.k0 = 0.7; } grp.add(sp); pickSp.push(sp); };
@@ -724,16 +725,16 @@ export function spLayer3d(ctx) {
     // rohové námetky (dva námetky do jedného miesta nárožáka z oboch strán): 2 THT hore + 2 dole z jednej strany, druhý námetok to isté zrkadlovo (používateľ 30. 11.)
     const pa = C.find(q => q !== c && q.kd === 'vv' && +q.key.split(':')[3] === hostK && Math.hypot(q.at[0] - c.at[0], q.at[1] - c.at[1]) < 300), hx = pa ? add(c.X, pa.X) : null, hOk = sg => !hx || dot(mul(F.N, sg), hx) >= 0;
     // rohové námetky NA STRIEDAČKU po výške (používateľ 30. 11.: „s jednej strany jedna, nad tým z druhej, potom zase z prvej…“): pri 2 skrutkách v páse 4 polohy 1/5…4/5 – námetok A 1. a 3., námetok B 2. a 4.
-    if (pa) { const per = Math.abs(fz - 0.5) < 0.01 ? 1 : 2, k2 = per > 1 ? (fz < 0.5 ? 0 : 1) : 0, rk = c.key < pa.key ? 0 : 1; fz = (2 * k2 + rk + 1) / (2 * per + 1); }
-    const FZ = pa ? [fz, fz - 0.04, fz + 0.04] : [...new Set([fz, fz - 0.1, fz + 0.1, fz - 0.2, fz + 0.2].map(v => Math.round(Math.min(0.8, Math.max(0.2, v)) * 100) / 100))];
+    if (pa && SPP.vv.cornerStagger) { const per = Math.abs(fz - 0.5) < 0.01 ? 1 : 2, k2 = per > 1 ? (fz < 0.5 ? 0 : 1) : 0, rk = c.key < pa.key ? 0 : 1; fz = (2 * k2 + rk + 1) / (2 * per + 1); }
+    const FZ = pa && SPP.vv.cornerStagger ? [fz, fz - SPP.vv.cornerFzStep, fz + SPP.vv.cornerFzStep] : [...new Set([fz, fz - 0.1, fz + 0.1, fz - 0.2, fz + 0.2].map(v => Math.round(Math.min(0.8, Math.max(0.2, v)) * 100) / 100))];
     // horný pás je šikmý: výška v páse sa berie kolmo na os pásu (F.V), nie zvislo – inak sa 150 mm od konca ocitne nad/pod pásom a skrutka nemá kam ísť
     FZ.forEach(fz2 => { const lo = F.loc(add(add(c.at, mul(c.X, -150)), mul(Z, z0 + fz2 * hh))); if (lv === 't') lo[1] = F.B[1][0] + fz2 * (F.B[1][1] - F.B[1][0]);
       const endOn = sg => { const l = lo.slice(); l[2] = (sg > 0 ? F.B[2][1] : F.B[2][0]) - sg * 4; const Ow = F.w(l), Dw = mul(F.U, s0); rcF.set(new THREE.Vector3(Ow[0] / 1000, Ow[1] / 1000, Ow[2] / 1000), new THREE.Vector3(...Dw)); rcF.far = 0.6; const h = rcF.intersectObject(mesh, false)[0]; return h ? h.distance * 1000 : null; };
-      [1, -1].forEach(sg => { const de = endOn(sg); if (de == null) return; [90, 110, 130, 150].forEach(off => { const l = lo.slice(); l[0] += s0 * (de - off); l[2] = sg > 0 ? F.B[2][1] : F.B[2][0]; const P = F.w(l);
+      [1, -1].forEach(sg => { const de = endOn(sg); if (de == null) return; SPP.vv.offEnd.forEach(off => { const l = lo.slice(); l[0] += s0 * (de - off); l[2] = sg > 0 ? F.B[2][1] : F.B[2][0]; const P = F.w(l);
         for (let ang = 20; ang <= 70; ang += 5) { const ar = ang * Math.PI / 180, D = norm(add(mul(F.U, s0 * Math.cos(ar)), mul(F.N, -sg * Math.sin(ar)))), W = E.woodAlong(P, D, el); if (!W) continue;
           const nx = W.nx, inHost = nx && nx.el.t === 'm' && nx.el.k === hostK, reach = W.th + (nx ? nx.gap + nx.to : 0), out = Ls - reach, emb = nx ? Math.min(nx.to, Ls - W.th - nx.gap) : 0;
           const B0 = add(P, mul(D, Ls)), clash = SEGS.some(g => g.ck !== ck && segDist(P, B0, g.A, g.B) < (d + g.d) / 2 + 3);
-          const sc = (out > -6 ? 1000 + (out + 6) * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 400 : 0) + (emb < 6 * d ? 600 + (6 * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + Math.abs(off - 110) * 1.5 + Math.abs(fz2 - fz) * 300 + (side0 != null && side0 !== sg ? 350 : 0) + (hOk(sg) ? 0 : 450);
+          const sc = (out > -SPP.vv.tipCover ? 1000 + (out + SPP.vv.tipCover) * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 400 : 0) + (emb < SPP.vv.embMinD * d ? 600 + (SPP.vv.embMinD * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + Math.abs(off - SPP.vv.offPref) * 1.5 + Math.abs(fz2 - fz) * 300 + (side0 != null && side0 !== sg ? 350 : 0) + (hOk(sg) ? 0 : 450);
           if (!best || sc < best.sc) best = {sc, P, D, sg, out, off, fz2, ang, emb, nx: !!nx, clash, inHost}; } }); }); });
     if (best && side0 == null) VVS.set(sk, best.sg);
     if (window.__vvlog) window.__vvlog.push({k: c.key, lv, pr: q.pr, pa: !!pa, b: best && Object.assign({}, best, {P: undefined, D: undefined})});
@@ -741,7 +742,7 @@ export function spLayer3d(ctx) {
     return {P, D, R: norm(cross(D, cross(Z, D))) }; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
     if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];
-    typePc(ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr) return; if (pr.k === 'tht' && q.lv === 't' && c.zT == null) return;      // námetok bez samostatného horného pásu (jeden prvok) → horné THT sa vynechajú, nevyčnievajú do vzduchu
+    typePc(ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr) return; if (SPP.vv.skipTopIfNoChord && pr.k === 'tht' && q.lv === 't' && c.zT == null) return;      // námetok bez samostatného horného pásu (jeden prvok) → horné THT sa vynechajú, nevyčnievajú do vzduchu
       const f = pr.k === 'tht' && q.lv ? vvScrew(c, q) : null;
       let q2 = q; if ((pr.k === 'uhol' || pr.k === 'spojka') && gpOver(q, c, pr)) { const D = norm(pcResolve(q, c).D), loc = [dot(D, c.X), dot(D, c.Y), dot(D, c.Z)]; q2 = Object.assign({}, q, {p: [0, 1, 2].map(i => (q.p[i] || 0) - loc[i] * (T_GP + 0.2)), gp: 1}); }      // spojka / uhoľník na styčníkovom plechu → o hrúbku plechu ďalej od dreva
       if (f) out.push(...placeShape(pieceShape(pr, hi ? Object.assign({}, q, {hi: 1}) : q, Lb), f.P, f.D, f.R)); else out.push(...typeShapes(Object.assign({}, ty, {pc: [q2]}), c, Lb, hi)); });
