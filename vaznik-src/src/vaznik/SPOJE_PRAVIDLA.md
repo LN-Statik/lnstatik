@@ -35,6 +35,8 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 
 ## 3. Pomúrnica – uholníky (D02, D05, KPL 4)
 - D02 = uholník z KAŽDEJ strany väzníka (jeden z jednej, druhý z druhej); na tú istú stranu len keď druhá strana naozaj nejde. D05 = z jednej strany.
+- Spoj je navrhnutý na 2 uholníky → vždy 2 ks. Štandard 1/1 (jeden z každej strany); keď sa z jednej strany nezmestí, oba idú na druhú stranu (nie menej kusov). (30. 11.)
+- Dva z tej istej strany: dvojica CENTROVANÁ na os pomúrnice (priesečník osí), nie prvý v strede a druhý odsunutý ku kraju. (30. 11.)
 - Statika: rameno A do väzníka (zvislé), rameno B do pomúrnice (vodorovné); stred dvojice na priesečníku osí väzníka a pomúrnice.
 - Protiľahlé uholníky posunuté o polovicu rozostupu klincov (±10 mm pri rozostupe 40) → klince jednej strany idú medzi klince druhej; kolízia klincov = bližšie ako 15 mm.
 - Dva uholníky z tej istej strany „takmer k sebe“ (šírka + 2 mm).
@@ -56,6 +58,7 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Obe skrutky jedného pásu z tej istej strany námetku.
 - Rohové námetky (dva do jedného miesta nárožáka z oboch strán): druhý námetok zrkadlovo; skrutky NA STRIEDAČKU po výške – A, nad ňou B, potom A, potom B; nikdy dve vedľa seba v rovnakej výške. (30. 11.)
 - Koniec námetku = jeden uzol pre oba pásy.
+- Skrutky toho istého spoja aj rohovej dvojice od seba aspoň 5·d – nikdy dve tesne vedľa seba. (30. 11.)
 
 ## 5. Krokvová spojka (E01/E02)
 - Dva plechy pod 90° so spoločnou hranou – horný na boku horného prvku, spodný na boku spodného; E01 horný / E02 spodný pás zrkadlovo.
@@ -83,6 +86,15 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Výpis do skladu: po skupinách, kód skladu, počet, políčko na odškrtnutie, súčty a podpisy.
 - Knižnica: krátky popis „2× THT · Ø6,0-100“ + piktogram polohy (horný/spodný pás/diagonála), nie skratky.
 
+## 10. Poučenia z ladenia (čo som sám zistil – nerobiť znova)
+- Nikdy tichý náhradný tvar: keď výpočet polohy (vvScrew, platesFitAll) nenájde miesto, NEkresliť predvolenú polohu z typu – tá je mimo dreva. Vynechať / nahlásiť. (30. 11.: horné THT „do vzduchu“ pri námetku bez horného pásu)
+- Na šikmom prvku (horný pás) merať polohu v ráme prvku (F.V = výška kolmo na os), nie zvislo vo svete – 150 mm od konca je pás inde. (30. 11.)
+- Námetok, ktorý je jeden prvok (krátky), nemá c.zT – každý kód pre horný pás to musí ošetriť.
+- Rohová dvojica = dva vv spoje na tom istom hostiteľovi bližšie ako 300 mm; rozhodnutia (strana, výška) robiť pre dvojicu spolu, inak vzniknú kríže.
+- Polohy sú v pamäti (VVC, VVS, SEGS, UFA, GCACHE) – pri testoch volať spL.vvReset(), inak sa zmena neprejaví a test klame.
+- Overovať číselne na celej zákazke: window.__vvlog (skóre, out, emb, fz, off) a spL.vvSegs() (vzdialenosti skrutiek), window.__ullog (uholníky). Obrázok z jedného miesta nestačí.
+- „Kontrola“ (checkList) hlási len to, čo meria – vytŕčanie hrotu do 0,5 mm prešlo, hoci bolo vidno. Prahy brať prísne (tipCover).
+- Pri hodnotení polôh: veľká penalizácia = neprípustné (vytŕča, mimo, kolízia), malé = vkus (uhol, odsadenie). Neprípustné nikdy nevyvažovať vkusom.
+
 ## Otvorené (čaká na upresnenie)
-- Dvojité uholníky na pomúrnici „nie sú dobre“ (30. 11.) – na obrázku dva vedľa seba z jednej strany pri nárožnom väzníku na rohu; podľa bodu 3 majú byť z oboch strán, ak to ide. Upresniť.
 - Rohové námetky pri PN (N2→PN1, 25WW22): záber v hostiteľovi pri 90 mm od konca len ~34 mm (< 6d).

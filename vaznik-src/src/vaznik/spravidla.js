@@ -14,6 +14,7 @@ export const SPP = {
     cornerStagger: true,           // rohové námetky: skrutky NA STRIEDAČKU po výške, A 1. a 3., B 2. a 4. (30. 11.)
     cornerFzStep: 0.04,            // tolerancia výšky pri striedačke
     skipTopIfNoChord: true,        // námetok bez samostatného horného pásu → horné THT vynechať (trčali do vzduchu – 30. 11.)
+    minGapD: 5,                    // skrutky jedného spoja (aj rohovej dvojice) od seba aspoň 5 × d – nie dve tesne vedľa seba (30. 11.)
     noAngle: true,                 // v spoji vv nie uholník, len THT (30. 11.)
   },
   // ---- uholníky na pomúrnici (ul) ----
