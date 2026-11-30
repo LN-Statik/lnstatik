@@ -229,7 +229,9 @@ function draw() {
   if (VZ.view === 'truss' && !VZ.sel) { VZ.sel = R.types[0].mark; VZ.autoSel = true; }      // výber len pre zobrazenie Väzník – v 3D sa nezvýrazní (používateľ: „tento väzník nebol modrý“)
   drawView();
 }
-function select(mk, redraw) { VZ.sel = mk; VZ.autoSel = false; if (redraw && VZ.view !== 'truss') { HOST.querySelectorAll('[data-mk]').forEach(tr => tr.classList.toggle('on', tr.dataset.mk === mk)); if (VZ.view === '3d' && V3) V3.sel(mk); else drawView(); } else draw(); }
+function select(mk, redraw) { if (!VZ.work && VZ.view === '3d' && V3 && V3.vwPick) { V3.vwPick(mk); return; }      /* prehliadač: klik na väzník = izolácia */
+  return select0(mk, redraw); }
+function select0(mk, redraw) { VZ.sel = mk; VZ.autoSel = false; if (redraw && VZ.view !== 'truss') { HOST.querySelectorAll('[data-mk]').forEach(tr => tr.classList.toggle('on', tr.dataset.mk === mk)); if (VZ.view === '3d' && V3) V3.sel(mk); else drawView(); } else draw(); }
 function drawView() {
   const box = HOST.querySelector('#vzk-view'); if (!box) return;
   if (VZ.view !== '3d') statClose();
@@ -346,12 +348,13 @@ function view3d(box) {
     BRG[k].add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: BR_KINDS.find(K => K.k === k).col, roughness: 0.7}))); });
   { const cnt = {}; (R.pmr.layout.braces || []).forEach(q => { const k = brKind(R, q); cnt[k] = (cnt[k] || 0) + 1; }); const KS = BR_KINDS.filter(K => cnt[K.k]);
     const bar = document.createElement('div'); bar.className = 'ws-tools';
-    bar.innerHTML = `<button data-home title="celá strecha (Home)"><svg viewBox="0 0 20 20" width="15" height="15"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>${KS.length ? `<div class="ws-lyw"><button data-layall class="${KS.some(K => VZ.brOn[K.k] !== false) ? '' : 'off'}" title="zavetrenie – všetko vypnúť / zapnúť naraz"><svg viewBox="0 0 20 20" width="15" height="15"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2.3" fill="currentColor"/><path class="eo" d="M3 17 17 3" stroke="currentColor" stroke-width="1.6"/></svg></button><button data-lay title="vrstvy – zavetrenie">Vrstvy</button><div class="ws-lay"><b>Zavetrenie</b>${KS.map(K => `<label><input type="checkbox" data-br="${K.k}"${VZ.brOn[K.k] !== false ? ' checked' : ''}><i style="background:${K.css}"></i>${K.n}<small>${cnt[K.k]}</small></label>`).join('')}</div></div>` : ''}`;
+    bar.innerHTML = `<button data-home title="celá strecha (Home)"><svg viewBox="0 0 20 20" width="15" height="15"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><button data-sym2 class="${SPS.nosym ? '' : 'on'}" title="označenia detailov – zobraziť / skryť">Symboly</button>${KS.length ? `<div class="ws-lyw"><button data-layall class="${KS.some(K => VZ.brOn[K.k] !== false) ? '' : 'off'}" title="zavetrenie – všetko vypnúť / zapnúť naraz"><svg viewBox="0 0 20 20" width="15" height="15"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2.3" fill="currentColor"/><path class="eo" d="M3 17 17 3" stroke="currentColor" stroke-width="1.6"/></svg></button><button data-lay title="vrstvy – zavetrenie">Vrstvy</button><div class="ws-lay"><b>Zavetrenie</b>${KS.map(K => `<label><input type="checkbox" data-br="${K.k}"${VZ.brOn[K.k] !== false ? ' checked' : ''}><i style="background:${K.css}"></i>${K.n}<small>${cnt[K.k]}</small></label>`).join('')}</div></div>` : ''}`;
     const tkb = document.createElement('div'); tkb.className = 'ws-tools ws-touch'; if (TOUCHUI) { box.appendChild(tkb); tkb.addEventListener('pointerdown', ev => ev.stopPropagation()); } if (TOUCHUI) tkb.insertAdjacentHTML('beforeend', `<button data-tk="shift" class="ws-tk${(window.__vzkTouch || {}).shift ? ' on' : ''}" title="Viac naraz – pridávať do výberu a prichytávať (ako Shift)">⇧ Viac</button><button data-tk="Escape" class="ws-tk" title="Ukončiť kladenie / zrušiť výber (Esc)">Hotovo</button><button data-tk="Delete" class="ws-tk ws-tkdel" title="Zmazať vybrané (Delete)">Zmazať</button>`);
     box.appendChild(bar); bar.addEventListener('pointerdown', ev => ev.stopPropagation());
     tkb.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { const k = b.dataset.tk, VT = window.__vzkTouch || (window.__vzkTouch = {shift: false});
       if (k === 'shift') { VT.shift = !VT.shift; b.classList.toggle('on', VT.shift); return; }
       window.dispatchEvent(new KeyboardEvent('keydown', {key: k, code: k, bubbles: true})); if (k === 'Escape' && VT.shift) { VT.shift = false; tkb.querySelector('[data-tk="shift"]').classList.remove('on'); } });
+    { const sb = bar.querySelector('[data-sym2]'); if (sb) sb.onclick = () => { SPS.nosym = !SPS.nosym; sb.classList.toggle('on', !SPS.nosym); spL.rebuild(); need = true; }; }
     const ly = bar.querySelector('[data-lay]'); if (ly) ly.onclick = () => bar.querySelector('.ws-lyw').classList.toggle('open');
     bar.querySelector('[data-home]').onclick = () => home();
     const syncAll = () => { const a = bar.querySelector('[data-layall]'); if (a) a.classList.toggle('off', !KS.some(K => VZ.brOn[K.k] !== false)); };
@@ -436,6 +439,37 @@ function view3d(box) {
   const api3 = {box, scene, cam, renderer, need: () => { need = true; },
     sel: mk => { Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); need = true; },
     palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
+  api3.iso = (mk, fly) => iso(mk, fly);
+  // PREHLIADAČ: vybraný typ väzníka ostane, ostatné len jemné prerušované obrysy; čísla kusov; kamera na ne (používateľ 30. 11.)
+  let ISO = null; const dashM = new THREE.LineDashedMaterial({color: 0x8C95A1, dashSize: 0.07, gapSize: 0.06, transparent: true, opacity: 0.32, depthWrite: false});
+  const isoOff = () => { if (!ISO) return; ISO.restore.forEach(f => f()); ISO.labels.forEach(l => { G.remove(l); l.material.map.dispose(); l.material.dispose(); }); ISO = null; need = true; };
+  const numLbl = (n) => { const cv = document.createElement('canvas'), z = 64; cv.width = cv.height = z; const g = cv.getContext('2d'); g.fillStyle = '#5DA831'; g.beginPath(); g.arc(z / 2, z / 2, z / 2 - 2, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 30px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), z / 2, z / 2 + 2);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: t, depthTest: false, transparent: true, sizeAttenuation: false})); sp.scale.set(0.034, 0.034, 1); sp.renderOrder = 40; return sp; };
+  const iso = (mk, fly) => { isoOff(); if (!mk) return; const restore = [], labels = [];
+    G.traverse(o => { const ud = o.userData;
+      if (o.isMesh && ud.mk != null && ud.mk !== mk) { o.visible = false; restore.push(() => { o.visible = true; }); }
+      else if (o.isLineSegments && ud.mkE != null && ud.mkE !== mk) { if (!ud.ld) { o.computeLineDistances(); ud.ld = 1; } const m0 = o.material; o.material = dashM; restore.push(() => { o.material = m0; }); }
+      else if (o.isMesh && (ud.plt || ud.wall || ud.pom)) { if (ud.plt) { o.visible = false; restore.push(() => { o.visible = true; }); } else { const m = o.material, s0 = [m.transparent, m.opacity, m.depthWrite]; m.transparent = true; m.opacity = 0.12; m.depthWrite = false; m.needsUpdate = true; restore.push(() => { [m.transparent, m.opacity, m.depthWrite] = s0; m.needsUpdate = true; }); } } });
+    Object.values(BRG).forEach(g => { const v = g.visible; g.visible = false; restore.push(() => { g.visible = v; }); });
+    const box3 = new THREE.Box3(); R.sol.filter(S => S.tm === mk).forEach((S, k) => { const pts = []; (S.members || []).forEach(m => m.V.forEach(v => pts.push(W(S, v)))); if (!pts.length) return; const lo = [0, 1, 2].map(i => Math.min(...pts.map(p => p[i]))), hi = [0, 1, 2].map(i => Math.max(...pts.map(p => p[i])));
+      box3.expandByPoint(Vv(...lo)); box3.expandByPoint(Vv(...hi)); const l = numLbl(k + 1); l.position.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2] + 0.35); G.add(l); labels.push(l); });
+    ISO = {mk, restore, labels};
+    if (fly && !box3.isEmpty()) { const cc = box3.getCenter(Vv(0, 0, 0)), r = Math.max(2.5, box3.getSize(Vv(0, 0, 0)).length() * 0.62), dir = cam.position.clone().sub(ctl.target).normalize(), c1 = cc.clone().add(dir.multiplyScalar(r / Math.tan(cam.fov * Math.PI / 360))), t0 = ctl.target.clone(), c0 = cam.position.clone(), st = performance.now(); cancelAnimationFrame(fa);
+      const step = () => { const u = Math.min(1, (performance.now() - st) / 600), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; ctl.target.lerpVectors(t0, cc, e); cam.position.lerpVectors(c0, c1, e); ctl.update(); need = true; if (u < 1) fa = requestAnimationFrame(step); }; step(); }
+    need = true; };
+  // hľadanie väzníka + prepínač symbolov (len prehliadač)
+  { const T = R.types.slice().sort((a, b) => a.mark.localeCompare(b.mark, 'sk', {numeric: true})), fw = document.createElement('div'); fw.className = 'vw-find';
+    fw.innerHTML = `<div class="vfi"><svg viewBox="0 0 24 24" width="15" height="15"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input placeholder="Hľadať väzník – napr. N1" autocomplete="off" spellcheck="false"><button class="vfx" title="zrušiť výber (Esc)" hidden>✕</button></div><div class="vfl" hidden></div><div class="vfs" hidden></div>`;
+    box.appendChild(fw); ['pointerdown', 'wheel', 'keydown'].forEach(t => fw.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
+    const inp = fw.querySelector('input'), lst = fw.querySelector('.vfl'), sum = fw.querySelector('.vfs'), x = fw.querySelector('.vfx');
+    const show = mk => { const t = T.find(q => q.mark === mk); inp.value = mk || ''; x.hidden = !mk; lst.hidden = true; sum.hidden = !t; if (t) sum.innerHTML = `<b>${esc(t.mark)}</b><span>${t.count} ${t.count === 1 ? 'kus' : t.count < 5 ? 'kusy' : 'kusov'}</span><span>${fm(t.span)} × ${fm(t.height)} mm</span>`; };
+    const pick = mk => { VZ.sel = mk; iso(mk, true); show(mk); };
+    const fill = () => { const q = inp.value.trim().toLowerCase(), L = T.filter(t => !q || t.mark.toLowerCase().includes(q)); lst.innerHTML = L.map(t => `<button data-fm="${esc(t.mark)}"><b>${esc(t.mark)}</b><small>×${t.count}</small></button>`).join('') || '<p>Nič nenájdené</p>'; lst.hidden = false; lst.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => pick(b.dataset.fm)); };
+    inp.onfocus = fill; inp.oninput = fill; inp.onblur = () => setTimeout(() => { lst.hidden = true; }, 150);
+    inp.onkeydown = ev => { if (ev.key === 'Enter') { const q = inp.value.trim().toLowerCase(), t = T.find(t => t.mark.toLowerCase() === q) || T.find(t => t.mark.toLowerCase().includes(q)); if (t) { pick(t.mark); inp.blur(); } } if (ev.key === 'Escape') { pick(null); inp.blur(); } };
+    x.onclick = () => pick(null);
+    window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ISO && box.isConnected && !SPS.mod) pick(null); });
+    api3.vwPick = pick; }
   api3.R = R; api3.pretty = on => pretty(on); api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
 }
 
@@ -702,8 +736,8 @@ function repOpen(k) { const R = VZ.R, main = HOST && HOST.querySelector('.ws-mai
   const C = R.chk, chips = k === 'truss' ? `<div class="rp-chips">${R.types.map(t => `<button data-rvk="${esc(t.mark)}" class="${VZ.sel === t.mark ? 'on' : ''}${C[t.mark].ok ? '' : ' bad'}">${esc(t.mark)}${t.count > 1 ? `<small>×${t.count}</small>` : ''}</button>`).join('')}</div>` : '';
   const RT = VZ.work ? REP : [['out', 'Výkresy a výpisy'], ['truss', 'Väzníky']];      /* prehliadač: len to, čo potrebuje montáž a sklad */
   if (!RT.some(x => x[0] === k)) { k = RT[0][0]; VZ.rep = k; }
-  ov.innerHTML = `<div class="rp-in"><div class="rp-tb">${RT.map(([a, n]) => `<button data-rpk="${a}" class="${k === a ? 'on' : ''}">${n}${a === 'chk' && R.types.some(t => !C[t.mark].ok) ? '<i class="dot"></i>' : ''}</button>`).join('')}<span class="fill"></span><button data-rpx title="zavrieť (Esc)">✕</button></div>${chips}<div class="rp-a4 rp-${k}"><div class="vzk-view" id="rp-box"></div></div></div>`;
-  ov.querySelectorAll('[data-rpk]').forEach(b => b.onclick = () => repOpen(b.dataset.rpk)); ov.querySelector('[data-rpx]').onclick = repClose;
+  ov.innerHTML = `<div class="rp-in"><div class="rp-tb">${RT.map(([a, n]) => `<button data-rpk="${a}" class="${k === a ? 'on' : ''}">${n}${a === 'chk' && R.types.some(t => !C[t.mark].ok) ? '<i class="dot"></i>' : ''}</button>`).join('')}<span class="fill"></span><button data-rpw class="rpw" title="${VZ.rpWide ? 'zmenšiť' : 'roztiahnuť na celú obrazovku'}"><svg viewBox="0 0 24 24" width="15" height="15"><path d="${VZ.rpWide ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button data-rpx title="zavrieť (Esc)">✕</button></div>${chips}<div class="rp-a4 rp-${k}"><div class="vzk-view" id="rp-box"></div></div></div>`;
+  ov.querySelectorAll('[data-rpk]').forEach(b => b.onclick = () => repOpen(b.dataset.rpk)); ov.classList.toggle('wide', !!VZ.rpWide); ov.querySelector('[data-rpw]').onclick = () => { VZ.rpWide = !VZ.rpWide; repOpen(VZ.rep); }; ov.querySelector('[data-rpx]').onclick = repClose;
   ov.querySelectorAll('[data-rvk]').forEach(b => b.onclick = () => { VZ.sel = b.dataset.rvk; VZ.autoSel = false; repOpen('truss'); });
   const box = ov.querySelector('#rp-box'), rb = HOST.querySelector('#ws-rep'); if (rb) rb.classList.add('on');
   if (k === 'truss') trussView(box); else if (k === 'sp') spVypisView(box, R, () => { repClose(); setMode('spoje'); });

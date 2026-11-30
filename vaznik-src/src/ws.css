@@ -941,3 +941,15 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .vp2 .vpb .vpf{position:absolute;left:0;top:0;bottom:0}
 .vp2 .vpb .vpd{position:absolute;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#26292E;box-shadow:0 0 0 2px #111214;transition:background .3s}
 .vp2 .vpb .vpd.ok,.vp2 .vpb .vpd.skip{background:#5DA831}.vp2 .vpb .vpd.run{background:#7FB069;animation:vzdot 1s ease-in-out infinite}.vp2 .vpb .vpd.err{background:var(--bad)}
+/* prehliadač: hľadanie väzníka, symboly (30. 11.) */
+.vzk:not(.ro) .vw-find,.vzk:not(.ro) [data-sym2]{display:none!important}
+.vw-find{position:absolute;left:12px;top:12px;z-index:10;width:250px;display:flex;flex-direction:column;gap:6px}
+.vw-find .vfi{display:flex;align-items:center;gap:8px;background:var(--glass);backdrop-filter:blur(10px);border-radius:11px;padding:0 6px 0 11px;box-shadow:var(--sh2);color:var(--muted)}
+.vw-find input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font-size:13px;padding:9px 0;outline:none}
+#pg .vw-find .vfx{border:0;background:none;color:var(--muted);padding:4px 6px;min-height:0}
+.vw-find .vfl{background:var(--raise);border-radius:11px;box-shadow:var(--sh2);padding:4px;max-height:50vh;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.vw-find .vfl[hidden],.vw-find .vfs[hidden]{display:none}
+#pg .vw-find .vfl button{border:0;background:none;color:var(--ink);border-radius:8px;padding:6px 4px;min-height:0;font-size:12.5px;display:flex;align-items:baseline;justify-content:center;gap:3px}#pg .vw-find .vfl button:hover{background:var(--hover)}.vw-find .vfl small{color:var(--muted);font-size:10.5px}.vw-find .vfl p{grid-column:1/-1;margin:6px;color:var(--muted);font-size:12px}
+.vw-find .vfs{display:flex;align-items:baseline;gap:10px;background:var(--glass);backdrop-filter:blur(10px);border-radius:11px;padding:8px 12px;box-shadow:var(--sh2);font-size:12px;color:var(--ink2)}.vw-find .vfs b{font-size:15px;color:var(--ink)}
+#pg .ws-tools [data-sym2].on{color:var(--acc);border-color:var(--acc)}
+.rp-ov.wide{padding:8px 0}.rp-ov.wide .rp-in{width:calc(100% - 16px)}.rp-ov.wide .rp-a4.rp-out .out2 .out-pv{max-height:calc(100vh - 150px)}
+#pg .rp-tb .rpw{display:grid;place-items:center;padding:6px 10px}
