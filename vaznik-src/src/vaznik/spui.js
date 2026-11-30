@@ -780,13 +780,13 @@ const kindKey = c => KIND ? KIND(c) : c.kd === 'ul' ? 'ul|' + (c.end ? 'e' : 'm'
 const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') return k === 'pom' ? {t: ['A01'], ok: false, note: ''} : /^ul\|/.test(k) ? {t: ['D02'], ok: false, note: ''} : k === 'vv|r' ? {t: ['B03'], ok: false, note: ''} : {t: [], ok: false, note: ''};      /* rohové námetky: B03 – 2 THT hore + 2 dole z jednej strany, druhý námetok zrkadlovo */ return {t: r.t || [], ok: !!r.ok, note: r.note || ''}; };
 function coverage(layer) { const have = new Set(SPS.SP.list.filter(s => s.t && s.key).map(s => s.key)), miss = {}; layer.C.forEach(c => { if (!have.has(c.key)) { const k = kindKey(c); miss[k] = (miss[k] || 0) + 1; } });
   return {miss, n: Object.values(miss).reduce((a, b) => a + b, 0), all: layer.C.length}; }
-function autoApply(layer, rules, mode) { let add = 0, rep = 0; const R0 = rules;
-  { const r = ruleOf(R0, 'pom'); if (r.t.length && layer.genA01) { const t = r.t[0], heavy = SPS.SP.kryt === 't';
+function autoApply(layer, rules, mode, only) { let add = 0, rep = 0; const R0 = rules;      // only = len jedna situácia (napr. 'vv|r' – rohové námetky)
+  { const r = ruleOf(R0, 'pom'); if (r.t.length && layer.genA01 && (!only || only === 'pom')) { const t = r.t[0], heavy = SPS.SP.kryt === 't';
     if (mode === 'all') SPS.SP.list = SPS.SP.list.filter(s => s.t !== t); else if (mode === 'auto') SPS.SP.list = SPS.SP.list.filter(s => !(s.t === t && s.auto));
     const have = SPS.SP.list.filter(s => s.t === t).map(s => { const c = layer.byKey[s.key]; if (!c) return null; const cc = cOf(s, c), P = typeCenter(lib().ty[t], cc, lib()); return P; }).filter(Boolean);
     layer.genA01(heavy, t).forEach(g => { const c = layer.byKey[g.key], P = typeCenter(lib().ty[t], cOf({dp: g.dp}, c), lib()); if (have.some(h => Math.hypot(h[0] - P[0], h[1] - P[1]) < 150)) return; SPS.SP.list.push({id: uid(), t, key: g.key, dp: g.dp, auto: 1}); add++; }); } }
   const pomT = new Set(ruleOf(R0, 'pom').t);      // kotvy pomúrnice (A01) sú pripnuté k miestu väzníka, ale nie sú spojom väzníka
-  layer.C.forEach(c => { const r = ruleOf(R0, kindKey(c)); if (!r.t.length) return; const ex = SPS.SP.list.filter(s => s.t && s.key === c.key && !pomT.has(s.t));
+  layer.C.forEach(c => { if (only && kindKey(c) !== only) return; const r = ruleOf(R0, kindKey(c)); if (!r.t.length) return; const ex = SPS.SP.list.filter(s => s.t && s.key === c.key && !pomT.has(s.t));
     if (mode === 'empty' && ex.length) return; if (mode === 'auto' && ex.some(s => !s.auto)) return;      // ručne položené spoje sa nikdy neprepisujú v režime 'auto'
     if (ex.length) { SPS.SP.list = SPS.SP.list.filter(s => !(s.t && s.key === c.key && !pomT.has(s.t) && (mode === 'all' || s.auto))); rep++; } else add++;
     r.t.forEach(t => { if (layer.dupNear && layer.dupNear(t, c.key)) return; SPS.SP.list.push({id: uid(), t, key: c.key, auto: 1}); }); });
@@ -800,6 +800,7 @@ function stdHtml(layer, Lb) { const R0 = getRules(), TL = typeList(Lb), cur = SP
     const sy = t => { const ty = Lb.ty[t]; return ty ? `<span class="si">${symIcoL(ty, 20)}</span>` : `<span class="si tx">${esc(t)}</span>`; };
     return `<div class="sr3${on ? ' on' : ''}${!m ? ' nil' : ''}"><button class="sh3" data-stdk="${k}"><span class="nm">${esc(RK_SHORT[k] || k)}</span><span class="sy">${r.t.length ? r.t.map(sy).join('') : '<i>—</i>'}</span><em>${m || '–'}</em></button>
       ${on ? `<div class="sb3"><div class="chs">${r.t.map((t, ti) => { const ty = Lb.ty[t]; return `<span class="chp" title="${esc(ty ? shortTxt(ty, Lb) : t)}">${sy(t)}<b>${esc(t)}</b><button data-stdx="${ti}" title="odobrať">✕</button></span>`; }).join('')}<button class="adb${SPS.stdAdd ? ' on' : ''}" data-stdplus title="pridať detail">＋</button>${k !== 'pom' && ex.length > 1 ? `<span class="exn"><button data-stde="-1" title="predchádzajúce miesto">‹</button>${ei + 1}/${ex.length}<button data-stde="1" title="ďalšie miesto">›</button></span>` : ''}</div>
+        ${r.t.length && m ? `<button class="sgo3" data-stdgo="${k}" title="osadiť len túto situáciu">${cv.miss[k] ? `Osadiť len tieto (${cv.miss[k]})` : 'Prepočítať len tieto'}</button>` : ''}
         ${SPS.stdAdd ? `<div class="sgr">${TL.filter(t => !r.t.includes(t.id)).map(t => `<button data-stdadd2="${esc(t.id)}" title="${esc(t.id + ' · ' + shortTxt(t, Lb))}">${sy(t.id)}<span>${esc(t.id)}</span></button>`).join('')}</div>` : ''}</div>` : ''}</div>`; };
   const cv = coverage(layer);
   return `<div class="std2 std4"><div class="sth3"><b>Automatické spoje</b><span class="${cv.n ? 'miss' : 'ok'}">${cv.n ? `${cv.n} miest bez spoja` : 'všetko má spoj ✓'}</span></div>
@@ -826,6 +827,8 @@ function stdWire(el, layer, redraw) { const R0 = getRules(), k = SPS.stdK || RK[
   { const nx = q('[data-stdnext]'); if (nx) nx.onclick = () => { const i = RK.findIndex(x => x[0] === k); SPS.stdK = RK[(i + 1) % RK.length][0]; SPS.stdE = 0; redraw(); setTimeout(() => { const c = layer.C.find(o => kindKey(o) === SPS.stdK); if (c) { stdGo(layer, c); const rr = ruleOf(getRules(), SPS.stdK); if (rr.t.length) layer.previewTypes(rr.t, c.key); } }, 30); }; }
   const goAuto = mode => {  const r2 = autoApply(layer, getRules(), mode); SPS.auto = false; SPS.tab = 'us'; SPS.msg = ''; layer.rebuild(); redraw();
     try { window.dispatchEvent(new CustomEvent('lnsvz-status', {detail: {t: `Štandardy: ${r2.add} nových miest${r2.rep ? ', ' + r2.rep + ' prepočítaných' : ''}`}})); } catch (e) { /* nič */ } };
+  { const b = q('[data-stdgo]'); if (b) b.onclick = () => { const k = b.dataset.stdgo, r2 = autoApply(layer, getRules(), coverage(layer).miss[k] ? 'empty' : 'auto', k); layer.rebuild(); redraw();
+    try { window.dispatchEvent(new CustomEvent('lnsvz-status', {detail: {t: `${RK_SHORT[k] || k}: ${r2.add} nových${r2.rep ? ', ' + r2.rep + ' prepočítaných' : ''}`}})); } catch (e) { /* nič */ } }; }
   q('[data-sp="autogo"]').onclick = () => goAuto('empty'); { const g2 = q('[data-sp="autogo2"]'); if (g2) g2.onclick = () => goAuto('auto'); }
 }
 // nadväzujúce pomúrnice v jednej línii (Pamir delí stenu na úseky) = jeden priebeh pri kotvení: pole cez spoj úsekov má kotvu v strede,
