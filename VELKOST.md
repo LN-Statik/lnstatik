@@ -24,7 +24,7 @@ Meranie: `node tools/size.mjs` (pred nasadením väčšej zmeny). Limity sú v n
 ## Nálezy (30. 11. 2026)
 | Nález | Riziko | Stav |
 |---|---|---|
-| `model_put` zapisuje do `05_Statika/Tectum/historia/` novú kópiu modelu pri každom načítaní zo zdrojových súborov – BEZ LIMITU (server/src/index.js) | rastie OneDrive → disk | otvorené – navrhnuté: nezapisovať ak sa odtlačok nezmenil + držať max. 10 posledných |
-| pdf.worker.min.mjs dvakrát (vendor/pdfjs a vaznik/) – 2,7 MB | veľkosť repa | otvorené – zjednotiť na jednu kópiu |
+| `model_put` zapisuje do `05_Statika/Tectum/historia/` novú kópiu modelu pri každom načítaní zo zdrojových súborov – BEZ LIMITU (server/src/index.js) | rastie OneDrive → disk | opravené 30. 11. – do histórie len pri zmene podkladov (same), max. 10 najnovších, staršie sa mažú (server model_put) |
+| pdf.worker.min.mjs dvakrát (vendor/pdfjs a vaznik/) – 2,7 MB | veľkosť repa | opravené 30. 11. – Väzník si balil vlastný pdf.js (npm pdfjs-dist) a kopíroval worker; teraz používa /vendor/pdfjs (tá istá verzia 4.10.38): −1,3 MB worker, −0,3 MB balík |
 | každé nasadenie commitne minifikovaný app.js (~1,1 MB) → história gitu rastie (520 commitov, repo 25 MB) | dlhodobo veľkosť repa | sledovať; pri 150 MB zvážiť vydávanie balíka mimo histórie (GitHub Actions build) |
 | história spojov v D1 (vazsph) | – | v poriadku: max. 60 verzií na zákazku |

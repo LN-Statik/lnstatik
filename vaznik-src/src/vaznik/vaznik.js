@@ -103,7 +103,7 @@ export async function vzkLoad(zk, force) {
     const nOk = VZ.R.types.filter(t => VZ.R.chk[t.mark].ok).length; step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.types.reduce((a, t) => a + t.count, 0) + ' ks · kontrola ' + nOk + '/' + VZ.R.types.length);
     if (snap && !VZ.fromCopy && snap.sum) { const d = diff(snap.sum, sum); VZ.diff = {list: d, at: snap.at, forced: !!force && fpSame(snap.fp, fp)}; }
     step('sp', 'run'); await spLoad(zk); if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
-    if (!VZ.fromCopy) { step('save', 'run'); try { const data = await pack({v: SNAP_V, at: new Date().toISOString(), zk, fp, sum, ...JSON.parse(keep)}); await api({op: 'model_put', dir: F.dir, data}); step('save', 'ok', '05_Statika/Tectum/model.json.gz'); VZ.snapAt = new Date().toISOString(); }
+    if (!VZ.fromCopy) { step('save', 'run'); try { const data = await pack({v: SNAP_V, at: new Date().toISOString(), zk, fp, sum, ...JSON.parse(keep)}); await api({op: 'model_put', dir: F.dir, data, same: !!(snap && fpSame(snap.fp, fp))}); step('save', 'ok', '05_Statika/Tectum/model.json.gz'); VZ.snapAt = new Date().toISOString(); }
       catch (e) { step('save', 'err', e.message); warn.push('Kópiu modelu sa nepodarilo uložiť: ' + e.message); } }
     else step('save', 'skip', 'netreba – kópia je aktuálna');
     VZ.sel = null;

@@ -619,7 +619,13 @@ async function vazRoute(req, env, url, u, body) {
     if (!wide) fail(403, 'Na uloženie modelu nemáš oprávnenie');
     const bin = Uint8Array.from(atob(String(b.data || '')), c => c.charCodeAt(0)); if (bin.length < 20 || bin.length > 30 * 1024 * 1024) fail(400, 'Neplatná kópia modelu');
     const put = async name => { const r = await graph(env, `${me}/root:/${full(base + '/' + name)}:/content`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bin }); if (!r.ok) fail(502, 'Kópiu modelu sa nepodarilo uložiť (' + r.status + ')'); };
-    await put('model.json.gz'); await put('historia/model-' + iso().replace(/[:.]/g, '-') + '.json.gz'); return json({ ok: true });
+    // história s LIMITOM (VELKOST.md, používateľ 30. 11.: „nech to nezaberie celý disk“) – OneDrive sa synchronizuje na disk:
+    // nová kópia do histórie len keď sa podklady zmenili (b.same = rovnaký odtlačok), drží sa max. HIST_MAX najnovších, staršie sa zmažú
+    const HIST_MAX = 10; await put('model.json.gz');
+    if (!b.same) { await put('historia/model-' + iso().replace(/[:.]/g, '-') + '.json.gz');
+      try { const lr = await graph(env, `${me}/root:/${full(base + '/historia')}:/children?$select=id,name&$top=500`); if (lr.ok) { const items = ((await lr.json()).value || []).filter(x => /^model-.*\.json\.gz$/.test(x.name)).sort((x, y) => y.name.localeCompare(x.name));
+        for (const x of items.slice(HIST_MAX)) await graph(env, `${me}/items/${x.id}`, { method: 'DELETE' }); } } catch (e) { /* upratanie histórie nesmie zhodiť uloženie */ } }
+    return json({ ok: true });
   }
   if (op === 'file') {
     const path = cleanPath(b.p); if (!VEXT.test(path)) fail(400, 'Nepodporovaný súbor');

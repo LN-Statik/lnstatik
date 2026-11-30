@@ -14,6 +14,8 @@
 - Viac pripomienok naraz → spraviť, nasadiť, odpovedať po bodoch; nejasné do „Otvorené“ a jedna krátka otázka.
 - Vizuálne overenie cez snímky je pomalé a zavádzajúce – číselné kontroly majú prednosť, snímka len na potvrdenie.
 
+- Rozhodnutie pre používateľa (napr. dlhšia skrutka) → najprv ukážka pred/po s číslami (obrázok + záber), až potom rozhodnutie; test na type-kópii musí niesť aj úrovne (ht), inak klame (30. 11.).
+
 ## Chyby riadenia (nerobiť znova)
 - Opravovať jedno miesto z obrázka bez kontroly celej zákazky.
 - Testovať bez vymazania pamäte polôh (spL.vvReset()) – výsledky klamú.

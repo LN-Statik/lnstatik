@@ -13,5 +13,8 @@ Stav: `otvorené` → `overené` → `opravené` / `ponechať (dôvod)`.
 | CSS selektor viackrát | 7 | otvorené | `ws.css`: `.sp-lib` ×6, `.sp-ins` ×4, … – zlúčiť, staršie bloky prepisované novšími |
 | známe | – | opravené | `vvScrew`: mŕtvy `return {P, D…}` za `return res` – odstrániť pri najbližšej úprave |
 
+## Ďalšie nálezy
+- esbuild: duplicitný kľúč `cDesc` v objekte (spui.js:788) – otvorené.
+
 ## Ladiace háčiky (zámerne ponechané)
 - `window.__vvlog`, `window.__ullog`, `spL.vvSegs()`, `spL.vvReset()` – merania pre testy (`vaznik-src/test`). Bez nastavenia window.__… nič nerobia.
