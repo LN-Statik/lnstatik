@@ -8,6 +8,7 @@
 // TYP SPOJA: recept z databázy; kusy s presnou polohou v ráme miesta spoja (spgeo.js), katalógové bez polohy sa rozložia samé. Kusy → „Uložiť ako typ spoja“,
 //   typ → „Upraviť kusy v 3D“ (rozloží na kusy, po úprave „Uložiť späť do typu“).
 import * as THREE from 'three';
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
@@ -105,11 +106,13 @@ function sampleOf(kd) {
   else W.push([-72.5, 72.5, -280, 280, -45, 0], [-320, 320, -22.5, 22.5, 0, 120]);
   return {c, W};
 }
+// okolie pre odrazy na pozinku aj v obrázkoch detailov (rovnaký vzhľad ako v 3D)
+const ENVT = new Map(); function envFor(sc, rr) { try { if (!rr) return; if (!ENVT.has(rr)) { const pm = new THREE.PMREMGenerator(rr); ENVT.set(rr, pm.fromScene(new RoomEnvironment(), 0.04).texture); pm.dispose(); } sc.environment = ENVT.get(rr); sc.environmentIntensity = 0.6; } catch (e) { /* bez okolia */ } }
 export function thumbOf(ty, L) {
   const key = ty.id + '|' + JSON.stringify(ty.pc || ty.it) + '|' + ty.kd; if (THC.has(key)) return THC.get(key);
   try {
     if (!THR) { THR = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: true}); THR.setPixelRatio(2); THR.setSize(150, 104, false); }
-    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa6, 1.7)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(-2, -3, 4); sc.add(dl);
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa6, 1.25)); const dl = new THREE.DirectionalLight(0xfff6e8, 1.4); dl.position.set(-2, -3, 4); sc.add(dl); envFor(sc, THR);
     const {c, W} = sampleOf(ty.kd), wm = new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.8, transparent: true, opacity: 0.55, depthWrite: false}), em = new THREE.LineBasicMaterial({color: 0x6B5A3A, transparent: true, opacity: 0.55});
     W.forEach(b => { const g = new THREE.BoxGeometry((b[1] - b[0]) / 1000, (b[3] - b[2]) / 1000, (b[5] - b[4]) / 1000); g.translate((b[0] + b[1]) / 2000, (b[2] + b[3]) / 2000, (b[4] + b[5]) / 2000);
       if (c.kd === 'zv' && b === W[1]) { g.rotateY(-0.5); } const me = new THREE.Mesh(g, wm); me.renderOrder = 2; sc.add(me); sc.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), em)); });
@@ -127,7 +130,7 @@ export function detailImg(ty, L, kd, view, w, h) {
   try {
     if (!DIR) { DIR = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: true}); DIR.setPixelRatio(2); }
     DIR.setSize(w, h, false);
-    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa6, 1.7)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(-2, -3, 4); sc.add(dl);
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa6, 1.25)); const dl = new THREE.DirectionalLight(0xfff6e8, 1.4); dl.position.set(-2, -3, 4); sc.add(dl); envFor(sc, DIR);
     const {c, W} = sampleOf(kd || ty.kd), wm = new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.8, transparent: true, opacity: 0.42, depthWrite: false}), em = new THREE.LineBasicMaterial({color: 0x5A4A2E, transparent: true, opacity: 0.8});
     const bb = new THREE.Box3();
     W.forEach(b => { const g = new THREE.BoxGeometry((b[1] - b[0]) / 1000, (b[3] - b[2]) / 1000, (b[5] - b[4]) / 1000); g.translate((b[0] + b[1]) / 2000, (b[2] + b[3]) / 2000, (b[4] + b[5]) / 2000);
@@ -841,7 +844,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
 // ------------------------------------------------------------------ pôdorys: symboly spojov (montážny výkres – schematické umiestnenie)
 export function spPlanSvg(R, fs, k = 1) {
   const C = contacts(R), byKey = Object.fromEntries(C.map(c => [c.key, c])), Lb = lib(), out = [], used = {}, at = {};
-  SPS.SP.list.forEach(s => { if (s.pr) return; const c = cOf(s, byKey[s.key]), ty = Lb.ty[s.t]; if (!c || !ty) return; const ce = typeCenter(ty, c, Lb), far = Math.hypot(ce[0] - c.at[0], ce[1] - c.at[1]) > 60, k = Math.round(ce[0] / 50) + ',' + Math.round(ce[1] / 50), i = at[k] = (at[k] || 0) + 1;
+  SPS.SP.list.forEach(s => { if (s.pr) return; const c = cOf(s, byKey[s.key]), ty = Lb.ty[s.t]; if (!c || !ty) return; const ce = typeCenter(ty, c, Lb), far = Math.hypot(ce[0] - c.at[0], ce[1] - c.at[1]) > 60, kk = Math.round(ce[0] / 50) + ',' + Math.round(ce[1] / 50), i = at[kk] = (at[kk] || 0) + 1;      // (kk – predtým prekrylo mierku k → NaN, značky sa nekreslili)
     const r = fs * 0.32 * k, off = (i - 1) * r * 2.6, p = far ? [ce[0] - c.X[0] * off, ce[1] - c.X[1] * off] : [c.at[0] - c.X[0] * (r * 1.6 + off), c.at[1] - c.X[1] * (r * 1.6 + off)];
     out.push(`<g class="sps" data-spid="${esc(s.id)}">${symSvgT(ty, p[0], -p[1], r, k === 1 && SPS.sel === s.id ? '#E8730C' : null)}${s.n > 1 ? `<text x="${(p[0] + r * 1.2).toFixed(1)}" y="${(-p[1] - r * 1.1).toFixed(1)}" font-size="${(fs * 0.42).toFixed(0)}" fill="${symOf(ty).col}" stroke="#fff" stroke-width="${(fs * 0.1).toFixed(0)}" paint-order="stroke">×${s.n}</text>` : ''}<title>${esc(s.t + (ty.sk ? ' – ' + ty.sk : ''))}</title></g>`);      // montážny výkres: bez popisu pri značke – kód a číslo nesie samotný symbol (používateľ 30. 11.)
     used[s.t] = (used[s.t] || 0) + (s.n || 1); });
@@ -866,15 +869,20 @@ export function spSheets(R, LG) {
   const head = ti => `<div class="spv-h"><div class="spv-ht"><h2>${ti}</h2><div class="spv-mg"><div><small>${T_.zk.replace(':', '')}</small><b>${esc(SPS.zk || '')}</b></div><div><small>${T_.pj.replace(':', '')}</small><span>${esc(meta.TextValue0 || '')}</span></div><div><small>${T_.ms.replace(':', '')}</small><span>${esc(meta.TextValue1 || '')}</span></div><div><small>${T_.dt.replace(':', '')}</small><span>${today}</span></div></div></div><img class="spv-logo" src="${LOGO}" alt="TECTUMNOVUM"></div>`;
   const foot = `<div class="spv-f"><span>${esc(SPS.zk || '')} · ${HU ? 'készült: Tectum' : 'vygenerované v Tectume'}</span><span>${today}</span></div>`;
   const sheet = `<div class="spv-sheet" id="spv-sheet">${head(T_.ti)}
-    <table class="spv-t"><thead><tr><th class="c">${T_.d}</th><th class="c">${T_.sy}</th><th class="c">${T_.n}</th><th>${T_.rz}</th></tr></thead><tbody>
+    <table class="spv-t mnt"><thead><tr><th class="c">${T_.d}</th><th class="c">${T_.sy}</th><th class="c">${T_.n}</th><th>${T_.rz}</th></tr></thead><tbody>
       ${V.mont.map(r => r.rez ? `<tr class="ls"><td class="c"><b class="code">${esc(r.t)}</b></td><td class="c"><small>${HU ? 'tartalék' : 'rezerva'}</small></td><td class="c n">${r.n}</td><td class="rz">${HU ? 'tartalék a koszorúgerenda toldásaira' : 'rezerva na styky pomúrníc'} <small>(Σ ${(r.rez.L / 1000).toFixed(1).replace('.', ',')} m / 5 m × 2)</small> · ${rozpis(r.ty)}</td></tr>` : `<tr><td class="c"><b class="code">${esc(r.t)}</b></td><td class="c sy">${symIcoT(r.ty, 30)}</td><td class="c n">${r.n}</td><td class="rz">${r.ty ? rozpis(r.ty) : '<span class="err">typ chýba v databáze</span>'}</td></tr>`).join('')}
       ${V.loose.map(r => `<tr class="ls"><td class="c">–</td><td class="c"><small>${T_.ln}</small></td><td class="c n">${r.n}</td><td class="rz"><span class="${grp(r.p)}">${esc(nm(r.p))}</span></td></tr>`).join('')}
       ${!V.mont.length && !V.loose.length ? '<tr><td colspan="4" class="c">–</td></tr>' : ''}</tbody></table>
-    <h3>${T_.su}</h3><div class="spv-sum">${['sp', 'kv', 'pd', 'mt', 'dp'].filter(g => sup[g] || g === 'dp' && V.plyn).map(g => `<table class="spv-t"><thead><tr><th>${T_.g[g]}</th><th class="c">${T_.ks}</th></tr></thead><tbody>${(sup[g] || []).map(r => `<tr><td>${esc(nm(r.p))}</td><td class="c n">${r.n}</td></tr>`).join('')}${g === 'dp' && V.plyn ? `<tr><td>${T_.gas} <small>(${V.konv} × konvex, 1 / 1250)</small></td><td class="c n">${V.plyn}</td></tr>` : ''}</tbody></table>`).join('')}</div>${foot}</div>`;
-  const sklad2 = `<div class="spv-sheet">${head(HU ? 'Raktári kimutatás – kötő- és rögzítőelemek' : 'Výpis do skladu – kovanie a spojovací materiál')}
-    <table class="spv-t"><thead><tr><th>${HU ? 'Csoport' : 'Skupina'}</th><th>${T_.it}</th><th>${HU ? 'Tétel (SK)' : 'Položka (HU)'}</th><th class="c">${T_.n}</th><th class="c">${HU ? 'Kód' : 'Kód skladu'}</th></tr></thead><tbody>
-    ${V.rows.map(r => { const x = skOf(r.p); return `<tr><td>${esc(gN[r.p.g] || r.p.g)}</td><td>${esc(nm(r.p))}</td><td>${esc(HU ? r.p.sk : r.p.hu || '')}</td><td class="c n">${r.n}</td><td class="c">${x ? esc(x.c) : '–'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="c">–</td></tr>'}
-    ${V.plyn ? `<tr><td>${T_.g.dp}</td><td>${T_.gas} <small>(${V.konv} × konvex, 1 / 1250)</small></td><td>${HU ? 'Plyn' : 'Gáz'}</td><td class="c n">${V.plyn}</td><td></td></tr>` : ''}</tbody></table>${foot}</div>`;
+    <h3>${T_.su}</h3><div class="spv-sum">${['sp', 'kv', 'pd', 'mt', 'dp'].filter(g => sup[g] || g === 'dp' && V.plyn).map(g => `<table class="spv-t"><thead><tr><th>${T_.g[g]}</th><th class="c">${T_.ks}</th></tr></thead><tbody>${(sup[g] || []).map(r => `<tr><td>${esc(nm(r.p))}</td><td class="c n">${r.n}</td></tr>`).join('')}${g === 'dp' && V.plyn ? `<tr><td>${T_.gas} <small>(${V.konv} × konvex, 1 / 1250)</small></td><td class="c n">${V.plyn}</td></tr>` : ''}</tbody></table>`).join('')}</div><div class="sk-sig"><div><small>${HU ? 'Szerelést végezte' : 'Montáž vykonal'}</small></div><div><small>${HU ? 'Ellenőrizte' : 'Skontroloval'}</small></div><div><small>${HU ? 'Dátum' : 'Dátum'}</small></div></div>${foot}</div>`;
+  // VÝPIS DO SKLADU (používateľ 30. 11.: „nech to vyzerá fakt dobre“): po skupinách, kód skladu, počet, políčko na odškrtnutie pri vydaní, súčty a podpisy
+  const GRS = [...new Set(V.rows.map(r => r.p.g).concat(V.plyn ? ['dop'] : []))].sort((a, b) => ['sp', 'kv', 'dop', 'pod', 'mat'].indexOf(a) - ['sp', 'kv', 'dop', 'pod', 'mat'].indexOf(b)); let ix = 0;
+  const plynRow = () => `<tr><td class="ix">${++ix}</td><td><b>${T_.gas}</b><small>${V.konv} × konvex, 1 náplň / 1250 ks</small></td><td class="c kd">–</td><td class="c n">${V.plyn}</td><td class="c">${T_.ks}</td><td class="c"><i class="cb"></i></td></tr>`;
+  const skRows = GRS.map(g => { const R2 = V.rows.filter(r => r.p.g === g), nP = g === 'dop' && V.plyn ? 1 : 0; return `<tr class="gh"><td colspan="6">${esc(gN[g] || g)} <small>${R2.length + nP} ${HU ? 'tétel' : R2.length + nP === 1 ? 'položka' : R2.length + nP < 5 ? 'položky' : 'položiek'}</small></td></tr>` + R2.map(r => { const x = skOf(r.p); ix++; return `<tr><td class="ix">${ix}</td><td><b>${esc(nm(r.p))}</b>${(HU ? r.p.sk : r.p.hu) ? `<small>${esc(HU ? r.p.sk : r.p.hu)}</small>` : ''}</td><td class="c kd">${x ? esc(x.c) : '–'}</td><td class="c n">${r.n}</td><td class="c">${T_.ks}</td><td class="c"><i class="cb"></i></td></tr>`; }).join('') + (nP ? plynRow() : ''); }).join('');
+  const tot = V.rows.reduce((a, r) => a + r.n, 0);
+  const sklad2 = `<div class="spv-sheet sk2">${head(HU ? 'Raktári kimutatás – kötő- és rögzítőelemek' : 'Výpis do skladu – kovanie a spojovací materiál')}
+    <div class="sk-kpi"><div><b>${ix}</b><small>${HU ? 'tétel' : 'položiek'}</small></div><div><b>${tot.toLocaleString('sk-SK')}</b><small>${HU ? 'db összesen' : 'ks spolu'}</small></div><div><b>${V.mont.reduce((a, r) => a + (r.rez ? 0 : r.n), 0)}</b><small>${HU ? 'részlet a tetőn' : 'detailov na streche'}</small></div></div>
+    <table class="spv-t skt"><thead><tr><th class="ix">#</th><th>${T_.it}</th><th class="c">${HU ? 'Kód' : 'Kód skladu'}</th><th class="c">${T_.n}</th><th class="c">MJ</th><th class="c">${HU ? 'Kiadva' : 'Vydané'}</th></tr></thead><tbody>${skRows || '<tr><td colspan="6" class="c">–</td></tr>'}</tbody></table>
+    <div class="sk-sig"><div><small>${HU ? 'Kiadta' : 'Vydal'}</small></div><div><small>${HU ? 'Átvette' : 'Prevzal'}</small></div><div><small>${HU ? 'Dátum' : 'Dátum'}</small></div></div>${foot}</div>`;
   return {T_, sheet, sklad: sklad2, V, HU};
 }
 
@@ -965,3 +973,4 @@ export function spDbOpen(onClose) {
   };
   draw();
 }
+if (typeof window !== 'undefined') window.__vzkStd = {autoApply: (l, r, m) => autoApply(l, r, m), getRules: () => getRules(), saveRules: r => saveRules(r)};

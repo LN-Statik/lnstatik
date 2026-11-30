@@ -496,3 +496,39 @@ html.touch canvas{touch-action:none}
 .ssv{font-style:normal;font-size:11px;font-weight:600;color:var(--ok);white-space:nowrap}
 #pg .srow .sh{grid-template-columns:28px minmax(0,1fr) auto auto 14px}
 .sadd{border-style:dashed!important;color:var(--acc)!important;font-weight:600}
+
+/* ---------- Výstupy v2 (30. 11.) ---------- */
+.sht .rzp2{margin-top:auto;width:100%;border-collapse:collapse;font-size:2.5mm;line-height:1.25;color:#1F2328}
+.sht.a4p .rzp2{width:120mm;align-self:flex-end;margin:auto -7mm 0 0}
+.sht .rzp2 td{border:0.25mm solid #1F2328;padding:0.8mm 1.5mm;vertical-align:top}
+.sht .rzp2 small{display:block;font-size:1.8mm;color:#6B7178;letter-spacing:.01em}
+.sht .rzp2 .lo{width:22mm;vertical-align:middle;text-align:center}.sht .rzp2 .lo img{width:19mm;display:block;margin:0 auto}
+.sht .rzp2 .ti{font-weight:700;font-size:3mm;vertical-align:middle}
+.sht .rzp2 .nr{width:20mm}.sht .rzp2 .nr b{font-size:3.4mm}
+.sht.mont .col,.sht.rzs .col{width:92mm}
+.sht .lgl{display:flex;flex-direction:column;gap:2.2mm}
+.sht .lgi{display:flex;gap:2.5mm;align-items:flex-start;padding-bottom:2.2mm;border-bottom:0.15mm solid #D5D8DC}
+.sht .lgi .sy{flex:none;width:11mm;display:flex;justify-content:center;padding-top:0.5mm}
+.sht .lgi .sy svg{width:9mm;height:9mm}
+.sht .lgi .tx{flex:1;min-width:0}
+.sht .lgi .h{display:flex;align-items:baseline;gap:2mm}.sht .lgi .h b{font-size:4.2mm}.sht .lgi .h em{margin-left:auto;font-style:normal;font-weight:700;font-size:3.4mm}
+.sht .lgi .s{font-size:2.7mm;color:#33393F}
+.sht .lgi .r{font-size:2.3mm;color:#6B7178;margin-top:0.4mm}
+.sht .pzl{margin:0;padding-left:4mm;font-size:2.6mm;line-height:1.4;color:#33393F;display:grid;gap:1mm}
+.sht .lgk{display:flex;gap:4mm;font-size:2.4mm;color:#4E555D;margin:3mm 0}
+.sht .lgk span{display:flex;align-items:center;gap:1.2mm}.sht .lgk i{display:inline-block;width:6mm;height:2.4mm}
+.sht .lgk .kp{background:#EAD9AE;border:0.2mm solid #6B5A3A}.sht .lgk .km{background:repeating-linear-gradient(45deg,#ECEDEF 0 0.6mm,#8A9097 0.6mm 0.8mm);border:0.2mm solid #1F2328}.sht .lgk .kr{height:0;border-top:0.5mm dashed #C0392B}
+.sht.rzs .drw.rz{align-items:center;justify-content:center}
+.sht.rzs .drw.rz svg{flex:none;padding:0}
+.sk2 .sk-kpi{display:flex;gap:3mm;margin:0 0 5mm}
+.sk2 .sk-kpi div{flex:1;border:0.25mm solid #DDE3D6;border-radius:2mm;padding:2.5mm 3.5mm;background:#F6F8F3}
+.sk2 .sk-kpi b{display:block;font-size:6mm;color:#2F4A24;line-height:1.1}.sk2 .sk-kpi small{font-size:2.6mm;color:#5B6455}
+.spv-t.skt td{vertical-align:middle}
+.spv-t.skt td small{display:block;font-size:2.4mm;color:#7A817A;font-weight:400}
+.spv-t.skt .ix{width:7mm;color:#8A9187;text-align:center}
+.spv-t.skt .kd{font-family:inherit;font-weight:600;color:#2F4A24}
+.spv-t.skt tr.gh td{background:#EEF2EA;color:#2F4A24;font-weight:700;font-size:3mm;padding-top:2mm;padding-bottom:1.4mm;border-bottom:0.3mm solid #4A6638}
+.spv-t.skt tr.gh small{display:inline;margin-left:2mm;color:#6E7A66;font-weight:500}
+.spv-t i.cb{display:inline-block;width:4.2mm;height:4.2mm;border:0.35mm solid #4A6638;border-radius:0.8mm}
+.sk-sig{display:grid;grid-template-columns:1fr 1fr 0.7fr;gap:6mm;margin-top:10mm}
+.sk-sig div{border-top:0.3mm solid #1F2328;padding-top:1mm;height:12mm}.sk-sig small{font-size:2.5mm;color:#5B6455}

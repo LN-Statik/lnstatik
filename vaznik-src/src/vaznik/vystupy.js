@@ -11,12 +11,11 @@ const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 const IMG = new Map();      // cache obrázkov detailov a rezov (kľúč podľa obsahu)
 
 // rohová rozpiska (ako blok Rohová_Rozpiska_TEC v SP_Gen)
-function rozpiska(ctx, nazov, fmt, cis, mier) {
+function rozpiska(ctx, nazov, fmt, cis, mier) {      // kompaktná rohová rozpiska (používateľ 30. 11.: „menšia, kompaktnejšia a krajšia“)
   const m = ctx.meta || {}, d = new Date().toLocaleDateString('sk-SK');
-  return `<table class="rzp"><tr><td class="fi" rowspan="2"><img src="${LOGO}" alt="TECTUMNOVUM"></td><td><small>Projekt</small>${esc(m.TextValue0 || '')}</td><td><small>Zákazka</small><b>${esc(ctx.zk || '')}</b></td></tr>
-    <tr><td><small>Miesto stavby</small>${esc(m.TextValue1 || '')}</td><td><small>Dátum</small>${d}</td></tr>
-    <tr><td colspan="2" class="nz"><small>Výkres</small><b>${esc(nazov)}</b></td><td><small>Formát · mierka · č. výkresu</small>${fmt}${mier ? ' · ' + mier : ''} · <b>${esc(cis)}</b></td></tr>
-    <tr><td><small>Vypracoval</small>&nbsp;</td><td><small>Kontroloval</small>&nbsp;</td><td><small>Revízia</small>0</td></tr></table>`;
+  return `<table class="rzp2"><tr><td class="lo" rowspan="3"><img src="${LOGO}" alt="TECTUMNOVUM"></td><td class="ti" colspan="3">${esc(nazov)}</td></tr>
+    <tr><td><small>Zákazka</small><b>${esc(ctx.zk || '')}</b></td><td><small>Stavba</small>${esc([m.TextValue0, m.TextValue1].filter(Boolean).join(' · '))}</td><td class="nr"><small>č. výkresu</small><b>${esc(cis)}</b></td></tr>
+    <tr><td><small>Vypracoval</small>&nbsp;</td><td><small>Dátum · revízia</small>${d} · 0</td><td><small>Formát · mierka</small>${fmt}${mier ? ' · ' + mier : ''}</td></tr></table>`;
 }
 
 function sheetList(ctx) {
@@ -31,32 +30,35 @@ function sheetList(ctx) {
 // ------------------------------------------------------------------ jednotlivé listy
 // montážny výkres v skutočnej mierke (1:50 … 1:250 podľa veľkosti strechy), písmo a značky v mm papiera, okraj so zónami, mierka, výpis väzníkov, poznámky
 const SCALES = [50, 75, 100, 125, 150, 200, 250, 300];
+// montážny výkres (používateľ 30. 11.): na výkrese len strecha + značky detailov, bez popisov väzníkov; čo najväčšia mierka; vpravo len legenda detailov,
+// postup a kompaktná rozpiska – aby sa v tom chlapi na stavbe dobre orientovali
 function sheetMont(ctx, nr) {
-  const P0 = ctx.plan({out: true, fs: 200}); if (!P0) return '<div class="sht a3l"><p>Pôdorys je prázdny.</p></div>';
-  const AW = 290, AH = 262;      // kresliaca plocha v mm
-  let M = SCALES.find(m => P0.vb[2] / m <= AW && P0.vb[3] / m <= AH) || SCALES[SCALES.length - 1];
-  const P = ctx.plan({out: true, fs: 2.4 * M}), wmm = Math.min(AW, P.vb[2] / M), hmm = Math.min(AH, P.vb[3] / M);
+  const P1 = ctx.plan({out: true, fs: 1}); if (!P1) return '<div class="sht a3l"><p>Pôdorys je prázdny.</p></div>';
+  const AW = 300, AH = 258, gw = P1.vb[2] - 14, gh = P1.vb[3] - 14, padP = 2.4 * 7;      // kresliaca plocha v mm; okraj na kóty (fs·7) na papieri
+  const fitM = (w, h) => SCALES.find(m => w / m + 2 * padP <= AW && h / m + 2 * padP <= AH) || SCALES[SCALES.length - 1];
+  const M0 = fitM(gw, gh), Mr = fitM(gh, gw), rot = Mr < M0, M = rot ? Mr : M0;      // úzka vysoká strecha → otočiť o 90°, ak sa tak zmestí vo väčšej mierke
+  const P = ctx.plan({out: true, fs: 2.4 * M}); if (rot) { const v = P.vb; P.vb = [v[1], -(v[0] + v[2]), v[3], v[2]]; P.inner = `<g transform="rotate(-90)">${P.inner}</g>`; }
+  const wmm = Math.min(AW, P.vb[2] / M), hmm = Math.min(AH, P.vb[3] / M);
   const Lb = lib(), used = Object.keys(P.used).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));
-  const legend = used.map(t => { const ty = Lb.ty[t]; return `<tr><td class="sy">${symIcoT(ty, 30)}</td><td><b>${esc(t)}</b><small>${esc(ty ? ty.sk || '' : '')}</small></td><td class="c"><b>${P.used[t]}</b></td><td class="rz">${esc(ty ? ty.it.map(q => q.n + '× ' + ((Lb.pr[q.pr] || {}).sk || q.pr)).join(' + ') : '')}</td></tr>`; }).join('');
-  const T = (ctx.types || []).slice().sort((a, b) => String(a.mark).localeCompare(String(b.mark), 'sk', {numeric: true}));
-  const fm = v => Math.round(v).toLocaleString('sk-SK').replace(/ /g, ' ');
+  const nm = id => (Lb.pr[id] || {}).sk || id;
+  const legend = used.map(t => { const ty = Lb.ty[t]; return `<div class="lgi"><span class="sy">${symIcoT(ty, 40)}</span><div class="tx"><div class="h"><b>${esc(t)}</b><em>${P.used[t]} ks</em></div><div class="s">${esc(ty ? ty.sk || '' : '')}</div><div class="r">${esc(ty ? ty.it.map(q => q.n + '× ' + nm(q.pr)).join(' · ') : '')}</div></div></div>`; }).join('');
   const bar = (() => { const step = M <= 75 ? 500 : M <= 150 ? 1000 : 2000, n = 5, wm = step / M; return `<div class="sbar"><div class="sbr">${Array.from({length: n}, (_, i) => `<i style="width:${wm}mm" class="${i % 2 ? '' : 'k'}"></i>`).join('')}</div><div class="sbt">${Array.from({length: n + 1}, (_, i) => `<span style="width:${i < n ? wm : 0}mm">${i * step / 1000}</span>`).join('')}<em>m</em></div><b>M 1:${M}</b></div>`; })();
   const zones = (n, a) => Array.from({length: n}, (_, i) => `<span>${a ? String.fromCharCode(65 + i) : i + 1}</span>`).join('');
   return `<div class="sht a3l mont"><div class="zn zt">${zones(8)}</div><div class="zn zb">${zones(8)}</div><div class="zn zl">${zones(6, 1)}</div><div class="zn zr">${zones(6, 1)}</div>
-    <div class="frm"><div class="drw"><div class="dtit"><b>Pôdorys strechy – kladenie spojovacích prostriedkov</b><span>M 1:${M}</span></div>
+    <div class="frm"><div class="drw"><div class="dtit"><b>Montážny výkres – kladenie spojovacích prostriedkov</b><span>Pôdorys strechy · pohľad zhora${rot ? ' · otočené o 90°' : ''} · M 1:${M}</span></div>
       <svg class="pl" style="width:${wmm}mm;height:${hmm}mm" viewBox="${P.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg">${P.inner}</svg>${bar}</div>
     <div class="col">
-      <h4>Spoje</h4><table class="lg lgb"><thead><tr><th></th><th>Detail</th><th class="c">ks</th><th>Rozpis na 1 symbol</th></tr></thead><tbody>${legend || '<tr><td colspan="4">Zatiaľ žiadne spoje.</td></tr>'}</tbody></table>
-      <h4>Väzníky</h4><table class="lg vz"><thead><tr><th>Typ</th><th class="c">ks</th><th class="r">rozpätie</th><th class="r">výška</th><th>Typ</th><th class="c">ks</th><th class="r">rozpätie</th><th class="r">výška</th></tr></thead><tbody>${(() => { const h = Math.ceil(T.length / 2), r = []; for (let i = 0; i < h; i++) { const a = T[i], b = T[i + h]; r.push(`<tr>${[a, b].map(t => t ? `<td><b>${esc(t.mark)}</b></td><td class="c">${t.count}</td><td class="r">${fm(t.span)}</td><td class="r">${fm(t.height)}</td>` : '<td></td><td></td><td></td><td></td>').join('')}</tr>`); } return r.join(''); })()}</tbody><tfoot><tr><td colspan="8">Spolu ${T.reduce((a, t) => a + t.count, 0)} ks väzníkov, ${T.length} typov</td></tr></tfoot></table>
-      <h4>Poznámky</h4><ol class="pzl"><li>Rozmery sú v mm, výšky v m. Rozmery pred montážou overiť na stavbe.</li><li>Väzníky osadiť podľa označenia na štítku a podľa tohto pôdorysu; zvislosť a rozstupy zabezpečiť montážnou latou.</li><li>Spojovacie prostriedky osadiť podľa výkresov detailov (listy Detail …); počty sú pre celú strechu.</li><li>Kotvenie pomúrnice do podkladu podľa statického výpočtu; minimálne vzdialenosti od okrajov podľa EN 1995-1-1.</li><li>Zavetrenie namontovať priebežne počas osadzovania väzníkov.</li></ol>
+      <h4>Detaily na výkrese</h4><div class="lgl">${legend || '<p class="pz">Zatiaľ žiadne spoje.</p>'}</div>
+      <h4>Postup</h4><ol class="pzl"><li>Značka na výkrese = miesto detailu. Ako ho osadiť, je na liste <b>Detail</b> s rovnakým kódom.</li><li>Uhoľníky na pomúrnici: jeden z každej strany väzníka, v osi pomúrnice.</li><li>Kotvy pomúrnice podľa značiek; pri styku pomúrnice pridať kotvu z rezervy.</li><li>Rozmery v mm, výšky v m – pred montážou overiť na stavbe.</li></ol>
+      <div class="lgk"><span><i class="kp"></i>pomúrnica</span><span><i class="km"></i>murivo</span><span><i class="kr"></i>čiara rezu</span></div>
       ${rozpiska(ctx, 'Montážny výkres – kladenie spojovacích prostriedkov', 'A3', nr, 'M 1:' + M)}</div></div></div>`;
 }
 
 function sheetRez(ctx, z, nr) {
-  const Z = ctx.rezSvg(z);
-  return `<div class="sht a3l"><div class="frm"><div class="drw rz"><div class="rzh">Rez ${esc(z.n)}–${esc(z.n)}</div>${Z ? `<svg viewBox="${Z.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg">${Z.inner}</svg>` : '<p>Rez neprechádza strechou.</p>'}</div>
-    <div class="col"><h4>Rez ${esc(z.n)}–${esc(z.n)}</h4><p class="pz">Pohľad v smere šípok na montážnom výkrese. Prerezané prvky: drevo so šrafou krížom, murivo šikmo. Za rezom pohľad na väzníky (do 6 m) a steny. Výšky v m od ±0,000.</p>
-      <div class="rza"><button data-rz="flip">Otočiť smer pohľadu</button><button data-rz="ren">Premenovať</button><button data-rz="del" class="dg">Zmazať rez</button></div>${rozpiska(ctx, 'Rez ' + z.n + '–' + z.n, 'A3', nr)}</div></div></div>`;
+  const Z = ctx.rezSvg(z), AW = 300, AH = 250, M = Z ? ([25, 50, 75, 100, 125, 150, 200].find(m => Z.vb[2] / m <= AW && Z.vb[3] / m <= AH) || 200) : 50;
+  return `<div class="sht a3l rzs"><div class="frm"><div class="drw rz"><div class="dtit"><b>Rez ${esc(z.n)}–${esc(z.n)}</b><span>M 1:${M}</span></div>${Z ? `<svg style="width:${(Z.vb[2] / M).toFixed(1)}mm;height:${(Z.vb[3] / M).toFixed(1)}mm" viewBox="${Z.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg">${Z.inner}</svg>` : '<p>Rez neprechádza strechou.</p>'}</div>
+    <div class="col"><h4>Rez ${esc(z.n)}–${esc(z.n)}</h4><p class="pz">Pohľad v smere šípok na montážnom výkrese. Prerezané drevo so šrafou krížom, murivo šikmo; za rezom pohľad na väzníky (do 6 m) a steny. Výšky v m od ±0,000.</p>
+      <div class="rza"><button data-rz="flip">Otočiť smer pohľadu</button><button data-rz="ren">Premenovať</button><button data-rz="del" class="dg">Zmazať rez</button></div>${rozpiska(ctx, 'Rez ' + z.n + '–' + z.n, 'A3', nr, 'M 1:' + M)}</div></div></div>`;
 }
 
 function sheetDet(ctx, it, nr) {

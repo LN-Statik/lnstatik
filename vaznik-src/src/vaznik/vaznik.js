@@ -510,7 +510,7 @@ function planBuild(opt = {}) {
   // značky väzníkov: štítok (obdĺžnik s okrajom) pozdĺž osi; miesto sa hľadá pozdĺž väzníka tak, aby sa štítky neprekrývali (používateľ: „označenie väzníkov je biedne“)
   const LB = [], hit = r => LB.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
   const ordI = items.map((x, i) => i).sort((i, j) => (items[i].S.lie ? 1 : 0) - (items[j].S.lie ? 1 : 0));
-  ordI.forEach(ix => { const {S, pl} = items[ix], on = SEL === S.tm, c0 = [pl.out.reduce((a, p) => a + p[0], 0) / pl.out.length, pl.out.reduce((a, p) => a + p[1], 0) / pl.out.length];
+  if (!opt.out) ordI.forEach(ix => { const {S, pl} = items[ix], on = SEL === S.tm, c0 = [pl.out.reduce((a, p) => a + p[0], 0) / pl.out.length, pl.out.reduce((a, p) => a + p[1], 0) / pl.out.length];
     const t = pl.out.map(p => (p[0] - c0[0]) * S.u[0] + (p[1] - c0[1]) * S.u[1]), t0 = Math.min(...t), t1 = Math.max(...t), h = fs * 1.15, w = String(S.tm).length * fs * 0.72 + fs * 0.7;
     let ang = Math.atan2(-S.u[1], S.u[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang <= -90) ang += 180; const ca = Math.abs(Math.cos(ang * Math.PI / 180)), sa = Math.abs(Math.sin(ang * Math.PI / 180)), ex = (w * ca + h * sa) / 2, ey = (w * sa + h * ca) / 2;
     const FR = S.lie ? [0.32, 0.5, 0.2, 0.68, 0.8] : [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78, 0.14, 0.86]; let c = null;
@@ -533,7 +533,7 @@ function planBuild(opt = {}) {
       out.push(`<text x="${M[0].toFixed(1)}" y="${(-M[1]).toFixed(1)}" font-size="${(fs * 0.62).toFixed(0)}" fill="${GREEN}" text-anchor="middle" dominant-baseline="central" transform="rotate(${ga.toFixed(2)} ${M[0].toFixed(1)} ${(-M[1]).toFixed(1)})">${fm(L)}</text>`); }
     const ch2 = [lo].concat(wOk ? [wl, wr] : [], [hi]).filter((v, k, A) => !k || v - A[k - 1] > 1);
     for (let k = 0; k + 1 < ch2.length; k++) out.push(dim(at(ch2[k + 1]), at(ch2[k]), fs * 2.4, fs * 0.9)); });
-  const SPP = spPlanSvg(R, fs, opt.out ? 2.2 : 1); out.push(SPP.svg);
+  const SPP = spPlanSvg(R, fs, opt.out ? 2.6 : 1); out.push(SPP.svg);
   // rezy: čiara rezu s písmenami a šípkami smeru pohľadu
   spRezy().forEach(z => { const d = [z.b[0] - z.a[0], z.b[1] - z.a[1]], L = Math.hypot(d[0], d[1]) || 1, u = [d[0] / L, d[1] / L], n = [-u[1] * (z.flip ? -1 : 1), u[0] * (z.flip ? -1 : 1)], ext = fs * 1.2;
     const A = [z.a[0] - u[0] * ext, z.a[1] - u[1] * ext], B = [z.b[0] + u[0] * ext, z.b[1] + u[1] * ext], P2 = q => `${q[0].toFixed(1)},${(-q[1]).toFixed(1)}`;
