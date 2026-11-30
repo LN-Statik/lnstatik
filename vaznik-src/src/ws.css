@@ -491,3 +491,8 @@ html.touch canvas{touch-action:none}
 @media (max-width:1250px){.sp-ins.stdm{width:420px}}
 #pg .ws-fs{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;margin-right:6px}
 #pg .ws-fs.on{color:var(--acc);border-color:var(--acc)}
+.ssteps{margin:4px 0 0;padding-left:18px;display:grid;gap:2px;font-size:12px;color:var(--ink2);line-height:1.45}.ssteps i{font-style:normal;font-weight:600;color:var(--ink)}
+.sgrp>b small{font-weight:400;color:var(--muted)}
+.ssv{font-style:normal;font-size:11px;font-weight:600;color:var(--ok);white-space:nowrap}
+#pg .srow .sh{grid-template-columns:28px minmax(0,1fr) auto auto 14px}
+.sadd{border-style:dashed!important;color:var(--acc)!important;font-weight:600}
