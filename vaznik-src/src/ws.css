@@ -439,7 +439,7 @@ html.touch canvas{touch-action:none}
   .ws-tools{gap:8px;bottom:14px}
   .sp-lib [data-spp], .sp-lib .it, .vzk-sppal [data-spp]{min-height:44px}
 }
-.ws-pivot{position:absolute;display:none;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;background:rgba(232,115,12,.85);box-shadow:0 0 0 3px rgba(0,0,0,.35);pointer-events:none;z-index:7}
+.ws-pivot{position:absolute;display:none!important;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;background:rgba(232,115,12,.85);box-shadow:0 0 0 3px rgba(0,0,0,.35);pointer-events:none;z-index:7}
 .ws-pivot.j{width:22px;height:22px;margin:-11px 0 0 -11px;background:rgba(232,115,12,.35);border-color:#E8730C}
 .ws-tools.ws-touch{bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column;align-items:stretch}
 .vzk-view:has(.sp-lib:not(.closed)) .ws-tools.ws-touch{left:316px}
