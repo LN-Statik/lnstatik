@@ -805,7 +805,7 @@ window.claude={use:async k=>{await authed;if(!AUTH.ok)return null;
 <script src="src/xlcalc.js?v=9c5acbf9" defer></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{}));
 // keď sa práve nainštaluje nová verzia appky, raz sa stránka sama obnoví – nech je hneď aktuálna
-(function(){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||performance.now()>12000)return;try{if(sessionStorage.getItem('lns_swr')&&Date.now()-sessionStorage.getItem('lns_swr')<15000)return;sessionStorage.setItem('lns_swr',Date.now())}catch(e){}if(window.LNS_UPDATING&&LNS_UPDATING())return;location.reload()})})();
+(function(){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||performance.now()>12000)return;try{if(sessionStorage.getItem('lns_swr')&&Date.now()-sessionStorage.getItem('lns_swr')<15000)return;sessionStorage.setItem('lns_swr',Date.now())}catch(e){}if(window.LNS_UPDATING&&LNS_UPDATING())return;if(window.LNS_HASUPD)LNS_HASUPD()})})();
 navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.type!=='lns-update')return;if(window.LNS_UPDATING&&LNS_UPDATING())return;if(window.LNS_HASUPD)LNS_HASUPD()})}</script>
 </head>
 <body>
