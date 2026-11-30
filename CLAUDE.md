@@ -11,3 +11,4 @@
 ## Väzník – spoje
 Pred akoukoľvek zmenou osadzovania spojov si prečítaj `vaznik-src/src/vaznik/SPOJE_PRAVIDLA.md`.
 Parametre sú v `vaznik-src/src/vaznik/spravidla.js` (SPP). Každú novú pripomienku používateľa zapíš do oboch, aby sa rovnaká chyba neopakovala.
+Používateľ píše voľne a rôzne (hovorovo, s obrázkom, „toto vytŕča“) – vytiahni z toho podstatu, preformuluj na jasné technické pravidlo s číslom, kde sa dá, a to zapíš. Keď podstata nie je jasná, krátko sa opýtaj.
