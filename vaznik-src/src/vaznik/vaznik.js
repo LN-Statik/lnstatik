@@ -377,23 +377,28 @@ function view3d(box) {
   // ---------------------------------------------------------------- PRIBLIŽOVANIE (koliesko, 2 prsty): k bodu pod kurzorom/prstami, rýchlosť podľa vzdialenosti
   // k TOMU bodu (nie k vzdialenému cieľu) → pri spoji jemne a presne; nikdy neprejde cez povrch (min. 3 cm pred ním)
   ctl.enableZoom = false;
-  const dollyAt = (x, y, f) => { const [nx, ny] = ndc(x, y); rcP.setFromCamera(new THREE.Vector2(nx, ny), cam);
-    const h = rcP.intersectObjects(targets(), false).find(solid);
-    // mimo strechy (lúč nič netrafí): rýchlosť podľa vzdialenosti od modelu, nie od vzdialeného cieľa → aj tam jemne a nezaletí preč
-    const mb = modelBox(), dBox = mb.isEmpty() ? null : mb.distanceToPoint(cam.position), dRef = h ? h.distance : dBox != null && dBox > 0.05 ? dBox : (lastHitD || Math.min(cam.position.distanceTo(ctl.target), 3));
-    const dir = rcP.ray.direction.clone(), d = dRef, minD = h ? 0.03 : 0.05;
-    let d2 = Math.max(minD, d * f); if (f > 1) d2 = Math.min(d2, 400); let mv = dir.multiplyScalar(d - d2);
-    if (!h && !mb.isEmpty()) { const nb = mb.clone().expandByScalar(Math.max(8, mb.getSize(new THREE.Vector3()).length() * 0.6)), np = cam.position.clone().add(mv); if (!nb.containsPoint(np)) mv = nb.clampPoint(np, new THREE.Vector3()).sub(cam.position); }      // nevyletieť ďaleko od strechy
+  // AKO ĎALEKO SOM OD KONŠTRUKCIE (používateľ 30. 11.: „čím bližšie k detailom, tým decentnejší a presnejší pohyb“): najbližšie drevo/kovanie
+  // v okolí pohľadu (sieť lúčov po obrazovke + lúč z kurzora) – podľa toho sa riadi rýchlosť zoomu aj posunu, nie podľa toho, či kurzor trafí stenu alebo prázdno
+  let nearC = {t: 0, d: 0}; const nearD = (x, y) => { const t = performance.now(); let d = Infinity; const T = targets(), hit = (nx, ny) => { rcP.setFromCamera(new THREE.Vector2(nx, ny), cam); const h = rcP.intersectObjects(T, false).find(solid); if (h && h.distance < d) d = h.distance; return h; };
+    const [cx, cy] = ndc(x, y), hc = hit(cx, cy);
+    if (t - nearC.t > 150) { let dg = Infinity; [-0.8, -0.4, 0, 0.4, 0.8].forEach(a => [-0.7, 0, 0.7].forEach(b => { rcP.setFromCamera(new THREE.Vector2(a, b), cam); const h = rcP.intersectObjects(T, false).find(solid); if (h && h.distance < dg) dg = h.distance; })); nearC = {t, d: dg}; }
+    d = Math.min(d, nearC.d); if (!isFinite(d)) { const mb = modelBox(); d = mb.isEmpty() ? 3 : Math.max(0.5, mb.distanceToPoint(cam.position)); } return {d, hc}; };
+  const dollyAt = (x, y, f) => { const {d: dn, hc: h} = nearD(x, y), [nx, ny] = ndc(x, y); rcP.setFromCamera(new THREE.Vector2(nx, ny), cam);
+    const dir = rcP.ray.direction.clone(), ref = Math.max(0.025, dn * 1.4);      // krok = časť vzdialenosti k najbližšej konštrukcii
+    let step = f < 1 ? ref * (1 - f) : -ref * (f - 1);
+    if (h && step > 0) step = Math.min(step, Math.max(0, h.distance - 0.03));      // nikdy nie cez povrch pod kurzorom
+    let mv = dir.multiplyScalar(step); const mb = modelBox();
+    if (!mb.isEmpty()) { const nb = mb.clone().expandByScalar(Math.max(8, mb.getSize(new THREE.Vector3()).length() * 0.6)), np = cam.position.clone().add(mv); if (!nb.containsPoint(np)) mv = nb.clampPoint(np, new THREE.Vector3()).sub(cam.position); }      // nevyletieť ďaleko od strechy
     cam.position.add(mv); ctl.target.add(mv);
-    if (cam.position.distanceTo(ctl.target) < 0.05) ctl.target.copy(cam.position.clone().add(rcP.ray.direction.clone().multiplyScalar(Math.max(0.05, d2))));      // cieľ vždy pred kamerou
-    cam.near = Math.max(0.002, Math.min(0.05, d2 / 40)); cam.updateProjectionMatrix(); ctl.update(); need = true; };
+    if (cam.position.distanceTo(ctl.target) < 0.05) ctl.target.copy(cam.position.clone().add(rcP.ray.direction.clone().multiplyScalar(Math.max(0.05, dn))));      // cieľ vždy pred kamerou
+    cam.near = Math.max(0.002, Math.min(0.05, dn / 40)); cam.updateProjectionMatrix(); ctl.update(); need = true; };
   cv.addEventListener('wheel', ev => { ev.preventDefault(); const dy = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY; dollyAt(ev.clientX, ev.clientY, Math.exp(Math.max(-0.5, Math.min(0.5, dy * 0.0012)))); }, {passive: false});
   const TP = new Map(); let pd = 0;
   cv.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'touch') return; TP.set(ev.pointerId, [ev.clientX, ev.clientY]); pd = 0; });
   // POSÚVANIE „chyť a ťahaj“: bod pod kurzorom/prstami ostáva pod nimi (rýchlosť podľa hĺbky TOHO bodu → pri spoji jemne) – pravé/stredné tlačidlo, 2 prsty
   ctl.enablePan = false; let PN = null, pm = null;
   const depthAt = (x, y) => { const [nx, ny] = ndc(x, y); rcP.setFromCamera(new THREE.Vector2(nx, ny), cam); const h = rcP.intersectObjects(targets(), false).find(solid);
-    const fw = ctl.target.clone().sub(cam.position).normalize(); return h ? Math.max(0.02, h.point.clone().sub(cam.position).dot(fw)) : cam.position.distanceTo(ctl.target); };
+    const fw = ctl.target.clone().sub(cam.position).normalize(), dn = nearD(x, y).d; return Math.min(h ? Math.max(0.02, h.point.clone().sub(cam.position).dot(fw)) : Infinity, Math.max(0.05, dn * 2)); };      // pri konštrukcii jemne, aj keď kurzor ukazuje na vzdialenú stenu
   const panBy = (dx, dy, depth) => { const r = cv.getBoundingClientRect(), k = 2 * depth * Math.tan(cam.fov * Math.PI / 360) / r.height, fw = ctl.target.clone().sub(cam.position).normalize(), right = fw.clone().cross(cam.up).normalize(), up = right.clone().cross(fw).normalize();
     const mv = right.multiplyScalar(-dx * k).add(up.multiplyScalar(dy * k)); cam.position.add(mv); ctl.target.add(mv); ctl.update(); need = true; };
   cv.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'mouse' || (ev.button !== 1 && ev.button !== 2)) return; PN = {id: ev.pointerId, x: ev.clientX, y: ev.clientY, d: depthAt(ev.clientX, ev.clientY)}; });
