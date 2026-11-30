@@ -101,16 +101,16 @@ SRV.admSet=function(){const box=document.querySelector('.lgn');if(!box)return;co
 // načítavanie po prihlásení a automatická aktualizácia
 const T2=t=>window.tr?tr(t):t;
 // načítavacia tabuľka s ukazovateľom – trvá vždy rovnako dlho (D), dlhšie len pri aktualizácii
-const BOOT={on:false,ready:false,upd:false,auth:true,t0:0,p:0,raf:0};const D=1700;
+const BOOT={on:false,ready:false,upd:false,auth:true,t0:0,p:0,raf:0};const D=1700;window.BOOT_ON=()=>BOOT.on;
 const STEPS=[[0,'Overujem prihlásenie'],[.3,'Načítavam projekty a údaje'],[.62,'Pripravujem pracovné prostredie'],[.9,'Hotovo']];
 function bootOv(on,cancel,login){let o=document.getElementById('bootov');
-  if(!on){if(cancel){BOOT.on=false;cancelAnimationFrame(BOOT.raf);if(o)o.remove();return}BOOT.ready=true;return}
+  if(!on){if(cancel){document.documentElement.classList.remove('vz-wait');BOOT.on=false;cancelAnimationFrame(BOOT.raf);if(o)o.remove();return}BOOT.ready=true;return}
   if(BOOT.on)return;Object.assign(BOOT,{on:true,ready:false,upd:false,auth:!login,t0:performance.now(),p:0});
   if(!o){o=document.createElement('div');o.id='bootov';(document.body||document.documentElement).appendChild(o)}
-  o.className='';o.innerHTML=`<div class="bcard"><div class="blogo"><img class="lt" src="vendor/brand/tectum.svg?v=3" alt=""><img class="dk" src="vendor/brand/tectum-dark.svg?v=3" alt=""></div>
-    <div class="brow"><span id="bstep">${T2(STEPS[0][1])}</span><b id="bpct">0 %</b></div><div class="bbar"><i id="bfill"></i></div><div class="bsub">LNS · TECTUM NOVUM</div></div>`;
+  o.className='';o.innerHTML=`<div class="bsp"><img src="vendor/brand/tectum-dark.svg?v=3" alt=""><div class="spb"><i></i></div><span id="bstep" class="bhide">${T2(STEPS[0][1])}</span><b id="bpct" class="bhide"></b><i id="bfill" class="bhide"></i></div>`;      /* rovnaké ako úvodná obrazovka a načítanie Krov 3D – jedno plynulé načítanie (používateľ 30. 11.) */
+  if(login||TOK){try{if(localStorage.getItem('lns_am')!=='tectum')document.documentElement.classList.add('vz-wait')}catch(e){}clearTimeout(bootOv.w);bootOv.w=setTimeout(()=>{document.documentElement.classList.remove('vz-wait');const b=document.getElementById('bootov');if(b&&!BOOT.on)b.remove()},20000)}
   clearTimeout(bootOv.t);bootOv.t=setTimeout(()=>{BOOT.ready=true},20000);tick()}
-function bootFail(msg,done){BOOT.on=false;cancelAnimationFrame(BOOT.raf);const o=document.getElementById('bootov');if(!o){done&&done();return}
+function bootFail(msg,done){document.documentElement.classList.remove('vz-wait');BOOT.on=false;cancelAnimationFrame(BOOT.raf);const o=document.getElementById('bootov');if(!o){done&&done();return}
   const st=document.getElementById('bstep'),fl=document.getElementById('bfill');if(st){st.textContent=msg;st.classList.add('berr')}if(fl)fl.classList.add('berr');const pc=document.getElementById('bpct');if(pc)pc.textContent='';
   setTimeout(()=>{o.classList.add('out');setTimeout(()=>{if(!BOOT.on)o.remove();done&&done()},320)},1300)}
 function tick(){if(!BOOT.on)return;const now=performance.now();let goal;
@@ -119,7 +119,7 @@ function tick(){if(!BOOT.on)return;const now=performance.now();let goal;
   const f=document.getElementById('bfill'),pc=document.getElementById('bpct'),st=document.getElementById('bstep');
   if(f)f.style.width=(BOOT.p*100).toFixed(1)+'%';if(pc)pc.textContent=Math.round(BOOT.p*100)+' %';
   if(st&&!BOOT.upd){const s=[...STEPS].reverse().find(x=>BOOT.p>=x[0]);const t=T2(s[1]);if(st.textContent!==t)st.textContent=t}
-  if(BOOT.p>=1&&!BOOT.upd){BOOT.on=false;const o=document.getElementById('bootov');if(o){setTimeout(()=>{o.classList.add('out');setTimeout(()=>{if(!BOOT.on)o.remove()},320)},160)}return}
+  if(BOOT.p>=1&&!BOOT.upd){BOOT.on=false;const o=document.getElementById('bootov');if(o&&!document.documentElement.classList.contains('vz-wait')){setTimeout(()=>{o.classList.add('out');setTimeout(()=>{if(!BOOT.on)o.remove()},320)},160)}return}
   BOOT.raf=requestAnimationFrame(tick)}
 AUTH.loadingHTML=()=>`<div class="lgn" data-notr><img class="lgl" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.svg?v=3" alt=""><p class="lgload"><i class="spin"></i>Signing in…</p><p class="lgu" id="lgu"></p>${sign()}</div>`;
 let __ui=false;['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{__ui=true},{capture:true,once:true}));
@@ -260,7 +260,8 @@ html.dark #gate{background:var(--paper)}
 .lglang{display:flex;justify-content:center;gap:4px;margin-top:4px}.lglang button{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);padding:3px 9px;border-radius:6px}.lglang button.on{background:var(--line2);color:var(--ink)}.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:lspin .7s linear infinite;vertical-align:-2px;margin-right:8px;opacity:.85}.spin.big{width:26px;height:26px;border-width:2.5px;margin:0}@keyframes lspin{to{transform:rotate(360deg)}}
 .lgn button.busy{opacity:.85;cursor:wait}.lgload{color:var(--muted)!important;font-size:14px!important}
 .lgu{min-height:18px;font-size:12.5px!important;color:#7FB069!important;margin:0!important}.lgu.fixed{position:fixed;left:0;right:0;bottom:24px;text-align:center;z-index:2000}
-#bootov{position:fixed;inset:0;z-index:1500;background:var(--bg,#0B0B0C);display:flex;align-items:center;justify-content:center;transition:opacity .3s}#bootov .bcard{animation:bfade .25s ease-out}#bootov.out{opacity:0}@keyframes bfade{from{opacity:0;transform:translateY(6px)}}
+#bootov .bsp{display:flex;flex-direction:column;align-items:center;gap:26px}#bootov .bsp img{width:min(300px,62vw)}#bootov .spb{width:min(200px,46vw);height:2px;border-radius:2px;background:#1F2124;overflow:hidden}#bootov .spb i{display:block;height:100%;width:40%;border-radius:2px;background:linear-gradient(90deg,#3F8A16,#7FB069);animation:bspb 1.1s ease-in-out infinite}@keyframes bspb{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}#bootov .bhide{display:none!important}html.vz-wait .app,html.vz-wait #gate{visibility:hidden}html.vz-wait #bootov{display:flex!important;opacity:1!important}
+#bootov{position:fixed;inset:0;z-index:1500;background:#111214;display:flex;align-items:center;justify-content:center;transition:opacity .3s}#bootov .bcard{animation:bfade .25s ease-out}#bootov.out{opacity:0}@keyframes bfade{from{opacity:0;transform:translateY(6px)}}
 #bootov .bcard{width:min(400px,88vw);padding:28px 30px 22px;border:1px solid var(--line,#26282C);border-radius:16px;background:var(--surface,#16171A);box-shadow:0 24px 60px -30px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px}
 #bootov .blogo{display:flex;justify-content:center;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--line2,#1F2124)}#bootov .blogo img{width:190px;height:auto;aspect-ratio:698/170}#bootov .dk{display:none}html.dark #bootov .dk{display:block}html.dark #bootov .lt{display:none}
 #bootov .brow{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink2,#C9CBD0)}#bootov .brow b{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink,#fff)}
