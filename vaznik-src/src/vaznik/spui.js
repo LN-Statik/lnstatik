@@ -563,7 +563,7 @@ export function spLayer3d(ctx) {
   function rodsHere() { const Lb = L(), out = [], near = P => !SPS.mod ? true : nearMod(P) && Math.hypot(...sub(P, SPS.mod.P)) < 900;
     SPS.SP.list.forEach(s => { if (s.pr) { const pr = Lb.pr[s.pr]; if (!pr || !ROD_KINDS.has(pr.k)) return; rowsOf(s).forEach(x => { const w = pieceWorld(R, x); if (w && near(w.P) && (SPS.mod || s.id === SPS.sel)) out.push({id: s.id, pr, P: w.P, D: w.D, el: s.el, nm: pr.sk}); }); return; }
       const c = cOf(s, byKey[s.key]), ty = Lb.ty[s.t]; if (!c || !ty || !(SPS.mod ? near(c.at) : s.id === SPS.sel)) return;
-      typePc(s.lv ? tyHalf(ty, Lb, c.kd, s.lv) : ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr || !ROD_KINDS.has(pr.k)) return; let {P, D} = pcResolve(q, c); { const f = c.kd === 'vv' && pr.k === 'tht' && q.lv ? vvScrew(c, q) : null; if (f) { P = f.P; D = f.D; } } if (q.zvb && c.kd === 'zv') P = sub(P, mul(c.Y, c.hB || 30)); out.push({id: s.id, pr, P, D: norm(D), el: null, nm: pr.sk + ' · ' + s.t}); }); });
+      typePc(s.lv ? tyHalf(ty, Lb, c.kd, s.lv) : ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr || !ROD_KINDS.has(pr.k)) return; if (c.kd === 'vv' && pr.k === 'tht' && q.lv === 't' && c.zT == null) return; let {P, D} = pcResolve(q, c); { const f = c.kd === 'vv' && pr.k === 'tht' && q.lv ? vvScrew(c, q) : null; if (f) { P = f.P; D = f.D; } } if (q.zvb && c.kd === 'zv') P = sub(P, mul(c.Y, c.hB || 30)); out.push({id: s.id, pr, P, D: norm(D), el: null, nm: pr.sk + ' · ' + s.t}); }); });
     return out; }
   function checkOf(o) { const pr = o.pr, d = pr.d || 6, L0 = pr.k === 'tyc' ? Math.min(pr.l || 400, 400) : pr.l || 100, W = E.woodAlong(o.P, o.D, o.el); if (!W) return null;
     const anch = pr.k === 'kotva' || pr.k === 'tyc' || pr.k === 'hmoz', rest = L0 - W.th - (W.nx ? W.nx.gap : 0); let a0, a1, emb, need, ok, msg = '';
@@ -710,7 +710,7 @@ export function spLayer3d(ctx) {
     s0 = den > 1e-9 ? Math.min(1, Math.max(0, (b * f - c0 * e) / den)) : 0; t0 = (b * s0 + f) / e; if (t0 < 0) { t0 = 0; s0 = Math.min(1, Math.max(0, -c0 / a)); } else if (t0 > 1) { t0 = 1; s0 = Math.min(1, Math.max(0, (b - c0) / a)); }
     return Math.hypot(...sub(add(p1, mul(d1, s0)), add(p2, mul(d2, t0)))); }
   function vvScrew(c, q) { const Z = [0, 0, 1], lv = q.lv || 'd', z0 = lv === 't' ? (c.zT != null ? c.zT : null) : 0; if (z0 == null) return null; const hh = lv === 't' ? (c.hT || 120) : (c.hB || 120), fz = q.fz != null ? q.fz : 0.5;
-    const mi = memberAt(c.k, add(add(c.at, mul(c.X, -120)), mul(Z, z0 + hh / 2))); if (mi == null) return null; const el = {t: 'm', k: c.k, mi}, F = elFrame(R, el), mesh = pickEl.find(m => m.userData.el.t === 'm' && m.userData.el.k === c.k && m.userData.el.mi === mi); if (!F || !mesh) return null;
+    const mi = memberAt(c.k, add(add(c.at, mul(c.X, -120)), mul(Z, z0 + hh / 2))); if (mi == null) { if (window.__vvlog) window.__vvlog.push({k: c.key, lv, nomi: 1}); return null; } const el = {t: 'm', k: c.k, mi}, F = elFrame(R, el), mesh = pickEl.find(m => m.userData.el.t === 'm' && m.userData.el.k === c.k && m.userData.el.mi === mi); if (!F || !mesh) { if (window.__vvlog) window.__vvlog.push({k: c.key, lv, nomesh: 1}); return null; }
     const s0 = dot(F.U, c.X) >= 0 ? 1 : -1;
     const pr = L().pr[q.pr] || {}, Ls = pr.l || 100, d = pr.d || 6, ck = c.key + '|' + q.lv + '|' + (q.fz || 0) + '|' + q.pr; if (VVC.has(ck)) return VVC.get(ck);
     // HĽADANIE POLOHY BEZ VYČNIEVANIA: strana × výška v páse × odsadenie od konca × uhol v pôdoryse, skutočné drevo lúčom.
@@ -728,11 +728,13 @@ export function spLayer3d(ctx) {
           const sc = (out > 0.5 ? 1000 + out * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 400 : 0) + (emb < 6 * d ? 600 + (6 * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + (off - 60) * 1.5 + Math.abs(fz2 - fz) * 300 + (side0 != null && side0 !== sg ? 350 : 0) + (hOk(sg) ? 0 : 450);
           if (!best || sc < best.sc) best = {sc, P, D, sg}; } }); }); });
     if (best && side0 == null) VVS.set(sk, best.sg);
+    if (window.__vvlog) window.__vvlog.push({k: c.key, lv, pr: q.pr, sc: best ? Math.round(best.sc) : null});
     const res = best ? {P: best.P, D: best.D, R: norm(cross(best.D, cross(Z, best.D)))} : null; if (res) SEGS.push({ck, A: res.P, B: add(res.P, mul(res.D, Ls)), d}); VVC.set(ck, res); return res;
     return {P, D, R: norm(cross(D, cross(Z, D))) }; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
     if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];
-    typePc(ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr) return; const f = pr.k === 'tht' && q.lv ? vvScrew(c, q) : null;
+    typePc(ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr) return; if (pr.k === 'tht' && q.lv === 't' && c.zT == null) return;      // námetok bez samostatného horného pásu (jeden prvok) → horné THT sa vynechajú, nevyčnievajú do vzduchu
+      const f = pr.k === 'tht' && q.lv ? vvScrew(c, q) : null;
       let q2 = q; if ((pr.k === 'uhol' || pr.k === 'spojka') && gpOver(q, c, pr)) { const D = norm(pcResolve(q, c).D), loc = [dot(D, c.X), dot(D, c.Y), dot(D, c.Z)]; q2 = Object.assign({}, q, {p: [0, 1, 2].map(i => (q.p[i] || 0) - loc[i] * (T_GP + 0.2)), gp: 1}); }      // spojka / uhoľník na styčníkovom plechu → o hrúbku plechu ďalej od dreva
       if (f) out.push(...placeShape(pieceShape(pr, hi ? Object.assign({}, q, {hi: 1}) : q, Lb), f.P, f.D, f.R)); else out.push(...typeShapes(Object.assign({}, ty, {pc: [q2]}), c, Lb, hi)); });
     return out; }
