@@ -919,3 +919,7 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 #pg .vz-pl>button{flex:none}.vz-pl>*{flex-shrink:0}
 .ws-logo{background:none!important;width:auto!important;padding:0 2px}
 .ws-empty:has(.vz-pick){justify-content:flex-start!important;align-items:center;padding-top:12vh!important}.vz-pick{align-self:center}
+.vzk-dots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.vzk-dots i{width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .25s,transform .25s}
+.vzk-dots i.ok,.vzk-dots i.skip{background:#5DA831}.vzk-dots i.run{background:#7FB069;animation:vzdot 1s ease-in-out infinite}.vzk-dots i.err{background:var(--bad)}
+@keyframes vzdot{50%{transform:scale(1.45);opacity:.6}}
