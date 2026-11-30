@@ -31,7 +31,8 @@ const SEED_PR = [
   ...[[6, 80], [6, 100], [6, 120], [6, 180], [8, 80], [8, 100], [8, 120], [8, 140], [8, 160], [8, 180], [8, 200], [8, 240], [8, 260], [8, 280], [8, 300], [8, 320], [8, 360], [8, 400]].map(([d, l]) => tht(d, l)),
   P('VGZ7-180', 'VGZ Ø7,0-180', 'VGZ Ø7,0-180', 'sp', 'tht', {d: 7, l: 180}),
   P('KOTVA10-180', 'Kotva M10-180', 'Alapcsavar M10-180', 'sp', 'kotva', {d: 10, l: 180}),
-  P('KOTVA12-180', 'Kotva M12-180', 'Alapcsavar M12-180', 'sp', 'kotva', {d: 12, l: 180}),
+  P('KOTVA12-180', 'Rozperná kotva M12-180', 'Alapcsavar M12-180', 'sp', 'kotva', {d: 12, l: 180}),
+  P('POD440-12', 'Podložka DIN 440 M12 (veľkoplošná, pre drevo)', 'Alátét DIN 440 M12 (fához)', 'dop', 'pod', {d: 12, w: 58, t: 6}),
   P('KOTVA12-180CH', 'Kotva M12-180 chemická', 'Alapcsavar M12-180 kémiai', 'sp', 'kotva', {d: 12, l: 180}),
   P('KOTVA12-280', 'Kotva M12-280', 'Alapcsavar M12-280', 'sp', 'kotva', {d: 12, l: 280}),
   P('KOTVA10-120', 'Kotva M10-120', 'Alapcsavar M10-120', 'sp', 'kotva', {d: 10, l: 120}),
@@ -83,7 +84,7 @@ export const GROUPS = [['A', 'Kotvenie'], ['B', 'THT skrutky'], ['C', 'Zavetrova
 export const KD = {ul: 'väzník na pomúrnici', vv: 'väzník na väzníku', zv: 'zavetrenie na väzníku', '*': 'kdekoľvek'};
 const T = (id, kd, it, sk) => ({id, g: id[0], kd, it: it.map(([pr, n]) => ({pr, n})), sk: sk || ''});
 const SEED_TY = [
-  T('A01', 'ul', [['KOTVA12-180', 1], ['PODV12', 1]], 'kotva pomúrnice'),
+  T('A01', 'ul', [['KOTVA12-180', 1], ['POD440-12', 1]], 'rozperná kotva pomúrnice + podložka DIN 440'),
   T('A02', 'ul', [['TYC12-1M', 1], ['PODV12', 1], ['MAT12', 1], ['HMOZ12', 1]], 'závitová tyč + rozperná kotva'),
   T('A03', 'ul', [['TYC12-1M', 1], ['PODV12', 1], ['MAT12', 1], ['CHEM', 1]], 'závitová tyč + chemická kotva'),
   T('B01', '*', [['THT6-100', 2]], '2× THT Ø6,0-100 – horný pás'), T('B02', '*', [['THT8-120', 2]], '2× THT – spodný pás'),
@@ -195,6 +196,8 @@ export function lib(base) {
   Object.entries(o.pr || {}).forEach(([id, v]) => { if (v === null) delete pr[id]; else pr[id] = Object.assign(pr[id] || {id}, v, {own: true}); });
   Object.entries(o.ty || {}).forEach(([id, v]) => { if (v === null) delete ty[id]; else ty[id] = Object.assign(ty[id] || {id, g: id[0] || 'I', kd: '*', it: [], sk: ''}, v, {own: true}); });
   if (JOBTY && !base) Object.entries(JOBTY).forEach(([id, v]) => { ty[id] = Object.assign({}, v, {job: true, newer: ty[id] ? ty[id].ver || 1 : 0}); });
+  // A01: štandardná podložka rozpernej kotvy sa mení za veľkoplošnú drevársku DIN 440 – von ide 1 kotva + 1 podložka DIN 440 (používateľ 30. 11., tak aj v SP_Gen)
+  if (ty.A01 && pr['POD440-12']) { const it = (ty.A01.it || []).map(q => q.pr === 'PODV12' ? Object.assign({}, q, {pr: 'POD440-12'}) : q); if (it.some((q, i) => q !== ty.A01.it[i])) ty.A01 = Object.assign({}, ty.A01, {it, pc: (ty.A01.pc || []).map(q => Object.assign({}, q, {acc: (q.acc || []).map(a => a.pr === 'PODV12' ? Object.assign({}, a, {pr: 'POD440-12'}) : a)}))}); }
   return {pr, ty};
 }
 export const typeList = L => Object.values(L.ty).sort((a, b) => a.id.localeCompare(b.id, 'sk', {numeric: true}));
