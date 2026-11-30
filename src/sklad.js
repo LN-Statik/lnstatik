@@ -529,11 +529,11 @@ function vazOpen(pid){const p=pid&&S.items[pid];VZPID=p&&p.no?pid:null;if(p&&p.n
   o.innerHTML=`<div class="vzld"><img src="vendor/brand/tectum-dark.svg?v=3" alt=""><p>Načítavam Krov 3D…</p><div class="vzlb"><i></i></div></div><iframe onload="setTimeout(()=>{const l=this.parentNode&&this.parentNode.querySelector('.vzld');if(l){l.classList.add('out');setTimeout(()=>l.remove(),300)}},250)" src="vaznik/index.html?zk=${encodeURIComponent(p&&p.no?p.no:'')}&pick=${p&&p.no?0:1}&t=${Date.now().toString(36)}" title="LNS Väzník" allow="fullscreen" allowfullscreen></iframe>`;
   document.body.appendChild(o);document.documentElement.classList.add('vz-on')}
 function vazReload(){const f=document.querySelector('#vazov iframe');if(!f)return;const zk=localStorage.getItem('lnsm_vzk')||'';f.src=`vaznik/index.html?zk=${encodeURIComponent(zk)}&_=${Date.now().toString(36)}`}
-function vazClose(){const o=document.getElementById('vazov');if(o)o.remove();document.documentElement.classList.remove('vz-on');if(VZSOLO&&window.AUTH&&AUTH.admin){gateDlg();return}render()}
+function vazClose(){const o=document.getElementById('vazov');if(o)o.remove();document.documentElement.classList.remove('vz-on');render()}
 // ---------- režim „len Krov 3D“ (používateľ 30. 11.): po prihlásení sa otvorí iba Väzník; admin dostane voľbu Pokračovať (Enter) / Nastavenia ----------
 let VZSOLO=false;const appMode=()=>(S.items.tsettings||{}).appMode||'vaz';
-function vazSolo(){return VZSOLO?{admin:!!(window.AUTH&&AUTH.admin)}:null}
-function vzGate(){if(window.__vzGated||!window.AUTH||!AUTH.srv||!AUTH.ok)return;window.__vzGated=true;if(appMode()!=='vaz')return;if(AUTH.admin){gateDlg();return}VZSOLO=true;vazOpen()}
+function vazSolo(){return VZSOLO?{admin:false}:null}
+function vzGate(){if(window.__vzGated||!window.AUTH||!AUTH.srv||!AUTH.ok)return;window.__vzGated=true;if(appMode()!=='vaz')return;VZSOLO=true;vazOpen()}      /* aj admin rovno do Krov 3D; nastavenia = koliesko na prihlasovacej obrazovke */
 function setAppMode(m){const base=typeof tset==='function'?tset():(S.items.tsettings||{});save('tsettings',{...base,kind:'tsettings',appMode:m})}
 function gateDlg(set){let o=document.getElementById('vzgate');if(o)o.remove();o=document.createElement('div');o.id='vzgate';const m=appMode();
   o.innerHTML=set?`<div class="vg"><h2>Nastavenia</h2><p>Po prihlásení otvoriť pre celú firmu:</p><div class="vgo"><label><input type="radio" name="vgm" value="vaz"${m==='vaz'?' checked':''}><span><b>Len Krov 3D</b><small>každý uvidí iba 3D zákaziek</small></span></label><label><input type="radio" name="vgm" value="tectum"${m!=='vaz'?' checked':''}><span><b>Tectum aplikácia</b><small>celá aplikácia ako doteraz</small></span></label></div><div class="vgb"><button class="btn pri" data-vg="save">Uložiť a pokračovať</button><button class="btn" data-vg="tec">Otvoriť Tectum len teraz</button></div></div>`
