@@ -243,7 +243,7 @@ function drawView() {
   const box = HOST.querySelector('#vzk-view'); if (!box) return;
   if (VZ.view !== '3d') statClose();
   if (VZ.view !== 'out') offDispose();
-  if (VZ.view === '3d') { view3d(box); if (VZ.stat) statOpen(); if (V3 && V3.pretty) V3.pretty(true); }      /* pekné zobrazenie aj v pracovnom režime – je ľahké (bez tieňov) */
+  if (VZ.view === '3d') { view3d(box); if (VZ.stat) statOpen(); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(VZ.work ? 0x1E2124 : 0x111317); } }      /* pracovný režim: neutrálna grafitová (verné farby, pokojný kontrast) */      /* pekné zobrazenie aj v pracovnom režime – je ľahké (bez tieňov) */
   else if (VZ.view === 'plan') planView(box);
   else if (VZ.view === 'truss') trussView(box);
   else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => setMode('spoje'));
@@ -482,7 +482,7 @@ function view3d(box) {
     x.onclick = () => pick(null);
     window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ISO && box.isConnected && !SPS.mod) pick(null); });
     api3.vwPick = pick; }
-  api3.R = R; api3.pretty = on => pretty(on); api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
+  api3.R = R; api3.pretty = on => pretty(on); api3.bg = hex => { if (PR) { scene.background = new THREE.Color(hex); need = true; } }; api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
 }
 
 // ------------------------------------------------------------------ REZ ako stavebný výkres krovu (2D, vektorovo): prerezané prvky šrafované (drevo krížom, murivo šikmo),
