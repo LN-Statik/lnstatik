@@ -2,6 +2,7 @@
 // Každý výstup je list papiera v mm (A3 na šírku / A4 na výšku) s rohovou rozpiskou; náhľad sa zmenší na šírku okna, tlač = PDF cez prehliadač.
 import {SPS, spSheets, detailImg, spUsedKd, spRezy, spRezSave} from './spui.js';
 import {lib} from './spkat.js';
+import {LOGO} from './logo.js';
 import {symIcoT} from './spui.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -11,7 +12,7 @@ const IMG = new Map();      // cache obrázkov detailov a rezov (kľúč podľa 
 // rohová rozpiska (ako blok Rohová_Rozpiska_TEC v SP_Gen)
 function rozpiska(ctx, nazov, fmt, cis) {
   const m = ctx.meta || {}, d = new Date().toLocaleDateString('sk-SK');
-  return `<table class="rzp"><tr><td class="fi" rowspan="2">TECTUM</td><td><small>Projekt</small>${esc(m.TextValue0 || '')}</td><td><small>Zákazka</small><b>${esc(ctx.zk || '')}</b></td></tr>
+  return `<table class="rzp"><tr><td class="fi" rowspan="2"><img src="${LOGO}" alt="TECTUMNOVUM"></td><td><small>Projekt</small>${esc(m.TextValue0 || '')}</td><td><small>Zákazka</small><b>${esc(ctx.zk || '')}</b></td></tr>
     <tr><td><small>Miesto stavby</small>${esc(m.TextValue1 || '')}</td><td><small>Dátum</small>${d}</td></tr>
     <tr><td colspan="2" class="nz"><small>Výkres</small><b>${esc(nazov)}</b></td><td><small>Formát · č. výkresu</small>${fmt} · ${esc(cis)}</td></tr></table>`;
 }
@@ -35,10 +36,9 @@ function sheetMont(ctx, nr) {
 }
 
 function sheetRez(ctx, z, nr) {
-  const key = 'rez|' + JSON.stringify(z) + '|' + SPS.SP.list.length; let url = IMG.get(key);
-  if (!url) { url = ctx.rezImg(z, 2200, 1100); IMG.set(key, url); }
-  return `<div class="sht a3l"><div class="frm"><div class="drw rz"><div class="rzh">Rez ${esc(z.n)}–${esc(z.n)}</div>${url ? `<img src="${url}" alt="">` : '<p>Rez sa nepodarilo vykresliť.</p>'}</div>
-    <div class="col"><h4>Rez ${esc(z.n)}–${esc(z.n)}</h4><p class="pz">Pohľad v smere šípok na montážnom výkrese. Rez vedie zvislo cez celú strechu; za rovinou rezu je vidno väzníky, steny a zavetrenie.</p>
+  const Z = ctx.rezSvg(z);
+  return `<div class="sht a3l"><div class="frm"><div class="drw rz"><div class="rzh">Rez ${esc(z.n)}–${esc(z.n)}</div>${Z ? `<svg viewBox="${Z.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg">${Z.inner}</svg>` : '<p>Rez neprechádza strechou.</p>'}</div>
+    <div class="col"><h4>Rez ${esc(z.n)}–${esc(z.n)}</h4><p class="pz">Pohľad v smere šípok na montážnom výkrese. Prerezané prvky: drevo so šrafou krížom, murivo šikmo. Za rezom pohľad na väzníky (do 6 m) a steny. Výšky v m od ±0,000.</p>
       <div class="rza"><button data-rz="flip">Otočiť smer pohľadu</button><button data-rz="ren">Premenovať</button><button data-rz="del" class="dg">Zmazať rez</button></div>${rozpiska(ctx, 'Rez ' + z.n + '–' + z.n, 'A3', nr)}</div></div></div>`;
 }
 
@@ -57,7 +57,7 @@ function sheetDet(ctx, it, nr) {
 
 function sheetVyp(ctx, which, nr) {
   const S = spSheets(ctx.R, LS('lnsm_vzk_vlang') || 'sk');
-  return `<div class="sht a4p vp"><div class="frm">${which === 'vm' ? S.sheet : S.sklad}${rozpiska(ctx, which === 'vm' ? 'Výpis spojovacieho materiálu – montáž' : 'Výpis do skladu', 'A4', nr)}</div></div>`;
+  return `<div class="sht a4p vp">${which === 'vm' ? S.sheet : S.sklad}</div>`;
 }
 
 function sheetHtml(ctx, it, i) {

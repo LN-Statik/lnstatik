@@ -171,7 +171,7 @@ function drawView() {
   else if (VZ.view === 'plan') planView(box);
   else if (VZ.view === 'truss') trussView(box);
   else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => setMode('spoje'));
-  else if (VZ.view === 'out') vystupyView(box, {R: VZ.R, zk: VZ.zk, meta: VZ.R.meta, plan: planBuild, rezImg});
+  else if (VZ.view === 'out') vystupyView(box, {R: VZ.R, zk: VZ.zk, meta: VZ.R.meta, plan: planBuild, rezImg, rezSvg});
   else chkView(box);
 }
 
@@ -280,6 +280,49 @@ function view3d(box) {
     sel: mk => { Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); need = true; },
     palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
   api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; window.__vzk = api3; window.__sps = SPS; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
+}
+
+// ------------------------------------------------------------------ REZ ako stavebný výkres krovu (2D, vektorovo): prerezané prvky šrafované (drevo krížom, murivo šikmo),
+// za rezom pohľad na väzníky a steny (bližšie prekrývajú vzdialenejšie), výškové kóty a kóty stien; čiara rezu a smer pohľadu z pôdorysu
+const hull2 = P => { const Q = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (Q.length < 3) return Q; const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  Q.forEach(p => { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); for (let k = Q.length - 1; k >= 0; k--) { const p = Q[k]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1)); };
+function rezSvg(z) {
+  const R = VZ.R, L = Math.hypot(z.b[0] - z.a[0], z.b[1] - z.a[1]) || 1, u = [(z.b[0] - z.a[0]) / L, (z.b[1] - z.a[1]) / L], sg = z.flip ? -1 : 1, N = [-u[1] * sg, u[0] * sg];
+  const S_ = p => (p[0] - z.a[0]) * u[0] + (p[1] - z.a[1]) * u[1], T_ = p => (p[0] - z.a[0]) * N[0] + (p[1] - z.a[1]) * N[1], DEPTH = 6000;
+  const cut = [], view = [], wallsC = [], wallsV = [];
+  R.sol.forEach(S => S.members.forEach(m => { const W = m.V.map(v => toWorld(S, v)), T = W.map(T_), s2 = W.map(p => [S_(p), p[2]]);
+    const tmin = Math.min(...T), tmax = Math.max(...T);
+    if (tmin < 0 && tmax > 0) { const P = []; for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length; j++) { if ((T[i] < 0) === (T[j] < 0)) continue; const k = T[i] / (T[i] - T[j]); P.push([s2[i][0] + (s2[j][0] - s2[i][0]) * k, s2[i][1] + (s2[j][1] - s2[i][1]) * k]); }
+      const H = hull2(P); if (H.length > 2) cut.push(H); }
+    else if (tmin >= 0 && tmin < DEPTH) { const H = hull2(s2); if (H.length > 2) view.push({H, t: (tmin + tmax) / 2}); } }));
+  (R.pmr.layout.walls || []).forEach(w => { if (!w.poly || w.poly.length < 3) return; const zb = w.zb != null ? w.zb : -3000, lay = w.pl != null || w.gap != null, ph = lay ? (w.ph || 0) : 45, wt = (w.zt || 0) - (lay ? (w.gap || 0) : 0), mt = wt - ph;
+    const T = w.poly.map(T_), sP = w.poly.map(S_);
+    if (Math.min(...T) < 0 && Math.max(...T) > 0) { const X = []; for (let i = 0; i < w.poly.length; i++) { const j = (i + 1) % w.poly.length; if ((T[i] < 0) !== (T[j] < 0)) { const k = T[i] / (T[i] - T[j]); X.push(sP[i] + (sP[j] - sP[i]) * k); } }
+      X.sort((a, b) => a - b); for (let k = 0; k + 1 < X.length; k += 2) wallsC.push({s0: X[k], s1: X[k + 1], zb, mt, ph: (lay ? (w.pl > 1 && !w.tp && ph > 0) : w.sup) ? ph : 0, pl: lay ? w.pl : 145}); }
+    else if (Math.min(...T) >= 0 && Math.min(...T) < DEPTH) wallsV.push({s0: Math.min(...sP), s1: Math.max(...sP), zb, mt, t: Math.min(...T)}); });
+  const all = cut.flat().concat(view.flatMap(v => v.H)).concat(wallsC.flatMap(w => [[w.s0, w.zb], [w.s1, w.mt + w.ph]]));
+  if (!all.length) return null;
+  const xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), zMin = Math.max(Math.min(...ys), Math.max(...ys) - 6000), y1 = Math.max(...ys), fs = Math.max(110, (x1 - x0) / 80);
+  const pad = fs * 6, vb = [x0 - pad, -y1 - pad * 0.8, (x1 - x0) + pad * 2, (y1 - zMin) + pad * 1.8], P = q => `${q[0].toFixed(1)},${(-q[1]).toFixed(1)}`, out = [];
+  out.push(`<defs><pattern id="rz-mur" width="${fs * 0.5}" height="${fs * 0.5}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${fs * 0.5}" stroke="#1F2328" stroke-width="${fs * 0.03}"/></pattern></defs>`);
+  // pohľad: steny za rezom, potom väzníky od najvzdialenejších
+  wallsV.sort((a, b) => b.t - a.t).forEach(w => out.push(`<rect x="${w.s0.toFixed(1)}" y="${(-w.mt).toFixed(1)}" width="${(w.s1 - w.s0).toFixed(1)}" height="${(w.mt - Math.max(w.zb, zMin)).toFixed(1)}" fill="#F1F2F3" stroke="#9AA0A6" stroke-width="0.6" vector-effect="non-scaling-stroke"/>`));
+  view.sort((a, b) => b.t - a.t).forEach(v => { const f = Math.min(1, v.t / DEPTH); out.push(`<polygon points="${v.H.map(P).join(' ')}" fill="#FFFFFF" stroke="${f < 0.25 ? '#3A2E1E' : f < 0.6 ? '#7D6A4E' : '#B3A58E'}" stroke-width="${f < 0.25 ? 0.9 : 0.6}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`); });
+  // rez: murivo + pomúrnica, drevo (krížik)
+  wallsC.forEach(w => { const zb = Math.max(w.zb, zMin); out.push(`<rect x="${w.s0.toFixed(1)}" y="${(-w.mt).toFixed(1)}" width="${(w.s1 - w.s0).toFixed(1)}" height="${(w.mt - zb).toFixed(1)}" fill="url(#rz-mur)" stroke="#1F2328" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`);
+    if (w.ph > 0) { const c = (w.s0 + w.s1) / 2, h = (w.pl || 145) / 2, A = [c - h, w.mt], B = [c + h, w.mt + w.ph]; out.push(`<rect x="${A[0].toFixed(1)}" y="${(-B[1]).toFixed(1)}" width="${(B[0] - A[0]).toFixed(1)}" height="${w.ph.toFixed(1)}" fill="#F1E3C2" stroke="#1F2328" stroke-width="1.4" vector-effect="non-scaling-stroke"/><path d="M${P(A)}L${P(B)}M${P([A[0], B[1]])}L${P([B[0], A[1]])}" stroke="#1F2328" stroke-width="0.7" vector-effect="non-scaling-stroke"/>`); } });
+  cut.forEach(H => { const xs2 = H.map(p => p[0]), ys2 = H.map(p => p[1]), A = [Math.min(...xs2), Math.min(...ys2)], B = [Math.max(...xs2), Math.max(...ys2)];
+    out.push(`<polygon points="${H.map(P).join(' ')}" fill="#F1E3C2" stroke="#1F2328" stroke-width="1.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${(B[0] - A[0]) < 400 && (B[1] - A[1]) < 400 ? `<path d="M${P(A)}L${P(B)}M${P([A[0], B[1]])}L${P([B[0], A[1]])}" stroke="#1F2328" stroke-width="0.6" vector-effect="non-scaling-stroke"/>` : ''}`); });
+  // výškové kóty: koruna muriva / spodok väzníkov a hrebeň
+  const lv = (zv, t) => { const X = x1 + fs * 2.2, y = -zv, tt = (zv >= 0 ? '+' : '') + (zv / 1000).toFixed(3).replace('.', ','); return `<line x1="${(x0 - fs).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(X + fs * 3.2).toFixed(1)}" y2="${y.toFixed(1)}" stroke="#1F5FA8" stroke-width="0.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/><polygon points="${X},${y} ${X - fs * 0.45},${y - fs * 0.6} ${X + fs * 0.45},${y - fs * 0.6}" fill="none" stroke="#1F5FA8" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="${(X + fs * 0.7).toFixed(1)}" y="${(y - fs * 0.25).toFixed(1)}" font-size="${(fs * 0.9).toFixed(0)}" fill="#1F5FA8" font-family="Geist, Arial, sans-serif">${tt}</text><text x="${(X + fs * 0.7).toFixed(1)}" y="${(y + fs * 0.9).toFixed(1)}" font-size="${(fs * 0.62).toFixed(0)}" fill="#5A6570" font-family="Geist, Arial, sans-serif">${t}</text>`; };
+  const tops = wallsC.map(w => w.mt + w.ph), zw = tops.length ? Math.max(...tops) : null;
+  if (zw != null) out.push(lv(zw, 'spodok väzníkov'));
+  out.push(lv(y1, 'hrebeň'));
+  if (wallsC.length) { const ss = [...new Set(wallsC.flatMap(w => [Math.round(w.s0), Math.round(w.s1)]))].sort((a, b) => a - b), yb = Math.max(zMin, Math.min(...wallsC.map(w => w.zb))) - fs * 2;
+    for (let k = 0; k + 1 < ss.length; k++) out.push(dim([ss[k + 1], yb], [ss[k], yb], 0, fs * 0.85, '#1F5FA8'));
+    if (ss.length > 2) out.push(dim([ss[ss.length - 1], yb - fs * 2.2], [ss[0], yb - fs * 2.2], 0, fs * 0.9, '#1F5FA8')); vb[3] += fs * 3; }
+  return {inner: out.join(''), vb};
 }
 
 // ------------------------------------------------------------------ REZ: skrytá 3D scéna, ortografický pohľad orezaný zvislou rovinou rezu → obrázok na výkres

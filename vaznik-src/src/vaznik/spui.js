@@ -17,6 +17,7 @@ import {solidGeo} from '../apps/vazniky/layer3d.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
 import {braceKind, braceAxes} from './zavetrenie.js';
 import {edit3d, rowsOf, rowCount, RODS} from './spedit3d.js';
+import {LOGO} from './logo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fm = (v, d = 0) => v == null || !isFinite(v) ? '–' : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('sk-SK', {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -688,16 +689,18 @@ export function spSheets(R, LG) {
     it.forEach(({q, p}, i) => { const g = grp(p), t = `${q.n}x ${esc(nm(p))}`; o += i ? (g === 'kv' ? '<i class="sep">●</i>' : '<i class="sep">+</i>') : ''; o += `<span class="${g}">${t}</span>`; }); return o || '–'; };
   const meta = (R && R.meta) || {}, today = new Date().toLocaleDateString('sk-SK');
   const sup = {}; V.rows.forEach(r => { const g = grp(r.p); (sup[g] = sup[g] || []).push(r); });
-  const sheet = `<div class="spv-sheet" id="spv-sheet"><div class="spv-h"><h2>${T_.ti}</h2><table class="spv-meta"><tr><td>${T_.zk}</td><td><b>${esc(SPS.zk || '')}</b></td><td>${T_.dt}</td><td>${today}</td></tr><tr><td>${T_.pj}</td><td>${esc(meta.TextValue0 || '')}</td><td>${T_.ms}</td><td>${esc(meta.TextValue1 || '')}</td></tr></table></div>
+  const head = ti => `<div class="spv-h"><div class="spv-ht"><h2>${ti}</h2><div class="spv-mg"><div><small>${T_.zk.replace(':', '')}</small><b>${esc(SPS.zk || '')}</b></div><div><small>${T_.pj.replace(':', '')}</small><span>${esc(meta.TextValue0 || '')}</span></div><div><small>${T_.ms.replace(':', '')}</small><span>${esc(meta.TextValue1 || '')}</span></div><div><small>${T_.dt.replace(':', '')}</small><span>${today}</span></div></div></div><img class="spv-logo" src="${LOGO}" alt="TECTUMNOVUM"></div>`;
+  const foot = `<div class="spv-f"><span>${esc(SPS.zk || '')} · ${HU ? 'készült: Tectum' : 'vygenerované v Tectume'}</span><span>${today}</span></div>`;
+  const sheet = `<div class="spv-sheet" id="spv-sheet">${head(T_.ti)}
     <table class="spv-t"><thead><tr><th class="c">${T_.d}</th><th class="c">${T_.sy}</th><th class="c">${T_.n}</th><th>${T_.rz}</th></tr></thead><tbody>
-      ${V.mont.map(r => `<tr><td class="c"><b>${esc(r.t)}</b></td><td class="c sy">${symIcoT(r.ty, 26)}</td><td class="c n">${r.n}</td><td class="rz">${r.ty ? rozpis(r.ty) : '<span class="err">typ chýba v databáze</span>'}</td></tr>`).join('')}
+      ${V.mont.map(r => `<tr><td class="c"><b class="code">${esc(r.t)}</b></td><td class="c sy">${symIcoT(r.ty, 30)}</td><td class="c n">${r.n}</td><td class="rz">${r.ty ? rozpis(r.ty) : '<span class="err">typ chýba v databáze</span>'}</td></tr>`).join('')}
       ${V.loose.map(r => `<tr class="ls"><td class="c">–</td><td class="c"><small>${T_.ln}</small></td><td class="c n">${r.n}</td><td class="rz"><span class="${grp(r.p)}">${esc(nm(r.p))}</span></td></tr>`).join('')}
       ${!V.mont.length && !V.loose.length ? '<tr><td colspan="4" class="c">–</td></tr>' : ''}</tbody></table>
-    <h3>${T_.su}</h3><div class="spv-sum">${['sp', 'kv', 'pd', 'mt', 'dp'].filter(g => sup[g] || g === 'dp' && V.plyn).map(g => `<table class="spv-t"><thead><tr><th>${T_.g[g]}</th><th class="c">${T_.ks}</th></tr></thead><tbody>${(sup[g] || []).map(r => `<tr><td>${esc(nm(r.p))}</td><td class="c n">${r.n}</td></tr>`).join('')}${g === 'dp' && V.plyn ? `<tr><td>${T_.gas} <small>(${V.konv} × konvex, 1 / 1250)</small></td><td class="c n">${V.plyn}</td></tr>` : ''}</tbody></table>`).join('')}</div></div>`;
-  const sklad2 = `<div class="spv-sheet"><div class="spv-h"><h2>${HU ? 'Raktári kimutatás – kötő- és rögzítőelemek' : 'Výpis do skladu – kovanie a spojovací materiál'}</h2><table class="spv-meta"><tr><td>${T_.zk}</td><td><b>${esc(SPS.zk || '')}</b></td><td>${T_.dt}</td><td>${today}</td></tr><tr><td>${T_.pj}</td><td>${esc(meta.TextValue0 || '')}</td><td>${T_.ms}</td><td>${esc(meta.TextValue1 || '')}</td></tr></table></div>
+    <h3>${T_.su}</h3><div class="spv-sum">${['sp', 'kv', 'pd', 'mt', 'dp'].filter(g => sup[g] || g === 'dp' && V.plyn).map(g => `<table class="spv-t"><thead><tr><th>${T_.g[g]}</th><th class="c">${T_.ks}</th></tr></thead><tbody>${(sup[g] || []).map(r => `<tr><td>${esc(nm(r.p))}</td><td class="c n">${r.n}</td></tr>`).join('')}${g === 'dp' && V.plyn ? `<tr><td>${T_.gas} <small>(${V.konv} × konvex, 1 / 1250)</small></td><td class="c n">${V.plyn}</td></tr>` : ''}</tbody></table>`).join('')}</div>${foot}</div>`;
+  const sklad2 = `<div class="spv-sheet">${head(HU ? 'Raktári kimutatás – kötő- és rögzítőelemek' : 'Výpis do skladu – kovanie a spojovací materiál')}
     <table class="spv-t"><thead><tr><th>${HU ? 'Csoport' : 'Skupina'}</th><th>${T_.it}</th><th>${HU ? 'Tétel (SK)' : 'Položka (HU)'}</th><th class="c">${T_.n}</th><th class="c">${HU ? 'Kód' : 'Kód skladu'}</th></tr></thead><tbody>
     ${V.rows.map(r => { const x = skOf(r.p); return `<tr><td>${esc(gN[r.p.g] || r.p.g)}</td><td>${esc(nm(r.p))}</td><td>${esc(HU ? r.p.sk : r.p.hu || '')}</td><td class="c n">${r.n}</td><td class="c">${x ? esc(x.c) : '–'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="c">–</td></tr>'}
-    ${V.plyn ? `<tr><td>${T_.g.dp}</td><td>${T_.gas} <small>(${V.konv} × konvex, 1 / 1250)</small></td><td>${HU ? 'Plyn' : 'Gáz'}</td><td class="c n">${V.plyn}</td><td></td></tr>` : ''}</tbody></table></div>`;
+    ${V.plyn ? `<tr><td>${T_.g.dp}</td><td>${T_.gas} <small>(${V.konv} × konvex, 1 / 1250)</small></td><td>${HU ? 'Plyn' : 'Gáz'}</td><td class="c n">${V.plyn}</td><td></td></tr>` : ''}</tbody></table>${foot}</div>`;
   return {T_, sheet, sklad: sklad2, V, HU};
 }
 
