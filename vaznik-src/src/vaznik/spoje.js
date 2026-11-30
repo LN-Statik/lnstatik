@@ -71,8 +71,18 @@ export const sameKey = c => c.kd === 'ul' ? `ul|${c.tm}|${c.end ? 'e' : 'm'}|${c
 
 // ------------------------------------------------------------------ 3D kusy spoja (v ráme miesta; mm → m)
 const PO = {polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4};      // kovanie vždy nad plochou dreva (bez blikania)
+// vylisované písmo na kovaní (KPL 4): kreslené na plátno – reliéf cez svetlo/tieň, priehľadné pozadie
+const MARKT = {}, markTex = (k) => { if (MARKT[k]) return MARKT[k]; const cv = document.createElement('canvas'); cv.width = 600; cv.height = 160; const x = cv.getContext('2d');
+  const emb = (fn) => { [[2, 2, 'rgba(38,46,54,.55)'], [-1.5, -1.5, 'rgba(255,255,255,.85)'], [0, 0, '#D3DAE0']].forEach(([dx, dy, c]) => { x.save(); x.translate(dx, dy); x.fillStyle = c; x.strokeStyle = c; fn(); x.restore(); }); };
+  const F = (w, sz) => `${w} ${sz}px "Geist", "Arial", sans-serif`;
+  if (k === 'A') { emb(() => { x.lineWidth = 5; x.beginPath(); x.roundRect(8, 8, 584, 144, 26); x.stroke(); });
+    emb(() => { x.font = F(800, 64); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('DMX SYSTEM', 300, 52); x.font = F(700, 54); x.fillText('KPL 4', 300, 114); }); }
+  else { emb(() => { x.font = F(800, 74); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('CE  1488', 300, 54); x.font = F(600, 44); x.fillText('70×70×55×2,0', 300, 120); }); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return (MARKT[k] = t); };
+const markMat = k => () => new THREE.MeshStandardMaterial({map: markTex(k), transparent: true, depthWrite: false, metalness: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8});
 const MAT = {yz: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xD8C890, metalness: 0.3, roughness: 0.42}, PO)), dark: () => new THREE.MeshBasicMaterial({color: 0x2B2418}), brass: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xD4B456, metalness: 0.35, roughness: 0.35}, PO)), chem: () => new THREE.MeshStandardMaterial(Object.assign({color: 0x8E9A6A, roughness: 0.9, transparent: true, opacity: 0.55}, PO)), zinc: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xCBD3D9, metalness: 0.3, roughness: 0.4}, PO)), steel: () => new THREE.MeshStandardMaterial(Object.assign({color: 0x9AA3AA, metalness: 0.3, roughness: 0.45}, PO)),
   nail: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xB3BBC1, metalness: 0.25, roughness: 0.45}, PO)),
+  markA: markMat('A'), markB: markMat('B'),
   hl: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xE8730C, metalness: 0.3, roughness: 0.45, emissive: 0x401800}, PO)), bad: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xC62828, metalness: 0.2, roughness: 0.5}, PO))};
 function rod(d, l, p, dir) { const g = new THREE.CylinderGeometry(d / 2, d / 2, l, 10); g.rotateX(Math.PI / 2); return orient(g, p, dir, l / 2); }
 function disc(D, t, p, dir, six) { const g = new THREE.CylinderGeometry(D / 2, D / 2, t, six ? 6 : 16); g.rotateX(Math.PI / 2); return orient(g, p, dir, t / 2); }

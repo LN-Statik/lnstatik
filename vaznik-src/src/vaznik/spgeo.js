@@ -107,6 +107,9 @@ export function pieceShape(pr, o = {}, L = null) {
       for (let a = 0; a < NU; a++) for (let c = 0; c < NV; c++) { const q = a * (NV + 1) + c; idx.push(q, q + 1, q + NV + 1, q + 1, q + NV + 2, q + NV + 1); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
       out.push({g, m: 'zinc'}); }
+    if (hi && typeof document !== 'undefined') {      // vylisovaný štítok a typ (len 3D, do výkresov nie): pás medzi otvormi y 42–50 mm
+      const gA = new THREE.PlaneGeometry(30, 8); gA.rotateY(Math.PI); gA.translate(0, 46, -t - 0.06); out.push({g: gA, m: 'markA'});
+      const gB = new THREE.PlaneGeometry(30, 8); gB.rotateX(-Math.PI / 2); gB.translate(0, t + 0.06, -46); out.push({g: gB, m: 'markB'}); }
     const kl = o.kl != null ? o.kl : 8, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 50};
     if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null), N = uhNails(pr, kl, np.d || 4);
       N.A.forEach(([x, y]) => nail().forEach(q => { q.g.translate(x, y, 0); q.g.translate(0, 0, -t); out.push(q); }));
