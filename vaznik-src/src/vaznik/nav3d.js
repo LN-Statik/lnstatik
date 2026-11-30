@@ -67,15 +67,20 @@ export function createNav({cam, dom, scene, renderer, joints, inMod, isPen}) {
 
   // ---------------------------------------------------------------- vstupy
   // jeden stav: 'rot' | 'pan' | 'pinch' | null; pohyb sa zbiera a aplikuje raz za snímok (plynulo, bez zahltenia)
-  let S = null, acc = [0, 0], raf = 0; const P2 = new Map();
-  const flush = () => { raf = 0; if (!S) return; if (S.k === 'rot' && (acc[0] || acc[1])) { const m = Math.hypot(acc[0], acc[1]), cap = 120; if (m > cap) { acc[0] *= cap / m; acc[1] *= cap / m; } rotate(S.P, acc[0], acc[1]); }
-    else if (S.k === 'pan' && (acc[0] || acc[1])) panBy(acc[0], acc[1], S.d); acc = [0, 0]; };
+  // HLADKOSŤ (používateľ 30. 11.: „nie je to plynulé“): pohyb myši/kolieska sa nezapíše naraz, ale dobehne v niekoľkých snímkach (každý snímok polovica
+  // zvyšku) – bez trhania z hrubých krokov myši a kolieska, bez zotrvačnosti navyše; po pustení len dokončí, čo ostalo
+  let S = null, acc = [0, 0], raf = 0, cur = null, zAcc = 0, zAt = [0, 0]; const P2 = new Map();
+  const flush = () => { raf = 0; let more = false;
+    if (cur && (Math.abs(acc[0]) + Math.abs(acc[1]) > 0.05)) { const k = 0.5, dx = acc[0] * k, dy = acc[1] * k; acc[0] -= dx; acc[1] -= dy; if (cur.k === 'rot') rotate(cur.P, dx, dy); else panBy(dx, dy, cur.d); more = true; }
+    else { acc = [0, 0]; if (!S) cur = null; }
+    if (Math.abs(zAcc) > 0.002) { const z = zAcc * 0.35; zAcc -= z; dolly(zAt[0], zAt[1], Math.exp(z)); more = true; } else zAcc = 0;
+    if (more || S) raf = requestAnimationFrame(flush); };
   const queue = () => { if (!raf) raf = requestAnimationFrame(flush); };
   on(dom, 'contextmenu', e => e.preventDefault());
   on(dom, 'pointerdown', e => { if (!ctl.enabled || e.pointerType === 'pen' || isPen()) return;
     if (e.pointerType === 'touch') { P2.set(e.pointerId, [e.clientX, e.clientY]); if (P2.size === 2) { const [a, b] = [...P2.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; S = {k: 'pinch', mx, my, dist: Math.hypot(a[0] - b[0], a[1] - b[1]), d: panDepth(mx, my)}; acc = [0, 0]; return; } if (P2.size > 2) return; }
     const k = e.pointerType === 'touch' || e.button === 0 ? 'rot' : (e.button === 1 || e.button === 2) ? 'pan' : null; if (!k) return;
-    S = {k, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false}; if (k === 'rot') S.P = pivotAt(e.clientX, e.clientY); else S.d = panDepth(e.clientX, e.clientY); acc = [0, 0];
+    S = {k, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false}; if (k === 'rot') S.P = pivotAt(e.clientX, e.clientY); else S.d = panDepth(e.clientX, e.clientY); acc = [0, 0]; cur = S;
     try { dom.setPointerCapture(e.pointerId); } catch (x) { /* nič */ } });
   on(dom, 'pointermove', e => { if (!S) return;
     if (S.k === 'pinch') { if (!P2.has(e.pointerId)) return; P2.set(e.pointerId, [e.clientX, e.clientY]); if (P2.size < 2) return; const [a, b] = [...P2.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -83,9 +88,9 @@ export function createNav({cam, dom, scene, renderer, joints, inMod, isPen}) {
     if (e.pointerId !== S.id) return; if (e.pointerType === 'touch') P2.set(e.pointerId, [e.clientX, e.clientY]);
     if (!S.moved && Math.hypot(e.clientX - S.x0, e.clientY - S.y0) < 3) return; S.moved = true;
     acc[0] += e.clientX - S.x; acc[1] += e.clientY - S.y; S.x = e.clientX; S.y = e.clientY; queue(); });
-  const end = e => { if (e.pointerType === 'touch') { P2.delete(e.pointerId); if (S && S.k === 'pinch') { S = null; return; } } if (S && e.pointerId === S.id) { flush(); S = null; try { dom.releasePointerCapture(e.pointerId); } catch (x) { /* nič */ } } };
+  const end = e => { if (e.pointerType === 'touch') { P2.delete(e.pointerId); if (S && S.k === 'pinch') { S = null; return; } } if (S && e.pointerId === S.id) { S = null; queue(); try { dom.releasePointerCapture(e.pointerId); } catch (x) { /* nič */ } } };
   on(dom, 'pointerup', end); on(dom, 'pointercancel', end); on(dom, 'lostpointercapture', e => { if (S && S.id === e.pointerId) S = null; });
-  on(dom, 'wheel', e => { e.preventDefault(); if (!ctl.enabled) return; const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY; dolly(e.clientX, e.clientY, Math.exp(Math.max(-0.5, Math.min(0.5, dy * 0.0012)))); }, {passive: false});
+  on(dom, 'wheel', e => { e.preventDefault(); if (!ctl.enabled) return; const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY; zAcc += Math.max(-0.5, Math.min(0.5, dy * 0.0012)); zAt = [e.clientX, e.clientY]; queue(); }, {passive: false});
   setTimeout(() => { try { targets(); modelBox(); } catch (e) { /* nič */ } }, 1500);      // BVH stromy vopred, nech prvý klik nečaká
   return ctl;
 }
