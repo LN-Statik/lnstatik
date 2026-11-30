@@ -32,7 +32,7 @@ const BLUE = '#1F5FA8', WOOD = '#E9CF97', WOOD_L = '#F4E6C2', WOOD_D = '#3A2E1E'
 
 // stav karty (ostáva pri prepínaní kariet; dáta zákazky sa nemenia)
 const VZ = {zk: LS('lnsm_vzk'), busy: false, msg: '', find: null, used: {}, R: null, sel: null, view: (LS('lnsm_vzk_v') || '3d').replace('spoje', '3d'), err: '', brOn: (() => { try { return JSON.parse(LS('lnsm_vzk_br') || '{}') || {}; } catch (e) { return {}; } })()};
-if (LS('lnsm_vzk_v') === 'spoje') SPS.on = true;
+SPS.on = true;      /* režim Strecha zrušený – 3D je vždy Spoje */
 // druh zavetrenia (raz na načítanú strechu)
 const BKC = new WeakMap(), brKind = (R, q) => { if (!BKC.has(q)) BKC.set(q, braceKind(R, q)); return BKC.get(q); };
 let HOST = null, V3 = null;
@@ -112,8 +112,8 @@ function chips() {
   return PODS().map(([f, t]) => `<li class="${f ? 'ok' : ''}" title="${esc(f ? (Array.isArray(f) ? f.map(x => x.rel).join('\n') : f.rel) : 'nenájdené')}"><i>${f ? '✓' : '–'}</i>${esc(t)}</li>`).join('');
 }
 // pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
-const MODES = [['strecha', 'Strecha', 'model strechy v 3D – väzníky, steny, zavetrenie'], ['spoje', 'Spoje', 'kladenie a úprava spojov v 3D'], ['plan', 'Pôdorys', 'montážny pôdorys so symbolmi spojov'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi']];
-const modeOf = () => VZ.view === '3d' ? (SPS.on ? 'spoje' : 'strecha') : VZ.view;
+const MODES = [['spoje', 'Spoje', 'kladenie a úprava spojov v 3D'], ['plan', 'Pôdorys', 'montážny pôdorys so symbolmi spojov'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi']];
+const modeOf = () => VZ.view === '3d' ? 'spoje' : VZ.view;      /* režim Strecha zrušený (používateľ 30. 11.) – 3D je vždy Spoje */
 function syncMode() {
   const root = HOST && HOST.querySelector('.vzk'); if (!root) return; const m = modeOf();
   root.className = root.className.replace(/\bm-\w+/g, '').trim() + ' m-' + m;
@@ -121,6 +121,7 @@ function syncMode() {
 }
 function setMode(m) {
   const R = VZ.R; if (!R) return;
+  if (m === 'strecha') m = 'spoje';
   if (m === 'strecha' || m === 'spoje') { const was3 = VZ.view === '3d'; VZ.view = '3d'; SPS.on = m === 'spoje'; if (!SPS.on) { SPS.P = SPS.T = null; SPS.sel = null; SPS.msel = []; SPS.elSel = null; SPS.node = null; SPS.wsel = []; SPS.hlKeys = null; if (SPS.mod && V3) V3.closeMod && V3.closeMod(); } LSset('lnsm_vzk_v', m === 'spoje' ? 'spoje' : '3d');
     if (VZ.autoSel) { VZ.sel = null; VZ.autoSel = false; }
     if (was3 && V3) { syncMode(); V3.spL.rebuild(); V3.palDraw(); V3.sel(VZ.sel); return; } draw(); return; }

@@ -692,22 +692,20 @@ html.touch canvas{touch-action:none}
 .sht.cut .cbw{font-size:8pt;color:#6B7178;text-align:right}
 .sht.cut .ck{width:4mm;height:4mm;border:.3mm solid #1F2328;border-radius:.6mm}
 
-/* rohová rozpiska v2 – „wau“, ale čitateľná aj čiernobielo */
-.sht div.rzp2{margin-top:auto;width:100%;display:flex;flex-direction:column;color:#1F2328;border:0.35mm solid #1F2328;border-radius:1.6mm;overflow:hidden;background:#fff;font-size:2.4mm;line-height:1.2;box-shadow:0 0 0 0.6mm #fff}
-.sht.a4p div.rzp2{width:122mm;align-self:flex-end;margin:auto -7mm 0 0;border-radius:1.6mm 0 0 0;border-right:0;border-bottom:0}
-.rzp2 .rz-top{display:flex;align-items:stretch;border-bottom:0.25mm solid #1F2328;position:relative}
-.rzp2 .rz-top::before{content:"";position:absolute;left:0;top:0;bottom:0;width:1.4mm;background:linear-gradient(#6E9B3F,#3D5A26)}
-.rzp2 .rz-id{flex:1;display:flex;flex-direction:column;gap:1.6mm;padding:2.2mm 3mm 2.2mm 4.4mm;min-width:0}
-.rzp2 .rz-id img{width:24mm;display:block}
-.rzp2 .rz-ti b{display:block;font-size:4.1mm;font-weight:750;letter-spacing:-.01em;line-height:1.1}
-.rzp2 .rz-ti span{display:block;font-size:2.6mm;color:#4E555D;margin-top:.6mm}
-.rzp2 .rz-nr{flex:none;width:22mm;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1F2A1A;color:#fff;padding:1.5mm 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rzp2 .rz-nr small{font-size:1.9mm;color:#B9C7AA;letter-spacing:.06em}
-.rzp2 .rz-nr b{font-size:9mm;font-weight:800;line-height:1;letter-spacing:-.03em}
-.rzp2 .rz-nr span{font-size:2.2mm;color:#B9C7AA;font-weight:600;letter-spacing:.08em}
-.rzp2 .rz-g{display:grid;grid-template-columns:1.05fr .8fr .62fr 1.6fr 1fr}
-.rzp2 .rz-g>div{padding:1.1mm 1.8mm 1.3mm;border-left:0.2mm solid #C9CDD2;min-width:0}
-.rzp2 .rz-g>div:first-child{border-left:0}
-.rzp2 .rz-g small{display:block;font-size:1.8mm;color:#6B7178}
-.rzp2 .rz-g b{display:block;font-size:2.8mm;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rzp2 .rz-sg b{border-bottom:0.2mm dotted #8B9096;height:2.8mm}
+/* rohová rozpiska v3 – technická: tenké čiary, ostré rohy, prilepená do pravého dolného rohu rámu, nízka */
+.sht div.rzp2{margin:auto -0.25mm -0.25mm auto;width:118mm;display:grid;grid-template-columns:24mm 1fr 1fr 1fr 1.2fr .5fr 1.3fr;grid-template-rows:auto auto;color:#1F2328;border:0.35mm solid #1F2328;background:#fff;font-size:2.3mm;line-height:1.2;align-self:flex-end}
+.sht.a4p div.rzp2{margin:auto -7mm -0.25mm auto}
+.sht.cut div.rzp2{margin:auto -6.25mm -6.25mm auto}
+.rzp2>div{border-left:0.18mm solid #1F2328;border-top:0.18mm solid #1F2328;padding:0.7mm 1.4mm;min-width:0}
+.rzp2 .rz-lo{grid-row:1/3;grid-column:1;border-left:0;border-top:0;display:flex;align-items:center;justify-content:center;padding:1mm}
+.rzp2 .rz-lo img{width:20mm;display:block}
+.rzp2 .rz-ti{grid-column:2/6;border-top:0;padding:1.1mm 1.6mm}
+.rzp2 .rz-ti b{display:block;font-size:3.2mm;font-weight:700;line-height:1.15}
+.rzp2 .rz-ti span{display:block;font-size:2.2mm;color:#4E555D;margin-top:.3mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rzp2 .rz-nr{grid-column:6/8;border-top:0;display:flex;flex-direction:column;justify-content:center}
+.rzp2 .rz-nr b{font-size:4.2mm;font-weight:700;letter-spacing:.02em}
+.rzp2 small{display:block;font-size:1.65mm;color:#6B7178}
+.rzp2 .rz-f b{display:block;font-size:2.4mm;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sht .col div.rzp2{width:auto;margin:auto -5mm -5mm -5mm;border-right:0;border-bottom:0;border-left:0;grid-template-columns:18mm 1.3fr .9fr .75fr 1.4fr .45fr 1fr}
+.sht .col .rzp2 .rz-lo img{width:16mm}
+.sht.a4p div.rzp2{border-right:0;border-bottom:0}

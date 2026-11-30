@@ -12,11 +12,10 @@ const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 const IMG = new Map();      // cache obrázkov detailov a rezov (kľúč podľa obsahu)
 
 // rohová rozpiska (ako blok Rohová_Rozpiska_TEC v SP_Gen)
-function rozpiska(ctx, nazov, fmt, cis, mier) {      // rohová rozpiska v2 (používateľ 30. 11.: „nech to má wau efekt“): značka firmy, veľký názov, číslo výkresu ako dlaždica, údaje v mriežke
-  const m = ctx.meta || {}, d = new Date().toLocaleDateString('sk-SK'), st = [m.TextValue0, m.TextValue1].filter(Boolean).join(' · '), [pf, pn] = String(cis || '').split('-');
-  return `<div class="rzp2"><div class="rz-top"><div class="rz-id"><img src="${LOGO}" alt="TECTUMNOVUM"><div class="rz-ti"><b>${esc(nazov)}</b><span>${esc(st)}</span></div></div>
-      <div class="rz-nr"><small>výkres</small><b>${esc(pn || cis)}</b><span>${esc(pf || '')}</span></div></div>
-    <div class="rz-g"><div><small>Zákazka</small><b>${esc(ctx.zk || '')}</b></div><div><small>Mierka</small><b>${esc(mier && mier !== '–' ? mier.replace('M ', '') : '–')}</b></div><div><small>Formát</small><b>${esc(fmt)}</b></div><div><small>Dátum · rev.</small><b>${d} · 0</b></div><div class="rz-sg"><small>Vypracoval</small><b>&nbsp;</b></div></div></div>`;
+function rozpiska(ctx, nazov, fmt, cis, mier) {      // rohová rozpiska v3 (používateľ 30. 11.: „je to výkres, nie UI“; „nech zavadzia minimálne“): technická, tenké čiary, v rohu rámu, nízka
+  const m = ctx.meta || {}, d = new Date().toLocaleDateString('sk-SK'), st = [m.TextValue0, m.TextValue1].filter(Boolean).join(' · ');
+  return `<div class="rzp2"><div class="rz-lo"><img src="${LOGO}" alt="TECTUMNOVUM"></div><div class="rz-ti"><b>${esc(nazov)}</b><span>${esc(st)}</span></div><div class="rz-nr"><small>č. výkresu</small><b>${esc(cis)}</b></div>
+    <div class="rz-f"><small>Zákazka</small><b>${esc(ctx.zk || '')}</b></div><div class="rz-f"><small>Mierka</small><b>${esc(mier && mier !== '–' ? mier.replace('M ', '') : '–')}</b></div><div class="rz-f"><small>Formát</small><b>${esc(fmt)}</b></div><div class="rz-f"><small>Dátum</small><b>${d}</b></div><div class="rz-f"><small>Rev.</small><b>0</b></div><div class="rz-f"><small>Vypracoval</small><b>&nbsp;</b></div></div>`;
 }
 
 function sheetList(ctx) {
