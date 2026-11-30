@@ -78,7 +78,7 @@ AUTH.loginHTML=function(){let LAST='';try{LAST=localStorage.getItem('lns_last')|
 // ---------- nastavenia aplikácie z prihlasovacej obrazovky (používateľ 30. 11.): len admin, bez <form> a bez ukladania hesla v prehliadači ----------
 SRV.admSet=function(){const box=document.querySelector('.lgn');if(!box)return;const keep=box.innerHTML;let tok=null;
   const back=()=>{if(tok){fetch(API+'/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+tok}}).catch(()=>{});tok=null}box.innerHTML=keep};
-  const step1=()=>{box.innerHTML=`<div class="lgadm"><h1 class="lgh">Nastavenia aplikácie</h1><p class="lgt">Prihlás sa ako administrátor. Heslo sa nikde neuloží.</p>
+  const step1=()=>{box.innerHTML=`<div class="lgadm"><h1 class="lgh">Nastavenia aplikácie</h1>
     <input id="ad-u" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Administrátor" data-lpignore="true" data-1p-ignore data-bwignore>
     <input id="ad-p" type="text" class="lgsec" autocomplete="off" spellcheck="false" placeholder="Heslo" data-lpignore="true" data-1p-ignore data-bwignore>
     <button type="button" id="ad-go">Pokračovať</button><button type="button" class="lgbk" id="ad-bk">Späť</button><p class="lge" id="ad-e"></p></div>`;
