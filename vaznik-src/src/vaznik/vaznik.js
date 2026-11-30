@@ -126,16 +126,31 @@ function setMode(m) {
     if (was3 && V3) { syncMode(); V3.spL.rebuild(); V3.palDraw(); V3.sel(VZ.sel); return; } draw(); return; }
   VZ.view = m; LSset('lnsm_vzk_v', m); if (m === 'truss' && !VZ.sel) { VZ.sel = R.types[0].mark; VZ.autoSel = true; } draw();
 }
+// plocha strechy: roviny z Pamiru (pôdorys) a sklon každej roviny z horných pásov väzníkov, ktoré v nej ležia (medián) → m² v sklone = pôdorys / cos(sklon)
+function roofArea(R) {
+  if (R._ar !== undefined) return R._ar; const F = (R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || []; if (!F.length) return (R._ar = null);
+  const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const seg = []; (R.sol || []).forEach(t => { const M = t.mx; if (!M) return; (t.members || []).forEach(m => { if (!/Horný/.test(m.kind) || !m.axis) return; const W = (x, y) => [M.o[0] + M.ex[0] * x + M.ey[0] * y, M.o[1] + M.ex[1] * x + M.ey[1] * y, M.o[2] + M.ex[2] * x + M.ey[2] * y];
+    const a = W(m.axis[0], m.axis[1]), b = W(m.axis[2], m.axis[3]), run = Math.hypot(b[0] - a[0], b[1] - a[1]); if (run < 300) return; seg.push({x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, t: Math.abs(b[2] - a[2]) / run, w: run}); }); });
+  const all = seg.map(q => q.t).sort((a, b) => a - b), med = v => v.length ? v.sort((a, b) => a - b)[v.length >> 1] : null, t0 = med(all.slice()) || 0;
+  const faces = F.map(P => { const A = Math.abs(P.reduce((s, p, k) => { const q = P[(k + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e6; const t = med(seg.filter(q => inP(P, q.x, q.y)).map(q => q.t)); const tt = t == null ? t0 : t; return {a: A, deg: Math.atan(tt) * 180 / Math.PI, s: A * Math.sqrt(1 + tt * tt)}; });
+  const plan = faces.reduce((s, f) => s + f.a, 0), slope = faces.reduce((s, f) => s + f.s, 0), D = [...new Set(faces.map(f => Math.round(f.deg * 2) / 2))];
+  return (R._ar = {plan, slope, faces, deg: D.length === 1 ? String(D[0]).replace('.', ',') : ''});
+}
+window.addEventListener('lnsvz-mode', e => { if (e.detail && e.detail.m) setMode(e.detail.m); });
 function draw() {
   if (!HOST || !HOST.isConnected) return;
   const R = VZ.R, U = PODS(), nU = U.filter(x => x[0]).length, m = R ? modeOf() : 'none';
-  const pj = R ? `<div class="ws-pj"><b>${esc(R.meta.TextValue0 || VZ.find && VZ.find.name || VZ.zk)}${R.meta.TextValue1 ? ' · ' + esc(R.meta.TextValue1) : ''}</b><small title="${esc(VZ.find ? VZ.find.dir : '')}">${esc(VZ.find ? VZ.find.name : R.job)} · Pamir ${esc(String(R.meta.ProgramVersionName || '').split(' ')[0])}</small></div>` : VZ.find ? `<div class="ws-pj"><b>${esc(VZ.find.name)}</b></div>` : '';
+  const ar = R ? roofArea(R) : null, inFr = window.parent !== window, f1 = v => v.toLocaleString('sk-SK', {maximumFractionDigits: 1, minimumFractionDigits: 1});
+  const pj = R ? `<div class="ws-pj" title="${esc((VZ.find ? VZ.find.name : R.job) + ' · Pamir ' + String(R.meta.ProgramVersionName || '').split(' ')[0])}"><b>${esc(R.meta.TextValue0 || '')}${R.meta.TextValue1 ? ' · ' + esc(R.meta.TextValue1) : ''}</b></div>` : '';
+  const arH = R && ar && ar.plan > 1 ? `<div class="ws-ar" title="${esc(ar.faces.map((f, i) => 'rovina ' + (i + 1) + ': ' + f1(f.s) + ' m² · ' + f.deg.toFixed(1).replace('.', ',') + '°').join('\n'))}"><span title="plocha strechy v sklone"><b>${f1(ar.slope)}</b> m² sklon</span><span title="plocha strechy v pôdoryse"><b>${f1(ar.plan)}</b> m² pôdorys</span>${ar.deg ? `<span><b>${ar.deg}</b>°</span>` : ''}</div>` : '';
   const C = R && R.chk, nOk = R ? R.types.filter(t => C[t.mark].ok).length : 0, chkBad = R && nOk < R.types.length;
   const modes = R ? `<nav class="ws-modes">${MODES.map(([k, n, t]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}" title="${esc(t)}">${n}${k === 'chk' ? `<i class="dot ${chkBad ? 'bad' : 'ok'}"></i>` : k === 'spoje' && SPS.SP.list.length ? `<em>${SPS.SP.list.length}</em>` : ''}</button>`).join('')}</nav>` : '<span class="ws-fill"></span>';
-  const head = `<header class="ws-hd"><div class="ws-id"><span class="ws-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 19 12 5l10 14M6.5 13h11M12 5v14M7 19l5-6 5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
-      <label class="ws-zk" title="zákazkové číslo"><input id="vzk-zk" value="${esc(VZ.zk)}" placeholder="25ZK004" autocomplete="off" spellcheck="false"><button id="vzk-go"${VZ.busy ? ' disabled' : ''} title="načítať zákazku (Enter)">${VZ.busy ? '…' : 'Načítať'}</button></label>${pj}</div>
+  const ico = d => `<svg viewBox="0 0 24 24" width="17" height="17"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const head = `<header class="ws-hd"><div class="ws-id">${inFr ? `<button class="ws-ib" id="ws-back" title="späť do Tectumu">${ico('M15 5l-7 7 7 7')}</button>` : ''}<span class="ws-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 19 12 5l10 14M6.5 13h11M12 5v14M7 19l5-6 5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+      <label class="ws-zk${R ? ' set' : ''}" title="zákazkové číslo – prepíš a Enter = iná zákazka"><input id="vzk-zk" value="${esc(VZ.zk)}" placeholder="25ZK004" autocomplete="off" spellcheck="false"><button id="vzk-go"${VZ.busy ? ' disabled' : ''} title="načítať zákazku (Enter)">${VZ.busy ? '…' : 'Načítať'}</button></label>${pj}</div>
     ${modes}
-    <div class="ws-st"><span class="vzk-msg">${esc(VZ.msg)}</span><button class="ws-fs" id="ws-fs" title="celá obrazovka – bez lišty prehliadača a Tectumu (znova = späť)"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>${VZ.find ? `<div class="ws-podw"><button class="ws-pod${VZ.diff && VZ.diff.list.length ? ' ch' : ''}" id="ws-pod" title="výrobné podklady zákazky">Podklady <b>${nU}/${U.length}</b></button>
+    <div class="ws-st"><span class="vzk-msg">${esc(VZ.msg)}</span>${arH}<button class="ws-ib" id="ws-rf" title="obnoviť – načítať najnovšiu verziu programu">${ico('M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7')}</button><button class="ws-fs" id="ws-fs" title="celá obrazovka – bez lišty prehliadača a Tectumu (znova = späť)"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>${VZ.find ? `<div class="ws-podw"><button class="ws-pod${VZ.diff && VZ.diff.list.length ? ' ch' : ''}" id="ws-pod" title="výrobné podklady zákazky">Podklady <b>${nU}/${U.length}</b></button>
       <div class="ws-pop" id="ws-pop"><div class="ws-poph">Podklady zákazky<small title="${esc(VZ.find.dir)}">${esc(VZ.find.name)}</small></div><ul class="ws-pods">${chips()}</ul>
         ${R ? `<div class="ws-popf">${VZ.fromCopy ? `<span>Model z uloženej kópie · ${esc(String(VZ.snapAt || '').slice(0, 16).replace('T', ' '))}</span>` : VZ.snapAt ? '<span>Kópia modelu uložená v 05_Statika/Tectum</span>' : ''}<button id="vzk-reload" title="Načítať znova z .pmr, MXF a PDF a porovnať s kópiou">Načítať znova z podkladov</button></div>` : ''}</div></div>` : ''}</div></header>`;
   let body = '';
@@ -156,6 +171,8 @@ function draw() {
   HOST.innerHTML = `<div class="vzk ws m-${m}${LS('lnsm_vzk_side') === '0' ? ' side-off' : ''}">${head}${body}</div>`;
   const zi = HOST.querySelector('#vzk-zk'); zi.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') vzkLoad(zi.value); };
   HOST.querySelector('#vzk-go').onclick = () => vzkLoad(zi.value);
+  { const bk = HOST.querySelector('#ws-back'); if (bk) bk.onclick = () => { try { window.parent.SKLD.vazClose(); } catch (e) { history.back(); } }; }
+  HOST.querySelector('#ws-rf').onclick = () => { try { if (inFr && window.parent.SKLD && window.parent.SKLD.vazReload) { window.parent.SKLD.vazReload(); return; } } catch (e) { /* nič */ } location.reload(); };
   const rl = HOST.querySelector('#vzk-reload'); if (rl) rl.onclick = () => vzkLoad(VZ.zk, true);
   // CELÁ OBRAZOVKA (používateľ 30. 11.): Väzník je v Tectume v iframe – na celú obrazovku sa dá rám Väzníka (bez lišty prehliadača aj Tectumu); iPad = webkit
   { const fb = HOST.querySelector('#ws-fs'); if (fb) { const D = (() => { try { return window.frameElement ? window.parent.document : document; } catch (e) { return document; } })();
@@ -337,7 +354,7 @@ function view3d(box) {
   const api3 = {box, scene, cam, renderer, need: () => { need = true; },
     sel: mk => { Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); need = true; },
     palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
-  api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
+  api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
 }
 
 // ------------------------------------------------------------------ REZ ako stavebný výkres krovu (2D, vektorovo): prerezané prvky šrafované (drevo krížom, murivo šikmo),
