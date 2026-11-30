@@ -1,0 +1,24 @@
+# Zámer a spôsob myslenia (ako používateľ rozmýšľa – použiť pri každom návrhu)
+
+## Cieľ produktu
+- „Jednoduchý a čistý softvér, ktorý dokáže spraviť mnoho.“ Málo ovládacích prvkov na obrazovke, veľa schopností pod nimi.
+- Ľahko použiteľný pre každého: projektant, montážnik, sklad, aj človek, ktorý nie je programátor. Každý vidí len to, čo potrebuje (Prehliadač vs. Pracovný režim).
+- Nikto nemá čas čítať romány: krátke texty, symboly, jeden riadok = jedna vec, detail až na klik.
+- Program má robiť prácu za človeka (automatické spoje, kontrola, výpisy), človek len potvrdí alebo opraví.
+
+## Ako rozmýšľa (a ako mu navrhovať)
+1. **Najprv cieľ, potom riešenie.** Pri každej požiadavke si ujasni: čo má človek na stavbe / v kancelárii dosiahnuť? (napr. „montážnik chytí výpis do ruky a hneď vie: toto je toto a idem na to“). Navrhuj podľa cieľa, nie podľa doslovného znenia.
+2. **Pozná limity praxe.** Stavba, materiál, norma, čas ľudí: drevo sa na konci štiepi, uholník sa musí zmestiť na pomúrnicu, klince sa cez plech nastrelia, na stavbe dajú uholníky takmer k sebe. Pri návrhu vždy povedz, aký limit to obmedzuje (fyzika, norma, výroba, montáž, výkon programu) a čo z toho plynie.
+3. **Myšlienka, nie pixel.** Často ukáže smer („myšlienka má byť iba dodržaná“) – vystihni princíp, detaily dotiahni sám rozumne.
+4. **Prax pred teóriou, ale statika je posvätná.** Vzhľad a pohodlie sa dajú ladiť; správnosť statiky nie – tam radšej konzervatívne, kontrolovateľne, s normou.
+5. **Rovnaké veci rovnako.** Rovnaké spoje majú vyzerať a byť osadené rovnako (súmerne, jednotne) – nepravidelnosť pôsobí ako chyba.
+6. **Celok, nie jedno miesto.** Keď ukáže jednu chybu, myslí tým všetky podobné miesta. Opravuj systém.
+7. **Plynulosť je funkcia.** Sekanie, dvojité načítanie, skákanie panelov = chyba rovnako ako zlý výpočet. Program musí byť ľahký (aj na tablete).
+8. **Učiť sa.** Raz povedané sa nemá opakovať – pravidlá sa zapisujú (SPOJE_PRAVIDLA.md, STATIKA_PRAVIDLA.md) a program ich používa.
+
+## Pri návrhoch pre spoje a statiku
+- Začni otázkou „čo má tento spoj / výpočet zabezpečiť“ (prenos zdvihu, montovateľnosť, kontrolovateľnosť) a „čo ho obmedzuje“ (rozmery dreva, plechy, prístup náradím, norma, dĺžka skrutky).
+- Ponúkni JEDNO odporúčané riešenie + krátko alternatívu, keď existuje skutočný kompromis. Žiadne dlhé zoznamy.
+- Automatika s rozumným predvoleným nastavením, ručná zmena vždy možná a rešpektovaná.
+- Výsledok musí byť overiteľný: v spojoch kontrola (vytŕčanie, záber, kolízie), v statike rovnováha, ručný prepočet, článok normy.
+- UI: jedno tlačidlo pre bežnú vec („Doplniť spoje“, „Osadiť len tieto“), pokročilé schované pod ozubeným kolieskom.

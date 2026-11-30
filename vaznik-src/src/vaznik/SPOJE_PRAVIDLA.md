@@ -96,5 +96,8 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - „Kontrola“ (checkList) hlási len to, čo meria – vytŕčanie hrotu do 0,5 mm prešlo, hoci bolo vidno. Prahy brať prísne (tipCover).
 - Pri hodnotení polôh: veľká penalizácia = neprípustné (vytŕča, mimo, kolízia), malé = vkus (uhol, odsadenie). Neprípustné nikdy nevyvažovať vkusom.
 
+- Partner rohového námetku = zrkadlový námetok z DRUHEJ strany hostiteľa s podobným uhlom (a rovnakým typom), najbližší – nie „prvý do 300 mm“. Pri PN sa v jednom mieste stretajú 4 námetky (N1 aj N2 z oboch strán); prvý nájdený býval z tej istej strany alebo iný typ → zlá striedačka aj strana. Prečo boli niektoré rohy dobré: stretali sa tam presne dva námetky. (30. 11.)
+- Diagnostika „prečo tu dobre a tu zle“: vypísať pre každé miesto rozklad skóre (sg, off, ang, emb, out, fz, hok, partner) a porovnať skupiny – rozdiel je takmer vždy v jednom vstupe (tu partner), nie v geometrii. (30. 11.)
+
 ## Otvorené (čaká na upresnenie)
-- Rohové námetky pri PN (N2→PN1, 25WW22): záber v hostiteľovi pri 90 mm od konca len ~34 mm (< 6d).
+- N2 → PN1 / PN3 (25WW22): THT 6×100 má v hostiteľovi záber len 29–34 mm (< 6d = 36) pri každej skúšanej polohe – fyzický limit dĺžky skrutky. Riešenie na rozhodnutie: dlhšia THT (6×120) pre túto situáciu, alebo prijať. (30. 11.)

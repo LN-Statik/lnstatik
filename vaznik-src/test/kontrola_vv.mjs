@@ -1,4 +1,4 @@
 export default async()=>{await p.evaluate(()=>document.querySelector('[data-wk="1"]').click());await W(1500);
 const r=await p.evaluate(async()=>{const A=window.__vzk,S=window.__sps,L=A.spL;window.__vvlog=[];L.vvReset();const C=L.C.filter(c=>c.kd==='vv');C.forEach((c,i)=>{const hk=+c.key.split(':')[3];const pa=C.find(q=>q!==c&&+q.key.split(':')[3]===hk&&Math.hypot(q.at[0]-c.at[0],q.at[1]-c.at[1])<300);if(pa){S.SP.list=S.SP.list.filter(x=>x.key!==c.key).concat([{id:'t'+i,t:'B03',key:c.key}])}});
 L.rebuild();const c=C.find(c=>c.zT!=null&&C.some(q=>q!==c&&q.key.split(':')[3]===c.key.split(':')[3]&&Math.hypot(q.at[0]-c.at[0],q.at[1]-c.at[1])<300));A.openMod({P:c.at,X:c.X,Y:c.Y,key:c.key,els:[]});L.rebuild();await new Promise(r=>setTimeout(r,6000));A.closeMod&&A.closeMod();L.rebuild();await new Promise(r=>setTimeout(r,8000));return window.__vvlog});
-console.log(r.length);r.forEach(x=>console.log(x.k,x.lv,x.b?JSON.stringify(x.b):'null'));}
+console.log(r.length);r.forEach(x=>console.log(x.k,x.lv,JSON.stringify({tm:x.tm,host:x.host,cs:x.cs,pa:x.pa}),x.b?JSON.stringify(x.b):'null'));}

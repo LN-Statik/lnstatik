@@ -3,6 +3,9 @@
 - Odpovedaj po slovensky. Po každej zmene nasadiť (tools_bump.sh, commit, push).
 - Heslá nikdy do kódu ani repa (ADMIN_PASSWORD je len v GitHub secrets / server/.dev.vars).
 
+## Zámer a spôsob myslenia
+Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chce používateľ dosiahnuť, ako rozmýšľa, aké limity rátať. Dopĺňaj ho, keď sa o jeho uvažovaní dozvieš niečo nové.
+
 ## Zásady UI (od používateľa)
 - Cieľ: „jednoduchý a čistý softvér, ktorý dokáže spraviť mnoho“. Krátko, prehľadne, nič navyše.
 - Tmavý režim je hlavný. V prehliadači / reporte žiadna oranžová. Prehliadač ukazuje len to, čo pochopí nie-programátor.

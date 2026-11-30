@@ -720,6 +720,15 @@ export function spLayer3d(ctx) {
   function segDist(p1, q1, p2, q2) { const d1 = sub(q1, p1), d2 = sub(q2, p2), r = sub(p1, p2), a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r); let s0, t0; const c0 = dot(d1, r), b = dot(d1, d2), den = a * e - b * b;
     s0 = den > 1e-9 ? Math.min(1, Math.max(0, (b * f - c0 * e) / den)) : 0; t0 = (b * s0 + f) / e; if (t0 < 0) { t0 = 0; s0 = Math.min(1, Math.max(0, -c0 / a)); } else if (t0 > 1) { t0 = 1; s0 = Math.min(1, Math.max(0, (b - c0) / a)); }
     return Math.hypot(...sub(add(p1, mul(d1, s0)), add(p2, mul(d2, t0)))); }
+  // PARTNER ROHOVÉHO NÁMETKU = zrkadlový námetok z DRUHEJ strany hostiteľa s podobným uhlom, najbližší.
+  // Nie „prvý do 300 mm“ – pri PN sa v jednom mieste stretajú 4 námetky (N1, N2 z oboch strán) a prvý nájdený býval z tej istej strany / iný typ
+  // → zlá striedačka aj strana (poučenie 30. 11.: dobré boli len miesta, kde sa stretajú presne dva námetky).
+  const VVP = new Map();
+  function vvPartner(c) { if (VVP.has(c.key)) return VVP.get(c.key); const hk = +c.key.split(':')[3], H = R.sol[hk], u = H && H.u ? [H.u[0], H.u[1]] : null;
+    const side = q => u ? Math.sign(u[0] * q.X[1] - u[1] * q.X[0]) : 0, cosU = q => u ? Math.abs(u[0] * q.X[0] + u[1] * q.X[1]) / (Math.hypot(u[0], u[1]) || 1) : 0;
+    let best = null; C.forEach(q => { if (q === c || q.kd !== 'vv' || +q.key.split(':')[3] !== hk) return; const dd = Math.hypot(q.at[0] - c.at[0], q.at[1] - c.at[1]); if (dd > SPP.vv.cornerDist) return;
+      if (u && side(q) === side(c)) return; const sc = dd + 800 * Math.abs(cosU(q) - cosU(c)) + (q.tm === c.tm ? 0 : 150); if (!best || sc < best.sc) best = {sc, q}; });
+    const r = best ? best.q : null; VVP.set(c.key, r); return r; }
   function vvScrew(c, q) { const Z = [0, 0, 1], lv = q.lv || 'd', z0 = lv === 't' ? (c.zT != null ? c.zT : null) : 0; if (z0 == null) return null; const hh = lv === 't' ? (c.hT || 120) : (c.hB || 120); let fz = q.fz != null ? q.fz : 0.5;
     const mi = memberAt(c.k, add(add(c.at, mul(c.X, -120)), mul(Z, z0 + hh / 2))); if (mi == null) { if (window.__vvlog) window.__vvlog.push({k: c.key, lv, nomi: 1}); return null; } const el = {t: 'm', k: c.k, mi}, F = elFrame(R, el), mesh = pickEl.find(m => m.userData.el.t === 'm' && m.userData.el.k === c.k && m.userData.el.mi === mi); if (!F || !mesh) { if (window.__vvlog) window.__vvlog.push({k: c.key, lv, nomesh: 1}); return null; }
     const s0 = dot(F.U, c.X) >= 0 ? 1 : -1;
@@ -728,7 +737,7 @@ export function spLayer3d(ctx) {
     // Pri nároží idú THT z jednej strany námetku do nárožáka (používateľ 30. 11.) – obe skrutky jedného pásu z tej istej strany, druhá sa posunie výškou.
     const hostK = +c.key.split(':')[3], sk = c.key + '|' + lv, side0 = VVS.get(sk); let best = null;
     // rohové námetky (dva námetky do jedného miesta nárožáka z oboch strán): 2 THT hore + 2 dole z jednej strany, druhý námetok to isté zrkadlovo (používateľ 30. 11.)
-    const pa = C.find(q => q !== c && q.kd === 'vv' && +q.key.split(':')[3] === hostK && Math.hypot(q.at[0] - c.at[0], q.at[1] - c.at[1]) < 300), hx = pa ? add(c.X, pa.X) : null, hOk = sg => !hx || dot(mul(F.N, sg), hx) >= 0;
+    const pa = vvPartner(c), hx = pa ? add(c.X, pa.X) : null, hOk = sg => !hx || dot(mul(F.N, sg), hx) >= 0;
     // rohové námetky NA STRIEDAČKU po výške (používateľ 30. 11.: „s jednej strany jedna, nad tým z druhej, potom zase z prvej…“): pri 2 skrutkách v páse 4 polohy 1/5…4/5 – námetok A 1. a 3., námetok B 2. a 4.
     if (pa && SPP.vv.cornerStagger) { const per = Math.abs(fz - 0.5) < 0.01 ? 1 : 2, k2 = per > 1 ? (fz < 0.5 ? 0 : 1) : 0, rk = c.key < pa.key ? 0 : 1; fz = (2 * k2 + rk + 1) / (2 * per + 1); }
     const FZ = pa && SPP.vv.cornerStagger ? [fz, fz - SPP.vv.cornerFzStep, fz + SPP.vv.cornerFzStep] : [...new Set([fz, fz - 0.1, fz + 0.1, fz - 0.2, fz + 0.2].map(v => Math.round(Math.min(0.8, Math.max(0.2, v)) * 100) / 100))];
@@ -740,9 +749,9 @@ export function spLayer3d(ctx) {
           const nx = W.nx, inHost = nx && nx.el.t === 'm' && nx.el.k === hostK, reach = W.th + (nx ? nx.gap + nx.to : 0), out = Ls - reach, emb = nx ? Math.min(nx.to, Ls - W.th - nx.gap) : 0;
           const B0 = add(P, mul(D, Ls)), clash = SEGS.some(g => g.ck !== ck && segDist(P, B0, g.A, g.B) < (g.ck.startsWith(c.key + '|') || (pa && g.ck.startsWith(pa.key + '|')) ? SPP.vv.minGapD * d : (d + g.d) / 2 + 3));      // skrutky toho istého spoja / rohovej dvojice od seba aspoň 5d (nie dve tesne vedľa seba)
           const sc = (out > -SPP.vv.tipCover ? 1000 + (out + SPP.vv.tipCover) * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 400 : 0) + (emb < SPP.vv.embMinD * d ? 600 + (SPP.vv.embMinD * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + Math.abs(off - SPP.vv.offPref) * 1.5 + Math.abs(fz2 - fz) * 300 + (side0 != null && side0 !== sg ? 350 : 0) + (hOk(sg) ? 0 : 450);
-          if (!best || sc < best.sc) best = {sc, P, D, sg, out, off, fz2, ang, emb, nx: !!nx, clash, inHost}; } }); }); });
+          if (!best || sc < best.sc) best = {sc, P, D, sg, out, off, fz2, ang, emb, nx: !!nx, clash, inHost, side: side0 != null && side0 !== sg, hok: hOk(sg), de: Math.round(de)}; } }); }); });
     if (best && side0 == null) VVS.set(sk, best.sg);
-    if (window.__vvlog) window.__vvlog.push({k: c.key, lv, pr: q.pr, pa: !!pa, b: best && Object.assign({}, best, {P: undefined, D: undefined})});
+    if (window.__vvlog) window.__vvlog.push({k: c.key, lv, pr: q.pr, pa: pa ? pa.key : null, tm: c.tm, host: c.host, cs: Math.round(Math.acos(Math.min(1, Math.abs(dot(F.U, [c.X[0], c.X[1], 0]) / Math.hypot(F.U[0], F.U[1], 1e-9)))) * 57.3), b: best && Object.assign({}, best, {P: undefined, D: undefined})});
     const res = best ? {P: best.P, D: best.D, R: norm(cross(best.D, cross(Z, best.D)))} : null; if (res) SEGS.push({ck, A: res.P, B: add(res.P, mul(res.D, Ls)), d}); VVC.set(ck, res); return res;
     return {P, D, R: norm(cross(D, cross(Z, D))) }; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
@@ -776,7 +785,7 @@ export function spLayer3d(ctx) {
   const E = edit3d({R, G, cam, dom, ctl: ctx.ctl || {set enabled(v) {}}, pickEl, elFrame, pieceLocal, pieceGeos, snapsAlong, lib: L, need, save: () => spSave(), rebuild: () => rebuild(), changed: () => ctx.changed && ctx.changed(), hideSp, ghost, clear, elName, MAT, typeRef: s => typeRef(s)});
   if (ctx.onPost) ctx.onPost(() => E.post());
   rebuild();
-  return {vvSegs: () => SEGS, vvReset: () => { VVC.clear(); VVS.clear(); SEGS.length = 0; GCACHE.clear(); UFA.clear(); }, plateRuns: () => plateRuns(platesOf(R)), lib: () => L(), focus: (P, d) => ctx.focus && ctx.focus(P, d), openMod: M => ctx.openMod && ctx.openMod(M), closeMod: () => ctx.closeMod && ctx.closeMod(), meetOf, elName, rebuild, move, leave, click, key, explode, asType, commitType, setTool: (k, v) => { SPS.P = k === 'P' ? v : null; SPS.T = k === 'T' ? v : null; SPS.Thalf = null; SPS.sel = null; SPS.msel = []; leave(); toolView(); dom.style.cursor = v ? 'crosshair' : ''; rebuild(); }, C, byKey, R, E, previewTypes, previewGen, cDesc, genA01, platesFitAll, nailsW, dbg: {pickEl, hoverPiece, plateSnap, elFrame, ghost, cur: () => cur, hoverType, typeDp, move}, openAt, mirror, elContacts, checkList, plateCheck, dupNear, kDraw, subOf, cDesc, nodeTypes, previewType, elGroups, previewKeys, nodeDraw: () => { nodeDraw(); need(); }, looseNear: () => SPS.mod ? SPS.SP.list.filter(x => { if (!x.pr) return false; const w = pieceWorld(R, x); return w && nearMod(w.P) && Math.hypot(...sub(w.P, SPS.mod.P)) < 700; }) : [], dispose: () => { tip.remove(); E.dispose(); dom.removeEventListener('dblclick', dbl); }};
+  return {vvSegs: () => SEGS, vvReset: () => { VVC.clear(); VVS.clear(); SEGS.length = 0; GCACHE.clear(); UFA.clear(); VVP.clear(); }, plateRuns: () => plateRuns(platesOf(R)), lib: () => L(), focus: (P, d) => ctx.focus && ctx.focus(P, d), openMod: M => ctx.openMod && ctx.openMod(M), closeMod: () => ctx.closeMod && ctx.closeMod(), meetOf, elName, rebuild, move, leave, click, key, explode, asType, commitType, setTool: (k, v) => { SPS.P = k === 'P' ? v : null; SPS.T = k === 'T' ? v : null; SPS.Thalf = null; SPS.sel = null; SPS.msel = []; leave(); toolView(); dom.style.cursor = v ? 'crosshair' : ''; rebuild(); }, C, byKey, R, E, previewTypes, previewGen, cDesc, genA01, platesFitAll, nailsW, dbg: {pickEl, hoverPiece, plateSnap, elFrame, ghost, cur: () => cur, hoverType, typeDp, move}, openAt, mirror, elContacts, checkList, plateCheck, dupNear, kDraw, subOf, cDesc, nodeTypes, previewType, elGroups, previewKeys, nodeDraw: () => { nodeDraw(); need(); }, looseNear: () => SPS.mod ? SPS.SP.list.filter(x => { if (!x.pr) return false; const w = pieceWorld(R, x); return w && nearMod(w.P) && Math.hypot(...sub(w.P, SPS.mod.P)) < 700; }) : [], dispose: () => { tip.remove(); E.dispose(); dom.removeEventListener('dblclick', dbl); }};
 }
 
 // ------------------------------------------------------------------ PALETA (vpravo v 3D, len keď sú Spoje zapnuté)

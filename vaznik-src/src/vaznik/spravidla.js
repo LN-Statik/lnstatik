@@ -11,6 +11,7 @@ export const SPP = {
     embMinD: 6,                    // záber v hostiteľovi aspoň 6 × priemer
     angMin: 20, angMax: 70, angPref: 45,   // uhol v pôdoryse k osi námetku
     fzMin: 0.2, fzMax: 0.8,        // výška v páse (podiel výšky pásu), kolmo na os pásu – horný pás je šikmý (30. 11.)
+    cornerDist: 300,               // mm – dva námetky na tom istom hostiteľovi bližšie = rohová dvojica
     cornerStagger: true,           // rohové námetky: skrutky NA STRIEDAČKU po výške, A 1. a 3., B 2. a 4. (30. 11.)
     cornerFzStep: 0.04,            // tolerancia výšky pri striedačke
     skipTopIfNoChord: true,        // námetok bez samostatného horného pásu → horné THT vynechať (trčali do vzduchu – 30. 11.)
