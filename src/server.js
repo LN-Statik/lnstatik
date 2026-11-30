@@ -123,7 +123,8 @@ function tick(){if(!BOOT.on)return;const now=performance.now();let goal;
   BOOT.raf=requestAnimationFrame(tick)}
 AUTH.loadingHTML=()=>`<div class="lgn" data-notr><img class="lgl" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.svg?v=3" alt=""><p class="lgload"><i class="spin"></i>Signing in…</p><p class="lgu" id="lgu"></p>${sign()}</div>`;
 let __ui=false;['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{__ui=true},{capture:true,once:true}));
-window.LNS_UPDATING=function(){      /* nová verzia sa nikdy neobnovuje sama (dvojité načítanie) – nový service worker ju dá pri ďalšom otvorení; v appke sa len ponúkne (používateľ 30. 11.) */
+window.LNS_UPDATING=function(){try{const t=+sessionStorage.getItem('lns_updT')||0;if(BOOT.on&&Date.now()-t>30000){if(!TOK){window.__updPend=true;return true}sessionStorage.setItem('lns_updT',Date.now());sessionStorage.setItem('lns_upd','1');location.reload();return true}}catch(e){}      /* počas načítania po prihlásení: aktualizovať v rámci toho istého načítania */
+      /* nová verzia sa nikdy neobnovuje sama (dvojité načítanie) – nový service worker ju dá pri ďalšom otvorení; v appke sa len ponúkne (používateľ 30. 11.) */
   try{window.LNS_HASUPD&&LNS_HASUPD()}catch(e){}return true};
 function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs sigs">${m}<i class="sgd"></i><span><b>LNStatik</b></span></div>`}
 const EN={'Heslá sa nezhodujú':'The passwords do not match','Heslo musí mať aspoň 6 znakov a obsahovať malé písmeno, veľké písmeno a číslo':'The password needs at least 6 characters, a lowercase and an uppercase letter and a number','Nesprávne prihlasovacie údaje':'Wrong username or password','Zadaj prihlasovacie heslo':'Enter your password','Príliš veľa pokusov. Skús to o chvíľu.':'Too many attempts. Try again in a moment.'};
@@ -137,7 +138,7 @@ SRV.back=()=>{PEND=null;if(typeof render==='function')render()};
 SRV.confirm=async f=>{const b=f.querySelector('button');if(f.c.value!==PEND.p){err('Heslá sa nezhodujú');f.c.select();return}b.disabled=true;err('');bootOv(true,false,true);
   try{const r=await apiJ('/auth/login',{method:'POST',json:{login:PEND.u,pin:PEND.p,confirm:f.c.value}});BOOT.auth=true;TOK=r.token;try{sessionStorage.setItem('lns_tok',TOK);if(PEND.rm)localStorage.setItem('lns_last',PEND.u.toLowerCase());else localStorage.removeItem('lns_last')}catch(e){}PEND=null;await boot()}
   catch(e){err(e.message);const m=(document.getElementById('lge')||{}).textContent||e.message;bootFail(m,()=>{b.disabled=false})}};
-SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');bootOv(true,false,true);
+SRV.login=async f=>{const b=f.querySelector('button');b.disabled=true;err('');bootOv(true,false,true);try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})}catch(e){}
   try{const r=await apiJ('/auth/login',{method:'POST',json:f.u.value.trim()?{login:f.u.value.trim(),pin:f.l.value}:{login:f.l.value}});
     if(r.needConfirm){bootOv(false,true);PEND={u:f.u.value.trim(),p:f.l.value,rm:f.rm.checked};const box=f.closest('.lgn');const fm=box.querySelector('form');const keep=[...box.children].filter(x=>x.classList.contains('lgl')||x.classList.contains('lgs'));box.innerHTML='';keep.filter(x=>x.classList.contains('lgl')).forEach(x=>box.appendChild(x));box.insertAdjacentHTML('beforeend',firstHTML());keep.filter(x=>x.classList.contains('lgs')).forEach(x=>box.appendChild(x));setTimeout(()=>{const c=box.querySelector('[name=c]');if(c)c.focus()},50);return}BOOT.auth=true;TOK=r.token;try{sessionStorage.setItem('lns_tok',TOK);if(f.rm.checked&&f.u.value.trim())localStorage.setItem('lns_last',f.u.value.trim().toLowerCase());else localStorage.removeItem('lns_last')}catch(e){}await boot()}
   catch(e){err(e.message);const m=(document.getElementById('lge')||{}).textContent||e.message;bootFail(m,()=>{b.disabled=false;f.l.select()})}};
@@ -146,6 +147,7 @@ SRV.setPin=async f=>{const v=f.p.value;if(v!==f.p2.value){err('Heslá sa nezhodu
 AUTH.logout=async()=>{try{await api('/auth/logout',{method:'POST'})}catch(e){}logoutLocal();location.reload()};
 
 async function boot(){
+  if(window.__updPend&&TOK){try{sessionStorage.setItem('lns_tok',TOK);sessionStorage.setItem('lns_updT',Date.now());sessionStorage.setItem('lns_upd','1')}catch(e){}location.reload();return}
   try{AUTH.me=await apiJ('/me')}catch(e){if(VIEW&&e.status===404){try{sessionStorage.removeItem('lns_viewas')}catch(_){}location.reload();return}AUTH.me=null;AUTH.ready=true;bootOv(false,true);if(typeof render==='function')render();return}
   if(AUTH.me.lang&&AUTH.me.lang!==window.LANG&&window.setLang)setLang(AUTH.me.lang);
   AUTH.ready=true;AUTH.user=AUTH.me.name||AUTH.me.login;AUTH.admin=!!AUTH.me.admin;AUTH.owner=AUTH.admin;
