@@ -60,6 +60,7 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Obe skrutky jedného pásu z tej istej strany námetku.
 - Rohové námetky (dva do jedného miesta nárožáka z oboch strán): druhý námetok zrkadlovo; skrutky NA STRIEDAČKU po výške – A, nad ňou B, potom A, potom B; nikdy dve vedľa seba v rovnakej výške. (30. 11.)
 - Koniec námetku = jeden uzol pre oba pásy.
+- Keď typ na mieste nemá ŽIADNU polohu podľa pravidiel, automatika dá dlhší variant (B03 6×100 → B05 6×120), ak ten vyhovuje. Bezpečnosť má prednosť: vzdialenosť od konca (štiepanie) sa nezmenšuje, predĺži sa skrutka. Rozhodnutie platí pre celú rohovú dvojicu. (1. 12.)
 - Skrutky toho istého spoja aj rohovej dvojice od seba aspoň 5·d – nikdy dve tesne vedľa seba. (30. 11.)
 
 ## 5. Krokvová spojka (E01/E02)
@@ -104,5 +105,10 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Návrh zmeny (iná skrutka, iný detail) dávať až po preverení VŠETKÝCH polôh podľa pravidiel a s dôkazom (čísla + obrázok). 30. 11. som navrhol THT 6×120 podľa obrázka, kde jedna skrutka išla 22 mm vzduchom – kontrola vzduchovej medzery vtedy neexistovala (woodAlong toleroval medzeru do 60 mm). (30. 11.)
 - Diagnostika „čo bráni“: postupne uvoľniť po jednom pravidle (test/diag_n2.mjs) a sledovať záber – ukáže, ktoré pravidlo je limitujúce. (30. 11.)
 
+- Pred záverom „nedá sa“ vždy úplné prehľadanie (spL.vvBrute, test/brute2.mjs) – obmedzené hľadanie dvakrát viedlo k zlému záveru. (1. 12.)
+- Duplicitné tabuľky sú pasca: HT0 v spgeo.js bola kópia SEED_HT bez B05 → nový typ sa správal ako „len spodný pás“. Jeden zdroj (htOf). (1. 12.)
+- Skúška typu (vvOk) nesmie zanechať skrutky v pamäti (SEGS/VVC) – inak skúšaný typ koliduje so sebou samým. (1. 12.)
+
 ## Otvorené (čaká na upresnenie)
-- N2 → PN1 / PN3 (25WW22), spodný pás: so všetkými pravidlami záber 27–33 mm (< 6d = 36), bez vzduchu a vytŕčania. Limitujúce pravidlo = min. 90 mm od zrezaného konca: pri 60–80 mm vychádza záber 40 mm. THT 6×120 to NErieši (spodný pás vv:35 aj tak 34 mm). Rozhodnúť: povoliť 70–80 mm pre túto situáciu / iný detail / prijať. (30. 11.)
+- VYRIEŠENÉ 1. 12.: N2 → PN1 / PN3 (25WW22) – úplné prehľadanie (~128 000 polôh: výška, strana, 90–220 mm, uhol 10–85°, sklon ±45°): 6×100 pri ≥ 90 mm = 0 vyhovujúcich polôh; 6×120 = 691 vyhovujúcich, aj dvojice ≥ 5d. Automatika dáva B05 (6×120), záber 37–41 mm. (Predošlý záver „6×120 nepomôže“ bol chybný – obmedzené hľadanie.)
+- PN2 → N11 (vv:32, 25WW22) spodný pás: aj s B05 záber 31 mm, hoci úplné prehľadanie našlo pre 6×100 polohu so záberom 50 mm (uhol 70°, sklon −15°) – bežné hľadanie ju nenájde. Preveriť.

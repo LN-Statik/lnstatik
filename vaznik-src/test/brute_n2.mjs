@@ -1,0 +1,2 @@
+export default async()=>{await p.evaluate(()=>document.querySelector('[data-wk="1"]').click());await W(1500);
+for(const k of ['vv:1:1:0','vv:35:1:0','vv:32:1:25'])for(const lv of ['d','t'])for(const om of [90,60]){const r=await p.evaluate((k,lv,om)=>{const L=window.__vzk.spL;const t=performance.now();const x=L.vvBrute(k,lv,[100,120,140,160],om);return x&&{ms:Math.round(performance.now()-t),...x}},k,lv,om);console.log(k,lv,'od '+om+' mm',JSON.stringify(r));}}

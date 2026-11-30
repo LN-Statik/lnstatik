@@ -89,7 +89,7 @@ const SEED_TY = [
   T('A02', 'ul', [['TYC12-1M', 1], ['PODV12', 1], ['MAT12', 1], ['HMOZ12', 1]], 'závitová tyč + rozperná kotva'),
   T('A03', 'ul', [['TYC12-1M', 1], ['PODV12', 1], ['MAT12', 1], ['CHEM', 1]], 'závitová tyč + chemická kotva'),
   T('B01', '*', [['THT6-100', 2]], '2× THT Ø6,0-100 – horný pás'), T('B02', '*', [['THT8-120', 2]], '2× THT – spodný pás'),
-  T('B03', '*', [['THT6-100', 4]], 'THT – spodný aj horný pás (2 dole, 2 hore)'), T('B04', '*', [['THT6-120', 2]], '2× THT Ø6,0-120 – spodný pás'),
+  T('B03', '*', [['THT6-100', 4]], 'THT – spodný aj horný pás (2 dole, 2 hore)'), T('B04', '*', [['THT6-120', 2]], '2× THT Ø6,0-120 – spodný pás'), T('B05', '*', [['THT6-120', 4]], 'THT Ø6,0-120 – spodný aj horný pás (2 dole, 2 hore) – keď 6×100 nestačí'),
   T('C01', '*', [['KONVEX4-40', 16], ['PAS40', 2]], 'zavetrovací pás obojstranne'), T('C02', '*', [['KONVEX4-40', 8], ['PAS40', 1]], 'zavetrovací pás jednostranne'),
   T('D01', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky z oboch strán – horný pás'), T('D02', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky z oboch strán – spodný pás'),
   T('D03', '*', [['KONVEX4-40', 32], ['UHOL05-21', 4]], '4 uhoľníky – 2 z každej strany'), T('D04', '*', [['KONVEX4-40', 8], ['UHOL05-21', 1]], '1 uhoľník z jednej strany – horný pás'),
@@ -118,7 +118,7 @@ export const SYM_FILLS = [['line', 'obrys – horný pás'], ['full', 'plný –
 export const SYM_MARKS = [['', 'bez značky'], ['bars', 'bočné čiarky – z oboch strán'], ['dbl', 'zdvojený – dva kusy nad sebou'], ['bars dbl', 'z oboch strán + dva kusy'], ['arrow', 'šípka – smer']];
 const GSHAPE = {A: 'x', B: 'tri', C: 'bar', D: 'circx', E: 'dblrect', F: 'dia', G: 'star', H: 'pent', I: 'ring'};
 // symboly podľa pôvodného SP (výpis kovania – montáž)
-const SEED_SYM = {A01: ['x', 'line'], A02: ['x', 'line', 'bars'], A03: ['x', 'full'], B01: ['tri', 'line'], B02: ['tri', 'full'], B03: ['dia', 'half'], B04: ['tri', 'line', 'bars'],
+const SEED_SYM = {A01: ['x', 'line'], A02: ['x', 'line', 'bars'], A03: ['x', 'full'], B01: ['tri', 'line'], B02: ['tri', 'full'], B03: ['dia', 'half'], B04: ['tri', 'line', 'bars'], B05: ['dia', 'half', 'bars'],
   C01: ['bar', 'full'], C02: ['bar', 'line'], D01: ['circx', 'line'], D02: ['circx', 'full'], D03: ['circx', 'line', 'dbl'], D04: ['sq', 'line'], D05: ['sq', 'full'], D06: ['circx', 'half'],
   E01: ['dblrect', 'line'], E02: ['dblrect', 'full'], F01: ['dia', 'line', 'arrow'], F07: ['dia', 'line', 'dbl'], F08: ['dia', 'full', 'dbl'], G01: ['star', 'half'], G02: ['tri', 'full', 'bars'], G03: ['sq', 'full', 'bars']};
 // ================================================================== NOVÁ SADA SYMBOLOV (29. 11. 2026) – symbol sa ODVODÍ z detailu, aby sa dal prečítať bez legendy:
@@ -132,7 +132,7 @@ export const CATS = [['std', 'Štandardné – takmer na každej streche'], ['ca
 export const catOf = t => t.cat || (t.wd ? 'dre' : 'ABCDEFG'.includes(t.g) ? 'std' : t.g === 'H' ? 'cast' : 'spec');
 export const SYM_HT = [['d', 'spodný pás – plný'], ['h', 'horný pás – obrys'], ['hd', 'oba pásy – polovica'], ['x', 'diagonála / výplň – šikmo'], ['', 'podľa druhu miesta']];
 export const htOf = t => t ? (t.ht != null && t.ht !== '' ? t.ht : SEED_HT[t.id] || '') : '';
-const SEED_HT = {B01: 'h', B02: 'd', B03: 'hd', B04: 'd', E01: 'h', E02: 'd', G01: 'h', G02: 'h', G03: 'h', F01: 'x', F02: 'x', F03: 'x', F04: 'x', F05: 'x', F06: 'x', D01: 'h', D04: 'h', D02: 'd', D05: 'd', D06: 'd', H04: 'hd', H05: 'hd', I01: 'hd', I02: 'hd'};
+const SEED_HT = {B01: 'h', B02: 'd', B03: 'hd', B04: 'd', B05: 'hd', E01: 'h', E02: 'd', G01: 'h', G02: 'h', G03: 'h', F01: 'x', F02: 'x', F03: 'x', F04: 'x', F05: 'x', F06: 'x', D01: 'h', D04: 'h', D02: 'd', D05: 'd', D06: 'd', H04: 'hd', H05: 'hd', I01: 'hd', I02: 'hd'};
 export function symFam(ty, L) { const it = (ty.it || []).map(q => ({q, p: (L || lib()).pr[q.pr]})).filter(o => o.p), has = k => it.some(o => o.p.k === k);
   if (has('kotva') || has('tyc') || has('hmoz') || has('chem')) return 'kotva'; if (has('skr')) return 'skr'; if (has('strm') || has('patka')) return 'strm';
   if (has('uhol') || has('spojka')) return 'uhol'; if (has('pas')) return 'pas'; if (has('tht')) return 'tht'; return 'klin'; }

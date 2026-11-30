@@ -5,6 +5,7 @@
 // Typy z katalógu bez pc dostanú kusy rozložené automaticky (autoPc) – po úprave v 3D sa uložia s presnou polohou.
 import * as THREE from 'three';
 import {hwHoles} from '../krov/krovhw.js';
+import {htOf} from './spkat.js';
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -214,7 +215,7 @@ export function pcFromWorld(P, D, R, c, extra) {
 }
 
 // ------------------------------------------------------------------ automatické kusy typu z katalógu (bez presnej polohy)
-const HT0 = {B01: 'h', B02: 'd', B03: 'hd', B04: 'd', E01: 'h', E02: 'd'};
+// výška detailu (h horný / d spodný / hd oba) – jediný zdroj je SEED_HT v spkat.js (htOf); predtým tu bola zastaraná kópia bez B05 (audit 30. 11.)
 export function autoPc(ty, L, kd) {
   const it = (ty.it || []).map(q => ({q, p: L.pr[q.pr]})).filter(o => o.p), out = [];
   const rods = it.filter(o => ROD_KINDS.has(o.p.k) && !(o.p.k === 'klin' && o.q.n > 4)), uh = it.filter(o => o.p.k === 'uhol' || o.p.k === 'spojka');
@@ -226,7 +227,7 @@ export function autoPc(ty, L, kd) {
       const step = Math.max(25, (p.d || 6) * 5), cols = n > 2 ? Math.ceil(n / 2) : n, ci = n > 2 ? Math.floor(i / 2) : i, x = (ci - (cols - 1) / 2) * step, y = n > 2 ? (i % 2 ? -10 : 10) : 0;
       if (kd === 'zv') out.push({pr: q.pr, p: [x, 0, 0], rf: [0, 'w-', 0], d: [0, 1, 0], r: [0, 0, 1], acc: ac, zvb: 1});
       else if (kd === 'vv' && p.k === 'tht') {      // námetok na väzníku / nárožáku (montážny návod C01–C03): z boku námetku 60 mm od konca šikmo v pôdoryse do hostiteľa, 2 nad sebou v páse, z jednej strany
-        const lv = (ty.ht || HT0[ty.id] || 'd'), lvs = lv === 'hd' ? ['d', 't'] : lv === 'h' ? ['t'] : ['d'], per = Math.max(1, Math.round(n / lvs.length)), li = Math.floor(i / per), k2 = i % per, lvl = lvs[Math.min(li, lvs.length - 1)];
+        const lv = (htOf(ty) || 'd'), lvs = lv === 'hd' ? ['d', 't'] : lv === 'h' ? ['t'] : ['d'], per = Math.max(1, Math.round(n / lvs.length)), li = Math.floor(i / per), k2 = i % per, lvl = lvs[Math.min(li, lvs.length - 1)];
         const fr = per > 1 ? (k2 + 1) / (per + 1) : 0.5, a = 45 * Math.PI / 180;
         out.push({pr: q.pr, p: [-60, 0, 0], rf: [0, 'w+', lvl === 't' ? 't' : 0], fz: fr, d: [Math.sin(a), -Math.cos(a), 0], r: [0, 0, 1], acc: ac, lv: lvl}); }
       else if (kd === 'vv') out.push({pr: q.pr, p: [0, y, 40 + x * 0], rf: ['h+', 0, 0], d: [-1, 0, 0], r: [0, 0, 1], acc: ac});
@@ -236,7 +237,7 @@ export function autoPc(ty, L, kd) {
       else out.push({pr: q.pr, p: [x, y, 0], rf: [0, 0, 'b'], d: [0, 0, -1], r: [1, 0, 0], acc: ac}); } });
   // uhoľníky / spojky: striedavo z oboch strán; oproti sebe odsadené o 10 mm (klince 2 × 40 sa v hrúbke 45 stretnú)
   let side = 0; uh.forEach(({q, p}) => { for (let i = 0; i < q.n; i++) { const sg = (side++ % 2) ? -1 : 1, pair = Math.floor(i / 2), w = p.w || 55, x = (pair - (Math.ceil(q.n / 2) - 1) / 2) * (w + 30) + (sg < 0 ? 10 : 0), kl = nUh ? Math.round(nails / nUh / 2) : 4;
-    if (p.k === 'spojka') { const lvl = (ty.ht || HT0[ty.id] || 'd') === 'h' ? 't' : 'd';      // krokvová spojka: horný pás (E01) / spodný pás (E02), kusy zrkadlovo z oboch strán
+    if (p.k === 'spojka') { const lvl = (htOf(ty) || 'd') === 'h' ? 't' : 'd';      // krokvová spojka: horný pás (E01) / spodný pás (E02), kusy zrkadlovo z oboch strán
       if (kd === 'vv') out.push({pr: q.pr, p: [0, 0, 0], rf: [0, sg > 0 ? 'w+' : 'w-', lvl === 't' ? 't' : 0], fz: 0.5, d: [0, -sg, 0], r: [0, 0, 1], kl, fx: sg > 0 ? -1 : 1, lv: lvl});
       else out.push({pr: q.pr, p: [0, 0, 0], rf: [sg > 0 ? 'h+' : 'h-', sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg, 0], r: [0, 0, 1], kl, fx: 1}); continue; }
     if (kd === 'vv') out.push({pr: q.pr, p: [0, 0, 20], rf: [0, sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg, 0], r: [-1, 0, 0], kl});

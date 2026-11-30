@@ -14,6 +14,7 @@ Stav: `otvorené` → `overené` → `opravené` / `ponechať (dôvod)`.
 | známe | – | opravené | `vvScrew`: mŕtvy `return {P, D…}` za `return res` – odstrániť pri najbližšej úprave |
 
 ## Ďalšie nálezy
+- spgeo.js HT0 = zastaraná kópia SEED_HT (bez B05) – opravené 1. 12. (htOf).
 - esbuild: duplicitný kľúč `cDesc` v objekte (spui.js:788) – otvorené.
 
 ## Ladiace háčiky (zámerne ponechané)
