@@ -1,66 +1,159 @@
-// ================================================================== STATIKA – PREDBEŽNÉ OVERENIE (používateľ 30. 11.: „ak tam aj budú chyby nevadí, ale pre rýchle overenie“)
-// Zaťaženia podľa EN 1991 (vlastná tiaž, sneh 1991-1-3, vietor 1991-1-4), kombinácie EN 1990 (6.10, STR). Reakcie väzníkov na pomúrnici
-// zjednodušene: zaťažovacia šírka = polovica vzdialenosti k susedom, väzník = nosník na podporách (pomúrnice + zavesenie na nosnom väzníku),
-// reakcia zaveseného väzníka ide ako bremeno do nosného väzníka. Výsledok treba overiť v Pamire – program len upozorní.
+// ================================================================== STATIKA v2 – predbežné, KONTROLOVATEĽNÉ overenie (používateľ 30. 11.: „kontrolovateľnosť je priorita č. 1“)
+// Postup (každý krok sa dá pozrieť v programe a v správe):
+//  1. geometria: roviny strechy (pôdorys z Pamiru + rovina cez horné pásy), budova (rozmery, výška nad terénom)
+//  2. zaťaženia: G vlastná tiaž (v sklone), Gc podhľad (na dolnom páse), S sneh EN 1991-1-3, W vietor EN 1991-1-4 – 4 smery, oblasti F…N, cpe,10, cpi
+//  3. zaťažovacie šírky: polovica vzdialenosti k susedným rovnobežným väzníkom; na okraji vzdialenosť k okraju strechy
+//  4. prútový model každého väzníka: osi prútov z Pamiru, pásy rámové (spojité), výplň kĺbová; podpery: prvá pomúrnica kĺb, ostatné posuvné;
+//     zavesenie na nosnom väzníku = zvislá podpera, jej reakcia ide do nosného väzníka ako bremeno
+//  5. reakcie po zaťažovacích stavoch → kombinácie EN 1990 (6.10, STR) → zdvih a tlak na každej podpere, porovnanie s únosnosťou spoja
 import {contacts} from './spoje.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
 
-export const ST_DEF = {g: null, gc: 0, sk: 1.0, vb: 26, tc: 'II', cpi: 0.2};      // g = vlastná tiaž strechy v sklone (null = podľa krytiny), gc = podhľad na dolnom páse
+export const ST_DEF = {g: null, gc: 0, sk: 1.0, vb: 26, tc: 'II', E: 11000};
 export const TERR = {'0': [0.003, 1], 'I': [0.01, 1], 'II': [0.05, 2], 'III': [0.3, 5], 'IV': [1.0, 10]};
-const lerp = (T, a) => { const k = Object.keys(T).map(Number).sort((x, y) => x - y); if (a <= k[0]) return T[k[0]]; for (let i = 1; i < k.length; i++) if (a <= k[i]) { const t = (a - k[i - 1]) / (k[i] - k[i - 1]); return T[k[i - 1]].map((v, j) => v + (T[k[i]][j] - v) * t); } return T[k[k.length - 1]]; };
-// EN 1991-1-4 tab. 7.4a (sedlová strecha) cpe,10: θ = 0° [F, G, H] sanie / tlak, θ = 90° [F, G, H, I]
-const CP0 = {5: [-1.7, -1.2, -0.6], 15: [-0.9, -0.8, -0.3], 30: [-0.5, -0.5, -0.2], 45: [0, 0, 0], 60: [0, 0, 0]};
-const CP0P = {5: [0, 0, 0], 15: [0.2, 0.2, 0.2], 30: [0.7, 0.7, 0.4], 45: [0.7, 0.7, 0.6], 60: [0.7, 0.7, 0.7]};
-const CP90 = {5: [-1.6, -1.3, -0.7, -0.6], 15: [-1.3, -1.3, -0.6, -0.5], 30: [-1.1, -1.4, -0.8, -0.5], 45: [-1.1, -1.4, -0.9, -0.5], 60: [-1.1, -1.2, -0.8, -0.5]};
+export const WDIRS = [['+x', 'vietor v smere +x', [1, 0]], ['−x', 'vietor v smere −x', [-1, 0]], ['+y', 'vietor v smere +y', [0, 1]], ['−y', 'vietor v smere −y', [0, -1]]];
+// EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10: [sanie, tlak] podľa sklonu – HODNOTY TREBA OVERIŤ V NORME (dajú sa prepísať v programe)
+export const CPE_T = {
+  F: {5: [-1.7, 0], 15: [-0.9, 0.2], 30: [-0.5, 0.5], 45: [0, 0.7], 60: [0, 0.7]}, G: {5: [-1.2, 0], 15: [-0.8, 0.2], 30: [-0.5, 0.7], 45: [0, 0.7], 60: [0, 0.7]},
+  H: {5: [-0.6, 0], 15: [-0.3, 0.2], 30: [-0.2, 0.4], 45: [0, 0.6], 60: [0, 0.7]}, I: {5: [-0.3, 0], 15: [-0.5, 0], 30: [-0.4, 0], 45: [-0.3, 0], 60: [-0.3, 0]},
+  J: {5: [-0.6, 0], 15: [-1.0, 0], 30: [-0.7, 0], 45: [-0.6, 0], 60: [-0.6, 0]}, L: {5: [-1.2, 0], 15: [-1.4, 0], 30: [-1.4, 0], 45: [-1.3, 0], 60: [-1.2, 0]},
+  M: {5: [-0.6, 0], 15: [-0.6, 0], 30: [-0.8, 0], 45: [-0.8, 0], 60: [-0.4, 0]}, N: {5: [-0.4, 0], 15: [-0.3, 0], 30: [-0.2, 0], 45: [-0.2, 0], 60: [-0.2, 0]}};
+export const ZONE_TXT = {F: 'návetrná – rohy pri odkvape', G: 'návetrná – pás pri odkvape', H: 'návetrná – stred', I: 'záveterná', J: 'záveterná – pás pri hrebeni',
+  L: 'bočná – pás pri návetrnom okraji', M: 'bočná – stred', N: 'bočná – záveterná časť'};
+export const ZONE_COL = {F: '#B42318', G: '#E0532C', H: '#F29A5C', I: '#5B8DEF', J: '#3B5FC0', L: '#C2410C', M: '#F2B66D', N: '#8FB3F5'};
+const lerpT = (T, a) => { const k = Object.keys(T).map(Number).sort((x, y) => x - y); if (a <= k[0]) return T[k[0]].slice(); for (let i = 1; i < k.length; i++) if (a <= k[i]) { const t = (a - k[i - 1]) / (k[i] - k[i - 1]); return T[k[i - 1]].map((v, j) => v + (T[k[i]][j] - v) * t); } return T[k[k.length - 1]].slice(); };
+export function windQp(vb, z, tc) { const [z0, zmin] = TERR[tc] || TERR.II, ze = Math.max(z, zmin), kr = 0.19 * Math.pow(z0 / 0.05, 0.07), cr = kr * Math.log(ze / z0), Iv = 1 / Math.log(ze / z0), vm = cr * vb, qb = 0.5 * 1.25 * vb * vb / 1000;
+  return {z0, zmin, ze, qb, kr, cr, Iv, vm, qp: (1 + 7 * Iv) * 0.5 * 1.25 * vm * vm / 1000, ce: (1 + 7 * Iv) * cr * cr}; }
+export const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const f2s = v => (Math.round(v * 100) / 100).toLocaleString('sk-SK');
+const det3 = M => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
 
-export function windQp(vb, z, tc) { const [z0, zmin] = TERR[tc] || TERR.II, ze = Math.max(z, zmin), kr = 0.19 * Math.pow(z0 / 0.05, 0.07), cr = kr * Math.log(ze / z0), Iv = 1 / Math.log(ze / z0), vm = cr * vb;
-  return {qb: 0.5 * 1.25 * vb * vb / 1000, qp: (1 + 7 * Iv) * 0.5 * 1.25 * vm * vm / 1000, kr, cr, Iv, ce: (1 + 7 * Iv) * cr * cr}; }
-
-const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-const wOf = (S, v) => toWorld(S, v);
-
-export function statCompute(R, P0, kryt) {
-  const P = Object.assign({}, ST_DEF, P0 || {}), g0 = P.g != null ? P.g : kryt === 't' ? 0.85 : 0.45;
-  // roviny strechy: pôdorys z Pamiru, rovina preložená hornými pásmi väzníkov
-  const seg = []; R.sol.forEach(S => (S.members || []).forEach(m => { if (!/Horný/.test(m.kind) || !m.axis) return; const a = wOf(S, [m.axis[0], m.axis[1], 0]), b = wOf(S, [m.axis[2], m.axis[3], 0]); seg.push(a, b, a.map((v, i) => (v + b[i]) / 2)); }));
+// ---------------------------------------------------------------- 1. geometria
+function geometry(R) {
+  const seg = []; R.sol.forEach(S => (S.members || []).forEach(m => { if (!/Horný/.test(m.kind) || !m.axis) return; const a = toWorld(S, [m.axis[0], m.axis[1], 0]), b = toWorld(S, [m.axis[2], m.axis[3], 0]); for (let t = 0; t <= 1; t += 0.25) seg.push([0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t)); }));
   const zTop = Math.max(...seg.map(p => p[2]), 0);
-  const faces = ((R.pmr.layout && R.pmr.layout.rfaces) || []).map(F => { const pts = seg.filter(p => inP(F, p[0], p[1]) || F.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 200));
-      let a = 0, b = 0, c = zTop; if (pts.length >= 3) { let sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0, n = pts.length; pts.forEach(([x, y, z]) => { sx += x; sy += y; sz += z; sxx += x * x; syy += y * y; sxy += x * y; sxz += x * z; syz += y * z; });
-        const A = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]], B = [sxz, syz, sz], det = M => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]), D = det(A);
-        if (Math.abs(D) > 1e-6) { const rep = (i) => A.map((r, k) => r.map((v, j) => j === i ? B[k] : v)); a = det(rep(0)) / D; b = det(rep(1)) / D; c = det(rep(2)) / D; } }
-      const alpha = Math.atan(Math.hypot(a, b)) * 180 / Math.PI, area = Math.abs(F.reduce((s, p, k) => { const q = F[(k + 1) % F.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e6;
-      return {plan: F, z: (x, y) => a * x + b * y + c, alpha, area}; });
-  const faceAt = (x, y) => faces.find(f => inP(f.plan, x, y)) || faces.reduce((best, f) => { const cx = f.plan.reduce((s, p) => s + p[0], 0) / f.plan.length, cy = f.plan.reduce((s, p) => s + p[1], 0) / f.plan.length, d = Math.hypot(cx - x, cy - y); return !best || d < best.d ? {f, d} : best; }, null)?.f;
-  // budova: rozmery z múrov, výška nad terénom
+  const faces = ((R.pmr.layout && R.pmr.layout.rfaces) || []).map((F, fi) => { const pts = seg.filter(p => inP(F, p[0], p[1])); let a = 0, b = 0, c = zTop; const n = pts.length;
+    if (n >= 3) { let sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0; pts.forEach(([x, y, z]) => { sx += x; sy += y; sz += z; sxx += x * x; syy += y * y; sxy += x * y; sxz += x * z; syz += y * z; });
+      const A = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]], B = [sxz, syz, sz], D = det3(A); if (Math.abs(D) > 1e-9) { const rep = i => A.map((r, k) => r.map((v, j) => j === i ? B[k] : v)); a = det3(rep(0)) / D; b = det3(rep(1)) / D; c = det3(rep(2)) / D; } }
+    const gl = Math.hypot(a, b), alpha = Math.atan(gl) * 180 / Math.PI, down = gl > 1e-6 ? [-a / gl, -b / gl] : [0, 0], z = (x, y) => a * x + b * y + c, zs = F.map(p => z(p[0], p[1]));
+    return {fi, plan: F, a, b, c, z, alpha, down, zEave: Math.min(...zs), zRidge: Math.max(...zs), area: Math.abs(F.reduce((s, p, k) => { const q = F[(k + 1) % F.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e6, npts: n}; });
   const WS = (R.pmr.layout.walls || []).filter(w => w.poly), xs = WS.flatMap(w => w.poly.map(p => p[0])), ys = WS.flatMap(w => w.poly.map(p => p[1])), zb = Math.min(...WS.map(w => w.zb != null ? w.zb : -3000), -3000);
-  const bx = [Math.min(...xs), Math.max(...xs)], by = [Math.min(...ys), Math.max(...ys)], h = (zTop - zb) / 1000, Bx = (bx[1] - bx[0]) / 1000, By = (by[1] - by[0]) / 1000;
-  const W = windQp(P.vb, h, P.tc), e = Math.min(Math.min(Bx, By), 2 * h) * 1000;      // e pre okrajové pásy (mm)
-  const qOf = (x, y) => { const f = faceAt(x, y), al = f ? f.alpha : 25, ca = Math.cos(al * Math.PI / 180), edge = Math.min(x - bx[0], bx[1] - x, y - by[0], by[1] - y) < e / 10;
-    const c0 = lerp(CP0, al), c90 = lerp(CP90, al), cpU = edge ? Math.min(c0[0], c0[1], c90[0], c90[1]) : Math.min(c0[2], c90[2], c90[3]), cpP = lerp(CP0P, al)[2];
-    const mu = al <= 30 ? 0.8 : al < 60 ? 0.8 * (60 - al) / 30 : 0;
-    return {al, edge, g: g0 / ca, s: mu * P.sk, mu, wU: W.qp * (cpU - P.cpi), wP: W.qp * (cpP + 0.3), cpU, cpP}; };      // všetko na m² pôdorysu; wU < 0 = sanie (hore), cpi +0,2 pri saní, −0,3 pri tlaku
-  // väzníky: poloha v pôdoryse, dĺžka, zaťažovacia šírka
-  const C = contacts(R), T = R.sol.map((S, k) => { if (S.lie || Math.hypot(S.u[0], S.u[1]) < 0.5) return null; const pts = []; (S.members || []).forEach(m => m.V.forEach(v => pts.push(wOf(S, v))));
-    if (!pts.length) return null; const su = pts.map(p => (p[0] - S.P0[0]) * S.u[0] + (p[1] - S.P0[1]) * S.u[1]); return {k, S, u0: Math.min(...su), u1: Math.max(...su)}; }).filter(Boolean);
-  T.forEach(t => { const n = [-t.S.u[1], t.S.u[0]], mid = (t.u0 + t.u1) / 2, M = [t.S.P0[0] + t.S.u[0] * mid, t.S.P0[1] + t.S.u[1] * mid]; let lo = 1e9, hi = 1e9;
-    T.forEach(o => { if (o === t || Math.abs(o.S.u[0] * t.S.u[0] + o.S.u[1] * t.S.u[1]) < 0.95) return; const d = (o.S.P0[0] - M[0]) * n[0] + (o.S.P0[1] - M[1]) * n[1]; const om = (o.u0 + o.u1) / 2, Mo = [o.S.P0[0] + o.S.u[0] * om, o.S.P0[1] + o.S.u[1] * om];
-      if (Math.abs((Mo[0] - M[0]) * t.S.u[0] + (Mo[1] - M[1]) * t.S.u[1]) > (t.u1 - t.u0) / 2 + 1500) return; if (d > 30) hi = Math.min(hi, d); else if (d < -30) lo = Math.min(lo, -d); });
-    if (lo > 2500) lo = Math.min(hi, 1250); if (hi > 2500) hi = Math.min(lo, 1250); t.bt = Math.max(150, (lo + hi) / 2); t.M = M; t.q = qOf(M[0], M[1]); t.pl = []; });
-  const byK = Object.fromEntries(T.map(t => [t.k, t])), sup = [], CASES = ['g', 's', 'wU', 'wP'];
-  // podpery väzníka; podpery bližšie ako 400 mm (dve pomúrnice, roh) = jedna podpera, reakcia sa rozdelí rovným dielom
-  const supOf = t => { const L = C.filter(c => (c.kd === 'ul' || c.kd === 'vv') && c.k === t.k).map(c => ({c, s: (c.at[0] - t.S.P0[0]) * t.S.u[0] + (c.at[1] - t.S.P0[1]) * t.S.u[1]})).sort((a, b) => a.s - b.s), G = [];
-    L.forEach(x => { const g = G[G.length - 1]; if (g && x.s - g.s1 < 400) { g.m.push(x); g.s1 = x.s; g.s = g.m.reduce((a, y) => a + y.s, 0) / g.m.length; } else G.push({m: [x], s: x.s, s1: x.s, c: x.c}); }); return G; };
-  // poradie: najprv zavesené (majú vv), potom nosné – reakcie zavesených sa pridajú nosným ako bremená
-  const order = T.slice().sort((a, b) => (supOf(b).some(x => x.c.kd === 'vv') ? 1 : 0) - (supOf(a).some(x => x.c.kd === 'vv') ? 1 : 0));
-  order.forEach(t => { const Sp = supOf(t); if (!Sp.length) return; const L = (t.u1 - t.u0) / 1000, bt = t.bt / 1000, res = Sp.map(() => ({}));
-    CASES.forEach(cs => { const qv = t.q[cs] * bt, Wt = qv * L, uc = (t.u0 + t.u1) / 2, loads = [{F: Wt, u: uc, dist: true}].concat(t.pl.map(p => ({F: p[cs] || 0, u: p.u})));
-      const add = (i, F) => { res[i][cs] = (res[i][cs] || 0) + F; };
-      if (Sp.length === 1) loads.forEach(l => add(0, l.F)); else if (Sp.length === 2) { const s1 = Sp[0].s, s2 = Sp[1].s, d = Math.max(1, s2 - s1); loads.forEach(l => { const r2 = l.F * (l.u - s1) / d; add(1, r2); add(0, l.F - r2); }); }
-      else { const mids = Sp.slice(1).map((x, i) => (Sp[i].s + x.s) / 2); loads.forEach(l => { if (!l.dist) { let i = mids.findIndex(m => l.u < m); add(i < 0 ? Sp.length - 1 : i, l.F); return; }
-          const bnd = [t.u0].concat(mids, [t.u1]); Sp.forEach((_, i) => add(i, qv * Math.max(0, (Math.min(bnd[i + 1], t.u1) - Math.max(bnd[i], t.u0)) / 1000))); }); } });
-    Sp.forEach((g, i) => g.m.forEach(x => { const r = Object.fromEntries(Object.entries(res[i]).map(([k, v]) => [k, v / g.m.length])); if (x.c.kd === 'vv') { const host = byK[+x.c.key.split(':')[3]]; if (host) host.pl.push(Object.assign({u: (x.c.at[0] - host.S.P0[0]) * host.S.u[0] + (x.c.at[1] - host.S.P0[1]) * host.S.u[1]}, r)); return; }
-      const G = r.g || 0, S = r.s || 0, WU = r.wU || 0, WP = r.wP || 0, gc = P.gc * bt * L / Sp.length / g.m.length;
-      const co1 = 1.0 * (G + gc) + 1.5 * WU, co2 = 1.35 * (G + gc) + 1.5 * S + 1.5 * 0.6 * WP, co3 = 1.35 * (G + gc) + 1.5 * WP + 1.5 * 0.5 * S;
-      sup.push({c: x.c, tm: t.S.tm, G: G + gc, S, WU, WP, co1, co2: Math.max(co2, co3), up: Math.max(0, -co1), edge: t.q.edge, bt, L}); })); });
-  return {P, g0, faces, sup, W, h, e, B: [Bx, By], zTop, bx, by, qOf};
+  return {seg, zTop, faces, zb, bx: [Math.min(...xs), Math.max(...xs)], by: [Math.min(...ys), Math.max(...ys)], h: (zTop - zb) / 1000};
 }
+export const faceAt = (Gm, x, y) => Gm.faces.find(f => inP(f.plan, x, y)) || null;
+
+// ---------------------------------------------------------------- 2. vietor – oblasti pre smer (zjednodušené rozdelenie podľa obr. 7.9 – over)
+export function windZones(Gm, d, P) {
+  const w = WDIRS[d][2], Bc = (Math.abs(w[0]) > 0.5 ? Gm.by[1] - Gm.by[0] : Gm.bx[1] - Gm.bx[0]) / 1000, e = Math.min(Bc, 2 * Gm.h) * 1000, over = (P && P.cpe) || {};
+  const role = f => { const c = -(f.down[0] * w[0] + f.down[1] * w[1]); return f.alpha < 3 ? 'flat' : c > 0.5 ? 'win' : c < -0.5 ? 'lee' : 'side'; };
+  const zoneAt = (f, x, y) => { const r = role(f), tan = Math.tan(f.alpha * Math.PI / 180) || 1e-6, sE = (f.z(x, y) - f.zEave) / tan, sR = (f.zRidge - f.z(x, y)) / tan;
+    if (r === 'win') { if (sE < e / 10) { const tv = [-f.down[1], f.down[0]], ts = f.plan.map(p => p[0] * tv[0] + p[1] * tv[1]), t = x * tv[0] + y * tv[1]; return t - Math.min(...ts) < e / 4 || Math.max(...ts) - t < e / 4 ? 'F' : 'G'; } return 'H'; }
+    if (r === 'lee') return sR < e / 10 ? 'J' : 'I';
+    if (r === 'side') { const ss = f.plan.map(p => p[0] * w[0] + p[1] * w[1]), s = x * w[0] + y * w[1] - Math.min(...ss); return s < e / 10 ? 'L' : s < e / 2 ? 'M' : 'N'; }
+    return 'H'; };
+  const cpeOf = (zn, al) => { const o = over[zn]; return o && o.length === 2 && o.every(v => isFinite(v)) ? {v: o.slice(), own: true} : {v: lerpT(CPE_T[zn], al), own: false}; };
+  const at = (x, y) => { const f = faceAt(Gm, x, y); if (!f) return null; const zn = zoneAt(f, x, y), c = cpeOf(zn, f.alpha); return {f, zn, cpeS: c.v[0], cpeP: c.v[1], own: c.own}; };
+  return {d, w, e, Bc, role, zoneAt, at, cpeOf};
+}
+
+// ---------------------------------------------------------------- 4. prútový model (2D rám, priamy deformačný spôsob)
+function solveLin(K, F) { const n = F.length, A = K.map((r, i) => r.concat([F[i]])); for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; if (Math.abs(A[p][c]) < 1e-12) continue; [A[c], A[p]] = [A[p], A[c]];
+    for (let r = 0; r < n; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; if (!f) continue; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; } } return A.map((r, i) => Math.abs(r[i]) < 1e-12 ? 0 : r[n] / r[i]); }
+function trussModel(S, sups, E) {
+  const nodes = [], tol = 25, nodeOf = (x, y) => { let i = nodes.findIndex(n => Math.hypot(n[0] - x, n[1] - y) < tol); if (i < 0) { nodes.push([x, y]); i = nodes.length - 1; } return i; };
+  const M = (S.members || []).filter(m => m.axis && Math.hypot(m.axis[2] - m.axis[0], m.axis[3] - m.axis[1]) > 30).map(m => ({m, a: [m.axis[0], m.axis[1]], b: [m.axis[2], m.axis[3]], chord: /pás/.test(m.kind), top: /Horný/.test(m.kind)}));
+  // konce prútov výplne a pätky pásov leží v Pamire na hrane pásu, nie na jeho osi → prichytiť na najbližšiu os pásu (do 0,75·h + 40 mm), aby bol model spojitý
+  const CH = M.filter(q => q.chord), snap = (q, p) => { let best = null; CH.forEach(c => { if (c === q) return; const [x1, y1] = c.a, [x2, y2] = c.b, L2 = (x2 - x1) ** 2 + (y2 - y1) ** 2 || 1, t = ((p[0] - x1) * (x2 - x1) + (p[1] - y1) * (y2 - y1)) / L2; if (t < -0.03 || t > 1.03) return;
+      const tt = Math.max(0, Math.min(1, t)), px = x1 + (x2 - x1) * tt, py = y1 + (y2 - y1) * tt, dd = Math.hypot(px - p[0], py - p[1]), lim = 0.75 * ((c.m.mxq && c.m.mxq.h) || c.m.depth || 120) + 40; if (dd < lim && (!best || dd < best.d)) best = {p: [px, py], d: dd}; });
+    return best ? best.p : p; };
+  M.forEach(q => { if (!q.chord) { q.a = snap(q, q.a); q.b = snap(q, q.b); } });
+  // konce pásov (pätka, hrebeň, styk pásov): predĺžiť / skrátiť po vlastnej osi do priesečníka s osou susedného pásu (os pásu sa nemení)
+  const xsec = (q, p) => { let best = null; const d1 = [q.b[0] - q.a[0], q.b[1] - q.a[1]]; CH.forEach(c => { if (c === q || c === q.self) return; const d2 = [c.b[0] - c.a[0], c.b[1] - c.a[1]], den = d1[0] * d2[1] - d1[1] * d2[0]; if (Math.abs(den) < 1e-6 * Math.hypot(...d1) * Math.hypot(...d2)) return;
+      const w = [c.a[0] - q.a[0], c.a[1] - q.a[1]], t = (w[0] * d2[1] - w[1] * d2[0]) / den, u = (w[0] * d1[1] - w[1] * d1[0]) / den; if (u < -0.05 || u > 1.05) return; const P = [q.a[0] + d1[0] * t, q.a[1] + d1[1] * t], dd = Math.hypot(P[0] - p[0], P[1] - p[1]); if (dd < 200 && (!best || dd < best.d)) best = {p: P, d: dd}; });
+    return best ? best.p : p; };
+  M.forEach(q => { if (q.chord) { const a0 = q.a.slice(), b0 = q.b.slice(), na = xsec({a: a0, b: b0}, a0), nb = xsec({a: a0, b: b0}, b0); q.a = na; q.b = nb; } });
+  M.forEach(q => { q.na = nodeOf(...q.a); q.nb = nodeOf(...q.b); });
+  const bot = M.filter(q => /Doln/.test(q.m.kind));
+  const onAxis = (x, y) => { let best = null; M.forEach(q => { const [x1, y1] = q.a, [x2, y2] = q.b, L2 = (x2 - x1) ** 2 + (y2 - y1) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / L2)), px = x1 + (x2 - x1) * t, py = y1 + (y2 - y1) * t, dd = Math.hypot(px - x, py - y); if (!best || dd < best.d) best = {x: px, y: py, d: dd}; }); return best; };
+  sups.forEach(s => { if (s.y != null) { const b = onAxis(s.x, s.y); if (b) { s.node = nodeOf(b.x, b.y); return; } } let best = null; bot.forEach(q => { const [x1, y1] = q.a, [x2, y2] = q.b, t = (s.x - x1) / ((x2 - x1) || 1e-9); if (t < -0.02 || t > 1.02) return; const y = y1 + (y2 - y1) * Math.max(0, Math.min(1, t)), dd = Math.abs(t - 0.5); if (!best || dd < best.d) best = {y, d: dd}; }); s.node = nodeOf(s.x, best ? best.y : Math.min(...nodes.map(n => n[1]))); });
+  const els = []; M.forEach(q => { const A = nodes[q.na], B = nodes[q.nb], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
+    const mid = nodes.map((n, i) => ({i, t: ((n[0] - A[0]) * u[0] + (n[1] - A[1]) * u[1]), d: Math.abs((n[0] - A[0]) * u[1] - (n[1] - A[1]) * u[0])})).filter(o => o.i !== q.na && o.i !== q.nb && o.d < 2 && o.t > 5 && o.t < L - 5).sort((p, r) => p.t - r.t);
+    const chain = [q.na].concat(mid.map(o => o.i), [q.nb]); for (let k = 0; k + 1 < chain.length; k++) els.push({i: chain[k], j: chain[k + 1], m: q.m, chord: q.chord, top: q.top}); });
+  els.forEach(e => { const x = e.m.mxq || {}, b = (x.b || 45) * (x.ply || 1), h = x.h || e.m.depth || 120, A = nodes[e.i], B = nodes[e.j]; e.b = b; e.h = h; e.A = b * h; e.I = b * h * h * h / 12; e.L = Math.hypot(B[0] - A[0], B[1] - A[1]); e.c = (B[0] - A[0]) / e.L; e.s = (B[1] - A[1]) / e.L; e.pin = !e.chord; });
+  return {nodes, els, sups, E};
+}
+function kGlob(e, E) { const {L, A, I, c, s} = e, EA = E * A / L; let k;
+  if (e.pin) k = [[EA, 0, 0, -EA, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [-EA, 0, 0, EA, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
+  else { const a = 12 * E * I / L ** 3, b = 6 * E * I / L ** 2, d = 4 * E * I / L, f = 2 * E * I / L; k = [[EA, 0, 0, -EA, 0, 0], [0, a, b, 0, -a, b], [0, b, d, 0, -b, f], [-EA, 0, 0, EA, 0, 0], [0, -a, -b, 0, a, -b], [0, b, f, 0, -b, d]]; }
+  const T = [[c, s, 0, 0, 0, 0], [-s, c, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0], [0, 0, 0, c, s, 0], [0, 0, 0, -s, c, 0], [0, 0, 0, 0, 0, 1]];
+  const KT = k.map(r => [0, 1, 2, 3, 4, 5].map(j => r.reduce((a2, v, m) => a2 + v * T[m][j], 0))); return {kl: k, T, kg: [0, 1, 2, 3, 4, 5].map(i => [0, 1, 2, 3, 4, 5].map(j => T.reduce((a2, row, m) => a2 + row[i] * KT[m][j], 0)))}; }
+// loads[case] = {el: [{e, qx, qy}] (kN/m globálne, na dĺžku prúta), node: [{n, Fx, Fy}] (kN)}; jednotky: mm, kN → E v kN/mm², M v kNm
+function solveTruss(TM, loads) {
+  const {nodes, els, sups, E} = TM, N = nodes.length, nd = 3 * N, K = Array.from({length: nd}, () => new Array(nd).fill(0)), Ek = E / 1000;
+  els.forEach(e => { e.K = kGlob(e, Ek); const id = [3 * e.i, 3 * e.i + 1, 3 * e.i + 2, 3 * e.j, 3 * e.j + 1, 3 * e.j + 2]; for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) K[id[a]][id[b]] += e.K.kg[a][b]; });
+  for (let i = 0; i < N; i++) K[3 * i + 2][3 * i + 2] += 1e-3;
+  const fix = new Set(); sups.forEach(s => { fix.add(3 * s.node + 1); if (s.pinX) fix.add(3 * s.node); });
+  const free = [...Array(nd).keys()].filter(i => !fix.has(i)), out = {};
+  Object.entries(loads).forEach(([cs, Ld]) => { const F = new Array(nd).fill(0), FE = new Map();
+    (Ld.el || []).forEach(({e, qx, qy}) => { const L = e.L, ql = (qx * e.c + qy * e.s) / 1000, qt = (-qx * e.s + qy * e.c) / 1000;      // kN/mm
+      const fl = [ql * L / 2, qt * L / 2, qt * L * L / 12, ql * L / 2, qt * L / 2, -qt * L * L / 12], fe = FE.get(e) || [0, 0, 0, 0, 0, 0]; fl.forEach((v, k) => { fe[k] += e.pin && (k === 2 || k === 5) ? 0 : v; }); FE.set(e, fe); });
+    FE.forEach((fe, e) => { const g = [0, 1, 2, 3, 4, 5].map(i => e.K.T.reduce((a2, row, m) => a2 + row[i] * fe[m], 0)), id = [3 * e.i, 3 * e.i + 1, 3 * e.i + 2, 3 * e.j, 3 * e.j + 1, 3 * e.j + 2]; id.forEach((dd, k) => { F[dd] += g[k]; }); });
+    (Ld.node || []).forEach(({n, Fx, Fy}) => { F[3 * n] += Fx || 0; F[3 * n + 1] += Fy || 0; });
+    const uf = solveLin(free.map(i => free.map(j => K[i][j])), free.map(i => F[i])), U = new Array(nd).fill(0); free.forEach((dd, k) => { U[dd] = uf[k]; });
+    const RR = d0 => K[d0].reduce((a2, v, j) => a2 + v * U[j], 0) - F[d0], reac = sups.map(s => ({Rx: s.pinX ? RR(3 * s.node) : 0, Ry: RR(3 * s.node + 1)}));
+    const ef = els.map(e => { const id = [3 * e.i, 3 * e.i + 1, 3 * e.i + 2, 3 * e.j, 3 * e.j + 1, 3 * e.j + 2], ul = e.K.T.map(row => row.reduce((a2, v, m) => a2 + v * U[id[m]], 0)), fe = FE.get(e) || [0, 0, 0, 0, 0, 0];
+      const f = e.K.kl.map((row, i) => row.reduce((a2, v, m) => a2 + v * ul[m], 0) - fe[i]); return {N: -f[0], V: f[1], Mi: f[2] / 1000, Mj: -f[5] / 1000}; });
+    const dmax = Math.max(...nodes.map((_, i) => Math.abs(U[3 * i + 1])));
+    out[cs] = {U, reac, ef, dmax}; });
+  return out;
+}
+
+// ---------------------------------------------------------------- celý výpočet
+export const CO_TXT = {up: 'zdvih 1,0·(G+Gc) + 1,5·W sanie', dn: 'tlak 1,35·(G+Gc) + 1,5·S + 0,9·W tlak (resp. 1,5·W + 0,75·S)'};
+export const __tm = (S, sups) => trussModel(S, sups, 11000);
+export function statCompute(R, P0, kryt) {
+  const P = Object.assign({}, ST_DEF, P0 || {}), g0 = P.g != null ? P.g : kryt === 't' ? 0.85 : 0.45, Gm = geometry(R), W = windQp(P.vb, Gm.h, P.tc), Z = WDIRS.map((_, d) => windZones(Gm, d, P));
+  const C = contacts(R), T = R.sol.map((S, k) => { if (S.lie || Math.hypot(S.u[0], S.u[1]) < 0.5 || !(S.members || []).length) return null; const pts = []; S.members.forEach(m => m.V.forEach(v => pts.push(toWorld(S, v))));
+    const su = pts.map(p => (p[0] - S.P0[0]) * S.u[0] + (p[1] - S.P0[1]) * S.u[1]); return {k, S, tm: S.tm, u0: Math.min(...su), u1: Math.max(...su)}; }).filter(Boolean);
+  T.forEach(t => { const n = [-t.S.u[1], t.S.u[0]], mid = (t.u0 + t.u1) / 2; t.n = n; t.M = [t.S.P0[0] + t.S.u[0] * mid, t.S.P0[1] + t.S.u[1] * mid]; });
+  const supOf = t => { const L = C.filter(c => (c.kd === 'ul' || c.kd === 'vv') && c.k === t.k).map(c => { const r = [c.at[0] - t.S.P0[0], c.at[1] - t.S.P0[1]], s = r[0] * t.S.u[0] + r[1] * t.S.u[1]; return {c, s, x: s / (t.S.c || 1)}; }).sort((a, b) => a.s - b.s), G = [];
+    L.forEach(x => { const g = G[G.length - 1]; if (g && x.s - g.s1 < 400) { g.m.push(x); g.s1 = x.s; } else G.push({m: [x], s: x.s, s1: x.s, x: x.x, kd: x.c.kd}); }); G.forEach(g => { g.x = g.m.reduce((a, y) => a + y.x, 0) / g.m.length; if (g.m.some(y => y.c.kd === 'ul')) g.kd = 'ul'; else g.y = g.m[0].c.at[2] - (t.S.z || 0); }); return G; };
+  const CASES = ['G', 'Gc', 'S'].concat(WDIRS.flatMap((_, d) => ['Ws' + d, 'Wp' + d]));
+  const byK = Object.fromEntries(T.map(t => [t.k, t])); T.forEach(t => { t.sups = supOf(t); t.hang = t.sups.some(g => g.kd === 'vv'); });
+  // A. podpery a prútový model každého väzníka
+  T.forEach(t => { const G = t.sups; if (!G.length) return; const firstUl = G.findIndex(g => g.kd === 'ul'); G.forEach((g, i) => { g.pinX = i === (firstUl >= 0 ? firstUl : 0); });
+    if (G.length < 2) { const xs = (t.S.members || []).filter(m => /Doln/.test(m.kind) && m.axis).flatMap(m => [m.axis[0], m.axis[2]]); if (xs.length) { const lo = Math.min(...xs), hi = Math.max(...xs), far = Math.abs(G[0].x - lo) > Math.abs(G[0].x - hi) ? lo : hi; G.push({m: [], s: 0, x: far, kd: 'pred', assumed: true}); G.sort((a, b) => a.x - b.x); t.assumed = true; } }
+    try { t.TM = trussModel(t.S, G, P.E); } catch (er) { t.err = String(er); } });
+  // B. ZAŤAŽOVACIE PLOCHY (3.): strecha rozdelená na bunky 100 × 100 mm, každá patrí najbližšiemu prútu horného pásu (v pôdoryse) → plocha, vietor po oblastiach a sneh sa zrátajú presne pre každý prút
+  const TOP = []; T.forEach((t, ti) => { if (!t.TM) return; t.A = 0; t.Al = 0; t.Ar = 0; t.TM.els.forEach(e => { if (!e.top) return; const A = t.TM.nodes[e.i], B = t.TM.nodes[e.j], a = toWorld(t.S, [A[0], A[1], 0]), b = toWorld(t.S, [B[0], B[1], 0]);
+    e.acc = {A: 0, G: 0, S: 0, ws: [0, 0, 0, 0], wp: [0, 0, 0, 0], zn: [{}, {}, {}, {}]}; TOP.push({t, ti, e, a, b}); }); });
+  const cell = 100, cells = [], ca2 = cell * cell / 1e6;
+  Gm.faces.forEach(f => { const xs = f.plan.map(p => p[0]), ys = f.plan.map(p => p[1]), cosA = Math.cos(f.alpha * Math.PI / 180) || 1, mu = f.alpha <= 30 ? 0.8 : f.alpha < 60 ? 0.8 * (60 - f.alpha) / 30 : 0;
+    for (let x = Math.min(...xs) + cell / 2; x < Math.max(...xs); x += cell) for (let y = Math.min(...ys) + cell / 2; y < Math.max(...ys); y += cell) { if (!inP(f.plan, x, y)) continue; let best = null, bd = 2500;
+      for (const q of TOP) { const dx = q.b[0] - q.a[0], dy = q.b[1] - q.a[1], L2 = dx * dx + dy * dy || 1, tt = Math.max(0, Math.min(1, ((x - q.a[0]) * dx + (y - q.a[1]) * dy) / L2)), dd = Math.hypot(q.a[0] + dx * tt - x, q.a[1] + dy * tt - y); if (dd < bd) { bd = dd; best = q; } }
+      cells.push([x, y, best ? best.ti : -1, f.fi]); if (!best) continue; const ac = best.e.acc, As = ca2 / cosA;      // plocha bunky v pôdoryse / v sklone (m²)
+      ac.A += ca2; ac.G += g0 * As; ac.S += mu * P.sk * ca2; const t = best.t, lr = (x - best.a[0]) * t.n[0] + (y - best.a[1]) * t.n[1] >= 0;
+      t.A += ca2; if (lr) t.Ar += ca2; else t.Al += ca2;
+      Z.forEach((Zd, d) => { const zn = Zd.zoneAt(f, x, y), c = Zd.cpeOf(zn, f.alpha).v; ac.ws[d] += W.qp * (c[0] - 0.2) * As; ac.wp[d] += W.qp * (c[1] + 0.3) * As; ac.zn[d][zn] = (ac.zn[d][zn] || 0) + ca2; }); } });
+  T.forEach(t => { if (!t.TM) return; const Lp = Math.max(1, t.u1 - t.u0) / 1000; t.bt = t.A / Lp * 1000; t.side = [{w: t.Al / Lp * 1000, how: f2s(t.Al) + ' m² ÷ ' + f2s(Lp) + ' m'}, {w: t.Ar / Lp * 1000, how: f2s(t.Ar) + ' m² ÷ ' + f2s(Lp) + ' m'}]; });
+  const order = T.slice().sort((a, b) => (b.hang ? 1 : 0) - (a.hang ? 1 : 0)), sup = [];
+  // C. zaťaženie prútov a riešenie (najprv zavesené, ich reakcie idú do nosných)
+  order.forEach(t => { const G = t.sups, TM = t.TM; if (!G.length || !TM) return; const loads = Object.fromEntries(CASES.map(cs => [cs, {el: [], node: []}])), Lp = Math.max(1, t.u1 - t.u0) / 1000, btm = t.A / Lp;
+    TM.els.forEach(e => { const Lm = e.L / 1000, ch = Math.abs(e.c);
+      if (e.top) { const ac = e.acc, nx = -e.s * Math.sign(e.c || 1), ny = Math.abs(e.c); e.zn = ac.zn.map(z => Object.keys(z).sort((a, b) => z[b] - z[a])); e.Aplan = ac.A;
+        loads.G.el.push({e, qx: 0, qy: -ac.G / Lm}); loads.S.el.push({e, qx: 0, qy: -ac.S / Lm});
+        WDIRS.forEach((_, d) => { loads['Ws' + d].el.push({e, qx: -nx * ac.ws[d] / Lm, qy: -ny * ac.ws[d] / Lm}); loads['Wp' + d].el.push({e, qx: -nx * ac.wp[d] / Lm, qy: -ny * ac.wp[d] / Lm}); });      // tlak (+) do strechy, sanie (−) von – kolmo na prút
+      } else if (/Doln/.test(e.m.kind)) loads.Gc.el.push({e, qx: 0, qy: -P.gc * btm * ch}); });
+    (t.pl || []).forEach(pl => { let bn = 0, bd = 1e9; TM.nodes.forEach((nn, i) => { const dd = Math.abs(nn[0] - pl.x) + Math.abs(nn[1] - pl.y) * 0.3; if (dd < bd) { bd = dd; bn = i; } }); pl.node = bn; CASES.forEach(cs => loads[cs].node.push({n: bn, Fx: 0, Fy: -(pl.R[cs] || 0)})); });
+    const res = solveTruss(TM, loads); t.res = res; t.loads = loads;
+    G.forEach((g, i) => { const Rc = Object.fromEntries(CASES.map(cs => [cs, res[cs].reac[i].Ry])), Hc = Object.fromEntries(CASES.map(cs => [cs, res[cs].reac[i].Rx]));
+      if (g.assumed) return;
+      if (g.kd === 'vv') { const hk = +g.m[0].c.key.split(':')[3], host = byK[hk]; if (host) { const at = g.m[0].c.at, r = [at[0] - host.S.P0[0], at[1] - host.S.P0[1]], xs = (r[0] * host.S.u[0] + r[1] * host.S.u[1]) / (host.S.c || 1);
+          (host.pl = host.pl || []).push({x: xs, y: at[2] - (host.S.z || 0), R: Rc, from: t.tm}); g.host = host.tm; } return; }
+      const k = 1 / g.m.length; g.m.forEach(x => { const R1 = Object.fromEntries(CASES.map(cs => [cs, Rc[cs] * k])), H1 = Object.fromEntries(CASES.map(cs => [cs, Hc[cs] * k]));
+        const Gk = R1.G + R1.Gc, co = {}; WDIRS.forEach((_, d) => { co['up' + d] = 1.0 * Gk + 1.5 * R1['Ws' + d]; co['dn' + d] = Math.max(1.35 * Gk + 1.5 * R1.S + 0.9 * R1['Wp' + d], 1.35 * Gk + 1.5 * R1['Wp' + d] + 0.75 * R1.S); });
+        const ups = WDIRS.map((_, d) => co['up' + d]), upMin = Math.min(...ups), dnMax = Math.max(1.35 * Gk + 1.5 * R1.S, ...WDIRS.map((_, d) => co['dn' + d]));
+        sup.push({c: x.c, tm: t.tm, t, gi: i, pinX: g.pinX, R: R1, H: H1, co, up: Math.max(0, -upMin), upDir: ups.indexOf(upMin), dn: dnMax}); }); }); });
+  return {P, g0, Gm, W, Z, T, sup, CASES, byK, cells, cell};
+}
+export const caseName = cs => cs === 'G' ? 'G – vlastná tiaž' : cs === 'Gc' ? 'Gc – podhľad' : cs === 'S' ? 'S – sneh' : cs[0] === 'W' ? (cs[1] === 's' ? 'W sanie, ' : 'W tlak, ') + WDIRS[+cs.slice(2)][1] : cs;
