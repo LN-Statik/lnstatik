@@ -923,3 +923,10 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .vzk-dots i{width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .25s,transform .25s}
 .vzk-dots i.ok,.vzk-dots i.skip{background:#5DA831}.vzk-dots i.run{background:#7FB069;animation:vzdot 1s ease-in-out infinite}.vzk-dots i.err{background:var(--bad)}
 @keyframes vzdot{50%{transform:scale(1.45);opacity:.6}}
+/* načítanie zákazky v2 (30. 11.) */
+.vzk-prog.vp2{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;width:auto!important;display:flex;flex-direction:column;align-items:center;gap:16px}
+.vp2 .vpz{font-size:15px;font-weight:600;letter-spacing:.06em;color:#C9CDD3}
+.vp2 .vpb{width:min(220px,50vw);height:2px;border-radius:2px;background:#1F2124;overflow:hidden}
+.vp2 .vpb i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#3F8A16,#7FB069);transition:width .4s ease}
+.vp2 .vzk-dots{margin:0;gap:7px}.vp2 .vzk-dots i{width:6px;height:6px;background:#26292E}
+.vp2 .vzk-dots i.ok,.vp2 .vzk-dots i.skip{background:#4A8F1F}.vp2 .vzk-dots i.run{background:#7FB069}

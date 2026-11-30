@@ -69,9 +69,8 @@ const STEPS = [['find', 'Hľadám zákazku v OneDrive'], ['copy', 'Uložená kó
 function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '', f: 0})); VZ.t0 = Date.now(); }
 function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
 function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
-function progHtml() { const S = VZ.steps || [], p = pct();
-  return `<div class="vzk-prog"><div class="vzk-pgh"><b>Načítavam zákazku ${esc(VZ.zk)}</b><span>${p} %</span></div><div class="vzk-pgb"><i style="width:${p}%"></i></div>
-    <div class="vzk-dots">${S.map(s => `<i class="${s.st}"></i>`).join('')}</div></div>`; }      /* len body krokov – bez názvov a detailov, čo sa načítava (používateľ 30. 11.) */
+function progHtml() { const S = VZ.steps || [], p = pct();      /* rovnaký štýl ako načítanie appky: číslo zákazky, tenká zelená čiara, body krokov */
+  return `<div class="vzk-prog vp2"><span class="vpz">${esc(VZ.zk)}</span><div class="vpb"><i style="width:${p}%"></i></div><div class="vzk-dots">${S.map(s => `<i class="${s.st}"></i>`).join('')}</div></div>`; }
 function prog() { const el = HOST && HOST.querySelector('.vzk-prog'); if (el) el.outerHTML = progHtml(); }
 export async function vzkLoad(zk, force) {
   zk = String(zk || '').replace(/\s+/g, '').toUpperCase(); if (!zk || VZ.busy) return;
