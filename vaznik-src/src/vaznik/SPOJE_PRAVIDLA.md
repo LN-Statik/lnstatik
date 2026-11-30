@@ -45,6 +45,9 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Celé vodorovné rameno musí ležať na pomúrnici – posun pozdĺž pásu (nárožné väzníky cez roh pomúrnice); presah mimo pomúrnice neprípustný; čo najbližšie k stredu.
 - Styčníkový plech NEVADÍ – konvexné klince sa cez plech nastrelia (30. 11.). Uholník na plechu leží o hrúbku plechu ďalej od dreva.
 - D02 (uholníky) do námetku nepatria – pri vv len THT.
+- Dosadnutie ramena sa overuje lúčom na skutočný povrch v mriežke 3×3 bodov, nie bodmi v obálke prvku (obálka púšťala body nad šikmo zrezaným rohom pomúrnice). (1. 12.)
+- Posun uholníka na styčníkový plech (+1,2 mm) sa hodnotí už pri hľadaní polohy, nie až po ňom (po posune rameno presahovalo). (1. 12.)
+- Prekrytie plechov podľa skutočných obdĺžnikov ramien; kontroluje sa aj so susednými väzníkmi (nárožie). (1. 12.)
 
 ## 4. Námetok → väzník / nárožák (vv, THT)
 - V spoji vv nie uholník, len THT.
@@ -60,6 +63,7 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Obe skrutky jedného pásu z tej istej strany námetku.
 - Rohové námetky (dva do jedného miesta nárožáka z oboch strán): druhý námetok zrkadlovo; skrutky NA STRIEDAČKU po výške – A, nad ňou B, potom A, potom B; nikdy dve vedľa seba v rovnakej výške. (30. 11.)
 - Koniec námetku = jeden uzol pre oba pásy.
+- Na jednom mieste nikdy dva varianty toho istého detailu (B03 aj B05) – vznikli 4 skrutky v jednom páse. Automatika pri náhrade starý variant odstráni, pri načítaní ostane dlhší. (1. 12.)
 - Keď typ na mieste nemá ŽIADNU polohu podľa pravidiel, automatika dá dlhší variant (B03 6×100 → B05 6×120), ak ten vyhovuje. Bezpečnosť má prednosť: vzdialenosť od konca (štiepanie) sa nezmenšuje, predĺži sa skrutka. Rozhodnutie platí pre celú rohovú dvojicu. (1. 12.)
 - Skrutky toho istého spoja aj rohovej dvojice od seba aspoň 5·d – nikdy dve tesne vedľa seba. (30. 11.)
 
@@ -109,6 +113,9 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Duplicitné tabuľky sú pasca: HT0 v spgeo.js bola kópia SEED_HT bez B05 → nový typ sa správal ako „len spodný pás“. Jeden zdroj (htOf). (1. 12.)
 - Skúška typu (vvOk) nesmie zanechať skrutky v pamäti (SEGS/VVC) – inak skúšaný typ koliduje so sebou samým. (1. 12.)
 
+- Osovo zarovnané kvádre (Box3) na šikmé prvky NEPOUŽÍVAŤ na kolízie – pri 45° väzníku sa „prekrývajú“ vždy a algoritmus potom zvolí horšiu polohu. (1. 12.)
+
 ## Otvorené (čaká na upresnenie)
+- Klince uholníkov z oboch strán bližšie než 15 mm pozdĺž pásu: 9 miest na 25WW22 (N1 na pomúrnici, PN pri nároží) – aj po zvýšení penalizácie; preveriť úplným prehľadaním. (1. 12.)
 - VYRIEŠENÉ 1. 12.: N2 → PN1 / PN3 (25WW22) – úplné prehľadanie (~128 000 polôh: výška, strana, 90–220 mm, uhol 10–85°, sklon ±45°): 6×100 pri ≥ 90 mm = 0 vyhovujúcich polôh; 6×120 = 691 vyhovujúcich, aj dvojice ≥ 5d. Automatika dáva B05 (6×120), záber 37–41 mm. (Predošlý záver „6×120 nepomôže“ bol chybný – obmedzené hľadanie.)
 - PN2 → N11 (vv:32, 25WW22) spodný pás: aj s B05 záber 31 mm, hoci úplné prehľadanie našlo pre 6×100 polohu so záberom 50 mm (uhol 70°, sklon −15°) – bežné hľadanie ju nenájde. Preveriť.

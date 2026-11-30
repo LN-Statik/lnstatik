@@ -32,6 +32,7 @@ export const SPP = {
   ul: {
     staggerMm: 10,                 // protiľahlé uholníky posunuté ±10 mm (pol rozostupu klincov 40 mm) – klince sa nestretnú
     nailClashMm: 15,               // klince z oboch strán bližšie ako 15 mm = kolízia
+    nailClashPen: 300,             // penalizácia za každú dvojicu kolidujúcich klincov (predtým 60 – kolízie prechádzali, 1. 12.)
     nailThroughGangPlate: true,    // klince Konvex sa cez styčníkový plech nastrelia – plech nie je prekážka (30. 11.)
   },
   // ---- symboly v 3D ----
