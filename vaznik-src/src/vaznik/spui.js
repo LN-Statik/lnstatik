@@ -347,7 +347,8 @@ export function spLayer3d(ctx) {
     keys.forEach(k => { const c = byKey[k]; if (!c) return; const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: badTex(), depthTest: false, transparent: true, sizeAttenuation: false})); sp.position.set(c.at[0] / 1000, c.at[1] / 1000, (c.at[2] || 0) / 1000 + 0.35); sp.scale.set(.034, .034, 1); sp.renderOrder = 20; sp.userData.badKey = k; grp.add(sp); }); }
   function rebuild() { setTimeout(() => { warmMats(); warmStart(); }, 300); clear(grp); pickSp = []; FOC = focIds(); wsDraw(); const Lb = L(), stack = {}, have = new Set(); HI = SPS.mod ? new Set() : lodSet();
     SPS.SP.list.forEach(s => { if (s.t && s.key) have.add(s.key); });
-    SPS.SP.list.forEach(s => spAdd(s, Lb, true, stack));
+    const isoHas = s => { if (!SPS.isoK) return true; if (!s.key) return false; const p = s.key.split(':'), k = p[0] === 'zv' ? +p[2] : +p[1]; return SPS.isoK.has(k) || (p[0] === 'vv' && SPS.isoK.has(+p[3])); };      /* prehliadač: len spoje vybraných väzníkov */
+    SPS.SP.list.forEach(s => { if (isoHas(s)) spAdd(s, Lb, true, stack); });
     if (spView() === 'kon' && !SPS.mod) badMarks();
     if (E) { if (SPS.msel.length > 1) E.selectMany(SPS.SP.list.filter(x => SPS.msel.includes(x.id) && x.pr)); else E.select(SPS.sel && !SPS.msel.length ? SPS.SP.list.find(x => x.id === SPS.sel) : null); } kDraw(); nodeDraw(); need(); }
   // údaj pri kurzore (malé písmo)

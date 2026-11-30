@@ -965,3 +965,5 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .cut2 .ck2{display:flex;flex-wrap:wrap;gap:.9mm;width:22mm}.cut2 .ck2 i{width:3.2mm;height:3.2mm;border:.25mm solid #1F2328;border-radius:.5mm}
 .cut2 .cleg{display:flex;flex-wrap:wrap;gap:5mm;font-size:7pt;color:#4E555D;margin-top:3mm}.cut2 .cleg i{display:inline-block;width:7mm;height:1mm;margin-right:1.5mm;vertical-align:middle}.cut2 .cleg i.w{height:2.4mm;background:repeating-linear-gradient(45deg,#F4F5F7 0 .6mm,#D3D6DA .6mm .8mm)}
 .cut2 .ct2 td{padding:1.2mm 1mm;vertical-align:middle}.cut2 .cl i{width:5.5mm;height:5.5mm;font-size:8.5pt}
+.vw-find .vrel{display:inline-flex;align-items:center;gap:5px;color:#9FB3C8}.vw-find .vrel i{width:9px;height:9px;border-radius:2px;background:#9FB3C8;opacity:.8}
+.vw-find .vfs{white-space:nowrap;width:max-content;max-width:calc(100vw - 40px)}.vw-find .vfs span{white-space:nowrap}
