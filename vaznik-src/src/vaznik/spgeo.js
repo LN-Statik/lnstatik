@@ -63,7 +63,17 @@ export function pieceShape(pr, o = {}, L = null) {
       if (k === 'kotva' && !chem && hi) out.push({g: cyl(r * 1.25, ll - 3.2 * d, ll - d, 14), m: 'zinc'});
       if (chem) out.push({g: cyl(r * 1.55, ll * 0.45, ll, 14), m: 'chem'}); }
   }
-  else if (k === 'uhol' || k === 'spojka') {      // uhoľník / krokvová spojka: rameno A na ploche (pozdĺž R), rameno B von z plochy – dosadá na líce protikusu (y = 0); otvory, výstuha, klince v otvoroch
+  else if (k === 'spojka') {      // krokvová spojka 05_31 (E01/E02): dve plechy pod 90° so spoločnou zvislou hranou – horný na boku horného prvku (krokva/námetok), spodný na boku spodného (pás/pomúrnica)
+    // miestne: x = W, y = R (hore), z = D (do dreva horného prvku); o.fx = smer horného plechu pozdĺž x (+1 / −1)
+    const a = pr.a || 170, w = pr.w || 35, t = pr.t || 2, fx = o.fx || 1, a1 = a / 2, ov = 12, kl = o.kl != null ? o.kl : 4, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
+    const plate = (len, H) => { if (!o.hi) return bx(-w / 2, w / 2, 0, len, 0, t); const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, len - w * 0.35); sh.lineTo(w * 0.15, len); sh.lineTo(-w / 2, len); sh.lineTo(-w / 2, 0);
+      H.forEach(([x, y]) => { const hp = new THREE.Path(); hp.absarc(x, y, 2.5, 0, Math.PI * 2, true); sh.holes.push(hp); }); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: 6}); };
+    const HL = []; for (let y = 10; y < a1 + ov - 12; y += 12) HL.push([(HL.length % 2 ? 1 : -1) * w * 0.22, y]);
+    const gU = plate(a1 + ov, HL); if (fx < 0) gU.scale(-1, 1, 1); gU.translate(fx * w / 2, -ov, -t); out.push({g: gU, m: 'zinc'});      // x 0..±w, y −ov..a1, z −t..0
+    const gL = plate(a1 + ov, HL); gL.rotateZ(Math.PI); gL.translate(0, ov, 0); gL.rotateY(Math.PI / 2); gL.translate(fx > 0 ? 0 : -t, 0, -w / 2); if (fx < 0) gL.translate(0, 0, 0); out.push({g: gL, m: 'zinc'});      // x 0..t, y −a1..ov, z −w..0
+    if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi: o.hi}, null), n = Math.min(kl, HL.length);
+      HL.slice(0, n).forEach(([x, y], i) => { nail().forEach(q => { q.g.translate(fx * (w / 2 + x), y + 6 - ov, -t); out.push(q); }); nail().forEach(q => { q.g.rotateY(fx > 0 ? -Math.PI / 2 : Math.PI / 2); q.g.translate(fx > 0 ? t : -t, -(y + 6 - ov), -(w / 2 + x)); out.push(q); }); }); } }
+  else if (k === 'uhol') {      // uhoľník / krokvová spojka: rameno A na ploche (pozdĺž R), rameno B von z plochy – dosadá na líce protikusu (y = 0); otvory, výstuha, klince v otvoroch
     const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, t = pr.t || 2, hi = !!o.hi;
     const HA = hwHoles(w, a, 15, k === 'uhol' && Math.abs(a - 70) < 1 ? {a: 70, holes: [[-15, 64, 5], [15, 64, 5], [-20, 46, 5], [20, 46, 5], [-10, 37.5, 5], [10, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]]} : null);
     const HB = hwHoles(w, b, 15, k === 'uhol' && Math.abs(b - 70) < 1 ? {a: 70, holes: [[-15, 64, 5], [15, 64, 5], [-20, 46, 5], [20, 46, 5], [-10, 37.5, 5], [10, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]]} : null);
@@ -96,7 +106,7 @@ export function placeShape(shape, P, D, R) { D = norm(D); R = norm(R); const W =
   shape.forEach(o => o.g.applyMatrix4(S)); return shape; }
 
 // ------------------------------------------------------------------ rám miesta spoja
-const base = (rf, c, i) => rf === 'h+' ? (c.hw || 0) : rf === 'h-' ? -(c.hw || 0) : rf === 'w+' ? (c.w2 || 22.5) : rf === 'w-' ? -(c.w2 || 22.5) : rf === 'b' ? (c.hB || 120) : rf === 't' ? (c.zT != null ? c.zT : (c.hB || 120) + 400) : rf === 'tt' ? (c.zT != null ? c.zT + (c.hT || 120) : (c.hB || 120) + 520) : rf === 'm' ? (c.mid != null ? c.mid : (c.w2 || 22.5) + 150) : 0;
+const base = (rf, c, i) => rf === 'h+' ? (c.hw || 0) : rf === 'h-' ? -(c.hw || 0) : rf === 'w+' ? (c.w2 || 22.5) : rf === 'w-' ? -(c.w2 || 22.5) : rf === 'b' ? (c.hB || 120) : rf === 't' ? (c.zT != null ? c.zT : 0) : rf === 'tt' ? (c.zT != null ? c.zT + (c.hT || 120) : (c.hB || 120) + 520) : rf === 'm' ? (c.mid != null ? c.mid : (c.w2 || 22.5) + 150) : 0;
 export function pcResolve(q, c) { const p = [0, 1, 2].map(i => base((q.rf || [])[i], c, i) + (q.p[i] || 0)); if (q.fz != null) p[2] += q.fz * ((q.rf || [])[2] === 't' ? (c.hT || 120) : (c.hB || 120));
   if ((q.rf || [])[1] === 'm' && c.midXY) { p[0] = c.midXY[0] + (q.p[0] || 0); p[1] = c.midXY[1] + (q.p[1] || 0); }
   const toW = v => [0, 1, 2].map(j => c.at[j] * (v === p ? 1 : 0) + c.X[j] * v[0] + c.Y[j] * v[1] + c.Z[j] * v[2]);
@@ -136,6 +146,9 @@ export function autoPc(ty, L, kd) {
       else out.push({pr: q.pr, p: [x, y, 0], rf: [0, 0, 'b'], d: [0, 0, -1], r: [1, 0, 0], acc: ac}); } });
   // uhoľníky / spojky: striedavo z oboch strán; oproti sebe odsadené o 10 mm (klince 2 × 40 sa v hrúbke 45 stretnú)
   let side = 0; uh.forEach(({q, p}) => { for (let i = 0; i < q.n; i++) { const sg = (side++ % 2) ? -1 : 1, pair = Math.floor(i / 2), w = p.w || 55, x = (pair - (Math.ceil(q.n / 2) - 1) / 2) * (w + 30) + (sg < 0 ? 10 : 0), kl = nUh ? Math.round(nails / nUh / 2) : 4;
+    if (p.k === 'spojka') { const lvl = (ty.ht || HT0[ty.id] || 'd') === 'h' ? 't' : 'd';      // krokvová spojka: horný pás (E01) / spodný pás (E02), kusy zrkadlovo z oboch strán
+      if (kd === 'vv') out.push({pr: q.pr, p: [0, 0, 0], rf: [0, sg > 0 ? 'w+' : 'w-', lvl === 't' ? 't' : 0], fz: 0.5, d: [0, -sg, 0], r: [0, 0, 1], kl, fx: sg > 0 ? -1 : 1, lv: lvl});
+      else out.push({pr: q.pr, p: [0, 0, 0], rf: [sg > 0 ? 'h+' : 'h-', sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg, 0], r: [0, 0, 1], kl, fx: 1}); continue; }
     if (kd === 'vv') out.push({pr: q.pr, p: [0, 0, 20], rf: [0, sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg, 0], r: [-1, 0, 0], kl});
     else out.push({pr: q.pr, p: [x, 0, 0], rf: [0, sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg, 0], r: [0, 0, 1], kl}); } });
   // zavetrovací pás: zvislo po boku pásu od vrchu po pomúrnicu a ďalej vodorovne po vrchu pomúrnice (na výpise 1 kus = 2 úseky)

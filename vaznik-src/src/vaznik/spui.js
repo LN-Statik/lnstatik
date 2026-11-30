@@ -457,6 +457,8 @@ export function spLayer3d(ctx) {
     // HĽADANIE POLOHY BEZ VYČNIEVANIA: strana × výška v páse × odsadenie od konca × uhol v pôdoryse, skutočné drevo lúčom.
     // Pri nároží idú THT z jednej strany námetku do nárožáka (používateľ 30. 11.) – obe skrutky jedného pásu z tej istej strany, druhá sa posunie výškou.
     const hostK = +c.key.split(':')[3], sk = c.key + '|' + lv, side0 = VVS.get(sk); let best = null;
+    // rohové námetky (dva námetky do jedného miesta nárožáka z oboch strán): 2 THT hore + 2 dole z jednej strany, druhý námetok to isté zrkadlovo (používateľ 30. 11.)
+    const pa = C.find(q => q !== c && q.kd === 'vv' && +q.key.split(':')[3] === hostK && Math.hypot(q.at[0] - c.at[0], q.at[1] - c.at[1]) < 300), hx = pa ? add(c.X, pa.X) : null, hOk = sg => !hx || dot(mul(F.N, sg), hx) >= 0;
     const FZ = [...new Set([fz, fz - 0.1, fz + 0.1, fz - 0.2, fz + 0.2].map(v => Math.round(Math.min(0.8, Math.max(0.2, v)) * 100) / 100))];
     FZ.forEach(fz2 => { const lo = F.loc(add(add(c.at, mul(c.X, -150)), mul(Z, z0 + fz2 * hh)));
       const endOn = sg => { const l = lo.slice(); l[2] = (sg > 0 ? F.B[2][1] : F.B[2][0]) - sg * 4; const Ow = F.w(l), Dw = mul(F.U, s0); rcF.set(new THREE.Vector3(Ow[0] / 1000, Ow[1] / 1000, Ow[2] / 1000), new THREE.Vector3(...Dw)); rcF.far = 0.6; const h = rcF.intersectObject(mesh, false)[0]; return h ? h.distance * 1000 : null; };
@@ -464,7 +466,7 @@ export function spLayer3d(ctx) {
         for (let ang = 20; ang <= 70; ang += 5) { const ar = ang * Math.PI / 180, D = norm(add(mul(F.U, s0 * Math.cos(ar)), mul(F.N, -sg * Math.sin(ar)))), W = E.woodAlong(P, D, el); if (!W) continue;
           const nx = W.nx, inHost = nx && nx.el.t === 'm' && nx.el.k === hostK, reach = W.th + (nx ? nx.gap + nx.to : 0), out = Ls - reach, emb = nx ? Math.min(nx.to, Ls - W.th - nx.gap) : 0;
           const B0 = add(P, mul(D, Ls)), clash = SEGS.some(g => g.ck !== ck && segDist(P, B0, g.A, g.B) < (d + g.d) / 2 + 3);
-          const sc = (out > 0.5 ? 1000 + out * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 400 : 0) + (emb < 6 * d ? 600 + (6 * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + (off - 60) * 1.5 + Math.abs(fz2 - fz) * 300 + (side0 != null && side0 !== sg ? 350 : 0);
+          const sc = (out > 0.5 ? 1000 + out * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 400 : 0) + (emb < 6 * d ? 600 + (6 * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + (off - 60) * 1.5 + Math.abs(fz2 - fz) * 300 + (side0 != null && side0 !== sg ? 350 : 0) + (hOk(sg) ? 0 : 450);
           if (!best || sc < best.sc) best = {sc, P, D, sg}; } }); }); });
     if (best && side0 == null) VVS.set(sk, best.sg);
     const res = best ? {P: best.P, D: best.D, R: norm(cross(best.D, cross(Z, best.D)))} : null; if (res) SEGS.push({ck, A: res.P, B: add(res.P, mul(res.D, Ls)), d}); VVC.set(ck, res); return res;
