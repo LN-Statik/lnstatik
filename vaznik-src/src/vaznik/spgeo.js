@@ -14,7 +14,12 @@ export const ROD_KINDS = new Set(['tht', 'skr', 'klin', 'kotva', 'tyc', 'hmoz'])
 // závit – mriežka (uhol × dĺžka), polomer podľa fázy skrutkovice (zub + jadro), na konci zúženie do hrotu (LNS Model d481); mm, os +z od 0 po L; cache
 const THRC = new Map();
 // šesťhranná matica DIN 934: SW ≈ 1,5·d (M12 → 19), zrazené hrany, otvor so závitom
-export function hexNut(d, m, z0) { const SW = {6: 10, 8: 13, 10: 17, 12: 19, 16: 24, 20: 30}[d] || 1.55 * d, Rc = SW / Math.sqrt(3), b = Math.min(0.9, m * 0.1), sh = new THREE.Shape();
+const GC = new Map();
+// obrysy kovania (len keď o ne požiada prekreslenie blízkych spojov – withEdges): hrany šablóny sa spočítajú raz a len sa klonujú s kusom
+let EDGE_ON = false; export const withEdges = f => { const o = EDGE_ON; EDGE_ON = true; try { return f(); } finally { EDGE_ON = o; } };
+const edgeT = (k, g) => { const kk = 'e|' + k; if (!GC.has(kk)) GC.set(kk, new THREE.EdgesGeometry(g, 40)); return GC.get(kk).clone(); };      // šablóny geometrie (rovnaké kusy – klince, ramená KPL 4, matice) → klon namiesto prepočtu
+export function hexNut(d, m, z0) { const kk = 'nut|' + d + '|' + m.toFixed(2); if (!GC.has(kk)) GC.set(kk, hexNut0(d, m)); return GC.get(kk).clone().translate(0, 0, z0); }
+function hexNut0(d, m) { const z0 = 0; const SW = {6: 10, 8: 13, 10: 17, 12: 19, 16: 24, 20: 30}[d] || 1.55 * d, Rc = SW / Math.sqrt(3), b = Math.min(0.9, m * 0.1), sh = new THREE.Shape();
   for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3, x = Math.cos(a) * (Rc - b), y = Math.sin(a) * (Rc - b); i ? sh.lineTo(x, y) : sh.moveTo(x, y); } sh.closePath();
   const hp = new THREE.Path(); hp.absarc(0, 0, d * 0.43, 0, Math.PI * 2, true); sh.holes.push(hp);
   const g = new THREE.ExtrudeGeometry(sh, {depth: m - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 16}); g.translate(0, 0, z0 + b); return g; }
@@ -42,6 +47,7 @@ export function uhNails(pr, kl, dn) { if (isKPL4(pr)) { const n = Math.max(0, Ma
   const pick = (Hs, n, len, ymin) => Hs.filter(h => h[2] <= 6 && h[1] < len - 4 && h[1] >= ymin).sort((p, q) => p[1] - q[1] || p[0] - q[0]).filter((_, i, A) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n);
   return {A: pick(H(a, Math.abs(a - 70) < 1), kl, a, 5 * (dn || 4) - 0.5), B: pick(H(b, Math.abs(b - 70) < 1), kl, b, 0)}; }
 export function pieceShape(pr, o = {}, L = null) {
+  if (pr.k === 'klin' && !o.nocache && !(o.acc || []).length) { const kk = 'klin|' + pr.d + '|' + pr.l + '|' + (o.hi ? 1 : 0); if (!GC.has(kk)) GC.set(kk, pieceShape(pr, {hi: o.hi, nocache: 1}, null)); return GC.get(kk).map(q => ({g: q.g.clone(), m: q.m})); }
   const out = [], k = pr.k, d = pr.d || 6, l = pr.l || 100;
   const cyl = (r, z0, z1, seg = 12) => { const g = new THREE.CylinderGeometry(r, r, Math.max(0.3, z1 - z0), seg); g.rotateX(Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2); return g; };
   const bx = (x0, x1, y0, y1, z0, z1) => { const g = new THREE.BoxGeometry(Math.max(0.3, x1 - x0), Math.max(0.3, y1 - y0), Math.max(0.3, z1 - z0)); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return g; };
@@ -55,8 +61,8 @@ export function pieceShape(pr, o = {}, L = null) {
     const hw = accs.filter(x => x.p.k === 'pod' || x.p.k === 'mat' || x.p.k === 'plat'), pw = p => Math.max(1.6, (p.d || d) * 0.22), nh = p => (p.d || d) * 0.84;
     const stack = (L2, z0, sg) => { let zz = z0; L2.forEach(({a, p}) => { for (let i = 0; i < Math.max(1, Math.min(4, a.n || 1)); i++) {
       if (p.k === 'plat') { const w = p.w || 100, h = p.h || w, t = p.t || 8; out.push({g: bx(-w / 2, w / 2, -h / 2, h / 2, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t)), m: 'steel'}); zz += sg * t; }
-      else if (p.k === 'pod') { const t = p.t || pw(p); out.push({g: cyl((p.w || d * 3) / 2, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t), 22), m: 'zinc'}); zz += sg * t; }
-      else if (p.k === 'mat') { const t = nh(p); out.push({g: hi ? hexNut(p.d || d, t, Math.min(zz, zz + sg * t)) : cyl((p.d || d) * 0.92, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t), 6), m: 'zinc'}); zz += sg * t; } } }); return zz; };
+      else if (p.k === 'pod') { const t = p.t || pw(p); out.push({g: cyl((p.w || d * 3) / 2, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t), 22), m: 'zinc'}); if (hi && EDGE_ON) { const ww = (p.w || d * 3) / 2; out.push({g: edgeT('pod' + ww + '|' + t, cyl(ww, 0, t, 22)).translate(0, 0, Math.min(zz, zz + sg * t)), m: 'edge'}); } zz += sg * t; }
+      else if (p.k === 'mat') { const t = nh(p); if (hi && EDGE_ON) out.push({g: edgeT('nut' + (p.d || d) + '|' + t.toFixed(2), hexNut(p.d || d, t, 0)).translate(0, 0, Math.min(zz, zz + sg * t)), m: 'edge'}); out.push({g: hi ? hexNut(p.d || d, t, Math.min(zz, zz + sg * t)) : cyl((p.d || d) * 0.92, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t), 6), m: 'zinc'}); zz += sg * t; } } }); return zz; };
     if (k === 'tht') {      // skrutka s talierovou hlavou: hlava na líci, hladký driek, čiastočný závit, hrot
       const tl = Math.min(l * 0.6, Math.max(50, l * 0.45)), z = stack(hw, 0, -1);
       out.push({g: cyl(d * 1.25, z - 2.2, z, 24), m: 'yz'}, {g: cone(d * 1.25, d * 0.62, z, z + d * 0.45, 24), m: 'yz'});
@@ -75,7 +81,7 @@ export function pieceShape(pr, o = {}, L = null) {
       out.push({g: cyl(r * 1.35, 0, l, 14), m: 'brass'}); if (hi) for (let q = 1; q < 5; q++) out.push({g: cyl(r * 1.45, l * q / 5 - 1, l * q / 5 + 1, 14), m: 'brass'}); }
     else if (k === 'kotva' && pr.pbk && !accs.some(x => x.p.k === 'chem')) {      // rozperná kotva DOMAX PBK (ETA 21/0811): rozperný kužeľ + oceľová klipová objímka, driek, závit Lg od vrchu, matica DIN 934 (súčasť kotvy)
       const T = {6: [35, 1.0], 8: [48, 1.25], 10: [65, 1.5], 12: [77, 1.75], 16: [95, 2.0]}[d] || [6.4 * d, 0.15 * d], hnom = T[0], pitch = T[1], Lg = Math.min(l - (hnom - 10), 100);
-      const z0 = stack(hw.filter(x => x.p.k !== 'mat'), 0, -1), nutT = 0.8 * d; out.push({g: hi ? hexNut(d, nutT, z0 - nutT) : cyl(d * 0.92, z0 - nutT, z0, 6), m: 'zinc'});
+      const z0 = stack(hw.filter(x => x.p.k !== 'mat'), 0, -1), nutT = 0.8 * d; out.push({g: hi ? hexNut(d, nutT, z0 - nutT) : cyl(d * 0.92, z0 - nutT, z0, 6), m: 'zinc'}); if (hi && EDGE_ON) out.push({g: edgeT('nut' + d + '|' + nutT.toFixed(2), hexNut(d, nutT, 0)).translate(0, 0, z0 - nutT), m: 'edge'});
       // podľa fotky DOMAX: závit prečnieva nad maticu (~0,6 d) a končí čapom so zrazením (úderová hlavička), driek s razeným označením,
       // klipová objímka z plechu s pozdĺžnou štrbinou a vyhnutými jazýčkami, rozperný kužeľ prehnutý („trúbka“) so zaobleným koncom
       const stub = 0.3 * d, top = z0 - nutT - 0.6 * d, zt = top - stub, tip = zt + l, rc = d * 0.36;
@@ -121,8 +127,10 @@ export function pieceShape(pr, o = {}, L = null) {
   else if (k === 'uhol' && isKPL4(pr)) {      // DOMAX KPL 4 (výkres 4054, ETA 22/0631): 70×70×55, plech 2,0 DX51D+Z275; zrezané rohy 5×45°, ohyb R 2 / 4, prolis v strede ohybu,
     // na každom ramene 10× Ø5 + 1× Ø11; klince podľa ETA (obr. 152): 8 na rameno – vonkajšie otvory, vnútorné Ø5 (±9 / 37,5) a Ø11 ostávajú prázdne
     const w = 55, t = 2, hi = !!o.hi, ri = 2, ro = ri + t, L0 = 70;
-    const legShape = () => { const sh = new THREE.Shape(), c5 = 5; sh.moveTo(-w / 2, ro); sh.lineTo(w / 2, ro); sh.lineTo(w / 2, L0 - c5); sh.lineTo(w / 2 - c5, L0); sh.lineTo(-w / 2 + c5, L0); sh.lineTo(-w / 2, L0 - c5); sh.lineTo(-w / 2, ro);
+    const legShape = () => { const kk = 'kpl4leg' + (hi ? 1 : 0); if (GC.has(kk)) return GC.get(kk).clone(); const g0 = legShape0(); GC.set(kk, g0); return g0.clone(); };
+    const legShape0 = () => { const sh = new THREE.Shape(), c5 = 5; sh.moveTo(-w / 2, ro); sh.lineTo(w / 2, ro); sh.lineTo(w / 2, L0 - c5); sh.lineTo(w / 2 - c5, L0); sh.lineTo(-w / 2 + c5, L0); sh.lineTo(-w / 2, L0 - c5); sh.lineTo(-w / 2, ro);
       if (hi) { KPL4_HOLES.forEach(([x, y, dd]) => { const hp = new THREE.Path(); hp.absarc(x, y, dd / 2, 0, Math.PI * 2, true); sh.holes.push(hp); }); } return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: hi ? 10 : 4}); };
+    if (EDGE_ON) { const e1 = edgeT('kpl4leg' + (hi ? 1 : 0), legShape()), e2 = e1.clone(); e1.translate(0, 0, -t); e2.rotateX(-Math.PI / 2); out.push({g: e1, m: 'edge'}, {g: e2, m: 'edge'}); }
     const gA = legShape(); gA.translate(0, 0, -t); out.push({g: gA, m: 'zinc'});      // zvislé rameno: z −t..0 (rub na dreve z = 0), y ro..70
     const gB = legShape(); gB.rotateX(-Math.PI / 2); out.push({g: gB, m: 'zinc'});      // vodorovné rameno: y 0..t, z −ro..−70
     // ohyb: štvrťmedzikružie so stredom (y = ro, z = −ro), vnútorný polomer ri, vonkajší ro; profil v rovine (−z, y), vytiahnutý po x

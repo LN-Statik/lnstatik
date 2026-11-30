@@ -12,7 +12,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
 import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf} from './spoje.js';
-import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel, uhNails} from './spgeo.js';
+import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel, uhNails, withEdges} from './spgeo.js';
 import {solidGeo} from '../apps/vazniky/layer3d.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
 import {braceKind, braceAxes} from './zavetrenie.js';
@@ -163,10 +163,11 @@ export function spLayer3d(ctx) {
   const clear = g => g.children.slice().forEach(o => { g.remove(o); if (o.isGroup) { clear(o); return; } if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   const isSel = id => SPS.sel === id || SPS.msel.includes(id);
   const FAINT = () => new THREE.MeshStandardMaterial({color: 0x9aa3ab, transparent: true, opacity: 0.12, depthWrite: false});
-  const addShapes = (shapes, id, sel) => { const fa = !sel && FOC && !FOC.has(id); const by = {}; shapes.forEach(o => { const mk = /^mark/.test(o.m); if (mk && (sel || fa)) return; const k = sel ? 'hl' : fa ? 'faint' : o.m; (by[k] = by[k] || []).push(o.g); });
+  const addShapes = (shapes, id, sel) => { const fa = !sel && FOC && !FOC.has(id); const by = {}; const EG = []; shapes.forEach(o => { if (o.m === 'edge') { if (!fa) EG.push(o.g); return; } const mk = /^mark/.test(o.m); if (mk && (sel || fa)) return; const k = sel ? 'hl' : fa ? 'faint' : o.m; (by[k] = by[k] || []).push(o.g); });
     Object.entries(by).forEach(([m, gs]) => { gs.forEach(x => { ['uv', 'uv1', 'uv2'].forEach(a => { if (x.attributes[a] && !(a === 'uv' && m.startsWith('mark'))) x.deleteAttribute(a); }); if (!x.index) x.setIndex([...Array(x.attributes.position.count).keys()]); }); const g = mergeGeometries(gs, false); gs.forEach(x => x.dispose()); if (!g) return; const me = new THREE.Mesh(g, m === 'faint' ? FAINT() : (MAT[m] || MAT.zinc)()); me.userData.spid = id; grp.add(me); pickSp.push(me);
       // obrys plechov (pozink, zvýraznenie): ostrá silueta – kovanie je čitateľné aj na slnku proti svetlému drevu
-      if ((m === 'zinc' || m === 'hl') && g.attributes.position.count < 120000) { const eg = new THREE.LineSegments(new THREE.EdgesGeometry(g, 35), new THREE.LineBasicMaterial({color: m === 'hl' ? 0x6A2C00 : 0x39424A, transparent: true, opacity: 0.6})); eg.raycast = () => {}; eg.renderOrder = 2; grp.add(eg); } }); };
+ });
+    if (EG.length) { EG.forEach(x => { ['normal', 'uv'].forEach(a => { if (x.attributes[a]) x.deleteAttribute(a); }); }); const g = mergeGeometries(EG.map(x => x.index ? x.toNonIndexed() : x), false); if (g) { const eg = new THREE.LineSegments(g, new THREE.LineBasicMaterial({color: sel ? 0x6A2C00 : 0x39424A, transparent: true, opacity: 0.6})); eg.raycast = () => {}; eg.renderOrder = 2; grp.add(eg); } } };
   // spoj ako symbol (ako na montážnom pôdoryse): stále rovnako veľký na obrazovke, nad miestom spoja; skutočné kusy len pri vybratom spoji alebo s voľbou „3D detail“
   const symTex = (ty, col) => { const k = (ty ? ty.id : '?') + '|' + col + '|' + JSON.stringify(ty && ty.sym || 0); if (SYMTX.has(k)) return SYMTX.get(k);
     const cv = document.createElement('canvas'); cv.width = cv.height = 96; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; SYMTX.set(k, t);
@@ -211,14 +212,21 @@ export function spLayer3d(ctx) {
   function focIds() { const FE = focusEls(); if (!FE) return null; const keys = new Set(), ids = new Set(); const sel = SPS.sel && SPS.SP.list.find(x => x.id === SPS.sel);
     if (sel) ids.add(sel.id); SPS.msel.forEach(i => ids.add(i)); if (SPS.node) keys.add(SPS.node); if (SPS.elSel && !sel && !SPS.msel.length && !SPS.node) elContacts(SPS.elSel).forEach(c => keys.add(c.key)); if (sel && sel.t) keys.add(sel.key);
     SPS.SP.list.forEach(x => { if (x.t && keys.has(x.key)) ids.add(x.id); }); return ids; }
-  function rebuild() { clear(grp); pickSp = []; FOC = focIds(); wsDraw(); const Lb = L(), stack = {}, have = new Set();
+  // DETAIL PODĽA VZDIALENOSTI (používateľ 30. 11.: „spojovacie sa nevykresľujú detailne“): spoje bližšie než ~3 m od kamery (max. 40 najbližších) v plnom detaile
+  // (otvory, prolis, závity, krúžky klincov), ďalšie zjednodušene – celá strecha ostane plynulá aj na iPade; po zastavení kamery sa prepočíta
+  const LOD_R = 3.2, LOD_N = 40; let HI = new Set(), lodT = 0;
+  const posOf = s => { if (s.pr) { const w = pieceWorld(R, s); return w && w.P; } const c = byKey[s.key]; return c && c.at; };
+  const lodSet = () => { const cp = cam.position, L2 = []; SPS.SP.list.forEach(s => { const P = posOf(s); if (!P) return; const d = Math.hypot(P[0] / 1000 - cp.x, P[1] / 1000 - cp.y, P[2] / 1000 - cp.z); if (d < LOD_R) L2.push([d, s.id]); });
+    return new Set(L2.sort((a, b) => a[0] - b[0]).slice(0, LOD_N).map(x => x[1])); };
+  if (ctx.ctl && ctx.ctl.addEventListener) ctx.ctl.addEventListener('change', () => { clearTimeout(lodT); lodT = setTimeout(() => { if (SPS.mod || !SPS.on) return; const n = lodSet(); if (n.size === HI.size && [...n].every(i => HI.has(i))) return; rebuild(); }, 220); });
+  function rebuild() { clear(grp); pickSp = []; FOC = focIds(); wsDraw(); const Lb = L(), stack = {}, have = new Set(); HI = SPS.mod ? new Set() : lodSet();
     SPS.SP.list.forEach(s => { if (s.t && s.key) have.add(s.key); });
     SPS.SP.list.forEach(s => { const sel = isSel(s.id);
-      if (s.pr) { if (SPS.mod) { const w = pieceWorld(R, s); if (!w || !nearMod(w.P)) return; } const gs = rowsOf(s).flatMap(x => pieceGeos(R, x, Lb, !!SPS.mod || sel) || []); if (gs.length) addShapes(gs, s.id, sel); return; }
+      if (s.pr) { if (SPS.mod) { const w = pieceWorld(R, s); if (!w || !nearMod(w.P)) return; } const hiS = !!SPS.mod || sel || HI.has(s.id), gs = (hiS ? withEdges : f => f())(() => rowsOf(s).flatMap(x => pieceGeos(R, x, Lb, hiS) || [])); if (gs.length) addShapes(gs, s.id, sel); return; }
       const c = cOf(s, byKey[s.key]); let ty = Lb.ty[s.t]; if (!c || !ty) return; const n = stack[s.key] = (stack[s.key] || 0) + 1;
       if (s.lv) ty = tyHalf(ty, Lb, c.kd, s.lv);
-      if (SPS.mod) { if (nearMod(c.at)) addShapes(typeShapesFit(ty, c, Lb, true), s.id, sel); return; }
-      const hid = SPS.hideG && SPS.hideG.includes(ty.g) && !sel; if (hid) return; addShapes(typeShapesFit(ty, c, Lb, sel), s.id, sel); if (!SPS.nosym) addSym(ty, c, s.id, sel, n - 1); });
+      if (SPS.mod) { if (nearMod(c.at)) addShapes(withEdges(() => typeShapesFit(ty, c, Lb, true)), s.id, sel); return; }
+      const hid = SPS.hideG && SPS.hideG.includes(ty.g) && !sel; if (hid) return; addShapes((sel || HI.has(s.id) ? withEdges : f => f())(() => typeShapesFit(ty, c, Lb, sel || HI.has(s.id))), s.id, sel); if (!SPS.nosym) addSym(ty, c, s.id, sel, n - 1); });
     if (E) { if (SPS.msel.length > 1) E.selectMany(SPS.SP.list.filter(x => SPS.msel.includes(x.id) && x.pr)); else E.select(SPS.sel && !SPS.msel.length ? SPS.SP.list.find(x => x.id === SPS.sel) : null); } kDraw(); nodeDraw(); need(); }
   // údaj pri kurzore (malé písmo)
   const tip = document.createElement('div'); tip.className = 'vzk-sptip'; tip.style.display = 'none'; dom.parentNode.appendChild(tip);

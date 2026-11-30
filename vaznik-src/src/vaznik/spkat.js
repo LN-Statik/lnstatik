@@ -187,11 +187,13 @@ export function symSvgT(ty, x, y, r, colOver, noIdx) { if (ty && symSet() === 'o
 export function symSvg(g, x, y, r, col) { return symSvgT({id: g + '01', g}, x, y, r, col); }
 // ------------------------------------------------------------------ knižnica = základ + úpravy kancelárie (office().spj = {pr: {id: zmena|null}, ty: {id: zmena|null}})
 const clone = o => JSON.parse(JSON.stringify(o));
-const own = () => { const O = office(); if (!O.spj) O.spj = {pr: {}, ty: {}}; O.spj.pr = O.spj.pr || {}; O.spj.ty = O.spj.ty || {}; return O.spj; };
+let LREV = 0, LIBC = null;      // knižnica sa skladá len po zmene (predtým pri každom volaní – stovky krát pri prekreslení)
+const own = () => { LREV++; const O = office(); if (!O.spj) O.spj = {pr: {}, ty: {}}; O.spj.pr = O.spj.pr || {}; O.spj.ty = O.spj.ty || {}; return O.spj; };
 // VERZIE DETAILOV: zákazka si pamätá verziu detailu, s ktorou bola navrhnutá (SP.tys) – keď sa detail v databáze prepíše, stará zákazka ostáva na svojej verzii, kým ju niekto neaktualizuje
-let JOBTY = null; export function setJobTy(m) { JOBTY = m && Object.keys(m).length ? m : null; }
+let JOBTY = null; export function setJobTy(m) { JOBTY = m && Object.keys(m).length ? m : null; LREV++; }
 export const jobTy = () => JOBTY || {};
-export function lib(base) {
+export function lib(base) { const O = office(); if (LIBC && LIBC.O === O && LIBC.j === JOBTY && LIBC.b === !!base && LIBC.r === LREV) return LIBC.v; const v = lib0(base); LIBC = {O, j: JOBTY, b: !!base, r: LREV, v}; return v; }
+function lib0(base) {
   const o = (office() || {}).spj || {}, pr = {}, ty = {};
   SEED_PR.forEach(p => { pr[p.id] = clone(p); }); SEED_TY.forEach(t => { ty[t.id] = clone(t); });
   Object.entries(o.pr || {}).forEach(([id, v]) => { if (v === null) delete pr[id]; else pr[id] = Object.assign(pr[id] || {id}, v, {own: true}); });
