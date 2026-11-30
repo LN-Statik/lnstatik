@@ -234,7 +234,7 @@ function drawView() {
   const box = HOST.querySelector('#vzk-view'); if (!box) return;
   if (VZ.view !== '3d') statClose();
   if (VZ.view !== 'out') offDispose();
-  if (VZ.view === '3d') { view3d(box); if (VZ.stat) statOpen(); }
+  if (VZ.view === '3d') { view3d(box); if (VZ.stat) statOpen(); if (V3 && V3.pretty) V3.pretty(!VZ.work && !VZ.stat); }
   else if (VZ.view === 'plan') planView(box);
   else if (VZ.view === 'truss') trussView(box);
   else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => setMode('spoje'));
@@ -358,6 +358,23 @@ function view3d(box) {
     bar.querySelectorAll('[data-br]').forEach(c => c.onchange = () => { VZ.brOn[c.dataset.br] = c.checked; LSset('lnsm_vzk_br', JSON.stringify(VZ.brOn)); BRG[c.dataset.br].visible = c.checked; syncAll(); need = true; });
     { const a = bar.querySelector('[data-layall]'); if (a) a.onclick = () => { const on = !KS.some(K => VZ.brOn[K.k] !== false); KS.forEach(K => { VZ.brOn[K.k] = on; BRG[K.k].visible = on; }); bar.querySelectorAll('[data-br]').forEach(c => { c.checked = on; }); LSset('lnsm_vzk_br', JSON.stringify(VZ.brOn)); syncAll(); need = true; }; } }
   const bb = new THREE.Box3().setFromObject(G), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()).length();
+  // PREHLIADAČ – „wau“ zobrazenie (používateľ 30. 11.): filmové tóny, mäkké tiene, tieň na zemi, jemný prechod pozadia; v pracovnom režime vypnuté (rýchlosť)
+  let PR = null; const cvTex = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; f(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const pretty = on => { on = !!on; if (on === !!PR) return;
+    if (on) { const R = Math.max(5, sz), zmin = bb.min.z;
+      renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0; const hemi = scene.children.find(o => o.isHemisphereLight), hi = hemi ? hemi.intensity : 0, si = sun.intensity, sc0 = sun.color.getHex(); if (hemi) hemi.intensity = 0.62; sun.intensity = 2.7; sun.color.setHex(0xffead2); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -R * 0.55; sc.right = R * 0.55; sc.top = R * 0.55; sc.bottom = -R * 0.55; sc.near = 0.5; sc.far = R * 4;
+      const sp0 = sun.position.clone(); sun.position.copy(c).add(new THREE.Vector3(-0.42, -0.62, 0.95).normalize().multiplyScalar(R * 1.6)); sun.target.position.copy(c); scene.add(sun.target); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.025; sc.updateProjectionMatrix();
+      const ms = []; G.traverse(o => { if (o.isMesh) { ms.push([o, o.castShadow, o.receiveShadow]); o.castShadow = true; o.receiveShadow = true; } });
+      const gm = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, R * 8), new THREE.ShadowMaterial({opacity: 0.38})); gm.position.set(c.x, c.y, zmin - 0.003); gm.receiveShadow = true; scene.add(gm);
+      const disc = new THREE.Mesh(new THREE.PlaneGeometry(R * 2.6, R * 2.6), new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, map: cvTex(256, 256, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(70,78,90,.55)'); r.addColorStop(0.55, 'rgba(40,45,52,.28)'); r.addColorStop(1, 'rgba(20,22,26,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); })}));
+      disc.position.set(c.x, c.y, zmin - 0.006); disc.renderOrder = -1; scene.add(disc);
+      const bg0 = scene.background; scene.background = cvTex(4, 512, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#22272E'); l.addColorStop(0.55, '#14171B'); l.addColorStop(1, '#0B0C0E'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
+      const ei = scene.environmentIntensity; scene.environmentIntensity = 0.45;
+      PR = {ms, gm, disc, bg0, ei, sp0, hemi, hi, si, sc0}; }
+    else { renderer.toneMapping = THREE.NoToneMapping; if (PR.hemi) PR.hemi.intensity = PR.hi; sun.intensity = PR.si; sun.color.setHex(PR.sc0); renderer.shadowMap.enabled = false; sun.castShadow = false; sun.position.copy(PR.sp0); PR.ms.forEach(([o, a, b]) => { o.castShadow = a; o.receiveShadow = b; });
+      [PR.gm, PR.disc].forEach(m => { scene.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); if (scene.background && scene.background.dispose) scene.background.dispose(); scene.background = PR.bg0; scene.environmentIntensity = PR.ei; PR = null; }
+    scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); need = true; };
   let navPen = false; const ctl = createNav({cam, dom: renderer.domElement, scene, renderer, isPen: () => navPen}); ctl.target.copy(c);      // ovládanie kamery: nav3d.js
   const home = () => { if (SPS.mod) return; cam.up.set(0, 0, 1); ctl.target.copy(c); cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update(); need = true; };
   let need = true, alive = true; ctl.addEventListener('change', () => { need = true; }); home();
@@ -419,7 +436,7 @@ function view3d(box) {
   const api3 = {box, scene, cam, renderer, need: () => { need = true; },
     sel: mk => { Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); need = true; },
     palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
-  api3.R = R; api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
+  api3.R = R; api3.pretty = on => pretty(on); api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
 }
 
 // ------------------------------------------------------------------ REZ ako stavebný výkres krovu (2D, vektorovo): prerezané prvky šrafované (drevo krížom, murivo šikmo),
