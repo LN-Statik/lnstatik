@@ -213,18 +213,21 @@ export function spLayer3d(ctx) {
   (R.pmr.layout.braces || []).forEach((q, i) => { const F = elFrame(R, {t: 'b', i}); if (F && F.B[0][1] - F.B[0][0] >= 100) boxMesh(F, {t: 'b', i}); });
   pickEl.forEach(m => m.updateMatrixWorld(true));
   const L = () => lib();
-  const clear = g => g.children.slice().forEach(o => { g.remove(o); if (o.isGroup) { clear(o); return; } if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  const clear = g => g.children.slice().forEach(o => { g.remove(o); if (o.isGroup) { clear(o); return; } if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.material && !(o.material.userData && o.material.userData.shared)) o.material.dispose(); });
   // pamäť hotových (zlúčených) tvarov spojov: pri prekreslení sa nepočítajú znova, len sa použijú (kľúč = záznam spoja + detail + knižnica)
   const GCACHE = new Map(), LIBID = new WeakMap(); let libN = 0; const libId = Lb => { if (!LIBID.has(Lb)) LIBID.set(Lb, ++libN); return LIBID.get(Lb); };
-  const addCached = (e, id) => { e.parts.forEach(({m, g}) => { const me = new THREE.Mesh(g, m === 'faint' ? FAINT() : (MAT[m] || MAT.zinc)()); me.userData.spid = id; me.userData.keep = 1; grp.add(me); pickSp.push(me); });
-    if (e.edge) { const eg = new THREE.LineSegments(e.edge, new THREE.LineBasicMaterial({color: 0x39424A, transparent: true, opacity: 0.6})); eg.raycast = () => {}; eg.renderOrder = 2; eg.userData.spid = id; eg.userData.keep = 1; grp.add(eg); } };
+  const addCached = (e, id) => addMerged(e, id, false, true);
   const isSel = id => SPS.sel === id || SPS.msel.includes(id);
   const FAINT = () => new THREE.MeshStandardMaterial({color: 0x9aa3ab, transparent: true, opacity: 0.12, depthWrite: false});
-  const addShapes = (shapes, id, sel, ck) => { const fa = !sel && FOC && !FOC.has(id), CE = ck && !sel ? {parts: [], edge: null} : null; const by = {}; const EG = []; shapes.forEach(o => { if (o.m === 'edge') { if (!fa) EG.push(o.g); return; } const mk = /^mark/.test(o.m); if (mk && (sel || fa)) return; const k = sel ? 'hl' : fa ? 'faint' : o.m; (by[k] = by[k] || []).push(o.g); });
-    Object.entries(by).forEach(([m, gs]) => { gs.forEach(x => { ['uv', 'uv1', 'uv2'].forEach(a => { if (x.attributes[a] && !(a === 'uv' && m.startsWith('mark'))) x.deleteAttribute(a); }); if (!x.index) x.setIndex([...Array(x.attributes.position.count).keys()]); }); const g = mergeGeometries(gs, false); gs.forEach(x => x.dispose()); if (!g) return; const me = new THREE.Mesh(g, m === 'faint' ? FAINT() : (MAT[m] || MAT.zinc)()); me.userData.spid = id; if (CE) { CE.parts.push({m, g}); me.userData.keep = 1; } grp.add(me); pickSp.push(me);
-      // obrys plechov (pozink, zvýraznenie): ostrá silueta – kovanie je čitateľné aj na slnku proti svetlému drevu
- });
-    if (EG.length) { EG.forEach(x => { ['normal', 'uv'].forEach(a => { if (x.attributes[a]) x.deleteAttribute(a); }); }); const g = mergeGeometries(EG.map(x => x.index ? x.toNonIndexed() : x), false); if (g) { const eg = new THREE.LineSegments(g, new THREE.LineBasicMaterial({color: sel ? 0x6A2C00 : 0x39424A, transparent: true, opacity: 0.6})); eg.raycast = () => {}; eg.renderOrder = 2; eg.userData.spid = id; if (CE) { CE.edge = g; eg.userData.keep = 1; } grp.add(eg); } } if (CE) { if (GCACHE.size > 3000) GCACHE.clear(); GCACHE.set(ck, CE); } };
+  // zdieľané materiály (nový materiál na každý kus = zbytočná práca grafiky pri každom prekreslení)
+  const SMAT = {}, smat = m => { if (!SMAT[m]) { SMAT[m] = m === 'faint' ? FAINT() : m === 'edge' ? new THREE.LineBasicMaterial({color: 0x39424A, transparent: true, opacity: 0.6}) : m === 'edgeS' ? new THREE.LineBasicMaterial({color: 0x6A2C00, transparent: true, opacity: 0.6}) : (MAT[m] || MAT.zinc)(); SMAT[m].userData.shared = 1; } return SMAT[m]; };
+  // zlúčenie kusov spoja podľa materiálu (bez pridania do scény) – používa prekreslenie aj príprava detailov vopred
+  const mergeShapes = (shapes, sel, fa) => { const by = {}, EG = [], out = {parts: [], edge: null}; shapes.forEach(o => { if (o.m === 'edge') { if (!fa) EG.push(o.g); return; } const mk = /^mark/.test(o.m); if (mk && (sel || fa)) return; const k = sel ? 'hl' : fa ? 'faint' : o.m; (by[k] = by[k] || []).push(o.g); });
+    Object.entries(by).forEach(([m, gs]) => { gs.forEach(x => { ['uv', 'uv1', 'uv2'].forEach(a => { if (x.attributes[a] && !(a === 'uv' && m.startsWith('mark'))) x.deleteAttribute(a); }); if (!x.index) x.setIndex([...Array(x.attributes.position.count).keys()]); }); const g = mergeGeometries(gs, false); gs.forEach(x => x.dispose()); if (g) out.parts.push({m, g}); });
+    if (EG.length) { EG.forEach(x => { ['normal', 'uv'].forEach(a => { if (x.attributes[a]) x.deleteAttribute(a); }); }); out.edge = mergeGeometries(EG.map(x => x.index ? x.toNonIndexed() : x), false); } return out; };
+  const addMerged = (M, id, sel, keep) => { M.parts.forEach(({m, g}) => { const me = new THREE.Mesh(g, smat(m)); me.userData.spid = id; if (keep) me.userData.keep = 1; grp.add(me); pickSp.push(me); });
+    if (M.edge) { const eg = new THREE.LineSegments(M.edge, smat(sel ? 'edgeS' : 'edge')); eg.raycast = () => {}; eg.renderOrder = 2; eg.userData.spid = id; if (keep) eg.userData.keep = 1; grp.add(eg); } };
+  const addShapes = (shapes, id, sel, ck) => { const fa = !sel && FOC && !FOC.has(id), M = mergeShapes(shapes, sel, fa), cache = ck && !sel; addMerged(M, id, sel, cache); if (cache) { if (GCACHE.size > 3000) GCACHE.clear(); GCACHE.set(ck, M); } };
   // spoj ako symbol (ako na montážnom pôdoryse): stále rovnako veľký na obrazovke, nad miestom spoja; skutočné kusy len pri vybratom spoji alebo s voľbou „3D detail“
   const symTex = (ty, col) => { const k = (ty ? ty.id : '?') + '|' + col + '|' + JSON.stringify(ty && ty.sym || 0); if (SYMTX.has(k)) return SYMTX.get(k);
     const cv = document.createElement('canvas'); cv.width = cv.height = 96; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; SYMTX.set(k, t);
@@ -277,7 +280,7 @@ export function spLayer3d(ctx) {
     return new Set(L2.sort((a, b) => a[0] - b[0]).slice(0, LOD_N).map(x => x[1])); };
   // plynulá zmena detailu: prekreslia sa len spoje, ktoré prešli hranicou, po niekoľkých na snímku (bez zaseknutia celej scény)
   let lodQ = [], lodRaf = 0;
-  const lodStep = () => { lodRaf = 0; const Lb = L(), t0 = performance.now(); while (lodQ.length && performance.now() - t0 < 12) { const id = lodQ.shift(), s = SPS.SP.list.find(x => x.id === id); grp.children.filter(o => o.userData && o.userData.spid === id && !o.userData.sym).forEach(o => { grp.remove(o); if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.material) o.material.dispose(); }); pickSp = pickSp.filter(m => m.userData.spid !== id || m.userData.sym); if (s) spAdd(s, Lb, false); }
+  const lodStep = () => { lodRaf = 0; const Lb = L(), t0 = performance.now(); while (lodQ.length && performance.now() - t0 < 7) { const id = lodQ.shift(), s = SPS.SP.list.find(x => x.id === id); grp.children.filter(o => o.userData && o.userData.spid === id && !o.userData.sym).forEach(o => { grp.remove(o); if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.material && !(o.material.userData && o.material.userData.shared)) o.material.dispose(); }); pickSp = pickSp.filter(m => m.userData.spid !== id || m.userData.sym); if (s) spAdd(s, Lb, false); }
     need(); if (lodQ.length) lodRaf = requestAnimationFrame(lodStep); };
   if (ctx.ctl && ctx.ctl.addEventListener) ctx.ctl.addEventListener('change', () => { clearTimeout(lodT); lodT = setTimeout(() => { if (SPS.mod || !SPS.on) return; const n = lodSet(); const ch = [...n].filter(i => !HI.has(i)).concat([...HI].filter(i => !n.has(i))); if (!ch.length) return; HI = n; FOC = focIds();
       ch.sort((a, b) => (n.has(b) ? 1 : 0) - (n.has(a) ? 1 : 0)); lodQ = [...new Set(ch.concat(lodQ))]; if (!lodRaf) lodRaf = requestAnimationFrame(lodStep); }, 120); });
@@ -288,7 +291,19 @@ export function spLayer3d(ctx) {
       if (SPS.mod) { if (nearMod(c.at)) addShapes(withEdges(() => typeShapesFit(ty, c, Lb, true)), s.id, sel); return; }
       const hid = SPS.hideG && SPS.hideG.includes(ty.g) && !sel; if (hid) return; const hiT = sel || HI.has(s.id), fa = FOC && !FOC.has(s.id), ck = s.id + '|' + (hiT ? 1 : 0) + (fa ? 'f' : '') + '|' + libId(Lb) + '|' + JSON.stringify(s);
       if (!sel && GCACHE.has(ck)) addCached(GCACHE.get(ck), s.id); else addShapes((hiT ? withEdges : f => f())(() => typeShapesFit(ty, c, Lb, hiT)), s.id, sel, ck); if (withSym && !SPS.nosym) addSym(ty, c, s.id, sel, n - 1); }
-  function rebuild() { clear(grp); pickSp = []; FOC = focIds(); wsDraw(); const Lb = L(), stack = {}, have = new Set(); HI = SPS.mod ? new Set() : lodSet();
+  // PRÍPRAVA DETAILOV VOPRED (používateľ 30. 11.: „pri približovaní to seká pri prekresľovaní“): plné tvary všetkých spojov sa spočítajú v pokoji,
+  // po kúsku, keď nič nerobíš → priblíženie k spoju už len vymení hotové tvary (žiadne počítanie v tej chvíli)
+  let warmT = 0, warmI = 0; const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, {timeout: 400}) : setTimeout(() => f({timeRemaining: () => 8}), 60));
+  const warmHi = dl => { if (SPS.mod || !SPS.on) { warmT = 0; return; } const Lb = L(), LST = SPS.SP.list, t0 = performance.now(), budget = Math.min(10, (dl && dl.timeRemaining ? dl.timeRemaining() : 8));
+    while (warmI < LST.length && performance.now() - t0 < budget) { const s = LST[warmI++]; if (s.pr || !s.t || isSel(s.id)) continue; const c0 = byKey[s.key], c = c0 && cOf(s, c0); let ty = Lb.ty[s.t]; if (!c || !ty) continue; if (s.lv) ty = tyHalf(ty, Lb, c.kd, s.lv);
+      const ck = s.id + '|1|' + libId(Lb) + '|' + JSON.stringify(s); if (GCACHE.has(ck)) continue; try { GCACHE.set(ck, mergeShapes(withEdges(() => typeShapesFit(ty, c, Lb, true)), false, false)); } catch (e) { /* nič */ } }
+    warmT = warmI < LST.length ? idle(warmHi) : 0; };
+  const warmStart = () => { warmI = 0; if (!warmT) warmT = idle(warmHi); };
+  // shadery všetkých materiálov kovania vopred (inak sa prekladajú pri prvom priblížení = zaseknutie)
+  let matsWarm = false; const warmMats = () => { if (matsWarm || !ctx.compile) return; matsWarm = true; const tg = new THREE.Group(), gq = new THREE.BoxGeometry(0.001, 0.001, 0.001), gl = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0.001, 0, 0)]);
+    ['zinc', 'steel', 'nail', 'yz', 'brass', 'chem', 'dark', 'hl', 'bad', 'faint', 'markA', 'markB', 'markC'].forEach(m => { const me = new THREE.Mesh(gq, smat(m)); me.position.copy(cam.position); tg.add(me); }); ['edge', 'edgeS'].forEach(m => tg.add(new THREE.LineSegments(gl, smat(m))));
+    G.add(tg); ctx.compile(); G.remove(tg); gq.dispose(); gl.dispose(); };
+  function rebuild() { setTimeout(() => { warmMats(); warmStart(); }, 300); clear(grp); pickSp = []; FOC = focIds(); wsDraw(); const Lb = L(), stack = {}, have = new Set(); HI = SPS.mod ? new Set() : lodSet();
     SPS.SP.list.forEach(s => { if (s.t && s.key) have.add(s.key); });
     SPS.SP.list.forEach(s => spAdd(s, Lb, true, stack));
     if (E) { if (SPS.msel.length > 1) E.selectMany(SPS.SP.list.filter(x => SPS.msel.includes(x.id) && x.pr)); else E.select(SPS.sel && !SPS.msel.length ? SPS.SP.list.find(x => x.id === SPS.sel) : null); } kDraw(); nodeDraw(); need(); }
