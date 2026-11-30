@@ -390,3 +390,6 @@ html.dk .vzk-view svg.vzk-svg.paper{filter:none}
 .sht .vz tfoot td{font-size:2.4mm;color:#4E555D;border:0;padding-top:1mm}
 .sht .pzl{margin:0;padding-left:4mm;font-size:2.5mm;color:#33393F;line-height:1.4}
 .sht .pzl li{margin-bottom:0.6mm}
+.spv-t .rz .lvr{display:flex;align-items:baseline;gap:2mm;flex-wrap:wrap}
+.spv-t .rz .lvr em{font-style:normal;font-size:2.4mm;font-weight:600;color:#4A6638;min-width:17mm;text-transform:none}
+.sht .lg tr.lvh td{font-weight:700;color:#4A6638;border-bottom:0.3mm solid #4A6638;padding-top:2mm}

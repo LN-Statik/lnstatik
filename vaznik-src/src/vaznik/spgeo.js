@@ -119,8 +119,10 @@ export function pcFromWorld(P, D, R, c, extra) {
   if (c.mid != null && Math.abs(p[1] - c.mid) < 4) rf[1] = 'm';      // kotva v strede medzi väzníkmi
   if (c.hB && Math.abs(p[2] - c.hB) < 4) rf[2] = 'b';
   if (c.midXY && Math.abs(p[0] - c.midXY[0]) < 6 && Math.abs(p[1] - c.midXY[1]) < 6) { rf[0] = 0; rf[1] = 'm'; }
+  // úroveň pri námetku: kusy pri hornom páse = horná časť detailu (poloha vzťahovaná k hornému pásu – platí aj v iných uzloch); ostatné spodná
+  let lv; if (c.kd === 'vv' && c.zT != null) { lv = p[2] > c.zT - 15 ? 't' : 'd'; if (lv === 't' && !rf[2]) rf[2] = 't'; }
   const pp = p.map((v, i) => Math.round((v - (rf[1] === 'm' && c.midXY && i < 2 ? c.midXY[i] : base(rf[i], c, i))) * 10) / 10), r6 = v => v.map(x => Math.round(x * 1e5) / 1e5);
-  return Object.assign({p: pp, rf: rf.some(Boolean) ? rf : undefined, d: r6(norm(loc(D))), r: r6(norm(loc(R)))}, extra || {});
+  return Object.assign({p: pp, rf: rf.some(Boolean) ? rf : undefined, d: r6(norm(loc(D))), r: r6(norm(loc(R)))}, lv ? {lv} : {}, extra || {});
 }
 
 // ------------------------------------------------------------------ automatické kusy typu z katalógu (bez presnej polohy)
@@ -159,6 +161,13 @@ export function autoPc(ty, L, kd) {
   return out;
 }
 export const typePc = (ty, L, kd) => (ty.pc && ty.pc.length ? ty.pc : autoPc(ty, L, kd || ty.kd));
+// detail na dve kliknutia (spodný a horný pás zvlášť – používateľ 30. 11.): polovica detailu = len kusy jednej úrovne ('d' spodný, 'h' horný)
+// rozpis kusov podľa úrovne (spodný / horný pás) – pre výpis a výkres detailu: {d: {pr: n}, h: {pr: n}, x: {pr: n}} (x = bez úrovne)
+export function tyItemsByLevel(ty, L) { const P = typePc(ty, L, 'vv'), out = {}; if (!P.some(q => q.lv) || P.some(q => L.pr[q.pr] && (L.pr[q.pr].k === 'uhol' || L.pr[q.pr].k === 'spojka'))) return null;
+  P.forEach(q => { const k = q.lv === 't' ? 'h' : q.lv === 'd' ? 'd' : 'x'; const add = (pr, n) => { (out[k] = out[k] || {})[pr] = (out[k][pr] || 0) + n; }; add(q.pr, 1); (q.acc || []).forEach(a => add(a.pr, a.n || 1)); });
+  return out; }
+export const tyLevels = (ty, L, kd) => { const S = new Set(typePc(ty, L, kd).map(q => q.lv).filter(Boolean)); return S.has('t') && S.has('d'); };
+export const tyHalf = (ty, L, kd, lv) => !lv || !ty ? ty : Object.assign({}, ty, {pc: typePc(ty, L, kd).filter(q => !q.lv || q.lv === (lv === 'h' ? 't' : 'd'))});
 // kusy typu v mieste c → tvary vo svete (m)
 export function typeShapes(ty, c, L, hi) { const out = []; typePc(ty, L, c.kd).forEach(q => { const pr = L.pr[q.pr]; if (!pr) return; let {P, D, R} = pcResolve(q, c);
   if (q.zvb && c.kd === 'zv') P = [P[0] - c.Y[0] * (c.hB || 30), P[1] - c.Y[1] * (c.hB || 30), P[2] - c.Y[2] * (c.hB || 30)];      // skrutka cez zavetrenie: hlava na vonkajšom líci zavetrenia

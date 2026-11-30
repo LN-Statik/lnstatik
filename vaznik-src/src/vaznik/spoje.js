@@ -116,7 +116,7 @@ export {MAT};
 // ------------------------------------------------------------------ výpis (montáž: typ × počet; sklad: súčty prostriedkov)
 export function vypis(SP, L) {
   const cnt = {}, loose = {}; (SP.list || []).forEach(s => { if (s.pr) { if (!s.sub) { const k = Math.max(1, Math.round(+((s.rn || [])[0]) || 1)) * Math.max(1, Math.round(+((s.rn || [])[1]) || 1)), p = L.pr[s.pr]; loose[s.pr] = (loose[s.pr] || 0) + k; (s.acc || []).forEach(a => { loose[a.pr] = (loose[a.pr] || 0) + (a.n || 1) * k; });
-      if (p && (p.k === 'uhol' || p.k === 'spojka')) { const kp = Object.values(L.pr).find(x => x.k === 'klin'), kl = s.kl != null ? s.kl : 4; if (kp && kl) loose[kp.id] = (loose[kp.id] || 0) + kl * 2 * k; } } return; } cnt[s.t] = (cnt[s.t] || 0) + (s.n || 1); });
+      if (p && (p.k === 'uhol' || p.k === 'spojka')) { const kp = Object.values(L.pr).find(x => x.k === 'klin'), kl = s.kl != null ? s.kl : 4; if (kp && kl) loose[kp.id] = (loose[kp.id] || 0) + kl * 2 * k; } } return; } cnt[s.t] = (cnt[s.t] || 0) + (s.n || 1) * (s.lv ? 0.5 : 1); });
   const mont = Object.entries(cnt).map(([t, n]) => ({t, n, ty: L.ty[t]})).sort((a, b) => a.t.localeCompare(b.t, 'sk', {numeric: true}));
   const sk = {}; mont.forEach(r => (r.ty ? r.ty.it : []).forEach(q => { const p = L.pr[q.pr]; if (!p) return; sk[q.pr] = sk[q.pr] || {p, n: 0}; sk[q.pr].n += q.n * r.n; }));
   Object.entries(loose).forEach(([id, n]) => { const p = L.pr[id]; if (!p) return; sk[id] = sk[id] || {p, n: 0}; sk[id].n += n; });

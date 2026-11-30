@@ -1,6 +1,7 @@
 // ================================================================== VÝSTUPY – výkresy a výpisy na tlač (montážny výkres, rezy, detaily na A4, výpis pre montáž, výpis do skladu)
 // Každý výstup je list papiera v mm (A3 na šírku / A4 na výšku) s rohovou rozpiskou; náhľad sa zmenší na šírku okna, tlač = PDF cez prehliadač.
 import {SPS, spSheets, detailImg, spUsedKd, spRezy, spRezSave} from './spui.js';
+import {tyItemsByLevel} from './spgeo.js';
 import {lib} from './spkat.js';
 import {LOGO} from './logo.js';
 import {symIcoT} from './spui.js';
@@ -62,11 +63,12 @@ function sheetDet(ctx, it, nr) {
   const Lb = lib(), ty = Lb.ty[it.t]; if (!ty) return '';
   const kd = spUsedKd(ctx.R, it.t), k0 = it.t + '|' + JSON.stringify(ty.pc || ty.it) + '|' + kd;
   const im = v => { const k = k0 + '|' + v; if (!IMG.has(k)) IMG.set(k, detailImg(ty, Lb, kd, v, v === '3d' ? 1400 : 700, v === '3d' ? 900 : 520)); return IMG.get(k); };
-  const items = (ty.it || []).map(q => ({q, p: Lb.pr[q.pr]})).filter(o => o.p);
+  const B = tyItemsByLevel(ty, Lb), rowsOfIt = its => its.map(q => ({q, p: Lb.pr[q.pr]})).filter(o => o.p);
+  const items = rowsOfIt(ty.it || []), lvRows = B ? ['h', 'd', 'x'].filter(k => B[k]).map(k => ({k, n: k === 'h' ? 'Horný pás' : k === 'd' ? 'Spodný pás' : 'Ostatné', r: rowsOfIt(Object.entries(B[k]).map(([pr, n]) => ({pr, n})))})) : null;
   return `<div class="sht a4p"><div class="frm"><div class="dh"><span class="dsy">${symIcoT(ty, 54)}</span><div><h3>Detail ${esc(ty.id)}</h3><p>${esc(ty.sk || '')}</p></div><div class="dn"><b>${it.cnt}×</b><small>v zákazke</small></div></div>
     <div class="d3"><img src="${im('3d')}" alt=""></div>
     <div class="dv">${[['bok', 'Bok'], ['celo', 'Čelo'], ['zhora', 'Zhora']].map(([v, n]) => `<figure><img src="${im(v)}" alt=""><figcaption>${n}</figcaption></figure>`).join('')}</div>
-    <table class="lg dt"><thead><tr><th>Položka</th><th class="c">ks / 1 detail</th><th class="c">ks spolu</th></tr></thead><tbody>${items.map(({q, p}) => `<tr><td>${esc(p.sk)}</td><td class="c">${q.n}</td><td class="c"><b>${q.n * it.cnt}</b></td></tr>`).join('')}</tbody></table>
+    <table class="lg dt"><thead><tr><th>Položka</th><th class="c">ks / 1 detail</th><th class="c">ks spolu</th></tr></thead><tbody>${lvRows ? lvRows.map(L2 => `<tr class="lvh"><td colspan="3">${L2.n}</td></tr>` + L2.r.map(({q, p}) => `<tr><td>${esc(p.sk)}</td><td class="c">${q.n}</td><td class="c"><b>${q.n * it.cnt}</b></td></tr>`).join('')).join('') : items.map(({q, p}) => `<tr><td>${esc(p.sk)}</td><td class="c">${q.n}</td><td class="c"><b>${q.n * it.cnt}</b></td></tr>`).join('')}</tbody></table>
     <p class="pz">Skrutky a klince osadiť podľa obrázka; minimálne vzdialenosti od okrajov a koncov podľa EN 1995-1-1. Symbol na montážnom výkrese označuje miesto detailu.</p>
     ${rozpiska(ctx, 'Detail ' + ty.id + (ty.sk ? ' – ' + ty.sk : ''), 'A4', nr)}</div></div>`;
 }
