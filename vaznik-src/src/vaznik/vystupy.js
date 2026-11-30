@@ -12,10 +12,9 @@ const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 const IMG = new Map();      // cache obrázkov detailov a rezov (kľúč podľa obsahu)
 
 // rohová rozpiska (ako blok Rohová_Rozpiska_TEC v SP_Gen)
-function rozpiska(ctx, nazov, fmt, cis, mier) {      // rohová rozpiska v3 (používateľ 30. 11.: „je to výkres, nie UI“; „nech zavadzia minimálne“): technická, tenké čiary, v rohu rámu, nízka
-  const m = ctx.meta || {}, d = new Date().toLocaleDateString('sk-SK'), st = [m.TextValue0, m.TextValue1].filter(Boolean).join(' · ');
-  return `<div class="rzp2"><div class="rz-lo"><img src="${LOGO}" alt="TECTUMNOVUM"></div><div class="rz-ti"><b>${esc(nazov)}</b><span>${esc(st)}</span></div><div class="rz-nr"><small>č. výkresu</small><b>${esc(cis)}</b></div>
-    <div class="rz-f"><small>Zákazka</small><b>${esc(ctx.zk || '')}</b></div><div class="rz-f"><small>Mierka</small><b>${esc(mier && mier !== '–' ? mier.replace('M ', '') : '–')}</b></div><div class="rz-f"><small>Formát</small><b>${esc(fmt)}</b></div><div class="rz-f"><small>Dátum</small><b>${d}</b></div><div class="rz-f"><small>Rev.</small><b>0</b></div><div class="rz-f"><small>Vypracoval</small><b>&nbsp;</b></div></div>`;
+function rozpiska(ctx, nazov, fmt, cis, mier) {      // rohová rozpiska – vzor 33 (používateľ 30. 11.): bez rámu, text zarovnaný vpravo, hrubá zvislá čiara, logo a číslo výkresu
+  const m = ctx.meta || {}, d = new Date().toLocaleDateString('sk-SK'), st = [m.TextValue0, m.TextValue1].filter(Boolean).join(' · '), mi = mier && mier !== '–' ? mier : '';
+  return `<div class="rzp2"><div class="rz-t"><b>${esc(nazov)}</b><span>${esc(st)}</span><p>${[esc(ctx.zk || ''), mi ? esc(mi.startsWith('M') ? mi : 'M ' + mi) : '', esc(fmt), d, 'rev. 0'].filter(Boolean).join(' — ')}</p></div><div class="rz-n"><img src="${LOGO}" alt="TECTUMNOVUM"><b>${esc(cis)}</b></div></div>`;
 }
 
 function sheetList(ctx) {
