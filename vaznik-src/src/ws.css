@@ -753,3 +753,35 @@ html.touch canvas{touch-action:none}
 .st-pan .str2{display:flex;gap:6px}.st-pan .str2 select{flex:1;min-width:0;font-size:12px}
 .st-pan .st-svg{background:#121316;border-radius:9px}
 .st-pan .lgd2{display:flex;flex-wrap:wrap;gap:10px;font-size:10.5px;color:var(--muted)}.st-pan .lgd2 i{display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle}
+
+/* STATIKA v3 – len 3D, dolná lišta ako SCIA, list A4 s podkladmi */
+.m-stat .ws-side{display:none}
+.m-stat .ws-tools{display:none}
+.st-bar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100% - 24px)}
+.st-bar>div{background:var(--glass);backdrop-filter:blur(10px);border-radius:12px;box-shadow:var(--sh2);padding:4px;display:flex;align-items:center;gap:6px;max-width:100%}
+.st-bar .sbg{display:flex;align-items:center;gap:2px}.st-bar .sbg select{font-size:12.5px;min-width:250px}
+#pg .st-bar button{border:0;background:none;color:var(--ink2);border-radius:8px;padding:5px 10px;font-size:12.5px;min-height:0}
+#pg .st-bar button:hover{background:var(--hover);color:var(--ink)}
+#pg .st-bar button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.st-bar .sbv{display:flex;gap:1px;background:var(--seg);border-radius:9px;padding:2px}
+#pg .st-bar .sba{border:1px solid var(--line)}#pg .st-bar .sba.on{border-color:var(--acc);color:var(--acc);background:var(--accl)}
+.st-bar .sb2{flex-direction:row!important;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;padding:4px!important;gap:2px!important}
+#pg .st-bar .sb2 button{white-space:nowrap;padding:4px 9px;font-size:12px}#pg .st-bar .sb2 small{font-size:10px;color:var(--muted);margin-left:3px}
+#pg .st-bar .sb2 .sbx{color:var(--muted)}
+.st-bar .sb3{font-size:12px;color:var(--ink2);padding:5px 12px!important;gap:12px!important}.st-bar .sb3 b{color:var(--ink);font-size:13px}.st-bar .sb3 em{font-style:normal;color:var(--warn)}
+.st-bar .sbn{display:flex;align-items:center;gap:2px}#pg .st-bar .sbn button{padding:2px 7px}
+#pg .st-doc{position:absolute;top:12px;right:12px;z-index:9;display:grid;place-items:center;width:38px;height:36px;padding:0;border:0;border-radius:10px;background:var(--glass);backdrop-filter:blur(10px);box-shadow:var(--sh2);color:var(--ink2)}
+#pg .st-doc:hover{color:var(--acc)}
+.st-sheet{position:absolute;inset:0;z-index:12;background:rgba(6,7,9,.55);backdrop-filter:blur(2px);display:flex;justify-content:center;overflow:auto;padding:16px 0}
+.st-sheet .ss-in{display:flex;flex-direction:column;gap:8px;width:min(820px,calc(100% - 32px))}
+.st-sheet .ss-tb{display:flex;gap:2px;align-items:center;position:sticky;top:0;background:var(--glass);backdrop-filter:blur(10px);border-radius:11px;padding:3px;box-shadow:var(--sh2);z-index:1}
+#pg .st-sheet .ss-tb button{border:0;background:none;color:var(--ink2);border-radius:8px;padding:6px 12px;font-size:12.5px;min-height:0}#pg .st-sheet .ss-tb button.on{background:var(--raise);color:var(--ink);font-weight:600}
+.st-sheet .ss-tb .fill{flex:1}
+.st-sheet .ss-a4{background:#fff;color:#1F2328;border-radius:4px;padding:16mm 14mm;min-height:297mm;box-shadow:0 20px 60px -20px rgba(0,0,0,.7);font:12px/1.45 Geist,Arial,sans-serif}
+.st-sheet .ss-a4 h2{font-size:18px;margin:0 0 10px}.st-sheet .ss-a4 h3{font-size:13px;margin:16px 0 6px}
+.st-sheet .ss-a4 table{border-collapse:collapse;width:100%;margin:4px 0 10px}.st-sheet .ss-a4 td,.st-sheet .ss-a4 th{border-bottom:1px solid #E3E5E8;padding:4px 6px;text-align:left;font-size:11.5px;vertical-align:top}.st-sheet .ss-a4 th{color:#6B7178;font-weight:500}
+.st-sheet .ss-a4 .r{text-align:right}.st-sheet .ss-a4 .nn{color:#6B7178;font-size:11.5px}.st-sheet .ss-a4 .warn{color:#B42318}.st-sheet .ss-a4 tr.bad td{color:#B42318}
+.st-sheet .ss-a4 .sti label{display:grid;grid-template-columns:1fr 110px 50px;gap:8px;align-items:center;margin:6px 0}.st-sheet .ss-a4 .sti input,.st-sheet .ss-a4 .sti select{background:#F4F5F7;border:1px solid #D8DBDF;border-radius:6px;padding:4px 6px;color:#1F2328}
+.st-sheet .ss-a4 .stz input{width:64px;background:#F4F5F7;border:1px solid #D8DBDF;border-radius:5px;padding:2px 5px;text-align:right;color:#1F2328}
+.st-sheet .ss-a4 .zc{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.st-sheet .ss-a4 table.sm td,.st-sheet .ss-a4 table.sm th{font-size:10px;padding:2px 4px}

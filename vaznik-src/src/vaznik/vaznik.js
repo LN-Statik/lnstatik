@@ -148,6 +148,7 @@ function roofArea(R) {
 }
 window.addEventListener('lnsvz-mode', e => { if (e.detail && e.detail.m) setMode(e.detail.m); });
 function draw() {
+  try { const pb = window.parent !== window && window.parent.document.querySelector('#vazov .vz-bar'); if (pb) pb.remove(); } catch (e) { /* staršia verzia Tectumu v pamäti – jej lišta sa odstráni, aby bola hore len jedna */ }
   if (!HOST || !HOST.isConnected) return;
   const R = VZ.R, U = PODS(), nU = U.filter(x => x[0]).length, m = R ? modeOf() : 'none';
   const ar = R ? roofArea(R) : null, inFr = window.parent !== window, f1 = v => v.toLocaleString('sk-SK', {maximumFractionDigits: 1, minimumFractionDigits: 1});

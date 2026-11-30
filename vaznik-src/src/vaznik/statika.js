@@ -52,8 +52,17 @@ export function windZones(Gm, d, P) {
     if (r === 'side') { const ss = f.plan.map(p => p[0] * w[0] + p[1] * w[1]), s = x * w[0] + y * w[1] - Math.min(...ss); return s < e / 10 ? 'L' : s < e / 2 ? 'M' : 'N'; }
     return 'H'; };
   const cpeOf = (zn, al) => { const o = over[zn]; return o && o.length === 2 && o.every(v => isFinite(v)) ? {v: o.slice(), own: true} : {v: lerpT(CPE_T[zn], al), own: false}; };
+  // presné polygóny oblastí (orezanie roviny polrovinami) – na kreslenie bez „schodov“
+  const clip = (P, A, B, Cc) => { const o = []; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], vp = A * p[0] + B * p[1] + Cc, vq = A * q[0] + B * q[1] + Cc; if (vp >= 0) o.push(p); if ((vp >= 0) !== (vq >= 0)) { const t = vp / (vp - vq); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return o.length >= 3 ? o : null; };
+  const polys = f => { const r = role(f), tan = Math.tan(f.alpha * Math.PI / 180) || 1e-6, out = [], add = (zn, P) => { if (P) out.push({zn, poly: P}); };
+    const sE = k => [f.a / tan * k, f.b / tan * k, (f.c - f.zEave) / tan * k], sR = k => [-f.a / tan * k, -f.b / tan * k, (f.zRidge - f.c) / tan * k];      // sE(x,y) = (z − zEave)/tanα
+    if (r === 'win') { const e10 = e / 10, [a1, b1, c1] = sE(1), strip = clip(f.plan, -a1, -b1, e10 - c1), rest = clip(f.plan, a1, b1, c1 - e10), tv = [-f.down[1], f.down[0]], ts = f.plan.map(p => p[0] * tv[0] + p[1] * tv[1]), t0 = Math.min(...ts), t1 = Math.max(...ts);
+      if (strip) { add('F', clip(strip, -tv[0], -tv[1], t0 + e / 4)); add('F', clip(strip, tv[0], tv[1], -(t1 - e / 4))); const g1 = clip(strip, tv[0], tv[1], -(t0 + e / 4)); add('G', g1 && clip(g1, -tv[0], -tv[1], t1 - e / 4)); } add('H', rest); }
+    else if (r === 'lee') { const [a1, b1, c1] = sR(1); add('J', clip(f.plan, -a1, -b1, e / 10 - c1)); add('I', clip(f.plan, a1, b1, c1 - e / 10)); }
+    else if (r === 'side') { const ss = f.plan.map(p => p[0] * w[0] + p[1] * w[1]), s0 = Math.min(...ss); add('L', clip(f.plan, -w[0], -w[1], s0 + e / 10)); const m1 = clip(f.plan, w[0], w[1], -(s0 + e / 10)); add('M', m1 && clip(m1, -w[0], -w[1], s0 + e / 2)); add('N', clip(f.plan, w[0], w[1], -(s0 + e / 2))); }
+    else add('H', f.plan.slice()); return out; };
   const at = (x, y) => { const f = faceAt(Gm, x, y); if (!f) return null; const zn = zoneAt(f, x, y), c = cpeOf(zn, f.alpha); return {f, zn, cpeS: c.v[0], cpeP: c.v[1], own: c.own}; };
-  return {d, w, e, Bc, role, zoneAt, at, cpeOf};
+  return {d, w, e, Bc, role, zoneAt, at, cpeOf, polys};
 }
 
 // ---------------------------------------------------------------- 4. prútový model (2D rám, priamy deformačný spôsob)
@@ -156,4 +165,9 @@ export function statCompute(R, P0, kryt) {
         sup.push({c: x.c, tm: t.tm, t, gi: i, pinX: g.pinX, R: R1, H: H1, co, up: Math.max(0, -upMin), upDir: ups.indexOf(upMin), dn: dnMax}); }); }); });
   return {P, g0, Gm, W, Z, T, sup, CASES, byK, cells, cell};
 }
+// kombinácia výsledkov väzníka: lineárny súčet stavov (N, V, M, reakcie, posuny)
+export const COMBOS = WDIRS.flatMap((w, d) => [['up' + d, 'CO zdvih · vietor ' + w[0], {G: 1, Gc: 1, ['Ws' + d]: 1.5}], ['dn' + d, 'CO tlak · vietor ' + w[0], {G: 1.35, Gc: 1.35, S: 1.5, ['Wp' + d]: 0.9}]]).concat([['sls', 'CO tlak bez vetra', {G: 1.35, Gc: 1.35, S: 1.5}]]);
+export function resOf(t, key) { const r = t.res; if (!r) return null; if (r[key]) return r[key]; const co = COMBOS.find(c => c[0] === key); if (!co) return null; const cf = co[2], cs = Object.keys(cf), r0 = r[cs[0]];
+  return {ef: r0.ef.map((_, i) => ({N: cs.reduce((a, c) => a + cf[c] * r[c].ef[i].N, 0), V: cs.reduce((a, c) => a + cf[c] * r[c].ef[i].V, 0), Mi: cs.reduce((a, c) => a + cf[c] * r[c].ef[i].Mi, 0), Mj: cs.reduce((a, c) => a + cf[c] * r[c].ef[i].Mj, 0)})),
+    reac: r0.reac.map((_, i) => ({Rx: cs.reduce((a, c) => a + cf[c] * r[c].reac[i].Rx, 0), Ry: cs.reduce((a, c) => a + cf[c] * r[c].reac[i].Ry, 0)})), U: r0.U.map((_, i) => cs.reduce((a, c) => a + cf[c] * r[c].U[i], 0))}; }
 export const caseName = cs => cs === 'G' ? 'G – vlastná tiaž' : cs === 'Gc' ? 'Gc – podhľad' : cs === 'S' ? 'S – sneh' : cs[0] === 'W' ? (cs[1] === 's' ? 'W sanie, ' : 'W tlak, ') + WDIRS[+cs.slice(2)][1] : cs;
