@@ -785,3 +785,10 @@ html.touch canvas{touch-action:none}
 .st-sheet .ss-a4 .stz input{width:64px;background:#F4F5F7;border:1px solid #D8DBDF;border-radius:5px;padding:2px 5px;text-align:right;color:#1F2328}
 .st-sheet .ss-a4 .zc{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .st-sheet .ss-a4 table.sm td,.st-sheet .ss-a4 table.sm th{font-size:10px;padding:2px 4px}
+
+/* report vpravo hore (30. 11.) */
+#pg .st-doc{display:none}
+#pg #ws-rep{position:relative}#pg #ws-rep.on{color:var(--acc);background:var(--accl)}
+#pg #ws-rep .dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--bad)}
+#pg .ws-rep .rpx{color:var(--muted);padding:6px 10px;margin-left:4px}#pg .ws-rep .rpx:hover{color:var(--ink)}
+.st-sheet .ss-tb .ss-sep{width:1px;height:18px;background:var(--line);margin:0 6px}

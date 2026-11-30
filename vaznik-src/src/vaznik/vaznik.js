@@ -115,6 +115,7 @@ function chips() {
 }
 // pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
 const MODES = [['spoje', 'Spoje', 'kladenie a úprava spojov v 3D'], ['plan', 'Pôdorys', 'montážny pôdorys so symbolmi spojov'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi'], ['stat', 'Statika', 'predbežné overenie: vlastná tiaž, sneh, vietor, kombinácie, reakcie a zdvih na podperách']];
+const MAIN = ['spoje', 'plan', 'stat'], REP = [['truss', 'Väzník'], ['sp', 'Výpis'], ['out', 'Výstupy'], ['chk', 'Kontrola']];      /* report (používateľ 30. 11.): Väzník, Výpis, Výstupy, Kontrola nie sú v hlavnej lište, ale v reporte vpravo hore */
 const modeOf = () => VZ.view === '3d' ? (VZ.stat ? 'stat' : 'spoje') : VZ.view;      /* režim Strecha zrušený (používateľ 30. 11.) – 3D je vždy Spoje */
 function syncMode() {
   const root = HOST && HOST.querySelector('.vzk'); if (!root) return; const m = modeOf();
@@ -127,6 +128,7 @@ function statClose() { if (STUI) { STUI.dispose(); STUI = null; } }
 function setMode(m) {
   const R = VZ.R; if (!R) return;
   if (m === 'strecha') m = 'spoje';
+  if (MAIN.includes(m)) VZ.lastMain = m; else VZ.lastRep = m;
   if (m === 'stat') { const was3 = VZ.view === '3d'; VZ.view = '3d'; VZ.stat = true; SPS.on = false; SPS.P = SPS.T = null; SPS.sel = null; SPS.msel = []; SPS.node = null; SPS.elSel = null; if (SPS.mod && V3) V3.closeMod && V3.closeMod(); if (SPS.nosym0 == null) { SPS.nosym0 = !!SPS.nosym; SPS.nosym = true; }
     if (was3 && V3) { syncMode(); V3.spL.rebuild(); V3.palDraw(); statOpen(); return; } draw(); return; }
   if (VZ.stat) { VZ.stat = false; statClose(); if (SPS.nosym0 != null) { SPS.nosym = SPS.nosym0; SPS.nosym0 = null; } }
@@ -155,12 +157,16 @@ function draw() {
   const pj = R ? `<div class="ws-pj" title="${esc((VZ.find ? VZ.find.name : R.job) + ' · Pamir ' + String(R.meta.ProgramVersionName || '').split(' ')[0])}"><b>${esc(R.meta.TextValue0 || '')}${R.meta.TextValue1 ? ' · ' + esc(R.meta.TextValue1) : ''}</b></div>` : '';
   const arH = R && ar && ar.plan > 1 ? `<div class="ws-ar" title="${esc(ar.faces.map((f, i) => 'rovina ' + (i + 1) + ': ' + f1(f.s) + ' m² · ' + f.deg.toFixed(1).replace('.', ',') + '°').join('\n'))}"><span title="plocha strechy v sklone"><b>${f1(ar.slope)}</b> m² sklon</span><span title="plocha strechy v pôdoryse"><b>${f1(ar.plan)}</b> m² pôdorys</span>${ar.deg ? `<span><b>${ar.deg}</b>°</span>` : ''}</div>` : '';
   const C = R && R.chk, nOk = R ? R.types.filter(t => C[t.mark].ok).length : 0, chkBad = R && nOk < R.types.length;
-  const modes = R ? `<nav class="ws-modes">${MODES.map(([k, n, t]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}" title="${esc(t)}">${n}${k === 'chk' ? `<i class="dot ${chkBad ? 'bad' : 'ok'}"></i>` : k === 'spoje' && SPS.SP.list.length ? `<em>${SPS.SP.list.length}</em>` : ''}</button>`).join('')}</nav>` : '<span class="ws-fill"></span>';
+  const isRep = REP.some(x => x[0] === m);
+  const modes = !R ? '<span class="ws-fill"></span>' : isRep
+    ? `<nav class="ws-modes ws-rep">${REP.map(([k, n]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${n}${k === 'chk' && chkBad ? '<i class="dot bad"></i>' : ''}</button>`).join('')}<button data-m="${VZ.lastMain || 'spoje'}" class="rpx" title="zavrieť report – späť do modelu">✕</button></nav>`
+    : `<nav class="ws-modes">${MODES.filter(x => MAIN.includes(x[0])).map(([k, n, t]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}" title="${esc(t)}">${n}${k === 'spoje' && SPS.SP.list.length ? `<em>${SPS.SP.list.length}</em>` : ''}</button>`).join('')}</nav>`;
+  const repB = R ? `<button class="ws-ib${isRep ? ' on' : ''}" id="ws-rep" title="report – väzník, výpis, výstupy, kontrola${m === 'stat' ? ', podklady statiky' : ''}"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>${chkBad ? '<i class="dot bad"></i>' : ''}</button>` : '';
   const ico = d => `<svg viewBox="0 0 24 24" width="17" height="17"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const head = `<header class="ws-hd"><div class="ws-id">${inFr ? `<button class="ws-ib" id="ws-back" title="späť do Tectumu">${ico('M15 5l-7 7 7 7')}</button>` : ''}<span class="ws-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 19 12 5l10 14M6.5 13h11M12 5v14M7 19l5-6 5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
       <label class="ws-zk${R ? ' set' : ''}" title="zákazkové číslo – prepíš a Enter = iná zákazka"><input id="vzk-zk" value="${esc(VZ.zk)}" placeholder="25ZK004" autocomplete="off" spellcheck="false"><button id="vzk-go"${VZ.busy ? ' disabled' : ''} title="načítať zákazku (Enter)">${VZ.busy ? '…' : 'Načítať'}</button></label>${pj}</div>
     ${modes}
-    <div class="ws-st"><span class="vzk-msg">${esc(VZ.msg)}</span>${arH}<button class="ws-ib" id="ws-rf" title="obnoviť – načítať najnovšiu verziu programu">${ico('M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7')}</button><button class="ws-fs" id="ws-fs" title="celá obrazovka – bez lišty prehliadača a Tectumu (znova = späť)"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>${VZ.find ? `<div class="ws-podw"><button class="ws-pod${VZ.diff && VZ.diff.list.length ? ' ch' : ''}" id="ws-pod" title="výrobné podklady zákazky">Podklady <b>${nU}/${U.length}</b></button>
+    <div class="ws-st"><span class="vzk-msg">${esc(VZ.msg)}</span>${arH}${repB}<button class="ws-ib" id="ws-rf" title="obnoviť – načítať najnovšiu verziu programu">${ico('M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7')}</button><button class="ws-fs" id="ws-fs" title="celá obrazovka – bez lišty prehliadača a Tectumu (znova = späť)"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>${VZ.find ? `<div class="ws-podw"><button class="ws-pod${VZ.diff && VZ.diff.list.length ? ' ch' : ''}" id="ws-pod" title="výrobné podklady zákazky">Podklady <b>${nU}/${U.length}</b></button>
       <div class="ws-pop" id="ws-pop"><div class="ws-poph">Podklady zákazky<small title="${esc(VZ.find.dir)}">${esc(VZ.find.name)}</small></div><ul class="ws-pods">${chips()}</ul>
         ${R ? `<div class="ws-popf">${VZ.fromCopy ? `<span>Model z uloženej kópie · ${esc(String(VZ.snapAt || '').slice(0, 16).replace('T', ' '))}</span>` : VZ.snapAt ? '<span>Kópia modelu uložená v 05_Statika/Tectum</span>' : ''}<button id="vzk-reload" title="Načítať znova z .pmr, MXF a PDF a porovnať s kópiou">Načítať znova z podkladov</button></div>` : ''}</div></div>` : ''}</div></header>`;
   let body = '';
@@ -193,6 +199,7 @@ function draw() {
   if (!R) { disposeV3(); return; }
   HOST.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => select(tr.dataset.mk === VZ.sel ? null : tr.dataset.mk, true));
   HOST.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
+  const rb = HOST.querySelector('#ws-rep'); if (rb) rb.onclick = () => { if (modeOf() === 'stat' && STUI && STUI.open) { STUI.open(); return; } setMode(REP.some(x => x[0] === modeOf()) ? (VZ.lastMain || 'spoje') : (VZ.lastRep || 'out')); };
   if (VZ.view === 'truss' && !VZ.sel) { VZ.sel = R.types[0].mark; VZ.autoSel = true; }      // výber len pre zobrazenie Väzník – v 3D sa nezvýrazní (používateľ: „tento väzník nebol modrý“)
   drawView();
 }
