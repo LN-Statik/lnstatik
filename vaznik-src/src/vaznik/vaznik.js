@@ -18,7 +18,8 @@ import {BR_KINDS, braceKind, braceAxes} from './zavetrenie.js';
 import {statUI} from './statui.js';
 import {__tm} from './statika.js';
 import {contacts, platesOf} from './spoje.js';
-import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView, thumbOf, spRezy} from './spui.js';
+import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView, thumbOf, spRezy, symIcoT} from './spui.js';
+import {lib as spLib2} from './spkat.js';
 import {vystupyView} from './vystupy.js';
 import {lib as spLib} from './spkat.js';
 import {lib as pdfLib} from '../podklady/pdfimport.js';
@@ -554,7 +555,7 @@ function planBuild(opt = {}) {
     // 2) celkové rozmery muriva (vodorovne dole, zvisle vpravo)
     if (wpts.length) { const xs = wpts.map(p => p[0]), ys = wpts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), ax = allOut.map(p => p[0]), ay = allOut.map(p => p[1]);
       const yb = Math.min(y0, ...ay), xr = Math.max(x1, ...ax); chain([x0, y0], [1, 0], [0, -1], [0, x1 - x0], (y0 - yb) + fz * 5, true); chain([x1, y0], [0, 1], [1, 0], [0, y1 - y0], (xr - x1) + fz * 5, true); } }
-  if (opt.nosp && opt.out) { const BP = bracePlan(R); BP.parts.forEach(p => { const K = BR_KINDS.find(x => x.k === p.k) || {css: '#333'}, mx = (p.a[0] + p.b[0]) / 2, my = -(p.a[1] + p.b[1]) / 2, r = fs * 0.62; let an = Math.atan2(-(p.b[1] - p.a[1]), p.b[0] - p.a[0]) * 180 / Math.PI; if (an > 90) an -= 180; if (an < -90) an += 180;
+  if (opt.nosp) { const BP = bracePlan(R); BP.parts.forEach(p => { const K = BR_KINDS.find(x => x.k === p.k) || {css: '#333'}, mx = (p.a[0] + p.b[0]) / 2, my = -(p.a[1] + p.b[1]) / 2, r = fs * 0.62; let an = Math.atan2(-(p.b[1] - p.a[1]), p.b[0] - p.a[0]) * 180 / Math.PI; if (an > 90) an -= 180; if (an < -90) an += 180;
       if (p.split && p.sub !== 'a') { const j = p.a; out.push(`<line x1="${(j[0]).toFixed(1)}" y1="${(-j[1]).toFixed(1)}" x2="${(j[0]).toFixed(1)}" y2="${(-j[1]).toFixed(1)}" stroke="#1F2328" stroke-width="7" stroke-linecap="round" ${NS}/>`); }
       out.push(`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${an.toFixed(1)})"><rect x="${(-r * 1.25).toFixed(1)}" y="${(-r * 0.82).toFixed(1)}" width="${(r * 2.5).toFixed(1)}" height="${(r * 1.64).toFixed(1)}" rx="${(r * 0.3).toFixed(1)}" fill="#fff" stroke="${K.css}" stroke-width="1.2" ${NS}/><text y="${(r * 0.36).toFixed(1)}" font-size="${(r * 1.05).toFixed(0)}" text-anchor="middle" font-weight="700" fill="#1F2328">${p.no}</text></g>`); }); }
   const SPP = opt.nosp ? {svg: '', used: {}} : spPlanSvg(R, fs, opt.out ? 2.6 : 1); out.push(SPP.svg);
@@ -564,11 +565,18 @@ function planBuild(opt = {}) {
     out.push(`<g class="rez"><polyline points="${P2(A)} ${P2(B)}" fill="none" stroke="#C0392B" stroke-width="1.6" stroke-dasharray="14 4 2 4" ${NS}/>${[A, B].map(q => { const t = [q[0] + n[0] * fs * 1.1, q[1] + n[1] * fs * 1.1]; return `<polyline points="${P2(q)} ${P2(t)}" fill="none" stroke="#C0392B" stroke-width="2.4" ${NS}/><polygon points="${P2(t)} ${P2([t[0] - n[0] * fs * 0.45 + u[0] * fs * 0.25, t[1] - n[1] * fs * 0.45 + u[1] * fs * 0.25])} ${P2([t[0] - n[0] * fs * 0.45 - u[0] * fs * 0.25, t[1] - n[1] * fs * 0.45 - u[1] * fs * 0.25])}" fill="#C0392B"/><text x="${(q[0] - u[0] * fs * 0.2 * (q === A ? 1 : -1) - n[0] * fs * 0.7).toFixed(1)}" y="${(-(q[1] - u[1] * fs * 0.2 * (q === A ? 1 : -1) - n[1] * fs * 0.7)).toFixed(1)}" font-size="${(fs * 1.1).toFixed(0)}" font-weight="700" fill="#C0392B" text-anchor="middle" dominant-baseline="central" font-family="Geist, Arial, sans-serif">${esc(z.n)}</text>`; }).join('')}</g>`); });
   return {inner: out.join(''), vb, used: SPP.used, fs, items, br: BRU};
 }
+const PLK = [['det', 'Detaily'], ['stuz', 'Stuženie'], ['all', 'Celý krov']];
 function planView(box) {
-  const PB = planBuild(); if (!PB) { box.innerHTML = '<div class="vzk-empty">Pôdorys je prázdny.</div>'; return; } const vb = PB.vb;
-  box.innerHTML = `<svg class="vzk-svg paper" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">${PB.inner}</svg>${spLegendHtml(PB.used)}<div class="vzk-hint">kolieskom priblížiť · stredným tlačidlom posun (dvojklik = celé) · klik na väzník = výber</div>`;
+  const k = VZ.planK || LS('lnsm_vzk_pk') || 'all', PB = planBuild(k === 'det' ? {nobr: true} : k === 'stuz' ? {nosp: true} : {}); if (!PB) { box.innerHTML = '<div class="vzk-empty">Pôdorys je prázdny.</div>'; return; } const vb = PB.vb;
+  const Lb = spLib2(), U = PB.used || {}, K = Object.keys(U).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})), BK = Object.keys(PB.br || {});
+  const prN = q => { const p = Lb.pr[q.pr] || {}; return q.n + '× ' + String(p.sk || q.pr).replace(/\s*\(.*?\)\s*/g, ' ').trim(); };
+  const sp = K.length ? `<section><h4>Spoje <span>${K.reduce((a, t) => a + U[t], 0)} ks</span></h4>${K.map(t => { const ty = Lb.ty[t]; return `<div class="pr"><i>${symIcoT(ty, 22)}</i><b>${esc(t)}</b><em>${U[t]}×</em><small>${esc(ty ? ty.it.map(prN).join(' · ') : '')}</small></div>`; }).join('')}</section>` : '';
+  const br = BK.length ? (() => { let pcs = 0; try { pcs = bracePlan(VZ.R).bars ? bracePlan(VZ.R).bars.length : 0; } catch (e) { /* nič */ } return `<section><h4>Stuženie <span>${BK.reduce((a, b) => a + PB.br[b].n, 0)} ks</span></h4>${BK.map(b => { const Kd = BR_KINDS.find(x => x.k === b) || {css: '#999', n: b}, u = PB.br[b]; return `<div class="pb"><i style="background:${Kd.css}"></i><b>${esc(({sp: 'Spodný pás', dg: 'Diagonály', pd: 'Pozdĺžne – diagonály', hp: 'Pozdĺžne – horný pás'})[b] || Kd.n)}</b><em>${u.n}×</em><small>${(u.L / 1000).toLocaleString('sk-SK', {maximumFractionDigits: 1})} m${Object.keys(u.pr).length ? ' · ' + Object.keys(u.pr).join(', ') : ''}</small></div>`; }).join('')}${pcs ? `<p>Rezivo 6 m: <b>${pcs} ks</b></p>` : ''}</section>`; })() : '';
+  box.innerHTML = `<svg class="vzk-svg paper" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">${PB.inner}</svg>${sp || br ? `<aside class="pl-side">${k === 'stuz' ? br : sp + br}</aside>` : ''}<nav class="pl-seg">${PLK.map(([a, n]) => `<button data-pk="${a}" class="${k === a ? 'on' : ''}">${n}</button>`).join('')}</nav>`;
   const svg = box.querySelector('svg'); panZoom(svg, vb);
   svg.addEventListener('click', ev => { const g = ev.target.closest('[data-mk]'); select(g ? g.dataset.mk : null, true); });
+  box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { VZ.planK = b.dataset.pk; LSset('lnsm_vzk_pk', VZ.planK); planView(box); });
+  box.querySelectorAll('.pl-side,.pl-seg').forEach(x => ['pointerdown', 'wheel'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true})));
 }
 
 // ------------------------------------------------------------------ VÄZNÍK (prúty ako na výrobnom výkrese: obrys, označenia, dosky, úkosy, dĺžky)
