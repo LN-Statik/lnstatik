@@ -794,7 +794,7 @@ export function spLegendHtml(used) { const Lb = lib(), K = Object.keys(used).sor
 
 // ------------------------------------------------------------------ výpis spojovacích prostriedkov (montáž / sklad)
 export function spSheets(R, LG) {
-  const Lb = lib(), V = vypis(SPS.SP, Lb), gN = Object.fromEntries(PR_GROUPS);
+  const Lb = lib(), V = vypis(SPS.SP, Lb, R), gN = Object.fromEntries(PR_GROUPS);
   // výpis ako v SP_Gen (Excel): hlavička zákazky, Detail | Symbol | Počet | rozpis na 1 symbol (spojovací + podložka + matica ● kovanie), súpis podľa skupín; SK / HU
   const HU = LG === 'hu', T_ = HU ? {ti: 'Kötő- és rögzítőelemek kimutatása', zk: 'Projekt szám:', pj: 'Projekt:', ms: 'Helyszín:', dt: 'Keltezés:', d: 'Részlet', sy: 'Jel', n: 'Darab', rz: 'Egy jelhez tartozó kötő- és rögzítőelemek részletezése', su: 'Összesítő', g: {sp: 'Kötőelemek', kv: 'Vasalatok', pd: 'Alátétek', mt: 'Anyák', dp: 'Kiegészítők'}, it: 'Tétel', ks: 'db', ln: 'Egyenként elhelyezett', gas: 'Gáz'} :
     {ti: 'Výpis kovania a spojovacieho materiálu', zk: 'Číslo zákazky:', pj: 'Projekt:', ms: 'Miesto stavby:', dt: 'Vystavené dňa:', d: 'Detail', sy: 'Symbol', n: 'Počet', rz: 'Rozpis spojovacích prostriedkov na 1 symbol', su: 'Súpis materiálu', g: {sp: 'Spojovací materiál', kv: 'Kovanie', pd: 'Podložky', mt: 'Matice', dp: 'Doplnky'}, it: 'Položka', ks: 'ks', ln: 'jednotlivo položené', gas: 'Plyn'};
@@ -809,7 +809,7 @@ export function spSheets(R, LG) {
   const foot = `<div class="spv-f"><span>${esc(SPS.zk || '')} · ${HU ? 'készült: Tectum' : 'vygenerované v Tectume'}</span><span>${today}</span></div>`;
   const sheet = `<div class="spv-sheet" id="spv-sheet">${head(T_.ti)}
     <table class="spv-t"><thead><tr><th class="c">${T_.d}</th><th class="c">${T_.sy}</th><th class="c">${T_.n}</th><th>${T_.rz}</th></tr></thead><tbody>
-      ${V.mont.map(r => `<tr><td class="c"><b class="code">${esc(r.t)}</b></td><td class="c sy">${symIcoT(r.ty, 30)}</td><td class="c n">${r.n}</td><td class="rz">${r.ty ? rozpis(r.ty) : '<span class="err">typ chýba v databáze</span>'}</td></tr>`).join('')}
+      ${V.mont.map(r => r.rez ? `<tr class="ls"><td class="c"><b class="code">${esc(r.t)}</b></td><td class="c"><small>${HU ? 'tartalék' : 'rezerva'}</small></td><td class="c n">${r.n}</td><td class="rz">${HU ? 'tartalék a koszorúgerenda toldásaira' : 'rezerva na styky pomúrníc'} <small>(Σ ${(r.rez.L / 1000).toFixed(1).replace('.', ',')} m / 5 m × 2)</small> · ${rozpis(r.ty)}</td></tr>` : `<tr><td class="c"><b class="code">${esc(r.t)}</b></td><td class="c sy">${symIcoT(r.ty, 30)}</td><td class="c n">${r.n}</td><td class="rz">${r.ty ? rozpis(r.ty) : '<span class="err">typ chýba v databáze</span>'}</td></tr>`).join('')}
       ${V.loose.map(r => `<tr class="ls"><td class="c">–</td><td class="c"><small>${T_.ln}</small></td><td class="c n">${r.n}</td><td class="rz"><span class="${grp(r.p)}">${esc(nm(r.p))}</span></td></tr>`).join('')}
       ${!V.mont.length && !V.loose.length ? '<tr><td colspan="4" class="c">–</td></tr>' : ''}</tbody></table>
     <h3>${T_.su}</h3><div class="spv-sum">${['sp', 'kv', 'pd', 'mt', 'dp'].filter(g => sup[g] || g === 'dp' && V.plyn).map(g => `<table class="spv-t"><thead><tr><th>${T_.g[g]}</th><th class="c">${T_.ks}</th></tr></thead><tbody>${(sup[g] || []).map(r => `<tr><td>${esc(nm(r.p))}</td><td class="c n">${r.n}</td></tr>`).join('')}${g === 'dp' && V.plyn ? `<tr><td>${T_.gas} <small>(${V.konv} × konvex, 1 / 1250)</small></td><td class="c n">${V.plyn}</td></tr>` : ''}</tbody></table>`).join('')}</div>${foot}</div>`;
@@ -821,7 +821,7 @@ export function spSheets(R, LG) {
 }
 
 export function spVypisView(box, R, open3d) {
-  const Lb = lib(), V = vypis(SPS.SP, Lb), C = contacts(R), keys = new Set(C.map(c => c.key)), lost = SPS.SP.list.filter(s => !s.pr && !keys.has(s.key)).length;
+  const Lb = lib(), V = vypis(SPS.SP, Lb, R), C = contacts(R), keys = new Set(C.map(c => c.key)), lost = SPS.SP.list.filter(s => !s.pr && !keys.has(s.key)).length;
   const gN = Object.fromEntries(PR_GROUPS);
   let LG = 'sk'; try { LG = localStorage.getItem('lnsm_vzk_vlang') || 'sk'; } catch (e) { /* nič */ }
   const {T_, sheet, HU} = spSheets(R, LG);

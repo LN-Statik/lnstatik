@@ -114,10 +114,14 @@ export function toWorldGeo(g, c) { const X = new THREE.Vector3(...c.X), Y = new 
 export {MAT};
 
 // ------------------------------------------------------------------ výpis (montáž: typ × počet; sklad: súčty prostriedkov)
-export function vypis(SP, L) {
+// rezerva kotiev na styky pomúrníc (styky nepoznáme – reže sa na stavbe): Σ dĺžka pomúrníc / 5 m × 2 (odporúčanie zo stavby, používateľ 30. 11.)
+export function pomRezerva(R, SP) { const t = 'A01'; if (!R || !(SP.list || []).some(s => s.t === t)) return null; const Ltot = platesOf(R).reduce((a, p) => a + Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]), 0); if (!Ltot) return null;
+  return {t, n: Math.ceil(Ltot / 5000) * 2, L: Ltot}; }
+export function vypis(SP, L, R) { const RZ = pomRezerva(R, SP);
   const cnt = {}, loose = {}; (SP.list || []).forEach(s => { if (s.pr) { if (!s.sub) { const k = Math.max(1, Math.round(+((s.rn || [])[0]) || 1)) * Math.max(1, Math.round(+((s.rn || [])[1]) || 1)), p = L.pr[s.pr]; loose[s.pr] = (loose[s.pr] || 0) + k; (s.acc || []).forEach(a => { loose[a.pr] = (loose[a.pr] || 0) + (a.n || 1) * k; });
       if (p && (p.k === 'uhol' || p.k === 'spojka')) { const kp = Object.values(L.pr).find(x => x.k === 'klin'), kl = s.kl != null ? s.kl : 4; if (kp && kl) loose[kp.id] = (loose[kp.id] || 0) + kl * 2 * k; } } return; } cnt[s.t] = (cnt[s.t] || 0) + (s.n || 1) * (s.lv ? 0.5 : 1); });
   const mont = Object.entries(cnt).map(([t, n]) => ({t, n, ty: L.ty[t]})).sort((a, b) => a.t.localeCompare(b.t, 'sk', {numeric: true}));
+  if (RZ && L.ty[RZ.t]) { const i = mont.findIndex(r => r.t === RZ.t); mont.splice(i + 1, 0, {t: RZ.t, n: RZ.n, ty: L.ty[RZ.t], rez: RZ}); }
   const sk = {}; mont.forEach(r => (r.ty ? r.ty.it : []).forEach(q => { const p = L.pr[q.pr]; if (!p) return; sk[q.pr] = sk[q.pr] || {p, n: 0}; sk[q.pr].n += q.n * r.n; }));
   Object.entries(loose).forEach(([id, n]) => { const p = L.pr[id]; if (!p) return; sk[id] = sk[id] || {p, n: 0}; sk[id].n += n; });
   const rows = Object.values(sk).sort((a, b) => a.p.g.localeCompare(b.p.g) || a.p.sk.localeCompare(b.p.sk, 'sk', {numeric: true}));
