@@ -1,0 +1,5 @@
+export default async()=>{await p.evaluate(()=>document.querySelector('[data-wk="1"]').click());await W(1500);
+const r=await p.evaluate(async()=>{const A=window.__vzk,S=window.__sps,L=A.spL;const C=L.C.filter(c=>c.kd==='vv');C.forEach((c,i)=>{const hk=+c.key.split(':')[3];const pa=C.find(q=>q!==c&&+q.key.split(':')[3]===hk&&Math.hypot(q.at[0]-c.at[0],q.at[1]-c.at[1])<300);S.SP.list=S.SP.list.filter(x=>x.key!==c.key).concat([{id:'t'+i,t:pa?'B03':'B03',key:c.key}])});L.vvReset();L.rebuild();await new Promise(r=>setTimeout(r,15000));
+const G=L.vvSegs();const sd=(p1,q1,p2,q2)=>{let m=1e9;for(let i=0;i<=20;i++)for(let j=0;j<=20;j++){const a=p1.map((v,k)=>v+(q1[k]-v)*i/20),b=p2.map((v,k)=>v+(q2[k]-v)*j/20);m=Math.min(m,Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]))}return m};
+const out=[];for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const ki=G[i].ck.split('|')[0],kj=G[j].ck.split('|')[0];const hi=ki.split(':')[3],hj=kj.split(':')[3];if(hi!==hj)continue;const d=sd(G[i].A,G[i].B,G[j].A,G[j].B);if(d<25)out.push(G[i].ck+' ~ '+G[j].ck+' '+d.toFixed(1))}return {n:G.length,out}});
+console.log(r.n);console.log(r.out.join('\n'));}

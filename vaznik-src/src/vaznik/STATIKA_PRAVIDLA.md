@@ -1,0 +1,47 @@
+# Naučené pravidlá – Statika (Väzník)
+
+Rovnaký princíp ako pri spojoch (SPOJE_PRAVIDLA.md), ale s VEĽKÝM DÔRAZOM NA SPRÁVNOSŤ.
+Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj. Každú pripomienku používateľa aj vlastné zistenie zapíš sem (s dátumom).
+
+## 0. Zásady správnosti (najvyššia priorita)
+- Kontrolovateľnosť je priorita č. 1 (používateľ 30. 11.): každé číslo musí byť dohľadateľné – vstup → vzorec → článok normy → výsledok, zobrazené na liste A4.
+- Každá hodnota z normy má pri sebe článok / tabuľku (EN 1990, EN 1991-1-1, -1-3, -1-4, EN 1995-1-1 + SK NA). Hodnoty, ktoré nie sú overené v norme, sú označené „OVERIŤ“ a dajú sa prepísať v programe – nikdy sa nevydávajú za overené.
+- Nič si nedomýšľať: keď chýba vstup (lokalita, kategória terénu, výška budovy, krytina), program to povie a použije zjavne označenú predvolenú hodnotu.
+- Jednotky jednotne: mm, kN (E v kN/mm², M v kNm, plošné zaťaženie kN/m²). Pri každom výpočte kontrolovať rozmer.
+- Bezpečná strana: pri pochybnosti voliť konzervatívnejší predpoklad a napísať to.
+- Výsledky sú PREDBEŽNÉ / orientačné, kým ich neoverí statik – v UI aj na liste to musí byť jasné.
+
+## 1. Povinné kontroly pri každej zmene (overiť číselne, nie odhadom)
+- Rovnováha: Σ reakcií = Σ zaťaženia pre každý zaťažovací stav a väzník (tolerancia ≤ 0,5 %).
+- Ručný prepočet aspoň jedného prostého prípadu (prostý nosník q·L²/8, q·L/2) – program musí dať to isté.
+- Plochy: Σ zaťažovacích plôch všetkých prútov = plocha strechy (v sklone aj pôdoryse).
+- Vietor: súčet plôch oblastí F…N = plocha danej roviny; zóny podľa e = min(b, 2h).
+- Kombinácie: koeficienty γ a ψ vypísané pri každej kombinácii.
+- Zmena nesmie potichu zmeniť výsledky iných zákaziek – porovnať pred/po (25WW22, 25ZK046) a rozdiely vysvetliť.
+
+## 2. Model (aktuálny stav)
+- Geometria: roviny strechy z Pamiru (pôdorys) + rovina cez horné pásy; budova: rozmery, výška nad terénom.
+- Zaťažovacie stavy: G vlastná tiaž (v sklone), Gc podhľad (na dolnom páse), S sneh EN 1991-1-3, W vietor EN 1991-1-4 (4 smery, oblasti F…N, cpe,10, cpi); W−/W+.
+- Vrstvy vlastnej tiaže v nastaveniach (kN/m² orientačné, prepíše používateľ).
+- Zaťažovacie plochy: bunky 100×100 mm, každá patrí najbližšiemu prútu horného pásu (v pôdoryse).
+- Prútový model väzníka: osi prútov z Pamiru, pásy rámové (spojité), výplň kĺbová.
+- Podpery: prvá pomúrnica kĺb, ostatné posuvné; stena bez spoja „ul“ tiež podpera; koniec bez podpery leží na väzníku, ktorý ho kríži; samostatný prvok (krokva, väznica) = prostý nosník.
+- Zavesenie na nosnom väzníku = zvislá podpera; jej reakcia ide do nosného ako bremeno (najprv sa riešia zavesené).
+- Tlak (+) do strechy, sanie (−) von, kolmo na prút.
+- Kombinácie EN 1990 (6.10, STR) → zdvih a tlak na každej podpere, porovnanie s únosnosťou spoja.
+
+## 3. Hodnoty označené na overenie (OVERIŤ v norme)
+- EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
+- Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
+
+## 4. UI statiky (od používateľa)
+- Len 3D (ako SCIA): dole lišta Zaťaženie / Reakcie / N / V / M / Priehyb / σ / Model / ozubené koliesko; vľavo zaťažovacie stavy a kombinácie.
+- Model: drevo skryté, väzníky farebne podľa úlohy, symboly podpier, legenda – musí vysvetliť, ako strecha funguje.
+- Podklady a správa na liste A4 (vpravo hore).
+
+## 5. Poučenia z ladenia
+- Plochy strechy môžu byť nekonvexné → triangulácia ear-clipping, nie vejár (vejár dával zlé plochy aj zobrazenie).
+
+## Otvorené
+- Overiť cpe,10 a rozdelenie oblastí priamo v EN 1991-1-4 + SK NA.
+- Únosnosti spojov (THT, uholníky, kotvy) – zdroj (ETA výrobcu), s článkom.

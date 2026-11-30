@@ -1,0 +1,31 @@
+# Testy Väzníka (lokálne, prehliadač bez okna)
+
+Žiadne heslá ani dáta zákaziek v repe. Repo je VEREJNÉ.
+
+## Príprava (raz v novej session)
+1. `cd vaznik-src/test && npm i` (puppeteer-core, wrangler) – Chrome: `/usr/bin/google-chrome`.
+2. Dáta zákaziek do `/tmp/vzdata/<ZK>/` (súbory `<ZK>.pmr`, `<ZK>.mxf`, `<ZK>_vyrobni_vykres.pdf`, `<ZK>-TrussList.Pdf`).
+   Získať od používateľa (priložiť alebo cez prepojený počítač – priečinok `1_Projekty/<zákazka>/05_Statika/01_Pamir` a `06_Výroba`).
+   Voliteľne `/tmp/vzdata/names.json` = `{"25WW22": "25WW22_SK_RD_…"}` (celé názvy priečinkov).
+3. Lokálne heslo len z `server/.dev.vars` (nie je v repe; ak chýba, vytvor lokálne testovacie, NIKDY produkčné).
+
+## Spustenie
+```
+vaznik-src/test/up.sh
+cd vaznik-src/test
+PW="$(grep -h ADMIN_PASSWORD ../../server/.dev.vars | cut -d= -f2- | tr -d '"')"
+ZK=25WW22 timeout 250 node vz.mjs "$PW" ./kontrola_vv.mjs
+```
+`vz.mjs` sa prihlási, otvorí zákazku v režime Spoje a spustí skript. Globálne: `p` (puppeteer page), `W(ms)`, `clk(text)`, `mod(kd, i, dist, dir)`.
+V stránke: `window.__vzk` (api3, `spL` = vrstva spojov), `window.__sps` (stav spojov), `window.__vz`, `window.__st`.
+
+## Hotové kontroly
+- `kontrola_vv.mjs` – THT pri námetkoch: skóre, vytŕčanie (out < −tipCover), záber, výška, odsadenie (cez `window.__vvlog`).
+- `kontrola_vzdialenosti.mjs` – B03 všade, najmenšie vzdialenosti skrutiek na tom istom hostiteľovi (`spL.vvSegs()`).
+- `kontrola_ul.mjs` – uholníky na pomúrnici, centrovanie dvojice z jednej strany (`window.__ullog`).
+- `pohlad_zhora.mjs` – snímka rohovej dvojice zhora / zboku (Priesvitné).
+
+## Zásady
+- Pred meraním `spL.vvReset()` (pamäť polôh), inak test ukazuje staré výsledky.
+- Prvý klik na `[data-wk="1"]` = Pracovný režim; druhý ho vypne (spoje sa nekreslia).
+- Meraj celú zákazku, nie jedno miesto. Výsledok zapíš do SPOJE_PRAVIDLA.md (Poučenia z ladenia).
