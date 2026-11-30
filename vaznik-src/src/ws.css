@@ -420,3 +420,4 @@ html.dk .vzk-view svg.vzk-svg.paper{filter:none}
 .std>*,.stdd>*,.aut>*{min-width:0}
 .sp-lib .sr em.sela{cursor:pointer;padding:1px 6px;border-radius:6px;border:1px solid transparent}
 .sp-lib .sr em.sela:hover{border-color:var(--acc);background:var(--accl)}
+.stdkr{display:grid;gap:5px;padding:8px;border-radius:8px;background:var(--surface)}.stdkr b{font-size:12px}
