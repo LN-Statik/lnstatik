@@ -19,11 +19,11 @@ function rozpiska(ctx, nazov, fmt, cis, mier) {      // rohová rozpiska – vzo
 }
 
 function sheetList(ctx) {
-  const L = [{id: 'mont', n: 'Výkres detailov – kovanie a spojovací materiál', g: 'Výkresy', f: 'A3'}, {id: 'stuz', n: 'Výkres stuženia strechy', g: 'Výkresy', f: 'A3'}, {id: 'cut', n: 'Porezový plán stuženia', g: 'Výkresy', f: 'A4'}];
-  spRezy().forEach(z => L.push({id: 'rez:' + z.id, n: 'Rez ' + z.n + '–' + z.n, g: 'Rezy', f: 'A3'}));
+  const L = [{id: 'mont', n: 'Výkres detailov – kovanie a spojovací materiál', s: 'Detaily', g: 'Výkresy', f: 'A3'}, {id: 'stuz', n: 'Výkres stuženia strechy', s: 'Stuženie', g: 'Výkresy', f: 'A3'}, {id: 'cut', n: 'Porezový plán stuženia', s: 'Porez', g: 'Výkresy', f: 'A4'}];
+  spRezy().forEach(z => L.push({id: 'rez:' + z.id, n: 'Rez ' + z.n + '–' + z.n, s: z.n + '–' + z.n, g: 'Rezy', f: 'A3'}));
   const Lb = lib(), used = {}; SPS.SP.list.forEach(s => { if (s.t) used[s.t] = (used[s.t] || 0) + (s.n || 1); });
-  Object.keys(used).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})).forEach(t => { if (Lb.ty[t]) L.push({id: 'det:' + t, n: 'Detail ' + t, sub: Lb.ty[t].sk || '', g: 'Detaily spojov', f: 'A4', t, cnt: used[t]}); });
-  L.push({id: 'vm', n: 'Výpis spojovacieho materiálu – montáž', g: 'Výpisy', f: 'A4'}, {id: 'vs', n: 'Výpis do skladu', g: 'Výpisy', f: 'A4'});
+  Object.keys(used).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})).forEach(t => { if (Lb.ty[t]) L.push({id: 'det:' + t, n: 'Detail ' + t, s: t, sub: Lb.ty[t].sk || '', g: 'Detaily spojov', f: 'A4', t, cnt: used[t]}); });
+  L.push({id: 'vm', n: 'Výpis spojovacieho materiálu – montáž', s: 'Montáž', g: 'Výpisy', f: 'A4'}, {id: 'vs', n: 'Výpis do skladu', s: 'Sklad', g: 'Výpisy', f: 'A4'});
   return L;
 }
 
@@ -122,13 +122,13 @@ function sheetHtml(ctx, it, i) {
 export function vystupyView(box, ctx) {
   const L = sheetList(ctx); let cur = LS('lnsm_vzk_out') || 'mont'; if (!L.some(x => x.id === cur)) cur = 'mont';
   const groups = [...new Set(L.map(x => x.g))];
-  box.innerHTML = `<div class="out"><aside class="out-l"><div class="out-h"><b>Výstupy</b><button data-all title="všetky listy do jedného PDF">Tlačiť všetko</button></div>
-    ${groups.map(g => `<div class="out-g"><div class="gh">${esc(g)}${g === 'Rezy' || (g === 'Výkresy' && !L.some(x => x.g === 'Rezy')) ? '' : ''}</div>${L.filter(x => x.g === g).map(x => `<button class="out-i${x.id === cur ? ' on' : ''}" data-sh="${esc(x.id)}"><span>${esc(x.n)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span><em>${x.f}</em></button>`).join('')}${g === 'Výkresy' ? '<button class="out-add" data-addrez>＋ Pridať rez</button>' : ''}</div>`).join('')}
-    ${!L.some(x => x.g === 'Rezy') ? '' : ''}</aside>
-    <main class="out-m"><div class="out-bar"><span class="out-t"></span><span class="fill"></span><button data-one class="pri">Tlačiť / PDF</button></div><div class="out-pv"><div class="out-z"></div></div></main></div>`;
+  const GN = {'Výkresy': 'Výkresy', 'Rezy': 'Rezy', 'Detaily spojov': 'Detaily', 'Výpisy': 'Výpisy'};      /* A4 systém (používateľ 30. 11.): hore riadok listov, pod ním papier */
+  box.innerHTML = `<div class="out out2"><div class="out-tb">${groups.map(g => `<div class="og"><span>${esc(GN[g] || g)}</span>${L.filter(x => x.g === g).map(x => `<button class="${x.id === cur ? 'on' : ''}" data-sh="${esc(x.id)}" title="${esc(x.n + (x.sub ? ' – ' + x.sub : '') + ' · ' + x.f)}">${esc(x.s || x.n)}</button>`).join('')}${g === 'Výkresy' ? '<button class="add" data-addrez title="pridať rez – dva body na pôdoryse">＋ rez</button>' : ''}</div>`).join('')}
+    <span class="fill"></span><span class="pr2b"><button data-one class="pri" title="tento list – tlač alebo PDF">Tlačiť</button><button data-all title="všetky listy do jedného PDF">Všetky</button></span></div>
+    <div class="out-pv"><div class="out-z"></div></div><span class="out-t" hidden></span></div>`;
   const pv = box.querySelector('.out-pv'), z = box.querySelector('.out-z'), title = box.querySelector('.out-t');
   const show = () => { const i = L.findIndex(x => x.id === cur), it = L[i]; title.textContent = it ? it.n : ''; z.innerHTML = it ? sheetHtml(ctx, it, i) : ''; fit(); wire(it); };
-  const fit = () => { const sh = z.firstElementChild; if (!sh) return; z.style.zoom = 1; const w = sh.offsetWidth, h = sh.offsetHeight, W = pv.clientWidth - 48, H = pv.clientHeight - 48; z.style.zoom = Math.min(W / w, H / h, 1.4).toFixed(3); };
+  const fit = () => { const sh = z.firstElementChild; if (!sh) return; z.style.zoom = 1; const w = sh.offsetWidth, h = sh.offsetHeight, W = pv.clientWidth - 32, H = pv.clientHeight - 32; z.style.zoom = (box.closest('.rp-a4') ? Math.min(W / w, 1.6) : Math.min(W / w, H / h, 1.4)).toFixed(3); };
   const ro = new ResizeObserver(fit); ro.observe(pv);
   const wire = it => { if (!it || !it.id.startsWith('rez:')) return; const zz = spRezy().find(q => 'rez:' + q.id === it.id); if (!zz) return;
     z.querySelectorAll('[data-rz]').forEach(b => b.onclick = () => { const a = b.dataset.rz;

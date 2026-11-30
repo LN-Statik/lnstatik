@@ -873,3 +873,33 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 #pg .ws-lyw>[data-layall]{border-top-right-radius:0!important;border-bottom-right-radius:0!important;border-right:0!important;padding-right:8px}
 #pg .ws-lyw>[data-lay]{border-top-left-radius:0!important;border-bottom-left-radius:0!important;position:relative;padding-left:9px}
 #pg .ws-lyw>[data-lay]::before{content:'';position:absolute;left:0;top:7px;bottom:7px;width:1px;background:var(--line)}
+/* Výstupy v A4 systéme */
+.out.out2{position:relative;inset:auto;display:flex;flex-direction:column;min-height:inherit}
+.out2 .out-tb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
+.out2 .og{display:flex;align-items:center;gap:2px}.out2 .og>span{font-size:11px;color:var(--muted);margin-right:4px}
+#pg .out2 .out-tb button{border:0;background:none;color:var(--ink2);border-radius:7px;padding:4px 9px;font-size:12px;min-height:0}
+#pg .out2 .out-tb button:hover{background:var(--hover);color:var(--ink)}#pg .out2 .out-tb button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+#pg .out2 .out-tb button.add{color:var(--acc)}#pg .out2 .out-tb .pri{background:var(--acc);color:#fff;font-weight:600}
+.out2 .out-tb .fill{flex:1}
+.out2 .out-pv{flex:1;padding:16px;overflow:visible;display:flex;justify-content:center}
+.out2 .out-tb{gap:4px 10px;padding:7px 8px}#pg .out2 .out-tb button{padding:4px 7px}.out2 .og>span{margin-right:2px}
+.out2 .out-tb .pr2b{display:flex;gap:2px}
+/* automatické spoje – jednoduchšie (30. 11.) */
+.std4{display:flex;flex-direction:column;gap:8px}
+.std4 .sth3{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px}.std4 .sth3 b{font-size:14px}.std4 .sth3 span{font-size:12px}.std4 .sth3 .miss{color:var(--warn)}.std4 .sth3 .ok{color:var(--ok)}
+.std4 .kr3{display:flex;gap:2px;background:var(--seg);border-radius:9px;padding:2px}
+#pg .std4 .kr3 button{flex:1;border:0;background:none;color:var(--ink2);border-radius:7px;padding:5px;font-size:12px;min-height:0}#pg .std4 .kr3 button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.std4 .stab3{display:flex;flex-direction:column;gap:1px}
+.std4 .sr3{border-radius:10px}.std4 .sr3.on{background:var(--hover)}.std4 .sr3.nil{opacity:.45}
+#pg .std4 .sh3{width:100%;display:grid;grid-template-columns:1fr auto 34px;align-items:center;gap:8px;border:0;background:none;color:var(--ink);padding:7px 8px;border-radius:10px;min-height:0;text-align:left;font-size:13px}
+#pg .std4 .sh3:hover{background:var(--hover)}.std4 .sh3 .sy{display:flex;gap:3px;align-items:center}.std4 .sh3 .sy i{color:var(--muted);font-style:normal}.std4 .sh3 em{font-style:normal;text-align:right;color:var(--ink2);font-weight:600;font-size:12.5px}
+.std4 .si{display:inline-grid;place-items:center;width:22px;height:22px}.std4 .si.tx{font-size:10px;color:var(--ink2)}
+.std4 .sb3{padding:0 8px 8px}.std4 .chs{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.std4 .chp{display:inline-flex;align-items:center;gap:4px;background:var(--raise);border-radius:8px;padding:2px 4px 2px 3px;font-size:12px}
+#pg .std4 .chp button{border:0;background:none;color:var(--muted);padding:0 3px;min-height:0;font-size:11px}#pg .std4 .chp button:hover{color:var(--bad)}
+#pg .std4 .adb{border:1px dashed var(--line);background:none;color:var(--acc);border-radius:8px;width:30px;height:28px;padding:0;min-height:0}#pg .std4 .adb.on{border-style:solid;border-color:var(--acc)}
+.std4 .exn{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:11.5px;color:var(--muted)}#pg .std4 .exn button{border:0;background:none;color:var(--ink2);padding:2px 6px;min-height:0}
+.std4 .sgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:3px;margin-top:6px}
+#pg .std4 .sgr button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:var(--raise);border-radius:8px;padding:5px 2px;min-height:0;color:var(--ink2);font-size:10.5px}#pg .std4 .sgr button:hover{color:var(--ink);outline:1px solid var(--acc)}
+.std4 .sf3{display:flex;flex-direction:column;gap:4px;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+#pg .std4 .sf3 .pri{width:100%;padding:8px;border-radius:9px;font-weight:600}#pg .std4 .sf3 .lnk{border:0;background:none;color:var(--muted);font-size:11.5px;min-height:0;padding:3px}#pg .std4 .sf3 .lnk:hover{color:var(--ink)}

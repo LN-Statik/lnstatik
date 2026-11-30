@@ -793,16 +793,15 @@ const RK_SHORT = {pom: 'Kotvenie pomúrnice', 'ul|e': 'Pomúrnica – koniec', '
 function stdHtml(layer, Lb) { const R0 = getRules(), TL = typeList(Lb), cur = SPS.stdK || RK[0][0], kryt = SPS.SP.kryt === 't', cnt = k => layer.C.filter(c => kindKey(c) === k).length;
   const nOf = k => { const r = ruleOf(R0, k); return k === 'pom' ? layer.genA01(kryt, r.t[0] || 'A01').length : cnt(k); };
   const row = ([k]) => { const r = ruleOf(R0, k), on = k === cur && SPS.stdOpen !== false, m = nOf(k), ex = layer.C.filter(c => kindKey(c) === k), ei = Math.min(SPS.stdE || 0, Math.max(0, ex.length - 1));
-    return `<div class="sr2${on ? ' on' : ''}${!m ? ' nil' : ''}"><div class="sh2"><button class="sok${r.ok ? ' ok' : ''}" data-stdokk="${k}" title="${r.ok ? 'schválené' : 'schváliť'}">✓</button><button class="snm2" data-stdk="${k}">${esc(RK_SHORT[k] || k)}</button>
-      <span class="sdt2" data-stdk="${k}">${r.t.length ? r.t.map(t => { const ty = Lb.ty[t]; return `<i title="${esc(t + (ty ? ' · ' + shortTxt(ty, Lb) : ''))}">${ty ? `<span class="si">${symIcoL(ty, 18)}</span>` : esc(t)}</i>`; }).join('') : '<i class="no">ručne</i>'}</span><em data-stdk="${k}">${m || '–'}</em></div>
-      ${on ? `<div class="sb2">${k === 'pom' ? `<div class="seg2"><label><input type="radio" name="kryt" value="l"${!kryt ? ' checked' : ''}><span>ľahká krytina</span></label><label><input type="radio" name="kryt" value="t"${kryt ? ' checked' : ''}><span>ťažká krytina</span></label></div>` : ''}
-        <div class="sty2">${r.t.map((t, ti) => { const ty = Lb.ty[t]; return `<span class="chp" title="${esc(t)}">${ty ? `<span class="si">${symIcoL(ty, 18)}</span>` : esc(t)}${ty ? esc(shortTxt(ty, Lb)) : ''}<button data-stdx="${ti}" title="odobrať">✕</button></span>`; }).join('')}
-          <select data-stdadd class="sadd2"><option value="">＋ detail</option>${TL.map(t => `<option value="${esc(t.id)}">${esc(t.id)} · ${esc(shortTxt(t, Lb))}</option>`).join('')}</select></div>
-        ${k !== 'pom' && ex.length ? `<div class="sex2"><button data-stde="-1">‹</button><span>príklad ${ei + 1}/${ex.length}</span><button data-stde="1">›</button></div>` : ''}</div>` : ''}</div>`; };
-  const done = RK.filter(x => ruleOf(R0, x[0]).ok).length;
-  return `<div class="std2 std3"><div class="sth2"><b>Automatické spoje</b><span title="schválené situácie">${done}/${RK.length} ✓</span></div>${(() => { const cv = coverage(layer); return `<div class="scv${cv.n ? ' miss' : ''}">${cv.n ? `Bez spoja <b>${cv.n}</b> z ${cv.all} miest` : `Všetkých ${cv.all} miest má spoj ✓`}</div>`; })()}
-    <div class="stab2">${RK.map(row).join('')}</div>
-    <div class="sf2"><select data-am><option value="empty">len prázdne miesta</option><option value="auto">prepočítať automatické</option><option value="all">všetko nanovo</option></select><button class="pri" data-sp="autogo">Vygenerovať</button></div></div>`; }
+    const sy = t => { const ty = Lb.ty[t]; return ty ? `<span class="si">${symIcoL(ty, 20)}</span>` : `<span class="si tx">${esc(t)}</span>`; };
+    return `<div class="sr3${on ? ' on' : ''}${!m ? ' nil' : ''}"><button class="sh3" data-stdk="${k}"><span class="nm">${esc(RK_SHORT[k] || k)}</span><span class="sy">${r.t.length ? r.t.map(sy).join('') : '<i>—</i>'}</span><em>${m || '–'}</em></button>
+      ${on ? `<div class="sb3"><div class="chs">${r.t.map((t, ti) => { const ty = Lb.ty[t]; return `<span class="chp" title="${esc(ty ? shortTxt(ty, Lb) : t)}">${sy(t)}<b>${esc(t)}</b><button data-stdx="${ti}" title="odobrať">✕</button></span>`; }).join('')}<button class="adb${SPS.stdAdd ? ' on' : ''}" data-stdplus title="pridať detail">＋</button>${k !== 'pom' && ex.length > 1 ? `<span class="exn"><button data-stde="-1" title="predchádzajúce miesto">‹</button>${ei + 1}/${ex.length}<button data-stde="1" title="ďalšie miesto">›</button></span>` : ''}</div>
+        ${SPS.stdAdd ? `<div class="sgr">${TL.filter(t => !r.t.includes(t.id)).map(t => `<button data-stdadd2="${esc(t.id)}" title="${esc(t.id + ' · ' + shortTxt(t, Lb))}">${sy(t.id)}<span>${esc(t.id)}</span></button>`).join('')}</div>` : ''}</div>` : ''}</div>`; };
+  const cv = coverage(layer);
+  return `<div class="std2 std4"><div class="sth3"><b>Automatické spoje</b><span class="${cv.n ? 'miss' : 'ok'}">${cv.n ? `${cv.n} miest bez spoja` : 'všetko má spoj ✓'}</span></div>
+    <div class="kr3"><button data-kr3="l" class="${!kryt ? 'on' : ''}">Ľahká krytina</button><button data-kr3="t" class="${kryt ? 'on' : ''}">Ťažká krytina</button></div>
+    <div class="stab3">${RK.map(row).join('')}</div>
+    <div class="sf3"><button class="pri" data-sp="autogo" data-am3="empty">${cv.n ? `Doplniť spoje (${cv.n})` : 'Doplniť spoje'}</button><button class="lnk" data-sp="autogo2" title="automatické spoje sa prepočítajú podľa pravidiel, ručné ostanú">Prepočítať automatické</button></div></div>`; }
 // príklad situácie: plynulo k nemu v bežnom 3D (nie modelár – používateľ 30. 11.), oranžový náhľad detailov
 function stdGo(layer, c) { if (SPS.mod) layer.closeMod(); if (layer.focus) layer.focus(c.at, 1.1); }
 function stdWire(el, layer, redraw) { const R0 = getRules(), k = SPS.stdK || RK[0][0], r = ruleOf(R0, k), save = nr => { const all = getRules(); all[k] = nr; saveRules(all); SPS.stdSaved = k; clearTimeout(stdWire.t); stdWire.t = setTimeout(() => { SPS.stdSaved = null; const b = document.querySelector('.ssv'); if (b) b.remove(); }, 2600); };
@@ -811,16 +810,19 @@ function stdWire(el, layer, redraw) { const R0 = getRules(), k = SPS.stdK || RK[
   if (k === 'pom') { if (SPS.mod) layer.closeMod(); setTimeout(() => layer.previewGen(r.t[0] || 'A01', layer.genA01(SPS.SP.kryt === 't', r.t[0])), 30);
     el.querySelectorAll('input[name="kryt"]').forEach(x => x.onchange = () => { SPS.SP.kryt = x.value; spSave(); redraw(); }); }
 
-  el.querySelectorAll('[data-stdk]').forEach(b => b.onclick = () => { if (SPS.stdK === b.dataset.stdk && SPS.stdOpen !== false) { SPS.stdOpen = false; redraw(); return; } SPS.stdOpen = true; SPS.stdK = b.dataset.stdk; SPS.stdE = 0; redraw(); setTimeout(() => { const c = layer.C.find(o => kindKey(o) === SPS.stdK); if (c) { stdGo(layer, c); const rr = ruleOf(getRules(), SPS.stdK); if (rr.t.length) layer.previewTypes(rr.t, c.key); } }, 30); });
+  el.querySelectorAll('[data-stdk]').forEach(b => b.onclick = () => { SPS.stdAdd = false; if (SPS.stdK === b.dataset.stdk && SPS.stdOpen !== false) { SPS.stdOpen = false; redraw(); return; } SPS.stdOpen = true; SPS.stdK = b.dataset.stdk; SPS.stdE = 0; redraw(); setTimeout(() => { const c = layer.C.find(o => kindKey(o) === SPS.stdK); if (c) { stdGo(layer, c); const rr = ruleOf(getRules(), SPS.stdK); if (rr.t.length) layer.previewTypes(rr.t, c.key); } }, 30); });
   el.querySelectorAll('[data-stde]').forEach(b => b.onclick = () => { if (!ex.length) return; SPS.stdE = ((SPS.stdE || 0) + (+b.dataset.stde) + ex.length) % ex.length; redraw(); setTimeout(show, 30); });
   el.querySelectorAll('[data-stdx]').forEach(b => b.onclick = () => { const t = r.t.slice(); t.splice(+b.dataset.stdx, 1); save(Object.assign({}, r, {t, ok: false})); redraw(); setTimeout(show, 30); });
-  { const a = q('[data-stdadd]'); if (a) a.onchange = () => { if (!a.value) return; save(Object.assign({}, r, {t: r.t.concat([a.value]), ok: false})); redraw(); setTimeout(show, 30); }; }
+  { const a = q('[data-stdplus]'); if (a) a.onclick = () => { SPS.stdAdd = !SPS.stdAdd; redraw(); }; }
+  el.querySelectorAll('[data-stdadd2]').forEach(b => b.onclick = () => { SPS.stdAdd = false; save(Object.assign({}, r, {t: r.t.concat([b.dataset.stdadd2]), ok: false})); redraw(); setTimeout(show, 30); });
+  el.querySelectorAll('[data-kr3]').forEach(b => b.onclick = () => { SPS.SP.kryt = b.dataset.kr3; spSave(); redraw(); });
   { const n = q('[data-stdnote]'); if (n) n.onchange = () => save(Object.assign({}, r, {note: n.value})); }
   { const o = q('[data-stdok]'); if (o) o.onclick = () => { save(Object.assign({}, r, {ok: !r.ok})); redraw(); }; }
   el.querySelectorAll('[data-stdokk]').forEach(b => b.onclick = () => { const kk = b.dataset.stdokk, all = getRules(), rr = ruleOf(all, kk); all[kk] = Object.assign({}, rr, {ok: !rr.ok}); saveRules(all); redraw(); });
   { const nx = q('[data-stdnext]'); if (nx) nx.onclick = () => { const i = RK.findIndex(x => x[0] === k); SPS.stdK = RK[(i + 1) % RK.length][0]; SPS.stdE = 0; redraw(); setTimeout(() => { const c = layer.C.find(o => kindKey(o) === SPS.stdK); if (c) { stdGo(layer, c); const rr = ruleOf(getRules(), SPS.stdK); if (rr.t.length) layer.previewTypes(rr.t, c.key); } }, 30); }; }
-  q('[data-sp="autogo"]').onclick = () => { const mode = (el.querySelector('[data-am]') || {}).value || 'empty'; const r2 = autoApply(layer, getRules(), mode); SPS.auto = false; SPS.tab = 'us'; SPS.msg = ''; layer.rebuild(); redraw();
+  const goAuto = mode => {  const r2 = autoApply(layer, getRules(), mode); SPS.auto = false; SPS.tab = 'us'; SPS.msg = ''; layer.rebuild(); redraw();
     try { window.dispatchEvent(new CustomEvent('lnsvz-status', {detail: {t: `Štandardy: ${r2.add} nových miest${r2.rep ? ', ' + r2.rep + ' prepočítaných' : ''}`}})); } catch (e) { /* nič */ } };
+  q('[data-sp="autogo"]').onclick = () => goAuto('empty'); { const g2 = q('[data-sp="autogo2"]'); if (g2) g2.onclick = () => goAuto('auto'); }
 }
 // nadväzujúce pomúrnice v jednej línii (Pamir delí stenu na úseky) = jeden priebeh pri kotvení: pole cez spoj úsekov má kotvu v strede,
 // na styku úsekov nie sú „koncové“ kotvy (používateľ 30. 11.: „prečo sú tu dve a nie na stred?“)
