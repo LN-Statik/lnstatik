@@ -31,19 +31,20 @@ export function createNav({cam, dom, scene, renderer, isPen}) {
   // ---------------------------------------------------------------- lúče na konštrukciu
   let TG = [], TGt = -1e9;
   const targets = () => { const t = performance.now(); if (t - TGt < 500) return TG; TGt = t; TG = [];
-    scene.traverseVisible(o => { if (!o.isMesh || !o.material || o.material.visible === false) return; if (o.userData && o.userData.spid) return; if (o.material.transparent && o.material.opacity < 0.3) return;
+    scene.traverseVisible(o => { if (!o.isMesh || !o.material || o.material.visible === false) return; if (o.material.transparent && o.material.opacity < 0.04) return;      /* priesvitné drevo v modelári (0,06) je tiež cieľ – inak sa nedalo priblížiť */
       const g = o.geometry; if (g && !g.boundsTree && g.attributes.position && g.attributes.position.count > 300) { try { g.computeBoundsTree(); } catch (e) { /* bez stromu */ } } TG.push(o); });
     return TG; };
   const inClip = p => !(renderer.clippingPlanes || []).some(pl => pl.distanceToPoint(p) < -1e-4);
   const toNdc = (x, y) => { const r = dom.getBoundingClientRect(); return [(x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1]; };
-  const castN = (nx, ny) => { v2.set(nx, ny); rc.setFromCamera(v2, cam); for (const i of rc.intersectObjects(targets(), false)) if (inClip(i.point)) return i; return null; };
+  const castN = (nx, ny) => { v2.set(nx, ny); rc.setFromCamera(v2, cam); let first = null;      /* cez priesvitné drevo sa cieli na kovanie za ním (do 0,4 m) */
+    for (const i of rc.intersectObjects(targets(), false)) { if (!inClip(i.point)) continue; const tr = i.object.material.transparent && i.object.material.opacity < 0.3; if (!tr) return first && i.distance - first.distance > 0.4 ? first : i; if (!first) first = i; } return first; };
   const rayDir = (x, y) => { const [nx, ny] = toNdc(x, y); v2.set(nx, ny); rc.setFromCamera(v2, cam); return rc.ray.direction.clone(); };
 
   // pracovná vzdialenosť: najbližšia konštrukcia v strede a okolí obrazovky (9 lúčov) a pod kurzorom; pamätá sa posledná platná hodnota
   let work = 0;
   const workDist = (x, y) => { let d = Infinity; const [nx, ny] = toNdc(x, y), hit = castN(nx, ny); if (hit) d = hit.distance;
     for (const a of [-0.5, 0, 0.5]) for (const b of [-0.5, 0, 0.5]) { const h = castN(a, b); if (h && h.distance < d) d = h.distance; }
-    if (isFinite(d)) work = d; else if (!work) work = Math.max(1, cam.position.distanceTo(target));
+    if (isFinite(d)) work = d; else work = Math.max(0.3, cam.position.distanceTo(target));      /* nič pod kurzorom → vzdialenosť k cieľu (nie stará malá hodnota – zoom by zamrzol) */
     return {d: work, hit}; };
 
   // ---------------------------------------------------------------- pohyby (kamera aj cieľ spolu, tuho)
