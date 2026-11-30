@@ -123,8 +123,7 @@ function tick(){if(!BOOT.on)return;const now=performance.now();let goal;
   BOOT.raf=requestAnimationFrame(tick)}
 AUTH.loadingHTML=()=>`<div class="lgn" data-notr><img class="lgl" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.svg?v=3" alt=""><p class="lgload"><i class="spin"></i>Signing in…</p><p class="lgu" id="lgu"></p>${sign()}</div>`;
 let __ui=false;['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{__ui=true},{capture:true,once:true}));
-window.LNS_UPDATING=function(){      /* nová verzia: hneď po otvorení (kým sa nič nerobí) potichu obnoviť; počas prihlasovania a po ňom len ponúknuť (používateľ 30. 11.) */
-  if(!__ui&&!BOOT.on&&!(window.AUTH&&AUTH.ok)&&performance.now()<20000){location.reload();return true}
+window.LNS_UPDATING=function(){      /* nová verzia sa nikdy neobnovuje sama (dvojité načítanie) – nový service worker ju dá pri ďalšom otvorení; v appke sa len ponúkne (používateľ 30. 11.) */
   try{window.LNS_HASUPD&&LNS_HASUPD()}catch(e){}return true};
 function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs sigs">${m}<i class="sgd"></i><span><b>LNStatik</b></span></div>`}
 const EN={'Heslá sa nezhodujú':'The passwords do not match','Heslo musí mať aspoň 6 znakov a obsahovať malé písmeno, veľké písmeno a číslo':'The password needs at least 6 characters, a lowercase and an uppercase letter and a number','Nesprávne prihlasovacie údaje':'Wrong username or password','Zadaj prihlasovacie heslo':'Enter your password','Príliš veľa pokusov. Skús to o chvíľu.':'Too many attempts. Try again in a moment.'};
