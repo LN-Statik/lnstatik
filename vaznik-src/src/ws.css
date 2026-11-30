@@ -241,3 +241,50 @@ html:not(.dk) .m-strecha .vzk-view,html:not(.dk) .m-spoje .vzk-view{background:#
 @media (max-width:1050px){.ws-pj{display:none}#pg .ws-modes button{padding:6px 10px}}
 #pg .sp-bar>button.lb{font-size:12.5px;font-weight:550;padding:5px 10px}
 #pg .sp-bar>button.lb.on{color:var(--acc);background:var(--accl)}
+/* výkres väzníka: výkres hore cez celú plochu, lišta, tabuľka prútov dole */
+.vzk-tr{position:absolute;inset:0;grid-template-rows:minmax(0,1fr) minmax(160px,36%)!important}
+.vzk-trd .vzk-vv{position:absolute;top:12px;left:12px;margin:0;z-index:2}
+#pg .vzk-trd .vzk-vv button{background:#fff;color:#1F2328;border-color:#D5D8DC;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#pg .vzk-trd .vzk-vv button:first-child{background:#1F2328;color:#fff;border-color:#1F2328}
+.vzk-trd .vzk-hint{color:#6B7178}
+.vzk-trt{border-top:1px solid var(--line)!important;background:var(--surface)}
+.vzk-tab{border-collapse:collapse;font-size:12px}
+.vzk-tab th{font-weight:500;color:var(--muted);text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}
+.vzk-tab td{padding:5px 8px;border-bottom:1px solid var(--line2)}
+.vzk-tab .r{text-align:right}
+/* výpis ako v SP_Gen – list papiera */
+.spv{padding:16px 20px 40px;overflow:auto;height:100%}
+.spv-bar{display:flex;align-items:center;gap:8px;max-width:900px;margin:0 auto 12px}
+.spv-bar .fill{flex:1}
+.spv-bar .seg{display:flex;background:var(--seg);border-radius:9px;padding:2px}
+#pg .spv-bar .seg button{border:0;background:none;border-radius:7px;padding:4px 10px;color:var(--ink2)}
+#pg .spv-bar .seg button.on{background:var(--raise);color:var(--ink);box-shadow:var(--sh)}
+.spv-empty{max-width:900px;margin:0 auto 10px;color:var(--muted)}
+.spv-sheet{max-width:900px;margin:0 auto;background:#fff;color:#1F2328;border-radius:6px;box-shadow:var(--sh2);padding:34px 40px 40px;font:12px/1.4 "Geist",Arial,sans-serif}
+.spv-h h2{margin:0 0 10px;font-size:18px;font-weight:700;letter-spacing:-.01em;color:#1F2328}
+.spv-meta{border-collapse:collapse;margin-bottom:16px;font-size:12px}
+.spv-meta td{padding:2px 16px 2px 0;color:#4E555D}.spv-meta td:nth-child(2),.spv-meta td:nth-child(4){color:#1F2328;min-width:160px}
+.spv-t{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px}
+.spv-t th{background:#EDEFF1;color:#1F2328;font-weight:600;text-align:left;padding:6px 8px;border:1px solid #9AA0A6}
+.spv-t td{padding:4px 8px;border:1px solid #B9BEC4;vertical-align:middle;color:#1F2328}
+.spv-t .c{text-align:center}.spv-t td.n{font-weight:600;text-align:center;width:60px}
+.spv-t td.sy{width:46px}.spv-t td.sy svg{display:block;margin:0 auto}
+.spv-t .rz i.sep{font-style:normal;color:#6B7178;margin:0 7px}
+.spv-t .rz .kv{font-weight:600}
+.spv-t tr.ls td{color:#4E555D}
+.spv-sheet h3{font-size:13px;margin:18px 0 8px;color:#1F2328}
+.spv-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 14px;align-items:start}
+.spv-sk{max-width:900px;margin:22px auto 0}
+.spv-sk h3{font-size:13px;margin:0 0 8px}
+/* výkresy (pôdorys, väzník) ako list papiera – tlačové farby, ostré čiary, bez invertovania */
+html.dk .vzk-view svg.vzk-svg.paper{filter:none}
+.m-plan .vzk-view,.m-truss .vzk-trd{background:#F7F6F2}
+.m-plan .vzk-view{box-shadow:inset 0 0 0 1px var(--line)}
+.m-truss .vzk-view{background:var(--paper)}
+.vzk-hint{color:var(--muted)}
+.m-plan .vzk-hint{position:absolute;left:12px;bottom:10px;font-size:11.5px;color:#6B7178}
+.m-plan .vzk-leg{position:absolute;top:12px;right:12px;background:#fff;color:#1F2328;border:1px solid #D5D8DC;border-radius:10px;padding:10px 12px;font-size:12px;box-shadow:0 6px 20px -10px rgba(0,0,0,.4);max-width:420px}
+.m-plan .vzk-leg>div{display:flex;align-items:center;gap:6px;margin-top:4px}
+.m-plan .vzk-leg span{color:#5A6168;font-size:11px}
+
+.spv-sheet h3{color:#1F2328!important}
