@@ -64,7 +64,7 @@ function symBox(ty) { const k = ty.id + '|' + JSON.stringify(ty.sym || {}); if (
     const b = sv.firstChild.getBBox(); sv.remove(); if (b.width > 0.5) { SYMWH.set(k, (b.width + b.height) / 4); const m = Math.max(b.width, b.height) / 2 * 1.16 + 0.6, cx = b.x + b.width / 2, cy = b.y + b.height / 2; v = `${(cx - m).toFixed(2)} ${(cy - m).toFixed(2)} ${(2 * m).toFixed(2)} ${(2 * m).toFixed(2)}`; } } catch (e) { /* nič */ }
   SYMBB.set(k, v); return v; }
 // symbol v knižnici na tmavom podklade: na celú plochu, „biela“ výplň = prázdna (len obrys), tmavé farby čiar zosvetlené – plný vs. prázdny symbol je hneď vidno
-const DARKC = {'#474C99': '#A9AEF5', '#A3A6CF': '#4F54A8', '#99329F': '#DE84E3', '#D59BDB': '#83378A', '#1C6FD8': '#5AA2FF'};
+const DARKC = {'#2F8F46': '#5DBB72', '#474C99': '#A9AEF5', '#A3A6CF': '#4F54A8', '#99329F': '#DE84E3', '#D59BDB': '#83378A', '#1C6FD8': '#5AA2FF'};
 export const symIcoP = (ty, sz = 30) => `<svg width="${sz}" height="${sz}" viewBox="${symBox(ty)}">${symSvgT(ty, 0, 0, 7.5, null, true)}</svg>`;      // na papier: pôvodné farby, symbol na celú plochu
 // polovičný rozmer symbolu pri r = 7.5 (bez okraja) – na zjednotenie veľkosti značiek na výkrese
 export function symHalf(ty) { const v = symBox(ty).split(' ').map(Number), k = ty.id + '|' + JSON.stringify(ty.sym || {}), mx = Math.max(1, (v[2] / 2 - 0.6) / 1.16); return Math.max(mx * 0.8, SYMWH.get(k) || mx); }      /* priemer šírky a výšky – úzky symbol (B03) nie je drobný */

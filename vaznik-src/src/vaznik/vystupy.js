@@ -5,21 +5,22 @@ import {tyItemsByLevel} from './spgeo.js';
 import {lib} from './spkat.js';
 import {LOGO} from './logo.js';
 import {symIcoT, symIcoP} from './spui.js';
+import {BR_KINDS} from './zavetrenie.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } return null; };
 const IMG = new Map();      // cache obrázkov detailov a rezov (kľúč podľa obsahu)
 
 // rohová rozpiska (ako blok Rohová_Rozpiska_TEC v SP_Gen)
-function rozpiska(ctx, nazov, fmt, cis, mier) {      // kompaktná rohová rozpiska (používateľ 30. 11.: „menšia, kompaktnejšia a krajšia“)
-  const m = ctx.meta || {}, d = new Date().toLocaleDateString('sk-SK');
-  return `<table class="rzp2"><tr><td class="lo" rowspan="3"><img src="${LOGO}" alt="TECTUMNOVUM"></td><td class="ti" colspan="3">${esc(nazov)}</td></tr>
-    <tr><td><small>Zákazka</small><b>${esc(ctx.zk || '')}</b></td><td><small>Stavba</small>${esc([m.TextValue0, m.TextValue1].filter(Boolean).join(' · '))}</td><td class="nr"><small>č. výkresu</small><b>${esc(cis)}</b></td></tr>
-    <tr><td><small>Vypracoval</small>&nbsp;</td><td><small>Dátum · revízia</small>${d} · 0</td><td><small>Formát · mierka</small>${fmt}${mier ? ' · ' + mier : ''}</td></tr></table>`;
+function rozpiska(ctx, nazov, fmt, cis, mier) {      // rohová rozpiska v2 (používateľ 30. 11.: „nech to má wau efekt“): značka firmy, veľký názov, číslo výkresu ako dlaždica, údaje v mriežke
+  const m = ctx.meta || {}, d = new Date().toLocaleDateString('sk-SK'), st = [m.TextValue0, m.TextValue1].filter(Boolean).join(' · '), [pf, pn] = String(cis || '').split('-');
+  return `<div class="rzp2"><div class="rz-top"><div class="rz-id"><img src="${LOGO}" alt="TECTUMNOVUM"><div class="rz-ti"><b>${esc(nazov)}</b><span>${esc(st)}</span></div></div>
+      <div class="rz-nr"><small>výkres</small><b>${esc(pn || cis)}</b><span>${esc(pf || '')}</span></div></div>
+    <div class="rz-g"><div><small>Zákazka</small><b>${esc(ctx.zk || '')}</b></div><div><small>Mierka</small><b>${esc(mier && mier !== '–' ? mier.replace('M ', '') : '–')}</b></div><div><small>Formát</small><b>${esc(fmt)}</b></div><div><small>Dátum · rev.</small><b>${d} · 0</b></div><div class="rz-sg"><small>Vypracoval</small><b>&nbsp;</b></div></div></div>`;
 }
 
 function sheetList(ctx) {
-  const L = [{id: 'mont', n: 'Montážny výkres – pôdorys strechy', g: 'Výkresy', f: 'A3'}];
+  const L = [{id: 'mont', n: 'Výkres detailov – kovanie a spojovací materiál', g: 'Výkresy', f: 'A3'}, {id: 'stuz', n: 'Výkres stuženia strechy', g: 'Výkresy', f: 'A3'}, {id: 'cut', n: 'Porezový plán stuženia', g: 'Výkresy', f: 'A4'}];
   spRezy().forEach(z => L.push({id: 'rez:' + z.id, n: 'Rez ' + z.n + '–' + z.n, g: 'Rezy', f: 'A3'}));
   const Lb = lib(), used = {}; SPS.SP.list.forEach(s => { if (s.t) used[s.t] = (used[s.t] || 0) + (s.n || 1); });
   Object.keys(used).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})).forEach(t => { if (Lb.ty[t]) L.push({id: 'det:' + t, n: 'Detail ' + t, sub: Lb.ty[t].sk || '', g: 'Detaily spojov', f: 'A4', t, cnt: used[t]}); });
@@ -33,25 +34,34 @@ const SCALES = [50, 75, 100, 125, 150, 200, 250, 300];
 // montážny výkres (používateľ 30. 11.): na výkrese len strecha + značky detailov, bez popisov väzníkov; čo najväčšia mierka; vpravo len legenda detailov,
 // postup a kompaktná rozpiska – aby sa v tom chlapi na stavbe dobre orientovali
 function sheetMont(ctx, nr) {
-  const P1 = ctx.plan({out: true, fs: 1}); if (!P1) return '<div class="sht a3l"><p>Pôdorys je prázdny.</p></div>';
+  return sheetPlan(ctx, nr, 'mont');
+}
+function sheetPlan(ctx, nr, kind) {
+  const ST = kind === 'stuz', PO = ST ? {nosp: true} : {nobr: true};
+  const P1 = ctx.plan(Object.assign({out: true, fs: 1}, PO)); if (!P1) return '<div class="sht a3l"><p>Pôdorys je prázdny.</p></div>';
   const AW = 300, AH = 258, gw = P1.vb[2] - 14, gh = P1.vb[3] - 14, padP = 2.4 * 7;      // kresliaca plocha v mm; okraj na kóty (fs·7) na papieri
   const fitM = (w, h) => SCALES.find(m => w / m + 2 * padP <= AW && h / m + 2 * padP <= AH) || SCALES[SCALES.length - 1];
   const M0 = fitM(gw, gh), Mr = fitM(gh, gw), rot = Mr < M0, M = rot ? Mr : M0;      // úzka vysoká strecha → otočiť o 90°, ak sa tak zmestí vo väčšej mierke
-  const P = ctx.plan({out: true, fs: 2.4 * M}); if (rot) { const v = P.vb; P.vb = [v[1], -(v[0] + v[2]), v[3], v[2]]; P.inner = `<g transform="rotate(-90)">${P.inner}</g>`; }
+  const P = ctx.plan(Object.assign({out: true, fs: 2.4 * M}, PO)); if (rot) { const v = P.vb; P.vb = [v[1], -(v[0] + v[2]), v[3], v[2]]; P.inner = `<g transform="rotate(-90)">${P.inner}</g>`; }
   const wmm = Math.min(AW, P.vb[2] / M), hmm = Math.min(AH, P.vb[3] / M);
   const Lb = lib(), used = Object.keys(P.used).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));
   const nm = id => (Lb.pr[id] || {}).sk || id;
   const legend = used.map(t => { const ty = Lb.ty[t]; return `<div class="lgi"><span class="sy">${symIcoP(ty, 34)}</span><div class="tx"><div class="h"><b>${esc(t)}</b><em>${P.used[t]} ks</em></div><div class="s">${esc(ty ? ty.sk || '' : '')}</div><div class="r">${esc(ty ? ty.it.map(q => q.n + '× ' + nm(q.pr)).join(' · ') : '')}</div></div></div>`; }).join('');
   const bar = (() => { const step = M <= 75 ? 500 : M <= 150 ? 1000 : 2000, n = 5, wm = step / M; return `<div class="sbar"><div class="sbr">${Array.from({length: n}, (_, i) => `<i style="width:${wm}mm" class="${i % 2 ? '' : 'k'}"></i>`).join('')}</div><div class="sbt">${Array.from({length: n + 1}, (_, i) => `<span style="width:${i < n ? wm : 0}mm">${i * step / 1000}</span>`).join('')}<em>m</em></div><b>M 1:${M}</b></div>`; })();
+  const TI = ST ? 'Výkres stuženia strechy' : 'Výkres detailov – kovanie a spojovací materiál', f0 = v => Math.round(v).toLocaleString('sk-SK');
+  const brLeg = BR_KINDS.filter(K => P.br && P.br[K.k]).map(K => { const u = P.br[K.k], pc = Object.entries(u.pc).sort((a, b) => b[0] - a[0]), pr = Object.keys(u.pr).join(', ');
+    return `<div class="lgi"><span class="sy"><svg width="34" height="14" viewBox="0 0 34 14"><line x1="2" y1="7" x2="32" y2="7" stroke="${K.css}" stroke-width="2.6" stroke-linecap="round" ${K.k === 'sp' ? '' : 'stroke-dasharray="6 3"'}/></svg></span><div class="tx"><div class="h"><b>${esc(K.n)}</b><em>${u.n} ks</em></div><div class="s">${pr ? 'prierez ' + esc(pr) + ' mm · ' : ''}spolu ${(u.L / 1000).toFixed(1).replace('.', ',')} m</div><div class="r">kusy č. ${(() => { const N = (ctx.cut ? ctx.cut().parts : []).filter(p => p.k === K.k).map(p => p.no).sort((a, b) => a - b); return N.length ? N.join(', ') : '–'; })()}</div></div></div>`; }).join('');
   const zones = (n, a) => Array.from({length: n}, (_, i) => `<span>${a ? String.fromCharCode(65 + i) : i + 1}</span>`).join('');
   return `<div class="sht a3l mont"><div class="zn zt">${zones(8)}</div><div class="zn zb">${zones(8)}</div><div class="zn zl">${zones(6, 1)}</div><div class="zn zr">${zones(6, 1)}</div>
-    <div class="frm"><div class="drw"><div class="dtit"><b>Montážny výkres – kladenie spojovacích prostriedkov</b><span>Pôdorys strechy · pohľad zhora${rot ? ' · otočené o 90°' : ''} · M 1:${M}</span></div>
+    <div class="frm"><div class="drw"><div class="dtit"><b>${TI}</b><span>Pôdorys strechy · pohľad zhora${rot ? ' · otočené o 90°' : ''} · M 1:${M}</span></div>
       <svg class="pl" style="width:${wmm}mm;height:${hmm}mm" viewBox="${P.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg">${P.inner}</svg>${bar}</div>
     <div class="col">
-      <h4>Detaily na výkrese</h4><div class="lgl">${legend || '<p class="pz">Zatiaľ žiadne spoje.</p>'}</div>
-      <h4>Postup</h4><ol class="pzl"><li>Značka na výkrese = miesto detailu. Ako ho osadiť, je na liste <b>Detail</b> s rovnakým kódom.</li><li>Uhoľníky na pomúrnici: jeden z každej strany väzníka, v osi pomúrnice.</li><li>Kotvy pomúrnice podľa značiek; pri styku pomúrnice pridať kotvu z rezervy.</li><li>Rozmery v mm, výšky v m – pred montážou overiť na stavbe.</li></ol>
+      ${ST ? `<h4>Stuženie</h4><div class="lgl">${brLeg || '<p class="pz">Projekt nemá stuženie.</p>'}</div>
+      <h4>Postup</h4><ol class="pzl"><li>Čiara na výkrese = jeden kus stuženia, číslo pri čiare = dĺžka kusu v mm.</li><li>Farba a druh čiary = druh stuženia (vpravo). Plná čiara spodný pás, čiarkovaná diagonály a horný pás.</li><li>Stuženie pripevniť ku každému väzníku, cez ktorý prechádza, 2 klincami podľa projektu.</li><li>Rozmery v mm – pred montážou overiť na stavbe.</li></ol>`
+      : `<h4>Detaily na výkrese</h4><div class="lgl">${legend || '<p class="pz">Zatiaľ žiadne spoje.</p>'}</div>
+      <h4>Postup</h4><ol class="pzl"><li>Značka na výkrese = miesto detailu. Ako ho osadiť, je na liste <b>Detail</b> s rovnakým kódom.</li><li>Uhoľníky na pomúrnici: jeden z každej strany väzníka, v osi pomúrnice.</li><li>Kotvy pomúrnice podľa značiek.</li><li>Kovanie a spojovací materiál podľa výpisu pre montáž.</li></ol>`}
       <div class="lgk"><span><i class="kp"></i>pomúrnica</span><span><i class="km"></i>murivo</span><span><i class="kr"></i>čiara rezu</span></div>
-      ${rozpiska(ctx, 'Montážny výkres – kladenie spojovacích prostriedkov', 'A3', nr, 'M 1:' + M)}</div></div></div>`;
+      ${rozpiska(ctx, TI, 'A3', nr, 'M 1:' + M)}</div></div></div>`;
 }
 
 function sheetRez(ctx, z, nr) {
@@ -80,9 +90,28 @@ function sheetVyp(ctx, which, nr) {
   return `<div class="sht a4p vp">${which === 'vm' ? S.sheet : S.sklad}</div>`;
 }
 
+// POREZOVÝ PLÁN STUŽENIA: laty 6 m, na každej kusy s číslom a dĺžkou (rovnaké čísla ako na výkrese stuženia), odpad šrafovaný; zaškrtnúť po narezaní
+function sheetCut(ctx, nr) {
+  const BP = ctx.cut(), f0 = v => Math.round(v).toLocaleString('sk-SK'), W = 132;
+  const grp = {}; BP.bars.forEach(b => (grp[b.prof] = grp[b.prof] || []).push(b));
+  const kn = k => (BR_KINDS.find(x => x.k === k) || {}).css || '#555';
+  const rows = Object.entries(grp).map(([pf, B]) => { const used = B.reduce((s, b) => s + b.it.reduce((a, x) => a + x.len, 0), 0), all = B.length * BP.stock;
+    return `<div class="cg"><div class="cgh"><b>Rezivo ${esc(pf)} mm</b><span>${B.length} × lata 6 m · kusov ${B.reduce((s, b) => s + b.it.length, 0)} · odpad ${f0(all - used)} mm (${Math.round((all - used) / all * 100)} %)</span></div>
+      ${B.map(b => { let x = 0; const seg = b.it.map(p => { const w = p.len / BP.stock * W, o = `<g transform="translate(${x.toFixed(2)} 0)"><rect width="${w.toFixed(2)}" height="9" fill="#F4EBDD" stroke="#5A4630" stroke-width="0.25"/><rect width="${w.toFixed(2)}" height="1.1" fill="${kn(p.k)}"/><text x="${(w / 2).toFixed(2)}" y="5.4" font-size="3.4" font-weight="700" text-anchor="middle" fill="#1F2328">${p.no}${p.sub ? '' : ''}</text><text x="${(w / 2).toFixed(2)}" y="8.3" font-size="2.2" text-anchor="middle" fill="#4E555D">${f0(p.len)}</text></g>`; x += w + BP.kerf / BP.stock * W; return o; }).join('');
+        const ww = Math.max(0, W - x); return `<div class="cb"><span class="cbn">${b.nr}</span><svg width="${W}mm" height="9mm" viewBox="0 0 ${W} 9">${seg}${ww > 0.3 ? `<rect x="${x.toFixed(2)}" width="${ww.toFixed(2)}" height="9" fill="url(#cw)" stroke="#9AA0A6" stroke-width="0.2"/>` : ''}</svg><span class="cbw">${f0(b.waste)}</span><i class="ck"></i></div>`; }).join('')}</div>`; }).join('');
+  const sp = BP.parts.filter(p => p.split).length;
+  return `<div class="sht a4p vp cut"><div class="frm"><div class="dtit"><b>Porezový plán stuženia</b><span>laty 6 m · kusy číslované ako na výkrese stuženia · rez ${BP.kerf} mm</span></div>
+    <svg width="0" height="0" style="position:absolute"><defs><pattern id="cw" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2" stroke="#B5BAC0" stroke-width="0.5"/></pattern></defs></svg>
+    <div class="ch"><span>lata</span><span>kusy – číslo / dĺžka v mm</span><span>odpad</span><span>✓</span></div>${rows || '<p class="pz">Projekt nemá stuženie.</p>'}
+    <ol class="pzl"><li>Na každý narezaný kus napísať jeho číslo – na výkrese stuženia je pri čiare to isté číslo.</li><li>Farebný pásik hore = druh stuženia (farba ako na výkrese).</li>${sp ? `<li>Kusy s písmenom (napr. 5a, 5b) sú časti jedného dlhého stuženia – nadpojiť na väzníku.</li>` : ''}</ol>
+    ${rozpiska(ctx, 'Porezový plán stuženia', 'A4', nr, '–')}</div></div>`;
+}
+
 function sheetHtml(ctx, it, i) {
   const nr = 'SP-' + String(i + 1).padStart(2, '0');
   if (it.id === 'mont') return sheetMont(ctx, nr);
+  if (it.id === 'stuz') return sheetPlan(ctx, nr, 'stuz');
+  if (it.id === 'cut') return sheetCut(ctx, nr);
   if (it.id.startsWith('rez:')) { const z = spRezy().find(q => 'rez:' + q.id === it.id); return z ? sheetRez(ctx, z, nr) : ''; }
   if (it.id.startsWith('det:')) return sheetDet(ctx, it, nr);
   return sheetVyp(ctx, it.id, nr);

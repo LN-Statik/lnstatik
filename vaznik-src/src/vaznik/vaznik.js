@@ -195,7 +195,7 @@ function drawView() {
   else if (VZ.view === 'plan') planView(box);
   else if (VZ.view === 'truss') trussView(box);
   else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => setMode('spoje'));
-  else if (VZ.view === 'out') vystupyView(box, {R: VZ.R, zk: VZ.zk, meta: VZ.R.meta, plan: planBuild, rezImg, rezSvg, types: VZ.R.types});
+  else if (VZ.view === 'out') vystupyView(box, {R: VZ.R, zk: VZ.zk, meta: VZ.R.meta, plan: planBuild, cut: () => bracePlan(VZ.R), rezImg, rezSvg, types: VZ.R.types});
   else chkView(box);
 }
 
@@ -461,6 +461,23 @@ function dim(a, b, off, fs, col = GREEN, txt) {
 }
 
 // ------------------------------------------------------------------ PÔDORYS (rozmiestnenie väzníkov ako Tectum: väzníky tmavo, štítové rebríky žlto, kóty zelené)
+// POREZOVÝ PLÁN STUŽENIA (používateľ 30. 11.): rezivo na stuženie je vždy 6 m; kusy sa rozložia na 6 m laty s najmenším odpadom (najlepšie zaradenie od najdlhších,
+// potom výmeny dvojíc medzi latami), kusy sa číslujú podľa laty – rovnaké číslo je na výkrese stuženia, „ako lego“. Kus dlhší ako lata sa delí na rovnaké časti (nadpojiť na väzníku).
+const STOCK = 6000, KERF = 4, BPC = new WeakMap();
+export function bracePlan(R) {
+  if (BPC.has(R)) return BPC.get(R); const parts = [];
+  (R.pmr.layout.braces || []).forEach((q, qi) => { if (!q.a || !q.b) return; const k = brKind(R, q), ln = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], (q.b[2] || 0) - (q.a[2] || 0)), prof = q.w && q.h ? Math.round(Math.min(q.w, q.h)) + '×' + Math.round(Math.max(q.w, q.h)) : '–';
+    const n = Math.ceil(ln / (STOCK - 10)); for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, P = t => [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t];
+      parts.push({qi, k, prof, len: Math.ceil(ln / n / 10) * 10, a: P(a), b: P(b), sub: n > 1 ? String.fromCharCode(97 + i) : '', split: n > 1}); } });
+  const bars = [], byProf = {}; parts.forEach(p => (byProf[p.prof] = byProf[p.prof] || []).push(p));
+  Object.keys(byProf).sort().forEach(pf => { const L = byProf[pf].slice().sort((a, b) => b.len - a.len), B = [], rest = b => STOCK - b.it.reduce((s, x) => s + x.len + KERF, 0);
+    L.forEach(p => { let best = null; B.forEach(b => { const r = rest(b) - p.len; if (r >= 0 && (!best || r < best.r)) best = {b, r}; }); if (best) best.b.it.push(p); else B.push({prof: pf, it: [p]}); });
+    // zlepšenie: presun kusu z najprázdnejšej laty inam, aby sa lata uvoľnila
+    for (let pass = 0; pass < 3; pass++) { B.sort((a, b) => rest(b) - rest(a)); const e = B[0]; if (!e || B.length < 2) break; const left = []; e.it.forEach(p => { const t = B.slice(1).filter(b => rest(b) - p.len >= 0).sort((a, b) => rest(a) - rest(b))[0]; if (t) t.it.push(p); else left.push(p); }); if (left.length) { e.it = left; break; } B.shift(); }
+    B.forEach(b => b.it.sort((x, y) => y.len - x.len)); B.sort((a, b) => b.it[0].len - a.it[0].len); B.forEach(b => bars.push(b)); });
+  let no = 0; bars.forEach((b, i) => { b.nr = i + 1; b.it.forEach(p => { p.no = ++no; }); b.waste = STOCK - b.it.reduce((s, x) => s + x.len, 0) - KERF * Math.max(0, b.it.length - 1); });
+  const res = {parts, bars, stock: STOCK, kerf: KERF}; BPC.set(R, res); return res;
+}
 function planBuild(opt = {}) {
   const R = VZ.R, pts = [], out = [], SEL = opt.out ? null : VZ.sel;
   const WSa = R.pmr.layout.walls || [], CHM = chimneysOf(WSa);      // komín = murivo (tehla), nie drevo (používateľ 30. 11.)
@@ -479,8 +496,9 @@ function planBuild(opt = {}) {
     if (lie && pl.mem) pl.mem.forEach(q => out.push(poly(q, `fill="${on ? '#BFD5EE' : '#F2D45C'}" stroke="${on ? BLUE : '#6B5A1E'}" stroke-width="${on ? 1.4 : 0.7}" ${NS}`)));
     out.push(`<g class="tr" data-mk="${esc(S.tm)}">${poly(pl.out, `fill="${lie ? 'none' : on ? '#BFD5EE' : T && T.brace ? '#DDE6D2' : WOOD_L}" fill-opacity="${lie ? 0 : 0.95}" stroke="${on ? BLUE : '#5A4630'}" stroke-width="${on ? 1.8 : 0.9}" stroke-linejoin="round" ${NS}`)}</g>`); });
   // ZAVETRENIE (používateľ 30. 11.: „chýbajú vyznačené zavetrenia“): os latí farbou podľa druhu, ako v 3D (len zapnuté vrstvy)
-  (R.pmr.layout.braces || []).forEach(q => { if (!q.a || !q.b) return; const k = brKind(R, q), K = BR_KINDS.find(x => x.k === k); if (!K || VZ.brOn[k] === false) return;
-    out.push(`<line x1="${q.a[0].toFixed(1)}" y1="${(-q.a[1]).toFixed(1)}" x2="${q.b[0].toFixed(1)}" y2="${(-q.b[1]).toFixed(1)}" stroke="${K.css}" stroke-width="${opt.out ? 1.6 : 2.2}" stroke-linecap="round" ${k === 'sp' ? '' : 'stroke-dasharray="7 3"'} ${NS}/>`); });
+  const BRU = {}; (opt.nobr ? [] : R.pmr.layout.braces || []).forEach(q => { if (!q.a || !q.b) return; const k = brKind(R, q), K = BR_KINDS.find(x => x.k === k); if (!K || VZ.brOn[k] === false && !opt.out) return; const u = BRU[k] = BRU[k] || {n: 0, L: 0, pr: {}, pc: {}}, ln = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], (q.b[2] || 0) - (q.a[2] || 0)), lk = Math.ceil(ln / 10) * 10; u.n++; u.L += ln; u.pc[lk] = (u.pc[lk] || 0) + 1; if (q.w && q.h) { const pk = Math.round(Math.min(q.w, q.h)) + '×' + Math.round(Math.max(q.w, q.h)); u.pr[pk] = 1; }
+    out.push(`<line x1="${q.a[0].toFixed(1)}" y1="${(-q.a[1]).toFixed(1)}" x2="${q.b[0].toFixed(1)}" y2="${(-q.b[1]).toFixed(1)}" stroke="${K.css}" stroke-width="${opt.out ? (opt.nosp ? 2.4 : 1.6) : 2.2}" stroke-linecap="round" ${k === 'sp' ? '' : 'stroke-dasharray="7 3"'} ${NS}/>`);
+  });
   // ZNAČKY VÄZNÍKOV (používateľ 30. 11.: bubliny sa nepáčia, zakrývali čiapku): čisté písmo so svetlým lemom pozdĺž osi; krátke väzníky dostanú miesto ako prvé,
   // ak sa nezmestí na os, posunie sa vedľa nej; každý väzník má svoje označenie
   if (!opt.out) { const LB = [], hit = r => LB.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]), lenOf = x => { const t = x.pl.out.map(p => p[0] * x.S.u[0] + p[1] * x.S.u[1]); return Math.max(...t) - Math.min(...t); };
@@ -514,12 +532,15 @@ function planBuild(opt = {}) {
     // 2) celkové rozmery muriva (vodorovne dole, zvisle vpravo)
     if (wpts.length) { const xs = wpts.map(p => p[0]), ys = wpts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), ax = allOut.map(p => p[0]), ay = allOut.map(p => p[1]);
       const yb = Math.min(y0, ...ay), xr = Math.max(x1, ...ax); chain([x0, y0], [1, 0], [0, -1], [0, x1 - x0], (y0 - yb) + fz * 5, true); chain([x1, y0], [0, 1], [1, 0], [0, y1 - y0], (xr - x1) + fz * 5, true); } }
-  const SPP = spPlanSvg(R, fs, opt.out ? 2.6 : 1); out.push(SPP.svg);
+  if (opt.nosp && opt.out) { const BP = bracePlan(R); BP.parts.forEach(p => { const K = BR_KINDS.find(x => x.k === p.k) || {css: '#333'}, mx = (p.a[0] + p.b[0]) / 2, my = -(p.a[1] + p.b[1]) / 2, r = fs * 0.62; let an = Math.atan2(-(p.b[1] - p.a[1]), p.b[0] - p.a[0]) * 180 / Math.PI; if (an > 90) an -= 180; if (an < -90) an += 180;
+      if (p.split && p.sub !== 'a') { const j = p.a; out.push(`<line x1="${(j[0]).toFixed(1)}" y1="${(-j[1]).toFixed(1)}" x2="${(j[0]).toFixed(1)}" y2="${(-j[1]).toFixed(1)}" stroke="#1F2328" stroke-width="7" stroke-linecap="round" ${NS}/>`); }
+      out.push(`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${an.toFixed(1)})"><rect x="${(-r * 1.25).toFixed(1)}" y="${(-r * 0.82).toFixed(1)}" width="${(r * 2.5).toFixed(1)}" height="${(r * 1.64).toFixed(1)}" rx="${(r * 0.3).toFixed(1)}" fill="#fff" stroke="${K.css}" stroke-width="1.2" ${NS}/><text y="${(r * 0.36).toFixed(1)}" font-size="${(r * 1.05).toFixed(0)}" text-anchor="middle" font-weight="700" fill="#1F2328">${p.no}</text></g>`); }); }
+  const SPP = opt.nosp ? {svg: '', used: {}} : spPlanSvg(R, fs, opt.out ? 2.6 : 1); out.push(SPP.svg);
   // rezy: čiara rezu s písmenami a šípkami smeru pohľadu
   spRezy().forEach(z => { const d = [z.b[0] - z.a[0], z.b[1] - z.a[1]], L = Math.hypot(d[0], d[1]) || 1, u = [d[0] / L, d[1] / L], n = [-u[1] * (z.flip ? -1 : 1), u[0] * (z.flip ? -1 : 1)], ext = fs * 1.2;
     const A = [z.a[0] - u[0] * ext, z.a[1] - u[1] * ext], B = [z.b[0] + u[0] * ext, z.b[1] + u[1] * ext], P2 = q => `${q[0].toFixed(1)},${(-q[1]).toFixed(1)}`;
     out.push(`<g class="rez"><polyline points="${P2(A)} ${P2(B)}" fill="none" stroke="#C0392B" stroke-width="1.6" stroke-dasharray="14 4 2 4" ${NS}/>${[A, B].map(q => { const t = [q[0] + n[0] * fs * 1.1, q[1] + n[1] * fs * 1.1]; return `<polyline points="${P2(q)} ${P2(t)}" fill="none" stroke="#C0392B" stroke-width="2.4" ${NS}/><polygon points="${P2(t)} ${P2([t[0] - n[0] * fs * 0.45 + u[0] * fs * 0.25, t[1] - n[1] * fs * 0.45 + u[1] * fs * 0.25])} ${P2([t[0] - n[0] * fs * 0.45 - u[0] * fs * 0.25, t[1] - n[1] * fs * 0.45 - u[1] * fs * 0.25])}" fill="#C0392B"/><text x="${(q[0] - u[0] * fs * 0.2 * (q === A ? 1 : -1) - n[0] * fs * 0.7).toFixed(1)}" y="${(-(q[1] - u[1] * fs * 0.2 * (q === A ? 1 : -1) - n[1] * fs * 0.7)).toFixed(1)}" font-size="${(fs * 1.1).toFixed(0)}" font-weight="700" fill="#C0392B" text-anchor="middle" dominant-baseline="central" font-family="Geist, Arial, sans-serif">${esc(z.n)}</text>`; }).join('')}</g>`); });
-  return {inner: out.join(''), vb, used: SPP.used, fs, items};
+  return {inner: out.join(''), vb, used: SPP.used, fs, items, br: BRU};
 }
 function planView(box) {
   const PB = planBuild(); if (!PB) { box.innerHTML = '<div class="vzk-empty">Pôdorys je prázdny.</div>'; return; } const vb = PB.vb;
