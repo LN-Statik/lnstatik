@@ -729,7 +729,7 @@ export function spLayer3d(ctx) {
         for (let ang = 20; ang <= 70; ang += 5) { const ar = ang * Math.PI / 180, D = norm(add(mul(F.U, s0 * Math.cos(ar)), mul(F.N, -sg * Math.sin(ar)))), W = E.woodAlong(P, D, el); if (!W) continue;
           const nx = W.nx, inHost = nx && nx.el.t === 'm' && nx.el.k === hostK, reach = W.th + (nx ? nx.gap + nx.to : 0), out = Ls - reach, emb = nx ? Math.min(nx.to, Ls - W.th - nx.gap) : 0;
           const B0 = add(P, mul(D, Ls)), clash = SEGS.some(g => g.ck !== ck && segDist(P, B0, g.A, g.B) < (d + g.d) / 2 + 3);
-          const sc = (out > 0.5 ? 1000 + out * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 400 : 0) + (emb < 6 * d ? 600 + (6 * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + Math.abs(off - 110) * 1.5 + Math.abs(fz2 - fz) * 300 + (side0 != null && side0 !== sg ? 350 : 0) + (hOk(sg) ? 0 : 450);
+          const sc = (out > -6 ? 1000 + (out + 6) * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 400 : 0) + (emb < 6 * d ? 600 + (6 * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + Math.abs(off - 110) * 1.5 + Math.abs(fz2 - fz) * 300 + (side0 != null && side0 !== sg ? 350 : 0) + (hOk(sg) ? 0 : 450);
           if (!best || sc < best.sc) best = {sc, P, D, sg, out, off, fz2, ang, emb, nx: !!nx, clash, inHost}; } }); }); });
     if (best && side0 == null) VVS.set(sk, best.sg);
     if (window.__vvlog) window.__vvlog.push({k: c.key, lv, pr: q.pr, pa: !!pa, b: best && Object.assign({}, best, {P: undefined, D: undefined})});
