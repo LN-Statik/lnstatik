@@ -20,6 +20,10 @@ Zapisuj aj vlastné poučenia (čo pri ladení zlyhalo, ako to overiť) do sekci
 ## Väzník – statika
 Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRAVIDLA.md`. Rovnaký princíp učenia ako pri spojoch, ale s veľkým dôrazom na správnosť: rovnováha, ručný prepočet, článok normy pri každej hodnote, neoverené hodnoty označené OVERIŤ.
 
+## Riadenie a mapa pravidiel
+- `RIADENIE.md` – ako riadiť prácu, ktoré zručnosti použiť, čo sa osvedčilo.
+- `vaznik-src/src/vaznik/PRAVIDLA_MAPA.md` – pravidlo → parameter → kód → kontrola (čo program naozaj vykonáva).
+
 ## Mapa projektu (aby sa nemuselo hľadať)
 - Tectum (hlavná app): `index.html`, `src/*.js` (klasické skripty; `src/sklad.js` = otvorenie Väzníka, výber zákazky, appMode; `src/server.js` = prihlásenie, BOOT loader, aktualizácie; `S.items`, `save(id,data)`, `tsettings` vo workspace 'tectum').
 - Väzník: zdroj `vaznik-src/src/` (hlavné `vaznik/`), build `cd vaznik-src && npm run build` → výstup `vaznik/` (commituje sa).
