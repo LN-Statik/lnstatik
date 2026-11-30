@@ -98,11 +98,7 @@ function tick(){if(!BOOT.on)return;const now=performance.now();let goal;
   if(BOOT.p>=1&&!BOOT.upd){BOOT.on=false;const o=document.getElementById('bootov');if(o){setTimeout(()=>{o.classList.add('out');setTimeout(()=>{if(!BOOT.on)o.remove()},320)},160)}return}
   BOOT.raf=requestAnimationFrame(tick)}
 AUTH.loadingHTML=()=>`<div class="lgn" data-notr><img class="lgl" src="vendor/brand/tectum.svg?v=3" alt="TECTUM NOVUM"><img class="lgl d" src="vendor/brand/tectum-dark.svg?v=3" alt=""><p class="lgload"><i class="spin"></i>Signing in…</p><p class="lgu" id="lgu"></p>${sign()}</div>`;
-window.LNS_UPDATING=function(){const ov=document.getElementById('bootov');if(window.AUTH&&AUTH.ok&&!BOOT.on)return false;
-  if(BOOT.on){BOOT.upd=true;BOOT.p=Math.min(BOOT.p,.55);const st=document.getElementById('bstep');if(st)st.textContent=T2('Aktualizujem na najnovšiu verziu…');setTimeout(()=>location.reload(),1300);return true}
-  const u=document.getElementById('lgu');const txt='Updating to the latest version…';
-  if(u)u.innerHTML='<i class="spin"></i>'+txt;else{const d=document.createElement('div');d.className='lgu fixed';d.innerHTML='<i class="spin"></i>'+txt;document.body.appendChild(d)}
-  setTimeout(()=>location.reload(),900);return true};
+window.LNS_UPDATING=function(){try{window.LNS_HASUPD&&LNS_HASUPD()}catch(e){}return true};      /* bez automatickej aktualizácie pri prihlásení (používateľ 30. 11.) – nová verzia sa len ponúkne */
 function sign(){const m=typeof lnMark==='function'?lnMark(15,'#8B929B','currentColor'):'';return `<div class="lgs sigs">${m}<i class="sgd"></i><span><b>LNStatik</b></span></div>`}
 const EN={'Heslá sa nezhodujú':'The passwords do not match','Heslo musí mať aspoň 6 znakov a obsahovať malé písmeno, veľké písmeno a číslo':'The password needs at least 6 characters, a lowercase and an uppercase letter and a number','Nesprávne prihlasovacie údaje':'Wrong username or password','Zadaj prihlasovacie heslo':'Enter your password','Príliš veľa pokusov. Skús to o chvíľu.':'Too many attempts. Try again in a moment.'};
 const err=t=>{const e=document.getElementById('lge');if(!e)return;if(e.closest('[data-notr]')){const m=String(t).match(/(\d+) min/);t=EN[t]||(/zablokovaný|nesprávnych pokusov/.test(t)&&m?'Too many failed attempts. Try again in '+m[1]+' min.':/Failed to fetch|NetworkError/.test(t)?'Server not reachable':t)}e.textContent=t};
