@@ -953,3 +953,15 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 #pg .ws-tools [data-sym2].on{color:var(--acc);border-color:var(--acc)}
 .rp-ov.wide{padding:8px 0}.rp-ov.wide .rp-in{width:calc(100% - 16px)}.rp-ov.wide .rp-a4.rp-out .out2 .out-pv{max-height:calc(100vh - 150px)}
 #pg .rp-tb .rpw{display:grid;place-items:center;padding:6px 10px}
+/* porezový plán v2 */
+.cut2 .cg2{display:flex;flex-direction:column;gap:2mm;margin-top:3mm}
+.cut2 .cgh2{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:.35mm solid #1F2328;padding-bottom:1.4mm}.cut2 .cgh2>b{font-size:11pt}
+.cut2 .cm{display:flex;gap:5mm;font-size:7.5pt;color:#6B7178}.cut2 .cm b{font-size:10pt;color:#1F2328;margin-right:.8mm}
+.cut2 .ct2{width:100%;border-collapse:collapse}.cut2 .ct2 th{font-size:6.5pt;font-weight:500;color:#8B929B;text-align:left;padding:0 1mm 1.2mm}
+.cut2 .ct2 td{padding:1.6mm 1mm;border-bottom:.15mm solid #E3E5E8;vertical-align:top}.cut2 .ct2 tr{break-inside:avoid}
+.cut2 .cl i{display:grid;place-items:center;width:6mm;height:6mm;border-radius:50%;border:.3mm solid #1F2328;font-style:normal;font-weight:700;font-size:9pt}
+.cut2 .cn{white-space:nowrap}.cut2 .cn b{font-size:12pt}.cut2 .cn small{font-size:7pt;color:#6B7178;margin-left:.6mm}
+.cut2 .cno{display:flex;flex-wrap:wrap;gap:.8mm 2.4mm;margin-top:1mm;font-size:6.8pt;color:#4E555D}.cut2 .cno span{white-space:nowrap}
+.cut2 .ck2{display:flex;flex-wrap:wrap;gap:.9mm;width:22mm}.cut2 .ck2 i{width:3.2mm;height:3.2mm;border:.25mm solid #1F2328;border-radius:.5mm}
+.cut2 .cleg{display:flex;flex-wrap:wrap;gap:5mm;font-size:7pt;color:#4E555D;margin-top:3mm}.cut2 .cleg i{display:inline-block;width:7mm;height:1mm;margin-right:1.5mm;vertical-align:middle}.cut2 .cleg i.w{height:2.4mm;background:repeating-linear-gradient(45deg,#F4F5F7 0 .6mm,#D3D6DA .6mm .8mm)}
+.cut2 .ct2 td{padding:1.2mm 1mm;vertical-align:middle}.cut2 .cl i{width:5.5mm;height:5.5mm;font-size:8.5pt}

@@ -92,19 +92,24 @@ function sheetVyp(ctx, which, nr) {
 }
 
 // POREZOVÝ PLÁN STUŽENIA: laty 6 m, na každej kusy s číslom a dĺžkou (rovnaké čísla ako na výkrese stuženia), odpad šrafovaný; zaškrtnúť po narezaní
-function sheetCut(ctx, nr) {
-  const BP = ctx.cut(), f0 = v => Math.round(v).toLocaleString('sk-SK'), W = 132;
-  const grp = {}; BP.bars.forEach(b => (grp[b.prof] = grp[b.prof] || []).push(b));
-  const kn = k => (BR_KINDS.find(x => x.k === k) || {}).css || '#555';
-  const rows = Object.entries(grp).map(([pf, B]) => { const used = B.reduce((s, b) => s + b.it.reduce((a, x) => a + x.len, 0), 0), all = B.length * BP.stock;
-    return `<div class="cg"><div class="cgh"><b>Rezivo ${esc(pf)} mm</b><span>${B.length} × lata 6 m · kusov ${B.reduce((s, b) => s + b.it.length, 0)} · odpad ${f0(all - used)} mm (${Math.round((all - used) / all * 100)} %)</span></div>
-      ${B.map(b => { let x = 0; const seg = b.it.map(p => { const w = p.len / BP.stock * W, o = `<g transform="translate(${x.toFixed(2)} 0)"><rect width="${w.toFixed(2)}" height="9" fill="#F4EBDD" stroke="#5A4630" stroke-width="0.25"/><rect width="${w.toFixed(2)}" height="1.1" fill="${kn(p.k)}"/><text x="${(w / 2).toFixed(2)}" y="5.4" font-size="3.4" font-weight="700" text-anchor="middle" fill="#1F2328">${p.no}${p.sub ? '' : ''}</text><text x="${(w / 2).toFixed(2)}" y="8.3" font-size="2.2" text-anchor="middle" fill="#4E555D">${f0(p.len)}</text></g>`; x += w + BP.kerf / BP.stock * W; return o; }).join('');
-        const ww = Math.max(0, W - x); return `<div class="cb"><span class="cbn">${b.nr}</span><svg width="${W}mm" height="9mm" viewBox="0 0 ${W} 9">${seg}${ww > 0.3 ? `<rect x="${x.toFixed(2)}" width="${ww.toFixed(2)}" height="9" fill="url(#cw)" stroke="#9AA0A6" stroke-width="0.2"/>` : ''}</svg><span class="cbw">${f0(b.waste)}</span><i class="ck"></i></div>`; }).join('')}</div>`; }).join('');
-  const sp = BP.parts.filter(p => p.split).length;
-  return `<div class="sht a4p vp cut"><div class="frm"><div class="dtit"><b>Porezový plán stuženia</b><span>laty 6 m · kusy číslované ako na výkrese stuženia · rez ${BP.kerf} mm</span></div>
-    <svg width="0" height="0" style="position:absolute"><defs><pattern id="cw" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2" stroke="#B5BAC0" stroke-width="0.5"/></pattern></defs></svg>
-    <div class="ch"><span>lata</span><span>kusy – číslo / dĺžka v mm</span><span>odpad</span><span>✓</span></div>${rows || '<p class="pz">Projekt nemá stuženie.</p>'}
-    <ol class="pzl"><li>Na každý narezaný kus napísať jeho číslo – na výkrese stuženia je pri čiare to isté číslo.</li><li>Farebný pásik hore = druh stuženia (farba ako na výkrese).</li>${sp ? `<li>Kusy s písmenom (napr. 5a, 5b) sú časti jedného dlhého stuženia – nadpojiť na väzníku.</li>` : ''}</ol>
+function sheetCut(ctx, nr) {      /* porezový plán v2 (používateľ 30. 11.): rovnaké laty zlúčené do jedného rezu (A, B…), čistá schéma, čísla kusov, políčka na odškrtnutie */
+  const BP = ctx.cut(), f0 = v => Math.round(v).toLocaleString('sk-SK'), W = 118, H = 7;
+  const kn = k => (BR_KINDS.find(x => x.k === k) || {}).css || '#555', grp = {}; BP.bars.forEach(b => (grp[b.prof] = grp[b.prof] || []).push(b));
+  let L = 0; const letter = () => { const n = L++; return n < 26 ? String.fromCharCode(65 + n) : 'A' + String.fromCharCode(65 + n - 26); };
+  const body = Object.entries(grp).map(([pf, B]) => { const used = B.reduce((s, b) => s + b.it.reduce((a, x) => a + x.len, 0), 0), all = B.length * BP.stock, pc = B.reduce((s, b) => s + b.it.length, 0);
+    const pat = []; B.forEach(b => { const key = b.it.map(p => Math.round(p.len) + p.k).join('|'), g = pat.find(q => q.key === key); if (g) g.bars.push(b); else pat.push({key, bars: [b]}); });
+    const rows = pat.map(g => { const b0 = g.bars[0]; let x = 0; const seg = b0.it.map((p, k) => { const w = p.len / BP.stock * W, o = `<g transform="translate(${x.toFixed(2)} 0)"><rect width="${w.toFixed(2)}" height="${H}" fill="#FFFFFF" stroke="#1F2328" stroke-width="0.22"/><rect y="${H - 0.9}" width="${w.toFixed(2)}" height="0.9" fill="${kn(p.k)}"/>${w > 9 ? `<text x="${(w / 2).toFixed(2)}" y="4.3" font-size="2.9" font-weight="600" text-anchor="middle" fill="#1F2328">${f0(p.len)}</text>` : ''}<text x="1" y="2.4" font-size="1.9" fill="#6B7178">${esc(g.bars.map(b => b.it[k] ? b.it[k].no : '').join(', '))}</text></g>`; x += w + BP.kerf / BP.stock * W; return o; }).join('');
+      const ww = Math.max(0, W - x), nums = g.bars.map(b => b.it.map(p => p.no).join('+')), n = g.bars.length;
+      return `<tr><td class="cl"><i>${letter()}</i></td><td class="cn"><b>${n}</b><small>× lata</small></td><td class="cs"><svg width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">${seg}${ww > 0.4 ? `<rect x="${x.toFixed(2)}" width="${ww.toFixed(2)}" height="${H}" fill="url(#cw2)"/>${ww > 14 ? `<text x="${(x + ww / 2).toFixed(2)}" y="4.6" font-size="2.4" text-anchor="middle" fill="#8B929B">odpad ${f0(b0.waste)}</text>` : ''}` : ''}</svg>
+</td><td class="ck2">${Array.from({length: n}, () => '<i></i>').join('')}</td></tr>`; }).join('');
+    return `<section class="cg2"><div class="cgh2"><b>Rezivo ${esc(pf)} mm</b><div class="cm"><span><b>${B.length}</b> lát 6 m</span><span><b>${pc}</b> kusov</span><span><b>${pat.length}</b> rezov</span><span><b>${Math.round((all - used) / all * 100)} %</b> odpad</span></div></div>
+      <table class="ct2"><thead><tr><th>rez</th><th>laty</th><th>schéma rezu – dĺžky v mm, vľavo hore čísla kusov z výkresu stuženia</th><th>hotové</th></tr></thead><tbody>${rows}</tbody></table></section>`; }).join('');
+  const sp = BP.parts.filter(p => p.split).length, kinds = [...new Set(BP.parts.map(p => p.k))];
+  return `<div class="sht a4p vp cut cut2"><div class="frm"><div class="dtit"><b>Porezový plán stuženia</b><span>laty 6 m · rez ${BP.kerf} mm · kusy číslované ako na výkrese stuženia</span></div>
+    <svg width="0" height="0" style="position:absolute"><defs><pattern id="cw2" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="1.6" fill="#F4F5F7"/><line x1="0" y1="0" x2="0" y2="1.6" stroke="#D3D6DA" stroke-width="0.35"/></pattern></defs></svg>
+    ${body || '<p class="pz">Projekt nemá stuženie.</p>'}
+    <div class="cleg">${kinds.map(k => { const K = BR_KINDS.find(x => x.k === k) || {n: k}; return `<span><i style="background:${kn(k)}"></i>${esc(K.n)}</span>`; }).join('')}<span><i class="w"></i>odpad</span></div>
+    <ol class="pzl"><li>Narež rez toľkokrát, koľko je lát; každý kus označ číslom v jeho políčku.</li>${sp ? '<li>Kusy s písmenom (napr. 5a, 5b) sú časti jedného stuženia – nadpojiť na väzníku.</li>' : ''}</ol>
     ${rozpiska(ctx, 'Porezový plán stuženia', 'A4', nr, '–')}</div></div>`;
 }
 
