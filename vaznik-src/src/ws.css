@@ -1,9 +1,9 @@
 /* LNS Väzník – pracovné prostredie v štýle Tectumu (Geist, teplé neutrálne tóny, medený akcent; tmavý režim hlavný) */
 :root{--paper:#F6F5F2;--surface:#FFFFFF;--raise:#FFFFFF;--ink:#17171A;--ink2:#55555E;--muted:#8B8B94;--line:#E6E4DF;--line2:#EFEEEA;--hover:#F3F2EE;--seg:#ECEAE5;
-  --acc:#A8692B;--acc2:#F4E9DC;--accl:rgba(168,105,43,.14);--ok:#1F7A4D;--warn:#A86A00;--bad:#C0392B;--glass:rgba(255,255,255,.94);
+  --acc:#3F7F1A;--acc2:#E6F0DD;--accl:rgba(63,127,26,.12);--ok:#1F7A4D;--warn:#A86A00;--bad:#C0392B;--glass:rgba(255,255,255,.94);
   --sh:0 1px 2px rgba(20,20,24,.05),0 0 0 1px rgba(20,20,24,.04);--sh2:0 12px 32px -12px rgba(20,20,24,.28),0 0 0 1px rgba(20,20,24,.06);--pri:#17171A;--prink:#fff}
 html.dk{color-scheme:dark;--paper:#111214;--surface:#17191C;--raise:#1D1F23;--ink:#ECEDEF;--ink2:#B3B7BD;--muted:#868B92;--line:#2A2D33;--line2:#22252A;--hover:#202328;--seg:#0C0D0F;
-  --acc:#D9894A;--acc2:#3B2A1C;--accl:rgba(217,137,74,.16);--ok:#4FB57F;--warn:#E0A33A;--bad:#E9604E;--glass:rgba(23,25,28,.94);
+  --acc:#7FB069;--acc2:#1E2A18;--accl:rgba(127,176,105,.14);--ok:#4FB57F;--warn:#E0A33A;--bad:#E9604E;--glass:rgba(23,25,28,.94);
   --sh:0 1px 2px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.04);--sh2:0 16px 40px -14px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.06);--pri:#ECEDEF;--prink:#111214}
 html,body{margin:0;height:100%}
 #pg{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -930,3 +930,10 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .vp2 .vpb i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#3F8A16,#7FB069);transition:width .4s ease}
 .vp2 .vzk-dots{margin:0;gap:7px}.vp2 .vzk-dots i{width:6px;height:6px;background:#26292E}
 .vp2 .vzk-dots i.ok,.vp2 .vzk-dots i.skip{background:#4A8F1F}.vp2 .vzk-dots i.run{background:#7FB069}
+/* zoom listov + prehliadač (30. 11.) */
+.out2 .zmb{display:flex;gap:1px;background:var(--seg);border-radius:8px;padding:2px;margin-right:8px}#pg .out2 .zmb button{padding:3px 9px;min-width:28px}#pg .out2 .zmb .zv{min-width:54px;font-size:11.5px;color:var(--muted)}
+.out2 .out-pv{overflow:auto}.out2 .out-pv.zin{justify-content:flex-start;cursor:grab}.out2 .out-pv.drag{cursor:grabbing;user-select:none}
+.rp-a4.rp-out{overflow:hidden}.rp-a4.rp-out .out2 .out-pv{max-height:calc(100vh - 210px)}
+.vzk.ro [data-vw="kon"]{display:none}
+.out2 .og>span{display:none}.out2 .og+.og{border-left:1px solid var(--line);padding-left:8px}
+#pg .out2 .out-tb .pri{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}

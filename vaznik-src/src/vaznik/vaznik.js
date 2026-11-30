@@ -683,7 +683,9 @@ function repOpen(k) { const R = VZ.R, main = HOST && HOST.querySelector('.ws-mai
   let ov = main.querySelector('.rp-ov'); if (!ov) { ov = document.createElement('div'); ov.className = 'rp-ov'; main.appendChild(ov); ['pointerdown', 'wheel', 'keydown'].forEach(t => ov.addEventListener(t, ev => ev.stopPropagation(), {passive: true})); ov.addEventListener('click', ev => { if (ev.target === ov) repClose(); }); }
   if (k === 'truss' && !VZ.sel) VZ.sel = R.types[0].mark;
   const C = R.chk, chips = k === 'truss' ? `<div class="rp-chips">${R.types.map(t => `<button data-rvk="${esc(t.mark)}" class="${VZ.sel === t.mark ? 'on' : ''}${C[t.mark].ok ? '' : ' bad'}">${esc(t.mark)}${t.count > 1 ? `<small>×${t.count}</small>` : ''}</button>`).join('')}</div>` : '';
-  ov.innerHTML = `<div class="rp-in"><div class="rp-tb">${REP.map(([a, n]) => `<button data-rpk="${a}" class="${k === a ? 'on' : ''}">${n}${a === 'chk' && R.types.some(t => !C[t.mark].ok) ? '<i class="dot"></i>' : ''}</button>`).join('')}<span class="fill"></span><button data-rpx title="zavrieť (Esc)">✕</button></div>${chips}<div class="rp-a4 rp-${k}"><div class="vzk-view" id="rp-box"></div></div></div>`;
+  const RT = VZ.work ? REP : [['out', 'Výkresy a výpisy'], ['truss', 'Väzníky']];      /* prehliadač: len to, čo potrebuje montáž a sklad */
+  if (!RT.some(x => x[0] === k)) { k = RT[0][0]; VZ.rep = k; }
+  ov.innerHTML = `<div class="rp-in"><div class="rp-tb">${RT.map(([a, n]) => `<button data-rpk="${a}" class="${k === a ? 'on' : ''}">${n}${a === 'chk' && R.types.some(t => !C[t.mark].ok) ? '<i class="dot"></i>' : ''}</button>`).join('')}<span class="fill"></span><button data-rpx title="zavrieť (Esc)">✕</button></div>${chips}<div class="rp-a4 rp-${k}"><div class="vzk-view" id="rp-box"></div></div></div>`;
   ov.querySelectorAll('[data-rpk]').forEach(b => b.onclick = () => repOpen(b.dataset.rpk)); ov.querySelector('[data-rpx]').onclick = repClose;
   ov.querySelectorAll('[data-rvk]').forEach(b => b.onclick = () => { VZ.sel = b.dataset.rvk; VZ.autoSel = false; repOpen('truss'); });
   const box = ov.querySelector('#rp-box'), rb = HOST.querySelector('#ws-rep'); if (rb) rb.classList.add('on');

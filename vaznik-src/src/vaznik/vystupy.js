@@ -119,16 +119,20 @@ function sheetHtml(ctx, it, i) {
 }
 
 // ------------------------------------------------------------------ obrazovka Výstupy
+let ZF = 1;
 export function vystupyView(box, ctx) {
   const L = sheetList(ctx); let cur = LS('lnsm_vzk_out') || 'mont'; if (!L.some(x => x.id === cur)) cur = 'mont';
   const groups = [...new Set(L.map(x => x.g))];
   const GN = {'Výkresy': 'Výkresy', 'Rezy': 'Rezy', 'Detaily spojov': 'Detaily', 'Výpisy': 'Výpisy'};      /* A4 systém (používateľ 30. 11.): hore riadok listov, pod ním papier */
   box.innerHTML = `<div class="out out2"><div class="out-tb">${groups.map(g => `<div class="og"><span>${esc(GN[g] || g)}</span>${L.filter(x => x.g === g).map(x => `<button class="${x.id === cur ? 'on' : ''}" data-sh="${esc(x.id)}" title="${esc(x.n + (x.sub ? ' – ' + x.sub : '') + ' · ' + x.f)}">${esc(x.s || x.n)}</button>`).join('')}${g === 'Výkresy' ? '<button class="add" data-addrez title="pridať rez – dva body na pôdoryse">＋ rez</button>' : ''}</div>`).join('')}
-    <span class="fill"></span><span class="pr2b"><button data-one class="pri" title="tento list – tlač alebo PDF">Tlačiť</button><button data-all title="všetky listy do jedného PDF">Všetky</button></span></div>
+    <span class="fill"></span><span class="zmb"><button data-zm="-1" title="oddialiť (Ctrl + koliesko)">−</button><button data-zm="0" class="zv" title="na šírku">100 %</button><button data-zm="1" title="priblížiť (Ctrl + koliesko)">+</button></span><span class="pr2b"><button data-one class="pri" title="tento list – tlač alebo PDF">Tlačiť</button><button data-all title="všetky listy do jedného PDF">Všetky</button></span></div>
     <div class="out-pv"><div class="out-z"></div></div><span class="out-t" hidden></span></div>`;
   const pv = box.querySelector('.out-pv'), z = box.querySelector('.out-z'), title = box.querySelector('.out-t');
   const show = () => { const i = L.findIndex(x => x.id === cur), it = L[i]; title.textContent = it ? it.n : ''; z.innerHTML = it ? sheetHtml(ctx, it, i) : ''; fit(); wire(it); };
-  const fit = () => { const sh = z.firstElementChild; if (!sh) return; z.style.zoom = 1; const w = sh.offsetWidth, h = sh.offsetHeight, W = pv.clientWidth - 32, H = pv.clientHeight - 32; z.style.zoom = (box.closest('.rp-a4') ? Math.min(W / w, 1.6) : Math.min(W / w, H / h, 1.4)).toFixed(3); };
+  const fit = () => { const sh = z.firstElementChild; if (!sh) return; z.style.zoom = 1; const w = sh.offsetWidth, h = sh.offsetHeight, W = pv.clientWidth - 32, H = pv.clientHeight - 32, base = box.closest('.rp-a4') ? Math.min(W / w, 1.6) : Math.min(W / w, H / h, 1.4); z.style.zoom = (base * ZF).toFixed(3); pv.classList.toggle('zin', ZF > 1); const zv = box.querySelector('.zv'); if (zv) zv.textContent = Math.round(ZF * 100) + ' %'; };      /* priblíženie listu (používateľ 30. 11.) */
+  box.querySelectorAll('[data-zm]').forEach(b => b.onclick = () => { const k = +b.dataset.zm; ZF = k ? Math.max(0.5, Math.min(4, ZF * (k > 0 ? 1.25 : 0.8))) : 1; fit(); });
+  pv.addEventListener('wheel', ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault(); ZF = Math.max(0.5, Math.min(4, ZF * (ev.deltaY < 0 ? 1.12 : 0.89))); fit(); }, {passive: false});
+  { let dg = null; pv.addEventListener('pointerdown', ev => { if (ZF <= 1 || ev.button !== 0 || ev.target.closest('button,a,input')) return; const sc = pv; dg = {x: ev.clientX, y: ev.clientY, l: pv.scrollLeft, t: sc.scrollTop, sc}; pv.classList.add('drag'); }); window.addEventListener('pointermove', ev => { if (!dg) return; pv.scrollLeft = dg.l - (ev.clientX - dg.x); dg.sc.scrollTop = dg.t - (ev.clientY - dg.y); }); window.addEventListener('pointerup', () => { dg = null; pv.classList.remove('drag'); }); }
   const ro = new ResizeObserver(fit); ro.observe(pv);
   const wire = it => { if (!it || !it.id.startsWith('rez:')) return; const zz = spRezy().find(q => 'rez:' + q.id === it.id); if (!zz) return;
     z.querySelectorAll('[data-rz]').forEach(b => b.onclick = () => { const a = b.dataset.rz;
