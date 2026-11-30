@@ -28,7 +28,12 @@ export function thrGeo(L, ro, ri, pitch, tip) {
 // klince uhoľníka (otvory, ktoré sa zatĺkajú): rameno A (zvislé, na páse) len otvory min. 5d od ohybu = od spodnej hrany pásu (EN 1995-1-1 tab. 8.2, a4,c = 5d pre d < 5 mm);
 // rovnaký výber používa aj kontrola (kolízia klincov z oboch strán)
 const UH70 = [[-15, 64, 5], [15, 64, 5], [-20, 46, 5], [20, 46, 5], [-10, 37.5, 5], [10, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]];
-export function uhNails(pr, kl, dn) { const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, H = (len, std) => std ? UH70 : hwHoles(w, len, 15);
+export const isKPL4 = pr => !!pr && pr.k === 'uhol' && (pr.kpl4 || (Math.abs((pr.a || 70) - 70) < 1 && Math.abs((pr.b || 70) - 70) < 1 && Math.abs((pr.w || 55) - 55) < 1));
+// KPL 4 – otvory na ramene (x od osi, y od vonkajšej hrany ohybu), podľa výkresu DOMAX 4054
+export const KPL4_HOLES = [[-15, 64, 5], [15, 64, 5], [0, 57.5, 11], [-20, 46, 5], [20, 46, 5], [-9, 37.5, 5], [9, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]];
+// klince podľa ETA 22/0631 obr. 152 (8 na rameno); pri menšom počte najprv stredné rady
+const KPL4_NAILS = [[-20, 46], [20, 46], [-20, 28], [20, 28], [-15, 64], [15, 64], [-20, 10], [20, 10]];
+export function uhNails(pr, kl, dn) { if (isKPL4(pr)) { const n = Math.max(0, Math.min(8, kl)); return {A: KPL4_NAILS.slice(0, n), B: KPL4_NAILS.slice(0, n)}; } const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, H = (len, std) => std ? UH70 : hwHoles(w, len, 15);
   const pick = (Hs, n, len, ymin) => Hs.filter(h => h[2] <= 6 && h[1] < len - 4 && h[1] >= ymin).sort((p, q) => p[1] - q[1] || p[0] - q[0]).filter((_, i, A) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n);
   return {A: pick(H(a, Math.abs(a - 70) < 1), kl, a, 5 * (dn || 4) - 0.5), B: pick(H(b, Math.abs(b - 70) < 1), kl, b, 0)}; }
 export function pieceShape(pr, o = {}, L = null) {
@@ -79,6 +84,33 @@ export function pieceShape(pr, o = {}, L = null) {
     const gL = plate(a1 + ov, HL); gL.rotateZ(Math.PI); gL.translate(0, ov, 0); gL.rotateY(Math.PI / 2); gL.translate(fx > 0 ? 0 : -t, 0, -w / 2); if (fx < 0) gL.translate(0, 0, 0); out.push({g: gL, m: 'zinc'});      // x 0..t, y −a1..ov, z −w..0
     if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi: o.hi}, null), n = Math.min(kl, HL.length);
       HL.slice(0, n).forEach(([x, y], i) => { nail().forEach(q => { q.g.translate(fx * (w / 2 + x), y + 6 - ov, -t); out.push(q); }); nail().forEach(q => { q.g.rotateY(fx > 0 ? -Math.PI / 2 : Math.PI / 2); q.g.translate(fx > 0 ? t : -t, -(y + 6 - ov), -(w / 2 + x)); out.push(q); }); }); } }
+  else if (k === 'uhol' && isKPL4(pr)) {      // DOMAX KPL 4 (výkres 4054, ETA 22/0631): 70×70×55, plech 2,0 DX51D+Z275; zrezané rohy 5×45°, ohyb R 2 / 4, prolis v strede ohybu,
+    // na každom ramene 10× Ø5 + 1× Ø11; klince podľa ETA (obr. 152): 8 na rameno – vonkajšie otvory, vnútorné Ø5 (±9 / 37,5) a Ø11 ostávajú prázdne
+    const w = 55, t = 2, hi = !!o.hi, ri = 2, ro = ri + t, L0 = 70;
+    const legShape = () => { const sh = new THREE.Shape(), c5 = 5; sh.moveTo(-w / 2, ro); sh.lineTo(w / 2, ro); sh.lineTo(w / 2, L0 - c5); sh.lineTo(w / 2 - c5, L0); sh.lineTo(-w / 2 + c5, L0); sh.lineTo(-w / 2, L0 - c5); sh.lineTo(-w / 2, ro);
+      if (hi) { KPL4_HOLES.forEach(([x, y, dd]) => { const hp = new THREE.Path(); hp.absarc(x, y, dd / 2, 0, Math.PI * 2, true); sh.holes.push(hp); }); } return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: hi ? 10 : 4}); };
+    const gA = legShape(); gA.translate(0, 0, -t); out.push({g: gA, m: 'zinc'});      // zvislé rameno: z −t..0 (rub na dreve z = 0), y ro..70
+    const gB = legShape(); gB.rotateX(-Math.PI / 2); out.push({g: gB, m: 'zinc'});      // vodorovné rameno: y 0..t, z −ro..−70
+    // ohyb: štvrťmedzikružie so stredom (y = ro, z = −ro), vnútorný polomer ri, vonkajší ro; profil v rovine (−z, y), vytiahnutý po x
+    const prof = (fn) => { const sh = new THREE.Shape(); fn(sh); const g = new THREE.ExtrudeGeometry(sh, {depth: w, bevelEnabled: false, curveSegments: 8}); g.rotateY(Math.PI / 2); g.translate(-w / 2, 0, 0); return g; };
+    out.push({g: prof(sh => { const cz = ro, cy = ro; sh.moveTo(cz, cy - ro); sh.absarc(cz, cy, ro, 1.5 * Math.PI, Math.PI, true); sh.lineTo(cz - ri, cy); sh.absarc(cz, cy, ri, Math.PI, 1.5 * Math.PI, false); sh.lineTo(cz, cy - ro); }), m: 'zinc'});
+    if (hi) {      // prolis (výstuha): zaoblený vtlačený rebrík v ohybe – kapkovitý tvar, ~24 mm po každom ramene, ~20 mm široký pri ohybe, plynulo do plechu
+      const e = 20, NU = 28, NV = 14, base = u => {      // vnútorná plocha L (profil sx = −z, sy = y): rameno A ↓, oblúk R ri, rameno B →
+        const Ls = [e, ri * Math.PI / 2, e], tot = Ls[0] + Ls[1] + Ls[2]; let d = u * tot;
+        if (d <= Ls[0]) return [t, ro + e - d]; d -= Ls[0];
+        if (d <= Ls[1]) { const a = Math.PI + d / ri; return [ro + ri * Math.cos(a), ro + ri * Math.sin(a)]; } d -= Ls[1]; return [ro + d, t]; };
+      const top = u => { const A = [t, ro + e], C = [t + 0.6, t + 0.6], B = [ro + e, t], k = 1 - u; return [k * k * A[0] + 2 * k * u * C[0] + u * u * B[0], k * k * A[1] + 2 * k * u * C[1] + u * u * B[1]]; };
+      const pos = [], idx = [];
+      for (let a = 0; a <= NU; a++) { const u = a / NU, b0 = base(u), t0 = top(u), hw = 10 * Math.pow(Math.sin(Math.PI * u), 0.55) + 0.01;
+        for (let c = 0; c <= NV; c++) { const v = -1 + 2 * c / NV, f = Math.sqrt(Math.max(0, 1 - v * v)), sx = b0[0] + (t0[0] - b0[0]) * f, sy = b0[1] + (t0[1] - b0[1]) * f;
+          pos.push(v * hw, sy, -sx); } }
+      for (let a = 0; a < NU; a++) for (let c = 0; c < NV; c++) { const q = a * (NV + 1) + c; idx.push(q, q + 1, q + NV + 1, q + 1, q + NV + 2, q + NV + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      out.push({g, m: 'zinc'}); }
+    const kl = o.kl != null ? o.kl : 8, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 50};
+    if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null), N = uhNails(pr, kl, np.d || 4);
+      N.A.forEach(([x, y]) => nail().forEach(q => { q.g.translate(x, y, 0); q.g.translate(0, 0, -t); out.push(q); }));
+      N.B.forEach(([x, y]) => nail().forEach(q => { q.g.rotateX(Math.PI / 2); q.g.translate(x, t, -y); out.push(q); })); } }
   else if (k === 'uhol') {      // uhoľník / krokvová spojka: rameno A na ploche (pozdĺž R), rameno B von z plochy – dosadá na líce protikusu (y = 0); otvory, výstuha, klince v otvoroch
     const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, t = pr.t || 2, hi = !!o.hi;
     const HA = hwHoles(w, a, 15, k === 'uhol' && Math.abs(a - 70) < 1 ? {a: 70, holes: [[-15, 64, 5], [15, 64, 5], [-20, 46, 5], [20, 46, 5], [-10, 37.5, 5], [10, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]]} : null);

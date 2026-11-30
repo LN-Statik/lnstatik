@@ -28,6 +28,7 @@ const P = (id, sk, hu, g, k, o = {}) => Object.assign({id, sk, hu, g, k}, o);
 const tht = (d, l) => P('THT' + d + '-' + l, `THT Ø${d},0-${l}`, `Tányérfejű facsavar Ø${d},0-${l}`, 'sp', 'tht', {d, l});
 const SEED_PR = [
   P('KONVEX4-40', 'Konvex Ø4,0-40', 'Bordásszeg Ø4,0-40', 'sp', 'klin', {d: 4, l: 40}),
+  P('ANG4-50', 'Krúžkový klinec ANG Ø4,0-50 (ETA pre DMX)', 'Gyűrűs szeg ANG Ø4,0-50', 'sp', 'klin', {d: 4, l: 50}),
   ...[[6, 80], [6, 100], [6, 120], [6, 180], [8, 80], [8, 100], [8, 120], [8, 140], [8, 160], [8, 180], [8, 200], [8, 240], [8, 260], [8, 280], [8, 300], [8, 320], [8, 360], [8, 400]].map(([d, l]) => tht(d, l)),
   P('VGZ7-180', 'VGZ Ø7,0-180', 'VGZ Ø7,0-180', 'sp', 'tht', {d: 7, l: 180}),
   P('KOTVA10-180', 'Kotva M10-180', 'Alapcsavar M10-180', 'sp', 'kotva', {d: 10, l: 180}),
@@ -50,7 +51,7 @@ const SEED_PR = [
   P('MSKR10-160', 'Metrická skrutka M10-160', 'Metrikus csavar M10-160', 'sp', 'skr', {d: 10, l: 160}),
   P('MSKR10-180', 'Metrická skrutka M10-180', 'Metrikus csavar M10-180', 'sp', 'skr', {d: 10, l: 180}),
   P('RAMHM12', 'Rámová hmoždienka M12 so šesťhrannou hlavou', 'Keretdübel M12 hatlapfejű', 'sp', 'hmoz', {d: 12, l: 120}),
-  P('UHOL05-21', 'Malý uhoľník 05_21', 'Sarokösszekötő (kicsi)', 'kov', 'uhol', {a: 70, b: 70, w: 55, t: 2}),
+  P('UHOL05-21', 'Uhoľník KPL 4 (DOMAX) 70×70×55×2,0', 'Szögvas KPL 4 (DOMAX) 70×70×55×2,0', 'kov', 'uhol', {a: 70, b: 70, w: 55, t: 2, kpl4: 1}),
   P('UHOL05-22', 'Stredný uhoľník 05_22', 'Sarokösszekötő (közepes)', 'kov', 'uhol', {a: 90, b: 90, w: 65, t: 2.5}),
   P('UHOL05-23', 'Veľký uhoľník 05_23', 'Sarokösszekötő (nagy)', 'kov', 'uhol', {a: 105, b: 105, w: 90, t: 3}),
   P('SPOJKA05-31', 'Krokvová spojka 05_31', 'Szarufa csatlakozó 05_31', 'kov', 'spojka', {a: 170, b: 35, w: 35, t: 2}),
