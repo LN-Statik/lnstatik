@@ -12,7 +12,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
 import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf} from './spoje.js';
-import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel} from './spgeo.js';
+import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel, uhNails} from './spgeo.js';
 import {solidGeo} from '../apps/vazniky/layer3d.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
 import {braceKind, braceAxes} from './zavetrenie.js';
@@ -451,6 +451,28 @@ export function spLayer3d(ctx) {
       arms.push({n: 'spodný plech', S: [[-4, -4], [-(w - 4), -4], [-4, -(a1 - 4)], [-(w - 4), -(a1 - 4)]].map(([z, y]) => ({back: pt(-fx * 1.5, y, z), front: pt(fx * (t + 1.5), y, z)}))}); }
     return arms; }
   const armBad = arms => arms.reduce((n, A) => n + A.S.filter(o => !inEl(o.back)).length * 3 + A.S.filter(o => inEl(o.front)).length * 4, 0);
+  // UHOĽNÍKY NA POMÚRNICI SPOLU (štandard D02 – používateľ 30. 11.): každý uhoľník hľadá polohu pozdĺž pásu a stranu tak, aby
+  //  – celý dosadal (rub na drevo, líce nie v dreve), bol na stavbe prístupný (pred zvislým ramenom voľno na kladivo),
+  //  – neprekrýval iný plech a klince z protiľahlých strán nešli cez seba (EN 1995-1-1 8.3.1.1(7): ak t − t_pen ≤ 4d, klince sa nesmú prekrývať → rozostup ≥ 10d pozdĺž alebo ≥ 5d naprieč)
+  //  – ak sa z jednej strany nedá (chýba miesto / neprístupné), dá sa druhý uhoľník na tú istú voľnú stranu vedľa prvého
+  const UFA = new Map();
+  function nailsW(q, c, pr) { const {P, D, R: Rr} = pcResolve(q, c), Dn = norm(D), Rn = norm(Rr), Wn = cross(Rn, Dn), np = Object.values(L().pr).find(p => p.k === 'klin') || {d: 4, l: 40}, N = uhNails(pr, q.kl != null ? q.kl : 4, np.d);
+    return {A: N.A.map(([x, y]) => add(add(P, mul(Wn, x)), mul(Rn, y))), B: N.B.map(([x, y]) => add(add(add(P, mul(Wn, x)), mul(Dn, -y)), mul(Rn, -2))), D: Dn, W: Wn, np}; }
+  // klince ramena na pomúrnici: od hrán pomúrnice min. 5d (EN 1995-1-1 tab. 8.2, nezaťažený okraj; spoj s oceľovým plechom – okraje bez redukcie)
+  const edgeBad = nw => { const e = 5 * (nw.np.d || 4); return nw.B.filter(b => [nw.W, mul(nw.W, -1), nw.D, mul(nw.D, -1)].some(v => !inEl(add(b, mul(v, e))))).length; };
+  function platesFitAll(ty, c) { const Lb = L(), Q = typePc(ty, Lb, c.kd); const k = c.key + '|' + JSON.stringify(Q.map(q => [q.pr, q.rf, q.p])); if (UFA.has(k)) return UFA.get(k);
+    const out = [], chosen = [], t = 2 * (c.w2 || 22.5);
+    Q.forEach(q => { const pr = Lb.pr[q.pr]; if (!pr || pr.k !== 'uhol' || c.kd !== 'ul') { out.push(q); return; } let best = null;
+      const flip = q2 => Object.assign({}, q2, {rf: [q2.rf[0], q2.rf[1] === 'w+' ? 'w-' : 'w+', q2.rf[2]], d: q2.d.map(v => -v)});
+      [q, flip(q)].forEach((qs, fi) => { for (let dx = -120; dx <= 120; dx += 5) { const q2 = Object.assign({}, qs, {p: [(q.p[0] || 0) + dx, q.p[1] || 0, q.p[2] || 0]}), arms = plateArms(q2, c, pr);
+        let sc = armBad(arms) * 100 + Math.abs(dx) * 0.6 + fi * 60;
+        const Dq = norm(pcResolve(q2, c).D), acc = arms[0].S.filter(o => inEl(add(o.front, mul(Dq, -60)))).length; sc += acc * 150;      // prístup: 60 mm pred zvislým ramenom voľno
+        const box = new THREE.Box3(); arms.forEach(A => A.S.forEach(o => { box.expandByPoint(new THREE.Vector3(...o.back)); box.expandByPoint(new THREE.Vector3(...o.front)); }));
+        const nw = nailsW(q2, c, pr), Pq = pcResolve(q2, c).P; sc += edgeBad(nw) * 250; chosen.forEach(ch => { if (ch.box.intersectsBox(box)) sc += 5000; if (dot(ch.nw.D, nw.D) > 0.5 && Math.abs(dot(sub(Pq, ch.P), c.X)) < (pr.w || 55) + 10) sc += 5000;      // dva uhoľníky z tej istej strany: medzera min. 10 mm
+          if (dot(ch.nw.D, nw.D) < -0.5) { const pen = (nw.np.l || 40) - (pr.t || 2); if (t - pen <= 4 * (nw.np.d || 4)) { const X = c.X; nw.A.forEach(a => ch.nw.A.forEach(b => { const r = sub(a, b), dl = Math.abs(dot(r, X)), dz = Math.abs(r[2]); if (dl < 10 * (nw.np.d || 4) && dz < 5 * (nw.np.d || 4)) sc += 800; })); } } });
+        if (!best || sc < best.sc) best = {sc, q: q2, box, nw, P: Pq}; } });
+      chosen.push(best); out.push(best.q); });
+    UFA.set(k, out); return out; }
   // UHOĽNÍK NA POMÚRNICI: posun pozdĺž pásu, kým celé vodorovné rameno leží na pomúrnici (šikmé nárožné väzníky cez roh pomúrnice) – používateľ 30. 11. (25WW22)
   const UHC = new Map();
   function plateFit(q, c, pr) { if (!(pr.k === 'uhol' || pr.k === 'spojka') || c.kd !== 'ul') return q; const k = c.key + '|' + JSON.stringify(q.p) + '|' + q.rf + '|' + (q.d || []).join(','); if (UHC.has(k)) return UHC.get(k);
@@ -458,12 +480,19 @@ export function spLayer3d(ctx) {
     UHC.set(k, best.q); return best.q; }
   function plateCheck(onlyKeys) { const Lb = L(), out = [], placed = [];
     SPS.SP.list.forEach(s => { if (!s.t || onlyKeys && !onlyKeys.has(s.key)) return; const c0 = byKey[s.key], ty = Lb.ty[s.t]; if (!c0 || !ty) return; const c = cOf(s, c0);
-      typePc(s.lv ? tyHalf(ty, Lb, c.kd, s.lv) : ty, Lb, c.kd).forEach((q, qi) => { const pr = Lb.pr[q.pr]; if (!pr || (pr.k !== 'uhol' && pr.k !== 'spojka')) return;
-        const arms = plateArms(plateFit(q, c, pr), c, pr);
+      const tyX = s.lv ? tyHalf(ty, Lb, c.kd, s.lv) : ty, QF = c.kd === 'ul' ? platesFitAll(tyX, c) : typePc(tyX, Lb, c.kd), NW = [];
+      QF.forEach((q, qi) => { const pr = Lb.pr[q.pr]; if (!pr || (pr.k !== 'uhol' && pr.k !== 'spojka')) return;
+        const arms = plateArms(q, c, pr);
         const msgs = [];
         arms.forEach(A => { const air = A.S.filter(o => !inEl(o.back)).length, inw = A.S.filter(o => inEl(o.front)).length;
           if (air === A.S.length) msgs.push(A.n + ' nedosadá na drevo (vo vzduchu)'); else if (air) msgs.push(A.n + ' presahuje hranu dreva (' + air + ' zo 4 rohov vo vzduchu)');
           if (inw) msgs.push(A.n + ' je v dreve (prekrýva iný prvok)'); });
+        if (pr.k === 'uhol') { const Dq = norm(pcResolve(q, c).D), acc = arms[0].S.filter(o => inEl(add(o.front, mul(Dq, -60)))).length; if (acc > 1) msgs.push('zvislé rameno je na stavbe ťažko prístupné (do 60 mm pred ním je drevo)');
+          const nw = nailsW(q, c, pr), tt = 2 * (c.w2 || 22.5), dn = nw.np.d || 4, pen = (nw.np.l || 40) - (pr.t || 2);
+          if (pen < 6 * dn) msgs.push(`klinec kotví len ${Math.round(pen)} mm (min. 6d = ${6 * dn})`);
+          { const eb = edgeBad(nw); if (eb) msgs.push(`${eb} ${eb === 1 ? 'klinec' : 'klince'} na pomúrnici bližšie k hrane než 5d = ${5 * dn} mm`); }
+          NW.forEach(o => { if (dot(o.D, nw.D) > -0.5 || tt - pen > 4 * dn) return; const bad = nw.A.some(a2 => o.A.some(b2 => { const r = sub(a2, b2); return Math.abs(dot(r, c.X)) < 10 * dn && Math.abs(r[2]) < 5 * dn; })); if (bad) msgs.push(`klince z oboch strán sa križujú v páse ${Math.round(tt)} mm (EN 1995-1-1 8.3.1.1(7): rozostup ≥ 10d pozdĺž alebo ≥ 5d naprieč)`); });
+          NW.push(nw); }
         const box = new THREE.Box3(); arms.forEach(A => A.S.forEach(o => { box.expandByPoint(new THREE.Vector3(...o.back)); box.expandByPoint(new THREE.Vector3(...o.front)); }));
         const hit = placed.find(o => o.s !== s.id && o.box.intersectsBox(box)); if (hit) msgs.push('prekrýva sa s plechom ' + hit.t);
         placed.push({s: s.id, t: s.t, box});
@@ -538,7 +567,7 @@ export function spLayer3d(ctx) {
     if (best && side0 == null) VVS.set(sk, best.sg);
     const res = best ? {P: best.P, D: best.D, R: norm(cross(best.D, cross(Z, best.D)))} : null; if (res) SEGS.push({ck, A: res.P, B: add(res.P, mul(res.D, Ls)), d}); VVC.set(ck, res); return res;
     return {P, D, R: norm(cross(D, cross(Z, D))) }; }
-  function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'ul') { const out = []; typePc(ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr) return; out.push(...typeShapes(Object.assign({}, ty, {pc: [plateFit(q, c, pr)]}), c, Lb, hi)); }); return out; }
+  function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
     if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];
     typePc(ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr) return; const f = pr.k === 'tht' && q.lv ? vvScrew(c, q) : null;
       if (f) out.push(...placeShape(pieceShape(pr, hi ? Object.assign({}, q, {hi: 1}) : q, Lb), f.P, f.D, f.R)); else out.push(...typeShapes(Object.assign({}, ty, {pc: [q]}), c, Lb, hi)); });
@@ -567,7 +596,7 @@ export function spLayer3d(ctx) {
   const E = edit3d({R, G, cam, dom, ctl: ctx.ctl || {set enabled(v) {}}, pickEl, elFrame, pieceLocal, pieceGeos, snapsAlong, lib: L, need, save: () => spSave(), rebuild: () => rebuild(), changed: () => ctx.changed && ctx.changed(), hideSp, ghost, clear, elName, MAT, typeRef: s => typeRef(s)});
   if (ctx.onPost) ctx.onPost(() => E.post());
   rebuild();
-  return {openMod: M => ctx.openMod && ctx.openMod(M), closeMod: () => ctx.closeMod && ctx.closeMod(), meetOf, elName, rebuild, move, leave, click, key, explode, asType, commitType, setTool: (k, v) => { SPS.P = k === 'P' ? v : null; SPS.T = k === 'T' ? v : null; SPS.Thalf = null; SPS.sel = null; SPS.msel = []; leave(); toolView(); dom.style.cursor = v ? 'crosshair' : ''; rebuild(); }, C, byKey, R, E, previewTypes, previewGen, cDesc, genA01, dbg: {pickEl, hoverPiece, plateSnap, elFrame, ghost, cur: () => cur, hoverType, typeDp, move}, openAt, mirror, elContacts, checkList, plateCheck, dupNear, kDraw, subOf, cDesc, nodeTypes, previewType, elGroups, previewKeys, nodeDraw: () => { nodeDraw(); need(); }, looseNear: () => SPS.mod ? SPS.SP.list.filter(x => { if (!x.pr) return false; const w = pieceWorld(R, x); return w && nearMod(w.P) && Math.hypot(...sub(w.P, SPS.mod.P)) < 700; }) : [], dispose: () => { tip.remove(); E.dispose(); dom.removeEventListener('dblclick', dbl); }};
+  return {openMod: M => ctx.openMod && ctx.openMod(M), closeMod: () => ctx.closeMod && ctx.closeMod(), meetOf, elName, rebuild, move, leave, click, key, explode, asType, commitType, setTool: (k, v) => { SPS.P = k === 'P' ? v : null; SPS.T = k === 'T' ? v : null; SPS.Thalf = null; SPS.sel = null; SPS.msel = []; leave(); toolView(); dom.style.cursor = v ? 'crosshair' : ''; rebuild(); }, C, byKey, R, E, previewTypes, previewGen, cDesc, genA01, platesFitAll, nailsW, dbg: {pickEl, hoverPiece, plateSnap, elFrame, ghost, cur: () => cur, hoverType, typeDp, move}, openAt, mirror, elContacts, checkList, plateCheck, dupNear, kDraw, subOf, cDesc, nodeTypes, previewType, elGroups, previewKeys, nodeDraw: () => { nodeDraw(); need(); }, looseNear: () => SPS.mod ? SPS.SP.list.filter(x => { if (!x.pr) return false; const w = pieceWorld(R, x); return w && nearMod(w.P) && Math.hypot(...sub(w.P, SPS.mod.P)) < 700; }) : [], dispose: () => { tip.remove(); E.dispose(); dom.removeEventListener('dblclick', dbl); }};
 }
 
 // ------------------------------------------------------------------ PALETA (vpravo v 3D, len keď sú Spoje zapnuté)
@@ -581,7 +610,8 @@ const RK = [['pom', 'Kotvenie pomúrnice do venca (A01)', 'kotva v strede poľa 
 let KIND = null;      // situácia miesta (nastaví vrstva – potrebuje geometriu väzníkov)
 const kindKey = c => KIND ? KIND(c) : c.kd === 'ul' ? 'ul|' + (c.end ? 'e' : 'm') : c.kd;
 // staré automatické pravidlá (text) sa ignorujú – štandardy začínajú prázdne a dopĺňame ich spolu jeden po druhom (používateľ 30. 11.)
-const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') return k === 'pom' ? {t: ['A01'], ok: false, note: ''} : {t: [], ok: false, note: ''}; return {t: r.t || [], ok: !!r.ok, note: r.note || ''}; };
+// predvolené: A01 kotvenie pomúrnice, D02 = obojstranné uhoľníky pri každom uložení spodného pásu na pomúrnicu (používateľ 30. 11.)
+const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') return k === 'pom' ? {t: ['A01'], ok: false, note: ''} : /^ul\|/.test(k) ? {t: ['D02'], ok: false, note: ''} : {t: [], ok: false, note: ''}; return {t: r.t || [], ok: !!r.ok, note: r.note || ''}; };
 function coverage(layer) { const have = new Set(SPS.SP.list.filter(s => s.t && s.key).map(s => s.key)), miss = {}; layer.C.forEach(c => { if (!have.has(c.key)) { const k = kindKey(c); miss[k] = (miss[k] || 0) + 1; } });
   return {miss, n: Object.values(miss).reduce((a, b) => a + b, 0), all: layer.C.length}; }
 function autoApply(layer, rules, mode) { let add = 0, rep = 0; const R0 = rules;
@@ -589,9 +619,10 @@ function autoApply(layer, rules, mode) { let add = 0, rep = 0; const R0 = rules;
     if (mode === 'all') SPS.SP.list = SPS.SP.list.filter(s => s.t !== t); else if (mode === 'auto') SPS.SP.list = SPS.SP.list.filter(s => !(s.t === t && s.auto));
     const have = SPS.SP.list.filter(s => s.t === t).map(s => { const c = layer.byKey[s.key]; if (!c) return null; const cc = cOf(s, c), P = typeCenter(lib().ty[t], cc, lib()); return P; }).filter(Boolean);
     layer.genA01(heavy, t).forEach(g => { const c = layer.byKey[g.key], P = typeCenter(lib().ty[t], cOf({dp: g.dp}, c), lib()); if (have.some(h => Math.hypot(h[0] - P[0], h[1] - P[1]) < 150)) return; SPS.SP.list.push({id: uid(), t, key: g.key, dp: g.dp, auto: 1}); add++; }); } }
-  layer.C.forEach(c => { const r = ruleOf(R0, kindKey(c)); if (!r.t.length) return; const ex = SPS.SP.list.filter(s => s.t && s.key === c.key);
+  const pomT = new Set(ruleOf(R0, 'pom').t);      // kotvy pomúrnice (A01) sú pripnuté k miestu väzníka, ale nie sú spojom väzníka
+  layer.C.forEach(c => { const r = ruleOf(R0, kindKey(c)); if (!r.t.length) return; const ex = SPS.SP.list.filter(s => s.t && s.key === c.key && !pomT.has(s.t));
     if (mode === 'empty' && ex.length) return; if (mode === 'auto' && ex.some(s => !s.auto)) return;      // ručne položené spoje sa nikdy neprepisujú v režime 'auto'
-    if (ex.length) { SPS.SP.list = SPS.SP.list.filter(s => !(s.t && s.key === c.key && (mode === 'all' || s.auto))); rep++; } else add++;
+    if (ex.length) { SPS.SP.list = SPS.SP.list.filter(s => !(s.t && s.key === c.key && !pomT.has(s.t) && (mode === 'all' || s.auto))); rep++; } else add++;
     r.t.forEach(t => { if (layer.dupNear && layer.dupNear(t, c.key)) return; SPS.SP.list.push({id: uid(), t, key: c.key, auto: 1}); }); });
   spSave(); return {add, rep}; }
 // ------------------------------------------------------------------ EDITOR ŠTANDARDNÝCH SPOJOV (v pravom paneli): situácie → detaily (aj viac naraz), stav „prejdené“, poznámka, príklad v 3D

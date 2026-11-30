@@ -25,6 +25,12 @@ export function thrGeo(L, ro, ri, pitch, tip) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); THRC.set(key, g); return g;
 }
 // ------------------------------------------------------------------ tvar kusu (mm) + doplnky (podložky, matice, platne) pri hlave + klince uhoľníka
+// klince uhoľníka (otvory, ktoré sa zatĺkajú): rameno A (zvislé, na páse) len otvory min. 5d od ohybu = od spodnej hrany pásu (EN 1995-1-1 tab. 8.2, a4,c = 5d pre d < 5 mm);
+// rovnaký výber používa aj kontrola (kolízia klincov z oboch strán)
+const UH70 = [[-15, 64, 5], [15, 64, 5], [-20, 46, 5], [20, 46, 5], [-10, 37.5, 5], [10, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]];
+export function uhNails(pr, kl, dn) { const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, H = (len, std) => std ? UH70 : hwHoles(w, len, 15);
+  const pick = (Hs, n, len, ymin) => Hs.filter(h => h[2] <= 6 && h[1] < len - 4 && h[1] >= ymin).sort((p, q) => p[1] - q[1] || p[0] - q[0]).filter((_, i, A) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n);
+  return {A: pick(H(a, Math.abs(a - 70) < 1), kl, a, 5 * (dn || 4) - 0.5), B: pick(H(b, Math.abs(b - 70) < 1), kl, b, 0)}; }
 export function pieceShape(pr, o = {}, L = null) {
   const out = [], k = pr.k, d = pr.d || 6, l = pr.l || 100;
   const cyl = (r, z0, z1, seg = 12) => { const g = new THREE.CylinderGeometry(r, r, Math.max(0.3, z1 - z0), seg); g.rotateX(Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2); return g; };
@@ -86,8 +92,8 @@ export function pieceShape(pr, o = {}, L = null) {
     const kl = o.kl != null ? o.kl : 4, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
     if (kl > 0) { const pick = (H, n, len) => H.filter(h => h[2] <= 6 && h[1] < len - 4).sort((p, q) => p[1] - q[1]).filter((_, i, A) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n);
       const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null);
-      pick(HA, kl, a).forEach(([x, y]) => nail().forEach(q => { q.g.translate(x, y, 0); q.g.translate(0, 0, -t); out.push(q); }));
-      pick(HB, kl, b).forEach(([x, y]) => nail().forEach(q => { q.g.rotateX(Math.PI / 2); q.g.translate(x, t, -y); out.push(q); })); } }
+      uhNails(pr, kl, np.d || 4).A.forEach(([x, y]) => nail().forEach(q => { q.g.translate(x, y, 0); q.g.translate(0, 0, -t); out.push(q); }));
+      uhNails(pr, kl, np.d || 4).B.forEach(([x, y]) => nail().forEach(q => { q.g.rotateX(Math.PI / 2); q.g.translate(x, t, -y); out.push(q); })); } }
   else if (k === 'pas') { const w = pr.w || 40, t = pr.t || 2; out.push({g: bx(-w / 2, w / 2, 0, o.len || l, -t, 0), m: 'zinc'}); }
   else if (k === 'strm') {      // strmeň (záves): plocha = líce hostiteľa, nosník vychádza von (−z); bočnice, dno, krídla na hostiteľovi (vonkajší), klince v krídlach
     const w = pr.w || 50, h = pr.h || 135, t = pr.t || 2, dp = Math.min(90, Math.max(50, h * 0.45)), inner = /vnútor/i.test(pr.sk || ''), wg = inner ? 0 : Math.min(40, Math.max(25, w * 0.4)), hi = !!o.hi;
