@@ -17,6 +17,7 @@ import {parseMxf} from './mxf.js';
 import {parseVyroba, parseTrussList, pdfPages} from './vyroba.js';
 import {buildRoof} from './model.js';
 import {BR_KINDS, braceKind, braceAxes} from './zavetrenie.js';
+import {contacts, platesOf} from './spoje.js';
 import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView, thumbOf, spRezy} from './spui.js';
 import {vystupyView} from './vystupy.js';
 import {lib as spLib} from './spkat.js';
@@ -523,45 +524,57 @@ function dim(a, b, off, fs, col = GREEN, txt) {
 // ------------------------------------------------------------------ PÔDORYS (rozmiestnenie väzníkov ako Tectum: väzníky tmavo, štítové rebríky žlto, kóty zelené)
 function planBuild(opt = {}) {
   const R = VZ.R, pts = [], out = [], SEL = opt.out ? null : VZ.sel;
-  (R.pmr.layout.walls || []).forEach(w => { if (w.poly) { out.push(poly(w.poly, opt.out ? `fill="url(#pl-mur)" stroke="#1F2328" stroke-width="1.1" ${NS}` : `fill="#E4E6E9" stroke="#7D858E" stroke-width="0.8" ${NS}`)); w.poly.forEach(p => pts.push(p)); } });
+  const WSa = R.pmr.layout.walls || [], CHM = chimneysOf(WSa);      // komín = murivo (tehla), nie drevo (používateľ 30. 11.)
+  WSa.forEach((w, wi) => { if (!w.poly) return; const ch = CHM.has(wi); out.push(poly(w.poly, ch ? `fill="url(#pl-ch)" stroke="#5B2E1E" stroke-width="${opt.out ? 1.1 : 1}" ${NS}` : opt.out ? `fill="url(#pl-mur)" stroke="#1F2328" stroke-width="1.1" ${NS}` : `fill="url(#pl-mur)" stroke="#59616A" stroke-width="0.9" ${NS}`)); w.poly.forEach(p => pts.push(p)); });
   // pomúrnice (ako v 3D): pás šírky pl v strede steny
-  (R.pmr.layout.walls || []).forEach(w => { const lay = w.pl != null || w.gap != null; if (!w.poly || w.poly.length < 4 || !(lay ? (w.pl > 1 && !w.tp && (w.ph || 0) > 0) : w.sup)) return; const P = w.poly, half = (lay ? w.pl : (w.pw || 145)) / 2;
+  (R.pmr.layout.walls || []).forEach((w, wi) => { if (CHM.has(wi)) return; const lay = w.pl != null || w.gap != null; if (!w.poly || w.poly.length < 4 || !(lay ? (w.pl > 1 && !w.tp && (w.ph || 0) > 0) : w.sup)) return; const P = w.poly, half = (lay ? w.pl : (w.pw || 145)) / 2;
     const end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return [[m[0] - d[0] * half, m[1] - d[1] * half], [m[0] + d[0] * half, m[1] + d[1] * half]]; };
     const A = end(P[0], P[1]), B = end(P[3] || P[2], P[2]); out.push(poly([A[0], A[1], B[1], B[0]], `fill="#EAD9AE" stroke="#6B5A3A" stroke-width="0.7" ${NS}`)); });
   const items = R.sol.map(S => ({S, pl: planOf(S), T: R.types.find(t => t.mark === S.tm)})).filter(x => x.pl && x.pl.out && x.pl.out.length > 2);
   items.forEach(x => x.pl.out.forEach(p => pts.push(p)));
   if (!pts.length) return null;
   const vb = fitBox(pts, opt.fs ? opt.fs * 7 : 1600), fs = opt.fs || Math.max(120, Math.min(260, Math.max(vb[2], vb[3]) / 90));
-  if (opt.out) out.unshift(`<defs><pattern id="pl-mur" width="${fs * 0.45}" height="${fs * 0.45}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${fs * 0.45}" height="${fs * 0.45}" fill="#ECEDEF"/><line x1="0" y1="0" x2="0" y2="${fs * 0.45}" stroke="#8A9097" stroke-width="${fs * 0.03}"/></pattern></defs>`);
+  out.unshift(`<defs><pattern id="pl-ch" width="${fs * 0.4}" height="${fs * 0.4}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${fs * 0.4}" height="${fs * 0.4}" fill="#F3E2DA"/><line x1="0" y1="0" x2="0" y2="${fs * 0.4}" stroke="#A4482C" stroke-width="${fs * 0.05}"/></pattern></defs>`);
+  out.unshift(`<defs><pattern id="pl-mur" width="${fs * 0.45}" height="${fs * 0.45}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${fs * 0.45}" height="${fs * 0.45}" fill="#ECEDEF"/><line x1="0" y1="0" x2="0" y2="${fs * 0.45}" stroke="#8A9097" stroke-width="${fs * 0.03}"/></pattern></defs>`);
   items.forEach(({S, pl, T}) => { const on = SEL === S.tm, lie = !!S.lie;
     if (lie && pl.mem) pl.mem.forEach(q => out.push(poly(q, `fill="${on ? '#BFD5EE' : '#F2D45C'}" stroke="${on ? BLUE : '#6B5A1E'}" stroke-width="${on ? 1.4 : 0.7}" ${NS}`)));
     out.push(`<g class="tr" data-mk="${esc(S.tm)}">${poly(pl.out, `fill="${lie ? 'none' : on ? '#BFD5EE' : T && T.brace ? '#DDE6D2' : WOOD_L}" fill-opacity="${lie ? 0 : 0.95}" stroke="${on ? BLUE : '#5A4630'}" stroke-width="${on ? 1.8 : 0.9}" stroke-linejoin="round" ${NS}`)}</g>`); });
-  // značky väzníkov: štítok (obdĺžnik s okrajom) pozdĺž osi; miesto sa hľadá pozdĺž väzníka tak, aby sa štítky neprekrývali (používateľ: „označenie väzníkov je biedne“)
-  const LB = [], hit = r => LB.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
-  const ordI = items.map((x, i) => i).sort((i, j) => (items[i].S.lie ? 1 : 0) - (items[j].S.lie ? 1 : 0));
-  if (!opt.out) ordI.forEach(ix => { const {S, pl} = items[ix], on = SEL === S.tm, c0 = [pl.out.reduce((a, p) => a + p[0], 0) / pl.out.length, pl.out.reduce((a, p) => a + p[1], 0) / pl.out.length];
-    const t = pl.out.map(p => (p[0] - c0[0]) * S.u[0] + (p[1] - c0[1]) * S.u[1]), t0 = Math.min(...t), t1 = Math.max(...t), h = fs * 1.15, w = String(S.tm).length * fs * 0.72 + fs * 0.7;
-    let ang = Math.atan2(-S.u[1], S.u[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang <= -90) ang += 180; const ca = Math.abs(Math.cos(ang * Math.PI / 180)), sa = Math.abs(Math.sin(ang * Math.PI / 180)), ex = (w * ca + h * sa) / 2, ey = (w * sa + h * ca) / 2;
-    const FR = S.lie ? [0.32, 0.5, 0.2, 0.68, 0.8] : [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78, 0.14, 0.86]; let c = null;
-    for (const f of FR) { const k = t0 + (t1 - t0) * f, q = [c0[0] + S.u[0] * (k - (t0 + t1) / 2 + (t0 + t1) / 2), c0[1] + S.u[1] * (k - (t0 + t1) / 2 + (t0 + t1) / 2)], r = [q[0] - ex, q[1] - ey, q[0] + ex, q[1] + ey]; if (!hit(r)) { c = q; LB.push(r); break; } }
-    if (!c) { const k = t0 + (t1 - t0) * 0.5; c = [c0[0] + S.u[0] * k, c0[1] + S.u[1] * k]; }
-    const X = c[0].toFixed(1), Y = (-c[1]).toFixed(1);
-    out.push(`<g pointer-events="none" transform="rotate(${ang.toFixed(2)} ${X} ${Y})"><rect x="${(c[0] - w / 2).toFixed(1)}" y="${(-c[1] - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h * 0.2).toFixed(1)}" fill="${on ? BLUE : '#FFFFFF'}" stroke="${on ? BLUE : '#3A2E1E'}" stroke-width="0.9" ${NS}/><text x="${X}" y="${Y}" font-size="${(fs * 0.8).toFixed(0)}" fill="${on ? '#fff' : '#1F2328'}" font-weight="600" text-anchor="middle" dominant-baseline="central" font-family="Geist, Arial, sans-serif">${esc(S.tm)}</text></g>`); });
-  // rozostupy hlavných (rovnobežných stojacich) väzníkov – reťaz kót pred okapom + celková
-  const stand = R.sol.filter(S => !S.lie && !(R.byMark[S.tm] || {}).brace), dirs = {};
-  stand.forEach(S => { const a = Math.round(((Math.atan2(S.u[1], S.u[0]) * 180 / Math.PI) % 180 + 180) % 180); (dirs[a] = dirs[a] || []).push(S); });
-  Object.values(dirs).sort((a, b) => b.length - a.length).slice(0, opt.out ? 2 : 1).filter((g, gi) => g.length > (gi ? 2 : 1)).forEach(main => { const u = main[0].u, n = [-u[1], u[0]], all = items.flatMap(x => x.pl.out), s0 = Math.min(...all.map(p => p[0] * u[0] + p[1] * u[1]));
-    const offs = [...new Set(main.map(S => Math.round((S.P0[0] * n[0] + S.P0[1] * n[1]) * 10) / 10))].sort((a, b) => a - b).reduce((A, v) => { if (A.length && v - A[A.length - 1].v1 < 100) { const g = A[A.length - 1]; g.v1 = v; g.n++; } else A.push({v0: v, v1: v, n: 1}); return A; }, []).map(g => (g.v0 + g.v1) / 2), at = t => [n[0] * t + u[0] * (s0 - fs * 3), n[1] * t + u[1] * (s0 - fs * 3)];
-    const lie = R.sol.filter(S => S.lie).map(S => planOf(S).out).filter(Boolean).flat().map(p => p[0] * n[0] + p[1] * n[1]), edge = lie.length ? [Math.min(...lie, offs[0]), Math.max(...lie, offs[offs.length - 1])] : null;
-    // ako výkres krovu Tectum: 1. rad líce steny – osi väzníkov – líce steny, 2. rad presah – medzi lícami stien – presah
-    const wn = (R.pmr.layout.walls || []).flatMap(w => (w.poly || []).map(p => p[0] * n[0] + p[1] * n[1])), wl = wn.length ? Math.min(...wn) : null, wr = wn.length ? Math.max(...wn) : null;
-    const wOk = wl != null && wl < offs[0] - 1 && wl > offs[0] - 1500 && wr > offs[offs.length - 1] + 1 && wr < offs[offs.length - 1] + 1500;
-    const ch1 = (wOk ? [wl] : []).concat(offs, wOk ? [wr] : []), lo = edge ? edge[0] : ch1[0], hi = edge ? edge[1] : ch1[ch1.length - 1];
-    let st = 0; for (let k = 0; k + 1 < ch1.length; k++) { const L = ch1[k + 1] - ch1[k], small = L < fs * 0.8 * 2.6; if (!small) { out.push(dim(at(ch1[k + 1]), at(ch1[k]), 0, fs * 0.8)); st = 0; continue; }
-      st = (st % 2) + 1; const A = at(ch1[k + 1]), B = at(ch1[k]); out.push(dim(A, B, 0, fs * 0.8, GREEN, '')); const M = [(A[0] + B[0]) / 2 - u[0] * fs * 0.75 * st, (A[1] + B[1]) / 2 - u[1] * fs * 0.75 * st]; let ga = Math.atan2(-n[1], n[0]) * 180 / Math.PI; if (ga > 90) ga -= 180; if (ga < -90) ga += 180;
-      out.push(`<text x="${M[0].toFixed(1)}" y="${(-M[1]).toFixed(1)}" font-size="${(fs * 0.62).toFixed(0)}" fill="${GREEN}" text-anchor="middle" dominant-baseline="central" transform="rotate(${ga.toFixed(2)} ${M[0].toFixed(1)} ${(-M[1]).toFixed(1)})">${fm(L)}</text>`); }
-    const ch2 = [lo].concat(wOk ? [wl, wr] : [], [hi]).filter((v, k, A) => !k || v - A[k - 1] > 1);
-    for (let k = 0; k + 1 < ch2.length; k++) out.push(dim(at(ch2[k + 1]), at(ch2[k]), fs * 2.4, fs * 0.9)); });
+  // ZAVETRENIE (používateľ 30. 11.: „chýbajú vyznačené zavetrenia“): os latí farbou podľa druhu, ako v 3D (len zapnuté vrstvy)
+  (R.pmr.layout.braces || []).forEach(q => { if (!q.a || !q.b) return; const k = brKind(R, q), K = BR_KINDS.find(x => x.k === k); if (!K || VZ.brOn[k] === false) return;
+    out.push(`<line x1="${q.a[0].toFixed(1)}" y1="${(-q.a[1]).toFixed(1)}" x2="${q.b[0].toFixed(1)}" y2="${(-q.b[1]).toFixed(1)}" stroke="${K.css}" stroke-width="${opt.out ? 1.6 : 2.2}" stroke-linecap="round" ${k === 'sp' ? '' : 'stroke-dasharray="7 3"'} ${NS}/>`); });
+  // ZNAČKY VÄZNÍKOV (používateľ 30. 11.: bubliny sa nepáčia, zakrývali čiapku): čisté písmo so svetlým lemom pozdĺž osi; krátke väzníky dostanú miesto ako prvé,
+  // ak sa nezmestí na os, posunie sa vedľa nej; každý väzník má svoje označenie
+  if (!opt.out) { const LB = [], hit = r => LB.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]), lenOf = x => { const t = x.pl.out.map(p => p[0] * x.S.u[0] + p[1] * x.S.u[1]); return Math.max(...t) - Math.min(...t); };
+    items.map((x, i) => i).sort((a, b) => lenOf(items[a]) - lenOf(items[b])).forEach(ix => { const {S, pl} = items[ix], on = SEL === S.tm, c0 = [pl.out.reduce((a, p) => a + p[0], 0) / pl.out.length, pl.out.reduce((a, p) => a + p[1], 0) / pl.out.length];
+      const t = pl.out.map(p => (p[0] - c0[0]) * S.u[0] + (p[1] - c0[1]) * S.u[1]), t0 = Math.min(...t), t1 = Math.max(...t), fz = fs * 0.78, h = fz * 1.05, w = String(S.tm).length * fz * 0.66 + fz * 0.3, nrm = [-S.u[1], S.u[0]];
+      let ang = Math.atan2(-S.u[1], S.u[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang <= -90) ang += 180; const ca = Math.abs(Math.cos(ang * Math.PI / 180)), sa = Math.abs(Math.sin(ang * Math.PI / 180)), ex = (w * ca + h * sa) / 2, ey = (w * sa + h * ca) / 2;
+      let c = null; for (const off of [0, 1, -1, 2, -2]) { for (const f of [0.5, 0.38, 0.62, 0.26, 0.74, 0.15, 0.85]) { const k = t0 + (t1 - t0) * f, q = [c0[0] + S.u[0] * k + nrm[0] * off * h * 0.95, c0[1] + S.u[1] * k + nrm[1] * off * h * 0.95], r = [q[0] - ex, q[1] - ey, q[0] + ex, q[1] + ey]; if (!hit(r)) { c = q; LB.push(r); break; } } if (c) break; }
+      if (!c) c = c0; const X = c[0].toFixed(1), Y = (-c[1]).toFixed(1);
+      out.push(`<text pointer-events="none" x="${X}" y="${Y}" transform="rotate(${ang.toFixed(2)} ${X} ${Y})" font-size="${fz.toFixed(0)}" font-weight="650" letter-spacing="0.02em" fill="${on ? BLUE : '#1F2328'}" stroke="#FFFFFF" stroke-width="${(fz * 0.32).toFixed(0)}" stroke-linejoin="round" paint-order="stroke" text-anchor="middle" dominant-baseline="central">${esc(S.tm)}</text>`); }); }
+  // KÓTOVANIE (používateľ 30. 11.: „kótovanie je katastrofálne“) – ako na výkrese krovu: pri každej obvodovej pomúrnici reťaz rozostupov väzníkov
+  // (miesta uloženia na pomúrnici, osi), zvonka za presahom; navrchu celkové rozmery muriva v oboch smeroch. Jedna veľkosť písma, malé úseky striedavo pod čiarou.
+  { const INK = opt.out ? '#1F2328' : '#2B3138', fz = fs * 0.72, wpts = (R.pmr.layout.walls || []).flatMap(w => w.poly || []);
+    const hull = (() => { const P = wpts.map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (P.length < 3) return P; const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+      P.forEach(p => { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); P.slice().reverse().forEach(p => { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }); return lo.slice(0, -1).concat(up.slice(0, -1)); })();
+    const dSeg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+    const onHull = p => hull.length > 2 && hull.some((a, k) => dSeg(p, a, hull[(k + 1) % hull.length]) < 450), cen = wpts.length ? [wpts.reduce((a, p) => a + p[0], 0) / wpts.length, wpts.reduce((a, p) => a + p[1], 0) / wpts.length] : [0, 0];
+    const allOut = items.flatMap(x => x.pl.out), Cn = contacts(R);
+    const chain = (P0, u, n, ss, off, big) => { let st = 0, prevSmall = false; for (let k = 0; k + 1 < ss.length; k++) { const a = ss[k], b = ss[k + 1], L = b - a, tw = String(fm(L)).length * fz * 0.6 + fz * 0.5, small = L < tw;
+        const A = [P0[0] + u[0] * a + n[0] * off, P0[1] + u[1] * a + n[1] * off], B = [P0[0] + u[0] * b + n[0] * off, P0[1] + u[1] * b + n[1] * off], E1 = [P0[0] + u[0] * a, P0[1] + u[1] * a], E2 = [P0[0] + u[0] * b, P0[1] + u[1] * b];
+        const tk = q => { const t = fz * 0.32; return `<line x1="${(q[0] - (u[0] + n[0]) * t).toFixed(1)}" y1="${(-(q[1] - (u[1] + n[1]) * t)).toFixed(1)}" x2="${(q[0] + (u[0] + n[0]) * t).toFixed(1)}" y2="${(-(q[1] + (u[1] + n[1]) * t)).toFixed(1)}" stroke="${INK}" stroke-width="1.1" ${NS}/>`; };
+        let ang = Math.atan2(-u[1], u[0]) * 180 / Math.PI, flip = false; if (ang > 90) { ang -= 180; flip = true; } if (ang <= -90) { ang += 180; flip = true; }
+        st = small ? (prevSmall ? st + 1 : 1) : 0; prevSmall = small; const side = small && st % 2 === 0 ? -1 : 1, lift = (side > 0 ? 0.42 : -1.15) * fz, M = [(A[0] + B[0]) / 2 + n[0] * lift * (flip ? -1 : 1) * 0 , (A[1] + B[1]) / 2], Mx = (A[0] + B[0]) / 2, My = (A[1] + B[1]) / 2;
+        out.push(`<g class="dm"><line x1="${A[0].toFixed(1)}" y1="${(-A[1]).toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${(-B[1]).toFixed(1)}" stroke="${INK}" stroke-width="0.8" ${NS}/>${k === 0 ? tk(A) : ''}${tk(B)}${k === 0 ? `<line x1="${E1[0].toFixed(1)}" y1="${(-E1[1]).toFixed(1)}" x2="${(A[0] + n[0] * fz * 0.4).toFixed(1)}" y2="${(-(A[1] + n[1] * fz * 0.4)).toFixed(1)}" stroke="${INK}" stroke-opacity=".35" stroke-width="0.6" ${NS}/>` : ''}<line x1="${E2[0].toFixed(1)}" y1="${(-E2[1]).toFixed(1)}" x2="${(B[0] + n[0] * fz * 0.4).toFixed(1)}" y2="${(-(B[1] + n[1] * fz * 0.4)).toFixed(1)}" stroke="${INK}" stroke-opacity=".35" stroke-width="0.6" ${NS}/>
+          <text x="${Mx.toFixed(1)}" y="${(-My).toFixed(1)}" transform="rotate(${ang.toFixed(2)} ${Mx.toFixed(1)} ${(-My).toFixed(1)}) translate(0 ${(side > 0 ? -0.38 : 1.05) * fz * ((flip ? -1 : 1) * (n[0] * Math.sin(ang * Math.PI / 180) + n[1] * Math.cos(ang * Math.PI / 180)) >= 0 ? 1 : 1)})" font-size="${(big ? fz * 1.08 : fz).toFixed(0)}" font-weight="${big ? 650 : 500}" fill="${INK}" text-anchor="middle">${fm(L)}</text></g>`); void M; } };
+    // 1) rozostupy väzníkov pri každej obvodovej pomúrnici
+    platesOf(R).forEach(pp => { const D = [pp.B[0] - pp.A[0], pp.B[1] - pp.A[1]], Lp = Math.hypot(D[0], D[1]); if (Lp < 600) return; const u = [D[0] / Lp, D[1] / Lp]; let n = [-u[1], u[0]];
+      const mid = [(pp.A[0] + pp.B[0]) / 2, (pp.A[1] + pp.B[1]) / 2]; if (!onHull(mid)) return; if ((mid[0] - cen[0]) * n[0] + (mid[1] - cen[1]) * n[1] < 0) n = [-n[0], -n[1]];      // von z budovy
+      const ss = [...new Set(Cn.filter(c => c.kd === 'ul' && +c.key.split(':')[2] === pp.i).map(c => Math.round((c.at[0] - pp.A[0]) * u[0] + (c.at[1] - pp.A[1]) * u[1])))].filter(v => v > -5 && v < Lp + 5).sort((a, b) => a - b).filter((v, k, A) => !k || v - A[k - 1] > 40);
+      if (ss.length < 2) return; const pts2 = [0].concat(ss, [Math.round(Lp)]).filter((v, k, A) => !k || v - A[k - 1] > 40);
+      const reach = Math.max(0, ...allOut.map(p => (p[0] - mid[0]) * n[0] + (p[1] - mid[1]) * n[1]).filter(v => v < 3000)); chain(pp.A, u, n, pts2, reach + fz * 2.2, false); });
+    // 2) celkové rozmery muriva (vodorovne dole, zvisle vpravo)
+    if (wpts.length) { const xs = wpts.map(p => p[0]), ys = wpts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), ax = allOut.map(p => p[0]), ay = allOut.map(p => p[1]);
+      const yb = Math.min(y0, ...ay), xr = Math.max(x1, ...ax); chain([x0, y0], [1, 0], [0, -1], [0, x1 - x0], (y0 - yb) + fz * 5, true); chain([x1, y0], [0, 1], [1, 0], [0, y1 - y0], (xr - x1) + fz * 5, true); } }
   const SPP = spPlanSvg(R, fs, opt.out ? 2.6 : 1); out.push(SPP.svg);
   // rezy: čiara rezu s písmenami a šípkami smeru pohľadu
   spRezy().forEach(z => { const d = [z.b[0] - z.a[0], z.b[1] - z.a[1]], L = Math.hypot(d[0], d[1]) || 1, u = [d[0] / L, d[1] / L], n = [-u[1] * (z.flip ? -1 : 1), u[0] * (z.flip ? -1 : 1)], ext = fs * 1.2;

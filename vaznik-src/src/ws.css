@@ -532,3 +532,52 @@ html.touch canvas{touch-action:none}
 .spv-t i.cb{display:inline-block;width:4.2mm;height:4.2mm;border:0.35mm solid #4A6638;border-radius:0.8mm}
 .sk-sig{display:grid;grid-template-columns:1fr 1fr 0.7fr;gap:6mm;margin-top:10mm}
 .sk-sig div{border-top:0.3mm solid #1F2328;padding-top:1mm;height:12mm}.sk-sig small{font-size:2.5mm;color:#5B6455}
+/* výpis pre montáž – karty detailov */
+.mnt2 .mk-how{margin:0 0 4mm;font-size:3mm;color:#4E5A48}
+.mnt2 .mk-list{display:flex;flex-direction:column;gap:3.5mm}
+.mnt2 .mk{display:grid;grid-template-columns:38mm minmax(0,1fr) 46mm;gap:4mm;border:0.3mm solid #D6DECF;border-radius:2.5mm;padding:3mm;break-inside:avoid;background:#fff}
+.mnt2 .mk-l{display:flex;align-items:center;justify-content:center;background:#F6F8F3;border-radius:1.5mm;overflow:hidden}.mnt2 .mk-l img{width:100%;display:block}
+.mnt2 .mk-h{display:flex;align-items:center;gap:2.5mm;margin-bottom:2mm}.mnt2 .mk-sy svg{width:8mm;height:8mm}
+.mnt2 .mk-c{font-size:6mm;line-height:1;color:#1E2420}.mnt2 .mk-n{font-size:2.9mm;color:#4E5A48;line-height:1.3}
+.mnt2 .mk-one small,.mnt2 .mk-s small{display:block;font-size:2.4mm;text-transform:none;color:#6E7A66;margin-bottom:1mm}
+.mnt2 .mk-one em{display:block;font-style:normal;font-weight:600;font-size:2.5mm;color:#2F4A24;margin:1.2mm 0 0.4mm}
+.mnt2 .mk-i{display:flex;align-items:baseline;gap:2mm;font-size:3.3mm;line-height:1.45}.mnt2 .mk-i b{min-width:9mm;font-size:4mm;color:#2F4A24}
+.mnt2 .mk-r{display:flex;flex-direction:column;gap:2.5mm;border-left:0.3mm solid #E3E9DD;padding-left:3.5mm}
+.mnt2 .mk-k b{display:block;font-size:9mm;line-height:1;color:#2F4A24}.mnt2 .mk-k small{font-size:2.8mm;color:#4E5A48}
+.mnt2 .mk-s div{font-size:2.7mm;line-height:1.45;color:#33402E}.mnt2 .mk-s b{color:#1E2420}
+.mnt2 .mk-rez{margin-top:3mm;font-size:2.9mm;color:#33402E;background:#FBF6EA;border:0.3mm solid #EADFC2;border-radius:2mm;padding:2mm 3mm}.mnt2 .mk-rez b{color:#7A5A12;margin-right:1.5mm}
+.mnt2 .mk-t{margin:6mm 0 2.5mm;font-size:4mm}
+/* knižnica – stručne (30. 11.) */
+.sp-lib{width:252px}
+.vzk-view:has(.sp-lib:not(.closed)) .ws-tools{left:276px}
+.sp-lib .sr{grid-template-columns:24px 32px minmax(0,1fr) auto!important;gap:7px!important;padding:6px 8px!important}
+.sp-lib .sr span{font-size:12.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.sp-lib .sr b{font-size:13px}
+.sp-lib .sr .pt{font-style:normal;font-size:10.5px;font-weight:650;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 5px;white-space:nowrap}
+.sp-lib .sr.us em{font-style:normal;font-weight:700;font-size:12.5px;color:var(--acc)}
+.sp-lib .tb button{font-size:12px}
+.sht.a4p.vp{height:auto;min-height:297mm}.sht.vp .spv-sheet{height:auto!important;min-height:297mm;overflow:visible!important}
+.spv-t td.n{white-space:nowrap}
+/* automatické spoje – stručne (30. 11.) */
+.sp-ins.stdm{width:360px}
+.std3{gap:8px}
+.sth2{display:flex;align-items:center;gap:8px}.sth2 b{font-size:14px;font-weight:650}.sth2 span{margin-left:auto;font-size:12px;color:var(--muted)}
+#pg .sth2 button{border:0;background:none;color:var(--muted);padding:2px 6px}
+.stab2{display:flex;flex-direction:column;gap:2px;overflow:auto;max-height:calc(100vh - 240px)}
+.sr2{flex-shrink:0;border-radius:9px;border:1px solid transparent}
+.sr2.on{border-color:var(--acc);background:var(--paper)}
+.sr2.nil:not(.on){opacity:.5}
+.sh2{display:grid;grid-template-columns:24px minmax(0,1fr) auto 34px;align-items:center;gap:8px;padding:5px 8px;min-height:36px}
+#pg .sh2 button.sok{width:22px;height:22px;min-height:0;padding:0;border-radius:50%;border:1.5px solid var(--line);background:none;color:transparent;font-size:12px;font-weight:700;display:grid;place-items:center}
+#pg .sh2 button.sok.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+#pg .sh2 .snm2{all:unset;cursor:pointer;font-size:13px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sdt2{display:flex;gap:3px;cursor:pointer}.sdt2 i{font-style:normal;display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:650;background:var(--surface);border-radius:6px;padding:2px 6px}.sdt2 i.no{font-weight:400;color:var(--muted);background:none}
+.sh2 em{font-style:normal;font-size:12.5px;font-weight:650;text-align:right;color:var(--ink2);cursor:pointer}
+.sb2{display:flex;flex-direction:column;gap:7px;padding:2px 8px 9px 40px}
+.seg2{display:flex;gap:5px}.seg2 label{flex:1;position:relative;cursor:pointer}.seg2 input{position:absolute;opacity:0}.seg2 span{display:block;text-align:center;font-size:12px;padding:5px;border-radius:7px;border:1px solid var(--line)}.seg2 input:checked+span{border-color:var(--acc);background:var(--accl)}
+.sty2{display:flex;flex-direction:column;gap:4px}
+.chp{display:flex;align-items:center;gap:6px;font-size:12px;background:var(--surface);border-radius:7px;padding:4px 6px;white-space:nowrap;overflow:hidden}.chp b{font-weight:700}
+#pg .chp button{margin-left:auto;border:0;background:none;color:var(--muted);padding:0 4px;min-height:0}
+.sadd2{border-style:dashed!important;color:var(--acc)!important;font-size:12px}
+.sex2{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}.sex2 span{flex:1;text-align:center}#pg .sex2 button{padding:2px 12px}
+.sf2{display:flex;gap:6px;border-top:1px solid var(--line);padding-top:8px}.sf2 select{flex:1;min-width:0}
