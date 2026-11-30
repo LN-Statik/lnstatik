@@ -113,7 +113,7 @@ export function thumbOf(ty, L) {
     const {c, W} = sampleOf(ty.kd), wm = new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.8, transparent: true, opacity: 0.55, depthWrite: false}), em = new THREE.LineBasicMaterial({color: 0x6B5A3A, transparent: true, opacity: 0.55});
     W.forEach(b => { const g = new THREE.BoxGeometry((b[1] - b[0]) / 1000, (b[3] - b[2]) / 1000, (b[5] - b[4]) / 1000); g.translate((b[0] + b[1]) / 2000, (b[2] + b[3]) / 2000, (b[4] + b[5]) / 2000);
       if (c.kd === 'zv' && b === W[1]) { g.rotateY(-0.5); } const me = new THREE.Mesh(g, wm); me.renderOrder = 2; sc.add(me); sc.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), em)); });
-    const mats = {}; typeShapes(ty, c, L, true).forEach(o => { if (o.m === 'markA' || o.m === 'markB') return; const m = mats[o.m] || (mats[o.m] = (MAT[o.m] || MAT.zinc)()); const me = new THREE.Mesh(o.g, m); me.renderOrder = 1; sc.add(me); });
+    const mats = {}; typeShapes(ty, c, L, true).forEach(o => { if (/^mark/.test(o.m)) return; const m = mats[o.m] || (mats[o.m] = (MAT[o.m] || MAT.zinc)()); const me = new THREE.Mesh(o.g, m); me.renderOrder = 1; sc.add(me); });
     const cam = new THREE.PerspectiveCamera(30, 150 / 104, 0.01, 20); cam.up.set(0, 0, 1); cam.position.set(c.kd === 'vv' ? -0.55 : -0.33, -0.7, c.kd === 'vv' ? 0.6 : 0.34); cam.lookAt(c.kd === 'vv' ? -0.08 : 0, 0, c.kd === 'vv' ? 0.2 : 0.035);
     THR.setClearColor(0x000000, 0); THR.render(sc, cam); const url = THR.domElement.toDataURL('image/png');
     sc.traverse(o => { if (o.geometry) o.geometry.dispose(); }); Object.values(mats).forEach(m => m.dispose()); wm.dispose(); em.dispose();
@@ -132,7 +132,7 @@ export function detailImg(ty, L, kd, view, w, h) {
     const bb = new THREE.Box3();
     W.forEach(b => { const g = new THREE.BoxGeometry((b[1] - b[0]) / 1000, (b[3] - b[2]) / 1000, (b[5] - b[4]) / 1000); g.translate((b[0] + b[1]) / 2000, (b[2] + b[3]) / 2000, (b[4] + b[5]) / 2000);
       if (c.kd === 'zv' && b === W[1]) { g.rotateY(-0.5); } const me = new THREE.Mesh(g, wm); me.renderOrder = 2; sc.add(me); sc.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), em)); g.computeBoundingBox(); bb.union(g.boundingBox); });
-    const mats = {}, pb = new THREE.Box3(); typeShapes(ty, c, L, true).forEach(o => { if (o.m === 'markA' || o.m === 'markB') return; const m = mats[o.m] || (mats[o.m] = (MAT[o.m] || MAT.zinc)()); const me = new THREE.Mesh(o.g, m); me.renderOrder = 1; sc.add(me); o.g.computeBoundingBox(); pb.union(o.g.boundingBox); });
+    const mats = {}, pb = new THREE.Box3(); typeShapes(ty, c, L, true).forEach(o => { if (/^mark/.test(o.m)) return; const m = mats[o.m] || (mats[o.m] = (MAT[o.m] || MAT.zinc)()); const me = new THREE.Mesh(o.g, m); me.renderOrder = 1; sc.add(me); o.g.computeBoundingBox(); pb.union(o.g.boundingBox); });
     const ctr = (pb.isEmpty() ? bb : pb).getCenter(new THREE.Vector3()), R0 = Math.max(0.18, (pb.isEmpty() ? bb : pb).getSize(new THREE.Vector3()).length() * 0.9);
     let cam;
     if (view === '3d') { cam = new THREE.PerspectiveCamera(28, w / h, 0.01, 20); cam.up.set(0, 0, 1); const d = R0 * 2.6; cam.position.set(ctr.x - d * 0.55, ctr.y - d * 0.75, ctr.z + d * 0.5); cam.lookAt(ctr); }
@@ -163,7 +163,7 @@ export function spLayer3d(ctx) {
   const clear = g => g.children.slice().forEach(o => { g.remove(o); if (o.isGroup) { clear(o); return; } if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   const isSel = id => SPS.sel === id || SPS.msel.includes(id);
   const FAINT = () => new THREE.MeshStandardMaterial({color: 0x9aa3ab, transparent: true, opacity: 0.12, depthWrite: false});
-  const addShapes = (shapes, id, sel) => { const fa = !sel && FOC && !FOC.has(id); const by = {}; shapes.forEach(o => { const mk = o.m === 'markA' || o.m === 'markB'; if (mk && (sel || fa)) return; const k = sel ? 'hl' : fa ? 'faint' : o.m; (by[k] = by[k] || []).push(o.g); });
+  const addShapes = (shapes, id, sel) => { const fa = !sel && FOC && !FOC.has(id); const by = {}; shapes.forEach(o => { const mk = /^mark/.test(o.m); if (mk && (sel || fa)) return; const k = sel ? 'hl' : fa ? 'faint' : o.m; (by[k] = by[k] || []).push(o.g); });
     Object.entries(by).forEach(([m, gs]) => { gs.forEach(x => { ['uv', 'uv1', 'uv2'].forEach(a => { if (x.attributes[a] && !(a === 'uv' && m.startsWith('mark'))) x.deleteAttribute(a); }); if (!x.index) x.setIndex([...Array(x.attributes.position.count).keys()]); }); const g = mergeGeometries(gs, false); gs.forEach(x => x.dispose()); if (!g) return; const me = new THREE.Mesh(g, m === 'faint' ? FAINT() : (MAT[m] || MAT.zinc)()); me.userData.spid = id; grp.add(me); pickSp.push(me);
       // obrys plechov (pozink, zvýraznenie): ostrá silueta – kovanie je čitateľné aj na slnku proti svetlému drevu
       if ((m === 'zinc' || m === 'hl') && g.attributes.position.count < 120000) { const eg = new THREE.LineSegments(new THREE.EdgesGeometry(g, 35), new THREE.LineBasicMaterial({color: m === 'hl' ? 0x6A2C00 : 0x39424A, transparent: true, opacity: 0.6})); eg.raycast = () => {}; eg.renderOrder = 2; grp.add(eg); } }); };

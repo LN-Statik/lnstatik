@@ -76,20 +76,31 @@ export function pieceShape(pr, o = {}, L = null) {
     else if (k === 'kotva' && pr.pbk && !accs.some(x => x.p.k === 'chem')) {      // rozperná kotva DOMAX PBK (ETA 21/0811): rozperný kužeľ + oceľová klipová objímka, driek, závit Lg od vrchu, matica DIN 934 (súčasť kotvy)
       const T = {6: [35, 1.0], 8: [48, 1.25], 10: [65, 1.5], 12: [77, 1.75], 16: [95, 2.0]}[d] || [6.4 * d, 0.15 * d], hnom = T[0], pitch = T[1], Lg = Math.min(l - (hnom - 10), 100);
       const z0 = stack(hw.filter(x => x.p.k !== 'mat'), 0, -1), nutT = 0.8 * d; out.push({g: hi ? hexNut(d, nutT, z0 - nutT) : cyl(d * 0.92, z0 - nutT, z0, 6), m: 'zinc'});
-      const top = z0 - nutT - Math.max(2, 0.25 * d), tip = top + l, rc = d * 0.36;      // presah závitu nad maticou; rc = krčok pod objímkou
+      // podľa fotky DOMAX: závit prečnieva nad maticu (~0,6 d) a končí čapom so zrazením (úderová hlavička), driek s razeným označením,
+      // klipová objímka z plechu s pozdĺžnou štrbinou a vyhnutými jazýčkami, rozperný kužeľ prehnutý („trúbka“) so zaobleným koncom
+      const stub = 0.3 * d, top = z0 - nutT - 0.6 * d, zt = top - stub, tip = zt + l, rc = d * 0.36;
+      out.push({g: cyl(r * 0.8, zt + 0.6, top, hi ? 18 : 10), m: 'steel'}); if (hi) out.push({g: cone(r * 0.62, r * 0.8, zt, zt + 0.6, 18), m: 'steel'});      // čap so zrazením
       thr(top, top + Lg, r, r * 0.84, pitch, 0);
-      if (hi) out.push({g: cone(r * 0.8, r * 0.98, top - 0.01, top + 0.8, 16), m: 'steel'});      // zrazená hrana vrchu
-      out.push({g: cyl(r * 0.97, top + Lg, tip - 2.6 * d, hi ? 18 : 10), m: 'steel'});      // hladký driek
-      out.push({g: cone(r * 0.97, rc, tip - 2.6 * d, tip - 2.45 * d, 18), m: 'steel'}, {g: cyl(rc, tip - 2.45 * d, tip - 1.2 * d, 14), m: 'steel'});      // osadenie + krčok
-      out.push({g: cone(rc, r, tip - 1.2 * d, tip - 0.1 * d, 20), m: 'steel'}, {g: cone(r, r * 0.86, tip - 0.1 * d, tip, 20), m: 'steel'});      // rozperný kužeľ + zrazený hrot
-      if (hi) {      // objímka: plech hr. ~0,9 mm, 3 prsty oddelené drážkami, hore celistvý krúžok, na prstoch zúbky
-        const ro = r * 1.02, ri = ro - Math.max(0.6, d * 0.075), zs0 = tip - 2.35 * d, zs1 = tip - 0.95 * d, zr = zs0 + 0.3 * d;
-        const sect = (a0, a1, za, zb, R1 = ro, R0 = ri) => { const sh = new THREE.Shape(); sh.absarc(0, 0, R1, a0, a1, false); sh.absarc(0, 0, R0, a1, a0, true); const g = new THREE.ExtrudeGeometry(sh, {depth: zb - za, bevelEnabled: false, curveSegments: 14}); g.translate(0, 0, za); return g; };
-        out.push({g: sect(0, Math.PI * 2 - 0.001, zs0, zr), m: 'zinc'});
-        const gap = Math.max(1.0, d * 0.12) / ro; for (let i = 0; i < 3; i++) { const a0 = i * 2 * Math.PI / 3 + gap / 2, a1 = (i + 1) * 2 * Math.PI / 3 - gap / 2;
-          out.push({g: sect(a0, a1, zr, zs1), m: 'zinc'});
-          for (let q = 0; q < 3; q++) { const zq = zr + (zs1 - zr) * (0.25 + 0.27 * q); out.push({g: sect(a0 + 0.12, a1 - 0.12, zq, zq + 0.6, ro + 0.35, ri + 0.2), m: 'zinc'}); }
-          const am = (a0 + a1) / 2, win = new THREE.BoxGeometry(d * 0.32, 0.5, d * 0.22); win.translate(0, ro + 0.05, 0); win.rotateZ(am - Math.PI / 2); win.translate(0, 0, zr + (zs1 - zr) * 0.45); out.push({g: win, m: 'dark'}); } }
+      const zSh = tip - 3.05 * d, zCn = tip - 1.3 * d;
+      out.push({g: cyl(r * 0.97, top + Lg, zSh, hi ? 20 : 10), m: 'steel'});      // hladký driek
+      out.push({g: cone(r * 0.97, rc, zSh, zSh + 0.12 * d, 18), m: 'steel'}, {g: cyl(rc, zSh + 0.12 * d, zCn, 14), m: 'steel'});      // osadenie + krčok
+      if (hi) { const P = []; for (let q = 0; q <= 12; q++) { const u = q / 12; P.push(new THREE.Vector2(rc + (r - rc) * Math.pow(u, 1.7), zCn + (tip - 0.14 * d - zCn) * u)); }
+        for (let q = 1; q <= 5; q++) { const a = q / 5 * Math.PI / 2; P.push(new THREE.Vector2(r - 0.14 * d * (1 - Math.cos(a)) * 1.0, tip - 0.14 * d + 0.14 * d * Math.sin(a))); } P.push(new THREE.Vector2(0, tip));
+        const g = new THREE.LatheGeometry(P, 24); g.rotateX(Math.PI / 2); out.push({g, m: 'steel'}); }      // Lathe: os y → po otočení os z
+      else out.push({g: cone(rc, r, zCn, tip, 12), m: 'steel'});
+      if (hi) {      // objímka: plech ~0,9 mm, pozdĺžna štrbina, zospodu 2 zárezy → jazýčky vyhnuté von
+        const ro = r * 1.02, ri = ro - Math.max(0.6, d * 0.075), zs0 = tip - 3.0 * d, zs1 = tip - 1.12 * d, zc = zs0 + (zs1 - zs0) * 0.42;
+        const sect = (a0, a1, za, zb, R1 = ro, R0 = ri) => { const sh = new THREE.Shape(); sh.absarc(0, 0, R1, a0, a1, false); sh.absarc(0, 0, R0, a1, a0, true); const g = new THREE.ExtrudeGeometry(sh, {depth: zb - za, bevelEnabled: false, curveSegments: 16}); g.translate(0, 0, za); return g; };
+        const gs = Math.max(0.9, d * 0.09) / ro, gz = 0.7 / ro;      // štrbina, zárez
+        out.push({g: sect(gs / 2, Math.PI * 2 - gs / 2, zs0, zc), m: 'zinc'});
+        const cuts = [gs / 2, 2 * Math.PI / 3, 4 * Math.PI / 3, Math.PI * 2 - gs / 2];
+        for (let q = 0; q < 3; q++) { const a0 = cuts[q] + (q ? gz / 2 : 0), a1 = cuts[q + 1] - (q < 2 ? gz / 2 : 0); out.push({g: sect(a0, a1, zc, zs1), m: 'zinc'});
+          const am = (a0 + a1) / 2, tw = d * 0.28, tl = (zs1 - zc) * 0.62, tg = new THREE.BoxGeometry(tw, 0.8, tl); tg.translate(0, 0.4, tl / 2); tg.rotateX(-0.09);      // jazýček vyhnutý von (zdola hore)
+          tg.translate(0, ro - 0.2, zc + (zs1 - zc) * 0.18); tg.rotateZ(am - Math.PI / 2); out.push({g: tg, m: 'zinc'}); } }
+      if (hi && typeof document !== 'undefined') { const Lm = 1.25 * d, Am = 0.62, rr = r * 0.975, z1m = zSh - 0.25 * d, pos = [], uv = [], idx = [], NI = 8, NJ = 8;      // písmo pozdĺž osi (ako na fotke), na strane −y
+        for (let a = 0; a <= NI; a++) for (let b = 0; b <= NJ; b++) { const zq = z1m - Lm * a / NI, th = -Math.PI / 2 + Am * (b / NJ - 0.5); pos.push(rr * Math.cos(th), rr * Math.sin(th), zq); uv.push(a / NI, b / NJ); }
+        for (let a = 0; a < NI; a++) for (let b = 0; b < NJ; b++) { const q = a * (NJ + 1) + b; idx.push(q, q + NJ + 1, q + 1, q + 1, q + NJ + 1, q + NJ + 2); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); out.push({g, m: 'markC'}); }      // razené označenie na drieku
     }
     else {      // kotva / závitová tyč: celý závit, na líci podložka a matica, kúsok tyče nad nimi
       const ll = k === 'tyc' ? Math.min(l, o.len || 400) : l, chem = /chem/i.test(pr.sk || '') || accs.some(x => x.p.k === 'chem');
@@ -133,7 +144,7 @@ export function pieceShape(pr, o = {}, L = null) {
     if (hi && typeof document !== 'undefined') {      // vylisovaný štítok a typ (len 3D, do výkresov nie): pás medzi otvormi y 42–50 mm
       const gA = new THREE.PlaneGeometry(30, 8); gA.rotateY(Math.PI); gA.translate(0, 46, -t - 0.06); out.push({g: gA, m: 'markA'});
       const gB = new THREE.PlaneGeometry(30, 8); gB.rotateZ(Math.PI); gB.rotateX(-Math.PI / 2); gB.translate(0, t + 0.06, -46); out.push({g: gB, m: 'markB'}); }
-    const kl = o.kl != null ? o.kl : 8, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 50};
+    const kl = o.kl != null ? o.kl : 8, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
     if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null), N = uhNails(pr, kl, np.d || 4);
       N.A.forEach(([x, y]) => nail().forEach(q => { q.g.translate(x, y, 0); q.g.translate(0, 0, -t); out.push(q); }));
       N.B.forEach(([x, y]) => nail().forEach(q => { q.g.rotateX(Math.PI / 2); q.g.translate(x, t, -y); out.push(q); })); } }

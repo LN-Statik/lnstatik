@@ -77,12 +77,13 @@ const MARKT = {}, markTex = (k) => { if (MARKT[k]) return MARKT[k]; const cv = d
   const F = (w, sz) => `${w} ${sz}px "Geist", "Arial", sans-serif`;
   if (k === 'A') { emb(() => { x.lineWidth = 5; x.beginPath(); x.roundRect(8, 8, 584, 144, 26); x.stroke(); });
     emb(() => { x.font = F(800, 64); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('DMX SYSTEM', 300, 52); x.font = F(700, 54); x.fillText('KPL 4', 300, 114); }); }
+  else if (k === 'C') { x.font = F(800, 92); x.textAlign = 'center'; x.textBaseline = 'middle'; [[2, 2, 'rgba(255,255,255,.55)'], [0, 0, 'rgba(40,46,52,.75)']].forEach(([dx, dy, c]) => { x.fillStyle = c; x.fillText('PBK M12×180', 300 + dx, 82 + dy); }); }
   else { emb(() => { x.font = F(800, 74); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('CE  1488', 300, 54); x.font = F(600, 44); x.fillText('70×70×55×2,0', 300, 120); }); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return (MARKT[k] = t); };
-const markMat = k => () => new THREE.MeshStandardMaterial({map: markTex(k), transparent: true, depthWrite: false, metalness: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8});
+const markMat = k => () => new THREE.MeshStandardMaterial({map: markTex(k), transparent: true, depthWrite: false, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8});
 const MAT = {yz: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xD8C890, metalness: 0.3, roughness: 0.42}, PO)), dark: () => new THREE.MeshBasicMaterial({color: 0x2B2418}), brass: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xD4B456, metalness: 0.35, roughness: 0.35}, PO)), chem: () => new THREE.MeshStandardMaterial(Object.assign({color: 0x8E9A6A, roughness: 0.9, transparent: true, opacity: 0.55}, PO)), zinc: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xB9C2CA, metalness: 0.5, roughness: 0.5, envMapIntensity: 0.8}, PO)), steel: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xA3ACB3, metalness: 0.6, roughness: 0.4, envMapIntensity: 0.9}, PO)),
   nail: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xB8C0C6, metalness: 0.5, roughness: 0.42, envMapIntensity: 0.9}, PO)),
-  markA: markMat('A'), markB: markMat('B'),
+  markA: markMat('A'), markB: markMat('B'), markC: markMat('C'),
   hl: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xE8730C, metalness: 0.3, roughness: 0.45, emissive: 0x401800}, PO)), bad: () => new THREE.MeshStandardMaterial(Object.assign({color: 0xC62828, metalness: 0.2, roughness: 0.5}, PO))};
 function rod(d, l, p, dir) { const g = new THREE.CylinderGeometry(d / 2, d / 2, l, 10); g.rotateX(Math.PI / 2); return orient(g, p, dir, l / 2); }
 function disc(D, t, p, dir, six) { const g = new THREE.CylinderGeometry(D / 2, D / 2, t, six ? 6 : 16); g.rotateX(Math.PI / 2); return orient(g, p, dir, t / 2); }
