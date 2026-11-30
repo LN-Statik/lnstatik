@@ -52,6 +52,8 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Poloha sa hľadá na skutočnom dreve (lúč): strana × výška v páse × odsadenie od konca × uhol; bez vyčnievania.
 - Vstup ďalej od zrezaného konca: 90–150 mm, prednostne 110 (tenký zrezaný koniec sa štiepi). (30. 11.)
 - Hrot aspoň 6 mm pod povrchom dreva. (30. 11.)
+- Skrutka nesmie prechádzať vzduchom: medzera medzi námetkom a hostiteľom po osi skrutky ≤ 2 mm; hlava musí dosadnúť na drevo (vstup nie vo vzduchu pri zrezanom konci) ≤ 2 mm. (30. 11. – používateľ si všimol skrutku „mimo dreva“)
+- Keď bežná poloha nevyhovie, hľadať rozšírene: viac odsadení (90–190 mm) a sklon skrutky vo výške pásu ±10–30° (vodorovne preferované). (30. 11.)
 - Záber v hostiteľovi ≥ 6·d.
 - Horný pás je šikmý: výška v páse kolmo na os pásu, nie zvislo. (30. 11.)
 - Námetok bez samostatného horného pásu (jeden prvok): horné THT vynechať. (30. 11.)
@@ -99,5 +101,8 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Partner rohového námetku = zrkadlový námetok z DRUHEJ strany hostiteľa s podobným uhlom (a rovnakým typom), najbližší – nie „prvý do 300 mm“. Pri PN sa v jednom mieste stretajú 4 námetky (N1 aj N2 z oboch strán); prvý nájdený býval z tej istej strany alebo iný typ → zlá striedačka aj strana. Prečo boli niektoré rohy dobré: stretali sa tam presne dva námetky. (30. 11.)
 - Diagnostika „prečo tu dobre a tu zle“: vypísať pre každé miesto rozklad skóre (sg, off, ang, emb, out, fz, hok, partner) a porovnať skupiny – rozdiel je takmer vždy v jednom vstupe (tu partner), nie v geometrii. (30. 11.)
 
+- Návrh zmeny (iná skrutka, iný detail) dávať až po preverení VŠETKÝCH polôh podľa pravidiel a s dôkazom (čísla + obrázok). 30. 11. som navrhol THT 6×120 podľa obrázka, kde jedna skrutka išla 22 mm vzduchom – kontrola vzduchovej medzery vtedy neexistovala (woodAlong toleroval medzeru do 60 mm). (30. 11.)
+- Diagnostika „čo bráni“: postupne uvoľniť po jednom pravidle (test/diag_n2.mjs) a sledovať záber – ukáže, ktoré pravidlo je limitujúce. (30. 11.)
+
 ## Otvorené (čaká na upresnenie)
-- N2 → PN1 / PN3 (25WW22): THT 6×100 má v hostiteľovi záber len 29–34 mm (< 6d = 36) pri každej skúšanej polohe – fyzický limit dĺžky skrutky. Riešenie na rozhodnutie: dlhšia THT (6×120) pre túto situáciu, alebo prijať. (30. 11.)
+- N2 → PN1 / PN3 (25WW22), spodný pás: so všetkými pravidlami záber 27–33 mm (< 6d = 36), bez vzduchu a vytŕčania. Limitujúce pravidlo = min. 90 mm od zrezaného konca: pri 60–80 mm vychádza záber 40 mm. THT 6×120 to NErieši (spodný pás vv:35 aj tak 34 mm). Rozhodnúť: povoliť 70–80 mm pre túto situáciu / iný detail / prijať. (30. 11.)

@@ -1,0 +1,6 @@
+// čo bráni dobrej polohe pri N2→PN1: postupne uvoľniť jednotlivé pravidlá a pozrieť záber (len diagnostika, nič sa neukladá)
+export default async()=>{await p.evaluate(()=>document.querySelector('[data-wk="1"]').click());await W(1500);
+const V=[['všetky pravidlá',{}],['bez striedačky',{cornerStagger:false}],['strana voľná',{sidePen:0,outerSidePen:0}],['od konca už od 60 mm',{offEnd:[60,70,80,90,110],offExt:[60,70,80,90,100,120,150]}],['uhol 10–80°',{angMin:10,angMax:80}],['bez min. rozostupu 5d',{minGapD:0}],['všetko uvoľnené',{cornerStagger:false,sidePen:0,outerSidePen:0,offEnd:[60,70,80,90,110],offExt:[60,70,80,90,100,120,150],angMin:10,angMax:80,minGapD:0}]];
+for(const [n,o] of V){const r=await p.evaluate(async(o)=>{const A=window.__vzk,S=window.__sps,L=A.spL,P=window.__spp.vv,keep=JSON.parse(JSON.stringify(P));Object.assign(P,o);const keys=['vv:1:1:0','vv:35:1:0','vv:10:1:11','vv:60:1:11'];
+ S.SP.list=S.SP.list.filter(x=>!keys.includes(x.key)).concat(keys.map((k,i)=>({id:'d'+i,t:'B03',key:k})));window.__vvlog=[];L.vvReset();L.rebuild();const c=L.C.find(c=>c.key===keys[0]);A.openMod({P:c.at,X:c.X,Y:c.Y,key:c.key,els:[]});L.rebuild();await new Promise(r=>setTimeout(r,1500));
+ const lg=window.__vvlog.filter(x=>keys.includes(x.k));Object.assign(P,keep);return lg.map(x=>x.lv+':'+(x.b?Math.round(x.b.emb):'–')).join(' ')},o);console.log(n.padEnd(24),r);}}

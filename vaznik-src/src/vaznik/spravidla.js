@@ -6,7 +6,12 @@ export const SPP = {
   // ---- THT skrutky námetok → väzník / nárožák (vv) ----
   vv: {
     offEnd: [90, 110, 130, 150],   // mm od zrezaného konca námetku, kde skrutka vstupuje (bližšie sa koniec štiepi – 30. 11.)
-    offPref: 110,                  // preferovaná vzdialenosť od konca
+    offPref: 110,
+    offExt: [90, 100, 110, 120, 135, 150, 170, 190],   // rozšírené hľadanie, keď bežné nevyhovie
+    tilts: [0, -10, 10, -20, 20, -30, 30],   // ° sklon skrutky vo výške pásu (rozšírené hľadanie); vodorovne preferované
+    tiltPen: 4,
+    sidePen: 350,                  // obe skrutky jedného pásu z tej istej strany námetku
+    outerSidePen: 450,             // rohová dvojica: skrutky z vonkajšej strany (k osi dvojice)                    // penalizácia za 1° sklonu                  // preferovaná vzdialenosť od konca
     tipCover: 6,                   // mm – hrot musí ostať aspoň toľko pod povrchom dreva (vytŕčal pri spodnom páse – 30. 11.)
     embMinD: 6,                    // záber v hostiteľovi aspoň 6 × priemer
     angMin: 20, angMax: 70, angPref: 45,   // uhol v pôdoryse k osi námetku
@@ -16,6 +21,8 @@ export const SPP = {
     cornerFzStep: 0.04,            // tolerancia výšky pri striedačke
     skipTopIfNoChord: true,        // námetok bez samostatného horného pásu → horné THT vynechať (trčali do vzduchu – 30. 11.)
     minGapD: 5,                    // skrutky jedného spoja (aj rohovej dvojice) od seba aspoň 5 × d – nie dve tesne vedľa seba (30. 11.)
+    gapMax: 2,                     // mm – skrutka nesmie prechádzať vzduchom medzi námetkom a hostiteľom (medzera po osi skrutky) (30. 11.)
+    headGapMax: 2,                 // mm – hlava musí dosadnúť na drevo (vstup nie vo vzduchu pri zrezanom konci) (30. 11.)
     noAngle: true,                 // v spoji vv nie uholník, len THT (30. 11.)
   },
   // ---- uholníky na pomúrnici (ul) ----
@@ -30,3 +37,4 @@ export const SPP = {
     ulAbovePlate: 150,             // na pomúrnici všetky symboly v rovnakej výške nad pomúrnicou
   },
 };
+try { window.__spp = SPP; } catch (e) { /* test */ }
