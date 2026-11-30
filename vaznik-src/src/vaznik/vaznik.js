@@ -14,7 +14,8 @@ import {parseMxf} from './mxf.js';
 import {parseVyroba, parseTrussList, pdfPages} from './vyroba.js';
 import {buildRoof} from './model.js';
 import {BR_KINDS, braceKind, braceAxes} from './zavetrenie.js';
-import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView, thumbOf} from './spui.js';
+import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView, thumbOf, spRezy} from './spui.js';
+import {vystupyView} from './vystupy.js';
 import {lib as spLib} from './spkat.js';
 import {lib as pdfLib} from '../podklady/pdfimport.js';
 import {call} from '../tectum/api.js';
@@ -109,7 +110,7 @@ function chips() {
   return PODS().map(([f, t]) => `<li class="${f ? 'ok' : ''}" title="${esc(f ? (Array.isArray(f) ? f.map(x => x.rel).join('\n') : f.rel) : 'nenájdené')}"><i>${f ? '✓' : '–'}</i>${esc(t)}</li>`).join('');
 }
 // pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
-const MODES = [['strecha', 'Strecha', 'model strechy v 3D – väzníky, steny, zavetrenie'], ['spoje', 'Spoje', 'kladenie a úprava spojov v 3D'], ['plan', 'Pôdorys', 'montážny pôdorys so symbolmi spojov'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi']];
+const MODES = [['strecha', 'Strecha', 'model strechy v 3D – väzníky, steny, zavetrenie'], ['spoje', 'Spoje', 'kladenie a úprava spojov v 3D'], ['plan', 'Pôdorys', 'montážny pôdorys so symbolmi spojov'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi']];
 const modeOf = () => VZ.view === '3d' ? (SPS.on ? 'spoje' : 'strecha') : VZ.view;
 function syncMode() {
   const root = HOST && HOST.querySelector('.vzk'); if (!root) return; const m = modeOf();
@@ -165,10 +166,12 @@ function select(mk, redraw) { VZ.sel = mk; VZ.autoSel = false; if (redraw && VZ.
 function drawView() {
   const box = HOST.querySelector('#vzk-view'); if (!box) return;
   if (VZ.view !== '3d') disposeV3();
+  if (VZ.view !== 'out') offDispose();
   if (VZ.view === '3d') view3d(box);
   else if (VZ.view === 'plan') planView(box);
   else if (VZ.view === 'truss') trussView(box);
   else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => setMode('spoje'));
+  else if (VZ.view === 'out') vystupyView(box, {R: VZ.R, zk: VZ.zk, meta: VZ.R.meta, plan: planBuild, rezImg});
   else chkView(box);
 }
 
@@ -279,6 +282,33 @@ function view3d(box) {
   api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; window.__vzk = api3; window.__sps = SPS; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
 }
 
+// ------------------------------------------------------------------ REZ: skrytá 3D scéna, ortografický pohľad orezaný zvislou rovinou rezu → obrázok na výkres
+let OFF = null;
+function offDispose() { if (OFF) { try { OFF.v3.dispose(); } catch (e) { /* nič */ } OFF.box.remove(); OFF = null; } }
+function offScene() {
+  if (OFF && OFF.box.isConnected) return OFF;
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-30000px;top:0;width:1600px;height:900px;visibility:hidden'; document.body.appendChild(box);
+  const keepOn = SPS.on, keepNo = SPS.nosym; SPS.on = false; SPS.nosym = true; V3 = null; view3d(box); const v3 = V3; V3 = null; SPS.on = keepOn; SPS.nosym = keepNo;
+  OFF = {box, v3}; return OFF;
+}
+function rezImg(z, W, H) {
+  try {
+    const O = offScene(), {scene, renderer} = O.v3, a = [z.a[0] / 1000, z.a[1] / 1000], b = [z.b[0] / 1000, z.b[1] / 1000], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], sg = z.flip ? -1 : 1, N = new THREE.Vector3(-u[1] * sg, u[0] * sg, 0);
+    const P0 = new THREE.Vector3(a[0], a[1], 0), plane = new THREE.Plane(N.clone(), -N.dot(P0));
+    const hid = []; scene.traverse(o => { if ((o.isSprite || o.isPoints) && o.visible) { o.visible = false; hid.push(o); } });
+    const bb = new THREE.Box3(); scene.traverse(o => { if (o.isMesh && o.visible && o.geometry) { o.geometry.computeBoundingBox(); const g = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); bb.union(g); } });
+    const C8 = []; [bb.min.x, bb.max.x].forEach(x => [bb.min.y, bb.max.y].forEach(y => C8.push([x, y])));
+    const ss = C8.map(p => (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]), s0 = Math.max(Math.min(...ss), -1), s1 = Math.min(Math.max(...ss), L + 1), z0 = bb.min.z, z1 = bb.max.z;
+    const sm = (s0 + s1) / 2, zm = (z0 + z1) / 2, hw0 = (s1 - s0) / 2 * 1.06, hh0 = (z1 - z0) / 2 * 1.12, asp = W / H, hw = Math.max(hw0, hh0 * asp), hh = hw / asp;
+    const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.01, 1000), c = new THREE.Vector3(a[0] + u[0] * sm, a[1] + u[1] * sm, zm);
+    cam.up.set(0, 0, 1); cam.position.copy(c.clone().addScaledVector(N, -200)); cam.lookAt(c); cam.updateProjectionMatrix();
+    renderer.setSize(W, H, false); renderer.clippingPlanes = [plane]; renderer.setClearColor(0xffffff, 1); renderer.render(scene, cam);
+    const url = renderer.domElement.toDataURL('image/png');
+    renderer.clippingPlanes = []; renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x15171A : 0xEFEEEA); hid.forEach(o => { o.visible = true; });
+    return url;
+  } catch (e) { console.error(e); return ''; }
+}
+
 // ------------------------------------------------------------------ SVG pomôcky (mm, os y hore → v SVG dole)
 const P = p => `${(+p[0]).toFixed(1)},${(-p[1]).toFixed(1)}`, poly = (Q, a) => `<polygon points="${Q.map(P).join(' ')}" ${a}/>`;
 const NS = 'vector-effect="non-scaling-stroke"';
@@ -303,12 +333,12 @@ function dim(a, b, off, fs, col = GREEN, txt) {
 }
 
 // ------------------------------------------------------------------ PÔDORYS (rozmiestnenie väzníkov ako Tectum: väzníky tmavo, štítové rebríky žlto, kóty zelené)
-function planView(box) {
+function planBuild() {
   const R = VZ.R, pts = [], out = [];
   (R.pmr.layout.walls || []).forEach(w => { if (w.poly) { out.push(poly(w.poly, `fill="#E4E6E9" stroke="#7D858E" stroke-width="0.8" ${NS}`)); w.poly.forEach(p => pts.push(p)); } });
   const items = R.sol.map(S => ({S, pl: planOf(S), T: R.types.find(t => t.mark === S.tm)})).filter(x => x.pl && x.pl.out && x.pl.out.length > 2);
   items.forEach(x => x.pl.out.forEach(p => pts.push(p)));
-  if (!pts.length) { box.innerHTML = '<div class="vzk-empty">Pôdorys je prázdny.</div>'; return; }
+  if (!pts.length) return null;
   const vb = fitBox(pts, 1600), fs = Math.max(120, Math.min(260, Math.max(vb[2], vb[3]) / 90));
   items.forEach(({S, pl, T}) => { const on = VZ.sel === S.tm, lie = !!S.lie;
     if (lie && pl.mem) pl.mem.forEach(q => out.push(poly(q, `fill="${on ? '#BFD5EE' : '#F2D45C'}" stroke="${on ? BLUE : '#6B5A1E'}" stroke-width="${on ? 1.4 : 0.7}" ${NS}`)));
@@ -341,7 +371,15 @@ function planView(box) {
     const ch2 = [lo].concat(wOk ? [wl, wr] : [], [hi]).filter((v, k, A) => !k || v - A[k - 1] > 1);
     for (let k = 0; k + 1 < ch2.length; k++) out.push(dim(at(ch2[k + 1]), at(ch2[k]), fs * 2.4, fs * 0.9)); }
   const SPP = spPlanSvg(R, fs); out.push(SPP.svg);
-  box.innerHTML = `<svg class="vzk-svg paper" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">${out.join('')}</svg>${spLegendHtml(SPP.used)}<div class="vzk-hint">kolieskom priblížiť · stredným tlačidlom posun (dvojklik = celé) · klik na väzník = výber</div>`;
+  // rezy: čiara rezu s písmenami a šípkami smeru pohľadu
+  spRezy().forEach(z => { const d = [z.b[0] - z.a[0], z.b[1] - z.a[1]], L = Math.hypot(d[0], d[1]) || 1, u = [d[0] / L, d[1] / L], n = [-u[1] * (z.flip ? -1 : 1), u[0] * (z.flip ? -1 : 1)], ext = fs * 1.2;
+    const A = [z.a[0] - u[0] * ext, z.a[1] - u[1] * ext], B = [z.b[0] + u[0] * ext, z.b[1] + u[1] * ext], P2 = q => `${q[0].toFixed(1)},${(-q[1]).toFixed(1)}`;
+    out.push(`<g class="rez"><polyline points="${P2(A)} ${P2(B)}" fill="none" stroke="#C0392B" stroke-width="1.6" stroke-dasharray="14 4 2 4" ${NS}/>${[A, B].map(q => { const t = [q[0] + n[0] * fs * 1.1, q[1] + n[1] * fs * 1.1]; return `<polyline points="${P2(q)} ${P2(t)}" fill="none" stroke="#C0392B" stroke-width="2.4" ${NS}/><polygon points="${P2(t)} ${P2([t[0] - n[0] * fs * 0.45 + u[0] * fs * 0.25, t[1] - n[1] * fs * 0.45 + u[1] * fs * 0.25])} ${P2([t[0] - n[0] * fs * 0.45 - u[0] * fs * 0.25, t[1] - n[1] * fs * 0.45 - u[1] * fs * 0.25])}" fill="#C0392B"/><text x="${(q[0] - u[0] * fs * 0.2 * (q === A ? 1 : -1) - n[0] * fs * 0.7).toFixed(1)}" y="${(-(q[1] - u[1] * fs * 0.2 * (q === A ? 1 : -1) - n[1] * fs * 0.7)).toFixed(1)}" font-size="${(fs * 1.1).toFixed(0)}" font-weight="700" fill="#C0392B" text-anchor="middle" dominant-baseline="central" font-family="Geist, Arial, sans-serif">${esc(z.n)}</text>`; }).join('')}</g>`); });
+  return {inner: out.join(''), vb, used: SPP.used, fs};
+}
+function planView(box) {
+  const PB = planBuild(); if (!PB) { box.innerHTML = '<div class="vzk-empty">Pôdorys je prázdny.</div>'; return; } const vb = PB.vb;
+  box.innerHTML = `<svg class="vzk-svg paper" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">${PB.inner}</svg>${spLegendHtml(PB.used)}<div class="vzk-hint">kolieskom priblížiť · stredným tlačidlom posun (dvojklik = celé) · klik na väzník = výber</div>`;
   const svg = box.querySelector('svg'); panZoom(svg, vb);
   svg.addEventListener('click', ev => { const g = ev.target.closest('[data-mk]'); select(g ? g.dataset.mk : null, true); });
 }

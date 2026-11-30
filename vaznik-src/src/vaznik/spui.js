@@ -56,7 +56,7 @@ function spSaveRaw() { if (!SPS.ok) { spStatus('Spoje sa nenačítali – zmena 
       SPS.err = 'Spoje sa zatiaľ neuložili (' + e.message + ') – skúšam znova, zmeny sú zálohované v tomto zariadení.'; spStatus('Neuložené – skúšam znova', true); SAVE_T = setTimeout(go, 5000); } finally { SAVE_BUSY = false; } }, 400); }
 const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const symIco = (g, sz = 18) => `<svg width="${sz}" height="${sz}" viewBox="-10 -10 20 20">${symSvg(g, 0, 0, 7)}</svg>`;
-const symIcoT = (ty, sz = 22) => `<svg width="${sz}" height="${sz}" viewBox="-12 -12 24 24">${symSvgT(ty, 0, 0, 7.5, null, sz < 30)}</svg>`;
+export const symIcoT = (ty, sz = 22) => `<svg width="${sz}" height="${sz}" viewBox="-12 -12 24 24">${symSvgT(ty, 0, 0, 7.5, null, sz < 30)}</svg>`;
 const itemsTxt = (ty, Lb) => (ty.it || []).map(q => q.n + '× ' + ((Lb.pr[q.pr] || {}).sk || q.pr)).join(' + ');
 
 // ------------------------------------------------------------------ vektory
@@ -120,6 +120,30 @@ export function thumbOf(ty, L) {
   } catch (e) { THC.set(key, ''); return ''; }
 }
 
+// výkres detailu (A4): veľký obrázok detailu na vzorovom uzle – 3D, bok, čelo, zhora; drevo priesvitné, prostriedky plné
+let DIR = null;
+export function detailImg(ty, L, kd, view, w, h) {
+  try {
+    if (!DIR) { DIR = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: true}); DIR.setPixelRatio(2); }
+    DIR.setSize(w, h, false);
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa6, 1.7)); const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(-2, -3, 4); sc.add(dl);
+    const {c, W} = sampleOf(kd || ty.kd), wm = new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.8, transparent: true, opacity: 0.42, depthWrite: false}), em = new THREE.LineBasicMaterial({color: 0x5A4A2E, transparent: true, opacity: 0.8});
+    const bb = new THREE.Box3();
+    W.forEach(b => { const g = new THREE.BoxGeometry((b[1] - b[0]) / 1000, (b[3] - b[2]) / 1000, (b[5] - b[4]) / 1000); g.translate((b[0] + b[1]) / 2000, (b[2] + b[3]) / 2000, (b[4] + b[5]) / 2000);
+      if (c.kd === 'zv' && b === W[1]) { g.rotateY(-0.5); } const me = new THREE.Mesh(g, wm); me.renderOrder = 2; sc.add(me); sc.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), em)); g.computeBoundingBox(); bb.union(g.boundingBox); });
+    const mats = {}, pb = new THREE.Box3(); typeShapes(ty, c, L, true).forEach(o => { const m = mats[o.m] || (mats[o.m] = (MAT[o.m] || MAT.zinc)()); const me = new THREE.Mesh(o.g, m); me.renderOrder = 1; sc.add(me); o.g.computeBoundingBox(); pb.union(o.g.boundingBox); });
+    const ctr = (pb.isEmpty() ? bb : pb).getCenter(new THREE.Vector3()), R0 = Math.max(0.18, (pb.isEmpty() ? bb : pb).getSize(new THREE.Vector3()).length() * 0.9);
+    let cam;
+    if (view === '3d') { cam = new THREE.PerspectiveCamera(28, w / h, 0.01, 20); cam.up.set(0, 0, 1); const d = R0 * 2.6; cam.position.set(ctr.x - d * 0.55, ctr.y - d * 0.75, ctr.z + d * 0.5); cam.lookAt(ctr); }
+    else { const a = w / h, s = R0 * 0.75; cam = new THREE.OrthographicCamera(-s * a, s * a, s, -s, 0.01, 20); const dir = view === 'bok' ? [0, -1, 0] : view === 'celo' ? [-1, 0, 0] : [0, 0, 1]; cam.up.set(...(view === 'zhora' ? [0, 1, 0] : [0, 0, 1])); cam.position.set(ctr.x + dir[0] * 3, ctr.y + dir[1] * 3, ctr.z + dir[2] * 3); cam.lookAt(ctr); }
+    DIR.setClearColor(0xffffff, 0); DIR.render(sc, cam); const url = DIR.domElement.toDataURL('image/png');
+    sc.traverse(o => { if (o.geometry) o.geometry.dispose(); }); Object.values(mats).forEach(m => m.dispose()); wm.dispose(); em.dispose();
+    return url;
+  } catch (e) { return ''; }
+}
+export function spUsedKd(R, t) { const C = contacts(R), by = Object.fromEntries(C.map(c => [c.key, c])), s = SPS.SP.list.find(x => x.t === t && by[x.key]); return s ? by[s.key].kd : null; }
+export function spRezy() { return SPS.SP.rezy || (SPS.SP.rezy = []); }
+export function spRezSave() { spSave(); }
 // ------------------------------------------------------------------ 3D VRSTVA SPOJOV
 const SYMTX = new Map();
 export function spLayer3d(ctx) {
@@ -654,11 +678,9 @@ export function spLegendHtml(used) { const Lb = lib(), K = Object.keys(used).sor
   return `<div class="vzk-leg"><b>Spoje</b>${K.map(t => { const ty = Lb.ty[t]; return `<div>${symIcoT(ty, 18)}<b>${esc(t)}</b> ${used[t]}×<span>${esc(ty ? ty.it.map(q => q.n + '× ' + ((Lb.pr[q.pr] || {}).sk || q.pr)).join(' + ') : '')}</span></div>`; }).join('')}</div>`; }
 
 // ------------------------------------------------------------------ výpis spojovacích prostriedkov (montáž / sklad)
-export function spVypisView(box, R, open3d) {
-  const Lb = lib(), V = vypis(SPS.SP, Lb), C = contacts(R), keys = new Set(C.map(c => c.key)), lost = SPS.SP.list.filter(s => !s.pr && !keys.has(s.key)).length;
-  const gN = Object.fromEntries(PR_GROUPS);
+export function spSheets(R, LG) {
+  const Lb = lib(), V = vypis(SPS.SP, Lb), gN = Object.fromEntries(PR_GROUPS);
   // výpis ako v SP_Gen (Excel): hlavička zákazky, Detail | Symbol | Počet | rozpis na 1 symbol (spojovací + podložka + matica ● kovanie), súpis podľa skupín; SK / HU
-  let LG = 'sk'; try { LG = localStorage.getItem('lnsm_vzk_vlang') || 'sk'; } catch (e) { /* nič */ }
   const HU = LG === 'hu', T_ = HU ? {ti: 'Kötő- és rögzítőelemek kimutatása', zk: 'Projekt szám:', pj: 'Projekt:', ms: 'Helyszín:', dt: 'Keltezés:', d: 'Részlet', sy: 'Jel', n: 'Darab', rz: 'Egy jelhez tartozó kötő- és rögzítőelemek részletezése', su: 'Összesítő', g: {sp: 'Kötőelemek', kv: 'Vasalatok', pd: 'Alátétek', mt: 'Anyák', dp: 'Kiegészítők'}, it: 'Tétel', ks: 'db', ln: 'Egyenként elhelyezett', gas: 'Gáz'} :
     {ti: 'Výpis kovania a spojovacieho materiálu', zk: 'Číslo zákazky:', pj: 'Projekt:', ms: 'Miesto stavby:', dt: 'Vystavené dňa:', d: 'Detail', sy: 'Symbol', n: 'Počet', rz: 'Rozpis spojovacích prostriedkov na 1 symbol', su: 'Súpis materiálu', g: {sp: 'Spojovací materiál', kv: 'Kovanie', pd: 'Podložky', mt: 'Matice', dp: 'Doplnky'}, it: 'Položka', ks: 'ks', ln: 'jednotlivo položené', gas: 'Plyn'};
   const nm = p => HU && p.hu ? p.hu : p.sk, grp = p => ['uhol', 'spojka', 'strm', 'pas', 'patka'].includes(p.k) ? 'kv' : p.k === 'pod' ? 'pd' : p.k === 'mat' ? 'mt' : p.k === 'plat' ? 'dp' : 'sp', GO = {sp: 0, pd: 1, mt: 2, kv: 3, dp: 4};
@@ -672,6 +694,18 @@ export function spVypisView(box, R, open3d) {
       ${V.loose.map(r => `<tr class="ls"><td class="c">–</td><td class="c"><small>${T_.ln}</small></td><td class="c n">${r.n}</td><td class="rz"><span class="${grp(r.p)}">${esc(nm(r.p))}</span></td></tr>`).join('')}
       ${!V.mont.length && !V.loose.length ? '<tr><td colspan="4" class="c">–</td></tr>' : ''}</tbody></table>
     <h3>${T_.su}</h3><div class="spv-sum">${['sp', 'kv', 'pd', 'mt', 'dp'].filter(g => sup[g] || g === 'dp' && V.plyn).map(g => `<table class="spv-t"><thead><tr><th>${T_.g[g]}</th><th class="c">${T_.ks}</th></tr></thead><tbody>${(sup[g] || []).map(r => `<tr><td>${esc(nm(r.p))}</td><td class="c n">${r.n}</td></tr>`).join('')}${g === 'dp' && V.plyn ? `<tr><td>${T_.gas} <small>(${V.konv} × konvex, 1 / 1250)</small></td><td class="c n">${V.plyn}</td></tr>` : ''}</tbody></table>`).join('')}</div></div>`;
+  const sklad2 = `<div class="spv-sheet"><div class="spv-h"><h2>${HU ? 'Raktári kimutatás – kötő- és rögzítőelemek' : 'Výpis do skladu – kovanie a spojovací materiál'}</h2><table class="spv-meta"><tr><td>${T_.zk}</td><td><b>${esc(SPS.zk || '')}</b></td><td>${T_.dt}</td><td>${today}</td></tr><tr><td>${T_.pj}</td><td>${esc(meta.TextValue0 || '')}</td><td>${T_.ms}</td><td>${esc(meta.TextValue1 || '')}</td></tr></table></div>
+    <table class="spv-t"><thead><tr><th>${HU ? 'Csoport' : 'Skupina'}</th><th>${T_.it}</th><th>${HU ? 'Tétel (SK)' : 'Položka (HU)'}</th><th class="c">${T_.n}</th><th class="c">${HU ? 'Kód' : 'Kód skladu'}</th></tr></thead><tbody>
+    ${V.rows.map(r => { const x = skOf(r.p); return `<tr><td>${esc(gN[r.p.g] || r.p.g)}</td><td>${esc(nm(r.p))}</td><td>${esc(HU ? r.p.sk : r.p.hu || '')}</td><td class="c n">${r.n}</td><td class="c">${x ? esc(x.c) : '–'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="c">–</td></tr>'}
+    ${V.plyn ? `<tr><td>${T_.g.dp}</td><td>${T_.gas} <small>(${V.konv} × konvex, 1 / 1250)</small></td><td>${HU ? 'Plyn' : 'Gáz'}</td><td class="c n">${V.plyn}</td><td></td></tr>` : ''}</tbody></table></div>`;
+  return {T_, sheet, sklad: sklad2, V, HU};
+}
+
+export function spVypisView(box, R, open3d) {
+  const Lb = lib(), V = vypis(SPS.SP, Lb), C = contacts(R), keys = new Set(C.map(c => c.key)), lost = SPS.SP.list.filter(s => !s.pr && !keys.has(s.key)).length;
+  const gN = Object.fromEntries(PR_GROUPS);
+  let LG = 'sk'; try { LG = localStorage.getItem('lnsm_vzk_vlang') || 'sk'; } catch (e) { /* nič */ }
+  const {T_, sheet, HU} = spSheets(R, LG);
   box.innerHTML = `<div class="vzk-chk vzk-spv spv">${!SPS.SP.list.length ? `<p class="spv-empty">Zatiaľ žiadne spoje – polož ich v režime <b>Spoje</b>.</p>` : ''}
     ${lost ? `<p class="err">${lost} spojov stratilo miesto (strecha sa zmenila) – v 3D sa nezobrazia, vo výpise ostávajú.</p>` : ''}
     <div class="spv-bar"><span class="seg"><button data-lg="sk" class="${HU ? '' : 'on'}">SK</button><button data-lg="hu" class="${HU ? 'on' : ''}">HU</button></span><button data-sp="print">Tlačiť / PDF</button><span class="fill"></span>${window.parent !== window && SPS.SP.list.length ? '<button class="pri" data-sp="take">Prevziať do výpisu zákazky v Sklade</button>' : ''}<button data-sp="db">Databáza spojov…</button>${open3d ? '<button data-sp="3d">Kladať spoje v 3D</button>' : ''}</div>
