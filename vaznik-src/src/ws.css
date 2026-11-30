@@ -704,3 +704,4 @@ html.touch canvas{touch-action:none}
 .rzp2 .rz-n{border-left:.8mm solid #1F2328;padding-left:4mm;display:flex;flex-direction:column;justify-content:space-between;gap:1.5mm}
 .rzp2 .rz-n img{width:20mm;display:block}
 .rzp2 .rz-n b{font-size:4mm;font-weight:700}
+.sp-ins.kon{bottom:auto;max-height:calc(100% - 24px)}
