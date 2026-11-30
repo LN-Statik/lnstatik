@@ -1,89 +1,99 @@
-// ================================================================== OVLÁDANIE KAMERY 3D (jediné miesto – nahrádza OrbitControls a staré záplaty)
-// Cieľ (používateľ 30. 11.): v streche sa pohybovať hladko a plynule; čím bližšie k detailu, tým jemnejší a presnejší pohyb; nikdy neuskočiť.
-//  • otáčanie (ľavé tlačidlo / 1 prst): okolo bodu, ktorý držíš – spoj pri kurzore (keď si blízko), inak najbližšie drevo pod kurzorom; kamera aj cieľ sa
-//    otáčajú tuho okolo neho → model sa „drží“ pod kurzorom
-//  • posun (pravé / stredné tlačidlo / 2 prsty): bod pod kurzorom ostáva pod kurzorom, rýchlosť obmedzená vzdialenosťou k najbližšej konštrukcii
-//  • zoom (koliesko / 2 prsty): k bodu pod kurzorom, krok = časť vzdialenosti k najbližšej konštrukcii (v okolí pohľadu), nikdy cez povrch
-//  • pero: kamerou nehýbe (je to nástroj)
-// Lúče: len viditeľné drevo, steny, plechy (bez kovania spojov), BVH strom, a v modelári len to, čo je vnútri orezania.
-// Rozhranie ako OrbitControls (target, update, enabled, addEventListener('change')), aby ostatný kód (modelár, pohľady, Home) ostal.
+// ================================================================== OVLÁDANIE KAMERY 3D – napísané nanovo (30. 11.)
+// Myš:   ľavé = otáčať · pravé / stredné = posúvať · koliesko = približovať (k bodu pod kurzorom)
+// Dotyk: 1 prst = otáčať · 2 prsty = posúvať + približovať · pero = kamerou nehýbe (je to nástroj)
+//
+// Zásady:
+//  1. Otáča sa okolo BODU POD KURZOROM na konštrukcii, zvoleného raz pri stlačení. Kamera aj cieľ sa otáčajú tuho okolo neho, takže chytený
+//     bod ostáva na obrazovke na mieste. Keď kurzor ukazuje do prázdna (alebo cez medzeru na vzdialenú stenu), stred je na lúči v pracovnej
+//     vzdialenosti (vzdialenosť k tomu, na čo sa práve pozeráš) – nikdy ďaleko za ňou, takže nič neuskočí.
+//  2. Pracovná vzdialenosť = najbližšia konštrukcia v strede obrazovky / pod kurzorom. Podľa nej sa riadi rýchlosť posunu aj zoomu:
+//     v celej streche rýchlo, pri spoji jemne. Zoom nikdy neprejde cez povrch (zastaví 2 cm pred ním).
+//  3. Plynulosť: pohyb sa nekreslí po každej udalosti myši, ale raz za snímok; každý snímok dobehne polovicu zvyšku (vyhladenie bez zotrvačnosti).
+//  4. Lúče len na viditeľné drevo / steny / plechy (bez kovania spojov), cez BVH strom (rýchle); v modelári len vnútri orezania.
+// Rozhranie ako OrbitControls (target, update(), enabled, addEventListener('change')) – modelár, pohľady a Home ho používajú rovnako.
 import * as THREE from 'three';
 import {computeBoundsTree, disposeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
+const ROT = 0.006;          // rad / px
+const ZOOM = 0.0011;        // log-krok zoomu na jednotku deltaY kolieska
+const SMOOTH = 0.5;         // časť zvyšku pohybu vykonaná za jeden snímok
+const LIM = Math.PI / 2 - 0.02;
+
 export function createNav({cam, dom, scene, renderer, isPen}) {
-  const ev = new THREE.EventDispatcher(), target = new THREE.Vector3(), rc = new THREE.Raycaster(), V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const ctl = {target, enabled: true, rotateSpeed: 1, update() { cam.lookAt(target); ev.dispatchEvent({type: 'change'}); }, addEventListener: (t, f) => ev.addEventListener(t, f), removeEventListener: (t, f) => ev.removeEventListener(t, f), dispatchEvent: e => ev.dispatchEvent(e), dispose() { off.forEach(f => f()); }};
-  const off = [], on = (el, t, f, o) => { el.addEventListener(t, f, o); off.push(() => el.removeEventListener(t, f, o)); };
-  const ROT = 0.0055;      // rad na pixel
+  const ev = new THREE.EventDispatcher(), target = new THREE.Vector3(), rc = new THREE.Raycaster(), v2 = new THREE.Vector2();
+  const ctl = {target, enabled: true, rotateSpeed: 1,
+    update() { cam.lookAt(target); ev.dispatchEvent({type: 'change'}); },
+    addEventListener: (t, f) => ev.addEventListener(t, f), removeEventListener: (t, f) => ev.removeEventListener(t, f), dispatchEvent: e => ev.dispatchEvent(e),
+    dragging: () => !!S, dispose() { offs.forEach(f => f()); cancelAnimationFrame(raf); }};
+  const offs = [], on = (el, t, f, o) => { el.addEventListener(t, f, o); offs.push(() => el.removeEventListener(t, f, o)); };
 
-  // ---------------------------------------------------------------- lúče
-  let TG = null, TGt = 0, MB = null, MBt = 0;
-  const targets = () => { const t = performance.now(); if (TG && t - TGt < 500) return TG; TG = [];
-    scene.traverseVisible(o => { if (!o.isMesh || !o.material || o.material.visible === false || (o.userData && o.userData.spid) || (o.material.transparent && o.material.opacity < 0.3)) return;
-      const g = o.geometry; if (!g.boundsTree && g.attributes.position && g.attributes.position.count > 300) { try { g.computeBoundsTree(); } catch (e) { /* bez stromu */ } } TG.push(o); }); TGt = t; return TG; };
-  const inside = p => !(renderer.clippingPlanes || []).some(pl => pl.distanceToPoint(p) < -1e-4);      // modelár: len vnútri orezania
-  const ndc = (x, y) => { const r = dom.getBoundingClientRect(); return [(x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1, r]; };
-  const hitN = (nx, ny) => { rc.setFromCamera(new THREE.Vector2(nx, ny), cam); return rc.intersectObjects(targets(), false).find(h => inside(h.point)) || null; };
-  const hitXY = (x, y) => { const [nx, ny] = ndc(x, y); return hitN(nx, ny); };
-  const modelBox = () => { const t = performance.now(); if (MB && t - MBt < 3000) return MB; MB = new THREE.Box3(); targets().forEach(o => MB.expandByObject(o)); MBt = t; return MB; };
-  // vzdialenosť k najbližšej konštrukcii v okolí pohľadu (sieť lúčov po obrazovke + lúč z kurzora)
-  let NC = {t: 0, d: Infinity};
-  const nearest = (x, y) => { const h = hitXY(x, y); let d = h ? h.distance : Infinity; const t = performance.now();
-    if (t - NC.t > 120) { let dg = Infinity; for (const a of [-0.8, -0.4, 0, 0.4, 0.8]) for (const b of [-0.7, 0, 0.7]) { const q = hitN(a, b); if (q && q.distance < dg) dg = q.distance; } NC = {t, d: dg}; }
-    d = Math.min(d, NC.d); if (!isFinite(d)) { const mb = modelBox(); d = mb.isEmpty() ? 3 : Math.max(0.5, mb.distanceToPoint(cam.position)); } return {d, h}; };
+  // ---------------------------------------------------------------- lúče na konštrukciu
+  let TG = [], TGt = -1e9;
+  const targets = () => { const t = performance.now(); if (t - TGt < 500) return TG; TGt = t; TG = [];
+    scene.traverseVisible(o => { if (!o.isMesh || !o.material || o.material.visible === false) return; if (o.userData && o.userData.spid) return; if (o.material.transparent && o.material.opacity < 0.3) return;
+      const g = o.geometry; if (g && !g.boundsTree && g.attributes.position && g.attributes.position.count > 300) { try { g.computeBoundsTree(); } catch (e) { /* bez stromu */ } } TG.push(o); });
+    return TG; };
+  const inClip = p => !(renderer.clippingPlanes || []).some(pl => pl.distanceToPoint(p) < -1e-4);
+  const toNdc = (x, y) => { const r = dom.getBoundingClientRect(); return [(x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1]; };
+  const castN = (nx, ny) => { v2.set(nx, ny); rc.setFromCamera(v2, cam); for (const i of rc.intersectObjects(targets(), false)) if (inClip(i.point)) return i; return null; };
+  const rayDir = (x, y) => { const [nx, ny] = toNdc(x, y); v2.set(nx, ny); rc.setFromCamera(v2, cam); return rc.ray.direction.clone(); };
 
-  // ---------------------------------------------------------------- stred otáčania
-  // STRED OTÁČANIA – jednoducho a predvídateľne (ako v CAD): bod na konštrukcii pod kurzorom. Keď lúč prekĺzne medzerou ďaleko (stena za strechou, zem),
-  // stred sa dá na lúč do vzdialenosti najbližšej konštrukcie → kamera nikdy „neodletí“ pri malom pohybe myši.
-  const pivotAt = (x, y) => { const {d, h} = nearest(x, y), [nx, ny] = ndc(x, y); rc.setFromCamera(new THREE.Vector2(nx, ny), cam);
-    if (h && h.distance <= Math.max(3 * d, d + 1)) return h.point.clone();
-    return cam.position.clone().add(rc.ray.direction.clone().multiplyScalar(Math.max(0.05, d))); };
+  // pracovná vzdialenosť: najbližšia konštrukcia v strede a okolí obrazovky (9 lúčov) a pod kurzorom; pamätá sa posledná platná hodnota
+  let work = 0;
+  const workDist = (x, y) => { let d = Infinity; const [nx, ny] = toNdc(x, y), hit = castN(nx, ny); if (hit) d = hit.distance;
+    for (const a of [-0.5, 0, 0.5]) for (const b of [-0.5, 0, 0.5]) { const h = castN(a, b); if (h && h.distance < d) d = h.distance; }
+    if (isFinite(d)) work = d; else if (!work) work = Math.max(1, cam.position.distanceTo(target));
+    return {d: work, hit}; };
 
-  // ---------------------------------------------------------------- pohyby
-  const rotate = (P, dx, dy) => { const up = cam.up.clone().normalize(); cam.updateMatrixWorld();
-    const offv = cam.position.clone().sub(target), pol = offv.angleTo(up), right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize();
-    const a = Math.max(0.03 - pol, Math.min(Math.PI - 0.03 - pol, -dy * ROT * ctl.rotateSpeed));      // ťah dole = viac zhora; nepreklopiť cez zvislicu
+  // ---------------------------------------------------------------- pohyby (kamera aj cieľ spolu, tuho)
+  const rotate = (P, dx, dy) => { const up = cam.up; cam.updateMatrixWorld();
+    const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize(), fw = target.clone().sub(cam.position).normalize();
+    const elev = Math.asin(Math.max(-1, Math.min(1, -fw.dot(up))));      // uhol pohľadu pod horizont (+ = zhora)
+    const a = Math.max(elev - LIM, Math.min(elev + LIM, -dy * ROT * ctl.rotateSpeed));      // ťah dole = viac zhora; nikdy cez zvislicu
     const q = new THREE.Quaternion().setFromAxisAngle(up, -dx * ROT * ctl.rotateSpeed).multiply(new THREE.Quaternion().setFromAxisAngle(right, a));
-    [cam.position, target].forEach(v => v.sub(P).applyQuaternion(q).add(P)); ctl.update(); };
-  const panBy = (dx, dy, depth) => { const r = dom.getBoundingClientRect(), k = 2 * depth * Math.tan(cam.fov * Math.PI / 360) / r.height; cam.updateMatrixWorld();
-    const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), mv = right.multiplyScalar(-dx * k).add(up.multiplyScalar(dy * k));
+    for (const v of [cam.position, target]) v.sub(P).applyQuaternion(q).add(P); ctl.update(); };
+  const pan = (dx, dy, depth) => { const h = dom.getBoundingClientRect().height || 1, k = 2 * depth * Math.tan(cam.fov * Math.PI / 360) / h; cam.updateMatrixWorld();
+    const mv = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(-dx * k).add(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(dy * k));
     cam.position.add(mv); target.add(mv); ctl.update(); };
-  const panDepth = (x, y) => { const {d, h} = nearest(x, y), fw = target.clone().sub(cam.position).normalize(); return Math.min(h ? Math.max(0.02, h.point.clone().sub(cam.position).dot(fw)) : Infinity, Math.max(0.05, d * 2)); };
-  const dolly = (x, y, f) => { const {d, h} = nearest(x, y), [nx, ny] = ndc(x, y); rc.setFromCamera(new THREE.Vector2(nx, ny), cam); const dir = rc.ray.direction.clone(), ref = Math.max(0.025, d * 1.4);
-    let step = f < 1 ? ref * (1 - f) : -ref * (f - 1); if (h && step > 0) step = Math.min(step, Math.max(0, h.distance - 0.03));
-    let mv = dir.multiplyScalar(step); const mb = modelBox();
-    if (!mb.isEmpty()) { const nb = mb.clone().expandByScalar(Math.max(8, mb.getSize(V(0, 0, 0)).length() * 0.6)), np = cam.position.clone().add(mv); if (!nb.containsPoint(np)) mv = nb.clampPoint(np, V(0, 0, 0)).sub(cam.position); }
-    cam.position.add(mv); target.add(mv);
-    if (cam.position.distanceTo(target) < 0.05) target.copy(cam.position.clone().add(rc.ray.direction.clone().multiplyScalar(Math.max(0.05, d))));      // cieľ vždy pred kamerou
-    cam.near = Math.max(0.002, Math.min(0.05, d / 40)); cam.updateProjectionMatrix(); ctl.update(); };
+  const zoom = (x, y, s) => {      // s > 0 = priblížiť (log-krok)
+    const {d, hit} = workDist(x, y), dir = rayDir(x, y); let step = d * (1 - Math.exp(-s));
+    if (hit && step > 0) step = Math.min(step, Math.max(0, hit.distance - 0.02));
+    const mv = dir.multiplyScalar(step); cam.position.add(mv); target.add(mv);
+    if (cam.position.distanceTo(target) < 0.05) target.copy(cam.position).add(cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(Math.max(0.1, d)));
+    work = Math.max(0.02, d - step); cam.near = Math.max(0.002, Math.min(0.05, work / 40)); cam.updateProjectionMatrix(); ctl.update(); };
 
-  // ---------------------------------------------------------------- vstupy
-  // jeden stav: 'rot' | 'pan' | 'pinch' | null; pohyb sa zbiera a aplikuje raz za snímok (plynulo, bez zahltenia)
-  // HLADKOSŤ (používateľ 30. 11.: „nie je to plynulé“): pohyb myši/kolieska sa nezapíše naraz, ale dobehne v niekoľkých snímkach (každý snímok polovica
-  // zvyšku) – bez trhania z hrubých krokov myši a kolieska, bez zotrvačnosti navyše; po pustení len dokončí, čo ostalo
-  let S = null, acc = [0, 0], raf = 0, cur = null, zAcc = 0, zAt = [0, 0]; const P2 = new Map();
-  const flush = () => { raf = 0; let more = false;
-    if (cur && (Math.abs(acc[0]) + Math.abs(acc[1]) > 0.05)) { const k = 0.5, dx = acc[0] * k, dy = acc[1] * k; acc[0] -= dx; acc[1] -= dy; if (cur.k === 'rot') rotate(cur.P, dx, dy); else panBy(dx, dy, cur.d); more = true; }
+  // ---------------------------------------------------------------- vstup → vyhladený pohyb raz za snímok
+  let S = null, cur = null, acc = [0, 0], zAcc = 0, zAt = [0, 0], raf = 0; const touches = new Map();
+  const frame = () => { raf = 0; let more = false;
+    if (cur && Math.abs(acc[0]) + Math.abs(acc[1]) > 0.05) { const dx = acc[0] * SMOOTH, dy = acc[1] * SMOOTH; acc[0] -= dx; acc[1] -= dy; if (cur.k === 'rot') rotate(cur.P, dx, dy); else pan(dx, dy, cur.d); more = true; }
     else { acc = [0, 0]; if (!S) cur = null; }
-    if (Math.abs(zAcc) > 0.002) { const z = zAcc * 0.35; zAcc -= z; dolly(zAt[0], zAt[1], Math.exp(z)); more = true; } else zAcc = 0;
-    if (more || S) raf = requestAnimationFrame(flush); };
-  const queue = () => { if (!raf) raf = requestAnimationFrame(flush); };
+    if (Math.abs(zAcc) > 0.001) { const z = zAcc * SMOOTH; zAcc -= z; zoom(zAt[0], zAt[1], z); more = true; } else zAcc = 0;
+    if (more) raf = requestAnimationFrame(frame); };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const pivotAt = (x, y) => { const {d, hit} = workDist(x, y); if (hit && hit.distance <= d * 3 + 0.5) return hit.point.clone(); return cam.position.clone().add(rayDir(x, y).multiplyScalar(d)); };
+  const panDepth = (x, y) => { const {d, hit} = workDist(x, y); return hit ? Math.min(hit.distance, d * 3 + 0.5) : d; };
+
   on(dom, 'contextmenu', e => e.preventDefault());
   on(dom, 'pointerdown', e => { if (!ctl.enabled || e.pointerType === 'pen' || isPen()) return;
-    if (e.pointerType === 'touch') { P2.set(e.pointerId, [e.clientX, e.clientY]); if (P2.size === 2) { const [a, b] = [...P2.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; S = {k: 'pinch', mx, my, dist: Math.hypot(a[0] - b[0], a[1] - b[1]), d: panDepth(mx, my)}; acc = [0, 0]; return; } if (P2.size > 2) return; }
-    const k = e.pointerType === 'touch' || e.button === 0 ? 'rot' : (e.button === 1 || e.button === 2) ? 'pan' : null; if (!k) return;
-    S = {k, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false}; if (k === 'rot') S.P = pivotAt(e.clientX, e.clientY); else S.d = panDepth(e.clientX, e.clientY); acc = [0, 0]; cur = S;
-    try { dom.setPointerCapture(e.pointerId); } catch (x) { /* nič */ } });
+    if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (touches.size === 2) { const [a, b] = [...touches.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; cur = null; acc = [0, 0]; S = {k: 'pinch', mx, my, dd: Math.hypot(a[0] - b[0], a[1] - b[1]), d: panDepth(mx, my)}; return; }
+      if (touches.size > 2) return; }
+    const k = e.pointerType === 'touch' || e.button === 0 ? 'rot' : e.button === 1 || e.button === 2 ? 'pan' : null; if (!k) return;
+    S = {k, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false}; if (k === 'rot') S.P = pivotAt(e.clientX, e.clientY); else S.d = panDepth(e.clientX, e.clientY);
+    cur = S; acc = [0, 0]; try { dom.setPointerCapture(e.pointerId); } catch (x) { /* nič */ } });
   on(dom, 'pointermove', e => { if (!S) return;
-    if (S.k === 'pinch') { if (!P2.has(e.pointerId)) return; P2.set(e.pointerId, [e.clientX, e.clientY]); if (P2.size < 2) return; const [a, b] = [...P2.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      panBy(mx - S.mx, my - S.my, S.d); if (S.dist > 10 && dd > 10) { dolly(mx, my, S.dist / dd); S.d = Math.max(0.02, S.d * S.dist / dd); } S.mx = mx; S.my = my; S.dist = dd; return; }
-    if (e.pointerId !== S.id) return; if (e.pointerType === 'touch') P2.set(e.pointerId, [e.clientX, e.clientY]);
-    if (!S.moved && Math.hypot(e.clientX - S.x0, e.clientY - S.y0) < 3) return; S.moved = true;
-    acc[0] += e.clientX - S.x; acc[1] += e.clientY - S.y; S.x = e.clientX; S.y = e.clientY; queue(); });
-  const end = e => { if (e.pointerType === 'touch') { P2.delete(e.pointerId); if (S && S.k === 'pinch') { S = null; return; } } if (S && e.pointerId === S.id) { S = null; queue(); try { dom.releasePointerCapture(e.pointerId); } catch (x) { /* nič */ } } };
-  on(dom, 'pointerup', end); on(dom, 'pointercancel', end); on(dom, 'lostpointercapture', e => { if (S && S.id === e.pointerId) S = null; });
-  on(dom, 'wheel', e => { e.preventDefault(); if (!ctl.enabled) return; const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY; zAcc += Math.max(-0.5, Math.min(0.5, dy * 0.0012)); zAt = [e.clientX, e.clientY]; queue(); }, {passive: false});
-  setTimeout(() => { try { targets(); modelBox(); } catch (e) { /* nič */ } }, 1500);      // BVH stromy vopred, nech prvý klik nečaká
+    if (S.k === 'pinch') { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size < 2) return;
+      const [a, b] = [...touches.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      pan(mx - S.mx, my - S.my, S.d); if (S.dd > 10 && dd > 10) { zoom(mx, my, Math.log(dd / S.dd)); S.d = Math.max(0.02, S.d * S.dd / dd); } S.mx = mx; S.my = my; S.dd = dd; return; }
+    if (e.pointerId !== S.id) return; if (e.pointerType === 'touch') touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (!S.moved) { if (Math.hypot(e.clientX - S.x0, e.clientY - S.y0) < 3) return; S.moved = true; S.x = S.x0; S.y = S.y0; }
+    acc[0] += e.clientX - S.x; acc[1] += e.clientY - S.y; S.x = e.clientX; S.y = e.clientY; kick(); });
+  const up = e => { if (e.pointerType === 'touch') { touches.delete(e.pointerId); if (S && S.k === 'pinch') { S = null; return; } }
+    if (S && e.pointerId === S.id) { S = null; kick(); try { dom.releasePointerCapture(e.pointerId); } catch (x) { /* nič */ } } };
+  on(dom, 'pointerup', up); on(dom, 'pointercancel', up);
+  on(dom, 'wheel', e => { e.preventDefault(); if (!ctl.enabled) return; const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+    zAcc += Math.max(-0.6, Math.min(0.6, -dy * ZOOM)); zAt = [e.clientX, e.clientY]; kick(); }, {passive: false});
+  setTimeout(() => { try { targets(); } catch (e) { /* nič */ } }, 1500);      // BVH stromy vopred
   return ctl;
 }

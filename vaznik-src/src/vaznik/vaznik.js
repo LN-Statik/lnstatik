@@ -315,7 +315,8 @@ function view3d(box) {
   // pero = nástroj: hover pera ukazuje náhľad (iPad Pro), pero na displeji mieri (kamera sa nehýbe), zdvihnutie = klik na tom mieste
   const cv = renderer.domElement, VT = window.__vzkTouch || (window.__vzkTouch = {shift: false});
   const sh = ev => !VT.shift || ev.shiftKey ? ev : new PointerEvent(ev.type, {clientX: ev.clientX, clientY: ev.clientY, pointerType: ev.pointerType, pointerId: ev.pointerId, button: ev.button, buttons: ev.buttons, shiftKey: true, altKey: ev.altKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey});
-  cv.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; spL.move(sh(ev)); }); cv.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse' || (ev.pointerType === 'pen' && !ev.buttons)) spL.leave(); });
+  let hovE = null, hovR = 0; cv.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; if (ev.pointerType === 'mouse' && ev.buttons && !(SPS.P || SPS.T)) { hovE = null; return; }      /* pri ťahaní kamery žiadne hľadanie pod kurzorom (bolo to drahé a trhalo) */
+    hovE = sh(ev); if (!hovR) hovR = requestAnimationFrame(() => { hovR = 0; if (hovE) spL.move(hovE); hovE = null; }); });      // najviac raz za snímok cv.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse' || (ev.pointerType === 'pen' && !ev.buttons)) spL.leave(); });
   const kd = ev => { if (!box.isConnected) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return; if (ev.key === 'Home') { home(); ev.preventDefault(); return; } if (spL.key(ev)) ev.preventDefault(); }; window.addEventListener('keydown', kd);
   let d0 = null, pen = null, nT = 0, multi = false, lastTap = null;
   box.addEventListener('pointerdown', ev => { if (ev.target !== cv) return; if (ev.pointerType === 'pen') { pen = ev.pointerId; navPen = true; } }, true);      // pero nikdy neotáča kamerou
