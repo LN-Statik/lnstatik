@@ -13,6 +13,11 @@ export const ROD_KINDS = new Set(['tht', 'skr', 'klin', 'kotva', 'tyc', 'hmoz'])
 
 // závit – mriežka (uhol × dĺžka), polomer podľa fázy skrutkovice (zub + jadro), na konci zúženie do hrotu (LNS Model d481); mm, os +z od 0 po L; cache
 const THRC = new Map();
+// šesťhranná matica DIN 934: SW ≈ 1,5·d (M12 → 19), zrazené hrany, otvor so závitom
+export function hexNut(d, m, z0) { const SW = {6: 10, 8: 13, 10: 17, 12: 19, 16: 24, 20: 30}[d] || 1.55 * d, Rc = SW / Math.sqrt(3), b = Math.min(0.9, m * 0.1), sh = new THREE.Shape();
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3, x = Math.cos(a) * (Rc - b), y = Math.sin(a) * (Rc - b); i ? sh.lineTo(x, y) : sh.moveTo(x, y); } sh.closePath();
+  const hp = new THREE.Path(); hp.absarc(0, 0, d * 0.43, 0, Math.PI * 2, true); sh.holes.push(hp);
+  const g = new THREE.ExtrudeGeometry(sh, {depth: m - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 16}); g.translate(0, 0, z0 + b); return g; }
 export function thrGeo(L, ro, ri, pitch, tip) {
   const key = [L, ro, ri, pitch, tip].map(v => Math.round(v * 100)).join(','); if (THRC.has(key)) return THRC.get(key);
   const nt = 16, nz = Math.max(8, Math.min(900, Math.ceil(L / pitch * 7))), pos = [], idx = [];
@@ -50,8 +55,8 @@ export function pieceShape(pr, o = {}, L = null) {
     const hw = accs.filter(x => x.p.k === 'pod' || x.p.k === 'mat' || x.p.k === 'plat'), pw = p => Math.max(1.6, (p.d || d) * 0.22), nh = p => (p.d || d) * 0.84;
     const stack = (L2, z0, sg) => { let zz = z0; L2.forEach(({a, p}) => { for (let i = 0; i < Math.max(1, Math.min(4, a.n || 1)); i++) {
       if (p.k === 'plat') { const w = p.w || 100, h = p.h || w, t = p.t || 8; out.push({g: bx(-w / 2, w / 2, -h / 2, h / 2, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t)), m: 'steel'}); zz += sg * t; }
-      else if (p.k === 'pod') { const t = pw(p); out.push({g: cyl((p.w || d * 3) / 2, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t), 22), m: 'zinc'}); zz += sg * t; }
-      else if (p.k === 'mat') { const t = nh(p); out.push({g: cyl((p.d || d) * 0.92, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t), 6), m: 'steel'}); zz += sg * t; } } }); return zz; };
+      else if (p.k === 'pod') { const t = p.t || pw(p); out.push({g: cyl((p.w || d * 3) / 2, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t), 22), m: 'zinc'}); zz += sg * t; }
+      else if (p.k === 'mat') { const t = nh(p); out.push({g: hi ? hexNut(p.d || d, t, Math.min(zz, zz + sg * t)) : cyl((p.d || d) * 0.92, Math.min(zz, zz + sg * t), Math.max(zz, zz + sg * t), 6), m: 'zinc'}); zz += sg * t; } } }); return zz; };
     if (k === 'tht') {      // skrutka s talierovou hlavou: hlava na líci, hladký driek, čiastočný závit, hrot
       const tl = Math.min(l * 0.6, Math.max(50, l * 0.45)), z = stack(hw, 0, -1);
       out.push({g: cyl(d * 1.25, z - 2.2, z, 24), m: 'yz'}, {g: cone(d * 1.25, d * 0.62, z, z + d * 0.45, 24), m: 'yz'});
@@ -68,6 +73,24 @@ export function pieceShape(pr, o = {}, L = null) {
       stack(tl.concat(nut.length ? nut : []), th, 1); }
     else if (k === 'hmoz') {      // rozperná kotva (mosadz) / rámová hmoždinka
       out.push({g: cyl(r * 1.35, 0, l, 14), m: 'brass'}); if (hi) for (let q = 1; q < 5; q++) out.push({g: cyl(r * 1.45, l * q / 5 - 1, l * q / 5 + 1, 14), m: 'brass'}); }
+    else if (k === 'kotva' && pr.pbk && !accs.some(x => x.p.k === 'chem')) {      // rozperná kotva DOMAX PBK (ETA 21/0811): rozperný kužeľ + oceľová klipová objímka, driek, závit Lg od vrchu, matica DIN 934 (súčasť kotvy)
+      const T = {6: [35, 1.0], 8: [48, 1.25], 10: [65, 1.5], 12: [77, 1.75], 16: [95, 2.0]}[d] || [6.4 * d, 0.15 * d], hnom = T[0], pitch = T[1], Lg = Math.min(l - (hnom - 10), 100);
+      const z0 = stack(hw.filter(x => x.p.k !== 'mat'), 0, -1), nutT = 0.8 * d; out.push({g: hi ? hexNut(d, nutT, z0 - nutT) : cyl(d * 0.92, z0 - nutT, z0, 6), m: 'zinc'});
+      const top = z0 - nutT - Math.max(2, 0.25 * d), tip = top + l, rc = d * 0.36;      // presah závitu nad maticou; rc = krčok pod objímkou
+      thr(top, top + Lg, r, r * 0.84, pitch, 0);
+      if (hi) out.push({g: cone(r * 0.8, r * 0.98, top - 0.01, top + 0.8, 16), m: 'steel'});      // zrazená hrana vrchu
+      out.push({g: cyl(r * 0.97, top + Lg, tip - 2.6 * d, hi ? 18 : 10), m: 'steel'});      // hladký driek
+      out.push({g: cone(r * 0.97, rc, tip - 2.6 * d, tip - 2.45 * d, 18), m: 'steel'}, {g: cyl(rc, tip - 2.45 * d, tip - 1.2 * d, 14), m: 'steel'});      // osadenie + krčok
+      out.push({g: cone(rc, r, tip - 1.2 * d, tip - 0.1 * d, 20), m: 'steel'}, {g: cone(r, r * 0.86, tip - 0.1 * d, tip, 20), m: 'steel'});      // rozperný kužeľ + zrazený hrot
+      if (hi) {      // objímka: plech hr. ~0,9 mm, 3 prsty oddelené drážkami, hore celistvý krúžok, na prstoch zúbky
+        const ro = r * 1.02, ri = ro - Math.max(0.6, d * 0.075), zs0 = tip - 2.35 * d, zs1 = tip - 0.95 * d, zr = zs0 + 0.3 * d;
+        const sect = (a0, a1, za, zb, R1 = ro, R0 = ri) => { const sh = new THREE.Shape(); sh.absarc(0, 0, R1, a0, a1, false); sh.absarc(0, 0, R0, a1, a0, true); const g = new THREE.ExtrudeGeometry(sh, {depth: zb - za, bevelEnabled: false, curveSegments: 14}); g.translate(0, 0, za); return g; };
+        out.push({g: sect(0, Math.PI * 2 - 0.001, zs0, zr), m: 'zinc'});
+        const gap = Math.max(1.0, d * 0.12) / ro; for (let i = 0; i < 3; i++) { const a0 = i * 2 * Math.PI / 3 + gap / 2, a1 = (i + 1) * 2 * Math.PI / 3 - gap / 2;
+          out.push({g: sect(a0, a1, zr, zs1), m: 'zinc'});
+          for (let q = 0; q < 3; q++) { const zq = zr + (zs1 - zr) * (0.25 + 0.27 * q); out.push({g: sect(a0 + 0.12, a1 - 0.12, zq, zq + 0.6, ro + 0.35, ri + 0.2), m: 'zinc'}); }
+          const am = (a0 + a1) / 2, win = new THREE.BoxGeometry(d * 0.32, 0.5, d * 0.22); win.translate(0, ro + 0.05, 0); win.rotateZ(am - Math.PI / 2); win.translate(0, 0, zr + (zs1 - zr) * 0.45); out.push({g: win, m: 'dark'}); } }
+    }
     else {      // kotva / závitová tyč: celý závit, na líci podložka a matica, kúsok tyče nad nimi
       const ll = k === 'tyc' ? Math.min(l, o.len || 400) : l, chem = /chem/i.test(pr.sk || '') || accs.some(x => x.p.k === 'chem');
       const z = stack(hw.length ? hw : [{a: {n: 1}, p: {k: 'pod', d, w: d * 3}}, {a: {n: 1}, p: {k: 'mat', d}}], 0, -1); thr(z - d * 0.6, ll, r, r * 0.84, Math.max(1.25, r * 0.3), 0);
@@ -109,7 +132,7 @@ export function pieceShape(pr, o = {}, L = null) {
       out.push({g, m: 'zinc'}); }
     if (hi && typeof document !== 'undefined') {      // vylisovaný štítok a typ (len 3D, do výkresov nie): pás medzi otvormi y 42–50 mm
       const gA = new THREE.PlaneGeometry(30, 8); gA.rotateY(Math.PI); gA.translate(0, 46, -t - 0.06); out.push({g: gA, m: 'markA'});
-      const gB = new THREE.PlaneGeometry(30, 8); gB.rotateX(-Math.PI / 2); gB.translate(0, t + 0.06, -46); out.push({g: gB, m: 'markB'}); }
+      const gB = new THREE.PlaneGeometry(30, 8); gB.rotateZ(Math.PI); gB.rotateX(-Math.PI / 2); gB.translate(0, t + 0.06, -46); out.push({g: gB, m: 'markB'}); }
     const kl = o.kl != null ? o.kl : 8, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 50};
     if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null), N = uhNails(pr, kl, np.d || 4);
       N.A.forEach(([x, y]) => nail().forEach(q => { q.g.translate(x, y, 0); q.g.translate(0, 0, -t); out.push(q); }));

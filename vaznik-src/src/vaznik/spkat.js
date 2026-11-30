@@ -32,8 +32,8 @@ const SEED_PR = [
   ...[[6, 80], [6, 100], [6, 120], [6, 180], [8, 80], [8, 100], [8, 120], [8, 140], [8, 160], [8, 180], [8, 200], [8, 240], [8, 260], [8, 280], [8, 300], [8, 320], [8, 360], [8, 400]].map(([d, l]) => tht(d, l)),
   P('VGZ7-180', 'VGZ Ø7,0-180', 'VGZ Ø7,0-180', 'sp', 'tht', {d: 7, l: 180}),
   P('KOTVA10-180', 'Kotva M10-180', 'Alapcsavar M10-180', 'sp', 'kotva', {d: 10, l: 180}),
-  P('KOTVA12-180', 'Rozperná kotva M12-180', 'Alapcsavar M12-180', 'sp', 'kotva', {d: 12, l: 180}),
-  P('POD440-12', 'Podložka DIN 440 M12 (veľkoplošná, pre drevo)', 'Alátét DIN 440 M12 (fához)', 'dop', 'pod', {d: 12, w: 58, t: 6}),
+  P('KOTVA12-180', 'Rozperná kotva PBK M12×180 (DOMAX)', 'Feszítőhorgony PBK M12×180 (DOMAX)', 'sp', 'kotva', {d: 12, l: 180, pbk: 1}),
+  P('POD440-12', 'Podložka DIN 440 M12 (veľkoplošná, pre drevo)', 'Alátét DIN 440 M12 (fához)', 'dop', 'pod', {d: 12, w: 44, t: 4}),      // DIN 440 R M12: d1 13,5 / d2 44 / s 4
   P('KOTVA12-180CH', 'Kotva M12-180 chemická', 'Alapcsavar M12-180 kémiai', 'sp', 'kotva', {d: 12, l: 180}),
   P('KOTVA12-280', 'Kotva M12-280', 'Alapcsavar M12-280', 'sp', 'kotva', {d: 12, l: 280}),
   P('KOTVA10-120', 'Kotva M10-120', 'Alapcsavar M10-120', 'sp', 'kotva', {d: 10, l: 120}),
