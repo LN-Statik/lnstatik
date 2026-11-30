@@ -846,3 +846,30 @@ html.touch canvas{touch-action:none}
 #pg .pl-seg button:hover{color:var(--ink)}#pg .pl-seg button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
 .m-plan .vzk-view{position:relative}
 .pl-side small{color:#A3A9B1}.pl-side h4{color:#D5D8DC}.pl-side h4 span,.pl-side p{color:#9AA0A8}.pl-side .pr b,.pl-side .pb b{color:#F1F2F4}.pl-side em{color:#C9CDD3}
+
+/* knižnica prostriedkov: zdroj + vektorové piktogramy (30. 11.) */
+.prsrc{display:flex;gap:2px;background:var(--seg);border-radius:9px;padding:2px;margin:6px 0 8px}
+#pg .prsrc button{flex:1;border:0;background:none;color:var(--ink2);border-radius:7px;padding:5px 6px;font-size:12px;min-height:0;display:flex;justify-content:center;gap:5px;align-items:baseline}
+#pg .prsrc button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}.prsrc small{font-size:10.5px;color:var(--muted);font-weight:400}
+.gn.gh2 small{margin-left:6px;font-weight:400;color:var(--muted);font-size:10.5px}
+svg.pth.vec{flex:none;width:96px;height:40px}
+.fltw{display:flex;gap:4px;align-items:center}.fltw .flt{flex:1;min-width:0}
+#pg .fltw [data-ousd]{flex:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:none;color:var(--ink2);border-radius:8px;padding:5px 8px;font-size:12px;min-height:0}
+#pg .fltw [data-ousd].on{border-color:var(--acc);color:var(--acc);background:var(--accl)}
+#pg .sp-lib svg.pth.vec{width:96px!important;height:40px!important;max-width:none;background:none;border:0}
+/* report A4 (30. 11.) */
+.rp-ov{position:absolute;inset:0;z-index:13;background:rgba(6,7,9,.55);backdrop-filter:blur(2px);display:flex;justify-content:center;overflow:auto;padding:14px 0 24px}
+.rp-in{display:flex;flex-direction:column;gap:8px;width:min(900px,calc(100% - 32px))}
+.rp-tb{display:flex;gap:2px;align-items:center;position:sticky;top:0;z-index:3;background:var(--glass);backdrop-filter:blur(10px);border-radius:11px;padding:3px;box-shadow:var(--sh2)}
+#pg .rp-tb button{border:0;background:none;color:var(--ink2);border-radius:8px;padding:6px 14px;font-size:12.5px;min-height:0;position:relative}#pg .rp-tb button.on{background:var(--raise);color:var(--ink);font-weight:600}
+.rp-tb .fill{flex:1}.rp-tb .dot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--bad)}
+.rp-chips{display:flex;flex-wrap:wrap;gap:2px;background:var(--glass);backdrop-filter:blur(10px);border-radius:11px;padding:4px;box-shadow:var(--sh2)}
+#pg .rp-chips button{border:0;background:none;color:var(--ink2);border-radius:7px;padding:4px 8px;font-size:12px;min-height:0}#pg .rp-chips button.on{background:var(--raise);color:var(--ink);font-weight:600}#pg .rp-chips button.bad{color:var(--bad)}.rp-chips small{font-size:10px;color:var(--muted);margin-left:2px}
+.rp-a4{background:var(--surface);border-radius:6px;box-shadow:0 20px 60px -20px rgba(0,0,0,.7);min-height:min(1270px,calc(100vh - 140px));position:relative;overflow:hidden}
+.rp-a4 .vzk-view{position:relative;width:100%;min-height:inherit;height:auto}
+.rp-a4.rp-truss .vzk-view{height:1100px}
+/* oko + Vrstvy = jedno tlačidlo (30. 11.) */
+.ws-lyw{gap:0!important}
+#pg .ws-lyw>[data-layall]{border-top-right-radius:0!important;border-bottom-right-radius:0!important;border-right:0!important;padding-right:8px}
+#pg .ws-lyw>[data-lay]{border-top-left-radius:0!important;border-bottom-left-radius:0!important;position:relative;padding-left:9px}
+#pg .ws-lyw>[data-lay]::before{content:'';position:absolute;left:0;top:7px;bottom:7px;width:1px;background:var(--line)}

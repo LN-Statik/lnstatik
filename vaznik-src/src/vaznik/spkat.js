@@ -218,3 +218,8 @@ export const isSeedType = id => SEED_TY.some(t => t.id === id);
 export const PR_KINDS = [['tht', 'THT skrutka'], ['klin', 'klinec / konvex'], ['skr', 'metrická skrutka'], ['kotva', 'kotva'], ['tyc', 'závitová tyč'], ['hmoz', 'hmoždinka / rozperná kotva'], ['chem', 'chemické lepidlo'],
   ['mat', 'matica'], ['pod', 'podložka'], ['plat', 'oceľová platňa'], ['uhol', 'uhoľník'], ['spojka', 'krokvová spojka'], ['pas', 'pás'], ['strm', 'strmeň / záves'], ['patka', 'pätka stĺpa'], ['ine', 'iné']];
 export const PR_GROUPS = [['sp', 'Spojovací materiál'], ['kov', 'Kovanie'], ['dop', 'Doplnky']];
+
+// ------------------------------------------------------------------ používanie prostriedkov naprieč zákazkami (knižnica: Ostatné → Používané / Nepoužité)
+export const useOf = id => ((((office() || {}).spj || {}).use || {})[id] || []).length;
+export function noteUse(ids, zk) { const O = office(); if (!O || !zk) return; const sp = O.spj || (O.spj = {pr: {}, ty: {}}), U = sp.use || (sp.use = {}); let ch = false;
+  ids.forEach(id => { const a = U[id] || (U[id] = []); if (!a.includes(zk)) { a.push(zk); if (a.length > 60) a.shift(); ch = true; } }); if (ch) officeSave(); }

@@ -129,6 +129,7 @@ function statClose() { if (STUI) { STUI.dispose(); STUI = null; } }
 function setMode(m) {
   const R = VZ.R; if (!R) return;
   if (m === 'strecha') m = 'spoje';
+  if (REP.some(x => x[0] === m)) { repOpen(m); return; }      /* report = A4 list nad modelom (používateľ 30. 11.) */
   if (MAIN.includes(m)) VZ.lastMain = m; else VZ.lastRep = m;
   if (m === 'stat') { const was3 = VZ.view === '3d'; VZ.view = '3d'; VZ.stat = true; SPS.on = false; SPS.P = SPS.T = null; SPS.sel = null; SPS.msel = []; SPS.node = null; SPS.elSel = null; if (SPS.mod && V3) V3.closeMod && V3.closeMod(); if (SPS.nosym0 == null) { SPS.nosym0 = !!SPS.nosym; SPS.nosym = true; }
     if (was3 && V3) { syncMode(); V3.spL.rebuild(); V3.palDraw(); statOpen(); return; } draw(); return; }
@@ -202,9 +203,10 @@ function draw() {
   if (!R) { disposeV3(); return; }
   HOST.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => select(tr.dataset.mk === VZ.sel ? null : tr.dataset.mk, true));
   HOST.querySelectorAll('[data-vk]').forEach(b => b.onclick = () => select(b.dataset.vk, false));
+  if (VZ.rep) repOpen(VZ.rep);
   { const dx = HOST.querySelector('[data-dfx]'); if (dx) dx.onclick = () => { VZ.diff = null; dx.parentNode.remove(); }; }
   HOST.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
-  const rb = HOST.querySelector('#ws-rep'); if (rb) rb.onclick = () => { if (modeOf() === 'stat' && STUI && STUI.open) { STUI.open(); return; } setMode(REP.some(x => x[0] === modeOf()) ? (VZ.lastMain || 'spoje') : (VZ.lastRep || 'out')); };
+  const rb = HOST.querySelector('#ws-rep'); if (rb) rb.onclick = () => { if (VZ.rep) { repClose(); return; } if (modeOf() === 'stat' && STUI && STUI.open) { STUI.open(); return; } repOpen(VZ.lastRep || 'out'); };
   if (VZ.view === 'truss' && !VZ.sel) { VZ.sel = R.types[0].mark; VZ.autoSel = true; }      // výber len pre zobrazenie Väzník – v 3D sa nezvýrazní (používateľ: „tento väzník nebol modrý“)
   drawView();
 }
@@ -635,6 +637,19 @@ function trussView(box) {
 }
 
 // ------------------------------------------------------------------ KONTROLA proti výrobným podkladom
+// ------------------------------------------------------------------ REPORT: A4 list s kartami nad modelom (Väzník · Výpis · Výstupy · Kontrola)
+function repClose() { VZ.rep = null; const ov = HOST && HOST.querySelector('.rp-ov'); if (ov) ov.remove(); offDispose(); const b = HOST && HOST.querySelector('#ws-rep'); if (b) b.classList.remove('on'); }
+function repOpen(k) { const R = VZ.R, main = HOST && HOST.querySelector('.ws-main'); if (!R || !main) return; VZ.rep = k; VZ.lastRep = k; if (k !== 'out') offDispose();
+  let ov = main.querySelector('.rp-ov'); if (!ov) { ov = document.createElement('div'); ov.className = 'rp-ov'; main.appendChild(ov); ['pointerdown', 'wheel', 'keydown'].forEach(t => ov.addEventListener(t, ev => ev.stopPropagation(), {passive: true})); ov.addEventListener('click', ev => { if (ev.target === ov) repClose(); }); }
+  if (k === 'truss' && !VZ.sel) VZ.sel = R.types[0].mark;
+  const C = R.chk, chips = k === 'truss' ? `<div class="rp-chips">${R.types.map(t => `<button data-rvk="${esc(t.mark)}" class="${VZ.sel === t.mark ? 'on' : ''}${C[t.mark].ok ? '' : ' bad'}">${esc(t.mark)}${t.count > 1 ? `<small>×${t.count}</small>` : ''}</button>`).join('')}</div>` : '';
+  ov.innerHTML = `<div class="rp-in"><div class="rp-tb">${REP.map(([a, n]) => `<button data-rpk="${a}" class="${k === a ? 'on' : ''}">${n}${a === 'chk' && R.types.some(t => !C[t.mark].ok) ? '<i class="dot"></i>' : ''}</button>`).join('')}<span class="fill"></span><button data-rpx title="zavrieť (Esc)">✕</button></div>${chips}<div class="rp-a4 rp-${k}"><div class="vzk-view" id="rp-box"></div></div></div>`;
+  ov.querySelectorAll('[data-rpk]').forEach(b => b.onclick = () => repOpen(b.dataset.rpk)); ov.querySelector('[data-rpx]').onclick = repClose;
+  ov.querySelectorAll('[data-rvk]').forEach(b => b.onclick = () => { VZ.sel = b.dataset.rvk; VZ.autoSel = false; repOpen('truss'); });
+  const box = ov.querySelector('#rp-box'), rb = HOST.querySelector('#ws-rep'); if (rb) rb.classList.add('on');
+  if (k === 'truss') trussView(box); else if (k === 'sp') spVypisView(box, R, () => { repClose(); setMode('spoje'); });
+  else if (k === 'out') vystupyView(box, {R, zk: VZ.zk, meta: R.meta, plan: planBuild, cut: () => bracePlan(R), rezImg, rezSvg, types: R.types}); else chkView(box); }
+window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && VZ.rep) { repClose(); } });
 function chkView(box) {
   const R = VZ.R, C = R.chk, U = VZ.used || {};
   const rows = R.types.map(T => { const c = C[T.mark], nc = c.cut.length, ok = c.cut.filter(x => x.ok).length, cn = c.count;
@@ -646,7 +661,7 @@ function chkView(box) {
   box.innerHTML = `<div class="vzk-chk">${R.useMx ? '<p><b>Väzníky sú podľa výroby (MXF)</b> – tvary, dosky a počty presne ako sa vyrobia. Steny, pomúrnice a zavetrenie sú z .pmr. Kde sa uložený projekt .pmr líši od výroby (neskoršie úpravy pred výrobou), je to uvedené sivo.</p>' : ''}<p>Strecha z <b>${esc(U.pmr ? U.pmr.rel : '')}</b> porovnaná s výrobnými podkladmi: ${U.mxf ? '<b>MXF</b> (každý kus v priestore – všetky vrcholy prútov aj úkosy)' : 'MXF nie je'}, ${U.vv ? '<b>výrobný výkres</b> (pořezové schéma – dĺžky, uhly, prierezy, počty; výkaz – styčníkové dosky)' : 'výrobný výkres nie je'}, ${U.tl ? '<b>TrussList</b> (počty)' : 'TrussList nie je'}.</p>
     <table class="vzk-tab"><thead><tr><th>Väzník</th><th class="r">ks pôdorys</th><th class="r">ks výkres</th><th class="r">ks TrussList</th><th class="r">MXF 3D max</th><th class="r">prúty sedia</th><th class="r">dosky</th><th class="r">uhly</th><th>✓</th><th>rozdiely</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="vzk-note">Tolerancia: dĺžky ±1 mm (výkres zaokrúhľuje na mm), uhly ±0,25°, MXF 1,5 mm.</p></div>`;
-  box.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => { VZ.sel = tr.dataset.mk; VZ.view = 'truss'; draw(); });
+  box.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => { VZ.sel = tr.dataset.mk; VZ.autoSel = false; repOpen('truss'); });
 }
 
 // pre testy
