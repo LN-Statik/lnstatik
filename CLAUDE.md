@@ -27,6 +27,9 @@ Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRA
 ## Audit a opravy
 - `node tools/audit.mjs` – hľadá zdvojenia, mŕtvy/zastaraný kód, ladiace zvyšky, CSS viackrát. Nálezy a stav v `AUDIT.md`. Nič nemazať naslepo – overiť použitie (aj v HTML reťazcoch a dynamických volaniach).
 
+## Veľkosť a disk
+- `node tools/size.mjs` – rozpočet veľkostí (balík, súbory, repo). Zásady a nálezy vo `VELKOST.md`: nič neukladať dvakrát, história vždy s limitom, OneDrive = disk používateľa.
+
 ## Mapa projektu (aby sa nemuselo hľadať)
 - Tectum (hlavná app): `index.html`, `src/*.js` (klasické skripty; `src/sklad.js` = otvorenie Väzníka, výber zákazky, appMode; `src/server.js` = prihlásenie, BOOT loader, aktualizácie; `S.items`, `save(id,data)`, `tsettings` vo workspace 'tectum').
 - Väzník: zdroj `vaznik-src/src/` (hlavné `vaznik/`), build `cd vaznik-src && npm run build` → výstup `vaznik/` (commituje sa).
