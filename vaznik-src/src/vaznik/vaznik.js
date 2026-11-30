@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {computeBoundsTree, disposeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;      // rýchle lúče (stred otáčania, zoom, posun) – predtým pol sekundy na klik
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {readPamir, compactPamir} from '../apps/vazniky/pamir.js';
 import {toWorld, planOf} from '../apps/vazniky/geom3d.js';
@@ -199,6 +201,17 @@ function plasterMat() {
 }
 const TOUCHUI = typeof window !== 'undefined' && ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 1);
 if (TOUCHUI && typeof document !== 'undefined') document.documentElement.classList.add('touch');
+// styčníkové plechy (používateľ 30. 11.: „reálnejší tvar, bacha na hrúbku“): pozinkovaný plech 1,2 mm s radmi vylisovaných zubov – prelisy (tmavá štrbina + svetlá hrana zuba);
+// UV platne sú v metroch → 1 dlaždica textúry = 40 × 40 mm
+let GANG = null;
+function gangMat() {
+  if (!GANG) { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.fillStyle = '#C3CBD2'; x.fillRect(0, 0, N, N);
+    const cw = N / 4, rh = N / 2; for (let r = 0; r < 2; r++) for (let q = 0; q < 4; q++) { const cx = q * cw + cw / 2 + (r % 2 ? cw / 2 : 0), cy = r * rh + rh / 2; [cx, cx - N].forEach(X => { if (X < -cw) return;
+        x.fillStyle = '#5E666D'; x.fillRect(X - 3, cy - rh * 0.34, 6, rh * 0.68); x.fillStyle = '#EEF2F5'; x.fillRect(X + 3, cy - rh * 0.34, 3, rh * 0.68); x.fillStyle = '#8E979E'; x.fillRect(X - 6, cy - rh * 0.34, 3, rh * 0.68); }); }
+    const im = x.getImageData(0, 0, N, N); for (let i = 0; i < N * N; i++) { const n = (Math.random() - 0.5) * 8; im.data[i * 4] += n; im.data[i * 4 + 1] += n; im.data[i * 4 + 2] += n; } x.putImageData(im, 0, 0);
+    GANG = new THREE.CanvasTexture(c); GANG.wrapS = GANG.wrapT = THREE.RepeatWrapping; GANG.repeat.set(25, 25); GANG.anisotropy = 8; GANG.colorSpace = THREE.SRGBColorSpace; }
+  return new THREE.MeshStandardMaterial({color: 0xFFFFFF, map: GANG, roughness: 0.45, metalness: 0.5, envMapIntensity: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
+}
 function disposeV3() { if (V3) { V3.dispose(); V3 = null; } }
 function view3d(box) {
   if (V3 && V3.box === box) { V3.sel(VZ.sel); return; }
@@ -224,7 +237,7 @@ function view3d(box) {
     const mat = mats[mk] = new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1});
     const me = new THREE.Mesh(g, mat); me.userData.mk = mk; G.add(me); meshes.push(me);
     const E = perE[mk]; if (E && E.length) { const eg = mergeGeometries(E, false); E.forEach(q => q.dispose()); if (eg) { const ls = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color: 0x4A3A24, transparent: true, opacity: 0.45})); ls.userData.mkE = mk; G.add(ls); } }
-    const P = perP[mk]; if (P && P.length) { const pg = mergeGeometries(P, false); P.forEach(q => q.dispose()); if (pg) { const pme = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({color: 0xB8C1C8, roughness: 0.6, metalness: 0.25})); pme.userData.plt = 1; G.add(pme); } } });
+    const P = perP[mk]; if (P && P.length) { const pg = mergeGeometries(P, false); P.forEach(q => q.dispose()); if (pg) { const pme = new THREE.Mesh(pg, gangMat()); pme.userData.plt = 1; G.add(pme); } } });
   if (scG.length) { const g = mergeGeometries(scG, false); scG.forEach(q => q.dispose()); G.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: 0xFF8A00, emissive: 0x6A3000, transparent: true, opacity: 0.55, depthWrite: false}))); }
   // steny a pomúrnice (ako layer3d.addWalls): v Pamire sú všetky steny nosné (aj stĺpy = krátke steny); pomúrnica podľa vrstvy steny (pl šírka, ph výška, gap medzera pod väzníkom),
   // staršie súbory bez vrstvy: na stene s prenosom zaťaženia pomúrnica 145 × 45 pod ±0; komín (malá skupina tenkých stien) nad strechu
@@ -318,21 +331,29 @@ function view3d(box) {
   const piv = document.createElement('div'); piv.className = 'ws-pivot'; box.appendChild(piv);
   const Vv = (x, y, z) => new THREE.Vector3(x, y, z), rcP = new THREE.Raycaster();
   let RO = null, acc = [0, 0], vel = [0, 0], raf = 0;
+  // ciele lúčov = drevo, steny, pomúrnice, platne (bez kovania spojov – to sa často prekresľuje a na stred otáčania netreba); s BVH stromom
+  let TG = null, TGt = 0, MBOX = null; const targets = () => { const t = performance.now(); if (TG && t - TGt < 400) return TG; TG = []; scene.traverseVisible(o => { if (o.isMesh && o.material && o.material.visible !== false && !(o.userData && o.userData.spid) && !(o.material.transparent && o.material.opacity < 0.3)) { if (!o.geometry.boundsTree && o.geometry.attributes.position && o.geometry.attributes.position.count > 300) try { o.geometry.computeBoundsTree(); } catch (e) { /* bez stromu */ } TG.push(o); } }); TGt = t; return TG; };
+  const modelBox = () => { if (MBOX) return MBOX; MBOX = new THREE.Box3(); G.children.forEach(o => { if (o.isMesh && !(o.userData && o.userData.spid)) MBOX.expandByObject(o); }); return MBOX; };
+  setTimeout(() => { try { targets(); modelBox(); } catch (e) { /* nič */ } }, 1500);      // stromy vopred, nech prvý klik nečaká
   const solid = i => i.object.isMesh && i.object.visible && i.object.material && i.object.material.visible !== false && !i.object.userData.ghost && (!i.object.material.transparent || i.object.material.opacity >= 0.3);      // priesvitné steny / röntgen sa nerátajú
   const ndc = (x, y) => { const r = cv.getBoundingClientRect(); return [(x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1, r]; };
-  const pickPivot = (x, y) => { const [nx, ny, r] = ndc(x, y);
+  let lastHitD = 0; const pickPivot = (x, y) => { const [nx, ny, r] = ndc(x, y);
     // 1) spoj / uzol blízko prsta (do ~70 px), keď je kamera bližšie (< 6 m) – „okolo spojov“
     const dCam = cam.position.distanceTo(ctl.target); let best = null;
-    rcP.setFromCamera(new THREE.Vector2(nx, ny), cam); const h = rcP.intersectObjects(scene.children, true).find(solid), hd = h ? h.distance : null;
+    rcP.setFromCamera(new THREE.Vector2(nx, ny), cam); const h = rcP.intersectObjects(targets(), false).find(solid), hd = h ? h.distance : null;
     // spoj len ak je naozaj „tu“ – nie za viditeľným povrchom ani na druhej strane strechy (to robilo skoky)
     if (dCam < 6 || SPS.mod) (spL.C || []).forEach(c => { const P = Vv(c.at[0] / 1000, c.at[1] / 1000, c.at[2] / 1000), q = P.clone().project(cam); if (q.z > 1 || q.z < -1) return;
       const dc = P.distanceTo(cam.position); if (hd != null ? dc > hd + 0.35 || dc < hd - 0.6 : dc > Math.max(1.5, dCam * 1.3)) return;
       const dx = (q.x - nx) * r.width / 2, dy = (q.y - ny) * r.height / 2, dd = Math.hypot(dx, dy); if (dd < 70 && (!best || dd < best.dd)) best = {dd, P}; });
     if (best) return {P: best.P, j: true};
-    // 2) bod na modeli pod prstom
-    if (h) return {P: h.point.clone(), j: false};
-    // 3) nič pod prstom – v hĺbke aktuálneho cieľa
-    const dir = rcP.ray.direction.clone(); return {P: cam.position.clone().add(dir.multiplyScalar(dCam)), j: false}; };
+    // 2) bod na modeli pod prstom – ale lúč často prekĺzne medzerou medzi prútmi až na vzdialenú stenu / zem a stred otáčania je potom metre ďaleko
+    //    (pri pootočení „uskočí preč“) → okolie prsta (do ~50 px) sa preskúma viacerými lúčmi a stred sa dá do hĺbky najbližšieho dreva/kovania
+    let dmin = hd != null ? hd : Infinity; if (hd == null || hd > 0.25) [[24, 0], [-24, 0], [0, 24], [0, -24], [17, 17], [-17, 17], [17, -17], [-17, -17], [50, 0], [-50, 0], [0, 50], [0, -50]].forEach(([ox, oy]) => { const [mx, my] = ndc(x + ox, y + oy); rcP.setFromCamera(new THREE.Vector2(mx, my), cam); const h2 = rcP.intersectObjects(targets(), false).find(solid); if (h2 && h2.distance < dmin) dmin = h2.distance; });
+    rcP.setFromCamera(new THREE.Vector2(nx, ny), cam);
+    if (h && h.distance <= dmin * 1.6 + 0.02) { lastHitD = h.distance; return {P: h.point.clone(), j: false}; }
+    if (isFinite(dmin)) { lastHitD = dmin; return {P: cam.position.clone().add(rcP.ray.direction.clone().multiplyScalar(dmin)), j: false}; }
+    // 3) nič pod prstom – v hĺbke naposledy chyteného bodu (nie vzdialeného cieľa kamery)
+    const dir = rcP.ray.direction.clone(); return {P: cam.position.clone().add(dir.multiplyScalar(lastHitD ? Math.min(dCam, lastHitD * 1.5) : dCam)), j: false}; };
   const rot = (P, dx, dy) => { const up = cam.up.clone().normalize(), k = 0.0058 * ctl.rotateSpeed / 0.58;
     cam.updateMatrixWorld(); const off = cam.position.clone().sub(ctl.target), pol = off.angleTo(up), right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize();      // pravá os z kamery – stabilná aj pri pohľade zhora (fw × up tam skákalo)
     const a = Math.max(0.03 - pol, Math.min(Math.PI - 0.03 - pol, -dy * k));      // ťah dole = viac zhora; nepreklopiť cez zvislicu
@@ -345,7 +366,7 @@ function view3d(box) {
   const showPiv = () => { if (!RO) { piv.style.display = 'none'; return; } const q = RO.P.clone().project(cam), r = cv.getBoundingClientRect(), b = box.getBoundingClientRect();
     piv.style.display = 'block'; piv.classList.toggle('j', RO.j); piv.style.left = (r.left - b.left + (q.x + 1) / 2 * r.width) + 'px'; piv.style.top = (r.top - b.top + (1 - q.y) / 2 * r.height) + 'px'; };
   posts.push(showPiv);
-  cv.addEventListener('pointerdown', ev => { if (ev.target !== cv || ev.pointerType === 'pen' || !ctl.enabled) return;
+  cv.addEventListener('pointerdown', ev => { if (ev.target !== cv || ev.pointerType === 'pen') return; if (pen == null) ctl.enabled = true;      // poistka: zaseknuté „vypnuté“ ovládanie sa obnoví
     if (ev.pointerType === 'mouse' && ev.button !== 0) return; if (ev.pointerType === 'touch' && nT > 1) { RO = null; showPiv(); return; }
     vel = [0, 0]; coast = false; const pv = pickPivot(ev.clientX, ev.clientY); RO = {id: ev.pointerId, x: ev.clientX, y: ev.clientY, P: pv.P, j: pv.j, moved: false}; LAST = RO; });
   cv.addEventListener('pointermove', ev => { if (!RO || ev.pointerId !== RO.id) return; if (ev.pointerType === 'touch' && nT > 1) { RO = null; showPiv(); return; }
@@ -357,9 +378,12 @@ function view3d(box) {
   // k TOMU bodu (nie k vzdialenému cieľu) → pri spoji jemne a presne; nikdy neprejde cez povrch (min. 3 cm pred ním)
   ctl.enableZoom = false;
   const dollyAt = (x, y, f) => { const [nx, ny] = ndc(x, y); rcP.setFromCamera(new THREE.Vector2(nx, ny), cam);
-    const h = rcP.intersectObjects(scene.children, true).find(solid);
-    const dir = rcP.ray.direction.clone(), d = h ? h.distance : cam.position.distanceTo(ctl.target), minD = h ? 0.03 : 0.05;
-    let d2 = Math.max(minD, d * f); if (f > 1) d2 = Math.min(d2, 400); const mv = dir.multiplyScalar(d - d2);
+    const h = rcP.intersectObjects(targets(), false).find(solid);
+    // mimo strechy (lúč nič netrafí): rýchlosť podľa vzdialenosti od modelu, nie od vzdialeného cieľa → aj tam jemne a nezaletí preč
+    const mb = modelBox(), dBox = mb.isEmpty() ? null : mb.distanceToPoint(cam.position), dRef = h ? h.distance : dBox != null && dBox > 0.05 ? dBox : (lastHitD || Math.min(cam.position.distanceTo(ctl.target), 3));
+    const dir = rcP.ray.direction.clone(), d = dRef, minD = h ? 0.03 : 0.05;
+    let d2 = Math.max(minD, d * f); if (f > 1) d2 = Math.min(d2, 400); let mv = dir.multiplyScalar(d - d2);
+    if (!h && !mb.isEmpty()) { const nb = mb.clone().expandByScalar(Math.max(8, mb.getSize(new THREE.Vector3()).length() * 0.6)), np = cam.position.clone().add(mv); if (!nb.containsPoint(np)) mv = nb.clampPoint(np, new THREE.Vector3()).sub(cam.position); }      // nevyletieť ďaleko od strechy
     cam.position.add(mv); ctl.target.add(mv);
     if (cam.position.distanceTo(ctl.target) < 0.05) ctl.target.copy(cam.position.clone().add(rcP.ray.direction.clone().multiplyScalar(Math.max(0.05, d2))));      // cieľ vždy pred kamerou
     cam.near = Math.max(0.002, Math.min(0.05, d2 / 40)); cam.updateProjectionMatrix(); ctl.update(); need = true; };
@@ -368,7 +392,7 @@ function view3d(box) {
   cv.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'touch') return; TP.set(ev.pointerId, [ev.clientX, ev.clientY]); pd = 0; });
   // POSÚVANIE „chyť a ťahaj“: bod pod kurzorom/prstami ostáva pod nimi (rýchlosť podľa hĺbky TOHO bodu → pri spoji jemne) – pravé/stredné tlačidlo, 2 prsty
   ctl.enablePan = false; let PN = null, pm = null;
-  const depthAt = (x, y) => { const [nx, ny] = ndc(x, y); rcP.setFromCamera(new THREE.Vector2(nx, ny), cam); const h = rcP.intersectObjects(scene.children, true).find(solid);
+  const depthAt = (x, y) => { const [nx, ny] = ndc(x, y); rcP.setFromCamera(new THREE.Vector2(nx, ny), cam); const h = rcP.intersectObjects(targets(), false).find(solid);
     const fw = ctl.target.clone().sub(cam.position).normalize(); return h ? Math.max(0.02, h.point.clone().sub(cam.position).dot(fw)) : cam.position.distanceTo(ctl.target); };
   const panBy = (dx, dy, depth) => { const r = cv.getBoundingClientRect(), k = 2 * depth * Math.tan(cam.fov * Math.PI / 360) / r.height, fw = ctl.target.clone().sub(cam.position).normalize(), right = fw.clone().cross(cam.up).normalize(), up = right.clone().cross(fw).normalize();
     const mv = right.multiplyScalar(-dx * k).add(up.multiplyScalar(dy * k)); cam.position.add(mv); ctl.target.add(mv); ctl.update(); need = true; };
