@@ -555,7 +555,8 @@ const RK = [['ul|e', 'Väzník na pomúrnici – koncová podpora', 'väzník ko
   ['vv|r', 'Rohové námetky z oboch strán', 'dva námetky do toho istého miesta nárožáka z oboch strán – 2 THT hore + 2 dole z jednej strany, to isté zrkadlovo'], ['zv', 'Zavetrenie na väzníku', 'zavetrovací pás / lata cez väzník']];
 let KIND = null;      // situácia miesta (nastaví vrstva – potrebuje geometriu väzníkov)
 const kindKey = c => KIND ? KIND(c) : c.kd === 'ul' ? 'ul|' + (c.end ? 'e' : 'm') : c.kd;
-const ruleOf = (R0, k) => { let r = R0[k]; if (r == null && (k === 'vv|k' || k === 'vv|s' || k === 'vv|r')) r = R0.vv; if (r == null && k === 'ul|s') r = R0['ul|m']; if (r == null) return {t: [], ok: false, note: ''}; if (typeof r === 'string') return {t: r ? [r] : [], ok: false, note: ''}; return {t: r.t || [], ok: !!r.ok, note: r.note || ''}; };
+// staré automatické pravidlá (text) sa ignorujú – štandardy začínajú prázdne a dopĺňame ich spolu jeden po druhom (používateľ 30. 11.)
+const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') return {t: [], ok: false, note: ''}; return {t: r.t || [], ok: !!r.ok, note: r.note || ''}; };
 function coverage(layer) { const have = new Set(SPS.SP.list.filter(s => s.t && s.key).map(s => s.key)), miss = {}; layer.C.forEach(c => { if (!have.has(c.key)) { const k = kindKey(c); miss[k] = (miss[k] || 0) + 1; } });
   return {miss, n: Object.values(miss).reduce((a, b) => a + b, 0), all: layer.C.length}; }
 function autoApply(layer, rules, mode) { let add = 0, rep = 0; const R0 = rules;
