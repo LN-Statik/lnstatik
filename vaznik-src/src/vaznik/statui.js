@@ -1,7 +1,7 @@
 // ================================================================== STATIKA v3 – len 3D (ako SCIA): dole lišta (zaťažovacie stavy, výsledky, analytický model, zoznam väzníkov),
 // vpravo hore ikona = podklady na liste A4 (vstupy, vietor, plochy, reakcie, správa). Vybraný väzník: pohľad spredu, ostatné šedé a slabo.
 import * as THREE from 'three';
-import {statCompute, TERR, WDIRS, CPE_T, ZONE_TXT, ZONE_COL, CO_TXT, COMBOS, resOf, caseName} from './statika.js';
+import {statCompute, TERR, WDIRS, CPE_T, ZONE_TXT, ZONE_COL, CO_TXT, COMBOS, resOf, caseName, G_LAYERS, GC_LAYERS, sumL, snowS, snowMu, ST_DEF} from './statika.js';
 import {SPS, spSaveStat} from './spui.js';
 import {lib} from './spkat.js';
 import {detailCalc, setFax} from './ec5.js';
@@ -23,16 +23,18 @@ export function statUI(api, R) {
   if (!SPS.SP.stat) SPS.SP.stat = {}; const ST = SPS.statUI3 || (SPS.statUI3 = {cs: 'up0', rv: 'load', ana: false, tk: null, sheet: null});
   const bar = document.createElement('div'); bar.className = 'st-bar'; box.appendChild(bar);
   const ico = document.createElement('button'); ico.className = 'st-doc'; ico.title = 'Podklady statiky – vstupy, vietor, plochy, reakcie, správa'; ico.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>'; box.appendChild(ico);
+  const cs = document.createElement('div'); cs.className = 'st-cs'; box.appendChild(cs);
+  const setp = document.createElement('div'); setp.className = 'st-set'; setp.style.display = 'none'; box.appendChild(setp);
   const sheet = document.createElement('div'); sheet.className = 'st-sheet'; sheet.style.display = 'none'; box.appendChild(sheet);
-  [bar, ico, sheet].forEach(x => ['pointerdown', 'wheel', 'keydown'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true})));
+  [bar, ico, sheet, cs, setp].forEach(x => ['pointerdown', 'wheel', 'keydown'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true})));
   let RES = null;
   const RdOf = key => { const Lb = lib(); let r = 0, any = false; SPS.SP.list.forEach(x => { if (x.key !== key || !x.t || !Lb.ty[x.t]) return; const E = detailCalc(Lb.ty[x.t], Lb); if (E) { r += E.Rd / 1000 * (x.n || 1); any = true; } }); return any ? r : null; };
   const clear = () => { grp.children.slice().forEach(o => { grp.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material) { if (q.material.map) q.material.map.dispose(); q.material.dispose(); } }); }); };
   const selT = () => RES && RES.T.find(t => t.k === ST.tk) || null;
   // ---------------------------------------------------------------- tlmenie modelu: vybraný typ šedý, ostatné takmer neviditeľné (dobrá šedá)
-  const restore = () => api.scene.traverse(o => { if (o === grp || !o.material || !o.userData.__o) return; const M = o.material, s = o.userData.__o; if (M.color) M.color.setHex(s.c); M.opacity = s.op; M.transparent = s.tr; M.depthWrite = s.dw; M.needsUpdate = true; delete o.userData.__o; });
-  function ghost(mk, all) { const inG = new Set(); grp.traverse(o => inG.add(o));
-    api.scene.traverse(o => { if (inG.has(o) || !o.isMesh || !o.material || Array.isArray(o.material) || o.isSprite) return; const M = o.material; if (!o.userData.__o) o.userData.__o = {c: M.color ? M.color.getHex() : 0, op: M.opacity, tr: M.transparent, dw: M.depthWrite};
+  const restore = () => api.scene.traverse(o => { if (o === grp || !o.material || !o.userData.__o) return; const M = o.material, s = o.userData.__o; o.visible = s.v; if (M.color) M.color.setHex(s.c); M.opacity = s.op; M.transparent = s.tr; M.depthWrite = s.dw; M.needsUpdate = true; delete o.userData.__o; });
+  function ghost(mk, all, hide) { const inG = new Set(); grp.traverse(o => inG.add(o));
+    api.scene.traverse(o => { if (inG.has(o) || !o.isMesh || !o.material || Array.isArray(o.material) || o.isSprite) return; const M = o.material; if (!o.userData.__o) o.userData.__o = {c: M.color ? M.color.getHex() : 0, op: M.opacity, tr: M.transparent, dw: M.depthWrite, v: o.visible}; o.visible = o.userData.__o.v && !(hide && o.userData.mk);      /* analytický model: drevo skryté – plynulé otáčanie */
       const same = !all && mk && o.userData.mk === mk; if (M.color) M.color.setHex(same ? 0xB9BEC6 : GREY); M.transparent = true; M.opacity = same ? 0.22 : 0.035; M.depthWrite = false; M.needsUpdate = true; }); }
   // ---------------------------------------------------------------- pomocné: lokálny bod väzníka → svet (m)
   const Wt = (t, x, y) => { const w = toWorld(t.S, [x, y, 0]); return new THREE.Vector3(w[0] / 1000, w[1] / 1000, w[2] / 1000); };
@@ -42,19 +44,32 @@ export function statUI(api, R) {
   const caseVal = (q, cs) => { const co = COMBOS.find(c => c[0] === cs); if (!co) return q[cs] || 0; return Object.entries(co[2]).reduce((a, [c, k]) => a + k * (q[c] || 0), 0); };
   function roofLoads() { const cs = ST.cs, d = /(\d)$/.exec(cs), dir = d ? +d[1] : 0, Zd = RES.Z[dir], P = RES.P, W = RES.W;
     const LBS = [];      /* rovnaký popis sa v okolí 6 m neopakuje */
-    RES.Gm.faces.forEach(f => { const mu = f.alpha <= 30 ? 0.8 : f.alpha < 60 ? 0.8 * (60 - f.alpha) / 30 : 0, ca = Math.cos(f.alpha * Math.PI / 180) || 1;
-      Zd.polys(f).forEach(({zn, poly}) => { const c = Zd.cpeOf(zn, f.alpha).v, q = {G: RES.g0, Gc: 0, S: mu * P.sk * ca, ['Ws' + dir]: W.qp * (c[0] - 0.2), ['Wp' + dir]: W.qp * (c[1] + 0.3)}, v = caseVal(q, cs);      // na m² plochy strechy (+ do strechy)
-        const isW = /^W/.test(cs) || /^(up|dn)/.test(cs), col = v < -0.005 ? 0xE0532C : isW ? 0x5AA2FF : cs === 'S' ? 0xBFE0FF : 0xB0B5BC, P3 = poly.map(p => new THREE.Vector3(p[0] / 1000, p[1] / 1000, (f.z(p[0], p[1]) + 150) / 1000));
-        grp.add(polyMesh(P3, col, 0.42, true)); grp.add(lineSeg(P3.flatMap((p, i) => [p, P3[(i + 1) % P3.length]]), 0xffffff, 0.35));
-        const ar = Math.abs(poly.reduce((a, p, i) => { const q = poly[(i + 1) % poly.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e6; if (ar < (isW ? 2 : 6)) return; const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length, txt = `${isW ? zn + '  ' : ''}${f2(v)} kN/m²`; if (LBS.some(o => o.t === txt && Math.hypot(o.x - cx, o.y - cy) < 6000)) return; LBS.push({t: txt, x: cx, y: cy}); const lb = label(`${isW ? zn + '  ' : ''}${f2(v)} kN/m²`, v < 0 ? '#FF8A80' : '#fff', null, 0.24); lb.position.set(cx / 1000, cy / 1000, (f.z(cx, cy) + 450) / 1000); grp.add(lb); }); });
+    RES.Gm.faces.forEach(f => { const ca = Math.cos(f.alpha * Math.PI / 180) || 1, sS = snowS(f, P);
+      Zd.polys(f).forEach(({zn, poly}) => { const c = Zd.cpeOf(zn, f.alpha).v, q = {G: RES.g0, Gc: 0, S: sS * ca, ['Ws' + dir]: W.qp * (c[0] - P.cpiS), ['Wp' + dir]: W.qp * (c[1] - P.cpiP)}, v = caseVal(q, cs);      // na m² plochy strechy (+ do strechy)
+        const isW = /^W/.test(cs) || /^(up|dn)/.test(cs), col = /^W/.test(cs) ? new THREE.Color(ZONE_COL[zn]).getHex() : v < -0.005 ? 0xE0532C : isW ? 0x5AA2FF : cs === 'S' ? 0xBFE0FF : 0xB0B5BC, P3 = poly.map(p => new THREE.Vector3(p[0] / 1000, p[1] / 1000, (f.z(p[0], p[1]) + 150) / 1000));
+        grp.add(polyMesh(P3, col, /^W/.test(cs) ? 0.6 : 0.42, true)); grp.add(lineSeg(P3.flatMap((p, i) => [p, P3[(i + 1) % P3.length]]), 0xffffff, 0.35));
+        const ar = Math.abs(poly.reduce((a, p, i) => { const q = poly[(i + 1) % poly.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e6; if (ar < (isW ? 0.4 : 6)) return; const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length, txt = `${isW ? zn + '  ' : ''}${f2(v)} kN/m²`; if (LBS.some(o => o.t === txt && Math.hypot(o.x - cx, o.y - cy) < 6000)) return; LBS.push({t: txt, x: cx, y: cy}); const lb = label(`${isW ? zn + '  ' : ''}${f2(v)} kN/m²`, v < 0 ? '#FF8A80' : '#fff', null, 0.24); lb.position.set(cx / 1000, cy / 1000, (f.z(cx, cy) + 450) / 1000); grp.add(lb); }); });
     if (/^W|^(up|dn)\d/.test(cs)) { const w = Zd.w, B = RES.Gm, cx = (B.bx[0] + B.bx[1]) / 2, cy = (B.by[0] + B.by[1]) / 2, L = Math.max(B.bx[1] - B.bx[0], B.by[1] - B.by[0]) / 2 + 2500, o = new THREE.Vector3((cx - w[0] * L) / 1000, (cy - w[1] * L) / 1000, B.zTop / 1000);
       grp.add(noDepth(new THREE.ArrowHelper(new THREE.Vector3(w[0], w[1], 0), o, 2, 0x5AA2FF, 0.6, 0.4))); const lb = label('vietor ' + WDIRS[dir][0], '#A9CBFF'); lb.position.copy(o).add(new THREE.Vector3(0, 0, 0.5)); grp.add(lb); } }
   function allReac() { const key = ST.cs; RES.sup.forEach(s => { const r = resOf(s.t, key); if (!r) return; const g = s.t.sups[s.gi], Ry = r.reac[s.gi].Ry / ((g.m && g.m.length) || 1); if (Math.abs(Ry) < 0.01) return; const up = Ry < 0, a = Math.abs(Ry), len = Math.min(2, 0.25 + a * 0.22), at = s.c.at, Rd = RdOf(s.c.key), bad = up && /^up/.test(key) && (Rd == null || a > Rd);
       const o = new THREE.Vector3(at[0] / 1000, at[1] / 1000, at[2] / 1000 - (up ? 0 : len)); grp.add(noDepth(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), o, len, up ? (bad ? 0xFF3B30 : 0xFF9F43) : 0x5AA2FF, Math.min(0.22, len * 0.3), 0.1)));
       const lb = label(f2(a) + ' kN', bad ? '#FF8A80' : up ? '#FFC58A' : '#A9CBFF', null, 0.16); lb.position.set(at[0] / 1000, at[1] / 1000, at[2] / 1000 + (up ? len + 0.14 : 0.14)); grp.add(lb); }); }
   // ---------------------------------------------------------------- 3D: analytický model (osi prútov)
-  function analytic() { const pts = []; RES.T.forEach(t => { if (!t.TM || t.k === ST.tk) return; t.TM.els.forEach(e => { pts.push(Wt(t, ...t.TM.nodes[e.i]), Wt(t, ...t.TM.nodes[e.j])); }); }); grp.add(lineSeg(pts, 0xAEB4BC, ST.tk != null ? 0.18 : 0.75));
-    RES.T.forEach(t => { if (!t.TM || (ST.tk != null && t.k !== ST.tk)) return; t.sups.forEach(g => { if (g.node == null) return; const p = Wt(t, ...t.TM.nodes[g.node]), m = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 3), new THREE.MeshBasicMaterial({color: g.assumed ? 0xFFB020 : g.pinX ? 0xECEDEF : 0x8EC4FF})); m.rotation.x = Math.PI / 2; m.position.copy(p).add(new THREE.Vector3(0, 0, -0.07)); grp.add(m); }); }); }
+  const ROLE = {wall: [0xAEB4BC, 'na stenách'], hang: [0xF2A65A, 'zavesený na inom'], nos: [0xB48CFF, 'nosný – nesie iné'], single: [0xFFD27A, 'samostatný prvok'], none: [0xFF4D4F, 'bez podpier']};
+  function supMark(p, g, big) { const k = g.assumed ? 'pred' : g.kd, s = big ? 1.25 : 1;
+    if (k === 'vv') { const m = new THREE.Mesh(new THREE.SphereGeometry(0.055 * s, 12, 8), new THREE.MeshBasicMaterial({color: 0xF2A65A})); m.position.copy(p); grp.add(m); grp.add(noDepth(new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), p.clone().add(new THREE.Vector3(0, 0, 0.32 * s)), 0.26 * s, 0xF2A65A, 0.09 * s, 0.07 * s))); return; }
+    const col = k === 'pred' ? 0xFFB020 : g.pinX ? 0xF4F5F7 : 0x6FB1FF, m = new THREE.Mesh(k === 'st' ? new THREE.BoxGeometry(0.12 * s, 0.12 * s, 0.1 * s) : new THREE.ConeGeometry(0.075 * s, 0.15 * s, 3), new THREE.MeshBasicMaterial({color: col}));
+    if (k !== 'st') m.rotation.x = Math.PI / 2; m.position.copy(p).add(new THREE.Vector3(0, 0, -0.08 * s)); grp.add(m);
+    if (!g.pinX && k !== 'pred') { const r = new THREE.Mesh(new THREE.BoxGeometry(0.2 * s, 0.2 * s, 0.012), new THREE.MeshBasicMaterial({color: col})); r.position.copy(p).add(new THREE.Vector3(0, 0, -0.165 * s)); grp.add(r); }
+    if (k === 'pred') { const lb = label('?', '#FFB020', null, 0.16); lb.position.copy(p).add(new THREE.Vector3(0, 0, -0.3)); grp.add(lb); } }
+  function analytic() { const by = {}; RES.T.forEach(t => { if (t.k === ST.tk) return; const r = t.role || 'none', pts = by[r] || (by[r] = []);
+      if (t.TM) t.TM.els.forEach(e => { pts.push(Wt(t, ...t.TM.nodes[e.i]), Wt(t, ...t.TM.nodes[e.j])); });
+      else (t.S.members || []).forEach(m => { if (m.axis) pts.push(Wt(t, m.axis[0], m.axis[1]), Wt(t, m.axis[2], m.axis[3])); }); });
+    Object.entries(by).forEach(([r, pts]) => grp.add(lineSeg(pts, ROLE[r][0], ST.tk != null ? 0.18 : 0.95)));
+    RES.T.forEach(t => { if (ST.tk != null && t.k !== ST.tk) return; if (!t.TM) { const c = Wt(t, (t.u0 + t.u1) / 2 / (t.S.c || 1), 600), lb = label(t.tm + ' – bez podpier', '#FF8A80', null, 0.16); lb.position.copy(c); grp.add(lb); return; }
+      t.sups.forEach(g => { if (g.node == null) return; supMark(Wt(t, ...t.TM.nodes[g.node]), g); });
+      (t.pl || []).forEach(pl => { if (pl.node == null) return; const p = Wt(t, ...t.TM.nodes[pl.node]), m = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.016, 6, 16), new THREE.MeshBasicMaterial({color: 0xB48CFF})); m.position.copy(p); m.lookAt(p.clone().add(new THREE.Vector3(0, 0, 1))); grp.add(m); }); }); }
+  const roleCount = () => { const c = {wall: 0, hang: 0, nos: 0, single: 0, none: 0}, sp = {ul: 0, st: 0, vv: 0, pred: 0}; RES.T.forEach(t => { c[t.role || 'none']++; (t.sups || []).forEach(g => { sp[g.assumed ? 'pred' : g.kd] = (sp[g.assumed ? 'pred' : g.kd] || 0) + 1; }); }); return {c, sp}; };
   // ---------------------------------------------------------------- 3D: vybraný väzník – prúty, zaťaženie, výsledky
   function trussOne(t) { const TM = t.TM; if (!TM) return; const N = TM.nodes, res = resOf(t, ST.cs), wood = new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.8, transparent: ST.rv !== 'load' && ST.rv !== 'R', opacity: 0.55});
     const a0 = Wt(t, 0, 0), b0 = toWorld(t.S, [0, 0, 1]), ez = new THREE.Vector3(b0[0] / 1000 - a0.x, b0[1] / 1000 - a0.y, b0[2] / 1000 - a0.z).normalize();
@@ -62,7 +77,7 @@ export function statUI(api, R) {
       const x = B.clone().sub(A).normalize(), y = ez.clone().cross(x).normalize(); m.setRotationFromMatrix(new THREE.Matrix4().makeBasis(x, y, ez)); grp.add(m); });
     else { const pts = []; TM.els.forEach(e => pts.push(Wt(t, ...N[e.i]), Wt(t, ...N[e.j]))); grp.add(lineSeg(pts, 0xECEDEF, 1)); N.forEach(n => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({color: 0xECEDEF})); s.position.copy(Wt(t, ...n)); grp.add(s); }); }
     const span = Math.max(...N.map(n => n[0])) - Math.min(...N.map(n => n[0])), sc = span / 1000;
-    t.sups.forEach(g => { if (g.node == null) return; const p = Wt(t, ...N[g.node]), m = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 3), new THREE.MeshBasicMaterial({color: g.assumed ? 0xFFB020 : g.pinX ? 0xECEDEF : 0x8EC4FF})); m.rotation.x = Math.PI / 2; m.position.copy(p).add(new THREE.Vector3(0, 0, -0.09)); grp.add(m); });
+    t.sups.forEach(g => { if (g.node == null) return; supMark(Wt(t, ...N[g.node]), g, true); });
     if (ST.rv === 'load') { const co = COMBOS.find(c => c[0] === ST.cs), cf = co ? co[2] : {[ST.cs]: 1}, qOf = e => { let qx = 0, qy = 0; Object.entries(cf).forEach(([c, k]) => (t.loads[c] ? t.loads[c].el : []).forEach(l => { if (l.e === e) { qx += k * l.qx; qy += k * l.qy; } })); return [qx, qy]; };
       const qs = TM.els.map(e => qOf(e)), qm = Math.max(0.01, ...qs.map(q => Math.hypot(...q))), kL = Math.max(0.6, sc / 8);
       TM.els.forEach((e, i) => { const [qx, qy] = qs[i], q = Math.hypot(qx, qy); if (q < 0.005) return; const Lg = (180 + 520 * q / qm) * kL;
@@ -87,8 +102,8 @@ export function statUI(api, R) {
       let im = 0; N.forEach((_, i) => { if (Math.abs(U[3 * i + 1]) > Math.abs(U[3 * im + 1])) im = i; }); const lb = label(`u max ${f1(Math.abs(U[3 * im + 1]))} mm (mierka ×${Math.round(k)})`, '#9FE7EE', null, 0.18); lb.position.copy(Wt(t, N[im][0] + U[3 * im] * k, N[im][1] + U[3 * im + 1] * k)).add(new THREE.Vector3(0, 0, 0.25)); grp.add(lb); }
   }
   function draw3d() { clear(); if (!RES) return; const t = selT();
-    if (t) { ghost(t.tm, false); if (ST.ana) analytic(); trussOne(t); }
-    else if (ST.ana) { ghost(null, true); analytic(); if (ST.rv === 'R') allReac(); }
+    if (t) { ghost(t.tm, false, ST.ana); if (ST.ana) analytic(); trussOne(t); }
+    else if (ST.ana) { ghost(null, true, true); analytic(); if (ST.rv === 'R') allReac(); }
     else { restore(); if (ST.rv === 'load') roofLoads(); if (ST.rv === 'R') allReac(); }
     api.need(); }
   // ---------------------------------------------------------------- kamera spredu na väzník
@@ -98,23 +113,54 @@ export function statUI(api, R) {
     const step = () => { const u = Math.min(1, (performance.now() - st) / 550), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; cam.position.lerpVectors(p0, p1, e); ctl.target.lerpVectors(t0, c, e); ctl.update(); api.need(); if (u < 1) requestAnimationFrame(step); }; step(); }
   // ---------------------------------------------------------------- dolná lišta
   function barHtml() { const types = {}; RES.T.forEach(t => { if (!t.TM) return; (types[t.tm] = types[t.tm] || []).push(t); }); const K = Object.keys(types).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})), t = selT();
-    const opts = [['', 'Zaťažovacie stavy'], ...RES.CASES.map(c => [c, caseName(c)]), ['', 'Kombinácie (EN 1990)'], ...COMBOS.map(c => [c[0], c[1]])];
-    let og = false; const sel = opts.map(([k, n]) => { if (!k) { const s = (og ? '</optgroup>' : '') + `<optgroup label="${esc(n)}">`; og = true; return s; } return `<option value="${k}"${ST.cs === k ? ' selected' : ''}>${esc(n)}</option>`; }).join('') + '</optgroup>';
     const same = t ? types[t.tm] : null, si = same ? same.indexOf(t) : -1, r = t && resOf(t, ST.cs);
-    return `<div class="sb1"><div class="sbg"><button data-cs-step="-1" title="predchádzajúci">‹</button><select data-cs>${sel}</select><button data-cs-step="1" title="ďalší">›</button></div>
-        <div class="sbv">${RESV.map(([k, n]) => `<button data-rv="${k}" class="${ST.rv === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-        <button class="sba${ST.ana ? ' on' : ''}" data-ana title="analytický model – osi prútov, uzly, podpery">Model</button></div>
+    return `<div class="sb1"><div class="sbv">${RESV.map(([k, n]) => `<button data-rv="${k}" class="${ST.rv === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <button class="sba${ST.ana ? ' on' : ''}" data-ana title="analytický model – osi prútov, podpery, ako krov nesie">Model</button><button class="sbs${ST.set ? ' on' : ''}" data-set title="nastavenia statiky – zaťaženia, sneh, vietor, kombinácie, materiál"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button></div>
+      ${!t && ST.ana ? (() => { const {c, sp} = roleCount(), hx = n => '#' + ROLE[n][0].toString(16).padStart(6, '0'); return `<div class="sb3 lg">${Object.keys(ROLE).filter(k => c[k]).map(k => `<span><i style="background:${hx(k)}"></i>${ROLE[k][1]} <b>${c[k]}</b></span>`).join('')}<span class="sep"></span><span><i class="tri w"></i>kĺb</span><span><i class="tri b"></i>posuvná</span><span><i class="sq"></i>stena bez pomúrnice ${sp.st}</span><span><i class="dt"></i>zavesenie ${sp.vv}</span>${sp.pred ? `<span><i class="tri y"></i>predpokladaná ${sp.pred}</span>` : ''}</div>`; })() : ''}
       ${t ? `<div class="sb3"><b>${esc(t.tm)}</b>${same.length > 1 ? `<span class="sbn"><button data-ti="-1">‹</button>${si + 1}/${same.length}<button data-ti="1">›</button></span>` : ''}<span>plocha ${f2(t.A || 0)} m² · b<sub>t</sub> ${f2((t.bt || 0) / 1000)} m${t.hang ? ' · zavesený' : ''}${(t.pl || []).length ? ' · nesie ' + t.pl.length + ' zavesených' : ''}${t.assumed ? ' · <em>podpera predpokladaná</em>' : ''}</span>${r ? (() => { const Nx = Math.max(...r.ef.map(f => f.N)), Nn = Math.min(...r.ef.map(f => f.N)), Mx = Math.max(...r.ef.map(f => Math.max(Math.abs(f.Mi), Math.abs(f.Mj)))), um = Math.max(...t.TM.nodes.map((_, i) => Math.abs(r.U[3 * i + 1]))); return `<span>N ${f1(Nn)} / +${f1(Nx)} kN · M<sub>max</sub> ${f2(Mx)} kNm · u ${f1(um)} mm</span>`; })() : ''}</div>` : ''}
       <div class="sb2">${t ? `<button data-tk="" class="sbx" title="zrušiť výber – celá strecha">✕ strecha</button>` : ''}${K.map(k => `<button data-tt="${esc(k)}" class="${t && t.tm === k ? 'on' : ''}">${esc(k)}${types[k].length > 1 ? `<small>×${types[k].length}</small>` : ''}</button>`).join('')}</div>`; }
-  function bindBar() { const q = s => bar.querySelectorAll(s), all = RES.CASES.concat(COMBOS.map(c => c[0]));
-    q('[data-cs]').forEach(s => s.onchange = () => { ST.cs = s.value; rebar(); draw3d(); if (ST.sheet === 'w') openSheet('w'); });
-    q('[data-cs-step]').forEach(b => b.onclick = () => { const i = all.indexOf(ST.cs); ST.cs = all[(i + +b.dataset.csStep + all.length) % all.length]; rebar(); draw3d(); });
+  function bindBar() { const q = s => bar.querySelectorAll(s);
     q('[data-rv]').forEach(b => b.onclick = () => { ST.rv = b.dataset.rv; rebar(); draw3d(); });
     q('[data-ana]').forEach(b => b.onclick = () => { ST.ana = !ST.ana; rebar(); draw3d(); });
+    q('[data-set]').forEach(b => b.onclick = () => { ST.set = ST.set ? null : 'g'; rebar(); drawSet(); });
     q('[data-tt]').forEach(b => b.onclick = () => { const L = RES.T.filter(t => t.tm === b.dataset.tt && t.TM); if (!L.length) return; const cur = selT(); ST.tk = (cur && cur.tm === b.dataset.tt ? cur : L[0]).k; rebar(); draw3d(); frontView(selT()); });
     q('[data-ti]').forEach(b => b.onclick = () => { const t = selT(), L = RES.T.filter(x => x.tm === t.tm && x.TM), i = L.indexOf(t); ST.tk = L[(i + +b.dataset.ti + L.length) % L.length].k; rebar(); draw3d(); frontView(selT()); });
     q('[data-tk]').forEach(b => b.onclick = () => { ST.tk = null; rebar(); draw3d(); }); }
-  function rebar() { bar.innerHTML = barHtml(); bindBar(); }
+  function rebar() { bar.innerHTML = barHtml(); bindBar(); drawCs(); }
+  // ---------------------------------------------------------------- vľavo: zaťažovacie stavy a kombinácie
+  const DIRB = (pre, lab) => WDIRS.map((w, d) => `<button data-cs="${pre}${d}" class="${ST.cs === pre + d ? 'on' : ''}" title="${esc(lab + ' – ' + w[1])}">${w[0]}</button>`).join('');
+  function drawCs() { const one = (k, n, sub) => `<button data-cs="${k}" class="row${ST.cs === k ? ' on' : ''}"><span>${n}</span>${sub ? `<small>${sub}</small>` : ''}</button>`, P = RES.P;
+    cs.innerHTML = `<b>Zaťažovacie stavy</b>${one('G', 'G – vlastná tiaž', f2(RES.g0) + ' kN/m²')}${one('Gc', 'Gc – podhľad', f2(P.gc) + ' kN/m²')}${one('S', 'S – sneh', 'sk ' + f2(P.sk))}
+      <div class="dr"><span>W sanie</span><div>${DIRB('Ws', 'vietor sanie')}</div></div><div class="dr"><span>W tlak</span><div>${DIRB('Wp', 'vietor tlak')}</div></div>
+      <b>Kombinácie</b><div class="dr"><span>Zdvih</span><div>${DIRB('up', 'zdvih ' + P.gGi + '·G + ' + P.gQ + '·W sanie')}</div></div><div class="dr"><span>Tlak</span><div>${DIRB('dn', 'tlak')}</div></div>${one('sls', 'Tlak bez vetra', P.gG + '·G + ' + P.gQ + '·S')}
+      <p class="cn">${esc(((COMBOS.find(c => c[0] === ST.cs) || [])[2] && Object.entries(COMBOS.find(c => c[0] === ST.cs)[2]).map(([k, v]) => String(v).replace('.', ',') + '·' + k).join(' + ')) || caseName(ST.cs))}</p>`;
+    cs.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { ST.cs = b.dataset.cs; rebar(); draw3d(); if (ST.sheet === 'w') openSheet('w'); }); }
+  // ---------------------------------------------------------------- ozubené koliesko: nastavenia statiky
+  const SETT = [['g', 'Zaťaženie'], ['s', 'Sneh'], ['w', 'Vietor'], ['k', 'Kombinácie'], ['m', 'Materiál']];
+  function drawSet() { if (!ST.set) { setp.style.display = 'none'; return; } setp.style.display = ''; const SP = SPS.SP.stat, P = RES.P, k = ST.set;
+    const num = (key, lab, unit, step, hint) => `<label><span>${lab}${hint ? `<small>${hint}</small>` : ''}</span><input data-sv="${key}" type="number" step="${step || 0.05}" value="${SP[key] != null ? SP[key] : ''}" placeholder="${P[key] != null ? P[key] : ''}"><em>${unit || ''}</em></label>`;
+    const sel = (key, lab, opts, hint) => `<label><span>${lab}${hint ? `<small>${hint}</small>` : ''}</span><select data-sv="${key}">${opts.map(([v, n]) => `<option value="${v}"${String(P[key]) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select><em></em></label>`;
+    const lay = (key, def, title) => { const L = SP[key] || def; return `<div class="ly"><div class="lyh"><b>${title}</b><span>${f2(sumL(L))} kN/m²</span></div>${L.map((x, i) => `<div class="lyr"><input data-ly="${key}|${i}|0" value="${esc(x[0])}"><input data-ly="${key}|${i}|1" type="number" step="0.01" value="${x[1]}"><em>kN/m²</em><button data-lyd="${key}|${i}" title="odstrániť">✕</button></div>`).join('')}<button class="lya" data-lya="${key}">+ vrstva</button></div>`; };
+    const kr = SPS.SP.kryt === 't' ? 't' : 'l';
+    const body = k === 'g' ? `<label><span>Krytina</span><select data-kr><option value="l"${kr === 'l' ? ' selected' : ''}>ľahká</option><option value="t"${kr === 't' ? ' selected' : ''}>ťažká</option></select><em></em></label>
+        ${lay('Gl', G_LAYERS[kr], 'G – strecha (na plochu v sklone)')}${lay('Gcl', SP.Gcl ? null : (P.gc ? [['Podhľad', P.gc]] : GC_LAYERS.map(x => [x[0], 0])), 'Gc – podhľad na dolnom páse')}<p class="nt">Gc platí len ak je podhľad zavesený na väzníkoch. Hodnoty sú orientačné – prepíš podľa skladby.</p>`
+      : k === 's' ? `${num('sk', 'sk – sneh na zemi', 'kN/m²', 0.05, 'mapa snehových oblastí SR')}${sel('ce', 'Ce – expozícia', [[0.8, 'veterná 0,8'], [1, 'normálna 1,0'], [1.2, 'chránená 1,2']])}${num('ct', 'Ct – tepelný súčiniteľ', '', 0.05)}${num('mu', 'μ1 – tvarový súčiniteľ', '', 0.05, 'prázdne = podľa sklonu (0,8 do 30°)')}
+        <p class="nt">s = μ1 · Ce · Ct · sk → pri sklone ${f1(RES.Gm.faces[0] ? RES.Gm.faces[0].alpha : 0)}° je s = <b>${f2(RES.Gm.faces[0] ? snowS(RES.Gm.faces[0], P) : 0)} kN/m²</b> pôdorysu</p>`
+      : k === 'w' ? `${num('vb', 'vb,0 – základná rýchlosť', 'm/s', 1, 'mapa vetra SR')}${num('cdir', 'cdir – smer', '', 0.05)}${num('cseas', 'cseason – ročné obdobie', '', 0.05)}${sel('tc', 'Kategória terénu', Object.keys(TERR).map(x => [x, x]))}${num('z', 'Výška z nad terénom', 'm', 0.1, 'prázdne = z modelu ' + f2(RES.Gm.h) + ' m')}${num('cpiS', 'cpi pri saní', '', 0.05)}${num('cpiP', 'cpi pri tlaku', '', 0.05)}
+        <p class="nt">qp = <b>${f2(RES.W.qp)} kN/m²</b> · cpe pre oblasti F…N sa dajú prepísať v reporte → Vietor</p>`
+      : k === 'k' ? `${num('gG', 'γG – stále, nepriaznivé', '', 0.05)}${num('gGi', 'γG,inf – stále pri zdvihu', '', 0.05)}${num('gQ', 'γQ – premenné', '', 0.05)}${num('psiS', 'ψ0 – sneh', '', 0.05)}${num('psiW', 'ψ0 – vietor', '', 0.05)}
+        <p class="nt">${COMBOS.filter(c => /0$|sls/.test(c[0])).map(c => `${esc(c[1].replace(/ · vietor.*/, ''))}: ${Object.entries(c[2]).map(([a, b]) => String(b).replace('.', ',') + '·' + a.replace(/\d$/, '')).join(' + ')}`).join('<br>')}</p>`
+      : `${num('E', 'E0,mean – modul pružnosti', 'MPa', 100, 'C24 = 11 000')}${num('uLim', 'Limit priehybu L /', '', 50)}${num('fax', 'Klinec fax,k', 'N/mm²', 0.1, 'prázdne = hladký klinec')}`;
+    setp.innerHTML = `<div class="sth">${SETT.map(([a, n]) => `<button data-sk="${a}" class="${k === a ? 'on' : ''}">${n}</button>`).join('')}<span class="fill"></span><button data-srst title="vrátiť predvolené hodnoty na tejto karte">Predvolené</button><button data-sx>✕</button></div><div class="stb">${body}</div>`;
+    const q = x => setp.querySelectorAll(x), save = () => { spSaveStat(); recompute(); drawSet(); };
+    q('[data-sk]').forEach(b => b.onclick = () => { ST.set = b.dataset.sk; drawSet(); }); q('[data-sx]').forEach(b => b.onclick = () => { ST.set = null; drawSet(); rebar(); });
+    q('[data-sv]').forEach(i => i.onchange = () => { const key = i.dataset.sv; if (key === 'tc') SP.tc = i.value; else { const v = parseFloat(String(i.value).replace(',', '.')); if (isFinite(v)) SP[key] = v; else delete SP[key]; } if (key === 'fax') setFax(SP.fax); save(); });
+    q('[data-kr]').forEach(i => i.onchange = () => { SPS.SP.kryt = i.value; delete SP.Gl; delete SP.g; save(); });
+    q('[data-ly]').forEach(i => i.onchange = () => { const [key, ix, c] = i.dataset.ly.split('|'), L = SP[key] = (SP[key] || (key === 'Gl' ? G_LAYERS[kr] : P.gc ? [['Podhľad', P.gc]] : GC_LAYERS.map(x => [x[0], 0]))).map(x => x.slice()); L[+ix][+c] = +c ? (parseFloat(String(i.value).replace(',', '.')) || 0) : i.value; delete SP.g; delete SP.gc; save(); });
+    q('[data-lyd]').forEach(b => b.onclick = () => { const [key, ix] = b.dataset.lyd.split('|'), L = (SP[key] || (key === 'Gl' ? G_LAYERS[kr] : GC_LAYERS.map(x => [x[0], 0]))).map(x => x.slice()); L.splice(+ix, 1); SP[key] = L; save(); });
+    q('[data-lya]').forEach(b => b.onclick = () => { const key = b.dataset.lya, L = (SP[key] || (key === 'Gl' ? G_LAYERS[kr] : GC_LAYERS.map(x => [x[0], 0]))).map(x => x.slice()); L.push(['Vrstva', 0]); SP[key] = L; save(); });
+    q('[data-srst]').forEach(b => b.onclick = () => { const K = {g: ['Gl', 'Gcl', 'g', 'gc'], s: ['sk', 'ce', 'ct', 'mu'], w: ['vb', 'cdir', 'cseas', 'tc', 'z', 'cpiS', 'cpiP'], k: ['gG', 'gGi', 'gQ', 'psiS', 'psiW'], m: ['E', 'uLim', 'fax']}[k]; K.forEach(x => delete SP[x]); save(); });
+    setp.querySelectorAll('input,select').forEach(i => i.addEventListener('keydown', ev => ev.stopPropagation())); }
   // ---------------------------------------------------------------- list A4 – podklady
   function pIn() { const P = RES.P, W = RES.W, G = RES.Gm, inp = (k, lab, v, unit, step) => `<label><span>${lab}</span><input data-st="${k}" type="number" step="${step || 0.05}" value="${v}"><em>${unit}</em></label>`;
     return `<h2>Vstupy</h2><div class="sti">
@@ -152,12 +198,12 @@ export function statUI(api, R) {
     q('[data-cpe]').forEach(i => i.onchange = () => { const [zn, ix] = i.dataset.cpe.split('|'), C = SPS.SP.stat.cpe = SPS.SP.stat.cpe || {}, v = parseFloat(String(i.value).replace(',', '.')), def = CPE_T[zn][30], cur = C[zn] ? C[zn].slice() : [NaN, NaN];
       cur[+ix] = isFinite(v) ? v : NaN; if (cur.every(x => !isFinite(x))) delete C[zn]; else C[zn] = cur.map((x, j) => isFinite(x) ? x : def[j]); spSaveStat(); recompute(); openSheet(k); }); }
   ico.onclick = () => openSheet(ST.sheet ? null : 'in');
-  function recompute() { setFax(SPS.SP.stat.fax); try { RES = statCompute(R, SPS.SP.stat, SPS.SP.kryt); } catch (e) { bar.innerHTML = `<div class="sb1">Chyba výpočtu: ${esc(e.message)}</div>`; console.error(e); return; } rebar(); draw3d(); }
+  function recompute() { setFax(SPS.SP.stat.fax); try { const key = JSON.stringify([SPS.SP.stat, SPS.SP.kryt, (SPS.SP.list || []).length]); if (R._stc && R._stc.key === key) RES = R._stc.RES; else { RES = statCompute(R, SPS.SP.stat, SPS.SP.kryt); R._stc = {key, RES}; } window.__st = RES;      /* výpočet sa pamätá – prepínanie režimov bez čakania */ } catch (e) { bar.innerHTML = `<div class="sb1">Chyba výpočtu: ${esc(e.message)}</div>`; console.error(e); return; } rebar(); draw3d(); }
   const cv = api.renderer.domElement; let d0 = null; const pd = ev => { d0 = [ev.clientX, ev.clientY]; }, pu = ev => { if (!d0 || Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) > 4 || !RES) { d0 = null; return; } d0 = null;
     const r = cv.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), api.cam);
     const h = rc.intersectObjects(api.scene.children, true).find(x => x.object.userData && x.object.userData.mk); if (!h) return; const p = h.point.clone().multiplyScalar(1000);
     let best = null; RES.T.filter(t => t.tm === h.object.userData.mk && t.TM).forEach(t => { const rr = [p.x - t.S.P0[0], p.y - t.S.P0[1]], dd = Math.abs(rr[0] * t.n[0] + rr[1] * t.n[1]); if (!best || dd < best.d) best = {t, d: dd}; }); if (best) { ST.tk = best.t.k; rebar(); draw3d(); frontView(best.t); } };
   cv.addEventListener('pointerdown', pd); cv.addEventListener('pointerup', pu);
-  recompute(); if (ST.sheet) openSheet(ST.sheet);
-  return {dispose: () => { cv.removeEventListener('pointerdown', pd); cv.removeEventListener('pointerup', pu); clear(); restore(); api.scene.remove(grp); bar.remove(); ico.remove(); sheet.remove(); api.need(); }, refresh: recompute, open: () => openSheet(ST.sheet ? null : 'in')};
+  recompute(); if (ST.sheet) openSheet(ST.sheet); drawSet();
+  return {dispose: () => { cv.removeEventListener('pointerdown', pd); cv.removeEventListener('pointerup', pu); clear(); restore(); api.scene.remove(grp); bar.remove(); ico.remove(); sheet.remove(); cs.remove(); setp.remove(); api.need(); }, refresh: recompute, open: () => openSheet(ST.sheet ? null : 'in')};
 }
