@@ -446,23 +446,27 @@ export function spLayer3d(ctx) {
   // ---------------------------------------------------------------- PRVOK NAJPRV (používateľ: „kliknem na drevený prvok – ak označím námetok, ukážu sa len detaily pre námetok“)
   // THT V UZLE NÁMETKU NA SKUTOČNOM PRÚTE (montážny návod C01–C03): bok skutočného pásu z MXF, skutočný koniec pásu na tej strane (lúč), hlava 60 mm od konca,
   // šikmo 45° v pôdoryse k hostiteľovi; strana = tá, kde je pri konci viac dreva. Ostatné kusy podľa rámu miesta.
-  const rcF = new THREE.Raycaster(), VVC = new Map(), SEGS = [];      // SEGS = už umiestnené skrutky (aby sa z dvoch strán nekrížili)
+  const rcF = new THREE.Raycaster(), VVC = new Map(), VVS = new Map(), SEGS = [];      // SEGS = už umiestnené skrutky (aby sa z dvoch strán nekrížili)
   function segDist(p1, q1, p2, q2) { const d1 = sub(q1, p1), d2 = sub(q2, p2), r = sub(p1, p2), a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r); let s0, t0; const c0 = dot(d1, r), b = dot(d1, d2), den = a * e - b * b;
     s0 = den > 1e-9 ? Math.min(1, Math.max(0, (b * f - c0 * e) / den)) : 0; t0 = (b * s0 + f) / e; if (t0 < 0) { t0 = 0; s0 = Math.min(1, Math.max(0, -c0 / a)); } else if (t0 > 1) { t0 = 1; s0 = Math.min(1, Math.max(0, (b - c0) / a)); }
     return Math.hypot(...sub(add(p1, mul(d1, s0)), add(p2, mul(d2, t0)))); }
   function vvScrew(c, q) { const Z = [0, 0, 1], lv = q.lv || 'd', z0 = lv === 't' ? (c.zT != null ? c.zT : null) : 0; if (z0 == null) return null; const hh = lv === 't' ? (c.hT || 120) : (c.hB || 120), fz = q.fz != null ? q.fz : 0.5;
     const mi = memberAt(c.k, add(add(c.at, mul(c.X, -120)), mul(Z, z0 + hh / 2))); if (mi == null) return null; const el = {t: 'm', k: c.k, mi}, F = elFrame(R, el), mesh = pickEl.find(m => m.userData.el.t === 'm' && m.userData.el.k === c.k && m.userData.el.mi === mi); if (!F || !mesh) return null;
-    const s0 = dot(F.U, c.X) >= 0 ? 1 : -1, O = add(add(c.at, mul(c.X, -150)), mul(Z, z0 + fz * hh)), lo = F.loc(O);
-    const endOn = sg => { const l = lo.slice(); l[2] = (sg > 0 ? F.B[2][1] : F.B[2][0]) - sg * 4; const Ow = F.w(l), Dw = mul(F.U, s0); rcF.set(new THREE.Vector3(Ow[0] / 1000, Ow[1] / 1000, Ow[2] / 1000), new THREE.Vector3(...Dw)); rcF.far = 0.6; const h = rcF.intersectObject(mesh, false)[0]; return h ? h.distance * 1000 : null; };
-    // HĽADANIE POLOHY BEZ VYČNIEVANIA (používateľ: „skús tak, aby to nevyčnievalo“): strana × odsadenie od konca × uhol v pôdoryse, skutočné drevo lúčom
+    const s0 = dot(F.U, c.X) >= 0 ? 1 : -1;
     const pr = L().pr[q.pr] || {}, Ls = pr.l || 100, d = pr.d || 6, ck = c.key + '|' + q.lv + '|' + (q.fz || 0) + '|' + q.pr; if (VVC.has(ck)) return VVC.get(ck);
-    const hostK = +c.key.split(':')[3]; let best = null;
-    [1, -1].forEach(sg => { const de = endOn(sg); if (de == null) return; [60, 80, 100, 120].forEach(off => { const l = lo.slice(); l[0] += s0 * (de - off); l[2] = sg > 0 ? F.B[2][1] : F.B[2][0]; const P = F.w(l);
-      for (let ang = 20; ang <= 70; ang += 5) { const ar = ang * Math.PI / 180, D = norm(add(mul(F.U, s0 * Math.cos(ar)), mul(F.N, -sg * Math.sin(ar)))), W = E.woodAlong(P, D, el); if (!W) continue;
-        const nx = W.nx, inHost = nx && nx.el.t === 'm' && nx.el.k === hostK, reach = W.th + (nx ? nx.gap + nx.to : 0), out = Ls - reach, emb = nx ? Math.min(nx.to, Ls - W.th - nx.gap) : 0;
-        const B0 = add(P, mul(D, Ls)), clash = SEGS.some(g => g.ck !== ck && segDist(P, B0, g.A, g.B) < (d + g.d) / 2 + 3);
-        const sc = (out > 0.5 ? 1000 + out * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 400 : 0) + (emb < 6 * d ? 600 + (6 * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + (off - 60) * 1.5;
-        if (!best || sc < best.sc) best = {sc, P, D}; } }); });
+    // HĽADANIE POLOHY BEZ VYČNIEVANIA: strana × výška v páse × odsadenie od konca × uhol v pôdoryse, skutočné drevo lúčom.
+    // Pri nároží idú THT z jednej strany námetku do nárožáka (používateľ 30. 11.) – obe skrutky jedného pásu z tej istej strany, druhá sa posunie výškou.
+    const hostK = +c.key.split(':')[3], sk = c.key + '|' + lv, side0 = VVS.get(sk); let best = null;
+    const FZ = [...new Set([fz, fz - 0.1, fz + 0.1, fz - 0.2, fz + 0.2].map(v => Math.round(Math.min(0.8, Math.max(0.2, v)) * 100) / 100))];
+    FZ.forEach(fz2 => { const lo = F.loc(add(add(c.at, mul(c.X, -150)), mul(Z, z0 + fz2 * hh)));
+      const endOn = sg => { const l = lo.slice(); l[2] = (sg > 0 ? F.B[2][1] : F.B[2][0]) - sg * 4; const Ow = F.w(l), Dw = mul(F.U, s0); rcF.set(new THREE.Vector3(Ow[0] / 1000, Ow[1] / 1000, Ow[2] / 1000), new THREE.Vector3(...Dw)); rcF.far = 0.6; const h = rcF.intersectObject(mesh, false)[0]; return h ? h.distance * 1000 : null; };
+      [1, -1].forEach(sg => { const de = endOn(sg); if (de == null) return; [60, 80, 100, 120].forEach(off => { const l = lo.slice(); l[0] += s0 * (de - off); l[2] = sg > 0 ? F.B[2][1] : F.B[2][0]; const P = F.w(l);
+        for (let ang = 20; ang <= 70; ang += 5) { const ar = ang * Math.PI / 180, D = norm(add(mul(F.U, s0 * Math.cos(ar)), mul(F.N, -sg * Math.sin(ar)))), W = E.woodAlong(P, D, el); if (!W) continue;
+          const nx = W.nx, inHost = nx && nx.el.t === 'm' && nx.el.k === hostK, reach = W.th + (nx ? nx.gap + nx.to : 0), out = Ls - reach, emb = nx ? Math.min(nx.to, Ls - W.th - nx.gap) : 0;
+          const B0 = add(P, mul(D, Ls)), clash = SEGS.some(g => g.ck !== ck && segDist(P, B0, g.A, g.B) < (d + g.d) / 2 + 3);
+          const sc = (out > 0.5 ? 1000 + out * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 400 : 0) + (emb < 6 * d ? 600 + (6 * d - emb) * 5 : 0) + Math.abs(ang - 45) * 2 + (off - 60) * 1.5 + Math.abs(fz2 - fz) * 300 + (side0 != null && side0 !== sg ? 350 : 0);
+          if (!best || sc < best.sc) best = {sc, P, D, sg}; } }); }); });
+    if (best && side0 == null) VVS.set(sk, best.sg);
     const res = best ? {P: best.P, D: best.D, R: norm(cross(best.D, cross(Z, best.D)))} : null; if (res) SEGS.push({ck, A: res.P, B: add(res.P, mul(res.D, Ls)), d}); VVC.set(ck, res); return res;
     return {P, D, R: norm(cross(D, cross(Z, D))) }; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];
