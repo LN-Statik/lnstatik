@@ -276,7 +276,7 @@ function view3d(box) {
     bar.querySelector('[data-side]').onclick = () => { const r = HOST.querySelector('.vzk'), off = !r.classList.contains('side-off'); r.classList.toggle('side-off', off); LSset('lnsm_vzk_side', off ? '0' : '1'); };
     bar.querySelectorAll('[data-br]').forEach(c => c.onchange = () => { VZ.brOn[c.dataset.br] = c.checked; LSset('lnsm_vzk_br', JSON.stringify(VZ.brOn)); BRG[c.dataset.br].visible = c.checked; need = true; }); }
   const bb = new THREE.Box3().setFromObject(G), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()).length();
-  let navPen = false; const ctl = createNav({cam, dom: renderer.domElement, scene, renderer, joints: () => (spL ? spL.C : []), inMod: () => !!SPS.mod, isPen: () => navPen}); ctl.target.copy(c);      // ovládanie kamery: nav3d.js
+  let navPen = false; const ctl = createNav({cam, dom: renderer.domElement, scene, renderer, isPen: () => navPen}); ctl.target.copy(c);      // ovládanie kamery: nav3d.js
   const home = () => { if (SPS.mod) return; cam.up.set(0, 0, 1); ctl.target.copy(c); cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update(); need = true; };
   let need = true, alive = true; ctl.addEventListener('change', () => { need = true; }); home();
   const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };

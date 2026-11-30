@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import {computeBoundsTree, disposeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
-export function createNav({cam, dom, scene, renderer, joints, inMod, isPen}) {
+export function createNav({cam, dom, scene, renderer, isPen}) {
   const ev = new THREE.EventDispatcher(), target = new THREE.Vector3(), rc = new THREE.Raycaster(), V = (x, y, z) => new THREE.Vector3(x, y, z);
   const ctl = {target, enabled: true, rotateSpeed: 1, update() { cam.lookAt(target); ev.dispatchEvent({type: 'change'}); }, addEventListener: (t, f) => ev.addEventListener(t, f), removeEventListener: (t, f) => ev.removeEventListener(t, f), dispatchEvent: e => ev.dispatchEvent(e), dispose() { off.forEach(f => f()); }};
   const off = [], on = (el, t, f, o) => { el.addEventListener(t, f, o); off.push(() => el.removeEventListener(t, f, o)); };
@@ -34,18 +34,11 @@ export function createNav({cam, dom, scene, renderer, joints, inMod, isPen}) {
     d = Math.min(d, NC.d); if (!isFinite(d)) { const mb = modelBox(); d = mb.isEmpty() ? 3 : Math.max(0.5, mb.distanceToPoint(cam.position)); } return {d, h}; };
 
   // ---------------------------------------------------------------- stred otáčania
-  let lastD = 0;
-  const pivotAt = (x, y) => { const [nx, ny, r] = ndc(x, y), h = hitN(nx, ny), hd = h ? h.distance : null;
-    // 1) spoj pri kurzore – len keď je naozaj „tu“ (nie za povrchom, nie na druhej strane strechy) a kamera je blízko
-    if (cam.position.distanceTo(target) < 6 || inMod()) { let best = null; (joints() || []).forEach(c => { const P = V(c.at[0] / 1000, c.at[1] / 1000, c.at[2] / 1000); if (!inside(P)) return; const q = P.clone().project(cam); if (q.z > 1 || q.z < -1) return;
-        const dc = P.distanceTo(cam.position); if (hd != null ? (dc > hd + 0.35 || dc < hd - 0.6) : dc > 1.5) return; const dd = Math.hypot((q.x - nx) * r.width / 2, (q.y - ny) * r.height / 2); if (dd < 60 && (!best || dd < best.dd)) best = {dd, P}; });
-      if (best) { lastD = best.P.distanceTo(cam.position); return best.P; } }
-    // 2) najbližšia konštrukcia v okolí kurzora (lúč často prekĺzne medzerou medzi prútmi až na vzdialenú stenu → stred metre ďaleko = „uskočí“)
-    let dmin = hd != null ? hd : Infinity; if (hd == null || hd > 0.25) for (const [ox, oy] of [[22, 0], [-22, 0], [0, 22], [0, -22], [16, 16], [-16, 16], [16, -16], [-16, -16], [45, 0], [-45, 0], [0, 45], [0, -45]]) { const q = hitXY(x + ox, y + oy); if (q && q.distance < dmin) dmin = q.distance; }
-    rc.setFromCamera(new THREE.Vector2(nx, ny), cam);
-    if (h && h.distance <= dmin * 1.6 + 0.02) { lastD = h.distance; return h.point.clone(); }
-    const d = isFinite(dmin) ? dmin : (lastD ? Math.min(lastD * 1.5, cam.position.distanceTo(target)) : cam.position.distanceTo(target)); lastD = d;
-    return cam.position.clone().add(rc.ray.direction.clone().multiplyScalar(d)); };
+  // STRED OTÁČANIA – jednoducho a predvídateľne (ako v CAD): bod na konštrukcii pod kurzorom. Keď lúč prekĺzne medzerou ďaleko (stena za strechou, zem),
+  // stred sa dá na lúč do vzdialenosti najbližšej konštrukcie → kamera nikdy „neodletí“ pri malom pohybe myši.
+  const pivotAt = (x, y) => { const {d, h} = nearest(x, y), [nx, ny] = ndc(x, y); rc.setFromCamera(new THREE.Vector2(nx, ny), cam);
+    if (h && h.distance <= Math.max(3 * d, d + 1)) return h.point.clone();
+    return cam.position.clone().add(rc.ray.direction.clone().multiplyScalar(Math.max(0.05, d))); };
 
   // ---------------------------------------------------------------- pohyby
   const rotate = (P, dx, dy) => { const up = cam.up.clone().normalize(); cam.updateMatrixWorld();
