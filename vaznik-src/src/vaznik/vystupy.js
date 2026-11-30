@@ -6,6 +6,7 @@ import {lib} from './spkat.js';
 import {LOGO} from './logo.js';
 import {symIcoT, symIcoP} from './spui.js';
 import {BR_KINDS} from './zavetrenie.js';
+import {detailCalc, ec5Note} from './ec5.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } return null; };
@@ -75,11 +76,13 @@ function sheetDet(ctx, it, nr) {
   const im = v => { const k = k0 + '|' + v; if (!IMG.has(k)) IMG.set(k, detailImg(ty, Lb, kd, v, v === '3d' ? 1400 : 700, v === '3d' ? 900 : 520)); return IMG.get(k); };
   const B = tyItemsByLevel(ty, Lb), rowsOfIt = its => its.map(q => ({q, p: Lb.pr[q.pr]})).filter(o => o.p);
   const items = rowsOfIt(ty.it || []), lvRows = B ? ['h', 'd', 'x'].filter(k => B[k]).map(k => ({k, n: k === 'h' ? 'Horný pás' : k === 'd' ? 'Spodný pás' : 'Ostatné', r: rowsOfIt(Object.entries(B[k]).map(([pr, n]) => ({pr, n})))})) : null;
-  return `<div class="sht a4p"><div class="frm"><div class="dh"><span class="dsy">${symIcoP(ty, 48)}</span><div><h3>Detail ${esc(ty.id)}</h3><p>${esc(ty.sk || '')}</p></div><div class="dn"><b>${it.cnt}×</b><small>v zákazke</small></div></div>
+  const hasE = !!detailCalc(ty, Lb);
+  return `<div class="sht a4p${hasE ? ' hasec5' : ''}"><div class="frm"><div class="dh"><span class="dsy">${symIcoP(ty, 48)}</span><div><h3>Detail ${esc(ty.id)}</h3><p>${esc(ty.sk || '')}</p></div><div class="dn"><b>${it.cnt}×</b><small>v zákazke</small></div></div>
     <div class="d3"><img src="${im('3d')}" alt=""></div>
     <div class="dv">${[['bok', 'Bok'], ['celo', 'Čelo'], ['zhora', 'Zhora']].map(([v, n]) => `<figure><img src="${im(v)}" alt=""><figcaption>${n}</figcaption></figure>`).join('')}</div>
     <table class="lg dt"><thead><tr><th>Položka</th><th class="c">ks / 1 detail</th><th class="c">ks spolu</th></tr></thead><tbody>${lvRows ? lvRows.map(L2 => `<tr class="lvh"><td colspan="3">${L2.n}</td></tr>` + L2.r.map(({q, p}) => `<tr><td>${esc(p.sk)}</td><td class="c">${q.n}</td><td class="c"><b>${q.n * it.cnt}</b></td></tr>`).join('')).join('') : items.map(({q, p}) => `<tr><td>${esc(p.sk)}</td><td class="c">${q.n}</td><td class="c"><b>${q.n * it.cnt}</b></td></tr>`).join('')}</tbody></table>
     <p class="pz">Skrutky a klince osadiť podľa obrázka; minimálne vzdialenosti od okrajov a koncov podľa EN 1995-1-1. Symbol na montážnom výkrese označuje miesto detailu.</p>
+    ${(() => { const E = detailCalc(ty, Lb); if (!E) return ''; return `<div class="ec5"><div class="eh"><b>Únosnosť na zdvih (sanie vetra) – EN 1995-1-1</b><span>R<sub>1,d</sub> = <b>${(Math.round(E.Rd / 10) / 100).toLocaleString('sk-SK')} kN</b></span></div><table>${E.lines.map(l => `<tr><td>${esc(l[0])}</td><td class="r">${esc(l[1])}</td><td class="n">${esc(l[2])}</td></tr>`).join('')}</table><p>${esc(ec5Note())}${E.smooth ? ' · osová únosnosť klinca ako hladký klinec – výrobca nedeklaroval fax,k (EN 14592), skutočná únosnosť krúžkového klinca je vyššia' : ''}</p></div>`; })()}
     ${rozpiska(ctx, 'Detail ' + ty.id + (ty.sk ? ' – ' + ty.sk : ''), 'A4', nr)}</div></div>`;
 }
 

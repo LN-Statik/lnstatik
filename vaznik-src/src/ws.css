@@ -705,3 +705,12 @@ html.touch canvas{touch-action:none}
 .rzp2 .rz-n img{width:20mm;display:block}
 .rzp2 .rz-n b{font-size:4mm;font-weight:700}
 .sp-ins.kon{bottom:auto;max-height:calc(100% - 24px)}
+/* posudok EN 1995-1-1 na liste detailu */
+.sht .ec5{margin-top:3mm;border-top:.3mm solid #1F2328;padding-top:1.5mm;font-size:2.4mm}
+.sht .ec5 .eh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1mm}.sht .ec5 .eh b{font-size:3mm}.sht .ec5 .eh span{font-size:3mm}
+.sht .ec5 table{width:100%;border-collapse:collapse}.sht .ec5 td{padding:.35mm 1mm;border-bottom:.1mm solid #E3E5E8;vertical-align:top}.sht .ec5 td.r{text-align:right;white-space:nowrap;font-weight:600}.sht .ec5 td.n{color:#8B9096;white-space:nowrap;font-size:2mm}
+.sht .ec5 p{margin:1mm 0 0;font-size:2mm;color:#6B7178}
+.ec5m b{color:var(--ink)}
+.sht.hasec5 .d3{height:82mm;overflow:hidden;display:flex;justify-content:center}.sht.hasec5 .d3 img{height:100%;width:auto;object-fit:contain}
+.sht.hasec5 .dv figure img{max-height:30mm;object-fit:contain}
+.sht .ec5 table{display:block;columns:2;column-gap:5mm}.sht .ec5 tbody{display:contents}.sht .ec5 tr{display:flex;break-inside:avoid;border-bottom:.1mm solid #E3E5E8}.sht .ec5 td{border:0;font-size:2.05mm}.sht .ec5 td:first-child{flex:1}
