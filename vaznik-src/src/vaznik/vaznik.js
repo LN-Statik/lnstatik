@@ -318,26 +318,29 @@ function view3d(box) {
   const piv = document.createElement('div'); piv.className = 'ws-pivot'; box.appendChild(piv);
   const Vv = (x, y, z) => new THREE.Vector3(x, y, z), rcP = new THREE.Raycaster();
   let RO = null, acc = [0, 0], vel = [0, 0], raf = 0;
+  const solid = i => i.object.isMesh && i.object.visible && i.object.material && i.object.material.visible !== false && !i.object.userData.ghost && (!i.object.material.transparent || i.object.material.opacity >= 0.3);      // priesvitné steny / röntgen sa nerátajú
   const ndc = (x, y) => { const r = cv.getBoundingClientRect(); return [(x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1, r]; };
   const pickPivot = (x, y) => { const [nx, ny, r] = ndc(x, y);
     // 1) spoj / uzol blízko prsta (do ~70 px), keď je kamera bližšie (< 6 m) – „okolo spojov“
     const dCam = cam.position.distanceTo(ctl.target); let best = null;
+    rcP.setFromCamera(new THREE.Vector2(nx, ny), cam); const h = rcP.intersectObjects(scene.children, true).find(solid), hd = h ? h.distance : null;
+    // spoj len ak je naozaj „tu“ – nie za viditeľným povrchom ani na druhej strane strechy (to robilo skoky)
     if (dCam < 6 || SPS.mod) (spL.C || []).forEach(c => { const P = Vv(c.at[0] / 1000, c.at[1] / 1000, c.at[2] / 1000), q = P.clone().project(cam); if (q.z > 1 || q.z < -1) return;
+      const dc = P.distanceTo(cam.position); if (hd != null ? dc > hd + 0.35 || dc < hd - 0.6 : dc > Math.max(1.5, dCam * 1.3)) return;
       const dx = (q.x - nx) * r.width / 2, dy = (q.y - ny) * r.height / 2, dd = Math.hypot(dx, dy); if (dd < 70 && (!best || dd < best.dd)) best = {dd, P}; });
     if (best) return {P: best.P, j: true};
     // 2) bod na modeli pod prstom
-    rcP.setFromCamera(new THREE.Vector2(nx, ny), cam); const h = rcP.intersectObjects(scene.children, true).find(i => i.object.isMesh && i.object.visible && i.object.material && i.object.material.visible !== false && (!i.object.material.transparent || i.object.material.opacity > 0.04));
     if (h) return {P: h.point.clone(), j: false};
     // 3) nič pod prstom – v hĺbke aktuálneho cieľa
     const dir = rcP.ray.direction.clone(); return {P: cam.position.clone().add(dir.multiplyScalar(dCam)), j: false}; };
   const rot = (P, dx, dy) => { const up = cam.up.clone().normalize(), k = 0.0058 * ctl.rotateSpeed / 0.58;
-    const off = cam.position.clone().sub(ctl.target), pol = off.angleTo(up), fw = off.clone().negate().normalize(), right = fw.clone().cross(up).normalize();
+    cam.updateMatrixWorld(); const off = cam.position.clone().sub(ctl.target), pol = off.angleTo(up), right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize();      // pravá os z kamery – stabilná aj pri pohľade zhora (fw × up tam skákalo)
     const a = Math.max(0.03 - pol, Math.min(Math.PI - 0.03 - pol, -dy * k));      // ťah dole = viac zhora; nepreklopiť cez zvislicu
     const q = new THREE.Quaternion().setFromAxisAngle(up, -dx * k).multiply(new THREE.Quaternion().setFromAxisAngle(right, a));
     [cam.position, ctl.target].forEach(v => { v.sub(P).applyQuaternion(q).add(P); }); ctl.update(); need = true; };
   let LAST = null, coast = false;
   const frame = () => { raf = 0;
-    if (RO) { if (acc[0] || acc[1]) { rot(RO.P, acc[0], acc[1]); vel = [acc[0] * 0.6 + vel[0] * 0.4, acc[1] * 0.6 + vel[1] * 0.4]; acc = [0, 0]; } else vel = [vel[0] * 0.5, vel[1] * 0.5]; raf = requestAnimationFrame(frame); return; }
+    if (RO) { if (acc[0] || acc[1]) { const m = Math.hypot(acc[0], acc[1]), cap = 90; if (m > cap) { acc[0] *= cap / m; acc[1] *= cap / m; } rot(RO.P, acc[0], acc[1]); vel = [acc[0] * 0.6 + vel[0] * 0.4, acc[1] * 0.6 + vel[1] * 0.4]; acc = [0, 0]; } else vel = [vel[0] * 0.5, vel[1] * 0.5]; raf = requestAnimationFrame(frame); return; }
     if (coast && LAST && Math.abs(vel[0]) + Math.abs(vel[1]) > 0.2) { rot(LAST.P, vel[0], vel[1]); vel = [vel[0] * 0.88, vel[1] * 0.88]; raf = requestAnimationFrame(frame); return; } coast = false; };
   const showPiv = () => { if (!RO) { piv.style.display = 'none'; return; } const q = RO.P.clone().project(cam), r = cv.getBoundingClientRect(), b = box.getBoundingClientRect();
     piv.style.display = 'block'; piv.classList.toggle('j', RO.j); piv.style.left = (r.left - b.left + (q.x + 1) / 2 * r.width) + 'px'; piv.style.top = (r.top - b.top + (1 - q.y) / 2 * r.height) + 'px'; };
@@ -347,14 +350,14 @@ function view3d(box) {
     vel = [0, 0]; coast = false; const pv = pickPivot(ev.clientX, ev.clientY); RO = {id: ev.pointerId, x: ev.clientX, y: ev.clientY, P: pv.P, j: pv.j, moved: false}; LAST = RO; });
   cv.addEventListener('pointermove', ev => { if (!RO || ev.pointerId !== RO.id) return; if (ev.pointerType === 'touch' && nT > 1) { RO = null; showPiv(); return; }
     const dx = ev.clientX - RO.x, dy = ev.clientY - RO.y; RO.x = ev.clientX; RO.y = ev.clientY; if (!RO.moved && Math.hypot(ev.clientX - (d0 ? d0[0] : ev.clientX), ev.clientY - (d0 ? d0[1] : ev.clientY)) < 3) return;
-    RO.moved = true; acc[0] += dx; acc[1] += dy; if (!raf) raf = requestAnimationFrame(frame); need = true; });
-  const roEnd = ev => { if (!RO || ev.pointerId !== RO.id) return; const tch = ev.pointerType === 'touch'; RO = null; showPiv(); if (tch) { coast = true; if (!raf) raf = requestAnimationFrame(frame); } else vel = [0, 0]; };
+    RO.moved = true; RO.t = performance.now(); acc[0] += dx; acc[1] += dy; if (!raf) raf = requestAnimationFrame(frame); need = true; });
+  const roEnd = ev => { if (!RO || ev.pointerId !== RO.id) return; const tch = ev.pointerType === 'touch', fresh = RO.t && performance.now() - RO.t < 60; RO = null; showPiv(); { const m = Math.hypot(vel[0], vel[1]); if (m > 20) { vel[0] *= 20 / m; vel[1] *= 20 / m; } } if (tch && fresh) { coast = true; if (!raf) raf = requestAnimationFrame(frame); } else vel = [0, 0]; };
   cv.addEventListener('pointerup', roEnd); cv.addEventListener('pointercancel', roEnd);
   // ---------------------------------------------------------------- PRIBLIŽOVANIE (koliesko, 2 prsty): k bodu pod kurzorom/prstami, rýchlosť podľa vzdialenosti
   // k TOMU bodu (nie k vzdialenému cieľu) → pri spoji jemne a presne; nikdy neprejde cez povrch (min. 3 cm pred ním)
   ctl.enableZoom = false;
   const dollyAt = (x, y, f) => { const [nx, ny] = ndc(x, y); rcP.setFromCamera(new THREE.Vector2(nx, ny), cam);
-    const h = rcP.intersectObjects(scene.children, true).find(i => i.object.isMesh && i.object.visible && i.object.material && i.object.material.visible !== false && (!i.object.material.transparent || i.object.material.opacity > 0.04));
+    const h = rcP.intersectObjects(scene.children, true).find(solid);
     const dir = rcP.ray.direction.clone(), d = h ? h.distance : cam.position.distanceTo(ctl.target), minD = h ? 0.03 : 0.05;
     let d2 = Math.max(minD, d * f); if (f > 1) d2 = Math.min(d2, 400); const mv = dir.multiplyScalar(d - d2);
     cam.position.add(mv); ctl.target.add(mv);
@@ -365,7 +368,7 @@ function view3d(box) {
   cv.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'touch') return; TP.set(ev.pointerId, [ev.clientX, ev.clientY]); pd = 0; });
   // POSÚVANIE „chyť a ťahaj“: bod pod kurzorom/prstami ostáva pod nimi (rýchlosť podľa hĺbky TOHO bodu → pri spoji jemne) – pravé/stredné tlačidlo, 2 prsty
   ctl.enablePan = false; let PN = null, pm = null;
-  const depthAt = (x, y) => { const [nx, ny] = ndc(x, y); rcP.setFromCamera(new THREE.Vector2(nx, ny), cam); const h = rcP.intersectObjects(scene.children, true).find(i => i.object.isMesh && i.object.visible && i.object.material && i.object.material.visible !== false && (!i.object.material.transparent || i.object.material.opacity > 0.04));
+  const depthAt = (x, y) => { const [nx, ny] = ndc(x, y); rcP.setFromCamera(new THREE.Vector2(nx, ny), cam); const h = rcP.intersectObjects(scene.children, true).find(solid);
     const fw = ctl.target.clone().sub(cam.position).normalize(); return h ? Math.max(0.02, h.point.clone().sub(cam.position).dot(fw)) : cam.position.distanceTo(ctl.target); };
   const panBy = (dx, dy, depth) => { const r = cv.getBoundingClientRect(), k = 2 * depth * Math.tan(cam.fov * Math.PI / 360) / r.height, fw = ctl.target.clone().sub(cam.position).normalize(), right = fw.clone().cross(cam.up).normalize(), up = right.clone().cross(fw).normalize();
     const mv = right.multiplyScalar(-dx * k).add(up.multiplyScalar(dy * k)); cam.position.add(mv); ctl.target.add(mv); ctl.update(); need = true; };
