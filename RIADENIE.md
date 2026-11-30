@@ -17,5 +17,6 @@
 - Rozhodnutie pre používateľa (napr. dlhšia skrutka) → najprv ukážka pred/po s číslami (obrázok + záber), až potom rozhodnutie; test na type-kópii musí niesť aj úrovne (ht), inak klame (30. 11.).
 
 ## Chyby riadenia (nerobiť znova)
+- Riadkový komentár `//` vložený doprostred jednoriadkového kódu zakomentoval zvyšok riadka → server sa nenasadil (1. 12.). Do jednoriadkového kódu len `/* */`; server pred pushom skontrolovať: `cd server && npx esbuild src/index.js --bundle --format=esm --platform=neutral --outfile=/tmp/chk.js` (node --check to nezachytil).
 - Opravovať jedno miesto z obrázka bez kontroly celej zákazky.
 - Testovať bez vymazania pamäte polôh (spL.vvReset()) – výsledky klamú.
