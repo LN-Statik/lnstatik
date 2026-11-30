@@ -775,7 +775,7 @@ let KIND = null;      // situácia miesta (nastaví vrstva – potrebuje geometr
 const kindKey = c => KIND ? KIND(c) : c.kd === 'ul' ? 'ul|' + (c.end ? 'e' : 'm') : c.kd;
 // staré automatické pravidlá (text) sa ignorujú – štandardy začínajú prázdne a dopĺňame ich spolu jeden po druhom (používateľ 30. 11.)
 // predvolené: A01 kotvenie pomúrnice, D02 = obojstranné uhoľníky pri každom uložení spodného pásu na pomúrnicu (používateľ 30. 11.)
-const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') return k === 'pom' ? {t: ['A01'], ok: false, note: ''} : /^ul\|/.test(k) ? {t: ['D02'], ok: false, note: ''} : {t: [], ok: false, note: ''}; return {t: r.t || [], ok: !!r.ok, note: r.note || ''}; };
+const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') return k === 'pom' ? {t: ['A01'], ok: false, note: ''} : /^ul\|/.test(k) ? {t: ['D02'], ok: false, note: ''} : k === 'vv|r' ? {t: ['B03'], ok: false, note: ''} : {t: [], ok: false, note: ''};      /* rohové námetky: B03 – 2 THT hore + 2 dole z jednej strany, druhý námetok zrkadlovo */ return {t: r.t || [], ok: !!r.ok, note: r.note || ''}; };
 function coverage(layer) { const have = new Set(SPS.SP.list.filter(s => s.t && s.key).map(s => s.key)), miss = {}; layer.C.forEach(c => { if (!have.has(c.key)) { const k = kindKey(c); miss[k] = (miss[k] || 0) + 1; } });
   return {miss, n: Object.values(miss).reduce((a, b) => a + b, 0), all: layer.C.length}; }
 function autoApply(layer, rules, mode) { let add = 0, rep = 0; const R0 = rules;
