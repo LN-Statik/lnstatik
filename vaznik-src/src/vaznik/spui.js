@@ -619,7 +619,7 @@ export function spLayer3d(ctx) {
     Q.forEach(q => { const pr = Lb.pr[q.pr]; if (!pr || pr.k !== 'uhol' || c.kd !== 'ul') { out.push(q); return; } let best = null; const tg = tgtOf(q);
       const flip = q2 => Object.assign({}, q2, {rf: [q2.rf[0], q2.rf[1] === 'w+' ? 'w-' : 'w+', q2.rf[2]], d: q2.d.map(v => -v)});
       [q, flip(q)].forEach((qs, fi) => { for (let x = -130; x <= 130; x += 2.5) { const q2 = Object.assign({}, qs, {p: [tg + x, q.p[1] || 0, q.p[2] || 0]}), arms = plateArms(q2, c, pr);
-        let sc = armBad(arms) * 1000 + Math.abs(x) * 1.2 + fi * 900 + gpOver(q2, c, pr) * 40;      /* presah mimo pomúrnice je neprípustný (používateľ 30. 11.: „niekde vytŕča“); čo najbližšie k stredu */      // mimo styčníkového plechu, ak sa dá      // štandard: jeden z jednej, druhý z druhej strany – na tú istú stranu len keď druhá strana naozaj nejde (nezmestí sa / zablokovaná)
+        let sc = armBad(arms) * 1000 + Math.abs(x) * 1.2 + fi * 900 + 0;      /* styčníkový plech nevadí – konvexné klince sa cez plech nastreľujú (používateľ 30. 11.); presah mimo pomúrnice je neprípustný (používateľ 30. 11.: „niekde vytŕča“); čo najbližšie k stredu */      // mimo styčníkového plechu, ak sa dá      // štandard: jeden z jednej, druhý z druhej strany – na tú istú stranu len keď druhá strana naozaj nejde (nezmestí sa / zablokovaná)
         const Dq = norm(pcResolve(q2, c).D), acc = arms[0].S.filter(o => inEl(add(o.front, mul(Dq, -60)))).length; sc += acc >= 3 ? 1200 : acc * 40;      // prístup: 60 mm pred zvislým ramenom voľno; zablokovaná strana (≥ 3 rohy) = osadiť z druhej strany
         const box = new THREE.Box3(); arms.forEach(A => A.S.forEach(o => { box.expandByPoint(new THREE.Vector3(...o.back)); box.expandByPoint(new THREE.Vector3(...o.front)); }));
         const nw = nailsW(q2, c, pr), Pq = pcResolve(q2, c).P; sc += edgeBad(nw) * 250; chosen.forEach(ch => { if (ch.box.intersectsBox(box)) sc += 5000; if (dot(ch.nw.D, nw.D) > 0.5 && Math.abs(dot(sub(Pq, ch.P), c.X)) < sameCd(pr) - 0.1) sc += 5000;      // dva uhoľníky z tej istej strany: takmer k sebe (ako na stavbe), len aby susedné klince mali rozostup a podľa EC5 × 0,7
@@ -642,7 +642,7 @@ export function spLayer3d(ctx) {
         arms.forEach(A => { const air = A.S.filter(o => !inEl(o.back)).length, inw = A.S.filter(o => inEl(o.front)).length;
           if (air === A.S.length) msgs.push(A.n + ' nedosadá na drevo (vo vzduchu)'); else if (air) msgs.push(A.n + ' presahuje hranu dreva (' + air + ' zo 4 rohov vo vzduchu)');
           if (inw) msgs.push(A.n + ' je v dreve (prekrýva iný prvok)'); });
-        const inf = q.gp ? ['zvislé rameno leží na styčníkovom plechu (podložené o 1,2 mm) – klince len do otvorov mimo plechu'] : [];
+        const inf = q.gp ? ['zvislé rameno leží na styčníkovom plechu (podložené o 1,2 mm) – klince sa cez plech nastrelia'] : [];
         if (pr.k === 'uhol') { const Dq = norm(pcResolve(q, c).D), acc = arms[0].S.filter(o => inEl(add(o.front, mul(Dq, -60)))).length; if (acc > 1) msgs.push('zvislé rameno je na stavbe ťažko prístupné (do 60 mm pred ním je drevo)');
           const nw = nailsW(q, c, pr), tt = 2 * (c.w2 || 22.5), dn = nw.np.d || 4, pen = (nw.np.l || 40) - (pr.t || 2);
           if (pen < 6 * dn) msgs.push(`klinec kotví len ${Math.round(pen)} mm (min. 6d = ${6 * dn})`);

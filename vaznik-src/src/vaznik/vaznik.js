@@ -122,7 +122,7 @@ const modeOf = () => VZ.view === '3d' ? (VZ.stat ? 'stat' : 'spoje') : VZ.view; 
 function syncMode() {
   const root = HOST && HOST.querySelector('.vzk'); if (!root) return; const m = modeOf();
   root.className = root.className.replace(/\bm-\w+/g, '').trim() + ' m-' + m;
-  root.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  root.querySelectorAll('.ws-ver [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); const vk = root.querySelector('.ws-ver .vk'); if (vk) vk.classList.toggle('r', m === 'stat');
 }
 let STUI = null;
 function statOpen() { if (!V3 || !VZ.stat) return; if (STUI) STUI.dispose(); STUI = statUI(V3, VZ.R); }
@@ -131,7 +131,7 @@ function setMode(m) {
   const R = VZ.R; if (!R) return;
   if (m === 'strecha') m = 'spoje';
   if (REP.some(x => x[0] === m)) { repOpen(m); return; }      /* report = A4 list nad modelom (používateľ 30. 11.) */
-  if (MAIN.includes(m)) VZ.lastMain = m; else VZ.lastRep = m;
+  if (m === 'spoje' || m === 'stat') VZ.lastMain = m; else if (!MAIN.includes(m)) VZ.lastRep = m;
   if (m === 'stat') { const was3 = VZ.view === '3d'; VZ.view = '3d'; VZ.stat = true; SPS.on = false; SPS.P = SPS.T = null; SPS.sel = null; SPS.msel = []; SPS.node = null; SPS.elSel = null; if (SPS.mod && V3) V3.closeMod && V3.closeMod(); if (SPS.nosym0 == null) { SPS.nosym0 = !!SPS.nosym; SPS.nosym = true; }
     if (was3 && V3) { syncMode(); V3.spL.rebuild(); V3.palDraw(); statOpen(); return; } draw(); return; }
   if (VZ.stat) { VZ.stat = false; statClose(); if (SPS.nosym0 != null) { SPS.nosym = SPS.nosym0; SPS.nosym0 = null; } }
@@ -172,7 +172,8 @@ function draw() {
   const wk = R && ROLE === 'pro' ? `<div class="ws-wk" title="prehliadač = len pozeranie · pracovný režim = úpravy"><button data-wk="0" class="${!VZ.work ? 'on' : ''}">Prehliadač</button><button data-wk="1" class="${VZ.work ? 'on' : ''}">Pracovný</button></div>` : '';
   const modes = !R || !VZ.work ? `<span class="ws-fill"></span>${wk}` : isRep
     ? `<nav class="ws-modes ws-rep">${REP.map(([k, n]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${n}${k === 'chk' && chkBad ? '<i class="dot bad"></i>' : ''}</button>`).join('')}<button data-m="${VZ.lastMain || 'spoje'}" class="rpx" title="zavrieť report – späť do modelu">✕</button></nav>`
-    : `<nav class="ws-modes">${MODES.filter(x => MAIN.includes(x[0])).map(([k, n, t]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}" title="${esc(t)}">${n}</button>`).join('')}</nav>`;
+    : `<div class="ws-nav2"><nav class="ws-modes ws-ver${m === 'plan' ? ' dim' : ''}" title="ten istý 3D model – prepínač pohľadu">${[['spoje', 'Spoje'], ['stat', 'Statika']].map(([k, n]) => `<button data-m="${k}" class="${m === k || (m === 'plan' && (VZ.lastMain || 'spoje') === k) ? 'on' : ''}">${n}</button>`).join('')}<i class="vk ${m === 'stat' || (m === 'plan' && VZ.lastMain === 'stat') ? 'r' : ''}"></i></nav>
+      <button class="ws-tabp${m === 'plan' ? ' on' : ''}" data-m="${m === 'plan' ? (VZ.lastMain === 'stat' ? 'stat' : 'spoje') : 'plan'}" title="montážny pôdorys – samostatná karta"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 5h16v14H4zM4 10h7v9M11 5v5h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Pôdorys</button></div>`;
   const repB = R ? `<button class="ws-repf${isRep ? ' on' : ''}" id="ws-rep" title="report – väzník, výpis, výstupy, kontrola${m === 'stat' ? ', podklady statiky' : ''}"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>${chkBad ? '<i class="dot bad"></i>' : ''}</button>` : '';
   const solo = (() => { try { return PAR && PAR.vazSolo ? PAR.vazSolo() : null; } catch (e) { return null; } })();
   const ico = d => `<svg viewBox="0 0 24 24" width="17" height="17"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -236,7 +237,7 @@ function drawView() {
   const box = HOST.querySelector('#vzk-view'); if (!box) return;
   if (VZ.view !== '3d') statClose();
   if (VZ.view !== 'out') offDispose();
-  if (VZ.view === '3d') { view3d(box); if (VZ.stat) statOpen(); if (V3 && V3.pretty) V3.pretty(!VZ.work && !VZ.stat); }
+  if (VZ.view === '3d') { view3d(box); if (VZ.stat) statOpen(); if (V3 && V3.pretty) V3.pretty(true); }      /* pekné zobrazenie aj v pracovnom režime – je ľahké (bez tieňov) */
   else if (VZ.view === 'plan') planView(box);
   else if (VZ.view === 'truss') trussView(box);
   else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => setMode('spoje'));
@@ -365,18 +366,18 @@ function view3d(box) {
   let PR = null; const cvTex = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; f(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const pretty = on => { on = !!on; if (on === !!PR) return;
     if (on) { const R = Math.max(5, sz), zmin = bb.min.z;
-      renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0; const hemi = scene.children.find(o => o.isHemisphereLight), hi = hemi ? hemi.intensity : 0, si = sun.intensity, sc0 = sun.color.getHex(); if (hemi) hemi.intensity = 0.62; sun.intensity = 2.7; sun.color.setHex(0xffead2); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -R * 0.55; sc.right = R * 0.55; sc.top = R * 0.55; sc.bottom = -R * 0.55; sc.near = 0.5; sc.far = R * 4;
-      const sp0 = sun.position.clone(); sun.position.copy(c).add(new THREE.Vector3(-0.42, -0.62, 0.95).normalize().multiplyScalar(R * 1.6)); sun.target.position.copy(c); scene.add(sun.target); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.025; sc.updateProjectionMatrix();
-      const ms = []; G.traverse(o => { if (o.isMesh) { ms.push([o, o.castShadow, o.receiveShadow]); o.castShadow = true; o.receiveShadow = true; } });
-      const gm = new THREE.Mesh(new THREE.PlaneGeometry(R * 8, R * 8), new THREE.ShadowMaterial({opacity: 0.38})); gm.position.set(c.x, c.y, zmin - 0.003); gm.receiveShadow = true; scene.add(gm);
+      renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0; const hemi = scene.children.find(o => o.isHemisphereLight), hi = hemi ? hemi.intensity : 0, si = sun.intensity, sc0 = sun.color.getHex(); if (hemi) hemi.intensity = 0.95; sun.intensity = 1.9; sun.color.setHex(0xfff1e0); 
+      
+      const sp0 = sun.position.clone(); sun.position.copy(c).add(new THREE.Vector3(-0.42, -0.62, 0.95).normalize().multiplyScalar(R * 1.6)); sun.target.position.copy(c); scene.add(sun.target);
+      const ms = [];      /* bez tieňov (používateľ 30. 11.: tieň je zbytočný) – kvalitu robí svetlo, tóny a pozadie */
+      const gm = new THREE.Group(); scene.add(gm);
       const disc = new THREE.Mesh(new THREE.PlaneGeometry(R * 2.6, R * 2.6), new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, map: cvTex(256, 256, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(70,78,90,.55)'); r.addColorStop(0.55, 'rgba(40,45,52,.28)'); r.addColorStop(1, 'rgba(20,22,26,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); })}));
       disc.position.set(c.x, c.y, zmin - 0.006); disc.renderOrder = -1; scene.add(disc);
       const bg0 = scene.background; scene.background = cvTex(4, 512, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#22272E'); l.addColorStop(0.55, '#14171B'); l.addColorStop(1, '#0B0C0E'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
       const ei = scene.environmentIntensity; scene.environmentIntensity = 0.45;
       PR = {ms, gm, disc, bg0, ei, sp0, hemi, hi, si, sc0}; }
-    else { renderer.toneMapping = THREE.NoToneMapping; if (PR.hemi) PR.hemi.intensity = PR.hi; sun.intensity = PR.si; sun.color.setHex(PR.sc0); renderer.shadowMap.enabled = false; sun.castShadow = false; sun.position.copy(PR.sp0); PR.ms.forEach(([o, a, b]) => { o.castShadow = a; o.receiveShadow = b; });
-      [PR.gm, PR.disc].forEach(m => { scene.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); if (scene.background && scene.background.dispose) scene.background.dispose(); scene.background = PR.bg0; scene.environmentIntensity = PR.ei; PR = null; }
+    else { renderer.toneMapping = THREE.NoToneMapping; if (PR.hemi) PR.hemi.intensity = PR.hi; sun.intensity = PR.si; sun.color.setHex(PR.sc0); sun.position.copy(PR.sp0); PR.ms.forEach(([o, a, b]) => { o.castShadow = a; o.receiveShadow = b; });
+      scene.remove(PR.gm); [PR.disc].forEach(m => { scene.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); if (scene.background && scene.background.dispose) scene.background.dispose(); scene.background = PR.bg0; scene.environmentIntensity = PR.ei; PR = null; }
     scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); need = true; };
   let navPen = false; const ctl = createNav({cam, dom: renderer.domElement, scene, renderer, isPen: () => navPen}); ctl.target.copy(c);      // ovládanie kamery: nav3d.js
   const home = () => { if (SPS.mod) return; cam.up.set(0, 0, 1); ctl.target.copy(c); cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update(); need = true; };

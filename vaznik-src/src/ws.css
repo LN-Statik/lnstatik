@@ -968,3 +968,14 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .vw-find .vrel{display:inline-flex;align-items:center;gap:5px;color:#9FB3C8}.vw-find .vrel i{width:9px;height:9px;border-radius:2px;background:#9FB3C8;opacity:.8}
 .vw-find .vfs{white-space:nowrap;width:max-content;max-width:calc(100vw - 40px)}.vw-find .vfs span{white-space:nowrap}
 .vzk.ro .ws-touch{display:none!important}
+/* hlavička: Spoje/Statika = prepínač pohľadu, Pôdorys = samostatná karta (30. 11.) */
+.ws-nav2{display:flex;align-items:center;gap:10px}
+.ws-ver{position:relative;padding:3px!important;gap:0!important}
+#pg .ws-ver button{position:relative;z-index:1;min-width:84px;justify-content:center;background:none!important;box-shadow:none!important;transition:color .2s}
+#pg .ws-ver button.on{color:var(--ink)}
+.ws-ver .vk{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:8px;background:var(--raise);box-shadow:var(--sh);transition:transform .25s ease}
+.ws-ver .vk.r{transform:translateX(100%)}
+.ws-ver.dim .vk{opacity:.35}.ws-ver.dim button.on{color:var(--ink2)!important}
+#pg .ws-tabp{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:none;color:var(--ink2);border-radius:10px;padding:6px 14px;font-size:13px;font-weight:500;min-height:0}
+#pg .ws-tabp:hover{color:var(--ink);border-color:var(--ink2)}
+#pg .ws-tabp.on{background:var(--raise);color:var(--ink);border-color:var(--acc);box-shadow:var(--sh)}
