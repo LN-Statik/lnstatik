@@ -393,3 +393,28 @@ html.dk .vzk-view svg.vzk-svg.paper{filter:none}
 .spv-t .rz .lvr{display:flex;align-items:baseline;gap:2mm;flex-wrap:wrap}
 .spv-t .rz .lvr em{font-style:normal;font-size:2.4mm;font-weight:600;color:#4A6638;min-width:17mm;text-transform:none}
 .sht .lg tr.lvh td{font-weight:700;color:#4A6638;border-bottom:0.3mm solid #4A6638;padding-top:2mm}
+/* editor štandardných spojov */
+.std{display:grid;gap:10px}
+.stdh{display:flex;align-items:center;gap:8px}.stdh b{font-size:13px}.stdh span{color:var(--muted);font-size:11.5px;margin-left:auto}
+#pg .stdh button{border:0;background:none;color:var(--muted);padding:2px 6px}
+.stdl{display:grid;gap:2px;max-height:250px;overflow:auto}
+#pg .stdi{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:9px;padding:6px 8px;font-weight:450;white-space:normal}
+#pg .stdi:hover{background:var(--hover)}#pg .stdi.on{background:var(--accl);border-color:var(--acc)}
+.stdi span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.stdi b{font-size:12px;font-weight:600}.stdi small{font-size:11px;color:var(--muted)}
+.stdi em{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;border:1px solid var(--line);color:var(--muted)}
+.stdi em.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.stdd{display:grid;gap:8px;padding:10px;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
+.stdt{display:flex;flex-direction:column}.stdt b{font-size:13px}.stdt small{color:var(--muted);font-size:11.5px;line-height:1.4}
+.stdex{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink2)}.stdex span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pg .stdex button{padding:2px 8px}
+.stdty{display:grid;gap:4px}.stdty select{width:100%}
+.stdc{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;background:var(--surface);font-size:12px}
+.stdc span{flex:1;min-width:0;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pg .stdc button{border:0;background:none;color:var(--muted);padding:0 4px}
+.stdd label.wl{display:grid;gap:3px;font-size:11px;color:var(--muted)}.stdd textarea{width:100%;resize:vertical}
+.stdd label.ck,.stdf label.ck{display:flex;gap:6px;align-items:center;font-size:12px}
+.stdf{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}.stdf>b{font-size:12px}
+.stdf .nn{font-size:11px;color:var(--muted);line-height:1.45}
+.sp-ins{overflow-x:hidden}
+.sp-ins .ovw,.sp-ins .aut,.std,.stdd,.stdl,.stdf{min-width:0;max-width:100%}
+.std>*,.stdd>*,.aut>*{min-width:0}
