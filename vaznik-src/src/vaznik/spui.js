@@ -213,6 +213,10 @@ export function spLayer3d(ctx) {
   (R.pmr.layout.braces || []).forEach((q, i) => { const F = elFrame(R, {t: 'b', i}); if (F && F.B[0][1] - F.B[0][0] >= 100) boxMesh(F, {t: 'b', i}); });
   pickEl.forEach(m => m.updateMatrixWorld(true));
   const L = () => lib();
+  // veľkosť symbolov podľa vzdialenosti (používateľ 30. 11.): z diaľky malé, bližšie väčšie, pri samotnom spoji zmiznú (vidno skutočné kusy) → nezakrývajú
+  const symUpd = () => { let ch = false; const cp = cam.position; grp.children.forEach(o => { if (!o.isSprite || !o.userData.sym) return; const d = o.position.distanceTo(cp), base = d > 25 ? 0.013 : d > 12 ? 0.013 + (25 - d) / 13 * 0.005 : d > 4 ? 0.018 + (12 - d) / 8 * 0.006 : 0.024, kk = base * (o.userData.k0 || 1), op = d < 0.9 ? 0 : d < 1.6 ? (d - 0.9) / 0.7 : 1;
+      if (Math.abs(o.scale.x - kk) > 1e-4 || Math.abs(o.material.opacity - op) > 0.01) { o.scale.set(kk, kk, 1); o.material.opacity = op; o.visible = op > 0.02; ch = true; } }); if (ch) need(); };
+  if (ctx.onPost) ctx.onPost(symUpd);
   const clear = g => g.children.slice().forEach(o => { g.remove(o); if (o.isGroup) { clear(o); return; } if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.material && !(o.material.userData && o.material.userData.shared)) o.material.dispose(); });
   // pamäť hotových (zlúčených) tvarov spojov: pri prekreslení sa nepočítajú znova, len sa použijú (kľúč = záznam spoja + detail + knižnica)
   const GCACHE = new Map(), LIBID = new WeakMap(); let libN = 0; const libId = Lb => { if (!LIBID.has(Lb)) LIBID.set(Lb, ++libN); return LIBID.get(Lb); };
@@ -234,7 +238,7 @@ export function spLayer3d(ctx) {
     const im = new Image(); im.onload = () => { const g = cv.getContext('2d'); g.clearRect(0, 0, 96, 96); g.fillStyle = 'rgba(255,255,255,.0)'; g.drawImage(im, 0, 0, 96, 96); t.needsUpdate = true; need(); };
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="-12 -12 24 24"><circle r="10.5" fill="#fff" fill-opacity=".6"/>${symSvgT(ty, 0, 0, 7.5, col || null)}</svg>`); return t; };
   const addSym = (ty, c, id, sel, n, ckey) => { const m = new THREE.SpriteMaterial({map: symTex(ty, sel ? '#E8730C' : ''), depthTest: false, transparent: true, sizeAttenuation: false}); const sp = new THREE.Sprite(m);
-    const z = (c.at[2] || 0) + 260 + (n || 0) * 140, ce = ty && ty.it ? typeCenter(ty, c, L()) : c.at; sp.position.set(ce[0] / 1000, ce[1] / 1000, z / 1000); const k = sel ? .046 : .027; sp.scale.set(k, k, 1); sp.renderOrder = 10; sp.userData.spid = id; sp.userData.sym = 1; if (ckey) { sp.userData.ckey = ckey; sp.scale.set(.018, .018, 1); } grp.add(sp); pickSp.push(sp); };
+    const ce = ty && ty.it ? typeCenter(ty, c, L()) : c.at, z = (ce[2] != null ? ce[2] : (c.at[2] || 0)) + 85 + (n || 0) * 90; sp.position.set(ce[0] / 1000, ce[1] / 1000, z / 1000); sp.userData.k0 = sel ? 1.6 : 1; sp.scale.set(.022, .022, 1); sp.renderOrder = 10; sp.userData.spid = id; sp.userData.sym = 1; /* tesne nad svojím spojom (nie pri susednom) */ if (ckey) { sp.userData.ckey = ckey; sp.userData.k0 = 0.7; } grp.add(sp); pickSp.push(sp); };
   const EMPTY = {id: '?', g: 'I', sym: {shape: 'dia', fill: 'line', mark: '', col: '#9AA3AB'}};
   const nearMod = P => { const M = SPS.mod; return !!M && Math.abs(P[0] - M.P[0]) < 950 && Math.abs(P[1] - M.P[1]) < 950 && Math.abs(P[2] - M.P[2]) < 1300; };
   // vybraté drevené prvky (spájajú sa) – nepriehľadné, ostatné drevo v modelári priesvitné
