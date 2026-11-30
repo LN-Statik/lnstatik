@@ -443,3 +443,49 @@ html.touch canvas{touch-action:none}
 .ws-pivot.j{width:22px;height:22px;margin:-11px 0 0 -11px;background:rgba(232,115,12,.35);border-color:#E8730C}
 .ws-tools.ws-touch{bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column;align-items:stretch}
 .vzk-view:has(.sp-lib:not(.closed)) .ws-tools.ws-touch{left:316px}
+
+/* ---------- Automatické spoje – prehľadná tabuľka ---------- */
+.sp-ins.stdm{width:480px}
+.sp-ins.stdm > :not(.std2){display:none!important}
+.std2{display:flex;flex-direction:column;gap:12px;min-width:0;padding:4px 2px 2px}
+.sth{display:flex;align-items:flex-start;gap:10px}.sth>div{flex:1;display:flex;flex-direction:column;gap:3px}
+.sth b{font-size:15px;font-weight:650}.sth small{font-size:12px;color:var(--muted);line-height:1.45}
+#pg .sth button{border:0;background:none;color:var(--muted);font-size:15px;padding:2px 6px}
+.sprog{position:relative;height:22px;border-radius:11px;background:var(--surface);overflow:hidden;display:flex;align-items:center}
+.sprog i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);opacity:.35;transition:width .3s}
+.sprog span{position:relative;font-size:11.5px;padding:0 10px;color:var(--ink2)}
+.stab{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:calc(100vh - 330px);padding-right:2px}
+.srow{flex-shrink:0;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden}
+.srow.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.srow.nil:not(.on){opacity:.55}
+#pg .srow .sh{display:grid;grid-template-columns:28px minmax(0,1fr) auto 14px;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;border-radius:0;padding:10px 12px;white-space:normal;min-height:52px}
+#pg .srow .sh:hover{background:var(--hover)}
+.sst{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:650;border:1.5px solid var(--line);color:var(--muted)}
+.srow.ok .sst{background:var(--ok);border-color:var(--ok);color:#fff}
+.snm{display:flex;flex-direction:column;min-width:0;line-height:1.3}.snm b{font-size:13px;font-weight:600}.snm small{font-size:11.5px;color:var(--muted)}
+.sdet{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:150px}
+.sch{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:7px;background:var(--surface);font-size:12px}.sch b{font-weight:650}
+.snone{font-size:11.5px;color:var(--muted);font-style:italic}
+.sar{font-style:normal;color:var(--muted);font-size:11px}
+.sbody{display:flex;flex-direction:column;gap:12px;padding:2px 14px 14px 50px}
+.sdesc{margin:0;font-size:12px;color:var(--ink2);line-height:1.5}
+.sgrp{display:flex;flex-direction:column;gap:6px}.sgrp>b{font-size:11.5px;font-weight:600;color:var(--muted)}
+.sty{display:flex;flex-direction:column;gap:5px}.sty select{width:100%}
+.stc{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;background:var(--surface)}
+.stc span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.stc b{font-size:12.5px}.stc small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pg .stc button{border:0;background:none;color:var(--muted);padding:0 6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg label{position:relative;cursor:pointer}.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);font-size:12.5px;font-weight:600}
+.seg span small{font-weight:400;font-size:11px;color:var(--muted)}
+.seg input:checked+span{border-color:var(--acc);background:var(--accl)}
+.sex{display:flex;align-items:center;gap:6px;font-size:12px}.sex span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+#pg .sex button{padding:3px 12px}
+.snote summary{cursor:pointer;font-size:11.5px;color:var(--muted)}.snote textarea{width:100%;margin-top:6px;resize:vertical}
+.sact{display:flex;gap:8px}.sact .pri,.sact .okb{flex:1}
+#pg .sact .okb{background:var(--ok);border-color:var(--ok);color:#fff}
+.sfoot{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.sfoot select{width:100%}
+#pg .sfoot .big{min-height:42px;font-size:14px;font-weight:650}
+.sfoot small{font-size:11px;color:var(--muted);line-height:1.45}
+@media (max-width:1250px){.sp-ins.stdm{width:420px}}

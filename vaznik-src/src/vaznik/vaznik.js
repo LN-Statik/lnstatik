@@ -183,7 +183,8 @@ function plasterMat() {
   if (!PLASTER) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), im = x.createImageData(256, 256);
     for (let i = 0; i < 256 * 256; i++) { const v = 238 + Math.floor((Math.random() + Math.random() - 1) * 9); im.data[i * 4] = v; im.data[i * 4 + 1] = v - 1; im.data[i * 4 + 2] = v - 4; im.data[i * 4 + 3] = 255; }
     x.putImageData(im, 0, 0); PLASTER = new THREE.CanvasTexture(c); PLASTER.wrapS = PLASTER.wrapT = THREE.RepeatWrapping; PLASTER.repeat.set(1.5, 1.5); PLASTER.colorSpace = THREE.SRGBColorSpace; }
-  return new THREE.MeshStandardMaterial({color: 0xFFFFFF, emissive: 0x262626, map: PLASTER, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2});
+  const dk = document.documentElement.classList.contains('dk');      // tmavý režim: tlmený betónovo-sivý (biela na čiernom oslepuje – používateľ 30. 11.)
+  return new THREE.MeshStandardMaterial({color: dk ? 0x7C8187 : 0xFFFFFF, emissive: dk ? 0x0E0F10 : 0x262626, map: PLASTER, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2});
 }
 const TOUCHUI = typeof window !== 'undefined' && ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 1);
 if (TOUCHUI && typeof document !== 'undefined') document.documentElement.classList.add('touch');
