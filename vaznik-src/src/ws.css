@@ -489,3 +489,5 @@ html.touch canvas{touch-action:none}
 #pg .sfoot .big{min-height:42px;font-size:14px;font-weight:650}
 .sfoot small{font-size:11px;color:var(--muted);line-height:1.45}
 @media (max-width:1250px){.sp-ins.stdm{width:420px}}
+#pg .ws-fs{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;padding:0;margin-right:6px}
+#pg .ws-fs.on{color:var(--acc);border-color:var(--acc)}
