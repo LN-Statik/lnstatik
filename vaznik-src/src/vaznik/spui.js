@@ -543,6 +543,17 @@ export function spLayer3d(ctx) {
     else { const a1 = (pr.a || 170) / 2, fx = q.fx || 1; arms.push({n: 'horný plech', S: [[4, 4], [w - 4, 4], [4, a1 - 4], [w - 4, a1 - 4]].map(([x, y]) => ({back: pt(fx * x, y, 1.5), front: pt(fx * x, y, -t - 1.5)}))});
       arms.push({n: 'spodný plech', S: [[-4, -4], [-(w - 4), -4], [-4, -(a1 - 4)], [-(w - 4), -(a1 - 4)]].map(([z, y]) => ({back: pt(-fx * 1.5, y, z), front: pt(fx * (t + 1.5), y, z)}))}); }
     return arms; }
+  // STYČNÍKOVÉ PLECHY väzníkov (používateľ 30. 11.: „aby to nešlo cez styčníkový plech – brať hrúbky do úvahy“): obdĺžniky platní na lícach väzníkov vo svete (mm)
+  const GPL = (() => { const out = []; try { R.sol.forEach(S => { const F = R.byMark[S.tm]; if (!F || (F.members.length && F.members.every(m => m.sd))) return;
+      (S.plates || F.plates || []).forEach(p => { if (!p.at || !p.l || !p.w) return; const a = (p.a || 0) * Math.PI / 180; [-1, 1].forEach(sd => { const c0 = [p.at[0], p.at[1], sd * ((S.w2 || 22.5) + 0.6)], W0 = toWorld(S, c0);
+        const ax = d => norm(sub(toWorld(S, [c0[0] + d[0], c0[1] + d[1], c0[2] + d[2]]), W0)); out.push({c: W0, u: ax([Math.cos(a), Math.sin(a), 0]), v: ax([-Math.sin(a), Math.cos(a), 0]), n: ax([0, 0, sd]), hl: p.l / 2, hw: p.w / 2}); }); }); }); } catch (e) { /* bez platní */ }
+    return out; })();
+  const onGP = q => GPL.some(g => { const d = sub(q, g.c); return Math.abs(dot(d, g.n)) < 4 && Math.abs(dot(d, g.u)) < g.hl + 1 && Math.abs(dot(d, g.v)) < g.hw + 1; });
+  const T_GP = 1.2;      // hrúbka styčníkového plechu (mm)
+  // koľko bodov plechu kovania (zvislé rameno uhoľníka / plechy spojky) leží na styčníkovom plechu
+  const gpOver = (q, c, pr) => { if (!GPL.length || !(pr.k === 'uhol' || pr.k === 'spojka')) return 0; const {P, D, R: Rr} = pcResolve(q, c), Dn = norm(D), Rn = norm(Rr), Wn = cross(Rn, Dn), w = pr.w || 55, pt = (x, y) => add(add(P, mul(Wn, x)), mul(Rn, y));
+    const ys = pr.k === 'uhol' ? [6, (pr.a || 70) / 2, (pr.a || 70) - 6] : [6, (pr.a || 170) / 4, (pr.a || 170) / 2 - 6], xs = pr.k === 'uhol' ? [-w / 2 + 4, 0, w / 2 - 4] : [4, w / 2, w - 4].map(x => x * (q.fx || 1));
+    let n = 0; xs.forEach(x => ys.forEach(y => { if (onGP(pt(x, y))) n++; })); return n; };
   const armBad = arms => arms.reduce((n, A) => n + A.S.filter(o => !inEl(o.back)).length * 3 + A.S.filter(o => inEl(o.front)).length * 4, 0);
   // UHOĽNÍKY NA POMÚRNICI SPOLU (štandard D02 – používateľ 30. 11.): každý uhoľník hľadá polohu pozdĺž pásu a stranu tak, aby
   //  – celý dosadal (rub na drevo, líce nie v dreve), bol na stavbe prístupný (pred zvislým ramenom voľno na kladivo),
@@ -564,12 +575,13 @@ export function spLayer3d(ctx) {
     Q.forEach(q => { const pr = Lb.pr[q.pr]; if (!pr || pr.k !== 'uhol' || c.kd !== 'ul') { out.push(q); return; } let best = null; const tg = tgtOf(q);
       const flip = q2 => Object.assign({}, q2, {rf: [q2.rf[0], q2.rf[1] === 'w+' ? 'w-' : 'w+', q2.rf[2]], d: q2.d.map(v => -v)});
       [q, flip(q)].forEach((qs, fi) => { for (let x = -130; x <= 130; x += 5) { const q2 = Object.assign({}, qs, {p: [tg + x, q.p[1] || 0, q.p[2] || 0]}), arms = plateArms(q2, c, pr);
-        let sc = armBad(arms) * 100 + Math.abs(x) * 0.6 + fi * 900;      // štandard: jeden z jednej, druhý z druhej strany – na tú istú stranu len keď druhá strana naozaj nejde (nezmestí sa / zablokovaná)
+        let sc = armBad(arms) * 100 + Math.abs(x) * 0.6 + fi * 900 + gpOver(q2, c, pr) * 70;      // mimo styčníkového plechu, ak sa dá      // štandard: jeden z jednej, druhý z druhej strany – na tú istú stranu len keď druhá strana naozaj nejde (nezmestí sa / zablokovaná)
         const Dq = norm(pcResolve(q2, c).D), acc = arms[0].S.filter(o => inEl(add(o.front, mul(Dq, -60)))).length; sc += acc >= 3 ? 1200 : acc * 40;      // prístup: 60 mm pred zvislým ramenom voľno; zablokovaná strana (≥ 3 rohy) = osadiť z druhej strany
         const box = new THREE.Box3(); arms.forEach(A => A.S.forEach(o => { box.expandByPoint(new THREE.Vector3(...o.back)); box.expandByPoint(new THREE.Vector3(...o.front)); }));
         const nw = nailsW(q2, c, pr), Pq = pcResolve(q2, c).P; sc += edgeBad(nw) * 250; chosen.forEach(ch => { if (ch.box.intersectsBox(box)) sc += 5000; if (dot(ch.nw.D, nw.D) > 0.5 && Math.abs(dot(sub(Pq, ch.P), c.X)) < (pr.w || 55) + 10) sc += 5000;      // dva uhoľníky z tej istej strany: medzera min. 10 mm
           if (dot(ch.nw.D, nw.D) < -0.5) { const pen = (nw.np.l || 40) - (pr.t || 2); if (t - pen <= 4 * (nw.np.d || 4)) { const X = c.X; nw.A.forEach(a => ch.nw.A.forEach(b => { const r = sub(a, b), dl = Math.abs(dot(r, X)), dz = Math.abs(r[2]); { const S = ec5Sp(nw.np.d || 4); if (dl < S.a1 - 0.1 && dz < S.a2 - 0.1) sc += 800; } })); } } });
         if (!best || sc < best.sc) best = {sc, q: q2, box, nw, P: Pq}; } });
+      if (gpOver(best.q, c, pr)) { const q3 = JSON.parse(JSON.stringify(best.q)), dl = (q3.d && q3.d[1]) || 0; q3.p = [q3.p[0], (q3.p[1] || 0) - Math.sign(dl || 1) * (T_GP + 0.2), q3.p[2] || 0]; q3.gp = 1; best.q = q3; }      // nedá sa mimo → leží NA plechu (o jeho hrúbku ďalej od dreva), nie v ňom
       chosen.push(best); out.push(best.q); });
     UFA.set(k, out); return out; }
   // UHOĽNÍK NA POMÚRNICI: posun pozdĺž pásu, kým celé vodorovné rameno leží na pomúrnici (šikmé nárožné väzníky cez roh pomúrnice) – používateľ 30. 11. (25WW22)
@@ -586,6 +598,7 @@ export function spLayer3d(ctx) {
         arms.forEach(A => { const air = A.S.filter(o => !inEl(o.back)).length, inw = A.S.filter(o => inEl(o.front)).length;
           if (air === A.S.length) msgs.push(A.n + ' nedosadá na drevo (vo vzduchu)'); else if (air) msgs.push(A.n + ' presahuje hranu dreva (' + air + ' zo 4 rohov vo vzduchu)');
           if (inw) msgs.push(A.n + ' je v dreve (prekrýva iný prvok)'); });
+        const inf = q.gp ? ['zvislé rameno leží na styčníkovom plechu (podložené o 1,2 mm) – klince len do otvorov mimo plechu'] : [];
         if (pr.k === 'uhol') { const Dq = norm(pcResolve(q, c).D), acc = arms[0].S.filter(o => inEl(add(o.front, mul(Dq, -60)))).length; if (acc > 1) msgs.push('zvislé rameno je na stavbe ťažko prístupné (do 60 mm pred ním je drevo)');
           const nw = nailsW(q, c, pr), tt = 2 * (c.w2 || 22.5), dn = nw.np.d || 4, pen = (nw.np.l || 40) - (pr.t || 2);
           if (pen < 6 * dn) msgs.push(`klinec kotví len ${Math.round(pen)} mm (min. 6d = ${6 * dn})`);
@@ -595,7 +608,7 @@ export function spLayer3d(ctx) {
         const box = new THREE.Box3(); arms.forEach(A => A.S.forEach(o => { box.expandByPoint(new THREE.Vector3(...o.back)); box.expandByPoint(new THREE.Vector3(...o.front)); }));
         const hit = placed.find(o => o.s !== s.id && o.box.intersectsBox(box)); if (hit) msgs.push('prekrýva sa s plechom ' + hit.t);
         placed.push({s: s.id, t: s.t, box});
-        out.push({id: s.id, t: s.t, key: s.key, nm: pr.sk + ' · ' + s.t + ' · ' + cDesc(c0), ok: !msgs.length, msg: msgs.join('; ')}); }); });
+        out.push({id: s.id, t: s.t, key: s.key, nm: pr.sk + ' · ' + s.t + ' · ' + cDesc(c0), ok: !msgs.length, msg: msgs.concat(typeof inf !== 'undefined' ? inf : []).join('; ')}); }); });
     return out; }
   // ---------------------------------------------------------------- DRUH UZLA (čo sa stretá) – podľa neho sa ponúkajú len vhodné detaily
   function subOf(c) { if (!c) return ''; if (c.kd === 'ul') return c.end ? 'kon' : 'str';
@@ -673,7 +686,8 @@ export function spLayer3d(ctx) {
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
     if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];
     typePc(ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr) return; const f = pr.k === 'tht' && q.lv ? vvScrew(c, q) : null;
-      if (f) out.push(...placeShape(pieceShape(pr, hi ? Object.assign({}, q, {hi: 1}) : q, Lb), f.P, f.D, f.R)); else out.push(...typeShapes(Object.assign({}, ty, {pc: [q]}), c, Lb, hi)); });
+      let q2 = q; if ((pr.k === 'uhol' || pr.k === 'spojka') && gpOver(q, c, pr)) { const D = norm(pcResolve(q, c).D), loc = [dot(D, c.X), dot(D, c.Y), dot(D, c.Z)]; q2 = Object.assign({}, q, {p: [0, 1, 2].map(i => (q.p[i] || 0) - loc[i] * (T_GP + 0.2)), gp: 1}); }      // spojka / uhoľník na styčníkovom plechu → o hrúbku plechu ďalej od dreva
+      if (f) out.push(...placeShape(pieceShape(pr, hi ? Object.assign({}, q, {hi: 1}) : q, Lb), f.P, f.D, f.R)); else out.push(...typeShapes(Object.assign({}, ty, {pc: [q2]}), c, Lb, hi)); });
     return out; }
   // ktorý prút väzníka k sa miesta spoja naozaj týka (bod tesne v dreve pri mieste spoja)
   const MAC = new Map();
