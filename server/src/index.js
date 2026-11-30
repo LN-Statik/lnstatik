@@ -624,7 +624,7 @@ async function vazRoute(req, env, url, u, body) {
     const HIST_MAX = 10; await put('model.json.gz');
     if (!b.same) { await put('historia/model-' + iso().replace(/[:.]/g, '-') + '.json.gz');
       try { const lr = await graph(env, `${me}/root:/${full(base + '/historia')}:/children?$select=id,name&$top=500`); if (lr.ok) { const items = ((await lr.json()).value || []).filter(x => /^model-.*\.json\.gz$/.test(x.name)).sort((x, y) => y.name.localeCompare(x.name));
-        for (const x of items.slice(HIST_MAX, HIST_MAX + 20)) await graph(env, `${me}/items/${x.id}`, { method: 'DELETE' });      // max. 20 na jedno uloženie (limit požiadaviek Workera, rýchle načítanie) – zvyšok pri ďalších } } catch (e) { /* upratanie histórie nesmie zhodiť uloženie */ } }
+        for (const x of items.slice(HIST_MAX, HIST_MAX + 20)) await graph(env, `${me}/items/${x.id}`, { method: 'DELETE' });      /* max. 20 na jedno uloženie (limit požiadaviek Workera, rýchle načítanie) – zvyšok pri ďalších */ } } catch (e) { /* upratanie histórie nesmie zhodiť uloženie */ } }
     return json({ ok: true });
   }
   if (op === 'file') {
