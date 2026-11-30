@@ -918,3 +918,4 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .ws-modes+.ws-wk{margin-left:10px}
 #pg .vz-pl>button{flex:none}.vz-pl>*{flex-shrink:0}
 .ws-logo{background:none!important;width:auto!important;padding:0 2px}
+.ws-empty:has(.vz-pick){justify-content:flex-start!important;align-items:center;padding-top:12vh!important}.vz-pick{align-self:center}
