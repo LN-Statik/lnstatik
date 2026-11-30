@@ -15,6 +15,7 @@ import {parseMxf} from './mxf.js';
 import {parseVyroba, parseTrussList, pdfPages} from './vyroba.js';
 import {buildRoof} from './model.js';
 import {BR_KINDS, braceKind, braceAxes} from './zavetrenie.js';
+import {statUI} from './statui.js';
 import {contacts, platesOf} from './spoje.js';
 import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, spPlanSvg, spLegendHtml, spVypisView, thumbOf, spRezy} from './spui.js';
 import {vystupyView} from './vystupy.js';
@@ -112,16 +113,22 @@ function chips() {
   return PODS().map(([f, t]) => `<li class="${f ? 'ok' : ''}" title="${esc(f ? (Array.isArray(f) ? f.map(x => x.rel).join('\n') : f.rel) : 'nenájdené')}"><i>${f ? '✓' : '–'}</i>${esc(t)}</li>`).join('');
 }
 // pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
-const MODES = [['spoje', 'Spoje', 'kladenie a úprava spojov v 3D'], ['plan', 'Pôdorys', 'montážny pôdorys so symbolmi spojov'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi']];
-const modeOf = () => VZ.view === '3d' ? 'spoje' : VZ.view;      /* režim Strecha zrušený (používateľ 30. 11.) – 3D je vždy Spoje */
+const MODES = [['spoje', 'Spoje', 'kladenie a úprava spojov v 3D'], ['plan', 'Pôdorys', 'montážny pôdorys so symbolmi spojov'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi'], ['stat', 'Statika', 'predbežné overenie: vlastná tiaž, sneh, vietor, kombinácie, reakcie a zdvih na podperách']];
+const modeOf = () => VZ.view === '3d' ? (VZ.stat ? 'stat' : 'spoje') : VZ.view;      /* režim Strecha zrušený (používateľ 30. 11.) – 3D je vždy Spoje */
 function syncMode() {
   const root = HOST && HOST.querySelector('.vzk'); if (!root) return; const m = modeOf();
   root.className = root.className.replace(/\bm-\w+/g, '').trim() + ' m-' + m;
   root.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
 }
+let STUI = null;
+function statOpen() { if (!V3 || !VZ.stat) return; if (STUI) STUI.dispose(); STUI = statUI(V3, VZ.R); }
+function statClose() { if (STUI) { STUI.dispose(); STUI = null; } }
 function setMode(m) {
   const R = VZ.R; if (!R) return;
   if (m === 'strecha') m = 'spoje';
+  if (m === 'stat') { const was3 = VZ.view === '3d'; VZ.view = '3d'; VZ.stat = true; SPS.on = false; SPS.P = SPS.T = null; SPS.sel = null; SPS.msel = []; SPS.node = null; SPS.elSel = null; if (SPS.mod && V3) V3.closeMod && V3.closeMod(); if (SPS.nosym0 == null) { SPS.nosym0 = !!SPS.nosym; SPS.nosym = true; }
+    if (was3 && V3) { syncMode(); V3.spL.rebuild(); V3.palDraw(); statOpen(); return; } draw(); return; }
+  if (VZ.stat) { VZ.stat = false; statClose(); if (SPS.nosym0 != null) { SPS.nosym = SPS.nosym0; SPS.nosym0 = null; } }
   if (m === 'strecha' || m === 'spoje') { const was3 = VZ.view === '3d'; VZ.view = '3d'; SPS.on = m === 'spoje'; if (!SPS.on) { SPS.P = SPS.T = null; SPS.sel = null; SPS.msel = []; SPS.elSel = null; SPS.node = null; SPS.wsel = []; SPS.hlKeys = null; if (SPS.mod && V3) V3.closeMod && V3.closeMod(); } LSset('lnsm_vzk_v', m === 'spoje' ? 'spoje' : '3d');
     if (VZ.autoSel) { VZ.sel = null; VZ.autoSel = false; }
     if (was3 && V3) { syncMode(); V3.spL.rebuild(); V3.palDraw(); V3.sel(VZ.sel); return; } draw(); return; }
@@ -192,7 +199,7 @@ function drawView() {
   const box = HOST.querySelector('#vzk-view'); if (!box) return;
   if (VZ.view !== '3d') disposeV3();
   if (VZ.view !== 'out') offDispose();
-  if (VZ.view === '3d') view3d(box);
+  if (VZ.view === '3d') { view3d(box); if (VZ.stat) statOpen(); }
   else if (VZ.view === 'plan') planView(box);
   else if (VZ.view === 'truss') trussView(box);
   else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => setMode('spoje'));
@@ -236,7 +243,7 @@ function gangMat() {
     GANG = T(c); GANG.colorSpace = THREE.SRGBColorSpace; GANGB = T(b); }
   return new THREE.MeshStandardMaterial({color: 0xFFFFFF, map: GANG, bumpMap: GANGB, bumpScale: 0.6, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
 }
-function disposeV3() { if (V3) { V3.dispose(); V3 = null; } }
+function disposeV3() { statClose(); if (V3) { V3.dispose(); V3 = null; } }
 function view3d(box) {
   if (V3 && V3.box === box) { V3.sel(VZ.sel); return; }
   disposeV3();
@@ -355,7 +362,7 @@ function view3d(box) {
   const api3 = {box, scene, cam, renderer, need: () => { need = true; },
     sel: mk => { Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); need = true; },
     palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
-  api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
+  api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
 }
 
 // ------------------------------------------------------------------ REZ ako stavebný výkres krovu (2D, vektorovo): prerezané prvky šrafované (drevo krížom, murivo šikmo),

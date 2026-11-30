@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {detailCalc} from './ec5.js';
+import {detailCalc, setFax} from './ec5.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
 import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf} from './spoje.js';
@@ -33,7 +33,7 @@ export function spInit(api) { API = api; }
 //  • kým server uloženie nepotvrdí, drží sa záloha v prehliadači a ukladanie sa opakuje.
 const BK = zk => 'lnsvz_bk_' + zk, bkGet = zk => { try { return JSON.parse(localStorage.getItem(BK(zk)) || 'null'); } catch (e) { return null; } }, bkSet = (zk, v) => { try { if (v) localStorage.setItem(BK(zk), JSON.stringify(v)); else localStorage.removeItem(BK(zk)); } catch (e) { /* plné úložisko */ } };
 export async function spLoad(zk) { Object.assign(SPS, {zk, SP: {v: 1, list: []}, sel: null, msel: [], err: '', rev: 0, ok: false, auto: false}); UNDO.length = REDO.length = 0; LAST = null;
-  try { const d = await API({op: 'sp_load', zk}); if (d && d.data && Array.isArray(d.data.list)) SPS.SP = d.data; SPS.rev = d.rev || 0; SPS.ok = true;
+  try { const d = await API({op: 'sp_load', zk}); if (d && d.data && Array.isArray(d.data.list)) SPS.SP = d.data; SPS.rev = d.rev || 0; SPS.ok = true; setFax(SPS.SP.stat && SPS.SP.stat.fax);
     const bk = bkGet(zk); if (bk && bk.rev === SPS.rev && Array.isArray(bk.SP && bk.SP.list) && JSON.stringify(bk.SP) !== JSON.stringify(SPS.SP)) { SPS.SP = bk.SP; spStatus('Obnovené neuložené zmeny z tohto zariadenia'); spSave(); }
     LAST = JSON.stringify(SPS.SP.list || []); jobVersions();
   } catch (e) { SPS.err = 'Spoje sa nepodarilo načítať: ' + e.message + ' – úpravy sa neuložia, kým sa načítanie nepodarí.'; } }
@@ -213,6 +213,7 @@ export function detailImg(ty, L, kd, view, w, h) {
 export function spUsedKd(R, t) { const C = contacts(R), by = Object.fromEntries(C.map(c => [c.key, c])), s = SPS.SP.list.find(x => x.t === t && by[x.key]); return s ? by[s.key].kd : null; }
 export function spRezy() { return SPS.SP.rezy || (SPS.SP.rezy = []); }
 export function spRezSave() { spSave(); }
+export function spSaveStat() { spSave(); }
 // ------------------------------------------------------------------ 3D VRSTVA SPOJOV
 const SYMTX = new Map();
 export function spLayer3d(ctx) {
@@ -823,6 +824,11 @@ const shortName = p => String(p.sk || p.id).replace(/\s*\(.*?\)/g, '').replace(/
 const KPRI = {uhol: 0, spojka: 0, strm: 0, pas: 1, kotva: 1, tyc: 1, hmoz: 2, chem: 2, skr: 2, tht: 3, klin: 5, pod: 6, mat: 7, plat: 6};
 function shortTxt(t, Lb) { const it = (t.it || []).map(q => ({q, p: Lb.pr[q.pr]})).filter(o => o.p).sort((a, b) => (KPRI[a.p.k] ?? 4) - (KPRI[b.p.k] ?? 4)); const main = it.filter(o => !['pod', 'mat'].includes(o.p.k)).slice(0, 1);
   return main.map(({q, p}) => q.n + '× ' + shortName(p)).join(' + ') || '–'; }
+// knižnica – vzor 11 (používateľ 30. 11.): dva malé riadky „2× THT“ / „Ø6,0-100“ a piktogram polohy (horný / spodný pás / diagonála) namiesto skratiek SP/HP
+function splitTxt(x) { const m = /^(\d+×\s*)(.*)$/.exec(x) || ['', '', x], w = m[2].split(/\s+/); let i = w.findIndex((q, j) => j > 0 && (/\d|Ø/.test(q) || /^[A-ZÁČĎÉÍĽŇÓŠŤÚÝŽ]{2,}$/.test(q))); if (i < 0) i = Math.min(1, w.length); return [m[1] + w.slice(0, i).join(' '), w.slice(i).join(' ')]; }
+const POSN = {d: 'spodný pás', h: 'horný pás', hd: 'horný aj spodný pás', x: 'diagonála'};
+function posIco(t) { const p = htOf(t), on = k => k ? 'var(--acc)' : '#4A4F57', top = p === 'h' || p === 'hd', bot = p === 'd' || p === 'hd', dg = p === 'x'; if (!p) return '<i></i>';
+  return `<svg class="pti" width="22" height="14" viewBox="0 0 22 14"><title>${POSN[p] || ''}</title><line x1="1" y1="2" x2="21" y2="2" stroke="${on(top)}" stroke-width="${top ? 2.6 : 1.4}" stroke-linecap="round"/><line x1="1" y1="12" x2="21" y2="12" stroke="${on(bot)}" stroke-width="${bot ? 2.6 : 1.4}" stroke-linecap="round"/><line x1="6" y1="12" x2="16" y2="2" stroke="${on(dg)}" stroke-width="${dg ? 2.4 : 1.1}" stroke-linecap="round"/></svg>`; }
 const posTag = t => ({d: 'SP', h: 'HP', hd: 'SP+HP', x: 'Diag'})[htOf(t)] || '';
 export function spPalette(box, layer, redraw, ctx = {}) {
   const old = box.querySelector('.vzk-sppal'); if (old) old.remove(); if (!SPS.on) return null;
@@ -877,7 +883,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
       <div class="rw"><button class="pri" data-sp="expl" title="otvorí modelár uzla a rozloží spoj na kusy – posuň ich, pridaj, uber a ulož ako nový detail alebo prepíš pôvodný">Upraviť v modelári</button><button data-sp="del" class="dg">Zmazať</button></div><div class="rw"><button data-sela="${esc(sel.t)}">Vybrať všetky ${esc(sel.t)} (${SPS.SP.list.filter(x => x.t === sel.t).length})</button></div></div>`; }
   const tiles = () => GROUPS.map(([g, gn]) => { const L2 = T.filter(t => t.g === g && (!f || (t.id + ' ' + t.sk + ' ' + itemsTxt(t, Lb)).toLowerCase().includes(f))); if (!L2.length) return '';
     return `<div class="gn">${esc(gn)}</div><div class="rows">` + L2.map(t => { const off = t.kd !== '*' && !kinds.has(t.kd);
-      return `<button class="sr${SPS.T === t.id ? ' on' : ''}${off ? ' off' : ''}" data-spt="${esc(t.id)}" title="${esc(t.id + ' · ' + itemsTxt(t, Lb) + (t.sk ? '\n' + t.sk : ''))}"><span class="si">${symIcoL(t, 30)}</span><span>${esc(shortTxt(t, Lb))}</span>${posTag(t) ? `<i class="pt">${posTag(t)}</i>` : '<i></i>'}</button>`; }).join('') + '</div>'; }).join('');
+      return `<button class="sr${SPS.T === t.id ? ' on' : ''}${off ? ' off' : ''}" data-spt="${esc(t.id)}" title="${esc(t.id + ' · ' + itemsTxt(t, Lb) + (t.sk ? '\n' + t.sk : ''))}"><span class="si">${symIcoL(t, 30)}</span>${(() => { const [k1, k2] = splitTxt(shortTxt(t, Lb)); return `<span class="t2"><b>${esc(k1)}</b><small>${esc(k2)}</small></span>`; })()}${posIco(t)}</button>`; }).join('') + '</div>'; }).join('');
   // POUŽITÉ SPOJE v zákazke: typ, koľko kusov; klik = označiť všetky naraz (potom Delete / zmena)
   const used = () => { const U = T.filter(t => cnt[t.id] && (!f || (t.id + ' ' + shortTxt(t, Lb)).toLowerCase().includes(f))); if (!U.length) return '<div class="nn">V zákazke zatiaľ nie sú žiadne spoje.</div>';
     const H = SPS.hideG || [], eye = '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';

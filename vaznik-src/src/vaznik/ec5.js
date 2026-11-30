@@ -1,7 +1,8 @@
 // ================================================================== ÚNOSNOSŤ SPOJOV PODĽA EN 1995-1-1 (všeobecný, preukázateľný výpočet – používateľ 30. 11.)
 // Predpoklady (vypisujú sa pri výsledku): drevo C24 (ρk = 350 kg/m³), trieda prostredia 1–2, krátkodobé zaťaženie (vietor) kmod = 0,9, γM = 1,3 (spoje),
 // klince okrúhle fu = 600 MPa. Osová únosnosť klinca: ak výrobca nedeklaroval fax,k (EN 14592), počíta sa ako hladký klinec (8.3.2(6)) – na strane bezpečnosti.
-export const EC5 = {rho: 350, kmod: 0.9, gM: 1.3, fu: 600};
+export const EC5 = {rho: 350, kmod: 0.9, gM: 1.3, fu: 600, faxNail: null};
+export const setFax = v => { EC5.faxNail = v > 0 ? v : null; };
 const r1 = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK'), r2 = v => (Math.round(v * 100) / 100).toLocaleString('sk-SK');
 
 // klinec v spoji oceľ–drevo s tenkým plechom (t ≤ 0,5 d), jednostrižný; tpen = hĺbka v dreve
@@ -25,13 +26,13 @@ export function upliftAngles(ty, Lb, opt = {}) {
   const it = (ty.it || []).map(q => ({q, p: Lb.pr[q.pr]})).filter(o => o.p), U = it.filter(o => o.p.k === 'uhol'), N = it.find(o => o.p.k === 'klin');
   if (!U.length || !N) return null; const nU = U.reduce((a, o) => a + o.q.n, 0), nN = N.q.n, perLeg = Math.floor(nN / nU / 2); if (perLeg < 1) return null;
   const pr = U[0].p, np = N.p, d = np.d || 4, t = pr.t || 2, tpen = Math.min((np.l || 40) - t, opt.tWood || 45);
-  const C = nailSteel(d, tpen, t, np.fax), {kmod, gM} = EC5;
+  const C = nailSteel(d, tpen, t, np.fax || EC5.faxNail), {kmod, gM} = EC5;
   const RA = perLeg * C.Fv, RB = perLeg * C.Fax, R1 = Math.min(RA, RB), Rk = nU * R1, Rd = Rk * kmod / gM;
   const lines = [['Uhoľník', `${nU}× ${pr.typ || pr.sk}`, ''], ['Klince', `${nN}× ${np.sk} → ${perLeg} na rameno`, ''], ['hĺbka klinca v dreve tpen = l − t', r1(tpen) + ' mm', ''], ...C.lines,
     ['zvislé rameno (do väzníka, strih): nA · Fv,Rk', r1(RA / 1000) + ' kN', ''], ['vodorovné rameno (do pomúrnice, vytiahnutie): nB · Fax,Rk', r1(RB / 1000) + ' kN', ''],
     ['R1,k jedného uhoľníka = min(…) – rozhoduje ' + (RB <= RA ? 'vytiahnutie z pomúrnice' : 'strih vo väzníku'), r2(R1 / 1000) + ' kN', ''], [`R1,k detailu = ${nU} · R1,k`, r2(Rk / 1000) + ' kN', ''],
     [`R1,d = kmod · R1,k / γM = ${EC5.kmod} · ${r2(Rk / 1000)} / ${EC5.gM}`, r2(Rd / 1000) + ' kN', '(2.17)']];
-  return {Rk, Rd, gov: RB <= RA ? 'B' : 'A', smooth: !(np.fax > 0), lines, np};
+  return {Rk, Rd, gov: RB <= RA ? 'B' : 'A', smooth: !(np.fax > 0 || EC5.faxNail > 0), lines, np};
 }
 
 // výpočet pre typ detailu (zatiaľ uhoľníky; ostatné druhy sa doplnia)
