@@ -418,3 +418,5 @@ html.dk .vzk-view svg.vzk-svg.paper{filter:none}
 .sp-ins{overflow-x:hidden}
 .sp-ins .ovw,.sp-ins .aut,.std,.stdd,.stdl,.stdf{min-width:0;max-width:100%}
 .std>*,.stdd>*,.aut>*{min-width:0}
+.sp-lib .sr em.sela{cursor:pointer;padding:1px 6px;border-radius:6px;border:1px solid transparent}
+.sp-lib .sr em.sela:hover{border-color:var(--acc);background:var(--accl)}
