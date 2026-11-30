@@ -70,11 +70,15 @@ function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '
 function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
 function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
 function progHtml() { const S = VZ.steps || [], p = pct();      /* rovnaký štýl ako načítanie appky: číslo zákazky, tenká zelená čiara, body krokov */
-  return `<div class="vzk-prog vp2"><span class="vpz">${esc(VZ.zk)}</span><div class="vpb"><i class="vpf" style="width:${p}%"></i>${S.map((s, k) => `<i class="vpd ${s.st}" style="left:${S.length > 1 ? (k / (S.length - 1) * 100).toFixed(2) : 50}%"></i>`).join('')}</div></div>`; }      /* body krokov priamo na čiare */
-function prog() { const el = HOST && HOST.querySelector('.vzk-prog'); if (el) el.outerHTML = progHtml(); }
+  return `<div class="vzk-prog vp2"><span class="vpz">${esc(VZ.zk)}</span><div class="vpb"><i class="vpf" style="width:${(VZ.pDisp || 0).toFixed(2)}%"></i>${S.map((s, k) => `<i class="vpd ${s.st}" style="left:${S.length > 1 ? (k / (S.length - 1) * 100).toFixed(2) : 50}%"></i>`).join('')}</div></div>`; }      /* body krokov priamo na čiare */
+function prog() { const el = HOST && HOST.querySelector('.vzk-prog'); if (!el) return; const S = VZ.steps || [], dots = el.querySelectorAll('.vpd');      /* plynulé načítanie: prvky sa neprekresľujú, čiara sa dopĺňa plynulo (používateľ 30. 11.) */
+  if (dots.length !== S.length) { el.outerHTML = progHtml(); return; } dots.forEach((d, k) => { d.className = 'vpd ' + S[k].st; }); progAnim(); }
+let PA = 0; function progAnim() { if (PA) return; const tick = () => { PA = 0; const el = HOST && HOST.querySelector('.vp2 .vpf'); if (!el || !VZ.busy) { VZ.pDisp = 0; return; } const S = VZ.steps || [], n = S.length || 1, ri = S.findIndex(x => x.st === 'run' || x.st === 'wait');
+    const done = S.filter(x => x.st === 'ok' || x.st === 'skip' || x.st === 'err').length / n * 100, cap = ri < 0 ? 100 : Math.min(100, (ri + 1) / n * 100 - 1.5), goal = Math.max(pct(), done);
+    let d = VZ.pDisp || 0; d += d < goal ? Math.max(0.15, (goal - d) * 0.09) : (d < cap ? 0.06 : 0); d = Math.min(d, Math.max(goal, cap)); VZ.pDisp = d; el.style.width = d.toFixed(2) + '%'; PA = requestAnimationFrame(tick); }; PA = requestAnimationFrame(tick); }
 export async function vzkLoad(zk, force) {
   zk = String(zk || '').replace(/\s+/g, '').toUpperCase(); if (!zk || VZ.busy) return;
-  Object.assign(VZ, {zk, busy: true, err: '', msg: '', R: null, sel: null, find: null, used: {}, diff: null, fromCopy: false, snapAt: ''}); stepsInit(); LSset('lnsm_vzk', zk); draw();
+  Object.assign(VZ, {zk, busy: true, pDisp: 0, err: '', msg: '', R: null, sel: null, find: null, used: {}, diff: null, fromCopy: false, snapAt: ''}); stepsInit(); LSset('lnsm_vzk', zk); draw();
   try {
     step('find', 'run'); const F = await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
     const U = pickFiles(F, zk); VZ.find = F; VZ.used = U; if (!U.pmr) throw new Error('V priečinku ' + F.name + ' sa nenašiel projekt Pamiru (.pmr v 05_Statika).');
