@@ -36,6 +36,7 @@ const BK = zk => 'lnsvz_bk_' + zk, bkGet = zk => { try { return JSON.parse(local
 export async function spLoad(zk) { Object.assign(SPS, {zk, SP: {v: 1, list: []}, sel: null, msel: [], err: '', rev: 0, ok: false, auto: false}); UNDO.length = REDO.length = 0; LAST = null;
   try { const d = await API({op: 'sp_load', zk}); if (d && d.data && Array.isArray(d.data.list)) SPS.SP = d.data; SPS.rev = d.rev || 0; SPS.ok = true; setFax(SPS.SP.stat && SPS.SP.stat.fax);
     const bk = bkGet(zk); if (bk && bk.rev === SPS.rev && Array.isArray(bk.SP && bk.SP.list) && JSON.stringify(bk.SP) !== JSON.stringify(SPS.SP)) { SPS.SP = bk.SP; spStatus('Obnovené neuložené zmeny z tohto zariadenia'); spSave(); }
+    { const seen = new Set(), L0 = SPS.SP.list || [], L1 = L0.filter(x => { if (!x.t || !x.key) return true; const k = x.key + '|' + x.t + '|' + JSON.stringify(x.dp || null) + '|' + (x.lv || ''); if (seen.has(k)) return false; seen.add(k); return true; }); if (L1.length < L0.length) { SPS.SP.list = L1; SPS.dedup = L0.length - L1.length; } }      /* rovnaký spoj dvakrát na tom istom mieste (25WW22: A01) → jeden */
     LAST = JSON.stringify(SPS.SP.list || []); jobVersions();
   } catch (e) { SPS.err = 'Spoje sa nepodarilo načítať: ' + e.message + ' – úpravy sa neuložia, kým sa načítanie nepodarí.'; } }
 let SAVE_N = 0, SAVE_BUSY = false, LAST = null;
@@ -615,7 +616,7 @@ export function spLayer3d(ctx) {
   function platesFitAll(ty, c) { const Lb = L(), Q = typePc(ty, Lb, c.kd); const k = c.key + '|' + JSON.stringify(Q.map(q => [q.pr, q.rf, q.p])); if (UFA.has(k)) return UFA.get(k);
     const out = [], chosen = [], t = 2 * (c.w2 || 22.5);
     // stred dvojice na priesečníku osí väzníka a pomúrnice (x = 0 v ráme miesta – používateľ 30. 11.: „ide o statiku“); obojstranné odsadené o 5d, aby sa klince minuli
-    const UQ = Q.filter(q => (Lb.pr[q.pr] || {}).k === 'uhol'), stg = ec5Sp(((Object.values(Lb.pr).find(p => p.k === 'klin') || {}).d) || 4).a1, tgtOf = q => { const i = UQ.indexOf(q); return UQ.length === 2 ? (i ? 1 : -1) * stg / 2 : UQ.length === 1 ? 0 : (q.p[0] || 0); };
+    const UQ = Q.filter(q => (Lb.pr[q.pr] || {}).k === 'uhol'), stg = ec5Sp(((Object.values(Lb.pr).find(p => p.k === 'klin') || {}).d) || 4).a1, tgtOf = q => { const i = UQ.indexOf(q); return UQ.length === 2 ? (i ? 1 : -1) * 10 : UQ.length === 1 ? 0 : (q.p[0] || 0); };      /* protiľahlé uhoľníky o polovicu rozostupu klincov (20 mm) – klince jednej strany idú do stredu medzi klince druhej (používateľ 30. 11.) */
     Q.forEach(q => { const pr = Lb.pr[q.pr]; if (!pr || pr.k !== 'uhol' || c.kd !== 'ul') { out.push(q); return; } let best = null; const tg = tgtOf(q);
       const flip = q2 => Object.assign({}, q2, {rf: [q2.rf[0], q2.rf[1] === 'w+' ? 'w-' : 'w+', q2.rf[2]], d: q2.d.map(v => -v)});
       [q, flip(q)].forEach((qs, fi) => { for (let x = -130; x <= 130; x += 2.5) { const q2 = Object.assign({}, qs, {p: [tg + x, q.p[1] || 0, q.p[2] || 0]}), arms = plateArms(q2, c, pr);
@@ -623,7 +624,7 @@ export function spLayer3d(ctx) {
         const Dq = norm(pcResolve(q2, c).D), acc = arms[0].S.filter(o => inEl(add(o.front, mul(Dq, -60)))).length; sc += acc >= 3 ? 1200 : acc * 40;      // prístup: 60 mm pred zvislým ramenom voľno; zablokovaná strana (≥ 3 rohy) = osadiť z druhej strany
         const box = new THREE.Box3(); arms.forEach(A => A.S.forEach(o => { box.expandByPoint(new THREE.Vector3(...o.back)); box.expandByPoint(new THREE.Vector3(...o.front)); }));
         const nw = nailsW(q2, c, pr), Pq = pcResolve(q2, c).P; sc += edgeBad(nw) * 250; chosen.forEach(ch => { if (ch.box.intersectsBox(box)) sc += 5000; if (dot(ch.nw.D, nw.D) > 0.5 && Math.abs(dot(sub(Pq, ch.P), c.X)) < sameCd(pr) - 0.1) sc += 5000;      // dva uhoľníky z tej istej strany: takmer k sebe (ako na stavbe), len aby susedné klince mali rozostup a podľa EC5 × 0,7
-          if (dot(ch.nw.D, nw.D) < -0.5) { const pen = (nw.np.l || 40) - (pr.t || 2); if (t - pen <= 4 * (nw.np.d || 4)) { const X = c.X; nw.A.forEach(a => ch.nw.A.forEach(b => { const r = sub(a, b), dl = Math.abs(dot(r, X)), dz = Math.abs(r[2]); { const S = ec5Sp(nw.np.d || 4); if (dl < S.a1 - 0.1 && dz < S.a2 - 0.1) sc += 800; } })); } } });
+          if (dot(ch.nw.D, nw.D) < -0.5) { const pen = (nw.np.l || 40) - (pr.t || 2); if (t - pen <= 4 * (nw.np.d || 4)) { const X = c.X; nw.A.forEach(a => ch.nw.A.forEach(b => { const r = sub(a, b), dl = Math.abs(dot(r, X)), dz = Math.abs(r[2]); { const S = ec5Sp(nw.np.d || 4); if (dl < 15 && dz < S.a2 - 0.1) sc += 60; } })); } } });
         if (!best || sc < best.sc) best = {sc, q: q2, box, nw, P: Pq}; } });
       if (gpOver(best.q, c, pr)) { const q3 = JSON.parse(JSON.stringify(best.q)), dl = (q3.d && q3.d[1]) || 0; q3.p = [q3.p[0], (q3.p[1] || 0) - Math.sign(dl || 1) * (T_GP + 0.2), q3.p[2] || 0]; q3.gp = 1; best.q = q3; }      // nedá sa mimo → leží NA plechu (o jeho hrúbku ďalej od dreva), nie v ňom
       chosen.push(best); out.push(best.q); });
@@ -647,7 +648,7 @@ export function spLayer3d(ctx) {
           const nw = nailsW(q, c, pr), tt = 2 * (c.w2 || 22.5), dn = nw.np.d || 4, pen = (nw.np.l || 40) - (pr.t || 2);
           if (pen < 6 * dn) msgs.push(`klinec kotví len ${Math.round(pen)} mm (min. 6d = ${6 * dn})`);
           { const eb = edgeBad(nw); if (eb) msgs.push(`${eb} ${eb === 1 ? 'klinec' : 'klince'} na pomúrnici bližšie k hrane než 5d = ${5 * dn} mm`); }
-          NW.forEach(o => { if (dot(o.D, nw.D) > -0.5 || tt - pen > 4 * dn) return; const bad = nw.A.some(a2 => o.A.some(b2 => { const r = sub(a2, b2); const S = ec5Sp(dn); return Math.abs(dot(r, c.X)) < S.a1 - 0.1 && Math.abs(r[2]) < S.a2 - 0.1; })); if (bad) { const S = ec5Sp(dn); msgs.push(`klince z oboch strán sa v páse ${Math.round(tt)} mm prekrývajú príliš blízko (EC5 tab. 8.2 × 0,7 oceľ–drevo: a1 = ${S.a1.toFixed(0)} mm pozdĺž alebo a2 = ${S.a2.toFixed(0)} mm naprieč)`); } });
+          NW.forEach(o => { if (dot(o.D, nw.D) > -0.5 || tt - pen > 4 * dn) return; const bad = nw.A.some(a2 => o.A.some(b2 => { const r = sub(a2, b2); const S = ec5Sp(dn); return Math.abs(dot(r, c.X)) < 15 && Math.abs(r[2]) < S.a2 - 0.1; })); if (bad) msgs.push(`klince z oboch strán sa v páse ${Math.round(tt)} mm stretávajú (bližšie než 15 mm pozdĺž pásu)`); });
           NW.push(nw); }
         const box = new THREE.Box3(); arms.forEach(A => A.S.forEach(o => { box.expandByPoint(new THREE.Vector3(...o.back)); box.expandByPoint(new THREE.Vector3(...o.front)); }));
         const hit = placed.find(o => o.s !== s.id && o.box.intersectsBox(box)); if (hit) msgs.push('prekrýva sa s plechom ' + hit.t);

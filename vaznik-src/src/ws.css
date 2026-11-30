@@ -981,3 +981,15 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 #pg .ws-tabp.on{background:var(--raise);color:var(--ink);border-color:var(--acc);box-shadow:var(--sh)}
 #pg .vz-pl button:focus{outline:none;background:var(--hover);box-shadow:inset 3px 0 0 var(--acc)}
 .vp2 .vpb .vpf{transition:none!important}
+/* farba pozadia (30. 11.) */
+.ws-bgw{position:relative;display:flex}
+#pg [data-bgc]{display:grid;place-items:center;padding:6px 8px;color:var(--muted)}#pg [data-bgc]:hover{color:var(--ink)}
+.ws-bgp{display:none;position:absolute;left:0;bottom:calc(100% + 6px);z-index:20;background:var(--raise);border-radius:12px;box-shadow:var(--sh2);padding:10px;width:250px;font-size:12px}
+.ws-bgp.open{display:flex;flex-direction:column;gap:8px}.ws-bgp>b{font-size:11.5px;color:var(--muted);font-weight:500}
+.ws-bgp .bgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#pg .ws-bgp .bgs button{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid transparent;background:none;color:var(--ink2);border-radius:9px;padding:6px 2px;min-height:0;font-size:11px}
+#pg .ws-bgp .bgs button:hover{background:var(--hover)}#pg .ws-bgp .bgs button.on{border-color:var(--acc);color:var(--ink)}
+.ws-bgp .bgs i{width:30px;height:20px;border-radius:5px;border:1px solid rgba(255,255,255,.12)}
+.ws-bgp .bgx{display:flex;align-items:center;gap:8px;padding:6px;border-radius:9px;border:1px solid transparent;cursor:pointer;color:var(--ink2)}.ws-bgp .bgx.on{border-color:var(--acc);color:var(--ink)}
+.ws-bgp .bgx input{width:30px;height:22px;border:0;padding:0;background:none;cursor:pointer}
+.ws-bgp .bgs i{display:block;flex:none}
