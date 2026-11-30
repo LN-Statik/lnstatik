@@ -185,6 +185,8 @@ function plasterMat() {
     x.putImageData(im, 0, 0); PLASTER = new THREE.CanvasTexture(c); PLASTER.wrapS = PLASTER.wrapT = THREE.RepeatWrapping; PLASTER.repeat.set(1.5, 1.5); PLASTER.colorSpace = THREE.SRGBColorSpace; }
   return new THREE.MeshStandardMaterial({color: 0xFFFFFF, emissive: 0x262626, map: PLASTER, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2});
 }
+const TOUCHUI = typeof window !== 'undefined' && ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 1);
+if (TOUCHUI && typeof document !== 'undefined') document.documentElement.classList.add('touch');
 function disposeV3() { if (V3) { V3.dispose(); V3 = null; } }
 function view3d(box) {
   if (V3 && V3.box === box) { V3.sel(VZ.sel); return; }
@@ -233,7 +235,11 @@ function view3d(box) {
   { const cnt = {}; (R.pmr.layout.braces || []).forEach(q => { const k = brKind(R, q); cnt[k] = (cnt[k] || 0) + 1; }); const KS = BR_KINDS.filter(K => cnt[K.k]);
     const bar = document.createElement('div'); bar.className = 'ws-tools';
     bar.innerHTML = `<button data-side title="zoznam väzníkov – zobraziť / skryť"><svg viewBox="0 0 20 20" width="15" height="15"><rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v12" stroke="currentColor" stroke-width="1.5"/></svg></button><button data-home title="celá strecha (Home)"><svg viewBox="0 0 20 20" width="15" height="15"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>${KS.length ? `<div class="ws-lyw"><button data-lay title="vrstvy – zavetrenie">Vrstvy</button><div class="ws-lay"><b>Zavetrenie</b>${KS.map(K => `<label><input type="checkbox" data-br="${K.k}"${VZ.brOn[K.k] !== false ? ' checked' : ''}><i style="background:${K.css}"></i>${K.n}<small>${cnt[K.k]}</small></label>`).join('')}</div></div>` : ''}`;
+    if (TOUCHUI) bar.insertAdjacentHTML('beforeend', `<i class="ws-tsep"></i><button data-tk="shift" class="ws-tk${(window.__vzkTouch || {}).shift ? ' on' : ''}" title="Viac naraz – pridávať do výberu a prichytávať (ako Shift)">⇧ Viac</button><button data-tk="Escape" class="ws-tk" title="Ukončiť kladenie / zrušiť výber (Esc)">Hotovo</button><button data-tk="Delete" class="ws-tk ws-tkdel" title="Zmazať vybrané (Delete)">Zmazať</button>`);
     box.appendChild(bar); bar.addEventListener('pointerdown', ev => ev.stopPropagation());
+    bar.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { const k = b.dataset.tk, VT = window.__vzkTouch || (window.__vzkTouch = {shift: false});
+      if (k === 'shift') { VT.shift = !VT.shift; b.classList.toggle('on', VT.shift); return; }
+      window.dispatchEvent(new KeyboardEvent('keydown', {key: k, code: k, bubbles: true})); if (k === 'Escape' && VT.shift) { VT.shift = false; bar.querySelector('[data-tk="shift"]').classList.remove('on'); } });
     const ly = bar.querySelector('[data-lay]'); if (ly) ly.onclick = () => bar.querySelector('.ws-lyw').classList.toggle('open');
     bar.querySelector('[data-home]').onclick = () => home();
     bar.querySelector('[data-side]').onclick = () => { const r = HOST.querySelector('.vzk'), off = !r.classList.contains('side-off'); r.classList.toggle('side-off', off); LSset('lnsm_vzk_side', off ? '0' : '1'); };
@@ -273,13 +279,27 @@ function view3d(box) {
     Object.values(BRG).forEach(g => g.children.forEach(o => { if (!o.material) return; const m = o.material; m.transparent = on; m.opacity = on ? Math.max(0.05, (op != null ? op : 0.3)) : 1; m.depthWrite = !on; m.needsUpdate = true; }));
     G.children.filter(o => o.isMesh && (o.userData.plt || o.userData.wall)).forEach(o => { const m = o.material; m.transparent = on; m.opacity = on ? (o.userData.wall ? 0.18 : 0.22) : 1; m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
   const palDraw = () => { spPalette(box, spL, palDraw, {xray}); syncMode(); if (!SPS.on) spL.leave(); }; palDraw();
-  renderer.domElement.addEventListener('pointermove', ev => spL.move(ev)); renderer.domElement.addEventListener('pointerleave', () => spL.leave());
+  // ---------------------------------------------------------------- OVLÁDANIE: myš · prsty (iPad) · pero (Apple Pencil)
+  // prsty = pohyb kamery (1 prst otáča, 2 prsty posun + zoom), ťuk = výber, dvojťuk = otvoriť spoj;
+  // pero = nástroj: hover pera ukazuje náhľad (iPad Pro), pero na displeji mieri (kamera sa nehýbe), zdvihnutie = klik na tom mieste
+  const cv = renderer.domElement, VT = window.__vzkTouch || (window.__vzkTouch = {shift: false});
+  const sh = ev => !VT.shift || ev.shiftKey ? ev : new PointerEvent(ev.type, {clientX: ev.clientX, clientY: ev.clientY, pointerType: ev.pointerType, pointerId: ev.pointerId, button: ev.button, buttons: ev.buttons, shiftKey: true, altKey: ev.altKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey});
+  cv.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; spL.move(sh(ev)); }); cv.addEventListener('pointerleave', ev => { if (ev.pointerType !== 'pen' || !ev.buttons) spL.leave(); });
   const kd = ev => { if (!box.isConnected) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return; if (ev.key === 'Home') { home(); ev.preventDefault(); return; } if (spL.key(ev)) ev.preventDefault(); }; window.addEventListener('keydown', kd);
-  // výber typu klikom (bez ťahania)
-  let d0 = null; renderer.domElement.addEventListener('pointerdown', ev => { d0 = [ev.clientX, ev.clientY, ev.button]; });
-  renderer.domElement.addEventListener('pointerup', ev => { if (!d0 || d0[2] !== 0 || Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) > 4) { d0 = null; return; } d0 = null;
-    const r = renderer.domElement.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam);
-    if (spL.click(ev, rc)) return; const h = rc.intersectObjects(meshes, false)[0]; select(h ? h.object.userData.mk : null, true); });
+  let d0 = null, pen = null, nT = 0, multi = false, lastTap = null;
+  box.addEventListener('pointerdown', ev => { if (ev.target !== cv) return; if (ev.pointerType === 'pen') { pen = ev.pointerId; ctl.enabled = false; } }, true);      // pero nikdy neotáča kamerou
+  const penEnd = ev => { if (ev.pointerId !== pen) return; pen = null; setTimeout(() => { ctl.enabled = true; }, 0); };
+  window.addEventListener('pointerup', penEnd, true); window.addEventListener('pointercancel', penEnd, true);
+  cv.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch') { nT++; if (nT > 1) multi = true; } d0 = [ev.clientX, ev.clientY, ev.button, ev.pointerType]; if (ev.pointerType === 'pen') spL.move(sh(ev)); });
+  cv.addEventListener('pointercancel', ev => { if (ev.pointerType === 'touch') { nT = Math.max(0, nT - 1); if (!nT) multi = false; } d0 = null; });
+  cv.addEventListener('pointerup', ev => { const tch = ev.pointerType === 'touch'; let wasMulti = false; if (tch) { nT = Math.max(0, nT - 1); wasMulti = multi; if (!nT) multi = false; }
+    const lim = ev.pointerType === 'pen' ? 1e9 : tch ? 12 : 4;
+    if (!d0 || d0[2] !== 0 || wasMulti || Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) > lim) { d0 = null; return; } d0 = null;
+    const e2 = sh(ev); if (ev.pointerType !== 'mouse') spL.move(e2);      // bez hoveru: najprv náhľad na mieste ťuku, potom klik
+    if (ev.pointerType !== 'mouse') { const t = performance.now(); if (lastTap && t - lastTap.t < 340 && Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 28) { lastTap = null; cv.dispatchEvent(new MouseEvent('dblclick', {clientX: ev.clientX, clientY: ev.clientY, bubbles: true})); return; } lastTap = {t, x: ev.clientX, y: ev.clientY}; }
+    const r = cv.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam);
+    if (spL.click(e2, rc)) { if (ev.pointerType === 'touch') spL.leave(); return; } const h = rc.intersectObjects(meshes, false)[0]; select(h ? h.object.userData.mk : null, true); });
+  ctl.touches = {ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN};
   const api3 = {box, scene, cam, renderer, need: () => { need = true; },
     sel: mk => { Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); need = true; },
     palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
@@ -367,6 +387,16 @@ function panZoom(svg, vb0) {
   let drag = null, midT = 0; svg.addEventListener('pointerdown', ev => { if (ev.button !== 1) return; ev.preventDefault(); const t = performance.now(); if (t - midT < 400) { vb = vb0.slice(); set(); midT = 0; return; } midT = t; drag = {x: ev.clientX, y: ev.clientY, vb: vb.slice(), s: pt(ev)[2]}; svg.setPointerCapture(ev.pointerId); });
   svg.addEventListener('pointermove', ev => { if (!drag) return; vb = [drag.vb[0] - (ev.clientX - drag.x) * drag.s, drag.vb[1] - (ev.clientY - drag.y) * drag.s, vb[2], vb[3]]; set(); });
   svg.addEventListener('pointerup', () => { drag = null; }); set();
+  // prsty: 1 prst posun, 2 prsty zoom + posun, dvojťuk = celé (pero ostáva na výber)
+  svg.style.touchAction = 'none'; const T = new Map(); let g0 = null, tap = 0;
+  const g = () => { const a = [...T.values()]; if (!a.length) return null; const cx = a.reduce((s, p) => s + p.x, 0) / a.length, cy = a.reduce((s, p) => s + p.y, 0) / a.length, d = a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0; return {cx, cy, d, n: a.length}; };
+  const start = () => { const q = g(); g0 = q && Object.assign(q, {vb: vb.slice(), p: pt({clientX: q.cx, clientY: q.cy})}); };
+  svg.addEventListener('pointerdown', ev => { if (ev.pointerType !== 'touch') return; T.set(ev.pointerId, {x: ev.clientX, y: ev.clientY}); svg.setPointerCapture(ev.pointerId); start();
+    if (T.size === 1) { const t = performance.now(); if (t - tap < 320) { vb = vb0.slice(); set(); tap = 0; } else tap = t; } });
+  svg.addEventListener('pointermove', ev => { if (!T.has(ev.pointerId)) return; T.set(ev.pointerId, {x: ev.clientX, y: ev.clientY}); const q = g(); if (!q || !g0 || q.n !== g0.n) return;
+    const k = q.n > 1 && q.d > 10 && g0.d > 10 ? g0.d / q.d : 1, s0 = g0.p[2], w = g0.vb[2] * k, h = g0.vb[3] * k;
+    vb = [g0.p[0] - (g0.p[0] - g0.vb[0]) * k - (q.cx - g0.cx) * s0 * k, g0.p[1] - (g0.p[1] - g0.vb[1]) * k - (q.cy - g0.cy) * s0 * k, w, h]; set(); });
+  const end = ev => { if (!T.has(ev.pointerId)) return; T.delete(ev.pointerId); start(); }; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
 }
 const fitBox = (pts, pad) => { const xs = pts.map(p => p[0]), ys = pts.map(p => -p[1]), x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad; return [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0]; };
 // kóta: body a, b (mm), odsadenie off kolmo (+ vľavo od a→b), text v mm

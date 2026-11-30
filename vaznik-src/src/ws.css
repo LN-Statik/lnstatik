@@ -421,3 +421,21 @@ html.dk .vzk-view svg.vzk-svg.paper{filter:none}
 .sp-lib .sr em.sela{cursor:pointer;padding:1px 6px;border-radius:6px;border:1px solid transparent}
 .sp-lib .sr em.sela:hover{border-color:var(--acc);background:var(--accl)}
 .stdkr{display:grid;gap:5px;padding:8px;border-radius:8px;background:var(--surface)}.stdkr b{font-size:12px}
+
+/* ---------- iPad / dotyk + Apple Pencil ---------- */
+html.touch{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html.touch #pg, html.touch .vzk{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.touch input, html.touch textarea, html.touch [contenteditable]{-webkit-user-select:text;user-select:text}
+html.touch canvas{touch-action:none}
+.ws-tsep{width:1px;align-self:stretch;margin:4px 2px;background:var(--ln, rgba(255,255,255,.14))}
+.ws-tools .ws-tk{font-weight:600;font-size:13px;padding:0 12px}
+.ws-tools .ws-tk.on{background:var(--acc, #E8730C);color:#fff;border-color:transparent}
+.ws-tools .ws-tkdel{color:#E5534B}
+@media (pointer: coarse){
+  .vzk button, .vzk select, .vzk .tb button, .ws-tools button, .vzk-modbar button{min-height:40px;min-width:40px}
+  .vzk input, .vzk select, .vzk textarea{font-size:16px}           /* iOS nezväčší stránku pri písaní */
+  .vzk input[type=checkbox], .vzk input[type=radio]{width:20px;height:20px}
+  .vzk label{min-height:36px;display:inline-flex;align-items:center;gap:6px}
+  .ws-tools{gap:8px;bottom:14px}
+  .sp-lib [data-spp], .sp-lib .it, .vzk-sppal [data-spp]{min-height:44px}
+}

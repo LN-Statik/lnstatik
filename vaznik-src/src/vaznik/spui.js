@@ -534,7 +534,11 @@ export function spLayer3d(ctx) {
       const F = []; for (let i = 0; i + 1 < T.length; i++) { const a = T[i], b = T[i + 1]; if (b.s - a.s - a.h - b.h > 120) F.push({a, b, s: (a.s + b.s) / 2}); }      // pole = medzera väčšia než 120 mm (dvojitý väzník nie je pole)
       F.forEach((f, i) => { if (heavy && i % 2) return; at(f.s, f.a.c, 'pole'); });
       // konce pomúrnice za posledným väzníkom
-      [[T[0], -1, T[0].s], [T[T.length - 1], 1, Lp - T[T.length - 1].s]].forEach(([t, sg, over]) => { const room = over - endMin; if (room < t.h + 40) return; const dist = Math.min(300, room); at(t.s + sg * dist, t.c, 'koniec'); }); });
+      // keď za krajným väzníkom nie je miesto (pomúrnica končí tesne za ním), koniec pomúrnice sa ukotví dodatočnou kotvou v krajnom poli tesne pri väzníku
+      // (cez uhoľník KPL 4 to nejde – jeho otvor Ø11 je pre M10, kotva M12 potrebuje Ø13); odstup = hrúbka väzníka + rameno uhoľníka 70 + podložka + 10 mm
+      [[T[0], -1, T[0].s, T[1]], [T[T.length - 1], 1, Lp - T[T.length - 1].s, T[T.length - 2]]].forEach(([t, sg, over, nb]) => { const room = over - endMin; if (room >= t.h + 40) { at(t.s + sg * Math.min(300, room), t.c, 'koniec'); return; }
+        if (!nb) return; const x = Math.max(150, t.h + 70 + rW + 10), sN = t.s - sg * x; if (Math.abs(nb.s - sN) < nb.h + 70 + rW + 10) return;
+        if (out.some(o => o.pi === p.i && Math.abs(o.s - sN) < 2 * rW + 60)) return; at(sN, t.c, 'koniec – v krajnom poli pri väzníku'); }); });
     return out; }
   function previewGen(t, list) { clear(ghost); const ty = L().ty[t]; if (!ty) { need(); return; } const m = new THREE.MeshStandardMaterial({color: 0xE8730C, transparent: true, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6});
     list.forEach(g => { const c = byKey[g.key]; if (c) typeShapesFit(ty, cOf({dp: g.dp}, c), L(), false).forEach(x => ghost.add(new THREE.Mesh(x.g, m))); }); need(); }
