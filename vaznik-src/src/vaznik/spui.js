@@ -13,7 +13,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
 import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf} from './spoje.js';
-import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel, uhNails, withEdges} from './spgeo.js';
+import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel, uhNails, withEdges, isKPL4, KPL4_HOLES} from './spgeo.js';
 import {solidGeo} from '../apps/vazniky/layer3d.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
 import {braceKind, braceAxes} from './zavetrenie.js';
@@ -128,6 +128,51 @@ export function thumbOf(ty, L) {
     THC.set(key, url); return url;
   } catch (e) { THC.set(key, ''); return ''; }
 }
+
+// ------------------------------------------------------------------ KARTA PROSTRIEDKU (používateľ 30. 11.): presné prostriedky podľa výrobcu – obrázok, tvar v 3D a výkres
+// z tých istých rozmerov (zhodné), a všeobecné (vlastné) – kreslené parametricky z rozmerov, ktoré zadáš
+const PIC = new Map(); let PIR = null;
+export function pieceImg(pr, L, w = 360, h = 260) { const k = JSON.stringify(pr) + '|' + w + 'x' + h; if (PIC.has(k)) return PIC.get(k);
+  try { if (!PIR) { PIR = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: true}); PIR.setPixelRatio(2); } PIR.setSize(w, h, false);
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa6, 1.25)); const dl = new THREE.DirectionalLight(0xfff6e8, 1.5); dl.position.set(-2, -3, 4); sc.add(dl); envFor(sc, PIR);
+    const o = {hi: 1}; if (pr.k === 'uhol' || pr.k === 'spojka') o.kl = 0; const mats = {}, bb = new THREE.Box3();
+    pieceShape(pr, o, L).forEach(q => { if (/^mark|^edge/.test(q.m)) { if (q.m === 'edge') return; } const m = mats[q.m] || (mats[q.m] = (MAT[q.m] || MAT.zinc)()); const g = q.g.clone().scale(0.001, 0.001, 0.001); const me = new THREE.Mesh(g, m); sc.add(me); g.computeBoundingBox(); bb.union(g.boundingBox); });
+    const c = bb.getCenter(new THREE.Vector3()), R = Math.max(0.01, bb.getSize(new THREE.Vector3()).length() * 0.62), cam = new THREE.PerspectiveCamera(26, w / h, 0.0005, 5); cam.up.set(0, 1, 0);
+    const d = R / Math.tan(13 * Math.PI / 180); cam.position.set(c.x + d * 0.55, c.y + d * 0.45, c.z - d * 0.7); cam.lookAt(c);
+    PIR.setClearColor(0xffffff, 0); PIR.render(sc, cam); const url = PIR.domElement.toDataURL('image/png'); sc.traverse(x => { if (x.geometry) x.geometry.dispose(); }); Object.values(mats).forEach(m => m.dispose()); PIC.set(k, url); return url;
+  } catch (e) { PIC.set(k, ''); return ''; } }
+// technický výkres prostriedku (SVG, mm) – rovnaké rozmery ako 3D
+export function pieceSvg(pr) { const fm = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK'), L = [], T = [], ink = '#1F2328', dimc = '#1F5FA8', fs = 3.2;
+  const dimH = (x1, x2, y, t) => `<g stroke="${dimc}" stroke-width="0.25"><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line x1="${x1}" y1="${y - 1.5}" x2="${x1}" y2="${y + 1.5}"/><line x1="${x2}" y1="${y - 1.5}" x2="${x2}" y2="${y + 1.5}"/></g><text x="${(x1 + x2) / 2}" y="${y - 1}" font-size="${fs}" fill="${dimc}" text-anchor="middle">${t}</text>`;
+  const dimV = (y1, y2, x, t) => `<g stroke="${dimc}" stroke-width="0.25"><line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}"/><line x1="${x - 1.5}" y1="${y1}" x2="${x + 1.5}" y2="${y1}"/><line x1="${x - 1.5}" y1="${y2}" x2="${x + 1.5}" y2="${y2}"/></g><text x="${x - 1.2}" y="${(y1 + y2) / 2}" font-size="${fs}" fill="${dimc}" text-anchor="middle" transform="rotate(-90 ${x - 1.2} ${(y1 + y2) / 2})">${t}</text>`;
+  let W0 = 120, H0 = 90;
+  if (pr.k === 'uhol') { const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, t = pr.t || 2, kp = isKPL4(pr), H = kp ? KPL4_HOLES : [[-w * 0.3, a * 0.7, 5], [w * 0.3, a * 0.7, 5], [-w * 0.3, a * 0.4, 5], [w * 0.3, a * 0.4, 5]], c5 = kp ? 5 : 0;
+    // pohľad na rameno (šírka w × výška a) s otvormi + bočný profil L
+    const ox = 14, oy = 12, P = [[-w / 2, 0], [w / 2, 0], [w / 2, a - c5], [w / 2 - c5, a], [-w / 2 + c5, a], [-w / 2, a - c5]].map(([x, y]) => `${ox + w / 2 + x},${oy + a - y}`).join(' ');
+    L.push(`<polygon points="${P}" fill="#F1F3F5" stroke="${ink}" stroke-width="0.4"/>`); H.forEach(([x, y, d]) => L.push(`<circle cx="${ox + w / 2 + x}" cy="${oy + a - y}" r="${d / 2}" fill="#fff" stroke="${ink}" stroke-width="0.3"/>`));
+    if (kp) L.push(`<path d="M${ox + w / 2 - 10},${oy + a} Q${ox + w / 2},${oy + a - 26} ${ox + w / 2 + 10},${oy + a}" fill="none" stroke="${ink}" stroke-width="0.25" stroke-dasharray="1 0.8"/>`);
+    L.push(dimH(ox, ox + w, oy + a + 7, fm(w)), dimV(oy, oy + a, ox - 5, fm(a)));
+    const px = ox + w + 22, py = oy, R = 2; L.push(`<path d="M${px},${py} L${px},${py + a - R - t} Q${px},${py + a} ${px + R + t},${py + a} L${px + b},${py + a} L${px + b},${py + a - t} L${px + R + t},${py + a - t} Q${px + t},${py + a - t} ${px + t},${py + a - R - t} L${px + t},${py} Z" fill="#F1F3F5" stroke="${ink}" stroke-width="0.4"/>`);
+    L.push(dimH(px, px + b, py + a + 7, fm(b)), `<text x="${px + t + 2}" y="${py + 6}" font-size="${fs}" fill="${dimc}">t = ${fm(t)}</text>`);
+    T.push(['a × b × w × t', `${fm(a)} × ${fm(b)} × ${fm(w)} × ${fm(t)}`]); if (kp) T.push(['otvory / rameno', '10× Ø5 + 1× Ø11'], ['klince (ETA)', 'ANCHOR Ø4 × 50, 8 / rameno']); W0 = px + b + 10; H0 = oy + a + 14; }
+  else if (['kotva', 'tht', 'skr', 'klin', 'tyc'].includes(pr.k)) { const d = pr.d || 8, l = pr.l || 100, s = Math.min(1, 150 / l), ox = 10, oy = 22, r = d / 2 * s * 1.6;
+    const Lg = pr.k === 'kotva' && pr.pbk ? Math.min(l - ({6: 25, 8: 38, 10: 55, 12: 67, 16: 85}[d] || 6.4 * d - 10), 100) : pr.k === 'tht' ? Math.min(l * 0.6, Math.max(50, l * 0.45)) : pr.k === 'klin' ? l * 0.55 : l;
+    const X = v => ox + v * s; L.push(`<rect x="${X(0)}" y="${oy - r}" width="${l * s}" height="${2 * r}" fill="#F1F3F5" stroke="${ink}" stroke-width="0.4"/>`);
+    for (let x = 0; x < Lg; x += Math.max(1.2, d * 0.18) / s * s * 2.2) L.push(`<line x1="${X(x)}" y1="${oy - r}" x2="${X(x) + 1}" y2="${oy + r}" stroke="${ink}" stroke-width="0.15"/>`);
+    if (pr.k === 'tht') L.push(`<rect x="${X(0) - 2}" y="${oy - r * 2.4}" width="2" height="${r * 4.8}" fill="#F1F3F5" stroke="${ink}" stroke-width="0.4"/>`);
+    if (pr.k === 'klin') L.push(`<rect x="${X(0) - 1}" y="${oy - r * 2.1}" width="1" height="${r * 4.2}" fill="#F1F3F5" stroke="${ink}" stroke-width="0.4"/>`);
+    if (pr.k === 'kotva' && pr.pbk) L.push(`<rect x="${X(l) - 1.95 * d * s}" y="${oy - r - 0.6}" width="${1.9 * d * s}" height="${2 * r + 1.2}" fill="none" stroke="${ink}" stroke-width="0.3" stroke-dasharray="1 0.6"/>`);
+    L.push(dimH(X(0), X(l), oy + r + 9, 'L = ' + fm(l)), Lg < l ? dimH(X(0), X(Lg), oy - r - 6, 'Lg = ' + fm(Lg)) : '', `<text x="${X(l) + 3}" y="${oy + 1}" font-size="${fs}" fill="${dimc}">Ø${fm(d)}</text>`);
+    T.push(['Ø × L', `${fm(d)} × ${fm(l)}`]); if (pr.k === 'kotva' && pr.pbk) T.push(['hĺbka v betóne (ETA)', `${({6: 35, 8: 48, 10: 65, 12: 77, 16: 95}[d] || '')} mm`], ['vrták', `Ø${d}`], ['uťahovací moment', `${({6: 7.5, 8: 15, 10: 30, 12: 50, 16: 100}[d] || '')} Nm`]); W0 = X(l) + 20; H0 = oy + r + 16; }
+  else if (pr.k === 'pod') { const D = pr.w || (pr.d || 12) * 3, d = (pr.d || 12) + 1.5, t = pr.t || 2, cx = 10 + D / 2, cy = 10 + D / 2;
+    L.push(`<circle cx="${cx}" cy="${cy}" r="${D / 2}" fill="#F1F3F5" stroke="${ink}" stroke-width="0.4"/><circle cx="${cx}" cy="${cy}" r="${d / 2}" fill="#fff" stroke="${ink}" stroke-width="0.3"/>`, dimH(10, 10 + D, 10 + D + 7, 'Ø' + fm(D)), `<rect x="${20 + D}" y="${cy - D / 2}" width="${t}" height="${D}" fill="#F1F3F5" stroke="${ink}" stroke-width="0.4"/>`, `<text x="${24 + D + t}" y="${cy}" font-size="${fs}" fill="${dimc}">t = ${fm(t)}</text>`);
+    T.push(['Ø D / d / t', `${fm(D)} / ${fm(d)} / ${fm(t)}`]); W0 = 40 + D + t; H0 = 22 + D; }
+  else T.push(['rozmery', ['d', 'l', 'a', 'b', 'w', 'h', 't'].filter(k => pr[k] != null).map(k => k + ' ' + fm(+pr[k])).join(', ') || '–']);
+  return {svg: L.length ? `<svg viewBox="0 0 ${W0.toFixed(0)} ${H0.toFixed(0)}" xmlns="http://www.w3.org/2000/svg" font-family="Geist,Arial,sans-serif">${L.join('')}</svg>` : '', rows: T}; }
+const PTQ = []; let PTQt = 0;
+export function pieceThumb(p, L) { const k = JSON.stringify(p) + '|72x52'; if (PIC.has(k)) { const u = PIC.get(k); return u ? `<img class="pth" src="${u}" alt="">` : '<i class="pth"></i>'; } if (!PTQ.some(q => q.k === k)) PTQ.push({k, p, L}); if (!PTQt) PTQt = setTimeout(ptRun, 60); return `<img class="pth" data-ptk="${esc(k)}" alt="">`; }
+function ptRun() { PTQt = 0; const t0 = performance.now(); while (PTQ.length && performance.now() - t0 < 40) { const q = PTQ.shift(), u = pieceImg(q.p, q.L, 72, 52); document.querySelectorAll('img[data-ptk]').forEach(im => { if (im.dataset.ptk === q.k && u) { im.src = u; im.removeAttribute('data-ptk'); } }); } if (PTQ.length) PTQt = setTimeout(ptRun, 30); }
+export const prVyr = p => p && (p.vyr || (isKPL4(p) || p.pbk ? 'DOMAX' : '')) || '';
 
 // výkres detailu (A4): veľký obrázok detailu na vzorovom uzle – 3D, bok, čelo, zhora; drevo priesvitné, prostriedky plné
 let DIR = null;
@@ -762,7 +807,9 @@ export function spPalette(box, layer, redraw, ctx = {}) {
   // POUŽITÉ SPOJE v zákazke: typ, koľko kusov; klik = označiť všetky naraz (potom Delete / zmena)
   const used = () => { const U = T.filter(t => cnt[t.id] && (!f || (t.id + ' ' + shortTxt(t, Lb)).toLowerCase().includes(f))); if (!U.length) return '<div class="nn">V zákazke zatiaľ nie sú žiadne spoje.</div>';
     return `<div class="rows">${U.map(t => `<button class="sr us" data-sela="${esc(t.id)}" title="označiť všetky ${esc(t.id)}">${symIcoT(t, 22)}<b>${esc(t.id)}</b><span>${esc(shortTxt(t, Lb))}</span><em>${cnt[t.id]}×</em></button>`).join('')}</div><div class="nn">Klik = označiť všetky naraz · Delete = zmazať</div>`; };
-  const prs = () => { const PR = Object.values(Lb.pr).filter(p => !ACC_KINDS.has(p.k) && (!f || p.sk.toLowerCase().includes(f))); return KGROUP.map(([k, n]) => { const L2 = PR.filter(p => p.k === k); if (!L2.length) return ''; return `<div class="gn">${esc(n)}</div>` + L2.map(p => `<button class="ty${SPS.P === p.id ? ' on' : ''}" data-spp="${esc(p.id)}"><span>${esc(p.sk)}</span>${cnt[p.id] ? `<i>${cnt[p.id]}</i>` : ''}</button>`).join(''); }).join(''); };
+  const prs = () => { const PR = Object.values(Lb.pr).filter(p => !ACC_KINDS.has(p.k) && (!f || (p.sk + ' ' + prVyr(p)).toLowerCase().includes(f))), row = p => `<button class="ty pr2${SPS.P === p.id ? ' on' : ''}" data-spp="${esc(p.id)}" title="${esc(p.sk)}">${pieceThumb(p, Lb)}<span>${esc(p.typ || shortName(p))}${prVyr(p) ? `<small>${esc(prVyr(p))}</small>` : ''}</span>${cnt[p.id] ? `<i>${cnt[p.id]}</i>` : ''}</button>`;
+    const V = PR.filter(p => prVyr(p)), O = PR.filter(p => !prVyr(p)), vy = [...new Set(V.map(prVyr))].sort();
+    return (V.length ? `<div class="gn gh2">Podľa výrobcu</div>` + vy.map(v => `<div class="gn">${esc(v)}</div>` + V.filter(p => prVyr(p) === v).map(row).join('')).join('') : '') + (O.length ? `<div class="gn gh2">Všeobecné</div>` + KGROUP.map(([k, n]) => { const L2 = O.filter(p => p.k === k); return L2.length ? `<div class="gn">${esc(n)}</div>` + L2.map(row).join('') : ''; }).join('') : ''); };
   const scr = old ? [(old.querySelector('.sp-lib .lst') || {}).scrollTop || 0, (old.querySelector('.sp-ins') || {}).scrollTop || 0] : [0, 0];
   const idle = !SPS.mod && !selH && !(SPS.wsel || []).length && !SPS.auto && spView() !== 'kon' && !(SPS.outdated || []).length && !SPS.msg; if (SPS.libOpen == null) { try { SPS.libOpen = localStorage.getItem('lnsm_vzk_lib') === '1'; } catch (e) { SPS.libOpen = false; } }
   const libOn = SPS.libOpen || SPS.P || SPS.T || SPS.tab === 'pr' && SPS.mod;
@@ -975,12 +1022,14 @@ export function spDbOpen(onClose) {
         CATS.flatMap(([ck, cn]) => { const L2 = T.filter(t => catOf(t) === ck); return L2.length ? [`<tr class="cath"><td colspan="5">${esc(cn)} <span>${L2.length}</span></td></tr>`].concat(L2.map(t => `<tr data-dbty="${esc(t.id)}" class="ck"><td><b>${esc(t.id)}</b>${t.own ? ' <i class="own">upravené</i>' : ''}</td><td>${symIcoT(t, 22)}</td><td>${esc(t.sk || '')}</td><td>${esc(KD[t.kd] || '')}</td><td>${esc(t.it.map(q => q.n + '× ' + ((Lb.pr[q.pr] || {}).sk || q.pr)).join(' + '))}${t.pc && t.pc.length ? ' <i class="own">3D v' + (t.ver || 1) + '</i>' : ''}</td></tr>`)) : []; }).join('') + '</tbody></table>'; }
     else {
       if (DBE) { const p = DBE; h += `<div class="ed"><div class="row"><label class="w">Názov SK <input data-e="sk" value="${esc(p.sk || '')}"></label><label class="w">Názov HU <input data-e="hu" value="${esc(p.hu || '')}"></label></div>
+          ${(() => { const D = pieceSvg(p), ex = isKPL4(p) || p.pbk, im = pieceImg(p, lib(), 300, 210); return `<div class="pcard"><div class="pci">${im ? `<img src="${im}" alt="">` : ''}</div><div class="pcd">${D.svg}</div><table class="pct">${D.rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td><b>${esc(b)}</b></td></tr>`).join('')}<tr><td>Výrobca</td><td><b>${esc(prVyr(p) || 'všeobecný')}</b>${ex ? ' · presný model' : ''}</td></tr></table></div>`; })()}
+          <div class="row"><label>Výrobca <input data-e="vyr" value="${esc(p.vyr || '')}" placeholder="prázdne = všeobecný" size="10"></label><label>Typ výrobcu <input data-e="typ" value="${esc(p.typ || '')}" size="12"></label></div>
           <div class="row"><label>Skupina <select data-e="g">${PR_GROUPS.map(([g, n]) => `<option value="${g}"${p.g === g ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label><label>Tvar <select data-e="k">${PR_KINDS.map(([k, n]) => `<option value="${k}"${p.k === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-          ${['d', 'l', 'a', 'b', 'w', 'h', 't'].map(k => `<label>${({d: 'Ø d', l: 'dĺžka l', a: 'rameno a', b: 'rameno b', w: 'šírka w', h: 'výška h', t: 'hrúbka t'})[k]} <input data-e="${k}" value="${p[k] != null ? Math.round(+p[k] * 100) / 100 : ''}" size="4"></label>`).join('')}</div>
+          ${['d', 'l', 'a', 'b', 'w', 'h', 't'].map(k => `<label>${({d: 'Ø d', l: 'dĺžka l', a: 'rameno a', b: 'rameno b', w: 'šírka w', h: 'výška h', t: 'hrúbka t'})[k]} <input data-e="${k}" data-live value="${p[k] != null ? Math.round(+p[k] * 100) / 100 : ''}" size="4"${isKPL4(p) || p.pbk ? ' disabled title="presný model výrobcu – rozmery podľa výkresu výrobcu"' : ''}></label>`).join('')}</div>
           <div class="row"><label class="w">Položka v sklade Tectumu <select data-e="skc"><option value="">${(() => { const a = skOf(Object.assign({}, p, {skc: ''})); return a ? 'automaticky: ' + esc(a.c + ' · ' + a.n) : '— nespárované —'; })()}</option>${(sklad().items || []).slice().sort((a, b) => String(a.cat).localeCompare(b.cat) || String(a.n).localeCompare(b.n, 'sk', {numeric: true})).map(x => `<option value="${esc(x.c)}"${p.skc === x.c ? ' selected' : ''}>${esc(x.c + ' · ' + x.n)}</option>`).join('')}</select></label></div>
           <div class="row"><button class="pri" data-e="save">Uložiť</button><button data-e="cancel">Zrušiť</button>${p._old ? '<button data-e="del" class="dg">Zmazať</button>' : ''}</div></div>`; }
       else h += `<div class="row"><button class="pri" data-db="newpr">＋ Nový prostriedok</button><span class="nn">Rozmery v mm – podľa nich sa kus kreslí v 3D.</span></div><table class="vzk-tab"><thead><tr><th>Skupina</th><th>Názov</th><th>Názov HU</th><th>Tvar</th><th>Rozmery</th><th>Sklad</th></tr></thead><tbody>` +
-        PR.map(p => `<tr data-dbpr="${esc(p.id)}" class="ck"><td>${esc((PR_GROUPS.find(x => x[0] === p.g) || [0, p.g])[1])}</td><td>${esc(p.sk)}${p.own ? ' <i class="own">upravené</i>' : ''}</td><td>${esc(p.hu || '')}</td><td>${esc((PR_KINDS.find(x => x[0] === p.k) || [0, p.k])[1])}</td><td>${['d', 'l', 'a', 'b', 'w', 'h', 't'].filter(k => p[k] != null).map(k => k + ' ' + (Math.round(+p[k] * 10) / 10).toLocaleString('sk-SK')).join(', ')}</td><td>${(() => { const x = skOf(p); return x ? `<span class="skok">${esc(x.c)}</span>` : '<span class="skno">nespárované</span>'; })()}</td></tr>`).join('') + '</tbody></table>'; }
+        [['Podľa výrobcu', PR.filter(p => prVyr(p))], ['Všeobecné (vlastné)', PR.filter(p => !prVyr(p))]].filter(x => x[1].length).map(([nm2, L2]) => `<tr class="cath"><td colspan="6">${nm2} <span>${L2.length}</span></td></tr>` + L2.map(p => `<tr data-dbpr="${esc(p.id)}" class="ck"><td>${esc((PR_GROUPS.find(x => x[0] === p.g) || [0, p.g])[1])}</td><td>${pieceThumb(p, Lb)}${esc(p.sk)}${prVyr(p) ? ` <i class="own">${esc(prVyr(p))}</i>` : ''}${p.own ? ' <i class="own">upravené</i>' : ''}</td><td>${esc(p.hu || '')}</td><td>${esc((PR_KINDS.find(x => x[0] === p.k) || [0, p.k])[1])}</td><td>${['d', 'l', 'a', 'b', 'w', 'h', 't'].filter(k => p[k] != null).map(k => k + ' ' + (Math.round(+p[k] * 10) / 10).toLocaleString('sk-SK')).join(', ')}</td><td>${(() => { const x = skOf(p); return x ? `<span class="skok">${esc(x.c)}</span>` : '<span class="skno">nespárované</span>'; })()}</td></tr>`).join('')).join('') + '</tbody></table>'; }
     ov.innerHTML = h + '</div></div>'; bind(); };
   const val = (k) => { const e = ov.querySelector(`[data-e="${k}"]`); return e ? e.value : undefined; };
   const bind = () => {
@@ -995,9 +1044,10 @@ export function spDbOpen(onClose) {
     const pull = () => { if (DBT === 'ty') { ['id', 'g', 'kd', 'sk'].forEach(k => { const v = val(k); if (v != null) DBE[k] = k === 'id' ? v.trim().toUpperCase() : v; }); { const sy = {}; ov.querySelectorAll('[data-sy]').forEach(x => { if (x.value) sy[x.dataset.sy] = x.value; }); if (ov.querySelector('[data-sy]')) { if (Object.keys(sy).length) DBE.sym = sy; else delete DBE.sym; } }
         { const sb = val('sub'); if (sb != null) { if (sb) DBE.sub = sb; else delete DBE.sub; } const c = val('cat'); if (c != null) DBE.cat = c; const h = val('ht'); if (h != null) { if (h) DBE.ht = h; else delete DBE.ht; } const w = ov.querySelector('[data-e="wd"]'); if (w) { if (w.checked) DBE.wd = 1; else delete DBE.wd; } }
         ov.querySelectorAll('[data-ei]').forEach(e => { const q = DBE.it[+e.dataset.ei]; if (!q) return; q[e.dataset.k] = e.dataset.k === 'n' ? Math.max(0, Math.round(+String(e.value).replace(',', '.') || 0)) : e.value; }); }
-      else { ['sk', 'hu', 'g', 'k'].forEach(k => { DBE[k] = val(k); }); { const v = val('skc'); if (v) DBE.skc = v; else delete DBE.skc; } ['d', 'l', 'a', 'b', 'w', 'h', 't'].forEach(k => { const v = String(val(k) || '').replace(',', '.').trim(); if (v === '') delete DBE[k]; else DBE[k] = +v; }); } };
+      else { ['sk', 'hu', 'g', 'k'].forEach(k => { DBE[k] = val(k); }); ['vyr', 'typ'].forEach(k => { const v = (val(k) || '').trim(); if (v) DBE[k] = v; else delete DBE[k]; }); { const v = val('skc'); if (v) DBE.skc = v; else delete DBE.skc; } ['d', 'l', 'a', 'b', 'w', 'h', 't'].forEach(k => { const v = String(val(k) || '').replace(',', '.').trim(); if (v === '') delete DBE[k]; else DBE[k] = +v; }); } };
     const on = (k, f) => { const e = ov.querySelector(`[data-e="${k}"]`); if (e) e.onclick = f; };
     on('cancel', () => { DBE = null; draw(); });
+    ov.querySelectorAll('[data-live], [data-e="k"]').forEach(e => e.onchange = () => { pull(); draw(); });      // náhľad obrázka a výkresu sa prekreslí hneď
     ov.querySelectorAll('[data-sy],[data-e="ht"],[data-e="wd"],[data-e="kd"]').forEach(x => x.onchange = () => { pull(); draw(); });
     on('add', () => { pull(); DBE.it.push({pr: 'THT8-120', n: 1}); draw(); });
     ov.querySelectorAll('[data-eidel]').forEach(b => b.onclick = () => { pull(); DBE.it.splice(+b.dataset.eidel, 1); draw(); });

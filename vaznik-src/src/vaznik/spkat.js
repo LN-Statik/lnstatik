@@ -32,7 +32,7 @@ const SEED_PR = [
   ...[[6, 80], [6, 100], [6, 120], [6, 180], [8, 80], [8, 100], [8, 120], [8, 140], [8, 160], [8, 180], [8, 200], [8, 240], [8, 260], [8, 280], [8, 300], [8, 320], [8, 360], [8, 400]].map(([d, l]) => tht(d, l)),
   P('VGZ7-180', 'VGZ Ø7,0-180', 'VGZ Ø7,0-180', 'sp', 'tht', {d: 7, l: 180}),
   P('KOTVA10-180', 'Kotva M10-180', 'Alapcsavar M10-180', 'sp', 'kotva', {d: 10, l: 180}),
-  P('KOTVA12-180', 'Rozperná kotva PBK M12×180 (DOMAX)', 'Feszítőhorgony PBK M12×180 (DOMAX)', 'sp', 'kotva', {d: 12, l: 180, pbk: 1}),
+  P('KOTVA12-180', 'Rozperná kotva PBK M12×180 (DOMAX)', 'Feszítőhorgony PBK M12×180 (DOMAX)', 'sp', 'kotva', {d: 12, l: 180, pbk: 1, vyr: 'DOMAX', typ: 'PBK M12×180'}),
   P('POD440-12', 'Podložka DIN 440 M12 (veľkoplošná, pre drevo)', 'Alátét DIN 440 M12 (fához)', 'dop', 'pod', {d: 12, w: 44, t: 4}),      // DIN 440 R M12: d1 13,5 / d2 44 / s 4
   P('KOTVA12-180CH', 'Kotva M12-180 chemická', 'Alapcsavar M12-180 kémiai', 'sp', 'kotva', {d: 12, l: 180}),
   P('KOTVA12-280', 'Kotva M12-280', 'Alapcsavar M12-280', 'sp', 'kotva', {d: 12, l: 280}),
@@ -51,7 +51,7 @@ const SEED_PR = [
   P('MSKR10-160', 'Metrická skrutka M10-160', 'Metrikus csavar M10-160', 'sp', 'skr', {d: 10, l: 160}),
   P('MSKR10-180', 'Metrická skrutka M10-180', 'Metrikus csavar M10-180', 'sp', 'skr', {d: 10, l: 180}),
   P('RAMHM12', 'Rámová hmoždienka M12 so šesťhrannou hlavou', 'Keretdübel M12 hatlapfejű', 'sp', 'hmoz', {d: 12, l: 120}),
-  P('UHOL05-21', 'Uhoľník KPL 4 (DOMAX) 70×70×55×2,0', 'Szögvas KPL 4 (DOMAX) 70×70×55×2,0', 'kov', 'uhol', {a: 70, b: 70, w: 55, t: 2, kpl4: 1}),
+  P('UHOL05-21', 'Uhoľník KPL 4 (DOMAX) 70×70×55×2,0', 'Szögvas KPL 4 (DOMAX) 70×70×55×2,0', 'kov', 'uhol', {a: 70, b: 70, w: 55, t: 2, kpl4: 1, vyr: 'DOMAX', typ: 'KPL 4'}),
   P('UHOL05-22', 'Stredný uhoľník 05_22', 'Sarokösszekötő (közepes)', 'kov', 'uhol', {a: 90, b: 90, w: 65, t: 2.5}),
   P('UHOL05-23', 'Veľký uhoľník 05_23', 'Sarokösszekötő (nagy)', 'kov', 'uhol', {a: 105, b: 105, w: 90, t: 3}),
   P('SPOJKA05-31', 'Krokvová spojka 05_31', 'Szarufa csatlakozó 05_31', 'kov', 'spojka', {a: 170, b: 35, w: 35, t: 2}),

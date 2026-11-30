@@ -38,7 +38,7 @@ export function thrGeo(L, ro, ri, pitch, tip) {
 // klince uhoľníka (otvory, ktoré sa zatĺkajú): rameno A (zvislé, na páse) len otvory min. 5d od ohybu = od spodnej hrany pásu (EN 1995-1-1 tab. 8.2, a4,c = 5d pre d < 5 mm);
 // rovnaký výber používa aj kontrola (kolízia klincov z oboch strán)
 const UH70 = [[-15, 64, 5], [15, 64, 5], [-20, 46, 5], [20, 46, 5], [-10, 37.5, 5], [10, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]];
-export const isKPL4 = pr => !!pr && pr.k === 'uhol' && (pr.kpl4 || (Math.abs((pr.a || 70) - 70) < 1 && Math.abs((pr.b || 70) - 70) < 1 && Math.abs((pr.w || 55) - 55) < 1));
+export const isKPL4 = pr => !!pr && pr.k === 'uhol' && !!pr.kpl4;      // len položka výrobcu (všeobecný uhoľník 70×70×55 sa kreslí parametricky)
 // KPL 4 – otvory na ramene (x od osi, y od vonkajšej hrany ohybu), podľa výkresu DOMAX 4054
 export const KPL4_HOLES = [[-15, 64, 5], [15, 64, 5], [0, 57.5, 11], [-20, 46, 5], [20, 46, 5], [-9, 37.5, 5], [9, 37.5, 5], [-20, 28, 5], [20, 28, 5], [-20, 10, 5], [20, 10, 5]];
 // klince podľa ETA 22/0631 obr. 152 (8 na rameno); pri menšom počte najprv stredné rady
