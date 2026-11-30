@@ -10,11 +10,12 @@ const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k)
 const IMG = new Map();      // cache obrázkov detailov a rezov (kľúč podľa obsahu)
 
 // rohová rozpiska (ako blok Rohová_Rozpiska_TEC v SP_Gen)
-function rozpiska(ctx, nazov, fmt, cis) {
+function rozpiska(ctx, nazov, fmt, cis, mier) {
   const m = ctx.meta || {}, d = new Date().toLocaleDateString('sk-SK');
   return `<table class="rzp"><tr><td class="fi" rowspan="2"><img src="${LOGO}" alt="TECTUMNOVUM"></td><td><small>Projekt</small>${esc(m.TextValue0 || '')}</td><td><small>Zákazka</small><b>${esc(ctx.zk || '')}</b></td></tr>
     <tr><td><small>Miesto stavby</small>${esc(m.TextValue1 || '')}</td><td><small>Dátum</small>${d}</td></tr>
-    <tr><td colspan="2" class="nz"><small>Výkres</small><b>${esc(nazov)}</b></td><td><small>Formát · č. výkresu</small>${fmt} · ${esc(cis)}</td></tr></table>`;
+    <tr><td colspan="2" class="nz"><small>Výkres</small><b>${esc(nazov)}</b></td><td><small>Formát · mierka · č. výkresu</small>${fmt}${mier ? ' · ' + mier : ''} · <b>${esc(cis)}</b></td></tr>
+    <tr><td><small>Vypracoval</small>&nbsp;</td><td><small>Kontroloval</small>&nbsp;</td><td><small>Revízia</small>0</td></tr></table>`;
 }
 
 function sheetList(ctx) {
@@ -27,12 +28,27 @@ function sheetList(ctx) {
 }
 
 // ------------------------------------------------------------------ jednotlivé listy
+// montážny výkres v skutočnej mierke (1:50 … 1:250 podľa veľkosti strechy), písmo a značky v mm papiera, okraj so zónami, mierka, výpis väzníkov, poznámky
+const SCALES = [50, 75, 100, 125, 150, 200, 250, 300];
 function sheetMont(ctx, nr) {
-  const P = ctx.plan(); if (!P) return '<div class="sht a3l"><p>Pôdorys je prázdny.</p></div>';
-  const Lb = lib(), rows = Object.keys(P.used).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})).map(t => { const ty = Lb.ty[t]; return `<tr><td class="sy">${symIcoT(ty, 22)}</td><td><b>${esc(t)}</b></td><td class="c">${P.used[t]}</td><td>${esc(ty ? ty.it.map(q => q.n + '× ' + ((Lb.pr[q.pr] || {}).sk || q.pr)).join(' + ') : '')}</td></tr>`; }).join('');
-  return `<div class="sht a3l"><div class="frm"><div class="drw"><svg viewBox="${P.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg">${P.inner}</svg></div>
-    <div class="col"><h4>Legenda spojov</h4><table class="lg"><thead><tr><th></th><th>Detail</th><th class="c">ks</th><th>Rozpis na 1 symbol</th></tr></thead><tbody>${rows || '<tr><td colspan="4">Zatiaľ žiadne spoje.</td></tr>'}</tbody></table>
-      <p class="pz">Rozmery v mm. Spoje osadiť podľa výkresov detailov. Kotvenie do podkladu podľa statického výpočtu.</p>${rozpiska(ctx, 'Montážny výkres – kladenie spojovacích prostriedkov', 'A3', nr)}</div></div></div>`;
+  const P0 = ctx.plan({out: true, fs: 200}); if (!P0) return '<div class="sht a3l"><p>Pôdorys je prázdny.</p></div>';
+  const AW = 290, AH = 262;      // kresliaca plocha v mm
+  let M = SCALES.find(m => P0.vb[2] / m <= AW && P0.vb[3] / m <= AH) || SCALES[SCALES.length - 1];
+  const P = ctx.plan({out: true, fs: 2.4 * M}), wmm = Math.min(AW, P.vb[2] / M), hmm = Math.min(AH, P.vb[3] / M);
+  const Lb = lib(), used = Object.keys(P.used).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));
+  const legend = used.map(t => { const ty = Lb.ty[t]; return `<tr><td class="sy">${symIcoT(ty, 30)}</td><td><b>${esc(t)}</b><small>${esc(ty ? ty.sk || '' : '')}</small></td><td class="c"><b>${P.used[t]}</b></td><td class="rz">${esc(ty ? ty.it.map(q => q.n + '× ' + ((Lb.pr[q.pr] || {}).sk || q.pr)).join(' + ') : '')}</td></tr>`; }).join('');
+  const T = (ctx.types || []).slice().sort((a, b) => String(a.mark).localeCompare(String(b.mark), 'sk', {numeric: true}));
+  const fm = v => Math.round(v).toLocaleString('sk-SK').replace(/ /g, ' ');
+  const bar = (() => { const step = M <= 75 ? 500 : M <= 150 ? 1000 : 2000, n = 5, wm = step / M; return `<div class="sbar"><div class="sbr">${Array.from({length: n}, (_, i) => `<i style="width:${wm}mm" class="${i % 2 ? '' : 'k'}"></i>`).join('')}</div><div class="sbt">${Array.from({length: n + 1}, (_, i) => `<span style="width:${i < n ? wm : 0}mm">${i * step / 1000}</span>`).join('')}<em>m</em></div><b>M 1:${M}</b></div>`; })();
+  const zones = (n, a) => Array.from({length: n}, (_, i) => `<span>${a ? String.fromCharCode(65 + i) : i + 1}</span>`).join('');
+  return `<div class="sht a3l mont"><div class="zn zt">${zones(8)}</div><div class="zn zb">${zones(8)}</div><div class="zn zl">${zones(6, 1)}</div><div class="zn zr">${zones(6, 1)}</div>
+    <div class="frm"><div class="drw"><div class="dtit"><b>Pôdorys strechy – kladenie spojovacích prostriedkov</b><span>M 1:${M}</span></div>
+      <svg class="pl" style="width:${wmm}mm;height:${hmm}mm" viewBox="${P.vb.join(' ')}" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg">${P.inner}</svg>${bar}</div>
+    <div class="col">
+      <h4>Spoje</h4><table class="lg lgb"><thead><tr><th></th><th>Detail</th><th class="c">ks</th><th>Rozpis na 1 symbol</th></tr></thead><tbody>${legend || '<tr><td colspan="4">Zatiaľ žiadne spoje.</td></tr>'}</tbody></table>
+      <h4>Väzníky</h4><table class="lg vz"><thead><tr><th>Typ</th><th class="c">ks</th><th class="r">rozpätie</th><th class="r">výška</th><th>Typ</th><th class="c">ks</th><th class="r">rozpätie</th><th class="r">výška</th></tr></thead><tbody>${(() => { const h = Math.ceil(T.length / 2), r = []; for (let i = 0; i < h; i++) { const a = T[i], b = T[i + h]; r.push(`<tr>${[a, b].map(t => t ? `<td><b>${esc(t.mark)}</b></td><td class="c">${t.count}</td><td class="r">${fm(t.span)}</td><td class="r">${fm(t.height)}</td>` : '<td></td><td></td><td></td><td></td>').join('')}</tr>`); } return r.join(''); })()}</tbody><tfoot><tr><td colspan="8">Spolu ${T.reduce((a, t) => a + t.count, 0)} ks väzníkov, ${T.length} typov</td></tr></tfoot></table>
+      <h4>Poznámky</h4><ol class="pzl"><li>Rozmery sú v mm, výšky v m. Rozmery pred montážou overiť na stavbe.</li><li>Väzníky osadiť podľa označenia na štítku a podľa tohto pôdorysu; zvislosť a rozstupy zabezpečiť montážnou latou.</li><li>Spojovacie prostriedky osadiť podľa výkresov detailov (listy Detail …); počty sú pre celú strechu.</li><li>Kotvenie pomúrnice do podkladu podľa statického výpočtu; minimálne vzdialenosti od okrajov podľa EN 1995-1-1.</li><li>Zavetrenie namontovať priebežne počas osadzovania väzníkov.</li></ol>
+      ${rozpiska(ctx, 'Montážny výkres – kladenie spojovacích prostriedkov', 'A3', nr, 'M 1:' + M)}</div></div></div>`;
 }
 
 function sheetRez(ctx, z, nr) {

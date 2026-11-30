@@ -671,11 +671,11 @@ export function spPalette(box, layer, redraw, ctx = {}) {
 }
 
 // ------------------------------------------------------------------ pôdorys: symboly spojov (montážny výkres – schematické umiestnenie)
-export function spPlanSvg(R, fs) {
+export function spPlanSvg(R, fs, k = 1) {
   const C = contacts(R), byKey = Object.fromEntries(C.map(c => [c.key, c])), Lb = lib(), out = [], used = {}, at = {};
   SPS.SP.list.forEach(s => { if (s.pr) return; const c = cOf(s, byKey[s.key]), ty = Lb.ty[s.t]; if (!c || !ty) return; const ce = typeCenter(ty, c, Lb), far = Math.hypot(ce[0] - c.at[0], ce[1] - c.at[1]) > 60, k = Math.round(ce[0] / 50) + ',' + Math.round(ce[1] / 50), i = at[k] = (at[k] || 0) + 1;
-    const r = fs * 0.32, off = (i - 1) * r * 2.6, p = far ? [ce[0] - c.X[0] * off, ce[1] - c.X[1] * off] : [c.at[0] - c.X[0] * (r * 1.6 + off), c.at[1] - c.X[1] * (r * 1.6 + off)];
-    out.push(`<g class="sps" data-spid="${esc(s.id)}">${symSvgT(ty, p[0], -p[1], r, SPS.sel === s.id ? '#E8730C' : null)}${s.n > 1 ? `<text x="${(p[0] + r * 1.2).toFixed(1)}" y="${(-p[1] - r * 1.1).toFixed(1)}" font-size="${(fs * 0.42).toFixed(0)}" fill="${symOf(ty).col}" stroke="#fff" stroke-width="${(fs * 0.1).toFixed(0)}" paint-order="stroke">×${s.n}</text>` : ''}<title>${esc(s.t + (ty.sk ? ' – ' + ty.sk : ''))}</title></g>`);      // montážny výkres: bez popisu pri značke – kód a číslo nesie samotný symbol (používateľ 30. 11.)
+    const r = fs * 0.32 * k, off = (i - 1) * r * 2.6, p = far ? [ce[0] - c.X[0] * off, ce[1] - c.X[1] * off] : [c.at[0] - c.X[0] * (r * 1.6 + off), c.at[1] - c.X[1] * (r * 1.6 + off)];
+    out.push(`<g class="sps" data-spid="${esc(s.id)}">${symSvgT(ty, p[0], -p[1], r, k === 1 && SPS.sel === s.id ? '#E8730C' : null)}${s.n > 1 ? `<text x="${(p[0] + r * 1.2).toFixed(1)}" y="${(-p[1] - r * 1.1).toFixed(1)}" font-size="${(fs * 0.42).toFixed(0)}" fill="${symOf(ty).col}" stroke="#fff" stroke-width="${(fs * 0.1).toFixed(0)}" paint-order="stroke">×${s.n}</text>` : ''}<title>${esc(s.t + (ty.sk ? ' – ' + ty.sk : ''))}</title></g>`);      // montážny výkres: bez popisu pri značke – kód a číslo nesie samotný symbol (používateľ 30. 11.)
     used[s.t] = (used[s.t] || 0) + (s.n || 1); });
   return {svg: out.join(''), used};
 }

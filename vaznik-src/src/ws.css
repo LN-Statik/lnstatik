@@ -365,3 +365,28 @@ html.dk .vzk-view svg.vzk-svg.paper{filter:none}
 .sht .drw.rz svg{position:static;flex:1;min-height:0;width:100%;height:auto;padding:4mm 6mm 6mm}
 .sht .rzp .fi img{width:24mm;display:block;margin:0 auto}
 .spv>.spv-sheet{margin-bottom:10px}
+/* montážny výkres – profi */
+.sht.mont .frm{inset:10mm 10mm 10mm 20mm}
+.sht .zn{position:absolute;display:flex;font-size:2.4mm;color:#6B7178}
+.sht .zn span{flex:1;text-align:center}
+.sht .zt{top:5mm;left:20mm;right:10mm}.sht .zb{bottom:5mm;left:20mm;right:10mm}
+.sht .zl,.sht .zr{flex-direction:column;top:10mm;bottom:10mm;width:6mm}.sht .zl{left:13mm}.sht .zr{right:4mm}
+.sht .zl span,.sht .zr span{display:flex;align-items:center;justify-content:center}
+.sht.mont .drw{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4mm}
+.sht.mont .drw svg.pl{position:static;inset:auto;flex:none}
+.sht .dtit{position:absolute;left:5mm;top:4mm;display:flex;flex-direction:column}
+.sht .dtit b{font-size:4.6mm}.sht .dtit span{font-size:3mm;color:#4E555D}
+.sht .sbar{position:absolute;left:5mm;bottom:4mm;display:flex;flex-direction:column;font-size:2.4mm;color:#1F2328}
+.sht .sbr{display:flex;border:0.25mm solid #1F2328;height:1.6mm}
+.sht .sbr i{display:block;height:100%}.sht .sbr i.k{background:#1F2328}
+.sht .sbt{display:flex;margin-top:0.6mm}.sht .sbt span{display:block;flex:none;transform:translateX(-50%)}.sht .sbt em{font-style:normal;margin-left:2mm}
+.sht .sbar b{margin-top:0.8mm}
+.sht.mont .col{width:112mm;overflow:hidden}
+.sht.mont h4{margin:4mm 0 2mm;font-size:3.6mm;padding-bottom:1mm;border-bottom:0.5mm solid #4A6638;color:#1F2328}
+.sht.mont h4:first-child{margin-top:0}
+.sht .lgb td{padding:1.2mm 1.2mm}.sht .lgb td small{display:block;font-size:2.3mm;color:#6B7178;font-weight:400}
+.sht .lgb td.sy{width:10mm}.sht .lgb td.rz{font-size:2.6mm;color:#33393F}
+.sht .vz{font-size:2.6mm}.sht .vz td,.sht .vz th{padding:0.6mm 1mm}.sht .vz .r{text-align:right}.sht .vz td:nth-child(5),.sht .vz th:nth-child(5){padding-left:3mm;border-left:0.2mm solid #C9CED3}
+.sht .vz tfoot td{font-size:2.4mm;color:#4E555D;border:0;padding-top:1mm}
+.sht .pzl{margin:0;padding-left:4mm;font-size:2.5mm;color:#33393F;line-height:1.4}
+.sht .pzl li{margin-bottom:0.6mm}
