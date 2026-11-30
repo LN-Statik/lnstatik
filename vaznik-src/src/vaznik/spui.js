@@ -429,6 +429,25 @@ export function spLayer3d(ctx) {
       const g = new THREE.CylinderGeometry(r, r, len, 10), m = new THREE.Mesh(g, k.ok ? red : yel); m.position.copy(Av.clone().lerp(Bv, 0.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), Bv.clone().sub(Av).normalize()); m.renderOrder = 30; m.raycast = () => {}; kgrp.add(m);
       if (SPS.mod) E.label(Av.clone().lerp(Bv, 0.5), `${Math.round(k.emb)}${k.ok ? '' : ' ⚠'}`, 'dim kt' + (k.ok ? '' : ' bad'), 12, 0); }); }
   const checkList = () => rodsHere().map(o => Object.assign({o}, checkOf(o) || {})).filter(x => x.W);
+  // KONTROLA PLECHOVÝCH KUSOV (uhoľník, krokvová spojka): rub plechu musí dosadať na drevo, líce nesmie byť v dreve,
+  // plech nesmie prekrývať iný plech; pri uhoľníku na pomúrnici celé vodorovné rameno na pomúrnici (nie vo vzduchu za hranou)
+  function plateCheck(onlyKeys) { const Lb = L(), out = [], placed = [];
+    SPS.SP.list.forEach(s => { if (!s.t || onlyKeys && !onlyKeys.has(s.key)) return; const c0 = byKey[s.key], ty = Lb.ty[s.t]; if (!c0 || !ty) return; const c = cOf(s, c0);
+      typePc(ty, Lb, c.kd).forEach((q, qi) => { const pr = Lb.pr[q.pr]; if (!pr || (pr.k !== 'uhol' && pr.k !== 'spojka')) return; const {P, D, R: Rr} = pcResolve(q, c), Dn = norm(D), Rn = norm(Rr), Wn = cross(Rn, Dn), t = pr.t || 2, w = pr.w || 55;
+        const pt = (x, y, z) => add(add(add(P, mul(Wn, x)), mul(Rn, y)), mul(Dn, z)); const arms = [];
+        if (pr.k === 'uhol') { const a = pr.a || 70, b = pr.b || 70; arms.push({n: 'zvislé rameno', S: [[-w / 2 + 4, 4], [w / 2 - 4, 4], [-w / 2 + 4, a - 4], [w / 2 - 4, a - 4]].map(([x, y]) => ({back: pt(x, y, 1.5), front: pt(x, y, -t - 1.5)}))});
+          arms.push({n: 'vodorovné rameno', S: [[-w / 2 + 4, -4], [w / 2 - 4, -4], [-w / 2 + 4, -(b - 4)], [w / 2 - 4, -(b - 4)]].map(([x, z]) => ({back: pt(x, -1.5, z), front: pt(x, t + 1.5, z)}))}); }
+        else { const a1 = (pr.a || 170) / 2, fx = q.fx || 1; arms.push({n: 'horný plech', S: [[4, 4], [w - 4, 4], [4, a1 - 4], [w - 4, a1 - 4]].map(([x, y]) => ({back: pt(fx * x, y, 1.5), front: pt(fx * x, y, -t - 1.5)}))});
+          arms.push({n: 'spodný plech', S: [[-4, -4], [-(w - 4), -4], [-4, -(a1 - 4)], [-(w - 4), -(a1 - 4)]].map(([z, y]) => ({back: pt(-fx * 1.5, y, z), front: pt(fx * (t + 1.5), y, z)}))}); }
+        const msgs = [];
+        arms.forEach(A => { const air = A.S.filter(o => !inEl(o.back)).length, inw = A.S.filter(o => inEl(o.front)).length;
+          if (air === A.S.length) msgs.push(A.n + ' nedosadá na drevo (vo vzduchu)'); else if (air) msgs.push(A.n + ' presahuje hranu dreva (' + air + ' zo 4 rohov vo vzduchu)');
+          if (inw) msgs.push(A.n + ' je v dreve (prekrýva iný prvok)'); });
+        const box = new THREE.Box3(); arms.forEach(A => A.S.forEach(o => { box.expandByPoint(new THREE.Vector3(...o.back)); box.expandByPoint(new THREE.Vector3(...o.front)); }));
+        const hit = placed.find(o => o.s !== s.id && o.box.intersectsBox(box)); if (hit) msgs.push('prekrýva sa s plechom ' + hit.t);
+        placed.push({s: s.id, t: s.t, box});
+        out.push({id: s.id, t: s.t, key: s.key, nm: pr.sk + ' · ' + s.t + ' · ' + cDesc(c0), ok: !msgs.length, msg: msgs.join('; ')}); }); });
+    return out; }
   // ---------------------------------------------------------------- DRUH UZLA (čo sa stretá) – podľa neho sa ponúkajú len vhodné detaily
   function subOf(c) { if (!c) return ''; if (c.kd === 'ul') return c.end ? 'kon' : 'str';
     if (c.kd === 'vv') { const p = c.key.split(':'), A = R.sol[+p[1]], H = R.sol[+p[3]]; if (!A || !H) return ''; const a = Math.acos(Math.min(1, Math.abs(A.u[0] * H.u[0] + A.u[1] * H.u[1]))) * 180 / Math.PI; return a > 70 ? 'kolmo' : 'sikmo'; } return ''; }
@@ -499,7 +518,7 @@ export function spLayer3d(ctx) {
   const E = edit3d({R, G, cam, dom, ctl: ctx.ctl || {set enabled(v) {}}, pickEl, elFrame, pieceLocal, pieceGeos, snapsAlong, lib: L, need, save: () => spSave(), rebuild: () => rebuild(), changed: () => ctx.changed && ctx.changed(), hideSp, ghost, clear, elName, MAT, typeRef: s => typeRef(s)});
   if (ctx.onPost) ctx.onPost(() => E.post());
   rebuild();
-  return {openMod: M => ctx.openMod && ctx.openMod(M), closeMod: () => ctx.closeMod && ctx.closeMod(), meetOf, elName, rebuild, move, leave, click, key, explode, asType, commitType, setTool: (k, v) => { SPS.P = k === 'P' ? v : null; SPS.T = k === 'T' ? v : null; SPS.sel = null; SPS.msel = []; leave(); toolView(); dom.style.cursor = v ? 'crosshair' : ''; rebuild(); }, C, byKey, R, E, dbg: {pickEl, hoverPiece, plateSnap, elFrame, ghost, cur: () => cur, hoverType, typeDp, move}, openAt, mirror, elContacts, checkList, kDraw, subOf, cDesc, nodeTypes, previewType, elGroups, previewKeys, nodeDraw: () => { nodeDraw(); need(); }, looseNear: () => SPS.mod ? SPS.SP.list.filter(x => { if (!x.pr) return false; const w = pieceWorld(R, x); return w && nearMod(w.P) && Math.hypot(...sub(w.P, SPS.mod.P)) < 700; }) : [], dispose: () => { tip.remove(); E.dispose(); dom.removeEventListener('dblclick', dbl); }};
+  return {openMod: M => ctx.openMod && ctx.openMod(M), closeMod: () => ctx.closeMod && ctx.closeMod(), meetOf, elName, rebuild, move, leave, click, key, explode, asType, commitType, setTool: (k, v) => { SPS.P = k === 'P' ? v : null; SPS.T = k === 'T' ? v : null; SPS.sel = null; SPS.msel = []; leave(); toolView(); dom.style.cursor = v ? 'crosshair' : ''; rebuild(); }, C, byKey, R, E, dbg: {pickEl, hoverPiece, plateSnap, elFrame, ghost, cur: () => cur, hoverType, typeDp, move}, openAt, mirror, elContacts, checkList, plateCheck, kDraw, subOf, cDesc, nodeTypes, previewType, elGroups, previewKeys, nodeDraw: () => { nodeDraw(); need(); }, looseNear: () => SPS.mod ? SPS.SP.list.filter(x => { if (!x.pr) return false; const w = pieceWorld(R, x); return w && nearMod(w.P) && Math.hypot(...sub(w.P, SPS.mod.P)) < 700; }) : [], dispose: () => { tip.remove(); E.dispose(); dom.removeEventListener('dblclick', dbl); }};
 }
 
 // ------------------------------------------------------------------ PALETA (vpravo v 3D, len keď sú Spoje zapnuté)
