@@ -144,6 +144,7 @@ async function pull(full){const spaces=AUTH.admin?['tectum','private']:['tectum'
   for(const ws of spaces){const q=full||!since[ws]?'':'&since='+encodeURIComponent(since[ws]);const r=await apiJ('/items?ws='+ws+q);since[ws]=r.now;
     for(const it of r.items){if(it.deleted){if(items[it.id]){delete items[it.id];ch=true}delete V[it.id];continue}
       if(pend[it.id])continue;items[it.id]={...it.data,...(ws==='private'&&it.data.kind==='proj'?{ws:'private'}:{})};V[it.id]=it.v;WS[it.id]=ws;ch=true}}
+  if(!window.__pulled){window.__pulled=true;setTimeout(()=>{try{window.vzGate&&vzGate()}catch(e){console.error(e)}},0)}
   return ch}
 const pend={};let saving=Promise.resolve();
 async function put(id,d){const pid=PROG.start('Ukladám…');try{return await put0(id,d)}finally{PROG.done(pid)}}
@@ -249,7 +250,7 @@ html.dark #gate{background:var(--paper)}
 #prog .prb{height:2px;border-radius:3px;background:var(--line2,#1F2124);overflow:hidden}#prog .prb i{display:block;height:100%;width:100%;border-radius:3px;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,#3F8A16,#7FB069);position:relative;overflow:hidden}#prog .prb i:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-100%);animation:prsh 1.8s ease-in-out infinite}#prog .prr.fin .prb i:after{display:none}@keyframes prsh{to{transform:translateX(100%)}}@media(prefers-reduced-motion:reduce){#prog .prb i:after{animation:none}}
 .lgrm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;margin:2px 0}.lgrm input{width:16px;height:16px;padding:0;accent-color:#5A8F2E;margin:0}.lgh{font-size:13px!important;color:var(--muted)!important}.lgr{text-align:left;margin:4px auto 8px;padding-left:20px;font-size:13.5px;color:var(--muted);max-width:300px}.lgw{font-size:13px!important;color:#D9A13B!important;max-width:320px;margin:0 auto 10px!important}.lge{color:#E9604E!important;min-height:20px;font-size:14px!important}
 .lgs{display:flex;align-items:center;gap:8px;margin-top:28px;font-size:12px;color:var(--ink2);text-align:left;line-height:1.25}.lgs small{display:block;font-size:10.5px;color:var(--muted)}.lgs b{font-weight:600}
-html.srvu #nav button[data-v]:not([data-v=projekty]):not([data-v=stat]):not([data-v=uvod]):not([data-v=panel]):not([data-v=zlepsenia]):not([data-v=tahaky]):not([data-v=wiki]):not([data-v=vyroba]):not([data-v=sklad]){display:none}html.srvu:not(.pv-vyr) #nav button[data-v=vyroba]{display:none}html.srvu:not(.pv-skl) #nav button[data-v=sklad]{display:none}html.srvu:not(.pv-vyr):not(.pv-skl) #nsOps,html.srvu #nsCalc,html.srvu #nsAdm,html.srvu #admNav,html.srvu #lockBtn{display:none!important}`;
+html.srvu #nav button[data-v]:not([data-v=projekty]):not([data-v=stat]):not([data-v=uvod]):not([data-v=panel]):not([data-v=zlepsenia]):not([data-v=tahaky]):not([data-v=wiki]):not([data-v=vyroba]):not([data-v=sklad]):not([data-v=krov]){display:none}html.srvu:not(.pv-vyr) #nav button[data-v=vyroba]{display:none}html.srvu:not(.pv-skl) #nav button[data-v=sklad]{display:none}html.srvu #nsCalc,html.srvu #nsAdm,html.srvu #admNav,html.srvu #lockBtn{display:none!important}`;
 document.head.appendChild(st);
 if(TOK){bootOv(true);boot()}else{AUTH.ready=true}
 })();

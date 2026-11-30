@@ -51,7 +51,7 @@ export function spRedo() { if (!REDO.length) return false; UNDO.push(JSON.string
 export const spCan = () => ({u: UNDO.length, r: REDO.length});
 function spStatus(t, bad) { SPS.st = t; SPS.stBad = !!bad; try { window.dispatchEvent(new CustomEvent('lnsvz-status', {detail: {t, bad: !!bad}})); } catch (e) { /* nič */ } }
 function spSave() { track(); spSaveRaw(); }
-function spSaveRaw() { if (!SPS.ok) { spStatus('Spoje sa nenačítali – zmena sa neuloží', true); return; }
+function spSaveRaw() { if (SPS.ro) return; if (!SPS.ok) { spStatus('Spoje sa nenačítali – zmena sa neuloží', true); return; }
   try { const Lb = lib(), m = {}; const ids = new Set(); (SPS.SP.list || []).forEach(e => { if (e.pr) ids.add(e.pr); (e.acc || []).forEach(a => ids.add(a.pr)); if (e.t && Lb.ty[e.t]) Lb.ty[e.t].it.forEach(q => ids.add(q.pr)); }); ids.forEach(id => { const x = skOf(Lb.pr[id]); if (x) m[id] = x.c; }); try { noteUse([...ids], SPS.zk); } catch (e) { /* nič */ } SPS.SP.skmap = m; const tys = {}; new Set((SPS.SP.list || []).map(e => e.t).filter(Boolean)).forEach(id => { const t = Lb.ty[id]; if (t) { const c = JSON.parse(JSON.stringify(t)); delete c.hist; delete c.job; delete c.newer; delete c.own; tys[id] = c; } }); SPS.SP.tys = tys; } catch (e) { /* bez skladu */ }
   bkSet(SPS.zk, {rev: SPS.rev, SP: SPS.SP, t: Date.now()}); spStatus('Ukladám…'); clearTimeout(SAVE_T);
   SAVE_T = setTimeout(async function go() { if (SAVE_BUSY) { SAVE_T = setTimeout(go, 300); return; } const n = ++SAVE_N, zk = SPS.zk; SAVE_BUSY = true;
@@ -474,7 +474,7 @@ export function spLayer3d(ctx) {
       E.clear(); spSave(); rebuild(); ctx.changed && ctx.changed(); return; }
     const list = all ? C.filter(o => sameKey(o) === sameKey(c)) : [c];
     const dp = cur && cur.dp; list.forEach(o => { if (!dp && (SPS.SP.list.some(s => s.key === o.key && s.t === SPS.T) || dupNear(SPS.T, o.key))) return; SPS.SP.list.push(Object.assign({id: uid(), t: SPS.T, key: o.key}, dp ? {dp} : {})); }); E.clear(); spSave(); rebuild(); ctx.changed && ctx.changed(); }
-  function click(ev, rc) {
+  function click(ev, rc) { if (SPS.ro) return false;      /* prehliadač – bez úprav */
     if (SPS.on && SPS.P) { const o = hoverPiece(ev); if (o && o.ec5 && o.ec5.bad && !ev.altKey) { spStatus(`Tu sa nedá: od ${o.ec5.endD < 3 * o.ec5.d ? 'konca ' + Math.round(o.ec5.endD) + ' mm (min. ' + o.ec5.a3 + ')' : 'okraja ' + Math.round(o.ec5.edgeD) + ' mm (min. ' + o.ec5.a4 + ')'} – Alt + klik = položiť aj tak`, true); return true; } if (o) { const h = E.hover(o, SPS.P, ev.altKey) || {pr: SPS.P}, pr = L().pr[h.pr] || {}, s = {id: uid(), pr: h.pr, el: o.el, f: o.f, c1: o.c1, c2: o.c2}; if (o.rr !== 1) s.rr = o.rr; if (o.rot) s.rot = o.rot; if (h.nd) s.nd = h.nd;
       if (pr.k === 'pas' && o.bend) { const Lt = pr.l || 300, L1 = Math.round(Math.max(40, Math.min(Lt - 40, Math.min(o.bend.lenOn || 150, 150)))); s.len = L1; s.nd = o.bend.el; const F2 = elFrame(R, o.bend.el);
         if (F2) { const nv = mul(o.bend.Dw, -1), ln = [dot(nv, F2.U), dot(nv, F2.V), dot(nv, F2.N)], ai = [0, 1, 2].reduce((b, i) => Math.abs(ln[i]) > Math.abs(ln[b]) ? i : b, 0), f2 = 'UVN'[ai] + (ln[ai] > 0 ? '+' : '-'), [h1, h2] = FACE_AX[f2[0]], c = F2.loc(o.bend.Pw), Rl = [dot(o.bend.nOut, F2.U), dot(o.bend.nOut, F2.V), dot(o.bend.nOut, F2.N)];
@@ -499,13 +499,13 @@ export function spLayer3d(ctx) {
   function key(ev) {
     if (ev.key === 'Tab' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) { const V = ['plne', 'pri', 'kon'], i = V.indexOf(spView()), nx = V[(i + (ev.shiftKey ? 2 : 1)) % 3]; const b = document.querySelector(`.sp-bar [data-vw="${nx}"]`); if (b) { b.click(); return true; } }
     if (ev.key === 'Escape' && SPS.Thalf) { SPS.Thalf = null; spStatus('Ostala len jedna časť detailu (polovica sa počíta vo výpise ako ½).'); return true; }
-    if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'y')) { const ok = (ev.key === 'y' || ev.shiftKey) ? spRedo() : spUndo(); if (ok) { rebuild(); ctx.changed && ctx.changed(); } return true; }
+    if (!SPS.ro && (ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'y')) { const ok = (ev.key === 'y' || ev.shiftKey) ? spRedo() : spUndo(); if (ok) { rebuild(); ctx.changed && ctx.changed(); } return true; }
     if (ev.key === 'Escape' && SPS.elSel && !SPS.node && !SPS.P && !SPS.T && !SPS.sel) { SPS.elSel = null; SPS.wsel = []; rebuild(); ctx.changed && ctx.changed(); return true; }
     if (ev.key === 'Escape' && SPS.node && !SPS.P && !SPS.T && !SPS.sel) { SPS.node = null; clear(ghost); rebuild(); ctx.changed && ctx.changed(); return true; }
     if (ev.key === 'Escape' && !SPS.mod && (SPS.wsel || []).length && !SPS.P && !SPS.T) { SPS.wsel = []; rebuild(); ctx.changed && ctx.changed(); return true; }
     if (ev.key === 'Escape' && SPS.mod && !SPS.P && !SPS.T && !SPS.sel && !SPS.msel.length) { ctx.closeMod && ctx.closeMod(); return true; }
     if (ev.key === 'Escape') { if (SPS.P || SPS.T) { SPS.P = SPS.T = null; leave(); E.clear(); dom.style.cursor = ''; toolView(); ctx.changed && ctx.changed(); return true; } if (SPS.sel || SPS.msel.length) { SPS.sel = null; SPS.msel = []; rebuild(); ctx.changed && ctx.changed(); return true; } return false; }
-    if ((ev.key === 'Delete' || ev.key === 'Backspace') && (SPS.sel || SPS.msel.length)) { const del = new Set([SPS.sel, ...SPS.msel]); SPS.SP.list = SPS.SP.list.filter(x => !del.has(x.id) && !del.has(x.of)); SPS.sel = null; SPS.msel = []; spSave(); rebuild(); ctx.changed && ctx.changed(); return true; }
+    if (!SPS.ro && (ev.key === 'Delete' || ev.key === 'Backspace') && (SPS.sel || SPS.msel.length)) { const del = new Set([SPS.sel, ...SPS.msel]); SPS.SP.list = SPS.SP.list.filter(x => !del.has(x.id) && !del.has(x.of)); SPS.sel = null; SPS.msel = []; spSave(); rebuild(); ctx.changed && ctx.changed(); return true; }
     if (SPS.msel.length > 1 && /^Arrow/.test(ev.key)) { const st = ev.shiftKey ? 10 : 1; SPS.SP.list.filter(x => SPS.msel.includes(x.id) && x.pr).forEach(x => { if (ev.key === 'ArrowLeft') x.c1 -= st; if (ev.key === 'ArrowRight') x.c1 += st; if (ev.key === 'ArrowUp') x.c2 += st; if (ev.key === 'ArrowDown') x.c2 -= st; }); spSave(); rebuild(); ctx.changed && ctx.changed(); return true; }
     const s = SPS.sel && SPS.SP.list.find(x => x.id === SPS.sel); if (!s) return false;
     if (s.pr && /^Arrow/.test(ev.key)) { const st = ev.shiftKey ? 10 : 1; if (ev.key === 'ArrowLeft') s.c1 -= st; if (ev.key === 'ArrowRight') s.c1 += st; if (ev.key === 'ArrowUp') s.c2 += st; if (ev.key === 'ArrowDown') s.c2 -= st; spSave(); rebuild(); ctx.changed && ctx.changed(); return true; }
@@ -550,9 +550,9 @@ export function spLayer3d(ctx) {
   // počas kladenia drevo, betón a styčníkové plechy priesvitné (ako v modelári); po skončení podľa zvoleného pohľadu
   function toolView() { if (!ctx.xray) return; const on = !!(SPS.P || SPS.T); if (on) ctx.xray(true, SPS.mod ? 0.06 : 0.3); else ctx.xray(spView() !== 'plne', SPS.mod ? 0.06 : undefined); }
   // pravé tlačidlo (bez ťahania) = koniec kladenia
-  let rd = null; const rdn = ev => { if (ev.button === 2) rd = [ev.clientX, ev.clientY]; }, rup = ev => { if (ev.button !== 2 || !rd) return; const mv = Math.hypot(ev.clientX - rd[0], ev.clientY - rd[1]); rd = null; if (mv > 4 || !(SPS.P || SPS.T)) return; SPS.P = SPS.T = null; leave(); E.clear(); dom.style.cursor = ''; toolView(); ctx.changed && ctx.changed(); };
+  let rd = null; const rdn = ev => { if (ev.button === 2) rd = [ev.clientX, ev.clientY]; }, rup = ev => { if (ev.button !== 2 || !rd || SPS.ro) return; const mv = Math.hypot(ev.clientX - rd[0], ev.clientY - rd[1]); rd = null; if (mv > 4 || !(SPS.P || SPS.T)) return; SPS.P = SPS.T = null; leave(); E.clear(); dom.style.cursor = ''; toolView(); ctx.changed && ctx.changed(); };
   dom.addEventListener('pointerdown', rdn); dom.addEventListener('pointerup', rup); dom.addEventListener('contextmenu', ev => { if (SPS.P || SPS.T) ev.preventDefault(); });
-  const dbl = ev => { if (!SPS.on) return; const h = ray(ev).intersectObjects(pickSp, false)[0]; if (h && openAt(h.object.userData.spid)) { ev.preventDefault(); return; }
+  const dbl = ev => { if (!SPS.on || SPS.ro) return; const h = ray(ev).intersectObjects(pickSp, false)[0]; if (h && openAt(h.object.userData.spid)) { ev.preventDefault(); return; }
     if (!SPS.mod) { const c = hoverType(ev); if (c && ctx.openMod) { ctx.openMod({P: c.at, X: c.X, Y: c.Y, key: c.key, els: []}); } } };
   dom.addEventListener('dblclick', dbl);
   // ---------------------------------------------------------------- KONTROLA (pohľad Kontrola): časť prostriedku, ktorá kotví (v protikuse / v podklade), červeno + mm;

@@ -903,3 +903,16 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 #pg .std4 .sgr button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:var(--raise);border-radius:8px;padding:5px 2px;min-height:0;color:var(--ink2);font-size:10.5px}#pg .std4 .sgr button:hover{color:var(--ink);outline:1px solid var(--acc)}
 .std4 .sf3{display:flex;flex-direction:column;gap:4px;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
 #pg .std4 .sf3 .pri{width:100%;padding:8px;border-radius:9px;font-weight:600}#pg .std4 .sf3 .lnk{border:0;background:none;color:var(--muted);font-size:11.5px;min-height:0;padding:3px}#pg .std4 .sf3 .lnk:hover{color:var(--ink)}
+/* výber zákazky + prehliadač (30. 11.) */
+.vz-pick{width:min(620px,92vw);display:flex;flex-direction:column;gap:10px;text-align:left}.vz-pick h2{margin:0;font-size:18px}
+.vz-pick input{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);font-size:14px}
+.vz-pl{display:flex;flex-direction:column;gap:2px;max-height:min(62vh,640px);overflow:auto;background:var(--surface);border-radius:12px;padding:4px}
+#pg .vz-pl button{display:grid;grid-template-columns:90px 1fr;grid-template-rows:auto auto;column-gap:12px;text-align:left;border:0;background:none;color:var(--ink);border-radius:9px;padding:8px 10px;min-height:0}
+#pg .vz-pl button:hover{background:var(--hover)}.vz-pl b{grid-row:span 2;font-size:13.5px;align-self:center}.vz-pl span{font-size:13px}.vz-pl small{color:var(--muted);font-size:11.5px}
+#pg .vz-px{align-self:flex-start;border:0;background:none;color:var(--muted)}
+#pg .ws-zkb{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--hover);color:var(--ink);border-radius:9px;padding:6px 10px;font-weight:700;font-size:15px;letter-spacing:.02em;min-height:0}
+.ws-wk{display:flex;gap:2px;background:var(--seg);border-radius:10px;padding:3px;margin-left:auto}
+#pg .ws-wk button{border:0;background:none;color:var(--ink2);border-radius:7px;padding:5px 12px;font-size:12.5px;min-height:0}#pg .ws-wk button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+#pg .ws-wk button[data-wk="1"].on{color:var(--acc)}
+.vzk.ro .sp-top,.vzk.ro .sp-lib,.vzk.ro .sp-ins,.vzk.ro .out-tb .add,.vzk.ro [data-rz],.vzk.ro #vzk-reload,.vzk.ro .spv-bar .r,.vzk.ro .spv-bar [data-sp="db"],.vzk.ro .spv-bar [data-sp="3d"],.vzk.ro [data-open3d]{display:none!important}
+.ws-modes+.ws-wk{margin-left:10px}
