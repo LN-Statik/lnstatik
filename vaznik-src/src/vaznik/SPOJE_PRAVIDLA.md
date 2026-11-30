@@ -1,31 +1,88 @@
 # Naučené pravidlá spojov (Väzník)
 
-Každá pripomienka používateľa k osadzovaniu spojov sa zapíše SEM a jej číselné hodnoty do `spravidla.js` (objekt `SPP`).
-Algoritmy berú parametre len z `SPP`. Pred akoukoľvek zmenou osadzovania si tento súbor prečítaj, nové pravidlo pripíš na koniec svojej sekcie.
+Každá pripomienka používateľa k spojom sa zapíše SEM, jej čísla do `spravidla.js` (objekt `SPP`).
+Pred akoukoľvek zmenou osadzovania si tento súbor prečítaj; nové pravidlo pripíš do správnej sekcie s dátumom.
+Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenechávaj protiklady.
 
-## Všeobecné
-- Výsledok kontroluj číselne (vytŕčanie, záber, kolízie) na celej zákazke, nie len na jednom mieste – oprava má platiť všade.
-- Keď pre nejaké miesto nie je dobrá poloha, spoj radšej vynechaj / nahlás, než ho položiť na predvolené miesto mimo dreva.
+## 0. Všeobecné zásady
+- Opravu over na CELEJ zákazke (číselne: vytŕčanie, záber, kolízie, dosadnutie), nie len na jednom mieste.
+- Keď pre spoj nie je dobrá poloha, radšej ho vynechaj a nahlás v Kontrole, než ho položiť na predvolené miesto mimo dreva.
+- Nič nesmie vytŕčať z dreva ani prečnievať mimo pomúrnice.
+- Kovanie nikdy nejde DO dreva ani DO plechu – leží na povrchu (na styčníkovom plechu o hrúbku plechu ďalej od dreva).
+- Rovnaký spoj sa nekladie dvakrát na to isté miesto (duplikáty sa pri načítaní mažú) ani na susedné miesta toho istého väzníka.
+- Montážnik nesmie nič lúštiť: jasné symboly, karty, kódy ako na výkrese.
 
-## Námetok → väzník / nárožák (vv, THT)
-- V spoji vv nie uholník, len THT skrutky. (30. 11.)
-- Skrutka z boku námetku šikmo v pôdoryse do hostiteľa; záber v hostiteľovi ≥ 6·d. 
-- Vstup ďalej od zrezaného konca (90–150 mm, prednostne 110) – tenký zrezaný koniec sa štiepi. (30. 11.)
-- Hrot aspoň 6 mm pod povrchom dreva, nikde nesmie vytŕčať. (30. 11.)
-- Horný pás je šikmý: výška v páse sa meria kolmo na os pásu, nie zvislo. (30. 11.)
+## 1. Štandardné (automatické) spoje
+- Štandardy začínajú prázdne, dopĺňame ich spolu jeden po druhom; staré textové pravidlá sa ignorujú.
+- Situácie: kotvenie pomúrnice, pomúrnica koniec / stred / šikmý väzník, námetok kolmo / šikmo, rohové námetky, zavetrenie.
+- Predvolené: A01 kotvenie pomúrnice; D02 obojstranné uholníky pri každom uložení spodného pásu na pomúrnicu; rohové námetky B03.
+- Panel stručne („nikto nemá čas čítať romány“): riadok = situácia · symbol · počet; pod riadkom detaily a „Osadiť len tieto“.
+- „Doplniť spoje“ = všetky miesta bez spoja; „Prepočítať automatické“ = automatické podľa pravidiel, ručné ostanú.
+- Ručne preložený spoj = ručný, automatika ho neprepisuje.
+- Detail nie je viazaný na druh uzla – dá sa použiť aj inde; kotvenie patrí len na pomúrnicu.
+- Detaily dvojúrovňové (B03…): spodný a horný pás zvlášť (dve kliknutia); kusy dole a hore môžu byť rôzne.
+
+## 2. Pomúrnica – kotvy (A01)
+- A01 = rozperná kotva M12-180 (DOMAX PBK) + veľkoplošná podložka DIN 440 M12 namiesto štandardnej.
+- Kotva v strede poľa (medzera medzi dvoma väzníkmi), po osi pomúrnice, naprieč na stred pomúrnice; aj pri šikmom nárožnom väzníku.
+- Ľahká krytina = v každom poli, ťažká = v každom druhom.
+- Najbližšie 80 mm od konca pomúrnice; za posledným väzníkom 300 mm; v krajnom poli kotva pri väzníku, keď za ním nie je miesto.
+- Krajné pole už má kotvu v strede do 700 mm od konca → stačí tá (nie dve).
+- Nadväzujúce úseky pomúrnice v jednej línii = jeden priebeh: pole cez styk úsekov má kotvu v strede, na styku nie sú „koncové“ kotvy.
+- Väzník položený POZDĹŽ pomúrnice (štítový/bočný): kotva vedľa neho na voľnej časti s rezervou na uholník z boku; pri nedostatku miesta upozorniť.
+- Rezerva kotiev na styky pomúrníc vo výpise: Σ dĺžka pomúrníc / 5 m × 2.
+- Kotvy sa kladú len zhora.
+
+## 3. Pomúrnica – uholníky (D02, D05, KPL 4)
+- D02 = uholník z KAŽDEJ strany väzníka (jeden z jednej, druhý z druhej); na tú istú stranu len keď druhá strana naozaj nejde. D05 = z jednej strany.
+- Statika: rameno A do väzníka (zvislé), rameno B do pomúrnice (vodorovné); stred dvojice na priesečníku osí väzníka a pomúrnice.
+- Protiľahlé uholníky posunuté o polovicu rozostupu klincov (±10 mm pri rozostupe 40) → klince jednej strany idú medzi klince druhej; kolízia klincov = bližšie ako 15 mm.
+- Dva uholníky z tej istej strany „takmer k sebe“ (šírka + 2 mm).
+- Rozostupy klincov podľa EC5 tab. 8.2 × 0,7 (oceľ–drevo), min. 5d od hrán, 10d od konca.
+- KPL 4: do väzníka najprv rady ďaleko od ohybu (7d), do pomúrnice najprv rady pri ohybe (páčenie pri zdvihu).
+- Celé vodorovné rameno musí ležať na pomúrnici – posun pozdĺž pásu (nárožné väzníky cez roh pomúrnice); presah mimo pomúrnice neprípustný; čo najbližšie k stredu.
+- Styčníkový plech NEVADÍ – konvexné klince sa cez plech nastrelia (30. 11.). Uholník na plechu leží o hrúbku plechu ďalej od dreva.
+- D02 (uholníky) do námetku nepatria – pri vv len THT.
+
+## 4. Námetok → väzník / nárožák (vv, THT)
+- V spoji vv nie uholník, len THT.
+- Montážny návod C01–C03: z boku námetku šikmo v pôdoryse do hostiteľa, 2 skrutky v páse nad sebou.
+- Poloha sa hľadá na skutočnom dreve (lúč): strana × výška v páse × odsadenie od konca × uhol; bez vyčnievania.
+- Vstup ďalej od zrezaného konca: 90–150 mm, prednostne 110 (tenký zrezaný koniec sa štiepi). (30. 11.)
+- Hrot aspoň 6 mm pod povrchom dreva. (30. 11.)
+- Záber v hostiteľovi ≥ 6·d.
+- Horný pás je šikmý: výška v páse kolmo na os pásu, nie zvislo. (30. 11.)
 - Námetok bez samostatného horného pásu (jeden prvok): horné THT vynechať. (30. 11.)
-- Rohové námetky (dva do jedného miesta nárožáka z oboch strán): skrutky na striedačku po výške – A, nad ňou B, potom A, potom B; nie dve vedľa seba v rovnakej výške. (30. 11.)
-- Pravidlo „rohové námetky“ má predvolene B03. 
+- Obe skrutky jedného pásu z tej istej strany námetku.
+- Rohové námetky (dva do jedného miesta nárožáka z oboch strán): druhý námetok zrkadlovo; skrutky NA STRIEDAČKU po výške – A, nad ňou B, potom A, potom B; nikdy dve vedľa seba v rovnakej výške. (30. 11.)
+- Koniec námetku = jeden uzol pre oba pásy.
 
-## Pomúrnica (ul, uholníky, kotvy)
-- Protiľahlé uholníky posunuté o pol rozostupu klincov (±10 mm), aby sa klince z oboch strán nestretli; kolízia = bližšie ako 15 mm.
-- Klince Konvex sa cez styčníkový plech nastrelia – plech nie je prekážka pre uholník. (30. 11.)
-- Kotva na stred medzi dva väzníky, po osi pomúrnice, najďalej 80 mm od konca; na styku úsekov pomúrnice nie sú „koncové“ kotvy.
-- Uholníky nesmú vytŕčať z dreva, majú byť vycentrované.
+## 5. Krokvová spojka (E01/E02)
+- Dva plechy pod 90° so spoločnou hranou – horný na boku horného prvku, spodný na boku spodného; E01 horný / E02 spodný pás zrkadlovo.
 
-## Symboly v 3D
-- Na pomúrnici všetky symboly v rovnakej výške nad pomúrnicou.
-- Pri námetku symbol na námetku 330 mm od osi hostiteľa – rohové dvojice zhora súmerné. (30. 11.)
+## 6. Zavetrenie
+- Modré = zavetrenie spodného pásu – Pamir ho dáva VŽDY naplocho; červené = zavetrenie diagonál. (10. 11.)
+
+## 7. Symboly
+- Tvar = čo spája, farba = čím, výplň = výška (obrys/plný/polovica), značky; písmeno kotvy (R rozperná, C chemická).
+- V 3D: z diaľky malé, bližšie väčšie, pri samotnom spoji zmiznú (vidno skutočné kusy), ale ostanú klikateľné; tesne nad svojím spojom.
+- Na pomúrnici všetky symboly v rovnakej výške nad pomúrnicou. (30. 11.)
+- Námetok: symbol na námetku 330 mm od osi hostiteľa, nad spodným pásom → rohové dvojice zhora súmerné. (30. 11.)
+- Náhľad nového spoja oranžový aj so symbolom.
+- Na výkrese: každý symbol rovnako veľký (≈ 3,6 mm), priamo na mieste spoja, pri strete odsunutý s odkazovou čiarou; nie príliš veľké.
+
+## 8. Kladenie a ovládanie v modelári
+- Prichytenie citlivo (tolerancia v pixeloch), nie skok na stred z diaľky.
+- Krok 5 mm od najbližšieho prvku, v tesnote 1 mm; kóty k prvkom okolo, vždy voľné.
+- Klik mimo = zrušiť každý výber.
+- Klik na drevený prvok = len jeho spoje / vhodné detaily; vybraté prvky plné, okolie priesvitné, čo nesúvisí veľmi slabo.
+- Chybné spoje v celej streche červený „!“ viditeľný aj z diaľky; klik v zozname = ukázať v streche.
+
+## 9. Výpisy
+- Výpis pre montáž: karta na každý detail – obrázok, značka a kód ako na výkrese („chytí to do ruky a vidí: toto je toto“).
+- Výpis do skladu: po skupinách, kód skladu, počet, políčko na odškrtnutie, súčty a podpisy.
+- Knižnica: krátky popis „2× THT · Ø6,0-100“ + piktogram polohy (horný/spodný pás/diagonála), nie skratky.
 
 ## Otvorené (čaká na upresnenie)
-- Dvojité uholníky na pomúrnici „nie sú dobre“ – upresniť čo. (30. 11.)
+- Dvojité uholníky na pomúrnici „nie sú dobre“ (30. 11.) – na obrázku dva vedľa seba z jednej strany pri nárožnom väzníku na rohu; podľa bodu 3 majú byť z oboch strán, ak to ide. Upresniť.
+- Rohové námetky pri PN (N2→PN1, 25WW22): záber v hostiteľovi pri 90 mm od konca len ~34 mm (< 6d).
