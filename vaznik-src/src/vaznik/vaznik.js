@@ -280,6 +280,27 @@ function gangMat() {
   return new THREE.MeshStandardMaterial({color: 0xFFFFFF, map: GANG, bumpMap: GANGB, bumpScale: 0.6, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
 }
 function disposeV3() { statClose(); if (V3) { V3.dispose(); V3 = null; } }
+// prievlak (stena so zvýšeným spodkom) v Pamire často pokračuje jedným kusom aj dovnútra domu (25WW22: prievlak terasy ide až k vnútornej stene) –
+// časť, ktorá nadväzuje na plnú stenu, po prvú priečnu plnú stenu = plná stena; zvyšok ostáva prievlak (používateľ 30. 11.)
+window.__beamSplit = (W, z) => beamSplit(W, z);
+function beamSplit(WS, zm) { const out = [], full = WS.map((w, i) => ({w, i})).filter(o => o.w.poly && o.w.poly.length >= 4 && !((o.w.zb != null ? o.w.zb : zm) > -1000));
+  const inP = (P, x, y, g) => { const xs = P.map(q => q[0]), ys = P.map(q => q[1]); if (x < Math.min(...xs) - g || x > Math.max(...xs) + g || y < Math.min(...ys) - g || y > Math.max(...ys) + g) return false; let c = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const p = P[a], q = P[b]; if ((p[1] > y) !== (q[1] > y) && x < (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) + p[0]) c = !c; } return c || g > 0 && P.some((p, k) => { const q = P[(k + 1) % P.length], dx = q[0] - p[0], dy = q[1] - p[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / L2)); return Math.hypot(p[0] + dx * t - x, p[1] + dy * t - y) <= g; }); };
+  WS.forEach((w, i) => { const P = w.poly, beam = P && P.length === 4 && (w.zb != null ? w.zb : zm) > -1000; if (!beam) { out.push([w, i]); return; }
+    const S = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], E = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2], L = Math.hypot(E[0] - S[0], E[1] - S[1]); if (L < 300) { out.push([w, i]); return; }
+    const d = [(E[0] - S[0]) / L, (E[1] - S[1]) / L], hw = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) / 2, at = t => [S[0] + d[0] * t, S[1] + d[1] * t];
+    const longPar = Q => { const ts = Q.map(q => (q[0] - S[0]) * d[0] + (q[1] - S[1]) * d[1]), ls = Q.map(q => (q[0] - S[0]) * -d[1] + (q[1] - S[1]) * d[0]), a = Math.max(...ts) - Math.min(...ts), b = Math.max(...ls) - Math.min(...ls); return a > 1000 && a > 3 * b; };
+    const touches = t => full.some(o => o.i !== i && longPar(o.w.poly) && inP(o.w.poly, ...at(t), 25));      /* nadväzuje na plnú stenu v tom istom smere (nie stĺp) */
+    // priečne plné steny cez pás prievlaku → poloha (od, do) po osi
+    const cross = full.filter(o => o.i !== i).map(o => { const Q = o.w.poly, ts = Q.map(q => (q[0] - S[0]) * d[0] + (q[1] - S[1]) * d[1]), ls = Q.map(q => (q[0] - S[0]) * -d[1] + (q[1] - S[1]) * d[0]);
+      if (Math.min(...ls) > hw + 25 || Math.max(...ls) < -hw - 25) return null; const a = Math.min(...ts), b = Math.max(...ts); if (b - a > L * 0.9) return null; return [a, b]; }).filter(Boolean);
+    let cut = null;
+    if (touches(0)) { const c = cross.filter(([a]) => a > 150 && a < L - 150).sort((x, y) => x[0] - y[0])[0]; if (c) cut = {full: [0, Math.min(L, c[1])], beam: [Math.min(L, c[1]), L]}; }
+    if (!cut && touches(L)) { const c = cross.filter(([, b]) => b < L - 150 && b > 150).sort((x, y) => y[1] - x[1])[0]; if (c) cut = {full: [Math.max(0, c[0]), L], beam: [0, Math.max(0, c[0])]}; }
+    if (!cut) { out.push([w, i]); return; }
+    const piece = ([a, b]) => { const f = t => t / L, l = (p, q, t) => [p[0] + (q[0] - p[0]) * f(t), p[1] + (q[1] - p[1]) * f(t)]; return [l(P[0], P[3], a), l(P[1], P[2], a), l(P[1], P[2], b), l(P[0], P[3], b)]; };
+    if (cut.full[1] - cut.full[0] > 20) out.push([Object.assign({}, w, {poly: piece(cut.full), zb: zm}), i]);
+    if (cut.beam[1] - cut.beam[0] > 20) out.push([Object.assign({}, w, {poly: piece(cut.beam)}), i]); });
+  return out; }
 function view3d(box) {
   if (V3 && V3.box === box) { V3.sel(VZ.sel); try { V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.error(e); } V3.need(); return; }
   disposeV3();
@@ -311,7 +332,7 @@ function view3d(box) {
   { const WS = R.pmr.layout.walls || [], CH = chimneysOf(WS), zbs = WS.map(w => w.zb).filter(v => v != null), zm = zbs.length ? zbs.sort((a, b) => zbs.filter(v => v === b).length - zbs.filter(v => v === a).length)[0] : -3000;
     const ext = (P, z, h) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0] / 1000, p[1] / 1000))), {depth: h, bevelEnabled: false}); g.translate(0, 0, z); return g; };
     const zTop = Math.max(0, ...R.sol.flatMap(S => S.members.flatMap(m => m.V.map(v => W(S, v)[2])))), PG = [];
-    WS.forEach((w, i) => { if (!w.poly || w.poly.length < 3) return; const zb = (w.zb != null ? w.zb : zm) / 1000;      /* stena so zvýšeným spodkom (Pamir zb −300) = nosník nad otvorom / medzi stĺpmi – tak to má byť (používateľ 30. 11.) */
+    beamSplit(WS, zm).forEach(([w, i]) => { if (!w.poly || w.poly.length < 3) return; const zb = (w.zb != null ? w.zb : zm) / 1000;      /* stena so zvýšeným spodkom (Pamir zb −300) = nosník nad otvorom / medzi stĺpmi – tak to má byť (používateľ 30. 11.) */
       if (CH.has(i)) { G.add(new THREE.Mesh(ext(w.poly, zb, zTop + 0.5 - zb), new THREE.MeshStandardMaterial({color: 0xB55A3C, roughness: 0.9}))); return; }
       const lay = w.pl != null || w.gap != null, ph = lay ? (w.ph || 0) / 1000 : 0.045, wt = ((w.zt || 0) - (lay ? (w.gap || 0) : 0)) / 1000, mt = wt - (lay ? ph : 0.045);
       { const wm = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); }
