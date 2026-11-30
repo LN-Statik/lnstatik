@@ -377,13 +377,12 @@ function view3d(box) {
       const sp0 = sun.position.clone(); sun.position.copy(c).add(new THREE.Vector3(-0.42, -0.62, 0.95).normalize().multiplyScalar(R * 1.6)); sun.target.position.copy(c); scene.add(sun.target);
       const ms = [];      /* bez tieňov (používateľ 30. 11.: tieň je zbytočný) – kvalitu robí svetlo, tóny a pozadie */
       const gm = new THREE.Group(); scene.add(gm);
-      const disc = new THREE.Mesh(new THREE.PlaneGeometry(R * 2.6, R * 2.6), new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, map: cvTex(256, 256, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(70,78,90,.55)'); r.addColorStop(0.55, 'rgba(40,45,52,.28)'); r.addColorStop(1, 'rgba(20,22,26,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); })}));
-      disc.position.set(c.x, c.y, zmin - 0.006); disc.renderOrder = -1; scene.add(disc);
-      const bg0 = scene.background; scene.background = cvTex(4, 512, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#22272E'); l.addColorStop(0.55, '#14171B'); l.addColorStop(1, '#0B0C0E'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
+      const disc = new THREE.Group(); scene.add(disc);      /* bez kruhu a prechodu – v tmavých prechodoch boli vidno pruhy / šmuhy (používateľ 30. 11.) */
+      const bg0 = scene.background; scene.background = new THREE.Color(0x111317);
       const ei = scene.environmentIntensity; scene.environmentIntensity = 0.45;
       PR = {ms, gm, disc, bg0, ei, sp0, hemi, hi, si, sc0}; }
     else { renderer.toneMapping = THREE.NoToneMapping; if (PR.hemi) PR.hemi.intensity = PR.hi; sun.intensity = PR.si; sun.color.setHex(PR.sc0); sun.position.copy(PR.sp0); PR.ms.forEach(([o, a, b]) => { o.castShadow = a; o.receiveShadow = b; });
-      scene.remove(PR.gm); [PR.disc].forEach(m => { scene.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); if (scene.background && scene.background.dispose) scene.background.dispose(); scene.background = PR.bg0; scene.environmentIntensity = PR.ei; PR = null; }
+      scene.remove(PR.gm); scene.remove(PR.disc); scene.background = PR.bg0; scene.environmentIntensity = PR.ei; PR = null; }
     scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); need = true; };
   let navPen = false; const ctl = createNav({cam, dom: renderer.domElement, scene, renderer, isPen: () => navPen}); ctl.target.copy(c);      // ovládanie kamery: nav3d.js
   const home = () => { if (SPS.mod) return; cam.up.set(0, 0, 1); ctl.target.copy(c); cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update(); need = true; };
