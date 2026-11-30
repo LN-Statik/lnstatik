@@ -591,3 +591,11 @@ html.touch canvas{touch-action:none}
 .pcard .pci{display:flex;align-items:center;justify-content:center;background:#F4F6F8;border-radius:8px;grid-row:span 2}.pcard .pci img{width:100%}
 .pcard .pcd svg{width:100%;max-height:220px}
 .pcard .pct{font-size:12px;border-collapse:collapse}.pcard .pct td{padding:2px 10px 2px 0;color:#4E555D}.pcard .pct b{color:#1F2328}
+/* samostatné prihlásenie Väzníka */
+#vzgate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#15171A}
+.vzg{width:min(360px,92vw);display:flex;flex-direction:column;gap:12px;background:#1D2024;border:1px solid #2C3036;border-radius:14px;padding:26px;color:#ECEDEF;font-family:Geist,system-ui,sans-serif}
+.vzg-h{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}.vzg-h b{font-size:20px}.vzg-h span{font-size:13px;color:#8A9097}
+.vzg label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:#A9AFB6}
+.vzg input{font-size:16px;padding:10px 12px;border-radius:9px;border:1px solid #33383F;background:#15171A;color:#ECEDEF}
+.vzg button{margin-top:6px;font-size:15px;font-weight:600;padding:11px;border-radius:9px;border:0;background:#E8730C;color:#fff;cursor:pointer}
+.vzg-e{min-height:16px;margin:0;font-size:12.5px;color:#E9604E}
