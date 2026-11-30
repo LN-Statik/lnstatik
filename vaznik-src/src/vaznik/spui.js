@@ -215,7 +215,7 @@ export function spLayer3d(ctx) {
   const L = () => lib();
   // veľkosť symbolov podľa vzdialenosti (používateľ 30. 11.): z diaľky malé, bližšie väčšie, pri samotnom spoji zmiznú (vidno skutočné kusy) → nezakrývajú
   const symUpd = () => { let ch = false; const cp = cam.position; grp.children.forEach(o => { if (!o.isSprite || !o.userData.sym) return; const d = o.position.distanceTo(cp), base = d > 25 ? 0.013 : d > 12 ? 0.013 + (25 - d) / 13 * 0.005 : d > 4 ? 0.018 + (12 - d) / 8 * 0.006 : 0.024, kk = base * (o.userData.k0 || 1), op = d < 0.9 ? 0 : d < 1.6 ? (d - 0.9) / 0.7 : 1;
-      if (Math.abs(o.scale.x - kk) > 1e-4 || Math.abs(o.material.opacity - op) > 0.01) { o.scale.set(kk, kk, 1); o.material.opacity = op; o.visible = op > 0.02; ch = true; } }); if (ch) need(); };
+      if (Math.abs(o.scale.x - kk) > 1e-4 || Math.abs(o.material.opacity - op) > 0.01) { o.scale.set(kk, kk, 1); o.material.opacity = op; ch = true;       } }); if (ch) need(); };
   if (ctx.onPost) ctx.onPost(symUpd);
   const clear = g => g.children.slice().forEach(o => { g.remove(o); if (o.isGroup) { clear(o); return; } if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.material && !(o.material.userData && o.material.userData.shared)) o.material.dispose(); });
   // pamäť hotových (zlúčených) tvarov spojov: pri prekreslení sa nepočítajú znova, len sa použijú (kľúč = záznam spoja + detail + knižnica)
