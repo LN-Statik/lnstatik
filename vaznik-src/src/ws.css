@@ -676,7 +676,7 @@ html.touch canvas{touch-action:none}
 @media (max-width:1250px){.sp-lib{width:212px}.vzk-view:has(.sp-lib:not(.closed)) .ws-tools{left:236px}}
 #pg .ws-zk{width:auto;height:auto;padding:0;margin:0;flex:none;min-height:0}
 /* symboly v knižnici ako na papieri: svetlá dlaždica, symbol na celú plochu – prázdne vs. vyplnené je hneď vidno (30. 11.) */
-.sp-lib .sr .si,.sp-lib .si{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#F3F4F6;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
-.sp-lib .sdt2 .si,.sp-lib .chp .si{width:24px;height:24px;border-radius:6px}
+.sp-lib .sr .si,.sp-lib .si{display:inline-grid;place-items:center;width:32px;height:32px;background:none;box-shadow:none}
+.sp-lib .sdt2 .si,.sp-lib .chp .si{width:22px;height:22px}
 .sp-ins.idle{display:none}
 .sp-lib .scv{font-size:12px;color:var(--muted);padding:0 2px}.sp-lib .scv.miss{color:var(--warn)}.sp-lib .scv b{font-weight:700}
