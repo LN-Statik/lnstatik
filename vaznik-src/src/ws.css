@@ -1006,3 +1006,10 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .selp .tyd span{font-size:12px;opacity:.75}
 .selp .tyd i{font-style:normal;font-size:12px;color:#7FB24A}
 .selp .tyd.bad i{color:#E24B4A}
+.vzk .sp-roty{display:none}
+.vzk.ro .sp-roty{display:flex;flex-direction:column;gap:4px;position:absolute;left:12px;top:64px;z-index:5;background:var(--panel,#16181b);border:1px solid var(--line,#2a2d33);border-radius:12px;padding:8px;min-width:150px}
+.vzk.ro .sp-roty .rth{font-size:12px;opacity:.7;padding:2px 4px 4px}
+.vzk.ro .sp-roty button{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;text-align:left}
+.vzk.ro .sp-roty button.on{background:var(--hover);box-shadow:inset 3px 0 0 #4FA3FF}
+.vzk.ro .sp-roty button span{margin-left:auto;opacity:.7;font-size:12px}
+.vzk.ro [data-sp="mdel"]{display:none}
