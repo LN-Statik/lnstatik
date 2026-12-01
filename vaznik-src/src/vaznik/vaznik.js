@@ -426,12 +426,12 @@ function view3d(box) {
   const closeMod = () => { SPS.mod = null; SPS.sel = null; SPS.wsel = []; renderer.clippingPlanes = []; xray(spView() !== 'plne'); if (modBar) { modBar.remove(); modBar = null; }
     if (modSave) { cam.position.copy(modSave.p); ctl.target.copy(modSave.t); cam.up.copy(modSave.u); cam.near = modSave.n; cam.far = modSave.f; cam.updateProjectionMatrix(); ctl.update(); modSave = null; }
     spL.rebuild(); palDraw(); need = true; };
-  const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d) => focusAt(P, d), compile: () => { try { renderer.compile(scene, cam); } catch (e) { /* nič */ } }});
+  const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d, dir) => focusAt(P, d, dir), compile: () => { try { renderer.compile(scene, cam); } catch (e) { /* nič */ } }});
   SPS.mod = null; SPS.wsel = [];
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
-  const xray = (on, op) => { xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? (op != null ? op : 0.16) : 1;      /* priesvitné: drevo slabšie, aby spoje vynikli (1. 12.) */ m.depthWrite = !on; m.needsUpdate = true; });
+  const xray = (on, op) => { xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? (op != null ? op : 0.12) : 1;      /* priesvitné: drevo slabšie, aby spoje vynikli (1. 12.) */ m.depthWrite = !on; m.needsUpdate = true; });
     Object.values(BRG).forEach(g => g.children.forEach(o => { if (!o.material) return; const m = o.material; m.transparent = on; m.opacity = on ? Math.max(0.05, (op != null ? op : 0.3)) : 1; m.depthWrite = !on; m.needsUpdate = true; }));
-    G.children.filter(o => o.isMesh && (o.userData.plt || o.userData.wall)).forEach(o => { const m = o.material; m.transparent = on; m.opacity = on ? (o.userData.wall ? 0.18 : 0.22) : 1; m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
+    G.children.filter(o => o.isMesh && (o.userData.plt || o.userData.wall)).forEach(o => { const m = o.material, deep = op != null && op <= 0.06; m.transparent = on; m.opacity = on ? (deep ? 0.03 : o.userData.wall ? 0.07 : 0.08) : 1;      /* priesvitné: styčníkové plechy a murivo takmer preč – spoje vyniknú; kontrola typu = skoro neviditeľné (1. 12.) */ m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
   const palDraw = () => { spPalette(box, spL, palDraw, {xray}); syncMode(); if (!SPS.on) spL.leave(); }; palDraw();
   // ---------------------------------------------------------------- OVLÁDANIE: myš · prsty (iPad) · pero (Apple Pencil)
   // prsty = pohyb kamery (1 prst otáča, 2 prsty posun + zoom), ťuk = výber, dvojťuk = otvoriť spoj;
@@ -455,7 +455,7 @@ function view3d(box) {
     const r = cv.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam);
     if (spL.click(e2, rc)) { if (ev.pointerType === 'touch') spL.leave(); return; } const h = rc.intersectObjects(meshes, false)[0]; select(h ? h.object.userData.mk : null, true); });
   // plynulý presun pohľadu k bodu (príklady v štandardoch) – bez modelára, smer pohľadu ostáva
-  let fa = 0; const Vv = (x, y, z) => new THREE.Vector3(x, y, z); const focusAt = (Pmm, dist = 1.1) => { const P = Vv(Pmm[0] / 1000, Pmm[1] / 1000, Pmm[2] / 1000), dir = cam.position.clone().sub(ctl.target).normalize(), c1 = P.clone().add(dir.multiplyScalar(dist)), t0 = ctl.target.clone(), c0 = cam.position.clone(), st = performance.now(); cancelAnimationFrame(fa);
+  let fa = 0; const Vv = (x, y, z) => new THREE.Vector3(x, y, z); const focusAt = (Pmm, dist = 1.1, dir0) => { const P = Vv(Pmm[0] / 1000, Pmm[1] / 1000, Pmm[2] / 1000), dir = dir0 ? Vv(dir0[0], dir0[1], dir0[2]).normalize() : cam.position.clone().sub(ctl.target).normalize(), c1 = P.clone().add(dir.multiplyScalar(dist)), t0 = ctl.target.clone(), c0 = cam.position.clone(), st = performance.now(); cancelAnimationFrame(fa);
     const step = () => { const u = Math.min(1, (performance.now() - st) / 450), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; ctl.target.lerpVectors(t0, P, e); cam.position.lerpVectors(c0, c1, e); cam.near = 0.01; cam.updateProjectionMatrix(); ctl.update(); need = true; if (u < 1) fa = requestAnimationFrame(step); }; step(); };
   let selLast;      /* rovnaký výber = žiadna zmena materiálov (bez sekania pri prepínaní) */
   const api3 = {box, scene, cam, renderer, need: () => { need = true; },
