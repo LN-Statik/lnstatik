@@ -858,7 +858,7 @@ export function spLayer3d(ctx) {
     let sc = 0; sh.forEach(o => { o.g.computeBoundingBox(); const b = o.g.boundingBox, P = [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
       if (o.m === 'zinc') { if (inside(P)) { sc -= 10; return; } const pa = o.g.attributes.position; if (pa && pa.count >= 3) { const A = new THREE.Vector3().fromBufferAttribute(pa, 0), B = new THREE.Vector3().fromBufferAttribute(pa, 1), Cc = new THREE.Vector3().fromBufferAttribute(pa, 2), n = B.sub(A).cross(Cc.sub(A)).normalize().multiplyScalar(0.006);
           const s1 = inside([P[0] + n.x, P[1] + n.y, P[2] + n.z]), s2 = inside([P[0] - n.x, P[1] - n.y, P[2] - n.z]); sc += s1 && s2 ? -8 : (s1 || s2) ? 2 : -2; } }      /* jedna strana drevo (dosadá), druhá voľná; obe drevo = medzi dvoma prvkami */
-      else sc += inside(P) ? 1 : -3; });
+      else { const ex = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z); if (ex < 0.015) return; sc += inside(P) ? 1 : -3; } });      /* klinec: rozhoduje driek (hlava je vždy na plechu mimo dreva, hrot je krátky) */
     return sc; }
   function kvShapes(ty, c, Lb, hi) { const out = [], Z = [0, 0, 1];
     // skutočné líca zo skutočnej geometrie prvkov (nie z w2 – krokva aj pás môžu byť hrubšie / viacvrstvové): F.N = normála roviny prvku, B[2] = hranice hrúbky
@@ -871,10 +871,10 @@ export function spLayer3d(ctx) {
       // (1. 12.: dva pokusy „podľa výpočtu“ dali plech v dreve a klince von – teraz rozhoduje skutočná kontrola)
       const inside = P => { rcA.set(new THREE.Vector3(...P), new THREE.Vector3(0.5774, 0.5773, 0.5775)); rcA.far = 5; const H = rcA.intersectObjects(NEARL || pickEl, false), cnt = {}; H.forEach(h => { const k2 = JSON.stringify(h.object.userData.el); cnt[k2] = (cnt[k2] || 0) + 1; }); return Object.values(cnt).some(v => v % 2 === 1); };
       const ctr = o => { o.g.computeBoundingBox(); const b = o.g.boundingBox; return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]; };
-      const nl0 = NEARL; NEARL = nearEls(E, 500); let best = null;
-      [[kOut, 1], [kOut, -1], [mul(kOut, -1), 1], [mul(kOut, -1), -1]].forEach(([D, fs]) => { const W = cross(Z, D), fx = (Math.sign(dot(W, tOut)) || 1) * fs, sh = placeShape(pieceShape(pr, {hi, fx, kl: 4}, Lb), E, D, Z);
+      const nl0 = NEARL; NEARL = nearEls(E, 500); let best = null; const KLN = (ty.it || []).reduce((n, x) => n + (Lb.pr[x.pr] && Lb.pr[x.pr].k === 'klin' ? (x.n || 1) : 0), 0) || 4;      /* klince podľa typu (LK: 20) */
+      [[kOut, 1], [kOut, -1], [mul(kOut, -1), 1], [mul(kOut, -1), -1]].forEach(([D, fs]) => { const W = cross(Z, D), fx = (Math.sign(dot(W, tOut)) || 1) * fs, sh = placeShape(pieceShape(pr, {hi, fx, kl: KLN}, Lb), E, D, Z);
         const sc = orientScore(sh, NEARL); if (window.__kvlog) window.__kvlog.push({k: c.key, D: D.map(v => Math.round(v * 100) / 100), fs, sc, det: sh.map(o => (o.m || '?')[0] + (inside(ctr(o)) ? 'I' : 'o')).join('')}); if (!best || sc > best.sc) best = {sc, sh, D, fx}; });
-      NEARL = nl0; for (let i = 0; i < (it.n || 1); i++) out.push(...(i ? placeShape(pieceShape(pr, {hi, fx: best.fx, kl: 4}, Lb), E, best.D, Z) : best.sh)); });
+      NEARL = nl0; for (let i = 0; i < (it.n || 1); i++) out.push(...(i ? placeShape(pieceShape(pr, {hi, fx: best.fx, kl: KLN}, Lb), E, best.D, Z) : best.sh)); });
     return out; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'kv') return kvShapes(ty, c, Lb, hi); if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
     if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];

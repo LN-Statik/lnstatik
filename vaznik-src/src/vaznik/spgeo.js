@@ -120,6 +120,19 @@ export function pieceShape(pr, o = {}, L = null) {
       if (k === 'kotva' && !chem && hi) out.push({g: cyl(r * 1.25, ll - 3.2 * d, ll - d, 14), m: 'zinc'});
       if (chem) out.push({g: cyl(r * 1.55, ll * 0.45, ll, 14), m: 'chem'}); }
   }
+  else if (k === 'spojka' && pr.lk) {      /* DOMAX LK 1 / LK 2 (výkres 4661, ETA 22/0631): zvislá hrana ohybu; horné rameno na boku krokvy (y −15..85), spodné na boku pásu (y −85..15), prekryv 30;
+      vnútorný koniec ramena šikmo 40° (od ohybu k voľnej hrane), 10 otvorov Ø5 na rameno, klince ANCHOR Ø4×50 do dreva */
+    const w = pr.w || 34.5, t = pr.t || 2, al = pr.al || 100, A = pr.a || 170, ov = al - A / 2, fx = o.fx || 1, cy = w * Math.tan(40 * Math.PI / 180), kl = o.kl != null ? o.kl : 20, np = L && Object.values(L.pr).find(p => p.k === 'klin' && p.l >= 50) || L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 50};
+    const HO = []; for (let i = 0; i < 5; i++) HO.push([10, 25 + 17 * i]); for (let i = 0; i < 5; i++) HO.push([24.5, 30 + 16.5 * i]);      /* (u od ohybu, v od vnútorného konca); žiadny otvor v pásme ±10 mm od styku krokva / pás (klinec by šiel do hrany) */
+    const leg = () => { if (!o.hi) { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(w, cy); sh.lineTo(w, al); sh.lineTo(0, al); sh.lineTo(0, 0); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false}); }
+      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(w, cy); sh.lineTo(w, al - 3); sh.lineTo(w - 3, al); sh.lineTo(0, al); sh.lineTo(0, 0);
+      HO.forEach(([u, v]) => { const hp = new THREE.Path(); hp.absarc(u, v, 2.5, 0, Math.PI * 2, true); sh.holes.push(hp); }); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: 6}); };
+    const M4 = (r0, r1, r2) => new THREE.Matrix4().set(...r0, ...r1, ...r2, 0, 0, 0, 1);
+    const gU = leg(); gU.applyMatrix4(M4([fx, 0, 0, 0], [0, 1, 0, -ov], [0, 0, 1, -t - 0.3])); out.push({g: gU, m: 'zinc'});      /* (u, v, s) → (fx·u, v − ov, s − t): na líci krokvy z −t..0 */
+    const gL = leg(); gL.applyMatrix4(M4([0, 0, fx, fx * 0.3], [0, -1, 0, ov], [-1, 0, 0, 0]));      /* 0,3 mm od líca – inak sa plech „bije“ s drevom (pruhovanie) */ out.push({g: gL, m: 'zinc'});      /* (u, v, s) → (fx·s, ov − v, −u): na líci pásu */
+    if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi: o.hi}, null), n = Math.min(HO.length, Math.ceil(kl / 2));
+      HO.slice(0, n).forEach(([u, v]) => { nail().forEach(q => { q.g.translate(fx * u, v - ov, -t); out.push(q); });
+        nail().forEach(q => { q.g.rotateY(fx > 0 ? -Math.PI / 2 : Math.PI / 2); q.g.translate(fx * t, ov - v, -u); out.push(q); }); }); } }
   else if (k === 'spojka') {      // krokvová spojka 05_31 (E01/E02): dve plechy pod 90° so spoločnou zvislou hranou – horný na boku horného prvku (krokva/námetok), spodný na boku spodného (pás/pomúrnica)
     // miestne: x = W, y = R (hore), z = D (do dreva horného prvku); o.fx = smer horného plechu pozdĺž x (+1 / −1)
     const a = pr.a || 170, w = pr.w || 35, t = pr.t || 2, fx = o.fx || 1, a1 = a / 2, ov = 12, kl = o.kl != null ? o.kl : 4, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
