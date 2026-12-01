@@ -23,6 +23,16 @@
 4. Pred „opravené“ porovnať s jeho obrázkom; ak to nevyzerá ako vzor, nie je to opravené.
 5. Po každej zmene algoritmu zmerať čas (test/cas3.mjs) a overiť, že sa nič iné nezmenilo.
 
+## Kontrola schopnosti pracovať (1. 12., na žiadosť používateľa)
+Čo ma brzdí a návrh:
+1. Príliš dlhá konverzácia – staršie detaily sa strácajú zo súhrnov → chyby z nepozornosti. → Novú tému začať v novom okne (pravidlá sú v repe a v zručnosti).
+2. Testujem na lokálnej kópii 25WW22 z 29. 11. a s umelými spojmi (B03/D02 všade), nie na jeho aktuálnych spojoch a pravidlách → „u mňa dobre, u neho zle“. → Získať jeho aktuálne spoje (export z Väzníka) a testovať na nich.
+3. spui.js má 252 kB v 1 314 riadkoch (79 riadkov nad 400 znakov, najdlhší 1 821) → ťažko sa v ňom presne upravuje, chyby pri vkladaní. → Mechanicky preformátovať (bez zmeny správania, overiť testami pred/po).
+4. Výpočet polôh závisí od poradia a od 13 pamätí (VVC, VVS, SEGS, UFA, UPL, SIGC, UWIDE, localStorage…) → rovnaký uzol môže vyjsť inak, chyby sa ťažko hľadajú. → Postupne zjednodušiť na výpočet bez závislosti od poradia.
+5. Vizuálne overenie: kamera v testoch sa ťažko mieri na miesto z jeho obrázka. → Skript „snímka podľa označenia väzníka“.
+6. Príliš veľa zručností (8) → odporúčané zmazať lns-riadenie, lns-riadenie-ucenie, vaznik-pravidla-v-aplikacii.
+7. Práca v noci a v rýchlosti → menšie kroky (pracovná disciplína vyššie).
+
 ## Chyby riadenia (nerobiť znova)
 - 1. 12. – PREČO SME NENAPREDOVALI (rozbor):
   1. Overoval som kontrolou, ktorá nevidela to, čo používateľ: obálky prvkov namiesto skutočného tvaru, pomúrnica ako obdĺžnik namiesto štvoruholníka so šikmým koncom, kolízie cez osovo zarovnané kvádre. Hlásil som „opravené“, hoci v 3D to bolo zle. → Kontrola musí merať TÚ ISTÚ geometriu, ktorá sa kreslí; pri nesúlade s obrázkom používateľa najprv hľadať chybu v kontrole.
