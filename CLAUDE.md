@@ -12,17 +12,16 @@ Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chc
 - Report = A4 prekrytie so záložkami, nie celoobrazovkové režimy.
 
 ## Väzník – spoje
-Pred akoukoľvek zmenou osadzovania spojov si prečítaj `vaznik-src/src/vaznik/SPOJE_PRAVIDLA.md`.
-Parametre sú v `vaznik-src/src/vaznik/spravidla.js` (SPP). Každú novú pripomienku používateľa zapíš do oboch, aby sa rovnaká chyba neopakovala.
-Používateľ píše voľne a rôzne (hovorovo, s obrázkom, „toto vytŕča“) – vytiahni z toho podstatu, preformuluj na jasné technické pravidlo s číslom, kde sa dá, a to zapíš. Keď podstata nie je jasná, krátko sa opýtaj.
-Zapisuj aj vlastné poučenia (čo pri ladení zlyhalo, ako to overiť) do sekcie „Poučenia z ladenia“ – nielen pravidlá od používateľa.
+- Pred zmenou spojov: `vaznik-src/src/vaznik/SPOJE_PRAVIDLA.md` – časť PLATÍ TERAZ (len téma, ktorej sa úloha týka) a VZORY. Čísla v `spravidla.js` (SPP).
+- Pracovná disciplína: robiť len to, čo používateľ povedal; jedna pripomienka = jedna malá zmena → test na celej zákazke → snímka toho istého miesta → nasadiť. „Hotové“ až keď to vyzerá ako jeho vzor.
+- Po práci: nové pravidlo = jedna veta do PLATÍ TERAZ (protirečiace staré prepísať); musel niečo opakovať = jedno poučenie do HISTÓRIA A POUČENIA. Inak nezapisovať nič.
+- Používateľ píše voľne, s obrázkom – vytiahni podstatu; keď nie je jasná, krátko sa opýtaj.
 
 ## Väzník – statika
 Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRAVIDLA.md`. Rovnaký princíp učenia ako pri spojoch, ale s veľkým dôrazom na správnosť: rovnováha, ručný prepočet, článok normy pri každej hodnote, neoverené hodnoty označené OVERIŤ.
 
-## Riadenie a mapa pravidiel
-- `RIADENIE.md` – ako riadiť prácu, ktoré zručnosti použiť, čo sa osvedčilo.
-- `vaznik-src/src/vaznik/PRAVIDLA_MAPA.md` – pravidlo → parameter → kód → kontrola (čo program naozaj vykonáva).
+## Iné záznamy (len keď treba)
+- `RIADENIE.md` – rozbor chýb a pracovná disciplína. `PRAVIDLA_MAPA.md` – kde je pravidlo v kóde (nepovinné udržiavať).
 
 ## Audit a opravy
 - `node tools/audit.mjs` – hľadá zdvojenia, mŕtvy/zastaraný kód, ladiace zvyšky, CSS viackrát. Nálezy a stav v `AUDIT.md`. Nič nemazať naslepo – overiť použitie (aj v HTML reťazcoch a dynamických volaniach).
