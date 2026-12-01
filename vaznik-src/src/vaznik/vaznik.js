@@ -426,9 +426,14 @@ function view3d(box) {
   const closeMod = () => { SPS.mod = null; SPS.sel = null; SPS.wsel = []; renderer.clippingPlanes = []; xray(spView() !== 'plne'); if (modBar) { modBar.remove(); modBar = null; }
     if (modSave) { cam.position.copy(modSave.p); ctl.target.copy(modSave.t); cam.up.copy(modSave.u); cam.near = modSave.n; cam.far = modSave.f; cam.updateProjectionMatrix(); ctl.update(); modSave = null; }
     spL.rebuild(); palDraw(); need = true; };
-  const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d, dir) => focusAt(P, d, dir), clip: (P, r) => { if (SPS.mod) return; if (!P) { renderer.clippingPlanes = []; need = true; return; } const Pv = V3v(P.map(v => v / 1000)), pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+  const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d, dir) => focusAt(P, d, dir), tint: on => tint(on), clip: (P, r) => { if (SPS.mod) return; if (!P) { renderer.clippingPlanes = []; need = true; return; } const Pv = V3v(P.map(v => v / 1000)), pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
       renderer.clippingPlanes = [pl(X, r), pl(X.clone().negate(), r), pl(Y, r), pl(Y.clone().negate(), r), pl(Z, r * 0.7), pl(Z.clone().negate(), r * 1.2)]; need = true; },      /* detail jedného spoja: výrez ±r okolo miesta (1. 12.) */ compile: () => { try { renderer.compile(scene, cam); } catch (e) { /* nič */ } }});
   SPS.mod = null; SPS.wsel = [];
+  // KONTROLA TYPU (1. 12., používateľ vybral variant 5): drevo tmavosivé, murivo a styčníkové plechy ešte tmavšie – modré kovanie vynikne
+  const TINT = new Map(); const tint = on => { G.traverse(o => { if (!o.isMesh || o.userData.spid || !o.material || !o.material.color) return; const m = o.material;      /* všetko okrem kovania (aj zavetrenie, komín) */
+      if (on) { if (!TINT.has(o)) TINT.set(o, {c: m.color.getHex(), map: m.map, vc: m.vertexColors, ic: o.instanceColor}); m.color.set(o.userData.plt || o.userData.wall ? 0x333331 : 0x4A4A47); m.map = null; m.vertexColors = false; if (o.instanceColor) o.instanceColor = null; }
+      else if (TINT.has(o)) { const t = TINT.get(o); m.color.setHex(t.c); m.map = t.map; m.vertexColors = t.vc; if (t.ic) o.instanceColor = t.ic; TINT.delete(o); }
+      m.needsUpdate = true; }); need = true; };
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
   const xray = (on, op) => { SPS.xrayOn = on ? (op != null ? op : 0.12) : 0; xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? (op != null ? op : 0.12) : 1;      /* priesvitné: drevo slabšie, aby spoje vynikli (1. 12.) */ m.depthWrite = !on; m.needsUpdate = true; });
     Object.values(BRG).forEach(g => g.children.forEach(o => { if (!o.material) return; const m = o.material; m.transparent = on; m.opacity = on ? Math.max(0.05, (op != null ? op : 0.3)) : 1; m.depthWrite = !on; m.needsUpdate = true; }));
@@ -499,7 +504,7 @@ function view3d(box) {
     x.onclick = () => pick(null);
     window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ISO && box.isConnected && !SPS.mod) pick(null); });
     api3.vwPick = pick; }
-  api3.R = R; api3.pretty = on => pretty(on); api3.bg = hex => { if (!PR) return; landSet(hex === 'land'); if (hex !== 'land') scene.background = new THREE.Color(hex); need = true; }; api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
+  api3.R = R; api3.THREE = THREE;      /* testy a ukážky (bez vplyvu na aplikáciu) */ api3.pretty = on => pretty(on); api3.bg = hex => { if (!PR) return; landSet(hex === 'land'); if (hex !== 'land') scene.background = new THREE.Color(hex); need = true; }; api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
 }
 
 // ------------------------------------------------------------------ REZ ako stavebný výkres krovu (2D, vektorovo): prerezané prvky šrafované (drevo krížom, murivo šikmo),
