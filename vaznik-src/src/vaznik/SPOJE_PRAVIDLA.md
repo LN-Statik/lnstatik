@@ -118,6 +118,10 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Výkon: lúče a kolízie len s prvkami / skrutkami v okolí miesta (nearEls), hľadanie uholníka hrubo→jemne, polohy THT sa pamätajú medzi načítaniami (localStorage, kľúč = zákazka + SPP + strecha + verzia algoritmu 'alg4' – pri zmene vvScrew zvýšiť). Prvé načítanie ~7 s, ďalšie okamžite. (1. 12.)
 
 ## Otvorené (čaká na upresnenie)
+- 1. 12. (snímky používateľa, 01:57) – ďalší postup po jednom, každé s overením snímkou TOHO ISTÉHO miesta:
+  1. THT: hroty vytŕčajú bokom z hostiteľa pri nároží (vidno v Plnom pohľade) – kontrola meria len po osi skrutky; doplniť bočný odstup (4 rovnobežné lúče vo vzdialenosti d/2 + 1 mm, všetky musia ostať v dreve).
+  2. THT: skrutky dvoch námetkov sa krížia / hroty sa takmer stretávajú v hostiteľovi – rozostup 5d stráži len skrutky toho istého spoja a partnera; rozšíriť na všetky skrutky v hostiteľovi v okolí.
+  3. Uholníky pri šikmom väzníku: jeden uholník zrejme čiastočne pod väzníkom / zvislé rameno nie na líci – overiť polohu zvislého ramena voči skutočnému lícu väzníka (lúčom), nielen dosadnutie vodorovného.
 - PN2 → N11 (vv:20, vv:32): po zrýchlení hľadania záber 4–30 mm v spodnom pase – hrubšia mriežka stratila dobré polohy; vyriešiť cieleným jemným hľadaním len pre zlé miesta. (1. 12.)
 - Uholníky na rohoch pomúrnice (ul:0:22, 11:12, 29:12): po oprave tvaru pomúrnice 1 bod z 9 vo vzduchu + prekrytie so susedným miestom toho istého väzníka (dve miesta ul jedného väzníka pri rohu – v praxi má byť jedno uloženie). (1. 12.)
 - Klince uholníkov z oboch strán bližšie než 15 mm pozdĺž pásu: 9 miest na 25WW22 (N1 na pomúrnici, PN pri nároží) – aj po zvýšení penalizácie; preveriť úplným prehľadaním. (1. 12.)
