@@ -258,7 +258,7 @@ export function spLayer3d(ctx) {
   { const rcK = new THREE.Raycaster(), insideW = P => { rcK.set(new THREE.Vector3(P[0] / 1000, P[1] / 1000, P[2] / 1000), new THREE.Vector3(0.5774, 0.5773, 0.5775)); rcK.far = 5; const cnt = {}; rcK.intersectObjects(pickEl, false).forEach(h => { const k2 = JSON.stringify(h.object.userData.el); cnt[k2] = (cnt[k2] || 0) + 1; }); return Object.values(cnt).some(v => v % 2 === 1); };
     C.filter(c => c.kd === 'kv').forEach(c => { const Fk = elFrame(R, {t: 'm', k: c.k, mi: 0}); if (!Fk) return; const Yk = norm(cross([0, 0, 1], c.X));
       const free = sK => { const kOut = mul(Fk.N, Math.sign(dot(Fk.N, Yk)) * sK || 1), lk = Fk.loc(c.at); lk[2] = dot(kOut, Fk.N) > 0 ? Fk.B[2][1] : Fk.B[2][0]; const E0 = Fk.w(lk); E0[2] = c.at[2]; return [40, 90, 140].every(h => !insideW(add(add(E0, mul(kOut, 8)), [0, 0, h]))); };
-      const want = c.lr === 'L' ? 1 : -1; if (!free(want) && free(-want)) { c.lrBlocked = c.lr; c.lr = c.lr === 'L' ? 'P' : 'L'; } }); }
+      const want = c.lr === 'L' ? 1 : -1; c.lrFree = [free(want), free(-want)]; if (!c.lrFree[0] && c.lrFree[1]) { c.lrBlocked = c.lr; c.lr = c.lr === 'L' ? 'P' : 'L'; } }); }
   (R.pmr.layout.braces || []).forEach((q, i) => { const F = elFrame(R, {t: 'b', i}); if (F && F.B[0][1] - F.B[0][0] >= 100) boxMesh(F, {t: 'b', i}); });
   pickEl.forEach(m => m.updateMatrixWorld(true));
   const L = () => lib();
@@ -863,7 +863,7 @@ export function spLayer3d(ctx) {
   function kvShapes(ty, c, Lb, hi) { const out = [], Z = [0, 0, 1];
     // skutočné líca zo skutočnej geometrie prvkov (nie z w2 – krokva aj pás môžu byť hrubšie / viacvrstvové): F.N = normála roviny prvku, B[2] = hranice hrúbky
     const Fk = elFrame(R, {t: 'm', k: c.k, mi: 0}), mi = memberAt(c.hostK, add(c.at, [0, 0, -15])), Ft = mi != null ? elFrame(R, {t: 'm', k: c.hostK, mi}) : null; if (!Fk || !Ft) return out;
-    (ty.it || []).forEach(it => { const pr = Lb.pr[it.pr]; if (!pr || pr.k !== 'spojka') return; const lr = pr.lr || c.lr || 'L', Yk = norm(cross(Z, c.X)), sK = lr === 'L' ? 1 : -1;
+    (ty.it || []).forEach(it => { const pr = Lb.pr[it.pr]; if (!pr || pr.k !== 'spojka') return; const lr = (c.lrBlocked && pr.lr === c.lrBlocked) ? c.lr : (pr.lr || c.lr || 'L'),      /* nikdy na stranu, kde je iný prvok */ Yk = norm(cross(Z, c.X)), sK = lr === 'L' ? 1 : -1;
       const kOut = mul(Fk.N, Math.sign(dot(Fk.N, Yk)) * sK || 1), lk = Fk.loc(c.at); lk[2] = dot(kOut, Fk.N) > 0 ? Fk.B[2][1] : Fk.B[2][0]; const E0 = add(Fk.w(lk), [0, 0, c.at[2] - Fk.w(lk)[2]]);
       const nT = norm(c.nT), fT = -(dot(c.X, nT) > 0 ? -1 : 1), tOut = mul(Ft.N, Math.sign(dot(Ft.N, nT)) * fT || 1), lt = Ft.loc(c.at); lt[2] = dot(tOut, Ft.N) > 0 ? Ft.B[2][1] : Ft.B[2][0]; const Pt = Ft.w(lt);
       const den = dot(c.X, tOut) || 1e-6, E = add(E0, mul(c.X, dot(sub(Pt, E0), tOut) / den));
@@ -877,7 +877,7 @@ export function spLayer3d(ctx) {
       [[kOut, 1], [kOut, -1], [mul(kOut, -1), 1], [mul(kOut, -1), -1]].forEach(([D, fs]) => { const W = cross(Z, D), fx = (Math.sign(dot(W, tOut)) || 1) * fs;
         const eU = [10, 24.5].map(u => zEdge(Fk, add(E, mul(W, fx * u)), false)), eL = [10, 24.5].map(u => zEdge(Ft, add(E, mul(D, -u)), true));
         const sh = placeShape(pieceShape(pr, {hi, fx, kl: KLN, np: npT, eU, eL}, Lb), E, D, Z);
-        const sc = orientScore(sh, NEARL); if (window.__kvlog) window.__kvlog.push({k: c.key, D: D.map(v => Math.round(v * 100) / 100), fs, sc, det: sh.map(o => (o.m || '?')[0] + (inside(ctr(o)) ? 'I' : 'o')).join('')}); if (!best || sc > best.sc) best = {sc, sh, D, fx, eU, eL}; });
+        const sc = orientScore(sh, NEARL); if (window.__kvlog) window.__kvlog.push({k: c.key, D: D.map(v => Math.round(v * 100) / 100), fs, sc, det: sh.map(o => (o.m || '?')[0] + (inside(ctr(o)) ? 'I' : 'o')).join('')}); if (!best || sc > best.sc) best = {sc, sh, D, fx, eU, eL}; }); c.kvSide = best ? best.D.map(v => Math.round(v * 100) / 100) : null;
       NEARL = nl0; for (let i = 0; i < (it.n || 1); i++) out.push(...(i ? placeShape(pieceShape(pr, {hi, fx: best.fx, kl: KLN, np: npT, eU: best.eU, eL: best.eL}, Lb), E, best.D, Z) : best.sh)); });
     return out; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'kv') return kvShapes(ty, c, Lb, hi); if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
@@ -928,6 +928,9 @@ export function spLayer3d(ctx) {
         if (!best || sc < best.sc) best = {sc, x, air, inw}; } out.push({qi, strana: fi ? 'druhá' : 'pôvodná', ...best, w: pr.w, a: pr.a, b: pr.b}); }); });
     const ang = (() => { const p = platesOf(R).find(pp => pp.i === +key.split(':')[2]); if (!p) return null; const u = norm([p.B[0] - p.A[0], p.B[1] - p.A[1], 0]); return Math.round(Math.acos(Math.min(1, Math.abs(dot(u, [c.X[0], c.X[1], 0])))) * 57.3); })();
     return {ang, pomW: (() => { const p = platesOf(R).find(pp => pp.i === +key.split(':')[2]); return p ? 2 * p.hw : null; })(), out}; }
+  // KROKVOVÁ SPOJKA na zablokovanej strane (uložený spoj spred kontroly strany – 1. 12.: „je to medzi prvkami, nevidno to“): ľavá ↔ pravá podľa voľnej strany
+  try { const Lb = L(), lrT = t => { const ty = Lb.ty[t]; const it = ty && (ty.it || []).find(i => (Lb.pr[i.pr] || {}).k === 'spojka'); return it ? Lb.pr[it.pr].lr || null : null; }, twin = t => Object.keys(Lb.ty).find(t2 => t2 !== t && lrT(t2) && lrT(t2) !== lrT(t) && (Lb.ty[t2].it || []).length === (Lb.ty[t].it || []).length);
+    SPS.SP.list.forEach(sp => { const c = byKey[sp.key]; if (!c || c.kd !== 'kv' || !sp.t || !c.lrBlocked || lrT(sp.t) !== c.lrBlocked) return; const t2 = twin(sp.t); if (t2) sp.t = t2; }); } catch (e) { /* bez zmeny */ }
   // UPRATANIE: automatické spoje na miestach, ktorých druh už nemá ten typ v pravidle (napr. B03 na PN2 → N11 – „tento spoj sme ešte nerobili“, 1. 12.); ručné ostanú
   try { const R0 = getRules(), before = SPS.SP.list.length; SPS.SP.list = SPS.SP.list.filter(sp => { if (!sp.auto || !sp.t) return true; const c = byKey[sp.key]; if (!c || c.kd !== 'vv') return true; return ruleOf(R0, KIND(c)).t.includes(sp.t); });
     if (SPS.SP.list.length < before) SPS.dedup = (SPS.dedup || 0) + before - SPS.SP.list.length; } catch (e) { /* bez upratania */ }

@@ -54,14 +54,17 @@ export function contacts(R) {
       if (ds != null) { const t = Math.max(80, Math.min(l - 80, o.s + ds)), M = [p.A[0] + e[0] * t, p.A[1] + e[1] * t], r = [M[0] - o.c.at[0], M[1] - o.c.at[1]]; o.c.midXY = [Math.round(r[0] * o.c.X[0] + r[1] * o.c.X[1]), Math.round(r[0] * o.c.Y[0] + r[1] * o.c.Y[1])]; } }); });
   // vv: koniec väzníka na inom väzníku (námetok na nosnom, nárožák…)
   stand.forEach(({S, k, F}) => { const c = S.c || 1;
-    [0, 1].forEach(j => { const x = j ? F.box[2] : F.box[0], E = [S.P0[0] + S.u[0] * x * c, S.P0[1] + S.u[1] * x * c];
-      stand.forEach(o => { if (o.k === k || Math.abs(dot2(o.S.u, S.u)) > 0.97) return;
+    [0, 1].forEach(j => { const DB = F.members.filter(m => /Doln/.test(m.kind || '')).flatMap(m => m.poly.map(q => q[0])), xb = DB.length ? (j ? Math.max(...DB) : Math.min(...DB)) : null;
+      /* koniec námetku = koniec obrysu; keď horný pás prečnieva cez nosník (námetok sa oň opiera – 1. 12.: námetky na prvom valbovom nosníku chýbali), skúsi sa aj koniec spodného pásu */
+      const ends = [j ? F.box[2] : F.box[0]]; if (xb != null && Math.abs(xb - ends[0]) > 30) ends.push(xb);
+      ends.forEach(x => { const E = [S.P0[0] + S.u[0] * x * c, S.P0[1] + S.u[1] * x * c];
+      stand.forEach(o => { if (o.k === k || Math.abs(dot2(o.S.u, S.u)) > 0.97 || out.some(q => q.key === `vv:${k}:${j}:${o.k}`)) return;
         const oc = o.S.c || 1, pf = [o.F.box[0], o.F.box[2]].some(xx => Math.hypot(o.S.P0[0] + o.S.u[0] * xx * oc - E[0], o.S.P0[1] + o.S.u[1] * xx * oc - E[1]) < 150);      /* aj druhý prvok končí v tom istom bode = pravdepodobne partner, nie hostiteľ (1. 12.: 2 spoje na jednom konci = 4 THT v páse) */ const H = o.S, rel = sub(E, H.P0), lat = dot2(rel, H.n), al = dot2(rel, H.u) / (H.c || 1);
         if (Math.abs(lat) > H.w2 + 40 || al < o.F.box[0] - 20 || al > o.F.box[2] + 20) return;
         const v = vSpan(F.members, j ? x - 30 : x + 30); if (!v) return; const at = [E[0], E[1], S.z + v[0]], X = j ? [S.u[0], S.u[1], 0] : [-S.u[0], -S.u[1], 0];
         out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', ph: pf, lat: Math.abs(lat), k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true}));
         // horný pás námetku (pre detaily „horný pás“ / „spodný aj horný“): výška spodku horného pásu nad miestom (zT) a jeho výška (hT) – ten istý uzol, ako na pôvodnom výkrese
-        { const xx = j ? x - 30 : x + 30, hT = topH(F, xx), hBo = chordH(F, xx), c0 = out[out.length - 1]; if (v[1] - v[0] > hBo + hT + 20) { c0.zT = Math.round(v[1] - v[0] - hT); c0.hT = hT; } } }); }); });
+        { const xx = j ? x - 30 : x + 30, hT = topH(F, xx), hBo = chordH(F, xx), c0 = out[out.length - 1]; if (v[1] - v[0] > hBo + hT + 20) { c0.zT = Math.round(v[1] - v[0] - hT); c0.hT = hT; } } }); }); }); });
   // zv: zavetrenie cez rovinu väzníka
   (R.pmr.layout.braces || []).forEach((q, bi) => { const d = sub(q.b, q.a); const bk = braceKind(R, q);
     stand.forEach(({S, k, F}) => { if (F.brace) return; const den = d[0] * S.n[0] + d[1] * S.n[1]; if (Math.abs(den) < 1e-6) return; const t = ((S.P0[0] - q.a[0]) * S.n[0] + (S.P0[1] - q.a[1]) * S.n[1]) / den; if (t < -0.01 || t > 1.01) return;
