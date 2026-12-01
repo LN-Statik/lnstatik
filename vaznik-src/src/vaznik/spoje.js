@@ -57,12 +57,12 @@ export function contacts(R) {
     [0, 1].forEach(j => { const DB = F.members.filter(m => /Doln/.test(m.kind || '')).flatMap(m => m.poly.map(q => q[0])), xb = DB.length ? (j ? Math.max(...DB) : Math.min(...DB)) : null;
       /* koniec námetku = koniec obrysu; keď horný pás prečnieva cez nosník (námetok sa oň opiera – 1. 12.: námetky na prvom valbovom nosníku chýbali), skúsi sa aj koniec spodného pásu */
       const ends = [j ? F.box[2] : F.box[0]]; if (xb != null && Math.abs(xb - ends[0]) > 30) ends.push(xb);
-      ends.forEach(x => { const E = [S.P0[0] + S.u[0] * x * c, S.P0[1] + S.u[1] * x * c];
+      ends.forEach((x, ei) => { const E = [S.P0[0] + S.u[0] * x * c, S.P0[1] + S.u[1] * x * c];
       stand.forEach(o => { if (o.k === k || Math.abs(dot2(o.S.u, S.u)) > 0.97 || out.some(q => q.key === `vv:${k}:${j}:${o.k}`)) return;
         const oc = o.S.c || 1, pf = [o.F.box[0], o.F.box[2]].some(xx => Math.hypot(o.S.P0[0] + o.S.u[0] * xx * oc - E[0], o.S.P0[1] + o.S.u[1] * xx * oc - E[1]) < 150);      /* aj druhý prvok končí v tom istom bode = pravdepodobne partner, nie hostiteľ (1. 12.: 2 spoje na jednom konci = 4 THT v páse) */ const H = o.S, rel = sub(E, H.P0), lat = dot2(rel, H.n), al = dot2(rel, H.u) / (H.c || 1);
         if (Math.abs(lat) > H.w2 + 40 || al < o.F.box[0] - 20 || al > o.F.box[2] + 20) return;
         const v = vSpan(F.members, j ? x - 30 : x + 30); if (!v) return; const at = [E[0], E[1], S.z + v[0]], X = j ? [S.u[0], S.u[1], 0] : [-S.u[0], -S.u[1], 0];
-        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', ph: pf, lat: Math.abs(lat), k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true}));
+        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', ph: pf, lat: Math.abs(lat), k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true}, ei ? {bEnd: 1} : {}));
         // horný pás námetku (pre detaily „horný pás“ / „spodný aj horný“): výška spodku horného pásu nad miestom (zT) a jeho výška (hT) – ten istý uzol, ako na pôvodnom výkrese
         { const xx = j ? x - 30 : x + 30, hT = topH(F, xx), hBo = chordH(F, xx), c0 = out[out.length - 1]; if (v[1] - v[0] > hBo + hT + 20) { c0.zT = Math.round(v[1] - v[0] - hT); c0.hT = hT; } } }); }); }); });
   // zv: zavetrenie cez rovinu väzníka
@@ -71,7 +71,7 @@ export function contacts(R) {
       const P = [q.a[0] + d[0] * t, q.a[1] + d[1] * t, q.a[2] + d[2] * t], x = dot2(sub(P, S.P0), S.u) / (S.c || 1); if (x < F.box[0] - 30 || x > F.box[2] + 30) return;
       out.push(Object.assign(fr([S.u[0], S.u[1], 0], P), {key: `zv:${bi}:${k}`, kd: 'zv', k, tm: S.tm, bk, w2: S.w2, hB: Math.min(q.w, q.h), hw: Math.max(q.w, q.h) / 2, bd: norm(d)})); }); });
   // koniec prvku s viacerými „hostiteľmi“: ak má aj skutočného hostiteľa, partner (prvok končiaci v tom istom bode) sa zahodí; inak ostane (jediné uloženie)
-  { const byEnd = {}; out.forEach(c => { if (c.kd === 'vv') { const e = c.key.split(':').slice(0, 3).join(':'); (byEnd[e] = byEnd[e] || []).push(c); } });
+  { const byEnd = {}; out.forEach(c => { if (c.kd === 'vv') { const e = c.key.split(':').slice(0, 3).join(':') + (c.bEnd ? 'b' : ''); (byEnd[e] = byEnd[e] || []).push(c);      /* spodný pás pri nosníku a horný pás na inom prvku = dve rôzne uloženia (1. 12.: N5 – na jednej strane uholník bol, na druhej nie) */ } });
     const drop = new Set(); Object.values(byEnd).forEach(L => { if (L.length < 2) return; const pool = L.some(c => !c.ph) ? L.filter(c => !c.ph) : L, keep = pool.slice().sort((a, b) => (a.lat || 0) - (b.lat || 0))[0]; L.forEach(c => { if (c !== keep) drop.add(c); }); });      /* JEDEN koniec = JEDNO uloženie: skutočný hostiteľ, ktorého os je najbližšie ku koncu (1. 12.: na rohu pomúrnice 2 hostitelia → 4 THT) */
     if (drop.size) { const keep = out.filter(c => !drop.has(c)); out.length = 0; keep.forEach(c => out.push(c)); } }
   // kv: KROKVA NA VÄZNÍKU (1. 12.) – samostatná krokva (jeden prvok) leží na hornom páse väzníka v mieste krížení; krokvová spojka STRIEDAVO ľavá / pravá
