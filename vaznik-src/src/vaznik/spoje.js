@@ -19,16 +19,17 @@ export function platesOf(R) {
   const CHW = chimneysOf(R.pmr.layout.walls || []);      /* komín nie je pomúrnica */
   return (R.pmr.layout.walls || []).map((w, i) => { if (!w.poly || w.poly.length < 4 || CHW.has(i)) return null; const lay = w.pl != null || w.gap != null; if (!(lay ? (w.pl > 1 && !w.tp && (w.ph || 0) > 0) : w.sup)) return null;
     const P = w.poly, A = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], B = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2];
-    const half = (lay ? w.pl : (w.pw || 145)) / 2, end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return [[m[0] - d[0] * half, m[1] - d[1] * half], [m[0] + d[0] * half, m[1] + d[1] * half]]; };
+    const pe = POME.m[i] || {}; if (pe.del) return null; const w0 = lay ? w.pl : (w.pw || 145), w1 = +pe.w || w0, n2 = pe.n2 ? 2 : 1;      /* šírka a dvojitá pomúrnica (1. 12.: 120/145/170/195, „dvojmo vedľa seba“) – na stred steny */
+    const half = w1 * n2 / 2, end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return [[m[0] - d[0] * half, m[1] - d[1] * half], [m[0] + d[0] * half, m[1] + d[1] * half]]; };
     const E1 = end(P[0], P[1]), E2 = end(P[3] || P[2], P[2]);      // skutočný tvar pomúrnice (aj šikmé konce na rohoch) – rovnako ako v 3D (vaznik.js), nie obdĺžnik (1. 12.)
-    const pe = POME.m[i] || {}; if (pe.del) return null; const L0 = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = [(B[0] - A[0]) / L0, (B[1] - A[1]) / L0], sa = +pe.a || 0, sb = +pe.b || 0, mv = (p, k) => [p[0] + ux[0] * k, p[1] + ux[1] * k];
+    const L0 = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = [(B[0] - A[0]) / L0, (B[1] - A[1]) / L0], sa = +pe.a || 0, sb = +pe.b || 0, mv = (p, k) => [p[0] + ux[0] * k, p[1] + ux[1] * k];
     const Aa = mv(A, -sa), Bb = mv(B, sb), Lp = L0 + sa + sb, quad = [mv(E1[0], -sa), mv(E1[1], -sa), mv(E2[1], sb), mv(E2[0], sb)], nn = [-ux[1], ux[0]];
     /* REZ = dve samostatné pomúrnice (1. 12.): rez je [lo, hi] – koniec ľavého a začiatok pravého kusu; lo < hi = medzera bez pomúrnice */
     const cuts = (pe.cuts || []).map(c => Array.isArray(c) ? [Math.min(c[0], c[1]), Math.max(c[0], c[1])] : [c, c]).filter(c => c[1] > 0 && c[0] < Lp).sort((x, y) => x[0] - y[0]);
     const sg = q => Math.sign((q[0] - Aa[0]) * nn[0] + (q[1] - Aa[1]) * nn[1]) || 1, pt = (t, q) => [Aa[0] + ux[0] * t + nn[0] * sg(q) * half, Aa[1] + ux[1] * t + nn[1] * sg(q) * half];
     const pieces = []; for (let k = 0; k <= cuts.length; k++) { const s0 = k ? cuts[k - 1][1] : 0, s1 = k < cuts.length ? cuts[k][0] : Lp; if (s1 - s0 < 1) continue;
       pieces.push({k, s0, s1, quad: [k ? pt(s0, quad[0]) : quad[0], k ? pt(s0, quad[1]) : quad[1], k < cuts.length ? pt(s1, quad[2]) : quad[2], k < cuts.length ? pt(s1, quad[3]) : quad[3]]}); }
-    return {i, A: Aa, B: Bb, A0: A, B0: B, L0, ea: sa, eb: sb, cuts, pieces, hw: half, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0), ph: lay ? w.ph : 45, quad}; }).filter(Boolean);
+    return {i, A: Aa, B: Bb, A0: A, B0: B, L0, ea: sa, eb: sb, cuts, pieces, hw: half, w0, w1, n2, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0), ph: lay ? w.ph : 45, quad}; }).filter(Boolean);
 }
 // výška dolného pásu väzníka v mieste x (lokálne mm)
 const topH = (F, x) => { const D = F.members.filter(m => /Horn/.test(m.kind || '')), v = D.length ? vSpan(D, x) : null; return v ? Math.min(250, v[1] - v[0]) : 120; };

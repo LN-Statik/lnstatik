@@ -199,5 +199,6 @@ button.dg{color:#c62828}
 .vzk-ov-l.pom.warn{color:#FF6B5E;font-size:11px}
 .vzk-ov-l.pom.act{pointer-events:auto;cursor:pointer;color:#7FD1FF;border:1px solid rgba(127,209,255,.5);border-radius:4px;padding:1px 6px;background:rgba(16,18,21,.85);text-shadow:none}
 .vzk-ov-l.pom.act:hover{background:#1E3A52}
+.vzk-ov-l.pom.wch{pointer-events:auto;display:flex;gap:2px;padding:2px;border-radius:5px;background:rgba(16,18,21,.88);border:1px solid rgba(127,209,255,.25);text-shadow:none}.vzk-ov-l.pom.wch span{cursor:pointer;padding:1px 6px;border-radius:3px;color:#9FB3C2;font-size:11px}.vzk-ov-l.pom.wch span:hover{background:#1E3A52;color:#DDEBF5}.vzk-ov-l.pom.wch span.on{background:#2B5878;color:#fff}
 .vzk-ov-l.pom.ovl{color:#F4D9A8;font-size:12px;opacity:.9}
 .vzk-ov-l.pom.ovs{color:#C9D1D8;font-size:10px;opacity:.8}

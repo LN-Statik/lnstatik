@@ -14,7 +14,7 @@ import {detailCalc, setFax} from './ec5.js';
 import {useOf, noteUse} from './spkat.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
-import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf, POME, trussOver} from './spoje.js';
+import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf, POME, trussOver, ccClear} from './spoje.js';
 import {pomTool} from './pomedit.js';
 import {SPP} from './spravidla.js';
 import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel, uhNails, withEdges, isKPL4, KPL4_HOLES} from './spgeo.js';
@@ -406,8 +406,13 @@ export function spLayer3d(ctx) {
   const showTip = (ev, html) => { if (!html || !ev) { tip.style.display = 'none'; return; } const r = dom.parentNode.getBoundingClientRect(); tip.innerHTML = html; tip.style.display = ''; tip.style.left = (ev.clientX - r.left + 14) + 'px'; tip.style.top = (ev.clientY - r.top + 12) + 'px'; };
   const ray = ev => { const r = dom.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam); return rc; };
   // NÁSTROJ POMÚRNICA (1. 12.): predĺžiť / skrátiť / rozrezať priamo v 3D
-  const POMT = pomTool({R, G: ctx.G, cam, dom, ray, need, save: () => spSave(), changed: () => { ctx.changed && ctx.changed(); }, mode: on => { grp.visible = !on; if (ctx.pomMode) ctx.pomMode(on); if (!on && ctx.xray) ctx.xray(spView() !== 'plne'); },
-    rebuildPom: lenChg => { if (ctx.rebuildPom) ctx.rebuildPom(); if (lenChg !== false) try { PCC = null; UFA.clear(); UPL.length = 0; UWIDE.clear(); } catch (e) { /* cache */ } },
+  /* po úprave pomúrnice zahodiť len výsledky miest na zmenenej pomúrnici (celé zahodenie = 5 s pri vypnutí režimu, 1. 12.); miesta spojov sa prepočítajú pri vypnutí režimu */
+  let POMS = JSON.parse(JSON.stringify(POME.m || {})), POMDIRTY = false;
+  const pomInval = () => { const ks = new Set([...Object.keys(POMS), ...Object.keys(POME.m)]), ch = new Set(); ks.forEach(k => { if (JSON.stringify(POMS[k] || null) !== JSON.stringify(POME.m[k] || null)) ch.add(+k); }); POMS = JSON.parse(JSON.stringify(POME.m)); if (!ch.size) return;
+    const onP = key => /^ul:/.test(key) && ch.has(+key.split('|')[0].split(':')[2]); [...UFA.keys()].forEach(k => { if (onP(k)) UFA.delete(k); }); for (let j = UPL.length - 1; j >= 0; j--) if (onP(UPL[j].key)) UPL.splice(j, 1); [...UWIDE.keys()].forEach(k => { if (onP(k)) UWIDE.delete(k); }); PCC = null; POMDIRTY = true; };
+  const pomContacts = () => { if (!POMDIRTY) return; POMDIRTY = false; ccClear(R); const N = contacts(R); C.splice(0, C.length, ...N); Object.keys(byKey).forEach(k => delete byKey[k]); N.forEach(c => { byKey[c.key] = c; }); };
+  const POMT = pomTool({R, G: ctx.G, cam, dom, ray, need, save: () => spSave(), changed: () => { ctx.changed && ctx.changed(); }, mode: on => { if (!on) pomContacts(); grp.visible = !on; if (ctx.pomMode) ctx.pomMode(on); if (!on && ctx.xray) ctx.xray(spView() !== 'plne'); },
+    rebuildPom: lenChg => { if (ctx.rebuildPom) ctx.rebuildPom(); if (lenChg !== false) try { pomInval(); } catch (e) { /* cache */ } },
     trussAt: p => trussOver(R, p)});
   if (ctx.onPost) ctx.onPost(() => POMT.post());
   // úchopové body pozdĺž plochy: stred, uzly (styčníkové dosky), miesta stretu s inými prvkami (± ich líce), konce

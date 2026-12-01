@@ -27,4 +27,5 @@
 ## Plánované (od používateľa 1. 12.)
 - Úpravy krovu priamo v programe: predĺžiť / skrátiť / rozrezať pomúrnicu, pridať / odobrať prvky – „nech si to viem kompletne preupraviť“.
   - Rez pomúrnice = dve samostatné pomúrnice; konce sa ťahajú zvlášť, aby vznikol úsek bez pomúrnice (1. 12.). Esc režim nevypína, len odznačí.
+  - Pomúrnica: krok 5 mm od najbližšieho líca (Shift 1 mm), prichytenie k lícam iných pomúrnic (L, T; Alt = voľne), šírka 120/145/170/195 a dvojmo vedľa seba, bez rozdielu oproti Pamiru (1. 12.).
 - Stuženie (zavetrenie): Pamir ho kreslí zle a v 3D je tam, kde nemá byť – chce ho vedieť opraviť, nakresliť, vymazať, pridať.
