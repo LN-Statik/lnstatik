@@ -260,7 +260,7 @@ export function autoPc(ty, L, kd) {
     if (p.k === 'spojka') { const lvl = (htOf(ty) || 'd') === 'h' ? 't' : 'd';      // krokvová spojka: horný pás (E01) / spodný pás (E02), kusy zrkadlovo z oboch strán
       if (kd === 'vv') out.push({pr: q.pr, p: [0, 0, 0], rf: [0, sg > 0 ? 'w+' : 'w-', lvl === 't' ? 't' : 0], fz: 0.5, d: [0, -sg, 0], r: [0, 0, 1], kl, fx: sg > 0 ? -1 : 1, lv: lvl});
       else out.push({pr: q.pr, p: [0, 0, 0], rf: [sg > 0 ? 'h+' : 'h-', sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg, 0], r: [0, 0, 1], kl, fx: 1}); continue; }
-    if (kd === 'vv') out.push({pr: q.pr, p: [0, 0, 20], rf: [0, sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg, 0], r: [-1, 0, 0], kl});
+    if (kd === 'vv') out.push({pr: q.pr, p: [0, 0, 0], rf: [0, sg > 0 ? 'w+' : 'w-', 0], fz: 0.5, d: [0, -sg, 0], r: [-1, 0, 0], kl});      /* námetok – valbový nosník: v strede výšky spodného pásu (celý uholník na dreve, 1. 12.) */
     else out.push({pr: q.pr, p: [x, 0, 0], rf: [0, sg > 0 ? 'w+' : 'w-', 0], d: [0, -sg, 0], r: [0, 0, 1], kl}); } });
   // zavetrovací pás: zvislo po boku pásu od vrchu po pomúrnicu a ďalej vodorovne po vrchu pomúrnice (na výpise 1 kus = 2 úseky)
   it.filter(o => o.p.k === 'pas').forEach(({q, p}) => { for (let i = 0; i < q.n; i++) { const sg = i % 2 ? -1 : 1, x = Math.floor(i / 2) * 60, rfy = sg > 0 ? 'w+' : 'w-', L1 = 120, L2 = Math.max(40, (p.l || 300) - L1);

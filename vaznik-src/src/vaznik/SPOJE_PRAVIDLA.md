@@ -50,8 +50,9 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Spojka nesmie byť medzi dvoma prvkami: keď je pri danom boku krokvy iný prvok (napr. námetok tesne vedľa), dá sa na druhý bok (ľavá ↔ pravá), aj keď to poruší striedanie. (1. 12.)
 - Ľavá = ľavý bok krokvy pri pohľade v jej smere; spojka v rohu medzi bokom krokvy a bokom horného pásu; plech na strane väzníka k začiatku krokvy (zatiaľ jednotne – overiť s používateľom).
 
-## Valbová časť (od používateľa 1. 12., zatiaľ neurobené)
-- Námetok a prvý valbový nosník – spodný pás: vždy 1× uholník KPL 4 (stabilizácia proti preklopeniu).
+## Valbová časť (od používateľa 1. 12.)
+- Námetok kolmo na prvý valbový nosník (druh vv|k = N… → V…) – spodný pás: vždy 1× uholník KPL 4 (D05, 8 klincov), v kúte medzi bokom námetku a lícom nosníka, v strede výšky pásu; proti preklopeniu. HOTOVÉ.
+- Zatiaľ neurobené:
 - Symbol 4× THT Ø6×100 (oranžový kosoštvorec): aj nárožák na prvý valbový nosník.
 - Krokvová spojka aj pri námetku, kde už nie je krokva a námetok sa opiera o prvý valbový nosník – pri hornom páse.
 - Symbol 2× THT Ø6×100 (trojuholník): nárožné krokvy vo vrchole; krokvy k nárožnej krokve; aj spoj len valbového nosníka s nárožnou krokvou bez detailu pri spodnom páse.
