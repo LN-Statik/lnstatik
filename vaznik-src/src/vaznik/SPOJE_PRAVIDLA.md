@@ -37,7 +37,7 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - D02 = uholník z KAŽDEJ strany väzníka (jeden z jednej, druhý z druhej); na tú istú stranu len keď druhá strana naozaj nejde. D05 = z jednej strany.
 - Spoj je navrhnutý na 2 uholníky → vždy 2 ks. Štandard 1/1 (jeden z každej strany); keď sa z jednej strany nezmestí, oba idú na druhú stranu (nie menej kusov). (30. 11.)
 - Dva z tej istej strany: dvojica CENTROVANÁ na os pomúrnice (priesečník osí), nie prvý v strede a druhý odsunutý ku kraju. (30. 11.)
-- CENTRICKY: stred ramena na pomúrnici rovnako ďaleko od oboch hrán pomúrnice (± striedačka 10 mm) – meria sa skutočná plocha ramena kolmo na os pomúrnice, nie kotviaci bod kusu. (1. 12.)
+- CENTRICKY = DVOJICA SPOLU: oba uholníky pri priesečníku osi väzníka a osi pomúrnice, protiľahlé len ±10 mm od seba (striedačka klincov) – NIE každý zvlášť na stred pomúrnice (pri šikmom väzníku ich to rozhodilo ~150 mm od seba: „takto ďaleko určite nie“). Celé rameno musí ležať na pomúrnici. (1. 12.)
 - Keď sa uholník z druhej strany nezmestí a oba idú na jednu stranu → Kontrola hlási „treba ŠIRŠIU POMÚRNICU (aspoň X mm)“ – používateľ: „takéto nie, treba dať najavo, že treba širšiu pomúrnicu“. (1. 12.)
 - Väzník na rohu pomúrnice má dve miesta ul (jedno na každej pomúrnici, tá istá poloha) = JEDNO uloženie: rovnaký detail len raz (pri načítaní sa duplicita odstráni), inak 4 uholníky. (1. 12.)
 - Statika: rameno A do väzníka (zvislé), rameno B do pomúrnice (vodorovné); stred dvojice na priesečníku osí väzníka a pomúrnice.
@@ -68,6 +68,8 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Koniec námetku = jeden uzol pre oba pásy.
 - Na jednom mieste nikdy dva varianty toho istého detailu (B03 aj B05) – vznikli 4 skrutky v jednom páse. Automatika pri náhrade starý variant odstráni, pri načítaní ostane dlhší. (1. 12.)
 - ŠABLÓNA (1. 12., používateľ poslal vzor „takto by to malo byť, všetko čo nie je takto je zle“): každý námetok 2 skrutky v páse z vonkajšej strany, vodorovne, ~45° v pôdoryse, ~110 mm od konca; rohová dvojica na striedačku po výške (A, B, A, B) v rozsahu 25–75 % výšky pásu (trochu bližšie k sebe). Žiadne sklony ani iné polohy navyše.
+- ROVNAKÝ UZOL = ROVNAKÉ SKRUTKY: podpis uzla (typ námetku > typ hostiteľa, úroveň, kus, uhol k hostiteľovi po 5°, partner, rola A/B) → prvé riešenie sa použije pri všetkých rovnakých uzloch (aj nevyhovujúce – vyzerá všade rovnako a označí ho Kontrola). (1. 12.)
+- Oba pásy rovnakým princípom: výška skrutky v páse kolmo na os pásu v ráme prvku (dole bola svetová os z → skrutky sa zbiehali). (1. 12.)
 - Keď šablóna na mieste nespĺňa pravidlá (záber, vzduch, vytŕčanie), program NEVYMÝŠĽA inú polohu ani iný typ – miesto označí v Kontrole a rozhodne používateľ. Automatická výmena za dlhší typ (B05) je vypnutá: „pridal si aj tam, kde to ešte neriešime“. (1. 12.)
 - Skrutky toho istého spoja, rohovej dvojice aj VŠETKY skrutky v tom istom hostiteľovi od seba aspoň 5·d – nekrížia sa, hroty sa nestretávajú. (30. 11., rozšírené 1. 12.)
 - Hrot nesmie vyjsť ani BOKOM: hrot posunutý o polomer + 1 mm do 4 strán musí ležať vnútri hostiteľa (na nároží sa drevo zužuje). (1. 12.)
