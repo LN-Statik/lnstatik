@@ -109,6 +109,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA (len na dohľadanie)
+- 1. 12. Pomúrnica: „systém ako pri skrutkách“ = čiary z bodu k najbližšiemu lícu väzníka / koncu na vrchu prvku s číslom, NIE odsadené kótovacie čiary. Pri úprave modelu neprekresľovať celú scénu (tint pri každom reze = 5 s).
 - (1. 12.) Zobrazenie: pri vizuálnych veciach najprv ukážky skutočnými snímkami z 3D (nie náčrty), meniť len to, čo používateľ označil – inak sa prerábalo dookola.
 - (1. 12.) Číslo bez článku normy (15 mm pre kolíziu klincov) prešlo ako pravidlo a bolo menej prísne ako EC5 (28 mm). Každé číslo v SPP s článkom normy, inak OVERIŤ.
 - Orientáciu tvaru kusu (ktorá strana je plech, kam idú klince) neodhadovať z konvencií – overiť na dreve (bod vnútri / mimo prvku) a vybrať správnu možnosť; dva pokusy „podľa výpočtu“ boli zlé. (1. 12.)

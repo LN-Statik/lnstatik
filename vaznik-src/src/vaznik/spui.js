@@ -14,7 +14,7 @@ import {detailCalc, setFax} from './ec5.js';
 import {useOf, noteUse} from './spkat.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
-import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf, POME} from './spoje.js';
+import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf, POME, trussOver} from './spoje.js';
 import {pomTool} from './pomedit.js';
 import {SPP} from './spravidla.js';
 import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel, uhNails, withEdges, isKPL4, KPL4_HOLES} from './spgeo.js';
@@ -408,7 +408,7 @@ export function spLayer3d(ctx) {
   // NÁSTROJ POMÚRNICA (1. 12.): predĺžiť / skrátiť / rozrezať priamo v 3D
   const POMT = pomTool({R, G: ctx.G, cam, dom, ray, need, save: () => spSave(), changed: () => { ctx.changed && ctx.changed(); }, mode: on => { grp.visible = !on; if (ctx.pomMode) ctx.pomMode(on); if (!on && ctx.xray) ctx.xray(spView() !== 'plne'); },
     rebuildPom: lenChg => { if (ctx.rebuildPom) ctx.rebuildPom(); if (lenChg !== false) try { PCC = null; UFA.clear(); UPL.length = 0; UWIDE.clear(); } catch (e) { /* cache */ } },
-    trussAt: p => { const L = Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1, u = [(p.B[0] - p.A[0]) / L, (p.B[1] - p.A[1]) / L]; return C.filter(c => c.kd === 'ul' && +c.key.split(':')[2] === p.i).map(c => (c.at[0] - p.A[0]) * u[0] + (c.at[1] - p.A[1]) * u[1]); }});
+    trussAt: p => trussOver(R, p)});
   if (ctx.onPost) ctx.onPost(() => POMT.post());
   // úchopové body pozdĺž plochy: stred, uzly (styčníkové dosky), miesta stretu s inými prvkami (± ich líce), konce
   function snapsAlong(el, F, k1) { const out = [], ax = AX[k1], B1 = F.B[ax]; out.push([(B1[0] + B1[1]) / 2, 'stred'], [B1[0], 'začiatok'], [B1[1], 'koniec']);

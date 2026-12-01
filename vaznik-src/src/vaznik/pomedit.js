@@ -11,7 +11,7 @@ import {POME, platesOf} from './spoje.js';
 const fm = v => Math.round(v).toLocaleString('sk-SK');
 
 export function pomTool(A) {
-  // A: {R, G, cam, dom, ray(ev), need(), trussAt(i) → [mm od začiatku osi], save(), changed(), rebuildPom()}
+  // A: {R, G, cam, dom, ray(ev), need(), trussAt(p) → [{s, h, tm}] väzníky po osi, save(), changed(), rebuildPom()}
   const host = A.dom.parentNode, ov = document.createElement('div'); ov.className = 'vzk-3dov'; host.appendChild(ov);
   const grp = new THREE.Group(); grp.renderOrder = 30; A.G.add(grp);
   let items = [], ovItems = [], hov = null, drag = null, on = false, LAST = null; const UNDO = []; const ogrp = new THREE.Group(); ogrp.renderOrder = 29; A.G.add(ogrp);
@@ -41,10 +41,17 @@ export function pomTool(A) {
     const g = geo(p), s0 = sOnAxis(rc, p, g), s = s0 != null ? s0 : (P.x - p.A[0]) * g.u[0] + (P.y - p.A[1]) * g.u[1]; return {rc, p, g, s}; }      /* poloha z lúča k osi – nitkový kríž neposkakuje medzi vrchom a bokom (1. 12.) */
 
   // ---------------------------------------------------------------- zobrazenie
-  function dimLine(g, s0, s1, off, txt, col, edit) { const o = off, a = g.at(s0), b = g.at(s1), z = g.z + 1, n = g.n;
-    const A0 = [a[0] + n[0] * o, a[1] + n[1] * o, z], B0 = [b[0] + n[0] * o, b[1] + n[1] * o, z], t = 12 * Math.sign(o || 1);
-    seg([A0, B0, [a[0] + n[0] * (o - t), a[1] + n[1] * (o - t), z], [a[0] + n[0] * (o + t), a[1] + n[1] * (o + t), z], [b[0] + n[0] * (o - t), b[1] + n[1] * (o - t), z], [b[0] + n[0] * (o + t), b[1] + n[1] * (o + t), z]], col);
-    return label([(A0[0] + B0[0]) / 2 + n[0] * 30 * Math.sign(o || 1), (A0[1] + B0[1]) / 2 + n[1] * 30 * Math.sign(o || 1), z], txt, '', edit); }
+  /* VZDIALENOSTI AKO PRI SKRUTKÁCH (1. 12.: „nechcem kótovacie čiary… chýba mi, ako ďaleko som od väzníka“): z bodu po osi na vrchu pomúrnice
+     čiara k najbližšiemu lícu väzníka (alebo koncu kusu) na každú stranu, zúbok na líci, číslo v strede; v väzníku = červená */
+  function nearDims(p, g, t, skipEnd) { const z = g.z + 2, F = [], TR = A.trussAt(p);
+    TR.forEach(o => { F.push({s: o.s - o.h, nm: 'väzník ' + o.tm}, {s: o.s + o.h, nm: 'väzník ' + o.tm}); });
+    p.pieces.forEach(r => [r.s0, r.s1].forEach(x => { if (skipEnd == null || Math.abs(x - skipEnd) > 0.5) F.push({s: x, nm: 'koniec pomúrnice'}); }));
+    const inT = TR.find(o => t > o.s - o.h + 0.5 && t < o.s + o.h - 0.5), col = inT ? '#FF6B5E' : '#7FD1FF', c = g.at(t);
+    const lo = F.filter(f => f.s < t - 0.4).sort((a, b) => b.s - a.s)[0], hi = F.filter(f => f.s > t + 0.4).sort((a, b) => a.s - b.s)[0];
+    [lo, hi].forEach(f => { if (!f || Math.abs(f.s - t) > 4000) return; const q = g.at(f.s), tk = 14;
+      seg([[c[0], c[1], z], [q[0], q[1], z], [q[0] + g.n[0] * tk, q[1] + g.n[1] * tk, z], [q[0] - g.n[0] * tk, q[1] - g.n[1] * tk, z]], col);
+      const el = label([(c[0] + q[0]) / 2 + g.n[0] * 35, (c[1] + q[1]) / 2 + g.n[1] * 35, z], fm(Math.abs(f.s - t)), 'dim' + (inT ? ' warn' : '')); el.title = 'k: ' + f.nm; });
+    return !!inT; }
   /* prehľad všetkých pomúrnic: postaví sa raz (zapnutie / zmena), pri pohybe myši sa nemení – čísla neposkakujú (1. 12.) */
   function overviewBuild() { ovItems.forEach(o => o.el.remove()); ovItems = []; ogrp.children.slice().forEach(o => { ogrp.remove(o); o.geometry.dispose(); o.material.dispose(); }); if (!on) return;
     const n0 = items.length, g0 = grp.children.length; overview(); ovItems = items.splice(n0); grp.children.slice(g0).forEach(o => { grp.remove(o); ogrp.add(o); });  post(); }
@@ -69,23 +76,20 @@ export function pomTool(A) {
   function show() { clear(); const S = on ? selP() : null, hiP = S ? S.p.i : null; ovItems.forEach(o => { o.el.style.visibility = o.pi === hiP && o.pk === sel.k ? 'hidden' : ''; });      /* skryť len číslo vybraného kusu */ if (!on) { A.need(); return; }
     if (hov && hov.p && !(S && hov.p.i === S.p.i && hov.s >= S.s0 - 160 && hov.s <= S.s1 + 160)) { const r = hov.p.pieces[pieceAt(hov.p, hov.s)]; if (r) { boxSeg(hov.p, hov.g, r.s0, r.s1, '#4A7A99'); label([...hov.g.at((r.s0 + r.s1) / 2), hov.p.top + 60], `${fm(r.s1 - r.s0)} · klik = vybrať`, 'hint'); } }      /* každý kus samostatne – aj pri ukázaní (1. 12.) */
     if (!S) { A.dom.style.cursor = hov && hov.p ? 'pointer' : 'crosshair'; post(); A.need(); return; }
-    const {p, g, q, s0, s1} = S, e = pe(p.i), o1 = -(p.hw + 90), o2 = -(p.hw + 190), dPm = Math.round((e.a || 0) + (e.b || 0));
+    const {p, g, q, s0, s1} = S, e = pe(p.i);
     boxSeg(p, g, s0, s1, '#7FD1FF', 1);      /* vyznačený len vybraný kus – ostatné kusy sú samostatné pomúrnice */
-    dimLine(g, s0, s1, o1, `<b>${fm(s1 - s0)}</b>`, '#7FD1FF', v => { push(); const d = Math.round(v - (s1 - s0)); if (S.last) e.b = Math.round((e.b || 0) + d); else { const C = p.cuts.map(c => c.slice()), c = C[q.k]; c[0] = Math.min(c[1], c[0] + d); setCuts(e, C); } commit(); });      /* dĺžka kusu – prepísať (mení pravý koniec) */
-    if (p.pieces.length === 1 && dPm) dimLine(g, 0, g.L, o2, `${fm(g.L)} mm${dPm ? ` <i class="pd">${dPm > 0 ? '+' : ''}${fm(dPm)}</i>` : ''}`, '#5A8FB0');
+    { const m = g.at((s0 + s1) / 2); label([m[0], m[1], g.z + 40], `<b>${fm(s1 - s0)}</b>`, 'ovl', v => { push(); const d = Math.round(v - (s1 - s0)); if (S.last) e.b = Math.round((e.b || 0) + d); else { const C = p.cuts.map(c => c.slice()), c = C[q.k]; c[0] = Math.min(c[1], c[0] + d); setCuts(e, C); } commit(); }); }      /* dĺžka kusu bez kótovacej čiary – klik = prepísať (mení pravý koniec) */
     if (e.a || e.b || (e.cuts || []).length) { const c0 = g.at(0), el = label([c0[0] - g.n[0] * (p.hw + 280), c0[1] - g.n[1] * (p.hw + 280), g.z + 1], '↺ Pamir', 'act'); el.onpointerdown = ev => ev.stopPropagation(); el.onclick = ev => { ev.stopPropagation(); push(); delete POME.m[p.i]; sel = null; commit(); show(); }; }
     const onSel = hov && hov.p && hov.p.i === p.i && hov.s >= s0 - 160 && hov.s <= s1 + 160, gr = onSel ? gripAt(S, hov.s) : null, dg = drag ? drag.side : gr;
     jaw(p, g, s0, 1, dg === 0 ? '#FFFFFF' : '#7FD1FF'); jaw(p, g, s1, -1, dg === 1 ? '#FFFFFF' : '#7FD1FF');
-    if (drag) { A.dom.style.cursor = 'ew-resize'; const t = drag.side ? s1 : s0, c = g.at(t); label([c[0], c[1], g.z + 150], `${fm(s1 - s0)} mm`, 'hint'); post(); A.need(); return; }
-    if (gr != null) { const t = gr ? s1 : s0, c = g.at(t), inner = gr ? !S.last : !S.first; label([c[0], c[1], g.z + 150], (gr ? 'koniec' : 'začiatok') + ' – ťahaj' + (inner ? ' · Delete = spojiť' : ''), 'hint'); A.dom.style.cursor = 'ew-resize'; post(); A.need(); return; }
+    if (drag) { A.dom.style.cursor = 'ew-resize'; const t = drag.side ? s1 : s0; nearDims(p, g, t, t); post(); A.need(); return; }      /* ťahanie konca: vzdialenosť k lícu väzníka */
+    if (gr != null) { const t = gr ? s1 : s0, c = g.at(t), inner = gr ? !S.last : !S.first; nearDims(p, g, t, t); label([c[0] - g.n[0] * (p.hw + 60), c[1] - g.n[1] * (p.hw + 60), g.z + 2], (gr ? 'koniec' : 'začiatok') + ' – ťahaj' + (inner ? ' · Delete = spojiť' : ''), 'hint'); A.dom.style.cursor = 'ew-resize'; post(); A.need(); return; }
     if (!onSel) { A.dom.style.cursor = hov && hov.p ? 'pointer' : 'default'; post(); A.need(); return; }
     A.dom.style.cursor = 'none';
-    let sc = snap(hov.s, hov.ev); if (LAST && LAST.i === p.i && Math.abs(LAST.s - hov.s) < 7) sc = LAST.sc; else LAST = {i: p.i, s: hov.s, sc}; const c = g.at(sc), z = g.z + 1, R0 = 110;
-    const T = A.trussAt(p).map(t => ({s: t})).concat(p.pieces.flatMap(r => [{s: r.s0}, {s: r.s1}])).filter(o => Math.abs(o.s - sc) > 1), bad = A.trussAt(p).some(t => Math.abs(t - sc) < 60), col = bad ? '#FF6B5E' : '#E8EEF2';
-    seg([[c[0] - g.u[0] * R0, c[1] - g.u[1] * R0, z], [c[0] + g.u[0] * R0, c[1] + g.u[1] * R0, z], [c[0] - g.n[0] * (p.hw + 30), c[1] - g.n[1] * (p.hw + 30), z], [c[0] + g.n[0] * (p.hw + 30), c[1] + g.n[1] * (p.hw + 30), z]], bad ? '#FF6B5E' : '#7FD1FF');
-    const lo = T.filter(o => o.s < sc).sort((a, b) => b.s - a.s)[0], hi = T.filter(o => o.s > sc).sort((a, b) => a.s - b.s)[0];
-    if (lo) dimLine(g, lo.s, sc, p.hw + 70, fm(sc - lo.s), col); if (hi) dimLine(g, sc, hi.s, p.hw + 70, fm(hi.s - sc), col);
-    label([c[0] + g.n[0] * (p.hw + 40), c[1] + g.n[1] * (p.hw + 40), z + 120], `${bad ? 'pod väzníkom! ' : ''}klik = rez ${fm(sc)}`, bad ? 'warn' : 'hint');
+    let sc = snap(hov.s, hov.ev); if (LAST && LAST.i === p.i && Math.abs(LAST.s - hov.s) < 7) sc = LAST.sc; else LAST = {i: p.i, s: hov.s, sc}; const c = g.at(sc), z = g.z + 1;
+    const bad = nearDims(p, g, sc, null);
+    seg([[c[0] - g.n[0] * (p.hw + 30), c[1] - g.n[1] * (p.hw + 30), z], [c[0] + g.n[0] * (p.hw + 30), c[1] + g.n[1] * (p.hw + 30), z]], bad ? '#FF6B5E' : '#E8EEF2');
+    label([c[0] - g.n[0] * (p.hw + 60), c[1] - g.n[1] * (p.hw + 60), z], `${bad ? 'pod väzníkom! ' : ''}klik = rez`, bad ? 'warn' : 'hint');
     post(); A.need(); }
 
   // ---------------------------------------------------------------- udalosti (vracajú true = spracované)

@@ -40,6 +40,16 @@ const CC = new WeakMap();
 const GC = new WeakMap();
 function geoOf(S, F) { if (!S.mx) return F; let g = GC.get(S); if (g) return g; const P = S.members.flatMap(m => m.poly || []);
   g = {members: S.members, box: P.length ? [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))] : F.box, brace: F.brace}; GC.set(S, g); return g; }
+// VÄZNÍKY NAD POMÚRNICOU (1. 12., nástroj pomúrnice – „ako ďaleko som od väzníka“): poloha osi s po osi pomúrnice od pôvodného začiatku (A0) a polovica šírky po osi;
+// aj nad medzerou a za koncom (pre predlžovanie), cache na zákazku
+const TOC = new WeakMap();
+export function trussOver(R, p) { let M = TOC.get(R); if (!M) { M = new Map(); TOC.set(R, M); } if (M.has(p.i)) return M.get(p.i).map(o => ({s: o.s + p.ea, h: o.h, tm: o.tm}));
+  const d = sub(p.B0, p.A0), L = Math.hypot(d[0], d[1]) || 1, e = [d[0] / L, d[1] / L], out = [];
+  R.sol.forEach(S => { const F = R.byMark[S.tm]; if (!F || F.brace || S.lie || Math.abs(S.s || 0) > 1e-6 || Math.hypot(S.u[0], S.u[1]) < 0.5 || (F.members || []).length < 2) return; const c = S.c || 1, den = S.u[0] * e[1] - S.u[1] * e[0]; if (Math.abs(den) < 0.05) return;
+    const w = sub(p.A0, S.P0), t = (w[0] * e[1] - w[1] * e[0]) / den, s = (w[0] * S.u[1] - w[1] * S.u[0]) / den; if (s < -4000 || s > L + 4000) return;
+    const x = t / c; if (x < F.box[0] - 40 || x > F.box[2] + 40) return; const v = vSpan(F.members, Math.min(F.box[2] - 1, Math.max(F.box[0] + 1, x))); if (!v || Math.abs(S.z + v[0] - p.top) > 120) return;
+    out.push({s, h: (S.w2 || 30) / Math.abs(den), tm: S.tm}); });
+  M.set(p.i, out.sort((a, b) => a.s - b.s)); return trussOver(R, p); }
 export function contacts(R) {
   if (CC.has(R)) return CC.get(R);
   const out = [], PL = platesOf(R), stand = R.sol.map((S, k) => ({S, k, F: R.byMark[S.tm] && geoOf(S, R.byMark[S.tm])})).filter(o => o.F && !o.S.lie && Math.abs(o.S.s || 0) < 1e-6 && Math.hypot(o.S.u[0], o.S.u[1]) > 0.5);
