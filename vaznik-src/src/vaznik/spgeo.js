@@ -125,8 +125,10 @@ export function pieceShape(pr, o = {}, L = null) {
       spodné rameno je to isté otočené (súmerné podľa styku) – ohyb spoločný v pásme y −27..27. Otvory Ø5: rad pri voľnej hrane u 25 (7,5 + 20·i od konca), pri ohybe u 10 (17,5 + 20·i). */
     const w = pr.w || 34.5, t = pr.t || 2, A = pr.a || 170, H = A / 2, fl = 100, cfu = 19, cfv = 15, ci = 12, fx = o.fx || 1, kl = o.kl != null ? o.kl : 8, np = o.np || L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
     const HO = []; for (let i = 0; i < 5; i++) HO.push([25, H - 7.5 - 20 * i]); for (let i = 0; i < 5; i++) HO.push([10, H - 17.5 - 20 * i]);      /* (u, y) horného ramena */
-    const leg = () => { const sh = new THREE.Shape(); sh.moveTo(0, H - cfv); sh.lineTo(cfu, H); sh.lineTo(w, H); sh.lineTo(w, H - fl); sh.lineTo(0, H - fl - ci); sh.lineTo(0, H - cfv);
-      if (o.hi) HO.forEach(([u, y]) => { const hp = new THREE.Path(); hp.absarc(u, y, 2.5, 0, Math.PI * 2, true); sh.holes.push(hp); }); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: 8}); };
+    const ri = 1.5, ro = ri + t, yb = H - fl - ci, hi = !!o.hi, c = 1.5;      /* ohyb R 1,5 (vnútorný) – rameno začína za oblúkom (u = ro); rohy plechu zrazené 1,5 mm ako pri výseku */
+    const leg0 = () => { const sh = new THREE.Shape(); sh.moveTo(ro, H - cfv); sh.lineTo(cfu - c * 0.6, H - c * 0.8); sh.lineTo(cfu + c, H); sh.lineTo(w - c, H); sh.lineTo(w, H - c); sh.lineTo(w, H - fl + c); sh.lineTo(w - c, H - fl); sh.lineTo(ro, yb); sh.lineTo(ro, H - cfv);
+      if (hi) HO.forEach(([u, y]) => { const hp = new THREE.Path(); hp.absarc(u, y, 2.5, 0, Math.PI * 2, true); sh.holes.push(hp); }); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: hi ? 12 : 6}); };
+    const leg = () => { const kk = 'lkleg' + (hi ? 1 : 0); if (!GC.has(kk)) GC.set(kk, leg0()); return GC.get(kk).clone(); };
     const M4 = (r0, r1, r2) => new THREE.Matrix4().set(...r0, ...r1, ...r2, 0, 0, 0, 1);
     const fixW = (g, M) => { if (M.determinant() >= 0) return g; const gi = g.index ? g.toNonIndexed() : g, P = gi.attributes.position;      /* zrkadlenie otočí steny dnu → plech „bez hrúbky“; vrátiť poradie vrcholov */
       for (let i = 0; i < P.count; i += 3) { for (const at of Object.values(gi.attributes)) { const n = at.itemSize; for (let j = 0; j < n; j++) { const a1 = at.array[(i + 1) * n + j]; at.array[(i + 1) * n + j] = at.array[(i + 2) * n + j]; at.array[(i + 2) * n + j] = a1; } } }
@@ -135,6 +137,13 @@ export function pieceShape(pr, o = {}, L = null) {
     let dy = 0; if (kl > 0 && o.eU) { let bs = null; for (let d = -12; d <= 24; d += 1.5) { const cu = HO.filter(([u, y]) => y + d >= eU0[ri0(u)] + a4t0).length, cl = HO.filter(([u, y]) => -y + d <= eL0[ri0(u)] - a4t0).length, sc = Math.min(cu, nU0) + Math.min(cl, nL0) - Math.abs(d) * 0.001; if (!bs || sc > bs.sc) bs = {sc, d}; } dy = bs.d; }      /* celú spojku posunúť zvisle (pri šikmej krokve) tak, aby sa predpísaný počet klincov zmestil podľa EC5 na obe ramená */
     const MU = M4([fx, 0, 0, 0], [0, 1, 0, dy], [0, 0, 1, -t - 0.3]), ML = M4([0, 0, fx, fx * 0.3], [0, -1, 0, dy], [-1, 0, 0, 0]);      /* horné: (u, y, s) → (fx·u, y, s − t) na líci krokvy; spodné: (u, y, s) → (fx·s, −y, −u) na líci pásu; 0,3 mm od líca proti pruhovaniu */
     out.push({g: fixW(leg().applyMatrix4(MU), MU), m: 'zinc'}, {g: fixW(leg().applyMatrix4(ML), ML), m: 'zinc'});
+    if (EDGE_ON) [MU, ML].forEach(M => { const e = edgeT('lkleg' + (hi ? 1 : 0), leg()); e.applyMatrix4(M); out.push({g: e, m: 'edge'}); });
+    { /* ohyb: štvrťmedzikružie v spoločnom pásme oboch ramien (y −|yb| .. |yb|), stred (fx·ro, −ro) v rovine x–z */
+      const sh = new THREE.Shape(); sh.absarc(0, 0, ro, Math.PI / 2, Math.PI, false); sh.absarc(0, 0, ri, Math.PI, Math.PI / 2, true);
+      const g = new THREE.ExtrudeGeometry(sh, {depth: 2 * Math.abs(yb), bevelEnabled: false, curveSegments: 8});      /* profil v (a, b): a = −x smerom k ohybu, b = +z…; vytiahnuté po z → otočiť na y */
+      const MB = M4([fx, 0, 0, fx * ro], [0, 0, 1, dy - Math.abs(yb)], [0, 1, 0, -ro]); g.applyMatrix4(MB); out.push({g: fixW(g, MB), m: 'zinc'});
+      if (hi) [-1, 1].forEach(sg => {      /* dve výstuhy (prolisy) v ohybe ako na fotke */
+        const r = new THREE.SphereGeometry(1, 14, 10); r.scale(1.3, 3.2, 5.5); r.rotateY(fx * Math.PI / 4); r.translate(fx * (ro - 0.2), dy + sg * Math.abs(yb) * 0.45, -(ro - 0.2)); out.push({g: r, m: 'zinc'}); }); }
     if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi: o.hi}, null), dn = np.d || 4, a4t = 7 * dn, a2 = 0.7 * 5 * dn, eU = o.eU || [0, 0], eL = o.eL || [0, 0];
       /* EC5 8.3.1.2 tab. 8.2 (oceľ – drevo: rozstupy × 0,7 podľa 8.3.1.4): sila kolmo na vlákna (zdvih) → zaťažený okraj a4,t = (5 + 2 sin 90°)·d = 7d
          = spodná hrana krokvy (horné rameno) a horná hrana pásu (spodné rameno); rozstupy a1 = a2 = 0,7·5d. eU / eL = skutočná výška hrany v mieste radu otvorov (šikmá krokva) */
