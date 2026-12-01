@@ -404,7 +404,7 @@ function view3d(box) {
   let need = true, alive = true; ctl.addEventListener('change', () => { need = true; }); home();
   const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };
   const ro = new ResizeObserver(resize); ro.observe(box); resize();
-  const posts = []; const loop = () => { if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; head.position.copy(cam.position); head.target.position.copy(ctl.target); renderer.render(scene, cam); posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); } requestAnimationFrame(loop); };
+  const posts = []; const loop = () => { if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; if (TINT.size) tintFade(); head.position.copy(cam.position); head.target.position.copy(ctl.target); renderer.render(scene, cam); posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); } requestAnimationFrame(loop); };
   // spoje: vrstva v 3D, paleta vpravo, kladenie / výber (spui.js)
   // MODELÁR SPOJA (princíp z LNS Model): v bežnom 3D len symboly / body uzlov; klik na uzol = v 3D ostane len okolie uzla (orezanie),
   // pohľady natočené podľa väzníka (Bok / Čelo / Zhora / 3D), skutočné kusy spoja, vpravo len nastavenia uzla; Esc alebo ◀ Model = späť
@@ -432,8 +432,11 @@ function view3d(box) {
   // KONTROLA TYPU (1. 12., používateľ vybral variant 5): drevo tmavosivé, murivo a styčníkové plechy ešte tmavšie – modré kovanie vynikne
   const TINT = new Map(); const tint = on => { G.traverse(o => { if (!o.isMesh || o.userData.spid || !o.material || !o.material.color) return; const m = o.material;      /* všetko okrem kovania (aj zavetrenie, komín) */
       if (on) { if (!TINT.has(o)) TINT.set(o, {c: m.color.getHex(), map: m.map, vc: m.vertexColors, ic: o.instanceColor}); m.color.set(o.userData.plt || o.userData.wall ? 0x333331 : 0x4A4A47); m.map = null; m.vertexColors = false; if (o.instanceColor) o.instanceColor = null; }
-      else if (TINT.has(o)) { const t = TINT.get(o); m.color.setHex(t.c); m.map = t.map; m.vertexColors = t.vc; if (t.ic) o.instanceColor = t.ic; TINT.delete(o); }
-      m.needsUpdate = true; }); need = true; };
+      else if (TINT.has(o)) { const t = TINT.get(o); m.color.setHex(t.c); m.map = t.map; m.vertexColors = t.vc; if (t.ic) o.instanceColor = t.ic; m.transparent = false; m.opacity = 1; m.depthWrite = true; TINT.delete(o); }
+      m.needsUpdate = true; }); tfOp = -1; need = true; };
+  // po priblížení drevo priesvitnejšie (1. 12.): ďaleko plné, zblízka do 25 %
+  let tfOp = -1; const tintFade = () => { const d = cam.position.distanceTo(ctl.target), op = Math.max(0.25, Math.min(1, (d - 1.2) / 5)), q = Math.round(op * 20) / 20; if (q === tfOp) return; tfOp = q;
+    TINT.forEach((t, o) => { const m = o.material; const tr = q < 0.99; if (m.transparent !== tr || m.opacity !== q) { m.transparent = tr; m.opacity = q; m.depthWrite = !tr; m.needsUpdate = true; } }); };
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
   const xray = (on, op) => { SPS.xrayOn = on ? (op != null ? op : 0.12) : 0; xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? (op != null ? op : 0.12) : 1;      /* priesvitné: drevo slabšie, aby spoje vynikli (1. 12.) */ m.depthWrite = !on; m.needsUpdate = true; });
     Object.values(BRG).forEach(g => g.children.forEach(o => { if (!o.material) return; const m = o.material; m.transparent = on; m.opacity = on ? Math.max(0.05, (op != null ? op : 0.3)) : 1; m.depthWrite = !on; m.needsUpdate = true; }));
