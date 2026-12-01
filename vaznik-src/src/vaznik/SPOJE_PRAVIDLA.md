@@ -75,6 +75,9 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - EC5 8.3.1.1(7): pri t − t2 ≤ 4d sa hroty nesmú prekrývať → klince oboch strán ako jedna skupina: pozdĺž a1 = 0,7·10d (28 mm) ALEBO výškovo a2 = 0,7·5d (14 mm).
 - Druhý uholník oproti (KPL 4) = zvislé rameno klincované v dolných radoch (28, 10), prvý v horných (64, 46) → minú sa výškovo o 18 mm. Schválené používateľom.
 
+## Kontrola typu v 3D (schválené 1. 12.)
+- Klik na typ v Použitých (aj v Prehliadači): drevo tmavosivé, plech modrý, spojovacie svetlosivé; drevo priehľadné len okolo spoja (~30 cm, plynulo do plného), murivo plné; malý modrý bod z diaľky (zblízka skrytý), problém = červené číslo; krokvová spojka ľavá + pravá spolu.
+
 ## Symboly
 - Tvar = čo spája, farba = čím, výplň = výška; kotva R/C.
 - 3D: z diaľky malé, pri spoji zmiznú, ostanú klikateľné. Na pomúrnici všetky v rovnakej výške.
@@ -101,6 +104,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA (len na dohľadanie)
+- (1. 12.) Zobrazenie: pri vizuálnych veciach najprv ukážky skutočnými snímkami z 3D (nie náčrty), meniť len to, čo používateľ označil – inak sa prerábalo dookola.
 - (1. 12.) Číslo bez článku normy (15 mm pre kolíziu klincov) prešlo ako pravidlo a bolo menej prísne ako EC5 (28 mm). Každé číslo v SPP s článkom normy, inak OVERIŤ.
 - Orientáciu tvaru kusu (ktorá strana je plech, kam idú klince) neodhadovať z konvencií – overiť na dreve (bod vnútri / mimo prvku) a vybrať správnu možnosť; dva pokusy „podľa výpočtu“ boli zlé. (1. 12.)
 - Nikdy tichý náhradný tvar: keď výpočet nenájde polohu, nekresliť predvolenú polohu z typu (je mimo dreva).
