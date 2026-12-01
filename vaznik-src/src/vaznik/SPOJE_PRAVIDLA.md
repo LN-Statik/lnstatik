@@ -44,7 +44,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Kde to nejde (25WW22: N2 → PN1/PN3, spodný pás): označiť v Kontrole; B05 (6×120) automaticky nedávať.
 
 ## Krokva na väzníku (kv) – krokvové spojky
-- Dva typy: ľavá (E03 = DOMAX LK 1) a pravá (E04 = DOMAX LK 2), výkres 4661, ETA 22/0631: plech 2 mm, dve ramená 100 × 34,5 so zvislou hranou ohybu, spolu 170 (prekryv 30), vnútorný koniec ramena šikmo 40°, 2 × 10 otvorov Ø5, 20 klincov ANCHOR Ø4×50; horné rameno na boku krokvy, spodné na boku pásu; žiadny otvor ±10 mm od styku. (1. 12.)
+- Dva typy: ľavá (E03 = DOMAX LK 1) a pravá (E04 = DOMAX LK 2), výkres 4661, ETA 22/0631: plech 2 mm, dve ramená 100 × 34,5 so zvislou hranou ohybu, spolu 170 (prekryv 30), vnútorný koniec ramena šikmo 40°, 2 × 10 otvorov Ø5; klince podľa typu (E03/E04: 8× Ø4×40, polovica na rameno), otvory podľa EC5: zaťažený okraj (spodná hrana krokvy / horná hrana pásu, aj šikmá) ≥ 7d, rozstupy ≥ 0,7·5d; horné rameno na boku krokvy, spodné na boku pásu; žiadny otvor ±10 mm od styku. (1. 12.)
 - Pri jednej krokve striedavo podľa poradia krížení s väzníkmi: 1. väzník ľavá, 2. pravá, 3. ľavá… (1. 12.)
 - Plechy zvonku na dreve, klince do dreva (nie plech v dreve, klince von) – program to overí na dreve a vyberie správnu orientáciu. Symbol rovnaký ako doterajšia krokvová spojka (E01). (1. 12.)
 - Spojka nesmie byť medzi dvoma prvkami: keď je pri danom boku krokvy iný prvok (napr. námetok tesne vedľa), dá sa na druhý bok (ľavá ↔ pravá), aj keď to poruší striedanie. (1. 12.)

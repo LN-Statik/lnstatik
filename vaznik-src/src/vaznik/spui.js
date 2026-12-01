@@ -872,9 +872,13 @@ export function spLayer3d(ctx) {
       const inside = P => { rcA.set(new THREE.Vector3(...P), new THREE.Vector3(0.5774, 0.5773, 0.5775)); rcA.far = 5; const H = rcA.intersectObjects(NEARL || pickEl, false), cnt = {}; H.forEach(h => { const k2 = JSON.stringify(h.object.userData.el); cnt[k2] = (cnt[k2] || 0) + 1; }); return Object.values(cnt).some(v => v % 2 === 1); };
       const ctr = o => { o.g.computeBoundingBox(); const b = o.g.boundingBox; return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]; };
       const nl0 = NEARL; NEARL = nearEls(E, 500); let best = null; const KLN = (ty.it || []).reduce((n, x) => n + (Lb.pr[x.pr] && Lb.pr[x.pr].k === 'klin' ? (x.n || 1) : 0), 0) || 4;      /* klince podľa typu (LK: 20) */
-      [[kOut, 1], [kOut, -1], [mul(kOut, -1), 1], [mul(kOut, -1), -1]].forEach(([D, fs]) => { const W = cross(Z, D), fx = (Math.sign(dot(W, tOut)) || 1) * fs, sh = placeShape(pieceShape(pr, {hi, fx, kl: KLN}, Lb), E, D, Z);
-        const sc = orientScore(sh, NEARL); if (window.__kvlog) window.__kvlog.push({k: c.key, D: D.map(v => Math.round(v * 100) / 100), fs, sc, det: sh.map(o => (o.m || '?')[0] + (inside(ctr(o)) ? 'I' : 'o')).join('')}); if (!best || sc > best.sc) best = {sc, sh, D, fx}; });
-      NEARL = nl0; for (let i = 0; i < (it.n || 1); i++) out.push(...(i ? placeShape(pieceShape(pr, {hi, fx: best.fx, kl: KLN}, Lb), E, best.D, Z) : best.sh)); });
+      const npT = (ty.it || []).map(x => Lb.pr[x.pr]).find(p => p && p.k === 'klin');      /* klinec predpísaný v type (E03/E04: 8× Ø4×40) */
+      const zEdge = (F, P, top) => { const l0 = F.loc(P), l1 = F.loc(add(P, [0, 0, 1])), dv = l1[1] - l0[1] || 1e-6, za = (F.B[1][0] - l0[1]) / dv, zb = (F.B[1][1] - l0[1]) / dv; return top ? Math.max(za, zb) : Math.min(za, zb); };      /* výška spodnej / hornej hrany prvku nad E v danom mieste (mm) */
+      [[kOut, 1], [kOut, -1], [mul(kOut, -1), 1], [mul(kOut, -1), -1]].forEach(([D, fs]) => { const W = cross(Z, D), fx = (Math.sign(dot(W, tOut)) || 1) * fs;
+        const eU = [10, 24.5].map(u => zEdge(Fk, add(E, mul(W, fx * u)), false)), eL = [10, 24.5].map(u => zEdge(Ft, add(E, mul(D, -u)), true));
+        const sh = placeShape(pieceShape(pr, {hi, fx, kl: KLN, np: npT, eU, eL}, Lb), E, D, Z);
+        const sc = orientScore(sh, NEARL); if (window.__kvlog) window.__kvlog.push({k: c.key, D: D.map(v => Math.round(v * 100) / 100), fs, sc, det: sh.map(o => (o.m || '?')[0] + (inside(ctr(o)) ? 'I' : 'o')).join('')}); if (!best || sc > best.sc) best = {sc, sh, D, fx, eU, eL}; });
+      NEARL = nl0; for (let i = 0; i < (it.n || 1); i++) out.push(...(i ? placeShape(pieceShape(pr, {hi, fx: best.fx, kl: KLN, np: npT, eU: best.eU, eL: best.eL}, Lb), E, best.D, Z) : best.sh)); });
     return out; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'kv') return kvShapes(ty, c, Lb, hi); if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
     if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];
