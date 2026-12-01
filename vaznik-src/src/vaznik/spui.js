@@ -870,6 +870,14 @@ export function spLayer3d(ctx) {
           const P = add([S0[0], S0[1], c.at[2] + 30], mul(Ax, a)), D = norm(add(mul(Fk.N, -sd * Math.cos(ang)), [0, 0, -Math.sin(ang)])); let m = 1e9;
           for (let q = 0.45; q <= 1.0001; q += 0.11) { const l = Ft.loc(add(P, mul(D, L0 * q))); for (let j = 0; j < 3; j++) m = Math.min(m, l[j] - Ft.B[j][0] - 6, Ft.B[j][1] - l[j] - 6); }
           return {P, D, m}; };
+        /* VALBOVÝ NOSNÍK S „UŠKOM“ (1. 12.): keď má väzník pri nárožnej krokve prvok nad stykom (uško), THT idú vodorovne cez uško (kolmo na rovinu väzníka) do nárožnej krokvy */
+        { const inF = (F, P, m = 0) => { const l = F.loc(P); for (let j = 0; j < 3; j++) if (l[j] < F.B[j][0] + m || l[j] > F.B[j][1] - m) return false; return true; };
+          const FT = pickEl.filter(me => me.userData.el.t === 'm' && me.userData.el.k === c.hostK).map(me => elFrame(R, me.userData.el)).filter(Boolean), uT = norm([c.uT[0], c.uT[1], 0]), nT = norm([c.nT[0], c.nT[1], 0]), w2 = c.w2T || 22.5, cand = [];
+          for (let sx = -220; sx <= 220; sx += 10) for (let dz = 20; dz <= 220; dz += 10) { const Pm = add(c.at, add(mul(uT, sx), [0, 0, dz])); const ear = FT.find(F => inF(F, Pm, 3)); if (!ear || inF(Fk, Pm)) continue;
+            [-1, 1].forEach(sd => { const D = mul(nT, sd), P0 = add(Pm, mul(nT, -sd * w2)); let inE = 0, inK = 0; for (let q = 2; q <= L0; q += 2) { const Q = add(P0, mul(D, q)); if (inF(ear, Q)) inE += 2; else if (inF(Fk, Q, 2)) inK += 2; }
+              const tipOk = inF(Fk, add(P0, mul(D, L0 + 4)), 1); if (inK >= 6 * dd && tipOk) cand.push({P: P0, D, sx, dz, sc: inK - Math.abs(dz - 60) * 0.05}); }); }
+          if (cand.length) { cand.sort((x, y) => y.sc - x.sc); const pick = []; cand.forEach(q => { if (pick.length < n && pick.every(p2 => Math.hypot(p2.sx - q.sx, p2.dz - q.dz) >= 5 * dd)) pick.push(q); });
+            pick.forEach(q => out.push(...placeShape(pieceShape(pr, {hi}, Lb), q.P, q.D, [0, 0, 1]))); c.nkEar = pick.length; return; } c.nkEar = 0; }
         for (let i = 0; i < n; i++) { const sg = i % 2 ? -1 : 1; let best = null; for (let a = -60; a <= 60; a += 5) { if (used.some(u => u.sg === sg && Math.abs(u.a - a) < 5 * dd)) continue; const f = fit(sg, a); if (used.some(u => u.sg !== sg && Math.abs(u.a - a) < 5 * dd)) f.m -= 50; if (!best || f.m > best.m) best = Object.assign(f, {a}); }
           used.push({a: best.a, sg}); (c.nkm = c.nkm || []).push(Math.round(best.m)); out.push(...placeShape(pieceShape(pr, {hi}, Lb), best.P, best.D, norm(cross(best.D, Ax)))); } return; }
       if (!pr || pr.k !== 'spojka') return; const lr = (c.lrBlocked && pr.lr === c.lrBlocked) ? c.lr : (pr.lr || c.lr || 'L'),      /* nikdy na stranu, kde je iný prvok */ Yk = norm(cross(Z, c.X)), sK = lr === 'L' ? 1 : -1;

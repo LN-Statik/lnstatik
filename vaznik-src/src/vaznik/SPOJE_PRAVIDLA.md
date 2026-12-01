@@ -59,7 +59,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 
 ## Nárožná krokva (NK) na valbovom nosníku (1. 12.)
 - NK ≠ K: nárožná krokva sa s valbovým nosníkom spája 2× THT Ø6×100 (B01, symbol trojuholník), NIE krokvovou spojkou (druh kv|nk).
-- THT z oboch bokov NK, 30 mm nad stykom, 60° dolu naprieč krokvou do horného pásu; poloha pozdĺž NK tak, aby driek ostal v páse (pás ide šikmo) – overiť s používateľom.
+- Keď má valbový nosník pri NK „uško“ (prvok väzníka nad stykom vedľa NK): 2 THT vodorovne cez uško (kolmo na rovinu väzníka) do NK, nad sebou (≥ 5d), záber v NK ≥ 6d, hrot nevyjde (vzor: fotky zo stavby 1. 12.). Strana je jedno.
+- Bez uška (zatiaľ): z oboch bokov NK 30 mm nad stykom, 60° dolu do horného pásu.
 
 ## Symboly
 - Tvar = čo spája, farba = čím, výplň = výška; kotva R/C.
