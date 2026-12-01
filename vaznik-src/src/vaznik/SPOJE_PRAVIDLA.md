@@ -55,7 +55,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Námetok kolmo na prvý valbový nosník (vlastný druh vv|v = námetok kolmo na väzník, ktorý nie je námetok ani krokva; koniec námetku = koniec spodného pásu, keď horný pás cez nosník prečnieva) – spodný pás: vždy 1× uholník KPL 4 (D05, 8 klincov), v kúte medzi bokom námetku a lícom nosníka, v strede výšky pásu; proti preklopeniu. HOTOVÉ.
 - Zatiaľ neurobené:
 - Symbol 4× THT Ø6×100 (oranžový kosoštvorec): aj nárožák na prvý valbový nosník.
-- Krokvová spojka aj pri námetku, kde už nie je krokva a námetok sa opiera o prvý valbový nosník – pri hornom páse.
+- Krokvová spojka aj pri námetku, kde už nie je krokva a námetok sa opiera o prvý valbový nosník – pri hornom páse (vv|v = D05 dole + E03 hore). HOTOVÉ.
+- Nárožné krokvy vo vrchole (NK → NK) = B01 2× THT (vv|nknk).
 - Symbol 2× THT Ø6×100 (trojuholník): nárožné krokvy vo vrchole; krokvy k nárožnej krokve; aj spoj len valbového nosníka s nárožnou krokvou bez detailu pri spodnom páse.
 
 ## Nárožná krokva (NK) na valbovom nosníku (1. 12.)

@@ -134,7 +134,8 @@ export const CATS = [['std', 'Štandardné – takmer na každej streche'], ['ca
 export const catOf = t => t.cat || (t.wd ? 'dre' : 'ABCDEFG'.includes(t.g) ? 'std' : t.g === 'H' ? 'cast' : 'spec');
 export const SYM_HT = [['d', 'spodný pás – plný'], ['h', 'horný pás – obrys'], ['hd', 'oba pásy – polovica'], ['x', 'diagonála / výplň – šikmo'], ['', 'podľa druhu miesta']];
 export const htOf = t => t ? (t.ht != null && t.ht !== '' ? t.ht : SEED_HT[t.id] || '') : '';
-const SEED_HT = {B01: 'h', B02: 'd', B03: 'hd', B04: 'd', B05: 'hd', E01: 'h', E02: 'd', G01: 'h', G02: 'h', G03: 'h', F01: 'x', F02: 'x', F03: 'x', F04: 'x', F05: 'x', F06: 'x', D01: 'h', D04: 'h', D02: 'd', D05: 'd', D06: 'd', H04: 'hd', H05: 'hd', I01: 'hd', I02: 'hd'};
+const SEED_HT = {B01: 'h', B02: 'd', B03: 'hd', B04: 'd', B05: 'hd', E01: 'h', E02: 'd', E03: 'h', E04: 'h',      /* LK aj na hornom páse námetku na valbovom nosníku (1. 12.) */
+  G01: 'h', G02: 'h', G03: 'h', F01: 'x', F02: 'x', F03: 'x', F04: 'x', F05: 'x', F06: 'x', D01: 'h', D04: 'h', D02: 'd', D05: 'd', D06: 'd', H04: 'hd', H05: 'hd', I01: 'hd', I02: 'hd'};
 export function symFam(ty, L) { const it = (ty.it || []).map(q => ({q, p: (L || lib()).pr[q.pr]})).filter(o => o.p), has = k => it.some(o => o.p.k === k);
   if (has('kotva') || has('tyc') || has('hmoz') || has('chem')) return 'kotva'; if (has('skr')) return 'skr'; if (has('strm') || has('patka')) return 'strm';
   if (has('uhol') || has('spojka')) return 'uhol'; if (has('pas')) return 'pas'; if (has('tht')) return 'tht'; return 'klin'; }

@@ -22,3 +22,8 @@
 - Automatika s rozumným predvoleným nastavením, ručná zmena vždy možná a rešpektovaná.
 - Výsledok musí byť overiteľný: v spojoch kontrola (vytŕčanie, záber, kolízie), v statike rovnováha, ručný prepočet, článok normy.
 - UI: jedno tlačidlo pre bežnú vec („Doplniť spoje“, „Osadiť len tieto“), pokročilé schované pod ozubeným kolieskom.
+
+
+## Plánované (od používateľa 1. 12.)
+- Úpravy krovu priamo v programe: predĺžiť / skrátiť / rozrezať pomúrnicu, pridať / odobrať prvky – „nech si to viem kompletne preupraviť“.
+- Stuženie (zavetrenie): Pamir ho kreslí zle a v 3D je tam, kde nemá byť – chce ho vedieť opraviť, nakresliť, vymazať, pridať.
