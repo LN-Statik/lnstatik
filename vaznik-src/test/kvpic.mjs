@@ -1,4 +1,4 @@
 export default async()=>{await p.evaluate(()=>document.querySelector('[data-wk="1"]').click());await W(1500);
 const at=await p.evaluate(async()=>{const A=window.__vzk,S=window.__sps,L=A.spL;const C=L.C.filter(c=>c.kd==='kv');S.SP.list=S.SP.list.filter(x=>!/^kv:/.test(x.key)).concat(C.map((c,i)=>({id:'k'+i,t:c.lr==='L'?'E03':'E04',key:c.key,auto:1})));L.vvReset();L.rebuild();await new Promise(r=>setTimeout(r,2000));return C.find(c=>c.key==='kv:47:7').at});
 const t=at.map(v=>v/1000);
-for(const [i,d] of [[1,[0.35,-0.3,0.1]],[2,[0.3,0.25,0.12]]]){await p.evaluate((t,d)=>{const A=window.__vzk;A.ctl.target.set(t[0],t[1],t[2]);A.cam.position.set(t[0]+d[0],t[1]+d[1],t[2]+d[2]);A.ctl.update();A.need()},t,d);await W(2500);await p.screenshot({path:'/tmp/wr/lk'+i+'.png',clip:{x:250,y:80,width:1000,height:780}});}}
+for(const [i,d] of [[1,[-0.12,-0.4,0.04]],[2,[0.4,-0.1,0.04]]]){await p.evaluate((t,d)=>{const A=window.__vzk;A.ctl.target.set(t[0],t[1],t[2]);A.cam.position.set(t[0]+d[0],t[1]+d[1],t[2]+d[2]);A.ctl.update();A.need()},t,d);await W(2500);await p.screenshot({path:'/tmp/wr/lk'+i+'.png',clip:{x:250,y:80,width:1000,height:780}});}}

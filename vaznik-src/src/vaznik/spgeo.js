@@ -122,11 +122,12 @@ export function pieceShape(pr, o = {}, L = null) {
   }
   else if (k === 'spojka' && pr.lk) {      /* DOMAX LK 1 / LK 2 (výkres 4661, ETA 22/0631): zvislá hrana ohybu; horné rameno na boku krokvy (y −15..85), spodné na boku pásu (y −85..15), prekryv 30;
       vnútorný koniec ramena šikmo 40° (od ohybu k voľnej hrane), 10 otvorov Ø5 na rameno, klince ANCHOR Ø4×50 do dreva */
-    const w = pr.w || 34.5, t = pr.t || 2, al = pr.al || 100, A = pr.a || 170, ov = al - A / 2, fx = o.fx || 1, cy = w * Math.tan(40 * Math.PI / 180), kl = o.kl != null ? o.kl : 20, np = o.np || L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
-    const HO = []; for (let i = 0; i < 5; i++) HO.push([10, 25 + 17 * i]); for (let i = 0; i < 5; i++) HO.push([24.5, 30 + 16.5 * i]);      /* (u od ohybu, v od vnútorného konca); žiadny otvor v pásme ±10 mm od styku krokva / pás (klinec by šiel do hrany) */
-    const leg = () => { if (!o.hi) { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(w, cy); sh.lineTo(w, al); sh.lineTo(0, al); sh.lineTo(0, 0); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false}); }
-      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(w, cy); sh.lineTo(w, al - 3); sh.lineTo(w - 3, al); sh.lineTo(0, al); sh.lineTo(0, 0);
-      HO.forEach(([u, v]) => { const hp = new THREE.Path(); hp.absarc(u, v, 2.5, 0, Math.PI * 2, true); sh.holes.push(hp); }); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: 6}); };
+    const w = pr.w || 34.5, t = pr.t || 2, al = pr.al || 100, A = pr.a || 170, ov = al - A / 2, fx = o.fx || 1, cy = 22, kl = o.kl != null ? o.kl : 20, np = o.np || L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
+    /* podľa fotky výrobku: rameno = rovnobežník – oba konce zrezané šikmo rovnakým smerom (pri ohybe kratšie o cy na vnútornom konci, voľná hrana presahuje o cy na vonkajšom);
+       otvory Ø5 v dvoch radoch na striedačku, rozstup 20, rady 10 a 25 mm od ohybu (výkres 4661: 3×20, posun 10) */
+    const HO = []; for (let i = 0; i < 5; i++) HO.push([10, 15 + 20 * i]); for (let i = 0; i < 5; i++) HO.push([25, 25 + 20 * i]);      /* (u od ohybu, v od vnútorného konca ohybu) */
+    const leg = () => { const sh = new THREE.Shape(), c = o.hi ? 2.5 : 0; sh.moveTo(0, 0); sh.lineTo(w, cy); sh.lineTo(w, al + cy - c); sh.lineTo(w - c, al + cy); sh.lineTo(0, al); sh.lineTo(0, 0);
+      if (o.hi) HO.forEach(([u, v]) => { const hp = new THREE.Path(); hp.absarc(u, v, 2.5, 0, Math.PI * 2, true); sh.holes.push(hp); }); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: 8}); };
     const M4 = (r0, r1, r2) => new THREE.Matrix4().set(...r0, ...r1, ...r2, 0, 0, 0, 1);
     const fixW = (g, M) => { if (M.determinant() >= 0) return g; const gi = g.index ? g.toNonIndexed() : g, P = gi.attributes.position;      /* zrkadlenie otočí steny dnu → plech „bez hrúbky“; vrátiť poradie vrcholov */
       for (let i = 0; i < P.count; i += 3) { for (const at of Object.values(gi.attributes)) { const n = at.itemSize; for (let j = 0; j < n; j++) { const a1 = at.array[(i + 1) * n + j]; at.array[(i + 1) * n + j] = at.array[(i + 2) * n + j]; at.array[(i + 2) * n + j] = a1; } } }
