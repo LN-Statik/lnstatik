@@ -51,7 +51,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Ľavá = ľavý bok krokvy pri pohľade v jej smere; spojka v rohu medzi bokom krokvy a bokom horného pásu; plech na strane väzníka k začiatku krokvy (zatiaľ jednotne – overiť s používateľom).
 
 ## Valbová časť (od používateľa 1. 12.)
-- Námetok kolmo na prvý valbový nosník (vlastný druh vv|v = N… → V…) – spodný pás: vždy 1× uholník KPL 4 (D05, 8 klincov), v kúte medzi bokom námetku a lícom nosníka, v strede výšky pásu; proti preklopeniu. HOTOVÉ.
+- Námetok kolmo na prvý valbový nosník (vlastný druh vv|v = námetok kolmo na väzník, ktorý nie je námetok ani krokva) – spodný pás: vždy 1× uholník KPL 4 (D05, 8 klincov), v kúte medzi bokom námetku a lícom nosníka, v strede výšky pásu; proti preklopeniu. HOTOVÉ.
 - Zatiaľ neurobené:
 - Symbol 4× THT Ø6×100 (oranžový kosoštvorec): aj nárožák na prvý valbový nosník.
 - Krokvová spojka aj pri námetku, kde už nie je krokva a námetok sa opiera o prvý valbový nosník – pri hornom páse.
