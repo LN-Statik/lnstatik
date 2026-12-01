@@ -44,14 +44,14 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Kde to nejde (25WW22: N2 → PN1/PN3, spodný pás): označiť v Kontrole; B05 (6×120) automaticky nedávať.
 
 ## Krokva na väzníku (kv) – krokvové spojky
-- Dva typy: ľavá (E03 = DOMAX LK 1) a pravá (E04 = DOMAX LK 2), výkres 4661, ETA 22/0631: plech 2 mm, dve ramená 100 × 34,5 so zvislou hranou ohybu, spolu 170 (prekryv 30); rameno = rovnobežník (oba konce šikmo rovnakým smerom, ako na fotke výrobku), 2 × 10 otvorov Ø5 v dvoch radoch na striedačku (rozstup 20, rady 10 a 25 mm od ohybu); klince podľa typu (E03/E04: 8× Ø4×40, polovica na rameno), otvory podľa EC5: zaťažený okraj (spodná hrana krokvy / horná hrana pásu, aj šikmá) ≥ 7d, rozstupy ≥ 0,7·5d; horné rameno na boku krokvy, spodné na boku pásu; žiadny otvor ±10 mm od styku. (1. 12.)
+- Dva typy: ľavá (E03 = DOMAX LK 1) a pravá (E04 = DOMAX LK 2), výkres 4661, ETA 22/0631: plech 2 mm, tvar podľa FOTKY výrobku: rameno 34,5 široké, voľná hrana 100, vonkajší koniec zrezaný pri ohybe, vnútorný šikmo (ohyb dlhší), spolu 170, spoločný ohyb ~55 mm okolo styku; otvory Ø5 2 × 5 na rameno na striedačku (rozstup 20, od konca 7,5 / 17,5); spojka sa posunie zvisle, aby sa predpísané klince zmestili podľa EC5; klince podľa typu (E03/E04: 8× Ø4×40, polovica na rameno), otvory podľa EC5: zaťažený okraj (spodná hrana krokvy / horná hrana pásu, aj šikmá) ≥ 7d, rozstupy ≥ 0,7·5d; horné rameno na boku krokvy, spodné na boku pásu; žiadny otvor ±10 mm od styku. (1. 12.)
 - Pri jednej krokve striedavo podľa poradia krížení s väzníkmi: 1. väzník ľavá, 2. pravá, 3. ľavá… (1. 12.)
 - Plechy zvonku na dreve, klince do dreva (nie plech v dreve, klince von) – program to overí na dreve a vyberie správnu orientáciu. Symbol rovnaký ako doterajšia krokvová spojka (E01). (1. 12.)
 - Spojka nesmie byť medzi dvoma prvkami: keď je pri danom boku krokvy iný prvok (napr. námetok tesne vedľa), dá sa na druhý bok (ľavá ↔ pravá), aj keď to poruší striedanie. (1. 12.)
 - Ľavá = ľavý bok krokvy pri pohľade v jej smere; spojka v rohu medzi bokom krokvy a bokom horného pásu; plech na strane väzníka k začiatku krokvy (zatiaľ jednotne – overiť s používateľom).
 
 ## Valbová časť (od používateľa 1. 12.)
-- Námetok kolmo na prvý valbový nosník (druh vv|k = N… → V…) – spodný pás: vždy 1× uholník KPL 4 (D05, 8 klincov), v kúte medzi bokom námetku a lícom nosníka, v strede výšky pásu; proti preklopeniu. HOTOVÉ.
+- Námetok kolmo na prvý valbový nosník (vlastný druh vv|v = N… → V…) – spodný pás: vždy 1× uholník KPL 4 (D05, 8 klincov), v kúte medzi bokom námetku a lícom nosníka, v strede výšky pásu; proti preklopeniu. HOTOVÉ.
 - Zatiaľ neurobené:
 - Symbol 4× THT Ø6×100 (oranžový kosoštvorec): aj nárožák na prvý valbový nosník.
 - Krokvová spojka aj pri námetku, kde už nie je krokva a námetok sa opiera o prvý valbový nosník – pri hornom páse.
@@ -75,6 +75,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - **Zle (1. 12.)**: dva uholníky vedľa seba na jednom líci; uholníky ~150 mm od seba; 4 skrutky v jednom páse; skrutky iné pri každom rovnakom uzle; spoj na mieste, ktoré sme ešte neriešili.
 
 # OTVORENÉ
+- (poučenie 1. 12.) Pri prerobení významu druhu (vv|k) prebil nový predvolený typ starý uložený prázdny zoznam → uholníky chýbali. Nový význam = nový kľúč druhu.
+- (poučenie 1. 12.) Tvar kovania kresliť podľa FOTKY výrobku, nie z odhadu výkresu; overiť snímkou z rovnakého pohľadu ako fotka.
 - 25WW22: šablóna THT nevyhovuje pri N2 → PN1/PN3 (spodný pás, záber ~33 mm) – rozhodnutie používateľa.
 - Zrkadlová strana rohovej dvojice sa pri N1 → PN1, N4 → PN2, N1 → PN3 líši (110 mm/30° vs 150 mm/40–45°) – riešenie z jednej strany nesedí na druhej; preveriť.
 - 25WW22: klince uholníkov z oboch strán < 15 mm na 9 miestach (uholníky tesne pri sebe) – rozhodnutie: viac od seba, alebo posunúť klince.

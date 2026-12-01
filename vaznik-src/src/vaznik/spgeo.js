@@ -120,30 +120,30 @@ export function pieceShape(pr, o = {}, L = null) {
       if (k === 'kotva' && !chem && hi) out.push({g: cyl(r * 1.25, ll - 3.2 * d, ll - d, 14), m: 'zinc'});
       if (chem) out.push({g: cyl(r * 1.55, ll * 0.45, ll, 14), m: 'chem'}); }
   }
-  else if (k === 'spojka' && pr.lk) {      /* DOMAX LK 1 / LK 2 (výkres 4661, ETA 22/0631): zvislá hrana ohybu; horné rameno na boku krokvy (y −15..85), spodné na boku pásu (y −85..15), prekryv 30;
-      vnútorný koniec ramena šikmo 40° (od ohybu k voľnej hrane), 10 otvorov Ø5 na rameno, klince ANCHOR Ø4×50 do dreva */
-    const w = pr.w || 34.5, t = pr.t || 2, al = pr.al || 100, A = pr.a || 170, ov = al - A / 2, fx = o.fx || 1, cy = 22, kl = o.kl != null ? o.kl : 20, np = o.np || L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
-    /* podľa fotky výrobku: rameno = rovnobežník – oba konce zrezané šikmo rovnakým smerom (pri ohybe kratšie o cy na vnútornom konci, voľná hrana presahuje o cy na vonkajšom);
-       otvory Ø5 v dvoch radoch na striedačku, rozstup 20, rady 10 a 25 mm od ohybu (výkres 4661: 3×20, posun 10) */
-    const HO = []; for (let i = 0; i < 5; i++) HO.push([10, 15 + 20 * i]); for (let i = 0; i < 5; i++) HO.push([25, 25 + 20 * i]);      /* (u od ohybu, v od vnútorného konca ohybu) */
-    const leg = () => { const sh = new THREE.Shape(), c = o.hi ? 2.5 : 0; sh.moveTo(0, 0); sh.lineTo(w, cy); sh.lineTo(w, al + cy - c); sh.lineTo(w - c, al + cy); sh.lineTo(0, al); sh.lineTo(0, 0);
-      if (o.hi) HO.forEach(([u, v]) => { const hp = new THREE.Path(); hp.absarc(u, v, 2.5, 0, Math.PI * 2, true); sh.holes.push(hp); }); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: 8}); };
+  else if (k === 'spojka' && pr.lk) {      /* DOMAX LK 1 / LK 2 – tvar podľa fotky výrobku a výkresu 4661 (ETA 22/0631), plech 2 mm, zvislá hrana ohybu, horné rameno na boku krokvy, spodné na boku pásu.
+      Rameno (u = od ohybu 0..w, y = výška): voľná hrana 100 mm (y 85 → −15), vonkajší koniec zrezaný pri ohybe (≈ 19 × 15 mm), vnútorný koniec šikmo od voľnej hrany k ohybu (ohyb o 12 mm dlhší);
+      spodné rameno je to isté otočené (súmerné podľa styku) – ohyb spoločný v pásme y −27..27. Otvory Ø5: rad pri voľnej hrane u 25 (7,5 + 20·i od konca), pri ohybe u 10 (17,5 + 20·i). */
+    const w = pr.w || 34.5, t = pr.t || 2, A = pr.a || 170, H = A / 2, fl = 100, cfu = 19, cfv = 15, ci = 12, fx = o.fx || 1, kl = o.kl != null ? o.kl : 8, np = o.np || L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
+    const HO = []; for (let i = 0; i < 5; i++) HO.push([25, H - 7.5 - 20 * i]); for (let i = 0; i < 5; i++) HO.push([10, H - 17.5 - 20 * i]);      /* (u, y) horného ramena */
+    const leg = () => { const sh = new THREE.Shape(); sh.moveTo(0, H - cfv); sh.lineTo(cfu, H); sh.lineTo(w, H); sh.lineTo(w, H - fl); sh.lineTo(0, H - fl - ci); sh.lineTo(0, H - cfv);
+      if (o.hi) HO.forEach(([u, y]) => { const hp = new THREE.Path(); hp.absarc(u, y, 2.5, 0, Math.PI * 2, true); sh.holes.push(hp); }); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: 8}); };
     const M4 = (r0, r1, r2) => new THREE.Matrix4().set(...r0, ...r1, ...r2, 0, 0, 0, 1);
     const fixW = (g, M) => { if (M.determinant() >= 0) return g; const gi = g.index ? g.toNonIndexed() : g, P = gi.attributes.position;      /* zrkadlenie otočí steny dnu → plech „bez hrúbky“; vrátiť poradie vrcholov */
       for (let i = 0; i < P.count; i += 3) { for (const at of Object.values(gi.attributes)) { const n = at.itemSize; for (let j = 0; j < n; j++) { const a1 = at.array[(i + 1) * n + j]; at.array[(i + 1) * n + j] = at.array[(i + 2) * n + j]; at.array[(i + 2) * n + j] = a1; } } }
       gi.computeVertexNormals(); return gi; };
-    const MU = M4([fx, 0, 0, 0], [0, 1, 0, -ov], [0, 0, 1, -t - 0.3]), gU = fixW(leg().applyMatrix4(MU), MU); out.push({g: gU, m: 'zinc'});      /* (u, v, s) → (fx·u, v − ov, s − t): na líci krokvy z −t..0 */
-    const ML = M4([0, 0, fx, fx * 0.3], [0, -1, 0, ov], [-1, 0, 0, 0]), gL = fixW(leg().applyMatrix4(ML), ML);      /* 0,3 mm od líca – inak sa plech „bije“ s drevom (pruhovanie) */ out.push({g: gL, m: 'zinc'});      /* (u, v, s) → (fx·s, ov − v, −u): na líci pásu */
+    const dn0 = np.d || 4, a4t0 = 7 * dn0, eU0 = o.eU || [0, 0], eL0 = o.eL || [0, 0], nU0 = Math.ceil(kl / 2), nL0 = kl - nU0, ri0 = u => u < 17 ? 0 : 1;
+    let dy = 0; if (kl > 0 && o.eU) { let bs = null; for (let d = -12; d <= 24; d += 1.5) { const cu = HO.filter(([u, y]) => y + d >= eU0[ri0(u)] + a4t0).length, cl = HO.filter(([u, y]) => -y + d <= eL0[ri0(u)] - a4t0).length, sc = Math.min(cu, nU0) + Math.min(cl, nL0) - Math.abs(d) * 0.001; if (!bs || sc > bs.sc) bs = {sc, d}; } dy = bs.d; }      /* celú spojku posunúť zvisle (pri šikmej krokve) tak, aby sa predpísaný počet klincov zmestil podľa EC5 na obe ramená */
+    const MU = M4([fx, 0, 0, 0], [0, 1, 0, dy], [0, 0, 1, -t - 0.3]), ML = M4([0, 0, fx, fx * 0.3], [0, -1, 0, dy], [-1, 0, 0, 0]);      /* horné: (u, y, s) → (fx·u, y, s − t) na líci krokvy; spodné: (u, y, s) → (fx·s, −y, −u) na líci pásu; 0,3 mm od líca proti pruhovaniu */
+    out.push({g: fixW(leg().applyMatrix4(MU), MU), m: 'zinc'}, {g: fixW(leg().applyMatrix4(ML), ML), m: 'zinc'});
     if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi: o.hi}, null), dn = np.d || 4, a4t = 7 * dn, a2 = 0.7 * 5 * dn, eU = o.eU || [0, 0], eL = o.eL || [0, 0];
       /* EC5 8.3.1.2 tab. 8.2 (oceľ – drevo: rozstupy × 0,7 podľa 8.3.1.4): sila kolmo na vlákna (zdvih) → zaťažený okraj a4,t = (5 + 2 sin 90°)·d = 7d
-         = spodná hrana krokvy (horné rameno) a horná hrana pásu (spodné rameno); rozstupy a1 = a2 = 0,7·5d. eU / eL = skutočná výška hrany v mieste stĺpca otvorov (šikmá krokva) */
-      const pick = (H, ok, n) => { const E2 = H.filter(ok); const out2 = []; const sp = (a, b) => Math.abs(a[0] - b[0]) >= a2 - 0.01 || Math.abs(a[1] - b[1]) >= a2 - 0.01;
+         = spodná hrana krokvy (horné rameno) a horná hrana pásu (spodné rameno); rozstupy a1 = a2 = 0,7·5d. eU / eL = skutočná výška hrany v mieste radu otvorov (šikmá krokva) */
+      const pick = (Hs, ok, n) => { const E2 = Hs.filter(ok), out2 = [], sp = (a, b) => Math.abs(a[0] - b[0]) >= a2 - 0.01 || Math.abs(a[1] - b[1]) >= a2 - 0.01;
         const step = E2.length / Math.max(1, n); for (let i = 0; i < n && i < E2.length; i++) { const h = E2[Math.min(E2.length - 1, Math.floor(i * step + step / 2))]; if (out2.every(q => sp(q, h)) && !out2.includes(h)) out2.push(h); }
         E2.forEach(h => { if (out2.length < n && !out2.includes(h) && out2.every(q => sp(q, h))) out2.push(h); }); return out2; };
-      const byV = HO.slice().sort((p, q) => p[1] - q[1]), nU = Math.ceil(kl / 2), nL = kl - nU;
-      const HU = pick(byV, ([u, v]) => v - ov >= (u < 17 ? eU[0] : eU[1]) + a4t, nU), HL2 = pick(byV, ([u, v]) => ov - v <= (u < 17 ? eL[0] : eL[1]) - a4t, nL);
-      HU.forEach(([u, v]) => nail().forEach(q => { q.g.translate(fx * u, v - ov, -t); out.push(q); }));
-      HL2.forEach(([u, v]) => nail().forEach(q => { q.g.rotateY(fx > 0 ? -Math.PI / 2 : Math.PI / 2); q.g.translate(fx * t, ov - v, -u); out.push(q); })); } }
+      const byY = HO.slice().sort((p, q) => q[1] - p[1]), nU = Math.ceil(kl / 2), nL = kl - nU, ri = u => u < 17 ? 0 : 1;
+      pick(byY, ([u, y]) => y + dy >= eU[ri(u)] + a4t, nU).forEach(([u, y]) => nail().forEach(q => { q.g.translate(fx * u, y + dy, -t); out.push(q); }));
+      pick(byY.slice().reverse(), ([u, y]) => -y + dy <= eL[ri(u)] - a4t, nL).forEach(([u, y]) => nail().forEach(q => { q.g.rotateY(fx > 0 ? -Math.PI / 2 : Math.PI / 2); q.g.translate(fx * t, -y + dy, -u); out.push(q); })); } }
   else if (k === 'spojka') {      // krokvová spojka 05_31 (E01/E02): dve plechy pod 90° so spoločnou zvislou hranou – horný na boku horného prvku (krokva/námetok), spodný na boku spodného (pás/pomúrnica)
     // miestne: x = W, y = R (hore), z = D (do dreva horného prvku); o.fx = smer horného plechu pozdĺž x (+1 / −1)
     const a = pr.a || 170, w = pr.w || 35, t = pr.t || 2, fx = o.fx || 1, a1 = a / 2, ov = 12, kl = o.kl != null ? o.kl : 4, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
