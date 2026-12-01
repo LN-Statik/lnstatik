@@ -642,6 +642,13 @@ html.touch canvas{touch-action:none}
 #pg .sp-lib .ush button{margin-left:auto;font-size:11.5px;padding:3px 9px;min-height:0}
 .sp-lib .sr.us{all:unset;box-sizing:border-box;display:flex;align-items:center;border-radius:9px}
 .sp-lib .sr.us:hover{background:var(--hover)}
+.sp-lib .sr.us.on{background:var(--hover);box-shadow:inset 3px 0 0 #8DB4E2}
+.sp-lib .ush.tyv{background:var(--hover);border-radius:9px;padding:6px 8px;color:var(--fg,#e8e8e8)}
+.sp-lib .ush.tyv b{font-size:13px}
+#pg .sp-lib .ush.tyv button{margin-left:0;min-width:30px;font-size:15px;padding:2px 8px}
+#pg .sp-lib .ush.tyv button[data-tyn="-1"]{margin-left:auto}
+.selp .rw.tyn{align-items:center;gap:8px}
+.selp .rw.tyn span{flex:1;text-align:center;font-weight:700}
 .sp-lib .sr.us.hid .ub{opacity:.35}
 #pg .sp-lib .sr.us .ub{all:unset;cursor:pointer;flex:1;display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;padding:4px 6px}
 .sp-lib .sr.us b{font-size:13px}
