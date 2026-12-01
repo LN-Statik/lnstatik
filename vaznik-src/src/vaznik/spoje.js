@@ -59,7 +59,7 @@ export function contacts(R) {
         const oc = o.S.c || 1, pf = [o.F.box[0], o.F.box[2]].some(xx => Math.hypot(o.S.P0[0] + o.S.u[0] * xx * oc - E[0], o.S.P0[1] + o.S.u[1] * xx * oc - E[1]) < 150);      /* aj druhý prvok končí v tom istom bode = pravdepodobne partner, nie hostiteľ (1. 12.: 2 spoje na jednom konci = 4 THT v páse) */ const H = o.S, rel = sub(E, H.P0), lat = dot2(rel, H.n), al = dot2(rel, H.u) / (H.c || 1);
         if (Math.abs(lat) > H.w2 + 40 || al < o.F.box[0] - 20 || al > o.F.box[2] + 20) return;
         const v = vSpan(F.members, j ? x - 30 : x + 30); if (!v) return; const at = [E[0], E[1], S.z + v[0]], X = j ? [S.u[0], S.u[1], 0] : [-S.u[0], -S.u[1], 0];
-        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', ph: pf, k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true}));
+        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', ph: pf, lat: Math.abs(lat), k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true}));
         // horný pás námetku (pre detaily „horný pás“ / „spodný aj horný“): výška spodku horného pásu nad miestom (zT) a jeho výška (hT) – ten istý uzol, ako na pôvodnom výkrese
         { const xx = j ? x - 30 : x + 30, hT = topH(F, xx), hBo = chordH(F, xx), c0 = out[out.length - 1]; if (v[1] - v[0] > hBo + hT + 20) { c0.zT = Math.round(v[1] - v[0] - hT); c0.hT = hT; } } }); }); });
   // zv: zavetrenie cez rovinu väzníka
@@ -69,7 +69,7 @@ export function contacts(R) {
       out.push(Object.assign(fr([S.u[0], S.u[1], 0], P), {key: `zv:${bi}:${k}`, kd: 'zv', k, tm: S.tm, bk, w2: S.w2, hB: Math.min(q.w, q.h), hw: Math.max(q.w, q.h) / 2, bd: norm(d)})); }); });
   // koniec prvku s viacerými „hostiteľmi“: ak má aj skutočného hostiteľa, partner (prvok končiaci v tom istom bode) sa zahodí; inak ostane (jediné uloženie)
   { const byEnd = {}; out.forEach(c => { if (c.kd === 'vv') { const e = c.key.split(':').slice(0, 3).join(':'); (byEnd[e] = byEnd[e] || []).push(c); } });
-    const drop = new Set(); Object.values(byEnd).forEach(L => { if (L.length > 1 && L.some(c => !c.ph)) L.forEach(c => { if (c.ph) drop.add(c); }); });
+    const drop = new Set(); Object.values(byEnd).forEach(L => { if (L.length < 2) return; const pool = L.some(c => !c.ph) ? L.filter(c => !c.ph) : L, keep = pool.slice().sort((a, b) => (a.lat || 0) - (b.lat || 0))[0]; L.forEach(c => { if (c !== keep) drop.add(c); }); });      /* JEDEN koniec = JEDNO uloženie: skutočný hostiteľ, ktorého os je najbližšie ku koncu (1. 12.: na rohu pomúrnice 2 hostitelia → 4 THT) */
     if (drop.size) { const keep = out.filter(c => !drop.has(c)); out.length = 0; keep.forEach(c => out.push(c)); } }
   // kv: KROKVA NA VÄZNÍKU (1. 12.) – samostatná krokva (jeden prvok) leží na hornom páse väzníka v mieste krížení; krokvová spojka STRIEDAVO ľavá / pravá
   // (pri jednej krokve: 1. väzník ľavá, 2. pravá, 3. ľavá…) – c.idx = poradie krížení pozdĺž krokvy

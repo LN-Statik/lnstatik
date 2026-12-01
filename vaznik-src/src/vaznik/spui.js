@@ -852,6 +852,14 @@ export function spLayer3d(ctx) {
   // KROKVOVÁ SPOJKA NA KRÍŽENÍ KROKVY S VÄZNÍKOM (kv): zvislá spoločná hrana v rohu medzi bokom krokvy a bokom horného pásu väzníka;
   // horný plech na boku krokvy (pozdĺž krokvy), spodný na boku pásu (pozdĺž väzníka). Ľavá = ľavý bok krokvy (pri pohľade v smere krokvy), pravá = pravý.
   // Plech ide na tú stranu väzníka, ktorá je k začiatku krokvy (zatiaľ jednotne – 1. 12.).
+  // VÝBER NATOČENIA KOVANIA PODĽA DREVA (spojky): plech mimo dreva a s voľným priestorom z vonkajšej strany (nie medzi dvoma prvkami), klince v dreve
+  const rcO = new THREE.Raycaster();
+  function orientScore(sh, near) { const inside = P => { rcO.set(new THREE.Vector3(...P), new THREE.Vector3(0.5774, 0.5773, 0.5775)); rcO.far = 5; const cnt = {}; rcO.intersectObjects(near, false).forEach(h => { const k2 = JSON.stringify(h.object.userData.el); cnt[k2] = (cnt[k2] || 0) + 1; }); return Object.values(cnt).some(v => v % 2 === 1); };
+    let sc = 0; sh.forEach(o => { o.g.computeBoundingBox(); const b = o.g.boundingBox, P = [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
+      if (o.m === 'zinc') { if (inside(P)) { sc -= 10; return; } const pa = o.g.attributes.position; if (pa && pa.count >= 3) { const A = new THREE.Vector3().fromBufferAttribute(pa, 0), B = new THREE.Vector3().fromBufferAttribute(pa, 1), Cc = new THREE.Vector3().fromBufferAttribute(pa, 2), n = B.sub(A).cross(Cc.sub(A)).normalize().multiplyScalar(0.006);
+          const s1 = inside([P[0] + n.x, P[1] + n.y, P[2] + n.z]), s2 = inside([P[0] - n.x, P[1] - n.y, P[2] - n.z]); sc += s1 && s2 ? -8 : (s1 || s2) ? 2 : -2; } }      /* jedna strana drevo (dosadá), druhá voľná; obe drevo = medzi dvoma prvkami */
+      else sc += inside(P) ? 1 : -3; });
+    return sc; }
   function kvShapes(ty, c, Lb, hi) { const out = [], Z = [0, 0, 1];
     // skutočné líca zo skutočnej geometrie prvkov (nie z w2 – krokva aj pás môžu byť hrubšie / viacvrstvové): F.N = normála roviny prvku, B[2] = hranice hrúbky
     const Fk = elFrame(R, {t: 'm', k: c.k, mi: 0}), mi = memberAt(c.hostK, add(c.at, [0, 0, -15])), Ft = mi != null ? elFrame(R, {t: 'm', k: c.hostK, mi}) : null; if (!Fk || !Ft) return out;
@@ -865,7 +873,7 @@ export function spLayer3d(ctx) {
       const ctr = o => { o.g.computeBoundingBox(); const b = o.g.boundingBox; return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]; };
       const nl0 = NEARL; NEARL = nearEls(E, 500); let best = null;
       [[kOut, 1], [kOut, -1], [mul(kOut, -1), 1], [mul(kOut, -1), -1]].forEach(([D, fs]) => { const W = cross(Z, D), fx = (Math.sign(dot(W, tOut)) || 1) * fs, sh = placeShape(pieceShape(pr, {hi, fx, kl: 4}, Lb), E, D, Z);
-        let sc = 0; sh.forEach(o => { const inn = inside(ctr(o)); if (o.m === 'zinc') sc += inn ? -10 : 1; else sc += inn ? 1 : -3; }); if (window.__kvlog) window.__kvlog.push({k: c.key, D: D.map(v => Math.round(v * 100) / 100), fs, sc, det: sh.map(o => (o.m || '?')[0] + (inside(ctr(o)) ? 'I' : 'o')).join('')}); if (!best || sc > best.sc) best = {sc, sh, D, fx}; });
+        const sc = orientScore(sh, NEARL); if (window.__kvlog) window.__kvlog.push({k: c.key, D: D.map(v => Math.round(v * 100) / 100), fs, sc, det: sh.map(o => (o.m || '?')[0] + (inside(ctr(o)) ? 'I' : 'o')).join('')}); if (!best || sc > best.sc) best = {sc, sh, D, fx}; });
       NEARL = nl0; for (let i = 0; i < (it.n || 1); i++) out.push(...(i ? placeShape(pieceShape(pr, {hi, fx: best.fx, kl: 4}, Lb), E, best.D, Z) : best.sh)); });
     return out; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'kv') return kvShapes(ty, c, Lb, hi); if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
@@ -873,7 +881,11 @@ export function spLayer3d(ctx) {
     typePc(ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr) return; if (SPP.vv.skipTopIfNoChord && pr.k === 'tht' && q.lv === 't' && c.zT == null) return;      // námetok bez samostatného horného pásu (jeden prvok) → horné THT sa vynechajú, nevyčnievajú do vzduchu
       const f = pr.k === 'tht' && q.lv ? vvScrew(c, q) : null;
       let q2 = q; if ((pr.k === 'uhol' || pr.k === 'spojka') && gpOver(q, c, pr)) { const D = norm(pcResolve(q, c).D), loc = [dot(D, c.X), dot(D, c.Y), dot(D, c.Z)]; q2 = Object.assign({}, q, {p: [0, 1, 2].map(i => (q.p[i] || 0) - loc[i] * (T_GP + 0.2)), gp: 1}); }      // spojka / uhoľník na styčníkovom plechu → o hrúbku plechu ďalej od dreva
-      if (f) out.push(...placeShape(pieceShape(pr, hi ? Object.assign({}, q, {hi: 1}) : q, Lb), f.P, f.D, f.R)); else out.push(...typeShapes(Object.assign({}, ty, {pc: [q2]}), c, Lb, hi)); });
+      if (f) { out.push(...placeShape(pieceShape(pr, hi ? Object.assign({}, q, {hi: 1}) : q, Lb), f.P, f.D, f.R)); return; }
+      if (pr.k === 'spojka') { const fl = x => Object.assign({}, x, {rf: [x.rf[0], x.rf[1] === 'w+' ? 'w-' : 'w+', x.rf[2]], d: (x.d || [0, 0, 0]).map(v => -v)}), near = nearEls(c.at, 500);      /* spojka pri námetku: natočenie overené na dreve (1. 12.) */
+        let best = null; [q2, fl(q2)].forEach(qa => [1, -1].forEach(fs => { const qb = Object.assign({}, qa, {fx: (qa.fx || 1) * fs}), sh = typeShapes(Object.assign({}, ty, {pc: [qb]}), c, Lb, hi), sc = orientScore(sh, near); if (!best || sc > best.sc) best = {sc, sh}; }));
+        out.push(...best.sh); return; }
+      out.push(...typeShapes(Object.assign({}, ty, {pc: [q2]}), c, Lb, hi)); });
     return out; }
   // ktorý prút väzníka k sa miesta spoja naozaj týka (bod tesne v dreve pri mieste spoja)
   const MAC = new Map();
