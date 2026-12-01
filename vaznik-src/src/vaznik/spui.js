@@ -254,7 +254,7 @@ export function spLayer3d(ctx) {
   const quadMesh = (Q, z0, z1, el) => { const v = [], ix = []; Q.forEach(p => v.push(p[0] / 1000, p[1] / 1000, z0 / 1000)); Q.forEach(p => v.push(p[0] / 1000, p[1] / 1000, z1 / 1000));
     [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6]].forEach(t => ix.push(...t)); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; ix.push(i, j, 4 + j, i, 4 + j, 4 + i); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); const me = new THREE.Mesh(g, pm); me.userData.el = el; pickEl.push(me); };
-  platesOf(R).forEach(p => { if (p.quad) { quadMesh(p.quad, p.top - (p.ph || 45), p.top, {t: 'p', i: p.i}); return; } const F = elFrame(R, {t: 'p', i: p.i}); if (F) boxMesh(F, {t: 'p', i: p.i}); });
+  platesOf(R).forEach(p => { if (p.quad) { p.pieces.forEach(q => quadMesh(q.quad, p.top - (p.ph || 45), p.top, {t: 'p', i: p.i})); return; } const F = elFrame(R, {t: 'p', i: p.i}); if (F) boxMesh(F, {t: 'p', i: p.i}); });
   // KROKVA NA VÄZNÍKU – strana spojky musí byť voľná: ak je pri boku krokvy iný prvok (napr. námetok tesne vedľa), plech by bol medzi dvoma prvkami → druhá strana (1. 12.)
   { const rcK = new THREE.Raycaster(), insideW = P => { rcK.set(new THREE.Vector3(P[0] / 1000, P[1] / 1000, P[2] / 1000), new THREE.Vector3(0.5774, 0.5773, 0.5775)); rcK.far = 5; const cnt = {}; rcK.intersectObjects(pickEl, false).forEach(h => { const k2 = JSON.stringify(h.object.userData.el); cnt[k2] = (cnt[k2] || 0) + 1; }); return Object.values(cnt).some(v => v % 2 === 1); };
     C.filter(c => c.kd === 'kv').forEach(c => { const Fk = elFrame(R, {t: 'm', k: c.k, mi: 0}); if (!Fk) return; const Yk = norm(cross([0, 0, 1], c.X));

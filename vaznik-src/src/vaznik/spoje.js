@@ -22,7 +22,13 @@ export function platesOf(R) {
     const half = (lay ? w.pl : (w.pw || 145)) / 2, end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return [[m[0] - d[0] * half, m[1] - d[1] * half], [m[0] + d[0] * half, m[1] + d[1] * half]]; };
     const E1 = end(P[0], P[1]), E2 = end(P[3] || P[2], P[2]);      // skutočný tvar pomúrnice (aj šikmé konce na rohoch) – rovnako ako v 3D (vaznik.js), nie obdĺžnik (1. 12.)
     const pe = POME.m[i] || {}; if (pe.del) return null; const L0 = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = [(B[0] - A[0]) / L0, (B[1] - A[1]) / L0], sa = +pe.a || 0, sb = +pe.b || 0, mv = (p, k) => [p[0] + ux[0] * k, p[1] + ux[1] * k];
-    return {i, A: mv(A, -sa), B: mv(B, sb), A0: A, B0: B, L0, ea: sa, eb: sb, cuts: (pe.cuts || []).slice().sort((x, y) => x - y), hw: half, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0), ph: lay ? w.ph : 45, quad: [mv(E1[0], -sa), mv(E1[1], -sa), mv(E2[1], sb), mv(E2[0], sb)]}; }).filter(Boolean);
+    const Aa = mv(A, -sa), Bb = mv(B, sb), Lp = L0 + sa + sb, quad = [mv(E1[0], -sa), mv(E1[1], -sa), mv(E2[1], sb), mv(E2[0], sb)], nn = [-ux[1], ux[0]];
+    /* REZ = dve samostatné pomúrnice (1. 12.): rez je [lo, hi] – koniec ľavého a začiatok pravého kusu; lo < hi = medzera bez pomúrnice */
+    const cuts = (pe.cuts || []).map(c => Array.isArray(c) ? [Math.min(c[0], c[1]), Math.max(c[0], c[1])] : [c, c]).filter(c => c[1] > 0 && c[0] < Lp).sort((x, y) => x[0] - y[0]);
+    const sg = q => Math.sign((q[0] - Aa[0]) * nn[0] + (q[1] - Aa[1]) * nn[1]) || 1, pt = (t, q) => [Aa[0] + ux[0] * t + nn[0] * sg(q) * half, Aa[1] + ux[1] * t + nn[1] * sg(q) * half];
+    const pieces = []; for (let k = 0; k <= cuts.length; k++) { const s0 = k ? cuts[k - 1][1] : 0, s1 = k < cuts.length ? cuts[k][0] : Lp; if (s1 - s0 < 1) continue;
+      pieces.push({k, s0, s1, quad: [k ? pt(s0, quad[0]) : quad[0], k ? pt(s0, quad[1]) : quad[1], k < cuts.length ? pt(s1, quad[2]) : quad[2], k < cuts.length ? pt(s1, quad[3]) : quad[3]]}); }
+    return {i, A: Aa, B: Bb, A0: A, B0: B, L0, ea: sa, eb: sb, cuts, pieces, hw: half, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0), ph: lay ? w.ph : 45, quad}; }).filter(Boolean);
 }
 // výška dolného pásu väzníka v mieste x (lokálne mm)
 const topH = (F, x) => { const D = F.members.filter(m => /Horn/.test(m.kind || '')), v = D.length ? vSpan(D, x) : null; return v ? Math.min(250, v[1] - v[0]) : 120; };
@@ -41,7 +47,7 @@ export function contacts(R) {
   // ul: väzník na pomúrnici
   stand.forEach(({S, k, F}) => { if (F.brace || F.members.length < 2) return; const c = S.c || 1;
     PL.forEach(p => { const d = sub(p.B, p.A), L = Math.hypot(d[0], d[1]); if (L < 1) return; const e = [d[0] / L, d[1] / L], den = S.u[0] * e[1] - S.u[1] * e[0]; if (Math.abs(den) < 0.05) return;
-      const w = sub(p.A, S.P0), t = (w[0] * e[1] - w[1] * e[0]) / den, s = (w[0] * S.u[1] - w[1] * S.u[0]) / den; if (s < -p.hw || s > L + p.hw) return;
+      const w = sub(p.A, S.P0), t = (w[0] * e[1] - w[1] * e[0]) / den, s = (w[0] * S.u[1] - w[1] * S.u[0]) / den; if (s < -p.hw || s > L + p.hw) return; if (p.cuts.some(c => s > c[0] + 1 && s < c[1] - 1)) return;      /* nad medzerou pomúrnice nie je uloženie */
       const x = t / c; if (x < F.box[0] - 40 || x > F.box[2] + 40) return; const v = vSpan(F.members, Math.min(F.box[2] - 1, Math.max(F.box[0] + 1, x))); if (!v) return;
       if (Math.abs(S.z + v[0] - p.top) > 120) return;
       const at = [S.P0[0] + S.u[0] * t, S.P0[1] + S.u[1] * t, p.top], f = fr([S.u[0], S.u[1], 0], at), end = x - F.box[0] < 600 || F.box[2] - x < 600;
@@ -155,7 +161,7 @@ export {MAT};
 
 // ------------------------------------------------------------------ výpis (montáž: typ × počet; sklad: súčty prostriedkov)
 // rezerva kotiev na styky pomúrníc (styky nepoznáme – reže sa na stavbe): Σ dĺžka pomúrníc / 5 m × 2 (odporúčanie zo stavby, používateľ 30. 11.)
-export function pomRezerva(R, SP) { const t = 'A01'; if (!R || !(SP.list || []).some(s => s.t === t)) return null; const Ltot = platesOf(R).reduce((a, p) => a + Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]), 0); if (!Ltot) return null;
+export function pomRezerva(R, SP) { const t = 'A01'; if (!R || !(SP.list || []).some(s => s.t === t)) return null; const Ltot = platesOf(R).reduce((a, p) => a + p.pieces.reduce((b, q) => b + q.s1 - q.s0, 0), 0); if (!Ltot) return null;
   return {t, n: Math.ceil(Ltot / 5000) * 2, L: Ltot}; }
 export function vypis(SP, L, R) { const RZ = pomRezerva(R, SP);
   const cnt = {}, loose = {}; (SP.list || []).forEach(s => { if (s.pr) { if (!s.sub) { const k = Math.max(1, Math.round(+((s.rn || [])[0]) || 1)) * Math.max(1, Math.round(+((s.rn || [])[1]) || 1)), p = L.pr[s.pr]; loose[s.pr] = (loose[s.pr] || 0) + k; (s.acc || []).forEach(a => { loose[a.pr] = (loose[a.pr] || 0) + (a.n || 1) * k; });
