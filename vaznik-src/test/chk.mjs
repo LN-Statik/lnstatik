@@ -1,0 +1,1 @@
+export default async()=>{await W(2500);const r=await p.evaluate(()=>{const L=window.__vzk.spL;const P=L.plateCheck().filter(x=>!x.ok);const by={};P.forEach(x=>{const c=L.byKey[x.key];const k=(c?c.kd+' '+c.tm+'→'+(c.host||''):x.key)+' | '+(x.msg||x.why||x.t||JSON.stringify(x).slice(0,120));by[k]=(by[k]||0)+1});return by});console.log(JSON.stringify(r,null,1));}

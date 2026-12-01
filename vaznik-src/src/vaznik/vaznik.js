@@ -36,7 +36,7 @@ const BLUE = '#1F5FA8', WOOD = '#E9CF97', WOOD_L = '#F4E6C2', WOOD_D = '#3A2E1E'
 // stav karty (ostáva pri prepínaní kariet; dáta zákazky sa nemenia)
 const PAR = (() => { try { return window.parent !== window && window.parent.SKLD ? window.parent.SKLD : null; } catch (e) { return null; } })();      /* Tectum (rodič): zoznam zákaziek, rola, samostatný režim */
 const ROLE = (() => { try { return PAR && PAR.vazRole ? PAR.vazRole() : 'pro'; } catch (e) { return 'view'; } })();
-const VZ = {work: ROLE === 'pro',      /* projektant začína v pracovnom režime, prehliadač je voliteľný (1. 12.) */  pick: false, zk: LS('lnsm_vzk'), busy: false, msg: '', find: null, used: {}, R: null, sel: null, view: (LS('lnsm_vzk_v') || '3d').replace('spoje', '3d'), err: '', brOn: (() => { try { return JSON.parse(LS('lnsm_vzk_br') || '{}') || {}; } catch (e) { return {}; } })()};
+const VZ = {work: ROLE === 'pro',      /* projektant začína v pracovnom režime, prehliadač je voliteľný (1. 12.) */  pick: false, zk: LS('lnsm_vzk'), busy: false, msg: '', find: null, used: {}, R: null, sel: null, view: '3d',      /* po načítaní vždy Spoje (1. 12.) */ err: '', brOn: (() => { try { return JSON.parse(LS('lnsm_vzk_br') || '{}') || {}; } catch (e) { return {}; } })()};
 SPS.on = true;      /* režim Strecha zrušený – 3D je vždy Spoje */
 // druh zavetrenia (raz na načítanú strechu)
 const BKC = new WeakMap(), brKind = (R, q) => { if (!BKC.has(q)) BKC.set(q, braceKind(R, q)); return BKC.get(q); };

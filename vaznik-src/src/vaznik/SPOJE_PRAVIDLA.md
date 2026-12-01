@@ -51,6 +51,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Ľavá = ľavý bok krokvy pri pohľade v jej smere; spojka v rohu medzi bokom krokvy a bokom horného pásu; plech na strane väzníka k začiatku krokvy (zatiaľ jednotne – overiť s používateľom).
 
 ## Valbová časť (od používateľa 1. 12.)
+- D05 sa dá na tú stranu námetku, kde neprekryje uholníky D02 na pomúrnici (do 0,5 m).
 - Námetok kolmo na prvý valbový nosník (vlastný druh vv|v = námetok kolmo na väzník, ktorý nie je námetok ani krokva; koniec námetku = koniec spodného pásu, keď horný pás cez nosník prečnieva) – spodný pás: vždy 1× uholník KPL 4 (D05, 8 klincov), v kúte medzi bokom námetku a lícom nosníka, v strede výšky pásu; proti preklopeniu. HOTOVÉ.
 - Zatiaľ neurobené:
 - Symbol 4× THT Ø6×100 (oranžový kosoštvorec): aj nárožák na prvý valbový nosník.
@@ -62,6 +63,9 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Keď má valbový nosník pri NK „uško“ (prvok väzníka nad stykom vedľa NK): 2 THT vodorovne cez uško (kolmo na rovinu väzníka) do NK, nad sebou (≥ 5d), záber v NK ≥ 6d, hrot nevyjde (vzor: fotky zo stavby 1. 12.). Strana je jedno.
 - To isté uško: nárožák (PN) na valbovom väzníku = B03 4× THT (2 dole v páse ako námetok, 2 hore vodorovne cez uško do horného pásu nárožáka); nárožná krokva opretá o valbový väzník = B01 2× THT cez uško. (1. 12.)
 - Bez uška (zatiaľ): z oboch bokov NK 30 mm nad stykom, 60° dolu do horného pásu.
+
+## Krokva na nárožnej krokve (1. 12.)
+- Krokva K… končiaca na nárožnej krokve NK = B01 2× THT Ø6×100 z boku krokvy do NK (krokva je jeden prvok → obe skrutky do jej výšky, 1/3 a 2/3), záber ≥ 6d.
 
 ## Symboly
 - Tvar = čo spája, farba = čím, výplň = výška; kotva R/C.

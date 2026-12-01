@@ -1,0 +1,3 @@
+export default async()=>{await W(2500);const r=await p.evaluate(async()=>{const A=window.__vzk,S=window.__sps;const t=[];const L=A.spL;let t0=performance.now();L.rebuild();t.push(['rebuild',Math.round(performance.now()-t0)]);
+ const clk=async m=>{const b=document.querySelector(`[data-m="${m}"]`);const t0=performance.now();b.click();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));t.push([m,Math.round(performance.now()-t0)])};
+ await clk('stat');await new Promise(r=>setTimeout(r,800));await clk('spoje');await new Promise(r=>setTimeout(r,800));await clk('stat');await new Promise(r=>setTimeout(r,800));await clk('spoje');return {t,on:S.on}});console.log(JSON.stringify(r));}
