@@ -15,6 +15,8 @@ Každé pravidlo zo SPOJE_PRAVIDLA.md / STATIKA_PRAVIDLA.md, ktoré program vyko
 | Vzduch ≤ 2 mm, hlava na dreve | vv.gapMax, vv.headGapMax | spui.js vvScrew | kontrola_vv (gap, t0) |
 | Rozšírené hľadanie (odsadenie, sklon, celá výška) | vv.offExt, tilts, tiltsAll, fzAll | spui.js vvScrew (search 1–3) | brute_n2.mjs / brute2.mjs |
 | Typ nevyhovuje → dlhší variant | vv.longer | spui.js autoApply + vvOk | osadit_rohove.mjs |
+| Hrot nevyjde bokom (polomer + 1 mm) | vv.sideClear | spui.js vvScrew sideOk | dbg_side.mjs |
+| 5d medzi všetkými skrutkami v hostiteľovi | vv.minGapD | spui.js vvScrew (clash) | kontrola_vzdialenosti.mjs |
 | Symbol námetku 330 mm od osi hostiteľa | sym.vvFromHostAxis | spui.js vvSymP | test/pohlad_zhora.mjs |
 | Dva uholníky z jednej strany centrované | – | spui.js platesFitAll | test/kontrola_ul.mjs |
 | Protiľahlé uholníky ±10 mm | ul.staggerMm (zatiaľ natvrdo 10 v tgtOf) | spui.js platesFitAll | – (doplniť) |

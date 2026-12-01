@@ -10,6 +10,7 @@ export const SPP = {
     offExt: [90, 110, 130, 160, 190],   // rozšírené hľadanie, keď bežné nevyhovie
     tilts: [0, -10, 10, -20, 20],   // ° sklon skrutky vo výške pásu (rozšírené hľadanie); vodorovne preferované
     tiltPen: 4,
+    offFine: [90, 100, 110, 120, 135, 150, 170, 190], tiltsFine: [0, -10, 10, -15, 15, -20, 20, -30, 30, -40, 40], fzFine: [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85],   // 4. stupeň
     tiltsAll: [0, -15, 15, -30, 30],   // 3. stupeň – väčšie sklony
     fzAll: [0.15, 0.35, 0.55, 0.75],   // 3. stupeň hľadania – celá výška pásu
     sidePen: 350,                  // obe skrutky jedného pásu z tej istej strany námetku
@@ -22,10 +23,11 @@ export const SPP = {
     cornerStagger: true,           // rohové námetky: skrutky NA STRIEDAČKU po výške, A 1. a 3., B 2. a 4. (30. 11.)
     cornerFzStep: 0.04,            // tolerancia výšky pri striedačke
     skipTopIfNoChord: true,        // námetok bez samostatného horného pásu → horné THT vynechať (trčali do vzduchu – 30. 11.)
-    minGapD: 5,                    // skrutky jedného spoja (aj rohovej dvojice) od seba aspoň 5 × d – nie dve tesne vedľa seba (30. 11.)
+    minGapD: 5,                    // skrutky jedného spoja, rohovej dvojice aj VŠETKY v tom istom hostiteľovi od seba aspoň 5 × d (30. 11., rozšírené 1. 12.)
     gapMax: 2,                     // mm – skrutka nesmie prechádzať vzduchom medzi námetkom a hostiteľom (medzera po osi skrutky) (30. 11.)
     headGapMax: 2,                 // mm – hlava musí dosadnúť na drevo (vstup nie vo vzduchu pri zrezanom konci) (30. 11.)
     longer: {B03: 'B05'},          // automatika: keď typ na mieste nevyhovie pravidlám, dlhší variant (B03 6×100 → B05 6×120) (30. 11.)
+    sideClear: 1,                  // mm nad polomer skrutky – bočný odstup hrotu od povrchu (1. 12.)
     noAngle: true,                 // v spoji vv nie uholník, len THT (30. 11.)
   },
   // ---- uholníky na pomúrnici (ul) ----

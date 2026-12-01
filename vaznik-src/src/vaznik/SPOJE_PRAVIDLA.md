@@ -65,7 +65,8 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Koniec námetku = jeden uzol pre oba pásy.
 - Na jednom mieste nikdy dva varianty toho istého detailu (B03 aj B05) – vznikli 4 skrutky v jednom páse. Automatika pri náhrade starý variant odstráni, pri načítaní ostane dlhší. (1. 12.)
 - Keď typ na mieste nemá ŽIADNU polohu podľa pravidiel, automatika dá dlhší variant (B03 6×100 → B05 6×120), ak ten vyhovuje. Bezpečnosť má prednosť: vzdialenosť od konca (štiepanie) sa nezmenšuje, predĺži sa skrutka. Rozhodnutie platí pre celú rohovú dvojicu. (1. 12.)
-- Skrutky toho istého spoja aj rohovej dvojice od seba aspoň 5·d – nikdy dve tesne vedľa seba. (30. 11.)
+- Skrutky toho istého spoja, rohovej dvojice aj VŠETKY skrutky v tom istom hostiteľovi od seba aspoň 5·d – nekrížia sa, hroty sa nestretávajú. (30. 11., rozšírené 1. 12.)
+- Hrot nesmie vyjsť ani BOKOM: hrot posunutý o polomer + 1 mm do 4 strán musí ležať vnútri hostiteľa (na nároží sa drevo zužuje). (1. 12.)
 
 ## 5. Krokvová spojka (E01/E02)
 - Dva plechy pod 90° so spoločnou hranou – horný na boku horného prvku, spodný na boku spodného; E01 horný / E02 spodný pás zrkadlovo.
@@ -117,10 +118,11 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 
 - Výkon: lúče a kolízie len s prvkami / skrutkami v okolí miesta (nearEls), hľadanie uholníka hrubo→jemne, polohy THT sa pamätajú medzi načítaniami (localStorage, kľúč = zákazka + SPP + strecha + verzia algoritmu 'alg4' – pri zmene vvScrew zvýšiť). Prvé načítanie ~7 s, ďalšie okamžite. (1. 12.)
 
+- Bočný test lúčmi rovnobežnými s osou cez woodAlong NEFUNGUJE: posunutý lúč štartuje vnútri vlastného dreva, „hrúbka námetku“ vyjde 0 a všetko sa javí ako vytŕčajúce. Správne: bod hrotu posunúť a testovať, či leží vnútri hostiteľa (parita priesečníkov). (1. 12.)
+
 ## Otvorené (čaká na upresnenie)
 - 1. 12. (snímky používateľa, 01:57) – ďalší postup po jednom, každé s overením snímkou TOHO ISTÉHO miesta:
-  1. THT: hroty vytŕčajú bokom z hostiteľa pri nároží (vidno v Plnom pohľade) – kontrola meria len po osi skrutky; doplniť bočný odstup (4 rovnobežné lúče vo vzdialenosti d/2 + 1 mm, všetky musia ostať v dreve).
-  2. THT: skrutky dvoch námetkov sa krížia / hroty sa takmer stretávajú v hostiteľovi – rozostup 5d stráži len skrutky toho istého spoja a partnera; rozšíriť na všetky skrutky v hostiteľovi v okolí.
+  1. VYRIEŠENÉ 1. 12. ráno – bočné vytŕčanie hrotu (test bodu vnútri hostiteľa), rozostup 5d pre všetky skrutky v hostiteľovi, 4. stupeň jemného hľadania pre zostávajúce zlé miesta.
   3. Uholníky pri šikmom väzníku: jeden uholník zrejme čiastočne pod väzníkom / zvislé rameno nie na líci – overiť polohu zvislého ramena voči skutočnému lícu väzníka (lúčom), nielen dosadnutie vodorovného.
 - PN2 → N11 (vv:20, vv:32): po zrýchlení hľadania záber 4–30 mm v spodnom pase – hrubšia mriežka stratila dobré polohy; vyriešiť cieleným jemným hľadaním len pre zlé miesta. (1. 12.)
 - Uholníky na rohoch pomúrnice (ul:0:22, 11:12, 29:12): po oprave tvaru pomúrnice 1 bod z 9 vo vzduchu + prekrytie so susedným miestom toho istého väzníka (dve miesta ul jedného väzníka pri rohu – v praxi má byť jedno uloženie). (1. 12.)
