@@ -20,13 +20,15 @@ export const SPP = {
     angMin: 20, angMax: 70, angPref: 45,   // uhol v pôdoryse k osi námetku
     fzMin: 0.2, fzMax: 0.8,        // výška v páse (podiel výšky pásu), kolmo na os pásu – horný pás je šikmý (30. 11.)
     cornerDist: 300,               // mm – dva námetky na tom istom hostiteľovi bližšie = rohová dvojica
-    cornerStagger: true,           // rohové námetky: skrutky NA STRIEDAČKU po výške, A 1. a 3., B 2. a 4. (30. 11.)
+    cornerStagger: true,
+    fzLo: 0.25, fzHi: 0.75,        // striedačka v rozsahu výšky pásu – skrutky trochu bližšie k sebe (1. 12.)           // rohové námetky: skrutky NA STRIEDAČKU po výške, A 1. a 3., B 2. a 4. (30. 11.)
     cornerFzStep: 0.04,            // tolerancia výšky pri striedačke
     skipTopIfNoChord: true,        // námetok bez samostatného horného pásu → horné THT vynechať (trčali do vzduchu – 30. 11.)
     minGapD: 5,                    // skrutky jedného spoja, rohovej dvojice aj VŠETKY v tom istom hostiteľovi od seba aspoň 5 × d (30. 11., rozšírené 1. 12.)
     gapMax: 2,                     // mm – skrutka nesmie prechádzať vzduchom medzi námetkom a hostiteľom (medzera po osi skrutky) (30. 11.)
     headGapMax: 2,                 // mm – hlava musí dosadnúť na drevo (vstup nie vo vzduchu pri zrezanom konci) (30. 11.)
-    longer: {B03: 'B05'},          // automatika: keď typ na mieste nevyhovie pravidlám, dlhší variant (B03 6×100 → B05 6×120) (30. 11.)
+    longer: {},                    // VYPNUTÉ 1. 12. (používateľ: „pridal si aj tam kde to ešte neriešime“) – automatika nemení typ; nevyhovujúce miesto sa len označí v Kontrole
+    stages: 1,                     // 1 = len šablóna (vodorovne, striedačka, 45°); rozšírené hľadanie dávalo nepravidelné polohy – „všetko čo nie je takto je zle“ (1. 12.)
     sideClear: 1,                  // mm nad polomer skrutky – bočný odstup hrotu od povrchu (1. 12.)
     noAngle: true,                 // v spoji vv nie uholník, len THT (30. 11.)
   },

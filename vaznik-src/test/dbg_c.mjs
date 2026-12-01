@@ -1,0 +1,1 @@
+export default async()=>{console.log(await p.evaluate(()=>{const L=window.__vzk.spL;const C=L.C.filter(c=>c.kd==='ul');const out=[];C.forEach(a=>C.forEach(b=>{if(a.key<b.key&&a.k===b.k){const d=Math.hypot(a.at[0]-b.at[0],a.at[1]-b.at[1]);if(d<600)out.push(a.key+' '+b.key+' '+Math.round(d))}}));return out.join('\n')}));}

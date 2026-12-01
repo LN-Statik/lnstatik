@@ -37,6 +37,9 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - D02 = uholník z KAŽDEJ strany väzníka (jeden z jednej, druhý z druhej); na tú istú stranu len keď druhá strana naozaj nejde. D05 = z jednej strany.
 - Spoj je navrhnutý na 2 uholníky → vždy 2 ks. Štandard 1/1 (jeden z každej strany); keď sa z jednej strany nezmestí, oba idú na druhú stranu (nie menej kusov). (30. 11.)
 - Dva z tej istej strany: dvojica CENTROVANÁ na os pomúrnice (priesečník osí), nie prvý v strede a druhý odsunutý ku kraju. (30. 11.)
+- CENTRICKY: stred ramena na pomúrnici rovnako ďaleko od oboch hrán pomúrnice (± striedačka 10 mm) – meria sa skutočná plocha ramena kolmo na os pomúrnice, nie kotviaci bod kusu. (1. 12.)
+- Keď sa uholník z druhej strany nezmestí a oba idú na jednu stranu → Kontrola hlási „treba ŠIRŠIU POMÚRNICU (aspoň X mm)“ – používateľ: „takéto nie, treba dať najavo, že treba širšiu pomúrnicu“. (1. 12.)
+- Väzník na rohu pomúrnice má dve miesta ul (jedno na každej pomúrnici, tá istá poloha) = JEDNO uloženie: rovnaký detail len raz (pri načítaní sa duplicita odstráni), inak 4 uholníky. (1. 12.)
 - Statika: rameno A do väzníka (zvislé), rameno B do pomúrnice (vodorovné); stred dvojice na priesečníku osí väzníka a pomúrnice.
 - Protiľahlé uholníky posunuté o polovicu rozostupu klincov (±10 mm pri rozostupe 40) → klince jednej strany idú medzi klince druhej; kolízia klincov = bližšie ako 15 mm.
 - Dva uholníky z tej istej strany „takmer k sebe“ (šírka + 2 mm).
@@ -64,7 +67,8 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Rohové námetky (dva do jedného miesta nárožáka z oboch strán): druhý námetok zrkadlovo; skrutky NA STRIEDAČKU po výške – A, nad ňou B, potom A, potom B; nikdy dve vedľa seba v rovnakej výške. (30. 11.)
 - Koniec námetku = jeden uzol pre oba pásy.
 - Na jednom mieste nikdy dva varianty toho istého detailu (B03 aj B05) – vznikli 4 skrutky v jednom páse. Automatika pri náhrade starý variant odstráni, pri načítaní ostane dlhší. (1. 12.)
-- Keď typ na mieste nemá ŽIADNU polohu podľa pravidiel, automatika dá dlhší variant (B03 6×100 → B05 6×120), ak ten vyhovuje. Bezpečnosť má prednosť: vzdialenosť od konca (štiepanie) sa nezmenšuje, predĺži sa skrutka. Rozhodnutie platí pre celú rohovú dvojicu. (1. 12.)
+- ŠABLÓNA (1. 12., používateľ poslal vzor „takto by to malo byť, všetko čo nie je takto je zle“): každý námetok 2 skrutky v páse z vonkajšej strany, vodorovne, ~45° v pôdoryse, ~110 mm od konca; rohová dvojica na striedačku po výške (A, B, A, B) v rozsahu 25–75 % výšky pásu (trochu bližšie k sebe). Žiadne sklony ani iné polohy navyše.
+- Keď šablóna na mieste nespĺňa pravidlá (záber, vzduch, vytŕčanie), program NEVYMÝŠĽA inú polohu ani iný typ – miesto označí v Kontrole a rozhodne používateľ. Automatická výmena za dlhší typ (B05) je vypnutá: „pridal si aj tam, kde to ešte neriešime“. (1. 12.)
 - Skrutky toho istého spoja, rohovej dvojice aj VŠETKY skrutky v tom istom hostiteľovi od seba aspoň 5·d – nekrížia sa, hroty sa nestretávajú. (30. 11., rozšírené 1. 12.)
 - Hrot nesmie vyjsť ani BOKOM: hrot posunutý o polomer + 1 mm do 4 strán musí ležať vnútri hostiteľa (na nároží sa drevo zužuje). (1. 12.)
 
@@ -120,7 +124,10 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 
 - Bočný test lúčmi rovnobežnými s osou cez woodAlong NEFUNGUJE: posunutý lúč štartuje vnútri vlastného dreva, „hrúbka námetku“ vyjde 0 a všetko sa javí ako vytŕčajúce. Správne: bod hrotu posunúť a testovať, či leží vnútri hostiteľa (parita priesečníkov). (1. 12.)
 
+- 2D bod pomúrnice (P0.A = [x, y]) mínus 3D bod = NaN → skóre NaN → výber polohy sa potichu pokazí. Pri platesOf vždy doplniť z: [A[0], A[1], 0]. Overiť, že meranie nevracia null/NaN. (1. 12.)
+
 ## Otvorené (čaká na upresnenie)
+- Šablóna THT nevyhovuje na 25WW22 pri N2 → PN1/PN3 a PN2 → N11 (28 skrutiek, záber −20 až 33 mm) – označené v Kontrole, čaká na rozhodnutie používateľa. (1. 12.)
 - 1. 12. (snímky používateľa, 01:57) – ďalší postup po jednom, každé s overením snímkou TOHO ISTÉHO miesta:
   1. VYRIEŠENÉ 1. 12. ráno – bočné vytŕčanie hrotu (test bodu vnútri hostiteľa), rozostup 5d pre všetky skrutky v hostiteľovi, 4. stupeň jemného hľadania pre zostávajúce zlé miesta.
   3. Uholníky pri šikmom väzníku: jeden uholník zrejme čiastočne pod väzníkom / zvislé rameno nie na líci – overiť polohu zvislého ramena voči skutočnému lícu väzníka (lúčom), nielen dosadnutie vodorovného.

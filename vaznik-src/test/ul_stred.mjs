@@ -1,0 +1,4 @@
+// uholníky: vzdialenosť stredu vodorovného ramena od osi pomúrnice (mm, kladné = jedna strana) – dvojica má byť okolo 0
+export default async()=>{await p.evaluate(()=>document.querySelector('[data-wk="1"]').click());await W(1500);
+console.log(await p.evaluate(async()=>{const A=window.__vzk,S=window.__sps,L=A.spL;const C=L.C.filter(c=>c.kd==='ul').filter((c,i,a)=>!a.slice(0,i).some(b=>b.k===c.k&&Math.hypot(b.at[0]-c.at[0],b.at[1]-c.at[1])<250));S.SP.list=S.SP.list.filter(x=>!/^ul:/.test(x.key)||x.t==='A01').concat(C.map((c,i)=>({id:'q'+i,t:'D02',key:c.key})));window.__ullog=[];L.vvReset();L.rebuild();L.plateCheck();await new Promise(r=>setTimeout(r,2000));
+ const lg=window.__ullog.filter(x=>x.off&&x.ty==='D02');const avg=lg.map(x=>Math.abs(x.off.reduce((a,b)=>a+b,0)/x.off.length));return JSON.stringify({n:lg.length,priemer_odchylky_mm:Math.round(avg.reduce((a,b)=>a+b,0)/avg.length),max:Math.round(Math.max(...avg)),prik:lg.slice(0,6)})}));}
