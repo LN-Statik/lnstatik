@@ -1,0 +1,1 @@
+export default async()=>{console.log(await p.evaluate(()=>{const C=window.__vzk.spL.C.filter(c=>c.kd==='kv');return JSON.stringify(C.filter(c=>c.lrBlocked).map(c=>c.key+' '+c.tm+'>'+c.host+' '+c.lrBlocked+'→'+c.lr))}));}

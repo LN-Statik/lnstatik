@@ -254,6 +254,11 @@ export function spLayer3d(ctx) {
     [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6]].forEach(t => ix.push(...t)); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; ix.push(i, j, 4 + j, i, 4 + j, 4 + i); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); const me = new THREE.Mesh(g, pm); me.userData.el = el; pickEl.push(me); };
   platesOf(R).forEach(p => { if (p.quad) { quadMesh(p.quad, p.top - (p.ph || 45), p.top, {t: 'p', i: p.i}); return; } const F = elFrame(R, {t: 'p', i: p.i}); if (F) boxMesh(F, {t: 'p', i: p.i}); });
+  // KROKVA NA VÄZNÍKU – strana spojky musí byť voľná: ak je pri boku krokvy iný prvok (napr. námetok tesne vedľa), plech by bol medzi dvoma prvkami → druhá strana (1. 12.)
+  { const rcK = new THREE.Raycaster(), insideW = P => { rcK.set(new THREE.Vector3(P[0] / 1000, P[1] / 1000, P[2] / 1000), new THREE.Vector3(0.5774, 0.5773, 0.5775)); rcK.far = 5; const cnt = {}; rcK.intersectObjects(pickEl, false).forEach(h => { const k2 = JSON.stringify(h.object.userData.el); cnt[k2] = (cnt[k2] || 0) + 1; }); return Object.values(cnt).some(v => v % 2 === 1); };
+    C.filter(c => c.kd === 'kv').forEach(c => { const Fk = elFrame(R, {t: 'm', k: c.k, mi: 0}); if (!Fk) return; const Yk = norm(cross([0, 0, 1], c.X));
+      const free = sK => { const kOut = mul(Fk.N, Math.sign(dot(Fk.N, Yk)) * sK || 1), lk = Fk.loc(c.at); lk[2] = dot(kOut, Fk.N) > 0 ? Fk.B[2][1] : Fk.B[2][0]; const E0 = Fk.w(lk); E0[2] = c.at[2]; return [40, 90, 140].every(h => !insideW(add(add(E0, mul(kOut, 8)), [0, 0, h]))); };
+      const want = c.lr === 'L' ? 1 : -1; if (!free(want) && free(-want)) { c.lrBlocked = c.lr; c.lr = c.lr === 'L' ? 'P' : 'L'; } }); }
   (R.pmr.layout.braces || []).forEach((q, i) => { const F = elFrame(R, {t: 'b', i}); if (F && F.B[0][1] - F.B[0][0] >= 100) boxMesh(F, {t: 'b', i}); });
   pickEl.forEach(m => m.updateMatrixWorld(true));
   const L = () => lib();
@@ -854,10 +859,14 @@ export function spLayer3d(ctx) {
       const kOut = mul(Fk.N, Math.sign(dot(Fk.N, Yk)) * sK || 1), lk = Fk.loc(c.at); lk[2] = dot(kOut, Fk.N) > 0 ? Fk.B[2][1] : Fk.B[2][0]; const E0 = add(Fk.w(lk), [0, 0, c.at[2] - Fk.w(lk)[2]]);
       const nT = norm(c.nT), fT = -(dot(c.X, nT) > 0 ? -1 : 1), tOut = mul(Ft.N, Math.sign(dot(Ft.N, nT)) * fT || 1), lt = Ft.loc(c.at); lt[2] = dot(tOut, Ft.N) > 0 ? Ft.B[2][1] : Ft.B[2][0]; const Pt = Ft.w(lt);
       const den = dot(c.X, tOut) || 1e-6, E = add(E0, mul(c.X, dot(sub(Pt, E0), tOut) / den));
-      const D = mul(kOut, -1), R0 = Z, W = cross(R0, D), fx = Math.sign(dot(W, tOut)) || 1;      /* horný plech na líci krokvy, spodný na líci pásu zvonku (hrúbka von), klince do dreva */
-      if (window.__kvlog) { const ray = (O, d) => { rcA.set(new THREE.Vector3(O[0] / 1000, O[1] / 1000, O[2] / 1000), new THREE.Vector3(...d)); rcA.far = 0.2; const h = rcA.intersectObjects(pickEl, false)[0]; return h ? Math.round(h.distance * 1000 * 10) / 10 : null; };
-        window.__kvlog.push({k: c.key, lr, kFace: ray(add(add(E, [0, 0, 60]), mul(kOut, 50)), mul(kOut, -1)), tFace: ray(add(add(E, [0, 0, -40]), mul(tOut, 50)), mul(tOut, -1)), fx}); }
-      for (let i = 0; i < (it.n || 1); i++) out.push(...placeShape(pieceShape(pr, {hi, fx, kl: 4}, Lb), E, D, R0)); });
+      // tvar spojky: ktorá strana hrany je plech a kam idú klince, overiť priamo na dreve – zo 4 možností (D ±, fx ±) sa vyberie tá, kde sú klince v dreve a plechy mimo dreva
+      // (1. 12.: dva pokusy „podľa výpočtu“ dali plech v dreve a klince von – teraz rozhoduje skutočná kontrola)
+      const inside = P => { rcA.set(new THREE.Vector3(...P), new THREE.Vector3(0.5774, 0.5773, 0.5775)); rcA.far = 5; const H = rcA.intersectObjects(NEARL || pickEl, false), cnt = {}; H.forEach(h => { const k2 = JSON.stringify(h.object.userData.el); cnt[k2] = (cnt[k2] || 0) + 1; }); return Object.values(cnt).some(v => v % 2 === 1); };
+      const ctr = o => { o.g.computeBoundingBox(); const b = o.g.boundingBox; return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]; };
+      const nl0 = NEARL; NEARL = nearEls(E, 500); let best = null;
+      [[kOut, 1], [kOut, -1], [mul(kOut, -1), 1], [mul(kOut, -1), -1]].forEach(([D, fs]) => { const W = cross(Z, D), fx = (Math.sign(dot(W, tOut)) || 1) * fs, sh = placeShape(pieceShape(pr, {hi, fx, kl: 4}, Lb), E, D, Z);
+        let sc = 0; sh.forEach(o => { const inn = inside(ctr(o)); if (o.m === 'zinc') sc += inn ? -10 : 1; else sc += inn ? 1 : -3; }); if (window.__kvlog) window.__kvlog.push({k: c.key, D: D.map(v => Math.round(v * 100) / 100), fs, sc, det: sh.map(o => (o.m || '?')[0] + (inside(ctr(o)) ? 'I' : 'o')).join('')}); if (!best || sc > best.sc) best = {sc, sh, D, fx}; });
+      NEARL = nl0; for (let i = 0; i < (it.n || 1); i++) out.push(...(i ? placeShape(pieceShape(pr, {hi, fx: best.fx, kl: 4}, Lb), E, best.D, Z) : best.sh)); });
     return out; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'kv') return kvShapes(ty, c, Lb, hi); if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
     if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];

@@ -46,7 +46,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 ## Krokva na väzníku (kv) – krokvové spojky
 - Dva typy: ľavá (E03, SPOJKA05-31L) a pravá (E04, SPOJKA05-31P).
 - Pri jednej krokve striedavo podľa poradia krížení s väzníkmi: 1. väzník ľavá, 2. pravá, 3. ľavá… (1. 12.)
-- Plechy zvonku na dreve, klince do dreva (nie plech v dreve, klince von). Symbol rovnaký ako doterajšia krokvová spojka. (1. 12.)
+- Plechy zvonku na dreve, klince do dreva (nie plech v dreve, klince von) – program to overí na dreve a vyberie správnu orientáciu. Symbol rovnaký ako doterajšia krokvová spojka (E01). (1. 12.)
+- Spojka nesmie byť medzi dvoma prvkami: keď je pri danom boku krokvy iný prvok (napr. námetok tesne vedľa), dá sa na druhý bok (ľavá ↔ pravá), aj keď to poruší striedanie. (1. 12.)
 - Ľavá = ľavý bok krokvy pri pohľade v jej smere; spojka v rohu medzi bokom krokvy a bokom horného pásu; plech na strane väzníka k začiatku krokvy (zatiaľ jednotne – overiť s používateľom).
 
 ## Symboly
@@ -73,6 +74,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA (len na dohľadanie)
+- Orientáciu tvaru kusu (ktorá strana je plech, kam idú klince) neodhadovať z konvencií – overiť na dreve (bod vnútri / mimo prvku) a vybrať správnu možnosť; dva pokusy „podľa výpočtu“ boli zlé. (1. 12.)
 - Nikdy tichý náhradný tvar: keď výpočet nenájde polohu, nekresliť predvolenú polohu z typu (je mimo dreva).
 - Na šikmom prvku merať v ráme prvku (výška kolmo na os), nie zvislo vo svete.
 - Námetok z jedného prvku nemá c.zT – kód pre horný pás to musí ošetriť.
