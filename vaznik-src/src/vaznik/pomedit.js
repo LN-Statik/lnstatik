@@ -14,7 +14,7 @@ export function pomTool(A) {
   // A: {R, G, cam, dom, ray(ev), need(), trussAt(i) → [mm od začiatku osi], save(), changed(), rebuildPom()}
   const host = A.dom.parentNode, ov = document.createElement('div'); ov.className = 'vzk-3dov'; host.appendChild(ov);
   const grp = new THREE.Group(); grp.renderOrder = 30; A.G.add(grp);
-  let items = [], hov = null, drag = null, on = false; const UNDO = [];
+  let items = [], hov = null, drag = null, on = false, LAST = null; const UNDO = [];
   const LM = c => new THREE.LineBasicMaterial({color: c, depthTest: false, transparent: true, opacity: 0.95});
   const clear = () => { items.forEach(o => o.el.remove()); items = []; grp.children.slice().forEach(o => { grp.remove(o); o.geometry.dispose(); o.material.dispose(); }); };
   const V = p => new THREE.Vector3(p[0] / 1000, p[1] / 1000, p[2] / 1000);
@@ -38,14 +38,19 @@ export function pomTool(A) {
 
   function hit(ev) { const rc = A.ray(ev), PL = platesOf(A.R), pm = []; A.G.traverse(o => { if (o.isMesh && o.userData.pom) pm.push(o); });
     const h = rc.intersectObjects(pm, false)[0]; if (!h) return {rc}; const P = h.point.clone().multiplyScalar(1000), p = PL.find(q => inQuad(q.quad, P.x, P.y)); if (!p) return {rc};
-    const g = geo(p), s = (P.x - p.A[0]) * g.u[0] + (P.y - p.A[1]) * g.u[1]; return {rc, p, g, s}; }
+    const g = geo(p), s0 = sOnAxis(rc, p, g), s = s0 != null ? s0 : (P.x - p.A[0]) * g.u[0] + (P.y - p.A[1]) * g.u[1]; return {rc, p, g, s}; }      /* poloha z lúča k osi – nitkový kríž neposkakuje medzi vrchom a bokom (1. 12.) */
 
   // ---------------------------------------------------------------- zobrazenie
   function dimLine(g, s0, s1, off, txt, col, edit) { const o = off, a = g.at(s0), b = g.at(s1), z = g.z + 1, n = g.n;
     const A0 = [a[0] + n[0] * o, a[1] + n[1] * o, z], B0 = [b[0] + n[0] * o, b[1] + n[1] * o, z], t = 12 * Math.sign(o || 1);
     seg([A0, B0, [a[0] + n[0] * (o - t), a[1] + n[1] * (o - t), z], [a[0] + n[0] * (o + t), a[1] + n[1] * (o + t), z], [b[0] + n[0] * (o - t), b[1] + n[1] * (o - t), z], [b[0] + n[0] * (o + t), b[1] + n[1] * (o + t), z]], col);
     return label([(A0[0] + B0[0]) / 2 + n[0] * 30 * Math.sign(o || 1), (A0[1] + B0[1]) / 2 + n[1] * 30 * Math.sign(o || 1), z], txt, '', edit); }
-  function show() { clear(); if (!on || !hov || !hov.p) { A.need(); return; } const {p, g, s} = hov, e = pe(p.i), L = g.L, o1 = -(p.hw + 90), o2 = -(p.hw + 190);
+  function overview(skip) { platesOf(A.R).forEach(p => { if (skip === p.i) return; const g = geo(p), m = g.at(g.L / 2), e = POME.m[p.i] || {}, d = Math.round((e.a || 0) + (e.b || 0));
+      label([m[0], m[1], g.z + 40], `${fm(g.L)}${d ? ` <i class="pd">${d > 0 ? '+' : ''}${fm(d)}</i>` : ''}`, 'ovl');
+      [0, g.L].forEach(t => { const q = g.at(t); seg([[q[0] + g.n[0] * (p.hw + 25), q[1] + g.n[1] * (p.hw + 25), g.z + 1], [q[0] - g.n[0] * (p.hw + 25), q[1] - g.n[1] * (p.hw + 25), g.z + 1]], '#7FD1FF'); });      /* konce – kde chytiť */
+      const marks = [0, ...p.cuts.filter(c => c > 0 && c < g.L), g.L]; if (marks.length > 2) marks.slice(1).forEach((mm, k) => { const q = g.at((marks[k] + mm) / 2); label([q[0], q[1], g.z + 1], fm(mm - marks[k]), 'ovs'); }); }); }
+  function outline(p) { const z = p.top + 1, h = p.top - (p.ph || 45), Q = p.quad, pts = []; for (let i = 0; i < 4; i++) { const a = Q[i], b = Q[(i + 1) % 4]; pts.push([a[0], a[1], z], [b[0], b[1], z], [a[0], a[1], h], [b[0], b[1], h], [a[0], a[1], z], [a[0], a[1], h]); } seg(pts, '#7FD1FF'); }
+  function show() { clear(); if (!on) { A.need(); return; } overview(hov && hov.p ? hov.p.i : null); if (!hov || !hov.p) { A.need(); return; } outline(hov.p); const {p, g, s} = hov, e = pe(p.i), L = g.L, o1 = -(p.hw + 90), o2 = -(p.hw + 190);
     const marks = [0, ...p.cuts.filter(c => c > 0 && c < L), L].sort((a, b) => a - b);
     // kusy (reťazová kóta) + celá dĺžka s rozdielom oproti Pamiru (klik = prepísať dĺžku – mení sa koniec)
     const dPm = Math.round((e.a || 0) + (e.b || 0));
@@ -57,7 +62,7 @@ export function pomTool(A) {
     if (end) { const q = g.at(end === 'a' ? 0 : L); seg([[q[0] + g.n[0] * (p.hw + 40), q[1] + g.n[1] * (p.hw + 40), g.z + 1], [q[0] - g.n[0] * (p.hw + 40), q[1] - g.n[1] * (p.hw + 40), g.z + 1]], '#7FD1FF');
       label([q[0], q[1], g.z + 140], end === 'a' ? 'začiatok – klik a ťahaj' : 'koniec – klik a ťahaj', 'hint'); A.dom.style.cursor = 'ew-resize'; A.need(); return; }
     A.dom.style.cursor = 'none';
-    const sc = near != null ? near : snap(s, hov.ev), c = g.at(sc), z = g.z + 1, R0 = 110;
+    let sc = near != null ? near : snap(s, hov.ev); if (near == null && LAST && LAST.i === p.i && Math.abs(LAST.s - s) < 7) sc = LAST.sc; LAST = {i: p.i, s: near == null && LAST && LAST.i === p.i && Math.abs(LAST.s - s) < 7 ? LAST.s : s, sc}; const c = g.at(sc), z = g.z + 1, R0 = 110;
     seg([[c[0] - g.u[0] * R0, c[1] - g.u[1] * R0, z], [c[0] + g.u[0] * R0, c[1] + g.u[1] * R0, z], [c[0] - g.n[0] * (p.hw + 30), c[1] - g.n[1] * (p.hw + 30), z], [c[0] + g.n[0] * (p.hw + 30), c[1] + g.n[1] * (p.hw + 30), z]], near != null ? '#FF6B5E' : '#7FD1FF');
     // vzdialenosti k najbližšiemu väzníku / styku / koncu na oboch stranách
     const T = A.trussAt(p).map(t => ({s: t, k: 'väzník'})).concat(marks.map(m => ({s: m, k: m === 0 || m === L ? 'koniec' : 'styk'}))).filter(o => Math.abs(o.s - sc) > 1);
@@ -82,7 +87,7 @@ export function pomTool(A) {
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && hov && hov.p) { push(); pe(hov.p.i).del = 1; hov = null; commit(); show(); return true; }      /* zmazať pomúrnicu (Ctrl+Z = späť) */
     if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z')) { if (!UNDO.length) return true; POME.m = JSON.parse(UNDO.pop()); commit(); show(); return true; }
     return false; }
-  function setOn(v) { on = !!v; drag = null; hov = null; if (!on) { clear(); A.dom.style.cursor = ''; } A.changed(); A.need(); }
+  function setOn(v) { on = !!v; drag = null; hov = null; LAST = null; if (A.mode) A.mode(on); if (!on) { clear(); A.dom.style.cursor = ''; } else show(); A.changed(); A.need(); }
   return {move, click, key, post, setOn, on: () => on, dispose: () => { clear(); ov.remove(); A.G.remove(grp); },
     revert: i => { push(); delete POME.m[i]; commit(); }, del: i => { push(); pe(i).del = 1; commit(); } };
 }

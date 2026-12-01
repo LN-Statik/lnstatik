@@ -351,13 +351,17 @@ function view3d(box) {
   // POMÚRNICA zo spoločného tvaru (platesOf – aj s úpravami používateľa: predĺženie, rezy, zmazanie); dá sa prestavať samostatne bez celého 3D
   let POMG = []; const pomExt = (P, z, h) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0] / 1000, p[1] / 1000))), {depth: h, bevelEnabled: false}); g.translate(0, 0, z); return g; };
   const buildPom = () => { POMG.forEach(o => { G.remove(o); o.geometry.dispose(); }); POMG = []; const PG = [], CP = [];
-    platesOf(R).forEach(p => { const h = (p.ph || 45) / 1000, z0 = p.top / 1000 - h; PG.push(pomExt(p.quad, z0, h)); const [q0, q1, q2, q3] = p.quad, L = Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1;
-      p.cuts.forEach(d => { const t = d / L; if (t <= 0 || t >= 1) return; const a = [q0[0] + (q3[0] - q0[0]) * t, q0[1] + (q3[1] - q0[1]) * t], b = [q1[0] + (q2[0] - q1[0]) * t, q1[1] + (q2[1] - q1[1]) * t], zt = z0 + h + 0.0008;
+    platesOf(R).forEach(p => { const h = (p.ph || 45) / 1000, z0 = p.top / 1000 - h; PG.push(pomExt(p.quad, z0, h)); const L = Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1;
+      p.cuts.forEach(d => { if (d <= 0 || d >= L) return; const u = [(p.B[0] - p.A[0]) / L, (p.B[1] - p.A[1]) / L], m = [p.A[0] + u[0] * d, p.A[1] + u[1] * d], a = [m[0] - u[1] * p.hw, m[1] + u[0] * p.hw], b = [m[0] + u[1] * p.hw, m[1] - u[0] * p.hw], zt = z0 + h + 0.0008;      /* rez kolmo na os (na tupo) */
         CP.push(new THREE.Vector3(a[0] / 1000, a[1] / 1000, zt), new THREE.Vector3(b[0] / 1000, b[1] / 1000, zt), new THREE.Vector3(a[0] / 1000, a[1] / 1000, zt), new THREE.Vector3(a[0] / 1000, a[1] / 1000, z0), new THREE.Vector3(b[0] / 1000, b[1] / 1000, zt), new THREE.Vector3(b[0] / 1000, b[1] / 1000, z0)); }); });
     if (PG.length) { const g = mergeGeometries(PG, false); PG.forEach(q => q.dispose()); if (g) { const pm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: 0xC9A66B, roughness: 0.8})); pm.userData.pom = 1; G.add(pm); POMG.push(pm); const ed = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({color: 0x5A4630, transparent: true, opacity: 0.5})); G.add(ed); POMG.push(ed); } }
     if (CP.length) { const cl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(CP), new THREE.LineBasicMaterial({color: 0x1A1208})); cl.userData.pomCut = 1; G.add(cl); POMG.push(cl); }      /* styk = tmavá čiara cez pomúrnicu */
     try { need = true; } catch (e) { /* pred inicializáciou */ } };
   buildPom();
+  // REŽIM POMÚRNICE (1. 12.): väzníky a murivo stlmené, pomúrnice plné a svetlé – dobre vidno, s čím pracuješ
+  let POMON = false; const pomMode = on => { POMON = on; try { xray(on, 0.1); } catch (e) { /* pred inicializáciou */ } G.traverse(o => { if (!o.isMesh) return; const m = o.material;
+      if (o.userData.pom) { m.transparent = false; m.opacity = 1; m.depthWrite = true; m.color.set(on ? 0xF0C27A : 0xC9A66B); if (m.emissive) m.emissive.set(on ? 0x3A2A10 : 0x000000); m.needsUpdate = true; }
+      else if (o.userData.wall && on) { m.transparent = true; m.opacity = 0.45; m.depthWrite = true; m.needsUpdate = true; } }); try { need = true; } catch (e) { /* */ } };
   // zavetrenie (Pamir LayoutBrace): druh podľa polohy voči väzníkom, natočenie prierezu z Pamiru (spodný pás vždy naplocho), skupiny sa dajú vypnúť
   const BRG = {}; BR_KINDS.forEach(K => { const g = new THREE.Group(); g.visible = VZ.brOn[K.k] !== false; BRG[K.k] = g; G.add(g); });
   (R.pmr.layout.braces || []).forEach(q => { const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]); if (L < 100) return;
@@ -434,7 +438,7 @@ function view3d(box) {
   const closeMod = () => { SPS.mod = null; SPS.sel = null; SPS.wsel = []; renderer.clippingPlanes = []; xray(spView() !== 'plne'); if (modBar) { modBar.remove(); modBar = null; }
     if (modSave) { cam.position.copy(modSave.p); ctl.target.copy(modSave.t); cam.up.copy(modSave.u); cam.near = modSave.n; cam.far = modSave.f; cam.updateProjectionMatrix(); ctl.update(); modSave = null; }
     spL.rebuild(); palDraw(); need = true; };
-  const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d, dir) => focusAt(P, d, dir), rebuildPom: () => buildPom(), tint: on => tint(on), tintPts: P => tintPts(P), clip: (P, r) => { if (SPS.mod) return; if (!P) { renderer.clippingPlanes = []; need = true; return; } const Pv = V3v(P.map(v => v / 1000)), pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+  const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d, dir) => focusAt(P, d, dir), rebuildPom: () => { buildPom(); if (POMON) pomMode(true); }, pomMode: on => pomMode(on), tint: on => tint(on), tintPts: P => tintPts(P), clip: (P, r) => { if (SPS.mod) return; if (!P) { renderer.clippingPlanes = []; need = true; return; } const Pv = V3v(P.map(v => v / 1000)), pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
       renderer.clippingPlanes = [pl(X, r), pl(X.clone().negate(), r), pl(Y, r), pl(Y.clone().negate(), r), pl(Z, r * 0.7), pl(Z.clone().negate(), r * 1.2)]; need = true; },      /* detail jedného spoja: výrez ±r okolo miesta (1. 12.) */ compile: () => { try { renderer.compile(scene, cam); } catch (e) { /* nič */ } }});
   SPS.mod = null; SPS.wsel = [];
   // KONTROLA TYPU (1. 12., používateľ vybral variant 5): drevo tmavosivé, murivo a styčníkové plechy ešte tmavšie – modré kovanie vynikne
@@ -659,7 +663,7 @@ function planBuild(opt = {}) {
   WSa.forEach((w, wi) => { if (!w.poly) return; const ch = CHM.has(wi); out.push(poly(w.poly, ch ? `fill="url(#pl-ch)" stroke="#5B2E1E" stroke-width="${opt.out ? 1.1 : 1}" ${NS}` : opt.out ? `fill="url(#pl-mur)" stroke="#1F2328" stroke-width="1.1" ${NS}` : `fill="url(#pl-mur)" stroke="#59616A" stroke-width="0.9" ${NS}`)); w.poly.forEach(p => pts.push(p)); });
   // pomúrnice (ako v 3D): pás šírky pl v strede steny
   platesOf(R).forEach(p => { if (CHM.has(p.i)) return; out.push(poly(p.quad, `fill="#EAD9AE" stroke="#6B5A3A" stroke-width="0.7" ${NS}`)); const [q0, q1, q2, q3] = p.quad, L = Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1;      /* pôdorys: pomúrnica aj s úpravami (dĺžka, styky) */
-    p.cuts.forEach(d => { const t = d / L; if (t <= 0 || t >= 1) return; out.push(poly([[q0[0] + (q3[0] - q0[0]) * t, q0[1] + (q3[1] - q0[1]) * t], [q1[0] + (q2[0] - q1[0]) * t, q1[1] + (q2[1] - q1[1]) * t]], `fill="none" stroke="#3A2A12" stroke-width="1.4" ${NS}`)); }); });
+    p.cuts.forEach(d => { if (d <= 0 || d >= L) return; const u = [(p.B[0] - p.A[0]) / L, (p.B[1] - p.A[1]) / L], m = [p.A[0] + u[0] * d, p.A[1] + u[1] * d]; out.push(poly([[m[0] - u[1] * p.hw, m[1] + u[0] * p.hw], [m[0] + u[1] * p.hw, m[1] - u[0] * p.hw]], `fill="none" stroke="#3A2A12" stroke-width="1.4" ${NS}`)); }); });
   const items = R.sol.map(S => ({S, pl: planOf(S), T: R.types.find(t => t.mark === S.tm)})).filter(x => x.pl && x.pl.out && x.pl.out.length > 2);
   items.forEach(x => x.pl.out.forEach(p => pts.push(p)));
   if (!pts.length) return null;
