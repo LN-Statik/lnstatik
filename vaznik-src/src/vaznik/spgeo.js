@@ -128,8 +128,11 @@ export function pieceShape(pr, o = {}, L = null) {
       const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(w, cy); sh.lineTo(w, al - 3); sh.lineTo(w - 3, al); sh.lineTo(0, al); sh.lineTo(0, 0);
       HO.forEach(([u, v]) => { const hp = new THREE.Path(); hp.absarc(u, v, 2.5, 0, Math.PI * 2, true); sh.holes.push(hp); }); return new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false, curveSegments: 6}); };
     const M4 = (r0, r1, r2) => new THREE.Matrix4().set(...r0, ...r1, ...r2, 0, 0, 0, 1);
-    const gU = leg(); gU.applyMatrix4(M4([fx, 0, 0, 0], [0, 1, 0, -ov], [0, 0, 1, -t - 0.3])); out.push({g: gU, m: 'zinc'});      /* (u, v, s) → (fx·u, v − ov, s − t): na líci krokvy z −t..0 */
-    const gL = leg(); gL.applyMatrix4(M4([0, 0, fx, fx * 0.3], [0, -1, 0, ov], [-1, 0, 0, 0]));      /* 0,3 mm od líca – inak sa plech „bije“ s drevom (pruhovanie) */ out.push({g: gL, m: 'zinc'});      /* (u, v, s) → (fx·s, ov − v, −u): na líci pásu */
+    const fixW = (g, M) => { if (M.determinant() >= 0) return g; const gi = g.index ? g.toNonIndexed() : g, P = gi.attributes.position;      /* zrkadlenie otočí steny dnu → plech „bez hrúbky“; vrátiť poradie vrcholov */
+      for (let i = 0; i < P.count; i += 3) { for (const at of Object.values(gi.attributes)) { const n = at.itemSize; for (let j = 0; j < n; j++) { const a1 = at.array[(i + 1) * n + j]; at.array[(i + 1) * n + j] = at.array[(i + 2) * n + j]; at.array[(i + 2) * n + j] = a1; } } }
+      gi.computeVertexNormals(); return gi; };
+    const MU = M4([fx, 0, 0, 0], [0, 1, 0, -ov], [0, 0, 1, -t - 0.3]), gU = fixW(leg().applyMatrix4(MU), MU); out.push({g: gU, m: 'zinc'});      /* (u, v, s) → (fx·u, v − ov, s − t): na líci krokvy z −t..0 */
+    const ML = M4([0, 0, fx, fx * 0.3], [0, -1, 0, ov], [-1, 0, 0, 0]), gL = fixW(leg().applyMatrix4(ML), ML);      /* 0,3 mm od líca – inak sa plech „bije“ s drevom (pruhovanie) */ out.push({g: gL, m: 'zinc'});      /* (u, v, s) → (fx·s, ov − v, −u): na líci pásu */
     if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi: o.hi}, null), dn = np.d || 4, a4t = 7 * dn, a2 = 0.7 * 5 * dn, eU = o.eU || [0, 0], eL = o.eL || [0, 0];
       /* EC5 8.3.1.2 tab. 8.2 (oceľ – drevo: rozstupy × 0,7 podľa 8.3.1.4): sila kolmo na vlákna (zdvih) → zaťažený okraj a4,t = (5 + 2 sin 90°)·d = 7d
          = spodná hrana krokvy (horné rameno) a horná hrana pásu (spodné rameno); rozstupy a1 = a2 = 0,7·5d. eU / eL = skutočná výška hrany v mieste stĺpca otvorov (šikmá krokva) */

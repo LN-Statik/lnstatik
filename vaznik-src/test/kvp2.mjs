@@ -1,0 +1,5 @@
+export default async()=>{await p.evaluate(()=>document.querySelector('[data-wk="1"]').click());await W(1500);
+const K=process.env.KEY;const c=await p.evaluate(async(K)=>{const A=window.__vzk,S=window.__sps,L=A.spL;const C=L.C.filter(c=>c.kd==='kv');S.SP.list=S.SP.list.filter(x=>!/^kv:/.test(x.key)).concat(C.map((c,i)=>({id:'k'+i,t:c.lr==='L'?'E03':'E04',key:c.key,auto:1})));L.vvReset();L.rebuild();await new Promise(r=>setTimeout(r,2000));const c=C.find(c=>c.key===K);return {at:c.at,X:c.X,uT:c.uT}},K);
+await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Priesvitné');b&&b.click()});await W(800);
+const t=c.at.map(v=>v/1000);const views=[[c.uT[0]*0.45,c.uT[1]*0.45,0.05],[-c.uT[0]*0.45,-c.uT[1]*0.45,0.05],[0.01,0.01,0.5]];
+for(let i=0;i<3;i++){const d=views[i];await p.evaluate((t,d)=>{const A=window.__vzk;A.ctl.target.set(t[0],t[1],t[2]);A.cam.position.set(t[0]+d[0],t[1]+d[1],t[2]+d[2]);A.ctl.update();A.need()},t,d);await W(2200);await p.screenshot({path:'/tmp/wr/p'+i+'.png',clip:{x:350,y:180,width:800,height:600}});}}
