@@ -1,0 +1,6 @@
+export default async()=>{await p.evaluate(()=>document.querySelector('[data-wk="1"]').click());await W(1500);
+const r=await p.evaluate(async()=>{const L=window.__vzk.spL,S=window.__sps,St=window.__vzkStd;St.autoApply(L,St.getRules(),'empty');L.vvReset();L.rebuild();await new Promise(r=>setTimeout(r,2000));
+ const C=L.C.filter(c=>c.kd==='vv'&&/^(PN|NK)/.test(c.tm)&&/^V/.test(c.host));return C.map(c=>({key:c.key,h:c.host,zT:c.zT,t:S.SP.list.filter(s=>s.key===c.key).map(s=>s.t),ear:c.earP?c.earP.length:null,eP:c.earP&&c.earP[0]?c.earP[0].P:null,eD:c.earP&&c.earP[0]?c.earP[0].D:null,at:c.at,X:c.X,Y:c.Y}))});
+console.log(JSON.stringify(r.map(x=>[x.key,x.h,x.zT,x.t,x.ear])));const c=r[0];const t=c.eP.map(v=>v/1000);
+await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Priesvitné');b&&b.click()});await W(800);
+for(const [i,d] of [[1,[-c.eD[0]*0.45+c.X[0]*0.15,-c.eD[1]*0.45+c.X[1]*0.15,0.1]],[2,[-c.eD[0]*0.3-c.X[0]*0.3,-c.eD[1]*0.3-c.X[1]*0.3,0.25]]]){await p.evaluate((t,d)=>{const A=window.__vzk;A.ctl.target.set(t[0],t[1],t[2]);A.cam.position.set(t[0]+d[0],t[1]+d[1],t[2]+d[2]);A.ctl.update();A.need()},t,d);await W(2200);await p.screenshot({path:'/tmp/wr/pn'+i+'.png',clip:{x:350,y:180,width:800,height:600}});}}
