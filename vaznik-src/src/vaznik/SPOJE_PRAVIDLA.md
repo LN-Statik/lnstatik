@@ -67,6 +67,10 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 ## Krokva na nárožnej krokve (1. 12.)
 - Krokva K… končiaca na nárožnej krokve NK = B01 2× THT Ø6×100 z boku krokvy do NK (krokva je jeden prvok → obe skrutky do jej výšky, 1/3 a 2/3), záber ≥ 6d.
 
+## Tolerancia (1. 12.)
+- Uholník smie presahovať hranu dreva o 2,5 mm na každú stranu (SPP.ul.overTol).
+- Keď sa druhý uholník nezmestí kvôli KONCU pomúrnice (nie šírke), hlásiť koniec pomúrnice, nie „širšia pomúrnica“.
+
 ## Symboly
 - Tvar = čo spája, farba = čím, výplň = výška; kotva R/C.
 - 3D: z diaľky malé, pri spoji zmiznú, ostanú klikateľné. Na pomúrnici všetky v rovnakej výške.
