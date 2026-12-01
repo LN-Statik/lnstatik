@@ -122,7 +122,7 @@ const GSHAPE = {A: 'x', B: 'tri', C: 'bar', D: 'circx', E: 'dblrect', F: 'dia', 
 // symboly podľa pôvodného SP (výpis kovania – montáž)
 const SEED_SYM = {A01: ['x', 'line'], A02: ['x', 'line', 'bars'], A03: ['x', 'full'], B01: ['tri', 'line'], B02: ['tri', 'full'], B03: ['dia', 'half'], B04: ['tri', 'line', 'bars'], B05: ['dia', 'half', 'bars'],
   C01: ['bar', 'full'], C02: ['bar', 'line'], D01: ['circx', 'line'], D02: ['circx', 'full'], D03: ['circx', 'line', 'dbl'], D04: ['sq', 'line'], D05: ['sq', 'full'], D06: ['circx', 'half'],
-  E01: ['dblrect', 'line'], E02: ['dblrect', 'full'], E03: ['dblrect', 'half', 'arrow'], E04: ['dblrect', 'half', 'dbl'], F01: ['dia', 'line', 'arrow'], F07: ['dia', 'line', 'dbl'], F08: ['dia', 'full', 'dbl'], G01: ['star', 'half'], G02: ['tri', 'full', 'bars'], G03: ['sq', 'full', 'bars']};
+  E01: ['dblrect', 'line'], E02: ['dblrect', 'full'], E03: ['dblrect', 'line'], E04: ['dblrect', 'line'], F01: ['dia', 'line', 'arrow'], F07: ['dia', 'line', 'dbl'], F08: ['dia', 'full', 'dbl'], G01: ['star', 'half'], G02: ['tri', 'full', 'bars'], G03: ['sq', 'full', 'bars']};
 // ================================================================== NOVÁ SADA SYMBOLOV (29. 11. 2026) – symbol sa ODVODÍ z detailu, aby sa dal prečítať bez legendy:
 //   TVAR = čo spája:  ✕ pomúrnica → podklad (kotvenie) · △ väzník → pomúrnica · □ väzník → väzník · ◇ zavetrenie → väzník · ○ samostatný detail · ⬡ drevostavba
 //   FARBA = čím:      oranžová THT · indigová uhoľník / spojka s klincami · modrá pás · zelená kotva · červená svorník · fialová strmeň / pätka · sivá klince

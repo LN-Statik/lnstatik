@@ -11,6 +11,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Keď vzor na mieste nevyhovuje pravidlám: nič si nevymýšľať (iná poloha, iný typ) – označiť v Kontrole, rozhodne používateľ.
 - Robiť len to, čo používateľ chce; spoje, ktoré sme ešte neriešili (napr. PN2 → N11), automatika nechá tak.
 - Jeden detail na jedno miesto; väzník na rohu pomúrnice (dve miesta ul v jednom bode) = jedno uloženie.
+- Koniec námetku má jedno uloženie: prvok, ktorý končí v tom istom bode (partner z druhej strany), nie je hostiteľ – inak 2 spoje na jednom konci = 4 THT v páse. (1. 12.)
 
 ## Automatické spoje (panel)
 - Predvolené: A01 kotvenie pomúrnice, D02 každé uloženie na pomúrnicu, B03 rohové námetky.
@@ -45,6 +46,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 ## Krokva na väzníku (kv) – krokvové spojky
 - Dva typy: ľavá (E03, SPOJKA05-31L) a pravá (E04, SPOJKA05-31P).
 - Pri jednej krokve striedavo podľa poradia krížení s väzníkmi: 1. väzník ľavá, 2. pravá, 3. ľavá… (1. 12.)
+- Plechy zvonku na dreve, klince do dreva (nie plech v dreve, klince von). Symbol rovnaký ako doterajšia krokvová spojka. (1. 12.)
 - Ľavá = ľavý bok krokvy pri pohľade v jej smere; spojka v rohu medzi bokom krokvy a bokom horného pásu; plech na strane väzníka k začiatku krokvy (zatiaľ jednotne – overiť s používateľom).
 
 ## Symboly

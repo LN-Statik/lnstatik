@@ -4,4 +4,4 @@ const r=await p.evaluate(async()=>{const A=window.__vzk,S=window.__sps,L=A.spL;c
  const by={};C.forEach(c=>{(by[c.tm+' k'+c.k]=by[c.tm+' k'+c.k]||[]).push(c.host+':'+c.lr)});return {n:C.length,by,at:C[0]&&C[0].at,X:C[0]&&C[0].X}});
 console.log(JSON.stringify(r,null,0));
 if(r.at){const t=r.at.map(v=>v/1000);await p.evaluate(t=>{const A=window.__vzk;A.ctl.target.set(t[0],t[1],t[2]);A.cam.position.set(t[0]+0.35,t[1]-0.45,t[2]+0.35);A.ctl.update();A.need()},t);await W(2500);await p.screenshot({path:'/tmp/wr/kv1.png',clip:{x:250,y:80,width:1000,height:780}});
- await p.evaluate(t=>{const A=window.__vzk;A.ctl.target.set(t[0],t[1],t[2]);A.cam.position.set(t[0]-0.4,t[1]+0.4,t[2]+0.3);A.ctl.update();A.need()},t);await W(2500);await p.screenshot({path:'/tmp/wr/kv2.png',clip:{x:250,y:80,width:1000,height:780}});}}
+ await p.evaluate(t=>{const A=window.__vzk;A.ctl.target.set(t[0],t[1],t[2]);A.cam.position.set(t[0]+0.45,t[1]+0.35,t[2]+0.25);A.ctl.update();A.need()},t);await W(2500);await p.screenshot({path:'/tmp/wr/kv2.png',clip:{x:250,y:80,width:1000,height:780}});}}

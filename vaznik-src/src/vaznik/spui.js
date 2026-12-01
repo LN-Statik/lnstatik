@@ -848,10 +848,10 @@ export function spLayer3d(ctx) {
   // horný plech na boku krokvy (pozdĺž krokvy), spodný na boku pásu (pozdĺž väzníka). Ľavá = ľavý bok krokvy (pri pohľade v smere krokvy), pravá = pravý.
   // Plech ide na tú stranu väzníka, ktorá je k začiatku krokvy (zatiaľ jednotne – 1. 12.).
   function kvShapes(ty, c, Lb, hi) { const out = [], Z = [0, 0, 1];
-    (ty.it || []).forEach(it => { const pr = Lb.pr[it.pr]; if (!pr || pr.k !== 'spojka') return; const lr = pr.lr || c.lr || 'L', sK = lr === 'L' ? 1 : -1, Yk = norm(cross(Z, c.X)), nT = norm(c.nT), fT = dot(c.X, nT) > 0 ? -1 : 1;
+    (ty.it || []).forEach(it => { const pr = Lb.pr[it.pr]; if (!pr || pr.k !== 'spojka') return; const lr = pr.lr || c.lr || 'L', sK = lr === 'L' ? 1 : -1, Yk = norm(cross(Z, c.X)), nT = norm(c.nT), fT0 = dot(c.X, nT) > 0 ? -1 : 1, fT = -fT0;      /* roh na tej strane väzníka, kde spodný plech leží zvonku a klince idú do pásu */
       // roh: bok krokvy (± w2) a bok väzníka (± w2T) na výške vrchu pásu
       const den = dot(c.X, nT) || 1e-6, E0 = add(c.at, mul(Yk, sK * (c.w2 || 22.5))), tT = (fT * (c.w2T || 22.5) - dot(sub(E0, c.at), nT)) / den, E = add(E0, mul(c.X, tT));
-      const D = mul(Yk, -sK), dirU = mul(c.X, Math.sign(-fT * den) || 1), R = Z, W = cross(R, D), fx = Math.sign(dot(W, dirU)) || 1;
+      const D = mul(Yk, -sK), R = Z, W = cross(R, D), fx = Math.sign(dot(W, mul(c.X, Math.sign(-fT0 * den) || 1))) || 1;      /* horný plech na boku krokvy, spodný na líci pásu ZVONKU, klince do dreva (1. 12.: plech bol v dreve a klince trčali von) */
       for (let i = 0; i < (it.n || 1); i++) out.push(...placeShape(pieceShape(pr, {hi, fx, kl: 4}, Lb), E, D, R)); });
     return out; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'kv') return kvShapes(ty, c, Lb, hi); if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
