@@ -5,7 +5,7 @@ const scr=(x)=>p.evaluate((x)=>{const A=window.__vzk,T=A.THREE;const v=new T.Vec
 const P1=await scr(1.85);await p.mouse.move(...P1);await W(400);await p.mouse.click(...P1);await W(500);await p.mouse.click(...P1);await W(700);console.log('A',await p.evaluate(()=>JSON.stringify(window.__sps.SP.pom||null)));
 /* vybraný ľavý kus: chyť jeho koniec pri reze a ťahaj doľava = medzera */
 const P3=await scr(1.80);await p.mouse.move(...P3);await W(400);await p.mouse.click(...P3);await W(300);console.log('B',await p.evaluate(()=>JSON.stringify(window.__sps.SP.pom||null)));const P4=await scr(1.40);await p.mouse.move(P4[0],P4[1],{steps:6});await W(400);await p.mouse.click(...P4);await W(700);
-await p.screenshot({path:'/tmp/wr/pg1.png'});
+const P6=await scr(2.3);await p.mouse.move(...P6);await W(500);await p.screenshot({path:'/tmp/wr/pg1.png'});
 /* vyber pravý kus */
 const P5=await scr(2.3);await p.mouse.move(...P5);await W(300);await p.mouse.click(...P5);await W(600);await p.screenshot({path:'/tmp/wr/pg2.png'});
 await p.keyboard.press('Delete');await W(600);console.log('D',await p.evaluate(()=>JSON.stringify(window.__sps.SP.pom||null)));await p.keyboard.down('Control');await p.keyboard.press('z');await p.keyboard.up('Control');await W(500);console.log('POM',await p.evaluate(()=>JSON.stringify(window.__sps.SP.pom||null)),'ERR',E.join('|'));
