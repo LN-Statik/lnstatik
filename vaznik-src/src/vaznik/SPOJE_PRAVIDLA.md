@@ -77,7 +77,7 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Tvar = čo spája, farba = čím, výplň = výška (obrys/plný/polovica), značky; písmeno kotvy (R rozperná, C chemická).
 - V 3D: z diaľky malé, bližšie väčšie, pri samotnom spoji zmiznú (vidno skutočné kusy), ale ostanú klikateľné; tesne nad svojím spojom.
 - Na pomúrnici všetky symboly v rovnakej výške nad pomúrnicou. (30. 11.)
-- Námetok: symbol na námetku 330 mm od osi hostiteľa, nad spodným pásom → rohové dvojice zhora súmerné. (30. 11.)
+- Námetok: rohová dvojica – symbol 330 mm od osi hostiteľa (súmerne); ostatné námetky 230 mm od konca; vždy 150–400 mm od miesta spoja, nikdy ďaleko mimo spoja. (1. 12.)
 - Náhľad nového spoja oranžový aj so symbolom.
 - Na výkrese: každý symbol rovnako veľký (≈ 3,6 mm), priamo na mieste spoja, pri strete odsunutý s odkazovou čiarou; nie príliš veľké.
 
@@ -115,7 +115,11 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 
 - Osovo zarovnané kvádre (Box3) na šikmé prvky NEPOUŽÍVAŤ na kolízie – pri 45° väzníku sa „prekrývajú“ vždy a algoritmus potom zvolí horšiu polohu. (1. 12.)
 
+- Výkon: lúče a kolízie len s prvkami / skrutkami v okolí miesta (nearEls), hľadanie uholníka hrubo→jemne, polohy THT sa pamätajú medzi načítaniami (localStorage, kľúč = zákazka + SPP + strecha + verzia algoritmu 'alg4' – pri zmene vvScrew zvýšiť). Prvé načítanie ~7 s, ďalšie okamžite. (1. 12.)
+
 ## Otvorené (čaká na upresnenie)
+- PN2 → N11 (vv:20, vv:32): po zrýchlení hľadania záber 4–30 mm v spodnom pase – hrubšia mriežka stratila dobré polohy; vyriešiť cieleným jemným hľadaním len pre zlé miesta. (1. 12.)
+- Uholníky na rohoch pomúrnice (ul:0:22, 11:12, 29:12): po oprave tvaru pomúrnice 1 bod z 9 vo vzduchu + prekrytie so susedným miestom toho istého väzníka (dve miesta ul jedného väzníka pri rohu – v praxi má byť jedno uloženie). (1. 12.)
 - Klince uholníkov z oboch strán bližšie než 15 mm pozdĺž pásu: 9 miest na 25WW22 (N1 na pomúrnici, PN pri nároží) – aj po zvýšení penalizácie; preveriť úplným prehľadaním. (1. 12.)
 - VYRIEŠENÉ 1. 12.: N2 → PN1 / PN3 (25WW22) – úplné prehľadanie (~128 000 polôh: výška, strana, 90–220 mm, uhol 10–85°, sklon ±45°): 6×100 pri ≥ 90 mm = 0 vyhovujúcich polôh; 6×120 = 691 vyhovujúcich, aj dvojice ≥ 5d. Automatika dáva B05 (6×120), záber 37–41 mm. (Predošlý záver „6×120 nepomôže“ bol chybný – obmedzené hľadanie.)
 - PN2 → N11 (vv:32, 25WW22) spodný pás: aj s B05 záber 31 mm, hoci úplné prehľadanie našlo pre 6×100 polohu so záberom 50 mm (uhol 70°, sklon −15°) – bežné hľadanie ju nenájde. Preveriť.

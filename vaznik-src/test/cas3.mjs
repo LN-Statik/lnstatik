@@ -1,0 +1,3 @@
+export default async()=>{await p.evaluate(()=>document.querySelector('[data-wk="1"]').click());await W(1500);
+for(const m of ['ul','vv','vvgood']){const r=await p.evaluate(async(m)=>{const A=window.__vzk,S=window.__sps,L=A.spL;let C=L.C.filter(c=>c.kd===(m==='ul'?'ul':'vv'));if(m==='vvgood')C=C.filter(c=>!/^vv:(1|4|10|19|33|35|44|53|60|63|32|20):/.test(c.key));
+ S.SP.list=S.SP.list.filter(x=>x.t==='A01').concat(C.map((c,i)=>({id:'z'+i,t:m==='ul'?'D02':'B03',key:c.key})));let t=performance.now();L.vvReset();L.rebuild();return m+' '+C.length+' '+Math.round(performance.now()-t)},m);console.log(r);}}

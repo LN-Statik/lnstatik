@@ -7,11 +7,11 @@ export const SPP = {
   vv: {
     offEnd: [90, 110, 130, 150],   // mm od zrezaného konca námetku, kde skrutka vstupuje (bližšie sa koniec štiepi – 30. 11.)
     offPref: 110,
-    offExt: [90, 100, 110, 120, 135, 150, 170, 190],   // rozšírené hľadanie, keď bežné nevyhovie
-    tilts: [0, -10, 10, -20, 20, -30, 30],   // ° sklon skrutky vo výške pásu (rozšírené hľadanie); vodorovne preferované
+    offExt: [90, 110, 130, 160, 190],   // rozšírené hľadanie, keď bežné nevyhovie
+    tilts: [0, -10, 10, -20, 20],   // ° sklon skrutky vo výške pásu (rozšírené hľadanie); vodorovne preferované
     tiltPen: 4,
-    tiltsAll: [0, -10, 10, -20, 20, -30, 30, -40, 40],   // 3. stupeň – väčšie sklony
-    fzAll: [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85],   // 3. stupeň hľadania – celá výška pásu
+    tiltsAll: [0, -15, 15, -30, 30],   // 3. stupeň – väčšie sklony
+    fzAll: [0.15, 0.35, 0.55, 0.75],   // 3. stupeň hľadania – celá výška pásu
     sidePen: 350,                  // obe skrutky jedného pásu z tej istej strany námetku
     outerSidePen: 450,             // rohová dvojica: skrutky z vonkajšej strany (k osi dvojice)                    // penalizácia za 1° sklonu                  // preferovaná vzdialenosť od konca
     tipCover: 6,                   // mm – hrot musí ostať aspoň toľko pod povrchom dreva (vytŕčal pri spodnom páse – 30. 11.)
@@ -38,6 +38,8 @@ export const SPP = {
   // ---- symboly v 3D ----
   sym: {
     vvFromHostAxis: 330,           // symbol námetku: 330 mm od OSI hostiteľa po osi námetku, nad spodným pásom → rohové dvojice súmerné (30. 11.)
+    vvFromEnd: 230,                // ostatné námetky: symbol 230 mm od konca
+    vvMin: 150, vvMax: 400,        // symbol vždy v tomto rozsahu od miesta spoja (1. 12.: symboly ďaleko mimo spoja)
     ulAbovePlate: 150,             // na pomúrnici všetky symboly v rovnakej výške nad pomúrnicou
   },
 };

@@ -243,7 +243,11 @@ export function spLayer3d(ctx) {
   R.sol.forEach((S, k) => S.members.forEach((m, mi) => { const g = solidGeo(m, S, W, 0), me = new THREE.Mesh(g, pm); me.userData.el = {t: 'm', k, mi}; pickEl.push(me); }));
   const boxMesh = (F, el) => { const g = new THREE.BoxGeometry((F.B[0][1] - F.B[0][0]) / 1000, (F.B[1][1] - F.B[1][0]) / 1000, (F.B[2][1] - F.B[2][0]) / 1000), c = F.w([(F.B[0][0] + F.B[0][1]) / 2, (F.B[1][0] + F.B[1][1]) / 2, (F.B[2][0] + F.B[2][1]) / 2]);
     const mx = new THREE.Matrix4().makeBasis(new THREE.Vector3(...F.U), new THREE.Vector3(...F.V), new THREE.Vector3(...F.N)); mx.setPosition(c[0] / 1000, c[1] / 1000, c[2] / 1000); g.applyMatrix4(mx); const me = new THREE.Mesh(g, pm); me.userData.el = el; pickEl.push(me); };
-  platesOf(R).forEach(p => { const F = elFrame(R, {t: 'p', i: p.i}); if (F) boxMesh(F, {t: 'p', i: p.i}); });
+  // pomúrnica na výber a kontrolu dosadnutia = skutočný štvoruholník (šikmé konce na rohoch), nie obdĺžnik z osi – obdĺžnik presahoval roh a uholníky „sedeli“ vo vzduchu (1. 12.)
+  const quadMesh = (Q, z0, z1, el) => { const v = [], ix = []; Q.forEach(p => v.push(p[0] / 1000, p[1] / 1000, z0 / 1000)); Q.forEach(p => v.push(p[0] / 1000, p[1] / 1000, z1 / 1000));
+    [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6]].forEach(t => ix.push(...t)); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; ix.push(i, j, 4 + j, i, 4 + j, 4 + i); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); const me = new THREE.Mesh(g, pm); me.userData.el = el; pickEl.push(me); };
+  platesOf(R).forEach(p => { if (p.quad) { quadMesh(p.quad, p.top - (p.ph || 45), p.top, {t: 'p', i: p.i}); return; } const F = elFrame(R, {t: 'p', i: p.i}); if (F) boxMesh(F, {t: 'p', i: p.i}); });
   (R.pmr.layout.braces || []).forEach((q, i) => { const F = elFrame(R, {t: 'b', i}); if (F && F.B[0][1] - F.B[0][0] >= 100) boxMesh(F, {t: 'b', i}); });
   pickEl.forEach(m => m.updateMatrixWorld(true));
   const L = () => lib();
@@ -274,7 +278,8 @@ export function spLayer3d(ctx) {
   // symbol spoja námetku: na osi námetku v pevnej vzdialenosti od OSI hostiteľa (nárožáka) – rohové dvojice sú tak zhora súmerné (používateľ 30. 11.)
   const vvSymP = c => { const H = R.sol[+c.key.split(':')[3]], z = c.at[2] + (c.hB || 120); let t = 0;
     if (H && H.P0 && H.u) { const ux = H.u[0], uy = H.u[1], dx = -c.X[0], dy = -c.X[1], den = dx * uy - dy * ux; if (Math.abs(den) > 1e-3) { const rx = H.P0[0] - c.at[0], ry = H.P0[1] - c.at[1]; t = (rx * uy - ry * ux) / den; } }
-    if (!(Math.abs(t) < 400)) t = 0; const d = t + SPP.sym.vvFromHostAxis; return [c.at[0] - c.X[0] * d, c.at[1] - c.X[1] * d, z]; };
+    // len rohová dvojica sa meria od osi hostiteľa (súmernosť); ostatné 230 mm od konca námetku. Vždy 150–400 mm od miesta spoja – nikdy „mimo spoja“ (1. 12.)
+    let d = vvPartner(c) && Math.abs(t) < 400 ? t + SPP.sym.vvFromHostAxis : SPP.sym.vvFromEnd; d = Math.max(SPP.sym.vvMin, Math.min(SPP.sym.vvMax, d)); return [c.at[0] - c.X[0] * d, c.at[1] - c.X[1] * d, z]; };
   const addSym = (ty, c, id, sel, n, ckey) => { const m = new THREE.SpriteMaterial({map: symTex(ty, sel ? '#E8730C' : ''), depthTest: false, transparent: true, sizeAttenuation: false}); const sp = new THREE.Sprite(m);
     const ce = c.kd === 'vv' ? vvSymP(c) : ty && ty.it ? typeCenter(ty, c, L()) : c.at;      /* vv: symbol vždy na námetku 230 mm od konca nad spodným pásom – rovnako pri všetkých (používateľ 30. 11.: „symboly všeliako osadené“) */
     const z = (c.kd === 'ul' ? (c.at[2] || 0) + 150 : (ce[2] != null ? ce[2] : (c.at[2] || 0)) + 85) + (n || 0) * 90;      /* na pomúrnici všetky symboly v rovnakej výške nad pomúrnicou (používateľ 30. 11.) */ sp.position.set(ce[0] / 1000, ce[1] / 1000, z / 1000); sp.userData.k0 = sel ? 1.6 : 1; sp.scale.set(.022, .022, 1); sp.renderOrder = 10; sp.userData.spid = id; sp.userData.sym = 1; /* tesne nad svojím spojom (nie pri susednom) */ if (ckey) { sp.userData.ckey = ckey; sp.userData.k0 = 0.7; } grp.add(sp); pickSp.push(sp); };
@@ -418,8 +423,10 @@ export function spLayer3d(ctx) {
   // natočenie rot (po 90°), pri ktorom smer R kusu = Rl (lokálne)
   function bestRot(F, f, c, Rl, k1, k2) { let br = 0, be = -2; [0, 90, 180, -90].forEach(r => { const q = pieceLocal(F, {f, c1: c[AX[k1]], c2: c[AX[k2]], rot: r}), e = dot(q.r, Rl); if (e > be) { be = e; br = r; } }); return br || undefined; }
   // bod (mm, svet) leží v inom prvku? (obálka prvku v jeho ráme – rýchle predvyradenie podľa Box3)
+  // PRVKY V OKOLÍ (výkon 1. 12.: lúč cez všetky prúty strechy trval – načítanie sa „seklo“); guľa okolo každého prvku sa spočíta raz
+  let PBS = null; const nearEls = (P, r) => { if (!PBS) PBS = pickEl.map(m => { m.geometry.computeBoundingSphere(); return m.geometry.boundingSphere; }); const v = new THREE.Vector3(P[0] / 1000, P[1] / 1000, P[2] / 1000), rr = r / 1000; return pickEl.filter((m, i) => PBS[i].center.distanceTo(v) < rr + PBS[i].radius); };
   let PBX = null; function inEl(P, skip) { if (!PBX) PBX = pickEl.map(m => new THREE.Box3().setFromObject(m)); const v = new THREE.Vector3(P[0] / 1000, P[1] / 1000, P[2] / 1000), sk = JSON.stringify(skip);
-    for (let i = 0; i < pickEl.length; i++) { if (!PBX[i].containsPoint(v)) continue; const el = pickEl[i].userData.el; if (JSON.stringify(el) === sk) continue; const Fe = elFrame(R, el); if (!Fe) continue; const l = Fe.loc(P);
+    const LST = NEARL || pickEl; for (let j = 0; j < LST.length; j++) { const i = NEARL ? pickEl.indexOf(LST[j]) : j; if (!PBX[i].containsPoint(v)) continue; const el = pickEl[i].userData.el; if (JSON.stringify(el) === sk) continue; const Fe = elFrame(R, el); if (!Fe) continue; const l = Fe.loc(P);
       if (l.every((x, j) => x >= Fe.B[j][0] - 0.5 && x <= Fe.B[j][1] + 0.5)) return el; } return null; }
   // ukázal na nosník → nájdi líce hostiteľa pri jeho konci (lúč osou nosníka z jeho stredu, prvý kolmý zásah do 600 mm)
   function beamToHost(el, F, lp) { const c = [lp[0], (F.B[1][0] + F.B[1][1]) / 2, (F.B[2][0] + F.B[2][1]) / 2], O = F.w(c); let best = null;
@@ -607,7 +614,8 @@ export function spLayer3d(ctx) {
   // mriežka 3×3 bodov na každom ramene, z vonkajšej strany plechu lúč k drevu – musí trafiť skutočný povrch do hrúbky plechu + 2 mm
   const rcA = new THREE.Raycaster(); const lerp3 = (a, b, t) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t);
   const armGrid = A => { const [p00, p10, p01, p11] = A.S, out = []; [0, 0.5, 1].forEach(u => [0, 0.5, 1].forEach(v => { out.push({back: lerp3(lerp3(p00.back, p10.back, u), lerp3(p01.back, p11.back, u), v), front: lerp3(lerp3(p00.front, p10.front, u), lerp3(p01.front, p11.front, u), v)}); })); return out; };
-  const onWood = o => { const d = sub(o.back, o.front), L0 = Math.hypot(...d), D = mul(d, 1 / L0); rcA.set(new THREE.Vector3(o.front[0] / 1000, o.front[1] / 1000, o.front[2] / 1000), new THREE.Vector3(...D)); rcA.far = (L0 + 2) / 1000; return rcA.intersectObjects(pickEl, false).length > 0; };
+  const onWood = o => { const d = sub(o.back, o.front), L0 = Math.hypot(...d), D = mul(d, 1 / L0); rcA.set(new THREE.Vector3(o.front[0] / 1000, o.front[1] / 1000, o.front[2] / 1000), new THREE.Vector3(...D)); rcA.far = (L0 + 2) / 1000; return rcA.intersectObjects(NEARL || pickEl, false).length > 0; };
+  let NEARL = null;      // nastaví platesFitAll / plateCheck pre jedno miesto
   const armAir = A => armGrid(A).filter(o => !onWood(o)).length;      // počet z 9 bodov ramena bez dreva pod sebou
   const armBad = arms => arms.reduce((n, A) => n + armAir(A) * 3 + A.S.filter(o => inEl(o.front)).length * 4, 0);
   // PREKRYTIE DVOCH PLECHOV podľa skutočných obdĺžnikov ramien (nie osovo zarovnaných kvádrov – tie sa pri šikmom väzníku prekrývali vždy → zlé polohy, 1. 12.)
@@ -631,29 +639,30 @@ export function spLayer3d(ctx) {
   // šírka + 2 mm vôľa, ale aspoň toľko, aby krajné klince susedných uhoľníkov mali rozostup a2 = 0,7 · 5d (KPL 4: klince na ±20 mm → 40 + 14 = 54 < 55 + 2)
   const sameCd = pr => { const w = pr.w || 55, nx = isKPL4(pr) ? 20 : w / 2 - 8, d = ((Object.values(L().pr).find(p => p.k === 'klin') || {}).d) || 4; return Math.max(w + 2, 2 * nx + ec5Sp(d).a2); };
   const UPL = [];      // už osadené plechy uholníkov (všetky miesta) – kontrola prekrytia so susedmi
-  function platesFitAll(ty, c) { const Lb = L(), Q = typePc(ty, Lb, c.kd); const k = c.key + '|' + JSON.stringify(Q.map(q => [q.pr, q.rf, q.p])); if (UFA.has(k)) return UFA.get(k);
+  function platesFitAll(ty, c) { const Lb = L(), Q = typePc(ty, Lb, c.kd); const k = c.key + '|' + JSON.stringify(Q.map(q => [q.pr, q.rf, q.p])); if (UFA.has(k)) return UFA.get(k); const nl0 = NEARL; NEARL = nearEls(c.at, 400); const UPLn = UPL.filter(o => Math.hypot(o.at[0] - c.at[0], o.at[1] - c.at[1]) < 700);
     const out = [], chosen = [], t = 2 * (c.w2 || 22.5);
     // stred dvojice na priesečníku osí väzníka a pomúrnice (x = 0 v ráme miesta – používateľ 30. 11.: „ide o statiku“); obojstranné odsadené o 5d, aby sa klince minuli
     const UQ = Q.filter(q => (Lb.pr[q.pr] || {}).k === 'uhol'), stg = ec5Sp(((Object.values(Lb.pr).find(p => p.k === 'klin') || {}).d) || 4).a1, tgtOf = q => { const i = UQ.indexOf(q); return UQ.length === 2 ? (i ? 1 : -1) * 10 : UQ.length === 1 ? 0 : (q.p[0] || 0); };      /* protiľahlé uhoľníky o polovicu rozostupu klincov (20 mm) – klince jednej strany idú do stredu medzi klince druhej (používateľ 30. 11.) */
     Q.forEach(q => { const pr = Lb.pr[q.pr]; if (!pr || pr.k !== 'uhol' || c.kd !== 'ul') { out.push(q); return; } let best = null; const tg = tgtOf(q);
       const flip = q2 => Object.assign({}, q2, {rf: [q2.rf[0], q2.rf[1] === 'w+' ? 'w-' : 'w+', q2.rf[2]], d: q2.d.map(v => -v)});
-      [q, flip(q)].forEach((qs, fi) => { for (let x = -130; x <= 130; x += 2.5) { let q2 = Object.assign({}, qs, {p: [tg + x, q.p[1] || 0, q.p[2] || 0]}); if (gpOver(q2, c, pr)) { const dl = (q2.d && q2.d[1]) || 0; q2 = Object.assign({}, q2, {p: [q2.p[0], q2.p[1] - Math.sign(dl || 1) * (T_GP + 0.2), q2.p[2]], gp: 1}); }      // posun na styčníkový plech hodnotiť UŽ pri hľadaní (inak rameno po posune presahovalo – 1. 12.)
+      [q, flip(q)].forEach((qs, fi) => { const XS = []; for (let x = -130; x <= 130; x += 10) XS.push(x); let bx0 = null; const evalX = x => { let q2 = Object.assign({}, qs, {p: [tg + x, q.p[1] || 0, q.p[2] || 0]}); if (gpOver(q2, c, pr)) { const dl = (q2.d && q2.d[1]) || 0; q2 = Object.assign({}, q2, {p: [q2.p[0], q2.p[1] - Math.sign(dl || 1) * (T_GP + 0.2), q2.p[2]], gp: 1}); }      // posun na styčníkový plech hodnotiť UŽ pri hľadaní (inak rameno po posune presahovalo – 1. 12.)
         const arms = plateArms(q2, c, pr);
         let sc = armBad(arms) * 1000 + Math.abs(x) * 1.2 + fi * 900 + 0;      /* styčníkový plech nevadí – konvexné klince sa cez plech nastreľujú (používateľ 30. 11.); presah mimo pomúrnice je neprípustný (používateľ 30. 11.: „niekde vytŕča“); čo najbližšie k stredu */      // mimo styčníkového plechu, ak sa dá      // štandard: jeden z jednej, druhý z druhej strany – na tú istú stranu len keď druhá strana naozaj nejde (nezmestí sa / zablokovaná)
         const Dq = norm(pcResolve(q2, c).D), acc = arms[0].S.filter(o => inEl(add(o.front, mul(Dq, -60)))).length; sc += acc >= 3 ? 1200 : acc * 40;      // prístup: 60 mm pred zvislým ramenom voľno; zablokovaná strana (≥ 3 rohy) = osadiť z druhej strany
         const box = new THREE.Box3(); arms.forEach(A => A.S.forEach(o => { box.expandByPoint(new THREE.Vector3(...o.back)); box.expandByPoint(new THREE.Vector3(...o.front)); }));
-        const nw = nailsW(q2, c, pr), Pq = pcResolve(q2, c).P; sc += edgeBad(nw) * 250; if (UPL.some(o => o.key !== c.key && armsOverlap(o.arms, arms))) sc += 5000;      // aj plechy susedných väzníkov (nárožie – dva väzníky tesne pri sebe, 1. 12.)
+        const nw = nailsW(q2, c, pr), Pq = pcResolve(q2, c).P; sc += edgeBad(nw) * 250; if (UPLn.some(o => o.key !== c.key && armsOverlap(o.arms, arms))) sc += 5000;      // aj plechy susedných väzníkov (nárožie – dva väzníky tesne pri sebe, 1. 12.)
         chosen.forEach(ch => { if (armsOverlap(ch.arms, arms)) sc += 5000; if (dot(ch.nw.D, nw.D) > 0.5 && Math.abs(dot(sub(Pq, ch.P), c.X)) < sameCd(pr) - 0.1) sc += 5000;      // dva uhoľníky z tej istej strany: takmer k sebe (ako na stavbe), len aby susedné klince mali rozostup a podľa EC5 × 0,7
           if (dot(ch.nw.D, nw.D) < -0.5) { const pen = (nw.np.l || 40) - (pr.t || 2); if (t - pen <= 4 * (nw.np.d || 4)) { const X = c.X; nw.A.forEach(a => ch.nw.A.forEach(b => { const r = sub(a, b), dl = Math.abs(dot(r, X)), dz = Math.abs(r[2]); { const S = ec5Sp(nw.np.d || 4); if (dl < SPP.ul.nailClashMm && dz < S.a2 - 0.1) sc += SPP.ul.nailClashPen; } })); } } });
-        if (!best || sc < best.sc) best = {sc, q: q2, box, nw, P: Pq, arms}; } });
+        if (!best || sc < best.sc) best = {sc, q: q2, box, nw, P: Pq, arms}; if (!bx0 || sc < bx0.sc) bx0 = {sc, x}; };
+        XS.forEach(evalX); { const xb = bx0.x; for (let x = xb - 7.5; x <= xb + 7.5; x += 2.5) if (x !== xb) evalX(x); } });      /* hrubo po 10 mm, potom jemne ±7,5 mm po 2,5 (výkon, 1. 12.) */
       // posun na styčníkový plech je už v best.q (hodnotený pri hľadaní)      // nedá sa mimo → leží NA plechu (o jeho hrúbku ďalej od dreva), nie v ňom
-      chosen.push(best); best.oi = out.length; out.push(best.q); UPL.push({key: c.key, arms: plateArms(best.q, c, pr)}); });
+      chosen.push(best); best.oi = out.length; out.push(best.q); UPL.push({key: c.key, at: c.at, arms: plateArms(best.q, c, pr)}); });
     // dva uhoľníky z TEJ ISTEJ strany (druhá strana sa nezmestí – spoj je navrhnutý na 2 ks): dvojica CENTROVANÁ na os pomúrnice / priesečník osí,
     // nie prvý v strede a druhý odsunutý ku kraju (používateľ 30. 11.: „uholníky stále zle osadené vzhľadom na pomúrnicu“)
     if (chosen.length === 2 && dot(chosen[0].nw.D, chosen[1].nw.D) > 0.5) { const pr = Lb.pr[chosen[0].q.pr], X = c.X, s0 = dot(sub(chosen[0].P, c.at), X), s1 = dot(sub(chosen[1].P, c.at), X), mid = (s0 + s1) / 2;
       if (Math.abs(mid) > 2) { const qs = chosen.map(ch => Object.assign({}, ch.q, {p: [(ch.q.p[0] || 0) - mid, ch.q.p[1] || 0, ch.q.p[2] || 0]}));
         const ok = qs.every(q2 => armBad(plateArms(q2, c, pr)) === 0); if (window.__ullog) window.__ullog.push({k: c.key, mid: Math.round(mid), ok}); if (ok) qs.forEach((q2, i) => { out[chosen[i].oi] = q2; }); } }
-    UFA.set(k, out); return out; }
+    UFA.set(k, out); NEARL = nl0; return out; }
   // UHOĽNÍK NA POMÚRNICI: posun pozdĺž pásu, kým celé vodorovné rameno leží na pomúrnici (šikmé nárožné väzníky cez roh pomúrnice) – používateľ 30. 11. (25WW22)
   const UHC = new Map();
   function plateFit(q, c, pr) { if (!(pr.k === 'uhol' || pr.k === 'spojka') || c.kd !== 'ul') return q; const k = c.key + '|' + JSON.stringify(q.p) + '|' + q.rf + '|' + (q.d || []).join(','); if (UHC.has(k)) return UHC.get(k);
@@ -661,7 +670,7 @@ export function spLayer3d(ctx) {
     UHC.set(k, best.q); return best.q; }
   function plateCheck(onlyKeys) { const Lb = L(), out = [], placed = [];
     SPS.SP.list.forEach(s => { if (!s.t || onlyKeys && !onlyKeys.has(s.key)) return; const c0 = byKey[s.key], ty = Lb.ty[s.t]; if (!c0 || !ty) return; const c = cOf(s, c0);
-      const tyX = s.lv ? tyHalf(ty, Lb, c.kd, s.lv) : ty, QF = c.kd === 'ul' ? platesFitAll(tyX, c) : typePc(tyX, Lb, c.kd), NW = [];
+      const tyX = s.lv ? tyHalf(ty, Lb, c.kd, s.lv) : ty, QF = c.kd === 'ul' ? platesFitAll(tyX, c) : typePc(tyX, Lb, c.kd), NW = []; NEARL = nearEls(c.at, 400);
       QF.forEach((q, qi) => { const pr = Lb.pr[q.pr]; if (!pr || (pr.k !== 'uhol' && pr.k !== 'spojka')) return;
         const arms = plateArms(q, c, pr);
         const msgs = [];
@@ -679,7 +688,7 @@ export function spLayer3d(ctx) {
         const hit = placed.find(o => o.s !== s.id && armsOverlap(o.arms, arms)); if (hit) msgs.push('prekrýva sa s plechom ' + hit.t);
         placed.push({s: s.id, t: s.t, box, arms});
         out.push({id: s.id, t: s.t, key: s.key, nm: pr.sk + ' · ' + s.t + ' · ' + cDesc(c0), ok: !msgs.length, msg: msgs.concat(typeof inf !== 'undefined' ? inf : []).join('; ')}); }); });
-    return out; }
+    NEARL = null; return out; }
   // ---------------------------------------------------------------- DRUH UZLA (čo sa stretá) – podľa neho sa ponúkajú len vhodné detaily
   function subOf(c) { if (!c) return ''; if (c.kd === 'ul') return c.end ? 'kon' : 'str';
     if (c.kd === 'vv') { const p = c.key.split(':'), A = R.sol[+p[1]], H = R.sol[+p[3]]; if (!A || !H) return ''; const a = Math.acos(Math.min(1, Math.abs(A.u[0] * H.u[0] + A.u[1] * H.u[1]))) * 180 / Math.PI; return a > 70 ? 'kolmo' : 'sikmo'; } return ''; }
@@ -731,6 +740,12 @@ export function spLayer3d(ctx) {
   // THT V UZLE NÁMETKU NA SKUTOČNOM PRÚTE (montážny návod C01–C03): bok skutočného pásu z MXF, skutočný koniec pásu na tej strane (lúč), hlava 60 mm od konca,
   // šikmo 45° v pôdoryse k hostiteľovi; strana = tá, kde je pri konci viac dreva. Ostatné kusy podľa rámu miesta.
   const rcF = new THREE.Raycaster(), VVC = new Map(), VVS = new Map(), SEGS = [];      // SEGS = už umiestnené skrutky (aby sa z dvoch strán nekrížili)
+  // PAMÄŤ POLÔH THT MEDZI NAČÍTANIAMI (výkon 1. 12.: hľadanie polôh pri načítaní trvalo desiatky sekúnd). Kľúč = zákazka + pravidlá (SPP) + geometria strechy;
+  // zmena pravidiel, strechy alebo algoritmu ('alg4' – zvýšiť pri zmene vvScrew!) = nový výpočet. Jedna položka na zákazku (VELKOST.md: nič neukladať dvakrát), ~desiatky kB.
+  const VVK = (() => { let h = 0; const t = 'alg4|' + JSON.stringify(SPP) + '|' + R.sol.map(S => S.tm + (S.P0 || []).map(v => Math.round(v)).join(',')).join(';'); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return 'lnsvz_vvc_' + (SPS.zk || '') + '_' + (h >>> 0).toString(36); })();
+  try { Object.keys(localStorage).forEach(k => { if (k.startsWith('lnsvz_vvc_' + (SPS.zk || '') + '_') && k !== VVK) localStorage.removeItem(k); });
+    const o = JSON.parse(localStorage.getItem(VVK) || 'null'); if (o) Object.entries(o).forEach(([ck, v]) => { VVC.set(ck, v); if (v) SEGS.push({ck, A: v.P, B: add(v.P, mul(v.D, v.l || 100)), d: v.d || 6}); }); } catch (e) { /* bez pamäte */ }
+  let vvSaveT = 0; const vvSave = () => { clearTimeout(vvSaveT); vvSaveT = setTimeout(() => { try { const o = {}; VVC.forEach((v, k) => { o[k] = v && {P: v.P.map(x => Math.round(x * 10) / 10), D: v.D.map(x => Math.round(x * 1e5) / 1e5), R: v.R.map(x => Math.round(x * 1e5) / 1e5), sc: Math.round(v.sc || 0), l: v.l, d: v.d}; }); localStorage.setItem(VVK, JSON.stringify(o)); } catch (e) { /* plné úložisko */ } }, 2000); };
   function segDist(p1, q1, p2, q2) { const d1 = sub(q1, p1), d2 = sub(q2, p2), r = sub(p1, p2), a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r); let s0, t0; const c0 = dot(d1, r), b = dot(d1, d2), den = a * e - b * b;
     s0 = den > 1e-9 ? Math.min(1, Math.max(0, (b * f - c0 * e) / den)) : 0; t0 = (b * s0 + f) / e; if (t0 < 0) { t0 = 0; s0 = Math.min(1, Math.max(0, -c0 / a)); } else if (t0 > 1) { t0 = 1; s0 = Math.min(1, Math.max(0, (b - c0) / a)); }
     return Math.hypot(...sub(add(p1, mul(d1, s0)), add(p2, mul(d2, t0)))); }
@@ -746,11 +761,11 @@ export function spLayer3d(ctx) {
   // DIAGNOSTIKA: úplné prehľadanie polôh THT pre jedno miesto (všetky výšky, strany, odsadenia, uhly, sklony, dĺžky) – čo je fyzicky možné pri pravidlách
   function vvBrute(key, lv, Ls = [100, 120, 140, 160], offMin = 90) { const c = byKey[key]; if (!c) return null; const Z = [0, 0, 1], z0 = lv === 't' ? c.zT : 0; if (z0 == null) return null; const hh = lv === 't' ? (c.hT || 120) : (c.hB || 120);
     const mi = memberAt(c.k, add(add(c.at, mul(c.X, -120)), mul(Z, z0 + hh / 2))); if (mi == null) return null; const el = {t: 'm', k: c.k, mi}, F = elFrame(R, el), mesh = pickEl.find(m => m.userData.el.t === 'm' && m.userData.el.k === c.k && m.userData.el.mi === mi); if (!F || !mesh) return null;
-    const s0 = dot(F.U, c.X) >= 0 ? 1 : -1, hostK = +c.key.split(':')[3], res = {}, d = 6; let n = 0;
+    const s0 = dot(F.U, c.X) >= 0 ? 1 : -1, hostK = +c.key.split(':')[3], res = {}, d = 6, NB = nearEls(c.at, 900); let n = 0;
     for (let fz = 0.15; fz <= 0.851; fz += 0.05) { const lo = F.loc(add(add(c.at, mul(c.X, -150)), mul(Z, z0 + fz * hh))); if (lv === 't') lo[1] = F.B[1][0] + fz * (F.B[1][1] - F.B[1][0]);
       for (const sg of [1, -1]) { const l0 = lo.slice(); l0[2] = (sg > 0 ? F.B[2][1] : F.B[2][0]) - sg * 4; const Ow = F.w(l0); rcF.set(new THREE.Vector3(Ow[0] / 1000, Ow[1] / 1000, Ow[2] / 1000), new THREE.Vector3(...mul(F.U, s0))); rcF.far = 0.6; const h = rcF.intersectObject(mesh, false)[0]; if (!h) continue; const de = h.distance * 1000;
         for (let off = offMin; off <= 220; off += 10) { const l = lo.slice(); l[0] += s0 * (de - off); l[2] = sg > 0 ? F.B[2][1] : F.B[2][0]; const P = F.w(l);
-          for (let ang = 10; ang <= 85; ang += 5) for (let tl = -45; tl <= 45; tl += 5) { const ar = ang * Math.PI / 180, tr = tl * Math.PI / 180, D0 = norm(add(mul(F.U, s0 * Math.cos(ar)), mul(F.N, -sg * Math.sin(ar)))), D = norm(add(mul(D0, Math.cos(tr)), mul(F.V, Math.sin(tr)))), W = E.woodAlong(P, D, el); n++;
+          for (let ang = 10; ang <= 85; ang += 5) for (let tl = -45; tl <= 45; tl += 5) { const ar = ang * Math.PI / 180, tr = tl * Math.PI / 180, D0 = norm(add(mul(F.U, s0 * Math.cos(ar)), mul(F.N, -sg * Math.sin(ar)))), D = norm(add(mul(D0, Math.cos(tr)), mul(F.V, Math.sin(tr)))), W = E.woodAlong(P, D, el, NB); n++;
             if (!W || !W.nx || W.nx.el.t !== 'm' || W.nx.el.k !== hostK || W.nx.gap > SPP.vv.gapMax || (W.t0 || 0) > SPP.vv.headGapMax) continue;
             Ls.forEach(L0 => { const out = L0 - (W.th + W.nx.gap + W.nx.to), emb = Math.min(W.nx.to, L0 - W.th - W.nx.gap); if (out > -SPP.vv.tipCover) return; if (emb >= SPP.vv.embMinD * d) (res['ok' + L0] = res['ok' + L0] || []).push([P, add(P, mul(D, L0))]); const r = res[L0]; if (!r || emb > r.emb) res[L0] = {emb: Math.round(emb), fz: Math.round(fz * 100) / 100, sg, off, ang, tl, th: Math.round(W.th)}; }); } } } }
     return {n, res}; }
@@ -767,22 +782,23 @@ export function spLayer3d(ctx) {
     if (pa && SPP.vv.cornerStagger) { const per = Math.abs(fz - 0.5) < 0.01 ? 1 : 2, k2 = per > 1 ? (fz < 0.5 ? 0 : 1) : 0, rk = c.key < pa.key ? 0 : 1; fz = (2 * k2 + rk + 1) / (2 * per + 1); }
     const FZ = pa && SPP.vv.cornerStagger ? [fz, fz - SPP.vv.cornerFzStep, fz + SPP.vv.cornerFzStep] : [...new Set([fz, fz - 0.1, fz + 0.1, fz - 0.2, fz + 0.2].map(v => Math.round(Math.min(0.8, Math.max(0.2, v)) * 100) / 100))];
     // horný pás je šikmý: výška v páse sa berie kolmo na os pásu (F.V), nie zvislo – inak sa 150 mm od konca ocitne nad/pod pásom a skrutka nemá kam ísť
-    const search = (OFFS, TILTS, FZS = FZ, A0 = SPP.vv.angMin, A1 = SPP.vv.angMax) => FZS.forEach(fz2 => { const lo = F.loc(add(add(c.at, mul(c.X, -150)), mul(Z, z0 + fz2 * hh))); if (lv === 't') lo[1] = F.B[1][0] + fz2 * (F.B[1][1] - F.B[1][0]);
+    const NV = nearEls(c.at, 500), SEGn = SEGS.filter(g => Math.hypot(g.A[0] - c.at[0], g.A[1] - c.at[1], g.A[2] - c.at[2]) < 600);      /* len skrutky v okolí (výkon) */
+    const search = (OFFS, TILTS, FZS = FZ, A0 = SPP.vv.angMin, A1 = SPP.vv.angMax, AS = 5) => FZS.forEach(fz2 => { const lo = F.loc(add(add(c.at, mul(c.X, -150)), mul(Z, z0 + fz2 * hh))); if (lv === 't') lo[1] = F.B[1][0] + fz2 * (F.B[1][1] - F.B[1][0]);
       const endOn = sg => { const l = lo.slice(); l[2] = (sg > 0 ? F.B[2][1] : F.B[2][0]) - sg * 4; const Ow = F.w(l), Dw = mul(F.U, s0); rcF.set(new THREE.Vector3(Ow[0] / 1000, Ow[1] / 1000, Ow[2] / 1000), new THREE.Vector3(...Dw)); rcF.far = 0.6; const h = rcF.intersectObject(mesh, false)[0]; return h ? h.distance * 1000 : null; };
       [1, -1].forEach(sg => { const de = endOn(sg); if (de == null) return; OFFS.forEach(off => { const l = lo.slice(); l[0] += s0 * (de - off); l[2] = sg > 0 ? F.B[2][1] : F.B[2][0]; const P = F.w(l);
-        for (let ang = A0; ang <= A1; ang += 5) for (const tl of TILTS) { const ar = ang * Math.PI / 180, tr = tl * Math.PI / 180, D0 = norm(add(mul(F.U, s0 * Math.cos(ar)), mul(F.N, -sg * Math.sin(ar)))), D = tl ? norm(add(mul(D0, Math.cos(tr)), mul(F.V, Math.sin(tr)))) : D0, W = E.woodAlong(P, D, el); if (!W) continue;
+        for (let ang = A0; ang <= A1; ang += AS) for (const tl of TILTS) { const ar = ang * Math.PI / 180, tr = tl * Math.PI / 180, D0 = norm(add(mul(F.U, s0 * Math.cos(ar)), mul(F.N, -sg * Math.sin(ar)))), D = tl ? norm(add(mul(D0, Math.cos(tr)), mul(F.V, Math.sin(tr)))) : D0, W = E.woodAlong(P, D, el, NV); if (!W) continue;
           const nx = W.nx, inHost = nx && nx.el.t === 'm' && nx.el.k === hostK, reach = W.th + (nx ? nx.gap + nx.to : 0), out = Ls - reach, emb = nx ? Math.min(nx.to, Ls - W.th - nx.gap) : 0;
-          const B0 = add(P, mul(D, Ls)), clash = SEGS.some(g => g.ck !== ck && segDist(P, B0, g.A, g.B) < (g.ck.startsWith(c.key + '|') || (pa && g.ck.startsWith(pa.key + '|')) ? SPP.vv.minGapD * d : (d + g.d) / 2 + 3));      // skrutky toho istého spoja / rohovej dvojice od seba aspoň 5d (nie dve tesne vedľa seba)
+          const B0 = add(P, mul(D, Ls)), clash = SEGn.some(g => g.ck !== ck && segDist(P, B0, g.A, g.B) < (g.ck.startsWith(c.key + '|') || (pa && g.ck.startsWith(pa.key + '|')) ? SPP.vv.minGapD * d : (d + g.d) / 2 + 3));      // skrutky toho istého spoja / rohovej dvojice od seba aspoň 5d (nie dve tesne vedľa seba)
           const gap = nx ? nx.gap : 99, t0 = W.t0 || 0;      // gap = vzduch medzi námetkom a hostiteľom po osi skrutky, t0 = hlava nad drevom (vstup mimo dreva)
           const sc = (out > -SPP.vv.tipCover ? 1000 + (out + SPP.vv.tipCover) * 20 : 0) + (!nx ? 3000 : 0) + (clash ? 2500 : 0) + (nx && !inHost ? 1500 : 0) + (gap > SPP.vv.gapMax ? 1000 + gap * 50 : 0) + (t0 > SPP.vv.headGapMax ? 1000 + t0 * 50 : 0) + (emb < SPP.vv.embMinD * d ? 600 + (SPP.vv.embMinD * d - emb) * 5 : 0) + Math.abs(ang - SPP.vv.angPref) * 2 + Math.abs(tl) * SPP.vv.tiltPen + Math.abs(off - SPP.vv.offPref) * 1.5 + Math.abs(fz2 - fz) * 300 + (side0 != null && side0 !== sg ? SPP.vv.sidePen : 0) + (hOk(sg) ? 0 : SPP.vv.outerSidePen);
           if (!best || sc < best.sc) best = {sc, P, D, sg, out, off, fz2, ang, tl, emb, nx: !!nx, clash, inHost, gap: Math.round(gap * 10) / 10, t0: Math.round(t0 * 10) / 10, th: Math.round(W.th), side: side0 != null && side0 !== sg, hok: hOk(sg), de: Math.round(de)}; } }); }); });
     // 1. bežné hľadanie (vodorovne); 2. keď nič nevyhovuje pravidlám (sk. ≥ 600), rozšírené: viac odsadení a sklon skrutky vo výške pásu (poučenie 30. 11.: najprv preveriť všetky možnosti, až potom meniť skrutku)
     search(SPP.vv.offEnd, [0]); if (!best || best.sc >= 600) search(SPP.vv.offExt, SPP.vv.tilts);
     // 3. stále nič: celá výška pásu (striedačka je prednosť, nie bezpečnosť – kolízie a rozostup 5d stráži clash)
-    if (!best || best.sc >= 600) search(SPP.vv.offExt, SPP.vv.tiltsAll, SPP.vv.fzAll, 10, 85);
+    if (!best || best.sc >= 600) search(SPP.vv.offExt, SPP.vv.tiltsAll, SPP.vv.fzAll, 10, 85, 10);
     if (best && side0 == null) VVS.set(sk, best.sg);
     if (window.__vvlog) window.__vvlog.push({k: c.key, lv, pr: q.pr, pa: pa ? pa.key : null, tm: c.tm, host: c.host, cs: Math.round(Math.acos(Math.min(1, Math.abs(dot(F.U, [c.X[0], c.X[1], 0]) / Math.hypot(F.U[0], F.U[1], 1e-9)))) * 57.3), b: best && Object.assign({}, best, {P: undefined, D: undefined})});
-    const res = best ? {P: best.P, D: best.D, R: norm(cross(best.D, cross(Z, best.D))), sc: best.sc} : null; if (res) SEGS.push({ck, A: res.P, B: add(res.P, mul(res.D, Ls)), d}); VVC.set(ck, res); return res;
+    const res = best ? {P: best.P, D: best.D, R: norm(cross(best.D, cross(Z, best.D))), sc: best.sc, l: Ls, d} : null; if (res) SEGS.push({ck, A: res.P, B: add(res.P, mul(res.D, Ls)), d}); VVC.set(ck, res); vvSave(); return res;
     return {P, D, R: norm(cross(D, cross(Z, D))) }; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
     if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];

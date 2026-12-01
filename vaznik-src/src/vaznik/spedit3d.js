@@ -40,8 +40,8 @@ export function edit3d(A) {
 
   // ---------------------------------------------------------------- skutočné drevo pozdĺž osi kusu (lúč cez neviditeľné telesá prvkov, obojstranne)
   const rc = new THREE.Raycaster();
-  function woodAlong(P, D, el) { rc.set(V(sub(P, mul(D, 3))), new THREE.Vector3(...D).normalize()); rc.near = 0; rc.far = 1.2;
-    const H = rc.intersectObjects(A.pickEl, false); if (!el && H.length) el = H[0].object.userData.el; const same = o => JSON.stringify(o.userData.el) === JSON.stringify(el), mm = h => h.distance * 1000 - 3;
+  function woodAlong(P, D, el, list) { rc.set(V(sub(P, mul(D, 3))), new THREE.Vector3(...D).normalize()); rc.near = 0; rc.far = 1.2;
+    const H = rc.intersectObjects(list || A.pickEl, false); /* list = len prvky v okolí (výkon: tisíce prútov → desiatky, 1. 12.) */ if (!el && H.length) el = H[0].object.userData.el; const same = o => JSON.stringify(o.userData.el) === JSON.stringify(el), mm = h => h.distance * 1000 - 3;
     const own = H.filter(h => same(h.object)); if (!own.length) return null; const t0 = Math.max(0, mm(own[0])), t1 = own.length > 1 ? mm(own[own.length > 1 ? 1 : 0]) : t0;
     const th = Math.max(0, t1 - t0); let nx = null;
     H.filter(h => !same(h.object) && mm(h) > t1 - 2).forEach(h => { const k = JSON.stringify(h.object.userData.el); if (!nx) nx = {el: h.object.userData.el, k, a: mm(h), b: null}; else if (nx.k === k && nx.b == null) nx.b = mm(h); });

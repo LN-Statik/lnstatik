@@ -14,7 +14,9 @@ const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }
 export function platesOf(R) {
   return (R.pmr.layout.walls || []).map((w, i) => { if (!w.poly || w.poly.length < 4) return null; const lay = w.pl != null || w.gap != null; if (!(lay ? (w.pl > 1 && !w.tp && (w.ph || 0) > 0) : w.sup)) return null;
     const P = w.poly, A = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], B = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2];
-    return {i, A, B, hw: (lay ? w.pl : (w.pw || 145)) / 2, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0), ph: lay ? w.ph : 45}; }).filter(Boolean);
+    const half = (lay ? w.pl : (w.pw || 145)) / 2, end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return [[m[0] - d[0] * half, m[1] - d[1] * half], [m[0] + d[0] * half, m[1] + d[1] * half]]; };
+    const E1 = end(P[0], P[1]), E2 = end(P[3] || P[2], P[2]);      // skutočný tvar pomúrnice (aj šikmé konce na rohoch) – rovnako ako v 3D (vaznik.js), nie obdĺžnik (1. 12.)
+    return {i, A, B, hw: half, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0), ph: lay ? w.ph : 45, quad: [E1[0], E1[1], E2[1], E2[0]]}; }).filter(Boolean);
 }
 // výška dolného pásu väzníka v mieste x (lokálne mm)
 const topH = (F, x) => { const D = F.members.filter(m => /Horn/.test(m.kind || '')), v = D.length ? vSpan(D, x) : null; return v ? Math.min(250, v[1] - v[0]) : 120; };
