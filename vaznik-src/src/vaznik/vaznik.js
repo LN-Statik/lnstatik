@@ -429,7 +429,7 @@ function view3d(box) {
   const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d) => focusAt(P, d), compile: () => { try { renderer.compile(scene, cam); } catch (e) { /* nič */ } }});
   SPS.mod = null; SPS.wsel = [];
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
-  const xray = (on, op) => { xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? (op != null ? op : 0.3) : 1; m.depthWrite = !on; m.needsUpdate = true; });
+  const xray = (on, op) => { xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? (op != null ? op : 0.16) : 1;      /* priesvitné: drevo slabšie, aby spoje vynikli (1. 12.) */ m.depthWrite = !on; m.needsUpdate = true; });
     Object.values(BRG).forEach(g => g.children.forEach(o => { if (!o.material) return; const m = o.material; m.transparent = on; m.opacity = on ? Math.max(0.05, (op != null ? op : 0.3)) : 1; m.depthWrite = !on; m.needsUpdate = true; }));
     G.children.filter(o => o.isMesh && (o.userData.plt || o.userData.wall)).forEach(o => { const m = o.material; m.transparent = on; m.opacity = on ? (o.userData.wall ? 0.18 : 0.22) : 1; m.depthWrite = !on; m.needsUpdate = true; }); need = true; };
   const palDraw = () => { spPalette(box, spL, palDraw, {xray}); syncMode(); if (!SPS.on) spL.leave(); }; palDraw();
