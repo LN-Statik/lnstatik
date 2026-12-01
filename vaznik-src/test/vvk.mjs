@@ -1,2 +1,0 @@
-export default async()=>{await p.evaluate(()=>document.querySelector('[data-wk="1"]').click());await W(1500);
-const r=await p.evaluate(()=>{const L=window.__vzk.spL,St=window.__vzkStd,S=window.__sps;const o={};L.C.filter(c=>c.kd==='vv').forEach(c=>{const k=L.subOf(c)+' '+c.tm+'→'+c.host;o[k]=(o[k]||0)+1});St.autoApply(L,St.getRules(),'empty');const n={};S.SP.list.forEach(s=>{const c=L.byKey[s.key];if(c&&c.kd==='vv'){const k=c.tm+'→'+c.host+':'+s.t;n[k]=(n[k]||0)+1}});return {o,n}});console.log(JSON.stringify(r));}

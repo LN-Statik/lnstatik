@@ -57,6 +57,10 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Krokvová spojka aj pri námetku, kde už nie je krokva a námetok sa opiera o prvý valbový nosník – pri hornom páse.
 - Symbol 2× THT Ø6×100 (trojuholník): nárožné krokvy vo vrchole; krokvy k nárožnej krokve; aj spoj len valbového nosníka s nárožnou krokvou bez detailu pri spodnom páse.
 
+## Nárožná krokva (NK) na valbovom nosníku (1. 12.)
+- NK ≠ K: nárožná krokva sa s valbovým nosníkom spája 2× THT Ø6×100 (B01, symbol trojuholník), NIE krokvovou spojkou (druh kv|nk).
+- THT z oboch bokov NK, 30 mm nad stykom, 60° dolu naprieč krokvou do horného pásu; poloha pozdĺž NK tak, aby driek ostal v páse (pás ide šikmo) – overiť s používateľom.
+
 ## Symboly
 - Tvar = čo spája, farba = čím, výplň = výška; kotva R/C.
 - 3D: z diaľky malé, pri spoji zmiznú, ostanú klikateľné. Na pomúrnici všetky v rovnakej výške.
