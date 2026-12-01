@@ -347,9 +347,17 @@ function view3d(box) {
       if (CH.has(i)) { G.add(new THREE.Mesh(ext(w.poly, zb, zTop + 0.5 - zb), new THREE.MeshStandardMaterial({color: 0xB55A3C, roughness: 0.9}))); return; }
       const lay = w.pl != null || w.gap != null, ph = lay ? (w.ph || 0) / 1000 : 0.045, wt = ((w.zt || 0) - (lay ? (w.gap || 0) : 0)) / 1000, mt = wt - (lay ? ph : 0.045);
       { const wm = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); }
-      if (lay ? (w.pl > 1 && !w.tp && ph > 0) : w.sup) { const P = w.poly, half = (lay ? w.pl : (w.pw || 145)) / 2, end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return [[m[0] - d[0] * half, m[1] - d[1] * half], [m[0] + d[0] * half, m[1] + d[1] * half]]; };
-        const A = end(P[0], P[1]), B = end(P[3] || P[2], P[2]); PG.push(ext([A[0], A[1], B[1], B[0]], mt, lay ? ph : 0.045)); } });
-    if (PG.length) { const g = mergeGeometries(PG, false); PG.forEach(q => q.dispose()); if (g) { const pm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: 0xC9A66B, roughness: 0.8})); pm.userData.pom = 1; G.add(pm); G.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({color: 0x5A4630, transparent: true, opacity: 0.5}))); } } }
+      }); }
+  // POMÚRNICA zo spoločného tvaru (platesOf – aj s úpravami používateľa: predĺženie, rezy, zmazanie); dá sa prestavať samostatne bez celého 3D
+  let POMG = []; const pomExt = (P, z, h) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0] / 1000, p[1] / 1000))), {depth: h, bevelEnabled: false}); g.translate(0, 0, z); return g; };
+  const buildPom = () => { POMG.forEach(o => { G.remove(o); o.geometry.dispose(); }); POMG = []; const PG = [], CP = [];
+    platesOf(R).forEach(p => { const h = (p.ph || 45) / 1000, z0 = p.top / 1000 - h; PG.push(pomExt(p.quad, z0, h)); const [q0, q1, q2, q3] = p.quad, L = Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1;
+      p.cuts.forEach(d => { const t = d / L; if (t <= 0 || t >= 1) return; const a = [q0[0] + (q3[0] - q0[0]) * t, q0[1] + (q3[1] - q0[1]) * t], b = [q1[0] + (q2[0] - q1[0]) * t, q1[1] + (q2[1] - q1[1]) * t], zt = z0 + h + 0.0008;
+        CP.push(new THREE.Vector3(a[0] / 1000, a[1] / 1000, zt), new THREE.Vector3(b[0] / 1000, b[1] / 1000, zt), new THREE.Vector3(a[0] / 1000, a[1] / 1000, zt), new THREE.Vector3(a[0] / 1000, a[1] / 1000, z0), new THREE.Vector3(b[0] / 1000, b[1] / 1000, zt), new THREE.Vector3(b[0] / 1000, b[1] / 1000, z0)); }); });
+    if (PG.length) { const g = mergeGeometries(PG, false); PG.forEach(q => q.dispose()); if (g) { const pm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: 0xC9A66B, roughness: 0.8})); pm.userData.pom = 1; G.add(pm); POMG.push(pm); const ed = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({color: 0x5A4630, transparent: true, opacity: 0.5})); G.add(ed); POMG.push(ed); } }
+    if (CP.length) { const cl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(CP), new THREE.LineBasicMaterial({color: 0x1A1208})); cl.userData.pomCut = 1; G.add(cl); POMG.push(cl); }      /* styk = tmavá čiara cez pomúrnicu */
+    try { need = true; } catch (e) { /* pred inicializáciou */ } };
+  buildPom();
   // zavetrenie (Pamir LayoutBrace): druh podľa polohy voči väzníkom, natočenie prierezu z Pamiru (spodný pás vždy naplocho), skupiny sa dajú vypnúť
   const BRG = {}; BR_KINDS.forEach(K => { const g = new THREE.Group(); g.visible = VZ.brOn[K.k] !== false; BRG[K.k] = g; G.add(g); });
   (R.pmr.layout.braces || []).forEach(q => { const L = Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]); if (L < 100) return;
@@ -426,7 +434,7 @@ function view3d(box) {
   const closeMod = () => { SPS.mod = null; SPS.sel = null; SPS.wsel = []; renderer.clippingPlanes = []; xray(spView() !== 'plne'); if (modBar) { modBar.remove(); modBar = null; }
     if (modSave) { cam.position.copy(modSave.p); ctl.target.copy(modSave.t); cam.up.copy(modSave.u); cam.near = modSave.n; cam.far = modSave.f; cam.updateProjectionMatrix(); ctl.update(); modSave = null; }
     spL.rebuild(); palDraw(); need = true; };
-  const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d, dir) => focusAt(P, d, dir), tint: on => tint(on), tintPts: P => tintPts(P), clip: (P, r) => { if (SPS.mod) return; if (!P) { renderer.clippingPlanes = []; need = true; return; } const Pv = V3v(P.map(v => v / 1000)), pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+  const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d, dir) => focusAt(P, d, dir), rebuildPom: () => buildPom(), tint: on => tint(on), tintPts: P => tintPts(P), clip: (P, r) => { if (SPS.mod) return; if (!P) { renderer.clippingPlanes = []; need = true; return; } const Pv = V3v(P.map(v => v / 1000)), pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
       renderer.clippingPlanes = [pl(X, r), pl(X.clone().negate(), r), pl(Y, r), pl(Y.clone().negate(), r), pl(Z, r * 0.7), pl(Z.clone().negate(), r * 1.2)]; need = true; },      /* detail jedného spoja: výrez ±r okolo miesta (1. 12.) */ compile: () => { try { renderer.compile(scene, cam); } catch (e) { /* nič */ } }});
   SPS.mod = null; SPS.wsel = [];
   // KONTROLA TYPU (1. 12., používateľ vybral variant 5): drevo tmavosivé, murivo a styčníkové plechy ešte tmavšie – modré kovanie vynikne
@@ -650,9 +658,8 @@ function planBuild(opt = {}) {
   const WSa = R.pmr.layout.walls || [], CHM = chimneysOf(WSa);      // komín = murivo (tehla), nie drevo (používateľ 30. 11.)
   WSa.forEach((w, wi) => { if (!w.poly) return; const ch = CHM.has(wi); out.push(poly(w.poly, ch ? `fill="url(#pl-ch)" stroke="#5B2E1E" stroke-width="${opt.out ? 1.1 : 1}" ${NS}` : opt.out ? `fill="url(#pl-mur)" stroke="#1F2328" stroke-width="1.1" ${NS}` : `fill="url(#pl-mur)" stroke="#59616A" stroke-width="0.9" ${NS}`)); w.poly.forEach(p => pts.push(p)); });
   // pomúrnice (ako v 3D): pás šírky pl v strede steny
-  (R.pmr.layout.walls || []).forEach((w, wi) => { if (CHM.has(wi)) return; const lay = w.pl != null || w.gap != null; if (!w.poly || w.poly.length < 4 || !(lay ? (w.pl > 1 && !w.tp && (w.ph || 0) > 0) : w.sup)) return; const P = w.poly, half = (lay ? w.pl : (w.pw || 145)) / 2;
-    const end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return [[m[0] - d[0] * half, m[1] - d[1] * half], [m[0] + d[0] * half, m[1] + d[1] * half]]; };
-    const A = end(P[0], P[1]), B = end(P[3] || P[2], P[2]); out.push(poly([A[0], A[1], B[1], B[0]], `fill="#EAD9AE" stroke="#6B5A3A" stroke-width="0.7" ${NS}`)); });
+  platesOf(R).forEach(p => { if (CHM.has(p.i)) return; out.push(poly(p.quad, `fill="#EAD9AE" stroke="#6B5A3A" stroke-width="0.7" ${NS}`)); const [q0, q1, q2, q3] = p.quad, L = Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1;      /* pôdorys: pomúrnica aj s úpravami (dĺžka, styky) */
+    p.cuts.forEach(d => { const t = d / L; if (t <= 0 || t >= 1) return; out.push(poly([[q0[0] + (q3[0] - q0[0]) * t, q0[1] + (q3[1] - q0[1]) * t], [q1[0] + (q2[0] - q1[0]) * t, q1[1] + (q2[1] - q1[1]) * t]], `fill="none" stroke="#3A2A12" stroke-width="1.4" ${NS}`)); }); });
   const items = R.sol.map(S => ({S, pl: planOf(S), T: R.types.find(t => t.mark === S.tm)})).filter(x => x.pl && x.pl.out && x.pl.out.length > 2);
   items.forEach(x => x.pl.out.forEach(p => pts.push(p)));
   if (!pts.length) return null;

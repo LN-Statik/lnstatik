@@ -79,6 +79,10 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 ## Kontrola typu v 3D (schválené 1. 12.)
 - Klik na typ v Použitých (aj v Prehliadači): drevo tmavosivé, plech modrý, spojovacie svetlosivé; drevo priehľadné len okolo spoja (~30 cm, plynulo do plného), murivo plné; malý modrý bod z diaľky (zblízka skrytý), problém = červené číslo; krokvová spojka ľavá + pravá spolu.
 
+## Úprava pomúrnice (1. 12.)
+- Nástroj v hornej lište (ikona pomúrnice): ukážeš na pomúrnicu → nitkový kríž + kóty k väzníkom/stykom/koncom; pri konci klik a ťahaj (10 mm, Shift 1 mm); inde klik = styk, na styku klik = zrušiť; číslo dĺžky sa dá prepísať; Delete = zmazať, ↺ Pamir = pôvodné, Ctrl+Z.
+- Úpravy = vrstva nad Pamirom (SPS.SP.pom), styk pod väzníkom (±60 mm) sa hlási červeno.
+
 ## Symboly
 - Tvar = čo spája, farba = čím, výplň = výška; kotva R/C.
 - 3D: z diaľky malé, pri spoji zmiznú, ostanú klikateľné. Na pomúrnici všetky v rovnakej výške.
