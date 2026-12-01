@@ -16,6 +16,13 @@
 
 - Rozhodnutie pre používateľa (napr. dlhšia skrutka) → najprv ukážka pred/po s číslami (obrázok + záber), až potom rozhodnutie; test na type-kópii musí niesť aj úrovne (ht), inak klame (30. 11.).
 
+## Pracovná disciplína (1. 12., po rozbore s používateľom)
+1. Robiť LEN to, čo používateľ povedal. Žiadne nové typy, režimy ani „vylepšenia“ navyše bez jeho súhlasu.
+2. Jedna pripomienka = jedna malá zmena → test na celej zákazke → snímka TOHO ISTÉHO miesta, ktoré poslal → nasadiť → krátka správa.
+3. Keď používateľ ukáže vzor („takto má byť“), zmena sa robí podľa vzoru, nie podľa vlastnej teórie.
+4. Pred „opravené“ porovnať s jeho obrázkom; ak to nevyzerá ako vzor, nie je to opravené.
+5. Po každej zmene algoritmu zmerať čas (test/cas3.mjs) a overiť, že sa nič iné nezmenilo.
+
 ## Chyby riadenia (nerobiť znova)
 - 1. 12. – PREČO SME NENAPREDOVALI (rozbor):
   1. Overoval som kontrolou, ktorá nevidela to, čo používateľ: obálky prvkov namiesto skutočného tvaru, pomúrnica ako obdĺžnik namiesto štvoruholníka so šikmým koncom, kolízie cez osovo zarovnané kvádre. Hlásil som „opravené“, hoci v 3D to bolo zle. → Kontrola musí merať TÚ ISTÚ geometriu, ktorá sa kreslí; pri nesúlade s obrázkom používateľa najprv hľadať chybu v kontrole.

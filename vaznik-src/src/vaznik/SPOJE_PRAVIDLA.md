@@ -68,6 +68,7 @@ Novšie pravidlo má prednosť pred starším – staré vtedy uprav, nenecháva
 - Koniec námetku = jeden uzol pre oba pásy.
 - Na jednom mieste nikdy dva varianty toho istého detailu (B03 aj B05) – vznikli 4 skrutky v jednom páse. Automatika pri náhrade starý variant odstráni, pri načítaní ostane dlhší. (1. 12.)
 - ŠABLÓNA (1. 12., používateľ poslal vzor „takto by to malo byť, všetko čo nie je takto je zle“): každý námetok 2 skrutky v páse z vonkajšej strany, vodorovne, ~45° v pôdoryse, ~110 mm od konca; rohová dvojica na striedačku po výške (A, B, A, B) v rozsahu 25–75 % výšky pásu (trochu bližšie k sebe). Žiadne sklony ani iné polohy navyše.
+- Rohové námetky = len skutočná zrkadlová dvojica NÁMETKOV (N…) z druhej strany hostiteľa s podobným uhlom (cos ±0,15). Iné dvojice (napr. PN2 → N11) sú spoj, ktorý sme ešte neriešili – automatika ich nechá tak. (1. 12.)
 - ROVNAKÝ UZOL = ROVNAKÉ SKRUTKY: podpis uzla (typ námetku > typ hostiteľa, úroveň, kus, uhol k hostiteľovi po 5°, partner, rola A/B) → prvé riešenie sa použije pri všetkých rovnakých uzloch (aj nevyhovujúce – vyzerá všade rovnako a označí ho Kontrola). (1. 12.)
 - Oba pásy rovnakým princípom: výška skrutky v páse kolmo na os pásu v ráme prvku (dole bola svetová os z → skrutky sa zbiehali). (1. 12.)
 - Keď šablóna na mieste nespĺňa pravidlá (záber, vzduch, vytŕčanie), program NEVYMÝŠĽA inú polohu ani iný typ – miesto označí v Kontrole a rozhodne používateľ. Automatická výmena za dlhší typ (B05) je vypnutá: „pridal si aj tam, kde to ešte neriešime“. (1. 12.)

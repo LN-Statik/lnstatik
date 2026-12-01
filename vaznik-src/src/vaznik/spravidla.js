@@ -20,6 +20,8 @@ export const SPP = {
     angMin: 20, angMax: 70, angPref: 45,   // uhol v pôdoryse k osi námetku
     fzMin: 0.2, fzMax: 0.8,        // výška v páse (podiel výšky pásu), kolmo na os pásu – horný pás je šikmý (30. 11.)
     cornerDist: 300,               // mm – dva námetky na tom istom hostiteľovi bližšie = rohová dvojica
+    cornerCosTol: 0.15,            // rohová dvojica: uhly oboch námetkov k hostiteľovi sa líšia najviac o toto (cos) – inak to nie je rohová dvojica (1. 12.)
+    cornerTm: /^N\d/,             // rohové námetky = len námetky (N1, N2…); PN2 → N11 je iný spoj, ktorý sme ešte neriešili (1. 12.)
     cornerStagger: true,
     fzLo: 0.25, fzHi: 0.75,        // striedačka v rozsahu výšky pásu – skrutky trochu bližšie k sebe (1. 12.)           // rohové námetky: skrutky NA STRIEDAČKU po výške, A 1. a 3., B 2. a 4. (30. 11.)
     cornerFzStep: 0.04,            // tolerancia výšky pri striedačke

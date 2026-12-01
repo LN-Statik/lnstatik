@@ -1,0 +1,1 @@
+export default async()=>{console.log(await p.evaluate(()=>{const L=window.__vzk.spL;const C=L.C.filter(c=>c.kd==='vv');const k={};C.forEach(c=>{const x=L.kindOf?L.kindOf(c):'?';k[x]=(k[x]||0)+1});return JSON.stringify(k)}));}
