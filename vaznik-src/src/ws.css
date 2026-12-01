@@ -1006,15 +1006,3 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .selp .tyd span{font-size:12px;opacity:.75}
 .selp .tyd i{font-style:normal;font-size:12px;color:#7FB24A}
 .selp .tyd.bad i{color:#E24B4A}
-.vzk-tygal{position:absolute;left:300px;right:360px;top:64px;bottom:64px;z-index:6;background:rgba(18,20,23,.94);border:1px solid var(--line,#2a2d33);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
-.vzk-tygal .tgh{display:flex;align-items:center;gap:14px;padding:10px 14px;border-bottom:1px solid var(--line,#2a2d33)}
-.vzk-tygal .tgh b{font-size:14px}
-.vzk-tygal .tgh span{font-size:12px}.vzk-tygal .tgh span.ok{color:#7FB24A}.vzk-tygal .tgh span.bad{color:#E24B4A}
-.vzk-tygal .tgh label{font-size:12px;opacity:.8;display:flex;gap:6px;align-items:center;margin-left:auto}
-.vzk-tygal .tgh button{font-size:18px;line-height:1;padding:2px 9px}
-.vzk-tygal .tgg{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;padding:12px}
-.vzk-tygal .tgt{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:10px;border:2px solid #3B6D11;background:#1b1e22;text-align:left;cursor:pointer}
-.vzk-tygal .tgt.bad{border-color:#E24B4A}
-.vzk-tygal .tgt img{width:100%;aspect-ratio:240/170;border-radius:6px;background:#111}
-.vzk-tygal .tgt span{font-size:12px}.vzk-tygal .tgt span b{font-size:13px;margin-right:4px}
-.vzk-tygal .tgt i{font-style:normal;font-size:11px;color:#F09595;line-height:1.3}
