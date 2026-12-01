@@ -38,7 +38,7 @@ export function origSym(id, x, y, r, colOver) {
       if (n === 4 || n === 5) { o = rc(-.5, -.5, .5, .5, n === 5 ? fill(C.Df) : white, C.D, .09); break; }
       if (n === 6) { o = rc(-.5, -.5, .5, .5, white, C.D, .09) + pg([[-.5, -.5], [.5, .5], [-.5, .5]], fill(C.Df), C.D, .07); break; }
       return null;
-    case 'E': if (n === 1 || n === 2) { const fl = n === 2 ? fill(C.Ef) : white; o = rc(-.38, -.82, 0, .3, fl, C.E, .09) + rc(0, -.28, .3, .9, fl, C.E, .09); break; }
+    case 'E': if (n >= 1 && n <= 4) { const fl = n === 2 ? fill(C.Ef) : white;      /* E03/E04 (krokvová spojka ľavá/pravá) = rovnaký symbol ako E01 (1. 12.) */ o = rc(-.38, -.82, 0, .3, fl, C.E, .09) + rc(0, -.28, .3, .9, fl, C.E, .09); break; }
       return null;
     case 'F': { const star = [[.12, -.98], [.38, -.22], [.98, 0], [.38, .22], [.12, .98], [-.16, .32], [-.3, 0], [-.16, -.32]];
       if (n >= 1 && n <= 6) { const dg = n > 3 ? n - 3 : n; o = pg(star, white, C.F, .1) + ln([-.16, -.32], [.38, .22], C.F, .07) + ln([-.16, .32], [.38, -.22], C.F, .07) + tx(String(dg), -.72, .03, 1.05, C.F);
