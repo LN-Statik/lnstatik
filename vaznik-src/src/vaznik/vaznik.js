@@ -435,7 +435,7 @@ function view3d(box) {
       else if (TINT.has(o)) { const t = TINT.get(o); m.color.setHex(t.c); m.map = t.map; m.vertexColors = t.vc; if (t.ic) o.instanceColor = t.ic; m.transparent = false; m.opacity = 1; m.depthWrite = true; TINT.delete(o); }
       m.needsUpdate = true; }); tfOp = -1; need = true; };
   // po priblížení drevo priesvitnejšie (1. 12.): ďaleko plné, zblízka do 25 %
-  let tfOp = -1; const tintFade = () => { const d = cam.position.distanceTo(ctl.target), op = Math.max(0.25, Math.min(1, (d - 1.2) / 5)), q = Math.round(op * 20) / 20; if (q === tfOp) return; tfOp = q;
+  let tfOp = -1; const tintFade = () => { const d = cam.position.distanceTo(ctl.target), op = Math.max(0.18, Math.min(1, (d - 0.8) / 4)), q = Math.round(op * 20) / 20; if (q === tfOp) return; tfOp = q;
     TINT.forEach((t, o) => { const m = o.material; const tr = q < 0.99; if (m.transparent !== tr || m.opacity !== q) { m.transparent = tr; m.opacity = q; m.depthWrite = !tr; m.needsUpdate = true; } }); };
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
   const xray = (on, op) => { SPS.xrayOn = on ? (op != null ? op : 0.12) : 0; xrayMats().forEach(m => { m.transparent = on; m.opacity = on ? (op != null ? op : 0.12) : 1;      /* priesvitné: drevo slabšie, aby spoje vynikli (1. 12.) */ m.depthWrite = !on; m.needsUpdate = true; });
