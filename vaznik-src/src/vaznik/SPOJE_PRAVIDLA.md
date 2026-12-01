@@ -71,6 +71,10 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Uholník smie presahovať hranu dreva o 2,5 mm na každú stranu (SPP.ul.overTol).
 - Keď sa druhý uholník nezmestí kvôli KONCU pomúrnice (nie šírke), hlásiť koniec pomúrnice, nie „širšia pomúrnica“.
 
+## Klince z oboch strán (1. 12.)
+- EC5 8.3.1.1(7): pri t − t2 ≤ 4d sa hroty nesmú prekrývať → klince oboch strán ako jedna skupina: pozdĺž a1 = 0,7·10d (28 mm) ALEBO výškovo a2 = 0,7·5d (14 mm).
+- Druhý uholník oproti (KPL 4) = zvislé rameno klincované v dolných radoch (28, 10), prvý v horných (64, 46) → minú sa výškovo o 18 mm. Schválené používateľom.
+
 ## Symboly
 - Tvar = čo spája, farba = čím, výplň = výška; kotva R/C.
 - 3D: z diaľky malé, pri spoji zmiznú, ostanú klikateľné. Na pomúrnici všetky v rovnakej výške.
@@ -97,6 +101,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA (len na dohľadanie)
+- (1. 12.) Číslo bez článku normy (15 mm pre kolíziu klincov) prešlo ako pravidlo a bolo menej prísne ako EC5 (28 mm). Každé číslo v SPP s článkom normy, inak OVERIŤ.
 - Orientáciu tvaru kusu (ktorá strana je plech, kam idú klince) neodhadovať z konvencií – overiť na dreve (bod vnútri / mimo prvku) a vybrať správnu možnosť; dva pokusy „podľa výpočtu“ boli zlé. (1. 12.)
 - Nikdy tichý náhradný tvar: keď výpočet nenájde polohu, nekresliť predvolenú polohu z typu (je mimo dreva).
 - Na šikmom prvku merať v ráme prvku (výška kolmo na os), nie zvislo vo svete.

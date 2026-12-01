@@ -49,7 +49,8 @@ export const KPL4_HOLES = [[-15, 64, 5], [15, 64, 5], [0, 57.5, 11], [-20, 46, 5
 //  • klince v B sú pri zdvihu na vytiahnutie a rameno sa odlupuje od ohybu (páčenie) → najviac pracujú klince PRI ohybe → do pomúrnice najprv rady 10, 28 mm
 const KPL4_NAILS_A = [[-15, 64], [15, 64], [-20, 46], [20, 46], [-20, 28], [20, 28], [-20, 10], [20, 10]];
 const KPL4_NAILS_B = [[-20, 10], [20, 10], [-20, 28], [20, 28], [-20, 46], [20, 46], [-15, 64], [15, 64]];
-export function uhNails(pr, kl, dn) { if (isKPL4(pr)) { const n = Math.max(0, Math.min(8, kl)); return {A: KPL4_NAILS_A.slice(0, n), B: KPL4_NAILS_B.slice(0, n)}; } const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, H = (len, std) => std ? UH70 : hwHoles(w, len, 15);
+const KPL4_NAILS_A2 = [[-20, 28], [20, 28], [-20, 10], [20, 10], [-15, 64], [15, 64], [-20, 46], [20, 46]];      /* druhý uholník oproti: zvislé rameno klincované v dolných radoch – klince z oboch strán sa minú výškovo o 18 mm ≥ a2 = 0,7·5d (1. 12.) */
+export function uhNails(pr, kl, dn, alt) { if (isKPL4(pr)) { const n = Math.max(0, Math.min(8, kl)); return {A: (alt ? KPL4_NAILS_A2 : KPL4_NAILS_A).slice(0, n), B: KPL4_NAILS_B.slice(0, n)}; } const a = pr.a || 70, b = pr.b || 70, w = pr.w || 55, H = (len, std) => std ? UH70 : hwHoles(w, len, 15);
   const pick = (Hs, n, len, ymin) => Hs.filter(h => h[2] <= 6 && h[1] < len - 4 && h[1] >= ymin).sort((p, q) => p[1] - q[1] || p[0] - q[0]).filter((_, i, A) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n);
   return {A: pick(H(a, Math.abs(a - 70) < 1), kl, a, 5 * (dn || 4) - 0.5), B: pick(H(b, Math.abs(b - 70) < 1), kl, b, 0)}; }
 export function pieceShape(pr, o = {}, L = null) {
@@ -192,7 +193,7 @@ export function pieceShape(pr, o = {}, L = null) {
       const gA = new THREE.PlaneGeometry(30, 8); gA.rotateY(Math.PI); gA.translate(0, 46, -t - 0.06); out.push({g: gA, m: 'markA'});
       const gB = new THREE.PlaneGeometry(30, 8); gB.rotateZ(Math.PI); gB.rotateX(-Math.PI / 2); gB.translate(0, t + 0.06, -46); out.push({g: gB, m: 'markB'}); }
     const kl = o.kl != null ? o.kl : 8, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
-    if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null), N = uhNails(pr, kl, np.d || 4);
+    if (kl > 0) { const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null), N = uhNails(pr, kl, np.d || 4, o.nalt);
       N.A.forEach(([x, y]) => nail().forEach(q => { q.g.translate(x, y, 0); q.g.translate(0, 0, -t); out.push(q); }));
       N.B.forEach(([x, y]) => nail().forEach(q => { q.g.rotateX(Math.PI / 2); q.g.translate(x, t, -y); out.push(q); })); } }
   else if (k === 'uhol') {      // uhoľník / krokvová spojka: rameno A na ploche (pozdĺž R), rameno B von z plochy – dosadá na líce protikusu (y = 0); otvory, výstuha, klince v otvoroch

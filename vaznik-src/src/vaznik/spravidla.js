@@ -38,7 +38,7 @@ export const SPP = {
   ul: {
     overTol: 2.5,                  // uholník smie presahovať hranu dreva o 2,5 mm na každú stranu (používateľ 1. 12.: „daj tú toleranciu 2,5 mm na oba strany“)
     staggerMm: 10,                 // protiľahlé uholníky posunuté ±10 mm (pol rozostupu klincov 40 mm) – klince sa nestretnú
-    nailClashMm: 15,               // klince z oboch strán bližšie ako 15 mm = kolízia
+    // kolízia klincov z oboch strán: EC5 8.3.1.1(7) – pri t − t2 ≤ 4d sa hroty nesmú prekrývať → rozstup ako v jednej skupine: pozdĺž a1 = 0,7·10d (28 mm) ALEBO výškovo a2 = 0,7·5d (14 mm); (predtým 15 mm – odhad bez normy, 1. 12.)
     nailClashPen: 300,             // penalizácia za každú dvojicu kolidujúcich klincov (predtým 60 – kolízie prechádzali, 1. 12.)
     nailThroughGangPlate: true,    // klince Konvex sa cez styčníkový plech nastrelia – plech nie je prekážka (30. 11.)
   },
