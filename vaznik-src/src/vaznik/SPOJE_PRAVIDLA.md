@@ -42,6 +42,11 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Námetok bez samostatného horného pásu: horné THT vynechať.
 - Kde to nejde (25WW22: N2 → PN1/PN3, spodný pás): označiť v Kontrole; B05 (6×120) automaticky nedávať.
 
+## Krokva na väzníku (kv) – krokvové spojky
+- Dva typy: ľavá (E03, SPOJKA05-31L) a pravá (E04, SPOJKA05-31P).
+- Pri jednej krokve striedavo podľa poradia krížení s väzníkmi: 1. väzník ľavá, 2. pravá, 3. ľavá… (1. 12.)
+- Ľavá = ľavý bok krokvy pri pohľade v jej smere; spojka v rohu medzi bokom krokvy a bokom horného pásu; plech na strane väzníka k začiatku krokvy (zatiaľ jednotne – overiť s používateľom).
+
 ## Symboly
 - Tvar = čo spája, farba = čím, výplň = výška; kotva R/C.
 - 3D: z diaľky malé, pri spoji zmiznú, ostanú klikateľné. Na pomúrnici všetky v rovnakej výške.

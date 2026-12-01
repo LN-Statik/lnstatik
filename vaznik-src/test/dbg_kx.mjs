@@ -1,0 +1,4 @@
+export default async()=>{console.log(await p.evaluate(()=>{const R=window.__vz.R;const out=[];const S1=R.sol.map((S,k)=>({S,k})).filter(o=>o.S.members);
+ const K=S1.filter(o=>o.S.members&&o.S.members.length===1&&/^N?K/.test(o.S.tm)),T=S1.filter(o=>o.S.members&&o.S.members.length>=2&&!o.S.lie);
+ const box=o=>{let a=1e9,b=-1e9;o.S.members.forEach(m=>m.V.forEach(v=>{a=Math.min(a,v[0]);b=Math.max(b,v[0])}));return [a,b]};
+ K.forEach(k=>{const kb=box(k),c=k.S.c||1;let n=0;const hit=[];T.forEach(t=>{const tb=box(t),tc=t.S.c||1;const den=k.S.u[0]*t.S.u[1]-k.S.u[1]*t.S.u[0];if(Math.abs(den)<0.05)return;const w=[t.S.P0[0]-k.S.P0[0],t.S.P0[1]-k.S.P0[1]];const s=(w[0]*t.S.u[1]-w[1]*t.S.u[0])/den,s2=(w[0]*k.S.u[1]-w[1]*k.S.u[0])/den;const xk=s/c,xt=s2/tc;if(xk<kb[0]-50||xk>kb[1]+50||xt<tb[0]-50||xt>tb[1]+50)return;n++;hit.push(t.S.tm+'@'+Math.round(xk))});out.push(k.S.tm+' k'+k.k+' dĺžka '+Math.round(kb[1]-kb[0])+' križuje '+n+': '+hit.join(' '))});return out.join('\n')}));}

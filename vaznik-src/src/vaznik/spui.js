@@ -697,7 +697,7 @@ export function spLayer3d(ctx) {
     let best = null; [0, 10, -10, 20, -20, 30, -30, 45, -45, 60, -60, 80, -80, 100, -100].forEach(dx => { const q2 = Object.assign({}, q, {p: [(q.p[0] || 0) + dx, q.p[1] || 0, q.p[2] || 0]}), sc = armBad(plateArms(q2, c, pr)) * 100 + Math.abs(dx); if (!best || sc < best.sc) best = {sc, q: q2}; });
     UHC.set(k, best.q); return best.q; }
   function plateCheck(onlyKeys) { const Lb = L(), out = [], placed = [];
-    SPS.SP.list.forEach(s => { if (!s.t || onlyKeys && !onlyKeys.has(s.key)) return; const c0 = byKey[s.key], ty = Lb.ty[s.t]; if (!c0 || !ty) return; const c = cOf(s, c0);
+    SPS.SP.list.forEach(s => { if (!s.t || onlyKeys && !onlyKeys.has(s.key)) return; const c0 = byKey[s.key], ty = Lb.ty[s.t]; if (!c0 || !ty || c0.kd === 'kv') return; const c = cOf(s, c0);
       const tyX = s.lv ? tyHalf(ty, Lb, c.kd, s.lv) : ty, QF = c.kd === 'ul' ? platesFitAll(tyX, c) : typePc(tyX, Lb, c.kd), NW = []; NEARL = nearEls(c.at, 400);
       QF.forEach((q, qi) => { const pr = Lb.pr[q.pr]; if (!pr || (pr.k !== 'uhol' && pr.k !== 'spojka')) return;
         const arms = plateArms(q, c, pr);
@@ -762,7 +762,7 @@ export function spLayer3d(ctx) {
   function previewGen(t, list) { clear(ghost); const ty = L().ty[t]; if (!ty) { need(); return; } const m = new THREE.MeshStandardMaterial({color: 0xE8730C, transparent: true, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6});
     list.forEach(g => { const c = byKey[g.key]; if (c) { const cc = cOf({dp: g.dp}, c); typeShapesFit(ty, cc, L(), false).forEach(x => ghost.add(new THREE.Mesh(x.g, m))); ghostSym(ty, cc); } }); need(); }
   function previewTypes(ids, key) { clear(ghost); const c = byKey[key]; if (!c) { need(); return; } const m = new THREE.MeshStandardMaterial({color: 0xE8730C, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6}); ids.forEach(id => { const ty = L().ty[id]; if (ty) { typeShapesFit(ty, c, L(), true).forEach(x => ghost.add(new THREE.Mesh(x.g, m))); ghostSym(ty, c); } }); need(); }
-  KIND = c => { if (c.kd === 'ul') return c.he === 's' ? 'ul|s' : 'ul|' + (c.end ? 'e' : 'm'); if (c.kd === 'vv') { const hk = +c.key.split(':')[3]; if (vvPartner(c) && SPP.vv.cornerTm.test(c.tm || '')) return 'vv|r';      /* rohové = len skutočná zrkadlová dvojica z druhej strany hostiteľa s podobným uhlom (1. 12.: „tento spoj sme ešte nerobili“ – predtým stačili 2 námetky do 300 mm) */ return subOf(c) === 'kolmo' ? 'vv|k' : 'vv|s'; } return c.kd; };
+  KIND = c => { if (c.kd === 'kv') return 'kv'; if (c.kd === 'ul') return c.he === 's' ? 'ul|s' : 'ul|' + (c.end ? 'e' : 'm'); if (c.kd === 'vv') { const hk = +c.key.split(':')[3]; if (vvPartner(c) && SPP.vv.cornerTm.test(c.tm || '')) return 'vv|r';      /* rohové = len skutočná zrkadlová dvojica z druhej strany hostiteľa s podobným uhlom (1. 12.: „tento spoj sme ešte nerobili“ – predtým stačili 2 námetky do 300 mm) */ return subOf(c) === 'kolmo' ? 'vv|k' : 'vv|s'; } return c.kd; };
   function previewType(id, key) { clear(ghost); const c = byKey[key], ty = L().ty[id]; if (!c || !ty) { need(); return; } const m = new THREE.MeshStandardMaterial({color: 0xE8730C, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6}); typeShapesFit(ty, c, L(), true).forEach(x => ghost.add(new THREE.Mesh(x.g, m))); ghostSym(ty, c); need(); }
   // ---------------------------------------------------------------- PRVOK NAJPRV (používateľ: „kliknem na drevený prvok – ak označím námetok, ukážu sa len detaily pre námetok“)
   // THT V UZLE NÁMETKU NA SKUTOČNOM PRÚTE (montážny návod C01–C03): bok skutočného pásu z MXF, skutočný koniec pásu na tej strane (lúč), hlava 60 mm od konca,
@@ -844,7 +844,17 @@ export function spLayer3d(ctx) {
     if (window.__vvlog) window.__vvlog.push({k: c.key, lv, pr: q.pr, pa: pa ? pa.key : null, tm: c.tm, host: c.host, cs: Math.round(Math.acos(Math.min(1, Math.abs(dot(F.U, [c.X[0], c.X[1], 0]) / Math.hypot(F.U[0], F.U[1], 1e-9)))) * 57.3), b: best && Object.assign({}, best, {P: undefined, D: undefined})});
     const res = best ? {P: best.P, D: best.D, R: norm(cross(best.D, cross(Z, best.D))), sc: best.sc, l: Ls, d} : null; if (res) SEGS.push({ck, A: res.P, B: add(res.P, mul(res.D, Ls)), d}); VVC.set(ck, res); vvSave(); return res;
     return {P, D, R: norm(cross(D, cross(Z, D))) }; }
-  function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
+  // KROKVOVÁ SPOJKA NA KRÍŽENÍ KROKVY S VÄZNÍKOM (kv): zvislá spoločná hrana v rohu medzi bokom krokvy a bokom horného pásu väzníka;
+  // horný plech na boku krokvy (pozdĺž krokvy), spodný na boku pásu (pozdĺž väzníka). Ľavá = ľavý bok krokvy (pri pohľade v smere krokvy), pravá = pravý.
+  // Plech ide na tú stranu väzníka, ktorá je k začiatku krokvy (zatiaľ jednotne – 1. 12.).
+  function kvShapes(ty, c, Lb, hi) { const out = [], Z = [0, 0, 1];
+    (ty.it || []).forEach(it => { const pr = Lb.pr[it.pr]; if (!pr || pr.k !== 'spojka') return; const lr = pr.lr || c.lr || 'L', sK = lr === 'L' ? 1 : -1, Yk = norm(cross(Z, c.X)), nT = norm(c.nT), fT = dot(c.X, nT) > 0 ? -1 : 1;
+      // roh: bok krokvy (± w2) a bok väzníka (± w2T) na výške vrchu pásu
+      const den = dot(c.X, nT) || 1e-6, E0 = add(c.at, mul(Yk, sK * (c.w2 || 22.5))), tT = (fT * (c.w2T || 22.5) - dot(sub(E0, c.at), nT)) / den, E = add(E0, mul(c.X, tT));
+      const D = mul(Yk, -sK), dirU = mul(c.X, Math.sign(-fT * den) || 1), R = Z, W = cross(R, D), fx = Math.sign(dot(W, dirU)) || 1;
+      for (let i = 0; i < (it.n || 1); i++) out.push(...placeShape(pieceShape(pr, {hi, fx, kl: 4}, Lb), E, D, R)); });
+    return out; }
+  function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'kv') return kvShapes(ty, c, Lb, hi); if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);
     if (c.kd !== 'vv') return typeShapes(ty, c, Lb, hi); const out = [];
     typePc(ty, Lb, c.kd).forEach(q => { const pr = Lb.pr[q.pr]; if (!pr) return; if (SPP.vv.skipTopIfNoChord && pr.k === 'tht' && q.lv === 't' && c.zT == null) return;      // námetok bez samostatného horného pásu (jeden prvok) → horné THT sa vynechajú, nevyčnievajú do vzduchu
       const f = pr.k === 'tht' && q.lv ? vvScrew(c, q) : null;
@@ -901,12 +911,12 @@ const KD_SHORT = {ul: 'na pomúrnici', vv: 'väzník na väzníku', zv: 'zavetre
 const RK = [['pom', 'Kotvenie pomúrnice do venca (A01)', 'kotva v strede poľa medzi väzníkmi – ľahká krytina (do 0,45 kN/m²) v každom poli, ťažšia v každom druhom; za krajným väzníkom 300 mm od neho (najďalej po min. vzdialenosť od konca pomúrnice); keď tam nie je miesto, kotva navyše v krajnom poli pri väzníku'], ['ul|e', 'Väzník na pomúrnici – koncová podpora', 'väzník kolmo na pomúrnicu, uloženie pri konci väzníka (do 600 mm)'], ['ul|m', 'Väzník na pomúrnici – stredná podpora', 'väzník kolmo na pomúrnicu, vnútorná podpera'],
   ['ul|s', 'Šikmý väzník na pomúrnici (nárožný, úžľabný, roh)', 'väzník ide cez pomúrnicu šikmo – nárožné väzníky na rohu stavby'],
   ['vv|k', 'Námetok kolmo na väzník', 'klasický námetok – kolmo na nosný väzník'], ['vv|s', 'Námetok šikmo na nárožný väzník', 'jeden námetok do miesta nárožáka'],
-  ['vv|r', 'Rohové námetky z oboch strán', 'dva námetky do toho istého miesta nárožáka z oboch strán – 2 THT hore + 2 dole z jednej strany, to isté zrkadlovo'], ['zv', 'Zavetrenie na väzníku', 'zavetrovací pás / lata cez väzník']];
+  ['vv|r', 'Rohové námetky z oboch strán', 'dva námetky do toho istého miesta nárožáka z oboch strán – 2 THT hore + 2 dole z jednej strany, to isté zrkadlovo'], ['kv', 'Krokva na väzníku', 'krokvová spojka striedavo – 1. väzník ľavá, 2. pravá, 3. ľavá… (pozdĺž krokvy)'], ['zv', 'Zavetrenie na väzníku', 'zavetrovací pás / lata cez väzník']];
 let KIND = null;      // situácia miesta (nastaví vrstva – potrebuje geometriu väzníkov)
 const kindKey = c => KIND ? KIND(c) : c.kd === 'ul' ? 'ul|' + (c.end ? 'e' : 'm') : c.kd;
 // staré automatické pravidlá (text) sa ignorujú – štandardy začínajú prázdne a dopĺňame ich spolu jeden po druhom (používateľ 30. 11.)
 // predvolené: A01 kotvenie pomúrnice, D02 = obojstranné uhoľníky pri každom uložení spodného pásu na pomúrnicu (používateľ 30. 11.)
-const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') return k === 'pom' ? {t: ['A01'], ok: false, note: ''} : /^ul\|/.test(k) ? {t: ['D02'], ok: false, note: ''} : k === 'vv|r' ? {t: ['B03'], ok: false, note: ''} : {t: [], ok: false, note: ''};      /* rohové námetky: B03 – 2 THT hore + 2 dole z jednej strany, druhý námetok zrkadlovo */ return {t: r.t || [], ok: !!r.ok, note: r.note || ''}; };
+const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') return k === 'pom' ? {t: ['A01'], ok: false, note: ''} : /^ul\|/.test(k) ? {t: ['D02'], ok: false, note: ''} : k === 'vv|r' ? {t: ['B03'], ok: false, note: ''} : k === 'kv' ? {t: ['E03', 'E04'], ok: false, note: ''} : {t: [], ok: false, note: ''};      /* rohové námetky: B03 – 2 THT hore + 2 dole z jednej strany, druhý námetok zrkadlovo */ return {t: r.t || [], ok: !!r.ok, note: r.note || ''}; };
 function coverage(layer) { const have = new Set(SPS.SP.list.filter(s => s.t && s.key).map(s => s.key)), miss = {}; layer.C.forEach(c => { if (!have.has(c.key)) { const k = kindKey(c); miss[k] = (miss[k] || 0) + 1; } });
   return {miss, n: Object.values(miss).reduce((a, b) => a + b, 0), all: layer.C.length}; }
 function autoApply(layer, rules, mode, only) { let add = 0, rep = 0; const R0 = rules;      // only = len jedna situácia (napr. 'vv|r' – rohové námetky)
@@ -918,14 +928,17 @@ function autoApply(layer, rules, mode, only) { let add = 0, rep = 0; const R0 = 
   layer.C.forEach(c => { if (only && kindKey(c) !== only) return; const r = ruleOf(R0, kindKey(c)); if (!r.t.length) return; const ex = SPS.SP.list.filter(s => s.t && s.key === c.key && !pomT.has(s.t));
     if (mode === 'empty' && ex.length) return; if (mode === 'auto' && ex.some(s => !s.auto)) return;      // ručne položené spoje sa nikdy neprepisujú v režime 'auto'
     if (ex.length) { SPS.SP.list = SPS.SP.list.filter(s => !(s.t && s.key === c.key && !pomT.has(s.t) && (mode === 'all' || s.auto))); rep++; } else add++;
-    r.t.forEach(t0 => { let t = t0; const lt = SPP.vv.longer[t0];      // bezpečnosť: keď skrutky typu na mieste nespĺňajú pravidlá (záber…) a dlhší variant áno → dlhší (30. 11.: N2→PN, 6×100 nemá žiadnu vyhovujúcu polohu)
+    // krokva na väzníku: z ľavej a pravej spojky v pravidle sa dá tá, ktorá patrí na toto kríženie (striedavo pozdĺž krokvy)
+    const lrOf = t => { const ty = lib().ty[t]; if (!ty) return null; const it = (ty.it || []).find(i => (lib().pr[i.pr] || {}).k === 'spojka'); return it ? (lib().pr[it.pr].lr || null) : null; };
+    const TL = c.kd === 'kv' && r.t.some(t => lrOf(t)) ? r.t.filter(t => !lrOf(t) || lrOf(t) === c.lr) : r.t;
+    TL.forEach(t0 => { let t = t0; const lt = SPP.vv.longer[t0];      // bezpečnosť: keď skrutky typu na mieste nespĺňajú pravidlá (záber…) a dlhší variant áno → dlhší (30. 11.: N2→PN, 6×100 nemá žiadnu vyhovujúcu polohu)
       if (lt && lib().ty[lt] && layer.vvOk && !layer.vvOk(c.key, t0) && layer.vvOk(c.key, lt)) t = lt;
       { const fam = new Set([t0, lt].filter(Boolean)); SPS.SP.list = SPS.SP.list.filter(x => !(x.key === c.key && x.auto && fam.has(x.t) && x.t !== t)); }      // nikdy dva varianty (B03 aj B05) na jednom mieste – 4 skrutky v jednom páse (1. 12.)
       if (layer.dupNear && layer.dupNear(t, c.key)) return; SPS.SP.list.push({id: uid(), t, key: c.key, auto: 1}); }); });
   spSave(); return {add, rep}; }
 // ------------------------------------------------------------------ EDITOR ŠTANDARDNÝCH SPOJOV (v pravom paneli): situácie → detaily (aj viac naraz), stav „prejdené“, poznámka, príklad v 3D
 // AUTOMATICKÉ SPOJE – stručne (používateľ 30. 11.: „nikto nemá čas čítať romány“): riadok = situácia · detail · počet · ✓; klik = pod ním detaily, príklady, schváliť
-const RK_SHORT = {pom: 'Kotvenie pomúrnice', 'ul|e': 'Pomúrnica – koniec', 'ul|m': 'Pomúrnica – stred', 'ul|s': 'Pomúrnica – šikmý väzník', 'vv|k': 'Námetok kolmo', 'vv|s': 'Námetok šikmo', 'vv|r': 'Rohové námetky', zv: 'Zavetrenie'};
+const RK_SHORT = {pom: 'Kotvenie pomúrnice', 'ul|e': 'Pomúrnica – koniec', 'ul|m': 'Pomúrnica – stred', 'ul|s': 'Pomúrnica – šikmý väzník', 'vv|k': 'Námetok kolmo', 'vv|s': 'Námetok šikmo', 'vv|r': 'Rohové námetky', kv: 'Krokva na väzníku', zv: 'Zavetrenie'};
 function stdHtml(layer, Lb) { const R0 = getRules(), TL = typeList(Lb), cur = SPS.stdK || RK[0][0], kryt = SPS.SP.kryt === 't', cnt = k => layer.C.filter(c => kindKey(c) === k).length;
   const nOf = k => { const r = ruleOf(R0, k); return k === 'pom' ? layer.genA01(kryt, r.t[0] || 'A01').length : cnt(k); };
   const row = ([k]) => { const r = ruleOf(R0, k), on = k === cur && SPS.stdOpen !== false, m = nOf(k), ex = layer.C.filter(c => kindKey(c) === k), ei = Math.min(SPS.stdE || 0, Math.max(0, ex.length - 1));

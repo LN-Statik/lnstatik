@@ -66,6 +66,19 @@ export function contacts(R) {
     stand.forEach(({S, k, F}) => { if (F.brace) return; const den = d[0] * S.n[0] + d[1] * S.n[1]; if (Math.abs(den) < 1e-6) return; const t = ((S.P0[0] - q.a[0]) * S.n[0] + (S.P0[1] - q.a[1]) * S.n[1]) / den; if (t < -0.01 || t > 1.01) return;
       const P = [q.a[0] + d[0] * t, q.a[1] + d[1] * t, q.a[2] + d[2] * t], x = dot2(sub(P, S.P0), S.u) / (S.c || 1); if (x < F.box[0] - 30 || x > F.box[2] + 30) return;
       out.push(Object.assign(fr([S.u[0], S.u[1], 0], P), {key: `zv:${bi}:${k}`, kd: 'zv', k, tm: S.tm, bk, w2: S.w2, hB: Math.min(q.w, q.h), hw: Math.max(q.w, q.h) / 2, bd: norm(d)})); }); });
+  // kv: KROKVA NA VÄZNÍKU (1. 12.) – samostatná krokva (jeden prvok) leží na hornom páse väzníka v mieste krížení; krokvová spojka STRIEDAVO ľavá / pravá
+  // (pri jednej krokve: 1. väzník ľavá, 2. pravá, 3. ľavá…) – c.idx = poradie krížení pozdĺž krokvy
+  { const KK = stand.filter(o => o.F.members.length === 1), TT = stand.filter(o => !o.F.brace && o.F.members.length >= 2), byK = {};
+    KK.forEach(K => { const cK = K.S.c || 1;
+      TT.forEach(T => { const cT = T.S.c || 1, den = K.S.u[0] * T.S.u[1] - K.S.u[1] * T.S.u[0]; if (Math.abs(den) < 0.2) return;
+        const w = sub(T.S.P0, K.S.P0), sK = (w[0] * T.S.u[1] - w[1] * T.S.u[0]) / den, sT = (w[0] * K.S.u[1] - w[1] * K.S.u[0]) / den, xk = sK / cK, xt = sT / cT;
+        if (xk < K.F.box[0] + 40 || xk > K.F.box[2] - 40 || xt < T.F.box[0] || xt > T.F.box[2]) return;
+        const vk = vSpan(K.F.members, xk), vt = vSpan(T.F.members.filter(m => /Horn/.test(m.kind || '')).length ? T.F.members.filter(m => /Horn/.test(m.kind || '')) : T.F.members, xt); if (!vk || !vt) return;
+        const zK = K.S.z + vk[0], zT = T.S.z + vt[1]; if (Math.abs(zK - zT) > 80) return;
+        const at = [K.S.P0[0] + K.S.u[0] * sK, K.S.P0[1] + K.S.u[1] * sK, zT], f = fr([K.S.u[0], K.S.u[1], 0], at);
+        const c = Object.assign(f, {key: `kv:${K.k}:${T.k}`, kd: 'kv', k: K.k, tm: K.S.tm, host: T.S.tm, hostK: T.k, w2: K.S.w2, w2T: T.S.w2, nT: [T.S.n[0], T.S.n[1], 0], uT: [T.S.u[0], T.S.u[1], 0], xk, hB: 120});
+        out.push(c); (byK[K.k] = byK[K.k] || []).push(c); }); });
+    Object.values(byK).forEach(L => L.sort((a, b) => a.xk - b.xk).forEach((c, i) => { c.idx = i; c.lr = i % 2 ? 'P' : 'L'; })); }
   CC.set(R, out); return out;
 }
 // „rovnaké miesto“ (Shift+klik): rovnaký druh, rovnaký typ väzníka, rovnaký vzťah

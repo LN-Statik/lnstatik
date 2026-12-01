@@ -55,6 +55,8 @@ const SEED_PR = [
   P('UHOL05-22', 'Stredný uhoľník 05_22', 'Sarokösszekötő (közepes)', 'kov', 'uhol', {a: 90, b: 90, w: 65, t: 2.5}),
   P('UHOL05-23', 'Veľký uhoľník 05_23', 'Sarokösszekötő (nagy)', 'kov', 'uhol', {a: 105, b: 105, w: 90, t: 3}),
   P('SPOJKA05-31', 'Krokvová spojka 05_31', 'Szarufa csatlakozó 05_31', 'kov', 'spojka', {a: 170, b: 35, w: 35, t: 2}),
+  P('SPOJKA05-31L', 'Krokvová spojka 05_31 ľavá', 'Szarufa csatlakozó 05_31 bal', 'kov', 'spojka', {a: 170, b: 35, w: 35, t: 2, lr: 'L'}),
+  P('SPOJKA05-31P', 'Krokvová spojka 05_31 pravá', 'Szarufa csatlakozó 05_31 jobb', 'kov', 'spojka', {a: 170, b: 35, w: 35, t: 2, lr: 'P'}),
   P('PAS40', 'Zavetrovací pás 40mm dl.0,3m', 'Merevítő szalag 40mm hossz-0,3m', 'kov', 'pas', {w: 40, l: 300, t: 2}),
   P('STRM50-135', 'Strmeň 50x135', 'Gerendapapucs 50x135', 'kov', 'strm', {w: 50, h: 135, t: 2}),
   P('STRM60-120', 'Strmeň 60x120', 'Gerendapapucs 60x120', 'kov', 'strm', {w: 60, h: 120, t: 2}),
@@ -94,7 +96,7 @@ const SEED_TY = [
   T('D01', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky z oboch strán – horný pás'), T('D02', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky z oboch strán – spodný pás'),
   T('D03', '*', [['KONVEX4-40', 32], ['UHOL05-21', 4]], '4 uhoľníky – 2 z každej strany'), T('D04', '*', [['KONVEX4-40', 8], ['UHOL05-21', 1]], '1 uhoľník z jednej strany – horný pás'),
   T('D05', '*', [['KONVEX4-40', 8], ['UHOL05-21', 1]], '1 uhoľník z jednej strany – spodný pás'), T('D06', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky'),
-  T('E01', '*', [['KONVEX4-40', 8], ['SPOJKA05-31', 1]], 'krokvová spojka – horný pás'), T('E02', '*', [['KONVEX4-40', 16], ['SPOJKA05-31', 2]], 'krokvová spojka – spodný pás'),
+  T('E01', '*', [['KONVEX4-40', 8], ['SPOJKA05-31', 1]], 'krokvová spojka – horný pás'), T('E02', '*', [['KONVEX4-40', 16], ['SPOJKA05-31', 2]], 'krokvová spojka – spodný pás'), T('E03', '*', [['KONVEX4-40', 8], ['SPOJKA05-31L', 1]], 'krokvová spojka ľavá – krokva na väzníku'), T('E04', '*', [['KONVEX4-40', 8], ['SPOJKA05-31P', 1]], 'krokvová spojka pravá – krokva na väzníku'),
   T('F01', 'zv', [['THT6-120', 7]], 'zavetrovací väzník bez OSB'), T('F02', 'zv', [['THT6-120', 7]], 'zavetrovací väzník bez OSB'), T('F03', 'zv', [['THT6-120', 7]], 'zavetrovací väzník bez OSB'),
   T('F04', 'zv', [['THT6-180', 7]], 'zavetrovací väzník s OSB'), T('F05', 'zv', [['THT6-180', 7]], 'zavetrovací väzník s OSB'), T('F06', 'zv', [['THT6-180', 7]], 'zavetrovací väzník s OSB'),
   T('F07', 'zv', [['THT6-120', 1]], 'zavetrenie – 1 THT'), T('F08', 'zv', [['THT6-180', 1]], 'zavetrenie – 1 THT cez OSB'),
@@ -120,7 +122,7 @@ const GSHAPE = {A: 'x', B: 'tri', C: 'bar', D: 'circx', E: 'dblrect', F: 'dia', 
 // symboly podľa pôvodného SP (výpis kovania – montáž)
 const SEED_SYM = {A01: ['x', 'line'], A02: ['x', 'line', 'bars'], A03: ['x', 'full'], B01: ['tri', 'line'], B02: ['tri', 'full'], B03: ['dia', 'half'], B04: ['tri', 'line', 'bars'], B05: ['dia', 'half', 'bars'],
   C01: ['bar', 'full'], C02: ['bar', 'line'], D01: ['circx', 'line'], D02: ['circx', 'full'], D03: ['circx', 'line', 'dbl'], D04: ['sq', 'line'], D05: ['sq', 'full'], D06: ['circx', 'half'],
-  E01: ['dblrect', 'line'], E02: ['dblrect', 'full'], F01: ['dia', 'line', 'arrow'], F07: ['dia', 'line', 'dbl'], F08: ['dia', 'full', 'dbl'], G01: ['star', 'half'], G02: ['tri', 'full', 'bars'], G03: ['sq', 'full', 'bars']};
+  E01: ['dblrect', 'line'], E02: ['dblrect', 'full'], E03: ['dblrect', 'half', 'arrow'], E04: ['dblrect', 'half', 'dbl'], F01: ['dia', 'line', 'arrow'], F07: ['dia', 'line', 'dbl'], F08: ['dia', 'full', 'dbl'], G01: ['star', 'half'], G02: ['tri', 'full', 'bars'], G03: ['sq', 'full', 'bars']};
 // ================================================================== NOVÁ SADA SYMBOLOV (29. 11. 2026) – symbol sa ODVODÍ z detailu, aby sa dal prečítať bez legendy:
 //   TVAR = čo spája:  ✕ pomúrnica → podklad (kotvenie) · △ väzník → pomúrnica · □ väzník → väzník · ◇ zavetrenie → väzník · ○ samostatný detail · ⬡ drevostavba
 //   FARBA = čím:      oranžová THT · indigová uhoľník / spojka s klincami · modrá pás · zelená kotva · červená svorník · fialová strmeň / pätka · sivá klince

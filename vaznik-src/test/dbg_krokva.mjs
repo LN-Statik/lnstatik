@@ -1,0 +1,2 @@
+export default async()=>{console.log(await p.evaluate(()=>{const R=window.__vz.R;const out=[];R.sol.forEach((S,k)=>{const F=R.byMark[S.tm];const n=S.members?S.members.length:(F&&F.members?F.members.length:0);if(n<=1||S.lie)out.push([k,S.tm,n,!!S.lie,Math.round(S.s*1000)/1000||0,(S.u||[]).map(v=>Math.round(v*100)/100)].join(' '))});
+ const kinds={};(window.__vzk.spL.C||[]).forEach(c=>kinds[c.kd]=(kinds[c.kd]||0)+1);return out.length+' kusov\n'+out.slice(0,25).join('\n')+'\nkontakty '+JSON.stringify(kinds)}));}
