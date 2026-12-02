@@ -1,0 +1,3 @@
+export default async()=>{await W(3000);
+console.log('S',await p.evaluate(()=>{const L=window.__vzk.spL,S=window.__sps,R=window.__vzk.R,T=window.__vzk.THREE;const ms=[];window.__vzk.scene.traverse(o=>{if(o.isMesh&&o.userData.spid)ms.push(o)});
+ return S.SP.list.filter(s=>s.t==='B03').map(s=>{const c=L.byKey[s.key];if(!c)return s.key+' ?';const k=L.kindOf(c);const m=ms.filter(o=>o.userData.spid===s.id);const b=new T.Box3();m.forEach(o=>b.expandByObject(o));const sz=b.getSize(new T.Vector3());return k+' '+c.tm+'>'+(R.sol[+c.key.split(':')[3]]||{}).tm+' auto='+(s.auto?1:0)+' ms='+m.length+' size='+[sz.x,sz.y,sz.z].map(v=>Math.round(v*1000)).join('x')}).join('\n')}));}
