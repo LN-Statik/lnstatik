@@ -421,7 +421,7 @@ export function spLayer3d(ctx) {
   if (ctx.onPost) ctx.onPost(() => POMT.post());
   /* ZAVETRENIE – kreslenie a úpravy v 3D (2. 12.); miesta spojov sa prepočítajú pri vypnutí režimu */
   let ZAVDIRTY = false;
-  const ZAVT = zavTool({R, G, cam, dom, need, memRole: id => ctx.memRole ? ctx.memRole(id) : null, memInfo: id => ctx.memInfo ? ctx.memInfo(id) : null, schema: r => ctx.zavSchema && ctx.zavSchema(r), ray: ev => { const r = dom.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam); return rc; },
+  const ZAVT = zavTool({R, G, cam, dom, need, memRole: id => ctx.memRole ? ctx.memRole(id) : null, memInfo: id => ctx.memInfo ? ctx.memInfo(id) : null, memAll: () => ctx.memAll ? ctx.memAll() : [], schema: r => ctx.zavSchema && ctx.zavSchema(r), ray: ev => { const r = dom.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam); return rc; },
     save: () => spSave(), changed: () => { if (ctx.changed) ctx.changed(); }, rebuild: () => { ZAVDIRTY = true; if (ctx.rebuildBr) ctx.rebuildBr(); },
     mode: on => { if (!on && ZAVDIRTY) { ZAVDIRTY = false; ccClear(R); const N = contacts(R); C.splice(0, C.length, ...N); Object.keys(byKey).forEach(k => delete byKey[k]); N.forEach(c => { byKey[c.key] = c; }); PCC = null; } grp.visible = !on; if (ctx.zavMode) ctx.zavMode(on); if (!on) ctx.xray(spView() !== 'plne'); }});
   if (ctx.onPost) ctx.onPost(() => ZAVT.post());

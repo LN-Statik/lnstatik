@@ -54,9 +54,16 @@ export function zavTool(A) {
     /* UZLY AKO JEMNÝ MAGNET (2. 12.): na prúte do 10 px od uzla = v uzle, inak voľne po prúte s krokom 5 mm od najbližšieho uzla; Shift = úplne voľne */
     const a = hw.object.geometry.attributes.aMid, mi = a && hw.face && A.memInfo ? A.memInfo(Math.round(a.getX(hw.face.a))) : null;
     if (mi && mi.a) { const ma = mi.a.map(v => v * 1000), mb = mi.b.map(v => v * 1000), L = len(ma, mb) || 1, u = [(mb[0] - ma[0]) / L, (mb[1] - ma[1]) / L, (mb[2] - ma[2]) / L], P0 = out.P, tt = (P0[0] - ma[0]) * u[0] + (P0[1] - ma[1]) * u[1] + (P0[2] - ma[2]) * u[2];
-      const at = x => r1([P0[0] + u[0] * (x - tt), P0[1] + u[1] * (x - tt), P0[2] + u[2] * (x - tt)]); out.nodes = [at(0), at(L)];
-      if (!ev.shiftKey) { const nk = tt < L / 2 ? 0 : L, sN = scr(at(nk)); if (Math.hypot(sN[0] - ev.clientX, sN[1] - ev.clientY) < 10) { out.P = at(nk); out.dn = 0; }
-        else { const dn = Math.max(5, Math.round(Math.abs(tt - nk) / 5) * 5); out.P = at(nk + (nk ? -dn : dn)); out.dn = dn; } out.node = at(nk); } }
+      const at = x => r1([P0[0] + u[0] * (x - tt), P0[1] + u[1] * (x - tt), P0[2] + u[2] * (x - tt)]); 
+      /* 2. 12.: „nech jednoduchšie viem chytať body, bez bodov to viem shiftom“ → bez Shiftu vždy do najbližšieho uzla prútu; Shift = voľne po prúte s krokom 5 mm od uzla */
+      /* UZOL = miesto, kde prút vychádza z reziva v uzle (os prúta končí vnútri pásu – latka tam išla cez rezivo, 2. 12.): posun od konca osi o polovicu výšky
+         stretávajúceho sa prúta / sin uhla + pol šírky latky + 10 mm */
+      const nodeIn = end => { const E = end ? mb : ma, ue = end ? u.map(v => -v) : u, hb = ((SPP.zav.prof[(draw && draw.k) || kind] || [30, 80])[1]) / 2; let d = 0;
+        (A.memAll ? A.memAll() : []).forEach(o => { if (!o.a || o === mi || o.si !== mi.si) return; const oa = o.a.map(v => v * 1000), ob = o.b.map(v => v * 1000), ol = len(oa, ob) || 1, uo = [(ob[0] - oa[0]) / ol, (ob[1] - oa[1]) / ol, (ob[2] - oa[2]) / ol];
+          const w = [E[0] - oa[0], E[1] - oa[1], E[2] - oa[2]], tp = Math.max(0, Math.min(ol, w[0] * uo[0] + w[1] * uo[1] + w[2] * uo[2])), dist = Math.hypot(w[0] - uo[0] * tp, w[1] - uo[1] * tp, w[2] - uo[2] * tp); if (dist > (o.r + mi.r) * 1000 * 1.15) return;
+          const sn = Math.hypot(ue[1] * uo[2] - ue[2] * uo[1], ue[2] * uo[0] - ue[0] * uo[2], ue[0] * uo[1] - ue[1] * uo[0]); if (sn < 0.15) return; d = Math.max(d, o.r * 1000 / sn + hb + 10); });
+        return Math.min(d, L / 2 - 1); };
+      const nk = tt < L / 2 ? 0 : L, nd = nodeIn(nk > 0), nt = nk ? L - nd : nd; out.node = at(nt); out.nodes = [at(nodeIn(false)), at(L - nodeIn(true))]; if (!ev.shiftKey) { out.P = at(nt); out.dn = 0; out.nm = (out.nm ? out.nm + ' · ' : '') + 'uzol'; } else { const dn = Math.round((tt - nt) * (nk ? -1 : 1) / 5) * 5; out.P = at(nt + (nk ? -dn : dn)); out.dn = dn; } }
     return out; }
 
   /* PRIBITIE (2. 12.: fotka zo stavby – latka leží na prútoch a musí sa dať pribiť na každý väzník): v každom väzníku, cez ktorý latka prechádza,
@@ -65,7 +72,7 @@ export function zavTool(A) {
   function crossings(q) { if (!q || q.del) return []; const X0 = braceAxes(q, braceKind(A.R, q)), T = X0.T, t2 = X0.t / 2, d = [q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]], out = [], W = {};
     A.G.traverse(o => { if (o.isMesh && o.userData.mk) W[o.userData.mk] = o; });
     A.R.sol.forEach(S => { const F = A.R.byMark[S.tm]; if (!F || F.brace || S.lie || !S.n || !W[S.tm]) return; const den = d[0] * S.n[0] + d[1] * S.n[1]; if (Math.abs(den) < 1e-6) return;
-      const tt = ((S.P0[0] - q.a[0]) * S.n[0] + (S.P0[1] - q.a[1]) * S.n[1]) / den; if (tt < 0.01 || tt > 0.99) return; const Q = [q.a[0] + d[0] * tt, q.a[1] + d[1] * tt, q.a[2] + d[2] * tt];
+      const tt = ((S.P0[0] - q.a[0]) * S.n[0] + (S.P0[1] - q.a[1]) * S.n[1]) / den; if (tt < -0.03 || tt > 1.03) return;      /* aj väzníky na koncoch latky – tam latka nesmie ísť cez rezivo (2. 12.) */ const Q = [q.a[0] + d[0] * tt, q.a[1] + d[1] * tt, q.a[2] + d[2] * tt];
       const x = ((Q[0] - S.P0[0]) * S.u[0] + (Q[1] - S.P0[1]) * S.u[1]) / (S.c || 1); if (x < F.box[0] - 30 || x > F.box[2] + 30) return;
       const inPl = h => Math.abs((h.point.x * 1000 - S.P0[0]) * S.n[0] + (h.point.y * 1000 - S.P0[1]) * S.n[1]) < (S.w2 || 30) + 3;
       const ms = W[S.tm], side0 = ms.material.side; ms.material.side = THREE.DoubleSide;      /* aj zvnútra prútu (latka zasahuje) */
@@ -73,12 +80,15 @@ export function zavTool(A) {
       const hp = first(1), hn = first(-1); ms.material.side = side0; let best = null;
       [[1, hp, hn], [-1, hn, hp]].forEach(([sg, h, o]) => { if (!h) return; let g; if (!h.exit) g = h.d - t2; else g = -((o ? o.d : 0) + t2);      /* von: medzera k prútu; vnútri: o koľko latku vysunúť na opačnú stranu */
         if (g < 150 && (!best || Math.abs(g) < Math.abs(best.g))) best = {g: Math.round(g), sg}; });
-      out.push({Q, tm: S.tm, g: best ? best.g : null, sg: best ? best.sg : 0, T}); });
+      out.push({Q, tt, tm: S.tm, g: best ? best.g : null, sg: best ? best.sg : 0, T}); });
     return out; }
   /* dosadnúť: posun latky po T tak, aby ležala na prútoch strany, kde ich je viac – najbližší prút sa dotkne, žiadny nezasahuje */
   function seat(i) { let ch = false; for (let k = 0; k < 4; k++) { if (!seat1(i)) break; ch = true; zavApply(A.R); } return ch; }      /* pár krokov – po posune sa zmení, ktorý prút je najbližší */
-  function seat1(i) { const q = BR()[i], C = crossings(q).filter(c => c.g != null && c.g < 120); if (!C.length) return false; const sp = C.filter(c => c.sg > 0).length, sn = C.length - sp, sg = sp >= sn ? 1 : -1, G = C.filter(c => c.sg === sg); if (!G.length) return false;
-    const m = Math.min(...G.map(c => c.g)); if (Math.abs(m) < 1) return false; const T = G[0].T, v = T.map(x => x * sg * m); setBr(i, {a: r1(q.a.map((x, k) => x + v[k])), b: r1(q.b.map((x, k) => x + v[k]))}); return true; }
+  /* DOSADNUTIE KONCOV (2. 12.: „rezivo ide cez rezivo, diagonály sa neosádzajú“): každý koniec latky sa posunie kolmo na latku tak, aby ležal presne na prúte
+     svojho väzníka (bez medzery, bez zásahu); medzi koncami program len ukáže stav – rovná latka nemusí sadnúť na každý väzník */
+  function seat1(i) { const q = BR()[i], C = crossings(q).filter(c => c.g != null && c.g < 150); if (!C.length) return false; const cA = C.reduce((m, c) => c.tt < m.tt ? c : m), cB = C.reduce((m, c) => c.tt > m.tt ? c : m);
+    const vA = Math.abs(cA.g) >= 1 && cA.tt < 0.35 ? cA.T.map(x => x * cA.sg * cA.g) : [0, 0, 0], vB = Math.abs(cB.g) >= 1 && cB.tt > 0.65 ? cB.T.map(x => x * cB.sg * cB.g) : [0, 0, 0];
+    if (!vA.some(Boolean) && !vB.some(Boolean)) return false; setBr(i, {a: r1(q.a.map((x, k) => x + vA[k])), b: r1(q.b.map((x, k) => x + vB[k]))}); return true; }
   const nailMarks = q => crossings(q).forEach(c => { const P = c.Q, ok = c.g != null && Math.abs(c.g) <= 3, col = c.g == null ? '#8A96A0' : ok ? '#9BE89B' : c.g < 0 ? '#FF6B5E' : '#E8EEF2';
     seg([[P[0], P[1], P[2] - 40], [P[0], P[1], P[2] + 40]], col); label([P[0], P[1], P[2] + 90], c.g == null ? `${c.tm} · bez prútu` : ok ? `${c.tm} ✓` : c.g < 0 ? `${c.tm} zasahuje ${fm(-c.g)}` : `${c.tm} medzera ${fm(c.g)}`, 'dim' + (c.g != null && c.g < -3 ? ' warn' : '')); });
 
@@ -98,9 +108,9 @@ export function zavTool(A) {
     if (rep) { const q = B[rep.bi]; if (!q) { rep = null; return show(); } seg([q.a, q.b]); const offs = repOffsets(q, hov && hov.P); rep.offs = offs;
       offs.forEach(o => { const a = [q.a[0] + o[0], q.a[1] + o[1], q.a[2]], b = [q.b[0] + o[0], q.b[1] + o[1], q.b[2]]; ghost(a, b, q.w || 30, q.h || 80, 0x7FD1FF, 0.3, q.r || 0); seg([a, b], '#5A8FB0'); });
       label(up(q.b, 2), offs.length ? `↻ ${offs.length}× ďalej · klik / Enter = vložiť · Esc = zrušiť` : 'ukáž, kam opakovať (na ďalšie väzníky) · Esc = zrušiť', 'hint'); A.dom.style.cursor = 'crosshair'; post(); A.need(); return; }
-    if (draw) { const a0 = draw.a; cross(a0, '#9BE89B'); if (hov && hov.P) { const [a, b] = extend(a0, hov.P, draw.ext, hov.nm !== 'koniec latky'); nodeMarks(hov); const [w0, h0] = SPP.zav.prof[draw.k] || [30, 80]; ghost(a, b, w0, h0, kcol(draw.k), 0.5, draw.k === 'sp' ? 90 : rotOf(a, b, draw.N, hov.N)); seg([a, b], '#FFFFFF'); cross(b, hov.snap ? '#9BE89B' : '#E8EEF2');
+    if (draw) { const a0 = draw.a; cross(a0, '#9BE89B'); if (hov && hov.P) { const [a, b] = extend(a0, hov.P, draw.ext, hov.nm !== 'koniec latky'); nodeMarks(hov); const [w0, h0] = SPP.zav.prof[draw.k] || [30, 80], rr = draw.k === 'sp' ? 90 : rotOf(a, b, draw.N, hov.N); ghost(a, b, w0, h0, kcol(draw.k), 0.5, rr); if (len(a, b) > 300) nailMarks({a, b, w: w0, h: h0, r: rr, k: draw.k});      /* už pri kreslení vidno, kde latka sadne / zasahuje – vybrať lepší uzol */ seg([a, b], '#FFFFFF'); cross(b, hov.snap ? '#9BE89B' : '#E8EEF2');
         label(mid(a, b), `<b>${fm(Math.round(len(a, b) / 5) * 5)}</b> · ${ang(a, b)}°`, 'ovl'); label(up(b), (hov.nm ? hov.nm + ' · ' : '') + 'klik = koniec latky', 'hint'); }
-      label(up(a0, -1.2), `presah ${SPP.zav.ext} mm za väzník · Esc = zrušiť · Shift = voľne`, 'ovs'); A.dom.style.cursor = 'crosshair'; post(); A.need(); return; }
+      label(up(a0, -1.2), `presah ${SPP.zav.ext} mm za väzník · Esc = zrušiť · Shift = voľne po prúte`, 'ovs'); A.dom.style.cursor = 'crosshair'; post(); A.need(); return; }
     if (sel != null && B[sel] && !B[sel].del) { const q = B[sel]; ghost(q.a, q.b, (q.w || 30) + 8, (q.h || 80) + 8, 0x7FD1FF, 0.25, q.r || 0); seg([q.a, q.b]);
       const pa = drag ? null : nearEnd(q, hov && hov.ev); [['a', q.a], ['b', q.b]].forEach(([k, P]) => cross(P, (drag && drag.end === k) || pa === k ? '#FFFFFF' : '#7FD1FF', 45));
       label(mid(q.a, q.b), `<b>${fm(len(q.a, q.b))}</b> · ${ang(q.a, q.b)}°`, 'ovl'); nailMarks(q);
@@ -125,7 +135,7 @@ export function zavTool(A) {
     const H = [T[1] * X[2] - T[2] * X[1], T[2] * X[0] - T[0] * X[2], T[0] * X[1] - T[1] * X[0]]; return Math.round(Math.atan2(-(H[0] * W[0] + H[1] * W[1] + H[2] * W[2]), H[0] * Zp[0] + H[1] * Zp[1] + H[2] * Zp[2]) * 1800 / Math.PI) / 10; };
   const rotOf = (a, b, NA, NB) => { const L = len(a, b) || 1, X = [(b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L];
     for (const N of [NA, NB]) if (N) { const r = rotN(X, N); if (r != null) return r; }
-    const cand = trussesAt(a).concat(trussesAt(b)); if (!cand.length) return 0; const S = cand.sort((s1, s2) => Math.abs(X[0] * s2.n[0] + X[1] * s2.n[1]) - Math.abs(X[0] * s1.n[0] + X[1] * s1.n[1]))[0], n = [S.n[0], S.n[1], 0];      /* väzník, cez ktorý latka naozaj prechádza */
+    const cand = trussesAt(a).concat(trussesAt(b)).concat(A.R.sol.filter(S => { const F = A.R.byMark[S.tm]; if (!F || F.brace || S.lie || !S.n) return false; const da = (a[0] - S.P0[0]) * S.n[0] + (a[1] - S.P0[1]) * S.n[1], db = (b[0] - S.P0[0]) * S.n[0] + (b[1] - S.P0[1]) * S.n[1]; return da * db < 0; }));      /* aj väzníky, cez ktoré latka prechádza (konce sú po presahu mimo väzníka) */ if (!cand.length) return 0; const S = cand.sort((s1, s2) => Math.abs(X[0] * s2.n[0] + X[1] * s2.n[1]) - Math.abs(X[0] * s1.n[0] + X[1] * s1.n[1]))[0], n = [S.n[0], S.n[1], 0];      /* väzník, cez ktorý latka naozaj prechádza */
     let T = [X[1] * n[2] - X[2] * n[1], X[2] * n[0] - X[0] * n[2], X[0] * n[1] - X[1] * n[0]]; const tl = Math.hypot(...T); if (tl < 0.25) return 90;      /* latka kolmo na väzníky = naplocho (ako Pamir 90°) */ T = T.map(v => v / tl);
     let Zp = [-X[2] * X[0], -X[2] * X[1], 1 - X[2] * X[2]]; const zl = Math.hypot(...Zp); if (zl < 1e-6) return 0; Zp = Zp.map(v => v / zl); const W = [X[1] * Zp[2] - X[2] * Zp[1], X[2] * Zp[0] - X[0] * Zp[2], X[0] * Zp[1] - X[1] * Zp[0]];
     const H = [T[1] * X[2] - T[2] * X[1], T[2] * X[0] - T[0] * X[2], T[0] * X[1] - T[1] * X[0]]; return Math.round(Math.atan2(-(H[0] * W[0] + H[1] * W[1] + H[2] * W[2]), H[0] * Zp[0] + H[1] * Zp[1] + H[2] * Zp[2]) * 1800 / Math.PI) / 10; };

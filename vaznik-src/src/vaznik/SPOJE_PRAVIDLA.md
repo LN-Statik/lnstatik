@@ -83,7 +83,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Zavetrenie sa dáva LEN na drevené prvky (prúty väzníka) a musí byť tvarovo dobre osadené: latka leží širokou stranou na ploche prútu, v každom väzníku pribiteľná (✓), bez medzery a bez zásahu do prútu; presah 100 mm za väzník.
 - 4 typy (modrá spodný pás, červená diagonály, žltá pozdĺžne diagonál – vodorovne, zelená horný pás); typ sa volí pred kreslením a určuje, na ktoré prúty sa latka prichytí.
 - Zobrazenie v režime: schéma (návrh 4.4) – prúty pre zvolený typ svetlé, ostatné tmavé čiary podľa pásu, múry ostávajú.
-- Uzly sú jemný magnet (do 10 px), inak voľne po prúte s krokom 5 mm od uzla („od uzla 250“), Shift = voľne.
+- Bez Shiftu sa koniec vždy chytí uzla prútu – uzol = miesto, kde prút vychádza z reziva (nie koniec osi vnútri pásu); Shift = voľne po prúte s krokom 5 mm od uzla.
+- Konce latky sa dosadia presne na prút svojho väzníka; stav v ostatných väzníkoch je vidno už počas kreslenia.
 
 ## Úprava pomúrnice (1. 12.)
 - Ikona vedľa Vrstiev: klik = vybrať kus, klik do kusu = rez (dve samostatné pomúrnice), konce ťahať; vzdialenosti k lícu väzníka ako pri skrutkách, krok 5 mm od líca (Shift 1 mm); prichytenie k iným pomúrniciam; šírka 120/145/170/195, 2×.lik = zrušiť; číslo dĺžky sa dá prepísať; Delete = zmazať, ↺ Pamir = pôvodné, Ctrl+Z.
@@ -115,6 +116,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA (len na dohľadanie)
+- 2. 12. Zavetrenie: „rezivo ide cez rezivo“ – latka sa nesmie kresliť do osi prútov (os končí vnútri pásu) ani posúvať celá naraz; konce sa osádzajú na plochu prútu a kontrolujú sa aj väzníky na koncoch.
 - 1. 12. Pomúrnica: „systém ako pri skrutkách“ = čiary z bodu k najbližšiemu lícu väzníka / koncu na vrchu prvku s číslom, NIE odsadené kótovacie čiary. Pri úprave modelu neprekresľovať celú scénu (tint pri každom reze = 5 s).
 - (1. 12.) Zobrazenie: pri vizuálnych veciach najprv ukážky skutočnými snímkami z 3D (nie náčrty), meniť len to, čo používateľ označil – inak sa prerábalo dookola.
 - (1. 12.) Číslo bez článku normy (15 mm pre kolíziu klincov) prešlo ako pravidlo a bolo menej prísne ako EC5 (28 mm). Každé číslo v SPP s článkom normy, inak OVERIŤ.
