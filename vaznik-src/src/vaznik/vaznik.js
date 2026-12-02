@@ -59,7 +59,8 @@ function pickFiles(F, zk) {
   let pmr = fs.filter(f => /\.pmr$/i.test(f.rel)); const pS = pmr.filter(inStat); if (pS.length) pmr = pS; const pP = pmr.filter(f => /pamir/i.test(f.rel)); if (pP.length) pmr = pP;
   const pZ = pmr.filter(f => f.rel.split('/').pop().toUpperCase().replace(/\.PMR$/, '') === zk); const pmrF = pZ.length ? newest(pZ) : newest(pmr);
   const V = fs.filter(inVyr), pdf = V.filter(f => /\.pdf$/i.test(f.rel));
-  return {pmr: pmrF, pmrAll: pmr, mxf: newest(V.filter(f => /\.mxf$/i.test(f.rel))), vv: newest(pdf.filter(f => /vyrob|výrob/i.test(f.rel.split('/').pop()))),
+  const draft = pmrF && !inStat(pmrF) ? (/(^|\/)0?2[_ ]/.test(pmrF.rel) ? 'návrhu cenovej ponuky (02_CP)' : 'mimo 05_Statika') : '';      /* 25ZK055 (3. 12.): v 05_Statika nebol .pmr – vzal sa návrh z 02_CP a strecha nesedela s výrobou */
+  return {pmr: pmrF, pmrDraft: draft, pmrAll: pmr, mxf: newest(V.filter(f => /\.mxf$/i.test(f.rel))), vv: newest(pdf.filter(f => /vyrob|výrob/i.test(f.rel.split('/').pop()))),
     tl: newest(pdf.filter(f => /trusslist/i.test(low(f)) && !/montaz/i.test(low(f)))), tlm: newest(pdf.filter(f => /trusslist.*montaz/i.test(low(f)))),
     vk: pdf.filter(f => /výkres krovu|vykres krovu/i.test(f.rel)), v3d: newest(pdf.filter(f => /3d v[ýy]kres/i.test(f.rel))), plr: newest(pdf.filter(f => /plr/i.test(f.rel.split('/').pop()))),
     mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f)))};
@@ -100,6 +101,7 @@ export async function vzkLoad(zk, force) {
         if (U.tl) { step('tl', 'run', U.tl.rel); try { tl = parseTrussList(await pdfPages(L, await fileBuf(U.tl.p))); step('tl', 'ok', U.tl.rel); } catch (e) { warn.push('TrussList: ' + e.message); step('tl', 'err', e.message); } } else step('tl', 'skip', 'nenájdený');
       } else { step('vv', 'skip', 'nenájdený'); step('tl', 'skip', 'nenájdený'); }
     }
+    if (U.pmrDraft) warn.unshift('Projekt Pamiru (.pmr) nie je v 05_Statika – použil som ' + U.pmr.rel + ' z ' + U.pmrDraft + '. Strecha sa môže líšiť od výroby. Ulož výrobný .pmr do 05_Statika/01_Pamir.');
     step('build', 'run'); const keep = VZ.fromCopy ? null : JSON.stringify({pmr, mxf, vyr, tl});
     VZ.R = buildRoof({pmr, mxf, vyr, tl}); VZ.warn = warn; const sum = summary(VZ.R);
     const nOk = VZ.R.types.filter(t => VZ.R.chk[t.mark].ok).length; step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.types.reduce((a, t) => a + t.count, 0) + ' ks · kontrola ' + nOk + '/' + VZ.R.types.length);
