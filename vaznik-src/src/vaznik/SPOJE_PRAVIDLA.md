@@ -82,10 +82,11 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - 2. 12. Samostatný námetok / krokva šikmo na nárožáku (vv|s, bez zrkadlovej dvojice) = THT B03 ako rohové; opačne nájdené miesto (nárožák „na“ námetku, vv|o) sa nespája.
 
 - 2. 12. Nárožák na valbovom väzníku (vv|pn) = len 2× THT hore cez uško (B01); dole je uholník / krokvová spojka, THT dole nie. Symbol pri skrutkách v uške.
+- 2. 12. Poučenie: pri štítovom väzníku je vonkajšia strana obsadená OSB doskou – kovanie ide dnu; pred zmenou strany sa opýtať, ktorú stranu používateľ myslí.
 - 2. 12. Poučenie: zmena typu v pravidle nesmie automatické spoje len zmazať (upratanie pri načítaní) – nahradiť ich typom z pravidla.
 
 - 2. 12. (25ZK050) W = zavetrovací vertikálny väzník: s krokvou ani iným väzníkom sa nespája (žiadna krokvová spojka, žiadny uholník) – SPP.kv.noHost.
-- 2. 12. Krátka pomúrnica (kus < SPP.ulk.shortMax, pod štítovým väzníkom) = 1 uholník D05 z vonkajšej strany väzníka (vnútri málo miesta na montáž).
+- 2. 12. Krátka pomúrnica (kus < SPP.ulk.shortMax, pod štítovým väzníkom) = 1 uholník D05 z VNÚTORNEJ strany štítového väzníka (zvonka ide OSB doska na rošt).
 - 2. 12. Kotva A01 najmenej 3·d od okraja pomúrnice (EC5 tab. 8.4); v kontrole typu sú pri kotve múry priesvitné.
 - 2. 12. Zavetrenie: diagonála zo spodu, ktorá trafí len jeden väzník pri hornom páse = červená (dg), nie zelená.
 

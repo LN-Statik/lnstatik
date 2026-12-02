@@ -5,7 +5,7 @@
 export const SPP = {
   // ---- krátka pomúrnica ----
   ulk: {
-    shortMax: 800,   // mm – kus pomúrnice kratší = krátka pomúrnica (pod štítovým väzníkom) → 1 uholník z vonkajšej strany (2. 12., používateľ) – OVERIŤ hranicu
+    shortMax: 800,   // mm – kus pomúrnice kratší = krátka pomúrnica (pod štítovým väzníkom) → 1 uholník z VNÚTORNEJ strany, zvonka štítu ide OSB (2. 12., používateľ) – OVERIŤ hranicu
   },
   // ---- kotva pomúrnice A01 ----
   a01: {
