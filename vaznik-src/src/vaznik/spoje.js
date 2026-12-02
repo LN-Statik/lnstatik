@@ -20,7 +20,9 @@ export function platesOf(R) {
   return (R.pmr.layout.walls || []).map((w, i) => { if (!w.poly || w.poly.length < 4 || CHW.has(i)) return null; const lay = w.pl != null || w.gap != null; if (!(lay ? (w.pl > 1 && !w.tp && (w.ph || 0) > 0) : w.sup)) return null;
     const P = w.poly, A = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], B = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2];
     const pe = POME.m[i] || {}; if (pe.del) return null; const w0 = lay ? w.pl : (w.pw || 145), w1 = +pe.w || w0, n2 = pe.n2 ? 2 : 1;      /* šírka a dvojitá pomúrnica (1. 12.: 120/145/170/195, „dvojmo vedľa seba“) – na stred steny */
-    const half = w1 * n2 / 2, end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return [[m[0] - d[0] * half, m[1] - d[1] * half], [m[0] + d[0] * half, m[1] + d[1] * half]]; };
+    const half = w1 * n2 / 2, LA = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nA = [-(B[1] - A[1]) / LA, (B[0] - A[0]) / LA];
+    /* šikmý koniec (pokos na rohu): bod na čiare pokosu vo VZDIALENOSTI half KOLMO od osi – predtým half po šikmej čiare → konce zúžené, styky „krivé“ (2. 12.) */
+    const end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], t = half / Math.max(0.5, Math.abs(d[0] * nA[0] + d[1] * nA[1])); return [[m[0] - d[0] * t, m[1] - d[1] * t], [m[0] + d[0] * t, m[1] + d[1] * t]]; };
     const E1 = end(P[0], P[1]), E2 = end(P[3] || P[2], P[2]);      // skutočný tvar pomúrnice (aj šikmé konce na rohoch) – rovnako ako v 3D (vaznik.js), nie obdĺžnik (1. 12.)
     const L0 = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = [(B[0] - A[0]) / L0, (B[1] - A[1]) / L0], sa = +pe.a || 0, sb = +pe.b || 0, mv = (p, k) => [p[0] + ux[0] * k, p[1] + ux[1] * k];
     const Aa = mv(A, -sa), Bb = mv(B, sb), Lp = L0 + sa + sb, quad = [mv(E1[0], -sa), mv(E1[1], -sa), mv(E2[1], sb), mv(E2[0], sb)], nn = [-ux[1], ux[0]];

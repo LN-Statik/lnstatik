@@ -985,7 +985,7 @@ export function spLayer3d(ctx) {
   // značka vybraného uzla
   const nodeMark = new THREE.Group(); G.add(nodeMark);
   function nodeDraw() { clear(nodeMark);
-    if (SPS.elSel && !SPS.node && !SPS.mod) { elContacts(SPS.elSel).forEach(c => { const hl = (SPS.hlKeys || []).includes(c.key), g = new THREE.TorusGeometry(hl ? 0.075 : 0.05, hl ? 0.005 : 0.003, 8, 32), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: hl ? 0xFFB066 : 0xE8730C, depthTest: false, transparent: true, opacity: hl ? 1 : 0.8})); m.position.set(c.at[0] / 1000, c.at[1] / 1000, c.at[2] / 1000 + 0.002); m.renderOrder = 40; nodeMark.add(m); }); return; }
+    if (SPS.elSel && !SPS.node && !SPS.mod) return;      /* výber prvku: žiadne oranžové krúžky na miestach (2. 12.: „vyšli staré spoje… daj preč“) */
     const c = SPS.node && byKey[SPS.node]; if (!c) return; const g = new THREE.TorusGeometry(0.06, 0.003, 8, 40), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: 0xE8730C, depthTest: false, transparent: true})); m.position.set(c.at[0] / 1000, c.at[1] / 1000, c.at[2] / 1000 + 0.002); m.renderOrder = 40; nodeMark.add(m); }
   const hideSp = id => { grp.children.forEach(o => { if (o.userData.spid === id) o.visible = false; }); };
   const E = edit3d({R, G, cam, dom, ctl: ctx.ctl || {set enabled(v) {}}, pickEl, elFrame, pieceLocal, pieceGeos, snapsAlong, lib: L, need, save: () => spSave(), rebuild: () => rebuild(), changed: () => ctx.changed && ctx.changed(), hideSp, ghost, clear, elName, MAT, typeRef: s => typeRef(s)});
