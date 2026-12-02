@@ -17,8 +17,8 @@ export const SPP = {
   },
   // ---- ZAVETROVACÍ VÄZNÍK W – štandardný detail (2. 12., návrh schválený „sprav a uvidíme potom“; firma doteraz „na oko“) – všetko OVERIŤ statikom ----
   zw: {
-    step: 300, min: 2, max: 5,   // zvislý W: 1 THT Ø6×120 cez krajnú zvislicu do susedného V na každých 300 mm výšky zvislice, aspoň 2, najviac 5 – OVERIŤ
-    top: 1, topX: 70, topA: 30,  // + 1 THT do horného pásu na každom konci: hlava 70 mm od konca na hornej ploche, 30° dole k V – OVERIŤ
+    step: 300, min: 2, max: 5,   // zvislý W: 1 THT Ø6×120 z vonkajšieho líca susedného V cez V do krajnej zvislice W (2. 12.: z opačnej strany) na každých 300 mm výšky zvislice, aspoň 2, najviac 5 – OVERIŤ
+    top: 1,                      // + 1 THT na každom konci zvislo zhora cez horný pás W do krajnej zvislice (2. 12.: „nie šikmo, cez horný pás zhora nadol“) – OVERIŤ
     uhol: 'UHOL05-21', kl: 4,    // dole 1 KPL 4 na každej krajnej zvislici z vnútornej strany W, 2×4 klince (EN 14545 / ETA 22/0631 – OVERIŤ únosnosť)
     span: 1000, endOff: 100,     // šikmý / vodorovný W: THT v mieste styku pásu s väzníkom, najviac každých 1000 mm, 100 mm od konca styku – OVERIŤ
     gapMax: 30,                  // mm – pás W sa „dotýka“ väzníka, keď medzera do jeho líca ≤ 30

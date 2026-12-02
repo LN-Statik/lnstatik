@@ -88,7 +88,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - 2. 12. (25ZK050) W = zavetrovací väzník: bežné spoje vv/kv sa naň nedávajú (SPP.kv.noHost) – má vlastný štandardný detail nižšie.
 
 ## Zavetrovací väzník W – štandardný detail (2. 12., „sprav a uvidíme potom“; čísla SPP.zw – všetko OVERIŤ)
-- Zvislý W (zw|v, jeden symbol na W): dole 1 KPL 4 s 2×4 klincami na každej krajnej zvislici z vnútornej strany W (k stredu stavby); THT Ø6×120 cez krajnú zvislicu do susedného V – 1 na 300 mm výšky zvislice (2–5); hore 1 THT šikmo (30°) cez horný pás do V na každom konci.
+- Zvislý W (zw|v, jeden symbol na W): dole 1 KPL 4 s 2×4 klincami na každej krajnej zvislici z vnútornej strany W (k stredu stavby); THT Ø6×120 z vonkajšieho líca susedného V cez V do krajnej zvislice W – 1 na 300 mm výšky zvislice (2–5); hore 1 THT na každom konci zvislo zhora nadol cez horný pás W do zvislice.
 - Číslo detailu = počet THT na W: rovnaký počet = rovnaký detail, najmenší F01, ďalší F02, F03 (počty sa zapíšu do detailu na zákazke – výpis sedí). Zvislý W vždy Ø6×120.
 - Šikmý / vodorovný W (zw|s, symbol pri každej skrutke): pás W pri líci väzníka → THT z vonkajšieho líca väzníka cez jeho pás do pásu W, najviac každý 1 m (F07); pás W na hornom páse väzníka → 1 THT zhora. Krajný W v rade (prvý od štítu, pod OSB) Ø6×180 (F08).
 - 2. 12. Krátka pomúrnica (kus < SPP.ulk.shortMax, pod štítovým väzníkom) = 1 uholník D05 z VNÚTORNEJ strany štítového väzníka (zvonka ide OSB doska na rošt).

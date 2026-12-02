@@ -969,8 +969,10 @@ export function spLayer3d(ctx) {
     if (cc.sub !== 'v') { if (pT) out.push(...placeShape(pieceShape(pT, o0, Lb), cc.at, cc.D, Math.abs(cc.D[2]) > 0.9 ? cc.X : [0, 0, 1])); return out; }
     const S = R.sol[cc.k], c1 = S.c || 1, u = [S.u[0], S.u[1], 0], Y = cc.Y, wp = (x, z, y) => [S.P0[0] + u[0] * x * c1 + Y[0] * y, S.P0[1] + u[1] * x * c1 + Y[1] * y, S.z + z];
     cc.ends.forEach(e => { const Do = e.j ? u : mul(u, -1), xi = e.j ? e.post.x0 : e.post.x1;
-      if (pT) for (let i = 0; i < e.nP; i++) { const z = e.post.z0 + (e.post.z1 - e.post.z0) * (i + 0.5) / e.nP; out.push(...placeShape(pieceShape(pT, o0, Lb), wp(xi, z, 0), Do, [0, 0, 1])); }
-      if (pT && e.top && Z.top) { const a = Z.topA * Math.PI / 180, D = norm([Do[0] * Math.cos(a), Do[1] * Math.cos(a), -Math.sin(a)]); out.push(...placeShape(pieceShape(pT, o0, Lb), wp(e.x + (e.j ? -Z.topX : Z.topX), e.top[1], 0), D, Y)); }
+      /* 2. 12.: skrutkovať z opačnej strany – hlava na vonkajšom líci susedného V, cez V do krajnej zvislice W */
+      if (pT) for (let i = 0; i < e.nP; i++) { const z = e.post.z0 + (e.post.z1 - e.post.z0) * (i + 0.5) / e.nP; out.push(...placeShape(pieceShape(pT, o0, Lb), add(wp(e.x, z, 0), mul(Do, 2 * (e.hw2 || 22.5))), mul(Do, -1), [0, 0, 1])); }
+      /* 2. 12.: horná THT nie šikmo, ale zvislo zhora nadol cez horný pás W do krajnej zvislice */
+      if (pT && e.top && Z.top) out.push(...placeShape(pieceShape(pT, o0, Lb), wp((e.post.x0 + e.post.x1) / 2, e.top[1], 0), [0, 0, -1], u));
       if (pU) out.push(...placeShape(pieceShape(pU, Object.assign({kl: Z.kl}, o0), Lb), wp(e.x, e.post.z0 + 5 + 27.5, cc.sg * (cc.w2 || 22.5)), mul(Y, -cc.sg), mul(Do, -1))); });
     return out; }
   function typeShapesFit(ty, c, Lb, hi) { if (c.kd === 'zw') return zwShapes(ty, c, Lb, hi); if (c.kd === 'kv') return kvShapes(ty, c, Lb, hi); if (c.kd === 'ul') return typeShapes(Object.assign({}, ty, {pc: platesFitAll(ty, c)}), c, Lb, hi);

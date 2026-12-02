@@ -78,8 +78,8 @@ function zwContacts(R, stand, fr) { const Z = SPP.zw, isW = S => SPP.kv.noHost.t
         if (Math.abs(lat) > o.S.w2 + 40 || al < o.F.box[0] - 20 || al > o.F.box[2] + 20) return; if (!best || Math.abs(lat) < Math.abs(best.lat)) best = {o, lat}; });
       const post = posts.filter(p => j ? F.box[2] - p.x1 < 30 : p.x0 - F.box[0] < 30).sort((a, b) => (b.z1 - b.z0) - (a.z1 - a.z0))[0];
       if (!best || !post) return null; const nP = Math.max(Z.min, Math.min(Z.max, Math.round((post.z1 - post.z0) / Z.step)));
-      const H = F.members.filter(m => /Horn/.test(m.kind || '')), tv = H.length ? vSpan(H, j ? x - Z.topX : x + Z.topX) : null;
-      return {j, x, host: best.o.k, hostTm: best.o.S.tm, post, nP, top: tv ? [tv[0], tv[1]] : null}; }).filter(Boolean);
+      const H = F.members.filter(m => /Horn/.test(m.kind || '')), tv = H.length ? vSpan(H, (post.x0 + post.x1) / 2) : null;
+      return {j, x, host: best.o.k, hostTm: best.o.S.tm, hw2: best.o.S.w2, post, nP, top: tv ? [tv[0], tv[1]] : null}; }).filter(Boolean);
     if (!ends.length) return; const xm = (F.box[0] + F.box[2]) / 2, at = [S.P0[0] + u[0] * xm * c, S.P0[1] + u[1] * xm * c, S.z + F.box[3]], f = fr([u[0], u[1], 0], at);
     const sg = dot2(sub(cen, at), f.Y) >= 0 ? 1 : -1, nT = ends.reduce((a, e) => a + e.nP + (e.top ? Z.top : 0), 0);
     out.push(Object.assign(f, {key: `zw:${k}`, kd: 'zw', sub: 'v', k, tm: S.tm, w2: S.w2, hB: 120, hw: 35, ends, nT, sg, ax: u, lc: dot2(at, [Math.abs(u[0]), Math.abs(u[1])]), ln: Math.round(dot2(at, [Math.abs(u[1]), Math.abs(u[0])]) / 1000)})); });
