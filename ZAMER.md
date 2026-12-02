@@ -32,3 +32,8 @@
   - Zavetrenie: latka sa musí dať pribiť na každý väzník (fotka zo stavby) – pri vybranej latke stav v každom väzníku (✓ / medzera / zasahuje), „⇕ dosadnúť“ a automatické dosadnutie po nakreslení.
   - Zavetrenie: 4 typy (modrá spodný pás, červená diagonály, žltá pozdĺžne diagonál, zelená horný pás) – typ sa vyberie pred kreslením (prichytenie len na tie prúty, vodorovné typy držia výšku), dá sa zmeniť pri latke; profil podľa typu v SPP.zav.prof.
 - Stuženie (zavetrenie): Pamir ho kreslí zle a v 3D je tam, kde nemá byť – chce ho vedieť opraviť, nakresliť, vymazať, pridať.
+
+## Umiestnenia projektov (2. 12.)
+- Každý používateľ si na svojom počítači nastaví vlastný priečinok projektov (len čítanie) a priečinok výstupov. Program a servery sú moje, ale k projektom iných ľudí nemám mať prístup – priečinky ostávajú v prehliadači (IndexedDB), na server sa neposielajú.
+- Výstupy (výkresy, výpisy) sa budú ukladať zvlášť exportom do priečinka výstupov – zatiaľ len nastavenie.
+- Smer appky: dnes väzník + spoje, neskôr kreslenie klasického krovu, väzníkov a drevených konštrukcií.

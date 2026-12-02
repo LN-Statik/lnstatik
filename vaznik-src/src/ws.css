@@ -1027,3 +1027,11 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .vzk.ro .sp-roty button.on{background:var(--hover);box-shadow:inset 3px 0 0 #4FA3FF}
 .vzk.ro .sp-roty button span{margin-left:auto;opacity:.7;font-size:12px}
 .vzk.ro [data-sp="mdel"]{display:none}
+
+/* umiestnenia projektov (2. 12.) */
+.vz-dk{border-top:1px solid rgba(255,255,255,.07);padding-top:12px;margin-top:2px}.vz-dk summary{cursor:pointer;color:#9097A0;font-size:13px;list-style:none;display:flex;align-items:center;gap:8px}.vz-dk summary::-webkit-details-marker{display:none}.vz-dk summary::before{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}.vz-dk[open] summary::before{transform:rotate(45deg)}.vz-dk summary:hover{color:#F1F2F4}
+.vz-dkr{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(0,0,0,.25)}
+.vz-dki svg{width:20px;height:20px;fill:none;stroke:#D47A88;stroke-width:1.6;stroke-linejoin:round;display:block}.vz-dkt{flex:1;min-width:0;display:flex;flex-direction:column}.vz-dkt b{font-size:13.5px;color:#ECEEF0;font-weight:600}.vz-dkt small{font-size:12px;color:#868C94;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pg .vz-dkr button{border:1px solid rgba(255,255,255,.12);background:none;color:#E6E8EB;border-radius:8px;padding:6px 12px;font-size:12.5px;min-height:0}#pg .vz-dkr button:hover{border-color:#8E2A40;color:#fff}#pg .vz-dkr .vz-dkx{border:0;color:#868C94;padding:4px 8px;font-size:16px}
+.vz-dkn{margin:10px 0 0;font-size:12px;color:#757B83;line-height:1.5}
+#pg .vz-dka{height:50px;border:0;border-radius:10px;background:#8E2A40;color:#fff;font-size:15px;font-weight:600}#pg .vz-dka:hover{background:#9A2F47}

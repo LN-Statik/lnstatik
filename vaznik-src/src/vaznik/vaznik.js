@@ -26,6 +26,7 @@ import {lib as pdfLib} from '../podklady/pdfimport.js';
 import {call} from '../tectum/api.js';
 import {printSheets, dxf as dxfOut} from './vykres.js';
 import {SNAP_V, fpOf, fpSame, summary, diff, pack, unpack} from './kopia.js';
+import {diskOk, diskInfo, diskPick, diskClear, diskDir, diskJobs, diskFind, diskBuf} from './disk.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fmL = v => typeof v === 'string' ? v.split('/').map(x => fm(+x)).join(' / ') : fm(v);
@@ -48,7 +49,7 @@ async function api(body, bin) {
   const d = await r.json().catch(() => ({error: 'neplatná odpoveď servera (' + r.status + ')'}));
   if (d.error) throw new Error(d.error); return d;
 }
-const fileBuf = p => api({op: 'file', p}, true);
+const fileBuf = p => p && typeof p === 'object' && p.getFile ? diskBuf(p) : api({op: 'file', p}, true);      /* p = handle súboru z vlastného priečinka projektov */
 spInit(b => api(b));
 
 // ------------------------------------------------------------------ výber súborov zákazky
@@ -80,11 +81,11 @@ export async function vzkLoad(zk, force) {
   zk = String(zk || '').replace(/\s+/g, '').toUpperCase(); if (!zk || VZ.busy) return;
   Object.assign(VZ, {zk, busy: true, pDisp: 0, err: '', msg: '', R: null, sel: null, find: null, used: {}, diff: null, fromCopy: false, snapAt: ''}); stepsInit(); LSset('lnsm_vzk', zk); draw();
   try {
-    step('find', 'run'); const F = await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
+    step('find', 'run', VZ.dk && VZ.dk.src ? 'môj priečinok projektov' : ''); const F = VZ.dk && VZ.dk.src ? await diskFind(zk) : await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
     const U = pickFiles(F, zk); VZ.find = F; VZ.used = U; if (!U.pmr) throw new Error('V priečinku ' + F.name + ' sa nenašiel projekt Pamiru (.pmr v 05_Statika).');
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
     const fp = fpOf(U); let snap = null;
-    step('copy', 'run'); try { const r = await api({op: 'model_get', dir: F.dir}, true); if (r instanceof ArrayBuffer) snap = await unpack(r); } catch (e) { console.warn('kópia', e); }
+    step('copy', 'run'); if (!F.local) try { const r = await api({op: 'model_get', dir: F.dir}, true); if (r instanceof ArrayBuffer) snap = await unpack(r); } catch (e) { console.warn('kópia', e); }
     const warn = []; let pmr, mxf = null, vyr = null, tl = null;
     if (snap && snap.v === SNAP_V && fpSame(snap.fp, fp) && !force) {
       step('copy', 'ok', 'podklady sa nezmenili – model z kópie (' + String(snap.at || '').slice(0, 16).replace('T', ' ') + ')'); ({pmr, mxf, vyr, tl} = snap); VZ.fromCopy = true; VZ.snapAt = snap.at;
@@ -103,7 +104,7 @@ export async function vzkLoad(zk, force) {
     const nOk = VZ.R.types.filter(t => VZ.R.chk[t.mark].ok).length; step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.types.reduce((a, t) => a + t.count, 0) + ' ks · kontrola ' + nOk + '/' + VZ.R.types.length);
     if (snap && !VZ.fromCopy && snap.sum) { const d = diff(snap.sum, sum); VZ.diff = {list: d, at: snap.at, forced: !!force && fpSame(snap.fp, fp)}; }
     step('sp', 'run'); await spLoad(zk); try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
-    if (!VZ.fromCopy) { step('save', 'run'); try { const data = await pack({v: SNAP_V, at: new Date().toISOString(), zk, fp, sum, ...JSON.parse(keep)}); await api({op: 'model_put', dir: F.dir, data, same: !!(snap && fpSame(snap.fp, fp))}); step('save', 'ok', '05_Statika/Tectum/model.json.gz'); VZ.snapAt = new Date().toISOString(); }
+    if (F.local) step('save', 'skip', 'priečinok projektov sa len číta'); else if (!VZ.fromCopy) { step('save', 'run'); try { const data = await pack({v: SNAP_V, at: new Date().toISOString(), zk, fp, sum, ...JSON.parse(keep)}); await api({op: 'model_put', dir: F.dir, data, same: !!(snap && fpSame(snap.fp, fp))}); step('save', 'ok', '05_Statika/Tectum/model.json.gz'); VZ.snapAt = new Date().toISOString(); }
       catch (e) { step('save', 'err', e.message); warn.push('Kópiu modelu sa nepodarilo uložiť: ' + e.message); } }
     else step('save', 'skip', 'netreba – kópia je aktuálna');
     VZ.sel = null;
@@ -160,11 +161,17 @@ function roSync() { const ro = !VZ.work; SPS.ro = ro; if (ro) { SPS.P = SPS.T = 
 export function vzkPick() { VZ.pick = true; draw(); }
 /* výber zákazky v štýle prihlásenia (2. 12.): tmavé pozadie s jemnými vrstevnicami, karta, tlmená vínová */
 let PKBG = ''; function pickBg() { if (!PKBG) { let o = ''; [[260, 220], [1200, 700]].forEach(([cx, cy]) => { for (let k = 0; k < 16; k++) { const p = []; for (let i = 0; i <= 360; i += 4) { const a = i * Math.PI / 180, r = 40 + k * 34 + 18 * Math.sin(a * 3 + k * .45) + 10 * Math.sin(a * 5 - k * .8); p.push((cx + r * Math.cos(a) * 1.3).toFixed(0) + ',' + (cy + r * Math.sin(a) * .85).toFixed(0)); } o += `<polygon points="${p.join(' ')}" stroke-opacity="${k % 5 ? .028 : .05}"/>`; } }); PKBG = `<div class="vz-pkbg" aria-hidden="true"><svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#fff">${o}</g></svg></div>`; } return PKBG; }
-function pickHtml() { const L = (() => { try { return PAR && PAR.vazList ? PAR.vazList() : []; } catch (e) { return []; } })(), q = (VZ.pq || '').toLowerCase();
+/* umiestnenia (2. 12.): vlastný priečinok projektov a výstupov na tomto počítači */
+async function dkRefresh(ask) { const src = await diskInfo('src'), out = await diskInfo('out'); let jobs = null; if (src && (src.perm === 'granted' || ask)) { try { jobs = await diskJobs(ask); } catch (e) { console.warn('disk', e); } }
+  VZ.dk = {src, out, jobs}; if (VZ.pick || !VZ.R) draw(); }
+function dkHtml() { const D = VZ.dk || {}, row = (k, lab, sub) => { const x = D[k]; return `<div class="vz-dkr"><span class="vz-dki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="vz-dkt"><b>${lab}</b><small>${x ? esc(x.name) + (x.perm === 'granted' ? '' : ' · treba potvrdiť prístup') : sub}</small></span>${x ? `<button data-dkp="${k}">Zmeniť</button><button class="vz-dkx" data-dkx="${k}" title="zrušiť" aria-label="zrušiť">×</button>` : `<button data-dkp="${k}">Vybrať priečinok</button>`}</div>`; };
+  if (!diskOk()) return '<p class="vz-dkn">Vlastné priečinky projektov a výstupov fungujú v Chrome alebo Edge na počítači.</p>';
+  return `<details class="vz-dk"${D.open ? ' open' : ''}><summary>Umiestnenia na tomto počítači</summary>${row('src', 'Projekty', 'nenastavené – zákazky sa berú zo servera')}${row('out', 'Výstupy', 'nenastavené')}<p class="vz-dkn">Priečinky ostávajú len v tomto prehliadači – na server sa nič neposiela. Z projektov sa len číta.</p></details>`; }
+function pickHtml() { const D = VZ.dk || {}, onDisk = !!D.src, L = onDisk ? (D.jobs || []) : (() => { try { return PAR && PAR.vazList ? PAR.vazList() : []; } catch (e) { return []; } })(), q = (VZ.pq || '').toLowerCase();
   const F = L.filter(p => !q || [p.no, p.t, p.c, p.pl].join(' ').toLowerCase().includes(q)).slice(0, 200);
-  return `${pickBg()}<div class="vz-pick"><div class="vz-pkh"><h2>Otvoriť zákazku</h2><p>Vyhľadaj podľa čísla, názvu, klienta alebo miesta.</p></div><label class="vz-pqw"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="vz-pq" placeholder="hľadať – číslo, názov, klient, miesto" value="${esc(VZ.pq || '')}" autocomplete="off" spellcheck="false"></label>
-    ${L.length ? `<div class="vz-pl">${F.map(p => `<button data-pno="${esc(p.no)}"><b>${esc(p.no)}</b><span>${esc(p.t || '—')}</span><small>${esc([p.c, p.pl].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p class="nn">Nič nenájdené.</p>'}</div>` : '<p class="nn">Zadaj zákazkové číslo a Enter.</p>'}
-    ${VZ.R ? '<button class="vz-px" data-pkx>Zrušiť</button>' : ''}</div>`; }
+  return `${pickBg()}<div class="vz-pick"><div class="vz-pkh"><h2>Otvoriť zákazku</h2><p>${D.src ? 'Z priečinka <b>' + esc(D.src.name) + '</b> na tomto počítači.' : 'Vyhľadaj podľa čísla, názvu, klienta alebo miesta.'}</p></div><label class="vz-pqw"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="vz-pq" placeholder="hľadať – číslo, názov, klient, miesto" value="${esc(VZ.pq || '')}" autocomplete="off" spellcheck="false"></label>
+    ${onDisk && !D.jobs ? `<button class="vz-dka" data-dka>Sprístupniť priečinok ${esc(D.src.name)}</button>` : L.length ? `<div class="vz-pl">${F.map(p => `<button data-pno="${esc(p.no)}"><b>${esc(p.no)}</b><span>${esc(p.t || '—')}</span><small>${esc([p.c, p.pl].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p class="nn">Nič nenájdené.</p>'}</div>` : (onDisk ? '<p class="nn">V priečinku sa nenašli zákazky (priečinky s číslom napr. 25ZK050).</p>' : '<p class="nn">Zadaj zákazkové číslo a Enter.</p>')}
+    ${dkHtml()}${VZ.R ? '<button class="vz-px" data-pkx>Zrušiť</button>' : ''}</div>`; }
 function draw() {
   roSync();
   try { const pb = window.parent !== window && window.parent.document.querySelector('#vazov .vz-bar'); if (pb) pb.remove(); } catch (e) { /* staršia verzia Tectumu v pamäti – jej lišta sa odstráni, aby bola hore len jedna */ }
@@ -228,6 +235,11 @@ function draw() {
       if (ev.key === 'ArrowDown' && L[i + 1]) { ev.preventDefault(); L[i + 1].focus(); } else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (L[i - 1]) L[i - 1].focus(); else { qi.focus(); const n = qi.value.length; qi.setSelectionRange(n, n); } } else if (ev.key === 'Escape') { qi.focus(); } }); } if (!qi.dataset.f) setTimeout(() => qi.focus(), 30); } }
   HOST.querySelectorAll('[data-pno]').forEach(b => b.onclick = () => { VZ.pick = false; try { PAR && PAR.vazPick && PAR.vazPick(b.dataset.pno); } catch (e) { /* nič */ } vzkLoad(b.dataset.pno); });
   { const x = HOST.querySelector('[data-pkx]'); if (x) x.onclick = () => { VZ.pick = false; draw(); }; }
+  if (HOST.querySelector('.vz-pick')) { if (!VZ.dk) { VZ.dk = {}; dkRefresh(false); }
+    const dk = HOST.querySelector('.vz-dk'); if (dk) dk.ontoggle = () => { VZ.dk.open = dk.open; };
+    HOST.querySelectorAll('[data-dkp]').forEach(b => b.onclick = async () => { try { await diskPick(b.dataset.dkp); VZ.dk.open = true; await dkRefresh(true); } catch (e) { if (e.name !== 'AbortError') alert(e.message); } });
+    HOST.querySelectorAll('[data-dkx]').forEach(b => b.onclick = async () => { await diskClear(b.dataset.dkx); await dkRefresh(false); });
+    { const a = HOST.querySelector('[data-dka]'); if (a) a.onclick = () => dkRefresh(true); } }
   if (!R) { disposeV3(); return; }
   HOST.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => select(tr.dataset.mk === VZ.sel ? null : tr.dataset.mk, true));
   HOST.querySelectorAll('[data-vk]').forEach(b => b.onclick = () => select(b.dataset.vk, false));
