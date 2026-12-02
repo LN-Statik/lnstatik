@@ -323,9 +323,10 @@ function view3d(box) {
   const head = new THREE.DirectionalLight(0xffffff, 0.45); scene.add(head, head.target);
   try { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55; pm.dispose(); } catch (e) {}
   const W = (S, v) => { const w = toWorld(S, v); return [w[0] / 1000, w[1] / 1000, w[2] / 1000]; }, G = new THREE.Group(); scene.add(G);
-  const per = {}, perE = {}, perP = {};
+  const per = {}, perE = {}, perP = {}, MEM = [];
   R.sol.forEach((S, si) => { const F = R.byMark[S.tm]; if (!F) return;
-    S.members.forEach((m, i) => { (per[S.tm] = per[S.tm] || []).push(solidGeo(m, S, W, i + si * 3)); (perE[S.tm] = perE[S.tm] || []).push(solidEdges(m, S, W)); });
+    S.members.forEach((m, i) => { const sg = solidGeo(m, S, W, i + si * 3), id = MEM.length, n = sg.attributes.position.count; sg.setAttribute('aMid', new THREE.BufferAttribute(new Float32Array(n).fill(id), 1));      /* číslo prútu – kontrola typu robí priesvitné celé prúty so spojom (2. 12.) */
+      const ax = m.axis ? [W(S, [m.axis[0], m.axis[1], 0]), W(S, [m.axis[2], m.axis[3], 0])] : null; MEM.push({si, a: ax ? ax[0] : null, b: ax ? ax[1] : null, r: (m.depth || 100) / 2000}); (per[S.tm] = per[S.tm] || []).push(sg); (perE[S.tm] = perE[S.tm] || []).push(solidEdges(m, S, W)); });
     const tn = F.members.length && F.members.every(m => m.sd), hd = tn ? Math.max(...F.members.map(m => m.depth)) / 2 : 0;
     (S.plates || F.plates || []).forEach(p => { if (!p.at) return; [-1, 1].forEach(sd => (perP[S.tm] = perP[S.tm] || []).push(tn ? plateGeoT(p, sd, S, W, hd) : plateGeoW(p, sd, S, W))); }); });
   // rez na stavbe: priesvitná oranžová oblasť cez celú hrúbku väzníka
@@ -453,21 +454,26 @@ function view3d(box) {
   SPS.mod = null; SPS.wsel = [];
   // KONTROLA TYPU (1. 12., používateľ vybral variant 5): drevo tmavosivé, murivo a styčníkové plechy ešte tmavšie – modré kovanie vynikne
   // DREVO PRIESVITNÉ LEN OKOLO SPOJOV (1. 12.): shader – do 15 cm od stredu každého spoja vybraného typu drevo na 18 %, inde plné
-  const TU = {uSp: {value: Array.from({length: 256}, () => new THREE.Vector4())}, uN: {value: 0}, uR: {value: 0.3}, uMin: {value: 0.35}, uSh: {value: 0.6}};
-  const tintPts = P => { TU.uN.value = Math.min(256, P.length); P.slice(0, 256).forEach((p, i) => TU.uSp.value[i].set(p[0], p[1], p[2], 0)); need = true; };
-  const TSHV = sh => { sh.uniforms.uSp = TU.uSp; sh.uniforms.uN = TU.uN; sh.uniforms.uR = TU.uR; sh.uniforms.uMin = TU.uMin; sh.uniforms.uSh = TU.uSh;
-    sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 tw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n tw = instanceMatrix * tw;\n#endif\n vTW = (modelMatrix * tw).xyz; }'); };
-  const TSHF = (sh, body) => { sh.fragmentShader = 'varying vec3 vTW; uniform vec4 uSp[256]; uniform int uN; uniform float uR; uniform float uMin; uniform float uSh;\nfloat tIn() { float t = 0.0; for (int i = 0; i < 256; i++) { if (i >= uN) break; t = max(t, 1.0 - smoothstep(uR * uSh, uR, distance(vTW, uSp[i].xyz))); } return t; }\n' + sh.fragmentShader.replace('#include <dithering_fragment>', body + '\n#include <dithering_fragment>'); };
-  /* plné drevo: v okolí spoja diera (discard) – za ňou vidno klince aj iné drevo správne; priesvitná kópia dreva doplní v diere jemný „sklenený“ prvok (ako ukážka 2, len okolo spoja – 1. 12.) */
-  const tintObc = sh => { TSHV(sh); TSHF(sh, 'if (tIn() > 0.02) discard;'); };
-  const ghostObc = sh => { TSHV(sh); TSHF(sh, '{ float t = tIn(); if (t < 0.02) discard; gl_FragColor.a *= uMin * t; }'); };
+  /* KONTROLA TYPU (2. 12.: „zostane všetko plné, priesvitné budú prvky, v ktorých je spoj – nie bubliny“): textúra príznakov prútov, tieňovač len číta príznak (rýchle) */
+  const SELW = 1024, SELD = new Uint8Array(SELW * Math.max(1, Math.ceil(MEM.length / SELW))), SELT = new THREE.DataTexture(SELD, SELW, SELD.length / SELW, THREE.RedFormat, THREE.UnsignedByteType); SELT.needsUpdate = true;
+  const TU = {uSelT: {value: SELT}, uN: {value: 0}, uMin: {value: 0.3}};
+  const segD = (P, a, b) => { const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2] || 1, t = Math.max(0, Math.min(1, ((P[0] - a[0]) * ab[0] + (P[1] - a[1]) * ab[1] + (P[2] - a[2]) * ab[2]) / l2)); return Math.hypot(P[0] - a[0] - ab[0] * t, P[1] - a[1] - ab[1] * t, P[2] - a[2] - ab[2] * t); };
+  let SELBR = new Set();
+  const tintPts = P => { SELD.fill(0); MEM.forEach((m, id) => { if (m.a && P.some(p => segD(p, m.a, m.b) < m.r + 0.06)) SELD[id] = 255; }); SELT.needsUpdate = true;      /* prút, ktorého os je do polovice výšky + 60 mm od spoja */
+    SELBR = new Set(); Object.values(BRG).forEach(g => g.children.forEach(o => { const q = (R.pmr.layout.braces || [])[o.userData.bi]; if (q && P.some(p => segD(p, q.a.map(v => v / 1000), q.b.map(v => v / 1000)) < 0.1)) SELBR.add(o); }));
+    G.traverse(o => { if (o.isMesh && o.userData.br && TINT.has(o)) { const m = o.material, on = SELBR.has(o); m.transparent = on; m.opacity = on ? 0.25 : 1; m.depthWrite = !on; } }); need = true; };
+  const TSHV = sh => { sh.uniforms.uSelT = TU.uSelT; sh.uniforms.uMin = TU.uMin;
+    sh.vertexShader = 'attribute float aMid; uniform sampler2D uSelT; varying float vSel;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ int id = int(aMid + 0.5); vSel = texelFetch(uSelT, ivec2(id % ' + SELW + ', id / ' + SELW + '), 0).r; }'); };
+  const TSHF = (sh, body) => { sh.fragmentShader = 'varying float vSel; uniform float uMin;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', body + '\n#include <dithering_fragment>'); };
+  const tintObc = sh => { TSHV(sh); TSHF(sh, 'if (vSel > 0.5) discard;'); };
+  const ghostObc = sh => { TSHV(sh); TSHF(sh, 'if (vSel < 0.5) discard; gl_FragColor.a *= uMin;'); };
   const GHOST = [];
-  const TINT = new Map(); const tint = on => { G.traverse(o => { if (!o.isMesh || o.userData.spid || !o.material || !o.material.color || (POMON && o.userData.pom) || o.userData.br) return;      /* v režime pomúrnice pomúrnica bez tieňovača */ const m = o.material;      /* všetko okrem kovania (aj zavetrenie, komín) */
-      if (on) { if (!TINT.has(o)) TINT.set(o, {c: m.color.getHex(), map: m.map, vc: m.vertexColors, ic: o.instanceColor, obc: m.onBeforeCompile}); const wd = !!(o.userData.mk || o.userData.pom || o.userData.plt); m.onBeforeCompile = wd ? tintObc : (t0 => {}); m.customProgramCacheKey = () => wd ? 'tint2' : 'tint0';      /* diera len v dreve, murivo nie */ m.transparent = false; m.depthWrite = true; m.opacity = 1; m.color.set(o.userData.plt || o.userData.wall ? 0x333331 : 0x4A4A47); m.map = null; m.vertexColors = false; if (o.instanceColor) o.instanceColor = null; }
+  const TINT = new Map(); const tint = on => { G.traverse(o => { if (!o.isMesh || o.userData.spid || !o.material || !o.material.color || (POMON && o.userData.pom) || (ZAVON && o.userData.br)) return;      /* v režime pomúrnice pomúrnica bez tieňovača */ const m = o.material;      /* všetko okrem kovania (aj zavetrenie, komín) */
+      if (on) { if (!TINT.has(o)) TINT.set(o, {c: m.color.getHex(), map: m.map, vc: m.vertexColors, ic: o.instanceColor, obc: m.onBeforeCompile}); const wd = !!o.userData.mk; m.onBeforeCompile = wd ? tintObc : (t0 => {}); m.customProgramCacheKey = () => wd ? 'tint3' : 'tint0';      /* diera len v dreve, murivo nie */ m.transparent = false; m.depthWrite = true; m.opacity = 1; m.color.set(o.userData.plt || o.userData.wall ? 0x333331 : 0x4A4A47); m.map = null; m.vertexColors = false; if (o.instanceColor) o.instanceColor = null; }
       else if (TINT.has(o)) { const t = TINT.get(o); m.color.setHex(t.c); m.map = t.map; m.vertexColors = t.vc; if (t.ic) o.instanceColor = t.ic; m.transparent = false; m.opacity = 1; m.depthWrite = true; m.onBeforeCompile = t.obc || (() => {}); m.customProgramCacheKey = () => 'n'; TINT.delete(o); }
       m.needsUpdate = true; });
     GHOST.forEach(g => { g.parent && g.parent.remove(g); g.material.dispose(); }); GHOST.length = 0;
-    if (on) TINT.forEach((t, o) => { if (!o.userData.mk && !o.userData.pom) return; const gm = new THREE.MeshStandardMaterial({color: 0x5A5A55, roughness: 0.9, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide}); gm.onBeforeCompile = ghostObc; gm.customProgramCacheKey = () => 'ghost1';
+    if (on) TINT.forEach((t, o) => { if (!o.userData.mk) return; const gm = new THREE.MeshStandardMaterial({color: 0x5A5A55, roughness: 0.9, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide}); gm.onBeforeCompile = ghostObc; gm.customProgramCacheKey = () => 'ghost3';
       const g = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, gm, o.count) : new THREE.Mesh(o.geometry, gm); if (o.isInstancedMesh) g.instanceMatrix = o.instanceMatrix; g.matrixAutoUpdate = false; g.matrix.copy(o.matrix); g.renderOrder = 5; g.raycast = () => {}; o.parent.add(g); GHOST.push(g); });
     tfOp = -1; need = true; };
   // po priblížení drevo priesvitnejšie (1. 12.): ďaleko plné, zblízka do 25 %

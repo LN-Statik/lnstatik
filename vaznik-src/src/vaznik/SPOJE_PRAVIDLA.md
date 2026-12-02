@@ -77,10 +77,10 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Druhý uholník oproti (KPL 4) = zvislé rameno klincované v dolných radoch (28, 10), prvý v horných (64, 46) → minú sa výškovo o 18 mm. Schválené používateľom.
 
 ## Kontrola typu v 3D (schválené 1. 12.)
-- Klik na typ v Použitých (aj v Prehliadači): drevo tmavosivé, plech modrý, spojovacie svetlosivé; drevo priehľadné len okolo spoja (~30 cm, plynulo do plného), murivo plné; malý modrý bod z diaľky (zblízka skrytý), problém = červené číslo; krokvová spojka ľavá + pravá spolu.
+- Klik na typ v Použitých (aj v Prehliadači): drevo tmavosivé, plech modrý, spojovacie svetlosivé; drevo plné, priehľadné sú celé prúty, v ktorých je spoj (2. 12., namiesto bublín okolo spoja), murivo plné; malý modrý bod z diaľky (zblízka skrytý), problém = červené číslo; krokvová spojka ľavá + pravá spolu.
 
 ## Úprava pomúrnice (1. 12.)
-- Nástroj v hornej lište (ikona pomúrnice): ukážeš na pomúrnicu → nitkový kríž + kóty k väzníkom/stykom/koncom; pri konci klik a ťahaj (10 mm, Shift 1 mm); inde klik = styk, na styku klik = zrušiť; číslo dĺžky sa dá prepísať; Delete = zmazať, ↺ Pamir = pôvodné, Ctrl+Z.
+- Ikona vedľa Vrstiev: klik = vybrať kus, klik do kusu = rez (dve samostatné pomúrnice), konce ťahať; vzdialenosti k lícu väzníka ako pri skrutkách, krok 5 mm od líca (Shift 1 mm); prichytenie k iným pomúrniciam; šírka 120/145/170/195, 2×.lik = zrušiť; číslo dĺžky sa dá prepísať; Delete = zmazať, ↺ Pamir = pôvodné, Ctrl+Z.
 - Úpravy = vrstva nad Pamirom (SPS.SP.pom), styk pod väzníkom (±60 mm) sa hlási červeno.
 
 ## Symboly
