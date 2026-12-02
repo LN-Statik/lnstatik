@@ -1045,17 +1045,18 @@ svg.pth.vec{flex:none;width:96px;height:40px}
    rovnaký jazyk ako prihlásenie a výber zákazky: hlboká neutrálna čierna, jemné biele linky, tlmená vínová ako jediný akcent */
 :root{--acc:#8E2A40;--acc2:#F4E6E9;--accl:rgba(142,42,64,.10);--ok:#2F7D57;--pri:#17171A}
 html.dk{--paper:#0B0B0D;--surface:#121214;--raise:#19191C;--ink:#EEEFF1;--ink2:#A9ADB4;--muted:#7C8189;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.05);--hover:rgba(255,255,255,.045);--seg:#070708;
-  --acc:#D47A88;--acc2:rgba(142,42,64,.22);--accl:rgba(212,122,136,.12);--ok:#6FBF93;--warn:#E3B062;--bad:#EE6B5E;--glass:rgba(16,16,18,.86);
+  --acc:#C2566B;--acc2:rgba(142,42,64,.20);--accl:rgba(170,66,86,.12);--ok:#6FBF93;--warn:#E3B062;--bad:#EE6B5E;--glass:rgba(16,16,18,.86);
   --sh:0 1px 2px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.05);--sh2:0 22px 50px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07);--pri:#8E2A40;--prink:#fff}
 html.dk ::selection{background:rgba(142,42,64,.45)}
 html.dk :where(#pg) button.pri:hover{background:#9A2F47;opacity:1}
 html.dk :where(#pg) input:focus,html.dk :where(#pg) select:focus,html.dk :where(#pg) textarea:focus{border-color:#8E2A40;box-shadow:0 0 0 3px rgba(142,42,64,.18)}
 /* hlavička: sklo nad čiernou, tenká vínová hrana hore */
 html.dk .ws-hd{background:rgba(14,14,16,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom-color:rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(212,122,136,.22)}
-html.dk .ws-logo{background:linear-gradient(160deg,rgba(142,42,64,.35),rgba(142,42,64,.12));color:#E8A3AE;box-shadow:inset 0 0 0 1px rgba(212,122,136,.25)}
+html.dk .ws-logo,.ws-logo{background:none!important;box-shadow:none!important;width:auto;height:auto;padding:0 4px;border-radius:0}      /* logo ako pri prihlásení: LN bez rámčeka, malé */
 html.dk .ws-wk,html.dk .ws-modes{background:#070708;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
 html.dk #pg .ws-wk button.on{background:#1B1B1E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
-html.dk #pg .ws-wk button[data-wk="1"].on{color:#E8A3AE;background:rgba(142,42,64,.28);box-shadow:inset 0 0 0 1px rgba(212,122,136,.30)}
+html.dk #pg .ws-wk button[data-wk="1"].on{color:#F1F2F4;background:#1B1B1E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+html.dk #pg .ws-wk button[data-wk="1"].on::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#AA4256;margin-right:7px;vertical-align:1px}      /* Pracovný: neutrálne, len malá vínová bodka (3. 12.) */
 /* prázdne okno a načítanie: rovnaké pozadie s vrstevnicami ako výber zákazky */
 html.dk .vzk.ws,html.dk body{background:#0B0B0D}
 .ws-empty.ws-ld{position:relative;overflow:hidden;background:radial-gradient(ellipse 1100px 800px at 50% 45%,#131315,#08080A 72%)}

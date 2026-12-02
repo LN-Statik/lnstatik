@@ -5,7 +5,7 @@ http.createServer(async(req,res)=>{const h={'Access-Control-Allow-Origin':req.he
  if(req.method==='OPTIONS'){res.writeHead(204,h);return res.end()}
  const chunks=[];for await(const c of req)chunks.push(c);const body=Buffer.concat(chunks);
  if(req.url==='/api/vaz'&&req.method==='POST'){const b=JSON.parse(body.toString()||'{}');
-  if(b.op==='find'){CUR=String(b.zk||CUR).toUpperCase();if(!NAMES[CUR])CUR=Object.keys(NAMES)[0];const ROOT=ROOT0+'/'+CUR,F=Fz(CUR),DIR='1_Projekty/'+NAMES[CUR];res.writeHead(200,{...h,'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,zk:CUR,dir:DIR,name:DIR.split('/').pop(),other:[],files:F.map(([rel,f])=>({p:DIR+'/'+rel,rel,s:fs.statSync(ROOT+'/'+f).size,t:1748950000}))}))}
+  if(b.op==='find'){CUR=String(b.zk||CUR).toUpperCase();if(!NAMES[CUR])CUR=Object.keys(NAMES)[0];const ROOT=ROOT0+'/'+CUR,F=Fz(CUR),DIR='1_Projekty/'+NAMES[CUR];res.writeHead(200,{...h,'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,zk:CUR,dir:DIR,name:DIR.split('/').pop(),other:[],files:F.filter(([rel,f])=>fs.existsSync(ROOT+'/'+f)).map(([rel,f])=>({p:DIR+'/'+rel,rel,s:fs.statSync(ROOT+'/'+f).size,t:1748950000}))}))}
   if(b.op==='file'){const ROOT=ROOT0+'/'+CUR,F=Fz(CUR);const f=F.find(x=>b.p.endsWith(x[0]));res.writeHead(f?200:404,{...h,'Content-Type':'application/octet-stream'});return res.end(f?fs.readFileSync(ROOT+'/'+f[1]):'')}
   if(b.op==='model_get'){res.writeHead(200,{...h,'Content-Type':'application/json'});return res.end('{"ok":true,"none":true}')}
   if(b.op==='model_put'){res.writeHead(200,{...h,'Content-Type':'application/json'});return res.end('{"ok":true}')}}
