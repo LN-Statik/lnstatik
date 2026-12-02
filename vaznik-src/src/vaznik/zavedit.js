@@ -60,7 +60,7 @@ export function zavTool(A) {
     const nodeIn = end => { const E = end ? mb : ma, ue = end ? u.map(v => -v) : u; let d = 0;      /* uzol = kde prút vychádza z reziva (os končí vnútri pásu) */
       (A.memAll ? A.memAll() : []).forEach(o => { if (!o.a || o === mi || o.si !== mi.si) return; const oa = o.a.map(v => v * 1000), ob = o.b.map(v => v * 1000), ol = len(oa, ob) || 1, uo = [(ob[0] - oa[0]) / ol, (ob[1] - oa[1]) / ol, (ob[2] - oa[2]) / ol];
         const w = [E[0] - oa[0], E[1] - oa[1], E[2] - oa[2]], tp = Math.max(0, Math.min(ol, w[0] * uo[0] + w[1] * uo[1] + w[2] * uo[2])), dist = Math.hypot(w[0] - uo[0] * tp, w[1] - uo[1] * tp, w[2] - uo[2] * tp); if (dist > (o.r + mi.r) * 1000 * 1.15) return;
-        const sn = Math.hypot(ue[1] * uo[2] - ue[2] * uo[1], ue[2] * uo[0] - ue[0] * uo[2], ue[0] * uo[1] - ue[1] * uo[0]); if (sn < 0.15) return; d = Math.max(d, o.r * 1000 / sn + hW + 10); });
+        const sn = Math.hypot(ue[1] * uo[2] - ue[2] * uo[1], ue[2] * uo[0] - ue[0] * uo[2], ue[0] * uo[1] - ue[1] * uo[0]); if (sn < 0.15) return; d = Math.max(d, o.r * 1000 / sn + hW + 30); });      /* odstup od rohu 30 mm */
       return Math.min(d, L / 2 - 1); };
     const n0 = nodeIn(false), n1 = L - nodeIn(true), nk = tt < L / 2 ? 0 : 1, nt = nk ? n1 : n0;
     let t = nt, dn = 0; if (ev.shiftKey) { dn = Math.round((tt - nt) * (nk ? -1 : 1) / 5) * 5; t = nt + (nk ? -dn : dn); }
@@ -136,7 +136,7 @@ export function zavTool(A) {
       offs.forEach(o => { const a = [q.a[0] + o[0], q.a[1] + o[1], q.a[2]], b = [q.b[0] + o[0], q.b[1] + o[1], q.b[2]]; ghost(a, b, q.w || 30, q.h || 80, 0x7FD1FF, 0.3, q.r || 0); seg([a, b], '#5A8FB0'); });
       label(up(q.b, 2), offs.length ? `↻ ${offs.length}× ďalej · klik / Enter = vložiť · Esc = zrušiť` : 'ukáž, kam opakovať (na ďalšie väzníky) · Esc = zrušiť', 'hint'); A.dom.style.cursor = 'crosshair'; post(); A.need(); return; }
     if (draw) { const a0 = placeAt(draw.H, draw.side, null, draw.k).P; strip(draw.H, draw.side, null, '#9BE89B'); cross(a0, '#9BE89B'); if (!draw.fit) draw.fit = fitMembers(draw.H); draw.fit.forEach(([p1, p2]) => seg([p1, p2], '#9BE89B'));
-      if (hov && hov.mem && hov.tm !== draw.H.tm) { const D = drawPts(hov), [a, b] = extend(D.a, D.b, true, true), [w0, h0] = SPP.zav.prof[draw.k] || [30, 80], rr = draw.k === 'sp' ? 90 : rotOf(a, b, D.e);
+      if (hov && hov.mem && hov.tm !== draw.H.tm) { const D = drawPts(hov), rr0 = draw.k === 'sp' ? 90 : rotOf(D.a, D.b, D.e), [a, b] = clipExt(D.a, D.b, draw.k, rr0), [w0, h0] = SPP.zav.prof[draw.k] || [30, 80], rr = rr0;
         strip(hov, D.sd, draw.H.mem.e); const bad = braceBad(a, b, w0) || D.off > 6; ghost(a, b, w0, h0, bad ? 0xFF6B5E : kcol(draw.k), 0.55, rr); if (len(a, b) > 300) nailMarks({a, b, w: w0, h: h0, r: rr, k: draw.k});
         label(mid(a, b), `<b>${fm(Math.round(len(a, b) / 5) * 5)}</b> · ${ang(a, b)}°`, 'ovl'); setStat(`${hov.nm} · ${D.sd > 0 ? 'horná' : 'dolná'} hrana${D.cb && D.cb.dir ? ' · kríž s latkou → opačná strana' : ''}${D.off > 6 ? ` · nesedí naplocho (odchýlka ${D.off}°) – zelené prúty sú v rovine` : braceBad(a, b, w0) ? ' · ide cez latku!' : ''} · klik = koniec`); }
       else setStat(`začiatok ${draw.H.nm} · ${draw.side > 0 ? 'horná' : 'dolná'} hrana · ukáž na ďalší väzník · medzerník = strana · Esc = zrušiť`);
@@ -171,6 +171,14 @@ export function zavTool(A) {
     const H = [T[1] * X[2] - T[2] * X[1], T[2] * X[0] - T[0] * X[2], T[0] * X[1] - T[1] * X[0]]; return Math.round(Math.atan2(-(H[0] * W[0] + H[1] * W[1] + H[2] * W[2]), H[0] * Zp[0] + H[1] * Zp[1] + H[2] * Zp[2]) * 1800 / Math.PI) / 10; };
   /* PRESAH (2. 12.: „automatické predĺženie aspoň 100 mm“): koniec na väzníku sa predĺži o SPP.zav.ext za väzník; koniec prichytený ku koncu inej latky nie */
   const extend = (a, b, ea, eb) => { const L = len(a, b) || 1, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L], e = SPP.zav.ext; return [ea ? r1(a.map((v, i) => v - u[i] * e)) : a, eb ? r1(b.map((v, i) => v + u[i] * e)) : b]; };
+  /* PRESAH BEZ ZÁSAHU (2. 12.: „ide ešte cez diagonálu – daj menší odstup od rohu“): presah za väzník najviac SPP.zav.ext, ale skončí 10 mm pred iným rezivom;
+     skúšajú sa 4 hrany latky po 5 mm (bod vnútri prútu = do polovice výšky od osi a v hrúbke väzníka) */
+  const inWood = p => (A.memAll ? A.memAll() : []).some(o => { if (!o.a) return false; const S = A.R.sol[o.si]; if (!S || !S.n || Math.abs((p[0] - S.P0[0]) * S.n[0] + (p[1] - S.P0[1]) * S.n[1]) > (S.w2 || 30) - 1) return false;
+    const oa = o.a.map(v => v * 1000), ob = o.b.map(v => v * 1000), d = ob.map((v, k) => v - oa[k]), l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1, t = Math.max(0, Math.min(1, ((p[0] - oa[0]) * d[0] + (p[1] - oa[1]) * d[1] + (p[2] - oa[2]) * d[2]) / l2)); return len(p, oa.map((v, k) => v + d[k] * t)) < o.r * 1000 - 2; });
+  const clipExt = (a, b, k, rr) => { const [w0, h0] = SPP.zav.prof[k] || [30, 80], X0 = braceAxes({a, b, w: w0, h: h0, r: rr}, k), L = len(a, b) || 1, X = [(b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L];
+    const corners = (P) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => P.map((v, q) => v + X0.H[q] * i * (X0.h / 2 - 2) + X0.T[q] * j * (X0.t / 2 - 2)));
+    const ext = (P, dir) => { for (let e = 5; e <= SPP.zav.ext; e += 5) { const Q = P.map((v, q) => v + dir[q] * e); if (corners(Q).some(inWood)) return Math.max(0, e - 15); } return SPP.zav.ext; };
+    const ea = ext(a, X.map(v => -v)), eb = ext(b, X); return [r1(a.map((v, q) => v - X[q] * ea)), r1(b.map((v, q) => v + X[q] * eb))]; };
   const setBr = (i, o) => { const n0 = O().length, q = BR()[i]; if (i >= n0) { Object.assign(ZAVE.add[i - n0], o); return; } const m = ZAVE.mv[i] || {a: q.a, b: q.b, w: q.w, h: q.h}; ZAVE.mv[i] = Object.assign(m, o); };
   function delSel() { if (sel == null) return true; push(); const n0 = O().length; if (sel >= n0 && sel === n0 + ZAVE.add.length - 1) ZAVE.add.pop(); else { ZAVE.del[sel] = 1; delete ZAVE.mv[sel]; } sel = null; drag = null; commit(); show(); return true; }
 
@@ -186,8 +194,8 @@ export function zavTool(A) {
     if (rep) { const q = BR()[rep.bi]; if (q && rep.offs && rep.offs.length) { push(); rep.offs.forEach(o => ZAVE.add.push({a: r1([q.a[0] + o[0], q.a[1] + o[1], q.a[2]]), b: r1([q.b[0] + o[0], q.b[1] + o[1], q.b[2]]), w: q.w || 30, h: q.h || 80, r: q.r || 0})); commit(); } rep = null; show(); return true; }
     if (drag) { const q = BR()[sel]; if (q && drag.nm) { const [a, b] = extend(q.a, q.b, drag.end === 'a', drag.end === 'b'); setBr(sel, {a, b}); commit(); } else A.save(); drag = null; show(); return true; }
     const H = hitK(ev, null);
-    if (draw) { if (!H.mem || H.tm === draw.H.tm) return true; const D = drawPts(H), [a, b] = extend(D.a, D.b, true, true), [w0, h0] = SPP.zav.prof[draw.k] || [30, 80]; if ((braceBad(a, b, w0) || D.off > 6) && !ev.shiftKey) return true;      /* cez latku / nie naplocho sa nepoloží (Shift = vedome) */
-      push(); ZAVE.add.push({a, b, w: w0, h: h0, r: draw.k === 'sp' ? 90 : rotOf(a, b, D.e), k: draw.k}); side = D.sd; draw = null; zavApply(A.R); sel = BR().length - 1; seatEnds(sel); commit(); show(); return true; }
+    if (draw) { if (!H.mem || H.tm === draw.H.tm) return true; const D = drawPts(H), rr0 = draw.k === 'sp' ? 90 : rotOf(D.a, D.b, D.e), [a, b] = clipExt(D.a, D.b, draw.k, rr0), [w0, h0] = SPP.zav.prof[draw.k] || [30, 80]; if ((braceBad(a, b, w0) || D.off > 6) && !ev.shiftKey) return true;      /* cez latku / nie naplocho sa nepoloží (Shift = vedome) */
+      push(); ZAVE.add.push({a, b, w: w0, h: h0, r: rr0, k: draw.k}); side = D.sd; draw = null; zavApply(A.R); sel = BR().length - 1; seatEnds(sel); commit(); show(); return true; }
     if (sel != null && BR()[sel]) { const pa = nearEnd(BR()[sel], ev); if (pa) { push(); drag = {end: pa, k: braceKind(A.R, BR()[sel])}; show(); return true; } }
     if (H.bi != null) { sel = H.bi; show(); return true; }
     if (sel != null) { sel = null; show(); return true; }

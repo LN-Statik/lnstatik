@@ -83,7 +83,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Zavetrenie sa dáva LEN na drevené prvky (prúty väzníka) a musí byť tvarovo dobre osadené: latka leží širokou stranou na ploche prútu, v každom väzníku pribiteľná (✓), bez medzery a bez zásahu do prútu; presah 100 mm za väzník.
 - 4 typy (modrá spodný pás, červená diagonály, žltá pozdĺžne diagonál – vodorovne, zelená horný pás); typ sa volí pred kreslením a určuje, na ktoré prúty sa latka prichytí.
 - Zobrazenie v režime: schéma (návrh 4.4) – prúty pre zvolený typ svetlé, ostatné tmavé čiary podľa pásu, múry ostávajú.
-- Bez Shiftu sa koniec vždy chytí uzla prútu – uzol = miesto, kde prút vychádza z reziva (nie koniec osi vnútri pásu); Shift = voľne po prúte s krokom 5 mm od uzla.
+- Bez Shiftu sa koniec vždy chytí uzla prútu – uzol = miesto, kde prút vychádza z reziva (nie koniec osi vnútri pásu), +30 mm odstup od rohu; presah max 100 mm, skončí 10 mm pred iným rezivom; Shift = voľne po prúte s krokom 5 mm od uzla.
 - Konce latky sa dosadia presne na prút svojho väzníka; stav v ostatných väzníkoch je vidno už počas kreslenia.
 - Latka leží na PLOCHE prútu (horná/dolná hrana), celá na jednej strane; strana je vidno (pásik), medzerník ju prepne. Latka sa dá položiť len v rovine plochy (zelené = rovnobežné prúty v ďalších väzníkoch); mimo roviny (> 6°) alebo cez inú latku len so Shiftom.
 - Kríž: latka, ktorá pretína položenú, ide automaticky na opačnú stranu prútov, aby sa minuli (2. 12.).
