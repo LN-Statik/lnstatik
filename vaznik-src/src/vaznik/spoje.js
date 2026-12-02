@@ -14,6 +14,12 @@ const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }
 // pomúrnice ako v 3D (os, polovica šírky, vrch) – pre miesta „väzník na pomúrnici“
 // ÚPRAVY POMÚRNICE (1. 12.): vrstva nad Pamirom – i (index steny) → {a: predĺženie na začiatku mm, b: na konci mm, cuts: [mm od začiatku], del: 1}; ukladá sa so spojmi zákazky (SPS.SP.pom)
 export const POME = {m: {}};
+// ÚPRAVY ZAVETRENIA (2. 12.) – vrstva nad Pamirom, ukladá sa so spojmi (SP.zav): mv[i] = {a, b, w, h} zmenená latka, del[i] = zmazaná, add[] = nové latky na konci zoznamu
+// (poradie Pamir latiek ostáva – kľúče spojov zv:i:k sa neposunú; zmazaná latka ostane v zozname s del = 1 a všetko ju preskočí)
+export const ZAVE = {mv: {}, del: {}, add: []};
+export function zavApply(R) { const L = R.pmr.layout; if (!L.braces0) L.braces0 = (L.braces || []).slice(); const O = L.braces0, keep = L.braces || [];
+  L.braces = O.map((q, i) => { if (ZAVE.del[i]) return Object.assign({}, q, {del: 1}); const m = ZAVE.mv[i]; if (m) { const k = keep[i]; return k && !k.del && k.a === m.a && k.b === m.b && k.w === (m.w || q.w) && k.h === (m.h || q.h) ? k : Object.assign({}, q, {a: m.a, b: m.b, w: m.w || q.w, h: m.h || q.h}); } return q; })
+    .concat((ZAVE.add || []).map((o, j) => { const k = keep[O.length + j]; return k && k.a === o.a && k.b === o.b && k.w === o.w && k.h === o.h ? k : {a: o.a, b: o.b, w: o.w || 30, h: o.h || 80, add: 1}; })); CC.delete(R); }
 export function ccClear(R) { CC.delete(R); }
 export function platesOf(R) {
   const CHW = chimneysOf(R.pmr.layout.walls || []);      /* komín nie je pomúrnica */
@@ -91,7 +97,7 @@ export function contacts(R) {
         // horný pás námetku (pre detaily „horný pás“ / „spodný aj horný“): výška spodku horného pásu nad miestom (zT) a jeho výška (hT) – ten istý uzol, ako na pôvodnom výkrese
         { const xx = j ? x - 30 : x + 30, hT = topH(F, xx), hBo = chordH(F, xx), c0 = out[out.length - 1]; if (v[1] - v[0] > hBo + hT + 20) { c0.zT = Math.round(v[1] - v[0] - hT); c0.hT = hT; } } }); }); }); });
   // zv: zavetrenie cez rovinu väzníka
-  (R.pmr.layout.braces || []).forEach((q, bi) => { const d = sub(q.b, q.a); const bk = braceKind(R, q);
+  (R.pmr.layout.braces || []).forEach((q, bi) => { if (q.del) return; const d = sub(q.b, q.a); const bk = braceKind(R, q);
     stand.forEach(({S, k, F}) => { if (F.brace) return; const den = d[0] * S.n[0] + d[1] * S.n[1]; if (Math.abs(den) < 1e-6) return; const t = ((S.P0[0] - q.a[0]) * S.n[0] + (S.P0[1] - q.a[1]) * S.n[1]) / den; if (t < -0.01 || t > 1.01) return;
       const P = [q.a[0] + d[0] * t, q.a[1] + d[1] * t, q.a[2] + d[2] * t], x = dot2(sub(P, S.P0), S.u) / (S.c || 1); if (x < F.box[0] - 30 || x > F.box[2] + 30) return;
       out.push(Object.assign(fr([S.u[0], S.u[1], 0], P), {key: `zv:${bi}:${k}`, kd: 'zv', k, tm: S.tm, bk, w2: S.w2, hB: Math.min(q.w, q.h), hw: Math.max(q.w, q.h) / 2, bd: norm(d)})); }); });

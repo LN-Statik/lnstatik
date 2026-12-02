@@ -14,7 +14,8 @@ import {detailCalc, setFax} from './ec5.js';
 import {useOf, noteUse} from './spkat.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
-import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf, POME, trussOver, ccClear} from './spoje.js';
+import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf, POME, ZAVE, trussOver, ccClear} from './spoje.js';
+import {zavTool} from './zavedit.js';
 import {pomTool} from './pomedit.js';
 import {SPP} from './spravidla.js';
 import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel, uhNails, withEdges, isKPL4, KPL4_HOLES} from './spgeo.js';
@@ -36,7 +37,7 @@ export function spInit(api) { API = api; }
 //  • kým server uloženie nepotvrdí, drží sa záloha v prehliadači a ukladanie sa opakuje.
 const BK = zk => 'lnsvz_bk_' + zk, bkGet = zk => { try { return JSON.parse(localStorage.getItem(BK(zk)) || 'null'); } catch (e) { return null; } }, bkSet = (zk, v) => { try { if (v) localStorage.setItem(BK(zk), JSON.stringify(v)); else localStorage.removeItem(BK(zk)); } catch (e) { /* plné úložisko */ } };
 export async function spLoad(zk) { Object.assign(SPS, {zk, SP: {v: 1, list: []}, sel: null, msel: [], err: '', rev: 0, ok: false, auto: false}); UNDO.length = REDO.length = 0; LAST = null;
-  try { const d = await API({op: 'sp_load', zk}); if (d && d.data && Array.isArray(d.data.list)) SPS.SP = d.data; SPS.rev = d.rev || 0; SPS.ok = true; setFax(SPS.SP.stat && SPS.SP.stat.fax); POME.m = (SPS.SP && SPS.SP.pom) || {};      /* úpravy pomúrnice zákazky */
+  try { const d = await API({op: 'sp_load', zk}); if (d && d.data && Array.isArray(d.data.list)) SPS.SP = d.data; SPS.rev = d.rev || 0; SPS.ok = true; setFax(SPS.SP.stat && SPS.SP.stat.fax); POME.m = (SPS.SP && SPS.SP.pom) || {}; { const z = SPS.SP.zav || {}; ZAVE.mv = z.mv || {}; ZAVE.del = z.del || {}; ZAVE.add = z.add || []; }      /* úpravy pomúrnice zákazky */
     const bk = bkGet(zk); if (bk && bk.rev === SPS.rev && Array.isArray(bk.SP && bk.SP.list) && JSON.stringify(bk.SP) !== JSON.stringify(SPS.SP)) { SPS.SP = bk.SP; spStatus('Obnovené neuložené zmeny z tohto zariadenia'); spSave(); }
     { const seen = new Set(), L0 = SPS.SP.list || [], L1 = L0.filter(x => { if (!x.t || !x.key) return true; const k = x.key + '|' + x.t + '|' + JSON.stringify(x.dp || null) + '|' + (x.lv || ''); if (seen.has(k)) return false; seen.add(k); return true; }); const L2 = L1.filter(x => !(x.t === 'D02' && /^vv:/.test(x.key || '')));      /* D02 (uhoľníky na pomúrnici) do námetku nepatrí – tam len THT (používateľ 30. 11.) */ if (!SPP.vv.longer.B03) L2.forEach(x => { if (x.t === 'B05' && x.auto) x.t = 'B03'; });      /* automatické B05 späť na B03 (dlhší variant vypnutý 1. 12.) */
     { const seenT = new Set(); for (let i = L2.length - 1; i >= 0; i--) { const x = L2[i], kk = x.key + '|' + x.t + '|' + (x.lv || ''); if (x.t && seenT.has(kk)) L2.splice(i, 1); else seenT.add(kk); } }
@@ -57,7 +58,7 @@ export function spRedo() { if (!REDO.length) return false; UNDO.push(JSON.string
 export const spCan = () => ({u: UNDO.length, r: REDO.length});
 function spStatus(t, bad) { SPS.st = t; SPS.stBad = !!bad; try { window.dispatchEvent(new CustomEvent('lnsvz-status', {detail: {t, bad: !!bad}})); } catch (e) { /* nič */ } }
 function spSave() { track(); spSaveRaw(); }
-function spSaveRaw() { if (SPS.ro) return; if (Object.keys(POME.m).length) SPS.SP.pom = POME.m; else delete SPS.SP.pom; if (!SPS.ok) { spStatus('Spoje sa nenačítali – zmena sa neuloží', true); return; }
+function spSaveRaw() { if (SPS.ro) return; if (Object.keys(POME.m).length) SPS.SP.pom = POME.m; else delete SPS.SP.pom; if (Object.keys(ZAVE.mv).length || Object.keys(ZAVE.del).length || ZAVE.add.length) SPS.SP.zav = {mv: ZAVE.mv, del: ZAVE.del, add: ZAVE.add}; else delete SPS.SP.zav; if (!SPS.ok) { spStatus('Spoje sa nenačítali – zmena sa neuloží', true); return; }
   try { const Lb = lib(), m = {}; const ids = new Set(); (SPS.SP.list || []).forEach(e => { if (e.pr) ids.add(e.pr); (e.acc || []).forEach(a => ids.add(a.pr)); if (e.t && Lb.ty[e.t]) Lb.ty[e.t].it.forEach(q => ids.add(q.pr)); }); ids.forEach(id => { const x = skOf(Lb.pr[id]); if (x) m[id] = x.c; }); try { noteUse([...ids], SPS.zk); } catch (e) { /* nič */ } SPS.SP.skmap = m; const tys = {}; new Set((SPS.SP.list || []).map(e => e.t).filter(Boolean)).forEach(id => { const t = Lb.ty[id]; if (t) { const c = JSON.parse(JSON.stringify(t)); delete c.hist; delete c.job; delete c.newer; delete c.own; tys[id] = c; } }); SPS.SP.tys = tys; } catch (e) { /* bez skladu */ }
   bkSet(SPS.zk, {rev: SPS.rev, SP: SPS.SP, t: Date.now()}); spStatus('Ukladám…'); clearTimeout(SAVE_T);
   SAVE_T = setTimeout(async function go() { if (SAVE_BUSY) { SAVE_T = setTimeout(go, 300); return; } const n = ++SAVE_N, zk = SPS.zk; SAVE_BUSY = true;
@@ -96,7 +97,7 @@ export function elFrame(R, el) {
     F = {O: A, U, V, N, Vw, nm: `${S.tm} · prút ${m.label}`}; } }
   else if (el.t === 'p') { const p = platesOf(R).find(q => q.i === el.i); if (p) { const U = norm([p.B[0] - p.A[0], p.B[1] - p.A[1], 0]), N = [0, 0, 1], V = norm(cross(N, U)), L = Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]), O = [p.A[0], p.A[1], p.top - (p.ph || 45)];
     F = {O, U, V, N, Vw: [[0, -p.hw, 0], [L, p.hw, p.ph || 45]].map(([u, v, n]) => add(add(add(O, mul(U, u)), mul(V, v)), mul(N, n))), nm: 'pomúrnica'}; } }
-  else if (el.t === 'b') { const q = (R.pmr.layout.braces || [])[el.i]; if (q) { const A = braceAxes(q, braceKind(R, q)), L = Math.hypot(...sub(q.b, q.a));
+  else if (el.t === 'b') { const q = (R.pmr.layout.braces || [])[el.i]; if (q && !q.del) { const A = braceAxes(q, braceKind(R, q)), L = Math.hypot(...sub(q.b, q.a));
     F = {O: q.a, U: A.X, V: A.H, N: A.T, Vw: [[0, -A.h / 2, -A.t / 2], [L, A.h / 2, A.t / 2]].map(([u, v, n]) => add(add(add(q.a, mul(A.X, u)), mul(A.H, v)), mul(A.T, n))), nm: 'zavetrenie'}; } }
   if (F) { const loc = p => { const d = sub(p, F.O); return [dot(d, F.U), dot(d, F.V), dot(d, F.N)]; }, L = F.Vw.map(loc); F.B = [0, 1, 2].map(i => [Math.min(...L.map(q => q[i])), Math.max(...L.map(q => q[i]))]); F.loc = loc; F.w = q => add(add(add(F.O, mul(F.U, q[0])), mul(F.V, q[1])), mul(F.N, q[2])); F.wd = q => add(add(mul(F.U, q[0]), mul(F.V, q[1])), mul(F.N, q[2])); }
   M[key] = F; return F;
@@ -260,7 +261,7 @@ export function spLayer3d(ctx) {
     C.filter(c => c.kd === 'kv').forEach(c => { const Fk = elFrame(R, {t: 'm', k: c.k, mi: 0}); if (!Fk) return; const Yk = norm(cross([0, 0, 1], c.X));
       const free = sK => { const kOut = mul(Fk.N, Math.sign(dot(Fk.N, Yk)) * sK || 1), lk = Fk.loc(c.at); lk[2] = dot(kOut, Fk.N) > 0 ? Fk.B[2][1] : Fk.B[2][0]; const E0 = Fk.w(lk); E0[2] = c.at[2]; return [40, 90, 140].every(h => !insideW(add(add(E0, mul(kOut, 8)), [0, 0, h]))); };
       const want = c.lr === 'L' ? 1 : -1; c.lrFree = [free(want), free(-want)]; if (!c.lrFree[0] && c.lrFree[1]) { c.lrBlocked = c.lr; c.lr = c.lr === 'L' ? 'P' : 'L'; } }); }
-  (R.pmr.layout.braces || []).forEach((q, i) => { const F = elFrame(R, {t: 'b', i}); if (F && F.B[0][1] - F.B[0][0] >= 100) boxMesh(F, {t: 'b', i}); });
+  (R.pmr.layout.braces || []).forEach((q, i) => { if (q.del) return; const F = elFrame(R, {t: 'b', i}); if (F && F.B[0][1] - F.B[0][0] >= 100) boxMesh(F, {t: 'b', i}); });
   pickEl.forEach(m => m.updateMatrixWorld(true));
   const L = () => lib();
   // veľkosť symbolov podľa vzdialenosti (používateľ 30. 11.): z diaľky malé, bližšie väčšie, pri samotnom spoji zmiznú (vidno skutočné kusy) → nezakrývajú
@@ -415,6 +416,12 @@ export function spLayer3d(ctx) {
     rebuildPom: lenChg => { if (ctx.rebuildPom) ctx.rebuildPom(); if (lenChg !== false) try { pomInval(); } catch (e) { /* cache */ } },
     trussAt: p => trussOver(R, p)});
   if (ctx.onPost) ctx.onPost(() => POMT.post());
+  /* ZAVETRENIE – kreslenie a úpravy v 3D (2. 12.); miesta spojov sa prepočítajú pri vypnutí režimu */
+  let ZAVDIRTY = false;
+  const ZAVT = zavTool({R, G, cam, dom, need, ray: ev => { const r = dom.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam); return rc; },
+    save: () => spSave(), changed: () => { if (ctx.changed) ctx.changed(); }, rebuild: () => { ZAVDIRTY = true; if (ctx.rebuildBr) ctx.rebuildBr(); },
+    mode: on => { if (!on && ZAVDIRTY) { ZAVDIRTY = false; ccClear(R); const N = contacts(R); C.splice(0, C.length, ...N); Object.keys(byKey).forEach(k => delete byKey[k]); N.forEach(c => { byKey[c.key] = c; }); PCC = null; } grp.visible = !on; if (ctx.zavMode) ctx.zavMode(on); if (!on) ctx.xray(spView() !== 'plne'); }});
+  if (ctx.onPost) ctx.onPost(() => ZAVT.post());
   // úchopové body pozdĺž plochy: stred, uzly (styčníkové dosky), miesta stretu s inými prvkami (± ich líce), konce
   function snapsAlong(el, F, k1) { const out = [], ax = AX[k1], B1 = F.B[ax]; out.push([(B1[0] + B1[1]) / 2, 'stred'], [B1[0], 'začiatok'], [B1[1], 'koniec']);
     if (el.t === 'm' && k1 === 'U') { const S = R.sol[el.k], Fr = R.byMark[S.tm];
@@ -523,7 +530,7 @@ export function spLayer3d(ctx) {
     list.slice(0, 60).forEach(o => typeShapesFit(c._lv && !all ? tyHalf(ty, L(), c.kd, c._lv) : ty, cOf(cur && cur.dp ? {dp: cur.dp} : null, o) || o, L(), true).forEach(x => ghost.add(new THREE.Mesh(x.g, m)))); need(); }
   let cur = null;
   function move(ev) {
-    if (!SPS.on) return; if (POMT && POMT.move(ev)) return;
+    if (!SPS.on) return; if (POMT && POMT.move(ev)) return; if (ZAVT && ZAVT.move(ev)) return;
     if (SPS.P) { cur = hoverPiece(ev); if (cur) cur.s = E.hover(cur, SPS.P, ev.altKey); else E.hover(null); showGhost(cur); showTip(null, ''); dom.style.cursor = cur ? 'none' : 'crosshair'; return; }
     if (SPS.T) { const c = hoverType(ev); cur = c ? Object.assign(Object.create(c), {dp: c.kd === 'ul' || ev.altKey ? typeDp(ev, c) : null}) : null; if (!c) E.clear(); showType(c, ev.ctrlKey || ev.metaKey); if (!cur || !cur.dp && !ev.shiftKey) showTip(ev, c ? `<b>${esc(SPS.T)}</b> · ${esc(c.kd === 'ul' ? c.tm + ' na pomúrnici' : c.kd === 'vv' ? c.tm + ' na ' + c.host : 'zavetrenie · ' + c.tm)}${c._lv ? ' · <b>' + (c._lv === 'h' ? 'horná časť (horný pás)' : 'spodná časť (spodný pás)') + '</b>' + (SPS.Thalf ? ' – 2. klik' : ' – 1. klik, potom druhá časť') : ''}${ev.ctrlKey || ev.metaKey ? ' · všetky rovnaké (' + C.filter(o => sameKey(o) === sameKey(c)).length + ')' : ''}` : ''); dom.style.cursor = c ? 'copy' : 'crosshair'; return; }
     showTip(ev, ''); }
@@ -537,7 +544,7 @@ export function spLayer3d(ctx) {
       E.clear(); spSave(); rebuild(); ctx.changed && ctx.changed(); return; }
     const list = all ? C.filter(o => sameKey(o) === sameKey(c)) : [c];
     const dp = cur && cur.dp; list.forEach(o => { if (!dp && (SPS.SP.list.some(s => s.key === o.key && s.t === SPS.T) || dupNear(SPS.T, o.key))) return; SPS.SP.list.push(Object.assign({id: uid(), t: SPS.T, key: o.key}, dp ? {dp} : {})); }); E.clear(); spSave(); rebuild(); ctx.changed && ctx.changed(); }
-  function click(ev, rc) { if (SPS.ro) return false;      /* prehliadač – bez úprav */ if (POMT && POMT.click(ev)) return true;
+  function click(ev, rc) { if (SPS.ro) return false;      /* prehliadač – bez úprav */ if (POMT && POMT.click(ev)) return true; if (ZAVT && ZAVT.click(ev)) return true;
     if (SPS.on && SPS.P) { const o = hoverPiece(ev); if (o && o.ec5 && o.ec5.bad && !ev.altKey) { spStatus(`Tu sa nedá: od ${o.ec5.endD < 3 * o.ec5.d ? 'konca ' + Math.round(o.ec5.endD) + ' mm (min. ' + o.ec5.a3 + ')' : 'okraja ' + Math.round(o.ec5.edgeD) + ' mm (min. ' + o.ec5.a4 + ')'} – Alt + klik = položiť aj tak`, true); return true; } if (o) { const h = E.hover(o, SPS.P, ev.altKey) || {pr: SPS.P}, pr = L().pr[h.pr] || {}, s = {id: uid(), pr: h.pr, el: o.el, f: o.f, c1: o.c1, c2: o.c2}; if (o.rr !== 1) s.rr = o.rr; if (o.rot) s.rot = o.rot; if (h.nd) s.nd = h.nd;
       if (pr.k === 'pas' && o.bend) { const Lt = pr.l || 300, L1 = Math.round(Math.max(40, Math.min(Lt - 40, Math.min(o.bend.lenOn || 150, 150)))); s.len = L1; s.nd = o.bend.el; const F2 = elFrame(R, o.bend.el);
         if (F2) { const nv = mul(o.bend.Dw, -1), ln = [dot(nv, F2.U), dot(nv, F2.V), dot(nv, F2.N)], ai = [0, 1, 2].reduce((b, i) => Math.abs(ln[i]) > Math.abs(ln[b]) ? i : b, 0), f2 = 'UVN'[ai] + (ln[ai] > 0 ? '+' : '-'), [h1, h2] = FACE_AX[f2[0]], c = F2.loc(o.bend.Pw), Rl = [dot(o.bend.nOut, F2.U), dot(o.bend.nOut, F2.V), dot(o.bend.nOut, F2.N)];
@@ -559,7 +566,7 @@ export function spLayer3d(ctx) {
         SPS.wsel = ev.shiftKey ? (i >= 0 ? W0.filter((e, j) => j !== i) : W0.concat([el])) : (i >= 0 && W0.length === 1 ? [] : [el]); SPS.sel = null; SPS.msel = []; rebuild(); ctx.changed && ctx.changed(); return true; } }
     // klik mimo = zrušiť každý výber (kus, viac kusov, drevo, prvok, uzol) – používateľ: „ak kliknem mimo, neodznačia sa“
     if (SPS.sel || SPS.msel.length || SPS.elSel || SPS.node || SPS.hlKeys || (SPS.wsel || []).length && !SPS.mod) { SPS.sel = null; SPS.msel = []; SPS.elSel = null; SPS.node = null; SPS.hlKeys = null; SPS.hlKey = null; previewType(null, ''); if (!SPS.mod) SPS.wsel = []; rebuild(); ctx.changed && ctx.changed(); return !!SPS.on; } return !!SPS.on; }
-  function key(ev) { if (POMT && POMT.key(ev)) return true;
+  function key(ev) { if (POMT && POMT.key(ev)) return true; if (ZAVT && ZAVT.key(ev)) return true;
     if (ev.key === 'Tab' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) { const V = ['plne', 'pri', 'kon'], i = V.indexOf(spView()), nx = V[(i + (ev.shiftKey ? 2 : 1)) % 3]; const b = document.querySelector(`.sp-bar [data-vw="${nx}"]`); if (b) { b.click(); return true; } }
     if (ev.key === 'Escape' && SPS.Thalf) { SPS.Thalf = null; spStatus('Ostala len jedna časť detailu (polovica sa počíta vo výpise ako ½).'); return true; }
     if (!SPS.ro && (ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'y')) { const ok = (ev.key === 'y' || ev.shiftKey) ? spRedo() : spUndo(); if (ok) { rebuild(); ctx.changed && ctx.changed(); } return true; }
@@ -1010,7 +1017,7 @@ export function spLayer3d(ctx) {
   // UPRATANIE: automatické spoje na miestach, ktorých druh už nemá ten typ v pravidle (napr. B03 na PN2 → N11 – „tento spoj sme ešte nerobili“, 1. 12.); ručné ostanú
   try { const R0 = getRules(), before = SPS.SP.list.length; SPS.SP.list = SPS.SP.list.filter(sp => { if (!sp.auto || !sp.t) return true; const c = byKey[sp.key]; if (!c || (c.kd !== 'vv' && c.kd !== 'kv')) return true; return ruleOf(R0, KIND(c)).t.includes(sp.t); });
     if (SPS.SP.list.length < before) SPS.dedup = (SPS.dedup || 0) + before - SPS.SP.list.length; } catch (e) { /* bez upratania */ }
-  return {pomt: POMT, grpVis: v => { grp.visible = v; need(); }, xrayRe: () => ctx.xray(spView() !== 'plne'), tyList, tyFam, tyView, tint: on => ctx.tint && ctx.tint(on), clip: (P, r) => ctx.clip && ctx.clip(P, r), uwide: () => [...UWIDE], ulBrute, vvOk, vvBrute, vvSegs: () => SEGS, vvReset: () => { PCC = null; VSIDE.clear(); VVC.clear(); VVS.clear(); SEGS.length = 0; GCACHE.clear(); UFA.clear(); VVP.clear(); SIGC.clear(); UPL.length = 0; UWIDE.clear(); }, plateRuns: () => plateRuns(platesOf(R)), lib: () => L(), focus: (P, d, dir) => ctx.focus && ctx.focus(P, d, dir), openMod: M => ctx.openMod && ctx.openMod(M), closeMod: () => ctx.closeMod && ctx.closeMod(), meetOf, elName, rebuild, move, leave, click, key, explode, asType, commitType, setTool: (k, v) => { SPS.P = k === 'P' ? v : null; SPS.T = k === 'T' ? v : null; SPS.Thalf = null; SPS.sel = null; SPS.msel = []; leave(); toolView(); dom.style.cursor = v ? 'crosshair' : ''; rebuild(); }, C, byKey, R, E, previewTypes, previewGen, cDesc, genA01, platesFitAll, nailsW, dbg: {pickEl, hoverPiece, plateSnap, elFrame, ghost, cur: () => cur, hoverType, typeDp, move}, openAt, mirror, elContacts, checkList, plateCheck, dupNear, kDraw, subOf, cDesc, nodeTypes, previewType, elGroups, previewKeys, nodeDraw: () => { nodeDraw(); need(); }, looseNear: () => SPS.mod ? SPS.SP.list.filter(x => { if (!x.pr) return false; const w = pieceWorld(R, x); return w && nearMod(w.P) && Math.hypot(...sub(w.P, SPS.mod.P)) < 700; }) : [], dispose: () => { tip.remove(); E.dispose(); dom.removeEventListener('dblclick', dbl); }};
+  return {pomt: POMT, zavt: ZAVT, grpVis: v => { grp.visible = v; need(); }, xrayRe: () => ctx.xray(spView() !== 'plne'), tyList, tyFam, tyView, tint: on => ctx.tint && ctx.tint(on), clip: (P, r) => ctx.clip && ctx.clip(P, r), uwide: () => [...UWIDE], ulBrute, vvOk, vvBrute, vvSegs: () => SEGS, vvReset: () => { PCC = null; VSIDE.clear(); VVC.clear(); VVS.clear(); SEGS.length = 0; GCACHE.clear(); UFA.clear(); VVP.clear(); SIGC.clear(); UPL.length = 0; UWIDE.clear(); }, plateRuns: () => plateRuns(platesOf(R)), lib: () => L(), focus: (P, d, dir) => ctx.focus && ctx.focus(P, d, dir), openMod: M => ctx.openMod && ctx.openMod(M), closeMod: () => ctx.closeMod && ctx.closeMod(), meetOf, elName, rebuild, move, leave, click, key, explode, asType, commitType, setTool: (k, v) => { SPS.P = k === 'P' ? v : null; SPS.T = k === 'T' ? v : null; SPS.Thalf = null; SPS.sel = null; SPS.msel = []; leave(); toolView(); dom.style.cursor = v ? 'crosshair' : ''; rebuild(); }, C, byKey, R, E, previewTypes, previewGen, cDesc, genA01, platesFitAll, nailsW, dbg: {pickEl, hoverPiece, plateSnap, elFrame, ghost, cur: () => cur, hoverType, typeDp, move}, openAt, mirror, elContacts, checkList, plateCheck, dupNear, kDraw, subOf, cDesc, nodeTypes, previewType, elGroups, previewKeys, nodeDraw: () => { nodeDraw(); need(); }, looseNear: () => SPS.mod ? SPS.SP.list.filter(x => { if (!x.pr) return false; const w = pieceWorld(R, x); return w && nearMod(w.P) && Math.hypot(...sub(w.P, SPS.mod.P)) < 700; }) : [], dispose: () => { tip.remove(); E.dispose(); dom.removeEventListener('dblclick', dbl); }};
 }
 
 // ------------------------------------------------------------------ PALETA (vpravo v 3D, len keď sú Spoje zapnuté)
