@@ -15,6 +15,15 @@ export const SPP = {
   kv: {
     noHost: /^W\d*/i,   // 2. 12. (25ZK050): W = zavetrovací vertikálny väzník – krokva sa s ním nespája (žiadna krokvová spojka)
   },
+  // ---- ZAVETROVACÍ VÄZNÍK W – štandardný detail (2. 12., návrh schválený „sprav a uvidíme potom“; firma doteraz „na oko“) – všetko OVERIŤ statikom ----
+  zw: {
+    step: 300, min: 2, max: 5,   // zvislý W: 1 THT Ø6×120 cez krajnú zvislicu do susedného V na každých 300 mm výšky zvislice, aspoň 2, najviac 5 – OVERIŤ
+    top: 1, topX: 70, topA: 30,  // + 1 THT do horného pásu na každom konci: hlava 70 mm od konca na hornej ploche, 30° dole k V – OVERIŤ
+    uhol: 'UHOL05-21', kl: 4,    // dole 1 KPL 4 na každej krajnej zvislici z vnútornej strany W, 2×4 klince (EN 14545 / ETA 22/0631 – OVERIŤ únosnosť)
+    span: 1000, endOff: 100,     // šikmý / vodorovný W: THT v mieste styku pásu s väzníkom, najviac každých 1000 mm, 100 mm od konca styku – OVERIŤ
+    gapMax: 30,                  // mm – pás W sa „dotýka“ väzníka, keď medzera do jeho líca ≤ 30
+    tht: 'THT6-120', thtGab: 'THT6-180',   // ležiaci W prvý od štítu (pod OSB) dlhšia skrutka (F08); zvislý W vždy 120 – 180 by prešla cez V o 65 mm – OVERIŤ
+  },
   // ---- zavetrenie kreslené v 3D (2. 12.) ----
   zav: {
     ext: 100,   // mm presah latky za väzník na každom konci (používateľ: „automatické predĺženie aspoň 100 mm“) – OVERIŤ s normou / výrobcom

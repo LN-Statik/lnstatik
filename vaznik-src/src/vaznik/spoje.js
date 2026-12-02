@@ -8,6 +8,7 @@ import {vSpan} from '../apps/vazniky/geom3d.js';
 import {braceKind} from './zavetrenie.js';
 import {chimneysOf} from '../apps/vazniky/layer3d.js';
 import {SPP} from './spravidla.js';
+import {setZwTy} from './spkat.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], (a[2] || 0) - (b[2] || 0)], dot2 = (a, b) => a[0] * b[0] + a[1] * b[1], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
@@ -60,6 +61,57 @@ export function trussOver(R, p) { let M = TOC.get(R); if (!M) { M = new Map(); T
     const x = t / c; if (x < F.box[0] - 40 || x > F.box[2] + 40) return; const v = vSpan(F.members, Math.min(F.box[2] - 1, Math.max(F.box[0] + 1, x))); if (!v || Math.abs(S.z + v[0] - p.top) > 120) return;
     out.push({s, h: (S.w2 || 30) / Math.abs(den), tm: S.tm}); });
   M.set(p.i, out.sort((a, b) => a.s - b.s)); return trussOver(R, p); }
+/* ZAVETROVACÍ VÄZNÍK W (2. 12., štandardný detail – SPP.zw, všetko OVERIŤ):
+   zw|v = zvislý W medzi dvoma väzníkmi: jedno miesto na celý W (symbol v strede hore); konce = krajné zvislice, hostiteľ = kolmý väzník pri konci;
+          nP = THT na zvislicu (každých SPP.zw.step výšky, min–max), nT = všetky THT na W (2·nP + horné), rank = poradie počtu THT (rovnaký počet = rovnaký typ F01/F02/F03)
+   zw|s = šikmý / vodorovný (ležiaci) W: jedno miesto na každú skrutku – pás W pri líci väzníka (každých ≤ SPP.zw.span) alebo pás W na hornom páse väzníka (kríženie)
+   gab = prvý W od štítu v rade (pod OSB) → dlhšia THT */
+function zwContacts(R, stand, fr) { const Z = SPP.zw, isW = S => SPP.kv.noHost.test(S.tm || ''), out = [];
+  const host = stand.filter(o => !o.F.brace && !isW(o.S) && o.F.members.length >= 2);
+  const cen = host.reduce((a, o) => { const xm = (o.F.box[0] + o.F.box[2]) / 2 * (o.S.c || 1); return [a[0] + o.S.P0[0] + o.S.u[0] * xm, a[1] + o.S.P0[1] + o.S.u[1] * xm]; }, [0, 0]).map(v => v / Math.max(1, host.length));
+  const ext = (P, f) => { const v = P.map(f); return [Math.min(...v), Math.max(...v)]; };
+  // zvislý W
+  stand.forEach(({S, k, F}) => { if (!isW(S) || !F.brace) return; const c = S.c || 1, u = [S.u[0], S.u[1]];
+    const posts = F.members.filter(m => /Koncov|Svisl|Zvisl|vertik/i.test(m.kind || '')).map(m => { const [x0, x1] = ext(m.poly, q => q[0]), [z0, z1] = ext(m.poly, q => q[1]); return {x0, x1, z0, z1}; });
+    const ends = [0, 1].map(j => { const x = j ? F.box[2] : F.box[0], E = [S.P0[0] + u[0] * x * c, S.P0[1] + u[1] * x * c]; let best = null;
+      host.forEach(o => { if (Math.abs(dot2(o.S.u, u)) > 0.3) return; const rel = sub(E, o.S.P0), lat = dot2(rel, o.S.n), al = dot2(rel, o.S.u) / (o.S.c || 1);
+        if (Math.abs(lat) > o.S.w2 + 40 || al < o.F.box[0] - 20 || al > o.F.box[2] + 20) return; if (!best || Math.abs(lat) < Math.abs(best.lat)) best = {o, lat}; });
+      const post = posts.filter(p => j ? F.box[2] - p.x1 < 30 : p.x0 - F.box[0] < 30).sort((a, b) => (b.z1 - b.z0) - (a.z1 - a.z0))[0];
+      if (!best || !post) return null; const nP = Math.max(Z.min, Math.min(Z.max, Math.round((post.z1 - post.z0) / Z.step)));
+      const H = F.members.filter(m => /Horn/.test(m.kind || '')), tv = H.length ? vSpan(H, j ? x - Z.topX : x + Z.topX) : null;
+      return {j, x, host: best.o.k, hostTm: best.o.S.tm, post, nP, top: tv ? [tv[0], tv[1]] : null}; }).filter(Boolean);
+    if (!ends.length) return; const xm = (F.box[0] + F.box[2]) / 2, at = [S.P0[0] + u[0] * xm * c, S.P0[1] + u[1] * xm * c, S.z + F.box[3]], f = fr([u[0], u[1], 0], at);
+    const sg = dot2(sub(cen, at), f.Y) >= 0 ? 1 : -1, nT = ends.reduce((a, e) => a + e.nP + (e.top ? Z.top : 0), 0);
+    out.push(Object.assign(f, {key: `zw:${k}`, kd: 'zw', sub: 'v', k, tm: S.tm, w2: S.w2, hB: 120, hw: 35, ends, nT, sg, ax: u, lc: dot2(at, [Math.abs(u[0]), Math.abs(u[1])]), ln: Math.round(dot2(at, [Math.abs(u[1]), Math.abs(u[0])]) / 1000)})); });
+  // ležiaci (šikmý / vodorovný) W
+  R.sol.forEach((S, k) => { if (!S.lie || !S.mx || !isW(S)) return; const {o, ex, ey, ez} = S.mx, W = v => [0, 1, 2].map(i => o[i] + v[0] * ex[i] + v[1] * ey[i] + v[2] * ez[i]);
+    const eh = norm([ex[0], ex[1], 0]), yh = norm([ey[0], ey[1], 0]); let n = 0;
+    const ctr = W([(R.byMark[S.tm].box[0] + R.byMark[S.tm].box[2]) / 2, (R.byMark[S.tm].box[1] + R.byMark[S.tm].box[3]) / 2, 0]), lcW = dot2(ctr, [Math.abs(yh[0]), Math.abs(yh[1])]);
+    /* pás z viacerých kusov (styk) = jeden pás: kusy s rovnakým druhom a polohou naprieč sa spoja */
+    const CH = {}; S.members.forEach(m => { if (!/pás/i.test(m.kind || '') || !m.V || !m.V.length) return; const yy = m.V.map(v => v[1]), kk = m.kind + ':' + Math.round(Math.min(...yy) / 20) + ':' + Math.round(Math.max(...yy) / 20); (CH[kk] = CH[kk] || {kind: m.kind, V: []}).V.push(...m.V); });
+    Object.values(CH).forEach((m, mi) => { const P = m.V.map(W), [s0, s1] = ext(P, p => dot2(p, eh)), [zl0, zl1] = ext(m.V, v => v[2]), [yl0, yl1] = ext(m.V, v => v[1]);
+      const xl = ext(m.V, v => v[0]), mid = W([(xl[0] + xl[1]) / 2, (yl0 + yl1) / 2, (zl0 + zl1) / 2]), zAt = s => mid[2] + (s - dot2(mid, eh)) * (ex[2] / (Math.hypot(ex[0], ex[1]) || 1));
+      host.forEach(h => { const H = h.S, hc = H.c || 1, par = Math.abs(dot2(H.u, eh));
+        if (par > 0.97) {      /* pás pri líci väzníka: skrutka z vonkajšieho líca väzníka cez jeho pás do pásu W (vodorovne), každých ≤ span */
+          const lats = [yl0, yl1].map(y => dot2(sub(W([(xl[0] + xl[1]) / 2, y, (zl0 + zl1) / 2]), H.P0), H.n)), li = Math.abs(lats[0]) < Math.abs(lats[1]) ? 0 : 1, lat = lats[li];
+          if (Math.abs(lat) - H.w2 > Z.gapMax || Math.abs(lat) < H.w2 - 5) return; const Xh = lat > 0 ? [-H.n[0], -H.n[1], 0] : [H.n[0], H.n[1], 0];      /* smer od pásu W do väzníka */
+          const al = s => { const p = [mid[0] + eh[0] * (s - dot2(mid, eh)), mid[1] + eh[1] * (s - dot2(mid, eh))]; return dot2(sub(p, H.P0), H.u) / hc; };
+          const ins = s => { const a = al(s); return a >= h.F.box[0] && a <= h.F.box[2]; };
+          let a = null, b = null; for (let s = s0; s <= s1; s += 50) if (ins(s)) { if (a == null) a = s; b = s; } if (a == null || b - a < 2 * Z.endOff) return;
+          const L0 = b - a - 2 * Z.endOff, cnt = Math.max(2, Math.ceil(L0 / Z.span) + 1);
+          for (let i = 0; i < cnt; i++) { const s = a + Z.endOff + L0 * i / (cnt - 1), xs = al(s), v = vSpan(h.F.members, Math.max(h.F.box[0] + 1, Math.min(h.F.box[2] - 1, xs))); if (!v) continue;
+            const zc = zAt(s), z0 = Math.max(H.z + v[0], zc - (zl1 - zl0) / 2), z1 = Math.min(H.z + v[1], zc + (zl1 - zl0) / 2); if (z1 - z0 < 20) continue;
+            const pl = [mid[0] + eh[0] * (s - dot2(mid, eh)), mid[1] + eh[1] * (s - dot2(mid, eh))], ll = dot2(sub(pl, H.P0), H.n), Pe = [pl[0] - H.n[0] * ll + Xh[0] * H.w2, pl[1] - H.n[1] * ll + Xh[1] * H.w2, (z0 + z1) / 2];      /* hlava na vonkajšom líci väzníka */
+            out.push(Object.assign(fr(Xh, Pe), {key: `zw:${k}:${mi}:${h.k}:${i}`, kd: 'zw', sub: 's', k, tm: S.tm, host: H.tm, hostK: h.k, w2: H.w2, hB: 45, hw: 30, hd: 2 * H.w2, D: [-Xh[0], -Xh[1], 0], ax: yh, lc: lcW, wk: k})); n++; } }
+        else if (par < 0.3) {      /* pás na hornom páse väzníka (kríženie): 1 THT zhora do horného pásu */
+          const den = eh[0] * H.n[0] + eh[1] * H.n[1]; if (Math.abs(den) < 1e-6) return; const t = dot2(sub(H.P0, mid), H.n) / den, p = [mid[0] + eh[0] * t, mid[1] + eh[1] * t], s = dot2(p, eh); if (s < s0 + 30 || s > s1 - 30) return;
+          const xs = dot2(sub(p, H.P0), H.u) / hc; if (xs < h.F.box[0] || xs > h.F.box[2]) return; const v = vSpan(h.F.members, xs); if (!v) return; const zb = zAt(s) - (zl1 - zl0) / 2; if (Math.abs(zb - (H.z + v[1])) > 60) return;
+          out.push(Object.assign(fr([H.u[0], H.u[1], 0], [p[0], p[1], zb + (zl1 - zl0)]), {key: `zw:${k}:${mi}:${h.k}:x`, kd: 'zw', sub: 's', k, tm: S.tm, host: H.tm, hostK: h.k, w2: H.w2, hB: 45, hw: 30, hd: zl1 - zl0, D: [0, 0, -1], ax: yh, lc: lcW, wk: k})); n++; } }); }); });
+  // prvý W od štítu v rade (pod OSB): krajný W v skupine (rovnaký druh, rovnaká os, zvislé aj rovnaký rad)
+  const G = {}; out.forEach(c => { if (c.sub === 'v') return; const g = c.sub + ':' + (Math.abs(c.ax[0]) > Math.abs(c.ax[1]) ? 'x' : 'y') + ':' + (c.sub === 'v' ? c.ln : ''); (G[g] = G[g] || []).push(c); });
+  Object.values(G).forEach(L => { const lo = Math.min(...L.map(c => c.lc)), hi = Math.max(...L.map(c => c.lc)); L.forEach(c => { c.gab = Math.abs(c.lc - lo) < 300 || Math.abs(c.lc - hi) < 300 ? 1 : 0; }); });
+  const NS = [...new Set(out.filter(c => c.sub === 'v').map(c => c.nT))].sort((a, b) => a - b); out.forEach(c => { if (c.sub === 'v') c.rank = Math.min(2, NS.indexOf(c.nT)); });
+  return out; }
 export function contacts(R) {
   if (CC.has(R)) return CC.get(R);
   const out = [], PL = platesOf(R), stand = R.sol.map((S, k) => ({S, k, F: R.byMark[S.tm] && geoOf(S, R.byMark[S.tm])})).filter(o => o.F && !o.S.lie && Math.abs(o.S.s || 0) < 1e-6 && Math.hypot(o.S.u[0], o.S.u[1]) > 0.5);
@@ -120,6 +172,8 @@ export function contacts(R) {
         const c = Object.assign(f, {key: `kv:${K.k}:${T.k}`, kd: 'kv', k: K.k, tm: K.S.tm, host: T.S.tm, hostK: T.k, w2: K.S.w2, w2T: T.S.w2, nT: [T.S.n[0], T.S.n[1], 0], uT: [T.S.u[0], T.S.u[1], 0], xk, hB: 120});
         out.push(c); (byK[K.k] = byK[K.k] || []).push(c); }); });
     Object.values(byK).forEach(L => L.sort((a, b) => a.xk - b.xk).forEach((c, i) => { c.idx = i; c.lr = i % 2 ? 'P' : 'L'; })); }
+  { const ZW = zwContacts(R, stand, fr), Z = SPP.zw, m = {}; ZW.forEach(c => { out.push(c); if (c.sub !== 'v') return; const id = 'F0' + (1 + (c.rank || 0)), nU = c.ends.length;      /* zvislý W nie je pod OSB – vždy Ø6×120 (Ø6×180 by prešla cez V o 65 mm) */
+      m[id] = {it: [{pr: Z.tht, n: c.nT}, {pr: Z.uhol, n: nU}, {pr: 'KONVEX4-40', n: 2 * Z.kl * nU}], sk: `zvislý zavetrovací väzník – ${c.nT}× THT + ${nU}× KPL 4`}; }); setZwTy(m); }
   CC.set(R, out); return out;
 }
 // „rovnaké miesto“ (Shift+klik): rovnaký druh, rovnaký typ väzníka, rovnaký vzťah

@@ -195,6 +195,8 @@ const own = () => { LREV++; const O = office(); if (!O.spj) O.spj = {pr: {}, ty:
 // VERZIE DETAILOV: zákazka si pamätá verziu detailu, s ktorou bola navrhnutá (SP.tys) – keď sa detail v databáze prepíše, stará zákazka ostáva na svojej verzii, kým ju niekto neaktualizuje
 let JOBTY = null; export function setJobTy(m) { JOBTY = m && Object.keys(m).length ? m : null; LREV++; }
 export const jobTy = () => JOBTY || {};
+/* ZAVETROVACÍ VÄZNÍK W (2. 12.): F01–F06 majú na zákazke skutočný počet THT podľa W (rovnaký počet = rovnaký detail) + 2 KPL 4 s 2×4 klincami – výpisy aj listy detailov */
+let ZWTY = null, ZWK = 'null'; export function setZwTy(m) { const k = JSON.stringify(m || null); if (k === ZWK) return; ZWK = k; ZWTY = m && Object.keys(m).length ? m : null; LREV++; }
 export function lib(base) { const O = office(); if (LIBC && LIBC.O === O && LIBC.j === JOBTY && LIBC.b === !!base && LIBC.r === LREV) return LIBC.v; const v = lib0(base); LIBC = {O, j: JOBTY, b: !!base, r: LREV, v}; return v; }
 function lib0(base) {
   const o = (office() || {}).spj || {}, pr = {}, ty = {};
@@ -202,6 +204,7 @@ function lib0(base) {
   Object.entries(o.pr || {}).forEach(([id, v]) => { if (v === null) delete pr[id]; else pr[id] = Object.assign(pr[id] || {id}, v, {own: true}); });
   Object.entries(o.ty || {}).forEach(([id, v]) => { if (v === null) delete ty[id]; else ty[id] = Object.assign(ty[id] || {id, g: id[0] || 'I', kd: '*', it: [], sk: ''}, v, {own: true}); });
   if (JOBTY && !base) Object.entries(JOBTY).forEach(([id, v]) => { ty[id] = Object.assign({}, v, {job: true, newer: ty[id] ? ty[id].ver || 1 : 0}); });
+  if (ZWTY && !base) Object.entries(ZWTY).forEach(([id, v]) => { if (ty[id] && !(o.ty || {})[id]) ty[id] = Object.assign({}, ty[id], v); });      /* len nezmenený základný detail (vlastný detail kancelárie sa neprepisuje) */
   // A01: štandardná podložka rozpernej kotvy sa mení za veľkoplošnú drevársku DIN 440 – von ide 1 kotva + 1 podložka DIN 440 (používateľ 30. 11., tak aj v SP_Gen)
   if (ty.A01 && pr['POD440-12']) { const it = (ty.A01.it || []).map(q => q.pr === 'PODV12' ? Object.assign({}, q, {pr: 'POD440-12'}) : q); if (it.some((q, i) => q !== ty.A01.it[i])) ty.A01 = Object.assign({}, ty.A01, {it, pc: (ty.A01.pc || []).map(q => Object.assign({}, q, {acc: (q.acc || []).map(a => a.pr === 'PODV12' ? Object.assign({}, a, {pr: 'POD440-12'}) : a)}))}); }
   return {pr, ty};
