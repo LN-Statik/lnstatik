@@ -1,4 +1,4 @@
-/* LNS Väzník – pracovné prostredie v štýle Tectumu (Geist, teplé neutrálne tóny, medený akcent; tmavý režim hlavný) */
+/* LNholz – pracovné prostredie (vlastný vzhľad od 3. 12.: hlboká čierna, tlmená vínová, vrstevnice; tmavý režim hlavný) */
 :root{--paper:#F6F5F2;--surface:#FFFFFF;--raise:#FFFFFF;--ink:#17171A;--ink2:#55555E;--muted:#8B8B94;--line:#E6E4DF;--line2:#EFEEEA;--hover:#F3F2EE;--seg:#ECEAE5;
   --acc:#3F7F1A;--acc2:#E6F0DD;--accl:rgba(63,127,26,.12);--ok:#1F7A4D;--warn:#A86A00;--bad:#C0392B;--glass:rgba(255,255,255,.94);
   --sh:0 1px 2px rgba(20,20,24,.05),0 0 0 1px rgba(20,20,24,.04);--sh2:0 12px 32px -12px rgba(20,20,24,.28),0 0 0 1px rgba(20,20,24,.06);--pri:#17171A;--prink:#fff}
@@ -1040,3 +1040,35 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .vz-pick{max-height:calc(100vh - 9vh);max-height:calc(100dvh - 9vh)}
 .vz-pick .vz-pl{flex:1 1 auto;min-height:140px;max-height:none;overflow-y:auto}
 .vz-pick>.vz-pkh,.vz-pick>.vz-pqw,.vz-pick>.vz-dk,.vz-pick>.vz-dkn,.vz-pick>.vz-px{flex:0 0 auto}
+
+/* ================= LNholz – vlastný vzhľad (používateľ 3. 12.: „nechcem tectumácky vzhľad, je to môj program“) =================
+   rovnaký jazyk ako prihlásenie a výber zákazky: hlboká neutrálna čierna, jemné biele linky, tlmená vínová ako jediný akcent */
+:root{--acc:#8E2A40;--acc2:#F4E6E9;--accl:rgba(142,42,64,.10);--ok:#2F7D57;--pri:#17171A}
+html.dk{--paper:#0B0B0D;--surface:#121214;--raise:#19191C;--ink:#EEEFF1;--ink2:#A9ADB4;--muted:#7C8189;--line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.05);--hover:rgba(255,255,255,.045);--seg:#070708;
+  --acc:#D47A88;--acc2:rgba(142,42,64,.22);--accl:rgba(212,122,136,.12);--ok:#6FBF93;--warn:#E3B062;--bad:#EE6B5E;--glass:rgba(16,16,18,.86);
+  --sh:0 1px 2px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.05);--sh2:0 22px 50px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07);--pri:#8E2A40;--prink:#fff}
+html.dk ::selection{background:rgba(142,42,64,.45)}
+html.dk :where(#pg) button.pri:hover{background:#9A2F47;opacity:1}
+html.dk :where(#pg) input:focus,html.dk :where(#pg) select:focus,html.dk :where(#pg) textarea:focus{border-color:#8E2A40;box-shadow:0 0 0 3px rgba(142,42,64,.18)}
+/* hlavička: sklo nad čiernou, tenká vínová hrana hore */
+html.dk .ws-hd{background:rgba(14,14,16,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom-color:rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(212,122,136,.22)}
+html.dk .ws-logo{background:linear-gradient(160deg,rgba(142,42,64,.35),rgba(142,42,64,.12));color:#E8A3AE;box-shadow:inset 0 0 0 1px rgba(212,122,136,.25)}
+html.dk .ws-wk,html.dk .ws-modes{background:#070708;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+html.dk #pg .ws-wk button.on{background:#1B1B1E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+html.dk #pg .ws-wk button[data-wk="1"].on{color:#E8A3AE;background:rgba(142,42,64,.28);box-shadow:inset 0 0 0 1px rgba(212,122,136,.30)}
+/* prázdne okno a načítanie: rovnaké pozadie s vrstevnicami ako výber zákazky */
+html.dk .vzk.ws,html.dk body{background:#0B0B0D}
+.ws-empty.ws-ld{position:relative;overflow:hidden;background:radial-gradient(ellipse 1100px 800px at 50% 45%,#131315,#08080A 72%)}
+.ws-ld .vzk-prog{position:relative;z-index:1}
+/* načítanie: číslo zákazky, tenká vínová čiara, krok pod ňou – zelené bodky preč */
+.vp2 .vpz{font-size:17px!important;font-weight:650!important;letter-spacing:.08em!important;color:#F1F2F4!important}
+.vp2 .vpb{width:min(280px,60vw)!important;height:2px!important;background:rgba(255,255,255,.07)!important;overflow:hidden!important;margin:4px 0!important}
+.vp2 .vpb .vpf,.vp2 .vpb i.vpf{background:linear-gradient(90deg,#6E1F31,#B04A5E 60%,#E3909C)!important;box-shadow:0 0 12px rgba(212,122,136,.45)}
+.vp2 .vpb .vpd{display:none!important}
+.vp2 .vpt{font-size:12.5px;color:#8A9098;letter-spacing:.01em;min-height:18px;transition:opacity .2s}
+/* prihlásenie bez oranžovej */
+#vzgate{background:#0B0B0D}.vzg{background:rgba(16,16,18,.9);border-color:rgba(255,255,255,.07);border-top-color:rgba(212,122,136,.44);border-radius:18px}
+.vzg input{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.10)}.vzg input:focus{outline:none;border-color:#8E2A40;box-shadow:0 0 0 4px rgba(142,42,64,.16)}
+.vzg button{background:#8E2A40}.vzg button:hover{background:#9A2F47}
+/* bočné panely a plávajúce lišty v 3D: tmavé sklo */
+html.dk .ws-side,html.dk .ws-pop,html.dk .ws-popf{background:rgba(16,16,18,.92)}
