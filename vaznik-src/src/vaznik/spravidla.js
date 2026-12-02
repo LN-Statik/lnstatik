@@ -6,6 +6,7 @@ export const SPP = {
   // ---- zavetrenie kreslené v 3D (2. 12.) ----
   zav: {
     ext: 100,   // mm presah latky za väzník na každom konci (používateľ: „automatické predĺženie aspoň 100 mm“) – OVERIŤ s normou / výrobcom
+    prof: {sp: [30, 80], dg: [40, 100], pd: [40, 100], hp: [30, 80]},   // predvolený profil podľa typu (2. 12., návrh schválený „daj to takto“) – OVERIŤ
   },
   // ---- THT skrutky námetok → väzník / nárožák (vv) ----
   vv: {

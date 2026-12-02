@@ -30,4 +30,5 @@
   - Pomúrnica: krok 5 mm od najbližšieho líca (Shift 1 mm), prichytenie k lícam iných pomúrnic (L, T; Alt = voľne), šírka 120/145/170/195 a dvojmo vedľa seba, bez rozdielu oproti Pamiru (1. 12.).
   - Zavetrenie (2. 12.): režim ako pri pomúrnici – klik na väzník = začiatok latky, druhý klik = koniec (prichytenie do roviny väzníka a ku koncom latiek, Shift voľne), výber latky, ťahanie konca, profil 30×80/40×100, Delete, ↻ opakovať na ďalšie väzníky. Úpravy = vrstva nad Pamirom (SP.zav).
   - Zavetrenie: latka sa musí dať pribiť na každý väzník (fotka zo stavby) – pri vybranej latke stav v každom väzníku (✓ / medzera / zasahuje), „⇕ dosadnúť“ a automatické dosadnutie po nakreslení.
+  - Zavetrenie: 4 typy (modrá spodný pás, červená diagonály, žltá pozdĺžne diagonál, zelená horný pás) – typ sa vyberie pred kreslením (prichytenie len na tie prúty, vodorovné typy držia výšku), dá sa zmeniť pri latke; profil podľa typu v SPP.zav.prof.
 - Stuženie (zavetrenie): Pamir ho kreslí zle a v 3D je tam, kde nemá byť – chce ho vedieť opraviť, nakresliť, vymazať, pridať.

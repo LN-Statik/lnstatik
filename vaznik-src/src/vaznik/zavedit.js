@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import {ZAVE, zavApply} from './spoje.js';
 import {SPP} from './spravidla.js';
-import {braceAxes, braceKind} from './zavetrenie.js';
+import {braceAxes, braceKind, BR_KINDS} from './zavetrenie.js';
 
 const fm = v => Math.round(v).toLocaleString('sk-SK');
 const PROF = [[30, 80], [40, 100]];
@@ -17,6 +17,12 @@ export function zavTool(A) {
   const host = A.dom.parentNode, ov = document.createElement('div'); ov.className = 'vzk-3dov'; host.appendChild(ov);
   const grp = new THREE.Group(); grp.renderOrder = 30; A.G.add(grp);
   let items = [], on = false, hov = null, sel = null, drag = null, draw = null, rep = null; const UNDO = [];
+  /* TYP ZAVETRENIA (2. 12., schválené): vyberie sa pred kreslením; určuje, na aké prúty sa prichytí, ako latka leží a či je vodorovná */
+  const KR = {sp: {role: 'sp', flat: true, nm: 'spodný pás'}, dg: {role: 'dg', flat: false, nm: 'diagonály'}, pd: {role: 'dg', flat: true, nm: 'pozdĺžne diagonál'}, hp: {role: 'hp', flat: false, nm: 'horný pás'}};
+  let kind = 'dg'; const kcss = k => (BR_KINDS.find(K => K.k === k) || {}).css || '#7FD1FF', kcol = k => (BR_KINDS.find(K => K.k === k) || {}).col || 0x7FD1FF;
+  const pick = document.createElement('div'); pick.className = 'zav-ty'; pick.style.display = 'none'; host.appendChild(pick);
+  const pickDraw = () => { pick.innerHTML = Object.entries(KR).map(([k, o]) => `<button data-k="${k}" class="${k === kind ? 'on' : ''}"><i style="background:${kcss(k)}"></i>${o.nm}</button>`).join(''); };
+  pick.onpointerdown = ev => ev.stopPropagation(); pick.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation(); kind = b.dataset.k; draw = null; pickDraw(); show(); };
   const LM = (c, op = 0.95) => new THREE.LineBasicMaterial({color: c, depthTest: false, transparent: true, opacity: op});
   const clear = () => { items.forEach(o => o.el.remove()); items = []; grp.children.slice().forEach(o => { grp.remove(o); o.geometry.dispose(); o.material.dispose(); }); };
   const V = p => new THREE.Vector3(p[0] / 1000, p[1] / 1000, p[2] / 1000);
@@ -42,7 +48,8 @@ export function zavTool(A) {
   function hit(ev, skip) { const rc = A.ray(ev), M = []; A.G.traverse(o => { if (o.isMesh && o.visible !== false && (o.userData.mk || o.userData.br)) M.push(o); }); const H = rc.intersectObjects(M, false);
     const out = {}; const hb = H.find(h => h.object.userData.br && h.object.userData.bi !== skip); if (hb && (!H[0] || H[0] === hb || H[0].distance > hb.distance - 0.02)) out.bi = hb.object.userData.bi;
     if (!ev.shiftKey) { let bd = 12; BR().forEach((q, i) => { if (q.del || i === skip) return; [q.a, q.b].forEach(P => { const s = scr(P), d = Math.hypot(s[0] - ev.clientX, s[1] - ev.clientY); if (d < bd) { bd = d; out.P = P.slice(); out.nm = 'koniec latky'; out.snap = 1; } }); }); if (out.P) return out; }
-    const hw = H.find(h => h.object.userData.mk); if (!hw) return out; const P = hw.point.clone().multiplyScalar(1000), p = [P.x, P.y, P.z], t = trussOf(p, hw.object.userData.mk); if (hw.face) out.N = [hw.face.normal.x, hw.face.normal.y, hw.face.normal.z];      /* plocha prútu, na ktorú latka ľahne */
+    const kk = (draw && draw.k) || (drag && drag.k) || kind, role = KR[kk].role, roleOf = h => { const a = h.object.geometry.attributes.aMid; return a && h.face && A.memRole ? A.memRole(Math.round(a.getX(h.face.a))) : null; };
+    const hw = H.find(h => h.object.userData.mk && (!A.memRole || roleOf(h) === role)); if (!hw) { if (H.find(h => h.object.userData.mk)) out.nm = 'ukáž na ' + KR[kk].nm; return out; }      /* len prúty pre zvolený typ (prechádza cez priesvitné ostatné) */ const P = hw.point.clone().multiplyScalar(1000), p = [P.x, P.y, P.z], t = trussOf(p, hw.object.userData.mk); if (hw.face) out.N = [hw.face.normal.x, hw.face.normal.y, hw.face.normal.z];      /* plocha prútu, na ktorú latka ľahne */
     if (t && !ev.shiftKey) { out.P = r1([p[0] - t.S.n[0] * t.d, p[1] - t.S.n[1] * t.d, p[2]]); out.nm = 'väzník ' + t.S.tm; out.snap = 1; } else { out.P = r1(p); out.nm = t ? 'väzník ' + t.S.tm : ''; } out.tr = t; return out; }
 
   /* PRIBITIE (2. 12.: fotka zo stavby – latka leží na prútoch a musí sa dať pribiť na každý väzník): v každom väzníku, cez ktorý latka prechádza,
@@ -82,7 +89,7 @@ export function zavTool(A) {
     if (rep) { const q = B[rep.bi]; if (!q) { rep = null; return show(); } seg([q.a, q.b]); const offs = repOffsets(q, hov && hov.P); rep.offs = offs;
       offs.forEach(o => { const a = [q.a[0] + o[0], q.a[1] + o[1], q.a[2]], b = [q.b[0] + o[0], q.b[1] + o[1], q.b[2]]; ghost(a, b, q.w || 30, q.h || 80, 0x7FD1FF, 0.3, q.r || 0); seg([a, b], '#5A8FB0'); });
       label(up(q.b, 2), offs.length ? `↻ ${offs.length}× ďalej · klik / Enter = vložiť · Esc = zrušiť` : 'ukáž, kam opakovať (na ďalšie väzníky) · Esc = zrušiť', 'hint'); A.dom.style.cursor = 'crosshair'; post(); A.need(); return; }
-    if (draw) { const a0 = draw.a; cross(a0, '#9BE89B'); if (hov && hov.P) { const [a, b] = extend(a0, hov.P, draw.ext, hov.nm !== 'koniec latky'); ghost(a, b, 30, 80, 0x7FD1FF, 0.4, rotOf(a, b, draw.N, hov.N)); seg([a, b], '#FFFFFF'); cross(b, hov.snap ? '#9BE89B' : '#E8EEF2');
+    if (draw) { const a0 = draw.a; cross(a0, '#9BE89B'); if (hov && hov.P) { const [a, b] = extend(a0, hov.P, draw.ext, hov.nm !== 'koniec latky'); const [w0, h0] = SPP.zav.prof[draw.k] || [30, 80]; ghost(a, b, w0, h0, kcol(draw.k), 0.5, draw.k === 'sp' ? 90 : rotOf(a, b, draw.N, hov.N)); seg([a, b], '#FFFFFF'); cross(b, hov.snap ? '#9BE89B' : '#E8EEF2');
         label(mid(a, b), `<b>${fm(Math.round(len(a, b) / 5) * 5)}</b> · ${ang(a, b)}°`, 'ovl'); label(up(b), (hov.nm ? hov.nm + ' · ' : '') + 'klik = koniec latky', 'hint'); }
       label(up(a0, -1.2), `presah ${SPP.zav.ext} mm za väzník · Esc = zrušiť · Shift = voľne`, 'ovs'); A.dom.style.cursor = 'crosshair'; post(); A.need(); return; }
     if (sel != null && B[sel] && !B[sel].del) { const q = B[sel]; ghost(q.a, q.b, (q.w || 30) + 8, (q.h || 80) + 8, 0x7FD1FF, 0.25, q.r || 0); seg([q.a, q.b]);
@@ -90,12 +97,13 @@ export function zavTool(A) {
       label(mid(q.a, q.b), `<b>${fm(len(q.a, q.b))}</b> · ${ang(q.a, q.b)}°`, 'ovl'); nailMarks(q);
       if (drag) { const P = q[drag.end]; label(up(P), (drag.nm ? drag.nm + ' · ' : '') + 'klik = položiť', 'hint'); A.dom.style.cursor = 'grabbing'; post(); A.need(); return; }
       if (pa) label(up(q[pa]), 'koniec – klik = ťahať · Delete = zmazať latku', 'hint');
-      const c = [(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, Math.min(q.a[2], q.b[2]) - 120], el = label(c, PROF.map(([w, h]) => `<span data-p="${w}x${h}" class="${(q.w || 30) === w && (q.h || 80) === h ? 'on' : ''}">${w}×${h}</span>`).join('') + '<span data-seat>⇕ dosadnúť</span><span data-rep>↻ opakovať</span><span data-del>zmazať</span>', 'wch');
-      el.onpointerdown = ev => ev.stopPropagation(); el.onclick = ev => { ev.stopPropagation(); const t = ev.target.closest('span'); if (!t) return; if (t.dataset.del != null) return delSel(); if (t.dataset.rep != null) { rep = {bi: sel}; return show(); } if (t.dataset.seat != null) { push(); if (seat(sel)) commit(); else UNDO.pop(); return show(); }
+      const c = [(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, Math.min(q.a[2], q.b[2]) - 120], el = label(c, PROF.map(([w, h]) => `<span data-p="${w}x${h}" class="${(q.w || 30) === w && (q.h || 80) === h ? 'on' : ''}">${w}×${h}</span>`).join('') + '<b class="sep"></b>' + Object.keys(KR).map(k => `<span data-k="${k}" class="${braceKind(A.R, q) === k ? 'on' : ''}" title="${KR[k].nm}"><i style="background:${kcss(k)}"></i></span>`).join('') + '<b class="sep"></b><span data-seat>⇕ dosadnúť</span><span data-rep>↻ opakovať</span><span data-del>zmazať</span>', 'wch');
+      el.onpointerdown = ev => ev.stopPropagation(); el.onclick = ev => { ev.stopPropagation(); const t = ev.target.closest('span'); if (!t) return; if (t.dataset.del != null) return delSel(); if (t.dataset.rep != null) { rep = {bi: sel}; return show(); } if (t.dataset.k) { push(); const k = t.dataset.k, o = {k}; if (KR[k].flat) { const z = (q.a[2] + q.b[2]) / 2; o.a = [q.a[0], q.a[1], z]; o.b = [q.b[0], q.b[1], z]; } o.r = k === 'sp' ? 90 : rotOf(o.a || q.a, o.b || q.b); setBr(sel, o); zavApply(A.R); seat(sel); commit(); return show(); }      /* zmena typu: prestaví výšku a natočenie */ if (t.dataset.seat != null) { push(); if (seat(sel)) commit(); else UNDO.pop(); return show(); }
         const [w, h] = t.dataset.p.split('x').map(Number); push(); setBr(sel, {w, h}); commit(); show(); };
       A.dom.style.cursor = pa ? 'grab' : 'default'; }
     if (hov && hov.bi != null && hov.bi !== sel && !drag) { const q = B[hov.bi]; if (q && !q.del) { seg([q.a, q.b], '#4A7A99'); label(mid(q.a, q.b), `${fm(len(q.a, q.b))} · klik = vybrať`, 'hint'); } A.dom.style.cursor = 'pointer'; }
-    else if (hov && hov.P && sel == null) { cross(hov.P, hov.snap ? '#9BE89B' : '#E8EEF2'); label(up(hov.P), (hov.nm ? hov.nm + ' · ' : '') + 'klik = začať latku', 'hint'); A.dom.style.cursor = 'crosshair'; }
+    else if (hov && !hov.P && hov.nm && sel == null && !draw) { /* nič */ }
+    else if (hov && hov.P && sel == null) { cross(hov.P, hov.snap ? '#9BE89B' : '#E8EEF2'); label(up(hov.P), (hov.nm ? hov.nm + ' · ' : '') + `klik = začať latku (${KR[kind].nm})`, 'hint'); A.dom.style.cursor = 'crosshair'; }
     post(); A.need(); }
 
   // ---------------------------------------------------------------- úpravy
@@ -118,19 +126,22 @@ export function zavTool(A) {
   function delSel() { if (sel == null) return true; push(); const n0 = O().length; if (sel >= n0 && sel === n0 + ZAVE.add.length - 1) ZAVE.add.pop(); else { ZAVE.del[sel] = 1; delete ZAVE.mv[sel]; } sel = null; drag = null; commit(); show(); return true; }
 
   const onPlane = (ev, z) => { const rc = A.ray(ev), o = rc.ray.origin, d = rc.ray.direction; if (Math.abs(d.z) < 1e-6) return null; const t = (z / 1000 - o.z) / d.z; return t > 0 ? [(o.x + d.x * t) * 1000, (o.y + d.y * t) * 1000, z] : null; };
-  function move(ev) { if (!on) return false; const H = hit(ev, drag ? sel : null); hov = Object.assign(H, {ev});
+  /* vodorovné typy: druhý koniec v rovnakej výške ako prvý – priesečník lúča s vodorovnou rovinou, posunutý do roviny väzníka */
+  const level = (H, ev, z) => { if (!H.P) return H; const p = onPlane(ev, z); if (!p) return H; const t = trussOf(p) || H.tr; if (t) { const d = (p[0] - t.S.P0[0]) * t.S.n[0] + (p[1] - t.S.P0[1]) * t.S.n[1]; p[0] -= t.S.n[0] * d; p[1] -= t.S.n[1] * d; } H.P = r1(p); return H; };
+  const hitK = (ev, skip) => { const H = hit(ev, skip); if (draw && KR[draw.k].flat && H.P && H.nm !== 'koniec latky') level(H, ev, draw.a[2]); return H; };
+  function move(ev) { if (!on) return false; const H = hitK(ev, drag ? sel : null); hov = Object.assign(H, {ev});
     if (rep) { const q = BR()[rep.bi]; if (q) hov.P = onPlane(ev, q.a[2]) || hov.P; }      /* opakovanie: kurzor kdekoľvek – vodorovná rovina začiatku latky */
     if (drag && H.P) { const q = BR()[sel], o = {[drag.end]: H.P}, a2 = drag.end === 'a' ? H.P : q.a, b2 = drag.end === 'b' ? H.P : q.b; o.r = rotOf(a2, b2, H.N); setBr(sel, o); drag.nm = H.nm; zavApply(A.R); A.rebuild(); }
     show(); return true; }
   function click(ev) { if (!on) return false;
     if (rep) { const q = BR()[rep.bi]; if (q && rep.offs && rep.offs.length) { push(); rep.offs.forEach(o => ZAVE.add.push({a: r1([q.a[0] + o[0], q.a[1] + o[1], q.a[2]]), b: r1([q.b[0] + o[0], q.b[1] + o[1], q.b[2]]), w: q.w || 30, h: q.h || 80, r: q.r || 0})); commit(); } rep = null; show(); return true; }
     if (drag) { const q = BR()[sel]; if (q && drag.nm && drag.nm !== 'koniec latky') { const [a, b] = extend(q.a, q.b, drag.end === 'a', drag.end === 'b'); setBr(sel, {a, b}); commit(); } else A.save(); drag = null; show(); return true; }
-    const H = hit(ev, null);
-    if (draw) { if (!H.P || len(draw.a, H.P) < 150) return true; push(); const [a, b] = extend(draw.a, H.P, draw.ext, H.nm !== 'koniec latky'); ZAVE.add.push({a, b, w: 30, h: 80, r: rotOf(a, b, draw.N, H.N)}); draw = null; zavApply(A.R); sel = BR().length - 1; seat(sel); commit(); show(); return true; }      /* nová latka ostane vybraná – hneď sa dá opakovať */
-    if (sel != null && BR()[sel]) { const pa = nearEnd(BR()[sel], ev); if (pa) { push(); drag = {end: pa}; show(); return true; } }
+    const H = hitK(ev, null);
+    if (draw) { if (!H.P || len(draw.a, H.P) < 150) return true; push(); const [a, b] = extend(draw.a, H.P, draw.ext, H.nm !== 'koniec latky'); const [w0, h0] = SPP.zav.prof[draw.k] || [30, 80]; ZAVE.add.push({a, b, w: w0, h: h0, r: draw.k === 'sp' ? 90 : rotOf(a, b, draw.N, H.N), k: draw.k}); draw = null; zavApply(A.R); sel = BR().length - 1; seat(sel); commit(); show(); return true; }      /* nová latka ostane vybraná – hneď sa dá opakovať */
+    if (sel != null && BR()[sel]) { const pa = nearEnd(BR()[sel], ev); if (pa) { push(); drag = {end: pa, k: braceKind(A.R, BR()[sel])}; show(); return true; } }
     if (H.bi != null) { sel = H.bi; show(); return true; }
     if (sel != null) { sel = null; show(); return true; }
-    if (H.P) { draw = {a: H.P, ext: H.nm !== 'koniec latky', N: H.N}; show(); return true; }
+    if (H.P) { draw = {a: H.P, ext: H.nm !== 'koniec latky', N: H.N, k: kind}; show(); return true; }
     return true; }
   function key(ev) { if (!on) return false;
     if (ev.key === 'Escape') { if (drag) { drag = null; if (UNDO.length) { const z = JSON.parse(UNDO.pop()); Object.assign(ZAVE, z); commit(); } } else if (draw) draw = null; else if (rep) rep = null; else sel = null; show(); return true; }      /* Esc režim nevypína */
@@ -138,6 +149,6 @@ export function zavTool(A) {
     if (ev.key === 'Delete' || ev.key === 'Backspace') return delSel();
     if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z')) { if (UNDO.length) { const z = JSON.parse(UNDO.pop()); ZAVE.mv = z.mv; ZAVE.del = z.del; ZAVE.add = z.add; sel = null; drag = null; commit(); show(); } return true; }
     return false; }
-  function setOn(v) { on = !!v; drag = null; draw = null; rep = null; sel = null; hov = null; if (A.mode) A.mode(on); if (!on) { clear(); A.dom.style.cursor = ''; } else show(); A.need(); }
+  function setOn(v) { on = !!v; drag = null; draw = null; rep = null; sel = null; hov = null; pick.style.display = on ? '' : 'none'; if (on) pickDraw(); if (A.mode) A.mode(on); if (!on) { clear(); A.dom.style.cursor = ''; } else show(); A.need(); }
   return {move, click, key, post, setOn, on: () => on, st: () => ({sel, draw: draw && draw.a, rep: !!rep, drag: !!drag}), hit: ev => { const h = hit(ev, null); return {bi: h.bi, P: h.P, nm: h.nm}; }, rot: (a, b) => rotOf(a, b), revert: () => { ZAVE.mv = {}; ZAVE.del = {}; ZAVE.add = []; sel = null; commit(); show(); }, dispose: () => { clear(); ov.remove(); A.G.remove(grp); }};
 }
