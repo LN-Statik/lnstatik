@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import {ZAVE, zavApply} from './spoje.js';
 import {SPP} from './spravidla.js';
-import {braceAxes} from './zavetrenie.js';
+import {braceAxes, braceKind} from './zavetrenie.js';
 
 const fm = v => Math.round(v).toLocaleString('sk-SK');
 const PROF = [[30, 80], [40, 100]];
@@ -45,6 +45,29 @@ export function zavTool(A) {
     const hw = H.find(h => h.object.userData.mk); if (!hw) return out; const P = hw.point.clone().multiplyScalar(1000), p = [P.x, P.y, P.z], t = trussOf(p, hw.object.userData.mk);
     if (t && !ev.shiftKey) { out.P = r1([p[0] - t.S.n[0] * t.d, p[1] - t.S.n[1] * t.d, p[2]]); out.nm = 'väzník ' + t.S.tm; out.snap = 1; } else { out.P = r1(p); out.nm = t ? 'väzník ' + t.S.tm : ''; } out.tr = t; return out; }
 
+  /* PRIBITIE (2. 12.: fotka zo stavby – latka leží na prútoch a musí sa dať pribiť na každý väzník): v každom väzníku, cez ktorý latka prechádza,
+     zmerať lúčom kolmo na latku (os T), ako ďaleko je najbližší prút: medzera > 0 = nedosadá, < 0 = zasahuje do prútu */
+  const RC = new THREE.Raycaster();
+  function crossings(q) { if (!q || q.del) return []; const X0 = braceAxes(q, braceKind(A.R, q)), T = X0.T, t2 = X0.t / 2, d = [q.b[0] - q.a[0], q.b[1] - q.a[1], q.b[2] - q.a[2]], out = [], W = {};
+    A.G.traverse(o => { if (o.isMesh && o.userData.mk) W[o.userData.mk] = o; });
+    A.R.sol.forEach(S => { const F = A.R.byMark[S.tm]; if (!F || F.brace || S.lie || !S.n || !W[S.tm]) return; const den = d[0] * S.n[0] + d[1] * S.n[1]; if (Math.abs(den) < 1e-6) return;
+      const tt = ((S.P0[0] - q.a[0]) * S.n[0] + (S.P0[1] - q.a[1]) * S.n[1]) / den; if (tt < 0.01 || tt > 0.99) return; const Q = [q.a[0] + d[0] * tt, q.a[1] + d[1] * tt, q.a[2] + d[2] * tt];
+      const x = ((Q[0] - S.P0[0]) * S.u[0] + (Q[1] - S.P0[1]) * S.u[1]) / (S.c || 1); if (x < F.box[0] - 30 || x > F.box[2] + 30) return;
+      const inPl = h => Math.abs((h.point.x * 1000 - S.P0[0]) * S.n[0] + (h.point.y * 1000 - S.P0[1]) * S.n[1]) < (S.w2 || 30) + 3;
+      const ms = W[S.tm], side0 = ms.material.side; ms.material.side = THREE.DoubleSide;      /* aj zvnútra prútu (latka zasahuje) */
+      const first = sg => { const dir = new THREE.Vector3(T[0] * sg, T[1] * sg, T[2] * sg); RC.set(V(Q), dir); RC.far = 0.4; const h = RC.intersectObject(ms, false).find(inPl); return h ? {d: h.distance * 1000, exit: h.face && h.face.normal.dot(dir) > 0} : null; };
+      const hp = first(1), hn = first(-1); ms.material.side = side0; let best = null;
+      [[1, hp, hn], [-1, hn, hp]].forEach(([sg, h, o]) => { if (!h) return; let g; if (!h.exit) g = h.d - t2; else g = -((o ? o.d : 0) + t2);      /* von: medzera k prútu; vnútri: o koľko latku vysunúť na opačnú stranu */
+        if (g < 150 && (!best || Math.abs(g) < Math.abs(best.g))) best = {g: Math.round(g), sg}; });
+      out.push({Q, tm: S.tm, g: best ? best.g : null, sg: best ? best.sg : 0, T}); });
+    return out; }
+  /* dosadnúť: posun latky po T tak, aby ležala na prútoch strany, kde ich je viac – najbližší prút sa dotkne, žiadny nezasahuje */
+  function seat(i) { let ch = false; for (let k = 0; k < 4; k++) { if (!seat1(i)) break; ch = true; zavApply(A.R); } return ch; }      /* pár krokov – po posune sa zmení, ktorý prút je najbližší */
+  function seat1(i) { const q = BR()[i], C = crossings(q).filter(c => c.g != null && c.g < 120); if (!C.length) return false; const sp = C.filter(c => c.sg > 0).length, sn = C.length - sp, sg = sp >= sn ? 1 : -1, G = C.filter(c => c.sg === sg); if (!G.length) return false;
+    const m = Math.min(...G.map(c => c.g)); if (Math.abs(m) < 1) return false; const T = G[0].T, v = T.map(x => x * sg * m); setBr(i, {a: r1(q.a.map((x, k) => x + v[k])), b: r1(q.b.map((x, k) => x + v[k]))}); return true; }
+  const nailMarks = q => crossings(q).forEach(c => { const P = c.Q, ok = c.g != null && Math.abs(c.g) <= 3, col = c.g == null ? '#8A96A0' : ok ? '#9BE89B' : c.g < 0 ? '#FF6B5E' : '#E8EEF2';
+    seg([[P[0], P[1], P[2] - 40], [P[0], P[1], P[2] + 40]], col); label([P[0], P[1], P[2] + 90], c.g == null ? `${c.tm} · bez prútu` : ok ? `${c.tm} ✓` : c.g < 0 ? `${c.tm} zasahuje ${fm(-c.g)}` : `${c.tm} medzera ${fm(c.g)}`, 'dim' + (c.g != null && c.g < -3 ? ' warn' : '')); });
+
   // ---------------------------------------------------------------- zobrazenie
   const cross = (P, c = '#E8EEF2', s = 55) => seg([[P[0] - s, P[1], P[2]], [P[0] + s, P[1], P[2]], [P[0], P[1] - s, P[2]], [P[0], P[1] + s, P[2]], [P[0], P[1], P[2] - s], [P[0], P[1], P[2] + s]], c);
   const up = (P, k = 1) => [P[0], P[1], P[2] + 160 * k];
@@ -64,11 +87,11 @@ export function zavTool(A) {
       label(up(a0, -1.2), `presah ${SPP.zav.ext} mm za väzník · Esc = zrušiť · Shift = voľne`, 'ovs'); A.dom.style.cursor = 'crosshair'; post(); A.need(); return; }
     if (sel != null && B[sel] && !B[sel].del) { const q = B[sel]; ghost(q.a, q.b, (q.w || 30) + 8, (q.h || 80) + 8, 0x7FD1FF, 0.25, q.r || 0); seg([q.a, q.b]);
       const pa = drag ? null : nearEnd(q, hov && hov.ev); [['a', q.a], ['b', q.b]].forEach(([k, P]) => cross(P, (drag && drag.end === k) || pa === k ? '#FFFFFF' : '#7FD1FF', 45));
-      label(mid(q.a, q.b), `<b>${fm(len(q.a, q.b))}</b> · ${ang(q.a, q.b)}°`, 'ovl');
+      label(mid(q.a, q.b), `<b>${fm(len(q.a, q.b))}</b> · ${ang(q.a, q.b)}°`, 'ovl'); nailMarks(q);
       if (drag) { const P = q[drag.end]; label(up(P), (drag.nm ? drag.nm + ' · ' : '') + 'klik = položiť', 'hint'); A.dom.style.cursor = 'grabbing'; post(); A.need(); return; }
       if (pa) label(up(q[pa]), 'koniec – klik = ťahať · Delete = zmazať latku', 'hint');
-      const c = [(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, Math.min(q.a[2], q.b[2]) - 120], el = label(c, PROF.map(([w, h]) => `<span data-p="${w}x${h}" class="${(q.w || 30) === w && (q.h || 80) === h ? 'on' : ''}">${w}×${h}</span>`).join('') + '<span data-rep>↻ opakovať</span><span data-del>zmazať</span>', 'wch');
-      el.onpointerdown = ev => ev.stopPropagation(); el.onclick = ev => { ev.stopPropagation(); const t = ev.target.closest('span'); if (!t) return; if (t.dataset.del != null) return delSel(); if (t.dataset.rep != null) { rep = {bi: sel}; return show(); }
+      const c = [(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, Math.min(q.a[2], q.b[2]) - 120], el = label(c, PROF.map(([w, h]) => `<span data-p="${w}x${h}" class="${(q.w || 30) === w && (q.h || 80) === h ? 'on' : ''}">${w}×${h}</span>`).join('') + '<span data-seat>⇕ dosadnúť</span><span data-rep>↻ opakovať</span><span data-del>zmazať</span>', 'wch');
+      el.onpointerdown = ev => ev.stopPropagation(); el.onclick = ev => { ev.stopPropagation(); const t = ev.target.closest('span'); if (!t) return; if (t.dataset.del != null) return delSel(); if (t.dataset.rep != null) { rep = {bi: sel}; return show(); } if (t.dataset.seat != null) { push(); if (seat(sel)) commit(); else UNDO.pop(); return show(); }
         const [w, h] = t.dataset.p.split('x').map(Number); push(); setBr(sel, {w, h}); commit(); show(); };
       A.dom.style.cursor = pa ? 'grab' : 'default'; }
     if (hov && hov.bi != null && hov.bi !== sel && !drag) { const q = B[hov.bi]; if (q && !q.del) { seg([q.a, q.b], '#4A7A99'); label(mid(q.a, q.b), `${fm(len(q.a, q.b))} · klik = vybrať`, 'hint'); } A.dom.style.cursor = 'pointer'; }
@@ -98,7 +121,7 @@ export function zavTool(A) {
     if (rep) { const q = BR()[rep.bi]; if (q && rep.offs && rep.offs.length) { push(); rep.offs.forEach(o => ZAVE.add.push({a: r1([q.a[0] + o[0], q.a[1] + o[1], q.a[2]]), b: r1([q.b[0] + o[0], q.b[1] + o[1], q.b[2]]), w: q.w || 30, h: q.h || 80, r: q.r || 0})); commit(); } rep = null; show(); return true; }
     if (drag) { const q = BR()[sel]; if (q && drag.nm && drag.nm !== 'koniec latky') { const [a, b] = extend(q.a, q.b, drag.end === 'a', drag.end === 'b'); setBr(sel, {a, b}); commit(); } else A.save(); drag = null; show(); return true; }
     const H = hit(ev, null);
-    if (draw) { if (!H.P || len(draw.a, H.P) < 150) return true; push(); const [a, b] = extend(draw.a, H.P, draw.ext, H.nm !== 'koniec latky'); ZAVE.add.push({a, b, w: 30, h: 80, r: rotOf(a, b)}); draw = null; commit(); sel = BR().length - 1; show(); return true; }      /* nová latka ostane vybraná – hneď sa dá opakovať */
+    if (draw) { if (!H.P || len(draw.a, H.P) < 150) return true; push(); const [a, b] = extend(draw.a, H.P, draw.ext, H.nm !== 'koniec latky'); ZAVE.add.push({a, b, w: 30, h: 80, r: rotOf(a, b)}); draw = null; zavApply(A.R); sel = BR().length - 1; seat(sel); commit(); show(); return true; }      /* nová latka ostane vybraná – hneď sa dá opakovať */
     if (sel != null && BR()[sel]) { const pa = nearEnd(BR()[sel], ev); if (pa) { push(); drag = {end: pa}; show(); return true; } }
     if (H.bi != null) { sel = H.bi; show(); return true; }
     if (sel != null) { sel = null; show(); return true; }
