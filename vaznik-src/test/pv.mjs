@@ -1,0 +1,22 @@
+export default async()=>{const E=[];p.on('pageerror',e=>E.push(e.message));await W(2500);
+await p.evaluate(()=>window.__vzk.spL.zavt.setOn(true));await W(1200);
+const look=async(t,c,fov)=>{await p.evaluate((t,c)=>{const A=window.__vzk;A.ctl.target.set(...t);A.cam.position.set(...c);A.ctl.update();A.need()},t,c);await W(700)};
+const T0=[4.9,5.6,1.2],C0=[9.8,1.0,6.0];
+const reset=()=>p.evaluate(()=>{const A=window.__vzk,T=A.THREE;(window.__dm||[]).forEach(o=>o.parent&&o.parent.remove(o));window.__dm=[];A.scene.fog=null;A.SELD.fill(0);A.SELT.needsUpdate=true;
+ A.G.traverse(o=>{if(o.userData.__v!=null){o.visible=o.userData.__v;delete o.userData.__v}if(o.material&&o.userData.__c!=null){o.material.color.setHex(o.userData.__c);delete o.userData.__c}if(o.material&&o.userData.__o!=null){o.material.opacity=o.userData.__o;o.material.transparent=o.userData.__t;o.material.depthWrite=o.userData.__dw;delete o.userData.__o}});A.need()});
+const S=async(name,fn,cam)=>{await reset();await look(...(cam||[T0,C0]));await p.evaluate(fn);await W(900);await p.screenshot({path:`/tmp/wr/v_${name}.png`});};
+const setV=`const hide=(o,v)=>{if(o.userData.__v==null)o.userData.__v=o.visible;o.visible=v};const col=(o,c)=>{if(o.userData.__c==null)o.userData.__c=o.material.color.getHex();o.material.color.setHex(c)};const op=(o,a)=>{if(o.userData.__o==null){o.userData.__o=o.material.opacity;o.userData.__t=o.material.transparent;o.userData.__dw=o.material.depthWrite}o.material.transparent=a<1;o.material.opacity=a;o.material.depthWrite=a>=1;o.material.needsUpdate=true};`;
+const ev=(body)=>new Function(`const A=window.__vzk,T=A.THREE;${setV};const add=o=>{A.scene.add(o);(window.__dm=window.__dm||[]).push(o);return o};const roleLines=(cols,filter)=>{const by={};A.MEM.forEach(m=>{if(!m.a||(filter&&!filter(m)))return;(by[m.role]=by[m.role]||[]).push(new T.Vector3(...m.a),new T.Vector3(...m.b))});Object.entries(by).forEach(([r,pts])=>{if(cols[r]==null)return;add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:cols[r],transparent:true,opacity:0.9})))})};${body};A.need();`);
+await S('01_teraz',ev(''));
+await S('02_hrany',ev(`A.G.traverse(o=>{if(o.isMesh&&(o.userData.mk||o.userData.plt))hide(o,false);if(o.userData.mkE){hide(o,true);col(o,0xB8B0A0);op(o,0.55)}})`));
+await S('03_len_diagonaly',ev(`A.MEM.forEach((m,i)=>{if(m.role!=='dg'||!m.a)A.SELD[i]=255});A.SELT.needsUpdate=true;A.G.traverse(o=>{if(o.isMesh&&o.userData.mk){col(o,0xC9B48A);op(o,1)}})`));
+await S('04_farby_podla_pasov',ev(`A.G.traverse(o=>{if(o.isMesh&&(o.userData.mk||o.userData.plt))hide(o,false)});roleLines({hp:0x5CC46A,sp:0x5A9BFF,dg:0x9A8F80})`));
+await S('05_okolie_kurzora',ev(`const C=[5.0,5.3,1.0];A.MEM.forEach((m,i)=>{if(!m.a){A.SELD[i]=255;return}const d=Math.min(Math.hypot(m.a[0]-C[0],m.a[1]-C[1]),Math.hypot(m.b[0]-C[0],m.b[1]-C[1]));if(!m.a||d>2.2)A.SELD[i]=255});A.SELT.needsUpdate=true;A.G.traverse(o=>{if(o.isMesh&&o.userData.mk){col(o,0xC9B48A);op(o,1)}});const r=new T.Mesh(new T.RingGeometry(2.15,2.2,64),new T.MeshBasicMaterial({color:0x7FD1FF,transparent:true,opacity:0.5,depthTest:false}));r.position.set(C[0],C[1],0.11);add(r)`));
+await S('06_hmla_hlbka',ev(`A.scene.fog=new T.Fog(0x1B1F24,7,14);A.G.traverse(o=>{if(o.isMesh&&o.userData.mk){col(o,0xBDB5A6);op(o,1)}})`));
+await S('07_pohlad_pozdlz',ev(`A.G.traverse(o=>{if(o.isMesh&&o.userData.mk){col(o,0x8C8578);op(o,0.5)}})`),[[5.2,6.0,1.4],[5.2,-6.0,1.6]]);
+await S('08_podorys',ev(`A.G.traverse(o=>{if(o.isMesh&&(o.userData.mk||o.userData.plt))hide(o,false)});roleLines({hp:0x55606A,sp:0x6A7680,dg:0x3A424A})`),[[5.2,5.6,0],[5.2,5.59,16]]);
+await S('09_maketa',ev(`A.G.traverse(o=>{if(o.isMesh&&o.userData.mk){col(o,0xD9D6CF);op(o,1)}if(o.isMesh&&o.userData.wall){col(o,0x9A9A96)}})`));
+await S('10_aktivne_pole',ev(`const y0=4.3,y1=6.4;A.MEM.forEach((m,i)=>{if(!m.a){A.SELD[i]=255;return}const y=(m.a[1]+m.b[1])/2;if(!m.a||y<y0||y>y1)A.SELD[i]=255});A.SELT.needsUpdate=true;A.G.traverse(o=>{if(o.isMesh&&o.userData.mk){col(o,0xD8C49A);op(o,1)}})`));
+await S('11_siluety',ev(`A.G.traverse(o=>{if(o.isMesh&&o.userData.mk){col(o,0x14171B);op(o,1)}if(o.userData.mkE){hide(o,true);col(o,0x9FB3C2);op(o,0.8)}})`));
+await S('12_typ_svieti',ev(`A.MEM.forEach((m,i)=>{if(m.role!=='dg'||!m.a)A.SELD[i]=255});A.SELT.needsUpdate=true;A.G.traverse(o=>{if(o.isMesh&&o.userData.mk){col(o,0x8A3A32);op(o,1)}})`));
+console.log('ERR',E.join('|'));}

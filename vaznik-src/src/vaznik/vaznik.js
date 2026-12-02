@@ -551,7 +551,7 @@ function view3d(box) {
     x.onclick = () => pick(null);
     window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ISO && box.isConnected && !SPS.mod) pick(null); });
     api3.vwPick = pick; }
-  api3.R = R; api3.THREE = THREE; api3.TU = TU;      /* testy a ukážky (bez vplyvu na aplikáciu) */ api3.pretty = on => pretty(on); api3.bg = hex => { if (!PR) return; landSet(hex === 'land'); if (hex !== 'land') scene.background = new THREE.Color(hex); need = true; }; api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
+  api3.R = R; api3.THREE = THREE; api3.TU = TU; api3.MEM = MEM; api3.SELD = SELD; api3.SELT = SELT; api3.G = G; api3.tint = on => tint(on);      /* testy a ukážky (bez vplyvu na aplikáciu) */ api3.pretty = on => pretty(on); api3.bg = hex => { if (!PR) return; landSet(hex === 'land'); if (hex !== 'land') scene.background = new THREE.Color(hex); need = true; }; api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
 }
 
 // ------------------------------------------------------------------ REZ ako stavebný výkres krovu (2D, vektorovo): prerezané prvky šrafované (drevo krížom, murivo šikmo),
