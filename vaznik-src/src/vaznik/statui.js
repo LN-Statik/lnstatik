@@ -35,7 +35,7 @@ export function statUI(api, R) {
   const restore = () => api.scene.traverse(o => { if (o === grp || !o.material || !o.userData.__o) return; const M = o.material, s = o.userData.__o; o.visible = s.v; if (M.color) M.color.setHex(s.c); M.opacity = s.op; M.transparent = s.tr; M.depthWrite = s.dw; M.needsUpdate = true; delete o.userData.__o; });
   function ghost(mk, all, hide) { const inG = new Set(); grp.traverse(o => inG.add(o));
     api.scene.traverse(o => { if (inG.has(o) || !o.isMesh || !o.material || Array.isArray(o.material) || o.isSprite) return; const M = o.material; if (!o.userData.__o) o.userData.__o = {c: M.color ? M.color.getHex() : 0, op: M.opacity, tr: M.transparent, dw: M.depthWrite, v: o.visible}; o.visible = o.userData.__o.v && !(hide && o.userData.mk);      /* analytický model: drevo skryté – plynulé otáčanie */
-      const same = !all && mk && o.userData.mk === mk; if (M.color) M.color.setHex(same ? 0xB9BEC6 : GREY); M.transparent = true; M.opacity = same ? 0.22 : 0.035; M.depthWrite = false; M.needsUpdate = true; }); }
+      const same = !all && mk && o.userData.mk === mk; if (M.color) M.color.setHex(same ? 0xB9BEC6 : GREY); M.transparent = true; M.opacity = same ? 0.07 : 0.03; M.depthWrite = false; M.needsUpdate = true; }); }
   // ---------------------------------------------------------------- pomocné: lokálny bod väzníka → svet (m)
   const Wt = (t, x, y) => { const w = toWorld(t.S, [x, y, 0]); return new THREE.Vector3(w[0] / 1000, w[1] / 1000, w[2] / 1000); };
   const lineSeg = (pts, col, op = 1) => new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: col, transparent: op < 1, opacity: op}));
@@ -49,7 +49,7 @@ export function statUI(api, R) {
         const isW = /^W/.test(cs) || /^(up|dn)/.test(cs), col = /^W/.test(cs) ? new THREE.Color(ZONE_COL[zn]).getHex() : v < -0.005 ? 0xE0532C : isW ? 0x5AA2FF : cs === 'S' ? 0xBFE0FF : 0xB0B5BC, P3 = poly.map(p => new THREE.Vector3(p[0] / 1000, p[1] / 1000, (f.z(p[0], p[1]) + 150) / 1000));
         grp.add(polyMesh(P3, col, /^W/.test(cs) ? 0.6 : 0.42, true)); grp.add(lineSeg(P3.flatMap((p, i) => [p, P3[(i + 1) % P3.length]]), 0xffffff, 0.35));
         const ar = Math.abs(poly.reduce((a, p, i) => { const q = poly[(i + 1) % poly.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e6; if (ar < (isW ? 0.4 : 6)) return; const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length, txt = `${isW ? zn + '  ' : ''}${f2(v)} kN/m²`; if (LBS.some(o => o.t === txt && Math.hypot(o.x - cx, o.y - cy) < 6000)) return; LBS.push({t: txt, x: cx, y: cy}); const lb = label(`${isW ? zn + '  ' : ''}${f2(v)} kN/m²`, v < 0 ? '#FF8A80' : '#fff', null, 0.24); lb.position.set(cx / 1000, cy / 1000, (f.z(cx, cy) + 450) / 1000); grp.add(lb); }); });
-    if (/^W|^(up|dn)\d/.test(cs)) { const w = Zd.w, B = RES.Gm, cx = (B.bx[0] + B.bx[1]) / 2, cy = (B.by[0] + B.by[1]) / 2, L = Math.max(B.bx[1] - B.bx[0], B.by[1] - B.by[0]) / 2 + 2500, o = new THREE.Vector3((cx - w[0] * L) / 1000, (cy - w[1] * L) / 1000, B.zTop / 1000);
+    if (/^W|^(up|dn)\d/.test(cs)) { const w = Zd.w, B = RES.Gm, cx = (B.bx[0] + B.bx[1]) / 2, cy = (B.by[0] + B.by[1]) / 2, L = (Math.abs(w[0]) * (B.bx[1] - B.bx[0]) + Math.abs(w[1]) * (B.by[1] - B.by[0])) / 2 + 3200,      /* šípka vetra tesne pred strechou v smere vetra (2. 12.: bola ďaleko) */ o = new THREE.Vector3((cx - w[0] * L) / 1000, (cy - w[1] * L) / 1000, B.zTop / 1000);
       grp.add(noDepth(new THREE.ArrowHelper(new THREE.Vector3(w[0], w[1], 0), o, 2, 0x5AA2FF, 0.6, 0.4))); const lb = label('vietor ' + WDIRS[dir][0], '#A9CBFF'); lb.position.copy(o).add(new THREE.Vector3(0, 0, 0.5)); grp.add(lb); } }
   function allReac() { const key = ST.cs; RES.sup.forEach(s => { const r = resOf(s.t, key); if (!r) return; const g = s.t.sups[s.gi], Ry = r.reac[s.gi].Ry / ((g.m && g.m.length) || 1); if (Math.abs(Ry) < 0.01) return; const up = Ry < 0, a = Math.abs(Ry), len = Math.min(2, 0.25 + a * 0.22), at = s.c.at, Rd = RdOf(s.c.key), bad = up && /^up/.test(key) && (Rd == null || a > Rd);
       const o = new THREE.Vector3(at[0] / 1000, at[1] / 1000, at[2] / 1000 - (up ? 0 : len)); grp.add(noDepth(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), o, len, up ? (bad ? 0xFF3B30 : 0xFF9F43) : 0x5AA2FF, Math.min(0.22, len * 0.3), 0.1)));
@@ -80,10 +80,17 @@ export function statUI(api, R) {
     t.sups.forEach(g => { if (g.node == null) return; supMark(Wt(t, ...N[g.node]), g, true); });
     if (ST.rv === 'load') { const co = COMBOS.find(c => c[0] === ST.cs), cf = co ? co[2] : {[ST.cs]: 1}, qOf = e => { let qx = 0, qy = 0; Object.entries(cf).forEach(([c, k]) => (t.loads[c] ? t.loads[c].el : []).forEach(l => { if (l.e === e) { qx += k * l.qx; qy += k * l.qy; } })); return [qx, qy]; };
       const qs = TM.els.map(e => qOf(e)), qm = Math.max(0.01, ...qs.map(q => Math.hypot(...q))), kL = Math.max(0.6, sc / 8);
-      TM.els.forEach((e, i) => { const [qx, qy] = qs[i], q = Math.hypot(qx, qy); if (q < 0.005) return; const Lg = (180 + 520 * q / qm) * kL;
-        for (let k = 0; k <= 3; k++) { const tt = (k + 0.5) / 4, x = N[e.i][0] + (N[e.j][0] - N[e.i][0]) * tt, y = N[e.i][1] + (N[e.j][1] - N[e.i][1]) * tt, tip = Wt(t, x, y), tail = Wt(t, x - qx / q * Lg, y - qy / q * Lg), dir = tip.clone().sub(tail);
-          grp.add(noDepth(new THREE.ArrowHelper(dir.clone().normalize(), tail, dir.length(), qy > 0 ? 0xFF9F43 : 0xF2B66D, 0.07, 0.045))); }
-        const mx = (N[e.i][0] + N[e.j][0]) / 2, my = (N[e.i][1] + N[e.j][1]) / 2, lb = label(f2(q) + ' kN/m', '#F2B66D', null, 0.17); lb.position.copy(Wt(t, mx - qx / q * (Lg + 160), my - qy / q * (Lg + 160))); grp.add(lb); });
+      /* SCIA: spojité zaťaženie = pás (lichobežník) nad prútom s hustými šípkami, tlak k prútu, sanie od prútu; popis len keď sa hodnota zmení (2. 12.) */
+      let lastLb = null; const LB = [];
+      TM.els.forEach((e, i) => { const [qx, qy] = qs[i], q = Math.hypot(qx, qy); if (q < 0.005) return; const Lg = (150 + 450 * q / qm) * kL, ux = qx / q, uy = qy / q;
+        const cx = (N[e.i][0] + N[e.j][0]) / 2, cy = (N[e.i][1] + N[e.j][1]) / 2, sx = N[e.j][0] - N[e.i][0], sy = N[e.j][1] - N[e.i][1], sl = Math.hypot(sx, sy) || 1, on = [-sy / sl, sx / sl].map(v => v * ((e.top ? 1 : -1) * Math.sign(sx / sl || 1))), out = ux * on[0] + uy * on[1] > 0 ? 1 : -1;      /* vonkajšia strana prúta: horný pás hore, ostatné dole; sanie = šípka od prútu von, tlak = k prútu zvonka */
+        const ox = out > 0 ? ux : -ux, oy = out > 0 ? uy : -uy, A = N[e.i], B = N[e.j], col = qy > 0 ? 0x5AA2FF : 0xF2B66D, lcol = qy > 0 ? '#A9CBFF' : '#F2B66D';
+        const P = [Wt(t, ...A), Wt(t, ...B), Wt(t, B[0] + ox * Lg, B[1] + oy * Lg), Wt(t, A[0] + ox * Lg, A[1] + oy * Lg)]; grp.add(noDepth(polyMesh(P, col, 0.16))); grp.add(noDepth(lineSeg([P[3], P[2]], col, 0.9)));
+        const L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(2, Math.round(L / (260 * kL)));
+        for (let k = 0; k <= n; k++) { const tt = k / n, x = A[0] + (B[0] - A[0]) * tt, y = A[1] + (B[1] - A[1]) * tt, pm = Wt(t, x, y), po = Wt(t, x + ox * Lg, y + oy * Lg), tail = out > 0 ? pm : po, tip = out > 0 ? po : pm, dir = tip.clone().sub(tail);
+          grp.add(noDepth(new THREE.ArrowHelper(dir.clone().normalize(), tail, dir.length(), col, Math.min(0.09, dir.length() * 0.35), 0.05))); }
+        if (lastLb != null && Math.abs(lastLb - q * Math.sign(qy || 1)) < 0.02 * Math.max(q, 0.1)) return; lastLb = q * Math.sign(qy || 1);
+        const lp = Wt(t, cx + ox * (Lg + 170 * kL), cy + oy * (Lg + 170 * kL)); if (LB.some(o => o.distanceTo(lp) < Math.max(1.2, span / 7000))) return; LB.push(lp); const lb = label(f2(q) + ' kN/m', lcol, null, 0.17); lb.position.copy(lp); grp.add(lb); });
       Object.entries(cf).forEach(([c, k]) => (t.loads[c] ? t.loads[c].node : []).forEach(({n, Fy}) => { if (Math.abs(Fy) < 0.005) return; const p = Wt(t, ...N[n]), L = 0.5, o = p.clone().add(new THREE.Vector3(0, 0, Fy < 0 ? L : -L)); grp.add(noDepth(new THREE.ArrowHelper(new THREE.Vector3(0, 0, Fy < 0 ? -1 : 1), o, L, 0xFFD27A, 0.09, 0.06))); const lb = label(f2(Math.abs(k * Fy)) + ' kN', '#FFD27A', null, 0.17); lb.position.copy(o).add(new THREE.Vector3(0, 0, 0.1)); grp.add(lb); })); }
     if (!res) return;
     if (ST.rv === 'R' || ST.rv === 'load') t.sups.forEach((g, i) => { if (g.node == null) return; const r = res.reac[i], p = Wt(t, ...N[g.node]); ['Ry', 'Rx'].forEach(k => { const v = r[k]; if (Math.abs(v) < 0.01 || (k === 'Rx' && !g.pinX)) return;
@@ -93,23 +100,35 @@ export function statUI(api, R) {
       TM.els.forEach((e, i) => { const v = vals[i], A = Wt(t, ...N[e.i]), B = Wt(t, ...N[e.j]), col = new THREE.Color(v > 0 ? 0x3E7BE0 : 0xE0532C).lerp(new THREE.Color(0x6B7078), 1 - Math.min(1, Math.abs(v) / vm)), L = A.distanceTo(B), m = new THREE.Mesh(new THREE.BoxGeometry(L, e.h / 1000 + 0.012, e.b / 1000 + 0.012), new THREE.MeshBasicMaterial({color: col}));
         m.position.copy(A).add(B).multiplyScalar(0.5); const x = B.clone().sub(A).normalize(), y = ez.clone().cross(x).normalize(); m.setRotationFromMatrix(new THREE.Matrix4().makeBasis(x, y, ez)); grp.add(m);
         if (Math.abs(v) > vm * 0.08) { const lb = label(ST.rv === 'N' ? f1(v) : f1(v) + ' MPa', v > 0 ? '#A9CBFF' : '#FF8A80', null, 0.16); lb.position.copy(A).add(B).multiplyScalar(0.5).add(ez.clone().multiplyScalar(0.12)); grp.add(lb); } }); }
-    if (ST.rv === 'V' || ST.rv === 'M') { const ends = TM.els.map((e, i) => ST.rv === 'V' ? [res.ef[i].V, res.ef[i].V] : [res.ef[i].Mi, -res.ef[i].Mj]), vm = Math.max(0.001, ...ends.flat().map(Math.abs)), hmax = 0.08 * span;
-      TM.els.forEach((e, i) => { if (e.pin) return; const [vi, vj] = ends[i], A = N[e.i], B = N[e.j], px = -e.s, py = e.c, k = hmax / vm * (ST.rv === 'M' ? -1 : 1);
-        const P = [Wt(t, ...A), Wt(t, B[0], B[1]), Wt(t, B[0] + px * vj * k, B[1] + py * vj * k), Wt(t, A[0] + px * vi * k, A[1] + py * vi * k)], col = ST.rv === 'V' ? 0x7FD1D8 : 0xC4A1FF; grp.add(noDepth(polyMesh(P, col, 0.45))); grp.add(noDepth(lineSeg([P[3], P[2]], col, 1)));
-        [[vi, P[3]], [vj, P[2]]].forEach(([v, p]) => { if (Math.abs(v) > vm * 0.25) { const lb = label(f2(v), ST.rv === 'V' ? '#9FE7EE' : '#D9C4FF', null, 0.18); lb.position.copy(p); grp.add(lb); } }); }); }
+    /* V a M po dĺžke prúta (2. 12. presnosť): M(x) = Mi − V·x − qt·x²/2 (rovnaká konvencia na oboch koncoch – predtým bol koniec j s opačným znamienkom), V(x) = V + qt·x;
+       qt = priečne spojité zaťaženie prúta v kombinácii (kN/m) → parabola M medzi uzlami */
+    if (ST.rv === 'V' || ST.rv === 'M') { const co = COMBOS.find(c => c[0] === ST.cs), cf = co ? co[2] : {[ST.cs]: 1}, qtOf = e => { let q = 0; Object.entries(cf).forEach(([c, k]) => (t.loads[c] ? t.loads[c].el : []).forEach(l => { if (l.e === e) q += k * (-l.qx * e.s + l.qy * e.c); })); return q; };
+      const NS = 10, F = TM.els.map((e, i) => { if (e.pin) return null; const Lm = e.L / 1000, qt = qtOf(e), V0 = res.ef[i].V, M0 = res.ef[i].Mi; return Array.from({length: NS + 1}, (_, k) => { const x = Lm * k / NS; return ST.rv === 'V' ? V0 + qt * x : M0 - V0 * x - qt * x * x / 2; }); });
+      const vm = Math.max(0.001, ...F.filter(Boolean).flat().map(Math.abs)), hmax = 0.08 * span, col = ST.rv === 'V' ? 0x7FD1D8 : 0xC4A1FF, lc = ST.rv === 'V' ? '#9FE7EE' : '#D9C4FF', LB = [];
+      TM.els.forEach((e, i) => { const f = F[i]; if (!f) return; const A = N[e.i], B = N[e.j], px = -e.s, py = e.c, k = hmax / vm * (ST.rv === 'M' ? -1 : 1);
+        const base = f.map((_, j) => [A[0] + (B[0] - A[0]) * j / NS, A[1] + (B[1] - A[1]) * j / NS]), top = f.map((v, j) => Wt(t, base[j][0] + px * v * k, base[j][1] + py * v * k)), bot = base.map(b => Wt(t, ...b));
+        for (let j = 0; j < NS; j++) grp.add(noDepth(polyMesh([bot[j], bot[j + 1], top[j + 1], top[j]], col, 0.4)));      /* pás po úsekoch – aj pri zmene znamienka bez prekríženia */
+        const ls = []; for (let j = 0; j < NS; j++) ls.push(top[j], top[j + 1]); ls.push(bot[0], top[0], bot[NS], top[NS]); grp.add(noDepth(lineSeg(ls, col, 1)));
+        let jm = 0; f.forEach((v, j) => { if (Math.abs(v) > Math.abs(f[jm])) jm = j; });
+        [0, NS, jm].forEach(j => { const v = f[j]; if (Math.abs(v) < vm * 0.2) return; const p = top[j]; if (LB.some(o => o.distanceTo(p) < Math.max(0.6, span / 14000))) return; LB.push(p); const lb = label(f2(v), lc, null, 0.18); lb.position.copy(p); grp.add(lb); }); }); }
     if (ST.rv === 'u') { const U = res.U, um = Math.max(1e-6, ...N.map((_, i) => Math.hypot(U[3 * i], U[3 * i + 1]))), k = 0.06 * span / um, pts = [];
       TM.els.forEach(e => { const a = N[e.i], b = N[e.j]; pts.push(Wt(t, a[0] + U[3 * e.i] * k, a[1] + U[3 * e.i + 1] * k), Wt(t, b[0] + U[3 * e.j] * k, b[1] + U[3 * e.j + 1] * k)); }); grp.add(noDepth(lineSeg(pts, 0x7FD1D8, 1)));
       let im = 0; N.forEach((_, i) => { if (Math.abs(U[3 * i + 1]) > Math.abs(U[3 * im + 1])) im = i; }); const lb = label(`u max ${f1(Math.abs(U[3 * im + 1]))} mm (mierka ×${Math.round(k)})`, '#9FE7EE', null, 0.18); lb.position.copy(Wt(t, N[im][0] + U[3 * im] * k, N[im][1] + U[3 * im + 1] * k)).add(new THREE.Vector3(0, 0, 0.25)); grp.add(lb); }
   }
-  function draw3d() { clear(); if (!RES) return; const t = selT();
+  function draw3d() { clear(); if (!RES) return; const t = selT(); if (!t) setFov(fov0);
     if (t) { ghost(t.tm, false, ST.ana); if (ST.ana) analytic(); trussOne(t); }
     else if (ST.ana) { ghost(null, true, true); analytic(); if (ST.rv === 'R') allReac(); }
     else { restore(); if (ST.rv === 'load') roofLoads(); if (ST.rv === 'R') allReac(); }
+    { const kf = Math.tan((t ? FOV1 : fov0) * Math.PI / 360) / Math.tan(fov0 * Math.PI / 360); if (kf !== 1) grp.traverse(o => { if (o.isSprite) o.scale.multiplyScalar(kf); }); }      /* popisy rovnako veľké aj pri úzkom uhle kamery */
     api.need(); }
   // ---------------------------------------------------------------- kamera spredu na väzník
-  function frontView(t) { if (!t) return; const N = t.TM ? t.TM.nodes : [[t.u0, 0], [t.u1, 0]], xs = N.map(n => n[0]), ys = N.map(n => n[1]), c = Wt(t, (Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2), span = (Math.max(...xs) - Math.min(...xs)) / 1000;
+  /* 2. 12. „veľmi ďaleko, nevyzerá to ako SCIA“: vybraný väzník takmer bez perspektívy (úzky uhol kamery, pohľad presne spredu), mierka na celú šírku;
+     späť na strechu sa pôvodný uhol vráti so zachovaným záberom */
+  const FOV1 = 9, setFov = f => { const cam = api.cam, ctl = api.ctl; if (Math.abs(cam.fov - f) < 0.01) return; const d = cam.position.clone().sub(ctl.target), k = Math.tan(cam.fov * Math.PI / 360) / Math.tan(f * Math.PI / 360); cam.position.copy(ctl.target).add(d.multiplyScalar(k)); cam.fov = f; cam.updateProjectionMatrix(); ctl.update(); api.need(); };
+  if (api.cam.userData.fov0 == null) api.cam.userData.fov0 = api.cam.fov; const fov0 = api.cam.userData.fov0;
+  function frontView(t) { if (!t) return; { const cam = api.cam; cam.fov = FOV1; cam.updateProjectionMatrix(); } const N = t.TM ? t.TM.nodes : [[t.u0, 0], [t.u1, 0]], xs = N.map(n => n[0]), ys = N.map(n => n[1]), c = Wt(t, (Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2), span = (Math.max(...xs) - Math.min(...xs)) / 1000;
     const a = Wt(t, 0, 0), b = toWorld(t.S, [0, 0, 1]), ez = new THREE.Vector3(b[0] / 1000 - a.x, b[1] / 1000 - a.y, 0).normalize(), cam = api.cam, ctl = api.ctl; if (cam.position.clone().sub(c).dot(ez) < 0) ez.negate();
-    const asp = Math.max(0.5, box.clientWidth / Math.max(1, box.clientHeight)), dist = Math.max(3, span * 0.62 / Math.tan(cam.fov * Math.PI / 360) / asp * 1.25 + 1.5), p1 = c.clone().add(ez.multiplyScalar(dist)).add(new THREE.Vector3(0, 0, dist * 0.08)), p0 = cam.position.clone(), t0 = ctl.target.clone(), st = performance.now();
+    const asp = Math.max(0.5, box.clientWidth / Math.max(1, box.clientHeight)), hgt = (Math.max(...ys) - Math.min(...ys)) / 1000, tf = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((span + 1.2) / 2 / tf / asp, (hgt + 2.4) / 2 / tf) * 1.08, p1 = c.clone().add(ez.multiplyScalar(dist)), p0 = cam.position.clone(), t0 = ctl.target.clone(), st = performance.now();
     const step = () => { const u = Math.min(1, (performance.now() - st) / 550), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; cam.position.lerpVectors(p0, p1, e); ctl.target.lerpVectors(t0, c, e); ctl.update(); api.need(); if (u < 1) requestAnimationFrame(step); }; step(); }
   // ---------------------------------------------------------------- dolná lišta
   function barHtml() { const types = {}; RES.T.forEach(t => { if (!t.TM) return; (types[t.tm] = types[t.tm] || []).push(t); }); const K = Object.keys(types).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})), t = selT();
@@ -205,5 +224,5 @@ export function statUI(api, R) {
     let best = null; RES.T.filter(t => t.tm === h.object.userData.mk && t.TM).forEach(t => { const rr = [p.x - t.S.P0[0], p.y - t.S.P0[1]], dd = Math.abs(rr[0] * t.n[0] + rr[1] * t.n[1]); if (!best || dd < best.d) best = {t, d: dd}; }); if (best) { ST.tk = best.t.k; rebar(); draw3d(); frontView(best.t); } };
   cv.addEventListener('pointerdown', pd); cv.addEventListener('pointerup', pu);
   recompute(); if (ST.sheet) openSheet(ST.sheet); drawSet();
-  return {dispose: () => { cv.removeEventListener('pointerdown', pd); cv.removeEventListener('pointerup', pu); clear(); restore(); api.scene.remove(grp); bar.remove(); ico.remove(); sheet.remove(); cs.remove(); setp.remove(); api.need(); }, refresh: recompute, open: () => openSheet(ST.sheet ? null : 'in')};
+  return {dispose: () => { setFov(fov0); cv.removeEventListener('pointerdown', pd); cv.removeEventListener('pointerup', pu); clear(); restore(); api.scene.remove(grp); bar.remove(); ico.remove(); sheet.remove(); cs.remove(); setp.remove(); api.need(); }, refresh: recompute, open: () => openSheet(ST.sheet ? null : 'in')};
 }

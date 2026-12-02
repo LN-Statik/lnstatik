@@ -38,10 +38,13 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Len 3D (ako SCIA): dole lišta Zaťaženie / Reakcie / N / V / M / Priehyb / σ / Model / ozubené koliesko; vľavo zaťažovacie stavy a kombinácie.
 - Model: drevo skryté, väzníky farebne podľa úlohy, symboly podpier, legenda – musí vysvetliť, ako strecha funguje.
 - Podklady a správa na liste A4 (vpravo hore).
+- 2. 12. Vybraný väzník ako v SCIA: pohľad presne spredu takmer bez perspektívy (úzky uhol kamery), na celú šírku; spojité zaťaženie = pás nad prútom s hustými šípkami (tlak k prútu, sanie od prútu), popis len pri zmene hodnoty; M a V po dĺžke prúta (parabola pri spojitom zaťažení).
 
 ## 5. Poučenia z ladenia
+- 2. 12. Diagram M mal na konci j prúta opačné znamienko (ef.Mi a ef.Mj sú v rovnakej konvencii – overené: Mj prúta = Mi nasledujúceho). Kontrola: M(L) = Mi − V·L − qt·L²/2 = Mj na všetkých 446 prútoch 25ZK050 (odchýlka 0,0000).
 - Plochy strechy môžu byť nekonvexné → triangulácia ear-clipping, nie vejár (vejár dával zlé plochy aj zobrazenie).
 
 ## Otvorené
+- 2. 12. Spojité zaťaženie prútov horného pásu kolíše medzi susednými prútmi (napr. sneh na V3 1,56–1,70 kN/m) – plochy sa priraďujú po bunkách siete, nie presným orezaním plochy. Súčet sedí, rozdelenie je zrnité. Navrhnúť presné priradenie plochy (orezanie polygónom).
 - Overiť cpe,10 a rozdelenie oblastí priamo v EN 1991-1-4 + SK NA.
 - Únosnosti spojov (THT, uholníky, kotvy) – zdroj (ETA výrobcu), s článkom.
