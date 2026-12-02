@@ -1035,3 +1035,8 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 #pg .vz-dkr button{border:1px solid rgba(255,255,255,.12);background:none;color:#E6E8EB;border-radius:8px;padding:6px 12px;font-size:12.5px;min-height:0}#pg .vz-dkr button:hover{border-color:#8E2A40;color:#fff}#pg .vz-dkr .vz-dkx{border:0;color:#868C94;padding:4px 8px;font-size:16px}
 .vz-dkn{margin:10px 0 0;font-size:12px;color:#757B83;line-height:1.5}
 #pg .vz-dka{height:50px;border:0;border-radius:10px;background:#8E2A40;color:#fff;font-size:15px;font-weight:600}#pg .vz-dka:hover{background:#9A2F47}
+/* výber zákazky (3. 12.): karta sa vždy zmestí do okna – zoznam sa zmenšuje, umiestnenia ostávajú viditeľné */
+.ws-empty:has(.vz-pick){padding-top:6vh!important;padding-bottom:3vh!important}
+.vz-pick{max-height:calc(100vh - 9vh);max-height:calc(100dvh - 9vh)}
+.vz-pick .vz-pl{flex:1 1 auto;min-height:140px;max-height:none;overflow-y:auto}
+.vz-pick>.vz-pkh,.vz-pick>.vz-pqw,.vz-pick>.vz-dk,.vz-pick>.vz-dkn,.vz-pick>.vz-px{flex:0 0 auto}
