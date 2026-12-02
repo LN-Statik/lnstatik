@@ -37,3 +37,6 @@
 - Každý používateľ si na svojom počítači nastaví vlastný priečinok projektov (len čítanie) a priečinok výstupov. Program a servery sú moje, ale k projektom iných ľudí nemám mať prístup – priečinky ostávajú v prehliadači (IndexedDB), na server sa neposielajú.
 - Výstupy (výkresy, výpisy) sa budú ukladať zvlášť exportom do priečinka výstupov – zatiaľ len nastavenie.
 - Smer appky: dnes väzník + spoje, neskôr kreslenie klasického krovu, väzníkov a drevených konštrukcií.
+
+## Názov a vzhľad (3. 12.)
+- Program sa volá **LNholz** – je to môj program, nie Tectum. Vlastný vzhľad: hlboká čierna, tlmená vínová (#8E2A40 / #D47A88), vrstevnice ako pri prihlásení, logo LN (sivé L, vínové N). Žiadny „tectumácky“ vzhľad (zelená, medená, tri lomky). Firemná appka Tectum ostáva po svojom – na nej mi nezáleží.
