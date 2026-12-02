@@ -1,0 +1,1 @@
+export default async()=>{await W(2500);console.log('R',await p.evaluate(()=>JSON.stringify(window.__vzk.R.pmr.layout.braces.map((q,i)=>[i,q.r==null?null:Math.round(q.r*10)/10,window.__vzk.spL.zavt.rot(q.a,q.b)]).filter(x=>x[1]!=null))));}

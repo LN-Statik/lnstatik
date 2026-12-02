@@ -9,7 +9,7 @@ let A0=pts[0],B0=pts.find(o=>Math.hypot(o.s[0]-A0.s[0],o.s[1]-A0.s[1])>250&&Math
 const S=[A0.s[0]+3,A0.s[1]+2],S2=[B0.s[0]+3,B0.s[1]+2];
 await p.mouse.move(...S);await W(300);await p.screenshot({path:'/tmp/wr/zt0.png'});await p.mouse.click(...S);await W(300);console.log('ST1',await p.evaluate(()=>JSON.stringify(window.__vzk.spL.zavt.st())));
 await p.mouse.move(S2[0],S2[1],{steps:5});await W(400);await p.screenshot({path:'/tmp/wr/zt1.png'});await p.mouse.click(...S2);await W(600);console.log('ST2',await p.evaluate(()=>JSON.stringify(window.__vzk.spL.zavt.st())));
-console.log('ADD',await p.evaluate(()=>JSON.stringify(window.__sps.SP.zav||null)).then(s=>s.slice(0,300)));
+await p.keyboard.press('Escape');await W(300);await p.screenshot({path:'/tmp/wr/zt5.png'});console.log('ADD',await p.evaluate(()=>JSON.stringify(window.__sps.SP.zav||null)).then(s=>s.slice(0,300)));
 await p.screenshot({path:'/tmp/wr/zt2.png'});
 /* opakovať */
 await p.evaluate(()=>{const s=document.querySelector('.wch [data-rep]');s&&s.click()});await W(300);console.log('RS',await p.evaluate(()=>JSON.stringify(window.__vzk.spL.zavt.st())));await p.mouse.move(S2[0]+250,S2[1]+120,{steps:5});await W(500);await p.screenshot({path:'/tmp/wr/zt3.png'});await p.keyboard.press('Enter');await W(600);

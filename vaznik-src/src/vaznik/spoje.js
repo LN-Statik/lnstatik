@@ -18,8 +18,8 @@ export const POME = {m: {}};
 // (poradie Pamir latiek ostáva – kľúče spojov zv:i:k sa neposunú; zmazaná latka ostane v zozname s del = 1 a všetko ju preskočí)
 export const ZAVE = {mv: {}, del: {}, add: []};
 export function zavApply(R) { const L = R.pmr.layout; if (!L.braces0) L.braces0 = (L.braces || []).slice(); const O = L.braces0, keep = L.braces || [];
-  L.braces = O.map((q, i) => { if (ZAVE.del[i]) return Object.assign({}, q, {del: 1}); const m = ZAVE.mv[i]; if (m) { const k = keep[i]; return k && !k.del && k.a === m.a && k.b === m.b && k.w === (m.w || q.w) && k.h === (m.h || q.h) ? k : Object.assign({}, q, {a: m.a, b: m.b, w: m.w || q.w, h: m.h || q.h}); } return q; })
-    .concat((ZAVE.add || []).map((o, j) => { const k = keep[O.length + j]; return k && k.a === o.a && k.b === o.b && k.w === o.w && k.h === o.h ? k : {a: o.a, b: o.b, w: o.w || 30, h: o.h || 80, add: 1}; })); CC.delete(R); }
+  L.braces = O.map((q, i) => { if (ZAVE.del[i]) return Object.assign({}, q, {del: 1}); const m = ZAVE.mv[i]; if (m) { const k = keep[i]; return k && !k.del && k.a === m.a && k.b === m.b && k.w === (m.w || q.w) && k.h === (m.h || q.h) && k.r === (m.r != null ? m.r : q.r) ? k : Object.assign({}, q, {a: m.a, b: m.b, w: m.w || q.w, h: m.h || q.h}, m.r != null ? {r: m.r} : {}); } return q; })
+    .concat((ZAVE.add || []).map((o, j) => { const k = keep[O.length + j]; return k && k.a === o.a && k.b === o.b && k.w === o.w && k.h === o.h && k.r === o.r ? k : {a: o.a, b: o.b, w: o.w || 30, h: o.h || 80, r: o.r || 0, add: 1}; })); CC.delete(R); }
 export function ccClear(R) { CC.delete(R); }
 export function platesOf(R) {
   const CHW = chimneysOf(R.pmr.layout.walls || []);      /* komín nie je pomúrnica */

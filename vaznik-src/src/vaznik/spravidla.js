@@ -3,6 +3,10 @@
 // Algoritmy (spui.js – vvScrew, platesFitAll, symboly…) čítajú hodnoty LEN odtiaľto, aby sa naučené nestratilo.
 
 export const SPP = {
+  // ---- zavetrenie kreslené v 3D (2. 12.) ----
+  zav: {
+    ext: 100,   // mm presah latky za väzník na každom konci (používateľ: „automatické predĺženie aspoň 100 mm“) – OVERIŤ s normou / výrobcom
+  },
   // ---- THT skrutky námetok → väzník / nárožák (vv) ----
   vv: {
     offEnd: [90, 110, 130, 150],   // mm od zrezaného konca námetku, kde skrutka vstupuje (bližšie sa koniec štiepi – 30. 11.)
