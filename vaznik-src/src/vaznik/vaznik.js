@@ -158,9 +158,11 @@ function roofArea(R) {
 window.addEventListener('lnsvz-mode', e => { if (e.detail && e.detail.m) setMode(e.detail.m); });
 function roSync() { const ro = !VZ.work; SPS.ro = ro; if (ro) { SPS.P = SPS.T = null; SPS.sel = null; SPS.msel = []; SPS.libOpen = false; if (VZ.stat) { VZ.stat = false; statClose(); } if (VZ.view !== '3d') VZ.view = '3d'; SPS.on = true; } }
 export function vzkPick() { VZ.pick = true; draw(); }
+/* výber zákazky v štýle prihlásenia (2. 12.): tmavé pozadie s jemnými vrstevnicami, karta, tlmená vínová */
+let PKBG = ''; function pickBg() { if (!PKBG) { let o = ''; [[260, 220], [1200, 700]].forEach(([cx, cy]) => { for (let k = 0; k < 16; k++) { const p = []; for (let i = 0; i <= 360; i += 4) { const a = i * Math.PI / 180, r = 40 + k * 34 + 18 * Math.sin(a * 3 + k * .45) + 10 * Math.sin(a * 5 - k * .8); p.push((cx + r * Math.cos(a) * 1.3).toFixed(0) + ',' + (cy + r * Math.sin(a) * .85).toFixed(0)); } o += `<polygon points="${p.join(' ')}" stroke-opacity="${k % 5 ? .028 : .05}"/>`; } }); PKBG = `<div class="vz-pkbg" aria-hidden="true"><svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#fff">${o}</g></svg></div>`; } return PKBG; }
 function pickHtml() { const L = (() => { try { return PAR && PAR.vazList ? PAR.vazList() : []; } catch (e) { return []; } })(), q = (VZ.pq || '').toLowerCase();
   const F = L.filter(p => !q || [p.no, p.t, p.c, p.pl].join(' ').toLowerCase().includes(q)).slice(0, 200);
-  return `<div class="vz-pick"><h2>Otvoriť zákazku</h2><input id="vz-pq" placeholder="hľadať – číslo, názov, klient, miesto" value="${esc(VZ.pq || '')}" autocomplete="off" spellcheck="false">
+  return `${pickBg()}<div class="vz-pick"><div class="vz-pkh"><h2>Otvoriť zákazku</h2><p>Vyhľadaj podľa čísla, názvu, klienta alebo miesta.</p></div><label class="vz-pqw"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="vz-pq" placeholder="hľadať – číslo, názov, klient, miesto" value="${esc(VZ.pq || '')}" autocomplete="off" spellcheck="false"></label>
     ${L.length ? `<div class="vz-pl">${F.map(p => `<button data-pno="${esc(p.no)}"><b>${esc(p.no)}</b><span>${esc(p.t || '—')}</span><small>${esc([p.c, p.pl].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p class="nn">Nič nenájdené.</p>'}</div>` : '<p class="nn">Zadaj zákazkové číslo a Enter.</p>'}
     ${VZ.R ? '<button class="vz-px" data-pkx>Zrušiť</button>' : ''}</div>`; }
 function draw() {

@@ -925,7 +925,21 @@ svg.pth.vec{flex:none;width:96px;height:40px}
 .ws-modes+.ws-wk{margin-left:10px}
 #pg .vz-pl>button{flex:none}.vz-pl>*{flex-shrink:0}
 .ws-logo{background:none!important;width:auto!important;padding:0 2px}
-.ws-empty:has(.vz-pick){justify-content:flex-start!important;align-items:center;padding-top:12vh!important}.vz-pick{align-self:center}
+.ws-empty:has(.vz-pick){justify-content:flex-start!important;align-items:center;padding-top:10vh!important;position:relative;overflow:hidden;background:radial-gradient(ellipse 1100px 800px at 50% 40%,#131315,#08080A 72%)}.vz-pick{align-self:center}
+/* výber zákazky v štýle prihlásenia (2. 12.) */
+.vz-pkbg{position:absolute;inset:0;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 75% 85% at 50% 50%,#000 30%,transparent 95%);mask-image:radial-gradient(ellipse 75% 85% at 50% 50%,#000 30%,transparent 95%)}.vz-pkbg svg{width:100%;height:100%;display:block}
+.vz-pick{position:relative;width:min(640px,92vw);box-sizing:border-box;gap:18px;padding:34px 34px 26px;border-radius:20px;background:rgba(10,8,10,.6);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,.07);border-top-color:rgba(212,122,136,.44);box-shadow:0 40px 120px rgba(0,0,0,.6)}
+.vz-pkh h2{margin:0;font-size:26px!important;font-weight:700;letter-spacing:-.4px;color:#F6F7F8}.vz-pkh p{margin:6px 0 0;font-size:13.5px;color:#9097A0}
+.vz-pqw{position:relative;display:block}.vz-pqw svg{position:absolute;left:15px;top:50%;margin-top:-9px;width:18px;height:18px;fill:none;stroke:#7A8088;stroke-width:1.8;stroke-linecap:round}
+.vz-pick .vz-pqw input{width:100%;box-sizing:border-box;height:50px;padding:0 16px 0 44px;border-radius:10px;border:1px solid rgba(255,255,255,.10);background:rgba(0,0,0,.35);color:#F1F2F4;font-size:15px;outline:none}
+.vz-pick .vz-pqw input:focus{border:1.5px solid #8E2A40;box-shadow:0 0 0 4px rgba(142,42,64,.16)}
+.vz-pick .vz-pl{background:none;padding:0;margin:0 -10px;max-height:min(56vh,600px);gap:1px}
+#pg .vz-pick .vz-pl button{border-radius:10px;padding:10px 12px;grid-template-columns:96px 1fr;position:relative}
+#pg .vz-pick .vz-pl button:hover,#pg .vz-pick .vz-pl button:focus-visible{background:rgba(255,255,255,.045);outline:none}
+#pg .vz-pick .vz-pl button:hover b,#pg .vz-pick .vz-pl button:focus-visible b{color:#D47A88}
+.vz-pick .vz-pl b{font-variant-numeric:tabular-nums;letter-spacing:.02em;color:#E6E8EB;transition:color .15s}.vz-pick .vz-pl span{color:#ECEEF0;font-weight:500}.vz-pick .vz-pl small{color:#868C94}
+.vz-pick .vz-pl::-webkit-scrollbar{width:8px}.vz-pick .vz-pl::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10);border-radius:8px}
+.vz-pick .nn{color:#9097A0;text-align:center;padding:18px 0}#pg .vz-pick .vz-px{align-self:center;color:#8A9098}#pg .vz-pick .vz-px:hover{color:#F1F2F4}
 .vzk-dots{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
 .vzk-dots i{width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .25s,transform .25s}
 .vzk-dots i.ok,.vzk-dots i.skip{background:#5DA831}.vzk-dots i.run{background:#7FB069;animation:vzdot 1s ease-in-out infinite}.vzk-dots i.err{background:var(--bad)}
