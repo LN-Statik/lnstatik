@@ -168,11 +168,15 @@ async function dkRefresh(ask) { const src = await diskInfo('src'), out = await d
 function dkHtml() { const D = VZ.dk || {}, row = (k, lab, sub) => { const x = D[k]; return `<div class="vz-dkr"><span class="vz-dki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="vz-dkt"><b>${lab}</b><small>${x ? esc(x.name) + (x.perm === 'granted' ? '' : ' · treba potvrdiť prístup') : sub}</small></span>${x ? `<button data-dkp="${k}">Zmeniť</button><button class="vz-dkx" data-dkx="${k}" title="zrušiť" aria-label="zrušiť">×</button>` : `<button data-dkp="${k}">Vybrať priečinok</button>`}</div>`; };
   if (!diskOk()) return '<p class="vz-dkn">Vlastné priečinky projektov a výstupov fungujú v Chrome alebo Edge na počítači.</p>';
   return `<details class="vz-dk"${D.open ? ' open' : ''}><summary>Umiestnenia na tomto počítači</summary>${row('src', 'Projekty', 'nenastavené – zákazky sa berú zo servera')}${row('out', 'Výstupy', 'nenastavené')}<p class="vz-dkn">Priečinky ostávajú len v tomto prehliadači – na server sa nič neposiela. Z projektov sa len číta.</p></details>`; }
+/* inštalácia appky LNholz (3. 12., používateľ): tlačidlo pri projektoch – nainštalovaná = nič sa nestane, inak nainštaluje (alebo krátky návod) */
+const instApi = () => { try { return window.parent !== window && window.parent.INST ? window.parent.INST : window.INST || null; } catch (e) { return null; } };
+function instHtml() { const I = instApi(); if (!I || !I.state) return ''; const st = I.state(), done = st === 'installed';
+  return `<div class="vz-dkr vz-inst"><span class="vz-dki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 18h14"/></svg></span><span class="vz-dkt"><b>Aplikácia LNholz</b><small>${done ? 'nainštalovaná – beží ako appka' : st === 'can' ? 'nainštaluj si ju na tento počítač – otvorí sa z plochy' : 'nainštalovať na tento počítač alebo tablet'}</small></span><button data-inst${done ? ' disabled' : ''}>${done ? 'Nainštalovaná' : 'Inštalovať'}</button></div>`; }
 function pickHtml() { const D = VZ.dk || {}, onDisk = !!D.src, L = onDisk ? (D.jobs || []) : (() => { try { return PAR && PAR.vazList ? PAR.vazList() : []; } catch (e) { return []; } })(), q = (VZ.pq || '').toLowerCase();
   const F = L.filter(p => !q || [p.no, p.t, p.c, p.pl].join(' ').toLowerCase().includes(q)).slice(0, 200);
   return `${pickBg()}<div class="vz-pick"><div class="vz-pkh"><h2>Otvoriť zákazku</h2><p>${D.src ? 'Z priečinka <b>' + esc(D.src.name) + '</b> na tomto počítači.' : 'Vyhľadaj podľa čísla, názvu, klienta alebo miesta.'}</p></div><label class="vz-pqw"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="vz-pq" placeholder="hľadať – číslo, názov, klient, miesto" value="${esc(VZ.pq || '')}" autocomplete="off" spellcheck="false"></label>
     ${onDisk && !D.jobs ? `<button class="vz-dka" data-dka>Sprístupniť priečinok ${esc(D.src.name)}</button>` : L.length ? `<div class="vz-pl">${F.map(p => `<button data-pno="${esc(p.no)}"><b>${esc(p.no)}</b><span>${esc(p.t || '—')}</span><small>${esc([p.c, p.pl].filter(Boolean).join(' · '))}</small></button>`).join('') || '<p class="nn">Nič nenájdené.</p>'}</div>` : (onDisk ? '<p class="nn">V priečinku sa nenašli zákazky (priečinky s číslom napr. 25ZK050).</p>' : '<p class="nn">Zadaj zákazkové číslo a Enter.</p>')}
-    ${dkHtml()}${VZ.R ? '<button class="vz-px" data-pkx>Zrušiť</button>' : ''}</div>`; }
+    ${instHtml()}${dkHtml()}${VZ.R ? '<button class="vz-px" data-pkx>Zrušiť</button>' : ''}</div>`; }
 function draw() {
   roSync();
   try { const pb = window.parent !== window && window.parent.document.querySelector('#vazov .vz-bar'); if (pb) pb.remove(); } catch (e) { /* staršia verzia Tectumu v pamäti – jej lišta sa odstráni, aby bola hore len jedna */ }
@@ -238,6 +242,7 @@ function draw() {
   { const x = HOST.querySelector('[data-pkx]'); if (x) x.onclick = () => { VZ.pick = false; draw(); }; }
   if (HOST.querySelector('.vz-pick')) { if (!VZ.dk) { VZ.dk = {}; dkRefresh(false); }
     const dk = HOST.querySelector('.vz-dk'); if (dk) dk.ontoggle = () => { VZ.dk.open = dk.open; };
+    HOST.querySelectorAll('[data-inst]').forEach(b => b.onclick = async () => { const I = instApi(); if (!I) return; await I.click(); setTimeout(() => { if (VZ.pick || !VZ.R) draw(); }, 1500); });
     HOST.querySelectorAll('[data-dkp]').forEach(b => b.onclick = async () => { try { await diskPick(b.dataset.dkp); VZ.dk.open = true; await dkRefresh(true); } catch (e) { if (e.name !== 'AbortError') alert(e.message); } });
     HOST.querySelectorAll('[data-dkx]').forEach(b => b.onclick = async () => { await diskClear(b.dataset.dkx); await dkRefresh(false); });
     { const a = HOST.querySelector('[data-dka]'); if (a) a.onclick = () => dkRefresh(true); } }
