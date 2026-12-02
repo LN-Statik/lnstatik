@@ -18,7 +18,7 @@ import {API} from './tectum/api.js';
 const inFrame = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
 function hasTok() { try { return !!sessionStorage.getItem('lns_tok'); } catch (e) { return false; } }
 function gate() { return new Promise(done => { const g = document.createElement('div'); g.id = 'vzgate';
-  g.innerHTML = `<form class="vzg"><div class="vzg-h"><b>LNS Väzník</b><span>spoje väzníkov · výpisy · výkresy</span></div><label>Meno<input name="u" autocomplete="username" required autofocus></label><label>Heslo<input name="p" type="password" autocomplete="current-password" required></label><p class="vzg-e"></p><button class="pri">Prihlásiť</button></form>`;
+  g.innerHTML = `<form class="vzg"><div class="vzg-h"><b>LNholz</b><span>väzníky · spoje · výpisy · výkresy</span></div><label>Meno<input name="u" autocomplete="username" required autofocus></label><label>Heslo<input name="p" type="password" autocomplete="current-password" required></label><p class="vzg-e"></p><button class="pri">Prihlásiť</button></form>`;
   document.body.appendChild(g); const f = g.querySelector('form'), e = g.querySelector('.vzg-e');
   f.onsubmit = async ev => { ev.preventDefault(); e.textContent = ''; const b = f.querySelector('button'); b.disabled = true;
     try { const r = await fetch(API + '/auth/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({login: f.u.value.trim(), pin: f.p.value})}); const j = await r.json().catch(() => ({}));
