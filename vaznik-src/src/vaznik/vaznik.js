@@ -14,7 +14,7 @@ import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/va
 import {parseMxf} from './mxf.js';
 import {parseVyroba, parseTrussList, pdfPages} from './vyroba.js';
 import {buildRoof} from './model.js';
-import {BR_KINDS, braceKind, braceAxes} from './zavetrenie.js';
+import {BR_KINDS, braceKind, braceAxes, braceHits} from './zavetrenie.js';
 import {statUI} from './statui.js';
 import {__tm} from './statika.js';
 import {contacts, platesOf, zavApply} from './spoje.js';
@@ -470,7 +470,8 @@ function view3d(box) {
       if (P.some(p => p[0] > lo[0] && p[0] < hi[0] && p[1] > lo[1] && p[1] < hi[1] && p[2] > lo[2] && p[2] < hi[2] && Math.abs((p[0] - S.P0[0] / 1000) * S.n[0] + (p[1] - S.P0[1] / 1000) * S.n[1]) < w && segD(p, m.a, m.b) < m.r + 0.008)) SELD[id] = 255; }); SELT.needsUpdate = true;
     POMSEL = false; try { platesOf(R).forEach(pl => pl.pieces.forEach(q => { const z1 = pl.top / 1000, z0 = z1 - (pl.ph || 45) / 1000 - 0.008; if (P.some(p => p[2] > z0 && p[2] < z1 + 0.008 && inQ(q.quad, p))) POMSEL = true; })); } catch (e) {}      /* uholník ide aj do pomúrnice (2. 12.) – pomúrnica priesvitná */
     SELBR = new Set(); Object.values(BRG).forEach(g => g.children.forEach(o => { const q = (R.pmr.layout.braces || [])[o.userData.bi]; if (q && P.some(p => segD(p, q.a.map(v => v / 1000), q.b.map(v => v / 1000)) < (q.h || 80) / 2000 + 0.008)) SELBR.add(o); }));
-    G.traverse(o => { if (o.isMesh && o.userData.pom && TINT.has(o)) { const m = o.material; m.transparent = POMSEL; m.opacity = POMSEL ? 0.3 : 1; m.depthWrite = !POMSEL; } if (o.isMesh && o.userData.br && TINT.has(o)) { const m = o.material, on = SELBR.has(o); m.transparent = on; m.opacity = on ? 0.25 : 1; m.depthWrite = !on; } }); need = true; };
+    const WSEL = P.some(p => p[2] < -0.06);      /* kotva v stene (2. 12.: „nevidno, je v stene“) → múry priesvitné */
+    G.traverse(o => { if (o.isMesh && o.userData.wall && TINT.has(o)) { const m = o.material; m.transparent = WSEL; m.opacity = WSEL ? 0.25 : 1; m.depthWrite = !WSEL; } if (o.isMesh && o.userData.pom && TINT.has(o)) { const m = o.material; m.transparent = POMSEL; m.opacity = POMSEL ? 0.3 : 1; m.depthWrite = !POMSEL; } if (o.isMesh && o.userData.br && TINT.has(o)) { const m = o.material, on = SELBR.has(o); m.transparent = on; m.opacity = on ? 0.25 : 1; m.depthWrite = !on; } }); need = true; };
   const TSHV = sh => { sh.uniforms.uSelT = TU.uSelT; sh.uniforms.uMin = TU.uMin;
     sh.vertexShader = 'attribute float aMid; uniform sampler2D uSelT; varying float vSel;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{ int id = int(aMid + 0.5); vSel = texelFetch(uSelT, ivec2(id % ' + SELW + ', id / ' + SELW + '), 0).r; }'); };
   const TSHF = (sh, body) => { sh.fragmentShader = 'varying float vSel; uniform float uMin;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', body + '\n#include <dithering_fragment>'); };
@@ -558,7 +559,7 @@ function view3d(box) {
     x.onclick = () => pick(null);
     window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ISO && box.isConnected && !SPS.mod) pick(null); });
     api3.vwPick = pick; }
-  api3.R = R; api3.THREE = THREE; api3.TU = TU; api3.MEM = MEM; api3.SELD = SELD; api3.SELT = SELT; api3.G = G; api3.tint = on => tint(on);      /* testy a ukážky (bez vplyvu na aplikáciu) */ api3.pretty = on => pretty(on); api3.bg = hex => { if (!PR) return; landSet(hex === 'land'); if (hex !== 'land') scene.background = new THREE.Color(hex); need = true; }; api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
+  api3.R = R; api3.braceHits = braceHits; api3.braceKind = braceKind; api3.THREE = THREE; api3.TU = TU; api3.MEM = MEM; api3.SELD = SELD; api3.SELT = SELT; api3.G = G; api3.tint = on => tint(on);      /* testy a ukážky (bez vplyvu na aplikáciu) */ api3.pretty = on => pretty(on); api3.bg = hex => { if (!PR) return; landSet(hex === 'land'); if (hex !== 'land') scene.background = new THREE.Color(hex); need = true; }; api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__tm = __tm; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
 }
 
 // ------------------------------------------------------------------ REZ ako stavebný výkres krovu (2D, vektorovo): prerezané prvky šrafované (drevo krížom, murivo šikmo),

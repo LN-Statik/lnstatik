@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import {vSpan} from '../apps/vazniky/geom3d.js';
 import {braceKind} from './zavetrenie.js';
 import {chimneysOf} from '../apps/vazniky/layer3d.js';
+import {SPP} from './spravidla.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], (a[2] || 0) - (b[2] || 0)], dot2 = (a, b) => a[0] * b[0] + a[1] * b[1], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
@@ -74,7 +75,8 @@ export function contacts(R) {
       let w2 = S.w2; if (S.mx) { const {o, ex, ey, ez} = S.mx, ys = []; S.members.forEach(m => m.V.forEach(v => { const w = [0, 1, 2].map(i => o[i] + v[0] * ex[i] + v[1] * ey[i] + v[2] * ez[i]), r = sub(w, at);
           if (Math.abs(dot2(r, f.X)) < p.hw + 30 && r[2] < 400) ys.push(dot2(r, f.Y)); }));
         if (ys.length) { const y0 = Math.min(...ys), y1 = Math.max(...ys); w2 = (y1 - y0) / 2; const cy = (y0 + y1) / 2; if (Math.abs(cy) > 0.5) { at[0] += f.Y[0] * cy; at[1] += f.Y[1] * cy; } } }
-      out.push(Object.assign(f, {key: `ul:${k}:${p.i}`, kd: 'ul', k, tm: S.tm, w2, hB: chordH(F, x), hw: p.hw, he: Math.abs(dot2(S.u, e)) < 0.3 ? 'k' : 's', end})); }); });
+      const pc = p.pieces.find(q => s >= q.s0 - p.hw && s <= q.s1 + p.hw), pL = pc ? pc.s1 - pc.s0 : L;      /* dĺžka kusu pomúrnice pod väzníkom (krátke pomúrnice pod štítovým – 2. 12.) */
+      out.push(Object.assign(f, {key: `ul:${k}:${p.i}`, kd: 'ul', k, tm: S.tm, w2, hB: chordH(F, x), hw: p.hw, he: Math.abs(dot2(S.u, e)) < 0.3 ? 'k' : 's', end, pL})); }); });
   // kotva medzi väzníkmi: c.mid = posun naprieč (os Y) do polovice medzery k susednému väzníku na tej istej pomúrnici (používateľ: „kotvu na stred medzi dvoma nosníkmi“)
   const byW = {}; out.filter(c => c.kd === 'ul').forEach(c => { const w = c.key.split(':')[2]; (byW[w] = byW[w] || []).push(c); });
   Object.values(byW).forEach(L => { const p = PL.find(q => q.i === +L[0].key.split(':')[2]); if (!p) return; const d = sub(p.B, p.A), l = Math.hypot(d[0], d[1]) || 1, e = [d[0] / l, d[1] / l];
@@ -84,12 +86,12 @@ export function contacts(R) {
       // kotva po OSI POMÚRNICE (aj pri šikmom nárožnom väzníku), najďalej 80 mm od konca pomúrnice → posun v ráme miesta (midXY)
       if (ds != null) { const t = Math.max(80, Math.min(l - 80, o.s + ds)), M = [p.A[0] + e[0] * t, p.A[1] + e[1] * t], r = [M[0] - o.c.at[0], M[1] - o.c.at[1]]; o.c.midXY = [Math.round(r[0] * o.c.X[0] + r[1] * o.c.X[1]), Math.round(r[0] * o.c.Y[0] + r[1] * o.c.Y[1])]; } }); });
   // vv: koniec väzníka na inom väzníku (námetok na nosnom, nárožák…)
-  stand.forEach(({S, k, F}) => { const c = S.c || 1;
+  stand.forEach(({S, k, F}) => { if (SPP.kv.noHost.test(S.tm || '')) return;      /* zavetrovací väzník (W) ani neleží na inom so spojom (2. 12.: bez krokvovej spojky aj uholníka) */ const c = S.c || 1;
     [0, 1].forEach(j => { const DB = F.members.filter(m => /Doln/.test(m.kind || '')).flatMap(m => m.poly.map(q => q[0])), xb = DB.length ? (j ? Math.max(...DB) : Math.min(...DB)) : null;
       /* koniec námetku = koniec obrysu; keď horný pás prečnieva cez nosník (námetok sa oň opiera – 1. 12.: námetky na prvom valbovom nosníku chýbali), skúsi sa aj koniec spodného pásu */
       const ends = [j ? F.box[2] : F.box[0]]; if (xb != null && Math.abs(xb - ends[0]) > 30) ends.push(xb);
       ends.forEach((x, ei) => { const E = [S.P0[0] + S.u[0] * x * c, S.P0[1] + S.u[1] * x * c];
-      stand.forEach(o => { if (o.k === k || Math.abs(dot2(o.S.u, S.u)) > 0.97 || out.some(q => q.key === `vv:${k}:${j}:${o.k}`)) return;
+      stand.forEach(o => { if (SPP.kv.noHost.test(o.S.tm || '')) return;      /* na zavetrovací vertikálny väzník (W) sa nič neukladá ani nespája – ani uholník dole (2. 12.) */ if (o.k === k || Math.abs(dot2(o.S.u, S.u)) > 0.97 || out.some(q => q.key === `vv:${k}:${j}:${o.k}`)) return;
         const oc = o.S.c || 1, pf = [o.F.box[0], o.F.box[2]].some(xx => Math.hypot(o.S.P0[0] + o.S.u[0] * xx * oc - E[0], o.S.P0[1] + o.S.u[1] * xx * oc - E[1]) < 150);      /* aj druhý prvok končí v tom istom bode = pravdepodobne partner, nie hostiteľ (1. 12.: 2 spoje na jednom konci = 4 THT v páse) */ const H = o.S, rel = sub(E, H.P0), lat = dot2(rel, H.n), al = dot2(rel, H.u) / (H.c || 1);
         if (Math.abs(lat) > H.w2 + 40 || al < o.F.box[0] - 20 || al > o.F.box[2] + 20) return;
         const v = vSpan(F.members, j ? x - 30 : x + 30); if (!v) return; const at = [E[0], E[1], S.z + v[0]], X = j ? [S.u[0], S.u[1], 0] : [-S.u[0], -S.u[1], 0];
@@ -109,7 +111,7 @@ export function contacts(R) {
   // (pri jednej krokve: 1. väzník ľavá, 2. pravá, 3. ľavá…) – c.idx = poradie krížení pozdĺž krokvy
   { const KK = stand.filter(o => o.F.members.length === 1), TT = stand.filter(o => !o.F.brace && o.F.members.length >= 2), byK = {};
     KK.forEach(K => { const cK = K.S.c || 1;
-      TT.forEach(T => { const cT = T.S.c || 1, den = K.S.u[0] * T.S.u[1] - K.S.u[1] * T.S.u[0]; if (Math.abs(den) < 0.2) return;
+      TT.forEach(T => { if (SPP.kv.noHost.test(T.S.tm || '')) return;      /* zavetrovací vertikálny väzník (W) sa s krokvou nespája (2. 12., 25ZK050) */ const cT = T.S.c || 1, den = K.S.u[0] * T.S.u[1] - K.S.u[1] * T.S.u[0]; if (Math.abs(den) < 0.2) return;
         const w = sub(T.S.P0, K.S.P0), sK = (w[0] * T.S.u[1] - w[1] * T.S.u[0]) / den, sT = (w[0] * K.S.u[1] - w[1] * K.S.u[0]) / den, xk = sK / cK, xt = sT / cT;
         if (xk < K.F.box[0] + 40 || xk > K.F.box[2] - 40 || xt < T.F.box[0] || xt > T.F.box[2]) return;
         const vk = vSpan(K.F.members, xk), vt = vSpan(T.F.members.filter(m => /Horn/.test(m.kind || '')).length ? T.F.members.filter(m => /Horn/.test(m.kind || '')) : T.F.members, xt); if (!vk || !vt) return;

@@ -25,11 +25,12 @@ function hits(R, q) {
 }
 
 // druh zavetrenia
+export { hits as braceHits };
 export function braceKind(R, q) {
   if (q.k) return q.k;      /* typ zvolený pri kreslení / ručne (2. 12.) */
   const H = hits(R, q), flat = Math.abs(q.b[2] - q.a[2]) < 50;
   const top = H.length && H.every(h => h.hi - h.y < 160), low = H.length && H.filter(h => h.y - h.lo < 260).length >= H.length / 2;
-  if (top) return 'hp';
+  if (top && (H.length >= 2 || Math.abs(q.b[2] - q.a[2]) < 400)) return 'hp';      /* 2. 12. (25ZK050): diagonála zo spodu, ktorá trafí len jeden väzník pri hornom páse, je červená (dg), nie zelená */
   if (flat) return low || !H.length ? 'sp' : 'pd';
   return 'dg';
 }

@@ -1,0 +1,2 @@
+export default async()=>{await W(3000);
+console.log('X',await p.evaluate(()=>{const L=window.__vzk.spL,S=window.__sps,T=window.__vzk.THREE;const ms=[];window.__vzk.scene.traverse(o=>{if(o.isMesh&&o.userData.spid)ms.push(o)});return S.SP.list.filter(s=>s.t==='D05').map(s=>{const c=L.byKey[s.key];const m=ms.filter(o=>o.userData.spid===s.id);const b=new T.Box3();m.forEach(o=>b.expandByObject(o));const ce=b.getCenter(new T.Vector3());return c.tm+' at='+c.at.map(Math.round)+' ce='+[ce.x,ce.y].map(v=>Math.round(v*1000))+' Y='+c.Y.map(v=>v.toFixed(2))}).join('\n')}));}

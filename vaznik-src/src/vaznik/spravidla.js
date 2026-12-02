@@ -3,6 +3,18 @@
 // Algoritmy (spui.js – vvScrew, platesFitAll, symboly…) čítajú hodnoty LEN odtiaľto, aby sa naučené nestratilo.
 
 export const SPP = {
+  // ---- krátka pomúrnica ----
+  ulk: {
+    shortMax: 800,   // mm – kus pomúrnice kratší = krátka pomúrnica (pod štítovým väzníkom) → 1 uholník z vonkajšej strany (2. 12., používateľ) – OVERIŤ hranicu
+  },
+  // ---- kotva pomúrnice A01 ----
+  a01: {
+    edgeD: 3,   // os kotvy najmenej 3·d od okraja pomúrnice – EN 1995-1-1 čl. 8.5.1.1, tab. 8.4 (skrutky/svorníky, nezaťažený okraj a4,c = 3d); 2. 12. „kotva veľmi na kraji reziva“
+  },
+  // ---- krokva na väzníku (kv) ----
+  kv: {
+    noHost: /^W\d*/i,   // 2. 12. (25ZK050): W = zavetrovací vertikálny väzník – krokva sa s ním nespája (žiadna krokvová spojka)
+  },
   // ---- zavetrenie kreslené v 3D (2. 12.) ----
   zav: {
     ext: 100,   // mm presah latky za väzník na každom konci (používateľ: „automatické predĺženie aspoň 100 mm“) – OVERIŤ s normou / výrobcom

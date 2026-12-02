@@ -84,6 +84,11 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - 2. 12. Nárožák na valbovom väzníku (vv|pn) = len 2× THT hore cez uško (B01); dole je uholník / krokvová spojka, THT dole nie. Symbol pri skrutkách v uške.
 - 2. 12. Poučenie: zmena typu v pravidle nesmie automatické spoje len zmazať (upratanie pri načítaní) – nahradiť ich typom z pravidla.
 
+- 2. 12. (25ZK050) W = zavetrovací vertikálny väzník: s krokvou ani iným väzníkom sa nespája (žiadna krokvová spojka, žiadny uholník) – SPP.kv.noHost.
+- 2. 12. Krátka pomúrnica (kus < SPP.ulk.shortMax, pod štítovým väzníkom) = 1 uholník D05 z vonkajšej strany väzníka (vnútri málo miesta na montáž).
+- 2. 12. Kotva A01 najmenej 3·d od okraja pomúrnice (EC5 tab. 8.4); v kontrole typu sú pri kotve múry priesvitné.
+- 2. 12. Zavetrenie: diagonála zo spodu, ktorá trafí len jeden väzník pri hornom páse = červená (dg), nie zelená.
+
 ## Zavetrenie – kreslenie (2. 12.)
 - Zavetrenie sa dáva LEN na drevené prvky (prúty väzníka) a musí byť tvarovo dobre osadené: latka leží širokou stranou na ploche prútu, v každom väzníku pribiteľná (✓), bez medzery a bez zásahu do prútu; presah 100 mm za väzník.
 - 4 typy (modrá spodný pás, červená diagonály, žltá pozdĺžne diagonál – vodorovne, zelená horný pás); typ sa volí pred kreslením a určuje, na ktoré prúty sa latka prichytí.
