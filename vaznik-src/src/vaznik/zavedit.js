@@ -22,7 +22,7 @@ export function zavTool(A) {
   let kind = 'dg'; const kcss = k => (BR_KINDS.find(K => K.k === k) || {}).css || '#7FD1FF', kcol = k => (BR_KINDS.find(K => K.k === k) || {}).col || 0x7FD1FF;
   const pick = document.createElement('div'); pick.className = 'zav-ty'; pick.style.display = 'none'; host.appendChild(pick);
   const pickDraw = () => { pick.innerHTML = Object.entries(KR).map(([k, o]) => `<button data-k="${k}" class="${k === kind ? 'on' : ''}"><i style="background:${kcss(k)}"></i>${o.nm}</button>`).join(''); };
-  pick.onpointerdown = ev => ev.stopPropagation(); pick.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation(); kind = b.dataset.k; draw = null; pickDraw(); show(); };
+  pick.onpointerdown = ev => ev.stopPropagation(); pick.onclick = ev => { const b = ev.target.closest('button'); if (!b) return; ev.stopPropagation(); kind = b.dataset.k; draw = null; pickDraw(); if (A.schema) A.schema(KR[kind].role); show(); };
   const LM = (c, op = 0.95) => new THREE.LineBasicMaterial({color: c, depthTest: false, transparent: true, opacity: op});
   const clear = () => { items.forEach(o => o.el.remove()); items = []; grp.children.slice().forEach(o => { grp.remove(o); o.geometry.dispose(); o.material.dispose(); }); };
   const V = p => new THREE.Vector3(p[0] / 1000, p[1] / 1000, p[2] / 1000);
@@ -45,12 +45,19 @@ export function zavTool(A) {
   const trussOf = (P, mk) => { let best = null; A.R.sol.forEach(S => { if (mk && S.tm !== mk) return; const F = A.R.byMark[S.tm]; if (!F || F.brace || S.lie || !S.n) return; const d = (P[0] - S.P0[0]) * S.n[0] + (P[1] - S.P0[1]) * S.n[1];
     if (Math.abs(d) > (S.w2 || 30) + 25) return; if (!best || Math.abs(d) < Math.abs(best.d)) best = {S, d}; }); return best; };
   /* PRICHYTENIE: koniec existujúcej latky do 12 px; inak bod na väzníku posunutý do jeho strednej roviny (Shift = presne kam ukazuješ) */
-  function hit(ev, skip) { const rc = A.ray(ev), M = []; A.G.traverse(o => { if (o.isMesh && o.visible !== false && (o.userData.mk || o.userData.br)) M.push(o); }); const H = rc.intersectObjects(M, false);
+  function hit(ev, skip) { const rc = A.ray(ev), M = []; A.G.traverse(o => { if (o.isMesh && (o.userData.mk || (o.userData.br && o.visible !== false))) M.push(o); });      /* drevo je v schéme skryté, lúč naň mieri stále */ const H = rc.intersectObjects(M, false);
     const out = {}; const hb = H.find(h => h.object.userData.br && h.object.userData.bi !== skip); if (hb && (!H[0] || H[0] === hb || H[0].distance > hb.distance - 0.02)) out.bi = hb.object.userData.bi;
     if (!ev.shiftKey) { let bd = 12; BR().forEach((q, i) => { if (q.del || i === skip) return; [q.a, q.b].forEach(P => { const s = scr(P), d = Math.hypot(s[0] - ev.clientX, s[1] - ev.clientY); if (d < bd) { bd = d; out.P = P.slice(); out.nm = 'koniec latky'; out.snap = 1; } }); }); if (out.P) return out; }
     const kk = (draw && draw.k) || (drag && drag.k) || kind, role = KR[kk].role, roleOf = h => { const a = h.object.geometry.attributes.aMid; return a && h.face && A.memRole ? A.memRole(Math.round(a.getX(h.face.a))) : null; };
     const hw = H.find(h => h.object.userData.mk && (!A.memRole || roleOf(h) === role)); if (!hw) { if (H.find(h => h.object.userData.mk)) out.nm = 'ukáž na ' + KR[kk].nm; return out; }      /* len prúty pre zvolený typ (prechádza cez priesvitné ostatné) */ const P = hw.point.clone().multiplyScalar(1000), p = [P.x, P.y, P.z], t = trussOf(p, hw.object.userData.mk); if (hw.face) out.N = [hw.face.normal.x, hw.face.normal.y, hw.face.normal.z];      /* plocha prútu, na ktorú latka ľahne */
-    if (t && !ev.shiftKey) { out.P = r1([p[0] - t.S.n[0] * t.d, p[1] - t.S.n[1] * t.d, p[2]]); out.nm = 'väzník ' + t.S.tm; out.snap = 1; } else { out.P = r1(p); out.nm = t ? 'väzník ' + t.S.tm : ''; } out.tr = t; return out; }
+    if (t && !ev.shiftKey) { out.P = r1([p[0] - t.S.n[0] * t.d, p[1] - t.S.n[1] * t.d, p[2]]); out.nm = 'väzník ' + t.S.tm; out.snap = 1; } else { out.P = r1(p); out.nm = t ? 'väzník ' + t.S.tm : ''; } out.tr = t;
+    /* UZLY AKO JEMNÝ MAGNET (2. 12.): na prúte do 10 px od uzla = v uzle, inak voľne po prúte s krokom 5 mm od najbližšieho uzla; Shift = úplne voľne */
+    const a = hw.object.geometry.attributes.aMid, mi = a && hw.face && A.memInfo ? A.memInfo(Math.round(a.getX(hw.face.a))) : null;
+    if (mi && mi.a) { const ma = mi.a.map(v => v * 1000), mb = mi.b.map(v => v * 1000), L = len(ma, mb) || 1, u = [(mb[0] - ma[0]) / L, (mb[1] - ma[1]) / L, (mb[2] - ma[2]) / L], P0 = out.P, tt = (P0[0] - ma[0]) * u[0] + (P0[1] - ma[1]) * u[1] + (P0[2] - ma[2]) * u[2];
+      const at = x => r1([P0[0] + u[0] * (x - tt), P0[1] + u[1] * (x - tt), P0[2] + u[2] * (x - tt)]); out.nodes = [at(0), at(L)];
+      if (!ev.shiftKey) { const nk = tt < L / 2 ? 0 : L, sN = scr(at(nk)); if (Math.hypot(sN[0] - ev.clientX, sN[1] - ev.clientY) < 10) { out.P = at(nk); out.dn = 0; }
+        else { const dn = Math.max(5, Math.round(Math.abs(tt - nk) / 5) * 5); out.P = at(nk + (nk ? -dn : dn)); out.dn = dn; } out.node = at(nk); } }
+    return out; }
 
   /* PRIBITIE (2. 12.: fotka zo stavby – latka leží na prútoch a musí sa dať pribiť na každý väzník): v každom väzníku, cez ktorý latka prechádza,
      zmerať lúčom kolmo na latku (os T), ako ďaleko je najbližší prút: medzera > 0 = nedosadá, < 0 = zasahuje do prútu */
@@ -85,11 +92,13 @@ export function zavTool(A) {
     A.R.sol.forEach(S => { const F = A.R.byMark[S.tm]; if (!F || F.brace || S.lie || !S.n || Math.abs(S.n[0] * n[0] + S.n[1] * n[1]) < 0.995) return; const d = Math.round((S.P0[0] - S0.P0[0]) * n[0] + (S.P0[1] - S0.P0[1]) * n[1]); if (Math.abs(d) > 50 && Math.sign(d) === Math.sign(dc) && Math.abs(d) <= Math.abs(dc) + 50) D.add(d); });
     return [...D].sort((x, y) => Math.abs(x) - Math.abs(y)).map(d => [n[0] * d, n[1] * d]); }
 
+  const nodeMarks = h => { if (!h || !h.nodes) return; h.nodes.forEach(P => { const s2 = scr(P), d = h.ev ? Math.hypot(s2[0] - h.ev.clientX, s2[1] - h.ev.clientY) : 0; if (d < 90) cross(P, h.dn === 0 && h.node === P ? '#9BE89B' : '#9FB3C2', 22); });
+    if (h.dn != null && h.node) { seg([h.node, h.P], '#7FD1FF'); label([h.P[0], h.P[1], h.P[2] - 110], h.dn === 0 ? 'v uzle' : `od uzla ${fm(h.dn)}`, 'dim'); } };      /* body uzlov len pri kurzore + vzdialenosť od uzla */
   function show() { clear(); if (!on) return; const B = BR();
     if (rep) { const q = B[rep.bi]; if (!q) { rep = null; return show(); } seg([q.a, q.b]); const offs = repOffsets(q, hov && hov.P); rep.offs = offs;
       offs.forEach(o => { const a = [q.a[0] + o[0], q.a[1] + o[1], q.a[2]], b = [q.b[0] + o[0], q.b[1] + o[1], q.b[2]]; ghost(a, b, q.w || 30, q.h || 80, 0x7FD1FF, 0.3, q.r || 0); seg([a, b], '#5A8FB0'); });
       label(up(q.b, 2), offs.length ? `↻ ${offs.length}× ďalej · klik / Enter = vložiť · Esc = zrušiť` : 'ukáž, kam opakovať (na ďalšie väzníky) · Esc = zrušiť', 'hint'); A.dom.style.cursor = 'crosshair'; post(); A.need(); return; }
-    if (draw) { const a0 = draw.a; cross(a0, '#9BE89B'); if (hov && hov.P) { const [a, b] = extend(a0, hov.P, draw.ext, hov.nm !== 'koniec latky'); const [w0, h0] = SPP.zav.prof[draw.k] || [30, 80]; ghost(a, b, w0, h0, kcol(draw.k), 0.5, draw.k === 'sp' ? 90 : rotOf(a, b, draw.N, hov.N)); seg([a, b], '#FFFFFF'); cross(b, hov.snap ? '#9BE89B' : '#E8EEF2');
+    if (draw) { const a0 = draw.a; cross(a0, '#9BE89B'); if (hov && hov.P) { const [a, b] = extend(a0, hov.P, draw.ext, hov.nm !== 'koniec latky'); nodeMarks(hov); const [w0, h0] = SPP.zav.prof[draw.k] || [30, 80]; ghost(a, b, w0, h0, kcol(draw.k), 0.5, draw.k === 'sp' ? 90 : rotOf(a, b, draw.N, hov.N)); seg([a, b], '#FFFFFF'); cross(b, hov.snap ? '#9BE89B' : '#E8EEF2');
         label(mid(a, b), `<b>${fm(Math.round(len(a, b) / 5) * 5)}</b> · ${ang(a, b)}°`, 'ovl'); label(up(b), (hov.nm ? hov.nm + ' · ' : '') + 'klik = koniec latky', 'hint'); }
       label(up(a0, -1.2), `presah ${SPP.zav.ext} mm za väzník · Esc = zrušiť · Shift = voľne`, 'ovs'); A.dom.style.cursor = 'crosshair'; post(); A.need(); return; }
     if (sel != null && B[sel] && !B[sel].del) { const q = B[sel]; ghost(q.a, q.b, (q.w || 30) + 8, (q.h || 80) + 8, 0x7FD1FF, 0.25, q.r || 0); seg([q.a, q.b]);
@@ -103,7 +112,7 @@ export function zavTool(A) {
       A.dom.style.cursor = pa ? 'grab' : 'default'; }
     if (hov && hov.bi != null && hov.bi !== sel && !drag) { const q = B[hov.bi]; if (q && !q.del) { seg([q.a, q.b], '#4A7A99'); label(mid(q.a, q.b), `${fm(len(q.a, q.b))} · klik = vybrať`, 'hint'); } A.dom.style.cursor = 'pointer'; }
     else if (hov && !hov.P && hov.nm && sel == null && !draw) { /* nič */ }
-    else if (hov && hov.P && sel == null) { cross(hov.P, hov.snap ? '#9BE89B' : '#E8EEF2'); label(up(hov.P), (hov.nm ? hov.nm + ' · ' : '') + `klik = začať latku (${KR[kind].nm})`, 'hint'); A.dom.style.cursor = 'crosshair'; }
+    else if (hov && hov.P && sel == null) { nodeMarks(hov); cross(hov.P, hov.snap ? '#9BE89B' : '#E8EEF2'); label(up(hov.P), (hov.nm ? hov.nm + ' · ' : '') + `klik = začať latku (${KR[kind].nm})`, 'hint'); A.dom.style.cursor = 'crosshair'; }
     post(); A.need(); }
 
   // ---------------------------------------------------------------- úpravy
@@ -149,6 +158,6 @@ export function zavTool(A) {
     if (ev.key === 'Delete' || ev.key === 'Backspace') return delSel();
     if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z')) { if (UNDO.length) { const z = JSON.parse(UNDO.pop()); ZAVE.mv = z.mv; ZAVE.del = z.del; ZAVE.add = z.add; sel = null; drag = null; commit(); show(); } return true; }
     return false; }
-  function setOn(v) { on = !!v; drag = null; draw = null; rep = null; sel = null; hov = null; pick.style.display = on ? '' : 'none'; if (on) pickDraw(); if (A.mode) A.mode(on); if (!on) { clear(); A.dom.style.cursor = ''; } else show(); A.need(); }
+  function setOn(v) { on = !!v; drag = null; draw = null; rep = null; sel = null; hov = null; pick.style.display = on ? '' : 'none'; if (on) pickDraw(); if (A.mode) A.mode(on); if (A.schema) A.schema(on ? KR[kind].role : null); if (!on) { clear(); A.dom.style.cursor = ''; } else show(); A.need(); }
   return {move, click, key, post, setOn, on: () => on, st: () => ({sel, draw: draw && draw.a, rep: !!rep, drag: !!drag}), hit: ev => { const h = hit(ev, null); return {bi: h.bi, P: h.P, nm: h.nm}; }, rot: (a, b) => rotOf(a, b), revert: () => { ZAVE.mv = {}; ZAVE.del = {}; ZAVE.add = []; sel = null; commit(); show(); }, dispose: () => { clear(); ov.remove(); A.G.remove(grp); }};
 }

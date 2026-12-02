@@ -79,6 +79,12 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 ## Kontrola typu v 3D (schválené 1. 12.)
 - Klik na typ v Použitých (aj v Prehliadači): drevo tmavosivé, plech modrý, spojovacie svetlosivé; drevo plné, priehľadné sú celé prúty, cez ktoré idú skrutky/klince/plech spoja, aj pomúrnica a styčníkové plechy, ktorých sa kovanie dotýka (2. 12., namiesto bublín okolo spoja), murivo plné; malý modrý bod z diaľky (zblízka skrytý), problém = červené číslo; krokvová spojka ľavá + pravá spolu.
 
+## Zavetrenie – kreslenie (2. 12.)
+- Zavetrenie sa dáva LEN na drevené prvky (prúty väzníka) a musí byť tvarovo dobre osadené: latka leží širokou stranou na ploche prútu, v každom väzníku pribiteľná (✓), bez medzery a bez zásahu do prútu; presah 100 mm za väzník.
+- 4 typy (modrá spodný pás, červená diagonály, žltá pozdĺžne diagonál – vodorovne, zelená horný pás); typ sa volí pred kreslením a určuje, na ktoré prúty sa latka prichytí.
+- Zobrazenie v režime: schéma (návrh 4.4) – prúty pre zvolený typ svetlé, ostatné tmavé čiary podľa pásu, múry ostávajú.
+- Uzly sú jemný magnet (do 10 px), inak voľne po prúte s krokom 5 mm od uzla („od uzla 250“), Shift = voľne.
+
 ## Úprava pomúrnice (1. 12.)
 - Ikona vedľa Vrstiev: klik = vybrať kus, klik do kusu = rez (dve samostatné pomúrnice), konce ťahať; vzdialenosti k lícu väzníka ako pri skrutkách, krok 5 mm od líca (Shift 1 mm); prichytenie k iným pomúrniciam; šírka 120/145/170/195, 2×.lik = zrušiť; číslo dĺžky sa dá prepísať; Delete = zmazať, ↺ Pamir = pôvodné, Ctrl+Z.
 - Úpravy = vrstva nad Pamirom (SPS.SP.pom), styk pod väzníkom (±60 mm) sa hlási červeno.
