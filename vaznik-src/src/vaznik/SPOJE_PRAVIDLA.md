@@ -79,6 +79,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 ## Kontrola typu v 3D (schválené 1. 12.)
 - Klik na typ v Použitých (aj v Prehliadači): drevo tmavosivé, plech modrý, spojovacie svetlosivé; drevo plné, priehľadné sú celé prúty, cez ktoré idú skrutky/klince/plech spoja, aj pomúrnica a styčníkové plechy, ktorých sa kovanie dotýka (2. 12., namiesto bublín okolo spoja), murivo plné; malý modrý bod z diaľky (zblízka skrytý), problém = červené číslo; krokvová spojka ľavá + pravá spolu.
 
+- 2. 12. Samostatný námetok / krokva šikmo na nárožáku (vv|s, bez zrkadlovej dvojice) = THT B03 ako rohové; opačne nájdené miesto (nárožák „na“ námetku, vv|o) sa nespája.
+
 ## Zavetrenie – kreslenie (2. 12.)
 - Zavetrenie sa dáva LEN na drevené prvky (prúty väzníka) a musí byť tvarovo dobre osadené: latka leží širokou stranou na ploche prútu, v každom väzníku pribiteľná (✓), bez medzery a bez zásahu do prútu; presah 100 mm za väzník.
 - 4 typy (modrá spodný pás, červená diagonály, žltá pozdĺžne diagonál – vodorovne, zelená horný pás); typ sa volí pred kreslením a určuje, na ktoré prúty sa latka prichytí.

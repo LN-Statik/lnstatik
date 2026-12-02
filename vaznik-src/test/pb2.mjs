@@ -1,0 +1,3 @@
+export default async()=>{await W(2500);
+console.log('M',await p.evaluate(()=>{const L=window.__vzk.spL,S=window.__sps,R=window.__vzk.R;const have=new Set(S.SP.list.filter(s=>s.t&&s.key).map(s=>s.key));return L.C.filter(c=>c.kd==='vv'&&!have.has(c.key)).map(c=>c.key+' K='+L.kindOf(c)+' tm='+c.tm+' host='+(R.sol[+c.key.split(':')[3]]||{}).tm+' lat='+c.lat+' end='+c.end+' bEnd='+c.bEnd+' ear='+(c.earP?1:0)).join('\n')}));
+console.log('H',await p.evaluate(()=>{const L=window.__vzk.spL,S=window.__sps,R=window.__vzk.R;const ty={};S.SP.list.forEach(s=>{const c=L.byKey[s.key];if(!c||c.kd!=='vv')return;const k=L.kindOf(c)+'|'+s.t;ty[k]=(ty[k]||0)+1});return JSON.stringify(ty)}));}
