@@ -75,7 +75,14 @@ export function autoSymbols(D) {
       if (o.k === 'PN' && l.k === 'NK' && dEnd < 60) put('B01', end);
       if (o.k === 'V' && l.k === 'N') { const j = sub(mul(add(l.a, l.b), 0.5), end), n0 = V(-o.u.y, o.u.x), n1 = mul(n0, dot(j, n0) > 0 ? 1 : -1);
         put('D05', add(add(end, mul(o.u, 110)), mul(n1, 72))); put('B02', add(sub(add(end, mul(o.u, 130)), mul(n1, 90)), V(0, 0))); } })); });
+  pamirAnchors(D).forEach(c => put('A01', c));      /* kotvy nakreslené v Pamire (X) */
   return ins;
 }
 // symboly, ktoré už vo výkrese sú (INSERT s menom bloku z katalógu) → upraviteľné
 export function symbolsIn(D, names) { return D.ents.filter(e => e.t === 'INSERT' && names.includes(e.n)).map(e => ({n: e.n, x: e.x, y: e.y, r: deg(e.r || 0), m: e.sx < 0})); }
+
+// kotvy nakreslené v Pamire 2D značkou (3. 12. používateľ): „X“ z dvoch krátkych čiar so spoločným stredom, navzájom kolmých → stred = kotva A01
+export function pamirAnchors(D) { const S = []; D.ents.forEach(e => { if (e.t !== 'LINE') return; const a = V(e.p[0], e.p[1]), b = V(e.p[2], e.p[3]), L = len(sub(b, a)); if (L < 80 || L > 600) return; S.push({m: mul(add(a, b), 0.5), u: nrm(sub(b, a)), L}); });
+  const out = []; for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const A = S[i], B = S[j]; if (len(sub(A.m, B.m)) > 15 || Math.abs(dot(A.u, B.u)) > 0.25 || Math.abs(A.L - B.L) > 0.3 * Math.max(A.L, B.L)) continue;
+    const c = mul(add(A.m, B.m), 0.5); if (!out.some(o => len(sub(o, c)) < 50)) out.push(c); }
+  return out; }

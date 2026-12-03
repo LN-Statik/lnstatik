@@ -2,11 +2,12 @@
 // Index úsekov výkresu (mriežka), prichytenie: koniec, stred, priesečník, kolmo; ortho. Súradnice v mm výkresu.
 const CELL = 1000;
 // segs: [{a:{x,y}, b:{x,y}, mk?}] – čiary a polyčiary DXF + osi kusov (s označením) + vlastné čiary
-export function buildIndex(D, axes, own = []) {
-  const segs = [], add = (ax, ay, bx, by, mk, own) => { if (Math.hypot(bx - ax, by - ay) < 1) return; segs.push({a: {x: ax, y: ay}, b: {x: bx, y: by}, mk, own}); };
-  D.ents.forEach(e => {
-    if (e.t === 'LINE') add(e.p[0], e.p[1], e.p[2], e.p[3]);
-    else if ((e.t === 'LWPOLYLINE' || e.t === 'POLYLINE') && e.p.length >= 4) { const n = e.p.length / 2; for (let i = 0; i < n - 1; i++) add(e.p[2 * i], e.p[2 * i + 1], e.p[2 * i + 2], e.p[2 * i + 3]); if (e.cl) add(e.p[2 * n - 2], e.p[2 * n - 1], e.p[0], e.p[1]); }
+export function buildIndex(D, axes, own = [], hide = new Set()) {      // hide = skryté (zmazané) entity výkresu
+  const segs = [], add = (ax, ay, bx, by, mk, own, ei) => { if (Math.hypot(bx - ax, by - ay) < 1) return; segs.push({a: {x: ax, y: ay}, b: {x: bx, y: by}, mk, own, ei}); };
+  D.ents.forEach((e, ei) => { if (hide.has(ei)) return;
+    if (e.t === 'LINE') add(e.p[0], e.p[1], e.p[2], e.p[3], null, 0, ei);
+    else if ((e.t === 'LWPOLYLINE' || e.t === 'POLYLINE') && e.p.length >= 4) { const n = e.p.length / 2; for (let i = 0; i < n - 1; i++) add(e.p[2 * i], e.p[2 * i + 1], e.p[2 * i + 2], e.p[2 * i + 3], null, 0, ei); if (e.cl) add(e.p[2 * n - 2], e.p[2 * n - 1], e.p[0], e.p[1], null, 0, ei); }
+    else if (e.t === 'CIRCLE' || e.t === 'ARC') { const [cx, cy, r] = e.p, a0 = e.t === 'ARC' ? e.p[3] : 0, a1 = e.t === 'ARC' ? e.p[4] : 360, sw = ((a1 - a0) % 360 + 360) % 360 || 360, n = Math.max(8, Math.round(sw / 15)); for (let i = 0; i < n; i++) { const t0 = (a0 + sw * i / n) * Math.PI / 180, t1 = (a0 + sw * (i + 1) / n) * Math.PI / 180; add(cx + r * Math.cos(t0), cy + r * Math.sin(t0), cx + r * Math.cos(t1), cy + r * Math.sin(t1), null, 0, ei); } }
   });
   axes.forEach(l => add(l.a.x, l.a.y, l.b.x, l.b.y, l.mk || null));
   own.forEach((l, i) => add(l.a.x, l.a.y, l.b.x, l.b.y, null, i + 1));
@@ -41,3 +42,9 @@ export function snapMark(c, r) { const {x, y} = c.p, h = r * 0.55;
   if (c.k === 'int') return `<path d="M${x - h} ${y - h}L${x + h} ${y + h}M${x - h} ${y + h}L${x + h} ${y - h}" stroke="#FFD24A" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`;
   return `<path d="M${x - h} ${y + h}V${y - h}H${x + h}M${x - h} ${y}H${x}V${y - h}" fill="none" stroke="#FFD24A" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
 }
+
+// výber oknom ako v AutoCADe: zľava doprava = okno (celé vnútri), sprava doľava = krížové (stačí dotyk)
+export function segInRect(s, r) { const inP = p => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1; return inP(s.a) && inP(s.b); }
+export function segTouchRect(s, r) { const inP = p => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1; if (inP(s.a) || inP(s.b)) return true;
+  const E = [[{x: r.x0, y: r.y0}, {x: r.x1, y: r.y0}], [{x: r.x1, y: r.y0}, {x: r.x1, y: r.y1}], [{x: r.x1, y: r.y1}, {x: r.x0, y: r.y1}], [{x: r.x0, y: r.y1}, {x: r.x0, y: r.y0}]];
+  return E.some(([a, b]) => inter(s, {a, b}) != null); }

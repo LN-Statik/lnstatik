@@ -1146,3 +1146,9 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .p2-mode{display:flex;gap:2px;background:rgba(255,255,255,.04);border-radius:9px;padding:2px;margin:0 0 8px}
 #pg .p2-mode button{flex:1;border:0;background:none;color:var(--ink2);border-radius:7px;padding:5px 8px;font-size:12px;min-height:0}
 #pg .p2-mode button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.p2-geo .hov{stroke:#E8ECF2!important;stroke-width:2.2px}.p2-geo .sel{stroke:#5AA0FF!important;stroke-width:2.4px;stroke-dasharray:8 4!important}
+.p2-lyr{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:10;min-width:260px;max-height:60%;overflow:auto;background:rgba(16,18,22,.92);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px;font-size:12.5px;color:var(--ink)}
+.p2-lyr .hd{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px}.p2-lyr .hd button{all:unset;cursor:pointer;color:var(--ink2);font-size:11.5px}
+.p2-lyr label{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;padding:4px;border-radius:7px;cursor:pointer}.p2-lyr label:hover{background:rgba(255,255,255,.05)}
+.p2-lyr label.off span{color:var(--muted);text-decoration:line-through}.p2-lyr em{font-style:normal;color:var(--muted);font-size:11px}
+#pg .p2-tools button.dot::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#FFD24A;margin-left:5px;vertical-align:2px}
