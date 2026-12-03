@@ -1,0 +1,105 @@
+// PÔDORYS 2D z DXF (3. 12., používateľ): „vymakať 2D – načítaj pôdorys z .dxf, osaď symboly, my ich vieme pridať, odobrať, upraviť; Excel nie zvlášť, ale rovno v appke“.
+// Postup: DXF z Pamiru (alebo už upravený z CADu) → symboly (z výkresu, inak automatický návrh) → úpravy myšou → počty → DXF späť do CADu.
+import {dxfDecode, parseDxf, writeDxf} from './dxf2d.js';
+import {autoSymbols, symbolsIn, isTrussLayer, pieces} from './osad2d.js';
+import {BL2} from './blok2d.js';
+
+const NAMES = Object.keys(BL2), TIP = {B01: 'THT spoj – nárožie, nárožná krokva', B02: 'THT (napájací na väzníku)', B03: 'THT – napájací na nárožnom', C01: 'zavetrovací pás', D02: 'uholník na pomúrnici', D05: 'uholník – napájací na väzníku', E01: 'krokvová (väznicová) spojka'};
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const NS = 'vector-effect="non-scaling-stroke"';
+// uloženie v prehliadači (IndexedDB): pôdorys + symboly na zákazku, najviac 20 zákaziek (VELKOST.md: história vždy s limitom)
+const DB = 'lns-p2d', ST = 'plany', MAXN = 20;
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function iget(k) { try { const d = await idb(); return await new Promise(res => { const t = d.transaction(ST).objectStore(ST).get(k); t.onsuccess = () => res(t.result || null); t.onerror = () => res(null); }); } catch (e) { return null; } }
+async function iset(k, v) { try { const d = await idb(); const keys = await new Promise(res => { const t = d.transaction(ST).objectStore(ST).getAll(); t.onsuccess = () => res(t.result || []); t.onerror = () => res([]); });
+    const old = keys.filter(x => x && x.k !== k).sort((a, b) => b.t - a.t).slice(MAXN - 1);
+    await new Promise(res => { const t = d.transaction(ST, 'readwrite'), s = t.objectStore(ST); old.forEach(x => s.delete(x.k)); s.put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) { /* nič */ } }
+
+// geometria bloku do SVG (súradnice bloku, os y hore – kreslí sa vo vnútri skupiny scale(1,-1))
+const blkSvg = n => (BL2[n] || []).map(([t, c, p]) => t === 'l' ? `<line x1="${p[0]}" y1="${p[1]}" x2="${p[2]}" y2="${p[3]}" stroke="${c}" ${NS}/>` : t === 'c' ? `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="none" stroke="${c}" ${NS}/>`
+  : `<polyline points="${p.join(' ')}${t === 'p' || t === 'h' ? ' ' + p[0] + ' ' + p[1] : ''}" fill="${t === 'h' ? c : 'none'}" stroke="${c}" ${NS}/>`).join('');
+const symT = s => `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(s.r || 0).toFixed(1)}) scale(${s.m ? -1 : 1} 1)`;
+const ico = (n, px = 22) => `<svg viewBox="-110 -110 220 220" width="${px}" height="${px}"><g transform="scale(1,-1)">${blkSvg(n)}</g></svg>`;
+
+// P: {k, name, text, D, syms, sel: Set, add, undo}
+let P = null;
+export async function plan2dView(box, {zk, panZoom}) {
+  const key = zk || '_';
+  if (!P || P.k !== key) { P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: []}; const s = await iget(key); if (s && s.text) { load(s.text, s.name, s.syms); } }
+  render(box, panZoom);
+}
+function load(text, name, syms) {
+  const D = parseDxf(text); P.D = D; P.text = text; P.name = name || ''; P.sel = new Set(); P.undo = [];
+  const own = symbolsIn(D, NAMES); D.ents = D.ents.filter(e => !(e.t === 'INSERT' && NAMES.includes(e.n)));
+  P.syms = syms || (own.length ? own : autoSymbols(D)); P.src = syms ? 'uložené' : own.length ? 'z výkresu' : 'návrh';
+}
+const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms}), 400); };
+const snap0 = () => P.undo.push(JSON.stringify(P.syms)), changed = () => { if (P.undo.length > 100) P.undo.shift(); save(); };
+
+function bbox(D) { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; const a = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+  D.ents.forEach(e => { if (e.p && (e.t === 'LINE' || e.t === 'LWPOLYLINE' || e.t === 'POLYLINE')) for (let i = 0; i + 1 < e.p.length; i += 2) a(e.p[i], e.p[i + 1]); else if (e.t === 'CIRCLE' || e.t === 'ARC') { a(e.p[0] - e.p[2], e.p[1] - e.p[2]); a(e.p[0] + e.p[2], e.p[1] + e.p[2]); } });
+  return x0 > x1 ? [0, 0, 1000, 1000] : [x0, y0, x1, y1]; }
+const LCOL = ly => isTrussLayer(ly) ? '#7FA889' : '#C9CED6';
+function geomSvg(D) {
+  const o = []; D.ents.forEach(e => { const c = LCOL(e.ly), da = isTrussLayer(e.ly) ? ' stroke-dasharray="6 3 1.5 3"' : '';
+    if (e.t === 'LINE') o.push(`<line x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}" stroke="${c}"${da} ${NS}/>`);
+    else if (e.t === 'LWPOLYLINE' || e.t === 'POLYLINE') o.push(`<polyline points="${e.p.map(v => v.toFixed(1)).join(' ')}${e.cl && e.p.length > 1 ? ' ' + e.p[0].toFixed(1) + ' ' + e.p[1].toFixed(1) : ''}" fill="none" stroke="${c}" ${NS}/>`);
+    else if (e.t === 'CIRCLE') o.push(`<circle cx="${e.p[0]}" cy="${e.p[1]}" r="${e.p[2]}" fill="none" stroke="${c}" ${NS}/>`);
+    else if (e.t === 'ARC') { const a0 = e.p[3] * Math.PI / 180, a1 = e.p[4] * Math.PI / 180, r = e.p[2], sw = ((e.p[4] - e.p[3]) % 360 + 360) % 360; o.push(`<path d="M${e.p[0] + r * Math.cos(a0)} ${e.p[1] + r * Math.sin(a0)}A${r} ${r} 0 ${sw > 180 ? 1 : 0} 1 ${e.p[0] + r * Math.cos(a1)} ${e.p[1] + r * Math.sin(a1)}" fill="none" stroke="${c}" ${NS}/>`); }
+    else if (e.t === 'INSERT' && D.blocks[e.n]) o.push(`<g transform="translate(${e.x} ${e.y}) rotate(${e.r || 0}) scale(${e.sx} ${e.sy})">${geomSvg({ents: D.blocks[e.n], blocks: D.blocks})}</g>`); });
+  return o.join('');
+}
+// texty mimo prevrátenej skupiny (aby neboli zrkadlovo)
+const textSvg = D => D.ents.filter(e => (e.t === 'TEXT' || e.t === 'MTEXT') && e.s).map(e => { const an = e.ha === 1 || e.ha === 4 ? 'middle' : e.ha === 2 ? 'end' : 'start', bl = e.va === 2 ? 'central' : e.va === 3 ? 'hanging' : 'auto';
+  return `<text transform="translate(${e.x.toFixed(1)} ${(-e.y).toFixed(1)}) rotate(${(-(e.r || 0)).toFixed(1)})" font-size="${e.h.toFixed(0)}" fill="${LCOL(e.ly)}" text-anchor="${an}" dominant-baseline="${bl}">${esc(e.s)}</text>`; }).join('');
+const symsSvg = () => P.syms.map((s, i) => `<g class="p2-s${P.sel.has(i) ? ' on' : ''}" data-i="${i}" transform="${symT(s)}"><circle r="115" class="hit"/>${blkSvg(s.n)}</g>`).join('');
+
+function counts() { const C = {}; P.syms.forEach(s => { C[s.n] = (C[s.n] || 0) + 1; }); return C; }
+function sideHtml() { const C = counts(), K = NAMES.filter(n => C[n]), tot = P.syms.length;
+  return `<section><h4>Spoje <span>${tot} ks</span></h4>${K.map(n => `<div class="pr" data-cnt="${n}" title="${esc(TIP[n] || '')} – klik: označiť všetky"><i>${ico(n)}</i><b>${n}</b><em>${C[n]}×</em><small>${esc(TIP[n] || '')}</small></div>`).join('') || '<p class="p2-hint">Zatiaľ žiadne symboly.</p>'}</section>
+    <section><h4>Pridať symbol</h4><div class="p2-pal">${NAMES.map(n => `<button data-add="${n}" class="${P.add === n ? 'on' : ''}" title="${esc(n + ' – ' + (TIP[n] || ''))}">${ico(n, 26)}<span>${n}</span></button>`).join('')}</div>
+    <p class="p2-hint">${P.add ? `Klikni do výkresu – vloží sa <b>${P.add}</b> (prichytí sa k stretu osí). Esc = koniec.` : 'Klik = označiť, ťahať = posunúť, Shift = viac. <b>R</b> otočiť, <b>M</b> zrkadliť, <b>Del</b> zmazať, <b>Ctrl+Z</b> späť. Koliesko = zoom, stredné tlačidlo = posun.'}</p></section>`; }
+
+function render(box, panZoom) {
+  if (!P.D) { box.innerHTML = `<div class="p2-drop"><h3>Pôdorys z DXF</h3><p>Pretiahni sem pôdorys z Pamiru (.dxf) alebo už upravený výkres so symbolmi.<br>Symboly navrhnem sám, ty ich len skontroluješ a opravíš.</p><label class="ws-zkb">Vybrať DXF<input type="file" accept=".dxf" hidden></label></div>`; wireFile(box, panZoom); return; }
+  const [x0, y0, x1, y1] = bbox(P.D), pad = Math.max(x1 - x0, y1 - y0) * 0.04, vb = [x0 - pad, -y1 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad];
+  box.innerHTML = `<div class="p2"><svg class="vzk-svg p2-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><g class="p2-g" transform="scale(1,-1)">${geomSvg(P.D)}<g class="p2-sy">${symsSvg()}</g></g>${textSvg(P.D)}</svg>
+    <aside class="pl-side p2-side">${sideHtml()}</aside>
+    <nav class="pl-seg p2-bar"><label title="načítať iný DXF">Načítať DXF<input type="file" accept=".dxf" hidden></label><button data-auto title="zahodiť úpravy a navrhnúť symboly znova">Navrhnúť znova</button><button data-dl title="výkres so symbolmi pre GstarCAD (vrstva SPOJE)">Stiahnuť DXF</button><span class="p2-src">${esc(P.name)} · ${esc(P.src || '')}</span></nav></div>`;
+  const svg = box.querySelector('svg'), G = svg.querySelector('.p2-g'); panZoom(svg, vb); wireFile(box, panZoom);
+  const W = ev => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(G.getScreenCTM().inverse()); return {x: q.x, y: q.y}; };
+  const redraw = () => { svg.querySelector('.p2-sy').innerHTML = symsSvg(); box.querySelector('.p2-side').innerHTML = sideHtml(); wireSide(); };
+  // prichytenie k stretu osí kusov (koniec / priesečník) do 150 mm
+  const snapPts = (() => { const {lines} = pieces(P.D), S = []; lines.forEach(l => { S.push(l.a, l.b); }); for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) { const a = lines[i], b = lines[j], r = {x: a.b.x - a.a.x, y: a.b.y - a.a.y}, s = {x: b.b.x - b.a.x, y: b.b.y - b.a.y}, den = r.x * s.y - r.y * s.x; if (Math.abs(den) < 1e-6) continue; const q = {x: b.a.x - a.a.x, y: b.a.y - a.a.y}, t = (q.x * s.y - q.y * s.x) / den, u = (q.x * r.y - q.y * r.x) / den; if (t > -0.01 && t < 1.01 && u > -0.01 && u < 1.01) S.push({x: a.a.x + r.x * t, y: a.a.y + r.y * t}); } return S; })();
+  const snap = p => { let b = null, bd = 150; snapPts.forEach(q => { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; b = q; } }); return b ? {x: b.x, y: b.y} : p; };
+  let drag = null;
+  svg.addEventListener('pointerdown', ev => { if (ev.button !== 0 || ev.pointerType === 'touch' && !P.add && !ev.target.closest('.p2-s')) return; const g = ev.target.closest('.p2-s'), p = W(ev);
+    if (P.add) { snap0(); const q = snap(p); P.syms.push({n: P.add, x: q.x, y: q.y, r: 0, m: false}); P.sel = new Set([P.syms.length - 1]); changed(); redraw(); return; }
+    if (!g) { if (P.sel.size) { P.sel = new Set(); redraw(); } return; }
+    const i = +g.dataset.i; if (ev.shiftKey) { P.sel.has(i) ? P.sel.delete(i) : P.sel.add(i); } else if (!P.sel.has(i)) P.sel = new Set([i]);
+    drag = {p, moved: false, orig: [...P.sel].map(k => [k, P.syms[k].x, P.syms[k].y])}; svg.setPointerCapture(ev.pointerId); redraw(); ev.stopPropagation(); });
+  svg.addEventListener('pointermove', ev => { if (!drag) return; const p = W(ev), dx = p.x - drag.p.x, dy = p.y - drag.p.y; if (!drag.moved && Math.hypot(dx, dy) < 20) return; if (!drag.moved) { snap0(); drag.moved = true; }
+    drag.orig.forEach(([k, x, y]) => { P.syms[k].x = x + dx; P.syms[k].y = y + dy; }); svg.querySelector('.p2-sy').innerHTML = symsSvg(); });
+  svg.addEventListener('pointerup', () => { if (drag && drag.moved) changed(); drag = null; });
+  const act = k => { if (k === 'esc') { P.add = null; P.sel = new Set(); redraw(); return; }
+    if (k === 'undo') { if (!P.undo.length) return; P.syms = JSON.parse(P.undo.pop()); P.sel = new Set(); save(); redraw(); return; }
+    if (!P.sel.size) return; snap0();
+    if (k === 'del') { P.syms = P.syms.filter((_, i) => !P.sel.has(i)); P.sel = new Set(); }
+    else P.sel.forEach(i => { const s = P.syms[i]; if (k === 'rot') s.r = ((s.r || 0) + 90) % 360; else if (k === 'rotb') s.r = ((s.r || 0) + 270) % 360; else if (k === 'mir') s.m = !s.m; });
+    changed(); redraw(); };
+  if (box._p2k) document.removeEventListener('keydown', box._p2k);
+  box._p2k = ev => { if (!box.isConnected) { document.removeEventListener('keydown', box._p2k); return; } if (/INPUT|TEXTAREA/.test((ev.target || {}).tagName || '')) return; const k = ev.key.toLowerCase();
+    const a = k === 'delete' || k === 'backspace' ? 'del' : k === 'r' ? (ev.shiftKey ? 'rotb' : 'rot') : k === 'm' ? 'mir' : k === 'escape' ? 'esc' : (ev.ctrlKey || ev.metaKey) && k === 'z' ? 'undo' : null; if (a) { ev.preventDefault(); act(a); } };
+  document.addEventListener('keydown', box._p2k);
+  const wireSide = () => { const sd = box.querySelector('.p2-side');
+    sd.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = b.dataset.add; if (P.sel.size && !P.add) { snap0(); P.sel.forEach(i => { P.syms[i].n = n; }); changed(); } else P.add = P.add === n ? null : n; redraw(); });      /* označené + klik na symbol = zmena typu */
+    sd.querySelectorAll('[data-cnt]').forEach(b => b.onclick = () => { P.sel = new Set(P.syms.map((s, i) => s.n === b.dataset.cnt ? i : -1).filter(i => i >= 0)); redraw(); }); };
+  wireSide(); ['pointerdown', 'wheel'].forEach(t => box.querySelectorAll('.p2-side,.p2-bar').forEach(x => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true})));
+  const au = box.querySelector('[data-auto]'); au.onclick = () => { if (au.dataset.sure !== '1') { au.dataset.sure = '1'; au.textContent = 'Naozaj? Úpravy sa stratia'; setTimeout(() => { au.dataset.sure = ''; au.textContent = 'Navrhnúť znova'; }, 3000); return; } snap0(); P.syms = autoSymbols(P.D); P.src = 'návrh'; P.sel = new Set(); changed(); render(box, panZoom); };
+  box.querySelector('[data-dl]').onclick = () => { const b = writeDxf(P.D, P.syms, BL2), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], {type: 'application/dxf'})); a.download = (P.name || 'podorys').replace(/\.dxf$/i, '') + ' - spoje.dxf'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
+}
+function wireFile(box, panZoom) {
+  const go = async f => { if (!f) return; try { load(dxfDecode(await f.arrayBuffer()), f.name); save(); render(box, panZoom); } catch (e) { alert('DXF sa nedá načítať: ' + e.message); } };
+  box.querySelectorAll('input[type=file]').forEach(i => i.onchange = () => go(i.files[0]));
+  if (!box._p2d) { box._p2d = 1; box.addEventListener('dragover', ev => { ev.preventDefault(); }); box.addEventListener('drop', ev => { ev.preventDefault(); const f = [...(ev.dataTransfer.files || [])].find(x => /\.dxf$/i.test(x.name)); go(f); }); }
+}

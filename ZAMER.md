@@ -40,3 +40,8 @@
 
 ## Názov a vzhľad (3. 12.)
 - Program sa volá **LNholz** – je to môj program, nie Tectum. Vlastný vzhľad: hlboká čierna, tlmená vínová (#8E2A40 / #D47A88), vrstevnice ako pri prihlásení, logo LN (sivé L, vínové N). Žiadny „tectumácky“ vzhľad (zelená, medená, tri lomky). Firemná appka Tectum ostáva po svojom – na nej mi nezáleží.
+
+## Najprv 2D, potom 3D (3. 12.)
+- Dnes: Excel + GstarCAD – výkres je 100 % istý, pomalé je kreslenie symbolov a čítanie blokov cez makro. Kolegovia skripty ani makrá nezvládnu.
+- Smer: „vymakať 2D“ – pôdorys z DXF priamo v appke (Pôdorys → 2D z DXF), symboly navrhne program, ľudia ich pridajú / odoberú / upravia, počty ako v Exceli, DXF späť do CADu. 3D príde časom (spoje do 3D podľa 2D, náhľad – smie byť aj nepresné, pôdorys musí byť dobre).
+- Excel nemá byť zvlášť – jeho výstupy pôjdu do appky (OTVORENÉ: ktoré výstupy reálne používajú).

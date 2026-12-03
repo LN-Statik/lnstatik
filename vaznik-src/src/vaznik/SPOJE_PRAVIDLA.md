@@ -119,9 +119,9 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Námetok: rohová dvojica 330 mm od osi hostiteľa (súmerne), ostatné 230 mm od konca; vždy 150–400 mm od spoja.
 - Výkres: všetky rovnako veľké (~3,6 mm), na mieste spoja, pri strete s odkazovou čiarou.
 
-## Návrh výkresu spojov do CAD (3. 12., podľa opravy „Podľa 1“; skript `tools/osad_spoje.py`)
+## Návrh výkresu spojov do CAD (3. 12., podľa opravy „Podľa 1“; v appke `osad2d.js` – Pôdorys → 2D z DXF; prototyp `tools/osad_spoje.py`)
 - Vstup: pôdorys DXF z Pamiru (osi kusov = LINE vo vrstve Väzníky_*, popis 75 mm pod osou), výstup: bloky vo vrstve SPOJE_NAVRH. Zavetrenie a čiapky zatiaľ nie.
-- D02: kus cez stenu – stred dvojice čiar steny 145 mm (kolmo, aj šikmý kus), všetky dvojice na kuse.
+- D02: kus cez stenu – stred dvojice čiar steny 145 mm (kolmo, aj šikmý kus), všetky dvojice na kuse; kus musí čiaru pretnúť (koniec presne na líci steny = bez D02).
 - E01: K × V; N cez V len ak do 80 mm ešte E01 nie je (krokva 45 mm vedľa).
 - B01: NK × V/K; PN × V (vnútri); koniec PN na NK; K/NK končí na NK → v priesečníku osí (aj vrchol valby NK–NK).
 - B03: N/V končí na PN – 133 mm (šikmý 149) po napájacom od styku, natočený po ňom, zrkadlo podľa strany k vrcholu nárožia.

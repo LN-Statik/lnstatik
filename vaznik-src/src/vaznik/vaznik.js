@@ -226,7 +226,8 @@ function draw() {
   if (VZ.pick || (!R && !VZ.busy && !VZ.err && PAR && PAR.vazList)) body = `<div class="ws-empty">${pickHtml()}</div>`;
   else if (VZ.err) body = `<div class="ws-empty err"><p>${esc(ROLE === 'pro' ? VZ.err : 'Zákazku sa nepodarilo otvoriť.')}</p>${PAR && PAR.vazList ? '<p><button class="ws-zkb" data-pk2>Vybrať inú zákazku</button></p>' : ''}${VZ.steps ? progHtml() : ''}</div>`;
   else if (!R && VZ.busy && VZ.steps) body = `<div class="ws-empty ws-ld">${progHtml()}</div>`;
-  else if (!R) body = `<div class="ws-empty"><h2>${VZ.busy ? 'Načítavam zákazku…' : 'Otvor zákazku'}</h2>${VZ.busy ? '' : '<p>Zadaj zákazkové číslo hore a stlač <b>Načítať</b>. Program nájde priečinok zákazky v OneDrive, načíta projekt Pamiru (05_Statika) a výrobné podklady (06_Výroba) a postaví strechu.</p>'}</div>`;
+  else if (!R && VZ.d2 && !VZ.busy) body = `<div class="ws-body"><main class="ws-main"><div class="vzk-view p2-solo" id="vzk-view"></div><button class="p2-x" data-p2x title="zavrieť pôdorys z DXF">✕</button></main></div>`;
+  else if (!R) body = `<div class="ws-empty"><h2>${VZ.busy ? 'Načítavam zákazku…' : 'Otvor zákazku'}</h2>${VZ.busy ? '' : '<p>Zadaj zákazkové číslo hore a stlač <b>Načítať</b>. Program nájde priečinok zákazky v OneDrive, načíta projekt Pamiru (05_Statika) a výrobné podklady (06_Výroba) a postaví strechu.</p><p><button class="ws-zkb" data-p2o>Pôdorys z DXF</button> – len 2D: symboly spojov, úpravy a počty, bez 3D.</p>'}</div>`;
   else {
     const list = R.types.map(t => { const c = C[t.mark]; return `<tr data-mk="${esc(t.mark)}" class="${VZ.sel === t.mark ? 'on' : ''}"><td><b>${esc(t.mark)}</b></td><td class="r">${t.count}</td><td class="r">${fm(t.span)}</td><td class="r">${fm(t.height)}</td>
       <td class="st ${c.ok ? 'ok' : 'bad'}" title="${esc(c.ok ? 'sedí s výrobnými podkladmi' : 'nesedí – pozri Kontrolu')}">${c.ok ? '✓' : '✗'}</td></tr>`; }).join('');
@@ -267,6 +268,8 @@ function draw() {
     HOST.querySelectorAll('[data-dkp]').forEach(b => b.onclick = async () => { try { await diskPick(b.dataset.dkp); VZ.dk.open = true; await dkRefresh(true); } catch (e) { if (e.name !== 'AbortError') alert(e.message); } });
     HOST.querySelectorAll('[data-dkx]').forEach(b => b.onclick = async () => { await diskClear(b.dataset.dkx); await dkRefresh(false); });
     { const a = HOST.querySelector('[data-dka]'); if (a) a.onclick = () => dkRefresh(true); } }
+  { const d2 = HOST.querySelector('[data-p2o]'); if (d2) d2.onclick = () => { VZ.d2 = true; draw(); }; }
+  if (!R && VZ.d2) { disposeV3(); const v = HOST.querySelector('#vzk-view'); if (v) { plan2dOpen(v, false); const x = HOST.querySelector('[data-p2x]'); if (x) x.onclick = () => { VZ.d2 = false; draw(); }; } return; }
   if (!R) { disposeV3(); return; }
   HOST.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => select(tr.dataset.mk === VZ.sel ? null : tr.dataset.mk, true));
   HOST.querySelectorAll('[data-vk]').forEach(b => b.onclick = () => select(b.dataset.vk, false));
@@ -787,8 +790,14 @@ function planBuild(opt = {}) {
     out.push(`<g class="rez"><polyline points="${P2(A)} ${P2(B)}" fill="none" stroke="#C0392B" stroke-width="1.6" stroke-dasharray="14 4 2 4" ${NS}/>${[A, B].map(q => { const t = [q[0] + n[0] * fs * 1.1, q[1] + n[1] * fs * 1.1]; return `<polyline points="${P2(q)} ${P2(t)}" fill="none" stroke="#C0392B" stroke-width="2.4" ${NS}/><polygon points="${P2(t)} ${P2([t[0] - n[0] * fs * 0.45 + u[0] * fs * 0.25, t[1] - n[1] * fs * 0.45 + u[1] * fs * 0.25])} ${P2([t[0] - n[0] * fs * 0.45 - u[0] * fs * 0.25, t[1] - n[1] * fs * 0.45 - u[1] * fs * 0.25])}" fill="#C0392B"/><text x="${(q[0] - u[0] * fs * 0.2 * (q === A ? 1 : -1) - n[0] * fs * 0.7).toFixed(1)}" y="${(-(q[1] - u[1] * fs * 0.2 * (q === A ? 1 : -1) - n[1] * fs * 0.7)).toFixed(1)}" font-size="${(fs * 1.1).toFixed(0)}" font-weight="700" fill="#C0392B" text-anchor="middle" dominant-baseline="central" font-family="Geist, Arial, sans-serif">${esc(z.n)}</text>`; }).join('')}</g>`); });
   return {inner: out.join(''), vb, used: SPP.used, fs, items, br: BRU};
 }
-const PLK = [['det', 'Detaily'], ['stuz', 'Stuženie'], ['all', 'Celý krov']];
+const PLK = [['det', 'Detaily'], ['stuz', 'Stuženie'], ['all', 'Celý krov'], ['2d', '2D z DXF']];
+// 2D z DXF (3. 12.): pôdorys priamo z výkresu, symboly navrhnuté a upraviteľné – bez 3D (plan2d.js, načíta sa až keď treba)
+function plan2dOpen(box, seg) { box.innerHTML = '<div class="p2-host"></div>' + (seg ? `<nav class="pl-seg">${PLK.map(([a, n]) => `<button data-pk="${a}" class="${a === '2d' ? 'on' : ''}">${n}</button>`).join('')}</nav>` : '');
+  const h = box.querySelector('.p2-host'); import('./plan2d.js').then(m => m.plan2dView(h, {zk: VZ.zk, panZoom}));
+  box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { VZ.planK = b.dataset.pk; LSset('lnsm_vzk_pk', VZ.planK); planView(box); });
+  box.querySelectorAll('.pl-seg').forEach(x => ['pointerdown', 'wheel'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true}))); }
 function planView(box) {
+  if ((VZ.planK || LS('lnsm_vzk_pk')) === '2d') { plan2dOpen(box, true); return; }
   const k = VZ.planK || LS('lnsm_vzk_pk') || 'all', PB = planBuild(k === 'det' ? {nobr: true} : k === 'stuz' ? {nosp: true} : {}); if (!PB) { box.innerHTML = '<div class="vzk-empty">Pôdorys je prázdny.</div>'; return; } const vb = PB.vb;
   const Lb = spLib2(), U = PB.used || {}, K = Object.keys(U).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})), BK = Object.keys(PB.br || {});
   const prN = q => { const p = Lb.pr[q.pr] || {}; return q.n + '× ' + String(p.sk || q.pr).replace(/\s*\(.*?\)\s*/g, ' ').trim(); };
