@@ -429,7 +429,7 @@ html.touch input, html.touch textarea, html.touch [contenteditable]{-webkit-user
 html.touch canvas{touch-action:none}
 .ws-tsep{width:1px;align-self:stretch;margin:4px 2px;background:var(--ln, rgba(255,255,255,.14))}
 .ws-tools .ws-tk{font-weight:600;font-size:13px;padding:0 12px}
-.ws-tools .ws-tk.on{background:var(--acc, #E8730C);color:#fff;border-color:transparent}
+.ws-tools .ws-tk.on{background:var(--acc, #B8475E);color:#fff;border-color:transparent}
 .ws-tools .ws-tkdel{color:#E5534B}
 @media (pointer: coarse){
   .vzk button, .vzk select, .vzk .tb button, .ws-tools button, .vzk-modbar button{min-height:40px;min-width:40px}
@@ -440,7 +440,7 @@ html.touch canvas{touch-action:none}
   .sp-lib [data-spp], .sp-lib .it, .vzk-sppal [data-spp]{min-height:44px}
 }
 .ws-pivot{position:absolute;display:none!important;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;background:rgba(232,115,12,.85);box-shadow:0 0 0 3px rgba(0,0,0,.35);pointer-events:none;z-index:7}
-.ws-pivot.j{width:22px;height:22px;margin:-11px 0 0 -11px;background:rgba(232,115,12,.35);border-color:#E8730C}
+.ws-pivot.j{width:22px;height:22px;margin:-11px 0 0 -11px;background:rgba(184,71,94,.35);border-color:#B8475E}
 .ws-tools.ws-touch{bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column;align-items:stretch}
 .vzk-view:has(.sp-lib:not(.closed)) .ws-tools.ws-touch{left:316px}
 
