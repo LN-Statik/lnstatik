@@ -1,0 +1,60 @@
+# Typy väzníkov – čo znamená skratka a aký má tvar
+
+Zdroj: archív 2025. 54 zákaziek, 1 437 typov a asi 3 600 osadených kusov, prečítaných z .pmr cez `readPamir` + `compactPamir`. Výsledky sú porovnané s návrhmi krovu, výrobnými výkresmi a TrussListami.
+V kóde je to v `typy.js`: `TYPY`, `tvar`, `typCheck`, `typGuess`. Čísla sú v `SPP.typ`.
+Sú tu len súhrnné údaje, žiadne mená zákazníkov.
+
+## Skratky (počet typov / kusov v archíve)
+| Skratka | Čo to je | Typov | Kusov | Tvar (najčastejší) |
+|---|---|---|---|---|
+| V | hlavný väzník | 486 | 1 152 | **/-\\ valbový lichobežník** (157), **/\\ sedlový** (93), /- polovičný (45), - plochý (34), / pultový (31). Mená zrkadlových sú rovnaké (\\ = /). |
+| N | napájací väzník (valba, kút) | 247 | 1 060 | **/** jeden šikmý horný pás, koncová zvislica pri vysokom konci (229 R, 11 LR), 2 diagonály, rozpon 1,6 – 3,0 m (medián 2,3 m) |
+| K | krokva (1 prút) | 232 | 455 | jeden šikmý prút v sklone strechy |
+| W | zavetrovací väzník – **leží** medzi väzníkmi (príznak `brace`, 146/146) | 146 | 315 | plochý, zvislice na oboch koncoch, výška ≈ osová vzdialenosť väzníkov (855 / 955) |
+| PN | nárožný väzník | 79 | 160 | **/** + koncová zvislica (78/79), 4 diagonály, rozpon 2,9 – 4,2 m |
+| NK | nárožná krokva (1 prút) | 59 | 122 | jeden šikmý prút v sklone nárožia |
+| O | výmena okolo otvoru (komín, okno) – OVERIŤ | 60 | 73 | 1 vodorovný prút 120 mm, dĺžka ~955 (medzi väzníkmi) alebo kratšia; 45 mm dlhé = iné |
+| P | nosník / prievlak | 47 | 65 | 1 vodorovný prút, výška 200 – 360 (aj 45) |
+| GL | štítový rebrík | 32 | 51 | plochý, prúty 45 × 45, zvislice + diagonály |
+| G | samostatný prvok (rezivo 45 / lepené 240 – 320) – OVERIŤ | 17 | 33 | 1 vodorovný prút |
+| ST | stĺpik / stenový rám – OVERIŤ | 14 | 26 | |
+| RI, OS, OP, U, T, KV | zriedkavé (1 – 3 zákazky) – OVERIŤ | | | U = malý pultový väzník, T = plochý väzník |
+
+Varianty jedného typu:
+- `.1` / `.2` znamená zrkadlový kus alebo inak orezaný kus (N1.1, N1.2).
+- `a` / `b` / `c` je ďalší variant, napríklad `V3.1a`, `GL4b`.
+- Výrobný výkres ich má ako samostatné listy. V .pmr je to jedno označenie.
+
+## PLATÍ (overené na celom archíve)
+- **Jeden sklon V na strechu.** Platí v 47 zo 47 zákaziek so šikmými V. Ak je viac sklonov, je to iná časť budovy.
+- **Dolný pás V, N aj PN je vždy vodorovný.** Platí pre 485 z 486 V, 247 z 247 N a 79 z 79 PN.
+- **N a K majú sklon strechy α.** Platí v 34 z 35 zákaziek. Výnimkou je valba s iným sklonom, pozri nižšie.
+- **PN a NK majú sklon nárožia atan(tg α / √2).** Platí v 35 z 35 a v 28 z 29 zákaziek.
+  - Príklady: 22° → 15,9°, 23° → 16,7°, 25° → 18,2°, 26° → 19,0°, 30° → 22,2°.
+  - Pri dvoch rôznych sklonoch rovín (strecha 12°, valba 18°) je to atan(p·q / √(p² + q²)), kde p = tg α₁, q = tg α₂. Vychádza to 10,1°, presne ako v archíve.
+- **Napájací väzník leží v pôdoryse buď kolmo na odkvap (0°), alebo je to rohový pod 25°.**
+  - Počty v archíve: 0° 791 kusov, 25° 194 kusov, 20° 40 kusov.
+  - Rohový pod uhlom θ má sklon atan(tg α · cos θ). Pri 25° je to 0,906 · tg α (22° → 20,1°, 25° → 22,9°).
+  - Typicky je to N1 v rohu valby.
+- **Krokva K je vždy kolmo na odkvap (0°).** Nárožná krokva leží pod 45°.
+- **Zavetrovací väzník W je jediný ležiaci typ.** Ležiaci kus bez W, alebo W, ktorý neleží, znamená chybu v označení.
+- **Nárožný väzník aj napájací väzník majú koncovú zvislicu pri vysokom konci** (pri nárožáku / hrebeni). Výnimky sú 4 kusy N a 1 kus PN v jednej zákazke.
+- Väzník na .pmr nemá previs v 395 zo 481 V. Previs robí predĺženie alebo krokva. Keď previs je, medián je 350 mm.
+
+## Kontrola pri načítaní (`typCheck`, Kontrola → rozdiely, sivo „tvar: …“)
+- Kontroluje vodorovný dolný pás, sklony N, K, PN a NK voči sklonu strechy (aj pri pootočení v pôdoryse a pri inom sklone valby), koncovú zvislicu, dĺžku N (do 3,5 m) a W ↔ ležiaci.
+- Na celom archíve dáva 7 upozornení na 1 437 typov. Všetky sú skutočné výnimky: pergola v sklone 10°, kusy N bez koncovej zvislice, krokva v inom sklone.
+- Je to len informácia. ✓ výrobnej kontroly to nemení.
+
+## Odhad typu z tvaru (`typGuess`)
+- Typ z tvaru bez označenia sedí v 1 235 z 1 281 prípadov (96 %).
+- Mýli sa pri V, ktorý vyzerá ako N alebo PN (krátky zrezaný V so zvislicou), a pri krokvách s neobvyklým tvarom.
+- Zatiaľ sa nepoužíva na prepis mien. Slúži na kontrolu a na budúce dopĺňanie kusov bez podkladov.
+
+## Ďalej (na stavbu strechy z pôdorysu)
+- Valba: rad V lichobežníkov (/-\) ide od valby po kroku s (≈ 1 000 – 1 090 mm).
+  - Plochý vrch rastie o 2·s a výška klesá o s · tg α.
+  - Príklad 25ZK020: plochý vrch 2 129 → 4 210 → 6 303, výška 2 401 → 1 934 → 1 471 (s · tg 25° = 485, namerané 467).
+  - Platí to približne. OVERIŤ presne, či ide o hornú hranu alebo os pásu.
+- N sú v rade kolmo na odkvap. V rohu sú rohové pod 25°. PN v uhlopriečke má sklon atan(tg α / √2).
+- Všetky tieto pravidlá sa dajú overiť z pôdorysu a sklonu.

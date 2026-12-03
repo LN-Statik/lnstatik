@@ -6,6 +6,7 @@ import {solidsOf, toWorld} from '../apps/vazniky/geom3d.js';
 import {mxfWorld, mxfVerts} from './mxf.js';
 import {baseMk} from './vyroba.js';
 import {mxSolids} from './mxsol.js';
+import {typCheck} from './typy.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // os prúta = smer pôvodnej hrany hranola: najdlhšia hrana obrysu, kolmo na ktorú má prút práve výšku prierezu dep (klin K1: spodná hrana, nie šikmý rez);
@@ -144,6 +145,8 @@ export function checkAll(R) {
   // s MXF sú väzníky z výroby → odchýlka .pmr od MXF nie je chyba modelu, len upozornenie „projekt (.pmr) ≠ výroba“ (iný počet kusov, iné tvary)
   if (R.useMx) R.types.filter(T => T.fromMx).forEach(T => { const o = out[T.mark]; o.count.pmr = T.count0; o.pmrDiff = (o.mxf && o.mxf.max > 1.5) || T.count0 !== T.count ? {n: T.count0, max: o.mxf ? o.mxf.max : null, bad: o.mxf ? o.mxf.bad : []} : null; o.mxf0 = o.mxf; o.mxf = null; });
   Object.values(out).forEach(o => { o.ok = (!o.mxf || o.mxf.max <= 1.5) && o.cut.every(c => c.ok) && (!o.plates || o.plates.ok) && cntOk(o.count.pdf, o.count) && cntOk(o.count.tl, o.count); });
+  // tvar podľa typu (archív 2025 – VAZNIKY_TYPY.md): sklon N/K/PN/NK k sklonu strechy, vodorovný dolný pás, koncová zvislica… – len upozornenie, ✓ nemení
+  const TC = typCheck(R.pmr.frames, R.pmr.layout && R.pmr.layout.frames); Object.entries(TC.out).forEach(([mk, a]) => { if (out[mk]) out[mk].typ = a; });
   // počet: výrobné podklady pri viacvrstvových väzníkoch (2×) uvádzajú buď väzníky, alebo jednotlivé vrstvy
 
   return out;
