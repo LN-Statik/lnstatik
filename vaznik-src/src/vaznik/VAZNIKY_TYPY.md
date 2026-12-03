@@ -4,6 +4,8 @@ Zdroj: archív 2025. 54 zákaziek, 1 437 typov a asi 3 600 osadených kusov, pre
 V kóde je to v `typy.js`: `TYPY`, `tvar`, `typCheck`, `typGuess`. Čísla sú v `SPP.typ`.
 Sú tu len súhrnné údaje, žiadne mená zákazníkov.
 
+Pozor pri čítaní .pmr: `depth` je rozmer prútu v rovine rámu. Hrúbku má rám v `th` a `compactPamir` ju uloží len vtedy, keď nie je 45. Prierez = `depth` × `th` (3. 12.: GL bol omylom zapísaný ako 45 × 45, lebo som `th` nevypísal).
+
 ## Skratky (počet typov / kusov v archíve)
 | Skratka | Čo to je | Typov | Kusov | Tvar (najčastejší) |
 |---|---|---|---|---|
@@ -15,7 +17,7 @@ Sú tu len súhrnné údaje, žiadne mená zákazníkov.
 | NK | nárožná krokva (1 prút) | 59 | 122 | jeden šikmý prút v sklone nárožia |
 | O | výmena okolo otvoru (komín, okno) – OVERIŤ | 60 | 73 | 1 vodorovný prút 120 mm, dĺžka ~955 (medzi väzníkmi) alebo kratšia; 45 mm dlhé = iné |
 | P | nosník / prievlak | 47 | 65 | 1 vodorovný prút, výška 200 – 360 (aj 45) |
-| GL | štítový rebrík | 32 | 51 | plochý, prúty 45 × 45, zvislice + diagonály |
+| GL | štítový rebrík | 32 | 51 | plochý, zvislice + diagonály. Prúty **45 × 120**, v jednej zákazke 45 × 145 (45 v rovine rebríka, hrúbka `th` 120). |
 | G | samostatný prvok (rezivo 45 / lepené 240 – 320) – OVERIŤ | 17 | 33 | 1 vodorovný prút |
 | ST | stĺpik / stenový rám – OVERIŤ | 14 | 26 | |
 | RI, OS, OP, U, T, KV | zriedkavé (1 – 3 zákazky) – OVERIŤ | | | U = malý pultový väzník, T = plochý väzník |
