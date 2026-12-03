@@ -128,7 +128,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - D05 + B02: N zavesený na V (+110/+72 a +130/−90).
 - Dva formáty DXF z Pamiru: osi (LINE, popis 75 mm pod osou) alebo výkres krovu (kus = uzavretý obrys, os = stredná čiara; popis stredom na osi pred začiatkom kusu). Popis NK patrí najbližšiemu úseku k stredu strechy, ale len do 1500 mm od popisu.
 - Pôdorys DXF sa načíta so zákazkou: `<ZK>.dxf` v 06_Výroba (aj laser/) alebo 05_Statika; keď sa výkres zmení, symboly sa navrhnú znova (staré ostanú v Ctrl+Z).
-- Pôdorys 2D ponúka všetky detaily z katalógu s ikonami a náhľadmi ako v 3D; detail bez CAD bloku používateľa sa kreslí 3D značkou a do DXF ide ako blok s kódom (kruh + text). Načítajú sa všetky bloky v tvare A01/B03/H01.
+- Pôdorys 2D ponúka detaily ako knižnica v 3D (zoznam: značka, „2× THT / Ø6,0-100“, poloha, hľadať, Použité) – bez 3D náhľadov (používateľ: „takéto nerob“); detail bez CAD bloku používateľa sa kreslí 3D značkou a do DXF ide ako blok s kódom (kruh + text). Načítajú sa všetky bloky v tvare A01/B03/H01.
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
 

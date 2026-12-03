@@ -1104,6 +1104,5 @@ html.dk .vzk-view svg.vzk-svg.p2-svg{filter:none}
 .p2-mg div{display:grid!important;grid-template-columns:1fr 54px 64px;align-items:center}.p2-mg em{text-align:right}
 .p2-mg input{width:100%;box-sizing:border-box;text-align:right;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:6px;color:var(--ink);font:inherit;font-size:12px;padding:2px 6px}
 .p2-mg input::placeholder{color:var(--muted)}.p2-mg input.low{border-color:#E9604E}
-.p2-pg{margin:2px 0 10px}.p2-pg>b{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin:4px 2px 6px}
-.p2-side.pl-side{width:330px}.p2-side .nodep button.nt.on{border-color:#5AA0FF;box-shadow:0 0 0 1px #5AA0FF inset}
-.p2-side .nodep button.nt small{font-size:10.5px;color:var(--muted);line-height:1.3;padding:0 3px 2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.p2-side .sp-lib.p2-lib{position:static;left:auto;top:auto;width:auto;display:block;background:none;border:0;box-shadow:none;padding:0}
+.p2-side .p2-lib .lst{padding:0;overflow:visible}.p2-side .p2-lib .sr.on{border-color:#5AA0FF;background:rgba(90,160,255,.12)}

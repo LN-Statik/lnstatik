@@ -1179,6 +1179,11 @@ const POSN = {d: 'spodný pás', h: 'horný pás', hd: 'horný aj spodný pás',
 function posIco(t) { const p = htOf(t), on = k => k ? 'var(--acc)' : '#4A4F57', top = p === 'h' || p === 'hd', bot = p === 'd' || p === 'hd', dg = p === 'x'; if (!p) return '<i></i>';
   return `<svg class="pti" width="22" height="14" viewBox="0 0 22 14"><title>${POSN[p] || ''}</title><line x1="1" y1="2" x2="21" y2="2" stroke="${on(top)}" stroke-width="${top ? 2.6 : 1.4}" stroke-linecap="round"/><line x1="1" y1="12" x2="21" y2="12" stroke="${on(bot)}" stroke-width="${bot ? 2.6 : 1.4}" stroke-linecap="round"/><line x1="6" y1="12" x2="16" y2="2" stroke="${on(dg)}" stroke-width="${dg ? 2.4 : 1.1}" stroke-linecap="round"/></svg>`; }
 const posTag = t => ({d: 'SP', h: 'HP', hd: 'SP+HP', x: 'Diag'})[htOf(t)] || '';
+// zoznam detailov ako knižnica v 3D (pre Pôdorys 2D – 3. 12. používateľ: „toto chcem“): skupiny, značka, „2× THT / Ø6,0-100“, poloha; data-add = kód
+export function libRowsHtml({f = '', on = null, cnt = {}, onlyUsed = false} = {}) { const Lb = lib(), T = typeList(Lb); f = f.trim().toLowerCase();
+  return GROUPS.map(([g, gn]) => { const L2 = T.filter(t => t.g === g && (!onlyUsed || cnt[t.id]) && (!f || (t.id + ' ' + t.sk + ' ' + itemsTxt(t, Lb)).toLowerCase().includes(f))); if (!L2.length) return '';
+    return `<div class="gn">${esc(gn)}</div><div class="rows">` + L2.map(t => { const [k1, k2] = splitTxt(shortTxt(t, Lb));
+      return `<button class="sr${on === t.id ? ' on' : ''}" data-add="${esc(t.id)}" title="${esc(t.id + ' · ' + itemsTxt(t, Lb) + (t.sk ? '\n' + t.sk : ''))}"><span class="si">${symIcoL(t, 30)}</span><span class="t2"><b>${esc(k1)}</b><small>${esc(k2)}${cnt[t.id] ? ' · ' + cnt[t.id] + '×' : ''}</small></span>${posIco(t)}</button>`; }).join('') + '</div>'; }).join('') || '<div class="nn">Nič sa nenašlo.</div>'; }
 export function spPalette(box, layer, redraw, ctx = {}) {
   const old = box.querySelector('.vzk-sppal'); if (old) old.remove(); if (!SPS.on) return null;
   const Lb = lib(), T = typeList(Lb), el = document.createElement('div'); el.className = 'vzk-sppal';
