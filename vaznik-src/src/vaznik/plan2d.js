@@ -34,13 +34,12 @@ async function ensure(zk, dxf) {
   const key = zk || '_';
   if (!P || P.k !== key || (dxf && P.text !== dxf.text)) {
     P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: []}; const s = await iget(key);
-    if (dxf) { if (s && s.text === dxf.text) load(s.text, s.name, s.syms); else { load(dxf.text, dxf.name); if (s && s.syms && s.syms.length) { P.undo.push(JSON.stringify(s.syms)); P.src = 'výkres sa zmenil – nový návrh (Ctrl+Z = staré symboly)'; } save(); } }
+    if (dxf) { if (s && s.text === dxf.text) load(s.text, s.name, s.syms); else { load(dxf.text, dxf.name); if (s && s.syms && s.syms.length) { P.undo.push(JSON.stringify(s.syms)); P.src = 'výkres sa zmenil (Ctrl+Z = staré symboly)'; } save(); } }
     else if (s && s.text) load(s.text, s.name, s.syms);
     P.sklad = (s && s.sklad) || {}; P.lines = (s && s.text === P.text && s.lines) || []; P.dims = (s && s.text === P.text && s.dims) || []; P.mode = (s && s.mode) || 'auto'; P.hide = new Set((s && s.text === P.text && s.hide) || []); P.lhide = new Set((s && s.lhide) || []); P.tmov = (s && s.text === P.text && s.tmov) || {}; tmovApply();
   }
 }
 export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d}) { await ensure(zk, dxf); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null;
-  if (P.fresh && P.mode !== 'man' && auto3d) { P.fresh = false; const g = genAuto(); if (g.n3) { P.syms = g.syms; P.src = 'návrh (2D + 3D)'; save(); } }      /* nový výkres: hneď aj detaily naučené v 3D */
   render(box, panZoom); }
 // AUTOMATICKY (3. 12. používateľ: „ty si sa už učil, ktorý detail má ísť kam v 3D – aplikuj tú časť symbolov“): spoje z pravidiel 3D na ich miestach + 2D pravidlá tam, kde 3D nič nedalo
 function genAuto() { const S2 = autoSymbols(P.D); let L3 = null; try { L3 = P.auto3d ? P.auto3d() : null; } catch (e) { L3 = null; }
@@ -61,7 +60,7 @@ function load(text, name, syms) {
   P.D = D; P.text = text; P.name = name || ''; P.sel = new Set(); P.undo = [];
   const codes = [...new Set(D.ents.filter(e => e.t === 'INSERT' && /^[A-Z]\d\d$/.test(e.n || '')).map(e => e.n))];      /* bloky v tvare A01/B03/H01 (ako Excel) */
   const own = symbolsIn(D, codes); D.ents = D.ents.filter(e => !(e.t === 'INSERT' && codes.includes(e.n)));
-  P.syms = syms || (own.length ? own : autoSymbols(D)); P.src = syms ? 'uložené' : own.length ? 'z výkresu' : 'návrh'; P.fresh = !syms && !own.length;
+  P.syms = syms || own; P.src = syms ? 'uložené' : own.length ? 'z výkresu' : 'prázdne'; P.fresh = false;      /* 3. 12. používateľ: pri natiahnutí strechy žiadne automatické spoje – len tlačidlom A */
 }
 // posunuté popisy (3. 12. používateľ: „neviem posunúť popisy“): {index entity: [x, y]}
 function tmovApply() { if (!P || !P.D) return; P.D.ents.forEach((e, i) => { if (e.ox == null) return; const m = P.tmov && P.tmov[i]; e.x = m ? m[0] : e.ox; e.y = m ? m[1] : e.oy; }); }
@@ -229,6 +228,7 @@ function render(box, panZoom) {
       dselSync(); redraw(); drawOwn(); status(w.p, null, selInfo()); return; }
     if (drag && drag.moved) { (drag.ot || []).forEach(([i]) => { P.tmov[i] = [P.D.ents[i].x, P.D.ents[i].y]; }); changed(); reidx(); } drag = null; });
   const act = k => { if (k === 'esc') { if (from || dimA) { from = null; dimA = dimB = null; ov.innerHTML = ''; return; } P.add = null; P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); P.ksel = new Set(); dselSync(); P.meas = null; setTool('sel'); drawOwn(); return; }
+    if (k === 'all') { P.sel = new Set(P.syms.map((_, i) => i)); redraw(); return; }      /* Ctrl+A = všetky symboly */
     if (k === 'line' || k === 'meas' || k === 'dim') { setTool(P.tool === k ? 'sel' : k); return; }
     if (k === 'ortho' || k === 'snapOn') { P[k] = !P[k]; syncTools(); return; }
     if (P.add && (k === 'rot' || k === 'rotb' || k === 'mir')) { if (k === 'mir') P.addM = !P.addM; else P.addR = ((P.addR || 0) + (k === 'rot' ? 90 : 270)) % 360; if (hov) { const g2 = ov.querySelector('.p2-ghost'); if (g2) g2.setAttribute('transform', symT({x: hov.q.x, y: hov.q.y, r: P.addR, m: P.addM})); } return; }      /* otočenie ešte pred položením */
@@ -243,7 +243,7 @@ function render(box, panZoom) {
   box.querySelectorAll('.p2-tools').forEach(x => ['pointerdown', 'wheel'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true})));
   if (box._p2k) document.removeEventListener('keydown', box._p2k);
   box._p2k = ev => { if (!box.isConnected) { document.removeEventListener('keydown', box._p2k); return; } if (P.ro || /INPUT|TEXTAREA/.test((ev.target || {}).tagName || '')) return; const k = ev.key.toLowerCase();
-    const a = k === 'delete' || k === 'backspace' ? 'del' : k === 'r' ? (ev.shiftKey ? 'rotb' : 'rot') : k === 'm' ? 'mir' : k === 'escape' ? 'esc' : (ev.ctrlKey || ev.metaKey) && (k === 'y' || (k === 'z' && ev.shiftKey)) ? 'redo' : (ev.ctrlKey || ev.metaKey) && k === 'z' ? 'undo' : k === 'l' && !ev.ctrlKey ? 'line' : k === 'd' && !ev.ctrlKey ? 'meas' : k === 'k' && !ev.ctrlKey ? 'dim' : k === 'f8' ? 'ortho' : k === 'f3' ? 'snapOn' : null; if (a) { ev.preventDefault(); act(a); } };
+    const a = k === 'delete' || k === 'backspace' ? 'del' : k === 'r' ? (ev.shiftKey ? 'rotb' : 'rot') : k === 'm' ? 'mir' : k === 'escape' ? 'esc' : (ev.ctrlKey || ev.metaKey) && (k === 'y' || (k === 'z' && ev.shiftKey)) ? 'redo' : (ev.ctrlKey || ev.metaKey) && k === 'z' ? 'undo' : k === 'l' && !ev.ctrlKey ? 'line' : k === 'd' && !ev.ctrlKey ? 'meas' : k === 'k' && !ev.ctrlKey ? 'dim' : k === 'f8' ? 'ortho' : k === 'f3' ? 'snapOn' : (ev.ctrlKey || ev.metaKey) && k === 'a' ? 'all' : null; if (a) { ev.preventDefault(); act(a); } };
   document.addEventListener('keydown', box._p2k);
   const wireSide = () => { const sd = box.querySelector('.p2-side');
     const wireAdd = () => sd.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = b.dataset.add; if (P.sel.size && !P.add) { snap0(); P.sel.forEach(i => { P.syms[i].n = n; }); changed(); } else P.add = P.add === n ? null : n; redraw(); });      /* označené + klik na symbol = zmena typu */
