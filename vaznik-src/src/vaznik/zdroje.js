@@ -5,6 +5,7 @@ import {toWorld} from '../apps/vazniky/geom3d.js';
 import {baseMk} from './vyroba.js';
 import {alignVk} from './vkrov.js';
 import {typCheck} from './typy.js';
+import {mxfVerts} from './mxf.js';
 
 // pôdorysná os každého kusu modelu: koncové body po smere kusu, pri ležiacom / rebríku stred plochy a polovičná šírka
 export function planLines(sol) {
@@ -34,7 +35,7 @@ export function vkTimber(pmr, vk) {
   return fix.length ? {pmr: {...pmr, frames}, fix} : {pmr, fix};
 }
 
-export function zdroje(R, {vk, mat}) {
+export function zdroje(R, {vk, mat, plr}) {
   const checks = [], add = (co, ok, det, rows) => checks.push({co, ok, det, rows}), LN = planLines(R.sol);
   if (R.vkFix && R.vkFix.length) add('Opravené podľa výkresu krovu', true, R.vkFix.map(f => `${f.mk}: ${f.from} → ${f.to}`).join(' · '));
   const modelCnt = cntBy(R.sol, S => S.tm);
@@ -70,7 +71,10 @@ export function zdroje(R, {vk, mat}) {
   if (R.tl) { const o = {}; Object.entries(R.tl).forEach(([k, v]) => { if (v && v.count) o[baseMk(k)] = (o[baseMk(k)] || 0) + v.count; }); if (Object.keys(o).length) src.TrussList = o; }
   if (R.vyr && R.vyr.trusses) { const o = {}; Object.entries(R.vyr.trusses).forEach(([k, v]) => { if (v && v.count) o[baseMk(k)] = (o[baseMk(k)] || 0) + v.count; }); if (Object.keys(o).length) src['výrobný výkres'] = o; }
   if (R.mxf && R.mxf.inst) src.MXF = cntBy(R.mxf.inst, I => baseMk(I.name));
-  const prod = ['materiál', 'TrussList', 'výrobný výkres', 'MXF'];      // výroba robí len väzníky – kus, ktorý v nej vôbec nie je (krokva z reziva), sa neporovnáva
+  // PLR píše viacvrstvový väzník ako samostatné kusy (25ZK046: „2 ks V5“ = jeden 2×V5) → vrstvy z hrúbky modelu
+  const plyP = t => { const F = R.pmr.frames.find(f => f.mark === t.base); const k = F && t.th ? Math.round((F.th || 45) / t.th) : 1; return k > 1 ? k : 1; };
+  if (plr && plr.length) src.PLR = cntBy(plr, t => ({key: t.base, n: t.n / plyP(t)}));
+  const prod = ['materiál', 'TrussList', 'výrobný výkres', 'MXF', 'PLR'];      // výroba robí len väzníky – kus, ktorý v nej vôbec nie je (krokva z reziva), sa neporovnáva
   const marks = [...new Set(Object.values(src).flatMap(o => Object.keys(o)))].sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));
   const rows = marks.map(mk => { const v = {}; Object.entries(src).forEach(([s, o]) => { v[s] = o[mk] != null ? o[mk] : (prod.includes(s) ? null : 0); });
     const vals = Object.values(v).filter(x => x != null); return {mk, v, ok: vals.every(x => x === vals[0])}; });
@@ -80,6 +84,20 @@ export function zdroje(R, {vk, mat}) {
   if (A && A.ok && mat && mat.trusses.some(t => /\./.test(t.mk))) {
     const vv = cntBy(A.match, m => m.label.mk), mm = cntBy(mat.trusses, t => ({key: t.mk.replace(/^\d+X/i, ''), n: t.n})), ks = [...new Set([...Object.keys(mm)].filter(k => /\./.test(k)))];
     const b2 = ks.filter(k => (vv[k] || 0) !== mm[k]); add('Varianty .1 / .2 – výkres krovu ↔ materiál', !b2.length, b2.length ? b2.map(k => `${k}: výkres ${vv[k] || 0}, materiál ${mm[k]}`).join(' | ') : `${ks.length} variantov sedí`); }
+  // ---- tvar každého typu: PLR výkres (dĺžka, výška, sklon, hrúbka) ↔ model
+  if (plr && plr.length) { const bad = [], okN = [], inf = []; const seen = new Set();
+    plr.forEach(t => { const T = R.types.find(x => x.mark === t.base); if (!T || seen.has(t.mk)) return; seen.add(t.mk); const e = [];
+      const top = (T.F.members || []).filter(m => /Horn/.test(m.kind || '')).map(m => { const [x1, y1, x2, y2] = m.c; return x2 !== x1 ? Math.atan(Math.abs((y2 - y1) / (x2 - x1))) * 180 / Math.PI : null; }).filter(v => v != null && v > 0.5);
+      // dĺžka a výška: s MXF voči obrysu vyrobeného kusu (PLR = MXF: 25ZK046), ležiaci kus môže mať rozmery vymenené; bez MXF voči rámu .pmr (návrh ≠ výroba: 25ZK055)
+      const MX = R.mxf && R.mxf.frames && (R.mxf.frames[t.mk] || R.mxf.frames[t.base] || Object.values(R.mxf.frames).find(fr => baseMk(fr.name) === t.base)); let bw = T.span, bh = T.height, src0 = 'model';
+      if (MX) { const P = MX.members.flatMap(q => mxfVerts(q)); bw = Math.max(...P.map(p => p[0])) - Math.min(...P.map(p => p[0])); bh = Math.max(...P.map(p => p[1])) - Math.min(...P.map(p => p[1])); src0 = 'MXF'; }
+      const dd = (a, b) => Math.abs(a - b) > 5, sw = t.len && t.h && !dd(bw, t.h) && !dd(bh, t.len);
+      if (!sw && t.len && dd(bw, t.len)) (MX ? inf : e).push(`${t.mk} dĺžka PLR ${t.len} / ${src0} ${Math.round(bw)}`);
+      if (!sw && t.h && dd(bh, t.h)) (MX ? inf : e).push(`${t.mk} výška PLR ${t.h} / ${src0} ${Math.round(bh)}`);
+      if (t.deg != null && t.deg > 0 && top.length && !top.some(a => Math.abs(a - Math.abs(t.deg)) < 0.3)) e.push(`${t.mk} sklon PLR ${t.deg}° / model ${top.map(a => a.toFixed(1)).join('/')}°`);
+      if (t.th && (T.F.th || 45) !== t.th * plyP(t) && !T.lie) e.push(`${t.mk} hrúbka PLR ${t.th} / model ${T.F.th || 45}`);
+      (e.length ? bad : okN).push(e.length ? e.join(', ') : t.mk); });
+    add('Tvary typov – PLR výkres ↔ model', !bad.length, (bad.length ? bad.join(' | ') : `${okN.length} variantov: sklon a hrúbka sedia`) + (inf.length ? ` · iná miera v PLR než obrys MXF (OVERIŤ, čo PLR meria): ${inf.join(', ')}` : '')); }
   // ---- sklony rovín: výkres ↔ model
   const TC = typCheck(R.pmr.frames, R.pmr.layout.frames), PS = TC.PS || [];
   if (vk && vk.pitches.length) { const miss = vk.pitches.filter(p => !R.pmr.frames.some(F => F.members.some(m => /Horn/.test(m.kind) && (() => { const [x1, y1, x2, y2] = m.c; return x2 !== x1 && Math.abs(Math.atan(Math.abs((y2 - y1) / (x2 - x1))) * 180 / Math.PI - p) < 0.6; })())));

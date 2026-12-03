@@ -48,7 +48,7 @@ export function memberDims(m, dep) {
 }
 
 // strecha: typy väzníkov + kusy v pôdoryse + kontroly
-export function buildRoof({pmr, mxf = null, vyr = null, tl = null, vk = null, mat = null}) {
+export function buildRoof({pmr, mxf = null, vyr = null, tl = null, vk = null, mat = null, plr = null}) {
   // rezivo podľa poznámok výkresu krovu (prierez, jeden kus) – výkres krovu je pevný zdroj (3. 12.)
   const vt = vkTimber(pmr, vk); pmr = vt.pmr;
   // s MXF: väzníky presne podľa výroby (mxsol.js); kusy z .pmr (sol0) ostávajú na porovnanie „projekt ↔ výroba“
@@ -101,7 +101,7 @@ export function buildRoof({pmr, mxf = null, vyr = null, tl = null, vk = null, ma
   const R = {job: (pmr.meta && pmr.meta.JobNo) || '', meta: pmr.meta || {}, pmr, sol, sol0, useMx, types, byMark, mxf, vyr, tl};
   R.chk = checkAll(R);
   // podklady navzájom (výkres krovu, materiál, výroba, TrussList, MXF, .pmr) – zdroje.js
-  R.vk = vk; R.mat = mat; R.vkFix = vt.fix; try { R.zdr = zdroje(R, {vk, mat}); } catch (e) { console.warn('zdroje', e); R.zdr = {checks: [{co: 'Podklady navzájom', ok: false, det: 'chyba porovnania: ' + e.message}]}; }
+  R.vk = vk; R.mat = mat; R.plr = plr; R.vkFix = vt.fix; try { R.zdr = zdroje(R, {vk, mat, plr}); } catch (e) { console.warn('zdroje', e); R.zdr = {checks: [{co: 'Podklady navzájom', ok: false, det: 'chyba porovnania: ' + e.message}]}; }
   return R;
 }
 

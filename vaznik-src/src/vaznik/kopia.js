@@ -5,7 +5,7 @@
 //  • zdroje sa zmenili → podklady sa načítajú znova a program ukáže, čo sa v modeli zmenilo (typy, počty, dĺžky prútov).
 export const SNAP_V = 3;      // 3 (3. 12.): kópia obsahuje aj výkres krovu a výkaz materiálu (porovnanie podkladov navzájom)
 export const SNAP_V2 = 2;      // 2 (3. 12.): oprava odhadnutých koncov rámov podľa dĺžky (25ZK055) – staré kópie sa načítajú znova z podkladov
-export function fpOf(U) { const f = x => x ? [x.rel, x.t || 0, x.s || 0] : null; return {pmr: f(U.pmr), mxf: f(U.mxf), vv: f(U.vv), tl: f(U.tl), vk: f(U.vk), mat: f(U.mat)}; }
+export function fpOf(U) { const f = x => x ? [x.rel, x.t || 0, x.s || 0] : null; return {pmr: f(U.pmr), mxf: f(U.mxf), vv: f(U.vv), tl: f(U.tl), vk: f(U.vk), mat: f(U.mat), plr: f(U.plr)}; }
 export const fpSame = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {});
 export function summary(R) { const o = {}; R.types.forEach(T => { const m = {}; T.mem.forEach(x => { if (x.ply) return; const k = x.label || '?'; (m[k] = m[k] || []).push(Math.round(x.dim.len)); });
   Object.values(m).forEach(a => a.sort((p, q) => p - q)); o[T.mark] = {n: T.count, span: Math.round(T.span), h: Math.round(T.height), mem: m, pl: (T.plates || []).length}; }); return o; }

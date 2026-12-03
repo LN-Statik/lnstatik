@@ -13,7 +13,7 @@ import {toWorld, planOf} from '../apps/vazniky/geom3d.js';
 import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/vazniky/layer3d.js';
 import {parseMxf} from './mxf.js';
 import {parseVyroba, parseTrussList, pdfPages} from './vyroba.js';
-import {parseVk, vkPages} from './vkrov.js';
+import {parseVk, vkPages, parsePlr} from './vkrov.js';
 import {parseMat} from './matxl.js';
 import {buildRoof} from './model.js';
 import {TYPY, typOf} from './typy.js';
@@ -79,7 +79,7 @@ function pickFiles(F, zk) {
 }
 
 // priebeh načítania – kroky s vlastným stavom (čaká / beží / hotovo / preskočené / chyba) a celkové percentá
-const STEPS = [['find', 'Hľadám zákazku v OneDrive'], ['copy', 'Uložená kópia modelu'], ['pmr', 'Pamir (.pmr) – tvar a rozmiestnenie'], ['mxf', 'MXF – presné tvary prútov'], ['vv', 'Výrobný výkres – dĺžky a počty'], ['tl', 'TrussList – počty kusov'], ['vk', 'Výkres krovu – polohy, prierezy, stuženie'], ['mat', 'Výkaz materiálu – počty variantov'], ['build', 'Stavba modelu a kontrola'], ['sp', 'Spoje zákazky'], ['save', 'Ukladám kópiu modelu']];
+const STEPS = [['find', 'Hľadám zákazku v OneDrive'], ['copy', 'Uložená kópia modelu'], ['pmr', 'Pamir (.pmr) – tvar a rozmiestnenie'], ['mxf', 'MXF – presné tvary prútov'], ['vv', 'Výrobný výkres – dĺžky a počty'], ['tl', 'TrussList – počty kusov'], ['vk', 'Výkres krovu – polohy, prierezy, stuženie'], ['plr', 'PLR výkres – tvary vyrobených väzníkov'], ['mat', 'Výkaz materiálu – počty variantov'], ['build', 'Stavba modelu a kontrola'], ['sp', 'Spoje zákazky'], ['save', 'Ukladám kópiu modelu']];
 function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '', f: 0})); VZ.t0 = Date.now(); }
 function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
 function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
@@ -100,10 +100,10 @@ export async function vzkLoad(zk, force) {
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
     const fp = fpOf(U); let snap = null;
     step('copy', 'run'); if (!F.local) try { const r = await api({op: 'model_get', dir: F.dir}, true); if (r instanceof ArrayBuffer) snap = await unpack(r); } catch (e) { console.warn('kópia', e); }
-    const warn = []; let pmr, mxf = null, vyr = null, tl = null, vk = null, mat = null;
+    const warn = []; let pmr, mxf = null, vyr = null, tl = null, vk = null, mat = null, plr = null;
     if (snap && snap.v === SNAP_V && fpSame(snap.fp, fp) && !force) {
-      step('copy', 'ok', 'podklady sa nezmenili – model z kópie (' + String(snap.at || '').slice(0, 16).replace('T', ' ') + ')'); ({pmr, mxf, vyr, tl, vk = null, mat = null} = snap); VZ.fromCopy = true; VZ.snapAt = snap.at;
-      ['pmr', 'mxf', 'vv', 'tl', 'vk', 'mat'].forEach(k => step(k, 'skip', U[k] ? 'z kópie' : 'nenájdené'));
+      step('copy', 'ok', 'podklady sa nezmenili – model z kópie (' + String(snap.at || '').slice(0, 16).replace('T', ' ') + ')'); ({pmr, mxf, vyr, tl, vk = null, mat = null, plr = null} = snap); VZ.fromCopy = true; VZ.snapAt = snap.at;
+      ['pmr', 'mxf', 'vv', 'tl', 'vk', 'mat', 'plr'].forEach(k => step(k, 'skip', U[k] ? 'z kópie' : 'nenájdené'));
     } else {
       step('copy', 'ok', snap ? (force ? 'načítavam znova z podkladov' : 'podklady sa zmenili – načítavam znova') : 'zatiaľ nie je – vytvorím ju');
       step('pmr', 'run', U.pmr.rel); pmr = compactPamir(await readPamir(await fileBuf(U.pmr.p), t => { const m = /(\d+)\s*\/\s*(\d+)/.exec(t); step('pmr', null, U.pmr.rel + ' · ' + t, m ? +m[1] / +m[2] : null); })); step('pmr', 'ok', U.pmr.rel);
@@ -113,11 +113,12 @@ export async function vzkLoad(zk, force) {
         if (U.tl) { step('tl', 'run', U.tl.rel); try { tl = parseTrussList(await pdfPages(L, await fileBuf(U.tl.p))); step('tl', 'ok', U.tl.rel); } catch (e) { warn.push('TrussList: ' + e.message); step('tl', 'err', e.message); } } else step('tl', 'skip', 'nenájdený');
       } else { step('vv', 'skip', 'nenájdený'); step('tl', 'skip', 'nenájdený'); }
       if (U.vk) { step('vk', 'run', U.vk.rel); try { vk = parseVk(await vkPages(await pdfLib(), await fileBuf(U.vk.p))); if (vk) vk.kind = U.vk.kind; step('vk', 'ok', U.vk.rel + (vk ? ' · ' + vk.labels.length + ' popisov' : '')); } catch (e) { warn.push('výkres krovu: ' + e.message); step('vk', 'err', e.message); } } else step('vk', 'skip', 'nenájdený');
+      if (U.plr) { step('plr', 'run', U.plr.rel); try { plr = parsePlr(await pdfPages(await pdfLib(), await fileBuf(U.plr.p))); step('plr', 'ok', U.plr.rel + ' · ' + plr.length + ' variantov'); } catch (e) { warn.push('PLR výkres: ' + e.message); step('plr', 'err', e.message); } } else step('plr', 'skip', 'nenájdený');
       if (U.mat) { step('mat', 'run', U.mat.rel); try { mat = await parseMat(await fileBuf(U.mat.p)); step('mat', 'ok', U.mat.rel + ' · ' + mat.trusses.length + ' väzníkov'); } catch (e) { warn.push('výkaz materiálu: ' + e.message); step('mat', 'err', e.message); } } else step('mat', 'skip', 'nenájdený');
     }
     if (U.pmrDraft) warn.unshift('Projekt Pamiru (.pmr) nie je v 05_Statika – použil som ' + U.pmr.rel + ' z ' + U.pmrDraft + '. Strecha sa môže líšiť od výroby. Ulož výrobný .pmr do 05_Statika/01_Pamir.');
-    step('build', 'run'); const keep = VZ.fromCopy ? null : JSON.stringify({pmr, mxf, vyr, tl, vk, mat});
-    VZ.R = buildRoof({pmr, mxf, vyr, tl, vk, mat}); VZ.warn = warn; const sum = summary(VZ.R);
+    step('build', 'run'); const keep = VZ.fromCopy ? null : JSON.stringify({pmr, mxf, vyr, tl, vk, mat, plr});
+    VZ.R = buildRoof({pmr, mxf, vyr, tl, vk, mat, plr}); VZ.warn = warn; const sum = summary(VZ.R);
     const nOk = VZ.R.types.filter(t => VZ.R.chk[t.mark].ok).length; step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.types.reduce((a, t) => a + t.count, 0) + ' ks · kontrola ' + nOk + '/' + VZ.R.types.length);
     if (snap && !VZ.fromCopy && snap.sum) { const d = diff(snap.sum, sum); VZ.diff = {list: d, at: snap.at, forced: !!force && fpSame(snap.fp, fp)}; }
     step('sp', 'run'); await spLoad(zk); try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');

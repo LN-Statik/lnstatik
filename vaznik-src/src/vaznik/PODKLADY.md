@@ -11,6 +11,7 @@ Strecha sa skladá ako lego zo všetkých podkladov. Každý podklad sa porovná
 | TrussList | 06_Výroba | počty, rozpätie, výška, sklon | vyroba.js |
 | **Výkres krovu** | 06_Výroba („Výkres krovu“, HU „Tetőrajz“) → 05_Statika/10 („Návrh krovu … odsúhlasenie“, „Jóváhagyási terv“) → 02_CP („Návrh krovu k CP“, „Ajánlati terv“) | popis každého kusu s polohou a smerom, varianty .1/.2, sklony, poznámky (stĺpy a trámy: prierez, dĺžka, počet; prierez pomúrnice a krokiev; stuženie po kusoch; plocha), **rezy**: prečiarknutý obdĺžnik = prierez prvku vo svojej výške | vkrov.js |
 | **Výkaz materiálu** | 06_Výroba/MaterialVazniky*.xlsx | počty po variantoch (N1.1 ×3, N1.2 ×4), vrstvy, kubatúra, plocha strechy, rezivo podľa prierezov | matxl.js |
+| PLR výkres | 06_Výroba/PLR výkres.pdf | súpis vyrobených variantov: sklon, hrúbka, dĺžka, výška, počet (viacvrstvový = viac kusov) | vkrov.js parsePlr |
 | Laser DXF | 06_Výroba/laser | tvar vyrobeného väzníka (zatiaľ sa nečíta) | – |
 
 ## PLATÍ
@@ -21,6 +22,8 @@ Strecha sa skladá ako lego zo všetkých podkladov. Každý podklad sa porovná
 - Trám pod krokvami pri stene leží celý pred lícom steny. Krokva naň dosadá v líci steny (vrch trámu = spodok krokvy v líci).
 - Stuženie na výkrese je po skladových dĺžkach: kus sa zaokrúhli nahor po 250 mm (2 001,99 → 2 250; 2 250,08 → 2 250). Dlhé kusy na mieru (19 940) sa porovnávajú presne (±100).
 - Počty: výroba (materiál, TrussList, výrobný výkres, MXF) robí len väzníky. Kus, ktorý vo výrobe vôbec nie je (krokva z reziva), sa s ňou neporovnáva.
+
+- PLR: rozmery sedia s obrysom MXF (25ZK046), ale nie vždy (25ZK050 V2: PLR 12 558 / 1 426, MXF 12 500 / 1 528). Kým nevieme, čo PLR meria, je rozdiel voči MXF len informácia (OVERIŤ). Bez MXF sa porovnáva s rámom .pmr a rozdiel je chyba.
 
 ## Otvorené
 - 25ZK055: v 05_Statika nie je .pmr, návrh z 02_CP nesedí s výrobou (chýbajú N4, N5, NK1, O1, O2, PN2, V3, KV). Strechu treba poskladať podľa výkazu materiálu a výrobného výkresu.
