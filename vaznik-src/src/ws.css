@@ -1199,3 +1199,6 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .vk-leg text{font-family:Arial,sans-serif;fill:#1F2328}.vk-leg .h{font-size:4.2px;font-weight:700}.vk-leg .c{font-size:3.4px;font-weight:700}.vk-leg .n{font-size:3.4px}.vk-leg .d{font-size:2.5px;fill:#5B6168}
 .vk-rz rect,.vk-rz line{fill:none;stroke:#1F2328;stroke-width:.4}.vk-rz text{font-family:Arial,sans-serif;font-size:3px;fill:#1F2328}.vk-rz .t{font-size:3.8px;font-weight:700}.vk-rz .s{font-size:2.8px;fill:#5B6168}
 .vk-tb{padding-right:64px}
+.p2-side .p2-head{position:sticky;top:-6px;z-index:3;margin:-6px -6px 0;padding:6px 6px 2px;background:rgba(16,18,22,.97);border-radius:14px 14px 0 0}
+.p2-pl{fill:rgba(255,210,74,.35);stroke:#FFD24A;stroke-width:1px;vector-effect:non-scaling-stroke;pointer-events:none}
+.p2-ghost.on{opacity:.75}

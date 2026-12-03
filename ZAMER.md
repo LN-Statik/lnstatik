@@ -55,3 +55,4 @@
 - Sklad a Montáž v reporte Spojovací podľa Excelu 1_SP_Gen (3. 12.): sklad = Kovanie / Spojovací materiál / Doplnky, výpočet sivo, Počet a Poznámky zapíše sklad, Vydané dňa, Vystavil; montáž = Detail | Symbol | Počet | rozpis na 1 symbol (spájacie + ● kovanie).
 - Zatiaľ vypnuté (3. 12.): 3D, report Väzník / Výpis / Výstupy / Kontrola a pohľady pôdorysu z modelu – prepínače `V3D_ON`, `REP_ON` (a `STAT_ON`) vo vaznik.js; kód ostáva, true = vrátiť. Automatické detaily z 3D bežia ďalej na skrytej scéne.
 - Smer (3. 12. večer): to, čo robil v CADe a Exceli, spraviť jednoduchou appkou – rýchlejšie kreslenie, výpis aj ukladanie; 3D je zatiaľ bokom (veľa práce, málo času). Hlavička: 2D (DXF + pracovná plocha) | Výkres (A3 so symbolmi, legenda, rozpiska, tlač/PDF).
+- Priority (3. 12.): 1. ručné kreslenie – DXF sa musí dobre natiahnuť; 2. veľmi pohodlné vkladanie blokov (nie prichytávanie na hocijaké body ako v CADe).

@@ -4,7 +4,7 @@ const CELL = 1000;
 // segs: [{a:{x,y}, b:{x,y}, mk?}] – čiary a polyčiary DXF + osi kusov (s označením) + vlastné čiary
 export function buildIndex(D, axes, own = [], hide = new Set()) {      // hide = skryté (zmazané) entity výkresu
   const segs = [], add = (ax, ay, bx, by, mk, own, ei) => { if (Math.hypot(bx - ax, by - ay) < 1) return; segs.push({a: {x: ax, y: ay}, b: {x: bx, y: by}, mk, own, ei}); };
-  D.ents.forEach((e, ei) => { if (hide.has(ei)) return;
+  D.ents.forEach((e, ei) => { if (e.skip || hide.has(ei)) return;
     if (e.t === 'LINE') add(e.p[0], e.p[1], e.p[2], e.p[3], null, 0, ei);
     else if ((e.t === 'LWPOLYLINE' || e.t === 'POLYLINE') && e.p.length >= 4) { const n = e.p.length / 2; for (let i = 0; i < n - 1; i++) add(e.p[2 * i], e.p[2 * i + 1], e.p[2 * i + 2], e.p[2 * i + 3], null, 0, ei); if (e.cl) add(e.p[2 * n - 2], e.p[2 * n - 1], e.p[0], e.p[1], null, 0, ei); }
     else if (e.t === 'CIRCLE' || e.t === 'ARC') { const [cx, cy, r] = e.p, a0 = e.t === 'ARC' ? e.p[3] : 0, a1 = e.t === 'ARC' ? e.p[4] : 360, sw = ((a1 - a0) % 360 + 360) % 360 || 360, n = Math.max(8, Math.round(sw / 15)); for (let i = 0; i < n; i++) { const t0 = (a0 + sw * i / n) * Math.PI / 180, t1 = (a0 + sw * (i + 1) / n) * Math.PI / 180; add(cx + r * Math.cos(t0), cy + r * Math.sin(t0), cx + r * Math.cos(t1), cy + r * Math.sin(t1), null, 0, ei); } }
