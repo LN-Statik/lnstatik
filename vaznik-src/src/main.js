@@ -11,7 +11,7 @@ import {vzkOpen, vzkLoad} from './vaznik/vaznik.js';
 
 const pg = document.getElementById('pg');
 const st = document.getElementById('vzst');
-window.addEventListener('lnsvz-status', e => { if (!st) return; st.textContent = e.detail.t; st.className = e.detail.bad ? 'bad' : (e.detail.t === 'Uložené' ? 'ok' : ''); });
+window.addEventListener('lnsvz-status', e => { if (!st) return; const t = e.detail.t || ''; st.textContent = /^Ulož(ené|ujem)/.test(t) && !e.detail.bad ? '' : t; st.className = e.detail.bad ? 'bad' : '';      /* „Uložené“ sa neukazuje (3. 12. používateľ: zbytočné, zakrýva súradnice) – len chyby a dôležité správy */ });
 // SAMOSTATNÝ VÄZNÍK (používateľ 30. 11.: „musí fungovať zvlášť bez appky“): otvorený priamo (nie v okne Tectumu) a bez prihlásenia → vlastné prihlásenie
 // tým istým účtom (meno + heslo), potom sa zákazka načíta zadaním čísla v hlavičke
 import {API} from './tectum/api.js';
