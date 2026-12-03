@@ -197,7 +197,10 @@ function render(box, panZoom) {
     ov.innerHTML = plDots() + (P.add ? `<g class="p2-ghost${pl ? ' on' : ''}" transform="${symT({x: q.x, y: q.y, r: gr, m: gm})}">${symDraw(P.add)}</g>` : '') + (c ? snapMark(c, RR()) : '') + (P.tool === 'dim' && dimA && dimB ? dimSvg({a: dimA, b: dimB, c: q, m: dimMode(ev, q)}, DTH, ' pv') : '') + (from && (P.tool === 'line' || P.tool === 'meas' || (P.tool === 'dim' && !dimB)) ? (P.tool !== 'line' ? measSvg(from, q) : `<line x1="${from.x}" y1="${from.y}" x2="${q.x}" y2="${q.y}" stroke="#7FC8FF" stroke-dasharray="5 4" ${NS}/>` + tx((from.x + q.x) / 2, (from.y + q.y) / 2, f0(Math.hypot(q.x - from.x, q.y - from.y)))) : '');
     if (P.tool === 'sel' && !P.add) hover(entAt(p)); status(q, c, P.add ? ` · pokladám ${P.add}${hov.pl ? ' → ' + (KIND_N[hov.pl.f] || 'miesto') : ' – mimo miesta'} · klik = položiť, Ctrl + klik = na všetky také miesta, Alt = voľne, R / M = otočiť, Esc = koniec` : selInfo()); });
   svg.addEventListener('pointerleave', () => { ov.innerHTML = ''; });
-  svg.addEventListener('contextmenu', ev => { if (from) { ev.preventDefault(); from = null; ov.innerHTML = ''; } });
+  /* pravé tlačidlo (3. 12. používateľ): počas príkazu = ukončiť (pokladanie symbolov, čiara, kóta, meranie); keď nič nebeží = zopakovať posledný príkaz (ako v CADe) */
+  svg.addEventListener('contextmenu', ev => { ev.preventDefault();
+    if (from || dimA || P.add || P.tool !== 'sel') { if (P.add) P.lastCmd = {add: P.add}; else if (P.tool !== 'sel') P.lastCmd = {tool: P.tool}; from = null; dimA = dimB = null; ov.innerHTML = ''; P.add = null; setTool('sel'); status(hov ? hov.q : {x: 0, y: 0}, null, P.lastCmd ? ' · pravé tlačidlo = zopakovať ' + (P.lastCmd.add || ({line: 'čiaru', dim: 'kótu', meas: 'meranie'})[P.lastCmd.tool]) : ''); return; }
+    if (P.lastCmd) { if (P.lastCmd.add) { P.add = P.lastCmd.add; P.ptab = 'ty'; redraw(); } else setTool(P.lastCmd.tool); } });
   svg.addEventListener('pointerdown', ev => { if (P.ro || ev.button !== 0) return; const p = W(ev), h = pick(ev, p), q = h.q, g = ev.target.closest('.p2-s');
     if (ev.pointerType === 'touch' && !P.add && P.tool === 'sel' && !g) return;
     if (P.add) { snap0(); const pl = h.pl, r0 = pl && !P.addR && !P.addM ? pl.r : (P.addR || 0), m0 = pl && !P.addR && !P.addM ? pl.m : !!P.addM;

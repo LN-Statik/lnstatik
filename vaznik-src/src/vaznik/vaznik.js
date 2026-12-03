@@ -28,7 +28,8 @@ import {lib as spLib} from './spkat.js';
 import {lib as pdfLib} from '../podklady/pdfimport.js';
 import {call} from '../tectum/api.js';
 import {printSheets, dxf as dxfOut} from './vykres.js';
-import {dxfDecode} from './dxf2d.js';
+import {dxfDecode, parseDxf} from './dxf2d.js';
+import {pieces} from './osad2d.js';
 import {wheelKind} from './wheel.js';
 import {SNAP_V, fpOf, fpSame, summary, diff, pack, unpack} from './kopia.js';
 import {diskOk, diskInfo, diskPick, diskClear, diskDir, diskJobs, diskFind, diskBuf} from './disk.js';
@@ -80,6 +81,11 @@ function pickFiles(F, zk) {
     mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f))), pd: pdPick(fs, zk, newest, inStat, inVyr)};
 }
 
+// model bez Pamiru (DXF_ONLY): hlavička z názvu priečinka (25ZK046_SK_BD_Margaréta-Bajč → „BD Margaréta“ · „Bajč“), plocha v pôdoryse z obrysu kusov v DXF
+function stubRoof(F, zk, pd) { const parts = String(F.name || '').split('_'), rest = parts.slice(3).join(' ').trim(), i = rest.lastIndexOf('-'), nm = (parts[2] ? parts[2] + ' ' : '') + (i > 0 ? rest.slice(0, i) : rest), place = i > 0 ? rest.slice(i + 1) : '';
+  let area = 0; try { const D = parseDxf(pd.text), P = []; pieces(D).lines.filter(l => l.mk && l.k !== '?').forEach(l => { P.push([l.a.x, l.a.y], [l.b.x, l.b.y]); });      /* obrys z osí označených kusov (bez kót a poznámok) */
+    if (P.length > 2) { P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = []; P.forEach(q => { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }); [...P].reverse().forEach(q => { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }); const H = lo.slice(0, -1).concat(up.slice(0, -1)); for (let k = 0; k < H.length; k++) { const a = H[k], b = H[(k + 1) % H.length]; area += a[0] * b[1] - b[0] * a[1]; } area = Math.abs(area) / 2e6; } } catch (e) { area = 0; }
+  return {stub: true, job: F.name, types: [], chk: {}, meta: {TextValue0: nm.trim(), TextValue1: place.trim()}, sol: [], walls: [], area2d: area}; }
 /* pôdorys DXF z Pamiru (3. 12. používateľ: „generovaný pôdorys je vždy .dxf a je určite dobre“ – podklad pre spoje v 2D):
    <ZK>.dxf v 06_Výroba (aj v laser/) alebo 05_Statika; inak iný .dxf mimo laser/ (laser/ = dosky jednotlivých väzníkov) */
 function pdPick(fs, zk, newest, inStat, inVyr) { const D = fs.filter(f => /\.dxf$/i.test(f.rel) && (inVyr(f) || inStat(f))), nm = f => f.rel.split('/').pop().replace(/\.dxf$/i, '').toUpperCase();
@@ -103,8 +109,15 @@ export async function vzkLoad(zk, force) {
   Object.assign(VZ, {zk, busy: true, pDisp: 0, err: '', msg: '', R: null, sel: null, find: null, used: {}, diff: null, fromCopy: false, snapAt: ''}); stepsInit(); LSset('lnsm_vzk', zk); draw();
   try {
     step('find', 'run', VZ.dk && VZ.dk.src ? 'môj priečinok projektov' : ''); const F = VZ.dk && VZ.dk.src ? await diskFind(zk) : await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
-    const U = pickFiles(F, zk); VZ.find = F; VZ.used = U; if (!U.pmr) throw new Error('V priečinku ' + F.name + ' sa nenašiel projekt Pamiru (.pmr v 05_Statika).');
+    const U = pickFiles(F, zk); VZ.find = F; VZ.used = U; if (!U.pmr && !DXF_ONLY) throw new Error('V priečinku ' + F.name + ' sa nenašiel projekt Pamiru (.pmr v 05_Statika).');
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
+    if (DXF_ONLY) {      /* len pôdorys DXF: rýchle načítanie, model sa nestavia */
+      ['copy', 'pmr', 'mxf', 'vv', 'tl', 'vk', 'plr', 'mat', 'build', 'save'].forEach(k => step(k, 'skip', 'vypnuté – načítava sa len DXF'));
+      if (!U.pd) throw new Error('V priečinku ' + F.name + ' sa nenašiel pôdorys DXF – ulož pôdorys z Pamiru ako ' + zk + '.dxf do 06_Výroba.');
+      step('pd', 'run', U.pd.rel); VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel);
+      VZ.R = stubRoof(F, zk, VZ.pd); VZ.warn = [];
+      step('sp', 'run'); try { await spLoad(zk); step('sp', 'ok'); } catch (e) { step('sp', 'skip', e.message); }
+      VZ.sel = null; VZ.view = 'plan'; VZ.planK = '2d'; VZ.busy = false; draw(); return; }
     const fp = fpOf(U); let snap = null;
     step('copy', 'run'); if (!F.local) try { const r = await api({op: 'model_get', dir: F.dir}, true); if (r instanceof ArrayBuffer) snap = await unpack(r); } catch (e) { console.warn('kópia', e); }
     const warn = []; let pmr, mxf = null, vyr = null, tl = null, vk = null, mat = null, plr = null;
@@ -149,7 +162,7 @@ function chips() {
 // pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
 const MODES = [['spoje', '3D', 'model a spoje v 3D (pomôcka)'], ['plan', '2D', 'pôdorys so symbolmi spojov (z DXF)'], ['vyk', 'Výkres', 'výkres spojov na A3 – tlač / PDF'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi'], ['stat', 'Statika', 'predbežné overenie: vlastná tiaž, sneh, vietor, kombinácie, reakcie a zdvih na podperách']];
 /* 3. 12. používateľ: „Väzník, Výpis, Výstupy, Kontrola aj 3D zatiaľ kompletne preč – ale tak, aby sa to dalo vrátiť“: kód ostáva, len sa neponúka (true = vrátiť) */
-const V3D_ON = false, REP_ON = false;
+const V3D_ON = false, REP_ON = false, DXF_ONLY = true;      /* DXF_ONLY (3. 12.): z podkladov sa načíta len pôdorys .dxf – Pamir, MXF, výrobné PDF… sú teraz zbytočné */
 const STAT_ON = false;      /* 3. 12. používateľ: „tú statiku zatiaľ vypni“ – kód ostáva, len sa neponúka */
 const MAIN = ['spoje', 'plan', 'stat', 'vyk'], REP = [['spoj', 'Spojovací'], ['truss', 'Väzník'], ['sp', 'Výpis'], ['out', 'Výstupy'], ['chk', 'Kontrola']];      /* report (používateľ 30. 11.): Väzník, Výpis, Výstupy, Kontrola nie sú v hlavnej lište, ale v reporte vpravo hore */
 const modeOf = () => VZ.view === '3d' ? (VZ.stat ? 'stat' : 'spoje') : VZ.view;      /* režim Strecha zrušený (používateľ 30. 11.) – 3D je vždy Spoje */
@@ -177,7 +190,7 @@ function setMode(m) {
 }
 // plocha strechy: roviny z Pamiru (pôdorys) a sklon každej roviny z horných pásov väzníkov, ktoré v nej ležia (medián) → m² v sklone = pôdorys / cos(sklon)
 function roofArea(R) {
-  if (R._ar !== undefined) return R._ar; const F = (R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || []; if (!F.length) return (R._ar = null);
+  if (R._ar !== undefined) return R._ar; if (R.stub) return (R._ar = R.area2d ? {plan: R.area2d, slope: R.area2d, faces: [], deg: 0} : null);      /* DXF_ONLY: plocha z obrysu v DXF */ const F = (R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || []; if (!F.length) return (R._ar = null);
   const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   const seg = []; (R.sol || []).forEach(t => { const M = t.mx; if (!M) return; (t.members || []).forEach(m => { if (!/Horný/.test(m.kind) || !m.axis) return; const W = (x, y) => [M.o[0] + M.ex[0] * x + M.ey[0] * y, M.o[1] + M.ex[1] * x + M.ey[1] * y, M.o[2] + M.ex[2] * x + M.ey[2] * y];
     const a = W(m.axis[0], m.axis[1]), b = W(m.axis[2], m.axis[3]), run = Math.hypot(b[0] - a[0], b[1] - a[1]); if (run < 300) return; seg.push({x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, t: Math.abs(b[2] - a[2]) / run, w: run}); }); });

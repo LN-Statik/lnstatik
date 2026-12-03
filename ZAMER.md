@@ -56,3 +56,4 @@
 - Zatiaľ vypnuté (3. 12.): 3D, report Väzník / Výpis / Výstupy / Kontrola a pohľady pôdorysu z modelu – prepínače `V3D_ON`, `REP_ON` (a `STAT_ON`) vo vaznik.js; kód ostáva, true = vrátiť. Automatické detaily z 3D bežia ďalej na skrytej scéne.
 - Smer (3. 12. večer): to, čo robil v CADe a Exceli, spraviť jednoduchou appkou – rýchlejšie kreslenie, výpis aj ukladanie; 3D je zatiaľ bokom (veľa práce, málo času). Hlavička: 2D (DXF + pracovná plocha) | Výkres (A3 so symbolmi, legenda, rozpiska, tlač/PDF).
 - Priority (3. 12.): 1. ručné kreslenie – DXF sa musí dobre natiahnuť; 2. veľmi pohodlné vkladanie blokov (nie prichytávanie na hocijaké body ako v CADe).
+- Načítanie zatiaľ len DXF (3. 12.): `DXF_ONLY = true` vo vaznik.js – Pamir, MXF, PDF sa nečítajú, model sa nestavia; hlavička z názvu priečinka, m² pôdorys z obrysu osí kusov v DXF (25ZK046: 214,9 vs 219,1 z Pamiru).
