@@ -44,4 +44,4 @@
 ## Najprv 2D, potom 3D (3. 12.)
 - Dnes: Excel + GstarCAD – výkres je 100 % istý, pomalé je kreslenie symbolov a čítanie blokov cez makro. Kolegovia skripty ani makrá nezvládnu.
 - Smer: „vymakať 2D“ – pôdorys z DXF priamo v appke (Pôdorys → 2D z DXF), symboly navrhne program, ľudia ich pridajú / odoberú / upravia, počty ako v Exceli, DXF späť do CADu. 3D príde časom (spoje do 3D podľa 2D, náhľad – smie byť aj nepresné, pôdorys musí byť dobre).
-- Excel nemá byť zvlášť – jeho výstupy pôjdu do appky (OTVORENÉ: ktoré výstupy reálne používajú).
+- Excel nemá byť zvlášť – jeho výstupy pôjdu do appky. Výstupy Excelu (zo zákaziek): V_Sklad (kovanie / spojovací / doplnky, počet + s rezervou) a V_Montaz (ID, popis spoja SK/HU, ks, spojovací, spájací) → PDF „SM-sklad“ a „Kötőelemek – szerelés“ / „spojovací“. Nový generátor 1_SP_Gen_Pro2026: počty blokov z DWG × hárok Detaily.

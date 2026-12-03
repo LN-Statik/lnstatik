@@ -126,6 +126,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - B01: NK × V/K; PN × V (vnútri); koniec PN na NK; K/NK končí na NK → v priesečníku osí (aj vrchol valby NK–NK).
 - B03: N/V končí na PN – 133 mm (šikmý 149) po napájacom od styku, natočený po ňom, zrkadlo podľa strany k vrcholu nárožia.
 - D05 + B02: N zavesený na V (+110/+72 a +130/−90).
+- Dva formáty DXF z Pamiru: osi (LINE, popis 75 mm pod osou) alebo výkres krovu (kus = uzavretý obrys, os = stredná čiara; popis stredom na osi pred začiatkom kusu). Popis NK patrí najbližšiemu úseku k stredu strechy, ale len do 1500 mm od popisu.
+- Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
 
 ## Iné
 - Krokvová spojka E01/E02: dva plechy pod 90° so spoločnou hranou, horný/spodný pás zrkadlovo.
