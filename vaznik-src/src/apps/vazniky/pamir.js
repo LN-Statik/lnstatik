@@ -389,10 +389,19 @@ function solveLayout(layout, frames) {
   layout.frames.forEach(f => { if (!f.ends[0] || !f.ends[1]) return; const u = v2.norm(v2.sub(f.ends[1], f.ends[0])), n = [-u[1], u[0]], w2 = Wd(f) / 2;
     f.corn = [0, 1].map(ix => { if (f.e[ix] && f.e[ix].C) return f.e[ix].C; let line = hostFace(f, ix, f.ends[1 - ix]);
       if (!line) { const cand = E.filter(([a2, b2]) => { const dd = v2.norm(v2.sub(b2, a2)); return Math.abs((f.ends[ix][0] - a2[0]) * dd[1] - (f.ends[ix][1] - a2[1]) * dd[0]) < 3 && Math.abs(dd[0] * u[1] - dd[1] * u[0]) > 0.05; });
-        if (cand.length === 1) line = [cand[0][0], v2.norm(v2.sub(cand[0][1], cand[0][0]))]; }
+        if (cand.length === 1) line = [cand[0][0], v2.norm(v2.sub(cand[0][1], cand[0][0]))];
+        /* ROH STRECHY, keď iný kus TOHO ISTÉHO typu má rohy zo súboru (Pamir ho zarezal po jednom odkvape): rovnaký rez aj tu – inak bol koniec nárožáka orezaný len z jednej strany
+           a uholník z druhej strany nemal na čo dosadnúť (25ZK055, používateľ 3. 12.: „jednu stranu máš orezanú, druhú prečo nie – logika je rovnaká“) */
+        }
       if (!line) return null;      // roh strechy (viac odkvapov) – rieši sa rovinami odkvapov
       const hit = s => { const p = v2.add(f.ends[ix], v2.mul(n, s * w2)), r = lineHit(p, u, line[0], v2.add(line[0], line[1])); return r ? v2.add(p, v2.mul(u, r[0])) : null; };
       const c = [hit(1), hit(-1)]; return c[0] && c[1] ? c : null; }); });
+  // ROH STRECHY bez rohov, keď iný kus TOHO ISTÉHO typu rohy má (25ZK055, používateľ 3. 12.: „jednu stranu máš orezanú, druhú prečo nie – logika je rovnaká“):
+  // rovnaký rez – po vonkajšej hrane steny (odkvap v súbore chýba), súmerne okolo konca; inak bol koniec nárožáka orezaný len z jednej strany a uholník z druhej strany nemal na čo dosadnúť
+  { const EW = []; (layout.walls || []).forEach(w => { const P = w.poly || []; P.forEach((q, k) => EW.push([q, P[(k + 1) % P.length]])); });
+    layout.frames.forEach(f => { if (!f.corn || !f.ends[0] || !f.ends[1] || !layout.frames.some(g => g !== f && g.tm === f.tm && g.corn && g.corn.some(Boolean))) return; const u = v2.norm(v2.sub(f.ends[1], f.ends[0])), n = [-u[1], u[0]], w2 = Wd(f) / 2;
+      f.corn = f.corn.map((cc, ix) => { if (cc) return cc; const cw = EW.filter(([a2, b2]) => { const dd = v2.norm(v2.sub(b2, a2)), Ls = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]), t = v2.dot(v2.sub(f.ends[ix], a2), dd); return t > -3 && t < Ls + 3 && Math.abs((f.ends[ix][0] - a2[0]) * dd[1] - (f.ends[ix][1] - a2[1]) * dd[0]) < 3 && Math.abs(dd[0] * u[1] - dd[1] * u[0]) > 0.05; });      /* koniec musí ležať NA hrane steny (nie na jej predĺžení) */ if (!cw.length) return null;
+        const line = [cw[0][0], v2.norm(v2.sub(cw[0][1], cw[0][0]))], hit = sg => { const p = v2.add(f.ends[ix], v2.mul(n, sg * w2)), r = lineHit(p, u, line[0], v2.add(line[0], line[1])); return r ? v2.add(p, v2.mul(u, r[0])) : null; }, c2 = [hit(1), hit(-1)]; return c2[0] && c2[1] ? c2 : null; }); }); }
   // neuložené / nevyriešené = odhad (označiť na kontrolu)
   layout.frames.forEach(f => { if (!f.ends[0] || !f.ends[1] || !f.tm || f.fb) f.est = true; });
 }

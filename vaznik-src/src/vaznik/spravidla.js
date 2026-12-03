@@ -66,6 +66,7 @@ export const SPP = {
     staggerMm: 10,                 // protiľahlé uholníky posunuté ±10 mm (pol rozostupu klincov 40 mm) – klince sa nestretnú
     // kolízia klincov z oboch strán: EC5 8.3.1.1(7) – pri t − t2 ≤ 4d sa hroty nesmú prekrývať → rozstup ako v jednej skupine: pozdĺž a1 = 0,7·10d (28 mm) ALEBO výškovo a2 = 0,7·5d (14 mm); (predtým 15 mm – odhad bez normy, 1. 12.)
     nailClashPen: 300,             // penalizácia za každú dvojicu kolidujúcich klincov (predtým 60 – kolízie prechádzali, 1. 12.)
+    fitStep: 5, fitRange: 200,     // dvojica D02 do stredu rozsahu pozdĺž väzníka, kde celé ramená ležia na pomúrnici – krok a dosah hľadania v mm (3. 12., nárožák 25ZK055)
     nailThroughGangPlate: true,    // klince Konvex sa cez styčníkový plech nastrelia – plech nie je prekážka (30. 11.)
   },
   // ---- symboly v 3D ----

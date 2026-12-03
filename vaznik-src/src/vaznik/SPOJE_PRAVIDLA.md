@@ -30,6 +30,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Vždy 2 ks: jeden z každej strany väzníka, TESNE pri sebe (protiľahlé ±10 mm – klince jednej strany medzi klincami druhej; kolízia < 15 mm).
 - Dvojica pri priesečníku osí väzníka a pomúrnice a SÚMERNE naprieč pomúrnicou (pri šikmom väzníku ani jeden bližšie k hrane).
 - Celé vodorovné rameno na pomúrnici, zvislé na líci väzníka.
+- Najlepšia poloha: dvojica (jeden z každej strany) sa posunie SPOLU pozdĺž väzníka do stredu rozsahu, kde celé ramená ležia na pomúrnici – pri nárožáku cez roh pomúrnice smerom dnu; dva vedľa seba len keď druhá strana nevyjde nikde (3. 12.).
 - Keď sa z druhej strany nezmestí: oba na jednu stranu takmer k sebe (šírka + 2 mm) A Kontrola hlási „treba ŠIRŠIU POMÚRNICU (aspoň X mm)“.
 - Klince podľa EC5 tab. 8.2 × 0,7; ≥ 5d od hrán, 10d od konca. KPL 4: do väzníka najprv rady ďaleko od ohybu, do pomúrnice pri ohybe.
 - Styčníkový plech nevadí – klince sa cez plech nastrelia.
