@@ -148,6 +148,7 @@ function chips() {
 }
 // pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
 const MODES = [['spoje', 'Spoje', 'kladenie a úprava spojov v 3D'], ['plan', 'Pôdorys', 'montážny pôdorys so symbolmi spojov'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi'], ['stat', 'Statika', 'predbežné overenie: vlastná tiaž, sneh, vietor, kombinácie, reakcie a zdvih na podperách']];
+const STAT_ON = false;      /* 3. 12. používateľ: „tú statiku zatiaľ vypni“ – kód ostáva, len sa neponúka */
 const MAIN = ['spoje', 'plan', 'stat'], REP = [['truss', 'Väzník'], ['sp', 'Výpis'], ['out', 'Výstupy'], ['chk', 'Kontrola']];      /* report (používateľ 30. 11.): Väzník, Výpis, Výstupy, Kontrola nie sú v hlavnej lište, ale v reporte vpravo hore */
 const modeOf = () => VZ.view === '3d' ? (VZ.stat ? 'stat' : 'spoje') : VZ.view;      /* režim Strecha zrušený (používateľ 30. 11.) – 3D je vždy Spoje */
 function syncMode() {
@@ -163,6 +164,7 @@ function setMode(m) {
   if (m === 'strecha') m = 'spoje';
   if (REP.some(x => x[0] === m)) { repOpen(m); return; }      /* report = A4 list nad modelom (používateľ 30. 11.) */
   if (m === 'spoje' || m === 'stat') VZ.lastMain = m; else if (!MAIN.includes(m)) VZ.lastRep = m;
+  if (m === 'stat' && !STAT_ON) m = 'spoje';
   if (m === 'stat') { const was3 = VZ.view === '3d'; VZ.view = '3d'; VZ.stat = true; SPS.on = false; SPS.P = SPS.T = null; SPS.sel = null; SPS.msel = []; SPS.node = null; SPS.elSel = null; if (SPS.mod && V3) V3.closeMod && V3.closeMod(); if (SPS.nosym0 == null) { SPS.nosym0 = !!SPS.nosym; SPS.nosym = true; }
     if (was3 && V3) { syncMode(); V3.spL.rebuild(); V3.palDraw(); statOpen(); return; } draw(); return; }
   if (VZ.stat) { VZ.stat = false; statClose(); if (SPS.nosym0 != null) { SPS.nosym = SPS.nosym0; SPS.nosym0 = null; } }
@@ -219,8 +221,8 @@ function draw() {
   const wk = R && ROLE === 'pro' ? `<div class="ws-wk" title="prehliadač = len pozeranie · pracovný režim = úpravy"><button data-wk="0" class="${!VZ.work ? 'on' : ''}">Prehliadač</button><button data-wk="1" class="${VZ.work ? 'on' : ''}">Pracovný</button></div>` : '';
   const modes = !R || !VZ.work ? `<span class="ws-fill"></span>${wk}` : isRep
     ? `<nav class="ws-modes ws-rep">${REP.map(([k, n]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${n}${k === 'chk' && chkBad ? '<i class="dot bad"></i>' : ''}</button>`).join('')}<button data-m="${VZ.lastMain || 'spoje'}" class="rpx" title="zavrieť report – späť do modelu">✕</button></nav>`
-    : `<div class="ws-nav2"><nav class="ws-modes ws-ver${m === 'plan' ? ' dim' : ''}" title="ten istý 3D model – prepínač pohľadu">${[['spoje', 'Spoje'], ['stat', 'Statika']].map(([k, n]) => `<button data-m="${k}" class="${m === k || (m === 'plan' && (VZ.lastMain || 'spoje') === k) ? 'on' : ''}">${n}</button>`).join('')}<i class="vk ${m === 'stat' || (m === 'plan' && VZ.lastMain === 'stat') ? 'r' : ''}"></i></nav>
-      <button class="ws-tabp${m === 'plan' ? ' on' : ''}" data-m="${m === 'plan' ? (VZ.lastMain === 'stat' ? 'stat' : 'spoje') : 'plan'}" title="montážny pôdorys – samostatná karta"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 5h16v14H4zM4 10h7v9M11 5v5h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Pôdorys</button></div>`;
+    : `<div class="ws-nav2"><nav class="ws-modes ws-ver${m === 'plan' ? ' dim' : ''}" title="ten istý 3D model – prepínač pohľadu">${[['spoje', 'Spoje'], ['stat', 'Statika']].filter(([k]) => STAT_ON || k !== 'stat').map(([k, n]) => `<button data-m="${k}" class="${m === k || (m === 'plan' && (VZ.lastMain || 'spoje') === k) ? 'on' : ''}">${n}</button>`).join('')}<i class="vk ${m === 'stat' || (m === 'plan' && VZ.lastMain === 'stat') ? 'r' : ''}"></i></nav>
+      <button class="ws-tabp${m === 'plan' ? ' on' : ''}" data-m="${m === 'plan' ? (VZ.lastMain === 'stat' && STAT_ON ? 'stat' : 'spoje') : 'plan'}" title="montážny pôdorys – samostatná karta"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 5h16v14H4zM4 10h7v9M11 5v5h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Pôdorys</button></div>`;
   const repB = R ? `<button class="ws-repf${isRep ? ' on' : ''}" id="ws-rep" title="report – väzník, výpis, výstupy, kontrola${m === 'stat' ? ', podklady statiky' : ''}"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>${chkBad ? '<i class="dot bad"></i>' : ''}</button>` : '';
   const solo = (() => { try { return PAR && PAR.vazSolo ? PAR.vazSolo() : null; } catch (e) { return null; } })();
   const ico = d => `<svg viewBox="0 0 24 24" width="17" height="17"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
