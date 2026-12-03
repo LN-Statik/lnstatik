@@ -48,3 +48,4 @@
 - Koniec rámu odhadnutý poslednou možnosťou (fb) sa overí dĺžkou typu: rám musí v pôdoryse merať toľko, koľko je široký jeho typ. Inak sa vyberie roh steny alebo odkvapu, ktorý dĺžke sedí a nie je obsadený rovnakým typom (25ZK055 PN1: koniec skočil do vedľajšieho rohu).
 - Keď v 05_Statika nie je .pmr, berie sa návrh z 02_CP a program na to upozorní. Strechu treba aj tak postaviť čo najlepšie, lebo návrh dávame chalanom kvôli číslam.
 - Princíp: keď niečo funguje na jednom mieste (nárožia v ostatných rohoch, krokvy K1 a K5–K10), over, či to isté pravidlo nevyrieši aj kus, ktorý zlyhal. Kontrola po každej zmene: počty typov na 25WW22, 25ZK046, 25ZK050, 25ZK055 proti výrobnému výkresu a výkresu krovu.
+- Rezivo nikdy nelieta (25ZK048 pergola): kus reziva bez výšky v súbore (alebo s nezmyselnou výškou) sa dosadí na to, čo ho nesie – trám na stĺpy, trám pod krokvy, vzpera medzi stĺp a trám. Kontrola: na testovacích zákazkách nesmie ostať prvok, ktorý sa ničoho nedotýka.
