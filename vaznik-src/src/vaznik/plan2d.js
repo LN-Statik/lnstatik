@@ -38,7 +38,7 @@ async function ensure(zk, dxf) {
 export async function plan2dView(box, {zk, panZoom, dxf, ro}) { await ensure(zk, dxf); P.ro = !!ro; P.job = !!dxf; render(box, panZoom); }
 // pre report Spojovací (Sklad / Montáž): symboly z 2D a množstvá do skladu (s rezervou)
 export async function plan2dData({zk, dxf}) { await ensure(zk, dxf); return {syms: P.syms, sklad: P.sklad || {}}; }
-export function setSklad(id, v) { if (!P) return; P.sklad = P.sklad || {}; if (v == null || v === '' || !isFinite(+v)) delete P.sklad[id]; else P.sklad[id] = +v; save(); }
+export function setSklad(id, v) { if (!P) return; P.sklad = P.sklad || {}; if (v == null || v === '') delete P.sklad[id]; else P.sklad[id] = v; save(); }      /* aj text: „22Ľ+22P“, „2x 1,2m“ */
 function load(text, name, syms) {
   const D = parseDxf(text); P.D = D; P.text = text; P.name = name || ''; P.sel = new Set(); P.undo = [];
   const codes = [...new Set(D.ents.filter(e => e.t === 'INSERT' && /^[A-Z]\d\d$/.test(e.n || '')).map(e => e.n))];      /* bloky v tvare A01/B03/H01 (ako Excel) */
@@ -73,7 +73,7 @@ function counts() { const C = {}; P.syms.forEach(s => { C[s.n] = (C[s.n] || 0) +
 function material(C) { const L = spLib(), M = {}; Object.entries(C).forEach(([n, k]) => { const ty = L.ty[n]; if (!ty) return; ty.it.forEach(i => { M[i.pr] = (M[i.pr] || 0) + i.n * k; }); });
   /* 3. 12. používateľ: do skladu píšu vlastné množstvo s rezervou – detaily (výpočet) a sklad sa nikdy nerovnajú → 2 stĺpce: výpočet z blokov | do skladu (zadá človek, prázdne = výpočet) */
   const G = {kov: 'Kovanie', sp: 'Spojovací', dop: 'Doplnky'}, SK = P.sklad || {};
-  return `<div class="p2-mh"><span></span><i title="spočítané zo symbolov (detaily)">výpočet</i><i title="množstvo do skladu aj s rezervou – zapíšte sami">do skladu</i></div>` + Object.keys(G).map(g => { const R = Object.entries(M).filter(([id]) => ((L.pr[id] || {}).g || 'sp') === g); return R.length ? `<div class="p2-mg"><b>${G[g]}</b>${R.map(([id, k]) => `<div><span>${esc(String((L.pr[id] || {}).sk || id).replace(/\s*\(.*?\)\s*/g, ' ').trim())}</span><em>${k}</em><input data-sk="${esc(id)}" inputmode="numeric" placeholder="${k}" value="${SK[id] != null ? esc(SK[id]) : ''}" class="${SK[id] != null && +SK[id] < k ? 'low' : ''}" title="do skladu (s rezervou)"></div>`).join('')}</div>` : ''; }).join(''); }
+  return `<div class="p2-mh"><span></span><i title="spočítané zo symbolov (detaily)">výpočet</i><i title="množstvo do skladu aj s rezervou – zapíšte sami">do skladu</i></div>` + Object.keys(G).map(g => { const R = Object.entries(M).filter(([id]) => ((L.pr[id] || {}).g || 'sp') === g); return R.length ? `<div class="p2-mg"><b>${G[g]}</b>${R.map(([id, k]) => `<div><span>${esc(String((L.pr[id] || {}).sk || id).replace(/\s*\(.*?\)\s*/g, ' ').trim())}</span><em>${k}</em><input data-sk="${esc(id)}" placeholder="${k}" value="${SK[id] != null ? esc(SK[id]) : ''}" class="${typeof SK[id] === 'number' && SK[id] < k ? 'low' : ''}" title="do skladu (s rezervou)"></div>`).join('')}</div>` : ''; }).join(''); }
 // detaily ako v 3D (3. 12. používateľ: „v 3D máme detaily aj s ikonkami – daj ich do pôdorysu“): 3D značka, náhľad, názov z katalógu
 const tyOf = n => spLib().ty[n], tyName = n => { const t = tyOf(n); return t ? t.sk || '' : TIP[n] || ''; };
 const icoT = (n, px) => { const t = tyOf(n); return t ? symIcoL(t, px + 6) : ico(n, px); };
@@ -117,7 +117,7 @@ function render(box, panZoom) {
   const wireSide = () => { const sd = box.querySelector('.p2-side');
     const wireAdd = () => sd.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = b.dataset.add; if (P.sel.size && !P.add) { snap0(); P.sel.forEach(i => { P.syms[i].n = n; }); changed(); } else P.add = P.add === n ? null : n; redraw(); });      /* označené + klik na symbol = zmena typu */
     wireAdd();
-    sd.querySelectorAll('[data-sk]').forEach(i => { if (P.ro) i.disabled = true; i.onkeydown = ev => ev.stopPropagation(); i.onchange = () => { const v = i.value.trim().replace(',', '.'); P.sklad = P.sklad || {}; if (v === '' || !isFinite(+v)) delete P.sklad[i.dataset.sk]; else P.sklad[i.dataset.sk] = +v; i.classList.toggle('low', v !== '' && +v < +i.placeholder); save(); }; });
+    sd.querySelectorAll('[data-sk]').forEach(i => { if (P.ro) i.disabled = true; i.onkeydown = ev => ev.stopPropagation(); i.onchange = () => { const v = i.value.trim(); P.sklad = P.sklad || {}; if (v === '') delete P.sklad[i.dataset.sk]; else P.sklad[i.dataset.sk] = /^\d+$/.test(v) ? +v : v; i.classList.toggle('low', /^\d+$/.test(v) && +v < +i.placeholder); save(); }; });
     { const pf = sd.querySelector('[data-pf]'); if (pf) { pf.onkeydown = ev => ev.stopPropagation(); pf.oninput = () => { P.pf = pf.value; sd.querySelector('.p2-lib .lst').innerHTML = libRowsHtml({f: P.pf, on: P.add, cnt: counts(), onlyUsed: !!P.pu}); wireAdd(); }; } }
     { const pu = sd.querySelector('[data-pu]'); if (pu) pu.onclick = () => { P.pu = !P.pu; redraw(); }; }
     sd.querySelectorAll('[data-cnt]').forEach(b => b.onclick = () => { P.sel = new Set(P.syms.map((s, i) => s.n === b.dataset.cnt ? i : -1).filter(i => i >= 0)); redraw(); }); };

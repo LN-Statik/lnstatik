@@ -1116,3 +1116,23 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .spv-t td.rz input::placeholder{color:#A0A6AE;font-weight:400}
 .spv-t.so tr.us td{background:#F3F7EF}.spv-t.so tr.us td b{color:#1F2328}
 @media print{.spv-t td.rz input{border:0;padding:0}.spv-t td.rz input::placeholder{color:transparent}}
+/* Sklad ako postarom (SM-sklad.pdf z Excelu) */
+.skold{font-family:Verdana,Tahoma,Arial,sans-serif;color:#1F2328;font-size:9.5pt;display:flex;flex-direction:column;min-height:100%}
+.skold .so-h{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6mm}
+.skold h2{font-size:12pt;font-weight:700;margin:0 0 3mm}
+.skold dl{display:grid;grid-template-columns:30mm auto;row-gap:1.6mm;margin:0;font-size:8.5pt}.skold dt{font-weight:700}.skold dd{margin:0}
+.skold .so-r{display:flex;flex-direction:column;align-items:flex-end;gap:2mm;font-size:8.5pt}.skold .so-r img{width:42mm}
+.skold h3{font-size:12pt;font-weight:700;margin:6mm 0 2mm 14mm}
+.skold table{width:100%;border-collapse:collapse;font-size:8.5pt}
+.skold th{background:#DCEBD5;font-weight:700;text-align:left;padding:2.2mm 2mm;border-bottom:1px solid #8FA98A}
+.skold th.c,.skold td.c{text-align:center;width:12mm}.skold th.ks{color:#9AA0A6;text-align:center;width:22mm}.skold th.rz{text-align:center;width:36mm}.skold th.ok{background:#B9DAAC;width:13mm;text-align:center}
+.skold td{padding:1.8mm 2mm;border-bottom:1px solid #D3D8D0}
+.skold td.ks{color:#A0A6AE;text-align:center}.skold td.rz{text-align:right;border-left:1px solid #C9CFC6;border-right:1px solid #C9CFC6;white-space:nowrap}.skold td.ok{border-right:1px solid #C9CFC6}
+.skold td.rz input{width:16mm;border:1px solid transparent;border-radius:3px;background:transparent;text-align:right;font:inherit;color:#1F2328;padding:.5mm 1mm}
+.skold td.rz input:hover,.skold td.rz input:focus{border-color:#B9C3B4;background:#fff}.skold td.rz input::placeholder{color:#B5BAC0}
+.skold .so-f{margin-top:auto;text-align:center;font-size:8pt;padding-top:8mm}
+@media print{.skold td.rz input::placeholder{color:transparent}}
+.skold h3::before,.skold h3::after{display:none!important}.skold h3{border:0!important;padding:0!important}
+.mtold td{vertical-align:middle;line-height:1.35}.mtold td.dt{white-space:nowrap}.mtold td.dt span{display:inline-block;vertical-align:middle;margin-right:1.5mm}.mtold td.n{font-weight:700}
+.mtold th{font-size:8pt}.mtold .mt-rz{font-size:8pt;margin:3mm 0 0}
+.mtold .nw{white-space:nowrap}

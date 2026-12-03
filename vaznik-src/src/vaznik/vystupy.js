@@ -87,7 +87,7 @@ function sheetDet(ctx, it, nr) {
 }
 
 function sheetVyp(ctx, which, nr) {
-  if (ctx.sp2) { const S2 = spSheets(ctx.R, LS('lnsm_vzk_vlang') || 'sk', ctx.sp2, ctx.rez || {}); return `<div class="sht a4p vp">${which === 'p2mt' ? S2.sheet : which === 'p2so' ? S2.sortiment : S2.sklad}</div>`; }      /* report Spojovací: z 2D */
+  if (ctx.sp2) { const S2 = spSheets(ctx.R, LS('lnsm_vzk_vlang') || 'sk', ctx.sp2, ctx.rez || {}); return `<div class="sht a4p vp">${which === 'p2mt' ? S2.montX : which === 'p2so' ? S2.sortiment : S2.skladX}</div>`; }      /* report Spojovací: z 2D */
   const S = spSheets(ctx.R, LS('lnsm_vzk_vlang') || 'sk');
   return `<div class="sht a4p vp">${which === 'vm' ? S.sheet : S.sklad}</div>`;
 }
@@ -140,7 +140,7 @@ export function vystupyView(box, ctx) {
   pv.addEventListener('wheel', ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault(); ZF = Math.max(0.5, Math.min(4, ZF * (ev.deltaY < 0 ? 1.12 : 0.89))); fit(); }, {passive: false});
   { let dg = null; pv.addEventListener('pointerdown', ev => { if (ZF <= 1 || ev.button !== 0 || ev.target.closest('button,a,input')) return; const sc = pv; dg = {x: ev.clientX, y: ev.clientY, l: pv.scrollLeft, t: sc.scrollTop, sc}; pv.classList.add('drag'); }); window.addEventListener('pointermove', ev => { if (!dg) return; pv.scrollLeft = dg.l - (ev.clientX - dg.x); dg.sc.scrollTop = dg.t - (ev.clientY - dg.y); }); window.addEventListener('pointerup', () => { dg = null; pv.classList.remove('drag'); }); }
   const ro = new ResizeObserver(fit); ro.observe(pv);
-  const wire = it => { z.querySelectorAll('[data-rzpr]').forEach(i => { i.onkeydown = ev => ev.stopPropagation(); i.onchange = () => { const v = i.value.trim().replace(',', '.'); ctx.rez = ctx.rez || {}; if (v === '' || !isFinite(+v)) delete ctx.rez[i.dataset.rzpr]; else ctx.rez[i.dataset.rzpr] = +v; ctx.setRez && ctx.setRez(i.dataset.rzpr, v === '' ? null : +v); }; });      /* sklad: s rezervou (zadá človek) */
+  const wire = it => { z.querySelectorAll('[data-rzpr]').forEach(i => { i.onkeydown = ev => ev.stopPropagation(); i.onchange = () => { const v = i.value.trim(); ctx.rez = ctx.rez || {}; if (v === '') delete ctx.rez[i.dataset.rzpr]; else ctx.rez[i.dataset.rzpr] = /^\d+$/.test(v) ? +v : v; ctx.setRez && ctx.setRez(i.dataset.rzpr, v === '' ? null : ctx.rez[i.dataset.rzpr]); }; });      /* sklad: s rezervou (zadá človek) */
     if (!it || !it.id.startsWith('rez:')) return; const zz = spRezy().find(q => 'rez:' + q.id === it.id); if (!zz) return;
     z.querySelectorAll('[data-rz]').forEach(b => b.onclick = () => { const a = b.dataset.rz;
       if (a === 'flip') zz.flip = !zz.flip;
