@@ -48,3 +48,4 @@
 - Sklad ≠ detaily (3. 12.): Excel rátal spojovací podľa blokov (detaily), ale do skladu písali vlastné množstvá s rezervou – nikdy sa nerovnali. V appke preto 2 stĺpce: výpočet zo symbolov | do skladu (zadá človek, prázdne = výpočet).
 - Nová logika (3. 12. večer): zákazka sa načíta ako doteraz (3D + všetky podklady) a k tomu pôdorys DXF z Pamiru (vždy správny). Spoje sa robia a učia v pôdoryse (Pôdorys → Spoje (DXF) je predvolený), 3D je len pomôcka a bude sa podľa 2D dopĺňať postupne. Priorita: všetko, čo sa robilo v CADe a Exceli, urobiť v appke.
 - Statika zatiaľ vypnutá (3. 12.) – `STAT_ON = false` vo vaznik.js; kód ostáva.
+- Len pracovný priestor (3. 12.): prepínač Prehliadač zrušený, režim Spoje premenovaný na „3D“.
