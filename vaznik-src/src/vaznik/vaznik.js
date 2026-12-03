@@ -29,6 +29,7 @@ import {lib as pdfLib} from '../podklady/pdfimport.js';
 import {call} from '../tectum/api.js';
 import {printSheets, dxf as dxfOut} from './vykres.js';
 import {dxfDecode} from './dxf2d.js';
+import {wheelKind} from './wheel.js';
 import {SNAP_V, fpOf, fpSame, summary, diff, pack, unpack} from './kopia.js';
 import {diskOk, diskInfo, diskPick, diskClear, diskDir, diskJobs, diskFind, diskBuf} from './disk.js';
 
@@ -690,7 +691,9 @@ const NS = 'vector-effect="non-scaling-stroke"';
 function panZoom(svg, vb0) {
   let vb = vb0.slice(); const set = () => svg.setAttribute('viewBox', vb.map(v => v.toFixed(1)).join(' '));
   const pt = ev => { const r = svg.getBoundingClientRect(), s = Math.max(vb[2] / r.width, vb[3] / r.height), ox = (r.width * s - vb[2]) / 2, oy = (r.height * s - vb[3]) / 2; return [vb[0] - ox + (ev.clientX - r.left) * s, vb[1] - oy + (ev.clientY - r.top) * s, s]; };
-  svg.addEventListener('wheel', ev => { ev.preventDefault(); const [x, y] = pt(ev), k = Math.exp((ev.deltaY > 0 ? 1 : -1) * Math.min(0.35, Math.abs(ev.deltaY) / 400)); vb = [x - (x - vb[0]) * k, y - (y - vb[1]) * k, vb[2] * k, vb[3] * k]; set(); }, {passive: false});
+  svg.addEventListener('wheel', ev => { ev.preventDefault(); const [x, y, s] = pt(ev), wk = wheelKind(ev);
+    if (wk === 'pan') { vb = [vb[0] + ev.deltaX * s, vb[1] + ev.deltaY * s, vb[2], vb[3]]; set(); return; }      /* touchpad: 2 prsty = posun */
+    const dy = ev.deltaY * (wk === 'pinch' ? 4 : 1), k = Math.exp((dy > 0 ? 1 : -1) * Math.min(0.35, Math.abs(dy) / 400)); vb = [x - (x - vb[0]) * k, y - (y - vb[1]) * k, vb[2] * k, vb[3] * k]; set(); }, {passive: false});
   let drag = null, midT = 0; svg.addEventListener('pointerdown', ev => { if (ev.button !== 1) return; ev.preventDefault(); const t = performance.now(); if (t - midT < 400) { vb = vb0.slice(); set(); midT = 0; return; } midT = t; drag = {x: ev.clientX, y: ev.clientY, vb: vb.slice(), s: pt(ev)[2]}; svg.setPointerCapture(ev.pointerId); });
   svg.addEventListener('pointermove', ev => { if (!drag) return; vb = [drag.vb[0] - (ev.clientX - drag.x) * drag.s, drag.vb[1] - (ev.clientY - drag.y) * drag.s, vb[2], vb[3]]; set(); });
   svg.addEventListener('pointerup', () => { drag = null; }); set();

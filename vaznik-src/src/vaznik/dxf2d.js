@@ -77,11 +77,12 @@ export function writeDxf(D, syms, BL, symLayer = 'SPOJE') {
   A(0, 'SECTION', 2, 'TABLES', 0, 'TABLE', 2, 'LTYPE', 70, 1, 0, 'LTYPE', 2, 'CONTINUOUS', 70, 0, 3, 'Solid line', 72, 65, 73, 0, 40, 0, 0, 'ENDTAB', 0, 'TABLE', 2, 'LAYER', 70, lays.size);
   lays.forEach(n => { const L = D.layers[n] || {}, c = n === symLayer ? 1 : /^SP_/.test(n) ? rgbToAci(parseInt(n.slice(3), 16)) : (L.c != null && L.c > 0 ? L.c : 7); A(0, 'LAYER', 2, enc(n), 70, 0, 62, c, 6, 'CONTINUOUS'); });
   A(0, 'ENDTAB', 0, 'ENDSEC', 0, 'SECTION', 2, 'BLOCKS');
-  const used = [...new Set(syms.map(s => s.n))].filter(n => BL[n]);
+  const used = [...new Set(syms.map(s => s.n))]; BL = Object.assign({}, BL); used.forEach(n => { if (!BL[n]) BL[n] = [['c', '#E9604E', [0, 0, 70]], ['t', '#E9604E', [0, 0, 60, n]]]; });      /* detail bez bloku používateľa */
   used.forEach(n => { A(0, 'BLOCK', 8, '0', 2, n, 70, 0, 10, 0, 20, 0, 30, 0, 3, n);
     BL[n].forEach(([t, col, p]) => { const ly = enc(lyOf(col));
       if (t === 'l') A(0, 'LINE', 8, ly, 10, f(p[0]), 20, f(p[1]), 30, 0, 11, f(p[2]), 21, f(p[3]), 31, 0);
       else if (t === 'c') A(0, 'CIRCLE', 8, ly, 10, f(p[0]), 20, f(p[1]), 30, 0, 40, f(p[2]));
+      else if (t === 't') A(0, 'TEXT', 8, ly, 10, f(p[0]), 20, f(p[1]), 30, 0, 40, f(p[2]), 1, enc(p[3]), 72, 1, 73, 2, 11, f(p[0]), 21, f(p[1]), 31, 0);
       else if (t === 'h') tri(p).forEach(T => A(0, 'SOLID', 8, ly, 10, f(T[0]), 20, f(T[1]), 30, 0, 11, f(T[2]), 21, f(T[3]), 31, 0, 12, f(T[4]), 22, f(T[5]), 32, 0, 13, f(T[4]), 23, f(T[5]), 33, 0));
       else { A(0, 'POLYLINE', 8, ly, 66, 1, 70, t === 'p' ? 1 : 0, 10, 0, 20, 0, 30, 0); for (let i = 0; i < p.length; i += 2) A(0, 'VERTEX', 8, ly, 10, f(p[i]), 20, f(p[i + 1]), 30, 0); A(0, 'SEQEND', 8, ly); } });
     A(0, 'ENDBLK', 8, '0'); });

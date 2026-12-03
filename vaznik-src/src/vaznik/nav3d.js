@@ -1,6 +1,8 @@
+import {wheelKind} from './wheel.js';
 // ================================================================== OVLÁDANIE KAMERY 3D – napísané nanovo (30. 11.)
 // Myš:   ľavé = otáčať · pravé / stredné = posúvať · koliesko = približovať (k bodu pod kurzorom)
 // Dotyk: 1 prst = otáčať · 2 prsty = posúvať + približovať · pero = kamerou nehýbe (je to nástroj)
+// Touchpad: 2 prsty = posúvať · roztiahnuť / stiahnuť prsty = približovať (wheel.js)
 //
 // Zásady:
 //  1. Otáča sa okolo BODU POD KURZOROM na konštrukcii, zvoleného raz pri stlačení. Kamera aj cieľ sa otáčajú tuho okolo neho, takže chytený
@@ -93,7 +95,9 @@ export function createNav({cam, dom, scene, renderer, isPen}) {
   const up = e => { if (e.pointerType === 'touch') { touches.delete(e.pointerId); if (S && S.k === 'pinch') { S = null; return; } }
     if (S && e.pointerId === S.id) { S = null; kick(); try { dom.releasePointerCapture(e.pointerId); } catch (x) { /* nič */ } } };
   on(dom, 'pointerup', up); on(dom, 'pointercancel', up);
-  on(dom, 'wheel', e => { e.preventDefault(); if (!ctl.enabled) return; const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+  on(dom, 'wheel', e => { e.preventDefault(); if (!ctl.enabled) return; const wk = wheelKind(e);
+    if (wk === 'pan') { pan(-e.deltaX, -e.deltaY, panDepth(e.clientX, e.clientY)); return; }      /* touchpad: 2 prsty = posun (ako stredné tlačidlo) */
+    const dy = (e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY) * (wk === 'pinch' ? 4 : 1);
     zAcc += Math.max(-0.6, Math.min(0.6, -dy * ZOOM)); zAt = [e.clientX, e.clientY]; kick(); }, {passive: false});
   setTimeout(() => { try { targets(); } catch (e) { /* nič */ } }, 1500);      // BVH stromy vopred
   return ctl;

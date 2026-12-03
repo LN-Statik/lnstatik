@@ -3,7 +3,8 @@
 import {dxfDecode, parseDxf, writeDxf} from './dxf2d.js';
 import {autoSymbols, symbolsIn, isTrussLayer, pieces} from './osad2d.js';
 import {BL2} from './blok2d.js';
-import {lib as spLib} from './spkat.js';
+import {lib as spLib, typeList, GROUPS} from './spkat.js';
+import {symIcoT, thumbHtml} from './spui.js';
 
 const NAMES = Object.keys(BL2), TIP = {B01: 'THT spoj – nárožie, nárožná krokva', B02: 'THT (napájací na väzníku)', B03: 'THT – napájací na nárožnom', C01: 'zavetrovací pás', D02: 'uholník na pomúrnici', D05: 'uholník – napájací na väzníku', E01: 'krokvová (väznicová) spojka'};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -37,7 +38,8 @@ export async function plan2dView(box, {zk, panZoom, dxf, ro}) {
 }
 function load(text, name, syms) {
   const D = parseDxf(text); P.D = D; P.text = text; P.name = name || ''; P.sel = new Set(); P.undo = [];
-  const own = symbolsIn(D, NAMES); D.ents = D.ents.filter(e => !(e.t === 'INSERT' && NAMES.includes(e.n)));
+  const codes = [...new Set(D.ents.filter(e => e.t === 'INSERT' && /^[A-Z]\d\d$/.test(e.n || '')).map(e => e.n))];      /* bloky v tvare A01/B03/H01 (ako Excel) */
+  const own = symbolsIn(D, codes); D.ents = D.ents.filter(e => !(e.t === 'INSERT' && codes.includes(e.n)));
   P.syms = syms || (own.length ? own : autoSymbols(D)); P.src = syms ? 'uložené' : own.length ? 'z výkresu' : 'návrh';
 }
 const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms, sklad: P.sklad || {}}), 400); };
@@ -60,7 +62,8 @@ function geomSvg(D) {
 // texty mimo prevrátenej skupiny (aby neboli zrkadlovo)
 const textSvg = D => D.ents.filter(e => (e.t === 'TEXT' || e.t === 'MTEXT') && e.s).map(e => { const an = e.ha === 1 || e.ha === 4 ? 'middle' : e.ha === 2 ? 'end' : 'start', bl = e.va === 2 ? 'central' : e.va === 3 ? 'hanging' : 'auto';
   return `<text transform="translate(${e.x.toFixed(1)} ${(-e.y).toFixed(1)}) rotate(${(-(e.r || 0)).toFixed(1)})" font-size="${e.h.toFixed(0)}" fill="${LCOL(e.ly)}" text-anchor="${an}" dominant-baseline="${bl}">${esc(e.s)}</text>`; }).join('');
-const symsSvg = () => P.syms.map((s, i) => `<g class="p2-s${P.sel.has(i) ? ' on' : ''}" data-i="${i}" transform="${symT(s)}"><circle r="115" class="hit"/>${blkSvg(s.n)}</g>`).join('');
+const symDraw = n => BL2[n] ? blkSvg(n) : (() => { const ty = spLib().ty[n]; return ty ? `<g transform="scale(1,-1)">${symIcoT(ty, 220).replace('<svg ', '<svg x="-110" y="-110" ')}</g>` : `<circle r="70" fill="none" stroke="#E9604E" ${NS}/>`; })();      /* detail bez CAD bloku: značka ako v 3D */
+const symsSvg = () => P.syms.map((s, i) => `<g class="p2-s${P.sel.has(i) ? ' on' : ''}" data-i="${i}" transform="${symT(s)}"><circle r="115" class="hit"/>${symDraw(s.n)}</g>`).join('');
 
 function counts() { const C = {}; P.syms.forEach(s => { C[s.n] = (C[s.n] || 0) + 1; }); return C; }
 // materiál ako v Exceli (hárok Sklad): symbol × položky z katalógu spojov (spkat.js – rovnaké ako Detaily v 1_SP_Gen), súčet po položkách
@@ -68,9 +71,14 @@ function material(C) { const L = spLib(), M = {}; Object.entries(C).forEach(([n,
   /* 3. 12. používateľ: do skladu píšu vlastné množstvo s rezervou – detaily (výpočet) a sklad sa nikdy nerovnajú → 2 stĺpce: výpočet z blokov | do skladu (zadá človek, prázdne = výpočet) */
   const G = {kov: 'Kovanie', sp: 'Spojovací', dop: 'Doplnky'}, SK = P.sklad || {};
   return `<div class="p2-mh"><span></span><i title="spočítané zo symbolov (detaily)">výpočet</i><i title="množstvo do skladu aj s rezervou – zapíšte sami">do skladu</i></div>` + Object.keys(G).map(g => { const R = Object.entries(M).filter(([id]) => ((L.pr[id] || {}).g || 'sp') === g); return R.length ? `<div class="p2-mg"><b>${G[g]}</b>${R.map(([id, k]) => `<div><span>${esc(String((L.pr[id] || {}).sk || id).replace(/\s*\(.*?\)\s*/g, ' ').trim())}</span><em>${k}</em><input data-sk="${esc(id)}" inputmode="numeric" placeholder="${k}" value="${SK[id] != null ? esc(SK[id]) : ''}" class="${SK[id] != null && +SK[id] < k ? 'low' : ''}" title="do skladu (s rezervou)"></div>`).join('')}</div>` : ''; }).join(''); }
-function sideHtml() { const C = counts(), K = NAMES.filter(n => C[n]), tot = P.syms.length, mat = tot ? material(C) : '';
-  return `<section><h4>Spoje <span>${tot} ks</span></h4>${K.map(n => `<div class="pr" data-cnt="${n}" title="${esc(TIP[n] || '')} – klik: označiť všetky"><i>${ico(n)}</i><b>${n}</b><em>${C[n]}×</em><small>${esc(TIP[n] || '')}</small></div>`).join('') || '<p class="p2-hint">Zatiaľ žiadne symboly.</p>'}</section>${mat ? `<section><h4>Materiál</h4>${mat}</section>` : ''}
-    ${P.ro ? '<p class="p2-hint">Úpravy symbolov sú v Pracovnom režime.</p>' : `<section><h4>Pridať symbol</h4><div class="p2-pal">${NAMES.map(n => `<button data-add="${n}" class="${P.add === n ? 'on' : ''}" title="${esc(n + ' – ' + (TIP[n] || ''))}">${ico(n, 26)}<span>${n}</span></button>`).join('')}</div>
+// detaily ako v 3D (3. 12. používateľ: „v 3D máme detaily aj s ikonkami – daj ich do pôdorysu“): 3D značka, náhľad, názov z katalógu
+const tyOf = n => spLib().ty[n], tyName = n => { const t = tyOf(n); return t ? t.sk || '' : TIP[n] || ''; };
+const icoT = (n, px) => { const t = tyOf(n); return t ? symIcoT(t, px) : ico(n, px); };
+function palHtml() { const L = spLib(), T = typeList(L), C = counts(), by = {}; T.forEach(t => { (by[t.g] = by[t.g] || []).push(t); });
+  return GROUPS.filter(([g]) => by[g]).map(([g, gn]) => `<div class="p2-pg"><b>${g} – ${esc(gn)}</b><div class="ntl">${by[g].map(t => `<button class="nt${P.add === t.id ? ' on' : ''}" data-add="${esc(t.id)}" title="${esc(t.id + ' – ' + (t.sk || ''))}">${thumbHtml(t, L)}<span class="ni">${symIcoT(t, 20)}<b>${esc(t.id)}</b>${C[t.id] ? `<em>${C[t.id]}×</em>` : ''}</span><small>${esc(t.sk || '')}</small></button>`).join('')}</div></div>`).join(''); }
+function sideHtml() { const C = counts(), K = Object.keys(C).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})), tot = P.syms.length, mat = tot ? material(C) : '';
+  return `<section><h4>Spoje <span>${tot} ks</span></h4>${K.map(n => `<div class="pr" data-cnt="${esc(n)}" title="${esc(tyName(n))} – klik: označiť všetky"><i>${icoT(n, 22)}</i><b>${esc(n)}</b><em>${C[n]}×</em><small>${esc(tyName(n))}</small></div>`).join('') || '<p class="p2-hint">Zatiaľ žiadne symboly.</p>'}</section>${mat ? `<section><h4>Materiál</h4>${mat}</section>` : ''}
+    ${P.ro ? '<p class="p2-hint">Úpravy symbolov sú v Pracovnom režime.</p>' : `<section class="nodep"><h4>Pridať detail</h4>${palHtml()}
     <p class="p2-hint">${P.add ? `Klikni do výkresu – vloží sa <b>${P.add}</b> (prichytí sa k stretu osí). Esc = koniec.` : 'Klik = označiť, ťahať = posunúť, Shift = viac. <b>R</b> otočiť, <b>M</b> zrkadliť, <b>Del</b> zmazať, <b>Ctrl+Z</b> späť. Koliesko = zoom, stredné tlačidlo = posun.'}</p></section>`}`; }
 
 function render(box, panZoom) {
