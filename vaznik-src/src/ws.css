@@ -1224,3 +1224,4 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .p2-st:empty{visibility:hidden}.p2-st .xy{flex:0 0 74px;text-align:right}.p2-st .xy i{font-style:normal;color:var(--muted);margin-right:5px;float:left}
 .p2-st .ms{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);border-left:1px solid rgba(255,255,255,.08);padding-left:10px}
 .vk-rz2 text{font-family:Arial,sans-serif;fill:#1F2328}.vk-rz2 .t{font-size:3.6px;font-weight:650}.vk-rz2 .s{font-size:2.1px;fill:#666}.vk-rz2 .p{font-size:2.1px}.vk-rz2 .n{font-size:4px;font-weight:700}.vk-rz2 .v{stroke:#1F2328;stroke-width:.8}
+.p2-st{left:50%!important;right:auto!important;transform:translateX(-50%)}
