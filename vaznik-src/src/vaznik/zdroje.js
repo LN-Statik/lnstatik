@@ -55,7 +55,8 @@ export function zdroje(R, {vk, mat, plr}) {
           const s = w[0] * e[0] + w[1] * e[1], d = Math.max(0, Math.abs(w[0] * e[1] - w[1] * e[0]) - l.wide);
           if (d < 450 && s > -2500 && s < L + 2500 && (l.lie || Math.abs(Math.abs(u[0] * e[0] + u[1] * e[1]) - 1) < 0.01) && (!best || d < best.d)) best = {l, d}; });
         if (best) { ren.push({k: best.l.k, from: best.l.tm, to: o.label.base, mk: o.label.mk}); noLab.splice(noLab.indexOf(best.l), 1); o.used = true; } });
-      const freeR = freeP.filter(o => !o.used);
+      const mc = {}; A.match.forEach(m => { mc[m.label.base] = (mc[m.label.base] || 0) + 1; });
+      const freeR = freeP.filter(o => !o.used && !((mc[o.label.base] || 0) >= (modelCnt[o.label.base] || 0) && modelCnt[o.label.base]));      // popis v reze (E-E, C-C) kusu, ktorý už v pôdoryse sedí
       add('Výkres krovu ↔ model – polohy', !noLab.length && !freeR.length && !ren.length,
         `${A.match.length} popisov sedí na kuse rovnakého označenia (odchýlka do ${Math.max(0, ...A.match.map(m => m.d))} mm)` +
         (ren.length ? ` · iné označenie na výkrese: ${ren.map(r => r.from + ' → ' + r.mk).join(', ')}` : '') +
@@ -72,7 +73,7 @@ export function zdroje(R, {vk, mat, plr}) {
   if (R.vyr && R.vyr.trusses) { const o = {}; Object.entries(R.vyr.trusses).forEach(([k, v]) => { if (v && v.count) o[baseMk(k)] = (o[baseMk(k)] || 0) + v.count; }); if (Object.keys(o).length) src['výrobný výkres'] = o; }
   if (R.mxf && R.mxf.inst) src.MXF = cntBy(R.mxf.inst, I => baseMk(I.name));
   // PLR píše viacvrstvový väzník ako samostatné kusy (25ZK046: „2 ks V5“ = jeden 2×V5) → vrstvy z hrúbky modelu
-  const plyP = t => { const F = R.pmr.frames.find(f => f.mark === t.base); const k = F && t.th ? Math.round((F.th || 45) / t.th) : 1; return k > 1 ? k : 1; };
+  const plyP = t => { const MXp = R.mxf && R.mxf.frames && Object.values(R.mxf.frames).find(f => baseMk(f.name) === t.base); if (MXp && MXp.ply > 1 && t.n % MXp.ply === 0) return MXp.ply; const F = R.pmr.frames.find(f => f.mark === t.base), k = F && t.th ? (F.th || 45) / t.th : 1; return k > 1.5 && Math.abs(k - Math.round(k)) < 0.05 && t.n % Math.round(k) === 0 ? Math.round(k) : 1; };
   if (plr && plr.length) src.PLR = cntBy(plr, t => ({key: t.base, n: t.n / plyP(t)}));
   const prod = ['materiál', 'TrussList', 'výrobný výkres', 'MXF', 'PLR'];      // výroba robí len väzníky – kus, ktorý v nej vôbec nie je (krokva z reziva), sa neporovnáva
   const marks = [...new Set(Object.values(src).flatMap(o => Object.keys(o)))].sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));

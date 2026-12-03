@@ -25,7 +25,14 @@ Strecha sa skladá ako lego zo všetkých podkladov. Každý podklad sa porovná
 
 - PLR: rozmery sedia s obrysom MXF (25ZK046), ale nie vždy (25ZK050 V2: PLR 12 558 / 1 426, MXF 12 500 / 1 528). Kým nevieme, čo PLR meria, je rozdiel voči MXF len informácia (OVERIŤ). Bez MXF sa porovnáva s rámom .pmr a rozdiel je chyba.
 
+- Keď .pmr je starý návrh a výroba (MXF) je iná (25ZK027: návrh 16°, výroba 19,5°, iné typy):
+  - väzník s doskami, ktorý výroba nemá, sa do strechy nedáva;
+  - typ, ktorý je len vo výrobe, sa doplní z MXF;
+  - typ s iným sklonom sa berie podľa MXF;
+  - rezivo z návrhu ostáva, len ak ho na tom mieste ukazuje výkres krovu.
+
 ## Otvorené
+- 25ZK027: steny a roviny strechy sú zo starého návrhu (plocha 561 m², výkres hovorí 307 m²). Treba ich brať z MXF (steny, pomúrnice). Krokvy K1–K6, nárožné krokvy NK1–NK4 a O1–O3 sú len na výkrese krovu, model ich zatiaľ nemá. Stuženie je len na výkrese.
 - 25ZK055: v 05_Statika nie je .pmr, návrh z 02_CP nesedí s výrobou (chýbajú N4, N5, NK1, O1, O2, PN2, V3, KV). Strechu treba poskladať podľa výkazu materiálu a výrobného výkresu.
 - Laser DXF: čítať tvar vyrobeného kusu, keď nie je MXF.
 - Rezy: väzníky (pásy v reze) zatiaľ nie, len rezivo s popisom pri priereze.

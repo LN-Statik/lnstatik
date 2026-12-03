@@ -7,7 +7,8 @@ import {mxfWorld, mxfVerts} from './mxf.js';
 import {baseMk} from './vyroba.js';
 import {mxSolids} from './mxsol.js';
 import {typCheck} from './typy.js';
-import {zdroje, vkTimber} from './zdroje.js';
+import {zdroje, vkTimber, planLines} from './zdroje.js';
+import {alignVk} from './vkrov.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // os prúta = smer pôvodnej hrany hranola: najdlhšia hrana obrysu, kolmo na ktorú má prút práve výšku prierezu dep (klin K1: spodná hrana, nie šikmý rez);
@@ -48,9 +49,28 @@ export function memberDims(m, dep) {
 }
 
 // strecha: typy väzníkov + kusy v pôdoryse + kontroly
+// rám ako v .pmr z rámu MXF (obrys prútov v rovine väzníka, os po najdlhšej strane, výška prierezu, dosky)
+function hull(P) { const Q = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  Q.forEach(p => { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); Q.slice().reverse().forEach(p => { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }); return lo.slice(0, -1).concat(up.slice(0, -1)); }
+function mxStub(mark, fr) {
+  const members = fr.members.map(q => { const P = hull(mxfVerts(q).map(v => [v[0], v[1]])), dep = q.flat ? q.b : q.h;
+    let best = null; P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!best || l > best.l) best = {l, u: [(b[0] - a[0]) / (l || 1), (b[1] - a[1]) / (l || 1)]}; });
+    const u = best ? best.u : [1, 0], n = [-u[1], u[0]], s = P.map(p => p[0] * u[0] + p[1] * u[1]), t = P.map(p => p[0] * n[0] + p[1] * n[1]), s0 = Math.min(...s), s1 = Math.max(...s), tc = (Math.min(...t) + Math.max(...t)) / 2;
+    const c = [u[0] * s0 + n[0] * tc, u[1] * s0 + n[1] * tc, u[0] * s1 + n[0] * tc, u[1] * s1 + n[1] * tc];
+    return {poly: P, c, depth: dep, len: s1 - s0, kind: q.kind, label: q.name}; });
+  const xs = members.flatMap(m => m.poly.map(p => p[0])), ys = members.flatMap(m => m.poly.map(p => p[1])), th = fr.members.length ? Math.min(...fr.members.map(q => q.flat ? q.h : q.b)) * (fr.ply || 1) : 45;
+  return {mark, name: mark, th, ply: fr.ply > 1 ? fr.ply : undefined, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], members, plates: (fr.plates || []).map(p => ({type: p.pt.name, at: p.P})), brace: /brace|wind/i.test(fr.family + fr.type) || undefined, fromMxf: true};
+}
 export function buildRoof({pmr, mxf = null, vyr = null, tl = null, vk = null, mat = null, plr = null}) {
   // rezivo podľa poznámok výkresu krovu (prierez, jeden kus) – výkres krovu je pevný zdroj (3. 12.)
   const vt = vkTimber(pmr, vk); pmr = vt.pmr;
+  // typ, ktorý je vo výrobe (MXF), ale v .pmr nie (25ZK027: .pmr je starší návrh, výroba má V4a, V4b, V5–V7…): rám sa doplní z MXF, inak by sa vyrobený väzník zahodil
+  if (mxf && mxf.frames && mxf.inst) { const have = new Set(pmr.frames.map(F => F.mark)), add = [];
+    [...new Set(mxf.inst.map(I => baseMk(I.name)))].filter(m => !have.has(m)).forEach(m => { const fr = mxf.frames[m] || Object.values(mxf.frames).find(f => baseMk(f.name) === m); if (fr) add.push(mxStub(m, fr)); });
+    // typ je aj v .pmr, ale výroba má iný sklon (návrh 16°, výroba 19,5°) → rám podľa výroby
+    const topDeg = F => Math.max(0, ...F.members.filter(m => /Horn/.test(m.kind || '') && m.c).map(m => { const [x1, y1, x2, y2] = m.c; return x2 !== x1 ? Math.atan(Math.abs((y2 - y1) / (x2 - x1))) * 180 / Math.PI : 0; }));
+    const rep = new Map(); pmr.frames.forEach(F => { const fr = mxf.frames[F.mark] || Object.values(mxf.frames).find(f => baseMk(f.name) === F.mark); if (fr && fr.pitch > 1 && Math.abs(topDeg(F) - fr.pitch) > 0.5 && mxf.inst.some(I => baseMk(I.name) === F.mark)) rep.set(F.mark, mxStub(F.mark, fr)); });
+    if (add.length || rep.size) pmr = {...pmr, frames: pmr.frames.map(F => rep.get(F.mark) || F).concat(add), mxAdded: add.map(F => F.mark).concat([...rep.keys()])}; }
   // s MXF: väzníky presne podľa výroby (mxsol.js); kusy z .pmr (sol0) ostávajú na porovnanie „projekt ↔ výroba“
   const sol0 = solidsOf(pmr), byMark = Object.fromEntries(pmr.frames.map(F => [F.mark, F])), cnt = {}, cnt0 = {};
   pmr.layout.frames.forEach(L => { cnt0[L.tm] = (cnt0[L.tm] || 0) + 1; });
@@ -59,10 +79,16 @@ export function buildRoof({pmr, mxf = null, vyr = null, tl = null, vk = null, ma
   // poradie kusov ako v .pmr (index kusu je v kľúči miesta spoja „ul:k:stena“ – uložené spoje zákazky musia ostať na tom istom väzníku)
   /* kus z .pmr bez páru v MXF: vyrobené väzníky (sú vo výrobnom výkrese) idú podľa MXF – výroba ich mohla vyhodiť (25ZK046 V3: .pmr 12, výroba 10);
      prvky, ktoré výroba nerobí (krokvy, výmeny z reziva – vo výrobnom výkrese nie sú), ostávajú podľa .pmr; bez výrobného výkresu len typy, ktoré v MXF úplne chýbajú */
-  const mxT = new Set(sol.filter(S => S.mx).map(S => S.tm)), keep0 = tm => vyr && vyr.trusses ? !vyr.trusses[tm] : !mxT.has(tm);
+  const mxT = new Set(sol.filter(S => S.mx).map(S => S.tm)), keepT = tm => vyr && vyr.trusses ? !vyr.trusses[tm] : !mxT.has(tm);
+  /* 25ZK027 (3. 12.): .pmr je starý návrh (16°, iné typy V9–V15, GL, W4, W5), výroba MXF 19,5° – kus z návrhu, ktorý výroba nemá:
+     väzník s doskami sa nevyrobil → nepatrí do strechy; rezivo bez dosiek ostáva, len ak ho na tom mieste ukazuje výkres krovu (popis rovnakého označenia na jeho osi) */
+  let vkPts = null; if (vk && useMx) { try { const A = alignVk(vk, planLines(sol.filter(S => S.mx))); if (A && A.ok) vkPts = A.match.concat(A.free).map(o => ({b: o.label.base, q: o.q})); } catch (e) { /* bez výkresu */ } }
+  const onVk = S0 => { const l = planLines([S0])[0]; if (!l) return false; const [a, b] = l.ends, d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]) || 1, e = [d[0] / L, d[1] / L];
+    return vkPts.some(o => { if (o.b !== S0.tm) return false; const w = [o.q[0] - a[0], o.q[1] - a[1]], s = w[0] * e[0] + w[1] * e[1]; return Math.abs(w[0] * e[1] - w[1] * e[0]) - l.wide < 450 && s > -2500 && s < L + 2500; }); };
+  const keep0 = S0 => { const F = byMark[S0.tm], truss = F && F.plates.length >= 2; if (truss && useMx && !mxT.has(S0.tm) && (!vyr || !vyr.trusses || !vyr.trusses[S0.tm])) return false; if (!keepT(S0.tm)) return false; return vkPts ? onVk(S0) : true; };
   if (useMx) { const cen = S => { const P = S.members.flatMap(m => m.V.map(v => toWorld(S, v))); return [0, 1].map(i => P.reduce((a, p) => a + p[i], 0) / (P.length || 1)); };
     const left = sol.map(S => ({S, c: cen(S)})), ord = [], extra = [];      /* doplnené kusy z .pmr až na koniec – indexy kusov MXF (kľúče uložených spojov) sa nemenia */ sol0.forEach(S0 => { const c0 = cen(S0); let best = null; left.forEach((o, j) => { if (o.S.tm !== S0.tm) return; const d = Math.hypot(o.c[0] - c0[0], o.c[1] - c0[1]); if (!best || d < best.d) best = {d, j}; });
-      if (best && best.d < 3000) ord.push(left.splice(best.j, 1)[0].S); else if (keep0(S0.tm)) extra.push(S0); });      /* kus z .pmr, ktorý vo výrobe (MXF) nie je – napr. krokvy K2/K3/K4/K11/K12 v 25WW22 – NESMIE zmiznúť: ostáva podľa .pmr (používateľ 3. 12.) */
+      if (best && best.d < 3000) ord.push(left.splice(best.j, 1)[0].S); else if (keep0(S0)) extra.push(S0); });      /* kus z .pmr, ktorý vo výrobe (MXF) nie je – napr. krokvy K2/K3/K4/K11/K12 v 25WW22 – NESMIE zmiznúť: ostáva podľa .pmr (používateľ 3. 12.) */
     sol = ord.concat(left.map(o => o.S), extra); }
   sol.forEach((S, i) => { S.k = i; }); if (useMx) sol.forEach(S => { cnt[S.tm] = (cnt[S.tm] || 0) + 1; }); else Object.assign(cnt, cnt0);
   const types = pmr.frames.filter(F => cnt[F.mark]).map(F => {
