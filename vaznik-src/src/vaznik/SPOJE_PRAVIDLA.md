@@ -130,6 +130,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Pôdorys DXF sa načíta so zákazkou: `<ZK>.dxf` v 06_Výroba (aj laser/) alebo 05_Statika; keď sa výkres zmení, symboly sa navrhnú znova (staré ostanú v Ctrl+Z).
 - Pôdorys 2D ponúka detaily ako knižnica v 3D (zoznam: značka, „2× THT / Ø6,0-100“, poloha, hľadať, Použité) – bez 3D náhľadov (používateľ: „takéto nerob“); detail bez CAD bloku používateľa sa kreslí 3D značkou a do DXF ide ako blok s kódom (kruh + text). Načítajú sa všetky bloky v tvare A01/B03/H01.
 - 2D kreslenie: Výber / Čiara (L) / Meranie (D), Ortho (F8 alebo Shift), Prichytenie (F3: koniec, priesečník, stred, kolmo); vlastné čiary sa ukladajú so symbolmi, pôvodný DXF sa nemení; klik na čiaru výkresu = označenie kusu a dĺžka.
+- 2D Automaticky / Ručne: Automaticky = detaily z pravidiel 3D (autoApply na kópii, spoje zákazky v 3D sa nemenia) na miestach spojov (súradnice 3D = súradnice DXF v mm, overené na 25ZK046) + 2D pravidlá tam, kde 3D nič nedalo; rovnaký typ z 2D nablízku (300 mm) = jeho presná poloha a otočenie. Ručne = prázdny výkres. Ctrl+Z vráti.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).

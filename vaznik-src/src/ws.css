@@ -1143,3 +1143,6 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .p2-st:empty{display:none}
 .p2-svg.p2-draw{cursor:crosshair}
 .p2-ln{stroke:#7FC8FF;stroke-width:1.6px}.p2-ln.on{stroke:#5AA0FF;stroke-width:3px}
+.p2-mode{display:flex;gap:2px;background:rgba(255,255,255,.04);border-radius:9px;padding:2px;margin:0 0 8px}
+#pg .p2-mode button{flex:1;border:0;background:none;color:var(--ink2);border-radius:7px;padding:5px 8px;font-size:12px;min-height:0}
+#pg .p2-mode button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}

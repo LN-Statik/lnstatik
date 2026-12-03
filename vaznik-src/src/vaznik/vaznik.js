@@ -667,6 +667,11 @@ function offScene() {
   const keepOn = SPS.on, keepNo = SPS.nosym; SPS.on = false; SPS.nosym = true; const keepV = V3; V3 = null; view3d(box); const v3 = V3; V3 = keepV; if (keepV) window.__vzk = keepV; SPS.on = keepOn; SPS.nosym = keepNo;
   OFF = {box, v3}; return OFF;
 }
+// automatické spoje z 3D (pravidlá, ktoré sa učili v 3D) → body pre 2D: na kópii zoznamu, spoje zákazky sa nemenia (3. 12. používateľ: „aplikuj tú časť symbolov“)
+function auto3d() { try { let A = V3 && V3.spL ? V3 : null; if (!A) A = offScene().v3; const L = A && A.spL, std = window.__vzkStd; if (!L || !std) return null;
+    const keep = SPS.SP.list; SPS.SP.list = keep.slice();
+    try { std.autoApply(L, std.getRules(), 'all'); return SPS.SP.list.filter(x => x.t).map(x => { const c = L.byKey[x.key]; return c ? {t: x.t, x: c.at[0], y: c.at[1], key: x.key, kd: c.kd} : null; }).filter(Boolean); }
+    finally { SPS.SP.list = keep; } } catch (e) { console.warn('auto3d', e); return null; } }
 function rezImg(z, W, H) {
   try {
     const O = offScene(), {scene, renderer} = O.v3, a = [z.a[0] / 1000, z.a[1] / 1000], b = [z.b[0] / 1000, z.b[1] / 1000], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], sg = z.flip ? -1 : 1, N = new THREE.Vector3(-u[1] * sg, u[0] * sg, 0);
@@ -805,7 +810,7 @@ const PLK = [['2d', 'Spoje (DXF)'], ['det', 'Detaily'], ['stuz', 'Stuženie'], [
 // 2D z DXF (3. 12.): pôdorys priamo z výkresu, symboly navrhnuté a upraviteľné – bez 3D (plan2d.js, načíta sa až keď treba)
 const planK = () => VZ.planK || LS('lnsm_vzk_pk') || (VZ.pd ? '2d' : 'all');
 function plan2dOpen(box, seg) { box.innerHTML = '<div class="p2-host"></div>' + (seg ? `<nav class="pl-seg">${PLK.map(([a, n]) => `<button data-pk="${a}" class="${a === '2d' ? 'on' : ''}">${n}</button>`).join('')}</nav>` : '');
-  const h = box.querySelector('.p2-host'); import('./plan2d.js').then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work}));
+  const h = box.querySelector('.p2-host'); import('./plan2d.js').then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work, auto3d: VZ.R ? auto3d : null}));
   box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { VZ.planK = b.dataset.pk; LSset('lnsm_vzk_pk', VZ.planK); planView(box); });
   box.querySelectorAll('.pl-seg').forEach(x => ['pointerdown', 'wheel'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true}))); }
 function planView(box) {

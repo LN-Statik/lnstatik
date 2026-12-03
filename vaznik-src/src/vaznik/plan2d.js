@@ -34,10 +34,22 @@ async function ensure(zk, dxf) {
     P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: []}; const s = await iget(key);
     if (dxf) { if (s && s.text === dxf.text) load(s.text, s.name, s.syms); else { load(dxf.text, dxf.name); if (s && s.syms && s.syms.length) { P.undo.push(JSON.stringify(s.syms)); P.src = 'výkres sa zmenil – nový návrh (Ctrl+Z = staré symboly)'; } save(); } }
     else if (s && s.text) load(s.text, s.name, s.syms);
-    P.sklad = (s && s.sklad) || {}; P.lines = (s && s.text === P.text && s.lines) || [];
+    P.sklad = (s && s.sklad) || {}; P.lines = (s && s.text === P.text && s.lines) || []; P.mode = (s && s.mode) || 'auto';
   }
 }
-export async function plan2dView(box, {zk, panZoom, dxf, ro}) { await ensure(zk, dxf); P.ro = !!ro; P.job = !!dxf; render(box, panZoom); }
+export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d}) { await ensure(zk, dxf); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null;
+  if (P.fresh && P.mode !== 'man' && auto3d) { P.fresh = false; const g = genAuto(); if (g.n3) { P.syms = g.syms; P.src = 'návrh (2D + 3D)'; save(); } }      /* nový výkres: hneď aj detaily naučené v 3D */
+  render(box, panZoom); }
+// AUTOMATICKY (3. 12. používateľ: „ty si sa už učil, ktorý detail má ísť kam v 3D – aplikuj tú časť symbolov“): spoje z pravidiel 3D na ich miestach + 2D pravidlá tam, kde 3D nič nedalo
+function genAuto() { const S2 = autoSymbols(P.D); let L3 = null; try { L3 = P.auto3d ? P.auto3d() : null; } catch (e) { L3 = null; }
+  if (!L3 || !L3.length) return {syms: S2, n3: 0};
+  const [x0, y0, x1, y1] = bbox(P.D), pad = 2000, inB = L3.filter(o => o.x > x0 - pad && o.x < x1 + pad && o.y > y0 - pad && o.y < y1 + pad).length;
+  if (inB < L3.length * 0.6) return {syms: S2, n3: 0};      /* 3D a výkres nesedia súradnicami – len 2D */
+  const out = [], per = {};
+  L3.forEach(o => { const i = per[o.key] = (per[o.key] || 0) + 1, near = S2.filter(q => q.n === o.t && Math.hypot(q.x - o.x, q.y - o.y) < 300).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+    if (near && !out.includes(near)) out.push(near); else out.push({n: o.t, x: o.x, y: o.y + (i - 1) * 220, r: 0, m: false}); });      /* rovnaký typ z 2D pravidla nablízku = jeho presná poloha a otočenie */
+  S2.forEach(q => { if (!out.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 300)) out.push(q); });
+  return {syms: out, n3: L3.length}; }
 // pre report Spojovací (Sklad / Montáž): symboly z 2D a množstvá do skladu (s rezervou)
 export async function plan2dData({zk, dxf}) { await ensure(zk, dxf); return {syms: P.syms, sklad: P.sklad || {}}; }
 export function setSklad(id, v) { if (!P) return; P.sklad = P.sklad || {}; if (v == null || v === '') delete P.sklad[id]; else P.sklad[id] = v; save(); }      /* aj text: „22Ľ+22P“, „2x 1,2m“ */
@@ -45,10 +57,10 @@ function load(text, name, syms) {
   const D = parseDxf(text); P.D = D; P.text = text; P.name = name || ''; P.sel = new Set(); P.undo = [];
   const codes = [...new Set(D.ents.filter(e => e.t === 'INSERT' && /^[A-Z]\d\d$/.test(e.n || '')).map(e => e.n))];      /* bloky v tvare A01/B03/H01 (ako Excel) */
   const own = symbolsIn(D, codes); D.ents = D.ents.filter(e => !(e.t === 'INSERT' && codes.includes(e.n)));
-  P.syms = syms || (own.length ? own : autoSymbols(D)); P.src = syms ? 'uložené' : own.length ? 'z výkresu' : 'návrh';
+  P.syms = syms || (own.length ? own : autoSymbols(D)); P.src = syms ? 'uložené' : own.length ? 'z výkresu' : 'návrh'; P.fresh = !syms && !own.length;
 }
-const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms, sklad: P.sklad || {}, lines: P.lines || []}), 400); };
-const snap0 = () => P.undo.push(JSON.stringify({s: P.syms, l: P.lines || []})), changed = () => { if (P.undo.length > 100) P.undo.shift(); save(); };
+const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms, sklad: P.sklad || {}, lines: P.lines || [], mode: P.mode || 'auto'}), 400); };
+const snap0 = () => P.undo.push(JSON.stringify({s: P.syms, l: P.lines || [], m: P.mode})), changed = () => { if (P.undo.length > 100) P.undo.shift(); save(); };
 
 function bbox(D) { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; const a = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
   const tr = D.ents.some(e => isTrussLayer(e.ly) && e.t !== 'TEXT');      /* pohľad na strechu (vrstva väzníkov), poznámky bokom nie */
@@ -81,7 +93,7 @@ const tyOf = n => spLib().ty[n], tyName = n => { const t = tyOf(n); return t ? t
 const icoT = (n, px) => { const t = tyOf(n); return t ? symIcoL(t, px + 6) : ico(n, px); };
 function palHtml() { return `<div class="sp-lib p2-lib"><div class="fltw"><input class="flt" data-pf placeholder="hľadať" value="${esc(P.pf || '')}"><button data-pu class="${P.pu ? 'on' : ''}" title="${P.pu ? 'len použité – klik = všetky' : 'všetky – klik = len použité'}"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Použité</button></div><div class="lst">${libRowsHtml({f: P.pf || '', on: P.add, cnt: counts(), onlyUsed: !!P.pu})}</div></div>`; }
 function sideHtml() { const C = counts(), K = Object.keys(C).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})), tot = P.syms.length, mat = tot ? material(C) : '';
-  return `<section><h4>Spoje <span>${tot} ks</span></h4>${K.map(n => `<div class="pr" data-cnt="${esc(n)}" title="${esc(tyName(n))} – klik: označiť všetky"><i>${icoT(n, 22)}</i><b>${esc(n)}</b><em>${C[n]}×</em><small>${esc(tyName(n))}</small></div>`).join('') || '<p class="p2-hint">Zatiaľ žiadne symboly.</p>'}</section>${mat ? `<section><h4>Materiál</h4>${mat}</section>` : ''}
+  return `<section><h4>Spoje <span>${tot} ks</span></h4>${P.ro ? '' : `<div class="p2-mode"><button data-mode="auto" class="${P.mode !== 'man' ? 'on' : ''}" title="symboly navrhne program (pravidlá z 2D aj z 3D) – klik = navrhnúť znova">Automaticky</button><button data-mode="man" class="${P.mode === 'man' ? 'on' : ''}" title="začať s prázdnym výkresom a skladať symboly sám">Ručne</button></div>`}${K.map(n => `<div class="pr" data-cnt="${esc(n)}" title="${esc(tyName(n))} – klik: označiť všetky"><i>${icoT(n, 22)}</i><b>${esc(n)}</b><em>${C[n]}×</em><small>${esc(tyName(n))}</small></div>`).join('') || '<p class="p2-hint">Zatiaľ žiadne symboly.</p>'}</section>${mat ? `<section><h4>Materiál</h4>${mat}</section>` : ''}
     ${P.ro ? '<p class="p2-hint">Úpravy symbolov sú v Pracovnom režime.</p>' : `<section><h4>Pridať detail</h4>${palHtml()}
     <p class="p2-hint">${P.add ? `Klikni do výkresu – vloží sa <b>${P.add}</b> (prichytí sa k stretu osí). Esc = koniec.` : 'Klik = označiť, ťahať = posunúť, Shift = viac. <b>R</b> otočiť, <b>M</b> zrkadliť, <b>Del</b> zmazať, <b>Ctrl+Z</b> späť. <b>L</b> čiara, <b>D</b> meranie, <b>F8</b> ortho, <b>F3</b> prichytenie. Koliesko / 2 prsty = posun a zoom.'}</p></section>`}`; }
 
@@ -131,7 +143,7 @@ function render(box, panZoom) {
   const act = k => { if (k === 'esc') { if (from) { from = null; ov.innerHTML = ''; return; } P.add = null; P.sel = new Set(); P.lsel = new Set(); P.meas = null; setTool('sel'); drawOwn(); return; }
     if (k === 'line' || k === 'meas') { setTool(P.tool === k ? 'sel' : k); return; }
     if (k === 'ortho' || k === 'snapOn') { P[k] = !P[k]; syncTools(); return; }
-    if (k === 'undo') { if (!P.undo.length) return; const u = JSON.parse(P.undo.pop()); if (Array.isArray(u)) P.syms = u; else { P.syms = u.s; P.lines = u.l || []; } P.sel = new Set(); P.lsel = new Set(); save(); reidx(); redraw(); drawOwn(); return; }
+    if (k === 'undo') { if (!P.undo.length) return; const u = JSON.parse(P.undo.pop()); if (Array.isArray(u)) P.syms = u; else { P.syms = u.s; P.lines = u.l || []; if (u.m) P.mode = u.m; } P.sel = new Set(); P.lsel = new Set(); save(); reidx(); redraw(); drawOwn(); return; }
     if (!P.sel.size && !P.lsel.size) return; snap0();
     if (k === 'del') { P.syms = P.syms.filter((_, i) => !P.sel.has(i)); P.lines = P.lines.filter((_, i) => !P.lsel.has(i)); P.sel = new Set(); P.lsel = new Set(); reidx(); }
     else P.sel.forEach(i => { const s = P.syms[i]; if (k === 'rot') s.r = ((s.r || 0) + 90) % 360; else if (k === 'rotb') s.r = ((s.r || 0) + 270) % 360; else if (k === 'mir') s.m = !s.m; });
@@ -149,6 +161,10 @@ function render(box, panZoom) {
     sd.querySelectorAll('[data-sk]').forEach(i => { if (P.ro) i.disabled = true; i.onkeydown = ev => ev.stopPropagation(); i.onchange = () => { const v = i.value.trim(); P.sklad = P.sklad || {}; if (v === '') delete P.sklad[i.dataset.sk]; else P.sklad[i.dataset.sk] = /^\d+$/.test(v) ? +v : v; i.classList.toggle('low', /^\d+$/.test(v) && +v < +i.placeholder); save(); }; });
     { const pf = sd.querySelector('[data-pf]'); if (pf) { pf.onkeydown = ev => ev.stopPropagation(); pf.oninput = () => { P.pf = pf.value; sd.querySelector('.p2-lib .lst').innerHTML = libRowsHtml({f: P.pf, on: P.add, cnt: counts(), onlyUsed: !!P.pu}); wireAdd(); }; } }
     { const pu = sd.querySelector('[data-pu]'); if (pu) pu.onclick = () => { P.pu = !P.pu; redraw(); }; }
+    sd.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { const m = b.dataset.mode;
+      if (m === 'man') { if (P.mode === 'man' && !P.syms.length) return; if (P.syms.length && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Zmazať symboly?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Ručne'; }, 3000); return; } snap0(); P.syms = []; P.mode = 'man'; P.sel = new Set(); }
+      else { if (P.mode !== 'man' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Navrhnúť znova?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Automaticky'; }, 3000); return; } snap0(); const g = genAuto(); P.syms = g.syms; P.mode = 'auto'; P.sel = new Set(); P.src = g.n3 ? 'návrh (2D + 3D)' : 'návrh'; }
+      changed(); redraw(); });      /* Ctrl+Z vráti predchádzajúce symboly */
     sd.querySelectorAll('[data-cnt]').forEach(b => b.onclick = () => { P.sel = new Set(P.syms.map((s, i) => s.n === b.dataset.cnt ? i : -1).filter(i => i >= 0)); redraw(); }); };
   wireSide(); ['pointerdown', 'wheel'].forEach(t => box.querySelectorAll('.p2-side').forEach(x => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true})));
   /* lišta Navrhnúť znova / Stiahnuť DXF zrušená (3. 12. používateľ: „toto daj preč“) */
