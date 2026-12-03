@@ -125,7 +125,7 @@ function matchAll(Lb, F, tx, ty) {
 // PLR výkres (06_Výroba/PLR výkres.pdf): súpis vyrobených väzníkov – na každý variant sklon, hrúbka, dĺžka, výška, počet (CZ „Sklon/Šířka/Délka/Výška … ks“, HU „Szög/Vastagság/hossz/magasság … rtg“)
 export function parsePlr(pages) {
   const out = [];
-  (pages || []).forEach(P => { const W = P.words, num = s => +String(s).replace('*', '').replace(',', '.');
+  (pages || []).forEach(P => { const W = joinWords(P.words), num = s => +String(s).replace('*', '').replace(',', '.');
     W.forEach((w, i) => { if (!/^(ks|rtg|db)$/.test(w.s)) return; const n = W[i - 1], mk = W[i + 1]; if (!n || !mk || !/^\d+$/.test(n.s)) return;
       const B = W.filter(v => v.x > w.x - 160 && v.x < w.x + 150 && v.y > w.y + 15 && v.y < w.y + 420), T = pageLines(B, 2.5).map(l => { const S = l.items.filter(it => it.x >= w.x - 160 && it.x <= w.x - 30); if (!S.length) return ''; const x0 = S[0].x, seg = l.items.filter(it => it.x >= x0 && it.x < x0 + 192); return seg.map((it, k) => (k && it.x - (seg[k - 1].x + seg[k - 1].w) > 0.18 * it.h ? ' ' : '') + it.s).join(''); }).filter(t => /:/.test(t)).slice(-4).join(' ');   // len úsek tohto bloku (vedľajší blok v tej istej výške nie)
       const g = re => { const m = re.exec(T); return m ? num(m[1].replace(/\s/g, '')) : null; };

@@ -17,7 +17,8 @@ export function planLines(sol) {
     return {k, tm: S.tm, ends: [pt(s0, tc), pt(s1, tc)], lie: !!S.lie, wide}; }).filter(Boolean);
 }
 
-const cntBy = (arr, f) => { const o = {}; arr.forEach(x => { const k = f(x); if (k) o[k.key || k] = (o[k.key || k] || 0) + (k.n || 1); }); return o; };
+export const mkN = m => String(m || '').toUpperCase();      // V1a = V1A (materiál píše veľkými)
+const cntBy = (arr, f) => { const o = {}; arr.forEach(x => { const k = f(x); if (k) { const K = mkN(k.key || k); o[K] = (o[K] || 0) + (k.n || 1); } }); return o; };
 
 // prierez a dĺžka reziva podľa poznámky výkresu krovu (G3 25ZK048: .pmr 45×145 v 2 kusoch, výkres 60×140 1 kus 5 700) → kópia .pmr s opraveným rámom
 export function vkTimber(pmr, vk) {
@@ -56,8 +57,8 @@ export function zdroje(R, {vk, mat, plr}) {
           const s = w[0] * e[0] + w[1] * e[1], d = Math.max(0, Math.abs(w[0] * e[1] - w[1] * e[0]) - l.wide);
           if (d < 450 && s > -2500 && s < L + 2500 && (l.lie || Math.abs(Math.abs(u[0] * e[0] + u[1] * e[1]) - 1) < 0.01) && (!best || d < best.d)) best = {l, d}; });
         if (best) { ren.push({k: best.l.k, from: best.l.tm, to: o.label.base, mk: o.label.mk}); noLab.splice(noLab.indexOf(best.l), 1); o.used = true; } });
-      const mc = {}; A.match.forEach(m => { mc[m.label.base] = (mc[m.label.base] || 0) + 1; });
-      const freeR = freeP.filter(o => !o.used && !((mc[o.label.base] || 0) >= (modelCnt[o.label.base] || 0) && modelCnt[o.label.base]));      // popis v reze (E-E, C-C) kusu, ktorý už v pôdoryse sedí
+      const mc = {}; A.match.forEach(m => { mc[mkN(m.label.base)] = (mc[mkN(m.label.base)] || 0) + 1; });
+      const freeR = freeP.filter(o => !o.used && !((mc[mkN(o.label.base)] || 0) >= (modelCnt[mkN(o.label.base)] || 0) && modelCnt[mkN(o.label.base)]));      // popis v reze (E-E, C-C) kusu, ktorý už v pôdoryse sedí
       add('Výkres krovu ↔ model – polohy', !noLab.length && !freeR.length && !ren.length,
         `${A.match.length} popisov sedí na kuse rovnakého označenia (odchýlka do ${Math.max(0, ...A.match.map(m => m.d))} mm)` +
         (ren.length ? ` · iné označenie na výkrese: ${ren.map(r => r.from + ' → ' + r.mk).join(', ')}` : '') +
@@ -68,14 +69,15 @@ export function zdroje(R, {vk, mat, plr}) {
   }
   // ---- počty každý s každým (po základnom označení)
   const src = {model: modelCnt}; if (!R.pmr.wallsMx) src.pmr = cntBy(R.pmr.layout.frames, f => f.tm);      // .pmr je iný návrh – rozmiestnenie z neho neplatí
-  if (A && A.ok) { const v = {}; LN.forEach(l => { const m = A.match.find(x => x.fi === l.k), r = ren.find(x => x.k === l.k), mk = r ? r.to : m ? m.label.base : null; if (mk) v[mk] = (v[mk] || 0) + 1; }); src['výkres krovu'] = v; }
+  if (A && A.ok) { const v = {}; LN.forEach(l => { const m = A.match.find(x => x.fi === l.k), r = ren.find(x => x.k === l.k), mk = r ? r.to : m ? m.label.base : null; if (mk) v[mkN(mk)] = (v[mkN(mk)] || 0) + 1; }); src['výkres krovu'] = v; }
   if (mat && mat.trusses.length) src['materiál'] = cntBy(mat.trusses, t => ({key: t.base, n: t.n}));
   if (R.tl) { const o = {}; Object.entries(R.tl).forEach(([k, v]) => { if (v && v.count) o[baseMk(k)] = (o[baseMk(k)] || 0) + v.count; }); if (Object.keys(o).length) src.TrussList = o; }
   if (R.vyr && R.vyr.trusses) { const o = {}; Object.entries(R.vyr.trusses).forEach(([k, v]) => { if (v && v.count) o[baseMk(k)] = (o[baseMk(k)] || 0) + v.count; }); if (Object.keys(o).length) src['výrobný výkres'] = o; }
   if (R.mxf && R.mxf.inst) src.MXF = cntBy(R.mxf.inst, I => baseMk(I.name));
   // PLR píše viacvrstvový väzník ako samostatné kusy (25ZK046: „2 ks V5“ = jeden 2×V5) → vrstvy z hrúbky modelu
-  const plyP = t => { const MXp = R.mxf && R.mxf.frames && Object.values(R.mxf.frames).find(f => baseMk(f.name) === t.base); if (MXp && MXp.ply > 1 && t.n % MXp.ply === 0) return MXp.ply; const F = R.pmr.frames.find(f => f.mark === t.base), k = F && t.th ? (F.th || 45) / t.th : 1; return k > 1.5 && Math.abs(k - Math.round(k)) < 0.05 && t.n % Math.round(k) === 0 ? Math.round(k) : 1; };
+  const plyP = t => { const MXp = R.mxf && R.mxf.frames && Object.values(R.mxf.frames).find(f => mkN(baseMk(f.name)) === mkN(t.base)); if (MXp && MXp.ply > 1 && t.n % MXp.ply === 0) return MXp.ply; const F = R.pmr.frames.find(f => mkN(f.mark) === mkN(t.base)), k = F && t.th ? (F.th || 45) / t.th : 1; return k > 1.5 && Math.abs(k - Math.round(k)) < 0.05 && t.n % Math.round(k) === 0 ? Math.round(k) : 1; };
   if (plr && plr.length) src.PLR = cntBy(plr, t => ({key: t.base, n: t.n / plyP(t)}));
+  Object.keys(src).forEach(k => { const o = {}; Object.entries(src[k]).forEach(([m, n]) => { o[mkN(m)] = (o[mkN(m)] || 0) + n; }); src[k] = o; });
   const prod = ['materiál', 'TrussList', 'výrobný výkres', 'MXF', 'PLR'];      // výroba robí len väzníky – kus, ktorý v nej vôbec nie je (krokva z reziva), sa neporovnáva
   const marks = [...new Set(Object.values(src).flatMap(o => Object.keys(o)))].sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));
   const rows = marks.map(mk => { const v = {}; Object.entries(src).forEach(([s, o]) => { v[s] = o[mk] != null ? o[mk] : (prod.includes(s) ? null : 0); });
@@ -88,7 +90,7 @@ export function zdroje(R, {vk, mat, plr}) {
     const b2 = ks.filter(k => (vv[k] || 0) !== mm[k]); add('Varianty .1 / .2 – výkres krovu ↔ materiál', !b2.length, b2.length ? b2.map(k => `${k}: výkres ${vv[k] || 0}, materiál ${mm[k]}`).join(' | ') : `${ks.length} variantov sedí`); }
   // ---- tvar každého typu: PLR výkres (dĺžka, výška, sklon, hrúbka) ↔ model
   if (plr && plr.length) { const bad = [], okN = [], inf = []; const seen = new Set();
-    plr.forEach(t => { const T = R.types.find(x => x.mark === t.base); if (!T || seen.has(t.mk)) return; seen.add(t.mk); const e = [];
+    plr.forEach(t => { const T = R.types.find(x => mkN(x.mark) === mkN(t.base)); if (!T || seen.has(t.mk)) return; seen.add(t.mk); const e = [];
       const top = (T.F.members || []).filter(m => /Horn/.test(m.kind || '')).map(m => { const [x1, y1, x2, y2] = m.c; return x2 !== x1 ? Math.atan(Math.abs((y2 - y1) / (x2 - x1))) * 180 / Math.PI : null; }).filter(v => v != null && v > 0.5);
       // dĺžka a výška: s MXF voči obrysu vyrobeného kusu (PLR = MXF: 25ZK046), ležiaci kus môže mať rozmery vymenené; bez MXF voči rámu .pmr (návrh ≠ výroba: 25ZK055)
       const MX = R.mxf && R.mxf.frames && (R.mxf.frames[t.mk] || R.mxf.frames[t.base] || Object.values(R.mxf.frames).find(fr => baseMk(fr.name) === t.base)); let bw = T.span, bh = T.height, src0 = 'model';
@@ -105,7 +107,7 @@ export function zdroje(R, {vk, mat, plr}) {
   if (vk && vk.pitches.length) { const miss = vk.pitches.filter(p => !R.pmr.frames.some(F => F.members.some(m => /Horn/.test(m.kind) && (() => { const [x1, y1, x2, y2] = m.c; return x2 !== x1 && Math.abs(Math.atan(Math.abs((y2 - y1) / (x2 - x1))) * 180 / Math.PI - p) < 0.6; })())));
     add('Sklony rovín – výkres krovu ↔ model', !miss.length, `výkres ${vk.pitches.join(', ').replace(/\./g, ',')}°` + (miss.length ? ` · v modeli chýba sklon ${miss.join(', ')}°` : '')); }
   // ---- prierezy a dĺžky z poznámok výkresu (stĺpy, trámy, prievlaky) ↔ model
-  if (vk && vk.notes.items.length) vk.notes.items.forEach(it => { const F = R.pmr.frames.find(f => f.mark === it.mk), n = modelCnt[it.mk] || 0;
+  if (vk && vk.notes.items.length) vk.notes.items.forEach(it => { const F = R.pmr.frames.find(f => f.mark === it.mk), n = modelCnt[mkN(it.mk)] || 0;
     if (!F) { add(`${it.mk} – výkres krovu ↔ model`, false, `na výkrese ${it.n} ks ${it.b}×${it.h} dĺ. ${it.len} mm, v modeli nie je`); return; }
     const th = F.th || 45, dep = Math.round(Math.max(...F.members.map(m => m.depth))), mm = [th, dep].sort((a, b) => a - b), vv = [it.b, it.h].sort((a, b) => a - b), len = Math.round(F.members.reduce((s, m) => s + (m.len || 0), 0)), pcs = F.members.length;
     const e = []; if (mm[0] !== vv[0] || mm[1] !== vv[1]) e.push(`prierez ${it.b}×${it.h} ≠ model ${th}×${dep}`); if (Math.abs(len - it.len) > 10) e.push(`dĺžka ${it.len} ≠ model ${len}`); if (n !== it.n) e.push(`počet ${it.n} ≠ model ${n}`); if (pcs > 1 && Math.abs(len - it.len) <= 10) e.push(`v modeli ${pcs} kusy (${F.members.map(m => Math.round(m.len)).join(' + ')}), na výkrese 1 kus`);
@@ -115,7 +117,8 @@ export function zdroje(R, {vk, mat, plr}) {
     const prof = mk => { const F = R.pmr.frames.find(f => f.mark === mk); return F && F.members.length <= 3 && !F.brace && !(F.plates || []).length ? [F.th || 45, Math.round(Math.max(...F.members.map(m => m.depth)))].sort((a, b) => a - b).join('×') : null; };
     const res = []; vk.sec.filter(b => b.zb != null && b.near.length).forEach(b => { const key = [b.w, b.h].sort((x, y) => x - y).join('×'), mk = b.near.find(m => prof(m) === key); if (!mk) return;
       const Z = zOf(mk); if (!Z.length) return; const best = Z.sort((p, q) => Math.abs(p[0] - b.zb) + Math.abs(p[1] - b.zt) - Math.abs(q[0] - b.zb) - Math.abs(q[1] - b.zt))[0];
-      res.push({mk, key, ok: Math.abs(best[0] - b.zb) <= 10 && Math.abs(best[1] - b.zt) <= 10, d: `${mk} ${key}: rez ${b.zb}…${b.zt}, model ${Math.round(best[0])}…${Math.round(best[1])} mm`}); });
+      const Fm = R.pmr.frames.find(f => f.mark === mk), sl = Fm && Fm.members[0] && Fm.members[0].c ? Math.abs((Fm.members[0].c[3] - Fm.members[0].c[1]) / ((Fm.members[0].c[2] - Fm.members[0].c[0]) || 1e-9)) : 0;      // šikmá krokva: rez je len jedno miesto prúta
+      res.push({mk, key, ok: sl > 0.1 ? b.zb >= best[0] - 10 && b.zt <= best[1] + 10 : Math.abs(best[0] - b.zb) <= 10 && Math.abs(best[1] - b.zt) <= 10, d: `${mk} ${key}: rez ${b.zb}…${b.zt}, model ${Math.round(best[0])}…${Math.round(best[1])} mm`}); });
     if (res.length) add('Rezy výkresu – výška reziva ↔ model', res.every(r => r.ok), res.filter(r => !r.ok).map(r => r.d).join(' | ') || res.map(r => r.d).join(' · ')); }
   // ---- prierez krokiev: výkres ↔ model
   if (vk && vk.notes.krokvy.length) { const K = R.pmr.frames.filter(F => /^K\d/.test(F.mark) && F.members.length === 1), pr = [...new Set(K.map(F => (F.th || 45) + '/' + Math.round(F.members[0].depth)))], ok = pr.every(p => vk.notes.krokvy.some(q => q.join('/') === p));

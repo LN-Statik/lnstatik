@@ -19,6 +19,9 @@ ZK=25WW22 timeout 250 node vz.mjs "$PW" ./kontrola_vv.mjs
 `vz.mjs` sa prihlási, otvorí zákazku v režime Spoje a spustí skript. Globálne: `p` (puppeteer page), `W(ms)`, `clk(text)`, `mod(kd, i, dist, dir)`.
 V stránke: `window.__vzk` (api3, `spL` = vrstva spojov), `window.__sps` (stav spojov), `window.__vz`, `window.__st`.
 
+## Testovacia sada (bez prehliadača)
+`node sada.mjs 25WW22 25ZK046 25ZK048 25ZK050 25ZK027 25ZK079 25ZK063 25WW16 25ZK072 25ZK020` – každá zákazka sa postaví ako v programe (`job.mjs`) a vypíšu sa všetky kontroly „Podklady navzájom“. Dáta v `/tmp/vzdata/<ZK>/`: `<ZK>.pmr`, `<ZK>.mxf`, `<ZK>_vyrobni_vykres.pdf`, `<ZK>-TrussList.Pdf`, `vk.pdf`, `mat.xlsx`, `plr.pdf`. Pred nasadením zmeny musí byť výsledok rovnaký alebo lepší (3. 12.: 70 / 85).
+
 ## Hotové kontroly
 - `kontrola_vv.mjs` – THT pri námetkoch: skóre, vytŕčanie (out < −tipCover), záber, výška, odsadenie (cez `window.__vvlog`).
 - `kontrola_vzdialenosti.mjs` – B03 všade, najmenšie vzdialenosti skrutiek na tom istom hostiteľovi (`spL.vvSegs()`).

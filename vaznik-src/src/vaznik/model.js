@@ -77,7 +77,7 @@ export function buildRoof({pmr, mxf = null, vyr = null, tl = null, vk = null, ma
     const A = bb(pmr.layout.walls.flatMap(w => w.poly)), B = bb(mxf.walls.flatMap(w => w.poly));
     if (A.some((v, i) => Math.abs(v - B[i]) > 300)) { const zt = Math.min(...mxf.inst.flatMap(I => (mxf.frames[I.name] || {members: []}).members.filter(q => /Doln/.test(q.kind || '')).flatMap(q => mxfVerts(q).map(v => mxfWorld(I, v, v[2])[2]))));
       const ph = (mxf.walls.find(w => w.plate) || {plate: {h: 45}}).plate.h, tops = mxf.walls.map(w => w.top).filter(t => t <= zt - ph + 1).sort((a, b) => b - a), wtop = tops.length ? tops[0] : Math.max(...mxf.walls.map(w => w.top)); zBear = wtop + ph;      // väzník leží na pomúrnici: najvyšší vrch steny pod dolným pásom − pomúrnica
-      const walls = mxf.walls.map(w => ({poly: w.poly, pw: (w.plate && w.plate.w) || 145, zb: -zBear, zt: w.top - wtop, pl: w.plate ? w.plate.w : 0, ph: w.plate ? w.plate.h : 45, gap: ph, tp: w.tp ? w.tp.map(p => [p[0], p[1], p[2] - zBear]) : undefined, src: 'mxf'}));
+      const walls = mxf.walls.map(w => ({poly: w.poly, pw: (w.plate && w.plate.w) || 145, zb: -zBear, zt: w.top - wtop, pl: w.plate && w.top > wtop - 500 ? w.plate.w : 0,      /* pomúrnica len na stenách pod strechou (nie na stenách prízemia) */ ph: w.plate ? w.plate.h : 45, gap: ph, tp: w.tp ? w.tp.map(p => [p[0], p[1], p[2] - zBear]) : undefined, src: 'mxf'}));
       pmr = {...pmr, layout: {...pmr.layout, walls, rfaces: [], braces: [], frames: []}, wallsMx: true}; } }
   const sol0 = solidsOf(pmr), byMark = Object.fromEntries(pmr.frames.map(F => [F.mark, F])), cnt = {}, cnt0 = {};
   pmr.layout.frames.forEach(L => { cnt0[L.tm] = (cnt0[L.tm] || 0) + 1; });
