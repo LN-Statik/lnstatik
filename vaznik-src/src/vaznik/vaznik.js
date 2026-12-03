@@ -149,7 +149,7 @@ function chips() {
 // pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
 const MODES = [['spoje', '3D', 'model a spoje v 3D (pomôcka)'], ['plan', '2D', 'pôdorys so symbolmi spojov (z DXF)'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi'], ['stat', 'Statika', 'predbežné overenie: vlastná tiaž, sneh, vietor, kombinácie, reakcie a zdvih na podperách']];
 const STAT_ON = false;      /* 3. 12. používateľ: „tú statiku zatiaľ vypni“ – kód ostáva, len sa neponúka */
-const MAIN = ['spoje', 'plan', 'stat'], REP = [['truss', 'Väzník'], ['sp', 'Výpis'], ['out', 'Výstupy'], ['chk', 'Kontrola']];      /* report (používateľ 30. 11.): Väzník, Výpis, Výstupy, Kontrola nie sú v hlavnej lište, ale v reporte vpravo hore */
+const MAIN = ['spoje', 'plan', 'stat'], REP = [['spoj', 'Spojovací'], ['truss', 'Väzník'], ['sp', 'Výpis'], ['out', 'Výstupy'], ['chk', 'Kontrola']];      /* report (používateľ 30. 11.): Väzník, Výpis, Výstupy, Kontrola nie sú v hlavnej lište, ale v reporte vpravo hore */
 const modeOf = () => VZ.view === '3d' ? (VZ.stat ? 'stat' : 'spoje') : VZ.view;      /* režim Strecha zrušený (používateľ 30. 11.) – 3D je vždy Spoje */
 function syncMode() {
   const root = HOST && HOST.querySelector('.vzk'); if (!root) return; const m = modeOf();
@@ -285,7 +285,7 @@ function draw() {
   if (VZ.rep) repOpen(VZ.rep);
   { const dx = HOST.querySelector('[data-dfx]'); if (dx) dx.onclick = () => { VZ.diff = null; dx.parentNode.remove(); }; }
   HOST.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
-  const rb = HOST.querySelector('#ws-rep'); if (rb) rb.onclick = () => { if (VZ.rep) { repClose(); return; } if (modeOf() === 'stat' && STUI && STUI.open) { STUI.open(); return; } repOpen(VZ.lastRep || 'out'); };
+  const rb = HOST.querySelector('#ws-rep'); if (rb) rb.onclick = () => { if (VZ.rep) { repClose(); return; } if (modeOf() === 'stat' && STUI && STUI.open) { STUI.open(); return; } repOpen(VZ.lastRep || 'spoj'); };
   if (VZ.view === 'truss' && !VZ.sel) { VZ.sel = R.types[0].mark; VZ.autoSel = true; }      // výber len pre zobrazenie Väzník – v 3D sa nezvýrazní (používateľ: „tento väzník nebol modrý“)
   drawView();
 }
@@ -891,6 +891,8 @@ function repOpen(k) { const R = VZ.R, main = HOST && HOST.querySelector('.ws-mai
   ov.querySelectorAll('[data-rvk]').forEach(b => b.onclick = () => { VZ.sel = b.dataset.rvk; VZ.autoSel = false; repOpen('truss'); });
   const box = ov.querySelector('#rp-box'), rb = HOST.querySelector('#ws-rep'); if (rb) rb.classList.add('on');
   if (k === 'truss') trussView(box); else if (k === 'sp') spVypisView(box, R, () => { repClose(); setMode('spoje'); });
+  else if (k === 'spoj') { box.innerHTML = '<div class="vzk-empty">Načítavam…</div>'; import('./plan2d.js').then(async m => { const d = await m.plan2dData({zk: VZ.zk, dxf: VZ.pd}); if (VZ.rep !== 'spoj') return;      /* 3. 12. používateľ: Spojovací – Sklad, Montáž, Sortiment (ako Excel) zo symbolov 2D */
+      vystupyView(box, {R, zk: VZ.zk, meta: R.meta, types: R.types, list: [{id: 'p2sk', n: 'Výpis do skladu (s rezervou)', s: 'Sklad', g: 'Spojovací', f: 'A4'}, {id: 'p2mt', n: 'Výpis pre montáž', s: 'Montáž', g: 'Spojovací', f: 'A4'}, {id: 'p2so', n: 'Sortiment', s: 'Sortiment', g: 'Spojovací', f: 'A4'}], lsKey: 'lnsm_vzk_spj', sp2: {list: d.syms.map(q => ({t: q.n, n: 1}))}, rez: d.sklad, setRez: m.setSklad}); }); }
   else if (k === 'out') vystupyView(box, {R, zk: VZ.zk, meta: R.meta, plan: planBuild, cut: () => bracePlan(R), rezImg, rezSvg, types: R.types}); else chkView(box); }
 window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && VZ.rep) { repClose(); } });
 window.addEventListener('keydown', ev => { if (ev.key !== 'Tab' || ev.ctrlKey || ev.altKey || ev.metaKey || !VZ.R || VZ.rep || SPS.mod) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;      /* Tab = 3D ⇄ Pôdorys */

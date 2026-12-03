@@ -87,6 +87,7 @@ function sheetDet(ctx, it, nr) {
 }
 
 function sheetVyp(ctx, which, nr) {
+  if (ctx.sp2) { const S2 = spSheets(ctx.R, LS('lnsm_vzk_vlang') || 'sk', ctx.sp2, ctx.rez || {}); return `<div class="sht a4p vp">${which === 'p2mt' ? S2.sheet : which === 'p2so' ? S2.sortiment : S2.sklad}</div>`; }      /* report Spojovací: z 2D */
   const S = spSheets(ctx.R, LS('lnsm_vzk_vlang') || 'sk');
   return `<div class="sht a4p vp">${which === 'vm' ? S.sheet : S.sklad}</div>`;
 }
@@ -126,10 +127,10 @@ function sheetHtml(ctx, it, i) {
 // ------------------------------------------------------------------ obrazovka Výstupy
 let ZF = 1;
 export function vystupyView(box, ctx) {
-  const L = sheetList(ctx); let cur = LS('lnsm_vzk_out') || 'mont'; if (!L.some(x => x.id === cur)) cur = 'mont';
+  const L = ctx.list || sheetList(ctx), LK = ctx.lsKey || 'lnsm_vzk_out', C0 = L[0] ? L[0].id : 'mont'; let cur = LS(LK) || C0; if (!L.some(x => x.id === cur)) cur = C0;      /* ctx.list = iný súbor listov (report Spojovací) */
   const groups = [...new Set(L.map(x => x.g))];
   const GN = {'Výkresy': 'Výkresy', 'Rezy': 'Rezy', 'Detaily spojov': 'Detaily', 'Výpisy': 'Výpisy'};      /* A4 systém (používateľ 30. 11.): hore riadok listov, pod ním papier */
-  box.innerHTML = `<div class="out out2"><div class="out-tb">${groups.map(g => `<div class="og"><span>${esc(GN[g] || g)}</span>${L.filter(x => x.g === g).map(x => `<button class="${x.id === cur ? 'on' : ''}" data-sh="${esc(x.id)}" title="${esc(x.n + (x.sub ? ' – ' + x.sub : '') + ' · ' + x.f)}">${esc(x.s || x.n)}</button>`).join('')}${g === 'Výkresy' ? '<button class="add" data-addrez title="pridať rez – dva body na pôdoryse">＋ rez</button>' : ''}</div>`).join('')}
+  box.innerHTML = `<div class="out out2"><div class="out-tb">${groups.map(g => `<div class="og"><span>${esc(GN[g] || g)}</span>${L.filter(x => x.g === g).map(x => `<button class="${x.id === cur ? 'on' : ''}" data-sh="${esc(x.id)}" title="${esc(x.n + (x.sub ? ' – ' + x.sub : '') + ' · ' + x.f)}">${esc(x.s || x.n)}</button>`).join('')}${g === 'Výkresy' && !ctx.list ? '<button class="add" data-addrez title="pridať rez – dva body na pôdoryse">＋ rez</button>' : ''}</div>`).join('')}
     <span class="fill"></span><span class="zmb"><button data-zm="-1" title="oddialiť (Ctrl + koliesko)">−</button><button data-zm="0" class="zv" title="na šírku">100 %</button><button data-zm="1" title="priblížiť (Ctrl + koliesko)">+</button></span><span class="pr2b"><button data-one class="pri" title="tento list – tlač alebo PDF">Tlačiť</button><button data-all title="všetky listy do jedného PDF">Všetky</button></span></div>
     <div class="out-pv"><div class="out-z"></div></div><span class="out-t" hidden></span></div>`;
   const pv = box.querySelector('.out-pv'), z = box.querySelector('.out-z'), title = box.querySelector('.out-t');
@@ -139,16 +140,17 @@ export function vystupyView(box, ctx) {
   pv.addEventListener('wheel', ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault(); ZF = Math.max(0.5, Math.min(4, ZF * (ev.deltaY < 0 ? 1.12 : 0.89))); fit(); }, {passive: false});
   { let dg = null; pv.addEventListener('pointerdown', ev => { if (ZF <= 1 || ev.button !== 0 || ev.target.closest('button,a,input')) return; const sc = pv; dg = {x: ev.clientX, y: ev.clientY, l: pv.scrollLeft, t: sc.scrollTop, sc}; pv.classList.add('drag'); }); window.addEventListener('pointermove', ev => { if (!dg) return; pv.scrollLeft = dg.l - (ev.clientX - dg.x); dg.sc.scrollTop = dg.t - (ev.clientY - dg.y); }); window.addEventListener('pointerup', () => { dg = null; pv.classList.remove('drag'); }); }
   const ro = new ResizeObserver(fit); ro.observe(pv);
-  const wire = it => { if (!it || !it.id.startsWith('rez:')) return; const zz = spRezy().find(q => 'rez:' + q.id === it.id); if (!zz) return;
+  const wire = it => { z.querySelectorAll('[data-rzpr]').forEach(i => { i.onkeydown = ev => ev.stopPropagation(); i.onchange = () => { const v = i.value.trim().replace(',', '.'); ctx.rez = ctx.rez || {}; if (v === '' || !isFinite(+v)) delete ctx.rez[i.dataset.rzpr]; else ctx.rez[i.dataset.rzpr] = +v; ctx.setRez && ctx.setRez(i.dataset.rzpr, v === '' ? null : +v); }; });      /* sklad: s rezervou (zadá človek) */
+    if (!it || !it.id.startsWith('rez:')) return; const zz = spRezy().find(q => 'rez:' + q.id === it.id); if (!zz) return;
     z.querySelectorAll('[data-rz]').forEach(b => b.onclick = () => { const a = b.dataset.rz;
       if (a === 'flip') zz.flip = !zz.flip;
       if (a === 'ren') { const n = prompt('Označenie rezu', zz.n); if (!n) return; zz.n = n.trim().toUpperCase().slice(0, 3); }
       if (a === 'del') { if (!confirm('Zmazať rez ' + zz.n + '–' + zz.n + '?')) return; SPS.SP.rezy = spRezy().filter(q => q !== zz); cur = 'mont'; LS('lnsm_vzk_out', cur); }
       spRezSave(); vystupyView(box, ctx); }); };
-  box.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => { cur = b.dataset.sh; LS('lnsm_vzk_out', cur); box.querySelectorAll('[data-sh]').forEach(x => x.classList.toggle('on', x === b)); show(); });
+  box.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => { cur = b.dataset.sh; LS(LK, cur); box.querySelectorAll('[data-sh]').forEach(x => x.classList.toggle('on', x === b)); show(); });
   box.querySelector('[data-one]').onclick = () => printSheets(ctx, L.filter(x => x.id === cur), L);
   box.querySelector('[data-all]').onclick = () => printSheets(ctx, L, L);
-  box.querySelector('[data-addrez]').onclick = () => pickRez(box, ctx);
+  { const ar = box.querySelector('[data-addrez]'); if (ar) ar.onclick = () => pickRez(box, ctx); }
   show();
 }
 

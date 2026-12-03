@@ -50,3 +50,4 @@
 - Statika zatiaľ vypnutá (3. 12.) – `STAT_ON = false` vo vaznik.js; kód ostáva.
 - Len pracovný priestor (3. 12.): prepínač Prehliadač zrušený, režim Spoje premenovaný na „3D“.
 - Po načítaní strechy sa otvorí 2D (pôdorys), vľavo 2D, vpravo 3D; Tab prepína (3. 12.).
+- Report: prvá záložka Spojovací (Sklad s rezervou, Montáž, Sortiment) – počty zo symbolov 2D, ako Excel (V_Sklad, V_Montaz, A1_S…A4_S) (3. 12.).

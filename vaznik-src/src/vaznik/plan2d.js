@@ -26,7 +26,7 @@ const ico = (n, px = 22) => `<svg viewBox="-110 -110 220 220" width="${px}" heig
 // P: {k, name, text, D, syms, sel: Set, add, undo}
 let P = null;
 // dxf = {text, name} – pôdorys načítaný so zákazkou (06_Výroba/<ZK>.dxf); ro = prehliadač (bez úprav)
-export async function plan2dView(box, {zk, panZoom, dxf, ro}) {
+async function ensure(zk, dxf) {
   const key = zk || '_';
   if (!P || P.k !== key || (dxf && P.text !== dxf.text)) {
     P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: []}; const s = await iget(key);
@@ -34,8 +34,11 @@ export async function plan2dView(box, {zk, panZoom, dxf, ro}) {
     else if (s && s.text) load(s.text, s.name, s.syms);
     P.sklad = (s && s.sklad) || {};
   }
-  P.ro = !!ro; P.job = !!dxf; render(box, panZoom);
 }
+export async function plan2dView(box, {zk, panZoom, dxf, ro}) { await ensure(zk, dxf); P.ro = !!ro; P.job = !!dxf; render(box, panZoom); }
+// pre report Spojovací (Sklad / Montáž): symboly z 2D a množstvá do skladu (s rezervou)
+export async function plan2dData({zk, dxf}) { await ensure(zk, dxf); return {syms: P.syms, sklad: P.sklad || {}}; }
+export function setSklad(id, v) { if (!P) return; P.sklad = P.sklad || {}; if (v == null || v === '' || !isFinite(+v)) delete P.sklad[id]; else P.sklad[id] = +v; save(); }
 function load(text, name, syms) {
   const D = parseDxf(text); P.D = D; P.text = text; P.name = name || ''; P.sel = new Set(); P.undo = [];
   const codes = [...new Set(D.ents.filter(e => e.t === 'INSERT' && /^[A-Z]\d\d$/.test(e.n || '')).map(e => e.n))];      /* bloky v tvare A01/B03/H01 (ako Excel) */
