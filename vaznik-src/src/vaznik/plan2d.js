@@ -85,7 +85,7 @@ function render(box, panZoom) {
   const [x0, y0, x1, y1] = bbox(P.D), pad = Math.max(x1 - x0, y1 - y0) * 0.04, side = (x1 - x0) * 0.3, vb = [x0 - pad - side, -y1 - pad, x1 - x0 + 2 * pad + side, y1 - y0 + 2 * pad];      /* vľavo miesto pre panel */
   box.innerHTML = `<div class="p2"><svg class="vzk-svg p2-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><g class="p2-g" transform="scale(1,-1)">${geomSvg(P.D)}<g class="p2-sy">${symsSvg()}</g></g>${textSvg(P.D)}</svg>
     <aside class="pl-side p2-side">${sideHtml()}</aside>
-    <nav class="pl-seg p2-bar">${P.ro ? '' : `${P.job ? '' : '<label title="načítať iný DXF">Načítať DXF<input type="file" accept=".dxf" hidden></label>'}<button data-auto title="zahodiť úpravy a navrhnúť symboly znova">Navrhnúť znova</button>`}<button data-dl title="výkres so symbolmi pre GstarCAD (vrstva SPOJE)">Stiahnuť DXF</button><span class="p2-src">${esc(P.name)} · ${esc(P.src || '')}</span></nav></div>`;
+</div>`;
   const svg = box.querySelector('svg'), G = svg.querySelector('.p2-g'); panZoom(svg, vb); wireFile(box, panZoom);
   const W = ev => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(G.getScreenCTM().inverse()); return {x: q.x, y: q.y}; };
   const redraw = () => { svg.querySelector('.p2-sy').innerHTML = symsSvg(); box.querySelector('.p2-side').innerHTML = sideHtml(); wireSide(); };
@@ -118,9 +118,8 @@ function render(box, panZoom) {
     { const pf = sd.querySelector('[data-pf]'); if (pf) { pf.onkeydown = ev => ev.stopPropagation(); pf.oninput = () => { P.pf = pf.value; sd.querySelector('.p2-lib .lst').innerHTML = libRowsHtml({f: P.pf, on: P.add, cnt: counts(), onlyUsed: !!P.pu}); wireAdd(); }; } }
     { const pu = sd.querySelector('[data-pu]'); if (pu) pu.onclick = () => { P.pu = !P.pu; redraw(); }; }
     sd.querySelectorAll('[data-cnt]').forEach(b => b.onclick = () => { P.sel = new Set(P.syms.map((s, i) => s.n === b.dataset.cnt ? i : -1).filter(i => i >= 0)); redraw(); }); };
-  wireSide(); ['pointerdown', 'wheel'].forEach(t => box.querySelectorAll('.p2-side,.p2-bar').forEach(x => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true})));
-  const au = box.querySelector('[data-auto]'); if (au) au.onclick = () => { if (au.dataset.sure !== '1') { au.dataset.sure = '1'; au.textContent = 'Naozaj? Úpravy sa stratia'; setTimeout(() => { au.dataset.sure = ''; au.textContent = 'Navrhnúť znova'; }, 3000); return; } snap0(); P.syms = autoSymbols(P.D); P.src = 'návrh'; P.sel = new Set(); changed(); render(box, panZoom); };
-  box.querySelector('[data-dl]').onclick = () => { const b = writeDxf(P.D, P.syms, BL2), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], {type: 'application/dxf'})); a.download = (P.name || 'podorys').replace(/\.dxf$/i, '') + ' - spoje.dxf'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
+  wireSide(); ['pointerdown', 'wheel'].forEach(t => box.querySelectorAll('.p2-side').forEach(x => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true})));
+  /* lišta Navrhnúť znova / Stiahnuť DXF zrušená (3. 12. používateľ: „toto daj preč“) */
 }
 function wireFile(box, panZoom) {
   const go = async f => { if (!f) return; try { load(dxfDecode(await f.arrayBuffer()), f.name); save(); render(box, panZoom); } catch (e) { alert('DXF sa nedá načítať: ' + e.message); } };
