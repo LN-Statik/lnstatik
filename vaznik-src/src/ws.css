@@ -1136,3 +1136,10 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .mtold td{vertical-align:middle;line-height:1.35}.mtold td.dt{white-space:nowrap}.mtold td.dt span{display:inline-block;vertical-align:middle;margin-right:1.5mm}.mtold td.n{font-weight:700}
 .mtold th{font-size:8pt}.mtold .mt-rz{font-size:8pt;margin:3mm 0 0}
 .mtold .nw{white-space:nowrap}
+/* 2D kreslenie (3. 12.) */
+.p2-tools{bottom:auto;top:12px;align-items:center}.p2-tools i{width:1px;height:18px;background:rgba(255,255,255,.12);margin:0 4px}
+#pg .p2-tools button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.p2-st{position:absolute;right:12px;bottom:12px;z-index:9;font-size:11.5px;color:var(--ink2);background:rgba(16,18,22,.8);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:5px 10px;pointer-events:none;font-variant-numeric:tabular-nums}
+.p2-st:empty{display:none}
+.p2-svg.p2-draw{cursor:crosshair}
+.p2-ln{stroke:#7FC8FF;stroke-width:1.6px}.p2-ln.on{stroke:#5AA0FF;stroke-width:3px}
