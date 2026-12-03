@@ -67,3 +67,16 @@ Varianty jedného typu:
   - Platí to približne. OVERIŤ presne, či ide o hornú hranu alebo os pásu.
 - N sú v rade kolmo na odkvap. V rohu sú rohové pod 25°. PN v uhlopriečke má sklon atan(tg α / √2).
 - Všetky tieto pravidlá sa dajú overiť z pôdorysu a sklonu.
+
+## Rozmiestnenie – ako sa väzníky kreslia (archív 2025, 50 budov s pravouhlým radom V; 3. 12.)
+Zdroj: rozmiestnenie v .pmr a obrys stien. Polohy kusov z .pmr sedia s výkresom krovu na 4 zákazkách 231 z 231 (`zdroje.js`), takže ide o polohy z výkresov.
+- **Rozteč V je na zákazke jedna**: 1 000 mm (23 budov), 950 (10), 900 (7), menej často 925, 875, 850, 800, 700, 600, 500. Pri krajoch sa rozteč skracuje, aby rad vyšiel na budovu (25ZK048: 609, 596, 867, potom 10× 1 000, potom 867, 596, 389). Rad je súmerný v 21 z 50 budov.
+- „0“ v rade = dva kusy v jednej osi (viacvrstvový alebo delený väzník). „45 + 855“ = zdvojený väzník posunutý o hrúbku.
+- **Sedlová strecha**: prvý a posledný V (štítový) má os 75 mm od vonkajšieho líca štítovej steny (14 a 13 budov).
+- **Valbová strecha**: prvý lichobežník V je **asi 2 m od líca valbovej steny**. Medián je 2 050 mm, väčšina 1 900 – 2 300, a to bez ohľadu na šírku budovy (6,7 – 20 m). Zvyšok valby pokrývajú napájacie N a nárožný PN. Výnimky (4 900 mm) majú inú zostavu valby.
+- **Konce V** presahujú líce steny o previs: najčastejšie 1 000, 900, 800, 750, 600 a 400 mm. 0 znamená bez previsu (previs robí krokva).
+- **Napájacie N**:
+  - Kolmé na V na valbovej stene: 519 kusov.
+  - Rovnobežné s V pri rohoch: 168 kusov, sú posunuté voči rastru V, nepokračujú v ňom.
+  - Rohové šikmé: 25° / 65° (104 a 104 kusov), menej 20° / 70° (22 a 22) a 10° / 80°.
+- OVERIŤ: presné pravidlo krajných polí (ako sa delí zvyšok) a poloha N pri rohu voči nárožiu.
