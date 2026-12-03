@@ -51,3 +51,8 @@
 - Rezivo nikdy nelieta (25ZK048 pergola): kus reziva bez výšky v súbore (alebo s nezmyselnou výškou) sa dosadí na to, čo ho nesie – trám na stĺpy, trám pod krokvy, vzpera medzi stĺp a trám. Kontrola: na testovacích zákazkách nesmie ostať prvok, ktorý sa ničoho nedotýka.
 - Tvary podľa typu (VAZNIKY_TYPY.md, archív 54 zákaziek): každá pracovná rovina má jeden sklon (roviny môžu mať rôzne – nikdy nepredpokladať jeden sklon strechy), N a K majú sklon svojej roviny, PN a NK sklon nárožia atan(tg α/√2), rohový N pod 25° má atan(tg α·cos 25°), dolný pás je vodorovný, W leží. Po načítaní to kontroluje `typCheck` (Kontrola, sivo „tvar: …“). Keď sa niečo z toho nesplní, je to prvý signál zle prečítaného kusu.
 - Analýza z dát (3. 12., GL 45 × 45 a „rozpon“): tvrdenie odvodené z .pmr sa nesmie overiť tými istými dátami z .pmr. Každé číslo v dokumente treba porovnať s nezávislým zdrojom (TrussList, výrobný výkres, návrh krovu). Pri každom treba napísať, či je overené alebo je OVERIŤ. Pri .pmr treba vypísať všetky polia, ktoré veličinu tvoria (prierez = `depth` × `th`), a pomenovať veličinu tak, ako sa naozaj meria (dĺžka dolného pásu nie je rozpätie).
+- Výkres krovu (návrh / Tetőrajz) je pevný zdroj a číta sa PRED .pmr (3. 12., 25ZK048):
+  - popisy v pôdoryse dávajú počty a polohy,
+  - rez dáva výšky a reťaz podpier (zem → stĺp → trám → krokva → trám na stene),
+  - poznámky dávajú prierezy a dĺžky.
+  - Každý kus musí sedieť na tom, čo ho podľa výkresu nesie. Výšku z .pmr berieme, len keď sedí s výkresom.
