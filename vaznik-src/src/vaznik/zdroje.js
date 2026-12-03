@@ -37,6 +37,7 @@ export function vkTimber(pmr, vk) {
 
 export function zdroje(R, {vk, mat, plr}) {
   const checks = [], add = (co, ok, det, rows) => checks.push({co, ok, det, rows}), LN = planLines(R.sol);
+  if (R.pmr.wallsMx) add('Steny a uloženie podľa výroby (MXF)', true, 'projekt .pmr je iný návrh (steny inde) – steny, pomúrnice a výška uloženia sú z MXF; roviny strechy a stuženie z návrhu sa nepoužili');
   if (R.vkFix && R.vkFix.length) add('Opravené podľa výkresu krovu', true, R.vkFix.map(f => `${f.mk}: ${f.from} → ${f.to}`).join(' · '));
   const modelCnt = cntBy(R.sol, S => S.tm);
   // ---- výkres krovu ↔ model: každý kus na svojom mieste
@@ -66,7 +67,7 @@ export function zdroje(R, {vk, mat, plr}) {
     }
   }
   // ---- počty každý s každým (po základnom označení)
-  const src = {model: modelCnt, pmr: cntBy(R.pmr.layout.frames, f => f.tm)};
+  const src = {model: modelCnt}; if (!R.pmr.wallsMx) src.pmr = cntBy(R.pmr.layout.frames, f => f.tm);      // .pmr je iný návrh – rozmiestnenie z neho neplatí
   if (A && A.ok) { const v = {}; LN.forEach(l => { const m = A.match.find(x => x.fi === l.k), r = ren.find(x => x.k === l.k), mk = r ? r.to : m ? m.label.base : null; if (mk) v[mk] = (v[mk] || 0) + 1; }); src['výkres krovu'] = v; }
   if (mat && mat.trusses.length) src['materiál'] = cntBy(mat.trusses, t => ({key: t.base, n: t.n}));
   if (R.tl) { const o = {}; Object.entries(R.tl).forEach(([k, v]) => { if (v && v.count) o[baseMk(k)] = (o[baseMk(k)] || 0) + v.count; }); if (Object.keys(o).length) src.TrussList = o; }
@@ -111,7 +112,7 @@ export function zdroje(R, {vk, mat, plr}) {
     add(`${it.mk} – výkres krovu ↔ model`, !e.length, e.length ? e.join(' · ') : `${it.n} ks ${it.b}×${it.h}, ${it.len} mm`); });
   // ---- rezy výkresu: výška každého prečiarknutého prierezu reziva (voči vrchu pomúrnice = uloženie väzníkov) ↔ model
   if (vk && vk.sec && vk.sec.length) { const zOf = mk => { const L = R.sol.filter(S => S.tm === mk); return L.map(S => { const z = []; S.members.forEach(m => (m.V || []).forEach(v => z.push(toWorld(S, v)[2]))); return [Math.min(...z), Math.max(...z)]; }); };
-    const prof = mk => { const F = R.pmr.frames.find(f => f.mark === mk); return F && F.members.length <= 3 ? [F.th || 45, Math.round(Math.max(...F.members.map(m => m.depth)))].sort((a, b) => a - b).join('×') : null; };
+    const prof = mk => { const F = R.pmr.frames.find(f => f.mark === mk); return F && F.members.length <= 3 && !F.brace && !(F.plates || []).length ? [F.th || 45, Math.round(Math.max(...F.members.map(m => m.depth)))].sort((a, b) => a - b).join('×') : null; };
     const res = []; vk.sec.filter(b => b.zb != null && b.near.length).forEach(b => { const key = [b.w, b.h].sort((x, y) => x - y).join('×'), mk = b.near.find(m => prof(m) === key); if (!mk) return;
       const Z = zOf(mk); if (!Z.length) return; const best = Z.sort((p, q) => Math.abs(p[0] - b.zb) + Math.abs(p[1] - b.zt) - Math.abs(q[0] - b.zb) - Math.abs(q[1] - b.zt))[0];
       res.push({mk, key, ok: Math.abs(best[0] - b.zb) <= 10 && Math.abs(best[1] - b.zt) <= 10, d: `${mk} ${key}: rez ${b.zb}…${b.zt}, model ${Math.round(best[0])}…${Math.round(best[1])} mm`}); });

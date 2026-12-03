@@ -32,7 +32,15 @@ export function parseMxf(txt) {
     const [o, x, y, z] = [m[2], m[3], m[4], m[5]].map(P3), d = q => q.map((v, i) => (v - o[i]) / 1000);
     return {name: (byId[m[1]] || {}).name, o, ex: d(x), ey: d(y), ez: d(z)}; });
   const job = (/<Building job="([^"]*)"/.exec(X) || [])[1] || '', ver = att(X.slice(0, 600), 'originator') || '';
-  return {job, ver, frames, inst, timber: TS, plateTypes: PT};
+  // steny (3. 12., 25ZK027: .pmr je starý návrh – steny treba z výroby): Wall = líca v súradniciach steny (x po stene, y hore, z hrúbka), BuildingWall = osadenie
+  const WD = {}; for (const m of X.matchAll(/<Wall id="([^"]*)"[^>]*overallThickness="([^"]*)"[^>]*>([\s\S]*?)<\/Wall>/g)) { const ff = /<FrontFace>\s*<Face[^>]*polygon="([^"]*)"/.exec(m[3]), bf = /<BackFace>\s*<Face[^>]*polygon="([^"]*)"/.exec(m[3]), wp = /<WallPlate offset="([^"]*)" height="([^"]*)" width="([^"]*)"/.exec(m[3]);
+    WD[m[1]] = {t: +m[2] * 1000, F: ff ? pts(ff[1]) : [], B: bf ? pts(bf[1]) : [], plate: wp ? {off: +wp[1] * 1000, h: +wp[2] * 1000, w: +wp[3] * 1000} : null}; }
+  const walls = [...X.matchAll(/<BuildingWall wall_ID="([^"]*)">\s*<Position origin="([^"]*)" xAxis="([^"]*)" yAxis="([^"]*)" zAxis="([^"]*)"/g)].map(m => { const W = WD[m[1]]; if (!W || !W.F.length) return null;
+    const [o, x, , z] = [m[2], m[3], m[4], m[5]].map(P3), ex = [(x[0] - o[0]) / 1000, (x[1] - o[1]) / 1000], ez = [(z[0] - o[0]) / 1000, (z[1] - o[1]) / 1000];
+    const xr = P => [Math.min(...P.map(p => p[0])), Math.max(...P.map(p => p[0]))], [f0, f1] = xr(W.F), [b0, b1] = W.B.length ? xr(W.B) : [f0, f1], at = (u, v) => [o[0] + ex[0] * u + ez[0] * v, o[1] + ex[1] * u + ez[1] * v];
+    const top = Math.max(...W.F.map(p => p[1])), TP = W.F.filter(p => p[1] > 1).sort((a, b) => a[0] - b[0]).map(p => [...at(p[0], W.t / 2), p[1]]);
+    return {id: m[1], poly: [at(f0, 0), at(f1, 0), at(b1, W.t), at(b0, W.t)], t: W.t, top, tp: TP.length > 2 && new Set(TP.map(p => Math.round(p[2]))).size > 1 ? TP : null, plate: W.plate}; }).filter(Boolean);
+  return {job, ver, frames, inst, timber: TS, plateTypes: PT, walls};
 }
 // bod rámu (mm) → budova (mm)
 export const mxfWorld = (I, p, z) => [0, 1, 2].map(i => I.o[i] + p[0] * I.ex[i] + p[1] * I.ey[i] + z * I.ez[i]);

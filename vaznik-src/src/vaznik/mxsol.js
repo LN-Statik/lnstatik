@@ -30,9 +30,9 @@ function plateOf(p) { const P = p.P; if (!P || P.length < 3) return null; const 
   const pt = p.pt || {}; return {type: pt.name || '', gauge: pt.gauge || '', l: Math.round(Math.max(...s) - Math.min(...s)), w: Math.round(Math.max(...t) - Math.min(...t)), at: c, a: ((best.a * 180 / Math.PI) % 180 + 180) % 180}; }
 
 // kusy strechy z MXF; sol0 = kusy z .pmr (na posun výšky a priradenie)
-export function mxSolids(mxf, sol0, byMark = {}) {
+export function mxSolids(mxf, sol0, byMark = {}, zBear = null) {      // zBear: výška uloženia v súradniciach MXF (steny z MXF – .pmr je iný návrh)
   const zm = Math.min(...mxf.inst.flatMap(I => (mxf.frames[I.name] || {members: []}).members.flatMap(q => mxfVerts(q).map(v => mxfWorld(I, v, v[2])[2]))));
-  const zo = Math.min(...sol0.flatMap(S => S.members.flatMap(m => m.V.map(v => worldOf(S, v)[2])))), dz = isFinite(zm) && isFinite(zo) ? zm - zo : 0;
+  const zo = Math.min(...sol0.flatMap(S => S.members.flatMap(m => m.V.map(v => worldOf(S, v)[2])))), dz = zBear != null ? zBear : isFinite(zm) && isFinite(zo) ? zm - zo : 0;
   const memC = {};      // tvary prútov raz na rám
   const out = [];
   mxf.inst.forEach((I, k) => { const fr = mxf.frames[I.name]; if (!fr || !fr.members.length) return; const tm = baseMk(I.name);

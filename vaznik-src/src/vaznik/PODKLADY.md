@@ -31,8 +31,10 @@ Strecha sa skladá ako lego zo všetkých podkladov. Každý podklad sa porovná
   - typ s iným sklonom sa berie podľa MXF;
   - rezivo z návrhu ostáva, len ak ho na tom mieste ukazuje výkres krovu.
 
+- Keď obrys stien .pmr nesedí s MXF (o viac ako 300 mm), steny a pomúrnice sa berú z MXF. Výška uloženia = najvyšší vrch steny pod dolnými pásmi + pomúrnica. Rozmiestnenie, roviny a stuženie z návrhu sa nepoužijú.
+
 ## Otvorené
-- 25ZK027: steny a roviny strechy sú zo starého návrhu (plocha 561 m², výkres hovorí 307 m²). Treba ich brať z MXF (steny, pomúrnice). Krokvy K1–K6, nárožné krokvy NK1–NK4 a O1–O3 sú len na výkrese krovu, model ich zatiaľ nemá. Stuženie je len na výkrese.
+- 25ZK027: steny a uloženie sú už z MXF. Roviny strechy z výroby nie sú (MXF ich nemá), takže plocha v hlavičke sa neukazuje. Krokvy K1–K6, nárožné krokvy NK1–NK4 a O1–O3 sú len na výkrese krovu, model ich zatiaľ nemá. Stuženie je len na výkrese.
 - 25ZK055: v 05_Statika nie je .pmr, návrh z 02_CP nesedí s výrobou (chýbajú N4, N5, NK1, O1, O2, PN2, V3, KV). Strechu treba poskladať podľa výkazu materiálu a výrobného výkresu.
 - Laser DXF: čítať tvar vyrobeného kusu, keď nie je MXF.
 - Rezy: väzníky (pásy v reze) zatiaľ nie, len rezivo s popisom pri priereze.
