@@ -53,3 +53,4 @@
 - Report: prvá záložka Spojovací (Sklad s rezervou, Montáž, Sortiment) – počty zo symbolov 2D, ako Excel (V_Sklad, V_Montaz, A1_S…A4_S) (3. 12.).
 - Sklad a Montáž v reporte Spojovací vyzerajú ako staré PDF z Excelu (SM-sklad, spojovací / Kötőelemek-szerelés); S rezervou je voľný text (napr. 22Ľ+22P, 2x 1,2m) (3. 12.).
 - Sklad a Montáž v reporte Spojovací podľa Excelu 1_SP_Gen (3. 12.): sklad = Kovanie / Spojovací materiál / Doplnky, výpočet sivo, Počet a Poznámky zapíše sklad, Vydané dňa, Vystavil; montáž = Detail | Symbol | Počet | rozpis na 1 symbol (spájacie + ● kovanie).
+- Zatiaľ vypnuté (3. 12.): 3D, report Väzník / Výpis / Výstupy / Kontrola a pohľady pôdorysu z modelu – prepínače `V3D_ON`, `REP_ON` (a `STAT_ON`) vo vaznik.js; kód ostáva, true = vrátiť. Automatické detaily z 3D bežia ďalej na skrytej scéne.
