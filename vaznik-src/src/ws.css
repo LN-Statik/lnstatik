@@ -1202,3 +1202,7 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .p2-side .p2-head{position:sticky;top:-6px;z-index:3;margin:-6px -6px 0;padding:6px 6px 2px;background:rgba(16,18,22,.97);border-radius:14px 14px 0 0}
 .p2-pl{fill:rgba(255,210,74,.35);stroke:#FFD24A;stroke-width:1px;vector-effect:non-scaling-stroke;pointer-events:none}
 .p2-ghost.on{opacity:.75}
+#pg .p2-top button.p2-a{font-weight:800;font-size:14px;width:34px;color:var(--ink);background:rgba(255,255,255,.06);margin-left:auto}#pg .p2-top button.p2-a:hover{background:rgba(90,160,255,.18)}
+.p2-sa{all:unset;cursor:pointer;margin-left:8px;font-size:11px;color:#5AA0FF}.p2-sa:hover{text-decoration:underline}
+.p2-side .pr{position:relative}.p2-sa1{all:unset;cursor:pointer;position:absolute;right:4px;top:6px;font-size:10.5px;color:var(--muted);padding:1px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.08)}.p2-sa1:hover{color:#5AA0FF;border-color:#5AA0FF}
+.p2-side .pr.on{background:rgba(90,160,255,.12)}
