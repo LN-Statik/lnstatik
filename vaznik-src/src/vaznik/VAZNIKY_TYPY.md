@@ -26,9 +26,9 @@ Varianty jedného typu:
 - Výrobný výkres ich má ako samostatné listy. V .pmr je to jedno označenie.
 
 ## PLATÍ (overené na celom archíve)
-- **Jeden sklon V na strechu.** Platí v 47 zo 47 zákaziek so šikmými V. Ak je viac sklonov, je to iná časť budovy.
+- **Každá pracovná rovina má jeden sklon. Rôzne roviny môžu mať rôzny sklon** (valba, prístavba, iná časť budovy). V archíve mali V v 47 zo 47 zákaziek rovnaký sklon, ale na to sa nespoliehať: pracuje sa so sklonmi rovín, nie s jedným sklonom strechy (používateľ 3. 12.).
 - **Dolný pás V, N aj PN je vždy vodorovný.** Platí pre 485 z 486 V, 247 z 247 N a 79 z 79 PN.
-- **N a K majú sklon strechy α.** Platí v 34 z 35 zákaziek. Výnimkou je valba s iným sklonom, pozri nižšie.
+- **N a K majú sklon svojej roviny α.** Platí v 34 z 35 zákaziek. Výnimkou je valba s iným sklonom, pozri nižšie.
 - **PN a NK majú sklon nárožia atan(tg α / √2).** Platí v 35 z 35 a v 28 z 29 zákaziek.
   - Príklady: 22° → 15,9°, 23° → 16,7°, 25° → 18,2°, 26° → 19,0°, 30° → 22,2°.
   - Pri dvoch rôznych sklonoch rovín (strecha 12°, valba 18°) je to atan(p·q / √(p² + q²)), kde p = tg α₁, q = tg α₂. Vychádza to 10,1°, presne ako v archíve.
@@ -42,7 +42,7 @@ Varianty jedného typu:
 - Väzník na .pmr nemá previs v 395 zo 481 V. Previs robí predĺženie alebo krokva. Keď previs je, medián je 350 mm.
 
 ## Kontrola pri načítaní (`typCheck`, Kontrola → rozdiely, sivo „tvar: …“)
-- Kontroluje vodorovný dolný pás, sklony N, K, PN a NK voči sklonu strechy (aj pri pootočení v pôdoryse a pri inom sklone valby), koncovú zvislicu, dĺžku N (do 3,5 m) a W ↔ ležiaci.
+- Kontroluje vodorovný dolný pás, sklony N, K, PN a NK voči sklonom rovín (aj pri pootočení v pôdoryse a pri inom sklone valby), koncovú zvislicu, dĺžku N (do 3,5 m) a W ↔ ležiaci.
 - Na celom archíve dáva 7 upozornení na 1 437 typov. Všetky sú skutočné výnimky: pergola v sklone 10°, kusy N bez koncovej zvislice, krokva v inom sklone.
 - Je to len informácia. ✓ výrobnej kontroly to nemení.
 

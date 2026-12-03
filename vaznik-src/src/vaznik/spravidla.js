@@ -5,7 +5,7 @@
 export const SPP = {
   // ---- tvary väzníkov podľa typu (archív 2025: 54 zákaziek, 1 450 typov – VAZNIKY_TYPY.md) ----
   typ: {
-    uhol: 1.5,     // ° – tolerancia sklonu: N, K = sklon strechy; PN, NK = atan(tg α / √2) (archív 100 % zákaziek s jedným sklonom)
+    uhol: 1.5,     // ° – tolerancia sklonu: N, K = sklon svojej roviny (každá rovina má jeden sklon, roviny môžu mať rôzne); PN, NK = atan(tg α / √2) (archív 100 % zákaziek s jedným sklonom)
     plochy: 0.03,  // sklon dy/dx pod touto hodnotou = vodorovný prút (dolný pás V / N / PN je vždy vodorovný)
     nMax: 3500,    // mm – napájací väzník N dlhší je neobvyklý (archív p90 2 970, max ~3 400)
     nRot: [0, 20, 25], // ° – pootočenie napájacieho väzníka v pôdoryse bez rozmiestnenia: rovnobežne alebo rohové pod 25° (archív: 0° 791×, 25° 194×, 20° 40×)

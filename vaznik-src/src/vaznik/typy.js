@@ -27,6 +27,7 @@ export const nar = a => deg(Math.atan(Math.tan(rad(a)) / Math.SQRT2));      // s
 // sklon nárožia pri dvoch rôznych sklonoch rovín (rovnaké → nar)
 const narAB = (a, b) => { const p = Math.tan(rad(a)), q = Math.tan(rad(b)); return deg(Math.atan(p * q / Math.hypot(p, q))); };
 
+// každá pracovná rovina má jeden sklon, roviny môžu mať rôzne sklony → PS = všetky sklony rovín (z V a platných sklonov valby), nikdy jeden sklon strechy
 // kontrola tvarov podľa typu → {A, out: {mark: [upozornenia]}}; len informácia (nemení ✓ výrobnej kontroly)
 // lf = rozmiestnenie z .pmr (ends v pôdoryse) – napájací väzník pootočený v pôdoryse o θ (rohové pod 25°) má sklon atan(tg α · cos θ)
 export function typCheck(frames, lf) {
@@ -44,7 +45,7 @@ export function typCheck(frames, lf) {
   F.forEach(({f, p, t}) => { const mk = f.mark;
     if (['V', 'N', 'PN'].includes(p) && t.nB && t.bot !== '-') add(mk, 'dolný pás nie je vodorovný');
     if (PS.length && ['N', 'K'].includes(p) && t.ang.length) { const ok = rot(mk).flatMap(th => PS.map(a => deg(Math.atan(Math.tan(rad(a)) * Math.cos(rad(th))))));
-      if (!t.ang.some(a => ok.some(b => Math.abs(a - b) <= U))) add(mk, `sklon ${t.ang.map(f1).join('/')}° ≠ sklon strechy ${PS.join('/')}°`); }
+      if (!t.ang.some(a => ok.some(b => Math.abs(a - b) <= U))) add(mk, `sklon ${t.ang.map(f1).join('/')}° ≠ sklon rovín ${PS.join('/')}°`); }
     if (NA.length && ['PN', 'NK'].includes(p) && t.ang.length && !t.ang.some(a => NA.some(b => Math.abs(a - b) <= U))) add(mk, `sklon ${t.ang.map(f1).join('/')}° ≠ sklon nárožia ${NA.map(f1).join('/')}°`);
     if (['N', 'PN'].includes(p) && t.nB && !t.ev) add(mk, 'chýba koncová zvislica pri hrebeni / nárožáku');
     if (p === 'N' && t.span > SPP.typ.nMax) add(mk, `napájací väzník dlhý ${Math.round(t.span)} mm (bežne do ${SPP.typ.nMax})`);
