@@ -52,3 +52,4 @@
 - Po načítaní strechy sa otvorí 2D (pôdorys), vľavo 2D, vpravo 3D; Tab prepína (3. 12.).
 - Report: prvá záložka Spojovací (Sklad s rezervou, Montáž, Sortiment) – počty zo symbolov 2D, ako Excel (V_Sklad, V_Montaz, A1_S…A4_S) (3. 12.).
 - Sklad a Montáž v reporte Spojovací vyzerajú ako staré PDF z Excelu (SM-sklad, spojovací / Kötőelemek-szerelés); S rezervou je voľný text (napr. 22Ľ+22P, 2x 1,2m) (3. 12.).
+- Sklad a Montáž v reporte Spojovací podľa Excelu 1_SP_Gen (3. 12.): sklad = Kovanie / Spojovací materiál / Doplnky, výpočet sivo, Počet a Poznámky zapíše sklad, Vydané dňa, Vystavil; montáž = Detail | Symbol | Počet | rozpis na 1 symbol (spájacie + ● kovanie).

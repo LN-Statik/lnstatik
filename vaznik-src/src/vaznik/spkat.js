@@ -230,11 +230,9 @@ export const useOf = id => ((((office() || {}).spj || {}).use || {})[id] || []).
 export function noteUse(ids, zk) { const O = office(); if (!O || !zk) return; const sp = O.spj || (O.spj = {pr: {}, ty: {}}), U = sp.use || (sp.use = {}); let ch = false;
   ids.forEach(id => { const a = U[id] || (U[id] = []); if (!a.includes(zk)) { a.push(zk); if (a.length > 60) a.shift(); ch = true; } }); if (ch) officeSave(); }
 
-// názov ako v starom Exceli (sklad / montáž – 3. 12. používateľ: „vyzerá inak“): „Malý uholník | 05_21“, „Konvexný klinec Ø4,0x40mm“, „THT Ø6,0x100mm“, „Kotva M12x180mm“, „Podložka M12“
-const XLN = {'UHOL05-21': 'Malý uholník | 05_21', 'UHOL05-22': 'Stredný uholník | 05_22', 'UHOL05-23': 'Veľký uholník | 05_23', 'SPOJKA05-31': 'Uholník stočený | 05_31', 'PAS40': 'BV/ZP | 40mm dl.30cm'};
-export function xlName(p, hu) { if (!p) return ''; if (p.xl) return p.xl; if (!hu && XLN[p.id]) return XLN[p.id]; const f = v => String(v).includes('.') || String(v).includes(',') ? String(v).replace('.', ',') : v + ',0';
-  if (!hu && p.k === 'klin' && p.d && p.l) return (/konvex/i.test(p.sk) ? 'Konvexný klinec' : 'Klinec') + ' Ø' + f(p.d) + 'x' + p.l + 'mm';
-  if (!hu && p.k === 'tht' && p.d && p.l) return 'THT Ø' + f(p.d) + 'x' + p.l + 'mm';
-  if (!hu && p.k === 'kotva' && p.d && p.l) return 'Kotva M' + p.d + 'x' + p.l + 'mm';
-  if (!hu && p.k === 'pod' && p.d) return 'Podložka M' + p.d;
-  return hu && p.hu ? p.hu : p.sk; }
+// názov ako v Exceli 1_SP_Gen (sklad / montáž – 3. 12. používateľ, vzor „Výpis kovania a spojovacieho materiálu – sklad“): „Malý uholník | 05_21“, „Krokvová spojka | 05_31“, „Konvex Ø4,0-40“, „THT Ø6,0-100“, „Kotva M12-180“, „Veľká podložka M12“
+const XLN = {'UHOL05-21': 'Malý uholník | 05_21', 'UHOL05-22': 'Stredný uholník | 05_22', 'UHOL05-23': 'Veľký uholník | 05_23', 'SPOJKA05-31': 'Krokvová spojka | 05_31', 'PAS40': 'Zavetrovací pás | 40mm dl.0,3m'};
+export function xlName(p, hu) { if (!p) return ''; if (p.xl) return p.xl; if (hu) return p.hu || p.sk; if (XLN[p.id]) return XLN[p.id];
+  if (p.k === 'kotva' && p.d && p.l) return 'Kotva M' + p.d + '-' + p.l;
+  if (p.k === 'pod' && p.d) return 'Veľká podložka M' + p.d;
+  return p.sk; }

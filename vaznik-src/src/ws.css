@@ -1165,3 +1165,16 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .p2-svg text.hov{fill:#FFFFFF!important}.p2-svg text.sel{fill:#5AA0FF!important;text-decoration:underline}
 .mtold th.pp{width:34%}.mtold th:nth-child(5){width:20%}
 .p2-ghost{opacity:.5;pointer-events:none}
+/* Sklad ako v Exceli 1_SP_Gen (3. 12.) */
+.sk3 .so-r{align-items:flex-end}.sk3 dl.r{grid-template-columns:28mm 32mm;margin-top:3mm}.sk3 dl.r dd{min-height:5mm}
+.sk3 .box{display:inline-block;width:30mm;border:1px solid #9AA0A6;height:5.5mm}.sk3 .box input{width:100%;border:0;background:transparent;font:inherit;padding:0 1mm;height:100%}
+.sk3 h3{margin:8mm 0 2mm 9mm!important;font-size:11.5pt}
+.sk3 th{background:#4A6B35;color:#fff;border:0;padding:2mm 2mm}.sk3 th.ks{width:14mm}.sk3 th.rz{width:22mm;text-align:center}.sk3 th.pz{background:#2F4A22;width:40mm;text-align:center}.sk3 th.ok{background:#2F4A22;width:9mm;text-align:center;padding:1mm}
+.sk3 td{border-bottom:1px solid #D5D9DD;padding:2mm 2mm}.sk3 td.ks{color:#8A8FA0;text-align:right;border-right:1px solid #E1E4E8}.sk3 td.rz,.sk3 td.pz,.sk3 td.ok{border-left:1px solid #E1E4E8;border-right:0;text-align:center}
+.sk3 td.rz input,.sk3 td.pz input{width:100%;box-sizing:border-box;text-align:center;border:1px solid transparent;background:transparent;font:inherit;color:#1F2328;padding:.5mm 1mm}
+.sk3 td.rz input:focus,.sk3 td.pz input:focus,.sk3 td.rz input:hover,.sk3 td.pz input:hover{border-color:#C9CFC6;background:#fff}.sk3 td.pz input{text-align:left}
+.sk3 th.pz{color:#fff!important}
+.mt3 table{margin-top:6mm}.mt3 th{font-size:8.5pt;padding:2.6mm 2mm}.mt3 th:nth-child(1){width:15mm}.mt3 th:nth-child(2){width:17mm}.mt3 th:nth-child(3){width:16mm}.mt3 th.gp,.mt3 td.gp{width:3mm;padding:0;background:#D7E5D0}
+.mt3 td{padding:2.4mm 2mm;font-size:8.5pt}.mt3 td.dt{font-weight:700;color:#1F2328;border-right:1px solid #E1E4E8}.mt3 td.sy{border-right:1px solid #E1E4E8}.mt3 td.sy svg{display:block;margin:auto}.mt3 td.n{font-weight:700;text-align:right;padding-right:3mm}
+.mt3 td i.pl{font-style:normal;margin:0 1.6mm}.mt3 td i.bl{font-style:normal;margin:0 2.2mm;font-size:7pt;vertical-align:1px}
+.mt3 table{table-layout:fixed}.mt3 th:nth-child(5){width:auto;text-align:center}.mt3 td:nth-child(5){padding-left:3mm}
