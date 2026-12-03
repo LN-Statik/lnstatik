@@ -133,7 +133,7 @@ export async function vzkLoad(zk, force) {
     if (F.local) step('save', 'skip', 'priečinok projektov sa len číta'); else if (!VZ.fromCopy) { step('save', 'run'); try { const data = await pack({v: SNAP_V, at: new Date().toISOString(), zk, fp, sum, ...JSON.parse(keep)}); await api({op: 'model_put', dir: F.dir, data, same: !!(snap && fpSame(snap.fp, fp))}); step('save', 'ok', '05_Statika/Tectum/model.json.gz'); VZ.snapAt = new Date().toISOString(); }
       catch (e) { step('save', 'err', e.message); warn.push('Kópiu modelu sa nepodarilo uložiť: ' + e.message); } }
     else step('save', 'skip', 'netreba – kópia je aktuálna');
-    VZ.sel = null;
+    VZ.sel = null; VZ.view = 'plan'; if (VZ.pd) VZ.planK = '2d';      /* 3. 12. používateľ: po načítaní strechy najprv 2D */
   } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
   VZ.busy = false; draw();
 }
@@ -147,7 +147,7 @@ function chips() {
   return PODS().map(([f, t]) => `<li class="${f ? 'ok' : ''}" title="${esc(f ? (Array.isArray(f) ? f.map(x => x.rel).join('\n') : f.rel) : 'nenájdené')}"><i>${f ? '✓' : '–'}</i>${esc(t)}</li>`).join('');
 }
 // pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
-const MODES = [['spoje', '3D', 'model a spoje v 3D (pomôcka)'], ['plan', 'Pôdorys', 'montážny pôdorys so symbolmi spojov'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi'], ['stat', 'Statika', 'predbežné overenie: vlastná tiaž, sneh, vietor, kombinácie, reakcie a zdvih na podperách']];
+const MODES = [['spoje', '3D', 'model a spoje v 3D (pomôcka)'], ['plan', '2D', 'pôdorys so symbolmi spojov (z DXF)'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi'], ['stat', 'Statika', 'predbežné overenie: vlastná tiaž, sneh, vietor, kombinácie, reakcie a zdvih na podperách']];
 const STAT_ON = false;      /* 3. 12. používateľ: „tú statiku zatiaľ vypni“ – kód ostáva, len sa neponúka */
 const MAIN = ['spoje', 'plan', 'stat'], REP = [['truss', 'Väzník'], ['sp', 'Výpis'], ['out', 'Výstupy'], ['chk', 'Kontrola']];      /* report (používateľ 30. 11.): Väzník, Výpis, Výstupy, Kontrola nie sú v hlavnej lište, ale v reporte vpravo hore */
 const modeOf = () => VZ.view === '3d' ? (VZ.stat ? 'stat' : 'spoje') : VZ.view;      /* režim Strecha zrušený (používateľ 30. 11.) – 3D je vždy Spoje */
@@ -221,7 +221,7 @@ function draw() {
   const wk = '';      /* prepínač Prehliadač / Pracovný zrušený (3. 12.) – projektant je vždy v pracovnom režime */
   const modes = !R || !VZ.work ? `<span class="ws-fill"></span>${wk}` : isRep
     ? `<nav class="ws-modes ws-rep">${REP.map(([k, n]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${n}${k === 'chk' && chkBad ? '<i class="dot bad"></i>' : ''}</button>`).join('')}<button data-m="${VZ.lastMain || 'spoje'}" class="rpx" title="zavrieť report – späť do modelu">✕</button></nav>`
-    : `<div class="ws-wk ws-vw" title="Tab = prepnúť 3D / Pôdorys">${[['spoje', '3D'], ...(STAT_ON ? [['stat', 'Statika']] : []), ['plan', 'Pôdorys']].map(([k, n]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;      /* 3. 12. používateľ: 3D a Pôdorys v tvare ako Prehliadač / Pracovný, Tab = prepnúť */
+    : `<div class="ws-wk ws-vw" title="Tab = prepnúť 2D / 3D">${[['plan', '2D'], ['spoje', '3D'], ...(STAT_ON ? [['stat', 'Statika']] : [])].map(([k, n]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;      /* 3. 12. používateľ: 3D a Pôdorys v tvare ako Prehliadač / Pracovný, Tab = prepnúť */
   const repB = R ? `<button class="ws-repf${isRep ? ' on' : ''}" id="ws-rep" title="report – väzník, výpis, výstupy, kontrola${m === 'stat' ? ', podklady statiky' : ''}"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>${chkBad ? '<i class="dot bad"></i>' : ''}</button>` : '';
   const solo = (() => { try { return PAR && PAR.vazSolo ? PAR.vazSolo() : null; } catch (e) { return null; } })();
   const ico = d => `<svg viewBox="0 0 24 24" width="17" height="17"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

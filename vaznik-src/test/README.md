@@ -16,7 +16,7 @@ cd vaznik-src/test
 PW="$(grep -h ADMIN_PASSWORD ../../server/.dev.vars | cut -d= -f2- | tr -d '"')"
 ZK=25WW22 timeout 250 node vz.mjs "$PW" ./kontrola_vv.mjs
 ```
-`vz.mjs` sa prihlási, otvorí zákazku v režime Spoje a spustí skript. Globálne: `p` (puppeteer page), `W(ms)`, `clk(text)`, `mod(kd, i, dist, dir)`.
+`vz.mjs` sa prihlási, otvorí zákazku (appka začína v 2D), prepne do 3D a spustí skript. Globálne: `p` (puppeteer page), `W(ms)`, `clk(text)`, `mod(kd, i, dist, dir)`.
 V stránke: `window.__vzk` (api3, `spL` = vrstva spojov), `window.__sps` (stav spojov), `window.__vz`, `window.__st`.
 
 ## Testovacia sada (bez prehliadača)
