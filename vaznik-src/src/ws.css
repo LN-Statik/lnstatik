@@ -1178,3 +1178,11 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .mt3 td{padding:2.4mm 2mm;font-size:8.5pt}.mt3 td.dt{font-weight:700;color:#1F2328;border-right:1px solid #E1E4E8}.mt3 td.sy{border-right:1px solid #E1E4E8}.mt3 td.sy svg{display:block;margin:auto}.mt3 td.n{font-weight:700;text-align:right;padding-right:3mm}
 .mt3 td i.pl{font-style:normal;margin:0 1.6mm}.mt3 td i.bl{font-style:normal;margin:0 2.2mm;font-size:7pt;vertical-align:1px}
 .mt3 table{table-layout:fixed}.mt3 th:nth-child(5){width:auto;text-align:center}.mt3 td:nth-child(5){padding-left:3mm}
+/* panel 2D: lišta ako knižnica v 3D + karty (3. 12.) */
+.p2-top{display:flex;gap:2px;padding:2px 2px 6px}
+#pg .p2-top button{border:0;background:none;color:var(--ink2);border-radius:8px;padding:6px 8px;min-height:0;display:grid;place-items:center}
+#pg .p2-top button.on{color:var(--ink);background:rgba(255,255,255,.06)}#pg .p2-top button[data-pb="sym"].on{color:#E9604E}#pg .p2-top button:disabled{opacity:.35}
+.p2-tabs{display:flex;gap:2px;background:rgba(255,255,255,.04);border-radius:10px;padding:3px;margin:0 2px 8px}
+#pg .p2-tabs button{flex:1;border:0;background:none;color:var(--ink2);border-radius:8px;padding:6px 4px;min-height:0;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px}
+#pg .p2-tabs button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}.p2-tabs em{font-style:normal;font-size:10.5px;color:var(--muted)}
+.p2-side.closed{width:auto!important;bottom:auto;padding:4px}.p2-side.closed .p2-top{padding:0}
