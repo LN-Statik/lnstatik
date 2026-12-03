@@ -3,6 +3,7 @@
 import {dxfDecode, parseDxf, writeDxf} from './dxf2d.js';
 import {autoSymbols, symbolsIn, isTrussLayer, pieces} from './osad2d.js';
 import {BL2} from './blok2d.js';
+import {lib as spLib} from './spkat.js';
 
 const NAMES = Object.keys(BL2), TIP = {B01: 'THT spoj – nárožie, nárožná krokva', B02: 'THT (napájací na väzníku)', B03: 'THT – napájací na nárožnom', C01: 'zavetrovací pás', D02: 'uholník na pomúrnici', D05: 'uholník – napájací na väzníku', E01: 'krokvová (väznicová) spojka'};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -55,8 +56,11 @@ const textSvg = D => D.ents.filter(e => (e.t === 'TEXT' || e.t === 'MTEXT') && e
 const symsSvg = () => P.syms.map((s, i) => `<g class="p2-s${P.sel.has(i) ? ' on' : ''}" data-i="${i}" transform="${symT(s)}"><circle r="115" class="hit"/>${blkSvg(s.n)}</g>`).join('');
 
 function counts() { const C = {}; P.syms.forEach(s => { C[s.n] = (C[s.n] || 0) + 1; }); return C; }
-function sideHtml() { const C = counts(), K = NAMES.filter(n => C[n]), tot = P.syms.length;
-  return `<section><h4>Spoje <span>${tot} ks</span></h4>${K.map(n => `<div class="pr" data-cnt="${n}" title="${esc(TIP[n] || '')} – klik: označiť všetky"><i>${ico(n)}</i><b>${n}</b><em>${C[n]}×</em><small>${esc(TIP[n] || '')}</small></div>`).join('') || '<p class="p2-hint">Zatiaľ žiadne symboly.</p>'}</section>
+// materiál ako v Exceli (hárok Sklad): symbol × položky z katalógu spojov (spkat.js – rovnaké ako Detaily v 1_SP_Gen), súčet po položkách
+function material(C) { const L = spLib(), M = {}; Object.entries(C).forEach(([n, k]) => { const ty = L.ty[n]; if (!ty) return; ty.it.forEach(i => { M[i.pr] = (M[i.pr] || 0) + i.n * k; }); });
+  const G = {kov: 'Kovanie', sp: 'Spojovací', dop: 'Doplnky'}; return Object.keys(G).map(g => { const R = Object.entries(M).filter(([id]) => ((L.pr[id] || {}).g || 'sp') === g); return R.length ? `<div class="p2-mg"><b>${G[g]}</b>${R.map(([id, k]) => `<div><span>${esc(String((L.pr[id] || {}).sk || id).replace(/\s*\(.*?\)\s*/g, ' ').trim())}</span><em>${k}</em></div>`).join('')}</div>` : ''; }).join(''); }
+function sideHtml() { const C = counts(), K = NAMES.filter(n => C[n]), tot = P.syms.length, mat = tot ? material(C) : '';
+  return `<section><h4>Spoje <span>${tot} ks</span></h4>${K.map(n => `<div class="pr" data-cnt="${n}" title="${esc(TIP[n] || '')} – klik: označiť všetky"><i>${ico(n)}</i><b>${n}</b><em>${C[n]}×</em><small>${esc(TIP[n] || '')}</small></div>`).join('') || '<p class="p2-hint">Zatiaľ žiadne symboly.</p>'}</section>${mat ? `<section><h4>Materiál <span>sklad</span></h4>${mat}</section>` : ''}
     <section><h4>Pridať symbol</h4><div class="p2-pal">${NAMES.map(n => `<button data-add="${n}" class="${P.add === n ? 'on' : ''}" title="${esc(n + ' – ' + (TIP[n] || ''))}">${ico(n, 26)}<span>${n}</span></button>`).join('')}</div>
     <p class="p2-hint">${P.add ? `Klikni do výkresu – vloží sa <b>${P.add}</b> (prichytí sa k stretu osí). Esc = koniec.` : 'Klik = označiť, ťahať = posunúť, Shift = viac. <b>R</b> otočiť, <b>M</b> zrkadliť, <b>Del</b> zmazať, <b>Ctrl+Z</b> späť. Koliesko = zoom, stredné tlačidlo = posun.'}</p></section>`; }
 

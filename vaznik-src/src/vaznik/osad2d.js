@@ -11,12 +11,17 @@ export const kindOf = mk => KINDS.find(k => (mk || '').startsWith(k)) || '?';
 export function pieces(D) {
   const lines = [];
   D.ents.forEach(e => { if (e.t !== 'LINE' || !isTrussLayer(e.ly)) return; const a = V(e.p[0], e.p[1]), b = V(e.p[2], e.p[3]), d = sub(b, a); if (len(d) < 50) return; lines.push({a, b, u: nrm(d), len: len(d), mk: null}); });
+  // iný export Pamiru (výkres krovu): kus = uzavretý obrys (obdĺžnik, šikmé konce) → os = stredná čiara obrysu v smere najdlhšej hrany
+  D.ents.forEach(e => { if ((e.t !== 'LWPOLYLINE' && e.t !== 'POLYLINE') || !e.cl || !isTrussLayer(e.ly) || e.p.length < 8) return; const P = []; for (let i = 0; i + 1 < e.p.length; i += 2) P.push(V(e.p[i], e.p[i + 1]));
+    let u = null, best = 0; P.forEach((q, i) => { const d = sub(P[(i + 1) % P.length], q), l = len(d); if (l > best) { best = l; u = nrm(d); } }); if (!u) return;
+    const n = V(-u.y, u.x), S = P.map(q => dot(q, u)), N = P.map(q => dot(q, n)), s0 = Math.min(...S), s1 = Math.max(...S), t0 = Math.min(...N), t1 = Math.max(...N), w = t1 - t0;
+    if (w < 20 || w > 300 || s1 - s0 < 300) return; const tm = (t0 + t1) / 2, a = add(mul(u, s0), mul(n, tm)), b = add(mul(u, s1), mul(n, tm)); lines.push({a, b, u, len: s1 - s0, mk: null, w}); });
   const T = D.ents.filter(e => (e.t === 'TEXT' || e.t === 'MTEXT') && isTrussLayer(e.ly) && e.s);
   const par = (r, l) => Math.abs(Math.abs(Math.cos(r) * l.u.x + Math.sin(r) * l.u.y) - 1) < 0.02, dper = (p, l) => Math.abs(crs(sub(p, l.a), l.u));
   const cx = lines.reduce((s, l) => s + (l.a.x + l.b.x) / 2, 0) / (lines.length || 1), cy = lines.reduce((s, l) => s + (l.a.y + l.b.y) / 2, 0) / (lines.length || 1), C = V(cx, cy);
   T.forEach(t => { const p = V(t.x, t.y), r = (t.r || 0) * Math.PI / 180; let best = null;
     lines.forEach(l => { const w = sub(p, l.a), s = dot(w, l.u), dp = dper(p, l), out = s < 0 ? -s : s > l.len ? s - l.len : 0;
-      if (dp < 250 && out < 1500 && par(r, l)) { const nu = V(-Math.sin(r), Math.cos(r)), sd = dot(sub(l.a, p), nu), sc = Math.abs(sd - 75) + out * 0.2; if (!best || sc < best[0]) best = [sc, l]; } });      /* Pamir píše popis 75 mm pod osou kusu */
+      if (dp < 250 && out < 1500 && par(r, l)) { const nu = V(-Math.sin(r), Math.cos(r)), sd = dot(sub(l.a, p), nu), sc = Math.min(Math.abs(sd - 75), Math.abs(sd) + 10) + out * 0.2; if (!best || sc < best[0]) best = [sc, l]; } });      /* Pamir píše popis 75 mm pod osou kusu (os ako čiara), vo výkrese krovu stredom na osi (obrys) */
     if (t.s.startsWith('NK')) { const Cs = lines.filter(l => par(r, l) && dper(p, l) < 250); if (Cs.length) best = [0, Cs.reduce((m, l) => len(sub(mul(add(l.a, l.b), 0.5), C)) < len(sub(mul(add(m.a, m.b), 0.5), C)) ? l : m)]; }      /* NK: popis pri PN – patrí úseku bližšie k stredu */
     if (best && (!best[1].mk || t.s.startsWith('NK'))) best[1].mk = t.s.trim(); });
   for (let it = 0; it < 5; it++) lines.forEach(l => { if (l.mk) return;      // úseky tej istej osi dedia popis
