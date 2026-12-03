@@ -26,7 +26,7 @@ const ico = (n, px = 22) => `<svg viewBox="-110 -110 220 220" width="${px}" heig
 let P = null;
 export async function plan2dView(box, {zk, panZoom}) {
   const key = zk || '_';
-  if (!P || P.k !== key) { P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: []}; const s = await iget(key); if (s && s.text) { load(s.text, s.name, s.syms); } }
+  if (!P || P.k !== key) { P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: []}; const s = await iget(key); if (s && s.text) { load(s.text, s.name, s.syms); P.sklad = s.sklad || {}; } }
   render(box, panZoom);
 }
 function load(text, name, syms) {
@@ -34,7 +34,7 @@ function load(text, name, syms) {
   const own = symbolsIn(D, NAMES); D.ents = D.ents.filter(e => !(e.t === 'INSERT' && NAMES.includes(e.n)));
   P.syms = syms || (own.length ? own : autoSymbols(D)); P.src = syms ? 'uložené' : own.length ? 'z výkresu' : 'návrh';
 }
-const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms}), 400); };
+const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms, sklad: P.sklad || {}}), 400); };
 const snap0 = () => P.undo.push(JSON.stringify(P.syms)), changed = () => { if (P.undo.length > 100) P.undo.shift(); save(); };
 
 function bbox(D) { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; const a = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
@@ -58,9 +58,11 @@ const symsSvg = () => P.syms.map((s, i) => `<g class="p2-s${P.sel.has(i) ? ' on'
 function counts() { const C = {}; P.syms.forEach(s => { C[s.n] = (C[s.n] || 0) + 1; }); return C; }
 // materiál ako v Exceli (hárok Sklad): symbol × položky z katalógu spojov (spkat.js – rovnaké ako Detaily v 1_SP_Gen), súčet po položkách
 function material(C) { const L = spLib(), M = {}; Object.entries(C).forEach(([n, k]) => { const ty = L.ty[n]; if (!ty) return; ty.it.forEach(i => { M[i.pr] = (M[i.pr] || 0) + i.n * k; }); });
-  const G = {kov: 'Kovanie', sp: 'Spojovací', dop: 'Doplnky'}; return Object.keys(G).map(g => { const R = Object.entries(M).filter(([id]) => ((L.pr[id] || {}).g || 'sp') === g); return R.length ? `<div class="p2-mg"><b>${G[g]}</b>${R.map(([id, k]) => `<div><span>${esc(String((L.pr[id] || {}).sk || id).replace(/\s*\(.*?\)\s*/g, ' ').trim())}</span><em>${k}</em></div>`).join('')}</div>` : ''; }).join(''); }
+  /* 3. 12. používateľ: do skladu píšu vlastné množstvo s rezervou – detaily (výpočet) a sklad sa nikdy nerovnajú → 2 stĺpce: výpočet z blokov | do skladu (zadá človek, prázdne = výpočet) */
+  const G = {kov: 'Kovanie', sp: 'Spojovací', dop: 'Doplnky'}, SK = P.sklad || {};
+  return `<div class="p2-mh"><span></span><i title="spočítané zo symbolov (detaily)">výpočet</i><i title="množstvo do skladu aj s rezervou – zapíšte sami">do skladu</i></div>` + Object.keys(G).map(g => { const R = Object.entries(M).filter(([id]) => ((L.pr[id] || {}).g || 'sp') === g); return R.length ? `<div class="p2-mg"><b>${G[g]}</b>${R.map(([id, k]) => `<div><span>${esc(String((L.pr[id] || {}).sk || id).replace(/\s*\(.*?\)\s*/g, ' ').trim())}</span><em>${k}</em><input data-sk="${esc(id)}" inputmode="numeric" placeholder="${k}" value="${SK[id] != null ? esc(SK[id]) : ''}" class="${SK[id] != null && +SK[id] < k ? 'low' : ''}" title="do skladu (s rezervou)"></div>`).join('')}</div>` : ''; }).join(''); }
 function sideHtml() { const C = counts(), K = NAMES.filter(n => C[n]), tot = P.syms.length, mat = tot ? material(C) : '';
-  return `<section><h4>Spoje <span>${tot} ks</span></h4>${K.map(n => `<div class="pr" data-cnt="${n}" title="${esc(TIP[n] || '')} – klik: označiť všetky"><i>${ico(n)}</i><b>${n}</b><em>${C[n]}×</em><small>${esc(TIP[n] || '')}</small></div>`).join('') || '<p class="p2-hint">Zatiaľ žiadne symboly.</p>'}</section>${mat ? `<section><h4>Materiál <span>sklad</span></h4>${mat}</section>` : ''}
+  return `<section><h4>Spoje <span>${tot} ks</span></h4>${K.map(n => `<div class="pr" data-cnt="${n}" title="${esc(TIP[n] || '')} – klik: označiť všetky"><i>${ico(n)}</i><b>${n}</b><em>${C[n]}×</em><small>${esc(TIP[n] || '')}</small></div>`).join('') || '<p class="p2-hint">Zatiaľ žiadne symboly.</p>'}</section>${mat ? `<section><h4>Materiál</h4>${mat}</section>` : ''}
     <section><h4>Pridať symbol</h4><div class="p2-pal">${NAMES.map(n => `<button data-add="${n}" class="${P.add === n ? 'on' : ''}" title="${esc(n + ' – ' + (TIP[n] || ''))}">${ico(n, 26)}<span>${n}</span></button>`).join('')}</div>
     <p class="p2-hint">${P.add ? `Klikni do výkresu – vloží sa <b>${P.add}</b> (prichytí sa k stretu osí). Esc = koniec.` : 'Klik = označiť, ťahať = posunúť, Shift = viac. <b>R</b> otočiť, <b>M</b> zrkadliť, <b>Del</b> zmazať, <b>Ctrl+Z</b> späť. Koliesko = zoom, stredné tlačidlo = posun.'}</p></section>`; }
 
@@ -97,6 +99,7 @@ function render(box, panZoom) {
   document.addEventListener('keydown', box._p2k);
   const wireSide = () => { const sd = box.querySelector('.p2-side');
     sd.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = b.dataset.add; if (P.sel.size && !P.add) { snap0(); P.sel.forEach(i => { P.syms[i].n = n; }); changed(); } else P.add = P.add === n ? null : n; redraw(); });      /* označené + klik na symbol = zmena typu */
+    sd.querySelectorAll('[data-sk]').forEach(i => { i.onkeydown = ev => ev.stopPropagation(); i.onchange = () => { const v = i.value.trim().replace(',', '.'); P.sklad = P.sklad || {}; if (v === '' || !isFinite(+v)) delete P.sklad[i.dataset.sk]; else P.sklad[i.dataset.sk] = +v; i.classList.toggle('low', v !== '' && +v < +i.placeholder); save(); }; });
     sd.querySelectorAll('[data-cnt]').forEach(b => b.onclick = () => { P.sel = new Set(P.syms.map((s, i) => s.n === b.dataset.cnt ? i : -1).filter(i => i >= 0)); redraw(); }); };
   wireSide(); ['pointerdown', 'wheel'].forEach(t => box.querySelectorAll('.p2-side,.p2-bar').forEach(x => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true})));
   const au = box.querySelector('[data-auto]'); au.onclick = () => { if (au.dataset.sure !== '1') { au.dataset.sure = '1'; au.textContent = 'Naozaj? Úpravy sa stratia'; setTimeout(() => { au.dataset.sure = ''; au.textContent = 'Navrhnúť znova'; }, 3000); return; } snap0(); P.syms = autoSymbols(P.D); P.src = 'návrh'; P.sel = new Set(); changed(); render(box, panZoom); };

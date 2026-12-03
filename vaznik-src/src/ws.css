@@ -1100,3 +1100,7 @@ html.dk .ws-side,html.dk .ws-pop,html.dk .ws-popf{background:rgba(16,16,18,.92)}
 html.dk .vzk-view svg.vzk-svg.p2-svg{filter:none}
 .p2-mg{margin:2px 0 8px}.p2-mg b{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin:4px 2px}
 .p2-mg div{display:flex;justify-content:space-between;gap:8px;padding:2px 2px;font-size:12px}.p2-mg em{font-style:normal;font-weight:600;color:var(--ink)}
+.p2-mh{display:grid;grid-template-columns:1fr 54px 64px;gap:6px;font-size:10.5px;color:var(--muted);padding:0 2px}.p2-mh i{font-style:normal;text-align:right}
+.p2-mg div{display:grid!important;grid-template-columns:1fr 54px 64px;align-items:center}.p2-mg em{text-align:right}
+.p2-mg input{width:100%;box-sizing:border-box;text-align:right;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:6px;color:var(--ink);font:inherit;font-size:12px;padding:2px 6px}
+.p2-mg input::placeholder{color:var(--muted)}.p2-mg input.low{border-color:#E9604E}
