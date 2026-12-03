@@ -134,6 +134,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Kotvy A01 nakreslené v Pamire 2D značkou (X z dvoch krátkych kolmých čiar so spoločným stredom) majú prednosť – A01 sa dá do stredu X (25ZK054: 41 = Excel 41). Inak A01 z 3D s posunom v poli (dp).
 - Symbol D02: výplň celého kruhu (4 štvrtiny) s 50 % krytím ako blok používateľa.
 - 2D výber ako v AutoCADe: klik = pridať, Shift + klik = odobrať, okno zľava = celé vnútri, sprava = dotyk, Esc = zrušiť; Delete na čiarach výkresu ich skryje (DXF ostáva, Ctrl+Z). Hladiny: vrstvy DXF + Moje čiary + Symboly spojov – skrytá sa nekreslí, neprichytáva ani nevyberá.
+- 2D: kóta (K) – bod, bod, poloha; s Ortho/Shift vodorovná / zvislá; texty výkresu sa dajú vybrať; pri pokladaní detailu ide polopriesvitný symbol s myšou (R / M otočí pred položením).
+- Montáž (report): riadok = situácia (čo ku čomu, ako Excel Vstup) × detail; názvy prostriedkov ako v Exceli (Malý uholník | 05_21, Konvexný klinec Ø4,0x40mm); sortiment sa dá doplniť / odobrať.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).

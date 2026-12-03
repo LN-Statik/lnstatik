@@ -86,3 +86,24 @@ export function pamirAnchors(D) { const S = []; D.ents.forEach(e => { if (e.t !=
   const out = []; for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const A = S[i], B = S[j]; if (len(sub(A.m, B.m)) > 15 || Math.abs(dot(A.u, B.u)) > 0.25 || Math.abs(A.L - B.L) > 0.3 * Math.max(A.L, B.L)) continue;
     const c = mul(add(A.m, B.m), 0.5); if (!out.some(o => len(sub(o, c)) < 50)) out.push(c); }
   return out; }
+
+// SITUÁCIA symbolu (popis ako v Exceli – hárok Vstup: „Pripojenie väzníka k pomúrnici“…): podľa kusov, ktoré sa v mieste symbolu stretávajú
+export const SIT_HU = {'Kotvenie pomúrnice k vencu': 'Talpszelemen rögzítése a koszorúhoz', 'Pripojenie väzníka k pomúrnici': 'Rácsostartók rögzítése a talpszelemenhez', 'Pripojenie štítového väzníka k pomúrnici': 'Oromfali rácsostartó rögzítése a talpszelemenhez',
+  'Pripojenie námetku k pomúrnici': 'Fióktartók rögzítése a koszorúhoz', 'Pripojenie námetku k väzníku pri spodnom páse': 'Fióktartók rögzítése a rácsostartóhoz - alsó öv', 'Pripojenie námetku k väzníku pri hornom páse': 'Fióktartók rögzítése a rácsostartóhoz - felső öv',
+  'Pripojenie námetku k nárožáku pri spodnom a hornom páse': 'Fióktartók rögzítése az éltartóhoz - alsó + felső öv', 'Pripojenie horného pása námetku k nárožnej krokve': 'Fióktartó rögzítése az élszarufához', 'Pripojenie nárožáku k pomúrnici': 'Éltartók rögzítése a koszorúhoz',
+  'Pripojenie nárožáku k väzníku pri spodnom aj hornom páse': 'Éltartók rögzítése a rácsostartóhoz - alsó + felső öv', 'Predĺženie horného pásu nárožáku nárožnou krokvou': 'Élszarufa hosszabbítása', 'Pripojenie nárožnej krokvy k väzníku': 'Élszarufák rögzítése rácsostartóhoz',
+  'Spojenie nárožných krokiev pri hrebeni': 'Élszarufák összekötése a csúcsban', 'Pripojenie krokvy k väzníku': 'Szarufák rögzítése rácsostartóhoz', 'Pripojenie krokvy k nárožnej krokve': 'Szarufák rögzítése élszarufához',
+  'Pripojenie vertikálneho zavetrovacieho väzníka k väzníku': 'Függőleges szélrács rögzítése a rácsostartókhoz', 'Pripojenie zavetrovacieho väzníka k hornému pásu väzníka': 'Ferde szélrács rögzítése a rácsostartókhoz', 'Pripojenie zavetrovacieho väzníka k hornému pásu väzníka cez OSB': 'Ferde szélrács rögzítése a rácsostartókhoz OSB-n keresztül',
+  'Spojenie väzníka s väzníkom pri hornom páse': 'Rácsostartó rögzítése másik rácsostartóhoz - felső öv', 'Napojenie väzníka k väzníku pri spodnom páse': 'Rácsostartó rögzítése másik rácsostartóhoz - alsó öv'};
+export function situations(D, syms) { const {lines} = pieces(D);
+  const at = s => { const p = V(s.x, s.y), K = new Set(); lines.forEach(l => { if (l.k === '?') return; const w = sub(p, l.a), t = dot(w, l.u), d = Math.abs(crs(w, l.u)); if (d < 160 && t > -200 && t < l.len + 200) K.add(l.k); }); return K; };
+  return syms.map(s => { const K = at(s), g = s.n[0], has = k => K.has(k);
+    if (g === 'A') return 'Kotvenie pomúrnice k vencu';
+    if (g === 'F') return /^F0[1-6]$/.test(s.n) ? 'Pripojenie vertikálneho zavetrovacieho väzníka k väzníku' : s.n === 'F08' ? 'Pripojenie zavetrovacieho väzníka k hornému pásu väzníka cez OSB' : 'Pripojenie zavetrovacieho väzníka k hornému pásu väzníka';
+    if (g === 'E') return has('K') ? 'Pripojenie krokvy k väzníku' : has('N') ? 'Pripojenie námetku k väzníku pri hornom páse' : 'Pripojenie krokvy k väzníku';
+    if (s.n === 'D05') return 'Pripojenie námetku k väzníku pri spodnom páse';
+    if (s.n === 'B02') return 'Pripojenie námetku k väzníku pri hornom páse';
+    if (g === 'D') return has('PN') ? 'Pripojenie nárožáku k pomúrnici' : has('N') ? 'Pripojenie námetku k pomúrnici' : has('W') || has('G') ? 'Pripojenie štítového väzníka k pomúrnici' : 'Pripojenie väzníka k pomúrnici';
+    if (s.n === 'B03' || s.n === 'B05') return has('N') ? 'Pripojenie námetku k nárožáku pri spodnom a hornom páse' : 'Pripojenie nárožáku k väzníku pri spodnom aj hornom páse';
+    if (g === 'B') { if (has('NK') && has('K')) return 'Pripojenie krokvy k nárožnej krokve'; if (has('NK') && has('PN')) return 'Predĺženie horného pásu nárožáku nárožnou krokvou'; if (has('NK') && has('V')) return 'Pripojenie nárožnej krokvy k väzníku'; if (has('NK')) return 'Spojenie nárožných krokiev pri hrebeni'; if (has('N')) return 'Pripojenie horného pása námetku k nárožnej krokve'; }
+    return null; }); }

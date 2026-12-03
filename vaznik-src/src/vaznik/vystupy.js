@@ -1,6 +1,6 @@
 // ================================================================== VÝSTUPY – výkresy a výpisy na tlač (montážny výkres, rezy, detaily na A4, výpis pre montáž, výpis do skladu)
 // Každý výstup je list papiera v mm (A3 na šírku / A4 na výšku) s rohovou rozpiskou; náhľad sa zmenší na šírku okna, tlač = PDF cez prehliadač.
-import {SPS, spSheets, detailImg, spUsedKd, spRezy, spRezSave} from './spui.js';
+import {SPS, spSheets, detailImg, spUsedKd, spRezy, spRezSave, soEdit} from './spui.js';
 import {tyItemsByLevel} from './spgeo.js';
 import {lib} from './spkat.js';
 import {LOGO} from './logo.js';
@@ -141,6 +141,8 @@ export function vystupyView(box, ctx) {
   { let dg = null; pv.addEventListener('pointerdown', ev => { if (ZF <= 1 || ev.button !== 0 || ev.target.closest('button,a,input')) return; const sc = pv; dg = {x: ev.clientX, y: ev.clientY, l: pv.scrollLeft, t: sc.scrollTop, sc}; pv.classList.add('drag'); }); window.addEventListener('pointermove', ev => { if (!dg) return; pv.scrollLeft = dg.l - (ev.clientX - dg.x); dg.sc.scrollTop = dg.t - (ev.clientY - dg.y); }); window.addEventListener('pointerup', () => { dg = null; pv.classList.remove('drag'); }); }
   const ro = new ResizeObserver(fit); ro.observe(pv);
   const wire = it => { z.querySelectorAll('[data-rzpr]').forEach(i => { i.onkeydown = ev => ev.stopPropagation(); i.onchange = () => { const v = i.value.trim(); ctx.rez = ctx.rez || {}; if (v === '') delete ctx.rez[i.dataset.rzpr]; else ctx.rez[i.dataset.rzpr] = /^\d+$/.test(v) ? +v : v; ctx.setRez && ctx.setRez(i.dataset.rzpr, v === '' ? null : ctx.rez[i.dataset.rzpr]); }; });      /* sklad: s rezervou (zadá človek) */
+    z.querySelectorAll('[data-sodel]').forEach(b => b.onclick = () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Odobrať?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = '✕'; }, 3000); return; } soEdit('del', b.dataset.sodel); show(); });
+    { const ab = z.querySelector('[data-soadd]'); if (ab) { z.querySelectorAll('[data-soa]').forEach(i => { i.onkeydown = ev => ev.stopPropagation(); }); ab.onclick = () => { const v = {}; z.querySelectorAll('[data-soa]').forEach(i => { v[i.dataset.soa] = i.value.trim(); }); if (!v.sk) return; soEdit('add', v); show(); }; } }
     if (!it || !it.id.startsWith('rez:')) return; const zz = spRezy().find(q => 'rez:' + q.id === it.id); if (!zz) return;
     z.querySelectorAll('[data-rz]').forEach(b => b.onclick = () => { const a = b.dataset.rz;
       if (a === 'flip') zz.flip = !zz.flip;

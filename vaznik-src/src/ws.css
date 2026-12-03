@@ -1133,8 +1133,8 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .skold .so-f{margin-top:auto;text-align:center;font-size:8pt;padding-top:8mm}
 @media print{.skold td.rz input::placeholder{color:transparent}}
 .skold h3::before,.skold h3::after{display:none!important}.skold h3{border:0!important;padding:0!important}
-.mtold td{vertical-align:middle;line-height:1.35}.mtold td.dt{white-space:nowrap}.mtold td.dt span{display:inline-block;vertical-align:middle;margin-right:1.5mm}.mtold td.n{font-weight:700}
-.mtold th{font-size:8pt}.mtold .mt-rz{font-size:8pt;margin:3mm 0 0}
+.mtold td{vertical-align:middle;line-height:1.35;padding:3.2mm 2mm;font-size:8pt}.mtold td.dt{white-space:nowrap;color:#5B6168}.mtold th{font-size:8pt;padding:2.6mm 2mm;text-transform:none}.mtold th.pp{width:42%}
+.mtold tbody tr:nth-child(even) td{background:#F6F8F5}.mtold table{border-top:0}
 .mtold .nw{white-space:nowrap}
 /* 2D kreslenie (3. 12.) */
 .p2-tools{bottom:auto;top:12px;align-items:center}.p2-tools i{width:1px;height:18px;background:rgba(255,255,255,.12);margin:0 4px}
@@ -1152,3 +1152,16 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .p2-lyr label{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;padding:4px;border-radius:7px;cursor:pointer}.p2-lyr label:hover{background:rgba(255,255,255,.05)}
 .p2-lyr label.off span{color:var(--muted);text-decoration:line-through}.p2-lyr em{font-style:normal;color:var(--muted);font-size:11px}
 #pg .p2-tools button.dot::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#FFD24A;margin-left:5px;vertical-align:2px}
+/* report Spojovací: listovanie ako vo Výstupoch */
+.rp-a4.rp-spoj{overflow:hidden}.rp-a4.rp-spoj .out2 .out-pv{max-height:calc(100vh - 210px)}.rp-ov.wide .rp-a4.rp-spoj .out2 .out-pv{max-height:calc(100vh - 150px)}
+.so td small{display:block;font-size:7.5pt;color:#8A9096;font-weight:400}
+.so-del{all:unset;cursor:pointer;color:#B0B5BB;font-size:9pt;padding:0 4px}.so-del:hover{color:#C62828}
+.so-add{display:flex;gap:2mm;align-items:center;margin-top:5mm;font-size:8.5pt;flex-wrap:wrap}.so-add b{margin-right:2mm}
+.so-add select,.so-add input{font:inherit;border:1px solid #C9CDD3;border-radius:4px;padding:1.5mm 2mm;background:#fff;color:#1F2328}.so-add input{flex:1;min-width:40mm}
+.so-add button{font:inherit;border:0;border-radius:4px;padding:1.6mm 4mm;background:#3F6B2F;color:#fff;cursor:pointer}
+@media print{.so-add,.so-del{display:none}}
+.skold td.rz input::placeholder{color:#1F2328}
+.p2-dim line{stroke:#8FD3A0;stroke-width:1px}.p2-dim text{fill:#8FD3A0;font-family:Arial,sans-serif}.p2-dim.on line{stroke:#5AA0FF}.p2-dim.on text{fill:#5AA0FF}.p2-dim.pv line{stroke:#FFD24A;stroke-dasharray:5 4}.p2-dim.pv text{fill:#FFD24A}
+.p2-svg text.hov{fill:#FFFFFF!important}.p2-svg text.sel{fill:#5AA0FF!important;text-decoration:underline}
+.mtold th.pp{width:34%}.mtold th:nth-child(5){width:20%}
+.p2-ghost{opacity:.5;pointer-events:none}
