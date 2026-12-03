@@ -1077,3 +1077,7 @@ html.dk .ws-side,html.dk .ws-pop,html.dk .ws-popf{background:rgba(16,16,18,.92)}
 #pg .vz-pick .vz-instl{flex:0 0 auto;align-self:flex-end;display:inline-flex;align-items:center;gap:5px;margin:-6px 0 -8px;padding:4px 6px;border:0;background:none;color:#6E737B;font-size:12px;font-weight:500;min-height:0}
 #pg .vz-pick .vz-instl:hover{color:#D47A88;background:none}
 .vz-instl svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* výber zákazky (3. 12., 2. oprava): výška karty počíta aj hlavičku (46 px) a okraje – zmestí sa aj na tablete a telefóne */
+.ws-empty:has(.vz-pick){min-height:0!important;padding:max(12px,4vh) 12px max(12px,3vh)!important;box-sizing:border-box}
+.vz-pick{max-height:calc(100vh - 46px - max(12px,4vh) - max(12px,3vh));max-height:calc(100dvh - 46px - max(12px,4vh) - max(12px,3vh));min-height:0}
+@media (max-width:640px),(max-height:700px){.vz-pick{padding:20px 18px 16px!important;gap:12px!important}.vz-pkh h2{font-size:21px!important}.vz-pick .vz-pl{min-height:90px}}
