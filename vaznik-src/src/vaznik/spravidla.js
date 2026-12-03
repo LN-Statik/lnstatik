@@ -31,6 +31,7 @@ export const SPP = {
   },
   // ---- THT skrutky námetok → väzník / nárožák (vv) ----
   vv: {
+    earUp: 60,                     // horné THT cez uško nárožáka: cieľová výška 60 mm nad hornou hranou spodného pásu (predtým −20) – „vyššie“ (3. 12., 25ZK055)
     offEnd: [90, 110, 130, 150],   // mm od zrezaného konca námetku, kde skrutka vstupuje (bližšie sa koniec štiepi – 30. 11.)
     offPref: 110,
     offExt: [90, 110, 130, 160, 190],   // rozšírené hľadanie, keď bežné nevyhovie

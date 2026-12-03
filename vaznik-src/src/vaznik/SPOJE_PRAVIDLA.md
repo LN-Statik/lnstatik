@@ -55,10 +55,14 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - D05 sa dá na tú stranu námetku, kde neprekryje uholníky D02 na pomúrnici (do 0,5 m).
 - Námetok kolmo na prvý valbový nosník (vlastný druh vv|v = námetok kolmo na väzník, ktorý nie je námetok ani krokva; koniec námetku = koniec spodného pásu, keď horný pás cez nosník prečnieva) – spodný pás: vždy 1× uholník KPL 4 (D05, 8 klincov), v kúte medzi bokom námetku a lícom nosníka, v strede výšky pásu; proti preklopeniu. HOTOVÉ.
 - Zatiaľ neurobené:
-- Symbol 4× THT Ø6×100 (oranžový kosoštvorec): aj nárožák na prvý valbový nosník.
 - Krokvová spojka aj pri námetku, kde už nie je krokva a námetok sa opiera o prvý valbový nosník – pri hornom páse (vv|v = D05 dole + E03 hore). HOTOVÉ.
 - Nárožné krokvy vo vrchole (NK → NK) = B01 2× THT (vv|nknk).
 - Symbol 2× THT Ø6×100 (trojuholník): nárožné krokvy vo vrchole; krokvy k nárožnej krokve; aj spoj len valbového nosníka s nárožnou krokvou bez detailu pri spodnom páse.
+
+## Nárožák na valbovom väzníku (3. 12., 25ZK055)
+- Pri spodnom páse (nárožák cez nosník, s uškom): B03 4× THT – 2 dole v páse ako námetok, 2 hore vodorovne cez uško, horné vyššie (cieľ 60 mm nad hornou hranou spodného pásu, SPP.vv.earUp); symbol 4× THT (kosoštvorec).
+- Vo vrchole (koniec nárožáka bez spodného pásu na nosníku): JEDEN spoj na bod, aj keď sa tam stretnú dva nárožáky – B01 2× THT z oboch bokov nárožáka 30 mm nad stykom, 60° dolu do horného pásu nosníka; jeden symbol (trojuholník).
+- Krokvová spojka pri námetku na valbovom nosníku (vv|v E03): posunúť pozdĺž námetku / zvisle, kým oba plechy celé ležia na dreve; symbol pri hornom páse, nie dole.
 
 ## Nárožná krokva (NK) na valbovom nosníku (1. 12.)
 - NK ≠ K: nárožná krokva sa s valbovým nosníkom spája 2× THT Ø6×100 (B01, symbol trojuholník), NIE krokvovou spojkou (druh kv|nk).
