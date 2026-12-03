@@ -53,14 +53,17 @@ export function buildRoof({pmr, mxf = null, vyr = null, tl = null}) {
   let sol = sol0; if (mxf && mxf.inst && mxf.inst.length) { try { const r = mxSolids(mxf, sol0, byMark); if (r.sol.some(S => byMark[S.tm])) sol = r.sol.filter(S => byMark[S.tm]); } catch (e) { console.warn('MXF', e); } }
   const useMx = sol !== sol0;
   // poradie kusov ako v .pmr (index kusu je v kľúči miesta spoja „ul:k:stena“ – uložené spoje zákazky musia ostať na tom istom väzníku)
+  /* kus z .pmr bez páru v MXF: vyrobené väzníky (sú vo výrobnom výkrese) idú podľa MXF – výroba ich mohla vyhodiť (25ZK046 V3: .pmr 12, výroba 10);
+     prvky, ktoré výroba nerobí (krokvy, výmeny z reziva – vo výrobnom výkrese nie sú), ostávajú podľa .pmr; bez výrobného výkresu len typy, ktoré v MXF úplne chýbajú */
+  const mxT = new Set(sol.filter(S => S.mx).map(S => S.tm)), keep0 = tm => vyr && vyr.trusses ? !vyr.trusses[tm] : !mxT.has(tm);
   if (useMx) { const cen = S => { const P = S.members.flatMap(m => m.V.map(v => toWorld(S, v))); return [0, 1].map(i => P.reduce((a, p) => a + p[i], 0) / (P.length || 1)); };
-    const left = sol.map(S => ({S, c: cen(S)})), ord = []; sol0.forEach(S0 => { const c0 = cen(S0); let best = null; left.forEach((o, j) => { if (o.S.tm !== S0.tm) return; const d = Math.hypot(o.c[0] - c0[0], o.c[1] - c0[1]); if (!best || d < best.d) best = {d, j}; });
-      if (best && best.d < 3000) ord.push(left.splice(best.j, 1)[0].S); });
-    sol = ord.concat(left.map(o => o.S)); }
+    const left = sol.map(S => ({S, c: cen(S)})), ord = [], extra = [];      /* doplnené kusy z .pmr až na koniec – indexy kusov MXF (kľúče uložených spojov) sa nemenia */ sol0.forEach(S0 => { const c0 = cen(S0); let best = null; left.forEach((o, j) => { if (o.S.tm !== S0.tm) return; const d = Math.hypot(o.c[0] - c0[0], o.c[1] - c0[1]); if (!best || d < best.d) best = {d, j}; });
+      if (best && best.d < 3000) ord.push(left.splice(best.j, 1)[0].S); else if (keep0(S0.tm)) extra.push(S0); });      /* kus z .pmr, ktorý vo výrobe (MXF) nie je – napr. krokvy K2/K3/K4/K11/K12 v 25WW22 – NESMIE zmiznúť: ostáva podľa .pmr (používateľ 3. 12.) */
+    sol = ord.concat(left.map(o => o.S), extra); }
   sol.forEach((S, i) => { S.k = i; }); if (useMx) sol.forEach(S => { cnt[S.tm] = (cnt[S.tm] || 0) + 1; }); else Object.assign(cnt, cnt0);
   const types = pmr.frames.filter(F => cnt[F.mark]).map(F => {
-    const S = sol.find(x => x.tm === F.mark), PV = vyr && vyr.trusses[F.mark];
-    if (useMx) { const MX = mxf.frames[S.variant], mem = S.members.map((m, i) => { const q = m.mxq; return {i, m, ply: 0, src: m.label, label: m.label, kind: m.kind, b: q.b, h: q.h, dep: q.flat ? q.b : q.h, flat: q.flat, grade: q.grade, mxB: false, mir: m.mir}; });
+    const S = sol.find(x => x.tm === F.mark && x.mx) || sol.find(x => x.tm === F.mark), PV = vyr && vyr.trusses[F.mark];
+    if (useMx && S && S.mx) { const MX = mxf.frames[S.variant], mem = S.members.map((m, i) => { const q = m.mxq; return {i, m, ply: 0, src: m.label, label: m.label, kind: m.kind, b: q.b, h: q.h, dep: q.flat ? q.b : q.h, flat: q.flat, grade: q.grade, mxB: false, mir: m.mir}; });
       mem.forEach(x => { x.dim = memberDims(x.m, x.dep); x.ukos = x.flat ? x.dim.ang.map(a => ({ang: a.ang, end: a.end, flat: true})) : x.dim.bev; x.rez = x.flat ? x.dim.bev.map(b => ({ang: b.ang, end: b.end})) : x.dim.ang; });
       return {mark: F.mark, F, S, MX, PV, count: cnt[F.mark], count0: cnt0[F.mark] || 0, mem, plates: S.plates, box: F.box, lie: !!S.lie, brace: !!F.brace,
         span: F.box[2] - F.box[0], height: F.box[3] - F.box[1], tlc: tl && tl[F.mark] ? tl[F.mark].count : null, fromMx: true}; }
@@ -118,14 +121,14 @@ export function checkAll(R) {
   //    zrkadlový prút je „O1/“) ↔ riadky PDF s tým označením (súčet ks, každá dĺžka musí sedieť na niektorý náš kus a naopak)
   R.types.forEach(T => { const PV = T.PV, C = out[T.mark]; if (!PV || !PV.cut.length) return; const ply = T.S ? (T.S.ply || 1) : 1;
     const labOf = {}; T.mem.forEach(x => { labOf[x.i] = x; });
-    const all = []; R.sol.filter(S => S.tm === T.mark).forEach(S => S.members.forEach((m, i) => { const x = R.useMx ? (() => { const q = m.mxq; return {label: m.label, kind: m.kind, b: q.b, h: q.h, dep: q.flat ? q.b : q.h, ukos: null, np: q.ply}; })() : labOf[i]; if (!x || x.ply) return; const d = S === T.S && !R.useMx ? x.dim : memberDims(m, x.dep); all.push({label: x.label, kind: x.kind, b: x.b, h: x.h, dim: d, ukos: x.ukos, np: x.np}); }));
+    const all = []; R.sol.filter(S => S.tm === T.mark && (!T.fromMx || S.mx)).forEach(S => S.members.forEach((m, i) => { const x = S.mx ? (() => { const q = m.mxq; return {label: m.label, kind: m.kind, b: q.b, h: q.h, dep: q.flat ? q.b : q.h, ukos: null, np: q.ply}; })() : labOf[i]; if (!x || x.ply) return; const d = S === T.S && !S.mx ? x.dim : memberDims(m, x.dep); all.push({label: x.label, kind: x.kind, b: x.b, h: x.h, dim: d, ukos: x.ukos, np: x.np}); }));
     const groups = {}; all.forEach(x => { (groups[x.label] = groups[x.label] || []).push(x); });
     const rows = {}; PV.cut.forEach(c => { (rows[c.label] = rows[c.label] || []).push(c); });
     Object.entries(rows).forEach(([lab, RR]) => { const G = groups[lab] || [], L = G.map(x => Math.round(x.dim.len)), LC = G.map(x => x.dim.lenC == null ? null : Math.round(x.dim.lenC));
       const pl = RR.map(c => c.len).filter(v => v != null), near = (A, v) => A.some(a => a != null && Math.abs(a - v) <= 1);
       const okL = G.length && pl.length && L.every(v => near(pl, v)) && pl.every(v => near(L, v));
       const pc = RR.map(c => c.lenC).filter(v => v != null), okC = !pc.length || (G.length && pc.every(v => near(LC, v)));
-      const tot = RR.some(c => c.total == null) ? null : RR.reduce((a, c) => a + c.total, 0), okN = !G.length || tot == null || (R.useMx ? G.reduce((a, x) => a + (x.np || 1), 0) : G.length * ply) === tot;      // MXF: vrstvy podľa prúta (2xV5: U4 len v jednej vrstve)
+      const tot = RR.some(c => c.total == null) ? null : RR.reduce((a, c) => a + c.total, 0), okN = !G.length || tot == null || (T.fromMx ? G.reduce((a, x) => a + (x.np || 1), 0) : G.length * ply) === tot;      // MXF: vrstvy podľa prúta (2xV5: U4 len v jednej vrstve)
       const c0 = RR[0], okS = !G.length || !c0.b || G.every(x => x.b === c0.b && x.h === c0.h);
       const oa = [...new Set(G.flatMap(x => x.dim.ang.map(a => a.ang).concat(x.dim.bev.map(b => b.ang))))], okA = !G.length || RR.every(c => (c.ang || []).every(a => oa.some(o => Math.abs(o - a) <= 0.25 || Math.abs(90 - o - a) <= 0.25)));
       C.cut.push({label: lab, kind: c0.kind, pdf: {len: [...new Set(pl)].join('/') || null, lenC: [...new Set(pc)].join('/') || null, b: c0.b, h: c0.h, total: tot, ang: [...new Set(RR.flatMap(c => c.ang || []))]}, our: {n: G.length, len: [...new Set(L)], lenC: [...new Set(LC)], b: G[0] && G[0].b, h: G[0] && G[0].h, bev: [...new Set(G.flatMap(x => (x.ukos || []).map(b => b.ang)))], ang: oa},
@@ -134,12 +137,12 @@ export function checkAll(R) {
   // 3) styčníkové dosky: náš počet (2 strany × kusy) ↔ výkaz materiálu
   R.types.forEach(T => { const PV = T.PV; if (!PV) return; const ours = {}, r5 = v => Math.round(v / 5) * 5, dk = (g, w, l) => `${g}|${r5(Math.min(w, l))}×${r5(Math.max(w, l))}`, nm = {};
     // s MXF: kľúč = hrúbka + rozmer (MXF a výkres píšu typ dosky inak – 0812 ↔ 813), viacvrstvový väzník (2xV5) má dosky na každej vrstve
-    if (R.useMx) R.sol.filter(S => S.tm === T.mark).forEach(S => (S.plates || []).forEach(p => { const k = dk(p.gauge, p.w, p.l); nm[k] = nm[k] || p.type; ours[k] = (ours[k] || 0) + 2 * (S.ply || 1); })); else T.plates.forEach(p => { const k = `${p.gauge}|${p.type}`; ours[k] = (ours[k] || 0) + 2 * T.count; });
-    const pdf = {}; PV.plates.forEach(p => { const k = R.useMx ? dk(p.gauge, p.w, p.l) : `${p.gauge}|${p.name}`; if (R.useMx) nm[k] = p.name; pdf[k] = (pdf[k] || 0) + p.qty; });
+    if (T.fromMx) R.sol.filter(S => S.tm === T.mark && S.mx).forEach(S => (S.plates || []).forEach(p => { const k = dk(p.gauge, p.w, p.l); nm[k] = nm[k] || p.type; ours[k] = (ours[k] || 0) + 2 * (S.ply || 1); })); else T.plates.forEach(p => { const k = `${p.gauge}|${p.type}`; ours[k] = (ours[k] || 0) + 2 * T.count; });
+    const pdf = {}; PV.plates.forEach(p => { const k = T.fromMx ? dk(p.gauge, p.w, p.l) : `${p.gauge}|${p.name}`; if (T.fromMx) nm[k] = p.name; pdf[k] = (pdf[k] || 0) + p.qty; });
     const keys = [...new Set([...Object.keys(ours), ...Object.keys(pdf)])].sort();
     out[T.mark].plates = {rows: keys.map(k => ({k: nm[k] ? k.split('|')[0] + '|' + nm[k] : k, our: ours[k] || 0, pdf: pdf[k] || 0})), ok: keys.every(k => (ours[k] || 0) === (pdf[k] || 0))}; });
   // s MXF sú väzníky z výroby → odchýlka .pmr od MXF nie je chyba modelu, len upozornenie „projekt (.pmr) ≠ výroba“ (iný počet kusov, iné tvary)
-  if (R.useMx) R.types.forEach(T => { const o = out[T.mark]; o.count.pmr = T.count0; o.pmrDiff = (o.mxf && o.mxf.max > 1.5) || T.count0 !== T.count ? {n: T.count0, max: o.mxf ? o.mxf.max : null, bad: o.mxf ? o.mxf.bad : []} : null; o.mxf0 = o.mxf; o.mxf = null; });
+  if (R.useMx) R.types.filter(T => T.fromMx).forEach(T => { const o = out[T.mark]; o.count.pmr = T.count0; o.pmrDiff = (o.mxf && o.mxf.max > 1.5) || T.count0 !== T.count ? {n: T.count0, max: o.mxf ? o.mxf.max : null, bad: o.mxf ? o.mxf.bad : []} : null; o.mxf0 = o.mxf; o.mxf = null; });
   Object.values(out).forEach(o => { o.ok = (!o.mxf || o.mxf.max <= 1.5) && o.cut.every(c => c.ok) && (!o.plates || o.plates.ok) && cntOk(o.count.pdf, o.count) && cntOk(o.count.tl, o.count); });
   // počet: výrobné podklady pri viacvrstvových väzníkoch (2×) uvádzajú buď väzníky, alebo jednotlivé vrstvy
 

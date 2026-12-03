@@ -378,6 +378,13 @@ function solveLayout(layout, frames) {
         else { const hs = E.map(([a2, b2]) => lineHit(f.ends[o], v, a2, b2)).filter(h => h && h[0] > 1 && h[1] >= -0.001 && h[1] <= 1.001).map(h => h[0]); if (!hs.length) continue; L = Math.min(...hs); }
         const sc = Math.min(Math.abs(L - F.box[2]), Math.abs(L - (F.box[2] - F.box[0]))); if (!best || sc < best[0]) best = [sc, v2.add(f.ends[o], v2.mul(v, L))]; }
       if (best && best[0] < 300) { f.ends[ix] = best[1]; f.solved = true; } }); });
+  // ODHADNUTÝ KONIEC PODĽA DĹŽKY (25ZK055, používateľ 3. 12.: „nárožák odskočil“): koniec nájdený len poslednou možnosťou (fb – bod v okolí zápisu) môže patriť inému rohu.
+  // Druhý koniec je spoľahlivý a dĺžka rámu v pôdoryse je známa (šírka typu) → z rohov odkvapov / stien a koncov iných rámov vyber bod, ktorý dĺžke sedí.
+  { const pts = [], WP = new Set(); E.forEach(([a, b]) => pts.push(a, b)); (layout.walls || []).forEach(w => (w.poly || []).forEach(q => { pts.push(q); WP.add(q); })); layout.frames.forEach(g => [0, 1].forEach(k => { if (g.ends[k] && !(g.e[k] && g.e[k].fb)) pts.push(g.ends[k]); }));
+    layout.frames.forEach(f => { const F = byMark[f.tm]; if (!F || !f.ends[0] || !f.ends[1] || f.lopfix) return; const L = F.box[2] - F.box[0]; if (!(L > 300)) return;
+      [0, 1].forEach(ix => { const o = 1 - ix, e = f.e[ix]; if (!e || !e.fb || !f.ends[o] || (f.e[o] && f.e[o].fb)) return; const dl = P => Math.abs(Math.hypot(P[0] - f.ends[o][0], P[1] - f.ends[o][1]) - L);
+        if (dl(f.ends[ix]) < 60) return; const busy = P => layout.frames.some(g => g !== f && g.tm === f.tm && [0, 1].some(k => g.ends[k] && Math.hypot(g.ends[k][0] - P[0], g.ends[k][1] - P[1]) < 30)); let best = null;      /* roh už obsadený rovnakým typom (iné nárožie) sa vynechá */ for (const P of pts) { const s = dl(P) + (WP.has(P) ? 0 : 8); if (dl(P) < 60 && !busy(P) && (!best || s < best[0])) best = [s, P]; }      /* roh steny má prednosť (rovnako ako ostatné nárožia) */
+        if (best) { f.ends[ix] = [best[1][0], best[1][1]]; e.C0 = e.C; e.C = null; e.fb = false; f.lenfix = true; if (f.e.every(x => !x || !x.fb)) f.fb = false; } }); }); }
   // rohy chýbajúcich koncov
   layout.frames.forEach(f => { if (!f.ends[0] || !f.ends[1]) return; const u = v2.norm(v2.sub(f.ends[1], f.ends[0])), n = [-u[1], u[0]], w2 = Wd(f) / 2;
     f.corn = [0, 1].map(ix => { if (f.e[ix] && f.e[ix].C) return f.e[ix].C; let line = hostFace(f, ix, f.ends[1 - ix]);

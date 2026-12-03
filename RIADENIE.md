@@ -42,3 +42,9 @@
 - Riadkový komentár `//` vložený doprostred jednoriadkového kódu zakomentoval zvyšok riadka → server sa nenasadil (1. 12.). Do jednoriadkového kódu len `/* */`; server pred pushom skontrolovať: `cd server && npx esbuild src/index.js --bundle --format=esm --platform=neutral --outfile=/tmp/chk.js` (node --check to nezachytil).
 - Opravovať jedno miesto z obrázka bez kontroly celej zákazky.
 - Testovať bez vymazania pamäte polôh (spL.vvReset()) – výsledky klamú.
+
+## Stavba strechy z neúplných podkladov (3. 12., 25ZK055 a 25WW22 – používateľ: „takéto primitívne chyby sa nesmú udiať“)
+- Žiadny kus z .pmr nesmie zmiznúť len preto, že nie je v MXF. Výroba (MXF, výrobný výkres) robí len väzníky – krokvy a výmeny z reziva (K2, K3, K4, K11, K12, O… v 25WW22) tam nie sú, ale na streche sú. Kus bez páru v MXF ostáva podľa .pmr, ak jeho typ nie je vo výrobnom výkrese. Ak typ vo výrobnom výkrese je, platí počet z výroby (25ZK046 V3: .pmr 12, výroba 10).
+- Koniec rámu odhadnutý poslednou možnosťou (fb) sa overí dĺžkou typu: rám musí v pôdoryse merať toľko, koľko je široký jeho typ. Inak sa vyberie roh steny alebo odkvapu, ktorý dĺžke sedí a nie je obsadený rovnakým typom (25ZK055 PN1: koniec skočil do vedľajšieho rohu).
+- Keď v 05_Statika nie je .pmr, berie sa návrh z 02_CP a program na to upozorní. Strechu treba aj tak postaviť čo najlepšie, lebo návrh dávame chalanom kvôli číslam.
+- Princíp: keď niečo funguje na jednom mieste (nárožia v ostatných rohoch, krokvy K1 a K5–K10), over, či to isté pravidlo nevyrieši aj kus, ktorý zlyhal. Kontrola po každej zmene: počty typov na 25WW22, 25ZK046, 25ZK050, 25ZK055 proti výrobnému výkresu a výkresu krovu.
