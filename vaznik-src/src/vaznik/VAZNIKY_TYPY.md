@@ -4,16 +4,23 @@ Zdroj: archív 2025. 54 zákaziek, 1 437 typov a asi 3 600 osadených kusov, pre
 V kóde je to v `typy.js`: `TYPY`, `tvar`, `typCheck`, `typGuess`. Čísla sú v `SPP.typ`.
 Sú tu len súhrnné údaje, žiadne mená zákazníkov.
 
+## Čo je overené nezávisle (3. 12.)
+Porovnanie s TrussListom (25WW22, 25ZK046, 25ZK050 – 51 spárovaných typov):
+- **Sklony sedia** (±0,3°) vo všetkých typoch okrem jedného (25ZK046 V2: TrussList uvádza 89,9°). Pravidlá o sklonoch, na ktorých stojí kontrola, sú teda overené.
+- **\* Dĺžky a výšky NIE sú rozpätie z TrussListu.** Moja „dĺžka“ je dĺžka dolného pásu. TrussList „Rozpětí“ je iná miera (napr. 25WW22 V8: dolný pás 8 700 mm, rozpätie 6 950 mm; N9: 2 853 mm a 1 980 mm). Čísla dĺžok a výšok v tabuľke sú len orientačné. OVERIŤ, čo presne TrussList berie ako rozpätie a výšku.
+- Prierez GL 45 × 120 je prečítaný z .pmr (`th`). Proti výrobnému výkresu ešte OVERIŤ.
+- Výrobný výkres nemá krokvy, výmeny ani rezivo (K, O…), takže tie sa nedajú overiť proti výrobe.
+
 Pozor pri čítaní .pmr: `depth` je rozmer prútu v rovine rámu. Hrúbku má rám v `th` a `compactPamir` ju uloží len vtedy, keď nie je 45. Prierez = `depth` × `th` (3. 12.: GL bol omylom zapísaný ako 45 × 45, lebo som `th` nevypísal).
 
 ## Skratky (počet typov / kusov v archíve)
 | Skratka | Čo to je | Typov | Kusov | Tvar (najčastejší) |
 |---|---|---|---|---|
 | V | hlavný väzník | 486 | 1 152 | **/-\\ valbový lichobežník** (157), **/\\ sedlový** (93), /- polovičný (45), - plochý (34), / pultový (31). Mená zrkadlových sú rovnaké (\\ = /). |
-| N | napájací väzník (valba, kút) | 247 | 1 060 | **/** jeden šikmý horný pás, koncová zvislica pri vysokom konci (229 R, 11 LR), 2 diagonály, rozpon 1,6 – 3,0 m (medián 2,3 m) |
+| N | napájací väzník (valba, kút) | 247 | 1 060 | **/** jeden šikmý horný pás, koncová zvislica pri vysokom konci (229 R, 11 LR), 2 diagonály, dĺžka dolného pásu 1,6 – 3,0 m (medián 2,3 m)* |
 | K | krokva (1 prút) | 232 | 455 | jeden šikmý prút v sklone strechy |
 | W | zavetrovací väzník – **leží** medzi väzníkmi (príznak `brace`, 146/146) | 146 | 315 | plochý, zvislice na oboch koncoch, výška ≈ osová vzdialenosť väzníkov (855 / 955) |
-| PN | nárožný väzník | 79 | 160 | **/** + koncová zvislica (78/79), 4 diagonály, rozpon 2,9 – 4,2 m |
+| PN | nárožný väzník | 79 | 160 | **/** + koncová zvislica (78/79), 4 diagonály, dĺžka dolného pásu 2,9 – 4,2 m* |
 | NK | nárožná krokva (1 prút) | 59 | 122 | jeden šikmý prút v sklone nárožia |
 | O | výmena okolo otvoru (komín, okno) – OVERIŤ | 60 | 73 | 1 vodorovný prút 120 mm, dĺžka ~955 (medzi väzníkmi) alebo kratšia; 45 mm dlhé = iné |
 | P | nosník / prievlak | 47 | 65 | 1 vodorovný prút, výška 200 – 360 (aj 45) |
@@ -44,7 +51,7 @@ Varianty jedného typu:
 - Väzník na .pmr nemá previs v 395 zo 481 V. Previs robí predĺženie alebo krokva. Keď previs je, medián je 350 mm.
 
 ## Kontrola pri načítaní (`typCheck`, Kontrola → rozdiely, sivo „tvar: …“)
-- Kontroluje vodorovný dolný pás, sklony N, K, PN a NK voči sklonom rovín (aj pri pootočení v pôdoryse a pri inom sklone valby), koncovú zvislicu, dĺžku N (do 3,5 m) a W ↔ ležiaci.
+- Kontroluje vodorovný dolný pás, sklony N, K, PN a NK voči sklonom rovín (aj pri pootočení v pôdoryse a pri inom sklone valby), koncovú zvislicu, dĺžku dolného pásu N (do 3,5 m) a W ↔ ležiaci.
 - Na celom archíve dáva 7 upozornení na 1 437 typov. Všetky sú skutočné výnimky: pergola v sklone 10°, kusy N bez koncovej zvislice, krokva v inom sklone.
 - Je to len informácia. ✓ výrobnej kontroly to nemení.
 
