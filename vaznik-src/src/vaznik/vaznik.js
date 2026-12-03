@@ -28,6 +28,7 @@ import {lib as spLib} from './spkat.js';
 import {lib as pdfLib} from '../podklady/pdfimport.js';
 import {call} from '../tectum/api.js';
 import {printSheets, dxf as dxfOut} from './vykres.js';
+import {dxfDecode} from './dxf2d.js';
 import {SNAP_V, fpOf, fpSame, summary, diff, pack, unpack} from './kopia.js';
 import {diskOk, diskInfo, diskPick, diskClear, diskDir, diskJobs, diskFind, diskBuf} from './disk.js';
 
@@ -75,11 +76,16 @@ function pickFiles(F, zk) {
   return {pmr: pmrF, pmrDraft: draft, pmrAll: pmr, mxf: newest(V.filter(f => /\.mxf$/i.test(f.rel))), vv: newest(pdf.filter(f => /vyrob|výrob/i.test(f.rel.split('/').pop()))),
     tl: newest(pdf.filter(f => /trusslist/i.test(low(f)) && !/montaz/i.test(low(f)))), tlm: newest(pdf.filter(f => /trusslist.*montaz/i.test(low(f)))),
     vk: vkPick(fs, low, newest, inStat, inVyr), v3d: newest(pdf.filter(f => /3d v[ýy]kres/i.test(f.rel))), plr: newest(pdf.filter(f => /plr/i.test(f.rel.split('/').pop()))),
-    mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f)))};
+    mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f))), pd: pdPick(fs, zk, newest, inStat, inVyr)};
 }
 
+/* pôdorys DXF z Pamiru (3. 12. používateľ: „generovaný pôdorys je vždy .dxf a je určite dobre“ – podklad pre spoje v 2D):
+   <ZK>.dxf v 06_Výroba (aj v laser/) alebo 05_Statika; inak iný .dxf mimo laser/ (laser/ = dosky jednotlivých väzníkov) */
+function pdPick(fs, zk, newest, inStat, inVyr) { const D = fs.filter(f => /\.dxf$/i.test(f.rel) && (inVyr(f) || inStat(f))), nm = f => f.rel.split('/').pop().replace(/\.dxf$/i, '').toUpperCase();
+  const z = D.filter(f => nm(f) === zk || nm(f).startsWith(zk + ' ') || nm(f).startsWith(zk + '_')); if (z.length) return newest(z);
+  return newest(D.filter(f => !/(^|\/)laser\//i.test(f.rel) && !/^(V|N|K|NK|PN|W|G|GL|T|O)\d/i.test(nm(f)))); }
 // priebeh načítania – kroky s vlastným stavom (čaká / beží / hotovo / preskočené / chyba) a celkové percentá
-const STEPS = [['find', 'Hľadám zákazku v OneDrive'], ['copy', 'Uložená kópia modelu'], ['pmr', 'Pamir (.pmr) – tvar a rozmiestnenie'], ['mxf', 'MXF – presné tvary prútov'], ['vv', 'Výrobný výkres – dĺžky a počty'], ['tl', 'TrussList – počty kusov'], ['vk', 'Výkres krovu – polohy, prierezy, stuženie'], ['plr', 'PLR výkres – tvary vyrobených väzníkov'], ['mat', 'Výkaz materiálu – počty variantov'], ['build', 'Stavba modelu a kontrola'], ['sp', 'Spoje zákazky'], ['save', 'Ukladám kópiu modelu']];
+const STEPS = [['find', 'Hľadám zákazku v OneDrive'], ['copy', 'Uložená kópia modelu'], ['pmr', 'Pamir (.pmr) – tvar a rozmiestnenie'], ['mxf', 'MXF – presné tvary prútov'], ['vv', 'Výrobný výkres – dĺžky a počty'], ['tl', 'TrussList – počty kusov'], ['vk', 'Výkres krovu – polohy, prierezy, stuženie'], ['plr', 'PLR výkres – tvary vyrobených väzníkov'], ['mat', 'Výkaz materiálu – počty variantov'], ['pd', 'Pôdorys (.dxf) – podklad pre spoje'], ['build', 'Stavba modelu a kontrola'], ['sp', 'Spoje zákazky'], ['save', 'Ukladám kópiu modelu']];
 function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '', f: 0})); VZ.t0 = Date.now(); }
 function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
 function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
@@ -117,6 +123,7 @@ export async function vzkLoad(zk, force) {
       if (U.mat) { step('mat', 'run', U.mat.rel); try { mat = await parseMat(await fileBuf(U.mat.p)); step('mat', 'ok', U.mat.rel + ' · ' + mat.trusses.length + ' väzníkov'); } catch (e) { warn.push('výkaz materiálu: ' + e.message); step('mat', 'err', e.message); } } else step('mat', 'skip', 'nenájdený');
     }
     if (U.pmrDraft) warn.unshift('Projekt Pamiru (.pmr) nie je v 05_Statika – použil som ' + U.pmr.rel + ' z ' + U.pmrDraft + '. Strecha sa môže líšiť od výroby. Ulož výrobný .pmr do 05_Statika/01_Pamir.');
+    VZ.pd = null; if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel); } catch (e) { warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož pôdorys z Pamiru ako ' + zk + '.dxf do 06_Výroba');
     step('build', 'run'); const keep = VZ.fromCopy ? null : JSON.stringify({pmr, mxf, vyr, tl, vk, mat, plr});
     VZ.R = buildRoof({pmr, mxf, vyr, tl, vk, mat, plr}); VZ.warn = warn; const sum = summary(VZ.R);
     const nOk = VZ.R.types.filter(t => VZ.R.chk[t.mark].ok).length; step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.types.reduce((a, t) => a + t.count, 0) + ' ks · kontrola ' + nOk + '/' + VZ.R.types.length);
@@ -790,15 +797,16 @@ function planBuild(opt = {}) {
     out.push(`<g class="rez"><polyline points="${P2(A)} ${P2(B)}" fill="none" stroke="#C0392B" stroke-width="1.6" stroke-dasharray="14 4 2 4" ${NS}/>${[A, B].map(q => { const t = [q[0] + n[0] * fs * 1.1, q[1] + n[1] * fs * 1.1]; return `<polyline points="${P2(q)} ${P2(t)}" fill="none" stroke="#C0392B" stroke-width="2.4" ${NS}/><polygon points="${P2(t)} ${P2([t[0] - n[0] * fs * 0.45 + u[0] * fs * 0.25, t[1] - n[1] * fs * 0.45 + u[1] * fs * 0.25])} ${P2([t[0] - n[0] * fs * 0.45 - u[0] * fs * 0.25, t[1] - n[1] * fs * 0.45 - u[1] * fs * 0.25])}" fill="#C0392B"/><text x="${(q[0] - u[0] * fs * 0.2 * (q === A ? 1 : -1) - n[0] * fs * 0.7).toFixed(1)}" y="${(-(q[1] - u[1] * fs * 0.2 * (q === A ? 1 : -1) - n[1] * fs * 0.7)).toFixed(1)}" font-size="${(fs * 1.1).toFixed(0)}" font-weight="700" fill="#C0392B" text-anchor="middle" dominant-baseline="central" font-family="Geist, Arial, sans-serif">${esc(z.n)}</text>`; }).join('')}</g>`); });
   return {inner: out.join(''), vb, used: SPP.used, fs, items, br: BRU};
 }
-const PLK = [['det', 'Detaily'], ['stuz', 'Stuženie'], ['all', 'Celý krov'], ['2d', '2D z DXF']];
+const PLK = [['2d', 'Spoje (DXF)'], ['det', 'Detaily'], ['stuz', 'Stuženie'], ['all', 'Celý krov']];
 // 2D z DXF (3. 12.): pôdorys priamo z výkresu, symboly navrhnuté a upraviteľné – bez 3D (plan2d.js, načíta sa až keď treba)
+const planK = () => VZ.planK || LS('lnsm_vzk_pk') || (VZ.pd ? '2d' : 'all');
 function plan2dOpen(box, seg) { box.innerHTML = '<div class="p2-host"></div>' + (seg ? `<nav class="pl-seg">${PLK.map(([a, n]) => `<button data-pk="${a}" class="${a === '2d' ? 'on' : ''}">${n}</button>`).join('')}</nav>` : '');
-  const h = box.querySelector('.p2-host'); import('./plan2d.js').then(m => m.plan2dView(h, {zk: VZ.zk, panZoom}));
+  const h = box.querySelector('.p2-host'); import('./plan2d.js').then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work}));
   box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { VZ.planK = b.dataset.pk; LSset('lnsm_vzk_pk', VZ.planK); planView(box); });
   box.querySelectorAll('.pl-seg').forEach(x => ['pointerdown', 'wheel'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true}))); }
 function planView(box) {
-  if ((VZ.planK || LS('lnsm_vzk_pk')) === '2d') { plan2dOpen(box, true); return; }
-  const k = VZ.planK || LS('lnsm_vzk_pk') || 'all', PB = planBuild(k === 'det' ? {nobr: true} : k === 'stuz' ? {nosp: true} : {}); if (!PB) { box.innerHTML = '<div class="vzk-empty">Pôdorys je prázdny.</div>'; return; } const vb = PB.vb;
+  if (planK() === '2d') { plan2dOpen(box, true); return; }
+  const k = planK(), PB = planBuild(k === 'det' ? {nobr: true} : k === 'stuz' ? {nosp: true} : {}); if (!PB) { box.innerHTML = '<div class="vzk-empty">Pôdorys je prázdny.</div>'; return; } const vb = PB.vb;
   const Lb = spLib2(), U = PB.used || {}, K = Object.keys(U).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})), BK = Object.keys(PB.br || {});
   const prN = q => { const p = Lb.pr[q.pr] || {}; return q.n + '× ' + String(p.sk || q.pr).replace(/\s*\(.*?\)\s*/g, ' ').trim(); };
   const sp = K.length ? `<section><h4>Spoje <span>${K.reduce((a, t) => a + U[t], 0)} ks</span></h4>${K.map(t => { const ty = Lb.ty[t]; return `<div class="pr"><i>${symIcoT(ty, 22)}</i><b>${esc(t)}</b><em>${U[t]}×</em><small>${esc(ty ? ty.it.map(prN).join(' · ') : '')}</small></div>`; }).join('')}</section>` : '';
