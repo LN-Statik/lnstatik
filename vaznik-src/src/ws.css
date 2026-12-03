@@ -1106,3 +1106,8 @@ html.dk .vzk-view svg.vzk-svg.p2-svg{filter:none}
 .p2-mg input::placeholder{color:var(--muted)}.p2-mg input.low{border-color:#E9604E}
 .p2-side .sp-lib.p2-lib{position:static;left:auto;top:auto;width:auto;display:block;background:none;border:0;box-shadow:none;padding:0}
 .p2-side .p2-lib .lst{padding:0;overflow:visible}.p2-side .p2-lib .sr.on{border-color:#5AA0FF;background:rgba(90,160,255,.12)}
+/* 3D / Pôdorys – rovnaký tvar ako bol Prehliadač / Pracovný (3. 12.) */
+.ws-vw{margin-left:auto}
+#pg .ws-vw button.on{color:var(--ink)}
+html.dk #pg .ws-vw button.on{color:#F1F2F4;background:#1B1B1E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#AA4256;margin-right:7px;vertical-align:1px}

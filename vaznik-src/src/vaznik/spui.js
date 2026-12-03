@@ -572,7 +572,7 @@ export function spLayer3d(ctx) {
     // klik mimo = zrušiť každý výber (kus, viac kusov, drevo, prvok, uzol) – používateľ: „ak kliknem mimo, neodznačia sa“
     if (SPS.sel || SPS.msel.length || SPS.elSel || SPS.node || SPS.hlKeys || (SPS.wsel || []).length && !SPS.mod) { SPS.sel = null; SPS.msel = []; SPS.elSel = null; SPS.node = null; SPS.hlKeys = null; SPS.hlKey = null; previewType(null, ''); if (!SPS.mod) SPS.wsel = []; rebuild(); ctx.changed && ctx.changed(); return !!SPS.on; } return !!SPS.on; }
   function key(ev) { if (POMT && POMT.key(ev)) return true; if (ZAVT && ZAVT.key(ev)) return true;
-    if (ev.key === 'Tab' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) { const V = ['plne', 'pri', 'kon'], i = V.indexOf(spView()), nx = V[(i + (ev.shiftKey ? 2 : 1)) % 3]; const b = document.querySelector(`.sp-bar [data-vw="${nx}"]`); if (b) { b.click(); return true; } }
+    /* Tab = prepínanie 3D / Pôdorys (vaznik.js) – prepínanie viditeľnosti tabom zrušené 3. 12. */
     if (ev.key === 'Escape' && SPS.Thalf) { SPS.Thalf = null; spStatus('Ostala len jedna časť detailu (polovica sa počíta vo výpise ako ½).'); return true; }
     if (!SPS.ro && (ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'y')) { const ok = (ev.key === 'y' || ev.shiftKey) ? spRedo() : spUndo(); if (ok) { rebuild(); ctx.changed && ctx.changed(); } return true; }
     if (ev.key === 'Escape' && SPS.elSel && !SPS.node && !SPS.P && !SPS.T && !SPS.sel) { SPS.elSel = null; SPS.wsel = []; rebuild(); ctx.changed && ctx.changed(); return true; }
