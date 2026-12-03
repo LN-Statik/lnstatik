@@ -1186,3 +1186,16 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 #pg .p2-tabs button{flex:1;border:0;background:none;color:var(--ink2);border-radius:8px;padding:6px 4px;min-height:0;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px}
 #pg .p2-tabs button.on{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:var(--sh)}.p2-tabs em{font-style:normal;font-size:10.5px;color:var(--muted)}
 .p2-side.closed{width:auto!important;bottom:auto;padding:4px}.p2-side.closed .p2-top{padding:0}
+/* VÝKRES – pôdorys so symbolmi na A3 (3. 12.) */
+.vk{position:absolute;inset:0;display:flex;flex-direction:column;background:#2A2D31}
+.vk-tb{display:flex;align-items:center;gap:10px;padding:10px 14px;color:var(--ink2);font-size:12.5px}.vk-tb .fill{flex:1}
+#pg .vk-tb button.pri{border:0;border-radius:8px;padding:6px 14px;background:var(--raise);color:var(--ink);font-weight:600;min-height:0}
+.vk-pv{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:10px 20px 30px}
+.vk-sheet{width:min(100%,1500px);height:auto;box-shadow:0 8px 28px rgba(0,0,0,.45);background:#fff}
+.vk-sheet .vk-fr{fill:none;stroke:#1F2328;stroke-width:.5}
+.vk-sheet .p2-geo line,.vk-sheet .p2-geo polyline,.vk-sheet .p2-geo circle,.vk-sheet .p2-geo path{stroke:#5B6168}
+.vk-sheet .p2-ln{stroke:#1F2328;stroke-width:1px}.vk-sheet .p2-dim line{stroke:#1F2328}.vk-sheet .p2-dim text{fill:#1F2328}
+.vk-sheet > g text{fill:#3C4148;font-family:Arial,sans-serif}
+.vk-leg text{font-family:Arial,sans-serif;fill:#1F2328}.vk-leg .h{font-size:4.2px;font-weight:700}.vk-leg .c{font-size:3.4px;font-weight:700}.vk-leg .n{font-size:3.4px}.vk-leg .d{font-size:2.5px;fill:#5B6168}
+.vk-rz rect,.vk-rz line{fill:none;stroke:#1F2328;stroke-width:.4}.vk-rz text{font-family:Arial,sans-serif;font-size:3px;fill:#1F2328}.vk-rz .t{font-size:3.8px;font-weight:700}.vk-rz .s{font-size:2.8px;fill:#5B6168}
+.vk-tb{padding-right:64px}

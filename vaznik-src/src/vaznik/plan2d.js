@@ -5,6 +5,7 @@ import {autoSymbols, symbolsIn, isTrussLayer, pieces, pamirAnchors, situations} 
 import {BL2} from './blok2d.js';
 import {buildIndex, snapAt, ortho, snapMark, distSeg, SNAP_N, segInRect, segTouchRect} from './draw2d.js';
 import {lib as spLib, typeList, GROUPS} from './spkat.js';
+import {LOGO} from './logo.js';
 import {symIcoT, symIcoL, libRowsHtml} from './spui.js';
 
 const NAMES = Object.keys(BL2), TIP = {B01: 'THT spoj – nárožie, nárožná krokva', B02: 'THT (napájací na väzníku)', B03: 'THT – napájací na nárožnom', C01: 'zavetrovací pás', D02: 'uholník na pomúrnici', D05: 'uholník – napájací na väzníku', E01: 'krokvová (väznicová) spojka'};
@@ -233,4 +234,26 @@ function wireFile(box, panZoom) {
   const go = async f => { if (!f) return; try { load(dxfDecode(await f.arrayBuffer()), f.name); save(); render(box, panZoom); } catch (e) { alert('DXF sa nedá načítať: ' + e.message); } };
   box.querySelectorAll('input[type=file]').forEach(i => i.onchange = () => go(i.files[0]));
   if (!box._p2d) { box._p2d = 1; box.addEventListener('dragover', ev => { ev.preventDefault(); }); box.addEventListener('drop', ev => { ev.preventDefault(); const f = [...(ev.dataTransfer.files || [])].find(x => /\.dxf$/i.test(x.name)); go(f); }); }
+}
+
+// ---------------------------------------------------------------- VÝKRES (3. 12. používateľ: „vedľa 2D daj Výkres“): pôdorys so symbolmi na liste A3 – mierka, legenda detailov, rohová rozpiska, tlač / PDF
+const MIERKY = [20, 25, 50, 75, 100, 125, 150, 200, 250];
+export async function plan2dSheet(box, {zk, dxf, meta = {}}) { await ensure(zk, dxf);
+  if (!P.D) { box.innerHTML = '<div class="vzk-empty">Výkres nie je – chýba pôdorys DXF.</div>'; return; }
+  P.lhide = P.lhide || new Set(); P.hide = P.hide || new Set(); const W = 420, H = 297, M = 10, LEG = 74, RZ = 34;      /* A3 na šírku, mm */
+  const [x0, y0, x1, y1] = (() => { const L = pieces(P.D).lines.filter(l => l.mk), B = bbox(P.D); if (L.length < 3) return B; let a = 1e18, b = 1e18, c = -1e18, e = -1e18; L.forEach(l => [l.a, l.b].forEach(q => { a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); e = Math.max(e, q.y); })); const m = 1200; return [Math.max(B[0], a - m), Math.max(B[1], b - m), Math.min(B[2], c + m), Math.min(B[3], e + m)]; })(), aw = W - 2 * M - LEG - 6, ah = H - 2 * M - 8, sc = MIERKY.find(k => (x1 - x0) / k <= aw && (y1 - y0) / k <= ah) || Math.ceil(Math.max((x1 - x0) / aw, (y1 - y0) / ah) / 50) * 50;
+  const ox = M + 4 + (aw - (x1 - x0) / sc) / 2, oy = M + 4 + (ah - (y1 - y0) / sc) / 2, k = 1 / sc;
+  const C = counts(), K = Object.keys(C).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));
+  const dimsH = (() => { const T = P.D.ents.filter(e => e.t === 'TEXT' && e.h > 0).map(e => e.h).sort((a, b) => a - b); return T.length ? T[Math.floor(T.length / 2)] : 120; })();
+  const draw = `<g transform="translate(${ox.toFixed(2)} ${(oy + (y1 - y0) / sc).toFixed(2)}) scale(${k} ${-k}) translate(${-x0} ${-y0})" class="vk-dw"><g class="p2-geo">${geomSvg(P.D, P.hide)}</g>${P.lhide.has('Moje čiary') ? '' : (P.lines || []).map(l => `<line class="p2-ln" x1="${l.a.x}" y1="${l.a.y}" x2="${l.b.x}" y2="${l.b.y}" ${NS}/>`).join('')}${P.lhide.has('Kóty') ? '' : (P.dims || []).map(d => dimSvg(d, dimsH)).join('')}${P.lhide.has('Symboly spojov') ? '' : P.syms.map(q => `<g transform="${symT(q)}">${symDraw(q.n)}</g>`).join('')}</g>`;
+  const texts = `<g transform="translate(${ox.toFixed(2)} ${(oy + (y1 - y0) / sc).toFixed(2)}) scale(${k}) translate(${-x0} ${y0})">${textSvg(P.D)}</g>`;
+  const lx = W - M - LEG, legend = `<g class="vk-leg"><text x="${lx + 3}" y="${M + 8}" class="h">Legenda detailov</text>${K.map((n, i) => { const y = M + 16 + i * 13; return `<g transform="translate(${lx + 8} ${y + 2}) scale(${0.045} ${-0.045})">${symDraw(n)}</g><text x="${lx + 16}" y="${y}" class="c">${esc(n)}</text><text x="${lx + 30}" y="${y}" class="n">${C[n]}×</text><text x="${lx + 16}" y="${y + 4.2}" class="d">${esc((tyName(n) || '').slice(0, 44))}</text>`; }).join('')}</g>`;
+  const ry = H - M - RZ, rx = W - M - 150, d = new Date().toLocaleDateString('sk-SK');
+  const rozp = `<g class="vk-rz"><rect x="${rx}" y="${ry}" width="150" height="${RZ}"/><line x1="${rx}" y1="${ry + 12}" x2="${rx + 150}" y2="${ry + 12}"/><line x1="${rx + 104}" y1="${ry}" x2="${rx + 104}" y2="${ry + RZ}"/>
+    <text x="${rx + 3}" y="${ry + 8}" class="t">Výkres spojov – kovanie a spojovací materiál</text><text x="${rx + 3}" y="${ry + 18}">${esc(meta.TextValue0 || '')}</text><text x="${rx + 3}" y="${ry + 23.5}">${esc(meta.TextValue1 || '')}</text>
+    <text x="${rx + 3}" y="${ry + 30.5}" class="s">${esc(zk || '')} · M 1:${sc} · A3 · ${d} · LN</text><image href="${LOGO}" x="${rx + 107}" y="${ry + 15}" width="40" height="12"/><text x="${rx + 127}" y="${ry + 8}" class="t" text-anchor="middle">SP-01</text></g>`;
+  const svg = `<svg class="vk-sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm"><defs><clipPath id="vk-cl"><rect x="${M + 1}" y="${M + 1}" width="${lx - M - 2}" height="${H - 2 * M - 2}"/></clipPath></defs><rect width="${W}" height="${H}" fill="#fff"/><rect x="${M}" y="${M}" width="${W - 2 * M}" height="${H - 2 * M}" class="vk-fr"/><line x1="${lx}" y1="${M}" x2="${lx}" y2="${ry}" class="vk-fr"/><g clip-path="url(#vk-cl)">${draw}${texts}</g>${legend}${rozp}</svg>`;
+  box.innerHTML = `<div class="vk"><div class="vk-tb"><span>Výkres spojov · M 1:${sc} · A3</span><span class="fill"></span><button data-vkp class="pri">Tlačiť / PDF</button></div><div class="vk-pv">${svg}</div></div>`;
+  box.querySelector('[data-vkp]').onclick = () => { const w = window.open('', '_blank'); if (!w) return; const css = [...document.querySelectorAll('style,link[rel=stylesheet]')].map(n => n.outerHTML).join('');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(zk || '')} – výkres spojov</title>${css}<style>@page{size:A3 landscape;margin:0}html,body{margin:0;background:#fff}.vk-sheet{display:block;width:420mm;height:297mm}</style></head><body>${svg}</body></html>`); w.document.close(); setTimeout(() => { w.focus(); w.print(); }, 500); };
 }
