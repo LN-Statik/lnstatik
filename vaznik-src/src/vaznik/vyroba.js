@@ -9,7 +9,7 @@ export const baseMk = s => String(s || '').replace(/^\d+x/i, '').replace(/\.\d+[
 export const kindSk = k => { const K = String(k || '').toUpperCase().replace(/\s+/g, ' ').trim(); return KINDS[K] || (K ? K.charAt(0) + K.slice(1).toLowerCase() : ''); };
 
 // slová strany: {x, y, w, h, s}; riadok = slová do tol pt výšky, medzera len pri skutočnej medzere (pdf.js delí slová aj pri vyrovnaní: „V“ „AZNÍKU“)
-const wordsOf = items => items.filter(it => it.str && it.str.trim()).map(it => ({x: it.transform[4], y: it.transform[5], w: it.width || 0, h: Math.abs(it.transform[3]) || 6, s: it.str.trim()}));
+export const wordsOf = items => items.filter(it => it.str && it.str.trim()).map(it => { const t = it.transform, a = Math.round(Math.atan2(t[1], t[0]) * 180 / Math.PI); return {x: t[4], y: t[5], w: it.width || 0, h: Math.hypot(t[2], t[3]) || 6, s: it.str.trim(), a: a || undefined}; });   // a = natočenie textu (°) – popisy väzníkov vo výkrese krovu ležia v smere väzníka
 function lineText(W) { let t = ''; W.forEach((it, k) => { if (k) { const p = W[k - 1], gap = it.x - (p.x + p.w); t += gap > 0.18 * Math.min(p.h, it.h) || !p.w ? ' ' : ''; } t += it.s; }); return t; }
 export function pageLines(W, tol = 2.5) {
   const I = W.slice().sort((a, b) => b.y - a.y || a.x - b.x), L = [];

@@ -13,6 +13,8 @@ import {toWorld, planOf} from '../apps/vazniky/geom3d.js';
 import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/vazniky/layer3d.js';
 import {parseMxf} from './mxf.js';
 import {parseVyroba, parseTrussList, pdfPages} from './vyroba.js';
+import {parseVk} from './vkrov.js';
+import {parseMat} from './matxl.js';
 import {buildRoof} from './model.js';
 import {TYPY, typOf} from './typy.js';
 import {BR_KINDS, braceKind, braceAxes, braceHits} from './zavetrenie.js';
@@ -54,6 +56,15 @@ const fileBuf = p => p && typeof p === 'object' && p.getFile ? diskBuf(p) : api(
 spInit(b => api(b));
 
 // ------------------------------------------------------------------ výber súborov zákazky
+/* výkres krovu (3. 12.): pevný zdroj – výrobný (06_Výroba: „Výkres krovu“, HU „Tetőrajz“), inak na odsúhlasenie (05_Statika/10: „Návrh krovu … odsúhlasenie“, „Jóváhagyási terv“),
+   inak návrh k ponuke (02_CP: „Návrh krovu k CP“, „Ajánlati terv“). Nie „Tvar strechy“ / „Tetőalak“ (len obrys) ani „Felmérés“ / „Pôdorys zamerania“. */
+function vkPick(fs, low, newest, inStat, inVyr) {
+  const pdf = fs.filter(f => /\.pdf$/i.test(f.rel)), nm = f => low(f).split('/').pop();
+  const P = [pdf.filter(f => inVyr(f) && /v[ýy]kres krovu|tet[őo]rajz/.test(nm(f))), pdf.filter(f => inStat(f) && /n[áa]vrh krovu|j[óo]v[áa]hagy[áa]si terv|v[ýy]kres krovu|tet[őo]rajz/.test(nm(f))),
+    pdf.filter(f => /n[áa]vrh krovu|aj[áa]nlati terv/.test(nm(f)))];
+  for (let i = 0; i < P.length; i++) if (P[i].length) { const f = newest(P[i]); return {...f, kind: ['výrobný', 'na odsúhlasenie', 'návrh k ponuke'][i]}; }
+  return null;
+}
 function pickFiles(F, zk) {
   const fs = F.files || [], low = f => f.rel.toLowerCase(), newest = A => A.slice().sort((a, b) => b.t - a.t)[0] || null;
   const inStat = f => /(^|\/)0?5[_ ]/.test(f.rel), inVyr = f => /(^|\/)0?6[_ ]/.test(f.rel);
@@ -63,12 +74,12 @@ function pickFiles(F, zk) {
   const draft = pmrF && !inStat(pmrF) ? (/(^|\/)0?2[_ ]/.test(pmrF.rel) ? 'návrhu cenovej ponuky (02_CP)' : 'mimo 05_Statika') : '';      /* 25ZK055 (3. 12.): v 05_Statika nebol .pmr – vzal sa návrh z 02_CP a strecha nesedela s výrobou */
   return {pmr: pmrF, pmrDraft: draft, pmrAll: pmr, mxf: newest(V.filter(f => /\.mxf$/i.test(f.rel))), vv: newest(pdf.filter(f => /vyrob|výrob/i.test(f.rel.split('/').pop()))),
     tl: newest(pdf.filter(f => /trusslist/i.test(low(f)) && !/montaz/i.test(low(f)))), tlm: newest(pdf.filter(f => /trusslist.*montaz/i.test(low(f)))),
-    vk: pdf.filter(f => /výkres krovu|vykres krovu/i.test(f.rel)), v3d: newest(pdf.filter(f => /3d v[ýy]kres/i.test(f.rel))), plr: newest(pdf.filter(f => /plr/i.test(f.rel.split('/').pop()))),
+    vk: vkPick(fs, low, newest, inStat, inVyr), v3d: newest(pdf.filter(f => /3d v[ýy]kres/i.test(f.rel))), plr: newest(pdf.filter(f => /plr/i.test(f.rel.split('/').pop()))),
     mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f)))};
 }
 
 // priebeh načítania – kroky s vlastným stavom (čaká / beží / hotovo / preskočené / chyba) a celkové percentá
-const STEPS = [['find', 'Hľadám zákazku v OneDrive'], ['copy', 'Uložená kópia modelu'], ['pmr', 'Pamir (.pmr) – tvar a rozmiestnenie'], ['mxf', 'MXF – presné tvary prútov'], ['vv', 'Výrobný výkres – dĺžky a počty'], ['tl', 'TrussList – počty kusov'], ['build', 'Stavba modelu a kontrola'], ['sp', 'Spoje zákazky'], ['save', 'Ukladám kópiu modelu']];
+const STEPS = [['find', 'Hľadám zákazku v OneDrive'], ['copy', 'Uložená kópia modelu'], ['pmr', 'Pamir (.pmr) – tvar a rozmiestnenie'], ['mxf', 'MXF – presné tvary prútov'], ['vv', 'Výrobný výkres – dĺžky a počty'], ['tl', 'TrussList – počty kusov'], ['vk', 'Výkres krovu – polohy, prierezy, stuženie'], ['mat', 'Výkaz materiálu – počty variantov'], ['build', 'Stavba modelu a kontrola'], ['sp', 'Spoje zákazky'], ['save', 'Ukladám kópiu modelu']];
 function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '', f: 0})); VZ.t0 = Date.now(); }
 function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
 function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
@@ -89,10 +100,10 @@ export async function vzkLoad(zk, force) {
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
     const fp = fpOf(U); let snap = null;
     step('copy', 'run'); if (!F.local) try { const r = await api({op: 'model_get', dir: F.dir}, true); if (r instanceof ArrayBuffer) snap = await unpack(r); } catch (e) { console.warn('kópia', e); }
-    const warn = []; let pmr, mxf = null, vyr = null, tl = null;
+    const warn = []; let pmr, mxf = null, vyr = null, tl = null, vk = null, mat = null;
     if (snap && snap.v === SNAP_V && fpSame(snap.fp, fp) && !force) {
-      step('copy', 'ok', 'podklady sa nezmenili – model z kópie (' + String(snap.at || '').slice(0, 16).replace('T', ' ') + ')'); ({pmr, mxf, vyr, tl} = snap); VZ.fromCopy = true; VZ.snapAt = snap.at;
-      ['pmr', 'mxf', 'vv', 'tl'].forEach(k => step(k, 'skip', U[k] ? 'z kópie' : 'nenájdené'));
+      step('copy', 'ok', 'podklady sa nezmenili – model z kópie (' + String(snap.at || '').slice(0, 16).replace('T', ' ') + ')'); ({pmr, mxf, vyr, tl, vk = null, mat = null} = snap); VZ.fromCopy = true; VZ.snapAt = snap.at;
+      ['pmr', 'mxf', 'vv', 'tl', 'vk', 'mat'].forEach(k => step(k, 'skip', U[k] ? 'z kópie' : 'nenájdené'));
     } else {
       step('copy', 'ok', snap ? (force ? 'načítavam znova z podkladov' : 'podklady sa zmenili – načítavam znova') : 'zatiaľ nie je – vytvorím ju');
       step('pmr', 'run', U.pmr.rel); pmr = compactPamir(await readPamir(await fileBuf(U.pmr.p), t => { const m = /(\d+)\s*\/\s*(\d+)/.exec(t); step('pmr', null, U.pmr.rel + ' · ' + t, m ? +m[1] / +m[2] : null); })); step('pmr', 'ok', U.pmr.rel);
@@ -101,10 +112,12 @@ export async function vzkLoad(zk, force) {
         if (U.vv) { step('vv', 'run', U.vv.rel); try { vyr = parseVyroba(await pdfPages(L, await fileBuf(U.vv.p))); step('vv', 'ok', U.vv.rel); } catch (e) { warn.push('výrobný výkres: ' + e.message); step('vv', 'err', e.message); } } else step('vv', 'skip', 'nenájdený');
         if (U.tl) { step('tl', 'run', U.tl.rel); try { tl = parseTrussList(await pdfPages(L, await fileBuf(U.tl.p))); step('tl', 'ok', U.tl.rel); } catch (e) { warn.push('TrussList: ' + e.message); step('tl', 'err', e.message); } } else step('tl', 'skip', 'nenájdený');
       } else { step('vv', 'skip', 'nenájdený'); step('tl', 'skip', 'nenájdený'); }
+      if (U.vk) { step('vk', 'run', U.vk.rel); try { vk = parseVk(await pdfPages(await pdfLib(), await fileBuf(U.vk.p))); if (vk) vk.kind = U.vk.kind; step('vk', 'ok', U.vk.rel + (vk ? ' · ' + vk.labels.length + ' popisov' : '')); } catch (e) { warn.push('výkres krovu: ' + e.message); step('vk', 'err', e.message); } } else step('vk', 'skip', 'nenájdený');
+      if (U.mat) { step('mat', 'run', U.mat.rel); try { mat = await parseMat(await fileBuf(U.mat.p)); step('mat', 'ok', U.mat.rel + ' · ' + mat.trusses.length + ' väzníkov'); } catch (e) { warn.push('výkaz materiálu: ' + e.message); step('mat', 'err', e.message); } } else step('mat', 'skip', 'nenájdený');
     }
     if (U.pmrDraft) warn.unshift('Projekt Pamiru (.pmr) nie je v 05_Statika – použil som ' + U.pmr.rel + ' z ' + U.pmrDraft + '. Strecha sa môže líšiť od výroby. Ulož výrobný .pmr do 05_Statika/01_Pamir.');
-    step('build', 'run'); const keep = VZ.fromCopy ? null : JSON.stringify({pmr, mxf, vyr, tl});
-    VZ.R = buildRoof({pmr, mxf, vyr, tl}); VZ.warn = warn; const sum = summary(VZ.R);
+    step('build', 'run'); const keep = VZ.fromCopy ? null : JSON.stringify({pmr, mxf, vyr, tl, vk, mat});
+    VZ.R = buildRoof({pmr, mxf, vyr, tl, vk, mat}); VZ.warn = warn; const sum = summary(VZ.R);
     const nOk = VZ.R.types.filter(t => VZ.R.chk[t.mark].ok).length; step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.types.reduce((a, t) => a + t.count, 0) + ' ks · kontrola ' + nOk + '/' + VZ.R.types.length);
     if (snap && !VZ.fromCopy && snap.sum) { const d = diff(snap.sum, sum); VZ.diff = {list: d, at: snap.at, forced: !!force && fpSame(snap.fp, fp)}; }
     step('sp', 'run'); await spLoad(zk); try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
@@ -119,7 +132,7 @@ export async function vzkLoad(zk, force) {
 // ------------------------------------------------------------------ stránka
 export function vzkOpen(page) { HOST = page; draw(); }
 function status() { const el = HOST && HOST.querySelector('.vzk-msg'); if (el) el.textContent = VZ.msg; }
-const PODS = () => { const U = VZ.used || {}; return [[U.pmr, 'Projekt Pamiru (.pmr)'], [U.mxf, 'MXF – výroba'], [U.vv, 'Výrobný výkres'], [U.tl, 'TrussList'], [U.vk && U.vk.length ? U.vk : null, 'Výkres krovu'], [U.v3d, '3D výkres'], [U.mat, 'Materiál .xlsx'], [U.laser && U.laser.length ? U.laser : null, 'Laser DXF' + (U.laser && U.laser.length ? ' (' + U.laser.length + ')' : '')]]; };
+const PODS = () => { const U = VZ.used || {}; return [[U.pmr, 'Projekt Pamiru (.pmr)'], [U.mxf, 'MXF – výroba'], [U.vv, 'Výrobný výkres'], [U.tl, 'TrussList'], [U.vk, 'Výkres krovu' + (U.vk && U.vk.kind && U.vk.kind !== 'výrobný' ? ' (' + U.vk.kind + ')' : '')], [U.v3d, '3D výkres'], [U.mat, 'Materiál .xlsx'], [U.laser && U.laser.length ? U.laser : null, 'Laser DXF' + (U.laser && U.laser.length ? ' (' + U.laser.length + ')' : '')]]; };
 function chips() {
   if (!VZ.find) return '';
   return PODS().map(([f, t]) => `<li class="${f ? 'ok' : ''}" title="${esc(f ? (Array.isArray(f) ? f.map(x => x.rel).join('\n') : f.rel) : 'nenájdené')}"><i>${f ? '✓' : '–'}</i>${esc(t)}</li>`).join('');
@@ -155,6 +168,10 @@ function roofArea(R) {
   const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   const seg = []; (R.sol || []).forEach(t => { const M = t.mx; if (!M) return; (t.members || []).forEach(m => { if (!/Horný/.test(m.kind) || !m.axis) return; const W = (x, y) => [M.o[0] + M.ex[0] * x + M.ey[0] * y, M.o[1] + M.ex[1] * x + M.ey[1] * y, M.o[2] + M.ex[2] * x + M.ey[2] * y];
     const a = W(m.axis[0], m.axis[1]), b = W(m.axis[2], m.axis[3]), run = Math.hypot(b[0] - a[0], b[1] - a[1]); if (run < 300) return; seg.push({x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, t: Math.abs(b[2] - a[2]) / run, w: run}); }); });
+  /* bez MXF (3. 12., 25ZK048: v hlavičke 189 m² v sklone = pôdorys): sklon z horných pásov rámu .pmr, poloha = stred kusu v pôdoryse */
+  if (!seg.length) (R.sol || []).forEach(S => { const F = R.byMark && R.byMark[S.tm]; if (!F || S.lie) return; const P = []; (S.members || []).forEach(m => (m.V || []).forEach(v => P.push(toWorld(S, v)))); if (!P.length) return;
+    const cx = P.reduce((a, p) => a + p[0], 0) / P.length, cy = P.reduce((a, p) => a + p[1], 0) / P.length;
+    F.members.forEach(m => { if (!/Horn/.test(m.kind || '')) return; const [x1, y1, x2, y2] = m.c, run = Math.abs(x2 - x1); if (run < 300) return; const t = Math.abs(y2 - y1) / run; if (t > 0.01 && t < 3) seg.push({x: cx, y: cy, t, w: run}); }); });
   const all = seg.map(q => q.t).sort((a, b) => a - b), med = v => v.length ? v.sort((a, b) => a - b)[v.length >> 1] : null, t0 = med(all.slice()) || 0;
   const faces = F.map(P => { const A = Math.abs(P.reduce((s, p, k) => { const q = P[(k + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e6; const t = med(seg.filter(q => inP(P, q.x, q.y)).map(q => q.t)); const tt = t == null ? t0 : t; return {a: A, deg: Math.atan(tt) * 180 / Math.PI, s: A * Math.sqrt(1 + tt * tt)}; });
   const plan = faces.reduce((s, f) => s + f.a, 0), slope = faces.reduce((s, f) => s + f.s, 0), D = [...new Set(faces.map(f => Math.round(f.deg * 2) / 2))];
@@ -854,6 +871,15 @@ function repOpen(k) { const R = VZ.R, main = HOST && HOST.querySelector('.ws-mai
   if (k === 'truss') trussView(box); else if (k === 'sp') spVypisView(box, R, () => { repClose(); setMode('spoje'); });
   else if (k === 'out') vystupyView(box, {R, zk: VZ.zk, meta: R.meta, plan: planBuild, cut: () => bracePlan(R), rezImg, rezSvg, types: R.types}); else chkView(box); }
 window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && VZ.rep) { repClose(); } });
+// podklady navzájom (zdroje.js): každá kontrola jeden riadok – ✓ / ✗, čo sa porovnáva, výsledok
+function zdrHtml(R) {
+  const Z = R.zdr; if (!Z || !Z.checks) return ''; const f1 = v => v.toLocaleString('sk-SK', {maximumFractionDigits: 1, minimumFractionDigits: 1});
+  const C = Z.checks.slice(), ar = roofArea(R);
+  if (R.zdrArea && ar && ar.slope) { const m = ar.slope, bad = R.zdrArea.filter(([, v]) => Math.abs(v - m) > Math.max(1, 0.01 * v)); C.push({co: 'Plocha strechy v sklone – ' + R.zdrArea.map(x => x[0]).join(' · ') + ' · model', ok: !bad.length, det: R.zdrArea.map(([k, v]) => k + ' ' + f1(v)).join(', ') + ' · model ' + f1(m) + ' m²'}); }
+  const nb = C.filter(c => !c.ok).length, U = VZ.used || {};
+  return `<div class="vzk-zdr"><h4>Podklady navzájom <span class="${nb ? 'bad' : 'ok'}">${nb ? nb + ' nesedí' : 'všetko sedí'}</span></h4><p class="vzk-note">Model, výkres krovu${U.vk ? ' (' + esc(U.vk.rel.split('/').pop()) + ')' : ' – nenájdený'}, výkaz materiálu${U.mat ? '' : ' – nenájdený'}, výrobný výkres, TrussList a MXF – každý s každým.</p>
+    <table class="vzk-tab"><tbody>${C.map(c => `<tr class="${c.ok ? '' : 'bad'}"><td class="st ${c.ok ? 'ok' : 'bad'}">${c.ok ? '✓' : '✗'}</td><td><b>${esc(c.co)}</b></td><td class="ds">${esc(c.det || '')}</td></tr>`).join('')}</tbody></table></div>`;
+}
 function chkView(box) {
   const R = VZ.R, C = R.chk, U = VZ.used || {};
   const rows = R.types.map(T => { const c = C[T.mark], nc = c.cut.length, ok = c.cut.filter(x => x.ok).length, cn = c.count;
@@ -864,7 +890,7 @@ function chkView(box) {
     return `<tr class="${c.ok ? '' : 'bad'}" data-mk="${esc(T.mark)}"><td title="${esc(TYPY[typOf(T.mark)] || '')}"><b>${esc(T.mark)}</b></td><td class="r">${cn.plan}</td><td class="r">${cn.pdf ?? '–'}</td><td class="r">${cn.tl ?? '–'}</td><td class="r">${R.useMx ? 'podľa MXF' : c.mxf ? fm(c.mxf.max, 1) + ' mm' : '–'}</td><td class="r">${nc ? ok + ' / ' + nc : '–'}</td>
       <td class="r">${c.plates ? (c.plates.ok ? '✓' : '✗') : '–'}</td><td class="r">${c.cut.length && c.cut.every(x => x.okA !== false) ? '✓' : c.cut.length ? '✗' : '–'}</td><td class="st ${c.ok ? 'ok' : 'bad'}">${c.ok ? '✓' : '✗'}</td><td class="ds">${bad.map(esc).join('<br>')}${info ? `${bad.length ? '<br>' : ''}<span class="vzk-inf">${esc(info)}</span>` : ''}${tinf ? `${bad.length || info ? '<br>' : ''}<span class="vzk-inf">${esc(tinf)}</span>` : ''}</td></tr>`; }).join('');
   box.innerHTML = `<div class="vzk-chk">${R.useMx ? '<p><b>Väzníky sú podľa výroby (MXF)</b> – tvary, dosky a počty presne ako sa vyrobia. Steny, pomúrnice a zavetrenie sú z .pmr. Kde sa uložený projekt .pmr líši od výroby (neskoršie úpravy pred výrobou), je to uvedené sivo.</p>' : ''}<p>Strecha z <b>${esc(U.pmr ? U.pmr.rel : '')}</b> porovnaná s výrobnými podkladmi: ${U.mxf ? '<b>MXF</b> (každý kus v priestore – všetky vrcholy prútov aj úkosy)' : 'MXF nie je'}, ${U.vv ? '<b>výrobný výkres</b> (pořezové schéma – dĺžky, uhly, prierezy, počty; výkaz – styčníkové dosky)' : 'výrobný výkres nie je'}, ${U.tl ? '<b>TrussList</b> (počty)' : 'TrussList nie je'}.</p>
-    <table class="vzk-tab"><thead><tr><th>Väzník</th><th class="r">ks pôdorys</th><th class="r">ks výkres</th><th class="r">ks TrussList</th><th class="r">MXF 3D max</th><th class="r">prúty sedia</th><th class="r">dosky</th><th class="r">uhly</th><th>✓</th><th>rozdiely</th></tr></thead><tbody>${rows}</tbody></table>
+    ${zdrHtml(R)}<table class="vzk-tab"><thead><tr><th>Väzník</th><th class="r">ks pôdorys</th><th class="r">ks výkres</th><th class="r">ks TrussList</th><th class="r">MXF 3D max</th><th class="r">prúty sedia</th><th class="r">dosky</th><th class="r">uhly</th><th>✓</th><th>rozdiely</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="vzk-note">Tolerancia: dĺžky ±1 mm (výkres zaokrúhľuje na mm), uhly ±0,25°, MXF 1,5 mm.</p></div>`;
   box.querySelectorAll('[data-mk]').forEach(tr => tr.onclick = () => { VZ.sel = tr.dataset.mk; VZ.autoSel = false; repOpen('truss'); });
 }

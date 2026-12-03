@@ -7,6 +7,7 @@ import {mxfWorld, mxfVerts} from './mxf.js';
 import {baseMk} from './vyroba.js';
 import {mxSolids} from './mxsol.js';
 import {typCheck} from './typy.js';
+import {zdroje, vkTimber} from './zdroje.js';
 
 const r1 = v => Math.round(v * 10) / 10;
 // os prúta = smer pôvodnej hrany hranola: najdlhšia hrana obrysu, kolmo na ktorú má prút práve výšku prierezu dep (klin K1: spodná hrana, nie šikmý rez);
@@ -47,7 +48,9 @@ export function memberDims(m, dep) {
 }
 
 // strecha: typy väzníkov + kusy v pôdoryse + kontroly
-export function buildRoof({pmr, mxf = null, vyr = null, tl = null}) {
+export function buildRoof({pmr, mxf = null, vyr = null, tl = null, vk = null, mat = null}) {
+  // rezivo podľa poznámok výkresu krovu (prierez, jeden kus) – výkres krovu je pevný zdroj (3. 12.)
+  const vt = vkTimber(pmr, vk); pmr = vt.pmr;
   // s MXF: väzníky presne podľa výroby (mxsol.js); kusy z .pmr (sol0) ostávajú na porovnanie „projekt ↔ výroba“
   const sol0 = solidsOf(pmr), byMark = Object.fromEntries(pmr.frames.map(F => [F.mark, F])), cnt = {}, cnt0 = {};
   pmr.layout.frames.forEach(L => { cnt0[L.tm] = (cnt0[L.tm] || 0) + 1; });
@@ -97,6 +100,8 @@ export function buildRoof({pmr, mxf = null, vyr = null, tl = null}) {
   }).sort((a, b) => a.mark.localeCompare(b.mark, 'sk', {numeric: true}));
   const R = {job: (pmr.meta && pmr.meta.JobNo) || '', meta: pmr.meta || {}, pmr, sol, sol0, useMx, types, byMark, mxf, vyr, tl};
   R.chk = checkAll(R);
+  // podklady navzájom (výkres krovu, materiál, výroba, TrussList, MXF, .pmr) – zdroje.js
+  R.vk = vk; R.mat = mat; R.vkFix = vt.fix; try { R.zdr = zdroje(R, {vk, mat}); } catch (e) { console.warn('zdroje', e); R.zdr = {checks: [{co: 'Podklady navzájom', ok: false, det: 'chyba porovnania: ' + e.message}]}; }
   return R;
 }
 
