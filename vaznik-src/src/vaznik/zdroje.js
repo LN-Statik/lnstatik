@@ -90,6 +90,13 @@ export function zdroje(R, {vk, mat}) {
     const th = F.th || 45, dep = Math.round(Math.max(...F.members.map(m => m.depth))), mm = [th, dep].sort((a, b) => a - b), vv = [it.b, it.h].sort((a, b) => a - b), len = Math.round(F.members.reduce((s, m) => s + (m.len || 0), 0)), pcs = F.members.length;
     const e = []; if (mm[0] !== vv[0] || mm[1] !== vv[1]) e.push(`prierez ${it.b}×${it.h} ≠ model ${th}×${dep}`); if (Math.abs(len - it.len) > 10) e.push(`dĺžka ${it.len} ≠ model ${len}`); if (n !== it.n) e.push(`počet ${it.n} ≠ model ${n}`); if (pcs > 1 && Math.abs(len - it.len) <= 10) e.push(`v modeli ${pcs} kusy (${F.members.map(m => Math.round(m.len)).join(' + ')}), na výkrese 1 kus`);
     add(`${it.mk} – výkres krovu ↔ model`, !e.length, e.length ? e.join(' · ') : `${it.n} ks ${it.b}×${it.h}, ${it.len} mm`); });
+  // ---- rezy výkresu: výška každého prečiarknutého prierezu reziva (voči vrchu pomúrnice = uloženie väzníkov) ↔ model
+  if (vk && vk.sec && vk.sec.length) { const zOf = mk => { const L = R.sol.filter(S => S.tm === mk); return L.map(S => { const z = []; S.members.forEach(m => (m.V || []).forEach(v => z.push(toWorld(S, v)[2]))); return [Math.min(...z), Math.max(...z)]; }); };
+    const prof = mk => { const F = R.pmr.frames.find(f => f.mark === mk); return F && F.members.length <= 3 ? [F.th || 45, Math.round(Math.max(...F.members.map(m => m.depth)))].sort((a, b) => a - b).join('×') : null; };
+    const res = []; vk.sec.filter(b => b.zb != null && b.near.length).forEach(b => { const key = [b.w, b.h].sort((x, y) => x - y).join('×'), mk = b.near.find(m => prof(m) === key); if (!mk) return;
+      const Z = zOf(mk); if (!Z.length) return; const best = Z.sort((p, q) => Math.abs(p[0] - b.zb) + Math.abs(p[1] - b.zt) - Math.abs(q[0] - b.zb) - Math.abs(q[1] - b.zt))[0];
+      res.push({mk, key, ok: Math.abs(best[0] - b.zb) <= 10 && Math.abs(best[1] - b.zt) <= 10, d: `${mk} ${key}: rez ${b.zb}…${b.zt}, model ${Math.round(best[0])}…${Math.round(best[1])} mm`}); });
+    if (res.length) add('Rezy výkresu – výška reziva ↔ model', res.every(r => r.ok), res.filter(r => !r.ok).map(r => r.d).join(' | ') || res.map(r => r.d).join(' · ')); }
   // ---- prierez krokiev: výkres ↔ model
   if (vk && vk.notes.krokvy.length) { const K = R.pmr.frames.filter(F => /^K\d/.test(F.mark) && F.members.length === 1), pr = [...new Set(K.map(F => (F.th || 45) + '/' + Math.round(F.members[0].depth)))], ok = pr.every(p => vk.notes.krokvy.some(q => q.join('/') === p));
     add('Prierez krokiev – výkres krovu ↔ model', ok, `výkres ${vk.notes.krokvy.map(q => q.join('/')).join(', ')} · model ${pr.join(', ') || '–'}`); }

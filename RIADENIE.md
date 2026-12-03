@@ -56,3 +56,5 @@
   - rez dáva výšky a reťaz podpier (zem → stĺp → trám → krokva → trám na stene),
   - poznámky dávajú prierezy a dĺžky.
   - Každý kus musí sedieť na tom, čo ho podľa výkresu nesie. Výšku z .pmr berieme, len keď sedí s výkresom.
+- Program podklady našiel, ale nepoužil (3. 12.: výkres krovu, výkaz materiálu, laser DXF). Pravidlo: každý nájdený podklad sa musí aj prečítať a porovnať. Tvrdiť „kontrolujem všetko“ smiem, len keď je každý podklad v časti „Podklady navzájom“ (PODKLADY.md).
+- Pri čítaní výšky z výkresu najprv nájdi, odkiaľ kóta meria. 25ZK048: kóta 387 meria od muriva, nie od uloženia. Bez toho som si vymyslel vrub krokvy 45 mm, ktorý tam nie je.

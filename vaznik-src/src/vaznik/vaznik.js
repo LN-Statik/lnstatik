@@ -13,7 +13,7 @@ import {toWorld, planOf} from '../apps/vazniky/geom3d.js';
 import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/vazniky/layer3d.js';
 import {parseMxf} from './mxf.js';
 import {parseVyroba, parseTrussList, pdfPages} from './vyroba.js';
-import {parseVk} from './vkrov.js';
+import {parseVk, vkPages} from './vkrov.js';
 import {parseMat} from './matxl.js';
 import {buildRoof} from './model.js';
 import {TYPY, typOf} from './typy.js';
@@ -112,7 +112,7 @@ export async function vzkLoad(zk, force) {
         if (U.vv) { step('vv', 'run', U.vv.rel); try { vyr = parseVyroba(await pdfPages(L, await fileBuf(U.vv.p))); step('vv', 'ok', U.vv.rel); } catch (e) { warn.push('výrobný výkres: ' + e.message); step('vv', 'err', e.message); } } else step('vv', 'skip', 'nenájdený');
         if (U.tl) { step('tl', 'run', U.tl.rel); try { tl = parseTrussList(await pdfPages(L, await fileBuf(U.tl.p))); step('tl', 'ok', U.tl.rel); } catch (e) { warn.push('TrussList: ' + e.message); step('tl', 'err', e.message); } } else step('tl', 'skip', 'nenájdený');
       } else { step('vv', 'skip', 'nenájdený'); step('tl', 'skip', 'nenájdený'); }
-      if (U.vk) { step('vk', 'run', U.vk.rel); try { vk = parseVk(await pdfPages(await pdfLib(), await fileBuf(U.vk.p))); if (vk) vk.kind = U.vk.kind; step('vk', 'ok', U.vk.rel + (vk ? ' · ' + vk.labels.length + ' popisov' : '')); } catch (e) { warn.push('výkres krovu: ' + e.message); step('vk', 'err', e.message); } } else step('vk', 'skip', 'nenájdený');
+      if (U.vk) { step('vk', 'run', U.vk.rel); try { vk = parseVk(await vkPages(await pdfLib(), await fileBuf(U.vk.p))); if (vk) vk.kind = U.vk.kind; step('vk', 'ok', U.vk.rel + (vk ? ' · ' + vk.labels.length + ' popisov' : '')); } catch (e) { warn.push('výkres krovu: ' + e.message); step('vk', 'err', e.message); } } else step('vk', 'skip', 'nenájdený');
       if (U.mat) { step('mat', 'run', U.mat.rel); try { mat = await parseMat(await fileBuf(U.mat.p)); step('mat', 'ok', U.mat.rel + ' · ' + mat.trusses.length + ' väzníkov'); } catch (e) { warn.push('výkaz materiálu: ' + e.message); step('mat', 'err', e.message); } } else step('mat', 'skip', 'nenájdený');
     }
     if (U.pmrDraft) warn.unshift('Projekt Pamiru (.pmr) nie je v 05_Statika – použil som ' + U.pmr.rel + ' z ' + U.pmrDraft + '. Strecha sa môže líšiť od výroby. Ulož výrobný .pmr do 05_Statika/01_Pamir.');

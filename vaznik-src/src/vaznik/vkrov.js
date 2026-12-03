@@ -3,11 +3,31 @@
 //  · popisy kusov v pôdoryse (V1.1, N3, PN2…) s polohou a natočením = smer kusu → počty, polohy, varianty .1/.2
 //  · sklony rovín (25°), mierka (1:75), poznámky: prierez pomúrnice a krokiev, zoznam stĺpov / trámov (G1 1 ks 140x140 C24 5640 mm), stuženie, plocha strechy
 // Zarovnanie na model (alignVk): otočenie / zrkadlenie + posun, ktorý najviac popisov položí na os kusu rovnakého označenia.
-import {pageLines, baseMk} from './vyroba.js';
+import {pageLines, baseMk, wordsOf} from './vyroba.js';
 
 const num = s => +String(s).replace(/\s/g, '').replace(',', '.');
 const MK = /^(\d+x)?([A-Z]{1,3}\d+(?:\.\d+)?[a-z]?)$/;
 const ITEM = /^([A-Z]{1,3}\d+[a-z]?)\s+(\d+)\s*ks\s+(\d+)\s*[x×]\s*(\d+)\s*(?:([A-Z]\d+[A-Z]?)\s+)?(\d+)\s*mm/;
+
+// strana výkresu: slová + prečiarknuté obdĺžniky (rez prvku v reze A-A …) a sivé pomúrnice v reze – z čiar PDF (pdf.js getOperatorList)
+export async function vkPages(lib, buf) {
+  const doc = await lib.getDocument({data: new Uint8Array(buf), verbosity: 0, isEvalSupported: false}).promise, p = await doc.getPage(1), vp = p.getViewport({scale: 1});
+  const tc = await p.getTextContent(), ol = await p.getOperatorList(), O = lib.OPS, R = [], D = [];
+  let ctm = [1, 0, 0, 1, 0, 0], col = null; const st = [];
+  const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+  const ap = (x, y) => [ctm[0] * x + ctm[2] * y + ctm[4], ctm[1] * x + ctm[3] * y + ctm[5]];
+  for (let i = 0; i < ol.fnArray.length; i++) { const f = ol.fnArray[i], a = ol.argsArray[i];
+    if (f === O.save) st.push([ctm, col]); else if (f === O.restore) [ctm, col] = st.pop() || [ctm, col]; else if (f === O.transform) ctm = mul(ctm, a);
+    else if (f === O.setStrokeRGBColor) col = Array.isArray(a) ? a.join(',') : String(a);
+    else if (f === O.constructPath) { const [ops, cs] = a; let k = 0, cur = []; const polys = [];
+      for (const op of ops) { if (op === O.moveTo) { if (cur.length > 1) polys.push(cur); cur = [ap(cs[k], cs[k + 1])]; k += 2; } else if (op === O.lineTo) { cur.push(ap(cs[k], cs[k + 1])); k += 2; } else if (op === O.curveTo) { cur.push(ap(cs[k + 4], cs[k + 5])); k += 6; } else if (op === O.curveTo2 || op === O.curveTo3) { cur.push(ap(cs[k + 2], cs[k + 3])); k += 4; } else if (op === O.closePath) { if (cur.length) cur.push(cur[0]); } else if (op === O.rectangle) { const [x, y, w, h] = cs.slice(k, k + 4); k += 4; if (cur.length > 1) polys.push(cur); cur = [ap(x, y), ap(x + w, y), ap(x + w, y + h), ap(x, y + h), ap(x, y)]; } }
+      if (cur.length > 1) polys.push(cur);
+      polys.forEach(P => { if (P.length === 2) D.push(P); else if (P.length === 5 && P.slice(0, 4).every((q, j) => Math.abs(q[0] - P[j + 1][0]) < 0.05 || Math.abs(q[1] - P[j + 1][1]) < 0.05)) { const xs = P.map(q => q[0]), ys = P.map(q => q[1]); R.push({x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), col}); } }); } }
+  const cr = r => D.some(([a, b]) => Math.abs(Math.min(a[0], b[0]) - r.x0) < 0.1 && Math.abs(Math.max(a[0], b[0]) - r.x1) < 0.1 && Math.abs(Math.min(a[1], b[1]) - r.y0) < 0.1 && Math.abs(Math.max(a[1], b[1]) - r.y1) < 0.1 && Math.abs(a[0] - b[0]) > 0.3 && Math.abs(a[1] - b[1]) > 0.3);
+  const seen = new Set(), boxes = R.filter(r => r.x1 - r.x0 > 0.8 && r.y1 - r.y0 > 0.8 && r.x1 - r.x0 < 40 && r.y1 - r.y0 < 40 && cr(r)).filter(r => { const k = [r.x0, r.y0, r.x1, r.y1].map(v => v.toFixed(1)).join(); if (seen.has(k)) return false; seen.add(k); return true; }).map(r => ({...r, grey: r.col === '211,211,211'}));
+  try { await doc.destroy(); } catch (e) { /* nič */ }
+  return [{w: vp.width, h: vp.height, words: wordsOf(tc.items), boxes}];
+}
 
 export function parseVk(pages) {
   const P = pages && pages[0]; if (!P) return null;
@@ -38,7 +58,13 @@ export function parseVk(pages) {
     const r = (w.a || 0) * Math.PI / 180, cx = w.x + Math.cos(r) * w.w / 2 - Math.sin(r) * w.h / 3, cy = w.y + Math.sin(r) * w.w / 2 + Math.cos(r) * w.h / 3;
     return {mk: m[2], base: baseMk(m[2]), ply: m[1] ? parseInt(m[1]) : 1, x: cx * k, y: cy * k, a}; });
   const pitches = W.map(w => /^(\d+(?:[.,]\d+)?)°$/.exec(w.s)).filter(Boolean).map(m => num(m[1]));
-  return {scale, labels, pitches: [...new Set(pitches)], notes, text: all.length};
+  // rezy: prečiarknutý obdĺžnik = prierez prvku; výška voči vrchu najbližšej pomúrnice v tom istom reze (sivý obdĺžnik … ×45) = výška voči uloženiu väzníkov (z = 0 modelu)
+  const B = P.boxes || [], plates = B.filter(b => b.grey && Math.abs((b.y1 - b.y0) * k - 45) < 4), lab0 = W.filter(w => !w.a && MK.test(w.s));
+  const sec = B.filter(b => !b.grey).map(b => { const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+    const pl = plates.filter(q => b.y0 - q.y1 > -70 && b.y0 - q.y1 < 300).sort((u, v) => Math.hypot((u.x0 + u.x1) / 2 - cx, (u.y1 - b.y0) * 0.3) - Math.hypot((v.x0 + v.x1) / 2 - cx, (v.y1 - b.y0) * 0.3))[0];
+    const near = lab0.map(w => ({mk: MK.exec(w.s)[2], d: Math.hypot(w.x + w.w / 2 - cx, w.y + w.h / 3 - cy)})).filter(o => o.d < 20).sort((u, v) => u.d - v.d);
+    return {w: Math.round((b.x1 - b.x0) * k), h: Math.round((b.y1 - b.y0) * k), zb: pl ? Math.round((b.y0 - pl.y1) * k) : null, zt: pl ? Math.round((b.y1 - pl.y1) * k) : null, near: near.slice(0, 3).map(o => o.mk)}; });
+  return {scale, labels, pitches: [...new Set(pitches)], notes, sec, text: all.length};
 }
 
 // pdf.js delí popis na kúsky („V1“ + „1“ = V11, „N1“ + „.2“): spoj slová v rovnakom smere, ktoré na seba nadväzujú

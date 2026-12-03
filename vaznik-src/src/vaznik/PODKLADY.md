@@ -1,0 +1,28 @@
+# Podklady zákazky – čo z ktorého zistíme a ako ich porovnať
+
+Strecha sa skladá ako lego zo všetkých podkladov. Každý podklad sa porovná s každým (`zdroje.js`) a výsledok je v Kontrole v časti „Podklady navzájom“.
+
+## Podklady a čo dávajú
+| Podklad | Kde | Čo z neho | Kód |
+|---|---|---|---|
+| Projekt Pamiru `.pmr` | 05_Statika/01_Pamir | tvar a rozmiestnenie väzníkov, steny, pomúrnice, stuženie | pamir.js |
+| MXF | 06_Výroba | presné tvary vyrobených väzníkov a ich osadenie | mxf.js, mxsol.js |
+| Výrobný výkres | 06_Výroba | pořezové schéma (dĺžky, uhly, prierezy), počty, dosky | vyroba.js |
+| TrussList | 06_Výroba | počty, rozpätie, výška, sklon | vyroba.js |
+| **Výkres krovu** | 06_Výroba („Výkres krovu“, HU „Tetőrajz“) → 05_Statika/10 („Návrh krovu … odsúhlasenie“, „Jóváhagyási terv“) → 02_CP („Návrh krovu k CP“, „Ajánlati terv“) | popis každého kusu s polohou a smerom, varianty .1/.2, sklony, poznámky (stĺpy a trámy: prierez, dĺžka, počet; prierez pomúrnice a krokiev; stuženie po kusoch; plocha), **rezy**: prečiarknutý obdĺžnik = prierez prvku vo svojej výške | vkrov.js |
+| **Výkaz materiálu** | 06_Výroba/MaterialVazniky*.xlsx | počty po variantoch (N1.1 ×3, N1.2 ×4), vrstvy, kubatúra, plocha strechy, rezivo podľa prierezov | matxl.js |
+| Laser DXF | 06_Výroba/laser | tvar vyrobeného väzníka (zatiaľ sa nečíta) | – |
+
+## PLATÍ
+- Výkres krovu je pevný zdroj. Rezivo (G, O, P…) sa stavia podľa jeho poznámky (prierez, 1 kus), nie podľa .pmr (25ZK048 G3).
+- Zarovnanie výkresu na model: popis leží na osi kusu rovnakého označenia a v jeho smere. Ležiaci W a rebrík GL majú popis v strede svojej plochy. Keď sú všetky väzníky rovnobežné, posun pozdĺž nich sa hľadá skenovaním.
+- pdf.js delí popis na kúsky („V1“ + „1“ = V11). Slová v rovnakom smere, ktoré na seba nadväzujú, sa spoja. Popis vo vete („…podopretie väzníka T3“) nie je kus. Riadok sa pri veľkej medzere delí na úseky.
+- **Výška v reze sa meria od vrchu pomúrnice** (sivý obdĺžnik …×45 v reze) = uloženie väzníkov = z 0 modelu. Kóty na výkrese bývajú od vrchu muriva (o 45 nižšie). 25ZK048 G3: kóta 387 od muriva = spodok −432 v modeli.
+- Trám pod krokvami pri stene leží celý pred lícom steny. Krokva naň dosadá v líci steny (vrch trámu = spodok krokvy v líci).
+- Stuženie na výkrese je po skladových dĺžkach: kus sa zaokrúhli nahor po 250 mm (2 001,99 → 2 250; 2 250,08 → 2 250). Dlhé kusy na mieru (19 940) sa porovnávajú presne (±100).
+- Počty: výroba (materiál, TrussList, výrobný výkres, MXF) robí len väzníky. Kus, ktorý vo výrobe vôbec nie je (krokva z reziva), sa s ňou neporovnáva.
+
+## Otvorené
+- 25ZK055: v 05_Statika nie je .pmr, návrh z 02_CP nesedí s výrobou (chýbajú N4, N5, NK1, O1, O2, PN2, V3, KV). Strechu treba poskladať podľa výkazu materiálu a výrobného výkresu.
+- Laser DXF: čítať tvar vyrobeného kusu, keď nie je MXF.
+- Rezy: väzníky (pásy v reze) zatiaľ nie, len rezivo s popisom pri priereze.
