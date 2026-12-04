@@ -630,13 +630,14 @@ async function vazRoute(req, env, url, u, body) {
   if (op === 'file') {
     const path = cleanPath(b.p); if (!VEXT.test(path)) fail(400, 'Nepodporovaný súbor');
     if (!wide) await fsAllowed(env, u, path, false);
-    const r = await graph(env, `${me}/root:/${full(path)}:/content`); if (!r.ok) fail(r.status === 404 ? 404 : 502, 'Súbor sa nepodarilo načítať');
+    const iid = String(b.id || '').replace(/[^0-9A-Za-z!_-]/g, '');      /* súbor podľa ID zo zoznamu „find“ (cesta ostáva na kontrolu oprávnenia) */
+    let r = iid ? await graph(env, `${me}/items/${iid}/content`) : null; if (!r || !r.ok) r = await graph(env, `${me}/root:/${full(path)}:/content`); if (!r.ok) fail(r.status === 404 ? 404 : 502, 'Súbor sa nepodarilo načítať');
     return new Response(r.body, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } });
   }
   if (op !== 'find') fail(400, 'neznáma požiadavka');
   const zk = String(b.zk || '').replace(/\s+/g, '').toUpperCase(); if (zk.length < 4) fail(400, 'zadaj zákazkové číslo (napr. 25ZK004)');
   // 1) zákazka v Tectume a jej priečinok
-  let dir = '';
+  let dir = '', dirId = '';      /* dirId: priečinok podľa ID (4. 12.: cesty s nezvyčajnými znakmi v mene – napr. z Macu – sa podľa cesty nenačítali) */
   const rs = (await env.DB.prepare("SELECT data FROM items WHERE kind='proj' AND deleted=0").all()).results;
   for (const r of rs) { const d = JSON.parse(r.data); if (String(d.no || '').toUpperCase() === zk && d.folder && visible(u, 'proj', d)) { dir = cleanPath(d.folder); break; } }
   // 2) inak hľadanie v OneDrive (aj archív starších zákaziek)
@@ -644,30 +645,30 @@ async function vazRoute(req, env, url, u, body) {
     if (!wide) return json({ ok: false, why: 'none', msg: 'Zákazka ' + zk + ' nemá v Tectume priradený priečinok.' });
     // 2a) priamo v priečinku zákaziek (4. 12.: vyhľadávanie OneDrive často nenašlo nové zákazky – index sa aktualizuje oneskorene)
     const rxz = new RegExp('^' + zk.replace(/[^0-9A-Z]/g, '') + '([^0-9]|$)', 'i');
-    for (const kd of ['1_Projekty/Zákazky']) { let next = `${me}/root:/${full(kd)}:/children?$select=name,folder&$top=999`;
+    for (const kd of ['1_Projekty/Zákazky']) { let next = `${me}/root:/${full(kd)}:/children?$select=id,name,folder&$top=999`;
       while (next && !dir) { const r = await graph(env, next.replace('https://graph.microsoft.com/v1.0', '')); if (!r.ok) break; const j = await r.json();
-        const hit = (j.value || []).find(x => x.folder && rxz.test(x.name)); if (hit) dir = kd + '/' + hit.name; next = j['@odata.nextLink'] || ''; }
+        const hit = (j.value || []).find(x => x.folder && rxz.test(x.name)); if (hit) { dir = kd + '/' + hit.name; dirId = hit.id; } next = j['@odata.nextLink'] || ''; }
       if (dir) break; }
   }
   // 2b) inak hľadanie v celom OneDrive (aj archív starších zákaziek)
   if (!dir) {
-    const sr = await graph(env, `${me}/root:/${full('')}:/search(q='${encodeURIComponent(zk)}')?$select=name,folder,parentReference&$top=200`);
+    const sr = await graph(env, `${me}/root:/${full('')}:/search(q='${encodeURIComponent(zk)}')?$select=id,name,folder,parentReference&$top=200`);
     if (sr.ok) { const j = await sr.json(); const rx = new RegExp('(^|[^0-9])' + zk.replace(/[^0-9A-Z]/g, '') + '([^0-9]|$)', 'i');
       const pre = '/drive/root:/' + ROOT + '/';
-      const C = (j.value || []).filter(x => x.folder && rx.test(x.name)).map(x => { let pp = decodeURIComponent(String((x.parentReference || {}).path || '')); const i = pp.indexOf(':/'); pp = i >= 0 ? pp.slice(i + 2) : pp; const rel = pp.startsWith(ROOT) ? pp.slice(ROOT.length).replace(/^\/+/, '') : null; return rel == null ? null : { path: (rel ? rel + '/' : '') + x.name, n: x.name }; }).filter(Boolean);
+      const C = (j.value || []).filter(x => x.folder && rx.test(x.name)).map(x => { let pp = decodeURIComponent(String((x.parentReference || {}).path || '')); const i = pp.indexOf(':/'); pp = i >= 0 ? pp.slice(i + 2) : pp; const rel = pp.startsWith(ROOT) ? pp.slice(ROOT.length).replace(/^\/+/, '') : null; return rel == null ? null : { path: (rel ? rel + '/' : '') + x.name, n: x.name, id: x.id }; }).filter(Boolean);
       C.sort((a, c) => (c.n.toUpperCase().startsWith(zk) - a.n.toUpperCase().startsWith(zk)) || a.path.length - c.path.length);
-      if (C.length) dir = C[0].path; void pre; }
+      if (C.length) { dir = C[0].path; dirId = C[0].id || ''; } void pre; }
   }
   if (!dir) return json({ ok: false, why: 'none', msg: 'Zákazka ' + zk + ' sa v OneDrive nenašla.' });
   // 3) súbory do hĺbky 4
-  const files = [], Q = [[dir, '', 0]]; let calls = 0;
+  const files = [], Q = [[dir, '', 0, dirId]]; let calls = 0;
   while (Q.length && calls < 80 && files.length < 600) {
-    const [path, rel, dep] = Q.shift(); calls++;
-    let next = `${me}/root:/${full(path)}:/children?$select=name,size,lastModifiedDateTime,folder,file&$top=999`;
+    const [path, rel, dep, qid] = Q.shift(); calls++;
+    let next = (qid ? `${me}/items/${qid}` : `${me}/root:/${full(path)}:`) + '/children?$select=id,name,size,lastModifiedDateTime,folder,file&$top=999';
     while (next) { const r = await graph(env, next.replace('https://graph.microsoft.com/v1.0', '')); if (!r.ok) break; const j = await r.json();
       for (const x of j.value || []) { if (x.name.startsWith('.') || x.name.startsWith('~')) continue; const xr = rel ? rel + '/' + x.name : x.name;
-        if (x.folder) { if (dep < 3) Q.push([path + '/' + x.name, xr, dep + 1]); }
-        else if (VEXT.test(x.name)) files.push({ p: path + '/' + x.name, rel: xr, s: x.size || 0, t: Math.floor(Date.parse(x.lastModifiedDateTime || 0) / 1000) }); }
+        if (x.folder) { if (dep < 3) Q.push([path + '/' + x.name, xr, dep + 1, x.id]); }
+        else if (VEXT.test(x.name)) files.push({ p: path + '/' + x.name, id: x.id, rel: xr, s: x.size || 0, t: Math.floor(Date.parse(x.lastModifiedDateTime || 0) / 1000) }); }
       next = j['@odata.nextLink'] || null; }
   }
   return json({ ok: true, zk, dir, name: dir.split('/').pop(), other: [], files });

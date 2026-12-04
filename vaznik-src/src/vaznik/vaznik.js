@@ -56,7 +56,7 @@ async function api(body, bin) {
   const d = await r.json().catch(() => ({error: 'neplatná odpoveď servera (' + r.status + ')'}));
   if (d.error) throw new Error(d.error); return d;
 }
-const fileBuf = p => p && typeof p === 'object' && p.getFile ? diskBuf(p) : api({op: 'file', p}, true);      /* p = handle súboru z vlastného priečinka projektov */
+const fileBuf = p => p && typeof p === 'object' && p.getFile ? diskBuf(p) : api({op: 'file', p, id: ((VZ.find && VZ.find.files || []).find(f => f.p === p) || {}).id}, true);      /* 4. 12.: aj podľa ID súboru v OneDrive */      /* p = handle súboru z vlastného priečinka projektov */
 spInit(b => api(b));
 
 // ------------------------------------------------------------------ výber súborov zákazky
