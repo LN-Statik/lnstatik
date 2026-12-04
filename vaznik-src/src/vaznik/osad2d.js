@@ -3,9 +3,10 @@
 // Výstup: [{n, x, y, r, m}] – n = blok (B01…), r = otočenie °, m = zrkadlo (mierka x = −1).
 const V = (x, y) => ({x, y}), sub = (a, b) => V(a.x - b.x, a.y - b.y), add = (a, b) => V(a.x + b.x, a.y + b.y), mul = (a, k) => V(a.x * k, a.y * k);
 const dot = (a, b) => a.x * b.x + a.y * b.y, len = a => Math.hypot(a.x, a.y), nrm = a => mul(a, 1 / (len(a) || 1)), crs = (a, b) => a.x * b.y - a.y * b.x;
+import {pfxOf} from './predpony.js';
 export const isTrussLayer = ly => /^v[äa]zn[íi]k/i.test(ly || '');
-const KINDS = ['PN', 'NK', 'N', 'K', 'V', 'W', 'G'];
-export const kindOf = mk => KINDS.find(k => (mk || '').startsWith(k)) || '?';
+// druh kusu = predpona z dohodnutej tabuľky (Nastavenia → Skratky), presná zhoda úvodných písmen (4. 12.)
+export const kindOf = mk => pfxOf(mk) || '?';
 
 // osi kusov s popisom (mk) a druhom (k)
 export function pieces(D) {

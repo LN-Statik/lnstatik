@@ -141,6 +141,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Vkladanie detailu (3. 12., „chytať hocijaké body je katastrofa“): detail sa prichytáva len na miesta, kam taký detail patrí (žlté bodky; z 2D pravidiel: uloženie, napájací na nárožnom, krokva × väzník…; inak stret osí), s otočením z pravidla; Ctrl + klik = na všetky také miesta, Alt = voľne. Kotvy z Pamiru (X) sa nekreslia. Popisy výkresu sa dajú potiahnuť.
 - Panel 2D: lišta (panel, späť, dopredu, symboly, A) je zvlášť nad panelom ako v 3D; karty a hľadanie ostávajú hore pri posúvaní. Materiál má malé obrázky prostriedkov. Vložené: klik = všetky daného detailu, Shift + klik = pridať. Report Spojovací: Sklad, Montáž (Sortiment zatiaľ skrytý).
 - Pravé tlačidlo: počas príkazu (pokladanie, čiara, kóta, meranie) = ukončiť; keď nič nebeží = zopakovať posledný príkaz.
+- (4. 12.) Názvy prvkov = dohodnutá tabuľka predpôn (Nastavenia ⚙ vedľa Podkladov, `predpony.js`): druh kusu = úvodné písmená označenia, presná zhoda („P“ ≠ PM, PN), veľké/malé sa nerozlišujú.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).

@@ -1225,3 +1225,23 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .p2-st .ms{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);border-left:1px solid rgba(255,255,255,.08);padding-left:10px}
 .vk-rz2 text{font-family:Arial,sans-serif;fill:#1F2328}.vk-rz2 .t{font-size:3.6px;font-weight:650}.vk-rz2 .s{font-size:2.1px;fill:#666}.vk-rz2 .p{font-size:2.1px}.vk-rz2 .n{font-size:4px;font-weight:700}.vk-rz2 .v{stroke:#1F2328;stroke-width:.8}
 .p2-st{left:50%!important;right:auto!important;transform:translateX(-50%)}
+/* Nastavenia – predpony prvkov (4. 12.) */
+.pf-ov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:48px 16px;overflow:auto;outline:none}
+.pf-box{background:var(--raise);color:var(--ink);border-radius:14px;box-shadow:var(--sh2);width:min(980px,100%);padding:18px 22px 22px;font-size:13px}
+.pf-hd{display:flex;align-items:center;justify-content:space-between}.pf-hd h2{margin:0;font-size:17px;font-weight:650}
+.pf-cl{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px}.pf-cl:hover{background:var(--hover);color:var(--ink)}
+.pf-box section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.pf-box h3{margin:0 0 4px;font-size:14px;font-weight:650}
+.pf-box p{margin:0 0 10px;color:var(--ink2);line-height:1.45;max-width:78ch}
+.pf-box button{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 12px;cursor:pointer}
+.pf-box button:hover:not(:disabled){background:var(--hover)}.pf-box button:disabled{opacity:.45;cursor:default}
+.pf-box button.pri{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.pf-box input,.pf-box select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 6px;width:100%;box-sizing:border-box}
+.pf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.pf-chips span{display:inline-flex;align-items:center;gap:4px;background:var(--seg);border-radius:14px;padding:3px 4px 3px 10px;font-weight:600}
+.pf-chips span button{border:0;background:none;padding:0 6px;color:var(--muted)}.pf-chips i{color:var(--muted)}
+.pf-add{display:flex;gap:6px;align-items:center;margin-top:8px}.pf-add select,.pf-add input{width:130px}
+.pf-tb{display:flex;gap:6px;margin-bottom:8px}
+.pf-tw{max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.pf-t{border-collapse:collapse;width:100%}.pf-t th{position:sticky;top:0;background:var(--seg);text-align:left;font-weight:600;padding:6px 8px;color:var(--ink2)}
+.pf-t td{border-top:1px solid var(--line2);padding:4px 8px}.pf-t .pf-p{width:70px}.pf-t td:nth-child(2),.pf-t td:nth-child(3){width:130px}.pf-t .pf-x{width:34px}
+.pf-t .pf-x button{border-radius:50%;width:24px;height:24px;padding:0;line-height:1}
+.pf-t tr.del td{text-decoration:line-through;color:var(--muted)}.pf-t tr.del input,.pf-t tr.del select{opacity:.5}
