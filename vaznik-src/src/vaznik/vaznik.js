@@ -76,7 +76,7 @@ function pickFiles(F, zk) {
   const pZ = pmr.filter(f => f.rel.split('/').pop().toUpperCase().replace(/\.PMR$/, '') === zk); const pmrF = pZ.length ? newest(pZ) : newest(pmr);
   const V = fs.filter(inVyr), pdf = V.filter(f => /\.pdf$/i.test(f.rel));
   const draft = pmrF && !inStat(pmrF) ? (/(^|\/)0?2[_ ]/.test(pmrF.rel) ? 'návrhu cenovej ponuky (02_CP)' : 'mimo 05_Statika') : '';      /* 25ZK055 (3. 12.): v 05_Statika nebol .pmr – vzal sa návrh z 02_CP a strecha nesedela s výrobou */
-  return {pmr: pmrF, pmrDraft: draft, pmrAll: pmr, mxf: newest(V.filter(f => /\.mxf$/i.test(f.rel))), vv: newest(pdf.filter(f => /vyrob|výrob/i.test(f.rel.split('/').pop()))),
+  return {pmr: pmrF, pmrDraft: draft, pmrAll: pmr, mxf: (() => { const M = V.filter(f => /\.mxf$/i.test(f.rel)), Z = M.filter(f => f.rel.split('/').pop().toUpperCase() === zk + '.MXF'); return newest(Z.length ? Z : M); })(),      /* 4. 12. (26ZK071): v Píla/ sú aj čiastkové 26ZK071_1/_2.mxf – celé MXF = presne <ZK>.mxf */ vv: newest(pdf.filter(f => /vyrob|výrob/i.test(f.rel.split('/').pop()))),
     tl: newest(pdf.filter(f => /trusslist/i.test(low(f)) && !/montaz/i.test(low(f)))), tlm: newest(pdf.filter(f => /trusslist.*montaz/i.test(low(f)))),
     vk: vkPick(fs, low, newest, inStat, inVyr), v3d: newest(pdf.filter(f => /3d v[ýy]kres/i.test(f.rel))), plr: newest(pdf.filter(f => /plr/i.test(f.rel.split('/').pop()))),
     mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f))), pd: pdPick(fs, zk, newest, inStat, inVyr),
