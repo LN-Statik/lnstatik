@@ -1246,12 +1246,12 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .pf-t .pf-x button{border-radius:50%;width:24px;height:24px;padding:0;line-height:1}
 .pf-t tr.del td{text-decoration:line-through;color:var(--muted)}.pf-t tr.del input,.pf-t tr.del select{opacity:.5}
 /* čistý pôdorys z Pamiru (4. 12.): strecha, podpora, pomúrnica, stena, prvok */
-.p2r-strecha{fill:#1D2228;stroke:#5B6673;stroke-width:1px}
+.p2r-strecha{fill:none;stroke:#5B6673;stroke-width:1px}
 .p2r-opora{fill:#7E848C;stroke:none}
 .p2r-pom{fill:#C9B48A;stroke:none}
 .p2r-stena{stroke:#9AA1A9;stroke-width:1px}
 .p2r-prvok{stroke-width:2.2px;stroke-linecap:round}
-.vk-sheet .p2-geo .p2r-strecha{fill:#F3F4F6;stroke:#9AA0A8}
+.vk-sheet .p2-geo .p2r-strecha{fill:none;stroke:#9AA0A8}
 .vk-sheet .p2-geo .p2r-opora{fill:#B9BEC4}
 .vk-sheet .p2-geo .p2r-pom{fill:#D9D1BF}
 .vk-sheet .p2-geo .p2r-prvok{stroke:#1F2328!important;stroke-width:1.2px}
