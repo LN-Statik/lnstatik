@@ -1246,12 +1246,17 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .pf-t .pf-x button{border-radius:50%;width:24px;height:24px;padding:0;line-height:1}
 .pf-t tr.del td{text-decoration:line-through;color:var(--muted)}.pf-t tr.del input,.pf-t tr.del select{opacity:.5}
 /* čistý pôdorys z Pamiru (4. 12.): ako SM.dwg používateľa – tlmené čiary (podklad ustúpi, spoje vyniknú) – tenké čiary bez výplní, osi prvkov bodkočiarkou, farebné sú len bloky spojov */
-.p2r-strecha{fill:none;stroke:#5A6068;stroke-width:1px}
-.p2r-opora,.p2r-pom{fill:none;stroke:#5A6068;stroke-width:1px}
+.p2r-strecha{fill:none;stroke:#7A8088;stroke-width:1.6px;stroke-dasharray:16 3 1.5 3 1.5 3}
+.p2r-opora{fill:none;stroke:#5A6068;stroke-width:1px}.p2r-hreben{stroke:#6A7078;stroke-width:1px}.p2r-pom{fill:#101113;stroke:#5A6068;stroke-width:1px}
 .p2r-stena{stroke:#5A6068;stroke-width:1px}
-.p2r-prvok{stroke:#735E61;stroke-width:1px;stroke-dasharray:12 3 2 3}
-.p2r-pas{fill:none;stroke:#735E61;stroke-width:1px}
-.vk-sheet .p2-geo .p2r-strecha,.vk-sheet .p2-geo .p2r-opora,.vk-sheet .p2-geo .p2r-pom,.vk-sheet .p2-geo .p2r-stena{fill:none;stroke:#4A4F56!important;stroke-width:.8px}
-.vk-sheet .p2-geo .p2r-prvok{stroke:#7A2E2E!important;stroke-width:.8px;stroke-dasharray:10 3 2 3}
-.vk-sheet .p2-geo .p2r-pas{fill:none;stroke:#7A2E2E!important;stroke-width:.8px}
+.p2r-prvok{stroke:#6A7078;stroke-width:1px;stroke-dasharray:14 3 2 3}
+.p2r-pas{fill:none;stroke:#6A7078;stroke-width:1px}
+/* Výkres A3 (4. 12. používateľ): čiary čierne/sivé – farebné sú len symboly; hrúbky v mm na papieri (--mm = 1 mm v jednotkách výkresu) */
+.vk-sheet .vk-dw .p2-geo [class^=p2r]{vector-effect:none}
+.vk-sheet .p2-geo .p2r-stena,.vk-sheet .p2-geo .p2r-opora{fill:none;stroke:#3A3D42!important;stroke-width:calc(var(--mm) * .18)}
+.vk-sheet .p2-geo .p2r-pom{fill:#F3F3F3;stroke:#3A3D42!important;stroke-width:calc(var(--mm) * .18)}
+.vk-sheet .p2-geo .p2r-strecha{fill:none;stroke:#1F2328!important;stroke-width:calc(var(--mm) * .4);stroke-dasharray:calc(var(--mm) * 8) calc(var(--mm) * 1.2) calc(var(--mm) * .4) calc(var(--mm) * 1.2) calc(var(--mm) * .4) calc(var(--mm) * 1.2)}
+.vk-sheet .p2-geo .p2r-prvok{stroke:#1F2328!important;stroke-width:calc(var(--mm) * .25);stroke-dasharray:calc(var(--mm) * 6) calc(var(--mm) * 1.2) calc(var(--mm) * .4) calc(var(--mm) * 1.2)}
+.vk-sheet .p2-geo .p2r-hreben{stroke:#1F2328!important;stroke-width:calc(var(--mm) * .25)}
+.vk-sheet .p2-geo .p2r-pas{fill:none;stroke:#1F2328!important;stroke-width:calc(var(--mm) * .25)}
 .p2-svg .p2-sy{filter:brightness(1.55) saturate(1.2)}      /* 4. 12.: na čiernom pozadí výraznejšie bloky (len obrazovka, Výkres A3 bez zmeny) */

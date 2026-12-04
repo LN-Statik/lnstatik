@@ -99,6 +99,10 @@ function roles(D, name) {
         e.role = h && h.c === 24 ? null : h && h.c === 151 ? 'strecha' : h && h.c === 9 ? 'pom' : h && h.c === 254 ? 'opora' : w >= 1000 ? 'strecha' : w >= 400 ? null : w >= 120 && w <= 170 ? 'pom' : 'opora'; } }      /* 24 = malá značka Pamiru (štvorček) – ignorovať */
     else e.role = null;
     if (!e.role) e.skip = 1; });
+  /* strecha: okraj (hrana len jednej roviny) vs. nárožie/hrebeň/úžľabie (hrana dvoch rovín) – 4. 12.: okraj 0,40 dvojbodkočiarkou */
+  { const R = D.ents.filter(e => e.role === 'strecha'), E = []; R.forEach(e => { const n = e.p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; E.push([e, i, e.p[2 * i], e.p[2 * i + 1], e.p[2 * j], e.p[2 * j + 1]]); } });
+    const same = (a, b) => (Math.hypot(a[2] - b[4], a[3] - b[5]) < 5 && Math.hypot(a[4] - b[2], a[5] - b[3]) < 5) || (Math.hypot(a[2] - b[2], a[3] - b[3]) < 5 && Math.hypot(a[4] - b[4], a[5] - b[5]) < 5);
+    R.forEach(e => { e.ein = []; }); E.forEach(a => { a[0].ein[a[1]] = E.some(b => b !== a && b[0] !== a[0] && same(a, b)); }); }
   /* hrany stenových prvkov (stĺp, kus steny), ktoré Pamir dá len ako výplň bez obrysu (4. 12. používateľ: „hrany stĺpa chýbali“) – obrys z hranice výplne */
   const has = new Set(); D.ents.forEach(e => { if ((e.role === 'pom' || e.role === 'opora') && e.hb) has.add(e.hb); });
   (D.hatch || []).forEach(h => { if ((h.c === 9 || h.c === 254) && h.pts && h.pts.length >= 6 && !has.has(h)) D.ents.push({t: 'LWPOLYLINE', ly: 'Standard', c: 7, cl: true, p: h.pts.slice(), role: h.c === 9 ? 'pom' : 'opora'}); });
@@ -115,6 +119,7 @@ function geomSvg(D, hide) {
       const bw = e.role === 'prvok' ? bandW(e) : 0;
       R.push([ROLE_ORD[e.role], bw ? `<polygon class="p2r-pas" points="${bandPts(e, bw)}"${de} ${NS}/>` : e.role === 'prvok' ? `<line class="p2r-prvok" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>`
         : e.role === 'stena' ? (e.t === 'LINE' ? `<line class="p2r-stena" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>` : `<polyline class="p2r-stena" points="${pts}" fill="none"${de} ${NS}/>`)
+        : e.role === 'strecha' && e.ein ? (() => { const n = e.p.length / 2, o2 = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n; o2.push(`<line class="${e.ein[i] ? 'p2r-hreben' : 'p2r-strecha'}" x1="${e.p[2 * i].toFixed(1)}" y1="${e.p[2 * i + 1].toFixed(1)}" x2="${e.p[2 * j].toFixed(1)}" y2="${e.p[2 * j + 1].toFixed(1)}"${de} ${NS}/>`); } return o2.join(''); })()
         : `<polygon class="p2r-${e.role}" points="${pts}"${de} ${NS}/>`]); return; }
     const c = LCOL(e.ly), da = (isTrussLayer(e.ly) ? ' stroke-dasharray="6 3 1.5 3"' : '') + de;
     if (e.t === 'LINE') o.push(`<line x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}" stroke="${c}"${da} ${NS}/>`);
@@ -126,7 +131,7 @@ function geomSvg(D, hide) {
 }
 // texty mimo prevrátenej skupiny (aby neboli zrkadlovo)
 const textSvg = D => D.ents.map((e, ei) => [e, ei]).filter(([e, ei]) => (e.t === 'TEXT' || e.t === 'MTEXT') && e.s && !e.skip && !(P.lhide && P.lhide.has(e.ly)) && !(P.hide && P.hide.has(ei))).map(([e, ei]) => { const an = e.ha === 1 || e.ha === 4 ? 'middle' : e.ha === 2 ? 'end' : 'start', bl = e.va === 2 ? 'central' : e.va === 3 ? 'hanging' : 'auto';
-  return `<text transform="translate(${e.x.toFixed(1)} ${(-e.y).toFixed(1)}) rotate(${(-(e.r || 0)).toFixed(1)})" font-size="${e.h.toFixed(0)}" fill="${e.role === 'popis' ? '#8C7B7E' : LCOL(e.ly)}" text-anchor="${an}" dominant-baseline="${bl}" data-e="${ei}">${esc(e.s)}</text>`; }).join('');
+  return `<text transform="translate(${e.x.toFixed(1)} ${(-e.y).toFixed(1)}) rotate(${(-(e.r || 0)).toFixed(1)})" font-size="${e.h.toFixed(0)}" fill="${e.role === 'popis' ? '#7E848C' : LCOL(e.ly)}" text-anchor="${an}" dominant-baseline="${bl}" data-e="${ei}">${esc(e.s)}</text>`; }).join('');
 // obdĺžnik textu vo výkrese (na výber): šírka ≈ 0,6 × výška × znaky
 function textRect(e) { const w = 0.6 * e.h * e.s.length, h = e.h, x0 = e.ha === 1 || e.ha === 4 ? -w / 2 : e.ha === 2 ? -w : 0, y0 = e.va === 2 ? -h / 2 : e.va === 3 ? -h : 0, r = (e.r || 0) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
   return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]].map(([u, v]) => ({x: e.x + u * c - v * sn, y: e.y + u * sn + v * c})); }
@@ -333,7 +338,7 @@ export async function plan2dSheet(box, {zk, dxf, meta = {}}) { await ensure(zk, 
   const ox = M + 4 + (aw - (x1 - x0) / sc) / 2, oy = M + 4 + (ah - (y1 - y0) / sc) / 2, k = 1 / sc;
   const C = counts(), K = Object.keys(C).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));
   const dimsH = (() => { const T = P.D.ents.filter(e => e.t === 'TEXT' && e.h > 0).map(e => e.h).sort((a, b) => a - b); return T.length ? T[Math.floor(T.length / 2)] : 120; })();
-  const draw = `<g transform="translate(${ox.toFixed(2)} ${(oy + (y1 - y0) / sc).toFixed(2)}) scale(${k} ${-k}) translate(${-x0} ${-y0})" class="vk-dw"><g class="p2-geo">${geomSvg(P.D, P.hide)}</g>${P.lhide.has('Moje čiary') ? '' : (P.lines || []).map(l => `<line class="p2-ln" x1="${l.a.x}" y1="${l.a.y}" x2="${l.b.x}" y2="${l.b.y}" ${NS}/>`).join('')}${P.lhide.has('Kóty') ? '' : (P.dims || []).map(d => dimSvg(d, dimsH)).join('')}${P.lhide.has('Symboly spojov') ? '' : P.syms.map(q => `<g transform="${symT(q)}">${symDraw(q.n)}</g>`).join('')}</g>`;
+  const draw = `<g transform="translate(${ox.toFixed(2)} ${(oy + (y1 - y0) / sc).toFixed(2)}) scale(${k} ${-k}) translate(${-x0} ${-y0})" class="vk-dw" style="--mm:${(1 / k).toFixed(3)}"><g class="p2-geo">${geomSvg(P.D, P.hide)}</g>${P.lhide.has('Moje čiary') ? '' : (P.lines || []).map(l => `<line class="p2-ln" x1="${l.a.x}" y1="${l.a.y}" x2="${l.b.x}" y2="${l.b.y}" ${NS}/>`).join('')}${P.lhide.has('Kóty') ? '' : (P.dims || []).map(d => dimSvg(d, dimsH)).join('')}${P.lhide.has('Symboly spojov') ? '' : P.syms.map(q => `<g transform="${symT(q)}">${symDraw(q.n)}</g>`).join('')}</g>`;
   const texts = `<g transform="translate(${ox.toFixed(2)} ${(oy + (y1 - y0) / sc).toFixed(2)}) scale(${k}) translate(${-x0} ${y0})">${textSvg(P.D)}</g>`;
   const lx = W - M - LEG, legend = `<g class="vk-leg"><text x="${lx + 3}" y="${M + 8}" class="h">Legenda detailov</text>${K.map((n, i) => { const y = M + 16 + i * 13; return `<g transform="translate(${lx + 8} ${y + 2}) scale(${0.045} ${-0.045})">${symDraw(n)}</g><text x="${lx + 16}" y="${y}" class="c">${esc(n)}</text><text x="${lx + 30}" y="${y}" class="n">${C[n]}×</text><text x="${lx + 16}" y="${y + 4.2}" class="d">${esc((tyName(n) || '').slice(0, 44))}</text>`; }).join('')}</g>`;
   /* rohová rozpiska – dohodnutý vzor 33 (30. 11., ako vo Výstupoch): bez rámu, text zarovnaný vpravo, hrubá zvislá čiara, logo a číslo výkresu */
