@@ -120,12 +120,13 @@ export async function vzkLoad(zk, force) {
     step('find', 'run', VZ.dk && VZ.dk.src ? 'môj priečinok projektov' : ''); const F = VZ.dk && VZ.dk.src ? await diskFind(zk) : await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
     const U = pickFiles(F, zk); VZ.find = F; VZ.used = U; if (!U.pmr && !DXF_ONLY) throw new Error('V priečinku ' + F.name + ' sa nenašiel projekt Pamiru (.pmr v 05_Statika).');
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
+    VZ.pjson = null; if (U.pj) { try { VZ.pjson = JSON.parse(new TextDecoder().decode(await fileBuf(U.pj.p))); } catch (e) { console.warn('JSON Pamiru', e); } }      /* export Pamiru (1_Projekty/JSON): prierezy prvkov, strešné roviny */
     if (DXF_ONLY) {      /* len pôdorys DXF: rýchle načítanie, model sa nestavia */
       ['copy', 'pmr', 'mxf', 'vv', 'tl', 'vk', 'plr', 'mat', 'build', 'save'].forEach(k => step(k, 'skip', 'vypnuté – načítava sa len DXF'));
       if (!U.pd) { const fs = F.files || [], vyr = fs.filter(f => /(^|\/)0?6[_ ]/.test(f.rel)).length, pmr = fs.some(f => /(^|\/)0?5[_ ]/.test(f.rel) && /\.pmr$/i.test(f.rel));      /* 4. 12.: zrozumiteľná príčina */
         throw new Error(!vyr ? 'Zákazka ' + zk + ' ešte nie je vo výrobe – priečinok 06_Výroba je prázdny' + (pmr ? ' (Pamir v 05_Statika už je, chýba export Podlaží 1.dxf).' : ' a v 05_Statika nie je ani projekt Pamiru.') : 'V 06_Výroba zákazky ' + zk + ' chýba pôdorys z Pamiru – ulož ho ako Podlaží 1.dxf.'); }
       step('pd', 'run', U.pd.rel); VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel);
-      if (U.pj) { try { VZ.pd.wid = pamirWidths(JSON.parse(new TextDecoder().decode(await fileBuf(U.pj.p)))); } catch (e) { console.warn('JSON Pamiru', e); } }
+      if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson);
       VZ.R = stubRoof(F, zk, VZ.pd); VZ.warn = [];
       step('sp', 'run'); try { await spLoad(zk); step('sp', 'ok'); } catch (e) { step('sp', 'skip', e.message); }
       VZ.sel = null; VZ.view = 'plan'; VZ.planK = '2d'; VZ.busy = false; clearTimeout(VZ._kt); await P2D; draw(); return; }
@@ -148,7 +149,7 @@ export async function vzkLoad(zk, force) {
       if (U.mat) { step('mat', 'run', U.mat.rel); try { mat = await parseMat(await fileBuf(U.mat.p)); step('mat', 'ok', U.mat.rel + ' · ' + mat.trusses.length + ' väzníkov'); } catch (e) { warn.push('výkaz materiálu: ' + e.message); step('mat', 'err', e.message); } } else step('mat', 'skip', 'nenájdený');
     }
     if (U.pmrDraft) warn.unshift('Projekt Pamiru (.pmr) nie je v 05_Statika – použil som ' + U.pmr.rel + ' z ' + U.pmrDraft + '. Strecha sa môže líšiť od výroby. Ulož výrobný .pmr do 05_Statika/01_Pamir.');
-    VZ.pd = null; if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel); } catch (e) { warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož pôdorys z Pamiru ako ' + zk + '.dxf do 06_Výroba');
+    VZ.pd = null; if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel); if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); } catch (e) { warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož pôdorys z Pamiru (Podlaží 1.dxf) do 06_Výroba');
     step('build', 'run'); const keep = VZ.fromCopy ? null : JSON.stringify({pmr, mxf, vyr, tl, vk, mat, plr});
     VZ.R = buildRoof({pmr, mxf, vyr, tl, vk, mat, plr}); VZ.warn = warn; const sum = summary(VZ.R);
     const nOk = VZ.R.types.filter(t => VZ.R.chk[t.mark].ok).length; step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.types.reduce((a, t) => a + t.count, 0) + ' ks · kontrola ' + nOk + '/' + VZ.R.types.length);
@@ -173,7 +174,7 @@ function chips() {
 // pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
 const MODES = [['spoje', '3D', 'model a spoje v 3D (pomôcka)'], ['plan', '2D', 'pôdorys so symbolmi spojov (z DXF)'], ['vyk', 'Výkres', 'výkres spojov na A3 – tlač / PDF'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi'], ['stat', 'Statika', 'predbežné overenie: vlastná tiaž, sneh, vietor, kombinácie, reakcie a zdvih na podperách']];
 /* 3. 12. používateľ: „Väzník, Výpis, Výstupy, Kontrola aj 3D zatiaľ kompletne preč – ale tak, aby sa to dalo vrátiť“: kód ostáva, len sa neponúka (true = vrátiť) */
-const V3D_ON = false, REP_ON = false, DXF_ONLY = true;      /* DXF_ONLY (3. 12.): z podkladov sa načíta len pôdorys .dxf – Pamir, MXF, výrobné PDF… sú teraz zbytočné */
+const V3D_ON = true, REP_ON = false, DXF_ONLY = false;      /* 4. 12. používateľ: „vráť mi sem časť 3D“ – plné načítanie (Pamir, MXF, PDF) + pôdorys DXF */      /* DXF_ONLY (3. 12.): z podkladov sa načíta len pôdorys .dxf – Pamir, MXF, výrobné PDF… sú teraz zbytočné */
 const STAT_ON = false;
 const P2D = import('./plan2d.js');      /* 2D sa načíta hneď pri štarte – prepnutie bez čakania */      /* 3. 12. používateľ: „tú statiku zatiaľ vypni“ – kód ostáva, len sa neponúka */
 const MAIN = ['spoje', 'plan', 'stat', 'vyk'], REP = [['spoj', 'Spojovací'], ['truss', 'Väzník'], ['sp', 'Výpis'], ['out', 'Výstupy'], ['chk', 'Kontrola']];      /* report (používateľ 30. 11.): Väzník, Výpis, Výstupy, Kontrola nie sú v hlavnej lište, ale v reporte vpravo hore */
@@ -202,7 +203,14 @@ function setMode(m) {
 }
 // plocha strechy: roviny z Pamiru (pôdorys) a sklon každej roviny z horných pásov väzníkov, ktoré v nej ležia (medián) → m² v sklone = pôdorys / cos(sklon)
 function roofArea(R) {
-  if (R._ar !== undefined) return R._ar; if (R.stub) return (R._ar = R.area2d ? {plan: R.area2d, slope: R.area2d, faces: [], deg: 0} : null);      /* DXF_ONLY: plocha z obrysu v DXF */ const F = (R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || []; if (!F.length) return (R._ar = null);
+  if (R._ar !== undefined) return R._ar;
+  { const S = []; try { (VZ.pjson && VZ.pjson.ProjectData || []).forEach(t => (t.SURFACES_TABLE || []).forEach(r => { if (+r.AREA > 0 && r.PITCH != null) S.push(r); })); } catch (e) { /* nič */ }      /* 4. 12.: plochy rovín z exportu Pamiru (JSON) – presnejšie ako obrysy v .pmr (tie bývajú zdvojené / prekryté) */
+    if (S.length) { const faces = S.map(r => { const d = +r.PITCH || 0; return {a: r.AREA * Math.cos(d * Math.PI / 180), deg: d, s: +r.AREA}; }), D = [...new Set(faces.map(f => Math.round(f.deg * 2) / 2))];
+      return (R._ar = {plan: faces.reduce((s, f) => s + f.a, 0), slope: faces.reduce((s, f) => s + f.s, 0), faces, deg: D.length === 1 ? String(D[0]).replace('.', ',') : ''}); } }
+  if (R.stub) return (R._ar = R.area2d ? {plan: R.area2d, slope: R.area2d, faces: [], deg: 0} : null);      /* DXF_ONLY: plocha z obrysu v DXF */ const F0 = (R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || [], F = []; if (!F0.length) return (R._ar = null);
+  /* 4. 12. (26ZK171: 478 m² namiesto ~214, 26ZK054: 167 namiesto 146): .pmr má niektoré strešné roviny dvakrát – rovnaký ťažisko a plocha = tá istá rovina */
+  F0.forEach(P => { const A = Math.abs(P.reduce((s, p, k) => { const q = P[(k + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2, cx = P.reduce((s, p) => s + p[0], 0) / P.length, cy = P.reduce((s, p) => s + p[1], 0) / P.length;
+    if (!F.some(Q => Math.abs(Q._a - A) <= Math.max(A, Q._a) * 0.01 && Math.hypot(Q._cx - cx, Q._cy - cy) < 50)) F.push(Object.assign(P.slice(), {_a: A, _cx: cx, _cy: cy})); });
   const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   const seg = []; (R.sol || []).forEach(t => { const M = t.mx; if (!M) return; (t.members || []).forEach(m => { if (!/Horný/.test(m.kind) || !m.axis) return; const W = (x, y) => [M.o[0] + M.ex[0] * x + M.ey[0] * y, M.o[1] + M.ex[1] * x + M.ey[1] * y, M.o[2] + M.ex[2] * x + M.ey[2] * y];
     const a = W(m.axis[0], m.axis[1]), b = W(m.axis[2], m.axis[3]), run = Math.hypot(b[0] - a[0], b[1] - a[1]); if (run < 300) return; seg.push({x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, t: Math.abs(b[2] - a[2]) / run, w: run}); }); });
@@ -248,7 +256,7 @@ function draw() {
   const wk = '';      /* prepínač Prehliadač / Pracovný zrušený (3. 12.) – projektant je vždy v pracovnom režime */
   const modes = !R || !VZ.work ? `<span class="ws-fill"></span>${wk}` : isRep
     ? `<nav class="ws-modes ws-rep">${REP.map(([k, n]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${n}${k === 'chk' && chkBad ? '<i class="dot bad"></i>' : ''}</button>`).join('')}<button data-m="${VZ.lastMain || 'spoje'}" class="rpx" title="zavrieť report – späť do modelu">✕</button></nav>`
-    : `<div class="ws-wk ws-vw" title="Tab = prepnúť 2D / Výkres">${[['plan', '2D'], ['vyk', 'Výkres'], ...(V3D_ON ? [['spoje', '3D']] : []), ...(STAT_ON ? [['stat', 'Statika']] : [])].map(([k, n]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;      /* 3. 12. používateľ: 3D a Pôdorys v tvare ako Prehliadač / Pracovný, Tab = prepnúť */
+    : `<div class="ws-wk ws-vw" title="Tab = prepnúť 2D / Výkres / 3D">${[['plan', '2D'], ['vyk', 'Výkres'], ...(V3D_ON ? [['spoje', '3D']] : []), ...(STAT_ON ? [['stat', 'Statika']] : [])].map(([k, n]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;      /* 3. 12. používateľ: 3D a Pôdorys v tvare ako Prehliadač / Pracovný, Tab = prepnúť */
   const repB = R ? `<button class="ws-repf${isRep ? ' on' : ''}" id="ws-rep" title="report – väzník, výpis, výstupy, kontrola${m === 'stat' ? ', podklady statiky' : ''}"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>${chkBad ? '<i class="dot bad"></i>' : ''}</button>` : '';
   const solo = (() => { try { return PAR && PAR.vazSolo ? PAR.vazSolo() : null; } catch (e) { return null; } })();
   const ico = d => `<svg viewBox="0 0 24 24" width="17" height="17"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -845,6 +853,7 @@ function plan2dOpen(box, seg) { const h = document.createElement('div'); h.class
 }
 function planView(box) {
   if (!V3D_ON) { plan2dOpen(box, false); return; }      /* len pôdorys z DXF */
+  if (VZ.pd) { plan2dOpen(box, false); return; }      /* 4. 12.: 2D je vždy pôdorys z DXF (staré pôdorysy z modelu – Detaily, Stuženie, Celý krov – skryté, kód ostáva) */
   if (planK() === '2d') { plan2dOpen(box, true); return; }
   const k = planK(), PB = planBuild(k === 'det' ? {nobr: true} : k === 'stuz' ? {nosp: true} : {}); if (!PB) { box.innerHTML = '<div class="vzk-empty">Pôdorys je prázdny.</div>'; return; } const vb = PB.vb;
   const Lb = spLib2(), U = PB.used || {}, K = Object.keys(U).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})), BK = Object.keys(PB.br || {});
@@ -932,7 +941,7 @@ function repOpen(k) { const R = VZ.R, main = HOST && HOST.querySelector('.ws-mai
   else if (k === 'out') vystupyView(box, {R, zk: VZ.zk, meta: R.meta, plan: planBuild, cut: () => bracePlan(R), rezImg, rezSvg, types: R.types}); else chkView(box); }
 window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && VZ.rep) { repClose(); } });
 window.addEventListener('keydown', ev => { if (ev.key !== 'Tab' || ev.ctrlKey || ev.altKey || ev.metaKey || !VZ.R || VZ.rep || SPS.mod) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;      /* Tab = 3D ⇄ Pôdorys */
-  ev.preventDefault(); setMode(modeOf() === 'plan' ? (V3D_ON ? 'spoje' : 'vyk') : 'plan'); }, true);
+  ev.preventDefault(); const mo = modeOf(); setMode(mo === 'plan' ? 'vyk' : mo === 'vyk' && V3D_ON ? 'spoje' : 'plan'); }, true);      /* Tab: 2D → Výkres → 3D → 2D */
 // podklady navzájom (zdroje.js): každá kontrola jeden riadok – ✓ / ✗, čo sa porovnáva, výsledok
 function zdrHtml(R) {
   const Z = R.zdr; if (!Z || !Z.checks) return ''; const f1 = v => v.toLocaleString('sk-SK', {maximumFractionDigits: 1, minimumFractionDigits: 1});

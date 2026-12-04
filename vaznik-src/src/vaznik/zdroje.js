@@ -137,7 +137,7 @@ export function zdroje(R, {vk, mat, plr}) {
     const grp = (flat, keys) => { const want = {}; keys.forEach(k => (vk.notes.brace[k] && vk.notes.brace[k].list || []).forEach(x => { want[x.len] = (want[x.len] || 0) + x.n; }));
       const W = Object.keys(want).map(Number), have = {}; B.filter(b => b.flat === flat).forEach(b => { const ex = W.find(w => w % 250 && Math.abs(w - b.l) <= 100), k = ex || up(b.l); have[k] = (have[k] || 0) + 1; }); return {want, have}; };   // dlhý kus na mieru (19 940) sa porovná presne
     const rep = [], det = [];
-    [[true, ['PZDP', 'PZHP'], 'pozdĺžne'], [false, ['DZDiag', 'PZDiag'], 'diagonálne']].forEach(([fl, keys, nm]) => { if (!keys.some(k => vk.notes.brace[k] && vk.notes.brace[k].list && vk.notes.brace[k].list.length)) return;
+    [[true, ['PZDP', 'PZHP', 'PZDiag'], 'pozdĺžne'], [false, ['DZDiag'], 'diagonálne']].forEach(([fl, keys, nm]) => { if (!keys.some(k => vk.notes.brace[k] && vk.notes.brace[k].list && vk.notes.brace[k].list.length)) return;
       const {want, have} = grp(fl, keys), L = [...new Set([...Object.keys(want), ...Object.keys(have)].map(Number))].sort((a, b) => a - b);
       const d = L.filter(l => (want[l] || 0) !== (have[l] || 0)).map(l => `${l} mm: výkres ${want[l] || 0}, model ${have[l] || 0}`);
       const nw = Object.values(want).reduce((a, b) => a + b, 0), nh = Object.values(have).reduce((a, b) => a + b, 0); det.push(`${nm} ${nw} / ${nh} ks`); if (d.length) rep.push(nm + ': ' + d.join(', ')); });

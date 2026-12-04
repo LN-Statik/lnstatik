@@ -38,16 +38,16 @@ export function parseVk(pages) {
     const G = W.filter(w => (w.a || 0) === ang).map(w => ({...w, x: w.x * c - w.y * sn, y: w.x * sn + w.y * c, src: w}));
     // riadok sa delí na úseky pri veľkej medzere (popis T3 vľavo a poznámka „P1 1 ks…“ vpravo môžu byť v tej istej výške)
     return pageLines(G, 2.5).flatMap(l => { const seg = [[]]; l.items.forEach((it, k) => { const p = l.items[k - 1]; if (p && it.x - (p.x + p.w) > 4 * Math.max(p.h, it.h)) seg.push([]); seg[seg.length - 1].push(it); });
-      return seg.map(S => ({y: l.y, a: ang, t: S.map((it, k) => (k && it.x - (S[k - 1].x + S[k - 1].w) > 0.18 * it.h ? ' ' : '') + it.s).join(''), items: S.map(i => i.src)})); }); }), notes = {items: [], krokvy: [], brace: {}}, used = new Set();
+      return seg.map(S => ({y: l.y, x: S[0] ? S[0].x : 0, a: ang, t: S.map((it, k) => (k && it.x - (S[k - 1].x + S[k - 1].w) > 0.18 * it.h ? ' ' : '') + it.s).join(''), items: S.map(i => i.src)})); }); }), notes = {items: [], krokvy: [], brace: {}}, used = new Set();
   let lastB = null; L.slice().sort((a, b) => (a.a - b.a) || (b.y - a.y)).forEach(l => { const t = l.t, m = ITEM.exec(t);
     if (m) { notes.items.push({mk: m[1], n: +m[2], b: +m[3], h: +m[4], q: m[5] || '', len: +m[6]}); l.items.forEach(w => used.add(w)); }
     let q;
     if ((q = /(?:Prierez pomúrnic|Talpszelemen keresztmetszete)\s*(\d+)\s*\/\s*(\d+)/i.exec(t))) notes.pom = [+q[1], +q[2]];
     if ((q = /(?:Prierez krokiev|Szarufák keresztmetszete)\s*([\d\/,\s]+)/i.exec(t))) notes.krokvy = q[1].split(',').map(x => x.trim()).filter(x => /\d+\/\d+/.test(x)).map(x => x.split('/').map(Number));
     if ((q = /(?:pod sklonom|felülete)\s*:?\s*([\d,]+)\s*m/i.exec(t))) notes.area = num(q[1]);
-    if ((q = /^(PZDP|PZHP|PZDiag|DZDiag)\s+(\d+)\s*x\s*(\d+)\s+(?:[A-Z]\d+\s+)?(\d+x\d+(?:\s*,\s*\d+x\d+)*)(?:\s*mm|\s*,?\s*$)/.exec(t.trim()))) { const B = notes.brace[q[1]] = notes.brace[q[1]] || {}; B.prof = [+q[2], +q[3]]; B.list = q[4].split(',').map(x => x.trim().split('x').map(Number)).filter(x => x.length === 2).map(([n, len]) => ({n, len})); lastB = B; }
-    else if (lastB && (q = /^(\d+x\d+(?:\s*,\s*\d+x\d+)*)(?:\s*mm|\s*,?\s*$)/.exec(t.trim()))) { lastB.list.push(...q[1].split(',').map(x => x.trim().split('x').map(Number)).map(([n, len]) => ({n, len}))); }      // pokračovanie zoznamu na ďalšom riadku
-    else if (!/^(PZDP|PZHP|PZDiag|DZDiag)/.test(t)) lastB = null;
+    if ((q = /^(PZDP|PZHP|PZDiag|DZDiag)\s+(\d+)\s*x\s*(\d+)\s+(?:[A-Z]\d+\s+)?(\d+x\d+(?:\s*,\s*\d+x\d+)*)(?:\s*mm|\s*,?\s*$)/.exec(t.trim()))) { const B = notes.brace[q[1]] = notes.brace[q[1]] || {}; B.prof = [+q[2], +q[3]]; B.list = q[4].split(',').map(x => x.trim().split('x').map(Number)).filter(x => x.length === 2).map(([n, len]) => ({n, len})); lastB = B; lastB._x = l.x; }
+    else if (lastB && Math.abs(l.x - lastB._x) < 60 && (q = /^(\d+x\d+(?:\s*,\s*\d+x\d+)*)(?:\s*mm|\s*,?\s*$)/.exec(t.trim()))) { lastB.list.push(...q[1].split(',').map(x => x.trim().split('x').map(Number)).map(([n, len]) => ({n, len}))); }      // pokračovanie zoznamu na ďalšom riadku
+    else if (!/^(PZDP|PZHP|PZDiag|DZDiag)/.test(t) && (!lastB || Math.abs(l.x - lastB._x) < 60)) lastB = null;      /* 4. 12. (26ZK037): text ľavého stĺpca v rovnakej výške nesmie prerušiť zoznam DZDiag na viac riadkoch */
     if ((q = /(PZDP|PZHP|PZDiag|DZDiag)\s+(\d+)\s*x\s*(\d+)\s+(?:[A-Z]\d+\s+)?([\d,]+)\s*m(?!m)/.exec(t))) { const B = notes.brace[q[1]] = notes.brace[q[1]] || {}; B.total = num(q[4]) * 1000; }
     if ((q = /Pomúrnica\s+(\d+)\s*x\s*(\d+)/i.exec(t))) notes.pomPlan = [+q[1], +q[2]];
     if ((q = /(?:Prierez pomúrnic|Talpszelemen keresztmetszete)\s*\d+\s*\/\s*\d+\s*;\s*(\d+)\s*x\s*(\d+)/i.exec(t))) notes.pom2 = [+q[1], +q[2]];   // ručne dopísaný iný prierez
