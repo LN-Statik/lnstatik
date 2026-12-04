@@ -98,11 +98,22 @@ function roles(D, name) {
         e.role = h && h.c === 24 ? null : h && h.c === 151 ? 'strecha' : h && h.c === 9 ? 'pom' : h && h.c === 254 ? 'opora' : w >= 1000 ? 'strecha' : w >= 400 ? null : w >= 120 && w <= 170 ? 'pom' : 'opora'; } }      /* 24 = malá značka Pamiru (štvorček) – ignorovať */
     else e.role = null;
     if (!e.role) e.skip = 1; });
+  /* stĺp = stenový prvok (4. 12. používateľ): úsek osi celý vo vnútri malého uzavretého obrysu (stĺp, kus steny) sa nekreslí ako prvok – stĺp sa kreslí len svojím obrysom */
+  const inPoly = (x, y, q) => { let c = false; for (let i = 0, n = q.length / 2, j = n - 1; i < n; j = i++) { const xi = q[2 * i], yi = q[2 * i + 1], xj = q[2 * j], yj = q[2 * j + 1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const SMALL = D.ents.filter(e => (e.role === 'pom' || e.role === 'opora') && e.cl).filter(e => { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; for (let i = 0; i < e.p.length; i += 2) { x0 = Math.min(x0, e.p[i]); x1 = Math.max(x1, e.p[i]); y0 = Math.min(y0, e.p[i + 1]); y1 = Math.max(y1, e.p[i + 1]); } return Math.max(x1 - x0, y1 - y0) < 1000; })
+    .map(e => { const q = e.p.slice(), cx = q.filter((v, i) => i % 2 === 0).reduce((a, b) => a + b, 0) / (q.length / 2), cy = q.filter((v, i) => i % 2).reduce((a, b) => a + b, 0) / (q.length / 2); return q.map((v, i) => i % 2 === 0 ? cx + (v - cx) * 1.02 : cy + (v - cy) * 1.02); });      /* o 2 % väčší – koncové body na hrane obrysu */
+  D.ents.forEach(e => { if (e.role === 'prvok' && SMALL.some(q => inPoly(e.p[0], e.p[1], q) && inPoly(e.p[2], e.p[3], q))) { e.role = null; e.skip = 1; } });
+  /* pás prvku (P, G) končí na hrane stĺpa – nekreslí sa cez stĺp */
+  D.ents.forEach(e => { if (e.role !== 'prvok' || !(e.k === 'P' || (e.k || '')[0] === 'G')) return; const p = e.p.slice();
+    const cut = (ia, ib) => { const q = SMALL.find(q => inPoly(p[ia], p[ia + 1], q)); if (!q) return; let lo = 0, hi = 1; const at = t => [p[ia] + (p[ib] - p[ia]) * t, p[ia + 1] + (p[ib + 1] - p[ia + 1]) * t];
+      for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, [x, y] = at(m); if (inPoly(x, y, q)) lo = m; else hi = m; } const [x, y] = at(hi); p[ia] = x; p[ia + 1] = y; };
+    cut(0, 2); cut(2, 0); e.bp = p; });
 }
 /* 4. 12. používateľ: pôdorys jednofarebný (farebné sú len bloky spojov); P a G ako pás v skutočnej hrúbke (JSON Pamiru, inak SPP.p2d) */
 const bandW = e => { if (!e.k || !(e.k === 'P' || e.k[0] === 'G')) return 0; const b = String(e.mk || '').toUpperCase().replace(/\.\d+$/, ''), W = (P && P.wid) || {};
   return W[b] || (e.k === 'P' ? SPP.p2d.sirkaP : SPP.p2d.sirkaG); };
-const bandPts = (e, w) => { const [x0, y0, x1, y1] = e.p, L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L * w / 2, ny = (x1 - x0) / L * w / 2;
+const bandPts = (e, w) => { const [x0, y0, x1, y1] = e.bp || e.p, L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L * w / 2, ny = (x1 - x0) / L * w / 2;
   return [x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny].map(v => v.toFixed(1)).join(' '); };
 const LCOL = ly => isTrussLayer(ly) ? '#7FA889' : '#C9CED6';
 function geomSvg(D, hide) {
