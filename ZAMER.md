@@ -59,3 +59,5 @@
 - Načítanie zatiaľ len DXF (3. 12.): `DXF_ONLY = true` vo vaznik.js – Pamir, MXF, PDF sa nečítajú, model sa nestavia; hlavička z názvu priečinka, m² pôdorys z obrysu osí kusov v DXF (25ZK046: 214,9 vs 219,1 z Pamiru).
 
 - (4. 12.) Chce jednu spoločnú dohodu názvov prvkov (predpony GL, K, N, NK, OF, P, PN, S, T, V, W, PM, SM, HK, UK, PK, O, PP) platnú pre všetky jeho appky – rovnaká tabuľka ako v appke dodacích listov (píla / výroba / názov / HU, zoznam OSB-BSH-KVH).
+
+- (4. 12.) Hranica práce: statik dáva exaktné technické výstupy (čo a koľko presne ide – prvky, spoje, pomúrnica, stuženie, porezový plán), nie výdajku/sklad/ceny; výstupy majú byť také, aby ich výroba a sklad použili bez pátrania vo výkresoch. Rozdelenie prvkov (píla / výroba / voľné rezivo) podľa tabuľky Skratiek, výnimky voliteľné na zákazke.

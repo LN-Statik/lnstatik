@@ -146,6 +146,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - (4. 12.) Výkres A3: čiary čierne/sivé (farebné len symboly), pomúrnica takmer neviditeľná sivá výplň, okraj strechy dvojbodkočiarka 0,35 mm, čiary strechy (osi, nárožie, hrebeň) 0,09 mm.
 - (4. 12.) Pri vkladaní detailu: žltá gulička = miesto, kam detail patrí, len kde ešte spoj nie je (tam sa ani neprichytí); ostatné miesta možného spoja = tyrkysový priehľadný krúžok.
 - (4. 12.) Nástroje 2D ikonami (výber, čiara, kóta, meranie, štetec = prevziať vlastnosti, ortho, prichytenie); Výkres na obrazovke ako v CADe – list na tmavom pozadí, rám 5 mm od okraja, formát A3/A4.
+- (4. 12.) Kotvy (výpis pomúrnice, sklad) sa počítajú z blokov kotiev, ktoré osadí používateľ v 2D – kotvy z Pamiru sa nepoužívajú.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
