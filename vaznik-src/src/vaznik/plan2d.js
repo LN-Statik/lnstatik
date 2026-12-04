@@ -3,6 +3,7 @@
 import {dxfDecode, parseDxf, writeDxf} from './dxf2d.js';
 import {autoSymbols, symbolsIn, isTrussLayer, pieces, pamirAnchors, situations} from './osad2d.js';
 import {BL2} from './blok2d.js';
+import {SPP} from './spravidla.js';
 import {buildIndex, snapAt, ortho, snapMark, distSeg, SNAP_N, segInRect, segTouchRect} from './draw2d.js';
 import {lib as spLib, typeList, GROUPS} from './spkat.js';
 import {LOGO} from './logo.js';
@@ -32,8 +33,9 @@ let P = null;
 // dxf = {text, name} – pôdorys načítaný so zákazkou (06_Výroba/<ZK>.dxf); ro = prehliadač (bez úprav)
 async function ensure(zk, dxf) {
   const key = zk || '_';
+  if (P && dxf && dxf.wid && P.k === key) P.wid = dxf.wid;
   if (!P || P.k !== key || (dxf && P.text !== dxf.text)) {
-    P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: []}; const s = await iget(key);
+    P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: [], wid: (dxf && dxf.wid) || {}}; const s = await iget(key);
     if (dxf) { if (s && s.text === dxf.text) load(s.text, s.name, s.syms); else { load(dxf.text, dxf.name); if (s && s.syms && s.syms.length) { P.undo.push(JSON.stringify(s.syms)); P.src = 'výkres sa zmenil (Ctrl+Z = staré symboly)'; } save(); } }
     else if (s && s.text) load(s.text, s.name, s.syms);
     P.sklad = (s && s.sklad) || {}; P.lines = (s && s.text === P.text && s.lines) || []; P.dims = (s && s.text === P.text && s.dims) || []; P.mode = (s && s.mode) || 'auto'; P.hide = new Set((s && s.text === P.text && s.hide) || []); P.lhide = new Set((s && s.lhide) || []); P.tmov = (s && s.text === P.text && s.tmov) || {}; tmovApply();
@@ -79,7 +81,12 @@ const ROLE_ORD = {strecha: 0, opora: 1, pom: 2, stena: 3, prvok: 4};
 function roles(D, name) {
   if (!D.ents.some(e => isTrussLayer(e.ly) && e.t === 'LINE')) return;
   if (!/^podla[žz]/i.test(String(name || '').normalize('NFC')) && !(D.hatch || []).some(h => h.c === 9 || h.c === 151)) return;      /* len pôdorys Pamiru (Podlaží 1.dxf); iný výkres sa kreslí celý ako doteraz */
-  pieces(D).lines.forEach(l => { if (l.ei != null) D.ents[l.ei].k = l.k; });
+  const TL = pieces(D).lines.filter(l => l.ei != null); TL.forEach(l => { const e = D.ents[l.ei]; e.k = l.k; e.mk = l.mk; });
+  /* úsek bez popisu, ktorý pokračuje v priamke popísaného úseku (rozdelené nárožné/štítové kusy) = ten istý prvok */
+  for (let it = 0, ch = true; ch && it < 6; it++) { ch = false; TL.forEach(l => { const e = D.ents[l.ei]; if (e.mk) return;
+    const o = TL.find(q => { const f = D.ents[q.ei]; if (!f.mk || Math.abs(Math.abs(q.u.x * l.u.x + q.u.y * l.u.y) - 1) > 1e-3 || Math.abs((l.a.x - q.a.x) * q.u.y - (l.a.y - q.a.y) * q.u.x) > 5) return false;
+      return [l.a, l.b].some(p => [q.a, q.b].some(r => Math.hypot(p.x - r.x, p.y - r.y) < 20)); });
+    if (o) { e.mk = D.ents[o.ei].mk; e.k = D.ents[o.ei].k; ch = true; } }); }
   D.ents.forEach(e => {
     if (isTrussLayer(e.ly)) { e.role = e.t === 'LINE' ? 'prvok' : (e.t === 'TEXT' || e.t === 'MTEXT') ? 'popis' : null; }
     else if (e.t === 'LINE') e.role = 'stena';
@@ -92,12 +99,17 @@ function roles(D, name) {
     else e.role = null;
     if (!e.role) e.skip = 1; });
 }
-const KCOL = {V: '#E6E9ED', T: '#E6E9ED', N: '#7FB3FF', PN: '#FF8FA3', K: '#8FD19E', NK: '#C7A6FF', W: '#6FD3D3', GL: '#A9BCCF'};
+/* 4. 12. používateľ: pôdorys jednofarebný (farebné sú len bloky spojov); P a G ako pás v skutočnej hrúbke (JSON Pamiru, inak SPP.p2d) */
+const bandW = e => { if (!e.k || !(e.k === 'P' || e.k[0] === 'G')) return 0; const b = String(e.mk || '').toUpperCase().replace(/\.\d+$/, ''), W = (P && P.wid) || {};
+  return W[b] || (e.k === 'P' ? SPP.p2d.sirkaP : SPP.p2d.sirkaG); };
+const bandPts = (e, w) => { const [x0, y0, x1, y1] = e.p, L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L * w / 2, ny = (x1 - x0) / L * w / 2;
+  return [x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny].map(v => v.toFixed(1)).join(' '); };
 const LCOL = ly => isTrussLayer(ly) ? '#7FA889' : '#C9CED6';
 function geomSvg(D, hide) {
   const o = [], R = []; D.ents.forEach((e, ei) => { if (e.skip || (hide && hide.has(ei))) return; if (hide && P && P.lhide && P.lhide.has(e.ly)) return; const de = hide ? ` data-e="${ei}"` : '';
     if (e.role && e.role !== 'popis') { const pts = e.p.map(v => v.toFixed(1)).join(' ');      /* čistý pôdorys – vzhľad v ws.css (p2r-…) */
-      R.push([ROLE_ORD[e.role], e.role === 'prvok' ? `<line class="p2r-prvok" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}" stroke="${KCOL[e.k] || '#B8BEC6'}"${de} ${NS}/>`
+      const bw = e.role === 'prvok' ? bandW(e) : 0;
+      R.push([ROLE_ORD[e.role], bw ? `<polygon class="p2r-pas" points="${bandPts(e, bw)}"${de} ${NS}/>` : e.role === 'prvok' ? `<line class="p2r-prvok" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>`
         : e.role === 'stena' ? (e.t === 'LINE' ? `<line class="p2r-stena" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>` : `<polyline class="p2r-stena" points="${pts}" fill="none"${de} ${NS}/>`)
         : `<polygon class="p2r-${e.role}" points="${pts}"${de} ${NS}/>`]); return; }
     const c = LCOL(e.ly), da = (isTrussLayer(e.ly) ? ' stroke-dasharray="6 3 1.5 3"' : '') + de;
@@ -110,7 +122,7 @@ function geomSvg(D, hide) {
 }
 // texty mimo prevrátenej skupiny (aby neboli zrkadlovo)
 const textSvg = D => D.ents.map((e, ei) => [e, ei]).filter(([e, ei]) => (e.t === 'TEXT' || e.t === 'MTEXT') && e.s && !e.skip && !(P.lhide && P.lhide.has(e.ly)) && !(P.hide && P.hide.has(ei))).map(([e, ei]) => { const an = e.ha === 1 || e.ha === 4 ? 'middle' : e.ha === 2 ? 'end' : 'start', bl = e.va === 2 ? 'central' : e.va === 3 ? 'hanging' : 'auto';
-  return `<text transform="translate(${e.x.toFixed(1)} ${(-e.y).toFixed(1)}) rotate(${(-(e.r || 0)).toFixed(1)})" font-size="${e.h.toFixed(0)}" fill="${e.role === 'popis' ? '#CFD3D8' : LCOL(e.ly)}" text-anchor="${an}" dominant-baseline="${bl}" data-e="${ei}">${esc(e.s)}</text>`; }).join('');
+  return `<text transform="translate(${e.x.toFixed(1)} ${(-e.y).toFixed(1)}) rotate(${(-(e.r || 0)).toFixed(1)})" font-size="${e.h.toFixed(0)}" fill="${e.role === 'popis' ? '#9AA1A9' : LCOL(e.ly)}" text-anchor="${an}" dominant-baseline="${bl}" data-e="${ei}">${esc(e.s)}</text>`; }).join('');
 // obdĺžnik textu vo výkrese (na výber): šírka ≈ 0,6 × výška × znaky
 function textRect(e) { const w = 0.6 * e.h * e.s.length, h = e.h, x0 = e.ha === 1 || e.ha === 4 ? -w / 2 : e.ha === 2 ? -w : 0, y0 = e.va === 2 ? -h / 2 : e.va === 3 ? -h : 0, r = (e.r || 0) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
   return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]].map(([u, v]) => ({x: e.x + u * c - v * sn, y: e.y + u * sn + v * c})); }

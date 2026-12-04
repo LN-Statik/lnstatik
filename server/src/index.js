@@ -671,6 +671,11 @@ async function vazRoute(req, env, url, u, body) {
         else if (VEXT.test(x.name)) files.push({ p: path + '/' + x.name, id: x.id, rel: xr, s: x.size || 0, t: Math.floor(Date.parse(x.lastModifiedDateTime || 0) / 1000) }); }
       next = j['@odata.nextLink'] || null; }
   }
+  // 4) export Pamiru (JSON) zo spoločného priečinka 1_Projekty/JSON – 4. 12.: hrúbky prvkov P a G (prierez z TIMBER_TABLE)
+  if (wide) { try { const rxj = new RegExp('^' + zk.replace(/[^0-9A-Z]/g, '') + '([^0-9][^/]*)?\\.json$', 'i'); let next = `${me}/root:/${full('1_Projekty/JSON')}:/children?$select=id,name,size,lastModifiedDateTime,file&$top=999`;
+    while (next) { const r = await graph(env, next.replace('https://graph.microsoft.com/v1.0', '')); if (!r.ok) break; const j = await r.json();
+      for (const x of j.value || []) if (x.file && rxj.test(x.name)) files.push({ p: '1_Projekty/JSON/' + x.name, id: x.id, rel: 'JSON/' + x.name, s: x.size || 0, t: Math.floor(Date.parse(x.lastModifiedDateTime || 0) / 1000) });
+      next = j['@odata.nextLink'] || null; } } catch (e) { /* JSON je len doplnok */ } }
   return json({ ok: true, zk, dir, name: dir.split('/').pop(), other: [], files });
 }
 

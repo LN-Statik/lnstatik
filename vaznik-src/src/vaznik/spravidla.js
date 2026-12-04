@@ -84,5 +84,7 @@ export const SPP = {
     vvMin: 150, vvMax: 400,        // symbol vždy v tomto rozsahu od miesta spoja (1. 12.: symboly ďaleko mimo spoja)
     ulAbovePlate: 150,             // na pomúrnici všetky symboly v rovnakej výške nad pomúrnicou
   },
+  // ---- pôdorys 2D (4. 12.): šírka pásu prvkov P a G, keď export Pamiru (JSON) prierez nemá ----
+  p2d: {sirkaP: 140, sirkaG: 120},      // mm – OVERIŤ podľa JSON zákazky (TIMBER_TABLE THICKNESS)
 };
 try { window.__spp = SPP; } catch (e) { /* test */ }

@@ -1245,13 +1245,15 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .pf-t td{border-top:1px solid var(--line2);padding:4px 8px}.pf-t .pf-p{width:70px}.pf-t td:nth-child(2),.pf-t td:nth-child(3){width:130px}.pf-t .pf-x{width:34px}
 .pf-t .pf-x button{border-radius:50%;width:24px;height:24px;padding:0;line-height:1}
 .pf-t tr.del td{text-decoration:line-through;color:var(--muted)}.pf-t tr.del input,.pf-t tr.del select{opacity:.5}
-/* čistý pôdorys z Pamiru (4. 12.): strecha, podpora, pomúrnica, stena, prvok */
-.p2r-strecha{fill:none;stroke:#5B6673;stroke-width:1px}
-.p2r-opora{fill:#7E848C;stroke:none}
-.p2r-pom{fill:#C9B48A;stroke:none}
-.p2r-stena{stroke:#9AA1A9;stroke-width:1px}
-.p2r-prvok{stroke-width:2.2px;stroke-linecap:round}
-.vk-sheet .p2-geo .p2r-strecha{fill:none;stroke:#9AA0A8}
-.vk-sheet .p2-geo .p2r-opora{fill:#B9BEC4}
-.vk-sheet .p2-geo .p2r-pom{fill:#D9D1BF}
-.vk-sheet .p2-geo .p2r-prvok{stroke:#1F2328!important;stroke-width:1.2px}
+/* čistý pôdorys z Pamiru (4. 12.): jednofarebný a tlmený – farebné sú len bloky spojov */
+.p2r-strecha{fill:none;stroke:#3E444C;stroke-width:1px}
+.p2r-opora{fill:#2C3036;stroke:none}
+.p2r-pom{fill:#3A3F46;stroke:none}
+.p2r-stena{stroke:#565C64;stroke-width:1px}
+.p2r-prvok{stroke:#9AA1A9;stroke-width:1.4px;stroke-linecap:round}
+.p2r-pas{fill:#2A2E34;stroke:#9AA1A9;stroke-width:1.2px}
+.vk-sheet .p2-geo .p2r-strecha{fill:none;stroke:#B5BAC0}
+.vk-sheet .p2-geo .p2r-opora{fill:#D5D8DC}
+.vk-sheet .p2-geo .p2r-pom{fill:#E2E4E7}
+.vk-sheet .p2-geo .p2r-prvok{stroke:#3C4148!important;stroke-width:1px}
+.vk-sheet .p2-geo .p2r-pas{fill:#FFFFFF;stroke:#3C4148!important;stroke-width:1px}

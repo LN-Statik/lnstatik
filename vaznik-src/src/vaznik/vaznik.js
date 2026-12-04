@@ -79,9 +79,14 @@ function pickFiles(F, zk) {
   return {pmr: pmrF, pmrDraft: draft, pmrAll: pmr, mxf: newest(V.filter(f => /\.mxf$/i.test(f.rel))), vv: newest(pdf.filter(f => /vyrob|výrob/i.test(f.rel.split('/').pop()))),
     tl: newest(pdf.filter(f => /trusslist/i.test(low(f)) && !/montaz/i.test(low(f)))), tlm: newest(pdf.filter(f => /trusslist.*montaz/i.test(low(f)))),
     vk: vkPick(fs, low, newest, inStat, inVyr), v3d: newest(pdf.filter(f => /3d v[ýy]kres/i.test(f.rel))), plr: newest(pdf.filter(f => /plr/i.test(f.rel.split('/').pop()))),
-    mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f))), pd: pdPick(fs, zk, newest, inStat, inVyr)};
+    mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f))), pd: pdPick(fs, zk, newest, inStat, inVyr),
+    pj: newest(fs.filter(f => /^JSON\//i.test(f.rel) && f.rel.split('/').pop().toUpperCase() === zk + '.JSON')) || newest(fs.filter(f => /^JSON\//i.test(f.rel)))};      /* export Pamiru (1_Projekty/JSON) – prierezy prvkov */
 }
 
+// šírky prvkov v pôdoryse z exportu Pamiru (JSON): {P1: 140, GL1: 120} – hrúbka prierezu (prvé číslo „140 x 240“) pásu prvku (4. 12.: P a G s hrúbkami)
+function pamirWidths(J) { const out = {}; try { (J.ProjectData || []).forEach(t => (t.TIMBER_TABLE || []).forEach(r => { const f = String(r.FRAME || '').toUpperCase(), w = +r.THICKNESS || 0; if (!f || !w) return;
+  const pas = /pás|chord/i.test(r.TYPE || ''); if (!out[f] || (pas && !out[f].pas) || (pas === out[f].pas && w > out[f].w)) out[f] = {w, pas}; })); } catch (e) { /* nič */ }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.w])); }
 // model bez Pamiru (DXF_ONLY): hlavička z názvu priečinka (25ZK046_SK_BD_Margaréta-Bajč → „BD Margaréta“ · „Bajč“), plocha v pôdoryse z obrysu kusov v DXF
 function stubRoof(F, zk, pd) { const parts = String(F.name || '').split('_'), rest = parts.slice(3).join(' ').trim(), i = rest.lastIndexOf('-'), nm = (parts[2] ? parts[2] + ' ' : '') + (i > 0 ? rest.slice(0, i) : rest), place = i > 0 ? rest.slice(i + 1) : '';
   let area = 0; try { const D = parseDxf(pd.text), P = []; pieces(D).lines.filter(l => l.mk && l.k !== '?').forEach(l => { P.push([l.a.x, l.a.y], [l.b.x, l.b.y]); });      /* obrys z osí označených kusov (bez kót a poznámok) */
@@ -119,6 +124,7 @@ export async function vzkLoad(zk, force) {
       ['copy', 'pmr', 'mxf', 'vv', 'tl', 'vk', 'plr', 'mat', 'build', 'save'].forEach(k => step(k, 'skip', 'vypnuté – načítava sa len DXF'));
       if (!U.pd) throw new Error('V priečinku ' + F.name + ' sa nenašiel pôdorys DXF – ulož pôdorys z Pamiru (Podlaží 1.dxf) do 06_Výroba.');
       step('pd', 'run', U.pd.rel); VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel);
+      if (U.pj) { try { VZ.pd.wid = pamirWidths(JSON.parse(new TextDecoder().decode(await fileBuf(U.pj.p)))); } catch (e) { console.warn('JSON Pamiru', e); } }
       VZ.R = stubRoof(F, zk, VZ.pd); VZ.warn = [];
       step('sp', 'run'); try { await spLoad(zk); step('sp', 'ok'); } catch (e) { step('sp', 'skip', e.message); }
       VZ.sel = null; VZ.view = 'plan'; VZ.planK = '2d'; VZ.busy = false; clearTimeout(VZ._kt); await P2D; draw(); return; }
