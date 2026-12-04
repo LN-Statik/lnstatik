@@ -1,4 +1,4 @@
-// Predpony prvkov (dohoda od 4. 12.): skratky kusov a zoznam „OSB, BSH, KVH“. Uložené spoločne v Tectume (S.items.vazpfx), mimo Tectumu v prehliadači.
+// Predpony prvkov (dohoda od 4. 12.): skratky kusov (zoznam „OSB, BSH, KVH“ sa drží v dátach, v okne je skrytý – 4. 12. používateľ: „daj preč“). Uložené spoločne v Tectume (S.items.vazpfx), mimo Tectumu v prehliadači.
 // Predpona = úvodné písmená označenia, porovnáva sa presne („P“ zahrnie P1, P2 – nie PM1 ani PN1), veľké a malé písmená sa nerozlišujú.
 const ROWS0 = [
   ['GL', 1, 1, 'Rebrík', 'Létra'], ['K', 1, 0, 'Krokva', 'Szarufa'], ['N', 1, 1, 'Námetok', 'Fióktartó'], ['NK', 1, 0, 'Nárožná krokva', 'Élszarufa'],
@@ -42,19 +42,13 @@ export function pfxDialog(host) {
       <td>${yn(r.pila, 'pila', i, ed)}</td><td>${yn(r.vyr, 'vyr', i, ed)}</td>
       <td>${ed ? `<input data-f="n" data-i="${i}" value="${esc(r.n)}">` : esc(r.n)}</td><td>${ed ? `<input data-f="hu" data-i="${i}" value="${esc(r.hu)}" placeholder="Rácsostartó">` : esc(r.hu || 'Rácsostartó')}</td>
       ${ed ? `<td class="pf-x"><button data-del="${i}" title="${del.has(i) ? 'vrátiť' : 'odstrániť po uložení'}">${del.has(i) ? '↺' : '−'}</button></td>` : ''}</tr>`).join('');
-    const opts = D.rows.filter(r => !D.rez.includes(r.p)).map(r => `<option>${esc(r.p)}</option>`).join('');
     root.innerHTML = `<div class="pf-box" role="dialog" aria-label="Nastavenia – predpony prvkov"><div class="pf-hd"><h2>Nastavenia</h2><button class="pf-cl" data-cl title="zavrieť">✕</button></div>
-      <section><h3>OSB, BSH, KVH</h3><p>Tieto predpony sa vypíšu v tabuľke „Rezivo použité vo výrobe (OSB, BSH, KVH)“. Predpona sa porovnáva presne – „P“ zahrnie P1, P2, nie PM1 ani PN1.</p>
-        <div class="pf-chips">${D.rez.map(p => `<span>${esc(p)}<button data-rz="${esc(p)}" title="odobrať">×</button></span>`).join('') || '<i>prázdne</i>'}</div>
-        <div class="pf-add"><select id="pf-rz">${opts}</select><button data-rzadd${opts ? '' : ' disabled'}>Pridať</button></div></section>
-      <section><h3>Skratky</h3><p>Hlavný zoznam predpôn prvkov. <b>Posiela sa na pílu</b> – Áno ide na pílu ako väzník, Nie je voľné rezivo (rezané na stavbe). <b>Výroba</b> – Áno ponúkne Výroba ako väzník aj bez styčníkových plechov. Prázdne HU = „Rácsostartó“. Zmena platí po „Uložiť“, prečiarknutá predpona sa po uložení odstráni zo všetkých zoznamov.</p>
+      <section><h3>Skratky</h3><p>Hlavný zoznam predpôn prvkov. <b>Posiela sa na pílu</b> – Áno ide na pílu ako väzník, Nie je voľné rezivo (rezané na stavbe). <b>Výroba</b> – Áno ponúkne Výroba ako väzník aj bez styčníkových plechov. Prázdne HU = „Rácsostartó“. Zmena platí po „Uložiť“ a prečiarknutá predpona sa po uložení odstráni.</p>
         <div class="pf-tb">${ed ? `<button class="pri" data-sv${dirty ? '' : ' disabled'}>Uložiť</button><button data-cn>Zrušiť</button>` : `<button class="pri" data-ed>Upraviť</button><button data-pr>Tlač</button>`}</div>
         <div class="pf-tw"><table class="pf-t"><thead><tr><th>Predpona</th><th>Posiela sa na pílu</th><th>Výroba</th><th>Názov</th><th>HU</th>${ed ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
         ${ed ? `<div class="pf-add"><input id="pf-np" placeholder="nová predpona" maxlength="6"><button data-add>Pridať</button></div>` : ''}</section></div>`;
     root.querySelector('[data-cl]').onclick = close;
     const q = s => root.querySelector(s);
-    root.querySelectorAll('[data-rz]').forEach(b => b.onclick = () => { D.rez = D.rez.filter(p => p !== b.dataset.rz); pfxSave({...pfxGet(), rez: D.rez}); draw(); });
-    if (q('[data-rzadd]')) q('[data-rzadd]').onclick = () => { const v = q('#pf-rz').value; if (v && !D.rez.includes(v)) { D.rez.push(v); pfxSave({...pfxGet(), rez: D.rez}); } draw(); };
     if (q('[data-ed]')) q('[data-ed]').onclick = () => { ed = true; draw(); };
     if (q('[data-pr]')) q('[data-pr]').onclick = () => printT(D);
     if (q('[data-cn]')) q('[data-cn]').onclick = () => { D = JSON.parse(JSON.stringify(pfxGet())); del.clear(); ed = false; dirty = false; draw(); };
@@ -75,6 +69,6 @@ function printT(D) {
   const w = window.open('', '_blank'); if (!w) return;
   w.document.write(`<!doctype html><meta charset="utf-8"><title>Skratky prvkov</title><style>body{font:12px system-ui,sans-serif;margin:16mm}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}</style>
     <h2>Skratky prvkov</h2><table><tr><th>Predpona</th><th>Posiela sa na pílu</th><th>Výroba</th><th>Názov</th><th>HU</th></tr>${D.rows.map(r => `<tr><td><b>${esc(r.p)}</b></td><td>${r.pila ? 'Áno' : 'Nie'}</td><td>${r.vyr ? 'Áno' : 'Nie'}</td><td>${esc(r.n)}</td><td>${esc(r.hu || 'Rácsostartó')}</td></tr>`).join('')}</table>
-    <p>OSB, BSH, KVH: ${esc(D.rez.join(', ') || '—')}</p><script>print()<\/script>`);
+<script>print()<\/script>`);
   w.document.close();
 }
