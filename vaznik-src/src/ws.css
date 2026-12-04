@@ -1245,12 +1245,12 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .pf-t td{border-top:1px solid var(--line2);padding:4px 8px}.pf-t .pf-p{width:70px}.pf-t td:nth-child(2),.pf-t td:nth-child(3){width:130px}.pf-t .pf-x{width:34px}
 .pf-t .pf-x button{border-radius:50%;width:24px;height:24px;padding:0;line-height:1}
 .pf-t tr.del td{text-decoration:line-through;color:var(--muted)}.pf-t tr.del input,.pf-t tr.del select{opacity:.5}
-/* čistý pôdorys z Pamiru (4. 12.): ako SM.dwg používateľa – tenké čiary bez výplní, osi prvkov bodkočiarkou, farebné sú len bloky spojov */
-.p2r-strecha{fill:none;stroke:#8A9098;stroke-width:1px}
-.p2r-opora,.p2r-pom{fill:none;stroke:#8A9098;stroke-width:1px}
-.p2r-stena{stroke:#8A9098;stroke-width:1px}
-.p2r-prvok{stroke:#B9A3A3;stroke-width:1px;stroke-dasharray:12 3 2 3}
-.p2r-pas{fill:none;stroke:#B9A3A3;stroke-width:1px}
+/* čistý pôdorys z Pamiru (4. 12.): ako SM.dwg používateľa – tlmené čiary (podklad ustúpi, spoje vyniknú) – tenké čiary bez výplní, osi prvkov bodkočiarkou, farebné sú len bloky spojov */
+.p2r-strecha{fill:none;stroke:#4E535A;stroke-width:1px}
+.p2r-opora,.p2r-pom{fill:none;stroke:#4E535A;stroke-width:1px}
+.p2r-stena{stroke:#4E535A;stroke-width:1px}
+.p2r-prvok{stroke:#5E5052;stroke-width:1px;stroke-dasharray:12 3 2 3}
+.p2r-pas{fill:none;stroke:#5E5052;stroke-width:1px}
 .vk-sheet .p2-geo .p2r-strecha,.vk-sheet .p2-geo .p2r-opora,.vk-sheet .p2-geo .p2r-pom,.vk-sheet .p2-geo .p2r-stena{fill:none;stroke:#4A4F56!important;stroke-width:.8px}
 .vk-sheet .p2-geo .p2r-prvok{stroke:#7A2E2E!important;stroke-width:.8px;stroke-dasharray:10 3 2 3}
 .vk-sheet .p2-geo .p2r-pas{fill:none;stroke:#7A2E2E!important;stroke-width:.8px}
