@@ -144,7 +144,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - (4. 12.) Názvy prvkov = dohodnutá tabuľka predpôn (Nastavenia ⚙ vedľa Podkladov, `predpony.js`): druh kusu = úvodné písmená označenia, presná zhoda („P“ ≠ PM, PN), veľké/malé sa nerozlišujú.
 - (4. 12.) Podklad 2D = Podlaží 1.dxf (pôdorys Pamiru, z neho je aj SM.dwg); berie sa len os prvku + popis, stena, pomúrnica (výplň 9), iná podpora (254), strešná rovina (151) – rezy, kóty, texty a značky sa ignorujú; pôdorys ako SM.dwg – tenké čiary bez výplní, osi prvkov bodkočiarkou, farebné sú len bloky spojov, prvky P a G ako pás v hrúbke prierezu z JSON Pamiru (1_Projekty/JSON/<ZK>.json).
 - (4. 12.) Výkres A3: čiary čierne/sivé (farebné len symboly), pomúrnica takmer neviditeľná sivá výplň, okraj strechy dvojbodkočiarka 0,35 mm, čiary strechy (osi, nárožie, hrebeň) 0,09 mm.
-- (4. 12.) Pri vkladaní detailu: žltá gulička = miesto, kam detail patrí, len kde ešte spoj nie je (tam sa ani neprichytí); ostatné miesta možného spoja = malá slabá sivá bodka.
+- (4. 12.) Pri vkladaní detailu: žltá gulička = miesto, kam detail patrí, len kde ešte spoj nie je (tam sa ani neprichytí); ostatné miesta možného spoja = tyrkysový priehľadný krúžok.
+- (4. 12.) Nástroje 2D ikonami (výber, čiara, kóta, meranie, štetec = prevziať vlastnosti, ortho, prichytenie); Výkres na obrazovke ako v CADe – list na tmavom pozadí, rám 5 mm od okraja, formát A3/A4.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).

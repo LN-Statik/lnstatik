@@ -1201,7 +1201,7 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .vk-tb{padding-right:64px}
 .p2-side .p2-head{position:sticky;top:-6px;z-index:3;margin:-6px -6px 0;padding:6px 6px 2px;background:rgba(16,18,22,.97);border-radius:14px 14px 0 0}
 .p2-pl{fill:rgba(255,210,74,.35);stroke:#FFD24A;stroke-width:1px;vector-effect:non-scaling-stroke;pointer-events:none}
-.p2-pl2{fill:rgba(170,176,184,.28);stroke:none;pointer-events:none}      /* iné miesto možného spoja – slabá sivá */
+.p2-pl2{fill:rgba(110,205,225,.12);stroke:rgba(110,205,225,.65);stroke-width:1.2px;vector-effect:non-scaling-stroke;pointer-events:none}      /* iné miesto možného spoja – slabá sivá */
 .p2-ghost.on{opacity:.75}
 #pg .p2-top button.p2-a{font-weight:800;font-size:14px;width:34px;color:var(--ink);background:rgba(255,255,255,.06);margin-left:auto}#pg .p2-top button.p2-a:hover{background:rgba(90,160,255,.18)}
 .p2-sa{all:unset;cursor:pointer;margin-left:8px;font-size:11px;color:#5AA0FF}.p2-sa:hover{text-decoration:underline}
@@ -1262,3 +1262,5 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .vk-sheet .p2-geo .p2r-pas{fill:none;stroke:#1F2328!important;stroke-width:calc(var(--mm) * .09)}
 .p2-svg .p2-sy{filter:brightness(1.55) saturate(1.2) drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000)}      /* 4. 12.: na čiernom pozadí výraznejšie bloky (len obrazovka, Výkres A3 bez zmeny) */
 .vk-fmt{display:inline-flex;gap:2px;background:var(--seg);border-radius:8px;padding:2px}.vk-fmt button{border:0;background:none;color:var(--ink2);font:inherit;font-size:12px;padding:3px 10px;border-radius:6px;cursor:pointer;min-height:0}.vk-fmt button.on{background:var(--raise);color:var(--ink);font-weight:600}
+#pg .p2-tools button.ic{padding:6px 9px;display:inline-flex;align-items:center}#pg .p2-tools button.ic svg{display:block}      /* 4. 12.: nástroje ikonami */
+.vk-pv:has(.vk-scr){padding:0;overflow:hidden}.vk-sheet.vk-scr{width:100%;height:100%;max-width:none;box-shadow:none;background:#2A2D31}      /* 4. 12.: Výkres ako v CADe – list na tmavom pozadí */
