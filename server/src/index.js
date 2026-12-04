@@ -642,6 +642,15 @@ async function vazRoute(req, env, url, u, body) {
   // 2) inak hľadanie v OneDrive (aj archív starších zákaziek)
   if (!dir) {
     if (!wide) return json({ ok: false, why: 'none', msg: 'Zákazka ' + zk + ' nemá v Tectume priradený priečinok.' });
+    // 2a) priamo v priečinku zákaziek (4. 12.: vyhľadávanie OneDrive často nenašlo nové zákazky – index sa aktualizuje oneskorene)
+    const rxz = new RegExp('^' + zk.replace(/[^0-9A-Z]/g, '') + '([^0-9]|$)', 'i');
+    for (const kd of ['1_Projekty/Zákazky']) { let next = `${me}/root:/${full(kd)}:/children?$select=name,folder&$top=999`;
+      while (next && !dir) { const r = await graph(env, next.replace('https://graph.microsoft.com/v1.0', '')); if (!r.ok) break; const j = await r.json();
+        const hit = (j.value || []).find(x => x.folder && rxz.test(x.name)); if (hit) dir = kd + '/' + hit.name; next = j['@odata.nextLink'] || ''; }
+      if (dir) break; }
+  }
+  // 2b) inak hľadanie v celom OneDrive (aj archív starších zákaziek)
+  if (!dir) {
     const sr = await graph(env, `${me}/root:/${full('')}:/search(q='${encodeURIComponent(zk)}')?$select=name,folder,parentReference&$top=200`);
     if (sr.ok) { const j = await sr.json(); const rx = new RegExp('(^|[^0-9])' + zk.replace(/[^0-9A-Z]/g, '') + '([^0-9]|$)', 'i');
       const pre = '/drive/root:/' + ROOT + '/';
