@@ -103,6 +103,9 @@ function roles(D, name) {
   { const R = D.ents.filter(e => e.role === 'strecha'), E = []; R.forEach(e => { const n = e.p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; E.push([e, i, e.p[2 * i], e.p[2 * i + 1], e.p[2 * j], e.p[2 * j + 1]]); } });
     const same = (a, b) => (Math.hypot(a[2] - b[4], a[3] - b[5]) < 5 && Math.hypot(a[4] - b[2], a[5] - b[3]) < 5) || (Math.hypot(a[2] - b[2], a[3] - b[3]) < 5 && Math.hypot(a[4] - b[4], a[5] - b[5]) < 5);
     R.forEach(e => { e.ein = []; }); E.forEach(a => { a[0].ein[a[1]] = E.some(b => b !== a && b[0] !== a[0] && same(a, b)); }); }
+  /* odkazová čiarka k popisu (krátka, bez prvku, koniec pri popise) – nekreslí sa (4. 12. „čiara čo ostala visieť“ pri P2) */
+  { const TX = D.ents.filter(e => e.role === 'popis'); D.ents.forEach(e => { if (e.role !== 'prvok' || e.mk) return; const L = Math.hypot(e.p[2] - e.p[0], e.p[3] - e.p[1]); if (L > 450) return;
+    if (TX.some(t => Math.min(Math.hypot(t.x - e.p[0], t.y - e.p[1]), Math.hypot(t.x - e.p[2], t.y - e.p[3])) < 300)) { e.role = null; e.skip = 1; } }); }
   /* hrany stenových prvkov (stĺp, kus steny), ktoré Pamir dá len ako výplň bez obrysu (4. 12. používateľ: „hrany stĺpa chýbali“) – obrys z hranice výplne */
   const has = new Set(); D.ents.forEach(e => { if ((e.role === 'pom' || e.role === 'opora') && e.hb) has.add(e.hb); });
   (D.hatch || []).forEach(h => { if ((h.c === 9 || h.c === 254) && h.pts && h.pts.length >= 6 && !has.has(h)) D.ents.push({t: 'LWPOLYLINE', ly: 'Standard', c: 7, cl: true, p: h.pts.slice(), role: h.c === 9 ? 'pom' : 'opora'}); });
@@ -194,6 +197,8 @@ function render(box, panZoom) {
     <div class="p2-tb3"></div><aside class="pl-side p2-side${P.pclosed ? ' closed' : ''}">${sideHtml()}</aside>${P.ro ? '' : `<nav class="pl-seg p2-tools">${TOOLS.map(([k, n, t]) => `<button data-tool="${k}" title="${t}">${n}</button>`).join('')}<i></i><button data-tg="ortho" title="ortho – len vodorovne / zvislo (F8, alebo podrž Shift)">Ortho</button><button data-tg="snapOn" title="prichytenie – koniec, stred, priesečník, kolmo (F3)">Prichytenie</button><i></i><button data-lyr title="hladiny – zobraziť / skryť">Hladiny</button></nav>`}<div class="p2-lyr" hidden></div><div class="p2-st"></div>
 </div>`;
   const svg = box.querySelector('svg'), G = svg.querySelector('.p2-g'); panZoom(svg, vb); wireFile(box, panZoom);
+  /* typ čiary v mierke výkresu (4. 12. používateľ: „pri približovaní sa mení mierka typu čiary“) – --s = px na 1 mm výkresu, prepočet pri každej zmene pohľadu */
+  { const upd = () => { const m = G.getScreenCTM(); if (m) svg.style.setProperty('--s', Math.abs(m.a).toFixed(5)); }; upd(); new MutationObserver(upd).observe(svg, {attributes: true, attributeFilter: ['viewBox']}); new MutationObserver(upd).observe(G, {attributes: true, attributeFilter: ['transform']}); try { new ResizeObserver(upd).observe(svg); } catch (e) { window.addEventListener('resize', upd); } }
   const W = ev => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(G.getScreenCTM().inverse()); return {x: q.x, y: q.y}; };
   const redraw = () => { svg.querySelector('.p2-sy').innerHTML = symsSvg(); const sd0 = box.querySelector('.p2-side'); sd0.innerHTML = sideHtml(); sd0.classList.toggle('closed', !!P.pclosed); box.querySelector('.p2-tb3').innerHTML = P._top || ''; wireSide(); if (typeof syncTools === 'function') syncTools(); };
   // KRESLENIE (3. 12.): prichytenie (koniec, stred, priesečník, kolmo), ortho, čiara, meranie, výber a posun symbolov aj vlastných čiar
