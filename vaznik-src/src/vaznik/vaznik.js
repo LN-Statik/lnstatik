@@ -89,7 +89,8 @@ function stubRoof(F, zk, pd) { const parts = String(F.name || '').split('_'), re
   return {stub: true, job: F.name, types: [], chk: {}, meta: {TextValue0: nm.trim(), TextValue1: place.trim()}, sol: [], walls: [], area2d: area}; }
 /* pôdorys DXF z Pamiru (3. 12. používateľ: „generovaný pôdorys je vždy .dxf a je určite dobre“ – podklad pre spoje v 2D):
    <ZK>.dxf v 06_Výroba (aj v laser/) alebo 05_Statika; inak iný .dxf mimo laser/ (laser/ = dosky jednotlivých väzníkov) */
-function pdPick(fs, zk, newest, inStat, inVyr) { const D = fs.filter(f => /\.dxf$/i.test(f.rel) && (inVyr(f) || inStat(f))), nm = f => f.rel.split('/').pop().replace(/\.dxf$/i, '').toUpperCase();
+function pdPick(fs, zk, newest, inStat, inVyr) { const D = fs.filter(f => /\.dxf$/i.test(f.rel) && (inVyr(f) || inStat(f))), nm = f => f.rel.split('/').pop().replace(/\.dxf$/i, '').normalize('NFC').toUpperCase();
+  const pod = D.filter(f => /^PODLA[ŽZ][ÍI]/.test(nm(f)) && !/(^|\/)laser\//i.test(f.rel)); if (pod.length) return newest(pod.filter(f => / 1$/.test(nm(f)))) || newest(pod);      /* 4. 12.: hlavný podklad = Podlaží 1.dxf (pôdorys Pamiru: steny, pomúrnica, osi prvkov, strecha) */
   const z = D.filter(f => nm(f) === zk || nm(f).startsWith(zk + ' ') || nm(f).startsWith(zk + '_')); if (z.length) return newest(z);
   return newest(D.filter(f => !/(^|\/)laser\//i.test(f.rel) && !/^(V|N|K|NK|PN|W|G|GL|T|O)\d/i.test(nm(f)))); }
 // priebeh načítania – kroky s vlastným stavom (čaká / beží / hotovo / preskočené / chyba) a celkové percentá
@@ -116,7 +117,7 @@ export async function vzkLoad(zk, force) {
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
     if (DXF_ONLY) {      /* len pôdorys DXF: rýchle načítanie, model sa nestavia */
       ['copy', 'pmr', 'mxf', 'vv', 'tl', 'vk', 'plr', 'mat', 'build', 'save'].forEach(k => step(k, 'skip', 'vypnuté – načítava sa len DXF'));
-      if (!U.pd) throw new Error('V priečinku ' + F.name + ' sa nenašiel pôdorys DXF – ulož pôdorys z Pamiru ako ' + zk + '.dxf do 06_Výroba.');
+      if (!U.pd) throw new Error('V priečinku ' + F.name + ' sa nenašiel pôdorys DXF – ulož pôdorys z Pamiru (Podlaží 1.dxf) do 06_Výroba.');
       step('pd', 'run', U.pd.rel); VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel);
       VZ.R = stubRoof(F, zk, VZ.pd); VZ.warn = [];
       step('sp', 'run'); try { await spLoad(zk); step('sp', 'ok'); } catch (e) { step('sp', 'skip', e.message); }

@@ -11,7 +11,7 @@ export const kindOf = mk => pfxOf(mk) || '?';
 // osi kusov s popisom (mk) a druhom (k)
 export function pieces(D) {
   const lines = [];
-  D.ents.forEach(e => { if (e.t !== 'LINE' || !isTrussLayer(e.ly)) return; const a = V(e.p[0], e.p[1]), b = V(e.p[2], e.p[3]), d = sub(b, a); if (len(d) < 50) return; lines.push({a, b, u: nrm(d), len: len(d), mk: null}); });
+  D.ents.forEach((e, ei) => { if (e.t !== 'LINE' || !isTrussLayer(e.ly)) return; const a = V(e.p[0], e.p[1]), b = V(e.p[2], e.p[3]), d = sub(b, a); if (len(d) < 50) return; lines.push({a, b, u: nrm(d), len: len(d), mk: null, ei}); });
   // iný export Pamiru (výkres krovu): kus = uzavretý obrys (obdĺžnik, šikmé konce) → os = stredná čiara obrysu v smere najdlhšej hrany
   D.ents.forEach(e => { if ((e.t !== 'LWPOLYLINE' && e.t !== 'POLYLINE') || !e.cl || !isTrussLayer(e.ly) || e.p.length < 8) return; const P = []; for (let i = 0; i + 1 < e.p.length; i += 2) P.push(V(e.p[i], e.p[i + 1]));
     let u = null, best = 0; P.forEach((q, i) => { const d = sub(P[(i + 1) % P.length], q), l = len(d); if (l > best) { best = l; u = nrm(d); } }); if (!u) return;

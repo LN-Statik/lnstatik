@@ -56,6 +56,7 @@ export async function plan2dData({zk, dxf}) { await ensure(zk, dxf); const S = P
 export function setSklad(id, v) { if (!P) return; P.sklad = P.sklad || {}; if (v == null || v === '') delete P.sklad[id]; else P.sklad[id] = v; save(); }      /* aj text: „22Ľ+22P“, „2x 1,2m“ */
 function load(text, name, syms) {
   const D = parseDxf(text); { const X = new Set(); pamirAnchors(D, X); X.forEach(i => { D.ents[i].skip = 1; }); }      /* kotvy z Pamiru (X) sa nekreslia – nahradí ich symbol A01 (3. 12.) */
+  roles(D, name);
   D.ents.forEach(e => { if (e.t === 'TEXT' || e.t === 'MTEXT') { e.ox = e.x; e.oy = e.y; } });
   P.D = D; P.text = text; P.name = name || ''; P.sel = new Set(); P.undo = [];
   const codes = [...new Set(D.ents.filter(e => e.t === 'INSERT' && /^[A-Z]\d\d$/.test(e.n || '')).map(e => e.n))];      /* bloky v tvare A01/B03/H01 (ako Excel) */
@@ -71,19 +72,45 @@ function bbox(D) { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; const a = (
   const tr = D.ents.some(e => isTrussLayer(e.ly) && e.t !== 'TEXT');      /* pohľad na strechu (vrstva väzníkov), poznámky bokom nie */
   D.ents.forEach(e => { if (tr && !isTrussLayer(e.ly)) return; if (e.p && (e.t === 'LINE' || e.t === 'LWPOLYLINE' || e.t === 'POLYLINE')) for (let i = 0; i + 1 < e.p.length; i += 2) a(e.p[i], e.p[i + 1]); else if (e.t === 'CIRCLE' || e.t === 'ARC') { a(e.p[0] - e.p[2], e.p[1] - e.p[2]); a(e.p[0] + e.p[2], e.p[1] + e.p[2]); } });
   return x0 > x1 ? [0, 0, 1000, 1000] : [x0, y0, x1, y1]; }
+/* ČISTÝ PÔDORYS (4. 12. používateľ: „potrebujem steny, pomúrnicu, drevené prvky a tvar strechy… všetko ostatné nie“):
+   z pôdorysu Pamiru (Podlaží 1.dxf) sa berie len: os prvku + popis (vrstva väzníkov), stena (čiary), pomúrnica (pás 120–170 mm),
+   iná podpora (užší/širší pás), strešná rovina (uzavretý obrys širší ako 400 mm). Ostatné (rezy, kóty, texty, výplne, bloky) sa ignoruje. */
+const ROLE_ORD = {strecha: 0, opora: 1, pom: 2, stena: 3, prvok: 4};
+function roles(D, name) {
+  if (!D.ents.some(e => isTrussLayer(e.ly) && e.t === 'LINE')) return;
+  if (!/^podla[žz]/i.test(String(name || '').normalize('NFC')) && !(D.hatch || []).some(h => h.c === 9 || h.c === 151)) return;      /* len pôdorys Pamiru (Podlaží 1.dxf); iný výkres sa kreslí celý ako doteraz */
+  pieces(D).lines.forEach(l => { if (l.ei != null) D.ents[l.ei].k = l.k; });
+  D.ents.forEach(e => {
+    if (isTrussLayer(e.ly)) { e.role = e.t === 'LINE' ? 'prvok' : (e.t === 'TEXT' || e.t === 'MTEXT') ? 'popis' : null; }
+    else if (e.t === 'LINE') e.role = 'stena';
+    else if ((e.t === 'LWPOLYLINE' || e.t === 'POLYLINE') && e.p && e.p.length >= 6) {
+      if (!e.cl) e.role = 'stena';
+      else { let A = 0, mx = 0; const n = e.p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, x0 = e.p[2 * i], y0 = e.p[2 * i + 1], x1 = e.p[2 * j], y1 = e.p[2 * j + 1]; A += x0 * y1 - x1 * y0; mx = Math.max(mx, Math.hypot(x1 - x0, y1 - y0)); }
+        const w = Math.abs(A) / 2 / (mx || 1); let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; for (let i = 0; i < e.p.length; i += 2) { x0 = Math.min(x0, e.p[i]); x1 = Math.max(x1, e.p[i]); y0 = Math.min(y0, e.p[i + 1]); y1 = Math.max(y1, e.p[i + 1]); }
+        const h = (D.hatch || []).find(q => Math.abs(q.bb[0] - x0) < 6 && Math.abs(q.bb[1] - y0) < 6 && Math.abs(q.bb[2] - x1) < 6 && Math.abs(q.bb[3] - y1) < 6);      /* výplň Pamiru: 9 = pomúrnica, 254 = iná podpora */
+        e.role = h && h.c === 24 ? null : h && h.c === 151 ? 'strecha' : h && h.c === 9 ? 'pom' : h && h.c === 254 ? 'opora' : w >= 1000 ? 'strecha' : w >= 400 ? null : w >= 120 && w <= 170 ? 'pom' : 'opora'; } }      /* 24 = malá značka Pamiru (štvorček) – ignorovať */
+    else e.role = null;
+    if (!e.role) e.skip = 1; });
+}
+const KCOL = {V: '#E6E9ED', T: '#E6E9ED', N: '#7FB3FF', PN: '#FF8FA3', K: '#8FD19E', NK: '#C7A6FF', W: '#6FD3D3', GL: '#A9BCCF'};
 const LCOL = ly => isTrussLayer(ly) ? '#7FA889' : '#C9CED6';
 function geomSvg(D, hide) {
-  const o = []; D.ents.forEach((e, ei) => { if (e.skip || (hide && hide.has(ei))) return; if (hide && P && P.lhide && P.lhide.has(e.ly)) return; const c = LCOL(e.ly), de = hide ? ` data-e="${ei}"` : '', da = (isTrussLayer(e.ly) ? ' stroke-dasharray="6 3 1.5 3"' : '') + de;
+  const o = [], R = []; D.ents.forEach((e, ei) => { if (e.skip || (hide && hide.has(ei))) return; if (hide && P && P.lhide && P.lhide.has(e.ly)) return; const de = hide ? ` data-e="${ei}"` : '';
+    if (e.role && e.role !== 'popis') { const pts = e.p.map(v => v.toFixed(1)).join(' ');      /* čistý pôdorys – vzhľad v ws.css (p2r-…) */
+      R.push([ROLE_ORD[e.role], e.role === 'prvok' ? `<line class="p2r-prvok" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}" stroke="${KCOL[e.k] || '#B8BEC6'}"${de} ${NS}/>`
+        : e.role === 'stena' ? (e.t === 'LINE' ? `<line class="p2r-stena" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>` : `<polyline class="p2r-stena" points="${pts}" fill="none"${de} ${NS}/>`)
+        : `<polygon class="p2r-${e.role}" points="${pts}"${de} ${NS}/>`]); return; }
+    const c = LCOL(e.ly), da = (isTrussLayer(e.ly) ? ' stroke-dasharray="6 3 1.5 3"' : '') + de;
     if (e.t === 'LINE') o.push(`<line x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}" stroke="${c}"${da} ${NS}/>`);
     else if (e.t === 'LWPOLYLINE' || e.t === 'POLYLINE') o.push(`<polyline points="${e.p.map(v => v.toFixed(1)).join(' ')}${e.cl && e.p.length > 1 ? ' ' + e.p[0].toFixed(1) + ' ' + e.p[1].toFixed(1) : ''}" fill="none" stroke="${c}"${de} ${NS}/>`);
     else if (e.t === 'CIRCLE') o.push(`<circle cx="${e.p[0]}" cy="${e.p[1]}" r="${e.p[2]}" fill="none" stroke="${c}"${de} ${NS}/>`);
     else if (e.t === 'ARC') { const a0 = e.p[3] * Math.PI / 180, a1 = e.p[4] * Math.PI / 180, r = e.p[2], sw = ((e.p[4] - e.p[3]) % 360 + 360) % 360; o.push(`<path d="M${e.p[0] + r * Math.cos(a0)} ${e.p[1] + r * Math.sin(a0)}A${r} ${r} 0 ${sw > 180 ? 1 : 0} 1 ${e.p[0] + r * Math.cos(a1)} ${e.p[1] + r * Math.sin(a1)}" fill="none" stroke="${c}"${de} ${NS}/>`); }
     else if (e.t === 'INSERT' && D.blocks[e.n]) o.push(`<g transform="translate(${e.x} ${e.y}) rotate(${e.r || 0}) scale(${e.sx} ${e.sy})">${geomSvg({ents: D.blocks[e.n], blocks: D.blocks})}</g>`); });
-  return o.join('');
+  return R.sort((a, b) => a[0] - b[0]).map(r => r[1]).join('') + o.join('');
 }
 // texty mimo prevrátenej skupiny (aby neboli zrkadlovo)
-const textSvg = D => D.ents.map((e, ei) => [e, ei]).filter(([e, ei]) => (e.t === 'TEXT' || e.t === 'MTEXT') && e.s && !(P.lhide && P.lhide.has(e.ly)) && !(P.hide && P.hide.has(ei))).map(([e, ei]) => { const an = e.ha === 1 || e.ha === 4 ? 'middle' : e.ha === 2 ? 'end' : 'start', bl = e.va === 2 ? 'central' : e.va === 3 ? 'hanging' : 'auto';
-  return `<text transform="translate(${e.x.toFixed(1)} ${(-e.y).toFixed(1)}) rotate(${(-(e.r || 0)).toFixed(1)})" font-size="${e.h.toFixed(0)}" fill="${LCOL(e.ly)}" text-anchor="${an}" dominant-baseline="${bl}" data-e="${ei}">${esc(e.s)}</text>`; }).join('');
+const textSvg = D => D.ents.map((e, ei) => [e, ei]).filter(([e, ei]) => (e.t === 'TEXT' || e.t === 'MTEXT') && e.s && !e.skip && !(P.lhide && P.lhide.has(e.ly)) && !(P.hide && P.hide.has(ei))).map(([e, ei]) => { const an = e.ha === 1 || e.ha === 4 ? 'middle' : e.ha === 2 ? 'end' : 'start', bl = e.va === 2 ? 'central' : e.va === 3 ? 'hanging' : 'auto';
+  return `<text transform="translate(${e.x.toFixed(1)} ${(-e.y).toFixed(1)}) rotate(${(-(e.r || 0)).toFixed(1)})" font-size="${e.h.toFixed(0)}" fill="${e.role === 'popis' ? '#CFD3D8' : LCOL(e.ly)}" text-anchor="${an}" dominant-baseline="${bl}" data-e="${ei}">${esc(e.s)}</text>`; }).join('');
 // obdĺžnik textu vo výkrese (na výber): šírka ≈ 0,6 × výška × znaky
 function textRect(e) { const w = 0.6 * e.h * e.s.length, h = e.h, x0 = e.ha === 1 || e.ha === 4 ? -w / 2 : e.ha === 2 ? -w : 0, y0 = e.va === 2 ? -h / 2 : e.va === 3 ? -h : 0, r = (e.r || 0) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
   return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]].map(([u, v]) => ({x: e.x + u * c - v * sn, y: e.y + u * sn + v * c})); }

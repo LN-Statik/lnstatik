@@ -28,6 +28,7 @@ function ent(type, G) {
   } else if (type === 'INSERT') { e.n = g(2); e.x = num(g(10)); e.y = num(g(20)); e.sx = g(41) != null ? num(g(41)) : 1; e.sy = g(42) != null ? num(g(42)) : 1; e.r = num(g(50)); }
   else if (type === 'POLYLINE') { e.p = []; e.cl = (num(g(70)) & 1) === 1; }
   else if (type === 'VERTEX') e.p = [num(g(10)), num(g(20))];
+  else if (type === 'HATCH') { const X = [], Y = []; let on = false; G.forEach(([c, v]) => { if (c === 91) on = true; else if (c === 75 || c === 98) on = false; else if (!on) return; else if (c === 10 || c === 11) X.push(num(v)); else if (c === 20 || c === 21) Y.push(num(v)); });      /* len body hranice (bez bodu výšky a semienok) */ if (X.length && Y.length) e.bb = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; }      /* len farba a rozsah výplne (4. 12.: pomúrnica = výplň farby 9) */
   return e;
 }
 
@@ -35,12 +36,13 @@ function ent(type, G) {
 export function parseDxf(text) {
   const L = text.split(/\r?\n/), P = [];
   for (let i = 0; i + 1 < L.length; i += 2) P.push([+L[i].trim(), L[i + 1].replace(/\s+$/, '')]);
-  const out = {ents: [], blocks: {}, layers: {}, ver: ''}; let sec = '', blk = null, cur = null, G = [], poly = null;
+  const out = {ents: [], blocks: {}, layers: {}, ver: '', hatch: []}; let sec = '', blk = null, cur = null, G = [], poly = null;
   const flush = () => {
     if (!cur) return; const e = ent(cur, G); cur = null; G = [];
     if (sec !== 'ENTITIES' && sec !== 'BLOCKS') return;
     if (e.t === 'VERTEX') { if (poly) poly.p.push(...e.p); return; }
     if (e.t === 'SEQEND') { poly = null; return; }
+    if (e.t === 'HATCH') { if (!blk && e.bb) out.hatch.push(e); return; }
     if (!['LINE', 'LWPOLYLINE', 'POLYLINE', 'CIRCLE', 'ARC', 'TEXT', 'MTEXT', 'INSERT'].includes(e.t)) return;
     if (e.t === 'POLYLINE') poly = e;
     (blk ? blk : out.ents).push(e);
