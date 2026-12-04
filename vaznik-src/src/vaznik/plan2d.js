@@ -38,7 +38,7 @@ async function ensure(zk, dxf) {
     P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: [], wid: (dxf && dxf.wid) || {}}; const s = await iget(key);
     if (dxf) { if (s && s.text === dxf.text) load(s.text, s.name, s.syms); else { load(dxf.text, dxf.name); if (s && s.syms && s.syms.length) { P.undo.push(JSON.stringify(s.syms)); P.src = 'výkres sa zmenil (Ctrl+Z = staré symboly)'; } save(); } }
     else if (s && s.text) load(s.text, s.name, s.syms);
-    P.sklad = (s && s.sklad) || {}; P.lines = (s && s.text === P.text && s.lines) || []; P.dims = (s && s.text === P.text && s.dims) || []; P.mode = (s && s.mode) || 'auto'; P.hide = new Set((s && s.text === P.text && s.hide) || []); P.lhide = new Set((s && s.lhide) || []); P.tmov = (s && s.text === P.text && s.tmov) || {}; tmovApply();
+    P.sklad = (s && s.sklad) || {}; P.lines = (s && s.text === P.text && s.lines) || []; P.dims = (s && s.text === P.text && s.dims) || []; P.mode = (s && s.mode) || 'auto'; P.hide = new Set((s && s.text === P.text && s.hide) || []); P.lhide = new Set((s && s.lhide) || []); P.tmov = (s && s.text === P.text && s.tmov) || {}; P.fmt = (s && s.fmt) || 'A3'; tmovApply();
   }
 }
 export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d}) { await ensure(zk, dxf); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null;
@@ -67,7 +67,7 @@ function load(text, name, syms) {
 }
 // posunuté popisy (3. 12. používateľ: „neviem posunúť popisy“): {index entity: [x, y]}
 function tmovApply() { if (!P || !P.D) return; P.D.ents.forEach((e, i) => { if (e.ox == null) return; const m = P.tmov && P.tmov[i]; e.x = m ? m[0] : e.ox; e.y = m ? m[1] : e.oy; }); }
-const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms, sklad: P.sklad || {}, lines: P.lines || [], dims: P.dims || [], mode: P.mode || 'auto', hide: [...(P.hide || [])], lhide: [...(P.lhide || [])], tmov: P.tmov || {}}), 400); };
+const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms, sklad: P.sklad || {}, lines: P.lines || [], dims: P.dims || [], mode: P.mode || 'auto', hide: [...(P.hide || [])], lhide: [...(P.lhide || [])], tmov: P.tmov || {}, fmt: P.fmt || 'A3'}), 400); };
 const snap0 = () => (P.redo = [], P.undo.push(JSON.stringify({t: P.tmov || {}, s: P.syms, l: P.lines || [], k: P.dims || [], m: P.mode, h: [...(P.hide || [])]}))), changed = () => { if (P.undo.length > 100) P.undo.shift(); save(); };
 
 function bbox(D) { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; const a = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
@@ -342,7 +342,7 @@ const placesFor = t => { const f = FAM(t), all = places(), own = all.filter(q =>
 const MIERKY = [20, 25, 50, 75, 100, 125, 150, 200, 250];
 export async function plan2dSheet(box, {zk, dxf, meta = {}, panZoom}) { await ensure(zk, dxf);
   if (!P.D) { box.innerHTML = '<div class="vzk-empty">Výkres nie je – chýba pôdorys DXF.</div>'; return; }
-  P.lhide = P.lhide || new Set(); P.hide = P.hide || new Set(); const W = 420, H = 297, M = 10, LEG = 74, RZ = 34;      /* A3 na šírku, mm */
+  P.lhide = P.lhide || new Set(); P.hide = P.hide || new Set(); const A4 = P.fmt === 'A4', W = A4 ? 297 : 420, H = A4 ? 210 : 297, M = A4 ? 8 : 10, LEG = A4 ? 58 : 74, RZ = 34;      /* presný formát na šírku, mm (4. 12.: A3 alebo A4) */
   const [x0, y0, x1, y1] = (() => { const L = pieces(P.D).lines.filter(l => l.mk), B = bbox(P.D); if (L.length < 3) return B; let a = 1e18, b = 1e18, c = -1e18, e = -1e18; L.forEach(l => [l.a, l.b].forEach(q => { a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); e = Math.max(e, q.y); })); const m = 1200; return [Math.max(B[0], a - m), Math.max(B[1], b - m), Math.min(B[2], c + m), Math.min(B[3], e + m)]; })(), aw = W - 2 * M - LEG - 6, ah = H - 2 * M - 8, sc = MIERKY.find(k => (x1 - x0) / k <= aw && (y1 - y0) / k <= ah) || Math.ceil(Math.max((x1 - x0) / aw, (y1 - y0) / ah) / 50) * 50;
   const ox = M + 4 + (aw - (x1 - x0) / sc) / 2, oy = M + 4 + (ah - (y1 - y0) / sc) / 2, k = 1 / sc;
   const C = counts(), K = Object.keys(C).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));
@@ -353,10 +353,11 @@ export async function plan2dSheet(box, {zk, dxf, meta = {}, panZoom}) { await en
   /* rohová rozpiska – dohodnutý vzor 33 (30. 11., ako vo Výstupoch): bez rámu, text zarovnaný vpravo, hrubá zvislá čiara, logo a číslo výkresu */
   const ry = H - M - 18, d = new Date().toLocaleDateString('sk-SK'), xl = W - M - 28, st = [meta.TextValue0, meta.TextValue1].filter(Boolean).join(' · ');
   const rozp = `<g class="vk-rz2"><rect x="${xl - 104}" y="${ry - 1}" width="${W - M - xl + 104 - 0.5}" height="18" fill="#fff"/><text x="${xl - 4}" y="${ry + 4.5}" text-anchor="end" class="t">Výkres spojov – kovanie a spojovací materiál</text><text x="${xl - 4}" y="${ry + 8.6}" text-anchor="end" class="s">${esc(st)}</text>
-    <text x="${xl - 4}" y="${ry + 13.4}" text-anchor="end" class="p">${[esc(zk || ''), 'M 1:' + sc, 'A3', d, 'rev. 0'].join(' — ')}</text><line x1="${xl}" y1="${ry}" x2="${xl}" y2="${ry + 15}" class="v"/><image href="${LOGO}" x="${xl + 3}" y="${ry}" width="20" height="6"/><text x="${xl + 3}" y="${ry + 14.6}" class="n">SP-01</text></g>`;
+    <text x="${xl - 4}" y="${ry + 13.4}" text-anchor="end" class="p">${[esc(zk || ''), 'M 1:' + sc, A4 ? 'A4' : 'A3', d, 'rev. 0'].join(' — ')}</text><line x1="${xl}" y1="${ry}" x2="${xl}" y2="${ry + 15}" class="v"/><image href="${LOGO}" x="${xl + 3}" y="${ry}" width="20" height="6"/><text x="${xl + 3}" y="${ry + 14.6}" class="n">SP-01</text></g>`;
   const svg = `<svg class="vk-sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm"><defs><clipPath id="vk-cl"><rect x="${M + 1}" y="${M + 1}" width="${lx - M - 2}" height="${H - 2 * M - 2}"/></clipPath></defs><rect width="${W}" height="${H}" fill="#fff"/><rect x="${M}" y="${M}" width="${W - 2 * M}" height="${H - 2 * M}" class="vk-fr"/><line x1="${lx}" y1="${M}" x2="${lx}" y2="${ry - 4}" class="vk-fr"/><g clip-path="url(#vk-cl)">${draw}${texts}</g>${legend}${rozp}</svg>`;
-  box.innerHTML = `<div class="vk"><div class="vk-tb"><span>Výkres spojov · M 1:${sc} · A3</span><span class="fill"></span><button data-vkp class="pri">Tlačiť / PDF</button></div><div class="vk-pv">${svg}</div></div>`;
+  box.innerHTML = `<div class="vk"><div class="vk-tb"><span>Výkres spojov · M 1:${sc}</span><span class="vk-fmt">${["A3", "A4"].map(f => `<button data-fmt="${f}" class="${(A4 ? "A4" : "A3") === f ? "on" : ""}">${f}</button>`).join("")}</span><span class="fill"></span><button data-vkp class="pri">Tlačiť / PDF</button></div><div class="vk-pv">${svg}</div></div>`;
+  box.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { P.fmt = b.dataset.fmt; save(); plan2dSheet(box, {zk, dxf, meta, panZoom}); });
   if (panZoom) { const sv = box.querySelector('.vk-sheet'); if (sv) panZoom(sv, [0, 0, W, H]); }      /* 4. 12.: približovanie vo Výkrese (koliesko / 2 prsty, dvojklik stredným = celý list) */
   box.querySelector('[data-vkp]').onclick = () => { const w = window.open('', '_blank'); if (!w) return; const css = [...document.querySelectorAll('style,link[rel=stylesheet]')].map(n => n.outerHTML).join('');
-    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(zk || '')} – výkres spojov</title>${css}<style>@page{size:A3 landscape;margin:0}html,body{margin:0;background:#fff}.vk-sheet{display:block;width:420mm;height:297mm}</style></head><body>${svg}</body></html>`); w.document.close(); setTimeout(() => { w.focus(); w.print(); }, 500); };
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(zk || '')} – výkres spojov</title>${css}<style>@page{size:${A4 ? 'A4' : 'A3'} landscape;margin:0}html,body{margin:0;background:#fff}.vk-sheet{display:block;width:${W}mm;height:${H}mm}</style></head><body>${svg}</body></html>`); w.document.close(); setTimeout(() => { w.focus(); w.print(); }, 500); };
 }

@@ -1261,3 +1261,4 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .vk-sheet .p2-geo .p2r-hreben{stroke:#1F2328!important;stroke-width:calc(var(--mm) * .09)}
 .vk-sheet .p2-geo .p2r-pas{fill:none;stroke:#1F2328!important;stroke-width:calc(var(--mm) * .09)}
 .p2-svg .p2-sy{filter:brightness(1.55) saturate(1.2) drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000)}      /* 4. 12.: na čiernom pozadí výraznejšie bloky (len obrazovka, Výkres A3 bez zmeny) */
+.vk-fmt{display:inline-flex;gap:2px;background:var(--seg);border-radius:8px;padding:2px}.vk-fmt button{border:0;background:none;color:var(--ink2);font:inherit;font-size:12px;padding:3px 10px;border-radius:6px;cursor:pointer;min-height:0}.vk-fmt button.on{background:var(--raise);color:var(--ink);font-weight:600}
