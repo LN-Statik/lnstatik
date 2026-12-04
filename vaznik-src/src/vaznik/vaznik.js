@@ -325,7 +325,7 @@ function drawView() {
   if (VZ.view !== 'out') offDispose();
   if (VZ.view === '3d') { view3d(box); if (VZ.stat) statOpen(); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } }      /* pracovný režim: neutrálna grafitová (verné farby, pokojný kontrast) */      /* pekné zobrazenie aj v pracovnom režime – je ľahké (bez tieňov) */
   else if (VZ.view === 'plan') planView(box);
-  else if (VZ.view === 'vyk') import('./plan2d.js').then(m => m.plan2dSheet(box, {zk: VZ.zk, dxf: VZ.pd, meta: (VZ.R && VZ.R.meta) || {}}));      /* Výkres: pôdorys so symbolmi na A3 */
+  else if (VZ.view === 'vyk') import('./plan2d.js').then(m => m.plan2dSheet(box, {zk: VZ.zk, dxf: VZ.pd, meta: (VZ.R && VZ.R.meta) || {}, panZoom}));      /* Výkres: pôdorys so symbolmi na A3 */
   else if (VZ.view === 'truss') trussView(box);
   else if (VZ.view === 'sp') spVypisView(box, VZ.R, () => setMode('spoje'));
   else if (VZ.view === 'out') vystupyView(box, {R: VZ.R, zk: VZ.zk, meta: VZ.R.meta, plan: planBuild, cut: () => bracePlan(VZ.R), rezImg, rezSvg, types: VZ.R.types});
