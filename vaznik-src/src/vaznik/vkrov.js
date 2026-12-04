@@ -32,7 +32,9 @@ export async function vkPages(lib, buf) {
 export function parseVk(pages) {
   const P = pages && pages[0]; if (!P) return null;
   const W = joinWords(P.words), all = W.map(w => w.s).join(' ');
-  const sc = (W.find(w => /^1:\d+$/.test(w.s)) || {}).s, scale = sc ? +sc.split(':')[1] : 75, k = 25.4 / 72 * scale;   // mm v skutočnosti na 1 pt
+  // mierka: celé slovo „1:75“, inak z riadku hlavičky („MĚŘÍTKO 1:80“ – pdf.js ho rozdelí na kúsky: 26ZK071 má 1:80, nie predvolených 75)
+  const scW = (W.find(w => /^1:\d+$/.test(w.s)) || {}).s, scL = scW ? null : pageLines(W.filter(w => !w.a), 2.5).map(l => l.t).sort((a, b) => /M[ĚEI][ŘR][ÍI]?[TE]K[OA]|MIERKA|MÉRETARÁNY|SCALE/i.test(b) - /M[ĚEI][ŘR][ÍI]?[TE]K[OA]|MIERKA|MÉRETARÁNY|SCALE/i.test(a)).map(t => /(?:^|[^\d.,])1\s*:\s*(\d{2,3})(?!\d)/.exec(t)).find(Boolean);
+  const scale = scW ? +scW.split(':')[1] : scL ? +scL[1] : 75, k = 25.4 / 72 * scale;   // mm v skutočnosti na 1 pt
   // riadky textu v každom natočení (poznámky ∠0, popisy v pôdoryse aj ∠90 – „Pomúrnica 45x195“ pozdĺž steny)
   const L = [...new Set(W.map(w => w.a || 0))].flatMap(ang => { const r = -ang * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
     const G = W.filter(w => (w.a || 0) === ang).map(w => ({...w, x: w.x * c - w.y * sn, y: w.x * sn + w.y * c, src: w}));
@@ -126,8 +128,11 @@ function matchAll(Lb, F, tx, ty) {
 export function parsePlr(pages) {
   const out = [];
   (pages || []).forEach(P => { const W = joinWords(P.words), num = s => +String(s).replace('*', '').replace(',', '.');
+    // stĺpce blokov = začiatky riadkov „Délka:/hossz:…“ – šírka stĺpca sa líši (110 b. 26ZK071 … 199 b. 25ZK055), popis „n ks typ“ je vpravo od začiatku svojho stĺpca
+    const CX = [...new Set(W.filter(v => /^(Délka|Dĺžka|hossz|Výška|magasság):?/.test(v.s)).map(v => Math.round(v.x)))].sort((a, b) => a - b);
     W.forEach((w, i) => { if (!/^(ks|rtg|db)$/.test(w.s)) return; const n = W[i - 1], mk = W[i + 1]; if (!n || !mk || !/^\d+$/.test(n.s)) return;
-      const B = W.filter(v => v.x > w.x - 160 && v.x < w.x + 150 && v.y > w.y + 15 && v.y < w.y + 420), T = pageLines(B, 2.5).map(l => { const S = l.items.filter(it => it.x >= w.x - 160 && it.x <= w.x - 30); if (!S.length) return ''; const x0 = S[0].x, seg = l.items.filter(it => it.x >= x0 && it.x < x0 + 192); return seg.map((it, k) => (k && it.x - (seg[k - 1].x + seg[k - 1].w) > 0.18 * it.h ? ' ' : '') + it.s).join(''); }).filter(t => /:/.test(t)).slice(-4).join(' ');   // len úsek tohto bloku (vedľajší blok v tej istej výške nie)
+      const c0 = CX.filter(x => x <= n.x - 5).pop(), x0 = c0 != null ? c0 - 2 : w.x - 160, x1 = c0 != null ? (CX.find(x => x > c0 + 20) ?? c0 + 192) - 2 : w.x + 150;
+      const B = W.filter(v => v.x >= x0 && v.x < x1 && v.y > w.y + 15 && v.y < w.y + 420), T = pageLines(B, 2.5).map(l => { const seg = l.items; return seg.map((it, k) => (k && it.x - (seg[k - 1].x + seg[k - 1].w) > 0.18 * it.h ? ' ' : '') + it.s).join(''); }).filter(t => /:/.test(t)).slice(-4).join(' ');   // len stĺpec tohto bloku (susedný blok v tej istej výške nie)
       const g = re => { const m = re.exec(T); return m ? num(m[1].replace(/\s/g, '')) : null; };
       out.push({mk: mk.s.replace(/^\d+X/i, ''), ply: /^\d+X/i.test(mk.s) ? parseInt(mk.s) : 1, n: +n.s, base: baseMk(mk.s.replace(/^\d+X/i, '')), deg: g(/(?:Sklon|Szög):\s*(-?\s*[\d,]+)\s*°/), th: g(/(?:Šířka|Šírka|Vastagság):\s*([\d,]+)/), len: g(/(?:Délka|Dĺžka|hossz):\s*([\d\s]+?)\*?\s*mm/), h: g(/(?:Výška|magasság):\s*([\d\s]+?)\*?\s*mm/)}); }); });
   return out;

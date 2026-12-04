@@ -24,6 +24,8 @@ Strecha sa skladá ako lego zo všetkých podkladov. Každý podklad sa porovná
 - Počty: výroba (materiál, TrussList, výrobný výkres, MXF) robí len väzníky. Kus, ktorý vo výrobe vôbec nie je (krokva z reziva), sa s ňou neporovnáva.
 
 - PLR: rozmery sedia s obrysom MXF (25ZK046), ale nie vždy (25ZK050 V2: PLR 12 558 / 1 426, MXF 12 500 / 1 528). Kým nevieme, čo PLR meria, je rozdiel voči MXF len informácia (OVERIŤ). Bez MXF sa porovnáva s rámom .pmr a rozdiel je chyba.
+- PLR stĺpce majú rôznu šírku (110 b. 26ZK071 … 199 b. 25ZK055): hodnoty sa berú len zo stĺpca, v ktorom stojí popis „n ks typ“ (začiatky riadkov Délka/hossz), inak sa čítal susedný typ (26ZK071, 25ZK072 – prehodené sklony a hrúbky). V 26ZK071 je dĺžka PLR ≈ dĺžka MXF / cos sklonu – PLR asi meria pozdĺž sklonu (OVERIŤ).
+- Mierka výkresu krovu: pdf.js môže „MĚŘÍTKO 1:80“ rozdeliť na kúsky – hľadá sa aj v riadku hlavičky; s predvolenou 1:75 boli popisy 26ZK071 posunuté lineárne až o ±450 mm.
 
 - Keď .pmr je starý návrh a výroba (MXF) je iná (25ZK027: návrh 16°, výroba 19,5°, iné typy):
   - väzník s doskami, ktorý výroba nemá, sa do strechy nedáva;
