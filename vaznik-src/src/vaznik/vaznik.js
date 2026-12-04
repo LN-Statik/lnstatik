@@ -122,7 +122,8 @@ export async function vzkLoad(zk, force) {
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
     if (DXF_ONLY) {      /* len pôdorys DXF: rýchle načítanie, model sa nestavia */
       ['copy', 'pmr', 'mxf', 'vv', 'tl', 'vk', 'plr', 'mat', 'build', 'save'].forEach(k => step(k, 'skip', 'vypnuté – načítava sa len DXF'));
-      if (!U.pd) throw new Error('V priečinku ' + F.name + ' sa nenašiel pôdorys DXF – ulož pôdorys z Pamiru (Podlaží 1.dxf) do 06_Výroba.');
+      if (!U.pd) { const fs = F.files || [], vyr = fs.filter(f => /(^|\/)0?6[_ ]/.test(f.rel)).length, pmr = fs.some(f => /(^|\/)0?5[_ ]/.test(f.rel) && /\.pmr$/i.test(f.rel));      /* 4. 12.: zrozumiteľná príčina */
+        throw new Error(!vyr ? 'Zákazka ' + zk + ' ešte nie je vo výrobe – priečinok 06_Výroba je prázdny' + (pmr ? ' (Pamir v 05_Statika už je, chýba export Podlaží 1.dxf).' : ' a v 05_Statika nie je ani projekt Pamiru.') : 'V 06_Výroba zákazky ' + zk + ' chýba pôdorys z Pamiru – ulož ho ako Podlaží 1.dxf.'); }
       step('pd', 'run', U.pd.rel); VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel);
       if (U.pj) { try { VZ.pd.wid = pamirWidths(JSON.parse(new TextDecoder().decode(await fileBuf(U.pj.p)))); } catch (e) { console.warn('JSON Pamiru', e); } }
       VZ.R = stubRoof(F, zk, VZ.pd); VZ.warn = [];
