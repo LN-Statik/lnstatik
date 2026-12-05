@@ -22,6 +22,8 @@ V stránke: `window.__vzk` (api3, `spL` = vrstva spojov), `window.__sps` (stav s
 ## Testovacia sada (bez prehliadača)
 `node sada.mjs 25WW22 25ZK046 25ZK048 25ZK050 25ZK027 25ZK079 25ZK063 25WW16 25ZK072 25ZK020` – každá zákazka sa postaví ako v programe (`job.mjs`) a vypíšu sa všetky kontroly „Podklady navzájom“. Dáta v `/tmp/vzdata/<ZK>/`: `<ZK>.pmr`, `<ZK>.mxf`, `<ZK>_vyrobni_vykres.pdf`, `<ZK>-TrussList.Pdf`, `vk.pdf`, `mat.xlsx`, `plr.pdf`, voliteľne `<ZK>.dxf` (pôdorys z Pamiru). Pred nasadením zmeny musí byť výsledok rovnaký alebo lepší (3. 12.: 70 / 85).
 
+`node strecha.mjs 26ZK117 26ZK119 …` – 10 nezávislých kontrol strechy (5. 12.): popisy Podlažia ↔ model (počty, polohy), dĺžky typov ↔ osi Podlažia, väzník na 2 podporách, výška uloženia, prienik kusov v 3D, styky prútov vo väzníku, rozostupy, sklony JSON ↔ horné pásy, plocha strechy, rovnaké typy. Okrem súborov vyššie potrebuje `Podlazi1.dxf` a `<ZK>.json`. Obrázky na overenie nálezu: `podorys_svg.mjs` (pôdorys okolia), `vaznik_svg.mjs` (rám väzníka).
+
 ## Hotové kontroly
 - `kontrola_vv.mjs` – THT pri námetkoch: skóre, vytŕčanie (out < −tipCover), záber, výška, odsadenie (cez `window.__vvlog`).
 - `kontrola_vzdialenosti.mjs` – B03 všade, najmenšie vzdialenosti skrutiek na tom istom hostiteľovi (`spL.vvSegs()`).

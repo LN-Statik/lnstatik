@@ -26,6 +26,7 @@ Strecha sa skladá ako lego zo všetkých podkladov. Každý podklad sa porovná
 - PLR: rozmery sedia s obrysom MXF (25ZK046), ale nie vždy (25ZK050 V2: PLR 12 558 / 1 426, MXF 12 500 / 1 528). Kým nevieme, čo PLR meria, je rozdiel voči MXF len informácia (OVERIŤ). Bez MXF sa porovnáva s rámom .pmr a rozdiel je chyba.
 - PLR stĺpce majú rôznu šírku (110 b. 26ZK071 … 199 b. 25ZK055): hodnoty sa berú len zo stĺpca, v ktorom stojí popis „n ks typ“ (začiatky riadkov Délka/hossz), inak sa čítal susedný typ (26ZK071, 25ZK072 – prehodené sklony a hrúbky). V 26ZK071 je dĺžka PLR ≈ dĺžka MXF / cos sklonu – PLR asi meria pozdĺž sklonu (OVERIŤ).
 - Mierka výkresu krovu: pdf.js môže „MĚŘÍTKO 1:80“ rozdeliť na kúsky – hľadá sa aj v riadku hlavičky; s predvolenou 1:75 boli popisy 26ZK071 posunuté lineárne až o ±450 mm.
+- .pmr: stena môže nemať ani jeden referenčný bod (26ZK138) – počiatok profilu sa vtedy berie zo začiatku najdlhšej hrany, inak padlo celé načítanie.
 
 - Keď .pmr je starý návrh a výroba (MXF) je iná (25ZK027: návrh 16°, výroba 19,5°, iné typy):
   - väzník s doskami, ktorý výroba nemá, sa do strechy nedáva;
@@ -36,6 +37,9 @@ Strecha sa skladá ako lego zo všetkých podkladov. Každý podklad sa porovná
 - Keď obrys stien .pmr nesedí s MXF (o viac ako 300 mm), steny a pomúrnice sa berú z MXF. Výška uloženia = najvyšší vrch steny pod dolnými pásmi + pomúrnica. Rozmiestnenie, roviny a stuženie z návrhu sa nepoužijú.
 
 ## Otvorené
+- Prievlaky P sú v modeli na z = 0 ako väzníky, takže sa s nimi križujú (26ZK071 P2 × N14, N15; 26ZK147 P1/P2 × PN2) a v rohu na stĺpe sa dva prievlaky prekrývajú celým prierezom (26ZK147). Rez výkresu 26ZK165 má P1 vyššie než model. OVERIŤ s používateľom, kde má prievlak ležať (pod väzníkmi?) a ako sa stretávajú v rohu.
+- Nárožný väzník PN a nárožná krokva NK ležia na jednej osi a prekrývajú sa (aj podľa osí v Podlaží); v 3D sa prenikajú o celú hrúbku. OVERIŤ: kreslí sa NK vedľa PN (príložka)?
+- Prút „1“ pri päte (N, V väzníky 26ZK147, 26ZK071) končí 20 mm nad spodným pásom – OVERIŤ, či je to tak vo výrobe.
 - 25ZK027: steny a uloženie sú už z MXF. Roviny strechy z výroby nie sú (MXF ich nemá), takže plocha v hlavičke sa neukazuje. Krokvy K1–K6, nárožné krokvy NK1–NK4 a O1–O3 sú len na výkrese krovu, model ich zatiaľ nemá. Stuženie je len na výkrese.
 - 25ZK055: v 05_Statika nie je .pmr, návrh z 02_CP nesedí s výrobou (chýbajú N4, N5, NK1, O1, O2, PN2, V3, KV). Strechu treba poskladať podľa výkazu materiálu a výrobného výkresu.
 - Laser DXF: čítať tvar vyrobeného kusu, keď nie je MXF.

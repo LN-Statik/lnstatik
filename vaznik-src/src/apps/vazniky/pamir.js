@@ -213,7 +213,7 @@ function completeWalls(WS) {
       else { // počiatok profilu = referenčný bod 1. konca, smer k 2. koncu (chýbajúci koniec: os steny po druhý okraj obdĺžnika)
         const R = o.r || [], P = w.poly, cen = [P.reduce((t, p) => t + p[0], 0) / P.length, P.reduce((t, p) => t + p[1], 0) / P.length];
         let A = R[0], B = R[1];
-        if (!A || !B) { const K = A || B; let bi = 0, bl = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > bl) { bl = l; bi = i; } });
+        if (!A || !B) { let bi = 0, bl = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > bl) { bl = l; bi = i; } }); const K = A || B || P[bi];   // bez oboch ref. bodov (26ZK138): začiatok najdlhšej hrany
           const ex = [(P[(bi + 1) % P.length][0] - P[bi][0]) / bl, (P[(bi + 1) % P.length][1] - P[bi][1]) / bl], pj = P.map(p => (p[0] - K[0]) * ex[0] + (p[1] - K[1]) * ex[1]), sg = Math.abs(Math.min(...pj)) > Math.abs(Math.max(...pj)) ? -1 : 1, far = sg < 0 ? Math.min(...pj) : Math.max(...pj);
           let F = [K[0] + ex[0] * far, K[1] + ex[1] * far];
           // koniec dosadá na bok steny T → referenčná čiara pokračuje po referenčnú čiaru T (napr. vonkajšie líce), tam je počiatok profilu (26ZK145-B W12)
