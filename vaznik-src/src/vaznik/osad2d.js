@@ -20,9 +20,10 @@ export function pieces(D) {
   const T = D.ents.filter(e => (e.t === 'TEXT' || e.t === 'MTEXT') && isTrussLayer(e.ly) && e.s);
   const par = (r, l) => Math.abs(Math.abs(Math.cos(r) * l.u.x + Math.sin(r) * l.u.y) - 1) < 0.02, dper = (p, l) => Math.abs(crs(sub(p, l.a), l.u));
   const cx = lines.reduce((s, l) => s + (l.a.x + l.b.x) / 2, 0) / (lines.length || 1), cy = lines.reduce((s, l) => s + (l.a.y + l.b.y) / 2, 0) / (lines.length || 1), C = V(cx, cy);
-  T.forEach(t => { const p = V(t.x, t.y), r = (t.r || 0) * Math.PI / 180; let best = null;
+  T.forEach(t => { const p = V(t.x, t.y), r = (t.r || 0) * Math.PI / 180; let best = null; const cand = [];
     lines.forEach(l => { const w = sub(p, l.a), s = dot(w, l.u), dp = dper(p, l), out = s < 0 ? -s : s > l.len ? s - l.len : 0;
-      if (dp < 250 && out < 1500 && par(r, l)) { const nu = V(-Math.sin(r), Math.cos(r)), sd = dot(sub(l.a, p), nu), sc = Math.min(Math.abs(sd - 75), Math.abs(sd) + 10) + out * 0.2; if (!best || sc < best[0]) best = [sc, l]; } });      /* Pamir píše popis 75 mm pod osou kusu (os ako čiara), vo výkrese krovu stredom na osi (obrys) */
+      if (dp < 250 && out < 1500 && par(r, l)) { const nu = V(-Math.sin(r), Math.cos(r)), sd = dot(sub(l.a, p), nu), sc = Math.min(Math.abs(sd - 75), Math.abs(sd) + 10) + out * 0.2; cand.push([sc, l]); } });      /* Pamir píše popis 75 mm pod osou kusu (os ako čiara), vo výkrese krovu stredom na osi (obrys) */
+    cand.sort((a, b) => a[0] - b[0]); best = cand.find(c => !c[1].mk && c[0] < cand[0][0] + 25) || cand[0] || null;      /* rovnako dobrý kus bez popisu má prednosť (K2 na osi vs N4 45 mm vedľa, 26ZK037) */
     if (t.s.startsWith('NK')) { const Cs = lines.filter(l => { if (!par(r, l) || dper(p, l) >= 250) return false; const s = dot(sub(p, l.a), l.u); return (s < 0 ? -s : s > l.len ? s - l.len : 0) < 1500; }); if (Cs.length) best = [0, Cs.reduce((m, l) => len(sub(mul(add(l.a, l.b), 0.5), C)) < len(sub(mul(add(m.a, m.b), 0.5), C)) ? l : m)]; }      /* NK: popis pri PN – patrí úseku bližšie k stredu */
     if (best && (!best[1].mk || t.s.startsWith('NK'))) best[1].mk = t.s.trim(); });
   for (let it = 0; it < 5; it++) lines.forEach(l => { if (l.mk) return;      // úseky tej istej osi dedia popis
@@ -53,29 +54,58 @@ export function autoSymbols(D) {
     for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) { if (used.has(i) || used.has(j)) continue;
       if (Math.abs(H[i][3] - H[j][3]) < 0.02 && Math.abs(len(sub(H[i][0], H[j][0])) * H[i][3] - 145) < 4) { used.add(i); used.add(j); const p = mul(add(H[i][0], H[j][0]), 0.5), right = p.x > C.x, top = p.y > C.y, vert = Math.abs(l.u.y) > 0.9, hor = Math.abs(l.u.x) > 0.9;
         const [m, r] = hor ? [right, 0] : vert ? [top, top ? 180 : 0] : [(right && !top) || (top && !right), top ? 180 : 0]; put('D02', p, m, r); } } });
+  const girder = v => lines.some(n => n.k === 'N' && (() => { const q = inter(n, v, 0); return q && q[1] > 0.02 && q[1] < 0.98 && q[2] > 0.01 && q[2] < 0.99; })());   // valbový väzník = cez neho prechádza námetok
   // E01: krokva × väzník; B01: nárožná krokva × väzník / krokva; väzník križuje nárožný väzník
   lines.forEach(l1 => lines.forEach(l2 => { if (l1 === l2) return; const r = inter(l1, l2, 0); if (!r) return;
     if (l1.k === 'K' && l2.k === 'V') put('E01', r[0]);
     if (l1.k === 'NK' && (l2.k === 'V' || l2.k === 'K')) put('B01', r[0]);
-    if (l1.k === 'PN' && l2.k === 'V' && r[1] > 0.02 && r[1] < 0.98 && r[2] > 0.02 && r[2] < 0.98) put('B01', r[0]); }));
-  // napájací prechádza cez väzník → E01, ak vedľa (krokva 45 mm) už E01 nie je
-  lines.forEach(l1 => lines.forEach(l2 => { if (l1.k !== 'N' || l2.k !== 'V') return; const r = inter(l1, l2, 0);
-    if (r && r[1] > 0.02 && r[1] < 0.98 && !ins.some(q => q.n === 'E01' && Math.hypot(q.x - r[0].x, q.y - r[0].y) < 80)) put('E01', r[0]); }));
-  // PN končí na nárožnej krokve (NK začína skôr, prekrytie) → B01 na konci PN
+    if (l1.k === 'PN' && l2.k === 'V' && r[1] > 0.02 && r[1] < 0.98 && r[2] > 0.02 && r[2] < 0.98) { const uA = r[1] < 0.5 ? l1.u : mul(l1.u, -1);
+      if (girder(l2)) put('B03', add(r[0], mul(uA, 96)), false, Math.atan2(uA.y, uA.x) * 180 / Math.PI + 90); else put('B01', r[0]); } }));   // nárožák cez prvý valbový väzník (ten, cez ktorý idú námetky) = B03 96 mm od stretu k dlhšej časti PN; cez ďalšie väzníky B01 (7. 12., SM.dwg 26ZK037 / 054)
+  // napájací prechádza cez väzník → E01 hore (ak vedľa – krokva 45 mm – už E01 nie je) + D05 dole: uholník v kúte, 45 mm od stretu k dlhšej časti N a 45 mm vpravo, otočený o 90° (7. 12., SM.dwg 8 zákaziek: 60/60 rovnako)
+  //   D05 len na prvom väzníku od steny (tam končí spodný pás N); na ďalšom, cez ktorý ide už len horný pás, iba E01 (26ZK176)
+  lines.forEach(l1 => { if (l1.k !== 'N') return; const X = [];
+    lines.forEach(l2 => { if (l2.k !== 'V') return; const r = inter(l1, l2, 0); if (!r || r[1] <= 0.02 || r[1] >= 0.98) return;
+      if (!ins.some(q => q.n === 'E01' && Math.hypot(q.x - r[0].x, q.y - r[0].y) < 80)) put('E01', r[0]); if (r[2] > 0.01 && r[2] < 0.99) X.push(r); });
+    const r = X.sort((a, b) => Math.min(b[1], 1 - b[1]) - Math.min(a[1], 1 - a[1]))[0];
+    if (r) { const uA = r[1] < 0.5 ? l1.u : mul(l1.u, -1), nR = V(uA.y, -uA.x); put('D05', add(add(r[0], mul(uA, 45)), mul(nR, 45)), false, Math.atan2(uA.y, uA.x) * 180 / Math.PI + 90); } });
+  // krokva končí na líci väzníka (nie cez) → D04: 1 uholník 45 mm od stretu po krokve a 45 mm bokom (7. 12., SM.dwg)
+  lines.forEach(l => { if (l.k !== 'K') return; [l.a, l.b].forEach(end => lines.forEach(o => { if (o.k !== 'V') return; const r = inter(l, o, 60); if (!r) return; const dE = len(sub(r[0], end)); if (dE > 40 || r[2] < 0.01 || r[2] > 0.99) return;
+    const far = end === l.a ? l.b : l.a, uA = nrm(sub(far, end)), nR = V(uA.y, -uA.x); put('D04', add(add(r[0], mul(uA, 45)), mul(nR, 45)), false, Math.atan2(uA.y, uA.x) * 180 / Math.PI + 270); })); });
+  // okapová fošňa končí na námetku / väzníku / inej fošni → B02 (2× THT) na konci fošne (7. 12., SM.dwg)
+  lines.forEach(l => { if (l.k !== 'O') return; [l.a, l.b].forEach(end => { if (lines.some(o => o !== l && ['N', 'V', 'PN', 'O'].includes(o.k) && (() => { const w = sub(end, o.a), s = dot(w, o.u); return Math.abs(crs(w, o.u)) < 40 && s > -40 && s < o.len + 40; })())) put('B02', end, false, Math.atan2(l.u.y, l.u.x) * 180 / Math.PI); }); });
+  // PN končí na nárožnej krokve (NK začína skôr, prekrytie) = predĺženie horného pásu nárožáku → C01 zavetrovací pás za koncom PN (7. 12., SM.dwg: 13–344 mm za koncom, berieme 200; predtým B01)
   lines.forEach(l => { if (l.k !== 'PN') return; [l.a, l.b].forEach(end => lines.forEach(o => { if (o.k !== 'NK') return; const w = sub(end, o.a), s = dot(w, o.u), d = Math.abs(crs(w, o.u));
-    if (d < 20 && s > -20 && s < o.len + 20 && len(sub(end, mul(add(l.a, l.b), 0.5))) > 100) put('B01', end); })); });
+    if (d < 20 && s > -20 && s < o.len + 20 && len(sub(end, mul(add(l.a, l.b), 0.5))) > 100) { const out = nrm(sub(end, end === l.a ? l.b : l.a)); put('C01', add(end, mul(out, 200)), false, Math.atan2(out.y, out.x) * 180 / Math.PI); } })); });
   // konce kusov: B03 (N/V na PN), B01 (K/NK na NK; PN → NK), D05 + B02 (N zavesený na V)
   lines.forEach(l => { if (!['N', 'V', 'NK', 'K'].includes(l.k)) return;
     [l.a, l.b].forEach(end => lines.forEach(o => { if (o === l) return;
       if (o.k === 'NK' && (l.k === 'K' || l.k === 'NK')) { const r = inter(l, o, 120); if (r && len(sub(r[0], end)) < 120) put('B01', r[0]); }      /* v priesečníku osí (aj vrchol valby) */
       const w = sub(end, o.a), s = dot(w, o.u), d = Math.abs(crs(w, o.u)); if (d > 40 || s < -40 || s > o.len + 40) return;
       const dEnd = Math.min(len(sub(end, o.a)), len(sub(end, o.b)));
+      const overV = l.k === 'N' && lines.some(v => { if (v.k !== 'V') return false; const q = inter(l, v, 0); return q && q[1] > 0.02 && q[1] < 0.98 && q[2] > 0.01 && q[2] < 0.99; });   // námetok už prešiel cez väzník → k PN len horný pás
+      if (o.k === 'PN' && overV && dEnd > 60) { put('B01', end, false, Math.atan2(l.u.y, l.u.x) * 180 / Math.PI + 90); return; }   // = B01 2× THT na konci N (7. 12., SM.dwg)
       if (o.k === 'PN' && (l.k === 'N' || l.k === 'V') && dEnd > 60) { const far = end === l.a ? l.b : l.a, dj = nrm(sub(far, end)), orth = Math.abs(dj.x) < 1e-3 || Math.abs(dj.y) < 1e-3;
         const tip = len(sub(o.a, C)) < len(sub(o.b, C)) ? o.a : o.b, dp = nrm(sub(tip, end)), cr = crs(dj, dp), m = orth ? cr > 0 : cr < 0;      /* zrkadlo podľa strany k vrcholu nárožia */
         put('B03', add(end, mul(dj, orth ? 133 : 149)), m, Math.atan2(dj.y, dj.x) * 180 / Math.PI + 90); }
       if (o.k === 'PN' && l.k === 'NK' && dEnd < 60) put('B01', end);
       if (o.k === 'V' && l.k === 'N') { const j = sub(mul(add(l.a, l.b), 0.5), end), n0 = V(-o.u.y, o.u.x), n1 = mul(n0, dot(j, n0) > 0 ? 1 : -1);
         put('D05', add(add(end, mul(o.u, 110)), mul(n1, 72))); put('B02', add(sub(add(end, mul(o.u, 130)), mul(n1, 90)), V(0, 0))); } })); });
+  // dva väzníky V na jednej osi sa prekrývajú (nadpojenie, 300–2000 mm) → G01 (2× THT Ø8) na oboch koncoch prekrytia (7. 12., SM.dwg 26ZK159 / 176)
+  lines.forEach((l, i) => lines.forEach((o, j) => { if (j <= i || l.k !== 'V' || o.k !== 'V' || Math.abs(Math.abs(dot(l.u, o.u)) - 1) > 1e-3 || Math.abs(crs(sub(o.a, l.a), l.u)) > 5) return;
+    const s1 = dot(sub(o.a, l.a), l.u), s2 = dot(sub(o.b, l.a), l.u), a0 = Math.max(0, Math.min(s1, s2)), a1 = Math.min(l.len, Math.max(s1, s2)), ov = a1 - a0; if (ov < 300 || ov > 2000) return;
+    const r = Math.atan2(l.u.y, l.u.x) * 180 / Math.PI; put('G01', add(l.a, mul(l.u, a0)), false, r); put('G01', add(l.a, mul(l.u, a1)), true, r + 180); }));
+  // zavetrovací väzník W ležiaci 82 mm vedľa väzníka V (aj nepomenovaná čiara na tom mieste): F07 = THT cez pás V do W – 150 mm od oboch koncov a medzi nimi rovnomerne, krok ≤ 900 mm (7. 12., SM.dwg 26ZK147 / 153 / 159)
+  lines.forEach(l => { if (!['W', '?'].includes(l.k) || l.len < 1000) return; const nx = lines.some(o => o.k === 'V' && Math.abs(Math.abs(dot(o.u, l.u)) - 1) < 0.01 && (() => { const d = Math.abs(crs(sub(l.a, o.a), o.u)); return d > 75 && d < 90; })() && (() => { const s1 = dot(sub(l.a, o.a), o.u), s2 = dot(sub(l.b, o.a), o.u); return Math.max(s1, s2) > 0 && Math.min(s1, s2) < o.len; })()); if (!nx) return;
+    const g = Math.max(0, Math.ceil((l.len - 124) / 900) - 2), st = (l.len - 124) / (g + 2), S = [150]; for (let k = 1; k <= g + 1; k++) S.push(62 + k * st); S.push(l.len - 150); const r = Math.atan2(l.u.y, l.u.x) * 180 / Math.PI + 90;   /* súmerne: krok = (L − 124)/(medzier + 2) ≤ 900 (2488/3983/4513/4708 sedí) */
+    S.forEach(t => { const p = add(l.a, mul(l.u, t)); if (!ins.some(q => q.n === 'F07' && Math.hypot(q.x - p.x, q.y - p.y) < 5)) ins.push({n: 'F07', x: p.x, y: p.y, r: deg(r), m: false}); }); });
+  // štítový väzník leží pozdĺž pomúrnice (stred osi vo výplni 9): miesto D02 na ňom = 1 uholník D05 z vnútornej strany (zvonka OSB), 44 mm od osi k stredu stavby (7. 12., 26ZK153 / 159 / 138)
+  const POM = (D.hatch || []).filter(h => h.c === 9).map(h => { const P = []; for (let i = 0; i + 1 < h.pts.length; i += 2) P.push(V(h.pts[i], h.pts[i + 1])); return P; });
+  const inP = (p, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+  if (POM.length) ins.forEach(q => { if (q.n !== 'D02') return; const p = V(q.x, q.y);
+    const dir = P => { let du = null, bl = 0; P.forEach((a, i) => { const d = sub(P[(i + 1) % P.length], a), L = len(d); if (L > bl) { bl = L; du = nrm(d); } }); return {du, bl}; };
+    const Pp = POM.find(P => inP(p, P)); if (!Pp || dir(Pp).bl > 400) return;   // spoj na krátkom kuse pomúrnice naprieč (styk pod štítom), nie na bežnej stene
+    const g = lines.find(l => ['V', 'W', 'G'].includes(l.k) && Math.abs(crs(sub(p, l.a), l.u)) < 5 && POM.some(P => inP(mul(add(l.a, l.b), 0.5), P) && Math.abs(dot(l.u, dir(P).du)) > 0.95)); if (!g) return;   // väzník leží pozdĺž pomúrnice
+    const n = V(-g.u.y, g.u.x), nI = dot(sub(C, p), n) > 0 ? n : mul(n, -1), np = add(p, mul(nI, 44)); q.n = 'D05'; q.x = np.x; q.y = np.y; q.r = deg(Math.atan2(g.u.y, g.u.x) * 180 / Math.PI); q.m = false; });
   pamirAnchors(D).forEach(c => put('A01', c));      /* kotvy nakreslené v Pamire (X) */
   return ins;
 }

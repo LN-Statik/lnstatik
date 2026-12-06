@@ -148,6 +148,14 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - (4. 12.) Nástroje 2D ikonami (výber, čiara, kóta, meranie, štetec = prevziať vlastnosti, ortho, prichytenie); Výkres na obrazovke ako v CADe – list na tmavom pozadí, rám 5 mm od okraja, formát A3/A4.
 - (4. 12.) Kotvy (výpis pomúrnice, sklad) sa počítajú z blokov kotiev, ktoré osadí používateľ v 2D – kotvy z Pamiru sa nepoužívajú.
 - (4. 12.) 3D opäť zapnuté (plné načítanie Pamir + MXF + PDF), prepínač 2D | Výkres | 3D (Tab v tomto poradí); 2D je vždy pôdorys z DXF; plocha strechy z JSON Pamiru (obrysy rovín v .pmr bývajú zdvojené).
+- (7. 12., naučené z SM.dwg 10 zákaziek, `test/porovnaj_sp.mjs`: 55 % → 80 % na mieste) N prechádza cez väzník V: E01 hore + D05 len na prvom V od steny (kde končí spodný pás N), 45 mm od stretu k dlhšej časti N a 45 mm vpravo.
+- (7. 12.) Krokva K končí na líci väzníka V = D04 (1 uholník) 45 mm od stretu po krokve a 45 mm bokom; okapová fošňa O končí na N/V/PN/O = B02 na konci fošne.
+- (7. 12.) Nárožák PN cez prvý valbový väzník (cez ktorý idú námetky) = B03 96 mm od stretu k dlhšej časti PN; cez ďalšie väzníky B01. Námetok, ktorý už prešiel cez väzník, končí na PN len horným pásom = B01 na konci N (inak B03).
+- (7. 12.) PN končí na nárožnej krokve NK (predĺženie horného pásu) = C01 zavetrovací pás za koncom PN (nie B01).
+- (7. 12.) Štítový väzník pozdĺž pomúrnice, pod ním krátky kus pomúrnice naprieč (styk) = D05 z vnútornej strany 44 mm od osi (nie D02).
+- (7. 12.) Zavetrovací W 82 mm vedľa V: F07 150 mm od oboch koncov a medzi nimi súmerne, krok (L − 124)/(medzier + 2) ≤ 900 mm.
+- (7. 12.) Dva väzníky V na jednej osi s prekrytím 300–2000 mm = G01 na oboch koncoch prekrytia.
+- (7. 12.) Popis z Pamiru patrí kusu bez popisu, keď je rovnako blízko ako kus s popisom (K2 na osi vs N4 45 mm vedľa).
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
@@ -172,6 +180,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA (len na dohľadanie)
+- 7. 12. Učenie z hotových zákaziek: SM.dwg (bloky používateľa) sa dá čítať (`dwgtool/tojson.mjs`, libredwg-web) – je to Podlaží posunuté o vlastný počiatok (zarovnať podľa osí). Každé pravidlo overiť číslom na všetkých zákazkách (`porovnaj_sp.mjs`), pri poklese pozrieť obrázok (`sp_obraz.mjs`) – dve pravidlá sa takto opravili hneď (D05 len na prvom V, D05 štít len pri krátkej pomúrnici).
 - 2. 12. Zavetrenie: „rezivo ide cez rezivo“ – latka sa nesmie kresliť do osi prútov (os končí vnútri pásu) ani posúvať celá naraz; konce sa osádzajú na plochu prútu a kontrolujú sa aj väzníky na koncoch.
 - 1. 12. Pomúrnica: „systém ako pri skrutkách“ = čiary z bodu k najbližšiemu lícu väzníka / koncu na vrchu prvku s číslom, NIE odsadené kótovacie čiary. Pri úprave modelu neprekresľovať celú scénu (tint pri každom reze = 5 s).
 - (1. 12.) Zobrazenie: pri vizuálnych veciach najprv ukážky skutočnými snímkami z 3D (nie náčrty), meniť len to, čo používateľ označil – inak sa prerábalo dookola.
