@@ -271,7 +271,7 @@ function vCat(){const C=S.skC||'kov',q=norm(S.skQ||''),st=stock(),rs=reserved();
   const lowChip=S.skLow?`<div class="sk-lowc">Zobrazené: len položky pod minimom (${L.length}) <button onclick="S.skLow=false;render()">✕ Zrušiť</button></div>`:'';
   return `<div class="sk-cat"><div class="sk-cats"><input class="sk-q" placeholder="Hľadať kód alebo názov…" value="${E(S.skQ||'')}" oninput="S.skQ=this.value;clearTimeout(window._skq);window._skq=setTimeout(()=>{render();const i=document.querySelector('.sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},220)">
      ${CATS.map(([k,n,s])=>`<button class="${!q&&!S.skLow&&C===k?'on':''}" onclick="S.skC='${k}';S.skS='';S.skQ='';S.skLow=false;render()">${ico(k)}<span><b>${n}</b><small>${cat().filter(x=>x.cat===k).length} položiek</small></span></button>${!q&&C===k&&SB.length>1?`<div class="sk-subs"><button class="${!sb?'on':''}" onclick="S.skS='';render()">Všetko</button>${SB.map(([kk,nn])=>`<button class="${sb===kk?'on':''}" onclick="S.skS='${kk}';render()">${E(subName(kk))}<i>${nn}</i></button>`).join('')}</div>`:''}`).join('')}
-     ${canCat()?`<button class="sk-addc" onclick="SKLD.add('${C}')">+ Pridať: ${E((CATS.find(c=>c[0]===C)||[0,''])[1])}</button>`:''}</div>
+     ${canCat()?`<button class="sk-addc" onclick="SKLD.add('${C}')">+ Pridať: ${E((CATS.find(c=>c[0]===C)||[0,''])[1])}</button><label class="sk-addc" title="zoznam skladu z účtovníctva (.xls) – program potom vypisuje len to, čo na sklade vedieme">Načítať sortiment skladu (.xls)<input type="file" accept=".xls" hidden onchange="SKLD.impSort(this.files[0]);this.value=''"></label>`:''}</div>
     <section class="sk-tab">${lowChip}<div class="sk-th sk-ci2"><span></span><span>Kód</span><span>Názov</span><span class="r">Na sklade</span><span class="r">Rezervované</span><span class="r">Voľné</span></div>
      ${L.map(x=>{const s=st[x.c]||0,r=rs[x.c]||0,f=s-r;return `<button class="sk-row sk-ci2" onclick="SKLD.item('${x.c}')"><span>${icoImg(x)}</span><span class="sk-code">${x.c}</span><span class="sk-nm"><b>${E(x.n)}</b>${x.loc?`<small>${E(x.loc)}</small>`:''}</span><span class="r">${qfmt(s,x)}</span><span class="r dim">${r?qfmt(r,x):'–'}</span><span class="r"><b class="${f<0?'bad':x.min&&f<x.min?'warn':''}">${qfmt(f,x)}</b></span></button>`}).join('')||'<p class="dim sk-empty">Nič sa nenašlo.</p>'}</section></div>`}
 
@@ -493,6 +493,94 @@ async function impXl(pid,file){if(!file)return;try{toast('Načítavam Excel…')
     toast(`Načítaných ${L.length} detailov${zero?` – ${zero} má počet 0 (doplň z výkresu)`:''}`)}
   catch(e){console.warn(e);toast('Import zlyhal: '+(e.message||e))}}
 
+// ---------- import: sortiment skladu (.xls z účtovníctva) ----------
+/* 8. 12. používateľ: „aby sme vedeli vypisovať to, čo na sklade aj máme“ – bez sledovania inventúry: zo zoznamu skladu sa berie len
+   ČO na sklade vedieme (číslo karty, názov). Spárované položky katalógu dostanú ok=1 + kartu, nové sa pridajú, ostatné ok=0 (nevedieme). Rezivo sa nemení. */
+/* čítanie starého Excelu .xls (BIFF8 v OLE kontajneri) – len hodnoty buniek, bez knižnice */
+function readXls(buf){const u8=new Uint8Array(buf),dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  const u16=o=>dv.getUint16(o,true),u32=o=>dv.getUint32(o,true),i32=o=>dv.getInt32(o,true);
+  if(u32(0)!==0xE011CFD0)throw new Error('Nie je to súbor .xls');
+  const ss=1<<u16(30),ms=1<<u16(32),sec=n=>512+n*ss,cut=u32(56);
+  const difat=[];for(let i=0;i<109;i++){const v=u32(76+i*4);if(v<0xFFFFFFFA)difat.push(v)}
+  for(let d=u32(68),n=u32(72);n-->0&&d<0xFFFFFFFA;){for(let i=0;i<ss/4-1;i++){const v=u32(sec(d)+i*4);if(v<0xFFFFFFFA)difat.push(v)}d=u32(sec(d)+ss-4)}
+  const fat=[];difat.forEach(s=>{for(let i=0;i<ss/4;i++)fat.push(u32(sec(s)+i*4))});
+  const chain=(s,F)=>{const r=[];for(let g=0;s<0xFFFFFFFA&&g<1e6;g++){r.push(s);s=F[s]}return r};
+  const big=(s,size)=>{const out=new Uint8Array(size);let o=0;for(const c of chain(s,fat)){const n=Math.min(ss,size-o);if(n<=0)break;out.set(u8.subarray(sec(c),sec(c)+n),o);o+=n}return out};
+  const dirB=big(u32(48),chain(u32(48),fat).length*ss),dd=new DataView(dirB.buffer),E=[];
+  for(let o=0;o+128<=dirB.length;o+=128){const nl=dd.getUint16(o+64,true);let nm='';for(let i=0;i<nl/2-1;i++)nm+=String.fromCharCode(dd.getUint16(o+i*2,true));E.push({nm,t:dirB[o+66],s:dd.getUint32(o+116,true),z:dd.getUint32(o+120,true)})}
+  const wb=E.find(e=>e.t===2&&/^(Workbook|Book)$/i.test(e.nm));if(!wb)throw new Error('V súbore .xls nie je zošit');
+  let W;if(wb.z>=cut)W=big(wb.s,wb.z);else{const root=E[0],mini=big(root.s,root.z),mf=[];chain(u32(60),fat).forEach(s=>{for(let i=0;i<ss/4;i++)mf.push(u32(sec(s)+i*4))});W=new Uint8Array(wb.z);let o=0;for(const c of chain(wb.s,mf)){const n=Math.min(ms,wb.z-o);W.set(mini.subarray(c*ms,c*ms+n),o);o+=n}}
+  const w=new DataView(W.buffer),sst=[],sheets=[];let cur=null,nBof=0;
+  const rk=v=>{let x;if(v&2)x=v>>2;else{const b=new DataView(new ArrayBuffer(8));b.setUint32(4,v&0xFFFFFFFC,true);x=b.getFloat64(0,true)}return v&1?x/100:x};
+  const put=(r,c,v)=>{if(!cur)return;(cur[r]||(cur[r]=[]))[c]=v};
+  const str=(o,end)=>{const n=w.getUint16(o,true),f=W[o+2];o+=3;let s='';for(let i=0;i<n&&o<end;i++){if(f&1){s+=String.fromCharCode(w.getUint16(o,true));o+=2}else s+=String.fromCharCode(W[o++])}return s};
+  for(let p=0;p+4<=W.length;){const t=w.getUint16(p,true),l=w.getUint16(p+2,true),o=p+4;
+    if(t===0x00FC){const parts=[[o,o+l]];let q=o+l;while(q+4<=W.length&&w.getUint16(q,true)===0x003C){const l2=w.getUint16(q+2,true);parts.push([q+4,q+4+l2]);q+=4+l2}
+      let pi=0,x=parts[0][0]+8;const need=()=>{if(x>=parts[pi][1]&&pi<parts.length-1){pi++;x=parts[pi][0];return true}return false};const cnt=w.getUint32(o+4,true);
+      for(let k=0;k<cnt&&pi<parts.length;k++){need();const n=w.getUint16(x,true);x+=2;need();let f=W[x++];let runs=0,ext=0;if(f&8){runs=w.getUint16(x,true);x+=2}if(f&4){ext=w.getUint32(x,true);x+=4}
+        let s='';for(let i=0;i<n;i++){if(x>=parts[pi][1]){pi++;if(pi>=parts.length)break;x=parts[pi][0];f=(f&~1)|(W[x++]&1)}if(f&1){s+=String.fromCharCode(w.getUint16(x,true));x+=2}else s+=String.fromCharCode(W[x++])}
+        let skip=runs*4+ext;while(skip>0&&pi<parts.length){const a=Math.min(skip,parts[pi][1]-x);x+=a;skip-=a;if(skip>0){pi++;if(pi<parts.length)x=parts[pi][0]}}sst.push(s)}
+      p=q;continue}
+    if(t===0x0809){if(nBof++>0){cur=[];sheets.push(cur)}}
+    else if(t===0x000A){cur=null}
+    else if(t===0x00FD)put(w.getUint16(o,true),w.getUint16(o+2,true),sst[w.getUint32(o+6,true)]);
+    else if(t===0x0203)put(w.getUint16(o,true),w.getUint16(o+2,true),w.getFloat64(o+6,true));
+    else if(t===0x027E)put(w.getUint16(o,true),w.getUint16(o+2,true),rk(w.getUint32(o+6,true)));
+    else if(t===0x00BD){const r=w.getUint16(o,true),c0=w.getUint16(o+2,true),k=(l-6)/6;for(let i=0;i<k;i++)put(r,c0+i,rk(w.getUint32(o+4+i*6+2,true)))}
+    else if(t===0x0204)put(w.getUint16(o,true),w.getUint16(o+2,true),str(o+6,o+l));
+    else if(t===0x0006&&w.getUint16(o+12,true)!==0xFFFF)put(w.getUint16(o,true),w.getUint16(o+2,true),w.getFloat64(o+6,true));
+    p=o+l}
+  return sheets.map(S=>Array.from(S,r=>r?Array.from(r,v=>v==null?'':v):[]))}
+/* názov položky skladu → druh a rozmery (rovnaké sh/d ako katalóg) */
+function skParse(nm){const u=String(nm||'').toUpperCase().replace(/(\d),(\d)/g,'$1.$2').replace(/\s+/g,' '),n=s=>+s,side=/\sĽ(\s|$)/.test(u)?'l':/\sP(\s|$)/.test(u)?'r':'';let m;
+  if((m=u.match(/\bTHT(?:\/TBS)?\s+(\d+(?:\.\d+)?)\s*X\s*(\d+)/))||(m=u.match(/TANIER\s+(\d+(?:\.\d+)?)\s*X\s*(\d+)/)))return {cat:'spoj',sh:'vrut',d:{d:n(m[1]),l:n(m[2])}};
+  if(/KONVEX/.test(u)&&!/PLYN/.test(u)&&(m=u.match(/(\d+)\s*MM/)))return {cat:'spoj',sh:'klinec',d:{d:4,l:n(m[1])}};
+  if(/PLYN/.test(u))return {cat:'dop',sh:'plyn',d:{}};
+  if(/CHEMICK/.test(u))return {cat:'dop',sh:'kartusa',d:{}};
+  if((m=u.match(/\b(VGZ|VGS)\s+(\d+)\s*X\s*(\d+)/)))return {cat:'spoj',sh:'vgz',d:{d:n(m[2]),l:n(m[3])}};
+  if((m=u.match(/UHOLNIK\s+KP\w*.*?(\d+)\s*X\s*(\d+)\s*X\s*(\d+)\s*X\s*(\d+(?:\.\d+)?).*?05-(2\d)/)))return {cat:'kov',sh:'uholnik',d:{w:n(m[1]),a:n(m[2]),b:n(m[3]),t:n(m[4])},ser:'05_'+m[5]};
+  if(/KROKVOVA SPOJKA/.test(u)&&(m=u.match(/(\d+)\s*X\s*(\d+)\s*X\s*(\d+(?:\.\d+)?)/)))return {cat:'kov',sh:'spojka',d:{l:n(m[1]),w:n(m[2]),t:n(m[3])},ser:'05_31',side:/LK1/.test(u)?'l':'r'};
+  if(/^STRMEN/.test(u)&&((m=u.match(/(\d+)\s*X\s*(\d+)\s*(?:MM|X|\s|$)/))||(m=u.match(/-\s*(\d+)\/(\d+)\s*MM/)))){const d={b:n(m[1]),h:n(m[2])};if(/VN[UÚ]T/.test(u))d.inner=1;if(side)d.side=side;return {cat:'kov',sh:'strmen',d}}
+  if(/^PATKA/.test(u))return {cat:'kov',sh:'patka',d:{}};
+  if(/^KOTVA\s+MOSADZ/.test(u)&&(m=u.match(/M\s*(\d+)/)))return {cat:'kot',sh:'hmozd',d:{M:n(m[1]),l:120}};
+  if(/^KOTVA/.test(u)&&(m=u.match(/(?:M|O|\s)\s*(\d+)\s*X\s*(\d+)/)))return {cat:'kot',sh:'kotva',d:{M:n(m[1]),l:n(m[2]),chem:0}};
+  if(/DIN\s*93[13]/.test(u)&&(m=u.match(/M\s*(\d+)\s*X\s*(\d+)/)))return {cat:'kot',sh:'skrutka',d:{M:n(m[1]),l:n(m[2])}};
+  if(/^ZAVITOVA TYC/.test(u)&&(m=u.match(/M\s*(\d+)/)))return {cat:'kot',sh:'tyc',d:{M:n(m[1]),l:1000}};
+  if(/^MATICA PRESNA/.test(u)&&(m=u.match(/M\s*(\d+)/)))return {cat:'pod',sh:'matica',d:{M:n(m[1])}};
+  if(/^PODLOZ/.test(u)&&(m=u.match(/M\s*(\d+)/)))return {cat:'pod',sh:'podlozka',d:/VE[LĽ]KOPL|DIN\s*(440|9021)/.test(u)?{M:n(m[1]),big:1}:{M:n(m[1])}};
+  return null}
+/* položka skladu ↔ položka katalógu: rovnaký druh a rozmery (uholníky a spojky podľa série 05_xx) */
+function skSame(p,x){if(p.sh!==x.sh)return false;const a=p.d,b=x.d||{},eq=(k,t=0)=>a[k]==null||b[k]==null?a[k]==b[k]:Math.abs(+a[k]-+b[k])<=t;
+  if(p.ser)return String(x.xl||x.n||'').replace(/-/g,'_').includes(p.ser);
+  if(p.sh==='vrut'||p.sh==='klinec'||p.sh==='vgz')return eq('d',.01)&&eq('l');
+  if(p.sh==='kotva')return eq('M')&&eq('l')&&!b.chem;
+  if(p.sh==='skrutka')return eq('M')&&eq('l');
+  if(p.sh==='tyc'||p.sh==='matica')return eq('M');
+  if(p.sh==='hmozd')return eq('M')&&/mosadz/i.test(x.n||'');
+  if(p.sh==='podlozka')return eq('M')&&!!a.big===!!b.big;
+  if(p.sh==='strmen')return eq('b',2)&&eq('h',2)&&(a.side||'')===(b.side||'')&&!!a.inner===!!b.inner;
+  return p.sh==='plyn'||p.sh==='kartusa'}
+
+const skNm=p=>{const d=p.d,f=v=>String(v).replace('.',',');return p.sh==='vrut'?`THT Ø${f(d.d.toFixed(1))}-${d.l}`:p.sh==='klinec'?`Konvex Ø4,0-${d.l}`:p.sh==='vgz'?`Celozávitová skrutka Ø${d.d}-${d.l}`:p.sh==='kotva'?`Kotva M${d.M}-${d.l}`:p.sh==='skrutka'?`Metrická skrutka M${d.M}-${d.l}`:p.sh==='tyc'?`Závitová tyč M${d.M}-1m`:p.sh==='matica'?`Matica M${d.M}`:p.sh==='podlozka'?`${d.big?'Veľká':'Malá'} podložka M${d.M}`:p.sh==='hmozd'?`Mosadzná rozperná kotva M${d.M}`:p.sh==='strmen'?`Strmeň ${d.inner?'vnútorný ':d.side==='l'?'ľavý ':d.side==='r'?'pravý ':''}${d.b}×${d.h}`:null};
+const kgLast=(k,sn)=>{const I=k.map((_,i)=>i).sort((a,b)=>/\bkg\b/i.test(sn[a])-/\bkg\b/i.test(sn[b]));return {k:I.map(i=>k[i]).join('; '),sn:I.map(i=>sn[i]).join(' | ')}};      /* balené v ks pred „kg“ */
+async function impSort(file){if(!file)return;if(!canCat()){toast('Sortiment môže načítať len správca skladu');return}
+  try{const R=readXls(await file.arrayBuffer())[0]||[];const hi=R.findIndex(r=>r.some(v=>/^Čís\.?\s*karty/i.test(String(v))));if(hi<0)throw new Error('V súbore nie je stĺpec „Čís. karty“');
+    const H=R[hi],cK=H.findIndex(v=>/karty/i.test(v)),cN=H.findIndex(v=>/^Názov/i.test(v));
+    const L=cat().map(x=>({...x})),hit=new Map(),add=[],skip=[];
+    R.slice(hi+1).forEach(r=>{const k=String(r[cK]||'').trim(),nm=String(r[cN]||'').replace(/\s+/g,' ').trim();if(!/^\d+,\d+$/.test(k)||!nm||/^CENOV/i.test(nm))return;const p=skParse(nm);if(!p){skip.push(nm);return}
+      const x=L.find(x=>x.cat!=='rez'&&skSame(p,x))||add.find(a=>a.sh===p.sh&&skSame(p,a));const e=x?hit.get(x)||(hit.set(x,{k:[],sn:[]}),hit.get(x)):null;
+      if(x){e.k.push(k);e.sn.push(nm)}else{const a={cat:p.cat,sh:p.sh,d:p.d,u:'ks',n:skNm(p)||nm,min:0,_k:[k],_sn:[nm]};add.push(a);hit.set(a,{k:a._k,sn:a._sn})}});
+    const off=L.filter(x=>x.cat!=='rez'&&!hit.has(x));
+    modal(`<h2>Sortiment skladu</h2><p class="dim">${E(file.name)} – berie sa len to, čo na sklade vedieme (číslo karty a názov). Množstvá ani ceny sa neprenášajú.</p>
+      <div class="sk-imp"><p><b>${hit.size-add.length}</b> položiek katalógu je na sklade · <b>${add.length}</b> nových sa pridá · <b>${off.length}</b> v katalógu, ale na sklade ich nevedieme${skip.length?` · ${skip.length} riadkov sa netýka spojov (palety, farby…)`:''}</p>
+      ${off.length?`<details><summary>Nevedieme na sklade (${off.length})</summary><p class="dim">${off.map(x=>E(x.n)).join(', ')}</p></details>`:''}
+      ${add.length?`<details><summary>Pridá sa (${add.length})</summary><p class="dim">${add.map(x=>E(x.n)).join(', ')}</p></details>`:''}</div>
+      <div class="mfoot"><div></div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">Zrušiť</button><button class="btn p" id="skimpok">Prevziať</button></div></div>`);
+    document.getElementById('skimpok').onclick=()=>{const out=L.map(x=>{if(x.cat==='rez')return x;const e=hit.get(x);return e?{...x,ok:1,...kgLast(e.k,e.sn)}:{...x,ok:0,k:'',sn:''}});
+      add.forEach(a=>{const pre=a.cat==='pod'?(a.sh==='matica'?'MT':'PD'):PRE[a.cat];out.push({c:nextCode(pre,out),cat:a.cat,u:'ks',n:a.n,sh:a.sh,d:a.d,min:0,ok:1,...kgLast(a._k,a._sn)})});
+      saveCat(out);closeModal();toast(`Sortiment prevzatý: ${hit.size} položiek na sklade, ${off.length} nevedieme`);render()}}
+  catch(e){console.warn(e);toast('Načítanie zlyhalo: '+(e.message||e))}}
+
 // ---------- import: LNS väzník (JSON) ----------
 const FMT={format:'lns-vypis',version:1,project:{no:'26ZK119',name:'SK_RD_Rybár_Tvrdošovce'},
   details:[{sym:'A01',count:12,note:'kotvenie pomúrnice',items:[{name:'Kotva M12-180',qty:1},{name:'Veľká podložka M12',qty:1}]},{sym:'D01',count:24,items:[{code:'SP-001',qty:16},{name:'Malý uhoľník | 05_21',qty:2}]}],
@@ -567,7 +655,7 @@ async function vazTake(pid){const p=S.items[pid];if(!p)return;try{const zk=Strin
 function vazList(){return projs().map(p=>({id:p.id,no:String(p.no),t:p.title||'',c:p.client||'',pl:p.place||'',st:p.status||'',d:String(p.created||'').slice(0,10)}))}
 function vazRole(){try{const A=window.AUTH;if(!A||!A.srv)return 'pro';if(A.admin||(A.me&&A.me.perms||[]).includes('vaz.edit'))return 'pro';const pp=(window.PEOPLE||{})[A.me&&A.me.login];return pp&&String(pp.dept||'').split(/[,;\s]+/).includes('projekcia')?'pro':'view'}catch(e){return 'view'}}
 function vazPick(no){const p=projs().find(x=>String(x.no).toUpperCase()===String(no).toUpperCase());VZPID=p?p.id:null;try{localStorage.setItem('lnsm_vzk',String(no).toUpperCase())}catch(e){}}
-window.SKLD={vazPfxGet:()=>S.items.vazpfx||null,vazPfxSave:d=>save('vazpfx',{...d,kind:'vazlib'}),order:orderDlg,dbT:dbToggle,vaz:vazOpen,vazList,vazRole,vazPick,vazSolo,gate:gateDlg,vazClose,vazReload,vazTake,add:addDlg,addType:addTypeDlg,_aq(v){ADDQ=v;clearTimeout(window._skaq);window._skaq=setTimeout(()=>{addDlg();const i=document.querySelector('.sk-add .sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)},item:itemDlg,edit:c=>{if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}editDlg(c)},move:moveDlg,csv,
+window.SKLD={impSort,vazPfxGet:()=>S.items.vazpfx||null,vazPfxSave:d=>save('vazpfx',{...d,kind:'vazlib'}),order:orderDlg,dbT:dbToggle,vaz:vazOpen,vazList,vazRole,vazPick,vazSolo,gate:gateDlg,vazClose,vazReload,vazTake,add:addDlg,addType:addTypeDlg,_aq(v){ADDQ=v;clearTimeout(window._skaq);window._skaq=setTimeout(()=>{addDlg();const i=document.querySelector('.sk-add .sk-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)},item:itemDlg,edit:c=>{if(!canCat()){toast('Katalóg môže meniť len správca skladu');return}editDlg(c)},move:moveDlg,csv,
   openBom(pid){S.skT='vypisy';S.skP=pid;if(S.view!=='sklad')go('sklad');else render();scrollTo(0,0)},
   det:detDlg,tim:timDlg,extra:extraDlg,issue,ret:retDlg,impXl,impLns,print:printBom,fmt:fmtDlg,
   fmtDl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(FMT,null,2)],{type:'application/json'}));a.download='lns-vypis-vzor.json';a.click()},

@@ -1122,6 +1122,7 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .skold{font-family:Verdana,Tahoma,Arial,sans-serif;color:#1F2328;font-size:9.5pt;display:flex;flex-direction:column;min-height:100%}
 .skold .so-h{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6mm}
 .skold h2{font-size:12pt;font-weight:700;margin:0 0 3mm}
+.skold .sksn{display:block;font-size:7.5pt;font-weight:400;color:#6B7280;opacity:1}.skold .sksn.skno{color:#B42318}
 .skold dl{display:grid;grid-template-columns:30mm auto;row-gap:1.6mm;margin:0;font-size:8.5pt}.skold dt{font-weight:700}.skold dd{margin:0}
 .skold .so-r{display:flex;flex-direction:column;align-items:flex-end;gap:2mm;font-size:8.5pt}.skold .so-r img{width:42mm}
 .skold h3{font-size:12pt;font-weight:700;margin:6mm 0 2mm 14mm}

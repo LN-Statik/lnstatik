@@ -576,7 +576,7 @@ async function vazRoute(req, env, url, u, body) {
   if (p === '/api/vaz/sklad') {
     if (m === 'GET') { const cat = (await item('skl-katalog')) || {}; const st = {};
       (await env.DB.prepare("SELECT data FROM items WHERE kind='smov' AND deleted=0").all()).results.forEach(r => { try { const x = JSON.parse(r.data), q = +x.q || 0; st[x.c] = (st[x.c] || 0) + (x.t === 'in' || x.t === 'ret' || x.t === 'inv' ? q : -q); } catch (e) {} });
-      return json({ items: (cat.items || []).filter(x => x && x.cat !== 'rez').map(x => ({ c: x.c, n: x.n, xl: x.xl, hu: x.hu, cat: x.cat, u: x.u, sh: x.sh, d: x.d })), stock: st }); }
+      return json({ items: (cat.items || []).filter(x => x && x.cat !== 'rez').map(x => ({ c: x.c, n: x.n, xl: x.xl, hu: x.hu, cat: x.cat, u: x.u, sh: x.sh, d: x.d, ok: x.ok, k: x.k, sn: x.sn })), stock: st }); }
     if (m === 'POST') { if (!(u.admin || u.can('skl.cat') || u.can('wf.design'))) fail(403, 'Do katalógu skladu môže pridávať projektant alebo správca skladu');
       const b = await body(); const it = b && b.item; if (!it || !it.n || !['kov', 'spoj', 'kot', 'pod', 'dop'].includes(it.cat)) fail(400, 'Neúplná položka');
       const cat = (await item('skl-katalog')) || { kind: 'skat', items: [], sv: 2 }; const L = Array.isArray(cat.items) ? cat.items : []; const key = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');

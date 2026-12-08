@@ -20,6 +20,10 @@ export function skOf(p) { const L = sklad().items || []; if (!p || !L.length) re
   else if (p.k === 'kotva') x = L.find(i => i.sh === 'kotva' && same(d(i).M, p.d) && same(d(i).l, p.l) && !!d(i).chem === /chem/i.test(p.sk));
   else if (p.k === 'skr') x = L.find(i => i.sh === 'skrutka' && !d(i).v && same(d(i).M, p.d) && same(d(i).l, p.l));
   else if (p.k === 'tyc') x = L.find(i => i.sh === 'tyc' && same(d(i).M, p.d));
+  else if (p.k === 'uhol') { const se = (String(p.id).match(/05-?(2\d)/) || [])[1] || (p.kpl4 ? '21' : ''); if (se) x = L.find(i => i.sh === 'uholnik' && String(i.xl || i.n || '').replace(/-/g, '_').includes('05_' + se)); }      /* 8. 12.: sortiment skladu – uholníky podľa série 05_2x */
+  else if (p.k === 'spojka') x = L.find(i => i.sh === 'spojka');
+  else if (p.k === 'pod') { const big = /440|veľk/i.test(p.id + ' ' + p.sk); x = L.find(i => i.sh === 'podlozka' && same(d(i).M, p.d) && !!d(i).big === big); }
+  else if (p.k === 'mat') x = L.find(i => i.sh === 'matica' && same(d(i).M, p.d));
   return x || null; }
 export const skStock = c => (sklad().stock || {})[c] || 0;
 
