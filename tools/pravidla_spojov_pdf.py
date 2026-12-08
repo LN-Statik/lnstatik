@@ -99,7 +99,7 @@ S += L(['<b>Podklad:</b> Podlaží 1.dxf z Pamiru. Berie sa len os každého prv
         'keď je rovnako blízko dvom prvkom, dostane ho ten, ktorý ešte popis nemá. Prvok bez popisu sa nespája (okrem zavetrovacieho W pri F07).',
         '<b>Tlačidlo A</b> v 2D pridá spoje len tam, kde ešte nie je detail tej istej skupiny (do 200 mm). Najprv pravidlá z 3D (na kópii modelu), potom 2D pravidlá z tohto dokumentu.',
         '<b>Ručné má prednosť:</b> ručne preložený spoj automatika neprepíše; automatický spoj, ktorý už nezodpovedá pravidlu, sa pri načítaní odstráni.',
-        '<b>Kotvy A01</b> sa nenavrhujú: počítajú sa z blokov, ktoré osadíte vy (kotvy nakreslené v Pamire ako X sa použijú, keď sú).'])
+        '<b>Kotvy A01</b> appka navrhne do stredu polí; vy ich posúvate a dopĺňate a do výpisu sa počítajú bloky vo výkrese.'])
 S += [Spacer(1, 4), P('Druhy prvkov, s ktorými pravidlá pracujú', 'h2')]
 S += [tbl([['Predpona', 'Prvok', 'Predpona', 'Prvok'],
            ['V', 'väzník (aj valbový, štítový)', 'K', 'krokva'],
@@ -113,7 +113,7 @@ S += [PageBreak(), P('Prehľad detailov', 'h1')]
 S += [P('Zhoda = na 10 zákazkách (26ZK037, 054, 113, 117, 133, 138, 147, 153, 159, 176; spolu 1 769 vašich blokov okrem kotiev). '
         'Celkovo appka trafí <b>80 %</b> (na začiatku porovnania 55 %). Bežné valbové strechy 86–99 %.', 'p')]
 R = [['Kód', 'Čo to je', 'Materiál', 'Kedy sa pridá (skrátene)', 'Zhoda']]
-R += [[code('A01'), 'kotvenie pomúrnice', 'kotva PBK M12×180 + podložka DIN 440', 'osádzate vy; v strede poľa medzi väzníkmi', '—'],
+R += [[code('A01'), 'kotvenie pomúrnice', 'kotva PBK M12×180 + podložka DIN 440', 'v strede poľa medzi väzníkmi na osi pomúrnice; posúvate a dopĺňate vy', '—'],
       [code('B01'), '2× THT – horný pás', '2× THT Ø6×100', 'NK×V/K, PN×ďalší V, K/NK končí na NK, vrchol NK–NK, N po prechode cez V končí na PN', '72 %'],
       [code('B02'), '2× THT – spodný pás', '2× THT Ø8×120', 'koniec okapovej fošne O na N/V/PN/O; N zavesený na V', '53 %'],
       [code('B03'), '4× THT (2 dole, 2 hore)', '4× THT Ø6×100', 'N/V končí na PN; PN cez prvý valbový väzník', '99 %'],
@@ -133,7 +133,7 @@ R += [[code('A01'), 'kotvenie pomúrnice', 'kotva PBK M12×180 + podložka DIN 4
       [code('G02/G03'), 'čiapka / s uholníkom', '2× THT Ø8×120 / KPL 4', 'zatiaľ bez pravidla (26ZK176, prievlak PM)', '0 %'],
       [code('H01'), 'strmeň 140×140', 'strmeň + 2 klince', 'zatiaľ bez pravidla (26ZK138)', '0 %']]
 S += [tbl(R, [16 * mm, 33 * mm, 38 * mm, 74 * mm, 13 * mm])]
-S += [Spacer(1, 4), P('„—“ = v porovnaní sa nemeralo (kotvy osádzate vy; E03/E04 a F08 sú v 3D, vo vašich výkresoch ako E01 / F07).', 'note')]
+S += [Spacer(1, 4), P('„—“ = v porovnaní sa nemeralo (kotvy sa porovnávajú zvlášť; E03/E04 a F08 sú v 3D, vo vašich výkresoch ako E01 / F07).', 'note')]
 
 # ---------------------------------------------------------------- podrobne
 S += [PageBreak(), P('Podrobné pravidlá', 'h1')]
@@ -146,10 +146,12 @@ S += L(['Nič nevytŕča z dreva ani mimo pomúrnice; kovanie leží na povrchu 
 
 S += [P('A – Kotvenie', 'h2')]
 S += [karta('A01', 'Kotvenie pomúrnice', 'Rozperná kotva DOMAX PBK M12×180 + veľkoplošná podložka DIN 440 M12, len zhora.',
-            'Kotvy osádzate v 2D vy; do výpisu pomúrnice a skladu sa počítajú vaše bloky. Ak sú v Pamire nakreslené značkou X, použije sa jej stred.',
-            'V strede poľa medzi väzníkmi na osi pomúrnice. Ľahká krytina každé pole, ťažká každé druhé. ≥ 80 mm od konca pomúrnice, za posledným väzníkom 300 mm; '
-            'krajné pole s kotvou v strede do 700 mm od konca stačí. Najmenej 3·d od okraja pomúrnice (EC5 tab. 8.4).',
-            'Vy (1.–4. 12.).', 'Výpočet z vašich blokov hotový; automatický návrh zámerne nie.', 'Výpis: rezerva na styky Σ dĺžka / 5 m × 2.')]
+            'Tlačidlo A navrhne kotvy podľa pravidla nižšie (ak sú v Pamire nakreslené značkou X, majú prednosť – kotva do stredu X). Kotvy potom posúvate a dopĺňate vy; '
+            'do výpisu pomúrnice a skladu sa počítajú bloky, ktoré sú vo výkrese.',
+            'V strede poľa medzi dvoma susednými väzníkmi na osi pomúrnice (pole = medzera > 120 mm; dvojitý väzník nie je pole). Ľahká krytina každé pole, ťažká každé druhé. '
+            'Za krajným väzníkom 300 mm od neho, najmenej 80 mm (7·d) od konca pomúrnice; keď tam nie je miesto, kotva v krajnom poli pri väzníku – stačí aj kotva v strede krajného poľa do 700 mm od konca. '
+            'Pod väzníkom ležiacim pozdĺž pomúrnice nie – vedľa neho s rezervou na uholník. Najmenej 3·d od okraja pomúrnice (EC5 tab. 8.4).',
+            'Vy (30. 11.–4. 12.).', 'Hotové. 8. 12. opravené: v 2D sa kotvy kreslili na bod väzníka namiesto do stredu poľa (v 3D boli správne).', 'Výpis: rezerva na styky Σ dĺžka / 5 m × 2.')]
 
 S += [P('B – THT skrutky', 'h2')]
 S += [karta('B03', '4× THT – námetok alebo väzník na nárožáku', '4× THT Ø6×100 (2 v spodnom páse, 2 v hornom).',

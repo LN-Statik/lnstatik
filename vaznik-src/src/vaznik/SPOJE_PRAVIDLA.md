@@ -180,6 +180,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA (len na dohľadanie)
+- 8. 12. Kotvy A01 v 2D (tlačidlo A) boli na bode väzníka, nie v strede poľa: prenos z 3D bral miesto väzníka + posun, ale posun je voči stredu typu → brať stred tak, ako sa kreslí v 3D (`__vzkStd.center`). Overiť číslom: žiadna kotva do 60 mm od väzníka.
 - 7. 12. Učenie z hotových zákaziek: SM.dwg (bloky používateľa) sa dá čítať (`dwgtool/tojson.mjs`, libredwg-web) – je to Podlaží posunuté o vlastný počiatok (zarovnať podľa osí). Každé pravidlo overiť číslom na všetkých zákazkách (`porovnaj_sp.mjs`), pri poklese pozrieť obrázok (`sp_obraz.mjs`) – dve pravidlá sa takto opravili hneď (D05 len na prvom V, D05 štít len pri krátkej pomúrnici).
 - 2. 12. Zavetrenie: „rezivo ide cez rezivo“ – latka sa nesmie kresliť do osi prútov (os končí vnútri pásu) ani posúvať celá naraz; konce sa osádzajú na plochu prútu a kontrolujú sa aj väzníky na koncoch.
 - 1. 12. Pomúrnica: „systém ako pri skrutkách“ = čiary z bodu k najbližšiemu lícu väzníka / koncu na vrchu prvku s číslom, NIE odsadené kótovacie čiary. Pri úprave modelu neprekresľovať celú scénu (tint pri každom reze = 5 s).

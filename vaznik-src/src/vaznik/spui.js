@@ -1550,4 +1550,4 @@ export function spDbOpen(onClose) {
   };
   draw();
 }
-if (typeof window !== 'undefined') window.__vzkStd = {autoApply: (l, r, m) => autoApply(l, r, m), getRules: () => getRules(), saveRules: r => saveRules(r)};
+if (typeof window !== 'undefined') window.__vzkStd = {autoApply: (l, r, m) => autoApply(l, r, m), getRules: () => getRules(), saveRules: r => saveRules(r), center: (t, c, dp) => { const ty = lib().ty[t]; return ty ? typeCenter(ty, cOf({dp}, c), lib()) : null; }};      /* stred detailu tak, ako sa kreslí v 3D (2D A: kotva v strede poľa, 8. 12.) */

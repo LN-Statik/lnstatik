@@ -707,7 +707,8 @@ function offScene() {
 // automatické spoje z 3D (pravidlá, ktoré sa učili v 3D) → body pre 2D: na kópii zoznamu, spoje zákazky sa nemenia (3. 12. používateľ: „aplikuj tú časť symbolov“)
 function auto3d() { try { let A = V3 && V3.spL ? V3 : null; if (!A) A = offScene().v3; const L = A && A.spL, std = window.__vzkStd; if (!L || !std) return null;
     const keep = SPS.SP.list; SPS.SP.list = keep.slice();
-    try { std.autoApply(L, std.getRules(), 'all'); return SPS.SP.list.filter(x => x.t).map(x => { const c = L.byKey[x.key]; if (!c) return null; const d = x.dp || [0, 0], X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0]; return {t: x.t, x: c.at[0] + X[0] * d[0] + Y[0] * d[1], y: c.at[1] + X[1] * d[0] + Y[1] * d[1], key: x.key + (x.dp ? '|' + Math.round(d[0]) + ',' + Math.round(d[1]) : ''), kd: c.kd}; }).filter(Boolean); }      /* posun v poli (kotva A01: dp) */
+    try { std.autoApply(L, std.getRules(), 'all'); return SPS.SP.list.filter(x => x.t).map(x => { const c = L.byKey[x.key]; if (!c) return null; const d = x.dp || [0, 0], X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0], K = x.t[0] === 'A' && std.center ? std.center(x.t, c, x.dp) : null;      /* kotva: skutočný stred v 3D (v poli), nie bod väzníka + posun (8. 12.: „píšeš stred poľa a nedávaš na stred poľa“) */
+      return {t: x.t, x: K ? K[0] : c.at[0] + X[0] * d[0] + Y[0] * d[1], y: K ? K[1] : c.at[1] + X[1] * d[0] + Y[1] * d[1], key: x.key + (x.dp ? '|' + Math.round(d[0]) + ',' + Math.round(d[1]) : ''), kd: c.kd}; }).filter(Boolean); }      /* posun v poli (kotva A01: dp) */
     finally { SPS.SP.list = keep; } } catch (e) { console.warn('auto3d', e); return null; } }
 function rezImg(z, W, H) {
   try {
