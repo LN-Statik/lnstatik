@@ -1,5 +1,5 @@
 // Porovnanie návrhu spojov appky s ručným výkresom používateľa (SM.dwg → SM.json cez dwgtool/tojson.mjs)
-// node porovnaj_sp.mjs 26ZK147 …   (VERB=1 vypíše aj nespárované body)
+// node porovnaj_sp.mjs 26ZK147 …   (VERB=1 vypíše aj nespárované body; ZDROJ=A = skutočný výstup tlačidla A z a_vs_sm.mjs)
 import fs from 'fs';
 import {dxfDecode, parseDxf} from '../src/vaznik/dxf2d.js';
 import {autoSymbols, pieces} from '../src/vaznik/osad2d.js';
@@ -8,7 +8,7 @@ const R = +(process.env.R || 200), VERB = process.env.VERB;
 const tot = {};
 for (const z of process.argv.slice(2)) {
   const fD = `/tmp/vzdata/${z}/Podlazi1.dxf`, fS = `/tmp/vzdata/${z}/SM.json`; if (!fs.existsSync(fD) || !fs.existsSync(fS)) { console.log(z, 'chýba Podlaží alebo SM.json'); continue; }
-  const D = parseDxf(dxfDecode(fs.readFileSync(fD))), app = autoSymbols(D).filter(s => s.n !== 'A01'), ref = JSON.parse(fs.readFileSync(fS)).ins.filter(s => s.n[0] !== 'A');   // kotvy zvlášť (používateľove bloky)
+  const D = parseDxf(dxfDecode(fs.readFileSync(fD))), app = (process.env.ZDROJ === 'A' && fs.existsSync(`/tmp/vzdata/${z}/A.json`) ? JSON.parse(fs.readFileSync(`/tmp/vzdata/${z}/A.json`)) : autoSymbols(D)).filter(s => s.n !== 'A01').map(s => /^E0[34]$/.test(s.n) ? {...s, n: 'E01'} : s)   /* E03/E04 = E01 ľavá/pravá (rovnaký symbol, 1. 12.) */, ref = JSON.parse(fs.readFileSync(fS)).ins.filter(s => s.n[0] !== 'A');   // kotvy zvlášť (používateľove bloky)
   // SM.dwg je Podlaží posunuté (vlastný počiatok) → posun = najčastejší rozdiel koncov rovnako dlhých osí väzníkov
   { const S = JSON.parse(fs.readFileSync(fS)), L = D.ents.filter(e => e.t === 'LINE' && /^V.zn/i.test(e.ly)).map(e => e.p), H = {};
     (S.lin || []).forEach(a => L.forEach(b => { if (Math.abs(Math.hypot(a[2] - a[0], a[3] - a[1]) - Math.hypot(b[2] - b[0], b[3] - b[1])) > 1) return; [[a[0] - b[0], a[1] - b[1]], [a[0] - b[2], a[1] - b[3]]].forEach(d => { const k = Math.round(d[0]) + ',' + Math.round(d[1]); H[k] = (H[k] || 0) + 1; }); }));

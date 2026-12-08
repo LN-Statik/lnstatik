@@ -114,7 +114,7 @@ let PA = 0; function progAnim() { if (PA) return; const tick = () => { PA = 0; c
 export async function vzkLoad(zk, force) {
   zk = String(zk || '').replace(/\s+/g, '').toUpperCase(); if (!zk || VZ.busy) return;
   /* plynulé prepnutie (3. 12. používateľ: „preblisklo to“): pri DXF_ONLY ostane zobrazená predchádzajúca strecha, kým sa nová nenačíta; priebeh sa ukáže, len keď načítanie trvá dlhšie */
-  const keepView = DXF_ONLY && !!VZ.R && !force; Object.assign(VZ, {zk, busy: true, pDisp: 0, err: '', msg: '', sel: null, find: null, used: {}, diff: null, fromCopy: false, snapAt: ''}); if (!keepView) VZ.R = null; stepsInit(); LSset('lnsm_vzk', zk);
+  const keepView = DXF_ONLY && !!VZ.R && !force; Object.assign(VZ, {zk, busy: true, bg: false, pDisp: 0, err: '', msg: '', sel: null, find: null, used: {}, diff: null, fromCopy: false, snapAt: ''}); if (!keepView) VZ.R = null; stepsInit(); LSset('lnsm_vzk', zk);
   if (keepView) { const t0 = setTimeout(() => { if (VZ.busy && VZ.zk === zk) { VZ.R = null; draw(); } }, 700); VZ._kt = t0; } else draw();
   try {
     step('find', 'run', VZ.dk && VZ.dk.src ? 'môj priečinok projektov' : ''); const F = VZ.dk && VZ.dk.src ? await diskFind(zk) : await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
@@ -130,6 +130,11 @@ export async function vzkLoad(zk, force) {
       VZ.R = stubRoof(F, zk, VZ.pd); VZ.warn = [];
       step('sp', 'run'); try { await spLoad(zk); step('sp', 'ok'); } catch (e) { step('sp', 'skip', e.message); }
       VZ.sel = null; VZ.view = 'plan'; VZ.planK = '2d'; VZ.busy = false; clearTimeout(VZ._kt); await P2D; draw(); return; }
+    const tok = VZ.tok = (VZ.tok || 0) + 1;      /* novšie načítanie (iná zákazka) preruší toto */
+    if (U.pd && !force) {      /* 8. 12. („načítanie trvá po novom dlho“): 2D z Podlažia hneď, model (.pmr, MXF, PDF) sa dočíta na pozadí */
+      step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel);
+        VZ.R = stubRoof(F, zk, VZ.pd); VZ.R.loading = true; VZ.warn = []; try { await spLoad(zk); } catch (e) { /* spoje sa načítajú znova s modelom */ }
+        VZ.sel = null; VZ.view = 'plan'; VZ.planK = '2d'; VZ.busy = false; VZ.bg = true; clearTimeout(VZ._kt); await P2D; draw(); } catch (e) { VZ.pd = null; step('pd', 'err', e.message); } }
     const fp = fpOf(U); let snap = null;
     step('copy', 'run'); if (!F.local) try { const r = await api({op: 'model_get', dir: F.dir}, true); if (r instanceof ArrayBuffer) snap = await unpack(r); } catch (e) { console.warn('kópia', e); }
     const warn = []; let pmr, mxf = null, vyr = null, tl = null, vk = null, mat = null, plr = null;
@@ -149,7 +154,8 @@ export async function vzkLoad(zk, force) {
       if (U.mat) { step('mat', 'run', U.mat.rel); try { mat = await parseMat(await fileBuf(U.mat.p)); step('mat', 'ok', U.mat.rel + ' · ' + mat.trusses.length + ' väzníkov'); } catch (e) { warn.push('výkaz materiálu: ' + e.message); step('mat', 'err', e.message); } } else step('mat', 'skip', 'nenájdený');
     }
     if (U.pmrDraft) warn.unshift('Projekt Pamiru (.pmr) nie je v 05_Statika – použil som ' + U.pmr.rel + ' z ' + U.pmrDraft + '. Strecha sa môže líšiť od výroby. Ulož výrobný .pmr do 05_Statika/01_Pamir.');
-    VZ.pd = null; if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel); if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); } catch (e) { warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož pôdorys z Pamiru (Podlaží 1.dxf) do 06_Výroba');
+    if (VZ.tok !== tok) return;      /* medzitým sa otvorila iná zákazka */
+    if (VZ.pd && VZ.bg) step('pd', 'ok', U.pd.rel); else { VZ.pd = null; } if (U.pd && !(VZ.pd && VZ.bg)) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel); if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); } catch (e) { warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož pôdorys z Pamiru (Podlaží 1.dxf) do 06_Výroba');
     step('build', 'run'); const keep = VZ.fromCopy ? null : JSON.stringify({pmr, mxf, vyr, tl, vk, mat, plr});
     VZ.R = buildRoof({pmr, mxf, vyr, tl, vk, mat, plr}); VZ.warn = warn; const sum = summary(VZ.R);
     const nOk = VZ.R.types.filter(t => VZ.R.chk[t.mark].ok).length; step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.types.reduce((a, t) => a + t.count, 0) + ' ks · kontrola ' + nOk + '/' + VZ.R.types.length);
@@ -158,9 +164,10 @@ export async function vzkLoad(zk, force) {
     if (F.local) step('save', 'skip', 'priečinok projektov sa len číta'); else if (!VZ.fromCopy) { step('save', 'run'); try { const data = await pack({v: SNAP_V, at: new Date().toISOString(), zk, fp, sum, ...JSON.parse(keep)}); await api({op: 'model_put', dir: F.dir, data, same: !!(snap && fpSame(snap.fp, fp))}); step('save', 'ok', '05_Statika/Tectum/model.json.gz'); VZ.snapAt = new Date().toISOString(); }
       catch (e) { step('save', 'err', e.message); warn.push('Kópiu modelu sa nepodarilo uložiť: ' + e.message); } }
     else step('save', 'skip', 'netreba – kópia je aktuálna');
-    VZ.sel = null; VZ.view = 'plan'; if (VZ.pd) VZ.planK = '2d';      /* 3. 12. používateľ: po načítaní strechy najprv 2D */
+    if (!VZ.bg) { VZ.sel = null; VZ.view = 'plan'; if (VZ.pd) VZ.planK = '2d'; }      /* 3. 12. používateľ: po načítaní strechy najprv 2D (pri načítaní na pozadí ostane pohľad, ktorý si medzitým zvolil) */
   } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
-  VZ.busy = false; draw();
+  if (VZ.zk !== zk) return; VZ.busy = false; VZ.bg = false; draw();
+  if (VZ.R && !VZ.R.stub && VZ.view !== '3d') { const pre = () => { try { if (VZ.zk === zk && !V3) offScene(); } catch (e) { /* nič */ } }; (window.requestIdleCallback || setTimeout)(pre, {timeout: 4000}); }      /* skrytá 3D scéna vopred – tlačidlo A potom hneď */
 }
 
 // ------------------------------------------------------------------ stránka
@@ -331,7 +338,8 @@ function select0(mk, redraw) { VZ.sel = mk; VZ.autoSel = false; if (redraw && VZ
 function drawView() {
   const box = HOST.querySelector('#vzk-view'); if (!box) return;
   if (VZ.view !== '3d') statClose();
-  if (VZ.view !== 'out') offDispose();
+  if (VZ.view !== 'out' && OFF && OFF.R !== VZ.R) offDispose();      /* skrytá 3D scéna (pravidlá pre 2D A) ostáva, kým je ten istý model – predtým sa stavala pri každom A znova (8. 12.: „vloženie trvá dlho“) */
+  if (VZ.R && VZ.R.stub && VZ.bg && !['plan', 'vyk'].includes(VZ.view)) { box.innerHTML = `<div class="ws-empty"><p>Model strechy sa ešte načítava (${esc(stepLab())}) – 2D a Výkres sú už k dispozícii.</p></div>`; return; }      /* načítanie na pozadí (8. 12.) */
   if (VZ.view === '3d') { view3d(box); if (VZ.stat) statOpen(); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } }      /* pracovný režim: neutrálna grafitová (verné farby, pokojný kontrast) */      /* pekné zobrazenie aj v pracovnom režime – je ľahké (bez tieňov) */
   else if (VZ.view === 'plan') planView(box);
   else if (VZ.view === 'vyk') import('./plan2d.js').then(m => m.plan2dSheet(box, {zk: VZ.zk, dxf: VZ.pd, meta: (VZ.R && VZ.R.meta) || {}, panZoom}));      /* Výkres: pôdorys so symbolmi na A3 */
@@ -699,10 +707,10 @@ function rezSvg(z) {
 let OFF = null;
 function offDispose() { if (OFF) { try { OFF.v3.dispose(); } catch (e) { /* nič */ } OFF.box.remove(); OFF = null; } }
 function offScene() {
-  if (OFF && OFF.box.isConnected) return OFF;
+  if (OFF && OFF.box.isConnected && OFF.R === VZ.R) return OFF; if (OFF) offDispose();
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-30000px;top:0;width:1600px;height:900px;visibility:hidden'; document.body.appendChild(box);
   const keepOn = SPS.on, keepNo = SPS.nosym; SPS.on = false; SPS.nosym = true; const keepV = V3; V3 = null; view3d(box); const v3 = V3; V3 = keepV; if (keepV) window.__vzk = keepV; SPS.on = keepOn; SPS.nosym = keepNo;
-  OFF = {box, v3}; return OFF;
+  OFF = {box, v3, R: VZ.R}; return OFF;
 }
 // automatické spoje z 3D (pravidlá, ktoré sa učili v 3D) → body pre 2D: na kópii zoznamu, spoje zákazky sa nemenia (3. 12. používateľ: „aplikuj tú časť symbolov“)
 function auto3d() { try { let A = V3 && V3.spL ? V3 : null; if (!A) A = offScene().v3; const L = A && A.spL, std = window.__vzkStd; if (!L || !std) return null;
@@ -850,7 +858,7 @@ const planK = () => VZ.planK || LS('lnsm_vzk_pk') || (VZ.pd ? '2d' : 'all');
 let P2H = null;      /* posledný vykreslený 2D – ostane viditeľný, kým nie je hotový nový */
 function plan2dOpen(box, seg) { const h = document.createElement('div'); h.className = 'p2-host'; if (P2H && !box.contains(P2H)) box.replaceChildren(P2H);      /* vykreslí sa bokom a vymení naraz – bez prázdneho prebliknutia */
   const nav = seg ? `<nav class="pl-seg">${PLK.map(([a, n]) => `<button data-pk="${a}" class="${a === '2d' ? 'on' : ''}">${n}</button>`).join('')}</nav>` : '';
-  P2D.then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work, auto3d: VZ.R && !VZ.R.stub ? auto3d : null})).then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; if (nav) box.insertAdjacentHTML('beforeend', nav); box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { VZ.planK = b.dataset.pk; LSset('lnsm_vzk_pk', VZ.planK); planView(box); }); box.querySelectorAll('.pl-seg').forEach(x => ['pointerdown', 'wheel'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true}))); if (h._fit) h._fit(); });
+  P2D.then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work, auto3d: VZ.R && !VZ.R.stub ? auto3d : null, loading: !!(VZ.R && VZ.R.stub && VZ.bg)})).then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; if (nav) box.insertAdjacentHTML('beforeend', nav); box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { VZ.planK = b.dataset.pk; LSset('lnsm_vzk_pk', VZ.planK); planView(box); }); box.querySelectorAll('.pl-seg').forEach(x => ['pointerdown', 'wheel'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true}))); if (h._fit) h._fit(); });
 }
 function planView(box) {
   if (!V3D_ON) { plan2dOpen(box, false); return; }      /* len pôdorys z DXF */

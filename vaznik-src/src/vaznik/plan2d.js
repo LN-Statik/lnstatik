@@ -41,7 +41,7 @@ async function ensure(zk, dxf) {
     P.sklad = (s && s.sklad) || {}; P.lines = (s && s.text === P.text && s.lines) || []; P.dims = (s && s.text === P.text && s.dims) || []; P.mode = (s && s.mode) || 'auto'; P.hide = new Set((s && s.text === P.text && s.hide) || []); P.lhide = new Set((s && s.lhide) || []); P.tmov = (s && s.text === P.text && s.tmov) || {}; P.fmt = (s && s.fmt) || 'A3'; P.est = (s && s.text === P.text && s.est) || {}; tmovApply();
   }
 }
-export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d}) { await ensure(zk, dxf); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null;
+export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d, loading}) { await ensure(zk, dxf); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null; P.loading = !!loading;
   render(box, panZoom); }
 // AUTOMATICKY (3. 12. používateľ: „ty si sa už učil, ktorý detail má ísť kam v 3D – aplikuj tú časť symbolov“): spoje z pravidiel 3D na ich miestach + 2D pravidlá tam, kde 3D nič nedalo
 function genAuto() { const S2 = autoSymbols(P.D); let L3 = null; try { L3 = P.auto3d ? P.auto3d() : null; } catch (e) { L3 = null; }
@@ -49,10 +49,21 @@ function genAuto() { const S2 = autoSymbols(P.D); let L3 = null; try { L3 = P.au
   const [x0, y0, x1, y1] = bbox(P.D), pad = 2000, inB = L3.filter(o => o.x > x0 - pad && o.x < x1 + pad && o.y > y0 - pad && o.y < y1 + pad).length;
   if (inB < L3.length * 0.6) return {syms: S2, n3: 0};      /* 3D a výkres nesedia súradnicami – len 2D */
   const out = [], per = {}; if (pamirAnchors(P.D).length >= 3) L3 = L3.filter(o => o.t !== 'A01');      /* kotvy nakreslené v Pamire majú prednosť (sú v S2) */
-  L3.forEach(o => { const i = per[o.key] = (per[o.key] || 0) + 1, near = S2.filter(q => q.n === o.t && Math.hypot(q.x - o.x, q.y - o.y) < 300).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
-    if (near && !out.includes(near)) out.push(near); else out.push({n: o.t, x: o.x, y: o.y + (i - 1) * 220, r: 0, m: false}); });      /* rovnaký typ z 2D pravidla nablízku = jeho presná poloha a otočenie */
-  S2.forEach(q => { if (!out.some(o => o.n[0] === q.n[0] && Math.hypot(o.x - q.x, o.y - q.y) < 300)) out.push(q); });      /* 2D symbol, ak nablízku nie je detail tej istej skupiny (A, B, D…) */
+  const from3 = new Set();
+  L3.forEach(o => { const i = per[o.key] = (per[o.key] || 0) + 1, near = S2.filter(q => q.n === o.t && !out.includes(q) && Math.hypot(q.x - o.x, q.y - o.y) < 300).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+    if (near) { out.push(near); return; }      /* rovnaký typ z 2D pravidla nablízku = jeho presná poloha a otočenie */
+    // iný detail tej istej skupiny z 2D na tom mieste: platí 2D (naučené z výkresov SM.dwg, 8. 12.); E03/E04 (ľavá/pravá spojka) a F08 (cez OSB) sú výslovné pravidlá – kód z 3D, poloha z 2D
+    const g2 = S2.filter(q => q.n[0] === o.t[0] && !out.includes(q) && Math.hypot(q.x - o.x, q.y - o.y) < 300).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+    if (g2) { const keep3 = (/^E0[34]$/.test(o.t) && g2.n === 'E01') || (o.t === 'F08' && g2.n === 'F07'); if (keep3) { const q = Object.assign({}, g2, {n: o.t}); out.push(q); S2[S2.indexOf(g2)] = q; } else out.push(g2); return; }
+    const q = {n: o.t, x: o.x, y: o.y + (i - 1) * 220, r: 0, m: false}; out.push(q); from3.add(q); });
+  // 2D symbol, ktorý žiadny 3D detail nevzal: zahodí sa len vtedy, keď ho nahradí JEDEN konkrétny 3D detail tej istej skupiny (A, B, D…) bez vlastného 2D páru (8. 12.: v rohu 4 námetky – 3D dalo 3 miesta, štvrtý B03 chýbal)
+  S2.forEach(q => { if (out.includes(q)) return; const o = [...from3].filter(o => o.n[0] === q.n[0] && Math.hypot(o.x - q.x, o.y - q.y) < 300).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
+    if (o) { from3.delete(o); return; } out.push(q); });
+  // 3D detail bez 2D páru, keď do 150 mm už je detail tej istej skupiny z 2D = zdvojenie (druhá spojka na námetku vedľa krokvy, tretí B03 v rohu – 8. 12., SM.dwg)
+  const dup = new Set([...from3].filter(o => out.some(q => !from3.has(q) && q.n[0] === o.n[0] && Math.hypot(q.x - o.x, q.y - o.y) < 150)));
+  for (let k = out.length - 1; k >= 0; k--) if (dup.has(out[k])) out.splice(k, 1);
   return {syms: out, n3: L3.length}; }
+if (typeof window !== 'undefined') window.__p2dGen = () => (P && P.D ? genAuto().syms.map(q => ({n: q.n, x: q.x, y: q.y, r: q.r, m: q.m})) : null);      /* test: skutočný výstup tlačidla A (porovnanie s SM.dwg) */
 // pre report Spojovací (Sklad / Montáž): symboly z 2D a množstvá do skladu (s rezervou)
 export async function plan2dData({zk, dxf}) { await ensure(zk, dxf); const S = P.D ? situations(P.D, P.syms) : []; return {syms: P.syms.map((q, i) => Object.assign({}, q, {sit: S[i] || null})), sklad: P.sklad || {}}; }
 export function setSklad(id, v) { if (!P) return; P.sklad = P.sklad || {}; if (v == null || v === '') delete P.sklad[id]; else P.sklad[id] = v; save(); }      /* aj text: „22Ľ+22P“, „2x 1,2m“ */
@@ -191,7 +202,7 @@ const IC = {lib: '<path d="M4 5h5v14H4zM10 5h4v14h-4zM15.5 5.6l3.8-1 3.2 13.6-3.
   snapOn: '<path d="M6 3h4v8a2 2 0 0 0 4 0V3h4v8a6 6 0 0 1-12 0z"/><path d="M6 7h4M14 7h4" stroke-width="2.6"/>', lyr: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'};
 const ico2 = (k, px = 17) => `<svg viewBox="0 0 24 24" width="${px}" height="${px}"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</g></svg>`;
 function sideHtml() { const C = counts(), K = Object.keys(C).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true})), tot = P.syms.length, tab = P.ptab || 'ty', symOff = P.lhide && P.lhide.has('Symboly spojov');
-  const top = `<div class="p2-top"><button data-pb="lib" class="${P.pclosed ? '' : 'on'}" title="panel – otvoriť / zavrieť">${ico2('lib')}</button><button data-pb="undo" title="krok späť (Ctrl+Z)"${P.undo && P.undo.length ? '' : ' disabled'}>${ico2('undo')}</button><button data-pb="redo" title="krok dopredu (Ctrl+Y)"${P.redo && P.redo.length ? '' : ' disabled'}>${ico2('redo')}</button><button data-pb="sym" class="${symOff ? '' : 'on'}" title="symboly – zobraziť / skryť">${ico2('sym')}</button>${P.ro ? '' : '<button data-pb="auto" class="p2-a" title="automatické spoje – pridá detaily podľa pravidiel (2D aj 3D) tam, kde ešte nie sú">A</button>'}</div>`;
+  const top = `<div class="p2-top"><button data-pb="lib" class="${P.pclosed ? '' : 'on'}" title="panel – otvoriť / zavrieť">${ico2('lib')}</button><button data-pb="undo" title="krok späť (Ctrl+Z)"${P.undo && P.undo.length ? '' : ' disabled'}>${ico2('undo')}</button><button data-pb="redo" title="krok dopredu (Ctrl+Y)"${P.redo && P.redo.length ? '' : ' disabled'}>${ico2('redo')}</button><button data-pb="sym" class="${symOff ? '' : 'on'}" title="symboly – zobraziť / skryť">${ico2('sym')}</button>${P.ro ? '' : `<button data-pb="auto" class="p2-a"${P.loading ? ' disabled' : ''} title="${P.loading ? 'model strechy sa ešte načítava – automatické spoje budú o chvíľu' : 'automatické spoje – pridá detaily podľa pravidiel (2D aj 3D) tam, kde ešte nie sú'}">A</button>`}</div>`;
   P._top = top; if (P.pclosed) return '';
   const tabs = `<div class="p2-tabs">${[['ty', 'Detaily', 'detaily na pridanie (ručne)'], ['in', 'Vložené', 'detaily vo výkrese'], ['sk', 'Sklad', 'materiál – výpočet a do skladu']].map(([k, n, t]) => `<button data-ptab="${k}" class="${tab === k ? 'on' : ''}" title="${t}">${ico2(k)}<span>${n}</span>${k === 'in' && tot ? `<em>${tot}</em>` : ''}</button>`).join('')}</div>`;
   let body = '';

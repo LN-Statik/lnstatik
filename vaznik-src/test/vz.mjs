@@ -6,9 +6,9 @@ await p.goto('http://localhost:8788/index.html');
 await p.evaluate(()=>{localStorage.clear();localStorage.setItem('lns_api','http://localhost:8790/api');localStorage.setItem('lns_srv','1');localStorage.setItem('lns_inst_no','1');localStorage.setItem('lns_theme','dark')});
 await p.goto('http://localhost:8788/index.html');await W(1800);
 await p.type('#gate input[name=u]','l.nagy');await p.type('#gate input[name=l]',process.argv[2]);await p.click('#gate button:not(.lgeye)');await W(4000);
-await p.goto('http://localhost:8788/vaznik/index.html?zk='+(process.env.ZK||'25ZK046')+'');await W(22000);
+globalThis.T0=Date.now();await p.goto('http://localhost:8788/vaznik/index.html?zk='+(process.env.ZK||'25ZK046')+'');await W(+(process.env.WAIT||22000));
 const clk=async t=>{await p.evaluate(t=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===t);if(b)b.click();else console.warn('nenašiel '+t)},t);await W(2500)};
-await p.evaluate(()=>{const b=document.querySelector('[data-m="spoje"]');if(b)b.click()});await W(2000);
+if(!process.env.NO3D){await p.evaluate(()=>{const b=document.querySelector('[data-m="spoje"]');if(b)b.click()});await W(2000);}
 globalThis.p=p;globalThis.W=W;globalThis.clk=clk;
 const mod=async (kd,i=0,dist=0.75,dir=[-0.55,-0.75,0.6])=>{await p.evaluate((kd,i,dist,dir)=>{const A=window.__vzk,C=A.spL.C.filter(c=>c.kd===kd),c=C[i];A.openMod({P:c.at,X:c.X,Y:c.Y,key:c.key,els:[]});const P=c.at.map(v=>v/1000),X=c.X,Y=c.Y;const d=[0,1,2].map(j=>X[j]*dir[0]+Y[j]*dir[1]+[0,0,1][j]*dir[2]);const l=Math.hypot(...d);A.ctl.target.set(P[0],P[1],P[2]+0.06);A.cam.position.set(P[0]+d[0]/l*dist,P[1]+d[1]/l*dist,P[2]+0.06+d[2]/l*dist);A.ctl.update();A.need()},kd,i,dist,dir);await W(2500)};
 globalThis.mod=mod;

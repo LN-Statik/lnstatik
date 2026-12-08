@@ -97,7 +97,7 @@ S += [P('Ako appka spoje navrhuje', 'h1')]
 S += L(['<b>Podklad:</b> Podlaží 1.dxf z Pamiru. Berie sa len os každého prvku a jeho popis, steny, pomúrnica (výplň 9), iné podpory (254) a roviny strechy (151). Rezy, kóty a značky sa ignorujú.',
         '<b>Druh prvku</b> podľa dohodnutej tabuľky predpôn (Nastavenia ⚙): úvodné písmená označenia, presná zhoda („P“ ≠ PN, PM). Popis patrí najbližšiemu prvku; '
         'keď je rovnako blízko dvom prvkom, dostane ho ten, ktorý ešte popis nemá. Prvok bez popisu sa nespája (okrem zavetrovacieho W pri F07).',
-        '<b>Tlačidlo A</b> v 2D pridá spoje len tam, kde ešte nie je detail tej istej skupiny (do 200 mm). Najprv pravidlá z 3D (na kópii modelu), potom 2D pravidlá z tohto dokumentu.',
+        '<b>Tlačidlo A</b> v 2D pridá spoje len tam, kde ešte nie je detail tej istej skupiny. Spojí pravidlá z 3D (na kópii modelu) a 2D pravidlá z tohto dokumentu: keď dajú na to isté miesto iný detail tej istej skupiny, platí 2D (overené na vašich výkresoch); z 3D sa berie ľavá/pravá krokvová spojka E03/E04, F08 a detaily, ktoré 2D nepozná. 3D detail, ktorý by zdvojil 2D detail do 150 mm, sa vynechá.',
         '<b>Ručné má prednosť:</b> ručne preložený spoj automatika neprepíše; automatický spoj, ktorý už nezodpovedá pravidlu, sa pri načítaní odstráni.',
         '<b>Kotvy A01</b> appka navrhne do stredu polí; vy ich posúvate a dopĺňate a do výpisu sa počítajú bloky vo výkrese.'])
 S += [Spacer(1, 4), P('Druhy prvkov, s ktorými pravidlá pracujú', 'h2')]
@@ -111,7 +111,7 @@ S += [tbl([['Predpona', 'Prvok', 'Predpona', 'Prvok'],
 # ---------------------------------------------------------------- prehľad
 S += [PageBreak(), P('Prehľad detailov', 'h1')]
 S += [P('Zhoda = na 10 zákazkách (26ZK037, 054, 113, 117, 133, 138, 147, 153, 159, 176; spolu 1 769 vašich blokov okrem kotiev). '
-        'Celkovo appka trafí <b>80 %</b> (na začiatku porovnania 55 %). Bežné valbové strechy 86–99 %.', 'p')]
+        'Skutočný výstup tlačidla A trafí <b>75 %</b> (na začiatku porovnania 55 %), bežné valbové strechy 86–99 %. Samotné 2D pravidlá 80 %; rozdiel je takmer celý F08 namiesto F07 (pozri F07).', 'p')]
 R = [['Kód', 'Čo to je', 'Materiál', 'Kedy sa pridá (skrátene)', 'Zhoda']]
 R += [[code('A01'), 'kotvenie pomúrnice', 'kotva PBK M12×180 + podložka DIN 440', 'v strede poľa medzi väzníkmi na osi pomúrnice; posúvate a dopĺňate vy', '—'],
       [code('B01'), '2× THT – horný pás', '2× THT Ø6×100', 'NK×V/K, PN×ďalší V, K/NK končí na NK, vrchol NK–NK, N po prechode cez V končí na PN', '72 %'],
@@ -214,7 +214,7 @@ S += [karta('F07', 'Zavetrenie – 1 THT (rad)', '1× THT Ø6×120 na každý sy
             'Zavetrovací väzník W (alebo čiara bez popisu na jeho mieste) leží rovnobežne 82 mm vedľa väzníka V (75–90 mm), dĺžka ≥ 1 m.',
             'Na osi W: 150 mm od oboch koncov a medzi nimi súmerne a rovnomerne. Krok = (L − 124) / (počet medzier + 2), najmenší počet medzier, pri ktorom je krok ≤ 900 mm; '
             'prvý vnútorný 62 mm + krok od začiatku. Napr. L = 4708 → krok 765, spolu 7 skrutiek.',
-            'Vzorec naučený zo SM.dwg (7. 12., 26ZK147, 153, 159 – sedí na milimetre pri dĺžkach 2488, 3983, 4513, 4708).', 'Hotové · zhoda 97 %.',
+            'Vzorec naučený zo SM.dwg (7. 12., 26ZK147, 153, 159 – sedí na milimetre pri dĺžkach 2488, 3983, 4513, 4708).', 'Hotové · zhoda 97 %. OTÁZKA: 3D dáva krajnému W F08 (Ø6×180 cez OSB, pravidlo z 2. 12.) – vo vašich 10 výkresoch nie je F08 ani raz. S F07 všade by tlačidlo A trafilo 82 %.',
             'V 3D: THT z vonkajšieho líca väzníka cez jeho pás do pásu W; pás W na hornom páse väzníka = 1 THT zhora.')]
 S += [karta('F01–F06 · F08', 'Zvislý zavetrovací väzník / cez OSB', 'F01–F03 THT Ø6×120, F04–F06 Ø6×180 (s OSB), + KPL 4; F08 1× THT Ø6×180.',
             'V 3D: zvislý W – dole 1 KPL 4 s 2×4 klincami na každej krajnej zvislici z vnútornej strany, THT z vonkajšieho líca susedného V do krajnej zvislice (1 na 300 mm výšky, 2–5), '
@@ -244,7 +244,8 @@ S += [obr('/home/claude/pdfspoje/g01.png', '26ZK159: dva väzníky V4 na jednej 
 
 # ---------------------------------------------------------------- otvorené
 S += [PageBreak(), P('Čo ešte nie je a čo treba potvrdiť', 'h1')]
-S += L(['<b>G02 + G03 pri prievlaku montáž PM</b> (26ZK176): je to pravidlo na každom krížení PM s väzníkom?',
+S += L(['<b>F08 alebo F07</b> pri krajnom zavetrovacom W pod OSB? Vo vašich výkresoch je všade F07.',
+        '<b>G02 + G03 pri prievlaku montáž PM</b> (26ZK176): je to pravidlo na každom krížení PM s väzníkom?',
         '<b>H01, D04, D05 okolo priamopásových väzníkov T a rebríkov GL</b> (26ZK138): kedy záves a kedy uholníky?',
         '<b>B02, B04, E02 na prvkoch bez popisu</b> (26ZK133): o aké prvky ide?',
         '<b>Zvislý zavetrovací väzník F01–F06</b>: v 3D podľa pravidla z 2. 12., v 2D ešte nie; čísla OVERIŤ.',
