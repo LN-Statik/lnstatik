@@ -176,7 +176,7 @@ function dimSvg(d, th, cls = '') { const {u, n, P1, P2, L} = dimGeo(d), k = th *
   return `<g class="p2-dim${cls}">${ext(d.a, P1)}${ext(d.b, P2)}<line x1="${P1.x - u.x * k}" y1="${P1.y - u.y * k}" x2="${P2.x + u.x * k}" y2="${P2.y + u.y * k}" ${NS}/>${tick(P1)}${tick(P2)}<text transform="translate(${M.x.toFixed(1)} ${M.y.toFixed(1)}) rotate(${ang.toFixed(2)}) scale(1,-1)" font-size="${th.toFixed(0)}" text-anchor="middle">${Math.round(L)}</text></g>`; }
 const symDraw = n => BL2[n] ? blkSvg(n) : (() => { const ty = spLib().ty[n]; return ty ? `<g transform="scale(1,-1)">${symIcoT(ty, 220).replace('<svg ', '<svg x="-110" y="-110" ')}</g>` : `<circle r="70" fill="none" stroke="#E9604E" ${NS}/>`; })();      /* detail bez CAD bloku: značka ako v 3D */
 const visIdx = () => P.syms.map((s, i) => P.filt && P.filt.size && !P.filt.has(s.n) ? -1 : i).filter(i => i >= 0);      /* symboly viditeľné cez filter */
-const symsSvg = () => P.syms.map((s, i) => P.filt && P.filt.size && !P.filt.has(s.n) ? '' : `<g class="p2-s${P.sel.has(i) ? ' on' : ''}" data-i="${i}" transform="${symT(s)}"><circle r="115" class="hit"/>${symDraw(s.n)}</g>`).join('');      /* filter (8. 12.): vo výkrese len vybrané bloky + strecha */
+const symsSvg = () => P.syms.map((s, i) => P.filt && P.filt.size && !P.filt.has(s.n) ? '' : `<g class="p2-s${P.sel.has(i) ? ' on' : ''}" data-i="${i}" transform="${symT(s)}"><circle r="96" class="hit"/>${symDraw(s.n)}</g>`).join('');      /* filter (8. 12.): vo výkrese len vybrané bloky + strecha */
 
 function counts() { const C = {}; P.syms.forEach(s => { C[s.n] = (C[s.n] || 0) + 1; }); return C; }
 // OBRÁZKY PROSTRIEDKOV (3. 12. používateľ: „chcel by som obrázky – aby som hneď spoznal, čo to je, ale nie obrovské“): jednoduché kresby podľa druhu
@@ -249,6 +249,9 @@ function render(box, panZoom) {
   const selInfo = () => { const n = P.sel.size, l = P.lsel.size + (P.ksel ? P.ksel.size : 0), d = P.dsel.size; if (!n && !l && !d) return ''; if (d === 1 && !n && !l) return ' · ' + entInfo([...P.dsel][0]); return ' · vybraté: ' + [d ? d + ' z výkresu' : '', l ? l + ' čiar' : '', n ? n + ' symb.' : ''].filter(Boolean).join(', '); };
   const ov = svg.querySelector('.p2-ov'), ownG = svg.querySelector('.p2-own'), st = box.querySelector('.p2-st');
   const mmpx = () => { const m = G.getScreenCTM(); return 1 / Math.abs((m && m.a) || 1); }, RR = () => 14 * mmpx(), f0 = v => Math.round(v).toLocaleString('sk-SK');
+  /* 11. 12. používateľ: „výber spojov nie je presný – 6 blokov vedľa seba“: symbol pod kurzorom = NAJBLIŽŠÍ stred (nie vrchný kruh), v dosahu polovice symbolu alebo 14 px; zvýrazní sa ešte pred klikom */
+  const symAt = p => { if (P.lhide.has(LY_SYM)) return -1; const R0 = Math.max(105, RR()); let bi = -1, bd = R0; P.syms.forEach((s, i) => { if (P.filt && P.filt.size && !P.filt.has(s.n)) return; const d = Math.hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; bi = i; } }); return bi; };
+  let HV = -1; const hvSet = i => { if (i === HV && (i < 0 || (svg.querySelector(`.p2-s[data-i="${i}"]`) || {classList: {contains: () => true}}).classList.contains('hv'))) return; const o = svg.querySelector(`.p2-s[data-i="${HV}"]`); if (o) o.classList.remove('hv'); HV = i; const n = i >= 0 && svg.querySelector(`.p2-s[data-i="${i}"]`); if (n) n.classList.add('hv'); svg.style.cursor = i >= 0 ? 'move' : ''; };
   const tx = (x, y, t, k = 1) => `<text transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(1,-1)" font-size="${(13 * k * mmpx()).toFixed(1)}" fill="#FFD24A" text-anchor="middle" dy="-0.4em" paint-order="stroke" stroke="#15171A" stroke-width="${(3 * mmpx()).toFixed(1)}">${t}</text>`;
   const measSvg = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y), ang = ((Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI) + 360) % 360; return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#FFD24A" stroke-dasharray="6 4" ${NS}/>${tx((a.x + b.x) / 2, (a.y + b.y) / 2, f0(L) + ' mm · ' + ang.toFixed(1).replace('.', ',') + '°')}`; };
   P.dims = P.dims || []; P.ksel = P.ksel || new Set(); const DTH = (() => { const H = P.D.ents.filter(e => e.t === 'TEXT' && e.h > 0).map(e => e.h).sort((a, b) => a - b); return H.length ? H[Math.floor(H.length / 2)] : 120; })();
@@ -283,7 +286,7 @@ function render(box, panZoom) {
   const status = (q, c, extra = '') => { const m = ((c ? SNAP_N[c.k] + (c.s && c.s.mk ? ' ' + c.s.mk : '') : '') + (from ? (c ? ' · ' : '') + `dĺžka ${f0(Math.hypot(q.x - from.x, q.y - from.y))} mm` : '') + extra).replace(/^ · /, '');
     st.innerHTML = `<span class="xy"><i>X</i>${f0(q.x)}</span><span class="xy"><i>Y</i>${f0(q.y)}</span><span class="ms" title="${esc(m)}">${esc(m)}</span>`; };
   let win = null;
-  svg.addEventListener('pointermove', ev => { const p = W(ev);
+  svg.addEventListener('pointermove', ev => { const p = W(ev); if (!drag && !win && !P.add && P.tool === 'sel') hvSet(symAt(p)); else if (HV >= 0 && !drag) hvSet(-1);
     if (win) { const cr = p.x < win.s.x, x0 = Math.min(p.x, win.s.x), x1 = Math.max(p.x, win.s.x), y0 = Math.min(p.y, win.s.y), y1 = Math.max(p.y, win.s.y); win.p = p;
       ov.innerHTML = `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${cr ? 'rgba(111,207,127,.10)' : 'rgba(90,160,255,.10)'}" stroke="${cr ? '#6FCF7F' : '#5AA0FF'}" ${cr ? 'stroke-dasharray="6 4"' : ''} ${NS}/>`; return; }
     if (drag) { const dx = p.x - drag.p.x, dy = p.y - drag.p.y; if (!drag.moved && Math.hypot(dx, dy) < 20) return; if (!drag.moved) { snap0(); drag.moved = true; }
@@ -297,7 +300,7 @@ function render(box, panZoom) {
   svg.addEventListener('contextmenu', ev => { ev.preventDefault();
     if (from || dimA || P.add || P.tool !== 'sel') { if (P.add) P.lastCmd = {add: P.add}; else if (P.tool !== 'sel') P.lastCmd = {tool: P.tool}; from = null; dimA = dimB = null; ov.innerHTML = ''; P.add = null; setTool('sel'); status(hov ? hov.q : {x: 0, y: 0}, null, P.lastCmd ? ' · pravé tlačidlo = zopakovať ' + (P.lastCmd.add || ({line: 'čiaru', dim: 'kótu', meas: 'meranie'})[P.lastCmd.tool]) : ''); return; }
     if (P.lastCmd) { if (P.lastCmd.add) { P.add = P.lastCmd.add; P.ptab = 'ty'; redraw(); } else setTool(P.lastCmd.tool); } });
-  svg.addEventListener('pointerdown', ev => { if (P.ro || ev.button !== 0) return; const p = W(ev), h = pick(ev, p), q = h.q, g = ev.target.closest('.p2-s');
+  svg.addEventListener('pointerdown', ev => { if (P.ro || ev.button !== 0) return; const p = W(ev), h = pick(ev, p), q = h.q, gi = P.add || P.tool !== 'sel' ? -1 : symAt(p), g = gi >= 0 ? svg.querySelector(`.p2-s[data-i="${gi}"]`) : null;
     if (ev.pointerType === 'touch' && !P.add && P.tool === 'sel' && !g) return;
     if (P.add) { snap0(); const pl = h.pl, r0 = pl && !P.addR && !P.addM ? pl.r : (P.addR || 0), m0 = pl && !P.addR && !P.addM ? pl.m : !!P.addM;
       if ((ev.ctrlKey || ev.metaKey) && pl) { let n = 0; placesFor(P.add).filter(o => o.f === pl.f).forEach(o => { if (P.syms.some(z => z.n === P.add && Math.hypot(z.x - o.x, z.y - o.y) < 60)) return; P.syms.push({n: P.add, x: o.x, y: o.y, r: P.addR || o.r, m: P.addM || o.m}); n++; }); status(q, null, ` · položené na ${n} miest`); }      /* na všetky rovnaké miesta */

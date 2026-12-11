@@ -22,7 +22,9 @@ export async function diskDir(k, ask) { const h = CACHE[k] || await iget(k); if 
 const ZKRE = /(\d{2}\s?ZK\s?\d{3})/i; let JOBS = null;
 export async function diskJobs(ask) { if (JOBS) return JOBS; const root = await diskDir('src', ask); if (!root) return null; const out = [], seen = new Set();
   const walk = async (d, depth, path) => { for await (const [n, h] of d.entries()) { if (h.kind !== 'directory' || n.startsWith('.')) continue; const m = ZKRE.exec(n);
-      if (m) { const no = m[1].replace(/\s/g, '').toUpperCase(); if (!seen.has(no)) { seen.add(no); const t = n.replace(m[1], '').replace(/^[\s_\-–·]+|[\s_\-–·]+$/g, ''); out.push({no, t, c: '', pl: path.join(' / '), h}); } }
+      if (m) { const no = m[1].replace(/\s/g, '').toUpperCase(), t = n.replace(m[1], '').replace(/^[\s_\-–·]+|[\s_\-–·]+$/g, '');
+        if (!seen.has(no)) { seen.add(no); out.push({no, t, c: '', pl: path.join(' / '), h, hs: [{h, pre: ''}]}); }
+        else { const J = out.find(x => x.no === no); J.hs.push({h, pre: path.concat(n).join('/') + '/'}); if (!J.t && t) J.t = t; } }      /* 11. 12.: tá istá zákazka vo viacerých priečinkoch (projekt + export Pamiru .ifc/.dxf/.json) – súbory zo všetkých */
       else if (depth < 3) await walk(h, depth + 1, path.concat(n)); } };
   await walk(root, 1, []); out.sort((a, b) => b.no.localeCompare(a.no)); JOBS = out; return out; }
 
@@ -31,5 +33,5 @@ export async function diskFind(zk) { const L = await diskJobs(false); if (!L) th
   const J = L.find(x => x.no === zk); if (!J) return {ok: false, msg: 'Zákazka ' + zk + ' sa v tvojom priečinku projektov nenašla.'};
   const files = []; const walk = async (d, pre) => { for await (const [n, h] of d.entries()) { if (n.startsWith('.') || n.startsWith('~$')) continue; const rel = pre ? pre + '/' + n : n;
       if (h.kind === 'directory') { if (rel.split('/').length < 6) await walk(h, rel); } else { try { const f = await h.getFile(); files.push({rel, t: f.lastModified, s: f.size, p: h}); } catch (e) { /* zamknutý súbor */ } } } };
-  await walk(J.h, ''); return {ok: true, name: J.h.name, dir: 'disk:' + J.h.name, files, local: true}; }
+  for (const x of (J.hs || [{h: J.h, pre: ''}])) await walk(x.h, x.pre.replace(/\/$/, '')); return {ok: true, name: J.h.name, dir: 'disk:' + J.h.name, files, local: true}; }
 export const diskBuf = async h => (await h.getFile()).arrayBuffer();
