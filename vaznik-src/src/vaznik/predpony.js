@@ -49,7 +49,7 @@ export function pfxDialog(host) {
     L.filter(([r]) => !r.g && fixes.includes(r.fix)).forEach(([r, i]) => out.push(rowF(r, i)));
     D.groups.forEach((g, gi) => { if (!fixes.includes(g.fix)) return; const M = L.filter(([r]) => r.g === g.n && r.fix === g.fix);
       out.push(`<tr class="pf-gr" data-gi="${gi}"><td colspan="${cols}">${EDIT === gi ? `<input class="pf-gn" data-gn="${gi}" value="${esc(g.n)}">` : `<span data-gren="${gi}" title="premenovať">${esc(g.n)}</span>`}<button class="pf-gx" data-gdel="${gi}" title="zrušiť skupinu (prvky ostanú)">×</button></td></tr>`);
-      M.forEach(([r, i]) => out.push(rowF(r, i))); if (!M.length) out.push(`<tr class="pf-em pf-gem" data-gi="${gi}"><td colspan="${cols}">&nbsp;</td></tr>`); });
+      M.forEach(([r, i]) => out.push(rowF(r, i).replace('<tr ', '<tr class="pf-gm" '))); if (!M.length) out.push(`<tr class="pf-em pf-gem" data-gi="${gi}"><td colspan="${cols}">&nbsp;</td></tr>`); });
     return out.join('') || `<tr class="pf-em" data-end><td colspan="${cols}">&nbsp;</td></tr>`; };
   const draw = () => {
     order();
