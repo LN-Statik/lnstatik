@@ -7,11 +7,11 @@ const ROWS0 = [
   ['PM', 0, 0, 'Prievlak montáž', 'Áthidaló – szerelés'], ['SM', 0, 0, 'Stĺp montáž', 'Oszlop – szerelés'], ['HK', 0, 0, 'Hrebeňová krokva', 'Gerincszarufa – szerelés'],
   ['UK', 0, 0, 'Úžlabová krokva', 'Vápaszarufa – szerelés'], ['PK', 0, 0, 'Pomocná krokva', 'Segédszarufa – szerelés'], ['O', 0, 0, 'Okapová fošňa montáž', 'Ereszpalló - szerelés'],
   ['PP', 0, 0, 'Pomocná pomúrnica', 'Segédtalpszelemen – szerelés']];
-export const PFX0 = {rows: ROWS0.map(([p, pila, vyr, n, hu]) => ({p, pila: !!pila, vyr: !!vyr, fix: true, n, hu})), rez: ['PM', 'SM']};
+export const PFX0 = {rows: ROWS0.map(([p, pila, vyr, n, hu]) => ({p, pila: !!pila, vyr: !!vyr, fix: !!pila && !!vyr, n, hu})), rez: ['PM', 'SM']};
 const LSK = 'lnsvz_pfx';
 const par = () => { try { return window.parent !== window && window.parent.SKLD && window.parent.SKLD.vazPfxGet ? window.parent.SKLD : null; } catch (e) { return null; } };
 let CUR = null;
-const norm = d => d && Array.isArray(d.rows) ? {rows: d.rows.map(r => ({p: String(r.p || '').toUpperCase().trim(), pila: !!r.pila, vyr: !!r.vyr, fix: r.fix !== false, n: r.n || '', hu: r.hu || ''})).filter(r => r.p), rez: (d.rez || []).map(s => String(s).toUpperCase())} : null;
+const norm = d => d && Array.isArray(d.rows) ? {rows: d.rows.map(r => ({p: String(r.p || '').toUpperCase().trim(), pila: !!r.pila, vyr: !!r.vyr, fix: r.fix !== false && !!r.pila && !!r.vyr, n: r.n || '', hu: r.hu || ''})).filter(r => r.p), rez: (d.rez || []).map(s => String(s).toUpperCase())} : null;
 export function pfxGet() {
   if (CUR) return CUR;
   let d = null; const P = par();
@@ -42,9 +42,10 @@ export function pfxDialog(host) {
     /* 11. 12. používateľ: dve karty – Prvky; Píla a výroba (pôvodne dve časti) – 1) Prvky: predpona, názov, HU (tu sa prvky definujú); 2) Píla: predpona a názov len na čítanie, pri každom len či ide na pílu – „pozriem, vidím, viem“ */
     const defs = D.rows.map((r, i) => `<tr><td class="pf-p"><input data-f="p" data-i="${i}" value="${esc(r.p)}" maxlength="6"></td><td><input data-f="n" data-i="${i}" value="${esc(r.n)}"></td><td><input data-f="hu" data-i="${i}" value="${esc(r.hu)}" placeholder="Rácsostartó"></td><td class="pf-x"><button data-del="${i}" title="odobrať">−</button></td></tr>`).join('');
     const sw = (r, i, k, a) => `<td class="pf-sw"><button data-sw="${k}" data-i="${i}" class="pf-tg${r[k] ? ' on' : ''}" title="${r[k] ? 'ide – kliknutím vypnúť' : 'nejde – kliknutím zapnúť'}">${a}</button></td>`;      /* 11. 12. používateľ: jedno slovo – zelené ide, inak nejde */
-    const pRow = (r, i) => `<tr class="${r.pila ? 'na' : 'st'}"><td class="pf-p"><b class="pf-bd">${esc(r.p)}</b></td><td class="pf-n">${esc(r.n) || '<i>bez názvu</i>'}</td>${sw(r, i, 'pila', 'Píla')}${sw(r, i, 'vyr', 'Výroba')}<td class="pf-mv"><button data-fix="${i}" title="${r.fix ? 'presunúť do časti Podľa projektu' : 'presunúť do časti Vždy'}">${r.fix ? '↑' : '↓'}</button></td></tr>`;
-    const pTab = (fix) => { const L = D.rows.map((r, i) => [r, i]).filter(([r]) => r.fix === fix); return `<div class="pf-tw"><table class="pf-t pf-pl"><thead><tr><th>Predpona</th><th>Názov</th><th>Píla</th><th>Výroba</th><th></th></tr></thead><tbody>${L.length ? L.map(([r, i]) => pRow(r, i)).join('') : `<tr class="pf-em"><td colspan="5">&nbsp;</td></tr>`}</tbody></table></div>`; };      /* obe časti vždy viditeľné (11. 12.) */
-    const pila = `<h4 class="pf-h4">Podľa projektu</h4>${pTab(false)}<h4 class="pf-h4">Vždy</h4>${pTab(true)}`;      /* 11. 12.: Podľa projektu hore – mení sa častejšie */
+    const pRow = (r, i) => r.fix ? `<tr><td class="pf-p"><b class="pf-bd">${esc(r.p)}</b></td><td class="pf-n">${esc(r.n) || '<i>bez názvu</i>'}</td><td class="pf-mv"><button data-fix="${i}" title="presunúť do Podľa projektu">↑</button></td></tr>`
+      : `<tr><td class="pf-p"><b class="pf-bd">${esc(r.p)}</b></td><td class="pf-n">${esc(r.n) || '<i>bez názvu</i>'}</td>${sw(r, i, 'pila', 'Píla')}${sw(r, i, 'vyr', 'Výroba')}<td class="pf-mv"><button data-fix="${i}" title="presunúť do Väzníky (vždy píla aj výroba)">↓</button></td></tr>`;      /* 11. 12.: Väzníky = vždy píla aj výroba, bez voľby */
+    const pTab = (fix) => { const L = D.rows.map((r, i) => [r, i]).filter(([r]) => r.fix === fix); return `<div class="pf-tw"><table class="pf-t pf-pl${fix ? ' pf-fx' : ''}"><thead><tr><th>Predpona</th><th>Názov</th>${fix ? '' : '<th>Píla</th><th>Výroba</th>'}<th></th></tr></thead><tbody>${L.length ? L.map(([r, i]) => pRow(r, i)).join('') : `<tr class="pf-em"><td colspan="${fix ? 3 : 5}">&nbsp;</td></tr>`}</tbody></table></div>`; };      /* obe časti vždy viditeľné (11. 12.) */
+    const pila = `<h4 class="pf-h4">Podľa projektu</h4>${pTab(false)}<h4 class="pf-h4">Väzníky</h4>${pTab(true)}`;      /* 11. 12.: Podľa projektu hore; Väzníky = vždy píla aj výroba */
     root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – predpony prvkov"><div class="pf-hd"><h2>Nastavenia</h2><button class="pf-cl" data-cl title="zavrieť">✕</button></div>
       <nav class="pf-main"><button class="on">Rezivo</button></nav><nav class="pf-tabs pf-sub">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
       ${TAB === 'prvky' ? `<section>
@@ -54,13 +55,13 @@ export function pfxDialog(host) {
     const q = s => root.querySelector(s);
     q('[data-cl]').onclick = close;
     root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { D.rows.splice(+b.dataset.del, 1); commit(); draw(); });
-    root.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { const r = D.rows[+b.dataset.fix]; r.fix = !r.fix; commit(); draw(); });
+    root.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { const r = D.rows[+b.dataset.fix]; r.fix = !r.fix; if (r.fix) { r.pila = true; r.vyr = true; } commit(); draw(); });
     root.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; draw(); });
     root.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { { const r = D.rows[+b.dataset.i]; r[b.dataset.sw] = !r[b.dataset.sw]; } commit(); const sc = () => root.querySelector('.pf-box section'), y = sc().scrollTop; draw(); sc().scrollTop = y; });
     root.querySelectorAll('input[data-f]').forEach(el => { const set = () => { const r = D.rows[+el.dataset.i], f = el.dataset.f; r[f] = f === 'p' ? el.value.toUpperCase() : el.value; };
       el.oninput = () => { set(); later(); }; el.onchange = () => { set(); commit(); if (el.dataset.f === 'p') draw(); }; });
     const np = q('#pf-np');
-    const add = () => { const inp = q('#pf-np'), v = lettersOf(inp.value); if (!v) return; if (D.rows.some(r => lettersOf(r.p) === v)) { inp.select(); return; } D.rows.push({p: v, pila: false, vyr: false, fix: true, n: '', hu: ''}); commit(); draw(); const n = root.querySelector(`input[data-f="n"][data-i="${D.rows.length - 1}"]`); if (n) { n.scrollIntoView({block: 'nearest'}); n.focus(); } };
+    const add = () => { const inp = q('#pf-np'), v = lettersOf(inp.value); if (!v) return; if (D.rows.some(r => lettersOf(r.p) === v)) { inp.select(); return; } D.rows.push({p: v, pila: false, vyr: false, fix: false, n: '', hu: ''}); commit(); draw(); const n = root.querySelector(`input[data-f="n"][data-i="${D.rows.length - 1}"]`); if (n) { n.scrollIntoView({block: 'nearest'}); n.focus(); } };
     if (np) { q('[data-add]').onclick = add; np.onkeydown = e => { if (e.key === 'Enter') add(); }; }
   };
   root.onclick = e => { if (e.target === root) close(); };
