@@ -215,10 +215,10 @@ export const prVyr = p => p && (p.vyr || (isKPL4(p) || p.pbk ? 'DOMAX' : '')) ||
 
 // výkres detailu (A4): veľký obrázok detailu na vzorovom uzle – 3D, bok, čelo, zhora; drevo priesvitné, prostriedky plné
 let DIR = null;
-export function detailImg(ty, L, kd, view, w, h) {
+export function detailImg(ty, L, kd, view, w, h, jpg) {
   try {
-    if (!DIR) { DIR = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: true}); DIR.setPixelRatio(2); }
-    DIR.setSize(w, h, false);
+    if (!DIR) { DIR = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: true}); }
+    DIR.setPixelRatio(jpg ? 1.25 : 2); DIR.setSize(w, h, false);      /* montáž: 700 px na šírku stačí na tlač karty */
     const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa6, 1.25)); const dl = new THREE.DirectionalLight(0xfff6e8, 1.4); dl.position.set(-2, -3, 4); sc.add(dl); envFor(sc, DIR);
     const {c, W} = sampleOf(kd || ty.kd), wm = new THREE.MeshStandardMaterial({color: 0xE2C690, roughness: 0.8, transparent: true, opacity: 0.42, depthWrite: false}), em = new THREE.LineBasicMaterial({color: 0x5A4A2E, transparent: true, opacity: 0.8});
     const bb = new THREE.Box3();
@@ -229,7 +229,7 @@ export function detailImg(ty, L, kd, view, w, h) {
     let cam;
     if (view === '3d') { cam = new THREE.PerspectiveCamera(28, w / h, 0.01, 20); cam.up.set(0, 0, 1); const d = R0 * 2.6; cam.position.set(ctr.x - d * 0.55, ctr.y - d * 0.75, ctr.z + d * 0.5); cam.lookAt(ctr); }
     else { const a = w / h, s = R0 * 0.75; cam = new THREE.OrthographicCamera(-s * a, s * a, s, -s, 0.01, 20); const dir = view === 'bok' ? [0, -1, 0] : view === 'celo' ? [-1, 0, 0] : [0, 0, 1]; cam.up.set(...(view === 'zhora' ? [0, 1, 0] : [0, 0, 1])); cam.position.set(ctr.x + dir[0] * 3, ctr.y + dir[1] * 3, ctr.z + dir[2] * 3); cam.lookAt(ctr); }
-    DIR.setClearColor(0xffffff, 0); DIR.render(sc, cam); const url = DIR.domElement.toDataURL('image/png');
+    DIR.setClearColor(0xffffff, jpg ? 1 : 0); DIR.render(sc, cam); const url = jpg ? DIR.domElement.toDataURL('image/jpeg', 0.9) : DIR.domElement.toDataURL('image/png');      /* JPEG na bielom: niekoľkonásobne rýchlejšie ako PNG (montáž) */
     sc.traverse(o => { if (o.geometry) o.geometry.dispose(); }); Object.values(mats).forEach(m => m.dispose()); wm.dispose(); em.dispose();
     return url;
   } catch (e) { return ''; }
@@ -1388,6 +1388,17 @@ export function spLegendHtml(used) { const Lb = lib(), K = Object.keys(used).sor
 
 // ------------------------------------------------------------------ výpis spojovacích prostriedkov (montáž / sklad)
 const MIMG = new Map();      // obrázky detailov do výpisu pre montáž
+const MIMG_PH = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', MQ = []; let MQt = 0, MIMG_SYNC = false;
+export const mimgSync = v => { MIMG_SYNC = !!v; };      /* tlač: obrázky hneď (nie po kúsku) */
+function mimgMake(k, ty, Lb, kd) { try { MIMG.set(k, detailImg(ty, Lb, kd, '3d', 560, 380, true)); } catch (e) { MIMG.set(k, ''); } }
+/* obrázky detailov sa pamätajú aj po zatvorení (IndexedDB tohto prehliadača, najviac 120 obrázkov) – ďalšie otvorenie montáže bez kreslenia */
+const MDB = (() => { let d = null; const op = () => d || (d = new Promise((res, rej) => { try { const r = indexedDB.open('lns-mimg', 1); r.onupgradeneeded = () => r.result.createObjectStore('i'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
+  const tx = async (m, f) => { const db = await op(); return new Promise((res, rej) => { const t = db.transaction('i', m), st = t.objectStore('i'), q = f(st); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
+  return {get: k => tx('readonly', st => st.get(k)).then(v => v && v.u).catch(() => null), put: (k, u) => tx('readwrite', st => st.put({u, t: Date.now()}, k)).then(() => tx('readwrite', st => st.count())).then(n => { if (n > 120) return tx('readwrite', st => { const c = st.openCursor(); let i = 0; c.onsuccess = () => { const x = c.result; if (x && i++ < n - 120) { x.delete(); x.continue(); } }; }); }).catch(() => {})}; })();
+const MVER = 'v1|';
+async function mqRun() { MQt = 1; const t0 = performance.now(); while (MQ.length && performance.now() - t0 < 30) { const q = MQ.shift(); if (!MIMG.has(q.k)) { const c = await MDB.get(MVER + q.k); if (c) MIMG.set(q.k, c); else { mimgMake(q.k, q.ty, q.Lb, q.kd); const u0 = MIMG.get(q.k); if (u0) MDB.put(MVER + q.k, u0); } }
+    const u = MIMG.get(q.k), tag = MIMG_PH + '#' + encodeURIComponent(q.k); document.querySelectorAll('img').forEach(im => { if (im.getAttribute('src') === tag) { if (u) im.src = u; else im.remove(); } }); }
+  MQt = MQ.length ? setTimeout(mqRun, 16) : 0; }
 /* karta a názov zo skladu pre prostriedok (spojka LK1 ľavá / LK2 pravá – vyberie sa zodpovedajúca karta) */
 const skLine = (x, p) => { const S = String(x.sn || '').split(' | '), K = String(x.k || '').split('; '); let i = 0; if (p && p.lr) { const j = S.findIndex(s => p.lr === 'P' ? /LK ?2|\sP\s/.test(s) : /LK ?1|\sĽ\s/.test(s)); if (j >= 0) i = j; } return [K[i], S[i]].filter(Boolean).join(' · '); };
 export function spSheets(R, LG, SP = SPS.SP, REZ = null) {      /* SP = spoje (3D alebo symboly z 2D), REZ = množstvá do skladu s rezervou {id: ks} */
@@ -1406,7 +1417,8 @@ export function spSheets(R, LG, SP = SPS.SP, REZ = null) {      /* SP = spoje (3
   const foot = `<div class="spv-f"><span>${esc(SPS.zk || '')} · ${HU ? 'készült: Tectum' : 'vygenerované v Tectume'}</span><span>${today}</span></div>`;
   // VÝPIS PRE MONTÁŽ (používateľ 30. 11.: „chytí to do ruky a musí vidieť: toto je toto a idem na to“): karta na každý detail – obrázok, značka a kód ako na výkrese,
   // koľko miest, čo ide na JEDNO miesto (veľké počty), spolu na celú strechu; dole „čo si zobrať“ a podpisy
-  const imgOf = ty => { const kd = spUsedKd(R, ty.id) || ty.kd, k = ty.id + '|' + JSON.stringify(ty.pc || ty.it) + '|' + kd; if (!MIMG.has(k)) { try { MIMG.set(k, detailImg(ty, Lb, kd, '3d', 560, 380)); } catch (e) { MIMG.set(k, ''); } } return MIMG.get(k); };
+  const imgOf = ty => { const kd = spUsedKd(R, ty.id) || ty.kd, k = ty.id + '|' + JSON.stringify(ty.pc || ty.it) + '|' + kd; if (MIMG.has(k)) return MIMG.get(k); if (MIMG_SYNC) { mimgMake(k, ty, Lb, kd); return MIMG.get(k); }      /* 11. 12. („montáž sa otvára pomaly a seká“): obrázky detailov po kúsku, keď je list už zobrazený */
+    if (!MQ.some(q => q.k === k)) MQ.push({k, ty, Lb, kd}); if (!MQt) MQt = setTimeout(mqRun, 30); return MIMG_PH + '#' + encodeURIComponent(k); };
   const itemsOf = ty => { const B = tyItemsByLevel(ty, Lb), rows = its => its.map(q => ({q, p: Lb.pr[q.pr]})).filter(o => o.p).sort((a, b) => GO[grp(a.p)] - GO[grp(b.p)]);
     return B ? ['h', 'd', 'x'].filter(k => B[k]).map(k => ({lv: k === 'h' ? (HU ? 'felső öv' : 'horný pás') : k === 'd' ? (HU ? 'alsó öv' : 'spodný pás') : '', r: rows(Object.entries(B[k]).map(([pr, n]) => ({pr, n})))})) : [{lv: '', r: rows(ty.it || [])}]; };
   const card = r => { const ty = r.ty; if (!ty) return ''; const G2 = itemsOf(ty), im = imgOf(ty);

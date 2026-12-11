@@ -28,7 +28,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(b.dataset.sp){e.stopPropagation();if(!S.admin){enterFull();return}if(b.dataset.sp==='sablony'){S.srvPage=null;S.view='projekty';S.proj=null;window.PJ&&PJ.tplOpen();return}S.srvPage=b.dataset.sp;S.view='projekty';S.proj=null;S.pTpl=false;if(b.dataset.sp==='konta')U=null;if(b.dataset.sp==='hlasenia')REP=null;render();scrollTo(0,0)}
   else if(b.dataset.v)S.srvPage=null},true);
 const _r=window.render;   // po každom vykreslení doplň bočný panel
-let pplOk=false;setInterval(()=>{if(window.AUTH&&AUTH.ok){side();if(!pplOk){pplOk=true;people()}}},700);
+let pplOk=false;setInterval(()=>{if(document.hidden||document.getElementById('vazov'))return;if(window.AUTH&&AUTH.ok){side();if(!pplOk){pplOk=true;people()}}},700);
 async function badge(){if(!AUTH.ok||!AUTH.admin)return;try{const j=await SRV.apiJ('/reports');const n=j.reports.filter(r=>r.status==='nove').length;const e=document.getElementById('spHn');if(e)e.textContent=n?n:''}catch(e){}}
 setInterval(badge,60000);setTimeout(badge,3000);
 

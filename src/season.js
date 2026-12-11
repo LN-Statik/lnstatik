@@ -91,6 +91,7 @@ function size(){if(!cv)return;const r=devicePixelRatio||1;cv.width=innerWidth*r;
 function mk(init){const W=innerWidth,H=innerHeight,z=Math.random();return {x:Math.random()*W,y:init?Math.random()*H:-12,z,r:kind==='xmas'?.5+z*1.1:2.4+z*2.4,vy:kind==='xmas'?.06+z*.16:.14+z*.22,ph:Math.random()*6.28,fl:Math.random()*6.28,rot:Math.random()*6.28,c:kind==='east'?['#f6dfe5','#f3e9ec','#ebc6d1'][Math.floor(Math.random()*3)]:['#b4652a','#8a4a22','#c98a3a','#6d3a1c'][Math.floor(Math.random()*4)]}}
 let fw=[],tk=0,wind=0;
 function loop(){if(!cv)return;const W=innerWidth,H=innerHeight;ctx.clearRect(0,0,W,H);
+  if(document.hidden||document.getElementById('vazov')){raf=0;setTimeout(()=>{if(!raf&&cv)raf=requestAnimationFrame(loop)},1500);return}      /* 11. 12.: pod otvoreným Väzníkom (alebo skrytá karta) sa sneh nekreslí – kreslenie každú snímku brzdilo YouTube a pod. */
   if(!document.hidden){tk++;wind=Math.sin(tk/1100)*.25;
     if(kind==='nye'){if(tk%900===1&&fw.length<120){const x=W*(.35+Math.random()*.55),y=40+Math.random()*110,c=['#f3dca6','#e9e2d3','#e8c27a','#d9b56f'][Math.floor(Math.random()*4)];for(let i=0;i<40;i++){const a=i/40*6.28+Math.random()*.1,s=.4+Math.random()*1.3;fw.push({x,y,px:x,py:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c})}}
       ctx.lineCap='round';fw.forEach(p=>{p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vy+=.013;p.vx*=.982;p.vy*=.985;p.l-=.01;ctx.globalAlpha=Math.max(0,p.l)*.25;ctx.strokeStyle=p.c;ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(p.px-(p.x-p.px)*3,p.py-(p.y-p.py)*3);ctx.lineTo(p.x,p.y);ctx.stroke()});fw=fw.filter(p=>p.l>0)}

@@ -1,6 +1,6 @@
 // ================================================================== VÝSTUPY – výkresy a výpisy na tlač (montážny výkres, rezy, detaily na A4, výpis pre montáž, výpis do skladu)
 // Každý výstup je list papiera v mm (A3 na šírku / A4 na výšku) s rohovou rozpiskou; náhľad sa zmenší na šírku okna, tlač = PDF cez prehliadač.
-import {SPS, spSheets, detailImg, spUsedKd, spRezy, spRezSave, soEdit} from './spui.js';
+import {SPS, spSheets, detailImg, spUsedKd, spRezy, spRezSave, soEdit, mimgSync} from './spui.js';
 import {tyItemsByLevel} from './spgeo.js';
 import {lib} from './spkat.js';
 import {LOGO} from './logo.js';
@@ -175,7 +175,7 @@ function pickRez(box, ctx) {
 function printSheets(ctx, sel, all) {
   const w = window.open('', '_blank'); if (!w) { alert('Prehliadač zablokoval nové okno – povoľ vyskakovacie okná pre tlač.'); return; }
   const css = [...document.querySelectorAll('style')].map(x => x.textContent).join('\n') + [...document.styleSheets].map(ss => { try { return [...ss.cssRules].map(r => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n');
-  const html = sel.map(it => sheetHtml(ctx, it, all.indexOf(it))).join('');
+  mimgSync(true); let html = ''; try { html = sel.map(it => sheetHtml(ctx, it, all.indexOf(it))).join(''); } finally { mimgSync(false); }      /* tlač s hotovými obrázkami */
   w.document.write(`<!doctype html><html lang="sk"><head><meta charset="utf-8"><title>${esc(ctx.zk || '')} – výstupy</title><style>${css}</style><style>html,body{background:#fff!important;overflow:visible!important;height:auto!important;display:block!important}.sht{box-shadow:none!important;margin:0!important;break-after:page}.sht:last-child{break-after:auto}.rza{display:none!important}@page a3l{size:A3 landscape;margin:0}@page a4p{size:A4 portrait;margin:0}.sht.a3l{page:a3l}.sht.a4p{page:a4p}</style></head><body>${html}<script>window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
   w.document.close();
 }

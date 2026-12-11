@@ -188,7 +188,7 @@ window.LNSUI={setTheme};
       const tabs=m.querySelector('.mpt2');const h=m.querySelector('h1');if(v==='panel'&&tabs)tabs.appendChild(p);else if(h)h.appendChild(p);else return}
     if(p.dataset.on===String(on))return;p.dataset.on=String(on);p.classList.toggle('on',on);p.title=on?'Toto je tvoje predvolené zobrazenie – klikni pre zrušenie':'Nastaviť toto zobrazenie ako predvolené (otvorí sa takto z menu)';p.innerHTML=PIN+'<span>'+(on?'Predvolené':'Nastaviť ako predvolené')+'</span>'}
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#nav button[data-v]');if(b&&!e.target.closest('.dvpin')&&S.view!==b.dataset.v)DEFV.apply(b.dataset.v)},true);
-  setInterval(mark,1500);setTimeout(mark,300);(function obs(){const m=document.getElementById('main');if(!m)return setTimeout(obs,200);new MutationObserver(()=>mark()).observe(m,{childList:true})})();
+  setInterval(()=>{if(!document.hidden&&!document.getElementById('vazov'))mark()},1500);setTimeout(mark,300);(function obs(){const m=document.getElementById('main');if(!m)return setTimeout(obs,200);new MutationObserver(()=>mark()).observe(m,{childList:true})})();
   const st=document.createElement('style');st.textContent=`.dvpin2{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 8px;margin-left:10px;position:relative;top:-.12em;line-height:1.2;border-radius:7px;font-size:11.5px!important;font-weight:400!important;color:var(--muted);opacity:.55;vertical-align:middle;white-space:nowrap;letter-spacing:0;transition:opacity .15s,background .15s}
 .dvpin2 svg{width:13px;height:13px}.dvpin2:hover{opacity:1;background:rgba(255,255,255,.05);color:var(--ink)}
 .dvpin2.on{opacity:.9;color:#c9a86a}.dvpin2.on svg{fill:rgba(201,168,106,.25)}

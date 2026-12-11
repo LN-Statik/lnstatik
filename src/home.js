@@ -387,7 +387,7 @@ function teamBar(){const P=Object.values(window.PEOPLE||{}).filter(p=>p.active!=
   return `<button class="nwtbar" onclick="HTEAM(true)" aria-expanded="false"><b>Náš tím</b><span class="nwtbi"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6M18 14c2 .7 3 2.6 3 6"/></svg></span><span class="nwtbn">${P.length}</span><span class="pjsp"></span><em>Zobraziť kolegov</em><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>`}
 function badge(){const b=document.querySelector('#nav [data-v=uvod]');if(!b)return;let e=b.querySelector('.spbadge');if(!e){e=document.createElement('em');e.className='spbadge';b.appendChild(e)}
   const seen=seenAt(),login=me()?me().login:'';const n=list('news').filter(x=>String(x.at||'')>seen&&x.by!==login).length;e.textContent=n?n:''}
-setInterval(()=>{if(window.AUTH&&AUTH.ok&&typeof list==='function')badge()},5000);
+setInterval(()=>{if(document.hidden||document.getElementById('vazov'))return;if(window.AUTH&&AUTH.ok&&typeof list==='function')badge()},5000);
 window.HOME={
   cadd(nid,f,pid){const t=String(new FormData(f).get('t')||'').trim();if(!t)return;const m=me()||{};const id='nc_'+uid();S.nwCo={};save(id,{kind:'newsc',nid,...(pid?{pid}:{}),t,by:m.login||'',byn:m.name||'',at:new Date().toISOString()})},
   cedit(id){S.nwCe=id;S.nwCo={};render();setTimeout(()=>{const i=document.querySelector('.nwcf input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},30)},
