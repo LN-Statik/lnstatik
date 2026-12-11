@@ -1253,15 +1253,17 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .pf-t .pf-x button{border-radius:50%;width:24px;height:24px;padding:0;line-height:1}
 .pf-box.pf-2{width:min(900px,100%)}
 .pf-h4{margin:12px 0 6px;font-size:13px;font-weight:650}.pf-h4 small{font-weight:400;color:var(--muted);margin-left:6px}.pf-em td{color:var(--muted);font-size:12px;padding:10px 8px!important;text-align:center}
-.pf-mv{width:44px;text-align:right}.pf-box .pf-mv button{border:1px solid var(--line);background:none;color:var(--ink2);width:28px;height:26px;padding:0;font-size:14px;line-height:1}.pf-box .pf-mv button:hover{color:var(--ink)}
+.pf-mv{width:44px;text-align:right}.pf-box .pf-mv button{border:0;background:none;color:var(--muted);width:28px;height:26px;padding:0;font-size:14px;line-height:1;border-radius:7px}.pf-box .pf-mv button:hover{color:var(--ink);background:var(--hover)}.pf-box .pf-mv button:hover{color:var(--ink)}
 .pf-2 .pf-pl{margin:0;table-layout:fixed}.pf-pl th:nth-child(1){width:90px}.pf-pl th:nth-child(3),.pf-pl th:nth-child(4){width:110px}.pf-pl th:nth-child(5){width:44px}.pf-2 section .pf-tw{max-height:none}.pf-2 section{max-height:64vh;overflow:auto}
 .pf-tabs{display:flex;gap:4px;margin-top:12px}.pf-box .pf-tabs button{border:0;background:none;color:var(--ink2);font-weight:600;padding:6px 14px;border-radius:8px}.pf-box .pf-tabs button.on{background:var(--seg);color:var(--ink)}
 .pf-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}.pf-cols section{min-width:0}
 .pf-ft{margin:10px 0 0!important;color:var(--muted)!important;font-size:12px}
 .pf-pl td{padding:5px 8px}.pf-pl .pf-n{color:var(--ink)}.pf-pl .pf-n i{color:var(--muted)}
-.pf-bd{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:700;background:var(--seg);color:var(--ink2)}
-.pf-sw{width:110px}.pf-box .pf-tg{min-width:76px;padding:3px 10px;border-radius:7px;border:1px solid transparent;background:none;color:var(--muted);opacity:.55}.pf-box .pf-tg:hover{opacity:1;background:none}
-.pf-box .pf-tg.on{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:color-mix(in srgb,var(--ok) 40%,transparent);color:color-mix(in srgb,var(--ok) 75%,var(--ink));font-weight:600;opacity:1}.pf-box .pf-tg.on:hover{background:color-mix(in srgb,var(--ok) 26%,transparent)}      /* 11. 12.: tlmená zelená – nebije do očí */
+.pf-bd{font-weight:700;color:var(--ink);letter-spacing:.02em}
+.pf-sw{width:110px}.pf-box .pf-tg{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:3px 12px 3px 10px;border:0;border-radius:999px;background:none;color:var(--muted);font-size:12.5px;font-weight:500;opacity:.6}
+.pf-box .pf-tg::before{content:'';width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
+.pf-box .pf-tg:hover{opacity:1;background:var(--hover)}
+.pf-box .pf-tg.on{background:color-mix(in srgb,var(--ok) 14%,transparent);color:color-mix(in srgb,var(--ok) 70%,var(--ink));font-weight:600;opacity:1}.pf-box .pf-tg.on::before{background:currentColor;box-shadow:none}.pf-box .pf-tg.on:hover{background:color-mix(in srgb,var(--ok) 22%,transparent)}      /* 11. 12.: tlmená zelená, tichý dizajn – bodka + slovo */
 .pf-t tr.del td{text-decoration:line-through;color:var(--muted)}.pf-t tr.del input,.pf-t tr.del select{opacity:.5}
 /* čistý pôdorys z Pamiru (4. 12.): ako SM.dwg používateľa – tlmené čiary (podklad ustúpi, spoje vyniknú) – tenké čiary bez výplní, osi prvkov bodkočiarkou, farebné sú len bloky spojov */
 .p2r-strecha{fill:none;stroke:#7A8088;stroke-width:1.6px;stroke-dasharray:calc(var(--s,.05) * 450px) calc(var(--s,.05) * 75px) calc(var(--s,.05) * 26px) calc(var(--s,.05) * 75px) calc(var(--s,.05) * 26px) calc(var(--s,.05) * 75px)}
