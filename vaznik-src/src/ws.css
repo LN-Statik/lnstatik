@@ -1261,7 +1261,7 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .pf-pl td{padding:5px 8px}.pf-pl .pf-n{color:var(--ink)}.pf-pl .pf-n i{color:var(--muted)}
 .pf-bd{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:700;background:var(--seg);color:var(--ink2)}
 .pf-sw{width:110px}.pf-box .pf-tg{min-width:76px;padding:3px 10px;border-radius:7px;border:1px solid transparent;background:none;color:var(--muted);opacity:.55}.pf-box .pf-tg:hover{opacity:1;background:none}
-.pf-box .pf-tg.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600;opacity:1}.pf-box .pf-tg.on:hover{background:var(--ok)}
+.pf-box .pf-tg.on{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:color-mix(in srgb,var(--ok) 40%,transparent);color:color-mix(in srgb,var(--ok) 75%,var(--ink));font-weight:600;opacity:1}.pf-box .pf-tg.on:hover{background:color-mix(in srgb,var(--ok) 26%,transparent)}      /* 11. 12.: tlmená zelená – nebije do očí */
 .pf-t tr.del td{text-decoration:line-through;color:var(--muted)}.pf-t tr.del input,.pf-t tr.del select{opacity:.5}
 /* čistý pôdorys z Pamiru (4. 12.): ako SM.dwg používateľa – tlmené čiary (podklad ustúpi, spoje vyniknú) – tenké čiary bez výplní, osi prvkov bodkočiarkou, farebné sú len bloky spojov */
 .p2r-strecha{fill:none;stroke:#7A8088;stroke-width:1.6px;stroke-dasharray:calc(var(--s,.05) * 450px) calc(var(--s,.05) * 75px) calc(var(--s,.05) * 26px) calc(var(--s,.05) * 75px) calc(var(--s,.05) * 26px) calc(var(--s,.05) * 75px)}
