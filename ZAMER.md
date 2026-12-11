@@ -74,4 +74,4 @@
 - 11. 12. 2026 (nastavenia): oddeliť definíciu (predpona, názov, HU – upraviteľné) od voľby (predpona + názov len na čítanie, pri tom len Áno/Nie na pílu); voľba musí byť čitateľná na prvý pohľad.
 - 11. 12. 2026: Píla a výroba má dve časti – Vždy (pevné pre každú zákazku) a Podľa projektu (predvolené, v zákazke sa dá zmeniť); Prvky na samostatnej karte.
 - 11. 12. 2026 (zásada UI): „čo najprehľadnejšie, bez zbytočností, vždy len pointa“ – žiadne vysvetľujúce texty, podnadpisy ani pätičky; voľby jedným slovom (farba = stav).
-- Nastavenia → Rezivo → Píla a výroba: Podľa projektu (voľba Píla/Výroba, predvolená) hore, Väzníky (vždy píla aj výroba, bez voľby) dole; presun šípkou.
+- Nastavenia → Rezivo → Píla a výroba: Montáž (voľba Píla/Výroba podľa projektu) hore, Výroba (vždy píla aj výroba, bez voľby) dole; presun šípkou.
