@@ -43,16 +43,14 @@ export function pfxDialog(host) {
     const defs = D.rows.map((r, i) => `<tr><td class="pf-p"><input data-f="p" data-i="${i}" value="${esc(r.p)}" maxlength="6"></td><td><input data-f="n" data-i="${i}" value="${esc(r.n)}"></td><td><input data-f="hu" data-i="${i}" value="${esc(r.hu)}" placeholder="Rácsostartó"></td><td class="pf-x"><button data-del="${i}" title="odobrať">−</button></td></tr>`).join('');
     const sw = (r, i, k, a) => `<td class="pf-sw"><button data-sw="${k}" data-i="${i}" class="pf-tg${r[k] ? ' on' : ''}" title="${r[k] ? 'ide – kliknutím vypnúť' : 'nejde – kliknutím zapnúť'}">${a}</button></td>`;      /* 11. 12. používateľ: jedno slovo – zelené ide, inak nejde */
     const pRow = (r, i) => `<tr class="${r.pila ? 'na' : 'st'}"><td class="pf-p"><b class="pf-bd">${esc(r.p)}</b></td><td class="pf-n">${esc(r.n) || '<i>bez názvu</i>'}</td>${sw(r, i, 'pila', 'Píla')}${sw(r, i, 'vyr', 'Výroba')}<td class="pf-mv"><button data-fix="${i}" title="${r.fix ? 'presunúť do časti Podľa projektu' : 'presunúť do časti Vždy'}">${r.fix ? '↑' : '↓'}</button></td></tr>`;
-    const pTab = (fix) => { const L = D.rows.map((r, i) => [r, i]).filter(([r]) => r.fix === fix); return `<div class="pf-tw"><table class="pf-t pf-pl"><thead><tr><th>Predpona</th><th>Názov</th><th>Píla</th><th>Výroba</th><th></th></tr></thead><tbody>${L.length ? L.map(([r, i]) => pRow(r, i)).join('') : `<tr class="pf-em"><td colspan="5">prázdne – presuň sem šípkou ${fix ? '↓' : '↑'}</td></tr>`}</tbody></table></div>`; };      /* obe časti vždy viditeľné (11. 12.) */
-    const pila = `<h4 class="pf-h4">Podľa projektu <small>predvolené – v zákazke sa dá zmeniť</small></h4>${pTab(false)}<h4 class="pf-h4">Vždy <small>platí pre každú zákazku, v projekte sa nemení</small></h4>${pTab(true)}`;      /* 11. 12.: Podľa projektu hore – mení sa častejšie */
+    const pTab = (fix) => { const L = D.rows.map((r, i) => [r, i]).filter(([r]) => r.fix === fix); return `<div class="pf-tw"><table class="pf-t pf-pl"><thead><tr><th>Predpona</th><th>Názov</th><th>Píla</th><th>Výroba</th><th></th></tr></thead><tbody>${L.length ? L.map(([r, i]) => pRow(r, i)).join('') : `<tr class="pf-em"><td colspan="5">&nbsp;</td></tr>`}</tbody></table></div>`; };      /* obe časti vždy viditeľné (11. 12.) */
+    const pila = `<h4 class="pf-h4">Podľa projektu</h4>${pTab(false)}<h4 class="pf-h4">Vždy</h4>${pTab(true)}`;      /* 11. 12.: Podľa projektu hore – mení sa častejšie */
     root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – predpony prvkov"><div class="pf-hd"><h2>Nastavenia</h2><button class="pf-cl" data-cl title="zavrieť">✕</button></div>
-      <nav class="pf-tabs">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
-      ${TAB === 'prvky' ? `<section><p>Predpona, slovenský názov a preklad HU – tu sa prvky definujú. Prázdne HU = „Rácsostartó“.</p>
+      <nav class="pf-main"><button class="on">Rezivo</button></nav><nav class="pf-tabs pf-sub">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
+      ${TAB === 'prvky' ? `<section>
         <div class="pf-tw"><table class="pf-t"><thead><tr><th>Predpona</th><th>Názov</th><th>HU</th><th></th></tr></thead><tbody>${defs}</tbody></table></div>
         <div class="pf-add"><input id="pf-np" placeholder="nová predpona" maxlength="6"><button data-add>Pridať</button></div></section>`
-      : `<section><p>Zelené = ide, inak nejde. Klik prepne. <b>Píla</b> – ide na pílu ako väzník (inak voľné rezivo rezané na stavbe). <b>Výroba</b> – Výroba ho ponúkne ako väzník aj bez styčníkových plechov.</p>
-        ${pila}</section>`}
-      <p class="pf-ft">Zmeny sa ukladajú hneď.</p></div>`;
+      : `<section>${pila}</section>`}</div>`;
     const q = s => root.querySelector(s);
     q('[data-cl]').onclick = close;
     root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { D.rows.splice(+b.dataset.del, 1); commit(); draw(); });
