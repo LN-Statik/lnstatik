@@ -85,6 +85,7 @@ function load(text, name, syms) {
   P.D = D; P.text = text; P.name = name || ''; P.sel = new Set(); P.undo = [];
   const codes = [...new Set(D.ents.filter(e => e.t === 'INSERT' && /^[A-Z]\d\d$/.test(e.n || '')).map(e => e.n))];      /* bloky v tvare A01/B03/H01 (ako Excel) */
   const own = symbolsIn(D, codes); D.ents = D.ents.filter(e => !(e.t === 'INSERT' && codes.includes(e.n)));
+  if (syms) syms.forEach(q => { if (q.n === 'E03' || q.n === 'E04') q.n = 'E01'; });      /* 11. 12.: staré uložené ľavé/pravé spojky → neutrálna E01 (rovnaký symbol všade) */
   P.syms = syms || own; P.src = syms ? 'uložené' : own.length ? 'z výkresu' : 'prázdne'; P.fresh = false;      /* 3. 12. používateľ: pri natiahnutí strechy žiadne automatické spoje – len tlačidlom A */
 }
 // posunuté popisy (3. 12. používateľ: „neviem posunúť popisy“): {index entity: [x, y]}

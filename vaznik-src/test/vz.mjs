@@ -1,12 +1,12 @@
 import puppeteer from 'puppeteer-core';
 const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader']});
-const p=await b.newPage();await p.setViewport({width:1600,height:1000});const L=[];p.on('pageerror',e=>L.push('ERR '+e.message));p.on('console',m=>{if(['error','warning'].includes(m.type()))L.push(m.type()+' '+m.text().slice(0,300))});
+const p=await b.newPage();await p.setViewport({width:1600,height:1000});const L=[];if(process.env.LT)await p.evaluateOnNewDocument(()=>{window.__lt0=[];try{new PerformanceObserver(l=>l.getEntries().forEach(e=>window.__lt0.push([Math.round(e.startTime),Math.round(e.duration)]))).observe({type:'longtask',buffered:true})}catch(e){}});p.on('pageerror',e=>L.push('ERR '+e.message));p.on('console',m=>{if(['error','warning'].includes(m.type()))L.push(m.type()+' '+m.text().slice(0,300))});
 const W=t=>new Promise(r=>setTimeout(r,t));
 await p.goto('http://localhost:8788/index.html');
 await p.evaluate(()=>{localStorage.clear();localStorage.setItem('lns_api','http://localhost:8790/api');localStorage.setItem('lns_srv','1');localStorage.setItem('lns_inst_no','1');localStorage.setItem('lns_theme','dark')});
 await p.goto('http://localhost:8788/index.html');await W(1800);
 await p.type('#gate input[name=u]','l.nagy');await p.type('#gate input[name=l]',process.argv[2]);await p.click('#gate button:not(.lgeye)');await W(4000);
-globalThis.T0=Date.now();await p.goto('http://localhost:8788/vaznik/index.html?zk='+(process.env.ZK||'25ZK046')+'');await W(+(process.env.WAIT||22000));
+if(process.env.PROF){globalThis.__cdp=await p.target().createCDPSession();await __cdp.send('Profiler.enable');await __cdp.send('Profiler.setSamplingInterval',{interval:200});await __cdp.send('Profiler.start');}globalThis.T0=Date.now();await p.goto('http://localhost:8788/vaznik/index.html?zk='+(process.env.ZK||'25ZK046')+'');await W(+(process.env.WAIT||22000));
 const clk=async t=>{await p.evaluate(t=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===t);if(b)b.click();else console.warn('nenašiel '+t)},t);await W(2500)};
 if(!process.env.NO3D){await p.evaluate(()=>{const b=document.querySelector('[data-m="spoje"]');if(b)b.click()});await W(2000);}
 globalThis.p=p;globalThis.W=W;globalThis.clk=clk;

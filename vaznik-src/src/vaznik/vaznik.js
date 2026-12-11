@@ -187,7 +187,7 @@ export async function vzkLoad(zk, force) {
     }
   } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
   if (VZ.zk !== zk) return; zavSeg(); VZ.busy = false; VZ.bg = false; draw();
-  if (VZ.R && !VZ.R.stub && VZ.view !== '3d') { const pre = () => { try { if (VZ.zk === zk && !V3) offScene(); } catch (e) { /* nič */ } }; (window.requestIdleCallback || setTimeout)(pre, {timeout: 4000}); }      /* skrytá 3D scéna vopred – tlačidlo A potom hneď */
+  if (VZ.R && !VZ.R.stub && VZ.view !== '3d') { const pre = () => { try { if (VZ.zk === zk && !V3) offScene(); } catch (e) { /* nič */ } }; idleRun(pre, 2500); }      /* 11. 12. („pri obnovení to sekne“): skrytá 3D scéna až keď 2,5 s nič nerobíš – nie hneď po načítaní */      /* skrytá 3D scéna vopred – tlačidlo A potom hneď */
 }
 
 // ------------------------------------------------------------------ stránka
@@ -726,9 +726,12 @@ function rezSvg(z) {
 // ------------------------------------------------------------------ REZ: skrytá 3D scéna, ortografický pohľad orezaný zvislou rovinou rezu → obrázok na výkres
 let OFF = null;
 function offDispose() { if (OFF) { try { OFF.v3.dispose(); } catch (e) { /* nič */ } OFF.box.remove(); OFF = null; } }
+/* úloha až po chvíli nečinnosti (myš, koliesko, klávesy) – ťažká práca nepreruší posúvanie výkresu hneď po načítaní */
+function idleRun(f, ms) { let t = 0; const ev = ['pointermove', 'pointerdown', 'wheel', 'keydown'], arm = () => { clearTimeout(t); t = setTimeout(go, ms); }, go = () => { ev.forEach(e => removeEventListener(e, arm, true)); (window.requestIdleCallback || setTimeout)(f, {timeout: 1000}); };
+  ev.forEach(e => addEventListener(e, arm, {capture: true, passive: true})); arm(); }
 function offScene() {
   if (OFF && OFF.box.isConnected && OFF.R === VZ.R) return OFF; if (OFF) offDispose();
-  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-30000px;top:0;width:1600px;height:900px;visibility:hidden'; document.body.appendChild(box);
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-30000px;top:0;width:64px;height:64px;visibility:hidden'; document.body.appendChild(box);
   const keepOn = SPS.on, keepNo = SPS.nosym; SPS.on = false; SPS.nosym = true; const keepV = V3; V3 = null; view3d(box); const v3 = V3; V3 = keepV; if (keepV) window.__vzk = keepV; SPS.on = keepOn; SPS.nosym = keepNo;
   OFF = {box, v3, R: VZ.R}; return OFF;
 }
