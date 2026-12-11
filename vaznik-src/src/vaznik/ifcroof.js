@@ -5,6 +5,7 @@
 import {polyhedron} from '../apps/vazniky/geom3d.js';
 import {hullPlanes} from './mxsol.js';
 import {memberDims, checkAll} from './model.js';
+import {parseDxf} from './dxf2d.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
@@ -58,8 +59,10 @@ export function buildRoofIfc(D, pj, opt = {}) {
   const WT = {}; (T.WALLS_TABLE || []).forEach(w => { WT[w.NAME] = w; });
   const walls = D.walls.map(w => { const P = w.f.flat(); if (!P.length) return null; const zb = Math.min(...P.map(p => p[2])), zt = Math.max(...P.map(p => p[2])); let B = (w.f.find(f => f.every(p => Math.abs(p[2] - zb) < 0.5)) || []).map(p => [r1(p[0]), r1(p[1])]);
     if (B.length !== 4) B = hull2(P.map(p => [p[0], p[1]])); if (B.length === 4 && Math.hypot(B[1][0] - B[0][0], B[1][1] - B[0][1]) > Math.hypot(B[2][0] - B[1][0], B[2][1] - B[1][1])) B = [B[1], B[2], B[3], B[0]];
-    const t = WT[w.n] || {}, pw = parseFloat(t.WALLPLATE_THICKNESS) || 145;
-    return {poly: B, pw, zb: r1(zb), zt: r1(zt), sup: t.SUPPORTING !== false, name: w.n}; }).filter(Boolean);
+    /* pomúrnica (11. 12., v IFC nie je): z exportu JSON – WALLPLATE_DEPTH = šírka (145), WALLPLATE_THICKNESS = výška (45); prázdne = stena bez pomúrnice. Vrch pomúrnice = vrch steny v IFC (uloženie väzníkov) */
+    const t = WT[w.n], pl = t ? parseFloat(t.WALLPLATE_DEPTH) || 0 : null, ph = t ? parseFloat(t.WALLPLATE_THICKNESS) || 45 : 45;
+    return t ? {poly: B, pw: pl || 145, pl, ph, gap: 0, zb: r1(zb), zt: r1(zt), sup: t.SUPPORTING !== false, name: w.n} : {poly: B, pw: 145, zb: r1(zb), zt: r1(zt), sup: true, name: w.n}; }).filter(Boolean);
+  const pom = pomCheck(walls, T.WALLS_TABLE || [], opt.dxf);
   // zavetrenie: os = najdlhší smer telesa, prierez z popisu (25x100), natočenie podľa skutočnej polohy
   const braces = D.braces.map(b => { const P = uniq(b.f.flat()); if (P.length < 4) return null; let A = null, B = null, dm = 0; P.forEach(p => P.forEach(q => { const d = Math.hypot(...sub(p, q)); if (d > dm) { dm = d; A = p; B = q; } }));
     const X = norm(sub(B, A)), s = P.map(p => dot(sub(p, A), X)), s0 = Math.min(...s), s1 = Math.max(...s), C = P.reduce((a, p) => a.map((v, i) => v + p[i] / P.length), [0, 0, 0]), cs = dot(sub(C, A), X);
@@ -81,6 +84,39 @@ export function buildRoofIfc(D, pj, opt = {}) {
     .sort((a, b) => a.mark.localeCompare(b.mark, 'sk', {numeric: true}));
   const R = {job: pmr.meta.JobNo, meta: pmr.meta, pmr, sol, sol0: sol, useMx: true, ifc: true, types, byMark, mxf: null, vyr: null, tl: null};
   try { R.chk = checkAll(R); } catch (e) { console.warn('kontrola', e); R.chk = Object.fromEntries(types.map(t => [t.mark, {ok: true, cut: [], count: {plan: t.count}}])); }
-  R.zdr = {checks: [{co: 'Model z IFC (Pamir)', ok: true, det: `${sol.length} kusov, ${types.length} typov, ${braces.length} latiek zavetrenia, ${walls.length} stien`}]};
+  R.zdr = {checks: [{co: 'Model z IFC (Pamir)', ok: true, det: `${sol.length} kusov, ${types.length} typov, ${braces.length} latiek zavetrenia, ${walls.length} stien`}].concat(pom ? [pom] : [])}; R.pom = pom;
   return R;
+}
+
+/* POMÚRNICA S KONTROLOU (11. 12. používateľ: „v IFC nie je – pozri sa na 2D, než ju dáš do 3D, a skontroluj kubatúru s JSON“)
+   Pôdorys DXF z Pamiru kreslí pomúrnicu ako pás (štvoruholník, hladina Standard) so šírkou pomúrnice (145); stena bez pomúrnice je obdĺžnik hrúbky steny.
+   → či stena má pomúrnicu a akú širokú rozhoduje pás v DXF, ktorý na nej leží; výška z JSON (WALLPLATE_THICKNESS). Bez pásov v DXF ostáva JSON.
+   Kontrola: dĺžka a objem pomúrnice JSON (dĺžka steny × šírka × výška) ↔ výkres (plocha pásov × výška) ↔ 3D (os steny × šírka × výška), rozdiel do 5 %. */
+function pomCheck(walls, WT, dxfText) {
+  const plW = [...new Set(WT.map(w => +w.WALLPLATE_DEPTH).filter(Boolean))], ph0 = +((WT.find(w => +w.WALLPLATE_THICKNESS) || {}).WALLPLATE_THICKNESS) || 45;
+  const strips = []; if (dxfText) { try { parseDxf(dxfText).ents.forEach(e => { if (e.t !== 'LWPOLYLINE' || !e.p || e.p.length !== 8) return; const P = [0, 1, 2, 3].map(i => [e.p[2 * i], e.p[2 * i + 1]]), E = P.map((a, i) => Math.hypot(P[(i + 1) % 4][0] - a[0], P[(i + 1) % 4][1] - a[1]));
+      const ar = Math.abs(P.reduce((t, p, k) => { const q = P[(k + 1) % 4]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2, k = E[0] + E[2] > E[1] + E[3] ? 0 : 1, len = (E[k] + E[k + 2]) / 2, w = ar / (len || 1);
+      if (len < 3 * w || !plW.some(d => Math.abs(w - d) < 1.5)) return; const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], a = m(P[(k + 1) % 4], P[(k + 2) % 4]), b = m(P[(k + 3) % 4], P[k]);      /* os pásu = spojnica stredov krátkych hrán */
+      strips.push({a, b, w: Math.round(w), len, ar}); }); } catch (e) { console.warn('pomúrnica DXF', e); } }
+  const axis = w => { const B = w.poly; if (!B || B.length !== 4) return null; const A = [(B[0][0] + B[1][0]) / 2, (B[0][1] + B[1][1]) / 2], C = [(B[3][0] + B[2][0]) / 2, (B[3][1] + B[2][1]) / 2]; return {A, C, t: Math.hypot(B[1][0] - B[0][0], B[1][1] - B[0][1]), L: Math.hypot(C[0] - A[0], C[1] - A[1])}; };
+  const onWall = (S, X) => { const d = [X.C[0] - X.A[0], X.C[1] - X.A[1]], L = X.L || 1, u = [d[0] / L, d[1] / L], off = p => Math.abs((p[0] - X.A[0]) * u[1] - (p[1] - X.A[1]) * u[0]), al = p => (p[0] - X.A[0]) * u[0] + (p[1] - X.A[1]) * u[1];
+    if (off(S.a) > X.t / 2 + 1 || off(S.b) > X.t / 2 + 1) return 0; const s0 = Math.min(al(S.a), al(S.b)), s1 = Math.max(al(S.a), al(S.b)); return Math.max(0, Math.min(s1, L) - Math.max(s0, 0)); };
+  const diffs = [], used = new Set(), wallR = new Set(); let lenJ = 0, volJ = 0, len3 = 0, vol3 = 0;
+  walls.forEach(w => { const t = WT.find(q => q.NAME === w.name), X = axis(w); if (t && +t.WALLPLATE_DEPTH) { lenJ += t.LENGTH * 1000; volJ += t.LENGTH * 1000 * t.WALLPLATE_DEPTH * (+t.WALLPLATE_THICKNESS || ph0); }
+    if (!X || !strips.length) return; let best = null; strips.forEach((S, i) => { const o = onWall(S, X); if (o > 0.3 * Math.min(X.L, S.len) && (!best || o > best.o)) best = {S, i, o}; });
+    const jw = t ? +t.WALLPLATE_DEPTH || 0 : null;
+    if (best && best.S.w >= X.t - 1 && !jw) { used.add(best.i); wallR.add(best.i); w.pl = 0; return; }      /* pás na celú hrúbku steny bez pomúrnice v JSON = samotná stena (obdĺžnik), nie pomúrnica */
+    if (!best && (X.L <= X.t + 1 || X.L < 500)) { w.pl = 0; return; }      /* krátky kúsok (do 0,5 m): výkres ho nekreslí – v 3D bez pomúrnice, rozdiel ostane v tolerancii kubatúry */      /* stĺp / krátky kúsok steny (300 × 300): výkres pomúrnicu nekreslí – nie je chyba */
+    if (best) { used.add(best.i); if (jw != null && jw !== best.S.w) diffs.push(`${w.name}: výkres ${best.S.w} mm, JSON ${jw || 'bez pomúrnice'}`); w.pl = best.S.w; w.pw = best.S.w; w.ph = w.ph || ph0; w.gap = 0; w.pomSrc = 'dxf'; }
+    else if (w.pl > 1 && X.t > (w.pl || 0) + 1) { diffs.push(`${w.name}: JSON ${w.pl} mm, vo výkrese pomúrnica nie je`); w.pl = 0; w.pomSrc = 'dxf'; } });
+  walls.forEach(w => { const X = axis(w); if (X && w.pl > 1) { len3 += X.L; vol3 += X.L * w.pl * (w.ph || ph0); } });
+  const extra = strips.map((S, i) => { if (used.has(i)) return null; const hit = walls.find(w => { const X = axis(w); return X && onWall(S, X) > 0.3 * Math.min(X.L, S.len); }); return hit ? `na stene ${hit.name} je vo výkrese ďalší pás ${S.w} mm (dvojitá pomúrnica?) – v 3D je jedna` : null; }).filter(Boolean);
+  extra.forEach(t => diffs.push(t));
+  const pom = (S, i) => used.has(i) && !wallR.has(i), lenD = strips.filter(pom).reduce((t, S) => t + S.len, 0), volD = strips.filter(pom).reduce((t, S) => t + S.ar * ph0, 0), free = strips.length - used.size - extra.length;
+  if (!WT.length && !strips.length) return null;
+  const m3 = v => (v / 1e9).toFixed(3).replace('.', ','), m = v => (v / 1000).toFixed(2).replace('.', ','), near = (a, b) => !a || !b || Math.abs(a - b) <= 0.05 * Math.max(a, b);
+  const ok = !diffs.length && !free && near(volJ, vol3) && (!strips.length || near(volD, vol3));
+  if (globalThis.__pomFree) globalThis.__pomFree.push(...strips.filter((S, i) => !used.has(i)));
+  return {co: 'Pomúrnica (JSON ↔ výkres DXF ↔ 3D)', ok, det: `JSON ${m(lenJ)} m / ${m3(volJ)} m³` + (strips.length ? ` · výkres ${m(lenD)} m / ${m3(volD)} m³` : ' · vo výkrese pásy pomúrnice nie sú') + ` · 3D ${m(len3)} m / ${m3(vol3)} m³` + (diffs.length ? ' · ' + diffs.join('; ') : '') + (free ? ` · ${free} pás(y) vo výkrese mimo stien` : ''),
+    lenJ, volJ, lenD, volD, len3, vol3, diffs, free};
 }

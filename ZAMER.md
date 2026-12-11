@@ -67,3 +67,5 @@
 - (11. 12.) Hlavný podklad zákazky = export Pamiru v jednom priečinku: <ZK>.ifc (3D presne ako v Pamire), <ZK>*.dxf (pôdorys aj so zavetrením), <ZK>.json. Keď je .ifc, .pmr / MXF / výrobné PDF sa nečítajú; starý postup ostáva len pre zákazky bez .ifc.
 
 - (11. 12.) Zavetrenie v pôdoryse 2D je vo vlastnej hladine „Zavetrenie“ – pri každom načítaní zákazky vypnutá, zapína sa v Hladinách.
+
+- (11. 12.) Pomúrnica: v IFC nie je. O tom, či na stene je a akú má šírku, rozhoduje pás v pôdoryse DXF, výška je z JSON. Pri načítaní sa porovná dĺžka aj kubatúra: JSON ↔ výkres ↔ 3D (do 5 - (11. 12.) Pomúrnica: v IFC nie je. O tom, či na stene je a akú má šírku, rozhoduje pás v pôdoryse DXF, výška je z JSON. Pri načítaní sa porovná dĺžka aj kubatúra: JSON ↔ výkres ↔ 3D (do 5 percent). Výsledok je v Podkladoch.
