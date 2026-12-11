@@ -45,23 +45,24 @@ export function pfxDialog(host) {
   const keepY = f => { const sc = root.querySelector('.pf-box section'), y = sc ? sc.scrollTop : 0; f(); const s2 = root.querySelector('.pf-box section'); if (s2) s2.scrollTop = y; };
   const newName = fix => { let k = 1, n; do { n = 'Skupina ' + k++; } while (D.groups.some(g => g.n === n && g.fix === fix)); return n; };
   /* telo tabuľky: prvky bez skupiny, potom skupiny (nadpis + prvky, prázdna skupina = miesto na pustenie) */
-  const body = (fixes, cols, rowF) => { const L = D.rows.map((r, i) => [r, i]), out = [];
-    L.filter(([r]) => !r.g && fixes.includes(r.fix)).forEach(([r, i]) => out.push(rowF(r, i)));
+  /* blok časti: tabuľka s hlavičkou (prvky bez skupiny), pod ňou každá skupina ako samostatná karta s nadpisom – 11. 12.: „aby sa veci nezlievali“ */
+  const blocks = (fixes, cols, rowF, head, cls, sec) => { const L = D.rows.map((r, i) => [r, i]), U = L.filter(([r]) => !r.g && fixes.includes(r.fix)), em = gi => `<tr class="pf-em"${gi != null ? ` data-gi="${gi}"` : ''}><td colspan="${cols}">&nbsp;</td></tr>`;
+    let h = `<div class="pf-tw"><table class="pf-t ${cls}">${head}<tbody>${U.length ? U.map(([r, i]) => rowF(r, i)).join('') : em()}</tbody></table></div>`;
     D.groups.forEach((g, gi) => { if (!fixes.includes(g.fix)) return; const M = L.filter(([r]) => r.g === g.n && r.fix === g.fix);
-      out.push(`<tr class="pf-gr" data-gi="${gi}"><td colspan="${cols}">${EDIT === gi ? `<input class="pf-gn" data-gn="${gi}" value="${esc(g.n)}">` : `<span data-gren="${gi}" title="premenovať">${esc(g.n)}</span>`}<button class="pf-gx" data-gdel="${gi}" title="zrušiť skupinu (prvky ostanú)">×</button></td></tr>`);
-      M.forEach(([r, i]) => out.push(rowF(r, i).replace('<tr ', '<tr class="pf-gm" '))); if (!M.length) out.push(`<tr class="pf-em pf-gem" data-gi="${gi}"><td colspan="${cols}">&nbsp;</td></tr>`); });
-    return out.join('') || `<tr class="pf-em" data-end><td colspan="${cols}">&nbsp;</td></tr>`; };
+      h += `<div class="pf-gb" data-gi="${gi}"><div class="pf-gt" data-gi="${gi}">${EDIT === gi ? `<input class="pf-gn" data-gn="${gi}" value="${esc(g.n)}">` : `<span data-gren="${gi}" title="premenovať">${esc(g.n)}</span>`}<button class="pf-gx" data-gdel="${gi}" title="zrušiť skupinu (prvky ostanú)">×</button></div>
+        <div class="pf-tw"><table class="pf-t ${cls}">${head.replace('<thead>', '<thead class="pf-hh">')}<tbody>${M.length ? M.map(([r, i]) => rowF(r, i)).join('') : em(gi)}</tbody></table></div></div>`; });
+    return `<div class="pf-blk"${sec != null ? ` data-sec="${sec}"` : ''}>${h}</div>`; };
   const draw = () => {
     order();
     const defRow = (r, i) => `<tr data-row="${i}"><td class="pf-dh" title="ťahaním zmeníš poradie / skupinu">⠿</td><td class="pf-p"><input data-f="p" data-i="${i}" value="${esc(r.p)}" maxlength="6"></td><td><input data-f="n" data-i="${i}" value="${esc(r.n)}"></td><td><input data-f="hu" data-i="${i}" value="${esc(r.hu)}" placeholder="Rácsostartó"></td><td class="pf-x"><button data-del="${i}" title="odobrať">−</button></td></tr>`;
     const sw = (r, i, k, a) => `<td class="pf-sw"><button data-sw="${k}" data-i="${i}" class="pf-tg${r[k] ? ' on' : ''}">${a}</button></td>`;      /* jedno slovo – zelené ide, inak nejde */
     const pRow = (r, i) => `<tr draggable="true" data-row="${i}"><td class="pf-p"><b class="pf-bd">${esc(r.p)}</b></td><td class="pf-n">${esc(r.n) || '<i>bez názvu</i>'}</td>${r.fix ? '' : sw(r, i, 'pila', 'Píla') + sw(r, i, 'vyr', 'Výroba')}<td class="pf-mv"><button data-fix="${i}" title="${r.fix ? 'presunúť do Montáž' : 'presunúť do Výroba'}">${r.fix ? '↑' : '↓'}</button></td></tr>`;      /* Výroba = vždy píla aj výroba, bez voľby */
-    const pTab = fix => { const c = fix ? 3 : 5; return `<div class="pf-tw"><table class="pf-t pf-pl${fix ? ' pf-fx' : ''}" data-sec="${fix ? 1 : 0}"><thead><tr><th>Predpona</th><th>Názov</th>${fix ? '' : '<th>Píla</th><th>Výroba</th>'}<th></th></tr></thead><tbody>${body([fix], c, pRow)}</tbody></table></div>`; };
+    const pTab = fix => blocks([fix], fix ? 3 : 5, pRow, `<thead><tr><th>Predpona</th><th>Názov</th>${fix ? '' : '<th>Píla</th><th>Výroba</th>'}<th></th></tr></thead>`, 'pf-pl' + (fix ? ' pf-fx' : ''), fix ? 1 : 0);
     const hd = (n, fix) => `<div class="pf-h4r"><h4 class="pf-h4">${n}</h4><button class="pf-ga" data-gadd="${fix ? 1 : 0}">+ skupina</button></div>`;
     root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – rezivo"><div class="pf-hd"><h2>Nastavenia</h2><button class="pf-cl" data-cl title="zavrieť">✕</button></div>
       <nav class="pf-main"><button class="on">Rezivo</button></nav><nav class="pf-tabs pf-sub">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
       ${TAB === 'prvky' ? `<section><div class="pf-h4r"><span></span><button class="pf-ga" data-gadd="0">+ skupina</button></div>
-        <div class="pf-tw"><table class="pf-t pf-pr"><thead><tr><th></th><th>Predpona</th><th>Názov</th><th>HU</th><th></th></tr></thead><tbody>${body([false, true], 5, defRow)}</tbody></table></div>
+        ${blocks([false, true], 5, defRow, '<thead><tr><th></th><th>Predpona</th><th>Názov</th><th>HU</th><th></th></tr></thead>', 'pf-pr', null)}
         <div class="pf-add"><input id="pf-np" placeholder="nová predpona" maxlength="6"><button data-add>Pridať</button></div></section>`
       : `<section>${hd('Montáž', false)}${pTab(false)}${hd('Výroba', true)}${pTab(true)}</section>`}</div>`;
     const q = s => root.querySelector(s);
@@ -80,15 +81,15 @@ export function pfxDialog(host) {
       el.oninput = () => { set(); later(); }; el.onchange = () => { set(); commit(); if (el.dataset.f === 'p') keepY(draw); }; });
     /* ťahanie: na riadok = pred neho (jeho skupina a časť), na nadpis / prázdnu skupinu = do skupiny, na prázdnu časť = do časti bez skupiny */
     root.querySelectorAll('.pf-dh').forEach(h => { const tr = h.closest('tr'); h.onpointerdown = () => { tr.draggable = true; }; tr.addEventListener('dragend', () => { tr.draggable = false; }); });
-    root.querySelectorAll('.pf-pl tbody, .pf-pr tbody').forEach(t => {
+    root.querySelectorAll('.pf-blk').forEach(t => {
       t.addEventListener('dragstart', e => { const tr = e.target.closest('tr[data-row]'); if (!tr) return; DRAG = +tr.dataset.row; tr.classList.add('pf-dg'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(DRAG)); } catch (x) { /* nič */ } });
-      t.addEventListener('dragover', e => { if (DRAG == null) return; const tr = e.target.closest('tr'); if (!tr) return; e.preventDefault(); root.querySelectorAll('.pf-ins').forEach(x => x.classList.remove('pf-ins')); tr.classList.add('pf-ins'); });
-      t.addEventListener('drop', e => { if (DRAG == null) return; e.preventDefault(); const tr = e.target.closest('tr'); if (!tr) return; const r = D.rows[DRAG], tab = tr.closest('table'), sec = tab.dataset.sec;
+      t.addEventListener('dragover', e => { if (DRAG == null) return; e.preventDefault(); const tr = e.target.closest('tr[data-row], tr.pf-em, .pf-gt'); root.querySelectorAll('.pf-ins').forEach(x => x.classList.remove('pf-ins')); if (tr) tr.classList.add('pf-ins'); });
+      t.addEventListener('drop', e => { if (DRAG == null) return; e.preventDefault(); const tr = e.target.closest('tr[data-row]') || e.target.closest('[data-gi]'); const r = D.rows[DRAG], sec = t.dataset.sec;
         let fix = sec == null ? r.fix : sec === '1', g = '', at;
-        const t0 = tr.dataset.row != null ? D.rows[+tr.dataset.row] : null; if (t0 === r) { DRAG = null; draw(); return; }
+        const t0 = tr && tr.dataset.row != null ? D.rows[+tr.dataset.row] : null; if (t0 === r) { DRAG = null; draw(); return; }
         D.rows.splice(DRAG, 1);
         if (t0) { g = t0.g; fix = t0.fix; at = D.rows.indexOf(t0); }
-        else if (tr.dataset.gi != null) { const G = D.groups[+tr.dataset.gi]; g = G.n; fix = G.fix; at = D.rows.findIndex(x => x.g === g && x.fix === fix); if (at < 0) at = D.rows.length; }
+        else if (tr && tr.dataset.gi != null) { const G = D.groups[+tr.dataset.gi]; g = G.n; fix = G.fix; at = D.rows.findIndex(x => x.g === g && x.fix === fix); if (at < 0) at = D.rows.length; }
         else at = D.rows.length;
         r.g = g; if (r.fix !== fix) { r.fix = fix; if (fix) { r.pila = true; r.vyr = true; } }
         D.rows.splice(at, 0, r); DRAG = null; commit(); keepY(draw); });
