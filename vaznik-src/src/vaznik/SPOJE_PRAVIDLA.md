@@ -158,6 +158,9 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - (7. 12.) Popis z Pamiru patrí kusu bez popisu, keď je rovnako blízko ako kus s popisom (K2 na osi vs N4 45 mm vedľa).
 - (8. 12.) Tlačidlo A: rovnaký kód z 2D = jeho poloha; iný kód tej istej skupiny = platí 2D (výnimka E03/E04 a F08 z 3D, poloha z 2D); 2D symbol sa zahodí len pri vlastnom 3D páre; 3D detail do 150 mm od 2D detailu tej istej skupiny = zdvojenie, vynechá sa. Počas načítania modelu je A neaktívne.
 - Krokvová spojka je vo výkrese len jedna, neutrálna E01 (aj keď 3D navrhne E03/E04). Vo výpise sa rozdelí na polovicu ľavých LK 1 a polovicu pravých LK 2; pri nepárnom počte je o jednu viac ľavých (11. 12.).
+- Tlačidlo A = len 2D pravidlá z pôdorysu DXF, 3D návrh sa nepoužíva (11. 12.).
+- A01 v 2D: kotva na osi pomúrnice v strede poľa medzi susednými kusmi, v každom druhom poli od začiatku pásu. Pri párnom počte polí je kotva aj v poslednom poli (11. 12.).
+- Vkladanie symbolu sa vždy prichytí: najprv voľné miesto podľa pravidiel, potom priesečník kusov, potom bod výkresu. Voľne sa vkladá len so Shift (11. 12.).
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
@@ -181,7 +184,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - 25WW22: klince uholníkov z oboch strán < 15 mm na 9 miestach (uholníky tesne pri sebe) – rozhodnutie: viac od seba, alebo posunúť klince.
 - PN2 → N11: spoj zatiaľ neriešime.
 
-# HISTÓRIA A POUČENIA (len na dohľadanie)
+# HISTÓRIA A POUČENIA
+- 11. 12.: Zlučovanie 3D a 2D návrhu robilo chyby: duplicitné B03, zmiešané E01/E03, chýbajúce symboly. Len 2D pravidlá dávajú 80 % zhodu s SM.dwg, 3D+2D dávalo 75 %. Nové pravidlo sa učí len v 2D. (len na dohľadanie)
 - 8. 12. Merať treba SKUTOČNÝ výstup tlačidla A (`a_vs_sm.mjs` + `ZDROJ=A porovnaj_sp.mjs`), nie len 2D pravidlá: 3D pravidlá pri zlučovaní prebíjali naučené 2D (62 % proti 80 %) a zahadzovali symboly v rohoch (4 námetky → 3 B03). Pomalosť: skrytá 3D scéna sa zahadzovala pri každom prekreslení (A = 1,5 s), model sa čakal pred 2D (6,5 s) → 2D hneď z Podlažia, model na pozadí, scéna vopred.
 - 8. 12. Kotvy A01 v 2D (tlačidlo A) boli na bode väzníka, nie v strede poľa: prenos z 3D bral miesto väzníka + posun, ale posun je voči stredu typu → brať stred tak, ako sa kreslí v 3D (`__vzkStd.center`). Overiť číslom: žiadna kotva do 60 mm od väzníka.
 - 7. 12. Učenie z hotových zákaziek: SM.dwg (bloky používateľa) sa dá čítať (`dwgtool/tojson.mjs`, libredwg-web) – je to Podlaží posunuté o vlastný počiatok (zarovnať podľa osí). Každé pravidlo overiť číslom na všetkých zákazkách (`porovnaj_sp.mjs`), pri poklese pozrieť obrázok (`sp_obraz.mjs`) – dve pravidlá sa takto opravili hneď (D05 len na prvom V, D05 štít len pri krátkej pomúrnici).

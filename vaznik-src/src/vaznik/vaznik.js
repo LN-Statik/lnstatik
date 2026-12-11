@@ -187,7 +187,7 @@ export async function vzkLoad(zk, force) {
     }
   } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
   if (VZ.zk !== zk) return; zavSeg(); VZ.busy = false; VZ.bg = false; draw();
-  if (VZ.R && !VZ.R.stub && VZ.view !== '3d') { const pre = () => { try { if (VZ.zk === zk && !V3) offScene(); } catch (e) { /* nič */ } }; idleRun(pre, 2500); }      /* 11. 12. („pri obnovení to sekne“): skrytá 3D scéna až keď 2,5 s nič nerobíš – nie hneď po načítaní */      /* skrytá 3D scéna vopred – tlačidlo A potom hneď */
+  if (VZ.R && !VZ.R.stub && VZ.view !== '3d') { const pre = () => { try { if (VZ.zk === zk && !V3) offScene(); } catch (e) { /* nič */ } }; if (A3D_ON) idleRun(pre, 2500); }      /* 11. 12. („pri obnovení to sekne“): skrytá 3D scéna až keď 2,5 s nič nerobíš – nie hneď po načítaní */      /* skrytá 3D scéna vopred – tlačidlo A potom hneď */
 }
 
 // ------------------------------------------------------------------ stránka
@@ -202,7 +202,7 @@ function chips() {
 const MODES = [['spoje', '3D', 'model a spoje v 3D (pomôcka)'], ['plan', '2D', 'pôdorys so symbolmi spojov (z DXF)'], ['vyk', 'Výkres', 'výkres spojov na A3 – tlač / PDF'], ['truss', 'Väzník', 'výkres jedného väzníka'], ['sp', 'Výpis', 'výpis spojovacích prostriedkov a párovanie so skladom'], ['out', 'Výstupy', 'montážny výkres, rezy, detaily na A4, výpisy – na tlač / PDF'], ['chk', 'Kontrola', 'kontrola modelu s výrobnými podkladmi'], ['stat', 'Statika', 'predbežné overenie: vlastná tiaž, sneh, vietor, kombinácie, reakcie a zdvih na podperách']];
 /* 3. 12. používateľ: „Väzník, Výpis, Výstupy, Kontrola aj 3D zatiaľ kompletne preč – ale tak, aby sa to dalo vrátiť“: kód ostáva, len sa neponúka (true = vrátiť) */
 const V3D_ON = true, REP_ON = false, DXF_ONLY = false;      /* 4. 12. používateľ: „vráť mi sem časť 3D“ – plné načítanie (Pamir, MXF, PDF) + pôdorys DXF */      /* DXF_ONLY (3. 12.): z podkladov sa načíta len pôdorys .dxf – Pamir, MXF, výrobné PDF… sú teraz zbytočné */
-const STAT_ON = false;
+const STAT_ON = false, A3D_ON = false;      /* A3D_ON: tlačidlo A aj s pravidlami z 3D (11. 12. vypnuté) */
 const P2D = import('./plan2d.js');      /* 2D sa načíta hneď pri štarte – prepnutie bez čakania */      /* 3. 12. používateľ: „tú statiku zatiaľ vypni“ – kód ostáva, len sa neponúka */
 const MAIN = ['spoje', 'plan', 'stat', 'vyk'], REP = [['spoj', 'Spojovací'], ['truss', 'Väzník'], ['sp', 'Výpis'], ['out', 'Výstupy'], ['chk', 'Kontrola']];      /* report (používateľ 30. 11.): Väzník, Výpis, Výstupy, Kontrola nie sú v hlavnej lište, ale v reporte vpravo hore */
 const modeOf = () => VZ.view === '3d' ? (VZ.stat ? 'stat' : 'spoje') : VZ.view;      /* režim Strecha zrušený (používateľ 30. 11.) – 3D je vždy Spoje */
@@ -881,7 +881,7 @@ const planK = () => VZ.planK || LS('lnsm_vzk_pk') || (VZ.pd ? '2d' : 'all');
 let P2H = null;      /* posledný vykreslený 2D – ostane viditeľný, kým nie je hotový nový */
 function plan2dOpen(box, seg) { const h = document.createElement('div'); h.className = 'p2-host'; if (P2H && !box.contains(P2H)) box.replaceChildren(P2H);      /* vykreslí sa bokom a vymení naraz – bez prázdneho prebliknutia */
   const nav = seg ? `<nav class="pl-seg">${PLK.map(([a, n]) => `<button data-pk="${a}" class="${a === '2d' ? 'on' : ''}">${n}</button>`).join('')}</nav>` : '';
-  P2D.then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work, auto3d: VZ.R && !VZ.R.stub ? auto3d : null, loading: !!(VZ.R && VZ.R.stub && VZ.bg)})).then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; if (nav) box.insertAdjacentHTML('beforeend', nav); box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { VZ.planK = b.dataset.pk; LSset('lnsm_vzk_pk', VZ.planK); planView(box); }); box.querySelectorAll('.pl-seg').forEach(x => ['pointerdown', 'wheel'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true}))); if (h._fit) h._fit(); });
+  P2D.then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work, auto3d: null      /* 11. 12. používateľ: „3D zabudni – symboly len podľa 2D pravidiel“ (auto3d ostáva v kóde) */, loading: !!(VZ.R && VZ.R.stub && VZ.bg)})).then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; if (nav) box.insertAdjacentHTML('beforeend', nav); box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { VZ.planK = b.dataset.pk; LSset('lnsm_vzk_pk', VZ.planK); planView(box); }); box.querySelectorAll('.pl-seg').forEach(x => ['pointerdown', 'wheel'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true}))); if (h._fit) h._fit(); });
 }
 function planView(box) {
   if (!V3D_ON) { plan2dOpen(box, false); return; }      /* len pôdorys z DXF */

@@ -106,9 +106,22 @@ export function autoSymbols(D) {
     const Pp = POM.find(P => inP(p, P)); if (!Pp || dir(Pp).bl > 400) return;   // spoj na krátkom kuse pomúrnice naprieč (styk pod štítom), nie na bežnej stene
     const g = lines.find(l => ['V', 'W', 'G'].includes(l.k) && Math.abs(crs(sub(p, l.a), l.u)) < 5 && POM.some(P => inP(mul(add(l.a, l.b), 0.5), P) && Math.abs(dot(l.u, dir(P).du)) > 0.95)); if (!g) return;   // väzník leží pozdĺž pomúrnice
     const n = V(-g.u.y, g.u.x), nI = dot(sub(C, p), n) > 0 ? n : mul(n, -1), np = add(p, mul(nI, 44)); q.n = 'D05'; q.x = np.x; q.y = np.y; q.r = deg(Math.atan2(g.u.y, g.u.x) * 180 / Math.PI); q.m = false; });
-  pamirAnchors(D).forEach(c => put('A01', c));      /* kotvy nakreslené v Pamire (X) */
+  { const PA = pamirAnchors(D); PA.forEach(c => put('A01', c));      /* kotvy nakreslené v Pamire (X) */
+    if (!PA.length) anchors2d(D, lines).forEach(c => put('A01', c)); }
   return ins;
 }
+/* A01 v 2D (11. 12., naučené z 9 ručných výkresov SM.dwg – 283 kotiev): kotva leží na osi pomúrnice (pás 110–200 mm v pôdoryse), v strede poľa medzi
+   susednými kusmi, ktoré pomúrnicu pretínajú (pomer 0,5: 196 z 250), v každom druhom poli od začiatku pásu; pri párnom počte polí aj v poslednom poli (oba rohy majú kotvu). */
+export function anchors2d(D, lines) { const out = [];
+  D.ents.forEach(e => { if (e.t !== 'LWPOLYLINE' || !e.p || e.p.length !== 8 || (e.ly && isTrussLayer(e.ly))) return; const P = [0, 1, 2, 3].map(i => [e.p[2 * i], e.p[2 * i + 1]]), E = P.map((a, i) => Math.hypot(P[(i + 1) % 4][0] - a[0], P[(i + 1) % 4][1] - a[1]));
+    const ar = Math.abs(P.reduce((t, p, k) => { const q = P[(k + 1) % 4]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2, k = E[0] + E[2] > E[1] + E[3] ? 0 : 1, Lx0 = (E[k] + E[k + 2]) / 2, w = ar / (Lx0 || 1);
+    if (w < 110 || w > 200 || Lx0 < 3 * w) return; const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], A = m(P[(k + 1) % 4], P[(k + 2) % 4]), B = m(P[(k + 3) % 4], P[k]), d = [B[0] - A[0], B[1] - A[1]], Lx = Math.hypot(...d), u = [d[0] / Lx, d[1] / Lx], X = [];
+    lines.forEach(l => { if (!l.mk || l.k === '?') return; const d1 = [l.b.x - l.a.x, l.b.y - l.a.y], den = d1[0] * d[1] - d1[1] * d[0]; if (Math.abs(den) < 1e-6 * Math.hypot(...d1) * Lx) return;
+      const w0 = [A[0] - l.a.x, A[1] - l.a.y], t1 = (w0[0] * d[1] - w0[1] * d[0]) / den, t2 = (w0[0] * d1[1] - w0[1] * d1[0]) / den; if (t1 < -0.02 || t1 > 1.02 || t2 < -0.01 || t2 > 1.01) return; X.push(t2 * Lx); });
+    const T = [0, ...X.sort((a, b) => a - b), Lx].filter((t, i, Q) => !i || t - Q[i - 1] > 60), F = []; for (let i = 0; i + 1 < T.length; i++) F.push([T[i], T[i + 1]]);
+    const sel = F.filter((f, i) => i % 2 === 0); if (F.length > 1 && F.length % 2 === 0) sel.push(F[F.length - 1]);
+    sel.forEach(f => { const t = (f[0] + f[1]) / 2; out.push(V(A[0] + u[0] * t, A[1] + u[1] * t)); }); });
+  return out; }
 // symboly, ktoré už vo výkrese sú (INSERT s menom bloku z katalógu) → upraviteľné
 export function symbolsIn(D, names) { return D.ents.filter(e => e.t === 'INSERT' && names.includes(e.n)).map(e => ({n: e.n, x: e.x, y: e.y, r: deg(e.r || 0), m: e.sx < 0})); }
 
