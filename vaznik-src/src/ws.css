@@ -1261,10 +1261,10 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .pf-pl tbody tr[draggable="true"]{cursor:grab}.pf-pl .pf-dg td,.pf-pr .pf-dg td{opacity:.35}.pf-ins td{box-shadow:inset 0 2px 0 var(--ink2)}
 .pf-pr{table-layout:fixed}.pf-pr th:nth-child(1){width:22px}.pf-pr th:nth-child(2){width:90px}.pf-pr th:nth-child(5){width:40px}
 .pf-dh{width:22px;color:var(--muted);cursor:grab;text-align:center;opacity:.5;user-select:none}.pf-dh:hover{opacity:1}      /* 11. 12.: poradie ťahaním, skupiny = jemný nadpis */
-.pf-gb{margin-top:14px}.pf-gt{display:flex;align-items:center;gap:4px;padding:0 2px 6px;font-size:13px;font-weight:650;color:var(--ink)}.pf-gt span{cursor:text}.pf-gt .pf-gn{width:220px;font-size:13px;padding:2px 6px}
-.pf-box .pf-gx{border:0;background:none;color:var(--muted);padding:0 6px;opacity:0}.pf-gt:hover .pf-gx{opacity:.7}.pf-box .pf-gx:hover{opacity:1;color:var(--ink)}
+.pf-gb{position:relative;margin-top:10px}.pf-gb .pf-tw{background:rgba(255,255,255,.022);border-color:rgba(255,255,255,.09);border-radius:12px}
+.pf-box .pf-gx{position:absolute;top:-8px;right:-8px;z-index:1;width:20px;height:20px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--raise);color:var(--muted);font-size:12px;line-height:1;opacity:0}.pf-gb:hover .pf-gx{opacity:.8}.pf-box .pf-gx:hover{opacity:1;color:var(--ink)}
 .pf-hh{visibility:collapse}.pf-hh th{padding-top:0!important;padding-bottom:0!important}      /* 11. 12.: skupina = samostatná karta s nadpisom nad ňou (rovnaké stĺpce ako hlavná tabuľka) */
-.pf-gt.pf-ins{color:var(--ok)}
+.pf-gb .pf-em td{height:34px}
 .pf-tabs{display:flex;gap:4px;margin-top:12px}.pf-box .pf-tabs button{border:0;background:none;color:var(--ink2);font-weight:600;padding:6px 14px;border-radius:8px}.pf-box .pf-tabs button.on{background:var(--seg);color:var(--ink)}
 .pf-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}.pf-cols section{min-width:0}
 .pf-ft{margin:10px 0 0!important;color:var(--muted)!important;font-size:12px}

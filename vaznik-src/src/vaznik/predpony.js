@@ -45,11 +45,11 @@ export function pfxDialog(host) {
   const keepY = f => { const sc = root.querySelector('.pf-box section'), y = sc ? sc.scrollTop : 0; f(); const s2 = root.querySelector('.pf-box section'); if (s2) s2.scrollTop = y; };
   const newName = fix => { let k = 1, n; do { n = 'Skupina ' + k++; } while (D.groups.some(g => g.n === n && g.fix === fix)); return n; };
   /* telo tabuľky: prvky bez skupiny, potom skupiny (nadpis + prvky, prázdna skupina = miesto na pustenie) */
-  /* blok časti: tabuľka s hlavičkou (prvky bez skupiny), pod ňou každá skupina ako samostatná karta s nadpisom – 11. 12.: „aby sa veci nezlievali“ */
+  /* blok časti: tabuľka s hlavičkou (prvky bez skupiny), pod ňou každá skupina ako bublina bez nadpisu – 11. 12.: „krokvy trošku oddelené od iných“ */
   const blocks = (fixes, cols, rowF, head, cls, sec) => { const L = D.rows.map((r, i) => [r, i]), U = L.filter(([r]) => !r.g && fixes.includes(r.fix)), em = gi => `<tr class="pf-em"${gi != null ? ` data-gi="${gi}"` : ''}><td colspan="${cols}">&nbsp;</td></tr>`;
     let h = `<div class="pf-tw"><table class="pf-t ${cls}">${head}<tbody>${U.length ? U.map(([r, i]) => rowF(r, i)).join('') : em()}</tbody></table></div>`;
     D.groups.forEach((g, gi) => { if (!fixes.includes(g.fix)) return; const M = L.filter(([r]) => r.g === g.n && r.fix === g.fix);
-      h += `<div class="pf-gb" data-gi="${gi}"><div class="pf-gt" data-gi="${gi}">${EDIT === gi ? `<input class="pf-gn" data-gn="${gi}" value="${esc(g.n)}">` : `<span data-gren="${gi}" title="premenovať">${esc(g.n)}</span>`}<button class="pf-gx" data-gdel="${gi}" title="zrušiť skupinu (prvky ostanú)">×</button></div>
+      h += `<div class="pf-gb" data-gi="${gi}"><button class="pf-gx" data-gdel="${gi}" title="zrušiť skupinu (prvky ostanú)">×</button>
         <div class="pf-tw"><table class="pf-t ${cls}">${head.replace('<thead>', '<thead class="pf-hh">')}<tbody>${M.length ? M.map(([r, i]) => rowF(r, i)).join('') : em(gi)}</tbody></table></div></div>`; });
     return `<div class="pf-blk"${sec != null ? ` data-sec="${sec}"` : ''}>${h}</div>`; };
   const draw = () => {
@@ -72,7 +72,7 @@ export function pfxDialog(host) {
     root.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; EDIT = null; draw(); });
     root.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const r = D.rows[+b.dataset.i]; r[b.dataset.sw] = !r[b.dataset.sw]; commit(); keepY(draw); });
     /* skupiny: pridať (hneď na premenovanie), premenovať klikom na názov, zrušiť × */
-    root.querySelectorAll('[data-gadd]').forEach(b => b.onclick = () => { const fix = b.dataset.gadd === '1'; D.groups.push({n: newName(fix), fix}); EDIT = D.groups.length - 1; commit(); keepY(draw); });
+    root.querySelectorAll('[data-gadd]').forEach(b => b.onclick = () => { const fix = b.dataset.gadd === '1'; D.groups.push({n: newName(fix), fix}); commit(); keepY(draw); });
     root.querySelectorAll('[data-gren]').forEach(b => b.onclick = () => { EDIT = +b.dataset.gren; keepY(draw); });
     root.querySelectorAll('[data-gdel]').forEach(b => b.onclick = () => { const g = D.groups[+b.dataset.gdel]; D.rows.forEach(r => { if (r.g === g.n && r.fix === g.fix) r.g = ''; }); D.groups.splice(+b.dataset.gdel, 1); EDIT = null; commit(); keepY(draw); });
     { const gi = q('[data-gn]'); if (gi) { gi.focus(); gi.select(); const done = () => { if (EDIT == null) return; const g = D.groups[+gi.dataset.gn], v = gi.value.trim(); if (v && !D.groups.some(x => x !== g && x.n === v && x.fix === g.fix)) { D.rows.forEach(r => { if (r.g === g.n && r.fix === g.fix) r.g = v; }); g.n = v; } EDIT = null; commit(); keepY(draw); };

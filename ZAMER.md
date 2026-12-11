@@ -75,4 +75,4 @@
 - 11. 12. 2026: Píla a výroba má dve časti – Vždy (pevné pre každú zákazku) a Podľa projektu (predvolené, v zákazke sa dá zmeniť); Prvky na samostatnej karte.
 - 11. 12. 2026 (zásada UI): „čo najprehľadnejšie, bez zbytočností, vždy len pointa“ – žiadne vysvetľujúce texty, podnadpisy ani pätičky; voľby jedným slovom (farba = stav).
 - Nastavenia → Rezivo → Píla a výroba: Montáž (voľba Píla/Výroba podľa projektu) hore, Výroba (vždy píla aj výroba, bez voľby) dole; presun šípkou.
-- Nastavenia → Rezivo: poradie ťahaním; skupina = tlačidlo „+ skupina“ pri časti, pomenovať, prvky do nej natiahnuť (nie stĺpec na vypisovanie).
+- Nastavenia → Rezivo: poradie ťahaním; skupina = bublina bez nadpisu (jemne oddelená karta), vytvorí sa „+ skupina“, prvky sa do nej natiahnu.
