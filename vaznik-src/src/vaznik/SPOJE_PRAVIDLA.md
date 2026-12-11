@@ -157,6 +157,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - (7. 12.) Dva väzníky V na jednej osi s prekrytím 300–2000 mm = G01 na oboch koncoch prekrytia.
 - (7. 12.) Popis z Pamiru patrí kusu bez popisu, keď je rovnako blízko ako kus s popisom (K2 na osi vs N4 45 mm vedľa).
 - (8. 12.) Tlačidlo A: rovnaký kód z 2D = jeho poloha; iný kód tej istej skupiny = platí 2D (výnimka E03/E04 a F08 z 3D, poloha z 2D); 2D symbol sa zahodí len pri vlastnom 3D páre; 3D detail do 150 mm od 2D detailu tej istej skupiny = zdvojenie, vynechá sa. Počas načítania modelu je A neaktívne.
+- Krokvová spojka je vo výkrese len jedna, neutrálna E01 (aj keď 3D navrhne E03/E04). Vo výpise sa rozdelí na polovicu ľavých LK 1 a polovicu pravých LK 2; pri nepárnom počte je o jednu viac ľavých (11. 12.).
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
