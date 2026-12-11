@@ -117,7 +117,8 @@ let PA = 0; function progAnim() { if (PA) return; const tick = () => { PA = 0; c
     const done = S.filter(x => x.st === 'ok' || x.st === 'skip' || x.st === 'err').length / n * 100, cap = ri < 0 ? 100 : Math.min(100, (ri + 1) / n * 100 - 1.5), goal = Math.max(pct(), done);
     let d = VZ.pDisp || 0; d += d < goal ? Math.max(0.15, (goal - d) * 0.09) : (d < cap ? 0.06 : 0); d = Math.min(d, Math.max(goal, cap)); VZ.pDisp = d; el.style.width = d.toFixed(2) + '%'; PA = requestAnimationFrame(tick); }; PA = requestAnimationFrame(tick); }
 /* latky zavetrenia v pôdoryse → 2D ich čiary presunie do hladiny Zavetrenie (11. 12.) */
-function zavSeg() { const B = VZ.R && VZ.R.pmr && VZ.R.pmr.layout && VZ.R.pmr.layout.braces; if (!VZ.pd || !B || !B.length) return; VZ.pd.zav = {seg: B.filter(q => q.a && q.b).map(q => [q.a.slice(0, 2), q.b.slice(0, 2)]), names: [...new Set(B.map(q => q.n).filter(Boolean))]}; }
+function zavSeg() { const B = VZ.R && VZ.R.pmr && VZ.R.pmr.layout && VZ.R.pmr.layout.braces; if (!VZ.pd || !B || !B.length) return; const col = q => { try { const K = BR_KINDS.find(x => x.k === brKind(VZ.R, q)); return K ? K.css : '#2F6FD0'; } catch (e) { return '#2F6FD0'; } }, Q = B.filter(q => q.a && q.b && !q.del);
+  VZ.pd.zav = {seg: Q.map(q => [q.a.slice(0, 2), q.b.slice(0, 2)]), col: Q.map(col), names: [...new Set(B.map(q => q.n).filter(Boolean))], ncol: Object.fromEntries(Q.filter(q => q.n).map(q => [q.n, col(q)]))}; }      /* farba = druh zavetrenia ako v 3D */
 export async function vzkLoad(zk, force) {
   zk = String(zk || '').replace(/\s+/g, '').toUpperCase(); if (!zk || VZ.busy) return;
   /* plynulé prepnutie (3. 12. používateľ: „preblisklo to“): pri DXF_ONLY ostane zobrazená predchádzajúca strecha, kým sa nová nenačíta; priebeh sa ukáže, len keď načítanie trvá dlhšie */
@@ -138,7 +139,7 @@ export async function vzkLoad(zk, force) {
       step('sp', 'run'); try { await spLoad(zk); step('sp', 'ok'); } catch (e) { step('sp', 'skip', e.message); }
       VZ.sel = null; VZ.view = 'plan'; VZ.planK = '2d'; VZ.busy = false; clearTimeout(VZ._kt); await P2D; draw(); return; }
     const tok = VZ.tok = (VZ.tok || 0) + 1;      /* novšie načítanie (iná zákazka) preruší toto */
-    if (U.pd && !force) {      /* 8. 12. („načítanie trvá po novom dlho“): 2D z Podlažia hneď, model (.pmr, MXF, PDF) sa dočíta na pozadí */
+    if (U.pd && !force && !U.ifc) {      /* 11. 12.: pri .ifc nie – model je hotový za ~0,3 s a 2D sa ukáže až so zavetrením v jeho hladine (inak „záblesk“ čiar) */ /* 8. 12. („načítanie trvá po novom dlho“): 2D z Podlažia hneď, model (.pmr, MXF, PDF) sa dočíta na pozadí */
       step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel);
         VZ.R = stubRoof(F, zk, VZ.pd); VZ.R.loading = true; VZ.warn = []; try { await spLoad(zk); } catch (e) { /* spoje sa načítajú znova s modelom */ }
         VZ.sel = null; VZ.view = 'plan'; VZ.planK = '2d'; VZ.busy = false; VZ.bg = true; clearTimeout(VZ._kt); await P2D; draw(); } catch (e) { VZ.pd = null; step('pd', 'err', e.message); } }

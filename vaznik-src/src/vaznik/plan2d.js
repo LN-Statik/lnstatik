@@ -2,6 +2,7 @@
 // Postup: DXF z Pamiru (alebo už upravený z CADu) → symboly (z výkresu, inak automatický návrh) → úpravy myšou → počty → DXF späť do CADu.
 import {dxfDecode, parseDxf, writeDxf} from './dxf2d.js';
 import {autoSymbols, symbolsIn, isTrussLayer, pieces, pamirAnchors, situations} from './osad2d.js';
+import {pfxOf} from './predpony.js';
 import {BL2} from './blok2d.js';
 import {SPP} from './spravidla.js';
 import {buildIndex, snapAt, ortho, snapMark, distSeg, SNAP_N, segInRect, segTouchRect} from './draw2d.js';
@@ -45,9 +46,10 @@ async function ensure(zk, dxf) {
 export const LY_ZAV = 'Zavetrenie';
 function zavLayer(zav) { if (!P || !P.D || !zav || !zav.seg || P.zavFor === zav) return; P.zavFor = zav;
   const ds = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], L = d[0] * d[0] + d[1] * d[1] || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / L)); return Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]); };
-  const near = (p, q) => zav.seg.some(([a, b]) => ds(p, a, b) < 80 && ds(q, a, b) < 80); let n = 0;
-  P.D.ents.forEach(e => { if (e.t === 'LINE' && isTrussLayer(e.ly) && near([e.p[0], e.p[1]], [e.p[2], e.p[3]])) { e.ly = LY_ZAV; n++; }
-    else if ((e.t === 'TEXT' || e.t === 'MTEXT') && e.s && zav.names.includes(String(e.s).trim())) { e.ly = LY_ZAV; n++; } });
+  const near = (p, q) => zav.seg.findIndex(([a, b]) => ds(p, a, b) < 80 && ds(q, a, b) < 80); let n = 0;
+  const lab = new Map(pieces(P.D).lines.map(l => [l.ei, l.mk])), free = ei => { const m = lab.get(ei); return !m || zav.names.includes(m) || !pfxOf(m); };      /* kus s popisom (K5 krokva, na ktorej leží latka) ostáva – presúva sa len čiara bez popisu alebo s popisom zavetrenia */
+  P.D.ents.forEach((e, ei) => { const k = e.t === 'LINE' && ((isTrussLayer(e.ly) && free(ei)) || (e.ly === 'Standard' && Math.hypot(e.p[2] - e.p[0], e.p[3] - e.p[1]) > 300)) ? near([e.p[0], e.p[1]], [e.p[2], e.p[3]]) : -1; if (k >= 0) { e.ly = LY_ZAV; e.zc = (zav.col || [])[k]; n++; }
+    else if ((e.t === 'TEXT' || e.t === 'MTEXT') && e.s && zav.names.includes(String(e.s).trim())) { e.ly = LY_ZAV; e.zc = (zav.ncol || {})[String(e.s).trim()]; n++; } });
   if (n) { P._pl = null; P.lhide.add(LY_ZAV); } }      /* každé načítanie zákazky = hladina vypnutá */
 export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d, loading}) { await ensure(zk, dxf); if (dxf && dxf.zav) zavLayer(dxf.zav); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null; P.loading = !!loading;
   render(box, panZoom); }
@@ -116,7 +118,7 @@ function roles(D, name) {
         const w = Math.abs(A) / 2 / (mx || 1); let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; for (let i = 0; i < e.p.length; i += 2) { x0 = Math.min(x0, e.p[i]); x1 = Math.max(x1, e.p[i]); y0 = Math.min(y0, e.p[i + 1]); y1 = Math.max(y1, e.p[i + 1]); }
         const h = (D.hatch || []).find(q => Math.abs(q.bb[0] - x0) < 6 && Math.abs(q.bb[1] - y0) < 6 && Math.abs(q.bb[2] - x1) < 6 && Math.abs(q.bb[3] - y1) < 6);      /* výplň Pamiru: 9 = pomúrnica, 254 = iná podpora */
         if (h) e.hb = h;
-        e.role = h && h.c === 24 ? null : h && h.c === 151 ? 'strecha' : h && h.c === 9 ? 'pom' : h && h.c === 254 ? 'opora' : w >= 1000 ? 'strecha' : w >= 400 ? null : w >= 120 && w <= 170 ? 'pom' : 'opora'; } }      /* 24 = malá značka Pamiru (štvorček) – ignorovať */
+        e.role = h && h.c === 24 ? null : h && h.c === 151 ? 'strecha' : h && h.c === 9 ? (w <= 220 ? 'pom' : 'opora') :      /* 11. 12.: Pamir šrafuje aj steny bez pomúrnice (300) – šrafa len na pás pomúrnice */ h && h.c === 254 ? 'opora' : w >= 1000 ? 'strecha' : w >= 400 ? null : w >= 120 && w <= 170 ? 'pom' : 'opora'; } }      /* 24 = malá značka Pamiru (štvorček) – ignorovať */
     else e.role = null;
     if (!e.role) e.skip = 1; });
   /* strecha: okraj (hrana len jednej roviny) vs. nárožie/hrebeň/úžľabie (hrana dvoch rovín) – 4. 12.: okraj 0,40 dvojbodkočiarkou */
@@ -140,6 +142,7 @@ function geomSvg(D, hide) {
   const o = [], R = [], ES = (P && P.D === D && P.est) || {}; D.ents.forEach((e, ei) => { if (e.skip || (hide && hide.has(ei))) return; if (hide && P && P.lhide && P.lhide.has(e.ly)) return; const de = hide ? ` data-e="${ei}"` : '';
     if (ES[ei] && e.p && (e.t === 'LINE' || e.t === 'LWPOLYLINE' || e.t === 'POLYLINE')) { const c2 = ES[ei] === 'ln' ? 'p2-ln' : 'p2r-' + ES[ei];      /* typ čiary prevzatý nástrojom „prevziať vlastnosti“ */
       R.push([4, e.t === 'LINE' ? `<line class="${c2}" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>` : `<polyline class="${c2}" points="${e.p.map(v => v.toFixed(1)).join(' ')}${e.cl ? ' ' + e.p[0].toFixed(1) + ' ' + e.p[1].toFixed(1) : ''}" fill="none"${de} ${NS}/>`]); return; }
+    if (e.ly === LY_ZAV && e.t === 'LINE') { R.push([5, `<line class="p2r-zav" style="stroke:${e.zc || '#2F6FD0'}" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>`]); return; }      /* 11. 12.: zavetrenie farebne (druh ako v 3D) */
     if (e.role && e.role !== 'popis') { const pts = e.p.map(v => v.toFixed(1)).join(' ');      /* čistý pôdorys – vzhľad v ws.css (p2r-…) */
       const bw = e.role === 'prvok' ? bandW(e) : 0;
       R.push([ROLE_ORD[e.role], bw ? `<polygon class="p2r-pas" points="${bandPts(e, bw)}"${de} ${NS}/>` : e.role === 'prvok' ? `<line class="p2r-prvok" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>`
@@ -156,7 +159,7 @@ function geomSvg(D, hide) {
 }
 // texty mimo prevrátenej skupiny (aby neboli zrkadlovo)
 const textSvg = D => D.ents.map((e, ei) => [e, ei]).filter(([e, ei]) => (e.t === 'TEXT' || e.t === 'MTEXT') && e.s && !e.skip && !(P.lhide && P.lhide.has(e.ly)) && !(P.hide && P.hide.has(ei))).map(([e, ei]) => { const an = e.ha === 1 || e.ha === 4 ? 'middle' : e.ha === 2 ? 'end' : 'start', bl = e.va === 2 ? 'central' : e.va === 3 ? 'hanging' : 'auto';
-  return `<text transform="translate(${e.x.toFixed(1)} ${(-e.y).toFixed(1)}) rotate(${(-(e.r || 0)).toFixed(1)})" font-size="${e.h.toFixed(0)}" fill="${e.role === 'popis' ? '#7E848C' : LCOL(e.ly)}" text-anchor="${an}" dominant-baseline="${bl}" data-e="${ei}">${esc(e.s)}</text>`; }).join('');
+  return `<text transform="translate(${e.x.toFixed(1)} ${(-e.y).toFixed(1)}) rotate(${(-(e.r || 0)).toFixed(1)})" font-size="${e.h.toFixed(0)}" fill="${e.zc || (e.role === 'popis' ? '#7E848C' : LCOL(e.ly))}" text-anchor="${an}" dominant-baseline="${bl}" data-e="${ei}">${esc(e.s)}</text>`; }).join('');
 // obdĺžnik textu vo výkrese (na výber): šírka ≈ 0,6 × výška × znaky
 function textRect(e) { const w = 0.6 * e.h * e.s.length, h = e.h, x0 = e.ha === 1 || e.ha === 4 ? -w / 2 : e.ha === 2 ? -w : 0, y0 = e.va === 2 ? -h / 2 : e.va === 3 ? -h : 0, r = (e.r || 0) * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
   return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]].map(([u, v]) => ({x: e.x + u * c - v * sn, y: e.y + u * sn + v * c})); }
@@ -223,7 +226,7 @@ function sideHtml() { const C = counts(), K = Object.keys(C).sort((a, b) => a.lo
 function render(box, panZoom) {
   if (!P.D) { box.innerHTML = `<div class="p2-drop"><h3>Pôdorys z DXF</h3><p>Pretiahni sem pôdorys z Pamiru (.dxf) alebo už upravený výkres so symbolmi.<br>Symboly navrhnem sám, ty ich len skontroluješ a opravíš.</p><label class="ws-zkb">Vybrať DXF<input type="file" accept=".dxf" hidden></label></div>`; wireFile(box, panZoom); return; }
   const [x0, y0, x1, y1] = bbox(P.D), pad = Math.max(x1 - x0, y1 - y0) * 0.04, side = (x1 - x0) * 0.3, vb = [x0 - pad - side, -y1 - pad, x1 - x0 + 2 * pad + side, y1 - y0 + 2 * pad];      /* vľavo miesto pre panel */
-  box.innerHTML = `<div class="p2"><svg class="vzk-svg p2-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><g class="p2-g" transform="scale(1,-1)"><g class="p2-geo">${geomSvg(P.D, P.hide || (P.hide = new Set()))}</g><g class="p2-own"></g><g class="p2-sy">${symsSvg()}</g><g class="p2-ov"></g></g>${textSvg(P.D)}</svg>
+  box.innerHTML = `<div class="p2"><svg class="vzk-svg p2-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><defs><pattern id="p2pomH" patternUnits="userSpaceOnUse" width="55" height="55" patternTransform="rotate(45)"><rect width="55" height="55" fill="#101113"/><line x1="0" y1="0" x2="0" y2="55" stroke="#6B717A" stroke-width="7"/></pattern></defs><g class="p2-g" transform="scale(1,-1)"><g class="p2-geo">${geomSvg(P.D, P.hide || (P.hide = new Set()))}</g><g class="p2-own"></g><g class="p2-sy">${symsSvg()}</g><g class="p2-ov"></g></g>${textSvg(P.D)}</svg>
     <div class="p2-tb3"></div><aside class="pl-side p2-side${P.pclosed ? ' closed' : ''}">${sideHtml()}</aside>${P.ro ? '' : `<nav class="pl-seg p2-tools">${TOOLS.map(([k, n, t]) => `<button data-tool="${k}" class="ic" title="${n} – ${t}">${ico2(k, 20)}</button>`).join('')}<i></i><button data-tg="ortho" class="ic" title="Ortho – len vodorovne / zvislo (F8, alebo podrž Shift)">${ico2('ortho', 20)}</button><button data-tg="snapOn" class="ic" title="Prichytenie – koniec, stred, priesečník, kolmo (F3)">${ico2('snapOn', 20)}</button><i></i><button data-lyr title="hladiny – zobraziť / skryť">Hladiny</button></nav>`}<div class="p2-lyr" hidden></div><div class="p2-st"></div>
 </div>`;
   const svg = box.querySelector('svg'), G = svg.querySelector('.p2-g'); panZoom(svg, vb); wireFile(box, panZoom);
@@ -394,7 +397,7 @@ export async function plan2dSheet(box, {zk, dxf, meta = {}, panZoom}) { await en
   const ry = H - M - 18, d = new Date().toLocaleDateString('sk-SK'), xl = W - M - 28, st = [meta.TextValue0, meta.TextValue1].filter(Boolean).join(' · ');
   const rozp = `<g class="vk-rz2"><rect x="${xl - 104}" y="${ry - 1}" width="${W - M - xl + 104 - 0.5}" height="18" fill="#fff"/><text x="${xl - 4}" y="${ry + 4.5}" text-anchor="end" class="t">Výkres spojov – kovanie a spojovací materiál</text><text x="${xl - 4}" y="${ry + 8.6}" text-anchor="end" class="s">${esc(st)}</text>
     <text x="${xl - 4}" y="${ry + 13.4}" text-anchor="end" class="p">${[esc(zk || ''), 'M 1:' + sc, A4 ? 'A4' : 'A3', d, 'rev. 0'].join(' — ')}</text><line x1="${xl}" y1="${ry}" x2="${xl}" y2="${ry + 15}" class="v"/><image href="${LOGO}" x="${xl + 3}" y="${ry}" width="20" height="6"/><text x="${xl + 3}" y="${ry + 14.6}" class="n">SP-01</text></g>`;
-  const svg = `<svg class="vk-sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm"><defs><clipPath id="vk-cl"><rect x="${M + 1}" y="${M + 1}" width="${lx - M - 2}" height="${H - 2 * M - 2}"/></clipPath></defs><rect width="${W}" height="${H}" fill="#fff"/><rect x="${M}" y="${M}" width="${W - 2 * M}" height="${H - 2 * M}" class="vk-fr"/><line x1="${lx}" y1="${M}" x2="${lx}" y2="${ry - 4}" class="vk-fr"/><g clip-path="url(#vk-cl)">${draw}${texts}</g>${legend}${rozp}</svg>`;
+  const svg = `<svg class="vk-sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm"><defs><pattern id="p2pomP" patternUnits="userSpaceOnUse" width="55" height="55" patternTransform="rotate(45)"><rect width="55" height="55" fill="#FFFFFF"/><line x1="0" y1="0" x2="0" y2="55" stroke="#3A3D42" stroke-width="5"/></pattern><clipPath id="vk-cl"><rect x="${M + 1}" y="${M + 1}" width="${lx - M - 2}" height="${H - 2 * M - 2}"/></clipPath></defs><rect width="${W}" height="${H}" fill="#fff"/><rect x="${M}" y="${M}" width="${W - 2 * M}" height="${H - 2 * M}" class="vk-fr"/><line x1="${lx}" y1="${M}" x2="${lx}" y2="${ry - 4}" class="vk-fr"/><g clip-path="url(#vk-cl)">${draw}${texts}</g>${legend}${rozp}</svg>`;
   /* obrazovka ako v CADe (4. 12.): list papiera na tmavom pozadí, približuje sa celý list; tlač = presný formát bez okolia */
   const PAD = Math.round(W * 0.06), scr = svg.replace(/^<svg class="vk-sheet"([^>]*?) viewBox="[^"]*" width="[^"]*" height="[^"]*">/, `<svg class="vk-sheet vk-scr"$1 viewBox="${-PAD} ${-PAD} ${W + 2 * PAD} ${H + 2 * PAD}" preserveAspectRatio="xMidYMid meet"><rect x="1.2" y="1.6" width="${W}" height="${H}" fill="rgba(0,0,0,.45)"/>`);
   box.innerHTML = `<div class="vk"><div class="vk-tb"><span>Výkres spojov · M 1:${sc}</span><span class="vk-fmt">${["A3", "A4"].map(f => `<button data-fmt="${f}" class="${(A4 ? "A4" : "A3") === f ? "on" : ""}">${f}</button>`).join("")}</span><span class="fill"></span><button data-vkp class="pri">Tlačiť / PDF</button></div><div class="vk-pv">${scr}</div></div>`;

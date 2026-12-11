@@ -26,7 +26,7 @@ export function ccClear(R) { CC.delete(R); }
 export function platesOf(R) {
   const CHW = chimneysOf(R.pmr.layout.walls || []);      /* komín nie je pomúrnica */
   return (R.pmr.layout.walls || []).map((w, i) => { if (!w.poly || w.poly.length < 4 || CHW.has(i)) return null; const lay = w.pl != null || w.gap != null; if (!(lay ? (w.pl > 1 && !w.tp && (w.ph || 0) > 0) : w.sup)) return null;
-    const P = w.poly, A = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], B = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2];
+    const P = w.pq || w.poly, A = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], B = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2];      /* w.pq: pás pomúrnice z pôdorysu DXF (IFC, 11. 12.) */
     const pe = POME.m[i] || {}; if (pe.del) return null; const w0 = lay ? w.pl : (w.pw || 145), w1 = +pe.w || w0, n2 = pe.n2 ? 2 : 1;      /* šírka a dvojitá pomúrnica (1. 12.: 120/145/170/195, „dvojmo vedľa seba“) – na stred steny */
     const half = w1 * n2 / 2, LA = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nA = [-(B[1] - A[1]) / LA, (B[0] - A[0]) / LA];
     /* šikmý koniec (pokos na rohu): bod na čiare pokosu vo VZDIALENOSTI half KOLMO od osi – predtým half po šikmej čiare → konce zúžené, styky „krivé“ (2. 12.) */

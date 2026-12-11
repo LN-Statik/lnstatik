@@ -1253,14 +1253,14 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .pf-t tr.del td{text-decoration:line-through;color:var(--muted)}.pf-t tr.del input,.pf-t tr.del select{opacity:.5}
 /* čistý pôdorys z Pamiru (4. 12.): ako SM.dwg používateľa – tlmené čiary (podklad ustúpi, spoje vyniknú) – tenké čiary bez výplní, osi prvkov bodkočiarkou, farebné sú len bloky spojov */
 .p2r-strecha{fill:none;stroke:#7A8088;stroke-width:1.6px;stroke-dasharray:calc(var(--s,.05) * 450px) calc(var(--s,.05) * 75px) calc(var(--s,.05) * 26px) calc(var(--s,.05) * 75px) calc(var(--s,.05) * 26px) calc(var(--s,.05) * 75px)}
-.p2r-opora{fill:none;stroke:#5A6068;stroke-width:1px}.p2r-hreben{stroke:#4C525A;stroke-width:.8px}.p2r-pom{fill:#101113;stroke:#5A6068;stroke-width:1px}
+.p2r-opora{fill:none;stroke:#5A6068;stroke-width:1px}.p2r-hreben{stroke:#4C525A;stroke-width:.8px}.p2r-pom{fill:url(#p2pomH);stroke:#5A6068;stroke-width:1px}
 .p2r-stena{stroke:#5A6068;stroke-width:1px}
-.p2r-prvok{stroke:#4C525A;stroke-width:.8px;stroke-dasharray:calc(var(--s,.05) * 340px) calc(var(--s,.05) * 75px) calc(var(--s,.05) * 26px) calc(var(--s,.05) * 75px)}
+.p2r-zav{stroke-width:1.1px;fill:none}.p2r-prvok{stroke:#4C525A;stroke-width:.8px;stroke-dasharray:calc(var(--s,.05) * 340px) calc(var(--s,.05) * 75px) calc(var(--s,.05) * 26px) calc(var(--s,.05) * 75px)}
 .p2r-pas{fill:none;stroke:#4C525A;stroke-width:.8px}
 /* Výkres A3 (4. 12. používateľ): čiary čierne/sivé – farebné sú len symboly; hrúbky v mm na papieri (--mm = 1 mm v jednotkách výkresu) */
 .vk-sheet .vk-dw .p2-geo [class^=p2r]{vector-effect:none}
 .vk-sheet .p2-geo .p2r-stena,.vk-sheet .p2-geo .p2r-opora{fill:none;stroke:#3A3D42!important;stroke-width:calc(var(--mm) * .18)}
-.vk-sheet .p2-geo .p2r-pom{fill:#F3F3F3;stroke:#3A3D42!important;stroke-width:calc(var(--mm) * .18)}
+.vk-sheet .p2-geo .p2r-pom{fill:url(#p2pomP);stroke:#3A3D42!important;stroke-width:calc(var(--mm) * .18)}
 .vk-sheet .p2-geo .p2r-strecha{fill:none;stroke:#1F2328!important;stroke-width:calc(var(--mm) * .35);stroke-dasharray:calc(var(--mm) * 6) calc(var(--mm) * 1) calc(var(--mm) * .35) calc(var(--mm) * 1) calc(var(--mm) * .35) calc(var(--mm) * 1)}
 .vk-sheet .p2-geo .p2r-prvok{stroke:#1F2328!important;stroke-width:calc(var(--mm) * .09);stroke-dasharray:calc(var(--mm) * 4.5) calc(var(--mm) * 1) calc(var(--mm) * .35) calc(var(--mm) * 1)}
 .vk-sheet .p2-geo .p2r-hreben{stroke:#1F2328!important;stroke-width:calc(var(--mm) * .09)}
