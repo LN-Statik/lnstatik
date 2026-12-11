@@ -296,6 +296,7 @@ html:not(.dk) .m-strecha .vzk-view,html:not(.dk) .m-spoje .vzk-view{background:#
 /* výkresy (pôdorys, väzník) ako list papiera – tlačové farby, ostré čiary, bez invertovania */
 html.dk .vzk-view svg.vzk-svg.paper{filter:none}
 .m-plan .vzk-view,.m-truss .vzk-trd{background:#F7F6F2}
+html.dk .m-plan .vzk-view{background:#000}      /* 11. 12.: bez svetlého bliknutia, kým sa 2D vykreslí */
 .m-plan .vzk-view{box-shadow:inset 0 0 0 1px var(--line)}
 .m-truss .vzk-view{background:var(--paper)}
 .vzk-hint{color:var(--muted)}
