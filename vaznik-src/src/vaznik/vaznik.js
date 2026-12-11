@@ -116,6 +116,8 @@ function prog() { const el = HOST && HOST.querySelector('.vzk-prog'); if (!el) r
 let PA = 0; function progAnim() { if (PA) return; const tick = () => { PA = 0; const el = HOST && HOST.querySelector('.vp2 .vpf'); if (!el || !VZ.busy) { VZ.pDisp = 0; return; } const S = VZ.steps || [], n = S.length || 1, ri = S.findIndex(x => x.st === 'run' || x.st === 'wait');
     const done = S.filter(x => x.st === 'ok' || x.st === 'skip' || x.st === 'err').length / n * 100, cap = ri < 0 ? 100 : Math.min(100, (ri + 1) / n * 100 - 1.5), goal = Math.max(pct(), done);
     let d = VZ.pDisp || 0; d += d < goal ? Math.max(0.15, (goal - d) * 0.09) : (d < cap ? 0.06 : 0); d = Math.min(d, Math.max(goal, cap)); VZ.pDisp = d; el.style.width = d.toFixed(2) + '%'; PA = requestAnimationFrame(tick); }; PA = requestAnimationFrame(tick); }
+/* latky zavetrenia v pôdoryse → 2D ich čiary presunie do hladiny Zavetrenie (11. 12.) */
+function zavSeg() { const B = VZ.R && VZ.R.pmr && VZ.R.pmr.layout && VZ.R.pmr.layout.braces; if (!VZ.pd || !B || !B.length) return; VZ.pd.zav = {seg: B.filter(q => q.a && q.b).map(q => [q.a.slice(0, 2), q.b.slice(0, 2)]), names: [...new Set(B.map(q => q.n).filter(Boolean))]}; }
 export async function vzkLoad(zk, force) {
   zk = String(zk || '').replace(/\s+/g, '').toUpperCase(); if (!zk || VZ.busy) return;
   /* plynulé prepnutie (3. 12. používateľ: „preblisklo to“): pri DXF_ONLY ostane zobrazená predchádzajúca strecha, kým sa nová nenačíta; priebeh sa ukáže, len keď načítanie trvá dlhšie */
@@ -183,7 +185,7 @@ export async function vzkLoad(zk, force) {
     if (!VZ.bg) { VZ.sel = null; VZ.view = 'plan'; if (VZ.pd) VZ.planK = '2d'; }      /* 3. 12. používateľ: po načítaní strechy najprv 2D (pri načítaní na pozadí ostane pohľad, ktorý si medzitým zvolil) */
     }
   } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
-  if (VZ.zk !== zk) return; VZ.busy = false; VZ.bg = false; draw();
+  if (VZ.zk !== zk) return; zavSeg(); VZ.busy = false; VZ.bg = false; draw();
   if (VZ.R && !VZ.R.stub && VZ.view !== '3d') { const pre = () => { try { if (VZ.zk === zk && !V3) offScene(); } catch (e) { /* nič */ } }; (window.requestIdleCallback || setTimeout)(pre, {timeout: 4000}); }      /* skrytá 3D scéna vopred – tlačidlo A potom hneď */
 }
 

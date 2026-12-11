@@ -41,7 +41,15 @@ async function ensure(zk, dxf) {
     P.sklad = (s && s.sklad) || {}; P.lines = (s && s.text === P.text && s.lines) || []; P.dims = (s && s.text === P.text && s.dims) || []; P.mode = (s && s.mode) || 'auto'; P.hide = new Set((s && s.text === P.text && s.hide) || []); P.lhide = new Set((s && s.lhide) || []); P.tmov = (s && s.text === P.text && s.tmov) || {}; P.fmt = (s && s.fmt) || 'A3'; P.est = (s && s.text === P.text && s.est) || {}; tmovApply();
   }
 }
-export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d, loading}) { await ensure(zk, dxf); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null; P.loading = !!loading;
+/* 11. 12. používateľ: „zavetrenia do zvlášť hladiny – pri načítaní zákazky vypnutá, dá sa zapnúť“: čiary DXF, ktoré ležia na latkách zavetrenia z IFC, a ich popisy → hladina Zavetrenie */
+export const LY_ZAV = 'Zavetrenie';
+function zavLayer(zav) { if (!P || !P.D || !zav || !zav.seg || P.zavFor === zav) return; P.zavFor = zav;
+  const ds = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], L = d[0] * d[0] + d[1] * d[1] || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / L)); return Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]); };
+  const near = (p, q) => zav.seg.some(([a, b]) => ds(p, a, b) < 80 && ds(q, a, b) < 80); let n = 0;
+  P.D.ents.forEach(e => { if (e.t === 'LINE' && isTrussLayer(e.ly) && near([e.p[0], e.p[1]], [e.p[2], e.p[3]])) { e.ly = LY_ZAV; n++; }
+    else if ((e.t === 'TEXT' || e.t === 'MTEXT') && e.s && zav.names.includes(String(e.s).trim())) { e.ly = LY_ZAV; n++; } });
+  if (n) { P._pl = null; P.lhide.add(LY_ZAV); } }      /* každé načítanie zákazky = hladina vypnutá */
+export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d, loading}) { await ensure(zk, dxf); if (dxf && dxf.zav) zavLayer(dxf.zav); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null; P.loading = !!loading;
   render(box, panZoom); }
 // AUTOMATICKY (3. 12. používateľ: „ty si sa už učil, ktorý detail má ísť kam v 3D – aplikuj tú časť symbolov“): spoje z pravidiel 3D na ich miestach + 2D pravidlá tam, kde 3D nič nedalo
 function genAuto() { const S2 = autoSymbols(P.D); let L3 = null; try { L3 = P.auto3d ? P.auto3d() : null; } catch (e) { L3 = null; }
