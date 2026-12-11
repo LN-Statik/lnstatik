@@ -1251,6 +1251,15 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .pf-t{border-collapse:collapse;width:100%}.pf-t th{position:sticky;top:0;background:var(--seg);text-align:left;font-weight:600;padding:6px 8px;color:var(--ink2)}
 .pf-t td{border-top:1px solid var(--line2);padding:4px 8px}.pf-t .pf-p{width:70px}.pf-t td:nth-child(2),.pf-t td:nth-child(3){width:130px}.pf-t .pf-x{width:34px}
 .pf-t .pf-x button{border-radius:50%;width:24px;height:24px;padding:0;line-height:1}
+.pf-box.pf-2{width:min(1240px,100%)}
+.pf-cols{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}.pf-cols section{min-width:0}
+.pf-ft{margin:10px 0 0!important;color:var(--muted)!important;font-size:12px}
+.pf-pl td{padding:5px 8px}.pf-pl .pf-n{color:var(--ink)}.pf-pl .pf-n i{color:var(--muted)}
+.pf-bd{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:700;background:var(--seg);color:var(--ink2)}
+.pf-pl tr.na td:first-child{box-shadow:inset 3px 0 0 var(--ok)}.pf-pl tr.na .pf-bd{background:color-mix(in srgb,var(--ok) 28%,transparent);color:var(--ink)}
+.pf-pl tr.st .pf-n{color:var(--ink2)}
+.pf-sw{width:150px;white-space:nowrap}.pf-box .pf-sw button{padding:3px 10px;border-radius:0;color:var(--muted)}.pf-box .pf-sw button:first-child{border-radius:7px 0 0 7px}.pf-box .pf-sw button:last-child{border-radius:0 7px 7px 0;border-left:0}
+.pf-box .pf-sw button.on{background:var(--ink2);color:var(--surface);border-color:var(--ink2);font-weight:600}.pf-box .pf-pl tr.na .pf-sw button.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .pf-t tr.del td{text-decoration:line-through;color:var(--muted)}.pf-t tr.del input,.pf-t tr.del select{opacity:.5}
 /* čistý pôdorys z Pamiru (4. 12.): ako SM.dwg používateľa – tlmené čiary (podklad ustúpi, spoje vyniknú) – tenké čiary bez výplní, osi prvkov bodkočiarkou, farebné sú len bloky spojov */
 .p2r-strecha{fill:none;stroke:#7A8088;stroke-width:1.6px;stroke-dasharray:calc(var(--s,.05) * 450px) calc(var(--s,.05) * 75px) calc(var(--s,.05) * 26px) calc(var(--s,.05) * 75px) calc(var(--s,.05) * 26px) calc(var(--s,.05) * 75px)}

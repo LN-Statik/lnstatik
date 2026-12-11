@@ -38,19 +38,25 @@ export function pfxDialog(host) {
   const commit = () => { clearTimeout(T); const seen = new Set(), rows = D.rows.map(r => ({...r, p: lettersOf(r.p)})).filter(r => r.p && !seen.has(r.p) && seen.add(r.p)), keep = new Set(rows.map(r => r.p)); pfxSave({rows, rez: (D.rez || []).filter(p => keep.has(p))}); };
   const later = () => { clearTimeout(T); T = setTimeout(commit, 500); };
   const close = () => { commit(); root.remove(); };
-  const yn = (v, k, i) => `<select data-f="${k}" data-i="${i}"><option value="1"${v ? ' selected' : ''}>Áno</option><option value="0"${v ? '' : ' selected'}>Nie</option></select>`;
   const draw = () => {
-    const rows = D.rows.map((r, i) => `<tr><td class="pf-p"><input data-f="p" data-i="${i}" value="${esc(r.p)}" maxlength="6"></td><td>${yn(r.pila, 'pila', i)}</td><td>${yn(r.vyr, 'vyr', i)}</td>
-      <td><input data-f="n" data-i="${i}" value="${esc(r.n)}"></td><td><input data-f="hu" data-i="${i}" value="${esc(r.hu)}" placeholder="Rácsostartó"></td><td class="pf-x"><button data-del="${i}" title="odobrať">−</button></td></tr>`).join('');
-    root.innerHTML = `<div class="pf-box" role="dialog" aria-label="Nastavenia – predpony prvkov"><div class="pf-hd"><h2>Nastavenia</h2><button class="pf-cl" data-cl title="zavrieť">✕</button></div>
-      <section><h3>Skratky</h3><p>Predpony prvkov. <b>Posiela sa na pílu</b> – Áno ide na pílu ako väzník, Nie je voľné rezivo (rezané na stavbe). <b>Výroba</b> – Áno ponúkne Výroba ako väzník aj bez styčníkových plechov. Prázdne HU = „Rácsostartó“. Zmeny sa ukladajú hneď.</p>
-        <div class="pf-tw"><table class="pf-t"><thead><tr><th>Predpona</th><th>Posiela sa na pílu</th><th>Výroba</th><th>Názov</th><th>HU</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-        <div class="pf-add"><input id="pf-np" placeholder="nová predpona" maxlength="6"><button data-add>Pridať</button></div></section></div>`;
+    /* 11. 12. používateľ: dve časti – 1) Prvky: predpona, názov, HU (tu sa prvky definujú); 2) Píla: predpona a názov len na čítanie, pri každom len či ide na pílu – „pozriem, vidím, viem“ */
+    const defs = D.rows.map((r, i) => `<tr><td class="pf-p"><input data-f="p" data-i="${i}" value="${esc(r.p)}" maxlength="6"></td><td><input data-f="n" data-i="${i}" value="${esc(r.n)}"></td><td><input data-f="hu" data-i="${i}" value="${esc(r.hu)}" placeholder="Rácsostartó"></td><td class="pf-x"><button data-del="${i}" title="odobrať">−</button></td></tr>`).join('');
+    const pila = D.rows.map((r, i) => `<tr class="${r.pila ? 'na' : 'st'}"><td class="pf-p"><b class="pf-bd">${esc(r.p)}</b></td><td class="pf-n">${esc(r.n) || '<i>bez názvu</i>'}</td><td class="pf-sw"><button data-pl="${i}" data-v="1" class="${r.pila ? 'on' : ''}">Na pílu</button><button data-pl="${i}" data-v="0" class="${r.pila ? '' : 'on'}">Nie</button></td></tr>`).join('');
+    const nP = D.rows.filter(r => r.pila).length;
+    root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – predpony prvkov"><div class="pf-hd"><h2>Nastavenia</h2><button class="pf-cl" data-cl title="zavrieť">✕</button></div>
+      <div class="pf-cols"><section><h3>Prvky</h3><p>Predpona, slovenský názov a preklad HU. Prázdne HU = „Rácsostartó“.</p>
+        <div class="pf-tw"><table class="pf-t"><thead><tr><th>Predpona</th><th>Názov</th><th>HU</th><th></th></tr></thead><tbody>${defs}</tbody></table></div>
+        <div class="pf-add"><input id="pf-np" placeholder="nová predpona" maxlength="6"><button data-add>Pridať</button></div></section>
+      <section><h3>Píla</h3><p>Ide na pílu ako väzník, alebo nie (voľné rezivo, rezané na stavbe). Na pílu: ${nP} z ${D.rows.length}.</p>
+        <div class="pf-tw"><table class="pf-t pf-pl"><thead><tr><th>Predpona</th><th>Názov</th><th>Píla</th></tr></thead><tbody>${pila}</tbody></table></div></section></div>
+      <p class="pf-ft">Zmeny sa ukladajú hneď.</p></div>`;
     const q = s => root.querySelector(s);
     q('[data-cl]').onclick = close;
     root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { D.rows.splice(+b.dataset.del, 1); commit(); draw(); });
-    root.querySelectorAll('[data-f]').forEach(el => { const set = () => { const r = D.rows[+el.dataset.i], f = el.dataset.f; r[f] = el.tagName === 'SELECT' ? el.value === '1' : f === 'p' ? el.value.toUpperCase() : el.value; };
-      if (el.tagName === 'SELECT') el.onchange = () => { set(); commit(); }; else { el.oninput = () => { set(); later(); }; el.onchange = () => { set(); commit(); if (el.dataset.f === 'p') draw(); }; } });
+    root.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { D.rows[+b.dataset.pl].pila = b.dataset.v === '1'; commit(); const y = root.querySelector('.pf-pl').closest('.pf-tw').scrollTop; draw(); root.querySelector('.pf-pl').closest('.pf-tw').scrollTop = y; });
+    root.querySelectorAll('input[data-f]').forEach(el => { const set = () => { const r = D.rows[+el.dataset.i], f = el.dataset.f; r[f] = f === 'p' ? el.value.toUpperCase() : el.value; };
+      const sync = () => { const i = +el.dataset.i, tr = root.querySelectorAll('.pf-pl tbody tr')[i]; if (!tr) return; const r = D.rows[i]; tr.querySelector('.pf-n').innerHTML = esc(r.n) || '<i>bez názvu</i>'; tr.querySelector('.pf-bd').textContent = r.p; };
+      el.oninput = () => { set(); sync(); later(); }; el.onchange = () => { set(); commit(); if (el.dataset.f === 'p') draw(); }; });
     const add = () => { const inp = q('#pf-np'), v = lettersOf(inp.value); if (!v) return; if (D.rows.some(r => lettersOf(r.p) === v)) { inp.select(); return; } D.rows.push({p: v, pila: false, vyr: false, n: '', hu: ''}); commit(); draw(); const n = root.querySelector(`input[data-f="n"][data-i="${D.rows.length - 1}"]`); if (n) { n.scrollIntoView({block: 'nearest'}); n.focus(); } };
     q('[data-add]').onclick = add; q('#pf-np').onkeydown = e => { if (e.key === 'Enter') add(); };
   };
