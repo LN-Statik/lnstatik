@@ -37,7 +37,8 @@ Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRA
   - `vaznik/spui.js` – vrstva spojov v 3D, knižnica, automatické spoje (stdHtml/autoApply), vvScrew (THT), platesFitAll (uholníky), symboly, kontrola.
   - `vaznik/spgeo.js` – tvary kusov (typePc, typeShapes, pcResolve); `spkat.js` – katalóg typov (A01, B03, D02…).
   - `vaznik/plan2d.js` – Pôdorys 2D z DXF (úpravy symbolov, počty); `dxf2d.js` čítanie/zápis DXF; `osad2d.js` návrh symbolov; `blok2d.js` bloky používateľa.
-  - `vaznik/statika.js`, `statui.js` – Statika; `vystupy.js` – výkresy a výpisy (A4); `ws.css` – štýly.
+  - `vaznik/ifc.js`, `ifcroof.js`, `prut.js` – načítanie .ifc a model; `vystupy.js` – Spojovací (Sklad, Montáž, A4); `ws.css` – štýly.
+  - Staré časti (.pmr, MXF, PDF, statika, výkres väzníka, kontrola) sú v `vaznik-src/archiv/` (README) – nie sú súčasťou programu.
 - Nasadenie: `./tools_bump.sh; git add -A; git commit; git push; sleep 45; gh run list -L 1` (GitHub Pages).
 - Testy: `vaznik-src/test/README.md` (lokálne servery, prihlásenie, hotové kontroly spojov).
 - Repo je VEREJNÉ: žiadne heslá, žiadne dáta zákaziek ani mená zákazníkov do repa.

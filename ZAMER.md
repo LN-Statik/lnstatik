@@ -70,3 +70,4 @@
 
 - (11. 12.) Pomúrnica: v IFC nie je. O tom, či na stene je a akú má šírku, rozhoduje pás v pôdoryse DXF, výška je z JSON. Pri načítaní sa porovná dĺžka aj kubatúra: JSON ↔ výkres ↔ 3D (do 5 - (11. 12.) Pomúrnica: v IFC nie je. O tom, či na stene je a akú má šírku, rozhoduje pás v pôdoryse DXF, výška je z JSON. Pri načítaní sa porovná dĺžka aj kubatúra: JSON ↔ výkres ↔ 3D (do 5 percent). Výsledok je v Podkladoch.
 - (11. 12.) Načítavajú sa už len 3 podklady (.ifc, .dxf, .json). Bez .ifc zákazka neotvorí a program napíše, čo chýba. Nastavený vlastný priečinok projektov má vždy prednosť; keď chýba povolenie, program o neho požiada a nepadá na server.
+- 11. 12. 2026: staré veci nemajú ovplyvňovať program – nič nemazať, ale odložiť do archívu (vaznik-src/archiv/) a vracať len na jeho pokyn.

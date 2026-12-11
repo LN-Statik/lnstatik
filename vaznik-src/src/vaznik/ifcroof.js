@@ -3,8 +3,7 @@
 // aby 3D, spoje, tlačidlo A a výstupy fungovali bez zmeny. Druhy prútov (Horní pás, Diagonála…) a vrstvy z exportu JSON (TIMBER_TABLE, FRAMES_TABLE).
 // Súradnice: mm, os z hore, z = 0 vo výške uloženia (vrch stien) – rovnako ako pôdorys DXF z Pamiru.
 import {polyhedron} from '../apps/vazniky/geom3d.js';
-import {hullPlanes} from './mxsol.js';
-import {memberDims, checkAll} from './model.js';
+import {hullPlanes, memberDims} from './prut.js';
 import {parseDxf} from './dxf2d.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -83,7 +82,7 @@ export function buildRoofIfc(D, pj, opt = {}) {
     return {mark: F.mark, F, S, MX: null, PV: null, count: cnt[F.mark], count0: cnt[F.mark], mem, plates: S.plates, box: F.box, lie: !!S.lie, brace: !!F.brace, span: F.box[2] - F.box[0], height: F.box[3] - F.box[1], tlc: null, fromMx: true, fromIfc: true}; })
     .sort((a, b) => a.mark.localeCompare(b.mark, 'sk', {numeric: true}));
   const R = {job: pmr.meta.JobNo, meta: pmr.meta, pmr, sol, sol0: sol, useMx: true, ifc: true, types, byMark, mxf: null, vyr: null, tl: null};
-  try { R.chk = checkAll(R); } catch (e) { console.warn('kontrola', e); R.chk = Object.fromEntries(types.map(t => [t.mark, {ok: true, cut: [], count: {plan: t.count}}])); }
+  R.chk = Object.fromEntries(types.map(t => [t.mark, {ok: true, cut: [], count: {plan: t.count}}]));      /* kontrola proti výrobným PDF/MXF (checkAll) je v archiv/ – IFC je výroba sama */
   R.zdr = {checks: [{co: 'Model z IFC (Pamir)', ok: true, det: `${sol.length} kusov, ${types.length} typov, ${braces.length} latiek zavetrenia, ${walls.length} stien`}].concat(pom ? [pom] : [])}; R.pom = pom;
   return R;
 }
