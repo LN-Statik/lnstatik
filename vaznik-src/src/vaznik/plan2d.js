@@ -118,9 +118,9 @@ function roles(D, name) {
       if (!e.cl) e.role = 'stena';
       else { let A = 0, mx = 0; const n = e.p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, x0 = e.p[2 * i], y0 = e.p[2 * i + 1], x1 = e.p[2 * j], y1 = e.p[2 * j + 1]; A += x0 * y1 - x1 * y0; mx = Math.max(mx, Math.hypot(x1 - x0, y1 - y0)); }
         const w = Math.abs(A) / 2 / (mx || 1); let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; for (let i = 0; i < e.p.length; i += 2) { x0 = Math.min(x0, e.p[i]); x1 = Math.max(x1, e.p[i]); y0 = Math.min(y0, e.p[i + 1]); y1 = Math.max(y1, e.p[i + 1]); }
-        const h = (D.hatch || []).find(q => Math.abs(q.bb[0] - x0) < 6 && Math.abs(q.bb[1] - y0) < 6 && Math.abs(q.bb[2] - x1) < 6 && Math.abs(q.bb[3] - y1) < 6);      /* výplň Pamiru: 9 = pomúrnica, 254 = iná podpora */
+        const h = (D.hatch || []).find(q => Math.abs(q.bb[0] - x0) < 6 && Math.abs(q.bb[1] - y0) < 6 && Math.abs(q.bb[2] - x1) < 6 && Math.abs(q.bb[3] - y1) < 6);      /* výplň Pamiru: 9 = obvodová stena / pomúrnica, 254 = vnútorná stena / pomúrnica (11. 12., 26ZK153: pás 145 so šrafou 254 = pomúrnica na vnútornej stene) */
         if (h) e.hb = h;
-        e.role = h && h.c === 24 ? null : h && h.c === 151 ? 'strecha' : h && h.c === 9 ? (w <= 220 ? 'pom' : 'opora') :      /* 11. 12.: Pamir šrafuje aj steny bez pomúrnice (300) – šrafa len na pás pomúrnice */ h && h.c === 254 ? 'opora' : w >= 1000 ? 'strecha' : w >= 400 ? null : w >= 120 && w <= 170 ? 'pom' : 'opora'; } }      /* 24 = malá značka Pamiru (štvorček) – ignorovať */
+        e.role = h && h.c === 24 ? null : h && h.c === 151 ? 'strecha' : h && h.c === 9 ? (w <= 220 ? 'pom' : 'opora') :      /* 11. 12.: Pamir šrafuje aj steny bez pomúrnice (300) – šrafa len na pás pomúrnice */ h && h.c === 254 ? (w <= 170 ? 'pom' : 'opora') : w >= 1000 ? 'strecha' : w >= 400 ? null : w >= 120 && w <= 170 ? 'pom' : 'opora'; } }      /* 24 = malá značka Pamiru (štvorček) – ignorovať */
     else e.role = null;
     if (!e.role) e.skip = 1; });
   /* strecha: okraj (hrana len jednej roviny) vs. nárožie/hrebeň/úžľabie (hrana dvoch rovín) – 4. 12.: okraj 0,40 dvojbodkočiarkou */

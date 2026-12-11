@@ -161,6 +161,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Tlačidlo A = len 2D pravidlá z pôdorysu DXF, 3D návrh sa nepoužíva (11. 12.).
 - A01 v 2D: kotva na osi pomúrnice v strede poľa medzi susednými kusmi, v každom druhom poli od začiatku pásu. Pri párnom počte polí je kotva aj v poslednom poli (11. 12.).
 - Vkladanie symbolu sa vždy prichytí: najprv voľné miesto podľa pravidiel, potom priesečník kusov, potom bod výkresu. Voľne sa vkladá len so Shift (11. 12.).
+- Pomúrnica v 2D (11. 12.): pás do 170 mm so šrafou Pamiru 9 (obvod) aj 254 (vnútorná stena) = pomúrnica; širšia šrafa = stena bez pomúrnice.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
