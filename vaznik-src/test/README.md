@@ -34,3 +34,6 @@ V stránke: `window.__vzk` (api3, `spL` = vrstva spojov), `window.__sps` (stav s
 - Pred meraním `spL.vvReset()` (pamäť polôh), inak test ukazuje staré výsledky.
 - Prepínač Prehliadač / Pracovný je zrušený (3. 12.) – projektant je vždy v pracovnom režime.
 - Meraj celú zákazku, nie jedno miesto. Výsledok zapíš do SPOJE_PRAVIDLA.md (Poučenia z ladenia).
+
+## Export Pamiru (.ifc + .dxf + .json) – od 11. 12.
+Do `/tmp/vzdata/<ZK>/` daj `<ZK>.ifc`, `e.dxf`, `e.json` (mock ich podá ako `Export Pamir/…`). Test: `ZK=26ZK153 node vz.mjs "$PW" ./ifc_nacitanie.mjs`.

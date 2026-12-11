@@ -10,7 +10,7 @@ import {baseMk} from './vyroba.js';
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
 // konvexný obal bodov → roviny [nx, ny, nz, d] (n · p ≤ d) pre polyhedron
-function hullPlanes(P) {
+export function hullPlanes(P) {
   const out = [], n0 = P.length;
   for (let i = 0; i < n0; i++) for (let j = i + 1; j < n0; j++) for (let k = j + 1; k < n0; k++) {
     let n = cross(sub(P[j], P[i]), sub(P[k], P[i])); const L = Math.hypot(...n); if (L < 1e-6) continue; n = n.map(x => x / L); let d = dot(n, P[i]), pos = 0, neg = 0;

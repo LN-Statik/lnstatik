@@ -63,3 +63,5 @@
 - (4. 12.) Hranica práce: statik dáva exaktné technické výstupy (čo a koľko presne ide – prvky, spoje, pomúrnica, stuženie, porezový plán), nie výdajku/sklad/ceny; výstupy majú byť také, aby ich výroba a sklad použili bez pátrania vo výkresoch. Rozdelenie prvkov (píla / výroba / voľné rezivo) podľa tabuľky Skratiek, výnimky voliteľné na zákazke.
 
 - (8. 12.) Sklad: inventúru sledovať nechce („ťažko sledovať nejakú inventúru“) – chce len, aby výpisy obsahovali to, čo sklad naozaj vedie. Zoznam skladu (.xls z účtovníctva) sa načíta raz v Tectum → Sklad → Materiál; výpis do skladu potom ukáže kartu a názov zo skladu alebo „sklad nevedie“. Množstvá a ceny sa neprenášajú.
+
+- (11. 12.) Hlavný podklad zákazky = export Pamiru v jednom priečinku: <ZK>.ifc (3D presne ako v Pamire), <ZK>*.dxf (pôdorys aj so zavetrením), <ZK>.json. Keď je .ifc, .pmr / MXF / výrobné PDF sa nečítajú; starý postup ostáva len pre zákazky bez .ifc.

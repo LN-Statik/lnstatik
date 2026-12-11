@@ -82,6 +82,11 @@ function pickFiles(F, zk) {
     mat: newest(V.filter(f => /material.*\.xlsx$/i.test(low(f)))), laser: V.filter(f => /laser\/.*\.dxf$/i.test(low(f))), pd: pdPick(fs, zk, newest, inStat, inVyr),
     pj: newest(fs.filter(f => /^JSON\//i.test(f.rel) && f.rel.split('/').pop().toUpperCase() === zk + '.JSON')) || newest(fs.filter(f => /^JSON\//i.test(f.rel)))};      /* export Pamiru (1_Projekty/JSON) – prierezy prvkov */
 }
+/* 11. 12. používateľ: „primárne nech pracuje s .ifc, .dxf a .json“ – export Pamiru do jedného priečinka: <ZK>.ifc (3D), <ZK>*.dxf (pôdorys so zavetrením), <ZK>.json */
+function pickIfc(F, zk, U) { const fs = F.files || [], newest = A => A.slice().sort((a, b) => b.t - a.t)[0] || null, nm = f => f.rel.split('/').pop().normalize('NFC').toUpperCase(), dir = f => f.rel.split('/').slice(0, -1).join('/'), mine = (f, ext) => nm(f).startsWith(zk) && nm(f).endsWith(ext);
+  const I = fs.filter(f => mine(f, '.IFC')), ifc = newest(I.filter(f => nm(f) === zk + '.IFC')) || newest(I); if (!ifc) return U;
+  const here = f => dir(f) === dir(ifc), D = fs.filter(f => mine(f, '.DXF') && !/(^|\/)laser\//i.test(f.rel)), J = fs.filter(f => mine(f, '.JSON'));
+  return Object.assign({}, U, {ifc, pd: newest(D.filter(f => here(f) && nm(f) === zk + '.DXF')) || newest(D.filter(here)) || U.pd || newest(D), pj: newest(J.filter(f => here(f) && nm(f) === zk + '.JSON')) || U.pj || newest(J)}); }
 
 // šírky prvkov v pôdoryse z exportu Pamiru (JSON): {P1: 140, GL1: 120} – hrúbka prierezu (prvé číslo „140 x 240“) pásu prvku (4. 12.: P a G s hrúbkami)
 function pamirWidths(J) { const out = {}; try { (J.ProjectData || []).forEach(t => (t.TIMBER_TABLE || []).forEach(r => { const f = String(r.FRAME || '').toUpperCase(), w = +r.THICKNESS || 0; if (!f || !w) return;
@@ -99,7 +104,7 @@ function pdPick(fs, zk, newest, inStat, inVyr) { const D = fs.filter(f => /\.dxf
   const z = D.filter(f => nm(f) === zk || nm(f).startsWith(zk + ' ') || nm(f).startsWith(zk + '_')); if (z.length) return newest(z);
   return newest(D.filter(f => !/(^|\/)laser\//i.test(f.rel) && !/^(V|N|K|NK|PN|W|G|GL|T|O)\d/i.test(nm(f)))); }
 // priebeh načítania – kroky s vlastným stavom (čaká / beží / hotovo / preskočené / chyba) a celkové percentá
-const STEPS = [['find', 'Hľadám zákazku v OneDrive'], ['copy', 'Uložená kópia modelu'], ['pmr', 'Pamir (.pmr) – tvar a rozmiestnenie'], ['mxf', 'MXF – presné tvary prútov'], ['vv', 'Výrobný výkres – dĺžky a počty'], ['tl', 'TrussList – počty kusov'], ['vk', 'Výkres krovu – polohy, prierezy, stuženie'], ['plr', 'PLR výkres – tvary vyrobených väzníkov'], ['mat', 'Výkaz materiálu – počty variantov'], ['pd', 'Pôdorys (.dxf) – podklad pre spoje'], ['build', 'Stavba modelu a kontrola'], ['sp', 'Spoje zákazky'], ['save', 'Ukladám kópiu modelu']];
+const STEPS = [['find', 'Hľadám zákazku v OneDrive'], ['copy', 'Uložená kópia modelu'], ['ifc', '3D model z Pamiru (.ifc)'], ['pmr', 'Pamir (.pmr) – tvar a rozmiestnenie'], ['mxf', 'MXF – presné tvary prútov'], ['vv', 'Výrobný výkres – dĺžky a počty'], ['tl', 'TrussList – počty kusov'], ['vk', 'Výkres krovu – polohy, prierezy, stuženie'], ['plr', 'PLR výkres – tvary vyrobených väzníkov'], ['mat', 'Výkaz materiálu – počty variantov'], ['pd', 'Pôdorys (.dxf) – podklad pre spoje'], ['build', 'Stavba modelu a kontrola'], ['sp', 'Spoje zákazky'], ['save', 'Ukladám kópiu modelu']];
 function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '', f: 0})); VZ.t0 = Date.now(); }
 function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
 function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
@@ -118,11 +123,11 @@ export async function vzkLoad(zk, force) {
   if (keepView) { const t0 = setTimeout(() => { if (VZ.busy && VZ.zk === zk) { VZ.R = null; draw(); } }, 700); VZ._kt = t0; } else draw();
   try {
     step('find', 'run', VZ.dk && VZ.dk.src ? 'môj priečinok projektov' : ''); const F = VZ.dk && VZ.dk.src ? await diskFind(zk) : await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
-    const U = pickFiles(F, zk); VZ.find = F; VZ.used = U; if (!U.pmr && !DXF_ONLY) throw new Error('V priečinku ' + F.name + ' sa nenašiel projekt Pamiru (.pmr v 05_Statika).');
+    const U = pickIfc(F, zk, pickFiles(F, zk)); VZ.find = F; VZ.used = U; if (!U.pmr && !U.ifc && !DXF_ONLY) throw new Error('V priečinku ' + F.name + ' sa nenašiel projekt Pamiru (.pmr v 05_Statika).');
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
     VZ.pjson = null; if (U.pj) { try { VZ.pjson = JSON.parse(new TextDecoder().decode(await fileBuf(U.pj.p))); } catch (e) { console.warn('JSON Pamiru', e); } }      /* export Pamiru (1_Projekty/JSON): prierezy prvkov, strešné roviny */
     if (DXF_ONLY) {      /* len pôdorys DXF: rýchle načítanie, model sa nestavia */
-      ['copy', 'pmr', 'mxf', 'vv', 'tl', 'vk', 'plr', 'mat', 'build', 'save'].forEach(k => step(k, 'skip', 'vypnuté – načítava sa len DXF'));
+      ['copy', 'ifc', 'pmr', 'mxf', 'vv', 'tl', 'vk', 'plr', 'mat', 'build', 'save'].forEach(k => step(k, 'skip', 'vypnuté – načítava sa len DXF'));
       if (!U.pd) { const fs = F.files || [], vyr = fs.filter(f => /(^|\/)0?6[_ ]/.test(f.rel)).length, pmr = fs.some(f => /(^|\/)0?5[_ ]/.test(f.rel) && /\.pmr$/i.test(f.rel));      /* 4. 12.: zrozumiteľná príčina */
         throw new Error(!vyr ? 'Zákazka ' + zk + ' ešte nie je vo výrobe – priečinok 06_Výroba je prázdny' + (pmr ? ' (Pamir v 05_Statika už je, chýba export Podlaží 1.dxf).' : ' a v 05_Statika nie je ani projekt Pamiru.') : 'V 06_Výroba zákazky ' + zk + ' chýba pôdorys z Pamiru – ulož ho ako Podlaží 1.dxf.'); }
       step('pd', 'run', U.pd.rel); VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; step('pd', 'ok', U.pd.rel);
@@ -135,7 +140,18 @@ export async function vzkLoad(zk, force) {
       step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel);
         VZ.R = stubRoof(F, zk, VZ.pd); VZ.R.loading = true; VZ.warn = []; try { await spLoad(zk); } catch (e) { /* spoje sa načítajú znova s modelom */ }
         VZ.sel = null; VZ.view = 'plan'; VZ.planK = '2d'; VZ.busy = false; VZ.bg = true; clearTimeout(VZ._kt); await P2D; draw(); } catch (e) { VZ.pd = null; step('pd', 'err', e.message); } }
-    const fp = fpOf(U); let snap = null;
+    if (U.ifc) {      /* 11. 12.: model z IFC (presne ako v Pamire) – .pmr, MXF ani výrobné PDF sa nečítajú */
+      ['copy', 'pmr', 'mxf', 'vv', 'tl', 'vk', 'plr', 'mat', 'save'].forEach(k => step(k, 'skip', 'netreba – model z .ifc'));
+      step('ifc', 'run', U.ifc.rel); const warn = []; const [{readIfc}, {buildRoofIfc}] = await Promise.all([import('./ifc.js'), import('./ifcroof.js')]); const D = readIfc(await fileBuf(U.ifc.p)); step('ifc', 'ok', U.ifc.rel + ' · ' + D.asm.length + ' kusov');
+      if (VZ.tok !== tok) return;
+      if (VZ.pd && VZ.bg) step('pd', 'ok', U.pd.rel); else if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel); } catch (e) { VZ.pd = null; warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else { VZ.pd = null; step('pd', 'skip', 'nenájdený – pri .ifc ulož aj ' + zk + '.dxf'); }
+      if (!VZ.pjson) warn.push('Pri ' + U.ifc.rel.split('/').pop() + ' chýba ' + zk + '.json z Pamiru – druhy prútov (pás / výplň) sú odhadom.');
+      step('build', 'run'); const st = stubRoof(F, zk, VZ.pd || {text: ''}); VZ.R = buildRoofIfc(D, VZ.pjson, {name: st.meta.TextValue0, place: st.meta.TextValue1}); VZ.warn = warn;
+      step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.sol.length + ' ks · ' + VZ.R.pmr.layout.braces.length + ' latiek zavetrenia');
+      step('sp', 'run'); await spLoad(zk); try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
+      if (!VZ.bg) { VZ.sel = null; VZ.view = 'plan'; if (VZ.pd) VZ.planK = '2d'; }
+    } else {
+    step('ifc', 'skip', 'nenájdené – model z .pmr'); const fp = fpOf(U); let snap = null;
     step('copy', 'run'); if (!F.local) try { const r = await api({op: 'model_get', dir: F.dir}, true); if (r instanceof ArrayBuffer) snap = await unpack(r); } catch (e) { console.warn('kópia', e); }
     const warn = []; let pmr, mxf = null, vyr = null, tl = null, vk = null, mat = null, plr = null;
     if (snap && snap.v === SNAP_V && fpSame(snap.fp, fp) && !force) {
@@ -165,6 +181,7 @@ export async function vzkLoad(zk, force) {
       catch (e) { step('save', 'err', e.message); warn.push('Kópiu modelu sa nepodarilo uložiť: ' + e.message); } }
     else step('save', 'skip', 'netreba – kópia je aktuálna');
     if (!VZ.bg) { VZ.sel = null; VZ.view = 'plan'; if (VZ.pd) VZ.planK = '2d'; }      /* 3. 12. používateľ: po načítaní strechy najprv 2D (pri načítaní na pozadí ostane pohľad, ktorý si medzitým zvolil) */
+    }
   } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
   if (VZ.zk !== zk) return; VZ.busy = false; VZ.bg = false; draw();
   if (VZ.R && !VZ.R.stub && VZ.view !== '3d') { const pre = () => { try { if (VZ.zk === zk && !V3) offScene(); } catch (e) { /* nič */ } }; (window.requestIdleCallback || setTimeout)(pre, {timeout: 4000}); }      /* skrytá 3D scéna vopred – tlačidlo A potom hneď */
@@ -173,7 +190,7 @@ export async function vzkLoad(zk, force) {
 // ------------------------------------------------------------------ stránka
 export function vzkOpen(page) { HOST = page; draw(); }
 function status() { const el = HOST && HOST.querySelector('.vzk-msg'); if (el) el.textContent = VZ.msg; }
-const PODS = () => { const U = VZ.used || {}; return [[U.pmr, 'Projekt Pamiru (.pmr)'], [U.mxf, 'MXF – výroba'], [U.vv, 'Výrobný výkres'], [U.tl, 'TrussList'], [U.vk, 'Výkres krovu' + (U.vk && U.vk.kind && U.vk.kind !== 'výrobný' ? ' (' + U.vk.kind + ')' : '')], [U.v3d, '3D výkres'], [U.mat, 'Materiál .xlsx'], [U.laser && U.laser.length ? U.laser : null, 'Laser DXF' + (U.laser && U.laser.length ? ' (' + U.laser.length + ')' : '')]]; };
+const PODS = () => { const U = VZ.used || {}; if (U.ifc) return [[U.ifc, '3D model (.ifc)'], [U.pd, 'Pôdorys (.dxf)'], [U.pj, 'Export Pamiru (.json)']];      /* 11. 12.: export Pamiru – stačia tieto tri */ return [[U.pmr, 'Projekt Pamiru (.pmr)'], [U.mxf, 'MXF – výroba'], [U.vv, 'Výrobný výkres'], [U.tl, 'TrussList'], [U.vk, 'Výkres krovu' + (U.vk && U.vk.kind && U.vk.kind !== 'výrobný' ? ' (' + U.vk.kind + ')' : '')], [U.v3d, '3D výkres'], [U.mat, 'Materiál .xlsx'], [U.laser && U.laser.length ? U.laser : null, 'Laser DXF' + (U.laser && U.laser.length ? ' (' + U.laser.length + ')' : '')]]; };
 function chips() {
   if (!VZ.find) return '';
   return PODS().map(([f, t]) => `<li class="${f ? 'ok' : ''}" title="${esc(f ? (Array.isArray(f) ? f.map(x => x.rel).join('\n') : f.rel) : 'nenájdené')}"><i>${f ? '✓' : '–'}</i>${esc(t)}</li>`).join('');
