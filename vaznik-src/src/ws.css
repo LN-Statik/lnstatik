@@ -1627,3 +1627,8 @@ html.vz-mv #pg *{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 #vzgate .lge{margin:0;text-align:center;color:#E9604E;font-size:14px}#vzgate .lge:empty{display:none}
 #vzgate .lglogo{display:flex;justify-content:center;margin:4px auto 0;opacity:.6}
 #vzgate input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #0E0D0F inset;-webkit-text-fill-color:#F1F2F4;caret-color:#F1F2F4}
+/* 12. 12. používateľ: „slnečné svetlo v strede“ preč – výber zákazky a načítanie zákazky na rovnom tmavom pozadí (vrstevnice ostávajú) */
+.ws-empty:has(.vz-pick),.ws-empty.ws-ld{background:#0B0B0D!important}
+/* 12. 12. používateľ: horný panel zbytočne vysoký, podčiarknutie čísla zákazky „krivo, ako rozpadnuté“ – nižší panel, čiara presne pod textom a na spodnej hrane */
+.ap-hd{height:44px!important}
+#pg .ap-t.on:after{left:14px;right:14px;bottom:0;height:2px;border-radius:2px 2px 0 0}
