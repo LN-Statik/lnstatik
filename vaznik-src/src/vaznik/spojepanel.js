@@ -43,7 +43,7 @@ export async function spojeView(el, cx, redo, close) {
     ${t.own && isSeedType(t.id) ? `<button class="sj-rs" data-jr="${esc(t.id)}">↺ pôvodné zloženie</button>` : ''}</div>` : '';
   ST.anim = false;
   el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Spoje</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header>
-    <div class="sj-b2"><section class="ap-scr sj-l" id="sj-l">${list(used) || '<div class="sj-e">–</div>'}${rest.length ? `<button class="sj-more" data-jall>${ST.all ? 'Skryť ostatné' : 'Ostatné'} · ${rest.length}</button>${ST.all ? list(rest) : ''}` : ''}${pop}</section>
+    <div class="sj-b2"><section class="ap-scr sj-l" id="sj-l">${list(used) || '<div class="sj-e">–</div>'}${rest.length ? `<button class="sj-more${ST.all ? ' on' : ''}" data-jall><span>${ST.all ? 'Skryť ostatné' : 'Ostatné'} · ${rest.length}</span><i>${ST.all ? '▴' : '▾'}</i></button>${ST.all ? list(rest) : ''}` : ''}${pop}</section>
     <aside class="sj-rt sj-skl"><h4>Do skladu</h4>${(() => { const M = spojeMat(C), kv = M.find(m => /^konvex/i.test(m.sk)), R = M.map(m => [m.id, m.sk, m.n]).concat(kv ? [['plyn', 'Plyn', Math.ceil(kv.n / 1250)]] : []);      /* 12. 12. používateľ: počet pre sklad (s rezervou) sa nastavuje tu, Tlač je len náhľad; plyn = 1 náplň / 1250 konvexov */
       return R.length ? R.map(([id, nm, n]) => `<div class="sj-m sj-mk" title="${esc(nm)}"><b>${nf(n)}</b><span>${esc(nm)}</span><input data-jsk="${esc(id)}" value="${esc(SK[id] != null ? String(SK[id]) : '')}" placeholder="${nf(n)}"></div>`).join('') : '<div class="sj-e">–</div>'; })()}</aside></div></div>`;
   /* poloha okna: vedľa kliknutého bloku, za jeho textom; nevyjde zo zoznamu */

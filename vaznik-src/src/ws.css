@@ -1515,3 +1515,8 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .sj-mk input{width:78px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.22);border-radius:7px;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;text-align:right;padding:4px 8px}
 .sj-mk input::placeholder{color:rgba(255,255,255,.22);font-weight:400}.sj-mk input:focus{outline:0;border-color:rgba(156,203,176,.55)}
 .rzv{font-weight:600}
+/* 12. 12. používateľ: „Ostatné“ lepšie vidno; po rozbalení ostane prilepené hore v zozname, aby sa dalo hneď zbaliť */
+#pg .sj-more{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 6px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.045)!important;color:var(--ink2);font-size:13px;font-weight:500}
+#pg .sj-more i{font-style:normal;margin-left:auto;font-size:11px;color:var(--muted)}
+#pg .sj-more:hover{background:rgba(255,255,255,.07)!important;color:var(--ink)}
+#pg .sj-more.on{position:sticky;top:-4px;z-index:3;background:#24262B!important;color:var(--ink);box-shadow:0 8px 18px rgba(0,0,0,.35)}
