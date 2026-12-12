@@ -87,7 +87,7 @@ function sheetDet(ctx, it, nr) {
 }
 
 function sheetVyp(ctx, which, nr) {
-  if (ctx.sp2) { const S2 = spSheets(ctx.R, LS('lnsm_vzk_vlang') || 'sk', ctx.sp2, ctx.rez || {}); return `<div class="sht a4p vp">${which === 'p2mt' ? S2.montX : which === 'p2so' ? S2.sortiment : S2.skladX}</div>`; }      /* report Spojovací: z 2D */
+  if (ctx.sp2) { const S2 = spSheets(ctx.R, LS('lnsm_vzk_vlang') || 'sk', ctx.sp2, ctx.rez || {}, !!ctx.ro); return `<div class="sht a4p vp">${which === 'p2mt' ? S2.montX : which === 'p2so' ? S2.sortiment : S2.skladX}</div>`; }      /* report Spojovací: z 2D */
   const S = spSheets(ctx.R, LS('lnsm_vzk_vlang') || 'sk');
   return `<div class="sht a4p vp">${which === 'vm' ? S.sheet : S.sklad}</div>`;
 }

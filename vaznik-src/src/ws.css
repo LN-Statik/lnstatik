@@ -1479,3 +1479,39 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .sj-sum .sj-bl span{padding:4px 2px!important;font-size:12px}
 .sj-sum .sj-bl b{font-weight:500;color:var(--ink2)}
 .sj-sum .sj-bl i{color:var(--ink2);opacity:.6}
+/* 12. 12. používateľ: Spoje – zoznam blokov jedným riadkom, úprava v malom okne pri bloku (K4b „so šmrncom“) */
+.ap-sheet.ap-spo{width:min(900px,calc(100% - 48px))!important}
+.sj-b2{grid-template-columns:minmax(0,1fr)!important}
+.sj-l{position:relative}
+.sj-r{cursor:pointer}
+.sj-r.on{background:rgba(255,255,255,.06)!important}
+.sj-t{color:var(--ink2);opacity:.75;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sj-t i{font-style:normal;margin:0 8px;opacity:.5}.sj-t em{font-style:normal;opacity:.5}
+.sj-pop{position:absolute;z-index:5;width:400px;background:linear-gradient(180deg,#202227,#17181C);border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.3);padding:14px 16px 12px;cursor:default}
+.sj-pop.in{animation:sjIn .16s ease-out}
+@keyframes sjIn{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sj-pop.in{animation:none}}
+.sj-ph{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.sj-pi{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.09),rgba(255,255,255,.02) 70%);border:1px solid rgba(255,255,255,.06)}
+.sj-ph b{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em}.sj-ph small{color:#9CCBB0;font-size:12px}
+#pg .sj-px{margin-left:auto;align-self:flex-start;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:2px 6px;border-radius:7px}#pg .sj-px:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.sj-s{padding:8px 0 2px;border-top:1px solid rgba(255,255,255,.05);margin-top:6px}
+.sj-sh{display:flex;align-items:center;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.sj-sa{margin-left:auto;position:relative;width:24px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:15px;color:var(--ink2);cursor:pointer;background:rgba(255,255,255,.04)}
+.sj-sa:hover{background:rgba(156,203,176,.16);color:#9CCBB0}
+.sj-sa select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.sj-q{display:flex;align-items:center;gap:10px;padding:4px 0}
+.sj-q input{width:46px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.25);border-radius:8px;color:var(--ink);font:inherit;font-weight:650;font-size:13px;text-align:center;padding:4px 2px;-moz-appearance:textfield}
+.sj-q input::-webkit-inner-spin-button{display:none}.sj-q input:focus{outline:0;border-color:rgba(156,203,176,.55)}
+.sj-q .sj-p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--ink)}
+.sj-q em{font-style:normal;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+#pg .sj-q button{border:0;background:none;color:var(--muted);opacity:0;padding:0 4px;font-size:14px}.sj-q:hover button{opacity:.8}#pg .sj-q button:hover{color:#E58080}
+#pg .sj-rs{border:0;background:none;color:var(--muted);font-size:11.5px;padding:8px 0 0}#pg .sj-rs:hover{color:var(--ink)}
+/* 12. 12.: Spoje – vpravo „Do skladu“: výpočet a počet pre sklad (s rezervou) */
+.ap-sheet.ap-spo{width:min(1120px,calc(100% - 48px))!important}
+.sj-b2{grid-template-columns:minmax(0,1fr) 330px!important}
+.sj-mk{grid-template-columns:44px minmax(0,1fr) 78px!important;align-items:center!important}
+.sj-mk b{color:var(--muted);font-weight:500}
+.sj-mk input{width:78px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.22);border-radius:7px;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;text-align:right;padding:4px 8px}
+.sj-mk input::placeholder{color:rgba(255,255,255,.22);font-weight:400}.sj-mk input:focus{outline:0;border-color:rgba(156,203,176,.55)}
+.rzv{font-weight:600}
