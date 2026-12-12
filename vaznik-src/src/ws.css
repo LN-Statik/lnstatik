@@ -1470,3 +1470,12 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 #pg .sj-a{opacity:.35}#pg .sj-r:hover .sj-a{opacity:1}
 #pg .sj-c button{opacity:.25}
 .sj-m{grid-template-columns:52px minmax(0,1fr)!important}
+/* 12. 12. používateľ: súhrn v štýle ľavej lišty s popisom – priesvitný tmavý pás s rozmazaným výkresom, tlmený text, bez čiar */
+.p2-sumw{background:linear-gradient(90deg,rgba(4,5,7,.42),rgba(4,5,7,.72))!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:0!important;padding:12px 16px 14px!important;width:280px}
+.sj-sum h4{font-size:11px!important;opacity:.7}
+.sj-sum .sj-m{border-bottom:0!important;padding:5px 0!important;grid-template-columns:44px minmax(0,1fr)!important}
+.sj-sum .sj-m b{font-weight:600;font-size:12px;color:var(--ink)}
+.sj-sum .sj-m span{font-weight:400;font-size:12px;color:var(--ink2);opacity:.72}
+.sj-sum .sj-bl span{padding:4px 2px!important;font-size:12px}
+.sj-sum .sj-bl b{font-weight:500;color:var(--ink2)}
+.sj-sum .sj-bl i{color:var(--ink2);opacity:.6}
