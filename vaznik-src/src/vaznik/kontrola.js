@@ -11,10 +11,8 @@ const ICO = {ok: '✓', bad: '✕', wa: '!', na: '–'};
 
 /* ctx = {R, pjson, bvx, used: {ifc, pd, pj, bvx}, find} */
 export function checks(ctx) {
-  const {R, pjson, bvx, used = {}} = ctx, out = [];
-  const req = [[used.ifc, '3D model', '.ifc'], [used.pd, 'Pôdorys', '.dxf'], [used.pj, 'Export Pamiru', '.json']], miss = req.filter(x => !x[0]);
-  out.push({k: 'pod', n: 'Podklady', st: miss.length ? 'bad' : 'ok', sum: miss.length ? 'chýba ' + miss.map(x => x[2]).join(', ') : '.ifc · .dxf · .json' + (used.bvx ? ' · .bvx' : ''),
-    html: () => `<table class="kt"><tbody>${req.concat([[used.bvx, 'Súbor pre pílu', '.BVX (nepovinný)']]).map(([f, n, e]) => `<tr><td class="ks ${f ? 'ok' : e.includes('nepovin') ? 'na' : 'bad'}">${f ? '✓' : '–'}</td><td>${n}</td><td class="mu">${e}</td><td class="mu">${f ? esc(f.rel) : 'nenájdené'}</td></tr>`).join('')}</tbody></table>`});
+  const {R, pjson, bvx} = ctx, out = [];
+  /* 12. 12. používateľ: Podklady sú v ikone ✓ v hlavičke – v Kontrole nie dvakrát */
   if (R && R.pom) { const P = R.pom; out.push({k: 'pom', n: 'Pomúrnica', st: P.ok ? 'ok' : 'bad', sum: P.ok ? 'JSON = výkres = 3D' : 'nesedí', html: () => `<p class="kp ${P.ok ? 'ok' : 'bad'}">${esc(P.det || '')}</p>`}); }
   if (pjson) {
     const S = rezivoSplit(pjson), B = bvx && bvx.frames, grp = L => { const G = []; L.forEach(e => { let g = G.find(x => x.pfx === e.pfx); if (!g) G.push(g = {pfx: e.pfx, nm: e.nm, L: [], n: 0}); g.L.push(e.label); g.n += e.n; }); return G; };
