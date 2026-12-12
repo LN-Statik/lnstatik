@@ -1160,7 +1160,7 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .p2-lyr label.off span{color:var(--muted);text-decoration:line-through}.p2-lyr em{font-style:normal;color:var(--muted);font-size:11px}
 #pg .p2-tools button.dot::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#FFD24A;margin-left:5px;vertical-align:2px}
 /* report Spojovací: listovanie ako vo Výstupoch */
-.rp-a4.rp-spoj{overflow:hidden}.rp-a4.rp-spoj .out2 .out-pv{max-height:calc(100vh - 210px)}.rp-ov.wide .rp-a4.rp-spoj .out2 .out-pv{max-height:calc(100vh - 150px)}
+.rp-a4.rp-spoj,.rp-a4.rp-rez,.rp-a4.rp-pl{overflow:hidden}.rp-a4.rp-spoj .out2 .out-pv,.rp-a4.rp-rez .out2 .out-pv,.rp-a4.rp-pl .out2 .out-pv{max-height:calc(100vh - 210px)}.rp-ov.wide .rp-a4.rp-spoj .out2 .out-pv,.rp-ov.wide .rp-a4.rp-rez .out2 .out-pv,.rp-ov.wide .rp-a4.rp-pl .out2 .out-pv{max-height:calc(100vh - 150px)}      /* 12. 12.: Rezivo a Plechy sa posúvajú ako Spojovací */
 .so td small{display:block;font-size:7.5pt;color:#8A9096;font-weight:400}
 .so-del{all:unset;cursor:pointer;color:#B0B5BB;font-size:9pt;padding:0 4px}.so-del:hover{color:#C62828}
 .so-add{display:flex;gap:2mm;align-items:center;margin-top:5mm;font-size:8.5pt;flex-wrap:wrap}.so-add b{margin-right:2mm}
