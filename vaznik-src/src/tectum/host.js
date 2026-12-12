@@ -4,17 +4,20 @@
 // Rozhranie je rovnaké ako predtým window.parent.SKLD, takže zvyšok programu sa nemení.
 import {call} from './api.js';
 
-let ITEMS = {}, ME = null, PFX = null, PFXV = null;
-const projs = () => Object.entries(ITEMS).filter(([, v]) => v && v.kind === 'proj' && v.typ !== 'cp' && v.no && v.ws !== 'private').map(([id, v]) => Object.assign({}, v, {id})).sort((a, b) => String(b.no).localeCompare(String(a.no)));
+let ME = null, PFX = null, PFXV = null;
 
-export async function hostLoad() {
-  try { const r = await call('/me'); if (r.ok) ME = await r.json(); } catch (e) { ME = null; }
-  try { const r = await call('/items?ws=tectum'); if (r.ok) { const j = await r.json(); ITEMS = {};
-    (j.items || []).forEach(it => { if (it.deleted || !it.data) return; if (it.kind === 'proj') ITEMS[it.id] = Object.assign({}, it.data, {kind: 'proj', ws: 'tectum'}); if (it.id === 'vazpfx') { PFX = it.data; PFXV = it.v; } }); } } catch (e) { /* bez zoznamu – zákazka sa dá zadať číslom */ }
+let LIST = null;
+export async function hostLoad() {      /* 12. 12. („po prihlásení sa to seká“): už nie celý priestor Tectumu (/items) – len zoznam zákaziek a predpony */
+  const me = call('/me').then(r => r.ok ? r.json() : null).catch(() => null);
+  try { const r = await call('/vaz/zakazky'); if (r.ok) { const j = await r.json(); LIST = (j.list || []).sort((a, b) => b.no.localeCompare(a.no)); PFX = j.pfx || null; PFXV = j.pfxv != null ? j.pfxv : null; }
+    else if (r.status === 404) { const q = await call('/items?ws=tectum'); if (q.ok) { const j = await q.json(); LIST = [];      /* starší server (kým sa nenasadí) */
+      (j.items || []).forEach(it => { const d = it.data; if (it.deleted || !d) return; if (it.id === 'vazpfx') { PFX = d; PFXV = it.v; } else if (it.kind === 'proj' && d.typ !== 'cp' && d.no) LIST.push({id: it.id, no: String(d.no), t: d.title || '', c: d.client || '', pl: d.place || '', st: d.status || '', d: String(d.created || '').slice(0, 10)}); });
+      LIST.sort((x, y) => y.no.localeCompare(x.no)); } } } catch (e) { /* bez zoznamu – zákazka sa dá zadať číslom */ }
+  ME = await me;
 }
 
 export const HOST = {
-  vazList: () => projs().map(p => ({id: p.id, no: String(p.no), t: p.title || '', c: p.client || '', pl: p.place || '', st: p.status || '', d: String(p.created || '').slice(0, 10)})),
+  vazList: () => (LIST || []).slice(),
   vazRole: () => { const A = ME; if (!A) return 'pro'; return A.admin || (A.perms || []).includes('vaz.edit') || String(A.role || '').includes('proj') ? 'pro' : 'view'; },
   vazPick: no => { try { localStorage.setItem('lnsm_vzk', String(no).toUpperCase()); } catch (e) { /* nič */ } },
   vazSolo: () => null,

@@ -567,7 +567,7 @@ const P = p => `${(+p[0]).toFixed(1)},${(-p[1]).toFixed(1)}`, poly = (Q, a) => `
 const NS = 'vector-effect="non-scaling-stroke"';
 // zoom kolieskom k bodu, posun stredným tlačidlom (ľavé = výber), dvojklik kolieskom = celé
 function panZoom(svg, vb0) {
-  let vb = vb0.slice(), vbR = 0; const set = () => { if (!vbR) vbR = requestAnimationFrame(() => { vbR = 0; svg.setAttribute('viewBox', vb.map(v => v.toFixed(1)).join(' ')); }); };      /* 12. 12. (záťaž PC): výkres sa prekreslí najviac raz za snímku, nie pri každej udalosti myši */
+  let vb = vb0.slice(), vbR = 0, mvT = 0; const set = () => { const H = document.documentElement; if (!mvT) H.classList.add('vz-mv'); clearTimeout(mvT); mvT = setTimeout(() => { mvT = 0; H.classList.remove('vz-mv'); }, 180); if (!vbR) vbR = requestAnimationFrame(() => { vbR = 0; svg.setAttribute('viewBox', vb.map(v => v.toFixed(1)).join(' ')); }); };      /* 12. 12. (záťaž PC): výkres sa prekreslí najviac raz za snímku, nie pri každej udalosti myši */
   const pt = ev => { const r = svg.getBoundingClientRect(), s = Math.max(vb[2] / r.width, vb[3] / r.height), ox = (r.width * s - vb[2]) / 2, oy = (r.height * s - vb[3]) / 2; return [vb[0] - ox + (ev.clientX - r.left) * s, vb[1] - oy + (ev.clientY - r.top) * s, s]; };
   svg.addEventListener('wheel', ev => { ev.preventDefault(); const [x, y, s] = pt(ev), wk = wheelKind(ev);
     if (wk === 'pan') { vb = [vb[0] + ev.deltaX * s, vb[1] + ev.deltaY * s, vb[2], vb[3]]; set(); return; }      /* touchpad: 2 prsty = posun */

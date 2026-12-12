@@ -567,6 +567,14 @@ async function vazRoute(req, env, url, u, body) {
     else await env.DB.prepare("INSERT INTO items (id,ws,kind,data,version,updated_at,updated_by) VALUES (?,'tectum',?,?,1,?,?)").bind(id, kind, JSON.stringify(data), at, u.login).run(); };
   if (p === '/api/vaz/ping') return json({ ok: true, app: 'LNSVAZNIK', started: 0 });
   if (p === '/api/vaz/nastavenia') return json({ roots: [{ path: 'OneDrive – projekty a archív Tectum', name: 'Tectum' }], tectum: true });
+  // zoznam zákaziek + predpony pre samostatný Väzník (12. 12.): len to, čo potrebuje – nie celý priestor Tectumu
+  if (p === '/api/vaz/zakazky' && m === 'GET') {
+    if (!canSeeWs(u, 'tectum')) fail(403, 'Do tohto priestoru nemáš prístup');
+    const rs = await env.DB.prepare("SELECT id,kind,data,version FROM items WHERE ws='tectum' AND deleted=0 AND (kind='proj' OR id='vazpfx')").all(); const L = []; let pfx = null, pfxv = null;
+    for (const r of rs.results) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } if (r.id === 'vazpfx') { pfx = d; pfxv = r.version; continue; }
+      if (!d || d.typ === 'cp' || !d.no || !visible(u, r.kind, d, null)) continue; L.push({ id: r.id, no: String(d.no), t: d.title || '', c: d.client || '', pl: d.place || '', st: d.status || '', d: String(d.created || '').slice(0, 10) }); }
+    return json({ list: L, pfx, pfxv });
+  }
   if (p === '/api/vaz/kniznica') {
     if (m === 'GET') return json((await item('vaz-kniznica')) || {});
     if (!(u.admin || u.can('wf.design'))) fail(403, 'Databázu spojov môže meniť len projektant');

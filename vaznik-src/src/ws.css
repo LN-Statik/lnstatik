@@ -1617,3 +1617,7 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 /* 12. 12. používateľ: maďarský názov si nastavujem sám – pole je vždy vidno ako pole */
 .sk-hu input,.ap-skl .sk-hu input{background:rgba(0,0,0,.22)!important;border:1px solid rgba(255,255,255,.09)!important;color:var(--ink)!important;padding:5px 8px!important}
 .sk-hu input:focus{border-color:rgba(156,203,176,.6)!important}
+
+/* 12. 12. (seká sa pri posune/zoome): počas pohybu výkresu bez tieňov symbolov a bez rozmazania panelov – prekresľuje sa len čiara; po zastavení sa vzhľad hneď vráti */
+html.vz-mv .p2-svg .p2-sy > g{filter:none!important}
+html.vz-mv #pg *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
