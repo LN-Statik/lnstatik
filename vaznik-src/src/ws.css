@@ -1599,3 +1599,11 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .ap-skl .pf-t input:focus{border-color:rgba(156,203,176,.55)!important;background:rgba(0,0,0,.25)!important}
 .ap-skl .pf-tw{border-color:rgba(255,255,255,.05)!important}
 .ap-skl .sk-tb{padding-top:4px}
+/* 12. 12.: Sklad – zbaliteľné skupiny s nadpisom prilepeným hore; nový typ plechu len na úplnom dne */
+#pg .sk-gh{position:sticky;top:-8px;z-index:2;display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 4px;padding:9px 12px;border:0;border-radius:10px;background:#1C1E22;color:var(--ink);font-size:13.5px;font-weight:600;text-align:left}
+#pg .sk-gh:hover{background:#23252A}#pg .sk-gh.on{background:#24262B;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.sk-gh i{font-style:normal;color:var(--muted);width:12px;font-size:11px}.sk-gh em{font-style:normal;margin-left:auto;font-size:12px;color:var(--muted);font-weight:500}
+.sk-nt{opacity:0;pointer-events:none;transition:opacity .2s}.sk-nt.vis{opacity:1;pointer-events:auto}
+.sk-empty{display:grid;place-items:center;padding:60px 0}
+#pg .sk-empty button{border:1px dashed rgba(255,255,255,.15);background:none;color:var(--ink2);border-radius:10px;padding:10px 18px;font-size:13px}#pg .sk-empty button:hover{color:var(--ink);border-color:rgba(156,203,176,.5)}
+.sk-hu input{width:100%;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--ink2);font:inherit;font-size:12.5px;padding:3px 6px}.sk-hu input::placeholder{color:rgba(229,128,128,.6)}.pf-t tr:hover .sk-hu input{border-color:rgba(255,255,255,.08)}.sk-hu input:focus{outline:0;border-color:rgba(156,203,176,.55);color:var(--ink)}

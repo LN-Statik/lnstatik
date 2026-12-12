@@ -218,7 +218,7 @@ function draw() {
   { const z = HOST.querySelector('#ap-zk'); if (z) z.onclick = () => { if (!VZ.R) return; VZ.pick = !VZ.pick; draw(); }; }
   if (!R) { disposeV3(); return; }
   HOST.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
-  HOST.querySelectorAll('[data-pn]').forEach(b => b.onclick = () => { VZ.pn = VZ.pn === b.dataset.pn ? null : b.dataset.pn; draw(); });
+  HOST.querySelectorAll('[data-pn]').forEach(b => b.onclick = () => { VZ.pn = VZ.pn === b.dataset.pn ? null : b.dataset.pn; if (VZ.pn === 'skl') import('./skset.js').then(m => { m.skReset(); draw(); }); else draw(); });
   { const kn = HOST.querySelector('#ws-kn'); if (kn) import('./kontrola.js').then(k => k.kontrolaPop(kn, ctxOf())); }
   if (PK) return;
   drawView(); sheetDraw();

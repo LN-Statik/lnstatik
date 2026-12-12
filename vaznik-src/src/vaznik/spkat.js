@@ -260,7 +260,7 @@ export function noteUse(ids, zk) { const O = office(); if (!O || !zk) return; co
 
 // názov ako v Exceli 1_SP_Gen (sklad / montáž – 3. 12. používateľ, vzor „Výpis kovania a spojovacieho materiálu – sklad“): „Malý uholník | 05_21“, „Krokvová spojka | 05_31“, „Konvex Ø4,0-40“, „THT Ø6,0-100“, „Kotva M12-180“, „Veľká podložka M12“
 const XLN = {'UHOL05-21': 'Malý uholník | 05_21', 'UHOL05-22': 'Stredný uholník | 05_22', 'UHOL05-23': 'Veľký uholník | 05_23', 'SPOJKA05-31': 'Krokvová spojka | 05_31', 'PAS40': 'Zavetrovací pás | 40mm dl.0,3m'};
-export function xlName(p, hu) { if (!p) return ''; if (p.xl) return p.xl; if (hu) return p.hu || p.sk; if (XLN[p.id]) return XLN[p.id];
+export function xlName(p, hu) { if (!p) return ''; if (hu) return p.hu || p.sk; if (p.xl) return p.xl;      /* 12. 12.: maďarský výstup vždy z názvu HU (vlastný názov skladu xl len pre SK) */ if (XLN[p.id]) return XLN[p.id];
   if (p.k === 'kotva' && p.d && p.l) return 'Kotva M' + p.d + '-' + p.l;
   if (p.k === 'pod' && p.d) return 'Veľká podložka M' + p.d;
   return p.sk; }
