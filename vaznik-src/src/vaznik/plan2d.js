@@ -47,7 +47,7 @@ async function ensure(zk, dxf) {
 export const LY_ZAV = 'Zavetrenie';
 function zavLayer(zav) { if (!P || !P.D || !zav || !zav.seg || P.zavFor === zav) return; P.zavFor = zav;
   const ds = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], L = d[0] * d[0] + d[1] * d[1] || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / L)); return Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]); };
-  const near = (p, q) => zav.seg.findIndex(([a, b]) => ds(p, a, b) < 80 && ds(q, a, b) < 80); let n = 0;
+  const near = (p, q) => { let bi = -1, bd = 80; zav.seg.forEach(([a, b], i) => { const d = Math.max(ds(p, a, b), ds(q, a, b)); if (d < bd) { bd = d; bi = i; } }); return bi; }; let n = 0;      /* 12. 12.: najbližšia latka, nie prvá v zozname (farby sedia s 3D) */
   const lab = new Map(pieces(P.D).lines.map(l => [l.ei, l.mk])), free = ei => { const m = lab.get(ei); return !m || zav.names.includes(m) || !pfxOf(m); };      /* kus s popisom (K5 krokva, na ktorej leží latka) ostáva – presúva sa len čiara bez popisu alebo s popisom zavetrenia */
   P.D.ents.forEach((e, ei) => { const k = e.t === 'LINE' && ((isTrussLayer(e.ly) && free(ei)) || (e.ly === 'Standard' && Math.hypot(e.p[2] - e.p[0], e.p[3] - e.p[1]) > 300)) ? near([e.p[0], e.p[1]], [e.p[2], e.p[3]]) : -1; if (k >= 0) { e.ly = LY_ZAV; e.zc = (zav.col || [])[k]; n++; }
     else if ((e.t === 'TEXT' || e.t === 'MTEXT') && e.s && zav.names.includes(String(e.s).trim())) { e.ly = LY_ZAV; e.zc = (zav.ncol || {})[String(e.s).trim()]; n++; } });

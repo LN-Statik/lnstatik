@@ -171,7 +171,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 
 ## Iné
 - Krokvová spojka E01/E02: dva plechy pod 90° so spoločnou hranou, horný/spodný pás zrkadlovo.
-- Zavetrenie: modré = spodný pás (Pamir vždy naplocho), červené = diagonály.
+- Zavetrenie: druh podľa názvu z Pamiru (12. 12.) – PZDP = spodný pás (modré, vždy naplocho), DZDiag = diagonály (červené), PZDiag = pozdĺžne diagonál (oranžové), PZHP = horný pás (zelené); sklon latky rozhoduje len pri latke bez názvu. 2D berie farbu z najbližšej latky – musí sedieť s 3D.
 - Modelár: citlivé prichytenie, krok 5 mm (v tesnote 1 mm), klik mimo = zrušiť výber, chybné spoje červený „!“ aj z diaľky.
 - Výpisy: montáž = karta na detail (obrázok, kód ako na výkrese); sklad = skupiny, kód, počet, odškrtnutie, podpisy.
 

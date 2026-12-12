@@ -28,6 +28,9 @@ function hits(R, q) {
 export { hits as braceHits };
 export function braceKind(R, q) {
   if (q.k) return q.k;      /* typ zvolený pri kreslení / ručne (2. 12.) */
+  /* 12. 12. používateľ: „nesedia farby stužení“ – druh podľa názvu z Pamiru, sklon latky (napr. PZDP 25–121 mm) nerozhoduje:
+     PZDP = pozdĺžne zavetrenie dolného (spodného) pásu, PZHP = horného pásu, PZDiag = pozdĺžne zavetrenie diagonál, DZDiag = zavetrenie diagonál */
+  { const n = String(q.n || '').toUpperCase().replace(/\s+/g, ''); if (/^PZDP|^PZSP/.test(n)) return 'sp'; if (/^PZHP/.test(n)) return 'hp'; if (/^PZDIAG/.test(n)) return 'pd'; if (/^DZDIAG/.test(n)) return 'dg'; }
   const H = hits(R, q), flat = Math.abs(q.b[2] - q.a[2]) < 50;
   const top = H.length && H.every(h => h.hi - h.y < 160), low = H.length && H.filter(h => h.y - h.lo < 260).length >= H.length / 2;
   if (top && (H.length >= 2 || Math.abs(q.b[2] - q.a[2]) < 400)) return 'hp';      /* 2. 12. (25ZK050): diagonála zo spodu, ktorá trafí len jeden väzník pri hornom páse, je červená (dg), nie zelená */
