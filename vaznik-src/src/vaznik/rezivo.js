@@ -6,6 +6,10 @@ import {pfxGet, lettersOf} from './predpony.js';
 import {LOGO} from './logo.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// .BVX = súbor pre pílu z Pamiru (XML): <Part Name="O1:GL1" ReqQuantity="2" …> – prvok = časť za dvojbodkou
+export function readBvx(text) { const F = new Map(); let date = ''; const d = /DeliveryDate="([^"]*)"/.exec(text); if (d) date = d[1];
+  for (const m of text.matchAll(/<Part\b[^>]*\bName="([^"]*)"[^>]*?(?:\bReqQuantity="(\d+)")?[^>]*>/g)) { const nm = m[1], lb = (nm.includes(':') ? nm.split(':').pop() : nm).trim(); if (lb) F.set(lb, (F.get(lb) || 0) + (+m[2] || 1)); }
+  return {frames: F, date}; }
 const natural = (a, b) => a.localeCompare(b, 'sk', {numeric: true});
 
 // prvky projektu: [{label, pfx, n, typ}] – typ = druh z Pamiru (pre neznáme predpony)
@@ -31,14 +35,24 @@ const who = () => { try { const A = (window.parent && window.parent.AUTH) || win
   const u = typeof A.user === 'string' ? A.user : (A.me && (A.me.name || A.me.u)) || ''; return u ? String(u).split(/[\s._@-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') : ''; } catch (e) { return ''; } };
 
 // list A4 v štýle Spojovacieho (Montáž)
-export function rezivoSheet(pjson, zk, meta) {
+export function rezivoSheet(pjson, zk, meta, bvx) {
   const S = rezivoSplit(pjson), m = meta || {}, today = new Date().toLocaleDateString('sk-SK');
   /* riadok = jedna predpona (K – Krokva – K1, K2…), aby bol rozpis na jeden pohľad */
-  const part = (ti, L) => { if (!L.length) return ''; const G = []; L.forEach(e => { let g = G.find(x => x.pfx === e.pfx); if (!g) G.push(g = {pfx: e.pfx, nm: e.nm, L: [], n: 0}); g.L.push(e.label); g.n += e.n; });
+  /* riadok = jedna predpona (K – Krokva – K1, K2…); stĺpec BVX = kontrola, či prvok naozaj išiel na pílu (12. 12.) */
+  const B = bvx && bvx.frames, bad = {n: 0};
+  const bv = (g, want) => { if (!B) return ''; const inB = g.L.filter(l => B.has(l)), out = g.L.filter(l => !B.has(l));
+    if (want === true) return out.length ? (bad.n++, `<td class="bx no">${out.length === g.L.length ? 'nie je v BVX' : 'chýba ' + out.map(esc).join(', ')}</td>`) : '<td class="bx ok">✓</td>';
+    if (want === false) return inB.length ? (bad.n++, `<td class="bx no">${inB.length === g.L.length ? 'je v BVX' : 'v BVX: ' + inB.map(esc).join(', ')}</td>`) : '<td class="bx ok">✓</td>';
+    return `<td class="bx">${inB.length ? (out.length ? 'čiastočne' : 'na pílu') : 'nie'}</td>`; };
+  const part = (ti, L, want) => { if (!L.length) return ''; const G = []; L.forEach(e => { let g = G.find(x => x.pfx === e.pfx); if (!g) G.push(g = {pfx: e.pfx, nm: e.nm, L: [], n: 0}); g.L.push(e.label); g.n += e.n; });
     const sum = G.reduce((a, g) => a + g.n, 0);
-    return `<h3>${ti}<span>${sum} ks</span></h3><table><thead><tr><th>Predpona</th><th>Názov</th><th>Prvky</th><th class="n">Počet</th></tr></thead><tbody>${G.map(g => `<tr><td class="dt">${esc(g.pfx || '–')}</td><td>${esc(g.nm)}</td><td class="lb">${g.L.map(esc).join(', ')}</td><td class="n">${g.n} ks</td></tr>`).join('')}</tbody></table>`; };
-  const body = part('Na pílu', S.pila) + part('Nejde na pílu', S.stavba) + part('Pomenovanie nie je v tabuľke', S.nove);
+    return `<h3>${ti}<span>${sum} ks</span></h3><table class="${B ? 'wb' : ''}"><thead><tr><th>Predpona</th><th>Názov</th><th>Prvky</th><th class="n">Počet</th>${B ? '<th class="bx">BVX</th>' : ''}</tr></thead><tbody>${G.map(g => `<tr><td class="dt">${esc(g.pfx || '–')}</td><td>${esc(g.nm)}</td><td class="lb">${g.L.map(esc).join(', ')}</td><td class="n">${g.n} ks</td>${bv(g, want)}</tr>`).join('')}</tbody></table>`; };
+  const body = part('Na pílu', S.pila, true) + part('Nejde na pílu', S.stavba, false) + part('Pomenovanie nie je v tabuľke', S.nove, null);
+  const known = new Set([...S.pila, ...S.stavba, ...S.nove].map(e => e.label)), extra = B ? [...B.keys()].filter(l => !known.has(l)).sort(natural) : [];
+  if (extra.length) bad.n++;
+  const chk = !B ? '<p class="bxs">Súbor pre pílu (.BVX) sa pri zákazke nenašiel – kontrola s pílou nie je.</p>'
+    : `<p class="bxs ${bad.n ? 'no' : 'ok'}">Kontrola s pílou (${esc(bvx.name || '.BVX')}${bvx.date ? ', dodanie ' + esc(bvx.date) : ''}): ${bad.n ? 'nesedí – pozri stĺpec BVX' : 'sedí s tabuľkou'}${extra.length ? ` · v BVX navyše: ${extra.map(esc).join(', ')}` : ''}</p>`;
   return `<div class="spv-sheet skold sk3 rz3"><div class="so-h"><div><h2>Výpis reziva</h2><dl><dt>Číslo zákazky:</dt><dd>${esc(zk || '')}</dd><dt>Projekt:</dt><dd>${esc(m.TextValue0 || '')}</dd><dt>Miesto stavby:</dt><dd>${esc(m.TextValue1 || '')}</dd></dl></div>
     <div class="so-r"><img src="${LOGO}" alt="TECTUMNOVUM"><dl class="r"><dt>Vystavené dňa:</dt><dd>${today}</dd><dt></dt><dd><b>${esc(who())}</b></dd></dl></div></div>
-    ${body || '<p class="c">V exporte Pamiru (.json) nie sú prvky.</p>'}<div class="so-f">1 | Strana</div></div>`;
+    ${chk}${body || '<p class="c">V exporte Pamiru (.json) nie sú prvky.</p>'}<div class="so-f">1 | Strana</div></div>`;
 }

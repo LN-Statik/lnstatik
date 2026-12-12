@@ -1184,7 +1184,8 @@ html.dk #pg .ws-vw button.on::before{content:'';display:inline-block;width:6px;h
 .mt3 td{padding:2.4mm 2mm;font-size:8.5pt}.mt3 td.dt{font-weight:700;color:#1F2328;border-right:1px solid #E1E4E8}.mt3 td.sy{border-right:1px solid #E1E4E8}.mt3 td.sy svg{display:block;margin:auto}.mt3 td.n{font-weight:700;text-align:right;padding-right:3mm}
 .mt3 td i.pl{font-style:normal;margin:0 1.6mm}.mt3 td i.bl{font-style:normal;margin:0 2.2mm;font-size:7pt;vertical-align:1px}
 .rz3 h3{display:flex;justify-content:space-between;align-items:baseline;margin:7mm 0 2mm!important;font-size:11pt}.rz3 h3 span{font-weight:400;font-size:8.5pt;color:#6B7280}
-.rz3 table{table-layout:fixed;width:100%}.rz3 th{font-size:8.5pt;padding:2.2mm 2mm;text-align:left}.rz3 th:nth-child(1){width:20mm}.rz3 th:nth-child(2){width:42mm}.rz3 th.n,.rz3 td.n{width:18mm;text-align:right}.rz3 td.lb{color:#4E555D}
+.rz3 table{table-layout:fixed;width:100%}.rz3 th{font-size:8.5pt;padding:2.2mm 2mm;text-align:left}.rz3 th:nth-child(1){width:20mm}.rz3 th:nth-child(2){width:42mm}.rz3 th.n,.rz3 td.n{width:18mm;text-align:right}.rz3 td.lb{color:#4E555D}.rz3 th.bx,.rz3 td.bx{width:30mm;text-align:center}.rz3 td.bx.ok{color:#3E7B4F}.rz3 td.bx.no{color:#B3261E;font-weight:600;text-align:left}
+.rz3 .bxs{margin:5mm 0 0;font-size:8.5pt;color:#4E555D}.rz3 .bxs.ok{color:#3E7B4F}.rz3 .bxs.no{color:#B3261E;font-weight:600}
 .rz3 td{padding:1.6mm 2mm;font-size:8.5pt}.rz3 td.dt{font-weight:700;color:#1F2328}      /* 12. 12.: report Rezivo */
 .mt3 table{table-layout:fixed}.mt3 th:nth-child(5){width:auto;text-align:center}.mt3 td:nth-child(5){padding-left:3mm}
 /* panel 2D: lišta ako knižnica v 3D + karty (3. 12.) */
