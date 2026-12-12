@@ -79,3 +79,4 @@
 - 12. 12. 2026: tabuľka Rezivo v nastaveniach = firemné štandardné pomenovania prvkov (každý z výkresu hneď vie, čo prvok je). Píla = prvok sa len oreže; Výroba = ďalšie opracovanie / lis so styčníkovými plechmi. V Pamire sa prvky budú pomenúvať podľa toho, či idú na pílu – prejaví sa to v .BVX (súbor pre pílu).
 - Report Rezivo (vedľa Spojovacieho): všetky prvky strechy z .json, rozdelené podľa tabuľky – Na pílu / Nejde na pílu / Pomenovanie nie je v tabuľke; riadok = predpona.
 - .BVX sa načíta pri zákazke (nepovinný 4. podklad) len na kontrolu: či prvky, ktoré naozaj išli na pílu, sedia s tabuľkou (stĺpec BVX v Rezive).
+- 12. 12. 2026: zloženie symbolu (aký spojovací materiál a koľko na 1 symbol) sa nastavuje v Nastavenia → Spoje (variant 1); je to firemný štandard, platí hneď pre všetky zákazky. Report v rohu = len náhľad a tlač.
