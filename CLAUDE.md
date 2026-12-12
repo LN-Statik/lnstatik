@@ -32,7 +32,7 @@ Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRA
 ## Mapa projektu (aby sa nemuselo hľadať)
 - Tectum (hlavná app): `index.html`, `src/*.js` (klasické skripty; `src/sklad.js` = otvorenie Väzníka, výber zákazky, appMode; `src/server.js` = prihlásenie, BOOT loader, aktualizácie; `S.items`, `save(id,data)`, `tsettings` vo workspace 'tectum').
 - Väzník: zdroj `vaznik-src/src/` (hlavné `vaznik/`), build `cd vaznik-src && npm run build` → výstup `vaznik/` (commituje sa).
-  - `vaznik/vaznik.js` – hlavička, režimy, role (Prehliadač/Pracovný), 3D (view3d), report A4, pôdorys, načítanie.
+  - `vaznik/vaznik.js` – kostra s kartami (Zákazky | ✓ podklady | Kontrola | Spoje | Protokoly | Tlač), 3D (view3d), načítanie. `kontrola.js` karta Kontrola, `tlac.js` karta Tlač, `rezivo.js` výpis reziva / plechov, `skset.js` + `spset.js` + `predpony.js` Nastavenia.
   - `vaznik/spoje.js` – miesta spojov (ul = väzník na pomúrnici, vv = väzník na väzníku, zv = zavetrenie).
   - `vaznik/spui.js` – vrstva spojov v 3D, knižnica, automatické spoje (stdHtml/autoApply), vvScrew (THT), platesFitAll (uholníky), symboly, kontrola.
   - `vaznik/spgeo.js` – tvary kusov (typePc, typeShapes, pcResolve); `spkat.js` – katalóg typov (A01, B03, D02…).
