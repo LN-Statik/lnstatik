@@ -243,7 +243,7 @@ function render(box, panZoom) {
   const SD = box.querySelector('.p2-side'), SB = box.querySelector('.p2-sb');
   function sbSync() { if (!SD || !SB) return; const on = !!P.pcmp && !P.pclosed && SD.scrollHeight > SD.clientHeight + 2; SB.hidden = !on; if (!on) return;
     Object.assign(SB.style, {left: SD.offsetLeft + 'px', top: SD.offsetTop + 'px', width: SD.offsetWidth + 'px', height: SD.offsetHeight + 'px'});
-    const H = SD.clientHeight, r = H / SD.scrollHeight, ln = SB.querySelector('i'); ln.style.height = Math.max(24, r * H) + 'px'; ln.style.top = (SD.scrollTop / SD.scrollHeight * H) + 'px';
+    const H = SD.offsetHeight, L = 28, pad = 22, max = SD.scrollHeight - SD.clientHeight, ln = SB.querySelector('i'); ln.style.height = L + 'px'; ln.style.top = (pad + (max > 0 ? SD.scrollTop / max : 0) * (H - 2 * pad - L)) + 'px';      /* krátka značka polohy mimo panela, nie dlhá lišta */
     SB.classList.toggle('t', SD.scrollTop > 2); SB.classList.toggle('b', SD.scrollTop < SD.scrollHeight - H - 2); }
   if (SD && SB) { SD.addEventListener('scroll', sbSync, {passive: true}); window.addEventListener('resize', sbSync);
     SB.querySelector('[data-sbu]').onclick = () => SD.scrollBy({top: -240, behavior: 'smooth'}); SB.querySelector('[data-sbd]').onclick = () => SD.scrollBy({top: 240, behavior: 'smooth'}); setTimeout(sbSync, 50); }
