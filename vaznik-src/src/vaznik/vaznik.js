@@ -183,7 +183,7 @@ function draw() {
   if (VZ.busy && VZ.steps) body = `<div class="ws-empty ws-ld">${progHtml()}</div>`;
   else if (VZ.err && !VZ.pick) body = `<div class="ws-empty err"><p>${esc(ROLE === 'pro' ? VZ.err : 'Zákazku sa nepodarilo otvoriť.')}</p>${VZ.dkAsk ? '<p><button class="ws-zkb" data-dkok>Povoliť prístup k priečinku</button></p>' : ''}<p><button class="ws-zkb" data-pk2>Vybrať inú zákazku</button></p>${VZ.steps ? progHtml() : ''}</div>`;
   else if (PK) body = `<div class="ws-empty">${pickHtml()}</div>`;
-  else body = `<div class="ws-body"><main class="ws-main"><div class="vzk-view" id="vzk-view"></div>${PN ? `<section class="ap-sheet pf-box ap-${PN}" id="ap-sheet"></section>` : ''}</main></div>`;
+  else body = `<div class="ws-body"><main class="ws-main"><div class="vzk-view" id="vzk-view"></div>${PN === 'spo' ? '<div class="ap-dim" id="ap-dim"></div>' : ''}${PN ? `<section class="ap-sheet pf-box ap-${PN}" id="ap-sheet"></section>` : ''}</main></div>`;
   if (V3 && V3.R !== R) disposeV3(); const park = V3 && V3.box ? V3.box : null; if (park) park.remove();      /* 3D sa pri prepnutí na Pôdorys / report nezahadzuje – späť do 3D je hneď */
   HOST.innerHTML = `<div class="vzk ws m-${m}${VZ.work ? "" : " ro"}">${head}${body}</div>`;
   if (park) { const nb = HOST.querySelector('#vzk-view'); if (VZ.view === '3d' && nb) nb.replaceWith(park); else { const h = document.createElement('div'); h.className = 'vz-park'; h.style.display = 'none'; h.appendChild(park); HOST.appendChild(h); } }
@@ -228,7 +228,7 @@ const ctxOf = () => ({R: VZ.R, zk: VZ.zk, pd: VZ.pd, pjson: VZ.pjson, bvx: VZ.bv
 function sheetDraw() {
   const el = HOST.querySelector('#ap-sheet'); if (!el || !VZ.pn) return; const k = VZ.pn, cx = ctxOf(), redo = () => { if (VZ.pn === k) sheetDraw(); };
   const keep = f => { const sc = el.querySelector('.ap-scr'), y = sc ? sc.scrollTop : 0; f(); const s2 = el.querySelector('.ap-scr'); if (s2) s2.scrollTop = y; };
-  if (k === 'spo') import('./spojepanel.js').then(m => keep(() => m.spojeView(el, cx, redo)));
+  if (k === 'spo') { const close = () => { VZ.pn = null; draw(); }, dm = HOST.querySelector('#ap-dim'); if (dm) dm.onclick = close; import('./spojepanel.js').then(m => m.spojeView(el, cx, () => { if (VZ.pn === k) { const sc = el.querySelector('.ap-scr'), y = sc ? sc.scrollTop : 0; m.spojeView(el, cx, redo, close).then(() => { const s2 = el.querySelector('.ap-scr'); if (s2) s2.scrollTop = y; }); } }, close)); }      /* 12. 12.: okno v strede, model stmavený (variant 04) */
   else if (k === 'skl') import('./skset.js').then(m => keep(() => { el.innerHTML = `<div class="ap-skl">${m.skSetHtml()}</div>`; el.querySelector('.sk-sec').classList.add('ap-scr'); m.skSetWire(el, redo); }));
   else if (k === 'pro') import('./protokoly.js').then(m => keep(() => m.protView(el, cx, redo)));
   else if (k === 'tla') import('./tlac.js').then(m => m.tlacView(el, cx));
