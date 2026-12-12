@@ -1469,3 +1469,4 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .sj-c input{border-bottom:1px dashed transparent!important;cursor:text}.sj-c:hover input{border-bottom-color:rgba(255,255,255,.3)!important}
 #pg .sj-a{opacity:.35}#pg .sj-r:hover .sj-a{opacity:1}
 #pg .sj-c button{opacity:.25}
+.sj-m{grid-template-columns:52px minmax(0,1fr)!important}

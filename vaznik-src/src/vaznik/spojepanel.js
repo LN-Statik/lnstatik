@@ -14,8 +14,8 @@ export function spojeMat(C) { const L = lib(true), need = {};
   typeList(L).forEach(t => { const n = C[t.id] || 0; if (n) (t.it || []).forEach(q => { need[q.pr] = (need[q.pr] || 0) + n * (+q.n || 0); }); });
   return Object.entries(need).map(([id, n]) => { const p = L.pr[id] || {id, sk: id}, x = L.pr[id] && stockItem(p), q = x ? stockQty(p) : null;
     return {id, n, sk: p.sk, q, st: q == null ? 'na' : q >= n ? 'ok' : 'bad'}; }).sort((a, b) => a.sk.localeCompare(b.sk, 'sk', {numeric: true})); }
-/* 12. 12. používateľ „čo je to červené?“ – namiesto čísla zo skladu len bodka: zelená = sklad stačí, červená = nestačí; číslo v title */
-const matHtml = M => M.length ? M.map(m => `<div class="sj-m ${m.st}" title="${esc(m.sk)}${m.q == null ? ' · nie je v sklade' : ' · na sklade ' + nf(m.q)}"><b>${nf(m.n)}</b><span>${esc(m.sk)}</span><i></i></div>`).join('') : '<div class="sj-e">–</div>';
+/* 12. 12. používateľ: stav z inventúry sa tu neukazuje (ani čísla, ani farby) – len potreba zákazky */
+const matHtml = M => M.length ? M.map(m => `<div class="sj-m" title="${esc(m.sk)}"><b>${nf(m.n)}</b><span>${esc(m.sk)}</span></div>`).join('') : '<div class="sj-e">–</div>';
 
 /* ÚZKY SÚHRN (2D, ikona dole): materiál so skladom + použité bloky */
 export function spojeSumHtml(C) { const L = lib(true), U = typeList(L).filter(t => C[t.id]);
