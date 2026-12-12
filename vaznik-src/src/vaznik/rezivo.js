@@ -56,3 +56,24 @@ export function rezivoSheet(pjson, zk, meta, bvx) {
     <div class="so-r"><img src="${LOGO}" alt="TECTUMNOVUM"><dl class="r"><dt>Vystavené dňa:</dt><dd>${today}</dd><dt></dt><dd><b>${esc(who())}</b></dd></dl></div></div>
     ${chk}${body || '<p class="c">V exporte Pamiru (.json) nie sú prvky.</p>'}<div class="so-f">1 | Strana</div></div>`;
 }
+
+// ------------------------------------------------------------------ STYČNÍKOVÉ PLECHY zákazky + kontrola so sortimentom (12. 12.)
+// .json CONNECTORS_TABLE: GAUGE (typ, napr. M20) + MATERIAL_NAME (kat. č. „0510“ = 510), COUNT. Katalóg z Nastavenia → Sklad → Styčníkové plechy.
+export function plechyZak(pjson, P) {
+  const cat = new Map(((P && P.rows) || []).map(r => [r.n.toUpperCase() + '|' + String(r.k).replace(/^0+/, ''), r])), M = new Map();
+  (pjson && pjson.ProjectData || []).forEach(t => (t.CONNECTORS_TABLE || []).forEach(c => {
+    const g = String(c.GAUGE || '').trim(), k = String(c.MATERIAL_NAME || '').trim().replace(/^0+/, ''), key = g.toUpperCase() + '|' + k;
+    const e = M.get(key) || {g, k, w: +c.DEPTH || 0, l: +c.LENGTH || 0, n: 0, cat: cat.get(key) || null}; e.n += +c.COUNT || 0; M.set(key, e); }));
+  return [...M.values()].sort((a, b) => a.g.localeCompare(b.g) || natural(a.k, b.k));
+}
+export function plechySheet(pjson, zk, meta, P) {
+  const L = plechyZak(pjson, P), m = meta || {}, today = new Date().toLocaleDateString('sk-SK'), bad = L.filter(e => !e.cat || !e.cat.s);
+  const chk = !P ? '<p class="bxs no">Katalóg plechov nie je načítaný – Nastavenia → Sklad → Styčníkové plechy → Načítať z Excelu.</p>'
+    : `<p class="bxs ${bad.length ? 'no' : 'ok'}">${bad.length ? `Mimo skladového sortimentu: ${bad.length} ${bad.length === 1 ? 'plech' : bad.length < 5 ? 'plechy' : 'plechov'} – treba opraviť` : 'Všetky plechy sú v skladovom sortimente'}</p>`;
+  const G = [...new Set(L.map(e => e.g))];
+  const body = G.map(g => { const R = L.filter(e => e.g === g), sum = R.reduce((a, e) => a + e.n, 0);
+    return `<h3>${esc(g)}<span>${sum} ks</span></h3><table class="wb"><thead><tr><th>Kat. č.</th><th>Rozmer</th><th></th><th class="n">Počet</th>${P ? '<th class="bx">Sklad</th>' : ''}</tr></thead><tbody>${R.map(e => `<tr><td class="dt">${esc(e.k)}</td><td>${(e.cat ? [e.cat.w, e.cat.l] : [e.w, e.l]).map(v => (+v).toLocaleString('sk-SK')).join(' × ')} mm</td><td></td><td class="n">${e.n} ks</td>${P ? (e.cat && e.cat.s ? '<td class="bx ok">✓</td>' : `<td class="bx no">${e.cat ? 'mimo sortimentu' : 'nie je v katalógu'}</td>`) : ''}</tr>`).join('')}</tbody></table>`; }).join('');
+  return `<div class="spv-sheet skold sk3 rz3"><div class="so-h"><div><h2>Výpis styčníkových plechov</h2><dl><dt>Číslo zákazky:</dt><dd>${esc(zk || '')}</dd><dt>Projekt:</dt><dd>${esc(m.TextValue0 || '')}</dd><dt>Miesto stavby:</dt><dd>${esc(m.TextValue1 || '')}</dd></dl></div>
+    <div class="so-r"><img src="${LOGO}" alt="TECTUMNOVUM"><dl class="r"><dt>Vystavené dňa:</dt><dd>${today}</dd><dt></dt><dd><b>${esc(who())}</b></dd></dl></div></div>
+    ${chk}${body || '<p class="c">V exporte Pamiru (.json) nie sú styčníkové plechy.</p>'}<div class="so-f">1 | Strana</div></div>`;
+}
