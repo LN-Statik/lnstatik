@@ -1672,3 +1672,6 @@ html.vz-mv #pg *{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 .pf-2 thead th{background:transparent!important;color:var(--muted)!important;font-size:11.5px!important;font-weight:500!important;border-bottom:1px solid rgba(255,255,255,.06)!important}
 .pf-2 tbody td{border-color:rgba(255,255,255,.045)!important}.pf-2 tbody tr:hover td{background:rgba(255,255,255,.025)}
 .pf-2 .pf-cl{background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important;padding:4px 8px!important}
+/* 12. 12. používateľ: Vlastný detail – hrubší čiarkovaný krúžok, menší */
+.p2-side.cmp .sr .si.sadd::before{width:19px!important;height:19px!important;border:2px dashed rgba(255,255,255,.42)!important}
+.p2-side.cmp .sr .si.sadd{font-size:14px!important;font-weight:600!important;color:rgba(255,255,255,.7)!important}
