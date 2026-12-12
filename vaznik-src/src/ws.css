@@ -1578,3 +1578,5 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .ap-sheet.ap-spo{background:rgba(12,13,16,.72)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border-color:rgba(255,255,255,.09)!important}
 .ap-dim{background:rgba(0,0,0,.25)!important}
 .ap-spo .sj-rt{background:rgba(0,0,0,.12)}
+/* 12. 12. používateľ: okno Spoje o niečo menej priesvitné */
+.ap-sheet.ap-spo{background:rgba(12,13,16,.84)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
