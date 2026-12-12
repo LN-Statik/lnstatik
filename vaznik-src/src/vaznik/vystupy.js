@@ -116,6 +116,7 @@ function sheetCut(ctx, nr) {      /* porezový plán v2 (používateľ 30. 11.):
 
 function sheetHtml(ctx, it, i) {
   const nr = 'SP-' + String(i + 1).padStart(2, '0');
+  if (it.id === 'rzv' && ctx.rzHtml) return `<div class="sht a4p vp">${ctx.rzHtml()}</div>`;      /* report Rezivo (12. 12.) */
   if (it.id === 'mont') return sheetMont(ctx, nr);
   if (it.id === 'stuz') return sheetPlan(ctx, nr, 'stuz');
   if (it.id === 'cut') return sheetCut(ctx, nr);

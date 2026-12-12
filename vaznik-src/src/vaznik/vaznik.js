@@ -110,7 +110,7 @@ const MODES = [['spoje', '3D', 'model strechy v 3D (náhľad)'], ['plan', '2D', 
 /* 11. 12. používateľ: „všetko staré daj preč, nech to nie je súčasťou programu“ – Väzník (výkres), Výpis, Výstupy, Kontrola, Statika, starý loader sú v archiv/ */
 
 const P2D = import('./plan2d.js');      /* 2D sa načíta hneď pri štarte – prepnutie bez čakania */      /* 3. 12. používateľ: „tú statiku zatiaľ vypni“ – kód ostáva, len sa neponúka */
-const MAIN = ['spoje', 'plan', 'vyk'], REP = [['spoj', 'Spojovací']];      /* report vpravo hore: Spojovací (Sklad, Montáž) */
+const MAIN = ['spoje', 'plan', 'vyk'], REP = [['spoj', 'Spojovací'], ['rez', 'Rezivo']];      /* report vpravo hore: Spojovací (Sklad, Montáž), Rezivo (12. 12.) */
 const modeOf = () => VZ.view === '3d' ? 'spoje' : VZ.view;
 function syncMode() {
   const root = HOST && HOST.querySelector('.vzk'); if (!root) return; const m = modeOf();
@@ -599,12 +599,13 @@ function planView(box) { plan2dOpen(box); }      /* 2D = pôdorys z DXF so symbo
 // ------------------------------------------------------------------ KONTROLA proti výrobným podkladom
 // ------------------------------------------------------------------ REPORT: A4 list s kartami nad modelom (Väzník · Výpis · Výstupy · Kontrola)
 function repClose() { VZ.rep = null; const ov = HOST && HOST.querySelector('.rp-ov'); if (ov) ov.remove(); const b = HOST && HOST.querySelector('#ws-rep'); if (b) b.classList.remove('on'); }
-function repOpen(k) { const R = VZ.R, main = HOST && HOST.querySelector('.ws-main'); if (!R || !main) return; k = 'spoj'; VZ.rep = k; VZ.lastRep = k;      /* report = len Spojovací (Sklad, Montáž) */
+function repOpen(k) { const R = VZ.R, main = HOST && HOST.querySelector('.ws-main'); if (!R || !main) return; if (!REP.some(x => x[0] === k)) k = 'spoj'; VZ.rep = k; VZ.lastRep = k;      /* report = len Spojovací (Sklad, Montáž) */
   let ov = main.querySelector('.rp-ov'); if (!ov) { ov = document.createElement('div'); ov.className = 'rp-ov'; main.appendChild(ov); ['pointerdown', 'wheel', 'keydown'].forEach(t => ov.addEventListener(t, ev => ev.stopPropagation(), {passive: true})); ov.addEventListener('click', ev => { if (ev.target === ov) repClose(); }); }
   const RT = REP, C = R.chk || {}, chips = '';
   ov.innerHTML = `<div class="rp-in"><div class="rp-tb">${RT.map(([a, n]) => `<button data-rpk="${a}" class="${k === a ? 'on' : ''}">${n}${a === 'chk' && R.types.some(t => !C[t.mark].ok) ? '<i class="dot"></i>' : ''}</button>`).join('')}<span class="fill"></span><button data-rpw class="rpw" title="${VZ.rpWide ? 'zmenšiť' : 'roztiahnuť na celú obrazovku'}"><svg viewBox="0 0 24 24" width="15" height="15"><path d="${VZ.rpWide ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button data-rpx title="zavrieť (Esc)">✕</button></div>${chips}<div class="rp-a4 rp-${k}"><div class="vzk-view" id="rp-box"></div></div></div>`;
   ov.querySelectorAll('[data-rpk]').forEach(b => b.onclick = () => repOpen(b.dataset.rpk)); ov.classList.toggle('wide', !!VZ.rpWide); ov.querySelector('[data-rpw]').onclick = () => { VZ.rpWide = !VZ.rpWide; repOpen(VZ.rep); }; ov.querySelector('[data-rpx]').onclick = repClose;
   const box = ov.querySelector('#rp-box'), rb = HOST.querySelector('#ws-rep'); if (rb) rb.classList.add('on');
+  if (k === 'rez') { import('./rezivo.js').then(m => { if (VZ.rep !== 'rez') return; vystupyView(box, {R, zk: VZ.zk, meta: R.meta, types: R.types, list: [{id: 'rzv', n: 'Výpis reziva', s: 'Rezivo', g: 'Rezivo', f: 'A4'}], lsKey: 'lnsm_vzk_rzv', rzHtml: () => m.rezivoSheet(VZ.pjson, VZ.zk, R.meta)}); }); return; }      /* 12. 12.: Rezivo – prvky podľa tabuľky v nastaveniach */
   { box.innerHTML = '<div class="vzk-empty">Načítavam…</div>'; import('./plan2d.js').then(async m => { const d = await m.plan2dData({zk: VZ.zk, dxf: VZ.pd}); if (VZ.rep !== 'spoj') return;      /* 3. 12. používateľ: Spojovací – Sklad, Montáž, Sortiment (ako Excel) zo symbolov 2D */
       vystupyView(box, {R, zk: VZ.zk, meta: R.meta, types: R.types, list: [{id: 'p2sk', n: 'Výpis do skladu (s rezervou)', s: 'Sklad', g: 'Spojovací', f: 'A4'}, {id: 'p2mt', n: 'Výpis pre montáž', s: 'Montáž', g: 'Spojovací', f: 'A4'}]      /* Sortiment zatiaľ preč (3. 12. – „dáme inam“), list p2so ostáva v kóde */, lsKey: 'lnsm_vzk_spj', sp2: {list: d.syms.map(q => ({t: q.n, n: 1, sit: q.sit}))}, rez: d.sklad, setRez: m.setSklad}); }); }
 }

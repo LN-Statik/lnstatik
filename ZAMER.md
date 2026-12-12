@@ -76,3 +76,5 @@
 - 11. 12. 2026 (zásada UI): „čo najprehľadnejšie, bez zbytočností, vždy len pointa“ – žiadne vysvetľujúce texty, podnadpisy ani pätičky; voľby jedným slovom (farba = stav).
 - Nastavenia → Rezivo → Píla a výroba: Montáž (voľba Píla/Výroba podľa projektu) hore, Výroba (vždy píla aj výroba, bez voľby) dole; presun šípkou.
 - Nastavenia → Rezivo: poradie ťahaním; skupina = bublina bez nadpisu (jemne oddelená karta), vytvorí sa „+ skupina“, prvky sa do nej natiahnu.
+- 12. 12. 2026: tabuľka Rezivo v nastaveniach = firemné štandardné pomenovania prvkov (každý z výkresu hneď vie, čo prvok je). Píla = prvok sa len oreže; Výroba = ďalšie opracovanie / lis so styčníkovými plechmi. V Pamire sa prvky budú pomenúvať podľa toho, či idú na pílu – prejaví sa to v .BVX (súbor pre pílu).
+- Report Rezivo (vedľa Spojovacieho): všetky prvky strechy z .json, rozdelené podľa tabuľky – Na pílu / Nejde na pílu / Pomenovanie nie je v tabuľke; riadok = predpona.
