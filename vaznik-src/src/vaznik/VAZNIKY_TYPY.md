@@ -22,7 +22,7 @@ Pozor pri čítaní .pmr: `depth` je rozmer prútu v rovine rámu. Hrúbku má r
 | W | zavetrovací väzník – **leží** medzi väzníkmi (príznak `brace`, 146/146) | 146 | 315 | plochý, zvislice na oboch koncoch, výška ≈ osová vzdialenosť väzníkov (855 / 955) |
 | PN | nárožný väzník | 79 | 160 | **/** + koncová zvislica (78/79), 4 diagonály, dĺžka dolného pásu 2,9 – 4,2 m* |
 | NK | nárožná krokva (1 prút) | 59 | 122 | jeden šikmý prút v sklone nárožia |
-| O | **stĺp** (HU oszlop) – overené výkresom 25ZK048: O1 140×140 dĺžka 2 648 (2 ks pod pergolou). Starší odhad „výmena“ bol zlý. | 60 | 73 | 1 prút |
+| O | **2025: stĺp** (HU oszlop); **od 2026 = okapová fošňa montáž** (Pamir „Okapová fošna“, pozri `PRVKY_KROVU.md`) – overené výkresom 25ZK048: O1 140×140 dĺžka 2 648 (2 ks pod pergolou). Starší odhad „výmena“ bol zlý. | 60 | 73 | 1 prút |
 | P | nosník / prievlak | 47 | 65 | 1 vodorovný prút, výška 200 – 360 (aj 45) |
 | GL | štítový rebrík | 32 | 51 | plochý, zvislice + diagonály. Prúty **45 × 120**, v jednej zákazke 45 × 145 (45 v rovine rebríka, hrúbka `th` 120). |
 | G | **trám / vzpera** (HU gerenda) – overené výkresom 25ZK048: G1 trám 140×140 na stĺpoch, G2 vzpery 100×140 1 000 mm, G3 trám 60×140 na stene pod krokvami | 17 | 33 | 1 prút |

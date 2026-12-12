@@ -33,6 +33,7 @@ Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRA
 - Väzník je samostatná appka (koreňová adresa presmeruje na `vaznik/index.html`, vlastné prihlásenie; zákazky, rola a predpony zo servera cez `vaznik-src/src/tectum/host.js`). Pôvodný Tectum je v `archiv/tectum/` (README) – nie je súčasťou programu; `server/` = spoločné API.
 - Väzník: zdroj `vaznik-src/src/` (hlavné `vaznik/`), build `cd vaznik-src && npm run build` → výstup `vaznik/` (commituje sa).
   - `vaznik/vaznik.js` – kostra: výber zákazky | modelový priestor (2D/3D); hlavička: zákazka · ✓ (podklady + kontrola, `kontrola.js`) · 2D/3D, v strede Spoje (`spojepanel.js`) · Sklad (`skset.js`) · Protokoly (`protokoly.js`), vpravo Tlač (`tlac.js`) – otvárajú sa ako tabuľa nad modelom. `rezivo.js` výpis reziva / plechov, `predpony.js` Nastavenia (len Rezivo).
+  - `vaznik/PRVKY_KROVU.md` – čo je čo v krove (predpony, prúty O/U, väzby, stuženie) zo zákaziek 2026; `VAZNIKY_TYPY.md` – tvary väzníkov z archívu 2025.
   - `vaznik/spoje.js` – miesta spojov (ul = väzník na pomúrnici, vv = väzník na väzníku, zv = zavetrenie).
   - `vaznik/spui.js` – vrstva spojov v 3D, knižnica, automatické spoje (stdHtml/autoApply), vvScrew (THT), platesFitAll (uholníky), symboly, kontrola.
   - `vaznik/spgeo.js` – tvary kusov (typePc, typeShapes, pcResolve); `spkat.js` – katalóg typov (A01, B03, D02…).
