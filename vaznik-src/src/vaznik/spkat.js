@@ -26,6 +26,13 @@ export function skOf(p) { const L = sklad().items || []; if (!p || !L.length) re
   else if (p.k === 'mat') x = L.find(i => i.sh === 'matica' && same(d(i).M, p.d));
   return x || null; }
 export const skStock = c => (sklad().stock || {})[c] || 0;
+/* 12. 12. používateľ: Nastavenia → Sklad → Spoje – pri každom prostriedku „je na sklade“; pri symboloch sa ponúka len to, čo je na sklade.
+   Predvolene: na sklade = spárované s položkou sortimentu z inventúry (.xls, ok = 1). Ručná voľba sa ukladá do kancelárie (office().spj.stk).
+   Zdroj skladu je zatiaľ sklad Tectumu (sklad()); neskôr Odoo cez API – stačí vymeniť stockItem / stockQty. */
+export const stockItem = p => skOf(p);
+export const stockQty = p => { const x = stockItem(p); return x ? skStock(x.c) : 0; };
+export const prStk = p => { const m = (((office() || {}).spj || {}).stk) || {}; if (m[p.id] != null) return !!m[p.id]; const x = stockItem(p); return !!(x && x.ok === 1); };
+export function setPrStk(id, v) { const o = own(); o.stk = o.stk || {}; o.stk[id] = !!v; officeSave(); }
 
 // ------------------------------------------------------------------ prostriedky (xlsm Spojovaci / Kovanie / Doplnky)
 const P = (id, sk, hu, g, k, o = {}) => Object.assign({id, sk, hu, g, k}, o);
