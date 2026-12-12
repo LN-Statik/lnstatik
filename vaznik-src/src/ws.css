@@ -1386,3 +1386,17 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-bot .p2-tools{position:static!important;transform:none!important;flex:none}
 .p2-bot .p2-st{position:static!important;transform:none!important;width:400px;max-width:none;flex:0 1 400px}
 .p2-lyr{top:auto!important;bottom:62px}
+/* 12. 12.: zbalený panel symbolov – len zvislé posúvanie, bez lišty; symboly v strede; tenká čiara polohy + decentné šípky */
+.p2-side.cmp{overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:none;padding:18px 0!important}
+.p2-side.cmp::-webkit-scrollbar{display:none}
+.p2-side.cmp section{padding:0!important;margin:0!important;width:100%!important}
+.p2-side.cmp .p2-lib,.p2-side.cmp .lst,.p2-side.cmp .rows{width:100%!important;margin:0!important;overflow:visible!important}
+.p2-side.cmp .sr{width:100%!important;margin:0!important}
+.p2-side.cmp .p2-head{display:none!important}
+.p2-sb{position:absolute;z-index:10;pointer-events:none}
+.p2-sb i{position:absolute;right:3px;width:2px;border-radius:2px;background:rgba(255,255,255,.22)}
+#pg .p2-sb button{position:absolute;left:50%;transform:translateX(-50%);pointer-events:auto;border:0;background:none;padding:2px 10px;color:var(--muted);opacity:0;transition:opacity .15s;line-height:0}
+#pg .p2-sb button:hover{color:var(--ink);background:none}
+.p2-su{top:1px}.p2-sd{bottom:1px}
+.p2-sb.t .p2-su,.p2-sb.b .p2-sd{opacity:.7!important}
+.p2-side.cmp .sr{display:flex!important;justify-content:center!important;align-items:center;padding:6px 0!important}.p2-side.cmp .sr .si{margin:0!important}
