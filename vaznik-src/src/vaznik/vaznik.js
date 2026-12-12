@@ -25,7 +25,7 @@ const LS = k => { try { return localStorage.getItem(k) || ''; } catch (e) { retu
 const BLUE = '#1F5FA8', WOOD = '#E9CF97', WOOD_L = '#F4E6C2', WOOD_D = '#3A2E1E', GREEN = '#2E7D4F', RED = '#C62828', ORANGE = '#E07B00';
 
 // stav karty (ostáva pri prepínaní kariet; dáta zákazky sa nemenia)
-const PAR = (() => { try { return window.parent !== window && window.parent.SKLD ? window.parent.SKLD : null; } catch (e) { return null; } })();      /* Tectum (rodič): zoznam zákaziek, rola, samostatný režim */
+const PAR = (() => { try { return window.VZHOST || null; } catch (e) { return null; } })();      /* 12. 12.: samostatný Väzník – zákazky, rola, predpony zo servera (tectum/host.js), nie z Tectumu */
 const ROLE = (() => { try { return PAR && PAR.vazRole ? PAR.vazRole() : 'pro'; } catch (e) { return 'view'; } })();
 const VZ = {work: ROLE === 'pro',      /* projektant vždy v pracovnom režime – prepínač Prehliadač zrušený (3. 12. používateľ: „prehliadač daj preč, nech iba pracovný priestor“) */  pick: false, zk: LS('lnsm_vzk'), busy: false, msg: '', find: null, used: {}, R: null, sel: null, view: '3d',      /* po načítaní vždy Spoje (1. 12.) */ err: '', brOn: (() => { try { return JSON.parse(LS('lnsm_vzk_br') || '{}') || {}; } catch (e) { return {}; } })()};
 SPS.on = true;      /* režim Strecha zrušený – 3D je vždy Spoje */
@@ -158,12 +158,10 @@ function pickHtml() { const D = VZ.dk || {}, onDisk = !!D.src, L = onDisk ? (D.j
     ${dkHtml()}${instHtml()}${VZ.R ? '<button class="vz-px" data-pkx>Zrušiť</button>' : ''}</div>`; }
 function draw() {
   roSync();
-  try { const pb = window.parent !== window && window.parent.document.querySelector('#vazov .vz-bar'); if (pb) pb.remove(); } catch (e) { /* staršia verzia Tectumu v pamäti – jej lišta sa odstráni, aby bola hore len jedna */ }
   if (!HOST || !HOST.isConnected) return;
   const R = VZ.R, U = PODS(), m = R ? modeOf() : 'none';
   const ar = R ? roofArea(R) : null, inFr = window.parent !== window, f1 = v => v.toLocaleString('sk-SK', {maximumFractionDigits: 1, minimumFractionDigits: 1});
   const arH = R && ar && ar.plan > 1 ? `<div class="ws-ar" title="${esc(ar.faces.map((f, i) => 'rovina ' + (i + 1) + ': ' + f1(f.s) + ' m² · ' + f.deg.toFixed(1).replace('.', ',') + '°').join('\n'))}"><span title="plocha strechy v pôdoryse"><b>${f1(ar.plan)}</b> m² pôdorys</span></div>`      /* 3. 12. používateľ: len m² pôdorysne */ : '';
-  const solo = (() => { try { return PAR && PAR.vazSolo ? PAR.vazSolo() : null; } catch (e) { return null; } })();
   const ico = d => `<svg viewBox="0 0 24 24" width="17" height="17"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   /* 12. 12. používateľ (2. verzia): len dve miesta – výber zákazky a modelový priestor (2D / 3D). Ikona ✓ = podklady + kontrola.
      Hore v strede Spoje · Sklad · Protokoly, vpravo pri m² Tlač – otvárajú sa ako tabuľa nad modelom, nie ako zvlášť strana. */
@@ -177,7 +175,7 @@ function draw() {
   const pnB = ([k, n]) => `<button class="ap-p${PN === k ? ' on' : ''}" data-pn="${k}">${n}</button>`;
   const mid = R && !PK ? `<nav class="ap-mid">${[['spo', 'Spoje'], ['skl', 'Sklad'], ['pro', 'Protokoly']].map(pnB).join('')}</nav>` : '';
   const tl = R && !PK ? pnB(['tla', 'Tlač']) : '';
-  const head = `<header class="ws-hd ap-hd"><div class="ws-id">${inFr ? (solo && !solo.admin ? `<button class="ws-ib" id="ws-out" title="odhlásiť sa">${ico('M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10')}</button>` : `<button class="ws-ib" id="ws-back" title="${solo ? 'späť – nastavenia' : 'späť do Tectumu'}">${ico('M15 5l-7 7 7 7')}</button>`) : ''}<span class="ws-logo" aria-hidden="true"><svg viewBox="15.7 0 59.8 40" height="13" width="19.4" style="display:block;overflow:visible"><defs><clipPath id="vzlc"><path d="M-10 -10 H200 V50 H-10 Z M53 44 L40.8 25 L200 25 L200 50 Z" clip-rule="evenodd"/></clipPath></defs><path clip-path="url(#vzlc)" d="M19.7 0 V28 Q19.7 36 27.7 36 H60" fill="none" stroke="#5E646B" stroke-width="8"/><path d="M35.5 28 V11 Q35.5 4 42 4 Q45 4 47 7 L64.5 32.5 Q67 36 70 36 Q71.5 36 71.5 33 V0" fill="none" stroke="#AA4256" stroke-width="8" stroke-linejoin="round"/></svg></span></div>${left}${mid}<span class="ws-fill"></span>
+  const head = `<header class="ws-hd ap-hd"><div class="ws-id"><button class="ws-ib" id="ws-out" title="odhlásiť sa">${ico('M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10')}</button><span class="ws-logo" aria-hidden="true"><svg viewBox="15.7 0 59.8 40" height="13" width="19.4" style="display:block;overflow:visible"><defs><clipPath id="vzlc"><path d="M-10 -10 H200 V50 H-10 Z M53 44 L40.8 25 L200 25 L200 50 Z" clip-rule="evenodd"/></clipPath></defs><path clip-path="url(#vzlc)" d="M19.7 0 V28 Q19.7 36 27.7 36 H60" fill="none" stroke="#5E646B" stroke-width="8"/><path d="M35.5 28 V11 Q35.5 4 42 4 Q45 4 47 7 L64.5 32.5 Q67 36 70 36 Q71.5 36 71.5 33 V0" fill="none" stroke="#AA4256" stroke-width="8" stroke-linejoin="round"/></svg></span></div>${left}${mid}<span class="ws-fill"></span>
     <div class="ws-st"><span class="vzk-msg">${esc(VZ.msg)}</span>${tl}${arH}<button class="ws-ib" id="ws-rf" title="obnoviť – načítať najnovšiu verziu programu">${ico('M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7')}</button><button class="ws-fs" id="ws-fs" title="celá obrazovka – bez lišty prehliadača a Tectumu (znova = späť)"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>${ROLE === 'pro' ? `<button class="ws-ib" id="ws-set" title="nastavenia – rezivo (predpony prvkov, píla a výroba)">${ico('M18.7 10.5L21.1 10.8L21.1 13.2L18.7 13.5L17.8 15.7L19.3 17.6L17.6 19.3L15.7 17.8L13.5 18.7L13.2 21.1L10.8 21.1L10.5 18.7L8.3 17.8L6.4 19.3L4.7 17.6L6.2 15.7L5.3 13.5L2.9 13.2L2.9 10.8L5.3 10.5L6.2 8.3L4.7 6.4L6.4 4.7L8.3 6.2L10.5 5.3L10.8 2.9L13.2 2.9L13.5 5.3L15.7 6.2L17.6 4.7L19.3 6.4L17.8 8.3zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z')}</button>` : ''}</div><input id="vzk-zk" type="hidden" value="${esc(VZ.zk)}"><button id="vzk-go" hidden></button></header>`;
   let body = '';
   if (VZ.busy && VZ.steps) body = `<div class="ws-empty ws-ld">${progHtml()}</div>`;
@@ -189,8 +187,8 @@ function draw() {
   if (park) { const nb = HOST.querySelector('#vzk-view'); if (VZ.view === '3d' && nb) nb.replaceWith(park); else { const h = document.createElement('div'); h.className = 'vz-park'; h.style.display = 'none'; h.appendChild(park); HOST.appendChild(h); } }
   const zi = HOST.querySelector('#vzk-zk'); zi.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') vzkLoad(zi.value); };
   HOST.querySelector('#vzk-go').onclick = () => vzkLoad(zi.value);
-  { const bk = HOST.querySelector('#ws-back'); if (bk) bk.onclick = () => { try { window.parent.SKLD.vazClose(); } catch (e) { history.back(); } }; }
-  HOST.querySelector('#ws-rf').onclick = () => { try { if (inFr && window.parent.SKLD && window.parent.SKLD.vazReload) { window.parent.SKLD.vazReload(); return; } } catch (e) { /* nič */ } location.reload(); };
+  
+  HOST.querySelector('#ws-rf').onclick = () => location.reload();
   const rl = HOST.querySelector('#vzk-reload'); if (rl) rl.onclick = () => vzkLoad(VZ.zk, true);
   // CELÁ OBRAZOVKA (používateľ 30. 11.): Väzník je v Tectume v iframe – na celú obrazovku sa dá rám Väzníka (bez lišty prehliadača aj Tectumu); iPad = webkit
   { const fb = HOST.querySelector('#ws-fs'); if (fb) { const D = (() => { try { return window.frameElement ? window.parent.document : document; } catch (e) { return document; } })();
@@ -200,7 +198,7 @@ function draw() {
   { const sb = HOST.querySelector('#ws-set'); if (sb) sb.onclick = () => pfxDialog(document.body); }      /* 4. 12.: Nastavenia – dohodnuté predpony prvkov */
   { const pb = HOST.querySelector('#ws-pod'), pp = HOST.querySelector('#ws-pop'); if (pb && pp) { pb.onclick = ev => { ev.stopPropagation(); pp.classList.toggle('open'); }; pp.onclick = ev => ev.stopPropagation(); if (!HOST._popL) { HOST._popL = 1; HOST.addEventListener('click', () => { const q = HOST.querySelector('#ws-pop'); if (q) q.classList.remove('open'); }); } } }
   HOST.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { if ((b.dataset.wk === '1') === VZ.work) return; VZ.work = b.dataset.wk === '1'; if (!VZ.work && VZ.rep) repClose(); if (V3 && V3.vwPick && VZ.work) V3.vwPick(null); VZ.noRb = true; draw(); VZ.noRb = false; });      /* prepnutie bez prestavby 3D – len hlavička, panely a farby (používateľ 30. 11.) */
-  { const o = HOST.querySelector('#ws-out'); if (o) o.onclick = () => { try { window.parent.AUTH.logout(); } catch (e) { /* nič */ } }; }
+  { const o = HOST.querySelector('#ws-out'); if (o) o.onclick = () => { try { PAR && PAR.logout && PAR.logout(); } catch (e) { /* nič */ } }; }
   { const k = HOST.querySelector('#vzk-pk'); if (k) k.onclick = () => { VZ.pick = !VZ.pick; draw(); }; }
   { const k2 = HOST.querySelector('[data-pk2]'); if (k2) k2.onclick = () => { VZ.err = ''; VZ.pick = true; draw(); }; }
   { const k3 = HOST.querySelector('[data-dkok]'); if (k3) k3.onclick = async () => { try { if (await diskDir('src', true)) { VZ.dk.src.perm = 'granted'; VZ.err = ''; VZ.dkAsk = false; vzkLoad(VZ.zk); } } catch (e) { console.warn(e); } }; }      /* povolenie priečinka = klik používateľa */

@@ -2,7 +2,7 @@
 // Výsledok je zoznam PODOZRENÍ – každé treba overiť človekom / zručnosťou lns-oprava, nie mazať naslepo.
 import fs from 'fs'; import path from 'path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const DIRS = ['vaznik-src/src', 'src'], out = [];
+const DIRS = ['vaznik-src/src'], out = [];
 const walk = d => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? (e.name === 'node_modules' ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]);
 const files = DIRS.flatMap(d => fs.existsSync(path.join(ROOT, d)) ? walk(path.join(ROOT, d)) : []);
 const js = files.filter(f => /\.(m?js)$/.test(f)), css = files.filter(f => f.endsWith('.css'));

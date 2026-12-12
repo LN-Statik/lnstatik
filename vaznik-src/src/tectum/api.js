@@ -7,6 +7,6 @@ export function headers(json = true) {
 }
 export async function call(path, opt = {}) {
   let r; try { r = await fetch(API + path, Object.assign({headers: headers(!!opt.body)}, opt)); } catch (e) { throw new Error('server Tectumu je nedostupný – skontroluj pripojenie'); }
-  if (r.status === 401) { try { parent.postMessage({type: 'lnsvaz-auth'}, '*'); } catch (e) { /* nič */ } }
+  if (r.status === 401 && !path.startsWith('/auth/')) { try { sessionStorage.removeItem('lns_tok'); } catch (e) { /* nič */ } if (!call.re) { call.re = 1; location.reload(); } }      /* prihlásenie vypršalo → znova prihlásenie */
   return r;
 }

@@ -9,7 +9,7 @@ const ROWS0 = [
   ['PP', 0, 0, 'Pomocná pomúrnica', 'Segédtalpszelemen – szerelés']];
 export const PFX0 = {rows: ROWS0.map(([p, pila, vyr, n, hu]) => ({p, pila: !!pila, vyr: !!vyr, fix: !!pila && !!vyr, n, hu})), rez: ['PM', 'SM']};
 const LSK = 'lnsvz_pfx';
-const par = () => { try { return window.parent !== window && window.parent.SKLD && window.parent.SKLD.vazPfxGet ? window.parent.SKLD : null; } catch (e) { return null; } };
+const par = () => { try { return window.VZHOST && window.VZHOST.vazPfxGet ? window.VZHOST : null; } catch (e) { return null; } };      /* 12. 12.: predpony zo servera (tectum/host.js) */
 let CUR = null;
 const norm = d => d && Array.isArray(d.rows) ? {rows: d.rows.map(r => ({p: String(r.p || '').toUpperCase().trim(), pila: !!r.pila, vyr: !!r.vyr, fix: r.fix !== false && !!r.pila && !!r.vyr, g: String(r.g || '').trim(), n: r.n || '', hu: r.hu || ''})).filter(r => r.p), rez: (d.rez || []).map(s => String(s).toUpperCase()), groups: (d.groups || []).map(g => ({n: String(g.n || '').trim(), fix: !!g.fix})).filter(g => g.n)} : null;
 export function pfxGet() {

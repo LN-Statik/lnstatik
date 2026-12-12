@@ -30,7 +30,7 @@ Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRA
 - `node tools/size.mjs` – rozpočet veľkostí (balík, súbory, repo). Zásady a nálezy vo `VELKOST.md`: nič neukladať dvakrát, história vždy s limitom, OneDrive = disk používateľa.
 
 ## Mapa projektu (aby sa nemuselo hľadať)
-- Tectum (hlavná app): `index.html`, `src/*.js` (klasické skripty; `src/sklad.js` = otvorenie Väzníka, výber zákazky, appMode; `src/server.js` = prihlásenie, BOOT loader, aktualizácie; `S.items`, `save(id,data)`, `tsettings` vo workspace 'tectum').
+- Väzník je samostatná appka (koreňová adresa presmeruje na `vaznik/index.html`, vlastné prihlásenie; zákazky, rola a predpony zo servera cez `vaznik-src/src/tectum/host.js`). Pôvodný Tectum je v `archiv/tectum/` (README) – nie je súčasťou programu; `server/` = spoločné API.
 - Väzník: zdroj `vaznik-src/src/` (hlavné `vaznik/`), build `cd vaznik-src && npm run build` → výstup `vaznik/` (commituje sa).
   - `vaznik/vaznik.js` – kostra: výber zákazky | modelový priestor (2D/3D); hlavička: zákazka · ✓ (podklady + kontrola, `kontrola.js`) · 2D/3D, v strede Spoje (`spojepanel.js`) · Sklad (`skset.js`) · Protokoly (`protokoly.js`), vpravo Tlač (`tlac.js`) – otvárajú sa ako tabuľa nad modelom. `rezivo.js` výpis reziva / plechov, `predpony.js` Nastavenia (len Rezivo).
   - `vaznik/spoje.js` – miesta spojov (ul = väzník na pomúrnici, vv = väzník na väzníku, zv = zavetrenie).
