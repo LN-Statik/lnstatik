@@ -3,6 +3,7 @@
 // pri blokoch sa objavuje len to, čo máme reálne na sklade; spojiť s inventúrou“. Časom sklad v Odoo cez API (stockItem / stockQty v spkat.js).
 import {lib, PR_GROUPS, prStk, setPrStk, stockItem, stockQty} from './spkat.js';
 import {office, officeSave} from '../rozhranie/zadanie.js';
+import {PLECHY0} from './plechy0.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const ST = {sub: 'sp', q: '', open: null};
@@ -16,22 +17,18 @@ function spojeHtml() {
   return `<div class="sk-tb"><input class="sk-f" id="sk-q" placeholder="hľadať" value="${esc(ST.q)}"></div>` + PR_GROUPS.map(([g, n]) => { const G = PR.filter(p => p.g === g); return G.length ? `<h4 class="pf-h4">${esc(n)}</h4><div class="pf-tw"><table class="pf-t sk-t"><thead><tr><th>Prostriedok</th><th>V inventúre</th><th class="sk-q">Stav</th><th></th></tr></thead><tbody>${G.map(row).join('')}</tbody></table></div>` : ''; }).join('');
 }
 
-/* STYČNÍKOVÉ PLECHY – katalóg z hárku „Tectum plechy“ (MaterialVazniky…xlsx, stály hárok); Sortiment = Áno → kupujeme na firmu (na sklade).
-   Ukladá sa do kancelárie (office().spj.plechy), nie do repozitára. Plech v projekte mimo sortimentu = chyba (kontrola – ďalší krok). */
-export const plechy = () => (((office() || {}).spj || {}).plechy) || null;
-function plSave(P) { const O = office(); if (!O) return; O.spj = O.spj || {pr: {}, ty: {}}; O.spj.plechy = P; officeSave(); }
-async function plImport(file) { const {readSheet} = await import('./xlsxmini.js'), R = await readSheet(await file.arrayBuffer(), 'Tectum plechy');
-  const hi = R.findIndex(r => (r || []).some(v => /kat\.?\s*č/i.test(String(v)))); if (hi < 0) throw new Error('V hárku chýba hlavička „Kat. č.“');
-  const H = R[hi].map(v => String(v || '').toLowerCase()), ix = re => H.findIndex(h => re.test(h));
-  const c = {k: ix(/kat/), n: ix(/názov/), t: ix(/hrúbka/), w: ix(/šírka/), l: ix(/dĺžka/), kg: ix(/váha/), ks: ix(/ks/), s: ix(/sortiment/)};
-  const rows = R.slice(hi + 1).filter(r => r && r[c.k] !== undefined && r[c.k] !== '' && r[c.n]).map(r => ({k: String(r[c.k]), n: String(r[c.n]).trim(), t: +r[c.t] || 0, w: +r[c.w] || 0, l: +r[c.l] || 0, kg: +r[c.kg] || 0, ks: +r[c.ks] || 0, s: /^(á|a)no$/i.test(String(r[c.s] || '').trim())}));
-  if (!rows.length) throw new Error('Hárok „Tectum plechy“ je prázdny'); plSave({rows, src: file.name, t: Date.now()}); return rows.length; }
+/* STYČNÍKOVÉ PLECHY – stály sklad v appke (12. 12. používateľ: „nemajú sa načítavať z Excelu, celý sortiment preniesť sem a tu nastavovať“).
+   Základ = katalóg PLECHY0 (prenesený z hárku „Tectum plechy“); úpravy (sortiment, nové / zmenené / odobraté plechy) v office().spj.plechy.
+   Sortiment = kupujeme na firmu; plech v projekte mimo sortimentu = chyba (report Plechy). */
+export const plechy = () => { const P = (((office() || {}).spj || {}).plechy); if (P && P.rows && !P.src) return P;      /* starý import z Excelu (src) sa nahradí katalógom */
+  return {rows: PLECHY0.map(([k, n, t, w, l, ks, so]) => ({k, n, t, w, l, ks, s: !!so}))}; };
+function plSave(P) { const O = office(); if (!O) return; O.spj = O.spj || {pr: {}, ty: {}}; O.spj.plechy = {rows: P.rows, t: Date.now()}; officeSave(); }
 
 function plechyHtml() { const P = plechy(), q = ST.q.trim().toLowerCase();
-  const head = `<div class="sk-tb"><input class="sk-f" id="sk-q" placeholder="hľadať" value="${esc(ST.q)}"><span class="fill"></span>${P ? `<span class="sk-src">${esc(P.src || '')}</span>` : ''}<label class="sk-imp">Načítať z Excelu<input type="file" id="pl-f" accept=".xlsx,.xlsm" hidden></label></div>${ST.err ? `<p class="sk-err">${esc(ST.err)}</p>` : ''}`;
-  if (!P) return head;
-  const R = P.rows.map((r, i) => [r, i]).filter(([r]) => !q || (r.n + ' ' + r.k).toLowerCase().includes(q)), G = [...new Set(R.map(([r]) => r.n))];
-  return head + G.map(g => `<h4 class="pf-h4">${esc(g)}</h4><div class="pf-tw"><table class="pf-t sk-t sk-pl"><thead><tr><th>Kat. č.</th><th>Rozmer</th><th>Hrúbka</th><th class="sk-q">Ks / krabica</th><th></th></tr></thead><tbody>${R.filter(([r]) => r.n === g).map(([r, i]) => `<tr><td class="sk-n">${esc(r.k)}</td><td>${[r.w, r.l].map(v => (+v).toLocaleString('sk-SK')).join(' × ')} mm</td><td class="sk-i">${(+r.t).toLocaleString('sk-SK')} mm</td><td class="sk-q">${r.ks || ''}</td><td class="pf-sw"><button data-pls="${i}" class="pf-tg${r.s ? ' on' : ''}">Sklad</button></td></tr>`).join('')}</tbody></table></div>`).join(''); }
+  const R = P.rows.map((r, i) => [r, i]).filter(([r]) => !q || (r.n + ' ' + r.k).toLowerCase().includes(q)), G = [...new Set(P.rows.map(r => r.n))].filter(g => R.some(([r]) => r.n === g));
+  const inp = (i, f, v, cls) => `<input data-pli="${i}" data-plf="${f}" value="${esc(v == null ? '' : v)}"${cls ? ` class="${cls}"` : ''}>`;
+  return `<div class="sk-tb"><input class="sk-f" id="sk-q" placeholder="hľadať" value="${esc(ST.q)}"></div>` + G.map(g => `<h4 class="pf-h4">${esc(g)}</h4><div class="pf-tw"><table class="pf-t sk-t sk-pl"><thead><tr><th>Kat. č.</th><th class="sk-q">Šírka</th><th class="sk-q">Dĺžka</th><th class="sk-q">Hrúbka</th><th class="sk-q">Ks / krabica</th><th></th><th></th></tr></thead><tbody>${R.filter(([r]) => r.n === g).map(([r, i]) => `<tr><td>${inp(i, 'k', r.k)}</td><td>${inp(i, 'w', r.w, 'r')}</td><td>${inp(i, 'l', r.l, 'r')}</td><td>${inp(i, 't', r.t, 'r')}</td><td>${inp(i, 'ks', r.ks, 'r')}</td><td class="pf-sw"><button data-pls="${i}" class="pf-tg${r.s ? ' on' : ''}">Sklad</button></td><td class="pf-x"><button data-pld="${i}" title="odobrať">−</button></td></tr>`).join('')}</tbody></table></div><div class="pf-add"><button data-pla="${esc(g)}">+ plech ${esc(g)}</button></div>`).join('')
+    + `<div class="sk-tb sk-nt"><input class="sk-f" id="pl-nt" placeholder="nový typ plechu (napr. GNA20)"><button data-plt>Pridať typ</button></div>`; }
 
 /* REZIVO – vlastná skladová zásoba (12. 12. používateľ): nová položka = rezivo, trieda, označenie, dĺžka, počet kusov; odpis k projektu.
    office().spj.rezSk = [{id, prz, tr, oz, l, n, odp: [{zk, n, t}]}] – spoločné pre všetky zákazky. */
@@ -55,7 +52,14 @@ export function skSetHtml() {
 
 export function skSetWire(root, redraw) {
   root.querySelectorAll('[data-sks]').forEach(b => b.onclick = () => { ST.sub = b.dataset.sks; ST.q = ''; ST.err = ''; redraw(); });
-  root.querySelectorAll('[data-pls]').forEach(b => b.onclick = () => { const P = plechy(), r = P && P.rows[+b.dataset.pls]; if (!r) return; r.s = !r.s; plSave(P); redraw(); });
+  /* plechy: sortiment, úprava, nový plech v type, nový typ, odobratie */
+  { const P = plechy(), num = v => { const x = String(v).replace(',', '.').trim(); return x === '' ? 0 : +x || 0; };
+    root.querySelectorAll('[data-pls]').forEach(b => b.onclick = () => { const r = P.rows[+b.dataset.pls]; if (!r) return; r.s = !r.s; plSave(P); redraw(); });
+    root.querySelectorAll('[data-plf]').forEach(el => { el.onkeydown = e => e.stopPropagation(); el.onchange = () => { const r = P.rows[+el.dataset.pli], f = el.dataset.plf; if (!r) return; r[f] = f === 'k' ? el.value.trim() : num(el.value); plSave(P); }; });
+    root.querySelectorAll('[data-pld]').forEach(b => b.onclick = () => { P.rows.splice(+b.dataset.pld, 1); plSave(P); redraw(); });
+    const addIn = n => { let at = -1; P.rows.forEach((r, j) => { if (r.n === n) at = j; }); P.rows.splice(at < 0 ? P.rows.length : at + 1, 0, {k: '', n, t: 1, w: 0, l: 0, ks: 0, s: true}); plSave(P); redraw(); const ins = [...root.querySelectorAll('[data-plf="k"]')].filter(x => P.rows[+x.dataset.pli] && P.rows[+x.dataset.pli].n === n); if (ins.length) ins[ins.length - 1].focus(); };
+    root.querySelectorAll('[data-pla]').forEach(b => b.onclick = () => addIn(b.dataset.pla));
+    { const t = root.querySelector('#pl-nt'), b = root.querySelector('[data-plt]'); if (t && b) { t.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') b.click(); }; b.onclick = () => { const n = t.value.trim().toUpperCase(); if (n) addIn(n); }; } } }
   /* rezivo: úpravy, nová položka, odpis k zákazke, zrušenie odpisu */
   const L = rzList(), nm = v => { const x = String(v).replace(',', '.').trim(); return x === '' ? '' : +x || 0; };
   root.querySelectorAll('[data-rf]').forEach(el => { el.onkeydown = e => e.stopPropagation(); el.onchange = () => { const r = L[+el.dataset.rz]; if (!r) return; const f = el.dataset.rf; r[f] = f === 'l' || f === 'n' ? nm(el.value) : el.value.trim(); rzSave(L); if (f === 'n') redraw(); }; });
@@ -65,7 +69,6 @@ export function skSetWire(root, redraw) {
   root.querySelectorAll('[data-rzw]').forEach(b => b.onclick = () => { const i = +b.dataset.rzw, el = root.querySelector(`[data-rzn="${i}"]`), n = Math.round(+(el && el.value) || 0), r = L[i]; if (!r || n <= 0) { if (el) el.focus(); return; } (r.odp = r.odp || []).push({zk: curZk(), n, t: Date.now()}); rzSave(L); redraw(); });
   root.querySelectorAll('[data-rzo]').forEach(b => b.onclick = () => { const i = +b.dataset.rzo; ST.open = ST.open === i ? null : i; redraw(); });
   root.querySelectorAll('[data-rzx]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.rzx.split(':').map(Number), r = L[i]; if (!r) return; r.odp.splice(j, 1); rzSave(L); redraw(); });
-  { const f = root.querySelector('#pl-f'); if (f) f.onchange = async () => { const x = f.files[0]; if (!x) return; ST.err = ''; try { await plImport(x); } catch (e) { ST.err = e.message || String(e); } redraw(); }; }
   root.querySelectorAll('[data-stk]').forEach(b => b.onclick = () => { const L = lib(true), p = L.pr[b.dataset.stk]; if (p) setPrStk(p.id, !prStk(p)); redraw(); });
   const f = root.querySelector('#sk-q'); if (f) { f.onkeydown = e => e.stopPropagation(); f.oninput = () => { ST.q = f.value; const pos = f.selectionStart; redraw(); const g = root.querySelector('#sk-q'); if (g) { g.focus(); g.setSelectionRange(pos, pos); } }; }
 }

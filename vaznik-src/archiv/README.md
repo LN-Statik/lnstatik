@@ -25,3 +25,4 @@ Export Pamir (`<ZK>.ifc` + `<ZK>*.dxf` + `<ZK>.json`) → 2D pôdorys so symbolm
 | `src/vaznik/vykres.js` | starý výkres spojov a DXF výstup z 3D |
 | `src/podklady/pdfimport.js` | import PDF podkladov |
 | `test/job.mjs`, `run.js`, `kontrola_podklady.mjs`, `kontrola_typy.mjs` | testy starého postupu |
+| `src/vaznik/xlsxmini.js` | čítanie hárku .xlsx (import plechov z Excelu, 12. 12. – nahradené katalógom v appke) |
