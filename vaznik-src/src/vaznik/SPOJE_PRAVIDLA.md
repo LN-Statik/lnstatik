@@ -168,6 +168,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - 2D hladiny (12. 12.): každá hladina má zámok – zamknutá = body sa dajú chytať, prvky sa nedajú vybrať ani označiť; pri načítaní zákazky sú zamknuté všetky hladiny strechy okrem Zavetrenia. Krytina pre kotvy A01 sa berie z Pamiru (DEAD_LOAD_ROOF > 0,45 kN/m² = ťažká); tabuľka zaťažení je vedľa A.
 - Výber symbolov v 2D (12. 12., variant 5d): pod myšou sa symbol prefarbí na bielo, vybraný na modro, s jemnou žiarou – bez obdĺžnika okolo; klik pridá do výberu, potiahnutie hneď posúva.
 - Nárožie (12. 12.): každý námetok N, ktorý končí na nárožáku PN (nárožnom väzníku, nie na nárožnej krokve NK), má vlastný B03 – pri rohu sú 4 (N1 a N2 z oboch strán), aj keď sú symboly N1 len ~150 mm od seba.
+- Návrh symbolov v 2D (12. 12., `navrh2d.js`): každý spoj = miesto z modelu (prvok → na čom, koniec / stred) → situácia (`miesta.js`, rovnaká pre 2D aj 3D) → detail podľa pravidiel → pevná poloha a natočenie (SPP.sym2d, naučené z výkresu 26ZK153). Symbol nesie kľúč miesta a dôvod; „už tam je“ = ten istý kľúč a detail, žiadne vzdialenosti. Kotvy A01 a C01 zatiaľ zo starého 2D pravidla.
+- Opretie o valbový väzník podľa prvku: N → V = D05 + E01, O → V (aj O → O) = B02, V → V = D06; námetok na nárožnej krokve = B01; štítový väzník na pomúrnici (leží nad štítovou stenou, zvonka OSB) = D05; ležiaci W = F07 (F08 „prvý od štítu“ OVERIŤ). Zavetrenie (latky) symbol nemá.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).

@@ -9,6 +9,7 @@ import {toWorld} from '../apps/vazniky/geom3d.js';
 import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/vazniky/layer3d.js';
 import {BR_KINDS, braceKind, braceAxes, braceHits} from './zavetrenie.js';
 import {contacts, platesOf, zavApply} from './spoje.js';
+import {navrh2d} from './navrh2d.js';
 import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, thumbOf} from './spui.js';
 import {lib as spLib} from './spkat.js';
 import {call} from '../tectum/api.js';
@@ -602,7 +603,7 @@ function panZoom(svg, vb0) {
 // potom výmeny dvojíc medzi latami), kusy sa číslujú podľa laty – rovnaké číslo je na výkrese stuženia, „ako lego“. Kus dlhší ako lata sa delí na rovnaké časti (nadpojiť na väzníku).
 let P2H = null;      /* posledný vykreslený 2D – ostane viditeľný, kým nie je hotový nový */
 function plan2dOpen(box) { const h = document.createElement('div'); h.className = 'p2-host'; if (P2H && !box.contains(P2H)) box.replaceChildren(P2H);      /* vykreslí sa bokom a vymení naraz – bez prázdneho prebliknutia */
-  P2D.then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work, load: VZ.load})).then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; });
+  P2D.then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work, load: VZ.load, navrh: VZ.R && !VZ.R.stub ? () => navrh2d(VZ.R) : null})).then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; });
 }
 function planView(box) { plan2dOpen(box); }      /* 2D = pôdorys z DXF so symbolmi */
 
@@ -619,3 +620,4 @@ window.addEventListener('keydown', ev => { if (ev.key !== 'Tab' || ev.ctrlKey ||
   ev.preventDefault(); const mo = modeOf(); setMode(mo === 'plan' ? 'spoje' : 'plan'); }, true);      /* Tab: 2D ↔ 3D */
 // pre testy
 if (typeof window !== 'undefined') window.__vaz = {VZ, SPS, v3: () => V3, load: vzkLoad, view: v => { VZ.view = v; draw(); }, select: mk => select(mk, false)};
+try { window.__navrh2d = () => navrh2d(VZ.R); window.__walls = () => (VZ.R.pmr.layout.walls || []).map(w => (w.poly || []).map(p => p.map(Math.round))); window.__plates = () => platesOf(VZ.R).filter(Boolean).map(p => ({A: p.A.map(Math.round), B: p.B.map(Math.round), hw: p.hw})); } catch (e) { /* test */ }

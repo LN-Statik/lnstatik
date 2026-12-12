@@ -1,0 +1,43 @@
+// ================================================================== NÁVRH SYMBOLOV V 2D Z MIEST SPOJOV (12. 12. 2026)
+// Používateľ: „ak položíš nejaký spoj, musíš vedieť prečo to tam je a musí to mať fixnú polohu… nie že o 200 mm ďalej neosadím, lebo tam už je“.
+// Každé miesto z modelu (contacts) → situácia (miesta.js) → detail(y) podľa schválených pravidiel (rovnaké ako v 3D) → symbol na pevnej polohe (SPP.sym2d).
+// Symbol nesie kľúč miesta (key) a dôvod (why): „už tam je“ = ten istý kľúč a detail, nie vzdialenosť.
+import {contacts} from './spoje.js';
+import {situacie} from './miesta.js';
+import {ruleFor, zwTypeOf} from './spui.js';
+import {SPP} from './spravidla.js';
+
+// situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
+const BEZ = new Set(['zv', 'vv|o', 'vv|pnv2']);
+const SIT_N = {'ul|m': 'väzník na pomúrnici – stredná podpora', 'ul|e': 'väzník na pomúrnici – koncová podpora', 'ul|s': 'šikmý väzník na pomúrnici (nárožný, roh)', 'ul|k': 'krátka pomúrnica',
+  'vv|r': 'rohový námetok na nárožáku (dvojica z oboch strán)', 'vv|v': 'kus opretý o valbový väzník', 'vv|k': 'kus kolmo na inom kuse', 'vv|s': 'kus šikmo na inom kuse', 'vv|pn': 'nárožák na valbovom väzníku',
+  'vv|pnv': 'vrchol nárožáka na väzníku', 'vv|nk': 'nárožná krokva opretá o valbový väzník', 'vv|knk': 'krokva na nárožnej krokve', 'vv|nknk': 'nárožné krokvy vo vrchole',
+  kv: 'krokva na väzníku (krokvová spojka)', 'kv|nk': 'nárožná krokva na väzníku', 'zw|v': 'zvislý zavetrovací väzník', 'zw|s': 'šikmý / ležiaci zavetrovací väzník'};
+const deg = a => a * 180 / Math.PI;
+
+/* R = model strechy; vráti [{n, x, y, r, m, key, k, why}] */
+export function navrh2d(R) {
+  if (!R || !R.sol) return [];
+  const C = contacts(R), S = situacie(R, C), out = [], pre = s => (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase();
+  // štítový väzník: leží nad štítovou stenou (pod ním nie je pomúrnica, len stena) – os väzníka je v páse rovnobežnej steny
+  const WL = (R.pmr && R.pmr.layout && R.pmr.layout.walls || []).map(w => { const P = w.poly; if (!P || P.length < 4) return null; const A = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], B = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2]; return {A, B, hw: Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) / 2}; }).filter(Boolean);
+  // stena môže byť v modeli rozdelená na viac kúskov → porovnáva sa os väzníka (priamka cez bod uloženia v smere väzníka) s osou rovnobežnej steny a ich prekrytie;
+  // len stredná podpora (ul|m): väzník leží na stene po dĺžke. Koniec väzníka nad stenou (V9 vo vnútornom rohu: D02 + D04) nie je štítový – OVERIŤ s používateľom.
+  const stit = c => { if (c.kd !== 'ul' || c.end) return false; const T = R.sol[c.k]; if (!T || !T.u) return false; const lu = Math.hypot(T.u[0], T.u[1]) || 1, u = [T.u[0] / lu, T.u[1] / lu];
+    const span = C.filter(o => o.kd === 'ul' && o.k === c.k).map(o => o.at[0] * u[0] + o.at[1] * u[1]), s0 = Math.min(...span), s1 = Math.max(...span);
+    return WL.some(p => { const d = [p.B[0] - p.A[0], p.B[1] - p.A[1]], L = Math.hypot(...d) || 1; if (Math.abs((d[0] * u[0] + d[1] * u[1]) / L) < 0.98) return false;
+      const dist = Math.abs((p.A[0] - c.at[0]) * u[1] - (p.A[1] - c.at[1]) * u[0]); if (dist > p.hw + SPP.stit.tol) return false;
+      const a = p.A[0] * u[0] + p.A[1] * u[1], b = p.B[0] * u[0] + p.B[1] * u[1]; return Math.max(a, b) > s0 + 100 && Math.min(a, b) < s1 - 100; }); };
+  C.forEach(c => { const k = S.kind(c); if (BEZ.has(k) || c.kd === 'ul' && false) return;
+    let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
+    const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;
+    let T = r.t.map(t => c.kd === 'zw' && c.sub === 'v' ? zwTypeOf(c, t) : t)      /* ležiaci W: F07 všade (výkres 26ZK153: 40×; „prvý od štítu“ = F08 je zatiaľ OVERIŤ) */.map(t => /^E0[34]$/.test(t) ? 'E01' : t);      /* 11. 12.: krokvová spojka vo výkrese len E01 (ľavá/pravá až vo výpise) */
+    T = [...new Set(T)].filter(t => t !== 'A01');      /* kotvy pomúrnice nie sú spojom väzníka – majú vlastné pravidlo (stred poľa) */
+    let ost = false; if (k === 'vv|r') { const H = R.sol[+c.key.split(':')[3]]; if (H && H.u && c.X) { const lu = Math.hypot(H.u[0], H.u[1]) || 1; ost = Math.acos(Math.min(1, Math.abs((H.u[0] * c.X[0] + H.u[1] * c.X[1]) / lu))) * 180 / Math.PI < SPP.ostry; } }
+    T.forEach(t => { const o = (ost && SPP.sym2d[t + '@' + k + '|ostry']) || SPP.sym2d[t + '@' + kk] || SPP.sym2d[t + '@' + k] || {dx: 0, dy: 0, r: 0}, X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0];
+      let dy = o.dy, m = false;
+      if (k === 'vv|r') { const q = S.partner(c); if (q && C.indexOf(q) < C.indexOf(c)) m = true; }      /* dvojica z oboch strán: druhý zrkadlovo */
+      out.push({n: t, x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: deg(Math.atan2(X[1], X[0])) + o.r, m, key: c.key, k,
+        why: `${c.tm}${c.host ? ' → ' + c.host : ''}: ${SIT_N[k] || k}` }); }); });
+  return out;
+}

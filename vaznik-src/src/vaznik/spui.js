@@ -14,6 +14,7 @@ import {detailCalc, setFax} from './ec5.js';
 import {useOf, noteUse, LIB_HIDE} from './spkat.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
+import {situacie} from './miesta.js';
 import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf, POME, ZAVE, trussOver, ccClear} from './spoje.js';
 import {SIT_HU} from './osad2d.js';
 import {xlName, savePr as savePr2, delPr as delPr2} from './spkat.js';
@@ -241,7 +242,7 @@ export function spSaveStat() { spSave(); }
 // ------------------------------------------------------------------ 3D VRSTVA SPOJOV
 const SYMTX = new Map();
 export function spLayer3d(ctx) {
-  const {R, G, cam, dom, need} = ctx, C = contacts(R), byKey = Object.fromEntries(C.map(c => [c.key, c]));
+  const {R, G, cam, dom, need} = ctx, C = contacts(R), byKey = Object.fromEntries(C.map(c => [c.key, c])); const SIT = situacie(R, C);
   // ROVNAKÉ ULOŽENIE DVAKRÁT: väzník na rohu pomúrnice má dve miesta ul (jedno na každej pomúrnici, tá istá poloha) – rovnaký detail len raz,
   // inak 2× D02 = 4 uholníky, dva vedľa seba na jednom líci (1. 12.). Pri načítaní sa duplicita odstráni.
   { const keep = [], seen = []; let n = 0; (SPS.SP.list || []).forEach(sp => { const c = sp.t && byKey[sp.key]; if (c && c.kd === 'ul' && seen.some(o => o.t === sp.t && o.k === c.k && Math.hypot(o.at[0] - c.at[0], o.at[1] - c.at[1]) < 250)) { n++; return; } if (c) seen.push({t: sp.t, k: c.k, at: c.at}); keep.push(sp); });
@@ -797,8 +798,7 @@ export function spLayer3d(ctx) {
         out.push({id: s.id, t: s.t, key: s.key, nm: pr.sk + ' · ' + s.t + ' · ' + cDesc(c0), ok: !msgs.length, msg: msgs.concat(typeof inf !== 'undefined' ? inf : []).join('; ')}); }); });
     NEARL = null; return out; }
   // ---------------------------------------------------------------- DRUH UZLA (čo sa stretá) – podľa neho sa ponúkajú len vhodné detaily
-  function subOf(c) { if (!c) return ''; if (c.kd === 'ul') return c.end ? 'kon' : 'str';
-    if (c.kd === 'vv') { const p = c.key.split(':'), A = R.sol[+p[1]], H = R.sol[+p[3]]; if (!A || !H) return ''; const a = Math.acos(Math.min(1, Math.abs(A.u[0] * H.u[0] + A.u[1] * H.u[1]))) * 180 / Math.PI; return a > 70 ? 'kolmo' : 'sikmo'; } return ''; }
+  const subOf = c => SIT.sub(c);      /* miesta.js */
   function angOf(c) { const p = c.key.split(':'), A = R.sol[+p[1]], H = R.sol[+p[3]]; return A && H ? Math.round(Math.acos(Math.min(1, Math.abs(A.u[0] * H.u[0] + A.u[1] * H.u[1]))) * 180 / Math.PI) : 0; }
   function cDesc(c) { if (!c) return ''; const sb = subOf(c); if (c.kd === 'ul') return `${c.tm} na pomúrnici – ${sb === 'kon' ? 'koncová podpora' : 'stredná podpora'}`;
     if (c.kd === 'vv') return `${c.tm} na ${c.host} – ${sb === 'kolmo' ? 'námetok kolmo (klasický)' : `námetok šikmo na nárožnom (${angOf(c)}°)`}`; if (c.kd === 'zw') return c.sub === 'v' ? `zavetrovací väzník ${c.tm} – ${c.nT}× THT` : `${c.tm} pri ${c.host} – 1 THT`; return `zavetrenie na ${c.tm}`; }
@@ -841,7 +841,7 @@ export function spLayer3d(ctx) {
   function previewGen(t, list) { clear(ghost); const ty = L().ty[t]; if (!ty) { need(); return; } const m = new THREE.MeshStandardMaterial({color: 0xB8475E, transparent: true, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6});
     list.forEach(g => { const c = byKey[g.key]; if (c) { const cc = cOf({dp: g.dp}, c); typeShapesFit(ty, cc, L(), false).forEach(x => ghost.add(new THREE.Mesh(x.g, m))); ghostSym(ty, cc); } }); need(); }
   function previewTypes(ids, key) { clear(ghost); const c = byKey[key]; if (!c) { need(); return; } const m = new THREE.MeshStandardMaterial({color: 0xB8475E, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6}); ids.forEach(id => { const ty = L().ty[id]; if (ty) { typeShapesFit(ty, c, L(), true).forEach(x => ghost.add(new THREE.Mesh(x.g, m))); ghostSym(ty, c); } }); need(); }
-  KIND = c => { if (c.kd === 'zw') return c.sub === 'v' ? 'zw|v' : 'zw|s';      /* zavetrovací väzník W (2. 12.) */ if (c.kd === 'kv') return /^NK/i.test(c.tm || '') ? 'kv|nk' : 'kv';      /* nárožná krokva na valbovom nosníku: THT, nie krokvová spojka (1. 12.) */ if (c.kd === 'ul') return c.pL != null && c.pL < SPP.ulk.shortMax ? 'ul|k' : c.he === 's' ? 'ul|s' : 'ul|' + (c.end ? 'e' : 'm');      /* krátka pomúrnica = 1 uholník (2. 12.) */ if (c.kd === 'vv') { const hk = +c.key.split(':')[3]; if (vvPartner(c) && SPP.vv.cornerTm.test(c.tm || '')) return 'vv|r';      /* rohové = len skutočná zrkadlová dvojica z druhej strany hostiteľa s podobným uhlom (1. 12.: „tento spoj sme ešte nerobili“ – predtým stačili 2 námetky do 300 mm) */ if (/^NK/i.test(c.tm || '') && /^NK/i.test(c.host || '')) return 'vv|nknk';      /* nárožné krokvy vo vrchole: 2× THT (1. 12.) */ if (subOf(c) === 'kolmo') return c.tm !== c.host && !/^(N|K)/i.test(c.host || '') && !/^(NK|K)\d/i.test(c.tm || '') ? 'vv|v' : 'vv|k';      /* námetok na prvý valbový nosník = vlastný druh (1. 12.; starý uložený prázdny „vv|k“ ho nesmie prebiť) */ if (/^(PN|NK)/i.test(c.tm || '') && /^(N|K)\d/i.test(c.host || '')) return 'vv|o';      /* opačne nájdené miesto (nárožák „na“ námetku) – spoj je už na námetku, tu nie */ if (/^PN/i.test(c.tm || '') && /^V\d/i.test(c.host || '')) { if (c.zT == null) { const hk = c.key.split(':')[3], dup = C.find(o => o !== c && o.kd === 'vv' && o.key.split(':')[3] === hk && /^PN/i.test(o.tm || '') && o.zT == null && Math.hypot(o.at[0] - c.at[0], o.at[1] - c.at[1], o.at[2] - c.at[2]) < 80); if (dup && C.indexOf(dup) < C.indexOf(c)) return 'vv|pnv2'; return 'vv|pnv'; } return 'vv|pn'; }      /* vrchol (koniec nárožáka bez spodného pásu na nosníku): jeden spoj na bod – druhý nárožák v tom istom bode bez vlastného (3. 12., 25ZK055) */ if (/^NK/i.test(c.tm || '') && /^V\d/i.test(c.host || '')) return 'vv|nk'; if (/^K\d/i.test(c.tm || '') && /^NK/i.test(c.host || '')) return 'vv|knk';      /* krokva k nárožnej krokve: 2× THT (1. 12.) */      /* nárožná krokva opretá o valbový väzník: 2× THT cez uško */      /* nárožák na valbovom väzníku (1. 12.): 4× THT – dole v páse, hore cez uško */ return 'vv|s'; } return c.kd; };
+  KIND = SIT.kind;      /* 12. 12.: situácia miesta je v miesta.js – rovnaká pre 2D aj 3D */
   function previewType(id, key) { clear(ghost); const c = byKey[key], ty = L().ty[id]; if (!c || !ty) { need(); return; } const m = new THREE.MeshStandardMaterial({color: 0xB8475E, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6}); typeShapesFit(ty, c, L(), true).forEach(x => ghost.add(new THREE.Mesh(x.g, m))); ghostSym(ty, c); need(); }
   // ---------------------------------------------------------------- PRVOK NAJPRV (používateľ: „kliknem na drevený prvok – ak označím námetok, ukážu sa len detaily pre námetok“)
   // THT V UZLE NÁMETKU NA SKUTOČNOM PRÚTE (montážny návod C01–C03): bok skutočného pásu z MXF, skutočný koniec pásu na tej strane (lúč), hlava 60 mm od konca,
@@ -859,12 +859,8 @@ export function spLayer3d(ctx) {
   // PARTNER ROHOVÉHO NÁMETKU = zrkadlový námetok z DRUHEJ strany hostiteľa s podobným uhlom, najbližší.
   // Nie „prvý do 300 mm“ – pri PN sa v jednom mieste stretajú 4 námetky (N1, N2 z oboch strán) a prvý nájdený býval z tej istej strany / iný typ
   // → zlá striedačka aj strana (poučenie 30. 11.: dobré boli len miesta, kde sa stretajú presne dva námetky).
-  const VVP = new Map(), SIGC = new Map();      // SIGC = riešenie pre podpis uzla (rovnaký uzol = rovnaké skrutky)
-  function vvPartner(c) { if (VVP.has(c.key)) return VVP.get(c.key); const hk = +c.key.split(':')[3], H = R.sol[hk], u = H && H.u ? [H.u[0], H.u[1]] : null;
-    const side = q => u ? Math.sign(u[0] * q.X[1] - u[1] * q.X[0]) : 0, cosU = q => u ? Math.abs(u[0] * q.X[0] + u[1] * q.X[1]) / (Math.hypot(u[0], u[1]) || 1) : 0;
-    let best = null; C.forEach(q => { if (q === c || q.kd !== 'vv' || +q.key.split(':')[3] !== hk) return; const dd = Math.hypot(q.at[0] - c.at[0], q.at[1] - c.at[1]); if (dd > SPP.vv.cornerDist) return;
-      if (u && side(q) === side(c)) return; if (Math.abs(cosU(q) - cosU(c)) > SPP.vv.cornerCosTol) return; const sc = dd + 800 * Math.abs(cosU(q) - cosU(c)) + (q.tm === c.tm ? 0 : 150); if (!best || sc < best.sc) best = {sc, q}; });
-    const r = best ? best.q : null; VVP.set(c.key, r); return r; }
+  const SIGC = new Map();      // SIGC = riešenie pre podpis uzla (rovnaký uzol = rovnaké skrutky)
+  const vvPartner = c => SIT.partner(c);      /* miesta.js */
   // DIAGNOSTIKA: úplné prehľadanie polôh THT pre jedno miesto (všetky výšky, strany, odsadenia, uhly, sklony, dĺžky) – čo je fyzicky možné pri pravidlách
   function vvBrute(key, lv, Ls = [100, 120, 140, 160], offMin = 90) { const c = byKey[key]; if (!c) return null; const Z = [0, 0, 1], z0 = lv === 't' ? c.zT : 0; if (z0 == null) return null; const hh = lv === 't' ? (c.hT || 120) : (c.hB || 120);
     const mi = memberAt(c.k, add(add(c.at, mul(c.X, -120)), mul(Z, z0 + hh / 2))); if (mi == null) return null; const el = {t: 'm', k: c.k, mi}, F = elFrame(R, el), mesh = pickEl.find(m => m.userData.el.t === 'm' && m.userData.el.k === c.k && m.userData.el.mi === mi); if (!F || !mesh) return null;
@@ -1096,11 +1092,12 @@ let KIND = null;      // situácia miesta (nastaví vrstva – potrebuje geometr
 const kindKey = c => KIND ? KIND(c) : c.kd === 'ul' ? 'ul|' + (c.end ? 'e' : 'm') : c.kd;
 // staré automatické pravidlá (text) sa ignorujú – štandardy začínajú prázdne a dopĺňame ich spolu jeden po druhom (používateľ 30. 11.)
 // predvolené: A01 kotvenie pomúrnice, D02 = obojstranné uhoľníky pri každom uložení spodného pásu na pomúrnicu (používateľ 30. 11.)
+export const ruleFor = k => ruleOf(getRules(), k);      /* 2D návrh (navrh2d.js) – rovnaké pravidlá ako 3D */
 const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') return k === 'pom' ? {t: ['A01'], ok: false, note: ''} : k === 'ul|k' ? {t: ['D05'], ok: false, note: ''} : /^ul\|/.test(k) ? {t: ['D02'], ok: false, note: ''} : k === 'vv|r' ? {t: ['B03'], ok: false, note: ''} : k === 'vv|s' ? {t: ['B03'], ok: false, note: ''} :      /* 2. 12.: „chýba THT, nevie to rozoznať všade“ – samostatný námetok / krokva šikmo na nárožáku = ako rohové (THT) */ k === 'kv' ? {t: ['E03', 'E04'], ok: false, note: ''} : k === 'vv|v' ? {t: ['D05', 'E03'], ok: false, note: ''} :      /* dole KPL 4, hore krokvová spojka – námetok opretý o prvý valbový nosník (1. 12.) */ k === 'kv|nk' ? {t: ['B01'], ok: false, note: ''} : k === 'vv|pnv' ? {t: ['B01'], ok: false, note: ''} : k === 'vv|pnv2' ? {t: [], ok: false, note: ''} : k === 'vv|pn' ? {t: ['B03'], ok: false, note: ''} : k === 'vv|nk' ? {t: ['B01'], ok: false, note: ''} : k === 'vv|knk' ? {t: ['B01'], ok: false, note: ''} : k === 'vv|nknk' ? {t: ['B01'], ok: false, note: ''} : k === 'zw|v' ? {t: ['F01'], ok: false, note: ''} : k === 'zw|s' ? {t: ['F07'], ok: false, note: ''} : {t: [], ok: false, note: ''};      /* rohové námetky: B03 – 2 THT hore + 2 dole z jednej strany, druhý námetok zrkadlovo */ return {t: r.t || [], ok: !!r.ok, note: r.note || ''}; };
 function coverage(layer) { const have = new Set(SPS.SP.list.filter(s => s.t && s.key).map(s => s.key)), miss = {}; layer.C.forEach(c => { if (!have.has(c.key)) { const k = kindKey(c); miss[k] = (miss[k] || 0) + 1; } });
   return {miss, n: Object.values(miss).reduce((a, b) => a + b, 0), all: layer.C.length}; }
 /* W: predvolený detail z pravidla (F01 / F07) sa zmení podľa miesta – zvislý W: číslo podľa počtu THT (rank 0/1/2 → F01/F02/F03), prvý od štítu +3 (F04–F06); ležiaci prvý od štítu F08 */
-function zwTypeOf(c, t0) { if (c.sub === 'v' && t0 === 'F01') return 'F0' + (1 + (c.rank || 0)); if (c.sub === 's' && t0 === 'F07' && c.gab) return 'F08'; return t0; }
+export function zwTypeOf(c, t0) { if (c.sub === 'v' && t0 === 'F01') return 'F0' + (1 + (c.rank || 0)); if (c.sub === 's' && t0 === 'F07' && c.gab) return 'F08'; return t0; }
 function autoApply(layer, rules, mode, only) { let add = 0, rep = 0; const R0 = rules;      // only = len jedna situácia (napr. 'vv|r' – rohové námetky)
   { const r = ruleOf(R0, 'pom'); if (r.t.length && layer.genA01 && (!only || only === 'pom')) { const t = r.t[0], heavy = SPS.SP.kryt === 't';
     if (mode === 'all') SPS.SP.list = SPS.SP.list.filter(s => s.t !== t); else if (mode === 'auto') SPS.SP.list = SPS.SP.list.filter(s => !(s.t === t && s.auto));
@@ -1571,4 +1568,4 @@ export function spDbOpen(onClose) {
   };
   draw();
 }
-if (typeof window !== 'undefined') window.__vzkStd = {autoApply: (l, r, m) => autoApply(l, r, m), getRules: () => getRules(), saveRules: r => saveRules(r), center: (t, c, dp) => { const ty = lib().ty[t]; return ty ? typeCenter(ty, cOf({dp}, c), lib()) : null; }};      /* stred detailu tak, ako sa kreslí v 3D (2D A: kotva v strede poľa, 8. 12.) */
+if (typeof window !== 'undefined') window.__vzkStd = {autoApply: (l, r, m) => autoApply(l, r, m), getRules: () => getRules(), kind: c => kindKey(c), rule: k => ruleOf(getRules(), k), rkName: k => RK_SHORT[k] || k, saveRules: r => saveRules(r), center: (t, c, dp) => { const ty = lib().ty[t]; return ty ? typeCenter(ty, cOf({dp}, c), lib()) : null; }};      /* stred detailu tak, ako sa kreslí v 3D (2D A: kotva v strede poľa, 8. 12.) */

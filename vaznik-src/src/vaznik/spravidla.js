@@ -86,5 +86,24 @@ export const SPP = {
   },
   // ---- pôdorys 2D (4. 12.): šírka pásu prvkov P a G, keď export Pamiru (JSON) prierez nemá ----
   p2d: {sirkaP: 140, sirkaG: 120},      // mm – OVERIŤ podľa JSON zákazky (TIMBER_TABLE THICKNESS)
+  // ---- 2D symbol na mieste spoja (12. 12.): poloha a natočenie podľa výkresu používateľa (SM.dwg 26ZK153, symboly spárované s miestami z 3D).
+  //      kľúč „detail@situácia“; dx = pozdĺž prvku (X miesta), dy = naprieč (Y), r = natočenie voči smeru prvku (°). Čo tu nie je = v bode spoja, r 0.
+  // ---- 2D detail podľa toho, ČO sa o ČO opiera (12. 12., výkres používateľa 26ZK153): situácia|prvok→hostiteľ (predpony) → detaily; má prednosť pred všeobecným pravidlom situácie
+  det2d: {
+    'vv|v|O→V': ['B02'], 'vv|v|O→O': ['B02'],      // okapová fošňa na valbovom väzníku / v rohu na fošni: B02 (4×)
+    'vv|v|V→V': ['D06'],                           // väzník opretý o valbový väzník: D06 (7×)
+    'vv|s|N→NK': ['B01'],                          // námetok na nárožnej krokve: B01 (1×) – OVERIŤ na ďalších zákazkách
+    'ul|stit': ['D05'],                            // štítový väzník (leží nad štítovou stenou, zvonka OSB): 1 uholník zvnútra – D05 (4×: V1, V11)
+  },
+  ostry: 32,      // ° – námetok k nárožáku pod menším uhlom = ostrý (rohový N1)
+  stit: {tol: 60},      // mm – väzník je štítový, keď jeho os je v páse rovnobežnej steny (polovica hrúbky steny + tol)
+  sym2d: {
+    'D02@ul|m': {dx: 0, dy: 0, r: -90}, 'D02@ul|e': {dx: 0, dy: 0, r: -90}, 'D02@ul|s': {dx: 0, dy: 0, r: -90}, 'D02@zw|s': {dx: 22, dy: 0, r: 0}, 'D05@ul|stit': {dx: 0, dy: 45, r: -90},      // 48× presne v bode uloženia
+    'E01@kv': {dx: 29, dy: 8, r: -90}, 'E01@vv|v': {dx: 51, dy: 7, r: -90},      // 15× / 5×
+    'B01@vv|knk': {dx: -22, dy: 0, r: 0}, 'B01@vv|nknk': {dx: -22, dy: 0, r: 135}, 'B01@vv|s': {dx: -23, dy: 0, r: 0},
+    'B03@vv|r': {dx: -119, dy: 0, r: -90}, 'B03@vv|r|ostry': {dx: -159, dy: 0, r: -90},      /* rohový N1 pod ostrým uhlom k nárožáku (~20°): ďalej, aby sa dvojica neprekrývala (111 mm od seba) */ 'B03@vv|pn': {dx: -87, dy: 0, r: -90},
+    'D05@vv|v': {dx: -23, dy: 44, r: -90}, 'D06@vv|v': {dx: -30, dy: 53, r: 90},
+    'B02@vv|v': {dx: 0, dy: 0, r: -90}, 'F07@zw|s': {dx: -105, dy: 2, r: 90}, 'F01@zw|v': {dx: 4, dy: -321, r: 0}, 'C01@vv|s': {dx: 177, dy: -168, r: 0},
+  },
 };
 try { window.__spp = SPP; } catch (e) { /* test */ }
