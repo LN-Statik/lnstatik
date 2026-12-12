@@ -10,7 +10,7 @@ const ST = {sel: 'vyk'};
 /* ctx = {R, zk, pd, pjson, bvx, panZoom} */
 export function tlacView(el, ctx) {
   const G = [...new Set(DOCS.map(d => d[3]))];
-  el.innerHTML = `<div class="tl"><aside class="tl-l">${G.map(g => `<div class="tl-g"><h4>${esc(g)}</h4>${DOCS.filter(d => d[3] === g).map(([k, n, f]) => `<button class="tl-i${k === ST.sel ? ' on' : ''}" data-tl="${k}"><span class="tl-pg ${f === 'A3' ? 'a3' : ''}"></span><b>${esc(n)}</b><small>${f}</small></button>`).join('')}</div>`).join('')}</aside><section class="tl-r"><div class="vzk-view tl-pv rp-a4" id="tl-pv"><div class="vzk-empty">Načítavam…</div></div></section></div>`;
+  el.innerHTML = `<div class="tl"><aside class="tl-l">${G.map(g => `<div class="tl-g"><h4>${esc(g)}</h4>${DOCS.filter(d => d[3] === g).map(([k, n, f]) => `<button class="tl-i${k === ST.sel ? ' on' : ''}" data-tl="${k}"><span class="tl-pg ${f === 'A3' ? 'a3' : ''}"></span><b>${esc(n)}</b><small>${f}</small></button>`).join('')}</div>`).join('')}</aside><section class="tl-r"><div class="vzk-view tl-pv" id="tl-pv"><div class="vzk-empty">Načítavam…</div></div></section></div>`;
   el.querySelectorAll('[data-tl]').forEach(b => b.onclick = () => { ST.sel = b.dataset.tl; tlacView(el, ctx); });
   show(el.querySelector('#tl-pv'), ctx);
 }

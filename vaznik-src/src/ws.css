@@ -1274,7 +1274,7 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 #pg .ap-seg button:hover{color:var(--ink);background:none}
 #pg .ap-seg button.on{background:#2A2C31;color:var(--ink);font-weight:600}
 /* KONTROLA – v okne pod ikonou ✓ */
-.ks{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700}
+i.ks{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700}      /* len ikona kontroly – nie stĺpec „ks“ vo výpisoch (bol z neho ovál) */
 .ks.ok{background:rgba(156,203,176,.14);color:#9CCBB0}.ks.bad{background:rgba(229,128,128,.16);color:#E58080}.ks.wa{background:rgba(217,178,106,.16);color:#D9B26A}.ks.na{background:rgba(255,255,255,.06);color:var(--muted)}
 td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!important;text-align:center}
 .kt{width:100%;border-collapse:collapse;font-size:13px}.kt th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 10px;border-bottom:1px solid var(--line)}
@@ -1607,3 +1607,10 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .sk-empty{display:grid;place-items:center;padding:60px 0}
 #pg .sk-empty button{border:1px dashed rgba(255,255,255,.15);background:none;color:var(--ink2);border-radius:10px;padding:10px 18px;font-size:13px}#pg .sk-empty button:hover{color:var(--ink);border-color:rgba(156,203,176,.5)}
 .sk-hu input{width:100%;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--ink2);font:inherit;font-size:12.5px;padding:3px 6px}.sk-hu input::placeholder{color:rgba(229,128,128,.6)}.pf-t tr:hover .sk-hu input{border-color:rgba(255,255,255,.08)}.sk-hu input:focus{outline:0;border-color:rgba(156,203,176,.55);color:var(--ink)}
+/* 12. 12. používateľ: Tlač v štýle okien Spoje/Sklad + prehliadač listov: celý list A4/A3 na prvý pohľad, sivé pozadie, tieň */
+.ap-sheet.ap-tla{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1480px,calc(100% - 40px));height:calc(100% - 40px);border-radius:18px;background:rgba(12,13,16,.84)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border-color:rgba(255,255,255,.09)!important}
+.ap-tla .tl{padding:0 16px 16px!important;height:100%;grid-template-columns:240px 1fr!important}
+.ap-tla .tl-l{padding:6px 4px 0!important}
+.ap-tla .tl-r{background:#2A2C31!important;border:0!important;border-radius:12px}
+.ap-tla .out-pv{background:#2A2C31!important}
+.ap-tla .out-pv .sht,.ap-tla .out-pv > div > .spv-sheet{box-shadow:0 10px 40px rgba(0,0,0,.45)}

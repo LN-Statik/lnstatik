@@ -183,7 +183,7 @@ function draw() {
   if (VZ.busy && VZ.steps) body = `<div class="ws-empty ws-ld">${progHtml()}</div>`;
   else if (VZ.err && !VZ.pick) body = `<div class="ws-empty err"><p>${esc(ROLE === 'pro' ? VZ.err : 'Zákazku sa nepodarilo otvoriť.')}</p>${VZ.dkAsk ? '<p><button class="ws-zkb" data-dkok>Povoliť prístup k priečinku</button></p>' : ''}<p><button class="ws-zkb" data-pk2>Vybrať inú zákazku</button></p>${VZ.steps ? progHtml() : ''}</div>`;
   else if (PK) body = `<div class="ws-empty">${pickHtml()}</div>`;
-  else body = `<div class="ws-body"><main class="ws-main"><div class="vzk-view" id="vzk-view"></div>${PN && PN !== 'tla' ? '<div class="ap-dim" id="ap-dim"></div>' : ''}${PN ? `<section class="ap-sheet pf-box ap-${PN}" id="ap-sheet"></section>` : ''}</main></div>`;
+  else body = `<div class="ws-body"><main class="ws-main"><div class="vzk-view" id="vzk-view"></div>${PN ? '<div class="ap-dim" id="ap-dim"></div>' : ''}${PN ? `<section class="ap-sheet pf-box ap-${PN}" id="ap-sheet"></section>` : ''}</main></div>`;
   if (V3 && V3.R !== R) disposeV3(); const park = V3 && V3.box ? V3.box : null; if (park) park.remove();      /* 3D sa pri prepnutí na Pôdorys / report nezahadzuje – späť do 3D je hneď */
   HOST.innerHTML = `<div class="vzk ws m-${m}${VZ.work ? "" : " ro"}">${head}${body}</div>`;
   if (park) { const nb = HOST.querySelector('#vzk-view'); if (VZ.view === '3d' && nb) nb.replaceWith(park); else { const h = document.createElement('div'); h.className = 'vz-park'; h.style.display = 'none'; h.appendChild(park); HOST.appendChild(h); } }
@@ -234,7 +234,7 @@ function sheetDraw() {
     const shell = (title, tabs) => `<div class="sj-w"><header class="sj-h"><b>${title}</b>${tabs ? `<nav class="sj-tabs">${tabs}</nav>` : ''}<button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd" id="ap-bd"></div></div>`;
     if (k === 'skl') import('./skset.js').then(m => keep(() => { const h = m.skSetHtml(), i = h.indexOf('</nav>'), nav = h.slice(h.indexOf('>') + 1, i), body = h.slice(i + 6); el.innerHTML = shell('Sklad', nav); const bd = el.querySelector('#ap-bd'); bd.innerHTML = body; const sc = bd.querySelector('.sk-sec'); if (sc) sc.classList.add('ap-scr'); m.skSetWire(el, redo); el.querySelector('[data-jx]').onclick = close; }));
     else import('./protokoly.js').then(m => keep(() => { el.innerHTML = shell('Protokoly'); m.protView(el.querySelector('#ap-bd'), cx, redo); el.querySelector('[data-jx]').onclick = close; })); }
-  else if (k === 'tla') import('./tlac.js').then(m => m.tlacView(el, cx));
+  else if (k === 'tla') { const close = () => { VZ.pn = null; draw(); }, dm = HOST.querySelector('#ap-dim'); if (dm) dm.onclick = close; el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Tlač</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd" id="ap-bd"></div></div>`; el.querySelector('[data-jx]').onclick = close; import('./tlac.js').then(m => m.tlacView(el.querySelector('#ap-bd'), cx)); }      /* 12. 12.: Tlač v rovnakom okne ako ostatné */
 }
 function select(mk, redraw) { if (!VZ.work && VZ.view === '3d' && V3 && V3.vwPick) { V3.vwPick(mk); return; }      /* prehliadač: klik na väzník = izolácia */
   return select0(mk, redraw); }
