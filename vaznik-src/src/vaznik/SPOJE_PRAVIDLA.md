@@ -167,7 +167,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Zelené detaily I01–I09 sa v knižnici neukazujú; „+ Vlastný detail“ pridá nový štandardný detail (pre všetky zákazky) so zelenou ikonou a číslom (12. 12.).
 - 2D hladiny (12. 12.): každá hladina má zámok – zamknutá = body sa dajú chytať, prvky sa nedajú vybrať ani označiť; pri načítaní zákazky sú zamknuté všetky hladiny strechy okrem Zavetrenia. Krytina pre kotvy A01 sa berie z Pamiru (DEAD_LOAD_ROOF > 0,45 kN/m² = ťažká); tabuľka zaťažení je vedľa A.
 - Výber symbolov v 2D (12. 12., variant 5d): pod myšou sa symbol prefarbí na bielo, vybraný na modro, s jemnou žiarou – bez obdĺžnika okolo; klik pridá do výberu, potiahnutie hneď posúva.
-- Nárožie (12. 12.): každý väzník N, ktorý končí na nárožnej krokve, má vlastný B03 – pri rohu sú 4 (N1 a N2 z oboch strán), aj keď sú symboly N1 len ~150 mm od seba.
+- Nárožie (12. 12.): každý námetok N, ktorý končí na nárožáku PN (nárožnom väzníku, nie na nárožnej krokve NK), má vlastný B03 – pri rohu sú 4 (N1 a N2 z oboch strán), aj keď sú symboly N1 len ~150 mm od seba.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
@@ -192,6 +192,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA
+- 12. 12. ("prečo sa N1 a N2 pripája ku krokve?"): N (námetok) končí na **PN – nárožák (väzník)**, nie na NK – nárožná krokva (1 prút, končia na nej K). Nezamieňať nárožák a nárožnú krokvu; pri tvrdení o väzbe pozrieť `host` miesta spoja.
 - 12. 12. (prihlásenie 3×): vzor prihlásenia a načítavania je pôvodný Tectum v `archiv/tectum` (src/server.js .lgx, index.html #splash) – pri zmene ho vyrenderovať a porovnať pixelovo, nie prepisovať odhadom; koliesko nastavení tam nebude.
 - 12. 12. ("prihlasovanie mi nevyzeralo takto"): pri presune časti do archívu zachovať všetko, čo používateľ videl (prihlásenie, načítavanie) – nenahrádzať to novým jednoduchším vzhľadom.
 - 12. 12. ("seká sa, zase žerie PC" – 3. raz): záťaž hľadať v troch miestach naraz – čo sa sťahuje po prihlásení (len potrebné dáta, nie celý priestor), čo beží v nečinnosti (slučky) a čo sa prepočíta pri posune/zoome (CSS premenné na koreni SVG, filtre, rozmazanie).
