@@ -1614,7 +1614,7 @@ html.vz-mv #pg *{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 
 /* prihlásenie ako v pôvodnej appke (12. 12.) */
 .lnbg{position:fixed;inset:0;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 75% 85% at 50% 50%,#000 30%,transparent 95%);mask-image:radial-gradient(ellipse 75% 85% at 50% 50%,#000 30%,transparent 95%)}.lnbg svg{width:100%;height:100%;display:block}
-#vzgate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse 1100px 800px at 50% 45%,#131315,#08080A 72%);color:#F3F5F7;font-family:Inter,Geist,system-ui,sans-serif;animation:lgin .35s ease both;transition:opacity .3s}#vzgate.out{opacity:0;pointer-events:none}@keyframes lgin{from{opacity:0}to{opacity:1}}
+#vzgate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse 1100px 800px at 50% 45%,#131315,#08080A 72%);color:#F3F5F7;font-family:Inter,Geist,system-ui,sans-serif;animation:lgin .35s ease both;transition:opacity .15s}#vzgate.out{opacity:0;pointer-events:none}@keyframes lgin{from{opacity:0}to{opacity:1}}
 #vzgate .lgcard{position:relative;width:min(480px,92vw);box-sizing:border-box;padding:40px;border-radius:20px;background:rgba(10,8,10,.6);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,.07);border-top-color:rgba(212,122,136,.44);box-shadow:0 40px 120px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:20px}
 #vzgate .lghd{display:flex;justify-content:space-between;align-items:center}#vzgate h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.5px;color:#F6F7F8}#vzgate .lglock{width:18px;height:18px;fill:#D47A88;flex:none}
 #vzgate .lgsub{margin:-10px 0 0;font-size:14px;color:#9097A0}
@@ -1632,3 +1632,4 @@ html.vz-mv #pg *{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 /* 12. 12. používateľ: horný panel zbytočne vysoký, podčiarknutie čísla zákazky „krivo, ako rozpadnuté“ – nižší panel, čiara presne pod textom a na spodnej hrane */
 .ap-hd{height:44px!important}
 #pg .ap-t.on:after{left:14px;right:14px;bottom:0;height:2px;border-radius:2px 2px 0 0}
+#vzgate.out{animation:none!important;opacity:0;visibility:hidden;transition:none}      /* 12. 12.: po kliknutí na Sign in hneď preč – úvodná animácia (fill both) inak držala kartu viditeľnú */

@@ -28,12 +28,12 @@ function gate() { return new Promise(done => { let LAST = ''; try { LAST = local
   document.body.appendChild(g); const f = g.querySelector('form'), e = g.querySelector('.lge');
   g.querySelector('.lgeye').onclick = ev => { const b = ev.currentTarget, i = f.p, on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.classList.toggle('on', on); b.title = on ? 'Hide password' : 'Show password'; i.focus(); };
   const EN = {'Nesprávne prihlasovacie údaje': 'Wrong username or password', 'Príliš veľa pokusov. Skús to o chvíľu.': 'Too many attempts. Try again in a moment.'};
-  f.onsubmit = async ev => { ev.preventDefault(); e.textContent = ''; const b = f.querySelector('.lgok'); b.disabled = true; b.textContent = 'Signing in…';
+  f.onsubmit = async ev => { ev.preventDefault(); e.textContent = ''; const b = f.querySelector('.lgok'); b.disabled = true; b.textContent = 'Signing in…'; g.classList.add('out');      /* 12. 12. používateľ: načítavanie hneď po kliknutí (ako predtým), nie až po odpovedi servera */
     try { const r = await fetch(API + '/auth/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({login: f.u.value.trim(), pin: f.p.value})}); const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(EN[j.error] || j.error || 'Sign in failed'); if (j.needConfirm) throw new Error('Účet ešte nemá nastavené heslo – obráť sa na administrátora.');
       try { sessionStorage.setItem('lns_tok', j.token); localStorage.setItem('lns_srv', '1'); if (f.rm.checked && f.u.value.trim()) localStorage.setItem('lns_last', f.u.value.trim().toLowerCase()); else localStorage.removeItem('lns_last'); } catch (x) { /* nič */ }
-      g.classList.add('out'); setTimeout(() => g.remove(), 300); done(); }
-    catch (x) { e.textContent = x.message; b.disabled = false; b.textContent = 'Sign in'; } }; }); }
+      setTimeout(() => g.remove(), 300); done(); }
+    catch (x) { g.classList.remove('out'); e.textContent = x.message; b.disabled = false; b.textContent = 'Sign in'; } }; }); }
 import {hostLoad, HOST} from './tectum/host.js';
 /* inštalácia appky LNholz (predtým zabezpečoval Tectum): tlačidlo pri výbere zákazky – nainštalovaná = nič sa neukáže */
 { let ev = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; });
