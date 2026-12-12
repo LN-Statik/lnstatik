@@ -1574,3 +1574,7 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .sj-sk input::placeholder{color:rgba(255,255,255,.25);font-weight:400}.sj-sk input:focus{outline:0;border-color:rgba(156,203,176,.55)}
 .sj-sk.own input{border-color:rgba(156,203,176,.35)}
 .sj-skh{border:0;padding:0 0 4px}.sj-skh span{font-size:11px;color:var(--muted)!important;text-align:right}
+/* 12. 12. používateľ (variant a): okno Spoje priesvitné s rozmazaným výkresom, model za ním stmavený len jemne */
+.ap-sheet.ap-spo{background:rgba(12,13,16,.72)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border-color:rgba(255,255,255,.09)!important}
+.ap-dim{background:rgba(0,0,0,.25)!important}
+.ap-spo .sj-rt{background:rgba(0,0,0,.12)}
