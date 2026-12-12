@@ -166,6 +166,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Neštandardný detail = detail projektu: v knižnici predloha (sýty bordový krúžok #D81E48 bez šrafovania: prázdny = horný pás, plný = spodný, spodná polovica plná = oba; číslo z boku vpravo hore), číslo 1, 2, 3… sa dá samo; kladie sa do Esc / pravého kliku, potom hneď okno so zložením; uložený pri zákazke, upravuje sa v Spojoch (12. 12.).
 - Zelené detaily I01–I09 sa v knižnici neukazujú; „+ Vlastný detail“ pridá nový štandardný detail (pre všetky zákazky) so zelenou ikonou a číslom (12. 12.).
 - 2D hladiny (12. 12.): každá hladina má zámok – zamknutá = body sa dajú chytať, prvky sa nedajú vybrať ani označiť; pri načítaní zákazky sú zamknuté všetky hladiny strechy okrem Zavetrenia. Krytina pre kotvy A01 sa berie z Pamiru (DEAD_LOAD_ROOF > 0,45 kN/m² = ťažká); tabuľka zaťažení je vedľa A.
+- Výber symbolov v 2D (12. 12., variant 5d): pod myšou sa symbol prefarbí na bielo, vybraný na modro, s jemnou žiarou – bez obdĺžnika okolo; klik pridá do výberu, potiahnutie hneď posúva.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).

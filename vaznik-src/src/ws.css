@@ -1691,3 +1691,12 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-ldp td.v{padding:11px 14px 11px 24px;color:#F1F2F4;font-weight:600}.p2-ldp td.n{text-align:right;white-space:nowrap}
 .p2-ldp td.n i{font-style:normal;font-size:11.5px;color:#A9AFB6;background:rgba(255,255,255,.05);border-radius:999px;padding:3px 9px}
 .p2-ldp p{display:flex;justify-content:space-between;gap:16px;margin:6px 0 0;padding:13px 20px 16px;border-top:1px solid rgba(255,255,255,.05);font-size:12.5px;color:#8A9098}.p2-ldp p b{color:#E6E8EB;font-weight:600}
+/* 12. 12. používateľ (variant 5d): výber symbolov v 2D – bez obdĺžnika; pod myšou sa symbol prefarbí na bielo, vybraný na modro, s jemnou žiarou */
+.p2-s .hit,.p2-s.hv .hit,.p2-s.on .hit,.p2-s.hv.on .hit{fill:transparent!important;stroke:none!important}
+.p2-svg .p2-sy > g.p2-s.hv{filter:drop-shadow(0 0 4px rgba(255,255,255,.9))!important}
+.p2-svg .p2-sy > g.p2-s.on{filter:drop-shadow(0 0 4px rgba(79,155,255,.95))!important}
+.p2-s.hv > :not(.hit),.p2-s.hv > :not(.hit) *{stroke:#FFFFFF!important}
+.p2-s.hv [fill]:not([fill="none"]):not(.hit){fill:#FFFFFF!important}
+.p2-s.on > :not(.hit),.p2-s.on > :not(.hit) *{stroke:#4F9BFF!important}
+.p2-s.on [fill]:not([fill="none"]):not(.hit){fill:#4F9BFF!important}
+.p2-s.on.hv > :not(.hit),.p2-s.on.hv > :not(.hit) *{stroke:#9CC6FF!important}.p2-s.on.hv [fill]:not([fill="none"]):not(.hit){fill:#9CC6FF!important}
