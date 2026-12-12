@@ -7,7 +7,7 @@ import {symIcoL} from './spui.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n).toLocaleString('sk-SK');
-const ST = {all: false, sel: null, anim: false};
+const ST = {all: false, sel: null, anim: false, menu: null};
 export const spojeSel = id => { ST.sel = id; ST.anim = true; };      /* otvorí okno so zložením bloku (po položení nového detailu) */
 
 /* materiál zákazky = Σ (počet symbolov × množstvo na symbol); C = {typ: počet} */
@@ -28,41 +28,66 @@ async function counts(cx, withSk) { const P2 = await import('./plan2d.js'), d = 
 /* OKNO SPOJE (12. 12. používateľ: K4b, ale len malé okno pri bloku „so šmrncom“): zoznam blokov jedným riadkom textu,
    klik na blok = malé okno vedľa neho; materiál rozdelený Kovanie · Spojovací · Doplnky, každá časť s vlastným + */
 const SEC = [['kov', 'Kovanie'], ['sp', 'Spojovací'], ['dop', 'Doplnky']];
-export async function spojeView(el, cx, redo, close) {
-  const {C, sk: SK, set: setSk} = await counts(cx, true), L = lib(true), T = typeList(L), PR = Object.values(L.pr).sort((a, b) => a.sk.localeCompare(b.sk, 'sk', {numeric: true}));
+const prSort = L => Object.values(L.pr).sort((a, b) => a.sk.localeCompare(b.sk, 'sk', {numeric: true}));
+/* malé okno so zložením bloku – v okne Spoje aj samostatne po položení vlastného detailu */
+function popHtml(t, n, L, PR, anim) {
   const opt = (g, cur) => PR.filter(p => p.g === g && (p.id === cur || prStk(p))).map(p => `<option value="${esc(p.id)}"${p.id === cur ? ' selected' : ''}>${esc(p.sk)}</option>`).join('');
+  /* + = vlastná ponuka (nie výber prehliadača): najprv čo je na sklade, pod čiarou ostatné z tej skupiny */
+  const menu = g => { const A = PR.filter(p => p.g === g), S = A.filter(prStk), O = A.filter(p => !prStk(p)); return `<div class="sj-mn">${S.map(p => `<button data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}${S.length && O.length ? '<hr>' : ''}${O.map(p => `<button class="o" data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}${A.length ? '' : '<em>–</em>'}</div>`; };
+  return `<div class="sj-pop${anim ? ' in' : ''}" id="sj-pop"><div class="sj-ph"><span class="sj-pi">${symIcoL(t, 34)}</span><div><b>${esc(t.proj ? 'Detail ' + t.num : t.id)}</b><small>${n ? n + '× v projekte' : 'nie je v projekte'}</small></div><button class="sj-px" data-jpx title="zavrieť">×</button></div>
+    ${SEC.map(([g, gn]) => { const I = (t.it || []).map((q, i) => [q, i]).filter(([q]) => ((L.pr[q.pr] || {}).g || 'sp') === g);
+      return `<div class="sj-s"><div class="sj-sh"><span>${gn}</span><button class="sj-sa${ST.menu === g ? ' on' : ''}" data-jmenu="${g}" title="pridať – ${gn.toLowerCase()}">+</button></div>${ST.menu === g ? menu(g) : ''}
+        ${I.map(([q, i]) => `<div class="sj-q"><input data-jn="${esc(t.id)}:${i}" type="number" min="1" step="1" value="${esc(q.n)}"><span class="sj-p">${esc((L.pr[q.pr] || {}).sk || q.pr)}<select data-jp="${esc(t.id)}:${i}">${opt((L.pr[q.pr] || {}).g || 'sp', q.pr)}</select></span>${n ? `<em>${n * (+q.n || 0)}</em>` : ''}<button data-jd="${esc(t.id)}:${i}" title="odobrať">×</button></div>`).join('')}</div>`; }).join('')}
+    ${t.own && isSeedType(t.id) ? `<button class="sj-rs" data-jr="${esc(t.id)}">↺ pôvodné zloženie</button>` : ''}</div>`; }
+function popWire(root, t, L, redo, onClose) {
+  const its = q => (q.it || []).map(z => Object.assign({}, z)), put = it => { if (t.proj) import('./plan2d.js').then(m => { m.setProjType(t.id, it); redo(); }); else { saveType(Object.assign({}, t, {it}), false); redo(); } };      /* detail projektu sa ukladá pri zákazke */
+  const ix = s => +s.split(':')[1];
+  root.querySelectorAll('[data-jpx]').forEach(b => b.onclick = ev => { ev.stopPropagation(); ST.menu = null; onClose(); });
+  root.querySelectorAll('[data-jp]').forEach(s => s.onchange = () => { const a = its(t); a[ix(s.dataset.jp)].pr = s.value; put(a); });
+  root.querySelectorAll('[data-jn]').forEach(s => { s.onkeydown = e => e.stopPropagation(); s.onchange = () => { const a = its(t); a[ix(s.dataset.jn)].n = Math.max(1, Math.round(+s.value || 1)); put(a); }; });
+  root.querySelectorAll('[data-jd]').forEach(b => b.onclick = () => { const a = its(t); a.splice(ix(b.dataset.jd), 1); put(a); });
+  root.querySelectorAll('[data-jmenu]').forEach(b => b.onclick = ev => { ev.stopPropagation(); ST.menu = ST.menu === b.dataset.jmenu ? null : b.dataset.jmenu; redo(); });
+  root.querySelectorAll('[data-jadd]').forEach(b => b.onclick = ev => { ev.stopPropagation(); ST.menu = null; put(its(t).concat([{pr: b.dataset.jadd, n: 1}])); });
+  root.querySelectorAll('[data-jr]').forEach(b => b.onclick = () => { resetType(b.dataset.jr); redo(); });
+}
+/* SAMOSTATNÁ POMOCNÁ TABUĽKA (12. 12. používateľ): po položení vlastného detailu sa neotvára celé okno Spoje, len malé okno na zadanie prostriedkov */
+export async function spojeQuick(host, cx, id, close) {
+  const C = await counts(cx), L = lib(true), t = L.ty[id]; if (!t) { close(); return; }
+  const first = !host.firstChild; host.innerHTML = popHtml(t, C[id] || 0, L, prSort(L), first);
+  const P = host.firstChild; P.onclick = ev => { ev.stopPropagation(); if (ST.menu && !ev.target.closest('.sj-mn,[data-jmenu]')) { ST.menu = null; spojeQuick(host, cx, id, close); } };
+  popWire(host, t, L, () => spojeQuick(host, cx, id, close), close);
+}
+export async function spojeView(el, cx, redo, close) {
+  const {C, sk: SK, set: setSk} = await counts(cx, true), L = lib(true), T = typeList(L), PR = prSort(L);
   const sum = t => (t.it || []).map(q => `${q.n}× ${esc((L.pr[q.pr] || {}).sk || q.pr)}`).join('<i>·</i>');
   const row = t => { const n = C[t.id] || 0;
     return `<div class="sj-r${n ? '' : ' z'}${ST.sel === t.id ? ' on' : ''}" data-jrow="${esc(t.id)}" title="${esc(t.sk || '')}"><span class="sj-i">${symIcoL(t, 22)}</span><b class="sj-k">${esc(t.proj ? '#' + t.num : t.id)}</b><span class="sj-n">${n ? n + '×' : ''}</span><span class="sj-t">${sum(t) || '<em>–</em>'}</span></div>`; };
   const list = L2 => GROUPS.map(([g, n]) => { const G = L2.filter(t => t.g === g); return G.length ? `<div class="sj-g"><h5>${esc(n)}</h5>${G.map(row).join('')}</div>` : ''; }).join('');
   const used = T.filter(t => C[t.id]), rest = T.filter(t => !C[t.id]);
   const t = ST.sel && L.ty[ST.sel], n = t ? C[t.id] || 0 : 0;
-  const pop = t ? `<div class="sj-pop${ST.anim ? ' in' : ''}" id="sj-pop"><div class="sj-ph"><span class="sj-pi">${symIcoL(t, 34)}</span><div><b>${esc(t.proj ? 'Detail ' + t.num : t.id)}</b><small>${n ? n + '× v projekte' : 'nie je v projekte'}</small></div><button class="sj-px" data-jpx title="zavrieť">×</button></div>
-    ${SEC.map(([g, gn]) => { const I = (t.it || []).map((q, i) => [q, i]).filter(([q]) => ((L.pr[q.pr] || {}).g || 'sp') === g);
-      return `<div class="sj-s"><div class="sj-sh"><span>${gn}</span><label class="sj-sa" title="pridať – ${gn.toLowerCase()}">+<select data-jag="${g}"><option value="" selected hidden></option>${opt(g, '')}</select></label></div>
-        ${I.map(([q, i]) => `<div class="sj-q"><input data-jn="${esc(t.id)}:${i}" type="number" min="1" step="1" value="${esc(q.n)}"><span class="sj-p">${esc((L.pr[q.pr] || {}).sk || q.pr)}<select data-jp="${esc(t.id)}:${i}">${opt((L.pr[q.pr] || {}).g || 'sp', q.pr)}</select></span>${n ? `<em>${n * (+q.n || 0)}</em>` : ''}<button data-jd="${esc(t.id)}:${i}" title="odobrať">×</button></div>`).join('')}</div>`; }).join('')}
-    ${t.own && isSeedType(t.id) ? `<button class="sj-rs" data-jr="${esc(t.id)}">↺ pôvodné zloženie</button>` : ''}</div>` : '';
+  const pop = t ? popHtml(t, n, L, PR, ST.anim) : '';
   ST.anim = false;
-  el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Spoje</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header>
-    <div class="sj-b2"><section class="ap-scr sj-l" id="sj-l">${ST.all ? `<button class="sj-more on" data-jall><span>Aktuálne v projekte · ${used.length}</span><i>▴</i></button>${list(rest)}` : `${list(used) || '<div class="sj-e">–</div>'}${rest.length ? `<button class="sj-more" data-jall><span>Ostatné · ${rest.length}</span><i>▾</i></button>` : ''}`}${pop}</section>
+  el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Spoje</b><nav class="sj-tabs">${[[0, 'Použité', used.length], [1, 'Ostatné', rest.length]].map(([k, n, c]) => `<button class="${!!k === !!ST.all ? 'on' : ''}" data-jtab="${k}">${n}<i>${c}</i></button>`).join('')}</nav><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header>
+    <div class="sj-b2"><section class="ap-scr sj-l" id="sj-l">${ST.all ? list(rest) : list(used) || '<div class="sj-e">–</div>'}${pop}</section>
     <aside class="sj-rt sj-skl"><h4>Do skladu</h4>${(() => { const M = spojeMat(C), kv = M.find(m => /^konvex/i.test(m.sk)), R = M.map(m => [m.id, m.sk, m.n]).concat(kv ? [['plyn', 'Plyn', Math.ceil(kv.n / 1250)]] : []);      /* 12. 12. používateľ: počet pre sklad (s rezervou) sa nastavuje tu, Tlač je len náhľad; plyn = 1 náplň / 1250 konvexov */
-      return R.length ? R.map(([id, nm, n]) => `<div class="sj-m sj-mk" title="${esc(nm)}"><b>${nf(n)}</b><span>${esc(nm)}</span><input data-jsk="${esc(id)}" value="${esc(SK[id] != null ? String(SK[id]) : '')}" placeholder="${nf(n)}"></div>`).join('') : '<div class="sj-e">–</div>'; })()}</aside></div></div>`;
+      /* 12. 12. používateľ: rezerva v percentách – hore jedno % pre všetky riadky (ručne zadané ostanú), v riadku sa dá napísať aj „15%“ */
+      const pct = +SK._pct || 0, wr = n => Math.ceil(n * (1 + pct / 100)), man = new Set(SK._man || []);
+      return R.length ? `<div class="sj-pct"><span>Rezerva</span><input data-jpct value="${pct || ''}" placeholder="0"><i>%</i></div>` + R.map(([id, nm, n]) => `<div class="sj-m sj-mk${man.has(id) ? ' man' : ''}" title="${esc(nm)}"><b>${nf(n)}</b><span>${esc(nm)}</span><input data-jsk="${esc(id)}" data-n="${n}" value="${esc(SK[id] != null ? String(SK[id]) : '')}" placeholder="${nf(wr(n))}"></div>`).join('') : '<div class="sj-e">–</div>'; })()}</aside></div></div>`;
   /* poloha okna: vedľa kliknutého bloku, za jeho textom; nevyjde zo zoznamu */
   const P = el.querySelector('#sj-pop'), LS = el.querySelector('#sj-l');
   if (P && t) { const r = el.querySelector(`[data-jrow="${t.id}"]`); if (r) { const tx = r.querySelector('.sj-t'), x = Math.min(r.offsetLeft + Math.max(260, tx.offsetLeft + Math.min(tx.scrollWidth, 380) + 24), LS.clientWidth - P.offsetWidth - 16);
     let y = r.offsetTop - 10; const maxY = LS.scrollTop + LS.clientHeight - P.offsetHeight - 12; if (y > maxY) y = Math.max(LS.scrollTop + 8, maxY); P.style.left = Math.max(16, x) + 'px'; P.style.top = y + 'px'; } }
-  const ty = id => L.ty[id], its = q => (q.it || []).map(z => Object.assign({}, z)), put = (q, it) => { if (q.proj) import('./plan2d.js').then(m => { m.setProjType(q.id, it); redo(); }); else { saveType(Object.assign({}, q, {it}), false); redo(); } };      /* detail projektu sa ukladá pri zákazke */
-  const ref = s => { const [id, i] = s.split(':'); return [ty(id), +i]; };
-  el.querySelectorAll('[data-jrow]').forEach(r => r.onclick = ev => { ev.stopPropagation(); const k = r.dataset.jrow; ST.anim = ST.sel !== k; ST.sel = ST.sel === k ? null : k; redo(); });
-  if (P) P.onclick = ev => ev.stopPropagation();
-  if (LS) LS.onclick = () => { if (ST.sel) { ST.sel = null; redo(); } };
-  el.querySelectorAll('[data-jpx]').forEach(b => b.onclick = () => { ST.sel = null; redo(); });
-  el.querySelectorAll('[data-jp]').forEach(s => s.onchange = () => { const [q, i] = ref(s.dataset.jp), a = its(q); a[i].pr = s.value; put(q, a); });
-  el.querySelectorAll('[data-jn]').forEach(s => { s.onkeydown = e => e.stopPropagation(); s.onchange = () => { const [q, i] = ref(s.dataset.jn), a = its(q); a[i].n = Math.max(1, Math.round(+s.value || 1)); put(q, a); }; });
-  el.querySelectorAll('[data-jd]').forEach(b => b.onclick = () => { const [q, i] = ref(b.dataset.jd), a = its(q); a.splice(i, 1); put(q, a); });
-  el.querySelectorAll('[data-jag]').forEach(s => s.onchange = () => { if (!s.value || !t) return; put(t, its(t).concat([{pr: s.value, n: 1}])); });
-  el.querySelectorAll('[data-jr]').forEach(b => b.onclick = () => { resetType(b.dataset.jr); redo(); });
-  { const m = el.querySelector('[data-jall]'); if (m) m.onclick = ev => { ev.stopPropagation(); ST.all = !ST.all; ST.sel = null; const sc = el.querySelector('.ap-scr'); if (sc) sc.scrollTop = 0; redo(); }; }
-  el.querySelectorAll('[data-jsk]').forEach(i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const v = i.value.trim(); setSk(i.dataset.jsk, v === '' ? null : /^\d+$/.test(v) ? +v : v); }; });
+  el.querySelectorAll('[data-jrow]').forEach(r => r.onclick = ev => { ev.stopPropagation(); const k = r.dataset.jrow; ST.anim = ST.sel !== k; ST.sel = ST.sel === k ? null : k; ST.menu = null; redo(); });
+  if (P) { P.onclick = ev => { ev.stopPropagation(); if (ST.menu && !ev.target.closest('.sj-mn,[data-jmenu]')) { ST.menu = null; redo(); } }; popWire(P, t, L, redo, () => { ST.sel = null; redo(); }); }
+  if (LS) LS.onclick = () => { if (ST.sel) { ST.sel = null; ST.menu = null; redo(); } };
+  el.querySelectorAll('[data-jtab]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = b.dataset.jtab === '1'; if (v === ST.all) return; ST.all = v; ST.sel = null; const sc = el.querySelector('.ap-scr'); if (sc) sc.scrollTop = 0; redo(); });
+  { const man = new Set(SK._man || []), pct = () => +SK._pct || 0, wr = n => Math.ceil(n * (1 + pct() / 100)), saveMan = () => setSk('_man', [...man]);
+    el.querySelectorAll('[data-jsk]').forEach(i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const id = i.dataset.jsk, n = +i.dataset.n, v = i.value.trim().replace(',', '.');
+      if (v === '') { man.delete(id); setSk(id, pct() ? wr(n) : null); }
+      else if (/^\d+(\.\d+)?\s*%$/.test(v)) { man.add(id); setSk(id, Math.ceil(n * (1 + parseFloat(v) / 100))); }      /* „15%“ v riadku = len tento riadok */
+      else { man.add(id); setSk(id, /^\d+$/.test(v) ? +v : i.value.trim()); }
+      saveMan(); redo(); }; });
+    const pi = el.querySelector('[data-jpct]'); if (pi) { pi.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') pi.blur(); }; pi.onchange = () => { const p = Math.max(0, parseFloat(pi.value.replace(',', '.')) || 0); setSk('_pct', p || null);
+      el.querySelectorAll('[data-jsk]').forEach(i => { const id = i.dataset.jsk; if (!man.has(id)) setSk(id, p ? Math.ceil(+i.dataset.n * (1 + p / 100)) : null); }); redo(); }; } }
   { const x = el.querySelector('[data-jx]'); if (x && close) x.onclick = close; }
 }

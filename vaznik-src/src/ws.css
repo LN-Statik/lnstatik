@@ -1543,3 +1543,24 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-side.cmp.wide .sr{padding:0!important;box-sizing:border-box}
 .p2-side.cmp .sr .si{height:42px!important;align-self:stretch!important}
 #pg .sj-more.on{margin-top:0}
+/* 12. 12.: karty Použité / Ostatné v hlavičke okna Spoje */
+.sj-tabs{display:flex;gap:2px;margin-left:22px;background:rgba(255,255,255,.04);border-radius:10px;padding:3px}
+#pg .sj-tabs button{border:0;background:none;border-radius:7px;padding:5px 14px;font-size:13px;font-weight:500;color:var(--ink2);display:flex;gap:8px;align-items:center}
+#pg .sj-tabs button i{font-style:normal;font-size:11.5px;color:var(--muted)}
+#pg .sj-tabs button:hover{color:var(--ink)}
+#pg .sj-tabs button.on{background:#2A2C31;color:var(--ink);font-weight:600}#pg .sj-tabs button.on i{color:#9CCBB0}
+/* 12. 12.: + = vlastná ponuka materiálu; samostatná pomocná tabuľka po vlastnom detaile */
+#pg .sj-sa{border:0;padding:0;line-height:1}
+#pg .sj-sa.on{background:rgba(156,203,176,.2);color:#9CCBB0}
+.sj-mn{margin:2px 0 8px;max-height:220px;overflow:auto;background:#121317;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:4px;scrollbar-width:thin}
+#pg .sj-mn button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font-size:12.5px;padding:6px 10px;border-radius:7px}
+#pg .sj-mn button:hover{background:rgba(156,203,176,.12)}
+#pg .sj-mn button.o{color:var(--muted)}
+.sj-mn hr{border:0;border-top:1px solid rgba(255,255,255,.07);margin:4px 6px}.sj-mn em{display:block;color:var(--muted);padding:6px 10px;font-style:normal}
+.sj-quick{position:absolute;right:24px;top:24px;z-index:46}
+.sj-quick .sj-pop{position:relative;left:auto;top:auto}
+/* 12. 12.: rezerva v % pre Do skladu */
+.sj-pct{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:6px 0 10px;border-bottom:1px solid rgba(255,255,255,.05);font-size:12.5px;color:var(--ink2)}
+.sj-pct input{width:56px;margin-left:auto;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.25);border-radius:7px;color:var(--ink);font:inherit;font-weight:650;text-align:right;padding:4px 8px}
+.sj-pct input:focus{outline:0;border-color:rgba(156,203,176,.55)}.sj-pct i{font-style:normal;color:var(--muted)}
+.sj-mk.man input{border-color:rgba(156,203,176,.3)}

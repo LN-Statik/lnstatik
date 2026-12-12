@@ -287,7 +287,9 @@ function render(box, panZoom) {
     lyPanel.querySelectorAll('[data-ly]').forEach(i => i.onchange = () => { const n = i.dataset.ly; i.checked ? P.lhide.delete(n) : P.lhide.add(n); lyApply(); });
     lyPanel.querySelector('[data-lyall]').onclick = () => { P.lhide = new Set(); lyApply(); }; };
   const lyApply = () => { hideSync(); drawOwn(); ownG.style.display = P.lhide.has(LY_OWN) ? 'none' : ''; svg.querySelector('.p2-sy').style.display = P.lhide.has(LY_SYM) ? 'none' : ''; reidx(); save(); lyDraw(); box.querySelector('[data-lyr]').classList.toggle('dot', P.lhide.size > 0); };
-  { const lb = box.querySelector('[data-lyr]'); if (lb) { lb.onclick = () => { lyPanel.hidden = !lyPanel.hidden; if (!lyPanel.hidden) lyDraw(); lb.classList.toggle('on', !lyPanel.hidden); }; lb.classList.toggle('dot', P.lhide.size > 0); } }
+  { const lb = box.querySelector('[data-lyr]'); if (lb) { lb.onclick = () => { lyPanel.hidden = !lyPanel.hidden; if (!lyPanel.hidden) lyDraw(); lb.classList.toggle('on', !lyPanel.hidden); }; lb.classList.toggle('dot', P.lhide.size > 0);
+    /* 12. 12. používateľ: klik mimo okna Hladiny (do modelu) ho zavrie */
+    svg.addEventListener('pointerdown', () => { if (!lyPanel.hidden) { lyPanel.hidden = true; lb.classList.remove('on'); } }, true); } }
   ['pointerdown', 'wheel', 'keydown'].forEach(t => lyPanel.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
   ownG.style.display = P.lhide.has(LY_OWN) ? 'none' : ''; svg.querySelector('.p2-sy').style.display = P.lhide.has(LY_SYM) ? 'none' : '';
   let from = null, hov = null, drag = null, dimA = null, dimB = null;

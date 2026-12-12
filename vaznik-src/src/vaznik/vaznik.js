@@ -595,7 +595,12 @@ function planView(box) { plan2dOpen(box); }      /* 2D = pôdorys z DXF so symbo
 
 // ------------------------------------------------------------------ KONTROLA proti výrobným podkladom
 /* REPORT nad modelom (Spojovací · Rezivo · Plechy) nahradila karta Tlač (12. 12.) – pôvodný kód v archiv/src/vaznik/vaznik_pred_kartami.js */
-window.addEventListener('vz-spoje', ev => { const id = ev.detail && ev.detail.sel; import('./spojepanel.js').then(m => { if (id) m.spojeSel(id); VZ.pn = 'spo'; draw(); }); });      /* 12. 12.: po položení nového detailu hneď okno so zložením */
+/* 12. 12. používateľ: po položení vlastného detailu sa neotvorí celé okno Spoje – len malá pomocná tabuľka na zadanie prostriedkov (nad modelom) */
+window.addEventListener('vz-spoje', ev => { const id = ev.detail && ev.detail.sel; if (!id || !HOST) return; const main = HOST.querySelector('.ws-main'); if (!main) return;
+  let q = HOST.querySelector('#sj-quick'); if (q) q.remove(); q = document.createElement('div'); q.id = 'sj-quick'; q.className = 'sj-quick'; main.appendChild(q);
+  const close = () => { q.remove(); document.removeEventListener('pointerdown', out, true); try { window.dispatchEvent(new Event('vz-2d-redraw')); } catch (e) { /* nič */ } };
+  const out = e => { if (!q.contains(e.target)) close(); }; setTimeout(() => document.addEventListener('pointerdown', out, true), 50);
+  import('./spojepanel.js').then(m => m.spojeQuick(q, ctxOf(), id, close)); });
 window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && VZ.pn && !(ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))) { ev.preventDefault(); ev.stopPropagation(); VZ.pn = null; draw(); } }, true);      /* Esc zavrie tabuľu */
 window.addEventListener('keydown', ev => { if (ev.key !== 'Tab' || ev.ctrlKey || ev.altKey || ev.metaKey || !VZ.R || VZ.pick || SPS.mod) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;      /* Tab = 3D ⇄ Pôdorys */
   ev.preventDefault(); const mo = modeOf(); setMode(mo === 'plan' ? 'spoje' : 'plan'); }, true);      /* Tab: 2D ↔ 3D */
