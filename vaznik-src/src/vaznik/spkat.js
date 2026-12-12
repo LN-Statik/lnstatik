@@ -219,7 +219,7 @@ export const getRules = () => Object.assign({}, ((office() || {}).spj || {}).rul
 export function saveRules(r) { const o = own(); o.rules = Object.assign({}, r); officeSave(); }
 export function saveType(t, bump) { const o = own(); const c = clone(t); delete c.own; delete c.job; delete c.newer; const old = lib(true).ty[t.id];
   if (bump && old) { c.ver = (old.ver || 1) + 1; c.hist = (old.hist || []).concat([{ver: old.ver || 1, it: old.it, pc: old.pc, t: Date.now()}]).slice(-6); c.hist.forEach(h => { if (h.pc === undefined) delete h.pc; }); }
-  else if (!old) c.ver = c.ver || 1; o.ty[t.id] = c; officeSave(); }
+  else if (!old) c.ver = c.ver || 1; o.ty[t.id] = c; LREV++; officeSave(); }      /* 12. 12.: lib(true) vyššie uložil starý stav do medzipamäte – po zmene ju zneplatniť (inak sa zmena ukázala až na druhý klik) */
 export function delType(id) { const o = own(); if (SEED_TY.some(t => t.id === id)) o.ty[id] = null; else delete o.ty[id]; officeSave(); }
 export function savePr(p) { const o = own(); const c = clone(p); delete c.own; o.pr[p.id] = c; officeSave(); }
 export function delPr(id) { const o = own(); if (SEED_PR.some(p => p.id === id)) o.pr[id] = null; else delete o.pr[id]; officeSave(); }
