@@ -216,23 +216,30 @@ function draw() {
   { const z = HOST.querySelector('#ap-zk'); if (z) z.onclick = () => { if (!VZ.R) return; VZ.pick = !VZ.pick; draw(); }; }
   if (!R) { disposeV3(); return; }
   HOST.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
-  HOST.querySelectorAll('[data-pn]').forEach(b => b.onclick = () => { VZ.pn = VZ.pn === b.dataset.pn ? null : b.dataset.pn; if (VZ.pn === 'skl') import('./skset.js').then(m => { m.skReset(); draw(); }); else draw(); });
+  HOST.querySelectorAll('[data-pn]').forEach(b => b.onclick = () => { const n = VZ.pn === b.dataset.pn ? null : b.dataset.pn; if (n === 'skl') import('./skset.js').then(m => { m.skReset(); panelSet(n); }); else panelSet(n); });
   { const kn = HOST.querySelector('#ws-kn'); if (kn) import('./kontrola.js').then(k => k.kontrolaPop(kn, ctxOf())); }
   if (PK) return;
   drawView(); sheetDraw();
 }
+/* 12. 12. používateľ: „pri zapnutí Spojov chvíľu trvá, kým sa strecha rozmaže“ – tabuľa sa len vloží nad model / odstráni; model (2D, 3D) sa neprekresľuje */
+function panelSet(pn) { const was = VZ.pn, main = HOST && HOST.querySelector('.ws-main'); VZ.pn = pn; if (!main || !VZ.R || VZ.pick) { draw(); return; }
+  HOST.querySelectorAll('[data-pn]').forEach(b => b.classList.toggle('on', b.dataset.pn === pn));
+  let dm = main.querySelector('#ap-dim'), sh = main.querySelector('#ap-sheet');
+  if (!pn) { if (dm) dm.remove(); if (sh) sh.remove(); if (was && was !== 'tla' && VZ.view !== '3d') setTimeout(() => { if (!VZ.pn) drawView(); }, 0); return; }      /* po Spojoch / Sklade / Protokoloch obnoviť pôdorys (počty, symboly); pohľad ostáva */
+  if (!dm) { dm = document.createElement('div'); dm.className = 'ap-dim'; dm.id = 'ap-dim'; main.appendChild(dm); }
+  if (!sh) { sh = document.createElement('section'); sh.id = 'ap-sheet'; main.appendChild(sh); } sh.className = `ap-sheet pf-box ap-${pn}`; sh.innerHTML = ''; sheetDraw(); }
 const ctxOf = () => ({R: VZ.R, zk: VZ.zk, pd: VZ.pd, pjson: VZ.pjson, bvx: VZ.bvx, used: VZ.used, panZoom});
 /* tabuľa nad modelom: Spoje · Sklad · Protokoly · Tlač – prekreslí sa len jej obsah, model pod ňou ostáva */
 function sheetDraw() {
   const el = HOST.querySelector('#ap-sheet'); if (!el || !VZ.pn) return; const k = VZ.pn, cx = ctxOf(), redo = () => { if (VZ.pn === k) sheetDraw(); };
   const keep = f => { const sc = el.querySelector('.ap-scr'), y = sc ? sc.scrollTop : 0; f(); const s2 = el.querySelector('.ap-scr'); if (s2) s2.scrollTop = y; };
-  if (k === 'spo') { const close = () => { VZ.pn = null; draw(); }, dm = HOST.querySelector('#ap-dim'); if (dm) dm.onclick = close; import('./spojepanel.js').then(m => m.spojeView(el, cx, () => { if (VZ.pn === k) { const sc = el.querySelector('.ap-scr'), y = sc ? sc.scrollTop : 0; m.spojeView(el, cx, redo, close).then(() => { const s2 = el.querySelector('.ap-scr'); if (s2) s2.scrollTop = y; }); } }, close)); }      /* 12. 12.: okno v strede, model stmavený (variant 04) */
+  if (k === 'spo') { const close = () => panelSet(null), dm = HOST.querySelector('#ap-dim'); if (dm) dm.onclick = close; import('./spojepanel.js').then(m => m.spojeView(el, cx, () => { if (VZ.pn === k) { const sc = el.querySelector('.ap-scr'), y = sc ? sc.scrollTop : 0; m.spojeView(el, cx, redo, close).then(() => { const s2 = el.querySelector('.ap-scr'); if (s2) s2.scrollTop = y; }); } }, close)); }      /* 12. 12.: okno v strede, model stmavený (variant 04) */
   /* 12. 12. používateľ: Sklad a Protokoly v rovnakom štýle ako Spoje – okno v strede, karty v hlavičke, model stmavený */
-  else if (k === 'skl' || k === 'pro') { const close = () => { VZ.pn = null; draw(); }, dm = HOST.querySelector('#ap-dim'); if (dm) dm.onclick = close;
+  else if (k === 'skl' || k === 'pro') { const close = () => panelSet(null), dm = HOST.querySelector('#ap-dim'); if (dm) dm.onclick = close;
     const shell = (title, tabs) => `<div class="sj-w"><header class="sj-h"><b>${title}</b>${tabs ? `<nav class="sj-tabs">${tabs}</nav>` : ''}<button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd" id="ap-bd"></div></div>`;
     if (k === 'skl') import('./skset.js').then(m => keep(() => { const h = m.skSetHtml(), i = h.indexOf('</nav>'), nav = h.slice(h.indexOf('>') + 1, i), body = h.slice(i + 6); el.innerHTML = shell('Sklad', nav); const bd = el.querySelector('#ap-bd'); bd.innerHTML = body; const sc = bd.querySelector('.sk-sec'); if (sc) sc.classList.add('ap-scr'); m.skSetWire(el, redo); el.querySelector('[data-jx]').onclick = close; }));
     else import('./protokoly.js').then(m => keep(() => { el.innerHTML = shell('Protokoly'); m.protView(el.querySelector('#ap-bd'), cx, redo); el.querySelector('[data-jx]').onclick = close; })); }
-  else if (k === 'tla') { const close = () => { VZ.pn = null; draw(); }, dm = HOST.querySelector('#ap-dim'); if (dm) dm.onclick = close; el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Tlač</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd" id="ap-bd"></div></div>`; el.querySelector('[data-jx]').onclick = close; import('./tlac.js').then(m => m.tlacView(el.querySelector('#ap-bd'), cx)); }      /* 12. 12.: Tlač v rovnakom okne ako ostatné */
+  else if (k === 'tla') { const close = () => panelSet(null), dm = HOST.querySelector('#ap-dim'); if (dm) dm.onclick = close; el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Tlač</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd" id="ap-bd"></div></div>`; el.querySelector('[data-jx]').onclick = close; import('./tlac.js').then(m => m.tlacView(el.querySelector('#ap-bd'), cx)); }      /* 12. 12.: Tlač v rovnakom okne ako ostatné */
 }
 function select(mk, redraw) { if (!VZ.work && VZ.view === '3d' && V3 && V3.vwPick) { V3.vwPick(mk); return; }      /* prehliadač: klik na väzník = izolácia */
   return select0(mk, redraw); }
@@ -605,7 +612,7 @@ window.addEventListener('vz-spoje', ev => { const id = ev.detail && ev.detail.se
   const close = () => { q.remove(); document.removeEventListener('pointerdown', out, true); try { window.dispatchEvent(new Event('vz-2d-redraw')); } catch (e) { /* nič */ } };
   const out = e => { if (!q.contains(e.target)) close(); }; setTimeout(() => document.addEventListener('pointerdown', out, true), 50);
   import('./spojepanel.js').then(m => m.spojeQuick(q, ctxOf(), id, close)); });
-window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && VZ.pn && !(ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))) { ev.preventDefault(); ev.stopPropagation(); VZ.pn = null; draw(); } }, true);      /* Esc zavrie tabuľu */
+window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && VZ.pn && !(ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))) { ev.preventDefault(); ev.stopPropagation(); panelSet(null); } }, true);      /* Esc zavrie tabuľu */
 window.addEventListener('keydown', ev => { if (ev.key !== 'Tab' || ev.ctrlKey || ev.altKey || ev.metaKey || !VZ.R || VZ.pick || SPS.mod) return; if (ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;      /* Tab = 3D ⇄ Pôdorys */
   ev.preventDefault(); const mo = modeOf(); setMode(mo === 'plan' ? 'spoje' : 'plan'); }, true);      /* Tab: 2D ↔ 3D */
 // pre testy
