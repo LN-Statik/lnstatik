@@ -32,11 +32,9 @@ export const pfxOf = mk => { const l = lettersOf(mk); return l && pfxGet().rows.
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
 // okno nastavení (ozubené koliesko vedľa Podkladov) – tabuľka sa mení priamo, každá zmena sa hneď uloží (4. 12.: bez Upraviť a Tlače)
-import {spSetHtml, spSetWire} from './spset.js';
-import {skSetHtml, skSetWire} from './skset.js';
 export function pfxDialog(host) {
   const root = host.ownerDocument.createElement('div'); root.className = 'pf-ov'; host.appendChild(root);
-  const D = JSON.parse(JSON.stringify(pfxGet())); let T = 0, TAB = 'pila', MT = 'rez', DRAG = null, EDIT = null;      /* MT = hlavná karta: rez Rezivo, sp Spoje (12. 12.) */
+  const D = JSON.parse(JSON.stringify(pfxGet())); let T = 0, TAB = 'pila', DRAG = null, EDIT = null;      /* 12. 12.: Spoje a Sklad sú v hlavičke appky, v Nastaveniach len Rezivo */
   D.groups = D.groups || []; D.rows.forEach(r => { r.g = r.g || ''; });
   /* 11. 12. používateľ: skupina = tlačidlo „+ skupina“ pri časti, pomenujem ju a prvky do nej len natiahnem; poradie ťahaním. Skupina patrí do časti (Montáž / Výroba). */
   const gOf = r => D.groups.find(g => g.n === r.g && g.fix === r.fix);
@@ -62,16 +60,13 @@ export function pfxDialog(host) {
     const pTab = fix => blocks([fix], fix ? 3 : 5, pRow, `<thead><tr><th>Predpona</th><th>Názov</th>${fix ? '' : '<th>Píla</th><th>Výroba</th>'}<th></th></tr></thead>`, 'pf-pl' + (fix ? ' pf-fx' : ''), fix ? 1 : 0);
     const hd = (n, fix) => `<div class="pf-h4r"><h4 class="pf-h4">${n}</h4><button class="pf-ga" data-gadd="${fix ? 1 : 0}">+ skupina</button></div>`;
     root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – rezivo"><div class="pf-hd"><h2>Nastavenia</h2><button class="pf-cl" data-cl title="zavrieť">✕</button></div>
-      <nav class="pf-main">${[['rez', 'Rezivo'], ['sp', 'Spoje'], ['sk', 'Sklad']].map(([k, n]) => `<button data-mt="${k}" class="${MT === k ? 'on' : ''}">${n}</button>`).join('')}</nav>${MT === 'sp' ? `<section class="ss-sec">${spSetHtml()}</section>` : MT === 'sk' ? skSetHtml() : `<nav class="pf-tabs pf-sub">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
+      <nav class="pf-main"><button class="on">Rezivo</button></nav>${`<nav class="pf-tabs pf-sub">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
       ${TAB === 'prvky' ? `<section><div class="pf-h4r"><span></span><button class="pf-ga" data-gadd="0">+ skupina</button></div>
         ${blocks([false, true], 5, defRow, '<thead><tr><th></th><th>Predpona</th><th>Názov</th><th>HU</th><th></th></tr></thead>', 'pf-pr', null)}
         <div class="pf-add"><input id="pf-np" placeholder="nová predpona" maxlength="6"><button data-add>Pridať</button></div></section>`
       : `<section>${hd('Montáž', false)}${pTab(false)}${hd('Výroba', true)}${pTab(true)}</section>`}`}</div>`;
     const q = s => root.querySelector(s);
     q('[data-cl]').onclick = close;
-    root.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { MT = b.dataset.mt; EDIT = null; draw(); });
-    if (MT === 'sp') { spSetWire(root, () => keepY(draw)); return; }
-    if (MT === 'sk') { skSetWire(root, () => keepY(draw)); return; }
     root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { D.rows.splice(+b.dataset.del, 1); commit(); keepY(draw); });
     root.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { const r = D.rows[+b.dataset.fix]; r.fix = !r.fix; r.g = ''; if (r.fix) { r.pila = true; r.vyr = true; } commit(); keepY(draw); });
     root.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; EDIT = null; draw(); });

@@ -1,4 +1,4 @@
-// ================================================================== KARTA KONTROLA – kontrola projektu pred spojmi
+// ================================================================== KONTROLA – kontrola projektu pred spojmi (okno pod ikonou ✓ v hlavičke)
 // 12. 12. 2026 používateľ: „najprv musí byť spravená kontrola projektu, až potom sa môže vypísať spojovací materiál“;
 // karta ako hárok v Exceli – všetko pre danú problematiku prehľadne a po ruke. Vľavo zoznam kontrol so stavom, vpravo detail.
 import {rezivoSplit, plechyZak} from './rezivo.js';
@@ -34,11 +34,9 @@ export function checks(ctx) {
 }
 export const nBad = ctx => checks(ctx).filter(c => c.st === 'bad' || c.st === 'wa').length;
 
-export function kontrolaView(el, ctx) {
-  const C = checks(ctx); if (!ST.sel || !C.some(c => c.k === ST.sel)) ST.sel = (C.find(c => c.st === 'bad' || c.st === 'wa') || C[0] || {}).k;
-  const c = C.find(x => x.k === ST.sel);
-  // 12. 12.: štýl 07 „semafor“ – kontroly v rade hore, detail vybranej pod nimi
-  el.innerHTML = `<div class="kn"><nav class="kn-l">${C.map((x, i) => `${i ? '<i class="kn-ln"></i>' : ''}<button class="kn-i${x.k === ST.sel ? ' on' : ''}" data-kn="${x.k}" title="${esc(x.sum)}"><i class="ks ${x.st}">${ICO[x.st]}</i><b>${esc(x.n)}</b></button>`).join('')}</nav>
-    <section class="kn-r">${c ? `<h2>${esc(c.n)} <small class="${c.st}">${esc(c.sum)}</small></h2>${c.html()}` : ''}</section></div>`;
-  el.querySelectorAll('[data-kn]').forEach(b => b.onclick = () => { ST.sel = b.dataset.kn; kontrolaView(el, ctx); });
+/* 12. 12. používateľ: „šípka a kontrola bude to isté“ – kontroly sú v okne pod ikonou ✓ (spolu s podkladmi); riadok = kontrola, klik rozbalí detail */
+export function kontrolaPop(el, ctx) {
+  const C = checks(ctx);
+  el.innerHTML = C.map(x => `<div class="kq${x.k === ST.sel ? ' on' : ''}"><button class="kq-h" data-kn="${x.k}"><i class="ks ${x.st}">${ICO[x.st]}</i><b>${esc(x.n)}</b><small class="${x.st}">${esc(x.sum)}</small></button>${x.k === ST.sel ? `<div class="kq-d">${x.html()}</div>` : ''}</div>`).join('');
+  el.querySelectorAll('[data-kn]').forEach(b => b.onclick = () => { ST.sel = ST.sel === b.dataset.kn ? null : b.dataset.kn; kontrolaPop(el, ctx); });
 }
