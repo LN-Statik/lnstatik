@@ -1614,3 +1614,6 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .ap-tla .tl-r{background:#2A2C31!important;border:0!important;border-radius:12px}
 .ap-tla .out-pv{background:#2A2C31!important}
 .ap-tla .out-pv .sht,.ap-tla .out-pv > div > .spv-sheet{box-shadow:0 10px 40px rgba(0,0,0,.45)}
+/* 12. 12. používateľ: maďarský názov si nastavujem sám – pole je vždy vidno ako pole */
+.sk-hu input,.ap-skl .sk-hu input{background:rgba(0,0,0,.22)!important;border:1px solid rgba(255,255,255,.09)!important;color:var(--ink)!important;padding:5px 8px!important}
+.sk-hu input:focus{border-color:rgba(156,203,176,.6)!important}
