@@ -1580,3 +1580,22 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .ap-spo .sj-rt{background:rgba(0,0,0,.12)}
 /* 12. 12. používateľ: okno Spoje o niečo menej priesvitné */
 .ap-sheet.ap-spo{background:rgba(12,13,16,.84)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+/* 12. 12. používateľ: Sklad a Protokoly v štýle okna Spoje */
+.ap-sheet.ap-skl,.ap-sheet.ap-pro{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1120px,calc(100% - 48px));height:min(760px,calc(100% - 48px));border-radius:18px;background:rgba(12,13,16,.84)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border-color:rgba(255,255,255,.09)!important}
+.ap-bd{flex:1;min-height:0;display:flex;flex-direction:column}
+.ap-bd > .ap-scr,.ap-bd > .sk-sec{flex:1;min-height:0;overflow:auto;padding:8px 24px 24px!important}
+.ap-skl .pf-tw,.ap-pro .pt-blk,.ap-pro .pt-r{background:rgba(255,255,255,.025)}
+.ap-skl .pf-t thead th{background:rgba(0,0,0,.25)}
+.ap-sheet.ap-skl .sj-h,.ap-sheet.ap-pro .sj-h{border-bottom:1px solid rgba(255,255,255,.05)}
+/* 12. 12. (záťaž PC): nad výkresom len nevyhnutné rozmazania – lišta nástrojov a Hladiny majú plné tmavé pozadie bez rozmazania */
+.p2-bot .p2-tools,.p2-lyr,.pl-seg{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.p2-lyr{background:rgba(16,18,22,.96)!important}
+/* 12. 12. (záťaž PC): filter na celej vrstve symbolov sa prepočítaval pri každom pohybe myši (3× drahšie) – teraz na každom symbole zvlášť, vzhľad rovnaký */
+.p2-svg .p2-sy{filter:none!important}
+.p2-svg .p2-sy > g{filter:brightness(1.55) saturate(1.2) drop-shadow(0 0 1.5px #000)}
+/* Sklad v okne: tichšie polia (rámik až pri prejdení / písaní), menej čiar */
+.ap-skl .pf-t input{background:transparent!important;border-color:transparent!important}
+.ap-skl .pf-t tr:hover input{border-color:rgba(255,255,255,.08)!important}
+.ap-skl .pf-t input:focus{border-color:rgba(156,203,176,.55)!important;background:rgba(0,0,0,.25)!important}
+.ap-skl .pf-tw{border-color:rgba(255,255,255,.05)!important}
+.ap-skl .sk-tb{padding-top:4px}

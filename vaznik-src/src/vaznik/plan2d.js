@@ -95,7 +95,9 @@ function load(text, name, syms) {
 // posunuté popisy (3. 12. používateľ: „neviem posunúť popisy“): {index entity: [x, y]}
 function tmovApply() { if (!P || !P.D) return; P.D.ents.forEach((e, i) => { if (e.ox == null) return; const m = P.tmov && P.tmov[i]; e.x = m ? m[0] : e.ox; e.y = m ? m[1] : e.oy; }); }
 const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms, sklad: P.sklad || {}, ptys: P.ptys || {}, lines: P.lines || [], dims: P.dims || [], mode: P.mode || 'auto', hide: [...(P.hide || [])], lhide: [...(P.lhide || [])], tmov: P.tmov || {}, fmt: P.fmt || 'A3', est: P.est || {}}), 400); };
-const snap0 = () => (P.redo = [], P.undo.push(JSON.stringify({t: P.tmov || {}, s: P.syms, l: P.lines || [], k: P.dims || [], m: P.mode, h: [...(P.hide || [])], e: P.est || {}}))), changed = () => { if (P.undo.length > 100) P.undo.shift(); save(); };
+const snap0 = () => (P.redo = [], P.undo.push(JSON.stringify({t: P.tmov || {}, s: P.syms, l: P.lines || [], k: P.dims || [], m: P.mode, h: [...(P.hide || [])], e: P.est || {}}))), changed = () => { if (P.undo.length > 100) P.undo.shift(); prunePty(); save(); };
+/* 12. 12. používateľ: keď zmažem všetky bloky detailu projektu, zmizne aj z knižnice (detail už neexistuje) */
+const prunePty = () => { if (!P || !P.ptys) return; let ch = false; Object.keys(P.ptys).forEach(id => { if (id !== P.newTy && !P.syms.some(z => z.n === id)) { delete P.ptys[id]; ch = true; } }); if (ch) setProjTy(P.ptys); };
 
 function bbox(D) { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; const a = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
   const tr = D.ents.some(e => isTrussLayer(e.ly) && e.t !== 'TEXT');      /* pohľad na strechu (vrstva väzníkov), poznámky bokom nie */
@@ -243,7 +245,7 @@ function render(box, panZoom) {
   /* typ čiary v mierke výkresu (4. 12. používateľ: „pri približovaní sa mení mierka typu čiary“) – --s = px na 1 mm výkresu, prepočet pri každej zmene pohľadu */
   { const upd = () => { const m = G.getScreenCTM(); if (m) svg.style.setProperty('--s', Math.abs(m.a).toFixed(5)); }; upd(); new MutationObserver(upd).observe(svg, {attributes: true, attributeFilter: ['viewBox']}); new MutationObserver(upd).observe(G, {attributes: true, attributeFilter: ['transform']}); try { new ResizeObserver(upd).observe(svg); } catch (e) { window.addEventListener('resize', upd); } }
   const W = ev => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(G.getScreenCTM().inverse()); return {x: q.x, y: q.y}; };
-  const redraw = () => { svg.querySelector('.p2-sy').innerHTML = symsSvg(); const sd0 = box.querySelector('.p2-side'); sd0.innerHTML = sideHtml(); sd0.classList.toggle('closed', !!P.pclosed); sd0.classList.add('cmp'); sd0.classList.toggle('wide', !P.pcmp);      /* 12. 12.: symboly vždy rovnako, rozbalené = vedľa nich mliečny pás s popisom */ box.querySelector('.p2-tb3').innerHTML = P._top || ''; { const t4 = box.querySelector('.p2-tb4'); if (t4) t4.innerHTML = P._bot || ''; } wireSide(); sumDraw(); if (typeof syncTools === 'function') syncTools(); sbSync(); sumDraw(); };
+  const redraw = () => { prunePty(); svg.querySelector('.p2-sy').innerHTML = symsSvg(); const sd0 = box.querySelector('.p2-side'); sd0.innerHTML = sideHtml(); sd0.classList.toggle('closed', !!P.pclosed); sd0.classList.add('cmp'); sd0.classList.toggle('wide', !P.pcmp);      /* 12. 12.: symboly vždy rovnako, rozbalené = vedľa nich mliečny pás s popisom */ box.querySelector('.p2-tb3').innerHTML = P._top || ''; { const t4 = box.querySelector('.p2-tb4'); if (t4) t4.innerHTML = P._bot || ''; } wireSide(); sumDraw(); if (typeof syncTools === 'function') syncTools(); sbSync(); sumDraw(); };
   const sumDraw = () => { const w = box.querySelector('.p2-sumw'); if (!w) return; w.hidden = !P.sum; if (P.sum) import('./spojepanel.js').then(m => { if (P.sum) w.innerHTML = m.spojeSumHtml(counts()); }); };
   /* 12. 12. používateľ: zbalený panel – bez vodorovného posúvania a bez lišty prehliadača; na okraji len tenká čiara polohy a decentné šípky hore / dole */
   const SD = box.querySelector('.p2-side'), SB = box.querySelector('.p2-sb');
@@ -309,7 +311,9 @@ function render(box, panZoom) {
   const status = (q, c, extra = '') => { const m = ((c ? SNAP_N[c.k] + (c.s && c.s.mk ? ' ' + c.s.mk : '') : '') + (from ? (c ? ' · ' : '') + `dĺžka ${f0(Math.hypot(q.x - from.x, q.y - from.y))} mm` : '') + extra).replace(/^ · /, '');
     st.innerHTML = `<span class="xy"><i>X</i>${f0(q.x)}</span><span class="xy"><i>Y</i>${f0(q.y)}</span><span class="ms" title="${esc(m)}">${esc(m)}</span>`; };
   let win = null;
-  svg.addEventListener('pointermove', ev => { const p = W(ev); if (!drag && !win && !P.add && P.tool === 'sel') hvSet(symAt(p)); else if (HV >= 0 && !drag) hvSet(-1);
+  /* 12. 12. (záťaž PC): pohyb myši sa spracuje najviac raz za snímku (prichytenie, hľadanie symbolu pod kurzorom) */
+  let mvE = null, mvR = 0; svg.addEventListener('pointermove', ev => { mvE = ev; if (!mvR) mvR = requestAnimationFrame(() => { mvR = 0; const e = mvE; mvE = null; if (e) onMove(e); }); });
+  const onMove = ev => { const p = W(ev); if (!drag && !win && !P.add && P.tool === 'sel') hvSet(symAt(p)); else if (HV >= 0 && !drag) hvSet(-1);
     if (win) { const cr = p.x < win.s.x, x0 = Math.min(p.x, win.s.x), x1 = Math.max(p.x, win.s.x), y0 = Math.min(p.y, win.s.y), y1 = Math.max(p.y, win.s.y); win.p = p;
       ov.innerHTML = `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${cr ? 'rgba(111,207,127,.10)' : 'rgba(90,160,255,.10)'}" stroke="${cr ? '#6FCF7F' : '#5AA0FF'}" ${cr ? 'stroke-dasharray="6 4"' : ''} ${NS}/>`; return; }
     if (drag) { const dx = p.x - drag.p.x, dy = p.y - drag.p.y; if (!drag.moved && Math.hypot(dx, dy) < 20) return; if (!drag.moved) { snap0(); drag.moved = true; }
@@ -317,7 +321,7 @@ function render(box, panZoom) {
     if (ev.pointerType === 'touch') return; hov = pick(ev, p); const {q, c} = hov;
     const pl = hov.pl, gr = pl && !P.addR && !P.addM ? pl.r : (P.addR || 0), gm = pl && !P.addR && !P.addM ? pl.m : !!P.addM; hov.gr = gr; hov.gm = gm;
     ov.innerHTML = plDots() + (P.add ? `<g class="p2-ghost${pl ? ' on' : ''}" transform="${symT({x: q.x, y: q.y, r: gr, m: gm})}">${symDraw(P.add)}</g>` : '') + (c ? snapMark(c, RR()) : '') + (P.tool === 'dim' && dimA && dimB ? dimSvg({a: dimA, b: dimB, c: q, m: dimMode(ev, q)}, DTH, ' pv') : '') + (from && (P.tool === 'line' || P.tool === 'meas' || (P.tool === 'dim' && !dimB)) ? (P.tool !== 'line' ? measSvg(from, q) : `<line x1="${from.x}" y1="${from.y}" x2="${q.x}" y2="${q.y}" stroke="#7FC8FF" stroke-dasharray="5 4" ${NS}/>` + tx((from.x + q.x) / 2, (from.y + q.y) / 2, f0(Math.hypot(q.x - from.x, q.y - from.y)))) : '');
-    if (P.tool === 'sel' && !P.add) hover(entAt(p)); status(q, c, P.add ? ` · pokladám ${P.add}${hov.pl ? ' → ' + (KIND_N[hov.pl.f] || 'miesto') : ' – mimo miesta'} · klik = položiť, Ctrl + klik = na všetky také miesta, Alt = voľne, R / M = otočiť, Esc = koniec` : selInfo()); });
+    if (P.tool === 'sel' && !P.add) hover(entAt(p)); status(q, c, P.add ? ` · pokladám ${P.add}${hov.pl ? ' → ' + (KIND_N[hov.pl.f] || 'miesto') : ' – mimo miesta'} · klik = položiť, Ctrl + klik = na všetky také miesta, Alt = voľne, R / M = otočiť, Esc = koniec` : selInfo()); };
   svg.addEventListener('pointerleave', () => { ov.innerHTML = ''; });
   /* pravé tlačidlo (3. 12. používateľ): počas príkazu = ukončiť (pokladanie symbolov, čiara, kóta, meranie); keď nič nebeží = zopakovať posledný príkaz (ako v CADe) */
   svg.addEventListener('contextmenu', ev => { ev.preventDefault();
