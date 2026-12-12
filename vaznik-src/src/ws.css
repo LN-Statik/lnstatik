@@ -1640,3 +1640,10 @@ html.vz-mv #pg *{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 /* 12. 12. používateľ: „svetlo mi vadí, hlavne fľak v okne prihlásenia“ – rovné tmavé pozadie bez svetla v strede; karta takmer plná, aby cez ňu nepresvital rozmazaný fľak */
 #vzgate{background:#0B0B0D!important}#vzgate .lgcard{background:rgba(13,12,14,.94)!important}
 #pg .ws-pod2.bad{color:#A8324E}      /* 12. 12. používateľ: bordová ako okraj poľa pri prihlásení (#8E2A40), o odtieň svetlejšia, aby tenká ikonka na tmavom bola vidno */
+/* 12. 12. používateľ: v kontrole sýtejšia teplá zelená a červená – nebije do očí, ale nie je fádna */
+:root{--kok:#8DC26F;--kbad:#E2674F}
+.ws-pods li.ok i,.kq-h small.ok,.kt td.ok,.kp.ok{color:var(--kok)}
+.kq-h small.bad,.kt td.bad,.kp.bad{color:var(--kbad)}
+.ks.ok{background:rgba(141,194,111,.16);color:var(--kok)}.ks.bad{background:rgba(226,103,79,.16);color:var(--kbad)}
+#pg .ws-pod2.ok{color:var(--kok)}
+.tl-r{position:relative}.tl-pv.tl-nx{position:absolute;inset:0;visibility:hidden}      /* Tlač: nový náhľad sa pripravuje skrytý */

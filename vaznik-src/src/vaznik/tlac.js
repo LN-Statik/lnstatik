@@ -11,7 +11,12 @@ const ST = {sel: 'vyk'};
 export function tlacView(el, ctx) {
   const G = [...new Set(DOCS.map(d => d[3]))];
   el.innerHTML = `<div class="tl"><aside class="tl-l">${G.map(g => `<div class="tl-g"><h4>${esc(g)}</h4>${DOCS.filter(d => d[3] === g).map(([k, n, f]) => `<button class="tl-i${k === ST.sel ? ' on' : ''}" data-tl="${k}"><span class="tl-pg ${f === 'A3' ? 'a3' : ''}"></span><b>${esc(n)}</b><small>${f}</small></button>`).join('')}</div>`).join('')}</aside><section class="tl-r"><div class="vzk-view tl-pv" id="tl-pv"><div class="vzk-empty">Načítavam…</div></div></section></div>`;
-  el.querySelectorAll('[data-tl]').forEach(b => b.onclick = () => { ST.sel = b.dataset.tl; tlacView(el, ctx); });
+  /* 12. 12. používateľ: „prepínanie nie je plynulé, preskakuje“ – zoznam sa neprekresľuje, nový náhľad sa pripraví skrytý nad starým a vymení sa až hotový */
+  const sec = el.querySelector('.tl-r'); let tok = 0;
+  el.querySelectorAll('[data-tl]').forEach(b => b.onclick = async () => { if (ST.sel === b.dataset.tl) return; ST.sel = b.dataset.tl; el.querySelectorAll('[data-tl]').forEach(x => x.classList.toggle('on', x === b));
+    const my = ++tok, old = sec.querySelector('.tl-pv:not(.tl-nx)'), nx = document.createElement('div'); nx.className = 'vzk-view tl-pv tl-nx'; sec.appendChild(nx);
+    try { await show(nx, ctx); } catch (e) { console.error(e); } await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (my !== tok) { nx.remove(); return; } if (old) old.remove(); nx.classList.remove('tl-nx'); });
   show(el.querySelector('#tl-pv'), ctx);
 }
 
