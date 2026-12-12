@@ -1404,13 +1404,13 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 #pg .p2-sb button:hover{background:#121418}
 .p2-su{top:1px;border-radius:13px 13px 0 0}.p2-sd{bottom:1px;border-radius:0 0 13px 13px}
 /* 12. 12. používateľ: rozbalený panel = tá istá lišta symbolov, vedľa nej jemný mliečny, o niečo priesvitnejší pás s popisom – jedna spoločná lišta; symboly vedú pozornosť */
-.p2-side.cmp.wide{width:290px!important;min-width:290px!important;background:linear-gradient(90deg,transparent 72px,rgba(255,255,255,.022) 72px),rgba(16,18,22,.8)!important}      /* 12. 12.: pravá časť len decentne */
+.p2-side.cmp.wide{width:232px!important;min-width:232px!important;background:linear-gradient(90deg,rgba(16,18,22,.8) 0 72px,rgba(4,5,7,.72) 72px,rgba(4,5,7,.42) 100%)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}      /* 12. 12. používateľ (C + A): pri symboloch tmavší, ku kraju priesvitnejší, výkres pod popisom rozmazaný */
 .p2-side.cmp.wide .sr{display:grid!important;grid-template-columns:72px minmax(0,1fr)!important;justify-content:stretch!important;text-align:left;padding:6px 0!important}
 .p2-side.cmp.wide .sr .si{justify-self:center}
-.p2-side.cmp.wide .sr > .t2{display:flex!important;flex-direction:column;min-width:0;padding:0 14px 0 14px}
+.p2-side.cmp.wide .sr > .t2{display:flex!important;flex-direction:column;min-width:0;padding:0 12px 0 4px}
 .p2-side.cmp.wide .t2 b{font-weight:400;font-size:12px;color:var(--ink2);opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p2-side.cmp.wide .t2 small{font-size:10.5px;color:var(--muted);opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p2-side.cmp.wide .sr:hover .t2 b{opacity:1}
-.p2-side.cmp.wide ~ .p2-sb button{background:linear-gradient(90deg,#121418 0 71px,#16181c 71px)!important}
+.p2-side.cmp.wide ~ .p2-sb button{background:linear-gradient(90deg,#121418 0 71px,#08090b 71px,#0c0d10 100%)!important}
 .p2-side.cmp .p2-lib,.p2-side.cmp .lst{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
 .p2-side.cmp{padding:0!important}.p2-side.cmp section{padding:18px 0!important}
