@@ -1675,3 +1675,4 @@ html.vz-mv #pg *{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 /* 12. 12. používateľ: Vlastný detail – hrubší čiarkovaný krúžok, menší */
 .p2-side.cmp .sr .si.sadd::before{width:19px!important;height:19px!important;border:2px dashed rgba(255,255,255,.42)!important}
 .p2-side.cmp .sr .si.sadd{font-size:14px!important;font-weight:600!important;color:rgba(255,255,255,.7)!important}
+.p2-svg .p2-sy > g:has(.pj){filter:drop-shadow(0 0 1.5px #000)!important}      /* projektové detaily: sýta bordová bez zosvetlenia */

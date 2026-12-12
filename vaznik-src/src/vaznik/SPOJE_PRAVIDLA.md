@@ -163,7 +163,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Vkladanie symbolu sa vždy prichytí: najprv voľné miesto podľa pravidiel, potom priesečník kusov, potom bod výkresu. Voľne sa vkladá len so Shift (11. 12.).
 - Pomúrnica v 2D (11. 12.): pás do 170 mm so šrafou Pamiru 9 (obvod) aj 254 (vnútorná stena) = pomúrnica; širšia šrafa = stena bez pomúrnice.
 - Zloženie symbolu (materiál na 1 symbol) sa nastavuje v tabuli Spoje v hlavičke, nie v Nastaveniach (12. 12.).
-- Neštandardný detail = detail projektu: v knižnici predloha (obrys = horný pás, šrafa v prstenci = spodný, šrafa dole = oba), číslo 1, 2, 3… sa dá samo; kladie sa do Esc / pravého kliku, potom hneď okno so zložením; uložený pri zákazke, upravuje sa v Spojoch (12. 12.).
+- Neštandardný detail = detail projektu: v knižnici predloha (sýty bordový krúžok #D81E48 bez šrafovania: prázdny = horný pás, plný = spodný, spodná polovica plná = oba; číslo z boku vpravo hore), číslo 1, 2, 3… sa dá samo; kladie sa do Esc / pravého kliku, potom hneď okno so zložením; uložený pri zákazke, upravuje sa v Spojoch (12. 12.).
 - Zelené detaily I01–I09 sa v knižnici neukazujú; „+ Vlastný detail“ pridá nový štandardný detail (pre všetky zákazky) so zelenou ikonou a číslom (12. 12.).
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).

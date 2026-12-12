@@ -172,10 +172,11 @@ export function symOf(ty) { if (!ty) return {shape: 'ring', fill: 'line', mark: 
 void SEED_SYM;
 // SVG symbolu v strede (x, y), polomer r
 /* symbol detailu projektu: červený krúžok s číslom; šrafa len v prstenci okolo (číslo ostane čisté) – obrys = horný pás, šrafa dookola = spodný, šrafa dole = oba */
-export function projSym(ht, num, x, y, r, colOver) { const c = colOver || '#D90D1F', f = v => v.toFixed(2), R1 = r * .95, R0 = r * .66, sw = f(Math.max(.5, r * .09));
-  let h = ''; if (ht === 'd' || ht === 'hd') { for (let a = 0; a < 360; a += 20) { if (ht === 'hd' && (a < 10 || a > 170)) continue; const t = a * Math.PI / 180, t2 = t + .32; h += `<line x1="${f(x + Math.cos(t) * R0)}" y1="${f(y + Math.sin(t) * R0)}" x2="${f(x + Math.cos(t2) * R1)}" y2="${f(y + Math.sin(t2) * R1)}" stroke="${c}" stroke-width="${f(Math.max(.4, r * .06))}"/>`; } }
-  const inner = ht === 'h' ? '' : `<circle cx="${f(x)}" cy="${f(y)}" r="${f(R0)}" fill="none" stroke="${c}" stroke-width="${f(Math.max(.4, r * .05))}"/>`;
-  return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(R1)}" fill="#fff" fill-opacity=".9" stroke="${c}" stroke-width="${sw}"/>${h}${inner}<text x="${f(x)}" y="${f(y + r * .36)}" font-family="Arial,Helvetica,sans-serif" font-size="${f(r * (num > 9 ? .8 : 1.02))}" font-weight="700" text-anchor="middle" fill="${c}">${num == null ? '+' : num}</text>`; }
+/* 12. 12. používateľ (variant A): krúžok bez šrafovania – prázdny (horný pás) / plný (spodný) / polovica (oba); číslo z boku vpravo hore; sýta bordová */
+export function projSym(ht, num, x, y, r, colOver) { const c = colOver || '#D81E48', f = v => v.toFixed(2), R = r * .78, sw = f(Math.max(.5, r * .13));
+  const cx = x - r * .12, half = ht === 'hd' ? `<path d="M${f(cx - R)} ${f(y)} A${f(R)} ${f(R)} 0 0 0 ${f(cx + R)} ${f(y)} Z" fill="${c}"/>` : '';
+  const body = `<circle class="pj" cx="${f(cx)}" cy="${f(y)}" r="${f(R)}" fill="${ht === 'd' ? c : '#fff'}" fill-opacity="${ht === 'd' ? 1 : .9}" stroke="${c}" stroke-width="${sw}"/>${half}${ht === 'hd' ? `<circle cx="${f(cx)}" cy="${f(y)}" r="${f(R)}" fill="none" stroke="${c}" stroke-width="${sw}"/>` : ''}`;
+  return `${body}<text x="${f(cx + R * .78)}" y="${f(y - R * .62)}" font-family="Arial,Helvetica,sans-serif" font-size="${f(r * (num > 9 ? .74 : .88))}" font-weight="700" fill="${c}">${num == null ? '+' : num}</text>`; }
 export function symSvgT(ty, x, y, r, colOver, noIdx) { if (ty && ty.proj) return projSym(ty.ht || 'h', ty.num, x, y, r, colOver);
   if (ty && ty.tpl) return projSym(ty.ht, null, x, y, r, colOver);
   if (ty && symSet() === 'orig' && !(ty.sym && Object.keys(ty.sym).length)) { const o = origSym(ty.id, x, y, r, colOver); if (o) return o; }
