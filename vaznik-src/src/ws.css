@@ -1520,3 +1520,12 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 #pg .sj-more i{font-style:normal;margin-left:auto;font-size:11px;color:var(--muted)}
 #pg .sj-more:hover{background:rgba(255,255,255,.07)!important;color:var(--ink)}
 #pg .sj-more.on{position:sticky;top:-4px;z-index:3;background:#24262B!important;color:var(--ink);box-shadow:0 8px 18px rgba(0,0,0,.35)}
+/* 12. 12.: lišta symbolov sa zmestí bez posúvania – výška riadku podľa miesta (--rh) */
+.p2-side.cmp .sr{height:var(--rh,44px)!important;padding:0!important;min-height:0!important}
+.p2-side.cmp .sr .si svg{width:calc(var(--rh,44px) - 12px)!important;height:calc(var(--rh,44px) - 12px)!important}
+.p2-side.cmp .rows{padding:4px 0!important}
+.p2-side.cmp .sr .si.sadd{font-size:20px;color:#22A06B;width:30px;height:30px;display:grid;place-items:center;border:1.5px dashed rgba(34,160,107,.6);border-radius:8px}
+.p2-side.cmp .sr.tpl{opacity:.75}.p2-side.cmp .sr.tpl:hover,.p2-side.cmp .sr.tpl.on{opacity:1}
+.p2-side.cmp .sr .si svg{width:calc(var(--rh,44px) - 8px)!important;height:calc(var(--rh,44px) - 8px)!important}
+.p2-side.cmp.tight .t2 small{display:none!important}
+.p2-side.cmp .sr .si.sadd{color:#22A06B!important}

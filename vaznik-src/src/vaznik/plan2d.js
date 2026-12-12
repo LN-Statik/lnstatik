@@ -6,7 +6,7 @@ import {pfxOf} from './predpony.js';
 import {BL2} from './blok2d.js';
 import {SPP} from './spravidla.js';
 import {buildIndex, snapAt, ortho, snapMark, distSeg, SNAP_N, segInRect, segTouchRect} from './draw2d.js';
-import {lib as spLib, typeList, GROUPS, tyAlias} from './spkat.js';
+import {lib as spLib, typeList, GROUPS, tyAlias, setProjTy, saveType, delType} from './spkat.js';
 import {LOGO} from './logo.js';
 import {symIcoT, symIcoL, libRowsHtml} from './spui.js';
 
@@ -39,6 +39,7 @@ async function ensure(zk, dxf) {
     P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: [], wid: (dxf && dxf.wid) || {}}; const s = await iget(key);
     if (dxf) { if (s && s.text === dxf.text) load(s.text, s.name, s.syms); else { load(dxf.text, dxf.name); if (s && s.syms && s.syms.length) { P.undo.push(JSON.stringify(s.syms)); P.src = 'výkres sa zmenil (Ctrl+Z = staré symboly)'; } save(); } }
     else if (s && s.text) load(s.text, s.name, s.syms);
+    P.ptys = (s && s.ptys) || {}; setProjTy(P.ptys);      /* 12. 12.: detaily projektu */
     P.sklad = (s && s.sklad) || {}; P.lines = (s && s.text === P.text && s.lines) || []; P.dims = (s && s.text === P.text && s.dims) || []; P.mode = (s && s.mode) || 'auto'; P.hide = new Set((s && s.text === P.text && s.hide) || []); P.lhide = new Set((s && s.lhide) || []); P.tmov = (s && s.text === P.text && s.tmov) || {}; P.fmt = (s && s.fmt) || 'A3'; P.est = (s && s.text === P.text && s.est) || {}; tmovApply();
   }
 }
@@ -78,6 +79,8 @@ function genAuto0() { const S2 = autoSymbols(P.D); let L3 = null; try { L3 = P.a
 if (typeof window !== 'undefined') window.__p2dGen = () => (P && P.D ? genAuto().syms.map(q => ({n: q.n, x: q.x, y: q.y, r: q.r, m: q.m})) : null);      /* test: skutočný výstup tlačidla A (porovnanie s SM.dwg) */
 // pre report Spojovací (Sklad / Montáž): symboly z 2D a množstvá do skladu (s rezervou)
 export async function plan2dData({zk, dxf}) { await ensure(zk, dxf); const S = P.D ? situations(P.D, P.syms) : []; return {syms: P.syms.map((q, i) => Object.assign({}, q, {sit: S[i] || null})), sklad: P.sklad || {}}; }
+/* DETAIL PROJEKTU (12. 12.): zloženie sa upravuje v okne Spoje – ukladá sa pri zákazke, nie do knižnice kancelárie */
+export function setProjType(id, it) { if (!P || !P.ptys || !P.ptys[id]) return; P.ptys[id] = Object.assign({}, P.ptys[id], {it}); setProjTy(P.ptys); save(); }
 export function setSklad(id, v) { if (!P) return; P.sklad = P.sklad || {}; if (v == null || v === '') delete P.sklad[id]; else P.sklad[id] = v; save(); }      /* aj text: „22Ľ+22P“, „2x 1,2m“ */
 function load(text, name, syms) {
   const D = parseDxf(text); { const X = new Set(); pamirAnchors(D, X); X.forEach(i => { D.ents[i].skip = 1; }); }      /* kotvy z Pamiru (X) sa nekreslia – nahradí ich symbol A01 (3. 12.) */
@@ -91,7 +94,7 @@ function load(text, name, syms) {
 }
 // posunuté popisy (3. 12. používateľ: „neviem posunúť popisy“): {index entity: [x, y]}
 function tmovApply() { if (!P || !P.D) return; P.D.ents.forEach((e, i) => { if (e.ox == null) return; const m = P.tmov && P.tmov[i]; e.x = m ? m[0] : e.ox; e.y = m ? m[1] : e.oy; }); }
-const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms, sklad: P.sklad || {}, lines: P.lines || [], dims: P.dims || [], mode: P.mode || 'auto', hide: [...(P.hide || [])], lhide: [...(P.lhide || [])], tmov: P.tmov || {}, fmt: P.fmt || 'A3', est: P.est || {}}), 400); };
+const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms, sklad: P.sklad || {}, ptys: P.ptys || {}, lines: P.lines || [], dims: P.dims || [], mode: P.mode || 'auto', hide: [...(P.hide || [])], lhide: [...(P.lhide || [])], tmov: P.tmov || {}, fmt: P.fmt || 'A3', est: P.est || {}}), 400); };
 const snap0 = () => (P.redo = [], P.undo.push(JSON.stringify({t: P.tmov || {}, s: P.syms, l: P.lines || [], k: P.dims || [], m: P.mode, h: [...(P.hide || [])], e: P.est || {}}))), changed = () => { if (P.undo.length > 100) P.undo.shift(); save(); };
 
 function bbox(D) { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; const a = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
@@ -244,7 +247,9 @@ function render(box, panZoom) {
   const sumDraw = () => { const w = box.querySelector('.p2-sumw'); if (!w) return; w.hidden = !P.sum; if (P.sum) import('./spojepanel.js').then(m => { if (P.sum) w.innerHTML = m.spojeSumHtml(counts()); }); };
   /* 12. 12. používateľ: zbalený panel – bez vodorovného posúvania a bez lišty prehliadača; na okraji len tenká čiara polohy a decentné šípky hore / dole */
   const SD = box.querySelector('.p2-side'), SB = box.querySelector('.p2-sb');
-  function sbSync() { if (!SD || !SB) return; const BK = box.querySelector('.p2-bk'), w = !P.pclosed && !P.pcmp; if (BK) { BK.hidden = !w; if (w) Object.assign(BK.style, {left: (SD.offsetLeft + 72) + 'px', top: SD.offsetTop + 'px', width: (SD.offsetWidth - 72) + 'px', height: SD.offsetHeight + 'px'}); }      /* rozmazanie len pod popisom */
+  function sbSync() { if (!SD || !SB) return;
+    /* 12. 12. používateľ: lišta bez posúvania, ak sa dá – výška riadku sa prispôsobí miestu (28–46 px) */
+    { const n = SD.querySelectorAll('.sr').length, g = SD.querySelectorAll('.rows').length, H = (SD.parentElement ? SD.parentElement.clientHeight : 800) - SD.offsetTop - 70, rh = Math.max(28, Math.min(46, Math.floor((H - 36 - g * 10) / Math.max(1, n)))); SD.style.setProperty('--rh', rh + 'px'); SD.classList.toggle('tight', rh < 36); } const BK = box.querySelector('.p2-bk'), w = !P.pclosed && !P.pcmp; if (BK) { BK.hidden = !w; if (w) Object.assign(BK.style, {left: (SD.offsetLeft + 72) + 'px', top: SD.offsetTop + 'px', width: (SD.offsetWidth - 72) + 'px', height: SD.offsetHeight + 'px'}); }      /* rozmazanie len pod popisom */
     const on = !P.pclosed && SD.scrollHeight > SD.clientHeight + 2; SB.hidden = !on; if (!on) return;
     Object.assign(SB.style, {left: SD.offsetLeft + 'px', top: SD.offsetTop + 'px', width: SD.offsetWidth + 'px', height: SD.offsetHeight + 'px'});
     const H = SD.offsetHeight, L = 28, pad = 22, max = SD.scrollHeight - SD.clientHeight, ln = SB.querySelector('i'); ln.style.height = L + 'px'; ln.style.top = (pad + (max > 0 ? SD.scrollTop / max : 0) * (H - 2 * pad - L)) + 'px';      /* krátka značka polohy mimo panela, nie dlhá lišta */
@@ -315,7 +320,7 @@ function render(box, panZoom) {
   svg.addEventListener('pointerleave', () => { ov.innerHTML = ''; });
   /* pravé tlačidlo (3. 12. používateľ): počas príkazu = ukončiť (pokladanie symbolov, čiara, kóta, meranie); keď nič nebeží = zopakovať posledný príkaz (ako v CADe) */
   svg.addEventListener('contextmenu', ev => { ev.preventDefault();
-    if (from || dimA || P.add || P.tool !== 'sel') { if (P.add) P.lastCmd = {add: P.add}; else if (P.tool !== 'sel') P.lastCmd = {tool: P.tool}; from = null; dimA = dimB = null; ov.innerHTML = ''; P.add = null; setTool('sel'); status(hov ? hov.q : {x: 0, y: 0}, null, P.lastCmd ? ' · pravé tlačidlo = zopakovať ' + (P.lastCmd.add || ({line: 'čiaru', dim: 'kótu', meas: 'meranie'})[P.lastCmd.tool]) : ''); return; }
+    if (from || dimA || P.add || P.tool !== 'sel') { if (P.add) { P.lastCmd = {add: P.add}; if (P.newTy) { P.add = null; endNew(); } } else if (P.tool !== 'sel') P.lastCmd = {tool: P.tool}; from = null; dimA = dimB = null; ov.innerHTML = ''; P.add = null; setTool('sel'); status(hov ? hov.q : {x: 0, y: 0}, null, P.lastCmd ? ' · pravé tlačidlo = zopakovať ' + (P.lastCmd.add || ({line: 'čiaru', dim: 'kótu', meas: 'meranie'})[P.lastCmd.tool]) : ''); return; }
     if (P.lastCmd) { if (P.lastCmd.add) { P.add = P.lastCmd.add; P.ptab = 'ty'; redraw(); } else setTool(P.lastCmd.tool); } });
   svg.addEventListener('pointerdown', ev => { if (P.ro || ev.button !== 0) return; const p = W(ev), h = pick(ev, p), q = h.q, gi = P.add || P.tool !== 'sel' ? -1 : symAt(p), g = gi >= 0 ? svg.querySelector(`.p2-s[data-i="${gi}"]`) : null;
     if (ev.pointerType === 'touch' && !P.add && P.tool === 'sel' && !g) return;
@@ -352,7 +357,11 @@ function render(box, panZoom) {
       BYE.forEach((S, k) => put(P.dsel, k, cr ? S.some(z => segTouchRect(z, r)) : S.every(z => segInRect(z, r))));
       dselSync(); redraw(); drawOwn(); status(w.p, null, selInfo()); return; }
     if (drag && drag.moved) { (drag.ot || []).forEach(([i]) => { P.tmov[i] = [P.D.ents[i].x, P.D.ents[i].y]; }); changed(); reidx(); } drag = null; });
-  const act = k => { if (k === 'esc') { if (from || dimA) { from = null; dimA = dimB = null; ov.innerHTML = ''; return; } P.add = null; P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); P.ksel = new Set(); dselSync(); P.meas = null; setTool('sel'); drawOwn(); return; }
+  /* koniec kladenia nového detailu: nič položené = zahodiť, inak otvoriť okno Spoje s jeho zložením */
+  function endNew() { const id = P.newTy; if (!id) return; P.newTy = null; const used = P.syms.some(z => z.n === id);
+    if (!used) { if (P.ptys && P.ptys[id]) { delete P.ptys[id]; setProjTy(P.ptys); save(); } else if (/^I\d\d$/.test(id)) { const t = spLib(true).ty[id]; if (t && !(t.it || []).length) delType(id); } return; }
+    try { window.dispatchEvent(new CustomEvent('vz-spoje', {detail: {sel: id}})); } catch (e) { /* nič */ } }
+  const act = k => { if (k === 'esc') { if (from || dimA) { from = null; dimA = dimB = null; ov.innerHTML = ''; return; } P.add = null; endNew(); P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); P.ksel = new Set(); dselSync(); P.meas = null; setTool('sel'); drawOwn(); return; }
     if (k === 'all') { P.sel = new Set(visIdx()); redraw(); return; }      /* Ctrl+A = všetky symboly (pri filtri len viditeľné) */
     if (k === 'line' || k === 'meas' || k === 'dim' || k === 'mp') { setTool(P.tool === k ? 'sel' : k); return; }
     if (k === 'ortho' || k === 'snapOn') { P[k] = !P[k]; syncTools(); return; }
@@ -371,7 +380,11 @@ function render(box, panZoom) {
     const a = k === 'delete' || k === 'backspace' ? 'del' : k === 'r' ? (ev.shiftKey ? 'rotb' : 'rot') : k === 'm' ? 'mir' : k === 'escape' ? 'esc' : (ev.ctrlKey || ev.metaKey) && (k === 'y' || (k === 'z' && ev.shiftKey)) ? 'redo' : (ev.ctrlKey || ev.metaKey) && k === 'z' ? 'undo' : k === 'l' && !ev.ctrlKey ? 'line' : k === 'd' && !ev.ctrlKey ? 'meas' : k === 'k' && !ev.ctrlKey ? 'dim' : k === 'f8' ? 'ortho' : k === 'f3' ? 'snapOn' : (ev.ctrlKey || ev.metaKey) && k === 'a' ? 'all' : null; if (a) { ev.preventDefault(); act(a); } };
   document.addEventListener('keydown', box._p2k);
   const wireSide = () => { const sd = box.querySelector('.p2-side');
-    const wireAdd = () => sd.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = b.dataset.add; if (P.sel.size && !P.add) { snap0(); P.sel.forEach(i => { P.syms[i].n = n; }); changed(); } else P.add = P.add === n ? null : n; redraw(); });      /* označené + klik na symbol = zmena typu */
+    const wireAdd = () => sd.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { let n = b.dataset.add;
+      /* 12. 12. používateľ: predloha = nový detail projektu s ďalším číslom; kladie sa, kým nedám Esc / pravý klik – potom hneď okno na zloženie */
+      if (n === '@std') { const L = spLib(true); let k = 10; while (L.ty['I' + String(k).padStart(2, '0')]) k++; n = 'I' + String(k).padStart(2, '0'); saveType({id: n, g: 'I', kd: '*', it: [], sk: 'vlastný detail'}, false); P.newTy = n; P.add = n; redraw(); return; }
+      if (n[0] === '@') { endNew(); const ht = n.slice(1), k = Math.max(0, ...Object.values(P.ptys || {}).map(t => t.num || 0)) + 1, id = 'P' + String(k).padStart(2, '0'); P.ptys = P.ptys || {}; P.ptys[id] = {id, g: 'H', kd: '*', it: [], sk: 'detail projektu ' + k, ht, num: k}; setProjTy(P.ptys); save(); P.newTy = id; P.add = id; redraw(); return; }
+      if (P.sel.size && !P.add) { snap0(); P.sel.forEach(i => { P.syms[i].n = n; }); changed(); } else P.add = P.add === n ? null : n; redraw(); });      /* označené + klik na symbol = zmena typu */
     wireAdd();
     sd.querySelectorAll('[data-sk]').forEach(i => { if (P.ro) i.disabled = true; i.onkeydown = ev => ev.stopPropagation(); i.onchange = () => { const v = i.value.trim(); P.sklad = P.sklad || {}; if (v === '') delete P.sklad[i.dataset.sk]; else P.sklad[i.dataset.sk] = /^\d+$/.test(v) ? +v : v; i.classList.toggle('low', /^\d+$/.test(v) && +v < +i.placeholder); save(); }; });
     { const pf = sd.querySelector('[data-pf]'); if (pf) { pf.onkeydown = ev => ev.stopPropagation(); pf.oninput = () => { P.pf = pf.value; sd.querySelector('.p2-lib .lst').innerHTML = libRowsHtml({f: P.pf, on: P.add, cnt: counts(), onlyUsed: !!P.pu}); wireAdd(); }; } }

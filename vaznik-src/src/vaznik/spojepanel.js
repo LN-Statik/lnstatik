@@ -8,6 +8,7 @@ import {symIcoL} from './spui.js';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n).toLocaleString('sk-SK');
 const ST = {all: false, sel: null, anim: false};
+export const spojeSel = id => { ST.sel = id; ST.anim = true; };      /* otvorí okno so zložením bloku (po položení nového detailu) */
 
 /* materiál zákazky = Σ (počet symbolov × množstvo na symbol); C = {typ: počet} */
 export function spojeMat(C) { const L = lib(true), need = {};
@@ -32,11 +33,11 @@ export async function spojeView(el, cx, redo, close) {
   const opt = (g, cur) => PR.filter(p => p.g === g && (p.id === cur || prStk(p))).map(p => `<option value="${esc(p.id)}"${p.id === cur ? ' selected' : ''}>${esc(p.sk)}</option>`).join('');
   const sum = t => (t.it || []).map(q => `${q.n}× ${esc((L.pr[q.pr] || {}).sk || q.pr)}`).join('<i>·</i>');
   const row = t => { const n = C[t.id] || 0;
-    return `<div class="sj-r${n ? '' : ' z'}${ST.sel === t.id ? ' on' : ''}" data-jrow="${esc(t.id)}" title="${esc(t.sk || '')}"><span class="sj-i">${symIcoL(t, 22)}</span><b class="sj-k">${esc(t.id)}</b><span class="sj-n">${n ? n + '×' : ''}</span><span class="sj-t">${sum(t) || '<em>–</em>'}</span></div>`; };
+    return `<div class="sj-r${n ? '' : ' z'}${ST.sel === t.id ? ' on' : ''}" data-jrow="${esc(t.id)}" title="${esc(t.sk || '')}"><span class="sj-i">${symIcoL(t, 22)}</span><b class="sj-k">${esc(t.proj ? '#' + t.num : t.id)}</b><span class="sj-n">${n ? n + '×' : ''}</span><span class="sj-t">${sum(t) || '<em>–</em>'}</span></div>`; };
   const list = L2 => GROUPS.map(([g, n]) => { const G = L2.filter(t => t.g === g); return G.length ? `<div class="sj-g"><h5>${esc(n)}</h5>${G.map(row).join('')}</div>` : ''; }).join('');
   const used = T.filter(t => C[t.id]), rest = T.filter(t => !C[t.id]);
   const t = ST.sel && L.ty[ST.sel], n = t ? C[t.id] || 0 : 0;
-  const pop = t ? `<div class="sj-pop${ST.anim ? ' in' : ''}" id="sj-pop"><div class="sj-ph"><span class="sj-pi">${symIcoL(t, 34)}</span><div><b>${esc(t.id)}</b><small>${n ? n + '× v projekte' : 'nie je v projekte'}</small></div><button class="sj-px" data-jpx title="zavrieť">×</button></div>
+  const pop = t ? `<div class="sj-pop${ST.anim ? ' in' : ''}" id="sj-pop"><div class="sj-ph"><span class="sj-pi">${symIcoL(t, 34)}</span><div><b>${esc(t.proj ? 'Detail ' + t.num : t.id)}</b><small>${n ? n + '× v projekte' : 'nie je v projekte'}</small></div><button class="sj-px" data-jpx title="zavrieť">×</button></div>
     ${SEC.map(([g, gn]) => { const I = (t.it || []).map((q, i) => [q, i]).filter(([q]) => ((L.pr[q.pr] || {}).g || 'sp') === g);
       return `<div class="sj-s"><div class="sj-sh"><span>${gn}</span><label class="sj-sa" title="pridať – ${gn.toLowerCase()}">+<select data-jag="${g}"><option value="" selected hidden></option>${opt(g, '')}</select></label></div>
         ${I.map(([q, i]) => `<div class="sj-q"><input data-jn="${esc(t.id)}:${i}" type="number" min="1" step="1" value="${esc(q.n)}"><span class="sj-p">${esc((L.pr[q.pr] || {}).sk || q.pr)}<select data-jp="${esc(t.id)}:${i}">${opt((L.pr[q.pr] || {}).g || 'sp', q.pr)}</select></span>${n ? `<em>${n * (+q.n || 0)}</em>` : ''}<button data-jd="${esc(t.id)}:${i}" title="odobrať">×</button></div>`).join('')}</div>`; }).join('')}
@@ -50,7 +51,7 @@ export async function spojeView(el, cx, redo, close) {
   const P = el.querySelector('#sj-pop'), LS = el.querySelector('#sj-l');
   if (P && t) { const r = el.querySelector(`[data-jrow="${t.id}"]`); if (r) { const tx = r.querySelector('.sj-t'), x = Math.min(r.offsetLeft + Math.max(260, tx.offsetLeft + Math.min(tx.scrollWidth, 380) + 24), LS.clientWidth - P.offsetWidth - 16);
     let y = r.offsetTop - 10; const maxY = LS.scrollTop + LS.clientHeight - P.offsetHeight - 12; if (y > maxY) y = Math.max(LS.scrollTop + 8, maxY); P.style.left = Math.max(16, x) + 'px'; P.style.top = y + 'px'; } }
-  const ty = id => L.ty[id], its = q => (q.it || []).map(z => Object.assign({}, z)), put = (q, it) => { saveType(Object.assign({}, q, {it}), false); redo(); };
+  const ty = id => L.ty[id], its = q => (q.it || []).map(z => Object.assign({}, z)), put = (q, it) => { if (q.proj) import('./plan2d.js').then(m => { m.setProjType(q.id, it); redo(); }); else { saveType(Object.assign({}, q, {it}), false); redo(); } };      /* detail projektu sa ukladá pri zákazke */
   const ref = s => { const [id, i] = s.split(':'); return [ty(id), +i]; };
   el.querySelectorAll('[data-jrow]').forEach(r => r.onclick = ev => { ev.stopPropagation(); const k = r.dataset.jrow; ST.anim = ST.sel !== k; ST.sel = ST.sel === k ? null : k; redo(); });
   if (P) P.onclick = ev => ev.stopPropagation();

@@ -58,7 +58,7 @@ export function origSym(id, x, y, r, colOver) {
       return null;
     case 'H': if (n >= 1 && n <= 9) { o = ci(0, 0, .95, white, C.H, .03) + tx(String(n), 0, .05, 1.3, C.H, 700); break; }
       return null;
-    case 'I': if (n >= 1 && n <= 7) { o = rc(-.55, -.75, .55, .75, white, '#fff', 0).replace(/stroke-width="[^"]*"/, 'stroke-width="0"') + ln([-.62, -.62], [-.62, .62], C.If, .04) + ln([.62, -.62], [.62, .62], C.If, .04) + tx(String(n), 0, .05, 1.35, C.I, 700); break; }
+    case 'I': if (n >= 1 && n <= 99) {      /* 12. 12.: aj vlastné štandardné detaily I10, I11… (zelená ikona s číslom) */ o = rc(-.55, -.75, .55, .75, white, '#fff', 0).replace(/stroke-width="[^"]*"/, 'stroke-width="0"') + ln([-.62, -.62], [-.62, .62], C.If, .04) + ln([.62, -.62], [.62, .62], C.If, .04) + tx(String(n), 0, .05, 1.35, C.I, 700); break; }
       if (n >= 8 && n <= 14) { o = rc(-.62, -.72, .62, .72, fill(C.If), C.If, 0) + ln([-.95, -.72], [-.95, .72], C.I, .06) + ln([-.78, -.72], [-.78, .72], C.I, .06) + ln([.78, -.72], [.78, .72], C.I, .06) + ln([.95, -.72], [.95, .72], C.I, .06) + tx(String(n - 7), 0, .05, 1.35, C.I, 700); break; }
       return null;
     default: return null;

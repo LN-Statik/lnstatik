@@ -1,6 +1,6 @@
 // LNStatik – offline cache aplikácie (dáta sa necachujú, sú v OneDrive)
 // Appka sa otvára okamžite z cache, nová verzia sa stiahne na pozadí a appka ponúkne obnovenie.
-const C='lns-1797083195';
+const C='lns-1797083709';
 const SHELL=['./','index.html','config.js','manifest.webmanifest','vendor/msal-browser.min.js','vendor/pbs.js','vendor/fonts/fonts.css','vendor/fonts/geist-latin-wght-normal.woff2','vendor/fonts/geist-latin-ext-wght-normal.woff2','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

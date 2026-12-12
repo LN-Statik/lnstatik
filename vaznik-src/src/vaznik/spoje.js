@@ -172,7 +172,7 @@ export function contacts(R) {
         const c = Object.assign(f, {key: `kv:${K.k}:${T.k}`, kd: 'kv', k: K.k, tm: K.S.tm, host: T.S.tm, hostK: T.k, w2: K.S.w2, w2T: T.S.w2, nT: [T.S.n[0], T.S.n[1], 0], uT: [T.S.u[0], T.S.u[1], 0], xk, hB: 120});
         out.push(c); (byK[K.k] = byK[K.k] || []).push(c); }); });
     Object.values(byK).forEach(L => L.sort((a, b) => a.xk - b.xk).forEach((c, i) => { c.idx = i; c.lr = i % 2 ? 'P' : 'L'; })); }
-  { const ZW = zwContacts(R, stand, fr), Z = SPP.zw, m = {}; ZW.forEach(c => { out.push(c); if (c.sub !== 'v') return; const id = 'F01'      /* 12. 12. používateľ: len F01 (F02, F03 preč) */, nU = c.ends.length;      /* zvislý W nie je pod OSB – vždy Ø6×120 (Ø6×180 by prešla cez V o 65 mm) */
+  { const ZW = zwContacts(R, stand, fr), Z = SPP.zw, m = {}; ZW.forEach(c => { out.push(c); if (c.sub !== 'v') return; const id = 'F0' + (1 + (c.rank || 0))      /* 12. 12. používateľ: v knižnici len F01, vo výkrese sa číslo dá samo podľa počtu THT */, nU = c.ends.length;      /* zvislý W nie je pod OSB – vždy Ø6×120 (Ø6×180 by prešla cez V o 65 mm) */
       m[id] = {it: [{pr: Z.tht, n: c.nT}, {pr: Z.uhol, n: nU}, {pr: 'KONVEX4-40', n: 2 * Z.kl * nU}], sk: `zvislý zavetrovací väzník – ${c.nT}× THT + ${nU}× KPL 4`}; }); setZwTy(m); }
   CC.set(R, out); return out;
 }

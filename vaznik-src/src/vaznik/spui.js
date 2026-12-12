@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {detailCalc, setFax} from './ec5.js';
-import {useOf, noteUse} from './spkat.js';
+import {useOf, noteUse, LIB_HIDE} from './spkat.js';
 import {getRules, saveRules, lib, typeList, GROUPS, KD, symSvg, symSvgT, symOf, SYM_SHAPES, SYM_FILLS, SYM_MARKS, SYM_COL, saveType, delType, resetType, isSeedType, savePr, delPr, PR_KINDS, PR_GROUPS, skOf, skStock, skCatOf, symFam, htOf, setJobTy, jobTy, SYM_HT, SYM_FAM, SYM_WHERE, symSet, setSymSet, CATS, catOf} from './spkat.js';
 import {sklad, skladAdd} from '../rozhranie/zadanie.js';
 import {contacts, sameKey, toWorldGeo, MAT, vypis, platesOf, POME, ZAVE, trussOver, ccClear} from './spoje.js';
@@ -1100,7 +1100,7 @@ const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') re
 function coverage(layer) { const have = new Set(SPS.SP.list.filter(s => s.t && s.key).map(s => s.key)), miss = {}; layer.C.forEach(c => { if (!have.has(c.key)) { const k = kindKey(c); miss[k] = (miss[k] || 0) + 1; } });
   return {miss, n: Object.values(miss).reduce((a, b) => a + b, 0), all: layer.C.length}; }
 /* W: predvolený detail z pravidla (F01 / F07) sa zmení podľa miesta – zvislý W: číslo podľa počtu THT (rank 0/1/2 → F01/F02/F03), prvý od štítu +3 (F04–F06); ležiaci prvý od štítu F08 */
-function zwTypeOf(c, t0) { if (c.sub === 'v' && t0 === 'F01') return 'F01';      /* 12. 12.: len F01 */ if (c.sub === 's' && t0 === 'F07' && c.gab) return 'F08'; return t0; }
+function zwTypeOf(c, t0) { if (c.sub === 'v' && t0 === 'F01') return 'F0' + (1 + (c.rank || 0)); if (c.sub === 's' && t0 === 'F07' && c.gab) return 'F08'; return t0; }
 function autoApply(layer, rules, mode, only) { let add = 0, rep = 0; const R0 = rules;      // only = len jedna situácia (napr. 'vv|r' – rohové námetky)
   { const r = ruleOf(R0, 'pom'); if (r.t.length && layer.genA01 && (!only || only === 'pom')) { const t = r.t[0], heavy = SPS.SP.kryt === 't';
     if (mode === 'all') SPS.SP.list = SPS.SP.list.filter(s => s.t !== t); else if (mode === 'auto') SPS.SP.list = SPS.SP.list.filter(s => !(s.t === t && s.auto));
@@ -1182,10 +1182,15 @@ function posIco(t) { const p = htOf(t), on = k => k ? 'var(--acc)' : '#4A4F57', 
   return `<svg class="pti" width="22" height="14" viewBox="0 0 22 14"><title>${POSN[p] || ''}</title><line x1="1" y1="2" x2="21" y2="2" stroke="${on(top)}" stroke-width="${top ? 2.6 : 1.4}" stroke-linecap="round"/><line x1="1" y1="12" x2="21" y2="12" stroke="${on(bot)}" stroke-width="${bot ? 2.6 : 1.4}" stroke-linecap="round"/><line x1="6" y1="12" x2="16" y2="2" stroke="${on(dg)}" stroke-width="${dg ? 2.4 : 1.1}" stroke-linecap="round"/></svg>`; }
 const posTag = t => ({d: 'SP', h: 'HP', hd: 'SP+HP', x: 'Diag'})[htOf(t)] || '';
 // zoznam detailov ako knižnica v 3D (pre Pôdorys 2D – 3. 12. používateľ: „toto chcem“): skupiny, značka, „2× THT / Ø6,0-100“, poloha; data-add = kód
-export function libRowsHtml({f = '', on = null, cnt = {}, onlyUsed = false} = {}) { const Lb = lib(), T = typeList(Lb); f = f.trim().toLowerCase();
-  return GROUPS.map(([g, gn]) => { const L2 = T.filter(t => t.g === g && (!onlyUsed || cnt[t.id]) && (!f || (t.id + ' ' + t.sk + ' ' + itemsTxt(t, Lb)).toLowerCase().includes(f))); if (!L2.length) return '';
+export function libRowsHtml({f = '', on = null, cnt = {}, onlyUsed = false} = {}) { const Lb = lib(), T = typeList(Lb).filter(t => !LIB_HIDE.has(t.id)); f = f.trim().toLowerCase();
+  /* 12. 12. používateľ: v skupine Detail sú detaily projektu (1, 2, 3…) a tri predlohy na nový – obrys = horný pás, šrafa = spodný, pol = oba; v skupine I „+“ = nový vlastný štandardný detail */
+  const TPL = [['@h', 'h', 'nový detail projektu – horný pás'], ['@d', 'd', 'nový detail projektu – spodný pás'], ['@hd', 'hd', 'nový detail projektu – oba pásy']];
+  const tplRow = ([k, ht, ti]) => `<button class="sr tpl${on === k ? ' on' : ''}" data-add="${k}" title="${ti}"><span class="si">${symIcoL({id: 'T' + ht, tpl: true, ht}, 30)}</span><span class="t2"><b>Nový detail</b><small>${ht === 'h' ? 'horný pás' : ht === 'd' ? 'spodný pás' : 'oba pásy'}</small></span></button>`;
+  return GROUPS.map(([g, gn]) => { const L2 = T.filter(t => t.g === g && (!onlyUsed || cnt[t.id]) && (!f || (t.id + ' ' + t.sk + ' ' + itemsTxt(t, Lb)).toLowerCase().includes(f)));
+    const extra = g === 'H' && !onlyUsed && !f ? TPL.map(tplRow).join('') : g === 'I' && !onlyUsed && !f ? `<button class="sr tpl" data-add="@std" title="pridať vlastný štandardný detail (pre všetky zákazky)"><span class="si sadd">+</span><span class="t2"><b>Vlastný detail</b><small>štandardný</small></span></button>` : '';
+    if (!L2.length && !extra) return '';
     return `<div class="gn">${esc(gn)}</div><div class="rows">` + L2.map(t => { const [k1, k2] = splitTxt(shortTxt(t, Lb));
-      return `<button class="sr${on === t.id ? ' on' : ''}" data-add="${esc(t.id)}" title="${esc(t.id + ' · ' + itemsTxt(t, Lb) + (t.sk ? '\n' + t.sk : ''))}"><span class="si">${symIcoL(t, 30)}</span><span class="t2"><b>${esc(k1)}</b><small>${esc(k2)}${cnt[t.id] ? ' · ' + cnt[t.id] + '×' : ''}</small></span>${posIco(t)}</button>`; }).join('') + '</div>'; }).join('') || '<div class="nn">Nič sa nenašlo.</div>'; }
+      return `<button class="sr${on === t.id ? ' on' : ''}" data-add="${esc(t.id)}" title="${esc(t.id + ' · ' + itemsTxt(t, Lb) + (t.sk ? '\n' + t.sk : ''))}"><span class="si">${symIcoL(t, 30)}</span><span class="t2"><b>${esc(t.proj ? 'Detail ' + t.num : k1)}</b><small>${esc(t.proj && !(t.it || []).length ? 'bez zloženia' : k2)}${cnt[t.id] ? ' · ' + cnt[t.id] + '×' : ''}</small></span>${t.proj ? '' : posIco(t)}</button>`; }).join('') + extra + '</div>'; }).join('') || '<div class="nn">Nič sa nenašlo.</div>'; }
 export function spPalette(box, layer, redraw, ctx = {}) {
   const old = box.querySelector('.vzk-sppal'); if (old) old.remove(); if (!SPS.on) return null;
   const Lb = lib(), T = typeList(Lb), el = document.createElement('div'); el.className = 'vzk-sppal';

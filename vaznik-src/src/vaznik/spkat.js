@@ -171,7 +171,14 @@ export function symOf(ty) { if (!ty) return {shape: 'ring', fill: 'line', mark: 
   const A = symAuto(ty); A.idx = symIdx(ty); return A; }
 void SEED_SYM;
 // SVG symbolu v strede (x, y), polomer r
-export function symSvgT(ty, x, y, r, colOver, noIdx) { if (ty && symSet() === 'orig' && !(ty.sym && Object.keys(ty.sym).length)) { const o = origSym(ty.id, x, y, r, colOver); if (o) return o; }
+/* symbol detailu projektu: červený krúžok s číslom; šrafa len v prstenci okolo (číslo ostane čisté) – obrys = horný pás, šrafa dookola = spodný, šrafa dole = oba */
+export function projSym(ht, num, x, y, r, colOver) { const c = colOver || '#D90D1F', f = v => v.toFixed(2), R1 = r * .95, R0 = r * .66, sw = f(Math.max(.5, r * .09));
+  let h = ''; if (ht === 'd' || ht === 'hd') { for (let a = 0; a < 360; a += 20) { if (ht === 'hd' && (a < 10 || a > 170)) continue; const t = a * Math.PI / 180, t2 = t + .32; h += `<line x1="${f(x + Math.cos(t) * R0)}" y1="${f(y + Math.sin(t) * R0)}" x2="${f(x + Math.cos(t2) * R1)}" y2="${f(y + Math.sin(t2) * R1)}" stroke="${c}" stroke-width="${f(Math.max(.4, r * .06))}"/>`; } }
+  const inner = ht === 'h' ? '' : `<circle cx="${f(x)}" cy="${f(y)}" r="${f(R0)}" fill="none" stroke="${c}" stroke-width="${f(Math.max(.4, r * .05))}"/>`;
+  return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(R1)}" fill="#fff" fill-opacity=".9" stroke="${c}" stroke-width="${sw}"/>${h}${inner}<text x="${f(x)}" y="${f(y + r * .36)}" font-family="Arial,Helvetica,sans-serif" font-size="${f(r * (num > 9 ? .8 : 1.02))}" font-weight="700" text-anchor="middle" fill="${c}">${num == null ? '+' : num}</text>`; }
+export function symSvgT(ty, x, y, r, colOver, noIdx) { if (ty && ty.proj) return projSym(ty.ht || 'h', ty.num, x, y, r, colOver);
+  if (ty && ty.tpl) return projSym(ty.ht, null, x, y, r, colOver);
+  if (ty && symSet() === 'orig' && !(ty.sym && Object.keys(ty.sym).length)) { const o = origSym(ty.id, x, y, r, colOver); if (o) return o; }
   const S = symOf(ty), col = colOver || S.col, f = n => n.toFixed(2), sw = Math.max(.9, r * .22), id = 'h' + Math.random().toString(36).slice(2, 7);
   const st = `stroke="${col}" stroke-width="${f(sw)}" stroke-linejoin="round" stroke-linecap="round"`, fill = S.fill === 'full' ? `fill="${col}" fill-opacity=".7"` : S.fill === 'half' || S.fill === 'diag' ? `fill="url(#${id})"` : 'fill="#fff" fill-opacity=".85"';
   const defs = S.fill === 'half' || S.fill === 'diag' ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="${S.fill === 'diag' ? 1 : 0}" y2="1"><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="${col}" stop-opacity=".7"/></linearGradient></defs>` : '';
@@ -215,13 +222,20 @@ function lib0(base) {
   Object.entries(o.pr || {}).forEach(([id, v]) => { if (v === null) delete pr[id]; else pr[id] = Object.assign(pr[id] || {id}, v, {own: true}); });
   Object.entries(o.ty || {}).forEach(([id, v]) => { if (v === null) delete ty[id]; else ty[id] = Object.assign(ty[id] || {id, g: id[0] || 'I', kd: '*', it: [], sk: ''}, v, {own: true}); });
   if (JOBTY && !base) Object.entries(JOBTY).forEach(([id, v]) => { ty[id] = Object.assign({}, v, {job: true, newer: ty[id] ? ty[id].ver || 1 : 0}); });
+  if (PROJTY) Object.entries(PROJTY).forEach(([id, v]) => { ty[id] = Object.assign({g: 'H', kd: '*', it: [], sk: ''}, v, {proj: true}); });
   if (ZWTY && !base) Object.entries(ZWTY).forEach(([id, v]) => { if (ty[id] && !(o.ty || {})[id]) ty[id] = Object.assign({}, ty[id], v); });      /* len nezmenený základný detail (vlastný detail kancelárie sa neprepisuje) */
   // A01: štandardná podložka rozpernej kotvy sa mení za veľkoplošnú drevársku DIN 440 – von ide 1 kotva + 1 podložka DIN 440 (používateľ 30. 11., tak aj v SP_Gen)
   if (ty.A01 && pr['POD440-12']) { const it = (ty.A01.it || []).map(q => q.pr === 'PODV12' ? Object.assign({}, q, {pr: 'POD440-12'}) : q); if (it.some((q, i) => q !== ty.A01.it[i])) ty.A01 = Object.assign({}, ty.A01, {it, pc: (ty.A01.pc || []).map(q => Object.assign({}, q, {acc: (q.acc || []).map(a => a.pr === 'PODV12' ? Object.assign({}, a, {pr: 'POD440-12'}) : a)}))}); }
   return {pr, ty};
 }
 /* 12. 12. používateľ: E04 zlúčená do E03 (LK ľavá aj pravá, pol napol); zavetrovací väzník len s číslom 1 – F02, F03, F05, F06 preč */
-export const TY_ALIAS = {E04: 'E03', F02: 'F01', F03: 'F01', F05: 'F04', F06: 'F04'};
+export const TY_ALIAS = {E04: 'E03'};
+/* v knižnici (ľavá lišta) sa neukazujú: F02/F03/F05/F06 – číslo zavetrovacieho sa dáva samo podľa počtu THT; červené H01–H08 – nahradené detailmi projektu;
+   zelené I01/I02/I08/I09 – ostávajú v programe (staré výkresy), nový vlastný štandardný detail sa pridá cez „+“ */
+export const LIB_HIDE = new Set(['F02', 'F03', 'F05', 'F06', 'H01', 'H02', 'H03', 'H04', 'H05', 'H06', 'H07', 'H08', 'H09', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'I09']);
+/* DETAILY PROJEKTU (12. 12. používateľ): neštandardné detaily len pre jednu zákazku (strmeň, svorníky…), číslované 1, 2, 3… – uložené pri zákazke (2D) */
+let PROJTY = null; export function setProjTy(m) { PROJTY = m && Object.keys(m).length ? m : null; LREV++; }
+export const projTy = () => PROJTY || {};
 export const tyAlias = id => TY_ALIAS[id] || id;
 export const typeList = L => Object.values(L.ty).filter(t => !TY_ALIAS[t.id]).sort((a, b) => a.id.localeCompare(b.id, 'sk', {numeric: true}));
 // pravidlá automatického návrhu spojov (druh miesta → typ spoja), spoločné pre firmu

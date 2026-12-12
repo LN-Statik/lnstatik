@@ -94,7 +94,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 
 ## Zavetrovací väzník W – štandardný detail (2. 12., „sprav a uvidíme potom“; čísla SPP.zw – všetko OVERIŤ)
 - Zvislý W (zw|v, jeden symbol na W): dole 1 KPL 4 s 2×4 klincami na každej krajnej zvislici z vnútornej strany W (k stredu stavby); THT Ø6×120 z vonkajšieho líca susedného V cez V do krajnej zvislice W – 1 na 300 mm výšky zvislice (2–5); hore 1 THT na každom konci zvislo zhora nadol cez horný pás W do zvislice.
-- Zvislý zavetrovací W má vždy detail F01 (bez OSB) / F04 (s OSB); F02, F03, F05, F06 sa už nepoužívajú (12. 12.).
+- Zvislý zavetrovací W: v knižnici len F01 (bez OSB) / F04 (s OSB); číslo detailu sa vo výkrese dá samo podľa počtu THT na W (rovnaký počet = rovnaké číslo, najmenší 1) (12. 12.).
 - Šikmý / vodorovný W (zw|s, symbol pri každej skrutke): pás W pri líci väzníka → THT z vonkajšieho líca väzníka cez jeho pás do pásu W, najviac každý 1 m (F07); pás W na hornom páse väzníka → 1 THT zhora. Krajný W v rade (prvý od štítu, pod OSB) Ø6×180 (F08).
 - 2. 12. Krátka pomúrnica (kus < SPP.ulk.shortMax, pod štítovým väzníkom) = 1 uholník D05 z VNÚTORNEJ strany štítového väzníka (zvonka ide OSB doska na rošt).
 - 2. 12. Kotva A01 najmenej 3·d od okraja pomúrnice (EC5 tab. 8.4); v kontrole typu sú pri kotve múry priesvitné.
@@ -163,6 +163,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Vkladanie symbolu sa vždy prichytí: najprv voľné miesto podľa pravidiel, potom priesečník kusov, potom bod výkresu. Voľne sa vkladá len so Shift (11. 12.).
 - Pomúrnica v 2D (11. 12.): pás do 170 mm so šrafou Pamiru 9 (obvod) aj 254 (vnútorná stena) = pomúrnica; širšia šrafa = stena bez pomúrnice.
 - Zloženie symbolu (materiál na 1 symbol) sa nastavuje v tabuli Spoje v hlavičke, nie v Nastaveniach (12. 12.).
+- Neštandardný detail = detail projektu: v knižnici predloha (obrys = horný pás, šrafa v prstenci = spodný, šrafa dole = oba), číslo 1, 2, 3… sa dá samo; kladie sa do Esc / pravého kliku, potom hneď okno so zložením; uložený pri zákazke, upravuje sa v Spojoch (12. 12.).
+- Zelené detaily I01–I09 sa v knižnici neukazujú; „+ Vlastný detail“ pridá nový štandardný detail (pre všetky zákazky) so zelenou ikonou a číslom (12. 12.).
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
