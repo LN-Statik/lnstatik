@@ -189,6 +189,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA
+- 12. 12. (prihlásenie 3×): vzor prihlásenia a načítavania je pôvodný Tectum v `archiv/tectum` (src/server.js .lgx, index.html #splash) – pri zmene ho vyrenderovať a porovnať pixelovo, nie prepisovať odhadom; koliesko nastavení tam nebude.
 - 12. 12. ("prihlasovanie mi nevyzeralo takto"): pri presune časti do archívu zachovať všetko, čo používateľ videl (prihlásenie, načítavanie) – nenahrádzať to novým jednoduchším vzhľadom.
 - 12. 12. ("seká sa, zase žerie PC" – 3. raz): záťaž hľadať v troch miestach naraz – čo sa sťahuje po prihlásení (len potrebné dáta, nie celý priestor), čo beží v nečinnosti (slučky) a čo sa prepočíta pri posune/zoome (CSS premenné na koreni SVG, filtre, rozmazanie).
 - 12. 12.: musel opakovať „takéto poznámky nechcem“ – žiadne návody / nápovedy (klik = …, klávesy) v paneloch ani nikde v UI; pri presune prvkov skontrolovať, či niekde neostal starý návod.

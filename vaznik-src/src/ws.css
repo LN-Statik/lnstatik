@@ -1633,3 +1633,7 @@ html.vz-mv #pg *{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 .ap-hd{height:44px!important}
 #pg .ap-t.on:after{left:14px;right:14px;bottom:0;height:2px;border-radius:2px 2px 0 0}
 #vzgate.out{animation:none!important;opacity:0;visibility:hidden;transition:none}      /* 12. 12.: po kliknutí na Sign in hneď preč – úvodná animácia (fill both) inak držala kartu viditeľnú */
+#vzgate{line-height:1.55;font-family:Inter,system-ui,sans-serif}#vzgate .lgcard{font-size:15px}#vzgate .lgrm{font-weight:500}#vzgate .lglogo{font-size:12px;color:#B3B7BD}      /* 12. 12.: presne ako pôvodné prihlásenie Tectumu (namerané z archívu) */
+#vzgate .lgpw{margin-top:5px}#vzgate .lgrm{margin-top:-1px}
+#vzgate{font-feature-settings:"tnum" 1}#vzgate input::placeholder{color:#6B7077}
+#vzgate .lgpw{margin-top:0}#vzgate .lgf+.lgf{margin-top:5px}
