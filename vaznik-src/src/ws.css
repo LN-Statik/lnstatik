@@ -1529,3 +1529,17 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-side.cmp .sr .si svg{width:calc(var(--rh,44px) - 8px)!important;height:calc(var(--rh,44px) - 8px)!important}
 .p2-side.cmp.tight .t2 small{display:none!important}
 .p2-side.cmp .sr .si.sadd{color:#22A06B!important}
+/* 12. 12. používateľ: posúvanie ako predtým; ikony stredné (medzi 20 a 30 px), viac miesta medzi symbolmi; rovnaká výška riadku zbalená aj rozbalená */
+.p2-side.cmp .sr{height:42px!important}
+.p2-side.cmp .sr .si svg{width:26px!important;height:26px!important}
+.p2-side.cmp .rows{padding:6px 0!important;gap:0!important}
+.p2-side.cmp.wide .t2{line-height:1.25}
+.p2-side.cmp .t2 small{display:block}
+/* symbol vždy v rovnakom 72 px stĺpci – pri rozbalení knižnice neodskočí */
+.p2-side.cmp .sr{justify-content:flex-start!important;align-items:center!important}
+.p2-side.cmp .sr .si{width:72px!important;flex:none;display:grid!important;place-items:center;margin:0!important;padding:0!important;justify-self:start!important}
+.p2-side.cmp.wide .sr{align-items:center!important}
+.p2-side.cmp.wide .sr{grid-template-rows:42px!important}.p2-side.cmp.wide .sr > .t2{max-height:42px;overflow:hidden;justify-content:center}
+.p2-side.cmp.wide .sr{padding:0!important;box-sizing:border-box}
+.p2-side.cmp .sr .si{height:42px!important;align-self:stretch!important}
+#pg .sj-more.on{margin-top:0}

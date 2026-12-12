@@ -44,7 +44,7 @@ export async function spojeView(el, cx, redo, close) {
     ${t.own && isSeedType(t.id) ? `<button class="sj-rs" data-jr="${esc(t.id)}">↺ pôvodné zloženie</button>` : ''}</div>` : '';
   ST.anim = false;
   el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Spoje</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header>
-    <div class="sj-b2"><section class="ap-scr sj-l" id="sj-l">${list(used) || '<div class="sj-e">–</div>'}${rest.length ? `<button class="sj-more${ST.all ? ' on' : ''}" data-jall><span>${ST.all ? 'Skryť ostatné' : 'Ostatné'} · ${rest.length}</span><i>${ST.all ? '▴' : '▾'}</i></button>${ST.all ? list(rest) : ''}` : ''}${pop}</section>
+    <div class="sj-b2"><section class="ap-scr sj-l" id="sj-l">${ST.all ? `<button class="sj-more on" data-jall><span>Aktuálne v projekte · ${used.length}</span><i>▴</i></button>${list(rest)}` : `${list(used) || '<div class="sj-e">–</div>'}${rest.length ? `<button class="sj-more" data-jall><span>Ostatné · ${rest.length}</span><i>▾</i></button>` : ''}`}${pop}</section>
     <aside class="sj-rt sj-skl"><h4>Do skladu</h4>${(() => { const M = spojeMat(C), kv = M.find(m => /^konvex/i.test(m.sk)), R = M.map(m => [m.id, m.sk, m.n]).concat(kv ? [['plyn', 'Plyn', Math.ceil(kv.n / 1250)]] : []);      /* 12. 12. používateľ: počet pre sklad (s rezervou) sa nastavuje tu, Tlač je len náhľad; plyn = 1 náplň / 1250 konvexov */
       return R.length ? R.map(([id, nm, n]) => `<div class="sj-m sj-mk" title="${esc(nm)}"><b>${nf(n)}</b><span>${esc(nm)}</span><input data-jsk="${esc(id)}" value="${esc(SK[id] != null ? String(SK[id]) : '')}" placeholder="${nf(n)}"></div>`).join('') : '<div class="sj-e">–</div>'; })()}</aside></div></div>`;
   /* poloha okna: vedľa kliknutého bloku, za jeho textom; nevyjde zo zoznamu */
@@ -62,7 +62,7 @@ export async function spojeView(el, cx, redo, close) {
   el.querySelectorAll('[data-jd]').forEach(b => b.onclick = () => { const [q, i] = ref(b.dataset.jd), a = its(q); a.splice(i, 1); put(q, a); });
   el.querySelectorAll('[data-jag]').forEach(s => s.onchange = () => { if (!s.value || !t) return; put(t, its(t).concat([{pr: s.value, n: 1}])); });
   el.querySelectorAll('[data-jr]').forEach(b => b.onclick = () => { resetType(b.dataset.jr); redo(); });
-  { const m = el.querySelector('[data-jall]'); if (m) m.onclick = ev => { ev.stopPropagation(); ST.all = !ST.all; redo(); }; }
+  { const m = el.querySelector('[data-jall]'); if (m) m.onclick = ev => { ev.stopPropagation(); ST.all = !ST.all; ST.sel = null; const sc = el.querySelector('.ap-scr'); if (sc) sc.scrollTop = 0; redo(); }; }
   el.querySelectorAll('[data-jsk]').forEach(i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const v = i.value.trim(); setSk(i.dataset.jsk, v === '' ? null : /^\d+$/.test(v) ? +v : v); }; });
   { const x = el.querySelector('[data-jx]'); if (x && close) x.onclick = close; }
 }
