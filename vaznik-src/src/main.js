@@ -6,6 +6,7 @@ import './dark.css';
 import './ws.css';
 document.documentElement.classList.add('dk');      /* tmavý vzhľad je hlavný */
 import {officeLoad, skladLoad} from './rozhranie/zadanie.js';
+import './vaznik/tip.js';      /* vlastná bublina s rozpisom pri symboloch knižnice */
 
 const pg = document.getElementById('pg');
 const st = document.getElementById('vzst');
