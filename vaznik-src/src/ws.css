@@ -1278,12 +1278,14 @@ html:not(.dk) *{scrollbar-color:rgba(0,0,0,.22) transparent}html:not(.dk) ::-web
 .ap-page{flex:1;min-height:0;overflow:hidden;display:flex}
 .ap-none p{color:var(--muted)}
 /* KONTROLA */
-.kn{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px;width:100%;min-height:0}
-.kn-l{display:flex;flex-direction:column;gap:6px;overflow:auto}
-#pg .kn-i{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid transparent;background:rgba(255,255,255,.025);border-radius:12px;padding:12px 14px;color:var(--ink)}
-#pg .kn-i:hover{background:rgba(255,255,255,.045)}
-#pg .kn-i.on{background:#1E2024;border-color:rgba(255,255,255,.08)}
-.kn-i span{display:flex;flex-direction:column;min-width:0}.kn-i b{font-weight:600;font-size:13.5px}.kn-i small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kn{display:flex;flex-direction:column;gap:18px;padding:20px 24px;width:100%;min-height:0}      /* 12. 12.: Kontrola – semafor (07) */
+.kn-l{display:flex;align-items:center;flex:none}
+.kn-ln{flex:1;height:2px;background:rgba(255,255,255,.08);margin:0 12px;min-width:16px}
+#pg .kn-i{display:flex;align-items:center;gap:10px;flex:none;border:1px solid transparent;background:none;border-radius:22px;padding:6px 14px 6px 6px;color:var(--ink2)}
+#pg .kn-i:hover{background:rgba(255,255,255,.04)}
+#pg .kn-i.on{background:#1E2024;border-color:rgba(255,255,255,.08);color:var(--ink)}
+.kn-i b{font-weight:600;font-size:13.5px;white-space:nowrap}.kn-i .ks{width:32px;height:32px;font-size:14px}
+.kn-r h2 small{font-size:13px;font-weight:500;margin-left:6px}.kn-r h2 small.ok{color:#9CCBB0}.kn-r h2 small.bad{color:#E58080}.kn-r h2 small.wa{color:#D9B26A}.kn-r h2 small.na{color:var(--muted)}
 .ks{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700}
 .ks.ok{background:rgba(156,203,176,.14);color:#9CCBB0}.ks.bad{background:rgba(229,128,128,.16);color:#E58080}.ks.wa{background:rgba(217,178,106,.16);color:#D9B26A}.ks.na{background:rgba(255,255,255,.06);color:var(--muted)}
 td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!important;text-align:center}
