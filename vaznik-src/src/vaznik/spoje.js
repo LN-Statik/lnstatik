@@ -172,7 +172,7 @@ export function contacts(R) {
         const c = Object.assign(f, {key: `kv:${K.k}:${T.k}`, kd: 'kv', k: K.k, tm: K.S.tm, host: T.S.tm, hostK: T.k, w2: K.S.w2, w2T: T.S.w2, nT: [T.S.n[0], T.S.n[1], 0], uT: [T.S.u[0], T.S.u[1], 0], xk, hB: 120});
         out.push(c); (byK[K.k] = byK[K.k] || []).push(c); }); });
     Object.values(byK).forEach(L => L.sort((a, b) => a.xk - b.xk).forEach((c, i) => { c.idx = i; c.lr = i % 2 ? 'P' : 'L'; })); }
-  { const ZW = zwContacts(R, stand, fr), Z = SPP.zw, m = {}; ZW.forEach(c => { out.push(c); if (c.sub !== 'v') return; const id = 'F0' + (1 + (c.rank || 0)), nU = c.ends.length;      /* zvislý W nie je pod OSB – vždy Ø6×120 (Ø6×180 by prešla cez V o 65 mm) */
+  { const ZW = zwContacts(R, stand, fr), Z = SPP.zw, m = {}; ZW.forEach(c => { out.push(c); if (c.sub !== 'v') return; const id = 'F01'      /* 12. 12. používateľ: len F01 (F02, F03 preč) */, nU = c.ends.length;      /* zvislý W nie je pod OSB – vždy Ø6×120 (Ø6×180 by prešla cez V o 65 mm) */
       m[id] = {it: [{pr: Z.tht, n: c.nT}, {pr: Z.uhol, n: nU}, {pr: 'KONVEX4-40', n: 2 * Z.kl * nU}], sk: `zvislý zavetrovací väzník – ${c.nT}× THT + ${nU}× KPL 4`}; }); setZwTy(m); }
   CC.set(R, out); return out;
 }
@@ -246,8 +246,9 @@ export function vypis(SP, L, R) { const RZ = pomRezerva(R, SP);
   const sk = {}; mont.forEach(r => (r.ty ? r.ty.it : []).forEach(q => { const p = L.pr[q.pr]; if (!p) return; sk[q.pr] = sk[q.pr] || {p, n: 0}; sk[q.pr].n += q.n * r.n; }));
   Object.entries(loose).forEach(([id, n]) => { const p = L.pr[id]; if (!p) return; sk[id] = sk[id] || {p, n: 0}; sk[id].n += n; });
   /* 11. 12. používateľ: „krokvová spojka je vždy ľavá alebo pravá – vo výkrese jedna neutrálna, vo výpise polovica ľavých a polovica pravých“ (20 → 10 + 10; nepárny počet: o jednu viac ľavých) */
-  { const g = sk['SPOJKA05-31'], pl = L.pr['SPOJKA05-31L'], pp = L.pr['SPOJKA05-31P']; if (g && pl && pp) { const nl = Math.ceil(g.n / 2), np = g.n - nl; delete sk['SPOJKA05-31'];
-    if (nl) { sk['SPOJKA05-31L'] = sk['SPOJKA05-31L'] || {p: pl, n: 0}; sk['SPOJKA05-31L'].n += nl; } if (np) { sk['SPOJKA05-31P'] = sk['SPOJKA05-31P'] || {p: pp, n: 0}; sk['SPOJKA05-31P'].n += np; } } }
+  /* 12. 12.: aj E03 (LK, pol napol) – všetky krokvové spojky spolu: polovica LK 1 ľavých, polovica LK 2 pravých (nepárne = o jednu viac ľavých) */
+  { const g = sk['SPOJKA05-31'], pl = L.pr['SPOJKA05-31L'], pp = L.pr['SPOJKA05-31P'], N = (g ? g.n : 0) + (sk['SPOJKA05-31L'] ? sk['SPOJKA05-31L'].n : 0) + (sk['SPOJKA05-31P'] ? sk['SPOJKA05-31P'].n : 0);
+    if (N && pl && pp) { const nl = Math.ceil(N / 2), np = N - nl; delete sk['SPOJKA05-31']; delete sk['SPOJKA05-31L']; delete sk['SPOJKA05-31P']; if (nl) sk['SPOJKA05-31L'] = {p: pl, n: nl}; if (np) sk['SPOJKA05-31P'] = {p: pp, n: np}; } }
   const rows = Object.values(sk).sort((a, b) => a.p.g.localeCompare(b.p.g) || a.p.sk.localeCompare(b.p.sk, 'sk', {numeric: true}));
   const konv = rows.filter(r => /konvex/i.test(r.p.sk)).reduce((a, r) => a + r.n, 0);
   return {mont, loose: Object.entries(loose).map(([id, n]) => ({p: L.pr[id], id, n})).filter(r => r.p), rows, plyn: konv ? Math.ceil(konv / 1250) : 0, konv};

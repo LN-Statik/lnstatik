@@ -107,7 +107,7 @@ const SEED_TY = [
   T('D01', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky z oboch strán – horný pás'), T('D02', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky z oboch strán – spodný pás'),
   T('D03', '*', [['KONVEX4-40', 32], ['UHOL05-21', 4]], '4 uhoľníky – 2 z každej strany'), T('D04', '*', [['KONVEX4-40', 8], ['UHOL05-21', 1]], '1 uhoľník z jednej strany – horný pás'),
   T('D05', '*', [['KONVEX4-40', 8], ['UHOL05-21', 1]], '1 uhoľník z jednej strany – spodný pás'), T('D06', '*', [['KONVEX4-40', 16], ['UHOL05-21', 2]], '2 uhoľníky'),
-  T('E01', '*', [['KONVEX4-40', 8], ['SPOJKA05-31', 1]], 'krokvová spojka – horný pás'), T('E02', '*', [['KONVEX4-40', 16], ['SPOJKA05-31', 2]], 'krokvová spojka – spodný pás'), T('E03', '*', [['KONVEX4-40', 8], ['SPOJKA05-31L', 1]], 'krokvová spojka LK 1 ľavá – krokva na väzníku'), T('E04', '*', [['KONVEX4-40', 8], ['SPOJKA05-31P', 1]], 'krokvová spojka LK 2 pravá – krokva na väzníku'),
+  T('E01', '*', [['KONVEX4-40', 8], ['SPOJKA05-31', 1]], 'krokvová spojka – horný pás'), T('E02', '*', [['KONVEX4-40', 16], ['SPOJKA05-31', 2]], 'krokvová spojka – spodný pás'), T('E03', '*', [['KONVEX4-40', 8], ['SPOJKA05-31L', 1]], 'krokvová spojka DOMAX LK – ľavá / pravá (vo výpise polovica LK 1, polovica LK 2)'), T('E04', '*', [['KONVEX4-40', 8], ['SPOJKA05-31P', 1]], 'krokvová spojka LK 2 pravá – krokva na väzníku'),
   T('F01', 'zv', [['THT6-120', 7]], 'zavetrovací väzník bez OSB'), T('F02', 'zv', [['THT6-120', 7]], 'zavetrovací väzník bez OSB'), T('F03', 'zv', [['THT6-120', 7]], 'zavetrovací väzník bez OSB'),
   T('F04', 'zv', [['THT6-180', 7]], 'zavetrovací väzník s OSB'), T('F05', 'zv', [['THT6-180', 7]], 'zavetrovací väzník s OSB'), T('F06', 'zv', [['THT6-180', 7]], 'zavetrovací väzník s OSB'),
   T('F07', 'zv', [['THT6-120', 1]], 'zavetrenie – 1 THT'), T('F08', 'zv', [['THT6-180', 1]], 'zavetrenie – 1 THT cez OSB'),
@@ -220,7 +220,10 @@ function lib0(base) {
   if (ty.A01 && pr['POD440-12']) { const it = (ty.A01.it || []).map(q => q.pr === 'PODV12' ? Object.assign({}, q, {pr: 'POD440-12'}) : q); if (it.some((q, i) => q !== ty.A01.it[i])) ty.A01 = Object.assign({}, ty.A01, {it, pc: (ty.A01.pc || []).map(q => Object.assign({}, q, {acc: (q.acc || []).map(a => a.pr === 'PODV12' ? Object.assign({}, a, {pr: 'POD440-12'}) : a)}))}); }
   return {pr, ty};
 }
-export const typeList = L => Object.values(L.ty).sort((a, b) => a.id.localeCompare(b.id, 'sk', {numeric: true}));
+/* 12. 12. používateľ: E04 zlúčená do E03 (LK ľavá aj pravá, pol napol); zavetrovací väzník len s číslom 1 – F02, F03, F05, F06 preč */
+export const TY_ALIAS = {E04: 'E03', F02: 'F01', F03: 'F01', F05: 'F04', F06: 'F04'};
+export const tyAlias = id => TY_ALIAS[id] || id;
+export const typeList = L => Object.values(L.ty).filter(t => !TY_ALIAS[t.id]).sort((a, b) => a.id.localeCompare(b.id, 'sk', {numeric: true}));
 // pravidlá automatického návrhu spojov (druh miesta → typ spoja), spoločné pre firmu
 export const getRules = () => Object.assign({}, ((office() || {}).spj || {}).rules || {});
 export function saveRules(r) { const o = own(); o.rules = Object.assign({}, r); officeSave(); }

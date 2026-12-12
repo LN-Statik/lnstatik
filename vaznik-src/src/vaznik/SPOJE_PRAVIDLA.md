@@ -94,7 +94,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 
 ## Zavetrovací väzník W – štandardný detail (2. 12., „sprav a uvidíme potom“; čísla SPP.zw – všetko OVERIŤ)
 - Zvislý W (zw|v, jeden symbol na W): dole 1 KPL 4 s 2×4 klincami na každej krajnej zvislici z vnútornej strany W (k stredu stavby); THT Ø6×120 z vonkajšieho líca susedného V cez V do krajnej zvislice W – 1 na 300 mm výšky zvislice (2–5); hore 1 THT na každom konci zvislo zhora nadol cez horný pás W do zvislice.
-- Číslo detailu = počet THT na W: rovnaký počet = rovnaký detail, najmenší F01, ďalší F02, F03 (počty sa zapíšu do detailu na zákazke – výpis sedí). Zvislý W vždy Ø6×120.
+- Zvislý zavetrovací W má vždy detail F01 (bez OSB) / F04 (s OSB); F02, F03, F05, F06 sa už nepoužívajú (12. 12.).
 - Šikmý / vodorovný W (zw|s, symbol pri každej skrutke): pás W pri líci väzníka → THT z vonkajšieho líca väzníka cez jeho pás do pásu W, najviac každý 1 m (F07); pás W na hornom páse väzníka → 1 THT zhora. Krajný W v rade (prvý od štítu, pod OSB) Ø6×180 (F08).
 - 2. 12. Krátka pomúrnica (kus < SPP.ulk.shortMax, pod štítovým väzníkom) = 1 uholník D05 z VNÚTORNEJ strany štítového väzníka (zvonka ide OSB doska na rošt).
 - 2. 12. Kotva A01 najmenej 3·d od okraja pomúrnice (EC5 tab. 8.4); v kontrole typu sú pri kotve múry priesvitné.
@@ -157,7 +157,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - (7. 12.) Dva väzníky V na jednej osi s prekrytím 300–2000 mm = G01 na oboch koncoch prekrytia.
 - (7. 12.) Popis z Pamiru patrí kusu bez popisu, keď je rovnako blízko ako kus s popisom (K2 na osi vs N4 45 mm vedľa).
 - (8. 12.) Tlačidlo A: rovnaký kód z 2D = jeho poloha; iný kód tej istej skupiny = platí 2D (výnimka E03/E04 a F08 z 3D, poloha z 2D); 2D symbol sa zahodí len pri vlastnom 3D páre; 3D detail do 150 mm od 2D detailu tej istej skupiny = zdvojenie, vynechá sa. Počas načítania modelu je A neaktívne.
-- Krokvová spojka je vo výkrese len jedna, neutrálna E01 (aj keď 3D navrhne E03/E04). Vo výpise sa rozdelí na polovicu ľavých LK 1 a polovicu pravých LK 2; pri nepárnom počte je o jednu viac ľavých (11. 12.).
+- Krokvová spojka vo výkrese: E01 (horný pás), E02 (spodný pás), E03 = DOMAX LK ľavá aj pravá spolu (symbol pol napol – jeden obdĺžnik šrafovaný, druhý bez; E04 zlúčená do E03). Vo výpise sa všetky spojky rozdelia na polovicu ľavých LK 1 a polovicu pravých LK 2; pri nepárnom počte je o jednu viac ľavých (12. 12.).
 - Tlačidlo A = len 2D pravidlá z pôdorysu DXF, 3D návrh sa nepoužíva (11. 12.).
 - A01 v 2D: kotva na osi pomúrnice v strede poľa medzi susednými kusmi, v každom druhom poli od začiatku pásu. Pri párnom počte polí je kotva aj v poslednom poli (11. 12.).
 - Vkladanie symbolu sa vždy prichytí: najprv voľné miesto podľa pravidiel, potom priesečník kusov, potom bod výkresu. Voľne sa vkladá len so Shift (11. 12.).

@@ -1100,7 +1100,7 @@ const ruleOf = (R0, k) => { const r = R0[k]; if (!r || typeof r !== 'object') re
 function coverage(layer) { const have = new Set(SPS.SP.list.filter(s => s.t && s.key).map(s => s.key)), miss = {}; layer.C.forEach(c => { if (!have.has(c.key)) { const k = kindKey(c); miss[k] = (miss[k] || 0) + 1; } });
   return {miss, n: Object.values(miss).reduce((a, b) => a + b, 0), all: layer.C.length}; }
 /* W: predvolený detail z pravidla (F01 / F07) sa zmení podľa miesta – zvislý W: číslo podľa počtu THT (rank 0/1/2 → F01/F02/F03), prvý od štítu +3 (F04–F06); ležiaci prvý od štítu F08 */
-function zwTypeOf(c, t0) { if (c.sub === 'v' && t0 === 'F01') return 'F0' + (1 + (c.rank || 0)); if (c.sub === 's' && t0 === 'F07' && c.gab) return 'F08'; return t0; }
+function zwTypeOf(c, t0) { if (c.sub === 'v' && t0 === 'F01') return 'F01';      /* 12. 12.: len F01 */ if (c.sub === 's' && t0 === 'F07' && c.gab) return 'F08'; return t0; }
 function autoApply(layer, rules, mode, only) { let add = 0, rep = 0; const R0 = rules;      // only = len jedna situácia (napr. 'vv|r' – rohové námetky)
   { const r = ruleOf(R0, 'pom'); if (r.t.length && layer.genA01 && (!only || only === 'pom')) { const t = r.t[0], heavy = SPS.SP.kryt === 't';
     if (mode === 'all') SPS.SP.list = SPS.SP.list.filter(s => s.t !== t); else if (mode === 'auto') SPS.SP.list = SPS.SP.list.filter(s => !(s.t === t && s.auto));

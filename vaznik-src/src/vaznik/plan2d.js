@@ -6,7 +6,7 @@ import {pfxOf} from './predpony.js';
 import {BL2} from './blok2d.js';
 import {SPP} from './spravidla.js';
 import {buildIndex, snapAt, ortho, snapMark, distSeg, SNAP_N, segInRect, segTouchRect} from './draw2d.js';
-import {lib as spLib, typeList, GROUPS} from './spkat.js';
+import {lib as spLib, typeList, GROUPS, tyAlias} from './spkat.js';
 import {LOGO} from './logo.js';
 import {symIcoT, symIcoL, libRowsHtml} from './spui.js';
 
@@ -54,7 +54,8 @@ function zavLayer(zav) { if (!P || !P.D || !zav || !zav.seg || P.zavFor === zav)
 export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d, loading}) { await ensure(zk, dxf); if (P.pcmp === undefined) { try { P.pcmp = localStorage.getItem('lnsm_p2cmp') === '1'; } catch (e) { P.pcmp = false; } } if (dxf && dxf.zav) zavLayer(dxf.zav); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null; P.loading = !!loading;
   render(box, panZoom); }
 // AUTOMATICKY (3. 12. používateľ: „ty si sa už učil, ktorý detail má ísť kam v 3D – aplikuj tú časť symbolov“): spoje z pravidiel 3D na ich miestach + 2D pravidlá tam, kde 3D nič nedalo
-function genAuto() { const S2 = autoSymbols(P.D); let L3 = null; try { L3 = P.auto3d ? P.auto3d() : null; } catch (e) { L3 = null; }
+function genAuto() { const r = genAuto0(); r.syms.forEach(q => { q.n = tyAlias(q.n); }); return r; }      /* 12. 12.: zlúčené typy (E04 → E03, F02/F03 → F01…) */
+function genAuto0() { const S2 = autoSymbols(P.D); let L3 = null; try { L3 = P.auto3d ? P.auto3d() : null; } catch (e) { L3 = null; }
   if (L3) L3 = L3.map(o => /^E0[34]$/.test(o.t) ? Object.assign({}, o, {t: 'E01'}) : o);      /* 11. 12.: krokvová spojka vo výkrese len neutrálna E01 */
   if (!L3 || !L3.length) return {syms: S2, n3: 0};
   const [x0, y0, x1, y1] = bbox(P.D), pad = 2000, inB = L3.filter(o => o.x > x0 - pad && o.x < x1 + pad && o.y > y0 - pad && o.y < y1 + pad).length;
@@ -85,7 +86,7 @@ function load(text, name, syms) {
   P.D = D; P.text = text; P.name = name || ''; P.sel = new Set(); P.undo = [];
   const codes = [...new Set(D.ents.filter(e => e.t === 'INSERT' && /^[A-Z]\d\d$/.test(e.n || '')).map(e => e.n))];      /* bloky v tvare A01/B03/H01 (ako Excel) */
   const own = symbolsIn(D, codes); D.ents = D.ents.filter(e => !(e.t === 'INSERT' && codes.includes(e.n)));
-  if (syms) syms.forEach(q => { if (q.n === 'E03' || q.n === 'E04') q.n = 'E01'; });      /* 11. 12.: staré uložené ľavé/pravé spojky → neutrálna E01 (rovnaký symbol všade) */
+  if (syms) syms.forEach(q => { q.n = tyAlias(q.n); });      /* 12. 12.: E04 → E03 (LK pol napol), F02/F03 → F01, F05/F06 → F04 */
   P.syms = syms || own; P.src = syms ? 'uložené' : own.length ? 'z výkresu' : 'prázdne'; P.fresh = false;      /* 3. 12. používateľ: pri natiahnutí strechy žiadne automatické spoje – len tlačidlom A */
 }
 // posunuté popisy (3. 12. používateľ: „neviem posunúť popisy“): {index entity: [x, y]}

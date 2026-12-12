@@ -38,7 +38,12 @@ export function origSym(id, x, y, r, colOver) {
       if (n === 4 || n === 5) { o = rc(-.5, -.5, .5, .5, n === 5 ? fill(C.Df) : white, C.D, .09); break; }
       if (n === 6) { o = rc(-.5, -.5, .5, .5, white, C.D, .09) + pg([[-.5, -.5], [.5, .5], [-.5, .5]], fill(C.Df), C.D, .07); break; }
       return null;
-    case 'E': if (n >= 1 && n <= 4) { const fl = n === 2 ? fill(C.Ef) : white;      /* E03/E04 (krokvová spojka ľavá/pravá) = rovnaký symbol ako E01 (1. 12.) */ o = rc(-.38, -.82, 0, .3, fl, C.E, .09) + rc(0, -.28, .3, .9, fl, C.E, .09); break; }
+    case 'E': if (n >= 1 && n <= 4) { const fl = n === 2 ? fill(C.Ef) : white;
+      /* 12. 12. používateľ: E03 = krokvová spojka DOMAX LK (ľavá aj pravá spolu) – pol napol: jeden obdĺžnik šrafovaný, druhý bez (E04 zlúčená do E03) */
+      if (n >= 3) { const u0 = -.38, u1 = 0, v0 = -.82, v1 = .3, H = [];      /* šrafa 45° orezaná výpočtom na obdĺžnik (bez clipPath – nezväčší rozmer ikony) */
+        for (let c = v0 - u1 + .2; c < v1 - u0; c += .22) { const a = [Math.max(u0, v0 - c), 0], b = [Math.min(u1, v1 - c), 0]; a[1] = a[0] + c; b[1] = b[0] + c; if (b[0] - a[0] > .02) H.push(ln(a, b, C.E, .045)); }
+        o = rc(u0, v0, u1, v1, white, C.E, .09) + H.join('') + rc(u0, v0, u1, v1, none, C.E, .09) + rc(0, -.28, .3, .9, white, C.E, .09); break; }
+      o = rc(-.38, -.82, 0, .3, fl, C.E, .09) + rc(0, -.28, .3, .9, fl, C.E, .09); break; }
       return null;
     case 'F': { const star = [[.12, -.98], [.38, -.22], [.98, 0], [.38, .22], [.12, .98], [-.16, .32], [-.3, 0], [-.16, -.32]];
       if (n >= 1 && n <= 6) { const dg = n > 3 ? n - 3 : n; o = pg(star, white, C.F, .1) + ln([-.16, -.32], [.38, .22], C.F, .07) + ln([-.16, .32], [.38, -.22], C.F, .07) + tx(String(dg), -.72, .03, 1.05, C.F);
