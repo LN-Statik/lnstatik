@@ -51,6 +51,8 @@ function pickJob(F, zk) { const fs = F.files || [], newest = A => A.slice().sort
   return {ifc, pd: newest(D.filter(f => here(f) && nm(f) === zk + '.DXF')) || newest(D.filter(here)) || newest(D), pj: newest(J.filter(f => here(f) && nm(f) === zk + '.JSON')) || newest(J), bvx: newest(B.filter(f => here(f) && nm(f) === zk + '.BVX')) || newest(B)}; }      /* 12. 12.: .BVX (súbor pre pílu) – nepovinný, na kontrolu reziva */
 
 // šírky prvkov v pôdoryse z exportu Pamiru (JSON): {P1: 140, GL1: 120} – hrúbka prierezu (prvé číslo „140 x 240“) pásu prvku (4. 12.: P a G s hrúbkami)
+function loadsOf(J) { try { let G = null; (J && J.ProjectData || []).forEach(t => { if (!G && t.GeneralData) G = t.GeneralData[0]; }); if (!G) return null; const n = k => { const v = parseFloat(G[k]); return isFinite(v) ? v : null; };
+  return {roof: n('DEAD_LOAD_ROOF'), ceil: n('DEAD_LOAD_CEILING'), snow: n('SNOW_LOAD'), wind: n('WIND_LOAD'), sz: G.SNOW_ZONE || '', wz: G.WIND_ZONE || ''}; } catch (e) { return null; } }      /* zaťaženia z exportu Pamiru, N/m² */
 function pamirWidths(J) { const out = {}; try { (J.ProjectData || []).forEach(t => (t.TIMBER_TABLE || []).forEach(r => { const f = String(r.FRAME || '').toUpperCase(), w = +r.THICKNESS || 0; if (!f || !w) return;
   const pas = /pás|chord/i.test(r.TYPE || ''); if (!out[f] || (pas && !out[f].pas) || (pas === out[f].pas && w > out[f].w)) out[f] = {w, pas}; })); } catch (e) { /* nič */ }
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.w])); }
@@ -91,7 +93,7 @@ export async function vzkLoad(zk) {
     if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel); } catch (e) { VZ.pd = null; warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož aj ' + zk + '.dxf');
     step('build', 'run'); const T = jobTitle(F); VZ.R = buildRoofIfc(D, VZ.pjson, {name: T.name, place: T.place, dxf: VZ.pd && VZ.pd.text}); if (VZ.R.pom && !VZ.R.pom.ok) warn.push(VZ.R.pom.co + ': ' + VZ.R.pom.det);
     step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.sol.length + ' ks · ' + VZ.R.pmr.layout.braces.length + ' latiek zavetrenia');
-    step('sp', 'run'); await spLoad(zk); try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
+    step('sp', 'run'); await spLoad(zk); VZ.load = loadsOf(VZ.pjson); if (VZ.load && VZ.load.roof != null && SPS.SP) SPS.SP.kryt = VZ.load.roof > 450 ? 't' : 'l';      /* 12. 12. používateľ: krytina z Pamiru (DEAD_LOAD_ROOF) – nad 0,45 kN/m² ťažká → kotvy A01 v každom druhom poli */ try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
     VZ.warn = warn; VZ.sel = null; VZ.view = 'plan'; VZ.pn = null; VZ.pick = false;      /* po načítaní najprv 2D */
   } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
   if (VZ.zk !== zk) return; zavSeg(); VZ.busy = false; draw();
@@ -600,7 +602,7 @@ function panZoom(svg, vb0) {
 // potom výmeny dvojíc medzi latami), kusy sa číslujú podľa laty – rovnaké číslo je na výkrese stuženia, „ako lego“. Kus dlhší ako lata sa delí na rovnaké časti (nadpojiť na väzníku).
 let P2H = null;      /* posledný vykreslený 2D – ostane viditeľný, kým nie je hotový nový */
 function plan2dOpen(box) { const h = document.createElement('div'); h.className = 'p2-host'; if (P2H && !box.contains(P2H)) box.replaceChildren(P2H);      /* vykreslí sa bokom a vymení naraz – bez prázdneho prebliknutia */
-  P2D.then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work})).then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; });
+  P2D.then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? VZ.pd : null, ro: !!VZ.R && !VZ.work, load: VZ.load})).then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; });
 }
 function planView(box) { plan2dOpen(box); }      /* 2D = pôdorys z DXF so symbolmi */
 
