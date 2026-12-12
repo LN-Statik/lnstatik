@@ -125,6 +125,23 @@ function sheetHtml(ctx, it, i) {
   return sheetVyp(ctx, it.id, nr);
 }
 
+
+/* 12. 12. používateľ: „stále iné výšky A4 nechcem“ – náhľad delí dlhý výpis na pevné A4 strany (tabuľka pokračuje s hlavičkou, nadpis ostáva s tabuľkou, číslo strany dole) */
+function paginate(z) { const sh = z.firstElementChild; if (!sh || !sh.classList.contains('a4p')) return; const doc = sh.querySelector(':scope > .spv-sheet'); if (!doc) return;
+  sh.classList.add('pgd'); const mm = sh.offsetWidth / 210, PH = 297 * mm, ft = doc.querySelector(':scope > .so-f'), cs = getComputedStyle(doc), pb = parseFloat(cs.paddingBottom) || 0;
+  const fh = ft ? ft.offsetHeight + 4 * mm : 0, LIM = PH - pb - fh;
+  const over = pg => { const l = pg.lastElementChild; if (!l) return false; const b = l.getBoundingClientRect().bottom - pg.getBoundingClientRect().top; return b > LIM; };
+  const kids = [...doc.children].filter(x => x !== ft); if (ft) ft.remove(); kids.forEach(k => k.remove());
+  const pages = [doc]; let pg = doc;
+  const newPage = () => { const w = document.createElement('div'); w.className = sh.className; const d = doc.cloneNode(false); w.appendChild(d); z.appendChild(w); pages.push(d); pg = d; return d; };
+  for (let i = 0; i < kids.length; i++) { const k = kids[i], nx = kids[i + 1];
+    if (k.tagName === 'TABLE' && k.tBodies[0]) { const rows = [...k.tBodies[0].rows], th = k.tHead; const mk = () => { const t = k.cloneNode(false); if (th) t.appendChild(th.cloneNode(true)); t.appendChild(document.createElement('tbody')); pg.appendChild(t); return t; };
+      let t = mk(); for (const r of rows) { t.tBodies[0].appendChild(r); if (over(pg) && t.tBodies[0].rows.length > 1) { r.remove(); newPage(); t = mk(); t.tBodies[0].appendChild(r); } } continue; }
+    pg.appendChild(k); let fits = !over(pg);
+    if (fits && k.tagName === 'H3' && nx && nx.tagName === 'TABLE' && nx.tBodies[0] && nx.tBodies[0].rows[0]) { const t = nx.cloneNode(false); if (nx.tHead) t.appendChild(nx.tHead.cloneNode(true)); const tb = document.createElement('tbody'); tb.appendChild(nx.tBodies[0].rows[0].cloneNode(true)); t.appendChild(tb); pg.appendChild(t); fits = !over(pg); t.remove(); }      /* nadpis nezostane sám na konci strany */
+    if (!fits && pg.children.length > 1) { k.remove(); newPage(); pg.appendChild(k); } }
+  if (ft) pages.forEach((d, i) => { const f = ft.cloneNode(true); f.textContent = (i + 1) + ' | Strana'; d.appendChild(f); }); }
+
 // ------------------------------------------------------------------ obrazovka Výstupy
 let ZF = 1;
 export function vystupyView(box, ctx) {
@@ -135,7 +152,7 @@ export function vystupyView(box, ctx) {
     <span class="fill"></span><span class="zmb"><button data-zm="-1" title="oddialiť (Ctrl + koliesko)">−</button><button data-zm="0" class="zv" title="na šírku">100 %</button><button data-zm="1" title="priblížiť (Ctrl + koliesko)">+</button></span><span class="pr2b"><button data-one class="pri" title="tento list – tlač alebo PDF">Tlačiť</button><button data-all title="všetky listy do jedného PDF">Všetky</button></span></div>
     <div class="out-pv"><div class="out-z"></div></div><span class="out-t" hidden></span></div>`;
   const pv = box.querySelector('.out-pv'), z = box.querySelector('.out-z'), title = box.querySelector('.out-t');
-  const show = () => { const i = L.findIndex(x => x.id === cur), it = L[i]; title.textContent = it ? it.n : ''; z.innerHTML = it ? sheetHtml(ctx, it, i) : ''; fit(); wire(it); };
+  const show = () => { const i = L.findIndex(x => x.id === cur), it = L[i]; title.textContent = it ? it.n : ''; z.innerHTML = it ? sheetHtml(ctx, it, i) : ''; z.style.zoom = 1; paginate(z); fit(); wire(it); };
   const fit = () => { const sh = z.firstElementChild; if (!sh) return; z.style.zoom = 1; const w = sh.offsetWidth, h = sh.offsetHeight, W = pv.clientWidth - 32, H = pv.clientHeight - 32, base = box.closest('.rp-a4') ? Math.min(W / w, 1.6) : Math.min(W / w, H / h, 1.4); z.style.zoom = (base * ZF).toFixed(3); pv.classList.toggle('zin', ZF > 1); const zv = box.querySelector('.zv'); if (zv) zv.textContent = Math.round(ZF * 100) + ' %'; };      /* priblíženie listu (používateľ 30. 11.) */
   box.querySelectorAll('[data-zm]').forEach(b => b.onclick = () => { const k = +b.dataset.zm; ZF = k ? Math.max(0.5, Math.min(4, ZF * (k > 0 ? 1.25 : 0.8))) : 1; fit(); });
   pv.addEventListener('wheel', ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault(); ZF = Math.max(0.5, Math.min(4, ZF * (ev.deltaY < 0 ? 1.12 : 0.89))); fit(); }, {passive: false});

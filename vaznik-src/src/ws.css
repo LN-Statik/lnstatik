@@ -1647,3 +1647,4 @@ html.vz-mv #pg *{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 .ks.ok{background:rgba(141,194,111,.16);color:var(--kok)}.ks.bad{background:rgba(226,103,79,.16);color:var(--kbad)}
 #pg .ws-pod2.ok{color:var(--kok)}
 .tl-r{position:relative}.tl-pv.tl-nx{position:absolute;inset:0;visibility:hidden}      /* Tlač: nový náhľad sa pripravuje skrytý */
+.sht.a4p.vp.pgd{height:297mm!important;min-height:0}.sht.a4p.vp.pgd>.spv-sheet{height:297mm!important;min-height:0;overflow:hidden!important;box-sizing:border-box}.sht.a4p.vp.pgd .so-f{margin-top:auto}.out-z>.sht.pgd+.sht.pgd{margin-top:28px}      /* Tlač: pevné A4 strany */
