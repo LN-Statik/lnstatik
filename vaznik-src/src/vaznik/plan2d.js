@@ -328,7 +328,7 @@ function render(box, panZoom) {
     if (P.add) { snap0(); const pl = h.pl, r0 = pl && !P.addR && !P.addM ? pl.r : (P.addR || 0), m0 = pl && !P.addR && !P.addM ? pl.m : !!P.addM;
       if ((ev.ctrlKey || ev.metaKey) && pl) { let n = 0; placesFor(P.add).filter(o => o.f === pl.f).forEach(o => { if (P.syms.some(z => z.n === P.add && Math.hypot(z.x - o.x, z.y - o.y) < 60)) return; P.syms.push({n: P.add, x: o.x, y: o.y, r: P.addR || o.r, m: P.addM || o.m}); n++; }); status(q, null, ` · položené na ${n} miest`); }      /* na všetky rovnaké miesta */
       else P.syms.push({n: P.add, x: q.x, y: q.y, r: r0, m: m0});
-      P.sel = new Set([P.syms.length - 1]); changed(); redraw(); return; }
+      P.sel = new Set(); changed(); redraw(); return; }      /* 12. 12. používateľ: položený spoj neostane označený */
     if (P.tool === 'mp') {      /* PREVZATIE VLASTNOSTÍ (4. 12.): 1. klik = vzor, ďalšie kliky = čiary dostanú typ vzoru */
       const li = P.lines.findIndex(l => distSeg(p, l) < RR() * 0.6), ei = li >= 0 ? null : entAt(p), e = ei != null ? P.D.ents[ei] : null;
       if (li < 0 && (!e || e.t === 'TEXT' || e.t === 'MTEXT' || e.t === 'INSERT')) { status(q, null, ' · klikni na čiaru'); return; }
