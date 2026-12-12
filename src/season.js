@@ -159,6 +159,9 @@ html[data-ssn=hall] .nwb .htr,html[data-ssn=nye] .nwb .htr{opacity:.45;transitio
 @media (max-width:700px){.ssnd .ssc,.ssnd .ssfir,.ssnd .sseast{width:130px;height:96px}.ssgl{width:110px!important;height:88px!important}.ssyr{right:30%;width:180px;height:56px}.ssmoon{width:100px;height:100px;right:3%;top:-16px}.ssnd .ssp{right:34%;width:36px;height:96px}.sspump{right:30%;width:100px;height:44px}.ssweb{width:64px;height:64px}}
 @media (prefers-reduced-motion:reduce){.ssnd *,.ssk *{animation:none!important}.ssspk{opacity:.6}}
 `;document.head.appendChild(st);
+/* 12. 12. používateľ („zapína sa ventilátor“): sviatočné animácie (svetielka, trblietky…) bežali ďalej aj pod otvoreným Väzníkom, kde ich nevidno – pod Väzníkom sa zastavia */
+{const ps=document.createElement('style');ps.textContent='html.vzopen *,html.vzopen *::before,html.vzopen *::after{animation-play-state:paused!important}';document.head.appendChild(ps);
+  setInterval(()=>{const on=!!document.getElementById('vazov');if(document.documentElement.classList.contains('vzopen')!==on)document.documentElement.classList.toggle('vzopen',on)},1000);}
 window.SEASON={pref,set(v){try{localStorage.setItem(KEY,v)}catch(e){}decorate()},cur,auto,NAMES};
 let qd=0;const later=()=>{if(qd)return;qd=requestAnimationFrame(()=>{qd=0;decorate()})};const go=()=>{decorate();const m=document.getElementById('main');if(m)new MutationObserver(later).observe(m,{childList:true});const a=document.querySelector('aside');if(a)new MutationObserver(later).observe(a,{childList:true});setInterval(later,4000)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
