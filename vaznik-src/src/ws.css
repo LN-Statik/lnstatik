@@ -1648,3 +1648,9 @@ html.vz-mv #pg *{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 #pg .ws-pod2.ok{color:var(--kok)}
 .tl-r{position:relative}.tl-pv.tl-nx{position:absolute;inset:0;visibility:hidden}      /* Tlač: nový náhľad sa pripravuje skrytý */
 .sht.a4p.vp.pgd{height:297mm!important;min-height:0}.sht.a4p.vp.pgd>.spv-sheet{height:297mm!important;min-height:0;overflow:hidden!important;box-sizing:border-box}.sht.a4p.vp.pgd .so-f{margin-top:auto}.out-z>.sht.pgd+.sht.pgd{margin-top:28px}      /* Tlač: pevné A4 strany */
+/* 12. 12. používateľ: „zelené + je otrasné“ – Vlastný detail: tenké sivé plus v krúžku, rovnaká veľkosť ako ostatné symboly, bez zeleného čiarkovaného rámu */
+.p2-side.cmp .sr .si.sadd{width:26px!important;height:26px!important;border:1.3px solid rgba(255,255,255,.28)!important;border-radius:50%!important;color:rgba(255,255,255,.6)!important;font-size:17px!important;font-weight:400!important;line-height:1;background:none!important;margin:0 auto}
+.p2-side.cmp .sr.tpl:hover .si.sadd{border-color:rgba(255,255,255,.55)!important;color:#fff!important}
+.p2-side.cmp .sr .si.sadd{width:72px!important;border:0!important;border-radius:0!important;position:relative;margin:0!important;display:grid!important;place-items:center}
+.p2-side.cmp .sr .si.sadd::before{content:'';position:absolute;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);border:1.3px solid rgba(255,255,255,.28);border-radius:50%}
+.p2-side.cmp .sr.tpl:hover .si.sadd::before{border-color:rgba(255,255,255,.55)}
