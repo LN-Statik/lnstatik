@@ -40,7 +40,7 @@
 
 ## Názov a vzhľad (3. 12.)
 - Program sa volá **LNholz** – je to môj program, nie Tectum. Vlastný vzhľad: hlboká čierna, tlmená vínová (#8E2A40 / #D47A88), vrstevnice ako pri prihlásení, logo LN (sivé L, vínové N). Žiadny „tectumácky“ vzhľad (zelená, medená, tri lomky). Firemná appka Tectum ostáva po svojom – na nej mi nezáleží.
-- (12. 12.) Väzník je samostatná appka – čistý, vyľahčený, len to, na čo slúži. Tectum dal do archívu („toto má byť niečo samostatné“); nič z inej appky nesmie bežať a zaťažovať PC. Prihlásenie a načítavanie má ostať presne ako v pôvodnej appke (vrstevnice, Sign in, Remember me, malé LN) – len bez kolieska nastavení.
+- (12. 12.) Väzník je samostatná appka – čistý, vyľahčený, len to, na čo slúži. Tectum dal do archívu („toto má byť niečo samostatné“); nič z inej appky nesmie bežať a zaťažovať PC. Prihlásenie a načítavanie má ostať presne ako v pôvodnej appke (vrstevnice, Sign in, Remember me, malé LN) – len bez kolieska nastavení a bez svetla v strede (fľak v karte mu vadil).
 
 ## Najprv 2D, potom 3D (3. 12.)
 - Dnes: Excel + GstarCAD – výkres je 100 % istý, pomalé je kreslenie symbolov a čítanie blokov cez makro. Kolegovia skripty ani makrá nezvládnu.
