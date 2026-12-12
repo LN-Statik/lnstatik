@@ -1416,3 +1416,15 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-side.cmp.wide ~ .p2-sb button{background:linear-gradient(90deg,#121418 0 71px,#08090b 71px,#0c0d10 100%)!important}
 .p2-side.cmp .p2-lib,.p2-side.cmp .lst{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
 .p2-side.cmp{padding:0!important}.p2-side.cmp section{padding:18px 0!important}
+/* 12. 12. používateľ: spodná lišta – bez X/Y a hlášok; nástroje v štýle bývalej lišty súradníc (plochá, tenký okraj); symboly a A sú tu */
+.p2-st{display:none!important}
+.p2-bot .p2-tools{background:rgba(16,18,22,.8)!important;border:1px solid rgba(255,255,255,.06);border-radius:9px!important;box-shadow:none!important;padding:2px 4px!important;gap:1px!important;height:34px;box-sizing:border-box}
+#pg .p2-bot .p2-tools button{padding:3px 8px!important;border-radius:6px;color:var(--ink2)}
+#pg .p2-bot .p2-tools button.on{background:rgba(255,255,255,.07)!important;box-shadow:none!important;color:var(--ink)}
+#pg .p2-bot .p2-tools button svg{width:17px;height:17px}
+#pg .p2-bot .p2-tools [data-lyr]{font-size:12px;font-weight:500}
+.p2-tb4{display:flex;gap:1px;align-items:center}
+.p2-tb4 .p2-top{display:contents}
+#pg .p2-tb4 button[data-pb="sym"].on{color:#E9604E!important;background:none!important}
+#pg .p2-tb4 button.p2-a{font-weight:800;font-size:13px;color:var(--ink)}
+#pg .p2-tb4 button.p2-a:disabled{opacity:.35;cursor:progress}
