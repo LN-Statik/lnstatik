@@ -1705,3 +1705,6 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-s.on [fill]:not([fill="none"]):not(.hit){fill:#2F86FF!important}
 .p2-svg .p2-sy > g.p2-s.on{filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 0 6px rgba(47,134,255,.95))!important}
 .p2-svg,.p2-svg *,.vzk-view{-webkit-user-select:none!important;user-select:none!important}
+/* 12. 12. používateľ: keď je niečo vybraté, ostatné symboly sú stlmené – vybraté vyniknú (pod myšou sa stlmenie zruší) */
+.p2-svg .p2-sy:has(> g.p2-s.on) > g.p2-s:not(.on):not(.hv){opacity:.32;filter:saturate(.45) brightness(1.1)!important;transition:opacity .12s}
+.p2-svg .p2-sy:has(> g.p2-s.on) > g.p2-s:not(.on):not(.hv){opacity:.45}      /* stlmenie o niečo slabšie */
