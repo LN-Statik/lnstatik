@@ -70,9 +70,10 @@ export async function spojeView(el, cx, redo, close) {
   el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Spoje</b><nav class="sj-tabs">${[[0, 'Použité', used.length], [1, 'Ostatné', rest.length]].map(([k, n, c]) => `<button class="${!!k === !!ST.all ? 'on' : ''}" data-jtab="${k}">${n}<i>${c}</i></button>`).join('')}</nav><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header>
     <div class="sj-b2"><section class="ap-scr sj-l" id="sj-l">${ST.all ? list(rest) : list(used) || '<div class="sj-e">–</div>'}${pop}</section>
     <aside class="sj-rt sj-skl"><h4>Do skladu</h4>${(() => { const M = spojeMat(C), kv = M.find(m => /^konvex/i.test(m.sk)), R = M.map(m => [m.id, m.sk, m.n]).concat(kv ? [['plyn', 'Plyn', Math.ceil(kv.n / 1250)]] : []);      /* 12. 12. používateľ: počet pre sklad (s rezervou) sa nastavuje tu, Tlač je len náhľad; plyn = 1 náplň / 1250 konvexov */
-      /* 12. 12. používateľ: rezerva v percentách – hore jedno % pre všetky riadky (ručne zadané ostanú), v riadku sa dá napísať aj „15%“ */
-      const pct = +SK._pct || 0, wr = n => Math.ceil(n * (1 + pct / 100)), man = new Set(SK._man || []);
-      return R.length ? `<div class="sj-pct"><span>Rezerva</span><input data-jpct value="${pct || ''}" placeholder="0"><i>%</i></div>` + R.map(([id, nm, n]) => `<div class="sj-m sj-mk${man.has(id) ? ' man' : ''}" title="${esc(nm)}"><b>${nf(n)}</b><span>${esc(nm)}</span><input data-jsk="${esc(id)}" data-n="${n}" value="${esc(SK[id] != null ? String(SK[id]) : '')}" placeholder="${nf(wr(n))}"></div>`).join('') : '<div class="sj-e">–</div>'; })()}</aside></div></div>`;
+      /* 12. 12. používateľ: sklad – vidieť koľko je nakreslené blokmi, rezervu (spoločnú aj pre každý riadok zvlášť) a výsledný počet */
+      const g = +SK._pct || 0, RP = SK._rp || {}, res = (id, n) => { const r = RP[id] != null ? +RP[id] : g; return Math.ceil(n * (1 + r / 100)); };
+      return R.length ? `<div class="sj-pct"><span>Rezerva pre všetko</span><input data-jpct value="${g || ''}" placeholder="0"><i>%</i></div><div class="sj-sk sj-skh"><span></span><span>Nakreslené</span><span>Rezerva</span><span>Spolu</span></div>` + R.map(([id, nm, n]) => { const own = RP[id] != null, v = res(id, n);
+        return `<div class="sj-sk${own ? ' own' : ''}" title="${esc(nm)}"><span>${esc(nm)}</span><b class="d">${nf(n)}</b><label><input data-jrp="${esc(id)}" value="${own ? RP[id] : ''}" placeholder="${g || 0}"><i>%</i></label><b class="r${v > n ? ' up' : ''}">${nf(v)}</b></div>`; }).join('') : '<div class="sj-e">–</div>'; })()}</aside></div></div>`;
   /* poloha okna: vedľa kliknutého bloku, za jeho textom; nevyjde zo zoznamu */
   const P = el.querySelector('#sj-pop'), LS = el.querySelector('#sj-l');
   if (P && t) { const r = el.querySelector(`[data-jrow="${t.id}"]`); if (r) { const tx = r.querySelector('.sj-t'), x = Math.min(r.offsetLeft + Math.max(260, tx.offsetLeft + Math.min(tx.scrollWidth, 380) + 24), LS.clientWidth - P.offsetWidth - 16);
@@ -81,13 +82,11 @@ export async function spojeView(el, cx, redo, close) {
   if (P) { P.onclick = ev => { ev.stopPropagation(); if (ST.menu && !ev.target.closest('.sj-mn,[data-jmenu]')) { ST.menu = null; redo(); } }; popWire(P, t, L, redo, () => { ST.sel = null; redo(); }); }
   if (LS) LS.onclick = () => { if (ST.sel) { ST.sel = null; ST.menu = null; redo(); } };
   el.querySelectorAll('[data-jtab]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = b.dataset.jtab === '1'; if (v === ST.all) return; ST.all = v; ST.sel = null; const sc = el.querySelector('.ap-scr'); if (sc) sc.scrollTop = 0; redo(); });
-  { const man = new Set(SK._man || []), pct = () => +SK._pct || 0, wr = n => Math.ceil(n * (1 + pct() / 100)), saveMan = () => setSk('_man', [...man]);
-    el.querySelectorAll('[data-jsk]').forEach(i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const id = i.dataset.jsk, n = +i.dataset.n, v = i.value.trim().replace(',', '.');
-      if (v === '') { man.delete(id); setSk(id, pct() ? wr(n) : null); }
-      else if (/^\d+(\.\d+)?\s*%$/.test(v)) { man.add(id); setSk(id, Math.ceil(n * (1 + parseFloat(v) / 100))); }      /* „15%“ v riadku = len tento riadok */
-      else { man.add(id); setSk(id, /^\d+$/.test(v) ? +v : i.value.trim()); }
-      saveMan(); redo(); }; });
-    const pi = el.querySelector('[data-jpct]'); if (pi) { pi.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') pi.blur(); }; pi.onchange = () => { const p = Math.max(0, parseFloat(pi.value.replace(',', '.')) || 0); setSk('_pct', p || null);
-      el.querySelectorAll('[data-jsk]').forEach(i => { const id = i.dataset.jsk; if (!man.has(id)) setSk(id, p ? Math.ceil(+i.dataset.n * (1 + p / 100)) : null); }); redo(); }; } }
+  { const rows = [...el.querySelectorAll('[data-jrp]')], N = {}; (function () { const M = spojeMat(C), kv = M.find(m => /^konvex/i.test(m.sk)); M.forEach(m => { N[m.id] = m.n; }); if (kv) N.plyn = Math.ceil(kv.n / 1250); })();
+    /* výsledok ide do výpisu Sklad (Tlač): pri nulovej rezerve prázdne pole = nakreslené */
+    const apply = () => { const g = +SK._pct || 0, RP = SK._rp || {}; Object.entries(N).forEach(([id, n]) => { const r = RP[id] != null ? +RP[id] : g; setSk(id, r ? Math.ceil(n * (1 + r / 100)) : null); }); };
+    rows.forEach(i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const v = i.value.trim().replace(',', '.').replace('%', ''), RP = Object.assign({}, SK._rp || {});
+      if (v === '') delete RP[i.dataset.jrp]; else RP[i.dataset.jrp] = Math.max(0, parseFloat(v) || 0); SK._rp = RP; setSk('_rp', RP); apply(); redo(); }; });
+    const pi = el.querySelector('[data-jpct]'); if (pi) { pi.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') pi.blur(); }; pi.onchange = () => { const p = Math.max(0, parseFloat(pi.value.replace(',', '.')) || 0); SK._pct = p || null; setSk('_pct', p || null); apply(); redo(); }; } }
   { const x = el.querySelector('[data-jx]'); if (x && close) x.onclick = close; }
 }

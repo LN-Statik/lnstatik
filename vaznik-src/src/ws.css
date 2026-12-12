@@ -1564,3 +1564,13 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .sj-pct input{width:56px;margin-left:auto;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.25);border-radius:7px;color:var(--ink);font:inherit;font-weight:650;text-align:right;padding:4px 8px}
 .sj-pct input:focus{outline:0;border-color:rgba(156,203,176,.55)}.sj-pct i{font-style:normal;color:var(--muted)}
 .sj-mk.man input{border-color:rgba(156,203,176,.3)}
+/* 12. 12. používateľ: Do skladu – Nakreslené · Rezerva % (riadok aj spolu) · Spolu */
+.sj-b2{grid-template-columns:minmax(0,1fr) 400px!important}
+.sj-sk{display:grid;grid-template-columns:minmax(0,1fr) 62px 64px 58px;gap:8px;align-items:center;padding:6px 0;font-size:12.5px;border-bottom:1px solid rgba(255,255,255,.035)}
+.sj-sk > span{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sj-sk b{text-align:right;font-variant-numeric:tabular-nums}.sj-sk b.d{color:var(--ink2);font-weight:500}.sj-sk b.r{font-weight:700;color:var(--ink)}.sj-sk b.r.up{color:#9CCBB0}
+.sj-sk label{display:flex;align-items:center;gap:3px;justify-content:flex-end}.sj-sk label i{font-style:normal;color:var(--muted);font-size:11px}
+.sj-sk input{width:40px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.22);border-radius:6px;color:var(--ink);font:inherit;font-size:12px;font-weight:600;text-align:right;padding:3px 5px}
+.sj-sk input::placeholder{color:rgba(255,255,255,.25);font-weight:400}.sj-sk input:focus{outline:0;border-color:rgba(156,203,176,.55)}
+.sj-sk.own input{border-color:rgba(156,203,176,.35)}
+.sj-skh{border:0;padding:0 0 4px}.sj-skh span{font-size:11px;color:var(--muted)!important;text-align:right}
