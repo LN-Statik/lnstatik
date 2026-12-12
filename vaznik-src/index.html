@@ -9,9 +9,11 @@
 <link rel="stylesheet" href="../vendor/fonts/fonts.css">
 <link rel="stylesheet" href="app.css?v=1">
 <style>#vzst{position:fixed;right:12px;bottom:52px;font:12.5px/1.4 system-ui,sans-serif;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.92);color:#555;box-shadow:0 2px 8px rgba(0,0,0,.12);pointer-events:none;z-index:50}#vzst:empty{display:none}#vzst.ok{color:#2F6B48}#vzst.bad{color:#B3261E;font-weight:600}</style>
+<style>#vzboot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0B0B0D;font:600 19px/1 Geist,system-ui,sans-serif;color:#ECEDEF;transition:opacity .25s}#vzboot.out{opacity:0;pointer-events:none}#vzboot i{position:relative;width:160px;height:2px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}#vzboot i:after{content:'';position:absolute;top:0;left:-40%;width:40%;height:100%;border-radius:2px;background:#D47A88;animation:vzb 1.1s ease-in-out infinite}@keyframes vzb{to{left:100%}}</style>
 </head>
 <body>
 <div id="pg"></div>
+<div id="vzboot"><b>LNholz</b><i></i></div>
 <div id="vzst"></div>
 <script type="module" src="app.js?v=1"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).catch(()=>{}));</script>
