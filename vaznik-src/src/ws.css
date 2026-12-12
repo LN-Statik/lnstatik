@@ -1679,3 +1679,7 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-ldp>b{font-size:13px;font-weight:650}.p2-ldp>small{margin-left:8px;color:#6B7077;font-size:11px}
 .p2-ldp table{width:100%;border-collapse:collapse;margin-top:8px}.p2-ldp td{padding:5px 0;border-top:1px solid rgba(255,255,255,.05)}.p2-ldp td.v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;padding:5px 10px}.p2-ldp td.n{color:#8A9098;font-size:11.5px;text-align:right}
 .p2-ldp p{margin:8px 0 0;color:#8A9098;font-size:11.5px}
+/* 12. 12.: zámky hladín */
+.p2-lyr label{position:relative}.p2-lyr .p2-lk{margin-left:6px;flex:none;width:24px;height:22px;display:grid;place-items:center;border:0;background:none;border-radius:6px;color:rgba(255,255,255,.28);cursor:pointer;padding:0;min-height:0}
+.p2-lyr .p2-lk:hover{color:var(--ink);background:rgba(255,255,255,.06)}.p2-lyr .p2-lk.on{color:#D9B26A}
+.p2-lyr label{display:flex!important;align-items:center;flex-wrap:nowrap!important;gap:8px}.p2-lyr label span{flex:1;min-width:0}.p2-lyr label em{margin-left:auto}.p2-lyr .p2-lk{margin-left:2px}
