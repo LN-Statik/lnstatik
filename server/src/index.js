@@ -234,7 +234,8 @@ async function route(req, env, url) {
     const b = await body(); const typed = String(b.login || '').trim(); if (!typed) fail(400, 'Zadaj prihlasovacie heslo');
     await rate(env, 'ip:' + ip, 40, 3600);
     // 1) celé heslo (administrátor)
-    const pws = (await env.DB.prepare('SELECT * FROM users WHERE pw_hash IS NOT NULL AND active=1').all()).results;
+    // 12. 12. (pomalé prihlásenie): keď je heslo v poli Heslo (b.pin), meno sa ako celé heslo neskúša – každý pokus je PBKDF2 100 000× pre každý účet
+    const pws = b.pin ? [] : (await env.DB.prepare('SELECT * FROM users WHERE pw_hash IS NOT NULL AND active=1').all()).results;
     for (const a of pws) {
       if (a.locked_until > now()) continue;
       if (await pinHash(typed, a.pw_salt) === a.pw_hash) { await env.DB.prepare('UPDATE users SET failed=0, locked_until=0 WHERE login=?').bind(a.login).run(); await audit(env, a.login, null, 'login', 'heslo');
