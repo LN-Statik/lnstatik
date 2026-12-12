@@ -1455,3 +1455,17 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .sj-bl span{display:flex;align-items:center;gap:6px;padding:4px 4px;border-radius:7px;font-size:12px}.sj-bl span:hover{background:rgba(255,255,255,.03)}
 .sj-bl b{font-weight:600}.sj-bl i{font-style:normal;color:#9CCBB0;margin-left:auto;font-variant-numeric:tabular-nums}
 .sj-z{flex:1}
+/* 12. 12.: súhrn – viac vzduchu; stav skladu len bodka */
+.sj-m{padding:7px 0!important;gap:12px!important}
+.sj-m i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15);align-self:center}.sj-m.ok i{background:#9CCBB0}.sj-m.bad i{background:#E58080}
+.sj-bl{grid-template-columns:repeat(2,1fr)!important;gap:4px 22px!important}
+.sj-bl span{padding:6px 4px!important;gap:10px!important}
+.p2-sumw{padding:10px 16px 14px!important}
+/* 12. 12. používateľ „ako si zmením spojovací?“ – úprava viditeľná: štítok pri prejdení zosvetlí, pri názve ▾, číslo podčiarknuté; + vždy jemne */
+.sj-c{border:1px solid transparent;transition:background .12s,border-color .12s}
+.sj-c:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.08)}
+.sj-p:after{content:'▾';margin-left:6px;font-size:10px;color:var(--muted);opacity:.5}
+.sj-c:hover .sj-p:after{opacity:1}
+.sj-c input{border-bottom:1px dashed transparent!important;cursor:text}.sj-c:hover input{border-bottom-color:rgba(255,255,255,.3)!important}
+#pg .sj-a{opacity:.35}#pg .sj-r:hover .sj-a{opacity:1}
+#pg .sj-c button{opacity:.25}
