@@ -169,7 +169,7 @@ function draw() {
      Hore v strede Spoje · Sklad · Protokoly, vpravo pri m² Tlač – otvárajú sa ako tabuľa nad modelom, nie ako zvlášť strana. */
   if (VZ.view === 'vyk') VZ.view = 'plan';
   const PK = VZ.pick || !R, PN = R && !PK ? VZ.pn : null, nK = R ? kBad() : 0, pOk = podOk(U, R), allOk = pOk && !nK;
-  const chk = VZ.find && ROLE === 'pro' ? `<div class="ws-podw"><button class="ws-ib ws-pod2 ${allOk ? 'ok' : 'bad'}" id="ws-pod" title="podklady a kontrola zákazky">${allOk ? ico('M5 12.5l4.5 4.5L19 7.5') : nK && pOk ? `<b class="ap-nk">${nK}</b>` : ico('M12 7v6M12 16.5v.5')}</button>
+  const chk = VZ.find && ROLE === 'pro' ? `<div class="ws-podw"><button class="ws-ib ws-pod2 ${allOk ? 'ok' : 'bad'}" id="ws-pod" title="podklady a kontrola zákazky">${allOk ? ico('M5 12.5l4.5 4.5L19 7.5') : ico('M7 7l10 10M17 7L7 17')}</button>
       <div class="ws-pop ws-pop2" id="ws-pop"><div class="ws-poph">Podklady<small title="${esc(VZ.find.dir)}">${esc(VZ.find.name)}</small></div><ul class="ws-pods">${chips()}</ul>
         ${R ? `<div class="ws-poph ws-kh">Kontrola</div><div class="ws-kn" id="ws-kn"></div><div class="ws-popf"><button id="vzk-reload" title="Načítať zákazku znova z podkladov (.ifc, .dxf, .json)">Načítať znova z podkladov</button></div>` : ''}</div></div>` : '';
   const left = `<nav class="ap-tabs"><button class="ap-t ap-zk${PK ? ' on' : ''}" id="ap-zk" title="zákazky – výber a prepínanie">${VZ.zk ? esc(VZ.zk) : 'Zákazky'}<svg viewBox="0 0 20 20" width="12" height="12"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>${chk}
