@@ -1404,7 +1404,9 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 #pg .p2-sb button:hover{background:#121418}
 .p2-su{top:1px;border-radius:13px 13px 0 0}.p2-sd{bottom:1px;border-radius:0 0 13px 13px}
 /* 12. 12. používateľ: rozbalený panel = tá istá lišta symbolov, vedľa nej jemný mliečny, o niečo priesvitnejší pás s popisom – jedna spoločná lišta; symboly vedú pozornosť */
-.p2-side.cmp.wide{width:232px!important;min-width:232px!important;background:linear-gradient(90deg,rgba(16,18,22,.8) 0 72px,rgba(4,5,7,.72) 72px,rgba(4,5,7,.42) 100%)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}      /* 12. 12. používateľ (C + A): pri symboloch tmavší, ku kraju priesvitnejší, výkres pod popisom rozmazaný */
+.p2-side.cmp.wide{width:232px!important;min-width:232px!important;background:linear-gradient(90deg,rgba(16,18,22,.8) 0 72px,transparent 72px)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.p2-side.cmp:not(.wide){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.p2-bk{position:absolute;z-index:8;border-radius:0 14px 14px 0;pointer-events:none;background:linear-gradient(90deg,rgba(4,5,7,.72),rgba(4,5,7,.42));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}      /* 12. 12. používateľ (C + A): pri symboloch tmavší, ku kraju priesvitnejší, výkres pod popisom rozmazaný */
 .p2-side.cmp.wide .sr{display:grid!important;grid-template-columns:72px minmax(0,1fr)!important;justify-content:stretch!important;text-align:left;padding:6px 0!important}
 .p2-side.cmp.wide .sr .si{justify-self:center}
 .p2-side.cmp.wide .sr > .t2{display:flex!important;flex-direction:column;min-width:0;padding:0 12px 0 4px}
