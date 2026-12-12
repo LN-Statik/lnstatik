@@ -187,6 +187,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA
+- 12. 12.: musel opakovať „takéto poznámky nechcem“ – žiadne návody / nápovedy (klik = …, klávesy) v paneloch ani nikde v UI; pri presune prvkov skontrolovať, či niekde neostal starý návod.
 - 11. 12.: Zlučovanie 3D a 2D návrhu robilo chyby: duplicitné B03, zmiešané E01/E03, chýbajúce symboly. Len 2D pravidlá dávajú 80 % zhodu s SM.dwg, 3D+2D dávalo 75 %. Nové pravidlo sa učí len v 2D. (len na dohľadanie)
 - 8. 12. Merať treba SKUTOČNÝ výstup tlačidla A (`a_vs_sm.mjs` + `ZDROJ=A porovnaj_sp.mjs`), nie len 2D pravidlá: 3D pravidlá pri zlučovaní prebíjali naučené 2D (62 % proti 80 %) a zahadzovali symboly v rohoch (4 námetky → 3 B03). Pomalosť: skrytá 3D scéna sa zahadzovala pri každom prekreslení (A = 1,5 s), model sa čakal pred 2D (6,5 s) → 2D hneď z Podlažia, model na pozadí, scéna vopred.
 - 8. 12. Kotvy A01 v 2D (tlačidlo A) boli na bode väzníka, nie v strede poľa: prenos z 3D bral miesto väzníka + posun, ale posun je voči stredu typu → brať stred tak, ako sa kreslí v 3D (`__vzkStd.center`). Overiť číslom: žiadna kotva do 60 mm od väzníka.

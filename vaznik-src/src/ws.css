@@ -1383,3 +1383,8 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .ap-sheet.pf-box{width:auto;padding:0;background:#131417;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.55);font-size:13px}      /* tabuľa preberá štýly okna nastavení (prepínače, tabuľky) */
 .ap-sheet .pf-tw{max-height:none}
 .ap-skl .pf-sub{margin-top:0!important}
+/* 12. 12. používateľ: nástroje 2D dole, hneď pred súradnicami – jeden riadok v strede dole */
+.p2-bot{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:8px;max-width:calc(100% - 340px)}
+.p2-bot .p2-tools{position:static!important;transform:none!important;flex:none}
+.p2-bot .p2-st{position:static!important;transform:none!important;width:400px;max-width:none;flex:0 1 400px}
+.p2-lyr{top:auto!important;bottom:62px}
