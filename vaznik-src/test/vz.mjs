@@ -6,7 +6,7 @@ const W=t=>new Promise(r=>setTimeout(r,t));
 await p.goto('http://localhost:8788/vaznik/index.html');
 await p.evaluate(()=>{localStorage.clear();sessionStorage.clear();localStorage.setItem('lns_api','http://localhost:8790/api');localStorage.setItem('lns_srv','1');localStorage.setItem('lns_theme','dark')});
 if(process.env.PROF){globalThis.__cdp=await p.target().createCDPSession();await __cdp.send('Profiler.enable');await __cdp.send('Profiler.setSamplingInterval',{interval:200});await __cdp.send('Profiler.start');}globalThis.T0=Date.now();await p.goto('http://localhost:8788/vaznik/index.html?zk='+(process.env.ZK||'25ZK046')+'');await W(1500);
-if(await p.$('#vzgate')){await p.type('#vzgate input[name=u]','l.nagy');await p.type('#vzgate input[name=p]',process.argv[2]);await p.click('#vzgate button');}await W(+(process.env.WAIT||22000));
+if(await p.$('#vzgate')){await p.type('#vzgate input[name=u]','l.nagy');await p.type('#vzgate input[name=p]',process.argv[2]);await p.click('#vzgate .lgok');}await W(+(process.env.WAIT||22000));
 const clk=async t=>{await p.evaluate(t=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===t);if(b)b.click();else console.warn('nenašiel '+t)},t);await W(2500)};
 if(!process.env.NO3D){await p.evaluate(()=>{const b=document.querySelector('[data-m="spoje"]');if(b)b.click()});await W(2000);}
 globalThis.p=p;globalThis.W=W;globalThis.clk=clk;
