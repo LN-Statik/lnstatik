@@ -602,6 +602,7 @@ html.touch canvas{touch-action:none}
 .vzg button{margin-top:6px;font-size:15px;font-weight:600;padding:11px;border-radius:9px;border:0;background:#E8730C;color:#fff;cursor:pointer}
 .vzg-e{min-height:16px;margin:0;font-size:12.5px;color:#E9604E}
 /* hlavička v1 (30. 11.): jedna lišta – číslo zákazky raz, meno · mesto raz, plochy strechy; späť a obnoviť len ikonou */
+#pg .ws-pod2.ok{color:#9CCBB0}#pg .ws-pod2.bad{color:#fff;background:#8E2A2A;border-color:#8E2A2A}#pg .ws-pod2.bad:hover{background:#A23232}      /* 12. 12.: stav podkladov – fajka / bordový */
 #pg .ws-ib{display:inline-grid;place-items:center;width:32px;height:30px;padding:0;border:1px solid transparent;background:none;color:var(--ink2);border-radius:8px;flex:none}
 #pg .ws-ib:hover{background:var(--hover);color:var(--ink);border-color:var(--line)}
 .ws-zk.set{border-color:transparent;background:none}
