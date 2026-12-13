@@ -66,29 +66,12 @@ export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d, loading, lo
 // AUTOMATICKY (3. 12. používateľ: „ty si sa už učil, ktorý detail má ísť kam v 3D – aplikuj tú časť symbolov“): spoje z pravidiel 3D na ich miestach + 2D pravidlá tam, kde 3D nič nedalo
 /* 12. 12. používateľ: spoje z miest konštrukcie (navrh2d.js) – každý symbol má kľúč miesta a dôvod; zo starého 2D pravidla len kotvy A01 (stred poľa) a zavetrovací pás C01 */
 function genAuto0n() { let L = null; try { L = P.navrh ? P.navrh() : null; } catch (e) { console.warn('návrh spojov', e); L = null; } if (!L || !L.length) return null;
-  const S2 = autoSymbols(P.D).filter(q => q.n === 'A01' || q.n === 'C01'); return {syms: L.map(q => ({n: q.n, x: q.x, y: q.y, r: q.r, m: !!q.m, key: q.key, k: q.k, why: q.why})).concat(S2), n3: L.length}; }
-function genAuto() { const r = genAuto0n() || genAuto0(); r.syms.forEach(q => { q.n = tyAlias(q.n); }); return r; }      /* 12. 12.: zlúčené typy (E04 → E03, F02/F03 → F01…) */
-function genAuto0() { const S2 = autoSymbols(P.D); let L3 = null; try { L3 = P.auto3d ? P.auto3d() : null; } catch (e) { L3 = null; }
-  if (L3) L3 = L3.map(o => /^E0[34]$/.test(o.t) ? Object.assign({}, o, {t: 'E01'}) : o);      /* 11. 12.: krokvová spojka vo výkrese len neutrálna E01 */
-  if (!L3 || !L3.length) return {syms: S2, n3: 0};
-  const [x0, y0, x1, y1] = bbox(P.D), pad = 2000, inB = L3.filter(o => o.x > x0 - pad && o.x < x1 + pad && o.y > y0 - pad && o.y < y1 + pad).length;
-  if (inB < L3.length * 0.6) return {syms: S2, n3: 0};      /* 3D a výkres nesedia súradnicami – len 2D */
-  const out = [], per = {}; if (pamirAnchors(P.D).length >= 3) L3 = L3.filter(o => o.t !== 'A01');      /* kotvy nakreslené v Pamire majú prednosť (sú v S2) */
-  const from3 = new Set();
-  L3.forEach(o => { const i = per[o.key] = (per[o.key] || 0) + 1, near = S2.filter(q => q.n === o.t && !out.includes(q) && Math.hypot(q.x - o.x, q.y - o.y) < 300).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
-    if (near) { out.push(near); return; }      /* rovnaký typ z 2D pravidla nablízku = jeho presná poloha a otočenie */
-    // iný detail tej istej skupiny z 2D na tom mieste: platí 2D (naučené z výkresov SM.dwg, 8. 12.); E03/E04 (ľavá/pravá spojka) a F08 (cez OSB) sú výslovné pravidlá – kód z 3D, poloha z 2D
-    const g2 = S2.filter(q => q.n[0] === o.t[0] && !out.includes(q) && Math.hypot(q.x - o.x, q.y - o.y) < 300).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
-    if (g2) { const keep3 = o.t === 'F08' && g2.n === 'F07';      /* 11. 12.: E03/E04 z 3D → neutrálna E01 (ľavá/pravá sa rozdelí až vo výpise) */ if (keep3) { const q = Object.assign({}, g2, {n: o.t}); out.push(q); S2[S2.indexOf(g2)] = q; } else out.push(g2); return; }
-    const q = {n: o.t, x: o.x, y: o.y + (i - 1) * 220, r: 0, m: false}; out.push(q); from3.add(q); });
-  // 2D symbol, ktorý žiadny 3D detail nevzal: zahodí sa len vtedy, keď ho nahradí JEDEN konkrétny 3D detail tej istej skupiny (A, B, D…) bez vlastného 2D páru (8. 12.: v rohu 4 námetky – 3D dalo 3 miesta, štvrtý B03 chýbal)
-  S2.forEach(q => { if (out.includes(q)) return; const o = [...from3].filter(o => o.n[0] === q.n[0] && Math.hypot(o.x - q.x, o.y - q.y) < 300).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
-    if (o) { from3.delete(o); return; } out.push(q); });
-  // 3D detail bez 2D páru, keď do 150 mm už je detail tej istej skupiny z 2D = zdvojenie (druhá spojka na námetku vedľa krokvy, tretí B03 v rohu – 8. 12., SM.dwg)
-  const dup = new Set([...from3].filter(o => out.some(q => !from3.has(q) && q.n[0] === o.n[0] && Math.hypot(q.x - o.x, q.y - o.y) < 150)));
-  for (let k = out.length - 1; k >= 0; k--) if (dup.has(out[k])) out.splice(k, 1);
-  return {syms: out, n3: L3.length}; }
-if (typeof window !== 'undefined') window.__p2dGen = () => (P && P.D ? genAuto().syms.map(q => ({n: q.n, x: q.x, y: q.y, r: q.r, m: q.m})) : null);      /* test: skutočný výstup tlačidla A (porovnanie s SM.dwg) */
+  return {syms: L.map(q => ({n: q.n, x: q.x, y: q.y, r: q.r, m: !!q.m, key: q.key, k: q.k, why: q.why})), n3: L.length}; }
+/* 13. 12. používateľ: nedávať nič podľa starého návrhu – len isté symboly z miest (bez modelu nič) */
+function genAuto() { const r = genAuto0n() || {syms: [], n3: 0}; r.syms.forEach(q => { q.n = tyAlias(q.n); }); return r; }      /* 12. 12.: zlúčené typy (E04 → E03, F02/F03 → F01…) */
+/* 13. 12.: aktuálne 2D symboly pre 3D (spoje v 3D sa skladajú zo symbolov s miestom); null = 2D ešte nie je načítané */
+export function plan2dSyms() { return P.D && P.syms ? P.syms : null; }
+export async function plan2dReady({zk, dxf}) { await ensure(zk, dxf); return plan2dSyms(); }
 // pre report Spojovací (Sklad / Montáž): symboly z 2D a množstvá do skladu (s rezervou)
 export async function plan2dData({zk, dxf}) { await ensure(zk, dxf); const S = P.D ? situations(P.D, P.syms) : []; return {syms: P.syms.map((q, i) => Object.assign({}, q, {sit: S[i] || null})), sklad: P.sklad || {}}; }
 /* DETAIL PROJEKTU (12. 12.): zloženie sa upravuje v okne Spoje – ukladá sa pri zákazke, nie do knižnice kancelárie */

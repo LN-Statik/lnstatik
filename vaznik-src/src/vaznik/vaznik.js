@@ -38,7 +38,7 @@ async function api(body, bin) {
   const r = await call('/vaz', {method: 'POST', body: JSON.stringify(body)});
   if (bin && r.ok && (r.headers.get('Content-Type') || '').startsWith('application/octet-stream')) return r.arrayBuffer();
   const d = await r.json().catch(() => ({error: 'neplatná odpoveď servera (' + r.status + ')'}));
-  if (d.error) throw new Error(d.error); return d;
+  if (d.error) throw Object.assign(new Error(d.error), {st: r.status}); return d;
 }
 const fileBuf = p => p && typeof p === 'object' && p.getFile ? diskBuf(p) : api({op: 'file', p, id: ((VZ.find && VZ.find.files || []).find(f => f.p === p) || {}).id}, true);      /* 4. 12.: aj podľa ID súboru v OneDrive */      /* p = handle súboru z vlastného priečinka projektov */
 spInit(b => api(b));
@@ -94,7 +94,7 @@ export async function vzkLoad(zk) {
     if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel); } catch (e) { VZ.pd = null; warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož aj ' + zk + '.dxf');
     step('build', 'run'); const T = jobTitle(F); VZ.R = buildRoofIfc(D, VZ.pjson, {name: T.name, place: T.place, dxf: VZ.pd && VZ.pd.text}); if (VZ.R.pom && !VZ.R.pom.ok) warn.push(VZ.R.pom.co + ': ' + VZ.R.pom.det);
     step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.sol.length + ' ks · ' + VZ.R.pmr.layout.braces.length + ' latiek zavetrenia');
-    step('sp', 'run'); await spLoad(zk); VZ.load = loadsOf(VZ.pjson); if (VZ.load && VZ.load.roof != null && SPS.SP) SPS.SP.kryt = VZ.load.roof > 450 ? 't' : 'l';      /* 12. 12. používateľ: krytina z Pamiru (DEAD_LOAD_ROOF) – nad 0,45 kN/m² ťažká → kotvy A01 v každom druhom poli */ try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
+    step('sp', 'run'); await spLoad(zk); try { const m2 = await P2D; if (VZ.R && !VZ.R.stub) { await m2.plan2dReady({zk, dxf: VZ.pd}); SPS.z2d = () => m2.plan2dSyms(); } else SPS.z2d = null; } catch (e) { console.warn('2D symboly', e); SPS.z2d = null; }      /* 13. 12.: spoje v 3D zo symbolov v 2D */ VZ.load = loadsOf(VZ.pjson); if (VZ.load && VZ.load.roof != null && SPS.SP) SPS.SP.kryt = VZ.load.roof > 450 ? 't' : 'l';      /* 12. 12. používateľ: krytina z Pamiru (DEAD_LOAD_ROOF) – nad 0,45 kN/m² ťažká → kotvy A01 v každom druhom poli */ try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
     VZ.warn = warn; VZ.sel = null; VZ.view = 'plan'; VZ.pn = null; VZ.pick = false;      /* po načítaní najprv 2D */
   } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
   if (VZ.zk !== zk) return; zavSeg(); VZ.busy = false; draw();

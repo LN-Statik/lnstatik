@@ -95,6 +95,8 @@ export const SPP = {
     'vv|s|N→NK': ['B01'],                          // námetok na nárožnej krokve: B01 (1×) – OVERIŤ na ďalších zákazkách
     'ul|stit': ['D05'],                            // štítový väzník (leží nad štítovou stenou, zvonka OSB): 1 uholník zvnútra – D05 (4×: V1, V11)
   },
+  /* 13. 12. používateľ: „ukladaj len symboly, v ktorých si si na 100 % istý“ – detail@situácia, ktoré na výkrese 26ZK153 sedeli všetky. Ostatné (D02 koniec, E01 krokvová spojka, F07/F01 W, A01, C01, D04) až po vysvetlení. */
+  isty: ['B01@vv|knk', 'B01@vv|s', 'B01@vv|nknk', 'B02@vv|v', 'B03@vv|r', 'B03@vv|pn', 'D02@ul|m', 'D02@ul|s', 'D05@ul|stit', 'D05@vv|v', 'D06@vv|v', 'E01@vv|v'],
   ostry: 32,      // ° – námetok k nárožáku pod menším uhlom = ostrý (rohový N1)
   stit: {tol: 60},      // mm – väzník je štítový, keď jeho os je v páse rovnobežnej steny (polovica hrúbky steny + tol)
   sym2d: {
