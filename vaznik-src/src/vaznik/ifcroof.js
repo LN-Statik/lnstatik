@@ -60,7 +60,7 @@ export function buildRoofIfc(D, pj, opt = {}) {
     if (B.length !== 4) B = hull2(P.map(p => [p[0], p[1]])); if (B.length === 4 && Math.hypot(B[1][0] - B[0][0], B[1][1] - B[0][1]) > Math.hypot(B[2][0] - B[1][0], B[2][1] - B[1][1])) B = [B[1], B[2], B[3], B[0]];
     /* pomúrnica (11. 12., v IFC nie je): z exportu JSON – WALLPLATE_DEPTH = šírka (145), WALLPLATE_THICKNESS = výška (45); prázdne = stena bez pomúrnice. Vrch pomúrnice = vrch steny v IFC (uloženie väzníkov) */
     const t = WT[w.n], pl = t ? parseFloat(t.WALLPLATE_DEPTH) || 0 : null, ph = t ? parseFloat(t.WALLPLATE_THICKNESS) || 45 : 45;
-    return t ? {poly: B, pw: pl || 145, pl, ph, gap: 0, zb: r1(zb), zt: r1(zt), sup: t.SUPPORTING !== false, name: w.n} : {poly: B, pw: 145, zb: r1(zb), zt: r1(zt), sup: true, name: w.n}; }).filter(Boolean);
+    return t ? {poly: B, pw: pl || 145, pl, ph, gap: 0, zb: r1(zb), zt: r1(zt), sup: t.SUPPORTING !== false, name: w.n, typ: t.TYPE || ''} : {poly: B, pw: 145, zb: r1(zb), zt: r1(zt), sup: true, name: w.n}; }).filter(Boolean);
   const pom = pomCheck(walls, T.WALLS_TABLE || [], opt.dxf);
   // zavetrenie: os = najdlhší smer telesa, prierez z popisu (25x100), natočenie podľa skutočnej polohy
   const braces = D.braces.map(b => { const P = uniq(b.f.flat()); if (P.length < 4) return null; let A = null, B = null, dm = 0; P.forEach(p => P.forEach(q => { const d = Math.hypot(...sub(p, q)); if (d > dm) { dm = d; A = p; B = q; } }));

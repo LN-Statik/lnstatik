@@ -35,21 +35,31 @@ function bandPoly(B, Q0) { const cut = i => { const E = B.end[i]; if (!E) return
 
 export function opravSteny(D, walls) {
   const C = SPP.steny || {}, tol = C.tol || 2, kon = C.kon || 400, pravy = Math.sin((90 - (C.pravy || 10)) * Math.PI / 180), sikmy = Math.sin((C.sikmy || 10) * Math.PI / 180);
-  const W = (walls || []).filter(q => q && q.length >= 3).map(q => q.map(p => [p[0], p[1]]));
-  const st = {sipky: 0, ciary: 0, pom: 0}; if (!W.length) return st;
-  const inW = pt => W.some(Q => inConvex(pt, Q, 0.3)), WE = W.flatMap(edges), add = [], HID = new Set();      /* zmeny sa zapíšu až na konci – pri chybe ostane pôdorys celý pôvodný */
+  /* steny: obrys z IFC + úroveň (vrch steny) + vylúčené: komín (nie je nosná stena krovu) a stĺp (krátka „stena“ pod nosníkom) sa so stenami nespájajú – ostanú, ako ich nakreslil Pamir */
+  const WO = (walls || []).map(w => Array.isArray(w) ? {poly: w} : w).filter(w => w && w.poly && w.poly.length >= 3).map(w => { const Q = w.poly.map(p => [p[0], p[1]]), Lmax = Math.max(...edges(Q).map(([a, b]) => Math.hypot(...sub(b, a))));
+    const kom = /kom[ií]n|chimney/i.test((w.typ || '') + ' ' + (w.name || '')); return {Q, Lmax, g: w.zt == null ? 0 : Math.round(w.zt / (C.uroven || 20)), ex: kom ? 'komín' : ''}; });
+  /* stĺp = krátky kus, ktorý nie je kúskom rohu: rohový kúsok (napr. 300 × 300 pri terase) sa dotýka dvoch stien rôzneho smeru, stĺp v línii steny len stien jedného smeru (alebo žiadnej) */
+  const axis = w => { const E = edges(w.Q).sort((a, b) => Math.hypot(...sub(b[1], b[0])) - Math.hypot(...sub(a[1], a[0])))[0]; return nrm(sub(E[1], E[0])); };
+  const touch = (a, b) => edges(a.Q).some(E => edges(b.Q).some(F => { const d = nrm(sub(E[1], E[0])); if (!onLine(F[0], F[1], E, tol)) return false; const u = [dot(sub(F[0], E[0]), d), dot(sub(F[1], E[0]), d)].sort((x, y) => x - y), L = Math.hypot(...sub(E[1], E[0])); return Math.min(L, u[1]) - Math.max(0, u[0]) > 10; }));
+  WO.forEach(w => { if (w.ex || w.Lmax >= (C.stlp || 600)) return; const N = WO.filter(o => o !== w && !o.ex && o.Lmax >= (C.stlp || 600) && touch(w, o)).map(axis);
+    const roh = N.some((a, i) => N.some((b, j) => j > i && Math.abs(crs(a, b)) > 0.5)); if (!roh) w.ex = 'stĺp'; });
+  const st = {sipky: 0, ciary: 0, pom: 0, komin: WO.filter(w => w.ex === 'komín').length, stlp: WO.filter(w => w.ex === 'stĺp').length}; const WA = WO.filter(w => !w.ex); if (!WA.length) return st;
+  const WG = g => WA.filter(w => w.g === g);      // len steny v rovnakej výškovej úrovni (vrch steny) sa spájajú
+  const inWg = (pt, g) => WG(g).some(w => inConvex(pt, w.Q, 0.3));
+  const WE = WA.flatMap(w => edges(w.Q).map(E => Object.assign(E, {g: w.g}))), add = [], HID = new Set();
+  const gOf = pt => { const w = WO.find(w => inConvex(pt, w.Q, -0.5)); return w ? (w.ex ? null : w.g) : undefined; };      // úroveň steny pod bodom (null = komín / stĺp)      /* zmeny sa zapíšu až na konci – pri chybe ostane pôdorys celý pôvodný */
   // 1) ŠÍPKY delenia steny: malý uzavretý trojuholník (Pamir: ~140 × 160 mm), dvojica proti sebe na čiare steny
   const tri = D.ents.filter(e => !e.skip && e.t === 'LWPOLYLINE' && e.cl && e.p && e.p.length === 6).filter(e => { const Q = polyOf(e.p); return Math.max(...edges(Q).map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]))) <= (C.sipka || 250); });
   const cen = e => [(e.p[0] + e.p[2] + e.p[4]) / 3, (e.p[1] + e.p[3] + e.p[5]) / 3];      // šípka je takmer rovnostranná – dvojica = dve šípky blízko seba, hroty k sebe
   const tipTo = (e, q) => polyOf(e.p).sort((a, b) => Math.hypot(...sub(a, q)) - Math.hypot(...sub(b, q)))[0];
   tri.forEach(e => { const c = cen(e); if (tri.some(f => { if (f === e) return false; const cf = cen(f), t1 = tipTo(e, cf), t2 = tipTo(f, c); return Math.hypot(...sub(cf, c)) < (C.sipkaPar || 300) + 200 && Math.hypot(...sub(t1, t2)) < Math.hypot(...sub(cf, c)) - 50; })) { HID.add(e); st.sipky++; } });
   // 2) POMÚRNICE: pásy + spoje koncov
-  const PM = D.ents.map((e, i) => ({e, i})).filter(o => !o.e.skip && o.e.role === 'pom' && o.e.cl && o.e.p && o.e.p.length === 8).map(o => Object.assign(o, {Q: polyOf(o.e.p), B: band(polyOf(o.e.p))})).filter(o => o.B);
+  const PM = D.ents.map((e, i) => ({e, i})).filter(o => !o.e.skip && o.e.role === 'pom' && o.e.cl && o.e.p && o.e.p.length === 8).map(o => Object.assign(o, {Q: polyOf(o.e.p), B: band(polyOf(o.e.p))})).filter(o => o.B).map(o => Object.assign(o, {g: gOf([o.B.c0[0] + o.B.d[0] * (o.B.t0 + o.B.t1) / 2, o.B.c0[1] + o.B.d[1] * (o.B.t0 + o.B.t1) / 2])})).filter(o => o.g !== null);      /* pomúrnica na komíne / stĺpe sa nemení */
   const PE = PM.flatMap(o => edges(o.Q));
   /* koniec kusu, na ktorý v priamke nadväzuje ďalší kus (šev – napr. iná výška), nie je voľný: do rohu ide ten kus, ktorý je v rohu */
   PM.forEach(o => { o.zav = [0, 1].map(i => { const pe = endPt(o.B, i); return PM.some(q => q !== o && Math.abs(crs(o.B.d, q.B.d)) < 0.02 && Math.abs(dot(sub(q.B.c0, o.B.c0), o.B.n)) < 5 && [0, 1].some(k => Math.hypot(...sub(endPt(q.B, k), pe)) < 5)); }); });
   const used = new Set(), J = [];
-  PM.forEach((A, ia) => PM.forEach((B, ib) => { if (ib <= ia) return; const s = Math.abs(crs(A.B.d, B.B.d)); if (s < sikmy) return;      // rovnobežné = šev v priamke, bez zmeny
+  PM.forEach((A, ia) => PM.forEach((B, ib) => { if (ib <= ia || A.g !== B.g) return; const s = Math.abs(crs(A.B.d, B.B.d)); if (s < sikmy) return;      // rovnobežné = šev v priamke, bez zmeny
     const X = xLine(A.B.c0, A.B.d, B.B.c0, B.B.d); if (!X) return;
     const nearEnd = o => { const t = dot(sub(X, o.B.c0), o.B.d); if (t > o.B.t0 + kon && t < o.B.t1 - kon) return {mid: true};
       const c = [0, 1].map(i => ({i, dd: Math.abs(t - (i ? o.B.t1 : o.B.t0))})).filter(q => q.dd <= kon && !o.zav[q.i]).sort((a, b) => a.dd - b.dd); return c[0] || null; };
@@ -65,7 +75,7 @@ export function opravSteny(D, walls) {
     used.add(kA); used.add(kB); });
   /* voľný koniec, ktorý mieri do iného kusu (napr. tenšia stena v priamke s rohom – 26ZK153: 200 ↔ 300), dosadne na jeho bok */
   PM.forEach(E => [0, 1].forEach(ie => { if (used.has(E.i + ':' + ie) || E.zav[ie]) return; let best = null;
-    PM.forEach(T => { if (T === E || Math.abs(crs(E.B.d, T.B.d)) < sikmy) return; const X = xLine(E.B.c0, E.B.d, T.B.c0, T.B.d); if (!X) return;
+    PM.forEach(T => { if (T === E || T.g !== E.g || Math.abs(crs(E.B.d, T.B.d)) < sikmy) return; const X = xLine(E.B.c0, E.B.d, T.B.c0, T.B.d); if (!X) return;
       const te = dot(sub(X, E.B.c0), E.B.d), dd = ie ? te - E.B.t1 : E.B.t0 - te; if (dd < -5 || dd > kon) return;      // os ide z konca von (nie späť do kusu)
       const tt = dot(sub(X, T.B.c0), T.B.d), ext = T.B.w; if (tt < T.B.t0 - (T.B.end[0] ? kon : ext) || tt > T.B.t1 + (T.B.end[1] ? kon : ext)) return;
       if (!best || dd < best.dd) best = {T, X, dd}; });
@@ -75,23 +85,23 @@ export function opravSteny(D, walls) {
   const onSeg = (m, E) => { const d = nrm(sub(E[1], E[0])), L = Math.hypot(...sub(E[1], E[0])), t = dot(sub(m, E[0]), d); return Math.abs(crs(d, sub(m, E[0]))) < tol && t > -tol && t < L + tol; };
   const SEEN = [], ALL = D.ents.filter(e => !e.skip && e.role === 'stena' && e.t === 'LINE').map(e => [[e.p[0], e.p[1]], [e.p[2], e.p[3]]]);
   D.ents.forEach((e, i) => { if (e.skip || e.role !== 'stena' || e.t !== 'LINE') return; const a = [e.p[0], e.p[1]], b = [e.p[2], e.p[3]], L = Math.hypot(...sub(b, a)); if (L < 1) return;
-    const wE = WE.some(E => onLine(a, b, E, tol)), pE = PE.filter(E => onLine(a, b, E, tol)); if (!wE && !pE.length) { SEEN.push([a, b]); return; }
+    const wG = [...new Set(WE.filter(E => onLine(a, b, E, tol)).map(E => E.g))], wE = wG.length > 0, pE = PE.filter(E => onLine(a, b, E, tol)); if (!wE && !pE.length) { SEEN.push([a, b]); return; }
     const d = nrm(sub(b, a)), n = [-d[1], d[0]], ts = [0, L];
-    WE.forEach(([p, q]) => { const x = xLine(a, d, p, nrm(sub(q, p))); if (!x) return; const t = dot(sub(x, a), d), u = dot(sub(x, p), nrm(sub(q, p))); if (t > 0.5 && t < L - 0.5 && u > -0.5 && u < Math.hypot(...sub(q, p)) + 0.5) ts.push(t); });
+    WE.filter(E => wG.includes(E.g)).forEach(([p, q]) => { const x = xLine(a, d, p, nrm(sub(q, p))); if (!x) return; const t = dot(sub(x, a), d), u = dot(sub(x, p), nrm(sub(q, p))); if (t > 0.5 && t < L - 0.5 && u > -0.5 && u < Math.hypot(...sub(q, p)) + 0.5) ts.push(t); });
     pE.forEach(E => E.forEach(p => { const t = dot(sub(p, a), d); if (t > 0.5 && t < L - 0.5) ts.push(t); }));
     ts.sort((x, y) => x - y); const keep = []; let gone = false;
     for (let k = 0; k + 1 < ts.length; k++) { const t0 = ts[k], t1 = ts[k + 1]; if (t1 - t0 < 0.5) continue; const m = [a[0] + d[0] * (t0 + t1) / 2, a[1] + d[1] * (t0 + t1) / 2];
-      const out = (wE && inW([m[0] + n[0] * 3, m[1] + n[1] * 3]) && inW([m[0] - n[0] * 3, m[1] - n[1] * 3])) || pE.some(E => onSeg(m, E)); if (out) { gone = true; continue; }
+      const out = wG.some(g => inWg([m[0] + n[0] * 3, m[1] + n[1] * 3], g) && inWg([m[0] - n[0] * 3, m[1] - n[1] * 3], g)) || pE.some(E => onSeg(m, E)); if (out) { gone = true; continue; }
       const last = keep[keep.length - 1]; if (last && Math.abs(last[1] - t0) < 0.5) last[1] = t1; else keep.push([t0, t1]); }
     if (!gone) { SEEN.push([a, b]); return; } HID.add(e); st.ciary++;
     keep.forEach(([t0, t1]) => { const q = [a[0] + d[0] * t0, a[1] + d[1] * t0, a[0] + d[0] * t1, a[1] + d[1] * t1]; SEEN.push([[q[0], q[1]], [q[2], q[3]]]); add.push(Object.assign({}, e, {skip: 0, fix: 0, gen: 1, src: i, p: q})); }); });
   // 4) CHÝBAJÚCA HRANA STENY: Pamir niekedy hranu kúska steny nenakreslí (roh 26ZK157) – doplní sa len na stene, ktorá je v kresbe (aspoň 2 hrany pred úpravou), a len ako vonkajšia hrana
   const cov = (A, B, S0 = SEEN) => { const d = nrm(sub(B, A)), L = Math.hypot(...sub(B, A)), I = []; S0.forEach(([p, q]) => { if (!onLine(p, q, [A, B], tol)) return; const u = [dot(sub(p, A), d), dot(sub(q, A), d)].sort((x, y) => x - y); I.push([Math.max(0, u[0]), Math.min(L, u[1])]); }); return {d, L, I: I.filter(x => x[1] > x[0]).sort((x, y) => x[0] - y[0])}; };
-  W.forEach(Q => { const E = edges(Q), C2 = E.map(([A, B]) => cov(A, B)); if (E.filter(([A, B]) => cov(A, B, ALL).I.length).length < 2) return;      /* stena je v kresbe Pamiru (aspoň 2 hrany pred úpravou) */
+  WA.forEach(({Q, g}) => { const E = edges(Q), C2 = E.map(([A, B]) => cov(A, B)); if (E.filter(([A, B]) => cov(A, B, ALL).I.length).length < 2) return;      /* stena je v kresbe Pamiru (aspoň 2 hrany pred úpravou) */
     E.forEach(([A, B], k) => { const {d, L, I} = C2[k], n = [-d[1], d[0]], gaps = []; let t = 0; I.forEach(([u0, u1]) => { if (u0 > t + 20) gaps.push([t, u0]); t = Math.max(t, u1); }); if (L > t + 20) gaps.push([t, L]);
-      const cut = []; W.forEach(Q2 => { if (Q2 === Q) return; Q2.forEach(v => { if (Math.abs(crs(d, sub(v, A))) < tol) cut.push(dot(sub(v, A), d)); }); edges(Q2).forEach(([p, q]) => { const x = xLine(A, d, p, nrm(sub(q, p))); if (!x) return; const u = dot(sub(x, p), nrm(sub(q, p))); if (u > -0.5 && u < Math.hypot(...sub(q, p)) + 0.5) cut.push(dot(sub(x, A), d)); }); });
+      const cut = []; WG(g).forEach(({Q: Q2}) => { if (Q2 === Q) return; Q2.forEach(v => { if (Math.abs(crs(d, sub(v, A))) < tol) cut.push(dot(sub(v, A), d)); }); edges(Q2).forEach(([p, q]) => { const x = xLine(A, d, p, nrm(sub(q, p))); if (!x) return; const u = dot(sub(x, p), nrm(sub(q, p))); if (u > -0.5 && u < Math.hypot(...sub(q, p)) + 0.5) cut.push(dot(sub(x, A), d)); }); });
       const G2 = []; gaps.forEach(([u0, u1]) => { const c = cut.filter(u => u > u0 + 0.5 && u < u1 - 0.5).sort((x, y) => x - y); let s0 = u0; c.forEach(u => { G2.push([s0, u]); s0 = u; }); G2.push([s0, u1]); });
-      G2.filter(([u0, u1]) => u1 - u0 > 20).forEach(([u0, u1]) => { const m = [A[0] + d[0] * (u0 + u1) / 2, A[1] + d[1] * (u0 + u1) / 2]; if (inW([m[0] + n[0] * 3, m[1] + n[1] * 3]) === inW([m[0] - n[0] * 3, m[1] - n[1] * 3])) return;      // len hranica (jedna strana mimo steny)
+      G2.filter(([u0, u1]) => u1 - u0 > 20).forEach(([u0, u1]) => { const m = [A[0] + d[0] * (u0 + u1) / 2, A[1] + d[1] * (u0 + u1) / 2]; if (inWg([m[0] + n[0] * 3, m[1] + n[1] * 3], g) === inWg([m[0] - n[0] * 3, m[1] - n[1] * 3], g)) return;      // len hranica (jedna strana mimo steny)
         add.push({t: 'LINE', ly: 'Standard', c: 7, role: 'stena', gen: 1, p: [A[0] + d[0] * u0, A[1] + d[1] * u0, A[0] + d[0] * u1, A[1] + d[1] * u1]}); st.ciary++; }); }); });
   HID.forEach(e => { e.skip = 1; e.fix = 1; }); add.forEach(e => D.ents.push(e)); return st;
 }
