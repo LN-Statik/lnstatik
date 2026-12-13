@@ -119,10 +119,18 @@ export function contacts(R) {
   if (CC.has(R)) return CC.get(R);
   const out = [], PL = platesOf(R), stand = R.sol.map((S, k) => ({S, k, F: R.byMark[S.tm] && geoOf(S, R.byMark[S.tm])})).filter(o => o.F && !o.S.lie && Math.abs(o.S.s || 0) < 1e-6 && Math.hypot(o.S.u[0], o.S.u[1]) > 0.5);
   const fr = (X, at) => { const Z = [0, 0, 1], Y = norm(cross(Z, X)); return {at, X, Y, Z}; };
+  /* 13. 12. používateľ (Špeciálne → spojiť osi pomúrnic): koniec pomúrnice, ktorý sa hranou dotýka inej pomúrnice, má os predĺženú po os tej druhej (p.xa / p.xb, mm) */
+  const PJ = [];
+  PL.forEach(p => { const d = sub(p.B, p.A), L = Math.hypot(d[0], d[1]) || 1, e = [d[0] / L, d[1] / L]; p.xa = 0; p.xb = 0;
+    [[p.A, -1], [p.B, 1]].forEach(([E, sg]) => PL.forEach(q => { if (q === p) return; const dq = sub(q.B, q.A), Lq = Math.hypot(dq[0], dq[1]) || 1, eq = [dq[0] / Lq, dq[1] / Lq];
+      const r = sub(E, q.A), al = dot2(r, eq), lat = Math.abs(r[0] * eq[1] - r[1] * eq[0]); if (al < -q.hw - 5 || al > Lq + q.hw + 5 || lat > q.hw + p.hw + 5) return;      /* koniec p je pri páse q */
+      const den = e[0] * eq[1] - e[1] * eq[0]; if (Math.abs(den) < 0.2) return; const w = sub(q.A, p.A), s = (w[0] * eq[1] - w[1] * eq[0]) / den, ex = sg > 0 ? s - L : -s;
+      if (ex > 0 && ex <= q.hw + p.hw + 20) { if (sg > 0) p.xb = Math.max(p.xb, ex); else p.xa = Math.max(p.xa, ex); PJ.push([p.A[0] + e[0] * s, p.A[1] + e[1] * s, Math.max(p.hw, q.hw)]); } })); });
+  JP.set(R, PJ);
   // ul: väzník na pomúrnici
   stand.forEach(({S, k, F}) => { if (F.brace || F.members.length < 2) return; const c = S.c || 1;
     PL.forEach(p => { const d = sub(p.B, p.A), L = Math.hypot(d[0], d[1]); if (L < 1) return; const e = [d[0] / L, d[1] / L], den = S.u[0] * e[1] - S.u[1] * e[0]; if (Math.abs(den) < 0.05) return;
-      const w = sub(p.A, S.P0), t = (w[0] * e[1] - w[1] * e[0]) / den, s = (w[0] * S.u[1] - w[1] * S.u[0]) / den; if (s < -p.hw || s > L + p.hw) return; if (p.cuts.some(c => s > c[0] + 1 && s < c[1] - 1)) return;      /* nad medzerou pomúrnice nie je uloženie */
+      const w = sub(p.A, S.P0), t = (w[0] * e[1] - w[1] * e[0]) / den, s = (w[0] * S.u[1] - w[1] * S.u[0]) / den; if (s < -Math.max(p.hw, p.xa || 0) || s > L + Math.max(p.hw, p.xb || 0)) return; if (p.cuts.some(c => s > c[0] + 1 && s < c[1] - 1)) return;      /* nad medzerou pomúrnice nie je uloženie */
       const x = t / c; if (x < F.box[0] - 40 || x > F.box[2] + 40) return; const v = vSpan(F.members, Math.min(F.box[2] - 1, Math.max(F.box[0] + 1, x))); if (!v) return;
       if (Math.abs(S.z + v[0] - p.top) > 120) return;
       const at = [S.P0[0] + S.u[0] * t, S.P0[1] + S.u[1] * t, p.top], f = fr([S.u[0], S.u[1], 0], at), end = x - F.box[0] < 600 || F.box[2] - x < 600;
@@ -131,8 +139,8 @@ export function contacts(R) {
           if (Math.abs(dot2(r, f.X)) < p.hw + 30 && r[2] < 400) ys.push(dot2(r, f.Y)); }));
         if (ys.length) { const y0 = Math.min(...ys), y1 = Math.max(...ys); w2 = (y1 - y0) / 2; const cy = (y0 + y1) / 2; if (Math.abs(cy) > 0.5) { at[0] += f.Y[0] * cy; at[1] += f.Y[1] * cy; } } }
       const pc = p.pieces.find(q => s >= q.s0 - p.hw && s <= q.s1 + p.hw), pL = pc ? pc.s1 - pc.s0 : L;      /* dĺžka kusu pomúrnice pod väzníkom (krátke pomúrnice pod štítovým – 2. 12.) */
-      out.push(Object.assign(f, {key: `ul:${k}:${p.i}`, kd: 'ul', k, tm: S.tm, w2, hB: chordH(F, x), hw: p.hw, he: Math.abs(dot2(S.u, e)) < 0.3 ? 'k' : 's', end, pL, hu: [e[0], e[1]],
-        ax: s >= 0 && s <= L && x >= F.box[0] && x <= F.box[2]})); }); });      /* ax (13. 12.): osi sa naozaj pretínajú v dĺžke oboch prvkov (Spoje → Stretnutie) */
+      out.push(Object.assign(f, {key: `ul:${k}:${p.i}`, kd: 'ul', k, tm: S.tm, w2, hB: chordH(F, x), hw: p.hw, he: Math.abs(dot2(S.u, e)) < 0.3 ? 'k' : 's', end, pL, hu: [e[0], e[1]], sP: s, pi: p.i,
+        ax: s >= 0 && s <= L && x >= F.box[0] && x <= F.box[2], axJ: s >= -(p.xa || 0) && s <= L + (p.xb || 0) && x >= F.box[0] && x <= F.box[2]})); }); });      /* ax (13. 12.): osi sa naozaj pretínajú v dĺžke oboch prvkov (Spoje → Stretnutie) */
   // kotva medzi väzníkmi: c.mid = posun naprieč (os Y) do polovice medzery k susednému väzníku na tej istej pomúrnici (používateľ: „kotvu na stred medzi dvoma nosníkmi“)
   const byW = {}; out.filter(c => c.kd === 'ul').forEach(c => { const w = c.key.split(':')[2]; (byW[w] = byW[w] || []).push(c); });
   Object.values(byW).forEach(L => { const p = PL.find(q => q.i === +L[0].key.split(':')[2]); if (!p) return; const d = sub(p.B, p.A), l = Math.hypot(d[0], d[1]) || 1, e = [d[0] / l, d[1] / l];
@@ -183,6 +191,9 @@ export function contacts(R) {
 }
 /* 13. 12. používateľ: PREDĹŽENÁ OS – prvky, ktoré sa v pôdoryse nespájajú, ale ich osi by sa po predĺžení (najviac maxL mm) pretli
    (napr. dva námetky pri nárožáku). Vráti miesta v priesečníku osí; dvojice, ktoré už spoj majú, sa vynechajú. */
+/* bod, kde sa spojili osi dvoch pomúrnic [x, y, polomer] (Špeciálne → jeden spoj v tom bode) */
+const JP = new WeakMap();
+export const joinPts = R => { if (!R || !R.sol) return []; contacts(R); return JP.get(R) || []; };
 const XC = new WeakMap();
 export function extCross(R, maxL) {
   if (!R || !R.sol || !(maxL > 0)) return []; let M = XC.get(R); if (!M) XC.set(R, M = {}); if (M[maxL]) return M[maxL];

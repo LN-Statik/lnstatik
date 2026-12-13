@@ -2,10 +2,10 @@
 // Používateľ: „ak položíš nejaký spoj, musíš vedieť prečo to tam je a musí to mať fixnú polohu… nie že o 200 mm ďalej neosadím, lebo tam už je“.
 // Každé miesto z modelu (contacts) → situácia (miesta.js) → detail(y) podľa schválených pravidiel (rovnaké ako v 3D) → symbol na pevnej polohe (SPP.sym2d).
 // Symbol nesie kľúč miesta (key) a dôvod (why): „už tam je“ = ten istý kľúč a detail, nie vzdialenosť.
-import {contacts, extCross} from './spoje.js';
+import {contacts, extCross, joinPts} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
-import {getR2d, getS2d, getKr, getSt, getAoff, getRo} from './spkat.js';
+import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp} from './spkat.js';
 import {SPP} from './spravidla.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
@@ -22,7 +22,7 @@ export const KR_E = [['POM', 'pomúrnica'], ['V', 'väzník'], ['N', 'námetok']
 const preE = s => { const p = (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase(); return p === 'OF' ? 'O' : p; };
 export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host)].sort().join('×');
 /* Stretnutie: spĺňa miesto c podmienky dvojice? (ax = len priesečník osí, pos = koniec / mimo konca) */
-export const stOk = (c, s) => !s || ((!s.ax || c.ax !== false) && (!s.pos || (s.pos === 'e' ? !!c.end : !c.end)));
+export const stOk = (c, s, j) => !s || ((!s.ax || (j && c.axJ != null ? c.axJ : c.ax) !== false) && (!s.pos || (s.pos === 'e' ? !!c.end : !c.end)));      /* j = Špeciálne: spojené osi pomúrnic */
 /* Natočenie (13. 12.): nastavené pri spoji → os zvoleného prvku (prvok hore = c.X, druhý = c.hu) + uhol; inak ako doteraz */
 const rotOf = (t, c, pr, X, o) => { const s = ((getRo()[t] || {})[pr]) || {ref: preE(c.tm), r: 0};      /* 13. 12. používateľ: bez „ako doteraz“ – nenastavené = podľa osi prvku, ktorý leží na druhom, 0° */
   const A = (s.ref || preE(c.tm)) === preE(c.tm) ? X : c.hu || X; let b = deg(Math.atan2(A[1], A[0])); if (b <= -90) b += 180; else if (b > 90) b -= 180;      /* os bez smeru: vždy doprava / hore, aby boli symboly rovnako */
@@ -49,7 +49,7 @@ export function navrh2d(R, noKr) {
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;
     if (!noKr) { if (k === 'vv|o' || k === 'vv|pnv2') return;      /* to isté miesto nájdené z druhej strany */
-      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s)); }); if (!T.length) return; }
+      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, (getSp()[t] || {}).join)); }); if (!T.length) return; }
     else { if (BEZ.has(k)) return;
     const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;
     T = r.t.map(t => c.kd === 'zw' && c.sub === 'v' ? zwTypeOf(c, t) : t)      /* ležiaci W: F07 všade (výkres 26ZK153: 40×; „prvý od štítu“ = F08 je zatiaľ OVERIŤ) */.map(t => /^E0[34]$/.test(t) ? 'E01' : t);      /* 11. 12.: krokvová spojka vo výkrese len E01 (ľavá/pravá až vo výpise) */
@@ -59,8 +59,13 @@ export function navrh2d(R, noKr) {
     const S2 = getS2d(); T.forEach(t => { const o = S2[t + '@' + kk] || (ost && SPP.sym2d[t + '@' + k + '|ostry']) || SPP.sym2d[t + '@' + kk] || SPP.sym2d[t + '@' + k] || {dx: 0, dy: 0, r: 0}, X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0];
       let dy = o.dy, m = false;
       if (k === 'vv|r') { const q = S.partner(c); if (q && C.indexOf(q) < C.indexOf(c)) m = true; }      /* dvojica z oboch strán: druhý zrkadlovo */
-      out.push({n: t, x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: rotOf(t, c, pr, X, o), m, key: c.key, k, pr,
+      out.push({n: t, x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: rotOf(t, c, pr, X, o), m, key: c.key, k, pr, el: c.k,
         why: `${c.tm}${c.host ? ' → ' + c.host : ''}: ${SIT_N[k] || k}` }); }); });
   /* to isté miesto dvakrát (napr. nárožák na rohu leží na dvoch pomúrniciach v jednom bode) = jeden spoj */
-  return out.filter((q, i) => !out.some((o, j) => j < i && o.n === q.n && Math.hypot(o.x - q.x, o.y - q.y) < 5));
+  /* Špeciálne – jeden spoj v bode spojenia osí (13. 12. používateľ): ten istý spoj na tom istom prvku pri bode, kde sa spojili osi dvoch pomúrnic = jeden, presne v tom bode; inde sa nič nezlučuje */
+  const SP = noKr ? {} : getSp(), JPs = Object.values(SP).some(v => v.dup) ? joinPts(R) : [], jAt = q => JPs.find(([x, y, r]) => Math.hypot(q.x - x, q.y - y) <= r + 5);
+  const o2 = out.filter((q, i) => !out.some((o, j) => j < i && o.n === q.n && Math.hypot(o.x - q.x, o.y - q.y) < 5));
+  const keep = []; o2.forEach(q => { if (!(SP[q.n] || {}).dup) { keep.push(q); return; } const J = jAt(q); if (!J) { keep.push(q); return; }
+    const o = keep.find(z => z.n === q.n && z.el === q.el && z.jp === J); if (o) return; keep.push(Object.assign(q, {x: J[0], y: J[1], jp: J})); });
+  return keep;
 }
