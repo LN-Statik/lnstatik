@@ -1827,3 +1827,7 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 #pg .sp-top .lbx + .lt-b{margin-left:0}
 /* 13. 12. používateľ: nová verzia na serveri = ikona Obnoviť v hlavičke sa rozsvieti (jediné miesto na obnovenie) */
 html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg #ws-rf::after{content:'';position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#E0566F;box-shadow:0 0 0 2px rgba(224,86,111,.25)}
+/* 13. 12. používateľ – plocha v hlavičke (návrh 18): sklon | pôdorys m², rovnaký odstup od ikon ako medzi ikonami */
+#pg .ws-ar{display:inline-flex;align-items:center;height:30px;padding:0!important;margin-right:8px;gap:0;font-variant-numeric:tabular-nums}
+#pg .ws-ar span{font-size:13px!important;padding:0!important}#pg .ws-ar .ar-s{color:#D4D7DC!important}#pg .ws-ar .ar-p{color:#8A8F98!important}#pg .ws-ar .ar-u{color:#6E737B!important;margin-left:4px}
+#pg .ws-ar .ar-d{display:inline-block;width:1px;height:12px;background:#3A3E45;margin:0 10px}

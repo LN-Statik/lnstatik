@@ -179,7 +179,7 @@ function draw() {
   if (!HOST || !HOST.isConnected) return;
   const R = VZ.R, U = PODS(), m = R ? modeOf() : 'none';
   const ar = R ? roofArea(R) : null, inFr = window.parent !== window, f1 = v => v.toLocaleString('sk-SK', {maximumFractionDigits: 1, minimumFractionDigits: 1});
-  const arH = R && ar && ar.plan > 1 ? `<div class="ws-ar" title="${esc(ar.faces.map((f, i) => 'rovina ' + (i + 1) + ': ' + f1(f.s) + ' m² · ' + f.deg.toFixed(1).replace('.', ',') + '°').join('\n'))}"><span title="plocha strechy v pôdoryse">${f1(ar.plan)} m²</span></div>`      /* 3. 12. používateľ: len m² pôdorysne */ : '';
+  const arH = R && ar && ar.plan > 1 ? `<div class="ws-ar" title="${esc(ar.faces.map((f, i) => 'rovina ' + (i + 1) + ': ' + f1(f.s) + ' m² · ' + f.deg.toFixed(1).replace('.', ',') + '°').join('\n'))}"><span class="ar-s" title="plocha strechy v sklone ${f1(ar.slope)} m²">${Math.round(ar.slope)}</span><i class="ar-d"></i><span class="ar-p" title="plocha strechy v pôdoryse ${f1(ar.plan)} m²">${Math.round(ar.plan)}</span><span class="ar-u">m²</span></div>`      /* 13. 12. používateľ (návrh 18): v sklone | v pôdoryse, celé m² */ : '';
   const ico = d => `<svg viewBox="0 0 24 24" width="17" height="17"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   /* 12. 12. používateľ (2. verzia): len dve miesta – výber zákazky a modelový priestor (2D / 3D). Ikona ✓ = podklady + kontrola.
      Hore v strede Spoje · Sklad · Protokoly, vpravo pri m² Tlač – otvárajú sa ako tabuľa nad modelom, nie ako zvlášť strana. */
