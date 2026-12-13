@@ -1719,3 +1719,6 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 /* 13. 12. pomúrnica ako objekt v 2D: vybraná = modrá (ako symboly 5d), konce = modré štvorčeky na ťahanie */
 .p2-svg .p2-pm.sel{fill:#24364F;stroke:#2F86FF;stroke-width:1.4px}.p2-svg .p2-pmh{fill:#2F86FF;stroke:#fff;stroke-width:.8px;cursor:move}
 .vk-sheet .p2-pmh{display:none}.vk-sheet .p2-pm.sel{fill:#EFE3C4;stroke:#8C7A55}
+
+/* 13. 12. knižnica v 3D = knižnica z 2D (rovnaký vzhľad), pod lištou vľavo hore */
+.sp-lib.p2-3d.pl-side{top:62px;left:12px;bottom:64px;max-height:none;padding:6px 0!important}.sp-top .sp-tbs{display:flex;gap:2px;margin-left:4px;padding-left:4px;border-left:1px solid rgba(255,255,255,.08)}.sp-top .sp-tbs button{border:0;background:none;color:var(--ink2);border-radius:8px;padding:6px 7px;display:grid;place-items:center;cursor:pointer}.sp-top .sp-tbs button.on{color:var(--ink);background:rgba(255,255,255,.06)}.sp-lib.p2-3d .tb{margin-bottom:4px}
