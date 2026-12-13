@@ -40,6 +40,7 @@ const posOf = (t, c, pr, X, o) => { const {b, s} = rotOf(t, c, pr, X, o), a = b 
 /* SEGMENT (13. 12. používateľ): hlavný prvok sa pretínajúcimi prvkami rozdelí na úseky; do úsekov sa kladie spoj podľa nastavenia.
    Úseky: pomúrnica (os, kus po kuse) alebo prvok krovu (os v jeho dĺžke). Body rezu = miesta spojov s vybranými prvkami. */
 export function segMains(R, C, m, X) { const out = [], Xs = new Set(X || []); if (!Xs.size) return out; C = C || contacts(R);
+  if (m === 'POM' && getSp().join) return pomChains(R, C, Xs);
   if (m === 'POM') platesOf(R).forEach(p => { const d = [p.B[0] - p.A[0], p.B[1] - p.A[1]], L = Math.hypot(d[0], d[1]) || 1, e = [d[0] / L, d[1] / L];
       /* 13. 12. používateľ: pri „Spojiť osi pomúrnic“ je os súvislá aj cez roh – úsek siaha po spojený bod a rez je aj prvok, ktorý v rohu leží na druhej pomúrnici (napr. nárožák) */
       const J = getSp().join ? (joinExt(R)[p.i] || [0, 0]) : [0, 0], PC = p.pieces && p.pieces.length ? p.pieces : [{s0: 0, s1: L}];
@@ -51,17 +52,43 @@ export function segMains(R, C, m, X) { const out = [], Xs = new Set(X || []); if
       const cut = C.filter(c => { const hk = c.kd === 'vv' ? +c.key.split(':')[3] : c.kd === 'kv' ? c.hostK : null; return (c.k === k && Xs.has(c.kd === 'ul' ? 'POM' : preE(c.host))) || (hk === k && Xs.has(preE(c.tm))); }).map(pr);
       out.push({A: S.P0, e, s0: F.box[0] * cc, s1: F.box[2] * cc, cut, id: 'e' + k}); });
   return out; }
+/* 13. 12. používateľ: pri „Spojiť osi pomúrnic“ je os súvislá – pomúrnice, ktoré na seba nadväzujú (v jednej línii), sú jedna os;
+   so Špeciálne „Os ide zalomene cez roh“ aj cez rohy (hranice úsekov sú len pretínajúce prvky, nie roh). Vráti reťaze (aj uzavreté) s dĺžkou po osi. */
+function pomChains(R, C, Xs) { const PL = platesOf(R), JX = joinExt(R), bend = !!getSp().bend, out = [];
+  const P = PL.map(p => { const d = [p.B[0] - p.A[0], p.B[1] - p.A[1]], L = Math.hypot(d[0], d[1]) || 1, e = [d[0] / L, d[1] / L], j = JX[p.i] || [0, 0];
+    return {p, e, L, xa: j[0], xb: j[1], E: [[p.A[0] - e[0] * j[0], p.A[1] - e[1] * j[0]], [p.B[0] + e[0] * j[1], p.B[1] + e[1] * j[1]]], gaps: (p.pieces || []).length > 1}; });
+  const link = [];      /* link[i][end] = [k, end] */
+  P.forEach((a, i) => { link[i] = [null, null]; });
+  P.forEach((a, i) => P.forEach((b, k) => { if (k <= i || a.gaps || b.gaps) return; [0, 1].forEach(ea => [0, 1].forEach(eb => { const A = a.E[ea], B = b.E[eb], dd = Math.hypot(A[0] - B[0], A[1] - B[1]), par = Math.abs(a.e[0] * b.e[1] - a.e[1] * b.e[0]) < 0.2;
+      if (dd > Math.max(a.p.hw, b.p.hw) + 10) return; if (!par && !bend) return; if (link[i][ea] || link[k][eb]) return; link[i][ea] = [k, eb]; link[k][eb] = [i, ea]; })); }));
+  const seen = new Set();
+  const walk = (i0, e0) => { const seq = []; let i = i0, ein = e0; while (i != null && !seen.has(i)) { seen.add(i); const eout = 1 - ein; seq.push({i, rev: ein === 1}); const nx = link[i][eout]; if (!nx) break; i = nx[0]; ein = nx[1]; } return seq; };
+  const chains = []; P.forEach((a, i) => { if (seen.has(i)) return; if (a.gaps) { seen.add(i); return; } if (!link[i][0]) chains.push(walk(i, 0)); else if (!link[i][1]) chains.push(walk(i, 1)); });
+  P.forEach((a, i) => { if (!seen.has(i) && !a.gaps) { const s = walk(i, 0); s.loop = true; chains.push(s); } });
+  chains.forEach((seq, ci) => { let off = 0; const parts = seq.map(({i, rev}) => { const a = P[i], len = a.L + a.xa + a.xb, o = {a, rev, off, len}; off += len; return o; }), tot = off;
+    const cutM = new Map(), cut = [];      /* jedno miesto spoja = jeden rez (prednosť má vlastná pomúrnica miesta) */
+    parts.forEach(({a, rev, off: o, len}) => { const proj = c => { const r = [c.at[0] - a.p.A[0], c.at[1] - a.p.A[1]], s = r[0] * a.e[0] + r[1] * a.e[1], lat = Math.abs(r[0] * a.e[1] - r[1] * a.e[0]); return {s, lat}; };
+      C.forEach(c => { if (c.kd !== 'ul' || !Xs.has(preE(c.tm))) return; const {s, lat} = proj(c), sl = c.pi === a.p.i ? c.sP : s; if (c.pi !== a.p.i && (lat > a.p.hw + 5 || s < -a.xa - 5 || s > a.L + a.xb + 5)) return;
+        const u = sl + a.xa, v = o + (rev ? len - u : u), own = c.pi === a.p.i; if (!cutM.has(c.key) || (own && !cutM.get(c.key).own)) cutM.set(c.key, {v, own}); }); });
+    cutM.forEach(z => cut.push(z.v));
+    const at = s => { s = ((s % tot) + tot) % tot; const q = parts.find(z => s >= z.off - 1e-6 && s <= z.off + z.len + 1e-6) || parts[parts.length - 1], u = s - q.off, w = (q.rev ? q.len - u : u) - q.a.xa; return {x: q.a.p.A[0] + q.a.e[0] * w, y: q.a.p.A[1] + q.a.e[1] * w, e: q.a.e}; };
+    out.push({A: [0, 0], e: [1, 0], s0: 0, s1: tot, cut, loop: !!seq.loop, at, id: 'c' + ci}); });
+  /* pomúrnice s medzerou (rez) ostávajú samostatne */
+  P.filter(a => a.gaps).forEach(a => a.p.pieces.forEach(pc => out.push({A: a.p.A, e: a.e, s0: pc.s0, s1: pc.s1, cut: C.filter(c => c.kd === 'ul' && c.pi === a.p.i && Xs.has(preE(c.tm))).map(c => c.sP).filter(s => s >= pc.s0 - 1 && s <= pc.s1 + 1), id: 'p' + a.p.i + '.' + (pc.k || 0)})));
+  return out; }
 function segPlace(R, C) { const SG = getSg(), AO = getAoff(), out = [];
   Object.entries(SG).forEach(([t, L]) => { if (AO[t]) return; (L || []).forEach((g, gi) => { if (!g.m || !(g.x || []).length) return;
     segMains(R, C, g.m, g.x).forEach(M => { const cuts = [...new Set(M.cut.map(s => Math.round(s)))].sort((a, b) => a - b).filter((s, i, A) => !i || s - A[i - 1] > 20), eo = +g.eo || 0;
       const segs = []; for (let i = 0; i + 1 < cuts.length; i++) segs.push([cuts[i], cuts[i + 1], 0]);
-      if (g.ends && cuts.length) { if (cuts[0] - M.s0 > 1) segs.unshift([M.s0, cuts[0], 1]); if (M.s1 - cuts[cuts.length - 1] > 1) segs.push([cuts[cuts.length - 1], M.s1, 2]); }
+      if (M.loop && cuts.length) segs.push([cuts[cuts.length - 1], cuts[0] + M.s1, 0]);      /* uzavretá os (dookola) */
+      if (g.ends && cuts.length && !M.loop) { if (cuts[0] - M.s0 > 1) segs.unshift([M.s0, cuts[0], 1]); if (M.s1 - cuts[cuts.length - 1] > 1) segs.push([cuts[cuts.length - 1], M.s1, 2]); }
       segs.forEach(([a, b, en], si) => { const L0 = b - a; if (L0 < (+g.min || 0)) return; const lo = en === 1 ? M.s0 + eo : a, hi = en === 2 ? M.s1 - eo : b; if (hi - lo < 1) return;
         const n = +g.max > 0 ? Math.max(1, Math.ceil(L0 / +g.max) - (g.pos === 'a' ? 0 : 0)) : 1, P = [];
         if (g.pos === 'a') { for (let s = a + (+g.d || 0); s <= b - 1 && P.length < n; s += (+g.max || 1e9)) P.push(s); }
         else for (let i = 0; i < n; i++) P.push(a + L0 * (i + 1) / (n + 1));
-        P.forEach((s, pi) => { s = Math.max(lo, Math.min(hi, s)); const an = Math.atan2(M.e[1], M.e[0]) * 180 / Math.PI, b0 = an <= -90 ? an + 180 : an > 90 ? an - 180 : an, ra = b0 * Math.PI / 180, N = [-Math.sin(ra), Math.cos(ra)], dy = +g.dy || 0, dx = +g.dx || 0;
-          out.push({n: t, x: M.A[0] + M.e[0] * (s + dx) + N[0] * dy, y: M.A[1] + M.e[1] * (s + dx) + N[1] * dy, r: b0 + (+g.r || 0), m: false, key: `sg:${t}:${gi}:${M.id}:${si}:${pi}`, k: 'sg', pr: g.m, why: `segment ${g.m}: ${Math.round(L0)} mm` }); }); }); }); }); });
+        P.forEach((s, pi) => { s = Math.max(lo, Math.min(hi, s)); const Q = M.at ? M.at(s) : null, E2 = Q ? Q.e : M.e, an = Math.atan2(E2[1], E2[0]) * 180 / Math.PI, b0 = an <= -90 ? an + 180 : an > 90 ? an - 180 : an, ra = b0 * Math.PI / 180, N = [-Math.sin(ra), Math.cos(ra)], dy = +g.dy || 0, dx = +g.dx || 0;
+          const B0 = Q ? M.at(s + dx) : {x: M.A[0] + M.e[0] * (s + dx), y: M.A[1] + M.e[1] * (s + dx)};
+          out.push({n: t, x: B0.x + N[0] * dy, y: B0.y + N[1] * dy, r: b0 + (+g.r || 0), m: false, key: `sg:${t}:${gi}:${M.id}:${si}:${pi}`, k: 'sg', pr: g.m, why: `segment ${g.m}: ${Math.round(L0)} mm` }); }); }); }); }); });
   return out; }
 export function navrh2d(R, noKr) {
   if (!R || !R.sol) return [];
