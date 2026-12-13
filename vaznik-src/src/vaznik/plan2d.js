@@ -337,7 +337,7 @@ function render(box, panZoom) {
   /* miesta pri vkladaní (4. 12. používateľ): žltá = sem patrí vkladaný detail (nie tam, kde už spoj je); tyrkysový krúžok (priehľadný) = iné miesto možného spoja */
   const plDots = () => { if (!P.add) return ''; const f = FAM(P.add), own = placesFor(P.add), r = RR(), busy = o => P.syms.some(z => Math.hypot(z.x - o.x, z.y - o.y) < (FAM(z.n) === (o.f || f) ? 200 : 60));
     const gray = places().filter(o => !own.includes(o) && !own.some(q => Math.hypot(q.x - o.x, q.y - o.y) < 60) && !busy(o)), seen = [];
-    const g = gray.filter(o => { if (seen.some(q => Math.hypot(q.x - o.x, q.y - o.y) < 40)) return false; seen.push(o); return true; }).map(o => `<circle cx="${o.x}" cy="${o.y}" r="${(r * 0.24).toFixed(1)}" class="p2-pl2"/>`).join('');
+    const g = gray.filter(o => { if (seen.some(q => Math.hypot(q.x - o.x, q.y - o.y) < 40)) return false; seen.push(o); return true; }).map(o => `<circle cx="${o.x}" cy="${o.y}" r="${(r * 0.13).toFixed(1)}" class="p2-pl2"/>`).join('');      /* 13. 12. používateľ: iné miesta (sivozelené) menšie, žlté ostávajú */
     return g + own.filter(o => !busy(Object.assign({f}, o))).map(o => `<circle cx="${o.x}" cy="${o.y}" r="${(r * 0.32).toFixed(1)}" class="p2-pl"/>`).join(''); };
   const pick = (ev, p) => { if (P.add) return pickAdd(ev, p); let q = p, c = P.snapOn ? snapAt(IDX, p, RR(), from) : null; if (c) q = {x: c.p.x, y: c.p.y}; if (from && (P.ortho || ev.shiftKey)) { q = ortho(from, c ? q : p); c = c && Math.hypot(c.p.x - q.x, c.p.y - q.y) < 0.5 ? c : null; } return {q, c}; };
   /* stavový riadok s pevnou polohou a šírkou (3. 12. používateľ: „nemám rád zväčšujúce sa okná“): X a Y v pevných stĺpcoch, správa sa skráti */
