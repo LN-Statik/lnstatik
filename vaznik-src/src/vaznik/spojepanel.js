@@ -91,7 +91,7 @@ function krHtml(t) { const cnt = krCnt(), A = krList(t), key = (a, b) => [a, b].
     return `<div class="kr-g"><header><b>${esc(nm(b))}</b><i>${n}</i><span>kríži sa s</span><em>${s} miest</em><button class="sj-kd" data-krg="${b}" title="odobrať celú skupinu">✕</button></header>${I.map(i => row(i, b)).join('')}${more ? `<button class="kr-add" data-kra="${b}">+ pridať prvok</button>` : ''}</div>`; };
   const nw = G[''] ? G[''].map(i => { const L = E.filter(p => !mains.includes(p) && E.some(q => !used(i, q, p))); return `<div class="kr-g nw"><header><select class="sj-ks kr-m" data-krs="${i}:1">${opt(L, '', 'vyber hlavný prvok')}</select><button class="sj-kd" data-krd="${i}" title="zrušiť">✕</button></header></div>`; }).join('') : '';
   const body = mains.map(grp).join('') + nw;
-  return `<div class="kr">${body || '<div class="kr-0">Zatiaľ bez pravidla – spoj sa kladie podľa pôvodných pravidiel.</div>'}${G[''] ? '' : '<button class="sj-ms sj-ka" data-kra="">+ pridať hlavný prvok</button>'}</div>`; }
+  return `<div class="kr">${body || '<div class="kr-0">Zatiaľ bez pravidla – tlačidlo A tento spoj nekladie.</div>'}${G[''] ? '' : '<button class="sj-ms sj-ka" data-kra="">+ pridať hlavný prvok</button>'}</div>`; }
 function sheetHtml(t, n, L, PR) {
   const R2 = getR2d(), S2 = getS2d(), ks = Object.keys(SIT_N), rt = k => { try { return (ruleFor(k).t || []).map(x => /^E0[34]$/.test(x) ? 'E01' : x); } catch (e) { return []; } };
   const R = ks.map(k => { const key = t.id + '@' + k, in3 = rt(k).includes(t.id), def = SPP.isty.includes(key), ov = R2[key], on = ov != null ? ov : def, pos = S2[key] || SPP.sym2d[key] || {dx: 0, dy: 0, r: 0}; return {k, key, in3, def, ov, on, pos}; });
