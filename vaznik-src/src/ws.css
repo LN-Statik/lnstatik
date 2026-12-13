@@ -1945,3 +1945,12 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-skx{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:0;border-radius:7px;background:none;color:#8A8F98;cursor:pointer;padding:0}#pg .sj-skx:hover{color:#F1F2F4;background:rgba(255,255,255,.06)}
 /* 13. 12. používateľ: hlavička tabuliek nastavení spoja vyššia, text v strede */
 #pg .sj-rt2 th{padding:10px 8px!important;vertical-align:middle;line-height:1.3}
+/* 13. 12. používateľ: karta Kríženie – ktorý prvok sa môže krížiť s ktorým (trojuholníková tabuľka, číslo = miest v zákazke) */
+#pg .sj-kr table{border-collapse:separate;border-spacing:3px;font-size:12px}
+#pg .sj-kr thead th{font-weight:600;color:#8A8F98;font-size:11.5px;padding:8px 0;width:34px;text-align:center}
+#pg .sj-kr tbody th{text-align:left;font-weight:400;color:#8A8F98;padding:0 14px 0 2px;white-space:nowrap}#pg .sj-kr tbody th b{display:inline-block;min-width:40px;color:#E4E6EA;font-weight:600}
+#pg .sj-kr td{padding:0}
+#pg .sj-kc{display:flex;align-items:center;justify-content:center;width:34px;height:28px;border:1px solid rgba(255,255,255,.05);border-radius:7px;background:rgba(255,255,255,.015);color:#5E636B;font-size:11px;cursor:pointer;padding:0}
+#pg .sj-kc.v{background:rgba(255,255,255,.045);color:#8A8F98}#pg .sj-kc:hover{border-color:rgba(255,255,255,.2)}
+#pg .sj-kc.on{background:#3B6FE0;border-color:#3B6FE0;color:#fff}
+#pg .sj-krf{display:flex;gap:10px;align-items:center;margin-top:10px;min-height:20px}

@@ -5,7 +5,7 @@
 import {contacts} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
-import {getR2d, getS2d} from './spkat.js';
+import {getR2d, getS2d, getKr} from './spkat.js';
 import {SPP} from './spravidla.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
@@ -17,7 +17,11 @@ export const SIT_N = {'ul|m': 'väzník na pomúrnici – stredná podpora', 'ul
 const deg = a => a * 180 / Math.PI;
 
 /* R = model strechy; vráti [{n, x, y, r, m, key, k, why}] */
-export function navrh2d(R) {
+/* 13. 12. používateľ: Kríženie – prvky (predpony) a dvojica prvkov v mieste spoja; platí pre všetky spoje */
+export const KR_E = [['POM', 'pomúrnica'], ['V', 'väzník'], ['N', 'námetok'], ['PN', 'nárožák'], ['K', 'krokva'], ['NK', 'nárožná krokva'], ['UK', 'úžlabová krokva'], ['W', 'zavetrovací väzník'], ['O', 'okapová fošňa'], ['T', 'plochý väzník'], ['GL', 'štítový rebrík']];
+const preE = s => { const p = (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase(); return p === 'OF' ? 'O' : p; };
+export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host)].sort().join('×');
+export function navrh2d(R, noKr) {
   if (!R || !R.sol) return [];
   const C = contacts(R), S = situacie(R, C), out = [], pre = s => (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase();
   // štítový väzník: leží nad štítovou stenou (pod ním nie je pomúrnica, len stena) – os väzníka je v páse rovnobežnej steny
@@ -29,17 +33,20 @@ export function navrh2d(R) {
     return WL.some(p => { const d = [p.B[0] - p.A[0], p.B[1] - p.A[1]], L = Math.hypot(...d) || 1; if (Math.abs((d[0] * u[0] + d[1] * u[1]) / L) < 0.98) return false;
       const dist = Math.abs((p.A[0] - c.at[0]) * u[1] - (p.A[1] - c.at[1]) * u[0]); if (dist > p.hw + SPP.stit.tol) return false;
       const a = p.A[0] * u[0] + p.A[1] * u[1], b = p.B[0] * u[0] + p.B[1] * u[1]; return Math.max(a, b) > s0 + 100 && Math.min(a, b) < s1 - 100; }); };
-  C.forEach(c => { const k = S.kind(c); if (BEZ.has(k) || c.kd === 'ul' && false) return;
+  const KR = noKr ? {} : getKr(), KRt = Object.keys(KR), KD = {};
+  if (KRt.length) navrh2d(R, true).forEach(o => (KD[o.n] = KD[o.n] || new Set()).add(o.pr));      /* kde ho kladú pravidlá: tam ostáva aj rozlíšenie situácií (stredná / koncová podpora) */
+  C.forEach(c => { const k = S.kind(c), pr = krPair(c), bez = BEZ.has(k);
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
-    const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;
-    let T = r.t.map(t => c.kd === 'zw' && c.sub === 'v' ? zwTypeOf(c, t) : t)      /* ležiaci W: F07 všade (výkres 26ZK153: 40×; „prvý od štítu“ = F08 je zatiaľ OVERIŤ) */.map(t => /^E0[34]$/.test(t) ? 'E01' : t);      /* 11. 12.: krokvová spojka vo výkrese len E01 (ľavá/pravá až vo výpise) */
+    const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = bez ? null : ov ? {t: ov} : ruleFor(k); if ((!r || !r.t || !r.t.length) && !KRt.some(t => KR[t].includes(pr))) return;
+    let T = (r && r.t || []).map(t => c.kd === 'zw' && c.sub === 'v' ? zwTypeOf(c, t) : t)      /* ležiaci W: F07 všade (výkres 26ZK153: 40×; „prvý od štítu“ = F08 je zatiaľ OVERIŤ) */.map(t => /^E0[34]$/.test(t) ? 'E01' : t);      /* 11. 12.: krokvová spojka vo výkrese len E01 (ľavá/pravá až vo výpise) */
     T = [...new Set(T)].filter(t => t !== 'A01');      /* kotvy pomúrnice nie sú spojom väzníka – majú vlastné pravidlo (stred poľa) */
     let ost = false; if (k === 'vv|r') { const H = R.sol[+c.key.split(':')[3]]; if (H && H.u && c.X) { const lu = Math.hypot(H.u[0], H.u[1]) || 1; ost = Math.acos(Math.min(1, Math.abs((H.u[0] * c.X[0] + H.u[1] * c.X[1]) / lu))) * 180 / Math.PI < SPP.ostry; } }
     { const R2 = getR2d(); Object.keys(R2).forEach(x => { const [ty, s] = x.split('@'); if (s === kk && R2[x] && !T.includes(ty)) T.push(ty); }); T = T.filter(t => { const v = R2[t + '@' + kk]; return v != null ? v : SPP.isty.includes(t + '@' + kk); }); }      /* 13. 12.: len isté; pri spoji sa dá zapnúť / vypnúť (Spoje → list spoja) */
+    T = T.filter(t => !KR[t] || KR[t].includes(pr)); KRt.forEach(t => { if (KR[t].includes(pr) && !T.includes(t) && !(KD[t] && KD[t].has(pr))) T.push(t); });      /* Kríženie nastavené pri spoji má prednosť */
     const S2 = getS2d(); T.forEach(t => { const o = S2[t + '@' + kk] || (ost && SPP.sym2d[t + '@' + k + '|ostry']) || SPP.sym2d[t + '@' + kk] || SPP.sym2d[t + '@' + k] || {dx: 0, dy: 0, r: 0}, X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0];
       let dy = o.dy, m = false;
       if (k === 'vv|r') { const q = S.partner(c); if (q && C.indexOf(q) < C.indexOf(c)) m = true; }      /* dvojica z oboch strán: druhý zrkadlovo */
-      out.push({n: t, x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: deg(Math.atan2(X[1], X[0])) + o.r, m, key: c.key, k,
+      out.push({n: t, x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: deg(Math.atan2(X[1], X[0])) + o.r, m, key: c.key, k, pr,
         why: `${c.tm}${c.host ? ' → ' + c.host : ''}: ${SIT_N[k] || k}` }); }); });
   /* to isté miesto dvakrát (napr. nárožák na rohu leží na dvoch pomúrniciach v jednom bode) = jeden spoj */
   return out.filter((q, i) => !out.some((o, j) => j < i && o.n === q.n && Math.hypot(o.x - q.x, o.y - q.y) < 5));

@@ -244,6 +244,9 @@ export const getRules = () => Object.assign({}, ((office() || {}).spj || {}).rul
 /* 13. 12. používateľ: pravidlá ukladania v 2D pri spoji – kladie ho tlačidlo A v situácii (r2d) a poloha symbolu (s2d); spoločné pre kanceláriu */
 export const getR2d = () => Object.assign({}, ((office() || {}).spj || {}).r2d || {});
 export const getS2d = () => Object.assign({}, ((office() || {}).spj || {}).s2d || {});
+/* 13. 12. používateľ: Kríženie – pri spoji sa nastaví, ktorý prvok sa môže krížiť s ktorým (dvojice predpôn, napr. „V×POM“); nenastavené = podľa pravidiel */
+export const getKr = () => Object.assign({}, ((office() || {}).spj || {}).kr || {});
+export function setKr(t, a) { const o = own(); o.kr = o.kr || {}; if (a == null) delete o.kr[t]; else o.kr[t] = [...new Set(a)].sort(); officeSave(); }
 export function setR2d(k, v) { const o = own(); o.r2d = o.r2d || {}; if (v == null) delete o.r2d[k]; else o.r2d[k] = !!v; officeSave(); }
 export function setS2d(k, v) { const o = own(); o.s2d = o.s2d || {}; if (v == null) delete o.s2d[k]; else o.s2d[k] = v; officeSave(); }
 export function saveRules(r) { const o = own(); o.rules = Object.assign({}, r); officeSave(); }
