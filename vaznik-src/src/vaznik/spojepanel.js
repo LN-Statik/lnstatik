@@ -108,6 +108,7 @@ export async function spojeView(el, cx, redo, close) {
     return `<div class="sj-r${n ? '' : ' z'}${ST.sel === t.id ? ' on' : ''}" data-jrow="${esc(t.id)}" title="${esc(t.sk || '')}"><span class="sj-i">${symIcoL(t, 22)}</span><b class="sj-k">${esc(t.proj ? '#' + t.num : t.id)}</b><span class="sj-n">${n ? n + '×' : ''}</span><span class="sj-t">${sum(t) || '<em>–</em>'}</span></div>`; };
   const list = L2 => GROUPS.map(([g, n]) => { const G = L2.filter(t => t.g === g); return G.length ? `<div class="sj-g"><h5>${esc(n)}</h5>${G.map(row).join('')}</div>` : ''; }).join('');
   const used = T.filter(t => C[t.id]), rest = T.filter(t => !C[t.id]);
+  if (!el.querySelector('.sj-w')) ST.all = !used.length;      /* 13. 12. používateľ: pri otvorení Spoje – Použité, keď je 0, tak Ostatné */
   ST.sheets = ST.sheets.filter(id => L.ty[id]); if (ST.cur && !L.ty[ST.cur]) ST.cur = null; ST.sel = null;
   const t = ST.cur && L.ty[ST.cur], n = t ? C[t.id] || 0 : 0;
   const pop = '';
