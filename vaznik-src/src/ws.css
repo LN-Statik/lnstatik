@@ -1943,3 +1943,5 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 13. 12. používateľ: rozbalené Do skladu sa dá šípkou znova stiahnuť na kraj */
 #pg .sj-skl h4{display:flex;align-items:center;justify-content:space-between}
 #pg .sj-skx{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:0;border-radius:7px;background:none;color:#8A8F98;cursor:pointer;padding:0}#pg .sj-skx:hover{color:#F1F2F4;background:rgba(255,255,255,.06)}
+/* 13. 12. používateľ: hlavička tabuliek nastavení spoja vyššia, text v strede */
+#pg .sj-rt2 th{padding:10px 8px!important;vertical-align:middle;line-height:1.3}
