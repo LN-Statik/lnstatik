@@ -1935,3 +1935,5 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-rt2.k td:first-child,#pg .sj-rt2.k th:first-child{width:44px}#pg .sj-rt2.k td:last-child,#pg .sj-rt2.k th:last-child{width:70px}#pg .sj-rt2.p th:not(:first-child),#pg .sj-rt2.p td:not(:first-child){width:110px}
 /* 13. 12. používateľ: pod aktívnou záložkou (Spoje/Sklad/Protokoly) žiadna červená čiara – aktívna je len biela */
 #pg .ap-dock .ap-p.on{box-shadow:none!important}
+/* 13. 12. používateľ: tabuľka nastavení spoja je len pre 2D – bez stĺpca V 3D */
+#pg .sj-rt2.k td:last-child,#pg .sj-rt2.k th:last-child{width:auto}
