@@ -2080,3 +2080,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sg-c .ro-in{margin:0}#pg .sg-c .ro-in input{width:56px}
 #pg .sg-ch{display:flex;flex-wrap:wrap;gap:4px}#pg .sg-ch button{border:1px solid rgba(255,255,255,.07);background:none;color:#8A8F98;font-size:12px;padding:4px 10px;border-radius:13px;cursor:pointer}
 #pg .sg-ch button:hover{color:#E4E6EA}#pg .sg-ch button.on{color:#F1F2F4;border-color:rgba(91,140,240,.6);background:rgba(59,111,224,.16)}
+/* 13. 12. používateľ: Segment v štýle Kríženia */
+#pg .sg-x{grid-template-columns:190px minmax(0,1fr) 30px!important}
+#pg .sg-set{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 4px 4px 14px;padding-top:8px;border-top:1px solid rgba(255,255,255,.05)}
+#pg .sg-set .kr-sg + .kr-sg,#pg .sg-set .kr-mm + .kr-sg{padding-left:10px!important;border-left:1px solid rgba(255,255,255,.08)!important;border-radius:0!important}
+#pg .sg-io{display:inline-flex;align-items:center;gap:6px}#pg .sg-io i{display:inline-flex;color:#6E737B}
