@@ -5,11 +5,12 @@
 import {contacts} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
+import {getR2d, getS2d} from './spkat.js';
 import {SPP} from './spravidla.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
 const BEZ = new Set(['zv', 'vv|o', 'vv|pnv2']);
-const SIT_N = {'ul|m': 'väzník na pomúrnici – stredná podpora', 'ul|e': 'väzník na pomúrnici – koncová podpora', 'ul|s': 'šikmý väzník na pomúrnici (nárožný, roh)', 'ul|k': 'krátka pomúrnica',
+export const SIT_N = {'ul|m': 'väzník na pomúrnici – stredná podpora', 'ul|e': 'väzník na pomúrnici – koncová podpora', 'ul|s': 'šikmý väzník na pomúrnici (nárožný, roh)', 'ul|k': 'krátka pomúrnica',
   'vv|r': 'rohový námetok na nárožáku (dvojica z oboch strán)', 'vv|v': 'kus opretý o valbový väzník', 'vv|k': 'kus kolmo na inom kuse', 'vv|s': 'kus šikmo na inom kuse', 'vv|pn': 'nárožák na valbovom väzníku',
   'vv|pnv': 'vrchol nárožáka na väzníku', 'vv|nk': 'nárožná krokva opretá o valbový väzník', 'vv|knk': 'krokva na nárožnej krokve', 'vv|nknk': 'nárožné krokvy vo vrchole',
   kv: 'krokva na väzníku (krokvová spojka)', 'kv|nk': 'nárožná krokva na väzníku', 'zw|v': 'zvislý zavetrovací väzník', 'zw|s': 'šikmý / ležiaci zavetrovací väzník'};
@@ -34,8 +35,8 @@ export function navrh2d(R) {
     let T = r.t.map(t => c.kd === 'zw' && c.sub === 'v' ? zwTypeOf(c, t) : t)      /* ležiaci W: F07 všade (výkres 26ZK153: 40×; „prvý od štítu“ = F08 je zatiaľ OVERIŤ) */.map(t => /^E0[34]$/.test(t) ? 'E01' : t);      /* 11. 12.: krokvová spojka vo výkrese len E01 (ľavá/pravá až vo výpise) */
     T = [...new Set(T)].filter(t => t !== 'A01');      /* kotvy pomúrnice nie sú spojom väzníka – majú vlastné pravidlo (stred poľa) */
     let ost = false; if (k === 'vv|r') { const H = R.sol[+c.key.split(':')[3]]; if (H && H.u && c.X) { const lu = Math.hypot(H.u[0], H.u[1]) || 1; ost = Math.acos(Math.min(1, Math.abs((H.u[0] * c.X[0] + H.u[1] * c.X[1]) / lu))) * 180 / Math.PI < SPP.ostry; } }
-    T = T.filter(t => SPP.isty.includes(t + '@' + kk));      /* 13. 12.: len isté */
-    T.forEach(t => { const o = (ost && SPP.sym2d[t + '@' + k + '|ostry']) || SPP.sym2d[t + '@' + kk] || SPP.sym2d[t + '@' + k] || {dx: 0, dy: 0, r: 0}, X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0];
+    { const R2 = getR2d(); Object.keys(R2).forEach(x => { const [ty, s] = x.split('@'); if (s === kk && R2[x] && !T.includes(ty)) T.push(ty); }); T = T.filter(t => { const v = R2[t + '@' + kk]; return v != null ? v : SPP.isty.includes(t + '@' + kk); }); }      /* 13. 12.: len isté; pri spoji sa dá zapnúť / vypnúť (Spoje → list spoja) */
+    const S2 = getS2d(); T.forEach(t => { const o = S2[t + '@' + kk] || (ost && SPP.sym2d[t + '@' + k + '|ostry']) || SPP.sym2d[t + '@' + kk] || SPP.sym2d[t + '@' + k] || {dx: 0, dy: 0, r: 0}, X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0];
       let dy = o.dy, m = false;
       if (k === 'vv|r') { const q = S.partner(c); if (q && C.indexOf(q) < C.indexOf(c)) m = true; }      /* dvojica z oboch strán: druhý zrkadlovo */
       out.push({n: t, x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: deg(Math.atan2(X[1], X[0])) + o.r, m, key: c.key, k,

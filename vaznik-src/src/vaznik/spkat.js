@@ -241,6 +241,11 @@ export const tyAlias = id => TY_ALIAS[id] || id;
 export const typeList = L => Object.values(L.ty).filter(t => !TY_ALIAS[t.id]).sort((a, b) => a.id.localeCompare(b.id, 'sk', {numeric: true}));
 // pravidlá automatického návrhu spojov (druh miesta → typ spoja), spoločné pre firmu
 export const getRules = () => Object.assign({}, ((office() || {}).spj || {}).rules || {});
+/* 13. 12. používateľ: pravidlá ukladania v 2D pri spoji – kladie ho tlačidlo A v situácii (r2d) a poloha symbolu (s2d); spoločné pre kanceláriu */
+export const getR2d = () => Object.assign({}, ((office() || {}).spj || {}).r2d || {});
+export const getS2d = () => Object.assign({}, ((office() || {}).spj || {}).s2d || {});
+export function setR2d(k, v) { const o = own(); o.r2d = o.r2d || {}; if (v == null) delete o.r2d[k]; else o.r2d[k] = !!v; officeSave(); }
+export function setS2d(k, v) { const o = own(); o.s2d = o.s2d || {}; if (v == null) delete o.s2d[k]; else o.s2d[k] = v; officeSave(); }
 export function saveRules(r) { const o = own(); o.rules = Object.assign({}, r); officeSave(); }
 export function saveType(t, bump) { const o = own(); const c = clone(t); delete c.own; delete c.job; delete c.newer; const old = lib(true).ty[t.id];
   if (bump && old) { c.ver = (old.ver || 1) + 1; c.hist = (old.hist || []).concat([{ver: old.ver || 1, it: old.it, pc: old.pc, t: Date.now()}]).slice(-6); c.hist.forEach(h => { if (h.pc === undefined) delete h.pc; }); }

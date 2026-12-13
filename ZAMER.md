@@ -102,3 +102,4 @@
 - 13. 12.: všetko v lištách (hlavička, spodné nástroje 2D/3D, knižnica) na jednej osi – zarovnanie overovať meraním nakreslených pixelov, nie rámčekov. Súhrn ≡ má pevné výšky častí podľa obvyklého obsahu (Materiál 35 %, Bloky 20 %, Prvky strechy 45 %).
 - 13. 12.: nikde posúvanie do šírky; zvislé posúvače tenké, bez šípok.
 - 13. 12.: okno zloženia bloku (Spoje) – moderné sklo, skupiny ako nadpisy, rovnaký prostriedok v jednom riadku (polohy sa rozbalia), bez tabuľkových rámikov; pri posúvaní zoznamu nezmizne.
+- 13. 12.: klik na spoj v okne Spoje otvorí LIST spoja (ako nový hárok v Exceli, záložky dole): hore popis, pod tým spojovací materiál, pod tým veľmi detailné pravidlá ukladania v 2D. Automatický spoj sa ladí po jednom spoji (začíname D02), nie všeobecnými pravidlami.

@@ -3,12 +3,15 @@
 // Varianty z 12. 12.: hlavička Spoje = okno v strede, model stmavený (04); v 2D ikona dole = úzky súhrn vpravo (06) – materiál so skladom a použité bloky.
 // Bez zbytočných textov: symbol, kód, počet, zloženie; popis symbolu len v title.
 import {lib, typeList, saveType, isSeedType, resetType, GROUPS, prStk, stockItem, stockQty} from './spkat.js';
-import {symIcoL} from './spui.js';
+import {symIcoL, ruleFor} from './spui.js';
+import {SIT_N} from './navrh2d.js';
+import {SPP} from './spravidla.js';
+import {getR2d, getS2d, setR2d, setS2d} from './spkat.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n).toLocaleString('sk-SK');
-const ST = {all: false, sel: null, anim: false, menu: null, exp: null};
-export const spojeSel = id => { ST.sel = id; ST.anim = true; };      /* otvorí okno so zložením bloku (po položení nového detailu) */
+const ST = {all: false, sel: null, anim: false, menu: null, exp: null, sheets: [], cur: null, allSit: false};
+export const spojeSel = id => { if (!ST.sheets.includes(id)) ST.sheets.push(id); ST.cur = id; };      /* 13. 12.: po položení nového detailu sa otvorí jeho list */      /* otvorí okno so zložením bloku (po položení nového detailu) */
 
 /* materiál zákazky = Σ (počet symbolov × množstvo na symbol); C = {typ: počet} */
 export function spojeMat(C) { const L = lib(true), need = {};
@@ -68,6 +71,20 @@ export async function spojeQuick(host, cx, id, close) {
   const P = host.firstChild; P.onclick = ev => { ev.stopPropagation(); if (ST.menu && !ev.target.closest('.sj-mn,[data-jmenu]')) { ST.menu = null; spojeQuick(host, cx, id, close); } };
   popWire(host, t, L, () => spojeQuick(host, cx, id, close), close);
 }
+/* 13. 12. používateľ: LIST SPOJA (ako nový hárok v Exceli) – hore popis, pod ním spojovací materiál, pod ním pravidlá ukladania v 2D */
+const GN2 = Object.fromEntries(GROUPS);
+function sheetHtml(t, n, L, PR) {
+  const R2 = getR2d(), S2 = getS2d(), ks = Object.keys(SIT_N), rt = k => { try { return (ruleFor(k).t || []).map(x => /^E0[34]$/.test(x) ? 'E01' : x); } catch (e) { return []; } };
+  const R = ks.map(k => { const key = t.id + '@' + k, in3 = rt(k).includes(t.id), def = SPP.isty.includes(key), ov = R2[key], on = ov != null ? ov : def, pos = S2[key] || SPP.sym2d[key] || {dx: 0, dy: 0, r: 0}; return {k, key, in3, def, ov, on, pos}; });
+  const main = R.filter(r => r.in3 || r.on || r.ov != null), rest = R.filter(r => !main.includes(r));
+  const row = r => `<tr class="${r.on ? 'on' : ''}"><td><button class="sj-tg${r.on ? ' on' : ''}" data-r2d="${esc(r.key)}" title="${r.on ? 'tlačidlo A ho tu kladie – vypnúť' : 'zapnúť – tlačidlo A ho tu položí'}"></button></td><td><b>${esc(SIT_N[r.k])}</b>${r.ov != null && r.ov !== r.def ? '<em class="sj-own">upravené</em>' : ''}</td><td class="mu">${r.in3 ? 'áno' : '–'}</td>
+    <td><input class="sj-pi" data-s2d="${esc(r.key)}:dx" value="${r.pos.dx || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dy" value="${r.pos.dy || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:r" value="${r.pos.r || 0}"></td></tr>`;
+  return `<div class="sj-sh"><section class="sj-s1"><span class="sj-big">${symIcoL(t, 52)}</span><div><h2>${esc(t.proj ? 'Detail ' + t.num : t.id)}</h2><p>${esc(t.sk || '')}</p><div class="sj-meta"><span>${esc(GN2[t.g] || '')}</span><span>${n ? n + '× v projekte' : 'v projekte nie je'}</span>${t.own ? '<span>upravený kanceláriou</span>' : ''}</div></div></section>
+    <section class="sj-s2"><h4>Spojovací materiál</h4>${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</section>
+    <section class="sj-s3"><h4>Ukladanie v 2D</h4><p class="sj-note">Kde ho položí tlačidlo A a ako je symbol posunutý (mm) a natočený (°) voči bodu spoja.</p>
+      <table class="sj-rt2"><thead><tr><th></th><th>Situácia</th><th>V 3D</th><th>Posun x</th><th>Posun y</th><th>Natočenie</th></tr></thead><tbody>${main.map(row).join('') || '<tr><td colspan="6" class="mu">Žiadna situácia – zapni nižšie.</td></tr>'}</tbody>
+      ${rest.length ? `<tbody class="sj-more">${ST.allSit ? rest.map(row).join('') : ''}</tbody>` : ''}</table>
+      ${rest.length ? `<button class="sj-ms" data-allsit>${ST.allSit ? 'skryť ostatné situácie' : 'ďalšie situácie (' + rest.length + ')'}</button>` : ''}</section></div>`; }
 export async function spojeView(el, cx, redo, close) {
   const {C, sk: SK, set: setSk} = await counts(cx, true), L = lib(true), T = typeList(L), PR = prSort(L);
   const sum = t => (t.it || []).map(q => `${q.n}× ${esc((L.pr[q.pr] || {}).sk || q.pr)}`).join('<i>·</i>');
@@ -75,22 +92,29 @@ export async function spojeView(el, cx, redo, close) {
     return `<div class="sj-r${n ? '' : ' z'}${ST.sel === t.id ? ' on' : ''}" data-jrow="${esc(t.id)}" title="${esc(t.sk || '')}"><span class="sj-i">${symIcoL(t, 22)}</span><b class="sj-k">${esc(t.proj ? '#' + t.num : t.id)}</b><span class="sj-n">${n ? n + '×' : ''}</span><span class="sj-t">${sum(t) || '<em>–</em>'}</span></div>`; };
   const list = L2 => GROUPS.map(([g, n]) => { const G = L2.filter(t => t.g === g); return G.length ? `<div class="sj-g"><h5>${esc(n)}</h5>${G.map(row).join('')}</div>` : ''; }).join('');
   const used = T.filter(t => C[t.id]), rest = T.filter(t => !C[t.id]);
-  const t = ST.sel && L.ty[ST.sel], n = t ? C[t.id] || 0 : 0;
-  const pop = t ? popHtml(t, n, L, PR, ST.anim) : '';
+  ST.sheets = ST.sheets.filter(id => L.ty[id]); if (ST.cur && !L.ty[ST.cur]) ST.cur = null; ST.sel = null;
+  const t = ST.cur && L.ty[ST.cur], n = t ? C[t.id] || 0 : 0;
+  const pop = '';
+  const tabs = `<nav class="sj-sheets"><button class="${!t ? 'on' : ''}" data-jsh="">Spoje</button>${ST.sheets.map(id => `<button class="${ST.cur === id ? 'on' : ''}" data-jsh="${esc(id)}">${symIcoL(L.ty[id], 14)}<span>${esc(L.ty[id].proj ? '#' + L.ty[id].num : id)}</span><i data-jshx="${esc(id)}" title="zavrieť list">×</i></button>`).join('')}</nav>`;
   ST.anim = false;
-  el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Spoje</b><nav class="sj-tabs">${[[0, 'Použité', used.length], [1, 'Ostatné', rest.length]].map(([k, n, c]) => `<button class="${!!k === !!ST.all ? 'on' : ''}" data-jtab="${k}">${n}<i>${c}</i></button>`).join('')}</nav><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header>
-    <div class="sj-b2"><section class="ap-scr sj-l" id="sj-l">${ST.all ? list(rest) : list(used) || '<div class="sj-e">–</div>'}${pop}</section>
+  el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Spoje</b><nav class="sj-tabs"${t ? ' hidden' : ''}>${[[0, 'Použité', used.length], [1, 'Ostatné', rest.length]].map(([k, n, c]) => `<button class="${!!k === !!ST.all ? 'on' : ''}" data-jtab="${k}">${n}<i>${c}</i></button>`).join('')}</nav><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header>
+    ${t ? `<div class="sj-b2 sj-b2s"><section class="ap-scr sj-shw">${sheetHtml(t, n, L, PR)}</section></div>` : ''}<div class="sj-b2"${t ? ' hidden' : ''}><section class="ap-scr sj-l" id="sj-l">${ST.all ? list(rest) : list(used) || '<div class="sj-e">–</div>'}${pop}</section>
     <aside class="sj-rt sj-skl"><h4>Do skladu</h4>${(() => { const M = spojeMat(C), kv = M.find(m => /^konvex/i.test(m.sk)), R = M.map(m => [m.id, m.sk, m.n]).concat(kv ? [['plyn', 'Plyn', Math.ceil(kv.n / 1250)]] : []);      /* 12. 12. používateľ: počet pre sklad (s rezervou) sa nastavuje tu, Tlač je len náhľad; plyn = 1 náplň / 1250 konvexov */
       /* 12. 12. používateľ: sklad – vidieť koľko je nakreslené blokmi, rezervu (spoločnú aj pre každý riadok zvlášť) a výsledný počet */
       const g = +SK._pct || 0, RP = SK._rp || {}, res = (id, n) => { const r = RP[id] != null ? +RP[id] : g; return Math.ceil(n * (1 + r / 100)); };
       return R.length ? `<div class="sj-pct"><span>Rezerva pre všetko</span><input data-jpct value="${g || ''}" placeholder="0"><i>%</i></div><div class="sj-sk sj-skh"><span></span><span>Nakreslené</span><span>Rezerva</span><span>Spolu</span></div>` + R.map(([id, nm, n]) => { const own = RP[id] != null, v = res(id, n);
-        return `<div class="sj-sk${own ? ' own' : ''}" title="${esc(nm)}"><span>${esc(nm)}</span><b class="d">${nf(n)}</b><label><input data-jrp="${esc(id)}" value="${own ? RP[id] : ''}" placeholder="${g || 0}"><i>%</i></label><b class="r${v > n ? ' up' : ''}">${nf(v)}</b></div>`; }).join('') : '<div class="sj-e">–</div>'; })()}</aside></div></div>`;
+        return `<div class="sj-sk${own ? ' own' : ''}" title="${esc(nm)}"><span>${esc(nm)}</span><b class="d">${nf(n)}</b><label><input data-jrp="${esc(id)}" value="${own ? RP[id] : ''}" placeholder="${g || 0}"><i>%</i></label><b class="r${v > n ? ' up' : ''}">${nf(v)}</b></div>`; }).join('') : '<div class="sj-e">–</div>'; })()}</aside></div>${tabs}</div>`;
   /* poloha okna: vedľa kliknutého bloku, za jeho textom; nevyjde zo zoznamu */
   const P = el.querySelector('#sj-pop'), LS = el.querySelector('#sj-l');
   if (P && t) { const r = el.querySelector(`[data-jrow="${t.id}"]`); if (r) { const tx = r.querySelector('.sj-t'), x = Math.min(r.offsetLeft + Math.max(260, tx.offsetLeft + Math.min(tx.scrollWidth, 380) + 24), LS.clientWidth - P.offsetWidth - 16);
     const H = LS.parentElement; if (getComputedStyle(H).position === 'static') H.style.position = 'relative'; H.appendChild(P);      /* 13. 12. používateľ: okno stojí (mimo posúvaného zoznamu), vo zvislom strede zoznamu – pri posúvaní neposkakuje */
     P.style.left = (LS.offsetLeft + Math.max(16, x)) + 'px'; P.style.top = Math.max(LS.offsetTop + 8, LS.offsetTop + (LS.clientHeight - P.offsetHeight) / 2) + 'px'; } }
-  el.querySelectorAll('[data-jrow]').forEach(r => r.onclick = ev => { ev.stopPropagation(); const k = r.dataset.jrow; ST.anim = ST.sel !== k; ST.sel = ST.sel === k ? null : k; ST.menu = null; redo(); });
+  el.querySelectorAll('[data-jrow]').forEach(r => r.onclick = ev => { ev.stopPropagation(); const k = r.dataset.jrow; if (!ST.sheets.includes(k)) ST.sheets.push(k); ST.cur = k; ST.menu = null; ST.allSit = false; redo(); });      /* 13. 12.: klik = list spoja */
+  el.querySelectorAll('[data-jsh]').forEach(b => b.onclick = ev => { ev.stopPropagation(); if (ev.target.closest('[data-jshx]')) { const id = ev.target.closest('[data-jshx]').dataset.jshx; ST.sheets = ST.sheets.filter(x => x !== id); if (ST.cur === id) ST.cur = null; redo(); return; } ST.cur = b.dataset.jsh || null; ST.menu = null; redo(); });
+  if (t) { const SW = el.querySelector('.sj-shw'), PP = SW && SW.querySelector('.sj-pop'); if (PP) { PP.removeAttribute('id'); PP.onclick = ev => { if (ST.menu && !ev.target.closest('.sj-mn,[data-jmenu]')) { ST.menu = null; redo(); } }; popWire(PP, t, L, redo, () => {}); }
+    SW.querySelectorAll('[data-r2d]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const k = b.dataset.r2d, on = b.classList.contains('on'), def = SPP.isty.includes(k); setR2d(k, !on === def ? null : !on); redo(); });
+    SW.querySelectorAll('[data-s2d]').forEach(i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const [k, f] = i.dataset.s2d.split(':'), S2 = getS2d(), cur = Object.assign({dx: 0, dy: 0, r: 0}, S2[k] || SPP.sym2d[k] || {}); cur[f] = Math.round(parseFloat(i.value.replace(',', '.')) || 0); setS2d(k, cur); redo(); }; });
+    const ms = SW.querySelector('[data-allsit]'); if (ms) ms.onclick = ev => { ev.stopPropagation(); ST.allSit = !ST.allSit; redo(); }; }
   if (P) { P.onclick = ev => { ev.stopPropagation(); if (ST.menu && !ev.target.closest('.sj-mn,[data-jmenu]')) { ST.menu = null; redo(); } }; popWire(P, t, L, redo, () => { ST.sel = null; redo(); }); }
   if (LS) LS.onclick = () => { if (ST.sel) { ST.sel = null; ST.menu = null; redo(); } };
   el.querySelectorAll('[data-jtab]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = b.dataset.jtab === '1'; if (v === ST.all) return; ST.all = v; ST.sel = null; const sc = el.querySelector('.ap-scr'); if (sc) sc.scrollTop = 0; redo(); });

@@ -1897,3 +1897,29 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .p2-svg .p2r-strecha{stroke:#33373D}      /* 13. 12. používateľ: obrys strechy utlmený (dvojbodkočiarka ostáva) */
 .p2-svg .p2-stf{fill-opacity:.5}      /* 13. 12. používateľ: plocha steny o polovicu priesvitnejšia */
 .p2-svg .p2r-pom{fill-opacity:.9;stroke-opacity:.9}      /* 13. 12. používateľ: pomúrnica o 10 % priesvitnejšia */
+/* 13. 12. používateľ: list spoja ako nový hárok v Exceli – záložky dole, obsah: popis · spojovací materiál · ukladanie v 2D */
+#pg .sj-sheets{display:flex;gap:2px;align-items:flex-end;padding:0 12px;border-top:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.18);min-height:34px;overflow-x:hidden;flex:none}
+#pg .sj-sheets button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:0;border-radius:0 0 8px 8px;background:none;color:#8A8F98;font-size:12px;cursor:pointer}
+#pg .sj-sheets button:hover{color:#E4E6EA;background:rgba(255,255,255,.03)}#pg .sj-sheets button.on{background:rgba(255,255,255,.06);color:#F1F2F4;box-shadow:inset 0 2px 0 #9C3D50}
+#pg .sj-sheets button i{font-style:normal;color:#6E737B;padding:0 2px;border-radius:4px}#pg .sj-sheets button i:hover{color:#F1F2F4;background:rgba(255,255,255,.08)}
+#pg .sj-w{display:flex;flex-direction:column}#pg .sj-w > .sj-b2{flex:1 1 auto;min-height:0}
+#pg .sj-b2s{display:block}#pg .sj-shw{height:100%;overflow:auto;padding:18px 26px 24px}
+#pg .sj-sh{max-width:860px;margin:0 auto}#pg .sj-sh section{padding:16px 0;border-top:1px solid rgba(255,255,255,.06)}#pg .sj-sh section:first-child{border-top:0;padding-top:4px}
+#pg .sj-sh h4{margin:0 0 10px;font-size:12px;font-weight:500;color:#8A8F98}
+#pg .sj-s1{display:flex;gap:16px;align-items:center}#pg .sj-big{width:72px;height:72px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+#pg .sj-s1 h2{margin:0;font-size:22px;font-weight:600;color:#F1F2F4}#pg .sj-s1 p{margin:2px 0 6px;color:#B9BEC6;font-size:13px}
+#pg .sj-meta{display:flex;gap:6px;flex-wrap:wrap}#pg .sj-meta span{font-size:11.5px;color:#8A8F98;background:rgba(255,255,255,.04);border-radius:6px;padding:2px 8px}
+#pg .sj-s2 .sj-pop.sj-pop3{position:static;width:auto;max-width:520px;background:none!important;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
+#pg .sj-s2 .sj-pop3 .sj-ph{display:none}#pg .sj-s2 .sj-pop3 .sj-body{max-height:none}
+#pg .sj-note{margin:-4px 0 10px;color:#7E848C;font-size:12px}
+#pg .sj-rt2{width:100%;border-collapse:collapse;font-size:12.5px}#pg .sj-rt2 th{text-align:left;font-weight:500;font-size:11px;color:#6E737B;padding:0 8px 6px}
+#pg .sj-rt2 td{padding:5px 8px;border-top:1px solid rgba(255,255,255,.04);color:#C9CDD3;vertical-align:middle}#pg .sj-rt2 tr:not(.on) td b{color:#8A8F98;font-weight:400}#pg .sj-rt2 tr.on td b{font-weight:500;color:#E4E6EA}
+#pg .sj-rt2 .mu{color:#7E848C}#pg .sj-own{font-style:normal;margin-left:8px;font-size:10.5px;color:#E3B062}
+#pg .sj-tg{width:30px;height:17px;border-radius:9px;border:0;background:#2A2D33;position:relative;cursor:pointer;padding:0}#pg .sj-tg::after{content:'';position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#6E737B;transition:left .15s}
+#pg .sj-tg.on{background:#2F86FF}#pg .sj-tg.on::after{left:15px;background:#fff}
+#pg .sj-pi{width:56px;height:26px;padding:0 6px;text-align:center;border:0;border-radius:7px;background:rgba(255,255,255,.04);color:#F1F2F4;font-variant-numeric:tabular-nums}
+#pg .sj-ms{margin-top:8px;border:0;background:none;color:#8A8F98;font-size:12px;padding:4px 6px;border-radius:6px;cursor:pointer}#pg .sj-ms:hover{color:#F1F2F4;background:rgba(255,255,255,.04)}
+#pg .sj-b2[hidden],#pg .sj-tabs[hidden]{display:none!important}
+#pg .sj-b2.sj-b2s{display:block!important;grid-template-columns:none!important}#pg .sj-shw{display:block!important;width:100%}
+#pg .sj-sh{display:block!important;width:100%}#pg .sj-sh > section{display:block;width:100%}#pg .sj-sh > section.sj-s1{display:flex}
+#pg .sj-rt2{table-layout:auto}#pg .sj-rt2 th,#pg .sj-rt2 td{background:none!important}#pg .sj-rt2 td:nth-child(2){width:60%}#pg .sj-rt2 th:nth-child(3),#pg .sj-rt2 td:nth-child(3){white-space:nowrap}
