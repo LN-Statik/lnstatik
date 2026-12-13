@@ -1831,3 +1831,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .ws-ar{display:inline-flex;align-items:center;height:30px;padding:0!important;margin-right:8px;gap:0;font-variant-numeric:tabular-nums}
 #pg .ws-ar span{font-size:13px!important;padding:0!important}#pg .ws-ar .ar-s{color:#D4D7DC!important}#pg .ws-ar .ar-p{color:#8A8F98!important}#pg .ws-ar .ar-u{color:#6E737B!important;margin-left:4px}
 #pg .ws-ar .ar-d{display:inline-block;width:1px;height:12px;background:#3A3E45;margin:0 10px}
+/* 13. 12. používateľ: ikony vpravo v hlavičke rovnako veľké, rovnako vycentrované a v rovnakých odstupoch */
+#pg .ws-st #ws-rf,#pg .ws-st .ws-fs,#pg .ws-st #ws-set{margin:0!important;display:grid;place-items:center;width:32px;height:30px;padding:0}
+#pg .ws-st #ws-rf svg,#pg .ws-st .ws-fs svg,#pg .ws-st #ws-set svg{width:17px;height:17px;display:block}
