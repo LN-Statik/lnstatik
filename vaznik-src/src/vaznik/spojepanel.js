@@ -81,9 +81,11 @@ export async function spojeView(el, cx, redo, close) {
   /* poloha okna: vedľa kliknutého bloku, za jeho textom; nevyjde zo zoznamu */
   const P = el.querySelector('#sj-pop'), LS = el.querySelector('#sj-l');
   if (P && t) { const r = el.querySelector(`[data-jrow="${t.id}"]`); if (r) { const tx = r.querySelector('.sj-t'), x = Math.min(r.offsetLeft + Math.max(260, tx.offsetLeft + Math.min(tx.scrollWidth, 380) + 24), LS.clientWidth - P.offsetWidth - 16);
-    let y = r.offsetTop - 10; const maxY = LS.scrollTop + LS.clientHeight - P.offsetHeight - 12; if (y > maxY) y = Math.max(LS.scrollTop + 8, maxY); P.style.left = Math.max(16, x) + 'px'; P.style.top = y + 'px'; } }
+    const place = () => { let y = r.offsetTop - 10; const minY = LS.scrollTop + 8, maxY = LS.scrollTop + LS.clientHeight - P.offsetHeight - 12; if (y > maxY) y = maxY; if (y < minY) y = minY; P.style.top = Math.max(minY, y) + 'px'; };
+    P.style.left = Math.max(16, x) + 'px'; place(); LS.onscroll = place; } }      /* 13. 12. používateľ: pri posúvaní zoznamu okno nezmizne – drží sa pri bloku, inak pri okraji zoznamu */
   el.querySelectorAll('[data-jrow]').forEach(r => r.onclick = ev => { ev.stopPropagation(); const k = r.dataset.jrow; ST.anim = ST.sel !== k; ST.sel = ST.sel === k ? null : k; ST.menu = null; redo(); });
   if (P) { P.onclick = ev => { ev.stopPropagation(); if (ST.menu && !ev.target.closest('.sj-mn,[data-jmenu]')) { ST.menu = null; redo(); } }; popWire(P, t, L, redo, () => { ST.sel = null; redo(); }); }
+  if (LS && !P) LS.onscroll = null;
   if (LS) LS.onclick = () => { if (ST.sel) { ST.sel = null; ST.menu = null; redo(); } };
   el.querySelectorAll('[data-jtab]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = b.dataset.jtab === '1'; if (v === ST.all) return; ST.all = v; ST.sel = null; const sc = el.querySelector('.ap-scr'); if (sc) sc.scrollTop = 0; redo(); });
   { const rows = [...el.querySelectorAll('[data-jrp]')], N = {}; (function () { const M = spojeMat(C), kv = M.find(m => /^konvex/i.test(m.sk)); M.forEach(m => { N[m.id] = m.n; }); if (kv) N.plyn = Math.ceil(kv.n / 1250); })();
