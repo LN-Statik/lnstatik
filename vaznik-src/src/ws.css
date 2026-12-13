@@ -1937,3 +1937,5 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .ap-dock .ap-p.on{box-shadow:none!important}
 /* 13. 12. používateľ: tabuľka nastavení spoja je len pre 2D – bez stĺpca V 3D */
 #pg .sj-rt2.k td:last-child,#pg .sj-rt2.k th:last-child{width:auto}
+/* 13. 12. používateľ: okno Spoje vyššie – takmer celá výška modelu */
+.ap-sheet.ap-spo{height:calc(100% - 28px)!important}
