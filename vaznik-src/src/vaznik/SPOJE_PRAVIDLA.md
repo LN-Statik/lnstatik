@@ -201,6 +201,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA
+- 13. 12.: pri oprave chyby v 2D som zmenil aj spoločné štýly (čiara, svetlejší pás) a pokazil 3D, ktoré bolo vzor. Vzor sa nemení; chyba len v jednom pohľade sa opravuje len tam a po zmene porovnať vzor so snímkou používateľa.
 - 13. 12.: v 2D „rozhranie ide do stratena“ – vnútro knižnice (.sp-lib) dedilo zo starých štýlov 3D vlastné rozmazanie a rozmazávalo samotný panel. Pri zdieľaní komponentu medzi 2D a 3D hľadať zdedené vlastnosti po vrstvách (elementsFromPoint), nie len na obale.
 - 13. 12.: knižnica 2D vs 3D sa opäť líšila (tieň len v 3D) a pri zjednotení skla zmizol mliečny pás pod popismi, ktorý sa používateľovi páčil. Panel knižnice: pás so značkami plný, pod popismi samostatné rozmazanie; porovnávať vypočítané štýly 2D a 3D, nie len pohľadom.
 - 13. 12.: knižnica v 3D „to isté ako v 2D“ – nestačia rovnaké riadky, treba rovnakú štruktúru (section, lišta 74 × 42, rozmazanie, značka polohy) a overiť meraním polôh oproti 2D a snímkou vedľa seba.

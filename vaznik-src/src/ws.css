@@ -1757,7 +1757,4 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 #pg .ap-sheet .pf-tw table,#pg .ap-sheet .pt-blk table{background:none!important}      /* nie dvakrát cez seba */
 .p2-bk{border-radius:14px!important}      /* celá šírka panela */
 #pg .p2-sb button,#pg .p2-side.cmp.wide ~ .p2-sb button{background:var(--glass-txt)!important}#pg .p2-sb:not(.t) .p2-su,#pg .p2-sb:not(.b) .p2-sd{opacity:0!important;pointer-events:none}      /* šípky posunu len keď je kam – inak nič nezakrýva vrch / spodok panela */
-/* 13. 12. používateľ: v 2D rozhranie značky / popis „ide do stratena“ – ostrá deliaca čiara ako v 3D a pás s popisom o odtieň svetlejší aj nad čiernym pôdorysom */
-.p2-side.cmp,.p2-side.cmp.wide{background:linear-gradient(90deg,var(--glass-bg2) 0 72px,rgba(255,255,255,.09) 72px 73px,transparent 73px)!important}
-.p2-bk{background:linear-gradient(90deg,rgba(22,24,29,.82),rgba(22,24,29,.6))!important}
 .p2-side .sp-lib.p2-lib,.p2-side .p2-lib{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}      /* 13. 12.: zdedené rozmazanie zo .sp-lib rozmazávalo v 2D samotný panel (rozhranie značky / popis) */
