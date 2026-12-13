@@ -1736,3 +1736,14 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .ap-seg:has(button:last-child.on)::before{transform:translateX(100%)}
 #pg .ap-seg button{position:relative;z-index:1;width:48px;height:28px;padding:0!important;border-radius:999px;background:none!important;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted)}
 #pg .ap-seg button.on{background:none!important;color:var(--ink)}#pg .ap-seg button:not(.on):hover{color:var(--ink2)}
+
+/* 13. 12. používateľ: „prepracuj všetky okná – ako v 3D (rozmazané), len menej priehľadné, pre všetky okná v appke“.
+   Jedno sklo pre všetky okná, panely a lišty: tmavé, rozmazané, rovnaké nad strechou aj nad pôdorysom. */
+:root{--glass-bg:rgba(15,16,20,.84);--glass-bg2:rgba(15,16,20,.9);--glass-blur:blur(24px) saturate(.6);--glass-bd:1px solid rgba(255,255,255,.07)}
+.ap-sheet,.ws-pop,.p2-lyr,.p2-ldp,.vzt,.pf-box,.pl-seg,.p2-bot .p2-tools,.p2-tb3,.sp-top,.ws-tools > *,.p2-st,.vw-find > *{background:var(--glass-bg)!important;backdrop-filter:var(--glass-blur)!important;-webkit-backdrop-filter:var(--glass-blur)!important;border:var(--glass-bd)!important}
+.ap-sheet{box-shadow:0 24px 70px rgba(0,0,0,.45)!important}
+.pf-ov{background:rgba(0,0,0,.25)!important}
+/* knižnica 2D aj 3D: celý panel jedno sklo (pás so značkami o kúsok tmavší), rozmazanie pod popisom už nie je zvlášť */
+.p2-side.cmp.wide,.p2-side.cmp{background:linear-gradient(90deg,var(--glass-bg2) 0 72px,var(--glass-bg) 72px)!important;backdrop-filter:var(--glass-blur)!important;-webkit-backdrop-filter:var(--glass-blur)!important;border:var(--glass-bd)!important}
+.p2-side.cmp:not(.wide){background:var(--glass-bg2)!important}
+.p2-bk{display:none!important}
