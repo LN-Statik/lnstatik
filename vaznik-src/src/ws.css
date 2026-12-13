@@ -1746,7 +1746,7 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 /* knižnica 2D aj 3D (13. 12. používateľ: „panel pod symbolmi mal iný feeling“): pás so značkami plný, pod popismi samostatné mliečne rozmazanie (p2-bk) – menej priehľadné */
 .p2-side.cmp,.p2-side.cmp.wide{background:linear-gradient(90deg,var(--glass-bg2) 0 72px,transparent 72px)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:var(--glass-bd)!important}
 .p2-side.cmp:not(.wide){background:var(--glass-bg2)!important}
-.p2-bk{background:linear-gradient(90deg,rgba(4,5,7,.8),rgba(4,5,7,.56))!important;backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important}      /* 13. 12.: pôvodný „feeling“ (jemne rozmazaný model pod popismi), len o niečo menej priehľadný */
+.p2-bk{background:linear-gradient(90deg,rgba(4,5,7,.9),rgba(4,5,7,.78))!important;backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important}      /* 13. 12.: pôvodný „feeling“ (jemne rozmazaný model pod popismi), len o niečo menej priehľadný */
 /* 13. 12. používateľ: 2D = 3D aj v tieni (3D mal tieň a jemný obrys z .sp-lib, 2D nie) */
 .p2-side.cmp,.p2-side.cmp.wide,.sp-lib.p2-3d,.p2-tb3,.sp-top{box-shadow:0 22px 50px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07)!important}
 .vzt.vzt,.pf-ov .pf-box{background:var(--glass-bg)!important;backdrop-filter:var(--glass-blur)!important;-webkit-backdrop-filter:var(--glass-blur)!important;border:var(--glass-bd)!important}
@@ -1781,3 +1781,13 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 #pg .ap-dock .ap-p.ap-tl{background:#AA4256!important;color:#fff!important}#pg .ap-dock .ap-p.ap-tl:hover{background:#B84A60!important}
 #pg .ws-ar span{background:none!important;padding:0!important;font-size:13px;color:var(--muted)}
 #pg .ws-st .ws-fs,#pg .ws-st .ws-ib{border:0!important;background:none!important;box-shadow:none!important;color:var(--ink2);width:32px;height:30px;border-radius:8px}#pg .ws-st .ws-fs:hover,#pg .ws-st .ws-ib:hover{background:rgba(255,255,255,.05)!important;color:var(--ink)}
+
+/* 13. 12. používateľ: okno zloženia detailu = tabuľka (návrh 2) */
+.sj-pop2 .sj-tb{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.sj-pop2 .sj-tb th{text-align:left;font-weight:500;font-size:11px;color:var(--muted);padding:0 6px 6px;border-bottom:1px solid rgba(255,255,255,.08)}.sj-pop2 .sj-tb th.r,.sj-pop2 .sj-tb td.r{text-align:right}
+.sj-pop2 .sj-tb td{padding:6px;border-top:1px solid rgba(255,255,255,.05);vertical-align:middle}.sj-pop2 .sj-tb tr:first-child td{border-top:0}
+.sj-pop2 .sj-tb td input{width:44px;height:28px;text-align:center;font-weight:700;border-radius:7px}
+.sj-pop2 .sj-g2{color:var(--muted);font-size:12px;white-space:nowrap}
+.sj-pop2 .sj-tb td button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px}.sj-pop2 .sj-tb td button:hover{color:var(--ink)}
+.sj-pop2 .sj-ad{position:relative;margin-top:10px}.sj-pop2 .sj-add{border:1px dashed rgba(255,255,255,.18);background:none;color:var(--ink2);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer}.sj-pop2 .sj-add:hover,.sj-pop2 .sj-add.on{color:var(--ink);border-color:rgba(255,255,255,.35)}
+.sj-pop2 .sj-mn2 h6{margin:6px 8px 2px;font-size:10.5px;font-weight:600;color:var(--muted)}
