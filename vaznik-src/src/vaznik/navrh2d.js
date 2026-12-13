@@ -57,8 +57,8 @@ function segPlace(R, C) { const SG = getSg(), AO = getAoff(), out = [];
         const n = +g.max > 0 ? Math.max(1, Math.ceil(L0 / +g.max) - (g.pos === 'a' ? 0 : 0)) : 1, P = [];
         if (g.pos === 'a') { for (let s = a + (+g.d || 0); s <= b - 1 && P.length < n; s += (+g.max || 1e9)) P.push(s); }
         else for (let i = 0; i < n; i++) P.push(a + L0 * (i + 1) / (n + 1));
-        P.forEach((s, pi) => { s = Math.max(lo, Math.min(hi, s)); const an = Math.atan2(M.e[1], M.e[0]) * 180 / Math.PI, b0 = an <= -90 ? an + 180 : an > 90 ? an - 180 : an, ra = b0 * Math.PI / 180, N = [-Math.sin(ra), Math.cos(ra)], dy = +g.dy || 0;
-          out.push({n: t, x: M.A[0] + M.e[0] * s + N[0] * dy, y: M.A[1] + M.e[1] * s + N[1] * dy, r: b0 + (+g.r || 0), m: false, key: `sg:${t}:${gi}:${M.id}:${si}:${pi}`, k: 'sg', pr: g.m, why: `segment ${g.m}: ${Math.round(L0)} mm` }); }); }); }); }); });
+        P.forEach((s, pi) => { s = Math.max(lo, Math.min(hi, s)); const an = Math.atan2(M.e[1], M.e[0]) * 180 / Math.PI, b0 = an <= -90 ? an + 180 : an > 90 ? an - 180 : an, ra = b0 * Math.PI / 180, N = [-Math.sin(ra), Math.cos(ra)], dy = +g.dy || 0, dx = +g.dx || 0;
+          out.push({n: t, x: M.A[0] + M.e[0] * (s + dx) + N[0] * dy, y: M.A[1] + M.e[1] * (s + dx) + N[1] * dy, r: b0 + (+g.r || 0), m: false, key: `sg:${t}:${gi}:${M.id}:${si}:${pi}`, k: 'sg', pr: g.m, why: `segment ${g.m}: ${Math.round(L0)} mm` }); }); }); }); }); });
   return out; }
 export function navrh2d(R, noKr) {
   if (!R || !R.sol) return [];
