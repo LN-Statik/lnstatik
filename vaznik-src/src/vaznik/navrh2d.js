@@ -25,7 +25,8 @@ export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host)].so
 export const stOk = (c, s) => !s || ((!s.ax || c.ax !== false) && (!s.pos || (s.pos === 'e' ? !!c.end : !c.end)));
 /* Natočenie (13. 12.): nastavené pri spoji → os zvoleného prvku (prvok hore = c.X, druhý = c.hu) + uhol; inak ako doteraz */
 const rotOf = (t, c, pr, X, o) => { const s = ((getRo()[t] || {})[pr]); if (!s || !s.ref) return deg(Math.atan2(X[1], X[0])) + o.r;
-  const A = s.ref === preE(c.tm) ? X : c.hu || X; return deg(Math.atan2(A[1], A[0])) + (+s.r || 0); };
+  const A = s.ref === preE(c.tm) ? X : c.hu || X; let b = deg(Math.atan2(A[1], A[0])); if (b <= -90) b += 180; else if (b > 90) b -= 180;      /* os bez smeru: vždy doprava / hore, aby boli symboly rovnako */
+  return b + (+s.r || 0); };
 export function navrh2d(R, noKr) {
   if (!R || !R.sol) return [];
   const C = contacts(R), S = situacie(R, C), out = [], pre = s => (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase();

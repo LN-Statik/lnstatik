@@ -2032,3 +2032,18 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .kr-sg button{flex-direction:row!important;width:28px!important;height:26px!important;padding:0!important;border-radius:6px!important;background:none!important;box-shadow:none!important;color:#5A5F68!important}
 #pg .kr-sg button:hover{color:#9EA3AB!important}#pg .kr-sg button.on{color:#F1F2F4!important}
 #pg .kr-sg + .kr-sg{padding-left:12px!important;border-left:1px solid rgba(255,255,255,.08)!important;border-radius:0!important}
+/* 13. 12. používateľ: Natočenie s ukážkou */
+#pg .ro-r{display:grid;grid-template-columns:140px 176px minmax(0,1fr);gap:16px;align-items:center;padding:10px 6px 10px 14px;border-radius:10px}
+#pg .ro-r + .ro-r{border-top:1px solid rgba(255,255,255,.04)}
+#pg .ro-pv{position:relative;width:160px;height:96px;border-radius:10px;background:#0A0B0D;border:1px solid rgba(255,255,255,.06);overflow:hidden}
+#pg .ro-pv svg{display:block}#pg .ro-pv .pm{fill:#3A1D24;stroke:#6E2C3A;stroke-width:1}#pg .ro-pv .wd{fill:#2E2721;stroke:#4A4038;stroke-width:1}
+#pg .ro-pv .ax{stroke:#4A4E55;stroke-width:.8;stroke-dasharray:4 3}#pg .ro-pv .hl{stroke:#5B8CF0;stroke-width:1.4}#pg .ro-pv .hla{fill:#5B8CF0}
+#pg .ro-pv .lb{fill:#6E737B;font-size:9.5px}
+#pg .ro-sym{position:absolute;left:50%;top:50%;line-height:0;transition:transform .18s;filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
+#pg .ro-deg{position:absolute;right:6px;bottom:4px;font-style:normal;font-size:10.5px;color:#8A8F98}
+#pg .ro-c{display:flex;flex-direction:column;gap:6px;min-width:0}#pg .ro-l{font-size:11px;color:#6E737B}
+#pg .ro-seg{display:inline-flex;align-self:flex-start;padding:2px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}
+#pg .ro-seg button,#pg .ro-an button{border:0;background:none;color:#8A8F98;font-size:12px;padding:4px 10px;border-radius:6px;cursor:pointer}
+#pg .ro-seg button:hover,#pg .ro-an button:hover{color:#E4E6EA}#pg .ro-seg button.on,#pg .ro-an button.on{background:#2A2D33;color:#F1F2F4}
+#pg .ro-an{display:flex;align-items:center;gap:2px}#pg .ro-an b{min-width:40px;text-align:center;color:#F1F2F4;font-weight:500;font-size:12.5px}
+#pg .ro-an button:not(.q){font-size:15px;padding:2px 8px}#pg .ro-an .q{margin-left:2px}#pg .ro-an b + button{margin-right:10px}
