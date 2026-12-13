@@ -1725,3 +1725,14 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 /* lišta nad knižnicou v 3D = lišta z 2D (p2-tb3) */
 .sp-top{width:74px;height:42px;box-sizing:border-box;padding:0!important;gap:0;display:flex;align-items:center;justify-content:center;background:rgba(16,18,22,.8)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:14px!important;box-shadow:none!important}
 #pg .sp-top .lt-b{border:0;background:none;color:var(--ink2);border-radius:8px;padding:6px 8px;min-height:0;display:grid;place-items:center}#pg .sp-top .lt-b.on{color:var(--ink2);background:none}
+/* 13. 12. používateľ: knižnica 2D = 3D (bez tmavého pásika hore), lepšie čitateľná nad modelom, klik na celú krabičku knižnice; krajší prepínač 2D / 3D */
+.p2-side.cmp .p2-head{display:none!important}
+.p2-bk{background:linear-gradient(90deg,rgba(9,10,13,.9),rgba(9,10,13,.8))!important;backdrop-filter:blur(14px) saturate(.6)!important;-webkit-backdrop-filter:blur(14px) saturate(.6)!important}
+.p2-side.cmp.wide .t2 b{opacity:.9!important;color:#D4D7DC!important}.p2-side.cmp.wide .t2 small{opacity:.8!important}
+.p2-side.cmp.wide{background:linear-gradient(90deg,rgba(16,18,22,.94) 0 72px,transparent 72px)!important}
+.p2-tb3 .p2-top{width:100%;height:100%}.sp-top{padding:0!important}#pg .sp-top .lt-b{width:100%;height:100%;border-radius:13px}#pg .sp-top .lt-b:hover{color:var(--ink);background:rgba(255,255,255,.03)}
+.ap-seg{position:relative;display:grid!important;grid-template-columns:1fr 1fr;gap:0!important;padding:3px!important;border-radius:999px!important;background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.07)}
+.ap-seg::before{content:'';position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:linear-gradient(180deg,#34373D,#2B2D32);box-shadow:0 1px 3px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);transition:transform .22s cubic-bezier(.3,.7,.2,1)}
+.ap-seg:has(button:last-child.on)::before{transform:translateX(100%)}
+#pg .ap-seg button{position:relative;z-index:1;width:48px;height:28px;padding:0!important;border-radius:999px;background:none!important;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted)}
+#pg .ap-seg button.on{background:none!important;color:var(--ink)}#pg .ap-seg button:not(.on):hover{color:var(--ink2)}
