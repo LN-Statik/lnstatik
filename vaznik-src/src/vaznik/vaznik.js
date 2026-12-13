@@ -10,7 +10,7 @@ import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/va
 import {BR_KINDS, braceKind, braceAxes, braceHits} from './zavetrenie.js';
 import {contacts, platesOf, zavApply, POME} from './spoje.js';
 import {navrh2d} from './navrh2d.js';
-import {pomSpoj, stenyRohy} from './steny2d.js';
+import {pomSpoj, stenyRohy, stenySev} from './steny2d.js';
 import {objAt, objInfo, stenyObj, vaznikyObj, polyD, segDist} from './objekty.js';
 import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, thumbOf, spSaveStat} from './spui.js';
 import {lib as spLib} from './spkat.js';
@@ -95,6 +95,7 @@ export async function vzkLoad(zk) {
     if (VZ.zk !== zk) return;
     if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel); } catch (e) { VZ.pd = null; warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož aj ' + zk + '.dxf');
     step('build', 'run'); const T = jobTitle(F); VZ.R = buildRoofIfc(D, VZ.pjson, {name: T.name, place: T.place, dxf: VZ.pd && VZ.pd.text}); if (VZ.R.pom && !VZ.R.pom.ok) warn.push(VZ.R.pom.co + ': ' + VZ.R.pom.det);
+    try { if (VZ.R.pmr && VZ.R.pmr.layout) VZ.sevN = stenySev(VZ.R.pmr.layout.walls || []); } catch (e) { console.warn('švy stien', e); }      /* 13. 12.: šikmý šev v priamke a drobné odskoky z Pamiru */
     try { if (VZ.R.pmr && VZ.R.pmr.layout) VZ.pomN = pomSpoj(VZ.R.pmr.layout.walls || []); } catch (e) { console.warn("spoje pomúrnic", e); VZ.pomN = String(e && e.stack); }      /* 13. 12.: rohy pomúrnic (L, T, pokos) raz v modeli – 2D aj 3D kreslia tú istú pomúrnicu */
     if (VZ.pd && !VZ.R.stub) VZ.pd.R = VZ.R;      /* 13. 12.: steny a väzníky ako objekty – 2D kreslí z modelu */
     if (VZ.pd && VZ.R.pmr && VZ.R.pmr.layout) VZ.pd.walls = (VZ.R.pmr.layout.walls || []).filter(w => w.poly && w.poly.length >= 3).map(w => ({poly: w.poly, zt: w.zt, typ: w.typ || '', name: w.name || ''}));      /* 13. 12.: obrysy stien pre opravu kresby stien v 2D */

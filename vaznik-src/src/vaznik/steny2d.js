@@ -76,10 +76,45 @@ function spojPom(PM, C) { const kon = C.kon || 400, pravy = Math.sin((90 - (C.pr
       const tt = dot(sub(X, T.B.c0), T.B.d), ext = T.B.w; if (tt < T.B.t0 - (T.B.end[0] ? kon : ext) || tt > T.B.t1 + (T.B.end[1] ? kon : ext)) return;
       if (!best || dd < best.dd) best = {T, X, dd}; });
     if (!best) return; const dir = into(E.B, ie), S2 = best.T.B.S.slice().sort((p, q) => dot(sub(p.p, best.X), dir) - dot(sub(q.p, best.X), dir)); E.B.end[ie] = {p: S2[1].p, e: S2[1].d}; used.add(E.i + ':' + ie); }));
+  /* 13. 12. používateľ (26ZK166): voľný koniec so šikmým rezom z Pamiru (pokos do steny bez pomúrnice) → rovný rez po najďalší bod */
+  PM.forEach(E => [0, 1].forEach(ie => { if (used.has(E.i + ':' + ie) || E.zav[ie] || E.B.end[ie]) return; const ts = E.Q.map(p => dot(sub(p, E.B.c0), E.B.d)).sort((x, y) => x - y), d2 = ie ? ts[3] - ts[2] : ts[1] - ts[0];
+    const pe = endPt(E.B, ie), cont = PM.some(q => q !== E && Math.abs(crs(E.B.d, q.B.d)) < 0.02 && Math.abs(dot(sub(q.B.c0, E.B.c0), E.B.n)) < 5 && [0, 1].some(k => Math.hypot(...sub(endPt(q.B, k), pe)) < E.B.w + 10));      /* šikmý šev v priamke s ďalším kusom ostáva */
+    if (d2 > 2 && !cont) { E.B.end[ie] = {p: endPt(E.B, ie), e: E.B.n}; used.add(E.i + ':' + ie); } }));
 }
+/* 13. 12. používateľ (26ZK166): dve steny v priamke so šikmým švom (Pamir: stena ↔ prievlak) – šev zbytočne šikmý → rovný.
+   Roh dostane plná stena (nie prievlak, inak dlhšia), šev ide kolmo cez jej najďalší bod. Rovnako pomúrnice na nich. w.poly0 / w.pq0 = tvar z Pamiru. */
+function sevRovny(L, own) { const C = SPP.steny || {}, n = {c: 0};
+  const PM = L.map(o => Object.assign(o, {B: band(o.Q)})).filter(o => o.B);
+  PM.forEach((A, ia) => PM.forEach((B, ib) => { if (ib <= ia || Math.abs(crs(A.B.d, B.B.d)) > 0.02 || Math.abs(dot(sub(B.B.c0, A.B.c0), A.B.n)) > 5 || Math.abs(A.B.w - B.B.w) > 5) return;
+    const tA = q => dot(sub(q, A.B.c0), A.B.d), aT = [A.B.t0, A.B.t1], bT = B.Q.map(tA), b0 = Math.min(...bT), b1 = Math.max(...bT);
+    const ia2 = Math.abs(b0 - A.B.t1) < A.B.w + 10 ? 1 : Math.abs(b1 - A.B.t0) < A.B.w + 10 ? 0 : -1; if (ia2 < 0) return;      /* A koniec ia2 ↔ B koniec na tej strane */
+    const ib2 = dot(A.B.d, B.B.d) > 0 ? 1 - ia2 : ia2;
+    const obl = (o, i) => { const ts = o.Q.map(q => dot(sub(q, o.B.c0), o.B.d)).sort((x, y) => x - y); return i ? ts[3] - ts[2] : ts[1] - ts[0]; };
+    if (obl(A, ia2) < 2 && obl(B, ib2) < 2) return;
+    const endE = (o, i) => { const s = o.Q.map(q => [q, dot(sub(q, o.B.c0), o.B.d)]).sort((x, y) => x[1] - y[1]); return i ? [s[2][0], s[3][0]] : [s[0][0], s[1][0]]; };
+    const corner = (o, i) => { const [p1, p2] = endE(o, i); return L.some(q => q !== A && q !== B && q.Q.some(a1 => Math.hypot(...sub(a1, p1)) < 3) && q.Q.some(a1 => Math.hypot(...sub(a1, p2)) < 3)); };      /* šikmý koniec je skutočný roh s inou stenou */
+    if (corner(A, ia2) || corner(B, ib2)) return;
+    const [O, io, Z, iz] = own(A, B) ? [A, ia2, B, ib2] : [B, ib2, A, ia2], X = endPt(O.B, io);      /* najďalší bod vlastníka rohu */
+    O.B.end[io] = {p: X, e: O.B.n}; Z.B.end[iz] = {p: X, e: O.B.n}; n.c++; }));
+  return PM; }
+const quadOf = (o, ref) => { const Q = bandPoly(o.B, o.Q); if (!Q) return null; let N = [Q[0], Q[3], Q[2], Q[1]];
+  const mA = [(ref[0][0] + ref[1][0]) / 2, (ref[0][1] + ref[1][1]) / 2], dA = q => Math.hypot((q[0][0] + q[1][0]) / 2 - mA[0], (q[0][1] + q[1][1]) / 2 - mA[1]);
+  if (dA(N) > dA([N[3], N[2]])) N = [N[3], N[2], N[1], N[0]]; if (Math.hypot(N[0][0] - ref[0][0], N[0][1] - ref[0][1]) > Math.hypot(N[1][0] - ref[0][0], N[1][1] - ref[0][1])) N = [N[1], N[0], N[3], N[2]];
+  return N.map(p => p.map(v => Math.round(v * 10) / 10)); };
+export function stenySev(walls) { if (!(SPP.steny || {}).on) return 0; walls.forEach(w => { if (w.poly0) w.poly = w.poly0; });
+  /* drobnosti z Pamiru (odskok líca, medzera 1 mm): roh steny do SPP.steny.prichyt mm od rohu dlhšej steny sa naň prichytí */
+  { const tol = (SPP.steny || {}).prichyt || 10, Wd = walls.filter(w => w.poly && w.poly.length >= 3).map(w => { const P = w.poly; let l = 0; P.forEach((a, i) => { const c = P[(i + 1) % P.length]; l = Math.max(l, Math.hypot(c[0] - a[0], c[1] - a[1])); }); return {w, l}; }).sort((x, y) => y.l - x.l), FX = [];
+    Wd.forEach(({w}) => { let ch = false; const ax = (() => { const B = band(w.poly.map(p => [p[0], p[1]])); return B && B.L > 1.5 * B.w ? B.d : null; })(), kom = /kom[ií]n|chimney/i.test((w.typ || '') + ' ' + (w.name || ''));      /* len po osi steny (predĺžiť / skrátiť), nie šikmo cez líce */
+      const P = w.poly.map(p => { if (kom) return [p[0], p[1]]; let b = null; FX.forEach(u => { const d = Math.hypot(u[0] - p[0], u[1] - p[1]); if (d > 0.01 && d <= tol && (!ax || Math.abs(crs(ax, [(u[0] - p[0]) / d, (u[1] - p[1]) / d])) < 0.2) && (!b || d < b.d)) b = {u, d}; }); if (b) { ch = true; return [b.u[0], b.u[1]]; } return [p[0], p[1]]; });
+      if (ch) { if (!w.poly0) w.poly0 = w.poly; w.poly = P; } w.poly.forEach(p => FX.push(p)); }); }
+  const zb = w => w.zb != null ? w.zb : -3000, L = walls.map(w => ({w, Q: (w.poly || []).map(p => [p[0], p[1]])})).filter(o => o.Q.length === 4 && o.w.zt != null);
+  const PM = sevRovny(L, (A, B) => { const pa = zb(A.w) > -1000, pb = zb(B.w) > -1000; return pa !== pb ? !pa : A.B.L >= B.B.L; }); let n = 0;
+  PM.forEach(o => { if (!o.B.end[0] && !o.B.end[1]) return; const N = quadOf(o, o.w.poly); if (!N) return; if (!o.w.poly0) o.w.poly0 = o.w.poly; o.w.poly = N.map(p => [p[0], p[1]]); n++; }); return n; }
 /* 13. 12.: pomúrnica ako objekt – spoje rohov sa vypočítajú raz v modeli (w.pq = tvar pásu z pôdorysu), 2D aj 3D kreslia tú istú pomúrnicu (platesOf). w.pq0 = tvar z Pamiru */
 export function pomSpoj(walls) { const C = SPP.steny || {}; if (!C.on) return 0; const S = stenyInfo(walls, C, C.tol || 2);
   walls.forEach(w => { if (w.pq0) w.pq = w.pq0; });
+  { const zb = w => w.zb != null ? w.zb : -3000, L0 = walls.map(w => ({w, Q: (w.pq || []).map(p => [p[0], p[1]])})).filter(o => o.Q.length === 4);      /* šikmý šev pomúrnic v priamke → rovný (ako steny) */
+    sevRovny(L0, (A, B) => { const pa = zb(A.w) > -1000, pb = zb(B.w) > -1000; return pa !== pb ? !pa : A.B.L >= B.B.L; }).forEach(o => { if (!o.B.end[0] && !o.B.end[1]) return; const N = quadOf(o, o.w.pq); if (N) o.w.pq = N; }); }
   const PM = pomPasy(walls.map((w, i) => ({w, i, Q: (w.pq || []).map(p => [p[0], p[1]])})).filter(o => o.Q.length === 4), S.gOf); spojPom(PM, C); let n = 0;
   PM.forEach(o => { const Q = bandPoly(o.B, o.Q); if (!Q) return; const o0 = [Q[0], Q[3]], o1 = [Q[1], Q[2]]; if (!o.w.pq0) o.w.pq0 = o.w.pq; let N = [o0[0], o0[1], o1[1], o1[0]];
     /* rovnaký smer ako tvar z Pamiru (koniec A = P0–P1): úpravy konca (POME a / b) sa vzťahujú na ten istý koniec */

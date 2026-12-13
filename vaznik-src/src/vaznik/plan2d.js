@@ -398,7 +398,7 @@ function render(box, panZoom) {
   svg.addEventListener('pointerup', ev => {
     if (pdrag) { const d = pdrag; pdrag = null; if (d.moved) { pomCommit(); } return; }
     if (win) { const w = win; win = null; ov.innerHTML = ''; const px = Math.hypot(w.p.x - w.s.x, w.p.y - w.s.y) / mmpx();
-      if (px < 5) { if (!w.rem) { P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); P.ksel = new Set(); dselSync(); redraw(); drawOwn(); } if (objPick(w.p)) return; status(w.p, null, selInfo()); return; }      /* klik na stenu / väzník = údaje objektu */
+      if (px < 5) { if (!w.rem) { P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); P.ksel = new Set(); if (P.psel && P.psel.size) { P.psel = new Set(); pomRedraw(); } dselSync(); redraw(); drawOwn(); } if (objPick(w.p)) return;      /* 13. 12.: klik vedľa zruší aj výber pomúrnice (body koncov) */ status(w.p, null, selInfo()); return; }      /* klik na stenu / väzník = údaje objektu */
       const cr = w.p.x < w.s.x, r = {x0: Math.min(w.p.x, w.s.x), x1: Math.max(w.p.x, w.s.x), y0: Math.min(w.p.y, w.s.y), y1: Math.max(w.p.y, w.s.y)}, put = (set, k, ok) => { if (ok) w.rem ? set.delete(k) : set.add(k); };
       const lk = n => P.llock && P.llock.has(n); if (!lk(LY_SYM)) P.syms.forEach((q, i) => put(P.sel, i, q.x >= r.x0 && q.x <= r.x1 && q.y >= r.y0 && q.y <= r.y1));
       if (!lk(LY_OWN)) P.lines.forEach((l, i) => put(P.lsel, i, cr ? segTouchRect(l, r) : segInRect(l, r)));
