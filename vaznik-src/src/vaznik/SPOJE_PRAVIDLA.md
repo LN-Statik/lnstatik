@@ -180,7 +180,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Rohy stien v 3D (13. 12.): keď sa dve plné steny v rohu dotýkajú len hranou a štvorec rohu chýba (v Pamire je tam len prievlak alebo pokos), 3D ho doplní po spodok prievlaku; dáta Pamiru sa nemenia (`stenyRohy`); v 2D je ten istý roh plná stena a šípky Pamiru pri stenách sa nekreslia.
 - Steny a väzníky sú objekty modelu (13. 12., `objekty.js`): 2D ich kreslí z modelu (rovnako ako 3D; čiary z DXF, ktoré model má, sa nekreslia, ale ostávajú na chytanie bodov), klik v 2D aj 3D ukáže údaje a každý symbol / spoj z 2D nesie odkaz `ob` = {v, vm, s, sn} na väzník a stenu.
 - Steny z Pamiru sa v modeli dorovnajú (13. 12., `stenySev`): šikmý šev dvoch stien v priamke → rovný (roh dostane plná stena, nie prievlak; skutočný roh s inou stenou ostáva), roh steny do 10 mm (SPP.steny.prichyt) od rohu dlhšej steny sa naň prichytí len po osi steny; voľný šikmý koniec pomúrnice → rovný.
-- Symbol v 2D sa pri oddialení nezmenší pod SPP.p2d.symMinPx (18 px) na obrazovke; pri priblížení je v mierke (13. 12.).
+- Symboly v 2D sa pri oddialení nezväčšujú – vždy v mierke (13. 12. používateľ; SPP.p2d.symMinPx = 0).
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
