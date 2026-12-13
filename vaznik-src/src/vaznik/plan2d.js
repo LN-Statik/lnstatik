@@ -161,14 +161,14 @@ function modMark(D) { const S = stenyObj(OR), V = vaznikyObj(OR), on = (x, y) =>
 /* 13. 12. používateľ: krov sa nedal na prvý pohľad odlíšiť od stien → steny majú jemnú plnú plochu (pod pomúrnicou), prievlak slabšiu */
 function objFillSvg() { if (!OR || (P.lhide && P.lhide.has(LY_ST))) return ''; const d = L => L.map(s => 'M' + s.poly.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z').join(''), S = stenyObj(OR).filter(s => !s.kom);
   return `<path class="p2-stf" d="${d(S.filter(s => !s.pri))}"/><path class="p2-stf p2-stfp" d="${d(S.filter(s => s.pri))}"/><path class="p2-stf p2-stfk" d="${d(stenyObj(OR).filter(s => s.kom))}"/>`; }
-function objSvg() { if (!OR) return ''; const o = [], sel = P.osel, hs = P.lhide || new Set(), f = v => v.toFixed(1);
-  if (!hs.has(LY_ST)) { stenyObj(OR).forEach(s => o.push(`<polygon class="p2-ob p2-obs${s.id === sel ? ' sel' : ''}" data-ob="${esc(s.id)}" points="${s.poly.map(q => f(q[0]) + ' ' + f(q[1])).join(' ')}" ${NS}/>`));
+function objSvg(part) { if (!OR) return ''; const o = [], sel = P.osel, hs = P.lhide || new Set(), f = v => v.toFixed(1);
+  if (part !== 'v' && !hs.has(LY_ST)) { stenyObj(OR).forEach(s => o.push(`<polygon class="p2-ob p2-obs${s.id === sel ? ' sel' : ''}" data-ob="${esc(s.id)}" points="${s.poly.map(q => f(q[0]) + ' ' + f(q[1])).join(' ')}" ${NS}/>`));
     stenyObrys(OR).forEach(l => o.push(`<line class="p2r-stena${l.pri ? ' p2r-pri' : ''}" x1="${f(l.a[0])}" y1="${f(l.a[1])}" x2="${f(l.b[0])}" y2="${f(l.b[1])}" ${NS}/>`)); }
-  if (!hs.has(LY_VZ)) vaznikyObj(OR).forEach(v => { const n = [-v.u[1] * Math.max(v.w, 60) / 2, v.u[0] * Math.max(v.w, 60) / 2];
+  if (part !== 's' && !hs.has(LY_VZ)) vaznikyObj(OR).forEach(v => { const n = [-v.u[1] * Math.max(v.w, 60) / 2, v.u[0] * Math.max(v.w, 60) / 2];
     o.push(`<polygon class="p2-ob p2-obv${v.id === sel || sel === 'M:' + v.mark ? ' sel' : ''}" data-ob="${v.id}" points="${[[v.A[0] + n[0], v.A[1] + n[1]], [v.B[0] + n[0], v.B[1] + n[1]], [v.B[0] - n[0], v.B[1] - n[1]], [v.A[0] - n[0], v.A[1] - n[1]]].map(q => f(q[0]) + ' ' + f(q[1])).join(' ')}" ${NS}/><line class="p2r-prvok" x1="${f(v.A[0])}" y1="${f(v.A[1])}" x2="${f(v.B[0])}" y2="${f(v.B[1])}" ${NS}/>`); });
   return o.join(''); }
 function geomSvg(D, hide) {
-  const o = [], R = [], ES = (P && P.D === D && P.est) || {}, PO = P && P.D === D && P.plates; if (PO) R.push([ROLE_ORD.pom, `<g class="p2-pomg">${pomSvg()}</g>`]); if (OR && P && P.D === D) R.push([1.5, `<g class="p2-stfg">${objFillSvg()}</g>`], [ROLE_ORD.stena, `<g class="p2-obg">${objSvg()}</g>`]);      /* 13. 12.: pomúrnica = objekt modelu (rovnaký ako v 3D) */
+  const o = [], R = [], ES = (P && P.D === D && P.est) || {}, PO = P && P.D === D && P.plates; if (PO) R.push([ROLE_ORD.pom, `<g class="p2-pomg">${pomSvg()}</g>`]); if (OR && P && P.D === D) R.push([1.5, `<g class="p2-stfg">${objFillSvg()}</g>`], [1.6, `<g class="p2-obg" data-op="s">${objSvg('s')}</g>`], [ROLE_ORD.stena, `<g class="p2-obg" data-op="v">${objSvg('v')}</g>`]);      /* 13. 12.: pomúrnica = objekt modelu (rovnaký ako v 3D) */
   D.ents.forEach((e, ei) => { if (e.skip || (hide && hide.has(ei))) return; if (PO && e.role === 'pom') return; if (e.mod && OR) return; if (hide && P && P.lhide && P.lhide.has(e.ly)) return; const de = hide ? ` data-e="${ei}"` : '';
     if (ES[ei] && e.p && (e.t === 'LINE' || e.t === 'LWPOLYLINE' || e.t === 'POLYLINE')) { const c2 = ES[ei] === 'ln' ? 'p2-ln' : 'p2r-' + ES[ei];      /* typ čiary prevzatý nástrojom „prevziať vlastnosti“ */
       R.push([4, e.t === 'LINE' ? `<line class="${c2}" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>` : `<polyline class="${c2}" points="${e.p.map(v => v.toFixed(1)).join(' ')}${e.cl ? ' ' + e.p[0].toFixed(1) + ' ' + e.p[1].toFixed(1) : ''}" fill="none"${de} ${NS}/>`]); return; }
@@ -350,7 +350,7 @@ function render(box, panZoom) {
   const pomAt = q => { const L = pomList(); for (const p of L) for (const pc of p.pieces) if (inPoly(q, pc.quad.map(v => ({x: v[0], y: v[1]})))) return p; return null; };
   const pomHd = q => { let b = null; pomList().forEach(p => { if (!P.psel.has(p.i)) return; pomEnds(p).forEach(E => { const d = Math.hypot(E.P[0] - q.x, E.P[1] - q.y); if (d < RR() && (!b || d < b.d)) b = {p, E, d}; }); }); return b; };
   /* STENA / VÄZNÍK AKO OBJEKT (13. 12.): klik ukáže údaje; Esc = zrušiť */
-  const objRedraw = () => { const g2 = svg.querySelector('.p2-obg'); if (g2) g2.innerHTML = objSvg(); };
+  const objRedraw = () => { svg.querySelectorAll('.p2-obg').forEach(g2 => { g2.innerHTML = objSvg(g2.dataset.op); }); };      /* steny pod pomúrnicou (pomúrnica je navrchu), väzníky nad ňou */
   const objPick = q => { if (!OR) return false; let o = objAt(OR, [q.x, q.y], RR() * 0.4); if (o && P.lhide.has(o.id[0] === 'S' ? LY_ST : LY_VZ)) o = null; const id = o ? o.id : null; if (id !== (P.osel || null)) { P.osel = id; objRedraw(); } if (!o) return false; status(q, null, ' · ' + objInfo(o)); return true; };
   const pomInfo = p => `pomúrnica · ${f0(p.L0 + p.ea + p.eb)} mm · ${p.w1}${p.n2 > 1 ? ' × 2' : ''} mm${p.ea || p.eb ? ' · ' + (p.ea + p.eb > 0 ? '+' : '') + f0(p.ea + p.eb) + ' oproti pôvodnej' : ''}`;
   let mvE = null, mvR = 0; svg.addEventListener('pointermove', ev => { mvE = ev; if (!mvR) mvR = requestAnimationFrame(() => { mvR = 0; const e = mvE; mvE = null; if (e) onMove(e); }); });
