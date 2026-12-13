@@ -1758,3 +1758,26 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-bk{border-radius:14px!important}      /* celá šírka panela */
 #pg .p2-sb button,#pg .p2-side.cmp.wide ~ .p2-sb button{background:var(--glass-txt)!important}#pg .p2-sb:not(.t) .p2-su,#pg .p2-sb:not(.b) .p2-sd{opacity:0!important;pointer-events:none}      /* šípky posunu len keď je kam – inak nič nezakrýva vrch / spodok panela */
 .p2-side .sp-lib.p2-lib,.p2-side .p2-lib{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}      /* 13. 12.: zdedené rozmazanie zo .sp-lib rozmazávalo v 2D samotný panel (rozhranie značky / popis) */
+
+/* 13. 12. horná lišta: vľavo logo (menu) · číslo zákazky · bodka stavu · 2D/3D; v strede kapsula Spoje · Sklad · Protokoly · Tlač; vpravo m² a ikony bez rámikov */
+#pg .ws-lgb{border:0;background:none;padding:4px 6px;cursor:pointer;display:grid;place-items:center;border-radius:8px}#pg .ws-lgb:hover{background:rgba(255,255,255,.05)}
+#pg .ws-lgb svg{height:16px;width:24px}
+.ws-lgp{left:0;right:auto;width:180px;padding:6px}#pg .ws-lgp button{width:100%;text-align:left;border:0;background:none;color:var(--ink2);padding:8px 10px;border-radius:8px;font-size:13px;cursor:pointer}#pg .ws-lgp button:hover{background:rgba(255,255,255,.05);color:var(--ink)}
+#pg .ap-zk{font-size:15px;font-weight:700;letter-spacing:.02em;color:#F1F2F4;padding-right:6px}
+#pg .ws-dot{border:0;background:none;width:26px;height:26px;display:grid;place-items:center;cursor:pointer;padding:0;border-radius:50%}
+#pg .ws-dot i{width:9px;height:9px;border-radius:50%;background:#C9445F;box-shadow:0 0 0 3px rgba(201,68,95,.2)}#pg .ws-dot.ok i{background:#8DC26F;box-shadow:0 0 0 3px rgba(141,194,111,.18)}#pg .ws-dot:hover i{box-shadow:0 0 0 5px rgba(201,68,95,.25)}#pg .ws-dot.ok:hover i{box-shadow:0 0 0 5px rgba(141,194,111,.25)}
+#pg .ap-dock{display:flex;align-items:center;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+#pg .ap-dock .ap-p{border:0;background:none;color:#D4D7DC;padding:5px 12px;border-radius:9px;font-size:13px;font-weight:500}
+#pg .ap-dock .ap-p:hover{background:rgba(255,255,255,.05)}#pg .ap-dock .ap-p.on{background:#2E3036;color:#F1F2F4}
+#pg .ap-dock .ap-tl{background:#AA4256!important;color:#fff!important;font-weight:700;margin-left:6px}#pg .ap-dock .ap-tl:hover{background:#B84A60!important}
+#pg .ws-ar{background:none!important;border:0!important;padding:0 6px!important;color:var(--muted);font-size:13px}#pg .ws-ar b{font-weight:500}
+
+/* 13. 12. používateľ: stred = návrh B – záložky s bordovou čiarou pod otvorenou, čiarka, Tlač */
+#pg .ap-dock{align-self:stretch;background:none!important;border:0!important;padding:0!important;gap:0}
+#pg .ap-dock .ap-p{height:100%;border-radius:0;padding:0 14px;color:#9EA3AB;background:none!important}
+#pg .ap-dock .ap-p:hover{color:#E4E6EA}#pg .ap-dock .ap-p.on{color:#F1F2F4;box-shadow:inset 0 -2px 0 #AA4256}
+#pg .ap-dock .ap-dsep{width:1px;height:20px;background:rgba(255,255,255,.12);margin:0 10px 0 6px}
+#pg .ap-dock .ap-tl{height:auto;padding:6px 14px;border-radius:9px;margin:0;box-shadow:none!important}
+#pg .ap-dock .ap-p.ap-tl{background:#AA4256!important;color:#fff!important}#pg .ap-dock .ap-p.ap-tl:hover{background:#B84A60!important}
+#pg .ws-ar span{background:none!important;padding:0!important;font-size:13px;color:var(--muted)}
+#pg .ws-st .ws-fs,#pg .ws-st .ws-ib{border:0!important;background:none!important;box-shadow:none!important;color:var(--ink2);width:32px;height:30px;border-radius:8px}#pg .ws-st .ws-fs:hover,#pg .ws-st .ws-ib:hover{background:rgba(255,255,255,.05)!important;color:var(--ink)}
