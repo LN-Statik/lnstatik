@@ -131,7 +131,8 @@ export function contacts(R) {
           if (Math.abs(dot2(r, f.X)) < p.hw + 30 && r[2] < 400) ys.push(dot2(r, f.Y)); }));
         if (ys.length) { const y0 = Math.min(...ys), y1 = Math.max(...ys); w2 = (y1 - y0) / 2; const cy = (y0 + y1) / 2; if (Math.abs(cy) > 0.5) { at[0] += f.Y[0] * cy; at[1] += f.Y[1] * cy; } } }
       const pc = p.pieces.find(q => s >= q.s0 - p.hw && s <= q.s1 + p.hw), pL = pc ? pc.s1 - pc.s0 : L;      /* dĺžka kusu pomúrnice pod väzníkom (krátke pomúrnice pod štítovým – 2. 12.) */
-      out.push(Object.assign(f, {key: `ul:${k}:${p.i}`, kd: 'ul', k, tm: S.tm, w2, hB: chordH(F, x), hw: p.hw, he: Math.abs(dot2(S.u, e)) < 0.3 ? 'k' : 's', end, pL})); }); });
+      out.push(Object.assign(f, {key: `ul:${k}:${p.i}`, kd: 'ul', k, tm: S.tm, w2, hB: chordH(F, x), hw: p.hw, he: Math.abs(dot2(S.u, e)) < 0.3 ? 'k' : 's', end, pL,
+        ax: s >= 0 && s <= L && x >= F.box[0] && x <= F.box[2]})); }); });      /* ax (13. 12.): osi sa naozaj pretínajú v dĺžke oboch prvkov (Spoje → Stretnutie) */
   // kotva medzi väzníkmi: c.mid = posun naprieč (os Y) do polovice medzery k susednému väzníku na tej istej pomúrnici (používateľ: „kotvu na stred medzi dvoma nosníkmi“)
   const byW = {}; out.filter(c => c.kd === 'ul').forEach(c => { const w = c.key.split(':')[2]; (byW[w] = byW[w] || []).push(c); });
   Object.values(byW).forEach(L => { const p = PL.find(q => q.i === +L[0].key.split(':')[2]); if (!p) return; const d = sub(p.B, p.A), l = Math.hypot(d[0], d[1]) || 1, e = [d[0] / l, d[1] / l];
@@ -150,7 +151,8 @@ export function contacts(R) {
         const oc = o.S.c || 1, pf = [o.F.box[0], o.F.box[2]].some(xx => Math.hypot(o.S.P0[0] + o.S.u[0] * xx * oc - E[0], o.S.P0[1] + o.S.u[1] * xx * oc - E[1]) < 150);      /* aj druhý prvok končí v tom istom bode = pravdepodobne partner, nie hostiteľ (1. 12.: 2 spoje na jednom konci = 4 THT v páse) */ const H = o.S, rel = sub(E, H.P0), lat = dot2(rel, H.n), al = dot2(rel, H.u) / (H.c || 1);
         if (Math.abs(lat) > H.w2 + 40 || al < o.F.box[0] - 20 || al > o.F.box[2] + 20) return;
         const v = vSpan(F.members, j ? x - 30 : x + 30); if (!v) return; const at = [E[0], E[1], S.z + v[0]], X = j ? [S.u[0], S.u[1], 0] : [-S.u[0], -S.u[1], 0];
-        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', ph: pf, lat: Math.abs(lat), k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true}, ei ? {bEnd: 1} : {}));
+        const dn = S.u[0] * H.u[1] - S.u[1] * H.u[0], sg = Math.abs(dn) > 1e-6 ? ((E[0] - H.P0[0]) * S.u[1] - (E[1] - H.P0[1]) * S.u[0]) / dn / (H.c || 1) : al;      /* kde os prvku pretne os hostiteľa */
+        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', ph: pf, lat: Math.abs(lat), k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true, ax: sg >= o.F.box[0] && sg <= o.F.box[2]}, ei ? {bEnd: 1} : {}));
         // horný pás námetku (pre detaily „horný pás“ / „spodný aj horný“): výška spodku horného pásu nad miestom (zT) a jeho výška (hT) – ten istý uzol, ako na pôvodnom výkrese
         { const xx = j ? x - 30 : x + 30, hT = topH(F, xx), hBo = chordH(F, xx), c0 = out[out.length - 1]; if (v[1] - v[0] > hBo + hT + 20) { c0.zT = Math.round(v[1] - v[0] - hT); c0.hT = hT; } } }); }); }); });
   // zv: zavetrenie cez rovinu väzníka

@@ -5,7 +5,7 @@
 import {contacts} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
-import {getR2d, getS2d, getKr} from './spkat.js';
+import {getR2d, getS2d, getKr, getSt} from './spkat.js';
 import {SPP} from './spravidla.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
@@ -21,6 +21,8 @@ const deg = a => a * 180 / Math.PI;
 export const KR_E = [['POM', 'pomúrnica'], ['V', 'väzník'], ['N', 'námetok'], ['PN', 'nárožák'], ['K', 'krokva'], ['NK', 'nárožná krokva'], ['UK', 'úžlabová krokva'], ['W', 'zavetrovací väzník'], ['O', 'okapová fošňa'], ['T', 'plochý väzník'], ['GL', 'štítový rebrík']];
 const preE = s => { const p = (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase(); return p === 'OF' ? 'O' : p; };
 export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host)].sort().join('×');
+/* Stretnutie: spĺňa miesto c podmienky dvojice? (ax = len priesečník osí, pos = koniec / mimo konca) */
+export const stOk = (c, s) => !s || ((!s.ax || c.ax !== false) && (!s.pos || (s.pos === 'e' ? !!c.end : !c.end)));
 export function navrh2d(R, noKr) {
   if (!R || !R.sol) return [];
   const C = contacts(R), S = situacie(R, C), out = [], pre = s => (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase();
@@ -40,7 +42,7 @@ export function navrh2d(R, noKr) {
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;
     if (!noKr) { if (k === 'vv|o' || k === 'vv|pnv2') return;      /* to isté miesto nájdené z druhej strany */
-      T = KRt.filter(t => KR[t].includes(pr)); if (!T.length) return; }
+      const ST2 = getSt(); T = KRt.filter(t => KR[t].includes(pr) && stOk(c, (ST2[t] || {})[pr])); if (!T.length) return; }
     else { if (BEZ.has(k)) return;
     const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;
     T = r.t.map(t => c.kd === 'zw' && c.sub === 'v' ? zwTypeOf(c, t) : t)      /* ležiaci W: F07 všade (výkres 26ZK153: 40×; „prvý od štítu“ = F08 je zatiaľ OVERIŤ) */.map(t => /^E0[34]$/.test(t) ? 'E01' : t);      /* 11. 12.: krokvová spojka vo výkrese len E01 (ľavá/pravá až vo výpise) */

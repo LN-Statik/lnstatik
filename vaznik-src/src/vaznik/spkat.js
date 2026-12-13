@@ -246,6 +246,9 @@ export const getR2d = () => Object.assign({}, ((office() || {}).spj || {}).r2d |
 export const getS2d = () => Object.assign({}, ((office() || {}).spj || {}).s2d || {});
 /* 13. 12. používateľ: Kríženie – pri spoji sa nastaví, ktorý prvok sa môže krížiť s ktorým (dvojice predpôn, napr. „V×POM“); nenastavené = podľa pravidiel */
 export const getKr = () => Object.assign({}, ((office() || {}).spj || {}).kr || {});
+/* 13. 12. používateľ: Stretnutie – pri spoji a dvojici z Kríženia presnejšie, kde sa stretávajú: {ax: len priesečník osí, pos: 'e' koniec | 'm' mimo konca} */
+export const getSt = () => Object.assign({}, ((office() || {}).spj || {}).st || {});
+export function setSt(t, pr, v) { const o = own(); o.st = o.st || {}; const S = o.st[t] = Object.assign({}, o.st[t]); if (!v || (!v.ax && !v.pos)) delete S[pr]; else S[pr] = v; if (!Object.keys(S).length) delete o.st[t]; officeSave(); }
 export function setKr(t, a) { const o = own(); o.kr = o.kr || {}; if (a == null) delete o.kr[t]; else o.kr[t] = [...new Set(a)]; officeSave(); }
 export function setR2d(k, v) { const o = own(); o.r2d = o.r2d || {}; if (v == null) delete o.r2d[k]; else o.r2d[k] = !!v; officeSave(); }
 export function setS2d(k, v) { const o = own(); o.s2d = o.s2d || {}; if (v == null) delete o.s2d[k]; else o.s2d[k] = v; officeSave(); }

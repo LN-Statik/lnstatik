@@ -1991,3 +1991,7 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-pop3 .sj-g-kov{border-left-color:#7B6CD9}#pg .sj-pop3 .sj-g-kov h6{color:#B9B0F0!important}
 #pg .sj-pop3 .sj-g-sp{border-left-color:#3E9C8A}#pg .sj-pop3 .sj-g-sp h6{color:#8FD3C3!important}
 #pg .sj-pop3 .sj-g.e h6{margin:0!important}#pg .sj-pop3 .sj-g.e h6 span{color:#6E737B;margin-left:6px;font-weight:400}
+/* 13. 12. používateľ: karta Stretnutie */
+#pg .st-r{display:grid;grid-template-columns:180px 220px 220px minmax(0,1fr);align-items:center;gap:8px;padding:3px 4px 3px 14px;border-radius:8px}#pg .st-r:hover{background:rgba(255,255,255,.03)}
+#pg .st-a{color:#E4E6EA;font-size:12.5px}
+#pg .kr .sj-ks.st{background:#16171B;border-color:rgba(255,255,255,.07);color:#C9CCD1}
