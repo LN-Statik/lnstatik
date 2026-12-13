@@ -33,7 +33,9 @@ const rotOf = (t, c, pr, X, o) => { const s = ((getRo()[t] || {})[pr]) || {ref: 
   else { const A = c.hu || X; if (kd === 'vv' || kd === 'xa') { const bd = [-X[0], -X[1]], cr = A[0] * bd[1] - A[1] * bd[0]; b = deg(Math.atan2(cr >= 0 ? A[1] : -A[1], cr >= 0 ? A[0] : -A[0])); } else b = norm(A); }
   return {b, s}; };
 /* 13. 12. používateľ: odsadenie symbolu od bodu – po zvolenej osi (dx) a kolmo na ňu (dy, + = vľavo od osi), mm */
-const posOf = (t, c, pr, X, o) => { const {b, s} = rotOf(t, c, pr, X, o), a = b * Math.PI / 180, A = [Math.cos(a), Math.sin(a)], N = [-A[1], A[0]], dx = +s.dx || 0, dy = +s.dy || 0;
+/* 13. 12. používateľ: pri šikmom napojení (prvok nie je kolmo na nosný) sa odsadenie po osi zväčší – s.ang % z geometrického 1/sin(uhol): 0 % = nič, 100 % = rovnaký odstup od nosného prvku ako pri kolmom */
+const angF = (c, X, p) => { if (!(+p)) return 1; const H = c.hu || X, lh = Math.hypot(H[0], H[1]) || 1, lx = Math.hypot(X[0], X[1]) || 1, sn = Math.max(0.2, Math.abs(X[0] * H[1] - X[1] * H[0]) / lh / lx); return 1 + (+p / 100) * (1 / sn - 1); };
+const posOf = (t, c, pr, X, o) => { const {b, s} = rotOf(t, c, pr, X, o), a = b * Math.PI / 180, A = [Math.cos(a), Math.sin(a)], N = [-A[1], A[0]], dx = (+s.dx || 0) * angF(c, X, s.ang), dy = +s.dy || 0;
   return {x: c.at[0] + A[0] * dx + N[0] * dy, y: c.at[1] + A[1] * dx + N[1] * dy, r: b + (+s.r || 0)}; };
 export function navrh2d(R, noKr) {
   if (!R || !R.sol) return [];

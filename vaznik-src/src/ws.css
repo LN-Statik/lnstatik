@@ -2073,3 +2073,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .cmb{margin-top:10px}#pg .spc-h{padding:12px 4px 8px}#pg .spc-h b{display:block;color:#F1F2F4;font-weight:500;font-size:13px;margin-bottom:4px}#pg .spc-h p{margin:0;color:#8A8F98;font-size:12px;line-height:1.5;max-width:640px}
 #pg .cmb-r{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr) 18px minmax(0,1fr) 30px;gap:8px;align-items:center;padding:4px}
 #pg .cmb-o{color:#6E737B;text-align:center}
+#pg .ro-of{flex-wrap:wrap}
