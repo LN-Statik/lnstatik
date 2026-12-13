@@ -1191,8 +1191,6 @@ function shortTxt(t, Lb) { const it = (t.it || []).map(q => ({q, p: Lb.pr[q.pr]}
   return main.map(({q, p}) => q.n + '× ' + shortName(p)).join(' + ') || '–'; }
 // knižnica – vzor 11 (používateľ 30. 11.): dva malé riadky „2× THT“ / „Ø6,0-100“ a piktogram polohy (horný / spodný pás / diagonála) namiesto skratiek SP/HP
 function splitTxt(x) { const m = /^(\d+×\s*)(.*)$/.exec(x) || ['', '', x], w = m[2].split(/\s+/); let i = w.findIndex((q, j) => j > 0 && (/\d|Ø/.test(q) || /^[A-ZÁČĎÉÍĽŇÓŠŤÚÝŽ]{2,}$/.test(q))); if (i < 0) i = Math.min(1, w.length); return [m[1] + w.slice(0, i).join(' '), w.slice(i).join(' ')]; }
-const POSN = {d: 'spodný pás', h: 'horný pás', hd: 'horný aj spodný pás', x: 'diagonála'};
-  return `<svg class="pti" width="22" height="14" viewBox="0 0 22 14"><title>${POSN[p] || ''}</title><line x1="1" y1="2" x2="21" y2="2" stroke="${on(top)}" stroke-width="${top ? 2.6 : 1.4}" stroke-linecap="round"/><line x1="1" y1="12" x2="21" y2="12" stroke="${on(bot)}" stroke-width="${bot ? 2.6 : 1.4}" stroke-linecap="round"/><line x1="6" y1="12" x2="16" y2="2" stroke="${on(dg)}" stroke-width="${dg ? 2.4 : 1.1}" stroke-linecap="round"/></svg>`; }
 const posTag = t => ({d: 'SP', h: 'HP', hd: 'SP+HP', x: 'Diag'})[htOf(t)] || '';
 // zoznam detailov ako knižnica v 3D (pre Pôdorys 2D – 3. 12. používateľ: „toto chcem“): skupiny, značka, „2× THT / Ø6,0-100“, poloha; data-add = kód
 export function libRowsHtml({f = '', on = null, cnt = {}, onlyUsed = false} = {}) { const Lb = lib(), T = typeList(Lb).filter(t => !LIB_HIDE.has(t.id)); f = f.trim().toLowerCase();
