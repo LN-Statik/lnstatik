@@ -5,7 +5,7 @@
 import {contacts, extCross, joinPts, lowBlocked} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
-import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp} from './spkat.js';
+import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp, getCmb} from './spkat.js';
 import {SPP} from './spravidla.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
@@ -65,6 +65,7 @@ export function navrh2d(R, noKr) {
     T = [...new Set(T)].filter(t => t !== 'A01');      /* kotvy pomúrnice nie sú spojom väzníka – majú vlastné pravidlo (stred poľa) */
     { const R2 = getR2d(); Object.keys(R2).forEach(x => { const [ty, s] = x.split('@'); if (s === kk && R2[x] && !T.includes(ty)) T.push(ty); }); T = T.filter(t => { const v = R2[t + '@' + kk]; return v != null ? v : SPP.isty.includes(t + '@' + kk); }); } }
     let ost = false; if (k === 'vv|r') { const H = R.sol[+c.key.split(':')[3]]; if (H && H.u && c.X) { const lu = Math.hypot(H.u[0], H.u[1]) || 1; ost = Math.acos(Math.min(1, Math.abs((H.u[0] * c.X[0] + H.u[1] * c.X[1]) / lu))) * 180 / Math.PI < SPP.ostry; } }
+    if (!noKr) getCmb().forEach(z => { if (z.a && z.b && z.c && T.includes(z.a) && T.includes(z.b)) T = T.filter(x => x !== z.a && x !== z.b).concat(T.includes(z.c) ? [] : [z.c]); });      /* zlúčenie spojov na jednom mieste (Špeciálne) */
     const S2 = getS2d(); T.forEach(t => { const o = S2[t + '@' + kk] || (ost && SPP.sym2d[t + '@' + k + '|ostry']) || SPP.sym2d[t + '@' + kk] || SPP.sym2d[t + '@' + k] || {dx: 0, dy: 0, r: 0}, X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0];
       let dy = o.dy, m = false;
       if (k === 'vv|r') { const q = S.partner(c); if (q && C.indexOf(q) < C.indexOf(c)) m = true; }      /* dvojica z oboch strán: druhý zrkadlovo */

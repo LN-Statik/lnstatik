@@ -259,6 +259,9 @@ export function setRo(t, pr, v) { const o = own(); o.ro = o.ro || {}; const S = 
 /* 13. 12. používateľ: Špeciálne platí naraz pre všetky spoje (spj.spg); staré nastavenie pri jednom spoji (spj.sp) sa prevezme */
 export const getSp = () => { const s = (office() || {}).spj || {}; return Object.assign({}, s.spg || Object.values(s.sp || {})[0] || {}); };
 export function setSp(v) { const o = own(); o.spg = Object.assign({}, v || {}); delete o.sp; officeSave(); }
+/* 13. 12. používateľ: Zlúčenie spojov – keď na jednom mieste vyjdú spoje a aj b, dá sa namiesto nich c (napr. B01 horný + B02 spodný = B03) */
+export const getCmb = () => ((((office() || {}).spj || {}).cmb) || []).map(x => Object.assign({}, x));
+export function setCmb(L) { const o = own(); if (L && L.length) o.cmb = L; else delete o.cmb; officeSave(); }
 export function setKr(t, a) { const o = own(); o.kr = o.kr || {}; if (a == null) delete o.kr[t]; else o.kr[t] = [...new Set(a)]; officeSave(); }
 export function setR2d(k, v) { const o = own(); o.r2d = o.r2d || {}; if (v == null) delete o.r2d[k]; else o.r2d[k] = !!v; officeSave(); }
 export function setS2d(k, v) { const o = own(); o.s2d = o.s2d || {}; if (v == null) delete o.s2d[k]; else o.s2d[k] = v; officeSave(); }

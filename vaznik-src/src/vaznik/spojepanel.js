@@ -7,7 +7,7 @@ import {symIcoL, ruleFor} from './spui.js';
 import {SIT_N, KR_E, krPair, navrh2d, stOk} from './navrh2d.js';
 import {contacts, extCross, lowBlocked} from './spoje.js';
 import {SPP} from './spravidla.js';
-import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff, getRo, setRo, getSp, setSp} from './spkat.js';
+import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff, getRo, setRo, getSp, setSp, getCmb, setCmb} from './spkat.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n).toLocaleString('sk-SK');
@@ -111,8 +111,13 @@ function krHtml(t) { const cnt = krCnt(), A = krList(t), key = (a, b) => [a, b].
   const body = mains.map(grp).join('') + nw;
   return `<div class="kr">${body || '<div class="kr-0">Zatiaľ bez pravidla – tlačidlo A tento spoj nekladie.</div>'}${G[''] ? '' : '<button class="sj-ms sj-ka" data-kra="">+ pridať hlavný prvok</button>'}</div>`; }
 /* 13. 12. používateľ: karta Natočenie s ukážkou – pôdorys dvojice (hlavný prvok vodorovne, druhý zvislo), os, podľa ktorej sa symbol točí, a symbol spoja natočený presne tak, ako ho položí A */
-function roHtml(t) { const A = krList(t).map(x => x.split('×')).filter(p => p[0] && p[1]), S = getRo()[t.id] || {}, key = (a, b) => [a, b].sort().join('×'), nm = p => (KR_E.find(e => e[0] === p) || [p, p])[1];
-  if (!A.length) return '<div class="kr"><div class="kr-0">Najprv v karte Kríženie pridaj, ktoré prvky sa krížia.</div></div>';
+const krPairsOf = id => (getKr()[id] || []).map(x => x.split('×')).filter(p => p[0] && p[1]);
+/* dvojice pre Natočenie: vlastné z Kríženia + pri zlúčenom spoji tie, kde sa stretnú oba zdrojové spoje */
+function roPairs(t) { const own = krPairsOf(t.id), K = p => [...p].sort().join('×'), out = own.slice();
+  getCmb().filter(z => z.c === t.id && z.a && z.b).forEach(z => { const B = new Set(krPairsOf(z.b).map(K)); krPairsOf(z.a).filter(p => B.has(K(p))).forEach(p => { if (!out.some(q => K(q) === K(p))) out.push(p); }); });
+  return out; }
+function roHtml(t) { const A = roPairs(t), S = getRo()[t.id] || {}, key = (a, b) => [a, b].sort().join('×'), nm = p => (KR_E.find(e => e[0] === p) || [p, p])[1];
+  if (!A.length) return '<div class="kr"><div class="kr-0">Najprv v karte Kríženie pridaj, ktoré prvky sa krížia (alebo v Špeciálne zlúčenie spojov, ktorého výsledok je tento spoj).</div></div>';
   const G = {}; A.forEach(([a, b]) => (G[b] = G[b] || []).push(a));
   const bar = (p, hor) => { const c = p === 'POM' ? 'pm' : 'wd'; return hor ? `<rect x="6" y="40" width="148" height="16" rx="2" class="${c}"/>` : `<rect x="72" y="4" width="16" height="36" rx="2" class="${c}"/>`; };
   const prev = (a, b, s) => { const ref = s.ref || a, base = ref === b ? 0 : 270, r = (base + (+s.r || 0)) % 360, ba = base * Math.PI / 180, k = 0.08, cl = v => Math.max(-34, Math.min(34, v)), ox = cl(((+s.dx || 0) * Math.cos(ba) - (+s.dy || 0) * Math.sin(ba)) * k), oy = cl(-((+s.dx || 0) * Math.sin(ba) + (+s.dy || 0) * Math.cos(ba)) * k), hl = ref === b ? '<line x1="2" y1="48" x2="158" y2="48" class="hl"/><path d="M158 48l-7-4v8z" class="hla"/>' : '<line x1="80" y1="2" x2="80" y2="60" class="hl"/><path d="M80 60l-4-7h8z" class="hla"/>';
@@ -131,10 +136,14 @@ function ddEnh(root) { root.querySelectorAll('select.sj-ks').forEach(s => { cons
     m.querySelectorAll('[data-v]').forEach(b => b.onclick = e => { e.stopPropagation(); s.value = b.dataset.v; m.remove(); s.onchange && s.onchange(); });
     const off = e => { if (!w.contains(e.target)) { m.remove(); w.classList.remove('op'); document.removeEventListener('mousedown', off, true); } }; document.addEventListener('mousedown', off, true); }; }); }
 /* 13. 12. používateľ: karta Špeciálne – zvláštne pravidlá, ktoré si zapneš / vypneš */
+function cmbHtml() { const L = lib(true), T = typeList(L), Z = getCmb(), opt = (v, ph) => `<option value=""${v ? '' : ' selected'}>${ph}</option>${T.map(x => `<option value="${esc(x.id)}"${x.id === v ? ' selected' : ''}>${esc(x.id)}${x.sk ? ' – ' + esc(x.sk) : ''}</option>`).join('')}`;
+  return `<div class="kr-g spc cmb"><div class="spc-h"><b>Zlúčenie spojov</b><p>Keď na jednom mieste vyjdú oba spoje, dá sa namiesto nich jeden (napr. horný pás + spodný pás = spoj na oba pásy). Polohu a natočenie zlúčeného spoja nastavíš pri ňom v karte Natočenie.</p></div>
+    ${Z.map((z, i) => `<div class="cmb-r"><select class="sj-ks" data-cmb="${i}:a">${opt(z.a, 'vyber spoj')}</select><span class="cmb-o">+</span><select class="sj-ks" data-cmb="${i}:b">${opt(z.b, 'vyber spoj')}</select><span class="cmb-o">=</span><select class="sj-ks" data-cmb="${i}:c">${opt(z.c, 'vyber spoj')}</select><button class="sj-kd" data-cmbd="${i}" title="odobrať">✕</button></div>`).join('')}
+    <button class="kr-add" data-cmba>+ pridať zlúčenie</button></div>`; }
 function spcHtml(t) { const S = getSp();
   const it = (k, on, h, p, extra) => `<div class="spc-r"><button class="sj-tg${on ? ' on' : ''}" data-spc="${k}"></button><div><b>${h}</b><p>${p}</p>${on && extra ? extra : ''}</div></div>`;
   return `<div class="kr"><div class="spc-n">Platí naraz pre všetky spoje.</div><div class="kr-g spc">${it('join', !!S.join, 'Spojiť osi pomúrnic, ktoré sa dotýkajú', 'Keď sa pomúrnica hranou dotýka inej pomúrnice (napr. v rohu), jej os sa predĺži až po os tej druhej. Priesečník osí sa potom nájde aj tam, kde sa osi v pôdoryse nestretnú. Platí pri voľbe „len v priesečníku osí“.')}
-    ${it('dup', !!S.dup, 'Jeden spoj v bode spojenia osí', 'Keď prvok prechádza bodom, kde sa spojili osi dvoch pomúrnic (napr. nárožák cez roh), pretína obe pomúrnice v tom istom bode – položí sa tam len jeden spoj, presne do toho bodu. Inde sa spoje nezlučujú.')}</div></div>`; }
+    ${it('dup', !!S.dup, 'Jeden spoj v bode spojenia osí', 'Keď prvok prechádza bodom, kde sa spojili osi dvoch pomúrnic (napr. nárožák cez roh), pretína obe pomúrnice v tom istom bode – položí sa tam len jeden spoj, presne do toho bodu. Inde sa spoje nezlučujú.')}</div>${cmbHtml()}</div>`; }
 function sheetHtml(t, n, L, PR) {
   const R2 = getR2d(), S2 = getS2d(), ks = Object.keys(SIT_N), rt = k => { try { return (ruleFor(k).t || []).map(x => /^E0[34]$/.test(x) ? 'E01' : x); } catch (e) { return []; } };
   const R = ks.map(k => { const key = t.id + '@' + k, in3 = rt(k).includes(t.id), def = SPP.isty.includes(key), ov = R2[key], on = ov != null ? ov : def, pos = S2[key] || SPP.sym2d[key] || {dx: 0, dy: 0, r: 0}; return {k, key, in3, def, ov, on, pos}; });
@@ -192,6 +201,9 @@ export async function spojeView(el, cx, redo, close) {
       SW.querySelectorAll('[data-rotq]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const [pr, d] = b.dataset.rotq.split(':'), o = cur(pr); o.r = +d; setRo(t.id, pr, o); redo(); }); }
     ddEnh(SW);
     SW.querySelectorAll('[data-spc]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = getSp(), k = b.dataset.spc; if (k === 'join') { if (v.join) delete v.join; else v.join = 1; } else { if (v.dup) delete v.dup; else v.dup = 1; } setSp(v); redo(); });
+    { const ca = SW.querySelector('[data-cmba]'); if (ca) ca.onclick = ev => { ev.stopPropagation(); const Z = getCmb(); Z.push({}); setCmb(Z); redo(); };
+      SW.querySelectorAll('[data-cmbd]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const Z = getCmb(); Z.splice(+b.dataset.cmbd, 1); setCmb(Z); redo(); });
+      SW.querySelectorAll('[data-cmb]').forEach(s => { s.onclick = ev => ev.stopPropagation(); s.onchange = () => { const [i, f] = s.dataset.cmb.split(':'), Z = getCmb(); Z[+i] = Object.assign({}, Z[+i], {[f]: s.value}); setCmb(Z); redo(); }; }); }
     SW.querySelectorAll('[data-sglw]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const [pr, m] = b.dataset.sglw.split(':'), v = Object.assign({}, (getSt()[t.id] || {})[pr]); if (+v.low === +m) delete v.low; else v.low = +m; setSt(t.id, pr, v); redo(); });
     SW.querySelectorAll('[data-sgx]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const pr = b.dataset.sgx, v = Object.assign({}, (getSt()[t.id] || {})[pr]); if (v.ext) { delete v.ext; delete v.exA; } else { v.ext = 500; v.exA = b.dataset.sgxa; } setSt(t.id, pr, v); redo(); });
     SW.querySelectorAll('[data-sgxl]').forEach(i => { i.onclick = ev => ev.stopPropagation(); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const pr = i.dataset.sgxl, n = Math.round(parseFloat(String(i.value).replace(',', '.'))), v = Object.assign({}, (getSt()[t.id] || {})[pr]); if (n > 0) v.ext = n; else delete v.ext; setSt(t.id, pr, v); redo(); }; });
