@@ -91,3 +91,4 @@
 
 - 13. 12.: Pamir kreslí všetko ako steny (aj stĺpy pod nosníkmi, komín) a stenu delí pri inej výške (terasa) – v kresbe má byť stena taká, ako je v skutočnosti; opravovať opatrne, nič nevymýšľať. Používa sa len zo 4 podkladov (IFC, JSON, pôdorys DXF, BVX); iný podklad len po dohode.
 - 13. 12.: všetky okná, panely a lišty majú jedno sklo (tmavé, rozmazané, menej priehľadné – premenné --glass-* vo ws.css); nové okno dostane to isté, nie vlastnú farbu. Prepínač 2D / 3D ako zaoblený prepínač s posuvným výberom.
+- 13. 12.: okno samé priehľadnejšie sklo (--glass-bg .72), ale kde je popis (tabuľky, bloky, riadky, malé okná s textom) menej priehľadné (--glass-txt .88).

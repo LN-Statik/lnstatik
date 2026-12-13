@@ -1750,3 +1750,8 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 /* 13. 12. používateľ: 2D = 3D aj v tieni (3D mal tieň a jemný obrys z .sp-lib, 2D nie) */
 .p2-side.cmp,.p2-side.cmp.wide,.sp-lib.p2-3d,.p2-tb3,.sp-top{box-shadow:0 22px 50px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07)!important}
 .vzt.vzt,.pf-ov .pf-box{background:var(--glass-bg)!important;backdrop-filter:var(--glass-blur)!important;-webkit-backdrop-filter:var(--glass-blur)!important;border:var(--glass-bd)!important}
+/* 13. 12. používateľ: okno samé môže ostať priehľadnejšie, ale kde je popis (tabuľky, riadky, bloky, malé okná s textom) – menej priehľadné */
+:root{--glass-txt:rgba(10,11,14,.88)}
+#pg .ap-sheet table,#pg .ap-sheet .pf-tw,#pg .ap-sheet .pt-blk,#pg .ap-sheet .pt-r,#pg .ap-sheet .tl-r{background:var(--glass-txt)!important}
+#pg .ws-pop,#pg .p2-lyr,#pg .p2-ldp,.vzt.vzt,.pf-ov .pf-box{background:var(--glass-txt)!important}
+#pg .ap-sheet .pf-tw table,#pg .ap-sheet .pt-blk table{background:none!important}      /* nie dvakrát cez seba */
