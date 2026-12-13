@@ -105,3 +105,4 @@
 - 13. 12.: klik na spoj v okne Spoje otvorí LIST spoja (ako nový hárok v Exceli, záložky dole): hore popis, pod tým spojovací materiál, pod tým veľmi detailné pravidlá ukladania v 2D. Automatický spoj sa ladí po jednom spoji (začíname D02), nie všeobecnými pravidlami.
 - 13. 12.: Detail spoja v ľavej časti Spoje – hore popis, pod ním priradenie spojovacieho, pod tým nastavenia na kartách (Kde ho kladie A, Poloha symbolu). Pri otvorenom detaile je „Do skladu“ stiahnuté na kraj (úzky pás, klik ho rozbalí).
 - 13. 12.: Nastavenia spoja majú byť všeobecné pravidlá pre všetky bloky, nie situácie pre jeden spoj. Prvá karta = Kríženie (ktorý prvok s ktorým). Karty pridávať po jednej.
+- 13. 12.: Detail spoja: pod obrázkom a popisom hneď lišta kariet – 1. Spojovací (priradenie), 2. Kríženie (pravidlá zoskupené podľa prvku, s ktorým sa kríži; to isté pravidlo nejde dvakrát).

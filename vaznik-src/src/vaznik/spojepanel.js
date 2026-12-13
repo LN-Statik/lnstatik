@@ -11,7 +11,7 @@ import {getR2d, getS2d, setR2d, setS2d, getKr, setKr} from './spkat.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n).toLocaleString('sk-SK');
-const ST = {all: false, sel: null, anim: false, menu: null, exp: null, sheets: [], cur: null, allSit: false, card: 'kde'};
+const ST = {all: false, sel: null, anim: false, menu: null, exp: null, sheets: [], cur: null, allSit: false, card: 'sp'};
 export const spojeSel = id => { ST.cur = id; };      /* 13. 12.: po položení nového detailu sa otvorí jeho list */      /* otvorí okno so zložením bloku (po položení nového detailu) */
 
 /* materiál zákazky = Σ (počet symbolov × množstvo na symbol); C = {typ: počet} */
@@ -78,11 +78,18 @@ const GN2 = Object.fromEntries(GROUPS);
 function krCnt() { const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R, cnt = {};
   if (R && R.sol && !R.stub) { try { contacts(R).forEach(c => { const p = krPair(c); cnt[p] = (cnt[p] || 0) + 1; }); } catch (e) {} } return cnt; }
 const krList = t => (getKr()[t.id] || []).slice();
-function krHtml(t) { const cnt = krCnt(), A = krList(t), nm = p => (KR_E.find(e => e[0] === p) || [p, p])[1];
-  const sel = (i, w, v) => `<select class="sj-ks" data-krs="${i}:${w}"><option value=""${v ? '' : ' selected'}>vyber prvok</option>${KR_E.map(([p, n]) => `<option value="${p}"${p === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  const rows = A.map((x, i) => { const [a, b] = x.split('×'), c = a && b ? cnt[[a, b].sort().join('×')] || 0 : ''; return `<tr><td>${sel(i, 0, a)}</td><td>${sel(i, 1, b)}</td><td class="n">${c === '' ? '' : c}</td><td><button class="sj-kd" data-krd="${i}" title="odobrať pravidlo">✕</button></td></tr>`; }).join('');
-  return `<table class="sj-rt2 kr"><thead><tr><th>Prvok</th><th>Kríži sa s</th><th class="n">Miest v zákazke</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="mu sj-k0">Zatiaľ bez pravidla – spoj sa kladie podľa pôvodných pravidiel.</td></tr>'}</tbody></table>
-    <button class="sj-ms sj-ka" data-kra>+ pridať pravidlo</button>`; }
+function krHtml(t) { const cnt = krCnt(), A = krList(t), key = (a, b) => [a, b].sort().join('×');
+  /* 13. 12. používateľ: to isté pravidlo nejde vybrať dvakrát (ani obrátene) – obsadené dvojice sú v ponuke vypnuté */
+  const used = (i, a, b) => A.some((x, j) => { if (j === i) return false; const [c, d] = x.split('×'); return c && d && key(c, d) === key(a, b); });
+  const sel = (i, w, v, o) => `<select class="sj-ks" data-krs="${i}:${w}"><option value=""${v ? '' : ' selected'}>vyber prvok</option>${KR_E.map(([p, n]) => `<option value="${p}"${p === v ? ' selected' : ''}${o && p !== v && used(i, w ? o : p, w ? p : o) ? ' disabled' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  const row = i => { const [a, b] = A[i].split('×'), c = a && b ? cnt[key(a, b)] || 0 : ''; return `<div class="kr-r"><span class="kr-a">${sel(i, 0, a, b)}</span><span class="kr-x">×</span><span class="kr-b">${sel(i, 1, b, a)}</span><span class="kr-n">${c === '' ? '' : c + '<small>miest</small>'}</span><button class="sj-kd" data-krd="${i}" title="odobrať pravidlo">✕</button></div>`; };
+  /* 13. 12. používateľ: pravidlá zoskupené podľa „Kríži sa s“ – blok na prvok, v hlavičke počet a súčet miest */
+  const G = {}; A.forEach((x, i) => { const b = x.split('×')[1] || ''; (G[b] = G[b] || []).push(i); });
+  const ord = [...KR_E.map(e => e[0]).filter(p => G[p]), ...(G[''] ? [''] : [])];
+  const nm = p => p ? (KR_E.find(e => e[0] === p) || [p, p])[1] : 'nové pravidlo';
+  const body = ord.map(b => { const I = G[b], s = I.reduce((a, i) => { const [x, y] = A[i].split('×'); return a + (x && y ? cnt[key(x, y)] || 0 : 0); }, 0);
+    return `<div class="kr-g${b ? '' : ' nw'}"><header><b>${esc(nm(b))}</b>${b ? `<i>${I.length}</i><span>kríži sa s ${I.length === 1 ? 'týmto prvkom' : 'týmito prvkami'}</span><em>${s} miest</em>` : ''}</header>${I.map(row).join('')}${b ? `<button class="kr-add" data-kra="${b}">+ pridať k: ${esc(nm(b))}</button>` : ''}</div>`; }).join('');
+  return `<div class="kr">${body || '<div class="kr-0">Zatiaľ bez pravidla – spoj sa kladie podľa pôvodných pravidiel.</div>'}<button class="sj-ms sj-ka" data-kra="">+ pridať pravidlo</button></div>`; }
 function sheetHtml(t, n, L, PR) {
   const R2 = getR2d(), S2 = getS2d(), ks = Object.keys(SIT_N), rt = k => { try { return (ruleFor(k).t || []).map(x => /^E0[34]$/.test(x) ? 'E01' : x); } catch (e) { return []; } };
   const R = ks.map(k => { const key = t.id + '@' + k, in3 = rt(k).includes(t.id), def = SPP.isty.includes(key), ov = R2[key], on = ov != null ? ov : def, pos = S2[key] || SPP.sym2d[key] || {dx: 0, dy: 0, r: 0}; return {k, key, in3, def, ov, on, pos}; });
@@ -90,8 +97,8 @@ function sheetHtml(t, n, L, PR) {
   const rowK = r => `<tr class="${r.on ? 'on' : ''}"><td><button class="sj-tg${r.on ? ' on' : ''}" data-r2d="${esc(r.key)}" title="${r.on ? 'tlačidlo A ho tu kladie – vypnúť' : 'zapnúť – tlačidlo A ho tu položí'}"></button></td><td><b>${esc(SIT_N[r.k])}</b>${r.ov != null && r.ov !== r.def ? '<em class="sj-own">upravené</em>' : ''}</td></tr>`;
   const rowP = r => `<tr class="on"><td><b>${esc(SIT_N[r.k])}</b></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dx" value="${r.pos.dx || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dy" value="${r.pos.dy || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:r" value="${r.pos.r || 0}"></td></tr>`;
   return `<div class="sj-sh"><button class="sj-back" data-jback><svg viewBox="0 0 20 20" width="14" height="14"><path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>všetky spoje</button><section class="sj-s1"><span class="sj-big">${symIcoL(t, 52)}</span><div><h2>${esc(t.proj ? 'Detail ' + t.num : t.id)}</h2><p>${esc(t.sk || '')}</p><div class="sj-meta"><span>${esc(GN2[t.g] || '')}</span><span>${n ? n + '× v projekte' : 'v projekte nie je'}</span>${t.own ? '<span>upravený kanceláriou</span>' : ''}</div></div></section>
-    <section class="sj-s2"><h4>Priradenie – spojovací materiál</h4>${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</section>
-    <section class="sj-s3"><nav class="sj-cards"><button class="on">Kríženie</button></nav>${krHtml(t)}</section></div>`; }
+    <section class="sj-s3"><nav class="sj-cards">${[['sp', 'Spojovací'], ['kr', 'Kríženie']].map(([k, nm]) => `<button class="${(ST.card === 'kr' ? 'kr' : 'sp') === k ? 'on' : ''}" data-jcard="${k}">${nm}</button>`).join('')}</nav>
+      ${ST.card === 'kr' ? krHtml(t) : `<div class="sj-s2">${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</div>`}</section></div>`; }
 export async function spojeView(el, cx, redo, close) {
   const {C, sk: SK, set: setSk} = await counts(cx, true), L = lib(true), T = typeList(L), PR = prSort(L);
   const sum = t => (t.it || []).map(q => `${q.n}× ${esc((L.pr[q.pr] || {}).sk || q.pr)}`).join('<i>·</i>');
@@ -123,9 +130,9 @@ export async function spojeView(el, cx, redo, close) {
     SW.querySelectorAll('[data-s2d]').forEach(i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const [k, f] = i.dataset.s2d.split(':'), S2 = getS2d(), cur = Object.assign({dx: 0, dy: 0, r: 0}, S2[k] || SPP.sym2d[k] || {}); cur[f] = Math.round(parseFloat(i.value.replace(',', '.')) || 0); setS2d(k, cur); redo(); }; });
     { const sk = el.querySelector('[data-jskt]'); if (sk) sk.onclick = ev => { ev.stopPropagation(); ST.skOpen = true; redo(); }; } { const sh = el.querySelector('[data-jskh]'); if (sh) sh.onclick = ev => { ev.stopPropagation(); ST.skOpen = false; redo(); }; }      /* 13. 12. používateľ: pri otvorenom spoji je Do skladu stiahnuté na kraj */
     { const save = A => setKr(t.id, A.length ? A : null);
-      const ad = SW.querySelector('[data-kra]'); if (ad) ad.onclick = ev => { ev.stopPropagation(); const A = krList(t); A.push('×'); save(A); redo(); };
+      SW.querySelectorAll('[data-kra]').forEach(ad => ad.onclick = ev => { ev.stopPropagation(); const A = krList(t); A.push('×' + ad.dataset.kra); save(A); redo(); });
       SW.querySelectorAll('[data-krd]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const A = krList(t); A.splice(+b.dataset.krd, 1); save(A); redo(); });
-      SW.querySelectorAll('[data-krs]').forEach(s => { s.onclick = ev => ev.stopPropagation(); s.onchange = () => { const [i, w] = s.dataset.krs.split(':').map(Number), A = krList(t), P = (A[i] || '×').split('×'); P[w] = s.value; A[i] = P.join('×'); save(A); redo(); }; }); }
+      SW.querySelectorAll('[data-krs]').forEach(s => { s.onclick = ev => ev.stopPropagation(); s.onchange = () => { const [i, w] = s.dataset.krs.split(':').map(Number), A = krList(t), P = (A[i] || '×').split('×'); P[w] = s.value; const k = P.slice().sort().join('×'); if (P[0] && P[1] && A.some((x, j) => j !== i && x.split('×').sort().join('×') === k)) { redo(); return; } A[i] = P.join('×'); save(A); redo(); }; }); }
     SW.querySelectorAll('[data-jcard]').forEach(b => b.onclick = ev => { ev.stopPropagation(); ST.card = b.dataset.jcard; redo(); });
     const ms = SW.querySelector('[data-allsit]'); if (ms) ms.onclick = ev => { ev.stopPropagation(); ST.allSit = !ST.allSit; redo(); }; }
   if (P) { P.onclick = ev => { ev.stopPropagation(); if (ST.menu && !ev.target.closest('.sj-mn,[data-jmenu]')) { ST.menu = null; redo(); } }; popWire(P, t, L, redo, () => { ST.sel = null; redo(); }); }
