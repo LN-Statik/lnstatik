@@ -1981,3 +1981,13 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .kr-0{color:#6E737B;padding:14px 4px}
 #pg .kr-r{grid-template-columns:220px 18px 220px minmax(0,1fr) 30px}
 #pg .kr .sj-ka{align-self:flex-start;margin-top:2px}
+/* 13. 12. používateľ: Kríženie – hlavný prvok ako nadpis, pod ním len prvky */
+#pg .kr-r{grid-template-columns:240px minmax(0,1fr) 30px!important;padding-left:14px}
+#pg .kr-g header .sj-kd{margin-left:4px}#pg .kr-g header em{padding-right:0!important}
+#pg .kr .sj-ks.kr-m{max-width:240px;background:#16171B;border-color:rgba(255,255,255,.1);color:#F1F2F4}#pg .kr-g.nw header{justify-content:space-between}
+/* 13. 12. používateľ (alternatíva 2): Kovanie / Spojovací / Doplnky oddelené farebným pruhom vľavo, prázdna skupina „– žiadne“ */
+#pg .sj-pop3 .sj-g{border-left:3px solid #3A3E45;padding:2px 0 2px 12px!important;margin:0 0 14px;border-top:0!important}
+#pg .sj-pop3 .sj-g h6{margin:0 0 6px!important;font-size:12px!important;color:#8A8F98!important}
+#pg .sj-pop3 .sj-g-kov{border-left-color:#7B6CD9}#pg .sj-pop3 .sj-g-kov h6{color:#B9B0F0!important}
+#pg .sj-pop3 .sj-g-sp{border-left-color:#3E9C8A}#pg .sj-pop3 .sj-g-sp h6{color:#8FD3C3!important}
+#pg .sj-pop3 .sj-g.e h6{margin:0!important}#pg .sj-pop3 .sj-g.e h6 span{color:#6E737B;margin-left:6px;font-weight:400}
