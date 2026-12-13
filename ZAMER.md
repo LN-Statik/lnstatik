@@ -97,7 +97,8 @@
 - 13. 12.: plocha v hlavičke (návrh 18): „257 | 238 m²“ = v sklone | v pôdoryse, celé čísla, význam pri prejdení myšou; odstup od ikon rovnaký ako medzi ikonami.
 - 13. 12.: zaťaženia a iné údaje zákazky (plocha, sklon, väzníky, pomúrnica…) sú v Nastavenia → Údaje strechy, nie ako ikonka v dolnej lište.
 - 13. 12.: steny a väzníky majú byť objekty prepojené medzi 2D a 3D (klik = údaje, spoj vie, kam patrí) – základ, aby sa nad nimi dali ľahko stavať ďalšie systémy spojov. Úpravy stien a väzníkov zatiaľ nie (zdroj je Pamir).
-- 13. 12.: pôdorys (2D) – vybraný štýl 2B: tlmené tmavé steny (#1B1E23, prievlak #141619), bordová pomúrnica (#34191F, lem #9C3D50), krov teplá sivá #8A847A s čiarkovanou osou ako výkres, popisy #BDB5A6 (oči); obrys strechy a nárožia ostávajú pôvodné (dvojbodkočiarka). Súhrn ≡ ukazuje aj prvky strechy, klik ich označí.
+- 13. 12.: pôdorys (2D) – vybraný štýl 2B: tlmené tmavé steny (#1B1E23, prievlak #141619), bordová pomúrnica (#34191F, lem #9C3D50), krov stlmený #5A5650 s čiarkovanou osou, popisy #8A8478, nárožia #33373D, symboly s tmavým lemom (návrh C – symboly musia vyniknúť); obrys strechy a nárožia ostávajú pôvodné (dvojbodkočiarka). Súhrn ≡ ukazuje aj prvky strechy, klik ich označí.
 - 13. 12.: v appke (texty, tabuľky, hlásenia) sa nikde nespomína Pamir ani iný softvér – len „export strechy“, „pôvodná“ a pod.
 - 13. 12.: všetko v lištách (hlavička, spodné nástroje 2D/3D, knižnica) na jednej osi – zarovnanie overovať meraním nakreslených pixelov, nie rámčekov. Súhrn ≡ má pevné výšky častí podľa obvyklého obsahu (Materiál 35 %, Bloky 20 %, Prvky strechy 45 %).
+- 13. 12.: nikde posúvanie do šírky; zvislé posúvače tenké, bez šípok.
 - 13. 12.: okno zloženia bloku (Spoje) – moderné sklo, skupiny ako nadpisy, rovnaký prostriedok v jednom riadku (polohy sa rozbalia), bez tabuľkových rámikov; pri posúvaní zoznamu nezmizne.

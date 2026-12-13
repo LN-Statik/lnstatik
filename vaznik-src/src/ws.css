@@ -1809,8 +1809,8 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-svg .p2-stf{fill:#1B1E23}.p2-svg .p2-stfp{fill:#141619}
 .p2-svg .p2-obg .p2r-stena{stroke:#2E333B;stroke-width:.9px}
 .p2-svg .p2r-pom{fill:#34191F;stroke:#9C3D50;stroke-width:.9px}
-.p2-svg .p2-obg .p2r-prvok{stroke:#8A847A;stroke-width:1px;stroke-dasharray:calc(var(--s,.05) * 260px) calc(var(--s,.05) * 70px) calc(var(--s,.05) * 30px) calc(var(--s,.05) * 70px)}
-.p2-svg text.p2-pop{fill:#BDB5A6}
+.p2-svg .p2-obg .p2r-prvok{stroke:#5A5650;stroke-width:1px;stroke-dasharray:calc(var(--s,.05) * 260px) calc(var(--s,.05) * 70px) calc(var(--s,.05) * 30px) calc(var(--s,.05) * 70px)}
+.p2-svg text.p2-pop{fill:#8A8478}
 .vk-sheet .p2-geo .p2r-pom{fill:#EFE3C4;stroke:#8C7A55}.vk-sheet .p2-obg .p2r-prvok{stroke:#1F2328;stroke-dasharray:calc(var(--mm) * 4.5) calc(var(--mm) * 1) calc(var(--mm) * .35) calc(var(--mm) * 1)}.vk-sheet > g text.p2-pop{fill:#3C4148}
 /* 13. 12.: prvky strechy po kategóriách – rozbalená najviac jedna */
 .sj-pc{border-top:1px solid rgba(255,255,255,.05)}.sj-pc:first-of-type{border-top:0}
@@ -1881,3 +1881,16 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-pop3 .sj-sw h6.o{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);color:#8A8F98}
 #pg .sj-pop3 .sj-sw button{display:block;width:100%;text-align:left;border:0;background:none;color:#D4D7DC;font-size:12px;padding:5px 8px;border-radius:6px;cursor:pointer}
 #pg .sj-pop3 .sj-sw .o button{color:#8A8F98}#pg .sj-pop3 .sj-sw button:hover{background:rgba(255,255,255,.06);color:#F1F2F4}#pg .sj-pop3 .sj-sw button.cur{color:#F1F2F4;background:rgba(47,134,255,.14)}
+/* 13. 12. používateľ: nikde posúvanie do šírky; zvislé posúvače tenké a pekné (aj vo Windows – bez šípok) */
+#pg .sj-pop3 .sj-mn,#pg .sj-pop3 .sj-sw,#pg .sj-pop3 .sj-body{overflow-x:hidden!important}
+#pg .sj-pop3 .sj-mn button,#pg .sj-pop3 .sj-sw button{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+@supports not selector(::-webkit-scrollbar){#pg *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent}}
+@supports selector(::-webkit-scrollbar){#pg *:not(.p2-sumw):not(.sj-scr-off){scrollbar-width:auto!important;scrollbar-color:auto!important}}      /* Chrome: vlastný tenký posúvač (štandardný „thin“ by vypol úpravu) */
+#pg ::-webkit-scrollbar{width:8px;height:8px}#pg ::-webkit-scrollbar-track{background:transparent}#pg ::-webkit-scrollbar-button{display:none;width:0;height:0}
+#pg ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:8px;border:2px solid transparent;background-clip:padding-box}#pg ::-webkit-scrollbar-thumb:hover{background-color:rgba(255,255,255,.26)}
+#pg ::-webkit-scrollbar-corner{background:transparent}
+#pg .sj-pop3 .sj-ad .sj-mn{position:absolute;left:0;bottom:calc(100% + 6px);width:300px;max-height:300px;margin:0;z-index:6;background:#121317;box-shadow:0 12px 36px rgba(0,0,0,.6)}      /* ponuka „+ pridať“ sa otvorí nad tlačidlom, cez obsah okna */
+/* 13. 12. používateľ (návrh C): symboly lepšie vidieť – krov stlmený, nárožia jemnejšie, symbol s tmavým lemom */
+.p2-svg .p2r-hreben{stroke:#33373D}
+.p2-svg .p2-s{filter:drop-shadow(0 0 1.2px #000) drop-shadow(0 0 1.2px #000) drop-shadow(0 0 2px rgba(0,0,0,.8))}
+.vk-sheet .p2-s{filter:none}
