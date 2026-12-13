@@ -1922,4 +1922,14 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-b2[hidden],#pg .sj-tabs[hidden]{display:none!important}
 #pg .sj-b2.sj-b2s{display:block!important;grid-template-columns:none!important}#pg .sj-shw{display:block!important;width:100%}
 #pg .sj-sh{display:block!important;width:100%}#pg .sj-sh > section{display:block;width:100%}#pg .sj-sh > section.sj-s1{display:flex}
-#pg .sj-rt2{table-layout:auto}#pg .sj-rt2 th,#pg .sj-rt2 td{background:none!important}#pg .sj-rt2 td:nth-child(2){width:60%}#pg .sj-rt2 th:nth-child(3),#pg .sj-rt2 td:nth-child(3){white-space:nowrap}
+#pg .sj-rt2{table-layout:auto}#pg .sj-rt2 th,#pg .sj-rt2 td{background:none!important}#pg .sj-rt2 th:nth-child(3),#pg .sj-rt2 td:nth-child(3){white-space:nowrap}
+#pg .sj-back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:#8A8F98;font-size:12px;padding:4px 8px 4px 4px;margin:0 0 10px -4px;border-radius:7px;cursor:pointer}#pg .sj-back:hover{color:#F1F2F4;background:rgba(255,255,255,.05)}
+#pg .sj-l.sj-shw{padding:14px 22px 22px}#pg .sj-l.sj-shw .sj-sh{max-width:none}
+/* 13. 12. používateľ: nastavenia spoja na kartách – pod priradením karty, pod nimi nastavenia vybranej karty */
+#pg .sj-cards{display:flex;gap:2px;margin:0 0 12px;border-bottom:1px solid rgba(255,255,255,.07)}
+#pg .sj-cards button{border:0;background:none;color:#8A8F98;font-size:12.5px;padding:8px 12px;cursor:pointer}#pg .sj-cards button:hover{color:#E4E6EA}#pg .sj-cards button.on{color:#F1F2F4;box-shadow:inset 0 -2px 0 #9C3D50}
+/* 13. 12. používateľ: otvorený spoj – Do skladu stiahnuté na kraj (úzky pás, klik ho rozbalí) */
+#pg .sj-b2.sj-det{grid-template-columns:minmax(0,1fr) 34px!important}
+#pg .sj-b2.sj-det > .sj-skl > :not(.sj-skc){display:none!important}#pg .sj-b2.sj-det > .sj-skl{padding:0!important;overflow:hidden}
+#pg .sj-skc{display:flex;align-items:flex-start;justify-content:center;width:100%;height:100%;padding:14px 0;border:0;background:none;color:#6E737B;font-size:11.5px;writing-mode:vertical-rl;cursor:pointer}#pg .sj-skc:hover{color:#E4E6EA;background:rgba(255,255,255,.03)}
+#pg .sj-rt2.k td:first-child,#pg .sj-rt2.k th:first-child{width:44px}#pg .sj-rt2.k td:last-child,#pg .sj-rt2.k th:last-child{width:70px}#pg .sj-rt2.p th:not(:first-child),#pg .sj-rt2.p td:not(:first-child){width:110px}
