@@ -107,3 +107,4 @@
 - 13. 12.: Nastavenia spoja majú byť všeobecné pravidlá pre všetky bloky, nie situácie pre jeden spoj. Prvá karta = Kríženie (ktorý prvok s ktorým). Karty pridávať po jednej.
 - 13. 12.: Detail spoja: pod obrázkom a popisom hneď lišta kariet – 1. Spojovací (priradenie), 2. Kríženie (pravidlá zoskupené podľa prvku, s ktorým sa kríži; to isté pravidlo nejde dvakrát).
 - 13. 12.: Nasadzovať raz na konci – najprv spraviť všetky zmeny (aj z viacerých správ), potom jeden commit a push; GitHub Pages zverejňuje pomaly.
+- 13. 12.: Opravy, z ktorých sa dá spraviť pravidlo, najprv NAVRHNÚŤ (čo by pravidlo robilo, kde bude nastavenie) – používateľ prijme alebo upraví, až potom spraviť a nasadiť.

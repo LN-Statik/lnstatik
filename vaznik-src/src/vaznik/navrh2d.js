@@ -2,7 +2,7 @@
 // Používateľ: „ak položíš nejaký spoj, musíš vedieť prečo to tam je a musí to mať fixnú polohu… nie že o 200 mm ďalej neosadím, lebo tam už je“.
 // Každé miesto z modelu (contacts) → situácia (miesta.js) → detail(y) podľa schválených pravidiel (rovnaké ako v 3D) → symbol na pevnej polohe (SPP.sym2d).
 // Symbol nesie kľúč miesta (key) a dôvod (why): „už tam je“ = ten istý kľúč a detail, nie vzdialenosť.
-import {contacts, extCross, joinPts, lowBlocked, platesOf} from './spoje.js';
+import {contacts, extCross, joinPts, lowBlocked, platesOf, joinExt} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
 import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp, getCmb, getSg} from './spkat.js';
@@ -41,8 +41,11 @@ const posOf = (t, c, pr, X, o) => { const {b, s} = rotOf(t, c, pr, X, o), a = b 
    Úseky: pomúrnica (os, kus po kuse) alebo prvok krovu (os v jeho dĺžke). Body rezu = miesta spojov s vybranými prvkami. */
 export function segMains(R, C, m, X) { const out = [], Xs = new Set(X || []); if (!Xs.size) return out; C = C || contacts(R);
   if (m === 'POM') platesOf(R).forEach(p => { const d = [p.B[0] - p.A[0], p.B[1] - p.A[1]], L = Math.hypot(d[0], d[1]) || 1, e = [d[0] / L, d[1] / L];
-      const cut = C.filter(c => c.kd === 'ul' && c.pi === p.i && Xs.has(preE(c.tm))).map(c => c.sP);
-      (p.pieces && p.pieces.length ? p.pieces : [{s0: 0, s1: L}]).forEach(pc => out.push({A: p.A, e, s0: pc.s0, s1: pc.s1, cut: cut.filter(s => s >= pc.s0 - 1 && s <= pc.s1 + 1), id: 'p' + p.i + '.' + (pc.k || 0)})); });
+      /* 13. 12. používateľ: pri „Spojiť osi pomúrnic“ je os súvislá aj cez roh – úsek siaha po spojený bod a rez je aj prvok, ktorý v rohu leží na druhej pomúrnici (napr. nárožák) */
+      const J = getSp().join ? (joinExt(R)[p.i] || [0, 0]) : [0, 0], PC = p.pieces && p.pieces.length ? p.pieces : [{s0: 0, s1: L}];
+      const cut = J[0] || J[1] ? C.filter(c => c.kd === 'ul' && Xs.has(preE(c.tm))).map(c => { const r = [c.at[0] - p.A[0], c.at[1] - p.A[1]], s = r[0] * e[0] + r[1] * e[1], lat = Math.abs(r[0] * e[1] - r[1] * e[0]); return c.pi === p.i ? c.sP : lat <= p.hw + 5 && s >= -J[0] - 5 && s <= L + J[1] + 5 ? s : null; }).filter(s => s != null)
+        : C.filter(c => c.kd === 'ul' && c.pi === p.i && Xs.has(preE(c.tm))).map(c => c.sP);
+      PC.forEach((pc, pi) => { const s0 = pi === 0 ? pc.s0 - J[0] : pc.s0, s1 = pi === PC.length - 1 ? pc.s1 + J[1] : pc.s1; out.push({A: p.A, e, s0, s1, cut: cut.filter(s => s >= s0 - 1 && s <= s1 + 1), id: 'p' + p.i + '.' + (pc.k || 0)}); }); });
   else (R.sol || []).forEach((S, k) => { if (preE(S.tm) !== m || S.lie || Math.abs(S.s || 0) > 1e-6) return; const F = R.byMark[S.tm]; if (!F || !F.box) return; const lu = Math.hypot(S.u[0], S.u[1]) || 1, e = [S.u[0] / lu, S.u[1] / lu], cc = (S.c || 1) * lu;
       const pr = c => ((c.at[0] - S.P0[0]) * e[0] + (c.at[1] - S.P0[1]) * e[1]);
       const cut = C.filter(c => { const hk = c.kd === 'vv' ? +c.key.split(':')[3] : c.kd === 'kv' ? c.hostK : null; return (c.k === k && Xs.has(c.kd === 'ul' ? 'POM' : preE(c.host))) || (hk === k && Xs.has(preE(c.tm))); }).map(pr);

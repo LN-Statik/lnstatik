@@ -126,7 +126,7 @@ export function contacts(R) {
       const r = sub(E, q.A), al = dot2(r, eq), lat = Math.abs(r[0] * eq[1] - r[1] * eq[0]); if (al < -q.hw - 5 || al > Lq + q.hw + 5 || lat > q.hw + p.hw + 5) return;      /* koniec p je pri páse q */
       const den = e[0] * eq[1] - e[1] * eq[0]; if (Math.abs(den) < 0.2) return; const w = sub(q.A, p.A), s = (w[0] * eq[1] - w[1] * eq[0]) / den, ex = sg > 0 ? s - L : -s;
       if (ex > 0 && ex <= q.hw + p.hw + 20) { if (sg > 0) p.xb = Math.max(p.xb, ex); else p.xa = Math.max(p.xa, ex); PJ.push([p.A[0] + e[0] * s, p.A[1] + e[1] * s, Math.max(p.hw, q.hw)]); } })); });
-  JP.set(R, PJ);
+  JP.set(R, PJ); PXM.set(R, Object.fromEntries(PL.map(p => [p.i, [p.xa || 0, p.xb || 0]])));
   // ul: väzník na pomúrnici
   stand.forEach(({S, k, F}) => { if (F.brace || F.members.length < 2) return; const c = S.c || 1;
     PL.forEach(p => { const d = sub(p.B, p.A), L = Math.hypot(d[0], d[1]); if (L < 1) return; const e = [d[0] / L, d[1] / L], den = S.u[0] * e[1] - S.u[1] * e[0]; if (Math.abs(den) < 0.05) return;
@@ -205,6 +205,9 @@ export function lowBlocked(R, c) { if (!R || !R.sol || !(c.kd === 'vv' || c.kd =
   M.set(c.key, hit); return hit; }
 /* bod, kde sa spojili osi dvoch pomúrnic [x, y, polomer] (Špeciálne → jeden spoj v tom bode) */
 const JP = new WeakMap();
+const PXM = new WeakMap();
+/* predĺženie osi pomúrnice na koncoch, ktoré sa dotýkajú inej pomúrnice {i: [xa, xb]} (Špeciálne → spojiť osi) */
+export const joinExt = R => { if (!R || !R.sol) return {}; contacts(R); return PXM.get(R) || {}; };
 export const joinPts = R => { if (!R || !R.sol) return []; contacts(R); return JP.get(R) || []; };
 const XC = new WeakMap();
 export function extCross(R, maxL) {
