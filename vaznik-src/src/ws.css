@@ -1834,3 +1834,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 13. 12. používateľ: ikony vpravo v hlavičke rovnako veľké, rovnako vycentrované a v rovnakých odstupoch */
 #pg .ws-st #ws-rf,#pg .ws-st .ws-fs,#pg .ws-st #ws-set{margin:0!important;display:grid;place-items:center;width:32px;height:30px;padding:0}
 #pg .ws-st #ws-rf svg,#pg .ws-st .ws-fs svg,#pg .ws-st #ws-set svg{width:17px;height:17px;display:block}
+#pg .ws-st #ws-rf svg{transform:translateY(1px)}      /* kresba šípky sedí o 1 px vyššie – vyrovnané na stred ostatných (zmerané) */
