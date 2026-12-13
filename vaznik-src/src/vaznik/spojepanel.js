@@ -7,7 +7,7 @@ import {symIcoL} from './spui.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n).toLocaleString('sk-SK');
-const ST = {all: false, sel: null, anim: false, menu: null};
+const ST = {all: false, sel: null, anim: false, menu: null, exp: null};
 export const spojeSel = id => { ST.sel = id; ST.anim = true; };      /* otvorí okno so zložením bloku (po položení nového detailu) */
 
 /* materiál zákazky = Σ (počet symbolov × množstvo na symbol); C = {typ: počet} */
@@ -37,12 +37,14 @@ function popHtml(t, n, L, PR, anim) {
   /* 13. 12. používateľ (návrh 2): zloženie ako tabuľka Ks · Prostriedok · Skupina, jeden „+ riadok“ (ponuka po skupinách) */
   const GN = Object.fromEntries(SEC), I = (t.it || []).map((q, i) => [q, i]);
   const menuAll = () => `<div class="sj-mn sj-mn2">${SEC.map(([g, gn]) => { const A = PR.filter(p => p.g === g); if (!A.length) return ''; const S = A.filter(prStk), O = A.filter(p => !prStk(p)); return `<h6>${gn}</h6>${S.map(p => `<button data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}${S.length && O.length ? '<hr>' : ''}${O.map(p => `<button class="o" data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}`; }).join('')}</div>`;
-  return `<div class="sj-pop sj-pop2${anim ? ' in' : ''}" id="sj-pop"><div class="sj-ph"><span class="sj-pi">${symIcoL(t, 34)}</span><div><b>${esc(t.proj ? 'Detail ' + t.num : t.id)}</b><small>${n ? n + '× v projekte' : 'nie je v projekte'}</small></div><button class="sj-px" data-jpx title="zavrieť">×</button></div>
-    <table class="sj-tb"><thead><tr><th>Ks</th><th>Prostriedok</th><th>Skupina</th>${n ? '<th class="r">Spolu</th>' : ''}<th></th></tr></thead><tbody>
-    ${I.map(([q, i]) => { const g = (L.pr[q.pr] || {}).g || 'sp'; return `<tr><td><input data-jn="${esc(t.id)}:${i}" type="number" min="1" step="1" value="${esc(q.n)}"></td><td><span class="sj-p">${esc((L.pr[q.pr] || {}).sk || q.pr)}<select data-jp="${esc(t.id)}:${i}">${opt(g, q.pr)}</select></span></td><td class="sj-g2">${esc(GN[g] || '')}</td>${n ? `<td class="r"><em>${n * (+q.n || 0)}</em></td>` : ''}<td><button data-jd="${esc(t.id)}:${i}" title="odobrať">×</button></td></tr>`; }).join('') || `<tr><td colspan="${n ? 5 : 4}" class="sj-e">–</td></tr>`}
-    </tbody></table>
-    <div class="sj-ad"><button class="sj-add${ST.menu === 'all' ? ' on' : ''}" data-jmenu="all">+ riadok</button>${ST.menu === 'all' ? menuAll() : ''}</div>
-    ${t.own && isSeedType(t.id) ? `<button class="sj-rs" data-jr="${esc(t.id)}">↺ pôvodné zloženie</button>` : ''}</div>`; }
+  /* 13. 12. používateľ: moderné okno – skupiny ako nadpisy, rovnaký prostriedok v jednom riadku (polohy v uzle sa rozbalia), bez tabuľkových rámikov */
+  const G2 = {}; I.forEach(([q, i]) => { const g = (L.pr[q.pr] || {}).g || 'sp'; ((G2[g] = G2[g] || {})[q.pr] = G2[g][q.pr] || []).push([q, i]); });
+  const nm = id => esc((L.pr[id] || {}).sk || id), row = ([q, i], sub) => `<div class="sj-r${sub ? ' sub' : ''}"><input class="sj-n" data-jn="${esc(t.id)}:${i}" type="number" min="1" step="1" value="${esc(q.n)}"><span class="sj-x">×</span><span class="sj-p">${sub ? '<i>poloha ' + sub + '</i>' : nm(q.pr)}<select data-jp="${esc(t.id)}:${i}">${opt((L.pr[q.pr] || {}).g || 'sp', q.pr)}</select></span>${n && !sub ? `<em class="sj-tot">${n * (+q.n || 0)}</em>` : ''}<button class="sj-del" data-jd="${esc(t.id)}:${i}" title="odobrať">✕</button></div>`;
+  const grp = SEC.filter(([g]) => G2[g]).map(([g, gn]) => `<div class="sj-g"><h6>${gn}</h6>${Object.entries(G2[g]).map(([pr, R]) => { if (R.length === 1) return row(R[0]); const k = t.id + ':' + pr, op = ST.exp === k, s = R.reduce((a, [q]) => a + (+q.n || 0), 0);
+    return `<div class="sj-r sj-rm${op ? ' op' : ''}"><b class="sj-n0">${s}</b><span class="sj-x">×</span><span class="sj-p">${nm(pr)}</span>${n ? `<em class="sj-tot">${n * s}</em>` : ''}<button class="sj-exp" data-jexp="${esc(k)}">${R.length} polohy <svg viewBox="0 0 20 20" width="11" height="11"><path d="${op ? 'M6 12l4-4 4 4' : 'M6 8l4 4 4-4'}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${op ? R.map((x, j) => row(x, j + 1)).join('') : ''}`; }).join('')}</div>`).join('');
+  return `<div class="sj-pop sj-pop3${anim ? ' in' : ''}" id="sj-pop"><div class="sj-ph"><span class="sj-pi">${symIcoL(t, 30)}</span><div><b>${esc(t.proj ? 'Detail ' + t.num : t.id)}</b><small>${n ? n + '× v projekte' : 'nie je v projekte'}</small></div><button class="sj-px" data-jpx title="zavrieť">✕</button></div>
+    <div class="sj-body">${grp || '<div class="sj-e">Zatiaľ bez prostriedkov.</div>'}</div>
+    <div class="sj-ft"><div class="sj-ad"><button class="sj-add${ST.menu === 'all' ? ' on' : ''}" data-jmenu="all">+ pridať prostriedok</button>${ST.menu === 'all' ? menuAll() : ''}</div>${t.own && isSeedType(t.id) ? `<button class="sj-rs" data-jr="${esc(t.id)}">↺ pôvodné</button>` : ''}</div></div>`; }
 function popWire(root, t, L, redo, onClose) {
   const its = q => (q.it || []).map(z => Object.assign({}, z)), put = it => { if (t.proj) import('./plan2d.js').then(m => { m.setProjType(t.id, it); redo(); }); else { saveType(Object.assign({}, t, {it}), false); redo(); } };      /* detail projektu sa ukladá pri zákazke */
   const ix = s => +s.split(':')[1];
@@ -53,6 +55,7 @@ function popWire(root, t, L, redo, onClose) {
   root.querySelectorAll('[data-jmenu]').forEach(b => b.onclick = ev => { ev.stopPropagation(); ST.menu = ST.menu === b.dataset.jmenu ? null : b.dataset.jmenu; redo(); });
   root.querySelectorAll('[data-jadd]').forEach(b => b.onclick = ev => { ev.stopPropagation(); ST.menu = null; put(its(t).concat([{pr: b.dataset.jadd, n: 1}])); });
   root.querySelectorAll('[data-jr]').forEach(b => b.onclick = () => { resetType(b.dataset.jr); redo(); });
+  root.querySelectorAll('[data-jexp]').forEach(b => b.onclick = ev => { ev.stopPropagation(); ST.exp = ST.exp === b.dataset.jexp ? null : b.dataset.jexp; redo(); });
 }
 /* SAMOSTATNÁ POMOCNÁ TABUĽKA (12. 12. používateľ): po položení vlastného detailu sa neotvára celé okno Spoje, len malé okno na zadanie prostriedkov */
 export async function spojeQuick(host, cx, id, close) {

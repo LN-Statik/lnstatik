@@ -1847,3 +1847,24 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-pc .sj-bl .sj-ob{width:100%;padding:4px 8px;font-size:12px;color:#9EA3AB}
 #pg .sj-pc .sj-bl .sj-ob b{font-weight:500;color:#C4C8CE}#pg .sj-pc .sj-bl .sj-ob i{color:#7E848C;opacity:1}
 #pg .sj-pc .sj-bl .sj-ob.on b{color:#CFE2FF}
+/* 13. 12. používateľ: okno zloženia bloku – moderné (sklo ako ostatné okná), skupiny ako nadpisy, rovnaký prostriedok zlúčený, bez rámikov */
+#pg .sj-pop.sj-pop3{width:360px;padding:12px 12px 10px;border-radius:14px;background:var(--glass-bg2)!important;backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-bd,rgba(255,255,255,.08));box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#pg .sj-pop3 .sj-ph{gap:10px;margin:0 0 8px;padding:0 2px}#pg .sj-pop3 .sj-pi{width:36px;height:36px;border-radius:10px}#pg .sj-pop3 .sj-ph b{font-size:15px;font-weight:600}#pg .sj-pop3 .sj-ph small{font-size:11.5px;color:#7E848C}
+#pg .sj-pop3 .sj-body{max-height:300px;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent;margin:0 -4px;padding:0 4px}
+#pg .sj-pop3 .sj-g{padding:2px 0 6px}#pg .sj-pop3 .sj-g + .sj-g{border-top:1px solid rgba(255,255,255,.05);padding-top:6px}
+#pg .sj-pop3 .sj-g h6{margin:2px 4px 4px;font-size:11px;font-weight:500;color:#6E737B}
+#pg .sj-pop3 .sj-r{display:flex;align-items:center;gap:6px;height:32px;padding:0 4px;border-radius:8px}#pg .sj-pop3 .sj-r:hover{background:rgba(255,255,255,.035)}
+#pg .sj-pop3 .sj-r.sub{height:28px;margin-left:14px;padding-left:10px;border-left:1px solid rgba(255,255,255,.08);border-radius:0 8px 8px 0}
+#pg .sj-pop3 .sj-n{width:34px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:#F1F2F4;font:600 13px/24px inherit;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+#pg .sj-pop3 .sj-n::-webkit-inner-spin-button,#pg .sj-pop3 .sj-n::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#pg .sj-pop3 .sj-r:hover .sj-n,#pg .sj-pop3 .sj-n:focus{background:rgba(255,255,255,.06);outline:0}
+#pg .sj-pop3 .sj-n0{width:34px;text-align:right;color:#F1F2F4;font-weight:600;font-variant-numeric:tabular-nums}
+#pg .sj-pop3 .sj-x{color:#6E737B;font-size:11px}
+#pg .sj-pop3 .sj-p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#D4D7DC;font-size:12.5px;padding:0}#pg .sj-pop3 .sj-p i{font-style:normal;color:#8A8F98}
+#pg .sj-pop3 .sj-tot{font-style:normal;color:#7E848C;font-size:11.5px;font-variant-numeric:tabular-nums}
+#pg .sj-pop3 .sj-del{border:0;background:none;color:#6E737B;font-size:11px;padding:4px 6px;border-radius:6px;opacity:0}#pg .sj-pop3 .sj-r:hover .sj-del{opacity:1}#pg .sj-pop3 .sj-del:hover{color:#F1F2F4;background:rgba(255,255,255,.06)}
+#pg .sj-pop3 .sj-exp{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:#8A8F98;font-size:11.5px;padding:3px 6px;border-radius:6px;cursor:pointer}#pg .sj-pop3 .sj-exp:hover{color:#F1F2F4;background:rgba(255,255,255,.05)}
+#pg .sj-pop3 .sj-ft{display:flex;align-items:center;justify-content:space-between;margin-top:6px;padding:6px 2px 0;border-top:1px solid rgba(255,255,255,.05)}
+#pg .sj-pop3 .sj-ad{position:relative;margin:0}#pg .sj-pop3 .sj-add{border:0;background:none;color:#9EA3AB;font-size:12px;padding:5px 6px;border-radius:7px}#pg .sj-pop3 .sj-add:hover,#pg .sj-pop3 .sj-add.on{color:#F1F2F4;background:rgba(255,255,255,.05)}
+#pg .sj-pop3 .sj-rs{padding:5px 6px}
+#pg .ap-dock .ap-p:focus-visible,#pg .ap-seg button:focus-visible,#pg .ws-st button:focus-visible,#pg .ws-lgb:focus-visible,#pg .ap-zk:focus-visible,#pg .ws-dot:focus-visible{outline:none}      /* 13. 12. používateľ: v hlavičke žiadny rámik po kliknutí (bordová čiarka pri Spoje) */
