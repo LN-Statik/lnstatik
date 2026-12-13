@@ -1874,3 +1874,10 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-pop3 .sj-p{cursor:pointer}#pg .sj-pop3 .sj-p select{z-index:1}
 #pg .sj-pop3 .sj-r:not(.sj-rm) .sj-p::after{content:'▾';margin-left:6px;color:#6E737B;font-size:10px}
 #pg .sj-pop3 .sj-rm .sj-p::after{content:none}
+/* 13. 12. používateľ: výmena prostriedku – Na sklade hore, Mimo skladu oddelené a tlmené */
+#pg .sj-pop3 .sj-p.on{color:#F1F2F4}
+#pg .sj-pop3 .sj-sw{margin:2px 0 8px 46px;padding:6px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06);max-height:240px;overflow:auto;scrollbar-width:thin}
+#pg .sj-pop3 .sj-sw h6{margin:4px 6px 4px;font-size:10.5px;font-weight:600;color:#9CCBB0}
+#pg .sj-pop3 .sj-sw h6.o{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);color:#8A8F98}
+#pg .sj-pop3 .sj-sw button{display:block;width:100%;text-align:left;border:0;background:none;color:#D4D7DC;font-size:12px;padding:5px 8px;border-radius:6px;cursor:pointer}
+#pg .sj-pop3 .sj-sw .o button{color:#8A8F98}#pg .sj-pop3 .sj-sw button:hover{background:rgba(255,255,255,.06);color:#F1F2F4}#pg .sj-pop3 .sj-sw button.cur{color:#F1F2F4;background:rgba(47,134,255,.14)}
