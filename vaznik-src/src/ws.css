@@ -2011,3 +2011,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .dd-m em{display:block;padding:7px 10px;color:#6E737B;font-style:normal;font-size:12px}
 #pg .kr-r{grid-template-columns:190px 200px 190px minmax(0,1fr) 30px!important;gap:8px}
 #pg .kr-g.nw header .dd{width:240px}
+/* 13. 12. používateľ: miesto / poloha ako kresbičky na výber */
+#pg .kr-sg{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);justify-self:start}
+#pg .kr-sg button{display:flex;align-items:center;justify-content:center;width:46px;height:26px;border:0;border-radius:7px;background:none;color:#6E737B;cursor:pointer;padding:0}
+#pg .kr-sg button:hover{color:#C9CCD1;background:rgba(255,255,255,.04)}#pg .kr-sg button.on{color:#F1F2F4;background:rgba(59,111,224,.28)}
+#pg .kr-r{grid-template-columns:190px auto auto minmax(0,1fr) 30px!important;gap:12px}
