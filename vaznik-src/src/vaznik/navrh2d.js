@@ -25,12 +25,12 @@ export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host)].so
 export const stOk = (c, s, j) => !s || ((!s.ax || (j && c.axJ != null ? c.axJ : c.ax) !== false) && (!s.pos || (s.pos === 'e' ? !!c.end : !c.end)));      /* j = Špeciálne: spojené osi pomúrnic */
 /* Natočenie (13. 12.): nastavené pri spoji → os zvoleného prvku (prvok hore = c.X, druhý = c.hu) + uhol; inak ako doteraz */
 const rotOf = (t, c, pr, X, o) => { const s = ((getRo()[t] || {})[pr]) || {ref: preE(c.tm), r: 0};      /* 13. 12. používateľ: bez „ako doteraz“ – nenastavené = podľa osi prvku, ktorý leží na druhom, 0° */
-  /* 13. 12. používateľ: SMER OSI „smerom k prvku, ktorý na ňom leží“ – pri prvku, ktorý končí na inom (vv):
+  /* 13. 12. používateľ: SMER OSI „smerom k prvku, ktorý na ňom leží“ – pri prvku, ktorý končí na inom (vv, predĺžená os):
      os ležiaceho prvku smeruje k prvku, na ktorom leží; os nosného prvku je otočená tak, že ležiaci prvok je vľavo (symbol 0° = smerom k nemu).
-     Kde prvok cez druhý prechádza (pomúrnica, krokvová spojka) a pri predĺženej osi smer nie je daný – berie sa doprava / nahor. */
+     Platí aj pri predĺženej osi. Kde prvok cez druhý prechádza (pomúrnica, krokvová spojka), smer nie je daný – berie sa doprava / nahor. */
   const kd = c.kd, norm = A => { let b = deg(Math.atan2(A[1], A[0])); if (b <= -90) b += 180; else if (b > 90) b -= 180; return b; };
-  let b; if ((s.ref || preE(c.tm)) === preE(c.tm)) { b = kd === 'vv' ? deg(Math.atan2(X[1], X[0])) : norm(X); }
-  else { const A = c.hu || X; if (kd === 'vv') { const bd = [-X[0], -X[1]], cr = A[0] * bd[1] - A[1] * bd[0]; b = deg(Math.atan2(cr >= 0 ? A[1] : -A[1], cr >= 0 ? A[0] : -A[0])); } else b = norm(A); }
+  let b; if ((s.ref || preE(c.tm)) === preE(c.tm)) { b = kd === 'vv' || kd === 'xa' ? deg(Math.atan2(X[1], X[0])) : norm(X); }
+  else { const A = c.hu || X; if (kd === 'vv' || kd === 'xa') { const bd = [-X[0], -X[1]], cr = A[0] * bd[1] - A[1] * bd[0]; b = deg(Math.atan2(cr >= 0 ? A[1] : -A[1], cr >= 0 ? A[0] : -A[0])); } else b = norm(A); }
   return {b, s}; };
 /* 13. 12. používateľ: odsadenie symbolu od bodu – po zvolenej osi (dx) a kolmo na ňu (dy, + = vľavo od osi), mm */
 const posOf = (t, c, pr, X, o) => { const {b, s} = rotOf(t, c, pr, X, o), a = b * Math.PI / 180, A = [Math.cos(a), Math.sin(a)], N = [-A[1], A[0]], dx = +s.dx || 0, dy = +s.dy || 0;

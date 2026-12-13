@@ -106,3 +106,4 @@
 - 13. 12.: Detail spoja v ľavej časti Spoje – hore popis, pod ním priradenie spojovacieho, pod tým nastavenia na kartách (Kde ho kladie A, Poloha symbolu). Pri otvorenom detaile je „Do skladu“ stiahnuté na kraj (úzky pás, klik ho rozbalí).
 - 13. 12.: Nastavenia spoja majú byť všeobecné pravidlá pre všetky bloky, nie situácie pre jeden spoj. Prvá karta = Kríženie (ktorý prvok s ktorým). Karty pridávať po jednej.
 - 13. 12.: Detail spoja: pod obrázkom a popisom hneď lišta kariet – 1. Spojovací (priradenie), 2. Kríženie (pravidlá zoskupené podľa prvku, s ktorým sa kríži; to isté pravidlo nejde dvakrát).
+- 13. 12.: Nasadzovať raz na konci – najprv spraviť všetky zmeny (aj z viacerých správ), potom jeden commit a push; GitHub Pages zverejňuje pomaly.

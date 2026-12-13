@@ -206,7 +206,7 @@ export function extCross(R, maxL) {
     const ca = A.S.c || 1, cb = B.S.c || 1, xa = ta / ca, xb = tb / cb;
     const da = Math.max(0, A.F.box[0] - xa, xa - A.F.box[2]) * ca * la, db = Math.max(0, B.F.box[0] - xb, xb - B.F.box[2]) * cb * lb;
     if (!da && !db) continue; if (Math.max(da, db) > maxL || Math.min(da, db) > 50) continue;      /* predlžuje sa len jeden prvok, druhý musí bod obsahovať */
-    const E = da >= db ? A : B, H = E === A ? B : A, at = [A.S.P0[0] + ua[0] * ta, A.S.P0[1] + ua[1] * ta, Math.max(A.S.z || 0, B.S.z || 0)], le = Math.hypot(E.S.u[0], E.S.u[1]), X = [E.S.u[0] / le, E.S.u[1] / le, 0];
+    const E = da >= db ? A : B, H = E === A ? B : A, at = [A.S.P0[0] + ua[0] * ta, A.S.P0[1] + ua[1] * ta, Math.max(A.S.z || 0, B.S.z || 0)], le = Math.hypot(E.S.u[0], E.S.u[1]), sx = (E === A ? xa : xb) > E.F.box[2] ? 1 : -1, X = [sx * E.S.u[0] / le, sx * E.S.u[1] / le, 0];      /* X = od prvku k priesečníku (smer osi pri natočení) */
     out.push({key: `xa:${E.k}:${H.k}`, kd: 'xa', syn: 1, d: Math.round(Math.max(da, db)), k: E.k, tm: E.S.tm, host: H.S.tm, at, X, Y: [-X[1], X[0], 0], Z: [0, 0, 1], ax: true, end: true, hu: [H.S.u[0], H.S.u[1]]}); }
   M[maxL] = out; return out; }
 // „rovnaké miesto“ (Shift+klik): rovnaký druh, rovnaký typ väzníka, rovnaký vzťah

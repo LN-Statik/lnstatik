@@ -1,6 +1,6 @@
 # Pokyny pre prácu na repozitári
 
-- Odpovedaj po slovensky. Po každej zmene nasadiť (tools_bump.sh, commit, push).
+- Odpovedaj po slovensky. Najprv spraviť všetky zmeny z požiadavky (aj z viacerých správ), až potom nasadiť raz (tools_bump.sh, commit, push) – 13. 12. používateľ: „najprv zmeny a potom to daj iba raz nahrať“.
 - Heslá nikdy do kódu ani repa (ADMIN_PASSWORD je len v GitHub secrets / server/.dev.vars).
 
 ## Zámer a spôsob myslenia
