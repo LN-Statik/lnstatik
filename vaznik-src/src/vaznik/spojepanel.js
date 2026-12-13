@@ -31,7 +31,7 @@ const SEC = [['kov', 'Kovanie'], ['sp', 'Spojovací'], ['dop', 'Doplnky']];
 const prSort = L => Object.values(L.pr).sort((a, b) => a.sk.localeCompare(b.sk, 'sk', {numeric: true}));
 /* malé okno so zložením bloku – v okne Spoje aj samostatne po položení vlastného detailu */
 function popHtml(t, n, L, PR, anim) {
-  const opt = (g, cur) => PR.filter(p => p.g === g && (p.id === cur || prStk(p))).map(p => `<option value="${esc(p.id)}"${p.id === cur ? ' selected' : ''}>${esc(p.sk)}</option>`).join('');
+  const opt = (g, cur) => { const o = p => `<option value="${esc(p.id)}"${p.id === cur ? ' selected' : ''}>${esc(p.sk)}</option>`, A = PR.filter(p => p.g === g), S = A.filter(p => p.id === cur || prStk(p)), O = A.filter(p => !S.includes(p)); return S.map(o).join('') + (O.length ? `<optgroup label="mimo skladu">${O.map(o).join('')}</optgroup>` : ''); };      /* 13. 12. používateľ: výber musí ponúknuť aj iné prostriedky – najprv zo skladu, potom ostatné */
   /* + = vlastná ponuka (nie výber prehliadača): najprv čo je na sklade, pod čiarou ostatné z tej skupiny */
   const menu = g => { const A = PR.filter(p => p.g === g), S = A.filter(prStk), O = A.filter(p => !prStk(p)); return `<div class="sj-mn">${S.map(p => `<button data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}${S.length && O.length ? '<hr>' : ''}${O.map(p => `<button class="o" data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}${A.length ? '' : '<em>–</em>'}</div>`; };
   /* 13. 12. používateľ (návrh 2): zloženie ako tabuľka Ks · Prostriedok · Skupina, jeden „+ riadok“ (ponuka po skupinách) */

@@ -1868,3 +1868,9 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-pop3 .sj-ad{position:relative;margin:0}#pg .sj-pop3 .sj-add{border:0;background:none;color:#9EA3AB;font-size:12px;padding:5px 6px;border-radius:7px}#pg .sj-pop3 .sj-add:hover,#pg .sj-pop3 .sj-add.on{color:#F1F2F4;background:rgba(255,255,255,.05)}
 #pg .sj-pop3 .sj-rs{padding:5px 6px}
 #pg .ap-dock .ap-p:focus-visible,#pg .ap-seg button:focus-visible,#pg .ws-st button:focus-visible,#pg .ws-lgb:focus-visible,#pg .ap-zk:focus-visible,#pg .ws-dot:focus-visible{outline:none}      /* 13. 12. používateľ: v hlavičke žiadny rámik po kliknutí (bordová čiarka pri Spoje) */
+/* 13. 12. používateľ: číslo v poli nie na hrane – na stred, s okrajom; pole vždy jemne viditeľné */
+#pg .sj-pop3 .sj-n{width:38px;height:26px;padding:0 4px;text-align:center;background:rgba(255,255,255,.04);border-radius:7px}
+#pg .sj-pop3 .sj-n0{width:38px;text-align:center}
+#pg .sj-pop3 .sj-p{cursor:pointer}#pg .sj-pop3 .sj-p select{z-index:1}
+#pg .sj-pop3 .sj-r:not(.sj-rm) .sj-p::after{content:'▾';margin-left:6px;color:#6E737B;font-size:10px}
+#pg .sj-pop3 .sj-rm .sj-p::after{content:none}
