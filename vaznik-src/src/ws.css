@@ -1940,3 +1940,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-rt2.k td:last-child,#pg .sj-rt2.k th:last-child{width:auto}
 /* 13. 12. používateľ: okno Spoje vyššie – takmer celá výška modelu */
 .ap-sheet.ap-spo{height:calc(100% - 28px)!important}
+/* 13. 12. používateľ: rozbalené Do skladu sa dá šípkou znova stiahnuť na kraj */
+#pg .sj-skl h4{display:flex;align-items:center;justify-content:space-between}
+#pg .sj-skx{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:0;border-radius:7px;background:none;color:#8A8F98;cursor:pointer;padding:0}#pg .sj-skx:hover{color:#F1F2F4;background:rgba(255,255,255,.06)}
