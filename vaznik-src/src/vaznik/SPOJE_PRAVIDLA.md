@@ -200,6 +200,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA
+- 13. 12.: zoznam spojov bol prázdny, ale 3D ukazovalo staré spoje – po prevzatí z 2D sa scéna neprekreslila. Po každej zmene zoznamu mimo nástroja prekresliť 3D a overiť aj obraz (počet symbolov v scéne), nielen zoznam.
 - 13. 12.: po zavedení spojov rohov pomúrnica pretŕčala – stará ručná úprava konca sa pripočítala k už predĺženému rohu a otočený smer kusu ju dal na opačný koniec. Pri zmene základného tvaru vždy overiť, ako sa naň viažu uložené úpravy.
 - 13. 12.: 3D ukazovalo staré automatické spoje, hoci v 2D nebolo nič – prevzatie z 2D sa pri prázdnom pôdoryse vynechávalo. 3D sa riadi 2D aj vtedy, keď je pôdorys prázdny.
 - 13. 12.: oprava stien zmenila prvky počas výpočtu a chyba v polovici nechala pôdorys bez pomúrnic – zmeny kresby zapisovať až na konci (všetko alebo nič).
