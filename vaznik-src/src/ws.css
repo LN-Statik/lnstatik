@@ -1896,3 +1896,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .vk-sheet .p2-s{filter:none}
 .p2-svg .p2r-strecha{stroke:#33373D}      /* 13. 12. používateľ: obrys strechy utlmený (dvojbodkočiarka ostáva) */
 .p2-svg .p2-stf{fill-opacity:.5}      /* 13. 12. používateľ: plocha steny o polovicu priesvitnejšia */
+.p2-svg .p2r-pom{fill-opacity:.9;stroke-opacity:.9}      /* 13. 12. používateľ: pomúrnica o 10 % priesvitnejšia */
