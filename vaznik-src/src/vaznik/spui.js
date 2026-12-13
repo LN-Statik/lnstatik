@@ -7,6 +7,7 @@
 //   konce; záznam {id, pr, el {t m / p / b}, f plocha, c1, c2 (mm na ploche), a1, a2 sklon °, rot °, e zapustenie, rr, acc [{pr, n}] doplnky, kl klince na rameno, g {t, key} z typu}.
 // TYP SPOJA: recept z databázy; kusy s presnou polohou v ráme miesta spoja (spgeo.js), katalógové bez polohy sa rozložia samé. Kusy → „Uložiť ako typ spoja“,
 //   typ → „Upraviť kusy v 3D“ (rozloží na kusy, po úprave „Uložiť späť do typu“).
+import {objRef} from './objekty.js';
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -1086,7 +1087,7 @@ export function spLayer3d(ctx) {
     const ws = new Set(want), man = new Set(SPS.SP.list.filter(sp => !sp.auto && !sp.z2d && sp.key).map(sp => sp.key)), n0 = JSON.stringify(SPS.SP.list);
     SPS.SP.list = SPS.SP.list.filter(sp => !(sp.auto && byKey[sp.key]) && !(sp.z2d && !ws.has(sp.key + '|' + sp.t)));
     const have = new Set(SPS.SP.list.filter(sp => sp.z2d).map(sp => sp.key + '|' + sp.t));
-    W.forEach((q, i) => { const id = want[i]; if (have.has(id) || man.has(q.key)) return; have.add(id); SPS.SP.list.push({id: uid(), t: t3(q), key: q.key, z2d: 1}); });
+    W.forEach((q, i) => { const id = want[i]; if (have.has(id) || man.has(q.key)) return; have.add(id); let ob = q.ob; try { ob = ob || objRef(R, [q.x, q.y]); } catch (e) { ob = null; } SPS.SP.list.push(Object.assign({id: uid(), t: t3(q), key: q.key, z2d: 1}, ob ? {ob} : {})); });      /* 13. 12.: spoj vie, ku ktorému väzníku a stene patrí */
     SPS.SP.migPn = 1; if (JSON.stringify(SPS.SP.list) === n0) return false; LAST = JSON.stringify(SPS.SP.list); if (!SPS.SP.list.length) SPS.forceEmpty = true; spSaveRaw(); return true; }      /* prevzatie z 2D nie je krok pre Ctrl+Z */
   try { if (sync2d()) setTimeout(() => { rebuild(); ctx.changed && ctx.changed(); }, 0); } catch (e) { console.warn('spoje z 2D', e); }      /* 13. 12.: 3D sa prekreslí hneď po prevzatí z 2D (inak ostali staré spoje na obrazovke) */
   /* 13. 12.: pomúrnica upravená v 2D – prestavať pomúrnice a miesta spojov v 3D */

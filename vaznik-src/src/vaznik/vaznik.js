@@ -11,6 +11,7 @@ import {BR_KINDS, braceKind, braceAxes, braceHits} from './zavetrenie.js';
 import {contacts, platesOf, zavApply, POME} from './spoje.js';
 import {navrh2d} from './navrh2d.js';
 import {pomSpoj, stenyRohy} from './steny2d.js';
+import {objAt, objInfo, stenyObj, vaznikyObj, polyD, segDist} from './objekty.js';
 import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, thumbOf, spSaveStat} from './spui.js';
 import {lib as spLib} from './spkat.js';
 import {call} from '../tectum/api.js';
@@ -95,6 +96,7 @@ export async function vzkLoad(zk) {
     if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel); } catch (e) { VZ.pd = null; warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož aj ' + zk + '.dxf');
     step('build', 'run'); const T = jobTitle(F); VZ.R = buildRoofIfc(D, VZ.pjson, {name: T.name, place: T.place, dxf: VZ.pd && VZ.pd.text}); if (VZ.R.pom && !VZ.R.pom.ok) warn.push(VZ.R.pom.co + ': ' + VZ.R.pom.det);
     try { if (VZ.R.pmr && VZ.R.pmr.layout) VZ.pomN = pomSpoj(VZ.R.pmr.layout.walls || []); } catch (e) { console.warn("spoje pomúrnic", e); VZ.pomN = String(e && e.stack); }      /* 13. 12.: rohy pomúrnic (L, T, pokos) raz v modeli – 2D aj 3D kreslia tú istú pomúrnicu */
+    if (VZ.pd && !VZ.R.stub) VZ.pd.R = VZ.R;      /* 13. 12.: steny a väzníky ako objekty – 2D kreslí z modelu */
     if (VZ.pd && VZ.R.pmr && VZ.R.pmr.layout) VZ.pd.walls = (VZ.R.pmr.layout.walls || []).filter(w => w.poly && w.poly.length >= 3).map(w => ({poly: w.poly, zt: w.zt, typ: w.typ || '', name: w.name || ''}));      /* 13. 12.: obrysy stien pre opravu kresby stien v 2D */
     step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.sol.length + ' ks · ' + VZ.R.pmr.layout.braces.length + ' latiek zavetrenia');
     step('sp', 'run'); await spLoad(zk); VZ.pomSt = JSON.stringify(POME.m); try { const m2 = await P2D; if (VZ.R && !VZ.R.stub) { await m2.plan2dReady({zk, dxf: VZ.pd}); SPS.z2d = () => m2.plan2dSyms(); } else SPS.z2d = null; } catch (e) { console.warn('2D symboly', e); SPS.z2d = null; }      /* 13. 12.: spoje v 3D zo symbolov v 2D */ VZ.load = loadsOf(VZ.pjson); if (VZ.load && VZ.load.roof != null && SPS.SP) SPS.SP.kryt = VZ.load.roof > 450 ? 't' : 'l';      /* 12. 12. používateľ: krytina z Pamiru (DEAD_LOAD_ROOF) – nad 0,45 kN/m² ťažká → kotvy A01 v každom druhom poli */ try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
@@ -523,14 +525,20 @@ function view3d(box) {
     const e2 = sh(ev); if (ev.pointerType !== 'mouse') spL.move(e2);      // bez hoveru: najprv náhľad na mieste ťuku, potom klik
     if (ev.pointerType !== 'mouse') { const t = performance.now(); if (lastTap && t - lastTap.t < 340 && Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 28) { lastTap = null; cv.dispatchEvent(new MouseEvent('dblclick', {clientX: ev.clientX, clientY: ev.clientY, bubbles: true})); return; } lastTap = {t, x: ev.clientX, y: ev.clientY}; }
     const r = cv.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam);
-    if (spL.click(e2, rc)) { if (ev.pointerType === 'touch') spL.leave(); return; } const h = rc.intersectObjects(meshes, false)[0]; select(h ? h.object.userData.mk : null, true); });
+    const WM = []; G.traverse(o => { if (o.isMesh && o.userData.wall && o.visible) WM.push(o); }); const h = rc.intersectObjects(meshes.concat(WM), false)[0]; try { obCard(h ? obHit(h) : null); } catch (e2x) { console.warn('údaje objektu', e2x); }      /* údaje objektu aj v režime spojov */
+    if (spL.click(e2, rc)) { if (ev.pointerType === 'touch') spL.leave(); return; } select(h && h.object.userData.mk != null ? h.object.userData.mk : null, true); });
+  /* 13. 12.: klik na väzník / stenu ukáže údaje objektu (ten istý objekt ako v 2D) */
+  const obHit = h => { const q = [h.point.x * 1000, h.point.y * 1000], mk = h.object.userData.mk; if (mk != null) { let b = null; vaznikyObj(R).forEach(v => { if (v.mark !== mk) return; const d = segDist(q, v.A, v.B); if (!b || d < b.d) b = {v, d}; }); return b && b.v; }
+    let b = null; stenyObj(R).forEach(s => { const d = polyD(q, s.poly) + (s.pri && h.point.z * 1000 < s.zb ? 1e6 : 0); if (!b || d < b.d) b = {s, d}; }); return b && b.s; };
+  const obCard = o => { let c = box.querySelector('.ob-card'); if (!o) { if (c) c.remove(); return; } if (!c) { c = document.createElement('div'); c.className = 'ob-card'; box.appendChild(c); } c.textContent = objInfo(o); };
+  const obEsc = ev => { if (ev.key === 'Escape') obCard(null); }; window.addEventListener('keydown', obEsc);
   // plynulý presun pohľadu k bodu (príklady v štandardoch) – bez modelára, smer pohľadu ostáva
   let fa = 0; const Vv = (x, y, z) => new THREE.Vector3(x, y, z); const focusAt = (Pmm, dist = 1.1, dir0) => { const P = Vv(Pmm[0] / 1000, Pmm[1] / 1000, Pmm[2] / 1000), dir = dir0 ? Vv(dir0[0], dir0[1], dir0[2]).normalize() : cam.position.clone().sub(ctl.target).normalize(), c1 = P.clone().add(dir.multiplyScalar(dist)), t0 = ctl.target.clone(), c0 = cam.position.clone(), st = performance.now(); cancelAnimationFrame(fa);
     const step = () => { const u = Math.min(1, (performance.now() - st) / 450), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; ctl.target.lerpVectors(t0, P, e); cam.position.lerpVectors(c0, c1, e); cam.near = 0.01; cam.updateProjectionMatrix(); ctl.update(); need = true; if (u < 1) fa = requestAnimationFrame(step); }; step(); };
   let selLast;      /* rovnaký výber = žiadna zmena materiálov (bez sekania pri prepínaní) */
   const api3 = {box, scene, cam, renderer, need: () => { need = true; },
     sel: mk => { if (!VZ.work) mk = null; if (mk === selLast) { need = true; return; } selLast = mk;      /* prehliadač: výber = izolácia, nie modré zvýraznenie */ Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); if (spView() !== 'plne') xray(true, SPS.mod ? 0.06 : undefined);      /* priesvitné ostane priesvitné aj po zrušení výberu */ need = true; },
-    palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
+    palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); window.removeEventListener('keydown', obEsc); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
   api3.iso = (mk, fly) => iso(mk, fly);
   // PREHLIADAČ: vybraný typ väzníka ostane, ostatné len jemné prerušované obrysy; čísla kusov; kamera na ne (používateľ 30. 11.)
   let ISO = null; const dashM = new THREE.LineDashedMaterial({color: 0x8C95A1, dashSize: 0.07, gapSize: 0.06, transparent: true, opacity: 0.32, depthWrite: false});
@@ -626,4 +634,4 @@ window.addEventListener('keydown', ev => { if (ev.key !== 'Tab' || ev.ctrlKey ||
   ev.preventDefault(); const mo = modeOf(); setMode(mo === 'plan' ? 'spoje' : 'plan'); }, true);      /* Tab: 2D ↔ 3D */
 // pre testy
 if (typeof window !== 'undefined') window.__vaz = {VZ, SPS, v3: () => V3, load: vzkLoad, view: v => { VZ.view = v; draw(); }, select: mk => select(mk, false)};
-try { window.__navrh2d = () => navrh2d(VZ.R); window.__walls = () => (VZ.R.pmr.layout.walls || []).map(w => (w.poly || []).map(p => p.map(Math.round))); window.__plates = () => platesOf(VZ.R).filter(Boolean).map(p => ({i: p.i, A: p.A.map(Math.round), B: p.B.map(Math.round), hw: p.hw, q: p.pieces.map(x => x.quad.map(v => v.map(Math.round)))})); } catch (e) { /* test */ }
+try { window.__obj = (x, y) => { const o = objAt(VZ.R, [x, y]); return o && objInfo(o); }; window.__navrh2d = () => navrh2d(VZ.R); window.__walls = () => (VZ.R.pmr.layout.walls || []).map(w => (w.poly || []).map(p => p.map(Math.round))); window.__plates = () => platesOf(VZ.R).filter(Boolean).map(p => ({i: p.i, A: p.A.map(Math.round), B: p.B.map(Math.round), hw: p.hw, q: p.pieces.map(x => x.quad.map(v => v.map(Math.round)))})); } catch (e) { /* test */ }

@@ -1790,3 +1790,9 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .sj-pop2 .sj-tb td button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px}.sj-pop2 .sj-tb td button:hover{color:var(--ink)}
 .sj-pop2 .sj-ad{position:relative;margin-top:10px}.sj-pop2 .sj-add{border:1px dashed rgba(255,255,255,.18);background:none;color:var(--ink2);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer}.sj-pop2 .sj-add:hover,.sj-pop2 .sj-add.on{color:var(--ink);border-color:rgba(255,255,255,.35)}
 .sj-pop2 .sj-mn2 h6{margin:6px 8px 2px;font-size:10.5px;font-weight:600;color:var(--muted)}
+/* 13. 12.: steny a väzníky ako objekty v 2D – plocha na výber (neviditeľná), vybraný objekt jemne modro */
+.p2-svg .p2-ob{fill:transparent;stroke:none}.p2-svg .p2-ob.sel{fill:rgba(47,134,255,.16);stroke:#2F86FF;stroke-width:1.2px}
+.p2r-pri{stroke-dasharray:calc(var(--s,.05) * 120px) calc(var(--s,.05) * 70px)}
+.vk-sheet .p2-ob{fill:none!important;stroke:none!important}.vk-sheet .p2-geo .p2r-pri{stroke-dasharray:calc(var(--mm) * 2) calc(var(--mm) * 1.2)}
+/* 13. 12.: údaje vybranej steny / väzníka v 3D */
+#pg .ob-card{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);z-index:6;max-width:calc(100% - 40px);padding:7px 14px;border-radius:10px;font-size:12.5px;color:#D4D7DC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;background:var(--glass-bg2);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-bd)}
