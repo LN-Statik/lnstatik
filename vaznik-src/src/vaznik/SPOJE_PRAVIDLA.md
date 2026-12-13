@@ -196,6 +196,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA
+- 13. 12.: návrh dával aj „skoro isté“ symboly (80 %) a zvyšok dopĺňal starým 2D pravidlom – používateľ chce len isté. Nová situácia do SPP.isty až po overení na jeho výkrese bez jedinej chyby.
 - 12. 12. ("prečo sa N1 a N2 pripája ku krokve?"): N (námetok) končí na **PN – nárožák (väzník)**, nie na NK – nárožná krokva (1 prút, končia na nej K). Nezamieňať nárožák a nárožnú krokvu; pri tvrdení o väzbe pozrieť `host` miesta spoja.
 - 12. 12. (prihlásenie 3×): vzor prihlásenia a načítavania je pôvodný Tectum v `archiv/tectum` (src/server.js .lgx, index.html #splash) – pri zmene ho vyrenderovať a porovnať pixelovo, nie prepisovať odhadom; koliesko nastavení tam nebude.
 - 12. 12. ("prihlasovanie mi nevyzeralo takto"): pri presune časti do archívu zachovať všetko, čo používateľ videl (prihlásenie, načítavanie) – nenahrádzať to novým jednoduchším vzhľadom.
