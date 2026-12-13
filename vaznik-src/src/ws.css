@@ -1933,3 +1933,5 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-b2.sj-det > .sj-skl > :not(.sj-skc){display:none!important}#pg .sj-b2.sj-det > .sj-skl{padding:0!important;overflow:hidden}
 #pg .sj-skc{display:flex;align-items:flex-start;justify-content:center;width:100%;height:100%;padding:14px 0;border:0;background:none;color:#6E737B;font-size:11.5px;writing-mode:vertical-rl;cursor:pointer}#pg .sj-skc:hover{color:#E4E6EA;background:rgba(255,255,255,.03)}
 #pg .sj-rt2.k td:first-child,#pg .sj-rt2.k th:first-child{width:44px}#pg .sj-rt2.k td:last-child,#pg .sj-rt2.k th:last-child{width:70px}#pg .sj-rt2.p th:not(:first-child),#pg .sj-rt2.p td:not(:first-child){width:110px}
+/* 13. 12. používateľ: pod aktívnou záložkou (Spoje/Sklad/Protokoly) žiadna červená čiara – aktívna je len biela */
+#pg .ap-dock .ap-p.on{box-shadow:none!important}
