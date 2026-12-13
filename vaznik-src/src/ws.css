@@ -1895,3 +1895,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .p2-svg .p2-s{filter:drop-shadow(0 0 1.2px #000) drop-shadow(0 0 1.2px #000) drop-shadow(0 0 2px rgba(0,0,0,.8))}
 .vk-sheet .p2-s{filter:none}
 .p2-svg .p2r-strecha{stroke:#33373D}      /* 13. 12. používateľ: obrys strechy utlmený (dvojbodkočiarka ostáva) */
+.p2-svg .p2-stf{fill-opacity:.5}      /* 13. 12. používateľ: plocha steny o polovicu priesvitnejšia */
