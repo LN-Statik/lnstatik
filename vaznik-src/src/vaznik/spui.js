@@ -64,10 +64,11 @@ function spStatus(t, bad) { SPS.st = t; SPS.stBad = !!bad; try { window.dispatch
 function spSave() { track(); spSaveRaw(); }
 function spSaveRaw() { if (SPS.ro) return; if (Object.keys(POME.m).length) SPS.SP.pom = POME.m; else delete SPS.SP.pom; if (Object.keys(ZAVE.mv).length || Object.keys(ZAVE.del).length || ZAVE.add.length) SPS.SP.zav = {mv: ZAVE.mv, del: ZAVE.del, add: ZAVE.add}; else delete SPS.SP.zav; if (!SPS.ok) { spStatus('Spoje sa nenačítali – zmena sa neuloží', true); return; }
   try { const Lb = lib(), m = {}; const ids = new Set(); (SPS.SP.list || []).forEach(e => { if (e.pr) ids.add(e.pr); (e.acc || []).forEach(a => ids.add(a.pr)); if (e.t && Lb.ty[e.t]) Lb.ty[e.t].it.forEach(q => ids.add(q.pr)); }); ids.forEach(id => { const x = skOf(Lb.pr[id]); if (x) m[id] = x.c; }); try { noteUse([...ids], SPS.zk); } catch (e) { /* nič */ } SPS.SP.skmap = m; const tys = {}; new Set((SPS.SP.list || []).map(e => e.t).filter(Boolean)).forEach(id => { const t = Lb.ty[id]; if (t) { const c = JSON.parse(JSON.stringify(t)); delete c.hist; delete c.job; delete c.newer; delete c.own; tys[id] = c; } }); SPS.SP.tys = tys; } catch (e) { /* bez skladu */ }
-  if (!(SPS.SP.list || []).length && SPS.n0 > 5) { console.warn('spoje: prázdny zoznam sa neukladá (načítaných ' + SPS.n0 + ')', new Error().stack); return; }      /* 13. 12.: poistka – zmazanie všetkých spojov naraz sa neukladá ani nezálohuje */
+  const force = !!SPS.forceEmpty && !(SPS.SP.list || []).length; SPS.forceEmpty = false;
+  if (!(SPS.SP.list || []).length && SPS.n0 > 5 && !force) { console.warn('spoje: prázdny zoznam sa neukladá (načítaných ' + SPS.n0 + ')', new Error().stack); return; }      /* 13. 12.: poistka – zmazanie všetkých spojov naraz sa neukladá ani nezálohuje */
   bkSet(SPS.zk, {rev: SPS.rev, SP: SPS.SP, t: Date.now()}); spStatus('Ukladám…'); clearTimeout(SAVE_T);
   SAVE_T = setTimeout(async function go() { if (SAVE_BUSY) { SAVE_T = setTimeout(go, 300); return; } const n = ++SAVE_N, zk = SPS.zk; SAVE_BUSY = true;
-    try { const r = await API({op: 'sp_save', zk, data: SPS.SP, rev: SPS.rev}); if (zk !== SPS.zk) return; SPS.rev = r.rev || SPS.rev + 1; if (n === SAVE_N) { bkSet(zk, null); spStatus('Uložené'); } SPS.err = ''; }
+    try { const r = await API(Object.assign({op: 'sp_save', zk, data: SPS.SP, rev: SPS.rev}, force ? {force: true} : {}));      /* prázdne len keď spoje v 3D vyprázdnil prázdny pôdorys (zámerne) */ if (zk !== SPS.zk) return; SPS.rev = r.rev || SPS.rev + 1; if (n === SAVE_N) { bkSet(zk, null); spStatus('Uložené'); } SPS.err = ''; }
     catch (e) { if (/zmenil|409/.test(e.message) || e.st >= 400 && e.st < 500 && e.st !== 408 && e.st !== 429) { if (/zmenil/.test(e.message)) SPS.ok = false; SPS.err = e.message; spStatus('Neuložené: ' + e.message, true); return; }      /* 13. 12.: chyba, ktorú opakovanie nevyrieši – povedať prečo, neskúšať donekonečna */
       SPS.err = 'Spoje sa zatiaľ neuložili (' + e.message + ') – skúšam znova, zmeny sú zálohované v tomto zariadení.'; spStatus('Neuložené (' + e.message + ') – skúšam znova', true); SAVE_T = setTimeout(go, 5000); } finally { SAVE_BUSY = false; } }, 400); }
 const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1079,14 +1080,14 @@ export function spLayer3d(ctx) {
   /* 13. 12. používateľ: „3D detaily sa vkladajú podľa symbolov v 2D“ – každý 2D symbol s miestom (key) = spoj v 3D na tom mieste (z2d).
      Automatické spoje z pravidiel 3D (auto) sa zrušia; ručné úpravy v 3D (bez auto/z2d) ostanú a na ich mieste 2D nič nepridá. */
   let Z2S = null;
-  function sync2d() { const S2 = SPS.z2d ? SPS.z2d() : null; if (!S2 || SPS.ro) return false; const W = S2.filter(q => q.key && byKey[q.key]); if (!W.length) return false;      /* 2D bez symbolov s miestom (nenavrhnuté) – 3D sa nemení */
+  function sync2d() { const S2 = SPS.z2d ? SPS.z2d() : null; if (!S2 || SPS.ro) return false; const W = S2.filter(q => q.key && byKey[q.key]);      /* 13. 12. používateľ: v 2D nič nie je → ani v 3D nič (staré automatické spoje preč); ručné spoje z 3D ostávajú */
     const t3 = q => { if (q.n !== 'E01') return q.n; const e = ruleOf(getRules(), KIND(byKey[q.key])).t.find(t => /^E0[34]$/.test(t)); return e || 'E01'; };      /* vo výkrese neutrálna E01, v 3D ľavá / pravá podľa voľnej strany */
     const want = W.map(q => q.key + '|' + t3(q)), sig = want.slice().sort().join(','); if (sig === Z2S) return false; Z2S = sig;
     const ws = new Set(want), man = new Set(SPS.SP.list.filter(sp => !sp.auto && !sp.z2d && sp.key).map(sp => sp.key)), n0 = JSON.stringify(SPS.SP.list);
     SPS.SP.list = SPS.SP.list.filter(sp => !(sp.auto && byKey[sp.key]) && !(sp.z2d && !ws.has(sp.key + '|' + sp.t)));
     const have = new Set(SPS.SP.list.filter(sp => sp.z2d).map(sp => sp.key + '|' + sp.t));
     W.forEach((q, i) => { const id = want[i]; if (have.has(id) || man.has(q.key)) return; have.add(id); SPS.SP.list.push({id: uid(), t: t3(q), key: q.key, z2d: 1}); });
-    SPS.SP.migPn = 1; if (JSON.stringify(SPS.SP.list) === n0) return false; LAST = JSON.stringify(SPS.SP.list); spSaveRaw(); return true; }      /* prevzatie z 2D nie je krok pre Ctrl+Z */
+    SPS.SP.migPn = 1; if (JSON.stringify(SPS.SP.list) === n0) return false; LAST = JSON.stringify(SPS.SP.list); if (!SPS.SP.list.length) SPS.forceEmpty = true; spSaveRaw(); return true; }      /* prevzatie z 2D nie je krok pre Ctrl+Z */
   try { sync2d(); } catch (e) { console.warn('spoje z 2D', e); }
   /* 13. 12.: pomúrnica upravená v 2D – prestavať pomúrnice a miesta spojov v 3D */
   function pomSync() { try { if (ctx.rebuildPom) ctx.rebuildPom(); pomInval(); POMDIRTY = true; pomContacts(); rebuild(); } catch (e) { console.warn('pomúrnica z 2D', e); } }
