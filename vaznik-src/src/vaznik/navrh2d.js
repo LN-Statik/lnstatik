@@ -25,8 +25,16 @@ export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host)].so
 export const stOk = (c, s, j) => !s || ((!s.ax || (j && c.axJ != null ? c.axJ : c.ax) !== false) && (!s.pos || (s.pos === 'e' ? !!c.end : !c.end)));      /* j = Špeciálne: spojené osi pomúrnic */
 /* Natočenie (13. 12.): nastavené pri spoji → os zvoleného prvku (prvok hore = c.X, druhý = c.hu) + uhol; inak ako doteraz */
 const rotOf = (t, c, pr, X, o) => { const s = ((getRo()[t] || {})[pr]) || {ref: preE(c.tm), r: 0};      /* 13. 12. používateľ: bez „ako doteraz“ – nenastavené = podľa osi prvku, ktorý leží na druhom, 0° */
-  const A = (s.ref || preE(c.tm)) === preE(c.tm) ? X : c.hu || X; let b = deg(Math.atan2(A[1], A[0])); if (b <= -90) b += 180; else if (b > 90) b -= 180;      /* os bez smeru: vždy doprava / hore, aby boli symboly rovnako */
-  return b + (+s.r || 0); };
+  /* 13. 12. používateľ: SMER OSI „smerom k prvku, ktorý na ňom leží“ – pri prvku, ktorý končí na inom (vv):
+     os ležiaceho prvku smeruje k prvku, na ktorom leží; os nosného prvku je otočená tak, že ležiaci prvok je vľavo (symbol 0° = smerom k nemu).
+     Kde prvok cez druhý prechádza (pomúrnica, krokvová spojka) a pri predĺženej osi smer nie je daný – berie sa doprava / nahor. */
+  const kd = c.kd, norm = A => { let b = deg(Math.atan2(A[1], A[0])); if (b <= -90) b += 180; else if (b > 90) b -= 180; return b; };
+  let b; if ((s.ref || preE(c.tm)) === preE(c.tm)) { b = kd === 'vv' ? deg(Math.atan2(X[1], X[0])) : norm(X); }
+  else { const A = c.hu || X; if (kd === 'vv') { const bd = [-X[0], -X[1]], cr = A[0] * bd[1] - A[1] * bd[0]; b = deg(Math.atan2(cr >= 0 ? A[1] : -A[1], cr >= 0 ? A[0] : -A[0])); } else b = norm(A); }
+  return {b, s}; };
+/* 13. 12. používateľ: odsadenie symbolu od bodu – po zvolenej osi (dx) a kolmo na ňu (dy, + = vľavo od osi), mm */
+const posOf = (t, c, pr, X, o) => { const {b, s} = rotOf(t, c, pr, X, o), a = b * Math.PI / 180, A = [Math.cos(a), Math.sin(a)], N = [-A[1], A[0]], dx = +s.dx || 0, dy = +s.dy || 0;
+  return {x: c.at[0] + A[0] * dx + N[0] * dy, y: c.at[1] + A[1] * dx + N[1] * dy, r: b + (+s.r || 0)}; };
 export function navrh2d(R, noKr) {
   if (!R || !R.sol) return [];
   const C = contacts(R), S = situacie(R, C), out = [], pre = s => (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase();
@@ -59,7 +67,8 @@ export function navrh2d(R, noKr) {
     const S2 = getS2d(); T.forEach(t => { const o = S2[t + '@' + kk] || (ost && SPP.sym2d[t + '@' + k + '|ostry']) || SPP.sym2d[t + '@' + kk] || SPP.sym2d[t + '@' + k] || {dx: 0, dy: 0, r: 0}, X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0];
       let dy = o.dy, m = false;
       if (k === 'vv|r') { const q = S.partner(c); if (q && C.indexOf(q) < C.indexOf(c)) m = true; }      /* dvojica z oboch strán: druhý zrkadlovo */
-      out.push({n: t, x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: rotOf(t, c, pr, X, o), m, key: c.key, k, pr, el: c.k,
+      const P = noKr ? {x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: deg(Math.atan2(X[1], X[0])) + o.r} : posOf(t, c, pr, X, o);
+      out.push({n: t, x: P.x, y: P.y, r: P.r, m, key: c.key, k, pr, el: c.k,
         why: `${c.tm}${c.host ? ' → ' + c.host : ''}: ${SIT_N[k] || k}` }); }); });
   /* to isté miesto dvakrát (napr. nárožák na rohu leží na dvoch pomúrniciach v jednom bode) = jeden spoj */
   /* Špeciálne – jeden spoj v bode spojenia osí (13. 12. používateľ): ten istý spoj na tom istom prvku pri bode, kde sa spojili osi dvoch pomúrnic = jeden, presne v tom bode; inde sa nič nezlučuje */

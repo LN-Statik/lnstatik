@@ -254,7 +254,7 @@ export const getAoff = () => Object.assign({}, ((office() || {}).spj || {}).aoff
 export function setAoff(t, off) { const o = own(); o.aoff = o.aoff || {}; if (off) o.aoff[t] = true; else delete o.aoff[t]; officeSave(); }
 /* 13. 12. používateľ: Natočenie – pri spoji a dvojici z Kríženia: symbol podľa osi prvku (ref = predpona) + uhol (r, °) */
 export const getRo = () => Object.assign({}, ((office() || {}).spj || {}).ro || {});
-export function setRo(t, pr, v) { const o = own(); o.ro = o.ro || {}; const S = o.ro[t] = Object.assign({}, o.ro[t]); if (!v || (!v.ref && v.r == null)) delete S[pr]; else S[pr] = v; if (!Object.keys(S).length) delete o.ro[t]; officeSave(); }
+export function setRo(t, pr, v) { const o = own(); o.ro = o.ro || {}; const S = o.ro[t] = Object.assign({}, o.ro[t]); if (!v || (!v.ref && v.r == null && !v.dx && !v.dy)) delete S[pr]; else S[pr] = v; if (!Object.keys(S).length) delete o.ro[t]; officeSave(); }
 /* 13. 12. používateľ: Špeciálne – pri spoji: join = spojiť osi dotýkajúcich sa pomúrnic, dup = jeden spoj v jednom mieste (tolerancia mm) */
 /* 13. 12. používateľ: Špeciálne platí naraz pre všetky spoje (spj.spg); staré nastavenie pri jednom spoji (spj.sp) sa prevezme */
 export const getSp = () => { const s = (office() || {}).spj || {}; return Object.assign({}, s.spg || Object.values(s.sp || {})[0] || {}); };

@@ -2063,3 +2063,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .spc-r .sj-tg{margin-top:2px}#pg .spc-r b{display:block;color:#F1F2F4;font-weight:500;font-size:13px;margin-bottom:4px}#pg .spc-r p{margin:0;color:#8A8F98;font-size:12px;line-height:1.5;max-width:640px}
 #pg .spc-mm{margin-top:8px!important;gap:6px;color:#8A8F98;font-size:12px}
 #pg .spc-n{color:#6E737B;font-size:12px;margin:0 2px 2px}
+/* 13. 12. používateľ: odsadenie symbolu po osi / kolmo */
+#pg .ro-of{display:flex;gap:8px}#pg .ro-of .ro-in{margin:0}#pg .ro-of .ro-in span{color:#6E737B;font-size:11.5px;margin-right:6px}#pg .ro-of .ro-in input{width:52px}
+#pg .ro-r{grid-template-columns:140px 176px minmax(0,1fr)!important;align-items:start}#pg .ro-r > .st-a{padding-top:38px}
