@@ -2066,3 +2066,5 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 13. 12. používateľ: odsadenie symbolu po osi / kolmo */
 #pg .ro-of{display:flex;gap:8px}#pg .ro-of .ro-in{margin:0}#pg .ro-of .ro-in span{color:#6E737B;font-size:11.5px;margin-right:6px}#pg .ro-of .ro-in input{width:52px}
 #pg .ro-r{grid-template-columns:140px 176px minmax(0,1fr)!important;align-items:start}#pg .ro-r > .st-a{padding-top:38px}
+#pg .kr-r{grid-template-columns:190px auto auto auto auto minmax(0,1fr) 30px!important}
+#pg .kr-lw{padding-left:12px!important;border-left:1px solid rgba(255,255,255,.08)!important}#pg .kr-lw button{width:30px!important}

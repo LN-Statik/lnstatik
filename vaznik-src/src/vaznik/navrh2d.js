@@ -5,7 +5,7 @@
 import {contacts, extCross, joinPts, lowBlocked} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
-import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp, lib} from './spkat.js';
+import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp} from './spkat.js';
 import {SPP} from './spravidla.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
@@ -57,7 +57,7 @@ export function navrh2d(R, noKr) {
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;
     if (!noKr) { if (k === 'vv|o' || k === 'vv|pnv2') return;      /* to isté miesto nájdené z druhej strany */
-      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, getSp().join)); }); if (T.length && getSp().low && lowBlocked(R, c)) { const L = lib(); T = T.filter(t => !/spodn/i.test((L.ty[t] || {}).sk || '')); }      /* Špeciálne: spodný pás skončil na inom väzníku → spoje so spodným pásom sem nie */
+      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, getSp().join)); }); if (T.length) T = T.filter(t => { const s = (ST2[t] || {})[pr]; return !(s && s.low && lowBlocked(R, c)); });      /* Kríženie: „len ak os cestou nepretne iný väzník“ (spodný pás končí na prvom väzníku) */
       if (!T.length) return; }
     else { if (BEZ.has(k)) return;
     const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;
