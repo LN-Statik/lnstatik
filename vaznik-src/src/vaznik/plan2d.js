@@ -362,7 +362,7 @@ function render(box, panZoom) {
     if (P.tool === 'line') { if (from && Math.hypot(q.x - from.x, q.y - from.y) > 1) { snap0(); P.lines.push({a: from, b: q}); changed(); reidx(); drawOwn(); } from = q; return; }      /* čiara za čiarou, Esc / pravé tlačidlo = koniec */
     if (P.tool === 'dim') { if (!dimA) { dimA = q; from = q; } else if (!dimB) { dimB = q; from = null; } else { snap0(); P.dims.push({a: dimA, b: dimB, c: q, m: dimMode(ev, q)}); dimA = dimB = null; ov.innerHTML = ''; changed(); drawOwn(); } return; }
     if (P.tool === 'meas') { if (!from) { from = q; P.meas = null; drawOwn(); } else { P.meas = {a: from, b: q}; from = null; ov.innerHTML = ''; drawOwn(); } return; }
-    if (!g && pomOk()) { const hd = pomHd(p); if (hd) { pdrag = {p: hd.p, E: hd.E, q: p, v0: +(pe(hd.p.i)[hd.E.e]) || 0, moved: false}; svg.setPointerCapture(ev.pointerId); status(p, null, ' · ' + pomInfo(hd.p) + ' · ťahaj koniec'); return; }
+    if (!g && pomOk()) { const hd = pomHd(p); if (hd) { pdrag = {p: hd.p, E: hd.E, q: p, v0: +(pe(hd.p.i)[hd.E.e]) || (hd.E.e === 'a' ? hd.p.ja : hd.p.jb) || 0, moved: false};      /* koniec spojený v rohu: ťahá sa plynulo od spojenej polohy */ svg.setPointerCapture(ev.pointerId); status(p, null, ' · ' + pomInfo(hd.p) + ' · ťahaj koniec'); return; }
       const pp = pomAt(p); if (pp) { if (ev.shiftKey) P.psel.delete(pp.i); else P.psel.add(pp.i); pomRedraw(); status(p, null, ' · ' + pomInfo(pp)); return; } }
     // VÝBER AKO V AUTOCADE (3. 12.): klik = pridať do výberu, Shift + klik = odobrať, ťahať z prázdneho miesta = okno (zľava doprava celé vnútri, sprava doľava stačí dotyk), Esc = zrušiť
     const li = g || (P.llock && P.llock.has(LY_OWN)) ? -1 : P.lines.findIndex(l => distSeg(p, l) < RR() * 0.6), ki = g || li >= 0 || P.lhide.has(LY_DIM) || (P.llock && P.llock.has(LY_DIM)) ? -1 : P.dims.findIndex(d => { const G2 = dimGeo(d); return distSeg(p, {a: G2.P1, b: G2.P2}) < RR() * 0.8; }), ei = g || li >= 0 || ki >= 0 ? null : entAt(p), rem = ev.shiftKey;
@@ -374,6 +374,7 @@ function render(box, panZoom) {
       if (!rem && isT(ei)) { drag = {p, moved: false, orig: [...P.sel].map(k => [k, P.syms[k].x, P.syms[k].y]), ol: [...P.lsel].map(k => [k, P.lines[k]]), ot: [...P.dsel].filter(isT).map(i => [i, P.D.ents[i].x, P.D.ents[i].y])}; svg.setPointerCapture(ev.pointerId); }      /* popis sa dá potiahnuť */
       return; }
     win = {s: p, p, rem}; svg.setPointerCapture(ev.pointerId); });
+  svg.addEventListener('dblclick', ev => { if (!pomOk()) return; const hd = pomHd(W(ev)); if (!hd || !(hd.E.e in (P.pome.m[hd.p.i] || {}))) return; snap0(); delete pe(hd.p.i)[hd.E.e]; pdrag = null; pomCommit(); status(W(ev), null, ' · koniec pomúrnice podľa spojenia rohu'); });      /* 13. 12.: dvojklik na koniec = zrušiť ručnú úpravu konca */
   svg.addEventListener('pointerup', ev => {
     if (pdrag) { const d = pdrag; pdrag = null; if (d.moved) { pomCommit(); } return; }
     if (win) { const w = win; win = null; ov.innerHTML = ''; const px = Math.hypot(w.p.x - w.s.x, w.p.y - w.s.y) / mmpx();

@@ -81,7 +81,12 @@ function spojPom(PM, C) { const kon = C.kon || 400, pravy = Math.sin((90 - (C.pr
 export function pomSpoj(walls) { const C = SPP.steny || {}; if (!C.on) return 0; const S = stenyInfo(walls, C, C.tol || 2);
   walls.forEach(w => { if (w.pq0) w.pq = w.pq0; });
   const PM = pomPasy(walls.map((w, i) => ({w, i, Q: (w.pq || []).map(p => [p[0], p[1]])})).filter(o => o.Q.length === 4), S.gOf); spojPom(PM, C); let n = 0;
-  PM.forEach(o => { const Q = bandPoly(o.B, o.Q); if (!Q) return; const o0 = [Q[0], Q[3]], o1 = [Q[1], Q[2]]; if (!o.w.pq0) o.w.pq0 = o.w.pq; o.w.pq = [o0[0], o0[1], o1[1], o1[0]].map(p => p.map(v => Math.round(v * 10) / 10)); n++; });
+  PM.forEach(o => { const Q = bandPoly(o.B, o.Q); if (!Q) return; const o0 = [Q[0], Q[3]], o1 = [Q[1], Q[2]]; if (!o.w.pq0) o.w.pq0 = o.w.pq; let N = [o0[0], o0[1], o1[1], o1[0]];
+    /* rovnaký smer ako tvar z Pamiru (koniec A = P0–P1): úpravy konca (POME a / b) sa vzťahujú na ten istý koniec */
+    const P0 = o.w.pq0, mA = [(P0[0][0] + P0[1][0]) / 2, (P0[0][1] + P0[1][1]) / 2], dA = q => Math.hypot((q[0][0] + q[1][0]) / 2 - mA[0], (q[0][1] + q[1][1]) / 2 - mA[1]);
+    if (dA(N) > dA([N[3], N[2]])) N = [N[3], N[2], N[1], N[0]];
+    if (Math.hypot(N[0][0] - P0[0][0], N[0][1] - P0[0][1]) > Math.hypot(N[1][0] - P0[0][0], N[1][1] - P0[0][1])) N = [N[1], N[0], N[3], N[2]];      /* aj rovnaká strana (P0 → P3) */
+    o.w.pq = N.map(p => p.map(v => Math.round(v * 10) / 10)); n++; });
   return n; }
 
 export function opravSteny(D, walls) {

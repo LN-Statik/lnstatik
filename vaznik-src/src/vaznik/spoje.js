@@ -26,8 +26,10 @@ export function ccClear(R) { CC.delete(R); }
 export function platesOf(R) {
   const CHW = chimneysOf(R.pmr.layout.walls || []);      /* komín nie je pomúrnica */
   return (R.pmr.layout.walls || []).map((w, i) => { if (!w.poly || w.poly.length < 4 || CHW.has(i)) return null; const lay = w.pl != null || w.gap != null; if (!(lay ? (w.pl > 1 && !w.tp && (w.ph || 0) > 0) : w.sup)) return null;
-    const P = w.pq || w.poly, A = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], B = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2];      /* w.pq: pás pomúrnice z pôdorysu DXF (IFC, 11. 12.) */
-    const pe = POME.m[i] || {}; if (pe.del) return null; const w0 = lay ? w.pl : (w.pw || 145), w1 = +pe.w || w0, n2 = pe.n2 ? 2 : 1;      /* šírka a dvojitá pomúrnica (1. 12.: 120/145/170/195, „dvojmo vedľa seba“) – na stred steny */
+    const pe = POME.m[i] || {}; if (pe.del) return null;
+    /* 13. 12.: w.pq = tvar so spojenými rohmi (steny2d pomSpoj), w.pq0 = tvar z Pamiru. Ručná úprava konca (a / b) platí voči Pamiru – na takom konci sa spojenie rohu nepripočíta */
+    const Q1 = w.pq || w.poly, Q0 = w.pq0 || Q1, P = [+pe.a ? Q0[0] : Q1[0], +pe.a ? Q0[1] : Q1[1], +pe.b ? Q0[2] : Q1[2], +pe.b ? Q0[3] : Q1[3]];
+    const A = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], B = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2];      /* w.pq: pás pomúrnice z pôdorysu DXF (IFC, 11. 12.) */ const w0 = lay ? w.pl : (w.pw || 145), w1 = +pe.w || w0, n2 = pe.n2 ? 2 : 1;      /* šírka a dvojitá pomúrnica (1. 12.: 120/145/170/195, „dvojmo vedľa seba“) – na stred steny */
     const half = w1 * n2 / 2, LA = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nA = [-(B[1] - A[1]) / LA, (B[0] - A[0]) / LA];
     /* šikmý koniec (pokos na rohu): bod na čiare pokosu vo VZDIALENOSTI half KOLMO od osi – predtým half po šikmej čiare → konce zúžené, styky „krivé“ (2. 12.) */
     const end = (a, b) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], t = half / Math.max(0.5, Math.abs(d[0] * nA[0] + d[1] * nA[1])); return [[m[0] - d[0] * t, m[1] - d[1] * t], [m[0] + d[0] * t, m[1] + d[1] * t]]; };
@@ -39,7 +41,8 @@ export function platesOf(R) {
     const sg = q => Math.sign((q[0] - Aa[0]) * nn[0] + (q[1] - Aa[1]) * nn[1]) || 1, pt = (t, q) => [Aa[0] + ux[0] * t + nn[0] * sg(q) * half, Aa[1] + ux[1] * t + nn[1] * sg(q) * half];
     const pieces = []; for (let k = 0; k <= cuts.length; k++) { const s0 = k ? cuts[k - 1][1] : 0, s1 = k < cuts.length ? cuts[k][0] : Lp; if (s1 - s0 < 1) continue;
       pieces.push({k, s0, s1, quad: [k ? pt(s0, quad[0]) : quad[0], k ? pt(s0, quad[1]) : quad[1], k < cuts.length ? pt(s1, quad[2]) : quad[2], k < cuts.length ? pt(s1, quad[3]) : quad[3]]}); }
-    return {i, A: Aa, B: Bb, A0: A, B0: B, L0, ea: sa, eb: sb, cuts, pieces, hw: half, w0, w1, n2, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0), ph: lay ? w.ph : 45, quad}; }).filter(Boolean);
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ja = ((mid(Q0[0], Q0[1])[0] - mid(Q1[0], Q1[1])[0]) * ux[0] + (mid(Q0[0], Q0[1])[1] - mid(Q1[0], Q1[1])[1]) * ux[1]), jb = ((mid(Q1[3], Q1[2])[0] - mid(Q0[3], Q0[2])[0]) * ux[0] + (mid(Q1[3], Q1[2])[1] - mid(Q0[3], Q0[2])[1]) * ux[1]);      /* koľko spojenie rohu predĺžilo koniec oproti Pamiru (pre plynulé ťahanie) */
+    return {i, ja: Math.round(ja), jb: Math.round(jb), A: Aa, B: Bb, A0: A, B0: B, L0, ea: sa, eb: sb, cuts, pieces, hw: half, w0, w1, n2, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0), ph: lay ? w.ph : 45, quad}; }).filter(Boolean);
 }
 // výška dolného pásu väzníka v mieste x (lokálne mm)
 const topH = (F, x) => { const D = F.members.filter(m => /Horn/.test(m.kind || '')), v = D.length ? vSpan(D, x) : null; return v ? Math.min(250, v[1] - v[0]) : 120; };

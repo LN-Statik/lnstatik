@@ -120,7 +120,7 @@ export function pomTool(A) {
     if (gr != null) { push(); const k = S.q.k;      /* koniec kusu ťahať – pri reze sa otvorí medzera, kusy sú samostatné */
       drag = gr === 0 ? (S.first ? {kind: 'a', min: -1e5, max: S.s1 - 50} : {kind: 'hi', ci: k - 1, min: C0[k - 1][0], max: S.s1 - 50})
         : (S.last ? {kind: 'b', min: S.s0 + 50, max: 1e6} : {kind: 'lo', ci: k, min: S.s0 + 50, max: C0[k][1]});
-      Object.assign(drag, {p0: p, side: gr, C0, a0: e.a || 0, b0: e.b || 0, off: (gr ? S.s1 : S.s0) - s, t0: gr ? S.s1 : S.s0});      /* koniec neskočí pod kurzor – ťahá sa o posun */ return true; }
+      Object.assign(drag, {p0: p, side: gr, C0, a0: e.a || p.ja || 0, b0: e.b || p.jb || 0, off: (gr ? S.s1 : S.s0) - s, t0: gr ? S.s1 : S.s0});      /* koniec neskočí pod kurzor – ťahá sa o posun */ return true; }
     push(); const v = LAST && LAST.i === p.i ? LAST.sc : snapRel(p, s, ev, null); setCuts(e, C0.concat([[v, v]]).sort((x, y) => x[0] - y[0])); commit(false); sel = {i: p.i, k: sel.k}; hov = Object.assign(hit(ev), {ev}); show(); return true; }      /* rez = dva kusy, vybraný ostáva ľavý */
   function key(ev) { if (!on) return false;
     if (ev.key === 'Escape') { if (drag) { const e = pe(drag.p0.i); e.a = drag.a0; e.b = drag.b0; setCuts(e, drag.C0); drag = null; A.rebuildPom(false); show(); return true; } if (sel) { sel = null; show(); return true; } return true; }      /* Esc režim nevypína, len odznačí (1. 12.) */
