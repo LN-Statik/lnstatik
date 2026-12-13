@@ -5,7 +5,7 @@
 import {contacts} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
-import {getR2d, getS2d, getKr, getSt} from './spkat.js';
+import {getR2d, getS2d, getKr, getSt, getAoff} from './spkat.js';
 import {SPP} from './spravidla.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
@@ -37,7 +37,7 @@ export function navrh2d(R, noKr) {
       const a = p.A[0] * u[0] + p.A[1] * u[1], b = p.B[0] * u[0] + p.B[1] * u[1]; return Math.max(a, b) > s0 + 100 && Math.min(a, b) < s1 - 100; }); };
   /* 13. 12. používateľ: tlačidlo A kladie spoje LEN podľa pravidiel nastavených pri spojoch (Kríženie); spoj bez pravidla A nekladie.
      Staré pravidlá (situácie, isté) ostávajú len pre porovnanie: navrh2d(R, true). */
-  const KR = noKr ? {} : Object.fromEntries(Object.entries(getKr()).map(([k, v]) => [k, (v || []).map(x => x.split('×')).filter(p => p[0] && p[1]).map(p => p.sort().join('×'))]).filter(([, v]) => v.length)), KRt = Object.keys(KR);
+  const AO = getAoff(), KR = noKr ? {} : Object.fromEntries(Object.entries(getKr()).filter(([k]) => !AO[k]).map(([k, v]) => [k, (v || []).map(x => x.split('×')).filter(p => p[0] && p[1]).map(p => p.sort().join('×'))]).filter(([, v]) => v.length)), KRt = Object.keys(KR);
   C.forEach(c => { const k = S.kind(c), pr = krPair(c);
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;

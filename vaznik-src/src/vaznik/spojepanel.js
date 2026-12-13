@@ -7,7 +7,7 @@ import {symIcoL, ruleFor} from './spui.js';
 import {SIT_N, KR_E, krPair, navrh2d, stOk} from './navrh2d.js';
 import {contacts} from './spoje.js';
 import {SPP} from './spravidla.js';
-import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt} from './spkat.js';
+import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff} from './spkat.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n).toLocaleString('sk-SK');
@@ -114,19 +114,21 @@ function sheetHtml(t, n, L, PR) {
 export async function spojeView(el, cx, redo, close) {
   const {C, sk: SK, set: setSk} = await counts(cx, true), L = lib(true), T = typeList(L), PR = prSort(L);
   const sum = t => (t.it || []).map(q => `${q.n}× ${esc((L.pr[q.pr] || {}).sk || q.pr)}`).join('<i>·</i>');
+  const AO = getAoff();
   const row = t => { const n = C[t.id] || 0;
-    return `<div class="sj-r${n ? '' : ' z'}${ST.sel === t.id ? ' on' : ''}" data-jrow="${esc(t.id)}" title="${esc(t.sk || '')}"><span class="sj-i">${symIcoL(t, 22)}</span><b class="sj-k">${esc(t.proj ? '#' + t.num : t.id)}</b><span class="sj-n">${n ? n + '×' : ''}</span><span class="sj-t">${sum(t) || '<em>–</em>'}</span></div>`; };
-  const list = L2 => GROUPS.map(([g, n]) => { const G = L2.filter(t => t.g === g); return G.length ? `<div class="sj-g"><h5>${esc(n)}</h5>${G.map(row).join('')}</div>` : ''; }).join('');
+    return `<div class="sj-r${n ? '' : ' z'}${ST.sel === t.id ? ' on' : ''}" data-jrow="${esc(t.id)}" title="${esc(t.sk || '')}"><span class="sj-i">${symIcoL(t, 22)}</span><b class="sj-k">${esc(t.proj ? '#' + t.num : t.id)}</b><span class="sj-n">${n ? n + '×' : ''}</span><span class="sj-t">${sum(t) || '<em>–</em>'}</span><button class="sj-tg sj-ao${AO[t.id] ? '' : ' on'}" data-jao="${esc(t.id)}" title="${AO[t.id] ? 'vypnutý pre automatické ukladanie (A) – zapnúť' : 'tlačidlo A ho kladie – vypnúť'}"></button></div>`; };
+  const list = L2 => GROUPS.map(([g, n]) => { const G = L2.filter(t => t.g === g); return G.length ? `<div class="sj-g"><h5>${esc(n)}<span class="sj-ah" title="ukladá tlačidlo A">A</span></h5>${G.map(row).join('')}</div>` : ''; }).join('');
   const used = T.filter(t => C[t.id]), rest = T.filter(t => !C[t.id]);
   if (!el.querySelector('.sj-w')) ST.all = !used.length;      /* 13. 12. používateľ: pri otvorení Spoje – Použité, keď je 0, tak Ostatné */
   ST.sheets = ST.sheets.filter(id => L.ty[id]); if (ST.cur && !L.ty[ST.cur]) ST.cur = null; ST.sel = null;
   const t = ST.cur && L.ty[ST.cur], n = t ? C[t.id] || 0 : 0;
   const pop = '';
+  const skc = t ? !ST.skOpen : !!ST.skLc;      /* 13. 12. používateľ: Do skladu sa dá stiahnuť na kraj aj v zozname (pri otvorenom spoji je stiahnuté samo) */
   /* 13. 12. používateľ: otvorený spoj je v ľavej časti okna (vpravo ostáva Do skladu), hore šípka späť na všetky spoje */
   ST.anim = false;
   el.innerHTML = `<div class="sj-w"><header class="sj-h"><b>Spoje</b><nav class="sj-tabs">${[[0, 'Použité', used.length], [1, 'Ostatné', rest.length]].map(([k, n, c]) => `<button class="${!!k === !!ST.all ? 'on' : ''}" data-jtab="${k}">${n}<i>${c}</i></button>`).join('')}</nav><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header>
-    <div class="sj-b2${t && !ST.skOpen ? ' sj-det' : ''}"><section class="ap-scr sj-l${t ? ' sj-shw' : ''}" id="sj-l">${t ? sheetHtml(t, n, L, PR) : (ST.all ? list(rest) : list(used) || '<div class="sj-e">–</div>')}${pop}</section>
-    <aside class="sj-rt sj-skl"${t ? ' data-jsk' : ''}>${t && !ST.skOpen ? '<button class="sj-skc" data-jskt title="zobraziť Do skladu">Do skladu</button>' : ''}<h4>Do skladu${t && ST.skOpen ? '<button class="sj-skx" data-jskh title="stiahnuť na kraj"><svg viewBox="0 0 20 20" width="13" height="13"><path d="M8 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}</h4>${(() => { const M = spojeMat(C), kv = M.find(m => /^konvex/i.test(m.sk)), R = M.map(m => [m.id, m.sk, m.n]).concat(kv ? [['plyn', 'Plyn', Math.ceil(kv.n / 1250)]] : []);      /* 12. 12. používateľ: počet pre sklad (s rezervou) sa nastavuje tu, Tlač je len náhľad; plyn = 1 náplň / 1250 konvexov */
+    <div class="sj-b2${skc ? ' sj-det' : ''}"><section class="ap-scr sj-l${t ? ' sj-shw' : ''}" id="sj-l">${t ? sheetHtml(t, n, L, PR) : (ST.all ? list(rest) : list(used) || '<div class="sj-e">–</div>')}${pop}</section>
+    <aside class="sj-rt sj-skl">${skc ? '<button class="sj-skc" data-jskt title="zobraziť Do skladu">Do skladu</button>' : ''}<h4>Do skladu${!skc ? '<button class="sj-skx" data-jskh title="stiahnuť na kraj"><svg viewBox="0 0 20 20" width="13" height="13"><path d="M8 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}</h4>${(() => { const M = spojeMat(C), kv = M.find(m => /^konvex/i.test(m.sk)), R = M.map(m => [m.id, m.sk, m.n]).concat(kv ? [['plyn', 'Plyn', Math.ceil(kv.n / 1250)]] : []);      /* 12. 12. používateľ: počet pre sklad (s rezervou) sa nastavuje tu, Tlač je len náhľad; plyn = 1 náplň / 1250 konvexov */
       /* 12. 12. používateľ: sklad – vidieť koľko je nakreslené blokmi, rezervu (spoločnú aj pre každý riadok zvlášť) a výsledný počet */
       const g = +SK._pct || 0, RP = SK._rp || {}, res = (id, n) => { const r = RP[id] != null ? +RP[id] : g; return Math.ceil(n * (1 + r / 100)); };
       return R.length ? `<div class="sj-pct"><span>Rezerva pre všetko</span><input data-jpct value="${g || ''}" placeholder="0"><i>%</i></div><div class="sj-sk sj-skh"><span></span><span>Nakreslené</span><span>Rezerva</span><span>Spolu</span></div>` + R.map(([id, nm, n]) => { const own = RP[id] != null, v = res(id, n);
@@ -136,12 +138,13 @@ export async function spojeView(el, cx, redo, close) {
   if (P && t) { const r = el.querySelector(`[data-jrow="${t.id}"]`); if (r) { const tx = r.querySelector('.sj-t'), x = Math.min(r.offsetLeft + Math.max(260, tx.offsetLeft + Math.min(tx.scrollWidth, 380) + 24), LS.clientWidth - P.offsetWidth - 16);
     const H = LS.parentElement; if (getComputedStyle(H).position === 'static') H.style.position = 'relative'; H.appendChild(P);      /* 13. 12. používateľ: okno stojí (mimo posúvaného zoznamu), vo zvislom strede zoznamu – pri posúvaní neposkakuje */
     P.style.left = (LS.offsetLeft + Math.max(16, x)) + 'px'; P.style.top = Math.max(LS.offsetTop + 8, LS.offsetTop + (LS.clientHeight - P.offsetHeight) / 2) + 'px'; } }
+  { const sk = el.querySelector('[data-jskt]'); if (sk) sk.onclick = ev => { ev.stopPropagation(); if (t) ST.skOpen = true; else ST.skLc = false; redo(); }; } { const sh = el.querySelector('[data-jskh]'); if (sh) sh.onclick = ev => { ev.stopPropagation(); if (t) ST.skOpen = false; else ST.skLc = true; redo(); }; }      /* 13. 12. používateľ: pri otvorenom spoji je Do skladu stiahnuté na kraj */
+  el.querySelectorAll('[data-jao]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const id = b.dataset.jao; setAoff(id, !getAoff()[id]); redo(); });      /* 13. 12.: vypnúť pre A */
   el.querySelectorAll('[data-jrow]').forEach(r => r.onclick = ev => { ev.stopPropagation(); const k = r.dataset.jrow; ST.cur = k; ST.skOpen = false; ST.menu = null; ST.allSit = false; const sc = el.querySelector('#sj-l'); ST.ls = sc ? sc.scrollTop : 0; redo(); });      /* 13. 12.: klik = spoj v ľavej časti */
   { const bk = el.querySelector('[data-jback]'); if (bk) bk.onclick = ev => { ev.stopPropagation(); ST.cur = null; ST.skOpen = false; ST.menu = null; redo(); requestAnimationFrame(() => { const sc = el.querySelector('#sj-l'); if (sc) sc.scrollTop = ST.ls || 0; }); }; }
   if (t) { const SW = el.querySelector('.sj-shw'), PP = SW && SW.querySelector('.sj-pop'); if (PP) { PP.removeAttribute('id'); PP.onclick = ev => { if (ST.menu && !ev.target.closest('.sj-mn,[data-jmenu]')) { ST.menu = null; redo(); } }; popWire(PP, t, L, redo, () => {}); }
     SW.querySelectorAll('[data-r2d]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const k = b.dataset.r2d, on = b.classList.contains('on'), def = SPP.isty.includes(k); setR2d(k, !on === def ? null : !on); redo(); });
     SW.querySelectorAll('[data-s2d]').forEach(i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const [k, f] = i.dataset.s2d.split(':'), S2 = getS2d(), cur = Object.assign({dx: 0, dy: 0, r: 0}, S2[k] || SPP.sym2d[k] || {}); cur[f] = Math.round(parseFloat(i.value.replace(',', '.')) || 0); setS2d(k, cur); redo(); }; });
-    { const sk = el.querySelector('[data-jskt]'); if (sk) sk.onclick = ev => { ev.stopPropagation(); ST.skOpen = true; redo(); }; } { const sh = el.querySelector('[data-jskh]'); if (sh) sh.onclick = ev => { ev.stopPropagation(); ST.skOpen = false; redo(); }; }      /* 13. 12. používateľ: pri otvorenom spoji je Do skladu stiahnuté na kraj */
     { const save = A => setKr(t.id, A.length ? A : null);
       SW.querySelectorAll('[data-kra]').forEach(ad => ad.onclick = ev => { ev.stopPropagation(); const A = krList(t); A.push('×' + ad.dataset.kra); save(A); redo(); });
       SW.querySelectorAll('[data-krd]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const A = krList(t); A.splice(+b.dataset.krd, 1); save(A); redo(); });

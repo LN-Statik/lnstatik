@@ -1995,3 +1995,7 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .st-r{display:grid;grid-template-columns:180px 220px 220px minmax(0,1fr);align-items:center;gap:8px;padding:3px 4px 3px 14px;border-radius:8px}#pg .st-r:hover{background:rgba(255,255,255,.03)}
 #pg .st-a{color:#E4E6EA;font-size:12.5px}
 #pg .kr .sj-ks.st{background:#16171B;border-color:rgba(255,255,255,.07);color:#C9CCD1}
+/* 13. 12. používateľ: v zozname Spoje prepínač „kladie ho A“ – vypnutý spoj sa pri automatickom ukladaní neuplatní */
+#pg .sj-r .sj-ao{margin-left:auto;flex:none}
+#pg .sj-r:has(.sj-ao:not(.on)) .sj-k,#pg .sj-r:has(.sj-ao:not(.on)) .sj-t,#pg .sj-r:has(.sj-ao:not(.on)) .sj-i{opacity:.4}
+#pg .sj-g h5{display:flex;align-items:center}#pg .sj-ah{margin-left:auto;width:30px;text-align:center;margin-right:6px;font-size:11px;color:#6E737B}
