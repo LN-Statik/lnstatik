@@ -1954,3 +1954,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-kc.v{background:rgba(255,255,255,.045);color:#8A8F98}#pg .sj-kc:hover{border-color:rgba(255,255,255,.2)}
 #pg .sj-kc.on{background:#3B6FE0;border-color:#3B6FE0;color:#fff}
 #pg .sj-krf{display:flex;gap:10px;align-items:center;margin-top:10px;min-height:20px}
+/* 13. 12. používateľ: Kríženie ako hárok – Prvok | Kríži sa s | Miest | ✕, pridať / upraviť / odobrať */
+#pg .sj-rt2.kr td{padding:6px 8px}#pg .sj-rt2.kr .n{text-align:right;width:120px;color:#8A8F98}#pg .sj-rt2.kr td:last-child{width:36px;text-align:center}
+#pg .sj-ks{width:100%;max-width:220px;height:30px;padding:0 8px;border-radius:7px;border:1px solid rgba(255,255,255,.08);background:#16171B;color:#E4E6EA;font-size:12.5px}
+#pg .sj-kd{border:0;background:none;color:#6E737B;cursor:pointer;font-size:12px;width:26px;height:26px;border-radius:6px}#pg .sj-kd:hover{color:#F1F2F4;background:rgba(255,255,255,.06)}
+#pg .sj-k0{padding:14px 8px!important}#pg .sj-ka{margin-top:10px}

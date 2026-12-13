@@ -74,14 +74,15 @@ export async function spojeQuick(host, cx, id, close) {
 }
 /* 13. 12. používateľ: LIST SPOJA (ako nový hárok v Exceli) – hore popis, pod ním spojovací materiál, pod ním pravidlá ukladania v 2D */
 const GN2 = Object.fromEntries(GROUPS);
-/* Kríženie: dvojice v zákazke (koľko miest) a kde ho kladú pravidlá, keď nie je nastavené */
-function krData(t) { const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R, cnt = {}, def = new Set();
-  if (R && R.sol && !R.stub) { try { contacts(R).forEach(c => { const p = krPair(c); cnt[p] = (cnt[p] || 0) + 1; }); navrh2d(R, true).forEach(o => { if (o.n === t.id) def.add(o.pr); }); } catch (e) {} }
-  const K = getKr()[t.id]; return {cnt, def, own: !!K, on: new Set(K || def)}; }
-function krHtml(t) { const D = krData(t), E = KR_E;
-  return `<div class="sj-kr"><table><thead><tr><th></th>${E.map(([p, nm]) => `<th title="${esc(nm)}">${p}</th>`).join('')}</tr></thead><tbody>${E.map(([a, an], i) => `<tr><th><b>${a}</b>${esc(an)}</th>${E.map(([b], j) => { if (j > i) return '<td></td>'; const k = [a, b].sort().join('×'), c = D.cnt[k] || 0;
-    return `<td><button class="sj-kc${D.on.has(k) ? ' on' : ''}${c ? ' v' : ''}" data-kr="${k}" title="${esc(an)} × ${esc((E.find(e => e[0] === b) || [])[1])}${c ? ' – v zákazke ' + c + '×' : ''}">${c || ''}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table>
-    <div class="sj-krf">${D.own ? '<em class="sj-own">upravené</em><button class="sj-ms" data-krr>pôvodné</button>' : ''}</div></div>`; }
+/* 13. 12. používateľ: Kríženie ako hárok – na začiatku prázdne; pravidlo = riadok „prvok × s čím“, dá sa pridať, upraviť, odobrať */
+function krCnt() { const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R, cnt = {};
+  if (R && R.sol && !R.stub) { try { contacts(R).forEach(c => { const p = krPair(c); cnt[p] = (cnt[p] || 0) + 1; }); } catch (e) {} } return cnt; }
+const krList = t => (getKr()[t.id] || []).slice();
+function krHtml(t) { const cnt = krCnt(), A = krList(t), nm = p => (KR_E.find(e => e[0] === p) || [p, p])[1];
+  const sel = (i, w, v) => `<select class="sj-ks" data-krs="${i}:${w}"><option value=""${v ? '' : ' selected'}>vyber prvok</option>${KR_E.map(([p, n]) => `<option value="${p}"${p === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  const rows = A.map((x, i) => { const [a, b] = x.split('×'), c = a && b ? cnt[[a, b].sort().join('×')] || 0 : ''; return `<tr><td>${sel(i, 0, a)}</td><td>${sel(i, 1, b)}</td><td class="n">${c === '' ? '' : c}</td><td><button class="sj-kd" data-krd="${i}" title="odobrať pravidlo">✕</button></td></tr>`; }).join('');
+  return `<table class="sj-rt2 kr"><thead><tr><th>Prvok</th><th>Kríži sa s</th><th class="n">Miest v zákazke</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="mu sj-k0">Zatiaľ bez pravidla – spoj sa kladie podľa pôvodných pravidiel.</td></tr>'}</tbody></table>
+    <button class="sj-ms sj-ka" data-kra>+ pridať pravidlo</button>`; }
 function sheetHtml(t, n, L, PR) {
   const R2 = getR2d(), S2 = getS2d(), ks = Object.keys(SIT_N), rt = k => { try { return (ruleFor(k).t || []).map(x => /^E0[34]$/.test(x) ? 'E01' : x); } catch (e) { return []; } };
   const R = ks.map(k => { const key = t.id + '@' + k, in3 = rt(k).includes(t.id), def = SPP.isty.includes(key), ov = R2[key], on = ov != null ? ov : def, pos = S2[key] || SPP.sym2d[key] || {dx: 0, dy: 0, r: 0}; return {k, key, in3, def, ov, on, pos}; });
@@ -121,8 +122,10 @@ export async function spojeView(el, cx, redo, close) {
     SW.querySelectorAll('[data-r2d]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const k = b.dataset.r2d, on = b.classList.contains('on'), def = SPP.isty.includes(k); setR2d(k, !on === def ? null : !on); redo(); });
     SW.querySelectorAll('[data-s2d]').forEach(i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const [k, f] = i.dataset.s2d.split(':'), S2 = getS2d(), cur = Object.assign({dx: 0, dy: 0, r: 0}, S2[k] || SPP.sym2d[k] || {}); cur[f] = Math.round(parseFloat(i.value.replace(',', '.')) || 0); setS2d(k, cur); redo(); }; });
     { const sk = el.querySelector('[data-jskt]'); if (sk) sk.onclick = ev => { ev.stopPropagation(); ST.skOpen = true; redo(); }; } { const sh = el.querySelector('[data-jskh]'); if (sh) sh.onclick = ev => { ev.stopPropagation(); ST.skOpen = false; redo(); }; }      /* 13. 12. používateľ: pri otvorenom spoji je Do skladu stiahnuté na kraj */
-    SW.querySelectorAll('[data-kr]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const D = krData(t), k = b.dataset.kr; D.on.has(k) ? D.on.delete(k) : D.on.add(k); const A = [...D.on].sort(), same = A.length === D.def.size && A.every(x => D.def.has(x)); setKr(t.id, same ? null : A); redo(); });
-    { const rr = SW.querySelector('[data-krr]'); if (rr) rr.onclick = ev => { ev.stopPropagation(); setKr(t.id, null); redo(); }; }
+    { const save = A => setKr(t.id, A.length ? A : null);
+      const ad = SW.querySelector('[data-kra]'); if (ad) ad.onclick = ev => { ev.stopPropagation(); const A = krList(t); A.push('×'); save(A); redo(); };
+      SW.querySelectorAll('[data-krd]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const A = krList(t); A.splice(+b.dataset.krd, 1); save(A); redo(); });
+      SW.querySelectorAll('[data-krs]').forEach(s => { s.onclick = ev => ev.stopPropagation(); s.onchange = () => { const [i, w] = s.dataset.krs.split(':').map(Number), A = krList(t), P = (A[i] || '×').split('×'); P[w] = s.value; A[i] = P.join('×'); save(A); redo(); }; }); }
     SW.querySelectorAll('[data-jcard]').forEach(b => b.onclick = ev => { ev.stopPropagation(); ST.card = b.dataset.jcard; redo(); });
     const ms = SW.querySelector('[data-allsit]'); if (ms) ms.onclick = ev => { ev.stopPropagation(); ST.allSit = !ST.allSit; redo(); }; }
   if (P) { P.onclick = ev => { ev.stopPropagation(); if (ST.menu && !ev.target.closest('.sj-mn,[data-jmenu]')) { ST.menu = null; redo(); } }; popWire(P, t, L, redo, () => { ST.sel = null; redo(); }); }

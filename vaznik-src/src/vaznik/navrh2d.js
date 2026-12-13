@@ -33,7 +33,7 @@ export function navrh2d(R, noKr) {
     return WL.some(p => { const d = [p.B[0] - p.A[0], p.B[1] - p.A[1]], L = Math.hypot(...d) || 1; if (Math.abs((d[0] * u[0] + d[1] * u[1]) / L) < 0.98) return false;
       const dist = Math.abs((p.A[0] - c.at[0]) * u[1] - (p.A[1] - c.at[1]) * u[0]); if (dist > p.hw + SPP.stit.tol) return false;
       const a = p.A[0] * u[0] + p.A[1] * u[1], b = p.B[0] * u[0] + p.B[1] * u[1]; return Math.max(a, b) > s0 + 100 && Math.min(a, b) < s1 - 100; }); };
-  const KR = noKr ? {} : getKr(), KRt = Object.keys(KR), KD = {};
+  const KR0 = noKr ? {} : getKr(), KR = Object.fromEntries(Object.entries(KR0).map(([k, v]) => [k, (v || []).map(x => x.split('×')).filter(p => p[0] && p[1]).map(p => p.sort().join('×'))]).filter(([, v]) => v.length)), KRt = Object.keys(KR), KD = {};
   if (KRt.length) navrh2d(R, true).forEach(o => (KD[o.n] = KD[o.n] || new Set()).add(o.pr));      /* kde ho kladú pravidlá: tam ostáva aj rozlíšenie situácií (stredná / koncová podpora) */
   C.forEach(c => { const k = S.kind(c), pr = krPair(c), bez = BEZ.has(k);
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
