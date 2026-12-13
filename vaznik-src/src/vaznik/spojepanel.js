@@ -87,13 +87,15 @@ function krHtml(t) { const cnt = krCnt(), A = krList(t), key = (a, b) => [a, b].
   const opt = (L, v, ph) => `<option value=""${v ? '' : ' selected'}>${ph}</option>${L.map(p => `<option value="${p}"${p === v ? ' selected' : ''}>${esc(nm(p))}</option>`).join('')}`;
   /* 13. 12. používateľ: Kríženie a Stretnutie spolu – pri prvku hneď aj kde sa stretávajú */
   /* 13. 12. používateľ: miesto a poloha ako ukážky na výber (kresbičky), nie ďalšie zoznamy */
-  const ic = b => `<svg viewBox="0 0 40 22" width="40" height="22">${b}</svg>`, bar = 'fill="currentColor" opacity=".28"', dot = (x, y) => `<circle cx="${x}" cy="${y}" r="2.6" fill="currentColor"/>`;
-  const SGA = [['', 'všade, kde sa dotýkajú', ic(`<rect x="2" y="9" width="36" height="5" rx="1" ${bar}/><rect x="25" y="2" width="5" height="18" rx="1" ${bar}/>${dot(27.5, 11.5)}<rect x="8" y="2" width="5" height="9" rx="1" ${bar}/>${dot(10.5, 9)}`)],
-    ['1', 'len v priesečníku osí', ic(`<line x1="2" y1="11.5" x2="38" y2="11.5" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" opacity=".6"/><line x1="20" y1="1" x2="20" y2="21" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" opacity=".6"/>${dot(20, 11.5)}`)]];
-  const SGP = [['', 'kdekoľvek na prvku', ic(`<rect x="2" y="9" width="36" height="4" rx="1" ${bar}/>${dot(5, 11)}${dot(20, 11)}${dot(35, 11)}`)],
-    ['e', 'len koncová podpora', ic(`<rect x="2" y="9" width="36" height="4" rx="1" ${bar}/>${dot(5, 11)}${dot(35, 11)}`)],
-    ['m', 'len stredná podpora', ic(`<rect x="2" y="9" width="36" height="4" rx="1" ${bar}/>${dot(20, 11)}`)]];
-  const sg = (pr, f, v, L) => `<span class="kr-sg">${L.map(([k, l, i]) => `<button type="button" class="${k === v ? 'on' : ''}" data-sg="${pr}:${f}:${k}" title="${l}">${i}</button>`).join('')}</span>`;
+  const ic = b => `<svg viewBox="0 0 64 34" width="64" height="34">${b}</svg>`, mk = (x, y) => `<circle cx="${x}" cy="${y}" r="3.4" class="mk"/>`;
+  const POMH = `<rect x="3" y="14" width="58" height="7" rx="1.5" class="pm"/>`, ax = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="ax"/>`;
+  const SGA = [['', 'všade, kde sa dotýkajú', ic(`${POMH}<rect x="14" y="2" width="6" height="12" rx="1" class="wd"/><rect x="40" y="2" width="6" height="30" rx="1" class="wd"/>${mk(17, 14)}${mk(43, 17.5)}`), 'dotyk'],
+    ['1', 'len v priesečníku osí', ic(`${POMH}<rect x="14" y="2" width="6" height="12" rx="1" class="wd"/><rect x="40" y="2" width="6" height="30" rx="1" class="wd"/>${ax(3, 17.5, 61, 17.5)}${ax(17, 1, 17, 14)}${ax(43, 1, 43, 33)}${mk(43, 17.5)}`), 'priesečník osí']];
+  const TR = `<rect x="3" y="9" width="58" height="6" rx="1.5" class="wd"/><path d="M4 26h8M28 26h8M52 26h8" class="sp"/><path d="M8 15v11M32 15v11M56 15v11" class="sp2"/>`;
+  const SGP = [['', 'kdekoľvek na prvku', ic(`${TR}${mk(8, 15)}${mk(32, 15)}${mk(56, 15)}`), 'všade'],
+    ['e', 'len koncová podpora', ic(`${TR}${mk(8, 15)}${mk(56, 15)}`), 'koncová'],
+    ['m', 'len stredná podpora', ic(`${TR}${mk(32, 15)}`), 'stredná']];
+  const sg = (pr, f, v, L) => `<span class="kr-sg">${L.map(([k, l, i, c]) => `<button type="button" class="${k === v ? 'on' : ''}" data-sg="${pr}:${f}:${k}" title="${l}">${i}<small>${c}</small></button>`).join('')}</span>`;
   const SS = getSt()[t.id] || {}, sel2 = (pr, f, v, L) => `<select class="sj-ks" data-st="${pr}:${f}">${L.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
   let CC = []; { const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R; if (R && R.sol && !R.stub) { try { CC = contacts(R); } catch (e) {} } }
   const nOk = (pr, s) => CC.filter(c => krPair(c) === pr && stOk(c, s)).length;
