@@ -1999,3 +1999,15 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sj-r .sj-ao{margin-left:auto;flex:none}
 #pg .sj-r:has(.sj-ao:not(.on)) .sj-k,#pg .sj-r:has(.sj-ao:not(.on)) .sj-t,#pg .sj-r:has(.sj-ao:not(.on)) .sj-i{opacity:.4}
 #pg .sj-g h5{display:flex;align-items:center}#pg .sj-ah{margin-left:auto;width:30px;text-align:center;margin-right:6px;font-size:11px;color:#6E737B}
+/* 13. 12. používateľ: krajšie zoznamy v detaile spoja (Kríženie, Natočenie) */
+#pg .dd{position:relative;min-width:0}
+#pg .dd-b{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:30px;padding:0 10px;border:1px solid rgba(255,255,255,.06);border-radius:8px;background:rgba(255,255,255,.03);color:#E4E6EA;font-size:12.5px;font-weight:400;cursor:pointer;text-align:left}
+#pg .dd-b span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pg .dd-b svg{flex:none;color:#6E737B;transition:transform .12s}
+#pg .dd-b:hover{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.05)}#pg .dd.op .dd-b{border-color:rgba(255,255,255,.2)}#pg .dd.op .dd-b svg{transform:rotate(180deg)}
+#pg .dd.ph .dd-b{color:#8A8F98}
+#pg .dd-m{position:absolute;left:0;right:0;top:34px;z-index:30;max-height:260px;overflow-y:auto;padding:4px;border-radius:10px;background:rgba(24,25,29,.97);border:1px solid rgba(255,255,255,.09);box-shadow:0 12px 32px rgba(0,0,0,.5);backdrop-filter:blur(12px)}
+#pg .dd-m button{display:block;width:100%;text-align:left;border:0;background:none;color:#C9CCD1;font-size:12.5px;padding:7px 10px;border-radius:7px;cursor:pointer}
+#pg .dd-m button:hover{background:rgba(255,255,255,.06);color:#F1F2F4}#pg .dd-m button.on{color:#F1F2F4;background:rgba(59,111,224,.22)}
+#pg .dd-m em{display:block;padding:7px 10px;color:#6E737B;font-style:normal;font-size:12px}
+#pg .kr-r{grid-template-columns:190px 200px 190px minmax(0,1fr) 30px!important;gap:8px}
+#pg .kr-g.nw header .dd{width:240px}

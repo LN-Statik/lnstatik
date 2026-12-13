@@ -183,7 +183,8 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Symboly v 2D sa pri oddialení nezväčšujú – vždy v mierke (13. 12. používateľ; SPP.p2d.symMinPx = 0).
 - Pravidlá ukladania v 2D sa nastavujú pri spoji (Spoje → klik na spoj = list spoja): v ktorej situácii ho kladie tlačidlo A (office spj.r2d, prednosť pred SPP.isty) a posun / natočenie symbolu (spj.s2d, prednosť pred SPP.sym2d) – 13. 12.
 - Kríženie (13. 12.): pri každom spoji skupiny „hlavný prvok → prvky, s ktorými sa kríži“ (pridať / odobrať, na začiatku prázdne, v ponuke len ešte možné kombinácie, dvojica platí oboma smermi). Tlačidlo A kladie spoje LEN podľa týchto pravidiel – spoj bez pravidla A nekladie; staré situácie / isté sa pre A nepoužívajú (`spj.kr`, `navrh2d`).
-- Stretnutie (13. 12.): pri každej dvojici z Kríženia sa dá spresniť, kde sa spoj kladie – všade, kde sa dotýkajú / len v priesečníku osí (os prvku pretne os druhého v dĺžke oboch), a kdekoľvek / len koncová podpora / len stredná podpora (`spj.st`, `stOk`, `c.ax`, `c.end`).
+- Kríženie – kde sa stretávajú (13. 12.): v tej istej karte pri každom prvku: všade, kde sa dotýkajú / len v priesečníku osí (os prvku pretne os druhého v dĺžke oboch), a kdekoľvek / len koncová podpora / len stredná podpora (`spj.st`, `stOk`, `c.ax`, `c.end`).
+- Natočenie (13. 12.): pri dvojici z Kríženia symbol podľa osi zvoleného prvku + uhol po 45° (`spj.ro`, `rotOf`, `c.hu`); nenastavené = ako doteraz.
 - Tlačidlo A (13. 12.): zmaže všetky spoje v pôdoryse (aj vlastné / ručné) a položí ich znova podľa aktuálnych pravidiel (Kríženie + Stretnutie); Ctrl+Z vráti predchádzajúce.
 - Vypnutý spoj (13. 12.): v zozname Spoje prepínač v stĺpci A – vypnutý spoj tlačidlo A nekladie ani s pravidlami (`spj.aoff`).
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).

@@ -5,7 +5,7 @@
 import {contacts} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
-import {getR2d, getS2d, getKr, getSt, getAoff} from './spkat.js';
+import {getR2d, getS2d, getKr, getSt, getAoff, getRo} from './spkat.js';
 import {SPP} from './spravidla.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
@@ -23,6 +23,9 @@ const preE = s => { const p = (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, 
 export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host)].sort().join('×');
 /* Stretnutie: spĺňa miesto c podmienky dvojice? (ax = len priesečník osí, pos = koniec / mimo konca) */
 export const stOk = (c, s) => !s || ((!s.ax || c.ax !== false) && (!s.pos || (s.pos === 'e' ? !!c.end : !c.end)));
+/* Natočenie (13. 12.): nastavené pri spoji → os zvoleného prvku (prvok hore = c.X, druhý = c.hu) + uhol; inak ako doteraz */
+const rotOf = (t, c, pr, X, o) => { const s = ((getRo()[t] || {})[pr]); if (!s || !s.ref) return deg(Math.atan2(X[1], X[0])) + o.r;
+  const A = s.ref === preE(c.tm) ? X : c.hu || X; return deg(Math.atan2(A[1], A[0])) + (+s.r || 0); };
 export function navrh2d(R, noKr) {
   if (!R || !R.sol) return [];
   const C = contacts(R), S = situacie(R, C), out = [], pre = s => (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase();
@@ -52,7 +55,7 @@ export function navrh2d(R, noKr) {
     const S2 = getS2d(); T.forEach(t => { const o = S2[t + '@' + kk] || (ost && SPP.sym2d[t + '@' + k + '|ostry']) || SPP.sym2d[t + '@' + kk] || SPP.sym2d[t + '@' + k] || {dx: 0, dy: 0, r: 0}, X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0];
       let dy = o.dy, m = false;
       if (k === 'vv|r') { const q = S.partner(c); if (q && C.indexOf(q) < C.indexOf(c)) m = true; }      /* dvojica z oboch strán: druhý zrkadlovo */
-      out.push({n: t, x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: deg(Math.atan2(X[1], X[0])) + o.r, m, key: c.key, k, pr,
+      out.push({n: t, x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: rotOf(t, c, pr, X, o), m, key: c.key, k, pr,
         why: `${c.tm}${c.host ? ' → ' + c.host : ''}: ${SIT_N[k] || k}` }); }); });
   /* to isté miesto dvakrát (napr. nárožák na rohu leží na dvoch pomúrniciach v jednom bode) = jeden spoj */
   return out.filter((q, i) => !out.some((o, j) => j < i && o.n === q.n && Math.hypot(o.x - q.x, o.y - q.y) < 5));

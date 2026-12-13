@@ -252,6 +252,9 @@ export function setSt(t, pr, v) { const o = own(); o.st = o.st || {}; const S = 
 /* 13. 12. používateľ: spoj sa dá vypnúť pre automatické ukladanie (tlačidlo A) – zoznam Spoje */
 export const getAoff = () => Object.assign({}, ((office() || {}).spj || {}).aoff || {});
 export function setAoff(t, off) { const o = own(); o.aoff = o.aoff || {}; if (off) o.aoff[t] = true; else delete o.aoff[t]; officeSave(); }
+/* 13. 12. používateľ: Natočenie – pri spoji a dvojici z Kríženia: symbol podľa osi prvku (ref = predpona) + uhol (r, °) */
+export const getRo = () => Object.assign({}, ((office() || {}).spj || {}).ro || {});
+export function setRo(t, pr, v) { const o = own(); o.ro = o.ro || {}; const S = o.ro[t] = Object.assign({}, o.ro[t]); if (!v || !v.ref) delete S[pr]; else S[pr] = v; if (!Object.keys(S).length) delete o.ro[t]; officeSave(); }
 export function setKr(t, a) { const o = own(); o.kr = o.kr || {}; if (a == null) delete o.kr[t]; else o.kr[t] = [...new Set(a)]; officeSave(); }
 export function setR2d(k, v) { const o = own(); o.r2d = o.r2d || {}; if (v == null) delete o.r2d[k]; else o.r2d[k] = !!v; officeSave(); }
 export function setS2d(k, v) { const o = own(); o.s2d = o.s2d || {}; if (v == null) delete o.s2d[k]; else o.s2d[k] = v; officeSave(); }

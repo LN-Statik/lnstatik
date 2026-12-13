@@ -131,7 +131,7 @@ export function contacts(R) {
           if (Math.abs(dot2(r, f.X)) < p.hw + 30 && r[2] < 400) ys.push(dot2(r, f.Y)); }));
         if (ys.length) { const y0 = Math.min(...ys), y1 = Math.max(...ys); w2 = (y1 - y0) / 2; const cy = (y0 + y1) / 2; if (Math.abs(cy) > 0.5) { at[0] += f.Y[0] * cy; at[1] += f.Y[1] * cy; } } }
       const pc = p.pieces.find(q => s >= q.s0 - p.hw && s <= q.s1 + p.hw), pL = pc ? pc.s1 - pc.s0 : L;      /* dĺžka kusu pomúrnice pod väzníkom (krátke pomúrnice pod štítovým – 2. 12.) */
-      out.push(Object.assign(f, {key: `ul:${k}:${p.i}`, kd: 'ul', k, tm: S.tm, w2, hB: chordH(F, x), hw: p.hw, he: Math.abs(dot2(S.u, e)) < 0.3 ? 'k' : 's', end, pL,
+      out.push(Object.assign(f, {key: `ul:${k}:${p.i}`, kd: 'ul', k, tm: S.tm, w2, hB: chordH(F, x), hw: p.hw, he: Math.abs(dot2(S.u, e)) < 0.3 ? 'k' : 's', end, pL, hu: [e[0], e[1]],
         ax: s >= 0 && s <= L && x >= F.box[0] && x <= F.box[2]})); }); });      /* ax (13. 12.): osi sa naozaj pretínajú v dĺžke oboch prvkov (Spoje → Stretnutie) */
   // kotva medzi väzníkmi: c.mid = posun naprieč (os Y) do polovice medzery k susednému väzníku na tej istej pomúrnici (používateľ: „kotvu na stred medzi dvoma nosníkmi“)
   const byW = {}; out.filter(c => c.kd === 'ul').forEach(c => { const w = c.key.split(':')[2]; (byW[w] = byW[w] || []).push(c); });
@@ -152,7 +152,7 @@ export function contacts(R) {
         if (Math.abs(lat) > H.w2 + 40 || al < o.F.box[0] - 20 || al > o.F.box[2] + 20) return;
         const v = vSpan(F.members, j ? x - 30 : x + 30); if (!v) return; const at = [E[0], E[1], S.z + v[0]], X = j ? [S.u[0], S.u[1], 0] : [-S.u[0], -S.u[1], 0];
         const dn = S.u[0] * H.u[1] - S.u[1] * H.u[0], sg = Math.abs(dn) > 1e-6 ? ((E[0] - H.P0[0]) * S.u[1] - (E[1] - H.P0[1]) * S.u[0]) / dn / (H.c || 1) : al;      /* kde os prvku pretne os hostiteľa */
-        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', ph: pf, lat: Math.abs(lat), k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true, ax: sg >= o.F.box[0] && sg <= o.F.box[2]}, ei ? {bEnd: 1} : {}));
+        out.push(Object.assign(fr(X, at), {key: `vv:${k}:${j}:${o.k}`, kd: 'vv', ph: pf, lat: Math.abs(lat), k, tm: S.tm, host: o.S.tm, w2: S.w2, hB: chordH(F, j ? x - 30 : x + 30), hw: H.w2, end: true, ax: sg >= o.F.box[0] && sg <= o.F.box[2], hu: [H.u[0], H.u[1]]}, ei ? {bEnd: 1} : {}));
         // horný pás námetku (pre detaily „horný pás“ / „spodný aj horný“): výška spodku horného pásu nad miestom (zT) a jeho výška (hT) – ten istý uzol, ako na pôvodnom výkrese
         { const xx = j ? x - 30 : x + 30, hT = topH(F, xx), hBo = chordH(F, xx), c0 = out[out.length - 1]; if (v[1] - v[0] > hBo + hT + 20) { c0.zT = Math.round(v[1] - v[0] - hT); c0.hT = hT; } } }); }); }); });
   // zv: zavetrenie cez rovinu väzníka
@@ -174,7 +174,7 @@ export function contacts(R) {
         const vk = vSpan(K.F.members, xk), vt = vSpan(T.F.members.filter(m => /Horn/.test(m.kind || '')).length ? T.F.members.filter(m => /Horn/.test(m.kind || '')) : T.F.members, xt); if (!vk || !vt) return;
         const zK = K.S.z + vk[0], zT = T.S.z + vt[1]; if (Math.abs(zK - zT) > 80) return;
         const at = [K.S.P0[0] + K.S.u[0] * sK, K.S.P0[1] + K.S.u[1] * sK, zT], f = fr([K.S.u[0], K.S.u[1], 0], at);
-        const c = Object.assign(f, {key: `kv:${K.k}:${T.k}`, kd: 'kv', k: K.k, tm: K.S.tm, host: T.S.tm, hostK: T.k, w2: K.S.w2, w2T: T.S.w2, nT: [T.S.n[0], T.S.n[1], 0], uT: [T.S.u[0], T.S.u[1], 0], xk, hB: 120});
+        const c = Object.assign(f, {key: `kv:${K.k}:${T.k}`, kd: 'kv', k: K.k, tm: K.S.tm, host: T.S.tm, hostK: T.k, w2: K.S.w2, w2T: T.S.w2, nT: [T.S.n[0], T.S.n[1], 0], uT: [T.S.u[0], T.S.u[1], 0], hu: [T.S.u[0], T.S.u[1]], xk, hB: 120});
         out.push(c); (byK[K.k] = byK[K.k] || []).push(c); }); });
     Object.values(byK).forEach(L => L.sort((a, b) => a.xk - b.xk).forEach((c, i) => { c.idx = i; c.lr = i % 2 ? 'P' : 'L'; })); }
   { const ZW = zwContacts(R, stand, fr), Z = SPP.zw, m = {}; ZW.forEach(c => { out.push(c); if (c.sub !== 'v') return; const id = 'F0' + (1 + (c.rank || 0))      /* 12. 12. používateľ: v knižnici len F01, vo výkrese sa číslo dá samo podľa počtu THT */, nU = c.ends.length;      /* zvislý W nie je pod OSB – vždy Ø6×120 (Ø6×180 by prešla cez V o 65 mm) */
