@@ -96,3 +96,4 @@
 - 13. 12.: Tlač v lište = len ikonka (hárok so šípkou: hárok sivý, šípka bordová) v strede širšieho obdĺžnika so slabučkým sivým podfarbením – nič výrazné.
 - 13. 12.: zaťaženia a iné údaje zákazky (plocha, sklon, väzníky, pomúrnica…) sú v Nastavenia → Údaje strechy, nie ako ikonka v dolnej lište.
 - 13. 12.: steny a väzníky majú byť objekty prepojené medzi 2D a 3D (klik = údaje, spoj vie, kam patrí) – základ, aby sa nad nimi dali ľahko stavať ďalšie systémy spojov. Úpravy stien a väzníkov zatiaľ nie (zdroj je Pamir).
+- 13. 12.: v pôdoryse musí byť krov na prvý pohľad odlíšený od stien – steny majú jemnú plnú plochu (prievlak slabšiu). Súhrn ≡ ukazuje aj prvky strechy, klik ich označí.

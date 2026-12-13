@@ -1799,3 +1799,9 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 /* 13. 12.: Nastavenia → Údaje strechy */
 .pf-rd .pf-h4{margin:14px 0 6px}.pf-rd .pf-h4:first-child{margin-top:4px}.pf-rdt td{padding:6px 8px}.pf-rdt td:first-child{color:var(--ink2);width:46%}.pf-rdt td.v{font-weight:600;white-space:nowrap}.pf-rdt td.n{color:var(--ink3,#8A8F98);text-align:right;font-size:12px}
 .pf-rd-e{color:var(--ink2);padding:18px 4px}
+/* 13. 12.: súhrn – prvky strechy (klik = označiť v pôdoryse) */
+.sj-pv{margin-top:2px}.sj-bl .sj-ob{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:7px;font-size:12px;background:none;border:0;color:inherit;cursor:pointer;text-align:left}
+.sj-bl .sj-ob:hover{background:rgba(255,255,255,.04)}.sj-bl .sj-ob.on{background:rgba(47,134,255,.16);color:#CFE2FF}
+/* 13. 12.: steny v pôdoryse plné – odlíšené od krovu */
+.p2-svg .p2-stf{fill:#25282E;stroke:none}.p2-svg .p2-stfp{fill:#1A1C20}.p2-svg .p2-stfk{fill:#3A2A24}
+.vk-sheet .p2-stf{fill:#E4E5E7}.vk-sheet .p2-stfp{fill:#F0F1F2}.vk-sheet .p2-stfk{fill:#E9D9D2}
