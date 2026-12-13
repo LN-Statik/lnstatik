@@ -83,7 +83,7 @@ export function buildRoofIfc(D, pj, opt = {}) {
     .sort((a, b) => a.mark.localeCompare(b.mark, 'sk', {numeric: true}));
   const R = {job: pmr.meta.JobNo, meta: pmr.meta, pmr, sol, sol0: sol, useMx: true, ifc: true, types, byMark, mxf: null, vyr: null, tl: null};
   R.chk = Object.fromEntries(types.map(t => [t.mark, {ok: true, cut: [], count: {plan: t.count}}]));      /* kontrola proti výrobným PDF/MXF (checkAll) je v archiv/ – IFC je výroba sama */
-  R.zdr = {checks: [{co: 'Model z IFC (Pamir)', ok: true, det: `${sol.length} kusov, ${types.length} typov, ${braces.length} latiek zavetrenia, ${walls.length} stien`}].concat(pom ? [pom] : [])}; R.pom = pom;
+  R.zdr = {checks: [{co: 'Model z IFC', ok: true, det: `${sol.length} kusov, ${types.length} typov, ${braces.length} latiek zavetrenia, ${walls.length} stien`}].concat(pom ? [pom] : [])}; R.pom = pom;
   return R;
 }
 

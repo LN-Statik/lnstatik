@@ -63,7 +63,7 @@ function pamirWidths(J) { const out = {}; try { (J.ProjectData || []).forEach(t 
 function jobTitle(F) { const parts = String(F.name || '').split('_'), rest = parts.slice(3).join(' ').trim(), i = rest.lastIndexOf('-'), nm = (parts[2] ? parts[2] + ' ' : '') + (i > 0 ? rest.slice(0, i) : rest), place = i > 0 ? rest.slice(i + 1) : '';
   return {name: nm.trim(), place: place.trim()}; }
 // priebeh načítania – kroky s vlastným stavom (čaká / beží / hotovo / preskočené / chyba) a celkové percentá
-const STEPS = [['find', 'Hľadám zákazku'], ['ifc', '3D model z Pamiru (.ifc)'], ['pd', 'Pôdorys (.dxf)'], ['build', 'Stavba modelu a kontrola pomúrnice'], ['sp', 'Spoje zákazky']];
+const STEPS = [['find', 'Hľadám zákazku'], ['ifc', '3D model (.ifc)'], ['pd', 'Pôdorys (.dxf)'], ['build', 'Stavba modelu a kontrola pomúrnice'], ['sp', 'Spoje zákazky']];
 function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '', f: 0})); VZ.t0 = Date.now(); }
 function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
 function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
@@ -87,9 +87,9 @@ export async function vzkLoad(zk) {
     if (!VZ.dk || VZ.dk.src === undefined) { try { VZ.dk = Object.assign(VZ.dk || {}, {src: await diskInfo('src')}); } catch (e) { /* nič */ } }
     VZ.dkAsk = false; if (VZ.dk && VZ.dk.src && VZ.dk.src.perm !== 'granted') { let ok = null; try { ok = await diskDir('src', true); } catch (e) { ok = null; } if (!ok) { VZ.dkAsk = true; throw new Error('Priečinok projektov (' + VZ.dk.src.name + ') treba po spustení prehliadača povoliť.'); } VZ.dk.src.perm = 'granted'; }
     step('find', 'run', VZ.dk && VZ.dk.src ? 'môj priečinok projektov' : ''); const F = VZ.dk && VZ.dk.src ? await diskFind(zk) : await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
-    const U = pickJob(F, zk); VZ.find = F; VZ.used = U; if (!U.ifc) throw new Error('V priečinku ' + F.name + ' chýba export Pamiru: ' + zk + '.ifc (+ .dxf a .json). Program načítava len tieto tri podklady.');
+    const U = pickJob(F, zk); VZ.find = F; VZ.used = U; if (!U.ifc) throw new Error('V priečinku ' + F.name + ' chýba export strechy: ' + zk + '.ifc (+ .dxf a .json). Program načítava len tieto tri podklady.');
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
-    VZ.pjson = null; if (U.pj) { try { VZ.pjson = JSON.parse(new TextDecoder().decode(await fileBuf(U.pj.p))); } catch (e) { console.warn('JSON Pamiru', e); } } else warn.push('Pri ' + U.ifc.rel.split('/').pop() + ' chýba ' + zk + '.json z Pamiru – druhy prútov (pás / výplň) sú odhadom.');
+    VZ.pjson = null; if (U.pj) { try { VZ.pjson = JSON.parse(new TextDecoder().decode(await fileBuf(U.pj.p))); } catch (e) { console.warn('JSON Pamiru', e); } } else warn.push('Pri ' + U.ifc.rel.split('/').pop() + ' chýba ' + zk + '.json – druhy prútov (pás / výplň) sú odhadom.');
     VZ.bvx = null; if (U.bvx) { try { const {readBvx} = await import('./rezivo.js'); VZ.bvx = Object.assign(readBvx(new TextDecoder().decode(await fileBuf(U.bvx.p))), {name: U.bvx.rel.split('/').pop(), t: U.bvx.t}); } catch (e) { console.warn('BVX', e); } }
     step('ifc', 'run', U.ifc.rel); const [{readIfc}, {buildRoofIfc}] = await Promise.all([import('./ifc.js'), import('./ifcroof.js')]); const D = readIfc(await fileBuf(U.ifc.p)); step('ifc', 'ok', U.ifc.rel + ' · ' + D.asm.length + ' kusov');
     if (VZ.zk !== zk) return;
@@ -109,7 +109,7 @@ export async function vzkLoad(zk) {
 // ------------------------------------------------------------------ stránka
 export function vzkOpen(page) { HOST = page; draw(); }
 function status() { const el = HOST && HOST.querySelector('.vzk-msg'); if (el) el.textContent = VZ.msg; }
-const PODS = () => { const U = VZ.used || {}; if (U.ifc) return [[U.ifc, '3D model (.ifc)'], [U.pd, 'Pôdorys (.dxf)'], [U.pj, 'Export Pamiru (.json)'], [U.bvx, 'Píla (.BVX)']];      /* 11. 12.: export Pamiru – stačia tieto tri */ return [[U.pmr, 'Projekt Pamiru (.pmr)'], [U.mxf, 'MXF – výroba'], [U.vv, 'Výrobný výkres'], [U.tl, 'TrussList'], [U.vk, 'Výkres krovu' + (U.vk && U.vk.kind && U.vk.kind !== 'výrobný' ? ' (' + U.vk.kind + ')' : '')], [U.v3d, '3D výkres'], [U.mat, 'Materiál .xlsx'], [U.laser && U.laser.length ? U.laser : null, 'Laser DXF' + (U.laser && U.laser.length ? ' (' + U.laser.length + ')' : '')]]; };
+const PODS = () => { const U = VZ.used || {}; if (U.ifc) return [[U.ifc, '3D model (.ifc)'], [U.pd, 'Pôdorys (.dxf)'], [U.pj, 'Export strechy (.json)'], [U.bvx, 'Píla (.BVX)']];      /* 11. 12.: export Pamiru – stačia tieto tri */ return [[U.pmr, 'Projekt Pamiru (.pmr)'], [U.mxf, 'MXF – výroba'], [U.vv, 'Výrobný výkres'], [U.tl, 'TrussList'], [U.vk, 'Výkres krovu' + (U.vk && U.vk.kind && U.vk.kind !== 'výrobný' ? ' (' + U.vk.kind + ')' : '')], [U.v3d, '3D výkres'], [U.mat, 'Materiál .xlsx'], [U.laser && U.laser.length ? U.laser : null, 'Laser DXF' + (U.laser && U.laser.length ? ' (' + U.laser.length + ')' : '')]]; };
 /* 12. 12.: podklady v poriadku = .ifc, .dxf, .json načítané a pomúrnica sedí (.BVX je nepovinný) */
 const podOk = (U, R) => U.slice(0, 3).every(x => x[0]) && !(R && R.pom && !R.pom.ok) && !VZ.err;
 let KB = null; const kBad = () => { if (KB && KB.R === VZ.R && KB.b === VZ.bvx) return KB.n; let n = 0; try { n = KMOD ? KMOD.nBad({R: VZ.R, pjson: VZ.pjson, bvx: VZ.bvx, used: VZ.used}) : 0; } catch (e) { n = 0; } KB = {R: VZ.R, b: VZ.bvx, n}; return n; };
@@ -150,7 +150,7 @@ function roofInfo() { const R = VZ.R; if (!R || R.stub) return null; const L = V
   const T = R.types || [], F = Object.values(R.byMark || {}), P = ar && ar.faces.length ? ar.faces.map(f => f.deg).filter(v => v > 0) : F.map(x => x.pitch).filter(v => v > 0), mats = [...new Set(F.map(x => x.mat).filter(Boolean))], WS = (R.pmr && R.pmr.layout && R.pmr.layout.walls) || [];
   let zt = 0; try { zt = Math.max(0, ...vaznikyObj(R).map(v => v.zt)); } catch (e) { zt = 0; }
   const pm = R.pom || {}, pmL = pm.len3 || pm.lenD || pm.lenJ, pmV = pm.vol3 || pm.volD || pm.volJ;
-  return [['Zákazka', [['Číslo', m.JobNo || VZ.zk || '–'], ['Miesto', m.TextValue1 || '–'], ['Pamir', m.ProgramVersionName || '–']]],
+  return [['Zákazka', [['Číslo', m.JobNo || VZ.zk || '–'], ['Miesto', m.TextValue1 || '–']]],
     ['Zaťaženia', [['Vlastná tiaž strechy', kn(L.roof), L.roof == null ? '' : L.roof > 450 ? 'ťažká krytina' : 'ľahká krytina'], ['Podhľad', kn(L.ceil)], ['Sneh', kn(L.snow), L.sz ? 'oblasť ' + L.sz : ''], ['Vietor', kn(L.wind), L.wz ? 'oblasť ' + L.wz : ''], ['Kotvy pomúrnice A01', L.roof > 450 ? 'každé druhé pole' : 'každé pole']]],
     ['Strecha', [['Plocha v pôdoryse', ar ? f1(ar.plan) + ' m²' : '–'], ['Plocha v sklone', ar ? f1(ar.slope) + ' m²' : '–', ar ? ar.faces.length + ' rovín' : ''], ['Sklon', P.length ? (Math.min(...P) === Math.max(...P) ? f1(P[0]) : f1(Math.min(...P)) + ' – ' + f1(Math.max(...P))) + '°' : '–'], ['Výška hrebeňa', zt ? f1(zt / 1000, 2) + ' m' : '–', 'nad vrchom steny']]],
     ['Konštrukcia', [['Väzníky', (R.sol || []).length + ' ks', T.length + ' typov'], ['Rezivo', mats.join(', ') || '–'], ['Steny', WS.length + ''], ['Pomúrnica', pmL ? f1(pmL / 1000, 2) + ' m' : '–', pmV ? f1(pmV / 1e9, 3) + ' m³' : '']]]]; }

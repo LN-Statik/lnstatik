@@ -14,9 +14,9 @@ const DOCS = [
   ['vyd', 'Výdajka', 'Expedícia', 'SK', [['cis', 'Číslo výdajky', 'z']]],
   ['ce', 'CE certifikát', 'Kvalita', 'HU', [['no', 'Notifikovaná osoba', 'f'], ['crt', 'Certifikát', 'f'], ['nor', 'Norma', 'f'], ['tr', 'Trieda dreva', 'f'], ['ohn', 'Reakcia na oheň', 'f'], ['och', 'Ochrana dreva', 'f'], ['poz', 'Pozícia', 'z']]],
   ['vk', 'Výstupná kontrola', 'Kvalita', 'SK', [['pr', 'Predpis', 'f'], ['kto', 'Kontroloval', 'f'], ['ev', 'Evidenčné číslo', 'z'], ['vz', 'Kontrolovaný väzník', 'z'], ['dl', 'Dĺžka skutočná [mm]', 'z'], ['vy', 'Výška skutočná [mm]', 'z']]],
-  ['sv', 'Súhrn väzníkov', 'Pamir', 'CZ', []],
-  ['svm', 'Súhrn väzníkov pre montáž', 'Pamir', 'CZ', []],
-  ['plr', 'Výkres prvkov', 'Pamir', 'HU', []]];
+  ['sv', 'Súhrn väzníkov', 'export', 'CZ', []],
+  ['svm', 'Súhrn väzníkov pre montáž', 'export', 'CZ', []],
+  ['plr', 'Výkres prvkov', 'export', 'HU', []]];
 const FIRM = [['nm', 'Dodávateľ'], ['adr', 'Adresa'], ['ico', 'IČO'], ['dic', 'IČ DPH']];
 const ZAK = [['odb', 'Odberateľ'], ['oadr', 'Adresa odberateľa'], ['oico', 'IČO odberateľa'], ['odic', 'DIČ odberateľa'], ['ms', 'Miesto stavby'], ['par', 'Parcelné číslo'], ['dat', 'Dátum expedície'], ['spz', 'EČV vozidla'], ['vod', 'Vodič']];
 const ST = {open: null};
@@ -39,7 +39,7 @@ export function protView(el, cx, redo) {
     ${grp.map(g => `<h4 class="pt-gh">${esc(g)}</h4><div class="pt-l">${DOCS.filter(d => d[2] === g).map(([k, n, , def, D]) => `<div class="pt-r${on(k) ? '' : ' off'}${ST.open === k ? ' open' : ''}">
       <div class="pt-rh"><button class="pf-tg${on(k) ? ' on' : ''}" data-pon="${k}">${on(k) ? 'Áno' : 'Nie'}</button><b>${esc(n)}</b>
         <span class="pt-lg">${LANGS.map(l => `<button data-pl="${k}:${l}" class="${lang(k, def) === l ? 'on' : ''}">${l}</button>`).join('')}</span>
-        ${D.length ? `<button class="pt-ex" data-pex="${k}"><span>${filled(k)}</span>${ST.open === k ? '▴' : '▾'}</button>` : '<span class="pt-ex pt-pm">z Pamiru</span>'}</div>
+        ${D.length ? `<button class="pt-ex" data-pex="${k}"><span>${filled(k)}</span>${ST.open === k ? '▴' : '▾'}</button>` : '<span class="pt-ex pt-pm">z exportu</span>'}</div>
       ${ST.open === k && D.length ? `<div class="pt-g pt-d">${D.map(([f, fn, w]) => w === 'f' ? fld('pdf', k + ':' + f, fn, d0(k)[f] || '') : fld('pdz', k + ':' + f, fn, zv(k, f))).join('')}</div>` : ''}</div>`).join('')}</div>`).join('')}</div>`;
   const saveF = () => officeSave(), saveZ = () => zkPut(cx.zk, Z);
   const inp = (sel, f) => el.querySelectorAll(sel).forEach(i => { i.onkeydown = e => e.stopPropagation(); i.onchange = () => f(i); });
