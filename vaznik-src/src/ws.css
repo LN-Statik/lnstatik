@@ -1796,3 +1796,6 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .vk-sheet .p2-ob{fill:none!important;stroke:none!important}.vk-sheet .p2-geo .p2r-pri{stroke-dasharray:calc(var(--mm) * 2) calc(var(--mm) * 1.2)}
 /* 13. 12.: údaje vybranej steny / väzníka v 3D */
 #pg .ob-card{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);z-index:6;max-width:calc(100% - 40px);padding:7px 14px;border-radius:10px;font-size:12.5px;color:#D4D7DC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;background:var(--glass-bg2);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-bd)}
+/* 13. 12.: Nastavenia → Údaje strechy */
+.pf-rd .pf-h4{margin:14px 0 6px}.pf-rd .pf-h4:first-child{margin-top:4px}.pf-rdt td{padding:6px 8px}.pf-rdt td:first-child{color:var(--ink2);width:46%}.pf-rdt td.v{font-weight:600;white-space:nowrap}.pf-rdt td.n{color:var(--ink3,#8A8F98);text-align:right;font-size:12px}
+.pf-rd-e{color:var(--ink2);padding:18px 4px}

@@ -145,6 +145,15 @@ function roofArea(R) {
       return (R._ar = {plan: faces.reduce((s, f) => s + f.a, 0), slope: faces.reduce((s, f) => s + f.s, 0), faces, deg: D.length === 1 ? String(D[0]).replace('.', ',') : ''}); } }
   return (R._ar = null);      /* plocha len zo SURFACES_TABLE v .json (starý výpočet z .pmr/MXF v archiv/) */
 }
+/* 13. 12. používateľ: Nastavenia → Údaje strechy (zaťaženia z dolnej lišty + ďalšie údaje zákazky) – riadky [názov, hodnota, poznámka] po skupinách */
+function roofInfo() { const R = VZ.R; if (!R || R.stub) return null; const L = VZ.load || {}, ar = roofArea(R), m = R.meta || {}, f1 = (v, d = 1) => v.toLocaleString('sk-SK', {maximumFractionDigits: d, minimumFractionDigits: d}), kn = v => v == null ? '–' : f1(v / 1000, 2) + ' kN/m²';
+  const T = R.types || [], F = Object.values(R.byMark || {}), P = ar && ar.faces.length ? ar.faces.map(f => f.deg).filter(v => v > 0) : F.map(x => x.pitch).filter(v => v > 0), mats = [...new Set(F.map(x => x.mat).filter(Boolean))], WS = (R.pmr && R.pmr.layout && R.pmr.layout.walls) || [];
+  let zt = 0; try { zt = Math.max(0, ...vaznikyObj(R).map(v => v.zt)); } catch (e) { zt = 0; }
+  const pm = R.pom || {}, pmL = pm.len3 || pm.lenD || pm.lenJ, pmV = pm.vol3 || pm.volD || pm.volJ;
+  return [['Zákazka', [['Číslo', m.JobNo || VZ.zk || '–'], ['Miesto', m.TextValue1 || '–'], ['Pamir', m.ProgramVersionName || '–']]],
+    ['Zaťaženia', [['Vlastná tiaž strechy', kn(L.roof), L.roof == null ? '' : L.roof > 450 ? 'ťažká krytina' : 'ľahká krytina'], ['Podhľad', kn(L.ceil)], ['Sneh', kn(L.snow), L.sz ? 'oblasť ' + L.sz : ''], ['Vietor', kn(L.wind), L.wz ? 'oblasť ' + L.wz : ''], ['Kotvy pomúrnice A01', L.roof > 450 ? 'každé druhé pole' : 'každé pole']]],
+    ['Strecha', [['Plocha v pôdoryse', ar ? f1(ar.plan) + ' m²' : '–'], ['Plocha v sklone', ar ? f1(ar.slope) + ' m²' : '–', ar ? ar.faces.length + ' rovín' : ''], ['Sklon', P.length ? (Math.min(...P) === Math.max(...P) ? f1(P[0]) : f1(Math.min(...P)) + ' – ' + f1(Math.max(...P))) + '°' : '–'], ['Výška hrebeňa', zt ? f1(zt / 1000, 2) + ' m' : '–', 'nad vrchom steny']]],
+    ['Konštrukcia', [['Väzníky', (R.sol || []).length + ' ks', T.length + ' typov'], ['Rezivo', mats.join(', ') || '–'], ['Steny', WS.length + ''], ['Pomúrnica', pmL ? f1(pmL / 1000, 2) + ' m' : '–', pmV ? f1(pmV / 1e9, 3) + ' m³' : '']]]]; }
 window.addEventListener('lnsvz-mode', e => { if (e.detail && e.detail.m) setMode(e.detail.m); });
 function roSync() { const ro = !VZ.work; SPS.ro = ro; if (ro) { SPS.P = SPS.T = null; SPS.sel = null; SPS.msel = []; SPS.libOpen = false; if (VZ.view !== '3d') VZ.view = '3d'; SPS.on = true; } }
 export function vzkPick() { VZ.pick = true; draw(); }
@@ -204,7 +213,7 @@ function draw() {
       const fsEl = () => D.fullscreenElement || D.webkitFullscreenElement, tgt = (() => { try { return window.frameElement || document.documentElement; } catch (e) { return document.documentElement; } })();
       const sync = () => fb.classList.toggle('on', !!fsEl()); sync(); ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => D.addEventListener(ev, sync));
       fb.onclick = () => { try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); else { const r = tgt.requestFullscreen ? tgt.requestFullscreen({navigationUI: 'hide'}) : tgt.webkitRequestFullscreen && tgt.webkitRequestFullscreen(); if (r && r.catch) r.catch(() => { const de = document.documentElement; (de.requestFullscreen || de.webkitRequestFullscreen).call(de); }); } } catch (e) { console.warn(e); } }; } }
-  { const sb = HOST.querySelector('#ws-set'); if (sb) sb.onclick = () => pfxDialog(document.body); }      /* 4. 12.: Nastavenia – dohodnuté predpony prvkov */
+  { const sb = HOST.querySelector('#ws-set'); if (sb) sb.onclick = () => pfxDialog(document.body, {roof: roofInfo}); }      /* 4. 12.: Nastavenia – dohodnuté predpony prvkov */
   { const pb = HOST.querySelector('#ws-pod'), pp = HOST.querySelector('#ws-pop'); if (pb && pp) { pb.onclick = ev => { ev.stopPropagation(); pp.classList.toggle('open'); }; pp.onclick = ev => ev.stopPropagation(); if (!HOST._popL) { HOST._popL = 1; HOST.addEventListener('click', () => { const q = HOST.querySelector('#ws-pop'); if (q) q.classList.remove('open'); }); } } }
   HOST.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { if ((b.dataset.wk === '1') === VZ.work) return; VZ.work = b.dataset.wk === '1'; if (!VZ.work && VZ.rep) repClose(); if (V3 && V3.vwPick && VZ.work) V3.vwPick(null); VZ.noRb = true; draw(); VZ.noRb = false; });      /* prepnutie bez prestavby 3D – len hlavička, panely a farby (používateľ 30. 11.) */
   { const lb = HOST.querySelector('#ws-lgb'), lp = HOST.querySelector('#ws-lgp'); if (lb && lp) { lb.onclick = ev => { ev.stopPropagation(); lp.classList.toggle('open'); }; document.addEventListener('pointerdown', ev => { if (!lp.contains(ev.target) && ev.target !== lb && !lb.contains(ev.target)) lp.classList.remove('open'); }); } }

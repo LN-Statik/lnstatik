@@ -32,7 +32,7 @@ export const pfxOf = mk => { const l = lettersOf(mk); return l && pfxGet().rows.
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
 // okno nastavení (ozubené koliesko vedľa Podkladov) – tabuľka sa mení priamo, každá zmena sa hneď uloží (4. 12.: bez Upraviť a Tlače)
-export function pfxDialog(host) {
+export function pfxDialog(host, opt = {}) {
   const root = host.ownerDocument.createElement('div'); root.className = 'pf-ov'; host.appendChild(root);
   const D = JSON.parse(JSON.stringify(pfxGet())); let T = 0, TAB = 'pila', DRAG = null, EDIT = null;      /* 12. 12.: Spoje a Sklad sú v hlavičke appky, v Nastaveniach len Rezivo */
   D.groups = D.groups || []; D.rows.forEach(r => { r.g = r.g || ''; });
@@ -52,6 +52,9 @@ export function pfxDialog(host) {
       h += `<div class="pf-gb" data-gi="${gi}"><button class="pf-gx" data-gdel="${gi}" title="zrušiť skupinu (prvky ostanú)">×</button>
         <div class="pf-tw"><table class="pf-t ${cls}">${head.replace('<thead>', '<thead class="pf-hh">')}<tbody>${M.length ? M.map(([r, i]) => rowF(r, i)).join('') : em(gi)}</tbody></table></div></div>`; });
     return `<div class="pf-blk"${sec != null ? ` data-sec="${sec}"` : ''}>${h}</div>`; };
+  /* 13. 12. používateľ: údaje otvorenej zákazky (zaťaženia, strecha, konštrukcia) – len na čítanie */
+  const roofHtml = () => { let G = null; try { G = opt.roof ? opt.roof() : null; } catch (e) { G = null; } if (!G) return '<section><p class="pf-rd-e">Otvor zákazku – údaje strechy sú zo zákazky.</p></section>';
+    return `<section class="pf-rd">${G.map(([h, L]) => `<h4 class="pf-h4">${esc(h)}</h4><div class="pf-tw"><table class="pf-t pf-rdt"><tbody>${L.map(r => `<tr><td>${esc(r[0])}</td><td class="v">${esc(r[1])}</td><td class="n">${esc(r[2] || '')}</td></tr>`).join('')}</tbody></table></div>`).join('')}</section>`; };
   const draw = () => {
     order();
     const defRow = (r, i) => `<tr data-row="${i}"><td class="pf-dh" title="ťahaním zmeníš poradie / skupinu">⠿</td><td class="pf-p"><input data-f="p" data-i="${i}" value="${esc(r.p)}" maxlength="6"></td><td><input data-f="n" data-i="${i}" value="${esc(r.n)}"></td><td><input data-f="hu" data-i="${i}" value="${esc(r.hu)}" placeholder="Rácsostartó"></td><td class="pf-x"><button data-del="${i}" title="odobrať">−</button></td></tr>`;
@@ -59,8 +62,8 @@ export function pfxDialog(host) {
     const pRow = (r, i) => `<tr draggable="true" data-row="${i}"><td class="pf-p"><b class="pf-bd">${esc(r.p)}</b></td><td class="pf-n">${esc(r.n) || '<i>bez názvu</i>'}</td>${r.fix ? '' : sw(r, i, 'pila', 'Píla') + sw(r, i, 'vyr', 'Výroba')}<td class="pf-mv"><button data-fix="${i}" title="${r.fix ? 'presunúť do Montáž' : 'presunúť do Výroba'}">${r.fix ? '↑' : '↓'}</button></td></tr>`;      /* Výroba = vždy píla aj výroba, bez voľby */
     const pTab = fix => blocks([fix], fix ? 3 : 5, pRow, `<thead><tr><th>Predpona</th><th>Názov</th>${fix ? '' : '<th>Píla</th><th>Výroba</th>'}<th></th></tr></thead>`, 'pf-pl' + (fix ? ' pf-fx' : ''), fix ? 1 : 0);
     const hd = (n, fix) => `<div class="pf-h4r"><h4 class="pf-h4">${n}</h4><button class="pf-ga" data-gadd="${fix ? 1 : 0}">+ skupina</button></div>`;
-    root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – rezivo"><div class="pf-hd"><h2>Nastavenia</h2><nav class="pf-seg">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav><span class="pf-sp"></span><button class="pf-cl" data-cl title="zavrieť">✕</button></div>${`
-      ${TAB === 'prvky' ? `<section><div class="pf-h4r"><span></span><button class="pf-ga" data-gadd="0">+ skupina</button></div>
+    root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – rezivo"><div class="pf-hd"><h2>Nastavenia</h2><nav class="pf-seg">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky'], ['strecha', 'Údaje strechy']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav><span class="pf-sp"></span><button class="pf-cl" data-cl title="zavrieť">✕</button></div>${`
+      ${TAB === 'strecha' ? roofHtml() : TAB === 'prvky' ? `<section><div class="pf-h4r"><span></span><button class="pf-ga" data-gadd="0">+ skupina</button></div>
         ${blocks([false, true], 5, defRow, '<thead><tr><th></th><th>Predpona</th><th>Názov</th><th>HU</th><th></th></tr></thead>', 'pf-pr', null)}
         <div class="pf-add"><input id="pf-np" placeholder="nová predpona" maxlength="6"><button data-add>Pridať</button></div></section>`
       : `<section>${hd('Montáž', false)}${pTab(false)}${hd('Výroba', true)}${pTab(true)}</section>`}`}</div>`;
