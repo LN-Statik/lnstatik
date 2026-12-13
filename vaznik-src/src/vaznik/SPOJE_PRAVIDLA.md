@@ -173,7 +173,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Tlačidlo A v 2D (13. 12.): len isté symboly (SPP.isty – detail@situácia, ktoré na výkrese sedeli všetky); žiadny starý návrh ani dopĺňanie. Čo nie je isté, kreslí používateľ, kým to nevysvetlí.
 - Spoje v 3D sa skladajú zo symbolov v 2D (13. 12.): symbol s miestom = spoj v 3D na tom mieste (E01 → ľavá / pravá podľa voľnej strany); automatické spoje z pravidiel 3D sa rušia; ručná úprava v 3D na mieste má prednosť.
 - 2D výber (13. 12.): klik do popisu (aj s malou rezervou okolo písmen) chytí popis, nie čiaru pod ním; popis sa dá hneď potiahnuť; označený popis len modrý, bez podčiarknutia.
-- Steny v 2D (13. 12., steny2d.js, steny z IFC): dvojica šípok Pamiru (delenie steny) sa nekreslí; deliace čiary vnútri steny preč, steny spojené (L, T, +, šev v priamke); chýbajúca vonkajšia hrana steny z IFC sa dokreslí. Pomúrnica: roh L – dlhšia prechádza po vonkajšiu hranu kratšej, kratšia dosadne; T – dosadne na bok; šikmý roh – obe na pokos (rozdelené v rohu); šev v priamke – ostávajú dva kusy (iná výška). Kus, na ktorý v priamke nadväzuje ďalší, ide do rohu len svojím voľným koncom. Mení sa len kresba, Hladiny → Spojiť steny vráti pôvodný pôdorys.
+- Steny v 2D (13. 12., steny2d.js, steny z IFC): dvojica šípok Pamiru (delenie steny) sa nekreslí; deliace čiary vnútri steny preč, steny spojené (L, T, +, šev v priamke); chýbajúca vonkajšia hrana steny z IFC sa dokreslí. Pomúrnica: roh L – dlhšia prechádza po vonkajšiu hranu kratšej, kratšia dosadne; T – dosadne na bok; šikmý roh – obe na pokos (rozdelené v rohu); šev v priamke – ostávajú dva kusy (iná výška). Kus, na ktorý v priamke nadväzuje ďalší, ide do rohu len svojím voľným koncom. Voľný koniec, ktorý mieri do iného kusu (tenšia stena v línii s rohom, 250/200 ↔ 300), dosadne na jeho bok; schodík v čiare steny sa dokreslí. Mení sa len kresba, Hladiny → Spojiť steny vráti pôvodný pôdorys.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
@@ -198,6 +198,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA
+- 13. 12.: oprava stien zmenila prvky počas výpočtu a chyba v polovici nechala pôdorys bez pomúrnic – zmeny kresby zapisovať až na konci (všetko alebo nič).
 - 13. 12.: návrh dával aj „skoro isté“ symboly (80 %) a zvyšok dopĺňal starým 2D pravidlom – používateľ chce len isté. Nová situácia do SPP.isty až po overení na jeho výkrese bez jedinej chyby.
 - 12. 12. ("prečo sa N1 a N2 pripája ku krokve?"): N (námetok) končí na **PN – nárožák (väzník)**, nie na NK – nárožná krokva (1 prút, končia na nej K). Nezamieňať nárožák a nárožnú krokvu; pri tvrdení o väzbe pozrieť `host` miesta spoja.
 - 12. 12. (prihlásenie 3×): vzor prihlásenia a načítavania je pôvodný Tectum v `archiv/tectum` (src/server.js .lgx, index.html #splash) – pri zmene ho vyrenderovať a porovnať pixelovo, nie prepisovať odhadom; koliesko nastavení tam nebude.
