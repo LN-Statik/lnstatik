@@ -2062,3 +2062,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .spc-r{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;padding:12px 4px;align-items:start}#pg .spc-r + .spc-r{border-top:1px solid rgba(255,255,255,.05)}
 #pg .spc-r .sj-tg{margin-top:2px}#pg .spc-r b{display:block;color:#F1F2F4;font-weight:500;font-size:13px;margin-bottom:4px}#pg .spc-r p{margin:0;color:#8A8F98;font-size:12px;line-height:1.5;max-width:640px}
 #pg .spc-mm{margin-top:8px!important;gap:6px;color:#8A8F98;font-size:12px}
+#pg .spc-n{color:#6E737B;font-size:12px;margin:0 2px 2px}

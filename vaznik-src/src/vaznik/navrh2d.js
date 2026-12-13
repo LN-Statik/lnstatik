@@ -49,7 +49,7 @@ export function navrh2d(R, noKr) {
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;
     if (!noKr) { if (k === 'vv|o' || k === 'vv|pnv2') return;      /* to isté miesto nájdené z druhej strany */
-      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, (getSp()[t] || {}).join)); }); if (!T.length) return; }
+      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, getSp().join)); }); if (!T.length) return; }
     else { if (BEZ.has(k)) return;
     const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;
     T = r.t.map(t => c.kd === 'zw' && c.sub === 'v' ? zwTypeOf(c, t) : t)      /* ležiaci W: F07 všade (výkres 26ZK153: 40×; „prvý od štítu“ = F08 je zatiaľ OVERIŤ) */.map(t => /^E0[34]$/.test(t) ? 'E01' : t);      /* 11. 12.: krokvová spojka vo výkrese len E01 (ľavá/pravá až vo výpise) */
@@ -63,9 +63,9 @@ export function navrh2d(R, noKr) {
         why: `${c.tm}${c.host ? ' → ' + c.host : ''}: ${SIT_N[k] || k}` }); }); });
   /* to isté miesto dvakrát (napr. nárožák na rohu leží na dvoch pomúrniciach v jednom bode) = jeden spoj */
   /* Špeciálne – jeden spoj v bode spojenia osí (13. 12. používateľ): ten istý spoj na tom istom prvku pri bode, kde sa spojili osi dvoch pomúrnic = jeden, presne v tom bode; inde sa nič nezlučuje */
-  const SP = noKr ? {} : getSp(), JPs = Object.values(SP).some(v => v.dup) ? joinPts(R) : [], jAt = q => JPs.find(([x, y, r]) => Math.hypot(q.x - x, q.y - y) <= r + 5);
+  const SP = noKr ? {} : getSp(), JPs = SP.dup ? joinPts(R) : [], jAt = q => JPs.find(([x, y, r]) => Math.hypot(q.x - x, q.y - y) <= r + 5);
   const o2 = out.filter((q, i) => !out.some((o, j) => j < i && o.n === q.n && Math.hypot(o.x - q.x, o.y - q.y) < 5));
-  const keep = []; o2.forEach(q => { if (!(SP[q.n] || {}).dup) { keep.push(q); return; } const J = jAt(q); if (!J) { keep.push(q); return; }
+  const keep = []; o2.forEach(q => { if (!SP.dup) { keep.push(q); return; } const J = jAt(q); if (!J) { keep.push(q); return; }
     const o = keep.find(z => z.n === q.n && z.el === q.el && z.jp === J); if (o) return; keep.push(Object.assign(q, {x: J[0], y: J[1], jp: J})); });
   return keep;
 }

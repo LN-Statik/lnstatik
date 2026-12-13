@@ -256,8 +256,9 @@ export function setAoff(t, off) { const o = own(); o.aoff = o.aoff || {}; if (of
 export const getRo = () => Object.assign({}, ((office() || {}).spj || {}).ro || {});
 export function setRo(t, pr, v) { const o = own(); o.ro = o.ro || {}; const S = o.ro[t] = Object.assign({}, o.ro[t]); if (!v || (!v.ref && v.r == null)) delete S[pr]; else S[pr] = v; if (!Object.keys(S).length) delete o.ro[t]; officeSave(); }
 /* 13. 12. používateľ: Špeciálne – pri spoji: join = spojiť osi dotýkajúcich sa pomúrnic, dup = jeden spoj v jednom mieste (tolerancia mm) */
-export const getSp = () => Object.assign({}, ((office() || {}).spj || {}).sp || {});
-export function setSp(t, v) { const o = own(); o.sp = o.sp || {}; if (!v || !Object.keys(v).length) delete o.sp[t]; else o.sp[t] = v; officeSave(); }
+/* 13. 12. používateľ: Špeciálne platí naraz pre všetky spoje (spj.spg); staré nastavenie pri jednom spoji (spj.sp) sa prevezme */
+export const getSp = () => { const s = (office() || {}).spj || {}; return Object.assign({}, s.spg || Object.values(s.sp || {})[0] || {}); };
+export function setSp(v) { const o = own(); o.spg = Object.assign({}, v || {}); delete o.sp; officeSave(); }
 export function setKr(t, a) { const o = own(); o.kr = o.kr || {}; if (a == null) delete o.kr[t]; else o.kr[t] = [...new Set(a)]; officeSave(); }
 export function setR2d(k, v) { const o = own(); o.r2d = o.r2d || {}; if (v == null) delete o.r2d[k]; else o.r2d[k] = !!v; officeSave(); }
 export function setS2d(k, v) { const o = own(); o.s2d = o.s2d || {}; if (v == null) delete o.s2d[k]; else o.s2d[k] = v; officeSave(); }
