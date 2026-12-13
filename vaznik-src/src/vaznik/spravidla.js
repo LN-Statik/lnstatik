@@ -85,7 +85,7 @@ export const SPP = {
     ulAbovePlate: 150,             // na pomúrnici všetky symboly v rovnakej výške nad pomúrnicou
   },
   // ---- pôdorys 2D (4. 12.): šírka pásu prvkov P a G, keď export Pamiru (JSON) prierez nemá ----
-  p2d: {sirkaP: 140, sirkaG: 120},      // mm – OVERIŤ podľa JSON zákazky (TIMBER_TABLE THICKNESS)
+  p2d: {sirkaP: 140, sirkaG: 120, symMinPx: 18},      // symMinPx = symbol v 2D najmenej toľko px na obrazovke (13. 12.); mm – OVERIŤ podľa JSON zákazky (TIMBER_TABLE THICKNESS)
   // ---- 2D symbol na mieste spoja (12. 12.): poloha a natočenie podľa výkresu používateľa (SM.dwg 26ZK153, symboly spárované s miestami z 3D).
   //      kľúč „detail@situácia“; dx = pozdĺž prvku (X miesta), dy = naprieč (Y), r = natočenie voči smeru prvku (°). Čo tu nie je = v bode spoja, r 0.
   // ---- 2D detail podľa toho, ČO sa o ČO opiera (12. 12., výkres používateľa 26ZK153): situácia|prvok→hostiteľ (predpony) → detaily; má prednosť pred všeobecným pravidlom situácie
