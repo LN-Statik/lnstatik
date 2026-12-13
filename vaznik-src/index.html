@@ -16,13 +16,12 @@
 <div id="vzboot"><i></i></div>
 <div id="vzst"></div>
 <script>/* 13. 12. používateľ: po nasadení novej verzie sa v otvorenej appke diali chyby (nešlo nič otvoriť) – stará appka hľadá časti programu, ktoré už na serveri nie sú.
-   Riešenie: keď sa časť programu nenačíta → appka sa sama raz obnoví; keď je na serveri nová verzia → malé tlačidlo Obnoviť (pri návrate na kartu obnoví sama). */
+   Riešenie: keď sa časť programu nenačíta → appka sa sama raz obnoví; keď je na serveri nová verzia → ikona Obnoviť v hlavičke sa rozsvieti (pri návrate na kartu obnoví sama). */
 (function(){var V='__VER__',K='vz_rl';function rl(){try{var t=+sessionStorage.getItem(K)||0;if(Date.now()-t<30000)return;sessionStorage.setItem(K,Date.now())}catch(e){}location.reload()}
 var bad=function(m){return /dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch dynamically|ChunkLoadError/i.test(String(m||''))};
 addEventListener('unhandledrejection',function(e){var r=e.reason;if(bad(r&&(r.message||r)))rl()});addEventListener('error',function(e){if(bad(e.message))rl()},true);
-var NEW=false;function chk(){fetch('verzia.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!v||v===V||V.indexOf('__')===0)return;NEW=true;if(document.getElementById('vznew'))return;var b=document.createElement('button');b.id='vznew';b.textContent='Nová verzia · Obnoviť';b.onclick=function(){location.reload()};document.body.appendChild(b)}).catch(function(){})}
+var NEW=false;function chk(){fetch('verzia.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!v||v===V||V.indexOf('__')===0)return;NEW=true;document.documentElement.classList.add('vz-new')}).catch(function(){})}
 setInterval(chk,120000);addEventListener('focus',chk);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){if(NEW)rl();else chk()}});window.__vzVer=V;})();</script>
-<style>#vznew{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:70;padding:8px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(16,18,22,.94);color:#E4E6EA;font:500 12.5px system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.4)}#vznew:hover{background:rgba(30,33,38,.96)}</style>
 <script type="module" src="app.js?v=1"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).catch(()=>{}));</script>
 </body>

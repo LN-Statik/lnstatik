@@ -1825,3 +1825,5 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 /* 13. 12.: knižnica – šípka vľavo skryje / zobrazí celú, kniha prepína popis */
 #pg .p2-top button.lbx,#pg .sp-top button.lbx{width:22px;padding:6px 0;color:var(--ink2);opacity:.75}#pg .p2-top button.lbx:hover,#pg .sp-top button.lbx:hover{opacity:1}
 #pg .sp-top .lbx + .lt-b{margin-left:0}
+/* 13. 12. používateľ: nová verzia na serveri = ikona Obnoviť v hlavičke sa rozsvieti (jediné miesto na obnovenie) */
+html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg #ws-rf::after{content:'';position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#E0566F;box-shadow:0 0 0 2px rgba(224,86,111,.25)}
