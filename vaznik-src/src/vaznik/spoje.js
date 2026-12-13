@@ -191,6 +191,18 @@ export function contacts(R) {
 }
 /* 13. 12. používateľ: PREDĹŽENÁ OS – prvky, ktoré sa v pôdoryse nespájajú, ale ich osi by sa po predĺžení (najviac maxL mm) pretli
    (napr. dva námetky pri nárožáku). Vráti miesta v priesečníku osí; dvojice, ktoré už spoj majú, sa vynechajú. */
+/* 13. 12. používateľ (Špeciálne → spodný pás): os prvku, ktorý končí na inom (vv, predĺžená os), cestou od svojho druhého konca k bodu spoja
+   pretne iný väzník (napr. prvý valbový) → spodný pás tam skončil, k nosnému prvku ide len horný pás. Len z osí v pôdoryse. */
+const BLC = new WeakMap();
+export function lowBlocked(R, c) { if (!R || !R.sol || !(c.kd === 'vv' || c.kd === 'xa')) return false; let M = BLC.get(R); if (!M) BLC.set(R, M = new Map()); if (M.has(c.key)) return M.get(c.key);
+  const ks = c.key.split(':'), k = +ks[1], hk = c.kd === 'vv' ? +ks[3] : +ks[2], S = R.sol[k], F = S && R.byMark[S.tm] && geoOf(S, R.byMark[S.tm]); if (!F) { M.set(c.key, false); return false; }
+  const cs = S.c || 1, xj = ((c.at[0] - S.P0[0]) * S.u[0] + (c.at[1] - S.P0[1]) * S.u[1]) / (Math.hypot(S.u[0], S.u[1]) ** 2) / cs, far = Math.abs(xj - F.box[0]) > Math.abs(xj - F.box[2]) ? F.box[0] : F.box[2];
+  const lo = Math.min(far, xj), hi = Math.max(far, xj);
+  const hit = R.sol.some((O, ok) => { if (ok === k || ok === hk || O.lie || Math.abs(O.s || 0) > 1e-6) return false; const G = R.byMark[O.tm] && geoOf(O, R.byMark[O.tm]); if (!G || G.brace || G.members.length < 2) return false;
+    const D = S.u[0] * O.u[1] - S.u[1] * O.u[0]; if (Math.abs(D) / (Math.hypot(S.u[0], S.u[1]) * Math.hypot(O.u[0], O.u[1]) || 1) < 0.2) return false;
+    const w = [O.P0[0] - S.P0[0], O.P0[1] - S.P0[1]], ta = (w[0] * O.u[1] - w[1] * O.u[0]) / D, tb = (w[0] * S.u[1] - w[1] * S.u[0]) / D, xa = ta / cs, xb = tb / (O.c || 1);
+    return xa > lo + 100 && xa < hi - 100 && xb >= G.box[0] && xb <= G.box[2]; });
+  M.set(c.key, hit); return hit; }
 /* bod, kde sa spojili osi dvoch pomúrnic [x, y, polomer] (Špeciálne → jeden spoj v tom bode) */
 const JP = new WeakMap();
 export const joinPts = R => { if (!R || !R.sol) return []; contacts(R); return JP.get(R) || []; };
