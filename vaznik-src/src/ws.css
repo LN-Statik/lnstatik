@@ -2052,3 +2052,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .ro-in:focus-within{border-color:rgba(255,255,255,.25)}
 #pg .ro-in input{width:42px;border:0;background:none;color:#F1F2F4;font-size:12.5px;text-align:right;outline:none;-moz-appearance:textfield}#pg .ro-in input::-webkit-inner-spin-button,#pg .ro-in input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 #pg .ro-in i{font-style:normal;color:#8A8F98;margin-left:2px}
+/* 13. 12. používateľ: predĺžená os – ikona + dĺžka v mm */
+#pg .kr-r{grid-template-columns:190px auto auto auto minmax(0,1fr) 30px!important}
+#pg .kr-ex{gap:6px!important}#pg .kr-ex button{width:30px!important}
+#pg .kr-mm{margin:0!important;height:26px}#pg .kr-mm input{width:44px}
+#pg .kr-px{display:block;color:#8FB0F5!important;margin:2px 0 0!important}

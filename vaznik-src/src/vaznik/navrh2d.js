@@ -2,7 +2,7 @@
 // Používateľ: „ak položíš nejaký spoj, musíš vedieť prečo to tam je a musí to mať fixnú polohu… nie že o 200 mm ďalej neosadím, lebo tam už je“.
 // Každé miesto z modelu (contacts) → situácia (miesta.js) → detail(y) podľa schválených pravidiel (rovnaké ako v 3D) → symbol na pevnej polohe (SPP.sym2d).
 // Symbol nesie kľúč miesta (key) a dôvod (why): „už tam je“ = ten istý kľúč a detail, nie vzdialenosť.
-import {contacts} from './spoje.js';
+import {contacts, extCross} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
 import {getR2d, getS2d, getKr, getSt, getAoff, getRo} from './spkat.js';
@@ -42,11 +42,14 @@ export function navrh2d(R, noKr) {
   /* 13. 12. používateľ: tlačidlo A kladie spoje LEN podľa pravidiel nastavených pri spojoch (Kríženie); spoj bez pravidla A nekladie.
      Staré pravidlá (situácie, isté) ostávajú len pre porovnanie: navrh2d(R, true). */
   const AO = getAoff(), KR = noKr ? {} : Object.fromEntries(Object.entries(getKr()).filter(([k]) => !AO[k]).map(([k, v]) => [k, (v || []).map(x => x.split('×')).filter(p => p[0] && p[1]).map(p => p.sort().join('×'))]).filter(([, v]) => v.length)), KRt = Object.keys(KR);
-  C.forEach(c => { const k = S.kind(c), pr = krPair(c);
+  /* predĺžená os (13. 12.): miesta, kde by sa osi pretli po predĺžení – len pre dvojice, kde je to pri spoji zapnuté */
+  const STx = noKr ? {} : getSt(), mx = Math.max(0, ...Object.entries(STx).filter(([t]) => KR[t]).flatMap(([, o]) => Object.values(o).map(v => +v.ext || 0)));
+  const CX = mx > 0 ? C.concat(extCross(R, mx)) : C;
+  CX.forEach(c => { const k = c.syn ? 'xa' : S.kind(c), pr = krPair(c);
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;
     if (!noKr) { if (k === 'vv|o' || k === 'vv|pnv2') return;      /* to isté miesto nájdené z druhej strany */
-      const ST2 = getSt(); T = KRt.filter(t => KR[t].includes(pr) && stOk(c, (ST2[t] || {})[pr])); if (!T.length) return; }
+      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s)); }); if (!T.length) return; }
     else { if (BEZ.has(k)) return;
     const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;
     T = r.t.map(t => c.kd === 'zw' && c.sub === 'v' ? zwTypeOf(c, t) : t)      /* ležiaci W: F07 všade (výkres 26ZK153: 40×; „prvý od štítu“ = F08 je zatiaľ OVERIŤ) */.map(t => /^E0[34]$/.test(t) ? 'E01' : t);      /* 11. 12.: krokvová spojka vo výkrese len E01 (ľavá/pravá až vo výpise) */

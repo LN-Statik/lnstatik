@@ -187,6 +187,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Natočenie (13. 12.): pri dvojici z Kríženia symbol podľa osi zvoleného prvku + uhol po 45° (`spj.ro`, `rotOf`, `c.hu`); nenastavené = ako doteraz.
 - Tlačidlo A (13. 12.): zmaže všetky spoje v pôdoryse (aj vlastné / ručné) a položí ich znova podľa aktuálnych pravidiel (Kríženie + Stretnutie); Ctrl+Z vráti predchádzajúce.
 - Vypnutý spoj (13. 12.): v zozname Spoje prepínač v stĺpci A – vypnutý spoj tlačidlo A nekladie ani s pravidlami (`spj.aoff`).
+- Predĺžená os (13. 12.): v Krížení pri prvku ikona predĺženej osi + dĺžka v mm – prvok z riadku (napr. námetok), ktorý sa s hlavným (nárožák) nespája, sa započíta, ak by jeho os predĺžená najviac o zadanú dĺžku pretla os hlavného prvku v jeho dĺžke (tolerancia 50 mm); spoj ide do priesečníka osí (`extCross`, `spj.st.ext/exA`). Odobraté kríženie zmaže aj jeho nastavenia.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).

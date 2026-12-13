@@ -181,6 +181,23 @@ export function contacts(R) {
       m[id] = {it: [{pr: Z.tht, n: c.nT}, {pr: Z.uhol, n: nU}, {pr: 'KONVEX4-40', n: 2 * Z.kl * nU}], sk: `zvislý zavetrovací väzník – ${c.nT}× THT + ${nU}× KPL 4`}; }); setZwTy(m); }
   CC.set(R, out); return out;
 }
+/* 13. 12. používateľ: PREDĹŽENÁ OS – prvky, ktoré sa v pôdoryse nespájajú, ale ich osi by sa po predĺžení (najviac maxL mm) pretli
+   (napr. dva námetky pri nárožáku). Vráti miesta v priesečníku osí; dvojice, ktoré už spoj majú, sa vynechajú. */
+const XC = new WeakMap();
+export function extCross(R, maxL) {
+  if (!R || !R.sol || !(maxL > 0)) return []; let M = XC.get(R); if (!M) XC.set(R, M = {}); if (M[maxL]) return M[maxL];
+  const st = R.sol.map((S, k) => ({S, k, F: R.byMark[S.tm] && geoOf(S, R.byMark[S.tm])})).filter(o => o.F && !o.F.brace && !o.S.lie && Math.abs(o.S.s || 0) < 1e-6 && Math.hypot(o.S.u[0], o.S.u[1]) > 0.5);
+  const C = contacts(R), has = new Set(C.map(c => c.kd === 'vv' ? [c.k, +c.key.split(':')[3]].sort().join('-') : c.kd === 'kv' ? [c.k, c.hostK].sort().join('-') : '').filter(Boolean)), out = [];
+  for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) { const A = st[i], B = st[j];
+    if (has.has([A.k, B.k].sort().join('-'))) continue;
+    const ua = A.S.u, ub = B.S.u, la = Math.hypot(ua[0], ua[1]), lb = Math.hypot(ub[0], ub[1]), den = (ua[0] * ub[1] - ua[1] * ub[0]) / la / lb; if (Math.abs(den) < 0.2) continue;
+    const w = [B.S.P0[0] - A.S.P0[0], B.S.P0[1] - A.S.P0[1]], D = ua[0] * ub[1] - ua[1] * ub[0], ta = (w[0] * ub[1] - w[1] * ub[0]) / D, tb = (w[0] * ua[1] - w[1] * ua[0]) / D;
+    const ca = A.S.c || 1, cb = B.S.c || 1, xa = ta / ca, xb = tb / cb;
+    const da = Math.max(0, A.F.box[0] - xa, xa - A.F.box[2]) * ca * la, db = Math.max(0, B.F.box[0] - xb, xb - B.F.box[2]) * cb * lb;
+    if (!da && !db) continue; if (Math.max(da, db) > maxL || Math.min(da, db) > 50) continue;      /* predlžuje sa len jeden prvok, druhý musí bod obsahovať */
+    const E = da >= db ? A : B, H = E === A ? B : A, at = [A.S.P0[0] + ua[0] * ta, A.S.P0[1] + ua[1] * ta, Math.max(A.S.z || 0, B.S.z || 0)], le = Math.hypot(E.S.u[0], E.S.u[1]), X = [E.S.u[0] / le, E.S.u[1] / le, 0];
+    out.push({key: `xa:${E.k}:${H.k}`, kd: 'xa', syn: 1, d: Math.round(Math.max(da, db)), k: E.k, tm: E.S.tm, host: H.S.tm, at, X, Y: [-X[1], X[0], 0], Z: [0, 0, 1], ax: true, end: true, hu: [H.S.u[0], H.S.u[1]]}); }
+  M[maxL] = out; return out; }
 // „rovnaké miesto“ (Shift+klik): rovnaký druh, rovnaký typ väzníka, rovnaký vzťah
 export const sameKey = c => c.kd === 'ul' ? `ul|${c.tm}|${c.end ? 'e' : 'm'}|${c.he}` : c.kd === 'vv' ? `vv|${c.tm}|${c.host}` : `zv|${c.tm}|${c.bk}`;
 
