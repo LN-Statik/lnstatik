@@ -2,6 +2,7 @@
    klik ukáže údaje a každý spoj vie, ku ktorému väzníku a stene patrí. Id: stena = 'S:' + názov, väzník = 'V:' + poradie v R.sol. */
 import {toWorld} from '../apps/vazniky/geom3d.js';
 import {SPP} from './spravidla.js';
+import {stenyRohy} from './steny2d.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 export const segDist = (p, a, b) => segD(p, a, b);
@@ -19,6 +20,8 @@ export function stenyObj(R) { const WS = (R && R.pmr && R.pmr.layout && R.pmr.la
     const n = [-b.d[1], b.d[0]], hr = P.map(p => dot(sub(p, b.a), n)), ln = P.map(p => dot(sub(p, b.a), b.d));
     return {id: 'S:' + (w.name || i), i, name: w.name || 'Stena ' + (i + 1), typ: w.typ || '', poly: P, zb, zt: w.zt || 0, h: (w.zt || 0) - zb, hr: Math.round(Math.max(...hr) - Math.min(...hr)), L: Math.round(Math.max(...ln) - Math.min(...ln)),
       pri: zb > -1000, kom: kom(w), pom: w.pl != null && w.pl > 1 ? {w: w.pl, h: w.ph} : null, w}; }).filter(Boolean);
+  /* 13. 12. používateľ: chýbajúci štvorec v rohu dvoch stien (doplnený v 3D) je aj v 2D plná stena – patrí k stene A */
+  try { stenyRohy(WS.filter(w => !kom(w)), zm).forEach(r => { const A = L.find(s => s.w === r.A); if (A) L.push(Object.assign({}, A, {poly: r.poly0 || r.poly, roh: true})); }); } catch (e) { /* bez rohov */ }
   CK = {WS, L}; return L; }
 
 /* väzníky: os v pôdoryse (priemet všetkých prútov na smer väzníka), šírka = hrúbka × počet vrstiev */
@@ -50,6 +53,7 @@ export function stenyObrys(R) { const S = stenyObj(R), tol = Math.max(((SPP.sten
   S.forEach(s => { const oth = S.filter(o => o !== s && (s.pri ? true : !o.pri)); s.poly.forEach((a, k) => { const b = s.poly[(k + 1) % s.poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.5) return;
     const d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], cx = s.poly.reduce((q, p) => q + p[0], 0) / s.poly.length, cy = s.poly.reduce((q, p) => q + p[1], 0) / s.poly.length;
     let n = [-d[1], d[0]]; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (dot(n, [cx - m[0], cy - m[1]]) > 0) n = [-n[0], -n[1]];      /* normála von zo steny */
+    if (s.pri) { const mm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (S.some(o => !o.pri && o !== s && polyD(mm, o.poly) <= tol)) return; }      /* hrana prievlaku na líci plnej steny – kreslí ju stena */
     const o0 = [a[0] + n[0] * tol, a[1] + n[1] * tol], e = [b[0] - a[0], b[1] - a[1]], T = [0, 1];      /* hranica: kde posunutá hrana prechádza hranami iných stien */
     oth.forEach(o => o.poly.forEach((c, i) => { const f = o.poly[(i + 1) % o.poly.length], g = [f[0] - c[0], f[1] - c[1]], den = e[0] * g[1] - e[1] * g[0]; if (Math.abs(den) < 1e-9) return;
       const w = [c[0] - o0[0], c[1] - o0[1]], tt = (w[0] * g[1] - w[1] * g[0]) / den, ss = (w[0] * e[1] - w[1] * e[0]) / den; if (tt > 0 && tt < 1 && ss >= 0 && ss <= 1) T.push(tt); }));

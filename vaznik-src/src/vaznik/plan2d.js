@@ -155,6 +155,7 @@ function pomSvg() { if (!P || !P.plates || (P.lhide && P.lhide.has(LY_POM))) ret
 function modMark(D) { const S = stenyObj(OR), V = vaznikyObj(OR), on = (x, y) => S.some(s => polyD([x, y], s.poly) < 12);
   D.ents.forEach(e => { if (!e.p || e.skip) return; const pts = []; for (let i = 0; i + 1 < e.p.length; i += 2) pts.push([e.p[i], e.p[i + 1]]); if (!pts.length) return;
     if ((e.role === 'stena' || e.role === 'opora') && pts.every(q => on(q[0], q[1]))) e.mod = 'st';
+    else if (e.cl && pts.length === 3 && Math.max(...pts.map((q, i) => { const r = pts[(i + 1) % 3]; return Math.hypot(r[0] - q[0], r[1] - q[1]); })) <= ((SPP.steny || {}).sipka || 250) && pts.some(q => S.some(s => polyD(q, s.poly) < 500))) e.mod = 'sip';      /* šípky Pamiru pri stenách (13. 12. používateľ: ostali) */
     else if (e.role === 'prvok' && e.t === 'LINE') { const d = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]], l = Math.hypot(d[0], d[1]) || 1;
       if (V.some(v => Math.abs((d[0] * v.u[1] - d[1] * v.u[0]) / l) < 0.03 && pts.every(q => { const ab = [v.B[0] - v.A[0], v.B[1] - v.A[1]], L2 = ab[0] * ab[0] + ab[1] * ab[1] || 1, tt = ((q[0] - v.A[0]) * ab[0] + (q[1] - v.A[1]) * ab[1]) / L2; return tt > -0.02 && tt < 1.02 && Math.abs((q[0] - v.A[0]) * v.u[1] - (q[1] - v.A[1]) * v.u[0]) < Math.max(40, v.w / 2 + 15); }))) e.mod = 'vz'; } }); }
 /* 13. 12. používateľ: krov sa nedal na prvý pohľad odlíšiť od stien → steny majú jemnú plnú plochu (pod pomúrnicou), prievlak slabšiu */

@@ -186,5 +186,5 @@ export function stenyRohy(walls, zm) { const C = SPP.steny || {}, tol = Math.max
     if (out.some(r => Math.hypot(r.c[0] - c[0], r.c[1] - c[1]) < 10)) continue;
     let top = Math.min(A.w.zt || 0, B.w.zt || 0); walls.forEach(w => { if (w.poly && zbOf(w) > -1000 && inPoly(c, w.poly)) top = Math.min(top, zbOf(w)); });
     const Qi = Q.map(q => { const v = sub(c, q), l = Math.hypot(v[0], v[1]) || 1; return [q[0] + v[0] / l * 1.5, q[1] + v[1] / l * 1.5]; });      /* o 1 mm dnu – kde roh čiastočne kryje stena (pokos), plochy sa nebijú */
-    out.push({poly: Qi, c, zb: Math.max(zbOf(A.w), zbOf(B.w)), top, A: A.w, B: B.w, lintel: top < Math.min(A.w.zt || 0, B.w.zt || 0)}); }
+    out.push({poly: Qi, poly0: Q, c, zb: Math.max(zbOf(A.w), zbOf(B.w)), top, A: A.w, B: B.w, lintel: top < Math.min(A.w.zt || 0, B.w.zt || 0)}); }
   return out; }
