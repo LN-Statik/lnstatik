@@ -10,7 +10,7 @@ import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/va
 import {BR_KINDS, braceKind, braceAxes, braceHits} from './zavetrenie.js';
 import {contacts, platesOf, zavApply, POME} from './spoje.js';
 import {navrh2d} from './navrh2d.js';
-import {pomSpoj} from './steny2d.js';
+import {pomSpoj, stenyRohy} from './steny2d.js';
 import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, thumbOf, spSaveStat} from './spui.js';
 import {lib as spLib} from './spkat.js';
 import {call} from '../tectum/api.js';
@@ -354,7 +354,9 @@ function view3d(box) {
       if (CH.has(i)) { G.add(new THREE.Mesh(ext(w.poly, zb, zTop + 0.5 - zb), new THREE.MeshStandardMaterial({color: 0xB55A3C, roughness: 0.9}))); return; }
       const lay = w.pl != null || w.gap != null, ph = lay ? (w.ph || 0) / 1000 : 0.045, wt = ((w.zt || 0) - (lay ? (w.gap || 0) : 0)) / 1000, mt = wt - (lay ? ph : 0.045);
       { const wm = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); }
-      }); }
+      });
+    try { VZ.rohy = stenyRohy(WS.filter((w, i) => !CH.has(i)), zm); VZ.rohy.forEach(r => { const w = r.A, lay = w.pl != null || w.gap != null, mt = r.lintel ? r.top / 1000 : ((w.zt || 0) - (lay ? (w.gap || 0) + (w.ph || 0) : 45)) / 1000, zb = r.zb / 1000;      /* 13. 12.: chýbajúci štvorec v rohu dvoch stien */
+      const wm = new THREE.Mesh(ext(r.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); }); } catch (e) { console.warn('rohy stien', e); } }
   // POMÚRNICA zo spoločného tvaru (platesOf – aj s úpravami používateľa: predĺženie, rezy, zmazanie); dá sa prestavať samostatne bez celého 3D
   let POMG = []; const pomExt = (P, z, h) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0] / 1000, p[1] / 1000))), {depth: h, bevelEnabled: false}); g.translate(0, 0, z); return g; };
   const buildPom = () => { POMG.forEach(o => { G.remove(o); o.geometry.dispose(); }); POMG = []; const PG = [], CP = [];

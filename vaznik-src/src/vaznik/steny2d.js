@@ -130,3 +130,26 @@ export function opravSteny(D, walls) {
 }
 /* zapnúť / vypnúť opravu v kresbe (porovnanie s pôvodným pôdorysom Pamiru) */
 export function stenyZap(D, on) { D.ents.forEach(e => { if (e.fix) e.skip = on ? 1 : 0; else if (e.gen) e.skip = on ? 0 : 1; }); }
+
+/* 13. 12. používateľ (3D): dve plné steny sa v rohu dotýkajú len hranou a štvorec rohu medzi nimi chýba (v Pamire je tam len prievlak / nič) –
+   v 3D sa roh doplní: štvorec = prienik pásov oboch stien, od spodku stien po spodok prievlaku (ak je nad ním), inak po vrch nižšej steny. Dáta Pamiru sa nemenia. */
+const segD = (p, a, b) => { const ab = sub(b, a), l2 = dot(ab, ab) || 1, t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / l2)); return Math.hypot(p[0] - a[0] - ab[0] * t, p[1] - a[1] - ab[1] * t); };
+const inPoly = (p, P) => { let c = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const q = P[a], r = P[b]; if ((q[1] > p[1]) !== (r[1] > p[1]) && p[0] < (r[0] - q[0]) * (p[1] - q[1]) / (r[1] - q[1]) + q[0]) c = !c; } return c; };
+const polyD = (p, P) => inPoly(p, P) ? 0 : Math.min(...P.map((a, i) => segD(p, a, P[(i + 1) % P.length])));
+export function stenyRohy(walls, zm) { const C = SPP.steny || {}, tol = Math.max(C.tol || 2, 5), lev = C.uroven || 20, zbOf = w => w.zb != null ? w.zb : zm;
+  const F = walls.map(w => ({w, Q: w.poly && w.poly.map(p => [p[0], p[1]])})).filter(o => o.Q && o.Q.length >= 4 && zbOf(o.w) <= -1000 && !/kom[ií]n|chimney/i.test((o.w.typ || '') + ' ' + (o.w.name || '')));
+  F.forEach(o => { let b = null; o.Q.forEach((a, i) => { const c = o.Q[(i + 1) % o.Q.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (!b || l > b.l) b = {l, a, d: nrm(sub(c, a))}; }); o.d = b.d; o.n = [-b.d[1], b.d[0]];
+    const ls = o.Q.map(p => dot(sub(p, b.a), o.n)); o.s0 = Math.min(...ls); o.s1 = Math.max(...ls); o.a = b.a; o.L = b.l; });
+  const out = [];
+  for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) { const A = F[i], B = F[j];
+    if (Math.abs(zbOf(A.w) - zbOf(B.w)) > lev || Math.abs((A.w.zt || 0) - (B.w.zt || 0)) > lev || A.L < (C.stlp || 600) || B.L < (C.stlp || 600) || Math.abs(crs(A.d, B.d)) < Math.sin(30 * Math.PI / 180)) continue;
+    const ln = (o, s) => [o.a[0] + o.n[0] * s, o.a[1] + o.n[1] * s];
+    const Q = [[A.s0, B.s0], [A.s1, B.s0], [A.s1, B.s1], [A.s0, B.s1]].map(([sa, sb]) => xLine(ln(A, sa), A.d, ln(B, sb), B.d)); if (Q.some(q => !q)) continue;
+    const c = [Q.reduce((s, q) => s + q[0], 0) / 4, Q.reduce((s, q) => s + q[1], 0) / 4];
+    if (polyD(c, A.Q) > (B.s1 - B.s0) / 2 + tol || polyD(c, B.Q) > (A.s1 - A.s0) / 2 + tol) continue;      /* koniec každej steny je pri štvorci rohu */
+    if (F.some(o => inPoly(c, o.Q))) continue;      /* roh už niečo vypĺňa (T, L, priechodná stena) */
+    if (out.some(r => Math.hypot(r.c[0] - c[0], r.c[1] - c[1]) < 10)) continue;
+    let top = Math.min(A.w.zt || 0, B.w.zt || 0); walls.forEach(w => { if (w.poly && zbOf(w) > -1000 && inPoly(c, w.poly)) top = Math.min(top, zbOf(w)); });
+    const Qi = Q.map(q => { const v = sub(c, q), l = Math.hypot(v[0], v[1]) || 1; return [q[0] + v[0] / l * 1.5, q[1] + v[1] / l * 1.5]; });      /* o 1 mm dnu – kde roh čiastočne kryje stena (pokos), plochy sa nebijú */
+    out.push({poly: Qi, c, zb: Math.max(zbOf(A.w), zbOf(B.w)), top, A: A.w, B: B.w, lintel: top < Math.min(A.w.zt || 0, B.w.zt || 0)}); }
+  return out; }
