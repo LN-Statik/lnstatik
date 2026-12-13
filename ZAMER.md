@@ -99,3 +99,4 @@
 - 13. 12.: steny a väzníky majú byť objekty prepojené medzi 2D a 3D (klik = údaje, spoj vie, kam patrí) – základ, aby sa nad nimi dali ľahko stavať ďalšie systémy spojov. Úpravy stien a väzníkov zatiaľ nie (zdroj je Pamir).
 - 13. 12.: pôdorys (2D) – vybraný štýl 2B: tlmené tmavé steny (#1B1E23, prievlak #141619), bordová pomúrnica (#34191F, lem #9C3D50), krov teplá sivá #8A847A s čiarkovanou osou ako výkres, popisy #BDB5A6 (oči); obrys strechy a nárožia ostávajú pôvodné (dvojbodkočiarka). Súhrn ≡ ukazuje aj prvky strechy, klik ich označí.
 - 13. 12.: v appke (texty, tabuľky, hlásenia) sa nikde nespomína Pamir ani iný softvér – len „export strechy“, „pôvodná“ a pod.
+- 13. 12.: všetko v lištách (hlavička, spodné nástroje 2D/3D, knižnica) na jednej osi – zarovnanie overovať meraním nakreslených pixelov, nie rámčekov. Súhrn ≡ má pevné výšky častí podľa obvyklého obsahu (Materiál 35 %, Bloky 20 %, Prvky strechy 45 %).

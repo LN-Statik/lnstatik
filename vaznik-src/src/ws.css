@@ -1836,3 +1836,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .ws-st #ws-rf svg,#pg .ws-st .ws-fs svg,#pg .ws-st #ws-set svg{width:17px;height:17px;display:block}
 #pg .ws-st #ws-rf svg{transform:translateY(1px)}      /* kresba šípky sedí o 1 px vyššie – vyrovnané na stred ostatných (zmerané) */
 #pg .ws-ar .ar-s,#pg .ws-ar .ar-p,#pg .ws-ar .ar-u{position:relative;top:1px}#pg .ws-ar .ar-d{height:11px}      /* číslice sedeli o 1 px vyššie ako ikony (zmerané) */
+/* 13. 12. používateľ: všetko v hlavičke na jednej osi (stred 21–21,5 px z 43) – záložky a 2D/3D boli o 1 px vyššie (zmerané) */
+#pg .ap-dock .ap-p:not(.ap-tl),#pg .ap-seg button{padding-top:2px!important}
+#pg .p2-tb4 button{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px;min-height:0;line-height:1}#pg .p2-tb4 button svg{display:block}      /* 13. 12.: symboly · A · súhrn na osi lišty ako ostatné nástroje (boli 2 px vyššie) */
+/* 13. 12. používateľ: výšky častí súhrnu podľa obvyklého obsahu (pevné): Materiál 35 %, Bloky 20 %, Prvky strechy 45 % */
+#pg .p2-sumw .sj-sec:nth-child(1){flex:7 1 0}#pg .p2-sumw .sj-sec:nth-child(2){flex:4 1 0}#pg .p2-sumw .sj-sec:nth-child(3){flex:9 1 0}
