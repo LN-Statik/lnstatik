@@ -1192,7 +1192,6 @@ function shortTxt(t, Lb) { const it = (t.it || []).map(q => ({q, p: Lb.pr[q.pr]}
 // knižnica – vzor 11 (používateľ 30. 11.): dva malé riadky „2× THT“ / „Ø6,0-100“ a piktogram polohy (horný / spodný pás / diagonála) namiesto skratiek SP/HP
 function splitTxt(x) { const m = /^(\d+×\s*)(.*)$/.exec(x) || ['', '', x], w = m[2].split(/\s+/); let i = w.findIndex((q, j) => j > 0 && (/\d|Ø/.test(q) || /^[A-ZÁČĎÉÍĽŇÓŠŤÚÝŽ]{2,}$/.test(q))); if (i < 0) i = Math.min(1, w.length); return [m[1] + w.slice(0, i).join(' '), w.slice(i).join(' ')]; }
 const POSN = {d: 'spodný pás', h: 'horný pás', hd: 'horný aj spodný pás', x: 'diagonála'};
-function posIco(t) { const p = htOf(t), on = k => k ? 'var(--acc)' : '#4A4F57', top = p === 'h' || p === 'hd', bot = p === 'd' || p === 'hd', dg = p === 'x'; if (!p) return '<i></i>';
   return `<svg class="pti" width="22" height="14" viewBox="0 0 22 14"><title>${POSN[p] || ''}</title><line x1="1" y1="2" x2="21" y2="2" stroke="${on(top)}" stroke-width="${top ? 2.6 : 1.4}" stroke-linecap="round"/><line x1="1" y1="12" x2="21" y2="12" stroke="${on(bot)}" stroke-width="${bot ? 2.6 : 1.4}" stroke-linecap="round"/><line x1="6" y1="12" x2="16" y2="2" stroke="${on(dg)}" stroke-width="${dg ? 2.4 : 1.1}" stroke-linecap="round"/></svg>`; }
 const posTag = t => ({d: 'SP', h: 'HP', hd: 'SP+HP', x: 'Diag'})[htOf(t)] || '';
 // zoznam detailov ako knižnica v 3D (pre Pôdorys 2D – 3. 12. používateľ: „toto chcem“): skupiny, značka, „2× THT / Ø6,0-100“, poloha; data-add = kód
@@ -1325,7 +1324,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
   el.querySelectorAll('[data-prg]').forEach(b => b.onclick = () => { const o = SPS.prOpen || (SPS.prOpen = {}); o[b.dataset.prg] = !o[b.dataset.prg]; redraw(); });
   { const v = q('[data-sp="vypis"]'); if (v) v.onclick = () => { try { window.dispatchEvent(new CustomEvent('lnsvz-mode', {detail: {m: 'sp'}})); } catch (e) { /* nič */ } }; }
   { const au = q('[data-sp="auto"]'); if (au) au.onclick = () => { const on = SPS.tab === 'au' && SPS.libOpen; SPS.tab = on ? 'ty' : 'au'; SPS.libOpen = true; SPS.auto = !on; if (on) layer.previewType(null, ''); redraw(); }; }
-  const un = q('[data-sp="undo"]'), re = q('[data-sp="redo"]'); un.onclick = () => { if (spUndo()) { layer.rebuild(); redraw(); } }; re.onclick = () => { if (spRedo()) { layer.rebuild(); redraw(); } };
+  /* 13. 12.: šípky späť / dopredu v lište nie sú (ako v 2D) – Ctrl+Z / Ctrl+Y */
   if (SPS.auto) stdWire(el, layer, redraw);
   if (SPS.elSel && !SPS.node) { const GR = layer.elGroups(SPS.elSel), K = gi => GR[+gi].list.map(c => c.key);
     el.querySelectorAll('[data-edt]').forEach(b => { const [gi, id] = b.dataset.edt.split('|'); b.onmouseenter = () => layer.previewKeys(id, K(gi)); b.onmouseleave = () => layer.previewKeys(null, []);
