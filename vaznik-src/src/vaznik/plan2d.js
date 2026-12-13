@@ -29,7 +29,7 @@ const symT = s => `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${(s.r 
 const ico = (n, px = 22) => `<svg viewBox="-110 -110 220 220" width="${px}" height="${px}"><g transform="scale(1,-1)">${blkSvg(n)}</g></svg>`;
 
 // P: {k, name, text, D, syms, sel: Set, add, undo}
-const LY_OWN = 'Moje čiary', LY_SYM = 'Symboly spojov', LY_DIM = 'Kóty', LY_AX = '__osi';
+const LY_OWN = 'Moje čiary', LY_SYM = 'Symboly spojov', LY_DIM = 'Kóty', LY_AX = '__osi', LY_POM = 'Pomúrnica';
 const TOOLS = [['sel', 'Výber', 'výber a posun symbolov aj čiar (Esc)'], ['line', 'Čiara', 'kresliť čiaru – klik, klik… Esc / pravé tlačidlo = koniec (L)'], ['dim', 'Kóta', 'kóta – bod, bod, poloha čiary; s Ortho / Shift vodorovná alebo zvislá (K)'], ['meas', 'Meranie', 'odmerať dĺžku a uhol – klik, klik (D)'], ['mp', 'Prevziať vlastnosti', 'prevzatie vlastností – klik na vzorovú čiaru, potom klik na čiary, ktoré sa majú zmeniť (Esc = koniec)']];
 let P = null;
 // dxf = {text, name} – pôdorys načítaný so zákazkou (06_Výroba/<ZK>.dxf); ro = prehliadač (bez úprav)
@@ -64,7 +64,7 @@ function ldPop(btn) { let el = document.querySelector('.p2-ldp'); if (el) { el.r
 /* 12. 12. používateľ: nad symbolom nie krížik (move) – malý výberový štvorček ako v AutoCADe (pocit presného výberu) */
 const PICK = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"17\" height=\"17\"><circle cx=\"8.5\" cy=\"8.5\" r=\"3.6\" fill=\"none\" stroke=\"#000\" stroke-opacity=\".7\" stroke-width=\"2.2\"/><circle cx=\"8.5\" cy=\"8.5\" r=\"3.6\" fill=\"none\" stroke=\"#fff\" stroke-width=\".9\"/></svg>')}") 8 8, default`;      /* 12. 12.: menší, tenší, krúžok */
 try { window.__p2 = () => P; } catch (e) { /* nič */ }      /* testy */
-export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d, loading, load, navrh}) { await ensure(zk, dxf); P.load = load || null; P.navrh = navrh || null; if (P.pcmp === undefined) { try { P.pcmp = localStorage.getItem('lnsm_p2cmp') === '1'; } catch (e) { P.pcmp = false; } } if (dxf && dxf.zav) zavLayer(dxf.zav); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null; P.loading = !!loading;
+export async function plan2dView(box, {zk, panZoom, dxf, ro, auto3d, loading, load, navrh, plates, pome, pomSave}) { await ensure(zk, dxf); P.load = load || null; P.navrh = navrh || null; P.plates = plates || null; P.pome = pome || null; P.pomSave = pomSave || null; P.psel = P.psel || new Set(); if (P.pcmp === undefined) { try { P.pcmp = localStorage.getItem('lnsm_p2cmp') === '1'; } catch (e) { P.pcmp = false; } } if (dxf && dxf.zav) zavLayer(dxf.zav); P.ro = !!ro; P.job = !!dxf; P.auto3d = auto3d || null; P.loading = !!loading;
   render(box, panZoom); }
 // AUTOMATICKY (3. 12. používateľ: „ty si sa už učil, ktorý detail má ísť kam v 3D – aplikuj tú časť symbolov“): spoje z pravidiel 3D na ich miestach + 2D pravidlá tam, kde 3D nič nedalo
 /* 12. 12. používateľ: spoje z miest konštrukcie (navrh2d.js) – každý symbol má kľúč miesta a dôvod; zo starého 2D pravidla len kotvy A01 (stred poľa) a zavetrovací pás C01 */
@@ -93,7 +93,7 @@ function load(text, name, syms) {
 // posunuté popisy (3. 12. používateľ: „neviem posunúť popisy“): {index entity: [x, y]}
 function tmovApply() { if (!P || !P.D) return; P.D.ents.forEach((e, i) => { if (e.ox == null) return; const m = P.tmov && P.tmov[i]; e.x = m ? m[0] : e.ox; e.y = m ? m[1] : e.oy; }); }
 const save = () => { clearTimeout(save.t); save.t = setTimeout(() => iset(P.k, {k: P.k, t: Date.now(), name: P.name, text: P.text, syms: P.syms, sklad: P.sklad || {}, ptys: P.ptys || {}, lines: P.lines || [], dims: P.dims || [], mode: P.mode || 'auto', hide: [...(P.hide || [])], lhide: [...(P.lhide || [])], tmov: P.tmov || {}, fmt: P.fmt || 'A3', est: P.est || {}, wfix: P.wfix !== false}), 400); };
-const snap0 = () => (P.redo = [], P.undo.push(JSON.stringify({t: P.tmov || {}, s: P.syms, l: P.lines || [], k: P.dims || [], m: P.mode, h: [...(P.hide || [])], e: P.est || {}}))), changed = () => { if (P.undo.length > 100) P.undo.shift(); prunePty(); save(); };
+const snap0 = () => (P.redo = [], P.undo.push(JSON.stringify({pm: P.pome ? P.pome.m : null, t: P.tmov || {}, s: P.syms, l: P.lines || [], k: P.dims || [], m: P.mode, h: [...(P.hide || [])], e: P.est || {}}))), changed = () => { if (P.undo.length > 100) P.undo.shift(); prunePty(); save(); };
 /* 12. 12. používateľ: keď zmažem všetky bloky detailu projektu, zmizne aj z knižnice (detail už neexistuje) */
 const prunePty = () => { if (!P || !P.ptys) return; let ch = false; Object.keys(P.ptys).forEach(id => { if (id !== P.newTy && !P.syms.some(z => z.n === id)) { delete P.ptys[id]; ch = true; } }); if (ch) setProjTy(P.ptys); };
 
@@ -144,8 +144,16 @@ const bandW = e => { if (!e.k || !(e.k === 'P' || e.k[0] === 'G')) return 0; con
 const bandPts = (e, w) => { const [x0, y0, x1, y1] = e.p, L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L * w / 2, ny = (x1 - x0) / L * w / 2;
   return [x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny].map(v => v.toFixed(1)).join(' '); };
 const LCOL = ly => isTrussLayer(ly) ? '#7FA889' : '#C9CED6';
+/* POMÚRNICA AKO OBJEKT (13. 12.): kusy z modelu (platesOf – rovnaké ako v 3D), výber, konce sa ťahajú, Delete = zmazať; úpravy = POME (ukladajú sa so spojmi zákazky) */
+const pomList = () => { try { return P.plates ? P.plates() : []; } catch (e) { return []; } };
+const pomEnds = p => { const L = p.L0 + p.ea + p.eb, u = [(p.B[0] - p.A[0]) / (Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1), (p.B[1] - p.A[1]) / (Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1)];
+  return [{e: 'a', P: p.A, u: [-u[0], -u[1]], on: !p.cuts.length || p.cuts[0][0] > 0}, {e: 'b', P: p.B, u, on: true, L}]; };
+function pomSvg() { if (!P || !P.plates || (P.lhide && P.lhide.has(LY_POM))) return ''; const hs = (P.hs || 40);
+  return pomList().map(p => p.pieces.map(q => `<polygon class="p2r-pom p2-pm${P.psel && P.psel.has(p.i) ? ' sel' : ''}" data-pm="${p.i}" points="${q.quad.map(v => v[0].toFixed(1) + ' ' + v[1].toFixed(1)).join(' ')}" ${NS}/>`).join('')
+    + (P.psel && P.psel.has(p.i) ? pomEnds(p).map(E => `<rect class="p2-pmh" x="${(E.P[0] - hs / 2).toFixed(1)}" y="${(E.P[1] - hs / 2).toFixed(1)}" width="${hs}" height="${hs}" ${NS}/>`).join('') : '')).join(''); }
 function geomSvg(D, hide) {
-  const o = [], R = [], ES = (P && P.D === D && P.est) || {}; D.ents.forEach((e, ei) => { if (e.skip || (hide && hide.has(ei))) return; if (hide && P && P.lhide && P.lhide.has(e.ly)) return; const de = hide ? ` data-e="${ei}"` : '';
+  const o = [], R = [], ES = (P && P.D === D && P.est) || {}, PO = P && P.D === D && P.plates; if (PO) R.push([ROLE_ORD.pom, `<g class="p2-pomg">${pomSvg()}</g>`]);      /* 13. 12.: pomúrnica = objekt modelu (rovnaký ako v 3D) */
+  D.ents.forEach((e, ei) => { if (e.skip || (hide && hide.has(ei))) return; if (PO && e.role === 'pom') return; if (hide && P && P.lhide && P.lhide.has(e.ly)) return; const de = hide ? ` data-e="${ei}"` : '';
     if (ES[ei] && e.p && (e.t === 'LINE' || e.t === 'LWPOLYLINE' || e.t === 'POLYLINE')) { const c2 = ES[ei] === 'ln' ? 'p2-ln' : 'p2r-' + ES[ei];      /* typ čiary prevzatý nástrojom „prevziať vlastnosti“ */
       R.push([4, e.t === 'LINE' ? `<line class="${c2}" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>` : `<polyline class="${c2}" points="${e.p.map(v => v.toFixed(1)).join(' ')}${e.cl ? ' ' + e.p[0].toFixed(1) + ' ' + e.p[1].toFixed(1) : ''}" fill="none"${de} ${NS}/>`]); return; }
     if (e.ly === LY_ZAV && e.t === 'LINE') { R.push([5, `<line class="p2r-zav" style="stroke:${e.zc || '#2F6FD0'}" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>`]); return; }      /* 11. 12.: zavetrenie farebne (druh ako v 3D) */
@@ -284,7 +292,7 @@ function render(box, panZoom) {
   drawOwn(); syncTools();
   // HLADINY (3. 12. používateľ: „filter hladín“): vrstvy výkresu + moje čiary + symboly; skrytá = nekreslí sa, neprichytáva, nevyberá
   P.lhide = P.lhide || new Set();
-  const lyPanel = box.querySelector('.p2-lyr'), lyList = () => { const C = {}; P.D.ents.forEach(e => { C[e.ly] = (C[e.ly] || 0) + 1; }); return [...Object.keys(C).sort((a, b) => a.localeCompare(b, 'sk')).map(n => [n, C[n]]), [LY_OWN, P.lines.length], [LY_DIM, P.dims.length], [LY_SYM, P.syms.length]]; };
+  const lyPanel = box.querySelector('.p2-lyr'), lyList = () => { const C = {}; P.D.ents.forEach(e => { C[e.ly] = (C[e.ly] || 0) + 1; }); return [...Object.keys(C).sort((a, b) => a.localeCompare(b, 'sk')).map(n => [n, C[n]]), [LY_OWN, P.lines.length], [LY_DIM, P.dims.length], [LY_SYM, P.syms.length]].concat(P.plates ? [[LY_POM, pomList().length]] : []); };
   const lyDraw = () => { lyPanel.innerHTML = `<div class="hd"><b>Hladiny</b><button data-lyall title="zobraziť všetky">všetky</button></div>` + (WST && (WST.sipky + WST.ciary + WST.pom) ? `<label class="p2-wfix"><input type="checkbox" data-wfix ${P.wfix === false ? '' : 'checked'}><span>Spojiť steny</span></label>` : '') + lyList().map(([n, k]) => `<label class="${P.lhide.has(n) ? 'off' : ''}${P.llock.has(n) ? ' lk' : ''}"><input type="checkbox" data-ly="${esc(n)}" ${P.lhide.has(n) ? '' : 'checked'}><span>${esc(n)}</span><em>${k}</em><button type="button" class="p2-lk${P.llock.has(n) ? ' on' : ''}" data-lk="${esc(n)}" title="${P.llock.has(n) ? 'zamknutá – body sa dajú chytať, prvky sa nedajú vybrať (klik = odomknúť)' : 'zamknúť – prvky sa nedajú vybrať, body sa dajú chytať'}"><svg viewBox="0 0 24 24" width="13" height="13"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="${P.llock.has(n) ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.5-1.9'}"/></g></svg></button></label>`).join('');
     lyPanel.querySelectorAll('[data-lk]').forEach(x => x.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); const n = x.dataset.lk; P.llock.has(n) ? P.llock.delete(n) : P.llock.add(n); P.dsel.forEach(i => { if (LK(i)) P.dsel.delete(i); }); if (P.llock.has(LY_SYM)) P.sel = new Set(); if (P.llock.has(LY_OWN)) P.lsel = new Set(); dselSync(); redraw(); drawOwn(); lyDraw(); });
     lyPanel.querySelectorAll('[data-ly]').forEach(i => i.onchange = () => { const n = i.dataset.ly; i.checked ? P.lhide.delete(n) : P.lhide.add(n); lyApply(); });
@@ -314,10 +322,20 @@ function render(box, panZoom) {
     st.innerHTML = `<span class="xy"><i>X</i>${f0(q.x)}</span><span class="xy"><i>Y</i>${f0(q.y)}</span><span class="ms" title="${esc(m)}">${esc(m)}</span>`; };
   let win = null;
   /* 12. 12. (záťaž PC): pohyb myši sa spracuje najviac raz za snímku (prichytenie, hľadanie symbolu pod kurzorom) */
+  /* POMÚRNICA (13. 12.): výber, ťahanie konca (po 10 mm, Shift = 1 mm), Delete; Esc = zrušiť výber */
+  let pdrag = null; const pomG = () => svg.querySelector('.p2-pomg'), pomRedraw = () => { P.hs = RR() * 0.75; const g2 = pomG(); if (g2) g2.innerHTML = pomSvg(); };
+  const pe = i => (P.pome.m[i] = P.pome.m[i] || {}), pomOk = () => P.plates && P.pome && !P.ro && !(P.llock && P.llock.has(LY_POM)) && !P.lhide.has(LY_POM);
+  const pomCommit = () => { Object.keys(P.pome.m).forEach(k => { const e = P.pome.m[k]; if (!e.a && !e.b && !(e.cuts || []).length && !e.del && !e.w && !e.n2) delete P.pome.m[k]; }); if (P.pomSave) P.pomSave(); pomRedraw(); };
+  function pomUndo(u) { if (!u || !("pm" in u) || !P.pome || !u.pm) return; P.pome.m = u.pm; setTimeout(pomCommit, 0); }
+  const pomAt = q => { const L = pomList(); for (const p of L) for (const pc of p.pieces) if (inPoly(q, pc.quad.map(v => ({x: v[0], y: v[1]})))) return p; return null; };
+  const pomHd = q => { let b = null; pomList().forEach(p => { if (!P.psel.has(p.i)) return; pomEnds(p).forEach(E => { const d = Math.hypot(E.P[0] - q.x, E.P[1] - q.y); if (d < RR() && (!b || d < b.d)) b = {p, E, d}; }); }); return b; };
+  const pomInfo = p => `pomúrnica · ${f0(p.L0 + p.ea + p.eb)} mm · ${p.w1}${p.n2 > 1 ? ' × 2' : ''} mm${p.ea || p.eb ? ' · ' + (p.ea + p.eb > 0 ? '+' : '') + f0(p.ea + p.eb) + ' oproti Pamiru' : ''}`;
   let mvE = null, mvR = 0; svg.addEventListener('pointermove', ev => { mvE = ev; if (!mvR) mvR = requestAnimationFrame(() => { mvR = 0; const e = mvE; mvE = null; if (e) onMove(e); }); });
   const onMove = ev => { const p = W(ev); if (!drag && !win && !P.add && P.tool === 'sel') hvSet(symAt(p)); else if (HV >= 0 && !drag) hvSet(-1);
     if (win) { const cr = p.x < win.s.x, x0 = Math.min(p.x, win.s.x), x1 = Math.max(p.x, win.s.x), y0 = Math.min(p.y, win.s.y), y1 = Math.max(p.y, win.s.y); win.p = p;
       ov.innerHTML = `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${cr ? 'rgba(111,207,127,.10)' : 'rgba(90,160,255,.10)'}" stroke="${cr ? '#6FCF7F' : '#5AA0FF'}" ${cr ? 'stroke-dasharray="6 4"' : ''} ${NS}/>`; return; }
+    if (pdrag) { const d = (p.x - pdrag.q.x) * pdrag.E.u[0] + (p.y - pdrag.q.y) * pdrag.E.u[1], st2 = ev.shiftKey ? 1 : 10, v = Math.round((pdrag.v0 + d) / st2) * st2;
+      if (!pdrag.moved && Math.abs(d) < 3) return; if (!pdrag.moved) { snap0(); pdrag.moved = true; } pe(pdrag.p.i)[pdrag.E.e] = v; pomRedraw(); const p2 = pomList().find(x => x.i === pdrag.p.i); if (p2) status(p, null, ' · ' + pomInfo(p2)); return; }
     if (drag) { const dx = p.x - drag.p.x, dy = p.y - drag.p.y; if (!drag.moved && Math.hypot(dx, dy) < 20) return; if (!drag.moved) { snap0(); drag.moved = true; }
       drag.orig.forEach(([k, x, y]) => { P.syms[k].x = x + dx; P.syms[k].y = y + dy; }); drag.ol.forEach(([k, l]) => { P.lines[k] = {a: {x: l.a.x + dx, y: l.a.y + dy}, b: {x: l.b.x + dx, y: l.b.y + dy}}; }); if ((drag.ot || []).length) { drag.ot.forEach(([i, x, y]) => { P.D.ents[i].x = x + dx; P.D.ents[i].y = y + dy; }); svg.querySelectorAll(':scope > text').forEach(t => t.remove()); svg.insertAdjacentHTML('beforeend', textSvg(P.D)); dselSync(); } svg.querySelector('.p2-sy').innerHTML = symsSvg(); drawOwn(); return; }
     if (ev.pointerType === 'touch') return; hov = pick(ev, p); const {q, c} = hov;
@@ -344,6 +362,8 @@ function render(box, panZoom) {
     if (P.tool === 'line') { if (from && Math.hypot(q.x - from.x, q.y - from.y) > 1) { snap0(); P.lines.push({a: from, b: q}); changed(); reidx(); drawOwn(); } from = q; return; }      /* čiara za čiarou, Esc / pravé tlačidlo = koniec */
     if (P.tool === 'dim') { if (!dimA) { dimA = q; from = q; } else if (!dimB) { dimB = q; from = null; } else { snap0(); P.dims.push({a: dimA, b: dimB, c: q, m: dimMode(ev, q)}); dimA = dimB = null; ov.innerHTML = ''; changed(); drawOwn(); } return; }
     if (P.tool === 'meas') { if (!from) { from = q; P.meas = null; drawOwn(); } else { P.meas = {a: from, b: q}; from = null; ov.innerHTML = ''; drawOwn(); } return; }
+    if (!g && pomOk()) { const hd = pomHd(p); if (hd) { pdrag = {p: hd.p, E: hd.E, q: p, v0: +(pe(hd.p.i)[hd.E.e]) || 0, moved: false}; svg.setPointerCapture(ev.pointerId); status(p, null, ' · ' + pomInfo(hd.p) + ' · ťahaj koniec'); return; }
+      const pp = pomAt(p); if (pp) { if (ev.shiftKey) P.psel.delete(pp.i); else P.psel.add(pp.i); pomRedraw(); status(p, null, ' · ' + pomInfo(pp)); return; } }
     // VÝBER AKO V AUTOCADE (3. 12.): klik = pridať do výberu, Shift + klik = odobrať, ťahať z prázdneho miesta = okno (zľava doprava celé vnútri, sprava doľava stačí dotyk), Esc = zrušiť
     const li = g || (P.llock && P.llock.has(LY_OWN)) ? -1 : P.lines.findIndex(l => distSeg(p, l) < RR() * 0.6), ki = g || li >= 0 || P.lhide.has(LY_DIM) || (P.llock && P.llock.has(LY_DIM)) ? -1 : P.dims.findIndex(d => { const G2 = dimGeo(d); return distSeg(p, {a: G2.P1, b: G2.P2}) < RR() * 0.8; }), ei = g || li >= 0 || ki >= 0 ? null : entAt(p), rem = ev.shiftKey;
     if (ki >= 0) { rem ? P.ksel.delete(ki) : P.ksel.add(ki); drawOwn(); status(q, null, ' · kóta ' + f0(dimGeo(P.dims[ki]).L) + ' mm'); return; }
@@ -355,6 +375,7 @@ function render(box, panZoom) {
       return; }
     win = {s: p, p, rem}; svg.setPointerCapture(ev.pointerId); });
   svg.addEventListener('pointerup', ev => {
+    if (pdrag) { const d = pdrag; pdrag = null; if (d.moved) { pomCommit(); } return; }
     if (win) { const w = win; win = null; ov.innerHTML = ''; const px = Math.hypot(w.p.x - w.s.x, w.p.y - w.s.y) / mmpx();
       if (px < 5) { if (!w.rem) { P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); P.ksel = new Set(); dselSync(); redraw(); drawOwn(); } status(w.p, null, selInfo()); return; }
       const cr = w.p.x < w.s.x, r = {x0: Math.min(w.p.x, w.s.x), x1: Math.max(w.p.x, w.s.x), y0: Math.min(w.p.y, w.s.y), y1: Math.max(w.p.y, w.s.y)}, put = (set, k, ok) => { if (ok) w.rem ? set.delete(k) : set.add(k); };
@@ -368,13 +389,15 @@ function render(box, panZoom) {
   function endNew() { const id = P.newTy; if (!id) return; P.newTy = null; const used = P.syms.some(z => z.n === id);
     if (!used) { if (P.ptys && P.ptys[id]) { delete P.ptys[id]; setProjTy(P.ptys); save(); } else if (/^I\d\d$/.test(id)) { const t = spLib(true).ty[id]; if (t && !(t.it || []).length) delType(id); } return; }
     try { window.dispatchEvent(new CustomEvent('vz-spoje', {detail: {sel: id}})); } catch (e) { /* nič */ } }
-  const act = k => { if (k === 'esc') { if (from || dimA) { from = null; dimA = dimB = null; ov.innerHTML = ''; return; } P.add = null; endNew(); P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); P.ksel = new Set(); dselSync(); P.meas = null; setTool('sel'); drawOwn(); return; }
+  const act = k => { if (k === 'esc' && P.psel && P.psel.size) { P.psel = new Set(); pomRedraw(); }
+    if (k === 'del' && P.psel && P.psel.size && pomOk()) { snap0(); P.psel.forEach(i => { pe(i).del = 1; }); P.psel = new Set(); pomCommit(); return; }
+    if (k === 'esc') { if (from || dimA) { from = null; dimA = dimB = null; ov.innerHTML = ''; return; } P.add = null; endNew(); P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); P.ksel = new Set(); dselSync(); P.meas = null; setTool('sel'); drawOwn(); return; }
     if (k === 'all') { P.sel = new Set(visIdx()); redraw(); return; }      /* Ctrl+A = všetky symboly (pri filtri len viditeľné) */
     if (k === 'line' || k === 'meas' || k === 'dim' || k === 'mp') { setTool(P.tool === k ? 'sel' : k); return; }
     if (k === 'ortho' || k === 'snapOn') { P[k] = !P[k]; syncTools(); return; }
     if (P.add && (k === 'rot' || k === 'rotb' || k === 'mir')) { if (k === 'mir') P.addM = !P.addM; else P.addR = ((P.addR || 0) + (k === 'rot' ? 90 : 270)) % 360; if (hov) { const g2 = ov.querySelector('.p2-ghost'); if (g2) g2.setAttribute('transform', symT({x: hov.q.x, y: hov.q.y, r: P.addR, m: P.addM})); } return; }      /* otočenie ešte pred položením */
-    if (k === 'redo') { if (!P.redo || !P.redo.length) return; P.undo.push(JSON.stringify({t: P.tmov, s: P.syms, l: P.lines, k: P.dims, m: P.mode, h: [...P.hide], e: P.est || {}})); const u = JSON.parse(P.redo.pop()); if (u.t) { P.tmov = u.t; tmovApply(); hideSync(); } P.syms = u.s; P.lines = u.l || []; P.dims = u.k || []; if (u.m) P.mode = u.m; if (u.h) { P.hide = new Set(u.h); hideSync(); } if (u.e) { P.est = u.e; hideSync(); } P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); save(); reidx(); dselSync(); redraw(); drawOwn(); return; }
-    if (k === 'undo') { if (!P.undo.length) return; (P.redo = P.redo || []).push(JSON.stringify({t: P.tmov, s: P.syms, l: P.lines, k: P.dims, m: P.mode, h: [...P.hide], e: P.est || {}})); const u = JSON.parse(P.undo.pop()); if (u.t) { P.tmov = u.t; tmovApply(); hideSync(); } if (Array.isArray(u)) P.syms = u; else { P.syms = u.s; P.lines = u.l || []; P.dims = u.k || P.dims || []; if (u.m) P.mode = u.m; if (u.h) { P.hide = new Set(u.h); hideSync(); } if (u.e) { P.est = u.e; hideSync(); } } P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); save(); reidx(); dselSync(); redraw(); drawOwn(); return; }
+    if (k === 'redo') { if (!P.redo || !P.redo.length) return; P.undo.push(JSON.stringify({pm: P.pome ? P.pome.m : null, t: P.tmov, s: P.syms, l: P.lines, k: P.dims, m: P.mode, h: [...P.hide], e: P.est || {}})); const u = JSON.parse(P.redo.pop()); pomUndo(u); if (u.t) { P.tmov = u.t; tmovApply(); hideSync(); } P.syms = u.s; P.lines = u.l || []; P.dims = u.k || []; if (u.m) P.mode = u.m; if (u.h) { P.hide = new Set(u.h); hideSync(); } if (u.e) { P.est = u.e; hideSync(); } P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); save(); reidx(); dselSync(); redraw(); drawOwn(); return; }
+    if (k === 'undo') { if (!P.undo.length) return; (P.redo = P.redo || []).push(JSON.stringify({pm: P.pome ? P.pome.m : null, t: P.tmov, s: P.syms, l: P.lines, k: P.dims, m: P.mode, h: [...P.hide], e: P.est || {}})); const u = JSON.parse(P.undo.pop()); pomUndo(u); if (u.t) { P.tmov = u.t; tmovApply(); hideSync(); } if (Array.isArray(u)) P.syms = u; else { P.syms = u.s; P.lines = u.l || []; P.dims = u.k || P.dims || []; if (u.m) P.mode = u.m; if (u.h) { P.hide = new Set(u.h); hideSync(); } if (u.e) { P.est = u.e; hideSync(); } } P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); save(); reidx(); dselSync(); redraw(); drawOwn(); return; }
     if (!P.sel.size && !P.lsel.size && !(k === 'del' && (P.dsel.size || P.ksel.size))) return; snap0();
     if (k === 'del') { P.syms = P.syms.filter((_, i) => !P.sel.has(i)); P.lines = P.lines.filter((_, i) => !P.lsel.has(i)); P.dims = P.dims.filter((_, i) => !P.ksel.has(i)); P.ksel = new Set(); const dx = P.dsel.size, lx = P.lsel.size; P.dsel.forEach(ei => P.hide.add(ei)); P.sel = new Set(); P.lsel = new Set(); P.dsel = new Set(); if (dx) hideSync(); if (dx || lx) reidx(); }      /* 8. 12.: pri mazaní len symbolov sa výkres a index prichytávania neprestavujú (zbytočne to brzdilo) */      /* čiary výkresu sa skryjú (pôvodný DXF ostáva, Ctrl+Z vráti) */
     else P.sel.forEach(i => { const s = P.syms[i]; if (k === 'rot') s.r = ((s.r || 0) + 90) % 360; else if (k === 'rotb') s.r = ((s.r || 0) + 270) % 360; else if (k === 'mir') s.m = !s.m; });

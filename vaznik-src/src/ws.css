@@ -1715,3 +1715,7 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-s.hv [fill]:not([fill="none"])[fill-opacity^=".00"],.p2-s.on [fill]:not([fill="none"])[fill-opacity^=".00"]{fill-opacity:.001!important}
 .p2-svg .p2-sy > g.p2-s.hv{filter:drop-shadow(0 0 2px rgba(255,255,255,.55))!important}
 .p2-svg .p2-sy > g.p2-s.on{filter:drop-shadow(.8px 0 0 #fff) drop-shadow(-.8px 0 0 #fff) drop-shadow(0 .8px 0 #fff) drop-shadow(0 -.8px 0 #fff) drop-shadow(0 0 2.5px rgba(47,134,255,.6))!important}
+
+/* 13. 12. pomúrnica ako objekt v 2D: vybraná = modrá (ako symboly 5d), konce = modré štvorčeky na ťahanie */
+.p2-svg .p2-pm.sel{fill:#24364F;stroke:#2F86FF;stroke-width:1.4px}.p2-svg .p2-pmh{fill:#2F86FF;stroke:#fff;stroke-width:.8px;cursor:move}
+.vk-sheet .p2-pmh{display:none}.vk-sheet .p2-pm.sel{fill:#EFE3C4;stroke:#8C7A55}

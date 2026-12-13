@@ -33,8 +33,9 @@ function bandPoly(B, Q0) { const cut = i => { const E = B.end[i]; if (!E) return
     pk.sort((p, q) => dot(sub(p, B.c0), B.n) - dot(sub(q, B.c0), B.n)); if (keep) { o1[0] = pk[0]; o1[1] = pk[1]; } else { o0[0] = pk[0]; o0[1] = pk[1]; } }
   return [o0[0], o1[0], o1[1], o0[1]]; }
 
-export function opravSteny(D, walls) {
-  const C = SPP.steny || {}, tol = C.tol || 2, kon = C.kon || 400, pravy = Math.sin((90 - (C.pravy || 10)) * Math.PI / 180), sikmy = Math.sin((C.sikmy || 10) * Math.PI / 180);
+
+/* steny z IFC: úroveň (vrch steny) a vylúčené – komín a stĺp sa nespájajú */
+function stenyInfo(walls, C, tol) {
   /* steny: obrys z IFC + úroveň (vrch steny) + vylúčené: komín (nie je nosná stena krovu) a stĺp (krátka „stena“ pod nosníkom) sa so stenami nespájajú – ostanú, ako ich nakreslil Pamir */
   const WO = (walls || []).map(w => Array.isArray(w) ? {poly: w} : w).filter(w => w && w.poly && w.poly.length >= 3).map(w => { const Q = w.poly.map(p => [p[0], p[1]]), Lmax = Math.max(...edges(Q).map(([a, b]) => Math.hypot(...sub(b, a))));
     const kom = /kom[ií]n|chimney/i.test((w.typ || '') + ' ' + (w.name || '')); return {Q, Lmax, g: w.zt == null ? 0 : Math.round(w.zt / (C.uroven || 20)), ex: kom ? 'komín' : ''}; });
@@ -43,19 +44,14 @@ export function opravSteny(D, walls) {
   const touch = (a, b) => edges(a.Q).some(E => edges(b.Q).some(F => { const d = nrm(sub(E[1], E[0])); if (!onLine(F[0], F[1], E, tol)) return false; const u = [dot(sub(F[0], E[0]), d), dot(sub(F[1], E[0]), d)].sort((x, y) => x - y), L = Math.hypot(...sub(E[1], E[0])); return Math.min(L, u[1]) - Math.max(0, u[0]) > 10; }));
   WO.forEach(w => { if (w.ex || w.Lmax >= (C.stlp || 600)) return; const N = WO.filter(o => o !== w && !o.ex && o.Lmax >= (C.stlp || 600) && touch(w, o)).map(axis);
     const roh = N.some((a, i) => N.some((b, j) => j > i && Math.abs(crs(a, b)) > 0.5)); if (!roh) w.ex = 'stĺp'; });
-  const st = {sipky: 0, ciary: 0, pom: 0, komin: WO.filter(w => w.ex === 'komín').length, stlp: WO.filter(w => w.ex === 'stĺp').length}; const WA = WO.filter(w => !w.ex); if (!WA.length) return st;
+  const WA = WO.filter(w => !w.ex);
   const WG = g => WA.filter(w => w.g === g);      // len steny v rovnakej výškovej úrovni (vrch steny) sa spájajú
-  const inWg = (pt, g) => WG(g).some(w => inConvex(pt, w.Q, 0.3));
-  const WE = WA.flatMap(w => edges(w.Q).map(E => Object.assign(E, {g: w.g}))), add = [], HID = new Set();
   const gOf = pt => { const w = WO.find(w => inConvex(pt, w.Q, -0.5)); return w ? (w.ex ? null : w.g) : undefined; };      // úroveň steny pod bodom (null = komín / stĺp)      /* zmeny sa zapíšu až na konci – pri chybe ostane pôdorys celý pôvodný */
-  // 1) ŠÍPKY delenia steny: malý uzavretý trojuholník (Pamir: ~140 × 160 mm), dvojica proti sebe na čiare steny
-  const tri = D.ents.filter(e => !e.skip && e.t === 'LWPOLYLINE' && e.cl && e.p && e.p.length === 6).filter(e => { const Q = polyOf(e.p); return Math.max(...edges(Q).map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]))) <= (C.sipka || 250); });
-  const cen = e => [(e.p[0] + e.p[2] + e.p[4]) / 3, (e.p[1] + e.p[3] + e.p[5]) / 3];      // šípka je takmer rovnostranná – dvojica = dve šípky blízko seba, hroty k sebe
-  const tipTo = (e, q) => polyOf(e.p).sort((a, b) => Math.hypot(...sub(a, q)) - Math.hypot(...sub(b, q)))[0];
-  tri.forEach(e => { const c = cen(e); if (tri.some(f => { if (f === e) return false; const cf = cen(f), t1 = tipTo(e, cf), t2 = tipTo(f, c); return Math.hypot(...sub(cf, c)) < (C.sipkaPar || 300) + 200 && Math.hypot(...sub(t1, t2)) < Math.hypot(...sub(cf, c)) - 50; })) { HID.add(e); st.sipky++; } });
-  // 2) POMÚRNICE: pásy + spoje koncov
-  const PM = D.ents.map((e, i) => ({e, i})).filter(o => !o.e.skip && o.e.role === 'pom' && o.e.cl && o.e.p && o.e.p.length === 8).map(o => Object.assign(o, {Q: polyOf(o.e.p), B: band(polyOf(o.e.p))})).filter(o => o.B).map(o => Object.assign(o, {g: gOf([o.B.c0[0] + o.B.d[0] * (o.B.t0 + o.B.t1) / 2, o.B.c0[1] + o.B.d[1] * (o.B.t0 + o.B.t1) / 2])})).filter(o => o.g !== null);      /* pomúrnica na komíne / stĺpe sa nemení */
-  const PE = PM.flatMap(o => edges(o.Q));
+  return {WO, WA, WG, gOf}; }
+/* pásy pomúrnice + úroveň steny pod nimi; na komíne / stĺpe sa nemenia */
+function pomPasy(L, gOf) { return L.map(o => Object.assign(o, {B: band(o.Q)})).filter(o => o.B).map(o => Object.assign(o, {g: gOf([o.B.c0[0] + o.B.d[0] * (o.B.t0 + o.B.t1) / 2, o.B.c0[1] + o.B.d[1] * (o.B.t0 + o.B.t1) / 2])})).filter(o => o.g !== null); }
+/* spoje koncov pomúrnic (L, T, pokos, dosadnutie) – mení o.B.end; rovnaké pre 2D aj 3D */
+function spojPom(PM, C) { const kon = C.kon || 400, pravy = Math.sin((90 - (C.pravy || 10)) * Math.PI / 180), sikmy = Math.sin((C.sikmy || 10) * Math.PI / 180);
   /* koniec kusu, na ktorý v priamke nadväzuje ďalší kus (šev – napr. iná výška), nie je voľný: do rohu ide ten kus, ktorý je v rohu */
   PM.forEach(o => { o.zav = [0, 1].map(i => { const pe = endPt(o.B, i); return PM.some(q => q !== o && Math.abs(crs(o.B.d, q.B.d)) < 0.02 && Math.abs(dot(sub(q.B.c0, o.B.c0), o.B.n)) < 5 && [0, 1].some(k => Math.hypot(...sub(endPt(q.B, k), pe)) < 5)); }); });
   const used = new Set(), J = [];
@@ -80,6 +76,28 @@ export function opravSteny(D, walls) {
       const tt = dot(sub(X, T.B.c0), T.B.d), ext = T.B.w; if (tt < T.B.t0 - (T.B.end[0] ? kon : ext) || tt > T.B.t1 + (T.B.end[1] ? kon : ext)) return;
       if (!best || dd < best.dd) best = {T, X, dd}; });
     if (!best) return; const dir = into(E.B, ie), S2 = best.T.B.S.slice().sort((p, q) => dot(sub(p.p, best.X), dir) - dot(sub(q.p, best.X), dir)); E.B.end[ie] = {p: S2[1].p, e: S2[1].d}; used.add(E.i + ':' + ie); }));
+}
+/* 13. 12.: pomúrnica ako objekt – spoje rohov sa vypočítajú raz v modeli (w.pq = tvar pásu z pôdorysu), 2D aj 3D kreslia tú istú pomúrnicu (platesOf). w.pq0 = tvar z Pamiru */
+export function pomSpoj(walls) { const C = SPP.steny || {}; if (!C.on) return 0; const S = stenyInfo(walls, C, C.tol || 2);
+  walls.forEach(w => { if (w.pq0) w.pq = w.pq0; });
+  const PM = pomPasy(walls.map((w, i) => ({w, i, Q: (w.pq || []).map(p => [p[0], p[1]])})).filter(o => o.Q.length === 4), S.gOf); spojPom(PM, C); let n = 0;
+  PM.forEach(o => { const Q = bandPoly(o.B, o.Q); if (!Q) return; const o0 = [Q[0], Q[3]], o1 = [Q[1], Q[2]]; if (!o.w.pq0) o.w.pq0 = o.w.pq; o.w.pq = [o0[0], o0[1], o1[1], o1[0]].map(p => p.map(v => Math.round(v * 10) / 10)); n++; });
+  return n; }
+
+export function opravSteny(D, walls) {
+  const C = SPP.steny || {}, tol = C.tol || 2, kon = C.kon || 400, pravy = Math.sin((90 - (C.pravy || 10)) * Math.PI / 180), sikmy = Math.sin((C.sikmy || 10) * Math.PI / 180);
+  const S = stenyInfo(walls, C, tol), {WO, WA, WG, gOf} = S, st = {sipky: 0, ciary: 0, pom: 0, komin: WO.filter(w => w.ex === 'komín').length, stlp: WO.filter(w => w.ex === 'stĺp').length}; if (!WA.length) return st;
+  const inWg = (pt, g) => WG(g).some(w => inConvex(pt, w.Q, 0.3));
+  const WE = WA.flatMap(w => edges(w.Q).map(E => Object.assign(E, {g: w.g}))), add = [], HID = new Set();
+  // 1) ŠÍPKY delenia steny: malý uzavretý trojuholník (Pamir: ~140 × 160 mm), dvojica proti sebe na čiare steny
+  const tri = D.ents.filter(e => !e.skip && e.t === 'LWPOLYLINE' && e.cl && e.p && e.p.length === 6).filter(e => { const Q = polyOf(e.p); return Math.max(...edges(Q).map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]))) <= (C.sipka || 250); });
+  const cen = e => [(e.p[0] + e.p[2] + e.p[4]) / 3, (e.p[1] + e.p[3] + e.p[5]) / 3];      // šípka je takmer rovnostranná – dvojica = dve šípky blízko seba, hroty k sebe
+  const tipTo = (e, q) => polyOf(e.p).sort((a, b) => Math.hypot(...sub(a, q)) - Math.hypot(...sub(b, q)))[0];
+  tri.forEach(e => { const c = cen(e); if (tri.some(f => { if (f === e) return false; const cf = cen(f), t1 = tipTo(e, cf), t2 = tipTo(f, c); return Math.hypot(...sub(cf, c)) < (C.sipkaPar || 300) + 200 && Math.hypot(...sub(t1, t2)) < Math.hypot(...sub(cf, c)) - 50; })) { HID.add(e); st.sipky++; } });
+  // 2) POMÚRNICE: pásy + spoje koncov
+  const PM = pomPasy(D.ents.map((e, i) => ({e, i})).filter(o => !o.e.skip && o.e.role === 'pom' && o.e.cl && o.e.p && o.e.p.length === 8).map(o => Object.assign(o, {Q: polyOf(o.e.p)})), gOf);      /* pomúrnica na komíne / stĺpe sa nemení */
+  const PE = PM.flatMap(o => edges(o.Q));
+  spojPom(PM, C);
   PM.forEach(o => { const Q = bandPoly(o.B, o.Q); if (!Q) return; HID.add(o.e); add.push(Object.assign({}, o.e, {skip: 0, fix: 0, p: Q.flat(), gen: 1, src: o.i})); st.pom++; });
   // 3) ČIARY STIEN: úsek, ktorý má po oboch stranách stenu a leží na hrane steny (deliaca čiara) sa nekreslí; čiara na hrane pomúrnice tiež nie (pomúrnicu kreslí jej obrys)
   const onSeg = (m, E) => { const d = nrm(sub(E[1], E[0])), L = Math.hypot(...sub(E[1], E[0])), t = dot(sub(m, E[0]), d); return Math.abs(crs(d, sub(m, E[0]))) < tol && t > -tol && t < L + tol; };
