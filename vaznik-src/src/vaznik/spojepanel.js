@@ -7,7 +7,7 @@ import {symIcoL, ruleFor} from './spui.js';
 import {SIT_N, KR_E, krPair, navrh2d, stOk} from './navrh2d.js';
 import {contacts, extCross, lowBlocked} from './spoje.js';
 import {SPP} from './spravidla.js';
-import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff, getRo, setRo, getSp, setSp, getCmb, setCmb} from './spkat.js';
+import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff, getRo, setRo, getSp, setSp, getCmb, setCmb, getSg, setSg} from './spkat.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n).toLocaleString('sk-SK');
@@ -144,6 +144,19 @@ function spcHtml(t) { const S = getSp();
   const it = (k, on, h, p, extra) => `<div class="spc-r"><button class="sj-tg${on ? ' on' : ''}" data-spc="${k}"></button><div><b>${h}</b><p>${p}</p>${on && extra ? extra : ''}</div></div>`;
   return `<div class="kr"><div class="spc-n">Platí naraz pre všetky spoje.</div><div class="kr-g spc">${it('join', !!S.join, 'Spojiť osi pomúrnic, ktoré sa dotýkajú', 'Keď sa pomúrnica hranou dotýka inej pomúrnice (napr. v rohu), jej os sa predĺži až po os tej druhej. Priesečník osí sa potom nájde aj tam, kde sa osi v pôdoryse nestretnú. Platí pri voľbe „len v priesečníku osí“.')}
     ${it('dup', !!S.dup, 'Jeden spoj v bode spojenia osí', 'Keď prvok prechádza bodom, kde sa spojili osi dvoch pomúrnic (napr. nárožák cez roh), pretína obe pomúrnice v tom istom bode – položí sa tam len jeden spoj, presne do toho bodu. Inde sa spoje nezlučujú.')}</div>${cmbHtml()}</div>`; }
+/* 13. 12. používateľ: karta SEGMENT – hlavný prvok, prvky, ktoré ho pretínajú, a ako sa do úsekov medzi nimi kladie tento spoj */
+function sgHtml(t) { const L = getSg()[t.id] || [], nm = p => (KR_E.find(e => e[0] === p) || [p, p])[1], used = L.map(g => g.m).filter(Boolean);
+  const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R; let n = null; try { if (R && R.sol && !R.stub) n = navrh2d(R).filter(q => q.n === t.id && q.k === 'sg'); } catch (e) {}
+  const num = (i, f, v, u, tl) => `<label class="ro-in" title="${tl || ''}"><input type="number" step="10" data-sgf="${i}:${f}" value="${+v || 0}"><i>${u}</i></label>`;
+  const grp = (g, i) => { if (!g.m) { const opts = KR_E.filter(e => !used.includes(e[0])); return `<div class="kr-g nw"><header><select class="sj-ks kr-m" data-sgm="${i}"><option value="" selected>vyber hlavný prvok</option>${opts.map(([p, l]) => `<option value="${p}">${esc(l)}</option>`).join('')}</select><button class="sj-kd" data-sgd="${i}" title="zrušiť">✕</button></header></div>`; }
+    const X = g.x || [], c = n ? n.filter(q => q.key.split(':')[2] === String(i)).length : '';
+    return `<div class="kr-g"><header><b>${esc(nm(g.m))}</b><span>úseky medzi prvkami, ktoré ho pretínajú</span><em>${c !== '' ? c + ' ks' : ''}</em><button class="sj-kd" data-sgd="${i}" title="odobrať">✕</button></header>
+      <div class="sg-r"><span class="ro-l">Pretínajú ho</span><div class="sg-ch">${KR_E.filter(e => e[0] !== g.m).map(([p, l]) => `<button class="${X.includes(p) ? 'on' : ''}" data-sgx2="${i}:${p}">${esc(l)}</button>`).join('')}</div></div>
+      <div class="sg-r"><span class="ro-l">Poloha v úseku</span><div class="sg-c"><div class="ro-seg"><button class="${g.pos !== 'a' ? 'on' : ''}" data-sgp="${i}:m">v strede</button><button class="${g.pos === 'a' ? 'on' : ''}" data-sgp="${i}:a">od začiatku úseku</button></div>${g.pos === 'a' ? num(i, 'd', g.d, 'mm', 'vzdialenosť od začiatku úseku') : ''}</div></div>
+      <div class="sg-r"><span class="ro-l">Počet v úseku</span><div class="sg-c"><span class="sg-t">max. rozostup</span>${num(i, 'max', g.max, 'mm', '0 = jeden kus v úseku; inak toľko kusov, aby rozostup nepresiahol túto dĺžku')}<span class="sg-t">len úseky dlhšie ako</span>${num(i, 'min', g.min, 'mm')}</div></div>
+      <div class="sg-r"><span class="ro-l">Krajné úseky</span><div class="sg-c"><button class="sj-tg${g.ends ? ' on' : ''}" data-sge="${i}" title="aj úsek od konca prvku po prvé pretnutie"></button>${g.ends ? `<span class="sg-t">od konca prvku najmenej</span>${num(i, 'eo', g.eo, 'mm')}` : ''}</div></div>
+      <div class="sg-r"><span class="ro-l">Symbol</span><div class="sg-c"><span class="sg-t">kolmo na os</span>${num(i, 'dy', g.dy, 'mm', '+ vľavo od osi, − vpravo')}<span class="sg-t">natočenie</span>${num(i, 'r', g.r, '°')}</div></div></div>`; };
+  return `<div class="kr">${L.map(grp).join('') || '<div class="kr-0">Zatiaľ bez segmentu – spoj sa do úsekov nekladie.</div>'}${L.some(g => !g.m) ? '' : '<button class="sj-ms sj-ka" data-sga>+ pridať hlavný prvok</button>'}</div>`; }
 function sheetHtml(t, n, L, PR) {
   const R2 = getR2d(), S2 = getS2d(), ks = Object.keys(SIT_N), rt = k => { try { return (ruleFor(k).t || []).map(x => /^E0[34]$/.test(x) ? 'E01' : x); } catch (e) { return []; } };
   const R = ks.map(k => { const key = t.id + '@' + k, in3 = rt(k).includes(t.id), def = SPP.isty.includes(key), ov = R2[key], on = ov != null ? ov : def, pos = S2[key] || SPP.sym2d[key] || {dx: 0, dy: 0, r: 0}; return {k, key, in3, def, ov, on, pos}; });
@@ -151,8 +164,8 @@ function sheetHtml(t, n, L, PR) {
   const rowK = r => `<tr class="${r.on ? 'on' : ''}"><td><button class="sj-tg${r.on ? ' on' : ''}" data-r2d="${esc(r.key)}" title="${r.on ? 'tlačidlo A ho tu kladie – vypnúť' : 'zapnúť – tlačidlo A ho tu položí'}"></button></td><td><b>${esc(SIT_N[r.k])}</b>${r.ov != null && r.ov !== r.def ? '<em class="sj-own">upravené</em>' : ''}</td></tr>`;
   const rowP = r => `<tr class="on"><td><b>${esc(SIT_N[r.k])}</b></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dx" value="${r.pos.dx || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dy" value="${r.pos.dy || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:r" value="${r.pos.r || 0}"></td></tr>`;
   return `<div class="sj-sh"><button class="sj-back" data-jback><svg viewBox="0 0 20 20" width="14" height="14"><path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>všetky spoje</button><section class="sj-s1"><span class="sj-big">${symIcoL(t, 52)}</span><div><h2>${esc(t.proj ? 'Detail ' + t.num : t.id)}</h2><p>${esc(t.sk || '')}</p><div class="sj-meta"><span>${esc(GN2[t.g] || '')}</span><span>${n ? n + '× v projekte' : 'v projekte nie je'}</span>${t.own ? '<span>upravený kanceláriou</span>' : ''}</div></div></section>
-    <section class="sj-s3"><nav class="sj-cards">${[['sp', 'Spojovací'], ['kr', 'Kríženie'], ['ro', 'Natočenie'], ['spc', 'Špeciálne']].map(([k, nm]) => `<button class="${(['kr', 'ro', 'spc'].includes(ST.card) ? ST.card : 'sp') === k ? 'on' : ''}" data-jcard="${k}">${nm}</button>`).join('')}</nav>
-      ${ST.card === 'kr' ? krHtml(t) : ST.card === 'ro' ? roHtml(t) : ST.card === 'spc' ? spcHtml(t) : `<div class="sj-s2">${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</div>`}</section></div>`; }
+    <section class="sj-s3"><nav class="sj-cards">${[['sp', 'Spojovací'], ['kr', 'Kríženie'], ['sg', 'Segment'], ['ro', 'Natočenie'], ['spc', 'Špeciálne']].map(([k, nm]) => `<button class="${(['kr', 'sg', 'ro', 'spc'].includes(ST.card) ? ST.card : 'sp') === k ? 'on' : ''}" data-jcard="${k}">${nm}</button>`).join('')}</nav>
+      ${ST.card === 'kr' ? krHtml(t) : ST.card === 'sg' ? sgHtml(t) : ST.card === 'ro' ? roHtml(t) : ST.card === 'spc' ? spcHtml(t) : `<div class="sj-s2">${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</div>`}</section></div>`; }
 export async function spojeView(el, cx, redo, close) {
   const {C, sk: SK, set: setSk} = await counts(cx, true), L = lib(true), T = typeList(L), PR = prSort(L);
   const sum = t => (t.it || []).map(q => `${q.n}× ${esc((L.pr[q.pr] || {}).sk || q.pr)}`).join('<i>·</i>');
@@ -204,6 +217,14 @@ export async function spojeView(el, cx, redo, close) {
     { const ca = SW.querySelector('[data-cmba]'); if (ca) ca.onclick = ev => { ev.stopPropagation(); const Z = getCmb(); Z.push({}); setCmb(Z); redo(); };
       SW.querySelectorAll('[data-cmbd]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const Z = getCmb(); Z.splice(+b.dataset.cmbd, 1); setCmb(Z); redo(); });
       SW.querySelectorAll('[data-cmb]').forEach(s => { s.onclick = ev => ev.stopPropagation(); s.onchange = () => { const [i, f] = s.dataset.cmb.split(':'), Z = getCmb(); Z[+i] = Object.assign({}, Z[+i], {[f]: s.value}); setCmb(Z); redo(); }; }); }
+    { const G = () => (getSg()[t.id] || []).map(g => Object.assign({}, g)), sv = L => { setSg(t.id, L); redo(); }, st = ev => ev.stopPropagation();
+      const ga = SW.querySelector('[data-sga]'); if (ga) ga.onclick = ev => { st(ev); const L = G(); L.push({}); sv(L); };
+      SW.querySelectorAll('[data-sgd]').forEach(b => b.onclick = ev => { st(ev); const L = G(); L.splice(+b.dataset.sgd, 1); sv(L); });
+      SW.querySelectorAll('[data-sgm]').forEach(s => { s.onclick = st; s.onchange = () => { const L = G(); L[+s.dataset.sgm].m = s.value; sv(L); }; });
+      SW.querySelectorAll('[data-sgx2]').forEach(b => b.onclick = ev => { st(ev); const [i, p] = b.dataset.sgx2.split(':'), L = G(), X = new Set(L[+i].x || []); X.has(p) ? X.delete(p) : X.add(p); L[+i].x = [...X]; sv(L); });
+      SW.querySelectorAll('[data-sgp]').forEach(b => b.onclick = ev => { st(ev); const [i, v] = b.dataset.sgp.split(':'), L = G(); L[+i].pos = v; sv(L); });
+      SW.querySelectorAll('[data-sge]').forEach(b => b.onclick = ev => { st(ev); const L = G(), g = L[+b.dataset.sge]; g.ends = g.ends ? 0 : 1; sv(L); });
+      SW.querySelectorAll('[data-sgf]').forEach(i => { i.onclick = st; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const [k, f] = i.dataset.sgf.split(':'), v = parseFloat(String(i.value).replace(',', '.')), L = G(); if (isFinite(v) && v) L[+k][f] = Math.round(v); else delete L[+k][f]; sv(L); }; }); }
     SW.querySelectorAll('[data-sglw]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const [pr, m] = b.dataset.sglw.split(':'), v = Object.assign({}, (getSt()[t.id] || {})[pr]); if (+v.low === +m) delete v.low; else v.low = +m; setSt(t.id, pr, v); redo(); });
     SW.querySelectorAll('[data-sgx]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const pr = b.dataset.sgx, v = Object.assign({}, (getSt()[t.id] || {})[pr]); if (v.ext) { delete v.ext; delete v.exA; } else { v.ext = 500; v.exA = b.dataset.sgxa; } setSt(t.id, pr, v); redo(); });
     SW.querySelectorAll('[data-sgxl]').forEach(i => { i.onclick = ev => ev.stopPropagation(); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const pr = i.dataset.sgxl, n = Math.round(parseFloat(String(i.value).replace(',', '.'))), v = Object.assign({}, (getSt()[t.id] || {})[pr]); if (n > 0) v.ext = n; else delete v.ext; setSt(t.id, pr, v); redo(); }; });

@@ -262,6 +262,9 @@ export function setSp(v) { const o = own(); o.spg = Object.assign({}, v || {}); 
 /* 13. 12. používateľ: Zlúčenie spojov – keď na jednom mieste vyjdú spoje a aj b, dá sa namiesto nich c (napr. B01 horný + B02 spodný = B03) */
 export const getCmb = () => ((((office() || {}).spj || {}).cmb) || []).map(x => Object.assign({}, x));
 export function setCmb(L) { const o = own(); if (L && L.length) o.cmb = L; else delete o.cmb; officeSave(); }
+/* 13. 12. používateľ: Segment – hlavný prvok, prvky, ktoré ho pretínajú, a ako sa do úsekov medzi nimi kladie spoj (napr. kotvy na pomúrnici medzi väzníkmi) */
+export const getSg = () => Object.assign({}, ((office() || {}).spj || {}).sg || {});
+export function setSg(t, L) { const o = own(); o.sg = o.sg || {}; if (L && L.length) o.sg[t] = L; else delete o.sg[t]; officeSave(); }
 export function setKr(t, a) { const o = own(); o.kr = o.kr || {}; if (a == null) delete o.kr[t]; else o.kr[t] = [...new Set(a)]; officeSave(); }
 export function setR2d(k, v) { const o = own(); o.r2d = o.r2d || {}; if (v == null) delete o.r2d[k]; else o.r2d[k] = !!v; officeSave(); }
 export function setS2d(k, v) { const o = own(); o.s2d = o.s2d || {}; if (v == null) delete o.s2d[k]; else o.s2d[k] = v; officeSave(); }

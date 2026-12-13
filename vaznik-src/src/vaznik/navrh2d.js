@@ -2,10 +2,10 @@
 // Používateľ: „ak položíš nejaký spoj, musíš vedieť prečo to tam je a musí to mať fixnú polohu… nie že o 200 mm ďalej neosadím, lebo tam už je“.
 // Každé miesto z modelu (contacts) → situácia (miesta.js) → detail(y) podľa schválených pravidiel (rovnaké ako v 3D) → symbol na pevnej polohe (SPP.sym2d).
 // Symbol nesie kľúč miesta (key) a dôvod (why): „už tam je“ = ten istý kľúč a detail, nie vzdialenosť.
-import {contacts, extCross, joinPts, lowBlocked} from './spoje.js';
+import {contacts, extCross, joinPts, lowBlocked, platesOf} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
-import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp, getCmb} from './spkat.js';
+import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp, getCmb, getSg} from './spkat.js';
 import {SPP} from './spravidla.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
@@ -37,6 +37,29 @@ const rotOf = (t, c, pr, X, o) => { const s = ((getRo()[t] || {})[pr]) || {ref: 
 const angF = (c, X, p) => { if (!(+p)) return 1; const H = c.hu || X, lh = Math.hypot(H[0], H[1]) || 1, lx = Math.hypot(X[0], X[1]) || 1, sn = Math.max(0.2, Math.abs(X[0] * H[1] - X[1] * H[0]) / lh / lx); return 1 + (+p / 100) * (1 / sn - 1); };
 const posOf = (t, c, pr, X, o) => { const {b, s} = rotOf(t, c, pr, X, o), a = b * Math.PI / 180, A = [Math.cos(a), Math.sin(a)], N = [-A[1], A[0]], dx = (+s.dx || 0) * angF(c, X, s.ang), dy = +s.dy || 0;
   return {x: c.at[0] + A[0] * dx + N[0] * dy, y: c.at[1] + A[1] * dx + N[1] * dy, r: b + (+s.r || 0)}; };
+/* SEGMENT (13. 12. používateľ): hlavný prvok sa pretínajúcimi prvkami rozdelí na úseky; do úsekov sa kladie spoj podľa nastavenia.
+   Úseky: pomúrnica (os, kus po kuse) alebo prvok krovu (os v jeho dĺžke). Body rezu = miesta spojov s vybranými prvkami. */
+export function segMains(R, C, m, X) { const out = [], Xs = new Set(X || []); if (!Xs.size) return out; C = C || contacts(R);
+  if (m === 'POM') platesOf(R).forEach(p => { const d = [p.B[0] - p.A[0], p.B[1] - p.A[1]], L = Math.hypot(d[0], d[1]) || 1, e = [d[0] / L, d[1] / L];
+      const cut = C.filter(c => c.kd === 'ul' && c.pi === p.i && Xs.has(preE(c.tm))).map(c => c.sP);
+      (p.pieces && p.pieces.length ? p.pieces : [{s0: 0, s1: L}]).forEach(pc => out.push({A: p.A, e, s0: pc.s0, s1: pc.s1, cut: cut.filter(s => s >= pc.s0 - 1 && s <= pc.s1 + 1), id: 'p' + p.i + '.' + (pc.k || 0)})); });
+  else (R.sol || []).forEach((S, k) => { if (preE(S.tm) !== m || S.lie || Math.abs(S.s || 0) > 1e-6) return; const F = R.byMark[S.tm]; if (!F || !F.box) return; const lu = Math.hypot(S.u[0], S.u[1]) || 1, e = [S.u[0] / lu, S.u[1] / lu], cc = (S.c || 1) * lu;
+      const pr = c => ((c.at[0] - S.P0[0]) * e[0] + (c.at[1] - S.P0[1]) * e[1]);
+      const cut = C.filter(c => { const hk = c.kd === 'vv' ? +c.key.split(':')[3] : c.kd === 'kv' ? c.hostK : null; return (c.k === k && Xs.has(c.kd === 'ul' ? 'POM' : preE(c.host))) || (hk === k && Xs.has(preE(c.tm))); }).map(pr);
+      out.push({A: S.P0, e, s0: F.box[0] * cc, s1: F.box[2] * cc, cut, id: 'e' + k}); });
+  return out; }
+function segPlace(R, C) { const SG = getSg(), AO = getAoff(), out = [];
+  Object.entries(SG).forEach(([t, L]) => { if (AO[t]) return; (L || []).forEach((g, gi) => { if (!g.m || !(g.x || []).length) return;
+    segMains(R, C, g.m, g.x).forEach(M => { const cuts = [...new Set(M.cut.map(s => Math.round(s)))].sort((a, b) => a - b).filter((s, i, A) => !i || s - A[i - 1] > 20), eo = +g.eo || 0;
+      const segs = []; for (let i = 0; i + 1 < cuts.length; i++) segs.push([cuts[i], cuts[i + 1], 0]);
+      if (g.ends && cuts.length) { if (cuts[0] - M.s0 > 1) segs.unshift([M.s0, cuts[0], 1]); if (M.s1 - cuts[cuts.length - 1] > 1) segs.push([cuts[cuts.length - 1], M.s1, 2]); }
+      segs.forEach(([a, b, en], si) => { const L0 = b - a; if (L0 < (+g.min || 0)) return; const lo = en === 1 ? M.s0 + eo : a, hi = en === 2 ? M.s1 - eo : b; if (hi - lo < 1) return;
+        const n = +g.max > 0 ? Math.max(1, Math.ceil(L0 / +g.max) - (g.pos === 'a' ? 0 : 0)) : 1, P = [];
+        if (g.pos === 'a') { for (let s = a + (+g.d || 0); s <= b - 1 && P.length < n; s += (+g.max || 1e9)) P.push(s); }
+        else for (let i = 0; i < n; i++) P.push(a + L0 * (i + 1) / (n + 1));
+        P.forEach((s, pi) => { s = Math.max(lo, Math.min(hi, s)); const an = Math.atan2(M.e[1], M.e[0]) * 180 / Math.PI, b0 = an <= -90 ? an + 180 : an > 90 ? an - 180 : an, ra = b0 * Math.PI / 180, N = [-Math.sin(ra), Math.cos(ra)], dy = +g.dy || 0;
+          out.push({n: t, x: M.A[0] + M.e[0] * s + N[0] * dy, y: M.A[1] + M.e[1] * s + N[1] * dy, r: b0 + (+g.r || 0), m: false, key: `sg:${t}:${gi}:${M.id}:${si}:${pi}`, k: 'sg', pr: g.m, why: `segment ${g.m}: ${Math.round(L0)} mm` }); }); }); }); }); });
+  return out; }
 export function navrh2d(R, noKr) {
   if (!R || !R.sol) return [];
   const C = contacts(R), S = situacie(R, C), out = [], pre = s => (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase();
@@ -80,5 +103,6 @@ export function navrh2d(R, noKr) {
   const o2 = out.filter((q, i) => !out.some((o, j) => j < i && o.n === q.n && Math.hypot(o.x - q.x, o.y - q.y) < 5));
   const keep = []; o2.forEach(q => { if (!SP.dup) { keep.push(q); return; } const J = jAt(q); if (!J) { keep.push(q); return; }
     const o = keep.find(z => z.n === q.n && z.el === q.el && z.jp === J); if (o) return; keep.push(Object.assign(q, {x: J[0], y: J[1], jp: J})); });
+  if (!noKr) segPlace(R, C).forEach(q => keep.push(q));
   return keep;
 }
