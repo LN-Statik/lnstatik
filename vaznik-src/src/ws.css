@@ -1721,4 +1721,7 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .vk-sheet .p2-pmh{display:none}.vk-sheet .p2-pm.sel{fill:#EFE3C4;stroke:#8C7A55}
 
 /* 13. 12. knižnica v 3D = knižnica z 2D (rovnaký vzhľad), pod lištou vľavo hore */
-.sp-lib.p2-3d.pl-side{top:62px;left:12px;bottom:64px;max-height:none;padding:6px 0!important}
+.sp-lib.p2-3d.pl-side{top:64px;left:12px;bottom:auto;max-height:calc(100% - 140px)}.sp-lib.p2-3d .lst{overflow:visible!important;padding:0!important;max-height:none!important}
+/* lišta nad knižnicou v 3D = lišta z 2D (p2-tb3) */
+.sp-top{width:74px;height:42px;box-sizing:border-box;padding:0!important;gap:0;display:flex;align-items:center;justify-content:center;background:rgba(16,18,22,.8)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:14px!important;box-shadow:none!important}
+#pg .sp-top .lt-b{border:0;background:none;color:var(--ink2);border-radius:8px;padding:6px 8px;min-height:0;display:grid;place-items:center}#pg .sp-top .lt-b.on{color:var(--ink2);background:none}

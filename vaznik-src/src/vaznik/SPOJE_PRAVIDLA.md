@@ -201,6 +201,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - PN2 → N11: spoj zatiaľ neriešime.
 
 # HISTÓRIA A POUČENIA
+- 13. 12.: knižnica v 3D „to isté ako v 2D“ – nestačia rovnaké riadky, treba rovnakú štruktúru (section, lišta 74 × 42, rozmazanie, značka polohy) a overiť meraním polôh oproti 2D a snímkou vedľa seba.
 - 13. 12.: po odstránení tlačidiel z lišty ostalo ich zapojenie (q(...).onclick na null) a panel 3D prestal fungovať – pri mazaní tlačidla zmazať aj jeho zapojenie a overiť panel klikom (chyby stránky v teste). Pred zmazaním funkcie hľadať jej použitie v celom súbore, nie len v upravenej časti, a nenasadiť, keď build zlyhal.
 - 13. 12.: zoznam spojov bol prázdny, ale 3D ukazovalo staré spoje – po prevzatí z 2D sa scéna neprekreslila. Po každej zmene zoznamu mimo nástroja prekresliť 3D a overiť aj obraz (počet symbolov v scéne), nielen zoznam.
 - 13. 12.: po zavedení spojov rohov pomúrnica pretŕčala – stará ručná úprava konca sa pripočítala k už predĺženému rohu a otočený smer kusu ju dal na opačný koniec. Pri zmene základného tvaru vždy overiť, ako sa naň viažu uložené úpravy.
