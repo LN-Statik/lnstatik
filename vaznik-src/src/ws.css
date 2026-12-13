@@ -1739,13 +1739,14 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 
 /* 13. 12. používateľ: „prepracuj všetky okná – ako v 3D (rozmazané), len menej priehľadné, pre všetky okná v appke“.
    Jedno sklo pre všetky okná, panely a lišty: tmavé, rozmazané, rovnaké nad strechou aj nad pôdorysom. */
-:root{--glass-bg:rgba(15,16,20,.84);--glass-bg2:rgba(15,16,20,.9);--glass-blur:blur(24px) saturate(.6);--glass-bd:1px solid rgba(255,255,255,.07)}
-.ap-sheet,.ws-pop,.p2-lyr,.p2-ldp,.vzt,.pf-box,.pl-seg,.p2-bot .p2-tools,.p2-tb3,.sp-top,.ws-tools > *,.p2-st,.vw-find > *{background:var(--glass-bg)!important;backdrop-filter:var(--glass-blur)!important;-webkit-backdrop-filter:var(--glass-blur)!important;border:var(--glass-bd)!important}
-.ap-sheet{box-shadow:0 24px 70px rgba(0,0,0,.45)!important}
+:root{--glass-bg:rgba(4,5,7,.72);--glass-bg2:rgba(16,18,22,.94);--glass-blur:blur(7px);--glass-bd:1px solid rgba(255,255,255,.07)}      /* 13. 12.: všetky okná = „feeling“ pásu pod popismi v knižnici 3D (jemne rozmazané, menej priehľadné) */
+#pg .ap-sheet[class],#pg .ws-pop,#pg .p2-lyr,#pg .p2-ldp,#pg .vzt,#pg .pf-box,#pg .pl-seg,#pg .p2-bot .p2-tools,#pg .p2-tb3,#pg .sp-top,#pg .ws-tools > *,#pg .p2-st,#pg .vw-find > *{background:var(--glass-bg)!important;backdrop-filter:var(--glass-blur)!important;-webkit-backdrop-filter:var(--glass-blur)!important;border:var(--glass-bd)!important}
+#pg .ap-sheet[class]{box-shadow:0 24px 70px rgba(0,0,0,.45)!important}
 .pf-ov{background:rgba(0,0,0,.25)!important}
 /* knižnica 2D aj 3D (13. 12. používateľ: „panel pod symbolmi mal iný feeling“): pás so značkami plný, pod popismi samostatné mliečne rozmazanie (p2-bk) – menej priehľadné */
 .p2-side.cmp,.p2-side.cmp.wide{background:linear-gradient(90deg,var(--glass-bg2) 0 72px,transparent 72px)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:var(--glass-bd)!important}
 .p2-side.cmp:not(.wide){background:var(--glass-bg2)!important}
-.p2-bk{background:linear-gradient(90deg,rgba(12,13,17,.86),rgba(12,13,17,.74))!important;backdrop-filter:blur(16px) saturate(.7)!important;-webkit-backdrop-filter:blur(16px) saturate(.7)!important}
+.p2-bk{background:linear-gradient(90deg,rgba(4,5,7,.8),rgba(4,5,7,.56))!important;backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important}      /* 13. 12.: pôvodný „feeling“ (jemne rozmazaný model pod popismi), len o niečo menej priehľadný */
 /* 13. 12. používateľ: 2D = 3D aj v tieni (3D mal tieň a jemný obrys z .sp-lib, 2D nie) */
 .p2-side.cmp,.p2-side.cmp.wide,.sp-lib.p2-3d,.p2-tb3,.sp-top{box-shadow:0 22px 50px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07)!important}
+.vzt.vzt,.pf-ov .pf-box{background:var(--glass-bg)!important;backdrop-filter:var(--glass-blur)!important;-webkit-backdrop-filter:var(--glass-blur)!important;border:var(--glass-bd)!important}
