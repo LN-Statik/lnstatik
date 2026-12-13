@@ -1102,7 +1102,7 @@ html.dk .vzk-view svg.vzk-svg.p2-svg{filter:none}
 @media print{.so-add,.so-del{display:none}}
 .skold td.rz input::placeholder{color:#1F2328}
 .p2-dim line{stroke:#8FD3A0;stroke-width:1px}.p2-dim text{fill:#8FD3A0;font-family:Arial,sans-serif}.p2-dim.on line{stroke:#5AA0FF}.p2-dim.on text{fill:#5AA0FF}.p2-dim.pv line{stroke:#FFD24A;stroke-dasharray:5 4}.p2-dim.pv text{fill:#FFD24A}
-.p2-svg text.hov{fill:#FFFFFF!important}.p2-svg text.sel{fill:#5AA0FF!important;text-decoration:underline}
+.p2-svg text.hov{fill:#FFFFFF!important}.p2-svg text.sel{fill:#5AA0FF!important}
 .mtold th.pp{width:34%}.mtold th:nth-child(5){width:20%}
 .p2-ghost{opacity:.5;pointer-events:none}
 /* Sklad ako v Exceli 1_SP_Gen (3. 12.) */
