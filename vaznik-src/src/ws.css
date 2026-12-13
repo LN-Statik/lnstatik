@@ -2047,3 +2047,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .ro-seg button:hover,#pg .ro-an button:hover{color:#E4E6EA}#pg .ro-seg button.on,#pg .ro-an button.on{background:#2A2D33;color:#F1F2F4}
 #pg .ro-an{display:flex;align-items:center;gap:2px}#pg .ro-an b{min-width:40px;text-align:center;color:#F1F2F4;font-weight:500;font-size:12.5px}
 #pg .ro-an button:not(.q){font-size:15px;padding:2px 8px}#pg .ro-an .q{margin-left:2px}#pg .ro-an b + button{margin-right:10px}
+/* 13. 12. používateľ: vlastný uhol natočenia */
+#pg .ro-in{display:inline-flex;align-items:center;height:28px;margin:0 6px;padding:0 8px;border-radius:7px;background:#16171B;border:1px solid rgba(255,255,255,.07)}
+#pg .ro-in:focus-within{border-color:rgba(255,255,255,.25)}
+#pg .ro-in input{width:42px;border:0;background:none;color:#F1F2F4;font-size:12.5px;text-align:right;outline:none;-moz-appearance:textfield}#pg .ro-in input::-webkit-inner-spin-button,#pg .ro-in input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#pg .ro-in i{font-style:normal;color:#8A8F98;margin-left:2px}
