@@ -4,7 +4,7 @@ import {dxfDecode, parseDxf, writeDxf} from './dxf2d.js';
 import {opravSteny, stenyZap} from './steny2d.js';
 import {stenyObj, vaznikyObj, stenyObrys, objAt, objInfo, objRef, polyD} from './objekty.js';
 import {autoSymbols, symbolsIn, isTrussLayer, pieces, pamirAnchors, situations} from './osad2d.js';
-import {pfxOf} from './predpony.js';
+import {pfxOf, pfxGet} from './predpony.js';
 import {BL2} from './blok2d.js';
 import {SPP} from './spravidla.js';
 import {buildIndex, snapAt, ortho, snapMark, distSeg, SNAP_N, segInRect, segTouchRect} from './draw2d.js';
@@ -270,8 +270,11 @@ function render(box, panZoom) {
   const redraw = () => { prunePty(); svg.querySelector('.p2-sy').innerHTML = symsSvg(); const sd0 = box.querySelector('.p2-side'); sd0.innerHTML = sideHtml(); sd0.classList.toggle('closed', !!P.pclosed); sd0.classList.add('cmp'); sd0.classList.toggle('wide', !P.pcmp);      /* 12. 12.: symboly vždy rovnako, rozbalené = vedľa nich mliečny pás s popisom */ box.querySelector('.p2-tb3').innerHTML = P._top || ''; { const t4 = box.querySelector('.p2-tb4'); if (t4) t4.innerHTML = P._bot || ''; } wireSide(); sumDraw(); if (typeof syncTools === 'function') syncTools(); sbSync(); sumDraw(); };
   /* 13. 12. používateľ: v súhrne aj prvky na streche (väzníky podľa označenia) – klik ich označí v pôdoryse */
   const prvkyHtml = () => { if (!OR) return ''; const G = {}; vaznikyObj(OR).forEach(v => { (G[v.mark] = G[v.mark] || {m: v.mark, n: 0, nm: v.name}).n++; }); const L = Object.values(G).sort((a, b) => a.m.localeCompare(b.m, 'sk', {numeric: true})); if (!L.length) return '';
-    return `<div class="sj-sum sj-pv"><h4>Prvky strechy</h4><div class="sj-bl">${L.map(g => `<button class="sj-ob${P.osel === 'M:' + g.m ? ' on' : ''}" data-obm="${esc(g.m)}" title="${esc(g.m + (g.nm ? ' · ' + g.nm : '') + ' – označiť v pôdoryse')}"><b>${esc(g.m)}</b><i>${g.n}</i></button>`).join('')}</div></div>`; };
-  const sumDraw = () => { const w = box.querySelector('.p2-sumw'); if (!w) return; w.hidden = !P.sum; if (P.sum) import('./spojepanel.js').then(m => { if (!P.sum) return; w.innerHTML = m.spojeSumHtml(counts()) + prvkyHtml();
+    /* 13. 12. používateľ: po kategóriách (predpona), rozbalená najviac jedna */ const C = {}, R = (pfxGet().rows || []); L.forEach(g => { const k = (g.m.match(/^[A-Z]+/i) || [g.m])[0].toUpperCase(); (C[k] = C[k] || {k, L: [], n: 0}).L.push(g); C[k].n += g.n; });
+    const nm = c => { const r = R.find(x => x.p === c.k); return (r && r.n) || c.L[0].nm || c.k; };
+    return `<section class="sj-sec"><div class="sj-sum sj-pv"><h4>Prvky strechy</h4>${Object.values(C).map(c => { const op = P.pvOpen === c.k; return `<div class="sj-pc${op ? ' op' : ''}"><button class="sj-pch" data-pvc="${esc(c.k)}"><b>${esc(c.k)}</b><span>${esc(nm(c))}</span><i>${c.n}</i><svg viewBox="0 0 20 20" width="12" height="12"><path d="${op ? 'M6 12l4-4 4 4' : 'M6 8l4 4 4-4'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${op ? `<div class="sj-bl">${c.L.map(g => `<button class="sj-ob${P.osel === 'M:' + g.m ? ' on' : ''}" data-obm="${esc(g.m)}" title="${esc(g.m + (g.nm ? ' · ' + g.nm : '') + ' – označiť v pôdoryse')}"><b>${esc(g.m)}</b><i>${g.n}</i></button>`).join('')}</div>` : ''}</div>`; }).join('')}</div></section>`; };
+  const sumDraw = () => { const w = box.querySelector('.p2-sumw'); if (!w) return; w.hidden = !P.sum; if (P.sum) import('./spojepanel.js').then(m => { if (!P.sum) return; w.innerHTML = m.spojeSumHtml(counts()) + (prvkyHtml() || '<section class="sj-sec"><div class="sj-sum"><h4>Prvky strechy</h4><div class="sj-e">–</div></div></section>');
+    w.querySelectorAll('[data-pvc]').forEach(b => b.onclick = () => { P.pvOpen = P.pvOpen === b.dataset.pvc ? null : b.dataset.pvc; sumDraw(); });
     w.querySelectorAll('[data-obm]').forEach(b => b.onclick = () => { const id = 'M:' + b.dataset.obm; P.osel = P.osel === id ? null : id; objRedraw(); sumDraw(); const L = vaznikyObj(OR).filter(v => v.mark === b.dataset.obm); status({x: 0, y: 0}, null, P.osel && L.length ? ' · ' + objInfo(L[0]) + ' · ' + L.length + ' ks' : ''); }); }); };
   /* 12. 12. používateľ: zbalený panel – bez vodorovného posúvania a bez lišty prehliadača; na okraji len tenká čiara polohy a decentné šípky hore / dole */
   const SD = box.querySelector('.p2-side'), SB = box.querySelector('.p2-sb');

@@ -20,7 +20,7 @@ const matHtml = M => M.length ? M.map(m => `<div class="sj-m" title="${esc(m.sk)
 
 /* ÚZKY SÚHRN (2D, ikona dole): materiál so skladom + použité bloky */
 export function spojeSumHtml(C) { const L = lib(true), U = typeList(L).filter(t => C[t.id]);
-  return `<div class="sj-sum"><h4>Materiál</h4>${matHtml(spojeMat(C))}<h4>Bloky</h4><div class="sj-bl">${U.map(t => `<span title="${esc(t.id + (t.sk ? ' · ' + t.sk : ''))}">${symIcoL(t, 20)}<b>${esc(t.id)}</b><i>${C[t.id]}</i></span>`).join('') || '<div class="sj-e">–</div>'}</div></div>`; }
+  return `<section class="sj-sec"><div class="sj-sum"><h4>Materiál</h4>${matHtml(spojeMat(C))}</div></section><section class="sj-sec"><div class="sj-sum"><h4>Bloky</h4><div class="sj-bl">${U.map(t => `<span title="${esc(t.id + (t.sk ? ' · ' + t.sk : ''))}">${symIcoL(t, 20)}<b>${esc(t.id)}</b><i>${C[t.id]}</i></span>`).join('') || '<div class="sj-e">–</div>'}</div></div></section>`; }
 
 async function counts(cx, withSk) { const P2 = await import('./plan2d.js'), d = await P2.plan2dData({zk: cx.zk, dxf: cx.pd}), C = {};
   d.syms.forEach(q => { C[q.n] = (C[q.n] || 0) + 1; }); return withSk ? {C, sk: d.sklad || {}, set: P2.setSklad} : C; }

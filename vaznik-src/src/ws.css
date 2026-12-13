@@ -1812,3 +1812,13 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-svg .p2-obg .p2r-prvok{stroke:#8A847A;stroke-width:1px;stroke-dasharray:calc(var(--s,.05) * 260px) calc(var(--s,.05) * 70px) calc(var(--s,.05) * 30px) calc(var(--s,.05) * 70px)}
 .p2-svg text.p2-pop{fill:#BDB5A6}
 .vk-sheet .p2-geo .p2r-pom{fill:#EFE3C4;stroke:#8C7A55}.vk-sheet .p2-obg .p2r-prvok{stroke:#1F2328;stroke-dasharray:calc(var(--mm) * 4.5) calc(var(--mm) * 1) calc(var(--mm) * .35) calc(var(--mm) * 1)}.vk-sheet > g text.p2-pop{fill:#3C4148}
+/* 13. 12.: prvky strechy po kategóriách – rozbalená najviac jedna */
+.sj-pc{border-top:1px solid rgba(255,255,255,.05)}.sj-pc:first-of-type{border-top:0}
+.sj-pch{display:flex;align-items:center;gap:8px;width:100%;padding:7px 6px;background:none;border:0;color:inherit;font-size:12.5px;cursor:pointer;border-radius:7px;text-align:left}
+.sj-pch:hover{background:rgba(255,255,255,.04)}.sj-pch b{min-width:26px;font-weight:600}.sj-pch span{flex:1;color:#8A8F98;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sj-pch i{font-style:normal;color:#9CCBB0;font-variant-numeric:tabular-nums}.sj-pch svg{color:#6E737B}
+.sj-pc.op .sj-pch{color:#E4E6EA}.sj-pc.op .sj-bl{padding:2px 0 8px}
+/* 13. 12. používateľ: súhrn ≡ vždy rovnako veľký – celá výška, pevná šírka, tri rovnaké časti (Materiál · Bloky · Prvky strechy), každá sa posúva sama */
+#pg .p2-sumw:not([hidden]){display:flex;flex-direction:column;top:12px;bottom:72px;max-height:none;width:280px;overflow:hidden;padding:6px 0 6px!important}
+#pg .p2-sumw .sj-sec{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent;padding:0 16px}
+#pg .p2-sumw .sj-sec + .sj-sec{border-top:1px solid rgba(255,255,255,.06)}
+#pg .p2-sumw .sj-sec h4{margin:0!important;padding:10px 0 6px}
