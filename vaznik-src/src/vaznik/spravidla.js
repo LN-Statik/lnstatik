@@ -97,7 +97,7 @@ export const SPP = {
   },
   /* 13. 12. používateľ: „ukladaj len symboly, v ktorých si si na 100 % istý“ – detail@situácia, ktoré na výkrese 26ZK153 sedeli všetky. Ostatné (D02 koniec, E01 krokvová spojka, F07/F01 W, A01, C01, D04) až po vysvetlení. */
   /* 13. 12. oprava stien v pôdoryse 2D (steny2d.js): tol = zhoda čiar [mm], kon = koniec pomúrnice ešte „pri rohu“ [mm], pravy = odchýlka od 90° pre roh L [°], sikmy = pod týmto uhlom je to šev v priamke [°], sipka = max. strana šípky Pamiru [mm], sipkaPar = hroty dvojice od seba [mm]; komín (typ steny v JSON) sa nespája */
-  steny: {on: true, tol: 2, kon: 400, pravy: 10, sikmy: 10, sipka: 250, sipkaPar: 300, stlp: 600, uroven: 20, medzera: 10},      /* stlp = stena kratšia = stĺp (nespája sa) [mm]; uroven = vrch stien v rovnakej úrovni ± [mm]; medzera = do koľko mm je medzera medzi stenami chyba (kontrola) */
+  steny: {on: true, tol: 2, kon: 400, pravy: 10, sikmy: 10, sipka: 250, sipkaPar: 300, stlp: 600, uroven: 20},      /* stlp = stena kratšia = stĺp (nespája sa) [mm]; uroven = vrch stien v rovnakej úrovni ± [mm] */
   isty: ['B01@vv|knk', 'B01@vv|s', 'B01@vv|nknk', 'B02@vv|v', 'B03@vv|r', 'B03@vv|pn', 'D02@ul|m', 'D02@ul|s', 'D05@ul|stit', 'D05@vv|v', 'D06@vv|v', 'E01@vv|v'],
   ostry: 32,      // ° – námetok k nárožáku pod menším uhlom = ostrý (rohový N1)
   stit: {tol: 60},      // mm – väzník je štítový, keď jeho os je v páse rovnobežnej steny (polovica hrúbky steny + tol)

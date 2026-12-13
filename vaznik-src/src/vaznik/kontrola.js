@@ -15,10 +15,10 @@ export function checks(ctx) {
   const {R, pjson, bvx} = ctx, out = [];
   /* 12. 12. používateľ: Podklady sú v ikone ✓ v hlavičke – v Kontrole nie dvakrát */
   if (R && R.pom) { const P = R.pom; out.push({k: 'pom', n: 'Pomúrnica', st: P.ok ? 'ok' : 'bad', sum: P.ok ? 'JSON = výkres = 3D' : 'nesedí', html: () => `<p class="kp ${P.ok ? 'ok' : 'bad'}">${esc(P.det || '')}</p>`}); }
-  /* 13. 12. používateľ: steny z IFC – dve steny cez seba (rovnobežné) a medzera do 10 mm sú skôr chyby v modeli Pamiru */
+  /* 13. 12. používateľ: steny z IFC – dve steny cez seba (rovnobežné) je skôr chyba v modeli Pamiru; malé medzery sa nehlásia */
   if (R && R.pmr && R.pmr.layout && (R.pmr.layout.walls || []).length) { const L = stenyChyby(R.pmr.layout.walls);
-    out.push({k: 'ste', n: 'Steny', st: L.length ? 'wa' : 'ok', sum: L.length ? L.length + (L.length === 1 ? ' miesto na overenie' : L.length < 5 ? ' miesta na overenie' : ' miest na overenie') : 'bez prekrytia a medzier',
-      html: () => L.length ? `<table class="kt"><thead><tr><th>Steny</th><th>Čo</th><th class="r">mm</th></tr></thead><tbody>${L.map(e => `<tr><td><b>${esc(e.a)}</b> + <b>${esc(e.b)}</b></td><td>${esc(e.co)}</td><td class="r">${e.mm}</td></tr>`).join('')}</tbody></table>` : '<p class="kp ok">Steny sa neprekrývajú a nemajú medzery do 10 mm.</p>'}); }
+    out.push({k: 'ste', n: 'Steny', st: L.length ? 'wa' : 'ok', sum: L.length ? L.length + (L.length === 1 ? ' miesto na overenie' : L.length < 5 ? ' miesta na overenie' : ' miest na overenie') : 'bez prekrytia',
+      html: () => L.length ? `<table class="kt"><thead><tr><th>Steny</th><th>Čo</th><th class="r">mm</th></tr></thead><tbody>${L.map(e => `<tr><td><b>${esc(e.a)}</b> + <b>${esc(e.b)}</b></td><td>${esc(e.co)}</td><td class="r">${e.mm}</td></tr>`).join('')}</tbody></table>` : '<p class="kp ok">Steny sa neprekrývajú.</p>'}); }
   if (pjson) {
     const S = rezivoSplit(pjson), B = bvx && bvx.frames, grp = L => { const G = []; L.forEach(e => { let g = G.find(x => x.pfx === e.pfx); if (!g) G.push(g = {pfx: e.pfx, nm: e.nm, L: [], n: 0}); g.L.push(e.label); g.n += e.n; }); return G; };
     let bad = 0; const rows = [];
@@ -37,16 +37,16 @@ export function checks(ctx) {
   }
   return out;
 }
-/* dvojice stien v rovnakej úrovni (vrch steny): rovnobežné cez seba (prekryv > 5 mm) a medzera 0,5–10 mm (SPP.steny) */
-function stenyChyby(walls) { const C = SPP.steny || {}, mx = C.medzera || 10, W = walls.filter(w => w.poly && w.poly.length >= 3 && !/kom[ií]n|chimney/i.test((w.typ || '') + ' ' + (w.name || ''))).map(w => ({n: w.name || '', Q: w.poly.map(p => [p[0], p[1]]), zt: w.zt})), out = [];
+/* dvojice stien v rovnakej úrovni (vrch steny): rovnobežné cez seba (prekryv > 5 mm). Malé medzery sa nehlásia (13. 12. používateľ: nič nemenia) */
+function stenyChyby(walls) { const C = SPP.steny || {}, W = walls.filter(w => w.poly && w.poly.length >= 3 && !/kom[ií]n|chimney/i.test((w.typ || '') + ' ' + (w.name || ''))).map(w => ({n: w.name || '', Q: w.poly.map(p => [p[0], p[1]]), zt: w.zt})), out = [];
   const ax = Q => Q.map((a, i) => { const b = Q[(i + 1) % Q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
   const pr = (Q, n) => { const v = Q.map(p => p[0] * n[0] + p[1] * n[1]); return [Math.min(...v), Math.max(...v)]; };
   const dir = Q => { let b = null; Q.forEach((a, i) => { const c = Q[(i + 1) % Q.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (!b || l > b.l) b = {l, d: [(c[0] - a[0]) / l, (c[1] - a[1]) / l]}; }); return b.d; };
   for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length; j++) { const a = W[i], b = W[j]; if (a.zt != null && b.zt != null && Math.abs(a.zt - b.zt) > (C.uroven || 20)) continue;
-    let pen = Infinity, gap = -Infinity; [...ax(a.Q), ...ax(b.Q)].forEach(n => { const A = pr(a.Q, n), B = pr(b.Q, n), o = Math.min(A[1], B[1]) - Math.max(A[0], B[0]); pen = Math.min(pen, o); gap = Math.max(gap, -o); });
+    let pen = Infinity; [...ax(a.Q), ...ax(b.Q)].forEach(n => { const A = pr(a.Q, n), B = pr(b.Q, n); pen = Math.min(pen, Math.min(A[1], B[1]) - Math.max(A[0], B[0])); });
     const da = dir(a.Q), db = dir(b.Q), par = Math.abs(da[0] * db[1] - da[1] * db[0]) < 0.02;
     if (pen > 5 && par) out.push({a: a.n, b: b.n, co: 'rovnobežné steny cez seba', mm: Math.round(pen)});
-    else if (gap > 0.5 && gap <= mx) out.push({a: a.n, b: b.n, co: 'medzera medzi stenami', mm: Math.round(gap * 10) / 10}); }
+  }
   return out; }
 export const nBad = ctx => checks(ctx).filter(c => c.st === 'bad' || c.st === 'wa').length;
 
