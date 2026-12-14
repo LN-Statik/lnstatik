@@ -44,6 +44,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - Cieľ pre čiarovú verziu s výsledkami (14. 12., obrázok od používateľa): pohľad na jeden väzník v jeho rovine (2D), svetlé pozadie, mierka v mm hore a vľavo; prúty ako čiary s uzlami, zaťažovacie plochy pri pásoch, spojité zaťaženie šrafované, priebehy síl farebne (N / V / M) s hodnotami pri uzloch a prútoch, deformovaný tvar, reakcie. Príde s výpočtom (etapa 3–4).
 
+- Oblasti vetra na streche (14. 12., `statvietor.js`, prevzaté z archívnej statiky 30. 11.): pri aktívnom stave druhu vietor (alebo zapnutých Oblastiach v páse vpravo) farebné oblasti F, G, H, I, J, L, M, N na rovinách strechy (plochy z IFC + rovina cez horné pásy), písmeno a cpe,10 (sanie / tlak), šípka smeru vetra; smer +X / −X / +Y / −Y; e = min(b; 2h), h od spodku stien. Rozdelenie zjednodušené podľa obr. 7.8 / 7.9 a cpe,10 podľa tab. 7.4a / 7.5 (θ = 0°) – OVERIŤ. Farby bez oranžovej.
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
