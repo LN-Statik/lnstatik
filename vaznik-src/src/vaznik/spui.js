@@ -1939,7 +1939,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
     const x = el.querySelector('[data-ppx]'); if (x) x.onclick = () => { SPS.anaNd = null; SPS.anaMem = null; layer.rebuild(); redraw(); }; }
   el.querySelectorAll('[data-ancpe]').forEach(b => b.onclick = () => { const c = SPS.SP.zat && SPS.SP.zat.cases.find(q => q.typ === 'W'); if (c) { c.cpe = b.dataset.ancpe; spSave(); } layer.rebuild(); redraw(); });
   el.querySelectorAll('[data-anwd]').forEach(b => b.onclick = () => { SPS.anaWd = +b.dataset.anwd; layer.rebuild(); redraw(); });
-  el.querySelectorAll('[data-anfk]').forEach(b => b.onclick = () => { const k = b.dataset.anfk; if (SPS.anaF && (SPS.anaFk || 'M') === k) SPS.anaF = false; else { SPS.anaFk = k; SPS.anaF = true; } layer.rebuild(); redraw(); });      /* znova klik = model */
+  el.querySelectorAll('[data-anfk]').forEach(b => b.onclick = () => { const k = b.dataset.anfk; if (SPS.anaF && (SPS.anaFk || 'M') === k) SPS.anaF = false; else { SPS.anaFk = k; SPS.anaF = true; if (k === 'U') SPS.anaPc = true; } layer.rebuild(); redraw(); });      /* znova klik = model; Posúdenie vždy otvorí kartu */
   el.querySelectorAll('[data-ancs]').forEach(t => t.onclick = () => { const Z = zat(R); if (!Z) return; Z.act = t.dataset.ancs; spSave(); layer.rebuild(); redraw(); });      /* 14. 12. používateľ: „zobraziť na väzníku stav, ktorý nevyhovuje“ */
   el.querySelectorAll('[data-anck]').forEach(b => b.onclick = () => { SPS.anaCkOff = !SPS.anaCkOff; try { localStorage.setItem('vz.anaCk', SPS.anaCkOff ? '0' : '1'); } catch (er) { /* nič */ } layer.rebuild(); redraw(); });
   el.querySelectorAll('[data-anfr]').forEach(b => b.onclick = () => { SPS.anaR = !SPS.anaR; layer.rebuild(); redraw(); });
