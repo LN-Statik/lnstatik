@@ -38,6 +38,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Len 3D (ako SCIA): dole lišta Zaťaženie / Reakcie / N / V / M / Priehyb / σ / Model / ozubené koliesko; vľavo zaťažovacie stavy a kombinácie.
 - Model: drevo skryté, väzníky farebne podľa úlohy, symboly podpier, legenda – musí vysvetliť, ako strecha funguje.
 - Podklady a správa na liste A4 (vpravo hore).
+- 14. 12. Analytický model (zatiaľ len zobrazenie, bez výpočtu): symbol statiky vedľa 3D v hlavičke (štandardne vypnutý). Zapnutý: model ostáva, vybraný prvok sa ukáže ako osi prútov z IFC (pásy modro, výplň sivo), uzly (koniec osi pritiahnutý na os susedného prúta do 120 mm, zlúčenie do 30 mm – OVERIŤ pri výpočte) a podpery (miesta, kde prvok leží: ul / vv / kv). Dole namiesto Plné / Spojovací lišta statiky: Vybraný prvok / Celá strecha · Uzly · Podpery.
 - 2. 12. Vybraný väzník ako v SCIA: pohľad presne spredu takmer bez perspektívy (úzky uhol kamery), na celú šírku; spojité zaťaženie = pás nad prútom s hustými šípkami (tlak k prútu, sanie od prútu), popis len pri zmene hodnoty; M a V po dĺžke prúta (parabola pri spojitom zaťažení).
 
 ## 5. Poučenia z ladenia
