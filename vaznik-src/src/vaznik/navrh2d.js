@@ -7,6 +7,8 @@ import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
 import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp, getCmb, getSg} from './spkat.js';
 import {SPP} from './spravidla.js';
+import {toWorld} from '../apps/vazniky/geom3d.js';
+import {lib} from './spkat.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
 const BEZ = new Set(['zv', 'vv|o', 'vv|pnv2']);
@@ -95,7 +97,7 @@ export function segMains(R, C, m, X) { const out = [], Xs = new Set(X || []); if
       const J = getSp().join ? (joinExt(R)[p.i] || [0, 0]) : [0, 0], PC = p.pieces && p.pieces.length ? p.pieces : [{s0: 0, s1: L}];
       const cut = J[0] || J[1] ? C.filter(c => c.kd === 'ul' && Xs.has(preE(c.tm))).map(c => { const r = [c.at[0] - p.A[0], c.at[1] - p.A[1]], s = r[0] * e[0] + r[1] * e[1], lat = Math.abs(r[0] * e[1] - r[1] * e[0]); return c.pi === p.i ? c.sP : lat <= p.hw + 5 && s >= -J[0] - 5 && s <= L + J[1] + 5 ? s : null; }).filter(s => s != null)
         : C.filter(c => c.kd === 'ul' && c.pi === p.i && Xs.has(preE(c.tm))).map(c => c.sP);
-      PC.forEach((pc, pi) => { const s0 = pi === 0 ? pc.s0 - J[0] : pc.s0, s1 = pi === PC.length - 1 ? pc.s1 + J[1] : pc.s1; out.push({A: p.A, e, s0, s1, cut: cut.filter(s => s >= s0 - 1 && s <= s1 + 1), id: 'p' + p.i + '.' + (pc.k || 0), gapEnd: [pi > 0, pi < PC.length - 1]}); }); });
+      PC.forEach((pc, pi) => { const s0 = pi === 0 ? pc.s0 - J[0] : pc.s0, s1 = pi === PC.length - 1 ? pc.s1 + J[1] : pc.s1; out.push({A: p.A, e, s0, s1, cut: cut.filter(s => s >= s0 - 1 && s <= s1 + 1), id: 'p' + p.i + '.' + (pc.k || 0), gapEnd: [pi > 0, pi < PC.length - 1], hw: p.hw, top: p.top}); }); });
   else (R.sol || []).forEach((S, k) => { if (preE(S.tm) !== m || S.lie || Math.abs(S.s || 0) > 1e-6) return; const F = R.byMark[S.tm]; if (!F || !F.box) return; const lu = Math.hypot(S.u[0], S.u[1]) || 1, e = [S.u[0] / lu, S.u[1] / lu], cc = (S.c || 1) * lu;
       const pr = c => ((c.at[0] - S.P0[0]) * e[0] + (c.at[1] - S.P0[1]) * e[1]);
       const cut = C.filter(c => { const hk = c.kd === 'vv' ? +c.key.split(':')[3] : c.kd === 'kv' ? c.hostK : null; return (c.k === k && Xs.has(c.kd === 'ul' ? 'POM' : preE(c.host))) || (hk === k && Xs.has(preE(c.tm))); }).map(pr);
@@ -132,9 +134,9 @@ function pomChains(R, C, Xs) { const PL = platesOf(R), JX = joinExt(R), out = []
     for (let i = 1; i < parts.length; i++) mkC(parts[i - 1], parts[i], parts[i].off); if (seq.loop && parts.length > 1) mkC(parts[parts.length - 1], parts[0], 0);
     const endJ = z => { const ia = P.indexOf(z.a); return z.rev ? [z.a.xb > 0 && !link[ia][1], z.a.xa > 0 && !link[ia][0]] : [z.a.xa > 0 && !link[ia][0], z.a.xb > 0 && !link[ia][1]]; };
     const tEnd = seq.loop ? [false, false] : [endJ(parts[0])[0], endJ(parts[parts.length - 1])[1]];
-    out.push({A: [0, 0], e: [1, 0], s0: 0, s1: tot, cut, loop: !!seq.loop, at, id: 'c' + ci, mg: Math.max(...parts.map(z => 2 * z.a.p.hw), 20), corners, tEnd}); });
+    out.push({A: [0, 0], e: [1, 0], s0: 0, s1: tot, cut, loop: !!seq.loop, at, id: 'c' + ci, mg: Math.max(...parts.map(z => 2 * z.a.p.hw), 20), corners, tEnd, hw: Math.min(...parts.map(z => z.a.p.hw)), top: parts[0].a.p.top}); });
   /* pomúrnice s medzerou (rez) ostávajú samostatne */
-  P.filter(a => a.gaps).forEach(a => a.p.pieces.forEach((pc, pi) => out.push({A: a.p.A, e: a.e, s0: pc.s0, s1: pc.s1, gapEnd: [pi > 0, pi < a.p.pieces.length - 1], cut: C.filter(c => c.kd === 'ul' && c.pi === a.p.i && Xs.has(preE(c.tm))).map(c => c.sP).filter(s => s >= pc.s0 - 1 && s <= pc.s1 + 1), id: 'p' + a.p.i + '.' + (pc.k || 0)})));
+  P.filter(a => a.gaps).forEach(a => a.p.pieces.forEach((pc, pi) => out.push({A: a.p.A, e: a.e, s0: pc.s0, s1: pc.s1, gapEnd: [pi > 0, pi < a.p.pieces.length - 1], cut: C.filter(c => c.kd === 'ul' && c.pi === a.p.i && Xs.has(preE(c.tm))).map(c => c.sP).filter(s => s >= pc.s0 - 1 && s <= pc.s1 + 1), id: 'p' + a.p.i + '.' + (pc.k || 0), hw: a.p.hw, top: a.p.top})));
   return out; }
 /* SEGMENT – rozmiestnenie (14. 12. používateľ: každý prípad úseku, ukončenia a rohu má viditeľné nastavenie v karte Segment):
    úseky medzi pretínajúcimi prvkami; UKONČENIE = úsek od posledného prvku po voľný koniec; ROH = uhlové napojenie pomúrnic (len pri Spojiť osi). */
@@ -143,6 +145,25 @@ function pomChains(R, C, Xs) { const PL = platesOf(R), JX = joinExt(R), out = []
 export function endCfg(g, cs) { const o = (g.eC || {})[cs]; if (o) return o;
   const base = {mode: g.ends ? (g.endPos || 'mid') : 'none', d: g.endD, min: g.endMin, join: g.endJoin, maxOwn: g.endMaxOwn, max: g.endMax, eo: g.eo, type: g.endType};
   if (cs === 'T' && g.cT === 'corner') base.mode = 'corner'; return base; }
+/* 14. 12. používateľ: kotvy v Segmente ako v 3D – všetko nastaviteľné v karte Segment (g.every, g.kN, g.evLast, g.al, g.alR, g.edD; ukončenie E.lo, E.nr, E.nrX, E.near).
+   krytina: ťažká = vlastná tiaž strechy z exportu (DEAD_LOAD_ROOF) nad g.kN kN/m²; neznáma = null (ako ľahká) */
+export const kryHeavy = (R, g) => { const r = R && R.load && R.load.roof; return r == null ? null : r / 1000 > (+(g && g.kN) || 0.45); };
+/* väzníky položené pozdĺž osi (štítový / bočný): obrys v pôdoryse, aby kotva išla vedľa nich (3D: genA01) */
+function alignedEls(R) { if (R._alE) return R._alE; const out = []; (R.sol || []).forEach(S => { if (!S.members || !S.u) return; const lu = Math.hypot(S.u[0], S.u[1]) || 1, u = [S.u[0] / lu, S.u[1] / lu], P = [];
+    let zb = 1e9; S.members.forEach(m => (m.V || []).forEach(v => { const w = toWorld(S, v); P.push(w); zb = Math.min(zb, w[2]); })); if (P.length) out.push({u, P, zb}); });
+  try { Object.defineProperty(R, '_alE', {value: out, configurable: true}); } catch (e) { /* nič */ } return out; }
+/* posun kotvy naprieč osou, keď na mieste leží väzník pozdĺž pomúrnice: kotva vedľa neho s rezervou na uholník (g.alR), najmenej g.edD·d od okraja; null = nedá sa */
+function alShift(R, g, t, Q, e, N, hw, top) { const Lb = lib(), ty = Lb.ty[t]; const its = ty ? (ty.it || []).map(q => Lb.pr[q.pr]).filter(Boolean) : [], kp = its.find(p => p.k === 'kotva' || p.k === 'tyc') || {d: 12}, d = kp.d || 12, wsh = its.find(p => p.k === 'pod'), rW = ((wsh && wsh.w) || d * 4) / 2;
+  const eSh = Math.max(0, Math.max((g.edD != null ? +g.edD : SPP.a01.edgeD) * d, rW + 5) - rW - 5), res = g.alR != null ? +g.alR : 75, F2 = [];
+  alignedEls(R).forEach(A => { if (Math.abs(A.u[0] * e[0] + A.u[1] * e[1]) < 0.97) return; if (top != null && Math.abs(A.zb - top) > 150) return; let s0 = 1e9, s1 = -1e9, v0 = 1e9, v1 = -1e9;
+    A.P.forEach(w => { const rx = w[0] - Q.x, ry = w[1] - Q.y, ss = rx * e[0] + ry * e[1], vv = rx * N[0] + ry * N[1]; s0 = Math.min(s0, ss); s1 = Math.max(s1, ss); v0 = Math.min(v0, vv); v1 = Math.max(v1, vv); });
+    if (s0 > 30 || s1 < -30 || v1 < -hw - 5 || v0 > hw + 5) return; F2.push({v0, v1}); });
+  if (!F2.length) return {v: 0};
+  let free = [[-hw + eSh, hw - eSh]]; F2.forEach(f => { free = free.flatMap(([a, b]) => { const o = []; if (f.v0 - 3 > a) o.push([a, Math.min(b, f.v0 - 3)]); if (f.v1 + 3 < b) o.push([Math.max(a, f.v1 + 3), b]); return o.filter(x => x[1] - x[0] > 0); }); });
+  let best = null; free.forEach(([a, b]) => { const w = b - a; if (w < 2 * rW + 10) return; const nearT = F2.some(f => Math.abs(f.v1 + 3 - a) < 1) ? a : F2.some(f => Math.abs(f.v0 - 3 - b) < 1) ? b : null; let v, ok = true;
+    if (nearT != null) { const want = nearT === a ? a + res + rW : b - res - rW; v = Math.max(a + rW + 5, Math.min(b - rW - 5, want)); ok = Math.abs(v - want) < 1; } else v = (a + b) / 2;
+    const sc = (ok ? 0 : 100) - w; if (!best || sc < best.sc) best = {sc, v, ok}; });
+  return best ? {v: best.v, side: 1, ok: best.ok} : null; }
 function segPlace(R, C) { const SG = getSg(), AO = getAoff(), out = [], legacyBend = !!getSp().bend;
   Object.entries(SG).forEach(([t, L]) => { if (AO[t]) return; (L || []).forEach((g, gi) => { if (!g.m || !(g.x || []).length) return;
     const cm = ty => g['c' + ty] || (legacyBend ? 'through' : 'free');      /* spôsob v rohu: through | bound | at | both | free | none */
@@ -162,10 +183,13 @@ function segPlace(R, C) { const SG = getSg(), AO = getAoff(), out = [], legacyBe
       const merge = (i, side) => { const z = segs[i], nb = segs[side ? i + 1 : i - 1]; if (!nb || nb.end !== -1 || nb.cor) return false; if (side) nb.a = z.a; else nb.b = z.b; nb.L = nb.b.s - nb.a.s; nb.ext = 1; z.skip = 1; return true; };
       segs.forEach((z, i) => { if (z.end >= 0) { const E = endCfg(g, (z.end === 0 ? z.a : z.b).cs || 'free'); if (E.mode !== 'none' && +E.join > 0 && z.L < +E.join) merge(i, z.end === 0 ? 1 : 0); }
         if (z.cor && +g.cShort > 0 && z.L < +g.cShort) { if ((g.cShortM || 'none') === 'merge') merge(i, z.corSide === 0 ? 1 : 0); else z.skip = 1; } });
-      const P = [], put = (s, ty, why) => P.push({s, ty: ty || t, why});
+      const P = [], put = (s, ty, why) => P.push({s, ty: ty || t, why}), FL = [], FB = [];
       const place = (a, b, max, pos, d) => { const L0 = b - a, n = +max > 0 ? Math.max(1, Math.ceil(L0 / +max)) : 1, r = []; if (pos === 'a') { for (let s = a + (+d || 0); s <= b - 1 && r.length < n; s += (+max || 1e9)) r.push(s); } else for (let i = 0; i < n; i++) r.push(a + L0 * (i + 1) / (n + 1)); return r; };
       const endSeg = (z, E, cs) => { const md = E.mode || 'none'; if (md === 'none' || md === 'corner') return; if (+E.min > 0 && z.L < +E.min) return;
-        const fr = z.end === 0 ? z.a.s : z.b.s, lc = z.end === 0 ? z.b.s : z.a.s, dir = z.end === 0 ? 1 : -1, eo2 = +E.eo || 0, lo = Math.min(fr + dir * eo2, lc), hi = Math.max(fr + dir * eo2, lc), ty = E.type || t, nm = {free: 'voľný koniec', T: 'T-styk', gap: 'prerušenie', cor: 'pri rohu'}[cs];
+        const fr = z.end === 0 ? z.a.s : z.b.s, lc0 = z.end === 0 ? z.b.s : z.a.s, dir = z.end === 0 ? 1 : -1, eo2 = +E.eo || 0, lo2 = md === 'at' ? 0 : +E.lo || 0, ty = E.type || t, nm = {free: 'voľný koniec', T: 'T-styk', gap: 'prerušenie', cor: 'pri rohu'}[cs];
+        /* 14. 12.: od prvku najmenej (E.lo) – keď sa medzi koniec a prvok kotva nezmestí: nekotviť, alebo kotva v susednom poli pri prvku (E.nr = 'in', E.nrX), ak tam už nie je kotva do E.near od konca */
+        if (lo2 > 0 && z.L - eo2 - lo2 < 0) { if (E.nr === 'in') FB.push(() => { const s = lc0 + dir * (+E.nrX || 150), nr = +E.near || 0; if (nr > 0 && P.some(q => Math.abs(q.s - fr) <= nr && (q.s - lc0) * dir > 0)) return; put(s, ty, 'ukončenie – ' + nm + ': v krajnom poli pri prvku'); }); return; }
+        const lc = lc0 - dir * lo2, lo = Math.min(fr + dir * eo2, lc), hi = Math.max(fr + dir * eo2, lc);
         let S2; if (md === 'at') S2 = [fr]; else if (md === 'fromEnd') S2 = [fr + dir * (+E.d || 0)]; else if (md === 'fromLast') S2 = [lc - dir * (+E.d || 0)]; else S2 = place(Math.min(fr, lc), Math.max(fr, lc), E.maxOwn ? E.max : g.max, 'm');
         S2.forEach(s => put(md === 'at' ? s : Math.max(Math.min(lo, hi), Math.min(Math.max(lo, hi), s)), ty, 'ukončenie – ' + nm)); };
       const cDone = new Set();
@@ -179,14 +203,20 @@ function segPlace(R, C) { const SG = getSg(), AO = getAoff(), out = [], legacyBe
           if (mode === 'at') { const k = Math.round(c.s); if (!cDone.has(k)) { cDone.add(k); put(c.s, t, 'v rohu'); } return; }
           if (mode === 'both') { const X = (+g.cX || 0) * angK(c.phi); put(z.corSide === 0 ? Math.min(z.b.s, c.s + X) : Math.max(z.a.s, c.s - X), t, 'z oboch strán rohu'); return; } }
         if (!z.ext && +g.min > 0 && z.L < +g.min) return;
-        place(z.a.s, z.b.s, g.max, g.pos, g.d).forEach(s => put(s, t, 'úsek')); });
+        FL.push(z); });
+      /* 14. 12.: ktoré polia – každé / každé druhé od začiatku / podľa krytiny (ľahká každé, ťažká každé druhé); pri párnom počte voliteľne aj posledné */
+      const ev = g.every || 'all', half = ev === 'odd' || (ev === 'kryt' && kryHeavy(R, g) === true);
+      FL.forEach((z, i) => { if (half && i % 2 && !(g.evLast && FL.length % 2 === 0 && i === FL.length - 1)) return; place(z.a.s, z.b.s, g.max, g.pos, g.d).forEach(s => put(s, t, half ? 'úsek – každé druhé pole' : 'úsek')); });
+      FB.forEach(f => f());
       /* najmenší odstup od rohu (aj pri „cez roh“) */
       const allC = (M.corners || []).map(c => c.s); if (+g.cMin > 0) P.forEach(q => { allC.forEach(cs => { const dd = q.s - cs; if (Math.abs(dd) < +g.cMin * angK(90)) q.s = cs + Math.sign(dd || 1) * +g.cMin; }); });
       /* dve kotvy bližšie ako X = jedna */
       P.sort((a, b) => a.s - b.s); const K = []; P.forEach(q => { if (+g.dupD > 0 && K.length && Math.abs(q.s - K[K.length - 1].s) < +g.dupD && q.ty === K[K.length - 1].ty) return; K.push(q); });
       K.forEach((q, pi) => { const s = q.s, Q = M.at ? M.at(s) : null, E2 = Q ? Q.e : M.e, an = Math.atan2(E2[1], E2[0]) * 180 / Math.PI, b0 = an <= -90 ? an + 180 : an > 90 ? an - 180 : an, ra = b0 * Math.PI / 180, N = [-Math.sin(ra), Math.cos(ra)], dy = +g.dy || 0, dx = +g.dx || 0;
         const B0 = Q ? M.at(s + dx) : {x: M.A[0] + M.e[0] * (s + dx), y: M.A[1] + M.e[1] * (s + dx)};
-        out.push({n: q.ty, x: B0.x + N[0] * dy, y: B0.y + N[1] * dy, r: b0 + (+g.r || 0), m: false, key: `sg:${t}:${gi}:${M.id}:${pi}`, k: 'sg', pr: g.m, why: `segment ${g.m}: ${q.why}`}); }); }); }); });
+        let dyA = 0, whyA = ''; if (g.m === 'POM' && g.al && g.al !== 'under' && M.hw) { const e2 = [Math.cos(ra), Math.sin(ra)], A = alShift(R, g, q.ty, B0, e2, N, M.hw, M.top);
+          if (!A || (A.side && g.al === 'skip')) return; if (A.side) { dyA = A.v; whyA = A.ok ? ' – vedľa väzníka' : ' – vedľa väzníka, málo miesta na uholník'; } }
+        out.push({n: q.ty, x: B0.x + N[0] * (dy + dyA), y: B0.y + N[1] * (dy + dyA), r: b0 + (+g.r || 0), m: false, key: `sg:${t}:${gi}:${M.id}:${pi}`, k: 'sg', pr: g.m, why: `segment ${g.m}: ${q.why}${whyA}`}); }); }); }); });
   return out; }
 export function navrh2d(R, noKr) {
   if (!R || !R.sol) return [];
@@ -234,6 +264,12 @@ export function navrh2d(R, noKr) {
   const o2 = out.filter((q, i) => !out.some((o, j) => j < i && o.n === q.n && Math.hypot(o.x - q.x, o.y - q.y) < sD && (sMode === 'one' || o.el == null || o.el === q.el)));
   const keep = []; o2.forEach(q => { if (!SP.dup) { keep.push(q); return; } const J = jAt(q); if (!J) { keep.push(q); return; }
     const o = keep.find(z => z.n === q.n && z.el === q.el && z.jp === J); if (o) return; keep.push(Object.assign(q, {x: J[0], y: J[1], jp: J})); });
+  /* 14. 12. používateľ (Špeciálne → Symboly cez seba): symboly bližšie ako spreadD sa odsunú po osi vlastného prvku smerom od bodu (k stredu prvku), kým sú od ostatných ďalej ako spreadD; najviac 3× spreadD. Len značka v 2D – kľúč miesta (3D) sa nemení. */
+  if (!noKr && SQ.spread === 'el') { const D = SQ.spreadD != null ? +SQ.spreadD : 250, mid = {};
+    C.forEach(c => { if (c.k == null) return; const m = mid[c.k] || (mid[c.k] = [0, 0, 0]); m[0] += c.at[0]; m[1] += c.at[1]; m[2]++; });
+    const dirOf = q => { const S = R.sol[q.el]; if (!S || !S.u) return null; const lu = Math.hypot(S.u[0], S.u[1]) || 1, u = [S.u[0] / lu, S.u[1] / lu], m = mid[q.el], v = m && m[2] ? [m[0] / m[2] - q.x, m[1] / m[2] - q.y] : u; return v[0] * u[0] + v[1] * u[1] >= 0 ? u : [-u[0], -u[1]]; };
+    const near = (q, A) => A.some(o => o !== q && Math.hypot(o.x - q.x, o.y - q.y) < D);
+    if (D > 0) for (let it = 0; it < 6; it++) { let moved = false; keep.forEach(q => { if (!near(q, keep) || q.el == null) return; q.sp = q.sp || 0; if (q.sp >= 3 * D) return; const d = dirOf(q); if (!d) return; const st = D / 2; q.x += d[0] * st; q.y += d[1] * st; q.sp += st; moved = true; }); if (!moved) break; } }
   if (!noKr) segPlace(R, C).forEach(q => keep.push(q));
   return keep;
 }

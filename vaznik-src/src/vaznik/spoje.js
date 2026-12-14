@@ -53,7 +53,10 @@ const CC = new WeakMap();
 /* 14. 12. používateľ: TOLERANCIE – predtým skryté čísla v programe, teraz v Špeciálnych (spj.spg.tol); predvolené = doterajšie hodnoty */
 export const TOL0 = {end: 40, ul: 40, kv: 40, ext: 50, low: 100, join: 20, mg: 0, par: 11.5, cont: 10};      /* cont = len voľný koniec (14. 12.) */
 export const tol = () => Object.assign({}, TOL0, (getSp() || {}).tol || {});
-const tolSig = () => JSON.stringify(tol());
+/* 14. 12. používateľ: rozmiestnenie zavetrovacieho väzníka W ako nastavenie (Spoje → F… → Rozmiestnenie); predvolené = SPP.zw */
+export const ZW_KEYS = ['step', 'min', 'max', 'top', 'span', 'endOff', 'gapMax'];
+export const zwP = () => { const o = Object.assign({}, SPP.zw), u = (getSp() || {}).zw || {}; ZW_KEYS.forEach(k => { if (u[k] != null && isFinite(+u[k])) o[k] = +u[k]; }); return o; };
+const tolSig = () => JSON.stringify([tol(), zwP()]);
 // tvar väzníka pre miesta spojov: s MXF skutočné prúty kusu (výroba), inak .pmr (25ZK046: .pmr starší → uhoľníky mimo väzníka)
 const GC = new WeakMap();
 function geoOf(S, F) { if (!S.mx) return F; let g = GC.get(S); if (g) return g; const P = S.members.flatMap(m => m.poly || []);
@@ -73,7 +76,7 @@ export function trussOver(R, p) { let M = TOC.get(R); if (!M) { M = new Map(); T
           nP = THT na zvislicu (každých SPP.zw.step výšky, min–max), nT = všetky THT na W (2·nP + horné), rank = poradie počtu THT (rovnaký počet = rovnaký typ F01/F02/F03)
    zw|s = šikmý / vodorovný (ležiaci) W: jedno miesto na každú skrutku – pás W pri líci väzníka (každých ≤ SPP.zw.span) alebo pás W na hornom páse väzníka (kríženie)
    gab = prvý W od štítu v rade (pod OSB) → dlhšia THT */
-function zwContacts(R, stand, fr) { const Z = SPP.zw, isW = S => SPP.kv.noHost.test(S.tm || ''), out = [];
+function zwContacts(R, stand, fr) { const Z = zwP(), isW = S => SPP.kv.noHost.test(S.tm || ''), out = [];
   const host = stand.filter(o => !o.F.brace && !isW(o.S) && o.F.members.length >= 2);
   const cen = host.reduce((a, o) => { const xm = (o.F.box[0] + o.F.box[2]) / 2 * (o.S.c || 1); return [a[0] + o.S.P0[0] + o.S.u[0] * xm, a[1] + o.S.P0[1] + o.S.u[1] * xm]; }, [0, 0]).map(v => v / Math.max(1, host.length));
   const ext = (P, f) => { const v = P.map(f); return [Math.min(...v), Math.max(...v)]; };
@@ -189,7 +192,7 @@ export function contacts(R) {
         const c = Object.assign(f, {key: `kv:${K.k}:${T.k}`, kd: 'kv', k: K.k, tm: K.S.tm, host: T.S.tm, hostK: T.k, w2: K.S.w2, w2T: T.S.w2, nT: [T.S.n[0], T.S.n[1], 0], uT: [T.S.u[0], T.S.u[1], 0], hu: [T.S.u[0], T.S.u[1]], xk, hB: 120});
         out.push(c); (byK[K.k] = byK[K.k] || []).push(c); }); });
     Object.values(byK).forEach(L => L.sort((a, b) => a.xk - b.xk).forEach((c, i) => { c.idx = i; c.lr = i % 2 ? 'P' : 'L'; })); }
-  { const ZW = zwContacts(R, stand, fr), Z = SPP.zw, m = {}; ZW.forEach(c => { out.push(c); if (c.sub !== 'v') return; const id = 'F0' + (1 + (c.rank || 0))      /* 12. 12. používateľ: v knižnici len F01, vo výkrese sa číslo dá samo podľa počtu THT */, nU = c.ends.length;      /* zvislý W nie je pod OSB – vždy Ø6×120 (Ø6×180 by prešla cez V o 65 mm) */
+  { const ZW = zwContacts(R, stand, fr), Z = zwP(), m = {}; ZW.forEach(c => { out.push(c); if (c.sub !== 'v') return; const id = 'F0' + (1 + (c.rank || 0))      /* 12. 12. používateľ: v knižnici len F01, vo výkrese sa číslo dá samo podľa počtu THT */, nU = c.ends.length;      /* zvislý W nie je pod OSB – vždy Ø6×120 (Ø6×180 by prešla cez V o 65 mm) */
       m[id] = {it: [{pr: Z.tht, n: c.nT}, {pr: Z.uhol, n: nU}, {pr: 'KONVEX4-40', n: 2 * Z.kl * nU}], sk: `zvislý zavetrovací väzník – ${c.nT}× THT + ${nU}× KPL 4`}; }); setZwTy(m); }
   CC.set(R, {sig: TS, out}); return out;
 }
