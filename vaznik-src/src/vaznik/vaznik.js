@@ -4,10 +4,6 @@
 import * as THREE from 'three';
 import {createNav} from './nav3d.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
-import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
-import {GTAOPass} from 'three/examples/jsm/postprocessing/GTAOPass.js';
-import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
 import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/vazniky/layer3d.js';
@@ -524,18 +520,11 @@ function view3d(box) {
     scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); need = true; };
   let navPen = false; const ctl = createNav({cam, dom: renderer.domElement, scene, renderer, isPen: () => navPen}); ctl.target.copy(c);      // ovládanie kamery: nav3d.js
   const home = () => { if (SPS.mod) return; cam.up.set(0, 0, 1); ctl.target.copy(c); cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update(); need = true; };
-  let need = true, alive = true, lastMove = 0, aoDone = false, aoLv = 0; ctl.addEventListener('change', () => { need = true; lastMove = performance.now(); aoDone = false; aoLv = 0; }); home();
-  /* 14. 12. používateľ („čo najbližšie k obrázkom, ale nech to nezožerie počítač“): jemné stmavnutie kútov a stykov (ambient occlusion) – len v Plnom
-     a len keď sa kamera nehýbe (počas otáčania obyčajné rýchle kreslenie, po zastavení jeden pekný obraz), v polovičnom rozlíšení */
-  let AO = null; try { const cmp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(256, 256, {type: THREE.HalfFloatType, samples: 4})), gt = new GTAOPass(scene, cam, 256, 256);      /* vyhladzovanie hrán aj v peknom obraze (inak rozmazané / zubaté) */ cmp.addPass(new RenderPass(scene, cam)); cmp.addPass(gt); cmp.addPass(new OutputPass());
-    gt.normalMaterial = new THREE.ShaderMaterial({side: THREE.DoubleSide, blending: THREE.NoBlending, vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec3 vN; void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n * 0.5 + 0.5, 1.0); }'});      /* vlastná hĺbka bez logaritmickej (GTAO s ňou nepočíta) */
-    gt.updateGtaoMaterial({radius: 0.22, distanceExponent: 1.4, thickness: 1.0, scale: 1, samples: 12}); gt.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 9, rings: 2, samples: 16}); gt.blendIntensity = 0.85; AO = {cmp, gt}; } catch (e) { console.warn('AO', e); AO = null; }
-  const aoOn = () => !!AO && !!PR && !SPS.xrayOn && !SPS.mod && !ZAVON && !POMON && spView() === 'plne';
-  let lastWH = ''; const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const wh = Math.round(r.width) + 'x' + Math.round(r.height); if (wh === lastWH) return; lastWH = wh;      /* 14. 12.: rovnaká veľkosť = bez nového plátna (prepnutie 2D → 3D bez zaseknutia) */ renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); if (AO) { const pr = renderer.getPixelRatio(); AO.cmp.setPixelRatio(pr); AO.cmp.setSize(r.width, r.height); AO.gt.setSize(Math.round(r.width), Math.round(r.height));      /* AO v rozlíšení okna (nie zariadenia) – bez zubov, stále úsporné */ } need = true; };
+  let need = true, alive = true; ctl.addEventListener('change', () => { need = true; }); home();
+  /* 14. 12.: stmavnutie kútov (AO) skúšané a zrušené – po zastavení kamery „naskočilo“, robilo škvrny a čierny fľak (používateľ) */
+  let lastWH = ''; const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const wh = Math.round(r.width) + 'x' + Math.round(r.height); if (wh === lastWH) return; lastWH = wh;      /* 14. 12.: rovnaká veľkosť = bez nového plátna (prepnutie 2D → 3D bez zaseknutia) */ renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };
   const ro = new ResizeObserver(resize); ro.observe(box); resize();
-  const posts = []; let ltid = 0; const loop = () => { ltid = 0; if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (!need && !aoDone && aoOn() && performance.now() - lastMove > 250) need = true;      /* kamera stojí → dokresliť pekný obraz (plynulo, bez preskočenia) */
-    if (need) { need = false; head.position.copy(cam.position); head.target.position.copy(ctl.target); const still = performance.now() - lastMove > 250; if (still && aoOn()) { try { aoLv = Math.min(1, aoLv + 0.2); AO.gt.blendIntensity = 0.85 * aoLv; AO.cmp.render(); aoDone = aoLv >= 1; if (!aoDone) need = true; } catch (e) { console.warn('AO', e); AO = null; renderer.render(scene, cam); } } else { renderer.render(scene, cam); aoDone = !aoOn(); } posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
+  const posts = []; let ltid = 0; const loop = () => { ltid = 0; if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; head.position.copy(cam.position); head.target.position.copy(ctl.target); renderer.render(scene, cam); posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
     if (VZ.view !== '3d' || !box.offsetParent) ltid = setTimeout(loop, 300); else requestAnimationFrame(loop); };
   const wake = () => { need = true; if (ltid) { clearTimeout(ltid); ltid = 0; requestAnimationFrame(loop); } };      /* 14. 12.: pri prepnutí do 3D kresliť hneď, nečakať na kontrolu skrytého 3D (až 300 ms) */      /* 12. 12. („appka žerie PC“): skrytý 3D (2D, tabule) nebeží 60× za sekundu – len kontrola 3× za s */
   // spoje: vrstva v 3D, paleta vpravo, kladenie / výber (spui.js)
