@@ -109,3 +109,4 @@
 - 13. 12.: Nasadzovať raz na konci – najprv spraviť všetky zmeny (aj z viacerých správ), potom jeden commit a push; GitHub Pages zverejňuje pomaly.
 - 13. 12.: Opravy, z ktorých sa dá spraviť pravidlo, najprv NAVRHNÚŤ (čo by pravidlo robilo, kde bude nastavenie) – používateľ prijme alebo upraví, až potom spraviť a nasadiť.
 - 14. 12.: Žiadne pravidlá určené programom „za neho“ – každé pravidlo (aj definícia, napr. čo je koncová podpora, tolerancie, odstupy) musí byť viditeľné a nastaviteľné v jeho pravidlách (karty spoja / Špeciálne). Skryté čísla v kóde nahradiť nastavením.
+- 14. 12.: Existujúce pravidlá a ich význam nikdy nemeniť bez súhlasu – najprv vysvetliť a navrhnúť, zmeniť až po „áno“.

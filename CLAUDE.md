@@ -1,6 +1,7 @@
 # Pokyny pre prácu na repozitári
 
 - Odpovedaj po slovensky. Najprv spraviť všetky zmeny z požiadavky (aj z viacerých správ), až potom nasadiť raz (tools_bump.sh, commit, push) – 13. 12. používateľ: „najprv zmeny a potom to daj iba raz nahrať“.
+- PRAVIDLÁ POUŽÍVATEĽA NIKDY NEMENIŤ BEZ JEHO SÚHLASU (14. 12.): žiadne existujúce pravidlo ani jeho význam (aj „opravu“) neprepísať – najprv vysvetliť a navrhnúť, až po jeho „áno“ zmeniť. Nové veci len ako voľba, predvolene vypnutá. Skryté čísla v kóde nepoužívať potichu – dať do jeho nastavení.
 - Heslá nikdy do kódu ani repa (ADMIN_PASSWORD je len v GitHub secrets / server/.dev.vars).
 
 ## Zámer a spôsob myslenia
