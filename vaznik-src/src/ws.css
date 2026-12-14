@@ -2383,3 +2383,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .pf-box.pf-2 .vz-seg button{padding:3px 5px;font-size:11px}
 #pg .pf-ov .pf-box.pf-2:has(.vz-s),.pf-ov .pf-box.pf-2:has(.vz-s){width:min(1180px,calc(100% - 32px))}
 .vz-t td:nth-child(2){min-width:210px}.pf-box.pf-2 .vz-seg button{padding:3px 7px;font-size:11.5px}
+/* 14. 12. používateľ: „nemám rád, ak sa tabuľa rozťahuje – túto šírku nastav ako fixnú, výšku trošku navyše, a nechaj to ako štandard“ – Nastavenia majú pevnú veľkosť pre všetky záložky */
+#pg .pf-ov .pf-box.pf-2,.pf-ov .pf-box.pf-2,#pg .pf-ov .pf-box.pf-2:has(.vz-s),.pf-ov .pf-box.pf-2:has(.vz-s){width:min(1180px,calc(100% - 32px));height:min(900px,calc(100vh - 48px));max-height:none;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+.pf-ov .pf-box.pf-2 > section,.pf-box.pf-2:has(.vz-s) section{flex:1 1 auto;min-height:0;max-height:none!important;overflow:auto}
