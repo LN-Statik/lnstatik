@@ -1753,6 +1753,8 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 /* 13. 12. používateľ: okno samé môže ostať priehľadnejšie, ale kde je popis (tabuľky, riadky, bloky, malé okná s textom) – menej priehľadné */
 :root{--glass-txt:rgba(10,11,14,.95)}
 #pg .ap-sheet table,#pg .ap-sheet .pf-tw,#pg .ap-sheet .pt-blk,#pg .ap-sheet .pt-r,#pg .ap-sheet .tl-r{background:var(--glass-txt)!important}
+/* 14. 12.: tabuľky na liste A4/A3 (Tlač) sú vždy biele – tmavé sklo len pre tabule, nie pre papier */
+#pg .ap-sheet .sht table,#pg .ap-sheet .spv-sheet table{background:#fff!important}
 #pg .ws-pop,#pg .p2-lyr,#pg .p2-ldp,.vzt.vzt,.pf-ov .pf-box{background:var(--glass-txt)!important}
 #pg .ap-sheet .pf-tw table,#pg .ap-sheet .pt-blk table{background:none!important}      /* nie dvakrát cez seba */
 .p2-bk{border-radius:14px!important}      /* celá šírka panela */

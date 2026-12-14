@@ -14,6 +14,7 @@ export async function hostLoad() {      /* 12. 12. („po prihlásení sa to sek
       (j.items || []).forEach(it => { const d = it.data; if (it.deleted || !d) return; if (it.id === 'vazpfx') { PFX = d; PFXV = it.v; } else if (it.kind === 'proj' && d.typ !== 'cp' && d.no) LIST.push({id: it.id, no: String(d.no), t: d.title || '', c: d.client || '', pl: d.place || '', st: d.status || '', d: String(d.created || '').slice(0, 10)}); });
       LIST.sort((x, y) => y.no.localeCompare(x.no)); } } } catch (e) { /* bez zoznamu – zákazka sa dá zadať číslom */ }
   ME = await me;
+  try { if (ME) window.AUTH = Object.assign({}, ME, {me: ME}); } catch (e) { /* nič */ }      /* 14. 12.: „Vystavil“ v reportoch (admin = LN, inak iniciály mena) */
 }
 
 export const HOST = {
