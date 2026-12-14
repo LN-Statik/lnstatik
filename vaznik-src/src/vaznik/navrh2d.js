@@ -30,7 +30,14 @@ export function markEnds(R, C) { const sp = getSp(), mode = sp.endMode || 'dist'
     return {x: ((c.at[0] - S.P0[0]) * S.u[0] + (c.at[1] - S.P0[1]) * S.u[1]) / (lu * lu) / cc, b: F.box}; };
   const xE = sp.extEnd != null ? !!sp.extEnd : true;      /* bod na predĺženej osi = podpora prvku (nový koniec) – nastavenie */
   C.forEach(c => { if (!['ul', 'vv', 'kv', 'xa'].includes(c.kd) || (c.kd === 'xa' && !xE)) return; const l = loc(c); if (!l) return; c._x = l.x; c._b = l.b; (G[c.k] = G[c.k] || []).push(c); });
-  Object.values(G).forEach(L => { const xs = L.map(c => c._x), mn = Math.min(...xs), mx = Math.max(...xs);
+  /* 14. 12. používateľ: koniec prvku = posledný bod, kde os prvku pretína os iného prvku (aj keď sa v modeli nedotýkajú) – pri „prvá a posledná podpora“ */
+  const AX = []; if (mode === 'first') { (R.sol || []).forEach((S, k) => { const F = R.byMark[S.tm]; if (!F || !F.box || S.lie || Math.abs(S.s || 0) > 1e-6) return; const cc = S.c || 1; AX.push({k, P: S.P0, u: S.u, a: F.box[0] * cc, b: F.box[2] * cc}); });
+    platesOf(R).forEach(p => { const d = [p.B[0] - p.A[0], p.B[1] - p.A[1]], L = Math.hypot(d[0], d[1]) || 1; AX.push({k: 'p' + p.i, P: p.A, u: [d[0] / L, d[1] / L], a: 0, b: L}); }); }
+  const xing = k => { const S = R.sol[k], F = S && R.byMark[S.tm]; if (!F || !F.box) return []; const cc = S.c || 1, out = [];
+    AX.forEach(o => { if (o.k === +k) return; const D = S.u[0] * o.u[1] - S.u[1] * o.u[0]; if (Math.abs(D) / ((Math.hypot(S.u[0], S.u[1]) * Math.hypot(o.u[0], o.u[1])) || 1) < 0.2) return;
+      const w = [o.P[0] - S.P0[0], o.P[1] - S.P0[1]], ta = (w[0] * o.u[1] - w[1] * o.u[0]) / D, tb = (w[0] * S.u[1] - w[1] * S.u[0]) / D, lo = Math.hypot(o.u[0], o.u[1]) ** 2;
+      if (ta / cc >= F.box[0] && ta / cc <= F.box[2] && tb * lo >= o.a - 1 && tb * lo <= o.b + 1) out.push(ta / cc); }); return out; };
+  Object.entries(G).forEach(([k, L]) => { const xs = L.map(c => c._x).concat(mode === 'first' ? xing(+k) : []), mn = Math.min(...xs), mx = Math.max(...xs);
     L.forEach(c => { if ((c.kd === 'vv' || c.kd === 'xa') && onH) { c.endS = true; return; }
       c.endS = mode === 'first' ? (c._x - mn < 1 || mx - c._x < 1) : (c._x - c._b[0] < X || c._b[2] - c._x < X); }); }); }
       /* j = Špeciálne: spojené osi pomúrnic */
