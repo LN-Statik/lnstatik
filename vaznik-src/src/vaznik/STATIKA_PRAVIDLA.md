@@ -123,3 +123,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 2. 12. Spojité zaťaženie prútov horného pásu kolíše medzi susednými prútmi (napr. sneh na V3 1,56–1,70 kN/m) – plochy sa priraďujú po bunkách siete, nie presným orezaním plochy. Súčet sedí, rozdelenie je zrnité. Navrhnúť presné priradenie plochy (orezanie polygónom).
 - Overiť cpe,10 a rozdelenie oblastí priamo v EN 1991-1-4 + SK NA.
 - Únosnosti spojov (THT, uholníky, kotvy) – zdroj (ETA výrobcu), s článkom.
+- Ikonka ✓ vedľa Posúdenia v lište vypína/zapína zelené/červené označenie prepočítaných prvkov v 3D (predvolene zapnuté, pamätá sa).

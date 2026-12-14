@@ -683,7 +683,8 @@ export function spLayer3d(ctx) {
     const zm = SPS.anaZm || 'sel', selE = sel != null ? D.find(x => x.k === sel) : null, zTyp = zm === 'typ' ? (selE ? selE.pre : SPS.anaZtp || null) : null;
     const ES = edSet(D), hiOf = ES ? e => ES.has(e.k) : zm === 'sel' ? (selE ? e => e.k === sel : null) : zm === 'typ' ? (zTyp ? e => e.pre === zTyp : null) : null, hiSig = ES ? 'E' + [...ES].join(',') : zm === 'sel' ? (selE ? 'k' + sel : '') : zm === 'typ' ? 't' + (zTyp || '') : '';
     SPS._anaTmN = {}; D.forEach(e => { SPS._anaTmN[e.tm] = (SPS._anaTmN[e.tm] || 0) + 1; });
-    const CK = {}; if (tube && SPS.SP && SPS.SP.chk) D.forEach(e => { if (SPS.SP.chk[e.k]) { try { const st = chkOf(D, e); if (st) CK[e.k] = st; } catch (er) { /* nič */ } } });
+    if (SPS.anaCkOff == null) try { SPS.anaCkOff = localStorage.getItem('vz.anaCk') === '0'; } catch (er) { SPS.anaCkOff = false; }      /* 14. 12. používateľ: ikonka pri Posúdení – vypnúť zelené/červené označenie prepočítaných */
+    const CK = {}; if (tube && !SPS.anaCkOff && SPS.SP && SPS.SP.chk) D.forEach(e => { if (SPS.SP.chk[e.k]) { try { const st = chkOf(D, e); if (st) CK[e.k] = st; } catch (er) { /* nič */ } } });
     const key = [tube ? 't' : 'l', Object.entries(CK).map(x => x.join(':')).join(','), SPS.anaLc, Z.b, Z.n, Z.p, SPS.anaN !== false, !SPS.anaNG, !SPS.anaSPoff, res.x, res.y, hiSig].join('|');
     if (ANAK !== key) { clear(anaG); ANAK = key;
       if (tube) {      /* 14. 12. používateľ: „nie rúrky, ale rezivo ako väzníky – v štýle vzoru“: skutočné prvky, jednotná svetlosivá bez textúr, mäkké tieňovanie, tenké tmavšie hrany */
@@ -1772,7 +1773,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
   ${SPS.ana ? `<div class="sp-bar sp-ana">${(() => {      /* 14. 12. používateľ: vnútorné sily a posúdenie v spodnej lište, „troška vymakanejšie“ */
       const on = !!SPS.anaF, fk = SPS.anaFk || 'M', fs = on || SPS.anaR ? SPS._fs : null, nf = v => (Math.round(v * 100) / 100).toLocaleString('sk-SK'), pc = v => (Math.round(v * 1000) / 10).toLocaleString('sk-SK') + ' %', pm = SPS.anaPm || 'all', U = on && fk === 'U';
       const B = [['N', 'N', 'normálové sily (+ ťah) – znova klik = vypnúť'], ['V', 'V', 'posúvajúce sily – znova klik = vypnúť'], ['M', 'M', 'ohybové momenty (na ťahanej strane) – znova klik = vypnúť']].map(([k, l, t]) => `<button data-anfk="${k}" class="${on && fk === k ? 'on' : ''}" title="${t}">${l}</button>`).join('')
-        + `<button data-anfr class="${SPS.anaR ? 'on' : ''}" title="reakcie v podperách">Reakcie</button><i class="an-sep an-sep2"></i><button data-anfk="U" class="an-rU${U ? ' on' : ''}" title="posúdenie – celkové, rezivo, plechy">Posúdenie</button>`;
+        + `<button data-anfr class="${SPS.anaR ? 'on' : ''}" title="reakcie v podperách">Reakcie</button><i class="an-sep an-sep2"></i><button data-anfk="U" class="an-rU${U ? ' on' : ''}" title="posúdenie – celkové, rezivo, plechy">Posúdenie</button><button data-anck class="an-ck${SPS.anaCkOff ? '' : ' on'}" title="farba prepočítaných väzníkov v 3D (zelená / červená)"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M7 10.2l2 2 4-4.4"/></svg></button>`;
       let chip = ''; if (fs) { if (!fs.ok) chip = `<span class="an-rc bad" title="${esc(fs.msg || '')}"><i></i>${esc((fs.msg || '').split(' – ')[0])}</span>`;
         else { const ch = fs.chk, okE = Math.abs((fs.sumF[1] || 0) + (fs.sumR[1] || 0)) <= 0.005 * Math.max(1e-6, Math.abs(fs.sumF[1] || 0)) + 1e-6, eta = fs.env ? Math.max(fs.env.r.eta, fs.env.d.eta) : ch ? ch.eta : 0, cl = !ch ? '' : eta > 1 ? 'bad' : eta > 0.9 ? 'warn' : 'ok';      /* obálka všetkých stavov – rovnako ako farba v 3D */
           const tt = `${fs.tm} · ${fs.cs}\nrovnováha: ΣF ${nf(fs.sumF[1])} kN / ΣR ${nf(fs.sumR[1])} kN${ch ? `\nmax využitie reziva ${pc(eta)} – ${ch.B}, ${ch.k}\nγ ${nf(ch.gam)} · kmod ${nf(ch.kmod)} · EN 1995-1-1` : ''}\nrovinný výpočet jedného prvku – PREDBEŽNÉ, OVERIŤ`;
@@ -1939,6 +1940,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
   el.querySelectorAll('[data-ancpe]').forEach(b => b.onclick = () => { const c = SPS.SP.zat && SPS.SP.zat.cases.find(q => q.typ === 'W'); if (c) { c.cpe = b.dataset.ancpe; spSave(); } layer.rebuild(); redraw(); });
   el.querySelectorAll('[data-anwd]').forEach(b => b.onclick = () => { SPS.anaWd = +b.dataset.anwd; layer.rebuild(); redraw(); });
   el.querySelectorAll('[data-anfk]').forEach(b => b.onclick = () => { const k = b.dataset.anfk; if (SPS.anaF && (SPS.anaFk || 'M') === k) SPS.anaF = false; else { SPS.anaFk = k; SPS.anaF = true; } layer.rebuild(); redraw(); });      /* znova klik = model */
+  el.querySelectorAll('[data-anck]').forEach(b => b.onclick = () => { SPS.anaCkOff = !SPS.anaCkOff; try { localStorage.setItem('vz.anaCk', SPS.anaCkOff ? '0' : '1'); } catch (er) { /* nič */ } layer.rebuild(); redraw(); });
   el.querySelectorAll('[data-anfr]').forEach(b => b.onclick = () => { SPS.anaR = !SPS.anaR; layer.rebuild(); redraw(); });
   el.querySelectorAll('[data-anpm]').forEach(b => b.onclick = () => { SPS.anaPm = b.dataset.anpm; layer.rebuild(); redraw(); });
   el.querySelectorAll('[data-ansupa]').forEach(b => b.onclick = () => { const D = anaData(), ES = edSet(D); if (ES && SPS._supAuto) SPS._supAuto([...ES], true); });
