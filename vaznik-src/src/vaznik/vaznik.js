@@ -166,7 +166,7 @@ function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn ||
   const wrap = V3.box.parentElement; cur.style.display = 'none'; cur.removeAttribute('id'); main.insertBefore(V3.box, cur); if (wrap && wrap.classList.contains('vz-park') && !wrap.children.length) wrap.remove();
   syncMode(); HOST.querySelectorAll('.ap-seg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === 'spoje')); { const sb = HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }
   if (V3.wake) V3.wake(); V3.need();      /* 14. 12.: najprv ukázať hotové 3D, obnovu (spoje, paleta) až po prvom obraze – prepnutie je okamžité */
-  requestAnimationFrame(() => setTimeout(() => { if (VZ.view !== '3d' || !V3) return; upd3d(); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } V3.need(); }, 0));
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (VZ.view !== '3d' || !V3) return; upd3d(); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } V3.need(); }, 0)));      /* až keď je 3D aj prepínač 2D / 3D nakreslený */
   const rm = () => { if (cur.isConnected && VZ.view === '3d') cur.remove(); }; setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(rm, {timeout: 3000}) : rm()), 800);
   return true; }
 // plocha strechy: roviny z Pamiru (pôdorys) a sklon každej roviny z horných pásov väzníkov, ktoré v nej ležia (medián) → m² v sklone = pôdorys / cos(sklon)
