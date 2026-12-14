@@ -12,7 +12,7 @@ export const CPE_T = {
   M: {5: [-0.6, 0], 15: [-0.6, 0], 30: [-0.8, 0], 45: [-0.8, 0], 60: [-0.4, 0]}, N: {5: [-0.4, 0], 15: [-0.3, 0], 30: [-0.2, 0], 45: [-0.2, 0], 60: [-0.2, 0]}};
 export const ZONE_TXT = {F: 'návetrná – rohy pri odkvape', G: 'návetrná – pás pri odkvape', H: 'návetrná – stred', I: 'záveterná', J: 'záveterná – pás pri hrebeni', L: 'bočná – pás pri návetrnom okraji', M: 'bočná – stred', N: 'bočná – záveterná časť'};
 /* farby oblastí – bez oranžovej (zásada UI): sanie pri okrajoch sýtejšie */
-export const ZONE_COL = {F: 0xD64545, G: 0xE8788A, H: 0xF2B8C2, I: 0x6E9BF2, J: 0x3B5FC0, L: 0x9B6BFF, M: 0xC3A8FF, N: 0x8FB3F5};
+export const ZONE_COL = {F: 0xE0868C, G: 0xC99AD6, H: 0x93A9E6, I: 0x7CC4BC, J: 0x6AA9D4, L: 0xB3A1E6, M: 0x9CC8A4, N: 0x86BCD6};      /* 14. 12. používateľ: krajšie, pokojnejšie farby oblastí */
 const lerpT = (T, a) => { const k = Object.keys(T).map(Number).sort((x, y) => x - y); if (a <= k[0]) return T[k[0]].slice(); for (let i = 1; i < k.length; i++) if (a <= k[i]) { const t = (a - k[i - 1]) / (k[i] - k[i - 1]); return T[k[i - 1]].map((v, j) => v + (T[k[i]][j] - v) * t); } return T[k[k.length - 1]].slice(); };
 export const cpeOf = (zn, al) => lerpT(CPE_T[zn], al);
 export const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
