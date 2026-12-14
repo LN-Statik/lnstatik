@@ -238,8 +238,16 @@ function draw() {
   HOST.querySelectorAll('[data-pn]').forEach(b => b.onclick = () => { const n = VZ.pn === b.dataset.pn ? null : b.dataset.pn; if (n === 'skl') import('./skset.js').then(m => { m.skReset(); panelSet(n); }); else panelSet(n); });
   { const kn = HOST.querySelector('#ws-kn'); if (kn) import('./kontrola.js').then(k => k.kontrolaPop(kn, ctxOf())); }
   if (PK) return;
-  drawView(); sheetDraw();
+  drawView(); sheetDraw(); pre3d();
 }
+/* 14. 12. používateľ: „už keď sa načítava projekt, nech sa v pozadí načíta aj 3D“ – 3D sa postaví mimo obrazovky, kým je používateľ v 2D, a odloží sa; prvé prepnutie do 3D je potom hneď */
+function pre3d() { const R = VZ.R; if (!R || R.stub || V3 || VZ.view === '3d' || VZ.pre3 === R) return; VZ.pre3 = R;
+  const go = () => { if (V3 || VZ.R !== R || VZ.view === '3d' || !HOST || !HOST.isConnected) return; const vb = HOST.querySelector('#vzk-view'), r = vb ? vb.getBoundingClientRect() : {width: 1200, height: 800};
+    const h = document.createElement('div'); h.className = 'vz-park'; h.style.cssText = `position:fixed;left:-20000px;top:0;width:${Math.max(400, r.width)}px;height:${Math.max(300, r.height)}px;overflow:hidden;pointer-events:none`;
+    const box = document.createElement('div'); box.className = 'vzk-view'; box.id = 'vzk-view'; box.style.cssText = 'width:100%;height:100%'; h.appendChild(box); HOST.appendChild(h);
+    const sv = VZ.view; try { view3d(box); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } } catch (e) { console.error(e); disposeV3(); } VZ.view = sv;
+    h.style.cssText = 'display:none'; };      /* odložený ako pri prepnutí na Pôdorys – draw() ho pri 3D vloží späť */
+  setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, {timeout: 4000}) : go()), 1500); }
 /* 12. 12. používateľ: „pri zapnutí Spojov chvíľu trvá, kým sa strecha rozmaže“ – tabuľa sa len vloží nad model / odstráni; model (2D, 3D) sa neprekresľuje */
 function panelSet(pn) { const was = VZ.pn, main = HOST && HOST.querySelector('.ws-main'); VZ.pn = pn; if (!main || !VZ.R || VZ.pick) { draw(); return; }
   HOST.querySelectorAll('[data-pn]').forEach(b => b.classList.toggle('on', b.dataset.pn === pn));
