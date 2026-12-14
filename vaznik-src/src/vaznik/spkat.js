@@ -279,6 +279,9 @@ export const VZR_DEF = {v: 1, el: {V: {rola: 'nos'}, T: {rola: 'nos'}, PN: {rola
   con: [{id: 'c1', on: true, pre: 'N', host: 'V', ako: 'zav', ucel: 'námetok visí na hlavnom väzníku'}, {id: 'c2', on: true, pre: 'N', host: 'PN', ako: 'zav', ucel: 'námetok na nárožáku'}, {id: 'c3', on: true, pre: 'PN', host: 'V', ako: 'zav', ucel: 'nárožák na hlavnom väzníku'},
     {id: 'c4', on: true, pre: 'K', host: 'V', ako: 'ulo', ucel: 'krokva uložená na väzníku'}, {id: 'c5', on: true, pre: 'NK', host: 'PN', ako: 'ulo', ucel: 'nárožná krokva na nárožáku'}]};
 export const getVzr = () => { const v = ((office() || {}).spj || {}).vzr; return JSON.parse(JSON.stringify(v && v.sup ? v : VZR_DEF)); };
+/* 14. 12.: styčníkové plechy – tabuľky únosností v Nastaveniach → Plechy (predvolené z platechk.js PLT_DEF, OVERIŤ podľa ETA) */
+export const getPlt = def => { const v = ((office() || {}).spj || {}).plt; return JSON.parse(JSON.stringify(v && v.typ ? v : def)); };
+export function setPlt(v) { const o = own(); o.plt = JSON.parse(JSON.stringify(v)); officeSave(); }
 export function setVzr(v) { const o = own(); o.vzr = JSON.parse(JSON.stringify(v)); officeSave(); }
 export function saveRules(r) { const o = own(); o.rules = Object.assign({}, r); officeSave(); }
 export function saveType(t, bump) { const o = own(); const c = clone(t); delete c.own; delete c.job; delete c.newer; const old = lib(true).ty[t.id];

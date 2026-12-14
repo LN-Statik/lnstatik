@@ -1,6 +1,7 @@
 // Predpony prvkov (dohoda od 4. 12.): skratky kusov (zoznam „OSB, BSH, KVH“ sa drží v dátach, v okne je skrytý – 4. 12. používateľ: „daj preč“). Uložené spoločne v Tectume (S.items.vazpfx), mimo Tectumu v prehliadači.
 // Predpona = úvodné písmená označenia, porovnáva sa presne („P“ zahrnie P1, P2 – nie PM1 ani PN1), veľké a malé písmená sa nerozlišujú.
-import {getVzr, setVzr, VZR_SIT, VZR_ROL, VZR_DEF} from './spkat.js';
+import {getVzr, setVzr, VZR_SIT, VZR_ROL, VZR_DEF, getPlt, setPlt} from './spkat.js';
+import {PLT_DEF, PLT_ANG} from './platechk.js';
 const ROWS0 = [
   ['GL', 1, 1, 'Rebrík', 'Létra'], ['K', 1, 0, 'Krokva', 'Szarufa'], ['N', 1, 1, 'Námetok', 'Fióktartó'], ['NK', 1, 0, 'Nárožná krokva', 'Élszarufa'],
   ['OF', 1, 0, 'Okapová fošňa', 'Ereszpalló'], ['P', 1, 0, 'Prievlak', 'Áthidaló'], ['PN', 1, 1, 'Nárožák', 'Élgerenda'], ['S', 1, 0, 'Stĺp', 'Oszlop'],
@@ -72,6 +73,26 @@ export function pfxDialog(host, opt = {}) {
         <td><div class="vz-seg">${[['zav', 'zavesený'], ['ulo', 'uložený']].map(([k, l]) => `<button data-vako="${i}:${k}" class="${r.ako === k ? 'on' : ''}">${l}</button>`).join('')}</div></td><td><input data-vf="con:${i}:ucel" value="${esc(r.ucel || '')}" placeholder="prečo"></td>
         <td><button class="pf-tg${r.on ? ' on' : ''}" data-von="con:${i}">${r.on ? 'zapnuté' : 'vypnuté'}</button></td><td class="pf-x"><button data-vdel="con:${i}" title="odobrať">−</button></td></tr>`).join('')}</tbody></table></div>
       <div class="vz-add"><button data-vadd="con">+ napájanie</button><span class="pf-sp"></span><button data-vres title="vráti prednastavené pravidlá">pôvodné pravidlá</button></div></section>`; };
+  /* 14. 12. používateľ: „styčníkové plechy podľa normy“ – STN EN 1995-1-1 čl. 8.8; tabuľky únosností (Pilgr 2008, tab. 3–6) – OVERIŤ podľa ETA výrobcu */
+  let PL = null; const plGet = () => (PL = PL || getPlt(PLT_DEF));
+  const plHtml = () => { const P = plGet(), n = v => String(v).replace('.', ','), inp = (ti, k, r, c, v, w) => `<input class="pl-in" data-pl="${ti}|${k}|${r}|${c}" value="${n(v)}" style="width:${w || 44}px">`;
+    return `<section class="vz pl"><div class="vz-card"><h4>Výpočet</h4><div class="vz-rw"><span>Postup</span><b>STN EN 1995-1-1 čl. 8.8 – kotvenie (8.45)–(8.52) a doska v škáre; kmod pre dosku 1,0 (8.8.3(2))</b></div>
+      <div class="vz-rw"><span>Zdroj hodnôt</span><input data-plsrc value="${esc(P.src || '')}" style="flex:1"></div>
+      <div class="vz-rw"><span>Tlačený kontakt dreva (8.8.5.1(3))</span><button class="pf-tg${P.kont ? ' on' : ''}" data-plk>${P.kont ? 'plech na 50 % sily' : 'nie – plech na celú silu'}</button></div>
+      <div class="vz-rw"><span></span><button class="pf-ga" data-pladd>+ typ plechu</button><button class="pf-ga" data-plres>Predvolené hodnoty</button></div></div>
+      ${P.typ.map((T, ti) => `<div class="vz-card"><h4><input class="pl-id" data-pl="${ti}|id||" value="${esc(T.id)}"> <button class="pf-x pl-del" data-pldel="${ti}" title="odobrať typ">−</button></h4>
+        <div class="vz-rw"><span>Rozpoznanie v exporte (regulárny výraz)</span><input data-pl="${ti}|re||" value="${esc(T.re)}"></div>
+        <div class="vz-rw"><span>Hrúbka t [mm]</span>${inp(ti, 't', '', '', T.t)}<span>Zníženie pri rozpätí &gt; 20 m</span>${inp(ti, 'red20', '', '', T.red20)}<span>Hlavný smer dosky</span><select data-pl="${ti}|dir||"><option value="l"${T.dir !== 'w' ? ' selected' : ''}>pozdĺž dĺžky</option><option value="w"${T.dir === 'w' ? ' selected' : ''}>pozdĺž šírky</option></select></div>
+        <div class="pl-tw"><table class="pl-t"><caption>Kotvenie f<sub>a,α,β,k</sub>/γ<sub>M</sub> [MPa] – riadky β, stĺpce α</caption><tr><th>β \\ α</th>${PLT_ANG.a.map(a => `<th>${a}°</th>`).join('')}</tr>${T.fa.map((r, ri) => `<tr><th>${PLT_ANG.a[ri]}°</th>${r.map((v, ci) => `<td>${inp(ti, 'fa', ri, ci, v)}</td>`).join('')}</tr>`).join('')}</table>
+        <table class="pl-t"><caption>Doska [N/mm] /γ<sub>M</sub> – uhol γ</caption><tr><th>γ</th><th>ťah</th><th>tlak</th><th>strih</th></tr>${PLT_ANG.g.map((g, gi) => `<tr><th>${g}°</th>${['ft', 'fc', 'fv'].map(k => `<td>${inp(ti, k, gi, '', T[k][gi], 48)}</td>`).join('')}</tr>`).join('')}</table></div></div>`).join('')}</section>`; };
+  const plWire = () => { const P = plGet(), sv = () => { setPlt(P); }, num = v => +String(v).replace(',', '.');
+    root.querySelectorAll('[data-pl]').forEach(el => el.onchange = () => { const [ti, k, r, c] = el.dataset.pl.split('|'), T = P.typ[+ti]; if (!T) return;
+      if (k === 'fa') T.fa[+r][+c] = num(el.value); else if (['ft', 'fc', 'fv'].includes(k)) T[k][+r] = num(el.value); else if (['t', 'red20'].includes(k)) T[k] = num(el.value); else T[k] = el.value; sv(); });
+    const s0 = root.querySelector('[data-plsrc]'); if (s0) s0.onchange = () => { P.src = s0.value; sv(); };
+    const k0 = root.querySelector('[data-plk]'); if (k0) k0.onclick = () => { P.kont = !P.kont; sv(); keepY(draw); };
+    const a0 = root.querySelector('[data-pladd]'); if (a0) a0.onclick = () => { P.typ.push(JSON.parse(JSON.stringify(Object.assign({}, PLT_DEF.typ[0], {id: 'nový', re: 'nový'})))); sv(); keepY(draw); };
+    const r0 = root.querySelector('[data-plres]'); if (r0) r0.onclick = () => { PL = JSON.parse(JSON.stringify(PLT_DEF)); setPlt(PL); keepY(draw); };
+    root.querySelectorAll('[data-pldel]').forEach(b => b.onclick = () => { P.typ.splice(+b.dataset.pldel, 1); sv(); keepY(draw); }); };
   const vzWire = () => { const ch = () => { vSave(); keepY(draw); }, L = k => V[k];
     root.querySelectorAll('[data-vrol]').forEach(b => b.onclick = () => { const [p, r] = b.dataset.vrol.split(':'); V.el[p] = Object.assign({}, V.el[p], {rola: r}); ch(); });
     root.querySelectorAll('[data-vsup]').forEach(b => b.onclick = () => { const [i, t] = b.dataset.vsup.split(':'); V.sup[+i].typ = t; ch(); });
@@ -92,14 +113,14 @@ export function pfxDialog(host, opt = {}) {
     const pRow = (r, i) => `<tr draggable="true" data-row="${i}"><td class="pf-p"><b class="pf-bd">${esc(r.p)}</b></td><td class="pf-n">${esc(r.n) || '<i>bez názvu</i>'}</td>${r.fix ? '' : sw(r, i, 'pila', 'Píla') + sw(r, i, 'vyr', 'Výroba')}<td class="pf-mv"><button data-fix="${i}" title="${r.fix ? 'presunúť do Montáž' : 'presunúť do Výroba'}">${r.fix ? '↑' : '↓'}</button></td></tr>`;      /* Výroba = vždy píla aj výroba, bez voľby */
     const pTab = fix => blocks([fix], fix ? 3 : 5, pRow, `<thead><tr><th>Predpona</th><th>Názov</th>${fix ? '' : '<th>Píla</th><th>Výroba</th>'}<th></th></tr></thead>`, 'pf-pl' + (fix ? ' pf-fx' : ''), fix ? 1 : 0);
     const hd = (n, fix) => `<div class="pf-h4r"><h4 class="pf-h4">${n}</h4><button class="pf-ga" data-gadd="${fix ? 1 : 0}">+ skupina</button></div>`;
-    root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – rezivo"><div class="pf-hd"><h2>Nastavenia</h2><nav class="pf-seg">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky'], ['vazniky', 'Väzníky'], ['strecha', 'Údaje strechy']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav><span class="pf-sp"></span><button class="pf-cl" data-cl title="zavrieť">✕</button></div>${`
-      ${TAB === 'vazniky' ? vzHtml() : TAB === 'strecha' ? roofHtml() : TAB === 'prvky' ? `<section><div class="pf-h4r"><span></span><button class="pf-ga" data-gadd="0">+ skupina</button></div>
+    root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – rezivo"><div class="pf-hd"><h2>Nastavenia</h2><nav class="pf-seg">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky'], ['vazniky', 'Väzníky'], ['plechy', 'Plechy'], ['strecha', 'Údaje strechy']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav><span class="pf-sp"></span><button class="pf-cl" data-cl title="zavrieť">✕</button></div>${`
+      ${TAB === 'vazniky' ? vzHtml() : TAB === 'plechy' ? plHtml() : TAB === 'strecha' ? roofHtml() : TAB === 'prvky' ? `<section><div class="pf-h4r"><span></span><button class="pf-ga" data-gadd="0">+ skupina</button></div>
         ${blocks([false, true], 5, defRow, '<thead><tr><th></th><th>Predpona</th><th>Názov</th><th>HU</th><th></th></tr></thead>', 'pf-pr', null)}
         <div class="pf-add"><input id="pf-np" placeholder="nová predpona" maxlength="6"><button data-add>Pridať</button></div></section>`
       : `<section>${hd('Montáž', false)}${pTab(false)}${hd('Výroba', true)}${pTab(true)}</section>`}`}</div>`;
     const q = s => root.querySelector(s);
     q('[data-cl]').onclick = close;
-    if (TAB === 'vazniky') vzWire();
+    if (TAB === 'vazniky') vzWire(); if (TAB === 'plechy') plWire();
     root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { D.rows.splice(+b.dataset.del, 1); commit(); keepY(draw); });
     root.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { const r = D.rows[+b.dataset.fix]; r.fix = !r.fix; r.g = ''; if (r.fix) { r.pila = true; r.vyr = true; } commit(); keepY(draw); });
     root.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; EDIT = null; draw(); });
