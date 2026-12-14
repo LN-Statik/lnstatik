@@ -38,7 +38,7 @@ export function markEnds(R, C) { const sp = getSp(), mode = sp.endMode || 'dist'
       const w = [o.P[0] - S.P0[0], o.P[1] - S.P0[1]], ta = (w[0] * o.u[1] - w[1] * o.u[0]) / D, tb = (w[0] * S.u[1] - w[1] * S.u[0]) / D, lo = Math.hypot(o.u[0], o.u[1]) ** 2;
       if (ta / cc >= F.box[0] && ta / cc <= F.box[2] && tb * lo >= o.a - 1 && tb * lo <= o.b + 1) out.push(ta / cc); }); return out; };
   Object.entries(G).forEach(([k, L]) => { const xs = L.map(c => c._x).concat(mode === 'first' ? xing(+k) : []), mn = Math.min(...xs), mx = Math.max(...xs);
-    L.forEach(c => { if ((c.kd === 'vv' || c.kd === 'xa') && onH) { c.endS = true; return; }
+    L.forEach(c => { if ((c.kd === 'vv' || c.kd === 'xa') && onH) { c.endS = c._x - mn < 1 || mx - c._x < 1; return; }      /* koniec na inom prvku = koncová, len ak je to krajný bod prvku (námetok cez V15 až po NK2: V15 je stredná) */
       c.endS = mode === 'first' ? (c._x - mn < 1 || mx - c._x < 1) : (c._x - c._b[0] < X || c._b[2] - c._x < X); }); }); }
       /* j = Špeciálne: spojené osi pomúrnic */
 /* Natočenie (13. 12.): nastavené pri spoji → os zvoleného prvku (prvok hore = c.X, druhý = c.hu) + uhol; inak ako doteraz */
