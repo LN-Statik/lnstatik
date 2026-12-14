@@ -70,7 +70,9 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - Po otvorení statického modelu (14. 12.): Zaťaženie, Uzly, Podpery a Popisy v páse vpravo vypnuté; zapína ich používateľ.
 
-- Výsledky v spodnej lište (14. 12. „posúdenie a vnútorné sily do spodného panela, troška vymakanejšie“): skupina VÝSLEDKY – Model (bez výsledkov) / N / V / M / Posúdenie, Reakcie; štítok stavu: bodka (zelená ≤ 90 %, žltá 90–100 %, červená > 100 % alebo chyba), max využitie, prút, kontrola rovnováhy ΣF = ΣR; podrobnosti (stav, γ, kmod, podmienka) v tooltipe. V páse vpravo pri Vnútorných silách ostáva len mierka.
+- Výsledky v spodnej lište (14. 12., 2. verzia): N / V / M (znova klik na aktívne = späť na model, bez tlačidla Model a bez nápisu Výsledky) · Reakcie (samostatne zapínateľné) · Posúdenie s kartou nad lištou: Celkové (rezivo + plechy, verdikt) / Rezivo (tabuľka prútov: prierez, ťah+M 6.17, tlak+M 6.19, vzper y 6.23, vzper z 6.24, šmyk 6.13, η; tooltip Nt,d, Nc,d, Md, Vd, kc) / Plechy (zoznam z IFC – neposúdené, chýba ETA); štítok stavu: bodka (zelená ≤ 90 %, žltá 90–100 %, červená > 100 % alebo chyba), max využitie, prút, kontrola rovnováhy ΣF = ΣR; podrobnosti (stav, γ, kmod, podmienka) v tooltipe. V páse vpravo pri Vnútorných silách ostáva len mierka.
+
+- Uzly v Čiarach (14. 12. „guličky sa zakrývajú za vlastným prútom“): čiary prútov nezapisujú hĺbku, body uzlov sa kreslia po nich.
 
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
