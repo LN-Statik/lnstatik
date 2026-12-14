@@ -207,7 +207,9 @@ export function navrh2d(R, noKr) {
   /* to isté miesto dvakrát (napr. nárožák na rohu leží na dvoch pomúrniciach v jednom bode) = jeden spoj */
   /* Špeciálne – jeden spoj v bode spojenia osí (13. 12. používateľ): ten istý spoj na tom istom prvku pri bode, kde sa spojili osi dvoch pomúrnic = jeden, presne v tom bode; inde sa nič nezlučuje */
   const SP = noKr ? {} : getSp(), JPs = SP.dup ? joinPts(R) : [], jAt = q => JPs.find(([x, y, r]) => Math.hypot(q.x - x, q.y - y) <= r + 5);
-  const o2 = out.filter((q, i) => !out.some((o, j) => j < i && o.n === q.n && Math.hypot(o.x - q.x, o.y - q.y) < 5));
+  /* 14. 12. používateľ (Špeciálne → rovnaký spoj na jednom mieste): 'each' = každý prvok svoj (zlúči sa len ten istý prvok nájdený dvakrát), 'one' = jeden spoj; vzdialenosť sameD mm (predvolené 5) */
+  const SQ = noKr ? {} : getSp(), sMode = SQ.sameMode || 'each', sD = SQ.sameD != null ? +SQ.sameD : 5;
+  const o2 = out.filter((q, i) => !out.some((o, j) => j < i && o.n === q.n && Math.hypot(o.x - q.x, o.y - q.y) < sD && (sMode === 'one' || o.el == null || o.el === q.el)));
   const keep = []; o2.forEach(q => { if (!SP.dup) { keep.push(q); return; } const J = jAt(q); if (!J) { keep.push(q); return; }
     const o = keep.find(z => z.n === q.n && z.el === q.el && z.jp === J); if (o) return; keep.push(Object.assign(q, {x: J[0], y: J[1], jp: J})); });
   if (!noKr) segPlace(R, C).forEach(q => keep.push(q));
