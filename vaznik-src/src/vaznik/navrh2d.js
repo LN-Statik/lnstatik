@@ -28,7 +28,8 @@ export const stOk = (c, s, j) => { const e = c.endS != null ? c.endS : !!c.end; 
 export function markEnds(R, C) { const sp = getSp(), mode = sp.endMode || 'dist', X = sp.endX != null ? +sp.endX : 600, onH = sp.endOnHost != null ? !!sp.endOnHost : true, G = {};
   const loc = c => { const S = R.sol[c.k], F = S && R.byMark[S.tm]; if (!F || !F.box) return null; const lu = Math.hypot(S.u[0], S.u[1]) || 1, cc = (S.c || 1);
     return {x: ((c.at[0] - S.P0[0]) * S.u[0] + (c.at[1] - S.P0[1]) * S.u[1]) / (lu * lu) / cc, b: F.box}; };
-  C.forEach(c => { if (!['ul', 'vv', 'kv', 'xa'].includes(c.kd)) return; const l = loc(c); if (!l) return; c._x = l.x; c._b = l.b; (G[c.k] = G[c.k] || []).push(c); });
+  const xE = sp.extEnd != null ? !!sp.extEnd : true;      /* bod na predĺženej osi = podpora prvku (nový koniec) – nastavenie */
+  C.forEach(c => { if (!['ul', 'vv', 'kv', 'xa'].includes(c.kd) || (c.kd === 'xa' && !xE)) return; const l = loc(c); if (!l) return; c._x = l.x; c._b = l.b; (G[c.k] = G[c.k] || []).push(c); });
   Object.values(G).forEach(L => { const xs = L.map(c => c._x), mn = Math.min(...xs), mx = Math.max(...xs);
     L.forEach(c => { if ((c.kd === 'vv' || c.kd === 'xa') && onH) { c.endS = true; return; }
       c.endS = mode === 'first' ? (c._x - mn < 1 || mx - c._x < 1) : (c._x - c._b[0] < X || c._b[2] - c._x < X); }); }); }
