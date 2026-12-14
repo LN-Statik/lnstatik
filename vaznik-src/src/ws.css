@@ -2194,3 +2194,19 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .vzk-sppal>.an-ld{position:fixed;right:64px;top:64px;width:400px;max-height:calc(100vh - 160px);overflow:auto;padding:12px 14px;border-radius:12px;background:rgba(18,20,24,.96);border:1px solid rgba(255,255,255,.08);box-shadow:0 12px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px;z-index:6}
 #pg .vzk-sppal>.an-ld label{display:grid;grid-template-columns:104px 1fr auto;align-items:center;gap:8px;font-size:12px;color:var(--ink2)}
 #pg .vzk-sppal>.an-ld label b{font-weight:500;color:var(--ink)}
+/* 14. 12. používateľ: šípka na boku pásu – rozbalené = názvy a mierky */
+#pg .an-side{overflow:visible}
+#pg .an-side .an-sr{display:flex;align-items:center;gap:8px}
+#pg .an-side .an-si{width:36px;height:36px;display:grid;place-items:center;color:var(--muted)}
+#pg .an-side .an-sx{position:absolute;left:-17px;top:50%;transform:translateY(-50%);width:16px!important;height:44px!important;border-radius:8px 0 0 8px!important;background:rgba(18,20,24,.82)!important;border:1px solid rgba(255,255,255,.07)!important;border-right:0!important;color:var(--muted)}
+#pg .an-side .an-sx:hover{color:#fff}#pg .an-side .an-sx::before{display:none}
+#pg .an-side.x{width:300px}
+#pg .an-side.x .an-sr{display:grid;grid-template-columns:36px 92px 1fr 42px}
+#pg .an-side .an-sl{font-size:12px;color:var(--ink2);white-space:nowrap}
+#pg .an-side.x input[type=range]{width:100%;accent-color:#4C8DFF}#pg .an-side.x .an-sr b{font-size:11px;font-weight:500;color:var(--ink);text-align:right}
+#pg .an-side .an-scr{width:auto!important;height:auto!important;align-self:flex-end;font-size:11px;padding:3px 8px!important;color:var(--muted)}
+#pg .an-side>.an-sp{height:1px;background:rgba(255,255,255,.08);margin:3px 4px}
+#pg .an-side .an-sub{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:-2px 0 4px 44px}
+#pg .an-side .an-sub button{width:auto!important;height:auto!important;padding:3px 8px!important;font-size:11px;border-radius:7px!important;color:var(--muted)}
+#pg .an-side .an-sub button.on{color:var(--ink)}#pg .an-side .an-sub button.on::before{display:none}
+#pg .an-side .an-sub .ro-seg{margin-right:4px}
