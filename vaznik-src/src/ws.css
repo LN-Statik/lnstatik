@@ -2211,3 +2211,14 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .an-side .an-sub button.on{color:var(--ink)}#pg .an-side .an-sub button.on::before{display:none}
 #pg .an-side .an-sub .ro-seg{margin-right:4px}
 #pg .an-side .an-sub .an-subt{flex-basis:100%;font-size:10.5px;color:var(--muted);margin-top:2px;white-space:normal}
+/* 14. 12. používateľ: v úprave vľavo vlastnosti ako v SCIA */
+#pg .vzk-sppal>.an-prop{position:fixed;left:14px;top:64px;bottom:20px;width:290px;display:flex;flex-direction:column;border-radius:12px;background:rgba(18,20,24,.94);border:1px solid rgba(255,255,255,.07);box-shadow:0 12px 30px rgba(0,0,0,.35);z-index:6;overflow:hidden}
+#pg .an-prop header{display:flex;align-items:baseline;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.07)}#pg .an-prop header b{font-size:12.5px;text-transform:none}#pg .an-prop header span{font-size:11.5px;color:var(--muted);flex:1}
+#pg .an-prop header button{background:none;border:0;color:var(--muted);font-size:16px;padding:0 4px}
+#pg .an-prop .pp-b{overflow:auto;padding:4px 0 10px}
+#pg .an-prop .pp-s summary{list-style:none;cursor:pointer;padding:7px 12px 5px;font-size:11px;font-weight:600;color:#9CC3FF;letter-spacing:.02em}#pg .an-prop .pp-s summary::before{content:'▾ ';color:var(--muted)}#pg .an-prop .pp-s:not([open]) summary::before{content:'▸ '}
+#pg .an-prop .pp-r{display:grid;grid-template-columns:118px 1fr;align-items:center;gap:8px;padding:3px 12px;font-size:12px}#pg .an-prop .pp-r>span{color:var(--muted)}#pg .an-prop .pp-r b{font-weight:500;color:var(--ink)}
+#pg .an-prop .pp-r small{font-size:10.5px;color:var(--muted)}
+#pg .an-prop .pp-in{display:inline-flex;align-items:center;gap:4px}#pg .an-prop input,#pg .an-prop select,#pg .an-prop textarea{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:var(--ink);font:inherit;font-size:12px;padding:3px 6px}
+#pg .an-prop .pp-in input{width:80px;text-align:right}#pg .an-prop .pp-in i{font-style:normal;font-size:11px;color:var(--muted)}#pg .an-prop textarea{width:calc(100% - 24px);margin:0 12px;resize:vertical}
+#pg .an-prop .pp-h{font-size:11.5px;color:var(--muted);padding:8px 12px;margin:0}
