@@ -321,6 +321,28 @@ function drawView() {
 let PLASTER = null;
 // steny (používateľ 30. 11.): normálna tlmená farba s jemnou štruktúrou murovaných tvárnic (500×250, väzba na polovicu) – matná, nekričí, väzníky ostávajú v popredí.
 // UV z ExtrudeGeometry sú v metroch → 1 opakovanie textúry = 1 m steny
+let CONC = null; function concreteMat() {      /* pohľadový betón: svetlosivý, jemné zrno, mierne škvrny, póriky – pokojný (1 dlaždica = 1 m) */
+  if (!CONC) { const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N), D = im.data; let s = 99; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const P = Float32Array.from({length: 4096}, rnd), n2 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), h = (a, b) => P[((a & 63) * 64 + (b & 63)) & 4095];
+      return (h(xi, yi) * (1 - ux) + h(xi + 1, yi) * ux) * (1 - uy) + (h(xi, yi + 1) * (1 - ux) + h(xi + 1, yi + 1) * ux) * uy; };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const blot = (n2(x / 64, y / 64) - 0.5) * 0.05 + (n2(x / 16, y / 16) - 0.5) * 0.025, k = 1 + blot + (rnd() - 0.5) * 0.05 - (rnd() < 0.0015 ? 0.18 : 0), o = (y * N + x) * 4;
+      D[o] = 202 * k; D[o + 1] = 201 * k; D[o + 2] = 196 * k; D[o + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    g.strokeStyle = 'rgba(120,118,112,.18)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 0.5); g.lineTo(N, 0.5); g.moveTo(0.5, 0); g.lineTo(0.5, N); g.stroke();      /* jemný styk debnenia */
+    [[0.25, 0.25], [0.75, 0.75]].forEach(([a, b]) => { const rg = g.createRadialGradient(a * N, b * N, 0, a * N, b * N, 5); rg.addColorStop(0, 'rgba(90,88,84,.55)'); rg.addColorStop(0.6, 'rgba(110,108,104,.35)'); rg.addColorStop(1, 'rgba(110,108,104,0)'); g.fillStyle = rg; g.beginPath(); g.arc(a * N, b * N, 5, 0, 7); g.fill(); });      /* otvory po sponách debnenia */ CONC = new THREE.CanvasTexture(c); CONC.wrapS = CONC.wrapT = THREE.RepeatWrapping; CONC.anisotropy = 8; CONC.colorSpace = THREE.SRGBColorSpace; }
+  return new THREE.MeshStandardMaterial({color: 0xFFFFFF, map: CONC, roughness: 0.92, metalness: 0, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2});
+}
+/* 14. 12. používateľ: steny z pórobetónových tvárnic 600 × 250 mm (väzba na polovicu) – biele, jemne pórovité, tenké lepené škáry, každá tvárnica nepatrne iný odtieň.
+   UV stien sú v metroch → 1 dlaždica = 2,4 × 1,0 m (4 tvárnice × 4 rady) */
+let YTONG = null; function ytongTex() { if (YTONG) return YTONG; const W2 = 1600, H2 = 667, sc = W2 / 2400, cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const g = cv.getContext('2d'), im = g.createImageData(W2, H2), D = im.data;
+  let s = 77; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, BV = Array.from({length: 64}, rnd);
+  for (let y = 0; y < H2; y++) { const r = Math.floor(y / (250 * sc)), off = (r % 2) * 300 * sc, jy = y % (250 * sc) < 1.3;
+    for (let x = 0; x < W2; x++) { const bx = Math.floor((x + off) / (600 * sc)), jx = (x + off) % (600 * sc) < 1.3, k = 0.95 + (BV[(r * 8 + bx) & 63] - 0.5) * 0.03 + (rnd() - 0.5) * 0.06 - (jx || jy ? 0.07 : 0), o = (y * W2 + x) * 4;
+      D[o] = 240 * k; D[o + 1] = 238 * k; D[o + 2] = 233 * k; D[o + 3] = 255; } }
+  g.putImageData(im, 0, 0);
+  for (let i = 0; i < W2 * H2 * 0.03; i++) { g.fillStyle = `rgba(118,116,110,${0.08 + rnd() * 0.22})`; g.beginPath(); g.arc(rnd() * W2, rnd() * H2, 0.4 + rnd() * 0.9, 0, 7); g.fill(); }      /* póry */
+  const c2 = document.createElement('canvas'); c2.width = W2; c2.height = H2; const g2 = c2.getContext('2d'); g2.filter = 'blur(0.45px)'; g2.drawImage(cv, 0, 0);
+  const tx = new THREE.CanvasTexture(c2); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1 / 2.4, 1 / 1.0); tx.anisotropy = 8; tx.colorSpace = THREE.SRGBColorSpace; return (YTONG = tx); }
 function plasterMat() {
   if (!PLASTER) { const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), bw = N / 2, bh = N / 4;
     x.fillStyle = '#c9c4bb'; x.fillRect(0, 0, N, N);
@@ -330,7 +352,7 @@ function plasterMat() {
     for (let r = 0; r < 4; r++) for (let q = -1; q < 3; q++) { const X0 = q * bw + (r % 2) * bw / 2; x.beginPath(); x.moveTo(X0, r * bh); x.lineTo(X0, (r + 1) * bh); x.stroke(); }
     PLASTER = new THREE.CanvasTexture(c); PLASTER.wrapS = PLASTER.wrapT = THREE.RepeatWrapping; PLASTER.repeat.set(1, 1); PLASTER.anisotropy = 8; PLASTER.colorSpace = THREE.SRGBColorSpace; }
   const dk = document.documentElement.classList.contains('dk');      // tmavý režim: stredne tmavý teplý sivý (nie biela, nie čierna); svetlý: svetlý pieskový
-  return new THREE.MeshStandardMaterial({color: L3.pl.wall, map: null,      /* 14. 12.: hladká svetlá omietka – pokojná, bez škár */ roughness: 0.97, metalness: 0, envMapIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2});
+  return new THREE.MeshStandardMaterial({color: 0xFFFFFF, map: ytongTex(),      /* 14. 12.: pórobetónové tvárnice */ roughness: 0.97, metalness: 0, envMapIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2});
 }
 const TOUCHUI = typeof window !== 'undefined' && ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 1);
 if (TOUCHUI && typeof document !== 'undefined') document.documentElement.classList.add('touch');
@@ -450,7 +472,9 @@ function view3d(box) {
     beamSplit(WS, zm).forEach(([w, i]) => { if (!w.poly || w.poly.length < 3) return; const zb = (w.zb != null ? w.zb : zm) / 1000;      /* stena so zvýšeným spodkom (Pamir zb −300) = nosník nad otvorom / medzi stĺpmi – tak to má byť (používateľ 30. 11.) */
       if (CH.has(i)) { G.add(new THREE.Mesh(ext(w.poly, zb, zTop + 0.5 - zb), new THREE.MeshStandardMaterial({color: 0x9C5E48, roughness: 0.95}))); return; }
       const lay = w.pl != null || w.gap != null, ph = lay ? (w.ph || 0) / 1000 : 0.045, wt = ((w.zt || 0) - (lay ? (w.gap || 0) : 0)) / 1000, mt = wt - (lay ? ph : 0.045);
-      { const wm = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); wallEdge(wm); }
+      /* 14. 12. používateľ: kde je to jednoznačne stĺp alebo nosník (nie stena), betón – nosník = stena so zvýšeným spodkom, stĺp = pôdorys najviac 600 × 600 mm */
+      const xs = w.poly.map(q => q[0]), ys = w.poly.map(q => q[1]), col = Math.max(...xs) - Math.min(...xs) <= 600 && Math.max(...ys) - Math.min(...ys) <= 600, beam = w.zb != null && w.zb > zm + 50;
+      { const wm = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), col || beam ? concreteMat() : plasterMat()); wm.userData.wall = 1; if (col || beam) wm.userData.conc = 1; G.add(wm); wallEdge(wm); }
       });
     try { VZ.rohy = stenyRohy(WS.filter((w, i) => !CH.has(i)), zm); VZ.rohy.forEach(r => { const w = r.A, lay = w.pl != null || w.gap != null, mt = r.lintel ? r.top / 1000 : ((w.zt || 0) - (lay ? (w.gap || 0) + (w.ph || 0) : 45)) / 1000, zb = r.zb / 1000;      /* 13. 12.: chýbajúci štvorec v rohu dvoch stien */
       const wm = new THREE.Mesh(ext(r.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); wallEdge(wm); }); } catch (e) { console.warn('rohy stien', e); } }
