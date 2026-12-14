@@ -2088,3 +2088,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 14. 12. používateľ: Špeciálne – čo je koncová podpora */
 #pg .spc-sg{margin-top:8px}#pg .spc-o{display:flex;align-items:center;gap:10px;margin-top:10px;color:#8A8F98;font-size:12px}
 #pg .spc-p2{margin-top:8px!important;font-size:11.5px!important;color:#6E737B!important}
+/* 14. 12. používateľ: Segment – ukončenie a rohy */
+#pg .sg-blk{margin:10px 4px 4px 14px;padding-top:8px;border-top:1px solid rgba(255,255,255,.05)}
+#pg .sg-bh{color:#E4E6EA;font-size:12.5px;font-weight:500;margin-bottom:4px}#pg .sg-bh em{font-style:normal;color:#6E737B;font-weight:400;margin-left:8px;font-size:11.5px}
+#pg .sg-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;align-items:center;padding:4px 0}
+#pg .sg-row .ro-seg{flex-wrap:wrap}#pg .sg-ty+.dd{min-width:240px}
