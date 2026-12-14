@@ -198,7 +198,6 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Tolerancie (14. 12., Špeciálne): predtým skryté čísla sú nastavenia (koniec leží na inom +40, prvok na pomúrnici za koncom 40, krokva cez väzník od konca 40, predĺžená os 50, os cestou pretne iný väzník 100, dotyk pomúrnic 20, rezy v segmente = šírka pomúrnice); predvolené = doterajšie (`tol()`, `spj.spg.tol`). Koniec na inom prvku = koncová „len ak krajný bod prvku“ je voľba (`endOuter`), predvolene vypnutá.
 - Rovnaký spoj na jednom mieste (14. 12., Špeciálne, rozhodol používateľ): „každý prvok svoj“ (N1.1 aj N1.2 do jedného bodu nárožáka = dva symboly) / „jeden spoj“; vzdialenosť bližšie ako 5 mm (nastaviteľné); ten istý prvok nájdený dvakrát = vždy jeden (`sameMode`, `sameD`).
 - Kríženie → kto končí na kom (14. 12., voľba pri dvojici, predvolené kdekoľvek): „A končí na B“ = koniec osi A pri mieste spoja (bližšie ako tolerancia koniec + polovica šírky B) a B ide ďalej; „len kríženie“ = ani jeden tam nekončí (`st.who`).
-- Kríženie – tá istá dvojica v jednom spoji (14. 12.): najviac dvakrát a len s inou polohou (koncová / stredná podpora); každý riadok má vlastné nastavenia aj natočenie (`dvojica#2`), druhý riadok dostane opačnú polohu.
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).

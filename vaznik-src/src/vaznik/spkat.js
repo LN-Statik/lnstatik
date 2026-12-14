@@ -265,7 +265,7 @@ export function setCmb(L) { const o = own(); if (L && L.length) o.cmb = L; else 
 /* 13. 12. používateľ: Segment – hlavný prvok, prvky, ktoré ho pretínajú, a ako sa do úsekov medzi nimi kladie spoj (napr. kotvy na pomúrnici medzi väzníkmi) */
 export const getSg = () => Object.assign({}, ((office() || {}).spj || {}).sg || {});
 export function setSg(t, L) { const o = own(); o.sg = o.sg || {}; if (L && L.length) o.sg[t] = L; else delete o.sg[t]; officeSave(); }
-export function setKr(t, a) { const o = own(); o.kr = o.kr || {}; if (a == null) delete o.kr[t]; else { const n = {}; o.kr[t] = a.filter(x => { const [p, q] = String(x).split('×'), m = p && q ? 2 : 1; n[x] = (n[x] || 0) + 1; return n[x] <= m; }); }      /* 14. 12.: úplná dvojica najviac dvakrát (iná poloha) */ officeSave(); }
+export function setKr(t, a) { const o = own(); o.kr = o.kr || {}; if (a == null) delete o.kr[t]; else o.kr[t] = [...new Set(a)]; officeSave(); }
 export function setR2d(k, v) { const o = own(); o.r2d = o.r2d || {}; if (v == null) delete o.r2d[k]; else o.r2d[k] = !!v; officeSave(); }
 export function setS2d(k, v) { const o = own(); o.s2d = o.s2d || {}; if (v == null) delete o.s2d[k]; else o.s2d[k] = v; officeSave(); }
 export function saveRules(r) { const o = own(); o.rules = Object.assign({}, r); officeSave(); }
