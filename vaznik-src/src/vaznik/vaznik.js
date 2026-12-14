@@ -150,6 +150,7 @@ function setMode(m) {
   if (m === 'spoje') { const was3 = VZ.view === '3d'; if (!was3) { SPS.nosym = true; const sb = HOST && HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }      /* 14. 12. používateľ: pri prepnutí do 3D vždy bez označení detailov (rýchlejšie) – zapnúť sa dajú tlačidlom */ VZ.view = '3d'; VZ.lastMain = m; SPS.on = true; LSset('lnsm_vzk_v', 'spoje');
     if (was3 && V3) { syncMode(); if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } V3.spL.rebuild(); V3.palDraw(); V3.sel(VZ.sel); return; } draw(); return; }      /* 13. 12.: pomúrnica upravená v 2D */
   if (VZ.view === '3d' && V3) VZ.rbSig = rbSig();      /* stav spojov pri odchode z 3D */
+  if (m === 'plan' && VZ.view === '3d' && fast2d()) return;
   VZ.view = m; LSset('lnsm_vzk_v', m); draw();
 }
 /* 14. 12. používateľ („prepínanie do 3D stále brzdí“): 2D → 3D bez prekreslenia celej stránky – pripravené 3D sa len vymení s 2D plochou;
@@ -159,6 +160,12 @@ const LIBID = new WeakMap(); let LIBN = 0;
 function rbSig() { let z = ''; try { z = (SPS.z2d ? SPS.z2d() || [] : []).map(q => (q.key || '') + '|' + (q.n || q.t || '') + '|' + Math.round(q.x || 0) + ',' + Math.round(q.y || 0)).join(';'); } catch (e) { z = String(Math.random()); }
   let li = ''; try { const L = spLib(); li = LIBID.get(L); if (!li) { li = String(++LIBN); LIBID.set(L, li); } } catch (e) { li = String(Math.random()); }      /* knižnica spojov (typy) zmenená = iný objekt */
   return li + '#' + z + '#' + JSON.stringify((SPS.SP && SPS.SP.list) || []) + '#' + !!SPS.nosym + '#' + (SPS.node || '') + '#' + JSON.stringify(POME.m); }
+function fast2d() { const R = VZ.R, p2 = VZ.p2; if (!V3 || !V3.box || V3.R !== R || !p2 || !p2.isConnected || VZ.pn || VZ.pick || !HOST || VZ.p2pom !== JSON.stringify(POME.m)) return false;
+  const main = HOST.querySelector('.ws-main'); if (!main || V3.box.parentElement !== main) return false;
+  VZ.view = 'plan'; LSset('lnsm_vzk_v', 'plan');
+  const h = document.createElement('div'); h.className = 'vz-park'; h.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none;display:flex;flex-direction:column'; main.insertBefore(h, main.firstChild); V3.box.removeAttribute('id'); h.appendChild(V3.box);
+  p2.id = 'vzk-view'; p2.style.display = ''; p2.style.zIndex = '1'; VZ.p2 = null;
+  syncMode(); HOST.querySelectorAll('.ap-seg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === 'plan')); return true; }
 function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn || VZ.pick || !HOST) return false;
   const main = HOST.querySelector('.ws-main'), cur = main && main.querySelector('#vzk-view'); if (!cur || cur === V3.box) return false;
   VZ.view = '3d'; VZ.lastMain = 'spoje'; SPS.on = true; LSset('lnsm_vzk_v', 'spoje'); SPS.nosym = true;
@@ -166,7 +173,7 @@ function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn ||
   syncMode(); HOST.querySelectorAll('.ap-seg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === 'spoje')); { const sb = HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }
   if (V3.wake) V3.wake(); V3.need();      /* 14. 12.: najprv ukázať hotové 3D, obnovu (spoje, paleta) až po prvom obraze – prepnutie je okamžité */
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (VZ.view !== '3d' || !V3) return; upd3d(); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } V3.need(); }, 0)));      /* až keď je 3D aj prepínač 2D / 3D nakreslený */
-  const rm = () => { if (cur.isConnected && VZ.view === '3d') cur.remove(); }; setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(rm, {timeout: 3000}) : rm()), 800);
+  VZ.p2 = cur; VZ.p2pom = JSON.stringify(POME.m);      /* 14. 12.: 2D sa nezahadzuje – pri návrate sa len odkryje (bez prebliknutia) */
   return true; }
 // plocha strechy: roviny z Pamiru (pôdorys) a sklon každej roviny z horných pásov väzníkov, ktoré v nej ležia (medián) → m² v sklone = pôdorys / cos(sklon)
 function roofArea(R) {

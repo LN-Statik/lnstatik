@@ -435,7 +435,7 @@ function render(box, panZoom) {
   box.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => act(b.dataset.tg));
   box.querySelectorAll('.p2-tools').forEach(x => ['pointerdown', 'wheel'].forEach(t => x.addEventListener(t, ev => ev.stopPropagation(), {passive: true})));
   if (box._p2k) document.removeEventListener('keydown', box._p2k);
-  box._p2k = ev => { if (!box.isConnected) { document.removeEventListener('keydown', box._p2k); return; } if (P.ro || /INPUT|TEXTAREA/.test((ev.target || {}).tagName || '')) return; const k = ev.key.toLowerCase();
+  box._p2k = ev => { if (!box.isConnected) { document.removeEventListener('keydown', box._p2k); return; } if (!box.offsetParent) return;      /* 14. 12.: skrytý 2D (počas 3D) neberie klávesy */ if (P.ro || /INPUT|TEXTAREA/.test((ev.target || {}).tagName || '')) return; const k = ev.key.toLowerCase();
     const a = k === 'delete' || k === 'backspace' ? 'del' : k === 'r' ? (ev.shiftKey ? 'rotb' : 'rot') : k === 'm' ? 'mir' : k === 'escape' ? 'esc' : (ev.ctrlKey || ev.metaKey) && (k === 'y' || (k === 'z' && ev.shiftKey)) ? 'redo' : (ev.ctrlKey || ev.metaKey) && k === 'z' ? 'undo' : k === 'l' && !ev.ctrlKey ? 'line' : k === 'd' && !ev.ctrlKey ? 'meas' : k === 'k' && !ev.ctrlKey ? 'dim' : k === 'f8' ? 'ortho' : k === 'f3' ? 'snapOn' : (ev.ctrlKey || ev.metaKey) && k === 'a' ? 'all' : null; if (a) { ev.preventDefault(); act(a); } };
   document.addEventListener('keydown', box._p2k);
   const wireSide = () => { const sd = box.querySelector('.p2-side');
