@@ -128,3 +128,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - (14. 12.) Posúdenie a farba v 3D = obálka KOMBINÁCIÍ zo záložky Kombinácie: MSÚ (rezivo, γ a ψ v kombinácii, kmod podľa najkratšieho zaťaženia – EN 1995-1-1 čl. 3.1.3(2)), MSP charakteristická (w,inst; w,fin = G·(1+kdef) + hlavné·(1+ψ2·kdef) + sprievodné·(ψ0+ψ2·kdef) – čl. 2.2.3(5), OVERIŤ). Klik na kombináciu v karte ju ukáže na väzníku; výber stavu v lište sa vráti na stav.
 - Poučenie (14. 12.): posudzovať jednotlivé stavy s vlastným γ a kmod je zlé (stále zaťaženie samo s kmod 0,6 vyzerá horšie, než je) – používateľ čakal kombinácie.
 - (14. 12.) Vo Výkrese (úprava) sa nevyhovujúci prút zafarbí na červeno celý (hranol), bez farebnej čiary; v Rezive/Čiarach ostáva čiara.
+- (14. 12.) Tabuľka kombinácií v karte Posúdenie sa ukazuje len keď prvok nevyhovuje (alebo je zobrazená kombinácia / chyba výpočtu).
