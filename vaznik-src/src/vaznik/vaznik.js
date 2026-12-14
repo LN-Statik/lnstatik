@@ -386,7 +386,7 @@ const BG3 = 0x1B1D21;
    PRIESVITNÉ – tmavé pozadie, krov plný v tmavej bridlicovej (pokojný, čitateľný – nič sa nevrství), spojovací materiál vždy navrchu, cez drevo. */
 const WOOD3 = 0xFFF8EE, SOLID3 = 0xA9B88E,      /* krokvy, nárožné krokvy a iné prvky, ktoré nie sú väzníky (jeden prút bez styčníkových plechov) – zelenkavé ako impregnované drevo (používateľ 14. 12.: variant E) */ POM3 = 0xA98568, GHOST3 = 0x3A4049, BRW3 = 0xF2EEE6;
 /* 14. 12. používateľ: zavetrenie farebné, ale rozumne – farba druhu stlmená smerom k drevu, s kresbou dreva (latky) */
-const brCol = k => { const K = BR_KINDS.find(x => x.k === k); return K ? new THREE.Color(K.col).lerp(new THREE.Color(0xE6E3DD), 0.3).getHex() : BRW3; };
+const brCol = k => { const K = BR_KINDS.find(x => x.k === k); return K ? new THREE.Color(K.col).lerp(new THREE.Color(0xE6E3DD), 0.12).getHex() : BRW3; };
 /* 14. 12. používateľ: výber pozadia pre Plné (ikona pri Vrstvách); Priesvitné má vždy tmavé */
 const BG3P = [['svet', 'Svetlé', 'linear-gradient(180deg,#E3E9F0,#C2CBD5)'], ['tmav', 'Tmavšie sivomodré', 'linear-gradient(180deg,#C6CFD9,#97A3B1)'], ['zem', 'Obloha a zem', 'linear-gradient(180deg,#DCE6F0 0%,#C9D3DD 50%,#B7B0A5 75%,#A49C90 100%)'],
   ['jedna', 'Jednofarebné', '#D3DAE2'], ['graf', 'Grafit', 'linear-gradient(180deg,#2C3036,#17191C)']];
