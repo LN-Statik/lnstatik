@@ -604,27 +604,14 @@ export function spLayer3d(ctx) {
     try { zatDraw(g, D); } catch (er) { console.warn('zaťaženie', er); }
     try { wzDraw(g); } catch (er) { console.warn('oblasti vetra', er); }
     /* podpery: trojuholník pod uzlom v rovine prvku; posuvný = čiara pod ním, vetknutie = šrafovaná doska, pružná = pružinka */
-    { const U = !SPS.anaSPoff && SPS.SP && SPS.SP.sup || [], hsz = 0.28 * (Z.p || 1), Lp = [], Ls = [], Lw = [], Fw = []; U.forEach(u => { const e2 = D.find(x => x.k === u.k), n = e2 && e2.N[u.i]; if (!n || (hiOf && !hiOf(e2))) return; const ax = elAx(e2), P0 = V(n), ux = new THREE.Vector3(ax[0], ax[1], 0), uz = new THREE.Vector3(0, 0, 1), sk = supKind(u), on = SPS.anaNd && SPS.anaNd.k === u.k && SPS.anaNd.i === u.i, L = on ? Ls : Lp;
+    { const U = !SPS.anaSPoff && SPS.SP && SPS.SP.sup || [], hsz = 0.28 * (Z.p || 1), Lp = [], Ls = []; U.forEach(u => { const e2 = D.find(x => x.k === u.k), n = e2 && e2.N[u.i]; if (!n || (hiOf && !hiOf(e2))) return; const ax = elAx(e2), P0 = V(n), ux = new THREE.Vector3(ax[0], ax[1], 0), uz = new THREE.Vector3(0, 0, 1), sk = supKind(u), on = SPS.anaNd && SPS.anaNd.k === u.k && SPS.anaNd.i === u.i, L = on ? Ls : Lp;
         const pt = (a, b) => P0.clone().addScaledVector(ux, a * hsz).addScaledVector(uz, b * hsz), ln = (a, b) => L.push(...a.toArray(), ...b.toArray());
         if (sk === 'v') { ln(pt(-0.6, 0), pt(0.6, 0)); for (let q = -0.6; q < 0.6; q += 0.3) ln(pt(q, 0), pt(q + 0.25, -0.3)); return; }
         let y = -0.8; ln(P0, pt(-0.5, y)); ln(P0, pt(0.5, y)); ln(pt(-0.5, y), pt(0.5, y));
-        if (SPS.anaV === 'vyk' && SPS.anaEd && u.k === SPS.anaEd.k) {      /* 14. 12. používateľ: podpera ako v Pamire – kĺb na murovanej stene (tehly) */
-          const y0 = sk === 'p' ? -1.0 : -0.8, y1 = y0 - 1.9, xw = 0.55; if (sk === 'p') ln(pt(-0.55, -0.9), pt(0.55, -0.9));
-          const q4 = [pt(-xw, y0), pt(xw, y0), pt(xw, y1), pt(-xw, y1)], nv = new THREE.Vector3(-ax[1], ax[0], 0).multiplyScalar(0.09), qa = q4.map(v => v.clone().add(nv)), qb = q4.map(v => v.clone().sub(nv)), fq = (a, b, c, d) => Fw.push(...a.toArray(), ...b.toArray(), ...c.toArray(), ...a.toArray(), ...c.toArray(), ...d.toArray());
-          fq(qa[0], qa[1], qa[2], qa[3]); fq(qb[0], qb[3], qb[2], qb[1]); for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; fq(qa[i], qb[i], qb[k], qa[k]); }      /* stena s hrúbkou (14. 12.) */
-
-          [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(([a, b]) => Lw.push(...q4[a].toArray(), ...q4[b].toArray()));
-          [nv, nv.clone().negate()].forEach(o => [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(([a, b]) => Lw.push(...q4[a].clone().add(o).toArray(), ...q4[b].clone().add(o).toArray())));
-          const LwF = Lw.length;
-          for (let r = 0, yy = y0 - 0.32; yy > y1 + 0.05; r++, yy -= 0.32) { Lw.push(...pt(-xw, yy).toArray(), ...pt(xw, yy).toArray()); const xs = r % 2 ? [-0.18, 0.37] : [0.1]; xs.forEach(x => Lw.push(...pt(x, yy).toArray(), ...pt(x, yy + 0.32).toArray())); }
-          for (let i = LwF; i < Lw.length; i += 3) { Lw[i] += nv.x * 1.02; Lw[i + 1] += nv.y * 1.02; }
-          return; }
         if (sk === 's') { for (let j = 0; j < 4; j++) ln(pt(j % 2 ? 0.2 : -0.2, y - j * 0.12), pt(j % 2 ? -0.2 : 0.2, y - (j + 1) * 0.12)); y -= 0.5; ln(pt(-0.5, y), pt(0.5, y)); }
         else if (sk === 'p') { y -= 0.2; ln(pt(-0.6, y), pt(0.6, y)); }
         else { ln(pt(-0.65, y), pt(0.65, y)); }
         for (let q = -0.6; q < 0.6; q += 0.3) ln(pt(q, y), pt(q - 0.18, y - 0.22)); });
-      if (Fw.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(Fw, 3)); ge.computeVertexNormals(); add(g, new THREE.Mesh(ge, new THREE.MeshStandardMaterial({color: 0xBFC4CB, roughness: 0.9, side: THREE.DoubleSide})), 3); }
-      if (Lw.length) { const ge = new LineSegmentsGeometry(); ge.setPositions(Lw); const m = new LineMaterial({color: 0x8A919A, linewidth: 1.2 * pr, depthTest: false, transparent: true}); m.resolution.copy(res); add(g, new LineSegments2(ge, m), 11); }
       [[Lp, 0x3ECF8E, 2.2], [Ls, 0x7FF0E0, 3.2]].forEach(([L, col, w]) => { if (!L.length) return; const ge = new LineSegmentsGeometry(); ge.setPositions(L); const m = new LineMaterial({color: col, linewidth: w * pr, depthTest: false, transparent: true}); m.resolution.copy(res); add(g, new LineSegments2(ge, m), 12); }); }
     /* VÝKRES (14. 12. používateľ: „ak budeme v úpravách, mohlo by to vyzerať ako väzník v Pamire“) – upravovaný prvok: prúty ako plochy prierezu (obrys z IFC), os, výška prierezu v rámčeku, plechy v styčníkoch */
     if (SPS.anaV === 'vyk' && SPS.anaEd) { const S = R.sol[SPS.anaEd.k]; if (S) { const W = (x, y, z) => toWorld(S, [x, y, z || 0]).map(v => v / 1000), FM = [], FP = [], LP = [];
