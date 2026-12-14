@@ -516,7 +516,7 @@ export function spLayer3d(ctx) {
     const zm = SPS.anaZm || 'sel', selE = sel != null ? D.find(x => x.k === sel) : null, zTyp = zm === 'typ' ? (selE ? selE.pre : SPS.anaZtp || null) : null;
     const ES = edSet(D), hiOf = ES ? e => ES.has(e.k) : zm === 'sel' ? (selE ? e => e.k === sel : null) : zm === 'typ' ? (zTyp ? e => e.pre === zTyp : null) : null, hiSig = ES ? 'E' + [...ES].join(',') : zm === 'sel' ? (selE ? 'k' + sel : '') : zm === 'typ' ? 't' + (zTyp || '') : '';
     SPS._anaTmN = {}; D.forEach(e => { SPS._anaTmN[e.tm] = (SPS._anaTmN[e.tm] || 0) + 1; });
-    const key = [tube ? 't' : 'l', SPS.anaLc, Z.b, Z.n, SPS.anaN !== false, !SPS.anaNG, res.x, res.y, hiSig].join('|');
+    const key = [tube ? 't' : 'l', SPS.anaLc, Z.b, Z.n, SPS.anaN !== false, !SPS.anaNG, !SPS.anaSPoff, res.x, res.y, hiSig].join('|');
     if (ANAK !== key) { clear(anaG); ANAK = key;
       if (tube) {      /* 14. 12. používateľ: „nie rúrky, ale rezivo ako väzníky – v štýle vzoru“: skutočné prvky, jednotná svetlosivá bez textúr, mäkké tieňovanie, tenké tmavšie hrany */
         const L = [], Ld = [], HK = hiOf ? new Set(D.filter(hiOf).map(e => e.k)) : null; pickEl.forEach(src => { const el = src.userData.el; if (!el || el.t !== 'm') return; src.updateMatrixWorld(); const ge = src.geometry.clone(); ge.applyMatrix4(src.matrixWorld); (HK && !HK.has(el.k) ? Ld : L).push(ge); });
@@ -544,7 +544,7 @@ export function spLayer3d(ctx) {
     try { zatDraw(g, D); } catch (er) { console.warn('zaťaženie', er); }
     try { wzDraw(g); } catch (er) { console.warn('oblasti vetra', er); }
     /* podpery: trojuholník pod uzlom v rovine prvku; posuvný = čiara pod ním, vetknutie = šrafovaná doska, pružná = pružinka */
-    { const U = SPS.SP && SPS.SP.sup || [], hsz = 0.28 * (Z.p || 1), Lp = [], Ls = []; U.forEach(u => { const e2 = D.find(x => x.k === u.k), n = e2 && e2.N[u.i]; if (!n || (hiOf && !hiOf(e2))) return; const ax = elAx(e2), P0 = V(n), ux = new THREE.Vector3(ax[0], ax[1], 0), uz = new THREE.Vector3(0, 0, 1), sk = supKind(u), on = SPS.anaNd && SPS.anaNd.k === u.k && SPS.anaNd.i === u.i, L = on ? Ls : Lp;
+    { const U = !SPS.anaSPoff && SPS.SP && SPS.SP.sup || [], hsz = 0.28 * (Z.p || 1), Lp = [], Ls = []; U.forEach(u => { const e2 = D.find(x => x.k === u.k), n = e2 && e2.N[u.i]; if (!n || (hiOf && !hiOf(e2))) return; const ax = elAx(e2), P0 = V(n), ux = new THREE.Vector3(ax[0], ax[1], 0), uz = new THREE.Vector3(0, 0, 1), sk = supKind(u), on = SPS.anaNd && SPS.anaNd.k === u.k && SPS.anaNd.i === u.i, L = on ? Ls : Lp;
         const pt = (a, b) => P0.clone().addScaledVector(ux, a * hsz).addScaledVector(uz, b * hsz), ln = (a, b) => L.push(...a.toArray(), ...b.toArray());
         if (sk === 'v') { ln(pt(-0.6, 0), pt(0.6, 0)); for (let q = -0.6; q < 0.6; q += 0.3) ln(pt(q, 0), pt(q + 0.25, -0.3)); return; }
         let y = -0.8; ln(P0, pt(-0.5, y)); ln(P0, pt(0.5, y)); ln(pt(-0.5, y), pt(0.5, y));
@@ -1614,6 +1614,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
           <section><h4>Trieda a vlastnosti</h4><select data-ppm>${MATS.map(m => `<option${mt === m ? ' selected' : ''}>${m}</option>`).join('')}</select><table class="ad-t">${MAT_ROWS.map(([k, l, u], i) => `<tr><th>${k}</th><td>${l}</td><td class="v">${f(T[i], 2)}</td><td>${u}</td></tr>`).join('')}</table><p class="ad-n">${MAT_SRC(mt)} – OVERIŤ.</p></section></div></div></div>`; })() : ''}`; })() : ''}${(() => { const X = !!SPS.anaSideX, SC = (() => { try { return Object.assign({n: 1, b: 1, t: 1, f: 1, z: 1}, JSON.parse(localStorage.getItem('lnsm_ana_sc') || '{}')); } catch (e) { return {n: 1, b: 1, t: 1, f: 1, z: 1}; } })();
       const B = [['Zoff', 'Zaťaženie', !SPS.anaZoff, '<path d="M5 2v9M2.5 8.5 5 11l2.5-2.5M11 2v9M8.5 8.5 11 11l2.5-2.5M17 2v9M14.5 8.5 17 11l2.5-2.5"/><path d="M1.5 15h18"/>', 'z'],
         ['N', 'Uzly', SPS.anaN !== false, '<path d="M3 15 10 4l7 11z"/><circle cx="10" cy="4" r="1.8" fill="currentColor"/><circle cx="3" cy="15" r="1.8" fill="currentColor"/><circle cx="17" cy="15" r="1.8" fill="currentColor"/>', 'n'],
+        ['SPoff', 'Podpery', !SPS.anaSPoff, '<path d="M10 3 4.5 12h11z"/><path d="M3 15h14"/><path d="M5 15l-1.5 2.5M9 15l-1.5 2.5M13 15l-1.5 2.5M17 15l-1.5 2.5"/>', ''],
         ['L', 'Popisy', !!SPS.anaL, '<path d="M3 4h9v5H3z"/><path d="M5 6.5h5"/><path d="M8 9v3l-2 2"/><path d="M11 16h6"/>', 't'],
         ['', 'Prúty', true, '<path d="M2 16 18 4"/><path d="M2 12 12 4" stroke-width="2.2"/>', 'b'],
         ['HW', 'Steny a stĺpy', !SPS.anaHW, '<path d="M3 17V7l7-3 7 3v10"/><path d="M3 7l7 3 7-3M10 10v7"/>', ''],
