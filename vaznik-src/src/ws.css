@@ -2263,6 +2263,7 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 14. 12. výsledky v spodnej lište statiky */
 #pg .sp-ana .an-res{display:inline-flex;align-items:center;gap:2px}
 #pg .sp-ana .an-rl{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:#7C838D;margin:0 6px 0 2px}
+#pg .sp-ana .an-res button.on{background:#2A2D33!important;color:#F1F2F4!important}
 #pg .sp-ana .an-res button.an-rU.on{background:linear-gradient(180deg,rgba(111,207,131,.28),rgba(111,207,131,.14))!important;color:#DFF5E4!important}
 #pg .sp-ana .an-rc{display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:3px 10px 3px 8px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:12px;white-space:nowrap;cursor:default}
 #pg .sp-ana .an-rc>i{width:8px;height:8px;border-radius:50%;background:#7C838D;box-shadow:0 0 0 3px rgba(124,131,141,.18)}
