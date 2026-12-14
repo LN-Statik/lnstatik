@@ -530,7 +530,7 @@ export function spLayer3d(ctx) {
       toast(`<b>Prepočítané</b> <span class="ok">${st.ok} vyhovuje</span> · <span class="bad">${st.bad} nevyhovuje</span>${st.none ? ` · ${st.none} bez výsledku (podpery / labilné)` : ''}`); setTimeout(() => toast(''), 6000); };
     setTimeout(step, 30); }
   SPS._recalcAll = recalcAll;
-  window.addEventListener('keydown', ev => { if (ev.key !== 'F5' || !SPS.ana || SPS.mod || ev.ctrlKey || ev.shiftKey) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; ev.preventDefault(); recalcAll(); });      /* Ctrl+F5 = obnova stránky ako predtým */
+  if (!window.__anaF5) { window.__anaF5 = 1; window.addEventListener('keydown', ev => { if (ev.key !== 'F5' || !SPS.ana || SPS.mod || ev.ctrlKey || ev.shiftKey) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; ev.preventDefault(); if (SPS._recalcAll) SPS._recalcAll(); }); }      /* jeden poslucháč pre celú appku – volá aktuálnu vrstvu */      /* Ctrl+F5 = obnova stránky ako predtým */
   /* PRENOS SÍL v Čiarach (14. 12. používateľ: „označ v čiarkovanom modeli, ktorý prvok čo prenáša“): farba prvku podľa roly (nosný / zavesený / samostatný / stuženie),
      šípka od uloženia zaveseného prvku do nosného (na väzníku) alebo do pomúrnice, pri šípke najväčšia zvislá reakcia z F5 (obálka stavov, charakteristicky). */
   function flowDraw(g, D) { if (!SPS.anaFlow || SPS.anaV !== 'lin') return; const V = getVzr(), RC = {nos: 0xE8B86A, zav: 0x6FB8F0, sam: 0x9FD39A, ztu: 0x7C838D}, pr = Math.min(1.5, window.devicePixelRatio || 1), res = new THREE.Vector2(window.innerWidth, window.innerHeight);
