@@ -37,6 +37,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Zaťažovacie stavy prednastavené podľa druhu prvku („zaťažovacie stavy chcem mať podľa typu prvkov – prednastavené“): G0 vlastná tiaž (auto, celé prvky), G1 strešný plášť (DEAD_LOAD_ROOF, horný pás prvkov v streche), G2 podhľad (DEAD_LOAD_CEILING, dolný pás V/N/PN/T), S1 sneh (SNOW_LOAD), W1 vietor (WIND_LOAD) – hodnoty z exportu strechy, všetko sa dá zmeniť; vlastné stavy C1… Ručné zaťaženia v lište: bodová sila v uzle (kN), spojité na prút (kN/m), smer zvislo / kolmo na prút, zmazať. Na modeli šípky aktívneho stavu (farba podľa druhu, mierka Zaťaženie). SPS.SP.zat.
 - Kombinácie: automaticky zo stavov – EN 1990 rov. 6.10 (STR), γG 1,35 / 1,0, γQ 1,5 (tab. A1.2(B)), ψ sneh 0,5 / 0,2 / 0, vietor 0,6 / 0,2 / 0 (tab. A1.1); SK NA (6.10a/b) OVERIŤ.
 
+- Cieľ pre čiarovú verziu s výsledkami (14. 12., obrázok od používateľa): pohľad na jeden väzník v jeho rovine (2D), svetlé pozadie, mierka v mm hore a vľavo; prúty ako čiary s uzlami, zaťažovacie plochy pri pásoch, spojité zaťaženie šrafované, priebehy síl farebne (N / V / M) s hodnotami pri uzloch a prútoch, deformovaný tvar, reakcie. Príde s výpočtom (etapa 3–4).
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
