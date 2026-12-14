@@ -78,6 +78,7 @@ export function pfxDialog(host, opt = {}) {
   const plHtml = () => { const P = plGet(), n = v => String(v).replace('.', ','), inp = (ti, k, r, c, v, w) => `<input class="pl-in" data-pl="${ti}|${k}|${r}|${c}" value="${n(v)}" style="width:${w || 44}px">`;
     return `<section class="vz pl"><div class="vz-card"><h4>Výpočet</h4><div class="vz-rw"><span>Postup</span><b>STN EN 1995-1-1 čl. 8.8 – kotvenie (8.45)–(8.52) a doska v škáre; kmod pre dosku 1,0 (8.8.3(2))</b></div>
       <div class="vz-rw"><span>Zdroj hodnôt</span><input data-plsrc value="${esc(P.src || '')}" style="flex:1"></div>
+      <div class="vz-rw"><span>Typ, keď ho export neuvádza (Pamir dáva len rozmer, napr. 1015)</span><select data-pldef><option value="">– žiadny (plech sa neposúdi)</option>${P.typ.map(t => `<option${(P.def || '') === t.id ? ' selected' : ''}>${esc(t.id)}</option>`).join('')}</select></div>
       <div class="vz-rw"><span>Tlačený kontakt dreva (8.8.5.1(3))</span><button class="pf-tg${P.kont ? ' on' : ''}" data-plk>${P.kont ? 'plech na 50 % sily' : 'nie – plech na celú silu'}</button></div>
       <div class="vz-rw"><span></span><button class="pf-ga" data-pladd>+ typ plechu</button><button class="pf-ga" data-plres>Predvolené hodnoty</button></div></div>
       ${P.typ.map((T, ti) => `<div class="vz-card"><h4><input class="pl-id" data-pl="${ti}|id||" value="${esc(T.id)}"> <button class="pf-x pl-del" data-pldel="${ti}" title="odobrať typ">−</button></h4>
@@ -89,6 +90,7 @@ export function pfxDialog(host, opt = {}) {
     root.querySelectorAll('[data-pl]').forEach(el => el.onchange = () => { const [ti, k, r, c] = el.dataset.pl.split('|'), T = P.typ[+ti]; if (!T) return;
       if (k === 'fa') T.fa[+r][+c] = num(el.value); else if (['ft', 'fc', 'fv'].includes(k)) T[k][+r] = num(el.value); else if (['t', 'red20'].includes(k)) T[k] = num(el.value); else T[k] = el.value; sv(); });
     const s0 = root.querySelector('[data-plsrc]'); if (s0) s0.onchange = () => { P.src = s0.value; sv(); };
+    const d0 = root.querySelector('[data-pldef]'); if (d0) d0.onchange = () => { P.def = d0.value; sv(); };
     const k0 = root.querySelector('[data-plk]'); if (k0) k0.onclick = () => { P.kont = !P.kont; sv(); keepY(draw); };
     const a0 = root.querySelector('[data-pladd]'); if (a0) a0.onclick = () => { P.typ.push(JSON.parse(JSON.stringify(Object.assign({}, PLT_DEF.typ[0], {id: 'nový', re: 'nový'})))); sv(); keepY(draw); };
     const r0 = root.querySelector('[data-plres]'); if (r0) r0.onclick = () => { PL = JSON.parse(JSON.stringify(PLT_DEF)); setPlt(PL); keepY(draw); };

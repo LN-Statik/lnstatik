@@ -7,7 +7,7 @@
 
 const A15 = [0, 15, 30, 45, 60, 75, 90], G15 = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180];
 const row = v => Array(7).fill(v);
-export const PLT_DEF = {v: 1, kont: false,      /* 8.8.5.1(3): tlačený kontakt dreva – plech na 50 % sily; predvolene VYPNUTÉ (na strane bezpečnosti) */
+export const PLT_DEF = {v: 1, kont: false, def: 'M20',      /* typ, keď ho export neuvádza (Pamir dáva len rozmer, napr. „1015“; na výkresoch M20) */      /* 8.8.5.1(3): tlačený kontakt dreva – plech na 50 % sily; predvolene VYPNUTÉ (na strane bezpečnosti) */
   src: 'Pilgr 2008, tab. 3–6 (podľa ČSN 73 1701 / výrobcov BOVA a MiTek) – OVERIŤ podľa ETA',
   typ: [
     {id: 'M20', re: 'M\\s*-?20', t: 1.0, red20: 0.9, dir: 'l',
@@ -24,7 +24,7 @@ export const PLT_DEF = {v: 1, kont: false,      /* 8.8.5.1(3): tlačený kontakt
       ft: [72, 72, 72, 72, 120, 165, 210, 165, 120, 72, 72, 72, 72], fc: [72, 72, 72, 72, 120, 165, 210, 165, 120, 72, 72, 72, 72], fv: [63, 67, 72, 87, 100, 90, 80, 70, 60, 60, 60, 62, 63]}]};
 export const PLT_ANG = {a: A15, g: G15};
 
-export const pltType = (P, name) => { const s = String(name || ''); return (P.typ || []).find(t => { try { return new RegExp(t.re, 'i').test(s); } catch (er) { return false; } }) || null; };
+export const pltType = (P, name) => { const s = String(name || ''), T = P.typ || []; return T.find(t => { try { return new RegExp(t.re, 'i').test(s); } catch (er) { return false; } }) || (P.def ? T.find(t => t.id === P.def) : null) || null; };
 
 /* ---------- geometria (2D, mm) ---------- */
 const area = P => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
@@ -60,9 +60,9 @@ export function plateCheck(P, M, T, kmod, opt = {}) { const red = opt.red || 1, 
     if (m.cut) {      /* škára = konce prúta pod doskou (hrany naprieč vláknami) */
       const PP = ccw(m.poly); let best = null; for (let i = 0; i < PP.length; i++) { const a = PP[i], b = PP[(i + 1) % PP.length], e = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(e[0], e[1]); if (L < 1 || Math.abs((e[0] * m.u[1] - e[1] * m.u[0]) / L) < 0.5) continue;
         let a2 = a, b2 = b, ok = true; for (let j = 0; j < Q.length && ok; j++) { const q0 = Q[j], q1 = Q[(j + 1) % Q.length], n = [-(q1[1] - q0[1]), q1[0] - q0[0]], f = p => n[0] * (p[0] - q0[0]) + n[1] * (p[1] - q0[1]), fa = f(a2), fb = f(b2); if (fa < 0 && fb < 0) ok = false; else if (fa < 0 || fb < 0) { const tt = fa / (fa - fb), p = [a2[0] + (b2[0] - a2[0]) * tt, a2[1] + (b2[1] - a2[1]) * tt]; if (fa < 0) a2 = p; else b2 = p; } }
-        if (!ok) continue; const l = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]); if (l > 5 && (!best || l > best.l)) best = {l, a: a2, b: b2}; }
+        if (!ok) continue; const l = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]); if (l > 20 && (!best || l > best.l)) best = {l, a: a2, b: b2}; }
       if (best) { const e = [(best.b[0] - best.a[0]) / best.l, (best.b[1] - best.a[1]) / best.l], g = (Math.atan2(dx[0] * e[1] - dx[1] * e[0], dx[0] * e[0] + dx[1] * e[1]) * 180 / Math.PI + 360) % 180;      /* γ: hlavný smer dosky → škára, 0–180° */
-        const mid = [(best.a[0] + best.b[0]) / 2, (best.a[1] + best.b[1]) / 2], Mj = Math.abs((mid[0] - m.A[0]) * Fp[1] - (mid[1] - m.A[1]) * Fp[0]), nrm = Math.abs(Fp[0] * -e[1] + Fp[1] * e[0]), sh = Math.abs(Fp[0] * e[0] + Fp[1] * e[1]);
+        const mid = [(best.a[0] + best.b[0]) / 2, (best.a[1] + best.b[1]) / 2], Mj = Math.abs(m.M || 0) / 2 * k,      /* moment v prúte na jednu dosku (8.53: F_M = 2M/l); sila prechádza uzlom – bez excentricity */ nrm = Math.abs(Fp[0] * -e[1] + Fp[1] * e[0]), sh = Math.abs(Fp[0] * e[0] + Fp[1] * e[1]);
         const sn = nrm / best.l + 6 * Mj / (best.l * best.l), ss = sh / best.l, Rn = lin(G15, m.ten ? T.ft : T.fc, g) * red, Rv = lin(G15, T.fv, g) * red, e2 = (sn / Rn) ** 2 + (ss / Rv) ** 2;      /* N/mm na jednu dosku; kmod = 1,0 (8.8.3(2)) */
         Object.assign(r, {l: best.l, g, sn, ss, Rn, Rv, e2}); if (e2 > r.eta) { r.eta = e2; r.k = 'doska v škáre'; } } }
     out.push(r); });
