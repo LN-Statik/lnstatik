@@ -2222,3 +2222,20 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .an-prop .pp-in{display:inline-flex;align-items:center;gap:4px}#pg .an-prop input,#pg .an-prop select,#pg .an-prop textarea{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:var(--ink);font:inherit;font-size:12px;padding:3px 6px}
 #pg .an-prop .pp-in input{width:80px;text-align:right}#pg .an-prop .pp-in i{font-style:normal;font-size:11px;color:var(--muted)}#pg .an-prop textarea{width:calc(100% - 24px);margin:0 12px;resize:vertical}
 #pg .an-prop .pp-h{font-size:11.5px;color:var(--muted);padding:8px 12px;margin:0}
+#pg .an-prop .pp-wrap{display:flex;flex-wrap:wrap;gap:2px}#pg .an-prop .pp-dof>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px}#pg .an-prop .pp-dof .pp-in input{width:64px}
+#pg .an-prop .pp-wrap{display:grid;grid-template-columns:1fr 1fr;gap:3px}#pg .an-prop .pp-wrap button{text-align:center}
+#pg .an-prop .pp-dof{grid-template-columns:84px 1fr}#pg .an-prop .pp-dof .ro-seg button{padding:3px 6px;font-size:11px}
+/* 14. 12.: prierez prúta – tlačidlo s náhľadom a okno nastavení */
+#pg .an-prop .pp-secb{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:4px 12px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--ink);text-align:left;font-size:12px;cursor:pointer}
+#pg .an-prop .pp-secb:hover{border-color:rgba(156,195,255,.5)}#pg .an-prop .pp-secb span{flex:1;line-height:1.45}#pg .an-prop .pp-secb small,#pg .an-prop .pp-secb i{color:var(--muted);font-style:normal}#pg .an-prop .pp-go{font-size:18px}
+#pg .vzk-sppal>.an-dlg{position:fixed;inset:0;z-index:20;background:rgba(8,9,11,.45);display:flex;align-items:center;justify-content:center}
+#pg .an-dlg .ad-w{width:min(980px,calc(100vw - 40px));max-height:calc(100vh - 80px);display:flex;flex-direction:column;border-radius:14px;background:#15171B;border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+#pg .an-dlg header{display:flex;align-items:baseline;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.07)}#pg .an-dlg header span{flex:1;color:var(--muted);font-size:12px}#pg .an-dlg header button{background:none;border:0;color:var(--muted);font-size:18px}
+#pg .an-dlg .ad-b{display:grid;grid-template-columns:1fr 1.1fr 1.2fr;gap:18px;padding:14px 16px 16px;overflow:auto}
+#pg .an-dlg h4{margin:0 0 8px;font-size:11.5px;font-weight:600;color:#9CC3FF}
+#pg .an-dlg .ad-svg{display:flex;justify-content:center;margin:10px 0}
+#pg .an-dlg .ad-f label{display:grid;grid-template-columns:80px 1fr auto;align-items:center;gap:6px;font-size:12px;margin:4px 0}#pg .an-dlg .ad-f span{color:var(--muted)}#pg .an-dlg .ad-f i{font-style:normal;color:var(--muted);font-size:11px}
+#pg .an-dlg input,#pg .an-dlg select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:var(--ink);font:inherit;font-size:12px;padding:4px 6px}#pg .an-dlg input{text-align:right}#pg .an-dlg select{margin-bottom:8px}
+#pg .an-dlg .ad-t{width:100%;border-collapse:collapse;font-size:11.5px}#pg .an-dlg .ad-t th{text-align:left;font-weight:600;color:var(--ink);padding:3px 6px 3px 0;white-space:nowrap}#pg .an-dlg .ad-t td{color:var(--muted);padding:3px 4px}#pg .an-dlg .ad-t td.v{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+#pg .an-dlg .ad-t tr+tr{border-top:1px solid rgba(255,255,255,.05)}
+#pg .an-dlg .ad-n{font-size:11px;color:var(--muted);margin:8px 0 0}#pg .an-dlg .ad-n button{background:none;border:0;color:#9CC3FF;font:inherit;padding:0;cursor:pointer}

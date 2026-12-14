@@ -15,18 +15,32 @@ export const ZONE_TXT = {F: 'návetrná – rohy pri odkvape', G: 'návetrná �
 export const ZONE_COL = {F: 0xD64545, G: 0xE8788A, H: 0xF2B8C2, I: 0x6E9BF2, J: 0x3B5FC0, L: 0x9B6BFF, M: 0xC3A8FF, N: 0x8FB3F5};
 const lerpT = (T, a) => { const k = Object.keys(T).map(Number).sort((x, y) => x - y); if (a <= k[0]) return T[k[0]].slice(); for (let i = 1; i < k.length; i++) if (a <= k[i]) { const t = (a - k[i - 1]) / (k[i] - k[i - 1]); return T[k[i - 1]].map((v, j) => v + (T[k[i]][j] - v) * t); } return T[k[k.length - 1]].slice(); };
 export const cpeOf = (zn, al) => lerpT(CPE_T[zn], al);
-const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+export const inP = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+/* ear-clipping trojuholníky pôdorysu (indexy vrcholov) */
+const triangulate = P => { const n = P.length, ar = P.reduce((a, p, i) => { const q = P[(i + 1) % n]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1, I = P.map((_, i) => i), T = []; let g = 0;
+  while (I.length > 3 && g++ < 500) { let ok = false; for (let k = 0; k < I.length; k++) { const a = P[I[(k + I.length - 1) % I.length]], b = P[I[k]], c = P[I[(k + 1) % I.length]], cr = ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * ar; if (cr <= 1e-6) continue;
+      if (I.some(j => { const p = P[j]; if (p === a || p === b || p === c) return false; const s1 = ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) * ar, s2 = ((c[0] - b[0]) * (p[1] - b[1]) - (c[1] - b[1]) * (p[0] - b[0])) * ar, s3 = ((a[0] - c[0]) * (p[1] - c[1]) - (a[1] - c[1]) * (p[0] - c[0])) * ar; return s1 >= 0 && s2 >= 0 && s3 >= 0; })) continue;
+      T.push([I[(k + I.length - 1) % I.length], I[k], I[(k + 1) % I.length]]); I.splice(k, 1); ok = true; break; } if (!ok) break; }
+  if (I.length === 3) T.push(I.slice()); return T; };
 const det3 = M => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
 
 /* geometria: roviny strechy (pôdorys plochy + rovina cez horné pásy v nej), budova (rozmery, výška od spodku stien) */
-export function roofGeom(R) { if (R._rg) return R._rg;
-  const seg = []; (R.sol || []).forEach(S => (S.members || []).forEach(m => { if (!/Horn/.test(m.kind || '') || !m.axis || m.axis.length !== 4) return; const a = toWorld(S, [m.axis[0], m.axis[1], 0]), b = toWorld(S, [m.axis[2], m.axis[3], 0]); for (let t = 0; t <= 1; t += 0.25) seg.push([0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t)); }));
+export function roofGeom(R, PTS) { if (R._rg) return R._rg;
+  const seg = PTS ? PTS.slice() : []; if (!PTS) (R.sol || []).forEach(S => (S.members || []).forEach(m => { if (!/Horn/.test(m.kind || '') || !m.axis || m.axis.length !== 4) return; const a = toWorld(S, [m.axis[0], m.axis[1], 0]), b = toWorld(S, [m.axis[2], m.axis[3], 0]); for (let t = 0; t <= 1; t += 0.25) seg.push([0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t)); }));
   const zTop = Math.max(...seg.map(p => p[2]), 0);
   const faces = ((R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || []).map((F, fi) => { const pts = seg.filter(p => inP(F, p[0], p[1])); let a = 0, b = 0, c = zTop; const n = pts.length;
     if (n >= 3) { let sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0; pts.forEach(([x, y, z]) => { sx += x; sy += y; sz += z; sxx += x * x; syy += y * y; sxy += x * y; sxz += x * z; syz += y * z; });
       const A = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]], B = [sxz, syz, sz], D = det3(A); if (Math.abs(D) > 1e-9) { const rep = i => A.map((r, k) => r.map((v, j) => j === i ? B[k] : v)); a = det3(rep(0)) / D; b = det3(rep(1)) / D; c = det3(rep(2)) / D; } }
     const gl = Math.hypot(a, b), alpha = Math.atan(gl) * 180 / Math.PI, down = gl > 1e-6 ? [-a / gl, -b / gl] : [0, 0], z = (x, y) => a * x + b * y + c, zs = F.map(p => z(p[0], p[1]));
     return {fi, plan: F, a, b, c, z, alpha, down, zEave: Math.min(...zs), zRidge: Math.max(...zs), npts: n}; }).filter(f => f.npts >= 3);
+  /* 14. 12. používateľ: „strešné roviny nie sú dobre pospájané… uvažuj ako so zaťažovacím panelom“ – vrcholy rovín, ktoré sú pri sebe (do 200 mm v pôdoryse),
+     sa zlúčia do jedného bodu s priemernou výškou; plocha = trojuholníky cez tieto vrcholy → susedné roviny majú spoločné hrany, panel prechádza osami horných pásov */
+  { const V = []; faces.forEach(f => f.plan.forEach((p, i) => V.push({f, i, x: p[0], y: p[1], z: f.z(p[0], p[1])}))); const used = new Set();
+    V.forEach(v => { if (used.has(v)) return; const C = V.filter(u => !used.has(u) && Math.hypot(u.x - v.x, u.y - v.y) < 200); C.forEach(u => used.add(u)); const x = C.reduce((a, u) => a + u.x, 0) / C.length, y = C.reduce((a, u) => a + u.y, 0) / C.length, z = C.reduce((a, u) => a + u.z, 0) / C.length; C.forEach(u => { u.X = x; u.Y = y; u.Z = z; }); });
+    faces.forEach(f => { const W3 = V.filter(u => u.f === f).sort((a, b) => a.i - b.i); f.plan = W3.map(u => [u.X, u.Y]); f.vz = W3.map(u => u.Z); const zp = f.z;
+      let tri = []; try { tri = triangulate(f.plan); } catch (e) { tri = []; } f.tri = tri;
+      f.z = (x, y) => { for (const t of tri) { const [A, B, C] = t.map(i => [f.plan[i][0], f.plan[i][1], f.vz[i]]), d = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(d) < 1e-6) continue; const l1 = ((B[1] - C[1]) * (x - C[0]) + (C[0] - B[0]) * (y - C[1])) / d, l2 = ((C[1] - A[1]) * (x - C[0]) + (A[0] - C[0]) * (y - C[1])) / d, l3 = 1 - l1 - l2; if (l1 > -1e-3 && l2 > -1e-3 && l3 > -1e-3) return l1 * A[2] + l2 * B[2] + l3 * C[2]; } return zp(x, y); };
+      const zs = f.vz; f.zEave = Math.min(...zs); f.zRidge = Math.max(...zs); }); }
   const WS = ((R.pmr && R.pmr.layout && R.pmr.layout.walls) || []).filter(w => w.poly), xs = WS.flatMap(w => w.poly.map(p => p[0])), ys = WS.flatMap(w => w.poly.map(p => p[1])), zb = WS.length ? Math.min(...WS.map(w => w.zb != null ? w.zb : 0)) : 0;
   const v = {zTop, faces, zb, bx: xs.length ? [Math.min(...xs), Math.max(...xs)] : [0, 1], by: ys.length ? [Math.min(...ys), Math.max(...ys)] : [0, 1], h: (zTop - zb) / 1000};
   try { Object.defineProperty(R, '_rg', {value: v, configurable: true}); } catch (e) { /* nič */ } return v; }
