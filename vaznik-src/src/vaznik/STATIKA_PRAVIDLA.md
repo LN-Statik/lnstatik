@@ -64,6 +64,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - Čitateľnosť (14. 12. „zle sa mi čítajú veci“): všetky popisy v statike na tmavom zaoblenom podklade a vždy navrchu (nič ich neprekryje); vo Výkrese prúty a plechy priesvitné (prúty ~55 %, plechy ~45 %), nezakrývajú osi, uzly ani popisy. Podpery bez šráf (len trojuholník a čiara).
 
+- Podpery v Rezive (14. 12. „pre toto zobrazenie iné vyobrazenie podpôr“): plné zelené telesá – pevný kĺb = ihlan s podložkou, posuvný = ihlan, podložka, 3 valčeky a spodná doska, vetknutie = kváder, pružná = ihlan, stĺpik a doska; vybraný uzol svetlejší. V Čiarach a Výkrese ostáva čiarový symbol.
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.

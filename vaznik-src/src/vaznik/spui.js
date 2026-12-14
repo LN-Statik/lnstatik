@@ -606,14 +606,23 @@ export function spLayer3d(ctx) {
     try { zatDraw(g, D); } catch (er) { console.warn('zaťaženie', er); }
     try { wzDraw(g); } catch (er) { console.warn('oblasti vetra', er); }
     /* podpery: trojuholník pod uzlom v rovine prvku; posuvný = čiara pod ním, vetknutie = šrafovaná doska, pružná = pružinka */
-    { const U = !SPS.anaSPoff && SPS.SP && SPS.SP.sup || [], hsz = 0.28 * (Z.p || 1), Lp = [], Ls = []; U.forEach(u => { const e2 = D.find(x => x.k === u.k), n = e2 && e2.N[u.i]; if (!n || (hiOf && !hiOf(e2))) return; const ax = elAx(e2), P0 = V(n), ux = new THREE.Vector3(ax[0], ax[1], 0), uz = new THREE.Vector3(0, 0, 1), sk = supKind(u), on = SPS.anaNd && SPS.anaNd.k === u.k && SPS.anaNd.i === u.i, L = on ? Ls : Lp;
+    { const U = !SPS.anaSPoff && SPS.SP && SPS.SP.sup || [], hsz = 0.28 * (Z.p || 1), Lp = [], Ls = [], SG = {on: [], off: []}; U.forEach(u => { const e2 = D.find(x => x.k === u.k), n = e2 && e2.N[u.i]; if (!n || (hiOf && !hiOf(e2))) return; const ax = elAx(e2), P0 = V(n), ux = new THREE.Vector3(ax[0], ax[1], 0), uz = new THREE.Vector3(0, 0, 1), sk = supKind(u), on = SPS.anaNd && SPS.anaNd.k === u.k && SPS.anaNd.i === u.i, L = on ? Ls : Lp;
         const pt = (a, b) => P0.clone().addScaledVector(ux, a * hsz).addScaledVector(uz, b * hsz), ln = (a, b) => L.push(...a.toArray(), ...b.toArray());
+        if (tube) {      /* 14. 12. používateľ: v Rezive iné vyobrazenie podpôr – plné telesá: ihlan s podložkou (kĺb), valčeky (posuvný), kváder (vetknutie), stĺpik (pružná) */
+          const G3 = on ? SG.on : SG.off, rz = Math.atan2(ax[1], ax[0]), put = (ge, x, z) => { ge.rotateZ(rz); ge.translate(P0.x + ax[0] * x * hsz, P0.y + ax[1] * x * hsz, P0.z + z * hsz); G3.push(ge); };
+          if (sk === 'v') { put(new THREE.BoxGeometry(1.1 * hsz, 0.7 * hsz, 0.55 * hsz), 0, -0.275); return; }
+          const pyr = new THREE.ConeGeometry(0.5 * hsz, 0.8 * hsz, 4, 1); pyr.rotateY(Math.PI / 4); pyr.rotateX(Math.PI / 2); put(pyr, 0, -0.4);
+          put(new THREE.BoxGeometry(1.15 * hsz, 0.8 * hsz, 0.09 * hsz), 0, -0.845);
+          if (sk === 'p') { [-0.32, 0, 0.32].forEach(x => { const c = new THREE.CylinderGeometry(0.09 * hsz, 0.09 * hsz, 0.75 * hsz, 12); put(c, x, -0.98); }); put(new THREE.BoxGeometry(1.15 * hsz, 0.8 * hsz, 0.06 * hsz), 0, -1.1); }
+          if (sk === 's') { put(new THREE.CylinderGeometry(0.07 * hsz, 0.07 * hsz, 0.5 * hsz, 10).rotateX(Math.PI / 2), 0, -1.14); put(new THREE.BoxGeometry(1.15 * hsz, 0.8 * hsz, 0.06 * hsz), 0, -1.42); }
+          return; }
         if (sk === 'v') { ln(pt(-0.6, 0), pt(0.6, 0)); return; }
         let y = -0.8; ln(P0, pt(-0.5, y)); ln(P0, pt(0.5, y)); ln(pt(-0.5, y), pt(0.5, y));
         if (sk === 's') { for (let j = 0; j < 4; j++) ln(pt(j % 2 ? 0.2 : -0.2, y - j * 0.12), pt(j % 2 ? -0.2 : 0.2, y - (j + 1) * 0.12)); y -= 0.5; ln(pt(-0.5, y), pt(0.5, y)); }
         else if (sk === 'p') { y -= 0.2; ln(pt(-0.6, y), pt(0.6, y)); }
         else { ln(pt(-0.65, y), pt(0.65, y)); }
         /* 14. 12. používateľ: šrafy pod vodorovnou čiarou preč – všade */ });
+      [[SG.off, 0x3ECF8E], [SG.on, 0x7FF0E0]].forEach(([L, col]) => { if (!L.length) return; const ge = merge(L); if (ge) { ge.computeVertexNormals(); add(g, new THREE.Mesh(ge, new THREE.MeshStandardMaterial({color: col, roughness: 0.45, metalness: 0.05})), 3); add(g, new THREE.LineSegments(new THREE.EdgesGeometry(ge, 30), new THREE.LineBasicMaterial({color: 0x1E6B45})), 4); } });
       [[Lp, 0x3ECF8E, 2.2], [Ls, 0x7FF0E0, 3.2]].forEach(([L, col, w]) => { if (!L.length) return; const ge = new LineSegmentsGeometry(); ge.setPositions(L); const m = new LineMaterial({color: col, linewidth: w * pr, depthTest: false, transparent: true}); m.resolution.copy(res); add(g, new LineSegments2(ge, m), 12); }); }
     /* VÝKRES (14. 12. používateľ: „ak budeme v úpravách, mohlo by to vyzerať ako väzník v Pamire“) – upravovaný prvok: prúty ako plochy prierezu (obrys z IFC), os, výška prierezu v rámčeku, plechy v styčníkoch */
     if (SPS.anaV === 'vyk' && SPS.anaEd) { const S = R.sol[SPS.anaEd.k]; if (S) { const W = (x, y, z) => toWorld(S, [x, y, z || 0]).map(v => v / 1000), FM = [], FP = [], LP = [];
