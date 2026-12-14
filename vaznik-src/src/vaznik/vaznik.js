@@ -276,7 +276,7 @@ function draw() {
   { const z = HOST.querySelector('#ap-zk'); if (z) z.onclick = () => { if (!VZ.R) return; VZ.pick = !VZ.pick; draw(); }; }
   if (!R) { disposeV3(); return; }
   /* 14. 12. používateľ: symbol statiky vedľa 3D – štandardne 3D; zapnutý = analytický model (vybraný prvok ako osi prútov), dole pomôcky statiky namiesto Plné / Spojovací */
-  const anaSet = on => { if (!!SPS.ana === on) return; SPS.ana = on; if (V3) { try { V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.warn(e); } } };
+  const anaSet = on => { if (!!SPS.ana === on) return; SPS.ana = on; if (on) { SPS.anaZoff = true; SPS.anaN = false; SPS.anaSPoff = true; SPS.anaL = false; }      /* 14. 12. používateľ: po otvorení statického modelu Zaťaženie, Uzly, Podpery a Popisy vypnuté */ if (V3) { try { V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.warn(e); } } };
   { const a = HOST.querySelector('[data-ana]'); if (a) a.onclick = ev => { ev.stopPropagation(); anaSet(true); if (modeOf() !== 'spoje') segGo('spoje'); else segMark('spoje'); }; }
   HOST.querySelectorAll('[data-m]').forEach(b => { b.onpointerdown = ev => { if (ev.button !== 0) return; if (b.dataset.m === 'spoje' && SPS.ana) { anaSet(false); segMark('spoje'); } if (modeOf() !== b.dataset.m) segGo(b.dataset.m); }; b.onclick = ev => { if (ev.detail === 0 && modeOf() !== b.dataset.m) segGo(b.dataset.m); }; });      /* 14. 12. používateľ: prepnúť 2D / 3D hneď pri stlačení, nie až pri pustení tlačidla myši (klávesnica = click bez myši) */
   HOST.querySelectorAll('[data-pn]').forEach(b => b.onclick = () => { const n = VZ.pn === b.dataset.pn ? null : b.dataset.pn; if (n === 'skl') import('./skset.js').then(m => { m.skReset(); panelSet(n); }); else panelSet(n); });
