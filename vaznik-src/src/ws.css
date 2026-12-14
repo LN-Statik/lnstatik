@@ -2270,7 +2270,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sp-ana .an-rc.bad>i{background:#F07A7A;box-shadow:0 0 0 3px rgba(240,122,122,.2)}#pg .sp-ana .an-rc.bad b{color:#F6A3A3}#pg .sp-ana .an-rc.bad{border-color:rgba(240,122,122,.3)}
 #pg .sp-ana .an-rc b{font-weight:700;font-variant-numeric:tabular-nums}#pg .sp-ana .an-rc em{font-style:normal;color:#9AA1AB}
 #pg .sp-ana .an-rc .an-eq{font-size:10.5px;color:#8FB89A;padding-left:7px;border-left:1px solid rgba(255,255,255,.1)}#pg .sp-ana .an-rc .an-eq.x{color:#F0A0A0}
-#pg .sp-ana .an-res{position:relative}
 #pg .sp-ana .an-pos{left:50%;right:auto;transform:translateX(-50%);width:min(620px,calc(100vw - 40px));max-height:60vh;overflow:auto}
 #pg .sp-ana .an-pos .an-ph{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}#pg .sp-ana .an-pos .an-ph b{font-size:13px;color:#F1F2F4}#pg .sp-ana .an-pos .an-ph span{font-size:11.5px;color:#8A8F98}
 #pg .sp-ana .an-pos .ro-seg{margin-bottom:10px}
@@ -2339,3 +2338,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sp-ana .an-pv{font-size:11px;padding:4px 8px}
 #pg .sp-ana .an-pt{font-size:11px}#pg .sp-ana .an-pt th,#pg .sp-ana .an-pt td{padding:3px 5px}
 #pg .sp-ana .an-rc.an-rck{cursor:pointer}#pg .sp-ana .an-rc.an-rck:hover{border-color:rgba(255,255,255,.2)}
+#pg .sp-ana .an-pos{left:50%!important;right:auto!important;transform:translateX(-50%)!important}      /* 14. 12.: na stred spodnej lišty */
