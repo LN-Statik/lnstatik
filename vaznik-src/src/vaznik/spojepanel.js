@@ -5,7 +5,7 @@
 import {lib, typeList, LIB_HIDE, saveType, isSeedType, resetType, GROUPS, prStk, stockItem, stockQty} from './spkat.js';
 import {symIcoL, ruleFor} from './spui.js';
 import {SIT_N, KR_E, krPair, navrh2d, stOk, markEnds, endCfg, whoOk, contAt, kryHeavy} from './navrh2d.js';
-import {contacts, extCross, lowBlocked, tol, TOL0, zwP} from './spoje.js';
+import {contacts, extCross, lowBlocked, tol, TOL0, zwP, zwOn} from './spoje.js';
 import {SPP} from './spravidla.js';
 import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff, getRo, setRo, getSp, setSp, getCmb, setCmb, getSg, setSg} from './spkat.js';
 
@@ -239,8 +239,11 @@ function rhHtml(t) { const L = getSg()[t.id] || [], nm = p => (KR_E.find(e => e[
       <div class="sg-row"><span class="ro-l">Šikmý roh</span><div class="sg-c"><span class="sg-t">odstup od rohu podľa uhla</span>${num(i, 'cAng', g.cAng, '%', '0 = nie; 100 % = pri ostrom uhle rovnaký odstup ako pri 90°')}</div></div></div>`; }).join('');
   return `<div class="kr">${G || '<div class="kr-0">Najprv v karte Segment zvoľ hlavný prvok.</div>'}</div>`; }
 /* 14. 12. používateľ: ROZMIESTNENIE zavetrovacieho väzníka W – čísla, ktoré boli skryté v programe (SPP.zw), predvolené = doterajšie; platí pre všetky W v kancelárii */
-function zwHtml() { const Z = zwP(), U = (getSp().zw || {}), n = (k, u, tl, st) => `<label class="ro-in kr-mm" title="${tl || ''}"><input type="number" step="${st || 10}" min="0" data-zwf="${k}" value="${Z[k]}"><i>${u}</i></label>${U[k] != null && +U[k] !== SPP.zw[k] ? `<button class="sj-ms zw-r" data-zwr="${k}" title="vrátiť doterajšie (${SPP.zw[k]})">↺</button>` : ''}`;
-  return `<div class="kr"><div class="kr-g"><header><b>Zvislý zavetrovací väzník</b><span>F01 bez OSB / F04 s OSB – jeden symbol na W, číslo podľa počtu THT</span>${Object.keys(U).length ? '<button class="sj-ms sg-3d" data-zw3d title="všetko späť na doterajšie hodnoty">Ako v 3D</button>' : ''}</header>
+function zwHtml(t) { const Z = zwP(), U = (getSp().zw || {}), n = (k, u, tl, st) => `<label class="ro-in kr-mm" title="${tl || ''}"><input type="number" step="${st || 10}" min="0" data-zwf="${k}" value="${Z[k]}"><i>${u}</i></label>${U[k] != null && +U[k] !== SPP.zw[k] ? `<button class="sj-ms zw-r" data-zwr="${k}" title="vrátiť doterajšie (${SPP.zw[k]})">↺</button>` : ''}`;
+  const on = zwOn(t.id);
+  return `<div class="kr"><div class="kr-g"><header><b>${esc(t.id)} patrí na</b><span>v Krížení je dvojica rovnaká (zavetrovací väzník × väzník) – tu sa určí, na ktorý W tento spoj ide</span></header>
+      <div class="sg-row"><span class="ro-l">Zavetrovací väzník</span><div class="sg-c"><div class="ro-seg">${[['v', 'zvislý'], ['s', 'ležiaci / šikmý'], ['b', 'oba']].map(([k, l]) => `<button class="${on === k ? 'on' : ''}" data-zwon="${k}">${l}</button>`).join('')}</div></div></div></div>
+    <div class="kr-g"><header><b>Zvislý zavetrovací väzník</b><span>F01 bez OSB / F04 s OSB – jeden symbol na W, číslo podľa počtu THT</span>${Object.keys(U).length ? '<button class="sj-ms sg-3d" data-zw3d title="všetko späť na doterajšie hodnoty">Ako v 3D</button>' : ''}</header>
       <div class="sg-row"><span class="ro-l">THT do krajnej zvislice</span><div class="sg-c"><span class="sg-t">1 na každých</span>${n('step', 'mm', 'výšky zvislice')}<span class="sg-t">výšky, najmenej</span>${n('min', 'ks', '', 1)}<span class="sg-t">najviac</span>${n('max', 'ks', '', 1)}</div></div>
       <div class="sg-row"><span class="ro-l">Hore cez horný pás</span><div class="sg-c">${n('top', 'ks', 'THT zvislo zhora na každom konci W', 1)}<span class="sg-t">THT na každom konci</span></div></div></div>
     <div class="kr-g"><header><b>Šikmý / ležiaci zavetrovací väzník</b><span>F07 / F08 – symbol pri každej skrutke</span></header>
@@ -257,7 +260,7 @@ function sheetHtml(t, n, L, PR) {
   const rowP = r => `<tr class="on"><td><b>${esc(SIT_N[r.k])}</b></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dx" value="${r.pos.dx || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dy" value="${r.pos.dy || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:r" value="${r.pos.r || 0}"></td></tr>`;
   return `<div class="sj-sh"><button class="sj-back" data-jback><svg viewBox="0 0 20 20" width="14" height="14"><path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>všetky spoje</button><section class="sj-s1"><span class="sj-big">${symIcoL(t, 52)}</span><div><h2>${esc(t.proj ? 'Detail ' + t.num : t.id)}</h2><p>${esc(t.sk || '')}</p><div class="sj-meta"><span>${esc(GN2[t.g] || '')}</span><span>${n ? n + '× v projekte' : 'v projekte nie je'}</span>${t.own ? '<span>upravený kanceláriou</span>' : ''}</div></div></section>
     <section class="sj-s3"><nav class="sj-cards">${CARDS.map(([k, nm]) => `<button class="${card === k ? 'on' : ''}" data-jcard="${k}">${nm}</button>`).join('')}</nav>
-      ${card === 'kr' ? krHtml(t) : card === 'sg' ? sgHtml(t) : card === 'rh' ? rhHtml(t) : card === 'zw' ? zwHtml() : card === 'ro' ? roHtml(t) : card === 'spc' ? spcHtml(t) : `<div class="sj-s2">${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</div>`}</section></div>`; }
+      ${card === 'kr' ? krHtml(t) : card === 'sg' ? sgHtml(t) : card === 'rh' ? rhHtml(t) : card === 'zw' ? zwHtml(t) : card === 'ro' ? roHtml(t) : card === 'spc' ? spcHtml(t) : `<div class="sj-s2">${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</div>`}</section></div>`; }
 export async function spojeView(el, cx, redo, close) {
   const {C, sk: SK, set: setSk} = await counts(cx, true), L = lib(true), T = typeList(L).filter(t => !LIB_HIDE.has(t.id) || C[t.id]), PR = prSort(L);      /* 14. 12. používateľ: rovnaký (nový) zoznam ako knižnica v 2D – staré F02/F03/F05/F06, H, I len keď sú v zákazke */
   const sum = t => (t.it || []).map(q => `${q.n}× ${esc((L.pr[q.pr] || {}).sk || q.pr)}`).join('<i>·</i>');
@@ -311,6 +314,7 @@ export async function spojeView(el, cx, redo, close) {
     { const h = SW.querySelector('[data-spco]'); if (h) h.onclick = ev => { ev.stopPropagation(); const v = getSp(); if (v.endOuter) delete v.endOuter; else v.endOuter = 1; setSp(v); redo(); }; }
     SW.querySelectorAll('[data-zwf]').forEach(x => { x.onclick = ev => ev.stopPropagation(); x.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') x.blur(); }; x.onchange = () => { const n = parseFloat(String(x.value).replace(',', '.')), v = getSp(); v.zw = Object.assign({}, v.zw); if (isFinite(n) && n >= 0) v.zw[x.dataset.zwf] = n; setSp(v); redo(); }; });
     SW.querySelectorAll('[data-zwr]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = getSp(); v.zw = Object.assign({}, v.zw); delete v.zw[b.dataset.zwr]; if (!Object.keys(v.zw).length) delete v.zw; setSp(v); redo(); });
+    SW.querySelectorAll('[data-zwon]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = getSp(); v.zwOn = Object.assign({}, v.zwOn, {[t.id]: b.dataset.zwon}); setSp(v); redo(); });
     { const b = SW.querySelector('[data-zw3d]'); if (b) b.onclick = ev => { ev.stopPropagation(); const v = getSp(); delete v.zw; setSp(v); redo(); }; }
     SW.querySelectorAll('[data-spcp]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = getSp(); if (b.dataset.spcp) v.spread = b.dataset.spcp; else delete v.spread; setSp(v); redo(); });
     { const x = SW.querySelector('[data-spcpd]'); if (x) { x.onclick = ev => ev.stopPropagation(); x.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') x.blur(); }; x.onchange = () => { const n = parseFloat(String(x.value).replace(',', '.')), v = getSp(); if (isFinite(n) && n >= 0) v.spreadD = n; setSp(v); redo(); }; } }

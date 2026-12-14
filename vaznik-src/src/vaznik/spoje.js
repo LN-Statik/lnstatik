@@ -57,6 +57,8 @@ export const tol = () => Object.assign({}, TOL0, (getSp() || {}).tol || {});
 export const ZW_KEYS = ['step', 'min', 'max', 'top', 'span', 'endOff', 'gapMax'];
 export const zwP = () => { const o = Object.assign({}, SPP.zw), u = (getSp() || {}).zw || {}; ZW_KEYS.forEach(k => { if (u[k] != null && isFinite(+u[k])) o[k] = +u[k]; }); return o; };
 const tolSig = () => JSON.stringify([tol(), zwP()]);
+/* 14. 12.: na ktorý W spoj patrí – 'v' zvislý, 's' ležiaci, 'b' oba; predvolené podľa pravidla z 2. 12. (F01–F06 zvislý, F07/F08 ležiaci) */
+export const zwOn = t => { const o = ((getSp() || {}).zwOn || {})[t]; return o || (/^F0[1-6]$/.test(t) ? 'v' : /^F0[78]$/.test(t) ? 's' : 'b'); };
 // tvar väzníka pre miesta spojov: s MXF skutočné prúty kusu (výroba), inak .pmr (25ZK046: .pmr starší → uhoľníky mimo väzníka)
 const GC = new WeakMap();
 function geoOf(S, F) { if (!S.mx) return F; let g = GC.get(S); if (g) return g; const P = S.members.flatMap(m => m.poly || []);

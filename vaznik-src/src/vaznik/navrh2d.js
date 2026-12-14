@@ -2,7 +2,7 @@
 // Používateľ: „ak položíš nejaký spoj, musíš vedieť prečo to tam je a musí to mať fixnú polohu… nie že o 200 mm ďalej neosadím, lebo tam už je“.
 // Každé miesto z modelu (contacts) → situácia (miesta.js) → detail(y) podľa schválených pravidiel (rovnaké ako v 3D) → symbol na pevnej polohe (SPP.sym2d).
 // Symbol nesie kľúč miesta (key) a dôvod (why): „už tam je“ = ten istý kľúč a detail, nie vzdialenosť.
-import {contacts, extCross, joinPts, lowBlocked, platesOf, joinExt, tol} from './spoje.js';
+import {contacts, extCross, joinPts, lowBlocked, platesOf, joinExt, tol, zwOn} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
 import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp, getCmb, getSg} from './spkat.js';
@@ -22,7 +22,7 @@ const deg = a => a * 180 / Math.PI;
 /* 13. 12. používateľ: Kríženie – prvky (predpony) a dvojica prvkov v mieste spoja; platí pre všetky spoje */
 export const KR_E = [['POM', 'pomúrnica'], ['V', 'väzník'], ['N', 'námetok'], ['PN', 'nárožák'], ['K', 'krokva'], ['NK', 'nárožná krokva'], ['UK', 'úžlabová krokva'], ['W', 'zavetrovací väzník'], ['O', 'okapová fošňa'], ['T', 'plochý väzník'], ['GL', 'štítový rebrík']];
 const preE = s => { const p = (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase(); return p === 'OF' ? 'O' : p; };
-export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host)].sort().join('×');
+export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host || (c.kd === 'zw' && c.ends && c.ends[0] && c.ends[0].hostTm))].sort().join('×');      /* 14. 12.: zvislý W – druhý prvok = väzník, na ktorom W stojí (pre Kríženie a tlačidlo A) */
 /* Stretnutie: spĺňa miesto c podmienky dvojice? (ax = len priesečník osí, pos = koniec / mimo konca) */
 /* 14. 12. používateľ (Kríženie → kto končí na kom): či na mieste spoja končí prvok (k) a druhý prvok (o); koniec = koniec osi bližšie ako tolerancia „koniec“ + polovica šírky druhého prvku */
 export function whoEnds(R, c) { if (!R || !R.sol || !c.at) return null; const tE = +tol().end || 0, P = c.at;
@@ -242,7 +242,7 @@ export function navrh2d(R, noKr) {
     let T;
     if (!noKr) { if (k === 'vv|o' || k === 'vv|pnv2') return;      /* to isté miesto nájdené z druhej strany */
       const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, getSp().join)); }); if (T.length) T = T.filter(t => { const s = (ST2[t] || {})[pr]; return (!(s && s.low) || (+s.low === 2 ? lowBlocked(R, c) : !lowBlocked(R, c))) && whoOk(R, c, s && s.who) && !(s && s.free && contAt(R, c)); });      /* 1 = len ak os NEpretne iný väzník, 2 = len ak PRETNE */      /* Kríženie: „len ak os cestou nepretne iný väzník“ (spodný pás končí na prvom väzníku) */
-      if (!T.length) return; }
+      if (c.kd === 'zw') T = T.filter(t => zwOn(t) === 'b' || zwOn(t) === c.sub); if (!T.length) return; T = T.map(t => c.kd === 'zw' && c.sub === 'v' ? zwTypeOf(c, t) : t); }      /* 14. 12.: aj pri A číslo zvislého W podľa počtu THT (12. 12.) */
     else { if (BEZ.has(k)) return;
     const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;
     T = r.t.map(t => c.kd === 'zw' && c.sub === 'v' ? zwTypeOf(c, t) : t)      /* ležiaci W: F07 všade (výkres 26ZK153: 40×; „prvý od štítu“ = F08 je zatiaľ OVERIŤ) */.map(t => /^E0[34]$/.test(t) ? 'E01' : t);      /* 11. 12.: krokvová spojka vo výkrese len E01 (ľavá/pravá až vo výpise) */
