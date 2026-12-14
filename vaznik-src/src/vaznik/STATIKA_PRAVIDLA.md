@@ -74,6 +74,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - Uzly v Čiarach (14. 12. „guličky sa zakrývajú za vlastným prútom“): čiary prútov nezapisujú hĺbku, body uzlov sa kreslia po nich.
 
+- Report – panel (14. 12. „podrobnejší a prehľadnejší“): hlavička Obsah reportu (počet kapitol a strán); kapitola = číslo, ikona skupiny, názov, popis alebo ⚠ čo chýba (podpery, ručné zaťaženie, zachytený pohľad, vietor, text), rozsah strán „s. 2–3“; klik = nastavenia + náhľad skočí na kapitolu. Pridať kapitolu = dlaždice po skupinách (s ikonou), ✓ = už v reporte. Náhľad: priblíženie Ctrl + koliesko okolo kurzora, − / % / + (klik na % = na šírku), koliesko bez Ctrl posúva strany.
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
