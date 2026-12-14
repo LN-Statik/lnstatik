@@ -4,7 +4,7 @@
 // Bez zbytočných textov: symbol, kód, počet, zloženie; popis symbolu len v title.
 import {lib, typeList, saveType, isSeedType, resetType, GROUPS, prStk, stockItem, stockQty} from './spkat.js';
 import {symIcoL, ruleFor} from './spui.js';
-import {SIT_N, KR_E, krPair, navrh2d, stOk} from './navrh2d.js';
+import {SIT_N, KR_E, krPair, navrh2d, stOk, markEnds} from './navrh2d.js';
 import {contacts, extCross, lowBlocked} from './spoje.js';
 import {SPP} from './spravidla.js';
 import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff, getRo, setRo, getSp, setSp, getCmb, setCmb, getSg, setSg} from './spkat.js';
@@ -94,7 +94,7 @@ function krHtml(t) { const cnt = krCnt(), A = krList(t), key = (a, b) => [a, b].
   const SGP = [['', 'kdekoľvek na prvku', ln([3, 10, 17])], ['e', 'len koncová podpora', ln([3, 17])], ['m', 'len stredná podpora', ln([10])]];
   const sg = (pr, f, v, L) => `<span class="kr-sg">${L.map(([k, l, i]) => `<button type="button" class="${k === v ? 'on' : ''}" data-sg="${pr}:${f}:${k}" title="${l}">${i}</button>`).join('')}</span>`;
   const SS = getSt()[t.id] || {}, sel2 = (pr, f, v, L) => `<select class="sj-ks" data-st="${pr}:${f}">${L.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
-  let CC = []; { const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R; if (R && R.sol && !R.stub) { try { CC = contacts(R); } catch (e) {} } }
+  let CC = []; { const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R; if (R && R.sol && !R.stub) { try { CC = contacts(R); markEnds(R, CC); } catch (e) {} } }
   const nX = (pr, s) => { if (!(+(s || {}).ext > 0)) return 0; const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R; try { return extCross(R, +s.ext).filter(c => krPair(c) === pr && c.d <= +s.ext && (!s.exA || s.exA === (String(c.tm).match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase().replace(/^OF$/, 'O'))).length; } catch (e) { return 0; } };
   const jn = getSp().join, R0 = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R, okL = (c, s) => !(s && s.low) || (+s.low === 2 ? lowBlocked(R0, c) : !lowBlocked(R0, c)), nOk = (pr, s) => CC.filter(c => krPair(c) === pr && stOk(c, s, jn) && okL(c, s)).length + nX(pr, s), nReg = (pr, s) => CC.filter(c => krPair(c) === pr && stOk(c, s, jn) && okL(c, s)).length;
   /* 13. 12. používateľ: predĺžená os – zapnúť a zadať, o koľko mm sa os môže predĺžiť */
@@ -151,6 +151,10 @@ function spcHtml(t) { const S = getSp();
   const it = (k, on, h, p, extra) => `<div class="spc-r"><button class="sj-tg${on ? ' on' : ''}" data-spc="${k}"></button><div><b>${h}</b><p>${p}</p>${on && extra ? extra : ''}</div></div>`;
   return `<div class="kr"><div class="spc-n">Platí naraz pre všetky spoje.</div><div class="kr-g spc">${it('join', !!S.join, 'Spojiť osi pomúrnic, ktoré sa dotýkajú', 'Keď sa pomúrnica hranou dotýka inej pomúrnice (napr. v rohu), jej os sa predĺži až po os tej druhej. Priesečník osí sa potom nájde aj tam, kde sa osi v pôdoryse nestretnú. Platí pri voľbe „len v priesečníku osí“.')}
     ${it('bend', !!S.bend, 'Os ide zalomene cez roh', 'Pri spojených osiach pomúrnic ide os cez roh ďalej (zalomená). Hranice úsekov (Segment) sú len prvky, ktoré os pretínajú (väzníky) – roh úsek neukončí. Úsek cez roh má kotvu v strede svojej dĺžky po osi.')}
+    <div class="spc-r"><span></span><div><b>Čo je koncová podpora</b><p>Podľa toho sa riadi „len koncová / len stredná podpora“ v Krížení.</p>
+      <div class="ro-seg spc-sg"><button class="${(S.endMode || 'dist') === 'first' ? 'on' : ''}" data-spce="first">prvá a posledná podpora prvku</button><button class="${(S.endMode || 'dist') === 'dist' ? 'on' : ''}" data-spce="dist">podpora pri konci prvku</button></div>
+      ${(S.endMode || 'dist') === 'dist' ? `<label class="ro-in kr-mm spc-mm">do<input type="number" step="50" min="0" data-spcx value="${S.endX != null ? +S.endX : 600}"><i>mm od konca prvku</i></label>` : ''}
+      <div class="spc-o"><button class="sj-tg${(S.endOnHost != null ? S.endOnHost : true) ? ' on' : ''}" data-spch></button><span>prvok, ktorý končí na inom (napr. námetok na nárožáku), je vždy koncová podpora</span></div></div></div>
     ${it('dup', !!S.dup, 'Jeden spoj v bode spojenia osí', 'Keď prvok prechádza bodom, kde sa spojili osi dvoch pomúrnic (napr. nárožák cez roh), pretína obe pomúrnice v tom istom bode – položí sa tam len jeden spoj, presne do toho bodu. Inde sa spoje nezlučujú.')}</div>${cmbHtml()}</div>`; }
 /* 13. 12. používateľ: karta SEGMENT – hlavný prvok, prvky, ktoré ho pretínajú, a ako sa do úsekov medzi nimi kladie tento spoj */
 function sgHtml(t) { const L = getSg()[t.id] || [], nm = p => (KR_E.find(e => e[0] === p) || [p, p])[1], used = L.map(g => g.m).filter(Boolean);
@@ -231,6 +235,9 @@ export async function spojeView(el, cx, redo, close) {
       SW.querySelectorAll('[data-roof]').forEach(i => { i.onclick = ev => ev.stopPropagation(); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); }; i.onchange = () => { const [pr, f] = i.dataset.roof.split(':'), v = parseFloat(String(i.value).replace(',', '.')), o = cur(pr); if (isFinite(v) && v) o[f] = Math.round(v); else delete o[f]; setRo(t.id, pr, o); redo(); }; });      /* 13. 12.: odsadenie po osi / kolmo */
       SW.querySelectorAll('[data-rotq]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const [pr, d] = b.dataset.rotq.split(':'), o = cur(pr); o.r = +d; setRo(t.id, pr, o); redo(); }); }
     ddEnh(SW);
+    SW.querySelectorAll('[data-spce]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = getSp(); v.endMode = b.dataset.spce; setSp(v); redo(); });
+    { const x = SW.querySelector('[data-spcx]'); if (x) { x.onclick = ev => ev.stopPropagation(); x.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') x.blur(); }; x.onchange = () => { const n = Math.round(parseFloat(String(x.value).replace(',', '.'))), v = getSp(); if (isFinite(n) && n >= 0) v.endX = n; setSp(v); redo(); }; } }
+    { const h = SW.querySelector('[data-spch]'); if (h) h.onclick = ev => { ev.stopPropagation(); const v = getSp(); v.endOnHost = !(v.endOnHost != null ? v.endOnHost : true); setSp(v); redo(); }; }
     SW.querySelectorAll('[data-spc]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = getSp(), k = b.dataset.spc; if (k === 'join') { if (v.join) delete v.join; else v.join = 1; } else if (k === 'bend') { if (v.bend) delete v.bend; else v.bend = 1; } else { if (v.dup) delete v.dup; else v.dup = 1; } setSp(v); redo(); });
     { const ca = SW.querySelector('[data-cmba]'); if (ca) ca.onclick = ev => { ev.stopPropagation(); const Z = getCmb(); Z.push({}); setCmb(Z); redo(); };
       SW.querySelectorAll('[data-cmbd]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const Z = getCmb(); Z.splice(+b.dataset.cmbd, 1); setCmb(Z); redo(); });

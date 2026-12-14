@@ -22,7 +22,17 @@ export const KR_E = [['POM', 'pomúrnica'], ['V', 'väzník'], ['N', 'námetok']
 const preE = s => { const p = (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase(); return p === 'OF' ? 'O' : p; };
 export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host)].sort().join('×');
 /* Stretnutie: spĺňa miesto c podmienky dvojice? (ax = len priesečník osí, pos = koniec / mimo konca) */
-export const stOk = (c, s, j) => !s || ((!s.ax || (j && c.axJ != null ? c.axJ : c.ax) !== false) && (!s.pos || (s.pos === 'e' ? !!c.end : !c.end)));      /* j = Špeciálne: spojené osi pomúrnic */
+export const stOk = (c, s, j) => { const e = c.endS != null ? c.endS : !!c.end; return !s || ((!s.ax || (j && c.axJ != null ? c.axJ : c.ax) !== false) && (!s.pos || (s.pos === 'e' ? e : !e))); };
+/* 14. 12. používateľ (Špeciálne → Čo je koncová podpora): c.endS podľa nastavenia – 'first' = prvá a posledná podpora prvku po jeho osi,
+   'dist' = podpora do X mm od konca prvku; endOnHost = prvok, ktorý končí na inom, je vždy koncová. Predvolené = ako doteraz (do 600 mm, áno). */
+export function markEnds(R, C) { const sp = getSp(), mode = sp.endMode || 'dist', X = sp.endX != null ? +sp.endX : 600, onH = sp.endOnHost != null ? !!sp.endOnHost : true, G = {};
+  const loc = c => { const S = R.sol[c.k], F = S && R.byMark[S.tm]; if (!F || !F.box) return null; const lu = Math.hypot(S.u[0], S.u[1]) || 1, cc = (S.c || 1);
+    return {x: ((c.at[0] - S.P0[0]) * S.u[0] + (c.at[1] - S.P0[1]) * S.u[1]) / (lu * lu) / cc, b: F.box}; };
+  C.forEach(c => { if (!['ul', 'vv', 'kv', 'xa'].includes(c.kd)) return; const l = loc(c); if (!l) return; c._x = l.x; c._b = l.b; (G[c.k] = G[c.k] || []).push(c); });
+  Object.values(G).forEach(L => { const xs = L.map(c => c._x), mn = Math.min(...xs), mx = Math.max(...xs);
+    L.forEach(c => { if ((c.kd === 'vv' || c.kd === 'xa') && onH) { c.endS = true; return; }
+      c.endS = mode === 'first' ? (c._x - mn < 1 || mx - c._x < 1) : (c._x - c._b[0] < X || c._b[2] - c._x < X); }); }); }
+      /* j = Špeciálne: spojené osi pomúrnic */
 /* Natočenie (13. 12.): nastavené pri spoji → os zvoleného prvku (prvok hore = c.X, druhý = c.hu) + uhol; inak ako doteraz */
 const rotOf = (t, c, pr, X, o) => { const s = ((getRo()[t] || {})[pr]) || {ref: preE(c.tm), r: 0};      /* 13. 12. používateľ: bez „ako doteraz“ – nenastavené = podľa osi prvku, ktorý leží na druhom, 0° */
   /* 13. 12. používateľ: SMER OSI „smerom k prvku, ktorý na ňom leží“ – pri prvku, ktorý končí na inom (vv, predĺžená os):
@@ -112,6 +122,7 @@ export function navrh2d(R, noKr) {
   /* predĺžená os (13. 12.): miesta, kde by sa osi pretli po predĺžení – len pre dvojice, kde je to pri spoji zapnuté */
   const STx = noKr ? {} : getSt(), mx = Math.max(0, ...Object.entries(STx).filter(([t]) => KR[t]).flatMap(([, o]) => Object.values(o).map(v => +v.ext || 0)));
   const CX = mx > 0 ? C.concat(extCross(R, mx)) : C;
+  if (!noKr) markEnds(R, CX);
   CX.forEach(c => { const k = c.syn ? 'xa' : S.kind(c), pr = krPair(c);
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;
