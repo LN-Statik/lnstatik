@@ -2116,14 +2116,15 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 14. 12. výber pozadia 3D – 5 možností, popisy celé */
 .ws-bgp{width:330px!important}#pg .ws-bgp .bgs button span{font-size:11px;line-height:1.2;text-align:center;white-space:normal}.ws-bgp .bgs i{width:44px!important;height:28px!important}
 #pg .ws-tools .ws-bgp .bgs button{height:auto!important;width:auto!important;min-width:0!important;padding:6px 2px!important}
-/* 14. 12. používateľ: 3D rozšírené o symbol statiky – pilulka pri 3D pokryje 3D aj symbol; zapnutá statika = symbol svieti */
-.ap-seg{grid-template-columns:48px 48px 32px!important}
+/* 14. 12. používateľ: prepínač na 3 rovnaké časti – 2D · 3D · väzník (statika) */
+.ap-seg{grid-template-columns:48px 48px 48px!important}
 .ap-seg::before{width:48px!important}
-.ap-seg:has(button:last-child.on)::before{transform:none}
-.ap-seg:has([data-m="spoje"].on)::before{transform:translateX(48px)!important;width:80px!important}
-#pg .ap-seg button.ap-ana{width:32px;display:grid;place-items:center;color:var(--muted)}
-#pg .ap-seg button.ap-ana.on{color:#7FB8FF}
-#pg .ap-seg button.ap-ana:hover{color:var(--ink)}
+.ap-seg:has(button:last-child.on)::before{transform:translateX(96px)!important}
+.ap-seg:has([data-m="spoje"].on)::before{transform:translateX(48px)!important}
+.ap-seg:not(:has(button.on))::before{opacity:0}
+#pg .ap-seg button.ap-ana{width:48px;display:grid;place-items:center;color:var(--muted)}
+#pg .ap-seg button.ap-ana.on{color:var(--ink)}
+#pg .ap-seg button.ap-ana:not(.on):hover{color:var(--ink2)}
 #pg .sp-bar.sp-ana{display:flex;align-items:center;gap:6px}
 #pg .sp-ana .an-sep{width:1px;height:16px;background:rgba(255,255,255,.12)}
 #pg .sp-ana .an-h{font-style:normal;font-size:11.5px;color:var(--muted);padding:0 8px}

@@ -141,7 +141,9 @@ function syncMode() {
   root.querySelectorAll('.ws-ver [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); 
 }
 /* 14. 12. používateľ: prepínač 2D / 3D sa rozsvieti hneď – najprv sa nakreslí len prepínač, plocha (2D / 3D) sa vymení až v ďalšom obraze */
-let SEGT = 0; function segGo(m) { if (!HOST) return; HOST.querySelectorAll('.ap-seg [data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === m)); const n = ++SEGT;
+/* 14. 12. používateľ: prepínač na 3 časti – 2D · 3D · väzník (statika = 3D s analytickým modelom) */
+function segMark(m) { if (!HOST) return; HOST.querySelectorAll('.ap-seg [data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === m && !(m === 'spoje' && SPS.ana))); const a = HOST.querySelector('.ap-seg [data-ana]'); if (a) a.classList.toggle('on', m === 'spoje' && !!SPS.ana); }
+let SEGT = 0; function segGo(m) { if (!HOST) return; segMark(m); const n = ++SEGT;
   requestAnimationFrame(() => requestAnimationFrame(() => { if (n === SEGT) setMode(m); })); }
 function setMode(m) {
   const R = VZ.R; if (!R) return; if (m === 'strecha') m = 'spoje';
@@ -165,12 +167,12 @@ function fast2d() { const R = VZ.R, p2 = VZ.p2; if (!V3 || !V3.box || V3.R !== R
   VZ.view = 'plan'; LSset('lnsm_vzk_v', 'plan');
   const h = document.createElement('div'); h.className = 'vz-park'; h.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none;display:flex;flex-direction:column'; main.insertBefore(h, main.firstChild); V3.box.removeAttribute('id'); h.appendChild(V3.box);
   p2.id = 'vzk-view'; p2.style.display = ''; p2.style.zIndex = '1'; VZ.p2 = null;
-  syncMode(); HOST.querySelectorAll('.ap-seg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === 'plan')); return true; }
+  syncMode(); segMark('plan'); return true; }
 function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn || VZ.pick || !HOST) return false;
   const main = HOST.querySelector('.ws-main'), cur = main && main.querySelector('#vzk-view'); if (!cur || cur === V3.box) return false;
   VZ.view = '3d'; VZ.lastMain = 'spoje'; SPS.on = true; LSset('lnsm_vzk_v', 'spoje'); SPS.nosym = true;
   const wrap = V3.box.parentElement; cur.style.display = 'none'; cur.style.zIndex = ''; cur.removeAttribute('id'); V3.box.id = 'vzk-view'; main.insertBefore(V3.box, cur); if (wrap && wrap.classList.contains('vz-park') && !wrap.children.length) wrap.remove();
-  syncMode(); HOST.querySelectorAll('.ap-seg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === 'spoje')); { const sb = HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }
+  syncMode(); segMark('spoje'); { const sb = HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }
   if (V3.wake) V3.wake(); V3.need();      /* 14. 12.: najprv ukázať hotové 3D, obnovu (spoje, paleta) až po prvom obraze – prepnutie je okamžité */
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (VZ.view !== '3d' || !V3) return; upd3d(); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } V3.need(); }, 0)));      /* až keď je 3D aj prepínač 2D / 3D nakreslený */
   VZ.p2 = cur; VZ.p2pom = JSON.stringify(POME.m);      /* 14. 12.: 2D sa nezahadzuje – pri návrate sa len odkryje (bez prebliknutia) */
@@ -226,7 +228,7 @@ function draw() {
   const chk = VZ.find && ROLE === 'pro' ? `<div class="ws-podw"><button class="ws-pod2 ws-dot ${allOk ? 'ok' : 'bad'}" id="ws-pod" title="${allOk ? 'podklady a kontrola v poriadku' : 'podklady a kontrola – niečo treba overiť'}"><i></i></button>
       <div class="ws-pop ws-pop2" id="ws-pop"><div class="ws-poph">Podklady<small title="${esc(VZ.find.dir)}">${esc(VZ.find.name)}</small></div><ul class="ws-pods">${chips()}</ul>
         ${R ? `<div class="ws-poph ws-kh">Kontrola</div><div class="ws-kn" id="ws-kn"></div><div class="ws-popf"><button id="vzk-reload" title="Načítať zákazku znova z podkladov (.ifc, .dxf, .json)">Načítať znova z podkladov</button></div>` : ''}</div></div>` : '';
-  const left = `<nav class="ap-tabs"><button class="ap-t ap-zk${PK ? ' on' : ''}" id="ap-zk" title="zákazky – výber a prepínanie">${VZ.zk ? esc(VZ.zk) : 'Zákazky'}</button>${chk}${R && !PK ? `<div class="ap-seg">${[['plan', '2D'], ['spoje', '3D']].map(([k, n]) => `<button data-m="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}<button data-ana class="ap-ana${SPS.ana ? ' on' : ''}" title="Statika – analytický model (vybraný prvok ako osi prútov, uzly, podpery)" aria-label="Statika"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 11.5L8 2.5l6.5 9z"/><path d="M4.7 7L8 11.5 11.3 7"/><circle cx="8" cy="2.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="1.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/></svg></button></div>` : ''}</nav>`;      /* 13. 12. používateľ: vľavo len logo, číslo zákazky (bez šípky) a bodka stavu */
+  const left = `<nav class="ap-tabs"><button class="ap-t ap-zk${PK ? ' on' : ''}" id="ap-zk" title="zákazky – výber a prepínanie">${VZ.zk ? esc(VZ.zk) : 'Zákazky'}</button>${chk}${R && !PK ? `<div class="ap-seg">${[['plan', '2D'], ['spoje', '3D']].map(([k, n]) => `<button data-m="${k}" class="${m === k && !(k === 'spoje' && SPS.ana) ? 'on' : ''}">${n}</button>`).join('')}<button data-ana class="ap-ana${SPS.ana && m === 'spoje' ? ' on' : ''}" title="Statika – analytický model (vybraný prvok ako osi prútov, uzly, podpery)" aria-label="Statika"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 11.5L8 2.5l6.5 9z"/><path d="M4.7 7L8 11.5 11.3 7"/><circle cx="8" cy="2.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="1.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/></svg></button></div>` : ''}</nav>`;      /* 13. 12. používateľ: vľavo len logo, číslo zákazky (bez šípky) a bodka stavu */
   const pnB = ([k, n]) => `<button class="ap-p${PN === k ? ' on' : ''}" data-pn="${k}">${n}</button>`;
   /* 13. 12. používateľ (návrh A): spodný dok vsunutý do stredu hornej lišty – Spoje · Sklad · Protokoly ako záložky s bordovou čiarou, čiarka, Tlač; 2D / 3D vľavo vedľa bodky */
   const mid = R && !PK ? `<nav class="ap-mid ap-dock">${[['spo', 'Spoje'], ['skl', 'Sklad'], ['pro', 'Protokoly']].map(pnB).join('')}<i class="ap-dsep"></i><button class="ap-p ap-tl${PN === 'tla' ? ' on' : ''}" data-pn="tla" title="Tlač" aria-label="Tlač"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 1.8h5.5L12.5 5v9.2H4zM9.5 1.8V5h3" stroke="#9EA3AB"/><path d="M8.2 7.5v4.5M6.4 10.3l1.8 1.8 1.8-1.8" stroke="#C9445F"/></svg></button></nav>` : '';
@@ -274,8 +276,9 @@ function draw() {
   { const z = HOST.querySelector('#ap-zk'); if (z) z.onclick = () => { if (!VZ.R) return; VZ.pick = !VZ.pick; draw(); }; }
   if (!R) { disposeV3(); return; }
   /* 14. 12. používateľ: symbol statiky vedľa 3D – štandardne 3D; zapnutý = analytický model (vybraný prvok ako osi prútov), dole pomôcky statiky namiesto Plné / Spojovací */
-  { const a = HOST.querySelector('[data-ana]'); if (a) a.onclick = ev => { ev.stopPropagation(); SPS.ana = !SPS.ana; a.classList.toggle('on', SPS.ana); if (SPS.ana && modeOf() !== 'spoje') segGo('spoje'); if (V3) { try { V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.warn(e); } } }; }
-  HOST.querySelectorAll('[data-m]').forEach(b => { b.onpointerdown = ev => { if (ev.button === 0 && modeOf() !== b.dataset.m) segGo(b.dataset.m); }; b.onclick = ev => { if (ev.detail === 0 && modeOf() !== b.dataset.m) segGo(b.dataset.m); }; });      /* 14. 12. používateľ: prepnúť 2D / 3D hneď pri stlačení, nie až pri pustení tlačidla myši (klávesnica = click bez myši) */
+  const anaSet = on => { if (!!SPS.ana === on) return; SPS.ana = on; if (V3) { try { V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.warn(e); } } };
+  { const a = HOST.querySelector('[data-ana]'); if (a) a.onclick = ev => { ev.stopPropagation(); anaSet(true); if (modeOf() !== 'spoje') segGo('spoje'); else segMark('spoje'); }; }
+  HOST.querySelectorAll('[data-m]').forEach(b => { b.onpointerdown = ev => { if (ev.button !== 0) return; if (b.dataset.m === 'spoje' && SPS.ana) { anaSet(false); segMark('spoje'); } if (modeOf() !== b.dataset.m) segGo(b.dataset.m); }; b.onclick = ev => { if (ev.detail === 0 && modeOf() !== b.dataset.m) segGo(b.dataset.m); }; });      /* 14. 12. používateľ: prepnúť 2D / 3D hneď pri stlačení, nie až pri pustení tlačidla myši (klávesnica = click bez myši) */
   HOST.querySelectorAll('[data-pn]').forEach(b => b.onclick = () => { const n = VZ.pn === b.dataset.pn ? null : b.dataset.pn; if (n === 'skl') import('./skset.js').then(m => { m.skReset(); panelSet(n); }); else panelSet(n); });
   { const kn = HOST.querySelector('#ws-kn'); if (kn) import('./kontrola.js').then(k => k.kontrolaPop(kn, ctxOf())); }
   if (PK) return;

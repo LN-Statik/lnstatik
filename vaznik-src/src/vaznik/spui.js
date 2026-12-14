@@ -347,12 +347,16 @@ export function spLayer3d(ctx) {
     const PAS = [], VYP = [], ND = [], SUP = [], LB = [];
     ks.forEach(k => { const S = R.sol[k]; if (!S) return;
       const M = (S.members || []).filter(m => axP(m.axis)).map(m => { const q = axP(m.axis), A = toWorld(S, [q[0][0], q[0][1], 0]), B = toWorld(S, [q[1][0], q[1][1], 0]); return {m, A, B, A0: A, B0: B, d: sub3(B, A), pas: /Horn|Doln/.test(m.kind || '') || S.members.length === 1, h: (m.mxq && m.mxq.h) || 120}; });
-      M.forEach((x, i) => ['A0', 'B0'].forEach((e, ei) => { let best = null; M.forEach((y, j) => { if (j === i || (x.pas && !y.pas)) return; const dd = segD(x[e], y.A0, y.B0); if (dd > Math.max(x.h, y.h) * 0.75 + 20) return; const X = lineX(x[e], x.d, y.A0, y.d); if (!X || dist(X, x[e]) > Math.max(x.h, y.h) * 1.5 + 50) return; const sc2 = dd - (y.pas ? 1000 : 0); if (!best || sc2 < best.sc) best = {X, sc: sc2}; }); if (best) x[ei ? 'B' : 'A'] = best.X; }));
-      /* zhluky koncov do 60 mm = jeden uzol (na osi najbližšieho pásu) */
-      const E = []; M.forEach(x => ['A', 'B'].forEach(e => E.push({x, e, p: x[e]}))); const par = E.map((_, i) => i), fd = i => par[i] === i ? i : (par[i] = fd(par[i]));
-      E.forEach((a, i) => E.forEach((b, j) => { if (j > i && dist(a.p, b.p) < 120) par[fd(i)] = fd(j); }));      /* 120 mm – OVERIŤ pri výpočte (excentricita v styčníku) */
+      /* uzly (14. 12., 3. verzia – „spájanie pri hornom páse nie je dobre“): koniec pásu → priesečník s osou druhého pásu; koniec výplne → kolmý priemet na os najbližšieho pásu (do výšky prierezu);
+         potom konce do 150 mm = jeden uzol, ktorý leží na osi pásu (systémové čiary sa stretnú v jednom bode ako v statických programoch) – 150 mm OVERIŤ pri výpočte */
+      M.forEach((x, i) => ['A0', 'B0'].forEach((e, ei) => { const key = ei ? 'B' : 'A';
+        if (x.pas) { let best = null; M.forEach((y, j) => { if (j === i || !y.pas) return; const dd = segD(x[e], y.A0, y.B0); if (dd > Math.max(x.h, y.h) * 0.75 + 20) return; const X = lineX(x[e], x.d, y.A0, y.d); if (!X || dist(X, x[e]) > Math.max(x.h, y.h) * 1.5 + 50) return; if (!best || dd < best.dd) best = {X, dd}; }); if (best) x[key] = best.X; return; }
+        let best = null; M.forEach(y => { if (!y.pas) return; const dd = segD(x[e], y.A0, y.B0); if (dd > y.h * 0.75 + 40) return; if (!best || dd < best.dd) best = {y, dd}; }); if (best) { x[key] = onLine(x[e], best.y.A0, best.y.B0); x['ch' + key] = best.y; } }));
+      const E = []; M.forEach(x => ['A', 'B'].forEach(e => E.push({x, e, p: x[e], ch: x.pas ? x : x['ch' + e]}))); const par = E.map((_, i) => i), fd = i => par[i] === i ? i : (par[i] = fd(par[i]));
+      E.forEach((a, i) => E.forEach((b, j) => { if (j > i && dist(a.p, b.p) < 150) par[fd(i)] = fd(j); }));
       const G = {}; E.forEach((a, i) => (G[fd(i)] = G[fd(i)] || []).push(a)); const N = [];
-      Object.values(G).forEach(L => { let c = [0, 1, 2].map(t => L.reduce((s, a) => s + a.p[t], 0) / L.length); const ch = M.filter(x => x.pas).map(x => ({x, d: segD(c, x.A, x.B)})).sort((a, b) => a.d - b.d)[0]; if (ch && ch.d < 120) c = onLine(c, ch.x.A, ch.x.B); L.forEach(a => { a.x[a.e] = c; }); N.push(c); });
+      Object.values(G).forEach(L => { let c = [0, 1, 2].map(t => L.reduce((s, a) => s + a.p[t], 0) / L.length); const cnt = new Map(); L.forEach(a => { if (a.ch) cnt.set(a.ch, (cnt.get(a.ch) || 0) + 1); });
+        const ch = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]; if (ch) c = onLine(c, ch[0].A0, ch[0].B0); L.forEach(a => { a.x[a.e] = c; }); N.push(c); });
       M.forEach(x => (x.pas ? PAS : VYP).push(...V3_(x.A).toArray(), ...V3_(x.B).toArray()));
       const n0 = ND.length; N.forEach(n => ND.push(n));
       if (!all && SPS.anaL) { N.forEach((n, i) => LB.push([n, 'N' + (i + 1), '#0B1220', 1])); M.forEach((x, i) => LB.push([[(x.A[0] + x.B[0]) / 2, (x.A[1] + x.B[1]) / 2, (x.A[2] + x.B[2]) / 2], 'B' + (i + 1), x.pas ? '#0D47A1' : '#4E5D6C', 0])); } void n0;
