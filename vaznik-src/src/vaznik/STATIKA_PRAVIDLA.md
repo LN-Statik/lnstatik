@@ -66,6 +66,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - Podpery v Rezive (14. 12. „pre toto zobrazenie iné vyobrazenie podpôr“): plné zelené telesá – pevný kĺb = ihlan s podložkou, posuvný = ihlan, podložka, 3 valčeky a spodná doska, vetknutie = kváder, pružná = ihlan, stĺpik a doska; vybraný uzol svetlejší. V Čiarach a Výkrese ostáva čiarový symbol.
 
+- Stav posúdenia v 3D (14. 12. „ak po výpočte bol väzník všade vyhovujúci, nech je v 3D zelenkastý“): pri zapnutých Vnútorných silách sa prvok posúdi vo VŠETKÝCH zaťažovacích stavoch (max využitie) a uloží pri zákazke (SPS.SP.chk[prvok] = {eta, sig}); v Rezive vyhovujúci prvok zelenkastý, nevyhovujúci červenkastý. sig = odtlačok vstupov (geometria, prierezy, kĺby, podpery, zaťaženie vrátane zvoleného smeru vetra) – po zmene vstupu sa prvok vráti do farby dreva (treba prepočítať). Zatiaľ bez kombinácií a len pre zvolený smer vetra – OVERIŤ.
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
