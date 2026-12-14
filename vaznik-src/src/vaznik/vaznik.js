@@ -387,9 +387,7 @@ const BG3 = 0x1B1D21;
 const WOOD3 = 0xFFF8EE, SOLID3 = 0xA9B88E,      /* krokvy, nárožné krokvy a iné prvky, ktoré nie sú väzníky (jeden prút bez styčníkových plechov) – zelenkavé ako impregnované drevo (používateľ 14. 12.: variant E) */ POM3 = 0xA98568, GHOST3 = 0x3A4049, BRW3 = 0xF2EEE6;
 const L3 = {pl: {bg: ['#E3E9F0', '#C2CBD5'], fog: 0xD0D7DF, edge: [0x7A6040, 0.3], wall: 0xF6F5F2, wallE: [0x8E959E, 0.55]},
   pri: {bg: ['#262A30', '#17191C'], edge: [0x6B7684, 0.35], pom: 0x6E5C45, plate: 0x4A5058, br: 0x4A515B}};
-const GRADC = {}; function gradBg(a, b) { const k = a + b; if (GRADC[k]) return GRADC[k]; const cv = document.createElement('canvas'); cv.width = 16; cv.height = 512; const g = cv.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 512); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(0, 0, 16, 512);
-  const im = g.getImageData(0, 0, 16, 512); for (let i = 0; i < im.data.length; i += 4) { const n = (Math.random() - 0.5) * 3; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0);      /* jemný šum = bez pruhov */
-  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return (GRADC[k] = tx); }
+
 /* 14. 12. používateľ („textúra vyzerá ako tapeta“): smrek ako skutočné hobľované rezivo – dlhé jemné rovné vlákna s miernym zvlnením, široké svetlejšie a tmavšie pruhy
    letokruhov, jemný šum; bez vlnoviek a výrazných kresieb. Počíta sa raz po pixeloch (2048 × 256 = 1 dlaždica 2,4 m × 0,3 m). */
 let WGRAIN = null; function woodGrain() { if (WGRAIN) return WGRAIN; const W2 = 4096, H2 = 512, cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const g = cv.getContext('2d'), im = g.createImageData(W2, H2), D = im.data;
@@ -435,9 +433,9 @@ function upd3d() { const D = [], T = (n, f) => { const t0 = performance.now(); t
 function view3d(box) {
   if (V3 && V3.box === box) { if (V3.wake) V3.wake(); upd3d(); V3.need(); return; }      /* 13. 12.: pomúrnica upravená v 2D → 3D */
   disposeV3();
-  const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve
+  const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));      /* 14. 12. („hrany rozmazané“): plátno v rozlíšení obrazovky (pri zväčšení vo Windows 125 – 150 % bolo rozmazané), najviac 1,5× – nech to nezaťaží */
-  renderer.setClearColor(BG3); box.appendChild(renderer.domElement);
+  renderer.setClearColor(0x000000, 0); box.appendChild(renderer.domElement); renderer.domElement.style.background = `linear-gradient(180deg, ${L3.pl.bg[0]}, ${L3.pl.bg[1]})`;      /* 14. 12.: pozadie kreslí prehliadač (plynulý prechod bez pruhov a čiarok) */
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.05, 2000); cam.up.set(0, 0, 1);
   // svetlo: čitateľné za každých podmienok (aj tablet na slnku) a pritom reálne – mäkké okolie (odrazy na pozinku), slnko na tvar a „čelovka“ od kamery, aby strana, na ktorú sa pozeráš, nebola nikdy v tme
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8d98a4, 1.15)); const sun = new THREE.DirectionalLight(0xfff6e8, 1.5); sun.position.set(-30, -40, 60); scene.add(sun);
@@ -612,7 +610,7 @@ function view3d(box) {
     TINT.forEach((t, o) => { const m = o.material; const tr = q < 0.99; if (m.transparent !== tr || m.opacity !== q) { m.transparent = tr; m.opacity = q; m.depthWrite = !tr; m.needsUpdate = true; } }); };
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
   /* 14. 12. používateľ: PRIESVITNÉ (op neurčené) = krov plný, tmavý a pokojný, spojovacie navrchu; s op (modelár, nástroje) = priesvitné drevo ako doteraz */
-  const bgSet = () => { if (!PR) return; const dk = !!SPS.xrayOn && SPS.xrayOp == null; scene.background = dk ? gradBg(...L3.pri.bg) : gradBg(...L3.pl.bg); scene.fog = null;      /* opar zrušený – zjemňoval hrany v diaľke */ need = true; };
+  const bgSet = () => { if (!PR) return; const dk = !!SPS.xrayOn && SPS.xrayOp == null, B = dk ? L3.pri.bg : L3.pl.bg; scene.background = null; renderer.domElement.style.background = `linear-gradient(180deg, ${B[0]}, ${B[1]})`; scene.fog = null;      /* opar zrušený – zjemňoval hrany v diaľke */ need = true; };
   const xray = (on, op) => { SPS.xrayOn = on ? (op != null ? op : 0.1) : 0; SPS.xrayOp = on ? op : null; const dk = on && op == null;
     G.children.forEach(o => { if (o.isLineSegments && o.userData.mkE != null) { const m = o.material; m.color.setHex(dk ? L3.pri.edge[0] : on ? 0x9AA5B2 : L3.pl.edge[0]); m.opacity = dk ? L3.pri.edge[1] : on ? 0.13 : L3.pl.edge[1]; } });
     xrayMats().forEach(m => { const pom = !Object.values(mats).includes(m); if (m.userData.base != null && !(m.emissive && m.emissive.getHex())) m.color.setHex(dk ? (pom ? L3.pri.pom : GHOST3) : on ? 0x9AA4B0 : m.userData.base);
