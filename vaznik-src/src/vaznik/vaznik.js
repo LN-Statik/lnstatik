@@ -382,7 +382,7 @@ let WGRAIN = null; function woodGrain() { if (WGRAIN) return WGRAIN; const W2 = 
     for (let x = 0; x < W2; x++) { const xf = x / W2, yy = y + (n1(xf * 3 + a1) - 0.5) * 40 * a2 + (n1(xf * 11 + y * 0.02) - 0.5) * 4;
       const ph = yy * 0.28 + n1(yy * 0.04) * 9 + n1(yy * 0.009 + 2) * 30, sn = Math.abs(Math.sin(ph)), ring = Math.pow(sn, 16), inten = 0.35 + 0.65 * n1(ph / Math.PI * 0.7 + 11);
       const k = 1 - ring * inten * 0.16 + (n1(yy * 0.015 + 3) - 0.5) * 0.07 + (n1(xf * 40 + yy * 0.8) - 0.5) * 0.025 + (rnd() - 0.5) * 0.012, o = (y * W2 + x) * 4;
-      D[o] = 242 * k; D[o + 1] = 223 * (k * 0.98 + 0.02); D[o + 2] = 170 * (k * 0.93 + 0.07);      /* svetlý žltkastý smrek ako na fotke používateľa */ D[o + 3] = 255; } }
+      D[o] = 224 * k; D[o + 1] = 196 * (k * 0.98 + 0.02); D[o + 2] = 146 * (k * 0.93 + 0.07);      /* smrek ako na fotke používateľa – nie príliš svetlý */ D[o + 3] = 255; } }
   g.putImageData(im, 0, 0);
   const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1 / 2.4, 1 / 0.3); tx.anisotropy = 8; tx.colorSpace = THREE.SRGBColorSpace; return (WGRAIN = tx); }      /* drevo väzníkov (smrek KVH), pomúrnica (tmavšia, odlíši sa), priesvitné drevo (studený svetlý tieň) */
 const bgCur = () => BG3;
