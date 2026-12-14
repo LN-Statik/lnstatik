@@ -606,12 +606,12 @@ export function spLayer3d(ctx) {
     /* podpery: trojuholník pod uzlom v rovine prvku; posuvný = čiara pod ním, vetknutie = šrafovaná doska, pružná = pružinka */
     { const U = !SPS.anaSPoff && SPS.SP && SPS.SP.sup || [], hsz = 0.28 * (Z.p || 1), Lp = [], Ls = []; U.forEach(u => { const e2 = D.find(x => x.k === u.k), n = e2 && e2.N[u.i]; if (!n || (hiOf && !hiOf(e2))) return; const ax = elAx(e2), P0 = V(n), ux = new THREE.Vector3(ax[0], ax[1], 0), uz = new THREE.Vector3(0, 0, 1), sk = supKind(u), on = SPS.anaNd && SPS.anaNd.k === u.k && SPS.anaNd.i === u.i, L = on ? Ls : Lp;
         const pt = (a, b) => P0.clone().addScaledVector(ux, a * hsz).addScaledVector(uz, b * hsz), ln = (a, b) => L.push(...a.toArray(), ...b.toArray());
-        if (sk === 'v') { ln(pt(-0.6, 0), pt(0.6, 0)); for (let q = -0.6; q < 0.6; q += 0.3) ln(pt(q, 0), pt(q + 0.25, -0.3)); return; }
+        if (sk === 'v') { ln(pt(-0.6, 0), pt(0.6, 0)); return; }
         let y = -0.8; ln(P0, pt(-0.5, y)); ln(P0, pt(0.5, y)); ln(pt(-0.5, y), pt(0.5, y));
         if (sk === 's') { for (let j = 0; j < 4; j++) ln(pt(j % 2 ? 0.2 : -0.2, y - j * 0.12), pt(j % 2 ? -0.2 : 0.2, y - (j + 1) * 0.12)); y -= 0.5; ln(pt(-0.5, y), pt(0.5, y)); }
         else if (sk === 'p') { y -= 0.2; ln(pt(-0.6, y), pt(0.6, y)); }
         else { ln(pt(-0.65, y), pt(0.65, y)); }
-        for (let q = -0.6; q < 0.6; q += 0.3) ln(pt(q, y), pt(q - 0.18, y - 0.22)); });
+        /* 14. 12. používateľ: šrafy pod vodorovnou čiarou preč – všade */ });
       [[Lp, 0x3ECF8E, 2.2], [Ls, 0x7FF0E0, 3.2]].forEach(([L, col, w]) => { if (!L.length) return; const ge = new LineSegmentsGeometry(); ge.setPositions(L); const m = new LineMaterial({color: col, linewidth: w * pr, depthTest: false, transparent: true}); m.resolution.copy(res); add(g, new LineSegments2(ge, m), 12); }); }
     /* VÝKRES (14. 12. používateľ: „ak budeme v úpravách, mohlo by to vyzerať ako väzník v Pamire“) – upravovaný prvok: prúty ako plochy prierezu (obrys z IFC), os, výška prierezu v rámčeku, plechy v styčníkoch */
     if (SPS.anaV === 'vyk' && SPS.anaEd) { const S = R.sol[SPS.anaEd.k]; if (S) { const W = (x, y, z) => toWorld(S, [x, y, z || 0]).map(v => v / 1000), FM = [], FP = [], LP = [];
