@@ -362,7 +362,7 @@ const BG3 = 0x1B1D21;
 /* 14. 12. používateľ („reálne, ale úsporné na oči; priesvitné = hlavne vidieť spoje, krov rozumne, nie chaos“):
    PLNÉ – svetlé štúdio (jemný sivý prechod), čisté smrekové drevo s veľmi jemnou kresbou, hladká omietka (bez základovej dosky – používateľ ju nechce), zavetrenie ako drevené latky (farby druhov v režime zavetrenia), jemný opar do diaľky.
    PRIESVITNÉ – tmavé pozadie, krov plný v tmavej bridlicovej (pokojný, čitateľný – nič sa nevrství), spojovací materiál vždy navrchu, cez drevo. */
-const WOOD3 = 0xFFF8EE, POM3 = 0xD7B48A, GHOST3 = 0x3A4049, BRW3 = 0xD8BE98;
+const WOOD3 = 0xFFF8EE, POM3 = 0xB89A80, GHOST3 = 0x3A4049, BRW3 = 0xF2EEE6;
 const L3 = {pl: {bg: ['#E3E9F0', '#C2CBD5'], fog: 0xD0D7DF, edge: [0x7A6040, 0.3], wall: 0xF6F5F2, wallE: [0x8E959E, 0.55]},
   pri: {bg: ['#262A30', '#17191C'], edge: [0x6B7684, 0.35], pom: 0x6E5C45, plate: 0x4A5058, br: 0x4A515B}};
 const GRADC = {}; function gradBg(a, b) { const k = a + b; if (GRADC[k]) return GRADC[k]; const cv = document.createElement('canvas'); cv.width = 16; cv.height = 512; const g = cv.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 512); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(0, 0, 16, 512);
@@ -370,17 +370,21 @@ const GRADC = {}; function gradBg(a, b) { const k = a + b; if (GRADC[k]) return 
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return (GRADC[k] = tx); }
 /* 14. 12. používateľ („textúra vyzerá ako tapeta“): smrek ako skutočné hobľované rezivo – dlhé jemné rovné vlákna s miernym zvlnením, široké svetlejšie a tmavšie pruhy
    letokruhov, jemný šum; bez vlnoviek a výrazných kresieb. Počíta sa raz po pixeloch (2048 × 256 = 1 dlaždica 2,4 m × 0,3 m). */
-let WGRAIN = null; function woodGrain() { if (WGRAIN) return WGRAIN; const W2 = 2048, H2 = 512, cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const g = cv.getContext('2d'), im = g.createImageData(W2, H2), D = im.data;
-  let s = 12345; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, P = Float32Array.from({length: 4096}, rnd);
-  const n1 = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f), a = P[i & 4095], b = P[(i + 1) & 4095]; return a + (b - a) * u; };
-  /* nepravidelné letokruhy (rôzne rozostupy a sila), dlhé oblúky vlákien, jemný šum – ako hobľovaný smrek (1 dlaždica = 2,4 m × 0,3 m) */
+let WGRAIN = null; function woodGrain() { if (WGRAIN) return WGRAIN; const W2 = 4096, H2 = 512, cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const g = cv.getContext('2d'), im = g.createImageData(W2, H2), D = im.data;
+  let s = 12345; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, P = Float32Array.from({length: 8192}, rnd);
+  const n1 = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f), a = P[i & 8191], b = P[(i + 1) & 8191]; return a + (b - a) * u; };
+  /* hobľovaný smrek: nepravidelné letokruhy (rôzne rozostupy a sila), dlhé oblúky vlákien, vlákna sa ohýbajú okolo sukov, póry, pozdĺž dĺžky jemne teplejšie / chladnejšie miesta;
+     1 dlaždica = 4,8 m × 0,3 m (bez opakovania na bežnom prvku) */
+  const K = [[900, 180, 14], [2600, 360, 10], [3500, 120, 8]];
   for (let y = 0; y < H2; y++) { const a1 = n1(y * 0.004) * 3, a2 = 0.4 + n1(y * 0.01 + 1);
-    for (let x = 0; x < W2; x++) { const xf = x / W2, yy = y + (n1(xf * 3 + a1) - 0.5) * 40 * a2 + (n1(xf * 11 + y * 0.02) - 0.5) * 4;
-      const ph = yy * 0.28 + n1(yy * 0.04) * 9 + n1(yy * 0.009 + 2) * 30, sn = Math.abs(Math.sin(ph)), ring = Math.pow(sn, 16), inten = 0.35 + 0.65 * n1(ph / Math.PI * 0.7 + 11);
-      const k = 1 - ring * inten * 0.16 + (n1(yy * 0.015 + 3) - 0.5) * 0.07 + (n1(xf * 40 + yy * 0.8) - 0.5) * 0.025 + (rnd() - 0.5) * 0.012, o = (y * W2 + x) * 4;
-      D[o] = 224 * k; D[o + 1] = 196 * (k * 0.98 + 0.02); D[o + 2] = 146 * (k * 0.93 + 0.07);      /* smrek ako na fotke používateľa – nie príliš svetlý */ D[o + 3] = 255; } }
+    for (let x = 0; x < W2; x++) { const xf = x / W2 * 2; let dk = 0; for (const [kx, ky, r] of K) { const dd = Math.hypot((x - kx) / 3.2, y - ky); dk += (y - ky) / Math.max(dd, 1) * r * 2.2 * Math.exp(-((dd / (r * 3.5)) ** 2)); }
+      const yy = y + (n1(xf * 3 + a1) - 0.5) * 40 * a2 + (n1(xf * 11 + y * 0.02) - 0.5) * 4 + dk;
+      const ph = yy * 0.28 + n1(yy * 0.04) * 9 + n1(yy * 0.009 + 2) * 30, sn = Math.abs(Math.sin(ph)), ring = Math.pow(sn, 14), inten = 0.35 + 0.65 * n1(ph / Math.PI * 0.7 + 11);
+      const k = 1 - ring * inten * 0.22 - sn * sn * sn * 0.035 + (n1(yy * 0.015 + 3) - 0.5) * 0.08 + (n1(x / W2 * 80 + yy * 0.8) - 0.5) * 0.03 - (rnd() < 0.004 ? 0.05 : 0) + (rnd() - 0.5) * 0.014, tn = (n1(xf * 1.5 + 7) - 0.5) * 0.06, o = (y * W2 + x) * 4;
+      D[o] = 226 * k * (1 + tn * 0.5); D[o + 1] = 196 * (k * 0.98 + 0.02); D[o + 2] = 146 * (k * 0.92 + 0.08) * (1 - tn); D[o + 3] = 255; } }
   g.putImageData(im, 0, 0);
-  const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1 / 2.4, 1 / 0.3); tx.anisotropy = 8; tx.colorSpace = THREE.SRGBColorSpace; return (WGRAIN = tx); }      /* drevo väzníkov (smrek KVH), pomúrnica (tmavšia, odlíši sa), priesvitné drevo (studený svetlý tieň) */
+  K.forEach(([kx, ky, r]) => { const rg = g.createRadialGradient(kx, ky, 0, kx, ky, r * 1.9); rg.addColorStop(0, 'rgba(92,52,22,.95)'); rg.addColorStop(0.45, 'rgba(130,82,40,.85)'); rg.addColorStop(0.8, 'rgba(165,115,62,.45)'); rg.addColorStop(1, 'rgba(165,115,62,0)'); g.save(); g.translate(kx, ky); g.scale(1.7, 1); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, r * 1.9, 0, 7); g.fill(); g.restore(); });      /* suky */
+  const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1 / 4.8, 1 / 0.3); tx.anisotropy = 8; tx.colorSpace = THREE.SRGBColorSpace; return (WGRAIN = tx); }      /* drevo väzníkov (smrek KVH), pomúrnica (tmavšia, odlíši sa), priesvitné drevo (studený svetlý tieň) */
 const bgCur = () => BG3;
 function beamSplit(WS, zm) { const out = [], full = WS.map((w, i) => ({w, i})).filter(o => o.w.poly && o.w.poly.length >= 4 && !((o.w.zb != null ? o.w.zb : zm) > -1000));
   const inP = (P, x, y, g) => { const xs = P.map(q => q[0]), ys = P.map(q => q[1]); if (x < Math.min(...xs) - g || x > Math.max(...xs) + g || y < Math.min(...ys) - g || y > Math.max(...ys) + g) return false; let c = false; for (let a = 0, b = P.length - 1; a < P.length; b = a++) { const p = P[a], q = P[b]; if ((p[1] > y) !== (q[1] > y) && x < (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) + p[0]) c = !c; } return c || g > 0 && P.some((p, k) => { const q = P[(k + 1) % P.length], dx = q[0] - p[0], dy = q[1] - p[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / L2)); return Math.hypot(p[0] + dx * t - x, p[1] + dy * t - y) <= g; }); };
