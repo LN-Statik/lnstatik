@@ -2117,10 +2117,9 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .ws-bgp{width:330px!important}#pg .ws-bgp .bgs button span{font-size:11px;line-height:1.2;text-align:center;white-space:normal}.ws-bgp .bgs i{width:44px!important;height:28px!important}
 #pg .ws-tools .ws-bgp .bgs button{height:auto!important;width:auto!important;min-width:0!important;padding:6px 2px!important}
 /* 14. 12. používateľ: prepínač na 3 rovnaké časti – 2D · 3D · väzník (statika) */
-.ap-seg{grid-template-columns:48px 48px 48px!important}
+.ap-seg{grid-template-columns:48px 48px!important}      /* 14. 12.: bez starého 3D – 2D | statika */
 .ap-seg::before{width:48px!important}
-.ap-seg:has(button:last-child.on)::before{transform:translateX(96px)!important}
-.ap-seg:has([data-m="spoje"].on)::before{transform:translateX(48px)!important}
+.ap-seg:has(button:last-child.on)::before{transform:translateX(48px)!important}
 .ap-seg:not(:has(button.on))::before{opacity:0}
 #pg .ap-seg button.ap-ana{width:48px;display:grid;place-items:center;color:var(--muted)}
 #pg .ap-seg button.ap-ana.on{color:var(--ink)}
