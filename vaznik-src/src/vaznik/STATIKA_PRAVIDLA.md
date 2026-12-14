@@ -81,6 +81,10 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - 3D = statický priestor (14. 12. „statický priestor v 3D sa mi páči… starú 3D časť odstráň“): v hlavičke len 2D a statika; prechod do 3D vždy zapne statiku. Pás vpravo: Spoje = spojovací materiál zo spojov len na zobrazenie (nedá sa naň kliknúť, bez knižnice detailov vľavo). Kód starej 3D časti zatiaľ ostáva (skrytý) – odstrániť až po dohode, čo z nej treba preniesť (modelár spoja, štandardné spoje, knižnica, Plné / Spojovací).
 
+- Vlastnosti zaťažovacieho stavu (14. 12. „pre každý stav prednastavené hodnoty ako v SCII – krátkodobé, kategórie…“, `statzat.js` CAT / DUR / caseProps): Počíta sa (zapnutý / vypnutý), kategória (stále; sneh do / nad 1000 m; vietor; kat. H údržba; kat. A podkrovie; kat. E skladovanie; iné) s ψ0/ψ1/ψ2 (EN 1990 tab. A1.1), trieda trvania (stále / dlhodobé / strednodobé / krátkodobé / okamžité) → kmod podľa triedy prevádzky (EN 1995-1-1 tab. 3.1), γ (tab. A1.2(B)); zmena kategórie vráti jej prednastavené ψ a trvanie. Sneh: rovnomerné / asymetrické podľa smeru vetra (náveterná rovina 0,5, EN 1991-1-3 čl. 5.3.3 zjednodušene). Vietor: cpe sanie / tlak a cpi 0 / +0,2 / −0,3 pre každý stav, w = qp·(cpe − cpi). Posúdenie berie γ, kmod a ψ2 zo stavu. Kombinácie: ψ podľa stavu, vypnuté stavy vynechané, kat. H sa nekombinuje so snehom a vetrom (EN 1991-1-1 čl. 3.3.2).
+- Nové stavy na výber (predvolene VYPNUTÉ, pribudnú aj do existujúcich zákaziek bez zmeny starých): S2 sneh asymetrický, W2 vietor – tlak (cpi −0,3), Q1 údržba strechy kat. H 0,4 kN/m² (odporúčané, SK NA OVERIŤ), Q2 podkrovie (hodnotu zadať), G3 doplnkové stále (FV panely, technika – zadať).
+- 14. 12. chyba: pri úprave rýchlosti sa omylom zmazala funkcia priehybu (defCheck) – Vnútorné sily hlásili „Výpočet zlyhal“; vrátené. Poučenie: pri nahrádzaní úseku kódu medzi dvoma značkami skontrolovať, či v ňom nebola aj iná funkcia (git diff – odstránené funkcie).
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.

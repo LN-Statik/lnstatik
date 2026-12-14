@@ -3,7 +3,7 @@
 // Vľavo obsah reportu (kapitoly – poradie, odobrať, nastavenia) a ponuka kapitol na pridanie; vpravo náhľad strán A4. Zloženie sa ukladá pri zákazke (SPS.SP.rep),
 // obrázky modelu sa neukladajú – len poloha kamery, obrázok sa vytvorí pri zobrazení (VELKOST.md: nič veľké neukladať).
 import {SPS, spSaveStat} from './spui.js';
-import {zat, kombinacie, proj, PF, ELN, ZTYP, pre, GAM, PSI} from './statzat.js';
+import {zat, kombinacie, proj, PF, ELN, ZTYP, pre, GAM, PSI, CAT as ZCAT, DUR, caseProps} from './statzat.js';
 import {secProps, MAT_T, MAT_ROWS, MAT_SRC, SEC_T} from './statprierez.js';
 import {windZones, cpeOf, ZONE_TXT, WDIRS} from './statvietor.js';
 
@@ -47,7 +47,9 @@ function blocks(R, it, ctx) { const k = it.k, p = it.p || {}, B = [], h = t => B
     tab(['Vlastnosť', '', ...used, 'Jednotka'], MAT_ROWS.map(([kk, l, u], i) => [kk, l, ...used.map(m => nf(MAT_T[m][i], 2)), u])); par(used.map(m => m + ': ' + MAT_SRC(m)).join('; ') + ' – OVERIŤ.'); }
   else if (k === 'sup') { const U = SPS.SP.sup || [], DN = ['X', 'Y', 'Z', 'RX', 'RY', 'RZ'], f = (u, q) => { const v = (u.d || {})[q]; return v === 't' ? 'tuhý' : v === 's' ? 'pruž. ' + nf((u.kv || {})[q], 0) : 'voľný'; };
     if (!U.length) par('Podpery nie sú zadané.'); else { const by = {}; U.forEach(u => { const key = u.tm + '|' + u.i; (by[key] = by[key] || {u, n: 0}).n++; }); tab(['Prvok', 'Uzol', 'Počet', ...DN], Object.values(by).map(({u, n}) => [u.tm, 'N' + (u.i + 1), n, ...DN.map(q => f(u, q))])); par('Osi: X pozdĺž prvku, Y kolmo na rovinu prvku, Z zvislo. Tuhosť pružín: posuny kN/m, pootočenia kNm/rad.'); } }
-  else if (k === 'zs') { const Z = zat(R); tab(['Stav', 'Názov', 'Druh', 'Hodnota', 'Pôsobí na', 'Zdroj'], Z.cases.map(c => { const on = Object.entries(c.on || {}).filter(([, w]) => w).map(([p0, w]) => p0 + ' ' + ({h: 'h. pás', d: 'd. pás', c: 'celý'})[w]); return [c.id, c.n, (ZTYP.find(t => t[0] === c.typ) || [, ''])[1], c.q != null ? nf(c.q, 3) + ' kN/m²' : 'z prierezov', on.join(', '), c.src || '']; })); }
+  else if (k === 'zs') { const Z = zat(R); tab(['Stav', 'Názov', 'Druh', 'Hodnota', 'Pôsobí na', 'Zdroj'], Z.cases.map(c => { const on = Object.entries(c.on || {}).filter(([, w]) => w).map(([p0, w]) => p0 + ' ' + ({h: 'h. pás', d: 'd. pás', c: 'celý'})[w]); return [c.id, c.n, (ZTYP.find(t => t[0] === c.typ) || [, ''])[1], c.q != null ? nf(c.q, 3) + ' kN/m²' : 'z prierezov', on.join(', '), c.src || '']; }));
+    tab(['Stav', 'Kategória', 'Trvanie', 'kmod', 'ψ0 / ψ1 / ψ2', 'Počíta sa'], Z.cases.map(c => { const P = caseProps(c, proj(R).sc); return [c.id, (ZCAT[P.cat] || {}).n || '', (DUR.find(d => d[0] === P.dur) || [, ''])[1], nf(P.kmod, 2), c.typ === 'G' ? '–' : P.psi.map(v => nf(v, 1)).join(' / '), c.off ? 'nie' : 'áno']; }));
+    par('kmod: EN 1995-1-1 tab. 3.1 podľa triedy trvania zaťaženia (tab. 2.1, 2.2) a triedy prevádzky; ψ: EN 1990 tab. A1.1 – SK NA OVERIŤ.'); }
   else if (k === 'zr') { const Z = zat(R), L = Z.loads || []; if (!L.length) par('Ručné zaťaženia nie sú zadané.');
     else tab(['Stav', 'Prvok', 'Druh', 'Prút / uzol', 'Hodnota', 'Smer', 'Rozsah [mm]'], L.map(l => [l.lc, l.tm, l.kind === 'pt' ? 'bodová sila' : 'spojité', l.kind === 'pt' ? (l.pos === 'm' ? 'B' + ((l.mi || 0) + 1) + ' @ ' + nf(l.xm, 0) : 'uzol') : 'B' + ((l.mi || 0) + 1), l.kind === 'pt' ? nf(l.F, 3) + ' kN' : nf(l.q, 3) + (l.q2 != null && l.q2 !== l.q ? ' → ' + nf(l.q2, 3) : '') + ' kN/m', ({g: 'zvislo', l: 'kolmo na prút', x: 'X', y: 'Y'})[l.dir || 'g'], l.a0 != null || l.a1 != null ? nf(l.a0 || 0, 0) + ' – ' + (l.a1 != null ? nf(l.a1, 0) : 'koniec') : 'celý'])); }
   else if (k === 'vtr') { const Z = zat(R), c = Z.cases.find(q => q.typ === 'W'), Gm = SPS._rg ? SPS._rg() : null, d = p.d != null ? p.d : (SPS.anaWd || 0);

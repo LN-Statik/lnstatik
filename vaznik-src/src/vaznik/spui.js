@@ -16,7 +16,7 @@ import {LineSegmentsGeometry} from 'three/examples/jsm/lines/LineSegmentsGeometr
 import {LineMaterial} from 'three/examples/jsm/lines/LineMaterial.js';
 import {detailCalc, setFax} from './ec5.js';
 import {useOf, noteUse, LIB_HIDE} from './spkat.js';
-import {zat, zatSave, ZCOL, ZTYP, PSI, proj as zProj} from './statzat.js';
+import {zat, zatSave, ZCOL, ZTYP, caseProps, proj as zProj} from './statzat.js';
 import {roofGeom, windZones, WDIRS, ZONE_COL, ZONE_TXT, cpeOf, inP} from './statvietor.js';
 import {SEC_T, MAT_T, MATS as MATS_A, MAT_ROWS, MAT_SRC, secProps, secSvg} from './statprierez.js';
 import {solve2D} from './statsolve.js';
@@ -409,17 +409,20 @@ export function spLayer3d(ctx) {
     let dp = null, dm = null; D.forEach(o => { if (o.k === e.k || !ROOF_PRE.includes(o.pre)) return; const a2 = elAx(o); if (Math.abs(a2[0] * ax[0] + a2[1] * ax[1]) < 0.97) return; const T = top(o); if (!T.length) return; const u = T.map(p => pr(p, ax)); if (Math.max(...u) < Math.min(...u0) + 200 || Math.min(...u) > Math.max(...u0) - 200) return;
       const d = T.reduce((a, p) => a + pr(p, nv), 0) / T.length - c0; if (Math.abs(d) < 50) return; if (d > 0 && (dp == null || d < dp)) dp = d; if (d < 0 && (dm == null || -d < dm)) dm = -d; });
     const bw = dp != null && dm != null ? (dp + dm) / 2 : dp != null ? dp : dm != null ? dm : 1000; TBW.set(e.k, bw); return bw; };
-  function windPieces(D, e, x) { const Z = SPS.SP && SPS.SP.zat, c = Z && Z.cases.find(q => q.typ === 'W'), d = SPS.anaWd || 0, md = c && c.cpe === 'max' ? 1 : 0, key = e.k + '|' + x.mi + '|' + d + '|' + md; if (WPC.has(key)) return WPC.get(key);
+  function windPieces(D, e, x, c0) { const Z = SPS.SP && SPS.SP.zat, c = c0 || (Z && Z.cases.find(q => q.typ === 'W')), d = SPS.anaWd || 0, md = c && c.cpe === 'max' ? 1 : 0, key = e.k + '|' + x.mi + '|' + d + '|' + md; if (WPC.has(key)) return WPC.get(key);
     const Gm = rg(), W = windZones(Gm, d), FZ = Gm.faces.map(f => ({f, P: W.polys(f)})), Lx = zLen(x), bw = tribW(D, e), N = 48, seq = [];
     for (let i = 0; i < N; i++) { const t = (i + 0.5) / N, X = x.A[0] + (x.B[0] - x.A[0]) * t, Y = x.A[1] + (x.B[1] - x.A[1]) * t; let zn = null, al = 0; FZ.some(({f, P}) => { if (!inP(f.plan, X, Y)) return false; const z = P.find(q => inP(q.poly, X, Y)); zn = z ? z.zn : null; al = f.alpha; return true; }); seq.push(zn ? zn + '|' + al : null); }
     const out = []; let j0 = 0; for (let i = 1; i <= N; i++) if (i === N || seq[i] !== seq[j0]) { if (seq[j0]) { const [zn, al] = seq[j0].split('|'), cp = cpeOf(zn, +al)[md]; if (cp) out.push({zn, cpe: Math.round(cp * 100) / 100, a0: Math.round(j0 / N * Lx), a1: Math.round(i / N * Lx), bw: Math.round(bw)}); } j0 = i; }
     WPC.set(key, out); return out; }
-  function zatItems(D, Z, c, vis) { const out = [], ov = Z.ovr || {};
+  /* asymetrický sneh (EN 1991-1-3 čl. 5.3.3, zjednodušene): rovina strechy obrátená proti vetru (náveterná) 0,5, ostatné 1,0 – 14. 12. */
+  const snowF = (c, x) => { if (c.typ !== 'S' || c.asym == null) return 1; const W = [[1, 0], [-1, 0], [0, 1], [0, -1]][c.asym] || [1, 0], X = (x.A[0] + x.B[0]) / 2, Y = (x.A[1] + x.B[1]) / 2, f = (rg().faces || []).find(q => inP(q.plan, X, Y)); if (!f) return 1;
+    const gx = (f.z(X + 100, Y) - f.z(X - 100, Y)) / 200, gy = (f.z(X, Y + 100) - f.z(X, Y - 100)) / 200, gl = Math.hypot(gx, gy); if (gl < 1e-6) return 1; return (-gx * W[0] - gy * W[1]) / gl < -0.3 ? 0.5 : 1; };      /* spád proti vetru = náveterná rovina */
+  function zatItems(D, Z, c, vis) { const out = [], ov = Z.ovr || {}; if (c && c.off) return out;
     if (c.on && SPS.anaZp !== false) D.forEach(e => { const w = c.on[e.pre]; if (!w || (vis && !vis(e))) return; e.M.forEach(x => { if (w === 'h' && !(x.one || /Horn/.test(x.kd))) return; if (w === 'd' && !(x.one || /Doln/.test(x.kd))) return;
       const key = c.id + '|' + e.k + '|' + x.mi, o = ov[key] || {}; if (o.off) return;
-      if (c.typ === 'W' && c.q != null && c.zon !== false) { windPieces(D, e, x).forEach((pc, j) => { const k2 = key + '#' + j, o2 = ov[k2] || {}; if (o2.off) return; const qa = Math.round(c.q * pc.cpe * pc.bw) / 1000, q = o2.q != null ? o2.q : qa;      /* q [kN/m] = qp · cpe · zaťažovacia šírka */
+      if (c.typ === 'W' && c.q != null && c.zon !== false) { windPieces(D, e, x, c).forEach((pc, j) => { const k2 = key + '#' + j, o2 = ov[k2] || {}; if (o2.off) return; const qa = Math.round(c.q * (pc.cpe - (+c.cpi || 0)) * pc.bw) / 1000, q = o2.q != null ? o2.q : qa;      /* q [kN/m] = qp · cpe · zaťažovacia šírka */
         out.push({id: 'c:' + k2, src: 'case', e, x, q, q2: o2.q2 != null ? o2.q2 : q, a0: o2.a0 != null ? o2.a0 : pc.a0, a1: o2.a1 != null ? o2.a1 : pc.a1, dir: o2.dir || 'l', proj: o2.proj || 'len', unit: 'kN/m', own: !!ov[k2], tr: o2.q2 != null, zn: pc.zn, cpe: pc.cpe, bw: pc.bw, qp: c.q}); }); return; } const q = o.q != null ? o.q : c.q;
-      out.push({id: 'c:' + key, src: 'case', e, x, q: q != null ? q : null, q2: o.q2 != null ? o.q2 : (q != null ? q : null), a0: o.a0, a1: o.a1, dir: o.dir || (c.typ === 'W' ? 'l' : 'g'), proj: o.proj || (c.typ === 'S' ? 'pud' : 'len'), unit: 'kN/m²', own: !!ov[key], auto: q == null, tr: o.q2 != null}); }); });
+      const sf = o.q == null ? snowF(c, x) : 1; out.push({id: 'c:' + key, src: 'case', e, x, q: q != null ? q * sf : null, q2: o.q2 != null ? o.q2 : (q != null ? q * sf : null), sf, a0: o.a0, a1: o.a1, dir: o.dir || (c.typ === 'W' ? 'l' : 'g'), proj: o.proj || (c.typ === 'S' ? 'pud' : 'len'), unit: 'kN/m²', own: !!ov[key], auto: q == null, tr: o.q2 != null}); }); });
     (Z.loads || []).filter(l => l.lc === c.id).forEach(l => { const e = D.find(x => x.k === l.k); if (!e || (vis && !vis(e))) return; const x = l.mi != null ? e.M.find(m => m.mi === l.mi) : null;
       if (l.kind === 'pt') { let P = l.P; if (l.pos === 'm' && x) { const t = Math.max(0, Math.min(1, (+l.xm || 0) / zLen(x))); P = [0, 1, 2].map(i => x.A[i] + (x.B[i] - x.A[i]) * t); } if (P) out.push({id: l.id, src: 'man', kind: 'pt', e, x, P, F: l.F, dir: l.dir || 'g', unit: 'kN', l}); }
       else if (x) out.push({id: l.id, src: 'man', e, x, q: l.q, q2: l.q2 != null ? l.q2 : l.q, a0: l.a0, a1: l.a1, dir: l.dir || 'g', proj: l.proj || 'len', unit: 'kN/m', l, tr: l.q2 != null}); });
@@ -467,7 +470,7 @@ export function spLayer3d(ctx) {
   /* POSÚDENIE prútov (14. 12. používateľ: „pridaj nejaké posúdenie“) – EN 1995-1-1, aktívny stav ako návrhový: γ (EN 1990 tab. A1.2(B)): stále 1,35, premenné 1,5;
      kmod (tab. 3.1, rastlé drevo, trieda prevádzky 1–2): stále 0,6, sneh 0,9 (krátkodobé – SK NA OVERIŤ), vietor 1,1, ostatné 0,8; γM z tab. 2.3.
      ťah + ohyb (6.17), tlak + ohyb so vzperom (6.23, 6.24; kc 6.3.2, βc 0,2 / 0,1 lepené, km 0,7), šmyk (6.13, kcr 0,67). kh, kombinácie, klopenie zatiaľ nie – PREDBEŽNÉ, OVERIŤ. */
-  function solCheck(md, r, typ) { const gam = typ === 'G' ? 1.35 : 1.5, kmod = {G: 0.6, S: 0.9, W: 1.1}[typ] || 0.8;
+  function solCheck(md, r, c) { const CP = caseProps(c || {typ: 'I'}, (zProj(R) || {}).sc), gam = CP.gam, kmod = CP.kmod;      /* 14. 12.: γ a kmod z vlastností stavu (kategória, trvanie, trieda prevádzky) */
     const out = r.mem.map((m, i) => { const I = md.info[i]; if (!m || !I) return null; const T = MAT_T[I.mt] || MAT_T.C24, gM = T[11], fmd = T[0] * kmod / gM, ft = T[1] * kmod / gM, fc = T[3] * kmod / gM, fv = T[5] * kmod / gM, P = I.P, bc = /^GL/.test(I.mt) ? 0.1 : 0.2;
       const kc = lc => { const lam = lc / P.iy, lr = lam / Math.PI * Math.sqrt(T[3] / T[7]); return lr <= 0.3 ? 1 : (k => 1 / (k + Math.sqrt(k * k - lr * lr)))(0.5 * (1 + bc * (lr - 0.3) + lr * lr)); }, kcz = (lc => { const lam = lc / P.iz, lr = lam / Math.PI * Math.sqrt(T[3] / T[7]); return lr <= 0.3 ? 1 : (k => 1 / (k + Math.sqrt(k * k - lr * lr)))(0.5 * (1 + bc * (lr - 0.3) + lr * lr)); })(I.lz), kcy = kc(I.ly);
       const d = {t: 0, c: 0, cy: 0, cz: 0, v: 0, Nt: 0, Nc: 0, M: 0, V: 0}; let best = {eta: 0};
@@ -485,14 +488,24 @@ export function spLayer3d(ctx) {
   const SOLC = new Map(), solveC = (D, e, Z, c) => { const key = e.k + '|' + (c ? c.id : '') + '|' + inHash(); let v = SOLC.get(key); if (!v) { const md = solModel(D, e, Z, c); v = {md, r: solve2D(md)}; if (SOLC.size > 200) SOLC.clear(); SOLC.set(key, v); } return v; };
   const chkOf = (D, e) => { const o = SPS.SP && SPS.SP.chk && SPS.SP.chk[e.k]; if (!o) return null; return o.sig === inHash() ? (o.eta <= 1 ? 'ok' : 'bad') : null; };
   function chkStore(D, e) { const Z = zat(R); if (!Z || !Z.cases.length) return; const SP = SPS.SP; if (!SP) return; const sig = inHash(), o0 = SP.chk && SP.chk[e.k]; if (o0 && o0.sig === sig) return;      /* už spočítané pre tieto vstupy */
-    let eta = 0; for (const c of Z.cases) { const {md, r} = solveC(D, e, Z, c); if (!r.ok) return; solCheck(md, r, c.typ).mem.forEach(q => { if (q && q.eta > eta) eta = q.eta; }); const dv = defCheck(md, r, c.typ); if (dv.eta > eta) eta = dv.eta; }
+    let eta = 0; for (const c of Z.cases.filter(q => !q.off)) { const {md, r} = solveC(D, e, Z, c); if (!r.ok) return; solCheck(md, r, c).mem.forEach(q => { if (q && q.eta > eta) eta = q.eta; }); const dv = defCheck(md, r, c); if (dv.eta > eta) eta = dv.eta; }
     SP.chk = SP.chk || {}; SP.chk[e.k] = {eta: Math.round(eta * 1e4) / 1e4, sig}; try { spSave(); } catch (er) { /* nič */ } }
+  /* PRIEHYB (14. 12. používateľ: „sprav aj posúdenie priehybu – dosť dôležité“) – EN 1995-1-1 čl. 7.2, tab. 7.2 (odporúčané rozpätia; zvolené w_inst ≤ L/300, w_fin ≤ L/200 – SK NA OVERIŤ).
+     Charakteristický stav (γ = 1). w_fin = w_inst · (1 + kdef·ψ2), stále: ψ2 = 1; kdef tab. 3.2 (rastlé / lepené drevo: trieda prevádzky 1 → 0,6, 2 → 0,8, 3 → 2,0).
+     Celý prvok: najväčší zvislý posun / rozpätie medzi krajnými podperami; prút: priehyb voči spojnici koncov / dĺžka prúta. */
+  function defCheck(md, r, c) { const sc = String((zProj(R) || {}).sc || '2'), kdef = {1: 0.6, 2: 0.8, 3: 2.0}[sc] || 0.8, c0 = c || {typ: 'I'}, p2 = c0.typ === 'G' ? 1 : caseProps(c0).psi[2], cf = 1 + kdef * p2;
+    const sx = (md.sup || []).map(u => md.nodes[u.n] && md.nodes[u.n][0]).filter(v => v != null), span = sx.length >= 2 ? Math.max(...sx) - Math.min(...sx) : 0; let wg = 0, wgB = '';
+    const mem = r.mem.map((m, i) => { if (!m || !md.mem[i]) return null; const A = md.nodes[md.mem[i].i], B = md.nodes[md.mem[i].j], L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = [-(B[1] - A[1]) / L, (B[0] - A[0]) / L], p0 = m.pts[0], p1 = m.pts[m.pts.length - 1]; let wl = 0;
+      m.pts.forEach(p => { if (Math.abs(p.uy) > Math.abs(wg)) { wg = p.uy; wgB = 'B' + (i + 1); } const t = p.t, cx = p0.ux + (p1.ux - p0.ux) * t, cy = p0.uy + (p1.uy - p0.uy) * t, d = Math.abs((p.ux - cx) * n[0] + (p.uy - cy) * n[1]); if (d > wl) wl = d; });
+      const eta = Math.max(wl / (L / 300), wl * cf / (L / 200)); return {B: 'B' + (i + 1), L, w: wl, wf: wl * cf, eta}; });
+    const eg = span > 0 ? Math.max(Math.abs(wg) / (span / 300), Math.abs(wg) * cf / (span / 200)) : 0, em = mem.reduce((a, q) => q && (!a || q.eta > a.eta) ? q : a, null);
+    return {kdef, p2, cf, span, w: Math.abs(wg), wf: Math.abs(wg) * cf, wB: wgB, eg, mem: mem.filter(Boolean), em, eta: Math.max(eg, em ? em.eta : 0)}; }
   function solDraw(g, D, sel) { SPS._fs = null; if (!SPS.anaF && !SPS.anaR) return; const k = SPS.anaEd ? SPS.anaEd.k : sel, e = k != null ? D.find(x => x.k === k) : null; if (!e) { SPS._fs = {msg: 'Vyber prvok (alebo Upraviť) – počíta sa jeden prvok v jeho rovine.'}; return; }
     const Z = zat(R), c = Z && Z.cases.find(x => x.id === Z.act), {md, r} = solveC(D, e, Z, c), fk = SPS.anaFk || 'M', V = a => new THREE.Vector3(a[0] / 1000, a[1] / 1000, a[2] / 1000);
     SPS._fs = {tm: e.tm, cs: c ? c.id + ' ' + c.n : '', ok: r.ok, msg: r.msg, sumF: r.sumF, sumR: r.sumR}; if (!r.ok) { const n0 = e.N.reduce((a, n) => n[2] > a[2] ? n : a, e.N[0]), sp = txtSpr(r.msg.split(' – ')[0], '#E0868C'); sp.position.copy(V([n0[0], n0[1], n0[2] + 500])); sp.renderOrder = 10; sp.raycast = () => {}; g.add(sp); return; }
     try { chkStore(D, e); } catch (er) { console.warn('stav posúdenia', er); }
-    const ck = solCheck(md, r, c ? c.typ : 'I'), em = ck.mem.reduce((a, q, i) => q && (!a || q.eta > a.eta) ? Object.assign({i}, q) : a, null); SPS._fs.chk = {gam: ck.gam, kmod: ck.kmod, eta: em ? em.eta : 0, B: em ? 'B' + (em.i + 1) : '', k: em ? em.k : ''};
-    SPS._fs.def = defCheck(md, r, c ? c.typ : 'I');
+    const ck = solCheck(md, r, c), em = ck.mem.reduce((a, q, i) => q && (!a || q.eta > a.eta) ? Object.assign({i}, q) : a, null); SPS._fs.chk = {gam: ck.gam, kmod: ck.kmod, eta: em ? em.eta : 0, B: em ? 'B' + (em.i + 1) : '', k: em ? em.k : ''};
+    SPS._fs.def = defCheck(md, r, c);
     SPS._fs.det = ck.mem.map((q, i) => q ? {B: 'B' + (i + 1), sec: q.sec, eta: q.eta, k: q.k, d: q.d, kcy: q.kcy, kcz: q.kcz} : null).filter(Boolean); { const S0 = R.sol[e.k]; SPS._fs.pl = ((S0 && S0.plates) || []).map((p, i) => ({n: i + 1, type: p.type || '', gauge: p.gauge || '', l: p.l, w: p.w})); }
     const showU = SPS.anaF && fk === 'U' && !['ple', 'def'].includes(SPS.anaPm || 'all'), showD = SPS.anaF && fk !== 'U';
     if (SPS.anaF && fk === 'U' && SPS.anaPm === 'def') { const dv = SPS._fs.def, umx = Math.max(1e-9, ...r.mem.filter(Boolean).flatMap(m => m.pts.map(p => Math.hypot(p.ux, p.uy)))), xs0 = md.nodes.map(p => p[0]), sp0 = Math.max(1000, Math.max(...xs0) - Math.min(...xs0)), kd = 0.06 * sp0 * (anaSc().f || 1) / umx, L0 = [], L1 = [];      /* deformovaný tvar – zväčšený */
