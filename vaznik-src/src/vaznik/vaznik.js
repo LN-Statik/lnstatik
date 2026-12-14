@@ -9,7 +9,7 @@ import {toWorld} from '../apps/vazniky/geom3d.js';
 import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/vazniky/layer3d.js';
 import {BR_KINDS, braceKind, braceAxes, braceHits} from './zavetrenie.js';
 import {contacts, platesOf, zavApply, POME, lowBlocked} from './spoje.js';
-import {navrh2d} from './navrh2d.js';
+import {navrh2d, whoEnds} from './navrh2d.js';
 import {pomSpoj, stenyRohy, stenySev} from './steny2d.js';
 import {objAt, objInfo, stenyObj, vaznikyObj, polyD, segDist} from './objekty.js';
 import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, thumbOf, spSaveStat} from './spui.js';
@@ -644,4 +644,4 @@ window.addEventListener('keydown', ev => { if (ev.key !== 'Tab' || ev.ctrlKey ||
   ev.preventDefault(); const mo = modeOf(); setMode(mo === 'plan' ? 'spoje' : 'plan'); }, true);      /* Tab: 2D ↔ 3D */
 // pre testy
 if (typeof window !== 'undefined') window.__vaz = {VZ, SPS, v3: () => V3, load: vzkLoad, view: v => { VZ.view = v; draw(); }, select: mk => select(mk, false)};
-try { window.__obj = (x, y) => { const o = objAt(VZ.R, [x, y]); return o && objInfo(o); }; window.__navrh2d = () => navrh2d(VZ.R); window.__contacts = () => contacts(VZ.R).map(c => ({key: c.key, kd: c.kd, tm: c.tm, host: c.host, sP: c.sP, ax: c.ax, axJ: c.axJ, end: c.end, at: c.at, lb: lowBlocked(VZ.R, c), endS: c.endS})); window.__walls = () => (VZ.R.pmr.layout.walls || []).map(w => (w.poly || []).map(p => p.map(Math.round))); window.__plates = () => platesOf(VZ.R).filter(Boolean).map(p => ({i: p.i, A: p.A.map(Math.round), B: p.B.map(Math.round), hw: p.hw, q: p.pieces.map(x => x.quad.map(v => v.map(Math.round)))})); } catch (e) { /* test */ }
+try { window.__obj = (x, y) => { const o = objAt(VZ.R, [x, y]); return o && objInfo(o); }; window.__navrh2d = () => navrh2d(VZ.R); window.__who = () => contacts(VZ.R).map(c => [c.tm, c.kd === 'ul' ? 'POM' + c.pi : c.host, (c.at || []).slice(0, 2).map(Math.round), whoEnds(VZ.R, c)]); window.__contacts = () => contacts(VZ.R).map(c => ({key: c.key, kd: c.kd, tm: c.tm, host: c.host, sP: c.sP, ax: c.ax, axJ: c.axJ, end: c.end, at: c.at, lb: lowBlocked(VZ.R, c), endS: c.endS})); window.__walls = () => (VZ.R.pmr.layout.walls || []).map(w => (w.poly || []).map(p => p.map(Math.round))); window.__plates = () => platesOf(VZ.R).filter(Boolean).map(p => ({i: p.i, A: p.A.map(Math.round), B: p.B.map(Math.round), hw: p.hw, q: p.pieces.map(x => x.quad.map(v => v.map(Math.round)))})); } catch (e) { /* test */ }

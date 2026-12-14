@@ -22,6 +22,17 @@ export const KR_E = [['POM', 'pomúrnica'], ['V', 'väzník'], ['N', 'námetok']
 const preE = s => { const p = (String(s || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase(); return p === 'OF' ? 'O' : p; };
 export const krPair = c => [preE(c.tm), c.kd === 'ul' ? 'POM' : preE(c.host)].sort().join('×');
 /* Stretnutie: spĺňa miesto c podmienky dvojice? (ax = len priesečník osí, pos = koniec / mimo konca) */
+/* 14. 12. používateľ (Kríženie → kto končí na kom): či na mieste spoja končí prvok (k) a druhý prvok (o); koniec = koniec osi bližšie ako tolerancia „koniec“ + polovica šírky druhého prvku */
+export function whoEnds(R, c) { if (!R || !R.sol || !c.at) return null; const tE = +tol().end || 0, P = c.at;
+  const solEnd = (j, hw) => { const S = R.sol[j], F = S && R.byMark[S.tm]; if (!F || !F.box) return null; const lu = Math.hypot(S.u[0], S.u[1]) || 1, x = ((P[0] - S.P0[0]) * S.u[0] + (P[1] - S.P0[1]) * S.u[1]) / (lu * lu) / (S.c || 1), t = tE + (hw || 0); return x - F.box[0] < t || F.box[2] - x < t; };
+  const ks = c.key ? String(c.key).split(':') : [], kw = (R.sol[c.k] || {}).w2 || 0;
+  let o = null;
+  if (c.kd === 'ul') { const pl = platesOf(R).find(q => q.i === c.pi); if (pl) { const d = [pl.B[0] - pl.A[0], pl.B[1] - pl.A[1]], L = Math.hypot(d[0], d[1]) || 1, s = ((P[0] - pl.A[0]) * d[0] + (P[1] - pl.A[1]) * d[1]) / L; o = s < tE + kw || L - s < tE + kw; } return o == null ? null : {k: solEnd(c.k, c.hw || 0), o}; }
+  const hj = c.kd === 'kv' ? c.hostK : c.kd === 'vv' ? +ks[3] : c.kd === 'xa' ? +ks[2] : c.hostK; if (hj == null || !R.sol[hj]) return null;
+  const k = solEnd(c.k, (R.sol[hj] || {}).w2 || 0); o = solEnd(hj, kw); return k == null || o == null ? null : {k, o}; }
+/* wh: '' = kdekoľvek, 'x' = len kríženie (ani jeden nekončí), inak predpona prvku, ktorý končí na druhom (druhý ide ďalej) */
+export const whoOk = (R, c, wh) => { if (!wh) return true; const w = whoEnds(R, c); if (!w) return false; if (wh === 'x') return !w.k && !w.o;
+  const pk = preE(c.tm), po = c.kd === 'ul' ? 'POM' : preE(c.host); return (pk === wh && w.k && !w.o) || (po === wh && w.o && !w.k); };
 export const stOk = (c, s, j) => { const e = c.endS != null ? c.endS : !!c.end; return !s || ((!s.ax || (j && c.axJ != null ? c.axJ : c.ax) !== false) && (!s.pos || (s.pos === 'e' ? e : !e))); };
 /* 14. 12. používateľ (Špeciálne → Čo je koncová podpora): c.endS podľa nastavenia – 'first' = prvá a posledná podpora prvku po jeho osi,
    'dist' = podpora do X mm od konca prvku; endOnHost = prvok, ktorý končí na inom, je vždy koncová. Predvolené = ako doteraz (do 600 mm, áno). */
@@ -189,7 +200,7 @@ export function navrh2d(R, noKr) {
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;
     if (!noKr) { if (k === 'vv|o' || k === 'vv|pnv2') return;      /* to isté miesto nájdené z druhej strany */
-      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, getSp().join)); }); if (T.length) T = T.filter(t => { const s = (ST2[t] || {})[pr]; return !(s && s.low) || (+s.low === 2 ? lowBlocked(R, c) : !lowBlocked(R, c)); });      /* 1 = len ak os NEpretne iný väzník, 2 = len ak PRETNE */      /* Kríženie: „len ak os cestou nepretne iný väzník“ (spodný pás končí na prvom väzníku) */
+      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, getSp().join)); }); if (T.length) T = T.filter(t => { const s = (ST2[t] || {})[pr]; return (!(s && s.low) || (+s.low === 2 ? lowBlocked(R, c) : !lowBlocked(R, c))) && whoOk(R, c, s && s.who); });      /* 1 = len ak os NEpretne iný väzník, 2 = len ak PRETNE */      /* Kríženie: „len ak os cestou nepretne iný väzník“ (spodný pás končí na prvom väzníku) */
       if (!T.length) return; }
     else { if (BEZ.has(k)) return;
     const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;

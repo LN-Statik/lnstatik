@@ -1,0 +1,5 @@
+
+/* 14. 12. kto končí na kom */
+#pg .kr-r{grid-template-columns:190px auto auto auto auto auto minmax(0,1fr) 30px!important}
+#pg .kr-wh button{display:inline-flex;align-items:center;gap:2px}
+#pg .kr-wh small{font-size:10px;opacity:.8}
