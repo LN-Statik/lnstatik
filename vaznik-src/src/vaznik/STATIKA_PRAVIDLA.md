@@ -57,6 +57,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - Vnútorné sily – rovinný výpočet jedného prvku (14. 12. „jednoduchý solver… zatiaľ len po 2D“, `statsolve.js`): pás vpravo Vnútorné sily (zapnúť) → N / V / M, Reakcie. Počíta sa prvok v úprave (inak vybraný) v jeho rovine (x pozdĺž prvku, z zvislo), aktívny zaťažovací stav: plošné × zaťažovacia šírka, sneh na pôdorys × cos α, vlastná tiaž z prierezu, ručné sily; zložky kolmo na rovinu prvku sa zanedbajú. Prierez, materiál (E0,mean), kĺby z panela prútu; podpery X, Z, pootočenie Y. Metóda deformácií, prút delený na 10 dielov + body zaťaženia; N + ťah, M na ťahanej strane. Overené ručne: prostý nosník q·L²/8 a q·L/2, konzola P·L a priehyb P·L³/3EI, trojuholníkový väzník (N = F·L/4h). Rovnováha ΣF / ΣR sa vypisuje pri výsledku. Bez podpier / mechanizmus = hlásenie, nič sa nedomýšľa. Kombinácie zatiaľ nie. PREDBEŽNÉ – OVERIŤ.
 
+- Úprava prvku (14. 12. „ak idem do úpravy, vždy ako prvé sa má väzník ukázať čiarovo“): vstup do úpravy prepne na Čiary, Ukončiť úpravy vráti predchádzajúce zobrazenie (Rezivo / Čiary). Neskôr ďalšie zmeny.
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
