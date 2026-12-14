@@ -70,6 +70,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 2. 12. Vybraný väzník ako v SCIA: pohľad presne spredu takmer bez perspektívy (úzky uhol kamery), na celú šírku; spojité zaťaženie = pás nad prútom s hustými šípkami (tlak k prútu, sanie od prútu), popis len pri zmene hodnoty; M a V po dĺžke prúta (parabola pri spojitom zaťažení).
 
 ## 5. Poučenia z ladenia
+- 14. 12.: Riešič dal NaN (Rx NaN · Rz NaN) – deliaci bod prúta (10 % dĺžky / okraj zaťaženia) do 2 mm od uzla sa priradil tomu uzlu → podprút nulovej dĺžky, delenie nulou. Body na tom istom uzle sa zlučujú, podprút < 0,5 mm sa vynechá, nekonečné čísla = hlásenie namiesto NaN. Test: uzol 1 mm od deliaceho bodu.
 - 14. 12.: `Math.sqrt(ray.distanceSqToSegment(…))` dáva NaN pri zásahu presne do osi (malé záporné číslo) → vždy `Math.max(0, …)`. Test: puppeteer `console.warn` má typ 'warn', test zbiera len 'error' – ladiaci výpis cez console.error.
 - 2. 12. Diagram M mal na konci j prúta opačné znamienko (ef.Mi a ef.Mj sú v rovnakej konvencii – overené: Mj prúta = Mi nasledujúceho). Kontrola: M(L) = Mi − V·L − qt·L²/2 = Mj na všetkých 446 prútoch 25ZK050 (odchýlka 0,0000).
 - Plochy strechy môžu byť nekonvexné → triangulácia ear-clipping, nie vejár (vejár dával zlé plochy aj zobrazenie).

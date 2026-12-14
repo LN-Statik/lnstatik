@@ -22,13 +22,17 @@ export function solve2D(md, nSub = 10) {
     X.forEach((p, i) => { if (i === m.i || i === m.j || i >= nN0) return; const t = ((p[0] - A[0]) * (B[0] - A[0]) + (p[1] - A[1]) * (B[1] - A[1])) / (L * L), d = Math.abs((p[0] - A[0]) * (B[1] - A[1]) - (p[1] - A[1]) * (B[0] - A[0])) / L; if (d < 2 && t > 1e-4 && t < 1 - 1e-4) T.add(t); });      /* uzol ležiaci na prúte = styk */
     const ts = [...T].sort((a, b) => a - b).filter((t, k, a) => k === 0 || t - a[k - 1] > 1e-6), nid = ts.map((t, k) => { if (k === 0) return m.i; if (k === ts.length - 1) return m.j;
       const P = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], ex = X.findIndex((p, i) => i < nN0 && Math.hypot(p[0] - P[0], p[1] - P[1]) < 2); if (ex >= 0) return ex; X.push(P); nodeD(X.length - 1); return X.length - 1; });
-    const subs = []; for (let k = 0; k + 1 < ts.length; k++) { const i = nid[k], j = nid[k + 1], Ai = X[i], Bj = X[j], l = Math.hypot(Bj[0] - Ai[0], Bj[1] - Ai[1]), c = (Bj[0] - Ai[0]) / l, s = (Bj[1] - Ai[1]) / l;
+    /* 14. 12.: deliaci bod tesne pri uzle sa priradí tomu uzlu → dva body na jednom uzle = podprút nulovej dĺžky (delenie nulou → NaN). Také body zlúčiť. */
+    for (let k = ts.length - 2; k >= 1; k--) if (nid[k] === nid[k + 1] || nid[k] === nid[k - 1]) { ts.splice(k, 1); nid.splice(k, 1); }
+    const subs = []; for (let k = 0; k + 1 < ts.length; k++) { const i = nid[k], j = nid[k + 1], Ai = X[i], Bj = X[j], l = Math.hypot(Bj[0] - Ai[0], Bj[1] - Ai[1]), c = (Bj[0] - Ai[0]) / l, s = (Bj[1] - Ai[1]) / l; if (!(l > 0.5)) continue;
       const ri = k === 0 && m.hA ? (rot.push(nd), nd++) : dof[i][2], rj = k === ts.length - 2 && m.hB ? (rot.push(nd), nd++) : dof[j][2];
       const tm = (ts[k] + ts[k + 1]) / 2, QS = (m.q || []).filter(q => tm > q.t0 && tm < q.t1);      /* zaťaženia, ktoré pokrývajú tento podprút */
       const qAt = t => QS.reduce((a, q) => { const u = (t - q.t0) / (q.t1 - q.t0); return [a[0] + q.q0[0] + (q.q1[0] - q.q0[0]) * u, a[1] + q.q0[1] + (q.q1[1] - q.q0[1]) * u]; }, [0, 0]);
       const g0 = qAt(ts[k]), g1 = qAt(ts[k + 1]), loc = g => [(g[0] * c + g[1] * s) / 1000, (-g[0] * s + g[1] * c) / 1000];      /* kN/m → kN/mm, lokálne */
       const se = {mi, t0: ts[k], t1: ts[k + 1], l, c, s, E: m.E, A: m.A, I: m.I, id: [dof[i][0], dof[i][1], ri, dof[j][0], dof[j][1], rj], pl: [loc(g0), loc(g1)]}; SE.push(se); subs.push(se); }
     memOut.push({L, subs}); });
+  { const bad = SE.find(e => ![e.l, e.E, e.A, e.I, ...e.pl.flat()].every(isFinite)); if (bad) return {ok: false, msg: `Prút B${bad.mi + 1}: neplatný ${!isFinite(bad.E) ? 'materiál' : ![bad.A, bad.I].every(isFinite) ? 'prierez' : 'údaj zaťaženia'}.`}; }
+  if ((md.nl || []).some(p => !p.F.every(isFinite)) || md.mem.some(m => (m.P || []).some(p => !p.F.every(isFinite)))) return {ok: false, msg: 'Neplatná bodová sila na prvku.'};
   const K = Array.from({length: nd}, () => new Float64Array(nd)), F = new Float64Array(nd);
   SE.forEach(e => { const {l, c, s, E, A, I} = e, ea = E * A / l, a = 12 * E * I / l ** 3, b = 6 * E * I / l ** 2, d4 = 4 * E * I / l, f2 = 2 * E * I / l;
     const kl = [[ea, 0, 0, -ea, 0, 0], [0, a, b, 0, -a, b], [0, b, d4, 0, -b, f2], [-ea, 0, 0, ea, 0, 0], [0, -a, -b, 0, a, -b], [0, b, f2, 0, -b, d4]], T = [[c, s, 0], [-s, c, 0], [0, 0, 1]];
@@ -39,13 +43,14 @@ export function solve2D(md, nSub = 10) {
   let kmx = 0; for (let i = 0; i < nd; i++) kmx = Math.max(kmx, K[i][i]); dof.forEach(d => { K[d[2]][d[2]] += 1e-9 * kmx; });      /* uzol, kde sú všetky prúty kĺbové – pootočenie bez tuhosti */
   const sumF = [0, 0];
   (md.nl || []).forEach(p => { const d = dof[p.n]; if (!d) return; F[d[0]] += p.F[0] || 0; F[d[1]] += p.F[1] || 0; F[d[2]] += (p.F[2] || 0) * 1000; sumF[0] += p.F[0] || 0; sumF[1] += p.F[1] || 0; });
-  md.mem.forEach((m, mi) => { const mo = memOut[mi]; if (!mo) return; (m.P || []).forEach(p => { const se = mo.subs.find(e => Math.abs(e.t0 - p.t) < 1e-6) || mo.subs.find(e => Math.abs(e.t1 - p.t) < 1e-6); if (!se) return; const at0 = Math.abs(se.t0 - p.t) < 1e-6, d = at0 ? se.id.slice(0, 2) : se.id.slice(3, 5); F[d[0]] += p.F[0]; F[d[1]] += p.F[1]; sumF[0] += p.F[0]; sumF[1] += p.F[1]; }); });
+  md.mem.forEach((m, mi) => { const mo = memOut[mi]; if (!mo) return; (m.P || []).forEach(p => { let se = null, at0 = true, bd = 1e9; mo.subs.forEach(e => { [[e.t0, true], [e.t1, false]].forEach(([t, z]) => { const d = Math.abs(t - p.t); if (d < bd) { bd = d; se = e; at0 = z; } }); }); if (!se) return;      /* najbližší bod delenia (bod pri uzle sa zlúčil s uzlom) */ d = at0 ? se.id.slice(0, 2) : se.id.slice(3, 5); F[d[0]] += p.F[0]; F[d[1]] += p.F[1]; sumF[0] += p.F[0]; sumF[1] += p.F[1]; }); });
   SE.forEach(e => { const [[a1, p1], [a2, p2]] = e.pl, ql = e.l * (a1 + a2) / 2, qt = e.l * (p1 + p2) / 2; sumF[0] += ql * e.c - qt * e.s; sumF[1] += ql * e.s + qt * e.c; });
   const fix = new Set(), spr = [];
   (md.sup || []).forEach(u => { const d = dof[u.n]; if (!d) return; u.d.forEach((t, q) => { if (t === 't') fix.add(d[q]); else if (t === 's') { const kv = +(u.k && u.k[q]) || 0; if (kv > 0) { const kk = q === 2 ? kv * 1000 : kv / 1000; K[d[q]][d[q]] += kk; spr.push([d[q], kk]); } } }); });
   if (!fix.size && !spr.length) return {ok: false, msg: 'Prvok nemá podpery – pridaj podperu (klik na uzol → Pridať podperu).'};
   const free = [...Array(nd).keys()].filter(i => !fix.has(i)), uf = solveLin(free.map(i => free.map(j => K[i][j])), free.map(i => F[i]));
-  if (!uf) return {ok: false, msg: 'Sústava je labilná (mechanizmus) – doplň podpery alebo uvoľni kĺby.'};
+  if (!uf) return {ok: false, msg: 'Sústava je labilná (mechanizmus) – doplň podpery alebo skontroluj kĺby.'};
+  if (uf.some(v => !isFinite(v))) return {ok: false, msg: 'Výpočet dal neplatné čísla – skontroluj prierezy a zaťaženie prvku.'};
   const U = new Float64Array(nd); free.forEach((d, k) => { U[d] = uf[k]; });
   const reac = (md.sup || []).map(u => { const d = dof[u.n]; if (!d) return null; return {n: u.n, F: d.map((dd, q) => { if (fix.has(dd)) { let r = -F[dd]; for (let j = 0; j < nd; j++) r += K[dd][j] * U[j]; return q === 2 ? r / 1000 : r; } const s = spr.find(x => x[0] === dd); return s ? (q === 2 ? -s[1] * U[dd] / 1000 : -s[1] * U[dd]) : 0; })}; }).filter(Boolean);
   const sumR = reac.reduce((a, r) => [a[0] + r.F[0], a[1] + r.F[1]], [0, 0]);
