@@ -362,7 +362,7 @@ const BG3 = 0x1B1D21;
 /* 14. 12. používateľ („reálne, ale úsporné na oči; priesvitné = hlavne vidieť spoje, krov rozumne, nie chaos“):
    PLNÉ – svetlé štúdio (jemný sivý prechod), čisté smrekové drevo s veľmi jemnou kresbou, hladká omietka (bez základovej dosky – používateľ ju nechce), zavetrenie ako drevené latky (farby druhov v režime zavetrenia), jemný opar do diaľky.
    PRIESVITNÉ – tmavé pozadie, krov plný v tmavej bridlicovej (pokojný, čitateľný – nič sa nevrství), spojovací materiál vždy navrchu, cez drevo. */
-const WOOD3 = 0xFFF8EE, SOLID3 = 0xD9B88C,      /* krokvy, nárožné krokvy a iné prvky, ktoré nie sú väzníky (jeden prút bez styčníkových plechov) – trochu tmavšie a teplejšie */ POM3 = 0xA98568, GHOST3 = 0x3A4049, BRW3 = 0xF2EEE6;
+const WOOD3 = 0xFFF8EE, SOLID3 = 0xA9B88E,      /* krokvy, nárožné krokvy a iné prvky, ktoré nie sú väzníky (jeden prút bez styčníkových plechov) – zelenkavé ako impregnované drevo (používateľ 14. 12.: variant E) */ POM3 = 0xA98568, GHOST3 = 0x3A4049, BRW3 = 0xF2EEE6;
 const L3 = {pl: {bg: ['#E3E9F0', '#C2CBD5'], fog: 0xD0D7DF, edge: [0x7A6040, 0.3], wall: 0xF6F5F2, wallE: [0x8E959E, 0.55]},
   pri: {bg: ['#262A30', '#17191C'], edge: [0x6B7684, 0.35], pom: 0x6E5C45, plate: 0x4A5058, br: 0x4A515B}};
 const GRADC = {}; function gradBg(a, b) { const k = a + b; if (GRADC[k]) return GRADC[k]; const cv = document.createElement('canvas'); cv.width = 16; cv.height = 512; const g = cv.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 512); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(0, 0, 16, 512);
@@ -671,6 +671,7 @@ function view3d(box) {
     x.onclick = () => pick(null);
     window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ISO && box.isConnected && !SPS.mod) pick(null); });
     api3.vwPick = pick; }
+  api3.solidCol = hex => { Object.entries(mats).forEach(([mk, m]) => { const F0 = R.byMark[mk]; if (F0 && (F0.members || []).length <= 1 && !(F0.plates || []).length) { m.color.setHex(hex); m.userData.base = hex; } }); need = true; };      /* testy – ukážky farieb */
   api3.R = R; api3.braceHits = braceHits; api3.braceKind = braceKind; api3.THREE = THREE; api3.TU = TU; api3.MEM = MEM; api3.SELD = SELD; api3.SELT = SELT; api3.G = G; api3.tint = on => tint(on);      /* testy a ukážky (bez vplyvu na aplikáciu) */ api3.pretty = on => pretty(on); api3.bg = () => bgSet(); api3.focus = focusAt; api3.spL = spL; api3.openMod = openMod; api3.closeMod = closeMod; api3.modView = modView; api3.ctl = ctl; api3.scene = scene; window.__vzk = api3; window.__sps = SPS; window.__vz = VZ; window.__vzkThumb = (ty) => thumbOf(ty, spLib()); V3 = api3; api3.sel(VZ.sel); loop();
 }
 
