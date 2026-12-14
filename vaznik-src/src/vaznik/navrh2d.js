@@ -34,12 +34,21 @@ export function markEnds(R, C) { const sp = getSp(), mode = sp.endMode || 'dist'
       c.endS = mode === 'first' ? (c._x - mn < 1 || mx - c._x < 1) : (c._x - c._b[0] < X || c._b[2] - c._x < X); }); }); }
       /* j = Špeciálne: spojené osi pomúrnic */
 /* Natočenie (13. 12.): nastavené pri spoji → os zvoleného prvku (prvok hore = c.X, druhý = c.hu) + uhol; inak ako doteraz */
+/* 14. 12. používateľ (Špeciálne → smer prvkov, ktoré sa nedajú určiť): „od odkvapu smerom dnu“ = k tomu koncu, ktorým prvok leží na inom prvku (napr. krokva k nárožnej krokve), inak k stredu pôdorysu */
+let UPD = {};
+const upOf = (c, X) => { const d = UPD[c.k]; let A = X; if (d) { const s = X[0] * d[0] + X[1] * d[1]; if (s < 0) A = [-X[0], -X[1]]; return deg(Math.atan2(A[1], A[0])); } let b = deg(Math.atan2(X[1], X[0])); if (b <= -90) b += 180; else if (b > 90) b -= 180; return b; };
+function upDirs(R, C) { UPD = {}; if (!getSp().dirUp) return; const G = {};
+  C.forEach(c => { if (c.kd === 'vv') (G[c.k] = G[c.k] || []).push(c.at); });
+  /* náhradne: smerom dnu = k stredu pôdorysu (ťažisko pomúrnic) */
+  const PL = platesOf(R), cx = PL.length ? [PL.reduce((s, p) => s + p.A[0] + p.B[0], 0) / (2 * PL.length), PL.reduce((s, p) => s + p.A[1] + p.B[1], 0) / (2 * PL.length)] : null;
+  C.forEach(c => { if (c.kd !== 'kv' || G[c.k] || UPD[c.k] || !cx) return; const S = R.sol[c.k]; if (!S) return; const d = [cx[0] - c.at[0], cx[1] - c.at[1]], l = Math.hypot(d[0], d[1]) || 1; UPD[c.k] = [d[0] / l, d[1] / l]; });
+  Object.entries(G).forEach(([k, P]) => { if (P.length !== 1) return; const S = R.sol[+k], F = S && R.byMark[S.tm]; if (!F || !F.box) return; const cc = S.c || 1, m = (F.box[0] + F.box[2]) / 2 * cc, M = [S.P0[0] + S.u[0] * m, S.P0[1] + S.u[1] * m], d = [P[0][0] - M[0], P[0][1] - M[1]], l = Math.hypot(d[0], d[1]) || 1; UPD[k] = [d[0] / l, d[1] / l]; }); }
 const rotOf = (t, c, pr, X, o) => { const s = ((getRo()[t] || {})[pr]) || {ref: preE(c.tm), r: 0};      /* 13. 12. používateľ: bez „ako doteraz“ – nenastavené = podľa osi prvku, ktorý leží na druhom, 0° */
   /* 13. 12. používateľ: SMER OSI „smerom k prvku, ktorý na ňom leží“ – pri prvku, ktorý končí na inom (vv, predĺžená os):
      os ležiaceho prvku smeruje k prvku, na ktorom leží; os nosného prvku je otočená tak, že ležiaci prvok je vľavo (symbol 0° = smerom k nemu).
      Platí aj pri predĺženej osi. Kde prvok cez druhý prechádza (pomúrnica, krokvová spojka), smer nie je daný – berie sa doprava / nahor. */
   const kd = c.kd, norm = A => { let b = deg(Math.atan2(A[1], A[0])); if (b <= -90) b += 180; else if (b > 90) b -= 180; return b; };
-  let b; if ((s.ref || preE(c.tm)) === preE(c.tm)) { b = kd === 'vv' || kd === 'xa' ? deg(Math.atan2(X[1], X[0])) : norm(X); }
+  let b; if ((s.ref || preE(c.tm)) === preE(c.tm)) { b = kd === 'vv' || kd === 'xa' ? deg(Math.atan2(X[1], X[0])) : upOf(c, X); }
   else { const A = c.hu || X; if (kd === 'vv' || kd === 'xa') { const bd = [-X[0], -X[1]], cr = A[0] * bd[1] - A[1] * bd[0]; b = deg(Math.atan2(cr >= 0 ? A[1] : -A[1], cr >= 0 ? A[0] : -A[0])); } else b = norm(A); }
   return {b, s}; };
 /* 13. 12. používateľ: odsadenie symbolu od bodu – po zvolenej osi (dx) a kolmo na ňu (dy, + = vľavo od osi), mm */
@@ -122,7 +131,7 @@ export function navrh2d(R, noKr) {
   /* predĺžená os (13. 12.): miesta, kde by sa osi pretli po predĺžení – len pre dvojice, kde je to pri spoji zapnuté */
   const STx = noKr ? {} : getSt(), mx = Math.max(0, ...Object.entries(STx).filter(([t]) => KR[t]).flatMap(([, o]) => Object.values(o).map(v => +v.ext || 0)));
   const CX = mx > 0 ? C.concat(extCross(R, mx)) : C;
-  if (!noKr) markEnds(R, CX);
+  if (!noKr) markEnds(R, CX); if (!noKr) upDirs(R, C);
   CX.forEach(c => { const k = c.syn ? 'xa' : S.kind(c), pr = krPair(c);
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;
