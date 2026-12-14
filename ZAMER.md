@@ -113,3 +113,4 @@
 
 - 14. 12.: Načítanie zákazky môže trvať dlhšie – 3D sa postaví ešte počas načítania (krok „Príprava 3D“), 2D sa otvorí až potom; prepnutie do 3D má byť hneď. Pri každom prepnutí do 3D sú označenia detailov (symboly nad spojmi) vypnuté, zapnú sa tlačidlom.
 - 14. 12.: Načítavanie má byť plynulé – čiara bez skokov a zastavení (dĺžka krokov podľa posledného načítania, animácia beží aj počas ťažkých výpočtov). Platí pre každé načítavanie v programe.
+- 14. 12.: 3D vzhľad – jedno pozadie (grafit #1B1D21, bez výberu), len Plné a Priesvitné (Kontrola zrušená), bez tieňov. Plné = reálne a príjemné: smrekové drevo, každý väzník nepatrne iný odtieň, tmavšia pomúrnica, pokojné murivo, zavetrenie v tlmených farbách druhu. Priesvitné = prehľad o spojovacom: krov ako tmavosivý tieň s jemnými obrysmi, kovanie plné a výrazné. Prepínač 2D / 3D reaguje už pri stlačení myši.
