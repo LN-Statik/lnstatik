@@ -389,7 +389,7 @@ const WOOD3 = 0xFFF8EE, SOLID3 = 0xA9B88E,      /* krokvy, nárožné krokvy a i
 const brCol = k => { const K = BR_KINDS.find(x => x.k === k); return K ? new THREE.Color(K.col).lerp(new THREE.Color(0xE6E3DD), 0.12).getHex() : BRW3; };
 /* 14. 12. používateľ: výber pozadia pre Plné (ikona pri Vrstvách); Priesvitné má vždy tmavé */
 const BG3P = [['svet', 'Svetlé', [['#E3E9F0', 0], ['#C2CBD5', 1]]], ['tmav', 'Tmavšie sivomodré', [['#C6CFD9', 0], ['#97A3B1', 1]]], ['zem', 'Obloha a zem', [['#DCE6F0', 0], ['#C9D3DD', 0.5], ['#B7B0A5', 0.75], ['#A49C90', 1]]],
-  ['jedna', 'Jednofarebné', [['#D3DAE2', 0], ['#D3DAE2', 1]]], ['graf', 'Grafit', [['#2C3036', 0], ['#17191C', 1]]]], BG3PRI = [['#262A30', 0], ['#17191C', 1]];
+  ['jedna', 'Jednofarebné', [['#D3DAE2', 0], ['#D3DAE2', 1]]], ['graf', 'Grafit', [['#2C3036', 0], ['#17191C', 1]]], ['cad', 'Ako v 2D (čierne)', [['#000000', 0], ['#000000', 1]]]], BG3PRI = [['#262A30', 0], ['#17191C', 1]];
 const bgStops = () => { const v = LS('lnsm_vzk_bg3') || 'svet'; return (BG3P.find(x => x[0] === v) || BG3P[0])[2]; }, stopsCss = S => `linear-gradient(180deg,${S.map(([c, p]) => c + ' ' + Math.round(p * 100) + '%').join(',')})`;
 const L3 = {pl: {bg: ['#E3E9F0', '#C2CBD5'], fog: 0xD0D7DF, edge: [0x7A6040, 0.3], wall: 0xF6F5F2, wallE: [0x8E959E, 0.55]},
   pri: {bg: ['#262A30', '#17191C'], edge: [0x6B7684, 0.35], pom: 0x6E5C45, plate: 0x4A5058, br: 0x4A515B}};
