@@ -2390,3 +2390,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sp-ana .an-pc{margin-top:4px}#pg .sp-ana .an-pc td.zt-s{font-size:10.5px;color:#8A8F98;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 
 #pg .sp-ana .an-res button.an-ck{min-width:0;width:26px;padding:0!important;margin-left:3px;display:inline-flex;align-items:center;justify-content:center;opacity:.55}#pg .sp-ana .an-res button.an-ck.on{opacity:1;color:#8FD9A0!important}#pg .sp-ana .an-ck svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#pg .sp-ana .an-pc tbody tr{cursor:pointer}#pg .sp-ana .an-pc tbody tr:hover td{background:rgba(255,255,255,.05)}#pg .sp-ana .an-pc tbody tr.on td{background:rgba(120,170,255,.12)}#pg .sp-ana .an-pc tbody tr.on td:first-child{box-shadow:inset 2px 0 0 #7AA7FF}
