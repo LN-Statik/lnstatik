@@ -2144,3 +2144,22 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 14. 12. používateľ: vybraný druh prvku v legende tučne */
 #pg .sp-ana .an-leg span.on{color:#fff;font-weight:700}#pg .sp-ana .an-leg span.on i{height:4px;width:18px}
 #pg .sp-ana .an-leg span.off{opacity:.45}
+/* 14. 12.: statika – Projekt, Prvky, Zaťažovacie stavy (tabule) */
+#pg .zt .zt-b{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;padding:16px 20px;overflow:auto}
+#pg .zt .zt-b.zt-1{grid-template-columns:minmax(0,1fr)}
+#pg .zt-l{display:flex;flex-direction:column;gap:4px}
+#pg .zt-i{display:grid;grid-template-columns:10px 34px 1fr auto;align-items:center;gap:8px;text-align:left;padding:8px 10px;border-radius:10px;background:transparent;border:1px solid transparent;color:var(--ink2)}
+#pg .zt-i.on{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.08);color:var(--ink)}#pg .zt-i i{width:10px;height:10px;border-radius:3px}#pg .zt-i em{font-style:normal;font-size:11.5px;color:var(--muted)}
+#pg .zt-add{margin-top:8px;align-self:flex-start}
+#pg .zt-r{display:flex;flex-direction:column;gap:6px;min-width:0}
+#pg .zt-row{display:grid;grid-template-columns:170px auto minmax(0,1fr);gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+#pg .zt-row>label{font-size:12.5px;color:var(--ink2)}#pg .zt-s{font-size:11.5px;color:var(--muted)}
+#pg .zt-row input{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:var(--ink);padding:5px 8px;font:inherit;width:220px}
+#pg .zt-row input.zt-q{width:80px;text-align:right}#pg .zt-row input.zt-q.zt-tx{width:120px;text-align:left}
+#pg .zt-t{width:100%;border-collapse:collapse;font-size:12.5px}#pg .zt-t td,#pg .zt-t th{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.04);text-align:left;vertical-align:middle}
+#pg .zt-t th{font-weight:600;color:var(--muted);font-size:11.5px}#pg .zt-p small{display:block;margin-top:3px}
+#pg .zt-n{font-size:11.5px;color:var(--muted);margin:10px 0 0}
+#pg .zt-k td.zt-c{text-align:center;font-variant-numeric:tabular-nums}#pg .zt-k th{text-align:center}#pg .zt-k th:first-child,#pg .zt-k th:nth-child(2){text-align:left}
+#pg .sp-ana .an-z{display:inline-flex;align-items:center;gap:2px}
+#pg .sp-ana .an-z select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:var(--ink);font:inherit;font-size:12px;padding:3px 6px;margin-right:4px;max-width:170px}
+#pg .sp-ana .an-v{display:inline-flex;align-items:center;gap:3px;margin:0 4px}#pg .sp-ana .an-v input{width:46px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:var(--ink);font:inherit;font-size:12px;padding:2px 5px;text-align:right}#pg .sp-ana .an-v i{font-style:normal;font-size:11px;color:var(--muted)}

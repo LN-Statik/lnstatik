@@ -30,6 +30,13 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Tlak (+) do strechy, sanie (−) von, kolmo na prút.
 - Kombinácie EN 1990 (6.10, STR) → zdvih a tlak na každej podpere, porovnanie s únosnosťou spoja.
 
+## 2b. Zadanie statiky v appke (14. 12., `statzat.js`)
+- Hlavička v statike: Projekt · Prvky · Zaťažovacie stavy · Kombinácie · Tlač (namiesto Spoje · Sklad · Protokoly).
+- Projekt: normy, snehová / veterná oblasť (zo zákazky), kategória terénu (III – OVERIŤ), nadmorská výška (zadať), výška budovy (z modelu od spodku stien), trieda prevádzky (2 – OVERIŤ), trieda následkov (CC2 – OVERIŤ), materiál (C24). Ukladá sa pri zákazke (SPS.SP.proj).
+- Prvky: druhy prvkov v zákazke – počet, typy, prierezy z IFC, materiál (z exportu / Projektu, dá sa zmeniť; SPS.SP.mat).
+- Zaťažovacie stavy prednastavené podľa druhu prvku („zaťažovacie stavy chcem mať podľa typu prvkov – prednastavené“): G0 vlastná tiaž (auto, celé prvky), G1 strešný plášť (DEAD_LOAD_ROOF, horný pás prvkov v streche), G2 podhľad (DEAD_LOAD_CEILING, dolný pás V/N/PN/T), S1 sneh (SNOW_LOAD), W1 vietor (WIND_LOAD) – hodnoty z exportu strechy, všetko sa dá zmeniť; vlastné stavy C1… Ručné zaťaženia v lište: bodová sila v uzle (kN), spojité na prút (kN/m), smer zvislo / kolmo na prút, zmazať. Na modeli šípky aktívneho stavu (farba podľa druhu, mierka Zaťaženie). SPS.SP.zat.
+- Kombinácie: automaticky zo stavov – EN 1990 rov. 6.10 (STR), γG 1,35 / 1,0, γQ 1,5 (tab. A1.2(B)), ψ sneh 0,5 / 0,2 / 0, vietor 0,6 / 0,2 / 0 (tab. A1.1); SK NA (6.10a/b) OVERIŤ.
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
