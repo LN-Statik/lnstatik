@@ -143,13 +143,17 @@ function syncMode() {
 function setMode(m) {
   const R = VZ.R; if (!R) return; if (m === 'strecha') m = 'spoje';
   if (!MAIN.includes(m)) m = 'plan';
-  if (m === 'spoje' && VZ.view !== '3d' && fast3d()) return;
+  if (m === 'spoje' && VZ.view !== '3d') { const t0 = performance.now(); if (fast3d()) { swDiag(t0, performance.now()); return; } }
   if (m === 'spoje') { const was3 = VZ.view === '3d'; if (!was3) { SPS.nosym = true; const sb = HOST && HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }      /* 14. 12. používateľ: pri prepnutí do 3D vždy bez označení detailov (rýchlejšie) – zapnúť sa dajú tlačidlom */ VZ.view = '3d'; VZ.lastMain = m; SPS.on = true; LSset('lnsm_vzk_v', 'spoje');
     if (was3 && V3) { syncMode(); if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } V3.spL.rebuild(); V3.palDraw(); V3.sel(VZ.sel); return; } draw(); return; }      /* 13. 12.: pomúrnica upravená v 2D */
   VZ.view = m; LSset('lnsm_vzk_v', m); draw();
 }
 /* 14. 12. používateľ („prepínanie do 3D stále brzdí“): 2D → 3D bez prekreslenia celej stránky – pripravené 3D sa len vymení s 2D plochou;
    2D sa skryje a zahodí až potom, keď sa nič nedeje (nie v tom istom okamihu) */
+/* DOČASNÉ MERANIE (14. 12., na ladenie plynulosti 2D → 3D u používateľa; po zistení príčiny odstrániť): po prepnutí ukáže na 4 s časy */
+function swDiag(t0, tj) { const fr = []; let last = performance.now(), n = 0; const f = () => { const now = performance.now(); fr.push(now - last); last = now; if (++n < 30) requestAnimationFrame(f); else show(); }; requestAnimationFrame(f);
+  const show = () => { const first = fr[0] + fr[1], mx = Math.max(...fr.slice(2)), el = document.createElement('div'); el.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9999;font:12px system-ui;color:#ddd;background:rgba(20,20,24,.92);border:1px solid #444;border-radius:8px;padding:8px 10px;pointer-events:none';
+    el.textContent = `3D: program ${Math.round(tj - t0)} ms · prvý obraz ${Math.round(first)} ms · najdlhší ďalší snímok ${Math.round(mx)} ms`; document.body.appendChild(el); setTimeout(() => el.remove(), 5000); }; }
 function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn || VZ.pick || !HOST) return false;
   const main = HOST.querySelector('.ws-main'), cur = main && main.querySelector('#vzk-view'); if (!cur || cur === V3.box) return false;
   VZ.view = '3d'; VZ.lastMain = 'spoje'; SPS.on = true; LSset('lnsm_vzk_v', 'spoje'); SPS.nosym = true;
