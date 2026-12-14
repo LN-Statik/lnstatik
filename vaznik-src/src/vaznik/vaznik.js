@@ -349,7 +349,7 @@ function beamSplit(WS, zm) { const out = [], full = WS.map((w, i) => ({w, i})).f
     if (cut.beam[1] - cut.beam[0] > 20) out.push([Object.assign({}, w, {poly: piece(cut.beam)}), i]); });
   return out; }
 function view3d(box) {
-  if (V3 && V3.box === box) { V3.sel(VZ.sel); try { if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } else if (!VZ.noRb) V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.error(e); } V3.need(); return; }      /* 13. 12.: pomúrnica upravená v 2D → 3D */
+  if (V3 && V3.box === box) { if (V3.wake) V3.wake(); V3.sel(VZ.sel); try { if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } else if (!VZ.noRb) V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.error(e); } V3.need(); return; }      /* 13. 12.: pomúrnica upravená v 2D → 3D */
   disposeV3();
   const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x0B0C0E : 0xEFEEEA); box.appendChild(renderer.domElement);
@@ -472,8 +472,9 @@ function view3d(box) {
   let need = true, alive = true; ctl.addEventListener('change', () => { need = true; }); home();
   let lastWH = ''; const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const wh = Math.round(r.width) + 'x' + Math.round(r.height); if (wh === lastWH) return; lastWH = wh;      /* 14. 12.: rovnaká veľkosť = bez nového plátna (prepnutie 2D → 3D bez zaseknutia) */ renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };
   const ro = new ResizeObserver(resize); ro.observe(box); resize();
-  const posts = []; const loop = () => { if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; head.position.copy(cam.position); head.target.position.copy(ctl.target); renderer.render(scene, cam); posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
-    if (VZ.view !== '3d' || !box.offsetParent) setTimeout(loop, 300); else requestAnimationFrame(loop); };      /* 12. 12. („appka žerie PC“): skrytý 3D (2D, tabule) nebeží 60× za sekundu – len kontrola 3× za s */
+  const posts = []; let ltid = 0; const loop = () => { ltid = 0; if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; head.position.copy(cam.position); head.target.position.copy(ctl.target); renderer.render(scene, cam); posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
+    if (VZ.view !== '3d' || !box.offsetParent) ltid = setTimeout(loop, 300); else requestAnimationFrame(loop); };
+  const wake = () => { need = true; if (ltid) { clearTimeout(ltid); ltid = 0; requestAnimationFrame(loop); } };      /* 14. 12.: pri prepnutí do 3D kresliť hneď, nečakať na kontrolu skrytého 3D (až 300 ms) */      /* 12. 12. („appka žerie PC“): skrytý 3D (2D, tabule) nebeží 60× za sekundu – len kontrola 3× za s */
   // spoje: vrstva v 3D, paleta vpravo, kladenie / výber (spui.js)
   // MODELÁR SPOJA (princíp z LNS Model): v bežnom 3D len symboly / body uzlov; klik na uzol = v 3D ostane len okolie uzla (orezanie),
   // pohľady natočené podľa väzníka (Bok / Čelo / Zhora / 3D), skutočné kusy spoja, vpravo len nastavenia uzla; Esc alebo ◀ Model = späť
@@ -564,7 +565,7 @@ function view3d(box) {
   let fa = 0; const Vv = (x, y, z) => new THREE.Vector3(x, y, z); const focusAt = (Pmm, dist = 1.1, dir0) => { const P = Vv(Pmm[0] / 1000, Pmm[1] / 1000, Pmm[2] / 1000), dir = dir0 ? Vv(dir0[0], dir0[1], dir0[2]).normalize() : cam.position.clone().sub(ctl.target).normalize(), c1 = P.clone().add(dir.multiplyScalar(dist)), t0 = ctl.target.clone(), c0 = cam.position.clone(), st = performance.now(); cancelAnimationFrame(fa);
     const step = () => { const u = Math.min(1, (performance.now() - st) / 450), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; ctl.target.lerpVectors(t0, P, e); cam.position.lerpVectors(c0, c1, e); cam.near = 0.01; cam.updateProjectionMatrix(); ctl.update(); need = true; if (u < 1) fa = requestAnimationFrame(step); }; step(); };
   let selLast;      /* rovnaký výber = žiadna zmena materiálov (bez sekania pri prepínaní) */
-  const api3 = {box, scene, cam, renderer, need: () => { need = true; },
+  const api3 = {box, scene, cam, renderer, need: () => { need = true; }, wake: () => wake(),
     sel: mk => { if (!VZ.work) mk = null; if (mk === selLast) { need = true; return; } selLast = mk;      /* prehliadač: výber = izolácia, nie modré zvýraznenie */ Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : 0xE2C690); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); if (spView() !== 'plne') xray(true, SPS.mod ? 0.06 : undefined);      /* priesvitné ostane priesvitné aj po zrušení výberu */ need = true; },
     palDraw, dispose: () => { alive = false; spL.dispose(); window.removeEventListener('keydown', kd); window.removeEventListener('keydown', obEsc); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
   api3.iso = (mk, fly) => iso(mk, fly);
