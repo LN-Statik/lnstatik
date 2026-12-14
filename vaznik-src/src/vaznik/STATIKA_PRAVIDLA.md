@@ -129,3 +129,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Poučenie (14. 12.): posudzovať jednotlivé stavy s vlastným γ a kmod je zlé (stále zaťaženie samo s kmod 0,6 vyzerá horšie, než je) – používateľ čakal kombinácie.
 - (14. 12.) Vo Výkrese (úprava) sa nevyhovujúci prút zafarbí na červeno celý (hranol), bez farebnej čiary; v Rezive/Čiarach ostáva čiara.
 - (14. 12.) Tabuľka kombinácií v karte Posúdenie sa ukazuje len keď prvok nevyhovuje (alebo je zobrazená kombinácia / chyba výpočtu).
+- (14. 12.) V lište vedľa Reakcií: Priehyb (deformovaný tvar aktívneho stavu / kombinácie) a Vzper (Ly, Lz, s ktorými počíta posúdenie; modré = skrátené stužením alebo latami).
