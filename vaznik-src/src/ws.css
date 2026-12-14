@@ -2111,3 +2111,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .kr-r{grid-template-columns:190px auto auto auto auto auto auto minmax(0,1fr) 30px!important}
 /* 14. 12.: prepínač 2D / 3D bez prechodu farby – počas ťažkej práce po prepnutí ostal prechod zamrznutý (2D ešte svietilo) */
 #pg .ap-seg button,#pg .ap-seg button.on{transition:none!important}
+/* 14. 12. výber pozadia 3D – 5 možností, popisy celé */
+.ws-bgp{width:330px!important}#pg .ws-bgp .bgs button span{font-size:11px;line-height:1.2;text-align:center;white-space:normal}.ws-bgp .bgs i{width:44px!important;height:28px!important}
+#pg .ws-tools .ws-bgp .bgs button{height:auto!important;width:auto!important;min-width:0!important;padding:6px 2px!important}
