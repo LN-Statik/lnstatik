@@ -22,7 +22,7 @@ const ZOOM = 0.0011;        // log-krok zoomu na jednotku deltaY kolieska
 const SMOOTH = 0.5;         // časť zvyšku pohybu vykonaná za jeden snímok
 const LIM = Math.PI / 2 - 0.02;
 
-export function createNav({cam, dom, scene, renderer, isPen}) {
+export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
   const ev = new THREE.EventDispatcher(), target = new THREE.Vector3(), rc = new THREE.Raycaster(), v2 = new THREE.Vector2();
   const ctl = {target, enabled: true, rotateSpeed: 1,
     update() { cam.lookAt(target); ev.dispatchEvent({type: 'change'}); },
@@ -74,7 +74,11 @@ export function createNav({cam, dom, scene, renderer, isPen}) {
     if (Math.abs(zAcc) > 0.001) { const z = zAcc * SMOOTH; zAcc -= z; zoom(zAt[0], zAt[1], z); more = true; } else zAcc = 0;
     if (more) raf = requestAnimationFrame(frame); };
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  const pivotAt = (x, y) => { const {d, hit} = workDist(x, y); if (hit && hit.distance <= d * 3 + 0.5) return hit.point.clone(); return cam.position.clone().add(rayDir(x, y).multiplyScalar(d)); };
+  /* 14. 12. používateľ (statika, tenké prvky): „chytím bod, okolo ktorého je zlé otáčať“ – pri riedkom modeli sa hľadá prvok v okolí kurzora (±6 px, najbližší);
+     keď nič, otáča sa okolo bodu na lúči kurzora najbližšieho k stredu modelu */
+  const pivotSparse = (x, y) => { let best = null; for (const [dx, dy] of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6], [4, 4], [-4, 4], [4, -4], [-4, -4]]) { const [nx, ny] = toNdc(x + dx, y + dy), h = castN(nx, ny); if (h && (!best || h.distance < best.distance)) best = h; }
+    if (best) return best.point.clone(); const bb = new THREE.Box3(); targets().forEach(o => bb.expandByObject(o)); if (bb.isEmpty()) return null; const c = bb.getCenter(new THREE.Vector3()), p = new THREE.Vector3(); new THREE.Ray(cam.position.clone(), rayDir(x, y)).closestPointToPoint(c, p); return p; };
+  const pivotAt = (x, y) => { if (sparse && sparse()) { const p = pivotSparse(x, y); if (p) return p; } const {d, hit} = workDist(x, y); if (hit && hit.distance <= d * 3 + 0.5) return hit.point.clone(); return cam.position.clone().add(rayDir(x, y).multiplyScalar(d)); };
   const panDepth = (x, y) => { const {d, hit} = workDist(x, y); return hit ? Math.min(hit.distance, d * 3 + 0.5) : d; };
 
   on(dom, 'contextmenu', e => e.preventDefault());
