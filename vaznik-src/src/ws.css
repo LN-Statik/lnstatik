@@ -2103,3 +2103,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .ec-p{margin-top:8px}#pg .ec-p .dd{min-width:220px}
 /* 14. 12. používateľ: tolerancie v Špeciálnych */
 #pg .spc-t{display:flex;align-items:center;gap:10px;margin-top:6px;color:#8A8F98;font-size:12px}#pg .spc-t span{flex:0 1 430px}#pg .spc-t .ro-in{margin:0}
+
+/* 14. 12. kto končí na kom */
+#pg .kr-r{grid-template-columns:190px auto auto auto auto auto minmax(0,1fr) 30px!important}
+#pg .kr-wh button{display:inline-flex;align-items:center;gap:2px}
+#pg .kr-wh small{font-size:10px;opacity:.8}
