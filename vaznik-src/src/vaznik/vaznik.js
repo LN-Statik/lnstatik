@@ -217,7 +217,7 @@ function pickHtml() { const qNo = !(VZ.dk || {}).src && /^\d{2}[A-Z]{2}\d{2,4}$/
   const F = L.filter(p => !q || [p.no, p.t, p.c, p.pl].join(' ').toLowerCase().includes(q)).slice(0, 200);
   return `${pickBg()}<div class="vz-pick"><div class="vz-pkh"><h2>Otvoriť zákazku</h2><p>${D.src ? 'Z priečinka <b>' + esc(D.src.name) + '</b> na tomto počítači.' : 'Vyhľadaj podľa čísla, názvu, klienta alebo miesta.'}</p></div><label class="vz-pqw"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="vz-pq" placeholder="hľadať – číslo, názov, klient, miesto" value="${esc(VZ.pq || '')}" autocomplete="off" spellcheck="false"></label>
     ${onDisk && !D.jobs ? `<button class="vz-dka" data-dka>Sprístupniť priečinok ${esc(D.src.name)}</button>` : L.length ? `<div class="vz-pl">${F.map(p => `<button data-pno="${esc(p.no)}"${p.rec ? ' class="rec"' : ''}><b>${esc(p.no)}</b><span>${esc(p.t || (p.rec ? 'naposledy otvorená' : '—'))}</span><small>${esc([p.rec && (p.c || p.pl || p.t) ? 'naposledy otvorená' : '', p.c, p.pl].filter(Boolean).join(' · '))}</small></button>`).join('')}${qNo && !F.some(p => String(p.no).toUpperCase() === qNo) ? `<button data-pno="${esc(qNo)}" class="rec"><b>${esc(qNo)}</b><span>Otvoriť z OneDrive</span><small>zákazka nie je v zozname – nájde sa v OneDrive</small></button>` : F.length ? '' : '<p class="nn">Nič nenájdené.</p>'}</div>` : (onDisk ? '<p class="nn">V priečinku sa nenašli zákazky (priečinky s číslom napr. 25ZK050).</p>' : '<p class="nn">Zadaj zákazkové číslo a Enter.</p>')}
-    ${dkHtml()}${instHtml()}${VZ.R ? '<button class="vz-px" data-pkx>Zrušiť</button>' : ''}</div>`; }
+    ${dkHtml()}${instHtml()}${VZ.R ? '<button class="vz-px" data-pkx>Zrušiť</button>' : '<button class="vz-px" data-pk0>Pokračovať bez zákazky</button>'}</div>`; }
 function draw() {
   roSync();
   if (!HOST || !HOST.isConnected) return;
@@ -228,7 +228,7 @@ function draw() {
   /* 12. 12. používateľ (2. verzia): len dve miesta – výber zákazky a modelový priestor (2D / 3D). Ikona ✓ = podklady + kontrola.
      Hore v strede Spoje · Sklad · Protokoly, vpravo pri m² Tlač – otvárajú sa ako tabuľa nad modelom, nie ako zvlášť strana. */
   if (VZ.view === 'vyk') VZ.view = 'plan';
-  const PK = VZ.pick || !R, PN = R && !PK ? VZ.pn : null, nK = R ? kBad() : 0, pOk = podOk(U, R), allOk = pOk && !nK;
+  const PK = VZ.pick || (!R && !VZ.nojob), PN = R && !PK ? VZ.pn : null, nK = R ? kBad() : 0, pOk = podOk(U, R), allOk = pOk && !nK;
   const chk = VZ.find && ROLE === 'pro' ? `<div class="ws-podw"><button class="ws-pod2 ws-dot ${allOk ? 'ok' : 'bad'}" id="ws-pod" title="${allOk ? 'podklady a kontrola v poriadku' : 'podklady a kontrola – niečo treba overiť'}"><i></i></button>
       <div class="ws-pop ws-pop2" id="ws-pop"><div class="ws-poph">Podklady<small title="${esc(VZ.find.dir)}">${esc(VZ.find.name)}</small></div><ul class="ws-pods">${chips()}</ul>
         ${R ? `<div class="ws-poph ws-kh">Kontrola</div><div class="ws-kn" id="ws-kn"></div><div class="ws-popf"><button id="vzk-reload" title="Načítať zákazku znova z podkladov (.ifc, .dxf, .json)">Načítať znova z podkladov</button></div>` : ''}</div></div>` : '';
@@ -243,6 +243,7 @@ function draw() {
   if (VZ.busy && VZ.steps) body = `<div class="ws-empty ws-ld">${progHtml()}</div>`;
   else if (VZ.err && !VZ.pick) body = `<div class="ws-empty err"><p>${esc(ROLE === 'pro' ? VZ.err : 'Zákazku sa nepodarilo otvoriť.')}</p>${VZ.dkAsk ? '<p><button class="ws-zkb" data-dkok>Povoliť prístup k priečinku</button></p>' : ''}<p><button class="ws-zkb" data-pk2>Vybrať inú zákazku</button></p>${VZ.steps ? progHtml() : ''}</div>`;
   else if (PK) body = `<div class="ws-empty">${pickHtml()}</div>`;
+  else if (!R) body = `<div class="ws-empty ws-noj"><p>Žiadna zákazka nie je otvorená.</p><p><button class="ws-zkb" data-pk2>Otvoriť zákazku</button></p></div>`;      /* 14. 12. používateľ: spustiť appku aj bez zákazky */
   else body = `<div class="ws-body"><main class="ws-main"><div class="vzk-view" id="vzk-view"></div>${PN ? '<div class="ap-dim" id="ap-dim"></div>' : ''}${PN ? `<section class="ap-sheet pf-box ap-${PN}" id="ap-sheet"></section>` : ''}</main></div>`;
   if (V3 && V3.R !== R) disposeV3(); const park = V3 && V3.box ? V3.box : null; if (park) park.remove();      /* 3D sa pri prepnutí na Pôdorys / report nezahadzuje – späť do 3D je hneď */
   HOST.innerHTML = `<div class="vzk ws m-${m}${VZ.work ? "" : " ro"}">${head}${body}</div>`;
@@ -265,6 +266,7 @@ function draw() {
   { const o = HOST.querySelector('#ws-out'); if (o) o.onclick = () => { try { PAR && PAR.logout && PAR.logout(); } catch (e) { /* nič */ } }; }
   { const k = HOST.querySelector('#vzk-pk'); if (k) k.onclick = () => { VZ.pick = !VZ.pick; draw(); }; }
   { const k2 = HOST.querySelector('[data-pk2]'); if (k2) k2.onclick = () => { VZ.err = ''; VZ.pick = true; draw(); }; }
+  { const k0 = HOST.querySelector('[data-pk0]'); if (k0) k0.onclick = () => { VZ.nojob = true; VZ.pick = false; VZ.err = ''; draw(); }; }
   { const k3 = HOST.querySelector('[data-dkok]'); if (k3) k3.onclick = async () => { try { if (await diskDir('src', true)) { VZ.dk.src.perm = 'granted'; VZ.err = ''; VZ.dkAsk = false; vzkLoad(VZ.zk); } } catch (e) { console.warn(e); } }; }      /* povolenie priečinka = klik používateľa */
   { const qi = HOST.querySelector('#vz-pq'); if (qi) { qi.oninput = () => { VZ.pq = qi.value; const t = document.createElement('div'); t.innerHTML = pickHtml(); const nl = t.querySelector('.vz-pl'), ol = HOST.querySelector('.vz-pl'); if (nl && ol) { ol.replaceWith(nl); nl.querySelectorAll('[data-pno]').forEach(bb => bb.onclick = () => { VZ.pick = false; try { PAR && PAR.vazPick && PAR.vazPick(bb.dataset.pno); } catch (e) { /* nič */ } vzkLoad(bb.dataset.pno); }); } }; qi.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') { if (!qi.value.trim()) return; const f = HOST.querySelector('[data-pno]'); const no = f ? f.dataset.pno : qi.value.trim(); if (no) { VZ.pick = false; try { PAR && PAR.vazPick && PAR.vazPick(no); } catch (e) { /* nič */ } vzkLoad(no); } } if (ev.key === 'Escape' && VZ.R) { VZ.pick = false; draw(); } if (ev.key === 'ArrowDown') { const f = HOST.querySelector('[data-pno]'); if (f) { ev.preventDefault(); f.focus(); } } };
     { const pk = HOST.querySelector('.vz-pick'); if (pk) pk.addEventListener('keydown', ev => { const b = ev.target.closest && ev.target.closest('[data-pno]'); if (!b) return; ev.stopPropagation(); const L = [...HOST.querySelectorAll('[data-pno]')], i = L.indexOf(b);      /* šípky: pohyb po zákazkách, hore z prvej = späť do hľadania */
@@ -277,7 +279,7 @@ function draw() {
     HOST.querySelectorAll('[data-dkp]').forEach(b => b.onclick = async () => { try { await diskPick(b.dataset.dkp); VZ.dk.open = true; await dkRefresh(true); } catch (e) { if (e.name !== 'AbortError') alert(e.message); } });
     HOST.querySelectorAll('[data-dkx]').forEach(b => b.onclick = async () => { await diskClear(b.dataset.dkx); await dkRefresh(false); });
     { const a = HOST.querySelector('[data-dka]'); if (a) a.onclick = () => dkRefresh(true); } }
-  { const z = HOST.querySelector('#ap-zk'); if (z) z.onclick = () => { if (!VZ.R) return; VZ.pick = !VZ.pick; draw(); }; }
+  { const z = HOST.querySelector('#ap-zk'); if (z) z.onclick = () => { if (!VZ.R) { if (VZ.nojob) { VZ.pick = !VZ.pick; draw(); } return; } VZ.pick = !VZ.pick; draw(); }; }
   if (!R) { disposeV3(); return; }
   /* 14. 12. používateľ: symbol statiky vedľa 3D – štandardne 3D; zapnutý = analytický model (vybraný prvok ako osi prútov), dole pomôcky statiky namiesto Plné / Spojovací */
   const anaSet = on => { if (!!SPS.ana === on) return; SPS.ana = on; if (on) { SPS.anaZoff = true; SPS.anaN = false; SPS.anaSPoff = true; SPS.anaL = false; }      /* 14. 12. používateľ: po otvorení statického modelu Zaťaženie, Uzly, Podpery a Popisy vypnuté */ if (V3) { try { V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.warn(e); } } };
