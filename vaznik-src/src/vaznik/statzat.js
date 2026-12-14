@@ -110,10 +110,12 @@ export const PF = [
   ['miesto', 'Miesto stavby', 'txt', null, null, 'z exportu strechy, ak je – inak zadaj'],
   ['winst', 'Limit priehybu w,inst', 'num', 'L / …', 300, 'EN 1995-1-1 tab. 7.2 (L/300 – L/500) – SK NA OVERIŤ'],
   ['wfin', 'Limit priehybu w,fin', 'num', 'L / …', 200, 'EN 1995-1-1 tab. 7.2 (L/150 – L/300) – SK NA OVERIŤ'],
+  ['lzh', 'Vzper z roviny – horný pás', 'num', 'mm', null, 'vzdialenosť lát / väzníc, ktoré držia horný pás z roviny – prázdne = dĺžka prúta (OVERIŤ)'],
+  ['lzd', 'Vzper z roviny – dolný pás', 'num', 'mm', null, 'vzdialenosť lát podhľadu / stužidiel dolného pásu – prázdne = dĺžka prúta (OVERIŤ)'],
   ['autor', 'Vypracoval', 'txt', null, null, 'meno na titulnej strane reportu'],
   ['kontr', 'Kontroloval', 'txt', null, null, 'statik, ktorý výpočet overil'],
   ['rev', 'Revízia', 'txt', null, null, 'napr. A, B…']];
-export const PGRP = [['Normy', ['norma']], ['Lokalita a klíma', ['miesto', 'alt', 'sz', 'wz', 'ter']], ['Budova', ['h']], ['Drevo a návrh', ['sc', 'cc', 'mat']], ['Použiteľnosť (priehyb)', ['winst', 'wfin']], ['Report', ['autor', 'kontr', 'rev']]];
+export const PGRP = [['Normy', ['norma']], ['Lokalita a klíma', ['miesto', 'alt', 'sz', 'wz', 'ter']], ['Budova', ['h']], ['Drevo a návrh', ['sc', 'cc', 'mat']], ['Stuženie pásov (vzper z roviny)', ['lzh', 'lzd']], ['Použiteľnosť (priehyb)', ['winst', 'wfin']], ['Report', ['autor', 'kontr', 'rev']]];
 export function proj(R) { if (!SPS.SP) return {}; const P = SPS.SP.proj = SPS.SP.proj || {}, L = R && R.load || {};
   if (P.sz == null && L.sz) P.sz = String(L.sz); if (P.wz == null && L.wz) P.wz = String(L.wz); if (P.miesto == null && R && R.meta && R.meta.TextValue1) P.miesto = String(R.meta.TextValue1);
   if (P.h == null && R && R.sol) { let zt = -1e9; R.sol.forEach(S => (S.members || []).forEach(m => (m.V || []).forEach(v => { const z = S.mx ? S.mx.o[2] + v[0] * S.mx.ex[2] + v[1] * S.mx.ey[2] + v[2] * S.mx.ez[2] : 0; zt = Math.max(zt, z); }))); const zb = ((R.pmr && R.pmr.layout && R.pmr.layout.walls) || []).map(w => w.zb).filter(v => v != null); if (zt > -1e9) P.h = Math.round(zt - (zb.length ? Math.min(...zb) : 0)); }
