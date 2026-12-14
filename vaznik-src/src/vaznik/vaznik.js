@@ -163,7 +163,7 @@ function rbSig() { let z = ''; try { z = (SPS.z2d ? SPS.z2d() || [] : []).map(q 
 function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn || VZ.pick || !HOST) return false;
   const main = HOST.querySelector('.ws-main'), cur = main && main.querySelector('#vzk-view'); if (!cur || cur === V3.box) return false;
   VZ.view = '3d'; VZ.lastMain = 'spoje'; SPS.on = true; LSset('lnsm_vzk_v', 'spoje'); SPS.nosym = true;
-  const wrap = V3.box.parentElement; cur.style.display = 'none'; cur.removeAttribute('id'); main.insertBefore(V3.box, cur); if (wrap && wrap.classList.contains('vz-park') && !wrap.children.length) wrap.remove();
+  const wrap = V3.box.parentElement; cur.style.display = 'none'; cur.style.zIndex = ''; cur.removeAttribute('id'); V3.box.id = 'vzk-view'; main.insertBefore(V3.box, cur); if (wrap && wrap.classList.contains('vz-park') && !wrap.children.length) wrap.remove();
   syncMode(); HOST.querySelectorAll('.ap-seg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === 'spoje')); { const sb = HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }
   if (V3.wake) V3.wake(); V3.need();      /* 14. 12.: najprv ukázať hotové 3D, obnovu (spoje, paleta) až po prvom obraze – prepnutie je okamžité */
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (VZ.view !== '3d' || !V3) return; upd3d(); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } V3.need(); }, 0)));      /* až keď je 3D aj prepínač 2D / 3D nakreslený */
@@ -234,7 +234,8 @@ function draw() {
   else body = `<div class="ws-body"><main class="ws-main"><div class="vzk-view" id="vzk-view"></div>${PN ? '<div class="ap-dim" id="ap-dim"></div>' : ''}${PN ? `<section class="ap-sheet pf-box ap-${PN}" id="ap-sheet"></section>` : ''}</main></div>`;
   if (V3 && V3.R !== R) disposeV3(); const park = V3 && V3.box ? V3.box : null; if (park) park.remove();      /* 3D sa pri prepnutí na Pôdorys / report nezahadzuje – späť do 3D je hneď */
   HOST.innerHTML = `<div class="vzk ws m-${m}${VZ.work ? "" : " ro"}">${head}${body}</div>`;
-  if (park) { const nb = HOST.querySelector('#vzk-view'); if (VZ.view === '3d' && nb) nb.replaceWith(park); else { const h = document.createElement('div'); h.className = 'vz-park'; const nb2 = HOST.querySelector('#vzk-view'), r2 = nb2 ? nb2.getBoundingClientRect() : null; h.style.cssText = r2 && r2.width > 10 ? `position:fixed;left:-20000px;top:0;width:${r2.width}px;height:${r2.height}px;overflow:hidden;pointer-events:none;visibility:hidden` : 'display:none'; h.appendChild(park); HOST.appendChild(h); } }      /* 14. 12.: odložené 3D má veľkosť ako plocha – pri prepnutí sa plátno nemení */
+  if (park) { const nb = HOST.querySelector('#vzk-view'); if (VZ.view === '3d' && nb) { park.id = 'vzk-view'; nb.replaceWith(park); } else { park.removeAttribute('id'); const h = document.createElement('div'); h.className = 'vz-park'; const mn = HOST.querySelector('.ws-main'), nb2 = HOST.querySelector('#vzk-view');
+    if (mn && nb2) { h.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none;display:flex;flex-direction:column'; nb2.style.zIndex = '1'; mn.insertBefore(h, mn.firstChild); } else h.style.cssText = 'display:none'; h.appendChild(park); if (!h.parentNode) HOST.appendChild(h); } }      /* 14. 12.: odložené 3D leží hotové POD 2D plochou (zakryté) – prepnutie = len odkryť, bez čakania na grafiku */      /* 14. 12.: odložené 3D má veľkosť ako plocha – pri prepnutí sa plátno nemení */
   const zi = HOST.querySelector('#vzk-zk'); zi.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') vzkLoad(zi.value); };
   HOST.querySelector('#vzk-go').onclick = () => vzkLoad(zi.value);
   
@@ -279,7 +280,7 @@ function pre3dBuild() { const R = VZ.R; VZ.pre3 = R; if (!R || R.stub || V3 || V
     const h = document.createElement('div'); h.className = 'vz-park'; h.style.cssText = `position:fixed;left:-20000px;top:0;width:${Math.max(400, r.width)}px;height:${Math.max(300, r.height)}px;overflow:hidden;pointer-events:none`;
     const box = document.createElement('div'); box.className = 'vzk-view'; box.id = 'vzk-view'; box.style.cssText = 'width:100%;height:100%'; h.appendChild(box); HOST.appendChild(h);
     const sv = VZ.view; SPS.nosym = true; try { view3d(box); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } VZ.rbSig = rbSig(); } catch (e) { console.error(e); disposeV3(); } VZ.view = sv;
-    h.style.visibility = 'hidden'; }      /* odložený ako pri prepnutí na Pôdorys – draw() ho pri 3D vloží späť */
+    h.style.visibility = 'hidden'; box.removeAttribute('id'); }      /* odložený ako pri prepnutí na Pôdorys – draw() ho pri 3D vloží späť */
 /* 12. 12. používateľ: „pri zapnutí Spojov chvíľu trvá, kým sa strecha rozmaže“ – tabuľa sa len vloží nad model / odstráni; model (2D, 3D) sa neprekresľuje */
 function panelSet(pn) { const was = VZ.pn, main = HOST && HOST.querySelector('.ws-main'); VZ.pn = pn; if (!main || !VZ.R || VZ.pick) { draw(); return; }
   HOST.querySelectorAll('[data-pn]').forEach(b => b.classList.toggle('on', b.dataset.pn === pn));
