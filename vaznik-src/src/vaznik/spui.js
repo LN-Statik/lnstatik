@@ -374,9 +374,9 @@ export function spLayer3d(ctx) {
           const eg = new THREE.EdgesGeometry(geP, 30); add(anaG, new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color: 0x5A4630, transparent: true, opacity: 0.4}))); } }
       else { const P = [], Q = []; D.forEach(e => e.M.forEach(x => (x.pas ? P : Q).push(...V(x.A).toArray(), ...V(x.B).toArray())));
         const ln = (arr, col, w) => { if (!arr.length) return; const ge = new LineSegmentsGeometry(); ge.setPositions(arr); const m = new LineMaterial({color: col, linewidth: w * pr, transparent: true, opacity: 0.95}); m.resolution.copy(res); add(anaG, new LineSegments2(ge, m)); };
-        ln(P, SPS.anaLc || 0x3CC8B4, 2.6 * Z.b); ln(Q, SPS.anaLc || 0x3CC8B4, 2.1 * Z.b);      /* 14. 12. používateľ: štandard ako pri označení (hrubšie čiary + uzly), tyrkysová – nesplýva s mriežkou ani s modrým výberom */
+        ln(P, SPS.anaLc || 0xD8B98C, 2.6 * Z.b); ln(Q, SPS.anaLc || 0xD8B98C, 2.1 * Z.b);      /* 14. 12. používateľ zvolil C – farba dreva */      /* 14. 12. používateľ: štandard ako pri označení (hrubšie čiary + uzly), tyrkysová – nesplýva s mriežkou ani s modrým výberom */
         if (SPS.anaN !== false) { const pos = new Float32Array(D.flatMap(e => e.N.flatMap(n => [n[0] / 1000, n[1] / 1000, n[2] / 1000]))), mk = (col, sz) => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(pos, 3)); add(anaG, new THREE.Points(ge, new THREE.PointsMaterial({color: col, size: sz * pr, sizeAttenuation: false, map: anaDot(), alphaTest: 0.4, transparent: true}))); };
-          mk(0x0F2A27, 8 * Z.n); mk(0xFFFFFF, 4.5 * Z.n); } } }
+          mk(0x2A2116, 8 * Z.n); mk(0xFFFFFF, 4.5 * Z.n); } } }
       /* mriežka podlahy (1 m) pod strechou – orientácia v priestore ako v modelári */
       { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, z0 = 1e9; D.forEach(e => e.N.forEach(n => { x0 = Math.min(x0, n[0]); y0 = Math.min(y0, n[1]); x1 = Math.max(x1, n[0]); y1 = Math.max(y1, n[1]); z0 = Math.min(z0, n[2]); }));
         if (x0 < 1e9 && !SPS.anaNG) {      /* 14. 12. používateľ: mriežka v globálnom počiatku 0,0,0 (výška väzníka sa ráta od 0) – stred v 0,0, rovina z = 0, štvorce 1 m od počiatku; osi X / Y / Z v počiatku */
