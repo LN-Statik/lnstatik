@@ -143,10 +143,21 @@ function syncMode() {
 function setMode(m) {
   const R = VZ.R; if (!R) return; if (m === 'strecha') m = 'spoje';
   if (!MAIN.includes(m)) m = 'plan';
+  if (m === 'spoje' && VZ.view !== '3d' && fast3d()) return;
   if (m === 'spoje') { const was3 = VZ.view === '3d'; if (!was3) { SPS.nosym = true; const sb = HOST && HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }      /* 14. 12. používateľ: pri prepnutí do 3D vždy bez označení detailov (rýchlejšie) – zapnúť sa dajú tlačidlom */ VZ.view = '3d'; VZ.lastMain = m; SPS.on = true; LSset('lnsm_vzk_v', 'spoje');
     if (was3 && V3) { syncMode(); if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } V3.spL.rebuild(); V3.palDraw(); V3.sel(VZ.sel); return; } draw(); return; }      /* 13. 12.: pomúrnica upravená v 2D */
   VZ.view = m; LSset('lnsm_vzk_v', m); draw();
 }
+/* 14. 12. používateľ („prepínanie do 3D stále brzdí“): 2D → 3D bez prekreslenia celej stránky – pripravené 3D sa len vymení s 2D plochou;
+   2D sa skryje a zahodí až potom, keď sa nič nedeje (nie v tom istom okamihu) */
+function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn || VZ.pick || !HOST) return false;
+  const main = HOST.querySelector('.ws-main'), cur = main && main.querySelector('#vzk-view'); if (!cur || cur === V3.box) return false;
+  VZ.view = '3d'; VZ.lastMain = 'spoje'; SPS.on = true; LSset('lnsm_vzk_v', 'spoje'); SPS.nosym = true;
+  const wrap = V3.box.parentElement; cur.style.display = 'none'; cur.removeAttribute('id'); main.insertBefore(V3.box, cur); if (wrap && wrap.classList.contains('vz-park') && !wrap.children.length) wrap.remove();
+  syncMode(); HOST.querySelectorAll('.ap-seg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === 'spoje')); { const sb = HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }
+  view3d(V3.box); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); }
+  const rm = () => { if (cur.isConnected && VZ.view === '3d') cur.remove(); }; setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(rm, {timeout: 3000}) : rm()), 800);
+  return true; }
 // plocha strechy: roviny z Pamiru (pôdorys) a sklon každej roviny z horných pásov väzníkov, ktoré v nej ležia (medián) → m² v sklone = pôdorys / cos(sklon)
 function roofArea(R) {
   if (R._ar !== undefined) return R._ar;
