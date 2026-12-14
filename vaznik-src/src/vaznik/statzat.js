@@ -126,9 +126,9 @@ export function projView(el, R, redo, close) { const P = proj(R), L = R && R.loa
     'Budova': [['Strecha – stále', [L.roof != null ? 'plášť ' + n2(Math.round(L.roof) / 1000) + ' kN/m²' : '', L.ceil != null ? 'podhľad ' + n2(Math.round(L.ceil) / 1000) + ' kN/m²' : ''].filter(Boolean).join(' · ') || '–'], ['Prvkov v modeli', String((R.sol || []).length)]],
     'Drevo a návrh': [['k<sub>def</sub>', n2({1: 0.6, 2: 0.8, 3: 2.0}[sc]) + ' (EN 1995-1-1 tab. 3.2, rastlé drevo)'], ['k<sub>mod</sub> stále / krátkodobé / okamžité', ({1: '0,6 / 0,9 / 1,1', 2: '0,6 / 0,9 / 1,1', 3: '0,5 / 0,7 / 0,9'})[sc] + ' (tab. 3.1)'], ['γ<sub>M</sub>', /^GL/.test(P.mat) ? '1,25 (lepené drevo)' : '1,3 (rastlé drevo)' + ' – EN 1995-1-1 tab. 2.3'], ['K<sub>FI</sub>', ({CC1: '0,9', CC2: '1,0', CC3: '1,1'})[P.cc] + ' (EN 1990 príl. B, tab. B3) – zatiaľ sa nepoužíva']]};
   el.innerHTML = `<div class="sj-w zt"><header class="sj-h"><b>Projekt</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd zt-b zt-1 zt-pj"><section class="zt-r">
-    <div class="pj-hd"><div><b>${esc((typeof SPS.zk === 'string' && SPS.zk) || '')}</b><span>${esc(P.miesto || '')}</span></div><em>statický výpočet – drevené väzníky · PREDBEŽNÉ, kým ho neoverí statik</em></div>
+    <div class="pj-hd"><div><b>${esc((typeof SPS.zk === 'string' && SPS.zk) || '')}</b><span>${esc(P.miesto || '')}</span></div></div>
     ${PGRP.map(([g, ks]) => `<div class="zt-card"><h5>${esc(g)}</h5>${ks.filter(k => F[k]).map(fld).join('')}${(der[g] || []).map(([l, v]) => `<div class="zt-row pj-der"><label>${l}</label><span>${v}</span><span></span></div>`).join('')}</div>`).join('')}
-    <p class="zt-n">Hodnoty označené OVERIŤ treba potvrdiť (SK NA). Limity priehybu sa hneď použijú v posúdení.</p></section></div></div>`;
+</section></div></div>`;
   const save = () => { zatSave(); redo(); };
   el.querySelector('[data-jx]').onclick = close;
   el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.pv.split(':'); P[k] = v; save(); });
@@ -173,8 +173,8 @@ export function kombView(el, R, redo, close) { const Z = zat(R), K = kombinacie(
     return T.map(([v, L]) => `<span class="kb-t"><b>${n(v)}</b>·${L.length > 1 ? '(' + L.map(esc).join(' <u>alebo</u> ') + ')' : esc(L[0])}</span>`).join('<i>+</i>'); };      /* všeobecný zápis: alternatívy jedného druhu v zátvorke */
   const grps = [...new Set(K.map(k => k.grp))], nE = K.reduce((a, k) => a + k.exp.length, 0);
   el.innerHTML = `<div class="sj-w zt"><header class="sj-h"><b>Kombinácie</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd zt-b zt-1"><section class="zt-r">
-    <div class="kb-sum">${K.length} kombinácií · po rozložení <b>${nE}</b> · stavy jedného druhu sú alternatívy (napr. S1 alebo S2), sprievodný stav môže aj chýbať</div>
+    <div class="kb-sum">${K.length} kombinácií · po rozložení <b>${nE}</b></div>
     ${grps.map(g => { const KK = K.filter(k => k.grp === g); return `<div class="zt-card kb-g"><h5>${esc(g)} <small>${KK.reduce((a, k) => a + k.exp.length, 0)} po rozložení</small></h5>${KK.map(k => `<details class="kb-k"${k.exp.length <= 1 ? ' open' : ''}><summary><b>${esc(k.nm)}</b><span class="kb-f">${fxG(k.f)}</span><em>${k.exp.length > 1 ? '▸ ' + k.exp.length + ' rozložených' : ''}</em></summary>
       ${k.exp.length > 1 ? `<table class="zt-t zt-k kb-e"><thead><tr><th>Kombinácia</th>${C.map(c => `<th title="${esc(c.n)}">${esc(c.id)}</th>`).join('')}<th>zápis</th></tr></thead><tbody>${k.exp.map(e => `<tr><td><b>${esc(e.nm)}</b></td>${C.map(c => `<td class="zt-c">${n(e.f[c.id])}</td>`).join('')}<td class="kb-f">${fx(e.f)}</td></tr>`).join('')}</tbody></table>` : ''}</details>`).join('')}</div>`; }).join('')}
-    <p class="zt-n">EN 1990 rov. 6.10 (STR): γG = ${n(GAM.Gsup)} (nepriaznivé) / ${n(GAM.Ginf)} (priaznivé), γQ = ${n(GAM.Q)} – tab. A1.2(B). ψ0 / ψ1 / ψ2 podľa kategórie každého stavu (Zaťažovacie stavy → Vlastnosti) – tab. A1.1; vypnuté stavy sa nekombinujú; kat. H nie so snehom a vetrom. Hodnoty SK NA (aj 6.10a/b) <b>OVERIŤ</b>.</p></section></div></div>`;
+    <p class="zt-n">EN 1990 rov. 6.10, tab. A1.1, A1.2(B) – SK NA OVERIŤ</p></section></div></div>`;
   el.querySelector('[data-jx]').onclick = close; }
