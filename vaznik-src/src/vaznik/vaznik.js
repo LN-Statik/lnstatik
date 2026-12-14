@@ -676,7 +676,7 @@ function view3d(box) {
   /* 13. 12.: klik na väzník / stenu ukáže údaje objektu (ten istý objekt ako v 2D) */
   const obHit = h => { const q = [h.point.x * 1000, h.point.y * 1000], mk = h.object.userData.mk; if (mk != null) { let b = null; vaznikyObj(R).forEach(v => { if (v.mark !== mk) return; const d = segDist(q, v.A, v.B); if (!b || d < b.d) b = {v, d}; }); return b && b.v; }
     let b = null; stenyObj(R).forEach(s => { const d = polyD(q, s.poly) + (s.pri && h.point.z * 1000 < s.zb ? 1e6 : 0); if (!b || d < b.d) b = {s, d}; }); return b && b.s; };
-  const obCard = o => { let c = box.querySelector('.ob-card'); if (!o) { if (c) c.remove(); return; } if (!c) { c = document.createElement('div'); c.className = 'ob-card'; box.appendChild(c); } c.textContent = objInfo(o); };
+  const obCard = o => { let c = box.querySelector('.ob-card'); if (SPS.ana) o = null;      /* 14. 12. používateľ: v analytickom modeli bez popisu prvku */ if (!o) { if (c) c.remove(); return; } if (!c) { c = document.createElement('div'); c.className = 'ob-card'; box.appendChild(c); } c.textContent = objInfo(o); };
   const obEsc = ev => { if (ev.key === 'Escape') obCard(null); }; window.addEventListener('keydown', obEsc);
   // plynulý presun pohľadu k bodu (príklady v štandardoch) – bez modelára, smer pohľadu ostáva
   let fa = 0; const Vv = (x, y, z) => new THREE.Vector3(x, y, z); const focusAt = (Pmm, dist = 1.1, dir0) => { const P = Vv(Pmm[0] / 1000, Pmm[1] / 1000, Pmm[2] / 1000), dir = dir0 ? Vv(dir0[0], dir0[1], dir0[2]).normalize() : cam.position.clone().sub(ctl.target).normalize(), c1 = P.clone().add(dir.multiplyScalar(dist)), t0 = ctl.target.clone(), c0 = cam.position.clone(), st = performance.now(); cancelAnimationFrame(fa);
