@@ -388,9 +388,9 @@ const WOOD3 = 0xFFF8EE, SOLID3 = 0xA9B88E,      /* krokvy, nárožné krokvy a i
 /* 14. 12. používateľ: zavetrenie farebné, ale rozumne – farba druhu stlmená smerom k drevu, s kresbou dreva (latky) */
 const brCol = k => { const K = BR_KINDS.find(x => x.k === k); return K ? new THREE.Color(K.col).lerp(new THREE.Color(0xE6E3DD), 0.12).getHex() : BRW3; };
 /* 14. 12. používateľ: výber pozadia pre Plné (ikona pri Vrstvách); Priesvitné má vždy tmavé */
-const BG3P = [['svet', 'Svetlé', 'linear-gradient(180deg,#E3E9F0,#C2CBD5)'], ['tmav', 'Tmavšie sivomodré', 'linear-gradient(180deg,#C6CFD9,#97A3B1)'], ['zem', 'Obloha a zem', 'linear-gradient(180deg,#DCE6F0 0%,#C9D3DD 50%,#B7B0A5 75%,#A49C90 100%)'],
-  ['jedna', 'Jednofarebné', '#D3DAE2'], ['graf', 'Grafit', 'linear-gradient(180deg,#2C3036,#17191C)']];
-const bgCss = () => { const v = LS('lnsm_vzk_bg3') || 'svet'; return (BG3P.find(x => x[0] === v) || BG3P[0])[2]; };
+const BG3P = [['svet', 'Svetlé', [['#E3E9F0', 0], ['#C2CBD5', 1]]], ['tmav', 'Tmavšie sivomodré', [['#C6CFD9', 0], ['#97A3B1', 1]]], ['zem', 'Obloha a zem', [['#DCE6F0', 0], ['#C9D3DD', 0.5], ['#B7B0A5', 0.75], ['#A49C90', 1]]],
+  ['jedna', 'Jednofarebné', [['#D3DAE2', 0], ['#D3DAE2', 1]]], ['graf', 'Grafit', [['#2C3036', 0], ['#17191C', 1]]]], BG3PRI = [['#262A30', 0], ['#17191C', 1]];
+const bgStops = () => { const v = LS('lnsm_vzk_bg3') || 'svet'; return (BG3P.find(x => x[0] === v) || BG3P[0])[2]; }, stopsCss = S => `linear-gradient(180deg,${S.map(([c, p]) => c + ' ' + Math.round(p * 100) + '%').join(',')})`;
 const L3 = {pl: {bg: ['#E3E9F0', '#C2CBD5'], fog: 0xD0D7DF, edge: [0x7A6040, 0.3], wall: 0xF6F5F2, wallE: [0x8E959E, 0.55]},
   pri: {bg: ['#262A30', '#17191C'], edge: [0x6B7684, 0.35], pom: 0x6E5C45, plate: 0x4A5058, br: 0x4A515B}};
 
@@ -441,8 +441,16 @@ function view3d(box) {
   disposeV3();
   const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));      /* 14. 12. („hrany rozmazané“): plátno v rozlíšení obrazovky (pri zväčšení vo Windows 125 – 150 % bolo rozmazané), najviac 1,5× – nech to nezaťaží */
-  renderer.setClearColor(0x000000, 0); box.appendChild(renderer.domElement); renderer.domElement.style.background = bgCss();      /* 14. 12.: pozadie kreslí prehliadač (plynulý prechod bez pruhov a čiarok) */
+  renderer.setClearColor(0x000000, 0); box.appendChild(renderer.domElement);      /* 14. 12.: pozadie kreslí prehliadač (plynulý prechod bez pruhov a čiarok) */
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.05, 2000); cam.up.set(0, 0, 1);
+  /* 14. 12.: pozadie = prechod kreslený v grafike na celú plochu (každý bod zvlášť, s jemným rozptýlením) – bez čiarok a schodíkov, funguje na každom počítači */
+  const BGU = {uC: {value: [0, 1, 2, 3].map(() => new THREE.Color())}, uP: {value: [0, 1, 1, 1]}, uN: {value: 2}, uH: {value: 1}};
+  const bgq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({uniforms: BGU, depthTest: false, depthWrite: false,
+    vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform vec3 uC[4]; uniform float uP[4]; uniform int uN; uniform float uH; void main(){ float t = 1.0 - gl_FragCoord.y / uH; vec3 c = uC[0]; for (int i = 1; i < 4; i++) { if (i < uN) c = mix(c, uC[i], clamp((t - uP[i - 1]) / max(1e-4, uP[i] - uP[i - 1]), 0.0, 1.0)); } float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5; gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n gl_FragColor.rgb += d / 255.0; }'}));
+  bgq.frustumCulled = false; bgq.renderOrder = -1e6; bgq.raycast = () => {}; bgq.userData.bgq = 1; scene.add(bgq);
+  const bgQuad = S => { S.forEach(([c, p], i) => { BGU.uC.value[i].set(c); BGU.uP.value[i] = p; }); BGU.uN.value = S.length; try { need = true; } catch (e) { /* pred inicializáciou */ } };
+  bgQuad(bgStops());
   // svetlo: čitateľné za každých podmienok (aj tablet na slnku) a pritom reálne – mäkké okolie (odrazy na pozinku), slnko na tvar a „čelovka“ od kamery, aby strana, na ktorú sa pozeráš, nebola nikdy v tme
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8d98a4, 1.15)); const sun = new THREE.DirectionalLight(0xfff6e8, 1.5); sun.position.set(-30, -40, 60); scene.add(sun);
   const head = new THREE.DirectionalLight(0xffffff, 0.45); scene.add(head, head.target);
@@ -526,7 +534,7 @@ function view3d(box) {
       if (k === 'shift') { VT.shift = !VT.shift; b.classList.toggle('on', VT.shift); return; }
       window.dispatchEvent(new KeyboardEvent('keydown', {key: k, code: k, bubbles: true})); if (k === 'Escape' && VT.shift) { VT.shift = false; tkb.querySelector('[data-tk="shift"]').classList.remove('on'); } });
     { const bb = bar.querySelector('[data-bgc]'), bp = bar.querySelector('.ws-bgp'), cur = () => LS('lnsm_vzk_bg3') || 'svet';
-      const paint = () => { bp.innerHTML = `<b>Pozadie (Plné)</b><div class="bgs">${BG3P.map(([k, n, css]) => `<button data-bgv="${k}" class="${cur() === k ? 'on' : ''}" title="${n}"><i style="background:${css}"></i><span>${n}</span></button>`).join('')}</div>`;
+      const paint = () => { bp.innerHTML = `<b>Pozadie (Plné)</b><div class="bgs">${BG3P.map(([k, n, css]) => `<button data-bgv="${k}" class="${cur() === k ? 'on' : ''}" title="${n}"><i style="background:${stopsCss(css)}"></i><span>${n}</span></button>`).join('')}</div>`;
         bp.querySelectorAll('[data-bgv]').forEach(b => b.onclick = () => { LSset('lnsm_vzk_bg3', b.dataset.bgv); bgSet(); paint(); }); };
       if (bb) { bb.onclick = ev => { ev.stopPropagation(); const op = !bp.classList.contains('open'); if (op) paint(); bp.classList.toggle('open', op); }; document.addEventListener('pointerdown', ev => { if (!ev.target.closest || !ev.target.closest('.ws-bgw')) bp.classList.remove('open'); }); } }
     { const sb = bar.querySelector('[data-sym2]'); if (sb) sb.onclick = () => { SPS.nosym = !SPS.nosym; sb.classList.toggle('on', !SPS.nosym); spL.rebuild(); need = true; }; }
@@ -559,8 +567,12 @@ function view3d(box) {
   const home = () => { if (SPS.mod) return; cam.up.set(0, 0, 1); ctl.target.copy(c); cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update(); need = true; };
   let need = true, alive = true; ctl.addEventListener('change', () => { need = true; }); home();
   /* 14. 12.: stmavnutie kútov (AO) skúšané a zrušené – po zastavení kamery „naskočilo“, robilo škvrny a čierny fľak (používateľ) */
-  let lastWH = ''; const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const wh = Math.round(r.width) + 'x' + Math.round(r.height); if (wh === lastWH) return; lastWH = wh;      /* 14. 12.: rovnaká veľkosť = bez nového plátna (prepnutie 2D → 3D bez zaseknutia) */ renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };
+  let lastWH = ''; const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const wh = Math.round(r.width) + 'x' + Math.round(r.height); if (wh === lastWH) return; lastWH = wh;      /* 14. 12.: rovnaká veľkosť = bez nového plátna (prepnutie 2D → 3D bez zaseknutia) */ renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); BGU.uH.value = r.height * renderer.getPixelRatio(); need = true; };
   const ro = new ResizeObserver(resize); ro.observe(box); resize();
+  /* 14. 12. používateľ („po čase sa to zasekne“): grafika môže stratiť kontext (málo pamäte grafickej karty) – nezamrznúť, po obnovení 3D postaviť znova; každý dotyk 3D prebudí kreslenie */
+  renderer.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); console.warn('3D: grafika stratila kontext'); }, false);
+  renderer.domElement.addEventListener('webglcontextrestored', () => { console.warn('3D: grafika obnovená – stavám 3D znova'); setTimeout(() => { if (V3 && V3.box === box) { const b = box; disposeV3(); if (VZ.view === '3d') view3d(b); } }, 50); }, false);
+  box.addEventListener('pointerdown', () => { try { wake(); } catch (e) { /* pred inicializáciou */ } }, true); box.addEventListener('wheel', () => { try { wake(); } catch (e) { /* */ } }, {capture: true, passive: true});
   const posts = []; let ltid = 0; const loop = () => { ltid = 0; if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; head.position.copy(cam.position); head.target.position.copy(ctl.target); try { renderer.render(scene, cam); } catch (e) { console.error('3D', e); }      /* chyba v jednom obraze nesmie zastaviť 3D */ posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
     if (VZ.view !== '3d' || !box.offsetParent) ltid = setTimeout(loop, 300); else requestAnimationFrame(loop); };
   const wake = () => { need = true; if (ltid) { clearTimeout(ltid); ltid = 0; requestAnimationFrame(loop); } };      /* 14. 12.: pri prepnutí do 3D kresliť hneď, nečakať na kontrolu skrytého 3D (až 300 ms) */      /* 12. 12. („appka žerie PC“): skrytý 3D (2D, tabule) nebeží 60× za sekundu – len kontrola 3× za s */
@@ -620,7 +632,7 @@ function view3d(box) {
     TINT.forEach((t, o) => { const m = o.material; const tr = q < 0.99; if (m.transparent !== tr || m.opacity !== q) { m.transparent = tr; m.opacity = q; m.depthWrite = !tr; m.needsUpdate = true; } }); };
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
   /* 14. 12. používateľ: PRIESVITNÉ (op neurčené) = krov plný, tmavý a pokojný, spojovacie navrchu; s op (modelár, nástroje) = priesvitné drevo ako doteraz */
-  const bgSet = () => { const dk = !!SPS.xrayOn && SPS.xrayOp == null; scene.background = null; renderer.domElement.style.background = dk ? `linear-gradient(180deg, ${L3.pri.bg[0]}, ${L3.pri.bg[1]})` : bgCss(); scene.fog = null;      /* opar zrušený – zjemňoval hrany v diaľke */ need = true; };
+  const bgSet = () => { const dk = !!SPS.xrayOn && SPS.xrayOp == null; scene.background = null; bgQuad(dk ? BG3PRI : bgStops()); scene.fog = null;      /* opar zrušený – zjemňoval hrany v diaľke */ need = true; };
   const xray = (on, op) => { SPS.xrayOn = on ? (op != null ? op : 0.1) : 0; SPS.xrayOp = on ? op : null; const dk = on && op == null;
     G.children.forEach(o => { if (o.isLineSegments && o.userData.mkE != null) { const m = o.material; m.color.setHex(dk ? L3.pri.edge[0] : on ? 0x9AA5B2 : L3.pl.edge[0]); m.opacity = dk ? L3.pri.edge[1] : on ? 0.13 : L3.pl.edge[1]; } });
     xrayMats().forEach(m => { const pom = !Object.values(mats).includes(m); if (m.userData.base != null && !(m.emissive && m.emissive.getHex())) m.color.setHex(dk ? (pom ? L3.pri.pom : GHOST3) : on ? 0x9AA4B0 : m.userData.base);
