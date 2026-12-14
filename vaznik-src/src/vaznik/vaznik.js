@@ -360,10 +360,10 @@ window.__beamSplit = (W, z) => beamSplit(W, z);
 /* 14. 12. používateľ: v 3D len jedno pozadie, bez ikony na výber – pokojný neutrálny grafit (oči si oddýchnu, drevo aj kovanie na ňom dobre vidno) */
 const BG3 = 0x1B1D21;
 /* 14. 12. používateľ („reálne, ale úsporné na oči; priesvitné = hlavne vidieť spoje, krov rozumne, nie chaos“):
-   PLNÉ – svetlé štúdio (jemný sivý prechod), čisté smrekové drevo s veľmi jemnou kresbou, hladká omietka, základová doska, zavetrenie ako drevené latky (farby druhov v režime zavetrenia), jemný opar do diaľky.
+   PLNÉ – svetlé štúdio (jemný sivý prechod), čisté smrekové drevo s veľmi jemnou kresbou, hladká omietka (bez základovej dosky – používateľ ju nechce), zavetrenie ako drevené latky (farby druhov v režime zavetrenia), jemný opar do diaľky.
    PRIESVITNÉ – tmavé pozadie, krov plný v tmavej bridlicovej (pokojný, čitateľný – nič sa nevrství), spojovací materiál vždy navrchu, cez drevo. */
 const WOOD3 = 0xEDD2A4, POM3 = 0xC39563, GHOST3 = 0x3A4049, BRW3 = 0xBC9160;
-const L3 = {pl: {bg: ['#D3D6DA', '#B3B7BD'], fog: 0xC4C7CC, edge: [0x7A6040, 0.22], wall: 0xE7E4DE, slab: 0xA7A9AC},
+const L3 = {pl: {bg: ['#D3D6DA', '#B3B7BD'], fog: 0xC4C7CC, edge: [0x7A6040, 0.22], wall: 0xE7E4DE},
   pri: {bg: ['#262A30', '#17191C'], edge: [0x6B7684, 0.35], pom: 0x6E5C45, plate: 0x4A5058, br: 0x4A515B}};
 const GRADC = {}; function gradBg(a, b) { const k = a + b; if (GRADC[k]) return GRADC[k]; const cv = document.createElement('canvas'); cv.width = 16; cv.height = 512; const g = cv.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 512); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(0, 0, 16, 512);
   const im = g.getImageData(0, 0, 16, 512); for (let i = 0; i < im.data.length; i += 4) { const n = (Math.random() - 0.5) * 3; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0);      /* jemný šum = bez pruhov */
@@ -438,8 +438,6 @@ function view3d(box) {
       });
     try { VZ.rohy = stenyRohy(WS.filter((w, i) => !CH.has(i)), zm); VZ.rohy.forEach(r => { const w = r.A, lay = w.pl != null || w.gap != null, mt = r.lintel ? r.top / 1000 : ((w.zt || 0) - (lay ? (w.gap || 0) + (w.ph || 0) : 45)) / 1000, zb = r.zb / 1000;      /* 13. 12.: chýbajúci štvorec v rohu dvoch stien */
       const wm = new THREE.Mesh(ext(r.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); }); } catch (e) { console.warn('rohy stien', e); } }
-  { const wb = new THREE.Box3(); G.children.forEach(o => { if (o.isMesh && o.userData.wall) wb.expandByObject(o); }); if (!wb.isEmpty()) { const s = wb.getSize(new THREE.Vector3()), m = 0.6, sl = new THREE.Mesh(new THREE.BoxGeometry(s.x + 2 * m, s.y + 2 * m, 0.25), new THREE.MeshStandardMaterial({color: L3.pl.slab, roughness: 0.95, envMapIntensity: 0.3}));
-    sl.position.set((wb.min.x + wb.max.x) / 2, (wb.min.y + wb.max.y) / 2, wb.min.z - 0.126); sl.userData.slab = 1; sl.raycast = () => {}; G.add(sl); } }      /* 14. 12.: základová doska – dom stojí, bez tieňov */
   // POMÚRNICA zo spoločného tvaru (platesOf – aj s úpravami používateľa: predĺženie, rezy, zmazanie); dá sa prestavať samostatne bez celého 3D
   let POMG = []; const pomExt = (P, z, h) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0] / 1000, p[1] / 1000))), {depth: h, bevelEnabled: false}); g.translate(0, 0, z); return g; };
   const buildPom = () => { POMG.forEach(o => { G.remove(o); o.geometry.dispose(); }); POMG = []; const PG = [], CP = [];
