@@ -94,6 +94,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - F5 v statike = prepočet celého modelu (Ctrl+F5 = obnova stránky): podpery podľa pravidiel pri prvkoch bez ručných podpier, potom posúdenie všetkých prvkov vo všetkých zapnutých stavoch v poradí podľa roly; stav vpravo dole, na konci počet vyhovuje / nevyhovuje / bez výsledku; farby prvkov v Rezive.
 - Prenos síl (pás vpravo, prepne na Čiary): farba prvku podľa roly (nosný jantárová, zavesený modrá, samostatný zelená, stuženie sivá), šípka od podpery do nosného prvku (modrá) alebo do pomúrnice (sivá), pri šípke obálka zvislej reakcie zo všetkých stavov (charakteristicky, po F5) „→ V3 1,24 kN“; legenda rolí dole.
 
+- Vzper z roviny (14. 12. „Pamir vyšiel, u nás červené“ + „stužujúce prvky zmenšujú vzperné dĺžky spodného pásu“): Lz prúta = najmenšie z (a) vzdialenosti lát / stužidiel pásu z Projektu (Stuženie pásov – horný / dolný pás, prázdne = nepoužije sa) a (b) najväčšieho poľa medzi koncami prúta a miestami, kde ho pripája zavetrenie / stuženie (kontakty zv, bod do 200 mm od osi); ručná hodnota v paneli prúta má prednosť. Predtým Lz = celá dĺžka prúta → vzper z roviny prehnane rozhodoval. OVERIŤ porovnaním s Pamirom.
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
