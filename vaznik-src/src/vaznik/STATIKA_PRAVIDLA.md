@@ -79,6 +79,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Priehyb (14. 12. „posúdenie priehybu – dosť dôležité“, `defCheck`): Posúdenie → karta Priehyb; EN 1995-1-1 čl. 7.2, tab. 7.2: w,inst ≤ L/300, w,fin ≤ L/200 (SK NA OVERIŤ), charakteristický stav (γ = 1), w,fin = w,inst·(1 + kdef·ψ2), stále ψ2 = 1, kdef tab. 3.2 podľa triedy prevádzky z Projektu (1: 0,6, 2: 0,8, 3: 2,0). Celý prvok = najväčší zvislý posun / rozpätie krajných podpier, prút = priehyb voči spojnici koncov / dĺžka prúta. V 3D zväčšený deformovaný tvar a w. Ručne overené: prostý nosník 5qL⁴/384EI (53,013 mm = 53,013 mm). Priehyb vstupuje aj do farby posúdeného prvku v 3D.
 - Zobrazenie Rezivo / Čiary (v úprave Výkres / Čiary) = prvé tlačidlo v páse vpravo, klik prepína; zo spodnej lišty odstránené (14. 12.).
 
+- 3D = statický priestor (14. 12. „statický priestor v 3D sa mi páči… starú 3D časť odstráň“): v hlavičke len 2D a statika; prechod do 3D vždy zapne statiku. Pás vpravo: Spoje = spojovací materiál zo spojov len na zobrazenie (nedá sa naň kliknúť, bez knižnice detailov vľavo). Kód starej 3D časti zatiaľ ostáva (skrytý) – odstrániť až po dohode, čo z nej treba preniesť (modelár spoja, štandardné spoje, knižnica, Plné / Spojovací).
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
