@@ -791,7 +791,8 @@ export function spLayer3d(ctx) {
       const bx = BX.get(o.s.id); if (bx) { const C = bx.getCenter(new THREE.Vector3()); sp.position.set(C.x, C.y, bx.max.z + (ok0 ? 0.03 : 0.08)); } else sp.position.set(o.c.at[0] / 1000, o.c.at[1] / 1000, (o.c.at[2] + z) / 1000); if (ok0) { sp.userData.tyDot = 1; sp.userData.ms = grp.children.filter(me => me.isMesh && me.userData.spid === o.s.id); TYD.push(sp); } const k0 = ok0 ? 0.007 : cur ? 0.034 : 0.024;      /* menšie značky (1. 12.: „bubliny sú veľké“) */ sp.scale.set(k0, k0, 1);      /* v poriadku = malý modrý bod (vidno aj z diaľky), problém = červené číslo */ sp.renderOrder = 1000; grp.add(sp); }); }
   let HWB = '';      /* 14. 12. „rýchlosť a zasekávanie“: v statike sa spojovací materiál neprestavuje pri každej zmene zobrazenia – len keď sa zmenia spoje */
   function rebuild() { try { sync2d(); } catch (e) { console.warn('spoje z 2D', e); }
-    if (SPS.ana && !SPS.mod && !SPS.tyV) { const hk = (SPS.SP.list || []).length + ':' + hsh(JSON.stringify(SPS.SP.list || [])); if (HWB === hk) { wsDraw(); need(); return; } HWB = hk; } else HWB = '';
+    if (SPS.ana && !SPS.mod && !SPS.tyV) { if (!SPS.anaSJ) { wsDraw(); need(); return; }      /* spoje vypnuté – spojovací materiál sa vôbec nestavia */
+      const hk = (SPS.SP.list || []).length + ':' + hsh(JSON.stringify(SPS.SP.list || [])); if (HWB === hk) { wsDraw(); need(); return; } HWB = hk; } else HWB = '';
     setTimeout(() => { warmMats(); warmStart(); }, 300); clear(grp); metalGlow(); pickSp = []; FOC = focIds(); wsDraw(); const Lb = L(), stack = {}, have = new Set(); HI = SPS.mod ? new Set() : lodSet();
     SPS.SP.list.forEach(s => { if (s.t && s.key) have.add(s.key); });
     if (SPS.tyV && !SPS.msel.length) { SPS.tyV = null; metalGlow(); if (ctx.clip) ctx.clip(null); if (ctx.tint) ctx.tint(false); if (ctx.xray && !SPS.mod) ctx.xray(spView() !== 'plne'); }
