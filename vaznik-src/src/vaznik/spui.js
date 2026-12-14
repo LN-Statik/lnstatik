@@ -380,8 +380,10 @@ export function spLayer3d(ctx) {
       /* mriežka podlahy (1 m) pod strechou – orientácia v priestore ako v modelári */
       { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, z0 = 1e9; D.forEach(e => e.N.forEach(n => { x0 = Math.min(x0, n[0]); y0 = Math.min(y0, n[1]); x1 = Math.max(x1, n[0]); y1 = Math.max(y1, n[1]); z0 = Math.min(z0, n[2]); }));
         if (x0 < 1e9 && !SPS.anaNG) {      /* 14. 12. používateľ: mriežka v globálnom počiatku 0,0,0 (výška väzníka sa ráta od 0) – stred v 0,0, rovina z = 0, štvorce 1 m od počiatku; osi X / Y / Z v počiatku */
-          const ext = Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1)) / 1000, sz = Math.max(10, Math.ceil(ext * 1.15) * 2), gr = new THREE.GridHelper(sz, sz, 0x4A4D52, 0x34363A); gr.rotation.x = Math.PI / 2; gr.position.set(0, 0, 0); gr.material.transparent = true; gr.material.opacity = 0.4;      /* 14. 12.: „sieťku menej výraznú“ */ add(anaG, gr);
-          [[1, 0, 0, 0xE0605A], [0, 1, 0, 0x7BC86C], [0, 0, 1, 0x5B9BFF]].forEach(([a, b, c, col]) => { const ge = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0.001), new THREE.Vector3(a, b, c + 0.001)]); add(anaG, new THREE.Line(ge, new THREE.LineBasicMaterial({color: col})), 1); }); } }
+          /* 14. 12. používateľ: „v nule je spodok steny“ – rovina mriežky = spodok stien (najčastejší zb stien, ako pri kreslení stien v 3D) */
+          const zbs = ((R.pmr && R.pmr.layout && R.pmr.layout.walls) || []).map(w => w.zb).filter(v => v != null), z0g = (zbs.length ? zbs.sort((a, b) => zbs.filter(v => v === b).length - zbs.filter(v => v === a).length)[0] : 0) / 1000;
+          const ext = Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1)) / 1000, sz = Math.max(10, Math.ceil(ext * 1.15) * 2), gr = new THREE.GridHelper(sz, sz, 0x4A4D52, 0x34363A); gr.rotation.x = Math.PI / 2; gr.position.set(0, 0, z0g); gr.material.transparent = true; gr.material.opacity = 0.4;      /* 14. 12.: „sieťku menej výraznú“ */ add(anaG, gr);
+          [[1, 0, 0, 0xE0605A], [0, 1, 0, 0x7BC86C], [0, 0, 1, 0x5B9BFF]].forEach(([a, b, c, col]) => { const ge = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, z0g + 0.001), new THREE.Vector3(a, b, z0g + c + 0.001)]); add(anaG, new THREE.Line(ge, new THREE.LineBasicMaterial({color: col})), 1); }); } }
     anaG.visible = true;
     /* vybraný prvok – modro navrchu, popisy N… / B… */
     const e = sel != null ? D.find(x => x.k === sel) : null; if (!e) return;
