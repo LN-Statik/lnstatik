@@ -45,7 +45,7 @@ export async function spLoad(zk) { Object.assign(SPS, {zk, SP: {v: 1, list: []},
     const bk = bkGet(zk); if (bk && bk.SP && Array.isArray(bk.SP.list) && !bk.SP.list.length && (SPS.SP.list || []).length) bkSet(zk, null);      /* 13. 12.: prázdna záloha nikdy neprepíše uložené spoje */
     else if (bk && bk.rev === SPS.rev && Array.isArray(bk.SP && bk.SP.list) && JSON.stringify(bk.SP) !== JSON.stringify(SPS.SP)) { SPS.SP = bk.SP; spStatus('Obnovené neuložené zmeny z tohto zariadenia'); spSave(); }
     { const seen = new Set(), L0 = SPS.SP.list || [], L1 = L0.filter(x => { if (!x.t || !x.key) return true; const k = x.key + '|' + x.t + '|' + JSON.stringify(x.dp || null) + '|' + (x.lv || ''); if (seen.has(k)) return false; seen.add(k); return true; }); const L2 = L1.filter(x => !(x.t === 'D02' && /^vv:/.test(x.key || '')));      /* D02 (uhoľníky na pomúrnici) do námetku nepatrí – tam len THT (používateľ 30. 11.) */ if (!SPP.vv.longer.B03) L2.forEach(x => { if (x.t === 'B05' && x.auto) x.t = 'B03'; });      /* automatické B05 späť na B03 (dlhší variant vypnutý 1. 12.) */
-    { const seenT = new Set(); for (let i = L2.length - 1; i >= 0; i--) { const x = L2[i], kk = x.key + '|' + x.t + '|' + (x.lv || ''); if (x.t && seenT.has(kk)) L2.splice(i, 1); else seenT.add(kk); } }
+    { const seenT = new Set(); for (let i = L2.length - 1; i >= 0; i--) { const x = L2[i], kk = x.key + '|' + x.t + '|' + (x.lv || '') + (x.nm ? '|' + JSON.stringify(x.dp || null) : '');      /* spoje zo Segmentu (nm) sú na jednom mieste viackrát s iným posunom */ if (x.t && seenT.has(kk)) L2.splice(i, 1); else seenT.add(kk); } }
     { const lg = SPP.vv.longer, has = new Set(L2.map(x => x.key + '|' + x.t)); const L3 = L2.filter(x => !(x.t && lg[x.t] && has.has(x.key + '|' + lg[x.t]))); L2.length = 0; L3.forEach(x => L2.push(x)); }      // B03 aj B05 na jednom mieste → ostane dlhší (1. 12.)
     if (L2.length < L0.length) { SPS.SP.list = L2; SPS.dedup = L0.length - L2.length; } }      /* rovnaký spoj dvakrát na tom istom mieste (25WW22: A01) → jeden */
     LAST = JSON.stringify(SPS.SP.list || []); jobVersions();
@@ -1084,13 +1084,19 @@ export function spLayer3d(ctx) {
   /* 13. 12. používateľ: „3D detaily sa vkladajú podľa symbolov v 2D“ – každý 2D symbol s miestom (key) = spoj v 3D na tom mieste (z2d).
      Automatické spoje z pravidiel 3D (auto) sa zrušia; ručné úpravy v 3D (bez auto/z2d) ostanú a na ich mieste 2D nič nepridá. */
   let Z2S = null;
-  function sync2d() { const S2 = SPS.z2d ? SPS.z2d() : null; if (!S2 || SPS.ro) return false; const W = S2.filter(q => q.key && byKey[q.key]);      /* 13. 12. používateľ: v 2D nič nie je → ani v 3D nič (staré automatické spoje preč); ručné spoje z 3D ostávajú */
+  /* 14. 12. používateľ („kotvy si prečo nepridal do 3D?“): symboly zo Segmentu (napr. kotvy pomúrnice A01) nemajú miesto spoja – priradia sa k najbližšiemu uloženiu väzníka
+     na pomúrnici a posunú sa presne na miesto symbolu (bez posunu do stredu poľa) */
+  const segTo3d = q => { let best = null, bd = 4000; Object.values(byKey).forEach(c => { if (c.kd !== 'ul' || !c.X || !c.Y) return; const d = Math.hypot(q.x - c.at[0], q.y - c.at[1]); if (d < bd) { bd = d; best = c; } }); if (!best) return null;
+    const dx = q.x - best.at[0], dy = q.y - best.at[1], lx = Math.hypot(best.X[0], best.X[1]) || 1, ly = Math.hypot(best.Y[0], best.Y[1]) || 1;
+    return {key: best.key, dp: [Math.round((dx * best.X[0] + dy * best.X[1]) / (lx * lx)), Math.round((dx * best.Y[0] + dy * best.Y[1]) / (ly * ly)), 0], nm: 1}; };
+  function sync2d() { const S2 = SPS.z2d ? SPS.z2d() : null; if (!S2 || SPS.ro) return false;
+    const W = S2.filter(q => q.key && byKey[q.key]).concat(S2.filter(q => q.key && !byKey[q.key] && /^sg:/.test(q.key)).map(q => { const m = segTo3d(q); return m ? Object.assign({}, q, m, {seg: 1}) : null; }).filter(Boolean));      /* 13. 12. používateľ: v 2D nič nie je → ani v 3D nič (staré automatické spoje preč); ručné spoje z 3D ostávajú */
     const t3 = q => { if (q.n !== 'E01') return q.n; const e = ruleOf(getRules(), KIND(byKey[q.key])).t.find(t => /^E0[34]$/.test(t)); return e || 'E01'; };      /* vo výkrese neutrálna E01, v 3D ľavá / pravá podľa voľnej strany */
-    const want = W.map(q => q.key + '|' + t3(q)), sig = want.slice().sort().join(','); if (sig === Z2S) return false; Z2S = sig;
+    const want = W.map(q => q.key + '|' + t3(q) + (q.seg ? '|' + q.dp.join(',') : '')), sig = want.slice().sort().join(','); if (sig === Z2S) return false; Z2S = sig;
     const ws = new Set(want), man = new Set(SPS.SP.list.filter(sp => !sp.auto && !sp.z2d && sp.key).map(sp => sp.key)), n0 = JSON.stringify(SPS.SP.list);
-    SPS.SP.list = SPS.SP.list.filter(sp => !(sp.auto && byKey[sp.key]) && !(sp.z2d && !ws.has(sp.key + '|' + sp.t)));
-    const have = new Set(SPS.SP.list.filter(sp => sp.z2d).map(sp => sp.key + '|' + sp.t));
-    W.forEach((q, i) => { const id = want[i]; if (have.has(id) || man.has(q.key)) return; have.add(id); let ob = q.ob; try { ob = ob || objRef(R, [q.x, q.y]); } catch (e) { ob = null; } SPS.SP.list.push(Object.assign({id: uid(), t: t3(q), key: q.key, z2d: 1}, ob ? {ob} : {})); });      /* 13. 12.: spoj vie, ku ktorému väzníku a stene patrí */
+    SPS.SP.list = SPS.SP.list.filter(sp => !(sp.auto && byKey[sp.key]) && !(sp.z2d && !ws.has(sp.key + '|' + sp.t + (sp.nm ? '|' + (sp.dp || []).join(',') : ''))));
+    const have = new Set(SPS.SP.list.filter(sp => sp.z2d).map(sp => sp.key + '|' + sp.t + (sp.nm ? '|' + (sp.dp || []).join(',') : '')));
+    W.forEach((q, i) => { const id = want[i]; if (have.has(id) || man.has(q.key)) return; have.add(id); let ob = q.ob; try { ob = ob || objRef(R, [q.x, q.y]); } catch (e) { ob = null; } SPS.SP.list.push(Object.assign({id: uid(), t: t3(q), key: q.key, z2d: 1}, q.seg ? {dp: q.dp, nm: 1} : {}, ob ? {ob} : {})); });      /* 13. 12.: spoj vie, ku ktorému väzníku a stene patrí */
     SPS.SP.migPn = 1; if (JSON.stringify(SPS.SP.list) === n0) return false; LAST = JSON.stringify(SPS.SP.list); if (!SPS.SP.list.length) SPS.forceEmpty = true; spSaveRaw(); return true; }      /* prevzatie z 2D nie je krok pre Ctrl+Z */
   try { if (sync2d()) setTimeout(() => { rebuild(); ctx.changed && ctx.changed(); }, 0); } catch (e) { console.warn('spoje z 2D', e); }      /* 13. 12.: 3D sa prekreslí hneď po prevzatí z 2D (inak ostali staré spoje na obrazovke) */
   /* 13. 12.: pomúrnica upravená v 2D – prestavať pomúrnice a miesta spojov v 3D */

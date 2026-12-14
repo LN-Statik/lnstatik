@@ -300,4 +300,4 @@ export function typeShapes(ty, c, L, hi) { const out = []; typePc(ty, L, c.kd).f
 export function typeCenter(ty, c, L) { const P = typePc(ty, L, c.kd).map(q => pcResolve(q, c).P); if (!P.length) return c.at; return [0, 1, 2].map(i => P.reduce((a, p) => a + p[i], 0) / P.length); }
 
 // posun celého detailu v ráme miesta (kotva kdekoľvek po pomúrnici): s.dp = [pozdĺž X, naprieč Y] mm
-export const cOf = (s, c) => { if (!c || !s || !s.dp) return c; const d = s.dp, z = d[2] || 0; return Object.assign({}, c, {at: [c.at[0] + c.X[0] * d[0] + c.Y[0] * d[1], c.at[1] + c.X[1] * d[0] + c.Y[1] * d[1], c.at[2] + z]}); };
+export const cOf = (s, c) => { if (!c || !s || !s.dp) return c; const d = s.dp, z = d[2] || 0; return Object.assign({}, c, {at: [c.at[0] + c.X[0] * d[0] + c.Y[0] * d[1], c.at[1] + c.X[1] * d[0] + c.Y[1] * d[1], c.at[2] + z]}, s.nm ? {mid: null, midXY: null} : {}); };      /* nm = presne na mieste (zo Segmentu), bez posunu do stredu poľa */

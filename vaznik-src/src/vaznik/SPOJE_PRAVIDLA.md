@@ -200,6 +200,7 @@ Nové pravidlo od používateľa: jedna veta do správnej témy v PLATÍ TERAZ (
 - Kríženie → kto končí na kom (14. 12., voľba pri dvojici, predvolené kdekoľvek): „A končí na B“ = koniec osi A pri mieste spoja (bližšie ako tolerancia koniec + polovica šírky B) a B ide ďalej; „len kríženie“ = ani jeden tam nekončí (`st.who`).
 - Kríženie → len voľný koniec (14. 12., voľba pri dvojici, predvolene vypnutá): spoj nie tam, kde prvok pokračuje iným prvkom v jeho smere (styk K4 → N5 na V15, kde už je spojovací); pokračuje = odchýlka smeru ≤ tol. cont (10°), osi bližšie ako polovice šírok + tol. koniec a druhý siaha za koniec prvku.
 - Kríženie: dvojica v jednom spoji len raz (14. 12. – dve polohy pre jednu dvojicu zrušené na želanie).
+- Segment → 3D (14. 12.): symboly zo Segmentu (napr. kotvy A01 na pomúrnici) idú do 3D presne na miesto symbolu – priradené k najbližšiemu uloženiu väzníka na pomúrnici s posunom (`dp`, `nm` = bez posunu do stredu poľa).
 - Tab = prepnúť 3D ⇄ Pôdorys (prepínanie viditeľnosti v 3D tabom zrušené, 3. 12.).
 - Touchpad: 2 prsty = posun, roztiahnuť prsty = zoom; koliesko myši = zoom (pôdorys aj 3D).
 - Materiál v 2D = symbol × položky katalógu (spkat.js = hárok Detaily v 1_SP_Gen_Pro2026.xlsm).
