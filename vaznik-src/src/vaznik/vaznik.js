@@ -154,7 +154,7 @@ function setMode(m) {
 /* DOČASNÉ MERANIE (14. 12., na ladenie plynulosti 2D → 3D u používateľa; po zistení príčiny odstrániť): po prepnutí ukáže na 4 s časy */
 function swDiag(t0, tj) { const fr = []; let last = performance.now(), n = 0; const f = () => { const now = performance.now(); fr.push(now - last); last = now; if (++n < 30) requestAnimationFrame(f); else show(); }; requestAnimationFrame(f);
   const show = () => { const first = fr[0] + fr[1], mx = Math.max(...fr.slice(2)), el = document.createElement('div'); el.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9999;font:12px system-ui;color:#ddd;background:rgba(20,20,24,.92);border:1px solid #444;border-radius:8px;padding:8px 10px;pointer-events:none';
-    el.textContent = `3D: program ${Math.round(tj - t0)} ms · prvý obraz ${Math.round(first)} ms · najdlhší ďalší snímok ${Math.round(mx)} ms`; document.body.appendChild(el); setTimeout(() => el.remove(), 5000); }; }
+    el.textContent = `3D: prepnutie ${Math.round(tj - t0)} ms · prvý obraz ${Math.round(first)} ms · najdlhší ďalší snímok ${Math.round(mx)} ms · obnova: ${(VZ.dg || []).map(([n, v]) => n + ' ' + Math.round(v)).join(', ')}`; document.body.appendChild(el); setTimeout(() => el.remove(), 5000); }; }
 /* 14. 12. (meranie u používateľa: prepnutie 2D → 3D = 350 ms v programe, skoro celé prestavba spojov v 3D): spoje v 3D sa prestavia len vtedy, keď sa od posledného 3D niečo zmenilo – symboly v 2D, zoznam spojov, pomúrnica */
 const LIBID = new WeakMap(); let LIBN = 0;
 function rbSig() { let z = ''; try { z = (SPS.z2d ? SPS.z2d() || [] : []).map(q => (q.key || '') + '|' + (q.n || q.t || '') + '|' + Math.round(q.x || 0) + ',' + Math.round(q.y || 0)).join(';'); } catch (e) { z = String(Math.random()); }
@@ -165,7 +165,8 @@ function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn ||
   VZ.view = '3d'; VZ.lastMain = 'spoje'; SPS.on = true; LSset('lnsm_vzk_v', 'spoje'); SPS.nosym = true;
   const wrap = V3.box.parentElement; cur.style.display = 'none'; cur.removeAttribute('id'); main.insertBefore(V3.box, cur); if (wrap && wrap.classList.contains('vz-park') && !wrap.children.length) wrap.remove();
   syncMode(); HOST.querySelectorAll('.ap-seg [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === 'spoje')); { const sb = HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }
-  view3d(V3.box); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); }
+  if (V3.wake) V3.wake(); V3.need();      /* 14. 12.: najprv ukázať hotové 3D, obnovu (spoje, paleta) až po prvom obraze – prepnutie je okamžité */
+  requestAnimationFrame(() => setTimeout(() => { if (VZ.view !== '3d' || !V3) return; upd3d(); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } V3.need(); }, 0));
   const rm = () => { if (cur.isConnected && VZ.view === '3d') cur.remove(); }; setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(rm, {timeout: 3000}) : rm()), 800);
   return true; }
 // plocha strechy: roviny z Pamiru (pôdorys) a sklon každej roviny z horných pásov väzníkov, ktoré v nej ležia (medián) → m² v sklone = pôdorys / cos(sklon)
@@ -369,8 +370,14 @@ function beamSplit(WS, zm) { const out = [], full = WS.map((w, i) => ({w, i})).f
     if (cut.full[1] - cut.full[0] > 20) out.push([Object.assign({}, w, {poly: piece(cut.full), zb: zm}), i]);
     if (cut.beam[1] - cut.beam[0] > 20) out.push([Object.assign({}, w, {poly: piece(cut.beam)}), i]); });
   return out; }
+/* obnova pripraveného 3D (výber, pomúrnica, spoje, paleta) – s meraním jednotlivých častí (DOČASNÉ: VZ.dg) */
+function upd3d() { const D = VZ.dg = [], T = (n, f) => { const t0 = performance.now(); try { return f(); } finally { D.push([n, performance.now() - t0]); } };
+  T('výber', () => V3.sel(VZ.sel));
+  try { const ps = T('pomúrnica?', () => JSON.stringify(POME.m)); if (VZ.pomSt !== ps) { VZ.pomSt = ps; T('pomúrnica', () => V3.spL.pomSync()); VZ.rbSig = T('spoje?', rbSig); }
+    else if (!VZ.noRb) { const s = T('spoje?', rbSig); if (s !== VZ.rbSig) { T('spoje', () => V3.spL.rebuild()); VZ.rbSig = T('spoje?', rbSig); } }
+    T('paleta', () => V3.palDraw()); } catch (e) { console.error(e); } }
 function view3d(box) {
-  if (V3 && V3.box === box) { if (V3.wake) V3.wake(); V3.sel(VZ.sel); try { if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } else if (!VZ.noRb && rbSig() !== VZ.rbSig) { V3.spL.rebuild(); VZ.rbSig = rbSig(); } V3.palDraw(); } catch (e) { console.error(e); } V3.need(); return; }      /* 13. 12.: pomúrnica upravená v 2D → 3D */
+  if (V3 && V3.box === box) { if (V3.wake) V3.wake(); upd3d(); V3.need(); return; }      /* 13. 12.: pomúrnica upravená v 2D → 3D */
   disposeV3();
   const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x0B0C0E : 0xEFEEEA); box.appendChild(renderer.domElement);
