@@ -124,3 +124,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Overiť cpe,10 a rozdelenie oblastí priamo v EN 1991-1-4 + SK NA.
 - Únosnosti spojov (THT, uholníky, kotvy) – zdroj (ETA výrobcu), s článkom.
 - Ikonka ✓ vedľa Posúdenia v lište vypína/zapína zelené/červené označenie prepočítaných prvkov v 3D (predvolene zapnuté, pamätá sa).
+- Poučenie (14. 12.): v spPalette (lišta/panel) nie je `zat`/`R` – zaťaženie len cez `SPS.SP.zat`; chyba v šablóne zhodí celú lištu aj panel. Po úprave šablóny lišty overiť vykreslenie s otvorenou kartou.
