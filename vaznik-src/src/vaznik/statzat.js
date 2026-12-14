@@ -105,15 +105,30 @@ export const PF = [
   ['h', 'Výška budovy (hrebeň)', 'num', 'mm', null, 'pre vietor ze – z modelu, ak sa dá'],
   ['sc', 'Trieda prevádzky', 'sel', [['1', '1 – vnútri, vykurované'], ['2', '2 – pod strechou, nevykurované'], ['3', '3 – vonku']], '2', 'EN 1995-1-1 čl. 2.3.1.3 – krov v podkroví obvykle 2 – OVERIŤ'],
   ['cc', 'Trieda následkov', 'sel', [['CC1', 'CC1'], ['CC2', 'CC2'], ['CC3', 'CC3']], 'CC2', 'EN 1990 príl. B – rodinný dom obvykle CC2 – OVERIŤ'],
-  ['mat', 'Materiál (predvolený)', 'sel', [['C16', 'C16'], ['C20', 'C20'], ['C24', 'C24'], ['C30', 'C30'], ['GL24h', 'GL24h']], 'C24', 'EN 338 / EN 14080 – podľa exportu strechy, inak OVERIŤ']];
+  ['mat', 'Materiál (predvolený)', 'sel', [['C16', 'C16'], ['C20', 'C20'], ['C24', 'C24'], ['C30', 'C30'], ['GL24h', 'GL24h']], 'C24', 'EN 338 / EN 14080 – podľa exportu strechy, inak OVERIŤ'],
+  /* 14. 12. používateľ: „Projekt je ešte veľmi málo rozpracovaný“ – miesto, limity priehybu (predtým skryté čísla v kóde), autori reportu */
+  ['miesto', 'Miesto stavby', 'txt', null, null, 'z exportu strechy, ak je – inak zadaj'],
+  ['winst', 'Limit priehybu w,inst', 'num', 'L / …', 300, 'EN 1995-1-1 tab. 7.2 (L/300 – L/500) – SK NA OVERIŤ'],
+  ['wfin', 'Limit priehybu w,fin', 'num', 'L / …', 200, 'EN 1995-1-1 tab. 7.2 (L/150 – L/300) – SK NA OVERIŤ'],
+  ['autor', 'Vypracoval', 'txt', null, null, 'meno na titulnej strane reportu'],
+  ['kontr', 'Kontroloval', 'txt', null, null, 'statik, ktorý výpočet overil'],
+  ['rev', 'Revízia', 'txt', null, null, 'napr. A, B…']];
+export const PGRP = [['Normy', ['norma']], ['Lokalita a klíma', ['miesto', 'alt', 'sz', 'wz', 'ter']], ['Budova', ['h']], ['Drevo a návrh', ['sc', 'cc', 'mat']], ['Použiteľnosť (priehyb)', ['winst', 'wfin']], ['Report', ['autor', 'kontr', 'rev']]];
 export function proj(R) { if (!SPS.SP) return {}; const P = SPS.SP.proj = SPS.SP.proj || {}, L = R && R.load || {};
-  if (P.sz == null && L.sz) P.sz = String(L.sz); if (P.wz == null && L.wz) P.wz = String(L.wz);
+  if (P.sz == null && L.sz) P.sz = String(L.sz); if (P.wz == null && L.wz) P.wz = String(L.wz); if (P.miesto == null && R && R.meta && R.meta.TextValue1) P.miesto = String(R.meta.TextValue1);
   if (P.h == null && R && R.sol) { let zt = -1e9; R.sol.forEach(S => (S.members || []).forEach(m => (m.V || []).forEach(v => { const z = S.mx ? S.mx.o[2] + v[0] * S.mx.ex[2] + v[1] * S.mx.ey[2] + v[2] * S.mx.ez[2] : 0; zt = Math.max(zt, z); }))); const zb = ((R.pmr && R.pmr.layout && R.pmr.layout.walls) || []).map(w => w.zb).filter(v => v != null); if (zt > -1e9) P.h = Math.round(zt - (zb.length ? Math.min(...zb) : 0)); }
   PF.forEach(([k, , , , d]) => { if (P[k] == null && d != null) P[k] = d; }); return P; }
 export function projView(el, R, redo, close) { const P = proj(R), L = R && R.load || {}, src = k => ({sz: L.sz ? 'zo zákazky (export strechy)' : '', wz: L.wz ? 'zo zákazky (export strechy)' : '', h: 'z modelu – od spodku stien po najvyšší bod'})[k] || '';
-  el.innerHTML = `<div class="sj-w zt"><header class="sj-h"><b>Projekt</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd zt-b zt-1"><section class="zt-r">
-    ${PF.map(([k, l, t, o, , nt]) => `<div class="zt-row"><label>${l}</label>${t === 'sel' ? `<div class="ro-seg">${o.map(([v, n]) => `<button class="${String(P[k]) === v ? 'on' : ''}" data-pv="${k}:${esc(v)}">${esc(n)}</button>`).join('')}</div>` : `<span><input class="zt-q${t === 'txt' ? ' zt-tx' : ''}" data-pf="${k}" ${t === 'num' ? 'inputmode="decimal"' : ''} value="${esc(P[k] != null ? P[k] : '')}" placeholder="–">${t === 'num' ? ' ' + o : ''}</span>`}<span class="zt-s">${esc(src(k) || nt)}</span></div>`).join('')}
-    <p class="zt-n">Výsledky budú predbežné, kým ich neoverí statik. Hodnoty označené OVERIŤ treba potvrdiť.</p></section></div></div>`;
+  const F = Object.fromEntries(PF.map(f => [f[0], f])), n2 = v => String(v).replace('.', ','), sc = String(P.sc || 2);
+  const fld = k => { const [, l, t, o, , nt] = F[k]; return `<div class="zt-row"><label>${l}</label>${t === 'sel' ? `<div class="ro-seg">${o.map(([v, nm]) => `<button class="${String(P[k]) === v ? 'on' : ''}" data-pv="${k}:${esc(v)}">${esc(nm)}</button>`).join('')}</div>` : `<span>${t === 'num' && /^L/.test(o) ? 'L / ' : ''}<input class="zt-q${t === 'txt' ? ' zt-tx' : ''}" data-pf="${k}" ${t === 'num' ? 'inputmode="decimal"' : ''} value="${esc(P[k] != null ? P[k] : '')}" placeholder="–">${t === 'num' && !/^L/.test(o) ? ' ' + o : ''}</span>`}<span class="zt-s">${esc(src(k) || nt)}</span></div>`; };
+  /* odvodené hodnoty – len na čítanie, aby bolo vidieť, čo z nastavení vyplýva */
+  const der = {'Lokalita a klíma': [['Sneh – export', L.snow != null ? n2(Math.round(L.snow) / 1000) + ' kN/m² (SNOW_LOAD)' : '–'], ['Vietor – export', L.wind != null ? n2(Math.round(L.wind) / 1000) + ' kN/m² (WIND_LOAD)' : '–']],
+    'Budova': [['Strecha – stále', [L.roof != null ? 'plášť ' + n2(Math.round(L.roof) / 1000) + ' kN/m²' : '', L.ceil != null ? 'podhľad ' + n2(Math.round(L.ceil) / 1000) + ' kN/m²' : ''].filter(Boolean).join(' · ') || '–'], ['Prvkov v modeli', String((R.sol || []).length)]],
+    'Drevo a návrh': [['k<sub>def</sub>', n2({1: 0.6, 2: 0.8, 3: 2.0}[sc]) + ' (EN 1995-1-1 tab. 3.2, rastlé drevo)'], ['k<sub>mod</sub> stále / krátkodobé / okamžité', ({1: '0,6 / 0,9 / 1,1', 2: '0,6 / 0,9 / 1,1', 3: '0,5 / 0,7 / 0,9'})[sc] + ' (tab. 3.1)'], ['γ<sub>M</sub>', /^GL/.test(P.mat) ? '1,25 (lepené drevo)' : '1,3 (rastlé drevo)' + ' – EN 1995-1-1 tab. 2.3'], ['K<sub>FI</sub>', ({CC1: '0,9', CC2: '1,0', CC3: '1,1'})[P.cc] + ' (EN 1990 príl. B, tab. B3) – zatiaľ sa nepoužíva']]};
+  el.innerHTML = `<div class="sj-w zt"><header class="sj-h"><b>Projekt</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd zt-b zt-1 zt-pj"><section class="zt-r">
+    <div class="pj-hd"><div><b>${esc((typeof SPS.zk === 'string' && SPS.zk) || '')}</b><span>${esc(P.miesto || '')}</span></div><em>statický výpočet – drevené väzníky · PREDBEŽNÉ, kým ho neoverí statik</em></div>
+    ${PGRP.map(([g, ks]) => `<div class="zt-card"><h5>${esc(g)}</h5>${ks.filter(k => F[k]).map(fld).join('')}${(der[g] || []).map(([l, v]) => `<div class="zt-row pj-der"><label>${l}</label><span>${v}</span><span></span></div>`).join('')}</div>`).join('')}
+    <p class="zt-n">Hodnoty označené OVERIŤ treba potvrdiť (SK NA). Limity priehybu sa hneď použijú v posúdení.</p></section></div></div>`;
   const save = () => { zatSave(); redo(); };
   el.querySelector('[data-jx]').onclick = close;
   el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.pv.split(':'); P[k] = v; save(); });
@@ -136,18 +151,30 @@ export function prvkyView(el, R, redo, close) { const P = proj(R), M = SPS.SP.ma
 // Automaticky zo stavov podľa druhu: EN 1990 rov. 6.10 (STR), γ podľa tab. A1.2(B), ψ podľa tab. A1.1 – hodnoty SK NA OVERIŤ.
 export const GAM = {Gsup: 1.35, Ginf: 1.0, Q: 1.5}, PSI = {S: [0.5, 0.2, 0], W: [0.6, 0.2, 0], Q: [0, 0, 0], I: [0.7, 0.5, 0.3]};
 export function kombinacie(Z) { const C = Z.cases.filter(c => !c.off), P = Object.fromEntries(C.map(c => [c.id, caseProps(c)])), ids = t => C.filter(c => c.typ === t).map(c => c.id), G = ids('G'), V = ['S', 'W', 'Q', 'I'].filter(t => ids(t).length), out = [];
-  /* 14. 12.: ψ podľa kategórie stavu; výlučné: kat. H sa nekombinuje so snehom ani vetrom (EN 1991-1-1 čl. 3.3.2(1)) */
-  const excl = (a, b) => (P[a].ex === 'H' && ['S', 'W'].includes((C.find(c => c.id === b) || {}).typ)) || (P[b].ex === 'H' && ['S', 'W'].includes((C.find(c => c.id === a) || {}).typ));
-  const row = (nm, kind, f, note) => out.push({nm, kind, f, note}), r2 = v => Math.round(v * 100) / 100, LBL = {S: 'sneh', W: 'vietor', Q: 'úžitkové', I: 'iné'};
-  const fG = g => Object.fromEntries(G.map(id => [id, g]));
-  row('MSÚ 1', 'MSÚ', fG(GAM.Gsup), 'len stále');
-  V.forEach(lead => { const L0 = ids(lead), f = fG(GAM.Gsup); L0.forEach(id => { f[id] = GAM.Q; }); V.filter(t => t !== lead).forEach(t => ids(t).forEach(id => { if (L0.some(l => excl(l, id))) return; f[id] = r2(GAM.Q * P[id].psi[0]); })); row('MSÚ ' + (out.length + 1), 'MSÚ', f, 'hlavné: ' + LBL[lead]); });
-  if (ids('W').length) { const f = fG(GAM.Ginf); ids('W').forEach(id => { f[id] = GAM.Q; }); row('MSÚ ' + (out.length + 1), 'MSÚ', f, 'vietor – sanie / zdvih (stále priaznivé)'); }
-  const n0 = out.length; V.forEach(lead => { const L0 = ids(lead), f = fG(1); L0.forEach(id => { f[id] = 1; }); V.filter(t => t !== lead).forEach(t => ids(t).forEach(id => { if (L0.some(l => excl(l, id))) return; f[id] = P[id].psi[0]; })); row('MSP ' + (out.length - n0 + 1), 'MSP charakteristická', f, 'hlavné: ' + LBL[lead]); });
-  { const f = fG(1); V.forEach(t => ids(t).forEach(id => { if (P[id].psi[2]) f[id] = P[id].psi[2]; })); row('MSP ' + (out.length - n0 + 1), 'MSP kvázistála', f, 'dotvarovanie (ψ2)'); }
-  return out; }
+  /* 14. 12. používateľ: „výsledné kombinácie po rozložení, rozdelené podľa hlavných premenných“ – stavy jedného druhu sú ALTERNATÍVY (S1 alebo S2, W1 alebo W2);
+     rozložená kombinácia = jeden stav hlavného druhu + pre každý sprievodný druh jeden jeho stav alebo žiadny. Kat. H nie so snehom a vetrom (EN 1991-1-1 čl. 3.3.2). */
+  const typOf = id => (C.find(c => c.id === id) || {}).typ, excl = (a, b) => (P[a].ex === 'H' && ['S', 'W'].includes(typOf(b))) || (P[b].ex === 'H' && ['S', 'W'].includes(typOf(a)));
+  const r2 = v => Math.round(v * 100) / 100, LBL = {S: 'sneh', W: 'vietor', Q: 'úžitkové', I: 'iné'}, fG = g => Object.fromEntries(G.map(id => [id, g]));
+  const expand = (base, lead, accF) => { const L = []; (lead ? ids(lead) : [null]).forEach(l => { let A = [Object.assign({}, base, l ? {[l]: accF.lead} : {})];
+      V.filter(t => t !== lead).forEach(t => { const nx = []; A.forEach(f => { nx.push(f); ids(t).forEach(id => { if (l && excl(l, id)) return; if (Object.keys(f).some(k => k !== id && P[k] && P[k].ex === 'H' && ['S', 'W'].includes(t))) return; const v = accF.acc(id); if (v) nx.push(Object.assign({}, f, {[id]: v})); }); }); A = nx; });
+      L.push(...A); }); return L; };
+  const row = (grp, nm, kind, f, note, exp) => out.push({grp, nm, kind, f, note, exp: exp || [f]});
+  row('MSÚ – len stále', 'MSÚ 1', 'MSÚ', fG(GAM.Gsup), 'len stále');
+  V.forEach(lead => { const f = fG(GAM.Gsup), L0 = ids(lead); L0.forEach(id => { f[id] = GAM.Q; }); V.filter(t => t !== lead).forEach(t => ids(t).forEach(id => { if (L0.every(l => excl(l, id))) return; f[id] = r2(GAM.Q * P[id].psi[0]); }));
+    row('MSÚ – hlavné ' + LBL[lead], 'MSÚ ' + (out.length + 1), 'MSÚ', f, 'hlavné: ' + LBL[lead], expand(fG(GAM.Gsup), lead, {lead: GAM.Q, acc: id => r2(GAM.Q * P[id].psi[0])})); });
+  if (ids('W').length) { const f = fG(GAM.Ginf); ids('W').forEach(id => { f[id] = GAM.Q; }); row('MSÚ – zdvih vetrom', 'MSÚ ' + (out.length + 1), 'MSÚ', f, 'vietor – sanie / zdvih (stále priaznivé)', ids('W').map(id => Object.assign(fG(GAM.Ginf), {[id]: GAM.Q}))); }
+  const n0 = out.length; V.forEach(lead => { const f = fG(1), L0 = ids(lead); L0.forEach(id => { f[id] = 1; }); V.filter(t => t !== lead).forEach(t => ids(t).forEach(id => { if (L0.every(l => excl(l, id))) return; f[id] = P[id].psi[0]; }));
+    row('MSP charakteristická – hlavné ' + LBL[lead], 'MSP ' + (out.length - n0 + 1), 'MSP charakteristická', f, 'hlavné: ' + LBL[lead], expand(fG(1), lead, {lead: 1, acc: id => P[id].psi[0]})); });
+  { const f = fG(1); V.forEach(t => ids(t).forEach(id => { if (P[id].psi[2]) f[id] = P[id].psi[2]; })); row('MSP kvázistála', 'MSP ' + (out.length - n0 + 1), 'MSP kvázistála', f, 'dotvarovanie (ψ2)', expand(fG(1), null, {acc: id => P[id].psi[2]})); }
+  out.forEach(r => { r.exp = r.exp.map((f, i) => ({nm: r.nm + (r.exp.length > 1 ? '.' + (i + 1) : ''), f})); }); return out; }
 export function kombView(el, R, redo, close) { const Z = zat(R), K = kombinacie(Z), C = Z.cases.filter(c => !c.off), n = v => v == null ? '' : String(v).replace('.', ',');
+  const fx = f => C.filter(c => f[c.id]).map(c => `<span class="kb-t"><b>${n(f[c.id])}</b>·${esc(c.id)}</span>`).join('<i>+</i>');      /* čitateľný zápis: 1,35·G0 + 1,5·S1 + … */
+  const fxG = f => { const T = []; C.forEach(c => { if (!f[c.id]) return; if (c.typ === 'G') { T.push([f[c.id], [c.id]]); return; } const g = T.find(x => x.t === c.typ && x[0] === f[c.id]); if (g) g[1].push(c.id); else T.push(Object.assign([f[c.id], [c.id]], {t: c.typ})); });
+    return T.map(([v, L]) => `<span class="kb-t"><b>${n(v)}</b>·${L.length > 1 ? '(' + L.map(esc).join(' <u>alebo</u> ') + ')' : esc(L[0])}</span>`).join('<i>+</i>'); };      /* všeobecný zápis: alternatívy jedného druhu v zátvorke */
+  const grps = [...new Set(K.map(k => k.grp))], nE = K.reduce((a, k) => a + k.exp.length, 0);
   el.innerHTML = `<div class="sj-w zt"><header class="sj-h"><b>Kombinácie</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd zt-b zt-1"><section class="zt-r">
-    <table class="zt-t zt-k"><thead><tr><th>Kombinácia</th><th>Druh</th>${C.map(c => `<th title="${esc(c.n)}">${esc(c.id)}</th>`).join('')}<th></th></tr></thead><tbody>${K.map(k => `<tr><td><b>${esc(k.nm)}</b></td><td class="zt-s">${esc(k.kind)}</td>${C.map(c => `<td class="zt-c">${n(k.f[c.id])}</td>`).join('')}<td class="zt-s">${esc(k.note)}</td></tr>`).join('')}</tbody></table>
-    <p class="zt-n">EN 1990 rov. 6.10 (STR): γG = ${n(GAM.Gsup)} (nepriaznivé) / ${n(GAM.Ginf)} (priaznivé), γQ = ${n(GAM.Q)} – tab. A1.2(B). ψ0 / ψ1 / ψ2 podľa kategórie každého stavu (Zaťažovacie stavy → Vlastnosti) – tab. A1.1; vypnuté stavy sa nekombinujú; kat. H nie so snehom a vetrom. Hodnoty SK NA (aj 6.10a/b) <b>OVERIŤ</b>. Kombinácie sa tvoria samy zo zaťažovacích stavov podľa ich druhu.</p></section></div></div>`;
+    <div class="kb-sum">${K.length} kombinácií · po rozložení <b>${nE}</b> · stavy jedného druhu sú alternatívy (napr. S1 alebo S2), sprievodný stav môže aj chýbať</div>
+    ${grps.map(g => { const KK = K.filter(k => k.grp === g); return `<div class="zt-card kb-g"><h5>${esc(g)} <small>${KK.reduce((a, k) => a + k.exp.length, 0)} po rozložení</small></h5>${KK.map(k => `<details class="kb-k"${k.exp.length <= 1 ? ' open' : ''}><summary><b>${esc(k.nm)}</b><span class="kb-f">${fxG(k.f)}</span><em>${k.exp.length > 1 ? '▸ ' + k.exp.length + ' rozložených' : ''}</em></summary>
+      ${k.exp.length > 1 ? `<table class="zt-t zt-k kb-e"><thead><tr><th>Kombinácia</th>${C.map(c => `<th title="${esc(c.n)}">${esc(c.id)}</th>`).join('')}<th>zápis</th></tr></thead><tbody>${k.exp.map(e => `<tr><td><b>${esc(e.nm)}</b></td>${C.map(c => `<td class="zt-c">${n(e.f[c.id])}</td>`).join('')}<td class="kb-f">${fx(e.f)}</td></tr>`).join('')}</tbody></table>` : ''}</details>`).join('')}</div>`; }).join('')}
+    <p class="zt-n">EN 1990 rov. 6.10 (STR): γG = ${n(GAM.Gsup)} (nepriaznivé) / ${n(GAM.Ginf)} (priaznivé), γQ = ${n(GAM.Q)} – tab. A1.2(B). ψ0 / ψ1 / ψ2 podľa kategórie každého stavu (Zaťažovacie stavy → Vlastnosti) – tab. A1.1; vypnuté stavy sa nekombinujú; kat. H nie so snehom a vetrom. Hodnoty SK NA (aj 6.10a/b) <b>OVERIŤ</b>.</p></section></div></div>`;
   el.querySelector('[data-jx]').onclick = close; }
