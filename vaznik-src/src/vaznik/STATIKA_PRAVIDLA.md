@@ -131,3 +131,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - (14. 12.) Tabuľka kombinácií v karte Posúdenie sa ukazuje len keď prvok nevyhovuje (alebo je zobrazená kombinácia / chyba výpočtu).
 - (14. 12.) V lište vedľa Reakcií: Priehyb (deformovaný tvar aktívneho stavu / kombinácie) a Vzper (Ly, Lz, s ktorými počíta posúdenie; modré = skrátené stužením alebo latami).
 - (14. 12.) Pravý panel: Ostatné prvky – zapnúť/vypnúť slabé zobrazenie prvkov mimo výberu. Diagram síl: najväčšia hodnota ≈ 5 % rozpätia (max 0,7 m) × mierka f.
+- (14. 12.) Nad N/V/M/Priehyb jedna línia mierky – nastavuje mierku práve zobrazenej veličiny (0,06× – 16×, dvojklik = 1×), pamätá sa.
