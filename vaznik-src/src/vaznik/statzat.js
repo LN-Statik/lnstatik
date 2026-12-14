@@ -110,7 +110,7 @@ export const PF = [
   ['miesto', 'Miesto stavby', 'txt', null, null, 'z exportu strechy, ak je – inak zadaj'],
   ['winst', 'Limit priehybu w,inst', 'num', 'L / …', 300, 'EN 1995-1-1 tab. 7.2 (L/300 – L/500) – SK NA OVERIŤ'],
   ['wfin', 'Limit priehybu w,fin', 'num', 'L / …', 200, 'EN 1995-1-1 tab. 7.2 (L/150 – L/300) – SK NA OVERIŤ'],
-  ['lzh', 'Vzper z roviny – horný pás', 'num', 'mm', null, 'vzdialenosť lát / väzníc, ktoré držia horný pás z roviny – prázdne = dĺžka prúta (OVERIŤ)'],
+  ['lzh', 'Vzper z roviny – horný pás', 'num', 'mm', 600, 'horný pás držaný latovaním – 600 mm ako v Pamire (14. 12. používateľ); prázdne = dĺžka prúta'],
   ['lzd', 'Vzper z roviny – dolný pás', 'num', 'mm', null, 'vzdialenosť lát podhľadu / stužidiel dolného pásu – prázdne = dĺžka prúta (OVERIŤ)'],
   ['autor', 'Vypracoval', 'txt', null, null, 'meno na titulnej strane reportu'],
   ['kontr', 'Kontroloval', 'txt', null, null, 'statik, ktorý výpočet overil'],
