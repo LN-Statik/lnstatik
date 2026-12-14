@@ -296,7 +296,7 @@ function pre3dBuild() { const R = VZ.R; VZ.pre3 = R; if (!R || R.stub || V3 || V
 /* 12. 12. používateľ: „pri zapnutí Spojov chvíľu trvá, kým sa strecha rozmaže“ – tabuľa sa len vloží nad model / odstráni; model (2D, 3D) sa neprekresľuje */
 /* 14. 12. používateľ: v statike hore Projekt · Prvky · Zaťažovacie stavy · Kombinácie (namiesto Spoje · Sklad · Protokoly), Tlač ostáva */
 const STAT_NAV = [['spr', 'Projekt'], ['spv', 'Prvky'], ['zat', 'Zaťažovacie stavy'], ['kom', 'Kombinácie']], BASE_NAV = [['spo', 'Spoje'], ['skl', 'Sklad'], ['pro', 'Protokoly']];
-const navItems = m => SPS.ana && m === 'spoje' ? [...STAT_NAV, ['|'], ...BASE_NAV] : BASE_NAV;      /* 14. 12. používateľ: v statike spolu – statika | spoje | report */
+const navItems = () => [...STAT_NAV, ['|'], ...BASE_NAV];      /* 14. 12. používateľ: v 2D aj v statike rovnako – statika | spoje | tlač */      /* 14. 12. používateľ: v statike spolu – statika | spoje | report */
 function navRefresh(m0) { if (!HOST) return; const nav = HOST.querySelector('.ap-mid'); if (!nav) return; const m = m0 || modeOf(), items = navItems(m);
   if (VZ.pn && VZ.pn !== 'tla' && !items.some(x => x[0] === VZ.pn)) panelSet(null);
   nav.querySelectorAll('.ap-p:not(.ap-tl), .ap-dsx').forEach(b => b.remove()); nav.insertAdjacentHTML('afterbegin', items.map(([k, n]) => k === '|' ? '<i class="ap-dsep ap-dsx"></i>' : `<button class="ap-p${VZ.pn === k ? ' on' : ''}" data-pn="${k}">${n}</button>`).join(''));
