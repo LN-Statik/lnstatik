@@ -2259,3 +2259,15 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .rp-pv{flex:1;overflow:auto;position:relative}#pg .rp-pages{display:flex;flex-direction:column;align-items:center;gap:18px;padding:8px 0 30px;zoom:.72}#pg .rp-pages .rp-pg{box-shadow:0 6px 24px rgba(0,0,0,.4)}
 #pg .rp-meas{position:absolute;left:-9999px;top:0;visibility:hidden;height:auto!important}
 #pg .rp-pg table,#pg .rp-pg tr,#pg .rp-pg td{background:#fff!important;color:#1d2126!important}#pg .rp-pg th{background:#eef1f4!important;color:#1d2126!important}
+
+/* 14. 12. výsledky v spodnej lište statiky */
+#pg .sp-ana .an-res{display:inline-flex;align-items:center;gap:2px}
+#pg .sp-ana .an-rl{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:#7C838D;margin:0 6px 0 2px}
+#pg .sp-ana .an-res button.an-rU.on{background:linear-gradient(180deg,rgba(111,207,131,.28),rgba(111,207,131,.14))!important;color:#DFF5E4!important}
+#pg .sp-ana .an-rc{display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:3px 10px 3px 8px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:12px;white-space:nowrap;cursor:default}
+#pg .sp-ana .an-rc>i{width:8px;height:8px;border-radius:50%;background:#7C838D;box-shadow:0 0 0 3px rgba(124,131,141,.18)}
+#pg .sp-ana .an-rc.ok>i{background:#6FCF83;box-shadow:0 0 0 3px rgba(111,207,131,.2)}#pg .sp-ana .an-rc.ok b{color:#9FE3AE}
+#pg .sp-ana .an-rc.warn>i{background:#E8D36A;box-shadow:0 0 0 3px rgba(232,211,106,.2)}#pg .sp-ana .an-rc.warn b{color:#F0E19A}
+#pg .sp-ana .an-rc.bad>i{background:#F07A7A;box-shadow:0 0 0 3px rgba(240,122,122,.2)}#pg .sp-ana .an-rc.bad b{color:#F6A3A3}#pg .sp-ana .an-rc.bad{border-color:rgba(240,122,122,.3)}
+#pg .sp-ana .an-rc b{font-weight:700;font-variant-numeric:tabular-nums}#pg .sp-ana .an-rc em{font-style:normal;color:#9AA1AB}
+#pg .sp-ana .an-rc .an-eq{font-size:10.5px;color:#8FB89A;padding-left:7px;border-left:1px solid rgba(255,255,255,.1)}#pg .sp-ana .an-rc .an-eq.x{color:#F0A0A0}

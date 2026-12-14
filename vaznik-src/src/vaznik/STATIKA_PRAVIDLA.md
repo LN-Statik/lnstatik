@@ -70,6 +70,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - Po otvorení statického modelu (14. 12.): Zaťaženie, Uzly, Podpery a Popisy v páse vpravo vypnuté; zapína ich používateľ.
 
+- Výsledky v spodnej lište (14. 12. „posúdenie a vnútorné sily do spodného panela, troška vymakanejšie“): skupina VÝSLEDKY – Model (bez výsledkov) / N / V / M / Posúdenie, Reakcie; štítok stavu: bodka (zelená ≤ 90 %, žltá 90–100 %, červená > 100 % alebo chyba), max využitie, prút, kontrola rovnováhy ΣF = ΣR; podrobnosti (stav, γ, kmod, podmienka) v tooltipe. V páse vpravo pri Vnútorných silách ostáva len mierka.
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
