@@ -62,6 +62,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Výkres v úprave s hrúbkou (14. 12. „daj tomu aj hrúbku“): prúty ako hranoly (obrys z IFC, hrúbka z IFC), plechy na oboch stranách. Podpera všade rovnakým symbolom (kĺb so šrafou) – stena pod podperou zrušená (14. 12. „to tam radšej nedaj“).
 - Posúdenie prútov (14. 12. „pridaj nejaké posúdenie“): Vnútorné sily → Posúdenie; aktívny stav ako návrhový – γ 1,35 stále / 1,5 premenné (EN 1990 tab. A1.2(B)), kmod (EN 1995-1-1 tab. 3.1, trieda prevádzky 1–2): stále 0,6, sneh 0,9 (SK NA OVERIŤ), vietor 1,1, iné 0,8; γM tab. 2.3. Ťah + ohyb 6.17, tlak + ohyb so vzperom 6.23 / 6.24 (kc 6.3.2, βc 0,2 / 0,1, km 0,7, Lcr z panela prútu, predvolene dĺžka prúta), šmyk 6.13 (kcr 0,67). Bez kh, kombinácií a klopenia. Na prúte →η %← (zelená ≤ 100 %, červená > 100 %), v paneli max využitie, prút a rozhodujúca podmienka. PREDBEŽNÉ – OVERIŤ.
 
+- Čitateľnosť (14. 12. „zle sa mi čítajú veci“): všetky popisy v statike na tmavom zaoblenom podklade a vždy navrchu (nič ich neprekryje); vo Výkrese prúty a plechy priesvitné (prúty ~55 %, plechy ~45 %), nezakrývajú osi, uzly ani popisy. Podpery bez šráf (len trojuholník a čiara).
+
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
 - Rozdelenie oblastí vetra – zjednodušené podľa obr. 7.9.
