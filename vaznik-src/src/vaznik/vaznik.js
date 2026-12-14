@@ -4,6 +4,10 @@
 import * as THREE from 'three';
 import {createNav} from './nav3d.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
 import {solidGeo, solidEdges, plateGeoW, plateGeoT, chimneysOf} from '../apps/vazniky/layer3d.js';
@@ -362,15 +366,27 @@ const BG3 = 0x1B1D21;
 /* 14. 12. používateľ („reálne, ale úsporné na oči; priesvitné = hlavne vidieť spoje, krov rozumne, nie chaos“):
    PLNÉ – svetlé štúdio (jemný sivý prechod), čisté smrekové drevo s veľmi jemnou kresbou, hladká omietka (bez základovej dosky – používateľ ju nechce), zavetrenie ako drevené latky (farby druhov v režime zavetrenia), jemný opar do diaľky.
    PRIESVITNÉ – tmavé pozadie, krov plný v tmavej bridlicovej (pokojný, čitateľný – nič sa nevrství), spojovací materiál vždy navrchu, cez drevo. */
-const WOOD3 = 0xEDD2A4, POM3 = 0xC39563, GHOST3 = 0x3A4049, BRW3 = 0xBC9160;
+const WOOD3 = 0xFFF8EE, POM3 = 0xC39563, GHOST3 = 0x3A4049, BRW3 = 0xD8BE98;
 const L3 = {pl: {bg: ['#E3E9F0', '#C2CBD5'], fog: 0xD0D7DF, edge: [0x7A6040, 0.22], wall: 0xF6F5F2, wallE: [0x8E959E, 0.55]},
   pri: {bg: ['#262A30', '#17191C'], edge: [0x6B7684, 0.35], pom: 0x6E5C45, plate: 0x4A5058, br: 0x4A515B}};
 const GRADC = {}; function gradBg(a, b) { const k = a + b; if (GRADC[k]) return GRADC[k]; const cv = document.createElement('canvas'); cv.width = 16; cv.height = 512; const g = cv.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 512); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(0, 0, 16, 512);
   const im = g.getImageData(0, 0, 16, 512); for (let i = 0; i < im.data.length; i += 4) { const n = (Math.random() - 0.5) * 3; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0);      /* jemný šum = bez pruhov */
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return (GRADC[k] = tx); }
-let WGRAIN = null; function woodGrain() { if (WGRAIN) return WGRAIN; const W2 = 2048, H2 = 256, cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const g = cv.getContext('2d'); g.fillStyle = '#F3E6CF'; g.fillRect(0, 0, W2, H2); let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (let i = 0; i < 70; i++) { const y0 = rnd() * H2, a = 0.05 + rnd() * 0.16, w = 0.6 + rnd() * 2.2, f1 = 0.002 + rnd() * 0.004, f2 = rnd() * 6, amp = 2 + rnd() * 7; g.strokeStyle = `rgba(${120 + rnd() * 40 | 0},${80 + rnd() * 30 | 0},${40 + rnd() * 20 | 0},${a})`; g.lineWidth = w; g.beginPath(); for (let x = 0; x <= W2; x += 16) { const y = y0 + Math.sin(x * f1 + f2) * amp + Math.sin(x * f1 * 3.1) * amp * 0.3; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
-  g.globalAlpha = 0.65; g.fillStyle = '#F3E6CF'; g.fillRect(0, 0, W2, H2); g.globalAlpha = 1;      /* kresba len jemne (oči) */
+/* 14. 12. používateľ („textúra vyzerá ako tapeta“): smrek ako skutočné hobľované rezivo – dlhé jemné rovné vlákna s miernym zvlnením, široké svetlejšie a tmavšie pruhy
+   letokruhov, jemný šum; bez vlnoviek a výrazných kresieb. Počíta sa raz po pixeloch (2048 × 256 = 1 dlaždica 2,4 m × 0,3 m). */
+let WGRAIN = null; function woodGrain() { if (WGRAIN) return WGRAIN; const W2 = 2048, H2 = 256, cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const g = cv.getContext('2d'), im = g.createImageData(W2, H2), D = im.data;
+  let s = 12345; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, P = Array.from({length: 512}, rnd);
+  const n1 = x => { const i = Math.floor(x), f = x - i, a = P[i & 511], b = P[(i + 1) & 511], u = f * f * (3 - 2 * f); return a + (b - a) * u; };      /* hladký 1D šum */
+  const n2 = (x, y) => { const i = Math.floor(y), f = y - i, u = f * f * (3 - 2 * f); return n1(x + i * 37.1) * (1 - u) + n1(x + (i + 1) * 37.1) * u; };
+  const base = [232, 206, 160];
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const xf = x / W2 * 6;      /* pozdĺž vlákien sa mení len pomaly */
+    const warp = (n2(xf * 0.7, y / H2 * 3) - 0.5) * 18 + (n2(xf * 2.1, y / H2 * 7 + 5) - 0.5) * 4, yy = y + warp;
+    const ring = Math.pow(Math.abs(Math.sin(yy * 0.11 + n1(yy * 0.03) * 2)), 6);      /* tenké tmavšie vlákna letokruhov */
+    const band = n1(yy * 0.045 + 3) - 0.5, fine = (n2(x / W2 * 90, yy * 0.9) - 0.5), late = n1(yy * 0.018 + 9);
+    let k = 1 - ring * (0.09 + late * 0.08) + band * 0.07 + fine * 0.035 + (rnd() - 0.5) * 0.02;
+    const o = (y * W2 + x) * 4; D[o] = Math.min(255, base[0] * k); D[o + 1] = Math.min(255, base[1] * (k * 0.985 + 0.015 * (1 - ring))); D[o + 2] = Math.min(255, base[2] * (k * 0.96 + 0.04)); D[o + 3] = 255; }
+  g.putImageData(im, 0, 0);
+  for (let q = 0; q < 2; q++) { const x = 200 + rnd() * (W2 - 400), y = 40 + rnd() * (H2 - 80), r = 4 + rnd() * 4, rg = g.createRadialGradient(x, y, 0.5, x, y, r * 2.4); rg.addColorStop(0, 'rgba(120,78,38,.55)'); rg.addColorStop(0.35, 'rgba(150,105,60,.25)'); rg.addColorStop(1, 'rgba(150,105,60,0)'); g.fillStyle = rg; g.beginPath(); g.ellipse(x, y, r * 3.2, r * 1.6, 0, 0, 7); g.fill(); }      /* dva malé suky na dlaždicu */
   const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1 / 2.4, 1 / 0.3); tx.anisotropy = 8; tx.colorSpace = THREE.SRGBColorSpace; return (WGRAIN = tx); }      /* drevo väzníkov (smrek KVH), pomúrnica (tmavšia, odlíši sa), priesvitné drevo (studený svetlý tieň) */
 const bgCur = () => BG3;
 function beamSplit(WS, zm) { const out = [], full = WS.map((w, i) => ({w, i})).filter(o => o.w.poly && o.w.poly.length >= 4 && !((o.w.zb != null ? o.w.zb : zm) > -1000));
@@ -446,7 +462,7 @@ function view3d(box) {
     platesOf(R).forEach(p => { const h = (p.ph || 45) / 1000, z0 = p.top / 1000 - h; p.pieces.forEach(q => { PG.push(pomExt(q.quad, z0, h)); if (p.n2 > 1) { const a = [(q.quad[0][0] + q.quad[1][0]) / 2, (q.quad[0][1] + q.quad[1][1]) / 2], b = [(q.quad[2][0] + q.quad[3][0]) / 2, (q.quad[2][1] + q.quad[3][1]) / 2], zt = z0 + h + 0.0008; CP.push(new THREE.Vector3(a[0] / 1000, a[1] / 1000, zt), new THREE.Vector3(b[0] / 1000, b[1] / 1000, zt)); } });      /* dvojitá: škára v strede */ const L = Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1;      /* každý kus samostatne – medzi nimi môže byť medzera */
       p.cuts.forEach(([d, d1]) => { if (d1 - d > 1 || d <= 0 || d >= L) return; const u = [(p.B[0] - p.A[0]) / L, (p.B[1] - p.A[1]) / L], m = [p.A[0] + u[0] * d, p.A[1] + u[1] * d], a = [m[0] - u[1] * p.hw, m[1] + u[0] * p.hw], b = [m[0] + u[1] * p.hw, m[1] - u[0] * p.hw], zt = z0 + h + 0.0008;      /* styk na tupo (kusy sa dotýkajú) */
         CP.push(new THREE.Vector3(a[0] / 1000, a[1] / 1000, zt), new THREE.Vector3(b[0] / 1000, b[1] / 1000, zt), new THREE.Vector3(a[0] / 1000, a[1] / 1000, zt), new THREE.Vector3(a[0] / 1000, a[1] / 1000, z0), new THREE.Vector3(b[0] / 1000, b[1] / 1000, zt), new THREE.Vector3(b[0] / 1000, b[1] / 1000, z0)); }); });
-    if (PG.length) { const g = mergeGeometries(PG, false); PG.forEach(q => q.dispose()); if (g) { const pm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: POM3, map: woodGrain(), roughness: 0.85, envMapIntensity: 0.5})); pm.material.userData.base = POM3; pm.userData.pom = 1; G.add(pm); POMG.push(pm); const ed = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({color: 0x5A4630, transparent: true, opacity: 0.5})); G.add(ed); POMG.push(ed); } }
+    if (PG.length) { const g = mergeGeometries(PG, false); PG.forEach(q => q.dispose()); if (g) { const pm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: POM3, roughness: 0.85, envMapIntensity: 0.5}));      /* bez kresby – kresba by šla naprieč */ pm.material.userData.base = POM3; pm.userData.pom = 1; G.add(pm); POMG.push(pm); const ed = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({color: 0x5A4630, transparent: true, opacity: 0.5})); G.add(ed); POMG.push(ed); } }
     if (CP.length) { const cl = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(CP), new THREE.LineBasicMaterial({color: 0x1A1208})); cl.userData.pomCut = 1; G.add(cl); POMG.push(cl); }      /* styk = tmavá čiara cez pomúrnicu */
     try { need = true; } catch (e) { /* pred inicializáciou */ } };
   buildPom();
@@ -497,7 +513,7 @@ function view3d(box) {
   let PR = null; const cvTex = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; f(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const pretty = on => { on = !!on; if (on === !!PR) return;
     if (on) { const R = Math.max(5, sz), zmin = bb.min.z;
-      renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0; const hemi = scene.children.find(o => o.isHemisphereLight), hi = hemi ? hemi.intensity : 0, si = sun.intensity, sc0 = sun.color.getHex(); if (hemi) hemi.intensity = 0.72; sun.intensity = 2.4; head.intensity = 0.15;      /* 14. 12.: svetlo zboku – strany steny (a prvkov) majú zreteľne iný jas, bez tieňov */      /* 14. 12.: viac tvaru – strany prvkov sa od seba lepšie odlíšia (bez tieňov) */ sun.color.setHex(0xfff1e0); 
+      renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0; const hemi = scene.children.find(o => o.isHemisphereLight), hi = hemi ? hemi.intensity : 0, si = sun.intensity, sc0 = sun.color.getHex(); if (hemi) { hemi.intensity = 0.8; hemi.color.set(0xD9E4F5); hemi.groundColor.set(0xA7B0BE); } sun.intensity = 2.3; sun.color.set(0xFFE6C4); head.intensity = 0.15;      /* teplé svetlo, studené odvrátené strany */      /* 14. 12.: svetlo zboku – strany steny (a prvkov) majú zreteľne iný jas, bez tieňov */      /* 14. 12.: viac tvaru – strany prvkov sa od seba lepšie odlíšia (bez tieňov) */ sun.color.setHex(0xfff1e0); 
       
       const sp0 = sun.position.clone(); sun.position.copy(c).add(new THREE.Vector3(-0.28, -0.85, 0.6).normalize().multiplyScalar(R * 1.6)); sun.target.position.copy(c); scene.add(sun.target);
       const ms = [];      /* bez tieňov (používateľ 30. 11.: tieň je zbytočný) – kvalitu robí svetlo, tóny a pozadie */
@@ -511,10 +527,18 @@ function view3d(box) {
     scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); need = true; };
   let navPen = false; const ctl = createNav({cam, dom: renderer.domElement, scene, renderer, isPen: () => navPen}); ctl.target.copy(c);      // ovládanie kamery: nav3d.js
   const home = () => { if (SPS.mod) return; cam.up.set(0, 0, 1); ctl.target.copy(c); cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update(); need = true; };
-  let need = true, alive = true; ctl.addEventListener('change', () => { need = true; }); home();
-  let lastWH = ''; const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const wh = Math.round(r.width) + 'x' + Math.round(r.height); if (wh === lastWH) return; lastWH = wh;      /* 14. 12.: rovnaká veľkosť = bez nového plátna (prepnutie 2D → 3D bez zaseknutia) */ renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };
+  let need = true, alive = true, lastMove = 0, aoDone = false, aoLv = 0; ctl.addEventListener('change', () => { need = true; lastMove = performance.now(); aoDone = false; aoLv = 0; }); home();
+  /* 14. 12. používateľ („čo najbližšie k obrázkom, ale nech to nezožerie počítač“): jemné stmavnutie kútov a stykov (ambient occlusion) – len v Plnom
+     a len keď sa kamera nehýbe (počas otáčania obyčajné rýchle kreslenie, po zastavení jeden pekný obraz), v polovičnom rozlíšení */
+  let AO = null; try { const cmp = new EffectComposer(renderer), gt = new GTAOPass(scene, cam, 256, 256); cmp.addPass(new RenderPass(scene, cam)); cmp.addPass(gt); cmp.addPass(new OutputPass());
+    gt.normalMaterial = new THREE.ShaderMaterial({side: THREE.DoubleSide, blending: THREE.NoBlending, vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec3 vN; void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; gl_FragColor = vec4(n * 0.5 + 0.5, 1.0); }'});      /* vlastná hĺbka bez logaritmickej (GTAO s ňou nepočíta) */
+    gt.updateGtaoMaterial({radius: 0.3, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 12}); gt.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12}); gt.blendIntensity = 0.85; AO = {cmp, gt}; } catch (e) { console.warn('AO', e); AO = null; }
+  const aoOn = () => !!AO && !!PR && !SPS.xrayOn && !SPS.mod && !ZAVON && !POMON && spView() === 'plne';
+  let lastWH = ''; const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const wh = Math.round(r.width) + 'x' + Math.round(r.height); if (wh === lastWH) return; lastWH = wh;      /* 14. 12.: rovnaká veľkosť = bez nového plátna (prepnutie 2D → 3D bez zaseknutia) */ renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); if (AO) { const pr = renderer.getPixelRatio(); AO.cmp.setPixelRatio(pr); AO.cmp.setSize(r.width, r.height); AO.gt.setSize(Math.round(r.width * pr / 2), Math.round(r.height * pr / 2)); } need = true; };
   const ro = new ResizeObserver(resize); ro.observe(box); resize();
-  const posts = []; let ltid = 0; const loop = () => { ltid = 0; if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; head.position.copy(cam.position); head.target.position.copy(ctl.target); renderer.render(scene, cam); posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
+  const posts = []; let ltid = 0; const loop = () => { ltid = 0; if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (!need && !aoDone && aoOn() && performance.now() - lastMove > 250) need = true;      /* kamera stojí → dokresliť pekný obraz (plynulo, bez preskočenia) */
+    if (need) { need = false; head.position.copy(cam.position); head.target.position.copy(ctl.target); const still = performance.now() - lastMove > 250; if (still && aoOn()) { try { aoLv = Math.min(1, aoLv + 0.2); AO.gt.blendIntensity = 0.85 * aoLv; AO.cmp.render(); aoDone = aoLv >= 1; if (!aoDone) need = true; } catch (e) { console.warn('AO', e); AO = null; renderer.render(scene, cam); } } else { renderer.render(scene, cam); aoDone = !aoOn(); } posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
     if (VZ.view !== '3d' || !box.offsetParent) ltid = setTimeout(loop, 300); else requestAnimationFrame(loop); };
   const wake = () => { need = true; if (ltid) { clearTimeout(ltid); ltid = 0; requestAnimationFrame(loop); } };      /* 14. 12.: pri prepnutí do 3D kresliť hneď, nečakať na kontrolu skrytého 3D (až 300 ms) */      /* 12. 12. („appka žerie PC“): skrytý 3D (2D, tabule) nebeží 60× za sekundu – len kontrola 3× za s */
   // spoje: vrstva v 3D, paleta vpravo, kladenie / výber (spui.js)
@@ -577,7 +601,7 @@ function view3d(box) {
   const xray = (on, op) => { SPS.xrayOn = on ? (op != null ? op : 0.1) : 0; SPS.xrayOp = on ? op : null; const dk = on && op == null;
     G.children.forEach(o => { if (o.isLineSegments && o.userData.mkE != null) { const m = o.material; m.color.setHex(dk ? L3.pri.edge[0] : on ? 0x9AA5B2 : L3.pl.edge[0]); m.opacity = dk ? L3.pri.edge[1] : on ? 0.13 : L3.pl.edge[1]; } });
     xrayMats().forEach(m => { const pom = !Object.values(mats).includes(m); if (m.userData.base != null && !(m.emissive && m.emissive.getHex())) m.color.setHex(dk ? (pom ? L3.pri.pom : GHOST3) : on ? 0x9AA4B0 : m.userData.base);
-      m.map = on ? null : woodGrain(); const tr = on && !dk; m.transparent = tr; m.opacity = tr ? (op != null ? op : 0.055) : 1; m.depthWrite = !tr; m.needsUpdate = true; });
+      m.map = on || pom ? null : woodGrain(); const tr = on && !dk; m.transparent = tr; m.opacity = tr ? (op != null ? op : 0.055) : 1; m.depthWrite = !tr; m.needsUpdate = true; });
     Object.values(BRG).forEach(g => g.children.forEach(o => { if (!o.material) return; const m = o.material, tr = on && !dk; if (o.userData.brk && !ZAVON) { m.color.setHex(dk ? L3.pri.br : BRW3); m.map = on ? null : woodGrain(); } m.transparent = tr; m.opacity = tr ? Math.max(0.05, (op != null ? op : 0.18)) : 1; m.depthWrite = !tr; m.needsUpdate = true; }));
     G.children.filter(o => o.isMesh && (o.userData.plt || o.userData.wall || o.userData.slab)).forEach(o => { const m = o.material, deep = op != null && op <= 0.06;
       if (dk) { o.visible = !!o.userData.plt; if (o.userData.plt) { m.color.setHex(L3.pri.plate); m.transparent = false; m.opacity = 1; m.depthWrite = true; } m.needsUpdate = true; return; }
