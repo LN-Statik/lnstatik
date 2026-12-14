@@ -30,6 +30,17 @@ export function whoEnds(R, c) { if (!R || !R.sol || !c.at) return null; const tE
   if (c.kd === 'ul') { const pl = platesOf(R).find(q => q.i === c.pi); if (pl) { const d = [pl.B[0] - pl.A[0], pl.B[1] - pl.A[1]], L = Math.hypot(d[0], d[1]) || 1, s = ((P[0] - pl.A[0]) * d[0] + (P[1] - pl.A[1]) * d[1]) / L; o = s < tE + kw || L - s < tE + kw; } return o == null ? null : {k: solEnd(c.k, c.hw || 0), o}; }
   const hj = c.kd === 'kv' ? c.hostK : c.kd === 'vv' ? +ks[3] : c.kd === 'xa' ? +ks[2] : c.hostK; if (hj == null || !R.sol[hj]) return null;
   const k = solEnd(c.k, (R.sol[hj] || {}).w2 || 0); o = solEnd(hj, kw); return k == null || o == null ? null : {k, o}; }
+/* 14. 12. používateľ: „len voľný koniec“ – spoj nie tam, kde prvok pokračuje iným prvkom v jeho smere (styk K4 → N5 na väzníku, kde už je spojovací).
+   Pokračuje = iný prvok so smerom odchýleným najviac o tol.cont °, jeho os bližšie ako polovice šírok + tol.end a siaha za koniec prvku o viac ako tol.end */
+export function contAt(R, c) { if (!R || !R.sol || !c.at) return false; const T = tol(), tE = +T.end || 0, ca = Math.cos((+T.cont || 0) * Math.PI / 180), P = c.at;
+  const ends = j => { const S = R.sol[j], F = S && R.byMark[S.tm]; if (!F || !F.box || !S.u) return null; const cc = S.c || 1; return [[S.P0[0] + S.u[0] * F.box[0] * cc, S.P0[1] + S.u[1] * F.box[0] * cc], [S.P0[0] + S.u[0] * F.box[2] * cc, S.P0[1] + S.u[1] * F.box[2] * cc]]; };
+  const Ek = ends(c.k); if (!Ek) return false; const d = [Ek[1][0] - Ek[0][0], Ek[1][1] - Ek[0][1]], L = Math.hypot(d[0], d[1]) || 1, u = [d[0] / L, d[1] / L], pr = Q => (Q[0] - P[0]) * u[0] + (Q[1] - P[1]) * u[1];
+  const ka = Math.min(pr(Ek[0]), pr(Ek[1])), kb = Math.max(pr(Ek[0]), pr(Ek[1])), side = (ka + kb) / 2 >= 0 ? -1 : 1, kEnd = side < 0 ? ka : kb, wk = (R.sol[c.k] || {}).w2 || 0, hk = String(c.key || '').split(':');
+  const host = c.kd === 'kv' ? c.hostK : c.kd === 'vv' ? +hk[3] : c.kd === 'xa' ? +hk[2] : null;
+  return R.sol.some((S, j) => { if (j === c.k || j === host || !S || !S.u) return false; const E = ends(j); if (!E) return false; const e = [E[1][0] - E[0][0], E[1][1] - E[0][1]], l = Math.hypot(e[0], e[1]) || 1;
+    if (Math.abs((e[0] * u[0] + e[1] * u[1]) / l) < ca) return false; const lat = Math.abs((P[0] - E[0][0]) * e[1] - (P[1] - E[0][1]) * e[0]) / l; if (lat > wk + (S.w2 || 0) + tE) return false;
+    const a = Math.min(pr(E[0]), pr(E[1])), b = Math.max(pr(E[0]), pr(E[1])); if (a > tE || b < -tE) return false;      /* os druhého prvku musí siahať k miestu spoja */
+    return side < 0 ? a < kEnd - tE : b > kEnd + tE; }); }      /* a za koniec prvku ďalej */
 /* wh: '' = kdekoľvek, 'x' = len kríženie (ani jeden nekončí), inak predpona prvku, ktorý končí na druhom (druhý ide ďalej) */
 export const whoOk = (R, c, wh) => { if (!wh) return true; const w = whoEnds(R, c); if (!w) return false; if (wh === 'x') return !w.k && !w.o;
   const pk = preE(c.tm), po = c.kd === 'ul' ? 'POM' : preE(c.host); return (pk === wh && w.k && !w.o) || (po === wh && w.o && !w.k); };
@@ -200,7 +211,7 @@ export function navrh2d(R, noKr) {
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;
     if (!noKr) { if (k === 'vv|o' || k === 'vv|pnv2') return;      /* to isté miesto nájdené z druhej strany */
-      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, getSp().join)); }); if (T.length) T = T.filter(t => { const s = (ST2[t] || {})[pr]; return (!(s && s.low) || (+s.low === 2 ? lowBlocked(R, c) : !lowBlocked(R, c))) && whoOk(R, c, s && s.who); });      /* 1 = len ak os NEpretne iný väzník, 2 = len ak PRETNE */      /* Kríženie: „len ak os cestou nepretne iný väzník“ (spodný pás končí na prvom väzníku) */
+      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, getSp().join)); }); if (T.length) T = T.filter(t => { const s = (ST2[t] || {})[pr]; return (!(s && s.low) || (+s.low === 2 ? lowBlocked(R, c) : !lowBlocked(R, c))) && whoOk(R, c, s && s.who) && !(s && s.free && contAt(R, c)); });      /* 1 = len ak os NEpretne iný väzník, 2 = len ak PRETNE */      /* Kríženie: „len ak os cestou nepretne iný väzník“ (spodný pás končí na prvom väzníku) */
       if (!T.length) return; }
     else { if (BEZ.has(k)) return;
     const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;

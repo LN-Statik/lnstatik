@@ -51,7 +51,7 @@ const chordH = (F, x) => { const D = F.members.filter(m => /Doln/.test(m.kind ||
 // všetky miesta spojov strechy (raz na načítanú strechu)
 const CC = new WeakMap();
 /* 14. 12. používateľ: TOLERANCIE – predtým skryté čísla v programe, teraz v Špeciálnych (spj.spg.tol); predvolené = doterajšie hodnoty */
-export const TOL0 = {end: 40, ul: 40, kv: 40, ext: 50, low: 100, join: 20, mg: 0, par: 11.5};
+export const TOL0 = {end: 40, ul: 40, kv: 40, ext: 50, low: 100, join: 20, mg: 0, par: 11.5, cont: 10};      /* cont = len voľný koniec (14. 12.) */
 export const tol = () => Object.assign({}, TOL0, (getSp() || {}).tol || {});
 const tolSig = () => JSON.stringify(tol());
 // tvar väzníka pre miesta spojov: s MXF skutočné prúty kusu (výroba), inak .pmr (25ZK046: .pmr starší → uhoľníky mimo väzníka)

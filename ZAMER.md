@@ -110,3 +110,5 @@
 - 13. 12.: Opravy, z ktorých sa dá spraviť pravidlo, najprv NAVRHNÚŤ (čo by pravidlo robilo, kde bude nastavenie) – používateľ prijme alebo upraví, až potom spraviť a nasadiť.
 - 14. 12.: Žiadne pravidlá určené programom „za neho“ – každé pravidlo (aj definícia, napr. čo je koncová podpora, tolerancie, odstupy) musí byť viditeľné a nastaviteľné v jeho pravidlách (karty spoja / Špeciálne). Skryté čísla v kóde nahradiť nastavením.
 - 14. 12.: Existujúce pravidlá a ich význam nikdy nemeniť bez súhlasu – najprv vysvetliť a navrhnúť, zmeniť až po „áno“.
+
+- 14. 12.: Načítanie zákazky môže trvať dlhšie – 3D sa postaví ešte počas načítania (krok „Príprava 3D“), 2D sa otvorí až potom; prepnutie do 3D má byť hneď. Pri každom prepnutí do 3D sú označenia detailov (symboly nad spojmi) vypnuté, zapnú sa tlačidlom.

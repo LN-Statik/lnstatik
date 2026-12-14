@@ -63,7 +63,7 @@ function pamirWidths(J) { const out = {}; try { (J.ProjectData || []).forEach(t 
 function jobTitle(F) { const parts = String(F.name || '').split('_'), rest = parts.slice(3).join(' ').trim(), i = rest.lastIndexOf('-'), nm = (parts[2] ? parts[2] + ' ' : '') + (i > 0 ? rest.slice(0, i) : rest), place = i > 0 ? rest.slice(i + 1) : '';
   return {name: nm.trim(), place: place.trim()}; }
 // priebeh načítania – kroky s vlastným stavom (čaká / beží / hotovo / preskočené / chyba) a celkové percentá
-const STEPS = [['find', 'Hľadám zákazku'], ['ifc', '3D model (.ifc)'], ['pd', 'Pôdorys (.dxf)'], ['build', 'Stavba modelu a kontrola pomúrnice'], ['sp', 'Spoje zákazky']];
+const STEPS = [['find', 'Hľadám zákazku'], ['ifc', '3D model (.ifc)'], ['pd', 'Pôdorys (.dxf)'], ['build', 'Stavba modelu a kontrola pomúrnice'], ['sp', 'Spoje zákazky'], ['3d', 'Príprava 3D']];
 function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '', f: 0})); VZ.t0 = Date.now(); }
 function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
 function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
@@ -102,6 +102,7 @@ export async function vzkLoad(zk) {
     step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.sol.length + ' ks · ' + VZ.R.pmr.layout.braces.length + ' latiek zavetrenia');
     step('sp', 'run'); await spLoad(zk); VZ.pomSt = JSON.stringify(POME.m); try { const m2 = await P2D; if (VZ.R && !VZ.R.stub) { await m2.plan2dReady({zk, dxf: VZ.pd}); SPS.z2d = () => m2.plan2dSyms(); } else SPS.z2d = null; } catch (e) { console.warn('2D symboly', e); SPS.z2d = null; }      /* 13. 12.: spoje v 3D zo symbolov v 2D */ VZ.load = loadsOf(VZ.pjson); if (VZ.load && VZ.load.roof != null && SPS.SP) SPS.SP.kryt = VZ.load.roof > 450 ? 't' : 'l';      /* 12. 12. používateľ: krytina z Pamiru (DEAD_LOAD_ROOF) – nad 0,45 kN/m² ťažká → kotvy A01 v každom druhom poli */ try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
     VZ.warn = warn; VZ.sel = null; VZ.view = 'plan'; VZ.pn = null; VZ.pick = false;      /* po načítaní najprv 2D */
+    if (VZ.R && !VZ.R.stub) { step('3d', 'run'); await new Promise(r => setTimeout(r, 40)); if (VZ.zk === zk) pre3dBuild(); step('3d', 'ok'); }      /* 14. 12. používateľ: načítanie môže trvať dlhšie – 3D sa postaví ešte počas načítania, 2D sa otvorí, až keď je hotové aj 3D */
   } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
   if (VZ.zk !== zk) return; zavSeg(); VZ.busy = false; draw();
 }
@@ -133,7 +134,7 @@ function syncMode() {
 function setMode(m) {
   const R = VZ.R; if (!R) return; if (m === 'strecha') m = 'spoje';
   if (!MAIN.includes(m)) m = 'plan';
-  if (m === 'spoje') { const was3 = VZ.view === '3d'; VZ.view = '3d'; VZ.lastMain = m; SPS.on = true; LSset('lnsm_vzk_v', 'spoje');
+  if (m === 'spoje') { const was3 = VZ.view === '3d'; if (!was3) { SPS.nosym = true; const sb = HOST && HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }      /* 14. 12. používateľ: pri prepnutí do 3D vždy bez označení detailov (rýchlejšie) – zapnúť sa dajú tlačidlom */ VZ.view = '3d'; VZ.lastMain = m; SPS.on = true; LSset('lnsm_vzk_v', 'spoje');
     if (was3 && V3) { syncMode(); if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } V3.spL.rebuild(); V3.palDraw(); V3.sel(VZ.sel); return; } draw(); return; }      /* 13. 12.: pomúrnica upravená v 2D */
   VZ.view = m; LSset('lnsm_vzk_v', m); draw();
 }
@@ -242,12 +243,12 @@ function draw() {
 }
 /* 14. 12. používateľ: „už keď sa načítava projekt, nech sa v pozadí načíta aj 3D“ – 3D sa postaví mimo obrazovky, kým je používateľ v 2D, a odloží sa; prvé prepnutie do 3D je potom hneď */
 function pre3d() { const R = VZ.R; if (!R || R.stub || V3 || VZ.view === '3d' || VZ.pre3 === R) return; VZ.pre3 = R;
-  const go = () => { if (V3 || VZ.R !== R || VZ.view === '3d' || !HOST || !HOST.isConnected) return; const vb = HOST.querySelector('#vzk-view'), r = vb ? vb.getBoundingClientRect() : {width: 1200, height: 800};
+  setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(pre3dBuild, {timeout: 4000}) : pre3dBuild()), 1500); }      /* náhradne – ak sa 3D nepostavilo pri načítaní */
+function pre3dBuild() { const R = VZ.R; VZ.pre3 = R; if (!R || R.stub || V3 || VZ.view === '3d' || !HOST || !HOST.isConnected) return; const vb = HOST.querySelector('#vzk-view'), r = vb ? vb.getBoundingClientRect() : {width: window.innerWidth, height: window.innerHeight - 48};
     const h = document.createElement('div'); h.className = 'vz-park'; h.style.cssText = `position:fixed;left:-20000px;top:0;width:${Math.max(400, r.width)}px;height:${Math.max(300, r.height)}px;overflow:hidden;pointer-events:none`;
     const box = document.createElement('div'); box.className = 'vzk-view'; box.id = 'vzk-view'; box.style.cssText = 'width:100%;height:100%'; h.appendChild(box); HOST.appendChild(h);
-    const sv = VZ.view; try { view3d(box); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } } catch (e) { console.error(e); disposeV3(); } VZ.view = sv;
-    h.style.cssText = 'display:none'; };      /* odložený ako pri prepnutí na Pôdorys – draw() ho pri 3D vloží späť */
-  setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, {timeout: 4000}) : go()), 1500); }
+    const sv = VZ.view; SPS.nosym = true; try { view3d(box); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } } catch (e) { console.error(e); disposeV3(); } VZ.view = sv;
+    h.style.cssText = 'display:none'; }      /* odložený ako pri prepnutí na Pôdorys – draw() ho pri 3D vloží späť */
 /* 12. 12. používateľ: „pri zapnutí Spojov chvíľu trvá, kým sa strecha rozmaže“ – tabuľa sa len vloží nad model / odstráni; model (2D, 3D) sa neprekresľuje */
 function panelSet(pn) { const was = VZ.pn, main = HOST && HOST.querySelector('.ws-main'); VZ.pn = pn; if (!main || !VZ.R || VZ.pick) { draw(); return; }
   HOST.querySelectorAll('[data-pn]').forEach(b => b.classList.toggle('on', b.dataset.pn === pn));
