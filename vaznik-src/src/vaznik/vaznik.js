@@ -146,6 +146,7 @@ function setMode(m) {
   if (m === 'spoje' && VZ.view !== '3d') { const t0 = performance.now(); if (fast3d()) { swDiag(t0, performance.now()); return; } }
   if (m === 'spoje') { const was3 = VZ.view === '3d'; if (!was3) { SPS.nosym = true; const sb = HOST && HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }      /* 14. 12. používateľ: pri prepnutí do 3D vždy bez označení detailov (rýchlejšie) – zapnúť sa dajú tlačidlom */ VZ.view = '3d'; VZ.lastMain = m; SPS.on = true; LSset('lnsm_vzk_v', 'spoje');
     if (was3 && V3) { syncMode(); if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } V3.spL.rebuild(); V3.palDraw(); V3.sel(VZ.sel); return; } draw(); return; }      /* 13. 12.: pomúrnica upravená v 2D */
+  if (VZ.view === '3d' && V3) VZ.rbSig = rbSig();      /* stav spojov pri odchode z 3D */
   VZ.view = m; LSset('lnsm_vzk_v', m); draw();
 }
 /* 14. 12. používateľ („prepínanie do 3D stále brzdí“): 2D → 3D bez prekreslenia celej stránky – pripravené 3D sa len vymení s 2D plochou;
@@ -154,6 +155,11 @@ function setMode(m) {
 function swDiag(t0, tj) { const fr = []; let last = performance.now(), n = 0; const f = () => { const now = performance.now(); fr.push(now - last); last = now; if (++n < 30) requestAnimationFrame(f); else show(); }; requestAnimationFrame(f);
   const show = () => { const first = fr[0] + fr[1], mx = Math.max(...fr.slice(2)), el = document.createElement('div'); el.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9999;font:12px system-ui;color:#ddd;background:rgba(20,20,24,.92);border:1px solid #444;border-radius:8px;padding:8px 10px;pointer-events:none';
     el.textContent = `3D: program ${Math.round(tj - t0)} ms · prvý obraz ${Math.round(first)} ms · najdlhší ďalší snímok ${Math.round(mx)} ms`; document.body.appendChild(el); setTimeout(() => el.remove(), 5000); }; }
+/* 14. 12. (meranie u používateľa: prepnutie 2D → 3D = 350 ms v programe, skoro celé prestavba spojov v 3D): spoje v 3D sa prestavia len vtedy, keď sa od posledného 3D niečo zmenilo – symboly v 2D, zoznam spojov, pomúrnica */
+const LIBID = new WeakMap(); let LIBN = 0;
+function rbSig() { let z = ''; try { z = (SPS.z2d ? SPS.z2d() || [] : []).map(q => (q.key || '') + '|' + (q.n || q.t || '') + '|' + Math.round(q.x || 0) + ',' + Math.round(q.y || 0)).join(';'); } catch (e) { z = String(Math.random()); }
+  let li = ''; try { const L = spLib(); li = LIBID.get(L); if (!li) { li = String(++LIBN); LIBID.set(L, li); } } catch (e) { li = String(Math.random()); }      /* knižnica spojov (typy) zmenená = iný objekt */
+  return li + '#' + z + '#' + JSON.stringify((SPS.SP && SPS.SP.list) || []) + '#' + !!SPS.nosym + '#' + (SPS.node || '') + '#' + JSON.stringify(POME.m); }
 function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn || VZ.pick || !HOST) return false;
   const main = HOST.querySelector('.ws-main'), cur = main && main.querySelector('#vzk-view'); if (!cur || cur === V3.box) return false;
   VZ.view = '3d'; VZ.lastMain = 'spoje'; SPS.on = true; LSset('lnsm_vzk_v', 'spoje'); SPS.nosym = true;
@@ -271,7 +277,7 @@ function pre3d() { const R = VZ.R; if (!R || R.stub || V3 || VZ.view === '3d' ||
 function pre3dBuild() { const R = VZ.R; VZ.pre3 = R; if (!R || R.stub || V3 || VZ.view === '3d' || !HOST || !HOST.isConnected) return; const vb = HOST.querySelector('#vzk-view'), r = vb ? vb.getBoundingClientRect() : {width: window.innerWidth, height: window.innerHeight - 48};
     const h = document.createElement('div'); h.className = 'vz-park'; h.style.cssText = `position:fixed;left:-20000px;top:0;width:${Math.max(400, r.width)}px;height:${Math.max(300, r.height)}px;overflow:hidden;pointer-events:none`;
     const box = document.createElement('div'); box.className = 'vzk-view'; box.id = 'vzk-view'; box.style.cssText = 'width:100%;height:100%'; h.appendChild(box); HOST.appendChild(h);
-    const sv = VZ.view; SPS.nosym = true; try { view3d(box); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } } catch (e) { console.error(e); disposeV3(); } VZ.view = sv;
+    const sv = VZ.view; SPS.nosym = true; try { view3d(box); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } VZ.rbSig = rbSig(); } catch (e) { console.error(e); disposeV3(); } VZ.view = sv;
     h.style.visibility = 'hidden'; }      /* odložený ako pri prepnutí na Pôdorys – draw() ho pri 3D vloží späť */
 /* 12. 12. používateľ: „pri zapnutí Spojov chvíľu trvá, kým sa strecha rozmaže“ – tabuľa sa len vloží nad model / odstráni; model (2D, 3D) sa neprekresľuje */
 function panelSet(pn) { const was = VZ.pn, main = HOST && HOST.querySelector('.ws-main'); VZ.pn = pn; if (!main || !VZ.R || VZ.pick) { draw(); return; }
@@ -364,7 +370,7 @@ function beamSplit(WS, zm) { const out = [], full = WS.map((w, i) => ({w, i})).f
     if (cut.beam[1] - cut.beam[0] > 20) out.push([Object.assign({}, w, {poly: piece(cut.beam)}), i]); });
   return out; }
 function view3d(box) {
-  if (V3 && V3.box === box) { if (V3.wake) V3.wake(); V3.sel(VZ.sel); try { if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } else if (!VZ.noRb) V3.spL.rebuild(); V3.palDraw(); } catch (e) { console.error(e); } V3.need(); return; }      /* 13. 12.: pomúrnica upravená v 2D → 3D */
+  if (V3 && V3.box === box) { if (V3.wake) V3.wake(); V3.sel(VZ.sel); try { if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } else if (!VZ.noRb && rbSig() !== VZ.rbSig) { V3.spL.rebuild(); VZ.rbSig = rbSig(); } V3.palDraw(); } catch (e) { console.error(e); } V3.need(); return; }      /* 13. 12.: pomúrnica upravená v 2D → 3D */
   disposeV3();
   const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setClearColor(document.documentElement.classList.contains('dk') ? 0x0B0C0E : 0xEFEEEA); box.appendChild(renderer.domElement);
