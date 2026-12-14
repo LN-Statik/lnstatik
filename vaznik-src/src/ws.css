@@ -2093,3 +2093,11 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .sg-bh{color:#E4E6EA;font-size:12.5px;font-weight:500;margin-bottom:4px}#pg .sg-bh em{font-style:normal;color:#6E737B;font-weight:400;margin-left:8px;font-size:11.5px}
 #pg .sg-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px;align-items:center;padding:4px 0}
 #pg .sg-row .ro-seg{flex-wrap:wrap}#pg .sg-ty+.dd{min-width:240px}
+/* 14. 12. používateľ: ukončenie podľa prípadu a rohy – voľby ako dlaždice s obrázkom */
+#pg .ec-r{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid rgba(255,255,255,.04);align-items:start}
+#pg .ec-k{display:flex;flex-direction:column;gap:4px}#pg .ec-k svg{border-radius:7px;background:#0A0B0D;border:1px solid rgba(255,255,255,.05)}#pg .ec-k b{color:#E4E6EA;font-weight:500;font-size:12.5px}#pg .ec-k span{color:#6E737B;font-size:11.5px;line-height:1.4}
+#pg .ec-t{display:flex;flex-wrap:wrap;gap:6px}
+#pg .ec-t button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 6px 5px;border-radius:9px;border:1px solid rgba(255,255,255,.06);background:#121317;cursor:pointer}
+#pg .ec-t button small{font-size:11px;color:#8A8F98}#pg .ec-t button:hover{border-color:rgba(255,255,255,.18)}
+#pg .ec-t button.on{border-color:#3B6FE0;background:rgba(59,111,224,.1)}#pg .ec-t button.on small{color:#E4E6EA}
+#pg .ec-p{margin-top:8px}#pg .ec-p .dd{min-width:220px}

@@ -4,7 +4,7 @@
 // Bez zbytočných textov: symbol, kód, počet, zloženie; popis symbolu len v title.
 import {lib, typeList, saveType, isSeedType, resetType, GROUPS, prStk, stockItem, stockQty} from './spkat.js';
 import {symIcoL, ruleFor} from './spui.js';
-import {SIT_N, KR_E, krPair, navrh2d, stOk, markEnds} from './navrh2d.js';
+import {SIT_N, KR_E, krPair, navrh2d, stOk, markEnds, endCfg} from './navrh2d.js';
 import {contacts, extCross, lowBlocked} from './spoje.js';
 import {SPP} from './spravidla.js';
 import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff, getRo, setRo, getSp, setSp, getCmb, setCmb, getSg, setSg} from './spkat.js';
@@ -160,6 +160,21 @@ function spcHtml(t) { const S = getSp();
       <div class="spc-o"><button class="sj-tg${(S.extEnd != null ? S.extEnd : true) ? ' on' : ''}" data-spcxe></button><span>bod na predĺženej osi (Kríženie → predĺžená os) sa ráta ako podpora prvku – prvok tam má nový koncový bod</span></div></div></div>
     ${it('dup', !!S.dup, 'Jeden spoj v bode spojenia osí', 'Keď prvok prechádza bodom, kde sa spojili osi dvoch pomúrnic (napr. nárožák cez roh), pretína obe pomúrnice v tom istom bode – položí sa tam len jeden spoj, presne do toho bodu. Inde sa spoje nezlučujú.')}</div>${cmbHtml()}</div>`; }
 /* 13. 12. používateľ: karta SEGMENT – hlavný prvok, prvky, ktoré ho pretínajú, a ako sa do úsekov medzi nimi kladie tento spoj */
+/* 14. 12. používateľ: obrázky pre voľby ukončenia a rohov (ako pri Natočení) */
+const SGX = (x, y) => `<path d="M${x - 3.5} ${y - 3.5}l7 7M${x + 3.5} ${y - 3.5}l-7 7" stroke="#3FD07A" stroke-width="1.6"/>`;
+const sgSvg = (w, h, b) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${b}</svg>`;
+const endPic = (cs, mode) => { const pm = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#3A1D24" stroke="#6E2C3A" stroke-width=".8"/>`, tr = x => `<rect x="${x}" y="2" width="4" height="32" fill="#4A4038"/>`;
+  let b = tr(28), xe = 92; if (cs === 'gap') b += pm(2, 13, 70, 10) + pm(84, 13, 16, 10), xe = 72; else if (cs === 'T') b += pm(2, 13, 86, 10) + pm(88, 0, 10, 36), xe = 88; else if (cs === 'cor') b += pm(2, 13, 86, 10) + pm(78, 13, 10, 23), xe = 83; else b += pm(2, 13, 90, 10) + '<path d="M93 6v24" stroke="#8A8F98" stroke-dasharray="2 2"/>';
+  const L = xe - 32, M2 = {mid: [32 + L / 2], fromEnd: [xe - 12], fromLast: [44], at: [xe], corner: [xe - 10], none: []}[mode] || [];
+  if (mode === 'fromEnd') b += `<path d="M${xe - 12} 30h12" stroke="#8A8F98"/>`; if (mode === 'fromLast') b += '<path d="M32 30h12" stroke="#8A8F98"/>'; if (mode === 'corner') b += SGX(xe + 5, 28);
+  return sgSvg(100, 36, b + M2.map(x => SGX(x, 18)).join('')); };
+const corPic = mode => { const pm = '<rect x="2" y="9" width="68" height="10" fill="#3A1D24" stroke="#6E2C3A" stroke-width=".8"/><rect x="60" y="9" width="10" height="33" fill="#3A1D24" stroke="#6E2C3A" stroke-width=".8"/><rect x="24" y="1" width="4" height="26" fill="#4A4038"/><rect x="52" y="32" width="26" height="4" fill="#4A4038"/>';
+  const A = {through: [[52, 14]], bound: [[44, 14], [65, 26]], at: [[65, 14]], both: [[54, 14], [65, 24]], free: [[44, 14], [65, 26]], none: []}[mode] || [];
+  return sgSvg(76, 44, pm + (mode === 'free' ? '<path d="M58 6l10 14" stroke="#8A8F98" stroke-dasharray="2 2"/>' : '') + A.map(([x, y]) => SGX(x, y)).join('')); };
+const EC = {free: ['Voľný koniec', 'pomúrnica končí a nič na ňu nenadväzuje', [['mid', 'v strede'], ['fromEnd', 'X od konca'], ['fromLast', 'X od prvku'], ['none', 'nekotviť']]],
+  T: ['T-styk', 'pomúrnica končí na boku inej', [['mid', 'v strede'], ['fromEnd', 'X od styku'], ['fromLast', 'X od prvku'], ['at', 'kotva v styku'], ['corner', 'ako vnútorný kút'], ['none', 'nekotviť']]],
+  gap: ['Prerušenie', 'pomúrnica je prerušená (napr. pri otvore)', [['mid', 'v strede'], ['fromEnd', 'X od prerušenia'], ['fromLast', 'X od prvku'], ['none', 'nekotviť']]],
+  cor: ['Pri rohu', 'úsek od posledného prvku po roh, ak je roh „ako voľný koniec“', [['mid', 'v strede'], ['fromEnd', 'X od rohu'], ['fromLast', 'X od prvku'], ['none', 'nekotviť']]]};
 function sgHtml(t) { const L = getSg()[t.id] || [], nm = p => (KR_E.find(e => e[0] === p) || [p, p])[1], used = L.map(g => g.m).filter(Boolean);
   const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R; let n = null; try { if (R && R.sol && !R.stub) n = navrh2d(R).filter(q => q.n === t.id && q.k === 'sg'); } catch (e) {}
   const num = (i, f, v, u, tl) => `<label class="ro-in" title="${tl || ''}"><input type="number" step="10" data-sgf="${i}:${f}" value="${+v || 0}"><i>${u}</i></label>`;
@@ -170,6 +185,11 @@ function sgHtml(t) { const L = getSg()[t.id] || [], nm = p => (KR_E.find(e => e[
   const seg2 = (i, f, v, O) => `<div class="ro-seg">${O.map(([k, l]) => `<button class="${String(v) === k ? 'on' : ''}" data-sgv="${i}:${f}:${k}">${l}</button>`).join('')}</div>`;
   const CM = [['through', 'cez roh'], ['bound', 'hranica úseku'], ['at', 'kotva v rohu'], ['both', 'z oboch strán'], ['free', 'ako voľný koniec'], ['none', 'nekotviť']];
   const inp = (i, f, v, u, tl) => `<label class="ro-in kr-mm" title="${tl}"><input type="number" step="10" data-sgf="${i}:${f}" value="${+v || 0}"><i>${u}</i></label>`;
+  const endBlk = (g, i) => `<div class="sg-blk"><div class="sg-bh">Ukončenie <em>každý prípad má vlastné nastavenie – keď v zákazke nastane, použije sa</em></div>${Object.entries(EC).map(([cs, [nm, ds, O]]) => { const E = endCfg(g, cs), md = E.mode || 'none', ni = (f, v, u, tl) => `<label class="ro-in kr-mm" title="${tl}"><input type="number" step="10" data-ecf="${i}:${cs}:${f}" value="${+v || 0}"><i>${u}</i></label>`;
+    return `<div class="ec-r"><div class="ec-k">${endPic(cs, 'none')}<b>${nm}</b><span>${ds}</span></div><div><div class="ec-t">${O.map(([k, l]) => `<button class="${md === k ? 'on' : ''}" data-ecm="${i}:${cs}:${k}" title="${l}">${endPic(cs, k)}<small>${l}</small></button>`).join('')}</div>
+      ${md !== 'none' && md !== 'corner' ? `<div class="sg-c ec-p">${md === 'fromEnd' || md === 'fromLast' ? `<span class="sg-t">X =</span>${ni('d', E.d, 'mm', 'vzdialenosť')}` : ''}<span class="sg-t">len ak dlhšie ako</span>${ni('min', E.min, 'mm', '0 = vždy')}<span class="sg-t">kratšie ako</span>${ni('join', E.join, 'mm', '0 = nie; inak pripojiť k susednému úseku')}<span class="sg-t">pripojiť k úseku</span>
+        <span class="sg-t">od konca najmenej</span>${ni('eo', E.eo, 'mm', 'najmenší odstup od konca')}<span class="sg-t">viac kusov</span><button class="sj-tg${E.maxOwn ? ' on' : ''}" data-ecx="${i}:${cs}" title="vlastný rozostup"></button>${E.maxOwn ? ni('max', E.max, 'mm', 'najväčší rozostup') : ''}
+        <select class="sj-ks sg-ty" data-ect="${i}:${cs}"><option value=""${E.type ? '' : ' selected'}>ten istý spoj</option>${typeList(lib(true)).filter(x => x.g === t.g).map(x => `<option value="${esc(x.id)}"${x.id === E.type ? ' selected' : ''}>${esc(x.id)}${x.sk ? ' – ' + esc(x.sk) : ''}</option>`).join('')}</select></div>` : ''}</div></div>`; }).join('')}</div>`;
   const grp = (g, i) => { if (!g.m) { const opts = KR_E.filter(e => !used.includes(e[0])); return `<div class="kr-g nw"><header><select class="sj-ks kr-m" data-sgm="${i}"><option value="" selected>vyber hlavný prvok</option>${opts.map(([p, l]) => `<option value="${p}">${esc(l)}</option>`).join('')}</select><button class="sj-kd" data-sgd="${i}" title="zrušiť">✕</button></header></div>`; }
     const cmE = ty => g['c' + ty] || (getSp().bend ? 'through' : 'free');
     const X = g.x || [], c = n ? n.filter(q => q.key.split(':')[2] === String(i)).length : '', free = KR_E.filter(e => e[0] !== g.m && !X.includes(e[0]));
@@ -181,27 +201,27 @@ function sgHtml(t) { const L = getSg()[t.id] || [], nm = p => (KR_E.find(e => e[
         <span class="kr-sg">${b('max', 1, +g.max > 0, 'viac kusov v úseku – najväčší rozostup')}</span>${+g.max > 0 ? inp(i, 'max', g.max, 'mm', 'najväčší rozostup – v dlhom úseku pribudnú ďalšie kusy') : ''}
         <span class="kr-sg">${b('min', 1, +g.min > 0, 'len úseky dlhšie ako')}</span>${+g.min > 0 ? inp(i, 'min', g.min, 'mm', 'len úseky dlhšie ako') : ''}
         <span class="sg-t">dve kotvy bližšie ako</span>${inp(i, 'dupD', g.dupD, 'mm', '0 = nič; inak sa z dvoch kotiev bližšie ako táto vzdialenosť nechá jedna')}<span class="sg-t">= jedna</span></div>
-      <div class="sg-blk"><div class="sg-bh">Ukončenie <em>úsek od posledného prvku po voľný koniec</em></div>
-        <div class="sg-row"><span class="ro-l">Kotviť ukončenie</span><div class="sg-c"><button class="sj-tg${g.ends ? ' on' : ''}" data-sge="${i}"></button></div></div>
-        ${g.ends ? `<div class="sg-row"><span class="ro-l">Kde v ukončení</span><div class="sg-c">${seg2(i, 'endPos', g.endPos || 'mid', [['mid', 'v strede'], ['fromEnd', 'od konca prvku'], ['fromLast', 'od posledného prvku']])}${(g.endPos || 'mid') !== 'mid' ? inp(i, 'endD', g.endD, 'mm', 'vzdialenosť') : ''}</div></div>
-        <div class="sg-row"><span class="ro-l">Len ak je dlhšie ako</span><div class="sg-c">${inp(i, 'endMin', g.endMin, 'mm', '0 = vždy')}</div></div>
-        <div class="sg-row"><span class="ro-l">Krátke pripojiť k úseku</span><div class="sg-c"><span class="sg-t">ak je kratšie ako</span>${inp(i, 'endJoin', g.endJoin, 'mm', '0 = nie; inak sa krátke ukončenie pripojí k susednému úseku a jeho kotva sa posunie do stredu celej dĺžky')}</div></div>
-        <div class="sg-row"><span class="ro-l">Viac kusov</span><div class="sg-c">${seg2(i, 'endMaxOwn', g.endMaxOwn ? '1' : '', [['', 'rozostup ako v úsekoch'], ['1', 'vlastný rozostup']])}${g.endMaxOwn ? inp(i, 'endMax', g.endMax, 'mm', '0 = jeden kus') : ''}</div></div>
-        <div class="sg-row"><span class="ro-l">Od konca prvku najmenej</span><div class="sg-c">${inp(i, 'eo', g.eo, 'mm', 'najmenší odstup od konca prvku')}</div></div>
-        <div class="sg-row"><span class="ro-l">Iný spoj na ukončení</span><div class="sg-c"><select class="sj-ks sg-ty" data-sgty="${i}"><option value=""${g.endType ? '' : ' selected'}>ten istý spoj</option>${typeList(lib(true)).filter(x => x.g === t.g).map(x => `<option value="${esc(x.id)}"${x.id === g.endType ? ' selected' : ''}>${esc(x.id)}${x.sk ? ' – ' + esc(x.sk) : ''}</option>`).join('')}</select></div></div>` : ''}</div>
-      <div class="sg-blk"><div class="sg-bh">Rohy <em>${getSp().join ? 'uhlové napojenie pomúrnic' : 'platí, keď je v Špeciálnych zapnuté „Spojiť osi pomúrnic“'}</em></div>
-        <div class="sg-row"><span class="ro-l">Vonkajší roh</span><div class="sg-c">${seg2(i, 'cout', cmE('out'), CM)}</div></div>
-        <div class="sg-row"><span class="ro-l">Vnútorný kút</span><div class="sg-c">${seg2(i, 'cin', cmE('in'), CM)}</div></div>
-        ${[cmE('out'), cmE('in')].includes('both') ? `<div class="sg-row"><span class="ro-l">Z oboch strán</span><div class="sg-c">${inp(i, 'cX', g.cX, 'mm', 'vzdialenosť kotvy od rohu')}<span class="sg-t">od rohu</span></div></div>` : ''}
-        <div class="sg-row"><span class="ro-l">Odstup od rohu najmenej</span><div class="sg-c">${inp(i, 'cMin', g.cMin, 'mm', 'kotva bližšie k rohu sa posunie do úseku; 0 = nič')}</div></div>
-        <div class="sg-row"><span class="ro-l">Prvok leží v rohu</span><div class="sg-c">${seg2(i, 'cElem', g.cElem || 'normal', [['normal', 'kotviť normálne'], ['skip', 'úseky pri rohu nekotviť']])}</div></div>
-        <div class="sg-row"><span class="ro-l">T-styk</span><div class="sg-c">${seg2(i, 'cT', g.cT || 'free', [['free', 'ako voľný koniec'], ['corner', 'ako vnútorný kút']])}</div></div>
-        <div class="sg-row"><span class="ro-l">Krátky úsek pri rohu</span><div class="sg-c"><span class="sg-t">kratší ako</span>${inp(i, 'cShort', g.cShort, 'mm', '0 = nič')}${+g.cShort > 0 ? seg2(i, 'cShortM', g.cShortM || 'none', [['none', 'bez kotvy'], ['merge', 'pripojiť k susednému úseku']]) : ''}</div></div>
-        <div class="sg-row"><span class="ro-l">Šikmý roh</span><div class="sg-c"><span class="sg-t">odstup od rohu podľa uhla</span>${inp(i, 'cAng', g.cAng, '%', '0 = nie; 100 % = pri ostrom uhle rovnaký odstup od druhej pomúrnice ako pri 90°')}</div></div></div></div>`; };
+      ${endBlk(g, i)}</div>`; };
   return `<div class="kr">${L.map(grp).join('') || '<div class="kr-0">Zatiaľ bez segmentu – spoj sa do úsekov nekladie.</div>'}${L.some(g => !g.m) ? '' : '<button class="sj-ms sj-ka" data-sga>+ pridať hlavný prvok</button>'}</div>`; }
+/* 14. 12. používateľ: karta ROHY (kotvenie) – pri každom hlavnom prvku zo Segmentu, voľby s obrázkami */
+function rhHtml(t) { const L = getSg()[t.id] || [], nm = p => (KR_E.find(e => e[0] === p) || [p, p])[1];
+  const CM = [['through', 'cez roh'], ['bound', 'hranica úseku'], ['at', 'kotva v rohu'], ['both', 'z oboch strán'], ['free', 'ako voľný koniec'], ['none', 'nekotviť']];
+  const num = (i, f, v, u, tl) => `<label class="ro-in kr-mm" title="${tl || ''}"><input type="number" step="10" data-sgf="${i}:${f}" value="${+v || 0}"><i>${u}</i></label>`;
+  const seg2 = (i, f, v, O) => `<div class="ro-seg">${O.map(([k, l]) => `<button class="${String(v) === k ? 'on' : ''}" data-sgv="${i}:${f}:${k}">${l}</button>`).join('')}</div>`;
+  const G = L.map((g, i) => { if (!g.m) return ''; const cmE = ty => g['c' + ty] || (getSp().bend ? 'through' : 'free');
+    const tiles = (f, v) => `<div class="ec-t">${CM.map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-sgv="${i}:${f}:${k}" title="${l}">${corPic(k)}<small>${l}</small></button>`).join('')}</div>`;
+    return `<div class="kr-g"><header><b>${esc(nm(g.m))}</b><span>rohy – ${getSp().join ? 'uhlové napojenie' : 'platí, keď je v Špeciálnych zapnuté „Spojiť osi pomúrnic“'}</span></header>
+      <div class="ec-r"><div class="ec-k"><b>Vonkajší roh</b><span>roh, ktorý smeruje von (napr. roh budovy)</span></div><div>${tiles('cout', cmE('out'))}</div></div>
+      <div class="ec-r"><div class="ec-k"><b>Vnútorný kút</b><span>roh, ktorý smeruje dnu (napr. výklenok)</span></div><div>${tiles('cin', cmE('in'))}</div></div>
+      ${[cmE('out'), cmE('in')].includes('both') ? `<div class="sg-row"><span class="ro-l">Z oboch strán</span><div class="sg-c">${num(i, 'cX', g.cX, 'mm', 'vzdialenosť kotvy od rohu')}<span class="sg-t">od rohu</span></div></div>` : ''}
+      <div class="sg-row"><span class="ro-l">Odstup od rohu najmenej</span><div class="sg-c">${num(i, 'cMin', g.cMin, 'mm', 'kotva bližšie k rohu sa posunie do úseku; 0 = nič')}</div></div>
+      <div class="sg-row"><span class="ro-l">Prvok leží v rohu</span><div class="sg-c">${seg2(i, 'cElem', g.cElem || 'normal', [['normal', 'kotviť normálne'], ['skip', 'úseky pri rohu nekotviť']])}</div></div>
+      <div class="sg-row"><span class="ro-l">Krátky úsek pri rohu</span><div class="sg-c"><span class="sg-t">kratší ako</span>${num(i, 'cShort', g.cShort, 'mm', '0 = nič')}${+g.cShort > 0 ? seg2(i, 'cShortM', g.cShortM || 'none', [['none', 'bez kotvy'], ['merge', 'pripojiť k susednému úseku']]) : ''}</div></div>
+      <div class="sg-row"><span class="ro-l">Šikmý roh</span><div class="sg-c"><span class="sg-t">odstup od rohu podľa uhla</span>${num(i, 'cAng', g.cAng, '%', '0 = nie; 100 % = pri ostrom uhle rovnaký odstup ako pri 90°')}</div></div></div>`; }).join('');
+  return `<div class="kr">${G || '<div class="kr-0">Najprv v karte Segment zvoľ hlavný prvok.</div>'}</div>`; }
 function sheetHtml(t, n, L, PR) {
   /* 13. 12. používateľ: kotvenie (skupina A) má namiesto Kríženia Segment, ostatné spoje len Kríženie */
-  const seg = t.g === 'A', CARDS = [['sp', 'Spojovací'], seg ? ['sg', 'Segment'] : ['kr', 'Kríženie'], ['ro', 'Natočenie'], ['spc', 'Špeciálne']];
+  const seg = t.g === 'A', CARDS = [['sp', 'Spojovací'], ...(seg ? [['sg', 'Segment'], ['rh', 'Rohy']] : [['kr', 'Kríženie']]), ['ro', 'Natočenie'], ['spc', 'Špeciálne']];
   let card = ST.card; if (card === 'kr' && seg) card = 'sg'; if (card === 'sg' && !seg) card = 'kr'; if (!CARDS.some(c => c[0] === card)) card = 'sp';
   const R2 = getR2d(), S2 = getS2d(), ks = Object.keys(SIT_N), rt = k => { try { return (ruleFor(k).t || []).map(x => /^E0[34]$/.test(x) ? 'E01' : x); } catch (e) { return []; } };
   const R = ks.map(k => { const key = t.id + '@' + k, in3 = rt(k).includes(t.id), def = SPP.isty.includes(key), ov = R2[key], on = ov != null ? ov : def, pos = S2[key] || SPP.sym2d[key] || {dx: 0, dy: 0, r: 0}; return {k, key, in3, def, ov, on, pos}; });
@@ -210,7 +230,7 @@ function sheetHtml(t, n, L, PR) {
   const rowP = r => `<tr class="on"><td><b>${esc(SIT_N[r.k])}</b></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dx" value="${r.pos.dx || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dy" value="${r.pos.dy || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:r" value="${r.pos.r || 0}"></td></tr>`;
   return `<div class="sj-sh"><button class="sj-back" data-jback><svg viewBox="0 0 20 20" width="14" height="14"><path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>všetky spoje</button><section class="sj-s1"><span class="sj-big">${symIcoL(t, 52)}</span><div><h2>${esc(t.proj ? 'Detail ' + t.num : t.id)}</h2><p>${esc(t.sk || '')}</p><div class="sj-meta"><span>${esc(GN2[t.g] || '')}</span><span>${n ? n + '× v projekte' : 'v projekte nie je'}</span>${t.own ? '<span>upravený kanceláriou</span>' : ''}</div></div></section>
     <section class="sj-s3"><nav class="sj-cards">${CARDS.map(([k, nm]) => `<button class="${card === k ? 'on' : ''}" data-jcard="${k}">${nm}</button>`).join('')}</nav>
-      ${card === 'kr' ? krHtml(t) : card === 'sg' ? sgHtml(t) : card === 'ro' ? roHtml(t) : card === 'spc' ? spcHtml(t) : `<div class="sj-s2">${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</div>`}</section></div>`; }
+      ${card === 'kr' ? krHtml(t) : card === 'sg' ? sgHtml(t) : card === 'rh' ? rhHtml(t) : card === 'ro' ? roHtml(t) : card === 'spc' ? spcHtml(t) : `<div class="sj-s2">${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</div>`}</section></div>`; }
 export async function spojeView(el, cx, redo, close) {
   const {C, sk: SK, set: setSk} = await counts(cx, true), L = lib(true), T = typeList(L), PR = prSort(L);
   const sum = t => (t.it || []).map(q => `${q.n}× ${esc((L.pr[q.pr] || {}).sk || q.pr)}`).join('<i>·</i>');
@@ -275,6 +295,11 @@ export async function spojeView(el, cx, redo, close) {
       SW.querySelectorAll('[data-sgxs]').forEach(s => { s.onclick = st; s.onchange = () => { const [i, j] = s.dataset.sgxs.split(':').map(Number), L = G(), X = (L[i].x || []).slice(); if (s.value) X[j] = s.value; L[i].x = [...new Set(X.filter(Boolean))]; delete L[i].xn; sv(L); }; });
       SW.querySelectorAll('[data-sgxd]').forEach(b => b.onclick = ev => { st(ev); const [i, j] = b.dataset.sgxd.split(':').map(Number), L = G(), X = (L[i].x || []).slice(); if (j >= X.length) delete L[i].xn; else X.splice(j, 1); L[i].x = X; sv(L); });
       SW.querySelectorAll('[data-sge]').forEach(b => b.onclick = ev => { st(ev); const L = G(), g = L[+b.dataset.sge]; g.ends = g.ends ? 0 : 1; sv(L); });
+      const EC1 = (L, i, cs) => { const g = L[+i]; g.eC = Object.assign({}, g.eC); g.eC[cs] = Object.assign({}, endCfg(g, cs)); return g.eC[cs]; };
+      SW.querySelectorAll('[data-ecm]').forEach(b => b.onclick = ev => { st(ev); const [i, cs, m] = b.dataset.ecm.split(':'), L = G(); EC1(L, i, cs).mode = m; sv(L); });
+      SW.querySelectorAll('[data-ecx]').forEach(b => b.onclick = ev => { st(ev); const [i, cs] = b.dataset.ecx.split(':'), L = G(), E = EC1(L, i, cs); E.maxOwn = E.maxOwn ? 0 : 1; if (E.maxOwn && !(+E.max > 0)) E.max = 1200; sv(L); });
+      SW.querySelectorAll('[data-ecf]').forEach(x => { x.onclick = st; x.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') x.blur(); }; x.onchange = () => { const [i, cs, f] = x.dataset.ecf.split(':'), v = parseFloat(String(x.value).replace(',', '.')), L = G(), E = EC1(L, i, cs); if (isFinite(v) && v) E[f] = Math.round(v); else delete E[f]; sv(L); }; });
+      SW.querySelectorAll('[data-ect]').forEach(s => { s.onclick = st; s.onchange = () => { const [i, cs] = s.dataset.ect.split(':'), L = G(), E = EC1(L, i, cs); if (s.value) E.type = s.value; else delete E.type; sv(L); }; });
       SW.querySelectorAll('[data-sgv]').forEach(b => b.onclick = ev => { st(ev); const [i, f, v] = b.dataset.sgv.split(':'), L = G(); if (v) L[+i][f] = v; else delete L[+i][f]; sv(L); });
       SW.querySelectorAll('[data-sgty]').forEach(s => { s.onclick = st; s.onchange = () => { const L = G(); if (s.value) L[+s.dataset.sgty].endType = s.value; else delete L[+s.dataset.sgty].endType; sv(L); }; });
       SW.querySelectorAll('[data-sgb]').forEach(b => b.onclick = ev => { st(ev); const [i, f, v] = b.dataset.sgb.split(':'), L = G(), g = L[+i]; if (f === 'pos') g.pos = v; else if (f === 'ends') g.ends = g.ends ? 0 : 1; else if (f === 'max') g.max = +g.max > 0 ? 0 : 1200; else if (f === 'min') g.min = +g.min > 0 ? 0 : 300; sv(L); });
