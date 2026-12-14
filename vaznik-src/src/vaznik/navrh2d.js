@@ -196,11 +196,13 @@ export function navrh2d(R, noKr) {
   const STx = noKr ? {} : getSt(), mx = Math.max(0, ...Object.entries(STx).filter(([t]) => KR[t]).flatMap(([, o]) => Object.values(o).map(v => +v.ext || 0)));
   const CX = mx > 0 ? C.concat(extCross(R, mx)) : C;
   if (!noKr) markEnds(R, CX); if (!noKr) upDirs(R, C);
-  CX.forEach(c => { const k = c.syn ? 'xa' : S.kind(c), pr = krPair(c);
+  CX.forEach(c => { const k = c.syn ? 'xa' : S.kind(c), pr = krPair(c), MV = {};
     let kk = k; if (c.kd === 'ul' && stit(c)) kk = 'ul|stit';
     let T;
     if (!noKr) { if (k === 'vv|o' || k === 'vv|pnv2') return;      /* to isté miesto nájdené z druhej strany */
-      const ST2 = getSt(); T = KRt.filter(t => { const s = (ST2[t] || {})[pr]; return KR[t].includes(pr) && (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, getSp().join)); }); if (T.length) T = T.filter(t => { const s = (ST2[t] || {})[pr]; return (!(s && s.low) || (+s.low === 2 ? lowBlocked(R, c) : !lowBlocked(R, c))) && whoOk(R, c, s && s.who); });      /* 1 = len ak os NEpretne iný väzník, 2 = len ak PRETNE */      /* Kríženie: „len ak os cestou nepretne iný väzník“ (spodný pás končí na prvom väzníku) */
+      /* 14. 12. používateľ: tá istá dvojica môže byť v spoji dvakrát (iná poloha) – nastavenia druhého riadku sú pod kľúčom „dvojica#2“; platí prvý riadok, ktorý na mieste sedí */
+      const ST2 = getSt(), okV = (t, v) => { const s = (ST2[t] || {})[v]; return (c.syn ? s && +s.ext >= c.d && (!s.exA || s.exA === preE(c.tm)) : stOk(c, s, getSp().join)) && (!(s && s.low) || (+s.low === 2 ? lowBlocked(R, c) : !lowBlocked(R, c))) && whoOk(R, c, s && s.who); };
+      T = KRt.filter(t => { const V = KR[t].filter(x => x === pr).map((x, i) => i ? pr + '#2' : pr), v = V.find(v => okV(t, v)); if (v) MV[t] = v; return !!v; });      /* 1 = len ak os NEpretne iný väzník, 2 = len ak PRETNE */      /* Kríženie: „len ak os cestou nepretne iný väzník“ (spodný pás končí na prvom väzníku) */
       if (!T.length) return; }
     else { if (BEZ.has(k)) return;
     const ov = SPP.det2d[kk] || SPP.det2d[k + '|' + pre(c.tm) + '→' + pre(c.host)], r = ov ? {t: ov} : ruleFor(k); if (!r || !r.t || !r.t.length) return;
@@ -212,7 +214,7 @@ export function navrh2d(R, noKr) {
     const S2 = getS2d(); T.forEach(t => { const o = S2[t + '@' + kk] || (ost && SPP.sym2d[t + '@' + k + '|ostry']) || SPP.sym2d[t + '@' + kk] || SPP.sym2d[t + '@' + k] || {dx: 0, dy: 0, r: 0}, X = c.X || [1, 0, 0], Y = c.Y || [0, 1, 0];
       let dy = o.dy, m = false;
       if (k === 'vv|r') { const q = S.partner(c); if (q && C.indexOf(q) < C.indexOf(c)) m = true; }      /* dvojica z oboch strán: druhý zrkadlovo */
-      const P = noKr ? {x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: deg(Math.atan2(X[1], X[0])) + o.r} : posOf(t, c, pr, X, o);
+      const P = noKr ? {x: c.at[0] + X[0] * o.dx + Y[0] * dy, y: c.at[1] + X[1] * o.dx + Y[1] * dy, r: deg(Math.atan2(X[1], X[0])) + o.r} : posOf(t, c, MV[t] || pr, X, o);
       out.push({n: t, x: P.x, y: P.y, r: P.r, m, key: c.key, k, pr, el: c.k,
         why: `${c.tm}${c.host ? ' → ' + c.host : ''}: ${SIT_N[k] || k}` }); }); });
   /* to isté miesto dvakrát (napr. nárožák na rohu leží na dvoch pomúrniciach v jednom bode) = jeden spoj */
