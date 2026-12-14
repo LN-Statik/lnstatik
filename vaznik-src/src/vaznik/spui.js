@@ -836,7 +836,11 @@ export function spLayer3d(ctx) {
   // pravé tlačidlo (bez ťahania) = koniec kladenia
   let rd = null; const rdn = ev => { if (ev.button === 2) rd = [ev.clientX, ev.clientY]; }, rup = ev => { if (ev.button !== 2 || !rd || SPS.ro) return; const mv = Math.hypot(ev.clientX - rd[0], ev.clientY - rd[1]); rd = null; if (mv > 4 || !(SPS.P || SPS.T)) return; SPS.P = SPS.T = null; leave(); E.clear(); dom.style.cursor = ''; toolView(); ctx.changed && ctx.changed(); };
   dom.addEventListener('pointerdown', rdn); dom.addEventListener('pointerup', rup); dom.addEventListener('contextmenu', ev => { if (SPS.P || SPS.T) ev.preventDefault(); });
-  const dbl = ev => { if (!SPS.on || SPS.ro) return; const h = ray(ev).intersectObjects(pickSp, false)[0]; if (h && openAt(h.object.userData.spid)) { ev.preventDefault(); return; }
+  const dbl = ev => { if (SPS.ana && !SPS.mod) {      /* 14. 12. používateľ: do úpravy prvku aj dvojklikom na prvok (v úprave dvojklik na iný prvok = prepnúť naň) */
+      const h = ray(ev).intersectObjects(pickEl, false).find(x => x.object.userData.el && x.object.userData.el.t === 'm'), k = h && h.object.userData.el.k;
+      if (k != null && SPS._anaEdStart && !(SPS.anaEd && SPS.anaEd.k === k)) { ev.preventDefault(); if (SPS.anaEd && SPS._anaEdEnd) SPS._anaEdEnd(); SPS.elSel = {t: 'm', k, mi: h.object.userData.el.mi}; SPS._anaEdStart(k); }
+      return; }
+    if (!SPS.on || SPS.ro) return; const h = ray(ev).intersectObjects(pickSp, false)[0]; if (h && openAt(h.object.userData.spid)) { ev.preventDefault(); return; }
     if (!SPS.mod) { const c = hoverType(ev); if (c && ctx.openMod) { ctx.openMod({P: c.at, X: c.X, Y: c.Y, key: c.key, els: []}); } } };
   dom.addEventListener('dblclick', dbl);
   // ---------------------------------------------------------------- KONTROLA (pohľad Kontrola): časť prostriedku, ktorá kotví (v protikuse / v podklade), červeno + mm;
