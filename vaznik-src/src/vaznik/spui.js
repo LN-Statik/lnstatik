@@ -567,7 +567,8 @@ export function spLayer3d(ctx) {
           const env = {}; (Z ? Z.cases.filter(c => !c.off) : []).forEach(c => { const {r} = solveC(D, e, Z, c); if (r.ok) r.reac.forEach(q => { const a = env[q.sid] = env[q.sid] || {zmax: 0, zmin: 0, x: 0}; a.zmax = Math.max(a.zmax, q.F[1]); a.zmin = Math.min(a.zmin, q.F[1]); a.x = Math.max(a.x, Math.abs(q.F[0])); }); }); RCT.set(e.k, env); } catch (er) { console.warn('prepočet', e.tm, er); st.none++; } }
       toast(`<b>Prepočet modelu</b> ${i} / ${L.length}${na ? ` · podpery podľa pravidiel: ${na}` : ''}<i style="width:${Math.round(i / L.length * 100)}%"></i>`);
       if (i < L.length) { setTimeout(step, 0); return; }
-      RCB = null; try { spSave(); } catch (er) { /* nič */ } rebuild(); ctx.changed && ctx.changed();
+      RCB = null; try { spSave(); } catch (er) { /* nič */ } SPS.anaCkOff = false; try { localStorage.setItem('vz.anaCk', '1'); } catch (er) { /* nič */ }      /* 14. 12. používateľ: po F5 zapnúť farbu prepočítaných */
+      rebuild(); ctx.changed && ctx.changed(); if (SPS._redraw) SPS._redraw();
       toast(`<b>Prepočítané</b> <span class="ok">${st.ok} vyhovuje</span> · <span class="bad">${st.bad} nevyhovuje</span>${st.none ? ` · ${st.none} bez výsledku` : ''}${Object.entries(st.why).map(([w, L]) => `<div class="an-tw"><em>${w} (${L.length}):</em> ${esc([...new Set(L)].slice(0, 14).join(', '))}${new Set(L).size > 14 ? ' …' : ''}</div>`).join('')}`); setTimeout(() => toast(''), st.none ? 20000 : 6000); };
     setTimeout(step, 30); }
   SPS._recalcAll = recalcAll;
@@ -1699,6 +1700,7 @@ export function libRowsHtml({f = '', on = null, cnt = {}, onlyUsed = false} = {}
     return `<div class="gn">${esc(gn)}</div><div class="rows">` + L2.map(t => { const [k1, k2] = splitTxt(shortTxt(t, Lb));
       return `<button class="sr${on === t.id ? ' on' : ''}" data-add="${esc(t.id)}" title="${esc(t.id + ' · ' + itemsTxt(t, Lb) + (t.sk ? '\n' + t.sk : ''))}"><span class="si">${symIcoL(t, 30)}</span><span class="t2"><b>${esc(t.proj ? 'Detail ' + t.num : k1)}</b><small>${esc(t.proj && !(t.it || []).length ? 'bez zloženia' : k2)}${cnt[t.id] ? ' · ' + cnt[t.id] + '×' : ''}</small></span>${t.proj ? '' : posIco(t)}</button>`; }).join('') + extra + '</div>'; }).join('') || '<div class="nn">Nič sa nenašlo.</div>'; }
 export function spPalette(box, layer, redraw, ctx = {}) {
+  SPS._redraw = redraw;      /* aby sa lišta obnovila aj po F5 prepočte */
   const anSafe = f => { try { return f(); } catch (er) { console.error('[statika] lišta', er); return `<span class="an-rc bad" title="${esc(String(er && er.stack || er))}"><i></i>chyba výsledkov – ${esc(String(er && er.message || er))}</span>`; } };      /* chyba vo výsledkoch nesmie zhodiť lištu ani panel */
   const old = box.querySelector('.vzk-sppal'); if (old) old.remove(); if (!SPS.on) return null;
   const Lb = lib(), T = typeList(Lb), el = document.createElement('div'); el.className = 'vzk-sppal' + (SPS.ana ? ' sp-isana' : '');      /* 14. 12. používateľ: v statike bez knižnice detailov */
