@@ -2387,3 +2387,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .pf-ov .pf-box.pf-2,.pf-ov .pf-box.pf-2,#pg .pf-ov .pf-box.pf-2:has(.vz-s),.pf-ov .pf-box.pf-2:has(.vz-s){width:min(1180px,calc(100% - 32px));height:min(900px,calc(100vh - 48px));max-height:none;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
 .pf-ov .pf-box.pf-2 > section,.pf-box.pf-2:has(.vz-s) section{flex:1 1 auto;min-height:0;max-height:none!important;overflow:auto}
 .an-toast .an-tw{margin-top:6px;font-size:11.5px;color:#9AA1AB;max-width:520px}.an-toast .an-tw em{font-style:normal;color:#F0E19A}
+#pg .sp-ana .an-pc{margin-top:4px}#pg .sp-ana .an-pc td.zt-s{font-size:10.5px;color:#8A8F98;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
