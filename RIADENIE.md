@@ -62,3 +62,4 @@
 - Pri čítaní výšky z výkresu najprv nájdi, odkiaľ kóta meria. 25ZK048: kóta 387 meria od muriva, nie od uloženia. Bez toho som si vymyslel vrub krokvy 45 mm, ktorý tam nie je.
 - 13. 12.: Keď používateľ povie „čiara po pravej strane“, zväčši jeho výrez a nájdi presne tú čiaru – nemeniť susedné prvky (zmazal som omylom podčiarknutie aktívnej záložky).
 - 13. 12.: Nový príznak miesta (napr. ax = priesečník osí) overiť na všetkých druhoch miest (ul, vv, kv) – pri vv bolo zlé znamienko a K × NK sa „nestretli“ nikde.
+- 14. 12.: Nikdy nemeniť význam pravidla, ktoré používateľ nastavil, bez jeho súhlasu – aj „oprava“ sa najprv navrhne ako voľba. (Zmenil som „koniec na inom = koncová“ bez pýtania.)

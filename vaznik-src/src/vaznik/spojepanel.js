@@ -5,7 +5,7 @@
 import {lib, typeList, saveType, isSeedType, resetType, GROUPS, prStk, stockItem, stockQty} from './spkat.js';
 import {symIcoL, ruleFor} from './spui.js';
 import {SIT_N, KR_E, krPair, navrh2d, stOk, markEnds, endCfg} from './navrh2d.js';
-import {contacts, extCross, lowBlocked} from './spoje.js';
+import {contacts, extCross, lowBlocked, tol, TOL0} from './spoje.js';
 import {SPP} from './spravidla.js';
 import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff, getRo, setRo, getSp, setSp, getCmb, setCmb, getSg, setSg} from './spkat.js';
 
@@ -157,7 +157,10 @@ function spcHtml(t) { const S = getSp();
       <div class="ro-seg spc-sg"><button class="${(S.endMode || 'dist') === 'first' ? 'on' : ''}" data-spce="first">prvé a posledné kríženie prvku</button><button class="${(S.endMode || 'dist') === 'dist' ? 'on' : ''}" data-spce="dist">podpora pri konci prvku</button></div>
       ${(S.endMode || 'dist') === 'dist' ? `<label class="ro-in kr-mm spc-mm">do<input type="number" step="50" min="0" data-spcx value="${S.endX != null ? +S.endX : 600}"><i>mm od konca prvku</i></label>` : ''}
       <div class="spc-o"><button class="sj-tg${(S.endOnHost != null ? S.endOnHost : true) ? ' on' : ''}" data-spch></button><span>prvok, ktorý končí na inom (napr. námetok na nárožáku), je vždy koncová podpora</span></div>
+      <div class="spc-o"><button class="sj-tg${S.endOuter ? ' on' : ''}" data-spco></button><span>… ale len ak je to krajný bod prvku (napr. námetok, ktorý prechádza cez väzník a končí až na nárožnej krokve – väzník je stredná)</span></div>
       <div class="spc-o"><button class="sj-tg${(S.extEnd != null ? S.extEnd : true) ? ' on' : ''}" data-spcxe></button><span>bod na predĺženej osi (Kríženie → predĺžená os) sa ráta ako podpora prvku – prvok tam má nový koncový bod</span></div></div></div>
+    <div class="spc-r"><span></span><div><b>Tolerancie</b><p>Čísla, ktoré program doteraz používal skryto. Teraz ich určuješ ty (predvolené = doterajšie hodnoty).</p>
+      ${[['end', 'Koniec prvku leží na inom prvku, ak je za jeho polovicou šírky najviac', 'mm'], ['ul', 'Prvok leží na pomúrnici aj kúsok za svojím koncom – najviac', 'mm'], ['kv', 'Krokva cez väzník sa ráta, len ak je od konca krokvy aspoň', 'mm'], ['ext', 'Predĺžená os: druhý prvok musí bod obsahovať s toleranciou', 'mm'], ['low', 'Os cestou pretne iný väzník: pretnutia bližšie ku koncom ako', 'mm'], ['join', 'Pomúrnice sa dotýkajú hranou – tolerancia', 'mm'], ['mg', 'Segment: rezy bližšie ako (0 = šírka pomúrnice) sú jeden', 'mm']].map(([k, l, u]) => `<div class="spc-t"><span>${l}</span><label class="ro-in kr-mm"><input type="number" step="5" min="0" data-spct="${k}" value="${tol()[k]}"><i>${u}</i></label>${+tol()[k] !== TOL0[k] ? `<button class="sj-ms" data-spctr="${k}" title="vrátiť ${TOL0[k]}">↺</button>` : ''}</div>`).join('')}</div></div>
     ${it('dup', !!S.dup, 'Jeden spoj v bode spojenia osí', 'Keď prvok prechádza bodom, kde sa spojili osi dvoch pomúrnic (napr. nárožák cez roh), pretína obe pomúrnice v tom istom bode – položí sa tam len jeden spoj, presne do toho bodu. Inde sa spoje nezlučujú.')}</div>${cmbHtml()}</div>`; }
 /* 13. 12. používateľ: karta SEGMENT – hlavný prvok, prvky, ktoré ho pretínajú, a ako sa do úsekov medzi nimi kladie tento spoj */
 /* 14. 12. používateľ: obrázky pre voľby ukončenia a rohov (ako pri Natočení) */
@@ -279,6 +282,9 @@ export async function spojeView(el, cx, redo, close) {
       SW.querySelectorAll('[data-rotq]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const [pr, d] = b.dataset.rotq.split(':'), o = cur(pr); o.r = +d; setRo(t.id, pr, o); redo(); }); }
     ddEnh(SW);
     { const h = SW.querySelector('[data-spcxe]'); if (h) h.onclick = ev => { ev.stopPropagation(); const v = getSp(); v.extEnd = !(v.extEnd != null ? v.extEnd : true); setSp(v); redo(); }; }
+    SW.querySelectorAll('[data-spct]').forEach(x => { x.onclick = ev => ev.stopPropagation(); x.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') x.blur(); }; x.onchange = () => { const n = parseFloat(String(x.value).replace(',', '.')), v = getSp(); v.tol = Object.assign({}, v.tol); if (isFinite(n) && n >= 0) v.tol[x.dataset.spct] = n; setSp(v); redo(); }; });
+    SW.querySelectorAll('[data-spctr]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = getSp(); v.tol = Object.assign({}, v.tol); delete v.tol[b.dataset.spctr]; setSp(v); redo(); });
+    { const h = SW.querySelector('[data-spco]'); if (h) h.onclick = ev => { ev.stopPropagation(); const v = getSp(); if (v.endOuter) delete v.endOuter; else v.endOuter = 1; setSp(v); redo(); }; }
     SW.querySelectorAll('[data-spcu]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = getSp(); if (b.dataset.spcu === '1') v.dirUp = 1; else delete v.dirUp; setSp(v); redo(); });
     SW.querySelectorAll('[data-spce]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const v = getSp(); v.endMode = b.dataset.spce; setSp(v); redo(); });
     { const x = SW.querySelector('[data-spcx]'); if (x) { x.onclick = ev => ev.stopPropagation(); x.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') x.blur(); }; x.onchange = () => { const n = Math.round(parseFloat(String(x.value).replace(',', '.'))), v = getSp(); if (isFinite(n) && n >= 0) v.endX = n; setSp(v); redo(); }; } }

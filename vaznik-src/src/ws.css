@@ -2101,3 +2101,5 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .ec-t button small{font-size:11px;color:#8A8F98}#pg .ec-t button:hover{border-color:rgba(255,255,255,.18)}
 #pg .ec-t button.on{border-color:#3B6FE0;background:rgba(59,111,224,.1)}#pg .ec-t button.on small{color:#E4E6EA}
 #pg .ec-p{margin-top:8px}#pg .ec-p .dd{min-width:220px}
+/* 14. 12. používateľ: tolerancie v Špeciálnych */
+#pg .spc-t{display:flex;align-items:center;gap:10px;margin-top:6px;color:#8A8F98;font-size:12px}#pg .spc-t span{flex:0 1 430px}#pg .spc-t .ro-in{margin:0}

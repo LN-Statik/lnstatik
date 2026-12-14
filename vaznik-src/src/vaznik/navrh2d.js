@@ -2,7 +2,7 @@
 // Používateľ: „ak položíš nejaký spoj, musíš vedieť prečo to tam je a musí to mať fixnú polohu… nie že o 200 mm ďalej neosadím, lebo tam už je“.
 // Každé miesto z modelu (contacts) → situácia (miesta.js) → detail(y) podľa schválených pravidiel (rovnaké ako v 3D) → symbol na pevnej polohe (SPP.sym2d).
 // Symbol nesie kľúč miesta (key) a dôvod (why): „už tam je“ = ten istý kľúč a detail, nie vzdialenosť.
-import {contacts, extCross, joinPts, lowBlocked, platesOf, joinExt} from './spoje.js';
+import {contacts, extCross, joinPts, lowBlocked, platesOf, joinExt, tol} from './spoje.js';
 import {situacie} from './miesta.js';
 import {ruleFor, zwTypeOf} from './spui.js';
 import {getR2d, getS2d, getKr, getSt, getAoff, getRo, getSp, getCmb, getSg} from './spkat.js';
@@ -38,7 +38,7 @@ export function markEnds(R, C) { const sp = getSp(), mode = sp.endMode || 'dist'
       const w = [o.P[0] - S.P0[0], o.P[1] - S.P0[1]], ta = (w[0] * o.u[1] - w[1] * o.u[0]) / D, tb = (w[0] * S.u[1] - w[1] * S.u[0]) / D, lo = Math.hypot(o.u[0], o.u[1]) ** 2;
       if (ta / cc >= F.box[0] && ta / cc <= F.box[2] && tb * lo >= o.a - 1 && tb * lo <= o.b + 1) out.push(ta / cc); }); return out; };
   Object.entries(G).forEach(([k, L]) => { const xs = L.map(c => c._x).concat(mode === 'first' ? xing(+k) : []), mn = Math.min(...xs), mx = Math.max(...xs);
-    L.forEach(c => { if ((c.kd === 'vv' || c.kd === 'xa') && onH) { c.endS = c._x - mn < 1 || mx - c._x < 1; return; }      /* koniec na inom prvku = koncová, len ak je to krajný bod prvku (námetok cez V15 až po NK2: V15 je stredná) */
+    L.forEach(c => { if ((c.kd === 'vv' || c.kd === 'xa') && onH) { c.endS = sp.endOuter ? (c._x - mn < 1 || mx - c._x < 1) : true; return; }      /* endOuter (nastavenie): len ak je to krajný bod prvku */      /* koniec na inom prvku = koncová, len ak je to krajný bod prvku (námetok cez V15 až po NK2: V15 je stredná) */
       c.endS = mode === 'first' ? (c._x - mn < 1 || mx - c._x < 1) : (c._x - c._b[0] < X || c._b[2] - c._x < X); }); }); }
       /* j = Špeciálne: spojené osi pomúrnic */
 /* Natočenie (13. 12.): nastavené pri spoji → os zvoleného prvku (prvok hore = c.X, druhý = c.hu) + uhol; inak ako doteraz */
@@ -124,7 +124,7 @@ export function endCfg(g, cs) { const o = (g.eC || {})[cs]; if (o) return o;
 function segPlace(R, C) { const SG = getSg(), AO = getAoff(), out = [], legacyBend = !!getSp().bend;
   Object.entries(SG).forEach(([t, L]) => { if (AO[t]) return; (L || []).forEach((g, gi) => { if (!g.m || !(g.x || []).length) return;
     const cm = ty => g['c' + ty] || (legacyBend ? 'through' : 'free');      /* spôsob v rohu: through | bound | at | both | free | none */
-    segMains(R, C, g.m, g.x).forEach(M => { const mg = M.mg || 20, cuts = [...new Set(M.cut.map(s => Math.round(s)))].sort((a, b) => a - b).filter((s, i, A) => !i || s - A[i - 1] > mg), eo = +g.eo || 0, tot = M.s1 - M.s0;
+    segMains(R, C, g.m, g.x).forEach(M => { const mg = +tol().mg > 0 ? +tol().mg : (M.mg || 20), cuts = [...new Set(M.cut.map(s => Math.round(s)))].sort((a, b) => a - b).filter((s, i, A) => !i || s - A[i - 1] > mg), eo = +g.eo || 0, tot = M.s1 - M.s0;
       const angK = phi => { const p = +g.cAng || 0; if (!p || !phi) return 1; const sn = Math.max(0.2, Math.sin(phi * Math.PI / 180)); return 1 + p / 100 * (1 / sn - 1); };
       /* rohy: typ (T-styk podľa nastavenia), prvok v rohu */
       const CR = (M.corners || []).map(c => ({...c, elem: cuts.some(x => Math.abs(x - c.s) <= mg || (M.loop && Math.abs(Math.abs(x - c.s) - tot) <= mg))})).filter(c => cm(c.type) !== 'through');
