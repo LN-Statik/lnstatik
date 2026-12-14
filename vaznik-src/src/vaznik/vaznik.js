@@ -64,17 +64,26 @@ function jobTitle(F) { const parts = String(F.name || '').split('_'), rest = par
   return {name: nm.trim(), place: place.trim()}; }
 // priebeh načítania – kroky s vlastným stavom (čaká / beží / hotovo / preskočené / chyba) a celkové percentá
 const STEPS = [['find', 'Hľadám zákazku'], ['ifc', '3D model (.ifc)'], ['pd', 'Pôdorys (.dxf)'], ['build', 'Stavba modelu a kontrola pomúrnice'], ['sp', 'Spoje zákazky'], ['3d', 'Príprava 3D']];
-function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '', f: 0})); VZ.t0 = Date.now(); }
-function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
+function stepsInit() { VZ.steps = STEPS.map(([k, n]) => ({k, n, st: 'wait', t: '', f: 0})); VZ.t0 = Date.now(); VZ.pT = 0; }
+/* 14. 12. používateľ: čiara načítania plynulo, bez skokov a zastavení – dĺžka každého kroku podľa toho, ako dlho trval naposledy (pamätá sa v prehliadači);
+   čiara sa hýbe animáciou mimo hlavného výpočtu (transform), takže ide plynulo aj počas ťažkých krokov (stavba modelu, 3D) */
+const LD0 = {find: 500, ifc: 2000, pd: 600, build: 2000, sp: 1200, '3d': 2500};
+const ldMs = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('lnsm_ld') || '{}') || {}; } catch (e) { o = {}; } return Object.assign({}, LD0, o); };
+function ldSave() { const M = ldMs(), S = VZ.steps || []; S.forEach(s => { if (s.ms > 0) M[s.k] = Math.round(M[s.k] * 0.4 + s.ms * 0.6); }); try { localStorage.setItem('lnsm_ld', JSON.stringify(M)); } catch (e) { /* nič */ } }
+function curP() { const el = HOST && HOST.querySelector('.vp2 .vpf'); if (!el) return VZ.pT || 0; const m = getComputedStyle(el).transform; const a = m && m.startsWith('matrix(') ? parseFloat(m.slice(7)) : NaN; return isFinite(a) ? a : VZ.pT || 0; }
+function progTo(el, f, ms) { if (!el) return; void el.offsetWidth;      /* nový prvok: najprv zobraziť východzí stav, potom animovať */ el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.25,.6,.45,1)` : 'none'; el.style.transform = `scaleX(${Math.max(0, Math.min(1, f)).toFixed(4)})`; }
+function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st === 'run' && s.st !== 'run') s.t0 = performance.now(); if ((st === 'ok' || st === 'skip') && s.t0) s.ms = performance.now() - s.t0; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
 function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
-function progHtml() { const S = VZ.steps || [];      /* LNholz (3. 12.): číslo zákazky, tenká vínová čiara, pod ňou práve bežiaci krok – bez zelených bodiek */
-  return `${pickBg()}<div class="vzk-prog vp2"><span class="vpz">${esc(VZ.zk)}</span><div class="vpb"><i class="vpf" style="width:${(VZ.pDisp || 0).toFixed(2)}%"></i>${S.map((s, k) => `<i class="vpd ${s.st}"></i>`).join('')}</div><span class="vpt">${esc(stepLab())}</span></div>`; }
+function progHtml() { const S = VZ.steps || []; VZ.pT = curP(); setTimeout(progAnim, 30);      /* prekreslenie: čiara pokračuje z miesta, kde bola */      /* LNholz (3. 12.): číslo zákazky, tenká vínová čiara, pod ňou práve bežiaci krok – bez zelených bodiek */
+  return `${pickBg()}<div class="vzk-prog vp2"><span class="vpz">${esc(VZ.zk)}</span><div class="vpb"><i class="vpf" style="width:100%;transform-origin:0 50%;transform:scaleX(${(VZ.pT || 0).toFixed(4)})"></i>${S.map((s, k) => `<i class="vpd ${s.st}"></i>`).join('')}</div><span class="vpt">${esc(stepLab())}</span></div>`; }
 function stepLab() { const S = VZ.steps || [], r = S.find(x => x.st === 'run') || S.find(x => x.st === 'wait'); return r ? r.n : 'Hotovo'; }
 function prog() { const el = HOST && HOST.querySelector('.vzk-prog'); if (!el) return; const S = VZ.steps || [], dots = el.querySelectorAll('.vpd');      /* plynulé načítanie: prvky sa neprekresľujú, čiara sa dopĺňa plynulo (používateľ 30. 11.) */
-  if (dots.length !== S.length) { const w = el.closest('.ws-empty'); if (w) w.innerHTML = progHtml(); return; } dots.forEach((d, k) => { d.className = 'vpd ' + S[k].st; }); const t = el.querySelector('.vpt'); if (t) t.textContent = stepLab(); progAnim(); }
-let PA = 0; function progAnim() { if (PA) return; const tick = () => { PA = 0; const el = HOST && HOST.querySelector('.vp2 .vpf'); if (!el || !VZ.busy) { VZ.pDisp = 0; return; } const S = VZ.steps || [], n = S.length || 1, ri = S.findIndex(x => x.st === 'run' || x.st === 'wait');
-    const done = S.filter(x => x.st === 'ok' || x.st === 'skip' || x.st === 'err').length / n * 100, cap = ri < 0 ? 100 : Math.min(100, (ri + 1) / n * 100 - 1.5), goal = Math.max(pct(), done);
-    let d = VZ.pDisp || 0; d += d < goal ? Math.max(0.15, (goal - d) * 0.09) : (d < cap ? 0.06 : 0); d = Math.min(d, Math.max(goal, cap)); VZ.pDisp = d; el.style.width = d.toFixed(2) + '%'; PA = requestAnimationFrame(tick); }; PA = requestAnimationFrame(tick); }
+  if (dots.length !== S.length) { const w = el.closest('.ws-empty'); if (w) w.innerHTML = progHtml(); progAnim(); return; } dots.forEach((d, k) => { d.className = 'vpd ' + S[k].st; }); const t = el.querySelector('.vpt'); if (t) t.textContent = stepLab(); progAnim(); }
+function progAnim() { const el = HOST && HOST.querySelector('.vp2 .vpf'), S = VZ.steps || []; if (!el || !S.length) return; const M = ldMs(), W = S.map(s => s.st === 'skip' ? 0 : M[s.k] || 500), tot = W.reduce((a, b) => a + b, 0) || 1;
+  const ri = S.findIndex(x => x.st === 'run'), end = k => W.slice(0, k + 1).reduce((a, b) => a + b, 0) / tot;
+  if (ri < 0) { const all = S.every(x => x.st !== 'wait' && x.st !== 'run'); const f = all ? 1 : end(S.findIndex(x => x.st === 'wait') - 1); if (f > VZ.pT) { VZ.pT = f; progTo(el, f, 250); } return; }
+  const f = end(ri) - (W[ri] / tot) * 0.04, left = Math.max(300, (W[ri] || 500) * 1.15 - (performance.now() - (S[ri].t0 || performance.now())));      /* do konca kroku, trochu pred jeho koncom – spomalí, nezastaví */
+  if (f > VZ.pT + 1e-4) { VZ.pT = f; progTo(el, f, left); } }
 /* latky zavetrenia v pôdoryse → 2D ich čiary presunie do hladiny Zavetrenie (11. 12.) */
 function zavSeg() { const B = VZ.R && VZ.R.pmr && VZ.R.pmr.layout && VZ.R.pmr.layout.braces; if (!VZ.pd || !B || !B.length) return; const col = q => { try { const K = BR_KINDS.find(x => x.k === brKind(VZ.R, q)); return K ? K.css : '#2F6FD0'; } catch (e) { return '#2F6FD0'; } }, Q = B.filter(q => q.a && q.b && !q.del);
   VZ.pd.zav = {seg: Q.map(q => [q.a.slice(0, 2), q.b.slice(0, 2)]), col: Q.map(col), names: [...new Set(B.map(q => q.n).filter(Boolean))], ncol: Object.fromEntries(Q.filter(q => q.n).map(q => [q.n, col(q)]))}; }      /* farba = druh zavetrenia ako v 3D */
@@ -91,10 +100,10 @@ export async function vzkLoad(zk) {
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
     VZ.pjson = null; if (U.pj) { try { VZ.pjson = JSON.parse(new TextDecoder().decode(await fileBuf(U.pj.p))); } catch (e) { console.warn('JSON Pamiru', e); } } else warn.push('Pri ' + U.ifc.rel.split('/').pop() + ' chýba ' + zk + '.json – druhy prútov (pás / výplň) sú odhadom.');
     VZ.bvx = null; if (U.bvx) { try { const {readBvx} = await import('./rezivo.js'); VZ.bvx = Object.assign(readBvx(new TextDecoder().decode(await fileBuf(U.bvx.p))), {name: U.bvx.rel.split('/').pop(), t: U.bvx.t}); } catch (e) { console.warn('BVX', e); } }
-    step('ifc', 'run', U.ifc.rel); const [{readIfc}, {buildRoofIfc}] = await Promise.all([import('./ifc.js'), import('./ifcroof.js')]); const D = readIfc(await fileBuf(U.ifc.p)); step('ifc', 'ok', U.ifc.rel + ' · ' + D.asm.length + ' kusov');
+    step('ifc', 'run', U.ifc.rel); await new Promise(r => setTimeout(r, 50)); const [{readIfc}, {buildRoofIfc}] = await Promise.all([import('./ifc.js'), import('./ifcroof.js')]); const D = readIfc(await fileBuf(U.ifc.p)); step('ifc', 'ok', U.ifc.rel + ' · ' + D.asm.length + ' kusov');
     if (VZ.zk !== zk) return;
     if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel); } catch (e) { VZ.pd = null; warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož aj ' + zk + '.dxf');
-    step('build', 'run'); const T = jobTitle(F); VZ.R = buildRoofIfc(D, VZ.pjson, {name: T.name, place: T.place, dxf: VZ.pd && VZ.pd.text}); if (VZ.R.pom && !VZ.R.pom.ok) warn.push(VZ.R.pom.co + ': ' + VZ.R.pom.det);
+    step('build', 'run'); await new Promise(r => setTimeout(r, 50));      /* čiara sa rozbehne pred ťažkým krokom */ const T = jobTitle(F); VZ.R = buildRoofIfc(D, VZ.pjson, {name: T.name, place: T.place, dxf: VZ.pd && VZ.pd.text}); if (VZ.R.pom && !VZ.R.pom.ok) warn.push(VZ.R.pom.co + ': ' + VZ.R.pom.det);
     try { if (VZ.R.pmr && VZ.R.pmr.layout) VZ.sevN = stenySev(VZ.R.pmr.layout.walls || []); } catch (e) { console.warn('švy stien', e); }      /* 13. 12.: šikmý šev v priamke a drobné odskoky z Pamiru */
     try { if (VZ.R.pmr && VZ.R.pmr.layout) VZ.pomN = pomSpoj(VZ.R.pmr.layout.walls || []); } catch (e) { console.warn("spoje pomúrnic", e); VZ.pomN = String(e && e.stack); }      /* 13. 12.: rohy pomúrnic (L, T, pokos) raz v modeli – 2D aj 3D kreslia tú istú pomúrnicu */
     if (VZ.pd && !VZ.R.stub) VZ.pd.R = VZ.R;      /* 13. 12.: steny a väzníky ako objekty – 2D kreslí z modelu */
@@ -102,7 +111,7 @@ export async function vzkLoad(zk) {
     step('build', 'ok', VZ.R.types.length + ' typov · ' + VZ.R.sol.length + ' ks · ' + VZ.R.pmr.layout.braces.length + ' latiek zavetrenia');
     step('sp', 'run'); await spLoad(zk); VZ.pomSt = JSON.stringify(POME.m); try { const m2 = await P2D; if (VZ.R && !VZ.R.stub) { await m2.plan2dReady({zk, dxf: VZ.pd}); SPS.z2d = () => m2.plan2dSyms(); } else SPS.z2d = null; } catch (e) { console.warn('2D symboly', e); SPS.z2d = null; }      /* 13. 12.: spoje v 3D zo symbolov v 2D */ VZ.load = loadsOf(VZ.pjson); if (VZ.load && VZ.load.roof != null && SPS.SP) SPS.SP.kryt = VZ.load.roof > 450 ? 't' : 'l';      /* 12. 12. používateľ: krytina z Pamiru (DEAD_LOAD_ROOF) – nad 0,45 kN/m² ťažká → kotvy A01 v každom druhom poli */ try { zavApply(VZ.R); } catch (e) { console.warn('zavetrenie', e); } if (SPS.err) { warn.push(SPS.err); step('sp', 'err', SPS.err); } else step('sp', 'ok', (SPS.SP.list || []).length + ' spojov');
     VZ.warn = warn; VZ.sel = null; VZ.view = 'plan'; VZ.pn = null; VZ.pick = false;      /* po načítaní najprv 2D */
-    if (VZ.R && !VZ.R.stub) { step('3d', 'run'); await new Promise(r => setTimeout(r, 40)); if (VZ.zk === zk) pre3dBuild(); step('3d', 'ok'); }      /* 14. 12. používateľ: načítanie môže trvať dlhšie – 3D sa postaví ešte počas načítania, 2D sa otvorí, až keď je hotové aj 3D */
+    if (VZ.R && !VZ.R.stub) { step('3d', 'run'); await new Promise(r => setTimeout(r, 40)); if (VZ.zk === zk) pre3dBuild(); step('3d', 'ok'); ldSave(); }      /* 14. 12. používateľ: načítanie môže trvať dlhšie – 3D sa postaví ešte počas načítania, 2D sa otvorí, až keď je hotové aj 3D */
   } catch (e) { console.error(e); VZ.err = e.message || String(e); VZ.msg = ''; const s = (VZ.steps || []).find(x => x.st === 'run'); if (s) { s.st = 'err'; s.t = VZ.err; } }
   if (VZ.zk !== zk) return; zavSeg(); VZ.busy = false; draw();
 }
@@ -203,7 +212,7 @@ function draw() {
   else body = `<div class="ws-body"><main class="ws-main"><div class="vzk-view" id="vzk-view"></div>${PN ? '<div class="ap-dim" id="ap-dim"></div>' : ''}${PN ? `<section class="ap-sheet pf-box ap-${PN}" id="ap-sheet"></section>` : ''}</main></div>`;
   if (V3 && V3.R !== R) disposeV3(); const park = V3 && V3.box ? V3.box : null; if (park) park.remove();      /* 3D sa pri prepnutí na Pôdorys / report nezahadzuje – späť do 3D je hneď */
   HOST.innerHTML = `<div class="vzk ws m-${m}${VZ.work ? "" : " ro"}">${head}${body}</div>`;
-  if (park) { const nb = HOST.querySelector('#vzk-view'); if (VZ.view === '3d' && nb) nb.replaceWith(park); else { const h = document.createElement('div'); h.className = 'vz-park'; h.style.display = 'none'; h.appendChild(park); HOST.appendChild(h); } }
+  if (park) { const nb = HOST.querySelector('#vzk-view'); if (VZ.view === '3d' && nb) nb.replaceWith(park); else { const h = document.createElement('div'); h.className = 'vz-park'; const nb2 = HOST.querySelector('#vzk-view'), r2 = nb2 ? nb2.getBoundingClientRect() : null; h.style.cssText = r2 && r2.width > 10 ? `position:fixed;left:-20000px;top:0;width:${r2.width}px;height:${r2.height}px;overflow:hidden;pointer-events:none;visibility:hidden` : 'display:none'; h.appendChild(park); HOST.appendChild(h); } }      /* 14. 12.: odložené 3D má veľkosť ako plocha – pri prepnutí sa plátno nemení */
   const zi = HOST.querySelector('#vzk-zk'); zi.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') vzkLoad(zi.value); };
   HOST.querySelector('#vzk-go').onclick = () => vzkLoad(zi.value);
   
@@ -248,7 +257,7 @@ function pre3dBuild() { const R = VZ.R; VZ.pre3 = R; if (!R || R.stub || V3 || V
     const h = document.createElement('div'); h.className = 'vz-park'; h.style.cssText = `position:fixed;left:-20000px;top:0;width:${Math.max(400, r.width)}px;height:${Math.max(300, r.height)}px;overflow:hidden;pointer-events:none`;
     const box = document.createElement('div'); box.className = 'vzk-view'; box.id = 'vzk-view'; box.style.cssText = 'width:100%;height:100%'; h.appendChild(box); HOST.appendChild(h);
     const sv = VZ.view; SPS.nosym = true; try { view3d(box); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } } catch (e) { console.error(e); disposeV3(); } VZ.view = sv;
-    h.style.cssText = 'display:none'; }      /* odložený ako pri prepnutí na Pôdorys – draw() ho pri 3D vloží späť */
+    h.style.visibility = 'hidden'; }      /* odložený ako pri prepnutí na Pôdorys – draw() ho pri 3D vloží späť */
 /* 12. 12. používateľ: „pri zapnutí Spojov chvíľu trvá, kým sa strecha rozmaže“ – tabuľa sa len vloží nad model / odstráni; model (2D, 3D) sa neprekresľuje */
 function panelSet(pn) { const was = VZ.pn, main = HOST && HOST.querySelector('.ws-main'); VZ.pn = pn; if (!main || !VZ.R || VZ.pick) { draw(); return; }
   HOST.querySelectorAll('[data-pn]').forEach(b => b.classList.toggle('on', b.dataset.pn === pn));
@@ -461,7 +470,7 @@ function view3d(box) {
   let navPen = false; const ctl = createNav({cam, dom: renderer.domElement, scene, renderer, isPen: () => navPen}); ctl.target.copy(c);      // ovládanie kamery: nav3d.js
   const home = () => { if (SPS.mod) return; cam.up.set(0, 0, 1); ctl.target.copy(c); cam.position.set(c.x - sz * 0.55, c.y - sz * 0.85, c.z + sz * 0.55); cam.near = sz / 500; cam.far = sz * 20; cam.updateProjectionMatrix(); ctl.update(); need = true; };
   let need = true, alive = true; ctl.addEventListener('change', () => { need = true; }); home();
-  const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };
+  let lastWH = ''; const resize = () => { const r = box.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; const wh = Math.round(r.width) + 'x' + Math.round(r.height); if (wh === lastWH) return; lastWH = wh;      /* 14. 12.: rovnaká veľkosť = bez nového plátna (prepnutie 2D → 3D bez zaseknutia) */ renderer.setSize(r.width, r.height, false); renderer.domElement.style.width = r.width + 'px'; renderer.domElement.style.height = r.height + 'px'; cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); need = true; };
   const ro = new ResizeObserver(resize); ro.observe(box); resize();
   const posts = []; const loop = () => { if (!alive) return; if (!box.isConnected) { api3.dispose(); return; } if (need) { need = false; head.position.copy(cam.position); head.target.position.copy(ctl.target); renderer.render(scene, cam); posts.forEach(f => { try { f(); } catch (e) { console.error(e); } }); }
     if (VZ.view !== '3d' || !box.offsetParent) setTimeout(loop, 300); else requestAnimationFrame(loop); };      /* 12. 12. („appka žerie PC“): skrytý 3D (2D, tabule) nebeží 60× za sekundu – len kontrola 3× za s */

@@ -112,3 +112,4 @@
 - 14. 12.: Existujúce pravidlá a ich význam nikdy nemeniť bez súhlasu – najprv vysvetliť a navrhnúť, zmeniť až po „áno“.
 
 - 14. 12.: Načítanie zákazky môže trvať dlhšie – 3D sa postaví ešte počas načítania (krok „Príprava 3D“), 2D sa otvorí až potom; prepnutie do 3D má byť hneď. Pri každom prepnutí do 3D sú označenia detailov (symboly nad spojmi) vypnuté, zapnú sa tlačidlom.
+- 14. 12.: Načítavanie má byť plynulé – čiara bez skokov a zastavení (dĺžka krokov podľa posledného načítania, animácia beží aj počas ťažkých výpočtov). Platí pre každé načítavanie v programe.
