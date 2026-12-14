@@ -363,7 +363,7 @@ const BG3 = 0x1B1D21;
    PLNÉ – svetlé štúdio (jemný sivý prechod), čisté smrekové drevo s veľmi jemnou kresbou, hladká omietka (bez základovej dosky – používateľ ju nechce), zavetrenie ako drevené latky (farby druhov v režime zavetrenia), jemný opar do diaľky.
    PRIESVITNÉ – tmavé pozadie, krov plný v tmavej bridlicovej (pokojný, čitateľný – nič sa nevrství), spojovací materiál vždy navrchu, cez drevo. */
 const WOOD3 = 0xEDD2A4, POM3 = 0xC39563, GHOST3 = 0x3A4049, BRW3 = 0xBC9160;
-const L3 = {pl: {bg: ['#D3D6DA', '#B3B7BD'], fog: 0xC4C7CC, edge: [0x7A6040, 0.22], wall: 0xE7E4DE},
+const L3 = {pl: {bg: ['#E3E9F0', '#C2CBD5'], fog: 0xD0D7DF, edge: [0x7A6040, 0.22], wall: 0xF6F5F2, wallE: [0x8E959E, 0.55]},
   pri: {bg: ['#262A30', '#17191C'], edge: [0x6B7684, 0.35], pom: 0x6E5C45, plate: 0x4A5058, br: 0x4A515B}};
 const GRADC = {}; function gradBg(a, b) { const k = a + b; if (GRADC[k]) return GRADC[k]; const cv = document.createElement('canvas'); cv.width = 16; cv.height = 512; const g = cv.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 512); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.fillRect(0, 0, 16, 512);
   const im = g.getImageData(0, 0, 16, 512); for (let i = 0; i < im.data.length; i += 4) { const n = (Math.random() - 0.5) * 3; im.data[i] += n; im.data[i + 1] += n; im.data[i + 2] += n; } g.putImageData(im, 0, 0);      /* jemný šum = bez pruhov */
@@ -420,6 +420,8 @@ function view3d(box) {
   const scG = []; R.sol.forEach(S => { const F = R.byMark[S.tm]; if (!F || !F.site) return; F.site.forEach(Q => { const sh = new THREE.Shape(Q.map(p => new THREE.Vector2(p[0], p[1]))), g = new THREE.ExtrudeGeometry(sh, {depth: 2 * S.w2 + 6, bevelEnabled: false}), a = g.attributes.position;
     for (let i = 0; i < a.count; i++) { const w = W(S, [a.getX(i), a.getY(i), a.getZ(i) - S.w2 - 3]); a.setXYZ(i, w[0], w[1], w[2]); } g.computeVertexNormals(); scG.push(g); }); });
   const meshes = [], mats = {};
+  /* 14. 12. používateľ (stena sa nemá strácať v pozadí): tenký sivý obrys hrán steny */
+  const wallEdge = wm => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(wm.geometry, 30), new THREE.LineBasicMaterial({color: L3.pl.wallE[0], transparent: true, opacity: L3.pl.wallE[1]})); e.userData.wallE = 1; e.raycast = () => {}; G.add(e); };
   Object.entries(per).forEach(([mk, L]) => { const g = mergeGeometries(L, false); L.forEach(q => q.dispose()); if (!g) return;
     const wc = woodOf(mk), mat = mats[mk] = new THREE.MeshStandardMaterial({color: wc, map: woodGrain(), roughness: 0.85, metalness: 0, envMapIntensity: 0.55, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1}); mat.userData.base = wc;
     const me = new THREE.Mesh(g, mat); me.userData.mk = mk; G.add(me); meshes.push(me);
@@ -434,10 +436,10 @@ function view3d(box) {
     beamSplit(WS, zm).forEach(([w, i]) => { if (!w.poly || w.poly.length < 3) return; const zb = (w.zb != null ? w.zb : zm) / 1000;      /* stena so zvýšeným spodkom (Pamir zb −300) = nosník nad otvorom / medzi stĺpmi – tak to má byť (používateľ 30. 11.) */
       if (CH.has(i)) { G.add(new THREE.Mesh(ext(w.poly, zb, zTop + 0.5 - zb), new THREE.MeshStandardMaterial({color: 0x9C5E48, roughness: 0.95}))); return; }
       const lay = w.pl != null || w.gap != null, ph = lay ? (w.ph || 0) / 1000 : 0.045, wt = ((w.zt || 0) - (lay ? (w.gap || 0) : 0)) / 1000, mt = wt - (lay ? ph : 0.045);
-      { const wm = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); }
+      { const wm = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); wallEdge(wm); }
       });
     try { VZ.rohy = stenyRohy(WS.filter((w, i) => !CH.has(i)), zm); VZ.rohy.forEach(r => { const w = r.A, lay = w.pl != null || w.gap != null, mt = r.lintel ? r.top / 1000 : ((w.zt || 0) - (lay ? (w.gap || 0) + (w.ph || 0) : 45)) / 1000, zb = r.zb / 1000;      /* 13. 12.: chýbajúci štvorec v rohu dvoch stien */
-      const wm = new THREE.Mesh(ext(r.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); }); } catch (e) { console.warn('rohy stien', e); } }
+      const wm = new THREE.Mesh(ext(r.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); wallEdge(wm); }); } catch (e) { console.warn('rohy stien', e); } }
   // POMÚRNICA zo spoločného tvaru (platesOf – aj s úpravami používateľa: predĺženie, rezy, zmazanie); dá sa prestavať samostatne bez celého 3D
   let POMG = []; const pomExt = (P, z, h) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0] / 1000, p[1] / 1000))), {depth: h, bevelEnabled: false}); g.translate(0, 0, z); return g; };
   const buildPom = () => { POMG.forEach(o => { G.remove(o); o.geometry.dispose(); }); POMG = []; const PG = [], CP = [];
@@ -495,14 +497,14 @@ function view3d(box) {
   let PR = null; const cvTex = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; f(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const pretty = on => { on = !!on; if (on === !!PR) return;
     if (on) { const R = Math.max(5, sz), zmin = bb.min.z;
-      renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0; const hemi = scene.children.find(o => o.isHemisphereLight), hi = hemi ? hemi.intensity : 0, si = sun.intensity, sc0 = sun.color.getHex(); if (hemi) hemi.intensity = 1.0; sun.intensity = 1.7;      /* 14. 12.: viac tvaru – strany prvkov sa od seba lepšie odlíšia (bez tieňov) */ sun.color.setHex(0xfff1e0); 
+      renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0; const hemi = scene.children.find(o => o.isHemisphereLight), hi = hemi ? hemi.intensity : 0, si = sun.intensity, sc0 = sun.color.getHex(); if (hemi) hemi.intensity = 0.72; sun.intensity = 2.4; head.intensity = 0.15;      /* 14. 12.: svetlo zboku – strany steny (a prvkov) majú zreteľne iný jas, bez tieňov */      /* 14. 12.: viac tvaru – strany prvkov sa od seba lepšie odlíšia (bez tieňov) */ sun.color.setHex(0xfff1e0); 
       
-      const sp0 = sun.position.clone(); sun.position.copy(c).add(new THREE.Vector3(-0.42, -0.62, 0.95).normalize().multiplyScalar(R * 1.6)); sun.target.position.copy(c); scene.add(sun.target);
+      const sp0 = sun.position.clone(); sun.position.copy(c).add(new THREE.Vector3(-0.28, -0.85, 0.6).normalize().multiplyScalar(R * 1.6)); sun.target.position.copy(c); scene.add(sun.target);
       const ms = [];      /* bez tieňov (používateľ 30. 11.: tieň je zbytočný) – kvalitu robí svetlo, tóny a pozadie */
       const gm = new THREE.Group(); scene.add(gm);
       const disc = new THREE.Group(); scene.add(disc);      /* bez kruhu a prechodu – v tmavých prechodoch boli vidno pruhy / šmuhy (používateľ 30. 11.) */
       const bg0 = scene.background;
-      const ei = scene.environmentIntensity; scene.environmentIntensity = 0.6;
+      const ei = scene.environmentIntensity; scene.environmentIntensity = 0.45;
       PR = {ms, gm, disc, bg0, ei, sp0, hemi, hi, si, sc0}; }
     else { renderer.toneMapping = THREE.NoToneMapping; if (PR.hemi) PR.hemi.intensity = PR.hi; sun.intensity = PR.si; sun.color.setHex(PR.sc0); sun.position.copy(PR.sp0); PR.ms.forEach(([o, a, b]) => { o.castShadow = a; o.receiveShadow = b; });
       scene.remove(PR.gm); scene.remove(PR.disc); scene.background = PR.bg0; scene.environmentIntensity = PR.ei; PR = null; }
@@ -580,6 +582,7 @@ function view3d(box) {
     G.children.filter(o => o.isMesh && (o.userData.plt || o.userData.wall || o.userData.slab)).forEach(o => { const m = o.material, deep = op != null && op <= 0.06;
       if (dk) { o.visible = !!o.userData.plt; if (o.userData.plt) { m.color.setHex(L3.pri.plate); m.transparent = false; m.opacity = 1; m.depthWrite = true; } m.needsUpdate = true; return; }
       o.visible = true; if (o.userData.plt) m.color.setHex(0xFFFFFF); m.transparent = on; m.opacity = on ? (deep ? 0.03 : o.userData.wall || o.userData.slab ? 0.07 : 0.08) : 1; m.depthWrite = !on; m.needsUpdate = true; });
+    G.children.forEach(o => { if (o.userData.wallE) o.visible = !dk; });
     bgSet(); need = true; };
   const palDraw = () => { spPalette(box, spL, palDraw, {xray}); syncMode(); if (!SPS.on) spL.leave(); }; palDraw();
   // ---------------------------------------------------------------- OVLÁDANIE: myš · prsty (iPad) · pero (Apple Pencil)
