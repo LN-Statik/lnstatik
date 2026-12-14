@@ -2305,7 +2305,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .zt-sec{margin:14px 0 2px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#9CC3FF}#pg .zt-i.off{opacity:.45}#pg .zt-row input.zt-psi{width:52px}#pg .zt-sel{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:var(--ink);padding:5px 8px;font:inherit;max-width:260px}
 
 /* 14. 12. Zaťažovacie stavy – „vymakanejšie, nič priehľadné pod textom“ */
-#pg .zt .zt-b{background:#111316}
 #pg .zt-l{min-width:0}#pg .zt-i{min-width:0;overflow:hidden}#pg .zt-i span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#pg .zt-i em{white-space:nowrap}
 #pg .zt-r{gap:12px}
 #pg .zt-card{background:#181A1E;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:4px 16px 8px;box-shadow:0 1px 0 rgba(255,255,255,.03) inset}
@@ -2316,9 +2315,7 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .zt-card .zt-row input,#pg .zt-card .zt-sel{background:#22252A;border-color:rgba(255,255,255,.1)}
 #pg .zt-sec{display:none}
 /* 14. 12. „tabuľka zbytočne roztiahnutá na celú obrazovku“ – obsah stavov obmedzený a vycentrovaný, nepriehľadné pozadie */
-#pg .sj-w.zt{background:#111316}
-#pg .zt .zt-b{max-width:1180px;width:100%;margin:0 auto;box-sizing:border-box;grid-template-columns:270px minmax(0,1fr)}
-#pg .zt .zt-b.zt-1{max-width:1400px}
+#pg .zt .zt-b{grid-template-columns:250px minmax(0,1fr);padding:14px 16px}
 #pg .zt-card .zt-t{width:auto;min-width:420px}#pg .zt-card .zt-t td:first-child{padding-right:28px;white-space:nowrap}#pg .zt-card .zt-t td:last-child{text-align:left}
 #pg .kb-sum{font-size:12px;color:#9AA1AB;padding:2px 2px 4px}#pg .kb-sum b{color:#E4E6EA}
 #pg .kb-k{border-bottom:1px solid rgba(255,255,255,.05)}#pg .kb-k:last-child{border-bottom:0}
@@ -2327,6 +2324,9 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .kb-f{display:flex;flex-wrap:wrap;align-items:center;gap:4px;color:#C9CDD3;font-variant-numeric:tabular-nums}#pg .kb-f i{font-style:normal;color:#5C6670}#pg .kb-t{padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.05)}#pg .kb-t b{font-weight:600;color:#F1F2F4}
 #pg .kb-e{margin:0 0 10px;font-size:11.5px}#pg .kb-e td.kb-f{display:table-cell}
 #pg .kb-t u{text-decoration:none;color:#8A8F98;font-size:10.5px}
-#pg .zt .zt-b.zt-pj{max-width:980px}
 #pg .pj-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:4px 4px 6px}#pg .pj-hd div{display:flex;flex-direction:column;gap:2px}#pg .pj-hd b{font-size:20px;color:#F1F2F4;letter-spacing:.01em}#pg .pj-hd span{font-size:12.5px;color:#9AA1AB}#pg .pj-hd em{font-style:normal;font-size:11px;color:#8A8F98}
 #pg .zt-card .pj-der>label{color:#9AA1AB;font-weight:400}#pg .zt-card .pj-der>span{font-size:12px;color:#C9CDD3}
+/* 14. 12. používateľ: statické tabule (Projekt, Prvky, Zaťažovacie stavy, Kombinácie) ako Spoje – okno v strede podľa obsahu, priesvitné pozadie; plné len karty pod textom */
+.ap-sheet.ap-spr,.ap-sheet.ap-spv,.ap-sheet.ap-zat,.ap-sheet.ap-kom{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);height:min(860px,calc(100% - 48px));border-radius:18px;background:rgba(12,13,16,.72)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border-color:rgba(255,255,255,.09)!important}
+.ap-sheet.ap-spr{width:min(900px,calc(100% - 48px))}.ap-sheet.ap-spv{width:min(1100px,calc(100% - 48px))}.ap-sheet.ap-zat{width:min(1180px,calc(100% - 48px))}.ap-sheet.ap-kom{width:min(1240px,calc(100% - 48px))}
+#pg .ap-sheet.ap-spv .zt-t{background:#181A1E;border-radius:12px}

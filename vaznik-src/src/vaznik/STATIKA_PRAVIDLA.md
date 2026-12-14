@@ -87,7 +87,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - Kombinácie (14. 12., 2. verzia „výsledné kombinácie po rozložení, rozdelené podľa hlavných premenných, nech sa v tom dá vyznať“): stavy jedného druhu sú alternatívy (S1 alebo S2, W1 alebo W2), sprievodný stav môže chýbať; skupiny (karty): MSÚ len stále / hlavné sneh / vietor / úžitkové / zdvih vetrom, MSP charakteristická podľa hlavnej, MSP kvázistála. Riadok = všeobecný zápis (alternatívy v zátvorke „S1 alebo S2“), po rozbalení tabuľka rozložených (MSÚ 2.1, 2.2…) so súčiniteľmi a zápisom. Hore súčet kombinácií a rozložených.
 - Projekt (14. 12., 2. verzia „málo rozpracovaný, nie na celú obrazovku“): šírka do 980 px, karty Normy / Lokalita a klíma (miesto, nadm. výška, oblasti, terén, sneh a vietor z exportu) / Budova (výška, stále zaťaženie z exportu, počet prvkov) / Drevo a návrh (trieda prevádzky, následkov, materiál; odvodené kdef, kmod, γM, KFI) / Použiteľnosť – limity priehybu L/300 a L/200 (predtým skryté čísla v kóde, teraz nastaviteľné, používa posúdenie) / Report (vypracoval, kontroloval, revízia – na titulnej strane).
-- Zaťažovacie stavy: karty (Stav, Vlastnosti, Zaťaženie, Pôsobí na, Ručné), šírka do 1180 px, nepriehľadné pozadie, dlhé názvy v zozname skrátené.
+- Statické tabule (Projekt 900 px, Prvky 1100, Zaťažovacie stavy 1180, Kombinácie 1240) ako Spoje v 2D (14. 12., 2. verzia): okno v strede podľa obsahu, pozadie okna priesvitné so stmavením; nepriehľadné sú len karty pod textom. Zaťažovacie stavy: karty Stav, Vlastnosti, Zaťaženie, Pôsobí na, Ručné; dlhé názvy v zozname skrátené.
 
 ## 3. Hodnoty označené na overenie (OVERIŤ v norme)
 - EN 1991-1-4 tab. 7.5 (valbová strecha), θ = 0°, cpe,10 podľa sklonu.
