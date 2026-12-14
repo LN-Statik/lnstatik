@@ -387,10 +387,13 @@ const BG3 = 0x1B1D21;
 const WOOD3 = 0xFFF8EE, SOLID3 = 0xA9B88E,      /* krokvy, nárožné krokvy a iné prvky, ktoré nie sú väzníky (jeden prút bez styčníkových plechov) – zelenkavé ako impregnované drevo (používateľ 14. 12.: variant E) */ POM3 = 0xA98568, GHOST3 = 0x3A4049, BRW3 = 0xF2EEE6;
 /* 14. 12. používateľ: zavetrenie farebné, ale rozumne – farba druhu stlmená smerom k drevu, s kresbou dreva (latky) */
 const brCol = k => { const K = BR_KINDS.find(x => x.k === k); return K ? new THREE.Color(K.col).lerp(new THREE.Color(0xE6E3DD), 0.12).getHex() : BRW3; };
-/* 14. 12. používateľ: výber pozadia pre Plné (ikona pri Vrstvách); Priesvitné má vždy tmavé */
+/* 14. 12. používateľ: výber pozadia (ikona pri Vrstvách) – platí pre Plné aj Spojovací */
 const BG3P = [['svet', 'Svetlé', [['#E3E9F0', 0], ['#C2CBD5', 1]]], ['tmav', 'Tmavšie sivomodré', [['#C6CFD9', 0], ['#97A3B1', 1]]], ['zem', 'Obloha a zem', [['#DCE6F0', 0], ['#C9D3DD', 0.5], ['#B7B0A5', 0.75], ['#A49C90', 1]]],
   ['jedna', 'Jednofarebné', [['#D3DAE2', 0], ['#D3DAE2', 1]]], ['graf', 'Grafit', [['#2C3036', 0], ['#17191C', 1]]], ['cad', 'Ako v 2D (čierne)', [['#000000', 0], ['#000000', 1]]]], BG3PRI = [['#262A30', 0], ['#17191C', 1]];
 const bgStops = () => { const v = LS('lnsm_vzk_bg3') || 'svet'; return (BG3P.find(x => x[0] === v) || BG3P[0])[2]; }, stopsCss = S => `linear-gradient(180deg,${S.map(([c, p]) => c + ' ' + Math.round(p * 100) + '%').join(',')})`;
+const bgDark = () => { const c = new THREE.Color(bgStops()[0][0]); return c.r + c.g + c.b < 1.2; };
+/* ZOBRAZENIE SPOJOVACÍ (14. 12. používateľ: „nie je to priesvitné; potrebujem vidieť aj steny a kotvy“): krov, pomúrnica, steny plné v pokojnej sivej („hlina“, svetlá alebo tmavá podľa pozadia), kovanie vo farbe detailu navrchu */
+const CLAY = {l: {wood: 0xA4ABB4, edge: [0x6E7681, 0.45], pom: 0x9C8A72, wall: 0x969CA4, plate: 0x8C939C}, d: {wood: 0x4A515B, edge: [0x6B7684, 0.35], pom: 0x6E5C45, wall: 0x3A3E44, plate: 0x4A5058}};
 const L3 = {pl: {bg: ['#E3E9F0', '#C2CBD5'], fog: 0xD0D7DF, edge: [0x7A6040, 0.3], wall: 0xF6F5F2, wallE: [0x8E959E, 0.55]},
   pri: {bg: ['#262A30', '#17191C'], edge: [0x6B7684, 0.35], pom: 0x6E5C45, plate: 0x4A5058, br: 0x4A515B}};
 
@@ -534,8 +537,8 @@ function view3d(box) {
       if (k === 'shift') { VT.shift = !VT.shift; b.classList.toggle('on', VT.shift); return; }
       window.dispatchEvent(new KeyboardEvent('keydown', {key: k, code: k, bubbles: true})); if (k === 'Escape' && VT.shift) { VT.shift = false; tkb.querySelector('[data-tk="shift"]').classList.remove('on'); } });
     { const bb = bar.querySelector('[data-bgc]'), bp = bar.querySelector('.ws-bgp'), cur = () => LS('lnsm_vzk_bg3') || 'svet';
-      const paint = () => { bp.innerHTML = `<b>Pozadie (Plné)</b><div class="bgs">${BG3P.map(([k, n, css]) => `<button data-bgv="${k}" class="${cur() === k ? 'on' : ''}" title="${n}"><i style="background:${stopsCss(css)}"></i><span>${n}</span></button>`).join('')}</div>`;
-        bp.querySelectorAll('[data-bgv]').forEach(b => b.onclick = () => { LSset('lnsm_vzk_bg3', b.dataset.bgv); bgSet(); paint(); }); };
+      const paint = () => { bp.innerHTML = `<b>Pozadie</b><div class="bgs">${BG3P.map(([k, n, css]) => `<button data-bgv="${k}" class="${cur() === k ? 'on' : ''}" title="${n}"><i style="background:${stopsCss(css)}"></i><span>${n}</span></button>`).join('')}</div>`;
+        bp.querySelectorAll('[data-bgv]').forEach(b => b.onclick = () => { LSset('lnsm_vzk_bg3', b.dataset.bgv); if (SPS.xrayOn && SPS.xrayOp == null) xray(true); else bgSet(); paint(); }); };      /* Spojovací: sivá „hlina“ svetlá / tmavá podľa pozadia */
       if (bb) { bb.onclick = ev => { ev.stopPropagation(); const op = !bp.classList.contains('open'); if (op) paint(); bp.classList.toggle('open', op); }; document.addEventListener('pointerdown', ev => { if (!ev.target.closest || !ev.target.closest('.ws-bgw')) bp.classList.remove('open'); }); } }
     { const sb = bar.querySelector('[data-sym2]'); if (sb) sb.onclick = () => { SPS.nosym = !SPS.nosym; sb.classList.toggle('on', !SPS.nosym); spL.rebuild(); need = true; }; }
     { const zb = bar.querySelector('[data-zavt]'), pb0 = bar.querySelector('[data-pomt]'); if (zb) zb.onclick = () => { const on = !spL.zavt.on(); if (on) { spL.setTool(null); if (spL.pomt.on()) { spL.pomt.setOn(false); if (pb0) pb0.classList.remove('on'); } } spL.zavt.setOn(on); zb.classList.toggle('on', spL.zavt.on()); need = true; }; }      /* režim zavetrenia (2. 12.) */
@@ -632,16 +635,18 @@ function view3d(box) {
     TINT.forEach((t, o) => { const m = o.material; const tr = q < 0.99; if (m.transparent !== tr || m.opacity !== q) { m.transparent = tr; m.opacity = q; m.depthWrite = !tr; m.needsUpdate = true; } }); };
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
   /* 14. 12. používateľ: PRIESVITNÉ (op neurčené) = krov plný, tmavý a pokojný, spojovacie navrchu; s op (modelár, nástroje) = priesvitné drevo ako doteraz */
-  const bgSet = () => { const dk = !!SPS.xrayOn && SPS.xrayOp == null; scene.background = null; bgQuad(dk ? BG3PRI : bgStops()); scene.fog = null;      /* opar zrušený – zjemňoval hrany v diaľke */ need = true; };
+  const bgSet = () => { const dk = !!SPS.xrayOn && SPS.xrayOp == null; scene.background = null; bgQuad(bgStops()); scene.fog = null;      /* opar zrušený – zjemňoval hrany v diaľke */ need = true; };
   const xray = (on, op) => { SPS.xrayOn = on ? (op != null ? op : 0.1) : 0; SPS.xrayOp = on ? op : null; const dk = on && op == null;
-    G.children.forEach(o => { if (o.isLineSegments && o.userData.mkE != null) { const m = o.material; m.color.setHex(dk ? L3.pri.edge[0] : on ? 0x9AA5B2 : L3.pl.edge[0]); m.opacity = dk ? L3.pri.edge[1] : on ? 0.13 : L3.pl.edge[1]; } });
-    xrayMats().forEach(m => { const pom = !Object.values(mats).includes(m); if (m.userData.base != null && !(m.emissive && m.emissive.getHex())) m.color.setHex(dk ? (pom ? L3.pri.pom : GHOST3) : on ? 0x9AA4B0 : m.userData.base);
+    const CL = bgDark() ? CLAY.d : CLAY.l;
+    G.children.forEach(o => { if (o.isLineSegments && o.userData.mkE != null) { const m = o.material; m.color.setHex(dk ? CL.edge[0] : on ? 0x9AA5B2 : L3.pl.edge[0]); m.opacity = dk ? CL.edge[1] : on ? 0.13 : L3.pl.edge[1]; } });
+    xrayMats().forEach(m => { const pom = !Object.values(mats).includes(m); if (m.userData.base != null && !(m.emissive && m.emissive.getHex())) m.color.setHex(dk ? (pom ? CL.pom : CL.wood) : on ? 0x9AA4B0 : m.userData.base);
       m.map = on ? null : woodGrain(); const tr = on && !dk; m.transparent = tr; m.opacity = tr ? (op != null ? op : 0.055) : 1; m.depthWrite = !tr; m.needsUpdate = true; });
-    Object.values(BRG).forEach(g => g.children.forEach(o => { if (!o.material) return; const m = o.material, tr = on && !dk; if (o.userData.brk && !ZAVON) { m.color.setHex(dk ? L3.pri.br : brCol(o.userData.brk)); m.map = null; } m.transparent = tr; m.opacity = tr ? Math.max(0.05, (op != null ? op : 0.18)) : 1; m.depthWrite = !tr; m.needsUpdate = true; }));
+    Object.values(BRG).forEach(g => g.children.forEach(o => { if (!o.material) return; const m = o.material, tr = on && !dk; if (o.userData.brk && !ZAVON) { m.color.setHex(dk ? new THREE.Color(brCol(o.userData.brk)).lerp(new THREE.Color(CL.wood), 0.72).getHex() : brCol(o.userData.brk)); m.map = null; } m.transparent = tr; m.opacity = tr ? Math.max(0.05, (op != null ? op : 0.18)) : 1; m.depthWrite = !tr; m.needsUpdate = true; }));
     G.children.filter(o => o.isMesh && (o.userData.plt || o.userData.wall || o.userData.slab)).forEach(o => { const m = o.material, deep = op != null && op <= 0.06;
-      if (dk) { o.visible = !!o.userData.plt; if (o.userData.plt) { m.color.setHex(L3.pri.plate); m.transparent = false; m.opacity = 1; m.depthWrite = true; } m.needsUpdate = true; return; }
-      o.visible = true; if (o.userData.plt) m.color.setHex(0xFFFFFF); m.transparent = on; m.opacity = on ? (deep ? 0.03 : o.userData.wall || o.userData.slab ? 0.07 : 0.08) : 1; m.depthWrite = !on; m.needsUpdate = true; });
-    G.children.forEach(o => { if (o.userData.wallE) o.visible = !dk; });
+      if (m.userData.map0 === undefined) m.userData.map0 = m.map || null;
+      if (dk) { o.visible = true; m.map = null; m.color.setHex(o.userData.plt ? CL.plate : CL.wall); m.transparent = false; m.opacity = 1; m.depthWrite = true; m.needsUpdate = true; return; }
+      o.visible = true; m.map = m.userData.map0; m.color.setHex(0xFFFFFF); m.transparent = on; m.opacity = on ? (deep ? 0.03 : o.userData.wall || o.userData.slab ? 0.07 : 0.08) : 1; m.depthWrite = !on; m.needsUpdate = true; });
+
     bgSet(); need = true; };
   const palDraw = () => { spPalette(box, spL, palDraw, {xray}); syncMode(); if (!SPS.on) spL.leave(); }; palDraw();
   // ---------------------------------------------------------------- OVLÁDANIE: myš · prsty (iPad) · pero (Apple Pencil)
