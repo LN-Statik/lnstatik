@@ -9,7 +9,7 @@ let ME = null, PFX = null, PFXV = null;
 let LIST = null;
 export async function hostLoad() {      /* 12. 12. („po prihlásení sa to seká“): už nie celý priestor Tectumu (/items) – len zoznam zákaziek a predpony */
   const me = call('/me').then(r => r.ok ? r.json() : null).catch(() => null);
-  try { const r = await call('/vaz/zakazky'); if (r.ok) { const j = await r.json(); LIST = (j.list || []).sort((a, b) => b.no.localeCompare(a.no)); PFX = j.pfx || null; PFXV = j.pfxv != null ? j.pfxv : null; }
+  try { const r = await call('/vaz/zakazky'); if (r.ok) { const j = await r.json(); LIST = (j.list || []).sort((a, b) => b.no.localeCompare(a.no)); { const RC = (j.recent || []).map(String), by = new Map(LIST.map(x => [String(x.no).toUpperCase(), x])), top = RC.map(no => Object.assign({}, by.get(no.toUpperCase()) || {no, t: '', c: '', pl: ''}, {rec: 1})); LIST = [...top, ...LIST.filter(x => !RC.includes(String(x.no).toUpperCase()))]; }      /* 14. 12.: naposledy otvorené navrchu – aj zákazky mimo Tectumu (z OneDrive) */ PFX = j.pfx || null; PFXV = j.pfxv != null ? j.pfxv : null; }
     else if (r.status === 404) { const q = await call('/items?ws=tectum'); if (q.ok) { const j = await q.json(); LIST = [];      /* starší server (kým sa nenasadí) */
       (j.items || []).forEach(it => { const d = it.data; if (it.deleted || !d) return; if (it.id === 'vazpfx') { PFX = d; PFXV = it.v; } else if (it.kind === 'proj' && d.typ !== 'cp' && d.no) LIST.push({id: it.id, no: String(d.no), t: d.title || '', c: d.client || '', pl: d.place || '', st: d.status || '', d: String(d.created || '').slice(0, 10)}); });
       LIST.sort((x, y) => y.no.localeCompare(x.no)); } } } catch (e) { /* bez zoznamu – zákazka sa dá zadať číslom */ }

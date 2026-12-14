@@ -574,7 +574,8 @@ async function vazRoute(req, env, url, u, body) {
     const rs = await env.DB.prepare("SELECT id,kind,data,version FROM items WHERE ws='tectum' AND deleted=0 AND (kind='proj' OR id='vazpfx')").all(); const L = []; let pfx = null, pfxv = null;
     for (const r of rs.results) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } if (r.id === 'vazpfx') { pfx = d; pfxv = r.version; continue; }
       if (!d || d.typ === 'cp' || !d.no || !visible(u, r.kind, d, null)) continue; L.push({ id: r.id, no: String(d.no), t: d.title || '', c: d.client || '', pl: d.place || '', st: d.status || '', d: String(d.created || '').slice(0, 10) }); }
-    return json({ list: L, pfx, pfxv });
+    let recent = []; try { recent = (((await item('vazrecent')) || {}).list || []).map(x => String(x.no)); } catch (e) { /* nič */ }
+    return json({ list: L, pfx, pfxv, recent });
   }
   if (p === '/api/vaz/kniznica') {
     if (m === 'GET') return json((await item('vaz-kniznica')) || {});
@@ -600,7 +601,8 @@ async function vazRoute(req, env, url, u, body) {
   if (op === 'sp_load' || op === 'sp_save') {
     const zk = String(b.zk || '').replace(/[^0-9A-Za-z_-]/g, '').toUpperCase(); if (zk.length < 4) fail(400, 'chýba zákazkové číslo');
     const id = 'vazsp-' + zk, cur = await env.DB.prepare('SELECT data, version, updated_by FROM items WHERE id=? AND deleted=0').bind(id).first();
-    if (op === 'sp_load') return json({ ok: true, data: cur ? JSON.parse(cur.data) : null, rev: cur ? cur.version : 0 });
+    if (op === 'sp_load') { try { const rc = (await item('vazrecent')) || { list: [] }, L = (rc.list || []).filter(x => x && x.no !== zk); L.unshift({ no: zk, at: iso(), by: u.login }); await put('vazrecent', 'vazrec', { list: L.slice(0, 15) }); } catch (e) { /* zoznam naposledy otvorených nesmie zhodiť otvorenie */ }      /* 14. 12.: naposledy otvorené zákazky – aby ich videl aj telefón */
+      return json({ ok: true, data: cur ? JSON.parse(cur.data) : null, rev: cur ? cur.version : 0 }); }
     if (!wide) fail(403, 'Na úpravu spojov nemáš oprávnenie');
     // ochrana údajov: uloženie len nad verziou, ktorú klient načítal; predchádzajúca verzia ide do histórie (posledných 60)
     if (b.rev != null && cur && +b.rev !== cur.version) fail(409, 'Spoje tejto zákazky medzitým zmenil ' + (cur.updated_by || 'iný používateľ') + ' – otvor zákazku znova, tvoje zmeny sa neprepíšu.');
