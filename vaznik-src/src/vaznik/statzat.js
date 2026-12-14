@@ -51,7 +51,7 @@ export function zatView(el, R, redo, close) { const Z = zat(R); if (!Z) { el.inn
 
 // ================================================================== PROJEKT (14. 12. používateľ: „pred zaťažovacie stavy dáme projekt – základné nastavenia, ktoré sú potrebné“)
 // Hodnoty zo zákazky (export strechy), kde sú; ostatné predvolené a označené OVERIŤ – používateľ ich potvrdí / zmení.
-const PF = [
+export const PF = [
   ['norma', 'Normy', 'sel', [['EN-SK', 'EN 1990 / 1991 / 1995-1-1 + SK NA']], 'EN-SK', ''],
   ['sz', 'Snehová oblasť', 'txt', null, null, 'EN 1991-1-3 + SK NA, mapa snehových oblastí'],
   ['wz', 'Veterná oblasť', 'txt', null, null, 'EN 1991-1-4 + SK NA, mapa veterných oblastí'],

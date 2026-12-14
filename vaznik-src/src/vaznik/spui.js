@@ -488,7 +488,7 @@ export function spLayer3d(ctx) {
     D.forEach(e => { if (ES && !ES.has(e.k)) return; e.N.forEach((n, i) => { const d = ray.distanceToPoint(new THREE.Vector3(n[0] / 1000, n[1] / 1000, n[2] / 1000)); if (d < thr && (!best || d < best.d)) best = {d, k: e.k, i}; }); }); return best; }
   function supSet(k, i, d, kv) { const D = anaData(), e = D.find(x => x.k === k); if (!e) return; const keys = SPS.anaEd && SPS.anaEd.scope === 'typ' ? D.filter(o => o.tm === e.tm).map(o => o.k) : [k], L = supL(), grp = keys.length > 1 ? uid() : null;
     keys.forEach(k2 => { const o = D.find(x => x.k === k2), n = o && o.N[i]; if (!n) return; let u = supAt(k2, i); if (!d) { if (u) L.splice(L.indexOf(u), 1); return; } if (!u) { u = {id: uid(), k: k2, tm: o.tm, i, P: n.map(v => Math.round(v))}; L.push(u); } u.d = Object.assign({}, d); if (kv) u.kv = Object.assign({}, u.kv, kv); if (grp) u.grp = grp; }); spSave(); }
-  SPS._supSet = supSet;
+  SPS._supSet = supSet; SPS._anaData = () => anaData(); SPS._rg = () => rg(); SPS._tribW = e => tribW(anaData(), e);      /* pre report statiky */
   /* v úprave: prút upravovaného prvku najbližšie k lúču (os prúta) – vyhrá nad zaťažením, keď je bližšie */
   function memPick(rc) { const D = anaData(), ES = edSet(D), ray = rc.ray, V = P => new THREE.Vector3(P[0] / 1000, P[1] / 1000, P[2] / 1000), dc = cam.position.distanceTo(ctx.ctl && ctx.ctl.target ? ctx.ctl.target : new THREE.Vector3()), thr = Math.max(0.05, dc * 0.01); let best = null; SPS._mpT = thr;
     const hw = rc.intersectObjects(pickEl, false).find(h => { const u = h.object.userData.el; return u && u.t === 'm' && (!ES || ES.has(u.k)); }), hu = hw && hw.object.userData.el;      /* zásah do reziva prúta platí vždy (aj v zobrazení Čiary) */
