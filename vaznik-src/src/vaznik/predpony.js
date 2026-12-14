@@ -57,7 +57,7 @@ export function pfxDialog(host, opt = {}) {
   /* 14. 12. používateľ: Nastavenia → Väzníky – karty prvkov (rola), pravidlá podpier v statickom modeli a napájanie prvkov; poradie pravidiel = priorita */
   let V = getVzr(); const vSave = () => setVzr(V), SUPN = [['k', 'pevný kĺb'], ['p', 'posuvný kĺb'], ['v', 'vetknutie'], ['-', 'žiadna']];
   const vzHtml = () => { const P = D.rows.map(r => r.p), nm = p => (D.rows.find(r => r.p === p) || {}).n || '', opt = (cur, L) => L.map(([k, l]) => `<option value="${esc(k)}"${cur === k ? ' selected' : ''}>${esc(l)}</option>`).join(''), pre = [['*', 'všetky prvky'], ...P.map(p => [p, p + ' – ' + nm(p)])];
-    const mv = (k, i, n) => `<span class="vz-mv"><button data-vup="${k}:${i}" title="vyššia priorita"${i ? '' : ' disabled'}>↑</button><button data-vdn="${k}:${i}" title="nižšia priorita"${i < n - 1 ? '' : ' disabled'}>↓</button></span>`;
+    const mv = (k, i, n) => `<span class="vzr-mv"><button data-vup="${k}:${i}" title="vyššia priorita"${i ? '' : ' disabled'}>↑</button><button data-vdn="${k}:${i}" title="nižšia priorita"${i < n - 1 ? '' : ' disabled'}>↓</button></span>`;
     return `<section class="vz-s">
       <h4 class="pf-h4">Prvky</h4><div class="vz-cards">${P.map(p => { const e = V.el[p] || {}, ro = e.rola || 'sam'; return `<div class="vz-card r-${ro}"><div class="vz-ch"><b>${esc(p)}</b><span>${esc(nm(p))}</span></div><div class="vz-rs">${VZR_ROL.map(([k, l, t]) => `<button data-vrol="${esc(p)}:${k}" class="${ro === k ? 'on' : ''}" title="${esc(t)}">${l}</button>`).join('')}</div></div>`; }).join('')}</div>
       <h4 class="pf-h4">Podpery v statickom modeli <small>prvé pravidlo zhora, ktoré sedí, rozhodne</small></h4>
