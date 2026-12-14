@@ -63,3 +63,4 @@
 - 13. 12.: Keď používateľ povie „čiara po pravej strane“, zväčši jeho výrez a nájdi presne tú čiaru – nemeniť susedné prvky (zmazal som omylom podčiarknutie aktívnej záložky).
 - 13. 12.: Nový príznak miesta (napr. ax = priesečník osí) overiť na všetkých druhoch miest (ul, vv, kv) – pri vv bolo zlé znamienko a K × NK sa „nestretli“ nikde.
 - 14. 12.: Nikdy nemeniť význam pravidla, ktoré používateľ nastavil, bez jeho súhlasu – aj „oprava“ sa najprv navrhne ako voľba. (Zmenil som „koniec na inom = koncová“ bez pýtania.)
+- 14. 12.: tmavé sklo (#pg .ap-sheet table) sa prenieslo aj na biely list v Tlači – pri nových tmavých pravidlách vždy vyňať papier (.sht, .spv-sheet) a pozrieť všetky listy Tlače.
