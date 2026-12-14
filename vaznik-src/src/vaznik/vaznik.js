@@ -140,10 +140,13 @@ function syncMode() {
   root.className = root.className.replace(/\bm-\w+/g, '').trim() + ' m-' + m;
   root.querySelectorAll('.ws-ver [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); 
 }
+/* 14. 12. používateľ: prepínač 2D / 3D sa rozsvieti hneď – najprv sa nakreslí len prepínač, plocha (2D / 3D) sa vymení až v ďalšom obraze */
+let SEGT = 0; function segGo(m) { if (!HOST) return; HOST.querySelectorAll('.ap-seg [data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === m)); const n = ++SEGT;
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (n === SEGT) setMode(m); })); }
 function setMode(m) {
   const R = VZ.R; if (!R) return; if (m === 'strecha') m = 'spoje';
   if (!MAIN.includes(m)) m = 'plan';
-  if (m === 'spoje' && VZ.view !== '3d') { const t0 = performance.now(); if (fast3d()) { swDiag(t0, performance.now()); return; } }
+  if (m === 'spoje' && VZ.view !== '3d' && fast3d()) return;
   if (m === 'spoje') { const was3 = VZ.view === '3d'; if (!was3) { SPS.nosym = true; const sb = HOST && HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }      /* 14. 12. používateľ: pri prepnutí do 3D vždy bez označení detailov (rýchlejšie) – zapnúť sa dajú tlačidlom */ VZ.view = '3d'; VZ.lastMain = m; SPS.on = true; LSset('lnsm_vzk_v', 'spoje');
     if (was3 && V3) { syncMode(); if (VZ.pomSt !== JSON.stringify(POME.m)) { VZ.pomSt = JSON.stringify(POME.m); V3.spL.pomSync(); } V3.spL.rebuild(); V3.palDraw(); V3.sel(VZ.sel); return; } draw(); return; }      /* 13. 12.: pomúrnica upravená v 2D */
   if (VZ.view === '3d' && V3) VZ.rbSig = rbSig();      /* stav spojov pri odchode z 3D */
@@ -151,10 +154,6 @@ function setMode(m) {
 }
 /* 14. 12. používateľ („prepínanie do 3D stále brzdí“): 2D → 3D bez prekreslenia celej stránky – pripravené 3D sa len vymení s 2D plochou;
    2D sa skryje a zahodí až potom, keď sa nič nedeje (nie v tom istom okamihu) */
-/* DOČASNÉ MERANIE (14. 12., na ladenie plynulosti 2D → 3D u používateľa; po zistení príčiny odstrániť): po prepnutí ukáže na 4 s časy */
-function swDiag(t0, tj) { const fr = []; let last = performance.now(), n = 0; const f = () => { const now = performance.now(); fr.push(now - last); last = now; if (++n < 30) requestAnimationFrame(f); else show(); }; requestAnimationFrame(f);
-  const show = () => { const first = fr[0] + fr[1], mx = Math.max(...fr.slice(2)), el = document.createElement('div'); el.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9999;font:12px system-ui;color:#ddd;background:rgba(20,20,24,.92);border:1px solid #444;border-radius:8px;padding:8px 10px;pointer-events:none';
-    el.textContent = `3D: prepnutie ${Math.round(tj - t0)} ms · prvý obraz ${Math.round(first)} ms · najdlhší ďalší snímok ${Math.round(mx)} ms · obnova: ${(VZ.dg || []).map(([n, v]) => n + ' ' + Math.round(v)).join(', ')}`; document.body.appendChild(el); setTimeout(() => el.remove(), 5000); }; }
 /* 14. 12. (meranie u používateľa: prepnutie 2D → 3D = 350 ms v programe, skoro celé prestavba spojov v 3D): spoje v 3D sa prestavia len vtedy, keď sa od posledného 3D niečo zmenilo – symboly v 2D, zoznam spojov, pomúrnica */
 const LIBID = new WeakMap(); let LIBN = 0;
 function rbSig() { let z = ''; try { z = (SPS.z2d ? SPS.z2d() || [] : []).map(q => (q.key || '') + '|' + (q.n || q.t || '') + '|' + Math.round(q.x || 0) + ',' + Math.round(q.y || 0)).join(';'); } catch (e) { z = String(Math.random()); }
@@ -267,7 +266,7 @@ function draw() {
     { const a = HOST.querySelector('[data-dka]'); if (a) a.onclick = () => dkRefresh(true); } }
   { const z = HOST.querySelector('#ap-zk'); if (z) z.onclick = () => { if (!VZ.R) return; VZ.pick = !VZ.pick; draw(); }; }
   if (!R) { disposeV3(); return; }
-  HOST.querySelectorAll('[data-m]').forEach(b => { b.onpointerdown = ev => { if (ev.button === 0 && modeOf() !== b.dataset.m) setMode(b.dataset.m); }; b.onclick = ev => { if (ev.detail === 0) setMode(b.dataset.m); }; });      /* 14. 12. používateľ: prepnúť 2D / 3D hneď pri stlačení, nie až pri pustení tlačidla myši (klávesnica = click bez myši) */
+  HOST.querySelectorAll('[data-m]').forEach(b => { b.onpointerdown = ev => { if (ev.button === 0 && modeOf() !== b.dataset.m) segGo(b.dataset.m); }; b.onclick = ev => { if (ev.detail === 0 && modeOf() !== b.dataset.m) segGo(b.dataset.m); }; });      /* 14. 12. používateľ: prepnúť 2D / 3D hneď pri stlačení, nie až pri pustení tlačidla myši (klávesnica = click bez myši) */
   HOST.querySelectorAll('[data-pn]').forEach(b => b.onclick = () => { const n = VZ.pn === b.dataset.pn ? null : b.dataset.pn; if (n === 'skl') import('./skset.js').then(m => { m.skReset(); panelSet(n); }); else panelSet(n); });
   { const kn = HOST.querySelector('#ws-kn'); if (kn) import('./kontrola.js').then(k => k.kontrolaPop(kn, ctxOf())); }
   if (PK) return;
@@ -374,8 +373,8 @@ function beamSplit(WS, zm) { const out = [], full = WS.map((w, i) => ({w, i})).f
     if (cut.full[1] - cut.full[0] > 20) out.push([Object.assign({}, w, {poly: piece(cut.full), zb: zm}), i]);
     if (cut.beam[1] - cut.beam[0] > 20) out.push([Object.assign({}, w, {poly: piece(cut.beam)}), i]); });
   return out; }
-/* obnova pripraveného 3D (výber, pomúrnica, spoje, paleta) – s meraním jednotlivých častí (DOČASNÉ: VZ.dg) */
-function upd3d() { const D = VZ.dg = [], T = (n, f) => { const t0 = performance.now(); try { return f(); } finally { D.push([n, performance.now() - t0]); } };
+/* obnova pripraveného 3D (výber, pomúrnica, spoje, paleta) – s meraním jednotlivých častí (časy v D – na ladenie) */
+function upd3d() { const D = [], T = (n, f) => { const t0 = performance.now(); try { return f(); } finally { D.push([n, performance.now() - t0]); } };
   T('výber', () => V3.sel(VZ.sel));
   try { const ps = T('pomúrnica?', () => JSON.stringify(POME.m)); if (VZ.pomSt !== ps) { VZ.pomSt = ps; T('pomúrnica', () => V3.spL.pomSync()); VZ.rbSig = T('spoje?', rbSig); }
     else if (!VZ.noRb) { const s = T('spoje?', rbSig); if (s !== VZ.rbSig) { T('spoje', () => V3.spL.rebuild()); VZ.rbSig = T('spoje?', rbSig); } }
