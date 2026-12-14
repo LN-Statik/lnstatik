@@ -366,7 +366,7 @@ export function spLayer3d(ctx) {
     const merge = L => { L = L.filter(Boolean).map(ge => ge.index ? ge.toNonIndexed() : ge); if (!L.length) return null; const m = mergeGeometries(L.map(ge => { const o = new THREE.BufferGeometry(); o.setAttribute('position', ge.getAttribute('position')); o.setAttribute('normal', ge.getAttribute('normal')); return o; })); return m; };
     const rP = 0.032 * Z.b, rV = 0.023 * Z.b, rN = 0.04 * Z.n, mat = col => new THREE.MeshStandardMaterial({color: col, roughness: 0.38, metalness: 0.08, envMapIntensity: 0.9});
     /* celá strecha (bez výberu) – v pamäti, kým sa nezmení spôsob alebo mierka */
-    const key = [tube ? 't' : 'l', Z.b, Z.n, SPS.anaN !== false, !SPS.anaNG, res.x, res.y].join('|');
+    const key = [tube ? 't' : 'l', SPS.anaLc, Z.b, Z.n, SPS.anaN !== false, !SPS.anaNG, res.x, res.y].join('|');
     if (ANAK !== key) { clear(anaG); ANAK = key;
       if (tube) {      /* 14. 12. používateľ: „nie rúrky, ale rezivo ako väzníky – v štýle vzoru“: skutočné prvky, jednotná svetlosivá bez textúr, mäkké tieňovanie, tenké tmavšie hrany */
         const L = [], E2 = []; pickEl.forEach(src => { const el = src.userData.el; if (!el || el.t !== 'm') return; src.updateMatrixWorld(); const ge = src.geometry.clone(); ge.applyMatrix4(src.matrixWorld); L.push(ge); });
@@ -374,12 +374,14 @@ export function spLayer3d(ctx) {
           const eg = new THREE.EdgesGeometry(geP, 30); add(anaG, new THREE.LineSegments(eg, new THREE.LineBasicMaterial({color: 0x5A4630, transparent: true, opacity: 0.4}))); } }
       else { const P = [], Q = []; D.forEach(e => e.M.forEach(x => (x.pas ? P : Q).push(...V(x.A).toArray(), ...V(x.B).toArray())));
         const ln = (arr, col, w) => { if (!arr.length) return; const ge = new LineSegmentsGeometry(); ge.setPositions(arr); const m = new LineMaterial({color: col, linewidth: w * pr, transparent: true, opacity: 0.95}); m.resolution.copy(res); add(anaG, new LineSegments2(ge, m)); };
-        ln(P, 0x3CC8B4, 2.6 * Z.b); ln(Q, 0x3CC8B4, 2.1 * Z.b);      /* 14. 12. používateľ: štandard ako pri označení (hrubšie čiary + uzly), tyrkysová – nesplýva s mriežkou ani s modrým výberom */
+        ln(P, SPS.anaLc || 0x3CC8B4, 2.6 * Z.b); ln(Q, SPS.anaLc || 0x3CC8B4, 2.1 * Z.b);      /* 14. 12. používateľ: štandard ako pri označení (hrubšie čiary + uzly), tyrkysová – nesplýva s mriežkou ani s modrým výberom */
         if (SPS.anaN !== false) { const pos = new Float32Array(D.flatMap(e => e.N.flatMap(n => [n[0] / 1000, n[1] / 1000, n[2] / 1000]))), mk = (col, sz) => { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(pos, 3)); add(anaG, new THREE.Points(ge, new THREE.PointsMaterial({color: col, size: sz * pr, sizeAttenuation: false, map: anaDot(), alphaTest: 0.4, transparent: true}))); };
           mk(0x0F2A27, 8 * Z.n); mk(0xFFFFFF, 4.5 * Z.n); } } }
       /* mriežka podlahy (1 m) pod strechou – orientácia v priestore ako v modelári */
       { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, z0 = 1e9; D.forEach(e => e.N.forEach(n => { x0 = Math.min(x0, n[0]); y0 = Math.min(y0, n[1]); x1 = Math.max(x1, n[0]); y1 = Math.max(y1, n[1]); z0 = Math.min(z0, n[2]); }));
-        if (x0 < 1e9 && !SPS.anaNG) { const sz = Math.ceil(Math.max(x1 - x0, y1 - y0) / 1000 * 1.8 / 2) * 2, gr = new THREE.GridHelper(sz, sz, 0x55585E, 0x3A3C41); gr.rotation.x = Math.PI / 2; gr.position.set(Math.round((x0 + x1) / 2000), Math.round((y0 + y1) / 2000), z0 > 0 ? 0 : z0 / 1000 - 0.5); gr.material.transparent = true; gr.material.opacity = 0.7; add(anaG, gr); } }
+        if (x0 < 1e9 && !SPS.anaNG) {      /* 14. 12. používateľ: mriežka v globálnom počiatku 0,0,0 (výška väzníka sa ráta od 0) – stred v 0,0, rovina z = 0, štvorce 1 m od počiatku; osi X / Y / Z v počiatku */
+          const ext = Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1)) / 1000, sz = Math.max(10, Math.ceil(ext * 1.15) * 2), gr = new THREE.GridHelper(sz, sz, 0x4A4D52, 0x34363A); gr.rotation.x = Math.PI / 2; gr.position.set(0, 0, 0); gr.material.transparent = true; gr.material.opacity = 0.4;      /* 14. 12.: „sieťku menej výraznú“ */ add(anaG, gr);
+          [[1, 0, 0, 0xE0605A], [0, 1, 0, 0x7BC86C], [0, 0, 1, 0x5B9BFF]].forEach(([a, b, c, col]) => { const ge = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0.001), new THREE.Vector3(a, b, c + 0.001)]); add(anaG, new THREE.Line(ge, new THREE.LineBasicMaterial({color: col})), 1); }); } }
     anaG.visible = true;
     /* vybraný prvok – modro navrchu, popisy N… / B… */
     const e = sel != null ? D.find(x => x.k === sel) : null; if (!e) return;
