@@ -28,3 +28,5 @@ Meranie: `node tools/size.mjs` (pred nasadením väčšej zmeny). Limity sú v n
 | pdf.worker.min.mjs dvakrát (vendor/pdfjs a vaznik/) – 2,7 MB | veľkosť repa | opravené 30. 11. – Väzník si balil vlastný pdf.js (npm pdfjs-dist) a kopíroval worker; teraz používa /vendor/pdfjs (tá istá verzia 4.10.38): −1,3 MB worker, −0,3 MB balík |
 | každé nasadenie commitne minifikovaný app.js (~1,1 MB) → história gitu rastie (520 commitov, repo 25 MB) | dlhodobo veľkosť repa | sledovať; pri 150 MB zvážiť vydávanie balíka mimo histórie (GitHub Actions build) |
 | história spojov v D1 (vazsph) | – | v poriadku: max. 60 verzií na zákazku |
+
+- 14. 12.: Zákazky otvárané na PC z vlastného priečinka → kópia len troch podkladov (.ifc, .dxf, .json) do OneDrive `1_Projekty/Vyvoj/<zákazka>` (prepíše sa, bez histórie; nahráva sa len zmenený súbor), aby ich otvoril telefón. OneDrive = disk používateľa – pri veľa zákazkách priečinok Vyvoj občas upratať.

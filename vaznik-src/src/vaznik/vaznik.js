@@ -42,6 +42,8 @@ async function api(body, bin) {
   const d = await r.json().catch(() => ({error: 'neplatná odpoveď servera (' + r.status + ')'}));
   if (d.error) throw Object.assign(new Error(d.error), {st: r.status}); return d;
 }
+async function devUp(zk, L) { for (const f of L.filter(Boolean)) { try { const key = 'lnsm_devup|' + zk + '|' + f.rel; if (LS(key) === String(f.t || '')) continue; const u8 = new Uint8Array(await fileBuf(f.p)); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    await api({op: 'dev_put', zk, rel: f.rel, data: btoa(s)}); LSset(key, String(f.t || '')); } catch (e) { console.warn('kópia podkladov na server', f && f.rel, e); } } }
 const fileBuf = p => p && typeof p === 'object' && p.getFile ? diskBuf(p) : api({op: 'file', p, id: ((VZ.find && VZ.find.files || []).find(f => f.p === p) || {}).id}, true);      /* 4. 12.: aj podľa ID súboru v OneDrive */      /* p = handle súboru z vlastného priečinka projektov */
 spInit(b => api(b));
 
@@ -98,6 +100,7 @@ export async function vzkLoad(zk) {
     step('find', 'run', VZ.dk && VZ.dk.src ? 'môj priečinok projektov' : ''); const F = VZ.dk && VZ.dk.src ? await diskFind(zk) : await api({op: 'find', zk}); if (!F.ok) throw new Error(F.msg || 'Zákazka sa nenašla.');
     const U = pickJob(F, zk); VZ.find = F; VZ.used = U; if (!U.ifc) throw new Error('V priečinku ' + F.name + ' chýba export strechy: ' + zk + '.ifc (+ .dxf a .json). Program načítava len tieto tri podklady.');
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
+    if (VZ.dk && VZ.dk.src && ROLE === 'pro') devUp(zk, [U.ifc, U.pd, U.pj]);      /* 14. 12.: kópia podkladov na server – aby zákazku otvoril aj telefón (len zmenené súbory, na pozadí) */
     VZ.pjson = null; if (U.pj) { try { VZ.pjson = JSON.parse(new TextDecoder().decode(await fileBuf(U.pj.p))); } catch (e) { console.warn('JSON Pamiru', e); } } else warn.push('Pri ' + U.ifc.rel.split('/').pop() + ' chýba ' + zk + '.json – druhy prútov (pás / výplň) sú odhadom.');
     VZ.bvx = null; if (U.bvx) { try { const {readBvx} = await import('./rezivo.js'); VZ.bvx = Object.assign(readBvx(new TextDecoder().decode(await fileBuf(U.bvx.p))), {name: U.bvx.rel.split('/').pop(), t: U.bvx.t}); } catch (e) { console.warn('BVX', e); } }
     step('ifc', 'run', U.ifc.rel); await new Promise(r => setTimeout(r, 50)); const [{readIfc}, {buildRoofIfc}] = await Promise.all([import('./ifc.js'), import('./ifcroof.js')]); const D = readIfc(await fileBuf(U.ifc.p)); step('ifc', 'ok', U.ifc.rel + ' · ' + D.asm.length + ' kusov');

@@ -638,6 +638,14 @@ async function vazRoute(req, env, url, u, body) {
         for (const x of items.slice(HIST_MAX, HIST_MAX + 20)) await graph(env, `${me}/items/${x.id}`, { method: 'DELETE' });      /* max. 20 na jedno uloženie (limit požiadaviek Workera, rýchle načítanie) – zvyšok pri ďalších */ } } catch (e) { /* upratanie histórie nesmie zhodiť uloženie */ } }
     return json({ ok: true });
   }
+  // 14. 12. používateľ („na telefóne nenašlo tie isté zákazky ako na PC“): zákazky otvárané na PC z vlastného priečinka – kópia podkladov (.ifc, .dxf, .json) do OneDrive 1_Projekty/Vyvoj/<zákazka>, aby ich otvoril aj telefón
+  if (op === 'dev_put') {
+    if (!wide) fail(403, 'Podklady môže nahrať len projektant');
+    const zk = String(b.zk || '').replace(/[^0-9A-Za-z_-]/g, '').toUpperCase(), rel = cleanPath(b.rel); if (zk.length < 4 || !rel || !VEXT.test(rel) || rel.split('/').some(x => x === '..')) fail(400, 'Neplatný súbor');
+    const bin = Uint8Array.from(atob(String(b.data || '')), c => c.charCodeAt(0)); if (bin.length < 10 || bin.length > 40 * 1024 * 1024) fail(400, 'Neplatná veľkosť súboru');
+    const r = await graph(env, `${me}/root:/${full('1_Projekty/Vyvoj/' + zk + '/' + rel)}:/content`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bin }); if (!r.ok) fail(502, 'Súbor sa nepodarilo uložiť (' + r.status + ')');
+    return json({ ok: true });
+  }
   if (op === 'file') {
     const path = cleanPath(b.p); if (!VEXT.test(path)) fail(400, 'Nepodporovaný súbor');
     if (!wide) await fsAllowed(env, u, path, false);
@@ -656,7 +664,7 @@ async function vazRoute(req, env, url, u, body) {
     if (!wide) return json({ ok: false, why: 'none', msg: 'Zákazka ' + zk + ' nemá v Tectume priradený priečinok.' });
     // 2a) priamo v priečinku zákaziek (4. 12.: vyhľadávanie OneDrive často nenašlo nové zákazky – index sa aktualizuje oneskorene)
     const rxz = new RegExp('^' + zk.replace(/[^0-9A-Z]/g, '') + '([^0-9]|$)', 'i');
-    for (const kd of ['1_Projekty/Zákazky']) { let next = `${me}/root:/${full(kd)}:/children?$select=id,name,folder&$top=999`;
+    for (const kd of ['1_Projekty/Vyvoj', '1_Projekty/Zákazky']) {      /* Vyvoj = kópie podkladov zo PC (14. 12.) – majú prednosť */ let next = `${me}/root:/${full(kd)}:/children?$select=id,name,folder&$top=999`;
       while (next && !dir) { const r = await graph(env, next.replace('https://graph.microsoft.com/v1.0', '')); if (!r.ok) break; const j = await r.json();
         const hit = (j.value || []).find(x => x.folder && rxz.test(x.name)); if (hit) { dir = kd + '/' + hit.name; dirId = hit.id; } next = j['@odata.nextLink'] || ''; }
       if (dir) break; }
