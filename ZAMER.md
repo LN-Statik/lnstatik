@@ -121,3 +121,4 @@
 - 14. 12.: Panel vlastností (statika) – žiadne dlhé vysvetľujúce poznámky v paneli („takéto popisy prosím nie“); vysvetlenie najviac ako tooltip. Voľby, ktoré sa nezmestia do riadka, dať ako zoznam pod seba (nie orezaný prepínač). Uzol bez podpery = len tlačidlo „Pridať podperu“, nastavenia posunov až po pridaní. Pri koncepte UI stačia všeobecné/orientačné hodnoty.
 - 14. 12.: Žiadne vysvetľujúce nápisy a podtituly typu „statický výpočet – … PREDBEŽNÉ, kým ho neoverí statik“ v oknách; ak treba, len krátka značka OVERIŤ pri hodnote. Okná (tabule) ako Spoje v 2D: v strede, podľa obsahu, priesvitné; plné len karty pod textom.
 - 14. 12.: Okná / tabule majú PEVNÚ veľkosť – pri prepínaní záložiek sa nesmú rozťahovať ani zmenšovať (Nastavenia 1180 × 900 px, obsah sa posúva vnútri). Štandard pre nové okná.
+- (14. 12.) Spodná lišta šetrí miesto: akcie ako ikonky s popisom v bubline (napr. Podpery podľa pravidiel).
