@@ -55,8 +55,8 @@ export function solve2D(md, nSub = 10) {
   const reac = (md.sup || []).map(u => { const d = dof[u.n]; if (!d) return null; return {n: u.n, F: d.map((dd, q) => { if (fix.has(dd)) { let r = -F[dd]; for (let j = 0; j < nd; j++) r += K[dd][j] * U[j]; return q === 2 ? r / 1000 : r; } const s = spr.find(x => x[0] === dd); return s ? (q === 2 ? -s[1] * U[dd] / 1000 : -s[1] * U[dd]) : 0; })}; }).filter(Boolean);
   const sumR = reac.reduce((a, r) => [a[0] + r.F[0], a[1] + r.F[1]], [0, 0]);
   const mem = memOut.map(mo => { if (!mo) return null; const pts = [], mx = {N: 0, V: 0, M: 0}, add = (t, x, N, V, M) => { pts.push({t, x, N, V, M}); ['N', 'V', 'M'].forEach(k => { const v = {N, V, M}[k]; if (Math.abs(v) > Math.abs(mx[k])) mx[k] = v; }); };
-    let x0 = 0; mo.subs.forEach(e => { const ug = e.id.map(i => U[i]), ul = e.T.map(r => r.reduce((a, v, q) => a + v * ug[q], 0)), f = e.kl.map((r, i) => r.reduce((a, v, q) => a + v * ul[q], 0) - e.fe[i]);
+    let x0 = 0; mo.subs.forEach(e => { const ug = e.id.map(i => U[i]), D0 = [ug[0], ug[1]], D1 = [ug[3], ug[4]], ul = e.T.map(r => r.reduce((a, v, q) => a + v * ug[q], 0)), f = e.kl.map((r, i) => r.reduce((a, v, q) => a + v * ul[q], 0) - e.fe[i]);
       const [[a1, p1], [a2, p2]] = e.pl, l = e.l, ns = 4; for (let k = 0; k <= ns; k++) { const x = l * k / ns, ia = a1 * x + (a2 - a1) * x * x / (2 * l), ip = p1 * x + (p2 - p1) * x * x / (2 * l), mp = p1 * x * x / 2 + (p2 - p1) * x ** 3 / (6 * l);
-        add(e.t0 + (e.t1 - e.t0) * k / ns, x0 + x, -f[0] - ia, f[1] + ip, (-f[2] + f[1] * x + mp) / 1000); } x0 += l; });
+        add(e.t0 + (e.t1 - e.t0) * k / ns, x0 + x, -f[0] - ia, f[1] + ip, (-f[2] + f[1] * x + mp) / 1000); const pp = pts[pts.length - 1], u = k / ns; pp.ux = D0[0] + (D1[0] - D0[0]) * u; pp.uy = D0[1] + (D1[1] - D0[1]) * u; } x0 += l; });      /* posun bodu [mm] – lineárne medzi deliacimi bodmi (diel ≤ L/10) */
     return {L: mo.L, pts, max: mx}; });
   return {ok: true, mem, reac, sumF, sumR, U, nodes: X}; }
