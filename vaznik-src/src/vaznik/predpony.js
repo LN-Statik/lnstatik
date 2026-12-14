@@ -1,5 +1,6 @@
 // Predpony prvkov (dohoda od 4. 12.): skratky kusov (zoznam „OSB, BSH, KVH“ sa drží v dátach, v okne je skrytý – 4. 12. používateľ: „daj preč“). Uložené spoločne v Tectume (S.items.vazpfx), mimo Tectumu v prehliadači.
 // Predpona = úvodné písmená označenia, porovnáva sa presne („P“ zahrnie P1, P2 – nie PM1 ani PN1), veľké a malé písmená sa nerozlišujú.
+import {getVzr, setVzr, VZR_SIT, VZR_ROL, VZR_DEF} from './spkat.js';
 const ROWS0 = [
   ['GL', 1, 1, 'Rebrík', 'Létra'], ['K', 1, 0, 'Krokva', 'Szarufa'], ['N', 1, 1, 'Námetok', 'Fióktartó'], ['NK', 1, 0, 'Nárožná krokva', 'Élszarufa'],
   ['OF', 1, 0, 'Okapová fošňa', 'Ereszpalló'], ['P', 1, 0, 'Prievlak', 'Áthidaló'], ['PN', 1, 1, 'Nárožák', 'Élgerenda'], ['S', 1, 0, 'Stĺp', 'Oszlop'],
@@ -53,6 +54,35 @@ export function pfxDialog(host, opt = {}) {
         <div class="pf-tw"><table class="pf-t ${cls}">${head.replace('<thead>', '<thead class="pf-hh">')}<tbody>${M.length ? M.map(([r, i]) => rowF(r, i)).join('') : em(gi)}</tbody></table></div></div>`; });
     return `<div class="pf-blk"${sec != null ? ` data-sec="${sec}"` : ''}>${h}</div>`; };
   /* 13. 12. používateľ: údaje otvorenej zákazky (zaťaženia, strecha, konštrukcia) – len na čítanie */
+  /* 14. 12. používateľ: Nastavenia → Väzníky – karty prvkov (rola), pravidlá podpier v statickom modeli a napájanie prvkov; poradie pravidiel = priorita */
+  let V = getVzr(); const vSave = () => setVzr(V), SUPN = [['k', 'pevný kĺb'], ['p', 'posuvný kĺb'], ['v', 'vetknutie'], ['-', 'žiadna']];
+  const vzHtml = () => { const P = D.rows.map(r => r.p), nm = p => (D.rows.find(r => r.p === p) || {}).n || '', opt = (cur, L) => L.map(([k, l]) => `<option value="${esc(k)}"${cur === k ? ' selected' : ''}>${esc(l)}</option>`).join(''), pre = [['*', 'všetky prvky'], ...P.map(p => [p, p + ' – ' + nm(p)])];
+    const mv = (k, i, n) => `<span class="vz-mv"><button data-vup="${k}:${i}" title="vyššia priorita"${i ? '' : ' disabled'}>↑</button><button data-vdn="${k}:${i}" title="nižšia priorita"${i < n - 1 ? '' : ' disabled'}>↓</button></span>`;
+    return `<section class="vz-s">
+      <h4 class="pf-h4">Prvky</h4><div class="vz-cards">${P.map(p => { const e = V.el[p] || {}, ro = e.rola || 'sam'; return `<div class="vz-card r-${ro}"><div class="vz-ch"><b>${esc(p)}</b><span>${esc(nm(p))}</span></div><div class="vz-rs">${VZR_ROL.map(([k, l, t]) => `<button data-vrol="${esc(p)}:${k}" class="${ro === k ? 'on' : ''}" title="${esc(t)}">${l}</button>`).join('')}</div></div>`; }).join('')}</div>
+      <h4 class="pf-h4">Podpery v statickom modeli <small>prvé pravidlo zhora, ktoré sedí, rozhodne</small></h4>
+      <div class="pf-tw"><table class="pf-t vz-t"><thead><tr><th>#</th><th>Situácia</th><th>Prvok</th><th>Podpera</th><th>Účel</th><th></th><th></th></tr></thead><tbody>${V.sup.map((r, i) => `<tr class="${r.on ? '' : 'off'}"><td class="vz-n">${i + 1}${mv('sup', i, V.sup.length)}</td>
+        <td><select data-vf="sup:${i}:sit" title="${esc((VZR_SIT.find(x => x[0] === r.sit) || [])[2] || '')}">${opt(r.sit, VZR_SIT.map(x => [x[0], x[1]]))}</select></td><td><select data-vf="sup:${i}:pre">${opt(r.pre, pre)}</select></td>
+        <td><div class="vz-seg">${SUPN.map(([k, l]) => `<button data-vsup="${i}:${k}" class="${r.typ === k ? 'on' : ''}">${l}</button>`).join('')}</div></td><td><input data-vf="sup:${i}:ucel" value="${esc(r.ucel || '')}" placeholder="prečo"></td>
+        <td><button class="pf-tg${r.on ? ' on' : ''}" data-von="sup:${i}">${r.on ? 'zapnuté' : 'vypnuté'}</button></td><td class="pf-x"><button data-vdel="sup:${i}" title="odobrať">−</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="vz-add"><button data-vadd="sup">+ pravidlo podpery</button></div>
+      <h4 class="pf-h4">Napájanie prvkov <small>ktorý prvok sa kladie na ktorý – podpera vznikne len na uvedenom nosnom prvku</small></h4>
+      <div class="pf-tw"><table class="pf-t vz-t"><thead><tr><th>#</th><th>Prvok</th><th></th><th>Nosný prvok</th><th>Spôsob</th><th>Účel</th><th></th><th></th></tr></thead><tbody>${V.con.map((r, i) => `<tr class="${r.on ? '' : 'off'}"><td class="vz-n">${i + 1}${mv('con', i, V.con.length)}</td>
+        <td><select data-vf="con:${i}:pre">${opt(r.pre, P.map(p => [p, p + ' – ' + nm(p)]))}</select></td><td class="vz-ar">→</td><td><select data-vf="con:${i}:host">${opt(r.host, P.map(p => [p, p + ' – ' + nm(p)]))}</select></td>
+        <td><div class="vz-seg">${[['zav', 'zavesený'], ['ulo', 'uložený']].map(([k, l]) => `<button data-vako="${i}:${k}" class="${r.ako === k ? 'on' : ''}">${l}</button>`).join('')}</div></td><td><input data-vf="con:${i}:ucel" value="${esc(r.ucel || '')}" placeholder="prečo"></td>
+        <td><button class="pf-tg${r.on ? ' on' : ''}" data-von="con:${i}">${r.on ? 'zapnuté' : 'vypnuté'}</button></td><td class="pf-x"><button data-vdel="con:${i}" title="odobrať">−</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="vz-add"><button data-vadd="con">+ napájanie</button><span class="pf-sp"></span><button data-vres title="vráti prednastavené pravidlá">pôvodné pravidlá</button></div></section>`; };
+  const vzWire = () => { const ch = () => { vSave(); keepY(draw); }, L = k => V[k];
+    root.querySelectorAll('[data-vrol]').forEach(b => b.onclick = () => { const [p, r] = b.dataset.vrol.split(':'); V.el[p] = Object.assign({}, V.el[p], {rola: r}); ch(); });
+    root.querySelectorAll('[data-vsup]').forEach(b => b.onclick = () => { const [i, t] = b.dataset.vsup.split(':'); V.sup[+i].typ = t; ch(); });
+    root.querySelectorAll('[data-vako]').forEach(b => b.onclick = () => { const [i, t] = b.dataset.vako.split(':'); V.con[+i].ako = t; ch(); });
+    root.querySelectorAll('[data-von]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.von.split(':'); L(k)[+i].on = !L(k)[+i].on; ch(); });
+    root.querySelectorAll('[data-vdel]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.vdel.split(':'); L(k).splice(+i, 1); ch(); });
+    root.querySelectorAll('[data-vup]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.vup.split(':'), A = L(k), j = +i; [A[j - 1], A[j]] = [A[j], A[j - 1]]; ch(); });
+    root.querySelectorAll('[data-vdn]').forEach(b => b.onclick = () => { const [k, i] = b.dataset.vdn.split(':'), A = L(k), j = +i; [A[j + 1], A[j]] = [A[j], A[j + 1]]; ch(); });
+    root.querySelectorAll('[data-vadd]').forEach(b => b.onclick = () => { const k = b.dataset.vadd, id = k[0] + Date.now().toString(36); if (k === 'sup') V.sup.push({id, on: true, sit: 'ul2', pre: '*', typ: 'p', ucel: ''}); else V.con.push({id, on: true, pre: D.rows[0] ? D.rows[0].p : 'N', host: 'V', ako: 'zav', ucel: ''}); ch(); });
+    root.querySelectorAll('[data-vf]').forEach(x => { x.onkeydown = e => e.stopPropagation(); x.onchange = () => { const [k, i, f] = x.dataset.vf.split(':'); L(k)[+i][f] = x.value; vSave(); if (x.tagName === 'SELECT') keepY(draw); }; });
+    { const r = root.querySelector('[data-vres]'); if (r) r.onclick = () => { V = JSON.parse(JSON.stringify(VZR_DEF)); ch(); }; } };
   const roofHtml = () => { let G = null; try { G = opt.roof ? opt.roof() : null; } catch (e) { G = null; } if (!G) return '<section><p class="pf-rd-e">Otvor zákazku – údaje strechy sú zo zákazky.</p></section>';
     return `<section class="pf-rd">${G.map(([h, L]) => `<h4 class="pf-h4">${esc(h)}</h4><div class="pf-tw"><table class="pf-t pf-rdt"><tbody>${L.map(r => `<tr><td>${esc(r[0])}</td><td class="v">${esc(r[1])}</td><td class="n">${esc(r[2] || '')}</td></tr>`).join('')}</tbody></table></div>`).join('')}</section>`; };
   const draw = () => {
@@ -62,13 +92,14 @@ export function pfxDialog(host, opt = {}) {
     const pRow = (r, i) => `<tr draggable="true" data-row="${i}"><td class="pf-p"><b class="pf-bd">${esc(r.p)}</b></td><td class="pf-n">${esc(r.n) || '<i>bez názvu</i>'}</td>${r.fix ? '' : sw(r, i, 'pila', 'Píla') + sw(r, i, 'vyr', 'Výroba')}<td class="pf-mv"><button data-fix="${i}" title="${r.fix ? 'presunúť do Montáž' : 'presunúť do Výroba'}">${r.fix ? '↑' : '↓'}</button></td></tr>`;      /* Výroba = vždy píla aj výroba, bez voľby */
     const pTab = fix => blocks([fix], fix ? 3 : 5, pRow, `<thead><tr><th>Predpona</th><th>Názov</th>${fix ? '' : '<th>Píla</th><th>Výroba</th>'}<th></th></tr></thead>`, 'pf-pl' + (fix ? ' pf-fx' : ''), fix ? 1 : 0);
     const hd = (n, fix) => `<div class="pf-h4r"><h4 class="pf-h4">${n}</h4><button class="pf-ga" data-gadd="${fix ? 1 : 0}">+ skupina</button></div>`;
-    root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – rezivo"><div class="pf-hd"><h2>Nastavenia</h2><nav class="pf-seg">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky'], ['strecha', 'Údaje strechy']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav><span class="pf-sp"></span><button class="pf-cl" data-cl title="zavrieť">✕</button></div>${`
-      ${TAB === 'strecha' ? roofHtml() : TAB === 'prvky' ? `<section><div class="pf-h4r"><span></span><button class="pf-ga" data-gadd="0">+ skupina</button></div>
+    root.innerHTML = `<div class="pf-box pf-2" role="dialog" aria-label="Nastavenia – rezivo"><div class="pf-hd"><h2>Nastavenia</h2><nav class="pf-seg">${[['pila', 'Píla a výroba'], ['prvky', 'Prvky'], ['vazniky', 'Väzníky'], ['strecha', 'Údaje strechy']].map(([k, n]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('')}</nav><span class="pf-sp"></span><button class="pf-cl" data-cl title="zavrieť">✕</button></div>${`
+      ${TAB === 'vazniky' ? vzHtml() : TAB === 'strecha' ? roofHtml() : TAB === 'prvky' ? `<section><div class="pf-h4r"><span></span><button class="pf-ga" data-gadd="0">+ skupina</button></div>
         ${blocks([false, true], 5, defRow, '<thead><tr><th></th><th>Predpona</th><th>Názov</th><th>HU</th><th></th></tr></thead>', 'pf-pr', null)}
         <div class="pf-add"><input id="pf-np" placeholder="nová predpona" maxlength="6"><button data-add>Pridať</button></div></section>`
       : `<section>${hd('Montáž', false)}${pTab(false)}${hd('Výroba', true)}${pTab(true)}</section>`}`}</div>`;
     const q = s => root.querySelector(s);
     q('[data-cl]').onclick = close;
+    if (TAB === 'vazniky') vzWire();
     root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { D.rows.splice(+b.dataset.del, 1); commit(); keepY(draw); });
     root.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { const r = D.rows[+b.dataset.fix]; r.fix = !r.fix; r.g = ''; if (r.fix) { r.pila = true; r.vyr = true; } commit(); keepY(draw); });
     root.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; EDIT = null; draw(); });

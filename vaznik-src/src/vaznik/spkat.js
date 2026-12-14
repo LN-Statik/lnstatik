@@ -268,6 +268,18 @@ export function setSg(t, L) { const o = own(); o.sg = o.sg || {}; if (L && L.len
 export function setKr(t, a) { const o = own(); o.kr = o.kr || {}; if (a == null) delete o.kr[t]; else o.kr[t] = [...new Set(a)]; officeSave(); }
 export function setR2d(k, v) { const o = own(); o.r2d = o.r2d || {}; if (v == null) delete o.r2d[k]; else o.r2d[k] = !!v; officeSave(); }
 export function setS2d(k, v) { const o = own(); o.s2d = o.s2d || {}; if (v == null) delete o.s2d[k]; else o.s2d[k] = v; officeSave(); }
+/* 14. 12. používateľ: PRAVIDLÁ VÄZNÍKOV (Nastavenia → Väzníky) – rola prvkov, kedy aká podpera v statickom modeli, ktorý prvok sa napája na ktorý; spoločné pre kanceláriu.
+   Podpery: prvé pravidlo (zhora), ktoré sedí na situáciu a predponu, rozhodne. Situácie: ul1 / ul2 = uloženie na pomúrnici (prvé / ďalšie po dĺžke prvku), uls = stredná podpora na pomúrnici,
+   vv = prvok na inom väzníku (zavesenie), kv = krokva na väzníku. Napájanie: ak má prvok pravidlá, podpera vznikne len na nosnom prvku z nich. */
+export const VZR_SIT = [['ul1', 'Na pomúrnici – prvé uloženie', 'prvé miesto, kde prvok leží na pomúrnici (po dĺžke prvku)'], ['ul2', 'Na pomúrnici – ďalšie uloženia', 'každé ďalšie uloženie na pomúrnici'], ['uls', 'Na pomúrnici – stredná podpora', 'pomúrnica pod prvkom mimo jeho konca'], ['vv', 'Na inom väzníku', 'prvok leží / visí na inom väzníku – reakcia ide do neho ako bremeno'], ['kv', 'Krokva na väzníku', 'krokva uložená na väzníku']];
+export const VZR_ROL = [['nos', 'nosný', 'nesie iné prvky – počíta sa až po nich'], ['zav', 'zavesený', 'leží na inom prvku – počíta sa skôr'], ['sam', 'samostatný', 'prostý nosník / krokva'], ['ztu', 'stuženie', 'nepočíta sa']];
+export const VZR_DEF = {v: 1, el: {V: {rola: 'nos'}, T: {rola: 'nos'}, PN: {rola: 'nos'}, N: {rola: 'zav'}, K: {rola: 'sam'}, NK: {rola: 'sam'}, UK: {rola: 'sam'}, HK: {rola: 'sam'}, PK: {rola: 'sam'}, GL: {rola: 'sam'}, W: {rola: 'ztu'}, O: {rola: 'ztu'}, OF: {rola: 'ztu'}},
+  sup: [{id: 's1', on: true, sit: 'ul1', pre: '*', typ: 'k', ucel: 'jedno pevné uloženie – prenesie vodorovné sily'}, {id: 's2', on: true, sit: 'ul2', pre: '*', typ: 'p', ucel: 'ostatné uloženia posuvné – bez vodorovného napätia od teploty a vlhkosti'},
+    {id: 's3', on: true, sit: 'uls', pre: '*', typ: 'p', ucel: 'stredná podpora len zvislo'}, {id: 's4', on: true, sit: 'vv', pre: '*', typ: 'p', ucel: 'zvislá podpera na nosnom väzníku – reakcia ide do neho'}, {id: 's5', on: true, sit: 'kv', pre: '*', typ: 'p', ucel: 'krokva na väzníku – zvislo'}],
+  con: [{id: 'c1', on: true, pre: 'N', host: 'V', ako: 'zav', ucel: 'námetok visí na hlavnom väzníku'}, {id: 'c2', on: true, pre: 'N', host: 'PN', ako: 'zav', ucel: 'námetok na nárožáku'}, {id: 'c3', on: true, pre: 'PN', host: 'V', ako: 'zav', ucel: 'nárožák na hlavnom väzníku'},
+    {id: 'c4', on: true, pre: 'K', host: 'V', ako: 'ulo', ucel: 'krokva uložená na väzníku'}, {id: 'c5', on: true, pre: 'NK', host: 'PN', ako: 'ulo', ucel: 'nárožná krokva na nárožáku'}]};
+export const getVzr = () => { const v = ((office() || {}).spj || {}).vzr; return JSON.parse(JSON.stringify(v && v.sup ? v : VZR_DEF)); };
+export function setVzr(v) { const o = own(); o.vzr = JSON.parse(JSON.stringify(v)); officeSave(); }
 export function saveRules(r) { const o = own(); o.rules = Object.assign({}, r); officeSave(); }
 export function saveType(t, bump) { const o = own(); const c = clone(t); delete c.own; delete c.job; delete c.newer; const old = lib(true).ty[t.id];
   if (bump && old) { c.ver = (old.ver || 1) + 1; c.hist = (old.hist || []).concat([{ver: old.ver || 1, it: old.it, pc: old.pc, t: Date.now()}]).slice(-6); c.hist.forEach(h => { if (h.pc === undefined) delete h.pc; }); }

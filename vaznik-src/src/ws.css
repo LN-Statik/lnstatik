@@ -2355,3 +2355,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .pf-2 .pf-rdt tr:hover td{background:rgba(255,255,255,.02)}
 .pf-box.pf-2 input{background:#22252A;border-color:rgba(255,255,255,.1);border-radius:8px}.pf-box.pf-2 .pf-add button{background:#22252A;border-color:rgba(255,255,255,.1)}
 .pf-2 .pf-gb .pf-tw{background:#181A1E}
+/* 14. 12. prepočet F5 a prenos síl */
+#pg .an-toast,.an-toast{position:absolute;right:16px;bottom:64px;z-index:30;min-width:240px;padding:10px 14px 12px;border-radius:12px;background:rgba(18,20,24,.92);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 30px rgba(0,0,0,.4);color:#C9CDD3;font-size:12px;overflow:hidden}
+.an-toast b{color:#F1F2F4;margin-right:6px}.an-toast i{position:absolute;left:0;bottom:0;height:3px;background:#6FB8F0}.an-toast .ok{color:#9FE3AE}.an-toast .bad{color:#F6A3A3}
+#pg .sp-ana .an-legf .an-lgx{color:#8A8F98;font-size:11px}
+#pg .sp-ana button.an-supa{background:rgba(111,184,240,.14)!important;color:#CFE6FA!important;margin-left:6px}
