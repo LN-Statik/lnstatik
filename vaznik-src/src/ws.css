@@ -2408,3 +2408,22 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .an-side.n .an-flr{display:grid;grid-template-columns:48px 1fr 42px;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
 #pg .an-side.n .an-flr input{width:100%;accent-color:#4C8DFF}#pg .an-side.n .an-flr b{font-size:11px;font-weight:500;color:var(--ink);text-align:right}
 #pg .an-side.n .an-fly .an-sub{margin:0}
+/* 15. 12. návrh 2 – panel prvku s ikonovým pruhom (Info · Sily · Posúdenie · Plechy) */
+#pg .an-prop.an-prop2{display:flex;flex-direction:row;padding:0}
+#pg .an-prop2 .pp-tabs{display:flex;flex-direction:column;gap:4px;padding:8px 5px;border-right:1px solid rgba(255,255,255,.06)}
+#pg .an-prop2 .pp-tabs button{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--muted);background:none;border:0;position:relative;cursor:pointer}
+#pg .an-prop2 .pp-tabs button:hover{background:rgba(255,255,255,.05);color:var(--ink)}
+#pg .an-prop2 .pp-tabs button.on{background:rgba(76,141,255,.16);color:#9CC2FF}
+#pg .an-prop2 .pp-main{flex:1;min-width:0;display:flex;flex-direction:column}
+#pg .an-prop2 .pp-sec{padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+#pg .an-prop2 .pp-sec h5{margin:0;font-size:11px;font-weight:600;color:#9CC2FF}
+#pg .an-prop2 .pp-fk{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#pg .an-prop2 .pp-fk button{padding:6px 4px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);color:var(--muted);font-size:12px;cursor:pointer}
+#pg .an-prop2 .pp-fk button.on{background:rgba(76,141,255,.18);color:var(--ink);border-color:rgba(76,141,255,.4)}
+#pg .an-prop2 .an-skl{position:static;transform:none;background:none;border:0;padding:0}
+#pg .an-prop2 .an-skl input{width:100%;flex:1}
+#pg .an-prop2 [data-slot="pos"]{padding:8px 10px;overflow:auto}
+#pg .an-prop2 .an-pos{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;width:auto!important;max-width:none!important;box-shadow:none!important;border:0!important;background:none!important;padding:0!important}
+#pg .an-prop.an-prop2.wide{width:520px;max-width:46vw}
+#pg .an-prop2.wide .an-pos .an-ps{grid-template-columns:repeat(3,minmax(0,1fr))}
+#pg .an-prop2 .an-pos>header,#pg .an-prop2 .an-pos .an-ph{display:none}

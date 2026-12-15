@@ -147,3 +147,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - (15. 12.) Aef v pleche: farba = posúdenie plochy (zelená ≤ 80 %, oranžová ≤ 100 %, červená > 100 %), popis prút + plocha + %; obrysy hrubé, viditeľné cez drevo.
 - (15. 12.) Vzper: namiesto dlhých popisov kreslí vybočenie – polvlny s dĺžkou Ly v rovine (modrá) a Lz z roviny (oranžová), pri vlne len číslo v m; Lz popísané raz na fyzický prút; mierka línia nad lištou.
 - (15. 12.) Popisy v pleche: pri ploche Aef len „B21  113 %“ (plocha v karte Plechy), typ a % plechu nad plechom mimo plôch – aby sa čísla neprekrývali.
+- (15. 12., návrh 2) Panel prvku v úprave má vľavo ikonový pruh: Info (prvok / prút / uzol) · Vnútorné sily (N, V, M, Priehyb, Vzper, Reakcie + mierka) · Posúdenie (karta celkové / rezivo / priehyb / plechy) · Plechy; pri Posúdení a Plechoch je panel širší. V úprave sú v spodnej lište len kreslenie a úpravy (+ štítok %).
