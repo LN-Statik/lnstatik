@@ -35,6 +35,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 15. 12. Živé kontroly kreslenia: voľný koniec prúta (nie na prúte / pomúrnici do 30 mm), väzník bez uloženia (labilný), prút dlhší ako najdlhší kus toho prierezu v Sklade (len ak Sklad ten prierez má). Presah krokvy = pole v lište (predvolene 0).
 - 15. 12. Väzník zo šablóny ako z Pamiru: prúty orezané na seba (päta – zvislý strih spodného pásu, horný pás sedí na spodnom; hrebeň – zvislý strih; výplň po vnútorné líca pásov), plechy GNA20 v každom uzle z oboch strán – rozmery návrh PLT_DRW (päta 2,6·h, uzol ±1,1·h, presah na výplň 0,9·h) – OVERIŤ. Klinutá výška = spodok prvku (vrch pomúrnice), nie os.
 - 15. 12. Rohy nakreslených stien: stena končiaca v rohu prejde cez roh o polovicu hrúbky druhej, začínajúca sa skráti; pomúrnica rovnako o 72,5 mm (spoj na tupo).
+- 15. 12. Kreslenie patrí do statického 3D (3D je vždy väzník/statika): tlačidlo ceruzky v pravom páse, zmena sa hneď prepočíta a prekreslí statikou (spL.rebuild); nový projekt sa otvára rovno v statike s pozadím ako po otvorení.
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
 ## 2b. Zadanie statiky v appke (14. 12., `statzat.js`)

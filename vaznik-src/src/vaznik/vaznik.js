@@ -100,6 +100,7 @@ async function newpOpen(zk) { const NP = newpAll()[zk] || {}; ['find', 'ifc', 'p
   Object.assign(VZ, {find: null, used: {}, pjson: null, bvx: null, pd: null, load: null}); VZ.R = buildRoofIfc(EMPTY_D(), null, {name: NP.name || ''}); VZ.R.newp = true; VZ.R._bld = buildRoofIfc; step('build', 'ok', 'prázdny projekt');
   step('sp', 'run'); await spLoad(zk); if (VZ.zk !== zk) return; const SP = SPS.SP; if (!SP.newp) { SP.newp = {name: NP.name || '', t: NP.t || Date.now()}; spSaveStat(); } else if (!NP.t) newpAdd(zk, SP.newp.name || '');
   VZ.R.meta.TextValue0 = SP.newp.name || ''; drwMerge(VZ.R, SP.drw, buildRoofIfc); SPS.z2d = null; step('sp', 'ok');
+  Object.assign(SPS, {ana: true, anaZoff: true, anaN: false, anaSPoff: true, anaL: false});      /* 3D = vždy statický priestor (ako po prepnutí na väzník) */
   Object.assign(VZ, {warn: [], sel: null, view: '3d', pn: null, pick: false, busy: false}); draw(); }
 export async function vzkLoad(zk) {
   zk = String(zk || '').replace(/\s+/g, '').toUpperCase(); if (!zk || VZ.busy) return;
@@ -418,7 +419,7 @@ function gangMat() {
   return new THREE.MeshStandardMaterial({color: 0xFFFFFF, map: GANG, bumpMap: GANGB, bumpScale: 0.6, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
 }
 /* 15. 12.: po kreslení – 3D znova z modelu (kamera ostane) */
-function rebuild3d() { if (!V3 || !V3.box) return; const b = V3.box, c = V3.cam && V3.ctl ? {p: V3.cam.position.clone(), t: V3.ctl.target.clone()} : null; disposeV3(); view3d(b); if (c && V3 && V3.cam) { V3.cam.position.copy(c.p); V3.ctl.target.copy(c.t); V3.ctl.update(); V3.need && V3.need(); } }
+function rebuild3d() { if (!V3 || !V3.box) return; const b = V3.box, c = V3.cam && V3.ctl ? {p: V3.cam.position.clone(), t: V3.ctl.target.clone()} : null; disposeV3(); view3d(b); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); }      /* pozadie a vzhľad ako po otvorení */ if (c && V3 && V3.cam) { V3.cam.position.copy(c.p); V3.ctl.target.copy(c.t); V3.ctl.update(); V3.need && V3.need(); } }
 function disposeV3() { if (V3) { V3.dispose(); V3 = null; } }
 // prievlak (stena so zvýšeným spodkom) v Pamire často pokračuje jedným kusom aj dovnútra domu (25WW22: prievlak terasy ide až k vnútornej stene) –
 // časť, ktorá nadväzuje na plnú stenu, po prvú priečnu plnú stenu = plná stena; zvyšok ostáva prievlak (používateľ 30. 11.)
@@ -706,8 +707,9 @@ function view3d(box) {
   const cv = renderer.domElement, VT = window.__vzkTouch || (window.__vzkTouch = {shift: false});
   /* 15. 12. používateľ: kreslenie prvkov v 3D ako v SCII (kreslenie.js) – nakreslené sa uloží do SP.drw a prejde rovnakou stavbou modelu ako prvky z Pamiru */
   const DT = drwTool({THREE, scene, cam, dom: cv, box, R: () => VZ.R, SP: () => SPS.SP, need: () => { need = true; },
-    hide: (set, on) => { if (!on) { api3.grpApply(); G.children.forEach(ch => { if (ch.userData.wid) ch.visible = true; }); return; } G.children.forEach(ch => { const u = ch.userData, k = u.mk != null ? u.mk : u.mkE != null ? u.mkE : u.wid; if (k != null && set.has(k)) ch.visible = false; }); need = true; },
-    onChange: L => { if (!SPS.SP) return; SPS.SP.drw = L; spSaveStat(); drwMerge(VZ.R, L); },
+    live: () => box.classList.contains('ws-ana'),
+    hide: (set, on) => { if (box.classList.contains('ws-ana')) return; if (!on) { api3.grpApply(); G.children.forEach(ch => { if (ch.userData.wid) ch.visible = true; }); return; } G.children.forEach(ch => { const u = ch.userData, k = u.mk != null ? u.mk : u.mkE != null ? u.mkE : u.wid; if (k != null && set.has(k)) ch.visible = false; }); need = true; },
+    onChange: L => { if (!SPS.SP) return; SPS.SP.drw = L; spSaveStat(); drwMerge(VZ.R, L); if (box.classList.contains('ws-ana')) { try { spL.rebuild(); } catch (e) { console.warn('statika po kreslení', e); } need = true; } },      /* v statike sa model prekreslí hneď z toho istého R */
     onExit: ch => { if (ch && alive) setTimeout(rebuild3d, 0); }});
   const sh = ev => !VT.shift || ev.shiftKey ? ev : new PointerEvent(ev.type, {clientX: ev.clientX, clientY: ev.clientY, pointerType: ev.pointerType, pointerId: ev.pointerId, button: ev.button, buttons: ev.buttons, shiftKey: true, altKey: ev.altKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey});
   let hovE = null, hovR = 0; cv.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; if (ev.pointerType === 'mouse' && ev.buttons && !(SPS.P || SPS.T) && !DT.drag) { hovE = null; return; }      /* pri ťahaní kamery žiadne hľadanie pod kurzorom (bolo to drahé a trhalo) */
