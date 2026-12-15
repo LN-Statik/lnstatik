@@ -2503,3 +2503,28 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .an-prop2 .pp-ed .an-endb{font-size:11.5px;padding:4px 10px;border-radius:6px;background:#2F6FEB;color:#fff;border:0;cursor:pointer}
 #pg .an-prop2 .pq h5 + .pq-l{margin-bottom:6px}
 #pg .an-prop2 .pq-l b small{font-size:10px;font-weight:500;color:var(--muted);margin-left:4px}
+/* 15. 12. používateľ: „samotný zadok tabuľky má byť priehľadný a iba pod textami plnší, aby sa to dalo čítať“ (rovnako ako ostatné okná, 13. 12.) */
+#pg .vzk-sppal>.an-dlg{background:rgba(8,9,11,.12)!important}
+#pg .an-dlg .ad-w{background:var(--glass-bg)!important;backdrop-filter:var(--glass-blur)!important;-webkit-backdrop-filter:var(--glass-blur)!important;border:var(--glass-bd)!important}
+#pg .an-dlg .ad-w>header{background:transparent!important}
+#pg .an-md .pl-c,#pg .an-md .pq-t,#pg .an-md .ad-t,#pg .an-md .an-ps .an-pr,#pg .an-md .an-pv,#pg .an-md .an-pt,#pg .an-dlg .ad-b table{background:var(--glass-txt)!important}
+#pg .an-md .pl-svg{background:rgba(10,11,14,.82)!important}
+#pg .an-md .pl-c{border-color:rgba(255,255,255,.08)!important}
+#pg .an-md .pl-c .pl-f{background:none!important}
+/* 15. 12. používateľ: šípky nastavení vedľa modrej čiary slabo vidno – samostatný tenký zvislý pás, trošku odsunutý od panela */
+#pg .an-side.n{overflow:visible!important}
+#pg .an-side.n::after{content:"";position:absolute;left:-26px;top:0;bottom:0;width:18px;border-radius:9px;background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:var(--glass-bd);pointer-events:none}
+#pg .an-side.n .an-sr{position:relative}
+#pg .an-side.n .an-sxi{width:0!important;flex:0 0 0!important}
+#pg .an-side.n .an-sxo{position:absolute!important;left:-29px;top:50%;transform:translateY(-50%);z-index:2;width:16px!important;opacity:.6;background:none!important}
+#pg .an-side.n .an-fly{right:calc(100% + 34px)}
+/* legenda plechov nie až po okraj panela */
+#pg .an-prop2 .pl-lg2{margin:8px 14px 20px}
+/* 15. 12. zaťaženie v Info ľavého panela (nie samostatná tabuľka) */
+#pg .an-prop2 [data-slot="ld"] .an-ld{position:static!important;transform:none!important;width:auto!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;border:0!important;background:none!important;padding:0!important;margin:0!important;backdrop-filter:none!important}
+#pg .an-prop2 [data-slot="ld"] .an-ld label{grid-template-columns:70px 1fr auto;font-size:11.5px}
+#pg .an-prop2 [data-slot="ld"] .an-ld .an-ldb{flex-wrap:wrap;gap:4px}
+#pg .an-prop2 [data-slot="ld"] .an-ld .an-ldb select{max-width:120px}
+#pg .an-prop2 [data-slot="ld"] .an-ld .ro-seg{flex-wrap:wrap}
+#pg .an-ld label.an-ldw{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:8px}
+#pg .an-prop2 [data-slot="ld"] .an-ld label.an-ldw{grid-template-columns:70px 1fr}
