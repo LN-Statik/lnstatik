@@ -2607,3 +2607,68 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .gr-f select{background:rgba(255,255,255,.04)}
 #pg .gr-f .gr-x{color:var(--muted)}
 .sj-pc.gr-pc .sj-pch{min-width:0}.sj-pc.gr-pc .sj-pch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+/* 15. 12. zaťažovací stav – postup 1–4 */
+#pg .zt .zt-hd{display:flex;align-items:center;gap:10px;padding:4px 4px 14px}
+#pg .zt .zt-hd>i{width:12px;height:12px;border-radius:3px}
+#pg .zt .zt-hd>b{font-size:17px;color:#9CC2FF}
+#pg .zt .zt-hd input{flex:1;max-width:360px;font-size:15px;font-weight:600;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--ink)}
+#pg .zt .zt-hd .zt-onoff{margin-left:auto}
+#pg .zt .zt-st h5 em{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(111,168,255,.18);color:#9CC2FF;font-style:normal;font-size:11px;margin-right:8px}
+#pg .zt .zt-v{font-weight:600;color:var(--ink)}
+#pg .zt .zt-det{margin-top:6px}
+#pg .zt .zt-det summary{cursor:pointer;font-size:12px;color:var(--muted);padding:6px 0}
+#pg .zt .zt-del-w{padding:6px 4px}
+/* 15. 12. Prvky – podrobne */
+#pg .zt .pv-t tr.pv-g{cursor:pointer}
+#pg .zt .pv-t tr.pv-g:hover td{background:rgba(255,255,255,.025)}
+#pg .zt .pv-t tr.pv-g.op td{background:rgba(111,168,255,.06)}
+#pg .zt .pv-t .pv-c{display:inline-block;width:14px;color:var(--muted)}
+#pg .zt .pv-t tr.pv-r td{font-size:12px;padding-top:5px;padding-bottom:5px}
+#pg .zt .pv-t tr.pv-r td:first-child{padding-left:32px}
+#pg .zt .pv-t .pv-ok{color:#7FE29A}#pg .zt .pv-t .pv-war{color:#F2C46A}#pg .zt .pv-t .pv-bad{color:#FF8A8A}
+#pg .zt .pv-t .pv-m{padding:4px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--ink)}
+/* 15. 12. Prierezy – okno pevnej veľkosti, zoznam + detail */
+#pg .sj-w.sx-w{width:min(1080px,96vw)!important;height:min(760px,92vh)!important;max-width:none;margin:auto!important}
+#pg .sx-b{display:grid!important;grid-template-columns:230px 1fr;gap:14px;min-height:0;overflow:hidden}
+#pg .sx-l{overflow-y:auto;overflow-x:clip}
+#pg .sx-l .zt-i span i.sx-chg{color:#F2C46A;font-style:normal}
+#pg .sx-lh{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#9CC2FF;margin:14px 8px 6px;font-weight:600}
+#pg .sx-as{display:grid;grid-template-columns:1fr auto 22px;gap:6px;align-items:center;font-size:12px;padding:4px 8px}
+#pg .sx-as em{font-style:normal;color:var(--muted);font-size:11px}
+#pg .sx-as button{border:0;background:none;color:var(--muted);cursor:pointer}
+#pg .sx-e{padding:4px 8px}
+#pg .sx-r{overflow-y:auto;overflow-x:clip}
+#pg .sx-top{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:start}
+#pg .sx-svg svg{width:200px;height:170px;background:rgba(255,255,255,.02);border-radius:8px}
+#pg .zt .sx-ch{width:100%;border-collapse:collapse;font-size:12px}
+#pg .zt .sx-ch th{text-align:left;padding:4px 8px;width:60px;color:var(--ink)}
+#pg .zt .sx-ch td{padding:4px 8px;color:var(--muted);border-bottom:1px dotted rgba(255,255,255,.06)}
+#pg .zt .sx-ch td.fm{font-style:italic}#pg .zt .sx-ch td.v{text-align:right;color:var(--ink);font-weight:600}#pg .zt .sx-ch td.u{width:80px}
+#pg .zt .sx-bh select{padding:4px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--ink)}
+#pg .zt .sx-top select,#pg .zt .sx-r select{padding:4px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--ink)}
+#pg .sx-l .zt-i{display:grid!important;grid-template-columns:1fr auto!important;grid-template-rows:auto auto;gap:1px 8px;align-items:center;text-align:left}
+#pg .sx-l .zt-i b{grid-column:1;grid-row:1;white-space:nowrap}
+#pg .sx-l .zt-i span{grid-column:1/-1;grid-row:2;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pg .sx-l .zt-i em{grid-column:2;grid-row:1;font-style:normal;font-size:11px;color:var(--muted)}
+#pg *:has(> .sj-w.sx-w){background:transparent!important;box-shadow:none!important;border-color:transparent!important;backdrop-filter:none!important}
+#pg .sj-w.sx-w{background:var(--glass-bg);backdrop-filter:var(--glass-blur);border:var(--glass-bd);border-radius:16px;padding:14px 18px}
+/* 15. 12. Projekt – karty menej priehľadné */
+#pg .zt-pj .pj-tabs{background:rgba(22,24,28,.92)!important}
+#pg .zt-pj .pj-tabs button{color:#AEB4BD}
+#pg .zt-pj .pj-tabs button.on{background:rgba(255,255,255,.14);color:#fff}
+/* 15. 12. kombinácie – karty MSÚ / MSP */
+#pg .zt .kb-tabs{display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(22,24,28,.92);width:max-content;margin:0 0 10px}
+#pg .zt .kb-tabs button{padding:7px 16px;border-radius:8px;font-size:13px;color:#AEB4BD;background:none;border:0;cursor:pointer}
+#pg .zt .kb-tabs button.on{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+#pg .zt .kb-tabs button small{font-weight:400;color:var(--muted);margin-left:6px;font-size:11px}
+#pg .zt .kb-pre{font-size:12px;color:var(--muted);margin:0 4px 12px}
+#pg .zt .kb-l{padding:6px 10px}
+#pg .zt .kb-hr,#pg .zt .kb-r>summary{display:grid;grid-template-columns:90px 220px 1fr 110px;align-items:center;gap:10px}
+#pg .zt .kb-hr{font-size:11px;color:var(--muted);padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)}
+#pg .zt .kb-r>summary{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer;list-style:none}
+#pg .zt .kb-r>summary::-webkit-details-marker{display:none}
+#pg .zt .kb-r>summary:hover{background:rgba(255,255,255,.025)}
+#pg .zt .kb-d{font-size:12.5px;color:var(--ink)}
+#pg .zt .kb-d i{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:5px;margin-left:6px}
+#pg .zt .kb-ch{background:rgba(111,168,255,.15);color:#9CC2FF}#pg .zt .kb-qs{background:rgba(242,196,106,.15);color:#F2C46A}
+#pg .zt .kb-r>summary em{font-style:normal;font-size:11.5px;color:#9CC2FF;text-align:right}
