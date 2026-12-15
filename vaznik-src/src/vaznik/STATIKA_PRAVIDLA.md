@@ -54,6 +54,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 15. 12. Úprava stĺpikovej steny (ako úprava väzníka – BEZ modelára: pohľad ostáva, stena sa zvýrazní, klik priamo do steny, koniec len tlačidlom Ukončiť úpravu; orezávacie roviny nepoužívať – zasekávali grafiku): okno (šírka, výška, parapet, nadpražie), dvere, dvojitý stĺpik, rozpera vo výške (zmenší vzperovú dĺžku); pri otvore plné + krátke stĺpiky, nadpražie, stĺpiky nad / pod, parapetný prah. Uložené na stene (d.wo, d.wds, d.wrz).
 - 15. 12. Úprava steny sa otvára aj dvojklikom na stĺpikovú stenu (ako väzník), aj keď kreslenie nie je zapnuté.
 - 15. 12. Roh stien pod ľubovoľným uhlom: steny sa spájajú priesečníkmi líc (nie posunom po osi) – prechádzajúca stena končí na vonkajšom líci druhej, napojená na jej vnútornom líci; aj prah a rám.
+- 15. 12. Po každej zmene kreslenia sa steny a pomúrnica v 3D prestavajú hneď (zmazaná stena nesmie ostať ako „duch“, ktorý sa nedá chytiť).
 - 15. 12. Výška strešnej roviny = Výška (vrch stien pod strechou automaticky / zadaná) + Rovina (na pomúrnici / vrch krokvy + h/cos α / odsadenie mm); z sa prepočíta pri každej zmene stien. Strecha podľa stien: takmer rovnaké obdĺžniky (škáry v rohoch) = jedna strecha.
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
