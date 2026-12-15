@@ -218,7 +218,7 @@ export function drwTool(o) {
     if (!best) return null; const f = best.f, nn = nrm([-f.a, -f.b, 1]), pl = {n: nn, p: best.P, nm: 'rovina strechy', roof: f}; return {p: grid(best.P, pl).map(v => Math.round(v * 10) / 10), t: 'na streche · ' + (Math.atan(Math.hypot(f.a, f.b)) * 180 / Math.PI).toFixed(1).replace('.', ',') + '°', face: f}; };
   /* hľadanie bodu pod kurzorom */
   function find(ev) { const ry = rayOf(ev), C = cands(), mx = [ry.x, ry.y], d2 = q => q ? Math.hypot(q[0] - mx[0], q[1] - mx[1]) : 1e9;
-    if (tool === 'vyber' || tool === 'predlz') { let best = null; list.forEach(d => { if (tool === 'vyber' && sel.size === 1 && sel.has(d.id)) ['A', 'B'].forEach(e => { const dd = d2(scr(d.wall ? [d[e][0], d[e][1], d[e][2] + (d.hw || 2700)] : d[e])); if (dd < 10 && (!best || dd < best.dd)) best = {dd, end: {id: d.id, e}, p: d[e]}; }); });
+    if (tool === 'vyber' || tool === 'predlz') { let best = null; list.forEach(d => { if (tool === 'vyber' && sel.size === 1 && sel.has(d.id) && d.A && d.B) ['A', 'B'].forEach(e => {      /* strecha nemá konce A–B (15. 12.: výber strechy zasekol kreslenie) */ const dd = d2(scr(d.wall ? [d[e][0], d[e][1], d[e][2] + (d.hw || 2700)] : d[e])); if (dd < 10 && (!best || dd < best.dd)) best = {dd, end: {id: d.id, e}, p: d[e]}; }); });
       if (best) return {p: best.p, t: 'koniec – presunúť', end: best.end};
       C.segs.forEach(s => { if (s.wall && !s.id) return; const a = scr(s.a), b = scr(s.b); if (!a || !b) return; const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((mx[0] - a[0]) * (b[0] - a[0]) + (mx[1] - a[1]) * (b[1] - a[1])) / L2)), dd = Math.hypot(a[0] + t * (b[0] - a[0]) - mx[0], a[1] + t * (b[1] - a[1]) - mx[1]);
         if (dd < 8 && (!best || dd < best.dd)) best = {dd, s}; });
@@ -422,8 +422,8 @@ export function drwTool(o) {
       tip = document.createElement('div'); tip.className = 'dw-tip'; o.box.appendChild(tip); OV = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); OV.setAttribute('class', 'dw-ov'); o.box.appendChild(OV); window.addEventListener('keyup', keyUp); barUpd(); o.dom.style.cursor = 'none'; },
     close() { if (!T.on) return; T.on = false; if (T._grid) { o.scene.remove(T._grid); T._grid.geometry.dispose(); T._grid = null; } [G, GP].forEach(g => { o.scene.remove(g); g.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }); G = GP = null; o.box.classList.remove('dw-on'); if (bar) bar.remove(); if (tip) tip.remove(); if (OV) OV.remove(); bar = tip = OV = null; window.removeEventListener('keyup', keyUp); o.dom.style.cursor = '';
       o.hide(null, false); o.onExit(changed, T._fit); T._fit = false; },
-    move(ev) { if (!T.on) return; LE = ev; cur = find(ev); showTip(ev); preview(); },
-    click(ev) { if (!T.on) return false; return click(ev); },
+    move(ev) { if (!T.on) return; LE = ev; try { cur = find(ev); showTip(ev); preview(); } catch (e) { console.error('kreslenie – pohyb', e); cur = null; } },
+    click(ev) { if (!T.on) return false; try { return click(ev); } catch (e) { console.error('kreslenie – klik', e); flash('Chyba pri kreslení – krok zrušený.'); A = null; return true; } },      /* chyba v jednom kroku nesmie zaseknúť kreslenie */
     grab(ev) { if (!T.on || tool !== 'vyber' || sel.size !== 1) return false; const f = find(ev); if (!f || !f.end) return false; tool = 'koniec'; mv = f.end; const d = list.find(x => x.id === mv.id); A = d[mv.e === 'A' ? 'B' : 'A'].slice(); plane = {n: [0, 0, 1], p: d[mv.e], nm: 'vodorovne'}; drag = true; barUpd(); return true; },
     drop(ev) { drag = false; LE = ev; click(ev); showTip(null); },
         redraw: () => { if (T.on) overlay(); },
