@@ -7,6 +7,6 @@ export default async function () {
   await p.evaluate(() => { const b = document.querySelector('.pq-l [data-anmd]'); if (b) b.click(); }); await W(2500); await p.screenshot({path: '/tmp/md1.png'});
   await p.evaluate(() => { const x = document.querySelector('[data-anmdx]'); if (x) x.click(); }); await W(1500);
   await p.evaluate(() => { const b = document.querySelector('[data-anmd="el"]'); if (b) b.click(); }); await W(2500); await p.screenshot({path: '/tmp/md2.png'});
-  await p.evaluate(() => { const x = document.querySelector('[data-anmdx]'); if (x) x.click(); const b = document.querySelector('[data-anpt="ple"]'); if (b) b.click(); }); await W(3000); await p.evaluate(() => { const b = document.querySelector('.pq-l [data-anmd]'); if (b) b.click(); }); await W(2500); await p.screenshot({path: '/tmp/md3.png'});
+  await p.evaluate(() => { const x = document.querySelector('[data-anmdx]'); if (x) x.click(); const b = document.querySelector('[data-anpt="ple"]'); if (b) b.click(); }); await W(3000); await p.screenshot({path: '/tmp/md4.png'}); await p.evaluate(() => { const b = document.querySelector('.pq-l [data-anmd]'); if (b) b.click(); }); await W(2500); await p.screenshot({path: '/tmp/md3.png'});
   console.log('ERR', errs.slice(0, 3).join(' ; '));
 }

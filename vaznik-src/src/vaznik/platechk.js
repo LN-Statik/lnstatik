@@ -56,7 +56,7 @@ export function plateCheck(P, M, T, kmod, opt = {}) { const red = opt.red || 1, 
     const Ax0 = cent(ccw(m.poly)), tA = (m.A[0] - Ax0[0]) * m.u[0] + (m.A[1] - Ax0[1]) * m.u[1], Ax = [Ax0[0] + m.u[0] * tA, Ax0[1] + m.u[1] * tA], MA = Math.abs((c[0] - Ax[0]) * Fp[1] - (c[1] - Ax[1]) * Fp[0]);      /* 15. 12.: bod pôsobenia = priemet uzla na os prúta (nie stred celého pásu) */      /* sila pôsobí v osi prúta (ťažisko jeho prierezu) – moment k ťažisku Aef (8.46); 15. 12.: predtým v uzle → falošná excentricita */
     const ux = m.u, uy = [-ux[1], ux[0]], s = ef.map(p => p[0] * ux[0] + p[1] * ux[1]), t = ef.map(p => p[0] * uy[0] + p[1] * uy[1]), ex = Math.max(...s) - Math.min(...s), ey = Math.max(...t) - Math.min(...t), hef = Math.min(ex, ey) || 1;
     const dd = Math.sqrt((A / hef) ** 2 + hef ** 2), Wp = A * dd / 4, tF = F / A, tM = MA / Wp, e1 = (tF / fd) ** 2 + (tM / f00) ** 2;      /* (8.45)–(8.49), (8.52) */
-    Object.assign(r, {al, be, fd, f00, tF, tM, MA, e1, eta: e1, k: 'kotvenie (8.52)'});
+    Object.assign(r, {al, be, fa: faOf(T, al, be), fa00: faOf(T, 0, 0), kmod, red, fd, f00, tF, tM, MA, hef, dd, Wp, e1, eta: e1, k: 'kotvenie (8.52)'});
     if (m.cut) {      /* škára = konce prúta pod doskou (hrany naprieč vláknami) */
       const PP = ccw(m.poly); let best = null; for (let i = 0; i < PP.length; i++) { const a = PP[i], b = PP[(i + 1) % PP.length], e = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(e[0], e[1]); if (L < 1 || Math.abs((e[0] * m.u[1] - e[1] * m.u[0]) / L) < 0.5) continue;
         let a2 = a, b2 = b, ok = true; for (let j = 0; j < Q.length && ok; j++) { const q0 = Q[j], q1 = Q[(j + 1) % Q.length], n = [-(q1[1] - q0[1]), q1[0] - q0[0]], f = p => n[0] * (p[0] - q0[0]) + n[1] * (p[1] - q0[1]), fa = f(a2), fb = f(b2); if (fa < 0 && fb < 0) ok = false; else if (fa < 0 || fb < 0) { const tt = fa / (fa - fb), p = [a2[0] + (b2[0] - a2[0]) * tt, a2[1] + (b2[1] - a2[1]) * tt]; if (fa < 0) a2 = p; else b2 = p; } }
@@ -64,6 +64,10 @@ export function plateCheck(P, M, T, kmod, opt = {}) { const red = opt.red || 1, 
       if (best) { const e = [(best.b[0] - best.a[0]) / best.l, (best.b[1] - best.a[1]) / best.l], g = (Math.atan2(dx[0] * e[1] - dx[1] * e[0], dx[0] * e[0] + dx[1] * e[1]) * 180 / Math.PI + 360) % 180;      /* γ: hlavný smer dosky → škára, 0–180° */
         const mid = [(best.a[0] + best.b[0]) / 2, (best.a[1] + best.b[1]) / 2], Mj = Math.abs(m.M || 0) / 2 * k,      /* moment v prúte na jednu dosku (8.53: F_M = 2M/l); sila prechádza uzlom – bez excentricity */ nrm = Math.abs(Fp[0] * -e[1] + Fp[1] * e[0]), sh = Math.abs(Fp[0] * e[0] + Fp[1] * e[1]);
         const sn = nrm / best.l + 6 * Mj / (best.l * best.l), ss = sh / best.l, Rn = lin(G15, m.ten ? T.ft : T.fc, g) * red, Rv = lin(G15, T.fv, g) * red, e2 = (sn / Rn) ** 2 + (ss / Rv) ** 2;      /* N/mm na jednu dosku; kmod = 1,0 (8.8.3(2)) */
-        Object.assign(r, {l: best.l, g, sn, ss, Rn, Rv, e2, jl: [best.a, best.b]}); if (e2 > r.eta) { r.eta = e2; r.k = 'doska v škáre'; } } }
+        Object.assign(r, {l: best.l, g, sn, ss, Rn, Rv, e2, nrm, sh, Mj, ten: !!m.ten, jl: [best.a, best.b]}); if (e2 > r.eta) { r.eta = e2; r.k = 'doska v škáre'; } } }
     out.push(r); });
   return out; }
+
+/* farebná stupnica využitia ako v Pamire (0 tmavozelená … 100 červená) – 15. 12. používateľ */
+export const PLT_SC = [[0, 0x1E6B34], [0.2, 0x2E8B45], [0.4, 0x4CAF50], [0.6, 0x9ACD32], [0.8, 0xF2D21B], [0.9, 0xF29A1B], [1.0, 0xE53935]];
+export function pltCol(v) { const S = PLT_SC; if (!(v > 0)) return S[0][1]; if (v >= 1) return S[S.length - 1][1]; for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const t = (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), a = S[i - 1][1], b = S[i][1], ch = (x, k) => (x >> k) & 255; return [16, 8, 0].reduce((c, k) => c | (Math.round(ch(a, k) + (ch(b, k) - ch(a, k)) * t) << k), 0); } return S[S.length - 1][1]; }
