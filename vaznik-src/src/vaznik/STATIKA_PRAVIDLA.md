@@ -145,3 +145,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - (15. 12.) Výkres pri Posúdení kreslí v pleche Aef každého prúta (farebne, s plochou v mm²) a škáru (červená čiarkovaná). Moment kotvenia k ťažisku Aef počítaný od osi prúta (ťažisko polygónu prúta), nie od uzla. Plechy stále SKÚŠOBNE – na zákazke 2026 vychádzajú desiatky až tisíce % (Pamir ~60–75 %) → najskôr skontrolovať rozkreslené Aef na obrazovke.
 - (15. 12.) Výber v lište: Zaťažovacie stavy · MSÚ · MSP (optgroup) – kombinácia sa zobrazí na prvku.
 - (15. 12.) Aef v pleche: farba = posúdenie plochy (zelená ≤ 80 %, oranžová ≤ 100 %, červená > 100 %), popis prút + plocha + %; obrysy hrubé, viditeľné cez drevo.
+- (15. 12.) Vzper: namiesto dlhých popisov kreslí vybočenie – polvlny s dĺžkou Ly v rovine (modrá) a Lz z roviny (oranžová), pri vlne len číslo v m; Lz popísané raz na fyzický prút; mierka línia nad lištou.
