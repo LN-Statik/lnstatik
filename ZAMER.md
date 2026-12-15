@@ -37,6 +37,8 @@
 
 - 15. 12. Smer statiky: časom chce strechu (konštrukciu) vytvárať priamo v programe. Zatiaľ sa učíme podľa Pamiru (výsledky, postupy) a čo najviac aj od SCIA, Dlubal a podobných – čím viac sa od nich naučíme, tým lepší program. Zaťaženie cez zaťažovacie panely (roviny strechy) ako v SCII: zaťaženie sa zadáva na panel, na prúty sa rozráta až pri posúdení väzníka.
 
+- 15. 12. Cieľ programu: funkcie, ktoré sú už hotové a len sa používajú – nič sa nestavia od nuly (najväčšia chyba SCIE: všetko si človek musí postaviť sám). Pri práci viac užitočné ako časovo márne. Schválené smery: skupiny prvkov podľa významu (namiesto hladín, hotové z predpôn), inteligentné výbery (podobné, nevyhovujúce, pod panelom, podľa prierezu), knižnica prierezov naplnená z modelu s priradením k prvkom, nastaviť raz – platí všade (2D, 3D, statika, report, výkaz, Sklad).
+
 ## Umiestnenia projektov (2. 12.)
 - Každý používateľ si na svojom počítači nastaví vlastný priečinok projektov (len čítanie) a priečinok výstupov. Program a servery sú moje, ale k projektom iných ľudí nemám mať prístup – priečinky ostávajú v prehliadači (IndexedDB), na server sa neposielajú.
 - Výstupy (výkresy, výpisy) sa budú ukladať zvlášť exportom do priečinka výstupov – zatiaľ len nastavenie.
