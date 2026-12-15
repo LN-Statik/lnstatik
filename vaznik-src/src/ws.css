@@ -2480,3 +2480,26 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .an-md .pl-c p{margin:2px 0;font-size:11.5px;line-height:1.5;color:var(--muted)}#pg .an-md .pl-c p b{color:var(--ink);font-weight:600}
 #pg .an-md .pl-c p.pl-r{color:var(--ink);margin-top:4px}
 .pf-2 .pl .pl-pg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 10px;margin:8px 0}.pf-2 .pl .pl-pg label{display:grid;grid-template-columns:1fr 64px 40px;align-items:center;gap:4px;font-size:11.5px;color:#AEB3BB}.pf-2 .pl .pl-pg i{font-style:normal;font-size:10.5px;color:#7A808A}
+/* 15. 12. detail plechu – náčrt, plynulá stupnica, výpočet ako formulár */
+#pg .an-md .pl-svg{width:100%;max-height:300px;background:#1B1E23;border-radius:8px;display:block}
+#pg .pl-lg2{position:relative;margin:8px 0 16px}#pg .pl-lg2 i{display:block;height:9px;border-radius:5px}
+#pg .pl-lg2 span{position:relative;display:block;height:12px}#pg .pl-lg2 b{position:absolute;top:2px;transform:translateX(-50%);font-size:10px;font-weight:500;color:var(--muted)}
+#pg .an-md .pl-f{width:100%;border-collapse:collapse;font-size:11.5px;margin:4px 0 2px}
+#pg .an-md .pl-f th{text-align:left;font-weight:600;color:var(--ink);padding:3px 6px;white-space:nowrap;width:70px}
+#pg .an-md .pl-f td{padding:3px 6px;border-bottom:1px dotted rgba(255,255,255,.07);color:var(--muted);vertical-align:top}
+#pg .an-md .pl-f td.fz{font-style:italic}#pg .an-md .pl-f td.fv{color:var(--ink);font-weight:600;text-align:right;white-space:nowrap}#pg .an-md .pl-f td.fc{color:#7FA6D9;font-size:10.5px;white-space:nowrap;text-align:right}
+#pg .an-md .pl-f tr.fs td{color:#9CC2FF;font-weight:600;font-size:11px;padding-top:9px;border-bottom:1px solid rgba(156,194,255,.25);font-style:normal}
+#pg .an-md .pl-f tr.fr th,#pg .an-md .pl-f tr.fr td{border-top:1.5px solid rgba(255,255,255,.25);border-bottom:0;padding-top:5px}
+#pg .an-md .pl-f tr.fr.bad td.fv{color:#FF8A8A}#pg .an-md .pl-f tr.fr.ok td.fv{color:#7FE29A}#pg .an-md .pl-f tr.fr.warn td.fv{color:#F2C46A}
+#pg .an-prop2 .pp-tabs{align-items:center}#pg .an-prop2 .pp-tabs button{padding:0!important;margin:0!important;min-width:0!important}#pg .an-prop2 .pp-tabs button svg{display:block;margin:0 auto}
+/* 15. 12. úprava: spodná lišta = kresliace pomôcky, stav úpravy v paneli */
+#pg .sp-ana .an-tools{display:flex;align-items:center;gap:4px}
+#pg .sp-ana .an-tools .an-tg{font-style:normal;font-size:10.5px;color:var(--muted);letter-spacing:.02em;margin:0 3px 0 2px;text-transform:uppercase}
+#pg .sp-ana .an-tools .an-lcs{max-width:170px}
+#pg .sp-ana .an-tools .an-hint{font-size:11.5px;color:#9CC2FF;margin-left:4px}
+#pg .an-prop2 .pp-ed{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+#pg .an-prop2 .pp-ed b{font-size:12.5px;color:#9CC2FF;font-weight:600;margin-right:auto}
+#pg .an-prop2 .pp-ed .ro-seg button{font-size:11px;padding:3px 8px}
+#pg .an-prop2 .pp-ed .an-endb{font-size:11.5px;padding:4px 10px;border-radius:6px;background:#2F6FEB;color:#fff;border:0;cursor:pointer}
+#pg .an-prop2 .pq h5 + .pq-l{margin-bottom:6px}
+#pg .an-prop2 .pq-l b small{font-size:10px;font-weight:500;color:var(--muted);margin-left:4px}
