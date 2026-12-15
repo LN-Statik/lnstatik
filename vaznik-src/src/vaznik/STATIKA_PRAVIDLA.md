@@ -32,6 +32,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Kombinácie EN 1990 (6.10, STR) → zdvih a tlak na každej podpere, porovnanie s únosnosťou spoja.
 
 - 15. 12. Nakreslené prvky (`kreslenie.js`, SP.drw) sa prevedú na zostavu ako z IFC a prejdú `buildRoofIfc` – statika, skupiny, knižnica prierezov, panely ich berú rovnako ako prvky z Pamiru. Prút = jeden prvok (ako krokva z Pamiru); väzník zo šablóny (W, M, pultový) = prvok s prútmi O/U/D v jednej rovine, osi prútov sa stretajú v uzloch. Nakreslená stena = stena s pomúrnicou → podpery podľa pravidiel (ul1/ul2). Bez steny / pravidla prvok nemá podpery – pridať ručne.
+- 15. 12. Živé kontroly kreslenia: voľný koniec prúta (nie na prúte / pomúrnici do 30 mm), väzník bez uloženia (labilný), prút dlhší ako najdlhší kus toho prierezu v Sklade (len ak Sklad ten prierez má). Presah krokvy = pole v lište (predvolene 0).
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
 ## 2b. Zadanie statiky v appke (14. 12., `statzat.js`)

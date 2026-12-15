@@ -5,6 +5,7 @@
    Uložené v spojoch zákazky: SP.drw = [{id, A: [x, y, z], B: [x, y, z], pre, mark, b, h, mat}] (mm, svetové súradnice). */
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nrm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+import {office} from '../rozhranie/zadanie.js';
 export const EMPTY_D = () => ({asm: [], walls: [], braces: [], roofs: [], proj: '', site: ''});
 
 /* rám prúta: x pozdĺž prúta, z = x × Z (vodorovne), y = z × x (hore); pri stĺpe z = X sveta. Väzník zo šablóny: x vodorovne v smere A→B, y = Z hore */
@@ -51,7 +52,7 @@ export const DRW_KIND = [['K', 'Krokva', 45, 120], ['P', 'Trám / prievlak', 140
    rovina sa odvodí z prvého bodu (na väzníku = rovina väzníka, inak vodorovne; R = iná rovina); číslo + Enter = dĺžka, tri čísla = posun dx dy dz.
    Nástroje: Výber · Prút (reťaz, Esc ukončí) · Väzník zo šablóny · Kopírovať v rade · Zrkadliť · Presunúť; Rozdeliť, Predĺžiť k…, Delete, Ctrl+Z / Ctrl+Y. */
 const TOOLS = [['vyber', 'Výber', 'M5 3l12 7-5 1.5L9.5 17z'], ['stena', 'Stena', 'M2 16h16M4 16V8h12v8M4 8l2-3h8l2 3'], ['prut', 'Prút', 'M4 16L16 4M3 17h3M14 3h3v3'], ['vaznik', 'Väzník', 'M2 15h16L10 5zM6 15l4-10 4 10M6 15l2-6M14 15l-2-6'], ['kopia', 'Kopírovať v rade', 'M3 14h3V4H3zM9 14h3V4H9zM15 14h3V4h-3z'], ['zrkadlo', 'Zrkadliť', 'M10 2v16M8 5L3 15h5zM12 5l5 10h-5z'], ['presun', 'Presunúť', 'M10 2v16M2 10h16M7 5l3-3 3 3M7 15l3 3 3-3']];
-const AXC = {X: 0xff6b6b, Y: 0x63d47a, Z: 0x5aa8ff};
+const AXC = {X: 0xff6b6b, Y: 0x63d47a, Z: 0x5aa8ff, '∥': 0xc79bff, '⟂': 0xc79bff};
 const escH = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const toW = (S, v) => { const {o, ex, ey, ez} = S.mx; return [0, 1, 2].map(i => o[i] + v[0] * ex[i] + v[1] * ey[i] + v[2] * ez[i]); };
@@ -60,7 +61,7 @@ const rayLine = (P, d, O, D) => { const w = sub(P, O), a = dot3(d, d), b = dot3(
 
 export function drwTool(o) {
   const {THREE} = o, T = {on: false}; let OV = null, bar = null, tip = null, G = null, GP = null, list = [], undo = [], redo = [], tool = 'prut', A = null, cur = null, tb = '', sel = new Set(), lockDir = null, plane = null, changed = false, CAND = null, mv = null, lastZ = null, kind = 'K', sec = null, mat = 'C24', shift = false;
-  const opt = {n: 4, tpl: 'W', deg: 30, hd: 70, t: 300, hw: 2700}; let wz = null;
+  const opt = {n: 4, tpl: 'W', deg: 30, hd: 70, t: 300, hw: 2700, ov: 0}; let wz = null, refD = null, drag = false;
   const R = () => o.R(), SP = () => o.SP() || {};
   const save = () => { o.onChange(list.map(d => Object.assign({}, d))); changed = true; CAND = null; drawAll(); };
   const snap0 = () => { undo.push(JSON.stringify(list)); if (undo.length > 60) undo.shift(); redo.length = 0; };
@@ -80,7 +81,7 @@ export function drwTool(o) {
   function cands() { if (CAND) return CAND; const pts = [], segs = [], Rr = R(); if (!Rr) return (CAND = {pts, segs});
     (Rr.sol || []).forEach(S => { if (!S || !S.mx) return; (S.members || []).forEach((m, mi) => { if (!m.axis) return; const a = toW(S, [m.axis[0], m.axis[1], 0]), b = toW(S, [m.axis[2], m.axis[3], 0]); segs.push({a, b, S, mi, id: S.drw});
       pts.push({p: a, t: 'koniec prúta', r: 0, S}, {p: b, t: 'koniec prúta', r: 0, S}, {p: mul3(add3(a, b), 0.5), t: 'stred prúta', r: 3, S}); }); });
-    ((Rr.pmr && Rr.pmr.layout && Rr.pmr.layout.walls) || []).forEach(w => { if (!w.poly || w.poly.length < 3) return; const P = w.poly.map(p => [p[0], p[1], w.zt]); P.forEach((p, i) => { pts.push({p, t: 'roh steny', r: 1}); segs.push({a: p, b: P[(i + 1) % P.length], wall: 1, id: w.drw ? 'W' + w.drw : null}); }); });
+    ((Rr.pmr && Rr.pmr.layout && Rr.pmr.layout.walls) || []).forEach(w => { if (!w.poly || w.poly.length < 3) return; const P = w.poly.map(p => [p[0], p[1], w.zt]); P.forEach((p, i) => { pts.push({p, t: 'roh steny', r: 1}); segs.push({a: p, b: P[(i + 1) % P.length], wall: 1, id: w.drw ? 'W' + w.drw : null}); }); if (P.length === 4) { const m = (i, j) => [(P[i][0] + P[j][0]) / 2, (P[i][1] + P[j][1]) / 2, w.zt]; segs.push({a: m(0, 1), b: m(2, 3), pom: 1}); }      /* os pomúrnice navrchu steny – uloženie krokvy / väzníka */ });
     list.filter(d => d.wall).forEach(d => { const h = d.hw || 2700; [d.A, d.B].forEach(p => { pts.push({p: [p[0], p[1], p[2] + h], t: 'os steny – vrch', r: 0}, {p, t: 'os steny – spodok', r: 0, base: 1}); }); });
     return (CAND = {pts, segs}); }
   const wzOf = () => wz != null ? wz : 0;
@@ -97,7 +98,7 @@ export function drwTool(o) {
 
   /* hľadanie bodu pod kurzorom */
   function find(ev) { const ry = rayOf(ev), C = cands(), mx = [ry.x, ry.y], d2 = q => q ? Math.hypot(q[0] - mx[0], q[1] - mx[1]) : 1e9;
-    if (tool === 'vyber' || tool === 'predlz') { let best = null; list.forEach(d => { if (tool === 'vyber' && sel.size === 1 && sel.has(d.id)) ['A', 'B'].forEach(e => { const dd = d2(scr(d[e])); if (dd < 10 && (!best || dd < best.dd)) best = {dd, end: {id: d.id, e}, p: d[e]}; }); });
+    if (tool === 'vyber' || tool === 'predlz') { let best = null; list.forEach(d => { if (tool === 'vyber' && sel.size === 1 && sel.has(d.id)) ['A', 'B'].forEach(e => { const dd = d2(scr(d.wall ? [d[e][0], d[e][1], d[e][2] + (d.hw || 2700)] : d[e])); if (dd < 10 && (!best || dd < best.dd)) best = {dd, end: {id: d.id, e}, p: d[e]}; }); });
       if (best) return {p: best.p, t: 'koniec – presunúť', end: best.end};
       C.segs.forEach(s => { if (s.wall && !s.id) return; const a = scr(s.a), b = scr(s.b); if (!a || !b) return; const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((mx[0] - a[0]) * (b[0] - a[0]) + (mx[1] - a[1]) * (b[1] - a[1])) / L2)), dd = Math.hypot(a[0] + t * (b[0] - a[0]) - mx[0], a[1] + t * (b[1] - a[1]) - mx[1]);
         if (dd < 8 && (!best || dd < best.dd)) best = {dd, s}; });
@@ -107,13 +108,14 @@ export function drwTool(o) {
     /* 2. priesečník dvoch osí pri kurzore */ if (!hit) { const near = []; C.segs.forEach(s => { const a = scr(s.a), b = scr(s.b); if (!a || !b) return; const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((mx[0] - a[0]) * (b[0] - a[0]) + (mx[1] - a[1]) * (b[1] - a[1])) / L2)); const dd = Math.hypot(a[0] + t * (b[0] - a[0]) - mx[0], a[1] + t * (b[1] - a[1]) - mx[1]); if (dd < 14) near.push({s, dd}); });
       near.sort((x, y) => x.dd - y.dd); const N = near.slice(0, 10);
       for (let i = 0; i < N.length && !hit; i++) for (let j = i + 1; j < N.length && !hit; j++) { const s1 = N[i].s, s2 = N[j].s, d1 = sub(s1.b, s1.a), e2 = sub(s2.b, s2.a), t = rayLine(s1.a, d1, s2.a, nrm(e2)); if (t == null || t < -0.001 || t > 1.001) continue; const P = add3(s1.a, mul3(d1, t)), u = dot3(sub(P, s2.a), e2) / dot3(e2, e2); if (u < -0.001 || u > 1.001) continue; const Q = add3(s2.a, mul3(e2, u)); if (dist3(P, Q) > 3) continue; if (d2(scr(P)) < 12) hit = {p: P, t: 'priesečník'}; }
-      if (!hit && N.length && N[0].dd < 8 && !A) { const s = N[0].s, d = sub(s.b, s.a), t = rayLine(s.a, d, ry.O, ry.D); if (t != null) hit = {p: add3(s.a, mul3(d, Math.max(0, Math.min(1, t)))), t: s.wall ? 'na hrane steny' : 'na osi', S: s.S}; }
-      if (!hit && N.length && N[0].dd < 8 && A && !lockDir) { const s = N[0].s, d = sub(s.b, s.a), t = rayLine(s.a, d, ry.O, ry.D); if (t != null) hit = {p: add3(s.a, mul3(d, Math.max(0, Math.min(1, t)))), t: s.wall ? 'na hrane steny' : 'na osi', S: s.S}; } }
+      if (!hit && N.length && N[0].dd < 8 && !A) { const s = N[0].s, d = sub(s.b, s.a), t = rayLine(s.a, d, ry.O, ry.D); if (t != null) hit = {p: add3(s.a, mul3(d, Math.max(0, Math.min(1, t)))), t: s.wall ? 'na hrane steny' : s.pom ? 'na osi pomúrnice' : 'na osi', S: s.S, sg: s}; }
+      if (!hit && N.length && N[0].dd < 8 && A && !lockDir) { const s = N[0].s, d = sub(s.b, s.a), t = rayLine(s.a, d, ry.O, ry.D); if (t != null) hit = {p: add3(s.a, mul3(d, Math.max(0, Math.min(1, t)))), t: s.wall ? 'na hrane steny' : s.pom ? 'na osi pomúrnice' : 'na osi', S: s.S, sg: s}; } }
+    if (hit && hit.sg) { const d = sub(hit.sg.b, hit.sg.a), hl = Math.hypot(d[0], d[1]); if (hl > 100) refD = [d[0] / hl, d[1] / hl, 0]; }      /* naposledy prejdená os / hrana = smer pre rovnobežne a kolmo (ako v SCII) */
     if (hit) { hit.p = hit.p.map(v => Math.round(v * 10) / 10); if (tool === 'stena') hit.p[2] = A ? A[2] : hit.base ? hit.p[2] : wzOf(); return hit; }
     /* 3. zámok smeru (Shift) alebo os X / Y / Z */
     if (A) { const a = scr(A); let dir = lockDir, ax = lockDir ? 'drž smer' : null;
-      if (!dir && a) { const v = [mx[0] - a[0], mx[1] - a[1]], vl = Math.hypot(...v); if (vl > 18) { let bst = null; [['X', [1, 0, 0]], ['Y', [0, 1, 0]], ['Z', [0, 0, 1]]].forEach(([n, u]) => { const b = scr(add3(A, mul3(u, 1000))); if (!b) return; const w = [b[0] - a[0], b[1] - a[1]], wl = Math.hypot(...w); if (wl < 4) return; const c = Math.abs((v[0] * w[0] + v[1] * w[1]) / vl / wl); if (c > Math.cos(6 * Math.PI / 180) && (!bst || c > bst.c)) bst = {c, n, u}; }); if (bst) { dir = bst.u; ax = bst.n; } } }
-      if (dir) { const t = rayLine(A, dir, ry.O, ry.D); if (t != null) { const L = Math.round(t / 10) * 10; return {p: add3(A, mul3(dir, L)), t: ax === 'drž smer' ? 'drž smer' : 'os ' + ax, ax, dir}; } } }
+      if (!dir && a) { const v = [mx[0] - a[0], mx[1] - a[1]], vl = Math.hypot(...v); if (vl > 18) { let bst = null; [['X', [1, 0, 0]], ['Y', [0, 1, 0]], ['Z', [0, 0, 1]]].concat(refD ? [['∥', refD], ['⟂', [-refD[1], refD[0], 0]]] : []).forEach(([n, u]) => { const b = scr(add3(A, mul3(u, 1000))); if (!b) return; const w = [b[0] - a[0], b[1] - a[1]], wl = Math.hypot(...w); if (wl < 4) return; const c = Math.abs((v[0] * w[0] + v[1] * w[1]) / vl / wl); if (c > Math.cos(6 * Math.PI / 180) && (!bst || c > bst.c)) bst = {c, n, u}; }); if (bst) { dir = bst.u; ax = bst.n; } } }
+      if (dir) { const t = rayLine(A, dir, ry.O, ry.D); if (t != null) { const L = Math.round(t / 10) * 10; return {p: add3(A, mul3(dir, L)), t: ax === 'drž smer' ? 'drž smer' : ax === '∥' ? 'rovnobežne' : ax === '⟂' ? 'kolmo' : 'os ' + ax, ax, dir}; } } }
     /* 4. rovina */ const pl = A ? plane : {n: [0, 0, 1], p: [0, 0, tool === 'stena' ? wzOf() : zDef()], nm: tool === 'stena' ? 'podlaha' : 'vodorovne'}; const P = pl && onPlane(ry, pl); if (!P) return null; return {p: grid(P, pl), t: 'mriežka · ' + pl.nm}; }
 
   /* vzhľad */
@@ -127,7 +129,14 @@ export function drwTool(o) {
   function drawAll() { if (!G) return; G.children.slice().forEach(c => { G.remove(c); if (c.geometry) c.geometry.dispose(); });
     list.forEach(d => { const me = new THREE.Mesh(geoOf(d), sel.has(d.id) ? matS : d.wall ? matWl : matW); me.userData.drw = d.id; G.add(me); const ed = new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry, 30), new THREE.LineBasicMaterial({color: 0x3a2e1f, transparent: true, opacity: 0.55})); G.add(ed); });
     const fe = freeEnds(); if (fe.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(fe.flat().map(v => v / 1000), 3)); const pp = new THREE.Points(g, new THREE.PointsMaterial({color: 0xff5050, size: 11, sizeAttenuation: false, depthTest: false})); pp.renderOrder = 20; G.add(pp); }
-    if (bar) { const w = bar.querySelector('.dw-warn'); if (w) w.textContent = fe.length ? fe.length + (fe.length === 1 ? ' voľný koniec' : fe.length < 5 ? ' voľné konce' : ' voľných koncov') : ''; } o.need(); }
+    overlay(); if (bar) { const w = bar.querySelector('.dw-warn'), Wn = warns(); if (fe.length) Wn.unshift(fe.length + (fe.length === 1 ? ' voľný koniec' : fe.length < 5 ? ' voľné konce' : ' voľných koncov')); if (w) { w.textContent = Wn.length ? Wn[0] + (Wn.length > 1 ? ' · +' + (Wn.length - 1) : '') : ''; w.title = Wn.join('\n'); } } o.need(); }
+  /* živé kontroly: väzník bez uloženia (labilný – nemá na čom stáť), prút dlhší ako najdlhší kus toho prierezu v Sklade */
+  function warns() { const out = [], WL = ((R().pmr || {}).layout || {}).walls || [], C = cands();
+    const held = p => WL.some(w => w.poly && Math.abs(p[2] - w.zt) < 80 && inPg(w.poly, p)) || C.segs.some(s => { if (s.wall) return false; const dd = sub(s.b, s.a), L2 = dot3(dd, dd) || 1, t = Math.max(0, Math.min(1, dot3(sub(p, s.a), dd) / L2)); return dist3(p, add3(s.a, mul3(dd, t))) < 30 && !(s.S && s.S.drw && list.some(d => d.id === s.S.drw && d.tpl && (dist3(d.A, p) < 1 || dist3(d.B, p) < 1))); });
+    const bad = new Set(); list.forEach(d => { if (d.tpl && !held(d.A) && !held(d.B)) bad.add(d.mark); }); if (bad.size) out.push([...bad].join(', ') + ' bez uloženia');
+    const SK = skMax(); if (SK) { const long = new Set(); list.forEach(d => { if (d.wall || d.tpl) return; const m = SK[Math.min(d.b, d.h) + '×' + Math.max(d.b, d.h)]; if (m && dist3(d.A, d.B) > m) long.add(d.mark + ' > ' + m + ' mm'); }); if (long.size) out.push('dlhšie ako v Sklade: ' + [...long].join(', ')); }
+    return out; }
+  const skMax = () => { let L; try { L = (((office() || {}).spj || {}).rezSk) || []; } catch (e) { return null; } const M = {}; L.forEach(r => { const m = String(r.prz || '').match(/(\d+)\D+(\d+)/), l = parseFloat(r.l); if (!m || !(l > 0)) return; const k = Math.min(+m[1], +m[2]) + '×' + Math.max(+m[1], +m[2]); M[k] = Math.max(M[k] || 0, l); }); return Object.keys(M).length ? M : null; };
   /* presnosť ako v CAD (používateľ: „nech to nevyzerá ako detská hračka“): ostrý kríž namiesto kurzora, značka prichytenia podľa druhu (□ koniec, △ stred, ✕ priesečník, ○ na osi, ◇ roh steny),
      pri zámku osi prerušovaná vodiaca čiara cez celú plochu, údaje s presnosťou na mm: dĺžka, uhol v pôdoryse, sklon, súradnice */
   function overlay() { if (!OV) return; const r = o.dom.getBoundingClientRect(); W0 = r.width; H0 = r.height; let h = '';
@@ -139,6 +148,7 @@ export function drwTool(o) {
     if (P && cur.t) { const t = cur.t, x = P[0], y = P[1], st = 'fill="none" stroke="#FFD25A" stroke-width="1.6"';
       h += /koniec|os steny/.test(t) ? `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" ${st}/>` : /stred/.test(t) ? `<path d="M${x} ${y - 7}L${x + 7} ${y + 5}H${x - 7}z" ${st}/>` : /priesečník/.test(t) ? `<path d="M${x - 6} ${y - 6}L${x + 6} ${y + 6}M${x + 6} ${y - 6}L${x - 6} ${y + 6}" ${st}/>`
         : /roh/.test(t) ? `<path d="M${x} ${y - 7}L${x + 7} ${y}L${x} ${y + 7}L${x - 7} ${y}z" ${st}/>` : /na osi|hrane/.test(t) ? `<circle cx="${x}" cy="${y}" r="6" ${st}/>` : `<circle cx="${x}" cy="${y}" r="2" fill="#C8CED6"/>`; }
+    if (tool === 'vyber' && sel.size === 1) { const d = list.find(x => sel.has(x.id)); if (d) [d.A, d.B].forEach(p => { const q = scr(d.wall ? [p[0], p[1], p[2] + (d.hw || 2700)] : p); if (q) h += `<rect x="${q[0] - 4.5}" y="${q[1] - 4.5}" width="9" height="9" fill="#0E1A28" stroke="#9CCBFF" stroke-width="1.5"/>`; }); }      /* úchopy koncov – ťahať myšou */
     OV.innerHTML = h; }
   function preview() { if (!GP) return; GP.children.slice().forEach(c => { GP.remove(c); if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); });
     if (A && cur && cur.p) { const B = cur.p, col = cur.ax && AXC[cur.ax] ? AXC[cur.ax] : 0xffffff;
@@ -161,7 +171,7 @@ export function drwTool(o) {
   /* operácie */
   function finish(B) { if (!A) return; const dv = sub(B, A);
     if (tool === 'stena') { if (Math.hypot(B[0] - A[0], B[1] - A[1]) < 100) return; snap0(); list.push({id: newId(), wall: 1, A: A.map(Math.round), B: [Math.round(B[0]), Math.round(B[1]), Math.round(A[2])], t: opt.t, hw: opt.hw}); wz = A[2]; save(); A = [B[0], B[1], A[2]]; plane = {n: [0, 0, 1], p: A, nm: 'podlaha'}; return 'ret'; }
-    if (tool === 'prut') { if (dist3(A, B) < 20) return; snap0(); list.push(mk(A, B)); save(); A = B.slice(); lastZ = B[2]; plane = plane ? Object.assign({}, plane, {p: A}) : plane; return 'ret'; }
+    if (tool === 'prut') { if (dist3(A, B) < 20) return; snap0(); let A1 = A, B1 = B; if (opt.ov > 0) { const u = nrm(sub(B, A)); if (B[2] < A[2] - 1) B1 = add3(B, mul3(u, opt.ov)); else A1 = sub(A, mul3(u, opt.ov)); }      /* presah (krokva cez pomúrnicu) na nižšom konci */ list.push(mk(A1, B1)); save(); A = B.slice(); lastZ = B[2]; plane = plane ? Object.assign({}, plane, {p: A}) : plane; return 'ret'; }
     if (tool === 'vaznik') { if (Math.hypot(B[0] - A[0], B[1] - A[1]) < 500) return; snap0(); const s = secFor('V'); list.push(mk(A, [B[0], B[1], A[2]], {pre: 'V', tpl: opt.tpl, deg: +opt.deg, b: s.b, h: s.h, hd: +opt.hd || 70, mat: s.mat})); save(); A = null; return; }
     if (tool === 'kopia' || tool === 'presun') { if (!sel.size || dist3(A, B) < 1) { A = null; return; } snap0(); const S0 = list.filter(d => sel.has(d.id)), nw = new Set();
       if (tool === 'presun') S0.forEach(d => { d.A = add3(d.A, dv).map(Math.round); d.B = add3(d.B, dv).map(Math.round); });
@@ -199,7 +209,7 @@ export function drwTool(o) {
   /* lišta */
   function barUpd() { if (!bar) return; const ic = d => `<svg viewBox="0 0 20 20" width="17" height="17"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     const ctx = tool === 'stena' ? `<label>Hrúbka<input data-wt value="${opt.t}" inputmode="numeric">mm</label><label>Výška<input data-whw value="${opt.hw}" inputmode="numeric">mm</label><span class="dw-h">na stene je pomúrnica – podpery podľa pravidiel</span>`
-      : tool === 'prut' ? `<label>Druh<select data-k>${DRW_KIND.map(k => `<option value="${k[0]}"${kind === k[0] ? ' selected' : ''}>${escH(k[1])}</option>`).join('')}</select></label><label>Prierez<input data-b value="${sec.b}" inputmode="numeric">×<input data-h value="${sec.h}" inputmode="numeric"></label><label>Trieda<select data-mat>${['C16', 'C24', 'C30', 'GL24h', 'GL28h'].map(m => `<option${m === mat ? ' selected' : ''}>${m}</option>`).join('')}</select></label>`
+      : tool === 'prut' ? `<label>Druh<select data-k>${DRW_KIND.map(k => `<option value="${k[0]}"${kind === k[0] ? ' selected' : ''}>${escH(k[1])}</option>`).join('')}</select></label><label>Prierez<input data-b value="${sec.b}" inputmode="numeric">×<input data-h value="${sec.h}" inputmode="numeric"></label><label title="predĺženie prúta za nižší bod (napr. krokva cez pomúrnicu)">Presah<input data-ov value="${opt.ov}" inputmode="numeric">mm</label><label>Trieda<select data-mat>${['C16', 'C24', 'C30', 'GL24h', 'GL28h'].map(m => `<option${m === mat ? ' selected' : ''}>${m}</option>`).join('')}</select></label>`
       : tool === 'vaznik' ? `<label>Tvar<select data-tpl>${DRW_TPL.map(t => `<option value="${t[0]}"${opt.tpl === t[0] ? ' selected' : ''}>${escH(t[1])}</option>`).join('')}</select></label><label>Sklon<input data-deg value="${opt.deg}" inputmode="decimal">°</label><label>Výplň výška<input data-hd value="${opt.hd}" inputmode="numeric">mm</label>`
       : tool === 'kopia' ? `<label>Počet kópií<input data-n value="${opt.n}" inputmode="numeric"></label><span class="dw-h">${sel.size ? 'klikni základný bod a bod v rozteči (alebo zadaj rozteč + Enter)' : 'najprv vyber prvky'}</span>`
       : /zrkadlo|presun/.test(tool) ? `<span class="dw-h">${sel.size ? (tool === 'zrkadlo' ? 'dva body osi zrkadlenia (v pôdoryse)' : 'odkiaľ → kam') : 'najprv vyber prvky'}</span>`
@@ -209,7 +219,7 @@ export function drwTool(o) {
     const q = s => bar.querySelector(s), num = (el, f) => { if (el) el.onchange = () => { const v = parseFloat(String(el.value).replace(',', '.')); if (isFinite(v) && v > 0) f(v); barUpd(); }; };
     if (q('[data-k]')) q('[data-k]').onchange = e => { setKind(e.target.value); barUpd(); };
     num(q('[data-b]'), v => { sec.b = Math.round(v); }); num(q('[data-h]'), v => { sec.h = Math.round(v); }); if (q('[data-mat]')) q('[data-mat]').onchange = e => { mat = e.target.value; };
-    if (q('[data-tpl]')) q('[data-tpl]').onchange = e => { opt.tpl = e.target.value; }; num(q('[data-deg]'), v => { opt.deg = Math.min(75, v); }); num(q('[data-hd]'), v => { opt.hd = Math.round(v); }); num(q('[data-n]'), v => { opt.n = Math.max(1, Math.min(200, Math.round(v))); }); num(q('[data-wt]'), v => { opt.t = Math.round(v); }); num(q('[data-whw]'), v => { opt.hw = Math.round(v); });
+    if (q('[data-tpl]')) q('[data-tpl]').onchange = e => { opt.tpl = e.target.value; }; num(q('[data-deg]'), v => { opt.deg = Math.min(75, v); }); num(q('[data-hd]'), v => { opt.hd = Math.round(v); }); num(q('[data-n]'), v => { opt.n = Math.max(1, Math.min(200, Math.round(v))); }); num(q('[data-wt]'), v => { opt.t = Math.round(v); }); if (q('[data-ov]')) q('[data-ov]').onchange = e => { const v = parseFloat(String(e.target.value).replace(',', '.')); opt.ov = isFinite(v) && v >= 0 ? Math.round(v) : 0; barUpd(); }; num(q('[data-whw]'), v => { opt.hw = Math.round(v); });
     if (q('[data-split]')) q('[data-split]').onclick = split; if (q('[data-del]')) q('[data-del]').onclick = () => key({key: 'Delete'}); if (q('[data-ext]')) q('[data-ext]').onclick = () => { tool = 'predlz'; barUpd(); };
     q('[data-un]').onclick = doUndo; q('[data-done]').onclick = () => T.close();
     bar.querySelectorAll('input,select').forEach(el => el.addEventListener('keydown', ev => ev.stopPropagation())); drawAll(); }
@@ -225,5 +235,7 @@ export function drwTool(o) {
       o.hide(null, false); o.onExit(changed); },
     move(ev) { if (!T.on) return; LE = ev; cur = find(ev); showTip(ev); preview(); },
     click(ev) { if (!T.on) return false; return click(ev); },
-    key, list: () => list, sel: () => sel, setTool: t => { tool = t; barUpd(); }, _find: find, _cands: cands});
-  return T; }
+    grab(ev) { if (!T.on || tool !== 'vyber' || sel.size !== 1) return false; const f = find(ev); if (!f || !f.end) return false; tool = 'koniec'; mv = f.end; const d = list.find(x => x.id === mv.id); A = d[mv.e === 'A' ? 'B' : 'A'].slice(); plane = {n: [0, 0, 1], p: d[mv.e], nm: 'vodorovne'}; drag = true; barUpd(); return true; },
+    drop(ev) { drag = false; LE = ev; click(ev); showTip(null); },
+        key, list: () => list, sel: () => sel, setTool: t => { tool = t; barUpd(); }, _find: find, _cands: cands});
+  Object.defineProperty(T, 'drag', {get: () => drag}); return T; }
