@@ -141,6 +141,11 @@ export function drwTool(o) {
   const grid = (p, pl) => { if (Math.abs(pl.n[2]) > 0.99) return [Math.round(p[0] / 100) * 100, Math.round(p[1] / 100) * 100, p[2]];
     const u = Math.abs(pl.n[2]) < 0.01 ? nrm(crs([0, 0, 1], pl.n)) : nrm(crs(pl.n, [0, 0, 1])), v = nrm(crs(pl.n, u)), q = sub(p, pl.p), a = Math.round(dot3(q, u) / 100) * 100, b = Math.round(dot3(q, v) / 100) * 100; return add3(pl.p, add3(mul3(u, a), mul3(v, b))); };
 
+  /* zámok smeru: Shift (drž smer) alebo os X / Y / Z, rovnobežne / kolmo k naposledy prejdenej osi – do 6° na obrazovke */
+  function lockOf(ry, mx) { const a = scr(A); let dir = lockDir, ax = lockDir ? 'drž smer' : null;
+    if (!dir && a) { const v = [mx[0] - a[0], mx[1] - a[1]], vl = Math.hypot(...v); if (vl > 18) { let bst = null; [['X', [1, 0, 0]], ['Y', [0, 1, 0]], ['Z', [0, 0, 1]]].concat(refD ? [['∥', refD], ['⟂', [-refD[1], refD[0], 0]]] : []).forEach(([n, u]) => { const b = scr(add3(A, mul3(u, 1000))); if (!b) return; const w = [b[0] - a[0], b[1] - a[1]], wl = Math.hypot(...w); if (wl < 4) return; const c = Math.abs((v[0] * w[0] + v[1] * w[1]) / vl / wl); if (c > Math.cos(6 * Math.PI / 180) && (!bst || c > bst.c + 1e-4 || (Math.abs(c - bst.c) < 1e-4 && n.length > 1))) bst = {c, n, u}; }); if (bst) { dir = bst.u; ax = bst.n; } } }
+    if (!dir) return null; const t = rayLine(A, dir, ry.O, ry.D); if (t == null) return null; const L = Math.round(t / 10) * 10;
+    return {p: add3(A, mul3(dir, L)), t: ax === 'drž smer' ? 'drž smer' : ax === '∥' ? 'rovnobežne' : ax === '⟂' ? 'kolmo' : 'os ' + ax, ax, dir}; }
   /* hľadanie bodu pod kurzorom */
   function find(ev) { const ry = rayOf(ev), C = cands(), mx = [ry.x, ry.y], d2 = q => q ? Math.hypot(q[0] - mx[0], q[1] - mx[1]) : 1e9;
     if (tool === 'vyber' || tool === 'predlz') { let best = null; list.forEach(d => { if (tool === 'vyber' && sel.size === 1 && sel.has(d.id)) ['A', 'B'].forEach(e => { const dd = d2(scr(d.wall ? [d[e][0], d[e][1], d[e][2] + (d.hw || 2700)] : d[e])); if (dd < 10 && (!best || dd < best.dd)) best = {dd, end: {id: d.id, e}, p: d[e]}; }); });
@@ -154,13 +159,14 @@ export function drwTool(o) {
       near.sort((x, y) => x.dd - y.dd); const N = near.slice(0, 10);
       for (let i = 0; i < N.length && !hit; i++) for (let j = i + 1; j < N.length && !hit; j++) { const s1 = N[i].s, s2 = N[j].s, d1 = sub(s1.b, s1.a), e2 = sub(s2.b, s2.a), t = rayLine(s1.a, d1, s2.a, nrm(e2)); if (t == null || t < -0.001 || t > 1.001) continue; const P = add3(s1.a, mul3(d1, t)), u = dot3(sub(P, s2.a), e2) / dot3(e2, e2); if (u < -0.001 || u > 1.001) continue; const Q = add3(s2.a, mul3(e2, u)); if (dist3(P, Q) > 3) continue; if (d2(scr(P)) < 12) hit = {p: P, t: 'priesečník'}; }
       if (!hit && N.length && N[0].dd < 8 && !A) { const s = N[0].s, d = sub(s.b, s.a), t = rayLine(s.a, d, ry.O, ry.D); if (t != null) hit = {p: add3(s.a, mul3(d, Math.max(0, Math.min(1, t)))), t: s.wall ? 'na hrane steny' : s.pom ? 'na osi pomúrnice' : 'na osi', S: s.S, sg: s}; }
+      if (N.length && N[0].dd < 8) { const d = sub(N[0].s.b, N[0].s.a), hl = Math.hypot(d[0], d[1]); if (hl > 100 && !(A && dist3(N[0].s.a, A) < 1e-6)) refD = [d[0] / hl, d[1] / hl, 0]; }      /* prejdená os / hrana = smer pre rovnobežne a kolmo (ako v SCII) */
+      /* 15. 12. používateľ („ak držím os pomúrnice, nemám možnosť kresliť kolmo“): zámok smeru + os pod kurzorom = ich priesečník (kolmo na os pomúrnice presne na nej) */
+      if (!hit && A) { const L = lockOf(ry, mx); if (L) { const s1 = N.length && N[0].dd < 14 ? N[0].s : null; if (s1) { const e2 = sub(s1.b, s1.a), t = rayLine(A, L.dir, s1.a, nrm(e2)); if (t != null) { const P = add3(A, mul3(L.dir, t)), u = dot3(sub(P, s1.a), e2) / dot3(e2, e2), Q = add3(s1.a, mul3(e2, Math.max(0, Math.min(1, u)))); if (u > -0.001 && u < 1.001 && dist3(P, Q) < 5) return {p: P.map(v => Math.round(v * 10) / 10), t: L.t + ' · ' + (s1.wall ? 'hrana steny' : s1.pom ? 'os pomúrnice' : 'os prúta'), ax: L.ax, dir: L.dir}; } }
+        return L; } }
       if (!hit && N.length && N[0].dd < 8 && A && !lockDir) { const s = N[0].s, d = sub(s.b, s.a), t = rayLine(s.a, d, ry.O, ry.D); if (t != null) hit = {p: add3(s.a, mul3(d, Math.max(0, Math.min(1, t)))), t: s.wall ? 'na hrane steny' : s.pom ? 'na osi pomúrnice' : 'na osi', S: s.S, sg: s}; } }
     if (hit && hit.sg) { const d = sub(hit.sg.b, hit.sg.a), hl = Math.hypot(d[0], d[1]); if (hl > 100) refD = [d[0] / hl, d[1] / hl, 0]; }      /* naposledy prejdená os / hrana = smer pre rovnobežne a kolmo (ako v SCII) */
     if (hit) { hit.p = hit.p.map(v => Math.round(v * 10) / 10); if (tool === 'stena') hit.p[2] = A ? A[2] : hit.base ? hit.p[2] : wzOf(); return hit; }
-    /* 3. zámok smeru (Shift) alebo os X / Y / Z */
-    if (A) { const a = scr(A); let dir = lockDir, ax = lockDir ? 'drž smer' : null;
-      if (!dir && a) { const v = [mx[0] - a[0], mx[1] - a[1]], vl = Math.hypot(...v); if (vl > 18) { let bst = null; [['X', [1, 0, 0]], ['Y', [0, 1, 0]], ['Z', [0, 0, 1]]].concat(refD ? [['∥', refD], ['⟂', [-refD[1], refD[0], 0]]] : []).forEach(([n, u]) => { const b = scr(add3(A, mul3(u, 1000))); if (!b) return; const w = [b[0] - a[0], b[1] - a[1]], wl = Math.hypot(...w); if (wl < 4) return; const c = Math.abs((v[0] * w[0] + v[1] * w[1]) / vl / wl); if (c > Math.cos(6 * Math.PI / 180) && (!bst || c > bst.c)) bst = {c, n, u}; }); if (bst) { dir = bst.u; ax = bst.n; } } }
-      if (dir) { const t = rayLine(A, dir, ry.O, ry.D); if (t != null) { const L = Math.round(t / 10) * 10; return {p: add3(A, mul3(dir, L)), t: ax === 'drž smer' ? 'drž smer' : ax === '∥' ? 'rovnobežne' : ax === '⟂' ? 'kolmo' : 'os ' + ax, ax, dir}; } } }
+    if (A) { const L = lockOf(ry, mx); if (L) return L; }
     /* 4. rovina */ const pl = A ? plane : {n: [0, 0, 1], p: [0, 0, tool === 'stena' ? wzOf() : zDef()], nm: tool === 'stena' ? 'podlaha' : 'vodorovne'}; const P = pl && onPlane(ry, pl); if (!P) return null; return {p: grid(P, pl), t: 'mriežka · ' + pl.nm}; }
 
   /* vzhľad */
