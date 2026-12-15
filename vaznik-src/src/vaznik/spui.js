@@ -34,7 +34,7 @@ import {SPP} from './spravidla.js';
 import {typeCenter, cOf, pieceShape, placeShape, typeShapes, typePc, pcResolve, pcFromWorld, ACC_KINDS, ROD_KINDS, tyLevels, tyHalf, tyItemsByLevel, uhNails, withEdges, isKPL4, KPL4_HOLES} from './spgeo.js';
 import {solidGeo} from '../apps/vazniky/layer3d.js';
 import {toWorld} from '../apps/vazniky/geom3d.js';
-import {braceKind, braceAxes} from './zavetrenie.js';
+import {braceKind, braceAxes, BR_KINDS} from './zavetrenie.js';
 import {edit3d, rowsOf, rowCount, RODS} from './spedit3d.js';
 import {LOGO} from './logo.js';
 
@@ -527,10 +527,11 @@ export function spLayer3d(ctx) {
       let ni = -1, bd = 1e9; md.nodes.forEach((q, i) => { const dd = Math.hypot(q[0] - at[0], q[1] - at[1]); if (dd < bd) { bd = dd; ni = i; } }); if (bd > Math.max(p.l, p.w)) return Object.assign(base, {err: 'plech mimo uzla'});
       const G = {}; md.mem.forEach((m, k) => { if (m.i !== ni && m.j !== ni) return; const I = md.info[k], rm = r.mem[k]; if (!I || !rm || !rm.pts.length) return; const A = md.nodes[m.i], B = md.nodes[m.j], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
         const atI = m.i === ni, pt = atI ? rm.pts[0] : rm.pts[rm.pts.length - 1], eo = atI ? u : [-u[0], -u[1]], np = [-eo[1], eo[0]], F = [(pt.N * eo[0] + pt.V * np[0]) * 1000, (pt.N * eo[1] + pt.V * np[1]) * 1000];
-        const g = G[I.mi] = G[I.mi] || {F: [0, 0], n: 0, u, N: pt.N, k, M: 0}; g.F[0] += F[0]; g.F[1] += F[1]; g.M += (atI ? -1 : 1) * pt.M * 1e6; g.n++; });
-      const M = Object.entries(G).map(([mi, g]) => { const sm = S.members[+mi]; if (!sm || !sm.poly || sm.poly.length < 3) return null; return {id: (md.info[g.k] || {}).bn || 'B' + (g.k + 1), poly: sm.poly.map(tm), u: g.u, F: g.F, M: g.M, A: md.nodes[ni], cut: g.n === 1, ten: g.N > 0}; }).filter(Boolean);
+        const xm = e.M[I.xi] || {}, g = G[I.mi] = G[I.mi] || {F: [0, 0], n: 0, u, N: pt.N, k, M: 0, pas: !!xm.pas, h: ((I.sc || {}).h) || (I.P && I.P.h) || 0}; g.F[0] += F[0]; g.F[1] += F[1]; g.M += (atI ? -1 : 1) * pt.M * 1e6; g.n++; });
+      const M = Object.entries(G).map(([mi, g]) => { const sm = S.members[+mi]; if (!sm || !sm.poly || sm.poly.length < 3) return null; return {id: (md.info[g.k] || {}).bn || 'B' + (g.k + 1), pas: g.pas, h: g.h, poly: sm.poly.map(tm), u: g.u, F: g.F, M: g.M, A: md.nodes[ni], cut: g.n === 1, ten: g.N > 0}; }).filter(Boolean);
       const o0 = tm([0, 0]), a1 = tm([1, 0]), b1 = tm([0, 1]), va = [a1[0] - o0[0], a1[1] - o0[1]], vb = [b1[0] - o0[0], b1[1] - o0[1]], dt = va[0] * vb[1] - va[1] * vb[0] || 1, inv = q => [((q[0] - o0[0]) * vb[1] - (q[1] - o0[1]) * vb[0]) / dt, ((q[1] - o0[1]) * va[0] - (q[0] - o0[0]) * va[1]) / dt];      /* späť do roviny väzníka – kreslenie Aef */
-      const R0 = pltCheck({Q, d: dir}, M, T, kmod, {red: span > 20000 ? T.red20 : 1, kont: PC.kont}), w = R0.reduce((acc, q) => !acc || q.eta > acc.eta ? q : acc, null); R0.forEach(q => { q.efS = (q.ef || []).map(inv); q.jlS = q.jl ? q.jl.map(inv) : null; delete q.ef; delete q.jl; });
+      M.forEach(m => { m.spl = m.pas && m.cut && !m.ten && M.some(o => o !== m && o.pas && o.cut && !o.ten); });      /* styk tlačených pásov (8.8.5.1(4)) */
+      const R0 = pltCheck({Q, d: dir}, M, T, kmod, {red: span > 20000 ? T.red20 : 1, kont: PC.kont !== false, gMa: PC.gMa || 1.3, gMs: PC.gMs || 1.25}), w = R0.reduce((acc, q) => !acc || q.eta > acc.eta ? q : acc, null); R0.forEach(q => { q.efS = (q.ef || []).map(inv); q.jlS = q.jl ? q.jl.map(inv) : null; delete q.ef; delete q.jl; });
       return Object.assign(base, {T: T.id, eta: w ? w.eta : 0, k: w ? w.k : '', B: w ? w.id : '', det: R0}); }).filter(Boolean); }
   function combEnv(D, e, Z) { const env = {r: {eta: 0}, d: {eta: 0}, p: {eta: 0}, pl: [], per: [], mm: [], err: 0};
     combList(Z).forEach(K => { const S = solveK(D, e, Z, K.f), base = {nm: K.nm, kind: K.kind, fx: fxK(Z, K.f)}; if (!S.r.ok) { env.per.push(Object.assign(base, {err: S.r.msg})); env.err++; return; }
@@ -748,7 +749,7 @@ export function spLayer3d(ctx) {
     SPS._anaTmN = {}; D.forEach(e => { SPS._anaTmN[e.tm] = (SPS._anaTmN[e.tm] || 0) + 1; });
     if (SPS.anaCkOff == null) try { SPS.anaCkOff = localStorage.getItem('vz.anaCk') === '0'; } catch (er) { SPS.anaCkOff = false; }      /* 14. 12. používateľ: ikonka pri Posúdení – vypnúť zelené/červené označenie prepočítaných */
     const CK = {}; if (tube && !SPS.anaCkOff && SPS.SP && SPS.SP.chk) D.forEach(e => { if (SPS.SP.chk[e.k]) { try { const st = chkOf(D, e); if (st) CK[e.k] = st; } catch (er) { /* nič */ } } });
-    const key = [tube ? 't' : 'l', Object.entries(CK).map(x => x.join(':')).join(','), SPS.anaLc, Z.b, Z.n, Z.p, SPS.anaN !== false, !SPS.anaNG, !SPS.anaSPoff, !SPS.anaOT, res.x, res.y, hiSig].join('|');
+    const key = [tube ? 't' : 'l', Object.entries(CK).map(x => x.join(':')).join(','), SPS.anaLc, Z.b, Z.n, Z.p, SPS.anaN !== false, !SPS.anaNG, !SPS.anaSPoff, !SPS.anaOT, !SPS.anaBRoff, res.x, res.y, hiSig].join('|');
     if (ANAK !== key) { clear(anaG); ANAK = key;
       if (tube) {      /* 14. 12. používateľ: „nie rúrky, ale rezivo ako väzníky – v štýle vzoru“: skutočné prvky, jednotná svetlosivá bez textúr, mäkké tieňovanie, tenké tmavšie hrany */
         const L = [], Ld = [], Lok = [], Lbad = [], HK = hiOf ? new Set(D.filter(hiOf).map(e => e.k)) : null; pickEl.forEach(src => { const el = src.userData.el; if (!el || el.t !== 'm') return; src.updateMatrixWorld(); const ge = src.geometry.clone(); ge.applyMatrix4(src.matrixWorld); (HK && !HK.has(el.k) ? Ld : CK[el.k] === 'ok' ? Lok : CK[el.k] === 'bad' ? Lbad : L).push(ge); });
@@ -821,8 +822,9 @@ export function spLayer3d(ctx) {
       solid(FM, 0x8CC79B, 0.55, 4, 0x2F6B40); solid(FB, 0xE07A7A, 0.6, 4, 0x8A2E2E);      /* nevyhovujúci prút červený */ solid(FP, 0xD5D9DF, 0.45, 6, 0x4A5058); solid(FPo, 0x58C27A, 0.7, 6, 0x23603A); solid(FPb, 0xE06060, 0.75, 6, 0x7A2424);
       if (LP.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3)); add(g, new THREE.LineSegments(ge, new THREE.LineBasicMaterial({color: 0x4A5058})), 7); } } }
     try { flowDraw(g, D); } catch (er) { console.warn('prenos síl', er); }
-    if (!SPS.anaOT) { const BR = ((R && R.pmr && R.pmr.layout && R.pmr.layout.braces) || []).filter(q => !q.del && q.a && q.b); if (BR.length) { const P = []; BR.forEach(q => P.push(q.a[0] / 1000, q.a[1] / 1000, q.a[2] / 1000, q.b[0] / 1000, q.b[1] / 1000, q.b[2] / 1000));      /* 15. 12. používateľ: „chýbajú tu stužidlá, chcem ich znova“ */
-      const ge = new LineSegmentsGeometry(); ge.setPositions(P); const mt = new LineMaterial({color: 0x6FB8F0, linewidth: 3 * pr, transparent: true, opacity: 0.85}); mt.resolution.set(window.innerWidth, window.innerHeight); const ls = new LineSegments2(ge, mt); ls.renderOrder = 6; ls.raycast = () => {}; g.add(ls); } }
+    if (!SPS.anaBRoff) { const BR = ((R && R.pmr && R.pmr.layout && R.pmr.layout.braces) || []).filter(q => !q.del && q.a && q.b), BY = {};      /* 15. 12. používateľ: stuženia znova, vlastné tlačidlo a farby podľa druhu (BR_KINDS) */
+      BR.forEach(q => { let k = 'sp'; try { k = braceKind(R, q); } catch (er) { /* */ } (BY[k] = BY[k] || []).push(q.a[0] / 1000, q.a[1] / 1000, q.a[2] / 1000, q.b[0] / 1000, q.b[1] / 1000, q.b[2] / 1000); });
+      Object.entries(BY).forEach(([k, P]) => { const K = BR_KINDS.find(x => x.k === k), ge = new LineSegmentsGeometry(); ge.setPositions(P); const mt = new LineMaterial({color: K ? K.col : 0x6FB8F0, linewidth: 4 * pr, transparent: true, opacity: 0.95}); mt.resolution.set(window.innerWidth, window.innerHeight); const ls = new LineSegments2(ge, mt); ls.renderOrder = 6; ls.raycast = () => {}; g.add(ls); }); }
     SPS._ndInfo = null; { const nd = SPS.anaEd && SPS.anaNd, e2 = nd && D.find(x => x.k === nd.k), n = e2 && e2.N[nd.i]; if (n) { const conn = e2.M.map((x, j) => x.A === n || x.B === n ? 'B' + (j + 1) : null).filter(Boolean), Zz = SPS.SP && SPS.SP.zat, nl = Zz ? Zz.loads.filter(l => l.k === e2.k && l.kind === 'pt' && l.P && Math.hypot(l.P[0] - n[0], l.P[1] - n[1], l.P[2] - n[2]) < 2).length : 0;
         SPS._ndInfo = {k: e2.k, i: nd.i, tm: e2.tm, name: 'N' + (nd.i + 1), P: n.map(v => Math.round(v)), conn, nl, tmK: D.filter(x => x.tm === e2.tm).map(x => x.k)};
         const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(new Float32Array([n[0] / 1000, n[1] / 1000, n[2] / 1000]), 3)); add(g, new THREE.Points(ge, new THREE.PointsMaterial({color: 0x7FF0E0, size: 16 * pr * (Z.n || 1), sizeAttenuation: false, map: anaDot(), alphaTest: 0.4, transparent: true, depthTest: false})), 13); } }
@@ -1930,23 +1932,28 @@ export function spPalette(box, layer, redraw, ctx = {}) {
             svg = `<svg class="pl-svg" viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}"><polygon points="${pt(PQ.QS)}" fill="rgba(200,205,212,.18)" stroke="#AEB3BB" stroke-width="${(w / 220).toFixed(2)}"/>${(PQ.det || []).map(q => (q.efS || []).length > 2 ? `<polygon points="${pt(q.efS)}" fill="${hx(q.eta)}" fill-opacity=".85" stroke="${hx(q.eta)}" stroke-width="${(w / 300).toFixed(2)}"/><text x="${(q.efS.reduce((a, v) => a + v[0], 0) / q.efS.length - x0).toFixed(0)}" y="${(y1 - q.efS.reduce((a, v) => a + v[1], 0) / q.efS.length).toFixed(0)}" font-size="${(w / 16).toFixed(0)}" text-anchor="middle" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="${(w / 160).toFixed(1)}" paint-order="stroke">${esc(q.id)} ${Math.round(q.eta * 100)} %</text>` : '').join('')}${(PQ.det || []).filter(q => q.jlS).map(q => `<line x1="${(q.jlS[0][0] - x0).toFixed(1)}" y1="${(y1 - q.jlS[0][1]).toFixed(1)}" x2="${(q.jlS[1][0] - x0).toFixed(1)}" y2="${(y1 - q.jlS[1][1]).toFixed(1)}" stroke="#fff" stroke-width="${(w / 150).toFixed(2)}" stroke-dasharray="${(w / 40).toFixed(1)} ${(w / 70).toFixed(1)}"/>`).join('')}</svg>`; }
           const lg = `<div class="pl-lg">${PLT_SC.map(([v]) => `<span style="background:${hx(v)}">${Math.round(v * 100)}</span>`).join('')}</div>`;
           const calc = q => `<details class="pl-c"${q === PQ.det.reduce((a, x) => !a || x.eta > a.eta ? x : a, null) ? ' open' : ''}><summary><b>${esc(q.id)}</b><span>${esc(q.k || '')}</span><em class="${clq(q.eta)}">${pcq(q.eta)}</em></summary>
-            ${q.A < 50 ? '<p>Prút nemá pod plechom účinnú plochu.</p>' : `<h6>Kotvenie tŕňov – čl. 8.8.5.1</h6>
-            <p>sila z prúta do uzla (priebežný prút = rozdiel síl oboch strán); na jednu dosku <b>F = ${f2(q.F / 1000)} kN</b></p>
+            ${q.A < 50 ? '<p>Prút nemá pod plechom účinnú plochu.</p>' : `<h6>Sila na jednu dosku</h6>
+            <p>sila z prúta do uzla (priebežný prút = rozdiel síl oboch strán) / 2 dosky: F = <b>${f2(q.F0 / 1000)} kN</b>, moment prúta M = ${f2(q.M0 / 1e6)} kNm; ${q.ten ? 'ťah' : 'tlak'}</p>
+            ${q.rule ? `<p>${esc(q.rule)}: F<sub>A,Ed</sub> = <b>${f2(q.FA / 1000)} kN</b>, M<sub>A</sub> z prúta = ${f2(q.MAp / 1e6)} kNm</p>` : ''}
+            <h6>Kotvenie tŕňov – 8.8.4, 8.8.5.1</h6>
             <p>A<sub>ef</sub> = styk dosky s prútom bez 5 mm od okrajov a 6·t od konca dreva (8.8.2) = <b>${n0(q.A)} mm²</b></p>
-            <p>τ<sub>F</sub> = F / A<sub>ef</sub> = ${n0(q.F)} / ${n0(q.A)} = <b>${f2(q.tF)} MPa</b></p>
-            <p>α = ${Math.round(q.al)}° (sila – hlavný smer dosky), β = ${Math.round(q.be)}° (sila – vlákna) → f<sub>a,α,β,k</sub> = ${f2(q.fa)} MPa (tabuľka, interpolácia)</p>
-            <p>f<sub>a,α,β,d</sub> = k<sub>mod</sub> · f · k<sub>20m</sub> = ${f2(q.kmod)} · ${f2(q.fa)} · ${f2(q.red)} = <b>${f2(q.fd)} MPa</b></p>
-            <p>M<sub>A</sub> = sila v osi prúta k ťažisku A<sub>ef</sub> = <b>${f2(q.MA / 1e6)} kNm</b>; h<sub>ef</sub> = ${n0(q.hef)} mm; d = √((A<sub>ef</sub>/h<sub>ef</sub>)² + h<sub>ef</sub>²) = ${n0(q.dd)} mm; W<sub>p</sub> = A<sub>ef</sub>·d/4 = ${n0(q.Wp)} mm³ (8.46–8.49)</p>
-            <p>τ<sub>M</sub> = M<sub>A</sub> / W<sub>p</sub> = <b>${f2(q.tM)} MPa</b>; f<sub>a,0,0,d</sub> = ${f2(q.kmod)} · ${f2(q.fa00)} · ${f2(q.red)} = ${f2(q.f00)} MPa</p>
+            <p>τ<sub>F</sub> = F<sub>A,Ed</sub> / A<sub>ef</sub> = ${n0(q.FA)} / ${n0(q.A)} = <b>${f2(q.tF)} MPa</b> (8.45)</p>
+            <p>α = ${Math.round(q.al)}° (sila – hlavný smer dosky), β = ${Math.round(q.be)}° (sila – vlákna) → f<sub>a,α,β,k</sub> = <b>${f2(q.fak)} MPa</b> (8.42)–(8.44)</p>
+            <p>f<sub>a,α,β,d</sub> = k<sub>mod</sub> · f<sub>a,α,β,k</sub> · k<sub>20m</sub> / γ<sub>M</sub> = ${f2(q.kmod)} · ${f2(q.fak)} · ${f2(q.red)} / ${f2(q.gMa)} = <b>${f2(q.fd)} MPa</b> (γ<sub>M</sub> spoje, tab. 2.3)</p>
+            <p>M<sub>A,Ed</sub> = M<sub>A</sub> z prúta + sila v osi prúta × rameno k ťažisku A<sub>ef</sub> = ${f2(q.MAp / 1e6)} + ${f2(q.ecc / 1e6)} = <b>${f2(q.MA / 1e6)} kNm</b></p>
+            <p>h<sub>ef</sub> = ${n0(q.hef)} mm; d = √((A<sub>ef</sub>/h<sub>ef</sub>)² + h<sub>ef</sub>²) = ${n0(q.dd)} mm (8.49); W<sub>p</sub> = A<sub>ef</sub>·d/4 = ${n0(q.Wp)} mm³ (8.48)</p>
+            <p>τ<sub>M</sub> = M<sub>A,Ed</sub> / W<sub>p</sub> = <b>${f2(q.tM)} MPa</b> (8.46); f<sub>a,0,0,d</sub> = ${f2(q.f00)} MPa</p>
             <p class="pl-r">(τ<sub>F</sub>/f<sub>a,α,β,d</sub>)² + (τ<sub>M</sub>/f<sub>a,0,0,d</sub>)² = (${f2(q.tF / q.fd)})² + (${f2(q.tM / q.f00)})² = <b class="${clq(q.e1)}">${f2(q.e1)}</b> ≤ 1 (8.52)</p>
-            ${q.l ? `<h6>Doska v škáre – čl. 8.8.5.2</h6>
-            <p>škára = koniec prúta pod doskou: l = <b>${n0(q.l)} mm</b>, γ = ${Math.round(q.g)}° (hlavný smer – škára), ${q.ten ? 'ťah' : 'tlak'}</p>
-            <p>kolmo na škáru N = ${n0(q.nrm)} N, pozdĺž V = ${n0(q.sh)} N, moment prúta na dosku M = ${f2(q.Mj / 1e6)} kNm</p>
-            <p>σ = N/l + 6M/l² = ${n0(q.nrm)}/${n0(q.l)} + 6·${n0(q.Mj)}/${n0(q.l)}² = <b>${f2(q.sn)} N/mm</b>; F<sub>${q.ten ? 't' : 'c'},γ,d</sub> = ${f2(q.Rn)} N/mm</p>
-            <p>τ = V/l = <b>${f2(q.ss)} N/mm</b>; F<sub>v,γ,d</sub> = ${f2(q.Rv)} N/mm (k<sub>mod</sub> = 1,0 – 8.8.3(2))</p>
-            <p class="pl-r">(σ/F<sub>γ</sub>)² + (τ/F<sub>v,γ</sub>)² = (${f2(q.sn / q.Rn)})² + (${f2(q.ss / q.Rv)})² = <b class="${clq(q.e2)}">${f2(q.e2)}</b> ≤ 1</p>` : ''}`}</details>`;
+            ${q.l ? `<h6>Doska v škáre – 8.8.5.2</h6>
+            <p>škára = koniec prúta pod doskou: l = <b>${n0(q.l)} mm</b>, γ = ${Math.round(q.g)}° (hlavný smer x – škára), α = ${Math.round(q.al)}°</p>
+            <p>F<sub>M,Ed</sub> = 2·M/l = 2·${n0(q.MAp)}/${n0(q.l)} = ${n0(q.FM)} N</p>
+            <p>F<sub>x,Ed</sub> = F·cos α ± 2·F<sub>M</sub>·sin γ = <b>${n0(q.Fx)} N</b> (8.53); F<sub>y,Ed</sub> = F·sin α ± 2·F<sub>M</sub>·cos γ = <b>${n0(q.Fy)} N</b> (8.54)</p>
+            <p>F<sub>x,Rk</sub> = max(|f<sub>n,0,k</sub>·l·sin(γ − γ<sub>0</sub>·sin 2γ)|; |f<sub>v,0,k</sub>·l·cos γ|) = ${n0(q.FxRk)} N (8.56), f<sub>n,0,k</sub> = ${f2(q.fn0)} N/mm (8.58)</p>
+            <p>F<sub>y,Rk</sub> = max(|f<sub>n,90,k</sub>·l·cos γ|; |k·f<sub>v,90,k</sub>·l·sin γ|) = ${n0(q.FyRk)} N (8.57), f<sub>n,90,k</sub> = ${f2(q.fn90)} N/mm, k = ${f2(q.kk)} (8.59), (8.60)</p>
+            <p>F<sub>Rd</sub> = F<sub>Rk</sub> · k<sub>20m</sub> / γ<sub>M</sub> (oceľ dosky ${f2(q.gMs)}, k<sub>mod</sub> = 1,0): F<sub>x,Rd</sub> = ${n0(q.FxRd)} N, F<sub>y,Rd</sub> = ${n0(q.FyRd)} N</p>
+            <p class="pl-r">(F<sub>x,Ed</sub>/F<sub>x,Rd</sub>)² + (F<sub>y,Ed</sub>/F<sub>y,Rd</sub>)² = (${f2(q.Fx / q.FxRd)})² + (${f2(q.Fy / q.FyRd)})² = <b class="${clq(q.e2)}">${f2(q.e2)}</b> ≤ 1 (8.55)</p>` : ''}`}</details>`;
           return `<div class="an-dlg an-md"><div class="ad-w"><header><b>Plech P${PQ.n}</b><span>${esc((PQ.T || '') + ' · ' + PQ.type + ' · ' + PQ.dim + ' mm')} · rozhoduje ${esc(PQ.cs || '')}</span><button data-anmdx title="zavrieť">×</button></header><div class="ad-b">
-            <section><h4>Plech</h4>${svg}${lg}<div class="pq-t ${clq(PQ.eta)}"><span>${esc((PQ.B || '') + ' – ' + (PQ.k || ''))}</span><b>${pcq(PQ.eta)}</b><em>skúšobne – únosnosti Pilgr 2008, OVERIŤ podľa ETA</em></div></section>
+            <section><h4>Plech</h4>${svg}${lg}<div class="pq-t ${clq(PQ.eta)}"><span>${esc((PQ.B || '') + ' – ' + (PQ.k || ''))}</span><b>${pcq(PQ.eta)}</b><em>parametre dosky: Nastavenia → Plechy (odvodené z Pilgr 2008 – OVERIŤ podľa vyhlásenia o parametroch)</em></div></section>
             <section><h4>Výpočet po prútoch</h4>${(PQ.det || []).map(calc).join('')}<p class="ad-n">STN EN 1995-1-1 čl. 8.8; tabuľky únosností: Nastavenia → Plechy.</p></section></div></div></div>`; })() : MDk === 'el' ? `<div class="an-dlg an-md"><div class="ad-w"><header><b>Posúdenie prvku</b><span>${esc(E.tm)}</span><button data-anmdx title="zavrieť">×</button></header><div class="ad-b"><div class="sp-ana" data-slot="pos2"></div></div></div></div>`
         : !MQ ? '' : (() => { const d = MQ.d || {}; const R5 = [['ťah + ohyb', '6.17', d.t], ['tlak + ohyb', '6.19', d.c], ['vzper v rovine', '6.23', d.cy], ['vzper z roviny', '6.24', d.cz], ['šmyk', '6.13', d.v]];
           return `<div class="an-dlg an-md"><div class="ad-w"><header><b>${esc(MQ.bn)}</b><span>${esc(E.tm + ' · ' + MQ.sec)} · rozhoduje ${esc(MQ.cs)} (${esc(MQ.fx || '')})</span><button data-anmdx title="zavrieť">×</button></header><div class="ad-b">
@@ -1968,6 +1975,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
         ['SPoff', 'Podpery', !SPS.anaSPoff, '<path d="M10 3 4.5 12h11z"/><path d="M3 15h14"/><path d="M5 15l-1.5 2.5M9 15l-1.5 2.5M13 15l-1.5 2.5M17 15l-1.5 2.5"/>', 'p'],
         ['L', 'Popisy', !!SPS.anaL, '<path d="M3 4h9v5H3z"/><path d="M5 6.5h5"/><path d="M8 9v3l-2 2"/><path d="M11 16h6"/>', 't'],
         ['', 'Prúty', true, '<path d="M2 16 18 4"/><path d="M2 12 12 4" stroke-width="2.2"/>', 'b'],
+        ['BRoff', 'Stuženie', !SPS.anaBRoff, '<path d="M3 16 17 4M3 4l14 12"/><path d="M3 16h14M3 4h14" stroke-dasharray="2 2"/>', ''],      /* 15. 12. používateľ: stuženia vlastné tlačidlo */
         ['OT', 'Ostatné prvky', !SPS.anaOT, '<path d="M2 15 7 6l5 9M9 15l4.5-8 4.5 8" stroke-dasharray="2 1.6"/>', ''],      /* 14. 12. používateľ: vypnúť tenké zobrazenie ostatných strešných prvkov */
         ['HW', 'Steny a stĺpy', !SPS.anaHW, '<path d="M3 17V7l7-3 7 3v10"/><path d="M3 7l7 3 7-3M10 10v7"/>', ''],
         ['HP', 'Pomúrnica', !SPS.anaHP, '<path d="M2 12h16v3H2z"/><path d="M4 12V9M16 12V9"/>', ''],

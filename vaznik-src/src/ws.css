@@ -2479,3 +2479,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .an-md .pl-c h6{margin:8px 0 2px;font-size:11px;color:#9CC2FF;font-weight:600}
 #pg .an-md .pl-c p{margin:2px 0;font-size:11.5px;line-height:1.5;color:var(--muted)}#pg .an-md .pl-c p b{color:var(--ink);font-weight:600}
 #pg .an-md .pl-c p.pl-r{color:var(--ink);margin-top:4px}
+.pf-2 .pl .pl-pg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 10px;margin:8px 0}.pf-2 .pl .pl-pg label{display:grid;grid-template-columns:1fr 64px 40px;align-items:center;gap:4px;font-size:11.5px;color:#AEB3BB}.pf-2 .pl .pl-pg i{font-style:normal;font-size:10.5px;color:#7A808A}

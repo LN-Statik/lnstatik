@@ -1,7 +1,7 @@
 // Predpony prvkov (dohoda od 4. 12.): skratky kusov (zoznam „OSB, BSH, KVH“ sa drží v dátach, v okne je skrytý – 4. 12. používateľ: „daj preč“). Uložené spoločne v Tectume (S.items.vazpfx), mimo Tectumu v prehliadači.
 // Predpona = úvodné písmená označenia, porovnáva sa presne („P“ zahrnie P1, P2 – nie PM1 ani PN1), veľké a malé písmená sa nerozlišujú.
 import {getVzr, setVzr, VZR_SIT, VZR_ROL, VZR_DEF, getPlt, setPlt} from './spkat.js';
-import {PLT_DEF, PLT_ANG} from './platechk.js';
+import {PLT_DEF, PLT_KEYS} from './platechk.js';
 const ROWS0 = [
   ['GL', 1, 1, 'Rebrík', 'Létra'], ['K', 1, 0, 'Krokva', 'Szarufa'], ['N', 1, 1, 'Námetok', 'Fióktartó'], ['NK', 1, 0, 'Nárožná krokva', 'Élszarufa'],
   ['OF', 1, 0, 'Okapová fošňa', 'Ereszpalló'], ['P', 1, 0, 'Prievlak', 'Áthidaló'], ['PN', 1, 1, 'Nárožák', 'Élgerenda'], ['S', 1, 0, 'Stĺp', 'Oszlop'],
@@ -75,24 +75,22 @@ export function pfxDialog(host, opt = {}) {
       <div class="vz-add"><button data-vadd="con">+ napájanie</button><span class="pf-sp"></span><button data-vres title="vráti prednastavené pravidlá">pôvodné pravidlá</button></div></section>`; };
   /* 14. 12. používateľ: „styčníkové plechy podľa normy“ – STN EN 1995-1-1 čl. 8.8; tabuľky únosností (Pilgr 2008, tab. 3–6) – OVERIŤ podľa ETA výrobcu */
   let PL = null; const plGet = () => (PL = PL || getPlt(PLT_DEF));
-  const plHtml = () => { const P = plGet(), n = v => String(v).replace('.', ','), inp = (ti, k, r, c, v, w) => `<input class="pl-in" data-pl="${ti}|${k}|${r}|${c}" value="${n(v)}" style="width:${w || 44}px">`;
-    return `<section class="vz pl"><div class="vz-card"><h4>Výpočet</h4><div class="vz-rw"><span>Postup</span><b>STN EN 1995-1-1 čl. 8.8 – kotvenie (8.45)–(8.52) a doska v škáre; kmod pre dosku 1,0 (8.8.3(2))</b></div>
-      <div class="vz-rw"><span>Zdroj hodnôt</span><input data-plsrc value="${esc(P.src || '')}" style="flex:1"></div>
+  const plHtml = () => { const P = plGet(), n = v => String(v).replace('.', ',');      /* 15. 12.: parametre dosky podľa STN EN 1995-1-1 8.8.4 a 8.8.5.2 (zo skúšok – vyhlásenie o parametroch) */
+    return `<section class="vz pl"><div class="vz-card"><h4>Výpočet</h4><div class="vz-rw"><span>Postup</span><b>STN EN 1995-1-1 čl. 8.8 – kotvenie (8.42)–(8.52), tlačený kontakt 8.8.5.1(3),(4), doska v škáre (8.53)–(8.60). Pravidlá: STATIKA_PRAVIDLA.md – Plechy.</b></div>
+      <div class="vz-rw"><span>γ<sub>M</sub> kotvenie (spoje, tab. 2.3)</span><input class="pl-in" data-plg="gMa" value="${n(P.gMa || 1.3)}"><span>γ<sub>M</sub> oceľ dosky (tab. 2.3)</span><input class="pl-in" data-plg="gMs" value="${n(P.gMs || 1.25)}"></div>
       <div class="vz-rw"><span>Typ, keď ho export neuvádza (Pamir dáva len rozmer, napr. 1015)</span><select data-pldef><option value="">– žiadny (plech sa neposúdi)</option>${P.typ.map(t => `<option${(P.def || '') === t.id ? ' selected' : ''}>${esc(t.id)}</option>`).join('')}</select></div>
-      <div class="vz-rw"><span>Tlačený kontakt dreva (8.8.5.1(3))</span><button class="pf-tg${P.kont ? ' on' : ''}" data-plk>${P.kont ? 'plech na 50 % sily' : 'nie – plech na celú silu'}</button></div>
+      <div class="vz-rw"><span>Tlačený kontakt dreva (8.8.5.1(3), (4))</span><button class="pf-tg${P.kont !== false ? ' on' : ''}" data-plk>${P.kont !== false ? 'áno – škára ≤ 1,5 mm, spoj na F/2, styk pásov (8.50)' : 'nie – plech na celú silu'}</button></div>
       <div class="vz-rw"><span></span><button class="pf-ga" data-pladd>+ typ plechu</button><button class="pf-ga" data-plres>Predvolené hodnoty</button></div></div>
-      ${P.typ.map((T, ti) => `<div class="vz-card"><h4><input class="pl-id" data-pl="${ti}|id||" value="${esc(T.id)}"> <button class="pf-x pl-del" data-pldel="${ti}" title="odobrať typ">−</button></h4>
-        <div class="vz-rw"><span>Rozpoznanie v exporte (regulárny výraz)</span><input data-pl="${ti}|re||" value="${esc(T.re)}"></div>
-        <div class="vz-rw"><span>Hrúbka t [mm]</span>${inp(ti, 't', '', '', T.t)}<span>Zníženie pri rozpätí &gt; 20 m</span>${inp(ti, 'red20', '', '', T.red20)}<span>Hlavný smer dosky</span><select data-pl="${ti}|dir||"><option value="l"${T.dir !== 'w' ? ' selected' : ''}>pozdĺž dĺžky</option><option value="w"${T.dir === 'w' ? ' selected' : ''}>pozdĺž šírky</option></select></div>
-        <div class="pl-tw"><table class="pl-t"><caption>Kotvenie f<sub>a,α,β,k</sub>/γ<sub>M</sub> [MPa] – riadky β, stĺpce α</caption><tr><th>β \\ α</th>${PLT_ANG.a.map(a => `<th>${a}°</th>`).join('')}</tr>${T.fa.map((r, ri) => `<tr><th>${PLT_ANG.a[ri]}°</th>${r.map((v, ci) => `<td>${inp(ti, 'fa', ri, ci, v)}</td>`).join('')}</tr>`).join('')}</table>
-        <table class="pl-t"><caption>Doska [N/mm] /γ<sub>M</sub> – uhol γ</caption><tr><th>γ</th><th>ťah</th><th>tlak</th><th>strih</th></tr>${PLT_ANG.g.map((g, gi) => `<tr><th>${g}°</th>${['ft', 'fc', 'fv'].map(k => `<td>${inp(ti, k, gi, '', T[k][gi], 48)}</td>`).join('')}</tr>`).join('')}</table></div></div>`).join('')}</section>`; };
-  const plWire = () => { const P = plGet(), sv = () => { setPlt(P); }, num = v => +String(v).replace(',', '.');
-    root.querySelectorAll('[data-pl]').forEach(el => el.onchange = () => { const [ti, k, r, c] = el.dataset.pl.split('|'), T = P.typ[+ti]; if (!T) return;
-      if (k === 'fa') T.fa[+r][+c] = num(el.value); else if (['ft', 'fc', 'fv'].includes(k)) T[k][+r] = num(el.value); else if (['t', 'red20'].includes(k)) T[k] = num(el.value); else T[k] = el.value; sv(); });
-    const s0 = root.querySelector('[data-plsrc]'); if (s0) s0.onchange = () => { P.src = s0.value; sv(); };
+      ${P.typ.map((T, ti) => `<div class="vz-card"><h4><input class="pl-id" data-pl="${ti}|id" value="${esc(T.id)}"> <button class="pf-x pl-del" data-pldel="${ti}" title="odobrať typ">−</button></h4>
+        <div class="vz-rw"><span>Rozpoznanie v exporte (regulárny výraz)</span><input data-pl="${ti}|re" value="${esc(T.re)}"><span>Hlavný smer dosky</span><select data-pl="${ti}|dir"><option value="l"${T.dir !== 'w' ? ' selected' : ''}>pozdĺž dĺžky</option><option value="w"${T.dir === 'w' ? ' selected' : ''}>pozdĺž šírky</option></select></div>
+        <div class="pl-pg">${PLT_KEYS.map(([k, l, u, ref]) => `<label title="${ref}"><span>${l}</span><input class="pl-in" data-pl="${ti}|${k}" value="${n(T[k] ?? '')}"><i>${u}</i></label>`).join('')}</div>
+        <div class="vz-rw"><span>Zdroj hodnôt</span><input data-pl="${ti}|src" value="${esc(T.src || '')}" style="flex:1"></div></div>`).join('')}</section>`; };
+  const plWire = () => { const P = plGet(), sv = () => { setPlt(P); }, num = v => +String(v).replace(',', '.'), NUM = new Set(PLT_KEYS.map(q => q[0]));
+    root.querySelectorAll('[data-pl]').forEach(el => el.onchange = () => { const [ti, k] = el.dataset.pl.split('|'), T = P.typ[+ti]; if (!T) return; T[k] = NUM.has(k) ? num(el.value) : el.value; sv(); });
+    root.querySelectorAll('[data-plg]').forEach(el => el.onchange = () => { P[el.dataset.plg] = num(el.value); sv(); });
     const d0 = root.querySelector('[data-pldef]'); if (d0) d0.onchange = () => { P.def = d0.value; sv(); };
-    const k0 = root.querySelector('[data-plk]'); if (k0) k0.onclick = () => { P.kont = !P.kont; sv(); keepY(draw); };
-    const a0 = root.querySelector('[data-pladd]'); if (a0) a0.onclick = () => { P.typ.push(JSON.parse(JSON.stringify(Object.assign({}, PLT_DEF.typ[0], {id: 'nový', re: 'nový'})))); sv(); keepY(draw); };
+    const k0 = root.querySelector('[data-plk]'); if (k0) k0.onclick = () => { P.kont = P.kont === false; sv(); keepY(draw); };
+    const a0 = root.querySelector('[data-pladd]'); if (a0) a0.onclick = () => { P.typ.push(Object.assign(JSON.parse(JSON.stringify(PLT_DEF.typ[0])), {id: 'nový', re: 'nový', src: 'vyhlásenie o parametroch výrobcu'})); sv(); keepY(draw); };
     const r0 = root.querySelector('[data-plres]'); if (r0) r0.onclick = () => { PL = JSON.parse(JSON.stringify(PLT_DEF)); setPlt(PL); keepY(draw); };
     root.querySelectorAll('[data-pldel]').forEach(b => b.onclick = () => { P.typ.splice(+b.dataset.pldel, 1); sv(); keepY(draw); }); };
   const vzWire = () => { const ch = () => { vSave(); keepY(draw); }, L = k => V[k];
