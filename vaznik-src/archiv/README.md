@@ -28,3 +28,4 @@ Export Pamir (`<ZK>.ifc` + `<ZK>*.dxf` + `<ZK>.json`) → 2D pôdorys so symbolm
 | `src/vaznik/xlsxmini.js` | čítanie hárku .xlsx (import plechov z Excelu, 12. 12. – nahradené katalógom v appke) |
 | `src/vaznik/vaznik_pred_kartami.js`, `src/ws_pred_kartami.css` | stav pred prestavbou na karty (12. 12.): report nad modelom (Spojovací · Rezivo · Plechy), ľavý zoznam väzníkov, prepínač 2D / Výkres / 3D v hlavičke |
 - `src/vaznik/spset_nastavenia.js` – zloženie symbolu v Nastaveniach (12. 12. presunuté do tabule Spoje – `spojepanel.js`).
+- `saf.js` – import SAF (.xlsx zo SCIA / Dlubal) do kreslenia; 15. 12. odložené (používateľ: „zatiaľ preč“).
