@@ -2737,3 +2737,13 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .dw-acts button{padding:0 5px!important}#pg .dw-lv select{max-width:72px}.dw-r1{gap:6px}
 #pg .dw-bar .dw-tb{min-width:42px!important}
 .dw-bar{z-index:10!important}
+/* editor steny – pevná veľkosť, sklo, plnšie pod textom */
+.dw-wed{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:900px;z-index:11;border-radius:14px;background:rgba(22,25,29,.86);backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.4);padding:10px 14px 12px;color:#D9DDE2;font-size:12.5px}
+.dw-wh{display:flex;align-items:center;gap:10px}.dw-wh b{color:#F2F4F6}.dw-wh span{color:#9BA2AB}.dw-wh i{flex:1}
+#pg .dw-wed button{height:26px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:#C9CED4;cursor:pointer;font-size:12.5px}
+#pg .dw-wed button:hover{background:rgba(255,255,255,.08)}#pg .dw-wed button.on{background:rgba(90,168,255,.2);color:#9CCBFF}
+.dw-wt{display:flex;align-items:center;gap:6px;margin:8px 0;flex-wrap:nowrap}.dw-wt label{display:flex;align-items:center;gap:4px;color:#9BA2AB}
+#pg .dw-wt input{width:50px;height:24px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(10,12,14,.55);color:#EEF0F2;text-align:center;font-size:12px}
+.dw-ws{border-radius:10px;background:rgba(10,12,14,.35);overflow:hidden;cursor:crosshair}
+.dw-wl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:26px}.dw-wl>span{display:inline-flex;align-items:center;gap:4px;padding:0 4px 0 8px;border-radius:7px;background:rgba(255,255,255,.06)}
+#pg .dw-wl button{height:22px;padding:0 6px}

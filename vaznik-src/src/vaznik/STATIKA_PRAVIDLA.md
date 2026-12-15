@@ -51,6 +51,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 15. 12. Pri kreslení len jedna mriežka (mriežka statiky sa skryje).
 - 15. 12. Stĺpiková stena: horný prah je rezivo rámu (O1…On), pomúrnica steny sa pri nej nekreslí (len uloženie). Neviditeľné teleso steny pre koliesko (nepreskočí medzi stĺpikmi). Strecha: nekonvexný pravouhlý obrys sa rozloží na obdĺžniky (úžľabie), hrany rovín výrazné.
 - 15. 12. Nakreslené strešné roviny sú v 3D vždy (aj bez ceruzky) – polopriehľadné s výraznými hranami; počas kreslenia ich kreslí nástroj.
+- 15. 12. Editor stĺpikovej steny (pohľad na stenu): okno (šírka, výška, parapet, nadpražie), dvere, dvojitý stĺpik, rozpera vo výške (zmenší vzperovú dĺžku); pri otvore plné + krátke stĺpiky, nadpražie, stĺpiky nad / pod, parapetný prah. Uložené na stene (d.wo, d.wds, d.wrz).
+- 15. 12. Výška strešnej roviny: Odkvap (výška obrysu, predvolene vrch stien aktívneho podlažia) alebo Hrebeň (zadaná výška hrebeňa → dopočíta odkvap).
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
 ## 2b. Zadanie statiky v appke (14. 12., `statzat.js`)
