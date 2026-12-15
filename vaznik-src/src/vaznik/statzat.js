@@ -159,6 +159,34 @@ export function prvkyView(el, R, redo, close) { const P = proj(R), M = SPS.SP.ma
   el.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { const [p, m] = b.dataset.pm.split(':'); M[p] = m; zatSave(); redo(); });
 }
 
+// ================================================================== PRIEREZY – knižnica (15. 12. používateľ: „prierezy sa dajú vytvoriť zvlášť a potom priraďovať k prvkom… knižnica je super nápad“)
+// Naplní sa sama z modelu (každý prierez z exportu s počtom prútov, predponami a úlohou). Zmena rozmeru / triedy = náhrada všade (SP.secLib.map);
+// priradenie = predpona + úloha prúta → prierez (SP.secLib.asg). Prednosť má úprava jedného prúta v paneli úpravy.
+export function prierezyView(el, R, redo, close) { const L = SPS.SP.secLib = SPS.SP.secLib || {}, MATS = ['C16', 'C20', 'C24', 'C30', 'GL24h'], P = proj(R), RL = {h: 'horný pás', d: 'spodný pás', v: 'výplň', '*': 'všetky prúty'}, n = v => String(v).replace('.', ',');
+  const X = {}; (R.sol || []).forEach(S => { const p = pre(S.tm); (S.members || []).forEach(m => { const q = m.mxq || {}; if (!q.b || !q.h) return; const k = Math.round(q.b) + '×' + Math.round(q.h), rl = /Horn/.test(m.kind || '') ? 'h' : /Doln|Spodn/.test(m.kind || '') ? 'd' : 'v', x = X[k] = X[k] || {k, b: Math.round(q.b), h: Math.round(q.h), n: 0, pre: {}, rl: new Set(), gr: new Set()}; x.n++; x.pre[p] = (x.pre[p] || 0) + 1; x.rl.add(rl); if (q.grade) x.gr.add(q.grade); }); });
+  const K = Object.values(X).sort((a, b) => a.b - b.b || a.h - b.h), PR = [...new Set((R.sol || []).map(S => pre(S.tm)).filter(Boolean))], map = L.map || {}, asg = L.asg || [];
+  const matSel = (attr, cur, ph) => `<select ${attr}>${ph ? `<option value="">${esc(ph)}</option>` : ''}${MATS.map(m => `<option${cur === m ? ' selected' : ''}>${m}</option>`).join('')}</select>`;
+  el.innerHTML = `<div class="sj-w zt"><header class="sj-h"><b>Prierezy</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd zt-b zt-1"><section class="zt-r">
+    <h5 class="zt-h">Knižnica – z modelu</h5>
+    <table class="zt-t zt-p sx-t"><thead><tr><th>Prierez z exportu</th><th>Prútov</th><th>Kde</th><th>Vo výpočte b × h</th><th>Trieda</th><th></th></tr></thead><tbody>${K.map(x => { const o = map[x.k] || {}, ch = o.b || o.h || o.mat; return `<tr${ch ? ' class="sx-ch"' : ''}><td><b>${esc(x.k)}</b> mm</td><td>${x.n}</td><td class="zt-s">${Object.entries(x.pre).map(([p, c]) => esc(p) + ' ' + c).join(' · ')}<br>${[...x.rl].map(r => RL[r]).join(', ')}</td>
+      <td><span class="sx-bh"><input data-sxb="${esc(x.k)}" inputmode="numeric" value="${o.b || ''}" placeholder="${x.b}"> × <input data-sxh="${esc(x.k)}" inputmode="numeric" value="${o.h || ''}" placeholder="${x.h}"></span></td><td>${matSel(`data-sxm="${esc(x.k)}"`, o.mat, [...x.gr][0] ? 'z exportu (' + [...x.gr][0] + ')' : 'podľa druhu (' + (P.mat || 'C24') + ')')}</td><td>${ch ? `<button class="sx-r" data-sxr="${esc(x.k)}" title="vrátiť podľa exportu">vrátiť</button>` : ''}</td></tr>`; }).join('')}</tbody></table>
+    <p class="zt-n">Zmena rozmeru alebo triedy platí pre všetky prúty s týmto prierezom. Prázdne = podľa exportu.</p>
+    <h5 class="zt-h">Priradenie skupine</h5>
+    <table class="zt-t zt-p sx-t"><thead><tr><th>Skupina</th><th>Úloha prúta</th><th>Prierez b × h</th><th>Trieda</th><th></th></tr></thead><tbody>${asg.map((a, i) => `<tr><td><b>${esc(a.pre)}</b> ${esc(ELN[a.pre] || '')}</td><td>${RL[a.rl]}</td><td>${a.b} × ${a.h} mm</td><td>${esc(a.mat || '–')}</td><td><button class="sx-r" data-sxd="${i}" title="zrušiť priradenie">zrušiť</button></td></tr>`).join('')}
+      <tr class="sx-new"><td><select data-sna>${PR.map(p => `<option value="${esc(p)}">${esc(p)} ${esc(ELN[p] || '')}</option>`).join('')}</select></td><td><select data-snr>${Object.entries(RL).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></td><td><span class="sx-bh"><input data-snb inputmode="numeric" placeholder="45"> × <input data-snh inputmode="numeric" placeholder="120"></span></td><td>${matSel('data-snm', '', 'podľa druhu')}</td><td><button class="sx-add" data-sxa>priradiť</button></td></tr></tbody></table>
+    <p class="zt-n">Priradenie má prednosť pred knižnicou; úprava jedného prúta v paneli úpravy má prednosť pred oboma.</p></section></div></div>`;
+  const save = () => { if (L.map && !Object.keys(L.map).length) delete L.map; if (L.asg && !L.asg.length) delete L.asg; if (!Object.keys(L).length) delete SPS.SP.secLib; zatSave(); redo(); };
+  const setM = (k, f) => { L.map = L.map || {}; const o = Object.assign({}, L.map[k] || {}); f(o); Object.keys(o).forEach(q => { if (o[q] == null || o[q] === '') delete o[q]; }); if (Object.keys(o).length) { const x = X[k]; if (!o.b) o.b = x.b; if (!o.h) o.h = x.h; if (o.b === x.b && o.h === x.h && !o.mat) delete L.map[k]; else L.map[k] = o; } else delete L.map[k]; save(); };
+  el.querySelector('[data-jx]').onclick = close;
+  el.querySelectorAll('input').forEach(i => { i.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') i.blur(); }; });
+  el.querySelectorAll('[data-sxb]').forEach(i => i.onchange = () => setM(i.dataset.sxb, o => { o.b = Math.round(+i.value) || null; }));
+  el.querySelectorAll('[data-sxh]').forEach(i => i.onchange = () => setM(i.dataset.sxh, o => { o.h = Math.round(+i.value) || null; }));
+  el.querySelectorAll('[data-sxm]').forEach(i => i.onchange = () => setM(i.dataset.sxm, o => { o.mat = i.value || null; }));
+  el.querySelectorAll('[data-sxr]').forEach(b => b.onclick = () => { if (L.map) delete L.map[b.dataset.sxr]; save(); });
+  el.querySelectorAll('[data-sxd]').forEach(b => b.onclick = () => { L.asg.splice(+b.dataset.sxd, 1); save(); });
+  { const b = el.querySelector('[data-sxa]'); if (b) b.onclick = () => { const v = s2 => el.querySelector(s2).value, bb = Math.round(+v('[data-snb]')), hh = Math.round(+v('[data-snh]')); if (!bb || !hh) { el.querySelector('[data-snb]').focus(); return; } L.asg = (L.asg || []).filter(q => !(q.pre === v('[data-sna]') && q.rl === v('[data-snr]'))); L.asg.push({pre: v('[data-sna]'), rl: v('[data-snr]'), b: bb, h: hh, mat: v('[data-snm]') || undefined}); save(); }; }
+}
+
 // ================================================================== KOMBINÁCIE (14. 12. používateľ: „potom zaťažovacie stavy a potom kombinácie“)
 // Automaticky zo stavov podľa druhu: EN 1990 rov. 6.10 (STR), γ podľa tab. A1.2(B), ψ podľa tab. A1.1 – hodnoty SK NA OVERIŤ.
 export const GAM = {Gsup: 1.35, Ginf: 1.0, Q: 1.5}, PSI = {S: [0.5, 0.2, 0], W: [0.6, 0.2, 0], Q: [0, 0, 0], I: [0.7, 0.5, 0.3]};

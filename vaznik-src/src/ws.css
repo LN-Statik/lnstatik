@@ -2582,3 +2582,28 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .gr-s{font-size:10.5px;padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:none;color:var(--muted);cursor:pointer}
 #pg .gr-s:hover{color:var(--ink);border-color:rgba(255,255,255,.25)}
 #pg .gr-a{margin-top:8px;font-size:11.5px;padding:5px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:none;color:var(--ink);cursor:pointer}
+/* 15. 12. 2D – skupiny v „Prvky strechy“ */
+.sj-pc.gr-pc{display:grid;grid-template-columns:26px 1fr auto;align-items:center}
+.sj-pc.gr-pc .sj-bl{grid-column:1/-1}
+.sj-pc.gr-pc.off .sj-pch{opacity:.45}
+.sj-pv .gr-c{display:grid;grid-template-columns:26px 1fr auto;align-items:center;padding:8px 4px 2px}
+.sj-pv .gr-c b{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#9CC2FF;font-weight:600}
+.sj-pv .gr-c i{font-style:normal;font-size:11px;color:var(--muted)}
+.sj-pv .gr-e{width:24px;height:22px;display:grid;place-items:center;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:5px;padding:0}
+.sj-pv .gr-e.on{color:#CFE2FF}
+.sj-pv .gr-s{font-size:10.5px;padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:none;color:var(--muted);cursor:pointer;margin-left:4px}
+.sj-pv .gr-a{margin-top:8px;width:100%;font-size:11.5px;padding:5px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:none;color:var(--ink);cursor:pointer}
+/* 15. 12. knižnica prierezov */
+#pg .zt .zt-h{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#9CC2FF;margin:6px 0 8px;font-weight:600}
+#pg .zt .sx-bh{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
+#pg .zt .sx-bh input{width:56px;text-align:right;padding:4px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--ink)}
+#pg .zt .sx-t select{padding:4px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--ink);max-width:170px}
+#pg .zt .sx-ch td:first-child b{color:#F2C46A}
+#pg .zt .sx-r,#pg .zt .sx-add{font-size:11px;padding:4px 9px;border-radius:6px;border:1px solid rgba(255,255,255,.14);background:none;color:var(--ink);cursor:pointer}
+#pg .zt .sx-add{background:#2F6FEB;border-color:#2F6FEB;color:#fff}
+#pg .gr-f{display:flex;flex-wrap:wrap;gap:4px;padding:2px 4px 4px 30px}
+#pg .gr-f button,#pg .gr-f select{font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:none;color:var(--ink);cursor:pointer}
+#pg .gr-f button.on{background:rgba(111,168,255,.18);border-color:rgba(111,168,255,.5)}
+#pg .gr-f select{background:rgba(255,255,255,.04)}
+#pg .gr-f .gr-x{color:var(--muted)}
+.sj-pc.gr-pc .sj-pch{min-width:0}.sj-pc.gr-pc .sj-pch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}

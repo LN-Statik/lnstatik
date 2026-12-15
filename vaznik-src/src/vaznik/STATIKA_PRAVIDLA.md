@@ -140,6 +140,9 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - 15. 12. Skupiny prvkov (pravý panel → Skupiny): kategórie Väzníky (V, N, PN, W, GL, T) · Krov – píla (K, NK, UK, PK, HK, OF) · Okapové fošne (O) · Trámy a stĺpy (P, PM, G, S, SM, PP) · Ostatné; oko = zobraziť/skryť predponu alebo celú kategóriu, „len“ = len táto predpona. Len zobrazenie – výpočet sa nemení.
 
+- 15. 12. Skupiny (skupiny.js) platia všade – 2D „Prvky strechy“ (kategórie, oko, len), 3D aj statika; skryté skupiny sa pamätajú v prehliadači (lnsm_grp_hid). Inteligentné výbery (Skupiny → Vybrať): nevyhovujúce (po F5), pod vybraným zaťažovacím panelom, rovnaké ako vybraný, podľa prierezu – ostatné tlmene.
+- 15. 12. Knižnica prierezov (horná lišta → Prierezy): naplní sa z modelu (prierez, počet prútov, predpony, úlohy); zmena b × h / triedy = náhrada všade (SP.secLib.map); priradenie skupine = predpona + úloha (horný pás / spodný pás / výplň / všetky) → prierez (SP.secLib.asg). Poradie: úprava prúta v paneli > priradenie > knižnica > export. Platí vo výpočte (26ZK157 V11: 45×70→45×95 = 103,8 → 73,7 %).
+
 ## 5. Poučenia z ladenia
 - 14. 12. „v karte všetko zelené, v 3D červené“: 3D farba = obálka všetkých zapnutých stavov + priehyb, karta ukazovala len aktívny stav. Karta Celkové a štítok v lište teraz ukazujú obálku všetkých stavov, rozhodujúci stav a tabuľku po stavoch (rezivo, priehyb, rozhodujúci prút); záložky Rezivo / Priehyb ostávajú pre aktívny stav.
 - 14. 12. „poskakuje obrazovka pri približovaní“ (2D): nová trieda .vz-mv (šípky pravidiel v Nastaveniach) sa zhodovala s triedou vz-mv, ktorú appka dáva na <html> počas posunu / zoomu → celá stránka dostala display:inline-flex a odsadenie. Premenované na vzr-mv. Poučenie: pred novou triedou CSS overiť grep-om, že sa nikde nepoužíva (aj v JS – classList).
