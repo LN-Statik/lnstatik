@@ -25,6 +25,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Vrstvy vlastnej tiaže v nastaveniach (kN/m² orientačné, prepíše používateľ).
 - Zaťažovacie plochy: bunky 100×100 mm, každá patrí najbližšiemu prútu horného pásu (v pôdoryse).
 - Prútový model väzníka: osi prútov z Pamiru, pásy rámové (spojité), výplň kĺbová.
+- 15. 12. (používateľ schválil ako štandard, pravidlo v Projekt → Výpočtový model väzníka, `chj`, predvolene kĺb): styk dvoch kusov pásu (vrchol, päta, nadstavenie) = kĺb – moment prenáša len plech; nadstavenie v jednom smere bez výplne v uzle ostáva tuhé (inak mechanizmus). Výber kĺbov pri prúte v paneli zrušený. 26ZK157: V3 79,9→90,9 %, V5 102,9→110,3 %, priehyb V4 43→104 % (OVERIŤ s Pamirom).
 - Podpery: prvá pomúrnica kĺb, ostatné posuvné; stena bez spoja „ul“ tiež podpera; koniec bez podpery leží na väzníku, ktorý ho kríži; samostatný prvok (krokva, väznica) = prostý nosník.
 - Zavesenie na nosnom väzníku = zvislá podpera; jej reakcia ide do nosného ako bremeno (najprv sa riešia zavesené).
 - Tlak (+) do strechy, sanie (−) von, kolmo na prút.
