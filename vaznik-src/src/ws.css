@@ -2545,3 +2545,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg ::-webkit-scrollbar:horizontal{height:0!important;display:none}
 #pg .rp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 #pg .rp-tiles .rp-add,#pg .rp-tiles .rp-add b,#pg .rp-tiles .rp-add small{min-width:0;overflow-wrap:anywhere;white-space:normal}
+/* 15. 12. zbalený ľavý panel – len pás ikon */
+#pg .an-prop2.col{width:auto!important;min-width:0!important}
+#pg .an-prop2.col .pp-main{display:none!important}
