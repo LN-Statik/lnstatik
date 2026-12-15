@@ -49,6 +49,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 15. 12. Väzník zo šablóny: Typ ako v Pamire (V hlavný – tvar sedlový Fink / stĺpik / dvojitý Fink, valbový lichobežník, polovičný, pultový, plochý; N napájací; PN nárožný – sklon atan(tg α/√2); GL štítový rebrík; T plochý), predpona = typ. Zavetrovací W (leží) zatiaľ nie.
 - 15. 12. Rohový štandard stĺpikových stien (projekt SP.wcor, predvolene s2): tup = na tupo; s2 = + stĺpik pri líci napojenej steny (doska zvnútra); s3 = rohový stĺpik z troch kusov. Mení sa v nástroji Stena → Roh, platí pre všetky rohy.
 - 15. 12. Pri kreslení len jedna mriežka (mriežka statiky sa skryje).
+- 15. 12. Stĺpiková stena: horný prah je rezivo rámu (O1…On), pomúrnica steny sa pri nej nekreslí (len uloženie). Neviditeľné teleso steny pre koliesko (nepreskočí medzi stĺpikmi). Strecha: nekonvexný pravouhlý obrys sa rozloží na obdĺžniky (úžľabie), hrany rovín výrazné.
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
 ## 2b. Zadanie statiky v appke (14. 12., `statzat.js`)
