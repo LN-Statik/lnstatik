@@ -717,6 +717,7 @@ function view3d(box) {
     onChange: L => { if (!SPS.SP) return; SPS.SP.drw = L; spSaveStat(); VZ.R.wcor = SPS.SP.wcor; drwMerge(VZ.R, L); if (box.classList.contains('ws-ana')) { try { spL.rebuild(); } catch (e) { console.warn('statika po kreslení', e); } need = true; } },      /* v statike sa model prekreslí hneď z toho istého R */
     onExit: (ch, fit) => { if (ch && alive) setTimeout(() => rebuild3d(fit), 0); }});
   ctl.addEventListener('change', () => { if (DT.on) DT.redraw(); });
+  box.addEventListener('dblclick', ev => { if (ev.target !== cv || SPS.mod) return; if (DT.dbl(ev)) { ev.stopPropagation(); ev.preventDefault(); } }, true);      /* dvojklik na stĺpikovú stenu = úprava steny */
   window.addEventListener('pointerup', ev => { if (DT.drag && ev.target !== cv) { DT.drop(ev); ctl.enabled = true; } }, true);      /* pustenie myši mimo plátna – kamera sa nesmie zaseknúť */      /* úchopy a značky kreslenia idú s kamerou */
   const sh = ev => !VT.shift || ev.shiftKey ? ev : new PointerEvent(ev.type, {clientX: ev.clientX, clientY: ev.clientY, pointerType: ev.pointerType, pointerId: ev.pointerId, button: ev.button, buttons: ev.buttons, shiftKey: true, altKey: ev.altKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey});
   let hovE = null, hovR = 0; cv.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; if (ev.pointerType === 'mouse' && ev.buttons && !(SPS.P || SPS.T) && !DT.drag) { hovE = null; return; }      /* pri ťahaní kamery žiadne hľadanie pod kurzorom (bolo to drahé a trhalo) */

@@ -117,7 +117,7 @@ export function wallLayout(d, L, H, off, adj, cor) { const tw = d.tw, b = tw.b, 
   const V = B.filter(q => /stlp|plny|kratky|stlp2/.test(q.k)).sort((a, c) => a.x0 - c.x0);
   (d.wrz || []).forEach(y => { for (let i = 0; i < V.length - 1; i++) { const a = V[i], c = V[i + 1]; if (c.x0 - a.x1 < 30 || y < a.y0 || y > a.y1 || y < c.y0 || y > c.y1) continue; const xm = (a.x1 + c.x0) / 2; if (OP.some(o => xm > o.l && xm < o.r && y > o.p - b && y < o.top + o.lh)) continue; add(a.x1, c.x0, y - b / 2, y + b / 2, 'R', 'rozp'); } });
   let k = 0; B.forEach(q => { if (q.n === 'D') q.n = 'D' + (++k); }); return B; }
-export function frameAsm(d, w, adj, cor) { cor = cor || 's2'; const tw = d.tw, Q = w.poly, A = [(Q[0][0] + Q[1][0]) / 2, (Q[0][1] + Q[1][1]) / 2], B = [(Q[3][0] + Q[2][0]) / 2, (Q[3][1] + Q[2][1]) / 2], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 100) return null;
+export function frameAsm(d, w, adj, cor) { cor = cor || 's2'; const tw = d.tw, Q = w.pq || w.poly, A = [(Q[0][0] + Q[1][0]) / 2, (Q[0][1] + Q[1][1]) / 2], B = [(Q[3][0] + Q[2][0]) / 2, (Q[3][1] + Q[2][1]) / 2], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 100) return null;
   const x = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, 0], y = [0, 0, 1], z = crs(x, y), sh = ((tw.os || 0) === 1 ? -(tw.osb || 0) / 2 : 0), o = [A[0] + z[0] * sh, A[1] + z[1] * sh, w.zb], M = {o, x, y, z}, W = (a, b, c) => [0, 1, 2].map(i => o[i] + a * x[i] + b * y[i] + c * z[i]);
   const box = (x0, x1, y0, y1) => { const C = [[x0, y0, -tw.h / 2], [x1, y0, -tw.h / 2], [x1, y1, -tw.h / 2], [x0, y1, -tw.h / 2], [x0, y0, tw.h / 2], [x1, y0, tw.h / 2], [x1, y1, tw.h / 2], [x0, y1, tw.h / 2]].map(v => W(...v)); return [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [0, 3, 7, 4], [1, 2, 6, 5]].map(F => F.map(i => C[i])); };
   const H = (w.zt - w.zb) - tw.hn * tw.hh, LY = wallLayout(d, L, H, adj ? adj.A || 0 : 0, adj, cor);
@@ -127,11 +127,19 @@ export function frameAsm(d, w, adj, cor) { cor = cor || 's2'; const tw = d.tw, Q
 /* stena: os A–B v pôdoryse, hrúbka d.t, spodok d.A[2], vrch d.A[2] + d.hw (vrch = uloženie – pomúrnica).
    Rohy (15. 12. používateľ – medzera v rohu): stena, ktorá v rohu končí (B), prejde cez roh o polovicu hrúbky druhej steny, stena, ktorá tam začína (A), sa o ňu skráti;
    pomúrnica rovnako o polovicu šírky pomúrnice (spoj na tupo ako v Pamire). */
-export function wallAdj(list) { const W = (list || []).filter(d => d && d.wall && d.A && d.B), out = {}; W.forEach(d => { out[d.id] = {A: 0, B: 0, pA: 0, pB: 0}; });
+export function wallAdj(list) { const W = (list || []).filter(d => d && d.wall && d.A && d.B), out = {}; W.forEach(d => { out[d.id] = {A: 0, B: 0, pA: 0, pB: 0, J: {}}; });
   W.forEach(d => W.forEach(e => { if (e === d) return; ['A', 'B'].forEach(k => ['A', 'B'].forEach(q => { const p = d[k], r = e[q]; if (Math.hypot(p[0] - r[0], p[1] - r[1]) > 5 || Math.abs(p[2] - r[2]) > 5) return;
-    const ext = k === 'B' && q === 'A' ? true : k === 'A' && q === 'B' ? false : d.id < e.id; out[d.id][k] += (ext ? 1 : -1) * (e.tw ? e.tw.h : e.t || 300) / 2;      /* stĺpiková: rámy sa stretnú lícom rámu (OSB je len hrúbka) – bez medzery v rohu */ out[d.id]['p' + k] += (ext ? 1 : -1) * (e.tw ? e.tw.h : 145) / 2; })); }));
+    const ext = k === 'B' && q === 'A' ? true : k === 'A' && q === 'B' ? false : d.id < e.id; out[d.id].J[k] = {ext, o: e}; out[d.id][k] += (ext ? 1 : -1) * (e.tw ? e.tw.h : e.t || 300) / 2;      /* stĺpiková: rámy sa stretnú lícom rámu (OSB je len hrúbka) – bez medzery v rohu */ out[d.id]['p' + k] += (ext ? 1 : -1) * (e.tw ? e.tw.h : 145) / 2; })); }));
   return out; }
 export function wallOf(d, adj) { const L = Math.hypot(d.B[0] - d.A[0], d.B[1] - d.A[1]); if (L < 50) return null; const j = adj || {A: 0, B: 0, pA: 0, pB: 0}, u = [(d.B[0] - d.A[0]) / L, (d.B[1] - d.A[1]) / L], r = v => Math.round(v * 10) / 10;
+  /* 15. 12. používateľ („spoj stien nie je najlepší“): roh pod ľubovoľným uhlom – stena, ktorá prechádza, končí na vonkajšom líci druhej steny, napojená na jej vnútornom líci (priesečníky líc, nie posun po osi) */
+  const n0 = [-u[1], u[0]], thk = (e, pom) => pom ? (e.tw ? e.tw.h : 145) : (e.tw ? twT(e.tw) : e.t || 300);
+  const xl = (P, a, Q, b) => { const den = a[0] * b[1] - a[1] * b[0]; if (Math.abs(den) < 1e-6) return null; const t = ((Q[0] - P[0]) * b[1] - (Q[1] - P[1]) * b[0]) / den; return [P[0] + a[0] * t, P[1] + a[1] * t]; };
+  const quadJ = (w, pom) => { const J = (adj && adj.J) || {}, endL = (k, P, trav) => { const jj = J[k]; if (!jj) return {Q: P, v: n0}; const e = jj.o, Le = Math.hypot(e.B[0] - e.A[0], e.B[1] - e.A[1]) || 1, ue = [(e.B[0] - e.A[0]) / Le, (e.B[1] - e.A[1]) / Le], ne = [-ue[1], ue[0]], dd = jj.ext ? trav : [-trav[0], -trav[1]], sg = ne[0] * dd[0] + ne[1] * dd[1] >= 0 ? 1 : -1, h = thk(e, pom) / 2; return {Q: [P[0] + ne[0] * sg * h, P[1] + ne[1] * sg * h], v: ue}; };
+    const eA = endL('A', d.A, [-u[0], -u[1]]), eB = endL('B', d.B, u), F = s2 => [d.A[0] + n0[0] * s2 * w / 2, d.A[1] + n0[1] * s2 * w / 2];
+    const c = (s2, E) => xl(F(s2), u, E.Q, E.v) || [E.Q[0] + n0[0] * s2 * w / 2, E.Q[1] + n0[1] * s2 * w / 2]; return [c(-1, eA), c(1, eA), c(1, eB), c(-1, eB)].map(p => p.map(r)); };
+  if (adj && adj.J) { const qd = quadJ; if (d.tw) { const T = twT(d.tw); return {poly: qd(T, false), pq: qd(d.tw.h, true), pw: d.tw.h, pl: d.tw.h, ph: d.tw.hn * d.tw.hh, gap: 0, zb: d.A[2], zt: d.A[2] + (d.hw || 2700), sup: true, name: 'S' + d.id, drw: d.id, timber: 1}; }
+    return {poly: qd(d.t || 300, false), pq: qd(145, true), pw: 145, zb: d.A[2], zt: d.A[2] + (d.hw || 2700), sup: true, name: 'S' + d.id, drw: d.id}; }
   const quad = (ea, eb, w) => { const n = [-u[1] * w / 2, u[0] * w / 2], A = [d.A[0] - u[0] * ea, d.A[1] - u[1] * ea], B = [d.B[0] + u[0] * eb, d.B[1] + u[1] * eb]; return [[A[0] - n[0], A[1] - n[1]], [A[0] + n[0], A[1] + n[1]], [B[0] + n[0], B[1] + n[1]], [B[0] - n[0], B[1] - n[1]]].map(p => p.map(r)); };
   if (d.tw) { const T = twT(d.tw); return {poly: quad(j.A, j.B, T), pq: quad(j.pA, j.pB, d.tw.h), pw: d.tw.h, pl: d.tw.h, ph: d.tw.hn * d.tw.hh, gap: 0, zb: d.A[2], zt: d.A[2] + (d.hw || 2700), sup: true, name: 'S' + d.id, drw: d.id, timber: 1}; }      /* horný prah = pomúrnica (uloženie strechy) */
   return {poly: quad(j.A, j.B, d.t || 300), pq: quad(j.pA, j.pB, 145), pw: 145, zb: d.A[2], zt: d.A[2] + (d.hw || 2700), sup: true, name: 'S' + d.id, drw: d.id}; }
@@ -525,5 +533,8 @@ export function drwTool(o) {
     grab(ev) { if (!T.on || tool !== 'vyber' || sel.size !== 1) return false; const f = find(ev); if (!f || !f.end) return false; tool = 'koniec'; mv = f.end; const d = list.find(x => x.id === mv.id); A = d[mv.e === 'A' ? 'B' : 'A'].slice(); plane = {n: [0, 0, 1], p: d[mv.e], nm: 'vodorovne'}; drag = true; barUpd(); return true; },
     drop(ev) { drag = false; LE = ev; click(ev); showTip(null); },
         redraw: () => { if (T.on) overlay(); },
+    /* dvojklik na stĺpikovú stenu = úprava steny (ako dvojklik na väzník); funguje aj keď kreslenie nie je zapnuté */
+    dbl(ev) { try { if (!T.on) { list = JSON.parse(JSON.stringify(SP().drw || [])); const h = wallHit(rayOf(ev)); if (!h || !h.tw) return false; T.open(); weOpen(h.id); return true; }
+      if (WE) return true; const h = wallHit(rayOf(ev)); if (h && h.tw) { weOpen(h.id); return true; } } catch (e) { console.error('dvojklik – stena', e); } return false; },
     key, list: () => list, sel: () => sel, setTool: t => { tool = t; barUpd(); }, _find: find, _cands: cands});
   Object.defineProperty(T, 'drag', {get: () => drag}); return T; }
