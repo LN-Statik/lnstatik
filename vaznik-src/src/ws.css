@@ -2531,3 +2531,11 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 15. 12. používateľ: šípky na stred pásu, pás štíhlejší a o dosť menej výrazný */
 #pg .an-side.n::after{left:-21px!important;width:13px!important;border-radius:7px!important;background:rgba(255,255,255,.025)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid rgba(255,255,255,.04)!important}
 #pg .an-side.n .an-sxo{left:-21px!important;width:15px!important;display:flex!important;align-items:center;justify-content:center;opacity:.45}
+/* 15. 12. používateľ: „orezané časti“ – v ľavom paneli nič nesmie pretekať do strany */
+#pg .an-prop2 .pp-b{overflow-x:hidden!important}
+#pg .an-prop2 .pp-r>*{min-width:0}
+#pg .an-prop2 .pp-r .ro-seg{flex-wrap:nowrap;max-width:100%}
+#pg .an-prop2 .pp-r .ro-seg button{padding:3px 9px;white-space:nowrap}
+/* 15. 12. používateľ: ikony pravého panela na stred (šípky sú v samostatnom páse) */
+#pg .an-side.n{padding:5px!important}
+#pg .an-side.n .an-sr{justify-content:center}
