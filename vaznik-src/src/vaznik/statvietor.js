@@ -28,7 +28,9 @@ const det3 = M => M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * 
 export function roofGeom(R, PTS) { if (R._rg) return R._rg;
   const seg = PTS ? PTS.slice() : []; if (!PTS) (R.sol || []).forEach(S => (S.members || []).forEach(m => { if (!/Horn/.test(m.kind || '') || !m.axis || m.axis.length !== 4) return; const a = toWorld(S, [m.axis[0], m.axis[1], 0]), b = toWorld(S, [m.axis[2], m.axis[3], 0]); for (let t = 0; t <= 1; t += 0.25) seg.push([0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t)); }));
   const zTop = Math.max(...seg.map(p => p[2]), 0);
-  const faces = ((R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || []).map((F, fi) => { const pts = seg.filter(p => inP(F, p[0], p[1])); let a = 0, b = 0, c = zTop; const n = pts.length;
+  const faces = ((R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || []).map((F, fi) => { const dr = (R.roofDrw || []).find(f => f.plan === F);      /* 15. 12.: nakreslená strešná rovina – presná rovina, nie preložená cez horné pásy */
+    if (dr) { const z = (x, y) => dr.a * x + dr.b * y + dr.c, gl = Math.hypot(dr.a, dr.b), zs = F.map(p => z(p[0], p[1])); return {fi, plan: F, a: dr.a, b: dr.b, c: dr.c, z, alpha: Math.atan(gl) * 180 / Math.PI, down: gl > 1e-6 ? [-dr.a / gl, -dr.b / gl] : [0, 0], zEave: Math.min(...zs), zRidge: Math.max(...zs), npts: 99}; }
+    const pts = seg.filter(p => inP(F, p[0], p[1])); let a = 0, b = 0, c = zTop; const n = pts.length;
     if (n >= 3) { let sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0; pts.forEach(([x, y, z]) => { sx += x; sy += y; sz += z; sxx += x * x; syy += y * y; sxy += x * y; sxz += x * z; syz += y * z; });
       const A = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]], B = [sxz, syz, sz], D = det3(A); if (Math.abs(D) > 1e-9) { const rep = i => A.map((r, k) => r.map((v, j) => j === i ? B[k] : v)); a = det3(rep(0)) / D; b = det3(rep(1)) / D; c = det3(rep(2)) / D; } }
     const gl = Math.hypot(a, b), alpha = Math.atan(gl) * 180 / Math.PI, down = gl > 1e-6 ? [-a / gl, -b / gl] : [0, 0], z = (x, y) => a * x + b * y + c, zs = F.map(p => z(p[0], p[1]));
