@@ -44,6 +44,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 15. 12. Stĺpiková stena (skladby WALL_SK + vlastné SP.wsk): stĺpik b×h, rozteč, spodný prah, horný prah n×h (= pomúrnica – uloženie strechy, podpery podľa pravidiel), OSB 0/1/2 strany (len hrúbka). Rám = prvok SR (spodný prah + stĺpiky), v statike strechy sa nepočíta (S.wf). Otvory zatiaľ nie.
 - 15. 12. Stĺp jedným klikom od podlahy podlažia (výška, prierez); prievlak = Prút, druh Trám / prievlak.
 - 15. 12. Podlažia SP.lvl [{id, n, z}]: nové prvky dostanú aktívne podlažie (d.lv), steny / stĺpy od jeho podlahy, „len toto“ = kreslenie ukazuje a vyberá len aktívne podlažie (statika zatiaľ ukazuje všetko).
+- 15. 12. Kontrola stien: koniec steny, ktorý sa nenapája na inú stenu (do 5 mm), = „steny nie sú uzavreté“ + červený bod; „Podľa stien“ pri neuzavretom obryse upozorní.
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
 ## 2b. Zadanie statiky v appke (14. 12., `statzat.js`)
