@@ -2723,3 +2723,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .dw-warn{max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .dw-r1:has(.dw-acts) .dw-tn{display:none}.dw-r1:has(.dw-acts) .dw-warn{max-width:84px}
 .dw-r1{overflow:hidden}
+#pg .dw-on .vzk-sppal,#pg .dw-on .an-leg,#pg .dw-on .an-hint{display:none!important}
