@@ -132,6 +132,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - 15. 12. Zaťažovacie panely (ZP1…) = roviny strechy; zaťaženie sa kreslí ako v SCII: šípky po obvode panela, konce spojené čiarou, hodnota pri paneli (sneh zvislo, vietor kolmo – tlak do plochy, sanie od plochy). Voľba „Šípky v rastri“ (Zaťaženie) = starší raster. Rozrátanie na prúty sa nemení (zaťažovacia šírka prúta).
 
+- 15. 12. Pohľad na zaťaženie (mimo úpravy) musí byť jasný: drevo stlmené sivé bez farieb posúdenia, panely výraznejšie, hrubé čiary obrysu a šípok (každý 1 m); vietor = jedna výrazná šípka na oblasť (kolmo, tlak/sanie), nie plot šípok.
+
 ## 5. Poučenia z ladenia
 - 14. 12. „v karte všetko zelené, v 3D červené“: 3D farba = obálka všetkých zapnutých stavov + priehyb, karta ukazovala len aktívny stav. Karta Celkové a štítok v lište teraz ukazujú obálku všetkých stavov, rozhodujúci stav a tabuľku po stavoch (rezivo, priehyb, rozhodujúci prút); záložky Rezivo / Priehyb ostávajú pre aktívny stav.
 - 14. 12. „poskakuje obrazovka pri približovaní“ (2D): nová trieda .vz-mv (šípky pravidiel v Nastaveniach) sa zhodovala s triedou vz-mv, ktorú appka dáva na <html> počas posunu / zoomu → celá stránka dostala display:inline-flex a odsadenie. Premenované na vzr-mv. Poučenie: pred novou triedou CSS overiť grep-om, že sa nikde nepoužíva (aj v JS – classList).
