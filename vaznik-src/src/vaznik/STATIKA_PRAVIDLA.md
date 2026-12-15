@@ -121,6 +121,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - 15. 12. Farba a % prútov v modeli bez vybranej kombinácie = obálka všetkých kombinácií (rovnaké číslo ako panel), nie aktívny zaťažovací stav. Detail plechu: všetko zbalené, rozbalený najviac jeden prút; plochy Aef presné mnohouholníky (bez schodov); % v ploche, názov prúta za okrajom plechu.
 
+- 15. 12. Detail dreveného prúta ako pri plechoch: náčrt prvku (posudzovaný prút farebne s označením a %), formulár výpočtu po podmienkach (6.23, 6.24, 6.17, 6.19, 6.13) s λ, λrel, k, kc, σ, f; hodnoty v bode, kde daná podmienka rozhoduje; zbalené, rozbalený najviac jeden. Projekt na karty (Všeobecné · Sneh a vietor · Drevo a priehyb · Výpočtový model). Titulná strana reportu s pohľadom na 3D model.
+
 ## 5. Poučenia z ladenia
 - 14. 12. „v karte všetko zelené, v 3D červené“: 3D farba = obálka všetkých zapnutých stavov + priehyb, karta ukazovala len aktívny stav. Karta Celkové a štítok v lište teraz ukazujú obálku všetkých stavov, rozhodujúci stav a tabuľku po stavoch (rezivo, priehyb, rozhodujúci prút); záložky Rezivo / Priehyb ostávajú pre aktívny stav.
 - 14. 12. „poskakuje obrazovka pri približovaní“ (2D): nová trieda .vz-mv (šípky pravidiel v Nastaveniach) sa zhodovala s triedou vz-mv, ktorú appka dáva na <html> počas posunu / zoomu → celá stránka dostala display:inline-flex a odsadenie. Premenované na vzr-mv. Poučenie: pred novou triedou CSS overiť grep-om, že sa nikde nepoužíva (aj v JS – classList).

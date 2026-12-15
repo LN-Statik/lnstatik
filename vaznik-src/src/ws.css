@@ -2541,10 +2541,17 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .an-side.n .an-sr{justify-content:center}
 /* 15. 12. používateľ: „horizontálny posuvník nechcem mať – v reporte ani hocikde inde“.
    Panely a zoznamy: obsah sa zalomí, do strany sa neposúva. Náhľady (A4, tabuľky) sa môžu posunúť touchpadom, ale pás posuvníka sa nekreslí. */
-.ws-lw,.vzk-diff ul,.sp-ins,.sp-lib .lst,.kchk,.spv,.out-l,.stdl,.stab,.stab2,.st-pan,.st-sheet,.st-cs,.st-set .stb,.pl-side,.vz-pl,.vw-find .vfl,.p2-lyr,.pf-ov,.pf-2 section,.tl-l,.ws-pop2,.kq-d,.ap-scr,.p2-side.cmp,.sj-rt,.p2-sumw,.sj-mn,.ap-bd>.sk-sec,#pg .sj-pop3 .sj-body,#pg .sj-pop3 .sj-sw,#pg .sj-shw,#pg .dd-m,#pg .zt .zt-b,#pg .an-prop .pp-b,#pg .an-dlg .ad-b,#pg .rp .rp-l,#pg .rp-list,#pg .rp-gr,#pg .an-prop2 [data-slot="pos"]{overflow-x:hidden!important}
+.ws-lw,.vzk-diff ul,.sp-ins,.sp-lib .lst,.kchk,.spv,.out-l,.stdl,.stab,.stab2,.st-pan,.st-sheet,.st-cs,.st-set .stb,.pl-side,.vz-pl,.vw-find .vfl,.p2-lyr,.pf-ov,.pf-2 section,.tl-l,.ws-pop2,.kq-d,.ap-scr,.p2-side.cmp,.sj-rt,.p2-sumw,.sj-mn,.ap-bd>.sk-sec,#pg .sj-pop3 .sj-body,#pg .sj-pop3 .sj-sw,#pg .sj-shw,#pg .dd-m,#pg .zt .zt-b,#pg .an-prop .pp-b,#pg .an-dlg .ad-b,#pg .rp .rp-l,#pg .an-prop2 [data-slot="pos"]{overflow-x:clip!important}      /* clip (nie hidden) – z prvku nespraví ďalší posuvník, 15. 12. „milión skrolovacích blbostí“ */
 #pg ::-webkit-scrollbar:horizontal{height:0!important;display:none}
 #pg .rp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 #pg .rp-tiles .rp-add,#pg .rp-tiles .rp-add b,#pg .rp-tiles .rp-add small{min-width:0;overflow-wrap:anywhere;white-space:normal}
 /* 15. 12. zbalený ľavý panel – len pás ikon */
 #pg .an-prop2.col{width:auto!important;min-width:0!important}
 #pg .an-prop2.col .pp-main{display:none!important}
+#pg .an-md details[name="mbc"] summary{grid-template-columns:130px 1fr auto}
+#pg .an-md .pl-f0{margin:0 0 8px}
+/* Projekt – karty */
+#pg .zt-pj .pj-tabs{display:flex;gap:2px;margin:2px 0 14px;padding:3px;border-radius:10px;background:rgba(255,255,255,.04);width:max-content;max-width:100%;flex-wrap:wrap}
+#pg .zt-pj .pj-tabs button{padding:6px 14px;border-radius:8px;font-size:12.5px;color:var(--muted);background:none;border:0;cursor:pointer}
+#pg .zt-pj .pj-tabs button.on{background:rgba(255,255,255,.1);color:var(--ink);font-weight:600}
+#pg .zt-pj{min-height:520px}

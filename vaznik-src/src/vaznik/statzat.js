@@ -120,6 +120,8 @@ export const PF = [
   ['autor', 'Vypracoval', 'txt', null, null, 'meno na titulnej strane reportu'],
   ['kontr', 'Kontroloval', 'txt', null, null, 'statik, ktorý výpočet overil'],
   ['rev', 'Revízia', 'txt', null, null, 'napr. A, B…']];
+/* 15. 12. používateľ: „projekt sprav na karty – hore karty po témach“ */
+export const PTABS = [['Všeobecné', ['Normy', 'Budova', 'Report']], ['Sneh a vietor', ['Lokalita a klíma']], ['Drevo a priehyb', ['Drevo a návrh', 'Použiteľnosť (priehyb)']], ['Výpočtový model', ['Výpočtový model väzníka', 'Stuženie pásov (vzper)']]];
 export const PGRP = [['Normy', ['norma']], ['Lokalita a klíma', ['miesto', 'alt', 'sz', 'wz', 'ter', 'mu1']], ['Budova', ['h']], ['Drevo a návrh', ['sc', 'cc', 'mat']], ['Výpočtový model väzníka', ['chj']], ['Stuženie pásov (vzper)', ['lat', 'lzh', 'lzd', 'lzp', 'v921']], ['Použiteľnosť (priehyb)', ['winst', 'wfin']], ['Report', ['autor', 'kontr', 'rev']]];
 export function proj(R) { if (!SPS.SP) return {}; const P = SPS.SP.proj = SPS.SP.proj || {}, L = R && R.load || {};
   if (P.sz == null && L.sz) P.sz = String(L.sz); if (P.wz == null && L.wz) P.wz = String(L.wz); if (P.miesto == null && R && R.meta && R.meta.TextValue1) P.miesto = String(R.meta.TextValue1);
@@ -135,10 +137,12 @@ export function projView(el, R, redo, close) { const P = proj(R), L = R && R.loa
     'Drevo a návrh': [['k<sub>def</sub>', n2({1: 0.6, 2: 0.8, 3: 2.0}[sc]) + ' (EN 1995-1-1 tab. 3.2, rastlé drevo)'], ['k<sub>mod</sub> stále / krátkodobé / okamžité', ({1: '0,6 / 0,9 / 1,1', 2: '0,6 / 0,9 / 1,1', 3: '0,5 / 0,7 / 0,9'})[sc] + ' (tab. 3.1)'], ['γ<sub>M</sub>', /^GL/.test(P.mat) ? '1,25 (lepené drevo)' : '1,3 (rastlé drevo)' + ' – EN 1995-1-1 tab. 2.3'], ['K<sub>FI</sub>', ({CC1: '0,9', CC2: '1,0', CC3: '1,1'})[P.cc] + ' (EN 1990 príl. B, tab. B3) – zatiaľ sa nepoužíva']]};
   el.innerHTML = `<div class="sj-w zt"><header class="sj-h"><b>Projekt</b><button class="sj-x" data-jx title="zavrieť (Esc)">×</button></header><div class="ap-bd zt-b zt-1 zt-pj"><section class="zt-r">
     <div class="pj-hd"><div><b>${esc((typeof SPS.zk === 'string' && SPS.zk) || '')}</b><span>${esc(P.miesto || '')}</span></div></div>
-    ${PGRP.map(([g, ks]) => `<div class="zt-card"><h5>${esc(g)}</h5>${ks.filter(k => F[k]).map(fld).join('')}${(der[g] || []).map(([l, v]) => `<div class="zt-row pj-der"><label>${l}</label><span>${v}</span><span></span></div>`).join('')}</div>`).join('')}
+    <nav class="pj-tabs">${PTABS.map(([t], i) => `<button data-ptab="${i}" class="${(SPS.pjTab || 0) === i ? 'on' : ''}">${esc(t)}</button>`).join('')}</nav>
+    ${PGRP.filter(([g]) => (PTABS[SPS.pjTab || 0] || PTABS[0])[1].includes(g)).map(([g, ks]) => `<div class="zt-card"><h5>${esc(g)}</h5>${ks.filter(k => F[k]).map(fld).join('')}${(der[g] || []).map(([l, v]) => `<div class="zt-row pj-der"><label>${l}</label><span>${v}</span><span></span></div>`).join('')}</div>`).join('')}
 </section></div></div>`;
   const save = () => { zatSave(); redo(); };
   el.querySelector('[data-jx]').onclick = close;
+  el.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { SPS.pjTab = +b.dataset.ptab; projView(el, R, redo, close); });
   el.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.pv.split(':'); P[k] = v; save(); });
   el.querySelectorAll('[data-pf]').forEach(x => { x.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') x.blur(); }; x.onchange = () => { const k = x.dataset.pf, v = x.value.trim(); P[k] = x.inputMode === 'decimal' ? (isFinite(parseFloat(v.replace(',', '.'))) ? parseFloat(v.replace(',', '.')) : null) : v || null; save(); }; });
 }
