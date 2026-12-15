@@ -749,7 +749,7 @@ export function spLayer3d(ctx) {
     SPS._anaTmN = {}; D.forEach(e => { SPS._anaTmN[e.tm] = (SPS._anaTmN[e.tm] || 0) + 1; });
     if (SPS.anaCkOff == null) try { SPS.anaCkOff = localStorage.getItem('vz.anaCk') === '0'; } catch (er) { SPS.anaCkOff = false; }      /* 14. 12. používateľ: ikonka pri Posúdení – vypnúť zelené/červené označenie prepočítaných */
     const CK = {}; if (tube && !SPS.anaCkOff && SPS.SP && SPS.SP.chk) D.forEach(e => { if (SPS.SP.chk[e.k]) { try { const st = chkOf(D, e); if (st) CK[e.k] = st; } catch (er) { /* nič */ } } });
-    const key = [tube ? 't' : 'l', Object.entries(CK).map(x => x.join(':')).join(','), SPS.anaLc, Z.b, Z.n, Z.p, SPS.anaN !== false, !SPS.anaNG, !SPS.anaSPoff, !SPS.anaOT, !SPS.anaBRoff, res.x, res.y, hiSig].join('|');
+    const key = [tube ? 't' : 'l', Object.entries(CK).map(x => x.join(':')).join(','), SPS.anaLc, Z.b, Z.n, Z.p, SPS.anaN !== false, !SPS.anaNG, !SPS.anaSPoff, !SPS.anaOT, !!SPS.anaBR, res.x, res.y, hiSig].join('|');
     if (ANAK !== key) { clear(anaG); ANAK = key;
       if (tube) {      /* 14. 12. používateľ: „nie rúrky, ale rezivo ako väzníky – v štýle vzoru“: skutočné prvky, jednotná svetlosivá bez textúr, mäkké tieňovanie, tenké tmavšie hrany */
         const L = [], Ld = [], Lok = [], Lbad = [], HK = hiOf ? new Set(D.filter(hiOf).map(e => e.k)) : null; pickEl.forEach(src => { const el = src.userData.el; if (!el || el.t !== 'm') return; src.updateMatrixWorld(); const ge = src.geometry.clone(); ge.applyMatrix4(src.matrixWorld); (HK && !HK.has(el.k) ? Ld : CK[el.k] === 'ok' ? Lok : CK[el.k] === 'bad' ? Lbad : L).push(ge); });
@@ -822,7 +822,7 @@ export function spLayer3d(ctx) {
       solid(FM, 0x8CC79B, 0.55, 4, 0x2F6B40); solid(FB, 0xE07A7A, 0.6, 4, 0x8A2E2E);      /* nevyhovujúci prút červený */ solid(FP, 0xD5D9DF, 0.45, 6, 0x4A5058); solid(FPo, 0x58C27A, 0.7, 6, 0x23603A); solid(FPb, 0xE06060, 0.75, 6, 0x7A2424);
       if (LP.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3)); add(g, new THREE.LineSegments(ge, new THREE.LineBasicMaterial({color: 0x4A5058})), 7); } } }
     try { flowDraw(g, D); } catch (er) { console.warn('prenos síl', er); }
-    if (!SPS.anaBRoff) { const BR = ((R && R.pmr && R.pmr.layout && R.pmr.layout.braces) || []).filter(q => !q.del && q.a && q.b), BY = {};      /* 15. 12. používateľ: stuženia znova, vlastné tlačidlo a farby podľa druhu (BR_KINDS) */
+    if (SPS.anaBR) { const BR =      /* 15. 12. používateľ: stuženia štandardne vypnuté */ ((R && R.pmr && R.pmr.layout && R.pmr.layout.braces) || []).filter(q => !q.del && q.a && q.b), BY = {};      /* 15. 12. používateľ: stuženia znova, vlastné tlačidlo a farby podľa druhu (BR_KINDS) */
       BR.forEach(q => { let k = 'sp'; try { k = braceKind(R, q); } catch (er) { /* */ } (BY[k] = BY[k] || []).push(q.a[0] / 1000, q.a[1] / 1000, q.a[2] / 1000, q.b[0] / 1000, q.b[1] / 1000, q.b[2] / 1000); });
       Object.entries(BY).forEach(([k, P]) => { const K = BR_KINDS.find(x => x.k === k), ge = new LineSegmentsGeometry(); ge.setPositions(P); const mt = new LineMaterial({color: K ? K.col : 0x6FB8F0, linewidth: 4 * pr, transparent: true, opacity: 0.95}); mt.resolution.set(window.innerWidth, window.innerHeight); const ls = new LineSegments2(ge, mt); ls.renderOrder = 6; ls.raycast = () => {}; g.add(ls); }); }
     SPS._ndInfo = null; { const nd = SPS.anaEd && SPS.anaNd, e2 = nd && D.find(x => x.k === nd.k), n = e2 && e2.N[nd.i]; if (n) { const conn = e2.M.map((x, j) => x.A === n || x.B === n ? 'B' + (j + 1) : null).filter(Boolean), Zz = SPS.SP && SPS.SP.zat, nl = Zz ? Zz.loads.filter(l => l.k === e2.k && l.kind === 'pt' && l.P && Math.hypot(l.P[0] - n[0], l.P[1] - n[1], l.P[2] - n[2]) < 2).length : 0;
@@ -1975,7 +1975,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
         ['SPoff', 'Podpery', !SPS.anaSPoff, '<path d="M10 3 4.5 12h11z"/><path d="M3 15h14"/><path d="M5 15l-1.5 2.5M9 15l-1.5 2.5M13 15l-1.5 2.5M17 15l-1.5 2.5"/>', 'p'],
         ['L', 'Popisy', !!SPS.anaL, '<path d="M3 4h9v5H3z"/><path d="M5 6.5h5"/><path d="M8 9v3l-2 2"/><path d="M11 16h6"/>', 't'],
         ['', 'Prúty', true, '<path d="M2 16 18 4"/><path d="M2 12 12 4" stroke-width="2.2"/>', 'b'],
-        ['BRoff', 'Stuženie', !SPS.anaBRoff, '<path d="M3 16 17 4M3 4l14 12"/><path d="M3 16h14M3 4h14" stroke-dasharray="2 2"/>', ''],      /* 15. 12. používateľ: stuženia vlastné tlačidlo */
+        ['BR', 'Stuženie', !!SPS.anaBR, '<path d="M3 16 17 4M3 4l14 12"/><path d="M3 16h14M3 4h14" stroke-dasharray="2 2"/>', ''],      /* 15. 12. používateľ: stuženia vlastné tlačidlo */
         ['OT', 'Ostatné prvky', !SPS.anaOT, '<path d="M2 15 7 6l5 9M9 15l4.5-8 4.5 8" stroke-dasharray="2 1.6"/>', ''],      /* 14. 12. používateľ: vypnúť tenké zobrazenie ostatných strešných prvkov */
         ['HW', 'Steny a stĺpy', !SPS.anaHW, '<path d="M3 17V7l7-3 7 3v10"/><path d="M3 7l7 3 7-3M10 10v7"/>', ''],
         ['HP', 'Pomúrnica', !SPS.anaHP, '<path d="M2 12h16v3H2z"/><path d="M4 12V9M16 12V9"/>', ''],
