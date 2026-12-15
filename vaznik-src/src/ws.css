@@ -2710,3 +2710,16 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .dw-tip small{font-family:Inter,system-ui,sans-serif}
 #pg .dw-bar select{width:auto!important;min-width:0!important;max-width:160px}
 .dw-ctx label,.dw-h,.dw-warn{white-space:nowrap}.dw-ctx{flex-wrap:nowrap}
+/* 15. 12. používateľ: lišta kreslenia vždy rovnako dlhá – dva riadky: nástroje / voľby */
+.dw-bar{width:min(980px,calc(100% - 150px));max-width:none!important;flex-direction:column;align-items:stretch;gap:4px;padding:6px 10px!important;flex-wrap:nowrap!important}
+.dw-r1{display:flex;align-items:center;gap:8px;min-width:0}
+.dw-r2{height:30px;display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;border-top:1px solid rgba(255,255,255,.07);padding-top:5px}
+.dw-gap{flex:1}.dw-tn{color:#E8EBEE;font-weight:600;font-size:12.5px;white-space:nowrap}
+#pg .dw-r2 button{padding:0 7px;white-space:nowrap;color:#D5DAE0}
+#pg .dw-r2 .dw-del{color:#FF9A9A}
+#pg .dw-r2 input::placeholder{color:#6F7680}
+.dw-acts{display:flex;align-items:center;gap:2px}#pg .dw-acts button{padding:0 7px;white-space:nowrap;color:#D5DAE0;font-size:12px}#pg .dw-acts .dw-del{color:#FF9A9A}
+#pg .dw-acts input{width:30px;height:24px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(10,12,14,.55);color:#EEF0F2;text-align:center;font-size:12px}
+.dw-warn{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.dw-r1:has(.dw-acts) .dw-tn{display:none}.dw-r1:has(.dw-acts) .dw-warn{max-width:84px}
+.dw-r1{overflow:hidden}

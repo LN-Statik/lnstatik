@@ -37,6 +37,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 15. 12. Rohy nakreslených stien: stena končiaca v rohu prejde cez roh o polovicu hrúbky druhej, začínajúca sa skráti; pomúrnica rovnako o 72,5 mm (spoj na tupo).
 - 15. 12. Kreslenie patrí do statického 3D (3D je vždy väzník/statika): tlačidlo ceruzky v pravom páse, zmena sa hneď prepočíta a prekreslí statikou (spL.rebuild); nový projekt sa otvára rovno v statike s pozadím ako po otvorení.
 - 15. 12. Import SAF (SCIA/Dlubal .xlsx) – používateľ: „zatiaľ preč“; kód je v `vaznik-src/archiv/saf.js` (uzly, prúty, prierezy, druh podľa názvu prierezu, posun SP.drwOff).
+- 15. 12. Lišta kreslenia: stála šírka, 2 riadky (nástroje + akcie výberu / voľby a vlastnosti). Výber: vlastnosti pre všetky vybrané (druh, prierez, trieda, vloženie, natočenie, dĺžka; väzník tvar/sklon/pásy/výplň; stena hrúbka/výška), akcie Rovnaké, Kópia, Otočiť 90°, Obrátiť, Rozdeliť na n, Predĺžiť k…, Zmazať; späť/znova. Po zmene sa prúty v statike (pickEl) stavajú znova – inak ostal starý kus („kópia“).
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
 ## 2b. Zadanie statiky v appke (14. 12., `statzat.js`)
