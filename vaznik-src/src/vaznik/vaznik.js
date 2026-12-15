@@ -707,9 +707,13 @@ function view3d(box) {
   // pero = nástroj: hover pera ukazuje náhľad (iPad Pro), pero na displeji mieri (kamera sa nehýbe), zdvihnutie = klik na tom mieste
   const cv = renderer.domElement, VT = window.__vzkTouch || (window.__vzkTouch = {shift: false});
   /* 15. 12. používateľ: kreslenie prvkov v 3D ako v SCII (kreslenie.js) – nakreslené sa uloží do SP.drw a prejde rovnakou stavbou modelu ako prvky z Pamiru */
+  /* 15. 12. používateľ: „prečo je strešnú rovinu vidieť len s ceruzkou?“ – nakreslené strešné roviny sú vždy v 3D (polopriehľadné, výrazné hrany) */
+  { const F = R.roofDrw || []; if (F.length) { const P = [], L = []; F.forEach(f => { const Q = f.plan.map(p => [p[0] / 1000, p[1] / 1000, (f.a * p[0] + f.b * p[1] + f.c) / 1000]); for (let i = 1; i < Q.length - 1; i++) P.push(...Q[0], ...Q[i], ...Q[i + 1]); Q.forEach((q, i) => L.push(...q, ...Q[(i + 1) % Q.length])); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: 0x8fb3d9, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide})); m.userData.roofDrw = 1; m.raycast = () => {}; G.add(m);
+    const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); const ln = new THREE.LineSegments(gl, new THREE.LineBasicMaterial({color: 0xC9D9EA, transparent: true, opacity: 0.9})); ln.userData.roofDrw = 1; G.add(ln); } }
   const DT = drwTool({THREE, scene, cam, dom: cv, box, R: () => VZ.R, SP: () => SPS.SP, need: () => { need = true; },
     live: () => box.classList.contains('ws-ana'),
-    hide: (set, on) => { if (box.classList.contains('ws-ana')) return; if (!on) { api3.grpApply(); G.children.forEach(ch => { if (ch.userData.wid) ch.visible = true; }); return; } G.children.forEach(ch => { const u = ch.userData, k = u.mk != null ? u.mk : u.mkE != null ? u.mkE : u.wid; if (k != null && set.has(k)) ch.visible = false; }); need = true; },
+    hide: (set, on) => { G.children.forEach(ch => { if (ch.userData.roofDrw) ch.visible = !on; }); if (box.classList.contains('ws-ana')) return; if (!on) { api3.grpApply(); G.children.forEach(ch => { if (ch.userData.wid) ch.visible = true; }); return; } G.children.forEach(ch => { const u = ch.userData, k = u.mk != null ? u.mk : u.mkE != null ? u.mkE : u.wid; if (k != null && set.has(k)) ch.visible = false; }); need = true; },
     onChange: L => { if (!SPS.SP) return; SPS.SP.drw = L; spSaveStat(); VZ.R.wcor = SPS.SP.wcor; drwMerge(VZ.R, L); if (box.classList.contains('ws-ana')) { try { spL.rebuild(); } catch (e) { console.warn('statika po kreslení', e); } need = true; } },      /* v statike sa model prekreslí hneď z toho istého R */
     onExit: (ch, fit) => { if (ch && alive) setTimeout(() => rebuild3d(fit), 0); }});
   ctl.addEventListener('change', () => { if (DT.on) DT.redraw(); });
