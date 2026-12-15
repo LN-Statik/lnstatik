@@ -50,10 +50,10 @@ export const faOf = (T, al, be) => lin(A15, T.fa.map(r => lin(A15, r, al)), be);
 export function plateCheck(P, M, T, kmod, opt = {}) { const red = opt.red || 1, kont = !!opt.kont, out = [];
   const Q = ccw(P.Q), dl = Math.hypot(P.d[0], P.d[1]) || 1, dx = [P.d[0] / dl, P.d[1] / dl];
   M.forEach(m => { const Fn = Math.hypot(m.F[0], m.F[1]); let k = kont && !m.ten && m.cut ? 0.5 : 1; const Fp = [m.F[0] / 2 * k, m.F[1] / 2 * k], F = Fn / 2 * k;      /* jedna doska = polovica sily */
-    const ef = clipPoly(inset(m.poly, m.u, T.t), Q), A = ef.length >= 3 ? Math.abs(area(ef)) : 0; const r = {id: m.id, A, F, cut: m.cut};
+    const ef = clipPoly(inset(m.poly, m.u, T.t), Q), A = ef.length >= 3 ? Math.abs(area(ef)) : 0; const r = {id: m.id, A, F, cut: m.cut, ef};
     if (A < 50) { if (F > 1) { r.eta = 9.99; r.k = 'bez účinnej plochy'; } else r.eta = 0; out.push(r); return; }
     const c = cent(ccw(ef)), al = F > 1e-6 ? fold(Fp, dx) : 0, be = F > 1e-6 ? fold(Fp, m.u) : 0, fd = faOf(T, al, be) * kmod * red, f00 = faOf(T, 0, 0) * kmod * red;
-    const MA = Math.abs((c[0] - m.A[0]) * Fp[1] - (c[1] - m.A[1]) * Fp[0]);      /* moment sily v uzle k ťažisku Aef */
+    const Ax = cent(ccw(m.poly)), MA = Math.abs((c[0] - Ax[0]) * Fp[1] - (c[1] - Ax[1]) * Fp[0]);      /* sila pôsobí v osi prúta (ťažisko jeho prierezu) – moment k ťažisku Aef (8.46); 15. 12.: predtým v uzle → falošná excentricita */
     const ux = m.u, uy = [-ux[1], ux[0]], s = ef.map(p => p[0] * ux[0] + p[1] * ux[1]), t = ef.map(p => p[0] * uy[0] + p[1] * uy[1]), ex = Math.max(...s) - Math.min(...s), ey = Math.max(...t) - Math.min(...t), hef = Math.min(ex, ey) || 1;
     const dd = Math.sqrt((A / hef) ** 2 + hef ** 2), Wp = A * dd / 4, tF = F / A, tM = MA / Wp, e1 = (tF / fd) ** 2 + (tM / f00) ** 2;      /* (8.45)–(8.49), (8.52) */
     Object.assign(r, {al, be, fd, f00, tF, tM, MA, e1, eta: e1, k: 'kotvenie (8.52)'});
@@ -64,6 +64,6 @@ export function plateCheck(P, M, T, kmod, opt = {}) { const red = opt.red || 1, 
       if (best) { const e = [(best.b[0] - best.a[0]) / best.l, (best.b[1] - best.a[1]) / best.l], g = (Math.atan2(dx[0] * e[1] - dx[1] * e[0], dx[0] * e[0] + dx[1] * e[1]) * 180 / Math.PI + 360) % 180;      /* γ: hlavný smer dosky → škára, 0–180° */
         const mid = [(best.a[0] + best.b[0]) / 2, (best.a[1] + best.b[1]) / 2], Mj = Math.abs(m.M || 0) / 2 * k,      /* moment v prúte na jednu dosku (8.53: F_M = 2M/l); sila prechádza uzlom – bez excentricity */ nrm = Math.abs(Fp[0] * -e[1] + Fp[1] * e[0]), sh = Math.abs(Fp[0] * e[0] + Fp[1] * e[1]);
         const sn = nrm / best.l + 6 * Mj / (best.l * best.l), ss = sh / best.l, Rn = lin(G15, m.ten ? T.ft : T.fc, g) * red, Rv = lin(G15, T.fv, g) * red, e2 = (sn / Rn) ** 2 + (ss / Rv) ** 2;      /* N/mm na jednu dosku; kmod = 1,0 (8.8.3(2)) */
-        Object.assign(r, {l: best.l, g, sn, ss, Rn, Rv, e2}); if (e2 > r.eta) { r.eta = e2; r.k = 'doska v škáre'; } } }
+        Object.assign(r, {l: best.l, g, sn, ss, Rn, Rv, e2, jl: [best.a, best.b]}); if (e2 > r.eta) { r.eta = e2; r.k = 'doska v škáre'; } } }
     out.push(r); });
   return out; }
