@@ -46,6 +46,9 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 15. 12. Podlažia SP.lvl [{id, n, z}]: nové prvky dostanú aktívne podlažie (d.lv), steny / stĺpy od jeho podlahy, „len toto“ = kreslenie ukazuje a vyberá len aktívne podlažie (statika zatiaľ ukazuje všetko).
 - 15. 12. Kontrola stien: koniec steny, ktorý sa nenapája na inú stenu (do 5 mm), = „steny nie sú uzavreté“ + červený bod; „Podľa stien“ pri neuzavretom obryse upozorní.
 - 15. 12. Kreslenie: bez tlačidla Hotovo – zapína a vypína ho ceruzka (stav ceruzky sa zosúladí). Stena sa vyberie klikom na teleso. Stena: typ Murovaná / Stĺpiková + vedľa typ skladby. Roh stĺpikových stien podľa hĺbky rámu (nie s OSB) – rámy sa stretnú bez medzery.
+- 15. 12. Väzník zo šablóny: Typ ako v Pamire (V hlavný – tvar sedlový Fink / stĺpik / dvojitý Fink, valbový lichobežník, polovičný, pultový, plochý; N napájací; PN nárožný – sklon atan(tg α/√2); GL štítový rebrík; T plochý), predpona = typ. Zavetrovací W (leží) zatiaľ nie.
+- 15. 12. Rohový štandard stĺpikových stien (projekt SP.wcor, predvolene s2): tup = na tupo; s2 = + stĺpik pri líci napojenej steny (doska zvnútra); s3 = rohový stĺpik z troch kusov. Mení sa v nástroji Stena → Roh, platí pre všetky rohy.
+- 15. 12. Pri kreslení len jedna mriežka (mriežka statiky sa skryje).
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
 ## 2b. Zadanie statiky v appke (14. 12., `statzat.js`)
