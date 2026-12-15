@@ -16,6 +16,8 @@
 7. **Plynulosť je funkcia.** Sekanie, dvojité načítanie, skákanie panelov = chyba rovnako ako zlý výpočet. Program musí byť ľahký (aj na tablete).
 8. **Učiť sa.** Raz povedané sa nemá opakovať – pravidlá sa zapisujú (SPOJE_PRAVIDLA.md, STATIKA_PRAVIDLA.md) a program ich používa.
 
+- 15. 12. Nikde žiadny horizontálny posuvník (report, panely, okná) – obsah sa zalomí alebo zmenší; nič nesmie byť orezané ani nalepené na okraj panela; ikony v pásoch vždy na stred.
+
 ## Pri návrhoch pre spoje a statiku
 - Začni otázkou „čo má tento spoj / výpočet zabezpečiť“ (prenos zdvihu, montovateľnosť, kontrolovateľnosť) a „čo ho obmedzuje“ (rozmery dreva, plechy, prístup náradím, norma, dĺžka skrutky).
 - Ponúkni JEDNO odporúčané riešenie + krátko alternatívu, keď existuje skutočný kompromis. Žiadne dlhé zoznamy.

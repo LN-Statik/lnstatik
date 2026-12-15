@@ -2539,3 +2539,9 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 15. 12. používateľ: ikony pravého panela na stred (šípky sú v samostatnom páse) */
 #pg .an-side.n{padding:5px!important}
 #pg .an-side.n .an-sr{justify-content:center}
+/* 15. 12. používateľ: „horizontálny posuvník nechcem mať – v reporte ani hocikde inde“.
+   Panely a zoznamy: obsah sa zalomí, do strany sa neposúva. Náhľady (A4, tabuľky) sa môžu posunúť touchpadom, ale pás posuvníka sa nekreslí. */
+.ws-lw,.vzk-diff ul,.sp-ins,.sp-lib .lst,.kchk,.spv,.out-l,.stdl,.stab,.stab2,.st-pan,.st-sheet,.st-cs,.st-set .stb,.pl-side,.vz-pl,.vw-find .vfl,.p2-lyr,.pf-ov,.pf-2 section,.tl-l,.ws-pop2,.kq-d,.ap-scr,.p2-side.cmp,.sj-rt,.p2-sumw,.sj-mn,.ap-bd>.sk-sec,#pg .sj-pop3 .sj-body,#pg .sj-pop3 .sj-sw,#pg .sj-shw,#pg .dd-m,#pg .zt .zt-b,#pg .an-prop .pp-b,#pg .an-dlg .ad-b,#pg .rp .rp-l,#pg .rp-list,#pg .rp-gr,#pg .an-prop2 [data-slot="pos"]{overflow-x:hidden!important}
+#pg ::-webkit-scrollbar:horizontal{height:0!important;display:none}
+#pg .rp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#pg .rp-tiles .rp-add,#pg .rp-tiles .rp-add b,#pg .rp-tiles .rp-add small{min-width:0;overflow-wrap:anywhere;white-space:normal}
