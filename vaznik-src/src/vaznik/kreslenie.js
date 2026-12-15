@@ -19,17 +19,51 @@ export function tplBars(d) { const L = Math.hypot(d.B[0] - d.A[0], d.B[1] - d.A[
   if (d.tpl === 'M') return B.concat([['D1', L / 4, H / 2, L / 2, 0], ['D2', L / 2, H, L / 2, 0], ['D3', 3 * L / 4, H / 2, L / 2, 0]]);
   return B.concat([['D1', L / 4, H / 2, L / 3, 0], ['D2', L / 3, 0, L / 2, H], ['D3', L / 2, H, 2 * L / 3, 0], ['D4', 2 * L / 3, 0, 3 * L / 4, H / 2]]); }
 
-/* nakreslený prvok → zostava ako z IFC: každý prút = hranol b × h okolo osi v rovine prvku */
-export function drwAsm(d) { const tr = !!d.tpl, M = drwFrame(d.A, d.B, tr), W = (x, y, z) => [0, 1, 2].map(i => M.o[i] + x * M.x[i] + y * M.y[i] + z * M.z[i]);
-  const bars = tr ? tplBars(d) : [['1', 0, 0, Math.hypot(...sub(d.B, d.A)), 0]];
-  const members = bars.map(([n, x0, y0, x1, y1]) => { const fill = /^D/.test(n) && tr, b = +(fill ? d.bd || d.b : d.b) || 45, h = +(fill ? d.hd : d.h) || (fill ? 70 : 120), L = Math.hypot(x1 - x0, y1 - y0) || 1, tx = (x1 - x0) / L, ty = (y1 - y0) / L, px = -ty * h / 2, py = tx * h / 2;
-    const C = [[x0 - px, y0 - py, -b / 2], [x1 - px, y1 - py, -b / 2], [x1 + px, y1 + py, -b / 2], [x0 + px, y0 + py, -b / 2], [x0 - px, y0 - py, b / 2], [x1 - px, y1 - py, b / 2], [x1 + px, y1 + py, b / 2], [x0 + px, y0 + py, b / 2]].map(v => W(...v));
-    return {n, f: [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [0, 3, 7, 4], [1, 2, 6, 5]].map(F => F.map(i => C[i])), sec: [b, h], grade: d.mat || 'C24'}; });
-  return {mark: d.mark, d: (tr ? 'Väzník ' + d.tpl : 'Kreslený prvok') + ' (' + d.mark + ')', M, members, plates: []}; }
+/* ---- väzník zo šablóny ako z Pamiru (15. 12. používateľ: „chýbajú tie prvky, ktoré sme sa už učili z Pamiru“):
+   prúty orezané na seba (horný pás sedí na spodnom – vodorovný zárez, v hrebeni zvislý strih, výplň zrezaná na vnútorné líca pásov, spodný pás v päte zrezaný do línie strechy),
+   styčníkové plechy GNA20 v každom uzle na oboch stranách (ako v IFC), spodná hrana spodného pásu = klinutá výška uloženia (vrch pomúrnice).
+   Rozmery plechov sú NÁVRH podľa výšky prútov (PLT_DRW) – OVERIŤ posudkom plechov v statike. */
+export const PLT_DRW = {heel: 2.6, node: 1.1, fill: 0.9};      /* násobky výšky prúta: dĺžka plechu v päte, polovica šírky v uzle, presah na výplň – OVERIŤ */
+const clipH = (P, a, b, c) => { const out = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], fp = a * p[0] + b * p[1] - c, fq = a * q[0] + b * q[1] - c; if (fp <= 0) out.push(p); if (fp * fq < 0) { const t = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); return out; };
+const strip = (x0, y0, x1, y1, h) => { const L = Math.hypot(x1 - x0, y1 - y0) || 1, u = [(x1 - x0) / L, (y1 - y0) / L], n = [-u[1] * h / 2, u[0] * h / 2], E = L; return [[x0 - u[0] * E - n[0], y0 - u[1] * E - n[1]], [x1 + u[0] * E - n[0], y1 + u[1] * E - n[1]], [x1 + u[0] * E + n[0], y1 + u[1] * E + n[1]], [x0 - u[0] * E + n[0], y0 - u[1] * E + n[1]]]; };
+function trussGeo(d) { const L = Math.hypot(d.B[0] - d.A[0], d.B[1] - d.A[1]), al = (+d.deg || 30) * Math.PI / 180, t = Math.tan(al), cs = Math.cos(al), hU = +d.h || 120, hO = hU, hD = +d.hd || 70, P = d.tpl === 'P', H = P ? L * t : L / 2 * t, eo = hO / 2 / cs;
+  /* polroviny „a·x + b·y ≤ c“ */ const O1out = [-t, 1, eo], O1in = [-t, 1, -eo], O2out = [t, 1, t * L + eo], O2in = [t, 1, t * L - eo], Utop = [0, -1, -hU / 2], Ubot = [0, -1, hU / 2];
+  const xe = Math.min(0, (hU / 2 - eo) / t),      /* päta: zvislý strih spodného pásu tam, kde vonkajšie líce horného pásu stretne vrch spodného – os spodného pásu končí pri uzle (statika ho pripojí) */ xR = P ? L + hD / 2 : L - xe, C = (Q, ...H2) => H2.reduce((q, h) => clipH(q, ...h), Q);
+  const bars = tplBars(d), M = [];
+  bars.forEach(([n, x0, y0, x1, y1]) => { let Q;
+    if (n === 'U1') Q = C([[xe, -hU / 2], [xR, -hU / 2], [xR, hU / 2], [xe, hU / 2]], O1out, ...(P ? [] : [O2out]));
+    else if (n === 'O1') Q = C(strip(x0, y0, x1, y1, hO), Utop, [-1, 0, -xe], P ? [1, 0, xR] : [1, 0, L / 2]);
+    else if (n === 'O2') Q = C(strip(x0, y0, x1, y1, hO), Utop, [-1, 0, -L / 2], [1, 0, xR]);
+    else Q = C(strip(x0, y0, x1, y1, hD), Utop, O1in, ...(P ? [[1, 0, xR]] : [O2in]));
+    if (Q.length >= 3) M.push({n, Q, fill: /^D/.test(n)}); });
+  /* uzly a plechy (obdĺžnik v rovine väzníka; plateOf z neho vezme dĺžku × šírku a natočenie) */
+  const k = PLT_DRW, pl = [], rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const ytop = hU / 2 + k.fill * hD + hD / 2, xs = (ytop - eo) / t;
+  pl.push(rect(Math.max(xe, xs), -hU / 2, Math.max(xe, xs) + k.heel * hU, ytop));      /* päta vľavo */
+  if (!P) pl.push(rect(L - Math.max(xe, xs) - k.heel * hU, -hU / 2, L - Math.max(xe, xs), ytop));
+  else { pl.push(rect(L - 2 * k.node * hU, -hU / 2, xR, ytop)); const a = 2 * k.node * hO, yt = t * (L - a) + eo; pl.push(rect(L - a, Math.min(yt, H - eo) - hO - k.fill * hD, xR, yt)); }
+  if (!P) { const a = k.node * hO, yt = H - t * a + eo; pl.push(rect(L / 2 - a, yt - 2 * eo - k.fill * hD - hD / 2, L / 2 + a, yt)); }      /* hrebeň */
+  const bot = new Set(), top = new Set(); bars.forEach(([n, x0, y0, x1, y1]) => { if (!/^D/.test(n)) return; [[x0, y0], [x1, y1]].forEach(([x, y]) => { const key = Math.round(x) + ',' + Math.round(y); if (Math.abs(y) < 1) { if (x > 1 && x < L - 1) bot.add(key); } else if (!(Math.abs(x - L / 2) < 1 && !P) && !(P && Math.abs(x - L) < 1)) top.add(key); }); });
+  bot.forEach(kk => { const [x] = kk.split(',').map(Number), a = k.node * hU; pl.push(rect(x - a, -hU / 2, x + a, hU / 2 + k.fill * hD + hD / 2)); });
+  top.forEach(kk => { const [x, y] = kk.split(',').map(Number), sgn = P || x < L / 2 ? 1 : -1, u = [cs * sgn, Math.sin(al)], nI = [Math.sin(al) * sgn, -cs], a = k.node * hO, w0 = -hO / 2, w1 = hO / 2 + k.fill * hD + hD / 2;
+    pl.push([[-a, w0], [a, w0], [a, w1], [-a, w1]].map(([s1, w]) => [x + u[0] * s1 - nI[0] * w, y + u[1] * s1 - nI[1] * w])); });      /* na hornom páse: pozdĺž pásu, presah dovnútra na výplň */
+  return {members: M, plates: pl}; }
+
+/* nakreslený prvok → zostava ako z IFC (prút = hranol b × h; väzník = orezané prúty + plechy) */
+export function drwAsm(d) { const tr = !!d.tpl, M0 = drwFrame(d.A, d.B, tr), b = +d.b || 45;
+  /* vloženie: klinutá čiara = spodná hrana prvku (väzník: spodok spodného pásu; prút: spodná hrana, pri stĺpe os) – „ref: 'os'“ = os prúta */
+  const vert = !tr && Math.abs(M0.x[2]) > 0.97, sh = tr ? (+d.h || 120) / 2 : d.ref === 'os' || vert ? 0 : (+d.h || 120) / 2, M = Object.assign({}, M0, {o: [0, 1, 2].map(i => M0.o[i] + M0.y[i] * sh)});
+  const W = (x, y, z) => [0, 1, 2].map(i => M.o[i] + x * M.x[i] + y * M.y[i] + z * M.z[i]);
+  const prism = (Q, z0, z1) => { const B0 = Q.map(([x, y]) => W(x, y, z0)), B1 = Q.map(([x, y]) => W(x, y, z1)); return [B0, B1, ...Q.map((_, i) => { const j = (i + 1) % Q.length; return [B0[i], B0[j], B1[j], B1[i]]; })]; };
+  if (tr) { const G = trussGeo(d); return {mark: d.mark, d: 'Väzník ' + d.tpl + ' (' + d.mark + ')', M,
+    members: G.members.map(m => ({n: m.n, f: prism(m.Q, -b / 2, b / 2), sec: [b, m.fill ? +d.hd || 70 : +d.h || 120], grade: d.mat || 'C24'})),
+    plates: G.plates.flatMap((Q, i) => [{n: 'GNA20', f: [Q.map(([x, y]) => W(x, y, b / 2 + 1))]}, {n: 'GNA20', f: [Q.map(([x, y]) => W(x, y, -b / 2 - 1))]}])}; }
+  const L = Math.hypot(...sub(d.B, d.A)), h = +d.h || 120;
+  return {mark: d.mark, d: 'Kreslený prvok (' + d.mark + ')', M, members: [{n: '1', f: prism([[0, -h / 2], [L, -h / 2], [L, h / 2], [0, h / 2]], -b / 2, b / 2), sec: [b, h], grade: d.mat || 'C24'}], plates: []}; }
 
 /* model zákazky + nakreslené prvky: základ (Pamir alebo prázdny) sa nemení, nakreslené sa pridajú na koniec (čísla prvkov z Pamiru ostanú) */
 export function drwMerge(R, list, buildRoofIfc) { if (!buildRoofIfc) buildRoofIfc = R && R._bld; if (!R || !buildRoofIfc) return R; R._bld = buildRoofIfc; if (!R._base) R._base = {sol: R.sol.slice(), types: R.types.slice(), frames: R.pmr.frames.slice(), byMark: Object.assign({}, R.byMark), walls: (R.pmr.layout.walls || []).slice()};
-  R.pmr.layout.walls = R._base.walls.concat((list || []).filter(d => d && d.wall && d.A && d.B).map(wallOf).filter(Boolean));      /* nakreslená stena = stena ako z Pamiru (pomúrnica navrchu, podpery podľa pravidiel) */
+  { const AJ = wallAdj(list); R.pmr.layout.walls = R._base.walls.concat((list || []).filter(d => d && d.wall && d.A && d.B).map(d => wallOf(d, AJ[d.id])).filter(Boolean)); }      /* nakreslená stena = stena ako z Pamiru (pomúrnica navrchu, podpery podľa pravidiel) */
   const B = R._base; R.sol = B.sol.slice(); R.types = B.types.slice(); R.pmr.frames = B.frames.slice(); R.byMark = Object.assign({}, B.byMark);
   (list || []).forEach(d => { if (!d || d.wall || !d.A || !d.B || Math.hypot(...sub(d.B, d.A)) < 20) return; let r1; try { r1 = buildRoofIfc(Object.assign(EMPTY_D(), {asm: [drwAsm(d)]}), null, {}); } catch (e) { console.warn('kreslený prvok', e); return; }
     const S = r1.sol[0]; if (!S) return; S.k = R.sol.length; S.drw = d.id; R.sol.push(S);
@@ -37,9 +71,16 @@ export function drwMerge(R, list, buildRoofIfc) { if (!buildRoofIfc) buildRoofIf
   R.types.sort((a, b) => a.mark.localeCompare(b.mark, 'sk', {numeric: true}));
   ['_zpl', '_ceil'].forEach(k => { delete R[k]; }); R._drwV = (R._drwV || 0) + 1; return R; }
 
-/* stena: os A–B v pôdoryse, hrúbka d.t, spodok d.A[2], vrch d.A[2] + d.hw (vrch = uloženie – pomúrnica) */
-export function wallOf(d) { const L = Math.hypot(d.B[0] - d.A[0], d.B[1] - d.A[1]); if (L < 50) return null; const u = [(d.B[0] - d.A[0]) / L, (d.B[1] - d.A[1]) / L], n = [-u[1] * (d.t || 300) / 2, u[0] * (d.t || 300) / 2], r = v => Math.round(v * 10) / 10;
-  return {poly: [[d.A[0] - n[0], d.A[1] - n[1]], [d.A[0] + n[0], d.A[1] + n[1]], [d.B[0] + n[0], d.B[1] + n[1]], [d.B[0] - n[0], d.B[1] - n[1]]].map(p => p.map(r)), pw: 145, zb: d.A[2], zt: d.A[2] + (d.hw || 2700), sup: true, name: 'S' + d.id, drw: d.id}; }
+/* stena: os A–B v pôdoryse, hrúbka d.t, spodok d.A[2], vrch d.A[2] + d.hw (vrch = uloženie – pomúrnica).
+   Rohy (15. 12. používateľ – medzera v rohu): stena, ktorá v rohu končí (B), prejde cez roh o polovicu hrúbky druhej steny, stena, ktorá tam začína (A), sa o ňu skráti;
+   pomúrnica rovnako o polovicu šírky pomúrnice (spoj na tupo ako v Pamire). */
+export function wallAdj(list) { const W = (list || []).filter(d => d && d.wall && d.A && d.B), out = {}; W.forEach(d => { out[d.id] = {A: 0, B: 0, pA: 0, pB: 0}; });
+  W.forEach(d => W.forEach(e => { if (e === d) return; ['A', 'B'].forEach(k => ['A', 'B'].forEach(q => { const p = d[k], r = e[q]; if (Math.hypot(p[0] - r[0], p[1] - r[1]) > 5 || Math.abs(p[2] - r[2]) > 5) return;
+    const ext = k === 'B' && q === 'A' ? true : k === 'A' && q === 'B' ? false : d.id < e.id; out[d.id][k] += (ext ? 1 : -1) * (e.t || 300) / 2; out[d.id]['p' + k] += (ext ? 1 : -1) * 145 / 2; })); }));
+  return out; }
+export function wallOf(d, adj) { const L = Math.hypot(d.B[0] - d.A[0], d.B[1] - d.A[1]); if (L < 50) return null; const j = adj || {A: 0, B: 0, pA: 0, pB: 0}, u = [(d.B[0] - d.A[0]) / L, (d.B[1] - d.A[1]) / L], r = v => Math.round(v * 10) / 10;
+  const quad = (ea, eb, w) => { const n = [-u[1] * w / 2, u[0] * w / 2], A = [d.A[0] - u[0] * ea, d.A[1] - u[1] * ea], B = [d.B[0] + u[0] * eb, d.B[1] + u[1] * eb]; return [[A[0] - n[0], A[1] - n[1]], [A[0] + n[0], A[1] + n[1]], [B[0] + n[0], B[1] + n[1]], [B[0] - n[0], B[1] - n[1]]].map(p => p.map(r)); };
+  return {poly: quad(j.A, j.B, d.t || 300), pq: quad(j.pA, j.pB, 145), pw: 145, zb: d.A[2], zt: d.A[2] + (d.hw || 2700), sup: true, name: 'S' + d.id, drw: d.id}; }
 
 /* ďalšie voľné označenie pre predponu (K1, K2… – pokračuje za prvkami z Pamiru) */
 export function drwMark(R, pre) { let n = 0; const re = new RegExp('^' + pre + '(\\d+)'); (R.types || []).forEach(t => { const m = String(t.mark).match(re); if (m) n = Math.max(n, +m[1]); }); return pre + (n + 1); }
@@ -119,15 +160,15 @@ export function drwTool(o) {
     /* 4. rovina */ const pl = A ? plane : {n: [0, 0, 1], p: [0, 0, tool === 'stena' ? wzOf() : zDef()], nm: tool === 'stena' ? 'podlaha' : 'vodorovne'}; const P = pl && onPlane(ry, pl); if (!P) return null; return {p: grid(P, pl), t: 'mriežka · ' + pl.nm}; }
 
   /* vzhľad */
-  const matW = new THREE.MeshStandardMaterial({color: 0xd9bc8c, roughness: 0.85}), matWl = new THREE.MeshStandardMaterial({color: 0xc9c4bb, roughness: 0.95, side: THREE.DoubleSide}), matS = new THREE.MeshStandardMaterial({color: 0x5aa8ff, roughness: 0.6, emissive: 0x10304f});
-  function geoOf(d) { if (d.wall) { const w = wallOf(d), P = []; if (!w) return new THREE.BufferGeometry(); const Q = w.poly, C = [...Q.map(p => [p[0], p[1], w.zb]), ...Q.map(p => [p[0], p[1], w.zt])];
+  const matW = new THREE.MeshStandardMaterial({color: 0xd9bc8c, roughness: 0.85}), matP = new THREE.MeshStandardMaterial({color: 0xaab2bb, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide}), matWl = new THREE.MeshStandardMaterial({color: 0xc9c4bb, roughness: 0.95, side: THREE.DoubleSide}), matS = new THREE.MeshStandardMaterial({color: 0x5aa8ff, roughness: 0.6, emissive: 0x10304f});
+  function geoOf(d) { if (d.wall) { const w = wallOf(d, wallAdj(list)[d.id]), P = []; if (!w) return new THREE.BufferGeometry(); const Q = w.poly, C = [...Q.map(p => [p[0], p[1], w.zb]), ...Q.map(p => [p[0], p[1], w.zt])];
       [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]].forEach(F => { const q = F.map(i => C[i]); P.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]); });
       const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P.map(v => v / 1000), 3)); ge.computeVertexNormals(); return ge; }
-    const g = drwAsm(d), P = []; g.members.forEach(m => { const F = m.f; F.forEach(q => { P.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]); }); }); const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P.map(v => v / 1000), 3)); ge.computeVertexNormals(); return ge; }
+    const g = drwAsm(d), P = []; g.members.forEach(m => { m.f.forEach(q => { for (let i = 1; i < q.length - 1; i++) P.push(...q[0], ...q[i], ...q[i + 1]); }); }); const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P.map(v => v / 1000), 3)); ge.computeVertexNormals(); return ge; }
   const inPg = (P, q) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > q[1]) !== (P[j][1] > q[1]) && q[0] < (P[j][0] - P[i][0]) * (q[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; };
   function freeEnds() { const C = cands(), out = [], WL = ((R().pmr || {}).layout || {}).walls || []; list.forEach(d => { if (d.tpl || d.wall) return; ['A', 'B'].forEach(e => { const p = d[e]; if (WL.some(w => w.poly && Math.abs(p[2] - w.zt) < 80 && inPg(w.poly, p))) return; const ok = C.segs.some(s => { if (s.wall || (s.S && s.S.drw === d.id)) return false; const dd = sub(s.b, s.a), L2 = dot3(dd, dd) || 1, t = Math.max(0, Math.min(1, dot3(sub(p, s.a), dd) / L2)); return dist3(p, add3(s.a, mul3(dd, t))) < 30; }); if (!ok) out.push(p); }); }); return out; }
   function drawAll() { if (!G) return; G.children.slice().forEach(c => { G.remove(c); if (c.geometry) c.geometry.dispose(); });
-    list.forEach(d => { const me = new THREE.Mesh(geoOf(d), sel.has(d.id) ? matS : d.wall ? matWl : matW); me.userData.drw = d.id; G.add(me); const ed = new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry, 30), new THREE.LineBasicMaterial({color: 0x3a2e1f, transparent: true, opacity: 0.55})); G.add(ed); });
+    list.forEach(d => { const me = new THREE.Mesh(geoOf(d), sel.has(d.id) ? matS : d.wall ? matWl : matW); me.userData.drw = d.id; G.add(me); if (d.tpl) { const pg = drwAsm(d).plates, P = []; pg.forEach(q => { const f = q.f[0]; for (let i = 1; i < f.length - 1; i++) P.push(...f[0], ...f[i], ...f[i + 1]); }); const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(P.map(v => v / 1000), 3)); gg.computeVertexNormals(); G.add(new THREE.Mesh(gg, matP)); } const ed = new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry, 30), new THREE.LineBasicMaterial({color: 0x3a2e1f, transparent: true, opacity: 0.55})); G.add(ed); });
     const fe = freeEnds(); if (fe.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(fe.flat().map(v => v / 1000), 3)); const pp = new THREE.Points(g, new THREE.PointsMaterial({color: 0xff5050, size: 11, sizeAttenuation: false, depthTest: false})); pp.renderOrder = 20; G.add(pp); }
     overlay(); if (bar) { const w = bar.querySelector('.dw-warn'), Wn = warns(); if (fe.length) Wn.unshift(fe.length + (fe.length === 1 ? ' voľný koniec' : fe.length < 5 ? ' voľné konce' : ' voľných koncov')); if (w) { w.textContent = Wn.length ? Wn[0] + (Wn.length > 1 ? ' · +' + (Wn.length - 1) : '') : ''; w.title = Wn.join('\n'); } } o.need(); }
   /* živé kontroly: väzník bez uloženia (labilný – nemá na čom stáť), prút dlhší ako najdlhší kus toho prierezu v Sklade */
