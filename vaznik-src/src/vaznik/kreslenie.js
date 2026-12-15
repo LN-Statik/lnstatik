@@ -307,7 +307,7 @@ export function drwTool(o) {
     if (A && P) { const d = sub(P, A), hz = Math.hypot(d[0], d[1]); geo = `<span>L ${f0(L)}</span>` + (hz > 1 ? `<span>${f1((Math.atan2(d[1], d[0]) * 180 / Math.PI + 360) % 360)}°</span>` : '') + (Math.abs(d[2]) > 1 ? `<span>sklon ${f1(Math.atan2(d[2], hz) * 180 / Math.PI)}°</span>` : '') + `<span class="dw-d">Δ ${f0(d[0])} · ${f0(d[1])} · ${f0(d[2])}</span>`; }
     else if (P) geo = `<span class="dw-d">X ${f0(P[0])} · Y ${f0(P[1])} · Z ${f0(P[2])}</span>`;
     tip.innerHTML = `<div class="dw-t1">${cur && cur.t ? `<b>${escH(cur.t)}</b>` : ''}${geo}</div>${tb ? `<div class="dw-in">${A ? (tb.trim().split(/[\s;]+/).length === 3 ? 'Δ' : 'L =') : 'X Y Z ='} <u>${escH(tb)}</u><i></i> ↵</div>` : ''}${hint ? `<small>${escH(hint)}</small>` : ''}`;
-    tip.style.display = 'block'; tip.style.left = (ev.clientX - r.left + 16) + 'px'; tip.style.top = (ev.clientY - r.top + 14) + 'px'; }
+    tip.style.display = 'block'; tip.style.left = (ev.clientX - r.left + 16) + 'px'; let ty = ev.clientY - r.top + 14; const bt = bar ? bar.getBoundingClientRect().top - r.top : 1e9; if (ty + tip.offsetHeight > bt - 8) ty = Math.min(ev.clientY - r.top, bt) - tip.offsetHeight - 14; tip.style.top = ty + 'px'; }      /* tip nikdy cez lištu – pri lište ide nad kurzor */
 
   /* operácie */
   function finish(B) { if (!A) return; const dv = sub(B, A);

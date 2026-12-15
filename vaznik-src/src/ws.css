@@ -2736,3 +2736,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .dw-bar{width:min(1180px,calc(100% - 150px))!important}
 #pg .dw-acts button{padding:0 5px!important}#pg .dw-lv select{max-width:72px}.dw-r1{gap:6px}
 #pg .dw-bar .dw-tb{min-width:42px!important}
+.dw-bar{z-index:10!important}
