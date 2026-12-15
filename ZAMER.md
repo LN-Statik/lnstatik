@@ -35,6 +35,8 @@
   - Zavetrenie: 4 typy (modrá spodný pás, červená diagonály, žltá pozdĺžne diagonál, zelená horný pás) – typ sa vyberie pred kreslením (prichytenie len na tie prúty, vodorovné typy držia výšku), dá sa zmeniť pri latke; profil podľa typu v SPP.zav.prof.
 - Stuženie (zavetrenie): Pamir ho kreslí zle a v 3D je tam, kde nemá byť – chce ho vedieť opraviť, nakresliť, vymazať, pridať.
 
+- 15. 12. Smer statiky: časom chce strechu (konštrukciu) vytvárať priamo v programe. Zatiaľ sa učíme podľa Pamiru (výsledky, postupy) a čo najviac aj od SCIA, Dlubal a podobných – čím viac sa od nich naučíme, tým lepší program. Zaťaženie cez zaťažovacie panely (roviny strechy) ako v SCII: zaťaženie sa zadáva na panel, na prúty sa rozráta až pri posúdení väzníka.
+
 ## Umiestnenia projektov (2. 12.)
 - Každý používateľ si na svojom počítači nastaví vlastný priečinok projektov (len čítanie) a priečinok výstupov. Program a servery sú moje, ale k projektom iných ľudí nemám mať prístup – priečinky ostávajú v prehliadači (IndexedDB), na server sa neposielajú.
 - Výstupy (výkresy, výpisy) sa budú ukladať zvlášť exportom do priečinka výstupov – zatiaľ len nastavenie.
