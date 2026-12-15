@@ -373,7 +373,7 @@ export function spLayer3d(ctx) {
   let ANAD = null, ANAK = '';
   /* 14. 12. používateľ: „daj tie čiary farebne podľa prvkov“ – farba podľa druhu prvku (predpona); bez modrej (výber) a bez oranžovej */
   const anaPre = tm => (String(tm || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase();
-  function anaData() { const gk = JSON.stringify((SPS.SP && SPS.SP.geo) || 0); if (ANAD && ANAD.R === R && ANAD.g === gk) return ANAD.v; const v = [], GEO = (SPS.SP && SPS.SP.geo) || {};
+  function anaData() { const gk = JSON.stringify((SPS.SP && SPS.SP.geo) || 0) + '|' + (R._drwV || 0); if (ANAD && ANAD.R === R && ANAD.g === gk) return ANAD.v; const v = [], GEO = (SPS.SP && SPS.SP.geo) || {};
     const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     const lineX = (P, d, Q, e) => { const w = sub3(P, Q), a = dot3(d, d), b = dot3(d, e), c = dot3(e, e), dd = dot3(d, w), ee = dot3(e, w), den = a * c - b * b; if (Math.abs(den) < 1e-9) return null; const t = (b * ee - c * dd) / den; return [P[0] + d[0] * t, P[1] + d[1] * t, P[2] + d[2] * t]; };
     const onLine = (p, A, B) => { const d = sub3(B, A), t = dot3(sub3(p, A), d) / (dot3(d, d) || 1); return [A[0] + d[0] * t, A[1] + d[1] * t, A[2] + d[2] * t]; };
@@ -537,7 +537,7 @@ export function spLayer3d(ctx) {
      uložené pri zákazke (SPS.SP.chk[prvok] = {eta, sig}); sig = odtlačok vstupov (geometria, prierezy, kĺby, podpery, zaťaženie) – po zmene vstupu stav neplatí */
   const hsh = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   /* 14. 12. používateľ: „prejdi rýchlosť a zasekávanie“ – odtlačok VŠETKÝCH vstupov statiky raz za prekreslenie (nie model každého prvku × stavu); výsledky výpočtu v pamäti podľa neho */
-  let INH = {t: 0, h: ''}; const inHash = () => { const now = performance.now(); if (now - INH.t < 30 && INH.h) return INH.h; const SP = SPS.SP || {}; INH = {t: now, h: hsh(JSON.stringify([SP.zat, SP.memb, SP.sup, SP.mat, SP.proj, SP.geo || 0, SP.secLib || 0, SPS.anaWd || 0, R && R.sol ? R.sol.length : 0]))}; return INH.h; };
+  let INH = {t: 0, h: ''}; const inHash = () => { const now = performance.now(); if (now - INH.t < 30 && INH.h) return INH.h; const SP = SPS.SP || {}; INH = {t: now, h: hsh(JSON.stringify([SP.zat, SP.memb, SP.sup, SP.mat, SP.proj, SP.geo || 0, SP.drw || 0, SP.secLib || 0, SPS.anaWd || 0, R && R.sol ? R.sol.length : 0]))}; return INH.h; };
   const SOLC = new Map(), solveC = (D, e, Z, c) => { const key = e.k + '|' + (c ? c.id : '') + '|' + inHash(); let v = SOLC.get(key); if (!v) { const md = solModel(D, e, Z, c); v = {md, r: solve2D(md)}; if (SOLC.size > 200) SOLC.clear(); SOLC.set(key, v); } return v; };
   /* 14. 12. používateľ: „ja som tam čakal kombinácie“ – posúdenie na KOMBINÁCIE zo záložky Kombinácie (EN 1990 6.10), nie na jednotlivé stavy.
      Lineárny výpočet: model kombinácie = zaťaženia stavov × súčinitele (γ, ψ už v kombinácii). MSÚ: rezivo, kmod podľa najkratšieho zaťaženia v kombinácii (EN 1995-1-1 čl. 3.1.3(2)).

@@ -31,6 +31,9 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - Tlak (+) do strechy, sanie (−) von, kolmo na prút.
 - Kombinácie EN 1990 (6.10, STR) → zdvih a tlak na každej podpere, porovnanie s únosnosťou spoja.
 
+- 15. 12. Nakreslené prvky (`kreslenie.js`, SP.drw) sa prevedú na zostavu ako z IFC a prejdú `buildRoofIfc` – statika, skupiny, knižnica prierezov, panely ich berú rovnako ako prvky z Pamiru. Prút = jeden prvok (ako krokva z Pamiru); väzník zo šablóny (W, M, pultový) = prvok s prútmi O/U/D v jednej rovine, osi prútov sa stretajú v uzloch. Nakreslená stena = stena s pomúrnicou → podpery podľa pravidiel (ul1/ul2). Bez steny / pravidla prvok nemá podpery – pridať ručne.
+- 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
+
 ## 2b. Zadanie statiky v appke (14. 12., `statzat.js`)
 - Hlavička v statike (14. 12., 2. verzia „daj dokopy“): Projekt · Prvky · Zaťažovacie stavy · Kombinácie | Spoje · Sklad · Protokoly | Report (Tlač). Rovnaká hlavička aj v 2D (14. 12.); Tlač v 2D = tlač spojov, v statike = report. Prepínač vľavo len 2D | statika.
 - Projekt: normy, snehová / veterná oblasť (zo zákazky), kategória terénu (III – OVERIŤ), nadmorská výška (zadať), výška budovy (z modelu od spodku stien), trieda prevádzky (2 – OVERIŤ), trieda následkov (CC2 – OVERIŤ), materiál (C24). Ukladá sa pri zákazke (SPS.SP.proj).

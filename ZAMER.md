@@ -16,6 +16,8 @@
 7. **Plynulosť je funkcia.** Sekanie, dvojité načítanie, skákanie panelov = chyba rovnako ako zlý výpočet. Program musí byť ľahký (aj na tablete).
 8. **Učiť sa.** Raz povedané sa nemá opakovať – pravidlá sa zapisujú (SPOJE_PRAVIDLA.md, STATIKA_PRAVIDLA.md) a program ich používa.
 
+- 15. 12. **Jeden princíp pre celý program**: strecha z Pamiru aj nakreslená v programe je ten istý model (prvky, prúty, prierezy, steny s pomúrnicou). Každá nová funkcia musí fungovať na oboch bez výnimiek – nakreslené sa preto prevádza na rovnaký tvar ako import z Pamiru.
+- 15. 12. Kreslenie ako SCIA, ale bez zadávania rovín (rovina sa odvodí z prvého bodu). Musí pôsobiť presne, „nie ako detská hračka“: kríž namiesto kurzora, značky prichytenia, mm, uhly, súradnice, písanie čísel.
 - 15. 12. Nikde žiadny horizontálny posuvník (report, panely, okná) – obsah sa zalomí alebo zmenší; nič nesmie byť orezané ani nalepené na okraj panela; ikony v pásoch vždy na stred.
 
 ## Pri návrhoch pre spoje a statiku
