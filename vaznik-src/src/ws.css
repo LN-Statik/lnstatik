@@ -2730,3 +2730,9 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .dw-lv input{width:52px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:rgba(10,12,14,.55);color:#EEF0F2;font-size:12px;text-align:center}
 #pg .dw-lv button{font-size:11.5px;padding:0 6px!important;color:#AEB5BD}#pg .dw-lv button.on{color:#9CCBFF;background:rgba(90,168,255,.18)}
 .dw-r1:has(.dw-acts) .dw-lv input{display:none}
+#pg .dw-bar .dw-tb{flex-direction:column;height:40px!important;min-width:46px!important;padding:3px 4px 2px!important;gap:1px}
+#pg .dw-bar .dw-tb span{font-size:10px;line-height:11px;color:#9AA1AA;white-space:nowrap}
+#pg .dw-bar .dw-tb.on span{color:#BFDDFF}
+.dw-bar{width:min(1180px,calc(100% - 150px))!important}
+#pg .dw-acts button{padding:0 5px!important}#pg .dw-lv select{max-width:72px}.dw-r1{gap:6px}
+#pg .dw-bar .dw-tb{min-width:42px!important}
