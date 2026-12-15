@@ -419,7 +419,7 @@ function gangMat() {
   return new THREE.MeshStandardMaterial({color: 0xFFFFFF, map: GANG, bumpMap: GANGB, bumpScale: 0.6, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
 }
 /* 15. 12.: po kreslení – 3D znova z modelu (kamera ostane) */
-function rebuild3d() { if (!V3 || !V3.box) return; const b = V3.box, c = V3.cam && V3.ctl ? {p: V3.cam.position.clone(), t: V3.ctl.target.clone()} : null; disposeV3(); view3d(b); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); }      /* pozadie a vzhľad ako po otvorení */ if (c && V3 && V3.cam) { V3.cam.position.copy(c.p); V3.ctl.target.copy(c.t); V3.ctl.update(); V3.need && V3.need(); } }
+function rebuild3d(fit) { if (!V3 || !V3.box) return; const b = V3.box, c = !fit && V3.cam && V3.ctl ? {p: V3.cam.position.clone(), t: V3.ctl.target.clone()} : null; disposeV3(); view3d(b); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); }      /* pozadie a vzhľad ako po otvorení */ if (c && V3 && V3.cam) { V3.cam.position.copy(c.p); V3.ctl.target.copy(c.t); V3.ctl.update(); V3.need && V3.need(); } }
 function disposeV3() { if (V3) { V3.dispose(); V3 = null; } }
 // prievlak (stena so zvýšeným spodkom) v Pamire často pokračuje jedným kusom aj dovnútra domu (25WW22: prievlak terasy ide až k vnútornej stene) –
 // časť, ktorá nadväzuje na plnú stenu, po prvú priečnu plnú stenu = plná stena; zvyšok ostáva prievlak (používateľ 30. 11.)
@@ -710,7 +710,7 @@ function view3d(box) {
     live: () => box.classList.contains('ws-ana'),
     hide: (set, on) => { if (box.classList.contains('ws-ana')) return; if (!on) { api3.grpApply(); G.children.forEach(ch => { if (ch.userData.wid) ch.visible = true; }); return; } G.children.forEach(ch => { const u = ch.userData, k = u.mk != null ? u.mk : u.mkE != null ? u.mkE : u.wid; if (k != null && set.has(k)) ch.visible = false; }); need = true; },
     onChange: L => { if (!SPS.SP) return; SPS.SP.drw = L; spSaveStat(); drwMerge(VZ.R, L); if (box.classList.contains('ws-ana')) { try { spL.rebuild(); } catch (e) { console.warn('statika po kreslení', e); } need = true; } },      /* v statike sa model prekreslí hneď z toho istého R */
-    onExit: ch => { if (ch && alive) setTimeout(rebuild3d, 0); }});
+    onExit: (ch, fit) => { if (ch && alive) setTimeout(() => rebuild3d(fit), 0); }});
   const sh = ev => !VT.shift || ev.shiftKey ? ev : new PointerEvent(ev.type, {clientX: ev.clientX, clientY: ev.clientY, pointerType: ev.pointerType, pointerId: ev.pointerId, button: ev.button, buttons: ev.buttons, shiftKey: true, altKey: ev.altKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey});
   let hovE = null, hovR = 0; cv.addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; if (ev.pointerType === 'mouse' && ev.buttons && !(SPS.P || SPS.T) && !DT.drag) { hovE = null; return; }      /* pri ťahaní kamery žiadne hľadanie pod kurzorom (bolo to drahé a trhalo) */
     hovE = sh(ev); if (!hovR) hovR = requestAnimationFrame(() => { hovR = 0; if (hovE) { if (DT.on) DT.move(hovE); else spL.move(hovE); } hovE = null; }); });      // najviac raz za snímok cv.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse' || (ev.pointerType === 'pen' && !ev.buttons)) spL.leave(); });
