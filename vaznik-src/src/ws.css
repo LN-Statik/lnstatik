@@ -2528,3 +2528,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .an-prop2 [data-slot="ld"] .an-ld .ro-seg{flex-wrap:wrap}
 #pg .an-ld label.an-ldw{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:8px}
 #pg .an-prop2 [data-slot="ld"] .an-ld label.an-ldw{grid-template-columns:70px 1fr}
+/* 15. 12. používateľ: šípky na stred pásu, pás štíhlejší a o dosť menej výrazný */
+#pg .an-side.n::after{left:-21px!important;width:13px!important;border-radius:7px!important;background:rgba(255,255,255,.025)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid rgba(255,255,255,.04)!important}
+#pg .an-side.n .an-sxo{left:-21px!important;width:15px!important;display:flex!important;align-items:center;justify-content:center;opacity:.45}
