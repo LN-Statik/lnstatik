@@ -29,9 +29,14 @@ const fromPilgr = T => { const r = v => Math.round(v * 100) / 100, a = 1.3, s = 
   fa00: r(T.fa[0][0] * a), fa9090: r(T.fa[6][6] * a), k1: r((T.fa[0][6] - T.fa[0][0]) * a / 90 * 1000) / 1000, k2: r((T.fa[0][6] - T.fa[0][0]) * a / 90 * 1000) / 1000, a0: 90,
   ft0: r(T.ft[6] * s), fc0: r(T.fc[6] * s), fv0: r(T.fv[0] * s), ft90: r(T.ft[0] * s), fc90: r(T.fc[0] * s), fv90: r(T.fv[6] * s), g0: 0, kv: 0,
   src: 'odvodené z Pilgr 2008, tab. 3–6 (×γM) – nahradiť vyhlásením o parametroch výrobcu'}; };
-export const PLT_DEF = {v: 2, kont: true, gMa: 1.3, gMs: 1.25, def: 'M20',      /* kont: 8.8.5.1(3),(4) tlačený kontakt – 15. 12. používateľ: áno */
+export const PLT_DEF = {v: 3, kont: true, gMa: 1.3, gMs: 1.25, def: 'GNA20',      /* kont: 8.8.5.1(3),(4) tlačený kontakt – 15. 12. používateľ: áno */
   src: 'STN EN 1995-1-1 čl. 8.8; parametre dosky zo skúšok (vyhlásenie o parametroch); predvolené odvodené z Pilgr 2008 – OVERIŤ',
-  typ: PILGR.map(fromPilgr)};
+  typ: [
+    /* 15. 12.: MiTek GNA20-MIT (výroba MiTek Vyškov, osvedčenie 1020-CPR-070038938 podľa EN 14545:2008 – doklad používateľa). Deklarované hodnoty výrobcu podľa
+       Materials 2026, 19(16), 3542, tab. 4 (zdroj [14] = vyhlásenie o parametroch MiTek) – OVERIŤ priamo vo vyhlásení o parametroch; γ0 = −0,30 (jednotka OVERIŤ), ρk = 350 kg/m³. */
+    {id: 'GNA20', re: 'GNA\\s*-?20|M\\s*-?20', t: 1.0, red20: 1, dir: 'l', fa00: 2.83, fa9090: 1.63, k1: -0.013, k2: 0.0004, a0: 29, ft0: 152, fc0: 89, fv0: 61, ft90: 83, fc90: 70, fv90: 42, g0: -0.3, kv: 0.87,
+      src: 'MiTek GNA20-MIT – deklarované vlastnosti (EN 14545:2008) podľa Materials 2026 tab. 4 – OVERIŤ vo vyhlásení o parametroch'},
+    ...PILGR.map(fromPilgr).map(t => t.id === 'M20' ? Object.assign(t, {re: '^M20-PILGR$'}) : t)]};
 export const PLT_KEYS = [['t', 't', 'mm', 'hrúbka dosky'], ['fa00', 'f<sub>a,0,0,k</sub>', 'MPa', '8.8.4'], ['fa9090', 'f<sub>a,90,90,k</sub>', 'MPa', '8.8.4'], ['k1', 'k<sub>1</sub>', 'MPa/°', '(8.44)'], ['k2', 'k<sub>2</sub>', 'MPa/°', '(8.44)'], ['a0', 'α<sub>0</sub>', '°', '(8.44)'],
   ['ft0', 'f<sub>t,0,k</sub>', 'N/mm', '(8.58)'], ['fc0', 'f<sub>c,0,k</sub>', 'N/mm', '(8.58)'], ['fv0', 'f<sub>v,0,k</sub>', 'N/mm', '(8.56)'], ['ft90', 'f<sub>t,90,k</sub>', 'N/mm', '(8.59)'], ['fc90', 'f<sub>c,90,k</sub>', 'N/mm', '(8.59)'], ['fv90', 'f<sub>v,90,k</sub>', 'N/mm', '(8.57)'], ['g0', 'γ<sub>0</sub>', '°', '(8.56)'], ['kv', 'k<sub>v</sub>', '–', '(8.60)'], ['red20', 'k (rozpätie > 20 m)', '–', 'Pilgr – OVERIŤ']];
 
