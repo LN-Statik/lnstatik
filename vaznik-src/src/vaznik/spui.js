@@ -381,7 +381,7 @@ export function spLayer3d(ctx) {
     const onLine = (p, A, B) => { const d = sub3(B, A), t = dot3(sub3(p, A), d) / (dot3(d, d) || 1); return [A[0] + d[0] * t, A[1] + d[1] * t, A[2] + d[2] * t]; };
     const segD = (p, A, B) => { const d = sub3(B, A), L2 = dot3(d, d) || 1, t = Math.max(0, Math.min(1, dot3(sub3(p, A), d) / L2)); return dist(p, [A[0] + d[0] * t, A[1] + d[1] * t, A[2] + d[2] * t]); };
     const axP = a => a && a.length === 4 ? [[a[0], a[1]], [a[2], a[3]]] : a && a.length === 2 ? a : null;      /* os z IFC: [x0, y0, x1, y1] v rovine prvku */
-    R.sol.forEach((S, k) => { if (!S) return;
+    R.sol.forEach((S, k) => { if (!S || S.wf) return;      /* rám drevenej steny (kreslenie) sa v statike strechy nepočíta */
       let M = (S.members || []).filter(m => axP(m.axis)).map(m => { const q = axP(m.axis), A = toWorld(S, [q[0][0], q[0][1], 0]), B = toWorld(S, [q[1][0], q[1][1], 0]); return {m, A, B, A0: A, B0: B, d: sub3(B, A), pas: /Horn|Doln/.test(m.kind || '') || S.members.length === 1, h: (m.mxq && m.mxq.h) || 120}; });
       /* 15. 12. používateľ: kreslenie prútov v úprave – SP.geo[typ alebo '#'+k] = {add: [{a:[x,y], b:[x,y], b, h}], del: [index prúta]} v rovine prvku; pridaný prút = výplň (konce sa pripoja na pás / uzol ako pri IFC) */
       { const g1 = GEO[S.tm] || {}, g2 = GEO['#' + k] || {}, del = new Set([...(g1.del || []), ...(g2.del || [])]); if (del.size) M = M.filter(x => !del.has(S.members.indexOf(x.m)));

@@ -534,10 +534,10 @@ function view3d(box) {
       if (CH.has(i)) { G.add(new THREE.Mesh(ext(w.poly, zb, zTop + 0.5 - zb), new THREE.MeshStandardMaterial({color: 0x9C5E48, roughness: 0.95}))); return; }
       const lay = w.pl != null || w.gap != null, ph = lay ? (w.ph || 0) / 1000 : 0.045, wt = ((w.zt || 0) - (lay ? (w.gap || 0) : 0)) / 1000, mt = wt - (lay ? ph : 0.045);
       /* 14. 12. používateľ: kde je to jednoznačne stĺp alebo nosník (nie stena), betón – nosník = stena so zvýšeným spodkom, stĺp = pôdorys najviac 600 × 600 mm */
-      const xs = w.poly.map(q => q[0]), ys = w.poly.map(q => q[1]), col = Math.max(...xs) - Math.min(...xs) <= 600 && Math.max(...ys) - Math.min(...ys) <= 600, beam = w.zb != null && w.zb > zm + 50;
-      { const wm = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), col || beam ? concreteMat() : plasterMat()); wm.userData.wall = 1; if (w.drw) wm.userData.wid = 'W' + w.drw; if (col || beam) wm.userData.conc = 1; G.add(wm); wallEdge(wm); }
+      const xs = w.poly.map(q => q[0]), ys = w.poly.map(q => q[1]), col = Math.max(...xs) - Math.min(...xs) <= 600 && Math.max(...ys) - Math.min(...ys) <= 600, beam = !w.drw && w.zb != null && w.zb > zm + 50;      /* nakreslená stena vyššieho podlažia nie je nosník */
+      if (!w.timber) { const wm = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, mt - zb) - 0.001), col || beam ? concreteMat() : plasterMat()); wm.userData.wall = 1; if (w.drw) wm.userData.wid = 'W' + w.drw; if (col || beam) wm.userData.conc = 1; G.add(wm); wallEdge(wm); }
       });
-    try { VZ.rohy = stenyRohy(WS.filter((w, i) => !CH.has(i)), zm); VZ.rohy.forEach(r => { const w = r.A, lay = w.pl != null || w.gap != null, mt = r.lintel ? r.top / 1000 : ((w.zt || 0) - (lay ? (w.gap || 0) + (w.ph || 0) : 45)) / 1000, zb = r.zb / 1000;      /* 13. 12.: chýbajúci štvorec v rohu dvoch stien */
+    try { VZ.rohy = stenyRohy(WS.filter((w, i) => !CH.has(i) && !w.timber), zm); VZ.rohy.forEach(r => { const w = r.A, lay = w.pl != null || w.gap != null, mt = r.lintel ? r.top / 1000 : ((w.zt || 0) - (lay ? (w.gap || 0) + (w.ph || 0) : 45)) / 1000, zb = r.zb / 1000;      /* 13. 12.: chýbajúci štvorec v rohu dvoch stien */
       const wm = new THREE.Mesh(ext(r.poly, zb, Math.max(0.05, mt - zb) - 0.001), plasterMat()); wm.userData.wall = 1; G.add(wm); wallEdge(wm); }); } catch (e) { console.warn('rohy stien', e); } }
   // POMÚRNICA zo spoločného tvaru (platesOf – aj s úpravami používateľa: predĺženie, rezy, zmazanie); dá sa prestavať samostatne bez celého 3D
   let POMG = []; const pomExt = (P, z, h) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0] / 1000, p[1] / 1000))), {depth: h, bevelEnabled: false}); g.translate(0, 0, z); return g; };
