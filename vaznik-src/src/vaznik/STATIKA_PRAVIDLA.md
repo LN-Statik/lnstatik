@@ -128,6 +128,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 15. 12. Titulka reportu: izometria celého modelu z juhozápadu (nie aktuálny pohľad), skutočné drevo a steny bez vrstiev statiky, sieť a popisy skryté, priehľadné PNG orezané na objekt.
 - 15. 12. Poučenie: `overflow-x` na paneloch 2D (.p2-side, .p2-lyr) a globálne `::-webkit-scrollbar` na celej stránke – 2D bolo menej plynulé; obmedzovať len na konkrétne panely, nie na celý #pg.
 
+- 15. 12. Vietor mimo úpravy ako v SCII: šípky kolmo na rovinu strechy v rastri 1,4 m – tlak (cpe > 0) modré do plochy, sanie oranžové od plochy, dĺžka podľa |cpe|·qp (rozhodujúca hodnota cpe oblasti).
+
 ## 5. Poučenia z ladenia
 - 14. 12. „v karte všetko zelené, v 3D červené“: 3D farba = obálka všetkých zapnutých stavov + priehyb, karta ukazovala len aktívny stav. Karta Celkové a štítok v lište teraz ukazujú obálku všetkých stavov, rozhodujúci stav a tabuľku po stavoch (rezivo, priehyb, rozhodujúci prút); záložky Rezivo / Priehyb ostávajú pre aktívny stav.
 - 14. 12. „poskakuje obrazovka pri približovaní“ (2D): nová trieda .vz-mv (šípky pravidiel v Nastaveniach) sa zhodovala s triedou vz-mv, ktorú appka dáva na <html> počas posunu / zoomu → celá stránka dostala display:inline-flex a odsadenie. Premenované na vzr-mv. Poučenie: pred novou triedou CSS overiť grep-om, že sa nikde nepoužíva (aj v JS – classList).
