@@ -274,7 +274,7 @@ export function spLayer3d(ctx) {
   // inak 2× D02 = 4 uholníky, dva vedľa seba na jednom líci (1. 12.). Pri načítaní sa duplicita odstráni.
   { const keep = [], seen = []; let n = 0; (SPS.SP.list || []).forEach(sp => { const c = sp.t && byKey[sp.key]; if (c && c.kd === 'ul' && seen.some(o => o.t === sp.t && o.k === c.k && Math.hypot(o.at[0] - c.at[0], o.at[1] - c.at[1]) < 250)) { n++; return; } if (c) seen.push({t: sp.t, k: c.k, at: c.at}); keep.push(sp); });
     if (n) { SPS.SP.list = keep; SPS.dedup = (SPS.dedup || 0) + n; } }
-  const grp = new THREE.Group(); G.add(grp); const ghost = new THREE.Group(); G.add(ghost); const hov = new THREE.Group(); G.add(hov); const anaG = new THREE.Group(); G.add(anaG); [grp, ghost, hov, anaG].forEach(o => { o.userData.spl = 1; });      /* spl = vrstva spojov / statiky – pri statike sa skrýva len model */
+  const grp = new THREE.Group(); G.add(grp); const ghost = new THREE.Group(); G.add(ghost); const hov = new THREE.Group(); G.add(hov); const anaG = new THREE.Group(); G.add(anaG); SPS._anaG = anaG; SPS._spG = grp; [grp, ghost, hov, anaG].forEach(o => { o.userData.spl = 1; });      /* spl = vrstva spojov / statiky – pri statike sa skrýva len model */
   let pickSp = [];
   // plochy na kladenie: prúty väzníkov (každý zvlášť), pomúrnice, zavetrenie – neviditeľné telesá s presnými stenami
   const pickEl = [], pm = new THREE.MeshBasicMaterial({visible: false, side: THREE.DoubleSide}), W = (S, v) => { const w = toWorld(S, v); return [w[0] / 1000, w[1] / 1000, w[2] / 1000]; };

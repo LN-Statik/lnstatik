@@ -29,14 +29,27 @@ function snap(pose) { const A = window.__vzk; if (!A || !A.renderer) return ''; 
   try { if (pose) { c.position.fromArray(pose.p); c.up.fromArray(pose.u); if (t) { t.target.fromArray(pose.t); t.update && t.update(); } else c.lookAt(...pose.t); c.updateMatrixWorld(); }
     A.renderer.render(A.scene, c); const cv = A.renderer.domElement; snap.ar = cv.width / cv.height; return cv.toDataURL('image/jpeg', 0.86); }
   finally { if (pose) { c.position.copy(P0); c.up.copy(U0); if (t) { t.target.copy(T0); t.update && t.update(); } A.renderer.render(A.scene, c); } } }
+/* 15. 12. používateľ: titulka – nie aktuálny pohľad, bez pozadia, len nakreslený objekt (izometria z juhozápadu, orezané na objekt, priehľadné PNG) */
+function snapIso() { const A = window.__vzk; if (!A || !A.renderer || !A.THREE) return ''; const T = A.THREE, c = A.cam, t = A.ctl, P0 = c.position.clone(), T0 = t ? t.target.clone() : null, U0 = c.up.clone(), hid = [], sc = A.renderer.domElement;
+  const shw = SPS.ana && A.G ? A.G.children.filter(o => !o.isGroup && !o.visible) : []; shw.forEach(o => { o.visible = true; });      /* v statike je model skrytý – na obrázok skutočné drevo, bez vrstiev statiky */
+  try { A.scene.traverse(o => { const off = (o.userData && o.userData.bgq) || o.isSprite || o.type === 'GridHelper' || (SPS.ana && o === SPS._anaG); if (off && o.visible) { o.visible = false; hid.push(o); } });
+    const box = new T.Box3(); (A.G || A.scene).traverse(o => { if ((o.isMesh || o.isLineSegments) && o.geometry && !hid.some(h => h === o) && (() => { let p = o; while (p) { if (!p.visible) return false; p = p.parent; } return true; })()) box.expandByObject(o); }); if (box.isEmpty()) return '';
+    const ctr = box.getCenter(new T.Vector3()), rad = box.getSize(new T.Vector3()).length() / 2, d = new T.Vector3(-0.62, -0.8, 0.62).normalize(), dist = rad / Math.sin((c.fov || 40) * Math.PI / 360) * 1.02;
+    c.up.set(0, 0, 1); c.position.copy(ctr).addScaledVector(d, dist); if (t) { t.target.copy(ctr); t.update && t.update(); } else c.lookAt(ctr); c.updateMatrixWorld();
+    const cc = new T.Color(), ca = A.renderer.getClearAlpha(); A.renderer.getClearColor(cc); A.renderer.setClearColor(0x000000, 0); A.renderer.render(A.scene, c); A.renderer.setClearColor(cc, ca);
+    const W = sc.width, H = sc.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.drawImage(sc, 0, 0); const D = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (D[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 <= x0) return ''; const pd = 6, w = x1 - x0 + 2 * pd, h = y1 - y0 + 2 * pd, o2 = document.createElement('canvas'); o2.width = w; o2.height = h; o2.getContext('2d').drawImage(cv, x0 - pd, y0 - pd, w, h, 0, 0, w, h); snapIso.ar = w / h; return o2.toDataURL('image/png'); }
+  catch (e) { return ''; }
+  finally { hid.forEach(o => { o.visible = true; }); shw.forEach(o => { o.visible = false; }); c.position.copy(P0); c.up.copy(U0); if (t) { t.target.copy(T0); t.update && t.update(); } A.renderer.render(A.scene, c); } }
 const poseNow = () => { const A = window.__vzk; if (!A) return null; const r = a => a.toArray().map(v => Math.round(v * 1000) / 1000); return {p: r(A.cam.position), t: A.ctl ? r(A.ctl.target) : [0, 0, 0], u: r(A.cam.up)}; };
 
 /* obsah kapitoly → bloky (h = nadpis, p = odsek, t = tabuľka {hd, rows}, img) */
 function blocks(R, it, ctx) { const k = it.k, p = it.p || {}, B = [], h = t => B.push({h: t}), par = t => B.push({p: t}), tab = (hd, rows, cls) => B.push({t: {hd, rows, cls}}), D = SPS._anaData ? SPS._anaData() : [];
   const types = {}; (R.sol || []).forEach((S, kk) => { const t = types[S.tm] = types[S.tm] || {tm: S.tm, n: 0, k: kk, pre: pre(S.tm)}; t.n++; });
   const P = proj(R), Mdef = P.mat || 'C24', matOf = p0 => ((SPS.SP.mat || {})[p0]) || Mdef, MB = SPS.SP.memb || {};
-  if (k === 'tit') { if (!p.pose) { const ps = poseNow(); if (ps) { it.p = Object.assign({}, it.p, {pose: ps}); } } const im = snap((it.p || {}).pose);      /* 15. 12. používateľ: na prvú stranu pohľad na 3D model (pohľad sa zapamätá pri prvom zobrazení) */
-    B.push({tit: {img: im, ar: snap.ar || 1.6, t: p.t || 'Statický výpočet – drevené väzníky', zk: SPS.zk || '', m: P.miesto || (R.meta && R.meta.TextValue1) || '', who: P.autor || who(), kontr: P.kontr || '', rev: P.rev || '', d: new Date().toLocaleDateString('sk-SK')}}); return B; }
+  if (k === 'tit') { const im = snapIso();      /* 15. 12. používateľ: na prvú stranu pohľad na 3D model (pohľad sa zapamätá pri prvom zobrazení) */
+    B.push({tit: {img: im, ar: snapIso.ar || 1.6, t: p.t || 'Statický výpočet – drevené väzníky', zk: SPS.zk || '', m: P.miesto || (R.meta && R.meta.TextValue1) || '', who: P.autor || who(), kontr: P.kontr || '', rev: P.rev || '', d: new Date().toLocaleDateString('sk-SK')}}); return B; }
   h(p.t || CN[k]);
   if (k === 'prj') tab(['Položka', 'Hodnota', 'Zdroj / poznámka'], PF.map(([kk, n, ty, o, , src]) => { let v = P[kk]; if (ty === 'sel' && Array.isArray(o)) { const f = o.find(x => x[0] === String(v)); v = f ? f[1] : v; } if (ty === 'num' && v != null) v = nf(+v, 0) + ' ' + o; return [n, v == null || v === '' ? '–' : v, src || '']; }));
   else if (k === 'obr') { const src = snap(p.pose); if (src) B.push({img: src, ar: snap.ar || 1.6, cap: p.cap || ''}); else par('Obrázok sa nedá vytvoriť – otvor model.'); }
@@ -94,7 +107,7 @@ export const REP_CSS = `.rp-pg{width:${PW}px;height:${PH}px;background:#fff;colo
 .rp-in h2{font-size:15px;margin:6px 0 10px;color:#1d2126;font-weight:650}.rp-in p{margin:0 0 10px;color:#3b434b;font-size:11px}
 .rp-in table{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:10.5px}.rp-in th{background:#eef1f4;text-align:left;font-weight:600;padding:4px 6px;border-bottom:1px solid #c9ced4}.rp-in td{padding:3px 6px;border-bottom:1px solid #e6e9ec;vertical-align:top}
 .rp-in figure{margin:0 0 10px}.rp-in img{width:100%;height:auto;object-fit:cover;border-radius:4px;display:block}.rp-in figcaption{font-size:10px;color:#6b737c;margin-top:4px}
-.rp-tit{padding-top:70px}.rp-tit h1{font-size:26px;margin:0 0 22px;font-weight:650}.rp-tit .rp-tim{margin:0 0 30px}.rp-tit .rp-tim img{width:100%;max-height:520px;object-fit:cover;border-radius:4px;display:block}.rp-tit dl{display:grid;grid-template-columns:140px 1fr;gap:8px 12px;font-size:13px}.rp-tit dt{color:#6b737c}.rp-tit dd{margin:0}`;
+.rp-tit{padding-top:70px}.rp-tit h1{font-size:26px;margin:0 0 22px;font-weight:650}.rp-tit .rp-tim{margin:0 0 30px}.rp-tit .rp-tim img{display:block;max-width:100%;max-height:520px;margin:0 auto;object-fit:contain}.rp-tit dl{display:grid;grid-template-columns:140px 1fr;gap:8px 12px;font-size:13px}.rp-tit dt{color:#6b737c}.rp-tit dd{margin:0}`;
 
 export function repView(el, R) {
   const st = {sel: null}; let tok = 0;

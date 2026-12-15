@@ -2541,8 +2541,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .an-side.n .an-sr{justify-content:center}
 /* 15. 12. používateľ: „horizontálny posuvník nechcem mať – v reporte ani hocikde inde“.
    Panely a zoznamy: obsah sa zalomí, do strany sa neposúva. Náhľady (A4, tabuľky) sa môžu posunúť touchpadom, ale pás posuvníka sa nekreslí. */
-.ws-lw,.vzk-diff ul,.sp-ins,.sp-lib .lst,.kchk,.spv,.out-l,.stdl,.stab,.stab2,.st-pan,.st-sheet,.st-cs,.st-set .stb,.pl-side,.vz-pl,.vw-find .vfl,.p2-lyr,.pf-ov,.pf-2 section,.tl-l,.ws-pop2,.kq-d,.ap-scr,.p2-side.cmp,.sj-rt,.p2-sumw,.sj-mn,.ap-bd>.sk-sec,#pg .sj-pop3 .sj-body,#pg .sj-pop3 .sj-sw,#pg .sj-shw,#pg .dd-m,#pg .zt .zt-b,#pg .an-prop .pp-b,#pg .an-dlg .ad-b,#pg .rp .rp-l,#pg .an-prop2 [data-slot="pos"]{overflow-x:clip!important}      /* clip (nie hidden) – z prvku nespraví ďalší posuvník, 15. 12. „milión skrolovacích blbostí“ */
-#pg ::-webkit-scrollbar:horizontal{height:0!important;display:none}
+.ws-lw,.vzk-diff ul,.sp-ins,.sp-lib .lst,.kchk,.spv,.out-l,.stdl,.stab,.stab2,.st-pan,.st-sheet,.st-cs,.st-set .stb,.vw-find .vfl,.pf-ov,.pf-2 section,.tl-l,.ws-pop2,.kq-d,.ap-scr,.sj-rt,.sj-mn,.ap-bd>.sk-sec,#pg .sj-pop3 .sj-body,#pg .sj-pop3 .sj-sw,#pg .sj-shw,#pg .dd-m,#pg .zt .zt-b,#pg .an-prop .pp-b,#pg .an-dlg .ad-b,#pg .rp .rp-l,#pg .an-prop2 [data-slot="pos"]{overflow-x:clip!important}      /* clip (nie hidden) – z prvku nespraví ďalší posuvník, 15. 12. „milión skrolovacích blbostí“ */
+#pg .ap-scr::-webkit-scrollbar:horizontal,#pg .an-prop .pp-b::-webkit-scrollbar:horizontal,#pg .an-dlg .ad-b::-webkit-scrollbar:horizontal,#pg .rp .rp-l::-webkit-scrollbar:horizontal,#pg .zt .zt-b::-webkit-scrollbar:horizontal{height:0!important;display:none}      /* len v paneloch – nie na celej stránke (2D má tisíce prvkov) */
 #pg .rp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 #pg .rp-tiles .rp-add,#pg .rp-tiles .rp-add b,#pg .rp-tiles .rp-add small{min-width:0;overflow-wrap:anywhere;white-space:normal}
 /* 15. 12. zbalený ľavý panel – len pás ikon */
