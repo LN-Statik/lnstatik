@@ -2555,3 +2555,13 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .zt-pj .pj-tabs button{padding:6px 14px;border-radius:8px;font-size:12.5px;color:var(--muted);background:none;border:0;cursor:pointer}
 #pg .zt-pj .pj-tabs button.on{background:rgba(255,255,255,.1);color:var(--ink);font-weight:600}
 #pg .zt-pj{min-height:520px}
+/* 15. 12. zaťažovací panel – vlastnosti vľavo */
+#pg .an-prop2.an-zp .zp-c>div{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+#pg .an-prop2.an-zp .zp-c span i{font-style:normal;color:var(--muted);font-size:11px}
+#pg .an-prop2.an-zp .zp-c .pp-in{width:96px}
+#pg .an-prop2.an-zp .zp-t{font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:none;color:var(--muted);cursor:pointer;white-space:nowrap}
+#pg .an-prop2.an-zp .zp-t.on{color:#9BE3AE;border-color:rgba(155,227,174,.35)}
+#pg .an-prop2.an-zp .zp-c.off span{opacity:.5}
+#pg .an-prop2.an-zp .zp-w{font-size:11px;color:var(--muted);font-style:normal}
+#pg .an-prop2.an-zp .pp-n{font-size:11px;color:var(--muted);margin:8px 2px 2px}
+#pg .an-prop2.an-zp{width:320px}

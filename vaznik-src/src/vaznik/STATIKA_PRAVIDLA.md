@@ -136,6 +136,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 
 - 15. 12. Vlastná tiaž mimo úpravy: bez pásov na prútoch (škaredé a pomalé), drevo normálne + popis „automaticky z prierezu a objemovej hmotnosti“. Podhľad = vodorovný zaťažovací panel na úrovni spodných pásov (zjednotenie zaťažovacích šírok v rastri 250 mm, medzery do 0,75 m zaplnené, orezané na pôdorys stien), obrys, šípky každých 1,5 m, jedna hodnota.
 
+- 15. 12. Zaťažovacie panely (SCIA): ZP1… = roviny strechy (horné pásy), ďalšie = podhľad (vodorovný, obrys = pôdorys nosných stien so spodkom pod −1 m, výška = medián spodných pásov; zaťažuje spodné pásy). Klik na panel pri zobrazení zaťaženia = vlastnosti vľavo: typ, plocha, sklon/výška, pre každý stav iná hodnota kN/m² (prázdne = zo stavu, sneh ešte × μ₁) alebo „nepôsobí“; uložené v Z.pan a platí aj vo výpočte. Rozrátanie na prúty = zaťažovacia šírka prúta (ako doteraz).
+
 ## 5. Poučenia z ladenia
 - 14. 12. „v karte všetko zelené, v 3D červené“: 3D farba = obálka všetkých zapnutých stavov + priehyb, karta ukazovala len aktívny stav. Karta Celkové a štítok v lište teraz ukazujú obálku všetkých stavov, rozhodujúci stav a tabuľku po stavoch (rezivo, priehyb, rozhodujúci prút); záložky Rezivo / Priehyb ostávajú pre aktívny stav.
 - 14. 12. „poskakuje obrazovka pri približovaní“ (2D): nová trieda .vz-mv (šípky pravidiel v Nastaveniach) sa zhodovala s triedou vz-mv, ktorú appka dáva na <html> počas posunu / zoomu → celá stránka dostala display:inline-flex a odsadenie. Premenované na vzr-mv. Poučenie: pred novou triedou CSS overiť grep-om, že sa nikde nepoužíva (aj v JS – classList).
