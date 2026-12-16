@@ -13,7 +13,7 @@ import {contacts, platesOf, zavApply, POME, lowBlocked} from './spoje.js';
 import {navrh2d, whoEnds} from './navrh2d.js';
 import {pomSpoj, stenyRohy, stenySev} from './steny2d.js';
 import {objAt, objInfo, stenyObj, vaznikyObj, polyD, segDist} from './objekty.js';
-import {EMPTY_D, drwMerge, drwTool} from './kreslenie.js';
+import {EMPTY_D, drwMerge, drwTool, roofEdges} from './kreslenie.js';
 import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, thumbOf, spSaveStat} from './spui.js';
 import {lib as spLib} from './spkat.js';
 import {call} from '../tectum/api.js';
@@ -711,7 +711,7 @@ function view3d(box) {
   const cv = renderer.domElement, VT = window.__vzkTouch || (window.__vzkTouch = {shift: false});
   /* 15. 12. používateľ: kreslenie prvkov v 3D ako v SCII (kreslenie.js) – nakreslené sa uloží do SP.drw a prejde rovnakou stavbou modelu ako prvky z Pamiru */
   /* 15. 12. používateľ: „prečo je strešnú rovinu vidieť len s ceruzkou?“ – nakreslené strešné roviny sú vždy v 3D (polopriehľadné, výrazné hrany) */
-  { const F = R.roofDrw || []; if (F.length) { const P = [], L = []; F.forEach(f => { const Q = f.plan.map(p => [p[0] / 1000, p[1] / 1000, (f.a * p[0] + f.b * p[1] + f.c) / 1000]); for (let i = 1; i < Q.length - 1; i++) P.push(...Q[0], ...Q[i], ...Q[i + 1]); Q.forEach((q, i) => L.push(...q, ...Q[(i + 1) % Q.length])); });
+  { const F = R.roofDrw || []; if (F.length) { const P = [], L = []; F.forEach(f => { const Q = f.plan.map(p => [p[0] / 1000, p[1] / 1000, (f.a * p[0] + f.b * p[1] + f.c) / 1000]); for (let i = 1; i < Q.length - 1; i++) P.push(...Q[0], ...Q[i], ...Q[i + 1]); }); roofEdges(F).forEach(([a, b]) => L.push(...a.map(v => v / 1000), ...b.map(v => v / 1000)));
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: 0x8fb3d9, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide})); m.userData.roofDrw = 1; m.raycast = () => {}; G.add(m);
     const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); const ln = new THREE.LineSegments(gl, new THREE.LineBasicMaterial({color: 0xC9D9EA, transparent: true, opacity: 0.9})); ln.userData.roofDrw = 1; G.add(ln); } }
   const DT = drwTool({THREE, scene, cam, ctl, renderer, dom: cv, box, R: () => VZ.R, SP: () => SPS.SP, need: () => { need = true; },
