@@ -71,6 +71,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 16. 12. Kreslenie bez mriežky: kde nie je čo chytiť, je voľný bod (1 mm), nie zaokrúhlenie na 100 mm; body (rohy, konce) sa chytajú do 18 px.
 - 16. 12. Klávesy po výbere v zozname (Typ, Výplň…) idú späť do modelu; Delete/Esc fungujú aj keď je kurzor v zozname. Väzník podľa strechy sa nevytvorí, ak by horný pás klesol k spodnému (úžľabie / nárožie nad čiarou) – povie prečo.
 - 16. 12. Druhý bod: zámok smeru (os X/Y) aj orto (Shift/Ctrl) sa chytí na priesečník s hranou steny / osou pomúrnice / hranou strechy v pôdoryse (výška z prvého bodu), skúša 6 najbližších hrán; väzník/strecha/stena nechytajú stĺpiky a prahy rámov.
+- 16. 12. Náhľad nulovej steny (prvý klik, kurzor na tom istom bode) nesmie spadnúť – prázdne teleso sa nekreslí.
 - 15. 12. Výška strešnej roviny = Výška (vrch stien pod strechou automaticky / zadaná) + Rovina (na pomúrnici / vrch krokvy + h/cos α / odsadenie mm); z sa prepočíta pri každej zmene stien. Strecha podľa stien: takmer rovnaké obdĺžniky (škáry v rohoch) = jedna strecha.
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
