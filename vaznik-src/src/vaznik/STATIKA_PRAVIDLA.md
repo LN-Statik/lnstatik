@@ -66,6 +66,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 16. 12. Náhľad strechy počas kreslenia = to isté, čo vznikne po uzavretí (pravouhlý obrys po častiach s úžľabím), nie konvexný obal.
 - 16. 12. Väzník „podľa strechy“ (predvolené, keď je nakreslená strecha): klik na dve podpery, horný pás = strešná rovina nad čiarou podpier (rovina „na pomúrnici“ = spodok horného pásu, „vrch krokvy“ = vrch), päta = priesečník osí pásov do 1,5 m za podperou, inak zvislica; vyloženie horného pásu až po okraj strechy len ak strecha k nemu stále klesá; zmena strechy väzníky prepočíta (S1/S2 = podpery). Výplň: sedlový Fink/stĺpik/dvojitý Fink (auto: nad 11 m dvojitý), inak zvislice v zlomoch + diagonály ~1,8 m. OVERIŤ: vyloženie v statike (konzola) a označenia po zmene strechy.
 - 16. 12. Viac striech naraz = horná obálka: časť roviny pod inou strechou sa odreže (úžľabie = priesečník), zhodné roviny len raz (plocha pre zaťaženie sa nezdvojí); hrany bez vnútorných rezov.
+- 16. 12. Druhý bod (zámok smeru + hrana/os) má rovnaký žltý znak ako prvý (krúžok pri hrane/osi).
 - 15. 12. Výška strešnej roviny = Výška (vrch stien pod strechou automaticky / zadaná) + Rovina (na pomúrnici / vrch krokvy + h/cos α / odsadenie mm); z sa prepočíta pri každej zmene stien. Strecha podľa stien: takmer rovnaké obdĺžniky (škáry v rohoch) = jedna strecha.
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
