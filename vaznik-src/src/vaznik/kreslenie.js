@@ -639,6 +639,7 @@ export function drwTool(o) {
     if (nums.length === 3) { const P = A ? add3(A, nums) : nums; if (!A) { A = P; lastZ = A[2]; plane = {n: [0, 0, 1], p: A, nm: 'vodorovne'}; } else finish(P); preview(); return; }
     if (!A || !cur || !cur.p) return; const dir = cur.dir || nrm(sub(cur.p, A)); if (!isFinite(dir[0])) return; finish(add3(A, mul3(dir, nums[0]))); preview(); }
   function key(ev) { if (!T.on) return false; const k = ev.key;
+    if ((ev.ctrlKey || ev.metaKey) && /^[fF]$/.test(k)) { if (WE) return true; tool = 'vyber'; A = null; RP = []; tb = ''; sel.clear(); list.forEach(d => { if (!d.wall && !d.roof && d.A && d.B && lvOk(d)) sel.add(d.id); }); barUpd(); drawAll(); preview(); flash('Označené drevené prvky: ' + sel.size + ' (väzníky, krokvy, prúty, stĺpy).'); return true; }      /* 16. 12. používateľ: Ctrl+F = všetky drevené prvky */
     if ((ev.ctrlKey || ev.metaKey) && /^[zZ]$/.test(k)) { if (ev.shiftKey) doRedo(); else doUndo(); return true; } if ((ev.ctrlKey || ev.metaKey) && /^[yY]$/.test(k)) { doRedo(); return true; }
     if (/^[0-9.,\- ;]$/.test(k) && !ev.ctrlKey && !ev.metaKey && (A || tb || k !== ' ')) { tb += k; if (!A && tool === 'vaznik') preview(); showTip(LE); return true; }
     if (k === 'Backspace' && tb) { tb = tb.slice(0, -1); if (!A && tool === 'vaznik') preview(); showTip(LE); return true; }
