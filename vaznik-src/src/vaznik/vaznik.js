@@ -730,7 +730,8 @@ function view3d(box) {
   box.addEventListener('pointerdown', ev => { if (ev.target !== cv) return; if (ev.pointerType === 'pen') { pen = ev.pointerId; navPen = true; } }, true);      // pero nikdy neotáča kamerou
   const penEnd = ev => { if (ev.pointerId !== pen) return; pen = null; navPen = false; };
   window.addEventListener('pointerup', penEnd, true); window.addEventListener('pointercancel', penEnd, true);
-  cv.addEventListener('pointerdown', ev => { if (DT.on && ev.button === 0 && DT.grab(ev)) ctl.enabled = false;      /* ťahanie konca nakresleného prúta */ if (ev.pointerType === 'touch') { nT++; if (nT > 1) multi = true; } d0 = [ev.clientX, ev.clientY, ev.button, ev.pointerType]; if (ev.pointerType === 'pen') spL.move(sh(ev)); });
+  box.addEventListener('pointerdown', ev => { if (ev.target === cv && DT.on && ev.button === 0 && DT.grab(ev)) { ctl.enabled = false; ev.stopImmediatePropagation(); d0 = [ev.clientX, ev.clientY, ev.button, ev.pointerType]; } }, true);      /* 16. 12. používateľ: „klikol som na bodku steny a neťahalo sa to“ – ťahanie konca chytí myš skôr než otáčanie pohľadu */
+  cv.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch') { nT++; if (nT > 1) multi = true; } d0 = [ev.clientX, ev.clientY, ev.button, ev.pointerType]; if (ev.pointerType === 'pen') spL.move(sh(ev)); });
   cv.addEventListener('contextmenu', ev => { if (DT.on) ev.preventDefault(); });
   cv.addEventListener('pointercancel', ev => { if (ev.pointerType === 'touch') { nT = Math.max(0, nT - 1); if (!nT) multi = false; } d0 = null; });
   cv.addEventListener('pointerup', ev => { if (DT.drag) { DT.drop(ev); ctl.enabled = true; d0 = null; return; }

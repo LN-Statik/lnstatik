@@ -60,6 +60,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 15. 12. Mriežka statiky sa kreslí aj bez prútov (steny alebo prázdny projekt).
 - 16. 12. Sieť pri kreslení = tá istá ako v statike (veľkosť, farba, priehľadnosť), len vo výške aktívneho podlažia – zapnutie/vypnutie ceruzky nič neposunie.
 - 16. 12. Predĺžiť: pred klikom náhľad – krúžok = koniec, ktorý sa pohne, priesvitný nový tvar (zelená = predĺži, červená = skráti) a „+/− mm“; klik mimo priesečníka nič nezmení a povie prečo; Esc zruší.
+- 16. 12. Ťahanie štvorčeka na konci: chytí myš skôr než otáčanie pohľadu (pohľad sa nehne); štvorček steny je navrchu a ťahá sa v jeho výške; neprichytáva sa na stĺpiky/prahy rámov ani na ťahanú stenu.
 - 15. 12. Výška strešnej roviny = Výška (vrch stien pod strechou automaticky / zadaná) + Rovina (na pomúrnici / vrch krokvy + h/cos α / odsadenie mm); z sa prepočíta pri každej zmene stien. Strecha podľa stien: takmer rovnaké obdĺžniky (škáry v rohoch) = jedna strecha.
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
