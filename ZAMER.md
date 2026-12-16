@@ -131,3 +131,4 @@
 - 14. 12.: Žiadne vysvetľujúce nápisy a podtituly typu „statický výpočet – … PREDBEŽNÉ, kým ho neoverí statik“ v oknách; ak treba, len krátka značka OVERIŤ pri hodnote. Okná (tabule) ako Spoje v 2D: v strede, podľa obsahu, priesvitné; plné len karty pod textom.
 - 14. 12.: Okná / tabule majú PEVNÚ veľkosť – pri prepínaní záložiek sa nesmú rozťahovať ani zmenšovať (Nastavenia 1180 × 900 px, obsah sa posúva vnútri). Štandard pre nové okná.
 - (14. 12.) Spodná lišta šetrí miesto: akcie ako ikonky s popisom v bubline (napr. Podpery podľa pravidiel).
+- 16. 12. (rezivo a výroba): uvažuje rezivom 5 m, kus max. 4970 (dodávka ±5 mm, pílenie); styky dáva po 0,5 m (470, 970…) tam, kde kus pri preprave nie je bez opory; radšej nechá rezervu a zarežú na stavbe (nárožná krokva +250–350), než by kus vyšiel kratší. Dva kusy nesmú byť nikdy cez seba – model = výrobný výkres.
