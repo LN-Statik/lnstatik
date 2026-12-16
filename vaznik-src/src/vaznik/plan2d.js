@@ -13,7 +13,7 @@ import {lib as spLib, typeList, GROUPS, tyAlias, setProjTy, saveType, delType} f
 import {LOGO} from './logo.js';
 import {symIcoT, symIcoL, libRowsHtml} from './spui.js';
 
-const NAMES = Object.keys(BL2), TIP = {B01: 'THT spoj – nárožie, nárožná krokva', B02: 'THT (napájací na väzníku)', B03: 'THT – napájací na nárožnom', C01: 'zavetrovací pás', D02: 'uholník na pomúrnici', D05: 'uholník – napájací na väzníku', E01: 'krokvová (väznicová) spojka'};
+const NAMES = Object.keys(BL2), TIP = {B01: 'THT spoj – nárožie, nárožná krokva', B02: 'THT (námetok na väzníku)', B03: 'THT – námetok na nárožnom', C01: 'zavetrovací pás', D02: 'uholník na pomúrnici', D05: 'uholník – námetok na väzníku', E01: 'krokvová (väznicová) spojka'};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const NS = 'vector-effect="non-scaling-stroke"';
 // uloženie v prehliadači (IndexedDB): pôdorys + symboly na zákazku, najviac 20 zákaziek (VELKOST.md: história vždy s limitom)
@@ -484,7 +484,7 @@ function wireFile(box, panZoom) {
 // MIESTA PRE DETAIL (3. 12. používateľ: „chytať hocijaké body je katastrofa – vymyslieť pohodlné vkladanie blokov“):
 // detail sa prichytáva len na miesta, kam taký detail patrí (podľa pravidiel 2D: uloženie na pomúrnici, napájací na nárožnom, krokva × väzník…), s otočením z pravidla
 const FAM = t => /^D0[1-4,6]$/.test(t) || t === 'D02' ? 'D' : t === 'D05' ? 'D05' : /^B0[35]$/.test(t) ? 'B03' : t === 'B02' ? 'B02' : /^B0[14]$/.test(t) ? 'B01' : t[0];
-const KIND_N = {D: 'uloženie na pomúrnici', D05: 'napájací na väzníku – spodný pás', B03: 'napájací na nárožnom', B02: 'napájací na väzníku – horný pás', B01: 'nárožie / nárožná krokva', E: 'krokva × väzník', A: 'kotva pomúrnice', G: 'stret osí'};
+const KIND_N = {D: 'uloženie na pomúrnici', D05: 'námetok na väzníku – spodný pás', B03: 'námetok na nárožnom', B02: 'námetok na väzníku – horný pás', B01: 'nárožie / nárožná krokva', E: 'krokva × väzník', A: 'kotva pomúrnice', G: 'stret osí'};
 function places() { if (P._pl && P._pl.D === P.D) return P._pl.v; const R = autoSymbols(P.D), {lines} = pieces(P.D), gen = [];
   for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) { const a = lines[i], b = lines[j]; if (a.k === '?' || b.k === '?') continue; const r = {x: a.b.x - a.a.x, y: a.b.y - a.a.y}, q2 = {x: b.b.x - b.a.x, y: b.b.y - b.a.y}, den = r.x * q2.y - r.y * q2.x; if (Math.abs(den) < 1e-6) continue; const q = {x: b.a.x - a.a.x, y: b.a.y - a.a.y}, t = (q.x * q2.y - q.y * q2.x) / den, u = (q.x * r.y - q.y * r.x) / den; if (t > -0.03 && t < 1.03 && u > -0.03 && u < 1.03) gen.push({x: a.a.x + r.x * t, y: a.a.y + r.y * t, r: 0, m: false, f: 'G'}); }
   const v = R.map(q => ({x: q.x, y: q.y, r: q.r || 0, m: !!q.m, f: FAM(q.n)})).concat(gen); P._pl = {D: P.D, v}; return v; }

@@ -12,13 +12,13 @@ export const EMPTY_D = () => ({asm: [], walls: [], braces: [], roofs: [], proj: 
 export function drwFrame(A, B, tr) { const d = sub(B, A); if (tr) d[2] = 0; const ex = nrm(d), ez = Math.abs(ex[2]) > 0.97 ? [1, 0, 0] : nrm(crs(ex, [0, 0, 1])), ey = nrm(crs(ez, ex)); return {o: A, x: ex, y: ey, z: ez}; }
 
 /* VÄZNÍKY ZO ŠABLÓNY (15. 12. používateľ: „chýbajú typy väzníkov“) – tvary podľa archívu 2025 (VAZNIKY_TYPY.md):
-   sedlový /\ (W Fink, M so stĺpikom, Z dvojitý W), valbový lichobežník /-\, polovičný /-, pultový /, napájací (pultový + koncová zvislica, 2 diagonály), plochý (rovnobežné pásy).
+   sedlový /\ (W Fink, M so stĺpikom, Z dvojitý W), valbový lichobežník /-\, polovičný /-, pultový /, námetok (pultový + koncová zvislica, 2 diagonály), plochý (rovnobežné pásy).
    Rozpätie = vodorovná vzdialenosť A–B, sklon d.deg, výška vodorovného horného pásu d.ht (lichobežník, polovičný, plochý), počet polí d.np (0 = podľa rozpätia).
    Dolný pás vždy vodorovný; O = horný pás, U = spodný pás, D = výplň (ako v Pamire). */
-export const DRW_TPL = [['W', 'sedlový – Fink'], ['M', 'sedlový – stĺpik v strede'], ['Z', 'sedlový – dvojitý Fink'], ['L', 'valbový lichobežník'], ['H', 'polovičný'], ['P', 'pultový'], ['N', 'napájací'], ['F', 'plochý']];
+export const DRW_TPL = [['W', 'sedlový – Fink'], ['M', 'sedlový – stĺpik v strede'], ['Z', 'sedlový – dvojitý Fink'], ['L', 'valbový lichobežník'], ['H', 'polovičný'], ['P', 'pultový'], ['N', 'námetok'], ['F', 'plochý']];
 /* 15. 12. používateľ: „typy preber, čo používame pri Pamire“ – typ = predpona ako v Pamire (VAZNIKY_TYPY.md), tvar len pri hlavnom väzníku V.
-   N = napájací (pultový so zvislicou pri vysokom konci, 2 diagonály), PN = nárožný (sklon nárožia atan(tg α / √2), zvislica, viac diagonál), GL = štítový rebrík, T = plochý (priamopásový). */
-export const VZ_TYP = [['V', 'V – hlavný väzník'], ['N', 'N – napájací'], ['PN', 'PN – nárožný'], ['GL', 'GL – štítový rebrík'], ['T', 'T – plochý']];
+   N = námetok (pultový so zvislicou pri vysokom konci, 2 diagonály), PN = nárožák (sklon nárožia atan(tg α / √2), zvislica, viac diagonál), GL = štítový rebrík, T = plochý (priamopásový). */
+export const VZ_TYP = [['V', 'V – hlavný väzník'], ['N', 'N – námetok'], ['PN', 'PN – nárožák'], ['GL', 'GL – rebrík'], ['T', 'T – priamopásový väzník']];      /* 16. 12. používateľ: názvy ako v stavebníctve (Nastavenia → Prvky): námetok, nárožák – nemeniť */
 export const vzTpl = (vt, tpl) => vt === 'V' ? tpl : vt === 'N' ? 'N' : vt === 'PN' ? 'P' : 'F';
 export const vzDeg = (vt, deg) => vt === 'PN' ? Math.round(Math.atan(Math.tan(deg * Math.PI / 180) / Math.SQRT2) * 1800 / Math.PI) / 10 : deg;
 export const TPL_HT = t => /[LHF]/.test(t);      /* tvary s vodorovným horným pásom – treba výšku */

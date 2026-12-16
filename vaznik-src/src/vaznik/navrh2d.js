@@ -12,7 +12,7 @@ import {lib} from './spkat.js';
 
 // situácie bez symbolu vo výkrese: zavetrenie sa pribíja (126 miest na 26ZK153, používateľ tam nič nekreslí); vv|o = spoj je na druhom kuse (námetku)
 const BEZ = new Set(['zv', 'vv|o', 'vv|pnv2']);
-export const SIT_N = {'ul|m': 'väzník na pomúrnici – stredná podpora', 'ul|e': 'väzník na pomúrnici – koncová podpora', 'ul|s': 'šikmý väzník na pomúrnici (nárožný, roh)', 'ul|k': 'krátka pomúrnica',
+export const SIT_N = {'ul|m': 'väzník na pomúrnici – stredná podpora', 'ul|e': 'väzník na pomúrnici – koncová podpora', 'ul|s': 'šikmý väzník na pomúrnici (nárožák, roh)', 'ul|k': 'krátka pomúrnica',
   'vv|r': 'rohový námetok na nárožáku (dvojica z oboch strán)', 'vv|v': 'kus opretý o valbový väzník', 'vv|k': 'kus kolmo na inom kuse', 'vv|s': 'kus šikmo na inom kuse', 'vv|pn': 'nárožák na valbovom väzníku',
   'vv|pnv': 'vrchol nárožáka na väzníku', 'vv|nk': 'nárožná krokva opretá o valbový väzník', 'vv|knk': 'krokva na nárožnej krokve', 'vv|nknk': 'nárožné krokvy vo vrchole',
   kv: 'krokva na väzníku (krokvová spojka)', 'kv|nk': 'nárožná krokva na väzníku', 'zw|v': 'zvislý zavetrovací väzník', 'zw|s': 'šikmý / ležiaci zavetrovací väzník'};
