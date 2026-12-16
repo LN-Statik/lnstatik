@@ -74,6 +74,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 16. 12. Náhľad nulovej steny (prvý klik, kurzor na tom istom bode) nesmie spadnúť – prázdne teleso sa nekreslí.
 - 16. 12. Takmer pravouhlý obrys strechy (do ~1°) sa pred rozkladom vyrovná: každá hrana jedna súradnica, súradnice bližšie ako 30 mm sa zlúčia (inak schodíky a zlom na odkvape).
 - 16. 12. Strecha – Odkvap (mm) = vrch horného pásu na okraji presahu; zadaná hodnota sa prepočíta na Odsadenie. Väzník podľa strechy: okraj strechy aj päta dohľadané na < 1 mm (HP päta 190 mm za lícom pri 35°, pásy 120).
+- 16. 12. Posun steny (Presunúť aj ťahanie konca) ťahá: konce iných stien na jej osi (5 mm), rohy obrysu strechy pri jej líci (do t/2 + 30 mm) a podpery väzníkov / konce prútov na nej – posun podľa miesta na stene; väzníky podľa strechy sa potom prepočítajú. Vlastnosti strechy (aj Odkvap, Uloženie, Výška) platia pre všetky vybrané strechy.
 - 15. 12. Výška strešnej roviny = Výška (vrch stien pod strechou automaticky / zadaná) + Rovina (na pomúrnici / vrch krokvy + h/cos α / odsadenie mm); z sa prepočíta pri každej zmene stien. Strecha podľa stien: takmer rovnaké obdĺžniky (škáry v rohoch) = jedna strecha.
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 
