@@ -42,5 +42,7 @@ Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRA
   - `vaznik/ifc.js`, `ifcroof.js`, `prut.js` – načítanie .ifc a model; `vystupy.js` – Spojovací (Sklad, Montáž, A4); `ws.css` – štýly.
   - Staré časti (.pmr, MXF, PDF, statika, výkres väzníka, kontrola) sú v `vaznik-src/archiv/` (README) – nie sú súčasťou programu.
 - Nasadenie: `./tools_bump.sh; git add -A; git commit; git push; sleep 45; gh run list -L 1` (GitHub Pages).
+- Skúšobná adresa (16. 12.): `./tools_test.sh "popis"` → app.lnstatik.sk/test (štítok TEST, rovnaké zákazky na serveri). Rozpracované najprv tam, ostré nasadenie až po overení snímkou.
+- Dáta zákaziek používateľa na testy: `/home/claude/vzdata/<ZK>/` (= /tmp/vzdata), nakreslené `sp.json`; test `SRC=26ZK000 ZK=NONE0000 NO3D=1 node vz.mjs "$PW" ./nakreslene.mjs` → snímky /tmp/nk. Nikdy do repa.
 - Testy: `vaznik-src/test/README.md` (lokálne servery, prihlásenie, hotové kontroly spojov).
 - Repo je VEREJNÉ: žiadne heslá, žiadne dáta zákaziek ani mená zákazníkov do repa.

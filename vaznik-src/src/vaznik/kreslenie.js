@@ -703,5 +703,6 @@ export function drwTool(o) {
     dbl(ev) { try { if (!T.on) { list = JSON.parse(JSON.stringify(SP().drw || [])); const rf = roofAt(ev); if (rf) { T.open(); tool = 'vyber'; sel.clear(); roofGrp(rf).forEach(id => sel.add(id)); barUpd(); drawAll(); return true; } const h = wallHit(rayOf(ev)); if (!h || !h.tw) return false; T.open(); weOpen(h.id); return true; }
       if (!WE && /vyber/.test(tool)) { const rf = roofAt(ev); if (rf) { sel.clear(); roofGrp(rf).forEach(id => sel.add(id)); barUpd(); drawAll(); return true; } }
       if (WE) return true; const h = wallHit(rayOf(ev)); if (h && h.tw) { weOpen(h.id); return true; } } catch (e) { console.error('dvojklik – stena', e); } return false; },
+    _load(L) { list = JSON.parse(JSON.stringify(L || [])); sel.clear(); save(); },      /* testy: načítať nakreslené zo zákazky používateľa (kópia v /tmp/vzdata, nie v repe) */
     key, list: () => list, sel: () => sel, setTool: t => { tool = t; barUpd(); }, _find: find, _cands: cands, _roofAt: ev => roofAt(ev)});
   Object.defineProperty(T, 'drag', {get: () => drag}); return T; }
