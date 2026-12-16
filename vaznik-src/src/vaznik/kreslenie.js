@@ -50,9 +50,23 @@ function trussDefProf(d) { const T = d.top.map(p => [p[0], p[1]]), L = T[T.lengt
     else if (ty === 'M') D.webs = [[xr / 2, yT(xr / 2), xr, 0], [xr, H, xr, 0], [(xr + L) / 2, yT((xr + L) / 2), xr, 0]];
     else { const n = np0 ? Math.max(2, np0 + (np0 % 2)) : Math.max(6, 2 * Math.round(L / 3600)); zig(L / n, L - L / n, n - 2, true); }
     return D; }
+  if (LOW.length && heel0 && heel1) {      /* 16. 12. podľa Pamiru (26ZK157 V1/V2, 26ZK166 V1): pri zníženom vodorovnom páse nie sú zvislice v zlomoch – výplň je jeden cik-cak cez celý väzník,
+       uzol zlomu leží na šikmom páse (o výšku pásu pred jeho koncom), diagonály z uzla idú až pod šikmý pás a znížený pás sa o ne opiera */
+    const hO = +d.h || 120, TN = [], BN = [];
+    for (let i = 0; i < T.length - 1; i++) { const x0 = T[i][0], x1 = T[i + 1][0], w = x1 - x0, lo = LOW.find(r => Math.abs(r.x0 - x0) < 2 && Math.abs(r.x1 - x1) < 2), k = Math.max(lo ? 2 : 1, Math.ceil(w / 2000 - 0.05));      /* polia do ~2 m (Pamir: svah 2,8–4 m = 2 polia, plató vždy aspoň s uzlom v strede) */
+      for (let j = 1; j < k; j++) TN.push({x: x0 + w * j / k, y: yT(x0 + w * j / k)});
+      if (i < T.length - 2) { const nx = T[i + 1][0], toLow = LOW.some(r => Math.abs(r.x0 - nx) < 2), fromLow = !!lo; TN.push(toLow && !fromLow ? {x: nx - hO, y: yT0(nx - hO), bn: 1} : fromLow && !LOW.some(r => Math.abs(r.x0 - nx) < 2) ? {x: nx + hO, y: yT0(nx + hO), bn: 1} : {x: nx, y: yT(nx)}); } }
+    TN.sort((a, b) => a.x - b.x); if (!TN.length) return D;
+    const bL = TN[0].x * 0.62, bR = L - (L - TN[TN.length - 1].x) * 0.62, mid = [];
+    for (let i = 0; i < TN.length - 1; i++) mid.push(TN[i + 1].x - TN[i].x >= 700 ? (TN[i].x + TN[i + 1].x) / 2 : null);
+    const lb = j => { for (let i = j - 1; i >= 0; i--) if (mid[i] != null) return mid[i]; return bL; }, rb = j => { for (let i = j; i < mid.length; i++) if (mid[i] != null) return mid[i]; return bR; }, seen = new Set();
+    TN.forEach((t, j) => (t.bn ? [j > 0 ? mid[j - 1] : bL, j < mid.length ? mid[j] : bR] : [lb(j), rb(j)]).forEach(b => { if (b == null) return;      /* uzol zlomu len k susednému dolnému uzlu (inak by sa diagonály krížili) */ const k2 = Math.round(b) + '|' + Math.round(t.x); if (seen.has(k2)) return; seen.add(k2); D.webs.push(b < t.x ? [b, 0, t.x, t.y] : [t.x, t.y, b, 0]); }));
+    D.bn = TN.filter(t => t.bn).map(t => t.x); return D; }
   const X = T.map(p => p[0]); for (let i = 1; i < T.length - 1; i++) if (T[i][1] > 2 * hd) D.webs.push([T[i][0], 0, T[i][0], T[i][1] - lowAt(T[i][0])]);
   for (let i = 0; i < X.length - 1; i++) { const x0 = X[i], x1 = X[i + 1], w = x1 - x0, hl = i === 0 && heel0, hr = i === X.length - 2 && heel1, n = np0 && X.length === 2 ? np0 : auto(w);
     if (hl && hr) { const m = Math.max(2, n); zig(w / (2 * m) + x0, x1 - w / (2 * m), 2 * m - 2, true); }
+    else if (hl && i === X.length - 2 && D.rv) { const m = w < 2200 ? 1 : 2 * Math.max(1, Math.ceil(w / 2200 - 0.05)) - 1, xs = x0 + 0.45 * w; for (let j = 0; j < m; j++) { const a0 = xs + (x1 - xs) * j / m, a1 = xs + (x1 - xs) * (j + 1) / m, up = j % 2 === 0; D.webs.push([a0, up ? 0 : yT(a0), a1, up ? yT(a1) : 0]); } }      /* 16. 12. Pamir PN: od päty cik-cak zdola, posledná diagonála končí hore pri koncovej zvislici */
+    else if (hr && i === 0 && D.lv) { const m = w < 2200 ? 1 : 2 * Math.max(1, Math.ceil(w / 2200 - 0.05)) - 1, xs = x1 - 0.45 * w; for (let j = 0; j < m; j++) { const a0 = xs - (xs - x0) * j / m, a1 = xs - (xs - x0) * (j + 1) / m, up = j % 2 === 0; D.webs.push([a1, up ? yT(a1) : 0, a0, up ? 0 : yT(a0)]); } }
     else if (hl) { if (w < 2500) D.webs.push([x0 + w / 2, yT(x0 + w / 2), x1, 0]); else zig(x0 + w / (2 * n), x1, 2 * n - 1, true); }
     else if (hr) { if (w < 2500) D.webs.push([x0, 0, x0 + w / 2, yT(x0 + w / 2)]); else zig(x0, x1 - w / (2 * n), 2 * n - 1, false); }
     else zig(x0, x1, Math.max(1, n), true); }
@@ -123,13 +137,15 @@ function trussGeo(d) { const D = trussDef(d), L = D.L, T = D.top, hU = +d.h || 1
   const heelL = !D.lv && (Math.abs(T[0][1]) < 1 || !!d.spA), heelR = !D.rv && (Math.abs(T[T.length - 1][1]) < 1 || !!d.spB), tL = s0 => Math.abs(s0.n[1]) > 1e-6 ? s0.n[0] / s0.n[1] : 0;
   const xeOf = (g, left) => { const sl = Math.abs((g.q[1] - g.p[1]) / ((g.q[0] - g.p[0]) || 1)), eo = hO / 2 * Math.hypot(1, sl); return left ? Math.min(0, (hU / 2 - eo) / sl) : Math.max(L, L - (hU / 2 - eo) / sl); };
   const xcut = h => Math.abs(h[0]) > 1e-9 ? (h[2] - h[1] * hU / 2) / h[0] : 0, xL = d.spA ? 0 : heelL ? xeOf(seg[0], true) : -hD / 2, xR = d.spB ? L : heelR ? xeOf(seg[seg.length - 1], false) : L + hD / 2, oA = +d.ovA || 0, oB = +d.ovB || 0, eB = +d.exB || 0;      /* vyloženie: horný pás ide cez pätu až po okraj strechy (zvislý rez), spodný pás končí pod spodným lícom horného */
-  const M = [], bars = tplBars(d);
+  const M = [], bars = tplBars(d), BN = D.bn || [];
+  const WB = bars.filter(b => /^D/.test(b[0]) && BN.some(x => Math.abs(x - b[1]) < 1 || Math.abs(x - b[3]) < 1)).map(([, x0, y0, x1, y1]) => { const A = x0 < x1 ? [x0, y0] : [x1, y1], B2 = x0 < x1 ? [x1, y1] : [x0, y0], l = Math.hypot(B2[0] - A[0], B2[1] - A[1]) || 1, n = [-(B2[1] - A[1]) / l, (B2[0] - A[0]) / l], nr = n[0] > 0 ? n : [-n[0], -n[1]], cR = nr[0] * A[0] + nr[1] * A[1];
+    return {x0: A[0], x1: B2[0], bn: BN.find(x => Math.abs(x - A[0]) < 1 || Math.abs(x - B2[0]) < 1), cutR: [-nr[0], -nr[1], -(cR + hD / 2)], cutL: [nr[0], nr[1], cR - hD / 2]}; });      /* diagonály z uzla zlomu: polrovina za ich lícom (pre znížený pás) */
   bars.forEach(([n, x0, y0, x1, y1]) => { let Q;
     if (n === 'U1') Q = C([[oA ? Math.min(xL, -oA) : xL, -hU / 2], [oB ? Math.max(xR, L + oB) : xR, -hU / 2], [oB ? Math.max(xR, L + oB) : xR, hU / 2], [oA ? Math.min(xL, -oA) : xL, hU / 2]], OUT.concat(oA ? [INN[0], [-1, 0, -xcut(INN[0])]] : [], oB ? [INN[INN.length - 1], [1, 0, xcut(INN[INN.length - 1])]] : []));      /* koniec spodného pásu zvislo tam, kde jeho vrch stretne spodok horného (vonkajšie líce steny) */
     else if (/^K[LR]/.test(n)) Q = [];
-    else if (/^O/.test(n) && seg[+n.slice(1) - 1].low) { const i = +n.slice(1) - 1, g = seg[i], H2 = [[-1, 0, -(g.p[0] - 600)], [1, 0, g.q[0] + 600]]; if (seg[i - 1] && !seg[i - 1].low) H2.push(seg[i - 1].inn); else H2.push([-1, 0, -g.p[0]]); if (seg[i + 1] && !seg[i + 1].low) H2.push(seg[i + 1].inn); else H2.push([1, 0, g.q[0]]); Q = C(strip(x0, y0, x1, y1, hO), H2); }      /* znížený vodorovný pás: pod šikmými, zrezaný ich spodným lícom */
+    else if (/^O/.test(n) && seg[+n.slice(1) - 1].low) { const i = +n.slice(1) - 1, g = seg[i], H2 = [[-1, 0, -(g.p[0] - 600)], [1, 0, g.q[0] + 600]]; WB.forEach(w => { if (w.bn < g.p[0] && w.bn > g.p[0] - hO - 2) H2.push(w.cutR); if (w.bn > g.q[0] && w.bn < g.q[0] + hO + 2) H2.push(w.cutL); });      /* 16. 12. Pamir: znížený pás sa opiera o diagonálu z uzla zlomu */ if (seg[i - 1] && !seg[i - 1].low) H2.push(seg[i - 1].inn); else H2.push([-1, 0, -g.p[0]]); if (seg[i + 1] && !seg[i + 1].low) H2.push(seg[i + 1].inn); else H2.push([1, 0, g.q[0]]); Q = C(strip(x0, y0, x1, y1, hO), H2); }      /* znížený vodorovný pás: pod šikmými, zrezaný ich spodným lícom */
     else if (/^O/.test(n)) { const i = +n.slice(1) - 1, g = seg[i], f0 = i === 0, f1 = i === seg.length - 1, H2 = [[-1, 0, -(f0 ? (oA ? -oA : xL) : g.p[0])], [1, 0, f1 ? (oB ? L + oB : eB ? L + eB : xR) : g.q[0]]]; if ((Math.abs(g.p[1]) < 1 && !(f0 && oA)) || (Math.abs(g.q[1]) < 1 && !(f1 && oB)) || (f0 && d.spA) || (f1 && d.spB)) H2.push(Utop); Q = C(strip(x0, y0, x1, y1, hO), H2); }
-    else { const vert = Math.abs(x1 - x0) < 1; Q = C(strip(x0, y0, x1, y1, hD), [Utop, ...INN, [-1, 0, -(D.lv ? (vert && x0 < 1 ? -hD / 2 : hD / 2) : xL)], [1, 0, D.rv ? (vert && x0 > L - 1 ? L + hD / 2 : L - hD / 2) : xR]]); }
+    else { const vert = Math.abs(x1 - x0) < 1, xa = Math.min(x0, x1), xb = Math.max(x0, x1), bnW = BN.some(x => Math.abs(x - x0) < 1 || Math.abs(x - x1) < 1), xt = y1 > y0 ? x1 : x0, IN2 = seg.filter(g => !g.low || (xt > g.p[0] + 1 && xt < g.q[0] - 1)).map(g => g.inn).concat(bnW ? seg.filter(g => g.low).map(g => g.out) : []); Q = C(strip(x0, y0, x1, y1, hD), [Utop, ...IN2, [-1, 0, -(D.lv ? (vert && x0 < 1 ? -hD / 2 : hD / 2) : xL)], [1, 0, D.rv ? (vert && x0 > L - 1 ? L + hD / 2 : L - hD / 2) : xR]]); }
     if (Q.length >= 3) M.push({n, Q, fill: /^D/.test(n)}); });
   return {members: M}; }
 
