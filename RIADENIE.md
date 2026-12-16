@@ -66,3 +66,4 @@
 - 14. 12.: tmavé sklo (#pg .ap-sheet table) sa prenieslo aj na biely list v Tlači – pri nových tmavých pravidlách vždy vyňať papier (.sht, .spv-sheet) a pozrieť všetky listy Tlače.
 - 14. 12.: ten istý data-atribút (data-sgf) v dvoch kartách – handler jednej karty sa navesil aj na polia druhej. Nové atribúty vždy s jedinečnou predponou karty; pred pridaním grep.
 - 16. 12.: Pri kreslených väzníkoch najprv porovnať čísla s Pamirom (dump prútov z IFC 26ZK157/166 vedľa nášho dumpu – `nakreslene.mjs` na kópii jeho zákazky) a až potom meniť; snímka toho istého miesta pred „hotové“. Používateľ musel 3× hovoriť „chýbajú orezania“, kým som sa pozrel na jeho dáta.
+- 16. 12.: Tvrdil som, že Pamir v IFC kusy nezarezáva (pozrel som len rozsah súradníc). Pravda: rezy v pôdoryse tam sú (vrcholy na prednej a zadnej strane kusu sa líšia). Tvrdenie o cudzích dátach overiť na surových vrcholoch, nie na súhrne.
