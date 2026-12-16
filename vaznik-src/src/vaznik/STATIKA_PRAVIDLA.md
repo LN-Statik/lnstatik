@@ -68,6 +68,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 16. 12. Viac striech naraz = horná obálka: časť roviny pod inou strechou sa odreže (úžľabie = priesečník), zhodné roviny len raz (plocha pre zaťaženie sa nezdvojí); hrany bez vnútorných rezov.
 - 16. 12. Druhý bod (zámok smeru + hrana/os) má rovnaký žltý znak ako prvý (krúžok pri hrane/osi).
 - 16. 12. Strecha – Uloženie: HP (predvolené) = vyložený horný pás, spodok horného pásu na vonkajšej hrane pomúrnice (doterajšie „na pomúrnici“); SP = spodný pás vyložený po okraj presahu, horný pás sa naň na konci dotláča, výška roviny na obryse = vrch steny + h spodného pásu + presah · tg α (rovina „Rovina“ sa pri SP neukazuje). OVERIŤ: spojenie päty SP v statike (horný pás leží na spodnom, os horného 133 mm nad osou spodného).
+- 16. 12. Kreslenie bez mriežky: kde nie je čo chytiť, je voľný bod (1 mm), nie zaokrúhlenie na 100 mm; body (rohy, konce) sa chytajú do 18 px.
 - 15. 12. Výška strešnej roviny = Výška (vrch stien pod strechou automaticky / zadaná) + Rovina (na pomúrnici / vrch krokvy + h/cos α / odsadenie mm); z sa prepočíta pri každej zmene stien. Strecha podľa stien: takmer rovnaké obdĺžniky (škáry v rohoch) = jedna strecha.
 - 15. 12. Nový projekt bez Pamiru: SP.newp {name}; model = prázdny (buildRoofIfc s prázdnym D) + SP.drw; zaťaženia z nastavení projektu (nie z .json Pamiru).
 

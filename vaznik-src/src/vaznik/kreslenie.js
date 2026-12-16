@@ -269,7 +269,7 @@ export const DRW_KIND = [['K', 'Krokva', 45, 120], ['KH', 'Krokva hlavnej väzby
   ['S', 'Stĺp', 160, 160], ['SS', 'Stĺpik sklopený', 160, 160], ['VE', 'Vesadlo', 160, 160], ['VZ', 'Vzpera', 160, 190], ['PS', 'Pásik', 100, 130], ['P', 'Trám / prievlak', 140, 200], ['HK', 'Hrebeňová krokva', 45, 120], ['O', 'Okapová fošňa', 45, 120], ['PK', 'Pomocná krokva', 45, 70]];      /* tesárske prvky (klasický krov) – názvy ako v ateliéri / SCIA; prierezy len predvolené – prednosť má knižnica a model */
 
 /* ------------------------------------------------------------------ KRESLENIE V 3D (ako SCIA, bez zadávania rovín)
-   Prichytenie: koniec prúta · roh steny · priesečník · stred · na osi · mriežka 100 mm; os X / Y / Z (červená / zelená / modrá), Shift = drž smer;
+   Prichytenie: koniec prúta · roh steny · priesečník · stred · na osi · voľný bod (bez mriežky); os X / Y / Z (červená / zelená / modrá), Shift = drž smer;
    rovina sa odvodí z prvého bodu (na väzníku = rovina väzníka, inak vodorovne; R = iná rovina); číslo + Enter = dĺžka, tri čísla = posun dx dy dz.
    Nástroje: Výber · Prút (reťaz, Esc ukončí) · Väzník zo šablóny · Kopírovať v rade · Zrkadliť · Presunúť; Rozdeliť, Predĺžiť k…, Delete, Ctrl+Z / Ctrl+Y. */
 /* 15. 12. používateľ („ikonky nie sú jednoznačné“): ikona + krátky názov pod ňou; kreslené ako to, čo nástroj vytvorí */
@@ -330,8 +330,7 @@ export function drwTool(o) {
   const rayOf = ev => { const r = o.dom.getBoundingClientRect(); W0 = r.width; H0 = r.height; const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), o.cam); RC = rc;
     return {O: rc.ray.origin.toArray().map(v => v * 1000), D: rc.ray.direction.toArray(), x: ev.clientX - r.left, y: ev.clientY - r.top}; };
   const onPlane = (ry, pl) => { const dn = dot3(ry.D, pl.n); if (Math.abs(dn) < 1e-6) return null; const t = dot3(sub(pl.p, ry.O), pl.n) / dn; return t > 0 ? add3(ry.O, mul3(ry.D, t)) : null; };
-  const grid = (p, pl) => { if (Math.abs(pl.n[2]) > 0.99) return [Math.round(p[0] / 100) * 100, Math.round(p[1] / 100) * 100, p[2]];
-    const u = Math.abs(pl.n[2]) < 0.01 ? nrm(crs([0, 0, 1], pl.n)) : nrm(crs(pl.n, [0, 0, 1])), v = nrm(crs(pl.n, u)), q = sub(p, pl.p), a = Math.round(dot3(q, u) / 100) * 100, b = Math.round(dot3(q, v) / 100) * 100; return add3(pl.p, add3(mul3(u, a), mul3(v, b))); };
+  const grid = (p) => p.map(v => Math.round(v));      /* 16. 12. používateľ: „prichytávam sa k nejakej mriežke, to je chybovosť“ – bez mriežky, voľný bod na 1 mm */
 
   /* zámok smeru: Shift (drž smer) alebo os X / Y / Z, rovnobežne / kolmo k naposledy prejdenej osi – do 6° na obrazovke */
   function lockOf(ry, mx) { const a = scr(A); let dir = lockDir, ax = lockDir ? 'drž smer' : null;
@@ -354,7 +353,7 @@ export function drwTool(o) {
   /* ORTO (16. 12. používateľ): kým držím Shift = smer X, Ctrl = smer Y od posledného bodu; ukážem na ľubovoľný bod (roh, os…) a z neho sa vezme len vzdialenosť v tom smere – bod sa premietne na priamku */
   let OK = null; const orto = ev => OK || (ev && ev.shiftKey ? 'x' : ev && ev.ctrlKey ? 'y' : null);
   function find(ev) { const r = find0(ev), k = A && !/vyber|predlz|strecha/.test(tool) ? orto(ev) : null; if (!k || !r || !r.p) return r; const dir = k === 'x' ? [1, 0, 0] : [0, 1, 0], P = r.p, t = dot3(sub(P, A), dir), Q = add3(A, mul3(dir, t)); Q[2] = A[2];
-    return {p: Q.map(v => Math.round(v * 10) / 10), t: (k === 'x' ? 'orto X (Shift)' : 'orto Y (Ctrl)') + (/mriežka/.test(r.t) ? '' : ' · ' + r.t), ax: k.toUpperCase(), dir, ref: /mriežka/.test(r.t) ? null : P}; }
+    return {p: Q.map(v => Math.round(v * 10) / 10), t: (k === 'x' ? 'orto X (Shift)' : 'orto Y (Ctrl)') + (/voľný bod/.test(r.t) ? '' : ' · ' + r.t), ax: k.toUpperCase(), dir, ref: /voľný bod/.test(r.t) ? null : P}; }
   function find0(ev) { const ry = rayOf(ev), C = candsF(), mx = [ry.x, ry.y], d2 = q => q ? Math.hypot(q[0] - mx[0], q[1] - mx[1]) : 1e9;
     if (tool === 'vyber' || tool === 'predlz') { let best = null; list.forEach(d => { if (tool === 'vyber' && sel.size === 1 && sel.has(d.id) && d.A && d.B) ['A', 'B'].forEach(e => {      /* strecha nemá konce A–B (15. 12.: výber strechy zasekol kreslenie) */ const dd = d2(scr(d.wall ? [d[e][0], d[e][1], d[e][2] + (d.hw || 2700)] : d[e])); if (dd < 16 && (!best || dd < best.dd)) best = {dd, end: {id: d.id, e}, p: d[e]}; }); });
       if (best) return {p: best.p, t: 'koniec – presunúť', end: best.end};
@@ -364,7 +363,7 @@ export function drwTool(o) {
       if (!best && tool === 'vyber') { const h = roofHit(ry); if (h && h.face && h.face.rid != null && lvOk(list.find(d => d.id === h.face.rid))) return {p: null, id: h.face.rid, t: 'strecha'}; }      /* klik do strešnej roviny vyberie strechu */
       if (!best) return null; const sid = best.s.id, dd = sid != null && list.find(d => ((d.wall ? 'W' + d.id : d.roof ? 'R' + d.id : d.id) === sid || (d.wall && 'SR' + d.id === sid)) && lvOk(d)), own = !dd && sid != null && list.find(d => (d.wall ? 'W' + d.id : d.roof ? 'R' + d.id : d.id) === sid || (d.wall && 'SR' + d.id === sid)); return {p: null, seg: best.s, id: dd ? dd.id : null, t: dd ? (dd.wall ? 'stena' : dd.roof ? 'strecha' : dd.mark) : own ? (own.wall ? 'stena' : own.roof ? 'strecha' : own.mark) + ' · iné podlažie' : best.s.S ? best.s.S.tm + ' (Pamir)' : 'stena (Pamir)'}; }      /* 16. 12.: nakreslený prvok nikdy nie je „(Pamir)“ */
     let hit = null;
-    /* 1. body */ C.pts.forEach(q => { const dd = d2(scr(q.p)); if (dd < 12) { const sc = dd + q.r * 3; if (!hit || sc < hit.sc) hit = {p: q.p, t: q.t, S: q.S, sc, base: q.base}; } });
+    /* 1. body */ C.pts.forEach(q => { const dd = d2(scr(q.p)); if (dd < 18) { const sc = dd + q.r * 3; if (!hit || sc < hit.sc) hit = {p: q.p, t: q.t, S: q.S, sc, base: q.base}; } });
     /* 2. priesečník dvoch osí pri kurzore */ if (!hit) { const near = []; C.segs.forEach(s => { const a = scr(s.a), b = scr(s.b); if (!a || !b) return; const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((mx[0] - a[0]) * (b[0] - a[0]) + (mx[1] - a[1]) * (b[1] - a[1])) / L2)); const dd = Math.hypot(a[0] + t * (b[0] - a[0]) - mx[0], a[1] + t * (b[1] - a[1]) - mx[1]); if (dd < 14) near.push({s, dd}); });
       near.sort((x, y) => x.dd - y.dd); const N = near.slice(0, 10);
       for (let i = 0; i < N.length && !hit; i++) for (let j = i + 1; j < N.length && !hit; j++) { const s1 = N[i].s, s2 = N[j].s, d1 = sub(s1.b, s1.a), e2 = sub(s2.b, s2.a), t = rayLine(s1.a, d1, s2.a, nrm(e2)); if (t == null || t < -0.001 || t > 1.001) continue; const P = add3(s1.a, mul3(d1, t)), u = dot3(sub(P, s2.a), e2) / dot3(e2, e2); if (u < -0.001 || u > 1.001) continue; const Q = add3(s2.a, mul3(e2, u)); if (dist3(P, Q) > 3) continue; if (d2(scr(P)) < 12) hit = {p: P, t: 'priesečník'}; }
@@ -379,7 +378,7 @@ export function drwTool(o) {
     if (A) { const L = lockOf(ry, mx); if (L) return L; }
     /* 3b. strešná rovina pod kurzorom (najbližšia zhora) – bod na streche; prvý bod na streche = kreslí sa v jej rovine */
     if (!A && !/stena|strecha|stlp/.test(tool)) { const h = roofHit(ry); if (h) return h; }
-    /* 4. rovina */ const pl = A ? plane : {n: [0, 0, 1], p: [0, 0, /stena|stlp/.test(tool) ? wzOf() : tool === 'strecha' ? rzOf() : zDef()], nm: /stena|stlp/.test(tool) ? 'podlaha' : tool === 'strecha' ? 'odkvap' : 'vodorovne'}; const P = pl && onPlane(ry, pl); if (!P) return null; return {p: grid(P, pl), t: 'mriežka · ' + pl.nm}; }
+    /* 4. rovina */ const pl = A ? plane : {n: [0, 0, 1], p: [0, 0, /stena|stlp/.test(tool) ? wzOf() : tool === 'strecha' ? rzOf() : zDef()], nm: /stena|stlp/.test(tool) ? 'podlaha' : tool === 'strecha' ? 'odkvap' : 'vodorovne'}; const P = pl && onPlane(ry, pl); if (!P) return null; return {p: grid(P, pl), t: 'voľný bod · ' + pl.nm}; }
 
   /* vzhľad */
   const matW = new THREE.MeshStandardMaterial({color: 0xd9bc8c, roughness: 0.85}), matR = new THREE.MeshBasicMaterial({color: 0x8fb3d9, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide}), matNav = new THREE.MeshBasicMaterial({transparent: true, opacity: 0.05, colorWrite: false, depthWrite: false}), matSR = new THREE.MeshBasicMaterial({color: 0x5aa8ff, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide}), matWl = new THREE.MeshStandardMaterial({color: 0xc9c4bb, roughness: 0.95, side: THREE.DoubleSide}), matS = new THREE.MeshStandardMaterial({color: 0x5aa8ff, roughness: 0.6, emissive: 0x123a66, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60})      /* 15. 12. používateľ („modré označenie nie je super“): výber plný modrý presne na prvku – bez priesvitnosti a prebíjania cez iné kusy */;
