@@ -279,3 +279,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 16. 12. používateľ: Ctrl+F = označiť všetky drevené prvky (väzníky, krokvy, prúty, stĺpy; nie steny a strechy) – aj keď ceruzka nie je zapnutá, zapne ju.
 - 16. 12. používateľ („prečo sa tvar ukáže až pri druhom väzníku“): bez suseda sa obrys postaví kolmo na stenu pod kurzorom, od nej po protiľahlú; kóta od vnútorného líca štítovej steny tohto poľa (spojenej so stenou pod kurzorom).
 - 16. 12. používateľ („preblikáva“): obrys väzníka sa počas pohybu ukazuje len pásmi, výplň až keď myš zastane (0,3 s); vzdialenosť pri pohybe po 10 mm.
+- 16. 12. používateľ („ukazuje väzník len na jeden smer“): sused pre obrys len v tom istom poli (kurzor v rozpätí suseda) a v smere spádu strechy pod kurzorom; bez suseda smer kolmo na stenu pod kurzorom alebo po spáde strechy, podpery = steny na oboch stranách.
