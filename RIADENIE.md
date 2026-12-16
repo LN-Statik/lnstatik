@@ -65,3 +65,4 @@
 - 14. 12.: Nikdy nemeniť význam pravidla, ktoré používateľ nastavil, bez jeho súhlasu – aj „oprava“ sa najprv navrhne ako voľba. (Zmenil som „koniec na inom = koncová“ bez pýtania.)
 - 14. 12.: tmavé sklo (#pg .ap-sheet table) sa prenieslo aj na biely list v Tlači – pri nových tmavých pravidlách vždy vyňať papier (.sht, .spv-sheet) a pozrieť všetky listy Tlače.
 - 14. 12.: ten istý data-atribút (data-sgf) v dvoch kartách – handler jednej karty sa navesil aj na polia druhej. Nové atribúty vždy s jedinečnou predponou karty; pred pridaním grep.
+- 16. 12.: Pri kreslených väzníkoch najprv porovnať čísla s Pamirom (dump prútov z IFC 26ZK157/166 vedľa nášho dumpu – `nakreslene.mjs` na kópii jeho zákazky) a až potom meniť; snímka toho istého miesta pred „hotové“. Používateľ musel 3× hovoriť „chýbajú orezania“, kým som sa pozrel na jeho dáta.
