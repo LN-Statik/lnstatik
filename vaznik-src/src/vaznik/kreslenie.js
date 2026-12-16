@@ -120,7 +120,7 @@ export function roofEdges(F) { const inP = (P, q) => { let c = false; for (let i
     if (same.some(g => inP(g.plan, [m[0] + n[0], m[1] + n[1]])) && same.some(g => inP(g.plan, [m[0] - n[0], m[1] - n[1]]))) return; const z = r => f.a * r[0] + f.b * r[1] + f.c; out.push([[p[0], p[1], z(p)], [q[0], q[1], z(q)], f]); })); return out; }
 export function roofSet(list, walls) { const R0 = (list || []).filter(d => d && d.roof); R0.forEach(d => { d.z = roofZ(d, walls).z; }); const faces = roofFacesAll(R0); return {faces, zo: rid => { const r = R0.find(d => d.id === rid) || {}; return r.ul === 'SP' ? 'SP' : r.zo || 'pom'; }}; }
 export function trussRefit(list, walls) { const {faces, zo} = roofSet(list, walls);
-  const TR = (list || []).filter(d => d && d.tpl && d.S1 && d.S2); TR.forEach(d => { delete d.clipO; delete d.clipU; delete d.uxB; });
+  const TR = (list || []).filter(d => d && d.tpl && d.S1 && d.S2); TR.forEach(d => { delete d.clipO; delete d.clipU; delete d.uxB; delete d.clipP; });
   /* 16. 12. používateľ: „horný pás nie je zarezaný ani spodný“ – nárožník (PN) končí na valbovom väzníku: zvislica PN líco do líca s väzníkom, spodný pás PN zrezaný v pôdoryse
      lícom väzníka (šikmo), šikmý horný pás väzníka zrezaný lícom horného pásu PN, ktorý ide ďalej ponad znížený pás (ako Pamir, kde sú kusy len hranoly – tam sa prekrývajú) */
   const JN = new Map(); TR.forEach(d => { if (d.pre !== 'PN') return; const up = [d.S2[0] - d.S1[0], d.S2[1] - d.S1[1]], lp = Math.hypot(...up) || 1, u = [up[0] / lp, up[1] / lp];
@@ -130,7 +130,14 @@ export function trussRefit(list, walls) { const {faces, zo} = roofSet(list, wall
   (list || []).forEach(d => { if (!d || !d.rf || !d.S1 || !d.S2) return; const J = JN.get(d); const f = trussFit(d.S1, d.S2, roofProf(d.S1, d.S2, faces, zo, +d.h || 120), +d.h || 120, {ext: d.pre === 'PN', cutB: J ? J.cut : 0});
     if (J && f && !f.bad) { const {g, u, w, bG, bP} = J, nG = [-w[1], w[0]], sg = nG[0] * (d.S1[0] - g.S1[0]) + nG[1] * (d.S1[1] - g.S1[1]) > 0 ? 1 : -1, n = [nG[0] * sg, nG[1] * sg];      /* n = normála väzníka smerom k PN */
       f.uxB = Math.round(J.cut + 30); f.clipU = [-n[0], -n[1], -(n[0] * g.S1[0] + n[1] * g.S1[1] + bG / 2)];      /* spodný pás PN: len na strane PN od lícа väzníka */
-      const np = [-u[1], u[0]]; (g.clipO = g.clipO || []).push({n: np, c: np[0] * d.S1[0] + np[1] * d.S1[1], h: bP / 2}); } if (f && !f.bad) Object.assign(d, f); }); return faces; }
+    } if (f && !f.bad) Object.assign(d, f); }); 
+  /* 16. 12. používateľ: „dve rezivá nemôžu byť cez seba“ – horný pás PN (aj s pokračovaním ku hrebeňu) zreže šikmé horné pásy všetkých väzníkov, ponad ktoré ide (Pamir: rez 45° v pôdoryse),
+     dva PN, ktoré sa stretnú (pri hrebeni), sa zrežú navzájom na pokos */
+  const segX = (a, b, c, e) => { const r = [b[0] - a[0], b[1] - a[1]], q = [e[0] - c[0], e[1] - c[1]], den = r[0] * q[1] - r[1] * q[0]; if (Math.abs(den) < 1e-9) return null; const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den, w = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den; return t > -0.01 && t < 1.01 && w > -0.01 && w < 1.01 ? {t, w, p: [a[0] + r[0] * t, a[1] + r[1] * t]} : null; };
+  const PNs = TR.filter(d => d.pre === 'PN').map(d => { const v = [d.S2[0] - d.S1[0], d.S2[1] - d.S1[1]], l = Math.hypot(...v) || 1, u = [v[0] / l, v[1] / l], e = l + (+d.exB || 0); return {d, u, E: [d.S1[0] + u[0] * e, d.S1[1] + u[1] * e]}; });
+  PNs.forEach(P => { const np = [-P.u[1], P.u[0]], bP = +P.d.b || 45; TR.forEach(g => { if (g.pre === 'PN') return; if (segX(P.d.S1, P.E, g.S1, g.S2)) (g.clipO = g.clipO || []).push({n: np, c: np[0] * P.d.S1[0] + np[1] * P.d.S1[1], h: bP / 2}); }); });
+  PNs.forEach((P, i) => PNs.forEach((Q, j) => { if (i === j) return; const X = segX(P.d.S1, P.E, Q.d.S1, Q.E); if (!X || X.t < 0.5) return; const n0 = [P.u[0] - Q.u[0], P.u[1] - Q.u[1]], l = Math.hypot(...n0); if (l < 1e-6) return; const n = [n0[0] / l, n0[1] / l]; (P.d.clipP = P.d.clipP || []).push([n[0], n[1], n[0] * X.p[0] + n[1] * X.p[1]]); }));
+  return faces; }
 
 export function tplBars(d) { const D = trussDef(d), B = [['U1', 0, 0, D.L, 0]], lw = (x0, x1) => { const r = (D.low || []).find(r => Math.abs(r.x0 - x0) < 2 && Math.abs(r.x1 - x1) < 2); return r ? r.c : 0; }; D.top.slice(0, -1).forEach((p, i) => { const q = D.top[i + 1], c = lw(p[0], q[0]); B.push(['O' + (i + 1), p[0], p[1] - c, q[0], q[1] - c]); if (c) B.push(['KL' + (i + 1), p[0], p[1], p[0], p[1] - c], ['KR' + (i + 1), q[0], q[1], q[0], q[1] - c]); });      /* KL/KR = tuhé spojenie zníženého pásu so šikmými (len statika, bez kusa) */
   let k = 1; if (D.lv) B.push(['D' + k++, 0, 0, 0, D.top[0][1]]); if (D.rv) B.push(['D' + k++, D.L, 0, D.L, D.top[D.top.length - 1][1]]); D.webs.forEach(w => { if (Math.hypot(w[2] - w[0], w[3] - w[1]) > 50) B.push(['D' + k++, ...w]); }); return B; }
@@ -157,7 +164,13 @@ function trussGeo(d) { const D = trussDef(d), L = D.L, T = D.top, hU = +d.h || 1
     else if (/^O/.test(n) && seg[+n.slice(1) - 1].low) { const i = +n.slice(1) - 1, g = seg[i], H2 = [[-1, 0, -(g.p[0] - 600)], [1, 0, g.q[0] + 600]]; WB.forEach(w => { if (w.bn < g.p[0] && w.bn > g.p[0] - hO - 2) H2.push(w.cutR); if (w.bn > g.q[0] && w.bn < g.q[0] + hO + 2) H2.push(w.cutL); });      /* 16. 12. Pamir: znížený pás sa opiera o diagonálu z uzla zlomu */ if (seg[i - 1] && !seg[i - 1].low) H2.push(seg[i - 1].inn); else H2.push([-1, 0, -g.p[0]]); if (seg[i + 1] && !seg[i + 1].low) H2.push(seg[i + 1].inn); else H2.push([1, 0, g.q[0]]); Q = C(strip(x0, y0, x1, y1, hO), H2); }      /* znížený vodorovný pás: pod šikmými, zrezaný ich spodným lícom */
     else if (/^O/.test(n)) { const i = +n.slice(1) - 1, g = seg[i], f0 = i === 0, f1 = i === seg.length - 1, H2 = [[-1, 0, -(f0 ? (oA ? -oA : xL) : g.p[0])], [1, 0, f1 ? (oB ? L + oB : eB ? L + eB : xR) : g.q[0]]]; if ((Math.abs(g.p[1]) < 1 && !(f0 && oA)) || (Math.abs(g.q[1]) < 1 && !(f1 && oB)) || (f0 && d.spA) || (f1 && d.spB)) H2.push(Utop); Q = C(strip(x0, y0, x1, y1, hO), H2); }
     else { const vert = Math.abs(x1 - x0) < 1, xa = Math.min(x0, x1), xb = Math.max(x0, x1), bnW = BN.some(x => Math.abs(x - x0) < 1 || Math.abs(x - x1) < 1), xt = y1 > y0 ? x1 : x0, IN2 = seg.filter(g => !g.low || (xt > g.p[0] + 1 && xt < g.q[0] - 1)).map(g => g.inn).concat(bnW ? seg.filter(g => g.low).map(g => g.out) : []); Q = C(strip(x0, y0, x1, y1, hD), [Utop, ...IN2, [-1, 0, -(D.lv ? (vert && x0 < 1 ? -hD / 2 : hD / 2) : xL)], [1, 0, D.rv ? (vert && x0 > L - 1 ? L + hD / 2 : L - hD / 2) : xR]]); }
-    if (Q.length >= 3) M.push({n, Q, fill: /^D/.test(n)}); });
+    if (Q.length >= 3) M.push({n, Q, fill: /^D/.test(n), ax: [x0, y0, x1, y1]}); });
+  /* 16. 12. používateľ: „dve rezivá nemôžu byť cez seba“ – diagonály v jednom uzle sa zrežú navzájom podľa osi uhla medzi nimi (vedľa seba ako v Pamire) */
+  { const W2 = M.filter(m => m.fill), nodes = []; W2.forEach(m => [[m.ax[0], m.ax[1], m.ax[2], m.ax[3]], [m.ax[2], m.ax[3], m.ax[0], m.ax[1]]].forEach(([nx, ny, ox, oy]) => { const l = Math.hypot(ox - nx, oy - ny) || 1; let N = nodes.find(q => Math.hypot(q.x - nx, q.y - ny) < 2); if (!N) nodes.push(N = {x: nx, y: ny, w: []}); N.w.push({m, a: [(ox - nx) / l, (oy - ny) / l]}); }));
+    nodes.forEach(N => { if (N.w.length < 2) return; N.w.sort((p, q) => Math.atan2(p.a[1], p.a[0]) - Math.atan2(q.a[1], q.a[0]));
+      for (let i = 0; i < N.w.length - 1; i++) { const A = N.w[i], B = N.w[i + 1], bx = A.a[0] + B.a[0], by = A.a[1] + B.a[1], bl = Math.hypot(bx, by); if (bl < 1e-6) continue; const b = [bx / bl, by / bl];
+        [A, B].forEach(W => { let n = [-b[1], b[0]]; if (n[0] * W.a[0] + n[1] * W.a[1] < 0) n = [-n[0], -n[1]]; W.m.Q = clipH(W.m.Q, -n[0], -n[1], -(n[0] * N.x + n[1] * N.y)); }); } }); }
+
   return {members: M}; }
 
 /* orezanie konvexného telesa (zoznam stien – mnohouholníkov v 3D) polpriestorom n·p ≤ c; nová stena v reze */
@@ -176,6 +189,7 @@ export function drwAsm(d) { const tr = !!d.tpl, M0 = drwFrame(d.A, d.B, tr), b =
   const prism = (Q, z0, z1) => { const B0 = Q.map(([x, y]) => W(x, y, z0)), B1 = Q.map(([x, y]) => W(x, y, z1)); return [B0, B1, ...Q.map((_, i) => { const j = (i + 1) % Q.length; return [B0[i], B0[j], B1[j], B1[i]]; })]; };
   if (tr) { const G = trussGeo(d), lowI = new Set((d.top || []).slice(0, -1).map((p, i) => (d.low || []).some(r => Math.abs(r.x0 - p[0]) < 2) ? 'O' + (i + 1) : null).filter(Boolean));
     const cutF = (m, f) => { let F = f; if (m.n === 'U1' && d.clipU) F = clip3(F, [d.clipU[0], d.clipU[1], 0], d.clipU[2]);
+      if (/^O\d+$/.test(m.n)) (d.clipP || []).forEach(c => { F = clip3(F, [c[0], c[1], 0], c[2]); });
       if (/^O\d+$/.test(m.n) && !lowI.has(m.n)) (d.clipO || []).forEach(o => { const P = [].concat(...F), sd = P.map(q => o.n[0] * q[0] + o.n[1] * q[1] - o.c); if (Math.max(...sd) < -o.h || Math.min(...sd) > o.h) return; const cm = sd.reduce((a, v) => a + v, 0) / sd.length; F = cm > 0 ? clip3(F, [-o.n[0], -o.n[1], 0], -(o.c + o.h)) : clip3(F, [o.n[0], o.n[1], 0], o.c - o.h); });
       return F; };      /* 16. 12.: rez v pôdoryse na spoji PN – väzník (clipU / clipO z trussRefit) */
     return {mark: d.mark, d: 'Väzník ' + d.tpl + ' (' + d.mark + ')', M,
@@ -481,7 +495,7 @@ export function drwTool(o) {
   /* telesá prvkov na výber (neviditeľné, v pamäti podľa tvaru) – lúč z kamery, najbližší zásah */
   const PK = new Map(); let PKmat = null;
   function pickHit() { if (!RC) return null; PKmat = PKmat || new THREE.MeshBasicMaterial({side: THREE.DoubleSide}); let best = null; const live = new Set();
-    list.forEach(d => { if (d.wall || d.roof || !d.A || !d.B || !lvOk(d)) return; const k = JSON.stringify([d.A, d.B, d.tpl, d.top, d.low, d.ovA, d.ovB, d.exB, d.uxB, d.clipU, d.clipO, d.b, d.h, d.deg, d.ht, d.hd, d.np, d.rot, d.ref, d.vA, d.vB, d.spA, d.spB]); live.add(d.id); let e = PK.get(d.id); if (!e || e.k !== k) { if (e) e.m.geometry.dispose(); e = {k, m: new THREE.Mesh(geoOf(d), PKmat)}; PK.set(d.id, e); }
+    list.forEach(d => { if (d.wall || d.roof || !d.A || !d.B || !lvOk(d)) return; const k = JSON.stringify([d.A, d.B, d.tpl, d.top, d.low, d.ovA, d.ovB, d.exB, d.uxB, d.clipU, d.clipO, d.clipP, d.b, d.h, d.deg, d.ht, d.hd, d.np, d.rot, d.ref, d.vA, d.vB, d.spA, d.spB]); live.add(d.id); let e = PK.get(d.id); if (!e || e.k !== k) { if (e) e.m.geometry.dispose(); e = {k, m: new THREE.Mesh(geoOf(d), PKmat)}; PK.set(d.id, e); }
       const h = RC.intersectObject(e.m, false)[0]; if (h && (!best || h.distance < best.t)) best = {t: h.distance, id: d.id, d}; });
     [...PK.keys()].forEach(id => { if (!live.has(id)) { PK.get(id).m.geometry.dispose(); PK.delete(id); } }); return best; }
   function geoOf(d, inf) { if (d.roof) { const P = []; rfOf(d).forEach(f => { const Q = f.plan.map(p => [p[0], p[1], f.a * p[0] + f.b * p[1] + f.c]); for (let i = 1; i < Q.length - 1; i++) P.push(...Q[0], ...Q[i], ...Q[i + 1]); }); const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P.map(v => v / 1000), 3)); ge.computeVertexNormals(); return ge; }
