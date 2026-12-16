@@ -56,7 +56,7 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 15. 12. Roh stien pod ľubovoľným uhlom: steny sa spájajú priesečníkmi líc (nie posunom po osi) – prechádzajúca stena končí na vonkajšom líci druhej, napojená na jej vnútornom líci; aj prah a rám.
 - 15. 12. Po každej zmene kreslenia sa steny a pomúrnica v 3D prestavajú hneď (zmazaná stena nesmie ostať ako „duch“, ktorý sa nedá chytiť).
 - 15. 12. Úprava steny: kóty pod stenou od začiatku steny (okraje otvorov, dvojité stĺpiky, koniec steny) + pri otvore pod kurzorom výška a parapet; otvor sa kladie po 10 mm. Kríž ide za myšou.
-- 15. 12. Výber v kreslení: plná modrá, o 3 mm väčšia než prvok po normálach plôch (nie priesvitná, neprebíja cez iné prvky).
+- 15. 12. Výber v kreslení: plná modrá, o 3 mm väčšia než prvok po normálach plôch (nie priesvitná, neprebíja cez iné prvky).; obojstranne (plochy kusov nemajú vždy rovnaký smer). Nakreslený prvok sa nikdy nepopisuje „(Pamir)“ – na inom podlaží „· iné podlažie“.
 - 15. 12. Mriežka statiky sa kreslí aj bez prútov (steny alebo prázdny projekt).
 - 16. 12. Sieť pri kreslení = tá istá ako v statike (veľkosť, farba, priehľadnosť), len vo výške aktívneho podlažia – zapnutie/vypnutie ceruzky nič neposunie.
 - 15. 12. Výška strešnej roviny = Výška (vrch stien pod strechou automaticky / zadaná) + Rovina (na pomúrnici / vrch krokvy + h/cos α / odsadenie mm); z sa prepočíta pri každej zmene stien. Strecha podľa stien: takmer rovnaké obdĺžniky (škáry v rohoch) = jedna strecha.
