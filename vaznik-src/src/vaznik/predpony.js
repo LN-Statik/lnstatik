@@ -2,6 +2,7 @@
 // Predpona = úvodné písmená označenia, porovnáva sa presne („P“ zahrnie P1, P2 – nie PM1 ani PN1), veľké a malé písmená sa nerozlišujú.
 import {getVzr, setVzr, VZR_SIT, VZR_ROL, VZR_DEF, getPlt, setPlt} from './spkat.js';
 import {PLT_DEF, PLT_KEYS} from './platechk.js';
+import {REZ0} from './kreslenie.js';
 const ROWS0 = [
   ['GL', 1, 1, 'Rebrík', 'Létra'], ['K', 1, 0, 'Krokva', 'Szarufa'], ['N', 1, 1, 'Námetok', 'Fióktartó'], ['NK', 1, 0, 'Nárožná krokva', 'Élszarufa'],
   ['OF', 1, 0, 'Okapová fošňa', 'Ereszpalló'], ['P', 1, 0, 'Prievlak', 'Áthidaló'], ['PN', 1, 1, 'Nárožák', 'Élgerenda'], ['S', 1, 0, 'Stĺp', 'Oszlop'],
@@ -72,7 +73,12 @@ export function pfxDialog(host, opt = {}) {
         <td><select data-vf="con:${i}:pre">${opt(r.pre, P.map(p => [p, p + ' – ' + nm(p)]))}</select></td><td class="vz-ar">→</td><td><select data-vf="con:${i}:host">${opt(r.host, P.map(p => [p, p + ' – ' + nm(p)]))}</select></td>
         <td><div class="vz-seg">${[['zav', 'zavesený'], ['ulo', 'uložený']].map(([k, l]) => `<button data-vako="${i}:${k}" class="${r.ako === k ? 'on' : ''}">${l}</button>`).join('')}</div></td><td><input data-vf="con:${i}:ucel" value="${esc(r.ucel || '')}" placeholder="prečo"></td>
         <td><button class="pf-tg${r.on ? ' on' : ''}" data-von="con:${i}">${r.on ? 'zapnuté' : 'vypnuté'}</button></td><td class="pf-x"><button data-vdel="con:${i}" title="odobrať">−</button></td></tr>`).join('')}</tbody></table></div>
-      <div class="vz-add"><button data-vadd="con">+ napájanie</button><span class="pf-sp"></span><button data-vres title="vráti prednastavené pravidlá">pôvodné pravidlá</button></div></section>`; };
+      <div class="vz-add"><button data-vadd="con">+ napájanie</button><span class="pf-sp"></span><button data-vres title="vráti prednastavené pravidlá">pôvodné pravidlá</button></div>
+      <h4 class="pf-h4">Rezivo a delenie <small>kreslené väzníky – dĺžky kusov, styky, nárožník</small></h4>
+      <div class="pf-tw"><table class="pf-t vz-t"><tbody>${REZF.map(([k, l, t]) => `<tr><td>${esc(l)}</td><td><input data-vrez="${k}" inputmode="numeric" value="${esc(String((V.rez || {})[k] ?? REZ0[k]))}" style="width:6em"> mm</td><td class="vz-u">${esc(t)}</td></tr>`).join('')}</tbody></table></div></section>`; };
+  /* 16. 12. používateľ: rezivo 5 m → kus max. 4970, styk po 0,5 m (470, 970…), PN do vrcholu do ~2 m, inak nárožná krokva s rezervou */
+  const REZF = [['Lmax', 'Najväčšia dĺžka kusu', 'rezivo 5 m – rezerva na dodávku ±5 mm a pílenie'], ['krok', 'Krok styku', 'styk horného pásu PN po tomto kroku od odkvapu'], ['strata', 'Strata pri reze', 'krok − strata = 470, 970, 1470…'],
+    ['pnDo', 'PN do vrcholu, ak pokračovanie do', 'dlhšie → PN končí za posledným väzníkom a hore ide nárožná krokva'], ['pnPres', 'PN za posledným väzníkom', 'koniec horného pásu PN za osou väzníka'], ['nkRez', 'Rezerva nárožnej krokvy', 'dĺžka navyše, zarežú na stavbe (250–350)']];
   /* 14. 12. používateľ: „styčníkové plechy podľa normy“ – STN EN 1995-1-1 čl. 8.8; tabuľky únosností (Pilgr 2008, tab. 3–6) – OVERIŤ podľa ETA výrobcu */
   let PL = null; const plGet = () => (PL = PL || getPlt(PLT_DEF));
   const plHtml = () => { const P = plGet(), n = v => String(v).replace('.', ',');      /* 15. 12.: parametre dosky podľa STN EN 1995-1-1 8.8.4 a 8.8.5.2 (zo skúšok – vyhlásenie o parametroch) */
@@ -94,6 +100,7 @@ export function pfxDialog(host, opt = {}) {
     const r0 = root.querySelector('[data-plres]'); if (r0) r0.onclick = () => { PL = JSON.parse(JSON.stringify(PLT_DEF)); setPlt(PL); keepY(draw); };
     root.querySelectorAll('[data-pldel]').forEach(b => b.onclick = () => { P.typ.splice(+b.dataset.pldel, 1); sv(); keepY(draw); }); };
   const vzWire = () => { const ch = () => { vSave(); keepY(draw); }, L = k => V[k];
+    root.querySelectorAll('[data-vrez]').forEach(x => { x.onkeydown = e => e.stopPropagation(); x.onchange = () => { const v = Math.round(parseFloat(String(x.value).replace(',', '.'))); V.rez = V.rez || {}; if (v >= 0) V.rez[x.dataset.vrez] = v; else delete V.rez[x.dataset.vrez]; vSave(); }; });
     root.querySelectorAll('[data-vrol]').forEach(b => b.onclick = () => { const [p, r] = b.dataset.vrol.split(':'); V.el[p] = Object.assign({}, V.el[p], {rola: r}); ch(); });
     root.querySelectorAll('[data-vsup]').forEach(b => b.onclick = () => { const [i, t] = b.dataset.vsup.split(':'); V.sup[+i].typ = t; ch(); });
     root.querySelectorAll('[data-vako]').forEach(b => b.onclick = () => { const [i, t] = b.dataset.vako.split(':'); V.con[+i].ako = t; ch(); });

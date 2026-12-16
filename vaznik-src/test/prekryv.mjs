@@ -4,6 +4,7 @@ import fs from 'fs';
 globalThis.localStorage = {getItem: () => null, setItem() {}, removeItem() {}};
 const K = await import('../src/vaznik/kreslenie.js');
 const SP = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), L = SP.drw, TOL = +process.env.TOL || 2;
+if (process.env.REZ) K.setRez(JSON.parse(process.env.REZ));      /* skúška iných pravidiel delenia */
 const AJ = K.wallAdj(L), walls = L.filter(d => d.wall).map(d => K.wallOf(d, AJ[d.id])).filter(Boolean); K.trussRefit(L, walls);
 const pl = f => { const c = [0, 1, 2].map(k => f.flat().reduce((s, v) => s + v[k], 0) / f.flat().length); return f.map(q => { let N = [0, 0, 0]; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; N = [N[0] + (a[1] - b[1]) * (a[2] + b[2]), N[1] + (a[2] - b[2]) * (a[0] + b[0]), N[2] + (a[0] - b[0]) * (a[1] + b[1])]; } const l = Math.hypot(...N) || 1; N = N.map(x => x / l); const o = q[0]; let cc = N[0] * o[0] + N[1] * o[1] + N[2] * o[2]; if (N[0] * c[0] + N[1] * c[1] + N[2] * c[2] > cc) { N = N.map(x => -x); cc = -cc; } return [N, cc]; }).filter(p => Math.hypot(...p[0]) > 0.5); };
 /* SAT: osi = normály stien oboch telies + vektorové súčiny hrán; hĺbka prieniku = najmenšie prekrytie priemetov */
