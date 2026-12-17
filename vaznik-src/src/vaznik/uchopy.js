@@ -7,6 +7,7 @@
 // Modul len kreslí úchopy (SVG nad 3D) a hlási ťah; súradnice, prichytávanie a uloženie rieši volajúci.
 // U = uchopy(box, {down(h, ev), move(ev), up(ev)}); U.show([{id, A:[x,y], B:[x,y]}]) – body na obrazovke (px v boxe); U.ghost(polygón px | null, text, [x,y]); U.clear()
 export function uchopy(box, cb) {
+  box.querySelectorAll('.uc-ov').forEach(x => x.remove());      /* 17. 12. používateľ („ostala modrá čiara na obrazovke“): po prestavaní 3D žiadna stará vrstva */
   const NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'); sv.setAttribute('class', 'uc-ov'); box.appendChild(sv);
   /* 17. 12. používateľ: „kliknem a ťahám dovtedy, kým nekliknem znova“ – klik na úchop (bez pohybu) = prvok ide s myšou, druhý klik ho položí, Esc zruší; držanie a ťah funguje tiež */
   let drag = null, sticky = false;
