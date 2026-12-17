@@ -825,40 +825,33 @@ export function spLayer3d(ctx) {
   const ucS = () => { const E = SPS.anaEd; return E && R.sol[E.k]; };
   const ucPx = (S, p) => { const w = toWorld(S, [p[0], p[1], 0]), v = new THREE.Vector3(w[0] / 1000, w[1] / 1000, w[2] / 1000).project(cam), r = dom.getBoundingClientRect(), rb = dom.parentElement.getBoundingClientRect(); return [r.left - rb.left + (v.x + 1) / 2 * r.width, r.top - rb.top + (1 - v.y) / 2 * r.height]; };
   const ucLoc = (S, ev) => { const rc = ray(ev), o = toWorld(S, [0, 0, 0]), ex = toWorld(S, [1, 0, 0]).map((v, i) => v - o[i]), ey = toWorld(S, [0, 1, 0]).map((v, i) => v - o[i]), n = new THREE.Vector3(...ex).cross(new THREE.Vector3(...ey)).normalize(), pl = new THREE.Plane().setFromNormalAndCoplanarPoint(n, new THREE.Vector3(o[0] / 1000, o[1] / 1000, o[2] / 1000)), q = new THREE.Vector3(); if (!rc.ray.intersectPlane(pl, q)) return null; return fromW(S, [q.x * 1000, q.y * 1000, q.z * 1000]).slice(0, 2); };
-  function ucUpd() { if (!UC) { if (!ucOn() || !dom.parentElement) return; UC = uchopy(dom.parentElement, {down: ucDown, move: ucMove, up: ucUp}); }
+  function ucUpd() { if (!UC) { if (!ucOn() || !dom.parentElement) return; UC = uchopy(dom.parentElement, {down: ucDown, move: ucMove, up: ucUp, cancel: ucCancel}); }
     if (UD) return; const S = ucS(), M = SPS.anaMem; if (!ucOn() || !S || !M || M.k !== SPS.anaEd.k) { UC.clear(); return; } const em = edMem(S, M.k).find(x => x.mi === M.mi); if (!em) { UC.clear(); return; }
     UC.show([{id: em.mi, A: ucPx(S, em.axis.slice(0, 2)), B: ucPx(S, em.axis.slice(2, 4))}]); }
   function ucDown(h, ev) { const S = ucS(), M = SPS.anaMem; if (!S || !M) return; const em = edMem(S, M.k).find(x => x.mi === M.mi), P0 = ucLoc(S, ev); if (!em || !P0) return;
     const a = em.axis, px = Math.hypot(...[0, 1].map(i => ucPx(S, [a[2], a[3]])[i] - ucPx(S, [a[0], a[1]])[i])) / (Math.hypot(a[2] - a[0], a[3] - a[1]) || 1);      /* px na mm */
-    const e0 = anaData().find(x => x.k === M.k); UD = {h: h.h, S, em, ax0: a.slice(), P0, ax: a.slice(), px, tol: 15 / (px || 0.1), oth: edMem(S, M.k).filter(x => x.mi !== em.mi), nodes: e0 ? e0.N.map(n => fromW(S, n).slice(0, 2)) : []}; if (ctx.ctl) ctx.ctl.enabled = false; }
+    const e0 = anaData().find(x => x.k === M.k); UD = {h: h.h, S, em, ax0: a.slice(), P0, ax: a.slice(), px, tol: 15 / (px || 0.1), oth: edMem(S, M.k).filter(x => x.mi !== em.mi).concat((SPS._caps || []).map(c => ({poly: c.poly.map(w => fromW(S, w).slice(0, 2)), axis: null, m: {label: c.nm}, cap: 1}))), nodes: e0 ? e0.N.map(n => fromW(S, n).slice(0, 2)) : []}; if (ctx.ctl) ctx.ctl.enabled = false; }
   function ucMove(ev) { if (!UD) return; const P = ucLoc(UD.S, ev); if (!P) return; const a = UD.ax0, A = [a[0], a[1]], B = [a[2], a[3]], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
     if (UD.h === 'M') { const d = [P[0] - UD.P0[0], P[1] - UD.P0[1]]; UD.ax = [A[0] + d[0], A[1] + d[1], B[0] + d[0], B[1] + d[1]]; }
     else { const fix = UD.h === 'A' ? B : A; let E2;
       let best = null; const tk = (X, kind, lab, ref) => { const dd = Math.hypot(X[0] - ref[0], X[1] - ref[1]); if (dd < UD.tol && (!best || dd < best.dd - (kind === 'uzol' ? UD.tol * 0.3 : 0))) best = {X, dd, kind, lab}; };      /* uzol má prednosť */
-      if (ev.shiftKey) { E2 = P; UD.oth.forEach(o => { const a2 = o.axis; [[a2[0], a2[1]], [a2[2], a2[3]]].forEach(X => tk(X, 'uzol', 'koniec ' + (o.m.label || 'prúta'), P)); }); (UD.nodes || []).forEach(X => tk(X, 'uzol', 'uzol', P)); if (best) E2 = best.X; }
+      if (ev.shiftKey) { E2 = P; UD.oth.forEach(o => { const a2 = o.axis; if (a2) [[a2[0], a2[1]], [a2[2], a2[3]]].forEach(X => tk(X, 'uzol', 'koniec ' + (o.m.label || 'prúta'), P)); else (o.poly || []).forEach(X => tk(X, 'uzol', 'roh – ' + o.m.label, P)); }); (UD.nodes || []).forEach(X => tk(X, 'uzol', 'uzol', P)); if (best) E2 = best.X; }
       else { const t = (P[0] - A[0]) * u[0] + (P[1] - A[1]) * u[1]; E2 = [A[0] + u[0] * t, A[1] + u[1] * t];
         /* prichytenie na osi prúta: hrana iného reziva, os iného prúta, uzol (17. 12. „o nič sa neviem prichytiť“) */
         const onAx = (p, q, kind, lab, seg) => { const ex = q[0] - p[0], ey = q[1] - p[1], den = u[0] * ey - u[1] * ex; if (Math.abs(den) < 1e-9) return; const s2 = ((p[0] - A[0]) * ey - (p[1] - A[1]) * ex) / den, r2 = ((p[0] - A[0]) * u[1] - (p[1] - A[1]) * u[0]) / den; if (seg && (r2 < -0.02 || r2 > 1.02)) return; tk([A[0] + u[0] * s2, A[1] + u[1] * s2], kind, lab, E2); };
-        UD.oth.forEach(o => { const Q = o.poly || [], nm = o.m.label || 'prút'; Q.forEach((p, i) => onAx(p, Q[(i + 1) % Q.length], 'hrana', 'hrana ' + nm, true)); const a2 = o.axis; onAx([a2[0], a2[1]], [a2[2], a2[3]], 'os', 'os ' + nm, true); });
+        UD.oth.forEach(o => { const Q = o.poly || [], nm = o.m.label || 'prút'; Q.forEach((p, i) => onAx(p, Q[(i + 1) % Q.length], 'hrana', (o.cap ? '' : 'hrana ') + nm, true)); const a2 = o.axis; if (a2) onAx([a2[0], a2[1]], [a2[2], a2[3]], 'os', 'os ' + nm, true); });
         (UD.nodes || []).forEach(X => { const t2 = (X[0] - A[0]) * u[0] + (X[1] - A[1]) * u[1], Y = [A[0] + u[0] * t2, A[1] + u[1] * t2]; if (Math.hypot(Y[0] - X[0], Y[1] - X[1]) < 2) tk(X, 'uzol', 'uzol', E2); });
         if (best) E2 = best.X; }
       UC.snap(best ? ucPx(UD.S, best.X) : null, best ? best.lab : '', best ? best.kind : '');
       UD.ax = UD.h === 'A' ? [E2[0], E2[1], fix[0], fix[1]] : [fix[0], fix[1], E2[0], E2[1]]; }
     const ax = UD.ax, len = Math.round(Math.hypot(ax[2] - ax[0], ax[3] - ax[1])); UC.ghost(stripL([ax[0], ax[1]], [ax[2], ax[3]], UD.em.h).map(p => ucPx(UD.S, p)), (UD.h === 'M' ? 'posun ' : 'dĺžka osi ') + (UD.h === 'M' ? Math.round(Math.hypot(ax[0] - a[0], ax[1] - a[1])) : len).toLocaleString('sk-SK') + ' mm', ucPx(UD.S, [(ax[0] + ax[2]) / 2, (ax[1] + ax[3]) / 2]));
     UC.show([{id: UD.em.mi, A: ucPx(UD.S, [ax[0], ax[1]]), B: ucPx(UD.S, [ax[2], ax[3]])}]); }
+  function ucCancel() { if (!UD) return; UD = null; if (ctx.ctl) ctx.ctl.enabled = true; if (UC) { UC.ghost(null); } ucUpd(); }
   function ucUp() { const D2 = UD; UD = null; if (ctx.ctl) ctx.ctl.enabled = true; if (!D2 || !UC) return; UC.ghost(null); const a = D2.ax.map(v => Math.round(v)); if (Math.hypot(a[0] - D2.ax0[0], a[1] - D2.ax0[1]) + Math.hypot(a[2] - D2.ax0[2], a[3] - D2.ax0[3]) < 1) { ucUpd(); return; }
     if (Math.hypot(a[2] - a[0], a[3] - a[1]) < 50) { spStatus('Prút by bol kratší ako 50 mm – nezmenené.', true); ucUpd(); return; }
     const put = (x, ax) => { const r = ax.map(v => Math.round(v)); if (x.usr) x.g.add[x.j] = Object.assign({}, x.g.add[x.j], {a: [r[0], r[1]], b: [r[2], r[3]]}); else { const G = geoOf(SPS.anaEd); G.mv = Object.assign({}, G.mv || {}, {[x.mi]: {a: [r[0], r[1]], b: [r[2], r[3]]}}); } };
     put(D2.em, a);
-    /* 17. 12. používateľ: „nech sa diagonála nerozpadne, keď ťahám spodný pás“ – pripojené prúty idú s ním: ich koniec ostane na rovnakom mieste voči prvku
-       (posun = koniec po vlastnej osi na nové líce / os; predĺženie / skrátenie = koniec pri pohnutom konci sa posunie spolu s ním) */
-    { const o0 = D2.ax0, A0 = [o0[0], o0[1]], B0 = [o0[2], o0[3]], L0 = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]) || 1, u0 = [(B0[0] - A0[0]) / L0, (B0[1] - A0[1]) / L0], n0 = [-u0[1], u0[0]], A1 = [a[0], a[1]], B1 = [a[2], a[3]], L1 = Math.hypot(B1[0] - A1[0], B1[1] - A1[1]) || 1, u1 = [(B1[0] - A1[0]) / L1, (B1[1] - A1[1]) / L1], n1 = [-u1[1], u1[0]], hh = D2.em.h / 2;
-      D2.oth.forEach(y => { const ya = y.axis.slice(); let ch = false; [0, 2].forEach(i => { const E = [ya[i], ya[i + 1]], s0 = (E[0] - A0[0]) * n0[0] + (E[1] - A0[1]) * n0[1], t0 = (E[0] - A0[0]) * u0[0] + (E[1] - A0[1]) * u0[1];
-          if (Math.abs(s0) > hh + 30 || t0 < -hh - 30 || t0 > L0 + hh + 30) return;      /* koniec nie je na ťahanom prvku */
-          if (D2.h === 'M') { const O = [ya[2 - i], ya[3 - i]], d = [E[0] - O[0], E[1] - O[1]], den = d[0] * n1[0] + d[1] * n1[1]; if (Math.abs(den) < 1e-6) return; const k = (s0 - ((O[0] - A1[0]) * n1[0] + (O[1] - A1[1]) * n1[1])) / den; ya[i] = O[0] + d[0] * k; ya[i + 1] = O[1] + d[1] * k; ch = true; }
-          else { const end = D2.h === 'A' ? 0 : L0, dv = D2.h === 'A' ? [A1[0] - A0[0], A1[1] - A0[1]] : [B1[0] - B0[0], B1[1] - B0[1]], nl = D2.h === 'A' ? 0 : L1, beyond = D2.h === 'A' ? t0 < (A1[0] - A0[0]) * u0[0] + (A1[1] - A0[1]) * u0[1] : t0 > nl;
-            if (Math.abs(t0 - end) < Math.max(hh, y.h) + 30 || beyond) { ya[i] += dv[0]; ya[i + 1] += dv[1]; ch = true; } } });
-        if (ch) put(y, ya); }); }
+    /* 17. 12. používateľ: „prečo je diagonála spojená so spodným pásom – tak to nerob“: pripojené prúty sa s ťahaným prvkom NEhýbu (len sa zrežú na líci) */
     spSave(); rebuild(); ctx.need && ctx.need(); ctx.changed && ctx.changed(); }
   if (ctx.onPost) ctx.onPost(() => { try { ucUpd(); } catch (e) { /* nič */ } });
   function geoClick(rc) { const E = SPS.anaEd, S = E && R.sol[E.k]; if (!S) return; const D = anaData(), e = D.find(x => x.k === E.k); if (!e) return;
