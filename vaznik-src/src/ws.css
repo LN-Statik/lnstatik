@@ -2773,3 +2773,5 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .uc-ov .uc-ed{fill:none;stroke:#2B5E38;stroke-width:1;shape-rendering:geometricPrecision}
 .uc-ov .uc-os{stroke:#2E5C99;stroke-width:1;shape-rendering:geometricPrecision}
 .uc-ov .uc-cap{fill:none;stroke:#C4CAD1;stroke-width:1;shape-rendering:geometricPrecision}
+/* 17. 12. používateľ: ceruzka preč – kreslenie je v 3D vždy zapnuté */
+[data-drw],[data-ans="drw"]{display:none!important}
