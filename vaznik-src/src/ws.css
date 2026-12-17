@@ -2769,3 +2769,7 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .uc-ov .uc-ax{stroke:#DCEBFF;stroke-width:1.4;shape-rendering:geometricPrecision}
 .uc-ov .uc-num{fill:#F1F3F5;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;pointer-events:none}
 .uc-ov .uc-gs{stroke:rgba(47,107,64,.6)}
+/* 17. 12. používateľ: ostré hrany vo Výkrese (vektorová vrstva nad 3D) */
+.uc-ov .uc-ed{fill:none;stroke:#2B5E38;stroke-width:1;shape-rendering:geometricPrecision}
+.uc-ov .uc-os{stroke:#2E5C99;stroke-width:1;shape-rendering:geometricPrecision}
+.uc-ov .uc-cap{fill:none;stroke:#C4CAD1;stroke-width:1;shape-rendering:geometricPrecision}

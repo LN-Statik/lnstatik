@@ -24,7 +24,7 @@ const LIM = Math.PI / 2 - 0.02;
 
 export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
   const ev = new THREE.EventDispatcher(), target = new THREE.Vector3(), rc = new THREE.Raycaster(), v2 = new THREE.Vector2();
-  const ctl = {target, enabled: true, enableRotate: true, rotateSpeed: 1,
+  const ctl = {target, enabled: true, enableRotate: true, fovZoom: false, rotateSpeed: 1,
     update() { cam.lookAt(target); ev.dispatchEvent({type: 'change'}); },
     addEventListener: (t, f) => ev.addEventListener(t, f), removeEventListener: (t, f) => ev.removeEventListener(t, f), dispatchEvent: e => ev.dispatchEvent(e),
     dragging: () => !!S, dispose() { offs.forEach(f => f()); cancelAnimationFrame(raf); }};
@@ -59,7 +59,12 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
   const pan = (dx, dy, depth) => { const h = dom.getBoundingClientRect().height || 1, k = 2 * depth * Math.tan(cam.fov * Math.PI / 360) / h; cam.updateMatrixWorld();
     const mv = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(-dx * k).add(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(dy * k));
     cam.position.add(mv); target.add(mv); ctl.update(); };
+  /* 17. 12. používateľ (rez: „keď sa veľmi priblížim, skrolovanie je neovládateľné, pri priblížení prúser“): v 2D reze (ctl.fovZoom) sa kamera nepribližuje – zúži sa záber
+     (teleobjektív), bod pod kurzorom ostáva na mieste; bez perspektívy pri akomkoľvek priblížení */
+  const zoomFov = (x, y, s) => { const dir = cam.getWorldDirection(new THREE.Vector3()), pl = new THREE.Plane().setFromNormalAndCoplanarPoint(dir, target), at = () => { const [nx, ny] = toNdc(x, y); v2.set(nx, ny); rc.setFromCamera(v2, cam); const q = new THREE.Vector3(); return rc.ray.intersectPlane(pl, q) ? q : null; };
+    const P0 = at(); cam.fov = Math.max(0.0005, Math.min(30, cam.fov * Math.exp(-s))); cam.updateProjectionMatrix(); const P1 = at(); if (P0 && P1) { const d = P0.sub(P1); cam.position.add(d); target.add(d); } ctl.update(); };
   const zoom = (x, y, s) => {      // s > 0 = priblížiť (log-krok)
+    if (ctl.fovZoom) { zoomFov(x, y, s); return; }
     const {d, hit} = workDist(x, y), dir = rayDir(x, y); let step = d * (1 - Math.exp(-s));
     if (hit && step > 0) step = Math.min(step, Math.max(0, hit.distance - 0.02));
     const mv = dir.multiplyScalar(step); cam.position.add(mv); target.add(mv);
@@ -79,7 +84,7 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
   const pivotSparse = (x, y) => { let best = null; for (const [dx, dy] of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6], [4, 4], [-4, 4], [4, -4], [-4, -4]]) { const [nx, ny] = toNdc(x + dx, y + dy), h = castN(nx, ny); if (h && (!best || h.distance < best.distance)) best = h; }
     if (best) return best.point.clone(); const bb = new THREE.Box3(); targets().forEach(o => bb.expandByObject(o)); if (bb.isEmpty()) return null; const c = bb.getCenter(new THREE.Vector3()), p = new THREE.Vector3(); new THREE.Ray(cam.position.clone(), rayDir(x, y)).closestPointToPoint(c, p); return p; };
   const pivotAt = (x, y) => { if (sparse && sparse()) { const p = pivotSparse(x, y); if (p) return p; } const {d, hit} = workDist(x, y); if (hit && hit.distance <= d * 3 + 0.5) return hit.point.clone(); return cam.position.clone().add(rayDir(x, y).multiplyScalar(d)); };
-  const panDepth = (x, y) => { const {d, hit} = workDist(x, y); return hit ? Math.min(hit.distance, d * 3 + 0.5) : d; };
+  const panDepth = (x, y) => { if (ctl.fovZoom) return cam.position.distanceTo(target); const {d, hit} = workDist(x, y); return hit ? Math.min(hit.distance, d * 3 + 0.5) : d; };
 
   on(dom, 'contextmenu', e => e.preventDefault());
   on(dom, 'pointerdown', e => { if (!ctl.enabled || e.pointerType === 'pen' || isPen()) return;
