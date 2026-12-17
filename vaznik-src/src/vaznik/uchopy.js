@@ -21,8 +21,8 @@ export function uchopy(box, cb) {
     if (!drag.mv) { sticky = true; window.addEventListener('pointermove', wMove, true); setTimeout(() => window.addEventListener('pointerdown', wDown, true), 0); return; }      /* klik bez pohybu – ťah pokračuje do ďalšieho kliku */
     finish(ev); };
   sv.addEventListener('pointerup', up); sv.addEventListener('pointercancel', up);
-  let H = '', G = '', S = '';
-  const draw = () => { sv.innerHTML = G + S + H; };
+  let H = '', G = '', S = '', DC = '';
+  const draw = () => { sv.innerHTML = DC + G + S + H; };
   return {
     show(items) { H = (items || []).map(it => { const m = [(it.A[0] + it.B[0]) / 2, (it.A[1] + it.B[1]) / 2];
       const r = p => [Math.round(p[0]) + 0.5, Math.round(p[1]) + 0.5];      /* ostré hrany – celé pixely */
@@ -31,6 +31,7 @@ export function uchopy(box, cb) {
     /* prichytenie: značka v bode (uzol = štvorček, hrana / os = krížik) a názov, ako v CAD */
     snap(P, label, kind) { S = P ? (kind === 'uzol' ? `<rect class="uc-sn" x="${f(P[0] - 5)}" y="${f(P[1] - 5)}" width="10" height="10"/>` : `<path class="uc-sn" d="M${f(P[0] - 5)} ${f(P[1] - 5)}L${f(P[0] + 5)} ${f(P[1] + 5)}M${f(P[0] + 5)} ${f(P[1] - 5)}L${f(P[0] - 5)} ${f(P[1] + 5)}"/>`) + `<text class="uc-snt" x="${f(P[0] + 9)}" y="${f(P[1] - 8)}">${label || ''}</text>` : ''; draw(); },
     ghost(P, txt, at) { if (!P) S = ''; G = P && P.length ? `<polygon class="uc-gh" points="${P.map(p => f(p[0]) + ',' + f(p[1])).join(' ')}"/>` + (txt && at ? `<text class="uc-tx" x="${f(at[0])}" y="${f(at[1])}">${txt}</text>` : '') : ''; draw(); },
+    deco(svg) { if (svg !== DC) { DC = svg || ''; draw(); } },      /* pomocné čiary výkresu (napr. strešná rovina) */
     dragging: () => !!drag,
     clear() { H = G = S = ''; draw(); },
     dispose() { sv.remove(); }
