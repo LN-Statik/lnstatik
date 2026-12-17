@@ -14,13 +14,13 @@ export default async function () { const OUT = '/tmp/rz'; fs.mkdirSync(OUT, {rec
   await p.evaluate(() => { const A = window.__vzk; A.cam.position.set(12, -9, 9); A.ctl.target.set(3, 1.5, 3); A.ctl.update(); A.need && A.need(); }); await W(500);
   await p.screenshot({path: OUT + '/0_3d.png'});
   await p.evaluate(() => window.__vzk.drw._sel(20)); await W(300);
-  await p.evaluate(() => document.querySelector('[data-secv]').click()); await W(900);
+  await p.keyboard.press('Tab'); await W(900);
   console.log('krokva viditeľná', await p.evaluate(() => { const R = window.__vzk.renderer || null; return 'planes ' + JSON.stringify((window.__vzk.drw._clip && window.__vzk.drw._clip()) || ''); }));
   console.log('rez', await p.evaluate(() => (document.querySelector('.dw-sec') || {}).innerText.replace(/\s+/g, ' ')));
   await p.screenshot({path: OUT + '/1_rez.png'});
   await p.keyboard.press('ArrowRight'); await W(800);
   console.log('→', await p.evaluate(() => (document.querySelector('.dw-sec') || {}).innerText.replace(/\s+/g, ' ')), JSON.stringify(await p.evaluate(() => window.__vzk.drw._selIds())));
   await p.screenshot({path: OUT + '/2_dalsi.png'});
-  await p.keyboard.press('Escape'); await W(600);
+  await p.keyboard.press('Tab'); await W(600);
   console.log('esc', await p.evaluate(() => !!document.querySelector('.dw-sec')));
   await p.screenshot({path: OUT + '/3_spat.png'}); }
