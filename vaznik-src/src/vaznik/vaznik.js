@@ -3,6 +3,9 @@
 // Staré časti (.pmr, MXF, výrobné PDF, statika, výkres väzníka, kontrola, výstupy) sú v vaznik-src/archiv/ – len na čítanie, nie sú súčasťou programu.
 import {preOf, grpHid} from './skupiny.js';
 import * as THREE from 'three';
+import {LineSegments2} from 'three/examples/jsm/lines/LineSegments2.js';
+import {LineSegmentsGeometry} from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import {LineMaterial} from 'three/examples/jsm/lines/LineMaterial.js';
 import {createNav} from './nav3d.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -675,10 +678,10 @@ function view3d(box) {
       const w3 = p => n.clone().multiplyScalar(k).add(u.clone().multiplyScalar(p[0])).setZ(p[1]), V = H.map(w3), pos = []; for (let i = 1; i + 1 < V.length; i++) pos.push(...V[0].toArray(), ...V[i].toArray(), ...V[i + 1].toArray());
       const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); CAPS.add(new THREE.Mesh(ge, pom ? mP : mW)); const gl = new THREE.BufferGeometry().setFromPoints(V.concat([V[0]])); CAPS.add(new THREE.Line(gl, mL)); }
     /* 17. 12. používateľ: „strešnú rovinu daj výrazne“ – priesečník strešných rovín s rovinou rezu = výrazný pás (25 mm) */
-    { const km = -L[0].constant + 0.15, mR = new THREE.MeshBasicMaterial({color: 0x7FB2E6, side: THREE.DoubleSide}); (VZ.R && VZ.R.roofDrw || []).forEach(f => { const Q = f.plan.map(p => new THREE.Vector3(p[0] / 1000, p[1] / 1000, (f.a * p[0] + f.b * p[1] + f.c) / 1000)), X = [];
+    { const km = -L[0].constant + 0.15, RL = []; (VZ.R && VZ.R.roofDrw || []).forEach(f => { const Q = f.plan.map(p => new THREE.Vector3(p[0] / 1000, p[1] / 1000, (f.a * p[0] + f.b * p[1] + f.c) / 1000)), X = [];
         Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length], da = n.dot(p) - km, db = n.dot(q) - km; if ((da > 0) !== (db > 0) && da !== db) X.push(p.clone().lerp(q, da / (da - db))); }); if (X.length < 2) return;
-        const p = X[0], q = X[1], d = q.clone().sub(p).normalize(), w = new THREE.Vector3().crossVectors(n, d).normalize().multiplyScalar(0.0125), C4 = [p.clone().add(w), q.clone().add(w), q.clone().sub(w), p.clone().sub(w)].map(v => v.add(n.clone().multiplyScalar(0.01)));
-        const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute([...C4[0].toArray(), ...C4[1].toArray(), ...C4[2].toArray(), ...C4[0].toArray(), ...C4[2].toArray(), ...C4[3].toArray()], 3)); const me = new THREE.Mesh(ge, mR); me.renderOrder = 20; CAPS.add(me); }); }
+        RL.push(...X[0].clone().add(n.clone().multiplyScalar(0.01)).toArray(), ...X[1].clone().add(n.clone().multiplyScalar(0.01)).toArray()); });
+      if (RL.length) { const ge = new LineSegmentsGeometry(); ge.setPositions(RL); const lm = new LineMaterial({color: 0xA8D4FF, linewidth: 2, depthTest: false, transparent: true}); lm.resolution.set(renderer.domElement.clientWidth || 1200, renderer.domElement.clientHeight || 800); const ls = new LineSegments2(ge, lm); ls.renderOrder = 20; CAPS.add(ls); } }      /* 17. 12. používateľ: „výraznejšiu, ale nie hrubú – nástroj na presné kreslenie“: tenká ostrá čiara 2 px, vždy navrchu */
     scene.add(CAPS); capHide(); };      /* do scény (nie G) – statika skrýva / prestavuje deti G */
   let ANAM = null; const anaMats = () => ANAM || (ANAM = {w: new THREE.MeshStandardMaterial({color: 0x6B737D, roughness: 0.9, transparent: true, opacity: 0.32, depthWrite: false}), p: new THREE.MeshStandardMaterial({color: 0x9C948A, roughness: 0.8}), e: new THREE.LineBasicMaterial({color: 0xA9B0B8, transparent: true, opacity: 0.55})});
   const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), anaHide: on => { const AW = anaMats(); box.classList.toggle('ws-ana', on);      /* 14. 12. používateľ: v statike bez nástrojov 3D vľavo dole */ G.children.forEach(ch => { const u = ch.userData, bud = ((u.wall || u.wallE) && !SPS.anaHW) || ((u.pom || u.pomCut) && !SPS.anaHP); if (!u.spl) ch.visible = bud || !on; if (!on && ((u.mk != null && grpHid().has(preOf(u.mk))) || (u.mkE != null && grpHid().has(preOf(u.mkE))))) ch.visible = false;      /* 15. 12.: skryté skupiny aj v 3D */      /* Vrstvy statiky: anaHW steny, anaHP pomúrnica */
