@@ -292,3 +292,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 16. 12. používateľ („preblikáva“): obrys väzníka sa počas pohybu ukazuje len pásmi, výplň až keď myš zastane (0,3 s); vzdialenosť pri pohybe po 10 mm.
 - 16. 12. používateľ („ukazuje väzník len na jeden smer“): sused pre obrys len v tom istom poli (kurzor v rozpätí suseda) a v smere spádu strechy pod kurzorom; bez suseda smer kolmo na stenu pod kurzorom alebo po spáde strechy, podpery = steny na oboch stranách.
 - 16. 12. používateľ („občas je to takým tenkým“): obrys väzníka má aj priehľadnú plochu celého tvaru a obvodovú čiaru (zboku vidno tvar; zhora je väzník vždy len čiara 45 mm).
+- 17. 12. používateľ („ak nenačítam súbory Pamiru, prečo nevidím 2D?“): bez DXF sa 2D kreslí z modelu – steny (s pomúrnicou), väzníky a prúty ako objekty, obrys strešných rovín (nárožie / hrebeň); pri každom otvorení 2D nanovo. Načítanie DXF ostáva (pretiahnuť súbor).

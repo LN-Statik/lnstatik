@@ -41,15 +41,24 @@ async function ensure(zk, dxf) {
   const key = zk || '_'; WL = (dxf && dxf.walls) || null; OR = (dxf && dxf.R) || null;
   if (P && dxf && dxf.wid && P.k === key) P.wid = dxf.wid;
   if (OR && P && P.D && P.D._mod !== OR) { try { modMark(P.D); } catch (e) { console.warn('objekty v 2D', e); } P.D._mod = OR; WST = null; }
+  if (dxf && dxf.gen && P && P.k === key && !P.gen) P = null;      /* predtým bol DXF, teraz nie je – nový 2D z modelu */
   if (!P || P.k !== key || (dxf && P.text !== dxf.text)) {
     P = {k: key, name: '', text: '', D: null, syms: [], sel: new Set(), add: null, undo: [], wid: (dxf && dxf.wid) || {}}; const s = await iget(key);
     if (dxf) { if (s && s.text === dxf.text) load(s.text, s.name, s.syms); else { load(dxf.text, dxf.name); if (s && s.syms && s.syms.length) { P.undo.push(JSON.stringify(s.syms)); P.src = 'výkres sa zmenil (Ctrl+Z = staré symboly)'; } save(); } }
     else if (s && s.text) load(s.text, s.name, s.syms);
     P.ptys = (s && s.ptys) || {}; setProjTy(P.ptys);      /* 12. 12.: detaily projektu */
+    if (dxf && dxf.gen) { P.syms = (s && s.syms) || []; P.src = 'model'; }
     P.wfix = !(s && s.text === P.text && s.wfix === false); if (P.D && !P.wfix) stenyZap(P.D, false);
     P.sklad = (s && s.sklad) || {}; P.lines = (s && s.text === P.text && s.lines) || []; P.dims = (s && s.text === P.text && s.dims) || []; P.mode = (s && s.mode) || 'auto'; P.hide = new Set((s && s.text === P.text && s.hide) || []); P.lhide = new Set((s && s.lhide) || []); P.tmov = (s && s.text === P.text && s.tmov) || {}; P.fmt = (s && s.fmt) || 'A3'; P.est = (s && s.text === P.text && s.est) || {}; tmovApply();
   }
+  if (dxf && dxf.gen && P) { P.gen = 1; P.D = modelD(OR); P.D._mod = OR; P.name = P.name || 'model'; }      /* 17. 12. používateľ: „ak nenačítam súbory Pamiru, prečo nevidím 2D?“ – bez DXF sa pôdorys kreslí z modelu (steny, väzníky, prúty, strecha), pri každom otvorení nanovo */
 }
+/* pôdorys z modelu bez DXF: steny a prvky kreslia objekty (objSvg), tu len obrys strešných rovín (hrany medzi rovinami = nárožie / hrebeň) */
+function modelD(R) { const D = {ents: [], blocks: {}, layers: {}, hatch: [], ver: '', gen: 1}, RF = (R && R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || [];
+  RF.forEach(f => { if (f && f.length >= 3) D.ents.push({t: 'LWPOLYLINE', ly: 'Strecha', cl: true, p: f.flatMap(q => [q[0], q[1]]), role: 'strecha'}); });
+  const E = []; D.ents.forEach(e => { e.ein = []; const n = e.p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; E.push([e, i, e.p[2 * i], e.p[2 * i + 1], e.p[2 * j], e.p[2 * j + 1]]); } });
+  const same = (a, b) => (Math.hypot(a[2] - b[4], a[3] - b[5]) < 5 && Math.hypot(a[4] - b[2], a[5] - b[3]) < 5) || (Math.hypot(a[2] - b[2], a[3] - b[3]) < 5 && Math.hypot(a[4] - b[4], a[5] - b[5]) < 5);
+  E.forEach(a => { a[0].ein[a[1]] = E.some(b => b !== a && b[0] !== a[0] && same(a, b)); }); return D; }
 /* 11. 12. používateľ: „zavetrenia do zvlášť hladiny – pri načítaní zákazky vypnutá, dá sa zapnúť“: čiary DXF, ktoré ležia na latkách zavetrenia z IFC, a ich popisy → hladina Zavetrenie */
 export const LY_ZAV = 'Zavetrenie';
 function zavLayer(zav) { if (!P || !P.D || !zav || !zav.seg || P.zavFor === zav) return; P.zavFor = zav;
@@ -100,6 +109,7 @@ const prunePty = () => { if (!P || !P.ptys) return; let ch = false; Object.keys(
 
 function bbox(D) { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; const a = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
   const tr = D.ents.some(e => isTrussLayer(e.ly) && e.t !== 'TEXT');      /* pohľad na strechu (vrstva väzníkov), poznámky bokom nie */
+  if (D.gen && OR) { stenyObj(OR).forEach(w => w.poly.forEach(q => a(q[0], q[1]))); vaznikyObj(OR).forEach(v => { a(v.A[0], v.A[1]); a(v.B[0], v.B[1]); }); }      /* 2D z modelu */
   D.ents.forEach(e => { if (tr && !isTrussLayer(e.ly)) return; if (e.p && (e.t === 'LINE' || e.t === 'LWPOLYLINE' || e.t === 'POLYLINE')) for (let i = 0; i + 1 < e.p.length; i += 2) a(e.p[i], e.p[i + 1]); else if (e.t === 'CIRCLE' || e.t === 'ARC') { a(e.p[0] - e.p[2], e.p[1] - e.p[2]); a(e.p[0] + e.p[2], e.p[1] + e.p[2]); } });
   return x0 > x1 ? [0, 0, 1000, 1000] : [x0, y0, x1, y1]; }
 /* ČISTÝ PÔDORYS (4. 12. používateľ: „potrebujem steny, pomúrnicu, drevené prvky a tvar strechy… všetko ostatné nie“):
