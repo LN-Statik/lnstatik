@@ -24,7 +24,7 @@ const LIM = Math.PI / 2 - 0.02;
 
 export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
   const ev = new THREE.EventDispatcher(), target = new THREE.Vector3(), rc = new THREE.Raycaster(), v2 = new THREE.Vector2();
-  const ctl = {target, enabled: true, rotateSpeed: 1,
+  const ctl = {target, enabled: true, enableRotate: true, rotateSpeed: 1,
     update() { cam.lookAt(target); ev.dispatchEvent({type: 'change'}); },
     addEventListener: (t, f) => ev.addEventListener(t, f), removeEventListener: (t, f) => ev.removeEventListener(t, f), dispatchEvent: e => ev.dispatchEvent(e),
     dragging: () => !!S, dispose() { offs.forEach(f => f()); cancelAnimationFrame(raf); }};
@@ -86,7 +86,7 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
     if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]);
       if (touches.size === 2) { const [a, b] = [...touches.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; cur = null; acc = [0, 0]; S = {k: 'pinch', mx, my, dd: Math.hypot(a[0] - b[0], a[1] - b[1]), d: panDepth(mx, my)}; return; }
       if (touches.size > 2) return; }
-    const k = e.pointerType === 'touch' || e.button === 0 ? 'rot' : e.button === 1 || e.button === 2 ? 'pan' : null; if (!k) return;
+    let k = e.pointerType === 'touch' || e.button === 0 ? 'rot' : e.button === 1 || e.button === 2 ? 'pan' : null; if (!k) return; if (k === 'rot' && ctl.enableRotate === false) k = 'pan';      /* 17. 12. rez / úprava väzníka = 2D: ľavé tlačidlo posúva, neotáča */
     S = {k, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false}; if (k === 'rot') S.P = pivotAt(e.clientX, e.clientY); else S.d = panDepth(e.clientX, e.clientY);
     cur = S; acc = [0, 0]; try { dom.setPointerCapture(e.pointerId); } catch (x) { /* nič */ } });
   on(dom, 'pointermove', e => { if (!S) return;
