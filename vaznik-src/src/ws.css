@@ -2775,3 +2775,22 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .uc-ov .uc-cap{fill:none;stroke:#C4CAD1;stroke-width:1;shape-rendering:geometricPrecision}
 /* 17. 12. používateľ: ceruzka preč – kreslenie je v 3D vždy zapnuté */
 [data-drw],[data-ans="drw"]{display:none!important}
+/* 17. 12. používateľ: spodná lišta kreslenia – variant 1: len ikony (názov pri prejdení myšou), PEVNÁ šírka a výška (nemení sa podľa nástroja ani výberu) */
+.dw-bar{width:900px!important;max-width:calc(100% - 40px)!important;height:84px!important;box-sizing:border-box}
+.dw-r1{height:42px;flex:0 0 42px;overflow:hidden}
+.dw-r2{height:30px!important;flex:0 0 30px;overflow-x:auto!important;overflow-y:hidden;scrollbar-width:none}
+.dw-r2::-webkit-scrollbar{display:none}
+#pg .dw-bar .dw-tb{width:38px!important;min-width:38px!important;height:38px!important;padding:0!important;justify-content:center}
+#pg .dw-bar .dw-tb span{display:none}
+#pg .dw-bar .dw-tb svg{width:20px;height:20px}
+.dw-wps{display:inline-flex;align-items:center;width:160px;overflow:hidden;white-space:nowrap}
+.dw-r1 [data-un],.dw-r1 [data-re]{flex:0 0 auto}
+.dw-r1 .dw-gap{flex:1 1 0;min-width:0}
+.dw-r1 .dw-tools{flex:0 0 auto}
+.dw-r1 .dw-warn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 17. 12.: akcie výberu len ako ikony (Rovnaké, Steny pod prvok, Rozmiestniť, Zmazať) */
+.dw-ia{display:inline-flex;gap:2px;flex:0 0 auto}
+#pg .dw-r2 .dw-ia button{width:28px;height:26px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;color:#C9CED4;border-radius:6px}
+#pg .dw-r2 .dw-ia button:hover{background:rgba(255,255,255,.07)}
+#pg .dw-r2 .dw-ia .dw-del{color:#F08A8A}
+.dw-isep{width:1px;height:18px;background:rgba(255,255,255,.1);margin:0 4px;flex:0 0 1px}
