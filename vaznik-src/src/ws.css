@@ -2747,3 +2747,4 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .dw-ws{border-radius:10px;background:rgba(10,12,14,.35);overflow:hidden;cursor:crosshair}
 .dw-wl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:26px}.dw-wl>span{display:inline-flex;align-items:center;gap:4px;padding:0 4px 0 8px;border-radius:7px;background:rgba(255,255,255,.06)}
 #pg .dw-wl button{height:22px;padding:0 6px}
+.dw-pm{width:290px}.dw-pm label{display:grid!important;grid-template-columns:108px 1fr 26px;align-items:center}.dw-pm label select{grid-column:2/4}.dw-pm select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:5px;color:#fff;padding:3px 4px}.dw-pm select option{background:#14171c}.dw-pm label{justify-content:space-between}.dw-pm input{width:100%;min-width:0}

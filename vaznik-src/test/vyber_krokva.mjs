@@ -18,4 +18,9 @@ export default async function () { p.on('pageerror', e => console.log('PAGEERR',
   await p.mouse.click(m[0], m[1]); await W(400); console.log('1. klik', JSON.stringify(await selNow()));
   await p.mouse.click(m[0], m[1]); await W(400); console.log('2. klik', JSON.stringify(await selNow()));
   await p.mouse.click(m[0], m[1], {clickCount: 2}); await W(400); console.log('dvojklik', JSON.stringify(await selNow()));
+  console.log('okno', await p.evaluate(() => { const e = document.querySelector('.dw-pm'); return e ? e.innerText.replace(/\s+/g, ' ').slice(0, 200) : null; }));
+  await p.screenshot({path: '/tmp/vk1.png'});
+  await p.evaluate(() => { const i = document.querySelector('.dw-pm [data-pv="b"]'); i.value = '100'; i.dispatchEvent(new Event('change')); }); await W(500);
+  await p.evaluate(() => { const i = document.querySelector('.dw-pm [data-pv="deg"]'); i.value = '20'; i.dispatchEvent(new Event('change')); }); await W(500);
+  console.log('po zmene', JSON.stringify(await p.evaluate(() => window.__sps.SP.drw.filter(d => d.pre === 'K').map(d => [d.b, d.h, d.A, d.B, d.rf || 0]))));
 }
