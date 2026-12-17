@@ -317,3 +317,5 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 17. 12.: koniec výplne patrí k najbližšiemu pásu (do 300 mm); rez na líci bližšie k druhému koncu prúta – prút sa skráti aj predĺži k posunutému pásu. Pás sa o pás nereže.
 - 17. 12. používateľ („krokvu neviem predĺžiť v jej rovine“): koniec šikmého prvku (aj každého v reze) sa ťahá vo zvislej rovine cez os prvku; vodorovný prvok a stena vodorovne.
 - 17. 12. používateľ: pravé tlačidlo v priestore zruší len rozkreslený krok – nezavrie tabuľku prvku ani rez.
+- 17. 12. používateľ („chceme to mať jednotné“): dvojklik na prút aj väzník (v statike) = ten istý rez s tým istým panelom. Panel v štýle panela prútu: nastavenia nakresleného prvku (prút: druh, prierez, trieda, vloženie, dĺžka, výšky, sklon, uloženie, akcie; väzník: tvar, sklon, šírka, výška pásov a výplne) navrchu, údaje statiky pod nimi.
+- 17. 12.: v reze väzníka aj prútu čiary podlažia (podlaha, vrch stien) ako pri reze prvku. V reze kreslenia sa kreslí v rovine rezu; Shift = vodorovne v rovine rezu, Ctrl = zvislo.

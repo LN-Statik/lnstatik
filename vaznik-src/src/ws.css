@@ -2839,3 +2839,33 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .dw-ltr .dw-ltn{text-align:left;font-weight:600}
 #pg .dw-lt .dw-ladd{display:inline-flex;align-items:center;gap:6px;margin-top:8px;height:28px;padding:0 10px!important;border-radius:7px;background:transparent;border:1px dashed rgba(255,255,255,.14)!important;color:#AEB4BB;font-size:12px;width:100%;justify-content:center}
 #pg .dw-lt .dw-ladd:hover{color:#E8EBEE;border-color:rgba(255,255,255,.3)!important}
+/* 17. 12. používateľ: „tento panel (prút) sa mi páči – prerob aj väzník podľa tohoto“ – panel väzníka v rovnakom štýle ako panel prútu (.dw-pm) */
+body #pg .an-prop.an-prop2{flex-direction:column;width:290px;background:rgba(18,20,24,.94);border:1px solid rgba(255,255,255,.07);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.35);color:#E8EBEE;font-size:12px}
+body #pg .an-prop2 .pp-tabs{flex-direction:row;gap:2px;padding:8px 10px 0;border-right:0;order:0}
+body #pg .an-prop2 .pp-tabs button{width:30px;height:28px;border-radius:7px}
+body #pg .an-prop2 .pp-tabs button.on{background:rgba(255,255,255,.09);color:#fff}
+body #pg .an-prop2 .pp-ed{padding:10px 14px 2px;display:flex;align-items:center;gap:8px}
+body #pg .an-prop2 .pp-ed>b{font-size:14px;font-weight:600;color:#E8EBEE}
+body #pg .an-prop2 .pp-ed .an-endb{display:none}
+body #pg .an-prop2 .pp-main>header{padding:0 14px 4px;font-size:11.5px;color:#8E98A3}
+body #pg .an-prop2 .pp-main>header b{display:none}
+body #pg .an-prop2 .pp-s{margin:0 14px;border-top:1px solid rgba(255,255,255,.08)}
+body #pg .an-prop2 .pp-s:first-child{border-top:0}
+body #pg .an-prop2 .pp-s summary{padding:10px 0 6px;font-size:12px;font-weight:600;color:#E8EBEE;letter-spacing:0}
+body #pg .an-prop2 .pp-s summary::before{content:none}
+body #pg .an-prop2 .pp-r{grid-template-columns:108px 1fr;gap:6px;padding:4px 0;font-size:12px}
+body #pg .an-prop2 .pp-r>span{color:#AEB6BF}
+body #pg .an-prop2 .pp-r>div{text-align:right;justify-self:end;color:#E8EBEE}
+body #pg .an-prop2 .pp-r b{color:#fff;font-weight:500}
+body #pg .an-prop2 .pp-r input,body #pg .an-prop2 .pp-r select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:6px;color:#fff;padding:4px 8px;text-align:right}
+body #pg .an-prop2 .pp-r select option{background:#14171c}
+body #pg .an-prop2 .pp-h{padding:10px 14px;color:#8E98A3}
+body #pg .an-prop2 .pp-secb{width:100%;margin:4px 0;border-radius:6px}
+body #pg .an-prop2 .pp-b{padding:0 0 12px}
+body #pg .an-prop.an-prop2{height:auto;max-height:calc(100% - 120px);bottom:auto}
+body #pg .an-prop2 .pp-in input{width:90px}
+body #pg .an-prop2 .pp-r select{width:100%;text-align:left}
+body #pg .an-prop2 .pp-r>div:has(.pp-in){justify-self:stretch}body #pg .an-prop2 .pp-in{display:flex;width:100%;gap:6px}body #pg .an-prop2 .pp-in input{flex:1;width:auto;min-width:0}body #pg .an-prop2 .pp-in i{width:24px;text-align:left}
+.uc-ov .uc-lv{stroke:#7FD4FF;stroke-opacity:.45;stroke-width:1;stroke-dasharray:6 5;fill:none;shape-rendering:crispEdges}.uc-ov .uc-lvt{fill:#7FD4FF;font:11.5px system-ui,sans-serif;paint-order:stroke;stroke:#0E1A28;stroke-width:3}
+body #pg .an-prop2 .pp-act{justify-content:center;padding:7px 8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#E8EBEE;font-weight:600;cursor:pointer}body #pg .an-prop2 .pp-act:hover{background:rgba(255,255,255,.1)}body #pg .an-prop2 .pp-dl{color:#FF9AA8}body #pg .an-prop2 .pp-acts{display:grid;gap:6px;margin:8px 14px 0}body #pg .an-prop2 .pp-ul{display:grid;gap:6px}body #pg .an-prop2 .pp-ul svg{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:6px}
+body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2 .pp-r select{width:100%}
