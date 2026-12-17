@@ -641,16 +641,19 @@ export function drwTool(o) {
   /* STENA PO PRVOK NAD (17. 12. používateľ: „neviem si navýšiť stenu tak, aby podopierala krokvu“): vrch steny (= uloženie, vrch pomúrnice) sa nastaví
      na spodok najnižšieho prvku nad ňou (krokva, prút, väzník), ktorý stenu v pôdoryse kríži. Spodok prvku: os − h/2/cos α pri ref 'os', inak klinutá čiara = spodná hrana. */
   function underAt(d, P) { const ax = sub(d.B, d.A), Lh = Math.hypot(ax[0], ax[1]); if (Lh < 1) return null; const t = ((P[0] - d.A[0]) * ax[0] + (P[1] - d.A[1]) * ax[1]) / (Lh * Lh), z = d.A[2] + ax[2] * t, ca = Lh / Math.hypot(Lh, ax[2]); return z - (d.ref === 'os' ? (+d.h || 120) / 2 / ca : 0); }
+  /* 17. 12.: vrch steny je vodorovný, krokva šikmá – spodok sa berie pod NIŽŠÍM lícom steny (obe lícа ±t/2 po osi prvku), aby stena do prvku nevošla */
+  function underW(d, P, W) { const da = [d.B[0] - d.A[0], d.B[1] - d.A[1]], Ld = Math.hypot(da[0], da[1]), wa = [W.B[0] - W.A[0], W.B[1] - W.A[1]], wl = Math.hypot(wa[0], wa[1]); if (Ld < 1 || wl < 1) return underAt(d, P); const n = [-wa[1] / wl, wa[0] / wl], u = [da[0] / Ld, da[1] / Ld], c = Math.abs(n[0] * u[0] + n[1] * u[1]) || 1, h = (+W.t || 300) / 2 / c;      /* posun po osi prvku, kým prejde lícom */
+    const z1 = underAt(d, [P[0] + u[0] * h, P[1] + u[1] * h]), z2 = underAt(d, [P[0] - u[0] * h, P[1] - u[1] * h]); return z1 == null ? z2 : z2 == null ? z1 : Math.min(z1, z2); }
   function wallToTop(W) { const wa = [W.B[0] - W.A[0], W.B[1] - W.A[1]], wl = Math.hypot(wa[0], wa[1]); if (wl < 1) return null; let best = null;
     list.forEach(d => { if (d === W || !d.A || !d.B || d.wall || d.roof || !lvOk(d)) return; const da = [d.B[0] - d.A[0], d.B[1] - d.A[1]], den = wa[0] * da[1] - wa[1] * da[0]; if (Math.abs(den) < 1e-6 * wl * Math.hypot(da[0], da[1])) return;
       const q = [d.A[0] - W.A[0], d.A[1] - W.A[1]], tw = (q[0] * da[1] - q[1] * da[0]) / den, td = (q[0] * wa[1] - q[1] * wa[0]) / den, Ld = Math.hypot(da[0], da[1]), m = ((+W.t || 300) / 2 + 50) / Ld;
-      if (tw < -0.001 || tw > 1.001 || td < -m || td > 1 + m) return; const P = [W.A[0] + wa[0] * tw, W.A[1] + wa[1] * tw], z = underAt(d, P); if (z == null || z <= W.A[2] + 300) return; if (!best || z < best.z) best = {z, d}; });
+      if (tw < -0.001 || tw > 1.001 || td < -m || td > 1 + m) return; const P = [W.A[0] + wa[0] * tw, W.A[1] + wa[1] * tw], z = underW(d, P, W); if (z == null || z <= W.A[2] + 300) return; if (!best || z < best.z) best = {z, d}; });
     return best; }
   /* steny, ktoré prvok v pôdoryse kríži, s medzerou pod ním (17. 12. používateľ: pultová strecha – krokva nad vyššou stenou visí, výpočet „bez výsledku“) */
   function gapsUnder(d) { const out = []; if (!d || !d.A || !d.B || d.wall || d.roof) return out; const da = [d.B[0] - d.A[0], d.B[1] - d.A[1]], Ld = Math.hypot(da[0], da[1]); if (Ld < 1) return out;
     list.forEach(W => { if (!W.wall || !W.A || !W.B || !lvOk(W)) return; const wa = [W.B[0] - W.A[0], W.B[1] - W.A[1]], wl = Math.hypot(wa[0], wa[1]), den = wa[0] * da[1] - wa[1] * da[0]; if (wl < 1 || Math.abs(den) < 1e-6 * wl * Ld) return;
       const q = [d.A[0] - W.A[0], d.A[1] - W.A[1]], tw = (q[0] * da[1] - q[1] * da[0]) / den, td = (q[0] * wa[1] - q[1] * wa[0]) / den, m = ((+W.t || 300) / 2 + 50) / Ld; if (tw < -0.001 || tw > 1.001 || td < -m || td > 1 + m) return;
-      const z = underAt(d, [W.A[0] + wa[0] * tw, W.A[1] + wa[1] * tw]); if (z == null) return; const top = W.A[2] + (+W.hw || 2700); out.push({W, z: Math.round(z), gap: Math.round(z - top)}); });
+      const z = underW(d, [W.A[0] + wa[0] * tw, W.A[1] + wa[1] * tw], W); if (z == null) return; const top = W.A[2] + (+W.hw || 2700); out.push({W, z: Math.round(z), gap: Math.round(z - top)}); });
     return out; }
   function wallsUnderSel() { const E = list.filter(d => sel.has(d.id) && !d.wall && !d.roof && d.A && d.B); const best = new Map(); E.forEach(d => gapsUnder(d).forEach(g => { if (g.z <= g.W.A[2] + 300) return; const b = best.get(g.W); if (b == null || g.z < b) best.set(g.W, g.z); }));
     if (!best.size) { flash('Pod vybraným prvkom nie je žiadna stena, ktorú by v pôdoryse krížil.'); return; } snap0(); const t = []; best.forEach((z, W) => { const o = W.hw; W.hw = Math.round(z - W.A[2]); if (o !== W.hw) t.push('S' + W.id + ' ' + o + ' → ' + W.hw + ' mm'); }); save(); barUpd(); flash(t.length ? 'Steny pod prvkom: ' + t.join(', ') + '.' : 'Steny už prvok podopierajú.'); }
@@ -904,10 +907,12 @@ export function drwTool(o) {
     drop(ev) { drag = false; LE = ev; if (g0 && Math.hypot(ev.clientX - g0[0], ev.clientY - g0[1]) < 5) { g0 = null; flash('Koniec ide za myšou – klikni, kam ho položiť (Esc zruší).'); return; } g0 = null; click(ev); showTip(null); },      /* 16. 12. používateľ: klik na štvorček (bez ťahania) = koniec ide za myšou do ďalšieho kliku */
         redraw: () => { if (T.on) overlay(); },
     /* dvojklik na stĺpikovú stenu = úprava steny (ako dvojklik na väzník); funguje aj keď kreslenie nie je zapnuté */
-    dbl(ev) { try { if (!T.on) { list = JSON.parse(JSON.stringify(SP().drw || [])); const rf = roofAt(ev); if (rf) { T.open(); tool = 'vyber'; sel.clear(); roofGrp(rf).forEach(id => sel.add(id)); barUpd(); drawAll(); return true; } const h = wallHit(rayOf(ev)); if (!h || !h.tw) return false; T.open(); weOpen(h.id); return true; }
-      if (!WE && /vyber/.test(tool)) { const rf = roofAt(ev); if (rf) { sel.clear(); roofGrp(rf).forEach(id => sel.add(id)); barUpd(); drawAll(); return true; } }
+    dbl(ev) { try { if (!T.on) { list = JSON.parse(JSON.stringify(SP().drw || [])); rayOf(ev); const ph0 = pickHit(); if (ph0) { T.open(); tool = 'vyber'; sel.clear(); sel.add(ph0.id); barUpd(); drawAll(); return true; } const rf = roofAt(ev); if (rf) { T.open(); tool = 'vyber'; sel.clear(); roofGrp(rf).forEach(id => sel.add(id)); barUpd(); drawAll(); return true; } const h = wallHit(rayOf(ev)); if (!h || !h.tw) return false; T.open(); weOpen(h.id); return true; }
+      if (!WE && /vyber/.test(tool)) { rayOf(ev); const ph = pickHit(); if (ph) { sel.clear(); sel.add(ph.id); barUpd(); drawAll(); return true; }      /* 17. 12. používateľ: „keď kliknem na krokvu 2×, označí sa strecha“ – prvok pod kurzorom má prednosť pred strechou */
+        const rf = roofAt(ev); if (rf) { sel.clear(); roofGrp(rf).forEach(id => sel.add(id)); barUpd(); drawAll(); return true; } }
       if (WE) return true; const h = wallHit(rayOf(ev)); if (h && h.tw) { weOpen(h.id); return true; } } catch (e) { console.error('dvojklik – stena', e); } return false; },
     _load(L) { list = JSON.parse(JSON.stringify(L || [])); sel.clear(); save(); },
+    _selIds() { return [...sel]; },      /* testy: čo je vybraté */
     _sel(id) { sel.clear(); sel.add(id); tool = 'vyber'; drawAll(); barUpd(); overlay(); },      /* testy: vybrať prvok */      /* testy: načítať nakreslené zo zákazky používateľa (kópia v /tmp/vzdata, nie v repe) */
     key, list: () => list, sel: () => sel, setTool: t => { tool = t; barUpd(); }, _find: find, _cands: cands, _roofAt: ev => roofAt(ev)});
   Object.defineProperty(T, 'drag', {get: () => drag}); return T; }
