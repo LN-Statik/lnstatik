@@ -10,10 +10,12 @@ export default async function () { const OUT = '/tmp/rz'; fs.mkdirSync(OUT, {rec
   [0, 900, 1800, 2700].forEach((y, i) => L.push({id: 20 + i, lv: 1, pre: 'K', b: 80, h: 180, A: [-500, y, 2800 - 500 * 0.5], B: [6500, y, 2800 + 7000 * 0.5 - 250], mark: 'K1'}));
   L.push({id: 30, lv: 1, pre: 'KL', b: 50, h: 160, A: [1500, 65, 3600], B: [4500, 65, 3600], mark: 'KL1'});
   await p.evaluate(L => window.__vzk.drw._load(L), L); await W(800);
+  if (process.env.NP2) { await p.evaluate(() => { window.__sps.SP.lvl = [{id: 1, n: '1.NP', z: 0, h: 2800}, {id: 2, n: '2.NP', z: 3050, h: 2800}]; }); await W(200); }
   await p.evaluate(() => { const A = window.__vzk; A.cam.position.set(12, -9, 9); A.ctl.target.set(3, 1.5, 3); A.ctl.update(); A.need && A.need(); }); await W(500);
   await p.screenshot({path: OUT + '/0_3d.png'});
   await p.evaluate(() => window.__vzk.drw._sel(20)); await W(300);
   await p.evaluate(() => document.querySelector('[data-secv]').click()); await W(900);
+  console.log('krokva viditeľná', await p.evaluate(() => { const R = window.__vzk.renderer || null; return 'planes ' + JSON.stringify((window.__vzk.drw._clip && window.__vzk.drw._clip()) || ''); }));
   console.log('rez', await p.evaluate(() => (document.querySelector('.dw-sec') || {}).innerText.replace(/\s+/g, ' ')));
   await p.screenshot({path: OUT + '/1_rez.png'});
   await p.keyboard.press('ArrowRight'); await W(800);
