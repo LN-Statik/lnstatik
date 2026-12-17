@@ -941,9 +941,9 @@ export function drwTool(o) {
   let POP = null; const popOff = ev => { if (!bar || !POP) return; const pp = o.box.querySelector('.dw-pop'); if (pp && pp.contains(ev.target)) return; if (ev.target.closest && ev.target.closest('.dw-grp')) return; grpPop(null); };
   function grpPop(k) { if (!bar) return; let pp = o.box.querySelector('.dw-pop');      /* mimo lišty – prekreslenie lišty ho nezruší */ if (!k) { POP = null; if (pp) pp.remove(); document.removeEventListener('pointerdown', popOff, true); return; }
     const I = k === 'stena' ? [{n: 'Murovaná stena', on: opt.wtyp !== 'stlp', f: () => { opt.wtyp = 'mur'; }}].concat(skAll().filter(x => x.tw).map(x => ({n: 'Stĺpiková – ' + x.n, on: opt.wtyp === 'stlp' && opt.sk === x.id, f: () => { opt.wtyp = 'stlp'; opt.sk = x.id; }})))
-      : k === 'prut' ? DRW_KIND.map(x => ({n: x[1], sub: x[2] + ' × ' + x[3], on: kind === x[0], f: () => setKind(x[0])}))
+      : k === 'prut' ? DRW_KIND.map(x => ({n: x[1], on: kind === x[0], f: () => setKind(x[0])}))      /* 17. 12. používateľ: v zozname bez prierezov */
       : k === 'vaznik' ? VZ_TYP.map(x => ({n: x[1], on: (opt.vt || 'V') === x[0], f: () => { opt.vt = x[0]; }}))
-      : k === 'stlp' ? [{n: 'Drevený stĺp', sub: 'prierez dole v lište', on: true}]
+      : k === 'stlp' ? [{n: 'Drevený stĺp', on: true}]
       : k === 'strecha' ? [{n: 'Strešná rovina', sub: 'klik po rohoch obrysu', on: true}]
       : [{n: 'Základový pás', sub: 'pripravujeme', off: 1}, {n: 'Základová pätka', sub: 'pripravujeme', off: 1}, {n: 'Základová doska', sub: 'pripravujeme', off: 1}];
     const btn = bar.querySelector(`[data-t="${k}"]`); if (!pp) { pp = document.createElement('div'); pp.className = 'dw-pop'; o.box.appendChild(pp); ['pointerdown', 'click', 'dblclick', 'wheel'].forEach(t => pp.addEventListener(t, e => e.stopPropagation())); }
