@@ -73,7 +73,7 @@ export async function spLoad(zk) { Object.assign(SPS, {zk, SP: {v: 1, list: []},
     { const seenT = new Set(); for (let i = L2.length - 1; i >= 0; i--) { const x = L2[i], kk = x.key + '|' + x.t + '|' + (x.lv || '') + (x.nm ? '|' + JSON.stringify(x.dp || null) : '');      /* spoje zo Segmentu (nm) sú na jednom mieste viackrát s iným posunom */ if (x.t && seenT.has(kk)) L2.splice(i, 1); else seenT.add(kk); } }
     { const lg = SPP.vv.longer, has = new Set(L2.map(x => x.key + '|' + x.t)); const L3 = L2.filter(x => !(x.t && lg[x.t] && has.has(x.key + '|' + lg[x.t]))); L2.length = 0; L3.forEach(x => L2.push(x)); }      // B03 aj B05 na jednom mieste → ostane dlhší (1. 12.)
     if (L2.length < L0.length) { SPS.SP.list = L2; SPS.dedup = L0.length - L2.length; } }      /* rovnaký spoj dvakrát na tom istom mieste (25WW22: A01) → jeden */
-    LAST = JSON.stringify(SPS.SP.list || []); jobVersions();
+    LAST = snapSP(); jobVersions();
   } catch (e) { SPS.err = 'Spoje sa nepodarilo načítať: ' + e.message + ' – úpravy sa neuložia, kým sa načítanie nepodarí.'; } }
 let SAVE_N = 0, SAVE_BUSY = false, LAST = null;
 // zákazka ostáva na verzii detailu, s ktorou bola navrhnutá; novšie verzie v databáze sa ponúknu na aktualizáciu
@@ -82,9 +82,12 @@ function jobVersions() { const snap = SPS.SP.tys || {}, base = lib(true), m = {}
 export function spUpdateTypes(ids) { const m = Object.assign({}, jobTy()); (ids || Object.keys(m)).forEach(id => { delete m[id]; }); setJobTy(m); SPS.outdated = Object.keys(m); spSave(); }
 // krok späť / dopredu (v rámci otvorenej zákazky)
 const UNDO = [], REDO = [];
-function track() { const cur = JSON.stringify(SPS.SP.list || []); if (LAST != null && LAST !== cur) { UNDO.push(LAST); if (UNDO.length > 80) UNDO.shift(); REDO.length = 0; } LAST = cur; }
-export function spUndo() { if (!UNDO.length) return false; REDO.push(JSON.stringify(SPS.SP.list)); const v = UNDO.pop(); SPS.SP.list = JSON.parse(v); LAST = v; SPS.sel = null; SPS.msel = []; spSaveRaw(); return true; }
-export function spRedo() { if (!REDO.length) return false; UNDO.push(JSON.stringify(SPS.SP.list)); const v = REDO.pop(); SPS.SP.list = JSON.parse(v); LAST = v; SPS.sel = null; SPS.msel = []; spSaveRaw(); return true; }
+/* 17. 12. používateľ: „Ctrl+Z naspäť, Ctrl+Y dopredu“ – krok späť zahŕňa aj úpravy statiky (prúty, podpery, zaťaženie), nielen spoje */
+const snapSP = () => JSON.stringify({l: SPS.SP.list || [], g: SPS.SP.geo || null, z: SPS.SP.zat || null, s: SPS.SP.sup || null});
+const restSP = v => { const o = JSON.parse(v); SPS.SP.list = o.l || []; ['geo', 'zat', 'sup'].forEach((k, i) => { const x = o[['g', 'z', 's'][i]]; if (x == null) delete SPS.SP[k]; else SPS.SP[k] = x; }); };
+function track() { const cur = snapSP(); if (LAST != null && LAST !== cur) { UNDO.push(LAST); if (UNDO.length > 80) UNDO.shift(); REDO.length = 0; } LAST = cur; }
+export function spUndo() { if (!UNDO.length) return false; REDO.push(snapSP()); const v = UNDO.pop(); restSP(v); LAST = v; SPS.sel = null; SPS.msel = []; spSaveRaw(); return true; }
+export function spRedo() { if (!REDO.length) return false; UNDO.push(snapSP()); const v = REDO.pop(); restSP(v); LAST = v; SPS.sel = null; SPS.msel = []; spSaveRaw(); return true; }
 export const spCan = () => ({u: UNDO.length, r: REDO.length});
 function spStatus(t, bad) { SPS.st = t; SPS.stBad = !!bad; try { window.dispatchEvent(new CustomEvent('lnsvz-status', {detail: {t, bad: !!bad}})); } catch (e) { /* nič */ } }
 function spSave() { track(); spSaveRaw(); }
@@ -803,7 +806,18 @@ export function spLayer3d(ctx) {
   function edMem(S, k) { const GEO = (SPS.SP && SPS.SP.geo) || {}, g1 = GEO[S.tm] || {}, g2 = GEO['#' + k] || {}, del = new Set([...(g1.del || []), ...(g2.del || [])]), mv = Object.assign({}, g1.mv || {}, g2.mv || {}), out = [];
     (S.members || []).forEach((m, i) => { if (del.has(i) || !m.axis || m.axis.length !== 4) return; const q = m.mxq || {}, h = q.flat ? (q.b || 45) : (q.h || 120), b = q.flat ? (q.h || 120) : (q.b || 45), o = mv[i]; out.push(o ? {mi: i, m, axis: [...o.a, ...o.b], poly: stripL(o.a, o.b, h), b, h, mvd: 1} : {mi: i, m, axis: m.axis, poly: m.poly, b, h}); });
     [[g1, 1000], [g2, 2000]].forEach(([g, o0]) => (g.add || []).forEach((u, j) => out.push({mi: o0 + j, usr: 1, g, j, m: {kind: 'Pridaný', mxq: {b: u.bw || 45, h: u.h || 120}, label: 'N' + (j + 1)}, axis: [...u.a, ...u.b], poly: stripL(u.a, u.b, u.h || 120), b: u.bw || 45, h: u.h || 120})));
+    /* 17. 12. používateľ (posunutý prút prepichol pás): posunuté a pridané rezivo sa zreže na líci prvku, do ktorého koniec vchádza (ako výplň zo šablóny) */
+    out.forEach(x => { if (!x.mvd && !x.usr) return; const A = [x.axis[0], x.axis[1]], B = [x.axis[2], x.axis[3]], C = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
+      let Q = stripL([A[0] - u[0] * x.h, A[1] - u[1] * x.h], [B[0] + u[0] * x.h, B[1] + u[1] * x.h], x.h);      /* predĺžené o výšku – zrezanie dá presný koniec */
+      [A, B].forEach(E => { let cut = null; out.forEach(o => { if (o === x || !o.poly || o.poly.length < 3) return; const P = o.poly; if (!inPg2(E, P) && Math.hypot(...nearPg(E, P).map((v, i) => v - E[i])) > 2) return;
+          P.forEach((p, i) => { const q = P[(i + 1) % P.length], ex = q[0] - p[0], ey = q[1] - p[1], dx = E[0] - C[0], dy = E[1] - C[1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) return; const t = ((p[0] - C[0]) * ey - (p[1] - C[1]) * ex) / den, r = ((p[0] - C[0]) * dy - (p[1] - C[1]) * dx) / den; if (t < 0 || t > 1.0001 || r < -1e-6 || r > 1 + 1e-6) return; if (!cut || t < cut.t) cut = {t, p, q}; }); });
+        if (!cut) { const sg = E === A ? -1 : 1; Q = clipHL(Q, -u[0] * sg, -u[1] * sg, -(u[0] * E[0] + u[1] * E[1]) * sg); return; }      /* voľný koniec – kolmý rez v konci osi */
+        const ex = cut.q[0] - cut.p[0], ey = cut.q[1] - cut.p[1], l2 = Math.hypot(ex, ey) || 1; let n = [-ey / l2, ex / l2]; if (n[0] * (C[0] - cut.p[0]) + n[1] * (C[1] - cut.p[1]) < 0) n = [-n[0], -n[1]]; Q = clipHL(Q, -n[0], -n[1], -(n[0] * cut.p[0] + n[1] * cut.p[1])); });
+      if (Q.length >= 3) x.poly = Q; });
     return out; }
+  const inPg2 = (q, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > q[1]) !== (P[j][1] > q[1]) && q[0] < (P[j][0] - P[i][0]) * (q[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; };
+  const nearPg = (q, P) => { let b = null, bd = 1e18; P.forEach((p, i) => { const r = P[(i + 1) % P.length], dx = r[0] - p[0], dy = r[1] - p[1], l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - p[0]) * dx + (q[1] - p[1]) * dy) / l2)), x = [p[0] + dx * t, p[1] + dy * t], d = Math.hypot(x[0] - q[0], x[1] - q[1]); if (d < bd) { bd = d; b = x; } }); return b; };
+  const clipHL = (P, a, b, c) => { const out = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], fp = a * p[0] + b * p[1] - c, fq = a * q[0] + b * q[1] - c; if (fp <= 0) out.push(p); if (fp * fq < 0) { const t = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); return out; };      /* ponechá a·x + b·y ≤ c */
   /* ÚCHOPY vo Výkrese (uchopy.js – rovnaká práca ako všade): vybraný prút = štvorčeky na koncoch, krúžok v strede; koniec ťahom predĺžiť / skrátiť v smere prúta (Shift = voľne),
      prichytí sa na hranu iného reziva; stred = posunúť; uloží sa do SP.geo (typ alebo prvok podľa „všetky / len tento“) */
   let UC = null, UD = null;
@@ -816,18 +830,35 @@ export function spLayer3d(ctx) {
     UC.show([{id: em.mi, A: ucPx(S, em.axis.slice(0, 2)), B: ucPx(S, em.axis.slice(2, 4))}]); }
   function ucDown(h, ev) { const S = ucS(), M = SPS.anaMem; if (!S || !M) return; const em = edMem(S, M.k).find(x => x.mi === M.mi), P0 = ucLoc(S, ev); if (!em || !P0) return;
     const a = em.axis, px = Math.hypot(...[0, 1].map(i => ucPx(S, [a[2], a[3]])[i] - ucPx(S, [a[0], a[1]])[i])) / (Math.hypot(a[2] - a[0], a[3] - a[1]) || 1);      /* px na mm */
-    UD = {h: h.h, S, em, ax0: a.slice(), P0, ax: a.slice(), tol: 12 / (px || 0.1), oth: edMem(S, M.k).filter(x => x.mi !== em.mi)}; if (ctx.ctl) ctx.ctl.enabled = false; }
+    const e0 = anaData().find(x => x.k === M.k); UD = {h: h.h, S, em, ax0: a.slice(), P0, ax: a.slice(), px, tol: 15 / (px || 0.1), oth: edMem(S, M.k).filter(x => x.mi !== em.mi), nodes: e0 ? e0.N.map(n => fromW(S, n).slice(0, 2)) : []}; if (ctx.ctl) ctx.ctl.enabled = false; }
   function ucMove(ev) { if (!UD) return; const P = ucLoc(UD.S, ev); if (!P) return; const a = UD.ax0, A = [a[0], a[1]], B = [a[2], a[3]], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
     if (UD.h === 'M') { const d = [P[0] - UD.P0[0], P[1] - UD.P0[1]]; UD.ax = [A[0] + d[0], A[1] + d[1], B[0] + d[0], B[1] + d[1]]; }
     else { const fix = UD.h === 'A' ? B : A; let E2;
-      if (ev.shiftKey) E2 = P; else { const t = (P[0] - A[0]) * u[0] + (P[1] - A[1]) * u[1]; E2 = [A[0] + u[0] * t, A[1] + u[1] * t];
-        /* prichytenie: priesečník osi s hranou iného reziva najbližší k myši */ let best = null; UD.oth.forEach(o => { const Q = o.poly || []; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length], ex = q[0] - p[0], ey = q[1] - p[1], den = u[0] * ey - u[1] * ex; if (Math.abs(den) < 1e-9) return; const s2 = ((p[0] - A[0]) * ey - (p[1] - A[1]) * ex) / den, r2 = ((p[0] - A[0]) * u[1] - (p[1] - A[1]) * u[0]) / den; if (r2 < -1e-6 || r2 > 1 + 1e-6) return; const X = [A[0] + u[0] * s2, A[1] + u[1] * s2], dd = Math.hypot(X[0] - E2[0], X[1] - E2[1]); if (dd < UD.tol && (!best || dd < best.dd)) best = {X, dd}; }); }); if (best) E2 = best.X; }
+      let best = null; const tk = (X, kind, lab, ref) => { const dd = Math.hypot(X[0] - ref[0], X[1] - ref[1]); if (dd < UD.tol && (!best || dd < best.dd - (kind === 'uzol' ? UD.tol * 0.3 : 0))) best = {X, dd, kind, lab}; };      /* uzol má prednosť */
+      if (ev.shiftKey) { E2 = P; UD.oth.forEach(o => { const a2 = o.axis; [[a2[0], a2[1]], [a2[2], a2[3]]].forEach(X => tk(X, 'uzol', 'koniec ' + (o.m.label || 'prúta'), P)); }); (UD.nodes || []).forEach(X => tk(X, 'uzol', 'uzol', P)); if (best) E2 = best.X; }
+      else { const t = (P[0] - A[0]) * u[0] + (P[1] - A[1]) * u[1]; E2 = [A[0] + u[0] * t, A[1] + u[1] * t];
+        /* prichytenie na osi prúta: hrana iného reziva, os iného prúta, uzol (17. 12. „o nič sa neviem prichytiť“) */
+        const onAx = (p, q, kind, lab, seg) => { const ex = q[0] - p[0], ey = q[1] - p[1], den = u[0] * ey - u[1] * ex; if (Math.abs(den) < 1e-9) return; const s2 = ((p[0] - A[0]) * ey - (p[1] - A[1]) * ex) / den, r2 = ((p[0] - A[0]) * u[1] - (p[1] - A[1]) * u[0]) / den; if (seg && (r2 < -0.02 || r2 > 1.02)) return; tk([A[0] + u[0] * s2, A[1] + u[1] * s2], kind, lab, E2); };
+        UD.oth.forEach(o => { const Q = o.poly || [], nm = o.m.label || 'prút'; Q.forEach((p, i) => onAx(p, Q[(i + 1) % Q.length], 'hrana', 'hrana ' + nm, true)); const a2 = o.axis; onAx([a2[0], a2[1]], [a2[2], a2[3]], 'os', 'os ' + nm, true); });
+        (UD.nodes || []).forEach(X => { const t2 = (X[0] - A[0]) * u[0] + (X[1] - A[1]) * u[1], Y = [A[0] + u[0] * t2, A[1] + u[1] * t2]; if (Math.hypot(Y[0] - X[0], Y[1] - X[1]) < 2) tk(X, 'uzol', 'uzol', E2); });
+        if (best) E2 = best.X; }
+      UC.snap(best ? ucPx(UD.S, best.X) : null, best ? best.lab : '', best ? best.kind : '');
       UD.ax = UD.h === 'A' ? [E2[0], E2[1], fix[0], fix[1]] : [fix[0], fix[1], E2[0], E2[1]]; }
     const ax = UD.ax, len = Math.round(Math.hypot(ax[2] - ax[0], ax[3] - ax[1])); UC.ghost(stripL([ax[0], ax[1]], [ax[2], ax[3]], UD.em.h).map(p => ucPx(UD.S, p)), (UD.h === 'M' ? 'posun ' : 'dĺžka osi ') + (UD.h === 'M' ? Math.round(Math.hypot(ax[0] - a[0], ax[1] - a[1])) : len).toLocaleString('sk-SK') + ' mm', ucPx(UD.S, [(ax[0] + ax[2]) / 2, (ax[1] + ax[3]) / 2]));
     UC.show([{id: UD.em.mi, A: ucPx(UD.S, [ax[0], ax[1]]), B: ucPx(UD.S, [ax[2], ax[3]])}]); }
   function ucUp() { const D2 = UD; UD = null; if (ctx.ctl) ctx.ctl.enabled = true; if (!D2 || !UC) return; UC.ghost(null); const a = D2.ax.map(v => Math.round(v)); if (Math.hypot(a[0] - D2.ax0[0], a[1] - D2.ax0[1]) + Math.hypot(a[2] - D2.ax0[2], a[3] - D2.ax0[3]) < 1) { ucUpd(); return; }
     if (Math.hypot(a[2] - a[0], a[3] - a[1]) < 50) { spStatus('Prút by bol kratší ako 50 mm – nezmenené.', true); ucUpd(); return; }
-    const em = D2.em; if (em.usr) { em.g.add[em.j] = Object.assign({}, em.g.add[em.j], {a: [a[0], a[1]], b: [a[2], a[3]]}); } else { const G = geoOf(SPS.anaEd); G.mv = Object.assign({}, G.mv || {}, {[em.mi]: {a: [a[0], a[1]], b: [a[2], a[3]]}}); }
+    const put = (x, ax) => { const r = ax.map(v => Math.round(v)); if (x.usr) x.g.add[x.j] = Object.assign({}, x.g.add[x.j], {a: [r[0], r[1]], b: [r[2], r[3]]}); else { const G = geoOf(SPS.anaEd); G.mv = Object.assign({}, G.mv || {}, {[x.mi]: {a: [r[0], r[1]], b: [r[2], r[3]]}}); } };
+    put(D2.em, a);
+    /* 17. 12. používateľ: „nech sa diagonála nerozpadne, keď ťahám spodný pás“ – pripojené prúty idú s ním: ich koniec ostane na rovnakom mieste voči prvku
+       (posun = koniec po vlastnej osi na nové líce / os; predĺženie / skrátenie = koniec pri pohnutom konci sa posunie spolu s ním) */
+    { const o0 = D2.ax0, A0 = [o0[0], o0[1]], B0 = [o0[2], o0[3]], L0 = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]) || 1, u0 = [(B0[0] - A0[0]) / L0, (B0[1] - A0[1]) / L0], n0 = [-u0[1], u0[0]], A1 = [a[0], a[1]], B1 = [a[2], a[3]], L1 = Math.hypot(B1[0] - A1[0], B1[1] - A1[1]) || 1, u1 = [(B1[0] - A1[0]) / L1, (B1[1] - A1[1]) / L1], n1 = [-u1[1], u1[0]], hh = D2.em.h / 2;
+      D2.oth.forEach(y => { const ya = y.axis.slice(); let ch = false; [0, 2].forEach(i => { const E = [ya[i], ya[i + 1]], s0 = (E[0] - A0[0]) * n0[0] + (E[1] - A0[1]) * n0[1], t0 = (E[0] - A0[0]) * u0[0] + (E[1] - A0[1]) * u0[1];
+          if (Math.abs(s0) > hh + 30 || t0 < -hh - 30 || t0 > L0 + hh + 30) return;      /* koniec nie je na ťahanom prvku */
+          if (D2.h === 'M') { const O = [ya[2 - i], ya[3 - i]], d = [E[0] - O[0], E[1] - O[1]], den = d[0] * n1[0] + d[1] * n1[1]; if (Math.abs(den) < 1e-6) return; const k = (s0 - ((O[0] - A1[0]) * n1[0] + (O[1] - A1[1]) * n1[1])) / den; ya[i] = O[0] + d[0] * k; ya[i + 1] = O[1] + d[1] * k; ch = true; }
+          else { const end = D2.h === 'A' ? 0 : L0, dv = D2.h === 'A' ? [A1[0] - A0[0], A1[1] - A0[1]] : [B1[0] - B0[0], B1[1] - B0[1]], nl = D2.h === 'A' ? 0 : L1, beyond = D2.h === 'A' ? t0 < (A1[0] - A0[0]) * u0[0] + (A1[1] - A0[1]) * u0[1] : t0 > nl;
+            if (Math.abs(t0 - end) < Math.max(hh, y.h) + 30 || beyond) { ya[i] += dv[0]; ya[i + 1] += dv[1]; ch = true; } } });
+        if (ch) put(y, ya); }); }
     spSave(); rebuild(); ctx.need && ctx.need(); ctx.changed && ctx.changed(); }
   if (ctx.onPost) ctx.onPost(() => { try { ucUpd(); } catch (e) { /* nič */ } });
   function geoClick(rc) { const E = SPS.anaEd, S = E && R.sol[E.k]; if (!S) return; const D = anaData(), e = D.find(x => x.k === E.k); if (!e) return;
@@ -990,6 +1021,7 @@ export function spLayer3d(ctx) {
       if (xM) { const iB = eM.M.indexOf(xM), role = /Horn/.test(xM.kd) || xM.one ? 'h' : /Doln/.test(xM.kd) ? 'd' : 'v';
         SPS._memInfo = {k: eM.k, mi: xM.mi, tm: eM.tm, name: 'B' + (iB + 1), lab: xM.lab, kd: xM.kd, role, b: Math.round(xM.q.b || 0), h: Math.round(xM.q.h || 0), grade: xM.q.grade || '', L: Math.round(zLen(xM)), nA: eM.N.indexOf(xM.A) + 1, nB: eM.N.indexOf(xM.B) + 1, ang: Math.round(Math.atan2(xM.B[2] - xM.A[2], Math.hypot(xM.B[0] - xM.A[0], xM.B[1] - xM.A[1])) * 1800 / Math.PI) / 10};
         if (tube) { const L = []; pickEl.forEach(src => { const el = src.userData.el; if (!el || el.t !== 'm' || el.k !== eM.k || el.mi !== xM.mi) return; src.updateMatrixWorld(); const ge = src.geometry.clone(); ge.applyMatrix4(src.matrixWorld); const n = ge.index ? ge.toNonIndexed() : ge; n.computeVertexNormals(); L.push(n); }); const gm = merge(L); if (gm) { const mm2 = mat(0x7FF0E0); mm2.depthTest = false; mm2.transparent = true; add(g, new THREE.Mesh(gm, mm2), 11); } }
+        else if (SPS.anaV === 'vyk' && SPS.anaEd && R.sol[eM.k] && (() => { const S2 = R.sol[eM.k], em = edMem(S2, eM.k).find(x => x.mi === xM.mi); if (!em || !em.poly) return false; const Q = em.poly.map(q => V(toWorld(S2, [q[0], q[1], 0]))), P = []; Q.forEach((q, i) => P.push(...q.toArray(), ...Q[(i + 1) % Q.length].toArray())); const ge = new LineSegmentsGeometry(); ge.setPositions(P); const m = new LineMaterial({color: 0x9CC8FF, linewidth: 1.6 * pr, depthTest: false, transparent: true}); m.resolution.copy(res); add(g, new LineSegments2(ge, m), 11); return true; })()) { /* 17. 12. používateľ („ako v omaľovánke“): vo Výkrese vybrané rezivo len tenkým obrysom */ }
         else { const ge = new LineSegmentsGeometry(); ge.setPositions([...V(xM.A).toArray(), ...V(xM.B).toArray()]); const m = new LineMaterial({color: 0x7FF0E0, linewidth: 7 * pr, depthTest: false, transparent: true}); m.resolution.copy(res); add(g, new LineSegments2(ge, m), 11); } } }
     if (SPS.anaL && OP.pN) e.N.forEach((n, i) => { const sp = txtSpr('N' + (i + 1), '#8C96A3', true); sp.center.set(-0.2, -0.45);      /* 14. 12. používateľ: „označenie uzlov – nech ho vidno, ale neruší“ (vzor Pamir): menšie, sivé, bez podkladu */ sp.position.copy(V(n)); add(g, sp, 9); });
     if (SPS.anaL && (OP.pV || OP.pS)) { const MB = (SPS.SP && SPS.SP.memb) || {}; e.M.forEach(x => { const o = MB[e.k + '|' + x.mi] || {}, L0 = Math.round(zLen(x)), sc = o.sec, t = [];      /* 14. 12. používateľ: zobrazenie vzperných dĺžok (a prierezov) na prútoch */
@@ -1271,7 +1303,7 @@ export function spLayer3d(ctx) {
     if (ev.key === 'Delete' && SPS.ana && SPS.anaEd && !SPS.mod && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { if (anaDelSel()) return true; }
     if (ev.key === 'Escape' && SPS.ana && SPS.anaEd && !SPS.mod) { if (SPS._nmA) SPS._nmA = null; else if (SPS.anaTool) SPS.anaTool = null; else return true;      /* 15. 12. používateľ: z úpravy sa nesmie vyjsť Esc – len tlačidlom Ukončiť */ rebuild(); ctx.changed && ctx.changed(); return true; }
     if (ev.key === 'Escape' && SPS.Thalf) { SPS.Thalf = null; spStatus('Ostala len jedna časť detailu (polovica sa počíta vo výpise ako ½).'); return true; }
-    if (!SPS.ro && (ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'y')) { const ok = (ev.key === 'y' || ev.shiftKey) ? spRedo() : spUndo(); if (ok) { rebuild(); ctx.changed && ctx.changed(); } return true; }
+    if (!SPS.ro && (ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'y' || ev.key === 'Y')) { const ok = (ev.key === 'y' || ev.key === 'Y' || ev.shiftKey) ? spRedo() : spUndo(); if (ok) { rebuild(); ctx.changed && ctx.changed(); } return true; }
     if (ev.key === 'Escape' && SPS.elSel && !SPS.node && !SPS.P && !SPS.T && !SPS.sel) { SPS.elSel = null; SPS.wsel = []; rebuild(); ctx.changed && ctx.changed(); return true; }
     if (ev.key === 'Escape' && SPS.node && !SPS.P && !SPS.T && !SPS.sel) { SPS.node = null; clear(ghost); rebuild(); ctx.changed && ctx.changed(); return true; }
     if (ev.key === 'Escape' && !SPS.mod && (SPS.wsel || []).length && !SPS.P && !SPS.T) { SPS.wsel = []; rebuild(); ctx.changed && ctx.changed(); return true; }
@@ -1788,7 +1820,7 @@ export function spLayer3d(ctx) {
     SPS.SP.list = SPS.SP.list.filter(sp => !(sp.auto && byKey[sp.key]) && !(sp.z2d && !ws.has(sp.key + '|' + sp.t + (sp.nm ? '|' + (sp.dp || []).join(',') : ''))));
     const have = new Set(SPS.SP.list.filter(sp => sp.z2d).map(sp => sp.key + '|' + sp.t + (sp.nm ? '|' + (sp.dp || []).join(',') : '')));
     W.forEach((q, i) => { const id = want[i]; if (have.has(id) || man.has(q.key)) return; have.add(id); let ob = q.ob; try { ob = ob || objRef(R, [q.x, q.y]); } catch (e) { ob = null; } SPS.SP.list.push(Object.assign({id: uid(), t: t3(q), key: q.key, z2d: 1}, q.seg ? {dp: q.dp, nm: 1} : {}, ob ? {ob} : {})); });      /* 13. 12.: spoj vie, ku ktorému väzníku a stene patrí */
-    SPS.SP.migPn = 1; if (JSON.stringify(SPS.SP.list) === n0) return false; LAST = JSON.stringify(SPS.SP.list); if (!SPS.SP.list.length) SPS.forceEmpty = true; spSaveRaw(); return true; }      /* prevzatie z 2D nie je krok pre Ctrl+Z */
+    SPS.SP.migPn = 1; if (JSON.stringify(SPS.SP.list) === n0) return false; LAST = snapSP(); if (!SPS.SP.list.length) SPS.forceEmpty = true; spSaveRaw(); return true; }      /* prevzatie z 2D nie je krok pre Ctrl+Z */
   try { if (sync2d()) setTimeout(() => { rebuild(); ctx.changed && ctx.changed(); }, 0); } catch (e) { console.warn('spoje z 2D', e); }      /* 13. 12.: 3D sa prekreslí hneď po prevzatí z 2D (inak ostali staré spoje na obrazovke) */
   /* 13. 12.: pomúrnica upravená v 2D – prestavať pomúrnice a miesta spojov v 3D */
   function pomSync() { try { if (ctx.rebuildPom) ctx.rebuildPom(); pomInval(); POMDIRTY = true; pomContacts(); rebuild(); } catch (e) { console.warn('pomúrnica z 2D', e); } }

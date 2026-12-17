@@ -2753,9 +2753,12 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .ap-rez{display:flex;align-items:center;gap:10px;margin-left:12px;font-size:13px;white-space:nowrap}
 .ap-rez i{font-style:normal;color:#5B6067;font-size:14px}
 .ap-rez b{color:var(--ink);font-weight:600}
-/* 17. 12.: úchopy – jeden spôsob úprav prvku všade (uchopy.js): štvorček na koncoch, krúžok v strede */
-.uc-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
-.uc-ov rect,.uc-ov circle{pointer-events:all;fill:#0E1A28;stroke:#9CCBFF;stroke-width:1.5;cursor:grab}
-.uc-ov circle{cursor:move}
-.uc-ov .uc-gh{fill:rgba(156,203,255,.22);stroke:#9CCBFF;stroke-width:1;stroke-dasharray:5 4}
-.uc-ov .uc-tx{fill:#E8EBEE;font-size:12px;paint-order:stroke;stroke:#0E1A28;stroke-width:3px}
+/* 17. 12.: úchopy – jeden spôsob úprav prvku všade (uchopy.js); 17. 12. používateľ („ako v detskej omaľovánke“): ako v CAD – malé ostré štvorčeky, stred kosoštvorec, pod myšou červený, obrys len tenká čiarkovaná čiara */
+.uc-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible;shape-rendering:crispEdges}
+.uc-ov rect,.uc-ov .uc-m{pointer-events:all;fill:#2F6FD0;stroke:#D8E7FF;stroke-width:1;cursor:crosshair}
+.uc-ov .uc-m{fill:none;stroke:#D8E7FF}
+.uc-ov rect:hover,.uc-ov .uc-m:hover{fill:#E5484D;stroke:#FFD7D8}
+.uc-ov .uc-gh{fill:none;stroke:#BFD8FF;stroke-width:1;stroke-dasharray:4 3;shape-rendering:geometricPrecision}
+.uc-ov .uc-tx{fill:#E8EBEE;font-size:11px;paint-order:stroke;stroke:#15171B;stroke-width:3px;shape-rendering:geometricPrecision}
+.uc-ov .uc-sn{fill:none;stroke:#FFD34D;stroke-width:1.5}
+.uc-ov .uc-snt{fill:#FFD34D;font-size:11px;paint-order:stroke;stroke:#15171B;stroke-width:3px}
