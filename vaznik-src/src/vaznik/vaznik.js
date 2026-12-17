@@ -774,7 +774,7 @@ function view3d(box) {
   cv.addEventListener('contextmenu', ev => { if (DT.on) ev.preventDefault(); });
   cv.addEventListener('pointercancel', ev => { if (ev.pointerType === 'touch') { nT = Math.max(0, nT - 1); if (!nT) multi = false; } d0 = null; });
   cv.addEventListener('pointerup', ev => { if (DT.drag) { DT.drop(ev); ctl.enabled = true; d0 = null; return; }
-    if (DT.on && ev.button === 2 && d0 && d0[2] === 2 && Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) < 5) { DT.key({key: 'Escape'}); d0 = null; return; }      /* 15. 12. používateľ: pravé tlačidlo ukončí funkciu (ako Esc); ťahanie pravým ostáva kamera */
+    if (DT.on && ev.button === 2 && d0 && d0[2] === 2 && Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) < 5) { DT.key({key: 'Escape', rmb: 1}); d0 = null; return; }      /* 15. 12. používateľ: pravé tlačidlo ukončí funkciu (ako Esc); ťahanie pravým ostáva kamera */
     const tch = ev.pointerType === 'touch'; let wasMulti = false; if (tch) { nT = Math.max(0, nT - 1); wasMulti = multi; if (!nT) multi = false; }
     const lim = ev.pointerType === 'pen' ? 1e9 : tch ? 12 : 4;
     if (!d0 || d0[2] !== 0 || wasMulti || Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) > lim) { d0 = null; return; } d0 = null;

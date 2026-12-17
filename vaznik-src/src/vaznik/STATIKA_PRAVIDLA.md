@@ -316,3 +316,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 17. 12. používateľ („väzník pri označení je celý?“, „ortho pomúrnice – väzník blbo“): vybraný väzník sa kreslí z toho istého upraveného tvaru ako 3D. Úprava z rezu si pamätá tvar väzníka (podpis osí); keď sa väzník prepočíta (strecha, pomúrnica, nový väzník s tým istým označením), stará úprava sa nepoužije. Úpravy bez podpisu (skúšobné zo 17. 12.) sa nepoužijú.
 - 17. 12.: koniec výplne patrí k najbližšiemu pásu (do 300 mm); rez na líci bližšie k druhému koncu prúta – prút sa skráti aj predĺži k posunutému pásu. Pás sa o pás nereže.
 - 17. 12. používateľ („krokvu neviem predĺžiť v jej rovine“): koniec šikmého prvku (aj každého v reze) sa ťahá vo zvislej rovine cez os prvku; vodorovný prvok a stena vodorovne.
+- 17. 12. používateľ: pravé tlačidlo v priestore zruší len rozkreslený krok – nezavrie tabuľku prvku ani rez.

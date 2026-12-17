@@ -861,9 +861,9 @@ export function drwTool(o) {
     if ((k === 'r' || k === 'R' || k === 'Tab') && A) { const P = [plane && (plane.nm.startsWith('rovina väzníka') || plane.roof) ? plane : null, ...(R().roofDrw || []).filter(f => inPg(f.plan, A) && !(plane && plane.roof === f)).map(f => ({n: nrm([-f.a, -f.b, 1]), nm: 'rovina strechy', roof: f})), {n: [0, 0, 1], nm: 'vodorovne'}, {n: [0, 1, 0], nm: 'zvislá v osi X'}, {n: [1, 0, 0], nm: 'zvislá v osi Y'}].filter(Boolean); const i = P.findIndex(q => plane && q.nm === plane.nm); plane = Object.assign({}, P[(i + 1) % P.length], {p: A}); flash('Rovina: ' + plane.nm); return true; }
     if (WE) { if (k === 'Escape') { wo.tool = 'del'; barUpd(); } return k === 'Escape' || k === 'Delete' || k === 'Tab'; }      /* v úprave steny Esc len prepne nástroj, koniec = Ukončiť úpravu */
     if (k === 'Tab') { flash('Tab = ďalšia pracovná rovina (po prvom bode)'); return true; }
-    if (k === 'Escape' && RM) { roofMenuClose(); return true; }
+    if (k === 'Escape' && RM && !ev.rmb) { roofMenuClose(); return true; } if (k === 'Escape' && ev.rmb && RM && !A && !tb && tool === 'vyber') return true;      /* 17. 12. používateľ: pravé tlačidlo v priestore nezavrie tabuľku prvku */
     if (SEC && !tb && (k === 'ArrowLeft' || k === 'ArrowRight')) { secNext(k === 'ArrowRight' ? 1 : -1); return true; }
-    if (k === 'Escape' && SEC && !A) { secClose(); return true; }
+    if (k === 'Escape' && SEC && !A && !ev.rmb) { secClose(); return true; }      /* pravé tlačidlo rez nezavrie */
     if (k === 'Escape') { if (tb) tb = ''; else if (tool === 'strecha' && RP.length) { roofClose(); } else if (A) { A = null; lockDir = null; if (tool === 'koniec') { tool = 'vyber'; LIVE = null; drawAll(); } } else if (tool !== 'vyber') { tool = 'vyber'; barUpd(); } else { sel.clear(); drawAll(); barUpd(); } preview(); showTip(null); return true; }      /* Esc nikdy neukončí kreslenie – len tlačidlo Hotovo */
     if (k === 'Delete' || (k === 'Backspace' && !tb)) { if (sel.size) { snap0(); list = list.filter(d => !sel.has(d.id)); sel.clear(); save(); barUpd(); } return true; }
     return false; }
