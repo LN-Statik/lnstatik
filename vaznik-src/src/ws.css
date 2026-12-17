@@ -2826,3 +2826,16 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 17. 12. používateľ („je to orezané“): v riadku volieb sa nič nezmenšuje (radšej sa posúva kolieskom) */
 .dw-r2>*{flex:0 0 auto!important}
 .dw-wps{overflow:visible!important}
+/* 17. 12. používateľ: Podlažia – čistá tabuľka bez popisov */
+.dw-rm.dw-lt{width:360px!important}
+.dw-lt2{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.dw-lth,.dw-ltr{display:grid;grid-template-columns:72px 1fr 1fr 1fr;gap:6px;align-items:center}
+.dw-lth span{font-size:10.5px;color:#7C8188;text-align:right;padding:0 8px 4px;letter-spacing:.02em}
+.dw-ltr{border-radius:8px;padding:2px 2px}
+.dw-ltr.on{background:rgba(111,168,255,.10);box-shadow:inset 2px 0 0 #6FA8FF}
+#pg .dw-ltr input{height:28px;width:100%;box-sizing:border-box;background:transparent;border:1px solid transparent!important;border-radius:6px;color:#E8EBEE;font-size:13px;text-align:right;padding:0 8px;font-variant-numeric:tabular-nums}
+#pg .dw-ltr input:hover{border-color:rgba(255,255,255,.1)!important}
+#pg .dw-ltr input:focus{border-color:rgba(111,168,255,.6)!important;background:rgba(0,0,0,.25);outline:none}
+#pg .dw-ltr .dw-ltn{text-align:left;font-weight:600}
+#pg .dw-lt .dw-ladd{display:inline-flex;align-items:center;gap:6px;margin-top:8px;height:28px;padding:0 10px!important;border-radius:7px;background:transparent;border:1px dashed rgba(255,255,255,.14)!important;color:#AEB4BB;font-size:12px;width:100%;justify-content:center}
+#pg .dw-lt .dw-ladd:hover{color:#E8EBEE;border-color:rgba(255,255,255,.3)!important}
