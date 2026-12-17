@@ -2764,5 +2764,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 .uc-ov .uc-sn{fill:none;stroke:#FFD34D;stroke-width:1.5;pointer-events:none}
 .uc-ov .uc-snt{fill:#FFD34D;font-size:11px;paint-order:stroke;stroke:#15171B;stroke-width:3px}
 .uc-ov .uc-roof{stroke:#4DA3FF;stroke-width:1.5;fill:none;shape-rendering:geometricPrecision}
-.uc-ov .uc-gs{fill:#7FA67C;stroke:#2F6B40;stroke-width:1;shape-rendering:geometricPrecision}
+.uc-ov .uc-gs{fill:#81A07E;stroke:#2F6B40;stroke-width:1;shape-rendering:geometricPrecision}      /* 17. 12. používateľ: rovnaká farba ako rezivo (odčítaná z obrazovky) */
 .uc-ov .uc-hl{fill:rgba(156,200,255,.10);stroke:#9CC8FF;stroke-width:1.2;shape-rendering:geometricPrecision}
+.uc-ov .uc-ax{stroke:#DCEBFF;stroke-width:1.4;shape-rendering:geometricPrecision}
+.uc-ov .uc-num{fill:#F1F3F5;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;pointer-events:none}
+.uc-ov .uc-gs{stroke:rgba(47,107,64,.6)}

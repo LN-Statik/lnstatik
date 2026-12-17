@@ -1,7 +1,7 @@
 // ÚCHOPY – jeden spôsob práce s prvkami všade (17. 12. používateľ: „pokúsme sa vytvoriť takú prácu s prvkami, aby táto istá robota mohla byť využitá všade –
 // aby sme sa museli učiť iba jeden typ práce“).
 // Vybraný prvok (úsečka s hrúbkou) má tri úchopy: malý štvorček na každom konci a kosoštvorec v strede (ako v CAD).
-//   • ťah za koniec = predĺžiť / skrátiť v smere prvku (Shift = koniec voľne); klik na úchop = ide s myšou do ďalšieho kliku, Esc zruší,
+//   • ťah za koniec = predĺžiť / skrátiť v smere prvku (Shift = koniec voľne); klik na úchop = ide s myšou do ďalšieho kliku ľavým; pravé tlačidlo alebo Esc zruší bez zmeny,
 //   • ťah za stred  = posunúť celý prvok,
 //   • Delete        = zmazať (rieši volajúci).
 // Modul len kreslí úchopy (SVG nad 3D) a hlási ťah; súradnice, prichytávanie a uloženie rieši volajúci.
@@ -11,14 +11,17 @@ export function uchopy(box, cb) {
   /* 17. 12. používateľ: „kliknem a ťahám dovtedy, kým nekliknem znova“ – klik na úchop (bez pohybu) = prvok ide s myšou, druhý klik ho položí, Esc zruší; držanie a ťah funguje tiež */
   let drag = null, sticky = false;
   const f = v => v.toFixed(1);
-  const finish = ev => { const d = drag; drag = null; sticky = false; window.removeEventListener('pointermove', wMove, true); window.removeEventListener('pointerdown', wDown, true); window.removeEventListener('keydown', wKey, true); cb.up && cb.up(d, ev); };
-  const wMove = ev => { if (drag && sticky) cb.move && cb.move(ev); };
-  const wDown = ev => { if (!drag || !sticky) return; ev.stopPropagation(); ev.preventDefault(); const eat = e => { e.stopPropagation(); e.preventDefault(); }; window.addEventListener('click', eat, {capture: true, once: true}); window.addEventListener('pointerup', eat, {capture: true, once: true}); finish(ev); };      /* druhý klik len položí – nevyberie nič pod sebou */
-  const wKey = ev => { if (drag && ev.key === 'Escape') { ev.stopPropagation(); ev.preventDefault(); drag = null; sticky = false; window.removeEventListener('pointermove', wMove, true); window.removeEventListener('pointerdown', wDown, true); window.removeEventListener('keydown', wKey, true); cb.cancel && cb.cancel(); } };
-  sv.addEventListener('pointerdown', ev => { if (sticky) return; const t = ev.target.closest('[data-uh]'); if (!t) return; ev.stopPropagation(); ev.preventDefault(); drag = {h: t.dataset.uh, id: t.dataset.ui, x0: ev.clientX, y0: ev.clientY, mv: false}; try { sv.setPointerCapture(ev.pointerId); } catch (e) { /* nič */ } window.addEventListener('keydown', wKey, true); cb.down && cb.down(drag, ev); });
-  sv.addEventListener('pointermove', ev => { if (drag && !sticky) { ev.stopPropagation(); if (Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) > 3) drag.mv = true; cb.move && cb.move(ev); } });
+  const finish = ev => { const d = drag; drag = null; sticky = false; window.removeEventListener('pointermove', wMove, true); window.removeEventListener('pointerdown', wDown, true); window.removeEventListener('mousedown', wDown, true); window.removeEventListener('contextmenu', wCtx, true); window.removeEventListener('keydown', wKey, true); cb.up && cb.up(d, ev); };
+  const wMove = ev => { if (drag && (ev.buttons & 2)) { cancel(); return; } if (drag && sticky) cb.move && cb.move(ev); };
+  const wCtx = ev => { if (!drag) return; ev.stopPropagation(); ev.preventDefault(); cancel(); };
+  const cancel = () => { drag = null; sticky = false; window.removeEventListener('pointermove', wMove, true); window.removeEventListener('pointerdown', wDown, true); window.removeEventListener('mousedown', wDown, true); window.removeEventListener('contextmenu', wCtx, true); window.removeEventListener('keydown', wKey, true); const eat = e => { e.stopPropagation(); e.preventDefault(); }; window.addEventListener('contextmenu', eat, {capture: true, once: true}); window.addEventListener('pointerup', eat, {capture: true, once: true}); cb.cancel && cb.cancel(); };
+  /* 17. 12. používateľ: „pravé tlačidlo alebo Esc = príkaz sa zruší bez zmeny, prijať len ľavým“ */
+  const wDown = ev => { if (!drag) return; if (ev.button !== 0) { ev.stopPropagation(); ev.preventDefault(); try { sv.releasePointerCapture(ev.pointerId); } catch (e) { /* nič */ } cancel(); return; } if (!sticky) return; ev.stopPropagation(); ev.preventDefault(); const eat = e => { e.stopPropagation(); e.preventDefault(); }; window.addEventListener('click', eat, {capture: true, once: true}); window.addEventListener('pointerup', eat, {capture: true, once: true}); finish(ev); };      /* druhý klik len položí – nevyberie nič pod sebou */
+  const wKey = ev => { if (drag && ev.key === 'Escape') { ev.stopPropagation(); ev.preventDefault(); cancel(); } };
+  sv.addEventListener('pointerdown', ev => { if (sticky) return; const t = ev.target.closest('[data-uh]'); if (!t) return; ev.stopPropagation(); ev.preventDefault(); drag = {h: t.dataset.uh, id: t.dataset.ui, x0: ev.clientX, y0: ev.clientY, mv: false}; try { sv.setPointerCapture(ev.pointerId); } catch (e) { /* nič */ } window.addEventListener('keydown', wKey, true); window.addEventListener('pointerdown', wDown, true); window.addEventListener('mousedown', wDown, true); window.addEventListener('contextmenu', wCtx, true); cb.down && cb.down(drag, ev); });      /* mousedown: pravé tlačidlo počas držania ľavého nedá pointerdown */
+  sv.addEventListener('pointermove', ev => { if (drag && (ev.buttons & 2)) { ev.stopPropagation(); try { sv.releasePointerCapture(ev.pointerId); } catch (e) { /* nič */ } cancel(); return; } if (drag && !sticky) { ev.stopPropagation(); if (Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) > 3) drag.mv = true; cb.move && cb.move(ev); } });
   const up = ev => { if (!drag || sticky) return; ev.stopPropagation(); try { sv.releasePointerCapture(ev.pointerId); } catch (e) { /* nič */ }
-    if (!drag.mv) { sticky = true; window.addEventListener('pointermove', wMove, true); setTimeout(() => window.addEventListener('pointerdown', wDown, true), 0); return; }      /* klik bez pohybu – ťah pokračuje do ďalšieho kliku */
+    if (!drag.mv) { sticky = true; window.addEventListener('pointermove', wMove, true); return; }      /* klik bez pohybu – ťah pokračuje do ďalšieho kliku */
     finish(ev); };
   sv.addEventListener('pointerup', up); sv.addEventListener('pointercancel', up);
   let H = '', G = '', S = '', DC = '', HL = '';
@@ -30,7 +33,10 @@ export function uchopy(box, cb) {
       return `<g><rect data-uh="A" data-ui="${it.id}" x="${a[0] - 3.5}" y="${a[1] - 3.5}" width="7" height="7"/><rect data-uh="B" data-ui="${it.id}" x="${b[0] - 3.5}" y="${b[1] - 3.5}" width="7" height="7"/><polygon class="uc-m" data-uh="M" data-ui="${it.id}" points="${c[0]},${c[1] - 4.5} ${c[0] + 4.5},${c[1]} ${c[0]},${c[1] + 4.5} ${c[0] - 4.5},${c[1]}"/></g>`; }).join(''); draw(); },
     /* prichytenie: značka v bode (uzol = štvorček, hrana / os = krížik) a názov, ako v CAD */
     snap(P, label, kind) { S = P ? (kind === 'uzol' ? `<rect class="uc-sn" x="${f(P[0] - 5)}" y="${f(P[1] - 5)}" width="10" height="10"/>` : `<path class="uc-sn" d="M${f(P[0] - 5)} ${f(P[1] - 5)}L${f(P[0] + 5)} ${f(P[1] + 5)}M${f(P[0] + 5)} ${f(P[1] - 5)}L${f(P[0] - 5)} ${f(P[1] + 5)}"/>`) + `<text class="uc-snt" x="${f(P[0] + 9)}" y="${f(P[1] - 8)}">${label || ''}</text>` : ''; draw(); },
-    ghost(P, txt, at, solid) { if (!P) S = ''; G = P && P.length ? `<polygon class="${solid ? 'uc-gs' : 'uc-gh'}" points="${P.map(p => f(p[0]) + ',' + f(p[1])).join(' ')}"/>` + (txt && at ? `<text class="uc-tx" x="${f(at[0])}" y="${f(at[1])}">${txt}</text>` : '') : ''; draw(); },
+    ghost(P, txt, at, solid, ax) { if (!P) S = ''; let tx = '';
+      if (txt && ax) { const dx = ax[1][0] - ax[0][0], dy = ax[1][1] - ax[0][1], l = Math.hypot(dx, dy) || 1; let n = [-dy / l, dx / l]; if (n[1] > 0) n = [-n[0], -n[1]]; const m = [(ax[0][0] + ax[1][0]) / 2 + n[0] * 22, (ax[0][1] + ax[1][1]) / 2 + n[1] * 22]; tx = `<text class="uc-num" x="${f(m[0])}" y="${f(m[1])}" text-anchor="middle" dominant-baseline="middle">${txt}</text>`; }      /* číslo nad prvkom (kolmo na os), nezakryté */
+      else if (txt && at) tx = `<text class="uc-num" x="${f(at[0])}" y="${f(at[1])}">${txt}</text>`;
+      G = P && P.length ? `<polygon class="${solid ? 'uc-gs' : 'uc-gh'}" points="${P.map(p => f(p[0]) + ',' + f(p[1])).join(' ')}"/>` + (ax ? `<line class="uc-ax" x1="${f(ax[0][0])}" y1="${f(ax[0][1])}" x2="${f(ax[1][0])}" y2="${f(ax[1][1])}"/>` : '') + tx : ''; draw(); },
     hl(P) { const v = P && P.length ? `<polygon class="uc-hl" points="${P.map(p => f(p[0]) + ',' + f(p[1])).join(' ')}"/>` : ''; if (v !== HL) { HL = v; draw(); } },      /* prvok pod myšou – ešte pred klikom */
     deco(svg) { if (svg !== DC) { DC = svg || ''; draw(); } },      /* pomocné čiary výkresu (napr. strešná rovina) */
     dragging: () => !!drag,
