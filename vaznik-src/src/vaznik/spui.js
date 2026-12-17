@@ -10,6 +10,7 @@ import {PRE_NM, grpCats, grpHid, grpSave, eyeSvg} from './skupiny.js';
 //   typ → „Upraviť kusy v 3D“ (rozloží na kusy, po úprave „Uložiť späť do typu“).
 import {objRef} from './objekty.js';
 import * as THREE from 'three';
+import {uchopy} from './uchopy.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {LineSegments2} from 'three/examples/jsm/lines/LineSegments2.js';
@@ -389,7 +390,8 @@ export function spLayer3d(ctx) {
     const segD = (p, A, B) => { const d = sub3(B, A), L2 = dot3(d, d) || 1, t = Math.max(0, Math.min(1, dot3(sub3(p, A), d) / L2)); return dist(p, [A[0] + d[0] * t, A[1] + d[1] * t, A[2] + d[2] * t]); };
     const axP = a => a && a.length === 4 ? [[a[0], a[1]], [a[2], a[3]]] : a && a.length === 2 ? a : null;      /* os z IFC: [x0, y0, x1, y1] v rovine prvku */
     R.sol.forEach((S, k) => { if (!S || S.wf) return;      /* rám drevenej steny (kreslenie) sa v statike strechy nepočíta */
-      let M = (S.members || []).filter(m => axP(m.axis)).map(m => { const q = axP(m.axis), A = toWorld(S, [q[0][0], q[0][1], 0]), B = toWorld(S, [q[1][0], q[1][1], 0]); return {m, A, B, A0: A, B0: B, d: sub3(B, A), pas: /Horn|Doln/.test(m.kind || '') || S.members.length === 1, h: (m.mxq && m.mxq.h) || 120}; });
+      const MV = Object.assign({}, (GEO[S.tm] || {}).mv || {}, (GEO['#' + k] || {}).mv || {});      /* 17. 12.: posunuté / predĺžené prúty (úchopy) – os v rovine prvku */
+      let M = (S.members || []).filter(m => axP(m.axis)).map(m => { const o = MV[S.members.indexOf(m)], q = o ? [o.a, o.b] : axP(m.axis), A = toWorld(S, [q[0][0], q[0][1], 0]), B = toWorld(S, [q[1][0], q[1][1], 0]); return {m, A, B, A0: A, B0: B, d: sub3(B, A), pas: /Horn|Doln/.test(m.kind || '') || S.members.length === 1, h: (m.mxq && m.mxq.h) || 120}; });
       /* 15. 12. používateľ: kreslenie prútov v úprave – SP.geo[typ alebo '#'+k] = {add: [{a:[x,y], b:[x,y], b, h}], del: [index prúta]} v rovine prvku; pridaný prút = výplň (konce sa pripoja na pás / uzol ako pri IFC) */
       { const g1 = GEO[S.tm] || {}, g2 = GEO['#' + k] || {}, del = new Set([...(g1.del || []), ...(g2.del || [])]); if (del.size) M = M.filter(x => !del.has(S.members.indexOf(x.m)));
         [...(g1.add || []).map((u, j) => [u, 1000 + j]), ...(g2.add || []).map((u, j) => [u, 2000 + j])].forEach(([u, umi]) => { const A = toWorld(S, [u.a[0], u.a[1], 0]), B = toWorld(S, [u.b[0], u.b[1], 0]); M.push({m: {kind: 'Pridaný', axis: [u.a[0], u.a[1], u.b[0], u.b[1]], mxq: {b: u.bw || 45, h: u.h || 120}, label: 'N' + (umi % 1000 + 1)}, umi, A, B, A0: A, B0: B, d: sub3(B, A), pas: false, h: u.h || 120}); }); }
@@ -796,6 +798,38 @@ export function spLayer3d(ctx) {
   /* 15. 12. používateľ: kresliace pomôcky v úprave – nový prút (2 kliky: uzol / bod na prúte / bod v rovine prvku), zmazať prút; platí pre tento prvok alebo všetky rovnakého typu */
   const fromW = (S, P) => { const o = toWorld(S, [0, 0, 0]), ex = toWorld(S, [1, 0, 0]).map((v, i) => v - o[i]), ey = toWorld(S, [0, 1, 0]).map((v, i) => v - o[i]), d = P.map((v, i) => v - o[i]), a = ex[0] * ex[0] + ex[1] * ex[1] + ex[2] * ex[2], b = ex[0] * ey[0] + ex[1] * ey[1] + ex[2] * ey[2], c = ey[0] * ey[0] + ey[1] * ey[1] + ey[2] * ey[2], p = d[0] * ex[0] + d[1] * ex[1] + d[2] * ex[2], q = d[0] * ey[0] + d[1] * ey[1] + d[2] * ey[2], dt = a * c - b * b || 1; return [(p * c - q * b) / dt, (q * a - p * b) / dt]; };
   const geoKey = E => E.scope === 'typ' ? E.tm : '#' + E.k, geoOf = E => { const SP = SPS.SP; SP.geo = SP.geo || {}; return SP.geo[geoKey(E)] = SP.geo[geoKey(E)] || {}; };
+  /* 17. 12. používateľ: rezivá vo Výkrese sa dajú upravovať (úchopy) – Výkres aj Čiary z toho istého upraveného modelu: pôvodné prúty bez zmazaných, posunuté (mv), pridané (add) */
+  const stripL = (a, b, h) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, n = [-dy / l * h / 2, dx / l * h / 2]; return [[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]]; };
+  function edMem(S, k) { const GEO = (SPS.SP && SPS.SP.geo) || {}, g1 = GEO[S.tm] || {}, g2 = GEO['#' + k] || {}, del = new Set([...(g1.del || []), ...(g2.del || [])]), mv = Object.assign({}, g1.mv || {}, g2.mv || {}), out = [];
+    (S.members || []).forEach((m, i) => { if (del.has(i) || !m.axis || m.axis.length !== 4) return; const q = m.mxq || {}, h = q.flat ? (q.b || 45) : (q.h || 120), b = q.flat ? (q.h || 120) : (q.b || 45), o = mv[i]; out.push(o ? {mi: i, m, axis: [...o.a, ...o.b], poly: stripL(o.a, o.b, h), b, h, mvd: 1} : {mi: i, m, axis: m.axis, poly: m.poly, b, h}); });
+    [[g1, 1000], [g2, 2000]].forEach(([g, o0]) => (g.add || []).forEach((u, j) => out.push({mi: o0 + j, usr: 1, g, j, m: {kind: 'Pridaný', mxq: {b: u.bw || 45, h: u.h || 120}, label: 'N' + (j + 1)}, axis: [...u.a, ...u.b], poly: stripL(u.a, u.b, u.h || 120), b: u.bw || 45, h: u.h || 120})));
+    return out; }
+  /* ÚCHOPY vo Výkrese (uchopy.js – rovnaká práca ako všade): vybraný prút = štvorčeky na koncoch, krúžok v strede; koniec ťahom predĺžiť / skrátiť v smere prúta (Shift = voľne),
+     prichytí sa na hranu iného reziva; stred = posunúť; uloží sa do SP.geo (typ alebo prvok podľa „všetky / len tento“) */
+  let UC = null, UD = null;
+  const ucOn = () => SPS.ana && SPS.anaEd && SPS.anaV === 'vyk' && !SPS.mod && !SPS.ro;
+  const ucS = () => { const E = SPS.anaEd; return E && R.sol[E.k]; };
+  const ucPx = (S, p) => { const w = toWorld(S, [p[0], p[1], 0]), v = new THREE.Vector3(w[0] / 1000, w[1] / 1000, w[2] / 1000).project(cam), r = dom.getBoundingClientRect(), rb = dom.parentElement.getBoundingClientRect(); return [r.left - rb.left + (v.x + 1) / 2 * r.width, r.top - rb.top + (1 - v.y) / 2 * r.height]; };
+  const ucLoc = (S, ev) => { const rc = ray(ev), o = toWorld(S, [0, 0, 0]), ex = toWorld(S, [1, 0, 0]).map((v, i) => v - o[i]), ey = toWorld(S, [0, 1, 0]).map((v, i) => v - o[i]), n = new THREE.Vector3(...ex).cross(new THREE.Vector3(...ey)).normalize(), pl = new THREE.Plane().setFromNormalAndCoplanarPoint(n, new THREE.Vector3(o[0] / 1000, o[1] / 1000, o[2] / 1000)), q = new THREE.Vector3(); if (!rc.ray.intersectPlane(pl, q)) return null; return fromW(S, [q.x * 1000, q.y * 1000, q.z * 1000]).slice(0, 2); };
+  function ucUpd() { if (!UC) { if (!ucOn() || !dom.parentElement) return; UC = uchopy(dom.parentElement, {down: ucDown, move: ucMove, up: ucUp}); }
+    if (UD) return; const S = ucS(), M = SPS.anaMem; if (!ucOn() || !S || !M || M.k !== SPS.anaEd.k) { UC.clear(); return; } const em = edMem(S, M.k).find(x => x.mi === M.mi); if (!em) { UC.clear(); return; }
+    UC.show([{id: em.mi, A: ucPx(S, em.axis.slice(0, 2)), B: ucPx(S, em.axis.slice(2, 4))}]); }
+  function ucDown(h, ev) { const S = ucS(), M = SPS.anaMem; if (!S || !M) return; const em = edMem(S, M.k).find(x => x.mi === M.mi), P0 = ucLoc(S, ev); if (!em || !P0) return;
+    const a = em.axis, px = Math.hypot(...[0, 1].map(i => ucPx(S, [a[2], a[3]])[i] - ucPx(S, [a[0], a[1]])[i])) / (Math.hypot(a[2] - a[0], a[3] - a[1]) || 1);      /* px na mm */
+    UD = {h: h.h, S, em, ax0: a.slice(), P0, ax: a.slice(), tol: 12 / (px || 0.1), oth: edMem(S, M.k).filter(x => x.mi !== em.mi)}; if (ctx.ctl) ctx.ctl.enabled = false; }
+  function ucMove(ev) { if (!UD) return; const P = ucLoc(UD.S, ev); if (!P) return; const a = UD.ax0, A = [a[0], a[1]], B = [a[2], a[3]], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
+    if (UD.h === 'M') { const d = [P[0] - UD.P0[0], P[1] - UD.P0[1]]; UD.ax = [A[0] + d[0], A[1] + d[1], B[0] + d[0], B[1] + d[1]]; }
+    else { const fix = UD.h === 'A' ? B : A; let E2;
+      if (ev.shiftKey) E2 = P; else { const t = (P[0] - A[0]) * u[0] + (P[1] - A[1]) * u[1]; E2 = [A[0] + u[0] * t, A[1] + u[1] * t];
+        /* prichytenie: priesečník osi s hranou iného reziva najbližší k myši */ let best = null; UD.oth.forEach(o => { const Q = o.poly || []; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length], ex = q[0] - p[0], ey = q[1] - p[1], den = u[0] * ey - u[1] * ex; if (Math.abs(den) < 1e-9) return; const s2 = ((p[0] - A[0]) * ey - (p[1] - A[1]) * ex) / den, r2 = ((p[0] - A[0]) * u[1] - (p[1] - A[1]) * u[0]) / den; if (r2 < -1e-6 || r2 > 1 + 1e-6) return; const X = [A[0] + u[0] * s2, A[1] + u[1] * s2], dd = Math.hypot(X[0] - E2[0], X[1] - E2[1]); if (dd < UD.tol && (!best || dd < best.dd)) best = {X, dd}; }); }); if (best) E2 = best.X; }
+      UD.ax = UD.h === 'A' ? [E2[0], E2[1], fix[0], fix[1]] : [fix[0], fix[1], E2[0], E2[1]]; }
+    const ax = UD.ax, len = Math.round(Math.hypot(ax[2] - ax[0], ax[3] - ax[1])); UC.ghost(stripL([ax[0], ax[1]], [ax[2], ax[3]], UD.em.h).map(p => ucPx(UD.S, p)), (UD.h === 'M' ? 'posun ' : 'dĺžka osi ') + (UD.h === 'M' ? Math.round(Math.hypot(ax[0] - a[0], ax[1] - a[1])) : len).toLocaleString('sk-SK') + ' mm', ucPx(UD.S, [(ax[0] + ax[2]) / 2, (ax[1] + ax[3]) / 2]));
+    UC.show([{id: UD.em.mi, A: ucPx(UD.S, [ax[0], ax[1]]), B: ucPx(UD.S, [ax[2], ax[3]])}]); }
+  function ucUp() { const D2 = UD; UD = null; if (ctx.ctl) ctx.ctl.enabled = true; if (!D2 || !UC) return; UC.ghost(null); const a = D2.ax.map(v => Math.round(v)); if (Math.hypot(a[0] - D2.ax0[0], a[1] - D2.ax0[1]) + Math.hypot(a[2] - D2.ax0[2], a[3] - D2.ax0[3]) < 1) { ucUpd(); return; }
+    if (Math.hypot(a[2] - a[0], a[3] - a[1]) < 50) { spStatus('Prút by bol kratší ako 50 mm – nezmenené.', true); ucUpd(); return; }
+    const em = D2.em; if (em.usr) { em.g.add[em.j] = Object.assign({}, em.g.add[em.j], {a: [a[0], a[1]], b: [a[2], a[3]]}); } else { const G = geoOf(SPS.anaEd); G.mv = Object.assign({}, G.mv || {}, {[em.mi]: {a: [a[0], a[1]], b: [a[2], a[3]]}}); }
+    spSave(); rebuild(); ctx.need && ctx.need(); ctx.changed && ctx.changed(); }
+  if (ctx.onPost) ctx.onPost(() => { try { ucUpd(); } catch (e) { /* nič */ } });
   function geoClick(rc) { const E = SPS.anaEd, S = E && R.sol[E.k]; if (!S) return; const D = anaData(), e = D.find(x => x.k === E.k); if (!e) return;
     if (SPS.anaTool === 'dm') { const mp = memPick(rc); if (!mp || mp.k !== E.k) return; geoDel(mp.mi); return; }
     const V = P => new THREE.Vector3(P[0] / 1000, P[1] / 1000, P[2] / 1000); let P = null; const np = nodePick(rc, 2.5);
@@ -911,7 +945,7 @@ export function spLayer3d(ctx) {
     if (SPS.anaV === 'vyk' && SPS.anaEd) { const S = R.sol[SPS.anaEd.k]; if (S) { const W = (x, y, z) => toWorld(S, [x, y, z || 0]).map(v => v / 1000), FM = [], FP = [], LP = [];
       /* 14. 12. používateľ: „daj tomu aj hrúbku“ – prúty ako hranoly (obrys z IFC × hrúbka prúta), plechy z oboch strán */
       const prism = (P, z0, z1, F) => { const A = P.map(p => W(p[0], p[1], z0)), B = P.map(p => W(p[0], p[1], z1)), n = P.length; for (let i = 1; i + 1 < n; i++) { F.push(...A[0], ...A[i + 1], ...A[i], ...B[0], ...B[i], ...B[i + 1]); } for (let i = 0; i < n; i++) { const k = (i + 1) % n; F.push(...A[i], ...A[k], ...B[k], ...A[i], ...B[k], ...B[i]); } };
-      const FB = [], BM = SPS._badMi; (S.members || []).forEach((m, mI) => { if (!m.poly || m.poly.length < 3) return; const zs = (m.V || []).map(v => v[2]), b = (m.mxq && m.mxq.b) || 45, z0 = zs.length ? Math.min(...zs) : -b / 2, z1 = zs.length ? Math.max(...zs) : b / 2; prism(m.poly, z0, z1, BM && BM.has(mI) ? FB : FM); m._z = [z0, z1];
+      const FB = [], BM = SPS._badMi; edMem(S, SPS.anaEd.k).forEach(em => { const m = em.mvd || em.usr ? Object.assign({}, em.m, {poly: em.poly, axis: em.axis, V: null}) : em.m, mI = em.mi; if (!m.poly || m.poly.length < 3) return;      /* 17. 12.: Výkres z upraveného modelu (zmazané preč, posunuté a pridané ako rezivo) */ const zs = (m.V || []).map(v => v[2]), b = (m.mxq && m.mxq.b) || 45, z0 = zs.length ? Math.min(...zs) : -b / 2, z1 = zs.length ? Math.max(...zs) : b / 2; prism(m.poly, z0, z1, BM && BM.has(mI) ? FB : FM); m._z = [z0, z1];
         const ax = m.axis && m.axis.length === 4 ? m.axis : null, q = m.mxq || {}; if (ax && q.h && anaOpt().pH) { const c = W((ax[0] + ax[2]) / 2, (ax[1] + ax[3]) / 2, z1 + 5), sp = txtSpr(String(Math.round(q.flat ? q.b : q.h)), '#E4E6EA'); sp.position.set(c[0], c[1], c[2]); add(g, sp, 13); } });
       const zAll = (S.members || []).flatMap(m => m._z || []), zf = zAll.length ? [Math.min(...zAll), Math.max(...zAll)] : [-(S.w2 || 22), S.w2 || 22];
       const PE = SPS.anaF && (SPS.anaFk || 'M') === 'U' && SPS._fs && SPS._fs.env ? SPS._fs.env.pl || [] : null, FPo = [], FPb = [];      /* 14. 12. používateľ: ako v Pamire – plech zafarbený podľa posúdenia, typ a % pri plechu */
