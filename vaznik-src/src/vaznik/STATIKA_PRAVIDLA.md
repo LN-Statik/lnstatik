@@ -324,3 +324,4 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 18. 12.: prichytenie v reze aj na strešnú rovinu, koniec strechy, roh a stred hrany pomúrnice/steny; pri ťahaní konca po osi aj „nad hranou“ a „nad stredom“ pomúrnice a „koniec strechy“.
 - 18. 12.: podpera pri osadení = pomúrnica (145 mm na stred steny, pri stĺpikovej stene jej prah), nie celá hrúbka steny. Uloženie v paneli len ako riadok (podpera, vrch, stav).
 - 18. 12.: „Strešná rovina podľa prvku“ – rovina nad prvkom prejde po jeho vrchu (sklon aj výška odkvapu sa nastavia, pôdorys strechy ostane).
+- 18. 12. používateľ (väzníky aj prvky končia na odkvape a v hrebeni): prút má „Po okraj strechy“ – predĺži/skráti sa po okraj strešnej roviny nad ním (odkvap, hrebeň, štít), smer a sklon ostanú. Väzník podľa strechy má vyloženie horného pásu po odkvap (ovA/ovB) už doteraz.
