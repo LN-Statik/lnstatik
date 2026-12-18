@@ -671,12 +671,19 @@ function view3d(box) {
     const mW = new THREE.MeshBasicMaterial({color: 0x5E646C, side: THREE.DoubleSide}), mP = new THREE.MeshBasicMaterial({color: 0x9C948A, side: THREE.DoubleSide}), mL = new THREE.LineBasicMaterial({color: 0xC4CAD1}), a = new THREE.Vector3(), b = new THREE.Vector3();
     G.children.forEach(ch => { const ud = ch.userData; if (!ch.isMesh || !ch.visible || !(ud.wall || ud.pom) || !ch.geometry || !ch.geometry.attributes.position) return; ch.updateMatrixWorld(); const P = ch.geometry.attributes.position, I = ch.geometry.index, cnt = I ? I.count : P.count, Q = [];
       const vx = (i, v) => v.fromBufferAttribute(P, I ? I.getX(i) : i).applyMatrix4(ch.matrixWorld);
-      for (let t = 0; t + 2 < cnt; t += 3) { const S = []; for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) { vx(t + i, a); vx(t + j, b); const da = n.dot(a) - k, db = n.dot(b) - k; if ((da > 0) === (db > 0) || da === db) continue; const p = a.clone().lerp(b, da / (da - db)); S.push([u.dot(p), p.z]); } if (S.length === 2) Q.push(S); }
+      /* 18. 12. používateľ („osadil som krokvu a v reze je medzera“): pomúrnica sa v reze kreslí ako jej obrys po celej šírke prvku (rezy cez obe líca aj os), nie len v jednej rovine
+         za prvkom – keď pomúrnica nekríži prvok kolmo, prvok leží na hrane, ktorú by jeden rez neukázal */
+      const SW = SPS.anaEd && VZ.R.sol && VZ.R.sol[SPS.anaEd.k], bw = Math.max(0.0225, ((SW && SW.w2) || 22.5) / 1000), kc = k + 0.03, KS = ud.pom ? [k, kc - bw, kc, kc + bw] : [k], GA = [];
+      KS.forEach(kk => { const Q = [];
+      for (let t = 0; t + 2 < cnt; t += 3) { const S = []; for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) { vx(t + i, a); vx(t + j, b); const da = n.dot(a) - kk, db = n.dot(b) - kk; if ((da > 0) === (db > 0) || da === db) continue; const p = a.clone().lerp(b, da / (da - db)); S.push([u.dot(p), p.z]); } if (S.length === 2) Q.push(S); }
       /* 17. 12. používateľ („tá spojená pomúrnica je čo?“): jedno teleso môže mať viac kusov (dve pomúrnice) – rez sa rozdelí na súvislé časti, každá zvlášť */
       const par = Q.map((_, i) => i), fd = i => par[i] === i ? i : (par[i] = fd(par[i])), key = p => Math.round(p[0] * 1000) + ',' + Math.round(p[1] * 1000), M = new Map();
-      Q.forEach((sg, i) => sg.forEach(p => { const kk = key(p); if (M.has(kk)) par[fd(i)] = fd(M.get(kk)); else M.set(kk, i); }));
-      const GR = new Map(); Q.forEach((sg, i) => { const r = fd(i); if (!GR.has(r)) GR.set(r, []); GR.get(r).push(...sg); });
-      GR.forEach(Q2 => capOf(Q2, ud.pom)); });
+      Q.forEach((sg, i) => sg.forEach(p => { const kk2 = key(p); if (M.has(kk2)) par[fd(i)] = fd(M.get(kk2)); else M.set(kk2, i); }));
+      const GR = new Map(); Q.forEach((sg, i) => { const r = fd(i); if (!GR.has(r)) GR.set(r, []); GR.get(r).push(...sg); }); GR.forEach(Q2 => GA.push(Q2)); });
+      /* kusy z rôznych rovín, ktoré sa prekrývajú (ten istý kus pomúrnice), sa spoja do jedného obrysu */
+      const rg = Q2 => [Math.min(...Q2.map(p => p[0])), Math.max(...Q2.map(p => p[0]))], R2 = GA.map(rg), pr = GA.map((_, i) => i), f2 = i => pr[i] === i ? i : (pr[i] = f2(pr[i]));
+      for (let i = 0; i < GA.length; i++) for (let j = i + 1; j < GA.length; j++) if (R2[i][0] <= R2[j][1] + 1e-4 && R2[j][0] <= R2[i][1] + 1e-4) pr[f2(i)] = f2(j);
+      const GM = new Map(); GA.forEach((Q2, i) => { const r = f2(i); if (!GM.has(r)) GM.set(r, []); GM.get(r).push(...Q2); }); GM.forEach(Q2 => capOf(Q2, ud.pom)); });
     function capOf(Q, pom) {
       if (Q.length < 3) return; Q.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]), lo = [], hi = [];      /* konvexný obal prierezu */
       Q.forEach(p => { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); Q.slice().reverse().forEach(p => { while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }); const H = lo.slice(0, -1).concat(hi.slice(0, -1)); if (H.length < 3) return;
