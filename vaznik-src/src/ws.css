@@ -1717,7 +1717,7 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-svg .p2-sy > g.p2-s.on{filter:drop-shadow(.8px 0 0 #fff) drop-shadow(-.8px 0 0 #fff) drop-shadow(0 .8px 0 #fff) drop-shadow(0 -.8px 0 #fff) drop-shadow(0 0 2.5px rgba(47,134,255,.6))!important}
 
 /* 13. 12. pomúrnica ako objekt v 2D: vybraná = modrá (ako symboly 5d), konce = modré štvorčeky na ťahanie */
-.p2-svg .p2-pm.sel{fill:#24364F;stroke:#2F86FF;stroke-width:1.4px}.p2-svg .p2-pmh{fill:#2F86FF;stroke:#fff;stroke-width:.8px;cursor:move}
+.p2-svg .p2-pm.sel{fill:#24364F;stroke:#2F86FF;stroke-width:1.4px}.p2-svg .p2-pmh{fill:#2F86FF;stroke:#fff;stroke-width:.8px}
 .vk-sheet .p2-pmh{display:none}.vk-sheet .p2-pm.sel{fill:#EFE3C4;stroke:#8C7A55}
 
 /* 13. 12. knižnica v 3D = knižnica z 2D (rovnaký vzhľad), pod lištou vľavo hore */
@@ -2942,11 +2942,12 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .p2-qsm button{border:0;background:none;color:var(--ink);font:12.5px system-ui,sans-serif;text-align:left;padding:7px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
 .p2-qsm button:hover{background:rgba(255,255,255,.07)}.p2-qsm button.bad{color:#FF9AA6}
 /* 18. 12. pôdorys: výber oknom aj stien a prvkov modelu – zvýraznenie, náhľad posunu, lišta akcií */
-.p2-osg .p2-ose{fill:rgba(90,160,255,.16);stroke:#5AA0FF;stroke-width:1.6}
-.p2-osgh{fill:rgba(212,122,136,.12);stroke:#D47A88;stroke-width:1.2;stroke-dasharray:6 4}
+.p2-osg{pointer-events:none}.p2-osg .p2-ose{fill:none;stroke:#5AA0FF;stroke-width:1px}      /* 18. 12. používateľ: tenko, žiadna plná plocha */
+.p2-oed{stroke:#5AA0FF;stroke-width:1px;stroke-dasharray:6 3}.p2-oref{stroke:#FFFFFF;stroke-width:1.4px}
+.p2-osgh{fill:none;stroke:#D47A88;stroke-width:1px;stroke-dasharray:6 4}
 .p2-osln{stroke:#D47A88;stroke-width:1;stroke-dasharray:4 4}
 .p2-obar{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:4px;padding:5px 6px 5px 12px;background:rgba(16,18,22,.95);border:1px solid rgba(255,255,255,.1);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);font:12.5px system-ui,sans-serif;color:var(--ink)}
 .p2-obar span{margin-right:6px;color:rgba(255,255,255,.75)}
 .p2-obar button{height:28px;padding:0 11px;border:0;border-radius:8px;background:rgba(255,255,255,.06);color:var(--ink);font:inherit;cursor:pointer}
 .p2-obar button:hover{background:rgba(255,255,255,.12)}.p2-obar button.on{background:#8E2A40;color:#fff}.p2-obar button.bad{color:#FF9AA6}.p2-obar button[data-oa="x"]{background:none;color:rgba(255,255,255,.45);padding:0 8px}
-.p2-ogr{fill:#101216;stroke:#5AA0FF;stroke-width:1.4;cursor:move}
+.p2-ogr{fill:none;stroke:#5AA0FF;stroke-width:1px}      /* malý tenký úchop, kurzor ostane nitkový kríž */
