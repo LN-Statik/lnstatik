@@ -35,8 +35,10 @@ export function uchopy(box, cb) {
     show(items) { H = (items || []).map(it => { const m = [(it.A[0] + it.B[0]) / 2, (it.A[1] + it.B[1]) / 2];
       const r = p => [Math.round(p[0]) + 0.5, Math.round(p[1]) + 0.5];      /* ostré hrany – celé pixely */
       const a = r(it.A), b = r(it.B), c = r(m);
-      const cs = it.C ? Object.entries(it.C).map(([k, p]) => { const q = r(p); return `<rect class="uc-c" data-uh="${k}" data-ui="${it.id}" x="${q[0] - 2.5}" y="${q[1] - 2.5}" width="5" height="5"/>`; }).join('') : '';      /* 18. 12.: rohy reziva – úchopy hrán */
-      return `<g>${cs}<rect data-uh="A" data-ui="${it.id}" x="${a[0] - 3.5}" y="${a[1] - 3.5}" width="7" height="7"/><rect data-uh="B" data-ui="${it.id}" x="${b[0] - 3.5}" y="${b[1] - 3.5}" width="7" height="7"/><polygon class="uc-m" data-uh="M" data-ui="${it.id}" points="${c[0]},${c[1] - 4.5} ${c[0] + 4.5},${c[1]} ${c[0]},${c[1] + 4.5} ${c[0] - 4.5},${c[1]}"/></g>`; }).join(''); draw(); },
+      /* 18. 12. používateľ (variant 9): úchopy takmer neviditeľné – slabá bodka na konci osi a v strede, roh nič; pod myšou malý dutý štvorec. Chytá sa do 8 px okolo bodu */
+      const hd = (k, p, dot) => `<g class="uc-h" data-uh="${k}" data-ui="${it.id}"><rect class="uc-hit" x="${p[0] - 8}" y="${p[1] - 8}" width="16" height="16"/>${dot ? `<circle class="uc-dot" cx="${p[0]}" cy="${p[1]}" r="1.6"/>` : ''}<rect class="uc-hv" x="${p[0] - 3}" y="${p[1] - 3}" width="6" height="6"/></g>`;
+      const cs = it.C ? Object.entries(it.C).map(([k, p]) => hd(k, r(p), false)).join('') : '';
+      return `<g>${cs}${hd('A', a, true)}${hd('B', b, true)}${hd('M', c, true)}</g>`; }).join(''); draw(); },
     /* prichytenie: značka v bode (uzol = štvorček, hrana / os = krížik) a názov, ako v CAD */
     /* 18. 12. používateľ: „nevypisuj to, daj pomocné línie… precíznejšie a decentnejšie“ – prichytenie = malá značka + tenké pomocné čiary (bez textu); popis len ako tooltip */
     snap(P, label, kind, guides) { const g = (guides || []).map(([a, b]) => `<line class="uc-gd" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"/>`).join('');

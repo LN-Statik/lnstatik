@@ -2882,3 +2882,9 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 /* 18. 12. používateľ: „kóty menej rušivé“, „os prvkov menej výrazne“ */
 .uc-ov .uc-kl,.uc-ov .uc-kt{stroke:#8A98A6;stroke-opacity:.6;stroke-width:.8}.uc-ov .uc-kx{stroke:#8A98A6;stroke-opacity:.3;stroke-width:.8}.uc-ov .uc-ktx{font:500 10.5px system-ui,sans-serif;fill:#B4BEC8;stroke:#1E2126;stroke-width:3}.uc-ov .uc-ktx:hover{fill:#E8EBEE}
 .uc-ov .uc-os{stroke:#5A7FB0;stroke-opacity:.45;stroke-width:.8}.uc-ov .uc-ax{stroke-opacity:.5;stroke-width:.8}
+/* 18. 12. používateľ – variant 9: úchopy takmer neviditeľné, pod myšou dutý štvorec; vybraný prút svetlejšie drevo */
+.uc-ov .uc-h{cursor:crosshair;pointer-events:all}.uc-ov .uc-h .uc-hit{fill:transparent;stroke:none}.uc-ov .uc-h .uc-dot{fill:#fff;fill-opacity:.35;stroke:none}.uc-ov .uc-h .uc-hv{fill:none;stroke:#FF6B7A;stroke-width:1;opacity:0}.uc-ov .uc-h:hover .uc-hv{opacity:1}.uc-ov .uc-h:hover .uc-dot{opacity:0}
+.uc-ov .uc-sel{fill:#FFF1D6;fill-opacity:.28;stroke:#fff;stroke-opacity:.55;stroke-width:.6;pointer-events:none}
+/* 18. 12. používateľ – variant 9: úchopy takmer neviditeľné, pod myšou dutý štvorec; vybraný prút svetlejšie drevo */
+.uc-ov .uc-h{cursor:crosshair;pointer-events:all}.uc-ov .uc-h .uc-hit{fill:transparent;stroke:none}.uc-ov .uc-h .uc-dot{fill:#fff;fill-opacity:.35;stroke:none}.uc-ov .uc-h .uc-hv{fill:none;stroke:#FF6B7A;stroke-width:1;opacity:0}.uc-ov .uc-h:hover .uc-hv{opacity:1}.uc-ov .uc-h:hover .uc-dot{opacity:0}
+.uc-ov .uc-sel{fill:#FFF1D6;fill-opacity:.28;stroke:#fff;stroke-opacity:.55;stroke-width:.6;pointer-events:none}
