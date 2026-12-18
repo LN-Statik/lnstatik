@@ -2932,3 +2932,12 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .p2-lyr .p2-qvq{flex:1;min-width:0;color:rgba(255,255,255,.8)}
 .p2-qvp .p2-qv{border-bottom:0;margin:0;padding:0}
 .p2-qvbtn.on{color:#F2C9D0!important;background:rgba(142,42,64,.35)!important}
+/* 18. 12. rýchle náhľady 1 · 2 · 3 na lište (zaškrtávacie polia) */
+.p2-qs{display:inline-flex;gap:4px;align-items:center;margin:0 2px}
+.p2-qs button{width:22px!important;height:22px!important;min-width:0!important;padding:0!important;border-radius:6px!important;border:1.5px solid rgba(255,255,255,.32)!important;background:none!important;color:rgba(255,255,255,.7)!important;font:600 11px system-ui,sans-serif!important;display:grid;place-items:center;cursor:pointer}
+.p2-qs button.empty{border-style:dashed!important;color:rgba(255,255,255,.35)!important;border-color:rgba(255,255,255,.2)!important}
+.p2-qs button:hover{border-color:rgba(255,255,255,.6)!important;color:#fff!important}
+.p2-qs button.on{background:#8E2A40!important;border-color:#D47A88!important;color:#fff!important}
+.p2-qsm{position:absolute;z-index:30;transform:translate(-50%,-100%);display:flex;flex-direction:column;gap:2px;padding:5px;background:rgba(16,18,22,.97);border:1px solid rgba(255,255,255,.1);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.p2-qsm button{border:0;background:none;color:var(--ink);font:12.5px system-ui,sans-serif;text-align:left;padding:7px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.p2-qsm button:hover{background:rgba(255,255,255,.07)}.p2-qsm button.bad{color:#FF9AA6}
