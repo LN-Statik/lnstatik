@@ -2953,3 +2953,9 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .p2-ogr{fill:none;stroke:#5AA0FF;stroke-width:1px}      /* malý tenký úchop, kurzor ostane nitkový kríž */
 .p2-org{pointer-events:none}.p2-org line{stroke-width:1.4px}.p2-org .x{stroke:#E5626A;fill:#E5626A}.p2-org .y{stroke:#6FCF7F;fill:#6FCF7F}.p2-org circle{fill:none;stroke:#C8CDD4;stroke-width:1px}.p2-org text{font:600 210px system-ui,sans-serif;fill:#C8CDD4;stroke:none}.p2-org text.x{fill:#E5626A}.p2-org text.y{fill:#6FCF7F}
 .vk-sheet .p2-org{display:none}
+/* 18. 12.: stena v 2D – náhľad ako v 3D (priesvitná, spodok jemná fialová), dĺžka pri stene, lišta nastavení ako v 3D */
+.p2-wgh{fill:rgba(138,79,128,.35);stroke:#C48AB8;stroke-width:1px}.p2-wref{stroke:#FFFFFF;stroke-width:1px;stroke-dasharray:6 3}.p2-wsn{fill:none;stroke:#FFD24A;stroke-width:1.2px}
+.p2-wlen{fill:#E8EAED;text-anchor:middle;font-family:system-ui,sans-serif;font-weight:600;stroke:#000;stroke-width:3px;paint-order:stroke;vector-effect:non-scaling-stroke}
+.p2-wbar{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:10px;padding:6px 12px;background:rgba(16,18,22,.95);border:1px solid rgba(255,255,255,.1);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);font:12.5px system-ui,sans-serif;color:rgba(255,255,255,.75);white-space:nowrap}
+.p2-wbar label{display:flex;align-items:center;gap:5px}.p2-wbar select,.p2-wbar input{height:26px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:7px;color:var(--ink);font:inherit;padding:0 6px}.p2-wbar input{width:62px;text-align:right}.p2-wbar input:disabled{opacity:.5}
+.p2-tm .dw-ico{width:20px;height:20px}

@@ -391,7 +391,7 @@ export const DRW_KIND = [['K', 'Krokva', 45, 120], ['KH', 'Krokva hlavnej väzby
 /* 17. 12. používateľ (lišta: „výber, základy, steny, stĺpy, prúty, väzníky, strešné roviny, podlažia… pomôcky vpravo“; „precízny nástroj – musí to byť wau“):
    ikony ako malé priestorové hranoly vo farbe materiálu – svetlá horná plocha, tmavší bok, tenký ostrý obrys (rovnako ako model) */
 const IW = (f, t, sd, st, P) => `<svg viewBox="0 0 24 24" width="22" height="22" class="dw-ico"><g stroke="${st}" stroke-width="0.9" stroke-linejoin="round">${P.map(([d, c]) => `<path d="${d}" fill="${c === 'f' ? f : c === 't' ? t : c === 's' ? sd : c}"/>`).join('')}</g></svg>`;
-const TI = {
+export const TI = {
   vyber: `<svg viewBox="0 0 24 24" width="21" height="21" class="dw-ico"><path d="M6.5 3.8v14.6l3.8-3.6 2.6 5.7 2.4-1.1-2.6-5.6 5.4-.5z" fill="#E6EDF6" stroke="#9FB2C9" stroke-width="0.8" stroke-linejoin="round"/></svg>`,
   zaklad: IW('#7A7E85', '#A2A7AE', '#5C6067', '#D3D6DB', [['M3 15.5h13v4.5H3z', 'f'], ['M3 15.5l3-2.5h13l-3 2.5z', 't'], ['M16 15.5l3-2.5v4.5L16 20z', 's'], ['M7.5 13V8.5h5V13', '#6A6F76'], ['M7.5 8.5l2-1.6h5l-2 1.6z', '#8C9198']]),
   stena: IW('#6A7079', '#959BA3', '#4E535A', '#CFD3D8', [['M5 7.5h10v12.5H5z', 'f'], ['M5 7.5l3.5-3h10L15 7.5z', 't'], ['M15 7.5l3.5-3V17L15 20z', 's'], ['M5 11.6h10M5 15.8h10M10 7.5v4.1M7.5 11.6v4.2M12.5 11.6v4.2M10 15.8V20', 'none']]),
@@ -1141,7 +1141,7 @@ export function drwTool(o) {
     close() { if (!T.on) return; grpPop(null); if (SEC) secClose(); if (VIEW) viewBack(true); T.on = false; (T._hg || []).forEach(x => { x.visible = true; }); T._hg = []; if (T._grid) { o.scene.remove(T._grid); T._grid.geometry.dispose(); T._grid = null; } [G, GP].forEach(g => { o.scene.remove(g); g.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }); G = GP = null; weClose(); o.box.classList.remove('dw-on'); o.box.querySelectorAll('[data-ans="drw"],[data-drw]').forEach(b => b.classList.remove('on'));      /* kreslenie zapína a vypína ceruzka */ if (bar) bar.remove(); if (tip) tip.remove(); if (OV) OV.remove(); bar = tip = OV = null; window.removeEventListener('keyup', keyUp); o.dom.style.cursor = '';
       o.hide(null, false); o.onExit(changed, T._fit); T._fit = false; },
     secEnd() { if (SEC) secClose(); },
-    undo() { if (T.on) doUndo(); }, redo() { if (T.on) doRedo(); },
+    undo() { if (!T.on) list = JSON.parse(JSON.stringify(SP().drw || [])); doUndo(); }, redo() { if (!T.on) list = JSON.parse(JSON.stringify(SP().drw || [])); doRedo(); },      /* 18. 12.: Ctrl+Z aj z 2D, keď kreslenie v 3D nie je otvorené */
     camDrag(ev) { if (!T.on || T._cd) return; T._cd = 1; cur = null; LE = null; showTip(null); o.dom.style.cursor = ev && ev.buttons === 1 ? 'default' : 'grabbing'; overlay(); o.need(); },      /* 17. 12. používateľ: „pri posúvaní sa kurzor blbo správa“ – krížik ostával prilepený na modeli; počas ťahania kamery je bežná šípka / ruka */
     move(ev) { if (!T.on) return; if (T._cd) { T._cd = 0; o.dom.style.cursor = 'none'; } LE = ev; if (WE) { cur = null; showTip(null); try { overlay(); wePrev(ev); } catch (e) { console.error(e); } return; }      /* 15. 12. používateľ: „pri úprave steny sa myš zasekne“ – kríž ide za myšou, starý popis zmizne */ try { cur = find(ev); showTip(ev); preview(); } catch (e) { console.error('kreslenie – pohyb', e); cur = null; } },
     click(ev) { if (!T.on) return false; try { return click(ev); } catch (e) { console.error('kreslenie – klik', e); flash('Chyba pri kreslení – krok zrušený.'); A = null; return true; } },      /* chyba v jednom kroku nesmie zaseknúť kreslenie */
@@ -1171,8 +1171,14 @@ export function drwTool(o) {
         if (d.wall) { d[e][2] = d[e === 'A' ? 'B' : 'A'][2]; follow(MV, new Set([d.id])); } else d.mark = markFor(Object.assign({}, d, {mark: null})); }
       else S0.forEach(d => { list.push(Object.assign(xf(d, q => add3(q, dv)), {id: newId()})); });
       save(); if (T.on) { drawAll(); barUpd(); } return S0.length; },
+    /* 18. 12. používateľ: „chcem vedieť kresliť steny v 2D rovnako ako v 3D“ – jadro steny je jedno: rovnaké nastavenia (typ, skladba, hrúbka, výška, podlažie) a rovnaký zápis do modelu */
+    wallOpt() { const sk = skOf(opt.sk); return {wtyp: opt.wtyp, sk: opt.sk, t: opt.wtyp === 'stlp' && sk.tw ? twT(sk.tw) : opt.t, tFix: !!(opt.wtyp === 'stlp' && sk.tw), hw: opt.hw != null ? opt.hw : lvH(LVo()), hwAuto: opt.hw == null, lv: lvA(), z: lvZ(), lvl: LV().map(l => ({id: l.id, n: l.n})), sks: skAll().filter(k => k.tw).map(k => ({id: k.id, n: k.n.replace(/^Stĺpiková\s*/, '')}))}; },
+    wallSet(o2) { if (o2.wtyp) { opt.wtyp = o2.wtyp; if (opt.wtyp === 'stlp' && !skOf(opt.sk).tw) opt.sk = 's145'; } if (o2.sk) opt.sk = o2.sk; if (o2.t > 0) opt.t = Math.round(o2.t); if (o2.hw > 0) opt.hw = Math.round(o2.hw) === lvH(LVo()) ? null : Math.round(o2.hw); if (o2.lv != null && LV().some(l => l.id === +o2.lv)) T.lvA = +o2.lv; if (T.on) barUpd(); },
+    planWall(A2, B2) { if (Math.hypot(B2[0] - A2[0], B2[1] - A2[1]) < 100) return 0; if (!T.on) list = JSON.parse(JSON.stringify(SP().drw || [])); snap0(); const z = lvZ(), r4 = v => Math.round(v * 1e4) / 1e4, sk = skOf(opt.sk), id = newId();
+      list.push(Object.assign({id, wall: 1, lv: lvA(), A: [r4(A2[0]), r4(A2[1]), z], B: [r4(B2[0]), r4(B2[1]), z], t: opt.t, hw: opt.hw != null ? opt.hw : lvH(LVo())}, opt.wtyp === 'stlp' && sk.tw ? {tw: Object.assign({}, sk.tw), skn: sk.n} : {})); save(); if (T.on) { drawAll(); barUpd(); } return id; },
     clearSel() { if (!sel.size) return false; sel.clear(); drawAll(); barUpd(); return true; },      /* 18. 12.: klik mimo / Esc v reze statiky zruší aj výber kreslenia (modrý obrys) */
     _load(L) { list = JSON.parse(JSON.stringify(L || [])); sel.clear(); save(); },
+    _undoN() { return [undo.length, T.on, undo.length ? JSON.parse(undo[undo.length - 1]).filter(d => d.wall).length : -1]; },      /* testy */
     _selIds() { return [...sel]; },      /* testy: čo je vybraté */
     _sel(id) { sel.clear(); sel.add(id); tool = 'vyber'; drawAll(); barUpd(); overlay(); },      /* testy: vybrať prvok */      /* testy: načítať nakreslené zo zákazky používateľa (kópia v /tmp/vzdata, nie v repe) */
     key, list: () => list, sel: () => sel, setTool: t => { tool = t; barUpd(); }, _find: find, _cands: cands, _roofAt: ev => roofAt(ev)});

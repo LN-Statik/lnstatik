@@ -10,6 +10,8 @@
 
 - 18. 12.: prepínanie (os / hrana) pri ťahaní = Ctrl + koliesko myši, nie písmeno. Vzhľad stien ako v SketchUp videu: stena priesvitná, spodok (pôdorys steny) farebný. Pri štarte hladiny všetky zapnuté a zapnutý rýchly náhľad 1.
 
+- 18. 12.: 2D má mať rovnaké kreslenie ako 3D (jedno jadro v kreslenie.js: wallOpt / wallSet / planWall; 2D a 3D len vstup). Postup: Stena (hotové) → Stĺp, Prút → Strecha → Väzník → úpravy zjednotené.
+
 ## Ako rozmýšľa (a ako mu navrhovať)
 1. **Najprv cieľ, potom riešenie.** Pri každej požiadavke si ujasni: čo má človek na stavbe / v kancelárii dosiahnuť? (napr. „montážnik chytí výpis do ruky a hneď vie: toto je toto a idem na to“). Navrhuj podľa cieľa, nie podľa doslovného znenia.
 2. **Pozná limity praxe.** Stavba, materiál, norma, čas ľudí: drevo sa na konci štiepi, uholník sa musí zmestiť na pomúrnicu, klince sa cez plech nastrelia, na stavbe dajú uholníky takmer k sebe. Pri návrhu vždy povedz, aký limit to obmedzuje (fyzika, norma, výroba, montáž, výkon programu) a čo z toho plynie.
