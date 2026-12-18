@@ -87,6 +87,8 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
   const panDepth = (x, y) => { if (ctl.fovZoom) return cam.position.distanceTo(target); const {d, hit} = workDist(x, y); return hit ? Math.min(hit.distance, d * 3 + 0.5) : d; };
 
   on(dom, 'contextmenu', e => e.preventDefault());
+  /* 18. 12. používateľ: „keď kliknem kolesom, ostane posúvanie“ – prehliadač pri kliku kolesom zapne vlastné automatické posúvanie; tu ho zakázať (koliesko = len posun kamery ťahaním) */
+  on(dom, 'mousedown', e => { if (e.button === 1) e.preventDefault(); }); on(dom, 'auxclick', e => { if (e.button === 1) e.preventDefault(); });
   on(dom, 'pointerdown', e => { if (!ctl.enabled || e.pointerType === 'pen' || isPen()) return;
     if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]);
       if (touches.size === 2) { const [a, b] = [...touches.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; cur = null; acc = [0, 0]; S = {k: 'pinch', mx, my, dd: Math.hypot(a[0] - b[0], a[1] - b[1]), d: panDepth(mx, my)}; return; }
@@ -94,7 +96,7 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
     let k = e.pointerType === 'touch' || e.button === 0 ? 'rot' : e.button === 1 || e.button === 2 ? 'pan' : null; if (!k) return; if (k === 'rot' && ctl.enableRotate === false) k = 'pan';      /* 17. 12. rez / úprava väzníka = 2D: ľavé tlačidlo posúva, neotáča */
     S = {k, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false}; if (k === 'rot') S.P = pivotAt(e.clientX, e.clientY); else S.d = panDepth(e.clientX, e.clientY);
     cur = S; acc = [0, 0]; try { dom.setPointerCapture(e.pointerId); } catch (x) { /* nič */ } });
-  on(dom, 'pointermove', e => { if (!S) return;
+  on(dom, 'pointermove', e => { if (!S) return; if (e.pointerType === 'mouse' && S.k !== 'pinch' && e.buttons === 0) { const id = S.id; S = null; kick(); try { dom.releasePointerCapture(id); } catch (x) { /* nič */ } return; }      /* 18. 12.: pustenie tlačidla sa stratilo (iné tlačidlo naraz, mimo okna) – myš bez stlačeného tlačidla kamerou nehýbe */
     if (S.k === 'pinch') { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size < 2) return;
       const [a, b] = [...touches.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
       pan(mx - S.mx, my - S.my, S.d); if (S.dd > 10 && dd > 10) { zoom(mx, my, Math.log(dd / S.dd)); S.d = Math.max(0.02, S.d * S.dd / dd); } S.mx = mx; S.my = my; S.dd = dd; return; }
