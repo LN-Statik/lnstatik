@@ -2891,3 +2891,19 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 /* 18. 12. používateľ – variant 9: úchopy takmer neviditeľné, pod myšou dutý štvorec; vybraný prút svetlejšie drevo */
 .uc-ov .uc-h{cursor:crosshair;pointer-events:all}.uc-ov .uc-h .uc-hit{fill:transparent;stroke:none}.uc-ov .uc-h .uc-dot{fill:#fff;fill-opacity:.35;stroke:none}.uc-ov .uc-h .uc-hv{fill:none;stroke:#FF6B7A;stroke-width:1;opacity:0}.uc-ov .uc-h:hover .uc-hv{opacity:1}.uc-ov .uc-h:hover .uc-dot{opacity:0}
 .uc-ov .uc-sel{fill:#FFF1D6;fill-opacity:.28;stroke:#fff;stroke-opacity:.55;stroke-width:.6;pointer-events:none}
+/* 18. 12. výkres rezu ako z CADu (šrafy, kóty, výšky, sklon, popis) – tlmené farby tmavého režimu */
+.uc-ov .vk-h{stroke:#9AA3AD;stroke-opacity:.38;stroke-width:1}
+.uc-ov .vk-mur{fill:url(#vk-mur);stroke:none}
+.uc-ov .vk-drevo{stroke:#E9DCC4;stroke-opacity:.7;stroke-width:.9;fill:none}
+.uc-ov .vk-dl,.uc-ov .vk-ext{stroke:#8FA3B8;stroke-opacity:.75;stroke-width:.8;fill:none;shape-rendering:geometricPrecision}
+.uc-ov .vk-ext{stroke-opacity:.35}
+.uc-ov .vk-tk{stroke:#C8D3E0;stroke-width:1.2}
+.uc-ov .vk-dt{fill:#C8D3E0;font:500 11px system-ui,sans-serif;paint-order:stroke;stroke:#1C2027;stroke-width:3;font-variant-numeric:tabular-nums}
+.uc-ov .vk-dtt{fill:#E6ECF3;font-weight:650}
+.uc-ov .vk-el{stroke:#7FD4FF;stroke-opacity:.7;stroke-width:.8}
+.uc-ov .vk-elt{fill:none;stroke:#7FD4FF;stroke-width:1}
+.uc-ov .vk-elx{fill:#7FD4FF;font:500 11px system-ui,sans-serif;paint-order:stroke;stroke:#1C2027;stroke-width:3;font-variant-numeric:tabular-nums}
+.uc-ov .vk-sl{fill:none;stroke:#C8D3E0;stroke-opacity:.8;stroke-width:.9}
+.uc-ov .vk-slt{fill:#C8D3E0;font:500 11px system-ui,sans-serif;paint-order:stroke;stroke:#1C2027;stroke-width:3}
+.uc-ov .vk-lab{fill:#E6ECF3;font:600 12px system-ui,sans-serif;letter-spacing:.02em;paint-order:stroke;stroke:#1C2027;stroke-width:3.5}
+.uc-ov .uc-os{stroke-dasharray:14 3 2 3}
