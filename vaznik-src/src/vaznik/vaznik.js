@@ -366,7 +366,7 @@ function select(mk, redraw) { if (!VZ.work && VZ.view === '3d' && V3 && V3.vwPic
 function select0(mk, redraw) { VZ.sel = mk; VZ.autoSel = false; if (redraw && VZ.view !== 'truss') { HOST.querySelectorAll('[data-mk]').forEach(tr => tr.classList.toggle('on', tr.dataset.mk === mk)); if (VZ.view === '3d' && V3) V3.sel(mk); else drawView(); } else draw(); }
 function drawView() {
   const box = HOST.querySelector('#vzk-view'); if (!box) return;
-  if (VZ.view === '3d') { view3d(box); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } }
+  if (VZ.view === '3d') { view3d(box); if (V3 && V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } const c = VZ._cam3; VZ._cam3 = null; if (c && V3 && V3.cam && V3.ctl) { V3.cam.position.copy(c.p); V3.ctl.target.copy(c.t); V3.ctl.update(); V3.need && V3.need(); } }      /* 3D nanovo po zmene v 2D – pohľad ostane */
   else planView(box);
 }
 
@@ -496,7 +496,8 @@ function upd3d() { const D = [], T = (n, f) => { const t0 = performance.now(); t
     else if (!VZ.noRb) { const s = T('spoje?', rbSig); if (s !== VZ.rbSig) { T('spoje', () => V3.spL.rebuild()); VZ.rbSig = T('spoje?', rbSig); } }
     T('paleta', () => V3.palDraw()); } catch (e) { console.error(e); } }
 function view3d(box) {
-  if (V3 && V3.box === box) { if (V3.wake) V3.wake(); upd3d(); V3.need(); return; }      /* 13. 12.: pomúrnica upravená v 2D → 3D */
+  if (V3 && V3.box === box && !VZ._3dDirty) { if (V3.wake) V3.wake(); upd3d(); V3.need(); return; }      /* 18. 12. používateľ: „ak posuniem stenu v 2D, má sa to objaviť aj v 3D“ – po zmene modelu v 2D sa 3D postaví nanovo */
+  if (V3 && V3.box === box && V3.cam && V3.ctl) VZ._cam3 = {p: V3.cam.position.clone(), t: V3.ctl.target.clone()}; VZ._3dDirty = false;      /* 13. 12.: pomúrnica upravená v 2D → 3D */
   disposeV3();
   const R = VZ.R, renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});      // d380: bez blikania tenkých plechov a hláv skrutiek na dreve
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));      /* 14. 12. („hrany rozmazané“): plátno v rozlíšení obrazovky (pri zväčšení vo Windows 125 – 150 % bolo rozmazané), najviac 1,5× – nech to nezaťaží */
@@ -875,7 +876,8 @@ const NS = 'vector-effect="non-scaling-stroke"';
 let PLVB = null;      /* 12. 12. používateľ: „nemeň mi pozíciu zobrazenia“ – pohľad pôdorysu prežije prekreslenie (otvorenie Spojov, Skladu, Tlače…) */
 function panZoom(svg, vb0) {
   const keep = svg.classList.contains('p2-svg'), kk = VZ.zk + '|' + vb0.join(',');
-  let vb = keep && PLVB && PLVB.k === kk ? PLVB.vb.slice() : vb0.slice(), vbR = 0, mvT = 0; const set = () => { if (keep) PLVB = {k: kk, vb: vb.slice()}; const H = document.documentElement; if (!mvT) H.classList.add('vz-mv'); clearTimeout(mvT); mvT = setTimeout(() => { mvT = 0; H.classList.remove('vz-mv'); }, 180); if (!vbR) vbR = requestAnimationFrame(() => { vbR = 0; svg.setAttribute('viewBox', vb.map(v => v.toFixed(1)).join(' ')); svg.dispatchEvent(new Event('p2zoom')); }); };      /* 12. 12. (záťaž PC): výkres sa prekreslí najviac raz za snímku, nie pri každej udalosti myši */
+  const keep2 = keep && VZ._p2keep && PLVB && PLVB.k.startsWith(VZ.zk + '|'); VZ._p2keep = false;      /* 18. 12.: prekreslenie po zmene modelu v 2D – pohľad ostane, aj keď sa zmenil rozsah */
+  let vb = keep && PLVB && (PLVB.k === kk || keep2) ? PLVB.vb.slice() : vb0.slice(), vbR = 0, mvT = 0; const set = () => { if (keep) PLVB = {k: kk, vb: vb.slice()}; const H = document.documentElement; if (!mvT) H.classList.add('vz-mv'); clearTimeout(mvT); mvT = setTimeout(() => { mvT = 0; H.classList.remove('vz-mv'); }, 180); if (!vbR) vbR = requestAnimationFrame(() => { vbR = 0; svg.setAttribute('viewBox', vb.map(v => v.toFixed(1)).join(' ')); svg.dispatchEvent(new Event('p2zoom')); }); };      /* 12. 12. (záťaž PC): výkres sa prekreslí najviac raz za snímku, nie pri každej udalosti myši */
   const pt = ev => { const r = svg.getBoundingClientRect(), s = Math.max(vb[2] / r.width, vb[3] / r.height), ox = (r.width * s - vb[2]) / 2, oy = (r.height * s - vb[3]) / 2; return [vb[0] - ox + (ev.clientX - r.left) * s, vb[1] - oy + (ev.clientY - r.top) * s, s]; };
   svg.addEventListener('wheel', ev => { ev.preventDefault(); const [x, y, s] = pt(ev), wk = wheelKind(ev);
     if (wk === 'pan') { vb = [vb[0] + ev.deltaX * s, vb[1] + ev.deltaY * s, vb[2], vb[3]]; set(); return; }      /* touchpad: 2 prsty = posun */
@@ -899,9 +901,11 @@ function panZoom(svg, vb0) {
 // potom výmeny dvojíc medzi latami), kusy sa číslujú podľa laty – rovnaké číslo je na výkrese stuženia, „ako lego“. Kus dlhší ako lata sa delí na rovnaké časti (nadpojiť na väzníku).
 let P2H = null;      /* posledný vykreslený 2D – ostane viditeľný, kým nie je hotový nový */
 function plan2dOpen(box) { const h = document.createElement('div'); h.className = 'p2-host'; if (P2H && !box.contains(P2H)) box.replaceChildren(P2H);      /* vykreslí sa bokom a vymení naraz – bez prázdneho prebliknutia */
-  P2D.then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? (VZ.pd || {text: '', name: '', R: VZ.R, gen: 1}) : null, ro: !!VZ.R && !VZ.work, load: VZ.load, navrh: VZ.R && !VZ.R.stub ? () => navrh2d(VZ.R) : null, plates: VZ.R && !VZ.R.stub ? () => platesOf(VZ.R) : null, pome: POME, pomSave: () => { spSaveStat(); }, drwList: () => (SPS.SP && SPS.SP.drw) || [], drwOp: (op, ids, dv) => { const D = window.__vzk && window.__vzk.drw; return D && D.planOp ? D.planOp(op, ids, dv) : 0; }, drwUndo: () => { const D = window.__vzk && window.__vzk.drw; try { if (D && D.undo) { D.undo(); return true; } } catch (e) { /* nič */ } return false; }}))      /* 18. 12.: výber oknom v pôdoryse – zmazať / posunúť / kopírovať nakreslené prvky */.then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; });
+  P2D.then(m => m.plan2dView(h, {zk: VZ.zk, panZoom, dxf: VZ.R ? (VZ.pd || {text: '', name: '', R: VZ.R, gen: 1}) : null, ro: !!VZ.R && !VZ.work, load: VZ.load, navrh: VZ.R && !VZ.R.stub ? () => navrh2d(VZ.R) : null, plates: VZ.R && !VZ.R.stub ? () => platesOf(VZ.R) : null, pome: POME, pomSave: () => { spSaveStat(); }, drwList: () => (SPS.SP && SPS.SP.drw) || [], drwOp: (op, ids, dv) => { const D = window.__vzk && window.__vzk.drw, n = D && D.planOp ? D.planOp(op, ids, dv) : 0; if (n) plan2dAfter(); return n; }, drwUndo: () => { const D = window.__vzk && window.__vzk.drw; try { if (D && D.undo) { D.undo(); plan2dAfter(); return true; } } catch (e) { /* nič */ } return false; }}))      /* 18. 12.: výber oknom v pôdoryse – zmazať / posunúť / kopírovať nakreslené prvky */.then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; });
 }
-function planView(box) { plan2dOpen(box); }      /* 2D = pôdorys z DXF so symbolmi */
+function planView(box) { plan2dOpen(box); }
+/* 18. 12. používateľ („posunul som – strecha a šrafa tam ostala“, „má to fungovať dokopy“): zmena modelu v 2D → celý pôdorys nanovo (šrafa stien, obrys strechy) a 3D sa postaví nanovo pri prepnutí */
+function plan2dAfter() { VZ._3dDirty = true; setTimeout(() => { VZ._p2keep = true; if (VZ.view !== '3d' && P2H && P2H.isConnected && P2H.parentNode) plan2dOpen(P2H.parentNode); }, 0); }      /* 2D = pôdorys z DXF so symbolmi */
 
 // ------------------------------------------------------------------ KONTROLA proti výrobným podkladom
 /* REPORT nad modelom (Spojovací · Rezivo · Plechy) nahradila karta Tlač (12. 12.) – pôvodný kód v archiv/src/vaznik/vaznik_pred_kartami.js */

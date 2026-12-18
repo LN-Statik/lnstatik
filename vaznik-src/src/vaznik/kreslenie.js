@@ -1159,6 +1159,8 @@ export function drwTool(o) {
     planOp(op, ids, dv) { if (!T.on) list = JSON.parse(JSON.stringify(SP().drw || [])); const S0 = list.filter(d => ids.includes(d.id)); if (!S0.length) return 0; snap0();
       if (op === 'del') { const S1 = new Set(ids); list = list.filter(d => !S1.has(d.id)); sel.clear(); }
       else if (op === 'move') { const MV = S0.filter(d => d.wall).map(d => ({d, o: [d.A.slice(), d.B.slice()]})); S0.forEach(d => { Object.assign(d, xf(d, q => add3(q, dv))); }); follow(MV, new Set(S0.map(d => d.id))); }
+      else if (op === 'end') { const d = S0[0], e = dv.e, MV = d.wall ? [{d, o: [d.A.slice(), d.B.slice()]}] : [], E = [dv.p[0], dv.p[1], d[e][2]]; mv = {id: d.id, e}; let N = endFix(d, E, dv.alt); mv = null; if (N === d[e] || !N) N = E; d[e] = N.map(v => Math.round(v * 1e4) / 1e4);      /* 18. 12.: koniec ťahaný v pôdoryse – ako v 3D (po osi so sklonom, steny v rohu idú s ním) */
+        if (d.wall) { d[e][2] = d[e === 'A' ? 'B' : 'A'][2]; follow(MV, new Set([d.id])); } else d.mark = markFor(Object.assign({}, d, {mark: null})); }
       else S0.forEach(d => { list.push(Object.assign(xf(d, q => add3(q, dv)), {id: newId()})); });
       save(); if (T.on) { drawAll(); barUpd(); } return S0.length; },
     clearSel() { if (!sel.size) return false; sel.clear(); drawAll(); barUpd(); return true; },      /* 18. 12.: klik mimo / Esc v reze statiky zruší aj výber kreslenia (modrý obrys) */
