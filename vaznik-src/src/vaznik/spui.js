@@ -85,7 +85,8 @@ const UNDO = [], REDO = [];
 /* 17. 12. používateľ: „Ctrl+Z naspäť, Ctrl+Y dopredu“ – krok späť zahŕňa aj úpravy statiky (prúty, podpery, zaťaženie), nielen spoje */
 /* 17. 12. používateľ („ortho os pomúrnice – väzník spravil blbo“): úprava z rezu patrí k tvaru väzníka, z ktorého vznikla – keď sa väzník prepočíta (strecha, pomúrnica), stará úprava sa nepoužije */
 const geoSig = S => { let h = 0; const t = (S.members || []).map(m => (m.axis || []).map(v => Math.round(v / 2)).join(',')).join(';'); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (S.members || []).length + ':' + (h >>> 0).toString(36); };
-const geoFor = (S, k) => { const G = (SPS.SP && SPS.SP.geo) || {}, ok = g => g && g.sig && g.sig === geoSig(S) ? g : {};      /* bez podpisu (staré skúšobné úpravy z 17. 12.) sa nepoužije */ return [ok(G[S.tm]), ok(G['#' + k])]; };
+const geoFor = (S, k) => { try { if (S && (S.members || []).length === 1 && SPS._drwEl) { const D = SPS._drwEl(S.tm); if (D && D.d && !D.d.tpl) return [{}, {}]; } } catch (e) { /* nič */ }      /* 18. 12. (stav používateľa: stará úprava z rezu „K2 mv −385…5820“): nakreslený prút sa upravuje priamo v modeli – staré úpravy z rezu sa naň nepoužijú (inak by v reze vyzeral inak ako v modeli) */
+  const G = (SPS.SP && SPS.SP.geo) || {}, ok = g => g && g.sig && g.sig === geoSig(S) ? g : {};      /* bez podpisu (staré skúšobné úpravy z 17. 12.) sa nepoužije */ return [ok(G[S.tm]), ok(G['#' + k])]; };
 SPS._geoSig = geoSig;
 const snapSP = () => JSON.stringify({l: SPS.SP.list || [], g: SPS.SP.geo || null, z: SPS.SP.zat || null, s: SPS.SP.sup || null});
 const restSP = v => { const o = JSON.parse(v); SPS.SP.list = o.l || []; ['geo', 'zat', 'sup'].forEach((k, i) => { const x = o[['g', 'z', 's'][i]]; if (x == null) delete SPS.SP[k]; else SPS.SP[k] = x; }); };
