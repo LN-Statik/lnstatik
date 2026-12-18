@@ -8,6 +8,8 @@
 
 - 18. 12. (používateľ): z appky má byť časom **jedna komplexná appka na výrobné veci** – plnohodnotný nástroj na kreslenie výrobných a montážnych výkresov, spoje v nej, a jednoduché overenie statiky na prvkoch (kontrola výpočtových programov). 2D a 3D je jeden model: zmena v 2D sa musí ukázať v 3D a naopak, pri každom prvku. Všetko sa musí dať robiť **presne** (zadať číslo, prichytiť na bod), „musím mať pocit, že robím presne“ – ovládanie ako v 3D CADe (úchopy, predĺženie, posun / kópia o zadanú hodnotu).
 
+- 18. 12.: prepínanie (os / hrana) pri ťahaní = Ctrl + koliesko myši, nie písmeno. Vzhľad stien ako v SketchUp videu: stena priesvitná, spodok (pôdorys steny) farebný. Pri štarte hladiny všetky zapnuté a zapnutý rýchly náhľad 1.
+
 ## Ako rozmýšľa (a ako mu navrhovať)
 1. **Najprv cieľ, potom riešenie.** Pri každej požiadavke si ujasni: čo má človek na stavbe / v kancelárii dosiahnuť? (napr. „montážnik chytí výpis do ruky a hneď vie: toto je toto a idem na to“). Navrhuj podľa cieľa, nie podľa doslovného znenia.
 2. **Pozná limity praxe.** Stavba, materiál, norma, čas ľudí: drevo sa na konci štiepi, uholník sa musí zmestiť na pomúrnicu, klince sa cez plech nastrelia, na stavbe dajú uholníky takmer k sebe. Pri návrhu vždy povedz, aký limit to obmedzuje (fyzika, norma, výroba, montáž, výkon programu) a čo z toho plynie.
