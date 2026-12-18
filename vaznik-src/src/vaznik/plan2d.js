@@ -54,11 +54,14 @@ async function ensure(zk, dxf) {
   if (dxf && dxf.gen && P) { P.gen = 1; P.D = modelD(OR); P.D._mod = OR; P.name = P.name || 'model'; }      /* 17. 12. používateľ: „ak nenačítam súbory Pamiru, prečo nevidím 2D?“ – bez DXF sa pôdorys kreslí z modelu (steny, väzníky, prúty, strecha), pri každom otvorení nanovo */
 }
 /* pôdorys z modelu bez DXF: steny a prvky kreslia objekty (objSvg), tu len obrys strešných rovín (hrany medzi rovinami = nárožie / hrebeň) */
-function modelD(R) { const D = {ents: [], blocks: {}, layers: {}, hatch: [], ver: '', gen: 1}, RF = (R && R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || [];
+function modelD(R) { const D = {ents: [], blocks: {}, layers: {}, hatch: [], ver: '', gen: 1}, RF = R && R.roofEdg && R._base ? (R._base.rf || []) : ((R && R.pmr && R.pmr.layout && R.pmr.layout.rfaces) || []);      /* 18. 12.: nakreslená strecha = len skutočné hrany (odkvap, hrebeň, nárožie, úžľabie), nie obrysy kúskov rovín */
   RF.forEach(f => { if (f && f.length >= 3) D.ents.push({t: 'LWPOLYLINE', ly: 'Strecha', cl: true, p: f.flatMap(q => [q[0], q[1]]), role: 'strecha'}); });
+  const LE = R && R.roofEdg && R._base ? R.roofEdg : [];
   const E = []; D.ents.forEach(e => { e.ein = []; const n = e.p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; E.push([e, i, e.p[2 * i], e.p[2 * i + 1], e.p[2 * j], e.p[2 * j + 1]]); } });
   const same = (a, b) => (Math.hypot(a[2] - b[4], a[3] - b[5]) < 5 && Math.hypot(a[4] - b[2], a[5] - b[3]) < 5) || (Math.hypot(a[2] - b[2], a[3] - b[3]) < 5 && Math.hypot(a[4] - b[4], a[5] - b[5]) < 5);
-  E.forEach(a => { a[0].ein[a[1]] = E.some(b => b !== a && b[0] !== a[0] && same(a, b)); }); return D; }
+  E.forEach(a => { a[0].ein[a[1]] = E.some(b => b !== a && b[0] !== a[0] && same(a, b)); }); { const FP = (R.roofDrw || []).map(f => f.plan), inF = (x, y) => FP.some(P => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; });
+    LE.forEach(q => { const l = Math.hypot(q[2] - q[0], q[3] - q[1]) || 1, m = [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2], n = [-(q[3] - q[1]) / l * 30, (q[2] - q[0]) / l * 30], inn = inF(m[0] + n[0], m[1] + n[1]) && inF(m[0] - n[0], m[1] - n[1]);
+      D.ents.push({t: 'LINE', ly: 'Strecha', p: q.slice(), role: 'strecha', ein: [inn, inn]}); }); }      /* okraj (odkvap) dvojbodkočiarkou, hrebeň / nárožie / úžľabie plnou */ return D; }
 /* 11. 12. používateľ: „zavetrenia do zvlášť hladiny – pri načítaní zákazky vypnutá, dá sa zapnúť“: čiary DXF, ktoré ležia na latkách zavetrenia z IFC, a ich popisy → hladina Zavetrenie */
 export const LY_ZAV = 'Zavetrenie';
 function zavLayer(zav) { if (!P || !P.D || !zav || !zav.seg || P.zavFor === zav) return; P.zavFor = zav;
@@ -188,7 +191,7 @@ function geomSvg(D, hide) {
       const bw = e.role === 'prvok' ? bandW(e) : 0;
       R.push([ROLE_ORD[e.role], bw ? `<polygon class="p2r-pas" points="${bandPts(e, bw)}"${de} ${NS}/>` : e.role === 'prvok' ? `<line class="p2r-prvok" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>`
         : e.role === 'stena' ? (e.t === 'LINE' ? `<line class="p2r-stena" x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}"${de} ${NS}/>` : `<polyline class="p2r-stena" points="${pts}" fill="none"${de} ${NS}/>`)
-        : e.role === 'strecha' && e.ein ? (() => { const n = e.p.length / 2, o2 = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n; o2.push(`<line class="${e.ein[i] ? 'p2r-hreben' : 'p2r-strecha'}" x1="${e.p[2 * i].toFixed(1)}" y1="${e.p[2 * i + 1].toFixed(1)}" x2="${e.p[2 * j].toFixed(1)}" y2="${e.p[2 * j + 1].toFixed(1)}"${de} ${NS}/>`); } return o2.join(''); })()
+        : e.role === 'strecha' && e.ein ? (() => { const n = e.t === 'LINE' ? 1 : e.p.length / 2, o2 = []; for (let i = 0; i < n; i++) { const j = e.t === 'LINE' ? 1 : (i + 1) % n; o2.push(`<line class="${e.ein[i] ? 'p2r-hreben' : 'p2r-strecha'}" x1="${e.p[2 * i].toFixed(1)}" y1="${e.p[2 * i + 1].toFixed(1)}" x2="${e.p[2 * j].toFixed(1)}" y2="${e.p[2 * j + 1].toFixed(1)}"${de} ${NS}/>`); } return o2.join(''); })()
         : `<polygon class="p2r-${e.role}" points="${pts}"${de} ${NS}/>`]); return; }
     const c = LCOL(e.ly), da = (isTrussLayer(e.ly) ? ' stroke-dasharray="6 3 1.5 3"' : '') + de;
     if (e.t === 'LINE') o.push(`<line x1="${e.p[0].toFixed(1)}" y1="${e.p[1].toFixed(1)}" x2="${e.p[2].toFixed(1)}" y2="${e.p[3].toFixed(1)}" stroke="${c}"${da} ${NS}/>`);
