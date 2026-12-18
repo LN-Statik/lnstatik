@@ -395,7 +395,7 @@ function render(box, panZoom) {
   /* STENA / VÄZNÍK AKO OBJEKT (13. 12.): klik ukáže údaje; Esc = zrušiť */
   /* 18. 12. používateľ: „chcel som si označiť veci v pôdoryse“ (1. zmazať, 2. posunúť / kopírovať) – okno vyberie aj nakreslené steny a prvky
      (okno zľava = celé vnútri, sprava = aj dotknuté), rešpektuje skryté / zamknuté hladiny Steny a Väzníky; akcie idú do modelu (ako v 3D), Ctrl+Z vráti */
-  const oGeo = () => { const L = P.drwList ? P.drwList() : [], WS = OR ? stenyObj(OR) : [], out = []; L.forEach(d => { if (d.roof || !d.A || !d.B) return; const ly = d.wall ? LY_ST : LY_VZ; if (P.lhide.has(ly) || (P.llock && P.llock.has(ly))) return;
+  const oGeo = () => { const L = P.drwList ? P.drwList() : [], WS = OR ? stenyObj(OR) : [], out = []; L.forEach(d => { if (d.roof) { if (d.P && d.P.length > 2 && !P.lhide.has(LY_VZ) && !(P.llock && P.llock.has(LY_VZ))) out.push({id: d.id, poly: d.P.map(q => ({x: q[0], y: q[1]})), roof: 1}); return; }      /* 18. 12. používateľ: „vymazať všetko – strešná rovina tam ostala“ – aj strešné roviny */ if (!d.A || !d.B) return; const ly = d.wall ? LY_ST : LY_VZ; if (P.lhide.has(ly) || (P.llock && P.llock.has(ly))) return;
       if (d.wall) { const s2 = WS.find(x => x.w && x.w.drw === d.id && !x.roh); if (s2) out.push({id: d.id, poly: s2.poly.map(q => ({x: q[0], y: q[1]}))}); else out.push({id: d.id, seg: {a: {x: d.A[0], y: d.A[1]}, b: {x: d.B[0], y: d.B[1]}}}); }
       else out.push({id: d.id, seg: {a: {x: d.A[0], y: d.A[1]}, b: {x: d.B[0], y: d.B[1]}}, w: +d.b || 60}); }); return out; };
   const oSegs = o => o.poly ? o.poly.map((a, i) => ({a, b: o.poly[(i + 1) % o.poly.length]})) : [o.seg];
@@ -411,7 +411,7 @@ function render(box, panZoom) {
   const gripAt = p => { let b = null; oGrips().forEach(G => { const dd = Math.hypot(G.p[0] - p.x, G.p[1] - p.y); if (dd < RR() * 0.6 && (!b || dd < b.dd)) b = Object.assign({dd}, G); }); return b; };
   const gripPt = (G, q, alt) => { if (alt) return [q.x, q.y]; const vx = G.p[0] - G.o[0], vy = G.p[1] - G.o[1], l = Math.hypot(vx, vy) || 1, ux = vx / l, uy = vy / l, t = Math.max(1, (q.x - G.o[0]) * ux + (q.y - G.o[1]) * uy); return [G.o[0] + ux * t, G.o[1] + uy * t]; };
   const band = (a, b, w, cls) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / L * w / 2, (b[0] - a[0]) / L * w / 2]; return `<polygon class="${cls}" points="${[[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]].map(v => v[0].toFixed(1) + ',' + v[1].toFixed(1)).join(' ')}" ${NS}/>`; };
-  const oHit = p => { let b = null; oGeo().forEach(o => { const S = oSegs(o), dd = o.poly ? (inPoly2(p, o.poly) ? 0 : Math.min(...S.map(z => distSeg(p, z)))) : distSeg(p, o.seg) - Math.max(o.w || 60, 40) / 2; if (dd < RR() * 0.4 && (!b || dd < b.dd)) b = {id: o.id, dd}; }); return b; };
+  const oHit = p => { let b = null; oGeo().forEach(o => { const S = oSegs(o), dd = o.poly ? (inPoly2(p, o.poly) && !o.roof ? 0 : Math.min(...S.map(z => distSeg(p, z))) + (o.roof ? 1 : 0)) : distSeg(p, o.seg) - Math.max(o.w || 60, 40) / 2; if (dd < RR() * 0.4 && (!b || dd < b.dd)) b = {id: o.id, dd}; }); return b; };
   const inPoly2 = (p, Q) => { let c = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const a = Q[i], b = Q[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
   let gdrag = null;
   /* 18. 12. používateľ: „musím z tej appky mať pocit, že robím presne“ – počas ťahania úchopu aj pri posune / kópii sa dá napísať číslo + Enter:
@@ -473,7 +473,7 @@ function render(box, panZoom) {
     if (!g && pomOk()) { const hd = pomHd(p); if (hd) { pdrag = {p: hd.p, E: hd.E, q: p, v0: +(pe(hd.p.i)[hd.E.e]) || (hd.E.e === 'a' ? hd.p.ja : hd.p.jb) || 0, moved: false};      /* koniec spojený v rohu: ťahá sa plynulo od spojenej polohy */ svg.setPointerCapture(ev.pointerId); status(p, null, ' · ' + pomInfo(hd.p) + ' · ťahaj koniec'); return; }
       const pp = pomAt(p); if (pp) { if (ev.shiftKey) P.psel.delete(pp.i); else P.psel.add(pp.i); pomRedraw(); { const oh = P.drwOp ? oHit(p) : null; if (oh) { ev.shiftKey ? P.osels.delete(oh.id) : P.osels.add(oh.id); oselDraw(); } }      /* 18. 12.: klik na pomúrnicu označí aj stenu pod ňou (úchopy, posun) */ status(p, null, ' · ' + pomInfo(pp)); return; } }
     // VÝBER AKO V AUTOCADE (3. 12.): klik = pridať do výberu, Shift + klik = odobrať, ťahať z prázdneho miesta = okno (zľava doprava celé vnútri, sprava doľava stačí dotyk), Esc = zrušiť
-    const li = g || (P.llock && P.llock.has(LY_OWN)) ? -1 : P.lines.findIndex(l => distSeg(p, l) < RR() * 0.6), ki = g || li >= 0 || P.lhide.has(LY_DIM) || (P.llock && P.llock.has(LY_DIM)) ? -1 : P.dims.findIndex(d => { const G2 = dimGeo(d); return distSeg(p, {a: G2.P1, b: G2.P2}) < RR() * 0.8; }), ei = g || li >= 0 || ki >= 0 ? null : entAt(p), rem = ev.shiftKey;
+    const li = g || (P.llock && P.llock.has(LY_OWN)) ? -1 : P.lines.findIndex(l => distSeg(p, l) < RR() * 0.6), ki = g || li >= 0 || P.lhide.has(LY_DIM) || (P.llock && P.llock.has(LY_DIM)) ? -1 : P.dims.findIndex(d => { const G2 = dimGeo(d); return distSeg(p, {a: G2.P1, b: G2.P2}) < RR() * 0.8; }), ei = g || li >= 0 || ki >= 0 || (P.gen && P.drwList) ? null : entAt(p), rem = ev.shiftKey;
     if (ki >= 0) { rem ? P.ksel.delete(ki) : P.ksel.add(ki); drawOwn(); status(q, null, ' · kóta ' + f0(dimGeo(P.dims[ki]).L) + ' mm'); return; }
     if (g || li >= 0) { const set = g ? P.sel : P.lsel, i = g ? +g.dataset.i : li; if (rem) { set.delete(i); redraw(); drawOwn(); status(q, null, selInfo()); return; } set.add(i);
       drag = {p, moved: false, orig: [...P.sel].map(k => [k, P.syms[k].x, P.syms[k].y]), ol: [...P.lsel].map(k => [k, P.lines[k]]), ot: [...P.dsel].filter(i => P.D.ents[i] && P.D.ents[i].ox != null).map(i => [i, P.D.ents[i].x, P.D.ents[i].y])}; svg.setPointerCapture(ev.pointerId); redraw(); drawOwn(); status(q, null, selInfo()); ev.stopPropagation(); return; }
@@ -492,7 +492,7 @@ function render(box, panZoom) {
       const lk = n => P.llock && P.llock.has(n); if (!lk(LY_SYM)) P.syms.forEach((q, i) => put(P.sel, i, q.x >= r.x0 && q.x <= r.x1 && q.y >= r.y0 && q.y <= r.y1));
       if (!lk(LY_OWN)) P.lines.forEach((l, i) => put(P.lsel, i, cr ? segTouchRect(l, r) : segInRect(l, r)));
       if (!P.lhide.has(LY_DIM) && !lk(LY_DIM)) P.dims.forEach((d, i) => { const G2 = dimGeo(d), sg = {a: G2.P1, b: G2.P2}; put(P.ksel, i, cr ? segTouchRect(sg, r) : segInRect(sg, r)); });
-      BYE.forEach((S, k) => !LK(k) && put(P.dsel, k, cr ? S.some(z => segTouchRect(z, r)) : S.every(z => segInRect(z, r))));
+      if (!(P.gen && P.drwList)) BYE.forEach((S, k) => !LK(k) && put(P.dsel, k, cr ? S.some(z => segTouchRect(z, r)) : S.every(z => segInRect(z, r))));
       oselWin(r, cr, w.rem);
       dselSync(); redraw(); drawOwn(); status(w.p, null, selInfo()); return; }
     if (drag && drag.moved) { (drag.ot || []).forEach(([i]) => { P.tmov[i] = [P.D.ents[i].x, P.D.ents[i].y]; }); changed(); reidx(); } drag = null; });
