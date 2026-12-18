@@ -187,20 +187,21 @@ const LIBID = new WeakMap(); let LIBN = 0;
 function rbSig() { let z = ''; try { z = (SPS.z2d ? SPS.z2d() || [] : []).map(q => (q.key || '') + '|' + (q.n || q.t || '') + '|' + Math.round(q.x || 0) + ',' + Math.round(q.y || 0)).join(';'); } catch (e) { z = String(Math.random()); }
   let li = ''; try { const L = spLib(); li = LIBID.get(L); if (!li) { li = String(++LIBN); LIBID.set(L, li); } } catch (e) { li = String(Math.random()); }      /* knižnica spojov (typy) zmenená = iný objekt */
   return li + '#' + z + '#' + JSON.stringify((SPS.SP && SPS.SP.list) || []) + '#' + !!SPS.nosym + '#' + (SPS.node || '') + '#' + JSON.stringify(POME.m); }
-function fast2d() { const R = VZ.R, p2 = VZ.p2; if (!V3 || !V3.box || V3.R !== R || !p2 || !p2.isConnected || VZ.pn || VZ.pick || !HOST || VZ.p2pom !== JSON.stringify(POME.m)) return false;
+const drwSig = () => JSON.stringify((SPS.SP && SPS.SP.drw) || []);      /* 18. 12. používateľ: „zmena v hociakom prostredí – musia reagovať všetky časti (rez, 3D, 2D)“ – odložený 2D / 3D sa pri zmene modelu kreslí nanovo */
+function fast2d() { const R = VZ.R, p2 = VZ.p2; if (!V3 || !V3.box || V3.R !== R || !p2 || !p2.isConnected || VZ.pn || VZ.pick || !HOST || VZ.p2pom !== JSON.stringify(POME.m) || VZ.p2drw !== drwSig()) return false;
   const main = HOST.querySelector('.ws-main'); if (!main || V3.box.parentElement !== main) return false;
   VZ.view = 'plan'; LSset('lnsm_vzk_v', 'plan');
   const h = document.createElement('div'); h.className = 'vz-park'; h.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none;display:flex;flex-direction:column'; main.insertBefore(h, main.firstChild); V3.box.removeAttribute('id'); h.appendChild(V3.box);
   p2.id = 'vzk-view'; p2.style.display = ''; p2.style.zIndex = '1'; VZ.p2 = null;
   syncMode(); segMark('plan'); return true; }
-function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn || VZ.pick || !HOST) return false;
+function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn || VZ.pick || !HOST || VZ._3dDirty) return false;
   const main = HOST.querySelector('.ws-main'), cur = main && main.querySelector('#vzk-view'); if (!cur || cur === V3.box) return false;
   VZ.view = '3d'; VZ.lastMain = 'spoje'; SPS.on = true; LSset('lnsm_vzk_v', 'spoje'); SPS.nosym = true;
   const wrap = V3.box.parentElement; cur.style.display = 'none'; cur.style.zIndex = ''; cur.removeAttribute('id'); V3.box.id = 'vzk-view'; main.insertBefore(V3.box, cur); if (wrap && wrap.classList.contains('vz-park') && !wrap.children.length) wrap.remove();
   syncMode(); segMark('spoje'); if (VZ._drwAuto) VZ._drwAuto(); { const sb = HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }
   if (V3.wake) V3.wake(); V3.need();      /* 14. 12.: najprv ukázať hotové 3D, obnovu (spoje, paleta) až po prvom obraze – prepnutie je okamžité */
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (VZ.view !== '3d' || !V3) return; upd3d(); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } V3.need(); }, 0)));      /* až keď je 3D aj prepínač 2D / 3D nakreslený */
-  VZ.p2 = cur; VZ.p2pom = JSON.stringify(POME.m);      /* 14. 12.: 2D sa nezahadzuje – pri návrate sa len odkryje (bez prebliknutia) */
+  VZ.p2 = cur; VZ.p2pom = JSON.stringify(POME.m); VZ.p2drw = drwSig();      /* 14. 12.: 2D sa nezahadzuje – pri návrate sa len odkryje (bez prebliknutia) */
   return true; }
 // plocha strechy: roviny z Pamiru (pôdorys) a sklon každej roviny z horných pásov väzníkov, ktoré v nej ležia (medián) → m² v sklone = pôdorys / cos(sklon)
 function roofArea(R) {
