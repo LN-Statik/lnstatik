@@ -45,6 +45,8 @@
 - Opravovať jedno miesto z obrázka bez kontroly celej zákazky.
 - Testovať bez vymazania pamäte polôh (spL.vvReset()) – výsledky klamú.
 
+- 18. 12. (popoludnie, „prečo ti ide zrazu takto pomaly a zle to opravovanie?“): opravoval som naslepo na vlastnom zjednodušenom modeli, hádal, ktorý nástroj používateľ použil (rez statiky vs. štvorček kreslenia), a písal „overené“ bez jeho stavu (zaťaženie, úpravy). Výsledok: 10+ kôl na jednu krokvu. Teraz: prečítať `<zákazka>-stav.json` z jeho priečinka (Ctrl+Shift+D), zopakovať presne jeho kroky lokálne, opraviť, overiť snímkou toho istého miesta – až potom písať. Výber „v dosahu“ nikdy nepočítať z vzdialenosti kamery (v reze sú to metre) – vždy v pixeloch.
+
 ## Stavba strechy z neúplných podkladov (3. 12., 25ZK055 a 25WW22 – používateľ: „takéto primitívne chyby sa nesmú udiať“)
 - Žiadny kus z .pmr nesmie zmiznúť len preto, že nie je v MXF. Výroba (MXF, výrobný výkres) robí len väzníky – krokvy a výmeny z reziva (K2, K3, K4, K11, K12, O… v 25WW22) tam nie sú, ale na streche sú. Kus bez páru v MXF ostáva podľa .pmr, ak jeho typ nie je vo výrobnom výkrese. Ak typ vo výrobnom výkrese je, platí počet z výroby (25ZK046 V3: .pmr 12, výroba 10).
 - Koniec rámu odhadnutý poslednou možnosťou (fb) sa overí dĺžkou typu: rám musí v pôdoryse merať toľko, koľko je široký jeho typ. Inak sa vyberie roh steny alebo odkvapu, ktorý dĺžke sedí a nie je obsadený rovnakým typom (25ZK055 PN1: koniec skočil do vedľajšieho rohu).
