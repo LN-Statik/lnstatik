@@ -319,3 +319,8 @@ Pred akoukoľvek zmenou v `statika.js` / `statui.js` si tento súbor prečítaj.
 - 17. 12. používateľ: pravé tlačidlo v priestore zruší len rozkreslený krok – nezavrie tabuľku prvku ani rez.
 - 17. 12. používateľ („chceme to mať jednotné“): dvojklik na prút aj väzník (v statike) = ten istý rez s tým istým panelom. Panel v štýle panela prútu: nastavenia nakresleného prvku (prút: druh, prierez, trieda, vloženie, dĺžka, výšky, sklon, uloženie, akcie; väzník: tvar, sklon, šírka, výška pásov a výplne) navrchu, údaje statiky pod nimi.
 - 17. 12.: v reze väzníka aj prútu čiary podlažia (podlaha, vrch stien) ako pri reze prvku. V reze kreslenia sa kreslí v rovine rezu; Shift = vodorovne v rovine rezu, Ctrl = zvislo.
+- 18. 12. používateľ: v reze rezivo vo farbe dreva (zelená vyzerala ako označené; červená ostáva pre nevyhovujúci prút); ťahané rezivo rovnakou farbou.
+- 18. 12.: úchop nakresleného prútu (krokva…) v reze posunie koniec samotného prvku (panel, uloženie, 3D sedia). Po zmene v reze sa 3D aj čiary rezu prestavajú, pohľad ostane.
+- 18. 12.: prichytenie v reze aj na strešnú rovinu, koniec strechy, roh a stred hrany pomúrnice/steny; pri ťahaní konca po osi aj „nad hranou“ a „nad stredom“ pomúrnice a „koniec strechy“.
+- 18. 12.: podpera pri osadení = pomúrnica (145 mm na stred steny, pri stĺpikovej stene jej prah), nie celá hrúbka steny. Uloženie v paneli len ako riadok (podpera, vrch, stav).
+- 18. 12.: „Strešná rovina podľa prvku“ – rovina nad prvkom prejde po jeho vrchu (sklon aj výška odkvapu sa nastavia, pôdorys strechy ostane).
