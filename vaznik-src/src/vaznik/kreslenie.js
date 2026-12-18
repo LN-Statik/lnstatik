@@ -6,6 +6,7 @@
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nrm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 import {office} from '../rozhranie/zadanie.js';
+import {platesOf} from './spoje.js';
 export const EMPTY_D = () => ({asm: [], walls: [], braces: [], roofs: [], proj: '', site: ''});
 
 /* rám prúta: x pozdĺž prúta, z = x × Z (vodorovne), y = z × x (hore); pri stĺpe z = X sveta. Väzník zo šablóny: x vodorovne v smere A→B, y = Z hore */
@@ -713,7 +714,13 @@ export function drwTool(o) {
      na spodok najnižšieho prvku nad ňou (krokva, prút, väzník), ktorý stenu v pôdoryse kríži. Spodok prvku: os − h/2/cos α pri ref 'os', inak klinutá čiara = spodná hrana. */
   function underAt(d, P) { const ax = sub(d.B, d.A), Lh = Math.hypot(ax[0], ax[1]); if (Lh < 1) return null; const t = ((P[0] - d.A[0]) * ax[0] + (P[1] - d.A[1]) * ax[1]) / (Lh * Lh), z = d.A[2] + ax[2] * t, ca = Lh / Math.hypot(Lh, ax[2]); return z - (d.ref === 'os' ? (+d.h || 120) / 2 / ca : 0); }
   /* 17. 12.: vrch steny je vodorovný, krokva šikmá – spodok sa berie pod NIŽŠÍM lícom steny (obe lícа ±t/2 po osi prvku), aby stena do prvku nevošla */
-  function underW(d, P, W) { const da = [d.B[0] - d.A[0], d.B[1] - d.A[1]], Ld = Math.hypot(da[0], da[1]), wa = [W.B[0] - W.A[0], W.B[1] - W.A[1]], wl = Math.hypot(wa[0], wa[1]); if (Ld < 1 || wl < 1) return underAt(d, P); const n = [-wa[1] / wl, wa[0] / wl], u = [da[0] / Ld, da[1] / Ld], c = Math.abs(n[0] * u[0] + n[1] * u[1]) || 1, h = (W.tw ? +W.tw.h || 145 : 145) / 2 / c;      /* 18. 12. používateľ („osadil, ale na podperu sa neosadila“): podpera = pomúrnica (145 mm na stred steny), nie celá hrúbka steny */      /* posun po osi prvku, kým prejde lícom */
+  /* 18. 12. používateľ („osadenie stále nie je presné“): podpera = skutočná pomúrnica tak, ako je v 3D (platesOf – poloha, šírka, kusy), vrch = vrch pomúrnice */
+  let POMC = {k: null, P: []}; const pomOf = W => { const L0 = ((R().pmr || {}).layout || {}).walls || []; if (POMC.k !== L0) { try { POMC = {k: L0, P: platesOf(R())}; } catch (e) { POMC = {k: L0, P: []}; } } const p = POMC.P.find(q => (L0[q.i] || {}).drw === W.id); return p ? {p, w: L0[p.i]} : null; };
+  const segPg = (a, b, Q) => { const T = []; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length], r = [b[0] - a[0], b[1] - a[1]], e = [q[0] - p[0], q[1] - p[1]], den = r[0] * e[1] - r[1] * e[0]; if (Math.abs(den) < 1e-9) return; const t = ((p[0] - a[0]) * e[1] - (p[1] - a[1]) * e[0]) / den, u = ((p[0] - a[0]) * r[1] - (p[1] - a[1]) * r[0]) / den; if (u >= -1e-9 && u <= 1 + 1e-9) T.push(t); }); return T; };
+  function wallTop(W) { const P = pomOf(W); return P ? P.p.top : W.A[2] + (+W.hw || 2700); }
+  function underW(d, P, W) { const pm = pomOf(W); if (pm) { const L = 1e5, da = [d.B[0] - d.A[0], d.B[1] - d.A[1]], Ld = Math.hypot(da[0], da[1]) || 1, u = [da[0] / Ld, da[1] / Ld], a = [d.A[0] - u[0] * L, d.A[1] - u[1] * L], b = [d.A[0] + u[0] * L, d.A[1] + u[1] * L];
+      const Z = []; pm.p.pieces.forEach(pc => segPg(a, b, pc.quad).forEach(t => { const X = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; if (Math.hypot(X[0] - P[0], X[1] - P[1]) < 600) { const z = underAt(d, X); if (z != null) Z.push(z); } })); if (Z.length) return Math.min(...Z); }
+    const da = [d.B[0] - d.A[0], d.B[1] - d.A[1]], Ld = Math.hypot(da[0], da[1]), wa = [W.B[0] - W.A[0], W.B[1] - W.A[1]], wl = Math.hypot(wa[0], wa[1]); if (Ld < 1 || wl < 1) return underAt(d, P); const n = [-wa[1] / wl, wa[0] / wl], u = [da[0] / Ld, da[1] / Ld], c = Math.abs(n[0] * u[0] + n[1] * u[1]) || 1, h = (W.tw ? +W.tw.h || 145 : 145) / 2 / c;
     const z1 = underAt(d, [P[0] + u[0] * h, P[1] + u[1] * h]), z2 = underAt(d, [P[0] - u[0] * h, P[1] - u[1] * h]); return z1 == null ? z2 : z2 == null ? z1 : Math.min(z1, z2); }
   function wallToTop(W) { const wa = [W.B[0] - W.A[0], W.B[1] - W.A[1]], wl = Math.hypot(wa[0], wa[1]); if (wl < 1) return null; let best = null;
     list.forEach(d => { if (d === W || !d.A || !d.B || d.wall || d.roof || !lvOk(d)) return; const da = [d.B[0] - d.A[0], d.B[1] - d.A[1]], den = wa[0] * da[1] - wa[1] * da[0]; if (Math.abs(den) < 1e-6 * wl * Math.hypot(da[0], da[1])) return;
@@ -724,13 +731,13 @@ export function drwTool(o) {
   function gapsUnder(d) { const out = []; if (!d || !d.A || !d.B || d.wall || d.roof) return out; const da = [d.B[0] - d.A[0], d.B[1] - d.A[1]], Ld = Math.hypot(da[0], da[1]); if (Ld < 1) return out;
     list.forEach(W => { if (!W.wall || !W.A || !W.B || !lvOk(W)) return; const wa = [W.B[0] - W.A[0], W.B[1] - W.A[1]], wl = Math.hypot(wa[0], wa[1]), den = wa[0] * da[1] - wa[1] * da[0]; if (wl < 1 || Math.abs(den) < 1e-6 * wl * Ld) return;
       const q = [d.A[0] - W.A[0], d.A[1] - W.A[1]], tw = (q[0] * da[1] - q[1] * da[0]) / den, td = (q[0] * wa[1] - q[1] * wa[0]) / den, m = ((+W.t || 300) / 2 + 50) / Ld; if (tw < -0.001 || tw > 1.001 || td < -m || td > 1 + m) return;
-      const z = underW(d, [W.A[0] + wa[0] * tw, W.A[1] + wa[1] * tw], W); if (z == null) return; const top = W.A[2] + (+W.hw || 2700); out.push({W, z: Math.round(z), gap: Math.round(z - top)}); });
+      const z = underW(d, [W.A[0] + wa[0] * tw, W.A[1] + wa[1] * tw], W); if (z == null) return; const top = wallTop(W); out.push({W, z: Math.round(z), gap: Math.round(z - top)}); });
     return out; }
   /* ULOŽENIE PRVKOV (17. 12. používateľ: „kliknem… vytvorí sa krokva v nejakej výške… z toho ťažko odčítam, ako je krokva skutočne osadená, kde som mimo a kde nie“):
      kontakt = prvok prechádza v pôdoryse nad stenou (vrch pomúrnice) alebo nad iným prútom (jeho vrch); medzera = spodok prvku − vrch podpery (pod nižším lícom). */
   const topAt = (e, P) => { const ax = sub(e.B, e.A), Lh = Math.hypot(ax[0], ax[1]); if (Lh < 1) return null; const t = ((P[0] - e.A[0]) * ax[0] + (P[1] - e.A[1]) * ax[1]) / (Lh * Lh), z = e.A[2] + ax[2] * t, ca = Lh / Math.hypot(Lh, ax[2]), h = +e.h || 120; return z + (e.ref === 'os' ? h / 2 : h) / ca; };
   function contactsOf(d) { const out = []; if (!d || !d.A || !d.B || d.wall || d.roof || d.tpl) return out; const da = [d.B[0] - d.A[0], d.B[1] - d.A[1]], Ld = Math.hypot(da[0], da[1]); if (Ld < 1) return out;
-    gapsUnder(d).forEach(g => { const W = g.W, wa = [W.B[0] - W.A[0], W.B[1] - W.A[1]], den = wa[0] * da[1] - wa[1] * da[0], q = [d.A[0] - W.A[0], d.A[1] - W.A[1]], tw = (q[0] * da[1] - q[1] * da[0]) / den, td = (q[0] * wa[1] - q[1] * wa[0]) / den, top = W.A[2] + (+W.hw || 2700);
+    gapsUnder(d).forEach(g => { const W = g.W, wa = [W.B[0] - W.A[0], W.B[1] - W.A[1]], den = wa[0] * da[1] - wa[1] * da[0], q = [d.A[0] - W.A[0], d.A[1] - W.A[1]], tw = (q[0] * da[1] - q[1] * da[0]) / den, td = (q[0] * wa[1] - q[1] * wa[0]) / den, top = wallTop(W);
       if (g.z < top - 1500 || g.z > top + 1500) return; out.push({nm: 'S' + W.id + ' pomúrnica', P: [W.A[0] + wa[0] * tw, W.A[1] + wa[1] * tw, top], top, under: g.z, gap: g.z - top, td, w: +W.t || 300, k: 'w'}); });
     list.forEach(e => { if (e === d || e.wall || e.roof || e.tpl || !e.A || !e.B || !lvOk(e)) return; const ea = [e.B[0] - e.A[0], e.B[1] - e.A[1]], Le = Math.hypot(ea[0], ea[1]), den = ea[0] * da[1] - ea[1] * da[0]; if (Le < 1 || Math.abs(den) < 0.05 * Le * Ld) return;
       const q = [d.A[0] - e.A[0], d.A[1] - e.A[1]], te = (q[0] * da[1] - q[1] * da[0]) / den, td = (q[0] * ea[1] - q[1] * ea[0]) / den, me = ((+e.b || 100) / 2 + 30) / Le, md = 60 / Ld; if (te < -me || te > 1 + me || td < -md || td > 1 + md) return;
@@ -750,7 +757,7 @@ export function drwTool(o) {
   /* malý rez pri podpere: pozdĺž prvku, mierka ~1:20 */
   /* 18. 12. používateľ: „tie dva obrázky v paneli im nerozumiem – krokva je tam inak ako v modeli“ – uloženie len ako riadok (podpera, jej vrch, stav); presne to ukazuje rez */
   function cutSvg(d, c) { const ok = Math.abs(c.gap) <= 5, st = ok ? 'leží' : (c.gap > 0 ? 'medzera ' : 'zasahuje ') + Math.abs(Math.round(c.gap)) + ' mm';
-    return `<div class="dw-cutr${ok ? ' ok' : ''}"><i></i><span>${escH(c.nm)}</span><em>vrch ${fzS(c.top)}</em><b>${st}</b></div>`; }
+    return `<div class="dw-cutr${ok ? ' ok' : ''}"><i></i><span>${escH(c.nm)}<em>vrch ${fzS(c.top)}</em></span><b>${st}</b></div>`; }
   /* POHĽAD ZBOKU – REZ PRVKU (17. 12. používateľ: „4 neznie zle, ostal by som v 3D… všetko, čo patrí k prvku, by sa bralo ako hĺbka – len krokva = orezať tesne pred a za krokvou, ak na nej leží kliešťina, až za kliešťinou“):
      zvislá rovina v osi prvku, hĺbka = prvok + prvky k nemu priložené (rovnobežné do 15°, dotýkajú sa bokom, prekrývajú sa po dĺžke); 3D sa oreže pred a za, kamera kolmo a takmer bez perspektívy;
      čo rez kríži (pomúrnica, stena, väznica), je prerezané; ← → ďalší rovnobežný prvok, Esc späť. */
