@@ -2907,3 +2907,11 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .uc-ov .vk-slt{fill:#C8D3E0;font:500 11px system-ui,sans-serif;paint-order:stroke;stroke:#1C2027;stroke-width:3}
 .uc-ov .vk-lab{fill:#E6ECF3;font:600 12px system-ui,sans-serif;letter-spacing:.02em;paint-order:stroke;stroke:#1C2027;stroke-width:3.5}
 .uc-ov .uc-os{stroke-dasharray:14 3 2 3}
+/* 18. 12. rýchle náhľady hladín (Spoje…) */
+.p2-lyr .p2-qv{margin:2px 0 8px;padding:0 0 8px;border-bottom:1px solid rgba(255,255,255,.07)}
+.p2-lyr .p2-qvh{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.45);margin:2px 0 4px}
+.p2-lyr .p2-qvr.on span{color:var(--ink);font-weight:600}
+.p2-lyr .p2-qvx{margin-left:auto;flex:none;width:22px;height:22px;border:0;background:none;border-radius:6px;color:rgba(255,255,255,.3);cursor:pointer;font-size:11px;opacity:0}
+.p2-lyr .p2-qvr:hover .p2-qvx{opacity:1}.p2-lyr .p2-qvx:hover{color:#FF8A8A;background:rgba(255,255,255,.06)}
+.p2-lyr .p2-qvadd{width:100%;margin-top:4px;padding:6px 8px;border:1px dashed rgba(255,255,255,.14);background:none;border-radius:8px;color:rgba(255,255,255,.6);font-size:12px;cursor:pointer;text-align:left}
+.p2-lyr .p2-qvadd:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
