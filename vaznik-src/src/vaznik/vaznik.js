@@ -778,7 +778,7 @@ function view3d(box) {
   cv.addEventListener('pointerup', ev => { if (DT.drag) { DT.drop(ev); ctl.enabled = true; d0 = null; return; }
     if (DT.on && ev.button === 2 && d0 && d0[2] === 2 && Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) < 5) { DT.key({key: 'Escape', rmb: 1}); d0 = null; return; }      /* 15. 12. používateľ: pravé tlačidlo ukončí funkciu (ako Esc); ťahanie pravým ostáva kamera */
     const tch = ev.pointerType === 'touch'; let wasMulti = false; if (tch) { nT = Math.max(0, nT - 1); wasMulti = multi; if (!nT) multi = false; }
-    const lim = ev.pointerType === 'pen' ? 1e9 : tch ? 12 : 4;
+    const lim = ev.pointerType === 'pen' ? 1e9 : tch ? 12 : 7;      /* 18. 12. používateľ („neviem odznačiť“): klik s malým pohybom myši je stále klik */
     if (!d0 || d0[2] !== 0 || wasMulti || Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) > lim) { d0 = null; return; } d0 = null;
     const e2 = sh(ev); if (ev.pointerType !== 'mouse') spL.move(e2);      // bez hoveru: najprv náhľad na mieste ťuku, potom klik
     if (ev.pointerType !== 'mouse') { const t = performance.now(); if (lastTap && t - lastTap.t < 340 && Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 28) { lastTap = null; cv.dispatchEvent(new MouseEvent('dblclick', {clientX: ev.clientX, clientY: ev.clientY, bubbles: true})); return; } lastTap = {t, x: ev.clientX, y: ev.clientY}; }

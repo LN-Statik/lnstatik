@@ -26,7 +26,7 @@ export function uchopy(box, cb) {
   sv.addEventListener('pointerdown', ev => { if (sticky) return; const t = ev.target.closest('[data-uh]'); if (!t) return; ev.stopPropagation(); ev.preventDefault(); drag = {h: t.dataset.uh, id: t.dataset.ui, x0: ev.clientX, y0: ev.clientY, mv: false}; try { sv.setPointerCapture(ev.pointerId); } catch (e) { /* nič */ } window.addEventListener('keydown', wKey, true); window.addEventListener('pointerdown', wDown, true); window.addEventListener('mousedown', wDown, true); window.addEventListener('contextmenu', wCtx, true); cb.down && cb.down(drag, ev); });      /* mousedown: pravé tlačidlo počas držania ľavého nedá pointerdown */
   sv.addEventListener('pointermove', ev => { if (drag && (ev.buttons & 2)) { ev.stopPropagation(); try { sv.releasePointerCapture(ev.pointerId); } catch (e) { /* nič */ } cancel(); return; } if (drag && !sticky) { ev.stopPropagation(); if (Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) > 3) drag.mv = true; cb.move && cb.move(ev); } });
   const up = ev => { if (!drag || sticky) return; ev.stopPropagation(); try { sv.releasePointerCapture(ev.pointerId); } catch (e) { /* nič */ }
-    if (!drag.mv) { sticky = true; sv.classList.add('uc-drag'); window.addEventListener('pointermove', wMove, true); return; }      /* klik bez pohybu – ťah pokračuje do ďalšieho kliku */
+    if (!drag.mv) { sticky = true; sv.classList.add('uc-drag'); window.addEventListener('pointermove', wMove, true); cb.sticky && cb.sticky(); return; }      /* klik bez pohybu – ťah pokračuje do ďalšieho kliku */
     finish(ev); };
   sv.addEventListener('pointerup', up); sv.addEventListener('pointercancel', up);
   let H = '', G = '', S = '', DC = '', HL = '';
