@@ -474,7 +474,7 @@ export function drwTool(o) {
     if (opt.vfit !== 'ruc' && vt !== 'GL') { const {faces, zo} = roofSet(list, ((R().pmr || {}).layout || {}).walls || []), S1 = A0.map(Math.round), S2 = Bf.map(Math.round), f = trussFit(S1, S2, roofProf(S1, S2, faces, zo, s.h), s.h, {ext: vt === 'PN'}); if (f && f.bad) return {bad: f.bad}; if (f) return {A: f.A, B: f.B, x: Object.assign(base, f, {rf: 1, S1, S2, tpl: /[WMZ]/.test(opt.vfl || '') ? opt.vfl : 'A'})}; }
     return {A: A0, B: Bf, x: base}; };
   /* posun / otočenie / zrkadlenie pre každý druh (prút, stena, väzník: A–B; strecha: obrys P + výška z) */
-  const xf = (d, f, rev) => { if (d.roof) { const Q = d.P.map(p => f([p[0], p[1], d.z])); const o2 = Object.assign({}, d, {P: Q.map(q => [Math.round(q[0]), Math.round(q[1])]), z: Math.round(Q[0][2])}); if (rev) { o2.P.reverse(); if (d.e) o2.e = d.e.slice(0, -1).reverse().concat([d.e[d.e.length - 1]]); } return o2; } return Object.assign({}, d, {A: f(d.A).map(Math.round), B: f(d.B).map(Math.round)}); };
+  const xf = (d, f, rev) => { if (d.roof) { const Q = d.P.map(p => f([p[0], p[1], d.z])); const o2 = Object.assign({}, d, {P: Q.map(q => [Math.round(q[0]), Math.round(q[1])]), z: Math.round(Q[0][2])}); if (rev) { o2.P.reverse(); if (d.e) o2.e = d.e.slice(0, -1).reverse().concat([d.e[d.e.length - 1]]); } return o2; } const r4 = v => Math.round(v * 1e4) / 1e4; return Object.assign({}, d, {A: f(d.A).map(r4), B: f(d.B).map(r4)}); };      /* 18. 12.: presun / kópia nesmie pokaziť presné osadenie (výšky na 0,0001 mm) */
   const ptsOf = d => d.roof ? d.P.map(p => [p[0], p[1], d.z]) : [d.A, d.B];
   const mk = (Aa, Bb, extra) => { const d = Object.assign({id: newId(), lv: lvA(), A: Aa.map(Math.round), B: Bb.map(Math.round), pre: kind, b: sec.b, h: sec.h, mat}, extra || {}, !extra || !extra.tpl ? Object.assign(opt.ref === 'os' ? {ref: 'os'} : {}, opt.rot ? {rot: opt.rot} : {}) : {}); d.mark = markFor(d); return d; };
 
@@ -1155,6 +1155,12 @@ export function drwTool(o) {
       if (Math.hypot(...dA) > 0.5) { d.A = mv(d.A, dA); d.fA = 1; } if (Math.hypot(...dB) > 0.5) { d.B = mv(d.B, dB); d.fB = 1; } if (d.rf) { delete d.rf; delete d.S1; delete d.S2; } d.mark = markFor(Object.assign({}, d, {mark: null})); save(); return d.mark; },
     elem(mark) { const L0 = T.on ? list : (SP().drw || []), d = L0.find(x => !x.wall && !x.roof && x.mark === mark); if (!d) return null; const C = d.tpl ? [] : (() => { try { const s1 = list; list = JSON.parse(JSON.stringify(L0)); const c = contactsOf(list.find(x => x.id === d.id)).map(c => cutSvg(list.find(x => x.id === d.id), c)); list = s1; return c; } catch (e) { return []; } })(); return {d: JSON.parse(JSON.stringify(d)), ul: C, kinds: DRW_KIND, tpls: DRW_TPL}; },
     lvLines(mark) { const L0 = T.on ? list : (SP().drw || []), d = L0.find(x => !x.wall && !x.roof && x.mark === mark), l = (d && LV().find(q => q.id === d.lv)) || LVo(); if (!l) return []; return [[l.z, (Math.abs(l.z) < 1 ? '±0' : fzS(l.z)) + ' podlaha ' + l.n], [lvTop(l), fzS(lvTop(l)) + ' vrch stien ' + l.n]]; },
+    /* 18. 12. používateľ (pôdorys: výber oknom → 1. zmazať, 2. posunúť / skopírovať): to isté ako Presun / Kópia / Delete v kreslení (steny ťahajú napojené), s Ctrl+Z */
+    planOp(op, ids, dv) { if (!T.on) list = JSON.parse(JSON.stringify(SP().drw || [])); const S0 = list.filter(d => ids.includes(d.id)); if (!S0.length) return 0; snap0();
+      if (op === 'del') { const S1 = new Set(ids); list = list.filter(d => !S1.has(d.id)); sel.clear(); }
+      else if (op === 'move') { const MV = S0.filter(d => d.wall).map(d => ({d, o: [d.A.slice(), d.B.slice()]})); S0.forEach(d => { Object.assign(d, xf(d, q => add3(q, dv))); }); follow(MV, new Set(S0.map(d => d.id))); }
+      else S0.forEach(d => { list.push(Object.assign(xf(d, q => add3(q, dv)), {id: newId()})); });
+      save(); if (T.on) { drawAll(); barUpd(); } return S0.length; },
     clearSel() { if (!sel.size) return false; sel.clear(); drawAll(); barUpd(); return true; },      /* 18. 12.: klik mimo / Esc v reze statiky zruší aj výber kreslenia (modrý obrys) */
     _load(L) { list = JSON.parse(JSON.stringify(L || [])); sel.clear(); save(); },
     _selIds() { return [...sel]; },      /* testy: čo je vybraté */
