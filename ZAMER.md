@@ -19,6 +19,7 @@
 - 15. 12. **Jeden princíp pre celý program**: strecha z Pamiru aj nakreslená v programe je ten istý model (prvky, prúty, prierezy, steny s pomúrnicou). Každá nová funkcia musí fungovať na oboch bez výnimiek – nakreslené sa preto prevádza na rovnaký tvar ako import z Pamiru.
 - 15. 12. Appka má zvládnuť aj klasický tesársky krov (ateliér – Župný dom, krov ABC zo SCIA): kreslenie tesárskych prvkov a načítanie SAF; ďalší krok je priestorová statika takého krovu.
 - 15. 12. Kreslenie ako SCIA, ale bez zadávania rovín (rovina sa odvodí z prvého bodu). Musí pôsobiť presne, „nie ako detská hračka“: kríž namiesto kurzora, značky prichytenia, mm, uhly, súradnice, písanie čísel.
+- 18. 12. Nikdy okná prehliadača (prompt / confirm / alert) – „takéto základné tabuľky nie, rob všetko v štýle appky“: zadanie a potvrdenie priamo v riadku / paneli. Často používané veci majú byť po ruke na lište, nie schované v inom okne.
 - 15. 12. Nikde žiadny horizontálny posuvník (report, panely, okná) – obsah sa zalomí alebo zmenší; nič nesmie byť orezané ani nalepené na okraj panela; ikony v pásoch vždy na stred.
 
 ## Pri návrhoch pre spoje a statiku
