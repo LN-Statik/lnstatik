@@ -782,6 +782,7 @@ function view3d(box) {
     if (!d0 || d0[2] !== 0 || wasMulti || Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) > lim) { d0 = null; return; } d0 = null;
     const e2 = sh(ev); if (ev.pointerType !== 'mouse') spL.move(e2);      // bez hoveru: najprv náhľad na mieste ťuku, potom klik
     if (ev.pointerType !== 'mouse') { const t = performance.now(); if (lastTap && t - lastTap.t < 340 && Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 28) { lastTap = null; cv.dispatchEvent(new MouseEvent('dblclick', {clientX: ev.clientX, clientY: ev.clientY, bubbles: true})); return; } lastTap = {t, x: ev.clientX, y: ev.clientY}; }
+    if (SPS.anaEd && DT.on) { try { DT.close(); } catch (e) { /* nič */ } }      /* 18. 12. používateľ („kliknem mimo a neodznačí sa“): v reze klik vždy patrí rezu – kreslenie sa zavrie */
     if (DT.on) { DT.move(e2); DT.click(e2); return; }
     const r = cv.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam);
     const WM = []; G.traverse(o => { if (o.isMesh && o.userData.wall && o.visible) WM.push(o); }); const h = rc.intersectObjects(meshes.concat(WM), false)[0]; try { obCard(h ? obHit(h) : null); } catch (e2x) { console.warn('údaje objektu', e2x); }      /* údaje objektu aj v režime spojov */
