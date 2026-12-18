@@ -2879,3 +2879,6 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .uc-ov .uc-c{fill:#14171C;stroke:#9CCBFF;stroke-width:1}.uc-ov .uc-c:hover{fill:#E5484D;stroke:#FFD7D8}
 .uc-ov.uc-drag *,.uc-ov.uc-drag [data-uh]{pointer-events:none!important}
 .uc-ov .uc-kl,.uc-ov .uc-kt{stroke:#AFC3D6;stroke-width:1}.uc-ov .uc-kx{stroke:#AFC3D6;stroke-opacity:.45;stroke-width:1}.uc-ov .uc-ktx{font:500 11.5px system-ui,sans-serif;font-variant-numeric:tabular-nums;fill:#E8EBEE;stroke-width:3;dominant-baseline:auto}
+/* 18. 12. používateľ: „kóty menej rušivé“, „os prvkov menej výrazne“ */
+.uc-ov .uc-kl,.uc-ov .uc-kt{stroke:#8A98A6;stroke-opacity:.6;stroke-width:.8}.uc-ov .uc-kx{stroke:#8A98A6;stroke-opacity:.3;stroke-width:.8}.uc-ov .uc-ktx{font:500 10.5px system-ui,sans-serif;fill:#B4BEC8;stroke:#1E2126;stroke-width:3}.uc-ov .uc-ktx:hover{fill:#E8EBEE}
+.uc-ov .uc-os{stroke:#5A7FB0;stroke-opacity:.45;stroke-width:.8}.uc-ov .uc-ax{stroke-opacity:.5;stroke-width:.8}
