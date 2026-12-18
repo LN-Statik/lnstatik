@@ -2829,7 +2829,10 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 17. 12. používateľ: Podlažia – čistá tabuľka bez popisov */
 .dw-rm.dw-lt{width:360px!important}
 .dw-lt2{display:flex;flex-direction:column;gap:2px;margin-top:4px}
-.dw-lth,.dw-ltr{display:grid;grid-template-columns:72px 1fr 1fr 1fr;gap:6px;align-items:center}
+.dw-lth,.dw-ltr{display:grid;grid-template-columns:72px 1fr 1fr 1fr 22px;gap:6px;align-items:center}
+#pg .dw-ltx{width:22px;height:22px;padding:0;border:0;background:transparent;color:#8A929C;font-size:12px;border-radius:5px;cursor:pointer;opacity:0}
+#pg .dw-ltr:hover .dw-ltx{opacity:1}
+#pg .dw-ltx:hover{color:#FF8A8A;background:rgba(255,255,255,.06)}
 .dw-lth span{font-size:10.5px;color:#7C8188;text-align:right;padding:0 8px 4px;letter-spacing:.02em}
 .dw-ltr{border-radius:8px;padding:2px 2px}
 .dw-ltr.on{background:rgba(111,168,255,.10);box-shadow:inset 2px 0 0 #6FA8FF}
