@@ -2951,3 +2951,5 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .p2-obar button{height:28px;padding:0 11px;border:0;border-radius:8px;background:rgba(255,255,255,.06);color:var(--ink);font:inherit;cursor:pointer}
 .p2-obar button:hover{background:rgba(255,255,255,.12)}.p2-obar button.on{background:#8E2A40;color:#fff}.p2-obar button.bad{color:#FF9AA6}.p2-obar button[data-oa="x"]{background:none;color:rgba(255,255,255,.45);padding:0 8px}
 .p2-ogr{fill:none;stroke:#5AA0FF;stroke-width:1px}      /* malý tenký úchop, kurzor ostane nitkový kríž */
+.p2-org{pointer-events:none}.p2-org line{stroke-width:1.4px}.p2-org .x{stroke:#E5626A;fill:#E5626A}.p2-org .y{stroke:#6FCF7F;fill:#6FCF7F}.p2-org circle{fill:none;stroke:#C8CDD4;stroke-width:1px}.p2-org text{font:600 210px system-ui,sans-serif;fill:#C8CDD4;stroke:none}.p2-org text.x{fill:#E5626A}.p2-org text.y{fill:#6FCF7F}
+.vk-sheet .p2-org{display:none}
