@@ -2602,7 +2602,7 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .p2-sumw .sj-sec:nth-child(1){flex:7 1 0}#pg .p2-sumw .sj-sec:nth-child(2){flex:4 1 0}
 #pg .p2-bot .p2-tools button[data-tool="sel"],#pg .p2-bot .p2-tools .p2-tb4 button[data-pb="sym"],#pg .p2-bot .p2-tools .p2-tb4 button[data-pb="sum"],#pg .p2-bot .p2-tools .p2-qs,#pg .p2-bot .p2-tools button[data-lyr]{display:none!important}
 #pg .p2-bot .p2-tools > i:last-of-type,#pg .p2-bot .p2-tools > i:nth-last-of-type(2){display:none!important}
-@media (max-width:1560px){
+@media (max-width:1720px){
 #pg .vz-rail button,#pg .dw-bar .dw-tb,#pg .p2-bot .p2-tools button{width:34px!important;min-width:34px!important;height:34px!important}
 #pg .p2-vis button,#pg .an-side.n>.an-sr>button:not(.an-sxo),#pg .an-side.n>.an-sr>.an-si{width:30px!important;height:30px!important}
 #pg .p2-vis .vis-b button.q{width:24px!important;height:26px!important}
@@ -2624,3 +2624,11 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .dw-bar .dw-r2 button.on{background:var(--isl-act)!important;color:#F2F4FF!important}
 #pg .dw-bar .dw-r2 b{color:#E8EEF5}
 #pg .vz-sum3{z-index:9}
+/* 19. 12. používateľ: zamknuté hladiny – zámok pri záložke a tlačidlo so zoznamom hladín (zobraziť / zamknúť) nad pravým ostrovom */
+#pg .p2-vis .vis-c button.lk{position:relative}
+#pg .p2-vis .vis-c button.lk::after{content:'';position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#E0A040 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='5' y='9' width='10' height='7' rx='1' fill='%231A1D24'/%3E%3Cpath d='M7.5 9V7a2.5 2.5 0 0 1 5 0v2' fill='none' stroke='%231A1D24' stroke-width='2'/%3E%3C/svg%3E") center/10px no-repeat;box-shadow:0 0 0 2px var(--isl-bg)}
+#pg .p2-vis .vis-b button[data-vact="lyr"]{position:relative}
+#pg .p2-vis .vis-b button.lkon{color:#E8B050}
+#pg .p2-vis .vbg{position:absolute;right:-2px;top:-3px;min-width:14px;height:14px;border-radius:7px;background:#E0A040;color:#1A1D24;font-size:9.5px;font-weight:800;display:grid;place-items:center;padding:0 3px;box-sizing:border-box}
+#pg .p2-lyr{left:auto!important;right:12px!important;transform:none!important;top:auto!important;bottom:76px!important;z-index:12!important;background:var(--isl-bg)!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:14px!important;box-shadow:0 16px 36px rgba(0,0,0,.52)}
+#pg .dw-bar .dw-soon{display:none!important}
