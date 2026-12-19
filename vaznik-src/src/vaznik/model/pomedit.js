@@ -24,7 +24,7 @@ export function pomTool(A) {
     if (edit) { el.classList.add('dim', 'ed'); el.onpointerdown = ev => ev.stopPropagation(); el.onclick = ev => { ev.stopPropagation(); const inp = document.createElement('input'); inp.className = 'vzk-ov-in'; inp.value = el.textContent.replace(/[^\d,.-]/g, ''); el.textContent = ''; el.appendChild(inp); inp.focus(); inp.select();
       inp.onkeydown = e2 => { e2.stopPropagation(); if (e2.key === 'Enter') { const v = +inp.value.replace(',', '.').replace(/\s/g, ''); if (isFinite(v)) edit(v); } if (e2.key === 'Escape') show(); }; }; }
     return el; };
-  const post = () => { const r = rectOf(A.dom), hr = host.getBoundingClientRect(), v = new THREE.Vector3();
+  const post = () => { const r = rectOf(A.dom), hr = rectOf(host), v = new THREE.Vector3();
     items.concat(ovItems).forEach(o => { v.copy(o.P).project(A.cam); const vis = v.z < 1 && v.z > -1; o.el.style.display = vis ? '' : 'none'; if (!vis) return; o.el.style.left = ((v.x + 1) / 2 * r.width + r.left - hr.left) + 'px'; o.el.style.top = ((1 - v.y) / 2 * r.height + r.top - hr.top) + 'px'; }); };
   const pe = i => (POME.m[i] = POME.m[i] || {});
   const push = () => { UNDO.push(JSON.stringify(POME.m)); if (UNDO.length > 60) UNDO.shift(); };

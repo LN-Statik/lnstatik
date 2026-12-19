@@ -33,7 +33,7 @@ export function edit3d(A) {
   function clearAll() { INFO = []; info.innerHTML = ''; info.style.display = 'none'; items = items.filter(o => { if (o.keep) return true; o.el.remove(); return false; }); lines.children.slice().forEach(o => { lines.remove(o); o.geometry.dispose(); o.material.dispose(); }); }
   const label = (P, txt, cls, dx = 0, dy = 0) => { if (/\b(info|snap)\b/.test(cls || '')) { infoAdd(cls === 'snap' ? `<span class="sn">${txt}</span>` : txt); return document.createElement('div'); } const el = document.createElement('div'); el.className = 'vzk-ov-l ' + (cls || ''); el.innerHTML = txt; ov.appendChild(el); const o = {P, el, dx, dy}; items.push(o); return el; };
   const seg = (pts, col = '#6FA0F0') => { const g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.LineSegments(g, LM(col)); l.renderOrder = 20; l.raycast = () => {}; lines.add(l); };
-  function post() { const r = rectOf(A.dom), hr = host.getBoundingClientRect(), v = new THREE.Vector3();
+  function post() { const r = rectOf(A.dom), hr = rectOf(host), v = new THREE.Vector3();
     items.forEach(o => { if (o.keep && o.fix) return; v.copy(o.P).project(A.cam); const vis = v.z < 1 && v.z > -1; o.el.style.display = vis ? '' : 'none'; if (!vis) return;
       o.el.style.left = ((v.x + 1) / 2 * r.width + r.left - hr.left + o.dx) + 'px'; o.el.style.top = ((1 - v.y) / 2 * r.height + r.top - hr.top + o.dy) + 'px'; }); }
   const pxPerMm = Pw => { const rt = new THREE.Vector3().setFromMatrixColumn(A.cam.matrixWorld, 0), a = V(Pw).project(A.cam), b = V(add(Pw, [rt.x * 10, rt.y * 10, rt.z * 10])).project(A.cam), r = rectOf(A.dom);
@@ -104,7 +104,7 @@ export function edit3d(A) {
   // ---------------------------------------------------------------- úchopy vybraného kusu
   function grip(P, txt, cls, title) { const el = label(P, txt, 'grip ' + cls); el.title = title; return el; }
   function drag(el, onMove, onEnd) { el.onpointerdown = ev => { if (ev.button !== 0) return; ev.stopPropagation(); ev.preventDefault(); A.ctl.enabled = false; el.setPointerCapture(ev.pointerId); DRAG = true; const it = items.find(o => o.el === el); if (it) it.keep = true; items.filter(o => o.el !== el && o.el.classList.contains('grip')).forEach(o => { o.el.style.visibility = 'hidden'; });
-      const mv = e => { onMove(e); if (it) { const r = rectOf(A.dom), hr = host.getBoundingClientRect(); it.fix = [e.clientX - hr.left, e.clientY - hr.top]; el.style.left = it.fix[0] + 'px'; el.style.top = it.fix[1] + 'px'; void r; } }, up = e => { el.releasePointerCapture(ev.pointerId); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); A.ctl.enabled = true; DRAG = false; if (it) { it.keep = false; } onEnd(e); };
+      const mv = e => { onMove(e); if (it) { const r = rectOf(A.dom), hr = rectOf(host); it.fix = [e.clientX - hr.left, e.clientY - hr.top]; el.style.left = it.fix[0] + 'px'; el.style.top = it.fix[1] + 'px'; void r; } }, up = e => { el.releasePointerCapture(ev.pointerId); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); A.ctl.enabled = true; DRAG = false; if (it) { it.keep = false; } onEnd(e); };
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); }; }
   let DRAG = false;
   const rayAt = ev => { const r = rectOf(A.dom), c = new THREE.Raycaster(); c.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), A.cam); return c.ray; };

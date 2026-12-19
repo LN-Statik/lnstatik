@@ -2523,3 +2523,8 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .vz-win{position:absolute;z-index:5;pointer-events:none;border:1px solid #5AA0FF;background:rgba(90,160,255,.08)}.vz-win.cr{border-style:dashed;border-color:#6FCF7F;background:rgba(111,207,127,.08)}
 .vz-ovl .p2-svg text{paint-order:stroke;stroke:rgba(16,18,21,.9);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .vz-ovl .p2-svg text.p2-pop{fill:#E2CCA8}
+
+/* 19. 12. („vyznačil som bloky a začala sekať myška“): žiara (5 filtrov na symbol) len pri pár vybratých; pri veľa vybratých rámček. Ostatné symboly slabšie len priehľadnosťou (filter na stovkách symbolov sekal). */
+.p2-svg .p2-sy:has(> g.p2-s.on) > g.p2-s:not(.on):not(.hv){filter:none!important}
+.p2-svg .p2-sy > g.p2-s.on.m{filter:none!important}
+.p2-svg .p2-sy > g.p2-s.on.m .hit{fill:rgba(90,160,255,.30)!important;stroke:#5AA0FF!important;stroke-width:1.6px;vector-effect:non-scaling-stroke}
