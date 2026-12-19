@@ -71,3 +71,4 @@
 - 16. 12.: Tvrdil som, že Pamir v IFC kusy nezarezáva (pozrel som len rozsah súradníc). Pravda: rezy v pôdoryse tam sú (vrcholy na prednej a zadnej strane kusu sa líšia). Tvrdenie o cudzích dátach overiť na surových vrcholoch, nie na súhrne.
 - 18. 12.: posun v 2D som overil len číslami (súradnice sedeli), ale nepozrel snímku po akcii – podklad pôdorysu (šrafa, strecha) ostal starý a 3D sa neprestavalo. Pri každej akcii, ktorá mení model: snímka 2D aj 3D PO akcii, nielen dáta.
 - 18. 12.: 2D a 3D sa pri prepínaní len skrývajú (fast2d / fast3d) – každá zmena modelu musí tieto skratky zrušiť (podpis SP.drw, VZ._3dDirty). Pri novej funkcii, ktorá mení model, skúsiť zmenu v jednom pohľade a pozrieť ostatné (2D, 3D, rez).
+- 19. 12.: používateľ musel opakovať „slovo Pamir nechcem vidieť“ – do UI som písal „(Pamir)“ pri novom kóde. Kontrola zostaveného balíka (grep v vaznik/*.js) pred každým nasadením.

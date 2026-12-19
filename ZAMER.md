@@ -12,6 +12,8 @@
 
 - 19. 12. (dohoda): 2D = ten istý 3D priestor zhora (kamera kolmo nadol, bez otáčania, ten istý panel a nástroje). Krok 1 hotový. Krok 2 hotový (výkres ako priehľadná vrstva nad 2D, pohľad riadi kamera, symboly v mm – pri oddialení sa zmenšia, myš patrí výkresu len nad jeho vecami / s jeho nástrojom); krok 3: tlač z nového 2D, starý pôdorys (dočasne „Výkres“) zrušiť. Starý 2D nástroj Stena v plan2d.js (drwWall) je vypnutý – pri kroku 2 zmazať.
 
+- 19. 12. (opakované!): slovo „Pamir“ nesmie byť v programe nikde viditeľné (popisy, tipy, hlásenia, nastavenia). Pred nasadením: `grep -o '.\{50\}Pamir.\{30\}' vaznik/*.js | grep -v console` musí byť prázdne (okrem kľúča z IFC).
+
 ## Ako rozmýšľa (a ako mu navrhovať)
 1. **Najprv cieľ, potom riešenie.** Pri každej požiadavke si ujasni: čo má človek na stavbe / v kancelárii dosiahnuť? (napr. „montážnik chytí výpis do ruky a hneď vie: toto je toto a idem na to“). Navrhuj podľa cieľa, nie podľa doslovného znenia.
 2. **Pozná limity praxe.** Stavba, materiál, norma, čas ľudí: drevo sa na konci štiepi, uholník sa musí zmestiť na pomúrnicu, klince sa cez plech nastrelia, na stavbe dajú uholníky takmer k sebe. Pri návrhu vždy povedz, aký limit to obmedzuje (fyzika, norma, výroba, montáž, výkon programu) a čo z toho plynie.
