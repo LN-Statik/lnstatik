@@ -87,6 +87,7 @@ function genAuto0n() { let L = null; try { L = P.navrh ? P.navrh() : null; } cat
 /* 13. 12. používateľ: nedávať nič podľa starého návrhu – len isté symboly z miest (bez modelu nič) */
 function genAuto() { const r = genAuto0n() || {syms: [], n3: 0}; r.syms.forEach(q => { q.n = tyAlias(q.n); }); return r; }      /* 12. 12.: zlúčené typy (E04 → E03, F02/F03 → F01…) */
 /* 13. 12.: aktuálne 2D symboly pre 3D (spoje v 3D sa skladajú zo symbolov s miestom); null = 2D ešte nie je načítané */
+export function plan2dLock() { return P && P.llock ? P.llock : null; }      /* zamknuté hladiny – platia aj pre výber prvkov modelu (19. 12.) */
 export function plan2dWant(ev) { return !!(P && P.ovl && P.ovlWant && P.ovlWant(ev)); }
 export function plan2dSyms() { return P.D && P.syms ? P.syms : null; }
 export async function plan2dReady({zk, dxf}) { await ensure(zk, dxf); return plan2dSyms(); }
