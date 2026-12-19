@@ -355,9 +355,11 @@ function ovlPanZoom(svg) { if (!OVL) return; OVL.svg = svg; const cv = V3.render
   svg.style.pointerEvents = 'none'; ovlSync(); requestAnimationFrame(ovlSync); }
 export function ovlOn(on) { if (!on || !V3 || !V3.box || !VZ.R) { if (OVL) { OVL.el.remove(); OVL = null; } return; } if (OVL && OVL.el.isConnected && OVL.el.parentNode === V3.box) return; if (OVL) OVL.el.remove();
   const el = document.createElement('div'); el.className = 'vz-ovl'; const h = document.createElement('div'); h.className = 'p2-host'; el.appendChild(h); V3.box.appendChild(el); OVL = {el, h, svg: null}; const my = OVL;
+  /* 19. 12. používateľ: „spojovací materiál sa pridal o sekundu neskôr ako celá strecha“ – po načítaní sa model ukáže až spolu s výkresom (symboly spojov) */
+  const cv = VZ._ovlWait && V3.renderer && V3.renderer.domElement, show = () => { if (cv) cv.style.visibility = ''; VZ._ovlWait = false; }; if (cv) { cv.style.visibility = 'hidden'; setTimeout(show, 3000); }      /* (skryté už od načítania – nacitanie.js) */
   const D = () => window.__vzk && window.__vzk.drw;
   P2D.then(m => { if (OVL !== my) return; m.plan2dView(h, p2opts({zk: VZ.zk, panZoom: ovlPanZoom, dxf: VZ.pd || {text: '', name: '', R: VZ.R, gen: 1}, ro: !VZ.work, load: VZ.load, navrh: !VZ.R.stub ? () => navrh2d(VZ.R) : null, plates: !VZ.R.stub ? () => platesOf(VZ.R) : null, pome: POME, pomSave: () => { spSaveStat(); }, drwList: () => (SPS.SP && SPS.SP.drw) || [],
-    ovl: {tool: () => { const d = D(); return d && d.curTool ? d.curTool() : 'vyber'; }, toVyber: () => { const d = D(); if (d && d.toVyber) d.toVyber(); }}})); OVL.m = m; }); }
+    ovl: {tool: () => { const d = D(); return d && d.curTool ? d.curTool() : 'vyber'; }, toVyber: () => { const d = D(); if (d && d.toVyber) d.toVyber(); }}})); OVL.m = m; requestAnimationFrame(show); }).catch(show); }
 export function ovlMove(ev) { if (!OVL || !OVL.svg || !OVL.m || !OVL.m.plan2dWant) return; OVL.svg.style.pointerEvents = OVL.m.plan2dWant(ev) ? 'auto' : 'none'; }
 /* 18. 12. používateľ („posunul som – strecha a šrafa tam ostala“, „má to fungovať dokopy“): zmena modelu v 2D → celý pôdorys nanovo (šrafa stien, obrys strechy) a 3D sa postaví nanovo pri prepnutí */
 function plan2dAfter() { VZ._3dDirty = true; setTimeout(() => { VZ._p2keep = true; if (VZ.view !== '3d' && P2H && P2H.isConnected && P2H.parentNode) plan2dOpen(P2H.parentNode); }, 0); }      /* 2D = pôdorys z DXF so symbolmi */
