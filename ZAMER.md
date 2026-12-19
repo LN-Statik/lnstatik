@@ -147,3 +147,5 @@
 - 14. 12.: Okná / tabule majú PEVNÚ veľkosť – pri prepínaní záložiek sa nesmú rozťahovať ani zmenšovať (Nastavenia 1180 × 900 px, obsah sa posúva vnútri). Štandard pre nové okná.
 - (14. 12.) Spodná lišta šetrí miesto: akcie ako ikonky s popisom v bubline (napr. Podpery podľa pravidiel).
 - 16. 12. (rezivo a výroba): uvažuje rezivom 5 m, kus max. 4970 (dodávka ±5 mm, pílenie); styky dáva po 0,5 m (470, 970…) tam, kde kus pri preprave nie je bez opory; radšej nechá rezervu a zarežú na stavbe (nárožná krokva +250–350), než by kus vyšiel kratší. Dva kusy nesmú byť nikdy cez seba – model = výrobný výkres.
+
+- 19. 12. rozloženie: úplne vľavo úzka lišta s výberom (Hladiny · Prvky strechy · Spoje), vedľa nej možnosti; vpravo Materiál a Bloky (do polovice) a pod nimi zobrazenie ako v SCIA; dole nástroje 3D vľavo a 2D vpravo. Automatické spoje a hladiny DXF dostanú miesto neskôr.

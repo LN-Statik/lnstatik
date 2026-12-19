@@ -2528,3 +2528,32 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .p2-svg .p2-sy:has(> g.p2-s.on) > g.p2-s:not(.on):not(.hv){filter:none!important}
 .p2-svg .p2-sy > g.p2-s.on.m{filter:none!important}
 .p2-svg .p2-sy > g.p2-s.on.m .hit{fill:rgba(90,160,255,.30)!important;stroke:#5AA0FF!important;stroke-width:1.6px;vector-effect:non-scaling-stroke}
+/* 19. 12. používateľ: ľavá lišta s výberom (Hladiny · Prvky strechy · Spoje), vedľa nej možnosti; vpravo Materiál, Bloky a pod nimi zobrazenie ako v SCIA */
+.vz-rail{position:absolute;left:12px;top:12px;z-index:12;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;width:44px;box-sizing:border-box;background:rgba(22,25,29,.94);border:1px solid rgba(255,255,255,.08);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.5)}
+#pg .vz-rail button{width:34px;height:34px;padding:0;border-radius:9px;border:1px solid transparent;background:transparent;color:#9AA4AE;display:grid;place-items:center}
+#pg .vz-rail button:hover{background:rgba(255,255,255,.06);color:#E6EBF0}
+#pg .vz-rail button.on{background:#1F3350;border-color:#3D6FC4;color:#CFE0FF}
+.vz-rail i{width:26px;height:1px;background:rgba(255,255,255,.1);margin:2px 0}
+#pg .p2-tb3{display:none!important}
+#pg .p2-side.pl-side{left:64px!important;top:12px!important}
+#pg .p2-tb4 [data-pb="sym"],#pg .p2-tb4 [data-pb="sum"],#pg .p2-bot .p2-qs,#pg .p2-bot [data-lyr]{display:none!important}
+.p2-prv{position:absolute;left:64px;top:12px;z-index:11;width:300px;max-height:calc(100% - 130px);overflow:auto;scrollbar-width:thin;background:rgba(22,25,29,.96);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:2px 12px 10px;box-shadow:0 12px 34px rgba(0,0,0,.5);box-sizing:border-box}
+.p2-prv .sj-sec{padding:0}.p2-prv h4{margin:8px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.vz-ovl .p2-prv{pointer-events:auto}
+#pg .p2-sumw .sj-sec.p2-vis{position:relative;overflow:visible;padding:0}
+.p2-vis .vis-c{position:absolute;right:12px;bottom:54px;display:flex;flex-direction:column;gap:2px}
+.p2-vis .vis-b{position:absolute;left:12px;right:12px;bottom:10px;display:flex;gap:3px;align-items:center}.p2-vis .vis-b i{flex:1}
+#pg .p2-vis button{padding:0;display:grid;place-items:center;border:1px solid #2A2F35;background:#1A1D21;color:#6E7882;font-size:11px;font-weight:600}
+#pg .p2-vis .vis-c button{width:34px;height:30px;border-radius:6px 6px 6px 0;clip-path:polygon(0 0,100% 0,100% 100%,9px 100%,0 calc(100% - 9px))}
+#pg .p2-vis .vis-c button.on{border-color:#3FA9C9;background:#16303A;color:#BFE9F5}
+#pg .p2-vis .vis-b button{width:34px;height:32px;border-radius:6px 0 6px 6px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);color:#BFE9F5}
+#pg .p2-vis .vis-b button:disabled{color:#4E5862;opacity:1}
+#pg .p2-vis .vis-b button.q{width:24px;border-radius:6px;clip-path:none;color:#8A949E}
+#pg .p2-vis .vis-b button.q.empty{border-style:dashed;color:#5E6872}
+#pg .p2-vis .vis-b button.q.on{border-color:#3FA9C9;background:#16303A;color:#BFE9F5}
+#pg .p2-vis button:hover{filter:brightness(1.25)}
+#pg .vzk-view:has(.vz-ovl .p2) .an-side{display:none}
+#pg .vz-ovl .p2-bot,#pg .p2-bot{top:auto!important;bottom:14px!important;left:calc(50% + 159px)!important;transform:none!important;max-width:none!important}
+#pg .vzk-view:has(.vz-ovl .p2) .dw-bar,#pg .ws-main:has(.p2) .dw-bar{width:760px!important;left:calc(50% - 231px)!important}
+#pg .p2-bot .p2-tools{height:84px!important;padding:0 8px!important;border-radius:12px!important}
+#pg .dw-rm.dw-pm{left:64px!important;top:12px!important;z-index:13}

@@ -11,6 +11,7 @@
 
 
 
+import {mountRail} from './lista.js';
 import {braceKind} from '../model/zavetrenie.js';
 import {contacts, platesOf, POME, lowBlocked} from '../spoje/spoje.js';
 import {navrh2d, whoEnds} from '../2d/navrh2d.js';
@@ -202,6 +203,7 @@ export function draw() {
   HOST.innerHTML = `<div class="vzk ws m-${m}${VZ.work ? "" : " ro"}">${head}${body}</div>`;
   if (park) { const nb = HOST.querySelector('#vzk-view'); if (VZ.view === '3d' && nb) { park.id = 'vzk-view'; nb.replaceWith(park); } else { park.removeAttribute('id'); const h = document.createElement('div'); h.className = 'vz-park'; const mn = HOST.querySelector('.ws-main'), nb2 = HOST.querySelector('#vzk-view');
     if (mn && nb2) { h.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none;display:flex;flex-direction:column'; nb2.style.zIndex = '1'; mn.insertBefore(h, mn.firstChild); } else h.style.cssText = 'display:none'; h.appendChild(park); if (!h.parentNode) HOST.appendChild(h); } }      /* 14. 12.: odložené 3D leží hotové POD 2D plochou (zakryté) – prepnutie = len odkryť, bez čakania na grafiku */      /* 14. 12.: odložené 3D má veľkosť ako plocha – pri prepnutí sa plátno nemení */
+  if (R && !PN) mountRail(HOST.querySelector('.ws-main'), HOST);      /* 19. 12.: ľavá lišta s výberom */
   const zi = HOST.querySelector('#vzk-zk'); zi.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') vzkLoad(zi.value); };
   HOST.querySelector('#vzk-go').onclick = () => vzkLoad(zi.value);
   
