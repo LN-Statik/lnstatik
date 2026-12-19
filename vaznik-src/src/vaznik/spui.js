@@ -290,6 +290,7 @@ export function spLayer3d(ctx) {
   const pickEl = [], pm = new THREE.MeshBasicMaterial({visible: false, side: THREE.DoubleSide}), W = (S, v) => { const w = toWorld(S, v); return [w[0] / 1000, w[1] / 1000, w[2] / 1000]; };
   const pvKey = () => (R._drwV || 0) + '|' + JSON.stringify((SPS.SP && SPS.SP.geo) || {});
   /* 19. 12. používateľ (výber oknom v 2D „ako vo výkrese“): oknom aj prvky z Pamiru – zľava doprava celé vnútri, sprava doľava stačí dotyk (bod prvku v okne); Shift = odobrať */
+  SPS._selClear = () => { if (!(SPS.wsel || []).length && !SPS.elSel) return false; SPS.wsel = []; SPS.elSel = null; rebuild(); if (ctx.changed) ctx.changed(); return true; };
   SPS._wselRect = (Rc, x0, y0, x1, y1, cross, rem) => { const V = new THREE.Vector3(), out = [], KG = {}, inR = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
     pickEl.forEach(me => { const el = me.userData.el; if (!el || el.t !== 'm' || (SPS.grpHid && SPS.grpHid(el))) return; const P = me.geometry.attributes.position; if (!P) return; let all = true, any = false, ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9;
       for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P, i).project(cam); const sx = Rc.left + (V.x + 1) / 2 * Rc.width, sy = Rc.top + (1 - V.y) / 2 * Rc.height; if (inR(sx, sy)) any = true; else all = false; ax = Math.min(ax, sx); ay = Math.min(ay, sy); bx = Math.max(bx, sx); by = Math.max(by, sy); }
