@@ -433,6 +433,7 @@ export function spLayer3d(ctx) {
   /* položky aktívneho stavu (s filtrom zobrazenia) */
   /* 14. 12. používateľ: vietor ako zaťažovací panel – roviny strechy cez osi horných pásov, oblasti F…N; na prút spojité zaťaženie podľa oblasti, v ktorej leží
      (q = qp · cpe,10 · zaťažovacia šírka). cpe: sanie (menšia hodnota) alebo tlak (väčšia) – voľba pri Vetre. Šírka = polovica vzdialeností k susedným rovnobežným prvkom (OVERIŤ). */
+  SPS._roofGeom = () => rg();      /* 19. 12.: strešné roviny z Pamiru aj v 2D / 3D – tie isté ako v statike (vietor) */
   const rg = () => { const D = anaData(), P = []; D.forEach(e => { if (!ROOF_PRE.includes(e.pre)) return; e.M.forEach(x => { if (!(x.one || /Horn/.test(x.kd))) return; for (let t = 0; t <= 1; t += 0.25) P.push([0, 1, 2].map(i => x.A[i] + (x.B[i] - x.A[i]) * t)); }); }); return roofGeom(R, P); };
   const WPC = new Map(), TBW = new Map();
   const tribW = (D, e) => { if (TBW.has(e.k)) return TBW.get(e.k); const ax = elAx(e), nv = [-ax[1], ax[0]], top = o => o.M.filter(x => x.one || /Horn/.test(x.kd)).flatMap(x => [x.A, x.B]), pr = (P, v) => P[0] * v[0] + P[1] * v[1], T0 = top(e), u0 = T0.map(p => pr(p, ax)), c0 = T0.reduce((a, p) => a + pr(p, nv), 0) / (T0.length || 1);
