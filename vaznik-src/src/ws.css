@@ -2632,3 +2632,4 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .p2-vis .vbg{position:absolute;right:-2px;top:-3px;min-width:14px;height:14px;border-radius:7px;background:#E0A040;color:#1A1D24;font-size:9.5px;font-weight:800;display:grid;place-items:center;padding:0 3px;box-sizing:border-box}
 #pg .p2-lyr{left:auto!important;right:12px!important;transform:none!important;top:auto!important;bottom:76px!important;z-index:12!important;background:var(--isl-bg)!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:14px!important;box-shadow:0 16px 36px rgba(0,0,0,.52)}
 #pg .dw-bar .dw-soon{display:none!important}
+#pg .dw-bar .dw-warn{display:none!important}      /* 19. 12. používateľ: červený zoznam V1, V2… v lište nechce */

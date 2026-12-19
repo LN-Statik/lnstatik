@@ -522,7 +522,8 @@ export function drwTool(o) {
     if (SEC && !tb && (k === 'ArrowLeft' || k === 'ArrowRight')) { secNext(k === 'ArrowRight' ? 1 : -1); return true; }
     if (k === 'Escape' && SEC && !A && !ev.rmb) { secClose(); return true; }      /* pravé tlačidlo rez nezavrie */
     if (k === 'Escape') { if (tb) tb = ''; else if (tool === 'strecha' && RP.length) { roofClose(); } else if (A) { A = null; lockDir = null; if (tool === 'koniec') { tool = 'vyber'; LIVE = null; drawAll(); } } else if (tool !== 'vyber') { tool = 'vyber'; barUpd(); } else { sel.clear(); drawAll(); barUpd(); } preview(); showTip(null); return true; }      /* Esc nikdy neukončí kreslenie – len tlačidlo Hotovo */
-    if (k === 'Delete' || (k === 'Backspace' && !tb)) { if (sel.size) { snap0(); list = list.filter(d => !sel.has(d.id)); sel.clear(); save(); barUpd(); } return true; }
+    if (k === 'Delete' || (k === 'Backspace' && !tb)) { const SX = window.__sps, W = (SX && SX.wsel) || [], wd = new Set(W.map(e => ((R().sol || [])[e.k] || {}).drw).filter(v => v != null));      /* 19. 12. používateľ: „nevymazalo sa všetko“ – väzníky zo šablóny sa oknom vyberajú ako prvky väzníka (wsel); zmažú sa spolu s ostatnými */
+      if (sel.size || wd.size) { snap0(); list = list.filter(d => !sel.has(d.id) && !wd.has(d.id)); sel.clear(); if (wd.size) SX.wsel = []; save(); barUpd(); } return true; }
     return false; }
   function keyUp(ev) { if (ev.key === 'Shift' || ev.key === 'Control') { OK = null; if (T.on && LE && A) { cur = find(LE); showTip(LE); preview(); } } }
   function doUndo() { if (!undo.length) return; redo.push(JSON.stringify(list)); list = JSON.parse(undo.pop()); sel.clear(); save(); barUpd(); }
