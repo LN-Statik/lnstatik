@@ -1178,6 +1178,7 @@ export function drwTool(o) {
       list.push(Object.assign({id, wall: 1, lv: lvA(), A: [r4(A2[0]), r4(A2[1]), z], B: [r4(B2[0]), r4(B2[1]), z], t: opt.t, hw: opt.hw != null ? opt.hw : lvH(LVo())}, opt.wtyp === 'stlp' && sk.tw ? {tw: Object.assign({}, sk.tw), skn: sk.n} : {})); save(); if (T.on) { drawAll(); barUpd(); } return id; },
     clearSel() { if (!sel.size) return false; sel.clear(); drawAll(); barUpd(); return true; },      /* 18. 12.: klik mimo / Esc v reze statiky zruší aj výber kreslenia (modrý obrys) */
     _load(L) { list = JSON.parse(JSON.stringify(L || [])); sel.clear(); save(); },
+    curTool() { return T.on ? tool : 'vyber'; }, toVyber() { if (!T.on || tool === 'vyber') return; tool = 'vyber'; A = null; RP = []; LIVE = null; barUpd(); try { overlay(); } catch (e) { /* nič */ } o.need(); },      /* 19. 12.: výkres nad 2D – nástroj výkresu vypne kreslenie modelu */
     _undoN() { return [undo.length, T.on, undo.length ? JSON.parse(undo[undo.length - 1]).filter(d => d.wall).length : -1]; },      /* testy */
     _selIds() { return [...sel]; },      /* testy: čo je vybraté */
     _sel(id) { sel.clear(); sel.add(id); tool = 'vyber'; drawAll(); barUpd(); overlay(); },      /* testy: vybrať prvok */      /* testy: načítať nakreslené zo zákazky používateľa (kópia v /tmp/vzdata, nie v repe) */

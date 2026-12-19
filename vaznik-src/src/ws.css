@@ -2962,3 +2962,9 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .ap-seg .ap-vyk{font-size:12px;opacity:.75}.ap-seg .ap-vyk.on{opacity:1}
 .ap-seg:not(:has(button.on))::before{opacity:0}
 #pg .ap-vyk{margin-left:6px;font-size:12.5px}
+/* 19. 12.: výkres nad 2D (model zhora) – priehľadný, model kreslí 3D; myš len nad vecami výkresu */
+.vz-ovl{position:absolute;inset:0;z-index:2;pointer-events:none}.vz-ovl .p2-host,.vz-ovl .p2{pointer-events:none}
+.vz .vz-ovl .p2-svg,.vzk .vz-ovl .p2-svg,.vz-ovl .p2-svg{background:transparent!important}
+.vz-ovl .p2-geo,.vz-ovl .p2-obg,.vz-ovl .p2-osg,.vz-ovl svg.p2-svg>text,.vz-ovl .p2-pmg{display:none}
+.vz-ovl .p2-side,.vz-ovl .p2-bot,.vz-ovl .p2-lyr,.vz-ovl .p2-sb,.vz-ovl .p2-sumw,.vz-ovl .p2-bk,.vz-ovl .p2-qsm,.vz-ovl .p2-obar{pointer-events:auto}
+.vz-ovl .p2-bot{bottom:auto;top:12px}
