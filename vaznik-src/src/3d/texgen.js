@@ -1,7 +1,7 @@
 // ================================================================== procedurálne textúry – len kreslenie (bez three.js), aby bežalo aj vo vlákne (texworker.js)
 // Generátory murivo / betón / drevo / omietka / krytina… → plátno farby (c) + výšková mapa (ch) → normálová mapa (normalFrom).
 // TEX_VER zvýš pri zmene generátorov – uložené textúry (IndexedDB) sa potom vytvoria nanovo.
-export const TEX_VER = 6;      // d519: keramické murivo ako čerstvo vymurované (Porotherm / HELUZ)      // d399: keramické tvárnice s hustými zvislými rebrami      // d357: minerálna vlna (vláknitá), EPS / XPS zrnité
+      // d519: keramické murivo ako čerstvo vymurované (Porotherm / HELUZ)      // d399: keramické tvárnice s hustými zvislými rebrami      // d357: minerálna vlna (vláknitá), EPS / XPS zrnité
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const clamp = v => Math.max(0, Math.min(255, v | 0));
 const parse = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };

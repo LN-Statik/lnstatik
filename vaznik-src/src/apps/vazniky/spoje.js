@@ -6,7 +6,7 @@ import {frameSeg} from './data.js';
 import {solidsOf, planOf} from './geom3d.js';
 
 // ------------------------------------------------------------------ názvy prostriedkov (SK, HU) – Spojovaci_TAB, Kovanie_TAB, Podlozka_TAB, Matica_TAB
-export const ITEMS = {
+const ITEMS = {
   'Konvex Ø4,0-40': {sk: 'Konvex Ø4,0-40', hu: 'Bordásszeg Ø4,0-40', cat: 'sp', pack: 100, plyn: true},
   'Metrická skrutka M12': {sk: 'Metrická skrutka M12', hu: 'Metrikus csavar M12', cat: 'sp', pack: 10},
   'THT Ø6,0-100': {sk: 'THT Ø6,0-100', hu: 'Tányérfejű facsavar Ø6,0-100', cat: 'sp', pack: 10},
@@ -32,7 +32,7 @@ export const ITEMS = {
 // ------------------------------------------------------------------ detaily (značky) – SP_Gen_Pro2026 / Detaily: prostriedky na 1 značku
 // sp = spojovací (klince, skrutky, kotvy), kov = kovanie, pod = podložka, mat = matica; skupina podľa vrstvy bloku v SP_TEC.dwt
 // h = šrafovaná značka = spoj pri spodnom páse; bez šrafovania = pri hornom páse (dvojice B01/B02, C01/C02, D01/D02, D04/D05, E01/E02)
-export const DETAILS = {
+const DETAILS = {
   A01: {g: 'A', sp: [['Kotva M12-180', 1]], pod: [['Veľká podložka M12', 1]]},
   A02: {g: 'A', sp: [['Závitová tyč M12', 1], ['Mosadzná rozperná kotva M12', 1]]},
   A03: {g: 'A', sp: [['Závitová tyč M12', 1], ['Chemické lepidlo', 1]]},
@@ -92,7 +92,7 @@ function clipSeg(a, b, P) { const T = [0, 1]; P.forEach((p, i) => { const x = se
   return best; }
 
 // druh rámu: stužidlo / rebrík (ležiace), čiapka (nadstavený), bežec (len pás), krokva (1 prút), nárožák (šikmo k hlavnému smeru), námetok (koniec na boku iného rámu), väzník
-export function frameKinds(V) {
+function frameKinds(V) {
   const P = V.pmr, byMark = Object.fromEntries(P.frames.map(f => [f.mark, f])), SOL = solidsOf(P), byK = new Map(SOL.map(s => [s.k, s]));
   const base = P.layout.frames.map((L, k) => { const F = byMark[L.tm], S = byK.get(k), sg = frameSeg(V, L), d = sub(sg[1], sg[0]), l = len(d) || 1; return {k, L, F, S, sg, u: [d[0] / l, d[1] / l], len: l}; }).filter(f => f.F && f.S);
   // hlavný smer väzníkov (najdlhšie rámy)
@@ -154,12 +154,10 @@ export function findJoints(V) {
 }
 
 // ------------------------------------------------------------------ súhrny
-const nm = (it, lang) => (ITEMS[it] ? ITEMS[it][lang] : it);
-export function detailText(code, lang, cnt) { const D = DETAILS[code]; if (!D) return ''; const q = (k, x) => (D.attr && k === 'sp' && cnt ? cnt : x);
-  const sp = (D.sp || []).map(([it, x]) => `${q('sp', x)}x ${nm(it, lang)}`), pm = [...(D.pod || []), ...(D.mat || [])].map(([it, x]) => `${x}x ${nm(it, lang)}`), kv = (D.kov || []).map(([it, x]) => `${x}x ${nm(it, lang)}`);
-  return [sp.concat(pm).join('  +  '), kv.join(', ')].filter(Boolean).join('   ●   '); }
+
+
 // výpis pre montáž: riadok na druh spoja
-export function montaz(V, J = findJoints(V)) {
+function montaz(V, J = findJoints(V)) {
   const sp = V.sp || {}, rows = new Map();
   J.forEach(j => { const k = j.rule + '|' + j.code + '|' + (j.cnt || ''); const r = rows.get(k) || {rule: j.rule, code: j.code, cnt: j.cnt, ks: 0, at: []}; r.ks += j.n; r.at.push(j.at); rows.set(k, r); });
   Object.entries(sp.extra || {}).forEach(([k, e]) => { if (e && e.code && e.ks) rows.set('x|' + k, {rule: null, code: e.code, cnt: e.cnt, ks: e.ks, at: [], sk: e.sk, hu: e.hu, extra: k}); });
@@ -177,4 +175,4 @@ export function sklad(V, rows = montaz(V)) {
   const by = c => list.filter(x => x.cat === c).sort((a, b) => a.it.localeCompare(b.it, 'sk', {numeric: true}));
   return {kov: by('kov'), sp: by('sp'), dop: by('pod').concat(by('mat'), doplnky)};
 }
-export const itemName = nm;
+

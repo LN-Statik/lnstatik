@@ -12,7 +12,7 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
 const V = a => new THREE.Vector3(a[0] / 1000, a[1] / 1000, a[2] / 1000);
 const fm = v => (Math.round(v * 2) / 2).toLocaleString('sk-SK', {maximumFractionDigits: 1});
-const AX = {U: 0, V: 1, N: 2}, FACE_AX = {U: ['V', 'N'], V: ['U', 'N'], N: ['U', 'V']};
+const AX = {U: 0, V: 1, N: 2};
 export const RODS = new Set(['tht', 'skr', 'klin', 'kotva', 'tyc', 'hmoz']);
 
 // rady kusov: s.rn = [n pozdĺž, n naprieč], s.rs = [rozteč pozdĺž, naprieč] (mm)

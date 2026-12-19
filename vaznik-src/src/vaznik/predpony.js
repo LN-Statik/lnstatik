@@ -10,7 +10,7 @@ const ROWS0 = [
   ['PM', 0, 0, 'Prievlak montáž', 'Áthidaló – szerelés'], ['SM', 0, 0, 'Stĺp montáž', 'Oszlop – szerelés'], ['HK', 0, 0, 'Hrebeňová krokva', 'Gerincszarufa – szerelés'],
   ['UK', 0, 0, 'Úžlabová krokva', 'Vápaszarufa – szerelés'], ['PK', 0, 0, 'Pomocná krokva', 'Segédszarufa – szerelés'], ['O', 0, 0, 'Okapová fošňa montáž', 'Ereszpalló - szerelés'],
   ['PP', 0, 0, 'Pomocná pomúrnica', 'Segédtalpszelemen – szerelés']];
-export const PFX0 = {rows: ROWS0.map(([p, pila, vyr, n, hu]) => ({p, pila: !!pila, vyr: !!vyr, fix: !!pila && !!vyr, n, hu})), rez: ['PM', 'SM']};
+const PFX0 = {rows: ROWS0.map(([p, pila, vyr, n, hu]) => ({p, pila: !!pila, vyr: !!vyr, fix: !!pila && !!vyr, n, hu})), rez: ['PM', 'SM']};
 const LSK = 'lnsvz_pfx';
 const par = () => { try { return window.VZHOST && window.VZHOST.vazPfxGet ? window.VZHOST : null; } catch (e) { return null; } };      /* 12. 12.: predpony zo servera (tectum/host.js) */
 let CUR = null;
@@ -27,7 +27,7 @@ function pfxSave(d) {
   try { if (P && P.vazPfxSave) P.vazPfxSave(CUR); else localStorage.setItem(LSK, JSON.stringify(CUR)); } catch (e) { console.warn('predpony', e); }
   try { (pfxSave.cb || []).forEach(f => f(CUR)); } catch (e) { /* nič */ }
 }
-export const onPfx = f => { (pfxSave.cb = pfxSave.cb || []).push(f); };
+
 // predpona označenia: úvodné písmená (aj s diakritikou), veľkými
 export const lettersOf = mk => ((String(mk || '').trim().match(/^[A-Za-zÁ-ž]+/) || [''])[0]).toUpperCase();
 export const pfxOf = mk => { const l = lettersOf(mk); return l && pfxGet().rows.some(r => r.p === l) ? l : ''; };

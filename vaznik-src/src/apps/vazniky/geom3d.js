@@ -64,7 +64,7 @@ function cutPlane(p0, dl, F, keep) {
 // hrúbka rámu: z rohov v pôdoryse (viacnásobný), inak hrúbka reziva rámu; počet vrstiev = hrúbka / hrúbka reziva
 const wOf = (L, F) => { const th = F.th || 45, k = Math.round((L.w || th) / th); return k >= 2 && Math.abs(L.w - k * th) < 3 ? k * th : th; }, plyOf = (L, F) => Math.max(1, Math.round(wOf(L, F) / (F.th || 45)) * (F.ply || 1));      // F.ply: typ navrhnutý ako viacnásobný (profil 90 = 2 vrstvy po 45)
 // rámy pôdorysu → väzníky v priestore (súradnice Pamiru v mm)
-export function frameSolids(pmr) {
+function frameSolids(pmr) {
   const byMark = Object.fromEntries(pmr.frames.map(f => [f.mark, f])), E = pmr.layout.edges || [];
   const ver0 = parseFloat(String((pmr.meta || {}).ProgramVersionName || '').replace(/^(\d{4})\.(\d).*/, '$1.$2')) || 9999;      // verzia Pamiru (šikmé a ležiace rámy: LockedOriginPoint = počiatok až od 2024)
   const inst = pmr.layout.frames.map((L, k) => { const F = byMark[L.tm]; if (!F) return null; const t = L.tl || 0, u = Math.hypot(L.ends[1][0] - L.ends[0][0], L.ends[1][1] - L.ends[0][1]) > 1 ? norm(sub(L.ends[1], L.ends[0])) : [1, 0];      // d377: stĺp (rám s jedným bodom v pôdoryse, ST1 v 25ZK044) – smer x
@@ -104,7 +104,7 @@ export function frameSolids(pmr) {
     const lat = dot(sub(I.P0, S.P0), S.n), need = I.w2 + S.w2; if (Math.abs(lat) > need - 1 || Math.abs(lat) < 1) return;
     const a0 = dot(sub(I.P0, S.P0), S.u) + I.b0 * Math.sign(dot(I.u, S.u)), a1 = dot(sub(I.P0, S.P0), S.u) + I.b2 * Math.sign(dot(I.u, S.u)); if (Math.min(Math.max(a0, a1), S.b2) - Math.max(Math.min(a0, a1), S.b0) < 100) return;
     const zI = [I.z + Math.min(0, I.F.box[1]), I.z + I.F.box[3]], zS = [S.z + Math.min(0, S.F.box[1]), S.z + S.F.box[3]];      // d377: aj časť pod úrovňou uloženia (trám P2 v 25ZK044 je celý pod väzníkmi) if (Math.min(zI[1], zS[1]) - Math.max(zI[0], zS[0]) < 50) return;
-    const rel = T => ((T.L.ek || '').split('/').filter(k => k && k !== 'end').length) * 100 + T.F.members.length;
+    
     if (I.F.members.length !== 1 || S.F.members.length < 2 || I.w2 > 40) return;      // d377: hrubý trám / stĺp (140) sa neodsúva – leží presne podľa Pamiru (25ZK044 P1, P2)      // posúva sa len jednoprútová krokva priložená k väzníku / námetku
     const sg = Math.sign(lat), mv = sg * need - lat; I.P0 = [I.P0[0] + S.n[0] * mv, I.P0[1] + S.n[1] * mv]; I.P1 = [I.P1[0] + S.n[0] * mv, I.P1[1] + S.n[1] * mv]; }); });
   // rám ležiaci v rovine strechy (štítový rebrík, stužidlo): os stúpa so sklonom strechy, výška rámu leží vodorovne v rovine strechy, hrúbka pod rovinou strechy (overené proti MXF)
@@ -113,7 +113,7 @@ export function frameSolids(pmr) {
     for (let i = 0; i < F.length; i++) { const p = F[i], q = F[(i + 1) % F.length], e = sub(q, p), nn = A > 0 ? [e[1], -e[0]] : [-e[1], e[0]], den = dot(nn, d), num = dot(nn, sub(p, a));
       if (Math.abs(den) < 1e-12) { if (num < 0) return 0; continue; } const t = num / den; if (den < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t); if (t0 > t1) return 0; }
     return (t1 - t0) * Math.hypot(d[0], d[1]); };
-  const segX = (a, b, c, d) => { const r = (p, q, s) => (q[0] - p[0]) * (s[1] - p[1]) - (q[1] - p[1]) * (s[0] - p[0]); return r(a, b, c) * r(a, b, d) < 0 && r(c, d, a) * r(c, d, b) < 0; };
+  
   const E2 = E.flat(), cen = E2.length ? [E2.reduce((t, p) => t + p[0], 0) / E2.length, E2.reduce((t, p) => t + p[1], 0) / E2.length] : [0, 0];
   // vodorovné stužidlo (bez sklonu, vysoko nad uložením, dlhšie než široké): leží v pôdoryse, horná plocha vo výške BracingRafterOrigin / LockedOriginPoint (overené proti MXF)
   inst.forEach(I => { if (I.flat && I.L.zb != null) I.z = I.L.zb; });

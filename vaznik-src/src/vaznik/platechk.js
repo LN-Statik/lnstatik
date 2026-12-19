@@ -7,7 +7,7 @@
 // Pilgr 2008 (tab. 3–6, hodnoty /γM → ×γM) – OVERIŤ a nahradiť údajmi výrobcu.
 // γM (tab. 2.3): kotvenie tŕňov = spoje 1,3; oceľ dosky = 1,25. kmod: kotvenie podľa kombinácie; doska kmod = 1,0.
 
-const A15 = [0, 15, 30, 45, 60, 75, 90], G15 = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180];
+
 const row = v => Array(7).fill(v);
 const PILGR = [
     {id: 'M20', re: 'M\\s*-?20', t: 1.0, red20: 0.9, dir: 'l',
@@ -54,12 +54,12 @@ function inset(P, u, t) { P = ccw(P); let R = P; for (let i = 0; i < P.length; i
     const sd = Math.abs((e[0] * u[1] - e[1] * u[0]) / L), c = 5 + 6 * t * sd, n = [-e[1] / L, e[0] / L]; R = clipHalf(R, n, n[0] * a[0] + n[1] * a[1] + c); if (!R.length) break; } return R; }
 /* ostrý uhol medzi dvoma smermi (0–90°) */
 const fold = (a, b) => { const c = Math.abs(a[0] * b[0] + a[1] * b[1]) / ((Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1])) || 1); return Math.acos(Math.min(1, c)) * 180 / Math.PI; };
-const lin = (X, Y, x) => { if (x <= X[0]) return Y[0]; for (let i = 1; i < X.length; i++) if (x <= X[i]) { const t = (x - X[i - 1]) / (X[i] - X[i - 1]); return Y[i - 1] + (Y[i] - Y[i - 1]) * t; } return Y[Y.length - 1]; };
+
 /* tab. 3 / 5: fa,α,β (riadky β, stĺpce α), lineárna interpolácia */
 
 const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
 /* 8.8.4: (8.44) fa,α,0,k; (8.42) β ≤ 45°, (8.43) 45° < β ≤ 90° */
-export function faK(T, al, be) { const fa0 = al <= T.a0 ? T.fa00 + T.k1 * al : T.fa00 + T.k1 * T.a0 + T.k2 * (al - T.a0);
+function faK(T, al, be) { const fa0 = al <= T.a0 ? T.fa00 + T.k1 * al : T.fa00 + T.k1 * T.a0 + T.k2 * (al - T.a0);
   if (be <= 45) return Math.max(fa0 - (fa0 - T.fa9090) * be / 45, T.fa00 - (T.fa00 - T.fa9090) * Math.sin(rad(Math.max(al, be))));
   return T.fa00 - (T.fa00 - T.fa9090) * Math.sin(rad(Math.max(al, be))); }
 

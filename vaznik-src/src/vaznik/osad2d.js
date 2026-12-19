@@ -112,7 +112,7 @@ export function autoSymbols(D) {
 }
 /* A01 v 2D (11. 12., naučené z 9 ručných výkresov SM.dwg – 283 kotiev): kotva leží na osi pomúrnice (pás 110–200 mm v pôdoryse), v strede poľa medzi
    susednými kusmi, ktoré pomúrnicu pretínajú (pomer 0,5: 196 z 250), v každom druhom poli od začiatku pásu; pri párnom počte polí aj v poslednom poli (oba rohy majú kotvu). */
-export function anchors2d(D, lines) { const out = [];
+function anchors2d(D, lines) { const out = [];
   D.ents.forEach(e => { if (e.t !== 'LWPOLYLINE' || !e.p || e.p.length !== 8 || (e.ly && isTrussLayer(e.ly))) return; const P = [0, 1, 2, 3].map(i => [e.p[2 * i], e.p[2 * i + 1]]), E = P.map((a, i) => Math.hypot(P[(i + 1) % 4][0] - a[0], P[(i + 1) % 4][1] - a[1]));
     const ar = Math.abs(P.reduce((t, p, k) => { const q = P[(k + 1) % 4]; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2, k = E[0] + E[2] > E[1] + E[3] ? 0 : 1, Lx0 = (E[k] + E[k + 2]) / 2, w = ar / (Lx0 || 1);
     if (w < 110 || w > 200 || Lx0 < 3 * w) return; const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], A = m(P[(k + 1) % 4], P[(k + 2) % 4]), B = m(P[(k + 3) % 4], P[k]), d = [B[0] - A[0], B[1] - A[1]], Lx = Math.hypot(...d), u = [d[0] / Lx, d[1] / Lx], X = [];

@@ -6,7 +6,7 @@
 import {origSym} from './symorig.js';
 import {office, officeSave, sklad} from '../rozhranie/zadanie.js';
 // ------------------------------------------------------------------ párovanie so skladom Tectumu
-export const skKey = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, '').replace(/[^a-z0-9]/g, '');
+const skKey = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, '').replace(/[^a-z0-9]/g, '');
 const SK_CAT = {tht: 'spoj', klin: 'spoj', skr: 'kot', kotva: 'kot', tyc: 'kot', hmoz: 'kot', chem: 'kot', mat: 'pod', pod: 'pod', plat: 'kov', uhol: 'kov', spojka: 'kov', pas: 'kov', strm: 'kov', patka: 'kov', ine: 'dop'};
 export const skCatOf = p => p.g === 'dop' ? 'dop' : (SK_CAT[p.k] || (p.g === 'kov' ? 'kov' : 'spoj'));
 // položka skladu k prostriedku: 1) ručne priradený kód, 2) zhodný názov (SK, Excel, HU), 3) rovnaký druh a rozmery
@@ -173,7 +173,7 @@ void SEED_SYM;
 // SVG symbolu v strede (x, y), polomer r
 /* symbol detailu projektu: červený krúžok s číslom; šrafa len v prstenci okolo (číslo ostane čisté) – obrys = horný pás, šrafa dookola = spodný, šrafa dole = oba */
 /* 12. 12. používateľ (variant A): krúžok bez šrafovania – prázdny (horný pás) / plný (spodný) / polovica (oba); číslo z boku vpravo hore; sýta bordová */
-export function projSym(ht, num, x, y, r, colOver) { const c = colOver || '#D81E48', f = v => v.toFixed(2), R = r * .78, sw = f(Math.max(.5, r * .13));
+function projSym(ht, num, x, y, r, colOver) { const c = colOver || '#D81E48', f = v => v.toFixed(2), R = r * .78, sw = f(Math.max(.5, r * .13));
   const cx = x - r * .12, half = ht === 'hd' ? `<path d="M${f(cx - R)} ${f(y)} A${f(R)} ${f(R)} 0 0 0 ${f(cx + R)} ${f(y)} Z" fill="${c}"/>` : '';
   const body = `<circle class="pj" cx="${f(cx)}" cy="${f(y)}" r="${f(R)}" fill="${ht === 'd' ? c : '#fff'}" fill-opacity="${ht === 'd' ? 1 : .9}" stroke="${c}" stroke-width="${sw}"/>${half}${ht === 'hd' ? `<circle cx="${f(cx)}" cy="${f(y)}" r="${f(R)}" fill="none" stroke="${c}" stroke-width="${sw}"/>` : ''}`;
   return `${body}<text x="${f(cx + R * .78)}" y="${f(y - R * .62)}" font-family="Arial,Helvetica,sans-serif" font-size="${f(r * (num > 9 ? .74 : .88))}" font-weight="700" fill="${c}">${num == null ? '+' : num}</text>`; }
@@ -230,13 +230,13 @@ function lib0(base) {
   return {pr, ty};
 }
 /* 12. 12. používateľ: E04 zlúčená do E03 (LK ľavá aj pravá, pol napol); zavetrovací väzník len s číslom 1 – F02, F03, F05, F06 preč */
-export const TY_ALIAS = {E04: 'E03'};
+const TY_ALIAS = {E04: 'E03'};
 /* v knižnici (ľavá lišta) sa neukazujú: F02/F03/F05/F06 – číslo zavetrovacieho sa dáva samo podľa počtu THT; červené H01–H08 – nahradené detailmi projektu;
    zelené I01/I02/I08/I09 – ostávajú v programe (staré výkresy), nový vlastný štandardný detail sa pridá cez „+“ */
 export const LIB_HIDE = new Set(['F02', 'F03', 'F05', 'F06', 'H01', 'H02', 'H03', 'H04', 'H05', 'H06', 'H07', 'H08', 'H09', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'I09']);
 /* DETAILY PROJEKTU (12. 12. používateľ): neštandardné detaily len pre jednu zákazku (strmeň, svorníky…), číslované 1, 2, 3… – uložené pri zákazke (2D) */
 let PROJTY = null; export function setProjTy(m) { PROJTY = m && Object.keys(m).length ? m : null; LREV++; }
-export const projTy = () => PROJTY || {};
+
 export const tyAlias = id => TY_ALIAS[id] || id;
 export const typeList = L => Object.values(L.ty).filter(t => !TY_ALIAS[t.id]).sort((a, b) => a.id.localeCompare(b.id, 'sk', {numeric: true}));
 // pravidlá automatického návrhu spojov (druh miesta → typ spoja), spoločné pre firmu

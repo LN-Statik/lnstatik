@@ -2,7 +2,7 @@
 // Súradnice v jednotkách polomeru r okolo stredu (x, y); y rastie nadol (SVG). colOver = zvýraznenie (výber).
 const C = {A: '#2F8F46', B: '#F2601A', Bf: '#F9A985', Cs: '#3A9BFF', Cd: '#1C6FD8', Cf: '#8EC4FF', D: '#474C99', Df: '#A3A6CF', E: '#99329F', Ef: '#D59BDB',
   F: '#EBA410', G: '#2A9D8F', Gf: '#97ECDC', I: '#22A06B', If: '#D2EEE2', H: '#D90D1F'};
-export const ORIG_COL = {A: C.A, B: C.B, C: C.Cs, D: C.D, E: C.E, F: C.F, G: C.G, H: C.H, I: C.I};
+
 
 export function origSym(id, x, y, r, colOver) {
   const code = String(id || ''), g = code[0], n = +code.slice(1);

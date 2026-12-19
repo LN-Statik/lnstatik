@@ -1,8 +1,7 @@
 // ================================================================== SPOJOVACÍ MATERIÁL KROVU – katalóg (výrobcovia, rozmery) pre okno väzby
 // Údaje sú orientačné (typické rozmery z katalógov výrobcov) – slúžia na kreslenie a kusovník; statické hodnoty sa doplnia podľa EN 1995 / ETA výrobcu.
 // Výber sa ukladá pri väzbe: V.j.{uholT, kotvaT, svorT, skrT, klinT, strmT} = id položky alebo 'none'.
-export const HW_CAT = [
-  ['vaz', 'Väzba'], ['tes', 'Tesárske spoje'], ['uhol', 'Uholníky'], ['kotva', 'Kotevné prvky'], ['svor', 'Svorníky'], ['skr', 'Skrutky'], ['klin', 'Klince'], ['strm', 'Trámové strmene']];
+
 // uholník: a = rameno na krokve (zvislé) [mm], b = rameno na pomúrnici, w = šírka, t = hrúbka, rib = výstuha, ho = otvory Ø [mm], hs = rozostup otvorov
 export const HW = {
   uhol: [
@@ -45,12 +44,9 @@ export const HW = {
     {id: 'bovavn', v: 'BOVA', n: 'Trámová botka 100/180 (vnútorné ramená)', w: 100, h: 180, t: 2},
     {id: 'dmxtb', v: 'Domax', n: 'Trámová botka 100 × 180', w: 100, h: 180, t: 2},
     {id: 'bsi100', v: 'Rothoblaas', n: 'BSIL 100 × 180', w: 100, h: 180, t: 2}]};
-const DEF = {uholT: 'bova90', kotvaT: 'fbn12', svorT: 'm16', skrT: 'hbs8', klinT: 'kk440', strmT: 'none'};      // výrobcovia dostupní na Slovensku (najpoužívanejší v kancelárii: BOVA, Domax, Fischer, Rothoblaas)
+      // výrobcovia dostupní na Slovensku (najpoužívanejší v kancelárii: BOVA, Domax, Fischer, Rothoblaas)
 // zvolená položka kategórie (staré nastavenia uhol / kotva / bolt sa prevezmú)
-export function hwOf(J, cat) { const key = cat + 'T'; let id = J && J[key];
-  if (id == null) { if (cat === 'uhol' && J && J.uhol === 'none') id = 'none'; else if (cat === 'kotva' && J && J.kotva === 'none') id = 'none'; else if (cat === 'kotva' && J && J.kotva === 'chem') id = 'fis12'; else if (cat === 'svor' && J && J.bolt) id = 'm' + J.bolt; else id = DEF[key]; }
-  if (id === 'none') return null; const L = HW[cat] || [];      // L.all = celý katalóg aj mimo sortimentu (Databáza) – použité v projektoch sa nájdu
-  return (L.all || L).find(x => x.id === id) || L[0] || null; }
+
 // otvory v ramene uholníka (šírka W, výška H [mm], rozostup hs) – striedavo, od ohybu 12 mm a od okraja 8 mm; [x od stredu, y od ohybu]
 export function hwHoles(W, H, hs, it) { void hs; if (it && it.holes && Math.abs((it.a || H) - H) < 0.5) return it.holes.map(q => q.slice());      // presné otvory podľa výkresu výrobcu
   // typický vystužený uholník (BOVA / Würth / Rothoblaas WBR – orientačne): v strede ramena kotevný otvor Ø11 (široké Ø13) vo výške ~0,6 H,
@@ -61,11 +57,7 @@ export function hwHoles(W, H, hs, it) { void hs; if (it && it.holes && Math.abs(
   return o; }
 // KLINCE V OCEĽOVOM PLECHU PODĽA STN EN 1995-1-1 (tab. 8.2, 8.3.1.4 – rozostupy × 0,7 pri spoji oceľ – drevo; ρ_k ≤ 420, d < 5 mm):
 // a1 (∥ s vláknami) = 0,7 · (5 + 5|cos α|) d, a2 (⊥) = 0,7 · 5 d; zapustenie hrotu t_pen ≥ 6 d (profilované / kotviace) alebo 8 d (hladké) – 8.3.1.2
-export function nailMin(d, alpha = 0) { const c = Math.abs(Math.cos(alpha)); return {a1: 0.7 * (5 + 5 * c) * d, a2: 0.7 * 5 * d}; }
+
 // výber otvorov Ø5 v ramene: 'norma' = najviac klincov pri dodržaní a1 / a2 (os ∥ s vláknami: 'y' alebo 'x'), 'half' = každý 2., 'full' = všetky
-export function nailPick(H, d, grain, mode) { const idx = H.map((q, i) => i).filter(i => (H[i][2] || 5) <= 6);
-  if (mode === 'full') return new Set(idx); if (mode === 'half') return new Set(idx.filter((_, k) => k % 2 === 0));
-  const m = nailMin(d || 4), ok = [], par = q => grain === 'x' ? q[0] : q[1], per = q => grain === 'x' ? q[1] : q[0];
-  idx.slice().sort((i, j) => H[i][1] - H[j][1] || H[i][0] - H[j][0]).forEach(i => { const q = H[i]; if (ok.every(j => { const r = H[j]; return Math.abs(par(q) - par(r)) >= m.a1 - 1e-6 || Math.abs(per(q) - per(r)) >= m.a2 - 1e-6; })) ok.push(i); });
-  return new Set(ok); }
-export function nailPen(it, t) { if (!it) return null; const ring = /kotv|LBA|profil/i.test(it.n), need = (ring ? 6 : 8) * it.d, pen = it.l - (t || 0); return {pen, need, ok: pen >= need, ring}; }
+
+

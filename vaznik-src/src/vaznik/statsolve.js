@@ -37,7 +37,7 @@ export function solve2D(md, nSub = 10) {
   const SUPA = (md.sup || []).concat(SUPX);
   const K = Array.from({length: nd}, () => new Float64Array(nd)), F = new Float64Array(nd);
   SE.forEach(e => { const {l, c, s, E, A, I} = e, ea = E * A / l, a = 12 * E * I / l ** 3, b = 6 * E * I / l ** 2, d4 = 4 * E * I / l, f2 = 2 * E * I / l;
-    const kl = [[ea, 0, 0, -ea, 0, 0], [0, a, b, 0, -a, b], [0, b, d4, 0, -b, f2], [-ea, 0, 0, ea, 0, 0], [0, -a, -b, 0, a, -b], [0, b, f2, 0, -b, d4]], T = [[c, s, 0], [-s, c, 0], [0, 0, 1]];
+    const kl = [[ea, 0, 0, -ea, 0, 0], [0, a, b, 0, -a, b], [0, b, d4, 0, -b, f2], [-ea, 0, 0, ea, 0, 0], [0, -a, -b, 0, a, -b], [0, b, f2, 0, -b, d4]];
     const TT = Array.from({length: 6}, () => new Array(6).fill(0)); [0, 3].forEach(o => { TT[o][o] = c; TT[o][o + 1] = s; TT[o + 1][o] = -s; TT[o + 1][o + 1] = c; TT[o + 2][o + 2] = 1; }); e.kl = kl; e.T = TT;
     const [[a1, p1], [a2, p2]] = e.pl, fe = [l * (2 * a1 + a2) / 6, l * (7 * p1 + 3 * p2) / 20, l * l * (3 * p1 + 2 * p2) / 60, l * (a1 + 2 * a2) / 6, l * (3 * p1 + 7 * p2) / 20, -l * l * (2 * p1 + 3 * p2) / 60]; e.fe = fe;      /* náhradné uzlové zaťaženie lineárneho zaťaženia */
     const kg = Array.from({length: 6}, (_, r) => Array.from({length: 6}, (_, cc) => { let v = 0; for (let p = 0; p < 6; p++) { if (!TT[p][r]) continue; for (let q = 0; q < 6; q++) v += TT[p][r] * kl[p][q] * TT[q][cc]; } return v; }));
@@ -45,7 +45,7 @@ export function solve2D(md, nSub = 10) {
   let kmx = 0; for (let i = 0; i < nd; i++) kmx = Math.max(kmx, K[i][i]); dof.forEach(d => { K[d[2]][d[2]] += 1e-9 * kmx; });      /* uzol, kde sú všetky prúty kĺbové – pootočenie bez tuhosti */
   const sumF = [0, 0];
   (md.nl || []).forEach(p => { const d = dof[p.n]; if (!d) return; F[d[0]] += p.F[0] || 0; F[d[1]] += p.F[1] || 0; F[d[2]] += (p.F[2] || 0) * 1000; sumF[0] += p.F[0] || 0; sumF[1] += p.F[1] || 0; });
-  md.mem.forEach((m, mi) => { const mo = memOut[mi]; if (!mo) return; (m.P || []).forEach(p => { let se = null, at0 = true, bd = 1e9; mo.subs.forEach(e => { [[e.t0, true], [e.t1, false]].forEach(([t, z]) => { const d = Math.abs(t - p.t); if (d < bd) { bd = d; se = e; at0 = z; } }); }); if (!se) return;      /* najbližší bod delenia (bod pri uzle sa zlúčil s uzlom) */ d = at0 ? se.id.slice(0, 2) : se.id.slice(3, 5); F[d[0]] += p.F[0]; F[d[1]] += p.F[1]; sumF[0] += p.F[0]; sumF[1] += p.F[1]; }); });
+  md.mem.forEach((m, mi) => { const mo = memOut[mi]; if (!mo) return; (m.P || []).forEach(p => { let se = null, at0 = true, bd = 1e9; mo.subs.forEach(e => { [[e.t0, true], [e.t1, false]].forEach(([t, z]) => { const d = Math.abs(t - p.t); if (d < bd) { bd = d; se = e; at0 = z; } }); }); if (!se) return;      /* najbližší bod delenia (bod pri uzle sa zlúčil s uzlom) */ const d = at0 ? se.id.slice(0, 2) : se.id.slice(3, 5); F[d[0]] += p.F[0]; F[d[1]] += p.F[1]; sumF[0] += p.F[0]; sumF[1] += p.F[1]; }); });
   SE.forEach(e => { const [[a1, p1], [a2, p2]] = e.pl, ql = e.l * (a1 + a2) / 2, qt = e.l * (p1 + p2) / 2; sumF[0] += ql * e.c - qt * e.s; sumF[1] += ql * e.s + qt * e.c; });
   const fix = new Set(), spr = [];
   SUPA.forEach(u => { const d = dof[u.n]; if (!d) return; u.d.forEach((t, q) => { if (t === 't') fix.add(d[q]); else if (t === 's') { const kv = +(u.k && u.k[q]) || 0; if (kv > 0) { const kk = q === 2 ? kv * 1000 : kv / 1000; K[d[q]][d[q]] += kk; spr.push([d[q], kk]); } } }); });

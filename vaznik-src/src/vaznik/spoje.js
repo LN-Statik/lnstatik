@@ -54,7 +54,7 @@ const CC = new WeakMap();
 export const TOL0 = {end: 40, ul: 40, kv: 40, ext: 50, low: 100, join: 20, mg: 0, par: 11.5, cont: 10};      /* cont = len voľný koniec (14. 12.) */
 export const tol = () => Object.assign({}, TOL0, (getSp() || {}).tol || {});
 /* 14. 12. používateľ: rozmiestnenie zavetrovacieho väzníka W ako nastavenie (Spoje → F… → Rozmiestnenie); predvolené = SPP.zw */
-export const ZW_KEYS = ['step', 'min', 'max', 'top', 'span', 'endOff', 'gapMax'];
+const ZW_KEYS = ['step', 'min', 'max', 'top', 'span', 'endOff', 'gapMax'];
 export const zwP = () => { const o = Object.assign({}, SPP.zw), u = (getSp() || {}).zw || {}; ZW_KEYS.forEach(k => { if (u[k] != null && isFinite(+u[k])) o[k] = +u[k]; }); return o; };
 const tolSig = () => JSON.stringify([tol(), zwP()]);
 /* 14. 12.: na ktorý W spoj patrí – 'v' zvislý, 's' ležiaci, 'b' oba; predvolené podľa pravidla z 2. 12. (F01–F06 zvislý, F07/F08 ležiaci) */
@@ -97,7 +97,7 @@ function zwContacts(R, stand, fr) { const Z = zwP(), isW = S => SPP.kv.noHost.te
     out.push(Object.assign(f, {key: `zw:${k}`, kd: 'zw', sub: 'v', k, tm: S.tm, w2: S.w2, hB: 120, hw: 35, ends, nT, sg, ax: u, lc: dot2(at, [Math.abs(u[0]), Math.abs(u[1])]), ln: Math.round(dot2(at, [Math.abs(u[1]), Math.abs(u[0])]) / 1000)})); });
   // ležiaci (šikmý / vodorovný) W
   R.sol.forEach((S, k) => { if (!S.lie || !S.mx || !isW(S)) return; const {o, ex, ey, ez} = S.mx, W = v => [0, 1, 2].map(i => o[i] + v[0] * ex[i] + v[1] * ey[i] + v[2] * ez[i]);
-    const eh = norm([ex[0], ex[1], 0]), yh = norm([ey[0], ey[1], 0]); let n = 0;
+    const eh = norm([ex[0], ex[1], 0]), yh = norm([ey[0], ey[1], 0]); 
     const ctr = W([(R.byMark[S.tm].box[0] + R.byMark[S.tm].box[2]) / 2, (R.byMark[S.tm].box[1] + R.byMark[S.tm].box[3]) / 2, 0]), lcW = dot2(ctr, [Math.abs(yh[0]), Math.abs(yh[1])]);
     /* pás z viacerých kusov (styk) = jeden pás: kusy s rovnakým druhom a polohou naprieč sa spoja */
     const CH = {}; S.members.forEach(m => { if (!/pás/i.test(m.kind || '') || !m.V || !m.V.length) return; const yy = m.V.map(v => v[1]), kk = m.kind + ':' + Math.round(Math.min(...yy) / 20) + ':' + Math.round(Math.max(...yy) / 20); (CH[kk] = CH[kk] || {kind: m.kind, V: []}).V.push(...m.V); });
@@ -114,11 +114,11 @@ function zwContacts(R, stand, fr) { const Z = zwP(), isW = S => SPP.kv.noHost.te
           for (let i = 0; i < cnt; i++) { const s = a + Z.endOff + L0 * i / (cnt - 1), xs = al(s), v = vSpan(h.F.members, Math.max(h.F.box[0] + 1, Math.min(h.F.box[2] - 1, xs))); if (!v) continue;
             const zc = zAt(s), z0 = Math.max(H.z + v[0], zc - (zl1 - zl0) / 2), z1 = Math.min(H.z + v[1], zc + (zl1 - zl0) / 2); if (z1 - z0 < 20) continue;
             const pl = [mid[0] + eh[0] * (s - dot2(mid, eh)), mid[1] + eh[1] * (s - dot2(mid, eh))], ll = dot2(sub(pl, H.P0), H.n), Pe = [pl[0] - H.n[0] * ll + Xh[0] * H.w2, pl[1] - H.n[1] * ll + Xh[1] * H.w2, (z0 + z1) / 2];      /* hlava na vonkajšom líci väzníka */
-            out.push(Object.assign(fr(Xh, Pe), {key: `zw:${k}:${mi}:${h.k}:${i}`, kd: 'zw', sub: 's', k, tm: S.tm, host: H.tm, hostK: h.k, w2: H.w2, hB: 45, hw: 30, hd: 2 * H.w2, D: [-Xh[0], -Xh[1], 0], ax: yh, lc: lcW, wk: k})); n++; } }
+            out.push(Object.assign(fr(Xh, Pe), {key: `zw:${k}:${mi}:${h.k}:${i}`, kd: 'zw', sub: 's', k, tm: S.tm, host: H.tm, hostK: h.k, w2: H.w2, hB: 45, hw: 30, hd: 2 * H.w2, D: [-Xh[0], -Xh[1], 0], ax: yh, lc: lcW, wk: k})); } }
         else if (par < 0.3) {      /* pás na hornom páse väzníka (kríženie): 1 THT zhora do horného pásu */
           const den = eh[0] * H.n[0] + eh[1] * H.n[1]; if (Math.abs(den) < 1e-6) return; const t = dot2(sub(H.P0, mid), H.n) / den, p = [mid[0] + eh[0] * t, mid[1] + eh[1] * t], s = dot2(p, eh); if (s < s0 + 30 || s > s1 - 30) return;
           const xs = dot2(sub(p, H.P0), H.u) / hc; if (xs < h.F.box[0] || xs > h.F.box[2]) return; const v = vSpan(h.F.members, xs); if (!v) return; const zb = zAt(s) - (zl1 - zl0) / 2; if (Math.abs(zb - (H.z + v[1])) > 60) return;
-          out.push(Object.assign(fr([H.u[0], H.u[1], 0], [p[0], p[1], zb + (zl1 - zl0)]), {key: `zw:${k}:${mi}:${h.k}:x`, kd: 'zw', sub: 's', k, tm: S.tm, host: H.tm, hostK: h.k, w2: H.w2, hB: 45, hw: 30, hd: zl1 - zl0, D: [0, 0, -1], ax: yh, lc: lcW, wk: k})); n++; } }); }); });
+          out.push(Object.assign(fr([H.u[0], H.u[1], 0], [p[0], p[1], zb + (zl1 - zl0)]), {key: `zw:${k}:${mi}:${h.k}:x`, kd: 'zw', sub: 's', k, tm: S.tm, host: H.tm, hostK: h.k, w2: H.w2, hB: 45, hw: 30, hd: zl1 - zl0, D: [0, 0, -1], ax: yh, lc: lcW, wk: k})); } }); }); });
   // prvý W od štítu v rade (pod OSB): krajný W v skupine (rovnaký druh, rovnaká os, zvislé aj rovnaký rad)
   const G = {}; out.forEach(c => { if (c.sub === 'v') return; const g = c.sub + ':' + (Math.abs(c.ax[0]) > Math.abs(c.ax[1]) ? 'x' : 'y') + ':' + (c.sub === 'v' ? c.ln : ''); (G[g] = G[g] || []).push(c); });
   Object.values(G).forEach(L => { const lo = Math.min(...L.map(c => c.lc)), hi = Math.max(...L.map(c => c.lc)); L.forEach(c => { c.gab = Math.abs(c.lc - lo) < 300 || Math.abs(c.lc - hi) < 300 ? 1 : 0; }); });
@@ -293,7 +293,7 @@ export {MAT};
 
 // ------------------------------------------------------------------ výpis (montáž: typ × počet; sklad: súčty prostriedkov)
 // rezerva kotiev na styky pomúrníc (styky nepoznáme – reže sa na stavbe): Σ dĺžka pomúrníc / 5 m × 2 (odporúčanie zo stavby, používateľ 30. 11.)
-export function pomRezerva(R, SP) { const t = 'A01'; if (!R || !(SP.list || []).some(s => s.t === t)) return null; const Ltot = platesOf(R).reduce((a, p) => a + p.pieces.reduce((b, q) => b + q.s1 - q.s0, 0), 0); if (!Ltot) return null;
+function pomRezerva(R, SP) { const t = 'A01'; if (!R || !(SP.list || []).some(s => s.t === t)) return null; const Ltot = platesOf(R).reduce((a, p) => a + p.pieces.reduce((b, q) => b + q.s1 - q.s0, 0), 0); if (!Ltot) return null;
   return {t, n: Math.ceil(Ltot / 5000) * 2, L: Ltot}; }
 export function vypis(SP, L, R) { const RZ = pomRezerva(R, SP);
   const cnt = {}, loose = {}; (SP.list || []).forEach(s => { if (s.pr) { if (!s.sub) { const k = Math.max(1, Math.round(+((s.rn || [])[0]) || 1)) * Math.max(1, Math.round(+((s.rn || [])[1]) || 1)), p = L.pr[s.pr]; loose[s.pr] = (loose[s.pr] || 0) + k; (s.acc || []).forEach(a => { loose[a.pr] = (loose[a.pr] || 0) + (a.n || 1) * k; });

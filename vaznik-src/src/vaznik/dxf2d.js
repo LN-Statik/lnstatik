@@ -29,7 +29,7 @@ function ent(type, G) {
   else if (type === 'POLYLINE') { e.p = []; e.cl = (num(g(70)) & 1) === 1; }
   else if (type === 'VERTEX') e.p = [num(g(10)), num(g(20))];
   else if (type === 'HATCH') { const X = [], Y = []; let on = false; G.forEach(([c, v]) => { if (c === 91) on = true; else if (c === 75 || c === 98) on = false; else if (!on) return; else if (c === 10 || c === 11) X.push(num(v)); else if (c === 20 || c === 21) Y.push(num(v)); });      /* len body hranice (bez bodu výšky a semienok) */ if (X.length && Y.length) e.bb = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
-    { const P = []; let on2 = false, et = 0, x = null; G.forEach(([c, v]) => { if (c === 91) on2 = true; else if (c === 75 || c === 98) on2 = false; else if (!on2) return; else if (c === 72) et = +v; else if (c === 10) x = num(v); else if (c === 20 && x != null) { P.push(x, num(v)); x = null; } });
+    { const P = []; let on2 = false, x = null; G.forEach(([c, v]) => { if (c === 91) on2 = true; else if (c === 75 || c === 98) on2 = false; else if (!on2) return; else if (c === 10) x = num(v); else if (c === 20 && x != null) { P.push(x, num(v)); x = null; } });
       if (P.length >= 6) e.pts = P; } }      /* body hranice v poradí (začiatky hrán / vrcholy) – obrys výplne */      /* len farba a rozsah výplne (4. 12.: pomúrnica = výplň farby 9) */
   return e;
 }
@@ -71,7 +71,7 @@ export function parseDxf(text) {
 
 // ---------------------------------------------------------------- zápis (R12 / AC1009 – otvorí každý CAD; pôvodné čiary, texty + symboly ako bloky)
 const ACI_RGB = {1: 0xFF0000, 2: 0xFFFF00, 3: 0x00FF00, 4: 0x00FFFF, 5: 0x0000FF, 6: 0xFF00FF, 7: 0xFFFFFF, 8: 0x808080, 9: 0xC0C0C0};
-export function rgbToAci(rgb) { let best = 7, bd = 1e9; for (const [k, v] of Object.entries(ACI_RGB)) { const d = ((v >> 16) - (rgb >> 16)) ** 2 + (((v >> 8) & 255) - ((rgb >> 8) & 255)) ** 2 + ((v & 255) - (rgb & 255)) ** 2; if (d < bd) { bd = d; best = +k; } } return best; }
+function rgbToAci(rgb) { let best = 7, bd = 1e9; for (const [k, v] of Object.entries(ACI_RGB)) { const d = ((v >> 16) - (rgb >> 16)) ** 2 + (((v >> 8) & 255) - ((rgb >> 8) & 255)) ** 2 + ((v & 255) - (rgb & 255)) ** 2; if (d < bd) { bd = d; best = +k; } } return best; }
 const f = v => (Math.round(v * 1000) / 1000).toString();
 // BL = {meno: [[typ, '#rrggbb', [..]]]} (blok2d.js), syms = [{n, x, y, r, m}] (m = zrkadlo podľa osi y bloku)
 export function writeDxf(D, syms, BL, symLayer = 'SPOJE') {

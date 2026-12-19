@@ -3,9 +3,9 @@
 // Staré časti (.pmr, MXF, výrobné PDF, statika, výkres väzníka, kontrola, výstupy) sú v vaznik-src/archiv/ – len na čítanie, nie sú súčasťou programu.
 import {preOf, grpHid} from './skupiny.js';
 import * as THREE from 'three';
-import {LineSegments2} from 'three/examples/jsm/lines/LineSegments2.js';
-import {LineSegmentsGeometry} from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import {LineMaterial} from 'three/examples/jsm/lines/LineMaterial.js';
+
+
+
 import {createNav} from './nav3d.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -16,23 +16,23 @@ import {contacts, platesOf, zavApply, POME, lowBlocked} from './spoje.js';
 import {navrh2d, whoEnds} from './navrh2d.js';
 import {pomSpoj, stenyRohy, stenySev} from './steny2d.js';
 import {objAt, objInfo, stenyObj, vaznikyObj, polyD, segDist} from './objekty.js';
-import {EMPTY_D, drwMerge, drwTool, roofEdges, DRW_TPL, impWalls, impCheck} from './kreslenie.js';
+import {EMPTY_D, drwMerge, drwTool, roofEdges, impWalls, impCheck} from './kreslenie.js';
 import {natFromIfc, natSet, natPack, natUnpack, natSpan, natRoof} from './natyp.js';
 import {SPS, spView, spInit, spLoad, spLayer3d, spPalette, thumbOf, spSaveStat, spUndo, spRedo} from './spui.js';
 import {lib as spLib} from './spkat.js';
 import {call} from '../tectum/api.js';
 import {dxfDecode} from './dxf2d.js';
-import {pieces} from './osad2d.js';
+
 import {pfxDialog} from './predpony.js';
 import {wheelKind} from './wheel.js';
 import {diskOk, diskInfo, diskPick, diskClear, diskDir, diskJobs, diskFind, diskBuf} from './disk.js';
 import {diagInit, diagKey, diagChanged, diagSrc} from './diag.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const fmL = v => typeof v === 'string' ? v.split('/').map(x => fm(+x)).join(' / ') : fm(v);
+
 const fm = (v, d = 0) => v == null || !isFinite(v) ? '–' : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('sk-SK', {minimumFractionDigits: d, maximumFractionDigits: d});
 const LS = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, LSset = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* nič */ } };
-const BLUE = '#1F5FA8', WOOD = '#E9CF97', WOOD_L = '#F4E6C2', WOOD_D = '#3A2E1E', GREEN = '#2E7D4F', RED = '#C62828', ORANGE = '#E07B00';
+
 
 // stav karty (ostáva pri prepínaní kariet; dáta zákazky sa nemenia)
 const PAR = (() => { try { return window.VZHOST || null; } catch (e) { return null; } })();      /* 12. 12.: samostatný Väzník – zákazky, rola, predpony zo servera (tectum/host.js), nie z Tectumu */
@@ -82,7 +82,7 @@ function ldSave() { const M = ldMs(), S = VZ.steps || []; S.forEach(s => { if (s
 function curP() { const el = HOST && HOST.querySelector('.vp2 .vpf'); if (!el) return VZ.pT || 0; const m = getComputedStyle(el).transform; const a = m && m.startsWith('matrix(') ? parseFloat(m.slice(7)) : NaN; return isFinite(a) ? a : VZ.pT || 0; }
 function progTo(el, f, ms) { if (!el) return; void el.offsetWidth;      /* nový prvok: najprv zobraziť východzí stav, potom animovať */ el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.25,.6,.45,1)` : 'none'; el.style.transform = `scaleX(${Math.max(0, Math.min(1, f)).toFixed(4)})`; }
 function step(k, st, t, f) { const s = (VZ.steps || []).find(x => x.k === k); if (!s) return; if (st === 'run' && s.st !== 'run') s.t0 = performance.now(); if ((st === 'ok' || st === 'skip') && s.t0) s.ms = performance.now() - s.t0; if (st) s.st = st; if (t != null) s.t = t; s.f = f != null ? f : st === 'ok' || st === 'skip' ? 1 : s.f; prog(); }
-function pct() { const S = VZ.steps || []; return S.length ? Math.round(S.reduce((a, s) => a + (s.st === 'ok' || s.st === 'skip' || s.st === 'err' ? 1 : s.st === 'run' ? Math.min(.95, s.f || .15) : 0), 0) / S.length * 100) : 0; }
+
 function progHtml() { const S = VZ.steps || []; VZ.pT = curP(); setTimeout(progAnim, 30);      /* prekreslenie: čiara pokračuje z miesta, kde bola */      /* LNholz (3. 12.): číslo zákazky, tenká vínová čiara, pod ňou práve bežiaci krok – bez zelených bodiek */
   return `${pickBg()}<div class="vzk-prog vp2"><span class="vpz">${esc(VZ.zk)}</span><div class="vpb"><i class="vpf" style="width:100%;transform-origin:0 50%;transform:scaleX(${(VZ.pT || 0).toFixed(4)})"></i>${S.map((s, k) => `<i class="vpd ${s.st}"></i>`).join('')}</div><span class="vpt">${esc(stepLab())}</span></div>`; }
 function stepLab() { const S = VZ.steps || [], r = S.find(x => x.st === 'run') || S.find(x => x.st === 'wait'); return r ? r.n : 'Hotovo'; }
@@ -164,7 +164,7 @@ export async function vzkLoad(zk) {
 
 // ------------------------------------------------------------------ stránka
 export function vzkOpen(page) { HOST = page; draw(); }
-function status() { const el = HOST && HOST.querySelector('.vzk-msg'); if (el) el.textContent = VZ.msg; }
+
 const PODS = () => { const U = VZ.used || {}; if (U.ifc) return [[U.ifc, '3D model (.ifc)'], [U.pd, 'Pôdorys (.dxf)'], [U.pj, 'Export strechy (.json)'], [U.bvx, 'Píla (.BVX)']];      /* 11. 12.: export Pamiru – stačia tieto tri */ return [[U.pmr, 'Projekt (.pmr)'], [U.mxf, 'MXF – výroba'], [U.vv, 'Výrobný výkres'], [U.tl, 'TrussList'], [U.vk, 'Výkres krovu' + (U.vk && U.vk.kind && U.vk.kind !== 'výrobný' ? ' (' + U.vk.kind + ')' : '')], [U.v3d, '3D výkres'], [U.mat, 'Materiál .xlsx'], [U.laser && U.laser.length ? U.laser : null, 'Laser DXF' + (U.laser && U.laser.length ? ' (' + U.laser.length + ')' : '')]]; };
 /* 12. 12.: podklady v poriadku = .ifc, .dxf, .json načítané a pomúrnica sedí (.BVX je nepovinný) */
 const podOk = (U, R) => U.slice(0, 3).every(x => x[0]) && !(R && R.pom && !R.pom.ok) && !VZ.err;
@@ -175,7 +175,7 @@ function chips() {
   return PODS().map(([f, t]) => `<li class="${f ? 'ok' : ''}" title="${esc(f ? (Array.isArray(f) ? f.map(x => x.rel).join('\n') : f.rel) : 'nenájdené')}"><i>${f ? '✓' : '–'}</i>${esc(t)}</li>`).join('');
 }
 // pracovné prostredie: režimy podľa postupu práce (Strecha → Spoje → Pôdorys / Väzník → Výpis → Kontrola)
-const MODES = [['spoje', '3D', 'model strechy v 3D (náhľad)'], ['plan', '2D', 'pôdorys so symbolmi spojov (z DXF)'], ['vyk', 'Výkres', 'výkres spojov na A3 – tlač / PDF']];
+
 /* 11. 12. používateľ: „všetko staré daj preč, nech to nie je súčasťou programu“ – Väzník (výkres), Výpis, Výstupy, Kontrola, Statika, starý loader sú v archiv/ */
 
 const P2D = import('./plan2d.js'); let P2M = null; P2D.then(m => { P2M = m; }).catch(() => {}); const lyLocked = n => { const L = P2M && P2M.plan2dLock ? P2M.plan2dLock() : null; return !!(L && L.has(n)); }; SPS._lyLocked = lyLocked;      /* hladiny zamknuté v 2D platia pre výber všade */      /* 2D sa načíta hneď pri štarte – prepnutie bez čakania */      /* 3. 12. používateľ: „tú statiku zatiaľ vypni“ – kód ostáva, len sa neponúka */
@@ -248,7 +248,7 @@ function roofInfo() { const R = VZ.R; if (!R || R.stub) return null; const L = V
     ['Konštrukcia', [['Väzníky', (R.sol || []).length + ' ks', T.length + ' typov'], ['Rezivo', mats.join(', ') || '–'], ['Steny', WS.length + ''], ['Pomúrnica', pmL ? f1(pmL / 1000, 2) + ' m' : '–', pmV ? f1(pmV / 1e9, 3) + ' m³' : '']]]]; }
 window.addEventListener('lnsvz-mode', e => { if (e.detail && e.detail.m) setMode(e.detail.m); });
 function roSync() { const ro = !VZ.work; SPS.ro = ro; if (ro) { SPS.P = SPS.T = null; SPS.sel = null; SPS.msel = []; SPS.libOpen = false; if (VZ.view !== '3d') VZ.view = '3d'; SPS.on = true; } }
-export function vzkPick() { VZ.pick = true; draw(); }
+
 /* výber zákazky v štýle prihlásenia (2. 12.): tmavé pozadie s jemnými vrstevnicami, karta, tlmená vínová */
 let PKBG = ''; function pickBg() { if (!PKBG) { let o = ''; [[260, 220], [1200, 700]].forEach(([cx, cy]) => { for (let k = 0; k < 16; k++) { const p = []; for (let i = 0; i <= 360; i += 4) { const a = i * Math.PI / 180, r = 40 + k * 34 + 18 * Math.sin(a * 3 + k * .45) + 10 * Math.sin(a * 5 - k * .8); p.push((cx + r * Math.cos(a) * 1.3).toFixed(0) + ',' + (cy + r * Math.sin(a) * .85).toFixed(0)); } o += `<polygon points="${p.join(' ')}" stroke-opacity="${k % 5 ? .028 : .05}"/>`; } }); PKBG = `<div class="vz-pkbg" aria-hidden="true"><svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="#fff">${o}</g></svg></div>`; } return PKBG; }
 /* umiestnenia (2. 12.): vlastný priečinok projektov a výstupov na tomto počítači */
@@ -273,7 +273,7 @@ function draw() {
   roSync();
   if (!HOST || !HOST.isConnected) return;
   const R = VZ.R, U = PODS(), m = R ? modeOf() : 'none';
-  const ar = R ? roofArea(R) : null, inFr = window.parent !== window, f1 = v => v.toLocaleString('sk-SK', {maximumFractionDigits: 1, minimumFractionDigits: 1});
+  const ar = R ? roofArea(R) : null, f1 = v => v.toLocaleString('sk-SK', {maximumFractionDigits: 1, minimumFractionDigits: 1});
   const arH = R && ar && ar.plan > 1 ? `<div class="ws-ar" title="${esc(ar.faces.map((f, i) => 'rovina ' + (i + 1) + ': ' + f1(f.s) + ' m² · ' + f.deg.toFixed(1).replace('.', ',') + '°').join('\n'))}"><span class="ar-s" title="plocha strechy v sklone ${f1(ar.slope)} m²">${Math.round(ar.slope)}</span><i class="ar-d"></i><span class="ar-p" title="plocha strechy v pôdoryse ${f1(ar.plan)} m²">${Math.round(ar.plan)}</span><span class="ar-u">m²</span></div>`      /* 13. 12. používateľ (návrh 18): v sklone | v pôdoryse, celé m² */ : '';
   const ico = d => `<svg viewBox="0 0 24 24" width="17" height="17"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   /* 12. 12. používateľ (2. verzia): len dve miesta – výber zákazky a modelový priestor (2D / 3D). Ikona ✓ = podklady + kontrola.
@@ -314,7 +314,7 @@ function draw() {
       fb.onclick = () => { try { if (fsEl()) (D.exitFullscreen || D.webkitExitFullscreen).call(D); else { const r = tgt.requestFullscreen ? tgt.requestFullscreen({navigationUI: 'hide'}) : tgt.webkitRequestFullscreen && tgt.webkitRequestFullscreen(); if (r && r.catch) r.catch(() => { const de = document.documentElement; (de.requestFullscreen || de.webkitRequestFullscreen).call(de); }); } } catch (e) { console.warn(e); } }; } }
   { const sb = HOST.querySelector('#ws-set'); if (sb) sb.onclick = () => pfxDialog(document.body, {roof: roofInfo}); }      /* 4. 12.: Nastavenia – dohodnuté predpony prvkov */
   { const pb = HOST.querySelector('#ws-pod'), pp = HOST.querySelector('#ws-pop'); if (pb && pp) { pb.onclick = ev => { ev.stopPropagation(); pp.classList.toggle('open'); }; pp.onclick = ev => ev.stopPropagation(); if (!HOST._popL) { HOST._popL = 1; HOST.addEventListener('click', () => { const q = HOST.querySelector('#ws-pop'); if (q) q.classList.remove('open'); }); } } }
-  HOST.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { if ((b.dataset.wk === '1') === VZ.work) return; VZ.work = b.dataset.wk === '1'; if (!VZ.work && VZ.rep) repClose(); if (V3 && V3.vwPick && VZ.work) V3.vwPick(null); VZ.noRb = true; draw(); VZ.noRb = false; });      /* prepnutie bez prestavby 3D – len hlavička, panely a farby (používateľ 30. 11.) */
+  HOST.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { if ((b.dataset.wk === '1') === VZ.work) return; VZ.work = b.dataset.wk === '1'; if (V3 && V3.vwPick && VZ.work) V3.vwPick(null); VZ.noRb = true; draw(); VZ.noRb = false; });      /* prepnutie bez prestavby 3D – len hlavička, panely a farby (používateľ 30. 11.) */
   { const lb = HOST.querySelector('#ws-lgb'), lp = HOST.querySelector('#ws-lgp'); if (lb && lp) { lb.onclick = ev => { ev.stopPropagation(); lp.classList.toggle('open'); }; document.addEventListener('pointerdown', ev => { if (!lp.contains(ev.target) && ev.target !== lb && !lb.contains(ev.target)) lp.classList.remove('open'); }); } }
   { const o = HOST.querySelector('#ws-out'); if (o) o.onclick = () => { try { PAR && PAR.logout && PAR.logout(); } catch (e) { /* nič */ } }; }
   { const k = HOST.querySelector('#vzk-pk'); if (k) k.onclick = () => { VZ.pick = !VZ.pick; draw(); }; }
@@ -473,7 +473,7 @@ const WOOD3 = 0xFFF8EE, SOLID3 = 0xA9B88E,      /* krokvy, nárožné krokvy a i
 const brCol = k => { const K = BR_KINDS.find(x => x.k === k); return K ? new THREE.Color(K.col).lerp(new THREE.Color(0xE6E3DD), 0.12).getHex() : BRW3; };
 /* 14. 12. používateľ: výber pozadia (ikona pri Vrstvách) – platí pre Plné aj Spojovací */
 const BG3P = [['svet', 'Svetlé', [['#E3E9F0', 0], ['#C2CBD5', 1]]], ['tmav', 'Tmavšie sivomodré', [['#C6CFD9', 0], ['#97A3B1', 1]]], ['zem', 'Obloha a zem', [['#DCE6F0', 0], ['#C9D3DD', 0.5], ['#B7B0A5', 0.75], ['#A49C90', 1]]],
-  ['jedna', 'Jednofarebné', [['#D3DAE2', 0], ['#D3DAE2', 1]]], ['graf', 'Grafit', [['#2C3036', 0], ['#17191C', 1]]], ['cad', 'Ako v 2D (čierne)', [['#000000', 0], ['#000000', 1]]]], BG3PRI = [['#262A30', 0], ['#17191C', 1]];
+  ['jedna', 'Jednofarebné', [['#D3DAE2', 0], ['#D3DAE2', 1]]], ['graf', 'Grafit', [['#2C3036', 0], ['#17191C', 1]]], ['cad', 'Ako v 2D (čierne)', [['#000000', 0], ['#000000', 1]]]];
 const bgStops = () => { const v = LS('lnsm_vzk_bg3') || 'svet'; return (BG3P.find(x => x[0] === v) || BG3P[0])[2]; }, stopsCss = S => `linear-gradient(180deg,${S.map(([c, p]) => c + ' ' + Math.round(p * 100) + '%').join(',')})`;
 const bgDark = () => { const c = new THREE.Color(bgStops()[0][0]); return c.r + c.g + c.b < 1.2; };
 /* ZOBRAZENIE SPOJOVACÍ (14. 12. používateľ: „nie je to priesvitné; potrebujem vidieť aj steny a kotvy“): krov, pomúrnica, steny plné v pokojnej sivej („hlina“, svetlá alebo tmavá podľa pozadia), kovanie vo farbe detailu navrchu */
@@ -566,7 +566,7 @@ function view3d(box) {
         else { const q = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => ins(a[0] + sx * e, a[1] + sy * e, m[2])), c = q.filter(Boolean).length; drop = c === 4 || (c === 2 && (q[0] === q[1] || q[1] === q[2])); }      /* zvislá hrana: len skutočný roh (1 alebo 3 štvrtiny vnútri) */
         if (!drop) K.push(...a, ...b); }
       eg.dispose(); if (!K.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(K, 3)); const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({color: L3.pl.wallE[0], transparent: true, opacity: L3.pl.wallE[1]})); l.userData.wallE = 1; if (wm.userData.wid) l.userData.wid = wm.userData.wid; l.raycast = () => {}; G.add(l); }); };
-  const wallEdge = wm => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(wm.geometry, 30), new THREE.LineBasicMaterial({color: L3.pl.wallE[0], transparent: true, opacity: L3.pl.wallE[1]})); e.userData.wallE = 1; if (wm.userData.wid) e.userData.wid = wm.userData.wid; e.raycast = () => {}; G.add(e); };
+  
   Object.entries(per).forEach(([mk, L]) => { const g = mergeGeometries(L, false); L.forEach(q => q.dispose()); if (!g) return;
     const wc = woodOf(mk), mat = mats[mk] = new THREE.MeshStandardMaterial({color: wc, map: woodGrain(), roughness: 0.85, metalness: 0, envMapIntensity: 0.55, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1}); mat.userData.base = wc;
     const me = new THREE.Mesh(g, mat); me.userData.mk = mk; G.add(me); meshes.push(me);
@@ -579,7 +579,7 @@ function view3d(box) {
   let WALLG = []; const buildWalls = () => { WALLG.forEach(o => { G.remove(o); if (o.geometry) o.geometry.dispose(); }); WALLG = []; const n0 = G.children.length, WE = [];      /* hrany stien sa kreslia až na konci – bez čiar medzi spojenými stenami */
   { const WS = R.pmr.layout.walls || [], CH = chimneysOf(WS), zbs = WS.map(w => w.zb).filter(v => v != null), zm = zbs.length ? zbs.sort((a, b) => zbs.filter(v => v === b).length - zbs.filter(v => v === a).length)[0] : -3000;
     const ext = (P, z, h) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(p => new THREE.Vector2(p[0] / 1000, p[1] / 1000))), {depth: h, bevelEnabled: false}); g.translate(0, 0, z); return g; };
-    const zTop = Math.max(0, ...R.sol.flatMap(S => S.members.flatMap(m => m.V.map(v => W(S, v)[2])))), PG = [];
+    const zTop = Math.max(0, ...R.sol.flatMap(S => S.members.flatMap(m => m.V.map(v => W(S, v)[2]))));
     beamSplit(WS, zm).forEach(([w, i]) => { if (!w.poly || w.poly.length < 3) return; const zb = (w.zb != null ? w.zb : zm) / 1000;      /* stena so zvýšeným spodkom (Pamir zb −300) = nosník nad otvorom / medzi stĺpmi – tak to má byť (používateľ 30. 11.) */
       if (CH.has(i)) { G.add(new THREE.Mesh(ext(w.poly, zb, zTop + 0.5 - zb), new THREE.MeshStandardMaterial({color: 0x9C5E48, roughness: 0.95}))); return; }
       const lay = w.pl != null || w.gap != null, ph = lay ? (w.ph || 0) / 1000 : 0.045, wt = ((w.zt || 0) - (lay ? (w.gap || 0) : 0)) / 1000, mt = wt - (lay ? ph : 0.045);
@@ -652,9 +652,9 @@ function view3d(box) {
   const bb = new THREE.Box3().setFromObject(G); if (bb.isEmpty()) bb.set(new THREE.Vector3(-1, -1, 0), new THREE.Vector3(11, 9, 4));      /* 15. 12.: prázdny nový projekt – pohľad na plochu 12 × 10 m */ const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()).length();
   // PREHLIADAČ – „wau“ zobrazenie (používateľ 30. 11.): filmové tóny, mäkké tiene, tieň na zemi, jemný prechod pozadia; v pracovnom režime vypnuté (rýchlosť)
   // „Krajina“: obloha (prechod) + zem (tráva) + jemný opar do diaľky
-  let PR = null; const cvTex = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; f(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  let PR = null; 
   const pretty = on => { on = !!on; if (on === !!PR) return;
-    if (on) { const R = Math.max(5, sz), zmin = bb.min.z;
+    if (on) { const R = Math.max(5, sz);
       renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0; const hemi = scene.children.find(o => o.isHemisphereLight), hi = hemi ? hemi.intensity : 0, si = sun.intensity, sc0 = sun.color.getHex(); if (hemi) { hemi.intensity = 0.8; hemi.color.set(0xD9E4F5); hemi.groundColor.set(0xA7B0BE); } sun.intensity = 2.3; sun.color.set(0xFFE6C4); head.intensity = 0.15;      /* teplé svetlo, studené odvrátené strany */      /* 14. 12.: svetlo zboku – strany steny (a prvkov) majú zreteľne iný jas, bez tieňov */      /* 14. 12.: viac tvaru – strany prvkov sa od seba lepšie odlíšia (bez tieňov) */ sun.color.setHex(0xfff1e0); 
       
       const sp0 = sun.position.clone(); sun.position.copy(c).add(new THREE.Vector3(-0.28, -0.85, 0.6).normalize().multiplyScalar(R * 1.6)); sun.target.position.copy(c); scene.add(sun.target);
@@ -714,7 +714,7 @@ function view3d(box) {
   const secCaps = L => { if (CAPS) { scene.remove(CAPS); CAPS.traverse(c => { if (c.geometry) c.geometry.dispose(); }); CAPS = null; CAPH.forEach(ch => { ch.visible = true; }); CAPH.clear(); } SPS._caps = []; SPS._roofSeg = []; if (!L) return;
     SPS._caps = []; SPS._roofSeg = []; const n = L[0].normal.clone(), k = -L[0].constant + 0.12, up = new THREE.Vector3(0, 0, 1), u = new THREE.Vector3().crossVectors(n, up).normalize(); CAPS = new THREE.Group(); CAPS.userData.caps = 1;
     const mW = new THREE.MeshBasicMaterial({color: 0x5E646C, side: THREE.DoubleSide}), mP = new THREE.MeshBasicMaterial({color: 0x9C948A, side: THREE.DoubleSide}), mL = new THREE.LineBasicMaterial({color: 0xC4CAD1}), a = new THREE.Vector3(), b = new THREE.Vector3();
-    G.children.forEach(ch => { const ud = ch.userData; if (!ch.isMesh || !ch.visible || !(ud.wall || ud.pom) || !ch.geometry || !ch.geometry.attributes.position) return; ch.updateMatrixWorld(); const P = ch.geometry.attributes.position, I = ch.geometry.index, cnt = I ? I.count : P.count, Q = [];
+    G.children.forEach(ch => { const ud = ch.userData; if (!ch.isMesh || !ch.visible || !(ud.wall || ud.pom) || !ch.geometry || !ch.geometry.attributes.position) return; ch.updateMatrixWorld(); const P = ch.geometry.attributes.position, I = ch.geometry.index, cnt = I ? I.count : P.count;
       const vx = (i, v) => v.fromBufferAttribute(P, I ? I.getX(i) : i).applyMatrix4(ch.matrixWorld);
       /* 18. 12. používateľ („osadil som krokvu a v reze je medzera“): pomúrnica sa v reze kreslí ako jej obrys po celej šírke prvku (rezy cez obe líca aj os), nie len v jednej rovine
          za prvkom – keď pomúrnica nekríži prvok kolmo, prvok leží na hrane, ktorú by jeden rez neukázal */
@@ -744,7 +744,7 @@ function view3d(box) {
   const spL = spLayer3d({R, G, cam, ctl, xray: (on, op) => xray(on, op), anaHide: on => { const AW = anaMats(); box.classList.toggle('ws-ana', on);      /* 14. 12. používateľ: v statike bez nástrojov 3D vľavo dole */ G.children.forEach(ch => { const u = ch.userData, bud = ((u.wall || u.wallE) && !SPS.anaHW) || ((u.pom || u.pomCut) && !SPS.anaHP) || u.roofPmr;      /* 19. 12.: strešné roviny z Pamiru ostávajú aj v statike */ if (!u.spl) ch.visible = bud || !on; if (!on && ((u.mk != null && grpHid().has(preOf(u.mk))) || (u.mkE != null && grpHid().has(preOf(u.mkE))))) ch.visible = false;      /* 15. 12.: skryté skupiny aj v 3D */      /* Vrstvy statiky: anaHW steny, anaHP pomúrnica */
       /* 14. 12. používateľ: „chcem vidieť aj spodnú časť budovy – kam to budem podopierať“: steny a stĺpy pokojne priesvitné sivé s obrysom, pomúrnica plná teplá sivá */
       if (ch.isMesh && (u.wall || u.pom)) { if (on) { if (!u.matA) u.matA = ch.material; ch.material = u.pom ? AW.p : AW.w; } else if (u.matA) { ch.material = u.matA; delete u.matA; } }
-      if (ch.isLineSegments && u.wallE) { if (on) { if (!u.matA) u.matA = ch.material; ch.material = AW.e; } else if (u.matA) { ch.material = u.matA; delete u.matA; } } }); try { bgSet(); } catch (e) { setTimeout(() => { try { bgSet(); } catch (e2) { /* nič */ } }, 0); } need = true; },      /* 15. 12. (chyba pri znovuotvorení v statike): pozadie až po dostavaní 3D */      /* 14. 12.: statika má vlastné tmavé pozadie */      /* 14. 12.: statika – bez dreva, stien a pomúrnice */ onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d, dir) => focusAt(P, d, dir), rebuildBr: () => { BPC.delete(R); buildBr(); need = true; }, memRole: id => (MEM[id] || {}).role, memInfo: id => MEM[id], memAll: () => MEM, zavSchema: r => zavSchema(r), zavMode: on => zavMode(on), rebuildPom: () => { buildPom(); if (POMON) POMG.forEach(pomLook); if (box.classList.contains('ws-ana')) { const AW = anaMats(); G.children.forEach(ch => { const u = ch.userData; if (ch.isMesh && u.pom && !u.matA) { u.matA = ch.material; ch.material = AW.p; } }); } },      /* 18. 12. používateľ: „z 2D do 3D sa zmení farba pomúrnice“ – nová pomúrnica v statike dostane farbu statiky */ pomMode: on => pomMode(on), tint: on => tint(on), tintPts: P => tintPts(P), rez: nm => { if (nm && DT.on) DT.close(); if (nm) VZ._geo0 = JSON.stringify((SPS.SP && SPS.SP.geo) || {}); rezCrumb(nm); if (!nm && ((VZ._geo0 != null && VZ._geo0 !== JSON.stringify((SPS.SP && SPS.SP.geo) || {})) || VZ._rezDirty)) { VZ._geo0 = null; VZ._rezDirty = false; setTimeout(() => { try { rebuild3d(); } catch (e) { console.warn('3D po úprave väzníka', e); } }, 0); } else if (!nm) VZ._geo0 = null; },      /* úprava v reze → po odchode 3D nanovo */ planes: L => {      /* úprava väzníka (statika) – kreslenie sa vždy zavrie */ renderer.clippingPlanes = L || []; secCaps(L && L.length === 2 ? L : null); need = true; }, clip: (P, r) => { if (SPS.mod) return; if (!P) { renderer.clippingPlanes = []; need = true; return; } const Pv = V3v(P.map(v => v / 1000)), pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+      if (ch.isLineSegments && u.wallE) { if (on) { if (!u.matA) u.matA = ch.material; ch.material = AW.e; } else if (u.matA) { ch.material = u.matA; delete u.matA; } } }); try { bgSet(); } catch (e) { setTimeout(() => { try { bgSet(); } catch (e2) { /* nič */ } }, 0); } need = true; },      /* 15. 12. (chyba pri znovuotvorení v statike): pozadie až po dostavaní 3D */      /* 14. 12.: statika má vlastné tmavé pozadie */      /* 14. 12.: statika – bez dreva, stien a pomúrnice */ onPost: f => posts.push(f), dom: renderer.domElement, need: () => { need = true; }, changed: () => palDraw(), openMod: k => openMod(k), closeMod: () => closeMod(), focus: (P, d, dir) => focusAt(P, d, dir), rebuildBr: () => { buildBr(); need = true; }, memRole: id => (MEM[id] || {}).role, memInfo: id => MEM[id], memAll: () => MEM, zavSchema: r => zavSchema(r), zavMode: on => zavMode(on), rebuildPom: () => { buildPom(); if (POMON) POMG.forEach(pomLook); if (box.classList.contains('ws-ana')) { const AW = anaMats(); G.children.forEach(ch => { const u = ch.userData; if (ch.isMesh && u.pom && !u.matA) { u.matA = ch.material; ch.material = AW.p; } }); } },      /* 18. 12. používateľ: „z 2D do 3D sa zmení farba pomúrnice“ – nová pomúrnica v statike dostane farbu statiky */ pomMode: on => pomMode(on), tint: on => tint(on), tintPts: P => tintPts(P), rez: nm => { if (nm && DT.on) DT.close(); if (nm) VZ._geo0 = JSON.stringify((SPS.SP && SPS.SP.geo) || {}); rezCrumb(nm); if (!nm && ((VZ._geo0 != null && VZ._geo0 !== JSON.stringify((SPS.SP && SPS.SP.geo) || {})) || VZ._rezDirty)) { VZ._geo0 = null; VZ._rezDirty = false; setTimeout(() => { try { rebuild3d(); } catch (e) { console.warn('3D po úprave väzníka', e); } }, 0); } else if (!nm) VZ._geo0 = null; },      /* úprava v reze → po odchode 3D nanovo */ planes: L => {      /* úprava väzníka (statika) – kreslenie sa vždy zavrie */ renderer.clippingPlanes = L || []; secCaps(L && L.length === 2 ? L : null); need = true; }, clip: (P, r) => { if (SPS.mod) return; if (!P) { renderer.clippingPlanes = []; need = true; return; } const Pv = V3v(P.map(v => v / 1000)), pl = (n, h) => new THREE.Plane(n.clone(), -n.dot(Pv) + h), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
       renderer.clippingPlanes = [pl(X, r), pl(X.clone().negate(), r), pl(Y, r), pl(Y.clone().negate(), r), pl(Z, r * 0.7), pl(Z.clone().negate(), r * 1.2)]; need = true; },      /* detail jedného spoja: výrez ±r okolo miesta (1. 12.) */ compile: () => { try { renderer.compile(scene, cam); } catch (e) { /* nič */ } }});
   SPS.mod = null; SPS.wsel = [];
   // KONTROLA TYPU (1. 12., používateľ vybral variant 5): drevo tmavosivé, murivo a styčníkové plechy ešte tmavšie – modré kovanie vynikne
@@ -773,10 +773,9 @@ function view3d(box) {
     GHOST.forEach(g => { g.parent && g.parent.remove(g); g.material.dispose(); }); GHOST.length = 0;
     if (on) TINT.forEach((t, o) => { if (!o.userData.mk && !o.userData.plt) return; const gm = new THREE.MeshStandardMaterial({color: 0x5A5A55, roughness: 0.9, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide}); gm.onBeforeCompile = ghostObc; gm.customProgramCacheKey = () => 'ghost3';
       const g = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, gm, o.count) : new THREE.Mesh(o.geometry, gm); if (o.isInstancedMesh) g.instanceMatrix = o.instanceMatrix; g.matrixAutoUpdate = false; g.matrix.copy(o.matrix); g.renderOrder = 5; g.raycast = () => {}; o.parent.add(g); GHOST.push(g); });
-    tfOp = -1; need = true; };
+    need = true; };
   // po priblížení drevo priesvitnejšie (1. 12.): ďaleko plné, zblízka do 25 %
-  let tfOp = -1; const tintFade = () => { const d = cam.position.distanceTo(ctl.target), op = Math.max(0.18, Math.min(1, (d - 0.8) / 4)), q = Math.round(op * 20) / 20; if (q === tfOp) return; tfOp = q;
-    TINT.forEach((t, o) => { const m = o.material; const tr = q < 0.99; if (m.transparent !== tr || m.opacity !== q) { m.transparent = tr; m.opacity = q; m.depthWrite = !tr; m.needsUpdate = true; } }); };
+   
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
   /* 14. 12. používateľ: PRIESVITNÉ (op neurčené) = krov plný, tmavý a pokojný, spojovacie navrchu; s op (modelár, nástroje) = priesvitné drevo ako doteraz */
   const bgSet = () => { const dk = !!SPS.xrayOn && SPS.xrayOp == null; scene.background = null; bgQuad(SPS.ana && modeOf() === 'spoje' ? [['#1A1C1E', 0], ['#141517', 0.55], ['#0E0F10', 1]] : bgStops());      /* 19. 12. používateľ vybral ukážku C (tmavšia sivá) – 2D aj 3D */ scene.fog = null;      /* opar zrušený – zjemňoval hrany v diaľke */ need = true; };
@@ -826,7 +825,7 @@ function view3d(box) {
       if (!C.length) return false; if (DT.on) DT.close(); if (SPS.anaEd && SPS._anaEdEnd && SPS.anaEd.k !== C[0].e.k) SPS._anaEdEnd(); SPS.elSel = {t: 'm', k: C[0].e.k}; SPS._anaEdStart(C[0].e.k); return true; },      /* 17. 12. používateľ: dvojklik na väzník = úprava väzníka ako predtým (ako 2D rez) */
     live: () => box.classList.contains('ws-ana'),
     hide: (set, on) => { G.children.forEach(ch => { if (ch.userData.roofDrw) ch.visible = !on; }); if (box.classList.contains('ws-ana')) return; if (!on) { api3.grpApply(); G.children.forEach(ch => { if (ch.userData.wid) ch.visible = true; }); return; } G.children.forEach(ch => { const u = ch.userData, k = u.mk != null ? u.mk : u.mkE != null ? u.mkE : u.wid; if (k != null && set.has(k)) ch.visible = false; }); need = true; },
-    onChange: L => { if (!SPS.SP) return; SPS.SP.drw = L; spSaveStat(); diagChanged(); if (OVL) { clearTimeout(OVL.rt); OVL.rt = setTimeout(() => { if (OVL && OVL.el.isConnected) { const o2 = OVL; ovlOn(false); ovlOn(true); } }, 400); }      /* 19. 12.: zmena modelu v 2D – výkres nad ním si prepočíta miesta spojov */ VZ.R.wcor = SPS.SP.wcor; drwMerge(VZ.R, L); try { if (V3 && V3.walls) V3.walls(box.classList.contains('ws-ana') ? null : new Set(L.filter(d => d.wall).map(d => 'W' + d.id))); } catch (e) { console.warn('steny po kreslení', e); } if (box.classList.contains('ws-ana')) { try { spL.rebuild(); } catch (e) { console.warn('statika po kreslení', e); } need = true; if (SPS.anaEd) { VZ._rezDirty = true; try { const L2 = renderer.clippingPlanes; if (L2 && L2.length === 2) SPS._roofSeg = roofSegs(L2); } catch (e) { console.warn('strecha v reze', e); } }      /* 18. 12. používateľ („pomaly a seklo to“): v reze sa 3D neprestavuje – čiara strechy sa dopočíta, 3D až po odchode z rezu */ } },      /* 18. 12.: zmena v reze (strecha, prvok) – 3D aj čiary rezu nanovo, pohľad ostane */      /* v statike sa model prekreslí hneď z toho istého R */
+    onChange: L => { if (!SPS.SP) return; SPS.SP.drw = L; spSaveStat(); diagChanged(); if (OVL) { clearTimeout(OVL.rt); OVL.rt = setTimeout(() => { if (OVL && OVL.el.isConnected) {  ovlOn(false); ovlOn(true); } }, 400); }      /* 19. 12.: zmena modelu v 2D – výkres nad ním si prepočíta miesta spojov */ VZ.R.wcor = SPS.SP.wcor; drwMerge(VZ.R, L); try { if (V3 && V3.walls) V3.walls(box.classList.contains('ws-ana') ? null : new Set(L.filter(d => d.wall).map(d => 'W' + d.id))); } catch (e) { console.warn('steny po kreslení', e); } if (box.classList.contains('ws-ana')) { try { spL.rebuild(); } catch (e) { console.warn('statika po kreslení', e); } need = true; if (SPS.anaEd) { VZ._rezDirty = true; try { const L2 = renderer.clippingPlanes; if (L2 && L2.length === 2) SPS._roofSeg = roofSegs(L2); } catch (e) { console.warn('strecha v reze', e); } }      /* 18. 12. používateľ („pomaly a seklo to“): v reze sa 3D neprestavuje – čiara strechy sa dopočíta, 3D až po odchode z rezu */ } },      /* 18. 12.: zmena v reze (strecha, prvok) – 3D aj čiary rezu nanovo, pohľad ostane */      /* v statike sa model prekreslí hneď z toho istého R */
     onExit: (ch, fit) => { if (ch && alive) setTimeout(() => rebuild3d(fit), 0); }});
   ctl.addEventListener('change', () => { if (DT.on) DT.redraw(); }); VZ._rezEnd = () => { if (DT.secEnd) DT.secEnd(); };
   box.addEventListener('dblclick', ev => { if (ev.target !== cv || SPS.mod || SPS.anaEd) return;      /* 18. 12. používateľ: dvojklik do prázdna v reze prepínal na iný rez – v reze dvojklik rieši len rez (prvky v ňom) */ if (DT.dbl(ev)) { ev.stopPropagation(); ev.preventDefault(); } }, true);      /* dvojklik na stĺpikovú stenu = úprava steny */
@@ -933,14 +932,12 @@ function view3d(box) {
 
 // ------------------------------------------------------------------ REZ ako stavebný výkres krovu (2D, vektorovo): prerezané prvky šrafované (drevo krížom, murivo šikmo),
 // za rezom pohľad na väzníky a steny (bližšie prekrývajú vzdialenejšie), výškové kóty a kóty stien; čiara rezu a smer pohľadu z pôdorysu
-const hull2 = P => { const Q = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (Q.length < 3) return Q; const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
-  Q.forEach(p => { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }); for (let k = Q.length - 1; k >= 0; k--) { const p = Q[k]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
-  return lo.slice(0, -1).concat(up.slice(0, -1)); };
+
 // ------------------------------------------------------------------ REZ: skrytá 3D scéna, ortografický pohľad orezaný zvislou rovinou rezu → obrázok na výkres
 /* úloha až po chvíli nečinnosti (myš, koliesko, klávesy) – ťažká práca nepreruší posúvanie výkresu hneď po načítaní */
 // ------------------------------------------------------------------ SVG pomôcky (mm, os y hore → v SVG dole)
-const P = p => `${(+p[0]).toFixed(1)},${(-p[1]).toFixed(1)}`, poly = (Q, a) => `<polygon points="${Q.map(P).join(' ')}" ${a}/>`;
-const NS = 'vector-effect="non-scaling-stroke"';
+
+
 // zoom kolieskom k bodu, posun stredným tlačidlom (ľavé = výber), dvojklik kolieskom = celé
 let PLVB = null;      /* 12. 12. používateľ: „nemeň mi pozíciu zobrazenia“ – pohľad pôdorysu prežije prekreslenie (otvorenie Spojov, Skladu, Tlače…) */
 function panZoom(svg, vb0) {

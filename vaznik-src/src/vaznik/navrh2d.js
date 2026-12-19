@@ -90,7 +90,7 @@ const posOf = (t, c, pr, X, o) => { const {b, s} = rotOf(t, c, pr, X, o), a = b 
   return {x: c.at[0] + A[0] * dx + N[0] * dy, y: c.at[1] + A[1] * dx + N[1] * dy, r: b + (+s.r || 0)}; };
 /* SEGMENT (13. 12. používateľ): hlavný prvok sa pretínajúcimi prvkami rozdelí na úseky; do úsekov sa kladie spoj podľa nastavenia.
    Úseky: pomúrnica (os, kus po kuse) alebo prvok krovu (os v jeho dĺžke). Body rezu = miesta spojov s vybranými prvkami. */
-export function segMains(R, C, m, X) { const out = [], Xs = new Set(X || []); if (!Xs.size) return out; C = C || contacts(R);
+function segMains(R, C, m, X) { const out = [], Xs = new Set(X || []); if (!Xs.size) return out; C = C || contacts(R);
   if (m === 'POM' && getSp().join) return pomChains(R, C, Xs);
   if (m === 'POM') platesOf(R).forEach(p => { const d = [p.B[0] - p.A[0], p.B[1] - p.A[1]], L = Math.hypot(d[0], d[1]) || 1, e = [d[0] / L, d[1] / L];
       /* 13. 12. používateľ: pri „Spojiť osi pomúrnic“ je os súvislá aj cez roh – úsek siaha po spojený bod a rez je aj prvok, ktorý v rohu leží na druhej pomúrnici (napr. nárožák) */

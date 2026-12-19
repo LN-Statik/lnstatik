@@ -86,7 +86,7 @@ function spojPom(PM, C) { const kon = C.kon || 400, pravy = Math.sin((90 - (C.pr
 function sevRovny(L, own) { const C = SPP.steny || {}, n = {c: 0};
   const PM = L.map(o => Object.assign(o, {B: band(o.Q)})).filter(o => o.B);
   PM.forEach((A, ia) => PM.forEach((B, ib) => { if (ib <= ia || Math.abs(crs(A.B.d, B.B.d)) > 0.02 || Math.abs(dot(sub(B.B.c0, A.B.c0), A.B.n)) > 5 || Math.abs(A.B.w - B.B.w) > 5) return;
-    const tA = q => dot(sub(q, A.B.c0), A.B.d), aT = [A.B.t0, A.B.t1], bT = B.Q.map(tA), b0 = Math.min(...bT), b1 = Math.max(...bT);
+    const tA = q => dot(sub(q, A.B.c0), A.B.d), bT = B.Q.map(tA), b0 = Math.min(...bT), b1 = Math.max(...bT);
     const ia2 = Math.abs(b0 - A.B.t1) < A.B.w + 10 ? 1 : Math.abs(b1 - A.B.t0) < A.B.w + 10 ? 0 : -1; if (ia2 < 0) return;      /* A koniec ia2 ↔ B koniec na tej strane */
     const ib2 = dot(A.B.d, B.B.d) > 0 ? 1 - ia2 : ia2;
     const obl = (o, i) => { const ts = o.Q.map(q => dot(sub(q, o.B.c0), o.B.d)).sort((x, y) => x - y); return i ? ts[3] - ts[2] : ts[1] - ts[0]; };

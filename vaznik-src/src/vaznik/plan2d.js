@@ -1,6 +1,6 @@
 // PÔDORYS 2D z DXF (3. 12., používateľ): „vymakať 2D – načítaj pôdorys z .dxf, osaď symboly, my ich vieme pridať, odobrať, upraviť; Excel nie zvlášť, ale rovno v appke“.
 // Postup: DXF z Pamiru (alebo už upravený z CADu) → symboly (z výkresu, inak automatický návrh) → úpravy myšou → počty → DXF späť do CADu.
-import {dxfDecode, parseDxf, writeDxf} from './dxf2d.js';
+import {dxfDecode, parseDxf} from './dxf2d.js';
 import {opravSteny, stenyZap} from './steny2d.js';
 import {stenyObj, vaznikyObj, stenyObrys, objAt, objInfo, objRef, polyD} from './objekty.js';
 import {preOf, grpCats, grpHid, grpSave, eyeSvg} from './skupiny.js';
@@ -9,7 +9,7 @@ import {pfxOf, pfxGet} from './predpony.js';
 import {BL2} from './blok2d.js';
 import {SPP} from './spravidla.js';
 import {buildIndex, snapAt, ortho, snapMark, distSeg, SNAP_N, segInRect, segTouchRect} from './draw2d.js';
-import {lib as spLib, typeList, GROUPS, tyAlias, setProjTy, saveType, delType} from './spkat.js';
+import {lib as spLib, tyAlias, setProjTy, saveType, delType} from './spkat.js';
 import {LOGO} from './logo.js';
 import {symIcoT, symIcoL, libRowsHtml, ANA_EL} from './spui.js';
 import {TI} from './kreslenie.js';
@@ -66,7 +66,7 @@ function modelD(R) { const D = {ents: [], blocks: {}, layers: {}, hatch: [], ver
   ((R && R.sol) || []).forEach(S => { if (!S || S.wf || !S.tm || !S.P0 || !S.u || !(S.members || []).length) return; const a = Math.atan2(S.u[1], S.u[0]) * 180 / Math.PI, fl = a > 90 || a < -90, r = fl ? a + 180 : a; D.ents.push({t: 'TEXT', ly: 'Názvy prvkov', role: 'popis', s: S.tm, x: S.P0[0] - S.u[0] * 260, y: S.P0[1] - S.u[1] * 260, h: 150, r, ha: fl ? 0 : 2, va: 2}); });      /* 19. 12.: prvky appky – názov pri začiatku prvku (ako popis väzníka z výkresu) */
   return D; }
 /* 11. 12. používateľ: „zavetrenia do zvlášť hladiny – pri načítaní zákazky vypnutá, dá sa zapnúť“: čiary DXF, ktoré ležia na latkách zavetrenia z IFC, a ich popisy → hladina Zavetrenie */
-export const LY_ZAV = 'Zavetrenie';
+const LY_ZAV = 'Zavetrenie';
 function zavLayer(zav) { if (!P || !P.D || !zav || !zav.seg || P.zavFor === zav) return; P.zavFor = zav;
   const ds = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], L = d[0] * d[0] + d[1] * d[1] || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / L)); return Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]); };
   const near = (p, q) => { let bi = -1, bd = 80; zav.seg.forEach(([a, b], i) => { const d = Math.max(ds(p, a, b), ds(q, a, b)); if (d < bd) { bd = d; bi = i; } }); return bi; }; let n = 0;      /* 12. 12.: najbližšia latka, nie prvá v zozname (farby sedia s 3D) */
@@ -622,7 +622,7 @@ const placesFor = t => { const f = FAM(t), all = places(), own = all.filter(q =>
 const MIERKY = [20, 25, 50, 75, 100, 125, 150, 200, 250];
 export async function plan2dSheet(box, {zk, dxf, meta = {}, panZoom}) { await ensure(zk, dxf);
   if (!P.D) { box.innerHTML = '<div class="vzk-empty">Výkres nie je – chýba pôdorys DXF.</div>'; return; }
-  P.lhide = P.lhide || new Set(); P.hide = P.hide || new Set(); const A4 = P.fmt === 'A4', W = A4 ? 297 : 420, H = A4 ? 210 : 297, M = 5, LEG = 0, RZ = 34;      /* 14. 12. používateľ: „z výkresu daj preč legendu“ */      /* presný formát na šírku, mm (4. 12.: A3 alebo A4) */
+  P.lhide = P.lhide || new Set(); P.hide = P.hide || new Set(); const A4 = P.fmt === 'A4', W = A4 ? 297 : 420, H = A4 ? 210 : 297, M = 5, LEG = 0;      /* 14. 12. používateľ: „z výkresu daj preč legendu“ */      /* presný formát na šírku, mm (4. 12.: A3 alebo A4) */
   const [x0, y0, x1, y1] = (() => { const L = pieces(P.D).lines.filter(l => l.mk), B = bbox(P.D); if (L.length < 3) return B; let a = 1e18, b = 1e18, c = -1e18, e = -1e18; L.forEach(l => [l.a, l.b].forEach(q => { a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); e = Math.max(e, q.y); })); const m = 1200; return [Math.max(B[0], a - m), Math.max(B[1], b - m), Math.min(B[2], c + m), Math.min(B[3], e + m)]; })(), aw = W - 2 * M - LEG - 6, ah = H - 2 * M - 30,      /* bez legendy kreslí po celej šírke – nad rohovou rozpiskou */ sc = MIERKY.find(k => (x1 - x0) / k <= aw && (y1 - y0) / k <= ah) || Math.ceil(Math.max((x1 - x0) / aw, (y1 - y0) / ah) / 50) * 50;
   const ox = M + 4 + (aw - (x1 - x0) / sc) / 2, oy = M + 4 + (ah - (y1 - y0) / sc) / 2, k = 1 / sc;
   const C = counts(), K = Object.keys(C).sort((a, b) => a.localeCompare(b, 'sk', {numeric: true}));

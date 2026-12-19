@@ -4,7 +4,7 @@ import {SPS, spSheets, detailImg, spUsedKd, spRezy, spRezSave, soEdit, mimgSync}
 import {tyItemsByLevel} from './spgeo.js';
 import {lib} from './spkat.js';
 import {LOGO} from './logo.js';
-import {symIcoT, symIcoP} from './spui.js';
+import {symIcoP} from './spui.js';
 import {BR_KINDS} from './zavetrenie.js';
 import {detailCalc, ec5Note} from './ec5.js';
 
@@ -47,7 +47,7 @@ function sheetPlan(ctx, nr, kind) {
   const nm = id => (Lb.pr[id] || {}).sk || id;
   const legend = used.map(t => { const ty = Lb.ty[t]; return `<div class="lgi"><span class="sy">${symIcoP(ty, 34)}</span><div class="tx"><div class="h"><b>${esc(t)}</b><em>${P.used[t]} ks</em></div><div class="s">${esc(ty ? ty.sk || '' : '')}</div><div class="r">${esc(ty ? ty.it.map(q => q.n + '× ' + nm(q.pr)).join(' · ') : '')}</div></div></div>`; }).join('');
   const bar = (() => { const step = M <= 75 ? 500 : M <= 150 ? 1000 : 2000, n = 5, wm = step / M; return `<div class="sbar"><div class="sbr">${Array.from({length: n}, (_, i) => `<i style="width:${wm}mm" class="${i % 2 ? '' : 'k'}"></i>`).join('')}</div><div class="sbt">${Array.from({length: n + 1}, (_, i) => `<span style="width:${i < n ? wm : 0}mm">${i * step / 1000}</span>`).join('')}<em>m</em></div><b>M 1:${M}</b></div>`; })();
-  const TI = ST ? 'Výkres stuženia strechy' : 'Výkres detailov – kovanie a spojovací materiál', f0 = v => Math.round(v).toLocaleString('sk-SK');
+  const TI = ST ? 'Výkres stuženia strechy' : 'Výkres detailov – kovanie a spojovací materiál';
   const brLeg = BR_KINDS.filter(K => P.br && P.br[K.k]).map(K => { const u = P.br[K.k], pc = Object.entries(u.pc).sort((a, b) => b[0] - a[0]), pr = Object.keys(u.pr).join(', ');
     return `<div class="lgi"><span class="sy"><svg width="34" height="14" viewBox="0 0 34 14"><line x1="2" y1="7" x2="32" y2="7" stroke="${K.css}" stroke-width="2.6" stroke-linecap="round" ${K.k === 'sp' ? '' : 'stroke-dasharray="6 3"'}/></svg></span><div class="tx"><div class="h"><b>${esc(K.n)}</b><em>${u.n} ks</em></div><div class="s">${pr ? 'prierez ' + esc(pr) + ' mm · ' : ''}spolu ${(u.L / 1000).toFixed(1).replace('.', ',')} m</div><div class="r">kusy č. ${(() => { const N = (ctx.cut ? ctx.cut().parts : []).filter(p => p.k === K.k).map(p => p.no).sort((a, b) => a - b); return N.length ? N.join(', ') : '–'; })()}</div></div></div>`; }).join('');
   const zones = (n, a) => Array.from({length: n}, (_, i) => `<span>${a ? String.fromCharCode(65 + i) : i + 1}</span>`).join('');

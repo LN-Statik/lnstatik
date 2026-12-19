@@ -6,7 +6,7 @@ export const setFax = v => { EC5.faxNail = v > 0 ? v : null; };
 const r1 = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK'), r2 = v => (Math.round(v * 100) / 100).toLocaleString('sk-SK');
 
 // klinec v spoji oceľ–drevo s tenkým plechom (t ≤ 0,5 d), jednostrižný; tpen = hĺbka v dreve
-export function nailSteel(d, tpen, tSteel, faxDecl) {
+function nailSteel(d, tpen, tSteel, faxDecl) {
   const {rho, fu} = EC5, L = [];
   const My = 0.3 * fu * Math.pow(d, 2.6); L.push(['My,Rk = 0,3 · fu · d^2,6', r1(My / 1000) + ' Nm', '(8.14)']);
   const fh = 0.082 * rho * Math.pow(d, -0.3); L.push(['fh,k = 0,082 · ρk · d^−0,3', r1(fh) + ' N/mm²', '(8.15)']);
@@ -22,7 +22,7 @@ export function nailSteel(d, tpen, tSteel, faxDecl) {
 
 // ZDVIH (sanie vetra) na uhoľníkoch: zvislé rameno – klince v strihu do väzníka, vodorovné rameno – klince na vytiahnutie z pomúrnice
 // R1 uhoľníka = min(nA · Fv,Rk ; nB · Fax,Rk); páčenie ramena (excentricita) sa neuvažuje – preto rozmiestnenie klincov v B pri ohybe
-export function upliftAngles(ty, Lb, opt = {}) {
+function upliftAngles(ty, Lb, opt = {}) {
   const it = (ty.it || []).map(q => ({q, p: Lb.pr[q.pr]})).filter(o => o.p), U = it.filter(o => o.p.k === 'uhol'), N = it.find(o => o.p.k === 'klin');
   if (!U.length || !N) return null; const nU = U.reduce((a, o) => a + o.q.n, 0), nN = N.q.n, perLeg = Math.floor(nN / nU / 2); if (perLeg < 1) return null;
   const pr = U[0].p, np = N.p, d = np.d || 4, t = pr.t || 2, tpen = Math.min((np.l || 40) - t, opt.tWood || 45);

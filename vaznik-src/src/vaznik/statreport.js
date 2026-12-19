@@ -102,7 +102,7 @@ function paginate(R, items, meas, rng) { const pages = []; let cur = [], used = 
       if (used + hh + keep > BODY && cur.length) push(); cur.push(bHtml(b)); used += hh; }); });
   if (cur.length) push(); if (rng) { const ids = items.map(it => it.id); ids.forEach((id, i) => { const a0 = rng[id], nx = i + 1 < ids.length ? rng[ids[i + 1]] : pages.length + 1; rng[id] = [a0, Math.max(a0, Math.min(pages.length, nx - (nx > a0 ? 1 : 0)))]; }); } return pages; }
 
-export const REP_CSS = `.rp-pg{width:${PW}px;height:${PH}px;background:#fff;color:#1d2126;position:relative;box-sizing:border-box;padding:56px 60px;font:12px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+const REP_CSS = `.rp-pg{width:${PW}px;height:${PH}px;background:#fff;color:#1d2126;position:relative;box-sizing:border-box;padding:56px 60px;font:12px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
 .rp-hd,.rp-ft{position:absolute;left:60px;right:60px;display:flex;justify-content:space-between;font-size:10px;color:#6b737c}.rp-hd{top:24px;border-bottom:1px solid #d9dde2;padding-bottom:6px}.rp-ft{bottom:22px;border-top:1px solid #d9dde2;padding-top:6px}
 .rp-in h2{font-size:15px;margin:6px 0 10px;color:#1d2126;font-weight:650}.rp-in p{margin:0 0 10px;color:#3b434b;font-size:11px}
 .rp-in table{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:10.5px}.rp-in th{background:#eef1f4;text-align:left;font-weight:600;padding:4px 6px;border-bottom:1px solid #c9ced4}.rp-in td{padding:3px 6px;border-bottom:1px solid #e6e9ec;vertical-align:top}

@@ -61,7 +61,7 @@ export function pomTool(A) {
         [q.s0, q.s1].forEach(t => { const c = g.at(t); seg([[c[0] + g.n[0] * (p.hw + 25), c[1] + g.n[1] * (p.hw + 25), g.z + 1], [c[0] - g.n[0] * (p.hw + 25), c[1] - g.n[1] * (p.hw + 25), g.z + 1]], '#7FD1FF'); }); items.slice(n1).forEach(o => { o.pk = qk; }); });      /* konce – kde chytiť */
       p.cuts.forEach(([lo, hi]) => { if (hi - lo < 1) return; const m = g.at((lo + hi) / 2); label([m[0], m[1], g.z + 1], `medzera ${fm(hi - lo)}`, 'ovs'); });
       items.slice(n0).forEach(o => { o.pi = p.i; }); }); }
-  function outline(p) { const z = p.top + 1, h = p.top - (p.ph || 45), Q = p.quad, pts = []; for (let i = 0; i < 4; i++) { const a = Q[i], b = Q[(i + 1) % 4]; pts.push([a[0], a[1], z], [b[0], b[1], z], [a[0], a[1], h], [b[0], b[1], h], [a[0], a[1], z], [a[0], a[1], h]); } seg(pts, '#7FD1FF'); }
+  
   // VÝBER (1. 12.: „vyznačiť si pomúrnicu, s ktorou robím… po reze neviem, ako ťahať“): klik = vybrať kus (medzi koncami / stykmi), vybraný kus má
   // na koncoch čeľuste (ako posuvné meradlo) – ťahaním konca sa mení dĺžka, ťahaním čeľuste pri styku sa styk posúva; klik do vybraného kusu = nový rez
   let sel = null;      // {i, k} – pomúrnica a poradie kusu (p.pieces)

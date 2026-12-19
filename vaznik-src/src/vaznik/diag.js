@@ -13,7 +13,7 @@ const MAXK = 40, LOG = [];
 let H = null, ok = false, asked = false, tmr = 0, ver = '', ctxOf = () => ({}), stateOf = () => ({});
 
 const txt = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 160);
-const r1 = v => Math.round(v * 10) / 10;
+
 
 async function perm(ask) { try { if (!H) H = await iget(KEY); if (!H) return false; const m = {mode: 'readwrite'}; if (await H.queryPermission(m) === 'granted') return (ok = true); if (ask && await H.requestPermission(m) === 'granted') return (ok = true); } catch (e) { /* nič */ } return (ok = false); }
 

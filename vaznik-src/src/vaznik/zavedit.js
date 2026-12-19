@@ -106,8 +106,7 @@ export function zavTool(A) {
     A.R.sol.forEach(S => { const F = A.R.byMark[S.tm]; if (!F || F.brace || S.lie || !S.n || Math.abs(S.n[0] * n[0] + S.n[1] * n[1]) < 0.995) return; const d = Math.round((S.P0[0] - S0.P0[0]) * n[0] + (S.P0[1] - S0.P0[1]) * n[1]); if (Math.abs(d) > 50 && Math.sign(d) === Math.sign(dc) && Math.abs(d) <= Math.abs(dc) + 50) D.add(d); });
     return [...D].sort((x, y) => Math.abs(x) - Math.abs(y)).map(d => [n[0] * d, n[1] * d]); }
 
-  const nodeMarks = h => { if (!h || !h.nodes) return; h.nodes.forEach(P => { const s2 = scr(P), d = h.ev ? Math.hypot(s2[0] - h.ev.clientX, s2[1] - h.ev.clientY) : 0; if (d < 90) cross(P, h.dn === 0 && h.node === P ? '#9BE89B' : '#9FB3C2', 22); });
-    if (h.dn != null && h.node) { seg([h.node, h.P], '#7FD1FF'); label([h.P[0], h.P[1], h.P[2] - 110], h.dn === 0 ? 'v uzle' : `od uzla ${fm(h.dn)}`, 'dim'); } };      /* body uzlov len pri kurzore + vzdialenosť od uzla */
+        /* body uzlov len pri kurzore + vzdialenosť od uzla */
   /* STRANA (2. 12.: „z ktorej strany ku diagonále sa latka pridáva“ + kríž): celá latka leží na jednej strane prútov (horná / dolná hrana), strana je vidno
      (pásik na ploche prútu), medzerník ju prepne; latka, ktorá pretína položenú, ide automaticky na opačnú stranu, aby sa minuli */
   let side = 1;
@@ -184,7 +183,7 @@ export function zavTool(A) {
 
   const onPlane = (ev, z) => { const rc = A.ray(ev), o = rc.ray.origin, d = rc.ray.direction; if (Math.abs(d.z) < 1e-6) return null; const t = (z / 1000 - o.z) / d.z; return t > 0 ? [(o.x + d.x * t) * 1000, (o.y + d.y * t) * 1000, z] : null; };
   /* vodorovné typy: druhý koniec v rovnakej výške ako prvý – priesečník lúča s vodorovnou rovinou, posunutý do roviny väzníka */
-  const level = (H, ev, z) => { if (!H.P) return H; const p = onPlane(ev, z); if (!p) return H; const t = trussOf(p) || H.tr; if (t) { const d = (p[0] - t.S.P0[0]) * t.S.n[0] + (p[1] - t.S.P0[1]) * t.S.n[1]; p[0] -= t.S.n[0] * d; p[1] -= t.S.n[1] * d; } H.P = r1(p); return H; };
+  
   const hitK = (ev, skip) => hit(ev, skip);
   function move(ev) { if (!on) return false; const H = hitK(ev, drag ? sel : null); hov = Object.assign(H, {ev});
     if (rep) { const q = BR()[rep.bi]; if (q) hov.P = onPlane(ev, q.a[2]) || hov.P; }      /* opakovanie: kurzor kdekoľvek – vodorovná rovina začiatku latky */

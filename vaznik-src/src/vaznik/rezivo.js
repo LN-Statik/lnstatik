@@ -13,7 +13,7 @@ export function readBvx(text) { const F = new Map(); let date = ''; const d = /D
 const natural = (a, b) => a.localeCompare(b, 'sk', {numeric: true});
 
 // prvky projektu: [{label, pfx, n, typ}] – typ = druh z Pamiru (pre neznáme predpony)
-export function rezivoItems(pjson) {
+function rezivoItems(pjson) {
   const M = new Map();
   (pjson && pjson.ProjectData || []).forEach(t => (t.FRAMES_TABLE || []).forEach(f => {
     const lb = String(f.LABEL || '').trim(); if (!lb) return;

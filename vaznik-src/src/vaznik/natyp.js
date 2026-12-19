@@ -15,10 +15,10 @@ export function natFromIfc(D) { const typy = {}, inst = [], H = new Map();
 export function asmOfNat(T, M, id) { let n = id * 1000; const part = m => { const o = Object.assign({}, m, {id: ++n}); if (m.q) { o.f = m.fi.map(fc => fc.map(([j, s]) => wld(M, [m.q[j][0], m.q[j][1], m.z[s]]))); delete o.q; delete o.z; delete o.fi; } else o.f = m.f.map(fc => fc.map(v => wld(M, v))); return o; };
   return {id, mark: T.mark, d: T.d, p: T.p, M, members: T.mem.map(part), plates: T.pl.map(part)}; }
 /* poloha kusu z osi prvku appky: A = počiatok väzníka, B = smer (vodorovne); y = zvislo, z = x × y (ako pri všetkých väzníkoch z Pamiru) */
-export function natM(d) { const dx = d.B[0] - d.A[0], dy = d.B[1] - d.A[1], L = Math.hypot(dx, dy) || 1, x = [dx / L, dy / L, 0], y = [0, 0, 1]; return {o: d.A.slice(), x, y, z: [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]}; }
+function natM(d) { const dx = d.B[0] - d.A[0], dy = d.B[1] - d.A[1], L = Math.hypot(dx, dy) || 1, x = [dx / L, dy / L, 0], y = [0, 0, 1]; return {o: d.A.slice(), x, y, z: [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]}; }
 let NAT = null;      /* typy zákazky (načítané s modelom) */
 export function natSet(typy) { NAT = typy || null; }
-export function natGet() { return NAT; }
+
 export function natAsm(d) { const T = NAT && NAT[d.tid]; if (!T) return null; return asmOfNat(T, natM(d), 900000 + (+d.id || 0)); }
 export function natSpan(T) { let x = 0; (T.mem || []).forEach(m => { if (m.q) m.q.forEach(p => { x = Math.max(x, p[0]); }); else (m.f || []).forEach(fc => fc.forEach(v => { x = Math.max(x, v[0]); })); }); return Math.max(100, Math.round(x)); }
 /* uloženie typov: JSON → gzip → base64 (server vt_save) */

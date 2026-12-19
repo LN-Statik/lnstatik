@@ -19,12 +19,12 @@ const GC = new Map();
 // obrysy kovania (len keď o ne požiada prekreslenie blízkych spojov – withEdges): hrany šablóny sa spočítajú raz a len sa klonujú s kusom
 let EDGE_ON = false; export const withEdges = f => { const o = EDGE_ON; EDGE_ON = true; try { return f(); } finally { EDGE_ON = o; } };
 const edgeT = (k, g) => { const kk = 'e|' + k; if (!GC.has(kk)) GC.set(kk, new THREE.EdgesGeometry(g, 40)); return GC.get(kk).clone(); };      // šablóny geometrie (rovnaké kusy – klince, ramená KPL 4, matice) → klon namiesto prepočtu
-export function hexNut(d, m, z0) { const kk = 'nut|' + d + '|' + m.toFixed(2); if (!GC.has(kk)) GC.set(kk, hexNut0(d, m)); return GC.get(kk).clone().translate(0, 0, z0); }
+function hexNut(d, m, z0) { const kk = 'nut|' + d + '|' + m.toFixed(2); if (!GC.has(kk)) GC.set(kk, hexNut0(d, m)); return GC.get(kk).clone().translate(0, 0, z0); }
 function hexNut0(d, m) { const z0 = 0; const SW = {6: 10, 8: 13, 10: 17, 12: 19, 16: 24, 20: 30}[d] || 1.55 * d, Rc = SW / Math.sqrt(3), b = Math.min(0.9, m * 0.1), sh = new THREE.Shape();
   for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3, x = Math.cos(a) * (Rc - b), y = Math.sin(a) * (Rc - b); i ? sh.lineTo(x, y) : sh.moveTo(x, y); } sh.closePath();
   const hp = new THREE.Path(); hp.absarc(0, 0, d * 0.43, 0, Math.PI * 2, true); sh.holes.push(hp);
   const g = new THREE.ExtrudeGeometry(sh, {depth: m - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 16}); g.translate(0, 0, z0 + b); return g; }
-export function thrGeo(L, ro, ri, pitch, tip) {
+function thrGeo(L, ro, ri, pitch, tip) {
   const key = [L, ro, ri, pitch, tip].map(v => Math.round(v * 100)).join(','); if (THRC.has(key)) return THRC.get(key);
   const nt = 16, nz = Math.max(8, Math.min(900, Math.ceil(L / pitch * 7))), pos = [], idx = [];
   for (let i = 0; i <= nz; i++) { const z = L * i / nz, tp = tip > 0 && z > L - tip ? Math.max(0.04, (L - z) / tip) : 1;
@@ -58,7 +58,7 @@ export function pieceShape(pr, o = {}, L = null) {
   const out = [], k = pr.k, d = pr.d || 6, l = pr.l || 100;
   const cyl = (r, z0, z1, seg = 12) => { const g = new THREE.CylinderGeometry(r, r, Math.max(0.3, z1 - z0), seg); g.rotateX(Math.PI / 2); g.translate(0, 0, (z0 + z1) / 2); return g; };
   const bx = (x0, x1, y0, y1, z0, z1) => { const g = new THREE.BoxGeometry(Math.max(0.3, x1 - x0), Math.max(0.3, y1 - y0), Math.max(0.3, z1 - z0)); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); return g; };
-  let z = 0;      // hlava / vrch nad plochou (-z = von)
+        // hlava / vrch nad plochou (-z = von)
   const accs = (o.acc || []).map(a => ({a, p: L && L.pr[a.pr]})).filter(x => x.p);
   if (ROD_KINDS.has(k)) {
     // REALISTICKÝ TVAR (princíp z LNS Model d479–d494): závit ako teleso so stúpaním, hlava podľa druhu, podložky a matice podľa DIN.
@@ -207,7 +207,7 @@ export function pieceShape(pr, o = {}, L = null) {
     const gB = leg(HB, b); gB.rotateX(-Math.PI / 2); out.push({g: gB, m: 'zinc'});      // (x, v, z) → (x, z, −v): y 0..t, z 0..−b
     if (hi && k === 'uhol') [-w * 0.18, w * 0.18].forEach(x => { const r = new THREE.BoxGeometry(2.4, 13, 2.4); r.rotateX(Math.PI / 4); r.translate(x, t + 3.2, -t - 3.2); out.push({g: r, m: 'zinc'}); });
     const kl = o.kl != null ? o.kl : 4, np = L && Object.values(L.pr).find(p => p.k === 'klin') || {d: 4, l: 40};
-    if (kl > 0) { const pick = (H, n, len) => H.filter(h => h[2] <= 6 && h[1] < len - 4).sort((p, q) => p[1] - q[1]).filter((_, i, A) => i % Math.max(1, Math.floor(A.length / n)) === 0).slice(0, n);
+    if (kl > 0) { 
       const nail = () => pieceShape({k: 'klin', d: np.d, l: np.l}, {hi}, null);
       uhNails(pr, kl, np.d || 4).A.forEach(([x, y]) => nail().forEach(q => { q.g.translate(x, y, 0); q.g.translate(0, 0, -t); out.push(q); }));
       uhNails(pr, kl, np.d || 4).B.forEach(([x, y]) => nail().forEach(q => { q.g.rotateX(Math.PI / 2); q.g.translate(x, t, -y); out.push(q); })); } }
@@ -250,7 +250,7 @@ export function pcFromWorld(P, D, R, c, extra) {
 
 // ------------------------------------------------------------------ automatické kusy typu z katalógu (bez presnej polohy)
 // výška detailu (h horný / d spodný / hd oba) – jediný zdroj je SEED_HT v spkat.js (htOf); predtým tu bola zastaraná kópia bez B05 (audit 30. 11.)
-export function autoPc(ty, L, kd) {
+function autoPc(ty, L, kd) {
   const it = (ty.it || []).map(q => ({q, p: L.pr[q.pr]})).filter(o => o.p), out = [];
   const rods = it.filter(o => ROD_KINDS.has(o.p.k) && !(o.p.k === 'klin' && o.q.n > 4)), uh = it.filter(o => o.p.k === 'uhol' || o.p.k === 'spojka');
   const acc = it.filter(o => o.p.k === 'pod' || o.p.k === 'mat' || o.p.k === 'plat'), nRod = rods.filter(o => ['kotva', 'tyc', 'skr'].includes(o.p.k)).reduce((a, o) => a + o.q.n, 0) || 1;

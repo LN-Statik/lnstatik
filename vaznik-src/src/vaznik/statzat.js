@@ -42,7 +42,7 @@ function optCases(L, els) { const kN = v => v == null ? null : Math.round(v) / 1
     {id: 'Q2', n: 'Podkrovie – úžitkové', typ: 'Q', cat: 'A', q: null, off: true, src: 'zadaj podľa využitia podkrovia (EN 1991-1-1 tab. 6.2) – OVERIŤ', on: where(els, p => LOWER.includes(p) ? 'd' : '')},
     {id: 'G3', n: 'Doplnkové stále (FV panely, technika)', typ: 'G', cat: 'G', q: null, off: true, src: 'zadaj podľa výrobcu', on: where(els, p => ROOF.includes(p) ? 'h' : '')}]; }
 /* prednastavené stavy podľa druhu prvkov; hodnoty z exportu strechy (Pamir GeneralData, N/m² → kN/m²) */
-export function zatDefault(R) { const L = R && R.load || {}, els = [...new Set((R.sol || []).map(S => pre(S.tm)))].filter(Boolean), kN = v => v == null ? null : Math.round(v) / 1000;
+function zatDefault(R) { const L = R && R.load || {}, els = [...new Set((R.sol || []).map(S => pre(S.tm)))].filter(Boolean), kN = v => v == null ? null : Math.round(v) / 1000;
   return {v: 1, act: 'G1', loads: [], cases: [
     {id: 'G0', n: 'Vlastná tiaž', typ: 'G', q: null, src: 'z prierezov prvkov (C24 ρ = 420 kg/m³, EN 338 tab. 1 – OVERIŤ triedu)', on: where(els, () => 'c')},
     {id: 'G1', n: 'Strešný plášť', typ: 'G', q: kN(L.roof), src: L.roof != null ? 'z exportu strechy (DEAD_LOAD_ROOF)' : 'v exporte nie je – zadaj', on: where(els, p => ROOF.includes(p) ? 'h' : '')},
@@ -119,8 +119,8 @@ export const PF = [
   ['kontr', 'Kontroloval', 'txt', null, null, 'statik, ktorý výpočet overil'],
   ['rev', 'Revízia', 'txt', null, null, 'napr. A, B…']];
 /* 15. 12. používateľ: „projekt sprav na karty – hore karty po témach“ */
-export const PTABS = [['Všeobecné', ['Normy', 'Budova', 'Report']], ['Sneh a vietor', ['Lokalita a klíma']], ['Drevo a priehyb', ['Drevo a návrh', 'Použiteľnosť (priehyb)']], ['Výpočtový model', ['Výpočtový model väzníka', 'Stuženie pásov (vzper)']]];
-export const PGRP = [['Normy', ['norma']], ['Lokalita a klíma', ['miesto', 'alt', 'sz', 'wz', 'ter', 'mu1']], ['Budova', ['h']], ['Drevo a návrh', ['sc', 'cc', 'mat']], ['Výpočtový model väzníka', ['chj']], ['Stuženie pásov (vzper)', ['lat', 'lzh', 'lzd', 'lzp', 'v921']], ['Použiteľnosť (priehyb)', ['winst', 'wfin']], ['Report', ['autor', 'kontr', 'rev']]];
+const PTABS = [['Všeobecné', ['Normy', 'Budova', 'Report']], ['Sneh a vietor', ['Lokalita a klíma']], ['Drevo a priehyb', ['Drevo a návrh', 'Použiteľnosť (priehyb)']], ['Výpočtový model', ['Výpočtový model väzníka', 'Stuženie pásov (vzper)']]];
+const PGRP = [['Normy', ['norma']], ['Lokalita a klíma', ['miesto', 'alt', 'sz', 'wz', 'ter', 'mu1']], ['Budova', ['h']], ['Drevo a návrh', ['sc', 'cc', 'mat']], ['Výpočtový model väzníka', ['chj']], ['Stuženie pásov (vzper)', ['lat', 'lzh', 'lzd', 'lzp', 'v921']], ['Použiteľnosť (priehyb)', ['winst', 'wfin']], ['Report', ['autor', 'kontr', 'rev']]];
 export function proj(R) { if (!SPS.SP) return {}; const P = SPS.SP.proj = SPS.SP.proj || {}, L = R && R.load || {};
   if (P.sz == null && L.sz) P.sz = String(L.sz); if (P.wz == null && L.wz) P.wz = String(L.wz); if (P.miesto == null && R && R.meta && R.meta.TextValue1) P.miesto = String(R.meta.TextValue1);
   if (P.h == null && R && R.sol) { let zt = -1e9; R.sol.forEach(S => (S.members || []).forEach(m => (m.V || []).forEach(v => { const z = S.mx ? S.mx.o[2] + v[0] * S.mx.ex[2] + v[1] * S.mx.ey[2] + v[2] * S.mx.ez[2] : 0; zt = Math.max(zt, z); }))); const zb = ((R.pmr && R.pmr.layout && R.pmr.layout.walls) || []).map(w => w.zb).filter(v => v != null); if (zt > -1e9) P.h = Math.round(zt - (zb.length ? Math.min(...zb) : 0)); }

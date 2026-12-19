@@ -12,10 +12,10 @@ import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, set
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n).toLocaleString('sk-SK');
 const ST = {all: false, sel: null, anim: false, menu: null, exp: null, sheets: [], cur: null, allSit: false, card: 'sp'};
-export const spojeSel = id => { ST.cur = id; };      /* 13. 12.: po položení nového detailu sa otvorí jeho list */      /* otvorí okno so zložením bloku (po položení nového detailu) */
+      /* 13. 12.: po položení nového detailu sa otvorí jeho list */      /* otvorí okno so zložením bloku (po položení nového detailu) */
 
 /* materiál zákazky = Σ (počet symbolov × množstvo na symbol); C = {typ: počet} */
-export function spojeMat(C) { const L = lib(true), need = {};
+function spojeMat(C) { const L = lib(true), need = {};
   typeList(L).forEach(t => { const n = C[t.id] || 0; if (n) (t.it || []).forEach(q => { need[q.pr] = (need[q.pr] || 0) + n * (+q.n || 0); }); });
   return Object.entries(need).map(([id, n]) => { const p = L.pr[id] || {id, sk: id}, x = L.pr[id] && stockItem(p), q = x ? stockQty(p) : null;
     return {id, n, sk: p.sk, q, st: q == null ? 'na' : q >= n ? 'ok' : 'bad'}; }).sort((a, b) => a.sk.localeCompare(b.sk, 'sk', {numeric: true})); }
@@ -35,9 +35,9 @@ const SEC = [['kov', 'Kovanie'], ['sp', 'Spojovací'], ['dop', 'Doplnky']];
 const prSort = L => Object.values(L.pr).sort((a, b) => a.sk.localeCompare(b.sk, 'sk', {numeric: true}));
 /* malé okno so zložením bloku – v okne Spoje aj samostatne po položení vlastného detailu */
 function popHtml(t, n, L, PR, anim) {
-  const opt = (g, cur) => { const o = p => `<option value="${esc(p.id)}"${p.id === cur ? ' selected' : ''}>${esc(p.sk)}</option>`, A = PR.filter(p => p.g === g), S = A.filter(p => p.id === cur || prStk(p)), O = A.filter(p => !S.includes(p)); return S.map(o).join('') + (O.length ? `<optgroup label="mimo skladu">${O.map(o).join('')}</optgroup>` : ''); };      /* 13. 12. používateľ: výber musí ponúknuť aj iné prostriedky – najprv zo skladu, potom ostatné */
+        /* 13. 12. používateľ: výber musí ponúknuť aj iné prostriedky – najprv zo skladu, potom ostatné */
   /* + = vlastná ponuka (nie výber prehliadača): najprv čo je na sklade, pod čiarou ostatné z tej skupiny */
-  const menu = g => { const A = PR.filter(p => p.g === g), S = A.filter(prStk), O = A.filter(p => !prStk(p)); return `<div class="sj-mn">${S.map(p => `<button data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}${S.length && O.length ? '<hr>' : ''}${O.map(p => `<button class="o" data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}${A.length ? '' : '<em>–</em>'}</div>`; };
+  
   /* 13. 12. používateľ (návrh 2): zloženie ako tabuľka Ks · Prostriedok · Skupina, jeden „+ riadok“ (ponuka po skupinách) */
   const GN = Object.fromEntries(SEC), I = (t.it || []).map((q, i) => [q, i]);
   const menuAll = () => `<div class="sj-mn sj-mn2">${SEC.map(([g, gn]) => { const A = PR.filter(p => p.g === g); if (!A.length) return ''; const S = A.filter(prStk), O = A.filter(p => !prStk(p)); return `<h6>${gn}</h6>${S.map(p => `<button data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}${S.length && O.length ? '<hr>' : ''}${O.map(p => `<button class="o" data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}`; }).join('')}</div>`;
@@ -93,7 +93,7 @@ function krHtml(t) { const cnt = krCnt(), A = krList(t), key = (a, b) => [a, b].
   const ln = c => `<svg width="20" height="10" viewBox="0 0 20 10"><path d="M1 5h18" stroke="currentColor" stroke-width="1.2"/>${c.map(x => `<circle cx="${x}" cy="5" r="1.8" fill="currentColor"/>`).join('')}</svg>`;
   const SGP = [['', 'kdekoľvek na prvku', ln([3, 10, 17])], ['e', 'len koncová podpora', ln([3, 17])], ['m', 'len stredná podpora', ln([10])]];
   const sg = (pr, f, v, L) => `<span class="kr-sg">${L.map(([k, l, i]) => `<button type="button" class="${k === v ? 'on' : ''}" data-sg="${pr}:${f}:${k}" title="${l}">${i}</button>`).join('')}</span>`;
-  const SS = getSt()[t.id] || {}, sel2 = (pr, f, v, L) => `<select class="sj-ks" data-st="${pr}:${f}">${L.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  const SS = getSt()[t.id] || {};
   let CC = []; { const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R; if (R && R.sol && !R.stub) { try { CC = contacts(R); markEnds(R, CC); } catch (e) {} } }
   const nX = (pr, s) => { if (!(+(s || {}).ext > 0)) return 0; const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R; try { return extCross(R, +s.ext).filter(c => krPair(c) === pr && c.d <= +s.ext && (!s.exA || s.exA === (String(c.tm).match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase().replace(/^OF$/, 'O'))).length; } catch (e) { return 0; } };
   const jn = getSp().join, R0 = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R, okL = (c, s) => (!(s && s.low) || (+s.low === 2 ? lowBlocked(R0, c) : !lowBlocked(R0, c))) && whoOk(R0, c, s && s.who) && !(s && s.free && contAt(R0, c)), nOk = (pr, s) => CC.filter(c => krPair(c) === pr && stOk(c, s, jn) && okL(c, s)).length + nX(pr, s), nReg = (pr, s) => CC.filter(c => krPair(c) === pr && stOk(c, s, jn) && okL(c, s)).length;
@@ -192,10 +192,10 @@ const EC = {free: ['Voľný koniec', 'pomúrnica končí a nič na ňu nenadväz
 const krT = g => { const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R, r = R && R.load && R.load.roof; if (r == null) return 'krytina v zákazke neznáma – ako ľahká'; return 'táto zákazka ' + (r / 1000).toLocaleString('sk-SK', {maximumFractionDigits: 2}) + ' kN/m² = ' + (kryHeavy(R, g) ? 'ťažká' : 'ľahká'); };
 function sgHtml(t) { const L = getSg()[t.id] || [], nm = p => (KR_E.find(e => e[0] === p) || [p, p])[1], used = L.map(g => g.m).filter(Boolean);
   const R = typeof window !== 'undefined' && window.__vaz && window.__vaz.VZ.R; let n = null; try { if (R && R.sol && !R.stub) n = navrh2d(R).filter(q => q.n === t.id && q.k === 'sg'); } catch (e) {}
-  const num = (i, f, v, u, tl) => `<label class="ro-in" title="${tl || ''}"><input type="number" step="10" data-sgf="${i}:${f}" value="${+v || 0}"><i>${u}</i></label>`;
+  
   /* 13. 12. používateľ: v štýle Kríženia – hlavný prvok ako nadpis, pod ním prvky (zoznam), ktoré ho pretínajú, a nastavenia úsekov ako malé ikony */
   const seg2 = (i, f, v, O) => `<div class="ro-seg">${O.map(([k, l]) => `<button class="${String(v) === k ? 'on' : ''}" data-sgv="${i}:${f}:${k}">${l}</button>`).join('')}</div>`;
-  const CM = [['through', 'cez roh'], ['bound', 'hranica úseku'], ['at', 'kotva v rohu'], ['both', 'z oboch strán'], ['free', 'ako voľný koniec'], ['none', 'nekotviť']];
+  
   const inp = (i, f, v, u, tl) => `<label class="ro-in kr-mm" title="${tl}"><input type="number" step="10" data-sgf="${i}:${f}" value="${+v || 0}"><i>${u}</i></label>`;
   const endBlk = (g, i) => `<div class="sg-blk"><div class="sg-bh">Ukončenie <em>každý prípad má vlastné nastavenie – keď v zákazke nastane, použije sa</em></div>${Object.entries(EC).map(([cs, [nm, ds, O]]) => { const E = endCfg(g, cs), md = E.mode || 'none', ni = (f, v, u, tl) => `<label class="ro-in kr-mm" title="${tl}"><input type="number" step="10" data-ecf="${i}:${cs}:${f}" value="${+v || 0}"><i>${u}</i></label>`;
     return `<div class="ec-r"><div class="ec-k">${endPic(cs, 'none')}<b>${nm}</b><span>${ds}</span></div><div><div class="ec-t">${O.map(([k, l]) => `<button class="${md === k ? 'on' : ''}" data-ecm="${i}:${cs}:${k}" title="${l}">${endPic(cs, k)}<small>${l}</small></button>`).join('')}</div>
@@ -203,7 +203,7 @@ function sgHtml(t) { const L = getSg()[t.id] || [], nm = p => (KR_E.find(e => e[
         <span class="sg-t">od konca najmenej</span>${ni('eo', E.eo, 'mm', 'najmenší odstup od konca')}<span class="sg-t">od prvku najmenej</span>${ni('lo', E.lo, 'mm', '0 = nič; keď sa medzi koniec a prvok nezmestí, použije sa „keď sa nezmestí“')}${+E.lo > 0 ? `<span class="sg-t">keď sa nezmestí</span><div class="ro-seg">${[['', 'nekotviť'], ['in', 'v susednom poli pri prvku']].map(([k, l]) => `<button class="${(E.nr || '') === k ? 'on' : ''}" data-ecv="${i}:${cs}:nr:${k}">${l}</button>`).join('')}</div>${E.nr === 'in' ? `${ni('nrX', E.nrX || 150, 'mm', 'vzdialenosť od prvku do poľa')}<span class="sg-t">od prvku, ak susedné pole nemá kotvu do</span>${ni('near', E.near, 'mm', '0 = vždy; vzdialenosť od konca')}<span class="sg-t">od konca</span>` : ''}` : ''}<span class="sg-t">viac kusov</span><button class="sj-tg${E.maxOwn ? ' on' : ''}" data-ecx="${i}:${cs}" title="vlastný rozostup"></button>${E.maxOwn ? ni('max', E.max, 'mm', 'najväčší rozostup') : ''}
         <select class="sj-ks sg-ty" data-ect="${i}:${cs}"><option value=""${E.type ? '' : ' selected'}>ten istý spoj</option>${typeList(lib(true)).filter(x => x.g === t.g).map(x => `<option value="${esc(x.id)}"${x.id === E.type ? ' selected' : ''}>${esc(x.id)}${x.sk ? ' – ' + esc(x.sk) : ''}</option>`).join('')}</select></div>` : ''}</div></div>`; }).join('')}</div>`;
   const grp = (g, i) => { if (!g.m) { const opts = KR_E.filter(e => !used.includes(e[0])); return `<div class="kr-g nw"><header><select class="sj-ks kr-m" data-sgm="${i}"><option value="" selected>vyber hlavný prvok</option>${opts.map(([p, l]) => `<option value="${p}">${esc(l)}</option>`).join('')}</select><button class="sj-kd" data-sgd="${i}" title="zrušiť">✕</button></header></div>`; }
-    const cmE = ty => g['c' + ty] || (getSp().bend ? 'through' : 'free');
+    
     const X = g.x || [], c = n ? n.filter(q => q.key.split(':')[2] === String(i)).length : '', free = KR_E.filter(e => e[0] !== g.m && !X.includes(e[0]));
     const row = (p, j) => `<div class="kr-r sg-x"><select class="sj-ks" data-sgxs="${i}:${j}"><option value=""${p ? '' : ' selected'}>vyber prvok</option>${KR_E.filter(e => e[0] !== g.m && (e[0] === p || !X.includes(e[0]))).map(([q, l]) => `<option value="${q}"${q === p ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select><span></span><button class="sj-kd" data-sgxd="${i}:${j}" title="odobrať">✕</button></div>`;
     return `<div class="kr-g"><header><b>${esc(nm(g.m))}</b><i>${X.length}</i><span>pretínajú ho</span><em>${c !== '' ? c + ' ks' : ''}</em>${g.m === 'POM' ? `<button class="sj-ms sg-3d" data-sg3d="${i}" title="nastaví polia, ukončenie a rohy podľa pravidiel kotiev z 3D">Ako v 3D</button>` : ''}<button class="sj-kd" data-sgd="${i}" title="odobrať celú skupinu">✕</button></header>
@@ -256,8 +256,8 @@ function sheetHtml(t, n, L, PR) {
   const R2 = getR2d(), S2 = getS2d(), ks = Object.keys(SIT_N), rt = k => { try { return (ruleFor(k).t || []).map(x => /^E0[34]$/.test(x) ? 'E01' : x); } catch (e) { return []; } };
   const R = ks.map(k => { const key = t.id + '@' + k, in3 = rt(k).includes(t.id), def = SPP.isty.includes(key), ov = R2[key], on = ov != null ? ov : def, pos = S2[key] || SPP.sym2d[key] || {dx: 0, dy: 0, r: 0}; return {k, key, in3, def, ov, on, pos}; });
   const main = R.filter(r => r.in3 || r.on || r.ov != null), rest = R.filter(r => !main.includes(r));
-  const rowK = r => `<tr class="${r.on ? 'on' : ''}"><td><button class="sj-tg${r.on ? ' on' : ''}" data-r2d="${esc(r.key)}" title="${r.on ? 'tlačidlo A ho tu kladie – vypnúť' : 'zapnúť – tlačidlo A ho tu položí'}"></button></td><td><b>${esc(SIT_N[r.k])}</b>${r.ov != null && r.ov !== r.def ? '<em class="sj-own">upravené</em>' : ''}</td></tr>`;
-  const rowP = r => `<tr class="on"><td><b>${esc(SIT_N[r.k])}</b></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dx" value="${r.pos.dx || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:dy" value="${r.pos.dy || 0}"></td><td><input class="sj-pi" data-s2d="${esc(r.key)}:r" value="${r.pos.r || 0}"></td></tr>`;
+  
+  
   return `<div class="sj-sh"><button class="sj-back" data-jback><svg viewBox="0 0 20 20" width="14" height="14"><path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>všetky spoje</button><section class="sj-s1"><span class="sj-big">${symIcoL(t, 52)}</span><div><h2>${esc(t.proj ? 'Detail ' + t.num : t.id)}</h2><p>${esc(t.sk || '')}</p><div class="sj-meta"><span>${esc(GN2[t.g] || '')}</span><span>${n ? n + '× v projekte' : 'v projekte nie je'}</span>${t.own ? '<span>upravený kanceláriou</span>' : ''}</div></div></section>
     <section class="sj-s3"><nav class="sj-cards">${CARDS.map(([k, nm]) => `<button class="${card === k ? 'on' : ''}" data-jcard="${k}">${nm}</button>`).join('')}</nav>
       ${card === 'kr' ? krHtml(t) : card === 'sg' ? sgHtml(t) : card === 'rh' ? rhHtml(t) : card === 'zw' ? zwHtml(t) : card === 'ro' ? roHtml(t) : card === 'spc' ? spcHtml(t) : `<div class="sj-s2">${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</div>`}</section></div>`; }
