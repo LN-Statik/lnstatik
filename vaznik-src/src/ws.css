@@ -2610,3 +2610,17 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .dw-bar .dw-tsep,#pg .p2-bot .p2-tools > i,.p2-vis .vis-b::after{margin:0 4px!important}
 #pg .dw-bar [data-lvo]{padding:0 6px!important}
 }
+/* 19. 12. používateľ: Spoje v 3D – lišta spojov aj v 3D (ľavá voľba Spoje), bez prepnutia do 2D */
+#pg .ws-main.sp3 .vzk-sppal.sp-isana .sp-lib.p2-3d:not(.closed){display:flex!important}
+#pg .ws-main.sp3 .vzk-sppal.sp-isana .sp-top{display:flex!important;left:12px!important;top:12px!important}
+#pg .ws-main.sp3 .vzk-sppal .sp-top [data-libx]{display:none!important}
+/* 19. 12. používateľ: voľby nástroja (Kreslíš, Prierez, Vložiť, Natočenie…) ako samostatný ostrov nad stredným, v rovnakom štýle */
+#pg .dw-bar{overflow:visible!important}
+#pg .dw-bar .dw-r2{position:absolute!important;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 40px);height:46px!important;flex:none!important;box-sizing:border-box;padding:0 16px!important;gap:10px!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:23px;background:var(--isl-bg);box-shadow:0 14px 32px rgba(0,0,0,.5);overflow:visible!important;font-size:12px;color:#8A949E}
+#pg .dw-bar .dw-r2::before{content:'';position:absolute;left:30px;right:30px;top:-1px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(138,110,240,.55),rgba(60,170,210,.55),transparent)}
+#pg .dw-bar .dw-r2 input,#pg .dw-bar .dw-r2 select{height:28px!important;border:0!important;border-radius:9px!important;background:rgba(255,255,255,.06)!important;color:#E8EEF5!important;font-weight:600;padding:0 9px!important;box-shadow:none!important;outline:none}
+#pg .dw-bar .dw-r2 input:focus,#pg .dw-bar .dw-r2 select:focus{box-shadow:0 0 0 1.5px rgba(110,95,230,.7)!important}
+#pg .dw-bar .dw-r2 button{height:28px;border:0!important;border-radius:14px!important;background:rgba(255,255,255,.06)!important;color:#D6DCE2!important;padding:0 11px!important}
+#pg .dw-bar .dw-r2 button.on{background:var(--isl-act)!important;color:#F2F4FF!important}
+#pg .dw-bar .dw-r2 b{color:#E8EEF5}
+#pg .vz-sum3{z-index:9}

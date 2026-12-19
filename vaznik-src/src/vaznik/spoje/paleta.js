@@ -203,7 +203,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
   if (SPS.tab === 'us') { SPS.tab = 'ty'; SPS.onlyUsed = true; }
   SPS.tab = SPS.mod ? 'pr' : 'ty';      /* „Použité“ je filter v knižnici (používateľ 30. 11.) */
   const scr = old ? [(old.querySelector('.sp-lib .lst') || {}).scrollTop || 0, (old.querySelector('.sp-ins') || {}).scrollTop || 0] : [0, 0];
-  if (!SPS.ro) { try { SPS.libOpen = localStorage.getItem('lnsm_lib_cl') !== '1'; SPS.libCmp = localStorage.getItem('lnsm_lib_cmp') === '1'; } catch (e) { SPS.libOpen = true; } }      /* 13. 12. používateľ: knižnica rovnaká v 2D aj 3D (spoločné nastavenie) */
+  if (!SPS.ro) { try { SPS.libOpen = localStorage.getItem('lnsm_lib_cl') !== '1'; SPS.libCmp = localStorage.getItem('lnsm_lib_cmp') !== '';      /* 19. 12.: predvolene len symboly – rovnako ako v 2D */ } catch (e) { SPS.libOpen = true; } }      /* 13. 12. používateľ: knižnica rovnaká v 2D aj 3D (spoločné nastavenie) */
   const libOn = SPS.libOpen || SPS.P || SPS.T || SPS.tab === 'pr' && SPS.mod; SPS.auto = !!libOn && SPS.tab === 'au';
   const idle = !SPS.mod && !selH && !(SPS.wsel || []).length && spView() !== 'kon' && !(SPS.outdated || []).length && !SPS.msg;       /* 13. 12.: rozbalená → len symboly → skrytá (ako v 2D) */
   const roTy = SPS.ro ? (() => { const U2 = typeList(Lb).filter(t => cnt[t.id]); if (!U2.length) return ''; return `<div class="sp-roty"><div class="rth">Kontrola spojov</div>${U2.map(t => `<button data-sela="${esc(t.id)}" class="${SPS.tyV === t.id ? 'on' : ''}">${symIcoT(t, 20)}<b>${esc(t.id)}</b><span>${cnt[t.id]}×</span></button>`).join('')}</div>`; })() : '';      /* prehliadač: kontrola typu (variant 5) aj bez knižnice – 1. 12. */
