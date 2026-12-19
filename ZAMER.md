@@ -10,7 +10,7 @@
 
 - 18. 12.: prepínanie (os / hrana) pri ťahaní = Ctrl + koliesko myši, nie písmeno. Vzhľad stien ako v SketchUp videu: stena priesvitná, spodok (pôdorys steny) farebný. Pri štarte hladiny všetky zapnuté a zapnutý rýchly náhľad 1.
 
-- 18. 12.: 2D má mať rovnaké kreslenie ako 3D (jedno jadro v kreslenie.js: wallOpt / wallSet / planWall; 2D a 3D len vstup). Postup: Stena (hotové) → Stĺp, Prút → Strecha → Väzník → úpravy zjednotené.
+- 19. 12. (dohoda): 2D = ten istý 3D priestor zhora (kamera kolmo nadol, bez otáčania, ten istý panel a nástroje). Krok 1 hotový. Krok 2: výkres (symboly, kóty, čiary, hladiny, náhľady) nad 2D; krok 3: tlač z nového 2D, starý pôdorys (dočasne „Výkres“) zrušiť. Starý 2D nástroj Stena v plan2d.js (drwWall) je vypnutý – pri kroku 2 zmazať.
 
 ## Ako rozmýšľa (a ako mu navrhovať)
 1. **Najprv cieľ, potom riešenie.** Pri každej požiadavke si ujasni: čo má človek na stavbe / v kancelárii dosiahnuť? (napr. „montážnik chytí výpis do ruky a hneď vie: toto je toto a idem na to“). Navrhuj podľa cieľa, nie podľa doslovného znenia.
