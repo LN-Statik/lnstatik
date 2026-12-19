@@ -1,6 +1,6 @@
 // ================================================================== VÄZNÍK – zákazka z exportu Pamir (.ifc + .dxf + .json)
 // Program robí len: načítanie 3 podkladov → 2D pôdorys so symbolmi (pravidlá 2D) → Výkres A3 → 3D náhľad → Spojovací (Sklad, Montáž).
-// Staré časti (.pmr, MXF, výrobné PDF, statika, výkres väzníka, kontrola, výstupy) sú v vaznik-src/archiv/ – len na čítanie, nie sú súčasťou programu.
+// Staré časti (.pmr, MXF, výrobné PDF, statika, výkres väzníka, kontrola, výstupy) boli zmazané 19. 12. (len v histórii gitu), nie sú súčasťou programu.
 
 
 
@@ -34,6 +34,7 @@ import {diskOk, diskInfo, diskPick, diskClear, diskDir, diskJobs, diskBuf} from 
 
 import {newpAll, progHtml, vzkLoad, newpAdd} from './nacitanie.js';
 import {upd3d, bgCur, disposeV3, view3d} from './scena3d.js';
+import {rectOf} from '../../spolocne/rect.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
@@ -136,7 +137,7 @@ function roofArea(R) {
   { const S = []; try { (VZ.pjson && VZ.pjson.ProjectData || []).forEach(t => (t.SURFACES_TABLE || []).forEach(r => { if (+r.AREA > 0 && r.PITCH != null) S.push(r); })); } catch (e) { /* nič */ }      /* 4. 12.: plochy rovín z exportu Pamiru (JSON) – presnejšie ako obrysy v .pmr (tie bývajú zdvojené / prekryté) */
     if (S.length) { const faces = S.map(r => { const d = +r.PITCH || 0; return {a: r.AREA * Math.cos(d * Math.PI / 180), deg: d, s: +r.AREA}; }), D = [...new Set(faces.map(f => Math.round(f.deg * 2) / 2))];
       return (R._ar = {plan: faces.reduce((s, f) => s + f.a, 0), slope: faces.reduce((s, f) => s + f.s, 0), faces, deg: D.length === 1 ? String(D[0]).replace('.', ',') : ''}); } }
-  return (R._ar = null);      /* plocha len zo SURFACES_TABLE v .json (starý výpočet z .pmr/MXF v archiv/) */
+  return (R._ar = null);      /* plocha len zo SURFACES_TABLE v .json (starý výpočet z .pmr/MXF zmazaný) */
 }
 /* 13. 12. používateľ: Nastavenia → Údaje strechy (zaťaženia z dolnej lišty + ďalšie údaje zákazky) – riadky [názov, hodnota, poznámka] po skupinách */
 function roofInfo() { const R = VZ.R; if (!R || R.stub) return null; const L = VZ.load || {}, ar = roofArea(R), m = R.meta || {}, f1 = (v, d = 1) => v.toLocaleString('sk-SK', {maximumFractionDigits: d, minimumFractionDigits: d}), kn = v => v == null ? '–' : f1(v / 1000, 2) + ' kN/m²';
@@ -343,8 +344,8 @@ const p2opts = o => o;
 /* 19. 12. používateľ: VÝKRES NAD 2D (krok 2) – ten istý výkres (symboly, čiary, kóty, hladiny, náhľady, knižnica spojov) leží nad modelom zhora;
    pohľad riadi kamera 3D (koliesko, stredné tlačidlo), výkres ju len nasleduje – symboly majú svoju veľkosť v mm, pri oddialení sa zmenšia */
 export let OVL = null;
-export function ovlSync() { if (!OVL || !OVL.svg || !V3 || !V3.cam) return; const top = Math.abs(V3.cam.up.y - 1) < 1e-6; OVL.el.style.display = top ? '' : 'none'; if (!top) return;      /* v reze výkres zhora skrytý */ const cam = V3.cam, cv = V3.renderer.domElement, r = cv.getBoundingClientRect(); if (!r.width || !r.height) return; const D = cam.position.z - V3.ctl.target.z, h = 2 * D * Math.tan(cam.fov * Math.PI / 360) * 1000, w = h * r.width / r.height, cx = cam.position.x * 1000, cy = cam.position.y * 1000;
-  const sr = OVL.svg.getBoundingClientRect(), dx = (sr.left + sr.width / 2 - r.left - r.width / 2) * w / r.width, dy = (sr.top + sr.height / 2 - r.top - r.height / 2) * h / r.height, k = Math.max(sr.width / r.width, sr.height / r.height) || 1;
+export function ovlSync() { if (!OVL || !OVL.svg || !V3 || !V3.cam) return; const top = Math.abs(V3.cam.up.y - 1) < 1e-6; OVL.el.style.display = top ? '' : 'none'; if (!top) return;      /* v reze výkres zhora skrytý */ const cam = V3.cam, cv = V3.renderer.domElement, r = rectOf(cv); if (!r.width || !r.height) return; const D = cam.position.z - V3.ctl.target.z, h = 2 * D * Math.tan(cam.fov * Math.PI / 360) * 1000, w = h * r.width / r.height, cx = cam.position.x * 1000, cy = cam.position.y * 1000;
+  const sr = rectOf(OVL.svg), dx = (sr.left + sr.width / 2 - r.left - r.width / 2) * w / r.width, dy = (sr.top + sr.height / 2 - r.top - r.height / 2) * h / r.height, k = Math.max(sr.width / r.width, sr.height / r.height) || 1;
   OVL.svg.setAttribute('viewBox', `${(cx + dx - w * k / 2).toFixed(2)} ${(-cy + dy - h * k / 2).toFixed(2)} ${(w * k).toFixed(2)} ${(h * k).toFixed(2)}`); }
 function ovlPanZoom(svg) { if (!OVL) return; OVL.svg = svg; const cv = V3.renderer.domElement, fw = (t, ev) => { try { cv.dispatchEvent(new PointerEvent(t, ev)); } catch (e) { /* nič */ } };
   svg.addEventListener('wheel', ev => { ev.preventDefault(); ev.stopPropagation(); cv.dispatchEvent(new WheelEvent('wheel', ev)); }, {passive: false});
@@ -362,7 +363,7 @@ export function ovlMove(ev) { if (!OVL || !OVL.svg || !OVL.m || !OVL.m.plan2dWan
 function plan2dAfter() { VZ._3dDirty = true; setTimeout(() => { VZ._p2keep = true; if (VZ.view !== '3d' && P2H && P2H.isConnected && P2H.parentNode) plan2dOpen(P2H.parentNode); }, 0); }      /* 2D = pôdorys z DXF so symbolmi */
 
 // ------------------------------------------------------------------ KONTROLA proti výrobným podkladom
-/* REPORT nad modelom (Spojovací · Rezivo · Plechy) nahradila karta Tlač (12. 12.) – pôvodný kód v archiv/src/vaznik/vaznik_pred_kartami.js */
+/* REPORT nad modelom (Spojovací · Rezivo · Plechy) nahradila karta Tlač (12. 12.) */
 /* 12. 12. používateľ: po položení vlastného detailu sa neotvorí celé okno Spoje – len malá pomocná tabuľka na zadanie prostriedkov (nad modelom) */
 window.addEventListener('vz-spoje', ev => { const id = ev.detail && ev.detail.sel; if (!id || !HOST) return; const main = HOST.querySelector('.ws-main'); if (!main) return;
   let q = HOST.querySelector('#sj-quick'); if (q) q.remove(); q = document.createElement('div'); q.id = 'sj-quick'; q.className = 'sj-quick'; main.appendChild(q);

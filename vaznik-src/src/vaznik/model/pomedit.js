@@ -7,6 +7,7 @@
 // Úpravy sú vrstva nad Pamirom (POME.m) – ukladajú sa so spojmi zákazky, Pamir sa neprepisuje.
 import * as THREE from 'three';
 import {POME, platesOf} from '../spoje/spoje.js';
+import {rectOf} from '../../spolocne/rect.js';
 
 const fm = v => Math.round(v).toLocaleString('sk-SK');
 
@@ -23,7 +24,7 @@ export function pomTool(A) {
     if (edit) { el.classList.add('dim', 'ed'); el.onpointerdown = ev => ev.stopPropagation(); el.onclick = ev => { ev.stopPropagation(); const inp = document.createElement('input'); inp.className = 'vzk-ov-in'; inp.value = el.textContent.replace(/[^\d,.-]/g, ''); el.textContent = ''; el.appendChild(inp); inp.focus(); inp.select();
       inp.onkeydown = e2 => { e2.stopPropagation(); if (e2.key === 'Enter') { const v = +inp.value.replace(',', '.').replace(/\s/g, ''); if (isFinite(v)) edit(v); } if (e2.key === 'Escape') show(); }; }; }
     return el; };
-  const post = () => { const r = A.dom.getBoundingClientRect(), hr = host.getBoundingClientRect(), v = new THREE.Vector3();
+  const post = () => { const r = rectOf(A.dom), hr = host.getBoundingClientRect(), v = new THREE.Vector3();
     items.concat(ovItems).forEach(o => { v.copy(o.P).project(A.cam); const vis = v.z < 1 && v.z > -1; o.el.style.display = vis ? '' : 'none'; if (!vis) return; o.el.style.left = ((v.x + 1) / 2 * r.width + r.left - hr.left) + 'px'; o.el.style.top = ((1 - v.y) / 2 * r.height + r.top - hr.top) + 'px'; }); };
   const pe = i => (POME.m[i] = POME.m[i] || {});
   const push = () => { UNDO.push(JSON.stringify(POME.m)); if (UNDO.length > 60) UNDO.shift(); };
@@ -99,7 +100,7 @@ export function pomTool(A) {
   /* PRICHYTENIE K INÝM POMÚRNICIAM (1. 12.: „zachytiť sa o hrany iných pomúrnic – L či T“): priesečníky osi s hranami ostatných kusov,
      magnet 10 px na obrazovke; Alt = bez prichytenia */
   let SNAPN = null;
-  function edgeSnap(p, g, s, ev) { SNAPN = null; const v0 = snapRel(p, s, ev, drag ? drag.t0 : null); if (ev && ev.altKey) return v0; const P0 = V([...g.at(s), g.z]), P1 = V([...g.at(s + 100), g.z]), r = A.dom.getBoundingClientRect();
+  function edgeSnap(p, g, s, ev) { SNAPN = null; const v0 = snapRel(p, s, ev, drag ? drag.t0 : null); if (ev && ev.altKey) return v0; const P0 = V([...g.at(s), g.z]), P1 = V([...g.at(s + 100), g.z]), r = rectOf(A.dom);
     const px = a => { const q = a.clone().project(A.cam); return [(q.x + 1) / 2 * r.width, (1 - q.y) / 2 * r.height]; }, a0 = px(P0), a1 = px(P1), pxmm = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 100 || 0.01, tol = 10 / pxmm;
     let best = null; platesOf(A.R).forEach(q => { if (q.i === p.i) return; q.pieces.forEach(r2 => { const Q = r2.quad; for (let k = 0; k < 4; k++) { const E0 = Q[k], E1 = Q[(k + 1) % 4], ex = E1[0] - E0[0], ey = E1[1] - E0[1], den = g.u[0] * ey - g.u[1] * ex; if (Math.abs(den) < 0.2) continue;
       const Ap = g.at(0), w2x = E0[0] - Ap[0], w2y = E0[1] - Ap[1], t = (w2x * ey - w2y * ex) / den, m = (w2x * g.u[1] - w2y * g.u[0]) / den;

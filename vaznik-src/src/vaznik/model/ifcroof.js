@@ -82,7 +82,7 @@ export function buildRoofIfc(D, pj, opt = {}) {
     return {mark: F.mark, F, S, MX: null, PV: null, count: cnt[F.mark], count0: cnt[F.mark], mem, plates: S.plates, box: F.box, lie: !!S.lie, brace: !!F.brace, span: F.box[2] - F.box[0], height: F.box[3] - F.box[1], tlc: null, fromMx: true, fromIfc: true}; })
     .sort((a, b) => a.mark.localeCompare(b.mark, 'sk', {numeric: true}));
   const R = {job: pmr.meta.JobNo, meta: pmr.meta, pmr, sol, sol0: sol, useMx: true, ifc: true, types, byMark, mxf: null, vyr: null, tl: null};
-  R.chk = Object.fromEntries(types.map(t => [t.mark, {ok: true, cut: [], count: {plan: t.count}}]));      /* kontrola proti výrobným PDF/MXF (checkAll) je v archiv/ – IFC je výroba sama */
+  R.chk = Object.fromEntries(types.map(t => [t.mark, {ok: true, cut: [], count: {plan: t.count}}]));      /* kontrola proti výrobným PDF/MXF (checkAll) zmazaná – IFC je výroba sama */
   R.zdr = {checks: [{co: 'Model z IFC', ok: true, det: `${sol.length} kusov, ${types.length} typov, ${braces.length} latiek zavetrenia, ${walls.length} stien`}].concat(pom ? [pom] : [])}; R.pom = pom;
   return R;
 }

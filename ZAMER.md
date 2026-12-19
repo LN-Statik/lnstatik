@@ -96,7 +96,7 @@
 
 - (11. 12.) Pomúrnica: v IFC nie je. O tom, či na stene je a akú má šírku, rozhoduje pás v pôdoryse DXF, výška je z JSON. Pri načítaní sa porovná dĺžka aj kubatúra: JSON ↔ výkres ↔ 3D (do 5 - (11. 12.) Pomúrnica: v IFC nie je. O tom, či na stene je a akú má šírku, rozhoduje pás v pôdoryse DXF, výška je z JSON. Pri načítaní sa porovná dĺžka aj kubatúra: JSON ↔ výkres ↔ 3D (do 5 percent). Výsledok je v Podkladoch.
 - (11. 12.) Načítavajú sa už len 3 podklady (.ifc, .dxf, .json). Bez .ifc zákazka neotvorí a program napíše, čo chýba. Nastavený vlastný priečinok projektov má vždy prednosť; keď chýba povolenie, program o neho požiada a nepadá na server.
-- 11. 12. 2026: staré veci nemajú ovplyvňovať program – nič nemazať, ale odložiť do archívu (vaznik-src/archiv/) a vracať len na jeho pokyn.
+- 19. 12. 2026: archív zmazaný so súhlasom („staré môžeš zmazať“) – staré veci sú len v histórii gitu. Predtým 11. 12.: staré veci nemajú ovplyvňovať program – odložiť do archívu a vracať len na jeho pokyn.
 - 11. 12. 2026 (nastavenia): oddeliť definíciu (predpona, názov, HU – upraviteľné) od voľby (predpona + názov len na čítanie, pri tom len Áno/Nie na pílu); voľba musí byť čitateľná na prvý pohľad.
 - 11. 12. 2026: Píla a výroba má dve časti – Vždy (pevné pre každú zákazku) a Podľa projektu (predvolené, v zákazke sa dá zmeniť); Prvky na samostatnej karte.
 - 11. 12. 2026 (zásada UI): „čo najprehľadnejšie, bez zbytočností, vždy len pointa“ – žiadne vysvetľujúce texty, podnadpisy ani pätičky; voľby jedným slovom (farba = stav).

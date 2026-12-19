@@ -1,5 +1,5 @@
 // ================================================================== VIETOR – OBLASTI F, G, H, I, J, L, M, N NA STRECHE (14. 12. 2026, používateľ: „pre vietor chcem mať rozkreslené oblasti F, G, H…“)
-// Prevzaté z archívnej statiky (archiv/src/vaznik/statika.js, 30. 11.): roviny strechy = pôdorys plôch z IFC (rfaces) + rovina preložená hornými pásmi.
+// Prevzaté z archívnej statiky (pôvodná statika.js, 30. 11.): roviny strechy = pôdorys plôch z IFC (rfaces) + rovina preložená hornými pásmi.
 // Rozdelenie podľa EN 1991-1-4 obr. 7.8 / 7.9 – ZJEDNODUŠENÉ, OVERIŤ: e = min(b, 2h); návetrná rovina F (rohy e/4 × e/10), G (pás e/10), H; záveterná I, J (pás e/10 pri hrebeni);
 // bočná (nárožie / štít) L (e/10), M (do e/2), N. cpe,10 podľa tab. 7.4a / 7.5 (θ = 0°) – HODNOTY OVERIŤ V NORME.
 import {toWorld} from '../3d/geom3d.js';

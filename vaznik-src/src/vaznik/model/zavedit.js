@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import {ZAVE, zavApply} from '../spoje/spoje.js';
 import {SPP} from '../spoje/spravidla.js';
 import {braceAxes, braceKind, BR_KINDS} from './zavetrenie.js';
+import {rectOf} from '../../spolocne/rect.js';
 
 const fm = v => Math.round(v).toLocaleString('sk-SK');
 const PROF = [[30, 80], [40, 100]];
@@ -32,9 +33,9 @@ export function zavTool(A) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(L / 1000, X0.h / 1000, X0.t / 1000), new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: op, depthWrite: false, depthTest: false}));
     m.position.copy(V(a).add(V(b)).multiplyScalar(0.5)); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Vv(X0.X), Vv(X0.H), Vv(X0.T))); m.renderOrder = 30; m.raycast = () => {}; grp.add(m); };
   const label = (P, html, cls = '') => { const el = document.createElement('div'); el.className = 'vzk-ov-l pom ' + cls; el.innerHTML = html; ov.appendChild(el); items.push({P: V(P), el}); return el; };
-  const post = () => { const r = A.dom.getBoundingClientRect(), hr = host.getBoundingClientRect(), v = new THREE.Vector3();
+  const post = () => { const r = rectOf(A.dom), hr = host.getBoundingClientRect(), v = new THREE.Vector3();
     items.forEach(o => { v.copy(o.P).project(A.cam); const vis = v.z < 1 && v.z > -1; o.el.style.display = vis ? '' : 'none'; if (!vis) return; o.el.style.left = ((v.x + 1) / 2 * r.width + r.left - hr.left) + 'px'; o.el.style.top = ((1 - v.y) / 2 * r.height + r.top - hr.top) + 'px'; }); };
-  const scr = P => { const r = A.dom.getBoundingClientRect(), v = V(P).project(A.cam); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; };
+  const scr = P => { const r = rectOf(A.dom), v = V(P).project(A.cam); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; };
   const BR = () => A.R.pmr.layout.braces || [], O = () => A.R.pmr.layout.braces0 || BR();
   const push = () => { UNDO.push(JSON.stringify(ZAVE)); if (UNDO.length > 60) UNDO.shift(); };
   const commit = () => { zavApply(A.R); A.rebuild(); A.save(); };

@@ -12,7 +12,7 @@ import {stenySev, pomSpoj} from '../2d/steny2d.js';
 import {VZ, HOST, pickBg, esc, brKind, draw, api, ROLE, devUp, fileBuf, LSset, P2D, pre3dBuild, V3} from './vaznik.js';
 // ------------------------------------------------------------------ výber súborov zákazky
 /* 11. 12. používateľ: „načítavame už iba 3 podklady“ – export Pamiru: <ZK>.ifc (3D), <ZK>*.dxf (pôdorys so zavetrením), <ZK>.json (prierezy, druhy prútov, steny).
-   Starý postup (.pmr, MXF, výrobné PDF, TrussList, výkres krovu, materiál, uložená kópia modelu) je v archiv/ – v programe nie je. */
+   Starý postup (.pmr, MXF, výrobné PDF, TrussList, výkres krovu, materiál, uložená kópia modelu) bol zmazaný (história gitu). */
 function pickJob(F, zk) { const fs = F.files || [], newest = A => A.slice().sort((a, b) => b.t - a.t)[0] || null, nm = f => f.rel.split('/').pop().normalize('NFC').toUpperCase(), dir = f => f.rel.split('/').slice(0, -1).join('/'), mine = (f, ext) => nm(f).startsWith(zk) && nm(f).endsWith(ext);
   const I = fs.filter(f => mine(f, '.IFC')), ifc = newest(I.filter(f => nm(f) === zk + '.IFC')) || newest(I); if (!ifc) return {};
   const here = f => dir(f) === dir(ifc), D = fs.filter(f => mine(f, '.DXF') && !/(^|\/)laser\//i.test(f.rel)), J = fs.filter(f => mine(f, '.JSON')), B = fs.filter(f => mine(f, '.BVX'));

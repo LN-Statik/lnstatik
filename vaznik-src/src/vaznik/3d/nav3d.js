@@ -15,6 +15,7 @@ import {wheelKind} from './wheel.js';
 // Rozhranie ako OrbitControls (target, update(), enabled, addEventListener('change')) – modelár, pohľady a Home ho používajú rovnako.
 import * as THREE from 'three';
 import {computeBoundsTree, disposeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
+import {rectOf} from '../../spolocne/rect.js';
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree; THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree; THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 const ROT = 0.006;          // rad / px
@@ -37,7 +38,7 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
       const g = o.geometry; if (g && !g.boundsTree && g.attributes.position && g.attributes.position.count > 300) { try { g.computeBoundsTree(); } catch (e) { /* bez stromu */ } } TG.push(o); });
     return TG; };
   const inClip = p => !(renderer.clippingPlanes || []).some(pl => pl.distanceToPoint(p) < -1e-4);
-  const toNdc = (x, y) => { const r = dom.getBoundingClientRect(); return [(x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1]; };
+  const toNdc = (x, y) => { const r = rectOf(dom); return [(x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1]; };
   const castN = (nx, ny) => { v2.set(nx, ny); rc.setFromCamera(v2, cam); let first = null;      /* cez priesvitné drevo sa cieli na kovanie za ním (do 0,4 m) */
     for (const i of rc.intersectObjects(targets(), false)) { if (!inClip(i.point)) continue; const tr = i.object.material.transparent && i.object.material.opacity < 0.3; if (!tr) return first && i.distance - first.distance > 0.4 ? first : i; if (!first) first = i; } return first; };
   const rayDir = (x, y) => { const [nx, ny] = toNdc(x, y); v2.set(nx, ny); rc.setFromCamera(v2, cam); return rc.ray.direction.clone(); };
@@ -56,7 +57,7 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
     const a = Math.max(elev - LIM, Math.min(elev + LIM, -dy * ROT * ctl.rotateSpeed));      // ťah dole = viac zhora; nikdy cez zvislicu
     const q = new THREE.Quaternion().setFromAxisAngle(up, -dx * ROT * ctl.rotateSpeed).multiply(new THREE.Quaternion().setFromAxisAngle(right, a));
     for (const v of [cam.position, target]) v.sub(P).applyQuaternion(q).add(P); ctl.update(); };
-  const pan = (dx, dy, depth) => { const h = dom.getBoundingClientRect().height || 1, k = 2 * depth * Math.tan(cam.fov * Math.PI / 360) / h; cam.updateMatrixWorld();
+  const pan = (dx, dy, depth) => { const h = rectOf(dom).height || 1, k = 2 * depth * Math.tan(cam.fov * Math.PI / 360) / h; cam.updateMatrixWorld();
     const mv = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(-dx * k).add(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(dy * k));
     cam.position.add(mv); target.add(mv); ctl.update(); };
   /* 17. 12. používateľ (rez: „keď sa veľmi priblížim, skrolovanie je neovládateľné, pri priblížení prúser“): v 2D reze (ctl.fovZoom) sa kamera nepribližuje – zúži sa záber

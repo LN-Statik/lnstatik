@@ -1,5 +1,5 @@
 // ================================================================== PRÚT – rozmery prúta z telesa a konvexný obal (pre model z .ifc)
-// Vybraté z model.js a mxsol.js (11. 12. 2026), aby program nenačítaval starý postup (.pmr, MXF, výrobné PDF) – ten je v archiv/.
+// Vybraté z model.js a mxsol.js (11. 12. 2026), aby program nenačítaval starý postup (.pmr, MXF, výrobné PDF) – ten bol zmazaný (história gitu).
 const r1 = v => Math.round(v * 10) / 10;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 

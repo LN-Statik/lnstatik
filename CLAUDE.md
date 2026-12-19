@@ -31,12 +31,11 @@ Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRA
 - `node tools/size.mjs` – rozpočet veľkostí (balík, súbory, repo). Zásady a nálezy vo `VELKOST.md`: nič neukladať dvakrát, história vždy s limitom, OneDrive = disk používateľa.
 
 ## Mapa projektu (aby sa nemuselo hľadať)
-- Väzník je samostatná appka (koreňová adresa presmeruje na `vaznik/index.html`, vlastné prihlásenie; zákazky, rola a predpony zo servera cez `vaznik-src/src/tectum/host.js`). Pôvodný Tectum je v `archiv/tectum/` (README) – nie je súčasťou programu; `server/` = spoločné API.
+- Väzník je samostatná appka (koreňová adresa presmeruje na `vaznik/index.html`, vlastné prihlásenie; zákazky, rola a predpony zo servera cez `vaznik-src/src/spolocne/host.js`). Pôvodný Tectum a staré časti Väzníka boli zmazané 19. 12. (súhlas používateľa) – sú len v histórii gitu; `server/` = spoločné API.
 - Väzník: zdroj `vaznik-src/src/` rozdelený do skupín (app, model, 2d, 3d, spoje, statika, vystupy, spolocne) – **mapa kde čo je: `STRUKTURA.md`** (čítaj len skupinu, ktorej sa úloha týka). Build `cd vaznik-src && npm run build` → výstup `vaznik/` (commituje sa).
   - Model zákazky = prvky appky v `SP.drw` + typy väzníkov na serveri (`NATIV.md`); podklady sa čítajú len raz pri premene.
   - `vaznik/PRVKY_KROVU.md` – čo je čo v krove; `VAZNIKY_TYPY.md` – tvary väzníkov z archívu 2025.
-  - Staré časti sú v `vaznik-src/archiv/` (README) – nie sú súčasťou programu.
-- Upratovanie kódu (19. 12. používateľ: „sprav si v kódoch poriadok… aby si sa rýchlo vedel orientovať“): `node tools/kod/kontrola.mjs` (skryté chyby = 0), `node tools/kod/mrtvy.mjs` (nepoužitý kód preč), `node tools/kod/rozdel.mjs` (rozdelenie veľkého súboru s importmi), `node tools/kod/mapa.mjs` (STRUKTURA.md sedí). Pred každým nasadením kontrola = 0.
+- Upratovanie kódu (19. 12. používateľ: „sprav si v kódoch poriadok… aby si sa rýchlo vedel orientovať“): `node tools/kod/kontrola.mjs` (skryté chyby = 0), `node tools/kod/mrtvy.mjs` (nepoužitý kód preč), `node tools/kod/rozdel.mjs` (rozdelenie veľkého súboru s importmi), `vytiahni.mjs` + `importy.mjs` (časť veľkej funkcie do vlastného súboru), `node tools/kod/mapa.mjs` (STRUKTURA.md sedí). Pred každým nasadením kontrola = 0.
 - Nasadenie: `./tools_bump.sh; git add -A; git commit; git push; sleep 45; gh run list -L 1` (GitHub Pages).
 - Skúšobná adresa /test ZRUŠENÁ (18. 12., používateľ: „zruš ten test, robme to v ostrom“) – nasadzuje sa priamo do ostrej verzie.
 - Diagnostika (18. 12.): používateľ má v ostrej verzii Ctrl+Shift+D = vybraný priečinok, kam sa po každom kroku zapisuje `<zákazka>-stav.json` (verzia, pohľad, kamera, posledných 40 krokov, celý stav zákazky). Pri chybe najprv prečítať tento súbor cez zariadenie (device_list_dir / device_stage_files), chybu zopakovať lokálne na tomto stave (vaznik-src/test, lokálne servery) a až po overení snímkou písať „hotovo“. Nikdy nehádať, čo klikal.

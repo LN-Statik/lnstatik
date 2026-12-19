@@ -7,6 +7,7 @@
 //   • vybraný kus: ✥ na hlave = posun po ploche (s prichytením), ◎ na hrote = sklon (po 5°, Alt = 1°), ↻ = natočenie plechových kusov;
 //     kóty ostávajú, klik na číslo = prepísať presne; rady kusov (rn × rs) pozdĺž a naprieč.
 import * as THREE from 'three';
+import {rectOf} from '../../spolocne/rect.js';
 
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
@@ -32,10 +33,10 @@ export function edit3d(A) {
   function clearAll() { INFO = []; info.innerHTML = ''; info.style.display = 'none'; items = items.filter(o => { if (o.keep) return true; o.el.remove(); return false; }); lines.children.slice().forEach(o => { lines.remove(o); o.geometry.dispose(); o.material.dispose(); }); }
   const label = (P, txt, cls, dx = 0, dy = 0) => { if (/\b(info|snap)\b/.test(cls || '')) { infoAdd(cls === 'snap' ? `<span class="sn">${txt}</span>` : txt); return document.createElement('div'); } const el = document.createElement('div'); el.className = 'vzk-ov-l ' + (cls || ''); el.innerHTML = txt; ov.appendChild(el); const o = {P, el, dx, dy}; items.push(o); return el; };
   const seg = (pts, col = '#6FA0F0') => { const g = new THREE.BufferGeometry().setFromPoints(pts); const l = new THREE.LineSegments(g, LM(col)); l.renderOrder = 20; l.raycast = () => {}; lines.add(l); };
-  function post() { const r = A.dom.getBoundingClientRect(), hr = host.getBoundingClientRect(), v = new THREE.Vector3();
+  function post() { const r = rectOf(A.dom), hr = host.getBoundingClientRect(), v = new THREE.Vector3();
     items.forEach(o => { if (o.keep && o.fix) return; v.copy(o.P).project(A.cam); const vis = v.z < 1 && v.z > -1; o.el.style.display = vis ? '' : 'none'; if (!vis) return;
       o.el.style.left = ((v.x + 1) / 2 * r.width + r.left - hr.left + o.dx) + 'px'; o.el.style.top = ((1 - v.y) / 2 * r.height + r.top - hr.top + o.dy) + 'px'; }); }
-  const pxPerMm = Pw => { const rt = new THREE.Vector3().setFromMatrixColumn(A.cam.matrixWorld, 0), a = V(Pw).project(A.cam), b = V(add(Pw, [rt.x * 10, rt.y * 10, rt.z * 10])).project(A.cam), r = A.dom.getBoundingClientRect();
+  const pxPerMm = Pw => { const rt = new THREE.Vector3().setFromMatrixColumn(A.cam.matrixWorld, 0), a = V(Pw).project(A.cam), b = V(add(Pw, [rt.x * 10, rt.y * 10, rt.z * 10])).project(A.cam), r = rectOf(A.dom);
     return Math.max(1e-3, Math.hypot((a.x - b.x) * r.width / 2, (a.y - b.y) * r.height / 2) / 10); };
 
   // ---------------------------------------------------------------- skutočné drevo pozdĺž osi kusu (lúč cez neviditeľné telesá prvkov, obojstranne)
@@ -103,10 +104,10 @@ export function edit3d(A) {
   // ---------------------------------------------------------------- úchopy vybraného kusu
   function grip(P, txt, cls, title) { const el = label(P, txt, 'grip ' + cls); el.title = title; return el; }
   function drag(el, onMove, onEnd) { el.onpointerdown = ev => { if (ev.button !== 0) return; ev.stopPropagation(); ev.preventDefault(); A.ctl.enabled = false; el.setPointerCapture(ev.pointerId); DRAG = true; const it = items.find(o => o.el === el); if (it) it.keep = true; items.filter(o => o.el !== el && o.el.classList.contains('grip')).forEach(o => { o.el.style.visibility = 'hidden'; });
-      const mv = e => { onMove(e); if (it) { const r = A.dom.getBoundingClientRect(), hr = host.getBoundingClientRect(); it.fix = [e.clientX - hr.left, e.clientY - hr.top]; el.style.left = it.fix[0] + 'px'; el.style.top = it.fix[1] + 'px'; void r; } }, up = e => { el.releasePointerCapture(ev.pointerId); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); A.ctl.enabled = true; DRAG = false; if (it) { it.keep = false; } onEnd(e); };
+      const mv = e => { onMove(e); if (it) { const r = rectOf(A.dom), hr = host.getBoundingClientRect(); it.fix = [e.clientX - hr.left, e.clientY - hr.top]; el.style.left = it.fix[0] + 'px'; el.style.top = it.fix[1] + 'px'; void r; } }, up = e => { el.releasePointerCapture(ev.pointerId); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); A.ctl.enabled = true; DRAG = false; if (it) { it.keep = false; } onEnd(e); };
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); }; }
   let DRAG = false;
-  const rayAt = ev => { const r = A.dom.getBoundingClientRect(), c = new THREE.Raycaster(); c.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), A.cam); return c.ray; };
+  const rayAt = ev => { const r = rectOf(A.dom), c = new THREE.Raycaster(); c.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), A.cam); return c.ray; };
   const onPlane = (ev, Pmm, Nw) => { const ry = rayAt(ev), pl = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(...Nw).normalize(), V(Pmm)), o = new THREE.Vector3(); return ry.intersectPlane(pl, o) ? [o.x * 1000, o.y * 1000, o.z * 1000] : null; };
   function preview(s) { A.hideSp(s.id); A.clear(A.ghost); const m = A.MAT.hl(); rowsOf(s).forEach(x => (A.pieceGeos(A.R, x, A.lib(), true) || []).forEach(o => A.ghost.add(new THREE.Mesh(o.g, m)))); A.need(); }
   function grips(s) { const F = A.elFrame(A.R, s.el), Lb = A.lib(), pr = Lb.pr[s.pr]; if (!F || !pr) return; const q = A.pieceLocal(F, s), P0 = F.w(q.p), D = norm(F.wd(q.d)), nOut = norm(F.wd(q.nOut)), e1 = norm(F.wd(q.e1)), e2 = norm(F.wd(q.e2)), i1 = AX[q.k1], i2 = AX[q.k2];
