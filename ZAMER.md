@@ -18,6 +18,8 @@
 
 - 19. 12. (opakované, „mega chyba“): strešná rovina leží na hornej hrane väzníkov – drevo nikdy nepretŕča cez rovinu. Výber v 2D/3D = celý prvok (V8…), okno zľava celý vnútri, sprava dotyk; vybrané modré, ostatné sa NEstlmia (ako CAD); Esc zruší.
 
+- 19. 12.: cieľ = plnohodnotný 3D modelár prepojený s 2D (ako Allplan). Import sa JEDNORAZOVO premení na prvky appky (rozhodol). Krok 1 hotový: steny z importu = nakreslené steny (d.imp = poradie v importe – spoje/pomúrnica sa naň odvolávajú, d.iw = pôvodný tvar, kým sa stena nezmení). Ďalej: väzníky, strešné roviny, stĺpy.
+
 ## Ako rozmýšľa (a ako mu navrhovať)
 1. **Najprv cieľ, potom riešenie.** Pri každej požiadavke si ujasni: čo má človek na stavbe / v kancelárii dosiahnuť? (napr. „montážnik chytí výpis do ruky a hneď vie: toto je toto a idem na to“). Navrhuj podľa cieľa, nie podľa doslovného znenia.
 2. **Pozná limity praxe.** Stavba, materiál, norma, čas ľudí: drevo sa na konci štiepi, uholník sa musí zmestiť na pomúrnicu, klince sa cez plech nastrelia, na stavbe dajú uholníky takmer k sebe. Pri návrhu vždy povedz, aký limit to obmedzuje (fyzika, norma, výroba, montáž, výkon programu) a čo z toho plynie.
