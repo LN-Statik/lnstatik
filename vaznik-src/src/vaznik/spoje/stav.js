@@ -44,7 +44,7 @@ export async function spLoad(zk) { Object.assign(SPS, {zk, SP: {v: 1, list: []},
     if (L2.length < L0.length) { SPS.SP.list = L2; SPS.dedup = L0.length - L2.length; } }      /* rovnaký spoj dvakrát na tom istom mieste (25WW22: A01) → jeden */
     LAST = snapSP(); jobVersions();
   } catch (e) { SPS.err = 'Spoje sa nepodarilo načítať: ' + e.message + ' – úpravy sa neuložia, kým sa načítanie nepodarí.'; } }
-export let SAVE_N = 0, SAVE_BUSY = false, LAST = null;
+let SAVE_N = 0, SAVE_BUSY = false, LAST = null;
 export const spBaseline = () => { LAST = snapSP(); };      /* aktuálny stav = základ pre krok späť (bez zápisu do histórie) */
 // zákazka ostáva na verzii detailu, s ktorou bola navrhnutá; novšie verzie v databáze sa ponúknu na aktualizáciu
 function jobVersions() { const snap = SPS.SP.tys || {}, base = lib(true), m = {}; SPS.outdated = [];
@@ -58,7 +58,7 @@ export const geoSig = S => { let h = 0; const t = (S.members || []).map(m => (m.
 export const geoFor = (S, k) => { try { if (!SPS._geoLive && S && (S.members || []).length === 1 && SPS._drwEl) { const D = SPS._drwEl(S.tm); if (D && D.d && !D.d.tpl) return [{}, {}]; } } catch (e) { /* nič */ }      /* 18. 12. (stav používateľa: stará úprava z rezu „K2 mv −385…5820“): nakreslený prút sa upravuje priamo v modeli – staré úpravy z rezu sa naň nepoužijú (inak by v reze vyzeral inak ako v modeli) */
   const G = (SPS.SP && SPS.SP.geo) || {}, ok = g => g && g.sig && g.sig === geoSig(S) ? g : {};      /* bez podpisu (staré skúšobné úpravy z 17. 12.) sa nepoužije */ return [ok(G[S.tm]), ok(G['#' + k])]; };
 SPS._geoSig = geoSig;
-export const snapSP = () => JSON.stringify({l: SPS.SP.list || [], g: SPS.SP.geo || null, z: SPS.SP.zat || null, s: SPS.SP.sup || null});
+const snapSP = () => JSON.stringify({l: SPS.SP.list || [], g: SPS.SP.geo || null, z: SPS.SP.zat || null, s: SPS.SP.sup || null});
 const restSP = v => { const o = JSON.parse(v); SPS.SP.list = o.l || []; ['geo', 'zat', 'sup'].forEach((k, i) => { const x = o[['g', 'z', 's'][i]]; if (x == null) delete SPS.SP[k]; else SPS.SP[k] = x; }); };
 function track() { const cur = snapSP(); if (LAST != null && LAST !== cur) { UNDO.push(LAST); if (UNDO.length > 80) UNDO.shift(); REDO.length = 0; } LAST = cur; }
 export function spUndo() { if (!UNDO.length) return false; REDO.push(snapSP()); const v = UNDO.pop(); restSP(v); LAST = v; SPS.sel = null; SPS.msel = []; spSaveRaw(); return true; }

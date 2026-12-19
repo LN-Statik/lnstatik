@@ -10,7 +10,7 @@ Stav 19. 12. (nasadené): premena beží pri otvorení zákazky (rola s právom 
 - väzníky 84/84, odchýlka 0,03 mm; strecha = roviny z IFC (presne na vrchu horných pásov – profil V8/V14 0 mm); steny + 4 stĺpy ako steny appky; zavetrenie a podpery z uloženého modelu;
 - statika (F5) rovnaké výsledky ako z importu (drobné rozdiely len kde pomúrnica podľa pravidiel appky);
 - výber / posun / kópia / zmazanie / Ctrl+Z väzníka, dvojklik = statika väzníka; 2D: názvy prvkov, roviny bez prekrytia.
-- test bez premeny: localStorage vz_natoff = 1.
+- 19. 12. upratovanie: stará cesta importu je z programu preč (steny z importu, strecha z Pamiru, vz_natoff). Zákazka bez SP.nat sa pri otvorení premení; pri „len čítanie“ len v pamäti (neuloží sa). Načítanie: `app/nacitanie.js`, geometria prvkov: `model/prvky.js`.
 
 Kroky:
 1. Väzník appky: `natyp.js` – typ (tvar v miestnych súradniciach, hranol = 2D obrys + z0/z1) + kus (poloha M z osi A–B).

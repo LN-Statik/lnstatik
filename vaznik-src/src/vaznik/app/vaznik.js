@@ -47,7 +47,8 @@ export const ROLE = (() => { try { return PAR && PAR.vazRole ? PAR.vazRole() : '
 export const VZ = {top: LS('lnsm_vzk_top') === '1', work: ROLE === 'pro',      /* projektant vždy v pracovnom režime – prepínač Prehliadač zrušený (3. 12. používateľ: „prehliadač daj preč, nech iba pracovný priestor“) */  pick: false, zk: LS('lnsm_vzk'), busy: false, msg: '', find: null, used: {}, R: null, sel: null, view: '3d',      /* po načítaní vždy Spoje (1. 12.) */ err: '', brOn: (() => { try { return JSON.parse(LS('lnsm_vzk_br') || '{}') || {}; } catch (e) { return {}; } })()};
 SPS.on = true;      /* režim Strecha zrušený – 3D je vždy Spoje */
 // druh zavetrenia (raz na načítanú strechu)
-export const BKC = new WeakMap(), brKind = (R, q) => { if (!BKC.has(q)) BKC.set(q, braceKind(R, q)); return BKC.get(q); };
+const BKC = new WeakMap();
+export const brKind = (R, q) => { if (!BKC.has(q)) BKC.set(q, braceKind(R, q)); return BKC.get(q); };
 export let HOST = null, V3 = null;
 export const setV3 = x => { V3 = x; };      /* 3D scéna (scena3d.js) sa sem zapíše, keď vznikne / zanikne */
 

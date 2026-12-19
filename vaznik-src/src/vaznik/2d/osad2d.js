@@ -132,13 +132,7 @@ export function pamirAnchors(D, ents) { const S = []; D.ents.forEach((e, ei) => 
   return out; }
 
 // SITUÁCIA symbolu (popis ako v Exceli – hárok Vstup: „Pripojenie väzníka k pomúrnici“…): podľa kusov, ktoré sa v mieste symbolu stretávajú
-export const SIT_HU = {'Kotvenie pomúrnice k vencu': 'Talpszelemen rögzítése a koszorúhoz', 'Pripojenie väzníka k pomúrnici': 'Rácsostartók rögzítése a talpszelemenhez', 'Pripojenie štítového väzníka k pomúrnici': 'Oromfali rácsostartó rögzítése a talpszelemenhez',
-  'Pripojenie námetku k pomúrnici': 'Fióktartók rögzítése a koszorúhoz', 'Pripojenie námetku k väzníku pri spodnom páse': 'Fióktartók rögzítése a rácsostartóhoz - alsó öv', 'Pripojenie námetku k väzníku pri hornom páse': 'Fióktartók rögzítése a rácsostartóhoz - felső öv',
-  'Pripojenie námetku k nárožáku pri spodnom a hornom páse': 'Fióktartók rögzítése az éltartóhoz - alsó + felső öv', 'Pripojenie horného pása námetku k nárožnej krokve': 'Fióktartó rögzítése az élszarufához', 'Pripojenie nárožáku k pomúrnici': 'Éltartók rögzítése a koszorúhoz',
-  'Pripojenie nárožáku k väzníku pri spodnom aj hornom páse': 'Éltartók rögzítése a rácsostartóhoz - alsó + felső öv', 'Predĺženie horného pásu nárožáku nárožnou krokvou': 'Élszarufa hosszabbítása', 'Pripojenie nárožnej krokvy k väzníku': 'Élszarufák rögzítése rácsostartóhoz',
-  'Spojenie nárožných krokiev pri hrebeni': 'Élszarufák összekötése a csúcsban', 'Pripojenie krokvy k väzníku': 'Szarufák rögzítése rácsostartóhoz', 'Pripojenie krokvy k nárožnej krokve': 'Szarufák rögzítése élszarufához',
-  'Pripojenie vertikálneho zavetrovacieho väzníka k väzníku': 'Függőleges szélrács rögzítése a rácsostartókhoz', 'Pripojenie zavetrovacieho väzníka k hornému pásu väzníka': 'Ferde szélrács rögzítése a rácsostartókhoz', 'Pripojenie zavetrovacieho väzníka k hornému pásu väzníka cez OSB': 'Ferde szélrács rögzítése a rácsostartókhoz OSB-n keresztül',
-  'Spojenie väzníka s väzníkom pri hornom páse': 'Rácsostartó rögzítése másik rácsostartóhoz - felső öv', 'Napojenie väzníka k väzníku pri spodnom páse': 'Rácsostartó rögzítése másik rácsostartóhoz - alsó öv'};
+
 export function situations(D, syms) { const {lines} = pieces(D);
   const at = s => { const p = V(s.x, s.y), K = new Set(); lines.forEach(l => { if (l.k === '?') return; const w = sub(p, l.a), t = dot(w, l.u), d = Math.abs(crs(w, l.u)); if (d < 160 && t > -200 && t < l.len + 200) K.add(l.k); }); return K; };
   return syms.map(s => { const K = at(s), g = s.n[0], has = k => K.has(k);

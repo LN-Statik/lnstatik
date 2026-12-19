@@ -7,6 +7,15 @@ const pure = n => !n || ['ArrowFunctionExpression', 'FunctionExpression', 'Liter
   (n.type === 'NewExpression' && ['Map', 'Set', 'WeakMap'].includes(n.callee.name) && !n.arguments.length) || (n.type === 'UnaryExpression' && pure(n.argument)) ||
   (n.type === 'BinaryExpression' && pure(n.left) && pure(n.right)) || (n.type === 'MemberExpression' && !n.computed && pure(n.object));
 const assigned = (ast, name) => { let a = false; walk.simple(ast, {AssignmentExpression(n) { if (n.left.type === 'Identifier' && n.left.name === name) a = true; }, UpdateExpression(n) { if (n.argument.type === 'Identifier' && n.argument.name === name) a = true; }}); return a; };
+// 1. export, ktorý žiadny iný súbor (ani test) nepoužíva → obyčajná deklarácia (ak ju nepoužíva ani vlastný súbor, zmaže ju krok 2)
+{ const {readdirSync, statSync} = await import('fs'); const all = []; (function w(d) { for (const f of readdirSync(d)) { const p = path.join(d, f); if (statSync(p).isDirectory()) w(p); else if (f.endsWith('.js')) all.push(p); } })(SRC);
+  const T = path.join(SRC, '../test'); let tests = ''; try { tests = readdirSync(T).filter(f => /\.m?js$/.test(f)).map(f => readFileSync(path.join(T, f), 'utf8')).join('\n'); } catch (e) { /* bez testov */ }
+  const txt = Object.fromEntries(all.map(f => [f, readFileSync(f, 'utf8')])); let ne = 0;
+  for (const f of all) { let s = txt[f]; const ast = parse(s), cut = [];
+    for (const n of ast.body) { if (n.type !== 'ExportNamedDeclaration' || !n.declaration) continue; const d = n.declaration; const names = d.declarations ? d.declarations.map(x => x.id.name).filter(Boolean) : d.id ? [d.id.name] : []; if (!names.length) continue;
+      const used = names.some(nm => { const re = new RegExp('\\b' + nm + '\\b'); return all.some(g => g !== f && re.test(txt[g])) || re.test(tests); }); if (!used) cut.push(n.start); }
+    if (!cut.length) continue; cut.sort((a, b) => b - a).forEach(st => { s = s.slice(0, st) + s.slice(st + 'export '.length); ne++; }); writeFileSync(f, s); }
+  console.log('zrušených exportov:', ne); }
 let spolu = 0;
 for (let kolo = 0; kolo < 8; kolo++) { let n = 0;
   for (const f of await lintAll()) { const M = f.messages.filter(m => m.ruleId === 'no-unused-vars'); if (!M.length) continue;

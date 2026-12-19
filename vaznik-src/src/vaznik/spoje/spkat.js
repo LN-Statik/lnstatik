@@ -7,8 +7,8 @@ import {origSym} from '../2d/symorig.js';
 import {office, officeSave, sklad} from '../../spolocne/zadanie.js';
 // ------------------------------------------------------------------ párovanie so skladom Tectumu
 const skKey = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, '').replace(/[^a-z0-9]/g, '');
-const SK_CAT = {tht: 'spoj', klin: 'spoj', skr: 'kot', kotva: 'kot', tyc: 'kot', hmoz: 'kot', chem: 'kot', mat: 'pod', pod: 'pod', plat: 'kov', uhol: 'kov', spojka: 'kov', pas: 'kov', strm: 'kov', patka: 'kov', ine: 'dop'};
-export const skCatOf = p => p.g === 'dop' ? 'dop' : (SK_CAT[p.k] || (p.g === 'kov' ? 'kov' : 'spoj'));
+
+
 // položka skladu k prostriedku: 1) ručne priradený kód, 2) zhodný názov (SK, Excel, HU), 3) rovnaký druh a rozmery
 export function skOf(p) { const L = sklad().items || []; if (!p || !L.length) return null;
   if (p.skc) { const x = L.find(i => i.c === p.skc); if (x) return x; }
@@ -25,7 +25,7 @@ export function skOf(p) { const L = sklad().items || []; if (!p || !L.length) re
   else if (p.k === 'pod') { const big = /440|veľk/i.test(p.id + ' ' + p.sk); x = L.find(i => i.sh === 'podlozka' && same(d(i).M, p.d) && !!d(i).big === big); }
   else if (p.k === 'mat') x = L.find(i => i.sh === 'matica' && same(d(i).M, p.d));
   return x || null; }
-export const skStock = c => (sklad().stock || {})[c] || 0;
+const skStock = c => (sklad().stock || {})[c] || 0;
 /* 12. 12. používateľ: Nastavenia → Sklad → Spoje – pri každom prostriedku „je na sklade“; pri symboloch sa ponúka len to, čo je na sklade.
    Predvolene: na sklade = spárované s položkou sortimentu z inventúry (.xls, ok = 1). Ručná voľba sa ukladá do kancelárie (office().spj.stk).
    Zdroj skladu je zatiaľ sklad Tectumu (sklad()); neskôr Odoo cez API – stačí vymeniť stockItem / stockQty. */
@@ -125,7 +125,7 @@ const SEED_TY = [
 // Každý detail má vlastný symbol: TVAR a FARBA podľa skupiny (A kotvenie ✕ zelená, B THT △ oranžová, D uhoľníky ⊕ modrofialová, E krokvová spojka ▯▯ fialová,
 // F zavetrovací väzník ◇ žltá, G čiapka ✡/△/□ tyrkysová…), VÝPLŇ podľa polohy: obrys = zhora (hore), plný = zospodu (dole), polovica = hore aj dole,
 // ZNAČKA: bočné čiarky = z oboch strán prúta, dvojitý = dva kusy nad sebou. Typ si môže symbol nastaviť vlastný (ty.sym).
-export const SYM_COL = {A: '#1FA34A', B: '#EA5A0C', C: '#0B8FC7', D: '#5257A8', E: '#8E2AA8', F: '#E0A100', G: '#139E90', H: '#C62828', I: '#5B6B76'};
+const SYM_COL = {A: '#1FA34A', B: '#EA5A0C', C: '#0B8FC7', D: '#5257A8', E: '#8E2AA8', F: '#E0A100', G: '#139E90', H: '#C62828', I: '#5B6B76'};
 export const SYM_SHAPES = [['x', '✕ pomúrnica → podklad'], ['tri', '△ väzník → pomúrnica'], ['sq', '□ väzník → väzník'], ['dia', '◇ zavetrenie → väzník'], ['ring', '○ samostatný detail'], ['hex', '⬡ drevostavba'], ['circx', '⊕ kruh s krížom'], ['dblrect', '▯▯ dvojitý obdĺžnik'], ['star', '✡ hviezda'], ['bar', '▬ pás'], ['pent', '⬠ päťuholník']];
 export const SYM_FILLS = [['line', 'obrys – horný pás'], ['full', 'plný – spodný pás'], ['half', 'polovica – oba pásy'], ['diag', 'šikmo – diagonála / výplň']];
 export const SYM_MARKS = [['', 'bez značky'], ['bars', 'bočné čiarky – z oboch strán'], ['dbl', 'zdvojený – dva kusy nad sebou'], ['bars dbl', 'z oboch strán + dva kusy'], ['arrow', 'šípka – smer']];
@@ -206,7 +206,7 @@ export function symSvgT(ty, x, y, r, colOver, noIdx) { if (ty && ty.proj) return
   if (MK.includes('arrow')) g += `<path d="M${f(x - r * 1.6)} ${f(y + r * .7)}V${f(y - r * .8)}M${f(x - r * 1.95)} ${f(y - r * .4)}L${f(x - r * 1.6)} ${f(y - r * .85)}L${f(x - r * 1.25)} ${f(y - r * .4)}" ${st} fill="none"/>`;
   void P; return defs + g; }
 // starý podpis (skupina) – ponechaný kvôli kompatibilite
-export function symSvg(g, x, y, r, col) { return symSvgT({id: g + '01', g}, x, y, r, col); }
+
 // ------------------------------------------------------------------ knižnica = základ + úpravy kancelárie (office().spj = {pr: {id: zmena|null}, ty: {id: zmena|null}})
 const clone = o => JSON.parse(JSON.stringify(o));
 let LREV = 0, LIBC = null;      // knižnica sa skladá len po zmene (predtým pri každom volaní – stovky krát pri prekreslení)

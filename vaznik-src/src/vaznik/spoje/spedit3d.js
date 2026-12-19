@@ -13,7 +13,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm = v => { con
 const V = a => new THREE.Vector3(a[0] / 1000, a[1] / 1000, a[2] / 1000);
 const fm = v => (Math.round(v * 2) / 2).toLocaleString('sk-SK', {maximumFractionDigits: 1});
 const AX = {U: 0, V: 1, N: 2};
-export const RODS = new Set(['tht', 'skr', 'klin', 'kotva', 'tyc', 'hmoz']);
+const RODS = new Set(['tht', 'skr', 'klin', 'kotva', 'tyc', 'hmoz']);
 
 // rady kusov: s.rn = [n pozdĺž, n naprieč], s.rs = [rozteč pozdĺž, naprieč] (mm)
 export const rowCount = s => Math.max(1, Math.round(+((s.rn || [])[0]) || 1)) * Math.max(1, Math.round(+((s.rn || [])[1]) || 1));

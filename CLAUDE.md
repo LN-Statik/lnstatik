@@ -32,15 +32,11 @@ Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRA
 
 ## Mapa projektu (aby sa nemuselo hľadať)
 - Väzník je samostatná appka (koreňová adresa presmeruje na `vaznik/index.html`, vlastné prihlásenie; zákazky, rola a predpony zo servera cez `vaznik-src/src/tectum/host.js`). Pôvodný Tectum je v `archiv/tectum/` (README) – nie je súčasťou programu; `server/` = spoločné API.
-- Väzník: zdroj `vaznik-src/src/` (hlavné `vaznik/`), build `cd vaznik-src && npm run build` → výstup `vaznik/` (commituje sa).
-  - `vaznik/vaznik.js` – kostra: výber zákazky | modelový priestor (2D/3D); hlavička: zákazka · ✓ (podklady + kontrola, `kontrola.js`) · 2D/3D, v strede Spoje (`spojepanel.js`) · Sklad (`skset.js`) · Protokoly (`protokoly.js`), vpravo Tlač (`tlac.js`) – otvárajú sa ako tabuľa nad modelom. `rezivo.js` výpis reziva / plechov, `predpony.js` Nastavenia (len Rezivo).
-  - `vaznik/PRVKY_KROVU.md` – čo je čo v krove (predpony, prúty O/U, väzby, stuženie) zo zákaziek 2026; `VAZNIKY_TYPY.md` – tvary väzníkov z archívu 2025.
-  - `vaznik/spoje.js` – miesta spojov (ul = väzník na pomúrnici, vv = väzník na väzníku, zv = zavetrenie).
-  - `vaznik/spui.js` – vrstva spojov v 3D, knižnica, automatické spoje (stdHtml/autoApply), vvScrew (THT), platesFitAll (uholníky), symboly, kontrola.
-  - `vaznik/spgeo.js` – tvary kusov (typePc, typeShapes, pcResolve); `spkat.js` – katalóg typov (A01, B03, D02…).
-  - `vaznik/plan2d.js` – Pôdorys 2D z DXF (úpravy symbolov, počty); `dxf2d.js` čítanie/zápis DXF; `osad2d.js` návrh symbolov; `blok2d.js` bloky používateľa.
-  - `vaznik/ifc.js`, `ifcroof.js`, `prut.js` – načítanie .ifc a model; `vystupy.js` – Spojovací (Sklad, Montáž, A4); `ws.css` – štýly.
-  - Staré časti (.pmr, MXF, PDF, statika, výkres väzníka, kontrola) sú v `vaznik-src/archiv/` (README) – nie sú súčasťou programu.
+- Väzník: zdroj `vaznik-src/src/` rozdelený do skupín (app, model, 2d, 3d, spoje, statika, vystupy, spolocne) – **mapa kde čo je: `STRUKTURA.md`** (čítaj len skupinu, ktorej sa úloha týka). Build `cd vaznik-src && npm run build` → výstup `vaznik/` (commituje sa).
+  - Model zákazky = prvky appky v `SP.drw` + typy väzníkov na serveri (`NATIV.md`); podklady sa čítajú len raz pri premene.
+  - `vaznik/PRVKY_KROVU.md` – čo je čo v krove; `VAZNIKY_TYPY.md` – tvary väzníkov z archívu 2025.
+  - Staré časti sú v `vaznik-src/archiv/` (README) – nie sú súčasťou programu.
+- Upratovanie kódu (19. 12. používateľ: „sprav si v kódoch poriadok… aby si sa rýchlo vedel orientovať“): `node tools/kod/kontrola.mjs` (skryté chyby = 0), `node tools/kod/mrtvy.mjs` (nepoužitý kód preč), `node tools/kod/rozdel.mjs` (rozdelenie veľkého súboru s importmi), `node tools/kod/mapa.mjs` (STRUKTURA.md sedí). Pred každým nasadením kontrola = 0.
 - Nasadenie: `./tools_bump.sh; git add -A; git commit; git push; sleep 45; gh run list -L 1` (GitHub Pages).
 - Skúšobná adresa /test ZRUŠENÁ (18. 12., používateľ: „zruš ten test, robme to v ostrom“) – nasadzuje sa priamo do ostrej verzie.
 - Diagnostika (18. 12.): používateľ má v ostrej verzii Ctrl+Shift+D = vybraný priečinok, kam sa po každom kroku zapisuje `<zákazka>-stav.json` (verzia, pohľad, kamera, posledných 40 krokov, celý stav zákazky). Pri chybe najprv prečítať tento súbor cez zariadenie (device_list_dir / device_stage_files), chybu zopakovať lokálne na tomto stave (vaznik-src/test, lokálne servery) a až po overení snímkou písať „hotovo“. Nikdy nehádať, čo klikal.

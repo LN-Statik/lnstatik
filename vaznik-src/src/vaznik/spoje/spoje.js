@@ -287,8 +287,7 @@ export function pieces(c, ty, L) {
   void G; return out;
 }
 // kusy → svet (m): rám miesta
-export function toWorldGeo(g, c) { const X = new THREE.Vector3(...c.X), Y = new THREE.Vector3(...c.Y), Z = new THREE.Vector3(...c.Z), m = new THREE.Matrix4().makeBasis(X, Y, Z); m.setPosition(c.at[0], c.at[1], c.at[2]);
-  g.applyMatrix4(m); g.scale(0.001, 0.001, 0.001); return g; }
+
 export {MAT};
 
 // ------------------------------------------------------------------ výpis (montáž: typ × počet; sklad: súčty prostriedkov)
