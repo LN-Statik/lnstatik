@@ -87,6 +87,8 @@ function genAuto0n() { let L = null; try { L = P.navrh ? P.navrh() : null; } cat
 /* 13. 12. používateľ: nedávať nič podľa starého návrhu – len isté symboly z miest (bez modelu nič) */
 function genAuto() { const r = genAuto0n() || {syms: [], n3: 0}; r.syms.forEach(q => { q.n = tyAlias(q.n); }); return r; }      /* 12. 12.: zlúčené typy (E04 → E03, F02/F03 → F01…) */
 /* 13. 12.: aktuálne 2D symboly pre 3D (spoje v 3D sa skladajú zo symbolov s miestom); null = 2D ešte nie je načítané */
+export function plan2dWin(x0, y0, x1, y1, cross, rem) { if (!P || !P.ovl || !P.winSel || !P.toDraw) return; const a = P.toDraw(x0, y0), b = P.toDraw(x1, y1); P.winSel({x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y)}, cross, rem); }
+export function plan2dSelClear() { return !!(P && P.ovl && P.selClear && P.selClear()); }
 export function plan2dLock() { return P && P.llock ? P.llock : null; }      /* zamknuté hladiny – platia aj pre výber prvkov modelu (19. 12.) */
 export function plan2dWant(ev) { return !!(P && P.ovl && P.ovlWant && P.ovlWant(ev)); }
 export function plan2dSyms() { return P.D && P.syms ? P.syms : null; }
@@ -525,6 +527,13 @@ function render(box, panZoom) {
       return; }
     win = {s: p, p, rem}; svg.setPointerCapture(ev.pointerId); });
   svg.addEventListener('dblclick', ev => { if (!pomOk()) return; const hd = pomHd(W(ev)); if (!hd || !(hd.E.e in (P.pome.m[hd.p.i] || {}))) return; snap0(); delete pe(hd.p.i)[hd.E.e]; pdrag = null; pomCommit(); status(W(ev), null, ' · koniec pomúrnice podľa spojenia rohu'); });      /* 13. 12.: dvojklik na koniec = zrušiť ručnú úpravu konca */
+  P.winSel = (r, cr, rem) => { const put = (set, k, ok) => { if (ok) rem ? set.delete(k) : set.add(k); }, lk = n => P.llock && P.llock.has(n), hd = n => P.lhide && P.lhide.has(n);      /* 19. 12. používateľ: „symboly neviem vybrať oknom ako v CADe“ – okno nad modelom vyberie aj symboly / čiary / kóty výkresu (nie zamknuté ani skryté) */
+    if (!lk(LY_SYM) && !hd(LY_SYM)) P.syms.forEach((q, i) => put(P.sel, i, q.x >= r.x0 && q.x <= r.x1 && q.y >= r.y0 && q.y <= r.y1));
+    if (!lk(LY_OWN) && !hd(LY_OWN)) P.lines.forEach((l, i) => put(P.lsel, i, cr ? segTouchRect(l, r) : segInRect(l, r)));
+    if (!hd(LY_DIM) && !lk(LY_DIM)) P.dims.forEach((d, i) => { const G2 = dimGeo(d), sg = {a: G2.P1, b: G2.P2}; put(P.ksel, i, cr ? segTouchRect(sg, r) : segInRect(sg, r)); });
+    dselSync(); redraw(); drawOwn(); };
+  P.selClear = () => { if (!(P.sel.size || (P.lsel && P.lsel.size) || (P.ksel && P.ksel.size))) return false; P.sel = new Set(); P.lsel = new Set(); P.ksel = new Set(); dselSync(); redraw(); drawOwn(); return true; };      /* klik do prázdna (aj mimo výkresu) zruší výber symbolov */
+  P.toDraw = (cx, cy) => W({clientX: cx, clientY: cy});
   svg.addEventListener('pointerup', ev => {
     if (pdrag) { const d = pdrag; pdrag = null; if (d.moved) { pomCommit(); } return; }
     if (gdrag && !gdrag.hot) { const d = gdrag; if (!d.np || Math.hypot(d.np[0] - d.G.p[0], d.np[1] - d.G.p[1]) < RR() * 0.3) { d.hot = true; status(W(ev), null, ' · úchop drží myš – klik = položiť, číslo + Enter = presná dĺžka, Esc = zrušiť'); return; } if (P.num) return; gCommit(d, d.np, d.alt); return; }
