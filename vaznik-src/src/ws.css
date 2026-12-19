@@ -2571,3 +2571,12 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .p2-vis .vis-b button.q.on{background:linear-gradient(180deg,#1D3A48,#152B35);color:#DDF3FB;box-shadow:inset 0 0 0 1px rgba(63,169,201,.55)}
 #pg .p2-bot .p2-tools button{padding:3px 5px!important}
 #pg .p2-vis .vis-c button{width:29px}#pg .p2-vis .vis-b button.q{width:22px}
+/* 19. 12. používateľ: spodný riadok s radou a „Vybrať všetko“ preč – dok má jeden riadok; druhý sa ukáže len s voľbami nástroja alebo s akciami výberu */
+#pg .dw-bar{height:auto!important;min-height:52px}
+#pg .dw-bar:has(.dw-r2 .dw-h) .dw-r2{display:none!important}
+#pg .ws-main:has(.dw-bar .dw-r2 .dw-h) .vz-rail,#pg .ws-main:has(.dw-bar .dw-r2 .dw-h) .p2-visw,#pg .ws-main:has(.dw-bar .dw-r2 .dw-h) .p2-bot{bottom:20px!important}
+#pg .ws-main:has(.dw-bar .dw-r2 .dw-h) .p2-side.pl-side{max-height:calc(100% - 150px)!important}
+/* 19. 12. používateľ: nástroje v doku v strede; zdvojené preč; modré záložky zobrazenia úplne vpravo */
+#pg .dw-bar .dw-r1{justify-content:flex-start!important}#pg .dw-bar .dw-r1 .dw-gap{display:none!important}
+#pg .ws-main:has(.p2) .dw-bar [data-t="meraj"]{display:none!important}
+.p2-vis .vis-c{order:2}.p2-vis .vis-b{order:1;margin:0 6px 0 0!important}

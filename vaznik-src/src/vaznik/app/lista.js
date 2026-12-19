@@ -22,5 +22,12 @@ export function mountRail(main, host) {
     if (k === 'p' && !is2d()) { const g = document.querySelector('[data-ansxo="g"]'); if (g) { g.click(); return; } }      /* v 3D skupiny prvkov pri lište zobrazenia */
     { const o = document.querySelector('.dw-lt [data-rx]'); if (o) o.click(); }      /* jedno otvorené naraz */
     to2d(() => { const q = P(); if (!q || !q._ui) return; if (k === 's') { const v = !!q.pclosed; if (v) q._ui.prv(false); q._ui.lib(v); } else { const v = !q.prv; if (v && !q.pclosed) q._ui.lib(false); q._ui.prv(v); } sync();      /* jedno otvorené naraz */ }); });
-  sync(); const iv = setInterval(() => { if (el.isConnected) sync(); else clearInterval(iv); }, 500);
+  /* 19. 12. používateľ: nástroje 3D a 2D spolu v strede doku (medzi výberom vľavo a zobrazením vpravo) */
+  const dock = () => { const bar = main.querySelector('.dw-bar'), r1 = bar && bar.querySelector('.dw-r1'); if (!r1 || !r1.firstElementChild) return; const B = bar.getBoundingClientRect(); if (!B.width) return;
+    const kids = [...r1.children].filter(c => c.offsetWidth), c3 = kids.length ? kids[kids.length - 1].getBoundingClientRect().right - kids[0].getBoundingClientRect().left : 0;
+    const pb = main.querySelector('.p2-bot'), vw = main.querySelector('.p2-visw'), on2 = !!(pb && pb.offsetWidth && main.querySelector('.p2')), bw = on2 ? pb.offsetWidth + 10 : 0, rw = on2 && vw ? vw.offsetWidth + 24 : 12;
+    const L = el.getBoundingClientRect().right - B.left + 14, A = B.width - L - rw, S = Math.max(L, L + (A - c3 - bw) / 2);
+    bar.style.setProperty('padding-left', Math.round(S) + 'px', 'important'); bar.style.setProperty('padding-right', Math.round(B.width - S - c3 - bw + 4) + 'px', 'important');
+    if (on2) { const P0 = pb.offsetParent ? pb.offsetParent.getBoundingClientRect() : {left: 0}; pb.style.setProperty('left', Math.round(B.left - P0.left + S + c3 + 10) + 'px', 'important'); pb.style.setProperty('right', 'auto', 'important'); } };
+  sync(); dock(); const iv = setInterval(() => { if (el.isConnected) { sync(); dock(); } else clearInterval(iv); }, 300); addEventListener('resize', dock);
 }
