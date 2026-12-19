@@ -14,7 +14,7 @@ import {LOGO} from '../app/logo.js';
 import {ANA_EL} from '../spoje/stav.js';
 import {symIcoT, symIcoL} from '../spoje/obrazky.js';
 import {libRowsHtml} from '../spoje/paleta.js';
-import {TI} from '../model/kreslenie.js';
+import {TI} from '../model/prvky.js';
 
 const NAMES = Object.keys(BL2), TIP = {B01: 'THT spoj – nárožie, nárožná krokva', B02: 'THT (námetok na väzníku)', B03: 'THT – námetok na nárožnom', C01: 'zavetrovací pás', D02: 'uholník na pomúrnici', D05: 'uholník – námetok na väzníku', E01: 'krokvová (väznicová) spojka'};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));

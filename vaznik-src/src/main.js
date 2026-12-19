@@ -42,7 +42,7 @@ import {hostLoad, HOST} from './spolocne/host.js';
 (async () => {
   if (!hasTok()) await gate();      /* 12. 12.: Väzník je samostatná appka – vždy vlastné prihlásenie */
   await Promise.all([officeLoad(), skladLoad(), hostLoad()]); window.VZHOST = HOST;
-  const {vzkOpen, vzkLoad} = await import('./vaznik/app/vaznik.js');      /* až po načítaní zákaziek a roly zo servera */
+  const [{vzkOpen}, {vzkLoad}] = await Promise.all([import('./vaznik/app/vaznik.js'), import('./vaznik/app/nacitanie.js')]);      /* až po načítaní zákaziek a roly zo servera */
   vzkOpen(pg);
   { const bt = document.getElementById('vzboot'); if (bt) { bt.classList.add('out'); setTimeout(() => bt.remove(), 300); } }      /* 12. 12.: načítavanie od kliknutia na Prihlásiť po otvorenie appky (predtým prázdna obrazovka) */
   const zk = new URLSearchParams(location.search).get('zk');

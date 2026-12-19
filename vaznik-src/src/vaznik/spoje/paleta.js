@@ -1,3 +1,4 @@
+/* SPOJE – PALETA vpravo v 3D: knižnica detailov, editor štandardných spojov (situácie → detail), automatické spoje (autoApply). Používa: stav.js, obrazky.js, spkat.js, spoje.js */
 import {getRules, lib, typeList, saveRules, htOf, LIB_HIDE, GROUPS, CATS, catOf, SYM_HT, skOf, useOf} from './spkat.js';
 import {cOf, typeCenter, ROD_KINDS, ACC_KINDS} from './spgeo.js';
 import {SPP} from './spravidla.js';
@@ -13,7 +14,6 @@ import {spDbOpen} from './vypis.js';
 import {SPS, uid, spSave, esc, fm, spView, spCan, ANAIC, SUP_N, supAt, supKind, SUP_D, anaOpt, ANA_EL, ANA_ELN, spUpdateTypes, SUP_PRE, anaOptSet, spStatus} from './stav.js';
 import {symIcoL, itemsTxt, symIcoT, thumbHtml, elFrame, FACE_AX, AX, pieceLocal, AXN, prVyr, pieceThumb} from './obrazky.js';
 import {norm} from './vec.js';
-/* SPOJE – PALETA vpravo v 3D: knižnica detailov, editor štandardných spojov (situácie → detail), automatické spoje (autoApply). Používa: stav.js, obrazky.js, spkat.js, spoje.js */
 
 // ------------------------------------------------------------------ PALETA (vpravo v 3D, len keď sú Spoje zapnuté)
 const KGROUP = [['tht', 'THT skrutky'], ['skr', 'Metrické skrutky (svorníky)'], ['klin', 'Klince'], ['kotva', 'Kotvy'], ['tyc', 'Závitové tyče'], ['hmoz', 'Hmoždinky'], ['uhol', 'Uhoľníky'], ['spojka', 'Krokvové spojky'], ['pas', 'Pásy'], ['strm', 'Strmene a závesy'], ['patka', 'Pätky']];

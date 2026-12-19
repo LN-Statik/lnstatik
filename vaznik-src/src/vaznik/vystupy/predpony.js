@@ -2,7 +2,7 @@
 // Predpona = úvodné písmená označenia, porovnáva sa presne („P“ zahrnie P1, P2 – nie PM1 ani PN1), veľké a malé písmená sa nerozlišujú.
 import {getVzr, setVzr, VZR_SIT, VZR_ROL, VZR_DEF, getPlt, setPlt} from '../spoje/spkat.js';
 import {PLT_DEF, PLT_KEYS} from '../spoje/platechk.js';
-import {REZ0} from '../model/kreslenie.js';
+import {REZ0} from '../model/prvky.js';
 const ROWS0 = [
   ['GL', 1, 1, 'Rebrík', 'Létra'], ['K', 1, 0, 'Krokva', 'Szarufa'], ['N', 1, 1, 'Námetok', 'Fióktartó'], ['NK', 1, 0, 'Nárožná krokva', 'Élszarufa'],
   ['OF', 1, 0, 'Okapová fošňa', 'Ereszpalló'], ['P', 1, 0, 'Prievlak', 'Áthidaló'], ['PN', 1, 1, 'Nárožák', 'Élgerenda'], ['S', 1, 0, 'Stĺp', 'Oszlop'],

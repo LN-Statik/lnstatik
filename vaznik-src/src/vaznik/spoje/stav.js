@@ -1,9 +1,8 @@
+/* SPOJE – STAV ZÁKAZKY: SPS (otvorená zákazka, výber, nastavenia), načítanie / uloženie spojov na server, krok späť / dopredu, záloha v zariadení. Bez kreslenia. */
 import {contacts, POME, ZAVE} from './spoje.js';
 import {setFax} from '../statika/ec5.js';
 import {SPP} from './spravidla.js';
 import {lib, setJobTy, jobTy, skOf, noteUse} from './spkat.js';
-
-/* SPOJE – STAV ZÁKAZKY: SPS (otvorená zákazka, výber, nastavenia), načítanie / uloženie spojov na server, krok späť / dopredu, záloha v zariadení. Bez kreslenia. */
 export function spUsedKd(R, t) { const C = contacts(R), by = Object.fromEntries(C.map(c => [c.key, c])), s = SPS.SP.list.find(x => x.t === t && by[x.key]); return s ? by[s.key].kd : null; }
 export function spRezy() { return SPS.SP.rezy || (SPS.SP.rezy = []); }
 export function spRezSave() { spSave(); }
@@ -75,5 +74,6 @@ export function spSaveRaw() { if (SPS.ro) return; if (Object.keys(POME.m).length
   SAVE_T = setTimeout(async function go() { if (SAVE_BUSY) { SAVE_T = setTimeout(go, 300); return; } const n = ++SAVE_N, zk = SPS.zk; SAVE_BUSY = true;
     try { const r = await API(Object.assign({op: 'sp_save', zk, data: SPS.SP, rev: SPS.rev}, force ? {force: true} : {}));      /* prázdne len keď spoje v 3D vyprázdnil prázdny pôdorys (zámerne) */ if (zk !== SPS.zk) return; SPS.rev = r.rev || SPS.rev + 1; if (n === SAVE_N) { bkSet(zk, null); spStatus('Uložené'); } SPS.err = ''; }
     catch (e) { if (/zmenil|409/.test(e.message) || e.st >= 400 && e.st < 500 && e.st !== 408 && e.st !== 429) { if (/zmenil/.test(e.message)) SPS.ok = false; SPS.err = e.message; spStatus('Neuložené: ' + e.message, true); return; }      /* 13. 12.: chyba, ktorú opakovanie nevyrieši – povedať prečo, neskúšať donekonečna */
+
       SPS.err = 'Spoje sa zatiaľ neuložili (' + e.message + ') – skúšam znova, zmeny sú zálohované v tomto zariadení.'; spStatus('Neuložené (' + e.message + ') – skúšam znova', true); SAVE_T = setTimeout(go, 5000); } finally { SAVE_BUSY = false; } }, 400); }
 export const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

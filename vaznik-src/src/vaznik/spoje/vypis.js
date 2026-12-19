@@ -1,3 +1,4 @@
+/* SPOJE – VÝPIS: spojovacie prostriedky (Sklad, Montáž, A4) a databáza spojov (spoločná pre všetky zákazky). Používa: stav.js, obrazky.js, spkat.js */
 import {lib, PR_GROUPS, skOf, xlName, delPr as delPr2, savePr as savePr2, symSvgT, symSet, SYM_WHERE, SYM_FAM, typeList, GROUPS, KD, CATS, catOf, SYM_HT, SYM_SHAPES, SYM_FILLS, SYM_MARKS, isSeedType, PR_KINDS, setSymSet, saveType, savePr, delType, delPr, resetType, getRules, saveRules} from './spkat.js';
 import {vypis} from './spoje.js';
 import {LOGO} from '../app/logo.js';
@@ -7,7 +8,6 @@ import {SPS, esc} from './stav.js';
 import {detailImg, symIcoP, symIcoT, pieceSvg, pieceImg, prVyr, pieceThumb} from './obrazky.js';
 import {spUsedKd} from './stav.js';
 import {autoApply, kindKey, ruleOf, RK_SHORT} from './paleta.js';
-/* SPOJE – VÝPIS: spojovacie prostriedky (Sklad, Montáž, A4) a databáza spojov (spoločná pre všetky zákazky). Používa: stav.js, obrazky.js, spkat.js */
 // ------------------------------------------------------------------ pôdorys: symboly spojov (montážny výkres – schematické umiestnenie)
 
 

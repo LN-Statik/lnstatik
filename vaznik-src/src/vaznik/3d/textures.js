@@ -2,7 +2,6 @@
 // Konštrukcia: murivo podľa výrobcu (Porotherm, HELUZ, Ytong, PORFIX), betón s debnením, drevo KVH, EPS.
 // Vizualizácia: fasádna omietka, pálená / betónová škridla, plechová krytina, tráva, tmavé rámy okien.
 import * as THREE from 'three';
-import {tplName} from './templates.js';
 import {LOOKS, normalFrom} from './texgen.js';
 
 const texCache = {};
@@ -50,11 +49,11 @@ export function lookOf(e, mname, viz) {
   if (m === 'Preklad') return 'lintel';
   if (m === 'ŽB nosník' || m === 'Železobetón' || m === 'Betón') return e.type === 'slab' ? 'slab' : 'concrete';
   if (m === 'Drevo' && e.type === 'm3d') return /^GL/i.test(e.grade || 'GL') ? 'glulam' : 'kvh';
-  if (m === 'Drevo' && (e.type === 'wall' || e.type === 'slab') && (/clt/i.test(String(e.tpl || '') + ' ' + tplName(e.tpl)) || e.type === 'slab' || (e.t >= 80 && e.t <= 300))) return 'clt';
+  if (m === 'Drevo' && (e.type === 'wall' || e.type === 'slab') && (/clt/i.test(String(e.tpl || '')) || e.type === 'slab' || (e.t >= 80 && e.t <= 300))) return 'clt';
   if (m === 'Ocel_platne') return 'nailplate';
   if (m === 'Drevo') return (e.type === 'beam' || e.type === 'col') && /-gl\b|gl24|duo|trio/i.test(String(e.tpl || '') + ' ' + ((e.p && e.p.prod) || '')) ? 'glulam' : e.kid || e.pm || e.kr === 'stu' || e.type === 'truss' || e.type === 'beam' || e.type === 'col' ? 'truss' : 'wood';      // d216: všetko rezivo (trámy, stĺpy, krov, väzníky) rovnakou textúrou; lepené / DUO-TRIO zvlášť      // krov zo strechy = rovnaké drevo ako okno Väzby a Väzníky
   if (m === 'Oceľ') return 'steel';
-  const prod = String(((e.p && e.p.prod) || '') + ' ' + tplName(e.tpl)).toLowerCase();
+  const prod = String(((e.p && e.p.prod) || '')).toLowerCase();
   if (/porotherm/.test(prod)) return 'porotherm';
   if (/heluz/.test(prod)) return 'heluz';
   if (/ytong|silka/.test(prod)) return 'ytong';

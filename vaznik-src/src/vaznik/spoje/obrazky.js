@@ -1,3 +1,4 @@
+/* SPOJE – OBRÁZKY: symboly detailov (ikony), rám prvku (U V N), náhľady typov a prostriedkov (karta prostriedku, SVG kusu), obrázok detailu. Používa: stav.js (SPS), spkat.js, spgeo.js */
 import * as THREE from 'three';
 import {symSvgT} from './spkat.js';
 import {toWorld} from '../3d/geom3d.js';
@@ -7,7 +8,6 @@ import {braceAxes, braceKind} from '../model/zavetrenie.js';
 import {placeShape, pieceShape, typeShapes, ROD_KINDS, isKPL4, KPL4_HOLES} from './spgeo.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {esc} from './stav.js';
-/* SPOJE – OBRÁZKY: symboly detailov (ikony), rám prvku (U V N), náhľady typov a prostriedkov (karta prostriedku, SVG kusu), obrázok detailu. Používa: stav.js (SPS), spkat.js, spgeo.js */
 const SYMBB = new Map(), SYMWH = new Map();
 function symBox(ty) { const k = ty.id + '|' + JSON.stringify(ty.sym || {}); if (SYMBB.has(k)) return SYMBB.get(k); let v = '-12 -12 24 24';
   try { const ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg'); sv.setAttribute('width', '0'); sv.setAttribute('height', '0'); sv.style.cssText = 'position:absolute;left:-99px;visibility:hidden'; sv.innerHTML = '<g>' + symSvgT(ty, 0, 0, 7.5, null, true).replace(/<circle[^>]*fill-opacity="\.001"[^>]*\/>/g, '') + '</g>'; document.body.appendChild(sv);
