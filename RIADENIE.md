@@ -73,3 +73,4 @@
 - 18. 12.: 2D a 3D sa pri prepínaní len skrývajú (fast2d / fast3d) – každá zmena modelu musí tieto skratky zrušiť (podpis SP.drw, VZ._3dDirty). Pri novej funkcii, ktorá mení model, skúsiť zmenu v jednom pohľade a pozrieť ostatné (2D, 3D, rez).
 - 19. 12.: používateľ musel opakovať „slovo Pamir nechcem vidieť“ – do UI som písal „(Pamir)“ pri novom kóde. Kontrola zostaveného balíka (grep v vaznik/*.js) pred každým nasadením.
 - 19. 12.: používateľ opakoval „sieťku do nuly“ – kreslenie malo vlastnú sieť v rovine podlažia (druhá sieť, tlačidlo ju neskrylo). Jedna vec = jeden objekt v scéne; po zmene kontrolovať počet GridHelperov.
+- 19. 12.: výber a strešnú rovinu som overoval len „funguje“ (číslo v stave), nie ako to vidí používateľ – výber oknom bral prúty, zvýraznenie celé väzníky; rovina bola pod pásmi. Overovať snímkou presne jeho postup (krok za krokom zo stav.json, jeho mierka) a porovnať, čo je zvýraznené / kde je rovina voči drevu.

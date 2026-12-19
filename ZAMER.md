@@ -16,6 +16,8 @@
 
 - 19. 12.: pozadie 2D aj 3D = o kúsok tmavšie ako ukážka C (#1A1C1E → #0E0F10). Pri spustení všetky hladiny zapnuté a odomknuté, rýchle náhľady 1/2/3 nezapnuté (nepoužíva ich; nahrádza 12. 12. a 18. 12.). V 2D sa ukazujú len symboly výkresu – 3D symboly spojov (kolieska) nie („symbol navyše“, v starom Výkrese neboli).
 
+- 19. 12. (opakované, „mega chyba“): strešná rovina leží na hornej hrane väzníkov – drevo nikdy nepretŕča cez rovinu. Výber v 2D/3D = celý prvok (V8…), okno zľava celý vnútri, sprava dotyk.
+
 ## Ako rozmýšľa (a ako mu navrhovať)
 1. **Najprv cieľ, potom riešenie.** Pri každej požiadavke si ujasni: čo má človek na stavbe / v kancelárii dosiahnuť? (napr. „montážnik chytí výpis do ruky a hneď vie: toto je toto a idem na to“). Navrhuj podľa cieľa, nie podľa doslovného znenia.
 2. **Pozná limity praxe.** Stavba, materiál, norma, čas ľudí: drevo sa na konci štiepi, uholník sa musí zmestiť na pomúrnicu, klince sa cez plech nastrelia, na stavbe dajú uholníky takmer k sebe. Pri návrhu vždy povedz, aký limit to obmedzuje (fyzika, norma, výroba, montáž, výkon programu) a čo z toho plynie.
