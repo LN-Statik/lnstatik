@@ -43,16 +43,18 @@ export function diagChanged() { later(1200); fullLater(); }
    Claude z neho obnoví presne ten istý stav u seba (vaznik-src/test/obnov.mjs). */
 let ftmr = 0;
 const fullLater = () => { if (!ok) return; clearTimeout(ftmr); ftmr = setTimeout(fullWrite, 15000); };
-async function idbDump(name) { try { const d = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); const out = {};
-    for (const st of [...d.objectStoreNames]) { out[st] = await new Promise(res => { const o = {}, t = d.transaction(st).objectStore(st).openCursor(); t.onsuccess = () => { const c = t.result; if (!c) return res(o); let v = c.value; if (v instanceof Blob || (v && typeof v === 'object' && typeof v.queryPermission === 'function')) v = '(súbor / priečinok – neuložené)'; o[String(c.key)] = v; c.continue(); }; t.onerror = () => res(o); }); }
+async function idbDump(name, zk) { try { const d = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); const out = {};
+    for (const st of [...d.objectStoreNames]) { if (zk) { out[st] = await new Promise(res => { const o = {}, os = d.transaction(st).objectStore(st), q = os.getAllKeys(); q.onsuccess = () => { const ks = q.result.filter(k => String(k).startsWith(zk)); let n = ks.length; if (!n) return res(o); ks.forEach(k => { const g = os.get(k); g.onsuccess = () => { o[String(k)] = g.result; if (!--n) res(o); }; g.onerror = () => { if (!--n) res(o); }; }); }; q.onerror = () => res(o); }); continue; }      /* 20. 12. („občas to seká“): uložené 2D plány všetkých zákaziek (7,5 MB) sa nečítajú – len otvorenej */
+      out[st] = await new Promise(res => { const o = {}, t = d.transaction(st).objectStore(st).openCursor(); t.onsuccess = () => { const c = t.result; if (!c) return res(o); let v = c.value; if (v instanceof Blob || (v && typeof v === 'object' && typeof v.queryPermission === 'function')) v = '(súbor / priečinok – neuložené)'; o[String(c.key)] = v; c.continue(); }; t.onerror = () => res(o); }); }
     d.close(); return out; } catch (e) { return {chyba: String(e)}; } }
 async function collect() { const c = ctxOf(), zk = c.zk || 'bez-zakazky', ls = {};
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/tok|pass|hesl|secret/i.test(k)) ls[k] = localStorage.getItem(k); }
-    const dbs = indexedDB.databases ? (await indexedDB.databases()).map(x => x.name) : ['lns-p2d', 'lns-mimg']; const idbs = {}; for (const n of dbs) if (n && n !== 'lns-disk') idbs[n] = await idbDump(n);
+    const dbs = indexedDB.databases ? (await indexedDB.databases()).map(x => x.name) : ['lns-p2d', 'lns-mimg']; const idbs = {}; for (const n of dbs) if (n && n !== 'lns-disk') idbs[n] = await idbDump(n, n === 'lns-p2d' ? zk : null);
     return {v: 1, cas: new Date().toISOString(), verzia: ver, zk, ctx: c, localStorage: ls, indexedDB: idbs, server: Object.fromEntries(API_LOG), stav: stateOf()}; }
 window.__celok = collect;      /* testy: rovnaký obsah bez zápisu do priečinka */
-export async function fullWrite() { clearTimeout(ftmr); ftmr = 0; if (!ok || !H) return; try { const data = await collect();
-    const f = await H.getFileHandle(data.zk + '-celok.json', {create: true}), w = await f.createWritable(); await w.write(JSON.stringify(data)); await w.close(); } catch (e) { console.warn('diagnostika – celok', e); } }
+let LASTF = '';
+export async function fullWrite() { clearTimeout(ftmr); ftmr = 0; if (!ok || !H) return; try { const data = await collect(), js = JSON.stringify(Object.assign({}, data, {cas: ''}));
+    if (js === LASTF) return; LASTF = js;      /* bez zmeny sa celok nezapisuje znova */ const f = await H.getFileHandle(data.zk + '-celok.json', {create: true}), w = await f.createWritable(); await w.write(JSON.stringify(data)); await w.close(); } catch (e) { console.warn('diagnostika – celok', e); } }
 
 /* 19. 12. používateľ: „prečo nevidíš strechu z Pamiru, keď to mám otvorené?“ – pri otvorení zákazky sa do priečinka uložia aj podklady,
    z ktorých sa model postavil (export Pamiru: .ifc, .dxf, .json) – Claude postaví presne ten istý model. Prepíšu sa, len keď sa zmenili (nič nerastie). */

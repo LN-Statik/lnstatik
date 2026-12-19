@@ -66,14 +66,14 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
     const P0 = at(); cam.fov = Math.max(0.0005, Math.min(30, cam.fov * Math.exp(-s))); cam.updateProjectionMatrix(); const P1 = at(); if (P0 && P1) { const d = P0.sub(P1); cam.position.add(d); target.add(d); } ctl.update(); };
   const zoom = (x, y, s) => {      // s > 0 = priblížiť (log-krok)
     if (ctl.fovZoom) { zoomFov(x, y, s); return; }
-    const {d, hit} = workDist(x, y), dir = rayDir(x, y); let step = d * (1 - Math.exp(-s));
+    if (!zWD) zWD = workDist(x, y); const {d, hit} = zWD, dir = rayDir(x, y); let step = d * (1 - Math.exp(-s));      /* 20. 12. („nejde to plynulo“): pracovná vzdialenosť raz na otočenie kolieska, nie v každom snímku (rýchlosť neskáče) */
     if (hit && step > 0) step = Math.min(step, Math.max(0, hit.distance - 0.02));
     const mv = dir.multiplyScalar(step); cam.position.add(mv); target.add(mv);
     if (cam.position.distanceTo(target) < 0.05) target.copy(cam.position).add(cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(Math.max(0.1, d)));
-    work = Math.max(0.02, d - step); cam.near = Math.max(0.002, Math.min(0.05, work / 40)); cam.updateProjectionMatrix(); ctl.update(); };
+    work = Math.max(0.02, d - step); zWD = {d: work, hit: hit ? {distance: hit.distance - step} : null}; cam.near = Math.max(0.002, Math.min(0.05, work / 40)); cam.updateProjectionMatrix(); ctl.update(); };
 
   // ---------------------------------------------------------------- vstup → vyhladený pohyb raz za snímok
-  let S = null, cur = null, acc = [0, 0], zAcc = 0, zAt = [0, 0], raf = 0; const touches = new Map();
+  let zWD = null; let S = null, cur = null, acc = [0, 0], zAcc = 0, zAt = [0, 0], raf = 0; const touches = new Map();
   const frame = () => { raf = 0; let more = false;
     if (cur && Math.abs(acc[0]) + Math.abs(acc[1]) > 0.05) { const dx = acc[0] * SMOOTH, dy = acc[1] * SMOOTH; acc[0] -= dx; acc[1] -= dy; if (cur.k === 'rot') rotate(cur.P, dx, dy); else pan(dx, dy, cur.d); more = true; }
     else { acc = [0, 0]; if (!S) cur = null; }
@@ -92,7 +92,7 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
   on(dom, 'mousedown', e => { if (e.button === 1) e.preventDefault(); }); on(dom, 'auxclick', e => { if (e.button === 1) e.preventDefault(); });
   on(dom, 'pointerdown', e => { if (!ctl.enabled || e.pointerType === 'pen' || isPen()) return;
     if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]);
-      if (touches.size === 2) { const [a, b] = [...touches.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; cur = null; acc = [0, 0]; S = {k: 'pinch', mx, my, dd: Math.hypot(a[0] - b[0], a[1] - b[1]), d: panDepth(mx, my)}; return; }
+      if (touches.size === 2) { const [a, b] = [...touches.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; cur = null; acc = [0, 0]; zWD = null; S = {k: 'pinch', mx, my, dd: Math.hypot(a[0] - b[0], a[1] - b[1]), d: panDepth(mx, my)}; return; }
       if (touches.size > 2) return; }
     let k = e.pointerType === 'touch' || e.button === 0 ? 'rot' : e.button === 1 || e.button === 2 ? 'pan' : null; if (!k) return; if (k === 'rot' && ctl.leftWin && ctl.leftWin(e)) return;      /* 19. 12.: 2D zhora – ľavé tlačidlo patrí výberu oknom (ako v CADe), posun stredným */ if (k === 'rot' && ctl.enableRotate === false) k = 'pan';      /* 17. 12. rez / úprava väzníka = 2D: ľavé tlačidlo posúva, neotáča */
     S = {k, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false}; if (k === 'rot') S.P = pivotAt(e.clientX, e.clientY); else S.d = panDepth(e.clientX, e.clientY);
@@ -110,7 +110,7 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
   on(dom, 'wheel', e => { e.preventDefault(); if (!ctl.enabled) return; const wk = wheelKind(e);
     if (wk === 'pan') { pan(-e.deltaX, -e.deltaY, panDepth(e.clientX, e.clientY)); return; }      /* touchpad: 2 prsty = posun (ako stredné tlačidlo) */
     const dy = (e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY) * (wk === 'pinch' ? 4 : 1);
-    zAcc += Math.max(-0.6, Math.min(0.6, -dy * ZOOM)); zAt = [e.clientX, e.clientY]; kick(); }, {passive: false});
+    zAcc += Math.max(-0.6, Math.min(0.6, -dy * ZOOM)); zAt = [e.clientX, e.clientY]; zWD = null; kick(); }, {passive: false});
   setTimeout(() => { try { targets(); } catch (e) { /* nič */ } }, 1500);      // BVH stromy vopred
   return ctl;
 }
