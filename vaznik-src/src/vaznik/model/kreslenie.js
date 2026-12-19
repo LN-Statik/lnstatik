@@ -790,7 +790,7 @@ export function drwTool(o) {
       list.forEach(d => { if (!selOk(d) || d.tpl) return; let S = null; if (d.roof && d.P) { const z = (d.z != null ? +d.z : lvZ()); S = d.P.concat([d.P[0]]).map(q => pr([q[0], q[1], q[2] != null ? q[2] : z])); } else if (d.A && d.B) S = [pr(d.A), pr(d.B)]; if (!S) return;
         if (cross ? hit(S) : S.every(inR)) { if (rem) sel.delete(d.id); else sel.add(d.id); n++; } });
       if (n && !rem && tool !== 'vyber') tool = 'vyber'; barUpd(); drawAll(); overlay(); o.need(); return n; },
-    tipOff() { if (T.on) showTip(null); },
+    tipOff() { if (T.on) showTip(null); }, selSize() { return T.on ? sel.size : 0; },
     curOff() { if (!T.on) return; LE = null; cur = null; showTip(null); try { overlay(); } catch (e) { /* nič */ } o.need(); },      /* 19. 12.: myš odišla z plátna (napr. na symboly 2D) – skryť nitkový kríž */
     curTool() { return T.on ? tool : 'vyber'; }, toVyber() { if (!T.on || tool === 'vyber') return; tool = 'vyber'; A = null; RP = []; LIVE = null; barUpd(); try { overlay(); } catch (e) { /* nič */ } o.need(); },      /* 19. 12.: výkres nad 2D – nástroj výkresu vypne kreslenie modelu */
     _undoN() { return [undo.length, T.on, undo.length ? JSON.parse(undo[undo.length - 1]).filter(d => d.wall).length : -1]; },      /* testy */
