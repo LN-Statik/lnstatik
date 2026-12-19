@@ -1449,7 +1449,7 @@ export function spLayer3d(ctx) {
         if (th < 2 * 40 && SPS.SP.list.some(x => x.pr && JSON.stringify(x.el) === JSON.stringify(o.el) && x.f === opp && Math.abs(x.c1 - s.c1) < 12)) s.c1 += 10; }
       SPS.SP.list.push(s); SPS.sel = s.id; SPS.msel = []; spSave(); rebuild(); ctx.changed && ctx.changed(); } return true; }
     if (SPS.on && SPS.T) { const c = hoverType(ev); if (c) { cur = Object.assign(Object.create(c), {dp: c.kd === 'ul' || ev.altKey ? typeDp(ev, c) : null}); placeType(c, ev.ctrlKey || ev.metaKey); } return true; }
-    const h = rc.intersectObjects(pickSp, false)[0];
+    const h = rc.intersectObjects(SPS._top ? [] : pickSp, false)[0];
     if (h) { const id = h.object.userData.spid, s = SPS.SP.list.find(x => x.id === id);
       if (s && s.t && !SPS.mod && !ev.shiftKey && SPS.node !== s.key) { SPS.node = s.key; SPS.sel = null; SPS.msel = []; SPS.on = true; rebuild(); ctx.changed && ctx.changed(); return true; }
       if (ev.shiftKey && s) { const L2 = new Set(SPS.msel); if (SPS.sel) L2.add(SPS.sel); L2.has(id) ? L2.delete(id) : L2.add(id); SPS.msel = [...L2]; SPS.sel = null; }
@@ -1526,7 +1526,7 @@ export function spLayer3d(ctx) {
       const h = ray(ev).intersectObjects(pickEl, false).find(x => x.object.userData.el && x.object.userData.el.t === 'm'), k = h && h.object.userData.el.k;
       if (k != null && SPS._anaEdStart && !(SPS.anaEd && SPS.anaEd.k === k)) { ev.preventDefault(); if (SPS.anaEd && SPS._anaEdEnd) SPS._anaEdEnd(); SPS.elSel = {t: 'm', k, mi: h.object.userData.el.mi}; SPS._anaEdStart(k); }
       return; }
-    if (!SPS.on || SPS.ro) return; const h = ray(ev).intersectObjects(pickSp, false)[0]; if (h && openAt(h.object.userData.spid)) { ev.preventDefault(); return; }
+    if (!SPS.on || SPS.ro) return; const h = ray(ev).intersectObjects(SPS._top ? [] : pickSp, false)[0]; if (h && openAt(h.object.userData.spid)) { ev.preventDefault(); return; }
     if (!SPS.mod) { const c = hoverType(ev); if (c && ctx.openMod) { ctx.openMod({P: c.at, X: c.X, Y: c.Y, key: c.key, els: []}); } } };
   dom.addEventListener('dblclick', dbl);
   // ---------------------------------------------------------------- KONTROLA (pohľad Kontrola): časť prostriedku, ktorá kotví (v protikuse / v podklade), červeno + mm;

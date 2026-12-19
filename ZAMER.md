@@ -14,6 +14,8 @@
 
 - 19. 12. (opakované!): slovo „Pamir“ nesmie byť v programe nikde viditeľné (popisy, tipy, hlásenia, nastavenia). Pred nasadením: `grep -o '.\{50\}Pamir.\{30\}' vaznik/*.js | grep -v console` musí byť prázdne (okrem kľúča z IFC).
 
+- 19. 12.: pozadie 2D aj 3D = ukážka C (tmavšia sivá #212326 → #131416). V 2D sa ukazujú len symboly výkresu – 3D symboly spojov (kolieska) nie („symbol navyše“, v starom Výkrese neboli).
+
 ## Ako rozmýšľa (a ako mu navrhovať)
 1. **Najprv cieľ, potom riešenie.** Pri každej požiadavke si ujasni: čo má človek na stavbe / v kancelárii dosiahnuť? (napr. „montážnik chytí výpis do ruky a hneď vie: toto je toto a idem na to“). Navrhuj podľa cieľa, nie podľa doslovného znenia.
 2. **Pozná limity praxe.** Stavba, materiál, norma, čas ľudí: drevo sa na konci štiepi, uholník sa musí zmestiť na pomúrnicu, klince sa cez plech nastrelia, na stavbe dajú uholníky takmer k sebe. Pri návrhu vždy povedz, aký limit to obmedzuje (fyzika, norma, výroba, montáž, výkon programu) a čo z toho plynie.
