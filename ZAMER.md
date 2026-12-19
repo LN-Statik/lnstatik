@@ -14,7 +14,7 @@
 
 - 19. 12. (opakované!): slovo „Pamir“ nesmie byť v programe nikde viditeľné (popisy, tipy, hlásenia, nastavenia). Pred nasadením: `grep -o '.\{50\}Pamir.\{30\}' vaznik/*.js | grep -v console` musí byť prázdne (okrem kľúča z IFC).
 
-- 19. 12.: pozadie 2D aj 3D = ukážka C (tmavšia sivá #212326 → #131416). V 2D sa ukazujú len symboly výkresu – 3D symboly spojov (kolieska) nie („symbol navyše“, v starom Výkrese neboli).
+- 19. 12.: pozadie 2D aj 3D = o kúsok tmavšie ako ukážka C (#1A1C1E → #0E0F10). Pri spustení všetky hladiny zapnuté a odomknuté, rýchle náhľady 1/2/3 nezapnuté (nepoužíva ich; nahrádza 12. 12. a 18. 12.). V 2D sa ukazujú len symboly výkresu – 3D symboly spojov (kolieska) nie („symbol navyše“, v starom Výkrese neboli).
 
 ## Ako rozmýšľa (a ako mu navrhovať)
 1. **Najprv cieľ, potom riešenie.** Pri každej požiadavke si ujasni: čo má človek na stavbe / v kancelárii dosiahnuť? (napr. „montážnik chytí výpis do ruky a hneď vie: toto je toto a idem na to“). Navrhuj podľa cieľa, nie podľa doslovného znenia.
