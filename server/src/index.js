@@ -615,6 +615,14 @@ async function vazRoute(req, env, url, u, body) {
       await env.DB.prepare("DELETE FROM items WHERE kind='vazsph' AND id LIKE ? AND id NOT IN (SELECT id FROM items WHERE kind='vazsph' AND id LIKE ? ORDER BY id DESC LIMIT 60)").bind('vazsph-' + zk + '-%', 'vazsph-' + zk + '-%').run(); }
     await put(id, 'vazsp', d); return json({ ok: true, rev: cur ? cur.version + 1 : 1 });
   }
+  // 19. 12.: typy prvkov appky premenených z importu (väzníky – tvar ako z Pamiru), gzip v base64; ukladá sa pri premene, bez histórie
+  if (op === 'vt_load' || op === 'vt_save') {
+    const zk = String(b.zk || '').replace(/[^0-9A-Za-z_-]/g, '').toUpperCase(); if (zk.length < 4) fail(400, 'chýba zákazkové číslo');
+    const id = 'vazvt-' + zk; if (op === 'vt_load') { const cur = await item(id); return json({ ok: true, data: cur ? cur.z || null : null }); }
+    if (!wide) fail(403, 'Na úpravu prvkov nemáš oprávnenie');
+    const z = String(b.z || ''); if (z.length < 20 || z.length > 1800000) fail(413, 'Typy prvkov sú príliš veľké');
+    await put(id, 'vazvt', { kind: 'vazvt', zk, z, at: iso(), by: u.login }); return json({ ok: true });
+  }
   if (op === 'sp_hist') {
     const zk = String(b.zk || '').replace(/[^0-9A-Za-z_-]/g, '').toUpperCase();
     const rs = (await env.DB.prepare("SELECT id, data, updated_at, updated_by FROM items WHERE kind='vazsph' AND id LIKE ? ORDER BY id DESC LIMIT 60").bind('vazsph-' + zk + '-%').all()).results;

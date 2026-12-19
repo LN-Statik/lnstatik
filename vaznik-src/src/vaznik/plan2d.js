@@ -62,7 +62,9 @@ function modelD(R) { const D = {ents: [], blocks: {}, layers: {}, hatch: [], ver
   const same = (a, b) => (Math.hypot(a[2] - b[4], a[3] - b[5]) < 5 && Math.hypot(a[4] - b[2], a[5] - b[3]) < 5) || (Math.hypot(a[2] - b[2], a[3] - b[3]) < 5 && Math.hypot(a[4] - b[4], a[5] - b[5]) < 5);
   E.forEach(a => { a[0].ein[a[1]] = E.some(b => b !== a && b[0] !== a[0] && same(a, b)); }); { const FP = (R.roofDrw || []).map(f => f.plan), inF = (x, y) => FP.some(P => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; });
     LE.forEach(q => { const l = Math.hypot(q[2] - q[0], q[3] - q[1]) || 1, m = [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2], n = [-(q[3] - q[1]) / l * 30, (q[2] - q[0]) / l * 30], inn = inF(m[0] + n[0], m[1] + n[1]) && inF(m[0] - n[0], m[1] - n[1]);
-      D.ents.push({t: 'LINE', ly: 'Strecha', p: q.slice(), role: 'strecha', ein: [inn, inn]}); }); }      /* okraj (odkvap) dvojbodkočiarkou, hrebeň / nárožie / úžľabie plnou */ return D; }
+      D.ents.push({t: 'LINE', ly: 'Strecha', p: q.slice(), role: 'strecha', ein: [inn, inn]}); }); }      /* okraj (odkvap) dvojbodkočiarkou, hrebeň / nárožie / úžľabie plnou */
+  ((R && R.sol) || []).forEach(S => { if (!S || S.wf || !S.tm || !S.P0 || !S.u || !(S.members || []).length) return; const a = Math.atan2(S.u[1], S.u[0]) * 180 / Math.PI, fl = a > 90 || a < -90, r = fl ? a + 180 : a; D.ents.push({t: 'TEXT', ly: 'Názvy prvkov', role: 'popis', s: S.tm, x: S.P0[0] - S.u[0] * 260, y: S.P0[1] - S.u[1] * 260, h: 150, r, ha: fl ? 0 : 2, va: 2}); });      /* 19. 12.: prvky appky – názov pri začiatku prvku (ako popis väzníka z výkresu) */
+  return D; }
 /* 11. 12. používateľ: „zavetrenia do zvlášť hladiny – pri načítaní zákazky vypnutá, dá sa zapnúť“: čiary DXF, ktoré ležia na latkách zavetrenia z IFC, a ich popisy → hladina Zavetrenie */
 export const LY_ZAV = 'Zavetrenie';
 function zavLayer(zav) { if (!P || !P.D || !zav || !zav.seg || P.zavFor === zav) return; P.zavFor = zav;
