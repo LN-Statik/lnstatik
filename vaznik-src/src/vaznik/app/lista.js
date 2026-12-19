@@ -1,5 +1,5 @@
 /* 19. 12. používateľ: „úplne vľavo lišta s výberom a na pravej strane k tejto lište budú pre daný výber možnosti“ –
-   úzka lišta, len ikony: Hladiny (výšky podlaží), Prvky strechy, Spoje (tenká lišta symbolov). Funguje v 2D aj 3D. */
+   výber vľavo v spodnom doku (variant 7), len ikony: Hladiny (výšky podlaží), Prvky strechy, Spoje (tenká lišta symbolov). Funguje v 2D aj 3D. */
 const IC = {
   h: '<path d="M3 6h14M3 10h14M3 14h14"/><circle cx="7" cy="6" r="1.6" fill="currentColor"/><circle cx="13" cy="10" r="1.6" fill="currentColor"/><circle cx="9" cy="14" r="1.6" fill="currentColor"/>',
   p: '<path d="M2 15 10 5l8 10zM6 15l4-5 4 5M10 5v10"/>',
@@ -10,7 +10,7 @@ const btn = k => `<button data-rl="${k}" title="${NM[k]}" aria-label="${NM[k]}">
 export function mountRail(main, host) {
   if (!main || main.querySelector('.vz-rail')) return;
   const el = document.createElement('div'); el.className = 'vz-rail';
-  el.innerHTML = btn('h') + btn('p') + '<i></i>' + btn('s');
+  el.innerHTML = btn('h') + btn('p') + '<i></i>' + btn('s');      /* 19. 12. variant 7: vodorovne vľavo v spodnom doku */
   main.appendChild(el);
   ['pointerdown', 'wheel'].forEach(t => el.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
   const is2d = () => { const t = host.querySelector('[data-top]'); return !!(t && t.classList.contains('on')); };

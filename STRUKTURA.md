@@ -36,7 +36,7 @@ výstupy:      vystupy/* (tlač, protokoly, rezivo, sklad)
 | `disk.js` | vlastný priečinok projektov (zdroj podkladov) |
 | `tip.js` | bublina s popisom |
 | `logo.js` | logo do výpisov |
-| `lista.js` | ľavá lišta s výberom: Hladiny (podlažia), Prvky strechy, Spoje – otvára panely vedľa nej (19. 12.) |
+| `lista.js` | výber Hladiny · Prvky strechy · Spoje vľavo v spodnom doku (variant 7, 19. 12.) – otvára panely pri ľavom okraji |
 
 ### `vaznik/model/` – prvky a model
 | súbor | čo robí |
