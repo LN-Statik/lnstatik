@@ -37,3 +37,7 @@ V stránke: `window.__vzk` (api3, `spL` = vrstva spojov), `window.__sps` (stav s
 
 ## Export Pamiru (.ifc + .dxf + .json) – od 11. 12.
 Do `/tmp/vzdata/<ZK>/` daj `<ZK>.ifc`, `e.dxf`, `e.json` (mock ich podá ako `Export Pamir/…`). Test: `ZK=26ZK153 node vz.mjs "$PW" ./ifc_nacitanie.mjs`.
+
+## Stav používateľa 1 : 1 (19. 12.)
+Používateľ má zapnutú diagnostiku (Ctrl+Shift+D). Do jeho priečinka Claude sa zapisuje `<zákazka>-stav.json` (po každom kroku) a `<zákazka>-celok.json` (všetko: nastavenia prehliadača, výkresy 2D so symbolmi, odpovede servera – spoje, prvky, typy väzníkov, knižnica). Súbor sa načíta cez zariadenie (device_stage_files) a obnoví lokálne:
+`CELOK=/mnt/user-data/uploads/Claude/26ZK157-celok.json /tmp/run157.sh ./obnov.mjs` → lokálny prehliadač a server majú presne jeho stav. Dáta nikdy do repa.
