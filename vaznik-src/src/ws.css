@@ -2580,3 +2580,15 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .dw-bar .dw-r1{justify-content:flex-start!important}#pg .dw-bar .dw-r1 .dw-gap{display:none!important}
 #pg .ws-main:has(.p2) .dw-bar [data-t="meraj"]{display:none!important}
 .p2-vis .vis-c{order:2}.p2-vis .vis-b{order:1;margin:0 6px 0 0!important}
+/* 19. 12. používateľ: aj v 3D je zobrazenie v spodnom doku vpravo (vodorovne, rovnaký vzhľad ako v 2D); šípky volieb nad ikonou, voľby sa otvárajú nahor */
+#pg .an-side.n{position:fixed!important;top:auto!important;bottom:20px!important;right:24px!important;transform:none!important;flex-direction:row!important;align-items:center;gap:1px!important;padding:0 0 0 10px!important;background:transparent!important;border:0!important;border-left:1px solid rgba(255,255,255,.12)!important;border-radius:0!important;box-shadow:none!important;z-index:11!important}
+#pg .an-side.n::after{display:none!important}
+#pg .an-side.n>.an-sp,#pg .an-side.n>i{width:1px!important;height:22px!important;margin:0 5px!important;flex:0 0 1px}
+#pg .an-side.n>.an-sr>button:not(.an-sxo),#pg .an-side.n>.an-sr>.an-si{width:32px!important;height:34px!important;border-radius:8px 8px 8px 2px!important;color:#6B7580}
+#pg .an-side.n>.an-sr>button.on:not(.an-sxo){background:linear-gradient(180deg,#1D3A48,#152B35)!important;color:#DDF3FB!important;box-shadow:inset 0 0 0 1px rgba(63,169,201,.55)}
+#pg .an-side.n>.an-sr>button.on:not(.an-sxo)::before{content:''!important;display:block!important;position:absolute;left:0!important;top:auto!important;bottom:0!important;width:0!important;border-radius:0!important;background:none!important;border-left:6px solid #3FA9C9;border-top:6px solid transparent}
+#pg .an-side.n .an-sxo{left:50%!important;top:-15px!important;transform:translateX(-50%) rotate(90deg)!important;width:12px!important;height:14px!important;opacity:.35}
+#pg .an-side.n .an-sxo.on{background:none!important;box-shadow:none!important}#pg .an-side.n .an-sxo.on::before{display:none!important}
+#pg .an-side.n .an-fly{right:auto!important;left:50%!important;transform:translateX(-50%);top:auto!important;bottom:calc(100% + 26px)!important}
+#pg .an-side.n .an-sr:last-child .an-fly,#pg .an-side.n .an-sr:nth-last-child(-n+4) .an-fly{left:auto!important;right:0!important;transform:none}
+#pg .p2-bot [data-tool="sel"]{display:none!important}

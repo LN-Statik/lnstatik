@@ -25,9 +25,11 @@ export function mountRail(main, host) {
   /* 19. 12. používateľ: nástroje 3D a 2D spolu v strede doku (medzi výberom vľavo a zobrazením vpravo) */
   const dock = () => { const bar = main.querySelector('.dw-bar'), r1 = bar && bar.querySelector('.dw-r1'); if (!r1 || !r1.firstElementChild) return; const B = bar.getBoundingClientRect(); if (!B.width) return;
     const kids = [...r1.children].filter(c => c.offsetWidth), c3 = kids.length ? kids[kids.length - 1].getBoundingClientRect().right - kids[0].getBoundingClientRect().left : 0;
-    const pb = main.querySelector('.p2-bot'), vw = main.querySelector('.p2-visw'), on2 = !!(pb && pb.offsetWidth && main.querySelector('.p2')), bw = on2 ? pb.offsetWidth + 10 : 0, rw = on2 && vw ? vw.offsetWidth + 24 : 12;
+    const pb = main.querySelector('.p2-bot'), vw = main.querySelector('.p2-visw'), on2 = !!(pb && pb.offsetWidth && main.querySelector('.p2')), bw = on2 ? pb.offsetWidth + 10 : 0, as = main.querySelector('.an-side.n'), rw = on2 && vw ? vw.offsetWidth + 24 : as && as.offsetWidth ? as.offsetWidth + 34 : 12;
     const L = el.getBoundingClientRect().right - B.left + 14, A = B.width - L - rw, S = Math.max(L, L + (A - c3 - bw) / 2);
     bar.style.setProperty('padding-left', Math.round(S) + 'px', 'important'); bar.style.setProperty('padding-right', Math.round(B.width - S - c3 - bw + 4) + 'px', 'important');
     if (on2) { const P0 = pb.offsetParent ? pb.offsetParent.getBoundingClientRect() : {left: 0}; pb.style.setProperty('left', Math.round(B.left - P0.left + S + c3 + 10) + 'px', 'important'); pb.style.setProperty('right', 'auto', 'important'); } };
+  /* 19. 12. používateľ: jedna šípka Výber – v 2D zapne aj výber symbolov a čiar */
+  main.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.dw-bar [data-t="vyber"]')) { const s2 = main.querySelector('.p2-bot [data-tool="sel"]'); if (s2) s2.click(); } }, true);
   sync(); dock(); const iv = setInterval(() => { if (el.isConnected) { sync(); dock(); } else clearInterval(iv); }, 300); addEventListener('resize', dock);
 }
