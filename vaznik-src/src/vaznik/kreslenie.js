@@ -1178,6 +1178,13 @@ export function drwTool(o) {
       list.push(Object.assign({id, wall: 1, lv: lvA(), A: [r4(A2[0]), r4(A2[1]), z], B: [r4(B2[0]), r4(B2[1]), z], t: opt.t, hw: opt.hw != null ? opt.hw : lvH(LVo())}, opt.wtyp === 'stlp' && sk.tw ? {tw: Object.assign({}, sk.tw), skn: sk.n} : {})); save(); if (T.on) { drawAll(); barUpd(); } return id; },
     clearSel() { if (!sel.size) return false; sel.clear(); drawAll(); barUpd(); return true; },      /* 18. 12.: klik mimo / Esc v reze statiky zruší aj výber kreslenia (modrý obrys) */
     _load(L) { list = JSON.parse(JSON.stringify(L || [])); sel.clear(); save(); },
+    /* 19. 12. používateľ: „v 2D neviem vyznačiť strechu ako v CADe“ – výber oknom: zľava doprava len celé vnútri, sprava doľava stačí dotyk; Shift = odobrať */
+    selRect(x0, y0, x1, y1, cross, rem) { if (!T.on) return 0; const Rc = o.dom.getBoundingClientRect(), V = new THREE.Vector3(), pr = p => { V.set(p[0] / 1000, p[1] / 1000, (p[2] || 0) / 1000).project(o.cam); return [Rc.left + (V.x + 1) / 2 * Rc.width, Rc.top + (1 - V.y) / 2 * Rc.height]; };
+      const inR = q => q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1, cr = (a, b, c, d) => { const f = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return f(a, b, c) * f(a, b, d) < 0 && f(c, d, a) * f(c, d, b) < 0; };
+      const E = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], hit = S => S.some(inR) || S.some((a, i) => i < S.length - 1 && E.some((c, k) => cr(a, S[i + 1], c, E[(k + 1) % 4]))); let n = 0;
+      list.forEach(d => { if (!lvOk(d) || d.tpl) return; let S = null; if (d.roof && d.P) { const z = (d.z != null ? +d.z : lvZ()); S = d.P.concat([d.P[0]]).map(q => pr([q[0], q[1], q[2] != null ? q[2] : z])); } else if (d.A && d.B) S = [pr(d.A), pr(d.B)]; if (!S) return;
+        if (cross ? hit(S) : S.every(inR)) { if (rem) sel.delete(d.id); else sel.add(d.id); n++; } });
+      if (n && !rem && tool !== 'vyber') tool = 'vyber'; barUpd(); drawAll(); overlay(); o.need(); return n; },
     curTool() { return T.on ? tool : 'vyber'; }, toVyber() { if (!T.on || tool === 'vyber') return; tool = 'vyber'; A = null; RP = []; LIVE = null; barUpd(); try { overlay(); } catch (e) { /* nič */ } o.need(); },      /* 19. 12.: výkres nad 2D – nástroj výkresu vypne kreslenie modelu */
     _undoN() { return [undo.length, T.on, undo.length ? JSON.parse(undo[undo.length - 1]).filter(d => d.wall).length : -1]; },      /* testy */
     _selIds() { return [...sel]; },      /* testy: čo je vybraté */

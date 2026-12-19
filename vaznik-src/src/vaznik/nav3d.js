@@ -93,7 +93,7 @@ export function createNav({cam, dom, scene, renderer, isPen, sparse}) {
     if (e.pointerType === 'touch') { touches.set(e.pointerId, [e.clientX, e.clientY]);
       if (touches.size === 2) { const [a, b] = [...touches.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; cur = null; acc = [0, 0]; S = {k: 'pinch', mx, my, dd: Math.hypot(a[0] - b[0], a[1] - b[1]), d: panDepth(mx, my)}; return; }
       if (touches.size > 2) return; }
-    let k = e.pointerType === 'touch' || e.button === 0 ? 'rot' : e.button === 1 || e.button === 2 ? 'pan' : null; if (!k) return; if (k === 'rot' && ctl.enableRotate === false) k = 'pan';      /* 17. 12. rez / úprava väzníka = 2D: ľavé tlačidlo posúva, neotáča */
+    let k = e.pointerType === 'touch' || e.button === 0 ? 'rot' : e.button === 1 || e.button === 2 ? 'pan' : null; if (!k) return; if (k === 'rot' && ctl.leftWin && ctl.leftWin(e)) return;      /* 19. 12.: 2D zhora – ľavé tlačidlo patrí výberu oknom (ako v CADe), posun stredným */ if (k === 'rot' && ctl.enableRotate === false) k = 'pan';      /* 17. 12. rez / úprava väzníka = 2D: ľavé tlačidlo posúva, neotáča */
     S = {k, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false}; if (k === 'rot') S.P = pivotAt(e.clientX, e.clientY); else S.d = panDepth(e.clientX, e.clientY);
     cur = S; acc = [0, 0]; try { dom.setPointerCapture(e.pointerId); } catch (x) { /* nič */ } });
   on(dom, 'pointermove', e => { if (!S) return; if (e.pointerType === 'mouse' && S.k !== 'pinch' && e.buttons === 0) { const id = S.id; S = null; kick(); try { dom.releasePointerCapture(id); } catch (x) { /* nič */ } return; }      /* 18. 12.: pustenie tlačidla sa stratilo (iné tlačidlo naraz, mimo okna) – myš bez stlačeného tlačidla kamerou nehýbe */

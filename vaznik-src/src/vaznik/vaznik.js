@@ -26,6 +26,7 @@ import {pfxDialog} from './predpony.js';
 import {wheelKind} from './wheel.js';
 import {diskOk, diskInfo, diskPick, diskClear, diskDir, diskJobs, diskFind, diskBuf} from './disk.js';
 import {diagInit, diagKey, diagChanged} from './diag.js';
+import {roofGeom} from './statvietor.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fmL = v => typeof v === 'string' ? v.split('/').map(x => fm(+x)).join(' / ') : fm(v);
@@ -199,7 +200,7 @@ function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn ||
   VZ.view = '3d'; VZ.lastMain = 'spoje'; SPS.on = true; LSset('lnsm_vzk_v', 'spoje'); SPS.nosym = true;
   const wrap = V3.box.parentElement; cur.style.display = 'none'; cur.style.zIndex = ''; cur.removeAttribute('id'); V3.box.id = 'vzk-view'; main.insertBefore(V3.box, cur); if (wrap && wrap.classList.contains('vz-park') && !wrap.children.length) wrap.remove();
   syncMode(); segMark('spoje'); if (VZ._drwAuto) VZ._drwAuto(); { const sb = HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }
-  if (V3.wake) V3.wake(); V3.need();      /* 14. 12.: najprv ukázať hotové 3D, obnovu (spoje, paleta) až po prvom obraze – prepnutie je okamžité */
+  if (V3.drawNow) V3.drawNow(); if (V3.wake) V3.wake(); V3.need();      /* 19. 12.: obraz hneď po presunutí plátna (bez prázdneho snímku) */ /* 14. 12.: najprv ukázať hotové 3D, obnovu (spoje, paleta) až po prvom obraze – prepnutie je okamžité */
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (VZ.view !== '3d' || !V3) return; upd3d(); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } V3.need(); }, 0)));      /* až keď je 3D aj prepínač 2D / 3D nakreslený */
   VZ.p2 = cur; VZ.p2pom = JSON.stringify(POME.m); VZ.p2drw = drwSig();      /* 14. 12.: 2D sa nezahadzuje – pri návrate sa len odkryje (bez prebliknutia) */
   return true; }
@@ -763,6 +764,11 @@ function view3d(box) {
   const cv = renderer.domElement, VT = window.__vzkTouch || (window.__vzkTouch = {shift: false});
   /* 15. 12. používateľ: kreslenie prvkov v 3D ako v SCII (kreslenie.js) – nakreslené sa uloží do SP.drw a prejde rovnakou stavbou modelu ako prvky z Pamiru */
   /* 15. 12. používateľ: „prečo je strešnú rovinu vidieť len s ceruzkou?“ – nakreslené strešné roviny sú vždy v 3D (polopriehľadné, výrazné hrany) */
+  /* 19. 12. používateľ: „strešnú rovinu sa nauč robiť aj pre projekty z Pamiru“ – roviny z Pamiru (pôdorys plochy z IFC + rovina cez horné pásy) sa kreslia rovnako ako nakreslené */
+  if (!R.stub) { let rg = null; const had = Object.prototype.hasOwnProperty.call(R, '_rg'); try { rg = roofGeom(R); } catch (e) { rg = null; } if (!had) try { delete R._rg; } catch (e) { /* nič */ }      /* bez uloženia – statika (vietor) si roviny počíta sama */ const FP = rg ? rg.faces.filter(f => f.npts !== 99 && f.tri && f.tri.length) : []; if (FP.length) { const P = [], L = [];
+    FP.forEach(f => { const Q = f.plan.map((p, i) => [p[0] / 1000, p[1] / 1000, f.vz[i] / 1000]); f.tri.forEach(t => P.push(...Q[t[0]], ...Q[t[1]], ...Q[t[2]])); Q.forEach((a, i) => L.push(...a, ...Q[(i + 1) % Q.length])); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: 0x8fb3d9, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide})); m.userData.roofDrw = 1; m.raycast = () => {}; G.add(m);
+    const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); const ln = new THREE.LineSegments(gl, new THREE.LineBasicMaterial({color: 0xC9D9EA, transparent: true, opacity: 0.9})); ln.userData.roofDrw = 1; G.add(ln); } }
   { const F = R.roofDrw || []; if (F.length) { const P = [], L = []; F.forEach(f => { const Q = f.plan.map(p => [p[0] / 1000, p[1] / 1000, (f.a * p[0] + f.b * p[1] + f.c) / 1000]); for (let i = 1; i < Q.length - 1; i++) P.push(...Q[0], ...Q[i], ...Q[i + 1]); }); roofEdges(F).forEach(([a, b]) => L.push(...a.map(v => v / 1000), ...b.map(v => v / 1000)));
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: 0x8fb3d9, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide})); m.userData.roofDrw = 1; m.raycast = () => {}; G.add(m);
     const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); const ln = new THREE.LineSegments(gl, new THREE.LineBasicMaterial({color: 0xC9D9EA, transparent: true, opacity: 0.9})); ln.userData.roofDrw = 1; G.add(ln); } }
@@ -795,6 +801,12 @@ function view3d(box) {
     if (ev.target === cv && DT.on && ev.button === 0 && DT.grab(ev)) { ctl.enabled = false; ev.stopImmediatePropagation(); d0 = [ev.clientX, ev.clientY, ev.button, ev.pointerType]; } }, true);      /* 16. 12. používateľ: „klikol som na bodku steny a neťahalo sa to“ – ťahanie konca chytí myš skôr než otáčanie pohľadu */
   cv.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch') { nT++; if (nT > 1) multi = true; } d0 = [ev.clientX, ev.clientY, ev.button, ev.pointerType]; if (ev.pointerType === 'pen') spL.move(sh(ev)); });
   cv.addEventListener('contextmenu', ev => { if (DT.on) ev.preventDefault(); });
+  /* 19. 12. používateľ: VÝBER OKNOM v 2D (zhora) ako v CADe – ťah z prázdneho miesta ľavým tlačidlom; zľava doprava celé vnútri (plný rámik), sprava doľava dotyk (čiarkovaný) */
+  ctl.leftWin = () => !!topSv && Math.abs(cam.up.y - 1) < 1e-6 && DT.on && DT.curTool && DT.curTool() === 'vyber';
+  let WN = null; cv.addEventListener('pointerdown', ev => { if (ev.button !== 0 || ev.pointerType === 'touch' || !ctl.leftWin() || DT.drag) return; WN = {x: ev.clientX, y: ev.clientY, el: null}; });
+  window.addEventListener('pointermove', ev => { if (!WN) return; if (!(ev.buttons & 1)) { if (WN.el) WN.el.remove(); WN = null; return; } const dx = ev.clientX - WN.x, dy = ev.clientY - WN.y; if (!WN.el && Math.hypot(dx, dy) < 6) return;
+    if (!WN.el) { WN.el = document.createElement('div'); WN.el.className = 'vz-win'; box.appendChild(WN.el); } const br = box.getBoundingClientRect(); WN.el.classList.toggle('cr', dx < 0); Object.assign(WN.el.style, {left: (Math.min(ev.clientX, WN.x) - br.left) + 'px', top: (Math.min(ev.clientY, WN.y) - br.top) + 'px', width: Math.abs(dx) + 'px', height: Math.abs(dy) + 'px'}); });
+  window.addEventListener('pointerup', ev => { if (!WN) return; const w = WN; WN = null; if (!w.el) return; w.el.remove(); const x0 = Math.min(ev.clientX, w.x), x1 = Math.max(ev.clientX, w.x), y0 = Math.min(ev.clientY, w.y), y1 = Math.max(ev.clientY, w.y); try { DT.selRect(x0, y0, x1, y1, ev.clientX < w.x, ev.shiftKey); } catch (e) { console.warn('výber oknom', e); } }, true);
   cv.addEventListener('pointercancel', ev => { if (ev.pointerType === 'touch') { nT = Math.max(0, nT - 1); if (!nT) multi = false; } d0 = null; });
   cv.addEventListener('pointerup', ev => { if (DT.drag) { DT.drop(ev); ctl.enabled = true; d0 = null; return; }
     if (DT.on && ev.button === 2 && d0 && d0[2] === 2 && Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) < 5) { DT.key({key: 'Escape', rmb: 1}); d0 = null; return; }      /* 15. 12. používateľ: pravé tlačidlo ukončí funkciu (ako Esc); ťahanie pravým ostáva kamera */
@@ -817,7 +829,8 @@ function view3d(box) {
   let fa = 0; const Vv = (x, y, z) => new THREE.Vector3(x, y, z); const focusAt = (Pmm, dist = 1.1, dir0) => { const P = Vv(Pmm[0] / 1000, Pmm[1] / 1000, Pmm[2] / 1000), dir = dir0 ? Vv(dir0[0], dir0[1], dir0[2]).normalize() : cam.position.clone().sub(ctl.target).normalize(), c1 = P.clone().add(dir.multiplyScalar(dist)), t0 = ctl.target.clone(), c0 = cam.position.clone(), st = performance.now(); cancelAnimationFrame(fa);
     const step = () => { const u = Math.min(1, (performance.now() - st) / 450), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; ctl.target.lerpVectors(t0, P, e); cam.position.lerpVectors(c0, c1, e); cam.near = 0.01; cam.updateProjectionMatrix(); ctl.update(); need = true; if (u < 1) fa = requestAnimationFrame(step); }; step(); };
   let selLast;      /* rovnaký výber = žiadna zmena materiálov (bez sekania pri prepínaní) */
-  const api3 = {box, scene, cam, renderer, top: topSet, need: () => { need = true; }, wake: () => wake(),
+  box.style.background = '#232528';      /* 19. 12. používateľ: „prebliknutie z výkresu na 2D“ – priehľadné plátno po presunutí v stránke ukázalo na chvíľu svetlé pozadie pod ním */
+  const api3 = {box, scene, cam, renderer, top: topSet, drawNow: () => { try { renderer.render(scene, cam); } catch (e) { /* nič */ } }, need: () => { need = true; }, wake: () => wake(),
     sel: mk => { if (!VZ.work) mk = null; if (mk === selLast) { need = true; return; } selLast = mk;      /* prehliadač: výber = izolácia, nie modré zvýraznenie */ Object.entries(mats).forEach(([k, m]) => { const on = mk === k; m.color.set(on ? 0x8DB4E2 : (spView() !== 'plne' ? GHOST3 : m.userData.base || WOOD3)); m.emissive.set(on ? 0x0A2A5A : 0x000000); m.transparent = !!mk && !on; m.opacity = mk && !on ? 0.5 : 1; m.depthWrite = !(mk && !on); m.needsUpdate = true; }); if (spView() !== 'plne') xray(true, SPS.mod ? 0.06 : undefined);      /* priesvitné ostane priesvitné aj po zrušení výberu */ need = true; },
     palDraw, dispose: () => { alive = false; if (DT.on) DT.close(); spL.dispose(); window.removeEventListener('keydown', kd); window.removeEventListener('keydown', obEsc); ro.disconnect(); ctl.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); renderer.dispose(); if (renderer.domElement.parentNode) renderer.domElement.remove(); if (V3 === api3) V3 = null; }};
   api3.iso = (mk, fly) => iso(mk, fly);
