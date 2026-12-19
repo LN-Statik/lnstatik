@@ -29,7 +29,11 @@ export function mountRail(main, host) {
     const w = bar.offsetWidth, x = Math.max(Lx, Math.min((Lx + Rx) / 2 - w / 2, Rx - w)), BP = bar.offsetParent ? bar.offsetParent.getBoundingClientRect() : M;
     bar.style.setProperty('left', Math.round(x + M.left - BP.left) + 'px', 'important');
     if (on2) { const P0 = pb.offsetParent ? pb.offsetParent.getBoundingClientRect() : M, R1 = r1.getBoundingClientRect(), B = bar.getBoundingClientRect();
-      pb.style.setProperty('left', Math.round(B.right - 9 - bw - P0.left) + 'px', 'important'); pb.style.setProperty('top', Math.round(R1.top + (R1.height - pb.offsetHeight) / 2 - P0.top) + 'px', 'important'); } };
+      pb.style.setProperty('left', Math.round(B.right - 9 - bw - P0.left) + 'px', 'important'); pb.style.setProperty('top', Math.round(R1.top + (R1.height - pb.offsetHeight) / 2 - P0.top) + 'px', 'important'); }
+    /* 19. 12. používateľ: „spoje sú vidno cez ten pás“ – výkres 2D (nad 3D) sa pod lištou a jej voľbami vystrihne */
+    const sv = main.querySelector('.vz-ovl .p2-svg'); if (sv) { if (!on2) { sv.style.clipPath = ''; return; } const S = sv.getBoundingClientRect(), Rs = [bar, bar.querySelector('.dw-r2')].filter(e => e && e.offsetWidth).map(e => e.getBoundingClientRect());
+      const d = 'M0 0H' + Math.round(S.width) + 'V' + Math.round(S.height) + 'H0Z' + Rs.map(r => 'M' + Math.round(r.left - S.left) + ' ' + Math.round(r.top - S.top) + 'h' + Math.round(r.width) + 'v' + Math.round(r.height) + 'h' + -Math.round(r.width) + 'Z').join('');
+      const cp = "path(evenodd, '" + d + "')"; if (sv.style.clipPath !== cp) sv.style.clipPath = cp; } };
   /* 19. 12. používateľ: jedna šípka Výber – v 2D zapne aj výber symbolov a čiar */
   main.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.dw-bar [data-t="vyber"]')) { const s2 = main.querySelector('.p2-bot [data-tool="sel"]'); if (s2) s2.click(); } }, true);
   /* 19. 12. používateľ: panely rovnaké v 2D aj 3D – Materiál a Bloky vpravo hore aj v 3D (počty zo symbolov pôdorysu) */
