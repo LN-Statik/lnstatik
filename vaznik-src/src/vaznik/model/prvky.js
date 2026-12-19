@@ -1,5 +1,6 @@
 /* MODEL – PRVKY APPKY: geometria väzníkov (typy, osadenie podľa strechy), stien (os, hrúbka, výška), strešných rovín; zlúčenie prvkov do modelu (drwMerge).
    Prvky sú uložené v SP.drw (pozri NATIV.md). Kresliaci nástroj je v kreslenie.js. */
+import {ni} from '../../spolocne/ikony.js';
 import {office} from '../../spolocne/zadanie.js';
 import {natAsm} from './natyp.js';
 export const EMPTY_D = () => ({asm: [], walls: [], braces: [], roofs: [], proj: '', site: ''});
@@ -404,17 +405,8 @@ export const DRW_KIND = [['K', 'Krokva', 45, 120], ['KH', 'Krokva hlavnej väzby
    ikony ako malé priestorové hranoly vo farbe materiálu – svetlá horná plocha, tmavší bok, tenký ostrý obrys (rovnako ako model) */
 
 const IW = (f, t, sd, st, P) => `<svg viewBox="0 0 24 24" width="22" height="22" class="dw-ico"><g stroke="${st}" stroke-width="0.9" stroke-linejoin="round">${P.map(([d, c]) => `<path d="${d}" fill="${c === 'f' ? f : c === 't' ? t : c === 's' ? sd : c}"/>`).join('')}</g></svg>`;
-export const TI = {
-  vyber: `<svg viewBox="0 0 24 24" width="21" height="21" class="dw-ico"><path d="M6.5 3.8v14.6l3.8-3.6 2.6 5.7 2.4-1.1-2.6-5.6 5.4-.5z" fill="#E6EDF6" stroke="#9FB2C9" stroke-width="0.8" stroke-linejoin="round"/></svg>`,
-  zaklad: IW('#7A7E85', '#A2A7AE', '#5C6067', '#D3D6DB', [['M3 15.5h13v4.5H3z', 'f'], ['M3 15.5l3-2.5h13l-3 2.5z', 't'], ['M16 15.5l3-2.5v4.5L16 20z', 's'], ['M7.5 13V8.5h5V13', '#6A6F76'], ['M7.5 8.5l2-1.6h5l-2 1.6z', '#8C9198']]),
-  stena: IW('#6A7079', '#959BA3', '#4E535A', '#CFD3D8', [['M5 7.5h10v12.5H5z', 'f'], ['M5 7.5l3.5-3h10L15 7.5z', 't'], ['M15 7.5l3.5-3V17L15 20z', 's'], ['M5 11.6h10M5 15.8h10M10 7.5v4.1M7.5 11.6v4.2M12.5 11.6v4.2M10 15.8V20', 'none']]),
-  stlp: IW('#7F9E7C', '#A9C4A6', '#62805F', '#D6E5D3', [['M9.5 6.5h4.5v14H9.5z', 'f'], ['M9.5 6.5l2.2-2h4.5L14 6.5z', 't'], ['M14 6.5l2.2-2v14L14 20.5z', 's']]),
-  prut: IW('#7F9E7C', '#A9C4A6', '#62805F', '#D6E5D3', [['M2.5 17L16.5 9v3.2L2.5 20.2z', 'f'], ['M2.5 17l2.6-1.6 14-8L16.5 9z', 't'], ['M16.5 9l2.6-1.6v3.2l-2.6 1.6z', 's']]),
-  vaznik: `<svg viewBox="0 0 24 24" width="22" height="22" class="dw-ico"><g stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 18.2h19L12 6.5z" fill="rgba(127,158,124,.22)" stroke="#B5D0B1" stroke-width="1.6"/><path d="M7.2 18.2l2.5-7.3M16.8 18.2l-2.5-7.3M9.7 10.9L12 18.2l2.3-7.3" fill="none" stroke="#9EBC9A" stroke-width="1.05"/><path d="M11 17.4h2v1.6h-2zM2.3 17.3h2.2v1.8H2.3zM19.5 17.3h2.2v1.8h-2.2z" fill="#C9CED6" stroke="none" opacity=".85"/></g></svg>`,
-  strecha: `<svg viewBox="0 0 24 24" width="22" height="22" class="dw-ico"><g stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 17.5L8 8h13.5L16 17.5z" fill="rgba(143,179,217,.28)" stroke="#A8CBEF" stroke-width="1.1"/><path d="M12.8 9.6l-2.6 4.6" stroke="#DCEBFF" stroke-width="1"/><path d="M9.3 12.7l.9 1.5 1.6-.6" fill="none" stroke="#DCEBFF" stroke-width="1"/><path d="M2.5 20.5h13.5" stroke="#7F98B3" stroke-width="0.9" stroke-dasharray="1.6 1.6"/></g></svg>`,
-  kopia: `<svg viewBox="0 0 24 24" width="20" height="20" class="dw-ico dw-icl"><rect x="8.5" y="8.5" width="11" height="11" rx="1.4"/><path d="M5 15.5h-.4a1.1 1.1 0 0 1-1.1-1.1V4.6a1.1 1.1 0 0 1 1.1-1.1h9.8a1.1 1.1 0 0 1 1.1 1.1V5"/></svg>`,
-  zrkadlo: `<svg viewBox="0 0 24 24" width="20" height="20" class="dw-ico dw-icl"><path d="M12 2.5v19" stroke-dasharray="2 2"/><path d="M9.5 7L4 17h5.5zM14.5 7L20 17h-5.5z"/></svg>`,
-  presun: `<svg viewBox="0 0 24 24" width="20" height="20" class="dw-ico dw-icl"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>`,
-  meraj: `<svg viewBox="0 0 24 24" width="20" height="20" class="dw-ico dw-icl"><path d="M4 6.5v11M20 6.5v11M4 12h16M7 9.5L4 12l3 2.5M17 9.5l3 2.5-3 2.5"/></svg>`};
+export const TI = {      /* 19. 12. používateľ: nové jednotné ikony (spolocne/ikony.js) */
+  vyber: ni('vyber', 19, 'dw-ico'), zaklad: ni('zakl', 19, 'dw-ico'), stena: ni('stena', 19, 'dw-ico'), stlp: ni('stlp', 19, 'dw-ico'), prut: ni('prut', 19, 'dw-ico'),
+  vaznik: ni('vaz', 19, 'dw-ico'), strecha: ni('str', 19, 'dw-ico'), kopia: ni('kop', 19, 'dw-ico'), zrkadlo: ni('zrk', 19, 'dw-ico'), presun: ni('pres', 19, 'dw-ico'), meraj: ni('meraj', 19, 'dw-ico')};
 
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nrm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

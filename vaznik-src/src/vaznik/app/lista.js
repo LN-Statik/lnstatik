@@ -1,11 +1,9 @@
+import {NI} from '../../spolocne/ikony.js';
 /* 19. 12. používateľ: „úplne vľavo lišta s výberom a na pravej strane k tejto lište budú pre daný výber možnosti“ –
    výber vľavo v spodnom doku (variant 7), len ikony: Hladiny (výšky podlaží), Prvky strechy, Spoje (tenká lišta symbolov). Funguje v 2D aj 3D. */
-const IC = {
-  h: '<path d="M3 6h14M3 10h14M3 14h14"/><circle cx="7" cy="6" r="1.6" fill="currentColor"/><circle cx="13" cy="10" r="1.6" fill="currentColor"/><circle cx="9" cy="14" r="1.6" fill="currentColor"/>',
-  p: '<path d="M2 15 10 5l8 10zM6 15l4-5 4 5M10 5v10"/>',
-  s: '<circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5v13"/>'};
+const IC = {h: NI.hlad, p: NI.prvk, s: NI.spoj};      /* nové jednotné ikony */
 const NM = {h: 'Hladiny – výšky podlaží', p: 'Prvky strechy', s: 'Spoje'};
-const btn = k => `<button data-rl="${k}" title="${NM[k]}" aria-label="${NM[k]}"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg></button>`;
+const btn = k => `<button data-rl="${k}" title="${NM[k]}" aria-label="${NM[k]}"><svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg></button>`;
 
 export function mountRail(main, host) {
   if (!main || main.querySelector('.vz-rail')) return;
@@ -23,12 +21,14 @@ export function mountRail(main, host) {
     { const o = document.querySelector('.dw-lt [data-rx]'); if (o) o.click(); }      /* jedno otvorené naraz */
     to2d(() => { const q = P(); if (!q || !q._ui) return; if (k === 's') { const v = !!q.pclosed; if (v) q._ui.prv(false); q._ui.lib(v); } else { const v = !q.prv; if (v && !q.pclosed) q._ui.lib(false); q._ui.prv(v); } sync();      /* jedno otvorené naraz */ }); });
   /* 19. 12. používateľ: nástroje 3D a 2D spolu v strede doku (medzi výberom vľavo a zobrazením vpravo) */
-  const dock = () => { const bar = main.querySelector('.dw-bar'), r1 = bar && bar.querySelector('.dw-r1'); if (!r1 || !r1.firstElementChild) return; const B = bar.getBoundingClientRect(); if (!B.width) return;
-    const kids = [...r1.children].filter(c => c.offsetWidth), c3 = kids.length ? kids[kids.length - 1].getBoundingClientRect().right - kids[0].getBoundingClientRect().left : 0;
-    const pb = main.querySelector('.p2-bot'), vw = main.querySelector('.p2-visw'), on2 = !!(pb && pb.offsetWidth && main.querySelector('.p2')), bw = on2 ? pb.offsetWidth + 10 : 0, as = main.querySelector('.an-side.n'), rw = on2 && vw ? vw.offsetWidth + 24 : as && as.offsetWidth ? as.offsetWidth + 34 : 12;
-    const L = el.getBoundingClientRect().right - B.left + 14, A = B.width - L - rw, S = Math.max(L, L + (A - c3 - bw) / 2);
-    bar.style.setProperty('padding-left', Math.round(S) + 'px', 'important'); bar.style.setProperty('padding-right', Math.round(B.width - S - c3 - bw + 4) + 'px', 'important');
-    if (on2) { const P0 = pb.offsetParent ? pb.offsetParent.getBoundingClientRect() : {left: 0}; pb.style.setProperty('left', Math.round(B.left - P0.left + S + c3 + 10) + 'px', 'important'); pb.style.setProperty('right', 'auto', 'important'); } };
+  const dock = () => { const bar = main.querySelector('.dw-bar'), r1 = bar && bar.querySelector('.dw-r1'); if (!r1 || !bar.offsetWidth) return;      /* stredný ostrov medzi ľavým a pravým, 2D nástroje v ňom za 3D */
+    const M = main.getBoundingClientRect(), pb = main.querySelector('.p2-bot'), on2 = !!(pb && pb.offsetWidth && main.querySelector('.p2')), bw = on2 ? pb.offsetWidth : 0;
+    bar.style.setProperty('padding-right', on2 ? (bw + 18) + 'px' : '9px', 'important');
+    const rgt = on2 ? main.querySelector('.p2-visw') : main.querySelector('.an-side.n'), Lx = el.getBoundingClientRect().right - M.left + 10, Rx = (rgt && rgt.offsetWidth ? rgt.getBoundingClientRect().left : M.right - 12) - M.left - 10;
+    const w = bar.offsetWidth, x = Math.max(Lx, Math.min((Lx + Rx) / 2 - w / 2, Rx - w)), BP = bar.offsetParent ? bar.offsetParent.getBoundingClientRect() : M;
+    bar.style.setProperty('left', Math.round(x + M.left - BP.left) + 'px', 'important');
+    if (on2) { const P0 = pb.offsetParent ? pb.offsetParent.getBoundingClientRect() : M, R1 = r1.getBoundingClientRect(), B = bar.getBoundingClientRect();
+      pb.style.setProperty('left', Math.round(B.right - 9 - bw - P0.left) + 'px', 'important'); pb.style.setProperty('top', Math.round(R1.top + (R1.height - pb.offsetHeight) / 2 - P0.top) + 'px', 'important'); } };
   /* 19. 12. používateľ: jedna šípka Výber – v 2D zapne aj výber symbolov a čiar */
   main.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.dw-bar [data-t="vyber"]')) { const s2 = main.querySelector('.p2-bot [data-tool="sel"]'); if (s2) s2.click(); } }, true);
   sync(); dock(); const iv = setInterval(() => { if (el.isConnected) { sync(); dock(); } else clearInterval(iv); }, 300); addEventListener('resize', dock);

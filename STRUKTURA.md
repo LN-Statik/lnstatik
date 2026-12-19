@@ -25,6 +25,7 @@ výstupy:      vystupy/* (tlač, protokoly, rezivo, sklad)
 | `spolocne/host.js` | zoznam zákaziek, predpony, rola zo servera |
 | `spolocne/zadanie.js` | spoločná databáza spojov firmy (šablóna kancelárie) |
 | `spolocne/rect.js` | `rectOf` – poloha plochy na obrazovke bez prepočtu stránky pri každom pohybe myši (proti sekaniu) |
+| `spolocne/ikony.js` | jednotná sada ikon (NI, ni) – spodný dok, ľavý výber, zobrazenie (19. 12.) |
 
 ### `vaznik/app/` – kostra appky
 | súbor | čo robí |
