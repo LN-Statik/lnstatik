@@ -17,7 +17,7 @@ const r1 = v => Math.round(v * 10) / 10;
 
 async function perm(ask) { try { if (!H) H = await iget(KEY); if (!H) return false; const m = {mode: 'readwrite'}; if (await H.queryPermission(m) === 'granted') return (ok = true); if (ask && await H.requestPermission(m) === 'granted') return (ok = true); } catch (e) { /* nič */ } return (ok = false); }
 
-async function write() { tmr = 0; if (!ok || !H) return; try { const c = ctxOf(), zk = c.zk || 'bez-zakazky', data = {v: 1, cas: new Date().toISOString(), verzia: ver, ctx: c, kroky: LOG, stav: stateOf()};
+async function write() { tmr = 0; if (!ok || !H) return; if (SRC) srcWrite(); try { const c = ctxOf(), zk = c.zk || 'bez-zakazky', data = {v: 1, cas: new Date().toISOString(), verzia: ver, ctx: c, kroky: LOG, stav: stateOf()};
     const f = await H.getFileHandle(zk + '-stav.json', {create: true}), w = await f.createWritable(); await w.write(JSON.stringify(data)); await w.close(); } catch (e) { console.warn('diagnostika – zápis', e); } }
 const later = (ms) => { if (!ok) return; clearTimeout(tmr); tmr = setTimeout(write, ms || 700); };
 
@@ -34,6 +34,14 @@ export async function diagKey() { if (typeof window.showDirectoryPicker !== 'fun
   await write(); alert('Diagnostika pre Claude: ukladá sa do priečinka „' + H.name + '“ (súbor ' + ((ctxOf().zk || 'bez-zakazky') + '-stav.json') + ') – po každom kroku sám.'); return true; }
 
 export function diagChanged() { later(1200); }
+
+/* 19. 12. používateľ: „prečo nevidíš strechu z Pamiru, keď to mám otvorené?“ – pri otvorení zákazky sa do priečinka uložia aj podklady,
+   z ktorých sa model postavil (export Pamiru: .ifc, .dxf, .json) – Claude postaví presne ten istý model. Prepíšu sa, len keď sa zmenili (nič nerastie). */
+let SRC = null; const srcSig = F => F.map(f => f.name + ':' + (f.buf ? f.buf.byteLength : 0)).join('|');
+async function srcWrite() { if (!SRC || !ok || !H) return; const {zk, files} = SRC; try { const d = await H.getDirectoryHandle(zk + '-podklady', {create: true}); let old = ''; try { const f0 = await (await d.getFileHandle('podpis.txt')).getFile(); old = await f0.text(); } catch (e) { old = ''; }
+    const sig = srcSig(files); if (old === sig) { SRC = null; return; } for (const f of files) { if (!f.buf) continue; const w = await (await d.getFileHandle(f.name, {create: true})).createWritable(); await w.write(f.buf); await w.close(); }
+    const w2 = await (await d.getFileHandle('podpis.txt', {create: true})).createWritable(); await w2.write(sig); await w2.close(); SRC = null; } catch (e) { console.warn('diagnostika – podklady', e); } }
+export function diagSrc(zk, files) { SRC = {zk, files: files.filter(f => f && f.buf)}; if (ok) srcWrite(); else setTimeout(() => srcWrite(), 3000); }
 
 let INIT = false;
 export function diagInit(o) { ctxOf = o.ctx || ctxOf; stateOf = o.state || stateOf; if (INIT) return; INIT = true;      /* pri každom otvorení 3D sa len vymení zdroj údajov, poslucháči raz */

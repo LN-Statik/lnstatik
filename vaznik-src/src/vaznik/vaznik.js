@@ -25,7 +25,7 @@ import {pieces} from './osad2d.js';
 import {pfxDialog} from './predpony.js';
 import {wheelKind} from './wheel.js';
 import {diskOk, diskInfo, diskPick, diskClear, diskDir, diskJobs, diskFind, diskBuf} from './disk.js';
-import {diagInit, diagKey, diagChanged} from './diag.js';
+import {diagInit, diagKey, diagChanged, diagSrc} from './diag.js';
 import {roofGeom} from './statvietor.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -120,11 +120,12 @@ export async function vzkLoad(zk) {
     const U = pickJob(F, zk); VZ.find = F; VZ.used = U; if (!U.ifc && await newpSrv(zk)) { await newpOpen(zk); return; } if (!U.ifc) throw new Error('V priečinku ' + F.name + ' chýba export strechy: ' + zk + '.ifc (+ .dxf a .json). Program načítava len tieto tri podklady.');
     step('find', 'ok', F.name + ' · ' + (F.files || []).length + ' súborov');
     if (VZ.dk && VZ.dk.src && ROLE === 'pro') devUp(zk, [U.ifc, U.pd, U.pj]);      /* 14. 12.: kópia podkladov na server – aby zákazku otvoril aj telefón (len zmenené súbory, na pozadí) */
-    VZ.pjson = null; if (U.pj) { try { VZ.pjson = JSON.parse(new TextDecoder().decode(await fileBuf(U.pj.p))); } catch (e) { console.warn('JSON Pamiru', e); } } else warn.push('Pri ' + U.ifc.rel.split('/').pop() + ' chýba ' + zk + '.json – druhy prútov (pás / výplň) sú odhadom.');
+    VZ.pjson = null; const SRCF = []; if (U.pj) { try { const bj = await fileBuf(U.pj.p); SRCF.push({name: 'e.json', buf: bj}); VZ.pjson = JSON.parse(new TextDecoder().decode(bj)); } catch (e) { console.warn('JSON Pamiru', e); } } else warn.push('Pri ' + U.ifc.rel.split('/').pop() + ' chýba ' + zk + '.json – druhy prútov (pás / výplň) sú odhadom.');
     VZ.bvx = null; if (U.bvx) { try { const {readBvx} = await import('./rezivo.js'); VZ.bvx = Object.assign(readBvx(new TextDecoder().decode(await fileBuf(U.bvx.p))), {name: U.bvx.rel.split('/').pop(), t: U.bvx.t}); } catch (e) { console.warn('BVX', e); } }
-    step('ifc', 'run', U.ifc.rel); await new Promise(r => setTimeout(r, 50)); const [{readIfc}, {buildRoofIfc}] = await Promise.all([import('./ifc.js'), import('./ifcroof.js')]); const D = readIfc(await fileBuf(U.ifc.p)); step('ifc', 'ok', U.ifc.rel + ' · ' + D.asm.length + ' kusov');
+    step('ifc', 'run', U.ifc.rel); await new Promise(r => setTimeout(r, 50)); const [{readIfc}, {buildRoofIfc}] = await Promise.all([import('./ifc.js'), import('./ifcroof.js')]); const bI = await fileBuf(U.ifc.p); SRCF.push({name: zk + '.ifc', buf: bI}); const D = readIfc(bI); step('ifc', 'ok', U.ifc.rel + ' · ' + D.asm.length + ' kusov');
     if (VZ.zk !== zk) return;
-    if (U.pd) { step('pd', 'run', U.pd.rel); try { VZ.pd = {text: dxfDecode(await fileBuf(U.pd.p)), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel); } catch (e) { VZ.pd = null; warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož aj ' + zk + '.dxf');
+    if (U.pd) { step('pd', 'run', U.pd.rel); try { const bD = await fileBuf(U.pd.p); SRCF.push({name: 'e.dxf', buf: bD}); VZ.pd = {text: dxfDecode(bD), name: U.pd.rel.split('/').pop()}; if (VZ.pjson) VZ.pd.wid = pamirWidths(VZ.pjson); step('pd', 'ok', U.pd.rel); } catch (e) { VZ.pd = null; warn.push('Pôdorys DXF: ' + e.message); step('pd', 'err', e.message); } } else step('pd', 'skip', 'nenájdený – ulož aj ' + zk + '.dxf');
+    try { diagSrc(zk, SRCF); } catch (e) { /* nič */ }      /* 19. 12.: podklady aj do diagnostiky */
     step('build', 'run'); await new Promise(r => setTimeout(r, 50));      /* čiara sa rozbehne pred ťažkým krokom */ const T = jobTitle(F); VZ.R = buildRoofIfc(D, VZ.pjson, {name: T.name, place: T.place, dxf: VZ.pd && VZ.pd.text}); VZ.R._bld = buildRoofIfc; if (VZ.R.pom && !VZ.R.pom.ok) warn.push(VZ.R.pom.co + ': ' + VZ.R.pom.det);
     try { if (VZ.R.pmr && VZ.R.pmr.layout) VZ.sevN = stenySev(VZ.R.pmr.layout.walls || []); } catch (e) { console.warn('švy stien', e); }      /* 13. 12.: šikmý šev v priamke a drobné odskoky z Pamiru */
     try { if (VZ.R.pmr && VZ.R.pmr.layout) VZ.pomN = pomSpoj(VZ.R.pmr.layout.walls || []); } catch (e) { console.warn("spoje pomúrnic", e); VZ.pomN = String(e && e.stack); }      /* 13. 12.: rohy pomúrnic (L, T, pokos) raz v modeli – 2D aj 3D kreslia tú istú pomúrnicu */
@@ -200,7 +201,7 @@ function fast3d() { const R = VZ.R; if (!V3 || !V3.box || V3.R !== R || VZ.pn ||
   VZ.view = '3d'; VZ.lastMain = 'spoje'; SPS.on = true; LSset('lnsm_vzk_v', 'spoje'); SPS.nosym = true;
   const wrap = V3.box.parentElement; cur.style.display = 'none'; cur.style.zIndex = ''; cur.removeAttribute('id'); V3.box.id = 'vzk-view'; main.insertBefore(V3.box, cur); if (wrap && wrap.classList.contains('vz-park') && !wrap.children.length) wrap.remove();
   syncMode(); segMark('spoje'); if (VZ._drwAuto) VZ._drwAuto(); { const sb = HOST.querySelector('[data-sym2]'); if (sb) sb.classList.remove('on'); }
-  if (V3.drawNow) V3.drawNow(); if (V3.wake) V3.wake(); V3.need();      /* 19. 12.: obraz hneď po presunutí plátna (bez prázdneho snímku) */ /* 14. 12.: najprv ukázať hotové 3D, obnovu (spoje, paleta) až po prvom obraze – prepnutie je okamžité */
+  if (V3.bg) V3.bg(); if (V3.drawNow) V3.drawNow(); if (V3.wake) V3.wake(); V3.need();      /* 19. 12.: pozadie statiky (tmavé) ešte pred prvým obrazom – inak svietilo svetlé pozadie z Výkresu */      /* 19. 12.: obraz hneď po presunutí plátna (bez prázdneho snímku) */ /* 14. 12.: najprv ukázať hotové 3D, obnovu (spoje, paleta) až po prvom obraze – prepnutie je okamžité */
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (VZ.view !== '3d' || !V3) return; upd3d(); if (V3.pretty) { V3.pretty(true); V3.bg(bgCur()); } V3.need(); }, 0)));      /* až keď je 3D aj prepínač 2D / 3D nakreslený */
   VZ.p2 = cur; VZ.p2pom = JSON.stringify(POME.m); VZ.p2drw = drwSig();      /* 14. 12.: 2D sa nezahadzuje – pri návrate sa len odkryje (bez prebliknutia) */
   return true; }
@@ -806,7 +807,7 @@ function view3d(box) {
   let WN = null; cv.addEventListener('pointerdown', ev => { if (ev.button !== 0 || ev.pointerType === 'touch' || !ctl.leftWin() || DT.drag) return; WN = {x: ev.clientX, y: ev.clientY, el: null}; });
   window.addEventListener('pointermove', ev => { if (!WN) return; if (!(ev.buttons & 1)) { if (WN.el) WN.el.remove(); WN = null; return; } const dx = ev.clientX - WN.x, dy = ev.clientY - WN.y; if (!WN.el && Math.hypot(dx, dy) < 6) return;
     if (!WN.el) { WN.el = document.createElement('div'); WN.el.className = 'vz-win'; box.appendChild(WN.el); } const br = box.getBoundingClientRect(); WN.el.classList.toggle('cr', dx < 0); Object.assign(WN.el.style, {left: (Math.min(ev.clientX, WN.x) - br.left) + 'px', top: (Math.min(ev.clientY, WN.y) - br.top) + 'px', width: Math.abs(dx) + 'px', height: Math.abs(dy) + 'px'}); });
-  window.addEventListener('pointerup', ev => { if (!WN) return; const w = WN; WN = null; if (!w.el) return; w.el.remove(); const x0 = Math.min(ev.clientX, w.x), x1 = Math.max(ev.clientX, w.x), y0 = Math.min(ev.clientY, w.y), y1 = Math.max(ev.clientY, w.y); try { DT.selRect(x0, y0, x1, y1, ev.clientX < w.x, ev.shiftKey); } catch (e) { console.warn('výber oknom', e); } }, true);
+  window.addEventListener('pointerup', ev => { if (!WN) return; const w = WN; WN = null; if (!w.el) return; w.el.remove(); const x0 = Math.min(ev.clientX, w.x), x1 = Math.max(ev.clientX, w.x), y0 = Math.min(ev.clientY, w.y), y1 = Math.max(ev.clientY, w.y); try { DT.selRect(x0, y0, x1, y1, ev.clientX < w.x, ev.shiftKey); } catch (e) { console.warn('výber oknom', e); } try { if (SPS._wselRect && !VZ.R.stub) SPS._wselRect(cv.getBoundingClientRect(), x0, y0, x1, y1, ev.clientX < w.x, ev.shiftKey); } catch (e) { console.warn('výber oknom – Pamir', e); } }, true);
   cv.addEventListener('pointercancel', ev => { if (ev.pointerType === 'touch') { nT = Math.max(0, nT - 1); if (!nT) multi = false; } d0 = null; });
   cv.addEventListener('pointerup', ev => { if (DT.drag) { DT.drop(ev); ctl.enabled = true; d0 = null; return; }
     if (DT.on && ev.button === 2 && d0 && d0[2] === 2 && Math.hypot(ev.clientX - d0[0], ev.clientY - d0[1]) < 5) { DT.key({key: 'Escape', rmb: 1}); d0 = null; return; }      /* 15. 12. používateľ: pravé tlačidlo ukončí funkciu (ako Esc); ťahanie pravým ostáva kamera */

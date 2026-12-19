@@ -288,7 +288,14 @@ export function spLayer3d(ctx) {
   let pickSp = [];
   // plochy na kladenie: prúty väzníkov (každý zvlášť), pomúrnice, zavetrenie – neviditeľné telesá s presnými stenami
   const pickEl = [], pm = new THREE.MeshBasicMaterial({visible: false, side: THREE.DoubleSide}), W = (S, v) => { const w = toWorld(S, v); return [w[0] / 1000, w[1] / 1000, w[2] / 1000]; };
-  const pvKey = () => (R._drwV || 0) + '|' + JSON.stringify((SPS.SP && SPS.SP.geo) || {});      /* 17. 12.: aj úpravy prútov v reze (SP.geo) */
+  const pvKey = () => (R._drwV || 0) + '|' + JSON.stringify((SPS.SP && SPS.SP.geo) || {});
+  /* 19. 12. používateľ (výber oknom v 2D „ako vo výkrese“): oknom aj prvky z Pamiru – zľava doprava celé vnútri, sprava doľava stačí dotyk (bod prvku v okne); Shift = odobrať */
+  SPS._wselRect = (Rc, x0, y0, x1, y1, cross, rem) => { const V = new THREE.Vector3(), out = [], inR = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    pickEl.forEach(me => { const el = me.userData.el; if (!el || el.t !== 'm' || (SPS.grpHid && SPS.grpHid(el))) return; const P = me.geometry.attributes.position; if (!P) return; let all = true, any = false, ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9;
+      for (let i = 0; i < P.count; i++) { V.fromBufferAttribute(P, i).project(cam); const sx = Rc.left + (V.x + 1) / 2 * Rc.width, sy = Rc.top + (1 - V.y) / 2 * Rc.height; if (inR(sx, sy)) any = true; else all = false; ax = Math.min(ax, sx); ay = Math.min(ay, sy); bx = Math.max(bx, sx); by = Math.max(by, sy); }
+      if (cross ? (any || (ax <= x0 && bx >= x1 && ay <= y1 && by >= y0) || (ay <= y0 && by >= y1 && ax <= x1 && bx >= x0)) : all) out.push(el); });
+    const key = e => JSON.stringify(e), W = (SPS.wsel || []).slice(); out.forEach(el => { const i = W.findIndex(e => key(e) === key(el)); if (rem) { if (i >= 0) W.splice(i, 1); } else if (i < 0) W.push(el); });
+    SPS.wsel = W; SPS.sel = null; SPS.msel = []; rebuild(); if (ctx.changed) ctx.changed(); return out.length; };      /* 17. 12.: aj úpravy prútov v reze (SP.geo) */
   const pickM = () => { R.sol.forEach((S, k) => ((SPS._edSol && SPS._edSol(S, k)) || S.members).forEach((m, i) => { const mi = m._mi != null ? m._mi : i, g = solidGeo(m, S, W, 0), me = new THREE.Mesh(g, pm); me.userData.el = {t: 'm', k, mi}; pickEl.push(me); })); pickEl._v = pvKey(); }; pickM();
   /* 15. 12. (používateľ: „pri presúvaní sa spraví kópia“): po kreslení sa prúty na výber aj drevo v statike postavia znova z aktuálneho modelu */
   const pickSync = () => { if (pickEl._v === pvKey()) return; for (let i = pickEl.length - 1; i >= 0; i--) { const u = pickEl[i].userData.el; if (u && u.t === 'm') { pickEl[i].geometry.dispose(); pickEl.splice(i, 1); } } pickM(); };
