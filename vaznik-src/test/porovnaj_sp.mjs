@@ -1,8 +1,8 @@
 // Porovnanie návrhu spojov appky s ručným výkresom používateľa (SM.dwg → SM.json cez dwgtool/tojson.mjs)
 // node porovnaj_sp.mjs 26ZK147 …   (VERB=1 vypíše aj nespárované body; ZDROJ=A = skutočný výstup tlačidla A z a_vs_sm.mjs)
 import fs from 'fs';
-import {dxfDecode, parseDxf} from '../src/vaznik/dxf2d.js';
-import {autoSymbols, pieces} from '../src/vaznik/osad2d.js';
+import {dxfDecode, parseDxf} from '../src/vaznik/2d/dxf2d.js';
+import {autoSymbols, pieces} from '../src/vaznik/2d/osad2d.js';
 
 const R = +(process.env.R || 200), VERB = process.env.VERB;
 const tot = {};

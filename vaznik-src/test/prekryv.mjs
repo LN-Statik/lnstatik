@@ -2,7 +2,7 @@
    node prekryv.mjs /tmp/vzdata/26ZK000/sp.json */
 import fs from 'fs';
 globalThis.localStorage = {getItem: () => null, setItem() {}, removeItem() {}};
-const K = await import('../src/vaznik/kreslenie.js');
+const K = await import('../src/vaznik/model/kreslenie.js');
 const SP = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), L = SP.drw, TOL = +process.env.TOL || 2;
 if (process.env.REZ) K.setRez(JSON.parse(process.env.REZ));      /* skúška iných pravidiel delenia */
 const AJ = K.wallAdj(L), walls = L.filter(d => d.wall).map(d => K.wallOf(d, AJ[d.id])).filter(Boolean); K.trussRefit(L, walls);

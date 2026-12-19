@@ -1,7 +1,7 @@
 // 10 nezávislých kontrol strechy (node strecha.mjs 26ZK117 …): model (R.sol) proti Podlaží 1.dxf, JSON, stenám .pmr a sebe samému
 import {loadJob} from './job.mjs'; import fs from 'fs';
-import {dxfDecode, parseDxf} from '../src/vaznik/dxf2d.js';
-import {toWorld} from '../src/apps/vazniky/geom3d.js';
+import {dxfDecode, parseDxf} from '../src/vaznik/2d/dxf2d.js';
+import {toWorld} from '../src/vaznik/3d/geom3d.js';
 
 const V = process.env.VERB ? +process.env.VERB : 6;            // koľko nálezov vypísať pri kontrole
 const hyp = Math.hypot, R2 = x => Math.round(x);

@@ -1,5 +1,5 @@
 // Kde dáva používateľ daný detail: pre bloky z SM.dwg (zarovnané na Podlaží) opíše okolité kusy – druh, poloha na osi (od konca), stret osí, stena
-import fs from 'fs'; import {dxfDecode, parseDxf} from '../src/vaznik/dxf2d.js'; import {pieces} from '../src/vaznik/osad2d.js';
+import fs from 'fs'; import {dxfDecode, parseDxf} from '../src/vaznik/2d/dxf2d.js'; import {pieces} from '../src/vaznik/2d/osad2d.js';
 const want = (process.env.KOD || '').split(',').filter(Boolean), out = {};
 for (const z of process.argv.slice(2)) {
   const fD = `/tmp/vzdata/${z}/Podlazi1.dxf`, fS = `/tmp/vzdata/${z}/SM.json`; if (!fs.existsSync(fD) || !fs.existsSync(fS)) continue;

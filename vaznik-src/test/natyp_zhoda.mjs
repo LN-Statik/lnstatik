@@ -1,7 +1,7 @@
 import fs from 'fs';
-const {readIfc} = await import('/home/claude/lnstatik/vaznik-src/src/vaznik/ifc.js');
-const {buildRoofIfc} = await import('/home/claude/lnstatik/vaznik-src/src/vaznik/ifcroof.js');
-const {natFromIfc, asmOfNat} = await import('../src/vaznik/natyp.js');
+const {readIfc} = await import('../src/vaznik/model/ifc.js');
+const {buildRoofIfc} = await import('../src/vaznik/model/ifcroof.js');
+const {natFromIfc, asmOfNat} = await import('../src/vaznik/model/natyp.js');
 const D = readIfc(fs.readFileSync('' + (process.env.ZKDIR || '/tmp/vzdata/26ZK157') + '/26ZK157.ifc')); const pj = JSON.parse(fs.readFileSync('' + (process.env.ZKDIR || '/tmp/vzdata/26ZK157') + '/e.json', 'utf8'));
 const N = natFromIfc(D); const js = JSON.stringify(N); console.log('typov', Object.keys(N.typy).length, 'kusov', N.inst.length, 'bajtov', js.length, 'hranolov', Object.values(N.typy).flatMap(t => t.mem.concat(t.pl)).filter(m => m.q).length, '/', Object.values(N.typy).flatMap(t => t.mem.concat(t.pl)).length);
 const D2 = Object.assign({}, D, {asm: N.inst.map((i, k) => asmOfNat(N.typy[i.tid], i.M, k + 1))});

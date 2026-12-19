@@ -5,15 +5,15 @@ import './vaznik.css';
 import './dark.css';
 import './ws.css';
 document.documentElement.classList.add('dk');      /* tmavý vzhľad je hlavný */
-import {officeLoad, skladLoad} from './rozhranie/zadanie.js';
-import './vaznik/tip.js';      /* vlastná bublina s rozpisom pri symboloch knižnice */
+import {officeLoad, skladLoad} from './spolocne/zadanie.js';
+import './vaznik/app/tip.js';      /* vlastná bublina s rozpisom pri symboloch knižnice */
 
 const pg = document.getElementById('pg');
 const st = document.getElementById('vzst');
 window.addEventListener('lnsvz-status', e => { if (!st) return; const t = e.detail.t || ''; st.textContent = /^Ulož(ené|ujem)/.test(t) && !e.detail.bad ? '' : t; st.className = e.detail.bad ? 'bad' : '';      /* „Uložené“ sa neukazuje (3. 12. používateľ: zbytočné, zakrýva súradnice) – len chyby a dôležité správy */ });
 // SAMOSTATNÝ VÄZNÍK (používateľ 30. 11.: „musí fungovať zvlášť bez appky“): otvorený priamo (nie v okne Tectumu) a bez prihlásenia → vlastné prihlásenie
 // tým istým účtom (meno + heslo), potom sa zákazka načíta zadaním čísla v hlavičke
-import {API} from './tectum/api.js';
+import {API} from './spolocne/api.js';
 function hasTok() { try { return !!sessionStorage.getItem('lns_tok'); } catch (e) { return false; } }
 /* prihlasovacia obrazovka ako v pôvodnej appke (používateľ 2. 12. / 12. 12.: „prihlasovanie mi nevyzeralo takto“): vrstevnice, Sign in so zámkom, oko, Remember me, malé LN */
 function lnBg() { let o = ''; [[260, 220], [1200, 700]].forEach(([cx, cy]) => { for (let k = 0; k < 16; k++) { const p = []; for (let i = 0; i <= 360; i += 4) { const a = i * Math.PI / 180, r = 40 + k * 34 + 18 * Math.sin(a * 3 + k * .45) + 10 * Math.sin(a * 5 - k * .8); p.push((cx + r * Math.cos(a) * 1.3).toFixed(0) + ',' + (cy + r * Math.sin(a) * .85).toFixed(0)); } o += `<polygon points="${p.join(' ')}" stroke-opacity="${k % 5 ? .028 : .05}"/>`; } });
@@ -35,14 +35,14 @@ function gate() { return new Promise(done => { let LAST = ''; try { LAST = local
       try { sessionStorage.setItem('lns_tok', j.token); localStorage.setItem('lns_srv', '1'); if (f.rm.checked && f.u.value.trim()) localStorage.setItem('lns_last', f.u.value.trim().toLowerCase()); else localStorage.removeItem('lns_last'); } catch (x) { /* nič */ }
       setTimeout(() => g.remove(), 300); done(); }
     catch (x) { g.classList.remove('out'); e.textContent = x.message; b.disabled = false; b.textContent = 'Sign in'; } }; }); }
-import {hostLoad, HOST} from './tectum/host.js';
+import {hostLoad, HOST} from './spolocne/host.js';
 /* inštalácia appky LNholz (predtým zabezpečoval Tectum): tlačidlo pri výbere zákazky – nainštalovaná = nič sa neukáže */
 { let ev = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; });
   window.INST = {state: () => (matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? 'installed' : ev ? 'ready' : 'installed', click: async () => { if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch (e) { /* nič */ } ev = null; }}; }
 (async () => {
   if (!hasTok()) await gate();      /* 12. 12.: Väzník je samostatná appka – vždy vlastné prihlásenie */
   await Promise.all([officeLoad(), skladLoad(), hostLoad()]); window.VZHOST = HOST;
-  const {vzkOpen, vzkLoad} = await import('./vaznik/vaznik.js');      /* až po načítaní zákaziek a roly zo servera */
+  const {vzkOpen, vzkLoad} = await import('./vaznik/app/vaznik.js');      /* až po načítaní zákaziek a roly zo servera */
   vzkOpen(pg);
   { const bt = document.getElementById('vzboot'); if (bt) { bt.classList.add('out'); setTimeout(() => bt.remove(), 300); } }      /* 12. 12.: načítavanie od kliknutia na Prihlásiť po otvorenie appky (predtým prázdna obrazovka) */
   const zk = new URLSearchParams(location.search).get('zk');

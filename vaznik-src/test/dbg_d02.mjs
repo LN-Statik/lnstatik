@@ -1,1 +1,0 @@
-export default async()=>{console.log(await p.evaluate(()=>{const L=window.__vzk.spL,Lb=L.lib();const t=Lb.ty.D02;return JSON.stringify({t,prs:(t.it||[]).map(i=>[i[0]||i.pr,Lb.pr[i[0]||i.pr]&&Lb.pr[i[0]||i.pr].k])})}));}

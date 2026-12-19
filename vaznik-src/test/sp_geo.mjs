@@ -1,5 +1,5 @@
 // poloha bloku voči najbližšiemu stretu dvoch kusov (druhy A×B): posun v ráme (pozdĺž A k jeho vzdialenejšiemu koncu, pozdĺž B), otočenie voči A
-import fs from 'fs'; import {dxfDecode, parseDxf} from '../src/vaznik/dxf2d.js'; import {pieces} from '../src/vaznik/osad2d.js';
+import fs from 'fs'; import {dxfDecode, parseDxf} from '../src/vaznik/2d/dxf2d.js'; import {pieces} from '../src/vaznik/2d/osad2d.js';
 const [kod, kA, kB] = (process.env.Q || 'D05,N,V').split(','), rows = [];
 for (const z of process.argv.slice(2)) { const fD = `/tmp/vzdata/${z}/Podlazi1.dxf`, fS = `/tmp/vzdata/${z}/SM.json`; if (!fs.existsSync(fD) || !fs.existsSync(fS)) continue;
   const D = parseDxf(dxfDecode(fs.readFileSync(fD))), S = JSON.parse(fs.readFileSync(fS)), {lines, C} = pieces(D);

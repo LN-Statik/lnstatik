@@ -1,6 +1,6 @@
 // pôdorys strechy z 3D modelu + osi a pomúrnice z Podlaží: node podorys_svg.mjs <ZK> <x> <y> <polomer> → /tmp/plan.svg
 // pôdorys celej strechy z 3D modelu + vyznačené miesto (x,y)
-import {loadJob} from './job.mjs'; import fs from 'fs'; import {toWorld} from '../src/apps/vazniky/geom3d.js'; import {dxfDecode, parseDxf} from '../src/vaznik/dxf2d.js';
+import {loadJob} from './job.mjs'; import fs from 'fs'; import {toWorld} from '../src/vaznik/3d/geom3d.js'; import {dxfDecode, parseDxf} from '../src/vaznik/2d/dxf2d.js';
 const [z,cx,cy,rad]=process.argv.slice(2); const J=await loadJob(z); const R=J.R; const r=+rad||2500;
 let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${cx-r} ${-cy-r} ${2*r} ${2*r}" width="1300"><rect x="${cx-r}" y="${-cy-r}" width="${2*r}" height="${2*r}" fill="#fff"/>`;
 const hull=P=>{P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const c=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const L=[],U=[];for(const p of P){while(L.length>1&&c(L[L.length-2],L[L.length-1],p)<=0)L.pop();L.push(p)}for(const p of P.reverse()){while(U.length>1&&c(U[U.length-2],U[U.length-1],p)<=0)U.pop();U.push(p)}return L.slice(0,-1).concat(U.slice(0,-1))};

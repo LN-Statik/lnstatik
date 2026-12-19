@@ -1,6 +1,6 @@
 // obrázok okolia: Podlaží (osi, popisy, steny) + bloky používateľa (čierne) + návrh appky (červené)
 // node sp_obraz.mjs <ZK> <x> <y> <polomer> [subor]
-import fs from 'fs'; import {dxfDecode, parseDxf} from '../src/vaznik/dxf2d.js'; import {autoSymbols} from '../src/vaznik/osad2d.js';
+import fs from 'fs'; import {dxfDecode, parseDxf} from '../src/vaznik/2d/dxf2d.js'; import {autoSymbols} from '../src/vaznik/2d/osad2d.js';
 const [z, cx, cy, rr, fo] = process.argv.slice(2), r = +rr || 1500, X = +cx, Y = +cy;
 const D = parseDxf(dxfDecode(fs.readFileSync(`/tmp/vzdata/${z}/Podlazi1.dxf`))), S = JSON.parse(fs.readFileSync(`/tmp/vzdata/${z}/SM.json`));
 const L = D.ents.filter(e => e.t === 'LINE' && /^V.zn/i.test(e.ly)).map(e => e.p), H = {};
