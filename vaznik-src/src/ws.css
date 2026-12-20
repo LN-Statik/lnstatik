@@ -2788,3 +2788,6 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .vz-lp-off .vz-lpt .lp-tabs{padding:0!important;gap:0!important}
 #pg .vz-lp-off .vz-lpt .lp-tabs .lpsp{display:none}
 #pg .vz-lp-off .vz-lpt .lp-tabs button{width:40px!important;height:40px!important;border-radius:12px!important;background:var(--isl-bg,#1A1D24)!important;border:1px solid rgba(255,255,255,.06)!important;box-shadow:0 8px 20px rgba(0,0,0,.4)!important;display:grid!important;place-items:center!important}
+/* 20. 12. používateľ (ukážka B): spodné ostrovy v štýle panela Materiál / Bloky – tmavé priesvitné, menej zaoblené, bez farebnej linky */
+#pg .dw-bar,#pg .vz-lpon .p2-bot,#pg .p2-visw,#pg .vz-vis3{background:linear-gradient(90deg,#0405076b,#040507b8)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;border:1px solid rgba(255,255,255,.05)!important;border-radius:14px!important;box-shadow:none!important}
+#pg .dw-bar::before,#pg .p2-visw::before,#pg .vz-vis3::before,#pg .vz-lpon .p2-bot::before{display:none!important}
