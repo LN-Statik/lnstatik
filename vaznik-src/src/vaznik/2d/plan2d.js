@@ -91,6 +91,8 @@ function genAuto0n() { let L = null; try { L = P.navrh ? P.navrh() : null; } cat
 function genAuto() { const r = genAuto0n() || {syms: [], n3: 0}; r.syms.forEach(q => { q.n = tyAlias(q.n); }); return r; }      /* 12. 12.: zlúčené typy (E04 → E03, F02/F03 → F01…) */
 /* 13. 12.: aktuálne 2D symboly pre 3D (spoje v 3D sa skladajú zo symbolov s miestom); null = 2D ešte nie je načítané */
 export function plan2dWin(x0, y0, x1, y1, cross, rem) { if (!P || !P.ovl || !P.winSel || !P.toDraw) return; const a = P.toDraw(x0, y0), b = P.toDraw(x1, y1); P.winSel({x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y)}, cross, rem); }
+/* 20. 12.: stredný ostrov spodnej lišty aj bez otvoreného 2D (pre 3D, keď 2D ešte nebolo otvorené) – rovnaké tlačidlá ako v 2D */
+export function plan2dBotHtml() { return `<nav class="pl-seg p2-tools">${TOOLS.filter(t => t[0] !== 'mp').map(([k, n, t]) => `<button data-tool="${k}" class="ic" title="${n} – ${t}">${ico2(k, 20)}</button>`).join('')}<i></i><button data-tg="ortho" class="ic" title="Ortho – len vodorovne / zvislo (F8, alebo podrž Shift)">${ico2('ortho', 20)}</button><i></i><span class="p2-tb4"></span><i></i><span class="p2-qs">${[0, 1, 2].map(i => `<button type="button" data-qs="${i}">${i + 1}</button>`).join('')}</span><button data-lyr title="hladiny – zobraziť / skryť">Hladiny</button></nav>`; }
 export function plan2dSelClear() { return !!(P && P.ovl && P.selClear && P.selClear()); }
 export function plan2dLock() { return P && P.llock ? P.llock : null; }      /* zamknuté hladiny – platia aj pre výber prvkov modelu (19. 12.) */
 export function plan2dWant(ev) { return !!(P && P.ovl && P.ovlWant && P.ovlWant(ev)); }

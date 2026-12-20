@@ -2758,3 +2758,6 @@ html #pg .p2-vis .vis-d button[data-tg].on{background:rgba(255,255,255,.07)!impo
 .vz-tst{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:30;padding:7px 14px;border-radius:10px;background:linear-gradient(90deg,#040507d9,#040507f0);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.06);color:#C8D0DA;font-size:12px;opacity:0;pointer-events:none;transition:opacity .15s}
 .vz-tst.on{opacity:1}
 html #pg .vz-ly3{min-width:200px;z-index:30}
+/* 20. 12. používateľ: „pri rohoch štvorca anomália s podfarbením“ – zbalená ikona panela ako ostrovy lišty (bez tieňa, jemný okraj, rovnaký polomer) */
+html #pg .vz-lp-off .vz-lpt .lp-tabs button{background:linear-gradient(90deg,#040507b0,#040507d8)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;border:1px solid rgba(255,255,255,.05)!important;box-shadow:none!important;border-radius:12px!important;outline:0!important;background-clip:padding-box!important}
+html #pg .vz-lp-off .vz-lpt .lp-tabs button::before,html #pg .vz-lp-off .vz-lpt .lp-tabs button::after{display:none!important}
