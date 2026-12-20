@@ -10,6 +10,7 @@ import {platesOf} from '../spoje/spoje.js';
 import {trussRefit, roofZ, DRW_KIND, roofFaces, pArea, clipH, roofSet, roofProf, trussFit, twT, vzTpl, vzDeg, TPL_HT, wallAdj, wallOf, roofFacesAll, frameAsm, drwAsm, roofEdges, hull2d, polyRects, WALL_SK, DRW_TPL, VZ_TYP, TI, WALL_COR, footRects, sub, nrm} from './prvky.js';
 import {rectOf} from '../../spolocne/rect.js';
 import {ni} from '../../spolocne/ikony.js';
+import polygonClipping from 'polygon-clipping';
 const NF0 = new Intl.NumberFormat('sk-SK', {maximumFractionDigits: 0}), NF = new Intl.NumberFormat('sk-SK');      /* 19. 12.: jeden formát čísel (toLocaleString pri každom pohybe myši sekal) */
 const TOOLS = [['vyber', 'Výber'], ['zaklad', 'Základové prvky (pripravujeme)'], ['stena', 'Stenové prvky'], ['stlp', 'Stĺpy'], ['prut', 'Prúty'], ['vaznik', 'Väzníky'], ['strecha', 'Strešné roviny'], ['kopia', 'Kópie'], ['zrkadlo', 'Zrkadliť'], ['presun', 'Presunúť'], ['upr', 'Úpravy – kopírovať, posunúť, zrkadliť, predĺžiť…'], ['meraj', 'Zmerať']];
 const T_GRP = new Set(['zaklad', 'stena', 'stlp', 'prut', 'vaznik', 'strecha']), T_AID = new Set(['upr', 'meraj']);
@@ -338,12 +339,11 @@ export function drwTool(o) {
       save(); preview(); };
     inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') end(true); else if (ev.key === 'Escape') end(false); }); inp.addEventListener('blur', () => end(true)); ['pointerdown', 'pointerup', 'wheel', 'keyup'].forEach(t => inp.addEventListener(t, ev => ev.stopPropagation())); }
   function is2D() { return !!document.querySelector('.vz-ovl .p2'); }
-  function wallSelOv() { if (!is2D() || SEC) return ''; const S = list.filter(d => d.wall && d.A && d.B && sel.has(d.id) && lvOk(d)); if (!S.length || S.length > 12) return ''; const AJ = wallAdj(list), WL = list.filter(d => d.wall && d.A && d.B && lvOk(d));
+  function wallSelOv() { if (!is2D() || SEC) return ''; const UP = []; const S = list.filter(d => d.wall && d.A && d.B && sel.has(d.id) && lvOk(d)); if (!S.length || S.length > 12) return ''; const AJ = wallAdj(list), WL = list.filter(d => d.wall && d.A && d.B && lvOk(d));
     const cx = WL.reduce((a, d) => a + d.A[0] + d.B[0], 0) / (2 * WL.length), cy = WL.reduce((a, d) => a + d.A[1] + d.B[1], 0) / (2 * WL.length); let h = '';
     const pill = (x, y, k, v, wd, wid) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"${wd ? ` data-wd="${wd}" data-wid="${wid}" data-wv="${v}" style="pointer-events:auto;cursor:text"` : ''}><rect x="${-(k.length * 2.7 + String(v).length * 3.2 + 5)}" y="-7" width="${k.length * 5.4 + String(v).length * 6.4 + 10}" height="14" rx="3" fill="#000" fill-opacity="0"/><text x="0" y="3.5" text-anchor="middle" font-size="10" fill="#5F6E80" stroke="#15181D" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${k} <tspan fill="#A9B6C6" font-weight="500">${v}</tspan></text></g>`;
     S.forEach(d => { const w = wallOf(d, AJ[d.id]); if (!w || !w.poly || w.poly.length < 3) return; const z = w.zt != null ? w.zt : d.A[2] + (d.hw || 0), Q = w.poly.map(p => scr([p[0], p[1], z])); if (Q.some(q => !q)) return;
-      h += `<polygon points="${Q.map(q => q.join(',')).join(' ')}" fill="#0B1A2E" fill-opacity=".55" stroke="#5AA8FF" stroke-width="1.6" stroke-linejoin="round"/>`;
-      Q.forEach(q => { h += `<rect x="${q[0] - 3.5}" y="${q[1] - 3.5}" width="7" height="7" rx="1" fill="#0B1A2E" stroke="#5AA8FF" stroke-width="1.2"/>`; });      /* 20. 12. používateľ: úchyt stálej veľkosti na obrazovke (7 px, „menšie“), ťahá sa ním roh */
+      UP.push({P: w.poly, z});
       const u = [d.B[0] - d.A[0], d.B[1] - d.A[1]], L = Math.hypot(...u) || 1, nx = -u[1] / L, ny = u[0] / L, E = [];      /* dlhé hrany = líca steny (rovnobežné s osou) */
       w.poly.forEach((p, i) => { const q = w.poly[(i + 1) % w.poly.length], v = [q[0] - p[0], q[1] - p[1]], l = Math.hypot(...v); if (l > 1 && Math.abs((v[0] * u[0] + v[1] * u[1]) / (l * L)) > 0.999) E.push({p, q, l, s: ((p[0] + q[0]) / 2 - d.A[0]) * nx + ((p[1] + q[1]) / 2 - d.A[1]) * ny}); });
       if (E.length < 2) return; E.sort((a, b) => a.s - b.s); const e0 = E[0], e1 = E[E.length - 1], dc = e => Math.hypot((e.p[0] + e.q[0]) / 2 - cx, (e.p[1] + e.q[1]) / 2 - cy), [ein, eout] = dc(e0) < dc(e1) ? [e0, e1] : [e1, e0];
@@ -361,6 +361,10 @@ export function drwTool(o) {
       const sg = e => { const k = e.s >= 0 ? 100 : -100; return [nx * k, ny * k]; };      /* kolmo na os steny */
       h += dim(eout, 'vonk.', sg(eout)) + dim(ein, 'vnút.', sg(ein));
       const t = Math.round(Math.abs(e1.s - e0.s)), a = scr([(eout.p[0] + eout.q[0]) / 2, (eout.p[1] + eout.q[1]) / 2, z]), b = scr([(ein.p[0] + ein.q[0]) / 2, (ein.p[1] + ein.q[1]) / 2, z]); if (a && b) { const o2 = scr([eout.p[0] + (eout.q[0] - eout.p[0]) * 0.2, eout.p[1] + (eout.q[1] - eout.p[1]) * 0.2, z]); if (o2) h += pill(o2[0], o2[1], 't', t, d.tw ? '' : 't', d.id); } });      /* hrúbka na vonkajšej hrane bokom, ako vo vzore */
+    /* 20. 12. používateľ: „nesmie to byť porozdeľované na časti steny – musí to byť dokopy“: obrys a úchyty označených stien ako jeden zjednotený tvar */
+    if (UP.length) { let U; try { U = polygonClipping.union(...UP.map(u => [[...u.P.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]), [Math.round(u.P[0][0] * 10) / 10, Math.round(u.P[0][1] * 10) / 10]]])); } catch (e) { U = UP.map(u => [[...u.P, u.P[0]]]); } const z = UP[0].z; let dP = '', hd = '';
+      U.forEach(poly => poly.forEach(ring => { const R = ring.slice(0, -1).map(p => scr([p[0], p[1], z])); if (R.some(q => !q)) return; dP += 'M' + R.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') + 'Z'; R.forEach(q => { hd += `<rect x="${q[0] - 3.5}" y="${q[1] - 3.5}" width="7" height="7" rx="1" fill="#0B1A2E" stroke="#5AA8FF" stroke-width="1.2"/>`; }); }));
+      h = `<path d="${dP}" fill="#0B1A2E" fill-opacity=".55" fill-rule="evenodd" stroke="#5AA8FF" stroke-width="1.6" stroke-linejoin="round"/>` + h + hd; }
     return h; }
   /* PREDĹŽIŤ (16. 12. používateľ: „neviem, kedy čo sa deje“): pred klikom náhľad – ktorý koniec sa pohne, nový tvar, o koľko (+ predĺži / − skráti) */
   let EXT = []; const extCalc = () => { EXT = []; const s2 = tool === 'predlz' && cur && cur.seg; if (!s2) return; const d1 = sub(s2.b, s2.a); list.filter(d => sel.has(d.id) && !d.tpl && !d.itr && !d.roof && d.A && d.B && !(s2.id && (s2.id === d.id || s2.id === 'W' + d.id))).forEach(d => { const dd = sub(d.B, d.A), t = rayLine(s2.a, d1, d.A, nrm(dd)); if (t == null) return; const X = add3(s2.a, mul3(d1, t)).map(Math.round); const e = dist3(X, d.A) < dist3(X, d.B) ? 'A' : 'B', o2 = e === 'A' ? d.B : d.A; X[2] = d[e][2]; const dl = Math.round(dist3(X, o2) - dist3(d[e], o2)); EXT.push({d, e, X, dl}); }); };
