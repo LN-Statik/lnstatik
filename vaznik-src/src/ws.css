@@ -2727,3 +2727,7 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .vz-lp-slim .vz-lp{width:74px}
 #pg .vz-lp-slim .vz-lpt{width:72px}
 #pg .vz-lp-slim .vz-lpt .lp-tabs button.lpm{width:18px!important}
+/* 20. 12. používateľ: „vodorovné posuvníky nie!!!!“ – nikde (pravidlo v CLAUDE.md) */
+#pg ::-webkit-scrollbar:horizontal{height:0!important;display:none}
+#pg .vz-lp,#pg .vz-lpt,#pg .dw-r2,#pg .p2-prv,#pg .p2-side,#pg .sp-lib,#pg .dw-lt,#pg .an-fly,#pg .dw-pop,#pg .p2-sumw{overflow-x:hidden!important}
+#pg .vz-lp-t .dw-bar .dw-r2 label{flex-wrap:wrap}

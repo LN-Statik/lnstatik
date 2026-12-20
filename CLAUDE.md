@@ -11,6 +11,7 @@ Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chc
 - Cieľ: „jednoduchý a čistý softvér, ktorý dokáže spraviť mnoho“. Krátko, prehľadne, nič navyše.
 - Tmavý režim je hlavný. V prehliadači / reporte žiadna oranžová. Prehliadač ukazuje len to, čo pochopí nie-programátor.
 - Report = A4 prekrytie so záložkami, nie celoobrazovkové režimy.
+- VODOROVNÉ POSUVNÍKY NIE (20. 12. používateľ: „vodorovné posuvníky nie!!!!“) – nikde v appke; obsah sa má zmestiť (zalomiť, zúžiť), nikdy nie vodorovne posúvať.
 
 ## Väzník – spoje
 - Pred zmenou spojov: `vaznik-src/src/vaznik/SPOJE_PRAVIDLA.md` – časť PLATÍ TERAZ (len téma, ktorej sa úloha týka) a VZORY. Čísla v `spravidla.js` (SPP).
