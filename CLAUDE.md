@@ -11,6 +11,8 @@ Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chc
 - Cieľ: „jednoduchý a čistý softvér, ktorý dokáže spraviť mnoho“. Krátko, prehľadne, nič navyše.
 - Tmavý režim je hlavný. V prehliadači / reporte žiadna oranžová. Prehliadač ukazuje len to, čo pochopí nie-programátor.
 - Report = A4 prekrytie so záložkami, nie celoobrazovkové režimy.
+- SYMETRIA A ZAROVNANIE (20. 12. používateľ, opakovane): ikony a prvky vždy na stred, súmerne, rovnaké odsadenia vľavo/vpravo a rovnaké medzery; oddeľovače v strede výšky. Po každej zmene vzhľadu zmerať (stred y = 0, ľavé = pravé odsadenie) a overiť snímkou.
+- JEDEN ŠTÝL PRE VŠETKO (20. 12.): keď sa niečo prerobí do nového štýlu, prerobiť aj všetko, čo k tomu patrí (palety, zoznamy, hladiny, vyskakovacie okná). Podfarbenie / svietenie len pri aktivovanej veci, inak bez podfarbenia. Otvorené okno (hladiny, paleta, zoznam) sa zatvorí klikom mimo.
 - VODOROVNÉ POSUVNÍKY NIE (20. 12. používateľ: „vodorovné posuvníky nie!!!!“) – nikde v appke; obsah sa má zmestiť (zalomiť, zúžiť), nikdy nie vodorovne posúvať.
 
 ## Väzník – spoje

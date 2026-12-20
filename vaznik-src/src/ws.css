@@ -2793,3 +2793,31 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .dw-bar::before,#pg .p2-visw::before,#pg .vz-vis3::before,#pg .vz-lpon .p2-bot::before{display:none!important}
 /* 20. 12. používateľ: zbalená ikona nesmie splývať s pracovnou plochou – tmavšia ako ostrovy, s okrajom */
 #pg .vz-lp-off .vz-lpt .lp-tabs button{background:#07080B!important;border:1px solid rgba(255,255,255,.10)!important;box-shadow:0 6px 18px rgba(0,0,0,.55)!important}
+/* 20. 12. používateľ (pravidlo): ikony na stred, súmerne, rovnaké odsadenia – oddeľovače v strede výšky, rovnaký okraj vľavo aj vpravo, rovnaká veľkosť tlačidiel */
+#pg .dw-bar .dw-tsep,#pg .p2-bot .p2-tools > i,#pg .p2-vis .vis-b > i{align-self:center!important;margin:0 6px!important;height:20px!important;width:1px!important;position:static!important;top:auto!important;transform:none!important}
+#pg .dw-bar{padding-left:6px!important;padding-right:6px!important}
+#pg .dw-bar .dw-r1,#pg .dw-bar .dw-tools{align-items:center!important}
+#pg .vz-lpon .p2-bot{padding-left:6px!important;padding-right:6px!important}
+#pg .p2-visw,#pg .vz-vis3{padding-left:6px!important;padding-right:6px!important}
+#pg .p2-vis button:not(.q),#pg .vz-vis3 button{width:32px!important;height:32px!important}
+#pg .dw-bar .dw-r1{padding:0!important;margin:0!important}
+#pg .dw-bar .dw-gap,#pg .dw-bar .dw-fl{display:none!important}
+/* 20. 12. používateľ: „k tomu patriace veci tiež“ – palety (Úpravy, Čiara, Kóta) a zoznam druhov v rovnakom štýle ako ostrovy (B), zapnutá položka rovnako ako ikony */
+.dw-upal,.dw-pop,.p2-lyr{background:linear-gradient(90deg,#040507d9,#040507f0)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:14px!important;box-shadow:0 12px 30px rgba(0,0,0,.5)!important}
+.dw-upal button.on{background:rgba(255,255,255,.05)!important;color:#E8EEF5!important;box-shadow:none!important}
+.dw-pop button.on,.dw-pop [data-pi].on{background:rgba(255,255,255,.06)!important;box-shadow:none!important;color:#F2F4FF!important}
+.dw-upal button svg{display:block;margin:0 auto}
+.dw-upal button{align-items:center!important;justify-content:center!important}
+#pg .dw-bar .dw-tools{padding:0!important;margin:0!important}#pg .dw-bar .dw-warn{display:none!important}
+.p2-lyr{background:linear-gradient(90deg,#040507d9,#040507f0)!important;border-radius:14px!important}
+.p2-lyr input[type=checkbox]{accent-color:#7A8CF0}
+/* 20. 12. používateľ: „sivé podfarbenia preč – svieti len to, čo je aktivované“: pravý ostrov bez podfarbenia, zapnuté = plná farba, vypnuté/prázdne = tlmené */
+#pg .p2-visw button,#pg .p2-visw button.on,#pg .p2-visw button.q,#pg .vz-vis3 button,#pg .vz-vis3 button.on{background:transparent!important;box-shadow:none!important}
+#pg .p2-visw .vis-c button:not(.on),#pg .p2-visw [data-tg]:not(.on){opacity:.35}
+#pg .p2-visw button.q.empty{opacity:.35}
+#pg .p2-visw button.q:not(.empty){opacity:1}
+#pg .p2-visw button:hover,#pg .vz-vis3 button:hover{background:rgba(255,255,255,.05)!important}
+html #pg .p2-visw button,html #pg .p2-visw .vis-c button.on,html #pg .p2-visw .vis-b button.on,html #pg .p2-vis .vis-c button.on,html #pg .p2-vis .vis-b button.on,html #pg .p2-visw button.q,html #pg .vz-vis3 button,html #pg .vz-vis3 button.on{background:transparent!important;box-shadow:none!important}
+html #pg .p2-visw button:hover,html #pg .vz-vis3 button:hover{background:rgba(255,255,255,.05)!important}
+html #pg .p2-lyr{background:linear-gradient(180deg,#040507e0,#040507f2)!important;backdrop-filter:blur(8px)!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:14px!important;box-shadow:0 12px 30px rgba(0,0,0,.5)!important}
+html #pg .p2-lyr input[type=checkbox]{accent-color:#5E6B85}
