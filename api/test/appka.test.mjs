@@ -21,7 +21,7 @@ const snimka = (p, n) => p.screenshot({path: `/tmp/appka-${n}.png`});
 try {
   const A = await karta(await br.createBrowserContext());
   await snimka(A, '1-prihlasenie');
-  await pis(A, 'meno', 'ln'); await pis(A, 'heslo', 'zle'); await A.click('button[type=submit]'); await W(800);
+  await pis(A, 'meno', 'l.nagy'); await pis(A, 'heslo', 'zle'); await A.click('button[type=submit]'); await W(800);
   chk('zlé heslo hlási chybu', /Nesprávne/.test(await A.$eval('.pr-chyba', e => e.textContent)));
   await pis(A, 'heslo', HESLO0); await A.click('button[type=submit]');
   chk('prvé prihlásenie → overovacia appka', await cakajNadpis(A, 'Overovacia appka')); await snimka(A, '2-totp');
@@ -40,7 +40,7 @@ try {
   chk('koliesko pre správcu', !!(await A.$('a[href="#/nastavenia"]')));
   // druhé zariadenie (iný prehliadač = iný kľúč)
   const B = await karta(await br.createBrowserContext());
-  await pis(B, 'meno', 'ln'); await pis(B, 'heslo', HESLO1); await B.click('button[type=submit]');
+  await pis(B, 'meno', 'l.nagy'); await pis(B, 'heslo', HESLO1); await B.click('button[type=submit]');
   chk('nové zariadenie pýta kód', await cakajNadpis(B, 'Nové zariadenie')); await snimka(B, '5-nove-zariadenie');
   await pis(B, 'kod', await kodPre(T, krokTeraz() + 1)); await B.click('button[type=submit]');
   chk('čaká na schválenie', await cakajNadpis(B, 'Čaká na schválenie')); await snimka(B, '6-caka');

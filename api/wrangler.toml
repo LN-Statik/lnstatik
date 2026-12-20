@@ -19,6 +19,6 @@ database_id = "REPLACE_WITH_DATA_ID"
 
 [vars]
 POVOLENE_ADRESY = "https://app.lnstatik.sk"
-ADMIN_LOGIN = "ln"
+ADMIN_LOGIN = "l.nagy"
 ADMIN_NAME = "Ladislav Nagy"
 # tajné údaje (JADRO_TAJNE, ADMIN_PASSWORD) sa nastavujú cez GitHub → Cloudflare, nikdy nie sem

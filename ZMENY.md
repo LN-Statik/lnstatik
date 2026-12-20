@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-20 22:48 – meno správcu l.nagy namiesto ln (premenovanie existujúceho konta aj so zariadeniami)
+- (len dokumenty)
+
 ## 2026-12-20 22:38 – nová appka od základu: jadro prihlásenia (heslo, overovacia appka, schvaľovanie zariadení), výber projektov, koliesko nastavení; stará appka odložená do vetvy stara-appka
 - `api/src/index.js`
 - `api/src/jadro/jadro.js`

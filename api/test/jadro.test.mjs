@@ -19,51 +19,51 @@ try {
   chk('veľké telo', (await req('/jadro/vyzva', 'x'.repeat(9000))).s >= 400);
   const Z1 = await zariadenie(), Z2 = await zariadenie(), Z3 = await zariadenie();
   // zlé heslo + zámok mena
-  chk('zlé heslo', (await prihlas(Z1, 'ln', 'zle-heslo')).s === 401);
+  chk('zlé heslo', (await prihlas(Z1, 'l.nagy', 'zle-heslo')).s === 401);
   for (let i = 0; i < 5; i++) await prihlas(Z1, 'nikto', 'x');
   chk('zámok po 5 chybách', (await prihlas(Z1, 'nikto', 'x')).s === 429);
   // opakovaná výzva
-  { const p = await Z1.podpis(); await req('/jadro/prihlasit', Object.assign({meno: 'ln', heslo: HESLO0}, p)); chk('výzva sa nedá použiť dvakrát', (await req('/jadro/prihlasit', Object.assign({meno: 'ln', heslo: HESLO0}, p))).s === 400); }
+  { const p = await Z1.podpis(); await req('/jadro/prihlasit', Object.assign({meno: 'l.nagy', heslo: HESLO0}, p)); chk('výzva sa nedá použiť dvakrát', (await req('/jadro/prihlasit', Object.assign({meno: 'l.nagy', heslo: HESLO0}, p))).s === 400); }
   // cudzí podpis
-  { const p = await Z1.podpis(); p.kluc = Z2.kluc; chk('podpis iným kľúčom', (await req('/jadro/prihlasit', Object.assign({meno: 'ln', heslo: HESLO0}, p))).s === 400); }
+  { const p = await Z1.podpis(); p.kluc = Z2.kluc; chk('podpis iným kľúčom', (await req('/jadro/prihlasit', Object.assign({meno: 'l.nagy', heslo: HESLO0}, p))).s === 400); }
   // prvé prihlásenie → nastavenie appky
-  let r = await prihlas(Z1, 'ln', HESLO0); chk('prvé prihlásenie pýta appku', r.j.krok === 'totp-nastav' && /^[A-Z2-7]{32}$/.test(r.j.tajne), JSON.stringify(r.j));
+  let r = await prihlas(Z1, 'l.nagy', HESLO0); chk('prvé prihlásenie pýta appku', r.j.krok === 'totp-nastav' && /^[A-Z2-7]{32}$/.test(r.j.tajne), JSON.stringify(r.j));
   const T = r.j.tajne, L = r.j.listok;
   chk('zlý kód appky', (await req('/jadro/totp-potvrd', {listok: L, kod: '000000'})).s === 401);
   r = await req('/jadro/totp-potvrd', {listok: L, kod: await kodPre(T, krokTeraz())});
   chk('appka nastavená, prvé zariadenie povolené', r.j.krok === 'hotovo' && r.j.token && r.j.zalozne && r.j.zalozne.length === 10, JSON.stringify(r.j));
   let tok1 = r.j.token; const ZAL = r.j.zalozne;
   chk('lístok sa nedá použiť znova', (await req('/jadro/totp-potvrd', {listok: L, kod: await kodPre(T, krokTeraz())})).s === 400);
-  r = await req('/jadro/ja', null, tok1); chk('ja + nútená zmena hesla', r.j.login === 'ln' && r.j.zmenaHesla === true, JSON.stringify(r.j));
+  r = await req('/jadro/ja', null, tok1); chk('ja + nútená zmena hesla', r.j.login === 'l.nagy' && r.j.zmenaHesla === true, JSON.stringify(r.j));
   chk('projekty zablokované pred zmenou hesla', (await req('/projekty', null, tok1)).s === 403);
   chk('krátke nové heslo', (await req('/jadro/heslo', {stare: HESLO0, nove: 'kratke'}, tok1)).s === 400);
   chk('zmena hesla', (await req('/jadro/heslo', {stare: HESLO0, nove: HESLO1}, tok1)).s === 200);
   r = await req('/projekty', null, tok1); chk('projekty', r.s === 200 && r.j.projekty.length === 2 && r.j.projekty[1].cislo === '26ZK001', JSON.stringify(r.j));
   chk('podvrhnutý token', (await req('/projekty', null, 'A'.repeat(43))).s === 401);
-  chk('staré heslo už neplatí', (await prihlas(Z1, 'ln', HESLO0)).s === 401);
-  r = await prihlas(Z1, 'ln', HESLO1); chk('známe zariadenie → hneď prihlásený', r.j.krok === 'hotovo', JSON.stringify(r.j)); tok1 = r.j.token;
+  chk('staré heslo už neplatí', (await prihlas(Z1, 'l.nagy', HESLO0)).s === 401);
+  r = await prihlas(Z1, 'l.nagy', HESLO1); chk('známe zariadenie → hneď prihlásený', r.j.krok === 'hotovo', JSON.stringify(r.j)); tok1 = r.j.token;
   // nové zariadenie → kód → čaká na schválenie
-  r = await prihlas(Z2, 'ln', HESLO1); chk('nové zariadenie pýta kód', r.j.krok === 'kod', JSON.stringify(r.j));
-  chk('nové zariadenie: zlý kód', (await prihlas(Z2, 'ln', HESLO1, {kod: '123456'})).s === 401);
-  r = await prihlas(Z2, 'ln', HESLO1, {kod: await kodPre(T, krokTeraz() + 1)}); chk('nové zariadenie čaká', r.j.krok === 'caka' && r.j.listok, JSON.stringify(r.j)); const LC = r.j.listok;
+  r = await prihlas(Z2, 'l.nagy', HESLO1); chk('nové zariadenie pýta kód', r.j.krok === 'kod', JSON.stringify(r.j));
+  chk('nové zariadenie: zlý kód', (await prihlas(Z2, 'l.nagy', HESLO1, {kod: '123456'})).s === 401);
+  r = await prihlas(Z2, 'l.nagy', HESLO1, {kod: await kodPre(T, krokTeraz() + 1)}); chk('nové zariadenie čaká', r.j.krok === 'caka' && r.j.listok, JSON.stringify(r.j)); const LC = r.j.listok;
   chk('čakanie – ešte nie', (await req('/jadro/cakanie', Object.assign({listok: LC}, await Z2.podpis()))).j.krok === 'caka');
   chk('čakanie cudzím zariadením', (await req('/jadro/cakanie', Object.assign({listok: LC}, await Z3.podpis()))).s === 400);
   r = await req('/jadro/ja', null, tok1); chk('správca vidí ohlásenie (1 čaká)', r.j.caka === 1, JSON.stringify(r.j));
   r = await req('/jadro/sprava/zariadenia', null, tok1); const z2 = r.j.zariadenia.find(z => z.stav === 'caka'); chk('zoznam zariadení', !!z2 && r.j.zariadenia.some(z => z.toto), JSON.stringify(r.j));
-  chk('schválenie bez kódu nejde', (await req('/jadro/sprava/zariadenie', {akcia: 'povolit', pouzivatel: 'ln', id: z2.id, kod: ''}, tok1)).s === 401);
+  chk('schválenie bez kódu nejde', (await req('/jadro/sprava/zariadenie', {akcia: 'povolit', pouzivatel: 'l.nagy', id: z2.id, kod: ''}, tok1)).s === 401);
   await caka30();
-  { const kod = await kodPre(T, krokTeraz() + 1); chk('schválenie s kódom', (await req('/jadro/sprava/zariadenie', {akcia: 'povolit', pouzivatel: 'ln', id: z2.id, kod}, tok1)).s === 200);
-    chk('ten istý kód druhýkrát nejde', (await req('/jadro/sprava/zariadenie', {akcia: 'povolit', pouzivatel: 'ln', id: z2.id, kod}, tok1)).s === 401); }
+  { const kod = await kodPre(T, krokTeraz() + 1); chk('schválenie s kódom', (await req('/jadro/sprava/zariadenie', {akcia: 'povolit', pouzivatel: 'l.nagy', id: z2.id, kod}, tok1)).s === 200);
+    chk('ten istý kód druhýkrát nejde', (await req('/jadro/sprava/zariadenie', {akcia: 'povolit', pouzivatel: 'l.nagy', id: z2.id, kod}, tok1)).s === 401); }
   r = await req('/jadro/cakanie', Object.assign({listok: LC}, await Z2.podpis())); chk('po schválení prihlásený', r.j.krok === 'hotovo' && r.j.token, JSON.stringify(r.j)); const tok2 = r.j.token;
   // záložný kód: správca si povolí tretie zariadenie hneď
-  r = await prihlas(Z3, 'ln', HESLO1, {zalozny: ZAL[0]}); chk('záložný kód povolí zariadenie správcu', r.j.krok === 'hotovo', JSON.stringify(r.j)); const tok3 = r.j.token;
-  const Z4 = await zariadenie(); chk('záložný kód druhýkrát nejde', (await prihlas(Z4, 'ln', HESLO1, {zalozny: ZAL[0]})).s === 401);
+  r = await prihlas(Z3, 'l.nagy', HESLO1, {zalozny: ZAL[0]}); chk('záložný kód povolí zariadenie správcu', r.j.krok === 'hotovo', JSON.stringify(r.j)); const tok3 = r.j.token;
+  const Z4 = await zariadenie(); chk('záložný kód druhýkrát nejde', (await prihlas(Z4, 'l.nagy', HESLO1, {zalozny: ZAL[0]})).s === 401);
   // zamietnutie → relácia zariadenia končí
   await caka30(); r = await req('/jadro/sprava/zariadenia', null, tok1); const z3 = r.j.zariadenia.find(z => z.rozhodol === 'zalozny-kod');
-  chk('zamietnutie zariadenia', (await req('/jadro/sprava/zariadenie', {akcia: 'zamietnut', pouzivatel: 'ln', id: z3.id, kod: await kodPre(T, krokTeraz() + 1)}, tok1)).s === 200);
+  chk('zamietnutie zariadenia', (await req('/jadro/sprava/zariadenie', {akcia: 'zamietnut', pouzivatel: 'l.nagy', id: z3.id, kod: await kodPre(T, krokTeraz() + 1)}, tok1)).s === 200);
   chk('relácia zamietnutého zariadenia neplatí', (await req('/jadro/ja', null, tok3)).s === 401);
-  chk('zamietnuté zariadenie sa neprihlási', (await prihlas(Z3, 'ln', HESLO1)).s === 403);
-  chk('vlastné zariadenie neodoberie', (await req('/jadro/sprava/zariadenie', {akcia: 'odobrat', pouzivatel: 'ln', id: r.j.zariadenia.find(z => z.toto).id, kod: '000000'}, tok1)).s === 400);
+  chk('zamietnuté zariadenie sa neprihlási', (await prihlas(Z3, 'l.nagy', HESLO1)).s === 403);
+  chk('vlastné zariadenie neodoberie', (await req('/jadro/sprava/zariadenie', {akcia: 'odobrat', pouzivatel: 'l.nagy', id: r.j.zariadenia.find(z => z.toto).id, kod: '000000'}, tok1)).s === 400);
   r = await req('/jadro/sprava/udalosti', null, tok1); chk('záznam udalostí', r.j.udalosti.some(u => u.typ === 'nove-zariadenie') && r.j.udalosti.some(u => u.typ === 'zle-heslo'));
   chk('odhlásenie', (await req('/jadro/odhlasit', {}, tok2)).s === 200 && (await req('/jadro/ja', null, tok2)).s === 401);
   chk('GET na prihlásenie nejde', (await req('/jadro/prihlasit')).s === 405);
