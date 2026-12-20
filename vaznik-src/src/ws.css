@@ -2986,3 +2986,6 @@ html #pg .ws-main.vz-lpon:not(.vz-lp-h) .an-sr.o:has([data-ansxo="g"]) .an-fly{d
 html #pg .ws-main.vz-v3on .p2-sb{display:none!important}
 html #pg .ws-main.vz-lpon .dw-bar .dw-r2:not(.dw-h):not(:has(input, select, button)){display:none!important}      /* 20. 12. používateľ: po zrušení výberu na chvíľu ostal panel s nápovedou – panel len s nastaveniami */
 html #pg .ws-main.vz-lpon .dw-bar .dw-r2:not(.dw-h):has([data-all]):not(:has(input, select, button:not([data-all]))){display:none!important}
+/* 20. 12. používateľ: tretí pohľad na pôdorys v 2D – Výkres (ako pri tvorbe spojov: pomúrnica, steny, osi z výkresu), 3D model pod ním zakrytý */
+html #pg .ws-main.vz-vyk2 .vz-ovl:not(.hid) .p2-geo,html #pg .ws-main.vz-vyk2 .vz-ovl:not(.hid) .p2-obg,html #pg .ws-main.vz-vyk2 .vz-ovl:not(.hid) .p2-osg{display:inline!important}
+html #pg .ws-main.vz-vyk2 .vz-ovl:not(.hid) .p2-svg{background:#121418!important}
