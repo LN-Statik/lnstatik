@@ -1,6 +1,6 @@
 // Štart appky: bez platnej relácie len prihlásenie (jadro). Po prihlásení rám appky a obrazovky podľa adresy (#/projekty, #/nastavenia).
 // Obrazovky dostanú len overeného používateľa – k prihláseniu, heslám ani tokenu prístup nemajú.
-import {h, vymen, ikona} from './spolocne/ui.js';
+import {h, vymen, ikona, logo, pozadie} from './spolocne/ui.js';
 import {volaj, mamRelaciu, zabudniRelaciu, priOdhlaseni} from './jadro/api.js';
 import {prihlasenie, zmenaHesla} from './jadro/obrazovka.js';
 import {projekty} from './obrazovky/projekty.js';
@@ -19,14 +19,16 @@ priOdhlaseni(() => { ja = null; clearInterval(ohlasenie); prihlasenie(koren, spu
 
 async function odhlas() { try { await volaj('/jadro/odhlasit', {}); } catch (e) { /* aj tak zabudnúť */ } zabudniRelaciu(); ja = null; clearInterval(ohlasenie); location.hash = ''; prihlasenie(koren, spusti); }
 
-let obsah, znacka;
+let obsah, znacka, tabZk, kol;
+// hlavička ako v starej appke: logo LN, záložka Zákazky, vpravo koliesko (len správca) a odhlásenie
 function ram() {
   znacka = h('span', {trieda: 'ram-znacka', hidden: true});
-  const kol = ja.rola === 'spravca' ? h('a', {trieda: 'ram-ik', href: '#/nastavenia', title: 'Nastavenia', 'aria-label': 'Nastavenia'}, ikona('koliesko', 19), znacka) : null;
+  kol = ja.rola === 'spravca' ? h('a', {trieda: 'ram-ik', href: '#/nastavenia', title: 'Nastavenia', 'aria-label': 'Nastavenia'}, ikona('koliesko', 17), znacka) : null;
+  tabZk = h('a', {trieda: 'ram-tab', href: '#/projekty'}, 'Zákazky');
   obsah = h('div', {trieda: 'ram-obsah'});
-  vymen(koren, h('div', {trieda: 'ram'},
-    h('header', {trieda: 'ram-hore'}, h('a', {trieda: 'ram-logo', href: '#/projekty'}, 'LNStatik'), h('span', {trieda: 'ram-sp'}),
-      h('span', {trieda: 'ram-meno'}, ja.meno), kol, h('button', {trieda: 'ram-ik', type: 'button', title: 'Odhlásiť', 'aria-label': 'Odhlásiť', onclick: odhlas}, ikona('odhlasit', 19))),
+  vymen(koren, h('div', {trieda: 'ram'}, pozadie(),
+    h('header', {trieda: 'ram-hore'}, h('a', {trieda: 'ram-logo', href: '#/projekty', 'aria-label': 'LNStatik'}, logo(16)), h('nav', {trieda: 'ram-taby'}, tabZk), h('span', {trieda: 'ram-sp'}),
+      h('span', {trieda: 'ram-meno'}, ja.meno), kol, h('button', {trieda: 'ram-ik', type: 'button', title: 'Odhlásiť', 'aria-label': 'Odhlásiť', onclick: odhlas}, ikona('odhlasit', 17))),
     obsah));
   ukazOhlasenie(ja.caka); clearInterval(ohlasenie); if (ja.rola === 'spravca') ohlasenie = setInterval(obnovOhlasenie, 60000);
 }
@@ -37,7 +39,8 @@ async function obnovOhlasenie() { try { const j = await volaj('/jadro/ja'); ukaz
 function cesta() {
   if (!ja || !obsah) return; if (ja.rola === 'spravca' && !prva) obnovOhlasenie(); prva = false;      /* pri štarte je stav čerstvý z /jadro/ja – netreba ho pýtať dvakrát */
   const c = location.hash.replace(/^#/, '') || '/projekty';
-  if (c === '/nastavenia' && ja.rola === 'spravca') return nastavenia(obsah, {ja, priZmene: obnovOhlasenie});
+  const nast = c === '/nastavenia' && ja.rola === 'spravca'; tabZk.classList.toggle('on', !nast); if (kol) kol.classList.toggle('on', nast);
+  if (nast) return nastavenia(obsah, {ja, priZmene: obnovOhlasenie});
   if (c !== '/projekty') { history.replaceState(null, '', '#/projekty'); }
   projekty(obsah, {ja});
 }

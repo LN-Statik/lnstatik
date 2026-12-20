@@ -17,13 +17,16 @@ export async function pristup(p, povolit = false) {
   const o = {mode: 'read'}; let s = await p.queryPermission(o); if (s === 'prompt' && povolit) s = await p.requestPermission(o); return s;
 }
 
-// projekty = podpriečinky s číslom zákazky (25ZK056 …); ak sú v ročných / iných podpriečinkoch, pozrie sa o úroveň nižšie
-const CISLO = /^(\d{2}[A-Z]{1,3}\d{2,4})(?![0-9A-Za-z])[\s_–-]*(.*)$/i;      /* za číslom hocijaký oddeľovač – aj podčiarnik (26ZK157_RD_…) */
-const nazov = t => t.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+export const zabudni = () => vec('readwrite', s => s.delete(KLUC)).catch(() => null);
+
+// zákazky = priečinky s číslom (26ZK157_RD_…, 25ZK056 Szabó - Debrecen) do hĺbky 3; tá istá zákazka vo viacerých priečinkoch = jeden riadok (ako v starej appke)
+const CISLO = /^(\d{2}[A-Z]{1,3}\d{2,4})(?![0-9A-Za-z])[\s_–·-]*(.*)$/i;      /* za číslom hocijaký oddeľovač – aj podčiarnik */
+const nazov = t => t.replace(/_/g, ' ').replace(/\s+/g, ' ').replace(/[\s–·-]+$/, '').trim();
 export async function projektyZPriecinka(p) {
-  const out = [], ine = [];
-  for await (const [meno, e] of p.entries()) { if (e.kind !== 'directory' || meno.startsWith('.')) continue; const m = CISLO.exec(meno); if (m) out.push({cislo: m[1].toUpperCase(), nazov: nazov(m[2]), priecinok: meno}); else ine.push([meno, e]); }
-  if (!out.length || ine.some(([n]) => /^\d{4}$/.test(n))) for (const [meno, e] of ine) for await (const [m2, e2] of e.entries()) { if (e2.kind !== 'directory') continue; const m = CISLO.exec(m2); if (m) out.push({cislo: m[1].toUpperCase(), nazov: nazov(m[2]), priecinok: meno + '/' + m2}); }
-  if (!out.length) for (const [meno] of ine) out.push({cislo: '', nazov: meno, priecinok: meno});   // žiadne čísla – ukáž aspoň priečinky
-  return out.sort((a, b) => b.cislo.localeCompare(a.cislo, 'sk', {numeric: true}) || a.nazov.localeCompare(b.nazov, 'sk'));
+  const out = new Map();
+  const chod = async (d, hlbka, cesta) => { for await (const [meno, e] of d.entries()) { if (e.kind !== 'directory' || meno.startsWith('.')) continue; const m = CISLO.exec(meno);
+    if (m) { const c = m[1].toUpperCase(), x = out.get(c); if (!x) out.set(c, {cislo: c, nazov: nazov(m[2]), priecinok: meno, cesta: cesta.join(' / ')}); else if (!x.nazov) x.nazov = nazov(m[2]); }
+    else if (hlbka < 3) await chod(e, hlbka + 1, cesta.concat(meno)); } };
+  await chod(p, 1, []);
+  return [...out.values()].sort((a, b) => b.cislo.localeCompare(a.cislo, 'sk', {numeric: true}));
 }

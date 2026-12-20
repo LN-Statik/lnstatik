@@ -28,21 +28,21 @@ try {
   const T = (await A.$eval('.pr-tajne', e => e.textContent)).replace(/\s/g, ''); chk('QR kód', !!(await A.$('.pr-qr svg path')));
   { const k = await kodPre(T, krokTeraz()); await pis(A, 'kod', k.slice(0, 3) + ' ' + k.slice(3)); chk('kód s medzerou → 6 číslic', await A.$eval('input[name=kod]', i => i.value) === k); } await A.click('button[type=submit]');
   chk('záložné kódy', await cakajNadpis(A, 'Záložné kódy')); const ZAL = await A.$$eval('.pr-kody li', L => L.map(x => x.textContent)); chk('10 kódov', ZAL.length === 10); await snimka(A, '3-zalozne');
-  chk('pokračovať až po potvrdení', await A.$eval('.pr-tl button', b => b.disabled)); await A.click('.pr-ch input'); await A.click('.pr-tl button');
+  chk('pokračovať až po potvrdení', await A.$eval('.pr-ok', b => b.disabled)); await A.click('.pr-rm input'); await A.click('.pr-ok');
   chk('nútená zmena hesla', await cakajNadpis(A, 'Nové heslo'));
   await pis(A, 'stare', HESLO0); await pis(A, 'nove', HESLO1); await pis(A, 'nove2', HESLO1 + 'x'); await A.click('button[type=submit]'); await W(300);
   chk('heslá sa nezhodujú', /nezhodujú/.test(await A.$eval('.pr-chyba', e => e.textContent)));
   await pis(A, 'nove2', HESLO1); await A.click('button[type=submit]');
-  chk('projekty', await cakajNadpis(A, 'Projekty')); await W(500);
-  chk('bez priečinka výzva na výber', /Vyber priečinok/.test(await A.$eval('.pj-prazdne', e => e.textContent)));
+  chk('projekty', await cakajNadpis(A, 'Otvoriť zákazku')); await W(500);
+  chk('bez priečinka výzva na výber', /Vyber priečinok/.test(await A.$eval('.zk-nn', e => e.textContent)));
   await A.evaluate(() => { const d = (name, deti = []) => ({kind: 'directory', name, async *entries() { for (const c of deti) yield [c.name, c]; }, queryPermission: async () => 'granted', requestPermission: async () => 'granted'});
     window.showDirectoryPicker = async () => d('Projekty', [d('26ZK001 Skúšobný projekt'), d('26ZK002 <img src=x onerror=alert(1)>'), d('2025', [d('25ZK010 Starší projekt')]), d('26ZK157_RD_Skusobny_dom'), d('Ostatné')]); });
-  await A.click('.pj-prazdne .tl-hl'); await W(800); await snimka(A, '4-projekty');
-  chk('zoznam z priečinka (aj z ročného podpriečinka)', (await A.$$('.pj-riadok')).length === 4 && (await A.$$eval('.pj-riadok', R => R.map(r => r.textContent).join('|'))).includes('26ZK157RD Skusobny dom'), String((await A.$$('.pj-riadok')).length));
-  chk('doplnené zo servera (klient)', (await A.$$eval('.pj-riadok', R => R.map(r => r.textContent).join('|'))).includes('Klient s.r.o.'));
-  chk('umiestnenie ukazuje priečinok', (await A.$eval('.pj-um span', e => e.textContent)) === 'Projekty');
-  chk('text z dát sa nespustí (len text)', !(await A.$('.pj-riadok img')));
-  await A.type('.pj-hladaj', 'nitra'); await W(200); chk('hľadanie', (await A.$$('.pj-riadok')).length === 1);
+  await A.click('.zk-umr button'); await W(800); await snimka(A, '4-projekty');
+  chk('zoznam z priečinka (aj z ročného podpriečinka)', (await A.$$('.zk-r')).length === 4 && (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('26ZK157RD Skusobny dom'), String((await A.$$('.zk-r')).length));
+  chk('doplnené zo servera (klient)', (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('Klient s.r.o.'));
+  chk('umiestnenie ukazuje priečinok', (await A.$eval('.zk-umt small', e => e.textContent)) === 'Projekty');
+  chk('text z dát sa nespustí (len text)', !(await A.$('.zk-r img')));
+  await A.type('.zk-hladaj input', 'nitra'); await W(200); chk('hľadanie', (await A.$$('.zk-r')).length === 1);
   chk('koliesko pre správcu', !!(await A.$('a[href="#/nastavenia"]')));
   // druhé zariadenie (iný prehliadač = iný kľúč)
   const B = await karta(await br.createBrowserContext());
@@ -57,10 +57,10 @@ try {
   await A.click('.ns-zar.caka .tl-hl'); await A.waitForSelector('.ok input'); await snimka(A, '9-potvrdenie');
   await caka30(); await A.type('.ok input', await kodPre(T, krokTeraz() + 1)); await A.click('.ok .tl-hl'); await W(1500);
   chk('okno sa zavrelo, nič nečaká', !(await A.$('.ok')) && !(await A.$('.ns-zar.caka')));
-  chk('druhé zariadenie sa samo prihlásilo', await cakajNadpis(B, 'Projekty') || (await W(6000), await nadpis(B)) === 'Projekty');
+  chk('druhé zariadenie sa samo prihlásilo', await cakajNadpis(B, 'Otvoriť zákazku') || (await W(6000), await nadpis(B)) === 'Otvoriť zákazku');
   chk('druhý nie je správca-ikona ok', !!(await B.$('a[href="#/nastavenia"]')));
   // odhlásenie
-  await B.click('button[title="Odhlásiť"]'); chk('odhlásenie', await cakajNadpis(B, 'Prihlásenie'));
+  await B.click('button[title="Odhlásiť"]'); chk('odhlásenie', await cakajNadpis(B, 'Sign in'));
   chk('bez chýb v prehliadači', !A.E.length && !B.E.length, [...A.E, ...B.E].join(' | '));
 } catch (e) { zle++; console.log('CHYBA TESTU', e); }
 finally { await br.close(); web.close(); stop(); }

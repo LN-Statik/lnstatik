@@ -10,7 +10,7 @@ for (const f of F) {
   const t = readFileSync(f, 'utf8'), r = rel(f);
   try { execFileSync(process.execPath, ['--check', f], {stdio: 'pipe'}); } catch (e) { zle(f, 'syntax: ' + String(e.stderr).split('\n').slice(0, 3).join(' ')); }
   // 1. žiadne HTML z reťazca a žiadne spúšťanie textu ako kódu (ochrana pred vložením cudzieho kódu)
-  for (const [re, m] of [[/\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/, 'HTML z reťazca – použi h() / textContent'], [/\beval\s*\(|new Function\s*\(|setTimeout\s*\(\s*['"`]/, 'spúšťanie textu ako kódu'], [/\b(alert|confirm|prompt)\s*\(/, 'systémový dialóg (alert/confirm/prompt)'], [/localStorage/, 'localStorage – nič citlivé natrvalo do prehliadača']]) if (re.test(t)) zle(f, m);
+  for (const [re, m] of [[/\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/, 'HTML z reťazca – použi h() / textContent'], [/\beval\s*\(|new Function\s*\(|setTimeout\s*\(\s*['"`]/, 'spúšťanie textu ako kódu'], [/\b(alert|confirm|prompt)\s*\(/, 'systémový dialóg (alert/confirm/prompt)'], [/localStorage/, 'localStorage – nič citlivé natrvalo do prehliadača (výnimka: zapamätané meno v app/jadro/obrazovka.js)']]) if (re.test(r === 'app/jadro/obrazovka.js' ? t.replace(/localStorage\.(get|set|remove)Item\(MK\b/g, '') : t)) zle(f, m);      /* jediná výnimka: zapamätané meno (kľúč MK) */
   // 2. token relácie pozná len app/jadro/api.js
   if (/lns_relacia|Authorization/.test(t) && r.startsWith('app/') && r !== 'app/jadro/api.js') zle(f, 'token relácie mimo app/jadro/api.js');
   // 3. obrazovky z jadra smú použiť len volaj() (nie prihlasovanie, kľúč zariadenia, token)
