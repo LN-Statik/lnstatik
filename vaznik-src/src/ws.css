@@ -2970,3 +2970,12 @@ html #pg .ws-main .lpx-stm button.m svg{flex:none!important;width:13px!important
 .lpx-stm hr{border:0!important;border-top:1px solid rgba(255,255,255,.06)!important;margin:3px 2px!important;width:auto!important}
 /* 20. 12. hladiny zo spodnej lišty preč (sú v ľavom paneli) – bez oddeľovača pred „celý pohľad“ */
 .p2-vis .vis-d::before{display:none!important}
+/* 20. 12. riadok stavu: názov · fajka · premenovať · zmazať */
+html #pg .ws-main .lpx-stm .lpx-stq{display:grid!important;grid-template-columns:minmax(0,1fr) 16px 24px 24px!important;align-items:center!important;gap:2px!important;height:28px!important;padding:0 2px 0 8px!important;border-radius:6px!important;color:#D6DCE3!important;font-size:12.5px!important;cursor:pointer!important}
+html #pg .ws-main .lpx-stm .lpx-stq span{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+html #pg .ws-main .lpx-stm .lpx-stq:hover{background:rgba(255,255,255,.06)!important}
+html #pg .ws-main .lpx-stm .lpx-stq.on{background:rgba(111,182,255,.12)!important;color:#fff!important}
+html #pg .ws-main .lpx-stm .lpx-stk{display:grid!important;place-items:center!important;color:#6FB6FF!important;font-style:normal!important}
+html #pg .ws-main .lpx-stm .lpx-stq button{all:unset!important;box-sizing:border-box!important;width:24px!important;height:24px!important;border-radius:6px!important;display:grid!important;place-items:center!important;color:#6F7C8A!important;cursor:pointer!important}
+html #pg .ws-main .lpx-stm .lpx-stq button:hover{color:#fff!important;background:rgba(255,255,255,.08)!important}
+html #pg .ws-main .lpx-stm .lpx-stq button[data-hsd]:hover{color:#FF9AA6!important}
