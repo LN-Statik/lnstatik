@@ -51,7 +51,7 @@ export function mountRail(main, host) {
   /* 20. 12. používateľ: „tento panel v 3D vymaž, má tam byť toto nové“ – v 3D ten istý pravý panel ako v 2D (karty vrstiev + celý pohľad); starý panel ostáva skrytý, jeho voľby sa ovládajú odtiaľto, menej časté pod „ďalšie“ */
   /* 20. 12. používateľ: „prečo v 3D vždy iná spodná lišta? chcem ju mať ako v 2D“ – v 3D presne tie isté ostrovy ako v 2D (kópia z 2D);
      čo v 3D už funguje, je prepojené (meranie, celý pohľad, steny/pomúrnica/spoje), ostatné zatiaľ len krátka správa „v 3D pripravujeme“ */
-  const B2K = 'lnsm_bot2', LY3 = {'Steny': 'HW', 'Pomúrnica': 'HP', 'Symboly spojov': 'SJ'}, X3 = [['NG', 'Mriežka', NI.a3ng], ['VW', 'Rezivo / čiary', NI.a3rez], ['g', 'Skupiny prvkov', NI.a3skup]];
+  const B2K = 'lnsm_bot3', LY3 = {'Steny': 'HW', 'Pomúrnica': 'HP', 'Symboly spojov': 'SJ'}, X3 = [['NG', 'Mriežka', NI.a3ng], ['VW', 'Rezivo / čiary', NI.a3rez], ['g', 'Skupiny prvkov', NI.a3skup]];
   let B2 = (() => { try { return JSON.parse(localStorage.getItem(B2K) || 'null'); } catch (e) { return null; } })();
   const keep2 = () => { const pb = main.querySelector('.p2-bot:not(.vz-bot3) .p2-tools'), vw = main.querySelector('.p2-visw:not(.vz-vis3)'); if (!pb || !vw || !vw.innerHTML) return; const n = {t: pb.outerHTML, v: vw.innerHTML}; if (B2 && B2.t === n.t && B2.v === n.v) return; B2 = n; try { localStorage.setItem(B2K, JSON.stringify(n)); } catch (e) { /* nič */ } };
   const fb2 = () => { const vI = ic => `<svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>`; let Q = null; try { Q = JSON.parse(localStorage.getItem('lns-p2-rychle') || 'null'); } catch (e) { /* nič */ } Q = Array.isArray(Q) ? Q : [];

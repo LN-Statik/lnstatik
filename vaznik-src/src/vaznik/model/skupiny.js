@@ -1,8 +1,8 @@
 /* 15. 12. používateľ: skupiny prvkov podľa významu – hotové (nevytvárajú sa ako hladiny v SCII), rovnaké v 2D, 3D aj statike.
    Kategórie a názvy predpôn podľa PRVKY_KROVU.md. */
-const WNM = {vse: 'všeobecné steny', mur: 'murované steny', pb: 'pórobetónové steny', zb: 'železobetónové steny', stlp: 'stĺpikové steny', clt: 'CLT steny'};      /* 20. 12. používateľ: v zozname všetky prvky projektu, aj steny */
+const WNM = {vse: 'všeobecné steny', mur: 'murované steny', pb: 'pórobetón. steny', zb: 'ŽB steny', stlp: 'stĺpikové steny', clt: 'CLT steny'};      /* 20. 12. používateľ: v zozname všetky prvky projektu, aj steny */
 const GRP_CAT = [['Steny', Object.keys(WNM).map(k => '#ST-' + k)], ['Pomúrnica', ['#PM']], ['Strešné roviny', ['#RF']], ['Väzníky', ['V', 'N', 'PN', 'W', 'GL', 'T']], ['Krov – píla', ['K', 'NK', 'UK', 'PK', 'HK', 'OF']], ['Okapové fošne', ['O']], ['Trámy a stĺpy', ['P', 'PM', 'G', 'S', 'SM', 'PP']], ['Drevostavba', ['SR']], ['Tesársky krov', ['KH', 'VD', 'VS', 'VH', 'KL', 'VT', 'KT', 'VM', 'SS', 'VE', 'VZ', 'PS']]];
-export const PRE_NM = {...Object.fromEntries(Object.entries(WNM).map(([k, n]) => ['#ST-' + k, n])), '#RF': 'nakreslené strešné roviny', '#PM': 'pomúrnica', SR: 'rámy drevených stien', KH: 'krokvy hlavnej väzby', VD: 'väznice dolné', VS: 'väznice stredné', VH: 'väznice hrebeňové', KL: 'kliešťiny', VT: 'väzné trámy', KT: 'krátčata', VM: 'výmeny', SS: 'stĺpiky sklopené', VE: 'vesadlá', VZ: 'vzpery', PS: 'pásiky', V: 'hlavné väzníky', N: 'námetky', PN: 'nárožáky', W: 'zavetrovacie väzníky', GL: 'štítové rebríky', T: 'priamopásové', K: 'krokvy', NK: 'nárožné krokvy', UK: 'úžlabové krokvy', PK: 'pomocné krokvy', HK: 'hrebeňové krokvy', OF: 'okapové fošne (píla)', O: 'okapové fošne', P: 'prievlaky', PM: 'prievlaky – montáž', G: 'trámy', S: 'stĺpy', SM: 'stĺpy – montáž', PP: 'pomocné pomúrnice'};
+export const PRE_NM = {...Object.fromEntries(Object.entries(WNM).map(([k, n]) => ['#ST-' + k, n])), '#RF': 'strešné roviny', '#PM': 'pomúrnica', SR: 'rámy drevených stien', KH: 'krokvy hlavnej väzby', VD: 'väznice dolné', VS: 'väznice stredné', VH: 'väznice hrebeňové', KL: 'kliešťiny', VT: 'väzné trámy', KT: 'krátčata', VM: 'výmeny', SS: 'stĺpiky sklopené', VE: 'vesadlá', VZ: 'vzpery', PS: 'pásiky', V: 'hlavné väzníky', N: 'námetky', PN: 'nárožáky', W: 'zavetrovacie väzníky', GL: 'štítové rebríky', T: 'priamopásové', K: 'krokvy', NK: 'nárožné krokvy', UK: 'úžlabové krokvy', PK: 'pomocné krokvy', HK: 'hrebeňové krokvy', OF: 'okapové fošne (píla)', O: 'okapové fošne', P: 'prievlaky', PM: 'prievlaky – montáž', G: 'trámy', S: 'stĺpy', SM: 'stĺpy – montáž', PP: 'pomocné pomúrnice'};
 /* predpona z označenia: „N1.2“ → N, „2xT1“ → T */
 export const preOf = m => { const r = String(m || '').match(/^(?:\d+x)?([A-Za-z]+)/); return r ? r[1].toUpperCase() : ''; };
 /* kategórie s predponami, ktoré sú v zákazke (N = počty podľa predpony) */
@@ -26,11 +26,18 @@ const ICS = {e: '<path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10
 const ic = (k, w = 14) => `<svg width="${w}" height="${w}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${k === 'r' || k === 'd' ? 2 : 1.5}" stroke-linecap="round" stroke-linejoin="round">${ICS[k]}</svg>`;
 export const GRP_COL = {'#RF': '#8FB3D9', '#PM': '#C9A060', '#ST-vse': '#9AA6B2', '#ST-mur': '#4FD3E3', '#ST-pb': '#B8C4D0', '#ST-zb': '#8F9AA6', '#ST-stlp': '#D6B98C', '#ST-clt': '#C9A060'};
 export const grpOrder = N => grpCats(N).flatMap(([, L]) => L);
+/* 20. 12. používateľ: prvky rozdelené – STAVBA (steny, pomúrnica, drevostavba, trámy a stĺpy) a STRECHA (strešné roviny, väzníky, krov, fošne…) */
+const STAVBA = new Set(['Steny', 'Pomúrnica', 'Drevostavba', 'Trámy a stĺpy']);
+export const grpPart = k => { const c = GRP_CAT.find(([, L]) => L.includes(k)); return c && STAVBA.has(c[0]) ? 'stavba' : 'strecha'; };
 export function prvkyListHtml(G, opt = {}) {
   if (!G.length) return '<div class="lpx-h"><span></span><b>Prvky</b><span></span></div><div class="lpx-e">–</div>';
-  return '<div class="lpx-h"><span></span><b>Prvky</b><span></span></div><div class="lpx-pl">' + G.map(g => {
+  const parts = [['stavba', 'Stavba'], ['strecha', 'Strecha']].map(([k, nm]) => [nm, G.filter(g => grpPart(g.k) === k)]).filter(([, L]) => L.length);
+  return parts.map(([nm, L], pi) => `<div class="lpx-part${pi ? ' lpx-part2' : ''}"><div class="lpx-h"><span></span><b>${nm}</b><span></span></div>` + prvkyRows(L, opt) + '</div>').join('') + (opt.anyHid ? '<div class="lpx-all"><button data-pxa>zobraziť všetko</button></div>' : '');
+}
+function prvkyRows(G, opt) {
+  return '<div class="lpx-pl">' + G.map(g => {
     const hd = !!g.hid, subs = g.subs || [], can = subs.length > 0;
     return `<div class="lpx-g${hd ? ' off' : ''}" style="--c:${g.col}"><div class="lpx-gr"><button class="lpx-cv" data-pxo="${ESC(g.k)}"${can ? '' : ' disabled'} title="${g.open ? 'zbaliť' : 'rozbaliť kusy'}">${can ? ic(g.open ? 'd' : 'r', 11) : ''}</button><span class="lpx-dot"></span><span class="lpx-nm" title="${ESC(g.nm)}">${ESC(g.nm)}</span><span class="lpx-n">${g.n}</span><i class="lpx-sp"></i><span class="lpx-ics"><button data-pxe="${ESC(g.k)}" class="${hd ? '' : 'on'}" title="${hd ? 'zobraziť' : 'skryť'}">${ic(hd ? 'x' : 'e')}</button>${opt.sel ? `<button data-pxs="${ESC(g.k)}" title="vybrať všetky">${ic('s')}</button>` : '<span></span>'}<button data-pxl="${ESC(g.k)}" title="zobraziť len túto skupinu">${ic('o')}</button></span></div>`
       + (g.open && can ? '<div class="lpx-subs">' + subs.map(x => `<div class="lpx-sr${x.on ? ' on' : ''}"${x.sel ? ` data-pxm="${ESC(x.sel)}"` : ''} title="${ESC(x.t || x.m)}"><span class="lpx-nm"><b>${ESC(x.m)}</b></span><span class="lpx-n">${x.n}</span><i class="lpx-sp"></i><span class="lpx-ics">${x.sel ? `<button data-pxm="${ESC(x.sel)}" title="vybrať">${ic('s')}</button>` : ''}</span></div>`).join('') + '</div>' : '') + '</div>';
-  }).join('') + '</div>' + (opt.anyHid ? '<div class="lpx-all"><button data-pxa>zobraziť všetko</button></div>' : '');
+  }).join('') + '</div>';
 }
