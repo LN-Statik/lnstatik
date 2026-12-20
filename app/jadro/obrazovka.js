@@ -50,7 +50,7 @@ export function prihlasenie(koren, hotovo) {
   function totp(r) {
     const qr = qrcode(0, 'M'); qr.addData(r.uri); qr.make();
     const tajne = r.tajne.match(/.{1,4}/g).join(' ');
-    krok({nadpis: 'Overovacia appka', text: 'Prvé prihlásenie: v mobile otvor Google alebo Microsoft Authenticator, naskenuj kód a zadaj 6 číslic, ktoré appka ukáže.',
+    krok({nadpis: 'Overovacia appka', text: 'Prvé prihlásenie: v mobile otvor Google alebo Microsoft Authenticator, naskenuj kód a zadaj 6 číslic, ktoré appka ukáže. Ak tam už máš starú položku LNStatik, nahraď ju (tento kód ostáva rovnaký, kým ho nepotvrdíš).',
       navyse: h('div', {trieda: 'pr-qr'}, qrSvg(qr, 184), h('p', {trieda: 'pr-tajne', title: 'ak sa nedá skenovať, zadaj ručne'}, tajne)),
       polia: [pole('kod', 'Kód z appky', {inputmode: 'numeric', autocomplete: 'one-time-code'})],
       tlacidlo: 'Potvrdiť', spat: formular,

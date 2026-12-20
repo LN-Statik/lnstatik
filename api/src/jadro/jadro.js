@@ -134,7 +134,9 @@ export async function jadro(req, env, cesta, b, ip, kraj) {
     if (!u || !u.aktivny || !rovnake(h, u.heslo_hash)) { await chybaPrihlasenia(env, login, ip); await udalost(env, login, 'zle-heslo', ip, popis(ua)); chyba(401, ZLE); }
     await db(env).prepare('DELETE FROM pokusy WHERE kluc=?').bind('m:' + login).run();
     if (!u.totp_tajne) {   // prvé prihlásenie: nastaviť overovaciu appku
-      const t32 = base32(nahodne(20)); return {krok: 'totp-nastav', listok: await novyListok(env, 'totp', login, zar.id, JSON.stringify({t: await zasifruj(env.JADRO_TAJNE, t32), k: zar.kluc}), HRANICE.listokTotp), tajne: t32, uri: totpUri(t32, login)}; }
+      // QR je pri každom pokuse ten istý (vytvorí sa raz), aby v mobile nevznikali ďalšie kontá – zmení sa až po potvrdení
+      let tz = u.totp_nove; if (!tz) { tz = await zasifruj(env.JADRO_TAJNE, base32(nahodne(20))); await db(env).prepare('UPDATE pouzivatelia SET totp_nove=? WHERE login=? AND totp_nove IS NULL').bind(tz, login).run(); tz = (await db(env).prepare('SELECT totp_nove FROM pouzivatelia WHERE login=?').bind(login).first()).totp_nove; }
+      const t32 = await desifruj(env.JADRO_TAJNE, tz); return {krok: 'totp-nastav', listok: await novyListok(env, 'totp', login, zar.id, JSON.stringify({t: tz, k: zar.kluc}), HRANICE.listokTotp), tajne: t32, uri: totpUri(t32, login)}; }
     return krokZariadenia(env, u, zar, b, ip, ua, kraj, false);
   }
 
@@ -144,7 +146,7 @@ export async function jadro(req, env, cesta, b, ip, kraj) {
     const d = JSON.parse(L.data), t32 = await desifruj(env.JADRO_TAJNE, d.t), k = await totpOver(t32, b.kod, 0);
     if (!k) { await chybaPrihlasenia(env, L.pouzivatel, ip); chyba(401, 'Kód nesedí – skontroluj čas v mobile a skús znova'); }
     await db(env).prepare('DELETE FROM listky WHERE token_hash=?').bind(L.token_hash).run();
-    await db(env).prepare('UPDATE pouzivatelia SET totp_tajne=?, totp_posledny=? WHERE login=? AND totp_tajne IS NULL').bind(d.t, k, L.pouzivatel).run();
+    await db(env).prepare('UPDATE pouzivatelia SET totp_tajne=?, totp_posledny=?, totp_nove=NULL WHERE login=? AND totp_tajne IS NULL').bind(d.t, k, L.pouzivatel).run();
     const kody = Array.from({length: 10}, zaloznyKod); await db(env).prepare('DELETE FROM zalozne_kody WHERE pouzivatel=?').bind(L.pouzivatel).run();
     for (const c of kody) await db(env).prepare('INSERT INTO zalozne_kody (pouzivatel,kod_hash) VALUES (?,?)').bind(L.pouzivatel, await sha256(env.JADRO_TAJNE + '|zk|' + c)).run();
     await udalost(env, L.pouzivatel, 'totp-nastavene', ip, popis(ua));

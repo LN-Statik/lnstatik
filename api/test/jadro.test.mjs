@@ -29,6 +29,7 @@ try {
   // prvé prihlásenie → nastavenie appky
   let r = await prihlas(Z1, 'l.nagy', HESLO0); chk('prvé prihlásenie pýta appku', r.j.krok === 'totp-nastav' && /^[A-Z2-7]{32}$/.test(r.j.tajne), JSON.stringify(r.j));
   const T = r.j.tajne, L = r.j.listok;
+  { const r2 = await prihlas(Z2, 'l.nagy', HESLO0); chk('QR sa pri ďalšom pokuse nemení', r2.j.krok === 'totp-nastav' && r2.j.tajne === T, r2.j.tajne); }
   chk('zlý kód appky', (await req('/jadro/totp-potvrd', {listok: L, kod: '000000'})).s === 401);
   r = await req('/jadro/totp-potvrd', {listok: L, kod: await kodPre(T, krokTeraz())});
   chk('appka nastavená, prvé zariadenie povolené', r.j.krok === 'hotovo' && r.j.token && r.j.zalozne && r.j.zalozne.length === 10, JSON.stringify(r.j));
