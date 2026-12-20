@@ -3015,3 +3015,11 @@ html #pg .vz-lp-h .an-sr.o .an-fly .gr-l{gap:0!important;row-gap:0!important}
 html #pg .snp-ang input{all:unset;box-sizing:border-box;width:40px;height:24px;border-radius:6px;background:rgba(255,255,255,.06);color:#fff;text-align:center;font:600 12px Inter,system-ui,sans-serif;cursor:text}
 html #pg .snp-ang input:focus{box-shadow:inset 0 0 0 1px rgba(111,182,255,.6)}
 .snp-ang b{color:#6F7C8A;font-weight:500;font-size:12px;margin-right:2px}
+/* 20. 12. používateľ: prichytenie / smery / uhol bez sivého kruhu – zapnuté = jasná ikona, vypnuté = tlmená; podfarbenie len pri otvorenom okne s výberom */
+html #pg .ws-main .p2-bot .p2-tools button[data-tg],html #pg .ws-main .p2-bot .p2-tools button[data-snang],html #pg .ws-main .p2-bot .p2-tools button[data-tg].on,html #pg .ws-main .p2-bot .p2-tools button[data-snang].on{background:none!important;box-shadow:none!important;border-radius:8px!important}
+html #pg .ws-main .p2-bot .p2-tools button[data-tg]:not(.on),html #pg .ws-main .p2-bot .p2-tools button[data-snang]:not(.on){opacity:.4!important}
+html #pg .ws-main .p2-bot .p2-tools button[data-tg].pop{background:rgba(255,255,255,.08)!important;opacity:1!important}
+/* 20. 12. mriežka a zobrazenie prvkov vľavo vedľa celého pohľadu; v 2D zobrazenie prvkov tlmené (je len v 3D) */
+html #pg .p2-visw .vis-d button.dis{opacity:.25!important;cursor:default!important}
+html #pg .p2-visw .vis-d button[data-vact="grid"]:not(.on){opacity:.4}
+html #pg .p2-visw .vis-d button[data-vact="grid"],html #pg .p2-visw .vis-d button[data-vact="grid"].on,html #pg .p2-visw .vis-d button[data-vact="vw"]{background:none!important;box-shadow:none!important}
