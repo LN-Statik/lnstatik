@@ -2988,3 +2988,15 @@ html #pg .ws-main .lpx-stm button.m.dis:hover{background:none!important}
 html #pg .ws-main .lpx-stm .lpx-stq{grid-template-columns:minmax(0,1fr) 16px!important;padding:0 8px!important}
 html #pg .ws-main .lpx-st{grid-template-columns:minmax(0,1fr) 28px!important}
 html #pg .ws-main .lpx-stm.fl{position:absolute!important;right:auto!important;z-index:60!important}
+/* 20. 12. používateľ: „podlažie, prvky a hladiny – rozdeľ po 1/3, nech to má svoje fix miesto“ */
+html #pg .vz-lp-h .dw-lt{height:var(--lp3)!important;max-height:var(--lp3)!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important}
+html #pg .vz-lpon.vz-lp-h .p2-prv,html #pg .vz-lp-h .an-sr.o .an-fly{top:calc(var(--lpy) + var(--lp3))!important;height:calc(2 * var(--lp3))!important;max-height:calc(2 * var(--lp3))!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;box-sizing:border-box!important;padding-top:0!important;padding-bottom:0!important}
+html #pg .vz-lp-h .an-sr.o .an-fly>.an-sub,html #pg .vz-lp-h .an-sr.o .an-fly .gr-l{height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;padding-top:0!important;padding-bottom:0!important;margin:0!important}
+html #pg .vz-lp-h .lpx-pw{flex:0 0 var(--lp3)!important;height:var(--lp3)!important;overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important}
+html #pg .vz-lp-h .lpx-pw>.lpx-sec{margin:0!important}
+html #pg .vz-lp-h .lpx-pw .lpx-part:first-child>.lpx-h,html #pg .vz-lp-h .lpx-pw>.lpx-sec>.lpx-part:first-child>.lpx-h{margin-top:0!important}
+html #pg .vz-lp-h .p2-prv>.lpx-hls,html #pg .vz-lp-h .an-fly .lpx-hls{flex:0 0 var(--lp3)!important;height:var(--lp3)!important;margin:0!important;overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important}
+html #pg .ws-main.vz-lp-h .dw-lt{align-content:start!important;grid-auto-rows:max-content!important}
+html #pg .ws-main.vz-lp-h .lpx-pw>.lpx-sec,html #pg .ws-main.vz-lp-h .lpx-pw>.lpx-part:first-child{margin-top:0!important}
+html #pg .ws-main.vz-lp-h .p2-prv>.lpx-hls,html #pg .ws-main.vz-lp-h .an-fly .lpx-hls{margin-top:0!important}
+html #pg .vz-lp-h .an-sr.o .an-fly .gr-l{gap:0!important;row-gap:0!important}

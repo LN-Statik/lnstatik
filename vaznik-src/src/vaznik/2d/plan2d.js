@@ -331,7 +331,7 @@ function render(box, panZoom) {
     if (!hlWire.out) { hlWire.out = 1; document.addEventListener('pointerdown', ev => { if (P.stO && !ev.target.closest('.lpx-st, .lpx-stm')) { P.stO = false; hlWire.R(); } }, true); } };
   /* 19. 12. používateľ: prvky strechy vľavo (otvára ich ľavá lišta), nie v súhrne */
   try { window.__p2hl = {html: hlHtml, wire: hlWire}; } catch (e) { /* nič */ }      /* 20. 12. používateľ: hladiny v 3D presne ako v 2D – 3D panel kreslí tie isté riadky */
-  const prvDraw = () => { const w = box.querySelector('.p2-prv'); if (!w) return; w.hidden = !P.prv; if (!P.prv) return; { w.innerHTML = (prvkyHtml() || `<section class="sj-sec lpx-sec">${prvkyListHtml([])}</section>`) + hlHtml(); hlWire(w);
+  const prvDraw = () => { const w = box.querySelector('.p2-prv'); if (!w) return; w.hidden = !P.prv; if (!P.prv) return; { w.innerHTML = '<div class="lpx-pw">' + (prvkyHtml() || `<section class="sj-sec lpx-sec">${prvkyListHtml([])}</section>`) + '</div>' + hlHtml(); hlWire(w);
     w.querySelectorAll('[data-pxo]').forEach(b => b.onclick = () => { const k = b.dataset.pxo; P.pvO = P.pvO || new Set(); if (P.pvO.has(k)) P.pvO.delete(k); else P.pvO.add(k); prvDraw(); });
     { const H = grpHid(), ks = [...w.querySelectorAll('[data-pxe]')].map(b => b.dataset.pxe), go = () => { grpSave(); objRedraw(); prvDraw(); try { window.__vzk && window.__vzk.grpApply && window.__vzk.grpApply(); if (window.__vzGrp) window.__vzGrp(); } catch (e) { /* 3D ešte nie je */ } };      /* oko, len toto, zobraziť všetko */
       w.querySelectorAll('[data-pxe]').forEach(b => b.onclick = () => { const k = b.dataset.pxe; if (H.has(k)) H.delete(k); else H.add(k); go(); });

@@ -342,6 +342,8 @@ function plan2dOpen(box) { const h = document.createElement('div'); h.className 
   P2D.then(m => m.plan2dView(h, p2opts({zk: VZ.zk, panZoom, dxf: VZ.R ? (VZ.pd || {text: '', name: '', R: VZ.R, gen: 1}) : null, ro: !!VZ.R && !VZ.work, load: VZ.load, navrh: VZ.R && !VZ.R.stub ? () => navrh2d(VZ.R) : null, plates: VZ.R && !VZ.R.stub ? () => platesOf(VZ.R) : null, pome: POME, pomSave: () => { spSaveStat(); }, drwList: () => (SPS.SP && SPS.SP.drw) || [], drwOp: (op, ids, dv) => { const D = window.__vzk && window.__vzk.drw, n = D && D.planOp ? D.planOp(op, ids, dv) : 0; if (n) plan2dAfter(); return n; }, drwUndo: () => { const D = window.__vzk && window.__vzk.drw; try { if (D && D.undo) { D.undo(); plan2dAfter(); return true; } } catch (e) { /* nič */ } return false; }})))      /* 18. 12.: výber oknom v pôdoryse – zmazať / posunúť / kopírovať nakreslené prvky */.then(() => { if (!box.isConnected) return; box.replaceChildren(h); P2H = h; });
 }
 function planView(box) { ovlOn(false); plan2dOpen(box); }
+/* 20. 12. používateľ: „čo je v 2D, má byť aj v 3D“ – hladiny v 3D potrebujú pôdorys; keď 2D ešte nebolo otvorené, pripraví sa bokom (nezobrazený) */
+if (typeof window !== 'undefined') window.__vzP2warm = () => { if (window.__p2hl || !VZ.R || VZ._p2w === VZ.R) return; VZ._p2w = VZ.R; plan2dOpen(document.createElement('div')); };
 const p2opts = o => o;
 /* 19. 12. používateľ: VÝKRES NAD 2D (krok 2) – ten istý výkres (symboly, čiary, kóty, hladiny, náhľady, knižnica spojov) leží nad modelom zhora;
    pohľad riadi kamera 3D (koliesko, stredné tlačidlo), výkres ju len nasleduje – symboly majú svoju veľkosť v mm, pri oddialení sa zmenšia */
