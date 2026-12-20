@@ -2764,3 +2764,7 @@ html #pg .vz-lp-off .vz-lpt .lp-tabs button::before,html #pg .vz-lp-off .vz-lpt 
 /* 20. 12. používateľ (opakovane): „nemám rád, keď sa niečo lepí na hranicu“ – šípka výberu odsadená od okraja rovnako ako text zľava */
 html #pg select:not([multiple]):not(.x0):not(.x1):not(.x2){-webkit-appearance:none!important;appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23C8D0DA' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:11px 11px!important;padding-right:32px!important}
 html #pg .dw-bar .dw-lv select:not(.x0):not(.x1):not(.x2){padding-left:14px!important}
+/* 20. 12. používateľ: „ikona spojov mení pozíciu pri rozbalení / zabalení – všetko na pevnom mieste“: štíhly panel má hlavičku rovnakú ako podrobný (ikona vľavo na tom istom mieste, rovnaká veľkosť, šípka pri pravom okraji s rovnakým odsadením) */
+html #pg .vz-lp-slim .vz-lpt .lp-tabs{justify-content:flex-start!important;gap:0!important;padding:6px 7px!important}
+html #pg .vz-lp-slim .vz-lpt .lp-tabs .lpsp{display:block!important;flex:1 1 auto}
+html #pg .vz-lp-slim .vz-lpt .lp-tabs button,html #pg .vz-lp-slim .vz-lpt .lp-tabs button.lpm{width:30px!important;height:30px!important}
