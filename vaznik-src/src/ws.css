@@ -2950,3 +2950,23 @@ html #pg .ws-main.vz-lpon .lpx-sec.lpx-hls{margin-top:30px!important}
 /* 20. 12. používateľ: prichytenie späť do strednej lišty (vedľa ortho) */
 html #pg .p2-bot .p2-tools [data-tg="snapOn"]{display:grid!important}
 html #pg .ws-main .lpx-part2{margin-top:30px}
+/* 20. 12. stavy hladín – rozbaľovací výber + menu (návrh 2) */
+.lpx-st{display:grid!important;grid-template-columns:minmax(0,1fr) 28px 28px!important;gap:6px!important;align-items:center!important;margin:2px 0 8px!important}
+html #pg .ws-main .lpx-st .lpx-dd{all:unset!important;box-sizing:border-box!important;height:28px!important;padding:0 10px!important;border-radius:8px!important;background:rgba(255,255,255,.05)!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;color:#D6DCE3!important;font-size:12.5px!important;cursor:pointer!important;min-width:0!important}
+html #pg .ws-main .lpx-st .lpx-dd span{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+html #pg .ws-main .lpx-st .lpx-dd svg{flex:none!important;color:#8A96A3!important}
+html #pg .ws-main .lpx-st .lpx-dd:hover,html #pg .ws-main .lpx-st .lpx-dd.on{background:rgba(255,255,255,.08)!important}
+html #pg .ws-main .lpx-st input.lpx-dd{cursor:text!important;color:#fff!important;background:rgba(0,0,0,.35)!important;box-shadow:inset 0 0 0 1px rgba(111,182,255,.55)!important}
+html #pg .ws-main .lpx-st .lpx-b{all:unset!important;box-sizing:border-box!important;width:28px!important;height:28px!important;border-radius:8px!important;display:grid!important;place-items:center!important;color:#AFC0D2!important;cursor:pointer!important}
+html #pg .ws-main .lpx-st .lpx-b:hover,html #pg .ws-main .lpx-st .lpx-b.on{background:rgba(255,255,255,.08)!important;color:#fff!important}
+.lpx-stm{margin:-2px 0 10px!important;border-radius:10px!important;background:#0B0D11!important;border:1px solid rgba(255,255,255,.08)!important;padding:4px!important;display:flex!important;flex-direction:column!important;gap:1px!important}
+html #pg .ws-main .lpx-stm button{all:unset!important;box-sizing:border-box!important;height:28px!important;padding:0 8px!important;border-radius:6px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;color:#D6DCE3!important;font-size:12.5px!important;cursor:pointer!important}
+html #pg .ws-main .lpx-stm button span{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+html #pg .ws-main .lpx-stm button.on{background:rgba(111,182,255,.12)!important;color:#fff!important}
+html #pg .ws-main .lpx-stm button.on svg{color:#6FB6FF!important}
+html #pg .ws-main .lpx-stm button:hover{background:rgba(255,255,255,.06)!important}
+html #pg .ws-main .lpx-stm button.m{justify-content:flex-start!important;color:#AFC0D2!important}
+html #pg .ws-main .lpx-stm button.m svg{flex:none!important;width:13px!important}
+.lpx-stm hr{border:0!important;border-top:1px solid rgba(255,255,255,.06)!important;margin:3px 2px!important;width:auto!important}
+/* 20. 12. hladiny zo spodnej lišty preč (sú v ľavom paneli) – bez oddeľovača pred „celý pohľad“ */
+.p2-vis .vis-d::before{display:none!important}

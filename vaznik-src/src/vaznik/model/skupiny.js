@@ -10,6 +10,10 @@ export const grpCats = N => GRP_CAT.map(([n, L]) => [n, L.filter(p => N[p])]).co
 /* skryté skupiny – jedna množina pre 2D, 3D aj statiku (pamätá sa v prehliadači) */
 export const grpHid = (() => { let S = null; return () => { if (S) return S; try { S = new Set(JSON.parse(localStorage.getItem('lnsm_grp_hid') || '[]')); } catch (e) { S = new Set(); } return S; }; })();
 export const grpSave = () => { try { localStorage.setItem('lnsm_grp_hid', JSON.stringify([...grpHid()])); } catch (e) { /* nič */ } };
+/* 20. 12. používateľ: zámok aj pri skupinách prvkov – zamknutá skupina sa nedá vybrať (2D aj 3D) */
+export const grpLock = (() => { let S = null; return () => { if (S) return S; try { S = new Set(JSON.parse(localStorage.getItem('lnsm_grp_lock') || '[]')); } catch (e) { S = new Set(); } return S; }; })();
+export const grpLockSave = () => { try { localStorage.setItem('lnsm_grp_lock', JSON.stringify([...grpLock()])); } catch (e) { /* nič */ } };
+export const drwLocked = d => !!d && grpLock().size > 0 && grpLock().has(drwKey(d));
 export const eyeSvg = on => `<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${on ? '<path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/>' : '<path d="M3 3l14 14M8.4 4.2A8.6 8.6 0 0 1 10 4c5 0 8.5 6 8.5 6a14 14 0 0 1-2.6 3.2M5.2 5.9A14 14 0 0 0 1.5 10S5 16 10 16a8 8 0 0 0 3.5-.8"/>'}</svg>`;
 /* nakreslené prvky (steny podľa druhu, strešné roviny, ostatné podľa predpony) */
 export const wallKey = d => '#ST-' + (d.tw ? 'stlp' : (d.mat || 'mur'));
@@ -22,7 +26,7 @@ export const grpLbl = p => p[0] === '#' ? '' : p;
 const ESC = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const ICS = {e: '<path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/>', x: '<path d="M3 3l14 14M8.4 4.2A8.6 8.6 0 0 1 10 4c5 0 8.5 6 8.5 6a14 14 0 0 1-2.6 3.2M5.2 5.9A14 14 0 0 0 1.5 10S5 16 10 16a8 8 0 0 0 3.6-.9"/>',
   s: '<path d="M3 3h3M14 3h3v3M17 14v3h-3M6 17H3v-3M3 6v2M17 9v2"/><path d="M8 8l7 3-3 1-1 3z" fill="currentColor" fill-opacity=".25"/>', o: '<circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.2" fill="currentColor"/>',
-  r: '<path d="M7 5l5 5-5 5"/>', d: '<path d="M5 7l5 5 5-5"/>'};
+  l: '<rect x="5" y="9" width="10" height="7" rx="1.5"/><path d="M7 9V7a3 3 0 0 1 6 0v2"/>', r: '<path d="M7 5l5 5-5 5"/>', d: '<path d="M5 7l5 5 5-5"/>'};
 const ic = (k, w = 14) => `<svg width="${w}" height="${w}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${k === 'r' || k === 'd' ? 2 : 1.5}" stroke-linecap="round" stroke-linejoin="round">${ICS[k]}</svg>`;
 export const GRP_COL = {'#RF': '#8FB3D9', '#PM': '#C9A060', '#ST-vse': '#9AA6B2', '#ST-mur': '#4FD3E3', '#ST-pb': '#B8C4D0', '#ST-zb': '#8F9AA6', '#ST-stlp': '#D6B98C', '#ST-clt': '#C9A060'};
 export const grpOrder = N => grpCats(N).flatMap(([, L]) => L);
@@ -37,7 +41,7 @@ export function prvkyListHtml(G, opt = {}) {
 function prvkyRows(G, opt) {
   return '<div class="lpx-pl">' + G.map(g => {
     const hd = !!g.hid, subs = g.subs || [], can = subs.length > 0;
-    return `<div class="lpx-g${hd ? ' off' : ''}" style="--c:${g.col}"><div class="lpx-gr"><button class="lpx-cv" data-pxo="${ESC(g.k)}"${can ? '' : ' disabled'} title="${g.open ? 'zbaliť' : 'rozbaliť kusy'}">${can ? ic(g.open ? 'd' : 'r', 11) : ''}</button><span class="lpx-dot"></span><span class="lpx-nm" title="${ESC(g.nm)}">${ESC(g.nm)}</span><span class="lpx-n">${g.n}</span><i class="lpx-sp"></i><span class="lpx-ics"><button data-pxe="${ESC(g.k)}" class="${hd ? '' : 'on'}" title="${hd ? 'zobraziť' : 'skryť'}">${ic(hd ? 'x' : 'e')}</button>${opt.sel ? `<button data-pxs="${ESC(g.k)}" title="vybrať všetky">${ic('s')}</button>` : '<span></span>'}<button data-pxl="${ESC(g.k)}" title="zobraziť len túto skupinu">${ic('o')}</button></span></div>`
+    return `<div class="lpx-g${hd ? ' off' : ''}" style="--c:${g.col}"><div class="lpx-gr"><button class="lpx-cv" data-pxo="${ESC(g.k)}"${can ? '' : ' disabled'} title="${g.open ? 'zbaliť' : 'rozbaliť kusy'}">${can ? ic(g.open ? 'd' : 'r', 11) : ''}</button><span class="lpx-dot"></span><span class="lpx-nm" title="${ESC(g.nm)}">${ESC(g.nm)}</span><span class="lpx-n">${g.n}</span><i class="lpx-sp"></i><span class="lpx-ics"><button data-pxe="${ESC(g.k)}" class="${hd ? '' : 'on'}" title="${hd ? 'zobraziť' : 'skryť'}">${ic(hd ? 'x' : 'e')}</button>${(lk => `<button data-pxk="${ESC(g.k)}" class="${lk ? 'on lk' : ''}" title="${lk ? 'odomknúť' : 'zamknúť – nedá sa vybrať'}">${ic('l', 13)}</button>`)(grpLock().has(g.k))}<button data-pxl="${ESC(g.k)}" title="zobraziť len túto skupinu">${ic('o')}</button></span></div>`
       + (g.open && can ? '<div class="lpx-subs">' + subs.map(x => `<div class="lpx-sr${x.on ? ' on' : ''}"${x.sel ? ` data-pxm="${ESC(x.sel)}"` : ''} title="${ESC(x.t || x.m)}"><span class="lpx-nm"><b>${ESC(x.m)}</b></span><span class="lpx-n">${x.n}</span><i class="lpx-sp"></i><span class="lpx-ics">${x.sel ? `<button data-pxm="${ESC(x.sel)}" title="vybrať">${ic('s')}</button>` : ''}</span></div>`).join('') + '</div>' : '') + '</div>';
   }).join('') + '</div>';
 }

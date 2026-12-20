@@ -153,3 +153,4 @@
 - 19. 12. rozloženie: úplne vľavo úzka lišta s výberom (Hladiny · Prvky strechy · Spoje), vedľa nej možnosti; vpravo Materiál a Bloky (do polovice) a pod nimi zobrazenie ako v SCIA; dole nástroje 3D vľavo a 2D vpravo. Automatické spoje a hladiny DXF dostanú miesto neskôr.
 
 - 20. 12.: veľmi citlivý na súmernosť a zarovnanie (ikony na stred, rovnaké okraje). Nový štýl očakáva hneď aj na všetkom súvisiacom – nemusí to vymenúvať. Svieti len to, čo je zapnuté; sivé podfarbenia nechce. Vyskakovacie okná sa majú zatvárať klikom mimo.
+- 20. 12.: 2D a 3D bez rozdielov – ľavý panel (prvky, hladiny, stavy) aj spodná lišta majú byť v oboch rovnaké; čo je v paneli, nemá byť znova v lište. Stavy hladín pomenované, ľubovoľne veľa (výber + menu).
