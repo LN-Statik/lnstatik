@@ -2763,3 +2763,9 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .dw-bar .dw-lv [data-lvo]{width:32px!important;padding:0!important;display:inline-grid!important;place-items:center;border-radius:50%!important}
 #pg .dw-bar .dw-lv [data-lvo].on{background:var(--isl-act)!important}
 #pg .p2-vis .vis-b button[data-tg].on{background:var(--isl-act)!important;color:#fff!important;border-radius:50%!important}
+/* 20. 12.: hlavička panela súmerná – rovnaké štvorce, na stred */
+.vz-lpt .lp-tabs{padding:6px 7px!important;gap:6px!important;align-items:center}
+.vz-lpt .lp-tabs button,.vz-lpt .lp-tabs button.lpm{width:30px!important;height:30px!important;border-radius:9px!important;display:grid!important;place-items:center!important;padding:0!important}
+.vz-lpt .lp-tabs button.lpm{color:#8A96A3}
+#pg .vz-lp-slim .vz-lpt .lp-tabs{justify-content:center;gap:4px!important;padding:6px 3px!important}
+#pg .vz-lp-slim .vz-lpt .lp-tabs button.lpm{width:30px!important}
