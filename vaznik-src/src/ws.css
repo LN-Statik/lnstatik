@@ -2778,3 +2778,8 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 /* 20. 12. používateľ: starý panel zobrazenia v 3D „vymaž, nechceme ho už vidieť“ – skrytý vždy (aj pri prepínaní 2D/3D, kým sa nastaví nový) */
 #pg .an-side.n{visibility:hidden!important}
 #pg .an-side.n .an-fly{visibility:visible!important}
+/* 20. 12. používateľ (varianta 1): zapnutá ikona = pôvodné farby ikony, pod ňou len jemný neutrálny plochý kruh – bez fialovej / modrej výplne, bez žiary */
+#pg .dw-bar .dw-tb.on,#pg .dw-bar .dw-lv [data-lvo].on,#pg .p2-bot .p2-tools button.on,#pg .p2-visw .vis-c button.on,#pg .p2-vis .vis-b button.on,#pg .vz-vis3 button.on,#pg .vz-rail button.on{background:rgba(255,255,255,.05)!important;box-shadow:none!important;color:var(--isl-ic,#C3CCD6)!important;filter:none!important}
+#pg .dw-bar .dw-tb.on svg,#pg .p2-bot .p2-tools button.on svg,#pg .p2-visw .vis-c button.on svg,#pg .p2-vis .vis-b button.on svg,#pg .vz-vis3 button.on svg{filter:none!important}
+#pg .dw-bar .dw-tb.on::before,#pg .dw-bar .dw-tb.on::after,#pg .p2-bot .p2-tools button.on::before,#pg .p2-bot .p2-tools button.on::after{display:none!important}
+#pg .p2-vis .vis-b button[data-tg].on{background:rgba(255,255,255,.05)!important;color:var(--isl-ic,#C3CCD6)!important}
