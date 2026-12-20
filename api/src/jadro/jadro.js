@@ -9,7 +9,7 @@
 //      známe schválené zariadenie  → krok 'hotovo' + token relácie
 //   3. správca schvaľuje zariadenia v nastaveniach (/jadro/sprava/…), vždy s kódom z overovacej appky
 import {token, sha256, nahodne, b64u, rovnake, hesloHash, zasifruj, desifruj} from './krypto.js';
-import {base32, over as totpOver, uri as totpUri} from './totp.js';
+import {base32, over as totpOver, uri as totpUri, posun as totpPosun} from './totp.js';
 import {kluc as klucZ, odtlacok, podpisSedi, popis} from './zariadenie.js';
 
 // Hranice jadra (jedno miesto; neskôr v nastaveniach správcu)
@@ -144,7 +144,7 @@ export async function jadro(req, env, cesta, b, ip, kraj) {
     const L = await listok(env, b.listok, 'totp'); if (!L) chyba(400, 'Nastavenie vypršalo – prihlás sa znova');
     if (await zamknute(env, 'm:' + L.pouzivatel)) chyba(429, 'Priveľa pokusov – skús neskôr');
     const d = JSON.parse(L.data), t32 = await desifruj(env.JADRO_TAJNE, d.t), k = await totpOver(t32, b.kod, 0);
-    if (!k) { await chybaPrihlasenia(env, L.pouzivatel, ip); chyba(401, 'Kód nesedí – skontroluj čas v mobile a skús znova'); }
+    if (!k) { await chybaPrihlasenia(env, L.pouzivatel, ip); const p = await totpPosun(t32, b.kod); chyba(401, p != null ? `Kód je z iného času – hodiny v mobile idú ${p > 0 ? 'napred' : 'pozadu'} asi o ${Math.abs(p)} min. Zapni v mobile automatický čas a skús znova.` : 'Kód nesedí – v appke použi položku LNStatik z tohto QR kódu (staré zmaž) a skús znova'); }
     await db(env).prepare('DELETE FROM listky WHERE token_hash=?').bind(L.token_hash).run();
     await db(env).prepare('UPDATE pouzivatelia SET totp_tajne=?, totp_posledny=?, totp_nove=NULL WHERE login=? AND totp_tajne IS NULL').bind(d.t, k, L.pouzivatel).run();
     const kody = Array.from({length: 10}, zaloznyKod); await db(env).prepare('DELETE FROM zalozne_kody WHERE pouzivatel=?').bind(L.pouzivatel).run();

@@ -31,6 +31,7 @@ try {
   const T = r.j.tajne, L = r.j.listok;
   { const r2 = await prihlas(Z2, 'l.nagy', HESLO0); chk('QR sa pri ďalšom pokuse nemení', r2.j.krok === 'totp-nastav' && r2.j.tajne === T, r2.j.tajne); }
   chk('zlý kód appky', (await req('/jadro/totp-potvrd', {listok: L, kod: '000000'})).s === 401);
+  { const r3 = await req('/jadro/totp-potvrd', {listok: L, kod: await kodPre(T, krokTeraz() - 10)}); chk('kód z posunutého času sa neprijme, ale ohlási posun', r3.s === 401 && /pozadu asi o 5 min/.test(r3.j.chyba), r3.j.chyba); }
   r = await req('/jadro/totp-potvrd', {listok: L, kod: await kodPre(T, krokTeraz())});
   chk('appka nastavená, prvé zariadenie povolené', r.j.krok === 'hotovo' && r.j.token && r.j.zalozne && r.j.zalozne.length === 10, JSON.stringify(r.j));
   let tok1 = r.j.token; const ZAL = r.j.zalozne;

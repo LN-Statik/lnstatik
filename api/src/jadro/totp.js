@@ -17,4 +17,7 @@ export async function over(tajne32, kod, posledny, ms = Date.now()) {
   for (const k of [t - 1, t, t + 1]) { if (k <= posledny) continue; if (await kodPre(tajne32, k) === kod) return k; }
   return 0;
 }
-export const uri = (tajne32, login) => `otpauth://totp/${encodeURIComponent('LNStatik:' + login)}?secret=${tajne32}&issuer=LNStatik&algorithm=SHA1&digits=6&period=30`;
+export const uri = (tajne32, login) => `otpauth://totp/LNStatik:${encodeURIComponent(login)}?secret=${tajne32}&issuer=LNStatik&algorithm=SHA1&digits=6&period=30`;
+
+// pri nesprávnom kóde: zistí, či nie je z posunutého času (mobil má zlé hodiny) – vráti posun v minútach alebo null. Kód sa tým NEPRIJME.
+export async function posun(tajne32, kod, ms = Date.now()) { if (!/^\d{6}$/.test(kod || '')) return null; const t = krokTeraz(ms); for (let d = 2; d <= 20; d++) for (const k of [t - d, t + d]) if (await kodPre(tajne32, k) === kod) return Math.round((k - t) / 2); return null; }

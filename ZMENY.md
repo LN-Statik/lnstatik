@@ -1,6 +1,10 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-20 23:02 – overovacia appka: QR so štandardným názvom LNStatik:l.nagy; pri zlom kóde ohlási posunutý čas v mobile
+- `api/src/jadro/jadro.js`
+- `api/src/jadro/totp.js`
+
 ## 2026-12-20 22:58 – QR overovacej appky sa vytvorí raz a pri ďalších pokusoch ostáva rovnaký (mobil nezakladá nové kontá)
 - `api/src/jadro/jadro.js`
 - `app/jadro/obrazovka.js`
