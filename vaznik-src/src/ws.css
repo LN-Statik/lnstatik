@@ -2740,3 +2740,25 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .dw-bar .dw-r1{height:42px}
 #pg .p2-visw,#pg .vz-vis3{height:44px!important;box-sizing:border-box!important}
 #pg .vz-lpon .p2-bot{box-sizing:border-box!important;height:44px!important;display:flex!important;align-items:center}
+/* 20. 12. používateľ: jedno tlačidlo štíhle ⇄ podrobné + úchyt na okraji panela na skrytie; bez šípky posúvania v knižnici */
+#pg .vz-lpon .p2-sb{display:none!important}
+.vz-lph{position:absolute;top:50%;transform:translateY(-50%);z-index:12;width:14px;height:48px;padding:0;border:1px solid rgba(255,255,255,.06);border-left:0;border-radius:0 8px 8px 0;background:var(--isl-bg,#1A1D24);color:#6E7A88;display:grid;place-items:center;cursor:pointer;pointer-events:auto;margin-left:-1px}
+.vz-lph:hover{color:#E8EEF5}
+.vz-lph[hidden]{display:none}
+#pg .vz-lp-off .vz-lph{margin-left:0}
+/* 20. 12. používateľ: „výber prvku je škaredý a vyčnieva cez panel“ – jemné pozadie a značka vľavo, vnútri panela */
+#pg .vz-lpon .p2-side .sr,#pg .vz-lpon .sp-lib .sr{box-sizing:border-box!important}
+#pg .vz-lpon .p2-side .p2-lib .sr.on,#pg .vz-lpon .sp-lib .sr.on{border-color:transparent!important;background:rgba(122,140,240,.16)!important;box-shadow:inset 2px 0 0 #7A8CF0!important;border-radius:8px!important}
+#pg .vz-lpon .p2-side.cmp .sr{width:calc(100% - 8px)!important;margin:0 4px!important}
+/* 20. 12.: náhľad ukladaného symbolu zreteľný + značka stredu; ikony v štíhlej knižnici na stred */
+.p2-ghost{opacity:.92!important;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 5px rgba(90,168,255,.55))}
+.p2-ghost.on{opacity:1!important}
+.p2-gc{pointer-events:none;fill:none;stroke:#FFD25A;stroke-width:1.4px;vector-effect:non-scaling-stroke}
+.p2-gc *{vector-effect:non-scaling-stroke}
+#pg .vz-lpon .p2-side.cmp .sr .si{width:100%!important;display:grid!important;place-items:center!important;margin:0!important}
+#pg .vz-lpon .p2-side.cmp:not(.wide) .sr{justify-content:center!important;padding:0!important}
+#pg .vz-lpon .p2-side section{padding-left:0!important;padding-right:0!important}
+/* 20. 12. používateľ: pole podlažia širšie (dlhšie meno sa zmestí); „len toto“ ako ikona */
+#pg .dw-bar .dw-lv select{min-width:118px!important;max-width:170px}
+#pg .dw-bar .dw-lv [data-lvo]{width:32px!important;padding:0!important;display:inline-grid!important;place-items:center;border-radius:50%!important}
+#pg .dw-bar .dw-lv [data-lvo].on{background:var(--isl-act)!important}
