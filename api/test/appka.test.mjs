@@ -36,9 +36,9 @@ try {
   chk('projekty', await cakajNadpis(A, 'Projekty')); await W(500);
   chk('bez priečinka výzva na výber', /Vyber priečinok/.test(await A.$eval('.pj-prazdne', e => e.textContent)));
   await A.evaluate(() => { const d = (name, deti = []) => ({kind: 'directory', name, async *entries() { for (const c of deti) yield [c.name, c]; }, queryPermission: async () => 'granted', requestPermission: async () => 'granted'});
-    window.showDirectoryPicker = async () => d('Projekty', [d('26ZK001 Skúšobný projekt'), d('26ZK002 <img src=x onerror=alert(1)>'), d('2025', [d('25ZK010 Starší projekt')]), d('Ostatné')]); });
+    window.showDirectoryPicker = async () => d('Projekty', [d('26ZK001 Skúšobný projekt'), d('26ZK002 <img src=x onerror=alert(1)>'), d('2025', [d('25ZK010 Starší projekt')]), d('26ZK157_RD_Skusobny_dom'), d('Ostatné')]); });
   await A.click('.pj-prazdne .tl-hl'); await W(800); await snimka(A, '4-projekty');
-  chk('zoznam z priečinka (aj z ročného podpriečinka)', (await A.$$('.pj-riadok')).length === 3, String((await A.$$('.pj-riadok')).length));
+  chk('zoznam z priečinka (aj z ročného podpriečinka)', (await A.$$('.pj-riadok')).length === 4 && (await A.$$eval('.pj-riadok', R => R.map(r => r.textContent).join('|'))).includes('26ZK157RD Skusobny dom'), String((await A.$$('.pj-riadok')).length));
   chk('doplnené zo servera (klient)', (await A.$$eval('.pj-riadok', R => R.map(r => r.textContent).join('|'))).includes('Klient s.r.o.'));
   chk('umiestnenie ukazuje priečinok', (await A.$eval('.pj-um span', e => e.textContent)) === 'Projekty');
   chk('text z dát sa nespustí (len text)', !(await A.$('.pj-riadok img')));
