@@ -34,6 +34,7 @@
 7. Práca v noci a v rýchlosti → menšie kroky (pracovná disciplína vyššie).
 
 ## Chyby riadenia (nerobiť znova)
+- 20. 12.: `classList.add/remove` vyvolá zmenu atribútu aj keď sa nič nemení → MutationObserver na tej istej triede beží dokola (stále prekresľovanie). Vo väzbách na MutationObserver používať `toggle(x, true/false)`. Nový diagnostický test `vaznik-src/test/diagnostika.mjs` púšťať pred nasadením (ZLE 0). V testoch klikať myšou (`p.mouse.click`), nie `element.click()` – inak sa obíde výber oknom a zatváranie okien klikom mimo.
 - 19. 12. („vidím, že máš v hlave chaos… sprav si v kódoch poriadok“): po veľkých zmenách sa kód nahromadil (stará cesta importu vedľa novej, 370 kB uzáver, 5 skrytých nedefinovaných mien = pád pri kliknutí). → Po každom väčšom úseku: `tools/kod/kontrola.mjs` (0 chýb), `mrtvy.mjs`, mapa v `STRUKTURA.md`; staré cesty hneď vyhodiť, nie nechávať „pre istotu“. Pri hľadaní čítať len skupinu z mapy.
 - 19. 12. (sekanie): pri pohybe myši nikdy nemerať rozloženie stránky (getBoundingClientRect, offsetHeight) – `rectOf` zo `spolocne/rect.js`; výpočty pri pohybe držať v pamäti (kľúč raz na pohyb, strom hrán na zásah lúčom). Grafika má vždy 6 rovín rezu, aby sa pri reze neprekladali programy.
 - 13. 12.: „vycentruj“ som riešil len odstup textu od ikon a nepozrel som, či sú samotné ikony rovnaké (jedna mala iný okraj a menšiu kresbu). Pri zarovnaní vždy zmerať všetky prvky radu (getBoundingClientRect) a dorovnať veľkosť aj medzery, až potom ukázať.
