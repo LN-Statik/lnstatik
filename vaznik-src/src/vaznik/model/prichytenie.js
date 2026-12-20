@@ -21,10 +21,10 @@ const svg = (p, w = 16) => `<svg viewBox="0 0 20 20" width="${w}" height="${w}" 
 const IC = {end: '<path d="M3 16L14 5"/><rect x="11.5" y="2.5" width="5" height="5" fill="currentColor" fill-opacity=".25"/>', mid: '<path d="M2 15L18 5"/><path d="M10 6.5l3 5h-6z" fill="currentColor" fill-opacity=".25"/>',
   int: '<path d="M3 4l14 12M17 4L3 16"/>', per: '<path d="M3 16h14M10 16V4"/><path d="M10 12h3v4"/>', nea: '<path d="M3 15L17 5"/><circle cx="10" cy="10" r="2.5"/>', ext: '<path d="M3 15L11 9"/><path d="M11 9l7-5" stroke-dasharray="1.5 2"/>',
   hv: '<path d="M5 3v12h12"/>', zv: '<path d="M10 17V3M7 6l3-3 3 3"/>', par: '<path d="M3 13L13 3M7 17L17 7"/>', kol: '<path d="M3 17L15 5"/><path d="M7 7l6 6"/>', spad: '<path d="M3 6l14 9"/><path d="M13 15h4v-4"/>'};
-export const SNP_ROWS = {snapOn: ['Prichytenie', 'on', [['end', 'koniec'], ['mid', 'stred'], ['int', 'priesečník'], ['per', 'kolmo'], ['nea', 'na prvku'], ['ext', 'predĺženie']]],
+const SNP_ROWS = {snapOn: ['Prichytenie', 'on', [['end', 'koniec'], ['mid', 'stred'], ['int', 'priesečník'], ['per', 'kolmo'], ['nea', 'na prvku'], ['ext', 'predĺženie']]],
   ortho: ['Smery', 'ort', [['hv', 'vodorovne / zvislo'], ['zv', 'zvislo hore (3D)'], ['par', 'rovnobežne s prvkom'], ['kol', 'kolmo k prvku'], ['spad', 'v spáde strechy (3D)']]]};
 const SW = on => `<i class="snp-sw${on ? ' on' : ''}"></i>`;
-export function snpPopHtml(k) { const R = SNP_ROWS[k]; if (!R) return ''; const [nm, mk, L] = R;
+function snpPopHtml(k) { const R = SNP_ROWS[k]; if (!R) return ''; const [nm, mk, L] = R;
   return `<div class="snp-pop" data-snp="${k}"><div class="snp-h" data-snk="${mk}"><b>${nm}</b><span>${k === 'ortho' ? 'vynútiť (F8)' : 'zapnuté (F3)'}</span>${SW(SNP[mk])}</div>${L.map(([q, n]) => `<div class="snp-r${SNP[mk] || k === 'ortho' ? '' : ' dim'}" data-snk="${q}">${svg(IC[q])}<span>${n}</span>${SW(SNP[q])}</div>`).join('')}</div>`; }
 /* otvorí / zavrie okno nad tlačidlom b (host = oblasť, kam sa vloží); onChange po každej zmene */
 export function snpPopToggle(b, host, onChange) { const k = b.dataset.tg; const old = document.querySelector('.snp-pop'); const same = old && old.dataset.snp === k; if (old) old.remove(); document.querySelectorAll('[data-tg].pop').forEach(x => x.classList.remove('pop')); if (same) return false; b.classList.add('pop');
@@ -35,7 +35,7 @@ export function snpPopToggle(b, host, onChange) { const k = b.dataset.tg; const 
   const out = ev => { if (!m.isConnected) { document.removeEventListener('pointerdown', out, true); return; } if (m.contains(ev.target) || (b.isConnected ? b : document.querySelector('[data-tg="' + k + '"]:not([hidden])') || b).contains(ev.target)) return; m.remove(); document.querySelectorAll('[data-tg].pop').forEach(x => x.classList.remove('pop')); document.removeEventListener('pointerdown', out, true); };
   setTimeout(() => document.addEventListener('pointerdown', out, true), 0); return true; }
 /* uhol v lište: ikona (zapnúť / vypnúť) + číslo */
-export const ANG_IC = svg('<path d="M3 16h14"/><path d="M3 16L14 5"/><path d="M9 16a6 6 0 0 0-1.8-4.2"/>', 20);
+const ANG_IC = svg('<path d="M3 16h14"/><path d="M3 16L14 5"/><path d="M9 16a6 6 0 0 0-1.8-4.2"/>', 20);
 export const angHtml = () => `<span class="snp-ang"><button data-snang class="ic${SNP.ang ? ' on' : ''}" title="kresliť podľa uhla – zapnúť / vypnúť (aj násobky uhla)">${ANG_IC}</button><input data-snangv value="${angV()}" inputmode="decimal" maxlength="5" title="uhol v stupňoch – klikni a píš, Enter"><b>°</b></span>`;
 export function angWire(root, onChange) { root.querySelectorAll('[data-snang]').forEach(b => b.onclick = ev => { ev.stopPropagation(); SNP.ang = !SNP.ang; snpSave(); root.querySelectorAll('[data-snang]').forEach(x => x.classList.toggle('on', SNP.ang)); if (onChange) onChange(); });
   root.querySelectorAll('[data-snangv]').forEach(i => { i.onpointerdown = ev => ev.stopPropagation(); const ok = () => { const v = parseFloat(String(i.value).replace(',', '.')); if (v > 0 && v <= 90) { SNP.angV = Math.round(v * 100) / 100; SNP.ang = true; snpSave(); } i.value = angV(); root.querySelectorAll('[data-snang]').forEach(x => x.classList.toggle('on', SNP.ang)); if (onChange) onChange(); };

@@ -1322,9 +1322,8 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-svg .p2-sy > g:has(.pj){filter:drop-shadow(0 0 1.5px #000)!important}      /* projektové detaily: sýta bordová bez zosvetlenia */
 /* 12. 12.: tabuľka zaťažení z Pamiru (vedľa A) */
 /* 12. 12.: zámky hladín */
-.p2-lyr label{position:relative}.p2-lyr .p2-lk{flex:none;width:24px;height:22px;display:grid;place-items:center;border:0;background:none;border-radius:6px;color:rgba(255,255,255,.28);cursor:pointer;padding:0;min-height:0}
-.p2-lyr .p2-lk:hover{color:var(--ink);background:rgba(255,255,255,.06)}.p2-lyr .p2-lk.on{color:#D9B26A}
-.p2-lyr label{display:flex!important;align-items:center;flex-wrap:nowrap!important;gap:8px}.p2-lyr label span{flex:1;min-width:0}.p2-lyr label em{margin-left:auto}.p2-lyr .p2-lk{margin-left:2px}
+.p2-lyr label{position:relative}
+.p2-lyr label{display:flex!important;align-items:center;flex-wrap:nowrap!important;gap:8px}.p2-lyr label span{flex:1;min-width:0}.p2-lyr label em{margin-left:auto}
 /* 12. 12. používateľ: tabuľka zaťažení – voľnejšie, v novom štýle okien */
 /* 12. 12. používateľ (variant 5d): výber symbolov v 2D – bez obdĺžnika; pod myšou sa symbol prefarbí na bielo, vybraný na modro, s jemnou žiarou */
 .p2-s .hit,.p2-s.hv .hit,.p2-s.on .hit,.p2-s.hv.on .hit{fill:transparent!important;stroke:none!important}
@@ -1422,8 +1421,6 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .pf-rd .pf-h4{margin:14px 0 6px}.pf-rd .pf-h4:first-child{margin-top:4px}.pf-rdt td{padding:6px 8px}.pf-rdt td:first-child{color:var(--ink2);width:46%}.pf-rdt td.v{font-weight:600;white-space:nowrap}.pf-rdt td.n{color:var(--ink3,#8A8F98);text-align:right;font-size:12px}
 .pf-rd-e{color:var(--ink2);padding:18px 4px}
 /* 13. 12.: súhrn – prvky strechy (klik = označiť v pôdoryse) */
-.sj-pv{margin-top:2px}.sj-bl .sj-ob{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:7px;font-size:12px;background:none;border:0;color:inherit;cursor:pointer;text-align:left}
-.sj-bl .sj-ob:hover{background:rgba(255,255,255,.04)}.sj-bl .sj-ob.on{background:rgba(47,134,255,.16);color:#CFE2FF}
 /* 13. 12.: steny v pôdoryse plné – odlíšené od krovu */
 .p2-svg .p2-stf{stroke:none}.p2-svg .p2-stfk{fill:#3A2A24}
 .vk-sheet .p2-stf{fill:#E4E5E7}.vk-sheet .p2-stfp{fill:#F0F1F2}.vk-sheet .p2-stfk{fill:#E9D9D2}
@@ -1435,10 +1432,6 @@ td.ks{display:table-cell;width:34px;height:auto;border-radius:0;background:none!
 .p2-svg text.p2-pop{fill:#574D43}
 .vk-sheet .p2-geo .p2r-pom{fill:#EFE3C4;stroke:#8C7A55}.vk-sheet .p2-obg .p2r-prvok{stroke:#1F2328;stroke-dasharray:calc(var(--mm) * 4.5) calc(var(--mm) * 1) calc(var(--mm) * .35) calc(var(--mm) * 1)}.vk-sheet > g text.p2-pop{fill:#3C4148}
 /* 13. 12.: prvky strechy po kategóriách – rozbalená najviac jedna */
-.sj-pc{border-top:1px solid rgba(255,255,255,.05)}.sj-pc:first-of-type{border-top:0}
-.sj-pch{display:flex;align-items:center;gap:8px;width:100%;padding:7px 6px;background:none;border:0;color:inherit;font-size:12.5px;cursor:pointer;border-radius:7px;text-align:left}
-.sj-pch:hover{background:rgba(255,255,255,.04)}.sj-pch b{min-width:26px;font-weight:600}.sj-pch span{flex:1;color:#8A8F98;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sj-pch i{font-style:normal;color:#9CCBB0;font-variant-numeric:tabular-nums}.sj-pch svg{color:#6E737B}
-.sj-pc.op .sj-pch{color:#E4E6EA}.sj-pc.op .sj-bl{padding:2px 0 8px}
 /* 13. 12. používateľ: súhrn ≡ vždy rovnako veľký – celá výška, pevná šírka, tri rovnaké časti (Materiál · Bloky · Prvky strechy), každá sa posúva sama */
 #pg .p2-sumw:not([hidden]){display:flex;flex-direction:column;top:12px;max-height:none;width:280px;overflow:hidden;padding:6px 0 6px!important}
 #pg .p2-sumw .sj-sec{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent;padding:0 16px}
@@ -1463,11 +1456,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .p2-tb4 button{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px;min-height:0;line-height:1}#pg .p2-tb4 button svg{display:block}      /* 13. 12.: symboly · A · súhrn na osi lišty ako ostatné nástroje (boli 2 px vyššie) */
 /* 13. 12. používateľ: výšky častí súhrnu podľa obvyklého obsahu (pevné): Materiál 35 %, Bloky 20 %, Prvky strechy 45 % */#pg .p2-sumw .sj-sec:nth-child(3){flex:9 1 0}
 /* 13. 12. používateľ: prvky v kategórii pod sebou (jeden stĺpec), odsadené pod nadpisom – jasné, čo je nadpis a čo prvok */
-#pg .sj-pc.op .sj-pch{background:rgba(255,255,255,.035)}
-#pg .sj-pc .sj-bl{display:flex!important;flex-direction:column;gap:0;margin:2px 0 8px 18px;padding:0 0 0 10px!important;border-left:1px solid rgba(255,255,255,.09)}
-#pg .sj-pc .sj-bl .sj-ob{width:100%;padding:4px 8px;font-size:12px;color:#9EA3AB}
-#pg .sj-pc .sj-bl .sj-ob b{font-weight:500;color:#C4C8CE}#pg .sj-pc .sj-bl .sj-ob i{color:#7E848C;opacity:1}
-#pg .sj-pc .sj-bl .sj-ob.on b{color:#CFE2FF}
 /* 13. 12. používateľ: okno zloženia bloku – moderné (sklo ako ostatné okná), skupiny ako nadpisy, rovnaký prostriedok zlúčený, bez rámikov */
 #pg .sj-pop.sj-pop3{width:360px;padding:12px 12px 10px;border-radius:14px;background:var(--glass-bg2)!important;backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-bd,rgba(255,255,255,.08));box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #pg .sj-pop3 .sj-ph{gap:10px;margin:0 0 8px;padding:0 2px}#pg .sj-pop3 .sj-pi{width:36px;height:36px;border-radius:10px}#pg .sj-pop3 .sj-ph b{font-size:15px;font-weight:600}#pg .sj-pop3 .sj-ph small{font-size:11.5px;color:#7E848C}
@@ -2111,28 +2099,8 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .gr-c{display:grid;grid-template-columns:26px 1fr auto;align-items:center;padding:6px 4px 2px;margin-top:4px}
 #pg .gr-c:first-child{margin-top:0}
 #pg .gr-c b{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#9CC2FF;font-weight:600}
-#pg .gr-c i,#pg .gr-r i{font-style:normal;font-size:11px;color:var(--muted);text-align:right}
-#pg .gr-r{display:grid;grid-template-columns:26px 1fr auto 36px;align-items:center;gap:4px;padding:2px 4px;border-radius:6px}
-#pg .gr-r:hover{background:rgba(255,255,255,.04)}
-#pg .gr-r span{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#pg .gr-r span b{display:inline-block;min-width:22px;font-weight:600}
-#pg .gr-r.off span,#pg .gr-r.off i{opacity:.45}
-#pg .gr-e{width:24px;height:22px;display:grid;place-items:center;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:5px;padding:0}
-#pg .gr-e.on{color:#CFE2FF}
-#pg .gr-s{font-size:10.5px;padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:none;color:var(--muted);cursor:pointer}
-#pg .gr-s:hover{color:var(--ink);border-color:rgba(255,255,255,.25)}
-#pg .gr-a{margin-top:8px;font-size:11.5px;padding:5px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:none;color:var(--ink);cursor:pointer}
+#pg .gr-c i{font-style:normal;font-size:11px;color:var(--muted);text-align:right}
 /* 15. 12. 2D – skupiny v „Prvky strechy“ */
-.sj-pc.gr-pc{display:grid;grid-template-columns:26px 1fr auto;align-items:center}
-.sj-pc.gr-pc .sj-bl{grid-column:1/-1}
-.sj-pc.gr-pc.off .sj-pch{opacity:.45}
-.sj-pv .gr-c{display:grid;grid-template-columns:26px 1fr auto;align-items:center;padding:8px 4px 2px}
-.sj-pv .gr-c b{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#9CC2FF;font-weight:600}
-.sj-pv .gr-c i{font-style:normal;font-size:11px;color:var(--muted)}
-.sj-pv .gr-e{width:24px;height:22px;display:grid;place-items:center;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:5px;padding:0}
-.sj-pv .gr-e.on{color:#CFE2FF}
-.sj-pv .gr-s{font-size:10.5px;padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:none;color:var(--muted);cursor:pointer;margin-left:4px}
-.sj-pv .gr-a{margin-top:8px;width:100%;font-size:11.5px;padding:5px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:none;color:var(--ink);cursor:pointer}
 /* 15. 12. knižnica prierezov */
 #pg .zt .sx-bh{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #pg .zt .sx-bh input{width:56px;text-align:right;padding:4px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:var(--ink)}
@@ -2144,7 +2112,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 #pg .gr-f button.on{background:rgba(111,168,255,.18);border-color:rgba(111,168,255,.5)}
 #pg .gr-f select{background:rgba(255,255,255,.04)}
 #pg .gr-f .gr-x{color:var(--muted)}
-.sj-pc.gr-pc .sj-pch{min-width:0}.sj-pc.gr-pc .sj-pch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
 /* 15. 12. zaťažovací stav – postup 1–4 */
 #pg .zt .zt-hd{display:flex;align-items:center;gap:10px;padding:4px 4px 14px}
 #pg .zt .zt-hd>i{width:12px;height:12px;border-radius:3px}
@@ -2342,19 +2309,6 @@ html.vz-new #pg #ws-rf{color:#E0566F!important;position:relative}html.vz-new #pg
 /* 17. 12. používateľ: Podlažia – čistá tabuľka bez popisov */
 .dw-rm.dw-lt{width:360px!important}
 .dw-lt2{display:flex;flex-direction:column;gap:2px;margin-top:4px}
-.dw-lth,.dw-ltr{display:grid;grid-template-columns:72px 1fr 1fr 1fr 22px;gap:6px;align-items:center}
-#pg .dw-ltx{width:22px;height:22px;padding:0;border:0;background:transparent;color:#8A929C;font-size:12px;border-radius:5px;cursor:pointer;opacity:0}
-#pg .dw-ltr:hover .dw-ltx{opacity:1}
-#pg .dw-ltx:hover{color:#FF8A8A;background:rgba(255,255,255,.06)}
-.dw-lth span{font-size:10.5px;color:#7C8188;text-align:right;padding:0 8px 4px;letter-spacing:.02em}
-.dw-ltr{border-radius:8px;padding:2px 2px}
-.dw-ltr.on{background:rgba(111,168,255,.10);box-shadow:inset 2px 0 0 #6FA8FF}
-#pg .dw-ltr input{height:28px;width:100%;box-sizing:border-box;background:transparent;border:1px solid transparent!important;border-radius:6px;color:#E8EBEE;font-size:13px;text-align:right;padding:0 8px;font-variant-numeric:tabular-nums}
-#pg .dw-ltr input:hover{border-color:rgba(255,255,255,.1)!important}
-#pg .dw-ltr input:focus{border-color:rgba(111,168,255,.6)!important;background:rgba(0,0,0,.25);outline:none}
-#pg .dw-ltr .dw-ltn{text-align:left;font-weight:600}
-#pg .dw-lt .dw-ladd{display:inline-flex;align-items:center;gap:6px;margin-top:8px;height:28px;padding:0 10px!important;border-radius:7px;background:transparent;border:1px dashed rgba(255,255,255,.14)!important;color:#AEB4BB;font-size:12px;width:100%;justify-content:center}
-#pg .dw-lt .dw-ladd:hover{color:#E8EBEE;border-color:rgba(255,255,255,.3)!important}
 /* 17. 12. používateľ: „tento panel (prút) sa mi páči – prerob aj väzník podľa tohoto“ – panel väzníka v rovnakom štýle ako panel prútu (.dw-pm) */
 body #pg .an-prop.an-prop2{flex-direction:column;width:290px;background:rgba(18,20,24,.94);border:1px solid rgba(255,255,255,.07);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.35);color:#E8EBEE;font-size:12px}
 body #pg .an-prop2 .pp-tabs{flex-direction:row;gap:2px;padding:8px 10px 0;border-right:0;order:0}
@@ -2417,14 +2371,6 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 /* 18. 12. rýchle náhľady hladín (Spoje…) */
 /* 18. 12. rýchle náhľady – riadky v štýle appky, tlačidlo na lište */
 /* 18. 12. rýchle náhľady 1 · 2 · 3 na lište (zaškrtávacie polia) */
-.p2-qs{display:inline-flex;gap:4px;align-items:center;margin:0 2px}
-.p2-qs button{width:22px!important;height:22px!important;min-width:0!important;padding:0!important;border-radius:6px!important;border:1.5px solid rgba(255,255,255,.32)!important;background:none!important;color:rgba(255,255,255,.7)!important;font:600 11px system-ui,sans-serif!important;display:grid;place-items:center;cursor:pointer}
-.p2-qs button.empty{border-style:dashed!important;color:rgba(255,255,255,.35)!important;border-color:rgba(255,255,255,.2)!important}
-.p2-qs button:hover{border-color:rgba(255,255,255,.6)!important;color:#fff!important}
-.p2-qs button.on{background:#8E2A40!important;border-color:#D47A88!important;color:#fff!important}
-.p2-qsm{position:absolute;z-index:30;transform:translate(-50%,-100%);display:flex;flex-direction:column;gap:2px;padding:5px;background:rgba(16,18,22,.97);border:1px solid rgba(255,255,255,.1);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-.p2-qsm button{border:0;background:none;color:var(--ink);font:12.5px system-ui,sans-serif;text-align:left;padding:7px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
-.p2-qsm button:hover{background:rgba(255,255,255,.07)}.p2-qsm button.bad{color:#FF9AA6}
 /* 18. 12. pôdorys: výber oknom aj stien a prvkov modelu – zvýraznenie, náhľad posunu, lišta akcií */
 .p2-osg{pointer-events:none}.p2-osg .p2-ose{fill:none;stroke:#5AA0FF;stroke-width:1px}      /* 18. 12. používateľ: tenko, žiadna plná plocha */.p2-oref{stroke:#FFFFFF;stroke-width:1.4px}
 .p2-osgh{fill:none;stroke:#D47A88;stroke-width:1px;stroke-dasharray:6 4}
@@ -2449,7 +2395,7 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .vz-ovl{position:absolute;inset:0;z-index:2;pointer-events:none}.vz-ovl .p2-host,.vz-ovl .p2{pointer-events:none}
 .vz .vz-ovl .p2-svg,.vzk .vz-ovl .p2-svg,.vz-ovl .p2-svg{background:transparent!important}
 .vz-ovl .p2-geo,.vz-ovl .p2-obg,.vz-ovl .p2-osg{display:none}      /* 19. 12. používateľ: názvy prvkov (N2.2…) z výkresu aj v 2D */
-.vz-ovl .p2-side,.vz-ovl .p2-bot,.vz-ovl .p2-lyr,.vz-ovl .p2-sumw,.vz-ovl .p2-bk,.vz-ovl .p2-qsm,.vz-ovl .p2-obar{pointer-events:auto}
+.vz-ovl .p2-side,.vz-ovl .p2-bot,.vz-ovl .p2-lyr,.vz-ovl .p2-sumw,.vz-ovl .p2-bk,.vz-ovl .p2-obar{pointer-events:auto}
 .vz-ovl .p2-bot{bottom:auto;top:12px}
 .vz-win{position:absolute;z-index:5;pointer-events:none;border:1px solid #5AA0FF;background:rgba(90,160,255,.08)}.vz-win.cr{border-style:dashed;border-color:#6FCF7F;background:rgba(111,207,127,.08)}
 .vz-ovl .p2-svg text{paint-order:stroke;stroke:rgba(16,18,21,.9);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
@@ -2493,21 +2439,12 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .p2-bot .p2-tools button.on{background:var(--isl-act)!important;color:#F2F4FF!important;box-shadow:var(--isl-glow)!important}
 #pg .p2-bot .p2-tools button svg{width:19px!important;height:19px!important}
 #pg .p2-bot .p2-tools > i{width:1px!important;height:22px!important;background:rgba(255,255,255,.09)!important;margin:0 6px!important}
-#pg .p2-bot [data-tool="sel"],#pg .p2-tb4 [data-pb="sym"],#pg .p2-tb4 [data-pb="sum"],#pg .p2-bot .p2-qs,#pg .p2-bot [data-lyr]{display:none!important}
+#pg .p2-bot [data-tool="sel"],#pg .p2-tb4 [data-pb="sym"],#pg .p2-tb4 [data-pb="sum"],#pg .p2-bot [data-lyr]{display:none!important}
 /* pravý ostrov – 2D */
 .p2-visw{position:absolute;right:12px;bottom:12px;z-index:11;pointer-events:auto;height:54px;box-sizing:border-box;padding:0 9px;border-radius:27px;display:flex;align-items:center}
 .p2-vis{display:flex;align-items:center;gap:3px}
-.p2-vis .vis-c,.p2-vis .vis-b{display:flex;gap:3px;align-items:center}.p2-vis .vis-c{order:2}.p2-vis .vis-b{order:1}
-.p2-vis .vis-b::after{content:'';width:1px;height:22px;background:rgba(255,255,255,.09);margin:0 6px}
-.p2-vis .vis-b i{width:1px;height:22px;background:rgba(255,255,255,.09);margin:0 6px}
 #pg .p2-vis button{width:34px;height:34px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#5E6874;font-size:12px;font-weight:700}
 #pg .p2-vis button:hover{background:rgba(255,255,255,.06);color:#D6DCE2}
-#pg .p2-vis .vis-c button.on{background:var(--isl-vis);color:#F2F4FF;box-shadow:var(--isl-vglow)}
-#pg .p2-vis .vis-b button{color:var(--isl-ic)}#pg .p2-vis .vis-b [data-vact="3d"]{display:none}
-#pg .p2-vis .vis-b button:disabled{color:#3E464E;background:transparent}
-#pg .p2-vis .vis-b button.q{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.05);color:#8A949E}
-#pg .p2-vis .vis-b button.q.empty{color:#4E5862}
-#pg .p2-vis .vis-b button.q.on{background:var(--isl-act);color:#F2F4FF}
 /* pravý ostrov – 3D (lišta zobrazenia) */
 #pg .an-side.n{position:fixed!important;top:auto!important;bottom:12px!important;right:12px!important;transform:none!important;flex-direction:row!important;align-items:center;gap:3px!important;height:54px;box-sizing:border-box;padding:0 9px!important;border-radius:27px!important;z-index:11!important}
 #pg .an-side.n::after{display:none!important}
@@ -2531,14 +2468,13 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .dw-rm.dw-pm{left:12px!important;top:12px!important;z-index:13}
 #pg .p2-sumw:not([hidden]){bottom:auto!important;height:calc((100% - 90px) * .55)}
 #pg .p2-sumw .sj-sec:nth-child(1){flex:7 1 0}#pg .p2-sumw .sj-sec:nth-child(2){flex:4 1 0}
-#pg .p2-bot .p2-tools button[data-tool="sel"],#pg .p2-bot .p2-tools .p2-tb4 button[data-pb="sym"],#pg .p2-bot .p2-tools .p2-tb4 button[data-pb="sum"],#pg .p2-bot .p2-tools .p2-qs,#pg .p2-bot .p2-tools button[data-lyr]{display:none!important}
+#pg .p2-bot .p2-tools button[data-tool="sel"],#pg .p2-bot .p2-tools .p2-tb4 button[data-pb="sym"],#pg .p2-bot .p2-tools .p2-tb4 button[data-pb="sum"],#pg .p2-bot .p2-tools button[data-lyr]{display:none!important}
 #pg .p2-bot .p2-tools > i:last-of-type,#pg .p2-bot .p2-tools > i:nth-last-of-type(2){display:none!important}
 @media (max-width:1720px){
 #pg .vz-rail button,#pg .dw-bar .dw-tb,#pg .p2-bot .p2-tools button{width:34px!important;min-width:34px!important;height:34px!important}
 #pg .p2-vis button,#pg .an-side.n>.an-sr>button:not(.an-sxo),#pg .an-side.n>.an-sr>.an-si{width:30px!important;height:30px!important}
-#pg .p2-vis .vis-b button.q{width:24px!important;height:26px!important}
 .vz-rail,.p2-visw,#pg .an-side.n{height:48px!important}#pg .dw-bar{min-height:48px;padding:6px 8px!important}
-#pg .dw-bar .dw-tsep,#pg .p2-bot .p2-tools > i,.p2-vis .vis-b::after{margin:0 4px!important}
+#pg .dw-bar .dw-tsep,#pg .p2-bot .p2-tools > i{margin:0 4px!important}
 #pg .dw-bar [data-lvo]{padding:0 6px!important}
 }
 /* 19. 12. používateľ: Spoje v 3D – lišta spojov aj v 3D (ľavá voľba Spoje), bez prepnutia do 2D */
@@ -2556,16 +2492,10 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .dw-bar .dw-r2 b{color:#E8EEF5}
 #pg .vz-sum3{z-index:9}
 /* 19. 12. používateľ: zamknuté hladiny – zámok pri záložke a tlačidlo so zoznamom hladín (zobraziť / zamknúť) nad pravým ostrovom */
-#pg .p2-vis .vis-c button.lk{position:relative}
-#pg .p2-vis .vis-c button.lk::after{content:'';position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#E0A040 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='5' y='9' width='10' height='7' rx='1' fill='%231A1D24'/%3E%3Cpath d='M7.5 9V7a2.5 2.5 0 0 1 5 0v2' fill='none' stroke='%231A1D24' stroke-width='2'/%3E%3C/svg%3E") center/10px no-repeat;box-shadow:0 0 0 2px var(--isl-bg)}
-#pg .p2-vis .vis-b button[data-vact="lyr"]{position:relative}
-#pg .p2-vis .vis-b button.lkon{color:#E8B050}
-#pg .p2-vis .vbg{position:absolute;right:-2px;top:-3px;min-width:14px;height:14px;border-radius:7px;background:#E0A040;color:#1A1D24;font-size:9.5px;font-weight:800;display:grid;place-items:center;padding:0 3px;box-sizing:border-box}
 #pg .p2-lyr{left:auto!important;right:12px!important;transform:none!important;top:auto!important;bottom:76px!important;z-index:12!important;background:var(--isl-bg)!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:14px!important;box-shadow:0 16px 36px rgba(0,0,0,.52)}
 #pg .dw-bar .dw-soon{display:none!important}      /* 19. 12. používateľ: červený zoznam V1, V2… v lište nechce */
 
 /* 20. 12.: farebné ikony vrstiev na zapnutej (modrej) karte bielo – inak modrá na modrej nevidno */
-.p2-visw .vis-c button.on svg{filter:brightness(0) invert(1)}
 .an-side.n button.on svg{filter:brightness(0) invert(1)}
 /* 20. 12.: paleta Úpravy (vzor používateľa) – nad lištou, ikona + popis, Ďalšie = zoznam */
 .dw-upal{position:absolute;z-index:14;display:flex;flex-direction:column;background:var(--isl-bg,#1A1D24);border:1px solid #ffffff12;box-shadow:0 10px 30px #0008}
@@ -2654,9 +2584,6 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .vz-lp,#pg .vz-lpt,#pg .dw-r2,#pg .p2-prv,#pg .p2-side,#pg .sp-lib,#pg .dw-lt,#pg .an-fly,#pg .dw-pop,#pg .p2-sumw{overflow-x:hidden!important}
 #pg .vz-lp-t .dw-bar .dw-r2 label{flex-wrap:wrap}
 /* 20. 12.: podlažia v paneli sa zmestia na šírku (bez posúvania) */
-#pg .vz-lp-h .dw-lth,#pg .vz-lp-h .dw-ltr{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 18px;gap:3px}
-#pg .vz-lp-h .dw-ltr input{padding:0 4px;min-width:0;font-size:12.5px}
-#pg .vz-lp-h .dw-lth span{padding:0 4px 4px}
 /* 20. 12. používateľ: všetky spodné lišty rovnako vysoké – ako stredná (44 px) */
 #pg .dw-bar{min-height:44px!important;height:44px!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box!important;align-items:center}
 #pg .dw-bar .dw-r1{height:42px}
@@ -2684,7 +2611,6 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .dw-bar .dw-lv select{min-width:118px!important;max-width:170px}
 #pg .dw-bar .dw-lv [data-lvo]{width:32px!important;padding:0!important;display:inline-grid!important;place-items:center;border-radius:50%!important}
 #pg .dw-bar .dw-lv [data-lvo].on{background:var(--isl-act)!important}
-#pg .p2-vis .vis-b button[data-tg].on{border-radius:50%!important}
 /* 20. 12.: hlavička panela súmerná – rovnaké štvorce, na stred */
 .vz-lpt .lp-tabs{padding:6px 7px!important;gap:6px!important;align-items:center}
 .vz-lpt .lp-tabs button,.vz-lpt .lp-tabs button.lpm{width:30px!important;height:30px!important;border-radius:9px!important;display:grid!important;place-items:center!important;padding:0!important}
@@ -2701,10 +2627,9 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .an-side.n{visibility:hidden!important}
 #pg .an-side.n .an-fly{visibility:visible!important}
 /* 20. 12. používateľ (varianta 1): zapnutá ikona = pôvodné farby ikony, pod ňou len jemný neutrálny plochý kruh – bez fialovej / modrej výplne, bez žiary */
-#pg .dw-bar .dw-tb.on,#pg .dw-bar .dw-lv [data-lvo].on,#pg .p2-bot .p2-tools button.on,#pg .p2-visw .vis-c button.on,#pg .p2-vis .vis-b button.on,#pg .vz-vis3 button.on,#pg .vz-rail button.on{background:rgba(255,255,255,.05)!important;box-shadow:none!important;color:var(--isl-ic,#C3CCD6)!important;filter:none!important}
-#pg .dw-bar .dw-tb.on svg,#pg .p2-bot .p2-tools button.on svg,#pg .p2-visw .vis-c button.on svg,#pg .p2-vis .vis-b button.on svg,#pg .vz-vis3 button.on svg{filter:none!important}
+#pg .dw-bar .dw-tb.on,#pg .dw-bar .dw-lv [data-lvo].on,#pg .p2-bot .p2-tools button.on,#pg .vz-vis3 button.on,#pg .vz-rail button.on{background:rgba(255,255,255,.05)!important;box-shadow:none!important;color:var(--isl-ic,#C3CCD6)!important;filter:none!important}
+#pg .dw-bar .dw-tb.on svg,#pg .p2-bot .p2-tools button.on svg,#pg .vz-vis3 button.on svg{filter:none!important}
 #pg .dw-bar .dw-tb.on::before,#pg .dw-bar .dw-tb.on::after,#pg .p2-bot .p2-tools button.on::before,#pg .p2-bot .p2-tools button.on::after{display:none!important}
-#pg .p2-vis .vis-b button[data-tg].on{background:rgba(255,255,255,.05)!important;color:var(--isl-ic,#C3CCD6)!important}
 /* 20. 12. používateľ: zbalené podlažia – len ikona na stred, bez podfarbeného rámika */
 #pg .vz-lp-off .vz-lpt{width:auto!important;background:none!important;border:0!important;border-radius:0!important;left:12px;top:12px}
 #pg .vz-lp-off .vz-lpt .lp-tabs{padding:0!important;gap:0!important}
@@ -2716,7 +2641,7 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 /* 20. 12. používateľ: zbalená ikona nesmie splývať s pracovnou plochou – tmavšia ako ostrovy, s okrajom */
 #pg .vz-lp-off .vz-lpt .lp-tabs button{background:#07080B!important;border:1px solid rgba(255,255,255,.10)!important;box-shadow:0 6px 18px rgba(0,0,0,.55)!important}
 /* 20. 12. používateľ (pravidlo): ikony na stred, súmerne, rovnaké odsadenia – oddeľovače v strede výšky, rovnaký okraj vľavo aj vpravo, rovnaká veľkosť tlačidiel */
-#pg .dw-bar .dw-tsep,#pg .p2-bot .p2-tools > i,#pg .p2-vis .vis-b > i{align-self:center!important;margin:0 6px!important;height:20px!important;width:1px!important;position:static!important;top:auto!important;transform:none!important}
+#pg .dw-bar .dw-tsep,#pg .p2-bot .p2-tools > i{align-self:center!important;margin:0 6px!important;height:20px!important;width:1px!important;position:static!important;top:auto!important;transform:none!important}
 #pg .dw-bar{padding-left:6px!important;padding-right:6px!important}
 #pg .dw-bar .dw-r1,#pg .dw-bar .dw-tools{align-items:center!important}
 #pg .vz-lpon .p2-bot{padding-left:6px!important;padding-right:6px!important}
@@ -2735,19 +2660,17 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .p2-lyr input[type=checkbox]{accent-color:#7A8CF0}
 /* 20. 12. používateľ: „sivé podfarbenia preč – svieti len to, čo je aktivované“: pravý ostrov bez podfarbenia, zapnuté = plná farba, vypnuté/prázdne = tlmené */
 #pg .p2-visw button,#pg .p2-visw button.on,#pg .p2-visw button.q,#pg .vz-vis3 button,#pg .vz-vis3 button.on{background:transparent!important;box-shadow:none!important}
-#pg .p2-visw .vis-c button:not(.on),#pg .p2-visw [data-tg]:not(.on){opacity:.35}
+#pg .p2-visw [data-tg]:not(.on){opacity:.35}
 #pg .p2-visw button.q.empty{opacity:.35}
 #pg .p2-visw button.q:not(.empty){opacity:1}
 #pg .p2-visw button:hover,#pg .vz-vis3 button:hover{background:rgba(255,255,255,.05)!important}
-html #pg .p2-visw button,html #pg .p2-visw .vis-c button.on,html #pg .p2-visw .vis-b button.on,html #pg .p2-vis .vis-c button.on,html #pg .p2-vis .vis-b button.on,html #pg .p2-visw button.q,html #pg .vz-vis3 button,html #pg .vz-vis3 button.on{background:transparent!important;box-shadow:none!important}
+html #pg .p2-visw button,html #pg .p2-visw button.q,html #pg .vz-vis3 button,html #pg .vz-vis3 button.on{background:transparent!important;box-shadow:none!important}
 html #pg .p2-visw button:hover,html #pg .vz-vis3 button:hover{background:rgba(255,255,255,.05)!important}
 html #pg .p2-lyr{background:linear-gradient(180deg,#040507e0,#040507f2)!important;backdrop-filter:blur(8px)!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:14px!important;box-shadow:0 12px 30px rgba(0,0,0,.5)!important}
 html #pg .p2-lyr input[type=checkbox]{accent-color:#5E6B85}
 /* 20. 12. používateľ: „celý pohľad úplne vpravo, prichytenie vľavo vedľa neho“ */
 .p2-vis .vis-d{order:3;display:flex;align-items:center;gap:inherit}
 .p2-vis .vis-d::before{content:'';width:1px;height:20px;background:rgba(255,255,255,.09);margin:0 6px;align-self:center}
-#pg .p2-vis .vis-b::after{margin:0 6px!important;height:20px!important;align-self:center}
-.vz-vis3 .vis-b:empty{display:none}
 #pg .p2-vis .vis-d button{color:var(--isl-ic)}
 html #pg .p2-vis .vis-d button[data-tg].on{border-radius:50%!important}
 html #pg .p2-vis .vis-d button[data-tg].on{background:rgba(255,255,255,.07)!important;color:#fff!important}
@@ -2757,9 +2680,8 @@ html #pg .p2-vis .vis-d button[data-tg].on{background:rgba(255,255,255,.07)!impo
 #pg .vz-bot3 .p2-st{display:none}
 .vz-tst{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:30;padding:7px 14px;border-radius:10px;background:linear-gradient(90deg,#040507d9,#040507f0);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.06);color:#C8D0DA;font-size:12px;opacity:0;pointer-events:none;transition:opacity .15s}
 .vz-tst.on{opacity:1}
-html #pg .vz-ly3{min-width:200px;z-index:30}
 /* 20. 12. používateľ: „pri rohoch štvorca anomália s podfarbením“ – zbalená ikona panela ako ostrovy lišty (bez tieňa, jemný okraj, rovnaký polomer) */
-html #pg .vz-lp-off .vz-lpt .lp-tabs button{background:linear-gradient(90deg,#040507b0,#040507d8)!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;border:1px solid rgba(255,255,255,.05)!important;box-shadow:none!important;border-radius:12px!important;outline:0!important;background-clip:padding-box!important}
+html #pg .vz-lp-off .vz-lpt .lp-tabs button{-webkit-backdrop-filter:blur(6px)!important;border:1px solid rgba(255,255,255,.05)!important;box-shadow:none!important;border-radius:12px!important;outline:0!important;background-clip:padding-box!important}
 html #pg .vz-lp-off .vz-lpt .lp-tabs button::before,html #pg .vz-lp-off .vz-lpt .lp-tabs button::after{display:none!important}
 /* 20. 12. používateľ (opakovane): „nemám rád, keď sa niečo lepí na hranicu“ – šípka výberu odsadená od okraja rovnako ako text zľava */
 html #pg select:not([multiple]):not(.x0):not(.x1):not(.x2){-webkit-appearance:none!important;appearance:none!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23C8D0DA' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;background-size:11px 11px!important;padding-right:32px!important}
@@ -2823,32 +2745,16 @@ html #pg .ws-main.vz-lpon:not(.vz-lp-s) .vzk-sppal.sp-isana .sp-lib.p2-3d:not(.c
 /* 20. 12. používateľ: „kde je pravidlo centricky pekne usporiadané?“ – zoznam prvkov (2D aj 3D) v jednej mriežke:
    oko | názov | počet | len – všetky riadky rovnaké stĺpce, počty pod sebou, oko bez podfarbenia */
 html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc){display:grid!important;grid-template-columns:24px minmax(0,1fr) 34px 34px!important;align-items:center!important;column-gap:6px!important;min-height:30px!important;padding:0 4px!important;margin:0!important;box-sizing:border-box;width:100%!important;background:transparent!important;border:0!important}
-html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc) > .gr-e{grid-column:1;width:24px!important;height:24px!important;min-width:0!important;padding:0!important;margin:0!important;display:grid!important;place-items:center!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:6px!important;color:#8A96A3!important}
-html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc) > .gr-e:hover{background:rgba(255,255,255,.05)!important;color:#E8EEF5!important}
-html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc) > .gr-e:not(.on){opacity:.45}
 html #pg .vz-lpon .gr-c > b{grid-column:2;font-size:11px!important;letter-spacing:.06em;text-transform:uppercase;color:#8FA2C8!important;font-weight:600!important;margin:0!important;padding:0!important;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html #pg .vz-lpon .gr-c > i{grid-column:3;text-align:right;font-style:normal;color:#6F7C8A!important;font-size:12px;margin:0!important;padding:0!important}
 html #pg .vz-lpon .gr-c > i:first-child{grid-column:1}
-html #pg .vz-lpon .gr-r > span{grid-column:2;font-size:12.5px;color:#D6DCE3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important;padding:0!important}
-html #pg .vz-lpon .gr-r > span > b{margin-right:6px}
 html #pg .vz-lpon :is(.gr-r > span, .gr-pc .sj-pch) b:empty{display:none!important}
-html #pg .vz-lpon .gr-r > i{grid-column:3;text-align:right;font-style:normal;color:#AFC0D2;font-size:12px;margin:0!important;padding:0!important}
-html #pg .vz-lpon :is(.gr-r, .gr-pc) > .gr-s{grid-column:4;width:34px!important;height:22px!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:6px!important;background:transparent!important;color:#6F7C8A!important;font-size:11px!important;display:grid!important;place-items:center!important;box-shadow:none!important}
-html #pg .vz-lpon :is(.gr-r, .gr-pc) > .gr-s:hover{background:rgba(255,255,255,.06)!important;color:#E8EEF5!important}
-html #pg .vz-lpon .gr-r.off > span,html #pg .vz-lpon .gr-pc:has(> .gr-e:not(.on)) .sj-pch{opacity:.45}
-html #pg .vz-lpon .gr-pc > .sj-pch{grid-column:2 / 4;display:grid!important;grid-template-columns:auto minmax(0,1fr) 12px 34px!important;align-items:center;column-gap:6px;background:transparent!important;border:0!important;padding:0!important;margin:0!important;min-width:0;text-align:left;font-size:12.5px;color:#D6DCE3}
-html #pg .vz-lpon .gr-pc > .sj-pch > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html #pg .vz-lpon .gr-pc > .sj-pch > i{grid-column:4;text-align:right;font-style:normal;color:#AFC0D2;font-size:12px}
-html #pg .vz-lpon .gr-pc > .sj-pch > svg{grid-column:3;opacity:.6}
-html #pg .vz-lpon .gr-pc > .sj-bl{grid-column:1 / -1}
 html #pg .vz-lpon .gr-c:not(:first-child){margin-top:8px!important}
-html #pg .vz-lpon .gr-pc > .sj-pch > b{grid-column:1;grid-row:1}html #pg .vz-lpon .gr-pc > .sj-pch > span{grid-column:2;grid-row:1}html #pg .vz-lpon .gr-pc > .sj-pch > svg{grid-row:1}html #pg .vz-lpon .gr-pc > .sj-pch > i{grid-row:1}html #pg .vz-lpon .gr-pc > .gr-e,html #pg .vz-lpon .gr-pc > .gr-s{grid-row:1}html #pg .vz-lpon .gr-pc > .sj-pch{grid-row:1}
-html #pg .vz-lpon .gr-pc > .sj-pch{column-gap:0!important;grid-template-columns:auto minmax(0,1fr) 20px 34px!important}html #pg .vz-lpon .gr-pc > .sj-pch > b:not(:empty){margin-right:6px}html #pg .vz-lpon .gr-pc > .sj-pch > svg{justify-self:center}
 /* 20. 12. používateľ: nový ľavý panel – PODLAŽIA (návrh 7b, vyznačenie 1) a PRVKY (návrh 1 + počty A + oddelenie 15) */
 .lpx-h{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:10px;height:30px;color:#8A96A3;margin:0 0 2px}
 .lpx-h span{height:1px;background:rgba(255,255,255,.08)}
 .lpx-h b{font-size:11px!important;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:#8A96A3!important}
-html #pg .dw-lt .dw-rm-h,html #pg .dw-lt .dw-lth{display:none!important}
+html #pg .dw-lt .dw-rm-h{display:none!important}
 html #pg .dw-lt .dw-lt2{display:block!important}
 .lpx-lr{display:grid;grid-template-columns:16px minmax(0,1fr) 62px 52px;align-items:center;column-gap:4px;height:30px;padding:0 6px;border-radius:8px;cursor:pointer}
 .lpx-lr:hover{background:rgba(255,255,255,.04)}
@@ -2869,7 +2775,6 @@ html #pg .lpx-del:hover{color:#E86A6A;background:rgba(255,255,255,.05)}
 .lpx-add{display:flex;justify-content:center;margin:6px 0 2px}
 html #pg .lpx-add button{all:unset;width:28px;height:24px;border-radius:7px;display:grid;place-items:center;color:#AFC0D2;background:rgba(255,255,255,.04);cursor:pointer}
 html #pg .lpx-add button:hover{background:rgba(255,255,255,.08);color:#fff}
-html #pg .dw-lt .dw-ladd{display:none}
 .lpx-sec{padding:0!important;border:0!important}
 .lpx-e{color:#6F7C8A;padding:4px 8px}
 .lpx-pl{display:flex;flex-direction:column}
@@ -2927,16 +2832,11 @@ html #pg .ws-main.vz-lpon .p2-prv,html #pg .ws-main.vz-lpon .an-fly{padding-top:
 html #pg .ws-main.vz-lpon .an-fly .an-sub[data-sub="g"]{margin-top:0!important;padding-top:0!important}
 html #pg .ws-main.vz-lpon .p2-prv .lpx-sec,html #pg .ws-main.vz-lpon .an-fly .lpx-sec{margin-top:8px!important;padding-top:0!important}
 /* 20. 12. používateľ: oko, 1 2 3 a prichytenie preč zo spodnej lišty – sú v ľavom paneli v HLADINÁCH */
-html #pg .p2-visw .vis-b,html #pg .p2-visw [data-tg="snapOn"]{display:none!important}
+html #pg .p2-visw [data-tg="snapOn"]{display:none!important}
 html #pg .ws-main .lpx-hls{margin-top:30px!important}
 .lpx-gr.lpx-hl{grid-template-columns:0 20px minmax(0,1fr) 30px 1px 64px}
 .lpx-ic{display:grid;place-items:center;color:#AFC0D2}.lpx-ic svg{width:16px;height:16px}
 .lpx-nm small{color:#6F7C8A;font-size:10.5px;margin-left:4px}
-.lpx-qs{display:flex;justify-content:center;gap:6px;margin:2px 0 8px}
-html #pg .lpx-qs button{all:unset;width:30px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:600;color:#AFC0D2;background:rgba(255,255,255,.04);cursor:pointer}
-html #pg .lpx-qs button.empty{color:#5E6873}
-html #pg .lpx-qs button.on{background:rgba(111,182,255,.2);color:#fff}
-html #pg .lpx-qs button:hover{background:rgba(255,255,255,.08)}
 html #pg .ws-main .lpx-sec .lpx-ics button.lk{color:#E8B050!important}
 html #pg .ws-main .lpx-sec .lpx-ics button.lpx-sw{width:28px!important;height:16px!important;border-radius:9px!important;background:rgba(255,255,255,.10)!important;position:relative!important;margin-right:4px}
 html #pg .ws-main .lpx-sec .lpx-ics button.lpx-sw i{position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#8A96A3;transition:left .12s}
@@ -2945,8 +2845,6 @@ html #pg .ws-main .lpx-sec .lpx-ics button.lpx-sw.on i{left:14px;background:#fff
 html #pg .ws-main .lpx-sec .lpx-ics button.lpx-mode{width:auto!important;padding:0 8px!important;height:20px!important;font-size:11px;color:#AFC0D2!important;background:rgba(255,255,255,.05)!important;border-radius:7px!important}
 .lpx-hl .lpx-ics{grid-column:6}
 html #pg .ws-main.vz-lpon .lpx-sec.lpx-hls{margin-top:30px!important}
-.lpx-qs{justify-content:flex-end!important;align-items:center;padding:0 2px}
-.lpx-qs span{margin-right:auto;color:#8A96A3;font-size:12px;padding-left:22px}
 /* 20. 12. používateľ: prichytenie späť do strednej lišty (vedľa ortho) */
 html #pg .p2-bot .p2-tools [data-tg="snapOn"]{display:grid!important}
 html #pg .ws-main .lpx-part2{margin-top:30px}
@@ -2971,7 +2869,7 @@ html #pg .ws-main .lpx-stm button.m svg{flex:none!important;width:13px!important
 /* 20. 12. hladiny zo spodnej lišty preč (sú v ľavom paneli) – bez oddeľovača pred „celý pohľad“ */
 .p2-vis .vis-d::before{display:none!important}
 /* 20. 12. riadok stavu: názov · fajka · premenovať · zmazať */
-html #pg .ws-main .lpx-stm .lpx-stq{display:grid!important;grid-template-columns:minmax(0,1fr) 16px 24px 24px!important;align-items:center!important;gap:2px!important;height:28px!important;padding:0 2px 0 8px!important;border-radius:6px!important;color:#D6DCE3!important;font-size:12.5px!important;cursor:pointer!important}
+html #pg .ws-main .lpx-stm .lpx-stq{display:grid!important;align-items:center!important;gap:2px!important;height:28px!important;border-radius:6px!important;color:#D6DCE3!important;font-size:12.5px!important;cursor:pointer!important}
 html #pg .ws-main .lpx-stm .lpx-stq span{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 html #pg .ws-main .lpx-stm .lpx-stq:hover{background:rgba(255,255,255,.06)!important}
 html #pg .ws-main .lpx-stm .lpx-stq.on{background:rgba(111,182,255,.12)!important;color:#fff!important}

@@ -172,7 +172,7 @@ export function spLayer3d(ctx) {
   let ANAD = null, ANAK = '';
   /* 14. 12. používateľ: „daj tie čiary farebne podľa prvkov“ – farba podľa druhu prvku (predpona); bez modrej (výber) a bez oranžovej */
   const anaPre = tm => (String(tm || '').match(/^\d*x?([A-Za-z]+)/) || [, ''])[1].toUpperCase();
-  function anaData() { const gk = JSON.stringify((SPS.SP && SPS.SP.geo) || 0) + '|' + (R._drwV || 0); if (ANAD && ANAD.R === R && ANAD.g === gk) return ANAD.v; const v = [], GEO = (SPS.SP && SPS.SP.geo) || {};
+  function anaData() { const gk = JSON.stringify((SPS.SP && SPS.SP.geo) || 0) + '|' + (R._drwV || 0); if (ANAD && ANAD.R === R && ANAD.g === gk) return ANAD.v; const v = [];
     const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     const lineX = (P, d, Q, e) => { const w = sub3(P, Q), a = dot3(d, d), b = dot3(d, e), c = dot3(e, e), dd = dot3(d, w), ee = dot3(e, w), den = a * c - b * b; if (Math.abs(den) < 1e-9) return null; const t = (b * ee - c * dd) / den; return [P[0] + d[0] * t, P[1] + d[1] * t, P[2] + d[2] * t]; };
     const onLine = (p, A, B) => { const d = sub3(B, A), t = dot3(sub3(p, A), d) / (dot3(d, d) || 1); return [A[0] + d[0] * t, A[1] + d[1] * t, A[2] + d[2] * t]; };
@@ -852,7 +852,7 @@ export function spLayer3d(ctx) {
         if (inK >= 6 * dd && inT(add(P0, mul(D, L0 + 4)), 1)) cand.push({P: P0, D, sx, dz, sc: inK - Math.abs(dz - (zTar != null ? zTar : zLo + 40)) * 0.05}); }); }
     if (!cand.length) return null; cand.sort((x, y) => y.sc - x.sc); const pick = []; cand.forEach(q => { if (pick.length < n && pick.every(p2 => Math.hypot(p2.sx - q.sx, p2.dz - q.dz) >= 5 * dd)) pick.push(q); }); return pick; }
   function apexTHT(c, pr, n) { const hk = +c.key.split(':')[3], Pk = add(c.at, [0, 0, 40]), mk = memberAt(c.k, Pk), mt = memberAt(hk, add(c.at, [0, 0, -15])); if (mk == null || mt == null) return null;
-    const Fk = elFrame(R, {t: 'm', k: c.k, mi: mk}), Ft = elFrame(R, {t: 'm', k: hk, mi: mt}); if (!Fk || !Ft) return null; const Ax = norm([c.X[0], c.X[1], 0]), L0 = pr.l || 100, dd = pr.d || 6, ang = 60 * Math.PI / 180, out = [];
+    const Fk = elFrame(R, {t: 'm', k: c.k, mi: mk}), Ft = elFrame(R, {t: 'm', k: hk, mi: mt}); if (!Fk || !Ft) return null; const Ax = norm([c.X[0], c.X[1], 0]), L0 = pr.l || 100, ang = 60 * Math.PI / 180, out = [];
     const fit = (sg, a) => { const lk = Fk.loc(c.at); lk[2] = sg > 0 ? Fk.B[2][1] : Fk.B[2][0]; const S0 = Fk.w(lk), sd = Math.sign(dot(sub(S0, c.at), Fk.N)) || sg;
       const P = add([S0[0], S0[1], c.at[2] + 30], mul(Ax, a)), D = norm(add(mul(Fk.N, -sd * Math.cos(ang)), [0, 0, -Math.sin(ang)])); let m = 1e9;
       for (let q = 0.45; q <= 1.0001; q += 0.11) { const l = Ft.loc(add(P, mul(D, L0 * q))); for (let j = 0; j < 3; j++) m = Math.min(m, l[j] - Ft.B[j][0] - 6, Ft.B[j][1] - l[j] - 6); } return {P, D, m}; };
@@ -900,7 +900,7 @@ export function spLayer3d(ctx) {
   function zwShapes(ty, c, Lb, hi) { const out = [], cc = byKey[c.key] || c, it = (ty.it || []).map(q => Lb.pr[q.pr]).filter(Boolean), pT = it.find(p => p.k === 'tht'), pU = it.find(p => p.k === 'uhol'), Z = SPP.zw, o0 = hi ? {hi: 1} : {};
     if (cc.sub !== 'v') { if (pT) out.push(...placeShape(pieceShape(pT, o0, Lb), cc.at, cc.D, Math.abs(cc.D[2]) > 0.9 ? cc.X : [0, 0, 1])); return out; }
     const S = R.sol[cc.k], c1 = S.c || 1, u = [S.u[0], S.u[1], 0], Y = cc.Y, wp = (x, z, y) => [S.P0[0] + u[0] * x * c1 + Y[0] * y, S.P0[1] + u[1] * x * c1 + Y[1] * y, S.z + z];
-    cc.ends.forEach(e => { const Do = e.j ? u : mul(u, -1), xi = e.j ? e.post.x0 : e.post.x1;
+    cc.ends.forEach(e => { const Do = e.j ? u : mul(u, -1);
       /* 2. 12.: skrutkovať z opačnej strany – hlava na vonkajšom líci susedného V, cez V do krajnej zvislice W */
       if (pT) for (let i = 0; i < e.nP; i++) { const z = e.post.z0 + (e.post.z1 - e.post.z0) * (i + 0.5) / e.nP; out.push(...placeShape(pieceShape(pT, o0, Lb), add(wp(e.x, z, 0), mul(Do, 2 * (e.hw2 || 22.5))), mul(Do, -1), [0, 0, 1])); }
       /* 2. 12.: horná THT nie šikmo, ale zvislo zhora nadol cez horný pás W do krajnej zvislice */

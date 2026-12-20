@@ -83,7 +83,7 @@ function spojPom(PM, C) { const kon = C.kon || 400, pravy = Math.sin((90 - (C.pr
 }
 /* 13. 12. používateľ (26ZK166): dve steny v priamke so šikmým švom (Pamir: stena ↔ prievlak) – šev zbytočne šikmý → rovný.
    Roh dostane plná stena (nie prievlak, inak dlhšia), šev ide kolmo cez jej najďalší bod. Rovnako pomúrnice na nich. w.poly0 / w.pq0 = tvar z Pamiru. */
-function sevRovny(L, own) { const C = SPP.steny || {}, n = {c: 0};
+function sevRovny(L, own) { const n = {c: 0};
   const PM = L.map(o => Object.assign(o, {B: band(o.Q)})).filter(o => o.B);
   PM.forEach((A, ia) => PM.forEach((B, ib) => { if (ib <= ia || Math.abs(crs(A.B.d, B.B.d)) > 0.02 || Math.abs(dot(sub(B.B.c0, A.B.c0), A.B.n)) > 5 || Math.abs(A.B.w - B.B.w) > 5) return;
     const tA = q => dot(sub(q, A.B.c0), A.B.d), bT = B.Q.map(tA), b0 = Math.min(...bT), b1 = Math.max(...bT);
@@ -125,7 +125,7 @@ export function pomSpoj(walls) { const C = SPP.steny || {}; if (!C.on) return 0;
   return n; }
 
 export function opravSteny(D, walls) {
-  const C = SPP.steny || {}, tol = C.tol || 2, kon = C.kon || 400, pravy = Math.sin((90 - (C.pravy || 10)) * Math.PI / 180), sikmy = Math.sin((C.sikmy || 10) * Math.PI / 180);
+  const C = SPP.steny || {}, tol = C.tol || 2, pravy = Math.sin((90 - (C.pravy || 10)) * Math.PI / 180), sikmy = Math.sin((C.sikmy || 10) * Math.PI / 180);
   const S = stenyInfo(walls, C, tol), {WO, WA, WG, gOf} = S, st = {sipky: 0, ciary: 0, pom: 0, komin: WO.filter(w => w.ex === 'komín').length, stlp: WO.filter(w => w.ex === 'stĺp').length}; if (!WA.length) return st;
   const inWg = (pt, g) => WG(g).some(w => inConvex(pt, w.Q, 0.3));
   const WE = WA.flatMap(w => edges(w.Q).map(E => Object.assign(E, {g: w.g}))), add = [], HID = new Set();

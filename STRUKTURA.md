@@ -50,6 +50,7 @@ výstupy:      vystupy/* (tlač, protokoly, rezivo, sklad)
 | `prut.js` | rozmery prúta z telesa |
 | `objekty.js` | objekty modelu (stena, väzník) – popis pri kliknutí |
 | `skupiny.js` | skupiny prvkov podľa významu (2D, 3D, statika) |
+| `prichytenie.js` | prichytenie, smery (ortho) a uhol – jedno nastavenie pre 2D aj 3D, okná s výberom v spodnej lište |
 | `uchopy.js` | úchopy – jednotná práca s prvkami |
 | `pomedit.js` | úprava pomúrnice v 3D |
 | `zavetrenie.js`, `zavedit.js` | zavetrenie: druh a poloha / kreslenie a úpravy v 3D |

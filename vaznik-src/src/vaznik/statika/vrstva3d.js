@@ -77,7 +77,7 @@ export function statVrstva3d(_sv) {
   /* oblasti vetra: pri stave Vietor sa ukážu samé, dajú sa vypnúť (Oblasti); v úprave len roviny, v ktorých leží upravovaný prvok, a slabšie (14. 12.) */
   const wzOn = () => { const Z = SPS.SP && SPS.SP.zat, c = Z && Z.cases.find(x => x.id === Z.act); return SPS.anaWz === true || (SPS.anaWz !== false && !!(c && c.typ === 'W')); };
   SPS._wzOn = wzOn;
-  function wzDraw(g) { const Z = SPS.SP && SPS.SP.zat, c = Z && Z.cases.find(x => x.id === Z.act); if (SPS.anaZoff || !wzOn()) { SPS._wz = null; return; }
+  function wzDraw(g) { const Z = SPS.SP && SPS.SP.zat; if (SPS.anaZoff || !wzOn()) { SPS._wz = null; return; }
     const Gm = rg(); if (!Gm.faces.length) { SPS._wz = {none: 1}; return; } const d = SPS.anaWd || 0, W = windZones(Gm, d), used = {}, V = (x, y, z) => new THREE.Vector3(x / 1000, y / 1000, z / 1000);
     const ES = SPS.anaEd ? _sv.edSet(_sv.anaData()) : null, FS = ES ? Gm.faces.filter(f => _sv.anaData().some(e => ES.has(e.k) && e.M.some(x => (x.one || /Horn/.test(x.kd)) && inP(f.plan, (x.A[0] + x.B[0]) / 2, (x.A[1] + x.B[1]) / 2)))) : Gm.faces, op = ES ? 0.08 : 0.3, lo = ES ? 0.3 : 0.85;      /* 14. 12. používateľ: na celej streche výraznejšie a menej priehľadné, pri prvku jemne */
     FS.forEach(f => W.polys(f).forEach(({zn, poly}) => { const col = ZONE_COL[zn] || 0xffffff, z = (x, y) => f.z(x, y) + 45, tri = THREE.ShapeUtils.triangulateShape(poly.map(p => new THREE.Vector2(p[0], p[1])), []), pos = [];
@@ -311,7 +311,7 @@ export function statVrstva3d(_sv) {
       if (!VK) [[LS.ok, 0x6FCF83], [LS.bad, 0xF07A7A]].forEach(([L, col]) => { if (!L.length) return;      /* 14. 12. používateľ: vo Výkrese nie čiara – prút sám červený */ const ge = new LineSegmentsGeometry(); ge.setPositions(L); const mt = new LineMaterial({color: col, linewidth: 4 * Math.min(1.5, window.devicePixelRatio || 1), depthTest: false, transparent: true}); mt.resolution.set(window.innerWidth, window.innerHeight); const ls = new LineSegments2(ge, mt); ls.renderOrder = 13; ls.raycast = () => {}; g.add(ls); }); }
     const ax = md.ax, fmt = v => (Math.round(v * 100) / 100).toLocaleString('sk-SK', {minimumFractionDigits: 2});
     if (showD) { const P3 = p => [md.o0[0] + ax[0] * p[0], md.o0[1] + ax[1] * p[0], md.o0[2] + p[1]], mxA = Math.max(1e-9, ...r.mem.filter(Boolean).map(m => Math.abs(m.max[fk])));
-    const xs = md.nodes.map(p => p[0]), span = Math.max(1000, Math.max(...xs) - Math.min(...xs)), kk = Math.min(0.05 * span, 700) * (_sv.anaSc().f || 1) * anaSk(fk) / mxA      /* 14. 12. používateľ: „primeranejšia mierka síl“ – najväčšia hodnota ≈ 5 % rozpätia, max 0,7 m */, U = {N: 'kN', V: 'kN', M: 'kNm'}[fk];
+    const xs = md.nodes.map(p => p[0]), span = Math.max(1000, Math.max(...xs) - Math.min(...xs)), kk = Math.min(0.05 * span, 700) * (_sv.anaSc().f || 1) * anaSk(fk) / mxA;      /* 14. 12. používateľ: „primeranejšia mierka síl“ – najväčšia hodnota ≈ 5 % rozpätia, max 0,7 m */
     const CP = 0x7FB0F0, CN = 0xE0868C, Q = {[CP]: [], [CN]: []}, LN = {[CP]: [], [CN]: []}, LB = [];
     r.mem.forEach((m, mi) => { if (!m) return; const A = md.nodes[md.mem[mi].i], B = md.nodes[md.mem[mi].j], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], ny = [-u[1], u[0]];
       const at = (t, v) => { const b = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], h = (fk === 'M' ? -v : v) * kk; return [P3(b), P3([b[0] + ny[0] * h, b[1] + ny[1] * h])]; };      /* M na ťahanej strane */
@@ -419,7 +419,7 @@ export function statVrstva3d(_sv) {
     const edited = del.size || Object.keys(mv).length || (g1.add || []).length || (g2.add || []).length, isPas = x => !x.usr && (/Horn|Doln/.test(x.m.kind || '') || /^(U|O|SP|HP|HO)\d*$/.test(String(x.m.label || x.m.kind || x.m.n || '')));      /* pás aj podľa označenia (kreslený väzník: U1, O1…) */
     if (edited) out.forEach(x => { if (!isPas(x) && !x.mvd && !x.usr) { x.regen = 1; } });
     /* 17. 12. používateľ (posunutý prút prepichol pás): posunuté a pridané rezivo sa zreže na líci prvku, do ktorého koniec vchádza (ako výplň zo šablóny) */
-    out.forEach(x => { if (!x.mvd && !x.usr && !x.regen) return; const A = [x.axis[0], x.axis[1]], B = [x.axis[2], x.axis[3]], C = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
+    out.forEach(x => { if (!x.mvd && !x.usr && !x.regen) return; const A = [x.axis[0], x.axis[1]], B = [x.axis[2], x.axis[3]], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
       let Q = stripL([A[0] - u[0] * 5000, A[1] - u[1] * 5000], [B[0] + u[0] * 5000, B[1] + u[1] * 5000], x.h);      /* dlhý pás – koniec dá rez (prút sa aj predĺži k posunutému pásu) */
       /* 17. 12. (posunutý pás – diagonály ostali kúsky): koniec patrí k najbližšiemu pásu (do 300 mm, v páse = 0); rez na líci, ktoré je bližšie k druhému koncu prúta. Pás sa o pás nereže (len kolmo na konci osi). */
       [A, B].forEach(E => { const O = E === A ? B : A, dE = [E[0] - O[0], E[1] - O[1]]; let cut = null; if (!isPas(x)) out.forEach(o => { if (o === x || !o.poly || o.poly.length < 3) return; const P = o.poly, pas = isPas(o); if (inPg2(O, P)) return;

@@ -25,6 +25,8 @@ V stránke: `window.__vzk` (api3, `spL` = vrstva spojov), `window.__sps` (stav s
 `node strecha.mjs 26ZK117 26ZK119 …` – 10 nezávislých kontrol strechy (5. 12.): popisy Podlažia ↔ model (počty, polohy), dĺžky typov ↔ osi Podlažia, väzník na 2 podporách, výška uloženia, prienik kusov v 3D, styky prútov vo väzníku, rozostupy, sklony JSON ↔ horné pásy, plocha strechy, rovnaké typy. Okrem súborov vyššie potrebuje `Podlazi1.dxf` a `<ZK>.json`. Spoje proti ručnému výkresu: `node porovnaj_sp.mjs 26ZK037 …` (percento na mieste, VERB=1 zoznam rozdielov), `sp_situacie.mjs` / `sp_geo.mjs` (kde a ako používateľ dáva daný detail), `sp_obraz.mjs <ZK> x y r` (obrázok: čierne používateľ, červené appka); SM.dwg → SM.json: `/home/claude/dwgtool/tojson.mjs` (npm @mlightcad/libredwg-web). Obrázky na overenie nálezu: `podorys_svg.mjs` (pôdorys okolia), `vaznik_svg.mjs` (rám väzníka).
 
 ## Hotové kontroly
+- `diagnostika.mjs` (20. 12.) – prejde celú appku: 2D/3D, panely, kreslenie, výber, späť, zmazať, výber oknom, hladiny a stavy, skupiny, F3, mriežka, horné menu; vypíše OK / ZLE / chyby konzoly. Pred nasadením musí byť ZLE 0 a chyby žiadne.
+- `plynulost.mjs` (20. 12.) – čas načítania a najdlhšie úlohy pri 2D↔3D (bez GPU sú časy vyššie – porovnávať len verzie medzi sebou).
 - `kontrola_vv.mjs` – THT pri námetkoch: skóre, vytŕčanie (out < −tipCover), záber, výška, odsadenie (cez `window.__vvlog`).
 - `kontrola_vzdialenosti.mjs` – B03 všade, najmenšie vzdialenosti skrutiek na tom istom hostiteľovi (`spL.vvSegs()`).
 - `kontrola_ul.mjs` – uholníky na pomúrnici, centrovanie dvojice z jednej strany (`window.__ullog`).

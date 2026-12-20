@@ -567,3 +567,153 @@
 /* prepísané neskôr */ .ws-logo{width:30px}
 /* prepísané neskôr */ .ws-id{flex:1 1 0}
 /* prepísané neskôr */ .ws-id{min-width:0}
+
+/* ===== 2026-12-20 – vyradené z ws.css ===== */
+/* mŕtvy selektor */ .sj-pv{margin-top:2px}
+/* mŕtvy selektor */ .sj-bl .sj-ob{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:7px;font-size:12px;background:none;border:0;color:inherit;cursor:pointer;text-align:left}
+/* mŕtvy selektor */ .sj-bl .sj-ob:hover{background:rgba(255,255,255,.04)}
+/* mŕtvy selektor */ .sj-bl .sj-ob.on{background:rgba(47,134,255,.16);color:#CFE2FF}
+/* mŕtvy selektor */ .sj-pc{border-top:1px solid rgba(255,255,255,.05)}
+/* mŕtvy selektor */ .sj-pc:first-of-type{border-top:0}
+/* mŕtvy selektor */ .sj-pch{display:flex;align-items:center;gap:8px;width:100%;padding:7px 6px;background:none;border:0;color:inherit;font-size:12.5px;cursor:pointer;border-radius:7px;text-align:left}
+/* mŕtvy selektor */ .sj-pch:hover{background:rgba(255,255,255,.04)}
+/* mŕtvy selektor */ .sj-pch b{min-width:26px;font-weight:600}
+/* mŕtvy selektor */ .sj-pch span{flex:1;color:#8A8F98;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* mŕtvy selektor */ .sj-pch i{font-style:normal;color:#9CCBB0;font-variant-numeric:tabular-nums}
+/* mŕtvy selektor */ .sj-pch svg{color:#6E737B}
+/* mŕtvy selektor */ .sj-pc.op .sj-pch{color:#E4E6EA}
+/* mŕtvy selektor */ .sj-pc.op .sj-bl{padding:2px 0 8px}
+/* mŕtvy selektor */ #pg .sj-pc.op .sj-pch{background:rgba(255,255,255,.035)}
+/* mŕtvy selektor */ #pg .sj-pc .sj-bl{display:flex!important;flex-direction:column;gap:0;margin:2px 0 8px 18px;padding:0 0 0 10px!important;border-left:1px solid rgba(255,255,255,.09)}
+/* mŕtvy selektor */ #pg .sj-pc .sj-bl .sj-ob{width:100%;padding:4px 8px;font-size:12px;color:#9EA3AB}
+/* mŕtvy selektor */ #pg .sj-pc .sj-bl .sj-ob b{font-weight:500;color:#C4C8CE}
+/* mŕtvy selektor */ #pg .sj-pc .sj-bl .sj-ob i{color:#7E848C;opacity:1}
+/* mŕtvy selektor */ #pg .sj-pc .sj-bl .sj-ob.on b{color:#CFE2FF}
+/* mŕtve časti selektora: #pg .gr-r i */
+/* mŕtvy selektor */ #pg .gr-r{display:grid;grid-template-columns:26px 1fr auto 36px;align-items:center;gap:4px;padding:2px 4px;border-radius:6px}
+/* mŕtvy selektor */ #pg .gr-r:hover{background:rgba(255,255,255,.04)}
+/* mŕtvy selektor */ #pg .gr-r span{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* mŕtvy selektor */ #pg .gr-r span b{display:inline-block;min-width:22px;font-weight:600}
+/* mŕtvy selektor */ #pg .gr-r.off span,#pg .gr-r.off i{opacity:.45}
+/* mŕtvy selektor */ #pg .gr-e{width:24px;height:22px;display:grid;place-items:center;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:5px;padding:0}
+/* mŕtvy selektor */ #pg .gr-e.on{color:#CFE2FF}
+/* mŕtvy selektor */ #pg .gr-s{font-size:10.5px;padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:none;color:var(--muted);cursor:pointer}
+/* mŕtvy selektor */ #pg .gr-s:hover{color:var(--ink);border-color:rgba(255,255,255,.25)}
+/* mŕtvy selektor */ #pg .gr-a{margin-top:8px;font-size:11.5px;padding:5px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:none;color:var(--ink);cursor:pointer}
+/* mŕtvy selektor */ .sj-pc.gr-pc{display:grid;grid-template-columns:26px 1fr auto;align-items:center}
+/* mŕtvy selektor */ .sj-pc.gr-pc .sj-bl{grid-column:1/-1}
+/* mŕtvy selektor */ .sj-pc.gr-pc.off .sj-pch{opacity:.45}
+/* mŕtvy selektor */ .sj-pv .gr-c{display:grid;grid-template-columns:26px 1fr auto;align-items:center;padding:8px 4px 2px}
+/* mŕtvy selektor */ .sj-pv .gr-c b{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#9CC2FF;font-weight:600}
+/* mŕtvy selektor */ .sj-pv .gr-c i{font-style:normal;font-size:11px;color:var(--muted)}
+/* mŕtvy selektor */ .sj-pv .gr-e{width:24px;height:22px;display:grid;place-items:center;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:5px;padding:0}
+/* mŕtvy selektor */ .sj-pv .gr-e.on{color:#CFE2FF}
+/* mŕtvy selektor */ .sj-pv .gr-s{font-size:10.5px;padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.1);background:none;color:var(--muted);cursor:pointer;margin-left:4px}
+/* mŕtvy selektor */ .sj-pv .gr-a{margin-top:8px;width:100%;font-size:11.5px;padding:5px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:none;color:var(--ink);cursor:pointer}
+/* mŕtvy selektor */ .sj-pc.gr-pc .sj-pch{min-width:0}
+/* mŕtvy selektor */ .sj-pc.gr-pc .sj-pch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+/* mŕtvy selektor */ .dw-lth,.dw-ltr{display:grid;grid-template-columns:72px 1fr 1fr 1fr 22px;gap:6px;align-items:center}
+/* mŕtvy selektor */ #pg .dw-ltx{width:22px;height:22px;padding:0;border:0;background:transparent;color:#8A929C;font-size:12px;border-radius:5px;cursor:pointer;opacity:0}
+/* mŕtvy selektor */ #pg .dw-ltr:hover .dw-ltx{opacity:1}
+/* mŕtvy selektor */ #pg .dw-ltx:hover{color:#FF8A8A;background:rgba(255,255,255,.06)}
+/* mŕtvy selektor */ .dw-lth span{font-size:10.5px;color:#7C8188;text-align:right;padding:0 8px 4px;letter-spacing:.02em}
+/* mŕtvy selektor */ .dw-ltr{border-radius:8px;padding:2px 2px}
+/* mŕtvy selektor */ .dw-ltr.on{background:rgba(111,168,255,.10);box-shadow:inset 2px 0 0 #6FA8FF}
+/* mŕtvy selektor */ #pg .dw-ltr input{height:28px;width:100%;box-sizing:border-box;background:transparent;border:1px solid transparent!important;border-radius:6px;color:#E8EBEE;font-size:13px;text-align:right;padding:0 8px;font-variant-numeric:tabular-nums}
+/* mŕtvy selektor */ #pg .dw-ltr input:hover{border-color:rgba(255,255,255,.1)!important}
+/* mŕtvy selektor */ #pg .dw-ltr input:focus{border-color:rgba(111,168,255,.6)!important;background:rgba(0,0,0,.25);outline:none}
+/* mŕtvy selektor */ #pg .dw-ltr .dw-ltn{text-align:left;font-weight:600}
+/* mŕtvy selektor */ #pg .dw-lt .dw-ladd{display:inline-flex;align-items:center;gap:6px;margin-top:8px;height:28px;padding:0 10px!important;border-radius:7px;background:transparent;border:1px dashed rgba(255,255,255,.14)!important;color:#AEB4BB;font-size:12px;width:100%;justify-content:center}
+/* mŕtvy selektor */ #pg .dw-lt .dw-ladd:hover{color:#E8EBEE;border-color:rgba(255,255,255,.3)!important}
+/* mŕtve časti selektora: .p2-vis .vis-c */
+/* mŕtvy selektor */ .p2-vis .vis-c{order:2}
+/* mŕtvy selektor */ #pg .p2-vis .vis-c button.on{background:var(--isl-vis);color:#F2F4FF;box-shadow:var(--isl-vglow)}
+/* mŕtvy selektor */ #pg .p2-vis .vis-c button.lk{position:relative}
+/* mŕtvy selektor */ #pg .p2-vis .vis-c button.lk::after{content:'';position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#E0A040 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='5' y='9' width='10' height='7' rx='1' fill='%231A1D24'/%3E%3Cpath d='M7.5 9V7a2.5 2.5 0 0 1 5 0v2' fill='none' stroke='%231A1D24' stroke-width='2'/%3E%3C/svg%3E") center/10px no-repeat;box-shadow:0 0 0 2px var(--isl-bg)}
+/* mŕtvy selektor */ .p2-visw .vis-c button.on svg{filter:brightness(0) invert(1)}
+/* mŕtvy selektor */ #pg .vz-lp-h .dw-lth,#pg .vz-lp-h .dw-ltr{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 18px;gap:3px}
+/* mŕtvy selektor */ #pg .vz-lp-h .dw-ltr input{padding:0 4px;min-width:0;font-size:12.5px}
+/* mŕtvy selektor */ #pg .vz-lp-h .dw-lth span{padding:0 4px 4px}
+/* mŕtve časti selektora: #pg .p2-visw .vis-c button.on */
+/* mŕtve časti selektora: #pg .p2-visw .vis-c button.on svg */
+/* mŕtve časti selektora: #pg .p2-visw .vis-c button:not(.on) */
+/* mŕtve časti selektora: html #pg .p2-visw .vis-c button.on, html #pg .p2-vis .vis-c button.on */
+/* mŕtvy selektor */ html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc) > .gr-e{grid-column:1;width:24px!important;height:24px!important;min-width:0!important;padding:0!important;margin:0!important;display:grid!important;place-items:center!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:6px!important;color:#8A96A3!important}
+/* mŕtvy selektor */ html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc) > .gr-e:hover{background:rgba(255,255,255,.05)!important;color:#E8EEF5!important}
+/* mŕtvy selektor */ html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc) > .gr-e:not(.on){opacity:.45}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-r > span{grid-column:2;font-size:12.5px;color:#D6DCE3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important;padding:0!important}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-r > span > b{margin-right:6px}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-r > i{grid-column:3;text-align:right;font-style:normal;color:#AFC0D2;font-size:12px;margin:0!important;padding:0!important}
+/* mŕtvy selektor */ html #pg .vz-lpon :is(.gr-r, .gr-pc) > .gr-s{grid-column:4;width:34px!important;height:22px!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:6px!important;background:transparent!important;color:#6F7C8A!important;font-size:11px!important;display:grid!important;place-items:center!important;box-shadow:none!important}
+/* mŕtvy selektor */ html #pg .vz-lpon :is(.gr-r, .gr-pc) > .gr-s:hover{background:rgba(255,255,255,.06)!important;color:#E8EEF5!important}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-r.off > span,html #pg .vz-lpon .gr-pc:has(> .gr-e:not(.on)) .sj-pch{opacity:.45}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch{grid-column:2 / 4;display:grid!important;grid-template-columns:auto minmax(0,1fr) 12px 34px!important;align-items:center;column-gap:6px;background:transparent!important;border:0!important;padding:0!important;margin:0!important;min-width:0;text-align:left;font-size:12.5px;color:#D6DCE3}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch > i{grid-column:4;text-align:right;font-style:normal;color:#AFC0D2;font-size:12px}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch > svg{grid-column:3;opacity:.6}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-bl{grid-column:1 / -1}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch > b{grid-column:1;grid-row:1}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch > span{grid-column:2;grid-row:1}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch > svg{grid-row:1}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch > i{grid-row:1}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .gr-e,html #pg .vz-lpon .gr-pc > .gr-s{grid-row:1}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch{grid-row:1}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch{column-gap:0!important;grid-template-columns:auto minmax(0,1fr) 20px 34px!important}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch > b:not(:empty){margin-right:6px}
+/* mŕtvy selektor */ html #pg .vz-lpon .gr-pc > .sj-pch > svg{justify-self:center}
+/* mŕtve časti selektora: html #pg .dw-lt .dw-lth */
+/* mŕtvy selektor */ html #pg .dw-lt .dw-ladd{display:none}
+/* mŕtvy selektor */ .lpx-qs{display:flex;justify-content:center;gap:6px;margin:2px 0 8px}
+/* mŕtvy selektor */ html #pg .lpx-qs button{all:unset;width:30px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:600;color:#AFC0D2;background:rgba(255,255,255,.04);cursor:pointer}
+/* mŕtvy selektor */ html #pg .lpx-qs button.empty{color:#5E6873}
+/* mŕtvy selektor */ html #pg .lpx-qs button.on{background:rgba(111,182,255,.2);color:#fff}
+/* mŕtvy selektor */ html #pg .lpx-qs button:hover{background:rgba(255,255,255,.08)}
+/* mŕtvy selektor */ .lpx-qs{justify-content:flex-end!important;align-items:center;padding:0 2px}
+/* mŕtvy selektor */ .lpx-qs span{margin-right:auto;color:#8A96A3;font-size:12px;padding-left:22px}
+/* prepísané neskôr */ html #pg .ws-main .lpx-stm .lpx-stq{padding:0 2px 0 8px!important}
+/* prepísané neskôr */ html #pg .ws-main .lpx-stm .lpx-stq{grid-template-columns:minmax(0,1fr) 16px 24px 24px!important}
+/* prepísané neskôr */ html #pg .vz-lp-off .vz-lpt .lp-tabs button{backdrop-filter:blur(6px)!important}
+/* prepísané neskôr */ html #pg .vz-lp-off .vz-lpt .lp-tabs button{background:linear-gradient(90deg,#040507b0,#040507d8)!important}
+
+/* ===== 2026-12-20 – vyradené z ws.css ===== */
+/* mŕtvy selektor */ .p2-lyr .p2-lk{flex:none;width:24px;height:22px;display:grid;place-items:center;border:0;background:none;border-radius:6px;color:rgba(255,255,255,.28);cursor:pointer;padding:0;min-height:0}
+/* mŕtvy selektor */ .p2-lyr .p2-lk:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+/* mŕtvy selektor */ .p2-lyr .p2-lk.on{color:#D9B26A}
+/* mŕtvy selektor */ .p2-lyr .p2-lk{margin-left:2px}
+/* mŕtvy selektor */ .p2-qs{display:inline-flex;gap:4px;align-items:center;margin:0 2px}
+/* mŕtvy selektor */ .p2-qs button{width:22px!important;height:22px!important;min-width:0!important;padding:0!important;border-radius:6px!important;border:1.5px solid rgba(255,255,255,.32)!important;background:none!important;color:rgba(255,255,255,.7)!important;font:600 11px system-ui,sans-serif!important;display:grid;place-items:center;cursor:pointer}
+/* mŕtvy selektor */ .p2-qs button.empty{border-style:dashed!important;color:rgba(255,255,255,.35)!important;border-color:rgba(255,255,255,.2)!important}
+/* mŕtvy selektor */ .p2-qs button:hover{border-color:rgba(255,255,255,.6)!important;color:#fff!important}
+/* mŕtvy selektor */ .p2-qs button.on{background:#8E2A40!important;border-color:#D47A88!important;color:#fff!important}
+/* mŕtvy selektor */ .p2-qsm{position:absolute;z-index:30;transform:translate(-50%,-100%);display:flex;flex-direction:column;gap:2px;padding:5px;background:rgba(16,18,22,.97);border:1px solid rgba(255,255,255,.1);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+/* mŕtvy selektor */ .p2-qsm button{border:0;background:none;color:var(--ink);font:12.5px system-ui,sans-serif;text-align:left;padding:7px 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
+/* mŕtvy selektor */ .p2-qsm button:hover{background:rgba(255,255,255,.07)}
+/* mŕtvy selektor */ .p2-qsm button.bad{color:#FF9AA6}
+/* mŕtve časti selektora: .vz-ovl .p2-qsm */
+/* mŕtve časti selektora: #pg .p2-bot .p2-qs */
+/* mŕtvy selektor */ .p2-vis .vis-b{display:flex;gap:3px;align-items:center}
+/* mŕtvy selektor */ .p2-vis .vis-b{order:1}
+/* mŕtvy selektor */ .p2-vis .vis-b::after{content:'';width:1px;height:22px;background:rgba(255,255,255,.09);margin:0 6px}
+/* mŕtvy selektor */ .p2-vis .vis-b i{width:1px;height:22px;background:rgba(255,255,255,.09);margin:0 6px}
+/* mŕtvy selektor */ #pg .p2-vis .vis-b button{color:var(--isl-ic)}
+/* mŕtvy selektor */ #pg .p2-vis .vis-b [data-vact="3d"]{display:none}
+/* mŕtvy selektor */ #pg .p2-vis .vis-b button:disabled{color:#3E464E;background:transparent}
+/* mŕtvy selektor */ #pg .p2-vis .vis-b button.q{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.05);color:#8A949E}
+/* mŕtvy selektor */ #pg .p2-vis .vis-b button.q.empty{color:#4E5862}
+/* mŕtvy selektor */ #pg .p2-vis .vis-b button.q.on{background:var(--isl-act);color:#F2F4FF}
+/* mŕtve časti selektora: #pg .p2-bot .p2-tools .p2-qs */
+/* mŕtvy selektor */ #pg .p2-vis .vis-b button.q{width:24px!important;height:26px!important}
+/* mŕtve časti selektora: .p2-vis .vis-b::after */
+/* mŕtvy selektor */ #pg .p2-vis .vis-b button[data-vact="lyr"]{position:relative}
+/* mŕtvy selektor */ #pg .p2-vis .vis-b button.lkon{color:#E8B050}
+/* mŕtvy selektor */ #pg .p2-vis .vbg{position:absolute;right:-2px;top:-3px;min-width:14px;height:14px;border-radius:7px;background:#E0A040;color:#1A1D24;font-size:9.5px;font-weight:800;display:grid;place-items:center;padding:0 3px;box-sizing:border-box}
+/* mŕtvy selektor */ #pg .p2-vis .vis-b button[data-tg].on{border-radius:50%!important}
+/* mŕtve časti selektora: #pg .p2-vis .vis-b button.on */
+/* mŕtve časti selektora: #pg .p2-vis .vis-b button.on svg */
+/* mŕtvy selektor */ #pg .p2-vis .vis-b button[data-tg].on{background:rgba(255,255,255,.05)!important;color:var(--isl-ic,#C3CCD6)!important}
+/* mŕtve časti selektora: #pg .p2-vis .vis-b > i */
+/* mŕtve časti selektora: html #pg .p2-visw .vis-b button.on, html #pg .p2-vis .vis-b button.on */
+/* mŕtvy selektor */ #pg .p2-vis .vis-b::after{margin:0 6px!important;height:20px!important;align-self:center}
+/* mŕtvy selektor */ .vz-vis3 .vis-b:empty{display:none}
+/* mŕtvy selektor */ html #pg .vz-ly3{min-width:200px;z-index:30}
+/* mŕtve časti selektora: html #pg .p2-visw .vis-b */

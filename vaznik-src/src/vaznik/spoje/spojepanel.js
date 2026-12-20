@@ -40,7 +40,7 @@ function popHtml(t, n, L, PR, anim) {
   /* + = vlastná ponuka (nie výber prehliadača): najprv čo je na sklade, pod čiarou ostatné z tej skupiny */
   
   /* 13. 12. používateľ (návrh 2): zloženie ako tabuľka Ks · Prostriedok · Skupina, jeden „+ riadok“ (ponuka po skupinách) */
-  const GN = Object.fromEntries(SEC), I = (t.it || []).map((q, i) => [q, i]);
+  const I = (t.it || []).map((q, i) => [q, i]);
   const menuAll = () => `<div class="sj-mn sj-mn2">${SEC.map(([g, gn]) => { const A = PR.filter(p => p.g === g); if (!A.length) return ''; const S = A.filter(prStk), O = A.filter(p => !prStk(p)); return `<h6>${gn}</h6>${S.map(p => `<button data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}${S.length && O.length ? '<hr>' : ''}${O.map(p => `<button class="o" data-jadd="${esc(p.id)}">${esc(p.sk)}</button>`).join('')}`; }).join('')}</div>`;
   /* 13. 12. používateľ: moderné okno – skupiny ako nadpisy, rovnaký prostriedok v jednom riadku (polohy v uzle sa rozbalia), bez tabuľkových rámikov */
   const G2 = {}; I.forEach(([q, i]) => { const g = (L.pr[q.pr] || {}).g || 'sp'; ((G2[g] = G2[g] || {})[q.pr] = G2[g][q.pr] || []).push([q, i]); });
@@ -256,7 +256,7 @@ function sheetHtml(t, n, L, PR) {
   let card = ST.card; if (card === 'kr' && seg) card = 'sg'; if (card === 'sg' && !seg) card = 'kr'; if (!CARDS.some(c => c[0] === card)) card = 'sp';
   const R2 = getR2d(), S2 = getS2d(), ks = Object.keys(SIT_N), rt = k => { try { return (ruleFor(k).t || []).map(x => /^E0[34]$/.test(x) ? 'E01' : x); } catch (e) { return []; } };
   const R = ks.map(k => { const key = t.id + '@' + k, in3 = rt(k).includes(t.id), def = SPP.isty.includes(key), ov = R2[key], on = ov != null ? ov : def, pos = S2[key] || SPP.sym2d[key] || {dx: 0, dy: 0, r: 0}; return {k, key, in3, def, ov, on, pos}; });
-  const main = R.filter(r => r.in3 || r.on || r.ov != null), rest = R.filter(r => !main.includes(r));
+  const main = R.filter(r => r.in3 || r.on || r.ov != null);
   
   
   return `<div class="sj-sh"><button class="sj-back" data-jback><svg viewBox="0 0 20 20" width="14" height="14"><path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>všetky spoje</button><section class="sj-s1"><span class="sj-big">${symIcoL(t, 52)}</span><div><h2>${esc(t.proj ? 'Detail ' + t.num : t.id)}</h2><p>${esc(t.sk || '')}</p><div class="sj-meta"><span>${esc(GN2[t.g] || '')}</span><span>${n ? n + '× v projekte' : 'v projekte nie je'}</span>${t.own ? '<span>upravený kanceláriou</span>' : ''}</div></div></section>

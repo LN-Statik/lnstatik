@@ -57,7 +57,7 @@ function plasterMat() {
     x.strokeStyle = 'rgba(70,64,56,.3)'; x.lineWidth = 3; for (let r = 0; r <= 4; r++) { x.beginPath(); x.moveTo(0, r * bh); x.lineTo(N, r * bh); x.stroke(); }
     for (let r = 0; r < 4; r++) for (let q = -1; q < 3; q++) { const X0 = q * bw + (r % 2) * bw / 2; x.beginPath(); x.moveTo(X0, r * bh); x.lineTo(X0, (r + 1) * bh); x.stroke(); }
     PLASTER = new THREE.CanvasTexture(c); PLASTER.wrapS = PLASTER.wrapT = THREE.RepeatWrapping; PLASTER.repeat.set(1, 1); PLASTER.anisotropy = 8; PLASTER.colorSpace = THREE.SRGBColorSpace; }
-  const dk = document.documentElement.classList.contains('dk');      // tmavý režim: stredne tmavý teplý sivý (nie biela, nie čierna); svetlý: svetlý pieskový
+        // tmavý režim: stredne tmavý teplý sivý (nie biela, nie čierna); svetlý: svetlý pieskový
   return new THREE.MeshStandardMaterial({color: 0xFFFFFF, map: ytongTex(),      /* 14. 12.: pórobetónové tvárnice */ roughness: 0.97, metalness: 0, envMapIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2});
 }
 const TOUCHUI = typeof window !== 'undefined' && ((window.matchMedia && matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 1);
@@ -424,7 +424,7 @@ export function view3d(box) {
    
   const xrayMats = () => Object.values(mats).concat(G.children.filter(o => o.isMesh && o.userData.pom).map(o => o.material));
   /* 14. 12. používateľ: PRIESVITNÉ (op neurčené) = krov plný, tmavý a pokojný, spojovacie navrchu; s op (modelár, nástroje) = priesvitné drevo ako doteraz */
-  const bgSet = () => { const dk = !!SPS.xrayOn && SPS.xrayOp == null; scene.background = null; bgQuad(SPS.ana && modeOf() === 'spoje' ? [['#1A1C1E', 0], ['#141517', 0.55], ['#0E0F10', 1]] : bgStops());      /* 19. 12. používateľ vybral ukážku C (tmavšia sivá) – 2D aj 3D */ scene.fog = null;      /* opar zrušený – zjemňoval hrany v diaľke */ need = true; };
+  const bgSet = () => {  scene.background = null; bgQuad(SPS.ana && modeOf() === 'spoje' ? [['#1A1C1E', 0], ['#141517', 0.55], ['#0E0F10', 1]] : bgStops());      /* 19. 12. používateľ vybral ukážku C (tmavšia sivá) – 2D aj 3D */ scene.fog = null;      /* opar zrušený – zjemňoval hrany v diaľke */ need = true; };
   const xray = (on, op) => { SPS.xrayOn = on ? (op != null ? op : 0.1) : 0; SPS.xrayOp = on ? op : null; const dk = on && op == null;
     const CL = bgDark() ? CLAY.d : CLAY.l;
     G.children.forEach(o => { if (o.isLineSegments && o.userData.mkE != null) { const m = o.material; m.color.setHex(dk ? CL.edge[0] : on ? 0x9AA5B2 : L3.pl.edge[0]); m.opacity = dk ? CL.edge[1] : on ? 0.13 : L3.pl.edge[1]; } });

@@ -53,7 +53,7 @@ async function collect() { const c = ctxOf(), zk = c.zk || 'bez-zakazky', ls = {
     return {v: 1, cas: new Date().toISOString(), verzia: ver, zk, ctx: c, localStorage: ls, indexedDB: idbs, server: Object.fromEntries(API_LOG), stav: stateOf()}; }
 window.__celok = collect;      /* testy: rovnaký obsah bez zápisu do priečinka */
 let LASTF = '';
-export async function fullWrite() { clearTimeout(ftmr); ftmr = 0; if (!ok || !H) return; try { const data = await collect(), js = JSON.stringify(Object.assign({}, data, {cas: ''}));
+async function fullWrite() { clearTimeout(ftmr); ftmr = 0; if (!ok || !H) return; try { const data = await collect(), js = JSON.stringify(Object.assign({}, data, {cas: ''}));
     if (js === LASTF) return; LASTF = js;      /* bez zmeny sa celok nezapisuje znova */ const f = await H.getFileHandle(data.zk + '-celok.json', {create: true}), w = await f.createWritable(); await w.write(JSON.stringify(data)); await w.close(); } catch (e) { console.warn('diagnostika – celok', e); } }
 
 /* 19. 12. používateľ: „prečo nevidíš strechu z Pamiru, keď to mám otvorené?“ – pri otvorení zákazky sa do priečinka uložia aj podklady,

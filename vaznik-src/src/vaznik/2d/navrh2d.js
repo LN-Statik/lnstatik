@@ -110,7 +110,7 @@ function pomChains(R, C, Xs) { const PL = platesOf(R), JX = joinExt(R), out = []
     return {p, e, L, xa: j[0], xb: j[1], E: [[p.A[0] - e[0] * j[0], p.A[1] - e[1] * j[0]], [p.B[0] + e[0] * j[1], p.B[1] + e[1] * j[1]]], gaps: (p.pieces || []).length > 1}; });
   const link = [];      /* link[i][end] = [k, end] */
   P.forEach((a, i) => { link[i] = [null, null]; });
-  P.forEach((a, i) => P.forEach((b, k) => { if (k <= i || a.gaps || b.gaps) return; [0, 1].forEach(ea => [0, 1].forEach(eb => { const A = a.E[ea], B = b.E[eb], dd = Math.hypot(A[0] - B[0], A[1] - B[1]), par = Math.abs(a.e[0] * b.e[1] - a.e[1] * b.e[0]) < 0.2;
+  P.forEach((a, i) => P.forEach((b, k) => { if (k <= i || a.gaps || b.gaps) return; [0, 1].forEach(ea => [0, 1].forEach(eb => { const A = a.E[ea], B = b.E[eb], dd = Math.hypot(A[0] - B[0], A[1] - B[1]);
       if (dd > Math.max(a.p.hw, b.p.hw) + 10) return; if (link[i][ea] || link[k][eb]) return; link[i][ea] = [k, eb]; link[k][eb] = [i, ea]; })); }));
   /* koniec časti = bod, kde sa osi stretnú (aj keď pomúrnica siaha cez roh ďalej) – inak by vznikol krátky úsek navyše v rohu */
   P.forEach(a => { a.sa = -a.xa; a.sb = a.L + a.xb; });
@@ -167,13 +167,13 @@ function alShift(R, g, t, Q, e, N, hw, top) { const Lb = lib(), ty = Lb.ty[t]; c
 function segPlace(R, C) { const SG = getSg(), AO = getAoff(), out = [], legacyBend = !!getSp().bend;
   Object.entries(SG).forEach(([t, L]) => { if (AO[t]) return; (L || []).forEach((g, gi) => { if (!g.m || !(g.x || []).length) return;
     const cm = ty => g['c' + ty] || (legacyBend ? 'through' : 'free');      /* spôsob v rohu: through | bound | at | both | free | none */
-    segMains(R, C, g.m, g.x).forEach(M => { const mg = +tol().mg > 0 ? +tol().mg : (M.mg || 20), cuts = [...new Set(M.cut.map(s => Math.round(s)))].sort((a, b) => a - b).filter((s, i, A) => !i || s - A[i - 1] > mg), eo = +g.eo || 0, tot = M.s1 - M.s0;
+    segMains(R, C, g.m, g.x).forEach(M => { const mg = +tol().mg > 0 ? +tol().mg : (M.mg || 20), cuts = [...new Set(M.cut.map(s => Math.round(s)))].sort((a, b) => a - b).filter((s, i, A) => !i || s - A[i - 1] > mg), tot = M.s1 - M.s0;
       const angK = phi => { const p = +g.cAng || 0; if (!p || !phi) return 1; const sn = Math.max(0.2, Math.sin(phi * Math.PI / 180)); return 1 + p / 100 * (1 / sn - 1); };
       /* rohy: typ (T-styk podľa nastavenia), prvok v rohu */
       const CR = (M.corners || []).map(c => ({...c, elem: cuts.some(x => Math.abs(x - c.s) <= mg || (M.loop && Math.abs(Math.abs(x - c.s) - tot) <= mg))})).filter(c => cm(c.type) !== 'through');
       /* hranice: rezy + rohy (nie cez roh) + konce */
       const B = cuts.map(s => ({s, k: 'cut'})).concat(CR.map(c => ({s: c.s, k: 'cor', c}))).sort((a, b) => a.s - b.s).filter((b, i, A) => !(b.k === 'cut' && A.some(o => o.k === 'cor' && Math.abs(o.s - b.s) <= mg)));
-      const tE = M.tEnd || [false, false], tMode = g.cT || 'free';
+      const tE = M.tEnd || [false, false];
       const endB = i => { const s = i ? M.s1 : M.s0, cs = tE[i] ? 'T' : (M.gapEnd || [])[i] ? 'gap' : 'free'; if (cs === 'T' && endCfg(g, 'T').mode === 'corner') return {s, k: 'cor', c: {s, type: 'in', phi: 90, elem: false, T: true}}; return {s, k: 'end', cs}; };
       let segs = []; for (let i = 0; i + 1 < B.length; i++) segs.push({a: B[i], b: B[i + 1]});
       if (M.loop && B.length) segs.push({a: B[B.length - 1], b: {...B[0], s: B[0].s + tot}});

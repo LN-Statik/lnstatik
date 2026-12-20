@@ -32,7 +32,7 @@ export const GRP_COL = {'#RF': '#8FB3D9', '#PM': '#C9A060', '#ST-vse': '#9AA6B2'
 export const grpOrder = N => grpCats(N).flatMap(([, L]) => L);
 /* 20. 12. používateľ: prvky rozdelené – STAVBA (steny, pomúrnica, drevostavba, trámy a stĺpy) a STRECHA (strešné roviny, väzníky, krov, fošne…) */
 const STAVBA = new Set(['Steny', 'Pomúrnica', 'Drevostavba', 'Trámy a stĺpy']);
-export const grpPart = k => { const c = GRP_CAT.find(([, L]) => L.includes(k)); return c && STAVBA.has(c[0]) ? 'stavba' : 'strecha'; };
+const grpPart = k => { const c = GRP_CAT.find(([, L]) => L.includes(k)); return c && STAVBA.has(c[0]) ? 'stavba' : 'strecha'; };
 export function prvkyListHtml(G, opt = {}) {
   if (!G.length) return '<div class="lpx-h"><span></span><b>Prvky</b><span></span></div><div class="lpx-e">–</div>';
   const parts = [['stavba', 'Stavba'], ['strecha', 'Strecha']].map(([k, nm]) => [nm, G.filter(g => grpPart(g.k) === k)]).filter(([, L]) => L.length);

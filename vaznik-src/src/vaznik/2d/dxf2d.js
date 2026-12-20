@@ -81,6 +81,6 @@ export function parseDxf(text) {
 
 // text do R12 (ANSI_1250): znaky mimo 1250 → \U+xxxx
 const CP = 'ŠšŤťŽžŹźĽľĹĺŔŕŇňĎďČčÄäÁáÉéÍíÓóÚúÝýÔôŮůĚěŘřŐőŰűÖöÜü°×±';
-const enc = s => String(s).replace(/[^\x20-\x7E]/g, ch => CP.includes(ch) ? ch : '\\U+' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+
 
 
