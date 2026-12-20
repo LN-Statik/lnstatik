@@ -2668,3 +2668,37 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .dw-upal button{min-width:46px!important;padding:5px 4px 4px!important;gap:2px!important;font-size:10px!important;border-radius:7px!important}
 .dw-upal button svg{width:16px!important;height:16px!important}
 .dw-upal .up-l button{padding:5px 8px!important;font-size:11px!important}
+/* 20. 12. používateľ: ľavý panel s kartami (štýl Materiál / Bloky) */
+#pg .vz-rail{display:none!important}
+#pg .dw-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.vz-lp{position:absolute;left:12px;top:12px;bottom:12px;width:300px;z-index:1;border-radius:14px;background:linear-gradient(90deg,#0405076b,#040507b8);border:1px solid rgba(255,255,255,.05);pointer-events:auto;display:flex;flex-direction:column;overflow:hidden}
+.vz-lpt{position:absolute;left:13px;top:13px;width:298px;z-index:12;pointer-events:auto}
+.vz-lp .lp-tabs0{height:39px;border-bottom:1px solid rgba(255,255,255,.06)}
+.vz-lpt .lp-tabs{display:flex;gap:2px;padding:6px 6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.vz-lpt .lp-tabs button{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:9px 9px 0 0;background:transparent;color:#7D8896;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.vz-lpt .lp-tabs button:hover{color:#C9D3DF;background:rgba(255,255,255,.03)}
+.vz-lpt .lp-tabs button.on{color:#F2F4FF;background:rgba(255,255,255,.07);box-shadow:inset 0 -2px #7A8CF0}
+.vz-lp .lp-body{flex:1}
+/* karta Podlažia: tabuľka podlaží a prvky strechy v tele panela */
+#pg .vz-lp-h .dw-lt{position:fixed!important;left:var(--lpx)!important;top:var(--lpy)!important;width:var(--lpw)!important;bottom:auto!important;right:auto!important;transform:none!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important;z-index:10}
+#pg .vz-lp-h .dw-lt [data-rx]{display:none}
+#pg .vz-lpon .p2-prv{position:fixed!important;left:var(--lpx)!important;top:calc(var(--lpy) + var(--lth, 210px))!important;width:var(--lpw)!important;max-height:calc(100vh - var(--lpy) - var(--lth, 210px) - var(--lpb))!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;z-index:10}
+#pg .vz-lp-h .an-sr.o .an-fly{position:fixed!important;left:var(--lpx)!important;top:calc(var(--lpy) + var(--lth, 210px))!important;right:auto!important;bottom:auto!important;width:var(--lpw)!important;max-height:calc(100vh - var(--lpy) - var(--lth, 210px) - var(--lpb));overflow:auto;background:transparent!important;border:0!important;box-shadow:none!important;transform:none!important}
+#pg .vz-lp-h .an-sr.o .an-fly .an-flt{display:none}
+/* karta Spoje: knižnica spojov v tele panela */
+#pg .vz-lpon .p2-side,#pg .vz-lpon .sp-lib.p2-3d{position:fixed!important;left:calc(var(--lpx) - 10px)!important;top:calc(var(--lpy) - 8px)!important;bottom:var(--lpb)!important;height:auto!important;width:calc(var(--lpw) + 20px)!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;z-index:10}
+#pg .vz-lpon .p2-tb3{display:none!important}
+/* karta nástroja / výberu: voľby (predtým nad lištou) ako tabuľka v paneli */
+#pg .vz-lpon .dw-bar .dw-r2{display:none!important}
+#pg .vz-lp-t .dw-bar .dw-r2:has(input, select, button){display:flex!important;position:fixed!important;left:var(--lpx)!important;top:var(--lpy)!important;bottom:auto!important;transform:none!important;margin:0!important;width:var(--lpw)!important;max-width:none!important;height:auto!important;max-height:calc(100vh - var(--lpy) - var(--lpb));overflow:auto!important;flex-direction:column!important;align-items:stretch!important;flex-wrap:nowrap!important;gap:6px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;z-index:10}
+#pg .vz-lp-t .dw-bar .dw-r2::before{display:none}
+#pg .vz-lp-t .dw-bar .dw-r2 > *{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px}
+#pg .vz-lp-t .dw-bar .dw-r2 label{justify-content:space-between;width:100%;font-size:12px;color:#8A96A3;min-height:30px;border-bottom:1px solid rgba(255,255,255,.04)}
+#pg .vz-lp-t .dw-bar .dw-r2 .dw-druh{justify-content:space-between;width:100%;min-height:32px}
+#pg .vz-lp-t .dw-bar .dw-r2 .dw-h{white-space:normal;font-size:11.5px}
+#pg .vz-lp-t .dw-bar .dw-r2 label select{min-width:130px}
+/* 20. 12.: stred = pomocné nástroje 2D ako samostatný ostrov */
+#pg .vz-lpon .p2-bot{background:var(--isl-bg)!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:24px!important;padding:5px 8px!important;height:auto!important;box-shadow:0 14px 32px rgba(0,0,0,.45)!important}
+#pg .vz-lpon .p2-bot .p2-tools{border-left:0!important;padding:0!important}
+#pg .vz-lpon .vzk-sppal .sp-top{display:none!important}
+#pg .vz-vis3[hidden]{display:none!important}

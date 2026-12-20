@@ -2,6 +2,7 @@
 
 ## Cieľ produktu
 - „Jednoduchý a čistý softvér, ktorý dokáže spraviť mnoho.“ Málo ovládacích prvkov na obrazovke, veľa schopností pod nimi.
+- 20. 12.: usporiadanie obrazovky – vľavo panel s kartami (Podlažia + prvky strechy · Spoje · karta práve používaného nástroja alebo výberu = jeho nastavenia a údaje); dole tri ostrovy: vľavo modelovacie prvky, v strede pomocné (čiara, kóta, meranie, ortho, prichytenie), vpravo vždy zobrazenie. Druh prvku sa vyberá raz (pole Druh). Ikony prvkov: tenký biely okraj, farebné plochy.
 - Ľahko použiteľný pre každého: projektant, montážnik, sklad, aj človek, ktorý nie je programátor. Každý vidí len to, čo potrebuje (Prehliadač vs. Pracovný režim).
 - Nikto nemá čas čítať romány: krátke texty, symboly, jeden riadok = jedna vec, detail až na klik.
 - Program má robiť prácu za človeka (automatické spoje, kontrola, výpisy), človek len potvrdí alebo opraví.
