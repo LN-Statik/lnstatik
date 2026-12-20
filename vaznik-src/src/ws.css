@@ -2926,3 +2926,26 @@ html #pg .vz-lpon .dw-bar .dw-r2 label:has([type=checkbox][data-pmp]){grid-templ
 html #pg .ws-main.vz-lpon .p2-prv,html #pg .ws-main.vz-lpon .an-fly{padding-top:0!important}
 html #pg .ws-main.vz-lpon .an-fly .an-sub[data-sub="g"]{margin-top:0!important;padding-top:0!important}
 html #pg .ws-main.vz-lpon .p2-prv .lpx-sec,html #pg .ws-main.vz-lpon .an-fly .lpx-sec{margin-top:8px!important;padding-top:0!important}
+/* 20. 12. používateľ: oko, 1 2 3 a prichytenie preč zo spodnej lišty – sú v ľavom paneli v HLADINÁCH */
+html #pg .p2-visw .vis-b,html #pg .p2-visw [data-tg="snapOn"]{display:none!important}
+html #pg .ws-main .lpx-hls{margin-top:30px!important}
+.lpx-gr.lpx-hl{grid-template-columns:0 20px minmax(0,1fr) 30px 1px 64px}
+.lpx-ic{display:grid;place-items:center;color:#AFC0D2}.lpx-ic svg{width:16px;height:16px}
+.lpx-nm small{color:#6F7C8A;font-size:10.5px;margin-left:4px}
+.lpx-qs{display:flex;justify-content:center;gap:6px;margin:2px 0 8px}
+html #pg .lpx-qs button{all:unset;width:30px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:600;color:#AFC0D2;background:rgba(255,255,255,.04);cursor:pointer}
+html #pg .lpx-qs button.empty{color:#5E6873}
+html #pg .lpx-qs button.on{background:rgba(111,182,255,.2);color:#fff}
+html #pg .lpx-qs button:hover{background:rgba(255,255,255,.08)}
+html #pg .ws-main .lpx-sec .lpx-ics button.lk{color:#E8B050!important}
+html #pg .ws-main .lpx-sec .lpx-ics button.lpx-sw{width:28px!important;height:16px!important;border-radius:9px!important;background:rgba(255,255,255,.10)!important;position:relative!important;margin-right:4px}
+html #pg .ws-main .lpx-sec .lpx-ics button.lpx-sw i{position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#8A96A3;transition:left .12s}
+html #pg .ws-main .lpx-sec .lpx-ics button.lpx-sw.on{background:rgba(111,182,255,.55)!important}
+html #pg .ws-main .lpx-sec .lpx-ics button.lpx-sw.on i{left:14px;background:#fff}
+html #pg .ws-main .lpx-sec .lpx-ics button.lpx-mode{width:auto!important;padding:0 8px!important;height:20px!important;font-size:11px;color:#AFC0D2!important;background:rgba(255,255,255,.05)!important;border-radius:7px!important}
+.lpx-hl .lpx-ics{grid-column:6}
+html #pg .ws-main.vz-lpon .lpx-sec.lpx-hls{margin-top:30px!important}
+.lpx-qs{justify-content:flex-end!important;align-items:center;padding:0 2px}
+.lpx-qs span{margin-right:auto;color:#8A96A3;font-size:12px;padding-left:22px}
+/* 20. 12. používateľ: prichytenie späť do strednej lišty (vedľa ortho) */
+html #pg .p2-bot .p2-tools [data-tg="snapOn"]{display:grid!important}
