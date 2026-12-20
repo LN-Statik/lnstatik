@@ -2457,7 +2457,7 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .an-side.n .an-sxo.on{background:none!important;box-shadow:none!important}#pg .an-side.n .an-sxo.on::before{display:none!important}
 #pg .an-side.n .an-fly{right:auto!important;left:50%!important;transform:translateX(-50%);top:auto!important;bottom:calc(100% + 24px)!important}
 #pg .an-side.n .an-sr:nth-last-child(-n+4) .an-fly{left:auto!important;right:0!important;transform:none}
-#pg .vzk-view:has(.vz-ovl .p2) .an-side{display:none}
+#pg .vzk-view:has(.vz-ovl:not(.hid) .p2) .an-side{display:none}
 /* panely pri ľavom okraji */
 #pg .p2-tb3{left:12px!important;top:12px!important}#pg .p2-tb3 [data-pb="libx"]{display:none!important}
 #pg .p2:has(.p2-side.closed) .p2-tb3{display:none!important}
@@ -2984,3 +2984,5 @@ html #pg .ws-main.vz-lpon .p2-sumw:not(.vz-sum3){display:none!important}      /*
 html #pg .ws-main:not(.vz-v3on) .sp-lib.p2-3d{display:none!important}      /* 20. 12. používateľ: v 2D ostávala cez knižnicu spojov aj 3D knižnica (ikony dvakrát) */
 html #pg .ws-main.vz-lpon:not(.vz-lp-h) .an-sr.o:has([data-ansxo="g"]) .an-fly{display:none!important}      /* 20. 12.: zoznam prvkov 3D len na karte Podlažia/Prvky (pri prepnutí na kartu Spoje neprebliknie) */
 html #pg .ws-main.vz-v3on .p2-sb{display:none!important}
+html #pg .ws-main.vz-lpon .dw-bar .dw-r2:not(.dw-h):not(:has(input, select, button)){display:none!important}      /* 20. 12. používateľ: po zrušení výberu na chvíľu ostal panel s nápovedou – panel len s nastaveniami */
+html #pg .ws-main.vz-lpon .dw-bar .dw-r2:not(.dw-h):has([data-all]):not(:has(input, select, button:not([data-all]))){display:none!important}
