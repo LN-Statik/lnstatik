@@ -1,0 +1,569 @@
+
+/* ===== 2026-12-20 – vyradené z ws.css ===== */
+/* mŕtvy selektor */ #pg .dw-bar .dw-tb .dw-icl{width:20px;height:20px;fill:none;stroke:#BFC4CB;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+/* mŕtvy selektor */ #pg .dw-bar .dw-tb.on .dw-icl{stroke:#DCE9FF}
+/* mŕtvy selektor */ .dw-kn{color:#E8EBEE;font-size:12.5px;font-weight:500;margin-right:6px;white-space:nowrap}
+/* prepísané neskôr */ html #pg .p2-vis .vis-d button[data-tg].on{color:#fff!important}
+/* prepísané neskôr */ html #pg .p2-vis .vis-d button[data-tg].on{background:var(--isl-act)!important}
+/* prepísané neskôr */ #pg .vz-lp-off .vz-lpt .lp-tabs button{box-shadow:0 8px 20px rgba(0,0,0,.4)!important}
+/* prepísané neskôr */ #pg .vz-lp-off .vz-lpt .lp-tabs button{border:1px solid rgba(255,255,255,.06)!important}
+/* prepísané neskôr */ #pg .vz-lp-off .vz-lpt .lp-tabs button{background:var(--isl-bg,#1A1D24)!important}
+/* prepísané neskôr */ #pg .vz-lp-slim .vz-lpt .lp-tabs{padding:6px 3px!important}
+/* prepísané neskôr */ #pg .vz-lp-slim .vz-lpt .lp-tabs{gap:4px!important}
+/* prepísané neskôr */ #pg .p2-vis .vis-b button[data-tg].on{color:#fff!important}
+/* prepísané neskôr */ #pg .p2-vis .vis-b button[data-tg].on{background:var(--isl-act)!important}
+/* prepísané neskôr */ .vz-lph{display:grid}
+/* prepísané neskôr */ #pg .vz-lp-slim .vz-lpt .lp-tabs button.lpm{width:18px!important}
+/* prepísané neskôr */ #pg .vz-lp-slim .vz-lpt{width:72px}
+/* prepísané neskôr */ #pg .vz-lp-slim .vz-lp{width:74px}
+/* prepísané neskôr */ #pg .vz-lp-slim .vz-lpt .lp-tabs{padding:6px 2px!important}
+/* prepísané neskôr */ #pg .vz-lp-slim .vz-lpt .lp-tabs{gap:0}
+/* prepísané neskôr */ .vz-lpt .lp-tabs button.lpm{color:#6E7A88}
+/* prepísané neskôr */ .vz-lpt .lp-tabs{align-items:center}
+/* prepísané neskôr */ #pg .vz-lp-off .vz-lpt{border-radius:12px}
+/* prepísané neskôr */ #pg .vz-lp-off .vz-lpt{border:1px solid rgba(255,255,255,.06)}
+/* prepísané neskôr */ #pg .vz-lp-off .vz-lpt{background:var(--isl-bg,#1A1D24)}
+/* prepísané neskôr */ #pg .vz-lp-off .vz-lpt{width:auto}
+/* prepísané neskôr */ #pg .vz-lp-slim .vz-lpt{width:62px}
+/* prepísané neskôr */ #pg .vz-lp-slim .vz-lp{width:64px}
+/* prepísané neskôr */ .vz-lpt .lp-tabs{padding:6px!important}
+/* prepísané neskôr */ #pg .vz-lpon .p2-bot{height:auto!important}
+/* prepísané neskôr */ .vz-lpt .lp-tabs button{border-radius:9px 9px 0 0}
+/* prepísané neskôr */ .vz-lpt .lp-tabs button{padding:0 10px}
+/* prepísané neskôr */ .vz-lpt .lp-tabs{border-bottom:1px solid rgba(255,255,255,.06)}
+/* prepísané neskôr */ .vz-lpt .lp-tabs{padding:6px 6px 0}
+/* prepísané neskôr */ .vz-lpt .lp-tabs{gap:2px}
+/* prepísané neskôr */ .vz-lp .lp-tabs0{height:39px}
+/* prepísané neskôr */ .dw-upal .up-l button{padding:7px 10px}
+/* prepísané neskôr */ .dw-upal button.on{color:#fff}
+/* prepísané neskôr */ .dw-upal button.on{background:#5A6FE633}
+/* prepísané neskôr */ .dw-upal button{font-size:11.5px}
+/* prepísané neskôr */ .dw-upal button{border-radius:9px}
+/* prepísané neskôr */ .dw-upal button{padding:7px 6px 6px}
+/* prepísané neskôr */ .dw-upal button{min-width:62px}
+/* prepísané neskôr */ .dw-upal button{gap:4px}
+/* prepísané neskôr */ .dw-upal button{align-items:center}
+/* prepísané neskôr */ .dw-upal{border-radius:14px}
+/* prepísané neskôr */ .dw-upal{padding:6px}
+/* prepísané neskôr */ .dw-upal{gap:6px}
+/* prepísané neskôr */ #pg .dw-bar .dw-warn{display:none!important}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{height:14px!important}
+/* prepísané neskôr */ #pg .dw-bar{box-sizing:border-box}
+/* prepísané neskôr */ #pg .dw-bar{height:auto!important}
+/* prepísané neskôr */ #pg .dw-bar{min-height:54px}
+/* prepísané neskôr */ .uc-ov .uc-ktx{stroke-width:3}
+/* prepísané neskôr */ .uc-ov .uc-ktx{fill:#E8EBEE}
+/* prepísané neskôr */ .uc-ov .uc-ktx{font:500 11.5px system-ui,sans-serif}
+/* prepísané neskôr */ .uc-ov .uc-kx{stroke-width:1}
+/* prepísané neskôr */ .uc-ov .uc-kx{stroke-opacity:.45}
+/* prepísané neskôr */ .uc-ov .uc-kx{stroke:#AFC3D6}
+/* prepísané neskôr */ .uc-ov .uc-kl,.uc-ov .uc-kt{stroke-width:1}
+/* prepísané neskôr */ .uc-ov .uc-kl,.uc-ov .uc-kt{stroke:#AFC3D6}
+/* prepísané neskôr */ .uc-ov .uc-ax{stroke-width:1}
+/* prepísané neskôr */ .uc-ov .uc-ax{stroke-opacity:.85}
+/* prepísané neskôr */ .uc-ov .uc-ktx:hover{fill:#7FD4FF}
+/* prepísané neskôr */ .uc-ov .uc-ktx{stroke-width:4}
+/* prepísané neskôr */ .uc-ov .uc-ktx{stroke:#1B1E23}
+/* prepísané neskôr */ .uc-ov .uc-ktx{font:600 12px system-ui,sans-serif}
+/* prepísané neskôr */ .uc-ov .uc-ktx{fill:#E8EBEE}
+/* prepísané neskôr */ .uc-ov .uc-kx{stroke-opacity:.55}
+/* prepísané neskôr */ .dw-cutr{grid-template-columns:8px 1fr auto auto}
+/* prepísané neskôr */ body #pg .an-prop2 .pp-r select{width:100%}
+/* prepísané neskôr */ body #pg .an-prop2 .pp-in input{width:90px}
+/* prepísané neskôr */ #pg .dw-pop button{font-size:12.5px}
+/* prepísané neskôr */ #pg .dw-pop button{padding:7px 8px!important}
+/* prepísané neskôr */ .dw-pop{overflow:auto}
+/* prepísané neskôr */ .dw-pop{max-height:340px}
+/* prepísané neskôr */ .dw-pop{width:236px}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb.on{box-shadow:inset 0 0 0 1px rgba(140,180,255,.28)}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb.on{background:#26344A}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb:hover{background:rgba(255,255,255,.06)}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb .dw-ico{height:22px}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb .dw-ico{width:22px}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb{border-radius:8px}
+/* prepísané neskôr */ .dw-wps{overflow:hidden}
+/* prepísané neskôr */ .dw-wps{width:160px}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb{padding:0!important}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb{height:38px!important}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb{min-width:38px!important}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb{width:38px!important}
+/* prepísané neskôr */ .uc-ov .uc-os{stroke-width:1}
+/* prepísané neskôr */ .uc-ov .uc-os{stroke:#2E5C99}
+/* prepísané neskôr */ .uc-ov .uc-gs{stroke:rgba(47,107,64,.6)}
+/* prepísané neskôr */ .uc-ov .uc-ax{stroke-width:1.4}
+/* prepísané neskôr */ .uc-ov .uc-ax{stroke:#DCEBFF}
+/* prepísané neskôr */ .uc-ov .uc-gs{stroke:#2F6B40}
+/* prepísané neskôr */ .uc-ov .uc-gs{fill:#81A07E}
+/* prepísané neskôr */ .uc-ov .uc-sn{stroke-width:1.5}
+/* prepísané neskôr */ .uc-ov .uc-sn{stroke:#FFD34D}
+/* prepísané neskôr */ .uc-ov .uc-sn{fill:none}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb{min-width:42px!important}
+/* prepísané neskôr */ .dw-bar{width:min(1180px,calc(100% - 150px))!important}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb{padding:3px 4px 2px!important}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb{min-width:46px!important}
+/* prepísané neskôr */ #pg .dw-bar .dw-tb{height:40px!important}
+/* prepísané neskôr */ #pg .dw-lv select{max-width:90px}
+/* prepísané neskôr */ .dw-r1{overflow:hidden}
+/* prepísané neskôr */ #pg .dw-acts button{padding:0 7px}
+/* prepísané neskôr */ .dw-r2{height:30px}
+/* prepísané neskôr */ .dw-r1{gap:8px}
+/* prepísané neskôr */ .dw-bar{max-width:none!important}
+/* prepísané neskôr */ .dw-bar{width:min(980px,calc(100% - 150px))}
+/* prepísané neskôr */ .dw-bar{flex-wrap:nowrap}
+/* prepísané neskôr */ .dw-tip{font-size:12px}
+/* prepísané neskôr */ .dw-tip{padding:4px 8px}
+/* prepísané neskôr */ .dw-ctx{flex-wrap:wrap}
+/* prepísané neskôr */ .dw-bar{flex-wrap:wrap}
+/* prepísané neskôr */ .dw-bar{max-width:calc(100% - 140px)}
+/* prepísané neskôr */ .dw-bar{padding:6px 8px}
+/* prepísané neskôr */ .dw-bar{z-index:8}
+/* prepísané neskôr */ .dw-bar{gap:8px}
+/* prepísané neskôr */ .dw-bar{align-items:center}
+/* prepísané neskôr */ #pg .zt-pj .pj-tabs button.on{color:var(--ink)}
+/* prepísané neskôr */ #pg .zt-pj .pj-tabs button.on{background:rgba(255,255,255,.1)}
+/* prepísané neskôr */ #pg .zt-pj .pj-tabs button{color:var(--muted)}
+/* prepísané neskôr */ #pg .zt-pj .pj-tabs{background:rgba(255,255,255,.04)}
+/* prepísané neskôr */ #pg .an-side.n{padding:5px!important}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{opacity:.45}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{width:15px!important}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{left:-21px!important}
+/* prepísané neskôr */ #pg .an-side.n .an-fly{right:calc(100% + 34px)}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{opacity:.6}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{width:16px!important}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{transform:translateY(-50%)}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{top:50%}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{left:-29px}
+/* prepísané neskôr */ #pg .an-side.n::after{border:var(--glass-bd)}
+/* prepísané neskôr */ #pg .an-side.n::after{backdrop-filter:var(--glass-blur)}
+/* prepísané neskôr */ #pg .an-side.n::after{background:var(--glass-bg)}
+/* prepísané neskôr */ #pg .an-side.n::after{border-radius:9px}
+/* prepísané neskôr */ #pg .an-side.n::after{width:18px}
+/* prepísané neskôr */ #pg .an-side.n::after{left:-26px}
+/* prepísané neskôr */ #pg .an-md .pl-svg{background:#1B1E23}
+/* prepísané neskôr */ #pg .an-md .pl-svg{border-radius:8px}
+/* prepísané neskôr */ #pg .an-md .pl-svg{background:rgba(255,255,255,.02)}
+/* prepísané neskôr */ #pg .an-md .pl-svg{max-height:260px}
+/* prepísané neskôr */ #pg .an-md .pl-svg{width:100%}
+/* prepísané neskôr */ #pg .an-prop2 [data-slot="pos"]{padding:8px 10px}
+/* prepísané neskôr */ #pg .an-side.n .an-fly{top:-4px}
+/* prepísané neskôr */ #pg .an-side.n .an-fly{right:calc(100% + 12px)}
+/* prepísané neskôr */ #pg .an-side.n .an-sxi{flex:0 0 12px}
+/* prepísané neskôr */ #pg .an-side.n .an-sxi{width:12px}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{opacity:.35}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{height:36px!important}
+/* prepísané neskôr */ #pg .an-side.n .an-sxo{width:12px!important}
+/* prepísané neskôr */ #pg .an-side.n .an-sr{position:relative}
+/* prepísané neskôr */ #pg .an-side.n{padding:5px 5px 5px 2px}
+/* prepísané neskôr */ #pg .sp-ana .an-pc td.zt-s{max-width:180px}
+/* prepísané neskôr */ .pf-box.pf-2 .vz-seg button{font-size:11px}
+/* prepísané neskôr */ .pf-box.pf-2 .vz-seg button{padding:3px 5px}
+/* prepísané neskôr */ .vz-t td:nth-child(2){min-width:130px}
+/* prepísané neskôr */ .pf-box.pf-2 .vz-seg button{padding:3px 6px}
+/* prepísané neskôr */ .vz-t td:nth-child(2){min-width:150px}
+/* prepísané neskôr */ .pf-box.pf-2 .vz-t input{min-width:120px}
+/* prepísané neskôr */ .vz-t td:nth-child(2){min-width:170px}
+/* prepísané neskôr */ .pf-box.pf-2 .vz-t input{min-width:170px}
+/* prepísané neskôr */ .pf-box.pf-2 .vz-t select{min-width:120px}
+/* prepísané neskôr */ .vz-t td:nth-child(2){min-width:190px}
+/* prepísané neskôr */ .vz-t td{padding:5px 8px}
+/* prepísané neskôr */ .pf-box.pf-2:has(.vz-s){width:min(1080px,calc(100% - 32px))}
+/* prepísané neskôr */ #pg .zt-card .zt-t td:last-child{text-align:right}
+/* prepísané neskôr */ #pg .rp-tiles{grid-template-columns:1fr 1fr}
+/* prepísané neskôr */ #pg .sp-ana .an-pt{font-size:11.5px}
+/* prepísané neskôr */ #pg .sp-ana .an-pv{padding:6px 10px}
+/* prepísané neskôr */ #pg .sp-ana .an-pv{font-size:12px}
+/* prepísané neskôr */ #pg .sp-ana .an-pr em{font-size:11px}
+/* prepísané neskôr */ #pg .sp-ana .an-pr b{font-size:20px}
+/* prepísané neskôr */ #pg .sp-ana .an-pr span{font-size:10.5px}
+/* prepísané neskôr */ #pg .sp-ana .an-pr{border-radius:10px}
+/* prepísané neskôr */ #pg .sp-ana .an-pr{padding:10px 12px}
+/* prepísané neskôr */ #pg .sp-ana .an-ps{margin-bottom:10px}
+/* prepísané neskôr */ #pg .sp-ana .an-ps{gap:8px}
+/* prepísané neskôr */ #pg .sp-ana .an-pos .ro-seg{margin-bottom:10px}
+/* prepísané neskôr */ #pg .sp-ana .an-pos .an-ph span{font-size:11.5px}
+/* prepísané neskôr */ #pg .sp-ana .an-pos .an-ph b{font-size:13px}
+/* prepísané neskôr */ #pg .sp-ana .an-pos .an-ph{margin-bottom:8px}
+/* prepísané neskôr */ #pg .sp-ana .an-pos{max-height:60vh}
+/* prepísané neskôr */ #pg .sp-ana .an-pos{width:min(620px,calc(100vw - 40px))}
+/* prepísané neskôr */ #pg .sp-ana .an-pos{transform:translateX(-50%)}
+/* prepísané neskôr */ #pg .sp-ana .an-pos{right:auto}
+/* prepísané neskôr */ #pg .sp-ana .an-pos{left:50%}
+/* prepísané neskôr */ #pg .rp-it.on{background:rgba(156,195,255,.12)}
+/* prepísané neskôr */ #pg .rp-it{padding:6px 8px}
+/* prepísané neskôr */ #pg .rp-it{gap:8px}
+/* prepísané neskôr */ #pg .rp-it{align-items:center}
+/* prepísané neskôr */ #pg .an-dlg .ad-w{border:1px solid rgba(255,255,255,.08)}
+/* prepísané neskôr */ #pg .an-dlg .ad-w{background:#15171B}
+/* prepísané neskôr */ #pg .vzk-sppal>.an-dlg{background:rgba(8,9,11,.45)}
+/* prepísané neskôr */ #pg .an-ld .an-ldb{justify-content:space-between}
+/* prepísané neskôr */ #pg .an-ld .an-ldb{display:flex}
+/* prepísané neskôr */ #pg .an-ld label{grid-template-columns:78px 1fr auto}
+/* prepísané neskôr */ #pg .sp-ana .an-ld{width:330px}
+/* prepísané neskôr */ #pg .zt-r{gap:6px}
+/* prepísané neskôr */ #pg .zt .zt-b{padding:16px 20px}
+/* prepísané neskôr */ #pg .zt .zt-b{grid-template-columns:260px minmax(0,1fr)}
+/* prepísané neskôr */ #pg .kr-r{grid-template-columns:190px auto auto auto auto auto minmax(0,1fr) 30px!important}
+/* prepísané neskôr */ #pg .kr-r{grid-template-columns:190px auto auto auto auto minmax(0,1fr) 30px!important}
+/* prepísané neskôr */ #pg .kr-r{grid-template-columns:190px auto auto auto minmax(0,1fr) 30px!important}
+/* prepísané neskôr */ #pg .ro-r{align-items:center}
+/* prepísané neskôr */ #pg .ro-r{grid-template-columns:140px 176px minmax(0,1fr)}
+/* prepísané neskôr */ #pg .kr-sg button{color:#8A8F98}
+/* prepísané neskôr */ #pg .kr-sg button{border-radius:9px}
+/* prepísané neskôr */ #pg .kr-sg button{padding:6px 4px 5px}
+/* prepísané neskôr */ #pg .kr-sg button{height:auto}
+/* prepísané neskôr */ #pg .kr-sg button{width:78px}
+/* prepísané neskôr */ #pg .kr-sg button{flex-direction:column}
+/* prepísané neskôr */ #pg .kr-sg{padding:3px}
+/* prepísané neskôr */ #pg .kr-sg{gap:4px}
+/* prepísané neskôr */ #pg .kr-r{grid-template-columns:190px auto auto minmax(0,1fr) 30px!important}
+/* prepísané neskôr */ #pg .kr-sg button.on{background:rgba(59,111,224,.28)}
+/* prepísané neskôr */ #pg .kr-sg button.on{color:#F1F2F4}
+/* prepísané neskôr */ #pg .kr-sg button:hover{background:rgba(255,255,255,.04)}
+/* prepísané neskôr */ #pg .kr-sg button:hover{color:#C9CCD1}
+/* prepísané neskôr */ #pg .kr-sg button{padding:0}
+/* prepísané neskôr */ #pg .kr-sg button{color:#6E737B}
+/* prepísané neskôr */ #pg .kr-sg button{background:none}
+/* prepísané neskôr */ #pg .kr-sg button{border-radius:7px}
+/* prepísané neskôr */ #pg .kr-sg button{height:26px}
+/* prepísané neskôr */ #pg .kr-sg button{width:46px}
+/* prepísané neskôr */ #pg .kr-sg{border:1px solid rgba(255,255,255,.05)}
+/* prepísané neskôr */ #pg .kr-sg{background:rgba(255,255,255,.03)}
+/* prepísané neskôr */ #pg .kr-sg{border-radius:9px}
+/* prepísané neskôr */ #pg .kr-sg{padding:2px}
+/* prepísané neskôr */ #pg .kr-sg{gap:2px}
+/* prepísané neskôr */ #pg .kr-r{gap:8px}
+/* prepísané neskôr */ #pg .kr-r{grid-template-columns:190px 200px 190px minmax(0,1fr) 30px!important}
+/* prepísané neskôr */ #pg .kr-r{grid-template-columns:240px minmax(0,1fr) 30px!important}
+/* prepísané neskôr */ #pg .kr-r{grid-template-columns:220px 18px 220px minmax(0,1fr) 30px}
+/* prepísané neskôr */ #pg .kr-r{gap:6px}
+/* prepísané neskôr */ #pg .kr-r{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr) 90px 30px}
+/* prepísané neskôr */ #pg .kr-g header em{padding-right:38px}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-n0{text-align:right}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-n0{width:34px}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-n{text-align:right}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-n{background:transparent}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-n{border-radius:6px}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-n{padding:0}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-n{height:24px}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-n{width:34px}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-g h6{color:#6E737B}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-g h6{font-size:11px}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-g h6{margin:2px 4px 4px}
+/* prepísané neskôr */ #pg .sj-pop3 .sj-g{padding:2px 0 6px}
+/* prepísané neskôr */ #pg .p2-sumw .sj-sec:nth-child(2){flex:4 1 0}
+/* prepísané neskôr */ #pg .p2-sumw .sj-sec:nth-child(1){flex:7 1 0}
+/* prepísané neskôr */ #pg .ws-ar .ar-d{height:12px}
+/* prepísané neskôr */ #pg .p2-sumw:not([hidden]){bottom:72px}
+/* prepísané neskôr */ .p2-svg .p2-stfp{fill:#1A1C20}
+/* prepísané neskôr */ .p2-svg .p2-stf{fill:#25282E}
+/* prepísané neskôr */ #pg .ws-ar span{font-size:13px}
+/* prepísané neskôr */ #pg .ws-ar span{padding:0!important}
+/* prepísané neskôr */ #pg .ws-ar{padding:0 6px!important}
+/* prepísané neskôr */ #pg .ap-dock .ap-p.on{color:#F1F2F4}
+/* prepísané neskôr */ #pg .ap-dock .ap-p{border-radius:9px}
+/* prepísané neskôr */ #pg .ap-dock .ap-p{padding:5px 12px}
+/* prepísané neskôr */ #pg .ap-dock .ap-p{color:#D4D7DC}
+/* prepísané neskôr */ #pg .ap-dock .ap-p{background:none}
+/* prepísané neskôr */ #pg .ap-dock{border:1px solid rgba(255,255,255,.07)}
+/* prepísané neskôr */ #pg .ap-dock{background:rgba(255,255,255,.035)}
+/* prepísané neskôr */ #pg .ap-dock{padding:4px}
+/* prepísané neskôr */ #pg .ap-dock{gap:4px}
+/* prepísané neskôr */ .ap-seg:has(button:last-child.on)::before{transform:translateX(100%)}
+/* prepísané neskôr */ .ap-seg::before{width:calc(50% - 3px)}
+/* prepísané neskôr */ .ap-seg{grid-template-columns:1fr 1fr}
+/* prepísané neskôr */ .p2-bk{backdrop-filter:blur(14px) saturate(.6)!important}
+/* prepísané neskôr */ .p2-bk{background:linear-gradient(90deg,rgba(9,10,13,.9),rgba(9,10,13,.8))!important}
+/* prepísané neskôr */ #pg .sp-top .lt-b{border-radius:8px}
+/* prepísané neskôr */ .sp-top{padding:0!important}
+/* prepísané neskôr */ .p2-svg .p2-sy:has(> g.p2-s.on) > g.p2-s:not(.on):not(.hv){filter:brightness(1.3) saturate(.8)!important}
+/* prepísané neskôr */ .p2-svg .p2-sy:has(> g.p2-s.on) > g.p2-s:not(.on):not(.hv){opacity:.45}
+/* prepísané neskôr */ .p2-svg .p2-sy:has(> g.p2-s.on) > g.p2-s:not(.on):not(.hv){filter:saturate(.45) brightness(1.1)!important}
+/* prepísané neskôr */ .p2-svg .p2-sy:has(> g.p2-s.on) > g.p2-s:not(.on):not(.hv){opacity:.32}
+/* prepísané neskôr */ .p2-svg .p2-sy > g.p2-s.on{filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 0 6px rgba(47,134,255,.95))!important}
+/* prepísané neskôr */ .p2-s.on [fill]:not([fill="none"]):not(.hit){fill:#4F9BFF!important}
+/* prepísané neskôr */ .p2-s.on [stroke]:not([stroke="none"]):not(.hit){stroke:#4F9BFF!important}
+/* prepísané neskôr */ .p2-svg .p2-sy > g.p2-s.on{filter:drop-shadow(0 0 4px rgba(79,155,255,.95))!important}
+/* prepísané neskôr */ .p2-svg .p2-sy > g.p2-s.hv{filter:drop-shadow(0 0 4px rgba(255,255,255,.9))!important}
+/* prepísané neskôr */ .p2-lyr .p2-lk{margin-left:6px}
+/* prepísané neskôr */ .pf-2 .pf-h4{color:var(--ink)}
+/* prepísané neskôr */ .pf-2 .pf-h4{font-weight:650}
+/* prepísané neskôr */ .pf-2 .pf-h4{font-size:13px}
+/* prepísané neskôr */ .pf-2 .pf-seg{padding:3px}
+/* prepísané neskôr */ .pf-2 .pf-seg{border-radius:10px}
+/* prepísané neskôr */ .pf-2 .pf-seg{background:rgba(255,255,255,.04)}
+/* prepísané neskôr */ .pf-2 .pf-seg{display:flex}
+/* prepísané neskôr */ .pf-2 .pf-hd h2{font-size:15px}
+/* prepísané neskôr */ .pf-2 .pf-hd{border-bottom:1px solid rgba(255,255,255,.05)}
+/* prepísané neskôr */ .pf-ov:has(.pf-2){align-items:center}
+/* prepísané neskôr */ .pf-ov:has(.pf-2){background:rgba(0,0,0,.35)}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd::before{border:1.3px solid rgba(255,255,255,.28)}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd::before{height:24px}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd::before{width:24px}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{margin:0 auto}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{font-weight:400!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{font-size:17px!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{color:rgba(255,255,255,.6)!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{border-radius:50%!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{border:1.3px solid rgba(255,255,255,.28)!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{width:26px!important}
+/* prepísané neskôr */ #vzgate .lgpw{margin-top:5px}
+/* prepísané neskôr */ #vzgate .lgcard{background:rgba(10,8,10,.6)}
+/* prepísané neskôr */ #vzgate.out{opacity:0}
+/* prepísané neskôr */ #vzgate{font-family:Inter,Geist,system-ui,sans-serif}
+/* prepísané neskôr */ #vzgate{background:radial-gradient(ellipse 1100px 800px at 50% 45%,#131315,#08080A 72%)}
+/* prepísané neskôr */ .sk-hu input:focus{border-color:rgba(156,203,176,.55)}
+/* prepísané neskôr */ .p2-lyr{background:rgba(16,18,22,.96)!important}
+/* prepísané neskôr */ .ap-sheet.ap-spo{backdrop-filter:blur(14px)!important}
+/* prepísané neskôr */ .ap-sheet.ap-spo{background:rgba(12,13,16,.72)!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{color:#22A06B!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si svg{height:calc(var(--rh,44px) - 8px)!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si svg{width:calc(var(--rh,44px) - 8px)!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{border-radius:8px}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{border:1.5px dashed rgba(34,160,107,.6)}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{place-items:center}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{display:grid}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{height:30px}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{width:30px}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{color:#22A06B}
+/* prepísané neskôr */ .p2-side.cmp .sr .si.sadd{font-size:20px}
+/* prepísané neskôr */ .p2-side.cmp .rows{padding:4px 0!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si svg{height:calc(var(--rh,44px) - 12px)!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si svg{width:calc(var(--rh,44px) - 12px)!important}
+/* prepísané neskôr */ .p2-side.cmp .sr{height:var(--rh,44px)!important}
+/* prepísané neskôr */ .sj-b2{grid-template-columns:minmax(0,1fr) 330px!important}
+/* prepísané neskôr */ .sj-b2{grid-template-columns:minmax(0,1fr)!important}
+/* prepísané neskôr */ .ap-sheet.ap-spo{width:min(900px,calc(100% - 48px))!important}
+/* prepísané neskôr */ .p2-sumw{padding:10px 16px 14px!important}
+/* prepísané neskôr */ .sj-bl span{padding:4px 4px}
+/* prepísané neskôr */ .sj-bl span{gap:6px}
+/* prepísané neskôr */ .sj-bl{gap:4px}
+/* prepísané neskôr */ .sj-bl{grid-template-columns:repeat(3,1fr)}
+/* prepísané neskôr */ .p2-sumw{padding:8px 14px 12px}
+/* prepísané neskôr */ .p2-sumw{border:1px solid rgba(255,255,255,.06)}
+/* prepísané neskôr */ .p2-sumw{background:rgba(16,18,22,.86)}
+/* prepísané neskôr */ .p2-sumw{width:300px}
+/* prepísané neskôr */ .sj-m{padding:5px 0}
+/* prepísané neskôr */ .sj-m{gap:10px}
+/* prepísané neskôr */ .sj-m{grid-template-columns:52px minmax(0,1fr) auto}
+/* prepísané neskôr */ .sj-b2{grid-template-columns:minmax(0,1fr) 290px}
+/* prepísané neskôr */ .ap-sheet.ap-spo{height:min(740px,calc(100% - 48px))}
+/* prepísané neskôr */ .ap-sheet.ap-spo{width:min(1060px,calc(100% - 48px))}
+/* prepísané neskôr */ .ap-dim{background:rgba(0,0,0,.5)}
+/* prepísané neskôr */ .p2-tb3 .p2-top{height:100%}
+/* prepísané neskôr */ .p2-tb3 .p2-top{width:100%}
+/* prepísané neskôr */ #pg .p2-bot .p2-tools button svg{height:17px}
+/* prepísané neskôr */ #pg .p2-bot .p2-tools button svg{width:17px}
+/* prepísané neskôr */ #pg .p2-bot .p2-tools button.on{color:var(--ink)}
+/* prepísané neskôr */ #pg .p2-bot .p2-tools button.on{box-shadow:none!important}
+/* prepísané neskôr */ #pg .p2-bot .p2-tools button.on{background:rgba(255,255,255,.07)!important}
+/* prepísané neskôr */ #pg .p2-bot .p2-tools button{color:var(--ink2)}
+/* prepísané neskôr */ #pg .p2-bot .p2-tools button{border-radius:6px}
+/* prepísané neskôr */ #pg .p2-bot .p2-tools button{padding:3px 8px!important}
+/* prepísané neskôr */ .p2-side.cmp.wide .t2 small{opacity:.6}
+/* prepísané neskôr */ .p2-side.cmp.wide .t2 b{opacity:.72}
+/* prepísané neskôr */ .p2-side.cmp.wide .t2 b{color:var(--ink2)}
+/* prepísané neskôr */ .p2-side.cmp.wide .sr{padding:6px 0!important}
+/* prepísané neskôr */ .p2-bk{backdrop-filter:blur(6px)}
+/* prepísané neskôr */ .p2-bk{background:linear-gradient(90deg,rgba(4,5,7,.72),rgba(4,5,7,.42))}
+/* prepísané neskôr */ .p2-bk{border-radius:0 14px 14px 0}
+/* prepísané neskôr */ .p2-side.cmp.wide{background:linear-gradient(90deg,rgba(16,18,22,.8) 0 72px,transparent 72px)!important}
+/* prepísané neskôr */ .p2-side.cmp .sr .si{margin:0!important}
+/* prepísané neskôr */ .p2-side.cmp .sr{padding:6px 0!important}
+/* prepísané neskôr */ .p2-side.cmp .sr{align-items:center}
+/* prepísané neskôr */ .p2-side.cmp .sr{justify-content:center!important}
+/* prepísané neskôr */ .p2-sd{bottom:1px}
+/* prepísané neskôr */ .p2-su{top:1px}
+/* prepísané neskôr */ #pg .p2-sb button:hover{background:none}
+/* prepísané neskôr */ #pg .p2-sb button{padding:1px 14px}
+/* prepísané neskôr */ #pg .p2-sb button{background:none}
+/* prepísané neskôr */ #pg .p2-sb button{transform:translateX(-50%)}
+/* prepísané neskôr */ #pg .p2-sb button{left:50%}
+/* prepísané neskôr */ .p2-side.cmp section{padding:0!important}
+/* prepísané neskôr */ .p2-side.cmp{padding:18px 0!important}
+/* prepísané neskôr */ .ap-tla .tl{padding:12px}
+/* prepísané neskôr */ .ap-seg{background:rgba(255,255,255,.04)}
+/* prepísané neskôr */ .ap-seg{border-radius:10px}
+/* prepísané neskôr */ .ap-seg{padding:3px}
+/* prepísané neskôr */ .ap-seg{gap:2px}
+/* prepísané neskôr */ .ap-seg{display:flex}
+/* prepísané neskôr */ .p2-side.cmp .sr{padding:6px 0!important}
+/* prepísané neskôr */ .p2-side.cmp .sr{justify-content:center}
+/* prepísané neskôr */ .p2-side.cmp .rows{padding:6px 0}
+/* prepísané neskôr */ .p2-side.cmp .rows{gap:2px}
+/* prepísané neskôr */ .tl-pg.a3{height:27px}
+/* prepísané neskôr */ .tl-pg.a3{width:38px}
+/* prepísané neskôr */ .tl-pg{height:34px}
+/* prepísané neskôr */ .tl-pg{width:26px}
+/* prepísané neskôr */ .tl-i small{font-size:12px}
+/* prepísané neskôr */ .tl-i b{font-weight:600}
+/* prepísané neskôr */ #pg .tl-i.on{border-color:rgba(255,255,255,.08)}
+/* prepísané neskôr */ #pg .tl-i.on{background:#1E2024}
+/* prepísané neskôr */ #pg .tl-i:hover{background:rgba(255,255,255,.045)}
+/* prepísané neskôr */ #pg .tl-i{padding:10px 12px}
+/* prepísané neskôr */ #pg .tl-i{border-radius:12px}
+/* prepísané neskôr */ #pg .tl-i{background:rgba(255,255,255,.025)}
+/* prepísané neskôr */ #pg .tl-i{gap:12px}
+/* prepísané neskôr */ .tl-l{gap:6px}
+/* prepísané neskôr */ .ks.bad{color:#E58080}
+/* prepísané neskôr */ .ks.bad{background:rgba(229,128,128,.16)}
+/* prepísané neskôr */ .ks.ok{color:#9CCBB0}
+/* prepísané neskôr */ .ks.ok{background:rgba(156,203,176,.14)}
+/* prepísané neskôr */ #pg .ap-seg button.on{color:var(--ink)}
+/* prepísané neskôr */ #pg .ap-seg button.on{background:#2A2C31}
+/* prepísané neskôr */ #pg .ap-seg button{color:var(--ink2)}
+/* prepísané neskôr */ #pg .ap-seg button{font-weight:500}
+/* prepísané neskôr */ #pg .ap-seg button{font-size:13px}
+/* prepísané neskôr */ #pg .ap-seg button{padding:6px 16px}
+/* prepísané neskôr */ #pg .ap-seg button{border-radius:8px}
+/* prepísané neskôr */ #pg .ap-seg button{background:none}
+/* prepísané neskôr */ #pg .ap-zk{color:var(--ink)}
+/* prepísané neskôr */ #pg .ap-zk{font-weight:650}
+/* prepísané neskôr */ #pg .ap-t.on:after{border-radius:2px}
+/* prepísané neskôr */ #pg .ap-t.on:after{height:2px}
+/* prepísané neskôr */ #pg .ap-t.on:after{bottom:-1px}
+/* prepísané neskôr */ #pg .ap-t.on:after{right:12px}
+/* prepísané neskôr */ #pg .ap-t.on:after{left:12px}
+/* prepísané neskôr */ .ap-hd{height:52px!important}
+/* prepísané neskôr */ .p2-svg .p2-sy{filter:brightness(1.55) saturate(1.2) drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000)}
+/* prepísané neskôr */ .vk-sheet .p2-geo .p2r-pom{fill:#EFE3C4}
+/* prepísané neskôr */ .pf-2 section{padding-top:0}
+/* prepísané neskôr */ .pf-2 section{margin-top:6px}
+/* prepísané neskôr */ .pf-2 section{border-top:0}
+/* prepísané neskôr */ .pf-box .pf-mv button:hover{color:var(--ink)}
+/* prepísané neskôr */ .pf-box.pf-2{width:min(900px,100%)}
+/* prepísané neskôr */ .pf-ov{background:rgba(0,0,0,.45)}
+/* prepísané neskôr */ .p2-st{display:flex!important}
+/* prepísané neskôr */ .p2-tb3{display:flex}
+/* prepísané neskôr */ .p2-tb3{padding:4px}
+/* prepísané neskôr */ .p2-tb3{border-radius:12px}
+/* prepísané neskôr */ .p2-tb3{border:1px solid rgba(255,255,255,.06)}
+/* prepísané neskôr */ .p2-tb3{backdrop-filter:blur(14px)}
+/* prepísané neskôr */ .p2-tb3{background:rgba(16,18,22,.8)}
+/* prepísané neskôr */ .p2-ghost.on{opacity:.75}
+/* prepísané neskôr */ .p2-ghost{opacity:.5}
+/* prepísané neskôr */ .p2-lyr label{align-items:center}
+/* prepísané neskôr */ .p2-lyr label{gap:8px}
+/* prepísané neskôr */ .p2-lyr label{display:grid}
+/* prepísané neskôr */ .p2-lyr{border-radius:12px}
+/* prepísané neskôr */ .p2-lyr{background:rgba(16,18,22,.92)}
+/* prepísané neskôr */ .p2-lyr{top:56px}
+/* prepísané neskôr */ .p2-st{right:12px}
+/* prepísané neskôr */ .skold td.rz input::placeholder{color:#B5BAC0}
+/* prepísané neskôr */ .p2-mg div{grid-template-columns:1fr 54px 64px}
+/* prepísané neskôr */ .p2-mh{grid-template-columns:1fr 54px 64px}
+/* prepísané neskôr */ .p2-mg div{padding:2px 2px}
+/* prepísané neskôr */ .p2-mg div{display:flex}
+/* prepísané neskôr */ .ws-bgp .bgs i{height:20px}
+/* prepísané neskôr */ .ws-bgp .bgs i{width:30px}
+/* prepísané neskôr */ .ws-bgp{width:250px}
+/* prepísané neskôr */ .cut2 .cl i{font-size:9pt}
+/* prepísané neskôr */ .cut2 .cl i{height:6mm}
+/* prepísané neskôr */ .cut2 .cl i{width:6mm}
+/* prepísané neskôr */ .cut2 .ct2 td{vertical-align:top}
+/* prepísané neskôr */ .cut2 .ct2 td{padding:1.6mm 1mm}
+/* prepísané neskôr */ .vp2 .vpb{margin:6px 0}
+/* prepísané neskôr */ .vp2 .vpb{width:min(260px,56vw)!important}
+/* prepísané neskôr */ .vp2 .vpb{overflow:visible!important}
+/* prepísané neskôr */ .vp2 .vpb{overflow:hidden}
+/* prepísané neskôr */ .vp2 .vpb{background:#1F2124}
+/* prepísané neskôr */ .vp2 .vpb{height:2px}
+/* prepísané neskôr */ .vp2 .vpb{width:min(220px,50vw)}
+/* prepísané neskôr */ .vp2 .vpz{color:#C9CDD3}
+/* prepísané neskôr */ .vp2 .vpz{letter-spacing:.06em}
+/* prepísané neskôr */ .vp2 .vpz{font-weight:600}
+/* prepísané neskôr */ .vp2 .vpz{font-size:15px}
+/* prepísané neskôr */ .vz-pick .vz-pl{max-height:min(56vh,600px)}
+/* prepísané neskôr */ .ws-empty:has(.vz-pick){padding-top:10vh!important}
+/* prepísané neskôr */ .vz-pick{gap:10px}
+/* prepísané neskôr */ .vz-pick{width:min(620px,92vw)}
+/* prepísané neskôr */ .out2 .out-pv{overflow:visible}
+/* prepísané neskôr */ #pg .out2 .out-tb .pri{font-weight:600}
+/* prepísané neskôr */ #pg .out2 .out-tb .pri{color:#fff}
+/* prepísané neskôr */ #pg .out2 .out-tb .pri{background:var(--acc)}
+/* prepísané neskôr */ #pg .out2 .out-tb button{padding:4px 9px}
+/* prepísané neskôr */ .out2 .og>span{margin-right:4px}
+/* prepísané neskôr */ .out2 .out-tb{padding:8px 10px}
+/* prepísané neskôr */ .out2 .out-tb{gap:6px 14px}
+/* prepísané neskôr */ .pl-side small{color:var(--muted)}
+/* prepísané neskôr */ .pl-side em{color:var(--ink2)}
+/* prepísané neskôr */ .pl-side h4{color:var(--ink2)}
+/* prepísané neskôr */ .pl-side{bottom:64px}
+/* prepísané neskôr */ #pg .sp-top .lt-b.on{background:var(--accl)}
+/* prepísané neskôr */ .sp-top{box-shadow:var(--sh2)}
+/* prepísané neskôr */ .sp-top{border-radius:11px}
+/* prepísané neskôr */ .sp-top{backdrop-filter:blur(10px)}
+/* prepísané neskôr */ .sp-top{background:var(--glass)}
+/* prepísané neskôr */ .sp-top{padding:3px}
+/* prepísané neskôr */ .sp-top{gap:2px}
+/* prepísané neskôr */ .sp-top{display:flex}
+/* prepísané neskôr */ #pg .ws-pod2.bad{color:#EB6F63}
+/* prepísané neskôr */ #pg .ws-pod2.ok{color:#9CCBB0}
+/* prepísané neskôr */ .sp-lib .pr2{grid-template-columns:44px minmax(0,1fr) auto}
+/* prepísané neskôr */ .sp-lib .sr.us em{color:var(--acc)}
+/* prepísané neskôr */ .sp-lib .sr.us em{font-size:12.5px}
+/* prepísané neskôr */ .sp-lib .sr.us em{font-weight:700}
+/* prepísané neskôr */ .sp-lib .sr .pt{padding:1px 5px}
+/* prepísané neskôr */ .sp-lib .sr .pt{border-radius:5px}
+/* prepísané neskôr */ .sp-lib .sr .pt{border:1px solid var(--line)}
+/* prepísané neskôr */ .sp-lib .sr .pt{color:var(--muted)}
+/* prepísané neskôr */ .sp-lib .sr .pt{font-weight:650}
+/* prepísané neskôr */ .sp-lib .sr .pt{font-size:10.5px}
+/* prepísané neskôr */ .sp-lib .sr .pt{font-style:normal}
+/* prepísané neskôr */ .vzk-view:has(.sp-lib:not(.closed)) .ws-tools{left:276px}
+/* prepísané neskôr */ .sp-lib{width:252px}
+/* prepísané neskôr */ .sht .pzl{line-height:1.4}
+/* prepísané neskôr */ .sht .pzl{color:#33393F}
+/* prepísané neskôr */ .sht .pzl{font-size:2.5mm}
+/* prepísané neskôr */ .sht .pzl{padding-left:4mm}
+/* prepísané neskôr */ .sht .pzl{margin:0}
+/* prepísané neskôr */ .sht.vp .spv-sheet{overflow:hidden}
+/* prepísané neskôr */ .sht.vp .spv-sheet{min-height:0}
+/* prepísané neskôr */ .sht.vp .spv-sheet{height:297mm}
+/* prepísané neskôr */ .vzk-view:has(.sp-lib:not(.closed)) .ws-tools{left:274px}
+/* prepísané neskôr */ .sp-lib{width:250px}
+/* prepísané neskôr */ #pg .sp-bar .vw button.on{color:var(--ink)}
+/* prepísané neskôr */ #pg .sp-bar .vw button.on{background:var(--raise)}
+/* prepísané neskôr */ #pg .sp-bar .vw button{color:var(--ink2)}
+/* prepísané neskôr */ #pg .sp-bar .vw button{padding:4px 11px}
+/* prepísané neskôr */ #pg .sp-bar .vw button{border-radius:7px}
+/* prepísané neskôr */ .sp-bar .vw{padding:2px}
+/* prepísané neskôr */ .sp-bar .vw{background:var(--seg)}
+/* prepísané neskôr */ .sp-bar{border-radius:12px}
+/* prepísané neskôr */ .sp-bar{background:var(--glass)}
+/* prepísané neskôr */ .sp-bar{padding:5px}
+/* prepísané neskôr */ .sp-bar{gap:6px}
+/* prepísané neskôr */ .sp-lib .sr span{text-overflow:ellipsis}
+/* prepísané neskôr */ .sp-lib .sr span{overflow:hidden}
+/* prepísané neskôr */ .sp-lib .sr span{white-space:nowrap}
+/* prepísané neskôr */ .sp-lib .sr span{line-height:1.3}
+/* prepísané neskôr */ .sp-lib .sr span{font-size:12px}
+/* prepísané neskôr */ .sp-lib .sr b{font-size:12.5px}
+/* prepísané neskôr */ .sp-lib .sr.on{border-color:var(--acc)}
+/* prepísané neskôr */ .sp-lib .sr{padding:6px 8px}
+/* prepísané neskôr */ .sp-lib .sr{gap:8px}
+/* prepísané neskôr */ .sp-lib .sr{grid-template-columns:28px 36px 1fr auto}
+/* prepísané neskôr */ .sp-lib .gn{margin:12px 6px 4px}
+/* prepísané neskôr */ #pg .sp-lib .tb button.on{box-shadow:var(--sh)}
+/* prepísané neskôr */ #pg .sp-lib .tb button.on{color:var(--ink)}
+/* prepísané neskôr */ #pg .sp-lib .tb button.on{background:var(--raise)}
+/* prepísané neskôr */ #pg .sp-lib .tb button{color:var(--ink2)}
+/* prepísané neskôr */ #pg .sp-lib .tb button{padding:5px 0}
+/* prepísané neskôr */ #pg .sp-lib .tb button{border-radius:7px}
+/* prepísané neskôr */ #pg .sp-lib .tb button{background:none}
+/* prepísané neskôr */ #pg .sp-lib .tb button{border:0}
+/* prepísané neskôr */ #pg .sp-lib .tb button{flex:1}
+/* prepísané neskôr */ .sp-lib .tb{padding:2px}
+/* prepísané neskôr */ .sp-lib .tb{border-radius:9px}
+/* prepísané neskôr */ .sp-lib .tb{background:var(--seg)}
+/* prepísané neskôr */ .sp-lib .tb{display:flex}
+/* prepísané neskôr */ .sp-lib{width:292px}
+/* prepísané neskôr */ .ws-lyw{gap:4px}
+/* prepísané neskôr */ .vzk-view:has(.sp-lib:not(.closed)) .ws-tools{left:316px}
+/* prepísané neskôr */ .ws-main{position:relative}
+/* prepísané neskôr */ .ws-st{flex:1 1 0}
+/* prepísané neskôr */ .ws-pj b{font-size:13.5px}
+/* prepísané neskôr */ .ws-pj{min-width:0}
+/* prepísané neskôr */ .ws-logo{background:var(--acc2)}
+/* prepísané neskôr */ .ws-logo{width:30px}
+/* prepísané neskôr */ .ws-id{flex:1 1 0}
+/* prepísané neskôr */ .ws-id{min-width:0}

@@ -30,6 +30,8 @@ Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRA
 ## Audit a opravy
 - `node tools/audit.mjs` – hľadá zdvojenia, mŕtvy/zastaraný kód, ladiace zvyšky, CSS viackrát. Nálezy a stav v `AUDIT.md`. Nič nemazať naslepo – overiť použitie (aj v HTML reťazcoch a dynamických volaniach).
 
+- `node tools/kod/css-cistic.mjs [--zapis]` – vyradí mŕtve CSS pravidlá a prepísané vlastnosti do `archiv/css/*.txt` (20. 12. používateľ: staré kódy preč, archív len ako poznámkový blok – appka ho nečíta). Overiť porovnaním snímok pred/po.
+
 ## Veľkosť a disk
 - `node tools/size.mjs` – rozpočet veľkostí (balík, súbory, repo). Zásady a nálezy vo `VELKOST.md`: nič neukladať dvakrát, história vždy s limitom, OneDrive = disk používateľa.
 
