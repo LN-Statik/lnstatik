@@ -2654,3 +2654,8 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .an-side.n .an-sxo{height:30px!important}
 #pg .dw-bar,#pg .vz-rail,#pg .p2-visw .p2-vis,#pg .an-side.n{padding-top:4px!important;padding-bottom:4px!important}
 #pg .dw-bar .dw-lv select,#pg .dw-bar .dw-lv button{height:28px!important}
+/* 20. 12.: v 3D nový pravý panel (vz-vis3); starý panel skrytý, ostáva len jeho vysúvacie okno (skupiny) a pri „ďalšie“ sa ukáže nad novým */
+#pg .vz-v3on .an-side.n{visibility:hidden}
+#pg .vz-v3on .an-side.n .an-fly{visibility:visible}
+#pg .vz-v3on.vz-v3more .an-side.n{visibility:visible;bottom:74px!important}
+#pg .vz-vis3{z-index:12}
