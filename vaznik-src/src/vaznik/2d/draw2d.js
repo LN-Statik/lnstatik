@@ -1,3 +1,4 @@
+import {SNP} from '../model/prichytenie.js';
 // Pomôcky na kreslenie v 2D (3. 12. používateľ: „pridať pomôcky na kreslenie… neskôr si môžeme vytvoriť úplne nový systém práce“)
 // Index úsekov výkresu (mriežka), prichytenie: koniec, stred, priesečník, kolmo; ortho. Súradnice v mm výkresu.
 const CELL = 1000;
@@ -23,14 +24,15 @@ export function distSeg(p, s) { const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, L 
 function inter(s1, s2) { const r = {x: s1.b.x - s1.a.x, y: s1.b.y - s1.a.y}, s = {x: s2.b.x - s2.a.x, y: s2.b.y - s2.a.y}, den = r.x * s.y - r.y * s.x; if (Math.abs(den) < 1e-9) return null;
   const q = {x: s2.a.x - s1.a.x, y: s2.a.y - s1.a.y}, t = (q.x * s.y - q.y * s.x) / den, u = (q.x * r.y - q.y * r.x) / den; return t > -0.001 && t < 1.001 && u > -0.001 && u < 1.001 ? {x: s1.a.x + r.x * t, y: s1.a.y + r.y * t} : null; }
 // prichytenie: najbližší bod do r (mm); poradie dôležitosti: koniec > priesečník > stred > kolmo
-export const SNAP_N = {end: 'koniec', int: 'priesečník', mid: 'stred', per: 'kolmo'};
+export const SNAP_N = {end: 'koniec', int: 'priesečník', mid: 'stred', per: 'kolmo', nea: 'na prvku', ext: 'predĺženie'};
 export function snapAt(idx, p, r, from) {
   const S = idx.near(p, r).slice(0, 80), C = [];
   S.forEach(s => { C.push({p: s.a, k: 'end', s}, {p: s.b, k: 'end', s}, {p: {x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2}, k: 'mid', s});
+    if (SNP.nea || SNP.ext) { const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, L = dx * dx + dy * dy || 1, t = ((p.x - s.a.x) * dx + (p.y - s.a.y) * dy) / L, q = {x: s.a.x + dx * t, y: s.a.y + dy * t}; if (t >= 0 && t <= 1) C.push({p: q, k: 'nea', s}); else if (t > -2 && t < 3) C.push({p: q, k: 'ext', s}); }      /* 20. 12.: na prvku, predĺženie */
     if (from) { const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, L = dx * dx + dy * dy || 1, t = ((from.x - s.a.x) * dx + (from.y - s.a.y) * dy) / L; if (t > 0 && t < 1) C.push({p: {x: s.a.x + dx * t, y: s.a.y + dy * t}, k: 'per', s}); } });
   for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const q = inter(S[i], S[j]); if (q) C.push({p: q, k: 'int', s: S[i]}); }
-  const W = {end: 0, int: 0.15, mid: 0.35, per: 0.5}; let best = null;
-  C.forEach(c => { const d = Math.hypot(c.p.x - p.x, c.p.y - p.y); if (d > r) return; const sc = d / r + W[c.k]; if (!best || sc < best.sc) best = Object.assign({sc, d}, c); });
+  const W = {end: 0, int: 0.15, mid: 0.35, per: 0.5, nea: 0.75, ext: 0.85}; let best = null;
+  C.forEach(c => { if (!SNP[c.k]) return;      /* 20. 12. používateľ: k čomu sa chytať – vyberá sa v okne pri ikone prichytenia */ const d = Math.hypot(c.p.x - p.x, c.p.y - p.y); if (d > r) return; const sc = d / r + W[c.k]; if (!best || sc < best.sc) best = Object.assign({sc, d}, c); });
   return best;
 }
 // ortho: vodorovne / zvislo od bodu from

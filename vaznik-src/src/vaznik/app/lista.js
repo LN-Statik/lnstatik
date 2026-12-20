@@ -1,3 +1,4 @@
+import {SNP, snpPopToggle, angWire, angV} from '../model/prichytenie.js';
 import {NI} from '../../spolocne/ikony.js';
 import {plan2dBotHtml} from '../2d/plan2d.js';
 /* 19. 12. používateľ: „úplne vľavo lišta s výberom a na pravej strane k tejto lište budú pre daný výber možnosti“ –
@@ -64,14 +65,14 @@ export function mountRail(main, host) {
   let v3K = null, ly3 = false; const vis3 = () => { let w = main.querySelector('.vz-vis3'), m = main.querySelector('.vz-bot3'); const side = main.querySelector('.an-side.n'); main.classList.toggle('vz-v3on', !is2d() && !!side); main.classList.remove('vz-v3more');
     if (is2d()) { keep2(); if (w) w.hidden = true; if (m) m.remove(); const L = main.querySelector('.vz-ly3'); if (L) L.remove(); ly3 = false; v3K = null; return; } if (!B2) B2 = fb2();      /* 20. 12. používateľ: „v 3D som mal len ľavú časť lišty“ – 2D ešte nebolo otvorené (nebola kópia); náhradná zostava s tými istými tlačidlami */
     if (!m) { m = document.createElement('div'); m.className = 'p2-bot vz-bot3'; main.appendChild(m); ['pointerdown', 'wheel'].forEach(t => m.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
-      m.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.tool === 'meas') { const r = main.querySelector('.dw-bar [data-t="meraj"]'); if (r) r.click(); v3K = null; setTimeout(vis3, 60); return; } soon(); }); }
+      m.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.snang != null) return; if (b.dataset.tg === 'snapOn' || b.dataset.tg === 'ortho') { snpPopToggle(b, main, () => { v3K = null; vis3(); }); return; }      /* 20. 12.: prichytenie a smery aj v 3D (spoločné nastavenie) */ if (b.dataset.tool === 'meas') { const r = main.querySelector('.dw-bar [data-t="meraj"]'); if (r) r.click(); v3K = null; setTimeout(vis3, 60); return; } soon(); }); }
     if (!w) { w = document.createElement('div'); w.className = 'p2-visw vz-vis3'; main.appendChild(w); ['pointerdown', 'wheel'].forEach(t => w.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
       w.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
         if (d.vact === 'fit') { const h = main.querySelector('.an-side.n [data-ans="home"]'); if (h) h.click(); return; }
         if (d.vact === 'lyr') { ly3 = !ly3; v3K = null; vis3(); return; } if (d.vly && LY3[d.vly]) { v3do(LY3[d.vly]); return; } soon(); }); }
     m.hidden = false; w.hidden = false; const meas = (() => { const d = window.__vzk && window.__vzk.drw; return !!(d && d.curTool && d.curTool() === 'meraj'); })();
-    const key = B2.t + B2.v + meas + ly3 + Object.values(LY3).concat(X3.map(x => x[0])).map(v3st).join(); if (key === v3K) return; v3K = key;
-    m.innerHTML = B2.t; m.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === 'meas' && meas)); m.querySelectorAll('[data-tg]').forEach(b => b.classList.remove('on'));
+    const key = B2.t + B2.v + meas + JSON.stringify(SNP) + ly3 + Object.values(LY3).concat(X3.map(x => x[0])).map(v3st).join(); if (key === v3K) return; v3K = key;
+    m.innerHTML = B2.t; m.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === 'meas' && meas)); m.querySelectorAll('[data-tg]').forEach(b => b.classList.toggle('on', !!SNP[b.dataset.tg === 'ortho' ? 'ort' : 'on'])); m.querySelectorAll('[data-snang]').forEach(b => b.classList.toggle('on', !!SNP.ang)); m.querySelectorAll('[data-snangv]').forEach(i => { i.value = angV(); }); angWire(m, () => { v3K = null; vis3(); });
     w.innerHTML = B2.v; w.querySelectorAll('[data-vly]').forEach(b => { const k = LY3[b.dataset.vly]; if (k) b.classList.toggle('on', !!v3st(k)); else b.title = b.title.replace(/ – klik.*$/, '') + ' – v 3D pripravujeme'; });
     w.querySelectorAll('[data-vact="lyr"]').forEach(b => b.classList.toggle('on', ly3)); w.querySelectorAll('[data-vact="3d"]').forEach(b => b.remove());
     let L = main.querySelector('.vz-ly3'); if (!ly3) { if (L) L.remove(); return; }
