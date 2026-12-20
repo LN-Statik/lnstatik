@@ -2637,3 +2637,12 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 /* 20. 12.: farebné ikony vrstiev na zapnutej (modrej) karte bielo – inak modrá na modrej nevidno */
 .p2-visw .vis-c button.on svg{filter:brightness(0) invert(1)}
 .an-side.n button.on svg{filter:brightness(0) invert(1)}
+/* 20. 12.: paleta Úpravy (vzor používateľa) – nad lištou, ikona + popis, Ďalšie = zoznam */
+.dw-upal{position:absolute;z-index:14;display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:14px;background:var(--isl-bg,#1A1D24);border:1px solid #ffffff12;box-shadow:0 10px 30px #0008}
+.dw-upal .up-r{display:flex;gap:2px}
+.dw-upal button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:62px;padding:7px 6px 6px;border:0;border-radius:9px;background:none;color:#C9D3DF;font-size:11.5px;cursor:pointer}
+.dw-upal button:hover{background:#ffffff0d}.dw-upal button.on{background:#5A6FE633;color:#fff}
+.dw-upal button.soon{opacity:.45}
+.dw-upal .up-l{display:flex;flex-direction:column;align-items:stretch;border-top:1px solid #ffffff10;padding-top:4px}
+.dw-upal .up-l button{flex-direction:row;justify-content:flex-start;padding:7px 10px;font-weight:600;color:#9FB0D8}
+.dw-upal,.p2-pal{pointer-events:auto}.p2-pal{z-index:30}

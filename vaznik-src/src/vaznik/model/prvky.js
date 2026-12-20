@@ -407,6 +407,6 @@ export const DRW_KIND = [['K', 'Krokva', 45, 120], ['KH', 'Krokva hlavnej väzby
 const IW = (f, t, sd, st, P) => `<svg viewBox="0 0 24 24" width="22" height="22" class="dw-ico"><g stroke="${st}" stroke-width="0.9" stroke-linejoin="round">${P.map(([d, c]) => `<path d="${d}" fill="${c === 'f' ? f : c === 't' ? t : c === 's' ? sd : c}"/>`).join('')}</g></svg>`;
 export const TI = {      /* 19. 12. používateľ: nové jednotné ikony (spolocne/ikony.js) */
   vyber: ni('vyber', 19, 'dw-ico'), zaklad: ni('zakl', 19, 'dw-ico'), stena: ni('stena', 19, 'dw-ico'), stlp: ni('stlp', 19, 'dw-ico'), prut: ni('prut', 19, 'dw-ico'),
-  vaznik: ni('vaz', 19, 'dw-ico'), strecha: ni('str', 19, 'dw-ico'), kopia: ni('kop', 19, 'dw-ico'), zrkadlo: ni('zrk', 19, 'dw-ico'), presun: ni('pres', 19, 'dw-ico'), meraj: ni('meraj', 19, 'dw-ico')};
+  vaznik: ni('vaz', 19, 'dw-ico'), strecha: ni('str', 19, 'dw-ico'), kopia: ni('kop', 19, 'dw-ico'), zrkadlo: ni('zrk', 19, 'dw-ico'), presun: ni('pres', 19, 'dw-ico'), meraj: ni('meraj', 19, 'dw-ico'), upr: ni('upr', 19, 'dw-ico')};
 
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nrm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
