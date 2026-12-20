@@ -2817,3 +2817,6 @@ html #pg .ws-main.vz-lp-off .vz-lpt{width:71px!important;height:44px!important;l
 html #pg .ws-main.vz-lp-off .vz-lpt .lp-tabs{padding:6px 7px!important;gap:3px!important}
 /* 20. 12. používateľ: „Vybrať (nevyhovujúce, prierez) z podlaží preč“ */
 html #pg .vz-lpon .gr-c:has(+ .gr-f),html #pg .vz-lpon .gr-f{display:none!important}
+/* 20. 12.: knižnica spojov len na karte spojov */
+html #pg .ws-main.vz-lpon:not(.vz-lp-s) .sp-lib.p2-3d,html #pg .ws-main.vz-lpon:not(.vz-lp-s) .p2-side,html #pg .ws-main.vz-lp-off .sp-lib.p2-3d,html #pg .ws-main.vz-lp-off .p2-side{display:none!important}
+html #pg .ws-main.vz-lpon:not(.vz-lp-s) .vzk-sppal.sp-isana .sp-lib.p2-3d:not(.closed):not(.x0),html #pg .ws-main.vz-lp-off .vzk-sppal.sp-isana .sp-lib.p2-3d:not(.closed):not(.x0){display:none!important}

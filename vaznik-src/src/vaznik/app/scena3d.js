@@ -11,7 +11,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {stenyRohy} from '../2d/steny2d.js';
 import {createNav} from '../3d/nav3d.js';
 import {spLayer3d} from '../spoje/spui.js';
-import {grpHid, preOf} from '../model/skupiny.js';
+import {grpHid, preOf, wallKey} from '../model/skupiny.js';
 import {spPalette} from '../spoje/paleta.js';
 import {roofEdges, drwMerge} from '../model/prvky.js';
 import {drwTool} from '../model/kreslenie.js';
@@ -226,7 +226,7 @@ export function view3d(box) {
       const xs = w.poly.map(q => q[0]), ys = w.poly.map(q => q[1]), col = (Math.max(...xs) - Math.min(...xs) <= 600 && Math.max(...ys) - Math.min(...ys) <= 600) || w.mat === 'zb',      /* 20. 12.: železobetónová stena = betón */ beam = !w.drw && w.zb != null && w.zb > zm + 50;      /* nakreslená stena vyššieho podlažia nie je nosník */
       if (w.timber) { const px = new THREE.Mesh(ext(w.poly, zb, Math.max(0.05, (w.zt || 0) / 1000 - zb)), new THREE.MeshBasicMaterial({transparent: true, opacity: 0.05, colorWrite: false, depthWrite: false})); px.userData.navProxy = 1; G.add(px); }      /* stĺpiková stena: neviditeľné teleso – koliesko sa zastaví na stene, nepreskočí medzi stĺpikmi */
       if (!w.timber) { const h = Math.max(0.05, mt - zb) - 0.001, wm = new THREE.Mesh(ext(w.poly, zb, h), col || beam ? concreteMat() : plasterMat()); wm.userData.wall = 1; if (w.drw) wm.userData.wid = 'W' + w.drw; if (col || beam) wm.userData.conc = 1;
-        if (w.drw) { wm.material = WPX; wm.userData = {wpx: 1, wid: 'W' + w.drw}; G.add(wm); if (!WEX.has('W' + w.drw)) uAdd(col || beam, zb, h, w.poly); return; }      /* nakreslená stena: viditeľné je až zjednotené teleso (UN), toto len na klik */
+        if (w.drw) { { const dd = SPS.SP && (SPS.SP.drw || []).find(x => x.id === w.drw); if (dd && grpHid().has(wallKey(dd))) return; }      /* 20. 12.: skrytá skupina stien (zoznam prvkov) */ wm.material = WPX; wm.userData = {wpx: 1, wid: 'W' + w.drw}; G.add(wm); if (!WEX.has('W' + w.drw)) uAdd(col || beam, zb, h, w.poly); return; }      /* nakreslená stena: viditeľné je až zjednotené teleso (UN), toto len na klik */
         G.add(wm); WE.push({wm, P: w.poly.map(q => [q[0] / 1000, q[1] / 1000]), z0: zb, z1: Math.max(zb + 0.05, mt - 0.001)}); }
       });
     try { VZ.rohy = stenyRohy(WS.filter((w, i) => !CH.has(i) && !w.timber), zm); VZ.rohy.forEach(r => { const w = r.A, lay = w.pl != null || w.gap != null, mt = r.lintel ? r.top / 1000 : ((w.zt || 0) - (lay ? (w.gap || 0) + (w.ph || 0) : 45)) / 1000, zb = r.zb / 1000;      /* 13. 12.: chýbajúci štvorec v rohu dvoch stien */
@@ -554,8 +554,8 @@ export function view3d(box) {
     window.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ISO && box.isConnected && !SPS.mod) pick(null); });
     api3.vwPick = pick; }
   api3.solidCol = hex => { Object.entries(mats).forEach(([mk, m]) => { const F0 = R.byMark[mk]; if (F0 && (F0.members || []).length <= 1 && !(F0.plates || []).length) { m.color.setHex(hex); m.userData.base = hex; } }); need = true; };      /* testy – ukážky farieb */
-  api3.grpApply = () => { if (box.classList.contains('ws-ana')) return; G.children.forEach(ch => { const u = ch.userData; if (u.mk != null) ch.visible = !grpHid().has(preOf(u.mk)); else if (u.mkE != null) ch.visible = !grpHid().has(preOf(u.mkE)); }); need = true; };      /* 15. 12.: skupiny z 2D / statiky platia aj v 3D */
-  api3.grpApply();
+  let GWK = ''; api3.grpApply = () => { { const H = grpHid(), k = [...H].filter(x => x[0] === '#').sort().join(); G.children.forEach(ch => { if (ch.userData.roofDrw) ch.visible = !H.has('#RF'); }); if (k !== GWK) { GWK = k; try { buildWalls(); } catch (e) { console.warn('steny – skupiny', e); } } need = true; }      /* 20. 12.: skupiny nakreslených stien a striech aj v statike */ if (box.classList.contains('ws-ana')) return; G.children.forEach(ch => { const u = ch.userData; if (u.mk != null) ch.visible = !grpHid().has(preOf(u.mk)); else if (u.mkE != null) ch.visible = !grpHid().has(preOf(u.mkE)); }); need = true; };      /* 15. 12.: skupiny z 2D / statiky platia aj v 3D */
+  api3.grpApply(); window.__vzGrp = () => api3.grpApply();
   /* 18. 12. diagnostika pre Claude – čo sa robí (pohľad, kamera, krok) a celý stav zákazky; zapisuje sa len do priečinka, ktorý vybral používateľ */
   diagInit({ctx: () => { const q = s2 => { const e2 = document.querySelector(s2); return e2 ? e2.textContent.replace(/\s+/g, ' ').trim().slice(0, 160) : ''; }, c = ctl && ctl.target;
       return {zk: VZ.zk, plynulost: VZ._perf ? VZ._perf() : null, pohlad: [VZ.view, SPS.ana ? 'statika' : '', SPS.anaEd ? 'rez statiky ' + (SPS.anaEd.tm || '') + ' (' + (SPS.anaV || '') + ')' : '', REZ ? 'rez: ' + REZ : '', DT.on ? 'kreslenie' : '', SPS.mod ? 'modelár' : ''].filter(Boolean).join(' · '),
