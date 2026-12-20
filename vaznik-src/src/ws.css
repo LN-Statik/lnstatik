@@ -2939,3 +2939,4 @@ html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl)::-webkit-scrollb
 html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl)::-webkit-scrollbar-track{background:transparent!important}
 html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl)::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10)!important;border-radius:3px!important;border:0!important}
 html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl):hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.20)!important}
+html #pg .ws-main .lpx-sec svg,html #pg .ws-main .dw-lt svg,html #pg .ws-main .lpx-stm svg{filter:none!important}      /* 20. 12. používateľ: farby v ľavom paneli rovnaké v 2D aj 3D (v 3D zdedený biely filter tlačidiel) */
