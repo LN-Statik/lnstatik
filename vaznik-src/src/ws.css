@@ -2940,3 +2940,34 @@ html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl)::-webkit-scrollb
 html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl)::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10)!important;border-radius:3px!important;border:0!important}
 html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl):hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.20)!important}
 html #pg .ws-main .lpx-sec svg,html #pg .ws-main .dw-lt svg,html #pg .ws-main .lpx-stm svg{filter:none!important}      /* 20. 12. používateľ: farby v ľavom paneli rovnaké v 2D aj 3D (v 3D zdedený biely filter tlačidiel) */
+/* 20. 12. používateľ: karty Podlažia · Prvky · Hladiny pod ikonami; každá karta má celú výšku panela, posúva sa celý obsah karty (nadpisy s ním) */
+.vz-lpt .lp-sub{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 7px;padding:4px;border-radius:10px;background:rgba(255,255,255,.035)}
+html #pg .vz-lpt .lp-sub button{all:unset;box-sizing:border-box;height:28px;border-radius:7px;display:grid;place-items:center;font:600 12px Inter,system-ui,sans-serif;color:#8A96A3;cursor:pointer;text-align:center}
+html #pg .vz-lpt .lp-sub button:hover{color:#D6DCE3}
+html #pg .vz-lpt .lp-sub button.on{background:rgba(255,255,255,.08);color:#F2F4FF}
+html #pg .vz-lp-h .vz-lp .lp-tabs0{height:90px!important}
+/* obsah: celá výška tela panela */
+html #pg .ws-main.vz-lp-h .dw-lt{height:calc(100vh - var(--lpy) - var(--lpb))!important;max-height:calc(100vh - var(--lpy) - var(--lpb))!important;display:block!important;overflow-y:auto!important;overflow-x:hidden!important}
+html #pg .ws-main.vz-lp-h .dw-lt>.dw-lt2{overflow:visible!important;max-height:none!important}
+html #pg .ws-main.vz-lpon.vz-lp-h .p2-prv,html #pg .ws-main.vz-lp-h .an-sr.o .an-fly{top:var(--lpy)!important;height:calc(100vh - var(--lpy) - var(--lpb))!important;max-height:calc(100vh - var(--lpy) - var(--lpb))!important}
+html #pg .ws-main.vz-lp-h .lpx-pw,html #pg .ws-main.vz-lp-h .p2-prv>.lpx-hls,html #pg .ws-main.vz-lp-h .an-fly .lpx-hls{flex:1 1 auto!important;height:auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;display:block!important}
+html #pg .ws-main.vz-lp-h .lpx-hls>.lpx-pl{overflow:visible!important;max-height:none!important}
+/* bez lepenia nadpisov – normálny zoznam */
+html #pg .ws-main.vz-lp-h .lpx-pw>.lpx-sec{display:block!important}
+html #pg .ws-main.vz-lp-h .lpx-pw .lpx-part{display:block!important}
+html #pg .ws-main.vz-lp-h .lpx-pw .lpx-h{position:static!important;background:none!important;box-shadow:none!important}
+html #pg .ws-main.vz-lp-h .lpx-pw .lpx-part2{margin-top:22px!important}
+html #pg .ws-main.vz-lp-h .lpx-pw .lpx-part2>.lpx-h{margin-top:0!important}
+/* karty: čo je vidieť */
+html #pg .ws-main.vz-lp-h:not(.vz-sub-pod) .dw-lt{display:none!important}
+html #pg .ws-main.vz-lp-h.vz-sub-pod .p2-prv,html #pg .ws-main.vz-lp-h.vz-sub-pod .an-sr.o .an-fly{display:none!important}
+html #pg .ws-main.vz-lp-h.vz-sub-prv .lpx-hls,html #pg .ws-main.vz-lp-h.vz-sub-hl .lpx-pw{display:none!important}
+/* nadpis karty je v karte – veľké nadpisy Podlažia / Hladiny navyše netreba */
+html #pg .ws-main.vz-lp-h .dw-lt>.lpx-h,html #pg .ws-main.vz-lp-h .lpx-hls>.lpx-h{display:none!important}
+/* posúvač: tenký, priehľadný, objaví sa pri prejdení myšou */
+html #pg .ws-main.vz-lp-h :is(.dw-lt,.lpx-pw,.lpx-hls){scrollbar-gutter:auto!important;scrollbar-width:auto!important;scrollbar-color:auto!important}
+html #pg .ws-main.vz-lp-h :is(.dw-lt,.lpx-pw,.lpx-hls)::-webkit-scrollbar{width:4px!important;height:0!important}
+html #pg .ws-main.vz-lp-h :is(.dw-lt,.lpx-pw,.lpx-hls)::-webkit-scrollbar-button{display:none!important;width:0!important;height:0!important}
+html #pg .ws-main.vz-lp-h :is(.dw-lt,.lpx-pw,.lpx-hls)::-webkit-scrollbar-track{background:transparent!important}
+html #pg .ws-main.vz-lp-h :is(.dw-lt,.lpx-pw,.lpx-hls)::-webkit-scrollbar-thumb{background:transparent!important;border-radius:2px!important;border:0!important}
+html #pg .ws-main.vz-lp-h :is(.dw-lt,.lpx-pw,.lpx-hls):hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16)!important}

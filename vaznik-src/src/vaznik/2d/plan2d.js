@@ -308,7 +308,7 @@ function render(box, panZoom) {
   /* 13. 12. používateľ: v súhrne aj prvky na streche (väzníky podľa označenia) – klik ich označí v pôdoryse */
   const prvkyHtml = () => { if (!OR) return ''; const G = {}; vaznikyObj(OR).forEach(v => { (G[v.mark] = G[v.mark] || {m: v.mark, n: 0, nm: v.name}).n++; }); const L = Object.values(G).sort((a, b) => a.m.localeCompare(b.m, 'sk', {numeric: true})), DN = drwCounts(P.drwList ? P.drwList() : []); if (!L.length && !Object.keys(DN).length) return '';      /* 20. 12. používateľ: všetky prvky projektu, aj steny */
     /* 13. 12. používateľ: po kategóriách (predpona), rozbalená najviac jedna */ const C = {}, R = (pfxGet().rows || []); L.forEach(g => { const k = (g.m.match(/^[A-Z]+/i) || [g.m])[0].toUpperCase(); (C[k] = C[k] || {k, L: [], n: 0}).L.push(g); C[k].n += g.n; }); Object.entries(DN).forEach(([k, n]) => { if (!C[k]) C[k] = {k, L: [], n}; });
-    const nm = c => { const r = R.find(x => x.p === c.k); return (r && r.n) || PRE_NM[c.k] || (c.L[0] && c.L[0].nm) || c.k; };
+    const nm = c => { const r = R.find(x => x.p === c.k); return PRE_NM[c.k] || (r && r.n) || (c.L[0] && c.L[0].nm) || c.k;      /* 20. 12.: rovnaké názvy ako v 3D */ };
     const H = grpHid(), NC = {}; Object.values(C).forEach(c => { NC[c.k] = c.n; });      /* 15. 12. používateľ: skupiny podľa významu (rovnaké ako v 3D) – kategória, oko, len */
     P.pvO = P.pvO || new Set(); const DL = P.drwList ? P.drwList() : [];
     const GL = grpOrder(NC).map(k => { const c = C[k], col = GRP_COL[k] || '#' + (((ANA_EL[k] != null ? ANA_EL[k] : ANA_EL._) >>> 0).toString(16).padStart(6, '0'));

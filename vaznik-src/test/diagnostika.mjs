@@ -10,16 +10,17 @@ export default async function () {
   const to2 = async () => { if (!(await ev(() => !!document.querySelector('[data-top].on')))) { await ev(() => document.querySelector('[data-top]').click()); await W(4500); } };
   const to3 = async () => { if (await ev(() => !!document.querySelector('[data-top].on'))) { await p.mouse.click(240, 21); await W(7000); } };
   const tab = async k => { await p.evaluate(k => { if (!document.querySelector('.ws-main').classList.contains('vz-lp-' + k)) document.querySelector('.vz-lpt [data-lpt="' + k + '"]').click(); }, k); await W(1500); };
+  const sub = async k => { await ev(k => { const b = document.querySelector('.vz-lpt [data-lps="' + k + '"]'); if (b) b.click(); }, k); await W(700); };
   const n0 = await ev(() => window.__vzk.drw.list().length);
   // 1 prepínanie 2D/3D
   await to2(); chk('2D otvorené', await ev(() => !!document.querySelector('.p2-bot') && !!document.querySelector('.dw-bar')));
   await to3(); chk('3D otvorené', await ev(() => !!document.querySelector('canvas')));
   // 2 panel podlažia/prvky/hladiny
-  await tab('h'); chk('panel podlažia', await ev(() => !!document.querySelector('.dw-lt')), ''); chk('panel prvky 3D', await ev(() => [...document.querySelectorAll('.lpx-pw')].some(x => x.offsetWidth)));
-  chk('hladiny 3D', await ev(() => [...document.querySelectorAll('.lpx-hls')].some(x => x.offsetWidth && /Moje čiary/.test(x.innerText))));
+  await tab('h'); await sub('pod'); chk('panel podlažia', await ev(() => !!document.querySelector('.dw-lt')), ''); await sub('prv'); chk('panel prvky 3D', await ev(() => [...document.querySelectorAll('.lpx-pw')].some(x => x.offsetWidth)));
+  await sub('hl'); chk('hladiny 3D', await ev(() => [...document.querySelectorAll('.lpx-hls')].some(x => x.offsetWidth && /Moje čiary/.test(x.innerText))));
   await tab('s'); chk('panel spoje 3D', await ev(() => document.querySelector('.ws-main').classList.contains('sp3')));
   await to2(); chk('panel spoje 2D', await ev(() => !window.__p2().pclosed));
-  await tab('h'); chk('panel prvky 2D', await ev(() => [...document.querySelectorAll('.p2-prv .lpx-pw')].some(x => x.offsetWidth)));
+  await tab('h'); await sub('prv'); chk('panel prvky 2D', await ev(() => [...document.querySelectorAll('.p2-prv .lpx-pw')].some(x => x.offsetWidth)));
   // 3 kreslenie steny v 3D + späť
   await to3(); await ev(() => window.__vzk.drw.setTool('stena')); await W(300); await p.mouse.click(1100, 760); await W(300); await p.mouse.click(1300, 760); await W(300); await p.keyboard.press('Escape'); await W(200); await p.keyboard.press('Escape'); await W(400);
   const n1 = await ev(() => window.__vzk.drw.list().length); chk('kreslenie steny', n1 === n0 + 1, n0 + '→' + n1);
@@ -32,6 +33,7 @@ export default async function () {
   // 5 výber oknom v 2D
   await to2(); await p.mouse.click(400, 120); await W(300); await p.mouse.move(800, 400, {steps: 4}); const t0 = Date.now(); await p.mouse.click(1560, 940); const dt = Date.now() - t0; await W(800);
   const ns = await ev(() => window.__vzk.drw.sel().size); chk('výber oknom', ns > 0, ns + ' prvkov'); await p.keyboard.press('Escape'); await W(500);
+  await sub('hl');
   // 6 hladiny – stav nový/zmazať
   const clk = async sel => { const r = await ev(sel => { const x = [...document.querySelectorAll(sel)].find(y => y.offsetWidth); if (!x) return null; const b = x.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel); if (r) await p.mouse.click(...r); return !!r; };
   const nSt = async () => { await clk('.p2-prv [data-hso]'); await W(300); const n = await ev(() => document.querySelectorAll('.lpx-stm .lpx-stq').length); await clk('.p2-prv [data-hso]'); await W(300); return n; };
@@ -40,6 +42,7 @@ export default async function () {
   const L1 = await nSt(); chk('nový stav hladín', L1 === L0 + 1, L0 + '→' + L1);
   await clk('.p2-prv [data-hso]'); await W(300); await clk('.lpx-stm [data-hsa="del"]'); await W(300);
   chk('zmazať stav hladín', (await nSt()) === L0);
+  await sub('prv');
   // 7 skupina oko/len/zámok
   const g = await ev(() => { const b = [...document.querySelectorAll('.p2-prv [data-pxe]')].find(x => x.offsetWidth); return b && b.dataset.pxe; });
   await ev(g => [...document.querySelectorAll('.p2-prv [data-pxe="' + g + '"]')].find(x => x.offsetWidth).click(), g); await W(600); chk('skryť skupinu ' + g, await ev(g => JSON.parse(localStorage.getItem('lnsm_grp_hid') || '[]').includes(g), g));
