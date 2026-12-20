@@ -71,7 +71,10 @@ export function mountRail(main, host) {
     const slim = TAB === 's' && PM === 'slim', off = PM === 'off' && TAB !== 't'; main.classList.toggle('vz-lp-slim', slim); main.classList.toggle('vz-lp-off', off);
     main.classList.toggle('vz-lp-h', TAB === 'h'); main.classList.toggle('vz-lp-s', TAB === 's'); main.classList.toggle('vz-lp-t', TAB === 't'); main.classList.add('vz-lpon');
     /* obsah kariet: podlažia + prvky strechy otvorené len na karte h, spoje len na karte s (len pri zmene karty alebo 2D/3D – zavretie krížikom sa rešpektuje) */
-    const ck = TAB + (d2 ? 2 : 3) + (off ? 'o' : ''); if (ck !== lp._ck) { lp._ck = ck; const lt = document.querySelector('.dw-lt [data-rx]');
+    const ck = TAB + (d2 ? 2 : 3) + (off ? 'o' : '');
+    /* 20. 12. používateľ: „otvoril som projekt, podlažia nikde“ – tabuľka podlaží (a prvky strechy) sa otvoria, keď sú nástroje pripravené; zavretie krížikom sa rešpektuje */
+    if (ck === lp._ck && TAB === 'h' && !off) { if (document.querySelector('.dw-lt')) lp._lts = 1; else if (!lp._lts) { const t = document.querySelector('[data-lvt]'); if (t) t.click(); } if (d2 && q && q._ui) { if (q.prv) lp._pvs = 1; else if (!lp._pvs) q._ui.prv(true); } }
+    if (ck !== lp._ck) { lp._ck = ck; lp._lts = 0; lp._pvs = 0; const lt = document.querySelector('.dw-lt [data-rx]');
     if (TAB === 'h' && !off) { if (!document.querySelector('.dw-lt')) { const t = document.querySelector('[data-lvt]'); if (t) t.click(); } if (d2 && q && q._ui && !q.prv) q._ui.prv(true); if (!d2) { const gO = document.querySelector('.an-sr.o [data-ansxo="g"]'); if (!gO) { const g = document.querySelector('.an-side.n [data-ansxo="g"]'); if (g) g.click(); } } }
     else { if (lt) lt.click(); if (d2 && q && q._ui && q.prv) q._ui.prv(false); if (!d2) { const gO = document.querySelector('.an-sr.o [data-ansxo="g"]'); if (gO) gO.click(); } }
     if (TAB === 's' && !off) { if (d2) { if (q && q._ui && q.pclosed) q._ui.lib(true); } else { main.classList.add('sp3'); const lib = main.querySelector('.vzk-sppal .sp-lib'); if (lib && lib.classList.contains('closed')) { const x = main.querySelector('.vzk-sppal [data-libx]'); if (x) x.click(); } } }
