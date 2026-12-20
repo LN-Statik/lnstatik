@@ -2788,3 +2788,32 @@ html #pg .vz-lp-off .vz-lpt .lp-tabs button{backdrop-filter:none!important;-webk
 html #pg .vz-lp-off .vz-lpt .lp-tabs button svg{width:20px!important;height:20px!important;shape-rendering:geometricPrecision}
 #pg .vz-lpon:not(.vz-lp-s) .vz-sum3{display:none!important}
 html #pg .vz-rp-t .dw-bar .dw-r2 label input:not([type=checkbox]){min-width:64px!important;text-align:center}
+/* 20. 12. používateľ: v 3D hlavička spojov bez starého horného pásu; knižnica na celú výšku panela so šípkami hore / dole */
+html #pg .vz-lpon .vzk-sppal .sp-top{display:none!important}
+html #pg .vz-lpon .sp-lib.p2-3d{max-height:calc(100vh - var(--lpy) + 8px - var(--lpb))!important}
+html #pg .vz-lpon .p2-sb:not([hidden]){display:block!important;position:fixed!important;left:calc(var(--lpx) - 10px)!important;top:calc(var(--lpy) - 8px)!important;bottom:var(--lpb)!important;height:auto!important;width:calc(var(--lpw) + 20px)!important;z-index:11!important}
+html #pg .vz-lpon .p2-sb i{display:none}
+html #pg .vz-lpon .p2-sb button{background:linear-gradient(180deg,#07080Bf2,#07080Bcc)!important;height:22px!important}
+html #pg .vz-lpon .p2-sb .p2-sd{background:linear-gradient(0deg,#07080Bf2,#07080Bcc)!important}
+html #pg .vz-lp-off .p2-sb,html #pg .vz-lpon:not(.vz-lp-s) .p2-sb{display:none!important}
+html #pg .ws-main.vz-lpon.sp3 .vzk-sppal.sp-isana .sp-top,html #pg .ws-main.vz-lpon .vzk-sppal.sp-isana .sp-top{display:none!important}
+/* 20. 12. používateľ: hlavička panela = dve ikony vedľa seba (podlažia, spoje) + šípka štíhle/podrobné pri spojoch; pevné miesta vo všetkých stavoch */
+html #pg .vz-lpt .lp-tabs{justify-content:flex-start!important;gap:3px!important;padding:6px 7px!important}
+html #pg .vz-lpt .lp-tabs .lpsp{display:block!important;flex:1 1 auto}
+html #pg .vz-lpt .lp-tabs button[data-lpt]{width:26px!important;height:30px!important;border-radius:8px!important;display:grid!important;place-items:center!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;opacity:.55}
+html #pg .vz-lpt .lp-tabs button[data-lpt].on{background:rgba(255,255,255,.07)!important;opacity:1}
+html #pg .vz-lpt .lp-tabs button[data-lpt]:hover{opacity:1}
+html #pg .vz-lpt .lp-tabs button[data-lpt] span{display:none!important}
+html #pg .vz-lpt .lp-tabs button[data-lpt] svg{width:18px!important;height:18px!important}
+html #pg .vz-lpt .lp-tabs button.lpm{width:16px!important;height:30px!important;border-radius:6px!important;padding:0!important;display:grid!important;place-items:center!important}
+html #pg .vz-lp-off .vz-lpt{width:69px!important;height:42px!important;background:linear-gradient(90deg,#040507b0,#040507d8)!important;border:1px solid rgba(255,255,255,.05)!important;border-radius:14px!important;box-sizing:border-box;left:12px!important;top:12px}
+html #pg .vz-lp-off .vz-lpt .lp-tabs{padding:5px 6px!important}
+html #pg .vz-lp-off .vz-lpt .lp-tabs button[data-lpt]{background:transparent!important;border:0!important;width:26px!important;height:30px!important;opacity:.75}
+html #pg .vz-lp-off .vz-lpt .lp-tabs button[data-lpt] svg{width:18px!important;height:18px!important}
+html #pg .ws-main .vz-lpt .lp-tabs button[data-lpt]{flex:0 0 26px!important;width:26px!important;height:30px!important}
+html #pg .ws-main .vz-lpt .lp-tabs button.lpm{flex:0 0 16px!important;width:16px!important;height:30px!important}
+html #pg .ws-main.vz-lp-slim .vz-lpt .lp-tabs{padding:6px 7px!important;gap:3px!important}
+html #pg .ws-main.vz-lp-off .vz-lpt{width:71px!important;height:44px!important;left:12px!important;top:12px}
+html #pg .ws-main.vz-lp-off .vz-lpt .lp-tabs{padding:6px 7px!important;gap:3px!important}
+/* 20. 12. používateľ: „Vybrať (nevyhovujúce, prierez) z podlaží preč“ */
+html #pg .vz-lpon .gr-c:has(+ .gr-f),html #pg .vz-lpon .gr-f{display:none!important}
