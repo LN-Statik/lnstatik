@@ -2775,3 +2775,6 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .vz-lp-slim .vz-lpt{width:88px}
 #pg .vz-lp-slim .vz-lpt .lp-tabs{gap:2px!important;padding:6px 2px!important}
 #pg .vz-lp-slim .vz-lpt .lp-tabs button,#pg .vz-lp-slim .vz-lpt .lp-tabs button.lpm{width:27px!important;height:27px!important}
+/* 20. 12. používateľ: starý panel zobrazenia v 3D „vymaž, nechceme ho už vidieť“ – skrytý vždy (aj pri prepínaní 2D/3D, kým sa nastaví nový) */
+#pg .an-side.n{visibility:hidden!important}
+#pg .an-side.n .an-fly{visibility:visible!important}
