@@ -3023,3 +3023,21 @@ html #pg .ws-main .p2-bot .p2-tools button[data-tg].pop{background:rgba(255,255,
 html #pg .p2-visw .vis-d button.dis{opacity:.25!important;cursor:default!important}
 html #pg .p2-visw .vis-d button[data-vact="grid"]:not(.on){opacity:.4}
 html #pg .p2-visw .vis-d button[data-vact="grid"],html #pg .p2-visw .vis-d button[data-vact="grid"].on,html #pg .p2-visw .vis-d button[data-vact="vw"]{background:none!important;box-shadow:none!important}
+/* 20. 12. používateľ: „hlavné nadpisy musia ostať vidno, skrolovať len v prvkoch; posúvač kvalitnejší a elegantnejší“ (podlažia, prvky, hladiny) */
+html #pg .ws-main.vz-lp-h .dw-lt{display:flex!important;flex-direction:column!important;overflow:hidden!important}
+html #pg .ws-main.vz-lp-h .dw-lt>.lpx-h,html #pg .ws-main.vz-lp-h .dw-lt>.lpx-add{flex:none!important}
+html #pg .ws-main.vz-lp-h .dw-lt>.dw-lt2{flex:0 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+html #pg .ws-main.vz-lp-h .lpx-hls{display:flex!important;flex-direction:column!important;overflow:hidden!important}
+html #pg .ws-main.vz-lp-h .lpx-hls>.lpx-h,html #pg .ws-main.vz-lp-h .lpx-hls>.lpx-st{flex:none!important}
+html #pg .ws-main.vz-lp-h .lpx-hls>.lpx-pl{flex:0 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+/* prvky: STAVBA hore, STRECHA ostáva viditeľná hore aj dole (lepí sa), posúvajú sa len riadky */
+html #pg .ws-main.vz-lp-h .lpx-pw>.lpx-sec,html #pg .ws-main.vz-lp-h .lpx-pw .lpx-part{display:contents!important}
+html #pg .ws-main.vz-lp-h .lpx-pw .lpx-h{position:sticky!important;top:0!important;z-index:3!important;background:rgb(11,12,14)!important;box-shadow:-8px 0 0 rgb(11,12,14),8px 0 0 rgb(11,12,14)!important;margin:0!important}
+html #pg .ws-main.vz-lp-h .lpx-pw .lpx-part2>.lpx-h{bottom:0!important;margin-top:22px!important}
+/* posúvač: tenký, zaoblený, bez šípok, viditeľnejší len pri prejdení */
+html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl){scrollbar-width:auto!important;scrollbar-color:auto!important;scrollbar-gutter:stable both-edges}
+html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl)::-webkit-scrollbar{width:6px!important;height:0!important}
+html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl)::-webkit-scrollbar-button{display:none!important;width:0!important;height:0!important}
+html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl)::-webkit-scrollbar-track{background:transparent!important}
+html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl)::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10)!important;border-radius:3px!important;border:0!important}
+html #pg .ws-main.vz-lp-h :is(.dw-lt2,.lpx-pw,.lpx-hls>.lpx-pl):hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.20)!important}
