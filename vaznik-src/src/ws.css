@@ -2922,3 +2922,7 @@ html #pg .vz-lpon .dw-bar .dw-r2 label:has([data-pmp]) > span{color:#8A96A3}
 html #pg .vz-lpon .dw-bar .dw-r2 label [data-pmp]:not([type=checkbox]){width:100%!important;min-width:0!important;box-sizing:border-box;text-align:right}
 html #pg .vz-lpon .dw-bar .dw-r2 label [data-pmp][type=checkbox]{justify-self:end;width:16px;height:16px;accent-color:#6FB6FF}
 html #pg .vz-lpon .dw-bar .dw-r2 label:has([type=checkbox][data-pmp]){grid-template-columns:minmax(0,1fr) 110px 26px!important}
+/* 20. 12. používateľ: PRVKY v 2D aj 3D v rovnakej výške */
+html #pg .ws-main.vz-lpon .p2-prv,html #pg .ws-main.vz-lpon .an-fly{padding-top:0!important}
+html #pg .ws-main.vz-lpon .an-fly .an-sub[data-sub="g"]{margin-top:0!important;padding-top:0!important}
+html #pg .ws-main.vz-lpon .p2-prv .lpx-sec,html #pg .ws-main.vz-lpon .an-fly .lpx-sec{margin-top:8px!important;padding-top:0!important}
