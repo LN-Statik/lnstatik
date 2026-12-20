@@ -1,6 +1,11 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-20 22:53 – pole na kód z appky prijme aj medzeru (799 745) – nechá 6 číslic
+- `app/jadro/obrazovka.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css
+- `app/obrazovky/nastavenia.js` → dotýka sa: app/jadro/obrazovka.js, app/spolocne/styl.css
+- `app/spolocne/ui.js`
+
 ## 2026-12-20 22:48 – meno správcu l.nagy namiesto ln (premenovanie existujúceho konta aj so zariadeniami)
 - (len dokumenty)
 

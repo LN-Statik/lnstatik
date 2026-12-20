@@ -26,7 +26,7 @@ try {
   await pis(A, 'heslo', HESLO0); await A.click('button[type=submit]');
   chk('prvé prihlásenie → overovacia appka', await cakajNadpis(A, 'Overovacia appka')); await snimka(A, '2-totp');
   const T = (await A.$eval('.pr-tajne', e => e.textContent)).replace(/\s/g, ''); chk('QR kód', !!(await A.$('.pr-qr svg path')));
-  await pis(A, 'kod', await kodPre(T, krokTeraz())); await A.click('button[type=submit]');
+  { const k = await kodPre(T, krokTeraz()); await pis(A, 'kod', k.slice(0, 3) + ' ' + k.slice(3)); chk('kód s medzerou → 6 číslic', await A.$eval('input[name=kod]', i => i.value) === k); } await A.click('button[type=submit]');
   chk('záložné kódy', await cakajNadpis(A, 'Záložné kódy')); const ZAL = await A.$$eval('.pr-kody li', L => L.map(x => x.textContent)); chk('10 kódov', ZAL.length === 10); await snimka(A, '3-zalozne');
   chk('pokračovať až po potvrdení', await A.$eval('.pr-tl button', b => b.disabled)); await A.click('.pr-ch input'); await A.click('.pr-tl button');
   chk('nútená zmena hesla', await cakajNadpis(A, 'Nové heslo'));

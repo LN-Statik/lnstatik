@@ -37,3 +37,6 @@ export function qrSvg(qr, velkost = 200) {
 }
 
 export const datum = ms => ms ? new Date(ms).toLocaleString('sk-SK', {day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : '–';
+
+// pole na kód: prijme aj medzery / pomlčky (appka v mobile ukazuje „799 745“, pri vložení sa skopírujú) – nechá len číslice, najviac n
+export function lenCisla(vstup, n = 6) { vstup.addEventListener('input', () => { const v = vstup.value.replace(/\D/g, '').slice(0, n); if (v !== vstup.value) vstup.value = v; }); return vstup; }

@@ -1,6 +1,6 @@
 // Prihlasovacia obrazovka – súčasť jadra. Vedie používateľa krokmi, ktoré určí server (krok: totp-nastav / kod / caka / hotovo).
 // Meno a heslo sa držia len v pamäti počas prihlasovania a po ňom sa zahodia.
-import {h, vymen, qrSvg, ikona} from '../spolocne/ui.js';
+import {h, vymen, qrSvg, ikona, lenCisla} from '../spolocne/ui.js';
 import {volaj, volajPodpisane, ulozRelaciu, ChybaServera} from './api.js';
 import qrcode from '../vendor/qrcode.js';
 
@@ -18,7 +18,7 @@ export function prihlasenie(koren, hotovo) {
       try { await odosli(); } catch (e) { chyba.textContent = e instanceof ChybaServera ? e.message : 'Niečo sa nepodarilo – skús znova'; } finally { ok.disabled = false; } });
     vymen(karta, f); const p = f.querySelector('input'); if (p) p.focus();
   }
-  const pole = (meno, popis, x = {}) => h('label', {trieda: 'pr-pole'}, h('span', {}, popis), h('input', Object.assign({name: meno, spellcheck: 'false', autocapitalize: 'off'}, x)));
+  const pole = (meno, popis, x = {}) => { const i = h('input', Object.assign({name: meno, spellcheck: 'false', autocapitalize: 'off'}, x)); if (x.inputmode === 'numeric') lenCisla(i); return h('label', {trieda: 'pr-pole'}, h('span', {}, popis), i); };
   const hodnota = meno => (karta.querySelector(`input[name="${meno}"]`) || {}).value || '';
 
   // výsledok od servera → ďalší krok
@@ -41,7 +41,7 @@ export function prihlasenie(koren, hotovo) {
 
   function kod(zalozny = false) {
     krok({nadpis: 'Nové zariadenie', text: zalozny ? 'Zadaj jeden zo záložných kódov (napr. ABCD-EF23). Každý platí len raz.' : 'Tento počítač ešte nepoznám. Zadaj 6-miestny kód z overovacej appky v mobile.',
-      polia: [zalozny ? pole('kod', 'Záložný kód', {autocomplete: 'off', maxlength: 9}) : pole('kod', 'Kód', {inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, pattern: '[0-9]*'})],
+      polia: [zalozny ? pole('kod', 'Záložný kód', {autocomplete: 'off', maxlength: 20}) : pole('kod', 'Kód', {inputmode: 'numeric', autocomplete: 'one-time-code'})],
       navyse: h('button', {trieda: 'pr-odkaz', type: 'button', onclick: () => kod(!zalozny)}, zalozny ? 'Mám mobil – kód z appky' : 'Nemám mobil – záložný kód'),
       tlacidlo: 'Pokračovať', spat: formular,
       odosli: async () => { const k = hodnota('kod').trim(); if (!udaje) return formular(); await dalej(await volajPodpisane('/jadro/prihlasit', Object.assign({}, udaje, zalozny ? {zalozny: k} : {kod: k}))); }});
@@ -52,7 +52,7 @@ export function prihlasenie(koren, hotovo) {
     const tajne = r.tajne.match(/.{1,4}/g).join(' ');
     krok({nadpis: 'Overovacia appka', text: 'Prvé prihlásenie: v mobile otvor Google alebo Microsoft Authenticator, naskenuj kód a zadaj 6 číslic, ktoré appka ukáže.',
       navyse: h('div', {trieda: 'pr-qr'}, qrSvg(qr, 184), h('p', {trieda: 'pr-tajne', title: 'ak sa nedá skenovať, zadaj ručne'}, tajne)),
-      polia: [pole('kod', 'Kód z appky', {inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, pattern: '[0-9]*'})],
+      polia: [pole('kod', 'Kód z appky', {inputmode: 'numeric', autocomplete: 'one-time-code'})],
       tlacidlo: 'Potvrdiť', spat: formular,
       odosli: async () => dalej(await volaj('/jadro/totp-potvrd', {listok: r.listok, kod: hodnota('kod').trim()}))});
   }
