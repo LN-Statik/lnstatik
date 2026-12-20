@@ -2769,13 +2769,13 @@ html #pg .vz-lp-slim .vz-lpt .lp-tabs{justify-content:flex-start!important;gap:0
 html #pg .vz-lp-slim .vz-lpt .lp-tabs .lpsp{display:block!important;flex:1 1 auto}
 html #pg .vz-lp-slim .vz-lpt .lp-tabs button,html #pg .vz-lp-slim .vz-lpt .lp-tabs button.lpm{width:30px!important;height:30px!important}
 /* 20. 12. používateľ: nastavenia nástroja / prvku vpravo namiesto Materiálu a blokov (rovnaké miesto a štýl) */
-html #pg .vz-rp-t .dw-bar .dw-r2:has(input, select, button){display:flex!important;position:absolute!important;left:var(--rl)!important;right:auto!important;top:var(--rt)!important;height:var(--rh)!important;justify-content:flex-start!important;bottom:auto!important;transform:none!important;margin:0!important;width:280px!important;max-width:none!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;padding:10px 16px 12px!important;border-radius:14px!important;background:linear-gradient(90deg,rgba(4,5,7,.42),rgba(4,5,7,.72))!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;border:0!important;box-shadow:none!important;z-index:13!important;scrollbar-width:none}
-html #pg .vz-rp-t .dw-bar .dw-r2::before{display:none!important}
-html #pg .vz-rp-t .dw-bar .dw-r2 > *{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px}
-html #pg .vz-rp-t .dw-bar .dw-r2 label{justify-content:space-between;width:100%;font-size:12px;color:#8A96A3;min-height:30px;border-bottom:1px solid rgba(255,255,255,.04)}
-html #pg .vz-rp-t .dw-bar .dw-r2 .dw-druh{justify-content:space-between;width:100%;min-height:32px}
-html #pg .vz-rp-t .dw-bar .dw-r2 .dw-h{white-space:normal;font-size:11.5px}
-html #pg .vz-rp-t .dw-bar .dw-r2 label select{min-width:130px}
+html #pg .vz-lpon .dw-bar .dw-r2:has(input, select, button){display:flex!important;position:absolute!important;left:var(--rl)!important;right:auto!important;top:var(--rt)!important;height:var(--rh)!important;justify-content:flex-start!important;bottom:auto!important;transform:none!important;margin:0!important;width:280px!important;max-width:none!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;padding:10px 16px 12px!important;border-radius:14px!important;background:linear-gradient(90deg,rgba(4,5,7,.42),rgba(4,5,7,.72))!important;backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important;border:0!important;box-shadow:none!important;z-index:13!important;scrollbar-width:none}
+html #pg .vz-lpon .dw-bar .dw-r2::before{display:none!important}
+html #pg .vz-lpon .dw-bar .dw-r2 > *{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px}
+html #pg .vz-lpon .dw-bar .dw-r2 label{justify-content:space-between;width:100%;font-size:12px;color:#8A96A3;min-height:30px;border-bottom:1px solid rgba(255,255,255,.04)}
+html #pg .vz-lpon .dw-bar .dw-r2 .dw-druh{justify-content:space-between;width:100%;min-height:32px}
+html #pg .vz-lpon .dw-bar .dw-r2 .dw-h{white-space:normal;font-size:11.5px}
+html #pg .vz-lpon .dw-bar .dw-r2 label select{min-width:130px}
 html #pg .vz-rp-t:has(.dw-bar .dw-r2 :is(input, select, button)) :is(.p2-sumw, .vz-sum3){display:none!important}
 html #pg .vz-sum-c :is(.p2-sumw, .vz-sum3){display:none!important}
 .vz-sumt{position:fixed;z-index:14;right:var(--rpr,12px);top:var(--rpy,56px);width:280px;height:44px;display:flex;justify-content:flex-end;align-items:center;padding:0 7px;box-sizing:border-box;pointer-events:none}
@@ -2787,7 +2787,7 @@ html #pg .vz-sum-c :is(.p2-sumw, .vz-sum3){display:none!important}
 html #pg .vz-lp-off .vz-lpt .lp-tabs button{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#06070A!important}
 html #pg .vz-lp-off .vz-lpt .lp-tabs button svg{width:20px!important;height:20px!important;shape-rendering:geometricPrecision}
 #pg .vz-lpon:not(.vz-lp-s) .vz-sum3{display:none!important}
-html #pg .vz-rp-t .dw-bar .dw-r2 label input:not([type=checkbox]){min-width:64px!important;text-align:center}
+html #pg .vz-lpon .dw-bar .dw-r2 label input:not([type=checkbox]){min-width:64px!important;text-align:center}
 /* 20. 12. používateľ: v 3D hlavička spojov bez starého horného pásu; knižnica na celú výšku panela so šípkami hore / dole */
 html #pg .vz-lpon .vzk-sppal .sp-top{display:none!important}
 html #pg .vz-lpon .sp-lib.p2-3d{max-height:calc(100vh - var(--lpy) + 8px - var(--lpb))!important}
@@ -2911,3 +2911,4 @@ html #pg .ws-main .lpx-sec .lpx-sr:hover .lpx-ics button,html #pg .ws-main .lpx-
 html #pg .ws-main .an-fly .lpx-sec{width:100%}
 html #pg .ws-main.vz-lpon .an-fly{padding-left:0!important;padding-right:0!important}html #pg .ws-main.vz-lpon .an-fly .an-sub{width:auto!important;margin:0!important;padding:0!important}
 html #pg .ws-main.vz-lpon .an-fly .an-sub[data-sub="g"],html #pg .ws-main.vz-lpon .an-fly .an-sub[data-sub="g"] .gr-l{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html #pg .ws-main.vz-lpon:not(.vz-rp-t) .dw-bar .dw-r2:not(.x0){display:none!important}
