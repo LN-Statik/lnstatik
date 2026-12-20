@@ -14,6 +14,7 @@ import {spDbOpen} from './vypis.js';
 import {SPS, uid, spSave, esc, fm, spView, spCan, ANAIC, SUP_N, supAt, supKind, SUP_D, anaOpt, ANA_EL, ANA_ELN, spUpdateTypes, SUP_PRE, anaOptSet, spStatus} from './stav.js';
 import {symIcoL, itemsTxt, symIcoT, thumbHtml, elFrame, FACE_AX, AX, pieceLocal, AXN, prVyr, pieceThumb} from './obrazky.js';
 import {norm} from './vec.js';
+import {NI} from '../../spolocne/ikony.js';
 
 // ------------------------------------------------------------------ PALETA (vpravo v 3D, len keď sú Spoje zapnuté)
 const KGROUP = [['tht', 'THT skrutky'], ['skr', 'Metrické skrutky (svorníky)'], ['klin', 'Klince'], ['kotva', 'Kotvy'], ['tyc', 'Závitové tyče'], ['hmoz', 'Hmoždinky'], ['uhol', 'Uhoľníky'], ['spojka', 'Krokvové spojky'], ['pas', 'Pásy'], ['strm', 'Strmene a závesy'], ['patka', 'Pätky']];
@@ -385,18 +386,18 @@ export function spPalette(box, layer, redraw, ctx = {}) {
             <div class="ad-f">${sc.t === 'c' ? inp2('d', 'priemer d') : inp2('b', 'šírka b') + inp2('h', 'výška h') + (sc.t === 'r2' ? inp2('g', 'medzera') : '')}</div><p class="ad-n">Z exportu: ${M.b} × ${M.h} mm. ${o.sec ? '<button data-psecr>vrátiť podľa exportu</button>' : ''}</p></section>
           <section><h4>Prierezové charakteristiky</h4><table class="ad-t ad-ch">${CH.map(([k, l, fm, v, u]) => `<tr><th>${k}</th><td class="fm" title="${l}">${fm}</td><td class="v">${v}</td><td class="u">${u}</td></tr>`).join('')}</table><p class="ad-n">os y vodorovná (ohyb v rovine prvku), os z zvislá · hodnoty zatiaľ orientačné – OVERIŤ</p></section>
           <section><h4>Trieda a vlastnosti</h4><select data-ppm>${MATS.map(m => `<option${mt === m ? ' selected' : ''}>${m}</option>`).join('')}</select><table class="ad-t">${MAT_ROWS.map(([k, l, u], i) => `<tr><th>${k}</th><td>${l}</td><td class="v">${f(T[i], 2)}</td><td>${u}</td></tr>`).join('')}</table><p class="ad-n">${MAT_SRC(mt)} – OVERIŤ.</p></section></div></div></div>`; })() : ''}`; })() : ''}${(() => { const XO = SPS.anaSideO || '', SC = (() => { try { return Object.assign({n: 1, b: 1, p: 1, t: 1, f: 1, z: 1}, JSON.parse(localStorage.getItem('lnsm_ana_sc') || '{}')); } catch (e) { return {n: 1, b: 1, p: 1, t: 1, f: 1, z: 1}; } })();
-      const vM = SPS.anaV === 'lin' ? 'lin' : SPS.anaEd ? 'vyk' : 'rez', vN = {lin: 'Čiary', vyk: 'Výkres', rez: 'Rezivo'}[vM], vIc = vM === 'lin' ? '<path d="M3 16 10 4l7 12z"/><path d="M6.5 10h7"/>' : '<path d="M2.5 15.5 8.5 4.5h3l6 11z" fill="currentColor" fill-opacity=".25"/><path d="M2.5 15.5 8.5 4.5h3l6 11z"/>';      /* 14. 12. používateľ: Rezivo / Čiary v pravom paneli – klik prepína */
-      const B = [['', 'Skupiny', true, '<path d="M10 3 3 6.5 10 10l7-3.5z"/><path d="M3 10l7 3.5 7-3.5"/><path d="M3 13.5 10 17l7-3.5"/>', 'g'], ['VW', vN, true, vIc, ''], ['Flow', 'Prenos síl', !!SPS.anaFlow, '<path d="M4 4h12M10 4v6M6 14l4-4 4 4"/><path d="M3 17h14"/>', ''], ['SJ', 'Spoje', !!SPS.anaSJ, '<path d="M3 6h14v8H3z"/><circle cx="7" cy="10" r="1.2" fill="currentColor"/><circle cx="13" cy="10" r="1.2" fill="currentColor"/><path d="M10 6v8"/>', ''], ['Zoff', 'Zaťaženie', !SPS.anaZoff, '<path d="M5 2v9M2.5 8.5 5 11l2.5-2.5M11 2v9M8.5 8.5 11 11l2.5-2.5M17 2v9M14.5 8.5 17 11l2.5-2.5"/><path d="M1.5 15h18"/>', 'z'],
-        ['N', 'Uzly', SPS.anaN !== false, '<path d="M3 15 10 4l7 11z"/><circle cx="10" cy="4" r="1.8" fill="currentColor"/><circle cx="3" cy="15" r="1.8" fill="currentColor"/><circle cx="17" cy="15" r="1.8" fill="currentColor"/>', 'n'],
-        ['SPoff', 'Podpery', !SPS.anaSPoff, '<path d="M10 3 4.5 12h11z"/><path d="M3 15h14"/><path d="M5 15l-1.5 2.5M9 15l-1.5 2.5M13 15l-1.5 2.5M17 15l-1.5 2.5"/>', 'p'],
-        ['L', 'Popisy', !!SPS.anaL, '<path d="M3 4h9v5H3z"/><path d="M5 6.5h5"/><path d="M8 9v3l-2 2"/><path d="M11 16h6"/>', 't'],
-        ['', 'Prúty', true, '<path d="M2 16 18 4"/><path d="M2 12 12 4" stroke-width="2.2"/>', 'b'],
-        ['BR', 'Stuženie', !!SPS.anaBR, '<path d="M3 16 17 4M3 4l14 12"/><path d="M3 16h14M3 4h14" stroke-dasharray="2 2"/>', ''],      /* 15. 12. používateľ: stuženia vlastné tlačidlo */
-        ...(SPS.anaEd ? [['OTon', 'Ostatné prvky (v úprave)', !!SPS.anaOTon, '<path d="M2 15 7 6l5 9M9 15l4.5-8 4.5 8" stroke-dasharray="2 1.6"/>', '']] : []),      /* 14. 12. používateľ: vypnúť tenké zobrazenie ostatných strešných prvkov */
-        ['HW', 'Steny a stĺpy', !SPS.anaHW, '<path d="M3 17V7l7-3 7 3v10"/><path d="M3 7l7 3 7-3M10 10v7"/>', ''],
-        ['HP', 'Pomúrnica', !SPS.anaHP, '<path d="M2 12h16v3H2z"/><path d="M4 12V9M16 12V9"/>', ''],
-        ['NG', 'Mriežka', !SPS.anaNG, '<path d="M3 3h14v14H3zM3 8h14M3 13h14M8 3v14M13 3v14"/>', ''],
-        ['', 'Vnútorné sily', !!SPS.anaF, '<path d="M2 14h16"/><path d="M2 14c3-8 13-8 16 0" stroke-dasharray="2 2"/>', 'f']];      /* 14. 12. používateľ: pri každej ikone vlastná šípka – ukáže len jej nastavenia */
+      const vM = SPS.anaV === 'lin' ? 'lin' : SPS.anaEd ? 'vyk' : 'rez', vN = {lin: 'Čiary', vyk: 'Výkres', rez: 'Rezivo'}[vM], vIc = vM === 'lin' ? NI.a3lin : NI.a3rez;      /* 14. 12. používateľ: Rezivo / Čiary v pravom paneli – klik prepína */
+      const B = [['', 'Skupiny', true, NI.a3skup, 'g'], ['VW', vN, true, vIc, ''], ['Flow', 'Prenos síl', !!SPS.anaFlow, NI.a3flow, ''], ['SJ', 'Spoje', !!SPS.anaSJ, NI.a3sj, ''], ['Zoff', 'Zaťaženie', !SPS.anaZoff, '<path d="M5 2v9M2.5 8.5 5 11l2.5-2.5M11 2v9M8.5 8.5 11 11l2.5-2.5M17 2v9M14.5 8.5 17 11l2.5-2.5"/><path d="M1.5 15h18"/>', 'z'],
+        ['N', 'Uzly', SPS.anaN !== false, NI.a3n, 'n'],
+        ['SPoff', 'Podpery', !SPS.anaSPoff, NI.a3sp, 'p'],
+        ['L', 'Popisy', !!SPS.anaL, NI.a3pop, 't'],
+        ['', 'Prúty', true, NI.a3pr, 'b'],
+        ['BR', 'Stuženie', !!SPS.anaBR, NI.a3br, ''],      /* 15. 12. používateľ: stuženia vlastné tlačidlo */
+        ...(SPS.anaEd ? [['OTon', 'Ostatné prvky (v úprave)', !!SPS.anaOTon, NI.a3ot, '']] : []),      /* 14. 12. používateľ: vypnúť tenké zobrazenie ostatných strešných prvkov */
+        ['HW', 'Steny a stĺpy', !SPS.anaHW, NI.lsten, ''],
+        ['HP', 'Pomúrnica', !SPS.anaHP, NI.lpom, ''],
+        ['NG', 'Mriežka', !SPS.anaNG, NI.a3ng, ''],
+        ['', 'Vnútorné sily', !!SPS.anaF, NI.a3f, 'f']];      /* 14. 12. používateľ: pri každej ikone vlastná šípka – ukáže len jej nastavenia */
       const row = ([k, t, on, ic, sk], extra) => { const id = k || sk, has = !!(sk || extra), op = has && XO === id;
         return `<div class="an-sr${op ? ' o' : ''}">${has ? `<button class="an-sxo${op ? ' on' : ''}" data-ansxo="${id}" title="nastavenia – ${t.toLowerCase()}" aria-label="nastavenia"><svg width="6" height="10" viewBox="0 0 6 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="${op ? 'M1.5 1.5 4.5 5l-3 3.5' : 'M4.5 1.5 1.5 5l3 3.5'}"/></svg></button>` : '<i class="an-sxi"></i>'}${k ? `<button data-ans="${k}" class="${on ? 'on' : ''}" title="${t} – zobraziť / skryť" aria-label="${t}">` : `<span class="an-si" title="${t}">`}<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>${k ? '</button>' : '</span>'}${op ? `<div class="an-fly"><b class="an-flt">${t}</b>${sk && sk !== 'g' ? `<div class="an-flr"><span>mierka</span><input type="range" min="0.25" max="4" step="0.05" value="${SC[sk]}" data-ansc="${sk}" title="mierka – ${t.toLowerCase()}"><b>${Math.round(SC[sk] * 100)} %</b></div>` : ''}${extra || ''}</div>` : ''}</div>`; };
       const OP = anaOpt(), sub = (k, h) => `<div class="an-sub" data-sub="${k}">${h}</div>`, tg = (a, l, on) => `<button data-anop="${a}" class="${on ? 'on' : ''}">${l}</button>`;
