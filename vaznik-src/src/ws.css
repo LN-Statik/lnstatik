@@ -2769,3 +2769,9 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .vz-lpt .lp-tabs button.lpm{color:#8A96A3}
 #pg .vz-lp-slim .vz-lpt .lp-tabs{justify-content:center;gap:4px!important;padding:6px 3px!important}
 #pg .vz-lp-slim .vz-lpt .lp-tabs button.lpm{width:30px!important}
+/* 20. 12.: skrytie panela hore v hlavičke; úchyt na okraji preč */
+.vz-lph{display:none!important}
+#pg .vz-lp-slim .vz-lp{width:90px}
+#pg .vz-lp-slim .vz-lpt{width:88px}
+#pg .vz-lp-slim .vz-lpt .lp-tabs{gap:2px!important;padding:6px 2px!important}
+#pg .vz-lp-slim .vz-lpt .lp-tabs button,#pg .vz-lp-slim .vz-lpt .lp-tabs button.lpm{width:27px!important;height:27px!important}
