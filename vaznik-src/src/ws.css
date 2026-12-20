@@ -2646,3 +2646,11 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .dw-upal .up-l{display:flex;flex-direction:column;align-items:stretch;border-top:1px solid #ffffff10;padding-top:4px}
 .dw-upal .up-l button{flex-direction:row;justify-content:flex-start;padding:7px 10px;font-weight:600;color:#9FB0D8}
 .dw-upal,.p2-pal{pointer-events:auto}.p2-pal{z-index:30}
+.dw-bar .dw-dn{display:none!important}      /* 20. 12. používateľ: šípky pod ikonami preč */
+/* 20. 12. používateľ: „pásy o trošku s menšou výškou“ */
+#pg .vz-rail button,#pg .dw-bar .dw-tb,#pg .p2-bot .p2-tools button{width:32px!important;min-width:32px!important;height:32px!important}
+#pg .vz-ovl .p2-bot,#pg .p2-bot,#pg .p2-bot .p2-tools{height:32px!important}
+#pg .p2-vis button,#pg .an-side.n>.an-sr>button:not(.an-sxo),#pg .an-side.n>.an-sr>.an-si{width:30px!important;height:30px!important}
+#pg .an-side.n .an-sxo{height:30px!important}
+#pg .dw-bar,#pg .vz-rail,#pg .p2-visw .p2-vis,#pg .an-side.n{padding-top:4px!important;padding-bottom:4px!important}
+#pg .dw-bar .dw-lv select,#pg .dw-bar .dw-lv button{height:28px!important}
