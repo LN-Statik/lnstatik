@@ -9,7 +9,7 @@ import {detailCalc} from '../statika/ec5.js';
 import {MATS as MATS_A, secProps, secSvg, SEC_T, MAT_T, MAT_ROWS, MAT_SRC} from '../statika/statprierez.js';
 import {PLT_SC, pltColS, inPoly} from './platechk.js';
 import {WDIRS} from '../statika/statvietor.js';
-import {grpHid, grpCats, eyeSvg, PRE_NM, grpSave, grpMerge, drwCounts, grpOrder, GRP_COL, prvkyListHtml, drwKey, preOf, grpLock, grpLockSave} from '../model/skupiny.js';
+import {grpHid, grpCats, eyeSvg, PRE_NM, grpSave, grpMerge, drwCounts, grpOrder, GRP_COL, prvkyListHtml, drwKey, preOf, grpLock, grpLockSave, partKeys} from '../model/skupiny.js';
 import {spDbOpen} from './vypis.js';
 import {SPS, uid, spSave, esc, fm, spView, spCan, ANAIC, SUP_N, supAt, supKind, SUP_D, anaOpt, ANA_EL, ANA_ELN, spUpdateTypes, SUP_PRE, anaOptSet, spStatus} from './stav.js';
 import {symIcoL, itemsTxt, symIcoT, thumbHtml, elFrame, FACE_AX, AX, pieceLocal, AXN, prVyr, pieceThumb} from './obrazky.js';
@@ -539,6 +539,8 @@ export function spPalette(box, layer, redraw, ctx = {}) {
     el.querySelectorAll('[data-pxl]').forEach(b => b.onclick = () => { const p = b.dataset.pxl, h = H(), ks = N(), only = ks.every(q => q === p ? !h.has(q) : h.has(q)); h.clear(); if (!only) ks.filter(q => q !== p).forEach(q => h.add(q)); go(); });
     el.querySelectorAll('[data-pxo]').forEach(b => b.onclick = () => { const p = b.dataset.pxo; SPS.grpO = SPS.grpO || new Set(); if (SPS.grpO.has(p)) SPS.grpO.delete(p); else SPS.grpO.add(p); redraw(); });
     el.querySelectorAll('[data-pxa]').forEach(b => b.onclick = () => { H().clear(); go(); });
+    el.querySelectorAll('[data-pte]').forEach(b => b.onclick = () => { const h = H(), K = partKeys(N(), b.dataset.pte), all = K.every(k => h.has(k)); K.forEach(k => all ? h.delete(k) : h.add(k)); go(); });
+    el.querySelectorAll('[data-ptl]').forEach(b => b.onclick = () => { const h = H(), A = N(), K = partKeys(A, b.dataset.ptl), only = A.every(k => K.includes(k) ? !h.has(k) : h.has(k)); A.forEach(k => { if (only || K.includes(k)) h.delete(k); else h.add(k); }); go(); });      /* 20. 12.: oko a „len toto“ pre celú časť (stavba / strecha) */
     el.querySelectorAll('[data-hl3]').forEach(b => b.onclick = () => { const t = el.querySelector('.an-side.n [data-ans="' + b.dataset.hl3 + '"]'); if (t) t.click(); });
     { const hs = el.querySelector('.lpx-hls'); if (hs && window.__p2hl && hs.matches('section')) { window.__p2hl.wire(hs, redraw); { const sjOn = !!SPS.anaSJ; hs.querySelectorAll('[data-hle="Symboly spojov"]').forEach(b => { b.classList.toggle('on', sjOn); b.innerHTML = eyeSvg(sjOn); b.title = sjOn ? 'skryť spoje v 3D' : 'zobraziť spoje v 3D'; b.closest('.lpx-g') && b.closest('.lpx-g').classList.toggle('off', !sjOn); b.onclick = ev => { ev.stopPropagation(); const t = el.querySelector('.an-side.n [data-ans="SJ"]'); if (t) t.click(); }; }); }      /* 20. 12.: v 3D riadok Symboly spojov zapína spoje v 3D (v 2D symboly) – navzájom sa neprepínajú */ } }      /* symboly spojov v 3D idú s hladinou 2D */
     el.querySelectorAll('[data-grs]').forEach(b => b.onclick = () => { const p = b.dataset.grs, h = H(); h.clear(); N().filter(q => q !== p).forEach(q => h.add(q)); go(); });

@@ -33,10 +33,13 @@ export const grpOrder = N => grpCats(N).flatMap(([, L]) => L);
 /* 20. 12. používateľ: prvky rozdelené – STAVBA (steny, pomúrnica, drevostavba, trámy a stĺpy) a STRECHA (strešné roviny, väzníky, krov, fošne…) */
 const STAVBA = new Set(['Steny', 'Pomúrnica', 'Drevostavba', 'Trámy a stĺpy']);
 const grpPart = k => { const c = GRP_CAT.find(([, L]) => L.includes(k)); return c && STAVBA.has(c[0]) ? 'stavba' : 'strecha'; };
+/* skupiny časti (stavba / strecha) zo zoznamu kľúčov */
+export const partKeys = (keys, part) => keys.filter(k => grpPart(k) === part);
 export function prvkyListHtml(G, opt = {}) {
   if (!G.length) return '<div class="lpx-h"><span></span><b>Prvky</b><span></span></div><div class="lpx-e">–</div>';
   const parts = [['stavba', 'Stavba'], ['strecha', 'Strecha']].map(([k, nm]) => [nm, G.filter(g => grpPart(g.k) === k)]).filter(([, L]) => L.length);
-  return parts.map(([nm, L], pi) => `<div class="lpx-part${pi ? ' lpx-part2' : ''}"><div class="lpx-h"><span></span><b>${nm}</b><span></span></div>` + prvkyRows(L, opt) + '</div>').join('') + (opt.anyHid ? '<div class="lpx-all"><button data-pxa>zobraziť všetko</button></div>' : '');
+  /* 20. 12. používateľ (návrh 3): každá časť je jemne podfarbená kartička – nadpis vľavo, vpravo oko a „len toto“ pre celú časť */
+  return parts.map(([nm, L], pi) => { const pk = grpPart(L[0].k), allH = L.every(g => g.hid); return `<div class="lpx-part lpx-card${pi ? ' lpx-part2' : ''}"><div class="lpx-gr lpx-ct"><span class="lpx-cv"></span><b class="lpx-nm lpx-ctn">${nm}</b><span class="lpx-n"></span><i class="lpx-sp"></i><span class="lpx-ics"><button data-pte="${pk}" class="${allH ? '' : 'on'}" title="${allH ? 'zobraziť' : 'skryť'} celú časť">${ic(allH ? 'x' : 'e')}</button><span></span><button data-ptl="${pk}" title="zobraziť len túto časť">${ic('o')}</button></span></div>` + prvkyRows(L, opt) + '</div>'; }).join('') + (opt.anyHid ? '<div class="lpx-all"><button data-pxa>zobraziť všetko</button></div>' : '');
 }
 function prvkyRows(G, opt) {
   return '<div class="lpx-pl">' + G.map(g => {

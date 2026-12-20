@@ -2971,3 +2971,11 @@ html #pg .ws-main.vz-lp-h :is(.dw-lt,.lpx-pw,.lpx-hls)::-webkit-scrollbar-button
 html #pg .ws-main.vz-lp-h :is(.dw-lt,.lpx-pw,.lpx-hls)::-webkit-scrollbar-track{background:transparent!important}
 html #pg .ws-main.vz-lp-h :is(.dw-lt,.lpx-pw,.lpx-hls)::-webkit-scrollbar-thumb{background:transparent!important;border-radius:2px!important;border:0!important}
 html #pg .ws-main.vz-lp-h :is(.dw-lt,.lpx-pw,.lpx-hls):hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16)!important}
+/* 20. 12. používateľ (návrh 3): časti Stavba / Strecha ako jemne podfarbené kartičky, ovládanie celej časti v tých istých stĺpcoch ako pri skupinách */
+html #pg .ws-main .lpx-card{background:rgba(255,255,255,.03);border-radius:10px;padding:2px 4px 6px;margin:0 0 10px!important}
+html #pg .ws-main .lpx-pw .lpx-card.lpx-part2{margin-top:0!important}
+html #pg .ws-main .lpx-card>.lpx-ct{height:32px;cursor:default}
+html #pg .ws-main .lpx-card>.lpx-ct:hover{background:none}
+html #pg .ws-main .lpx-card>.lpx-ct .lpx-ctn{grid-column:2 / 4;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8A96A3}
+html #pg .ws-main .lpx-card>.lpx-ct .lpx-sp{visibility:hidden}
+html #pg .ws-main .lpx-card>.lpx-pl{margin:0!important}

@@ -5,7 +5,7 @@ import {dxfDecode, parseDxf} from './dxf2d.js';
 import {opravSteny, stenyZap} from './steny2d.js';
 import {stenyObj, vaznikyObj, stenyObrys, objAt, objInfo, objRef, polyD} from '../model/objekty.js';
 import {SNP, snpSave, dirSnap2, refOf, snpPopToggle, angHtml, angWire} from '../model/prichytenie.js';
-import {preOf, grpHid, grpSave, eyeSvg, drwCounts, PRE_NM, wallKey, drwKey, GRP_COL, grpOrder, prvkyListHtml, grpLock, grpLockSave} from '../model/skupiny.js';
+import {preOf, grpHid, grpSave, eyeSvg, drwCounts, PRE_NM, wallKey, drwKey, GRP_COL, grpOrder, prvkyListHtml, grpLock, grpLockSave, partKeys} from '../model/skupiny.js';
 import {autoSymbols, symbolsIn, isTrussLayer, pieces, pamirAnchors, situations} from './osad2d.js';
 import {pfxOf, pfxGet} from '../vystupy/predpony.js';
 import {BL2} from './blok2d.js';
@@ -343,7 +343,9 @@ function render(box, panZoom) {
       w.querySelectorAll('[data-pxe]').forEach(b => b.onclick = () => { const k = b.dataset.pxe; if (H.has(k)) H.delete(k); else H.add(k); go(); });
       w.querySelectorAll('[data-pxk]').forEach(b => b.onclick = () => { const k = b.dataset.pxk, L = grpLock(); if (L.has(k)) L.delete(k); else L.add(k); grpLockSave(); if (P.osel && L.has(k) && P.osel === 'M:' + P.osel.slice(2) && preOf(P.osel.slice(2)) === k) P.osel = null; objRedraw(); prvDraw(); });      /* 20. 12. zámok skupiny */
       w.querySelectorAll('[data-pxl]').forEach(b => b.onclick = () => { const k = b.dataset.pxl; const only = ks.every(q => q === k ? !H.has(q) : H.has(q)); H.clear(); if (!only) ks.filter(q => q !== k).forEach(q => H.add(q)); go(); });
-      { const a = w.querySelector('[data-pxa]'); if (a) a.onclick = () => { H.clear(); go(); }; } }
+      { const a = w.querySelector('[data-pxa]'); if (a) a.onclick = () => { H.clear(); go(); }; }
+      w.querySelectorAll('[data-pte]').forEach(b => b.onclick = () => { const K = partKeys(ks, b.dataset.pte), all = K.every(k => H.has(k)); K.forEach(k => all ? H.delete(k) : H.add(k)); go(); });      /* 20. 12.: oko celej časti */
+      w.querySelectorAll('[data-ptl]').forEach(b => b.onclick = () => { const K = partKeys(ks, b.dataset.ptl), only = ks.every(k => K.includes(k) ? !H.has(k) : H.has(k)); ks.forEach(k => { if (only || K.includes(k)) H.delete(k); else H.add(k); }); go(); }); }      /* len táto časť (druhý klik = všetko) */
     w.querySelectorAll('[data-pxm]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const mk = b.dataset.pxm, id = 'M:' + mk; P.osel = P.osel === id ? null : id; objRedraw(); prvDraw(); const L = vaznikyObj(OR).filter(v => v.mark === mk); status({x: 0, y: 0}, null, P.osel && L.length ? ' · ' + objInfo(L[0]) + ' · ' + L.length + ' ks' : ''); }); } };
   /* 12. 12. používateľ: zbalený panel – bez vodorovného posúvania a bez lišty prehliadača; na okraji len tenká čiara polohy a decentné šípky hore / dole */
   const SD = box.querySelector('.p2-side'), SB = box.querySelector('.p2-sb');
