@@ -24,6 +24,8 @@ export function zavApply(R) { const L = R.pmr.layout; if (!L.braces0) L.braces0 
     .concat((ZAVE.add || []).map((o, j) => { const k = keep[O.length + j]; return k && k.a === o.a && k.b === o.b && k.w === o.w && k.h === o.h && k.r === o.r && k.k === o.k ? k : {a: o.a, b: o.b, w: o.w || 30, h: o.h || 80, r: o.r || 0, k: o.k, add: 1}; })); CC.delete(R); }
 export function ccClear(R) { CC.delete(R); }
 export function platesOf(R) {
+  /* 20. 12.: úprava pomúrnice nakreslenej steny patrí stene (drw), nie poradiu – po zmene poradia stien sa kľúč presunie */
+  { const W = R.pmr.layout.walls || [], at = {}; W.forEach((w, i) => { if (w.drw != null) at[w.drw] = i; }); Object.keys(POME.m).forEach(k => { const e = POME.m[k]; if (!e || e.drw == null) return; const i = at[e.drw]; if (i == null) { delete POME.m[k]; return; } if (+k !== i) { const o = POME.m[i]; POME.m[i] = e; delete POME.m[k]; if (o && o !== e && o.drw != null && o.drw !== e.drw) POME.m[k] = o; } }); }
   const CHW = chimneysOf(R.pmr.layout.walls || []);      /* komín nie je pomúrnica */
   return (R.pmr.layout.walls || []).map((w, i) => { if (!w.poly || w.poly.length < 4 || CHW.has(i)) return null; const lay = w.pl != null || w.gap != null; if (!(lay ? (w.pl > 1 && !w.tp && (w.ph || 0) > 0) : w.sup)) return null;
     const pe = POME.m[i] || {}; if (pe.del) return null;
