@@ -2731,3 +2731,12 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg ::-webkit-scrollbar:horizontal{height:0!important;display:none}
 #pg .vz-lp,#pg .vz-lpt,#pg .dw-r2,#pg .p2-prv,#pg .p2-side,#pg .sp-lib,#pg .dw-lt,#pg .an-fly,#pg .dw-pop,#pg .p2-sumw{overflow-x:hidden!important}
 #pg .vz-lp-t .dw-bar .dw-r2 label{flex-wrap:wrap}
+/* 20. 12.: podlažia v paneli sa zmestia na šírku (bez posúvania) */
+#pg .vz-lp-h .dw-lth,#pg .vz-lp-h .dw-ltr{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 18px;gap:3px}
+#pg .vz-lp-h .dw-ltr input{padding:0 4px;min-width:0;font-size:12.5px}
+#pg .vz-lp-h .dw-lth span{padding:0 4px 4px}
+/* 20. 12. používateľ: všetky spodné lišty rovnako vysoké – ako stredná (44 px) */
+#pg .dw-bar{min-height:44px!important;height:44px!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box!important;align-items:center}
+#pg .dw-bar .dw-r1{height:42px}
+#pg .p2-visw,#pg .vz-vis3{height:44px!important;box-sizing:border-box!important}
+#pg .vz-lpon .p2-bot{box-sizing:border-box!important;height:44px!important;display:flex!important;align-items:center}
