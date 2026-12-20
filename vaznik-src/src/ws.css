@@ -2979,3 +2979,8 @@ html #pg .ws-main .lpx-card>.lpx-ct:hover{background:none}
 html #pg .ws-main .lpx-card>.lpx-ct .lpx-ctn{grid-column:2 / 4;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8A96A3}
 html #pg .ws-main .lpx-card>.lpx-ct .lpx-sp{visibility:hidden}
 html #pg .ws-main .lpx-card>.lpx-pl{margin:0!important}
+html #pg .ws-main.vz-lpon .p2-sumw{top:var(--sumT,56px);bottom:var(--sumB,68px);right:var(--sumR,12px);height:auto;max-height:none}
+html #pg .ws-main.vz-lpon .p2-sumw:not(.vz-sum3){display:none!important}      /* 20. 12.: v 2D aj 3D jedna tabuľka (vz-sum3) */
+html #pg .ws-main:not(.vz-v3on) .sp-lib.p2-3d{display:none!important}      /* 20. 12. používateľ: v 2D ostávala cez knižnicu spojov aj 3D knižnica (ikony dvakrát) */
+html #pg .ws-main.vz-lpon:not(.vz-lp-h) .an-sr.o:has([data-ansxo="g"]) .an-fly{display:none!important}      /* 20. 12.: zoznam prvkov 3D len na karte Podlažia/Prvky (pri prepnutí na kartu Spoje neprebliknie) */
+html #pg .ws-main.vz-v3on .p2-sb{display:none!important}

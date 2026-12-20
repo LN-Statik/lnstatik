@@ -20,7 +20,7 @@ export const wallKey = d => '#ST-' + (d.tw ? 'stlp' : (d.mat || 'mur'));
 export const drwKey = d => d.wall ? wallKey(d) : d.roof ? '#RF' : preOf(d.mark || d.pre);
 export const drwCounts = L => { const N = {}; (L || []).forEach(d => { if (!d) return; const k = drwKey(d); if (k) N[k] = (N[k] || 0) + 1; if (d.wall && !d.tw) N['#PM'] = (N['#PM'] || 0) + 1; }); return N; };      /* 20. 12. používateľ: pomúrnica je samostatný prvok */
 export const grpMerge = (a, b) => { const N = Object.assign({}, a || {}); Object.entries(b || {}).forEach(([k, n]) => { N[k] = Math.max(N[k] || 0, n); }); return N; };
-export const grpLbl = p => p[0] === '#' ? '' : p;
+
 /* 20. 12. používateľ: zoznam PRVKY (2D aj 3D rovnako) – skupina = farebná bodka, názov, počet | oko · vybrať · len toto;
    šípka rozbalí rovnaké kusy (označenie + počet), vodiaca čiara vo farbe skupiny, medzera medzi skupinami */
 const ESC = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));

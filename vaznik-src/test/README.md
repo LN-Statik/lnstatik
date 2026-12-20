@@ -26,6 +26,7 @@ V stránke: `window.__vzk` (api3, `spL` = vrstva spojov), `window.__sps` (stav s
 
 ## Hotové kontroly
 - `diagnostika.mjs` (20. 12.) – prejde celú appku: 2D/3D, panely, kreslenie, výber, späť, zmazať, výber oknom, hladiny a stavy, skupiny, F3, mriežka, horné menu; vypíše OK / ZLE / chyby konzoly. Pred nasadením musí byť ZLE 0 a chyby žiadne.
+- `okna.mjs` (20. 12.) – okná a panely pri 2D↔3D, kartách, spojoch, výbere, oknách s výberom: hlási PREBLIKNUTIE a POSKOČENIE (po snímkach). Pred nasadením „bez preblikávania a poskakovania“.
 - `plynulost.mjs` (20. 12.) – čas načítania a najdlhšie úlohy pri 2D↔3D (bez GPU sú časy vyššie – porovnávať len verzie medzi sebou).
 - `kontrola_vv.mjs` – THT pri námetkoch: skóre, vytŕčanie (out < −tipCover), záber, výška, odsadenie (cez `window.__vvlog`).
 - `kontrola_vzdialenosti.mjs` – B03 všade, najmenšie vzdialenosti skrutiek na tom istom hostiteľovi (`spL.vvSegs()`).

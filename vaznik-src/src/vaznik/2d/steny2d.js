@@ -12,7 +12,7 @@ const nrm = a => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1]
 const xLine = (p, d, q, e) => { const den = crs(d, e); if (Math.abs(den) < 1e-9) return null; const t = crs(sub(q, p), e) / den; return [p[0] + d[0] * t, p[1] + d[1] * t]; };
 const inConvex = (pt, Q, m) => { let s = 0; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length], c = crs(sub(b, a), sub(pt, a)) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
   if (Math.abs(c) < m) return false; const sg = Math.sign(c); if (s && sg !== s) return false; s = sg; } return true; };
-const polyOf = p => { const o = []; for (let i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; };
+
 const edges = Q => Q.map((a, i) => [a, Q[(i + 1) % Q.length]]);
 const onLine = (a, b, e, tol) => { const d = nrm(sub(e[1], e[0])); return Math.abs(crs(d, nrm(sub(b, a)))) < 2e-3 && Math.abs(crs(d, sub(a, e[0]))) < tol && Math.abs(crs(d, sub(b, e[0]))) < tol; };
 
@@ -124,47 +124,7 @@ export function pomSpoj(walls) { const C = SPP.steny || {}; if (!C.on) return 0;
     o.w.pq = N.map(p => p.map(v => Math.round(v * 10) / 10)); n++; });
   return n; }
 
-export function opravSteny(D, walls) {
-  const C = SPP.steny || {}, tol = C.tol || 2, pravy = Math.sin((90 - (C.pravy || 10)) * Math.PI / 180), sikmy = Math.sin((C.sikmy || 10) * Math.PI / 180);
-  const S = stenyInfo(walls, C, tol), {WO, WA, WG, gOf} = S, st = {sipky: 0, ciary: 0, pom: 0, komin: WO.filter(w => w.ex === 'komín').length, stlp: WO.filter(w => w.ex === 'stĺp').length}; if (!WA.length) return st;
-  const inWg = (pt, g) => WG(g).some(w => inConvex(pt, w.Q, 0.3));
-  const WE = WA.flatMap(w => edges(w.Q).map(E => Object.assign(E, {g: w.g}))), add = [], HID = new Set();
-  // 1) ŠÍPKY delenia steny: malý uzavretý trojuholník (Pamir: ~140 × 160 mm), dvojica proti sebe na čiare steny
-  const tri = D.ents.filter(e => !e.skip && e.t === 'LWPOLYLINE' && e.cl && e.p && e.p.length === 6).filter(e => { const Q = polyOf(e.p); return Math.max(...edges(Q).map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]))) <= (C.sipka || 250); });
-  const cen = e => [(e.p[0] + e.p[2] + e.p[4]) / 3, (e.p[1] + e.p[3] + e.p[5]) / 3];      // šípka je takmer rovnostranná – dvojica = dve šípky blízko seba, hroty k sebe
-  const tipTo = (e, q) => polyOf(e.p).sort((a, b) => Math.hypot(...sub(a, q)) - Math.hypot(...sub(b, q)))[0];
-  tri.forEach(e => { const c = cen(e); if (tri.some(f => { if (f === e) return false; const cf = cen(f), t1 = tipTo(e, cf), t2 = tipTo(f, c); return Math.hypot(...sub(cf, c)) < (C.sipkaPar || 300) + 200 && Math.hypot(...sub(t1, t2)) < Math.hypot(...sub(cf, c)) - 50; })) { HID.add(e); st.sipky++; } });
-  // 2) POMÚRNICE: pásy + spoje koncov
-  const PM = pomPasy(D.ents.map((e, i) => ({e, i})).filter(o => !o.e.skip && o.e.role === 'pom' && o.e.cl && o.e.p && o.e.p.length === 8).map(o => Object.assign(o, {Q: polyOf(o.e.p)})), gOf);      /* pomúrnica na komíne / stĺpe sa nemení */
-  const PE = PM.flatMap(o => edges(o.Q));
-  spojPom(PM, C);
-  PM.forEach(o => { const Q = bandPoly(o.B, o.Q); if (!Q) return; HID.add(o.e); add.push(Object.assign({}, o.e, {skip: 0, fix: 0, p: Q.flat(), gen: 1, src: o.i})); st.pom++; });
-  // 3) ČIARY STIEN: úsek, ktorý má po oboch stranách stenu a leží na hrane steny (deliaca čiara) sa nekreslí; čiara na hrane pomúrnice tiež nie (pomúrnicu kreslí jej obrys)
-  const onSeg = (m, E) => { const d = nrm(sub(E[1], E[0])), L = Math.hypot(...sub(E[1], E[0])), t = dot(sub(m, E[0]), d); return Math.abs(crs(d, sub(m, E[0]))) < tol && t > -tol && t < L + tol; };
-  const SEEN = [], ALL = D.ents.filter(e => !e.skip && e.role === 'stena' && e.t === 'LINE').map(e => [[e.p[0], e.p[1]], [e.p[2], e.p[3]]]);
-  D.ents.forEach((e, i) => { if (e.skip || e.role !== 'stena' || e.t !== 'LINE') return; const a = [e.p[0], e.p[1]], b = [e.p[2], e.p[3]], L = Math.hypot(...sub(b, a)); if (L < 1) return;
-    const wG = [...new Set(WE.filter(E => onLine(a, b, E, tol)).map(E => E.g))], wE = wG.length > 0, pE = PE.filter(E => onLine(a, b, E, tol)); if (!wE && !pE.length) { SEEN.push([a, b]); return; }
-    const d = nrm(sub(b, a)), n = [-d[1], d[0]], ts = [0, L];
-    WE.filter(E => wG.includes(E.g)).forEach(([p, q]) => { const x = xLine(a, d, p, nrm(sub(q, p))); if (!x) return; const t = dot(sub(x, a), d), u = dot(sub(x, p), nrm(sub(q, p))); if (t > 0.5 && t < L - 0.5 && u > -0.5 && u < Math.hypot(...sub(q, p)) + 0.5) ts.push(t); });
-    pE.forEach(E => E.forEach(p => { const t = dot(sub(p, a), d); if (t > 0.5 && t < L - 0.5) ts.push(t); }));
-    ts.sort((x, y) => x - y); const keep = []; let gone = false;
-    for (let k = 0; k + 1 < ts.length; k++) { const t0 = ts[k], t1 = ts[k + 1]; if (t1 - t0 < 0.5) continue; const m = [a[0] + d[0] * (t0 + t1) / 2, a[1] + d[1] * (t0 + t1) / 2];
-      const out = wG.some(g => inWg([m[0] + n[0] * 3, m[1] + n[1] * 3], g) && inWg([m[0] - n[0] * 3, m[1] - n[1] * 3], g)) || pE.some(E => onSeg(m, E)); if (out) { gone = true; continue; }
-      const last = keep[keep.length - 1]; if (last && Math.abs(last[1] - t0) < 0.5) last[1] = t1; else keep.push([t0, t1]); }
-    if (!gone) { SEEN.push([a, b]); return; } HID.add(e); st.ciary++;
-    keep.forEach(([t0, t1]) => { const q = [a[0] + d[0] * t0, a[1] + d[1] * t0, a[0] + d[0] * t1, a[1] + d[1] * t1]; SEEN.push([[q[0], q[1]], [q[2], q[3]]]); add.push(Object.assign({}, e, {skip: 0, fix: 0, gen: 1, src: i, p: q})); }); });
-  // 4) CHÝBAJÚCA HRANA STENY: Pamir niekedy hranu kúska steny nenakreslí (roh 26ZK157) – doplní sa len na stene, ktorá je v kresbe (aspoň 2 hrany pred úpravou), a len ako vonkajšia hrana
-  const cov = (A, B, S0 = SEEN) => { const d = nrm(sub(B, A)), L = Math.hypot(...sub(B, A)), I = []; S0.forEach(([p, q]) => { if (!onLine(p, q, [A, B], tol)) return; const u = [dot(sub(p, A), d), dot(sub(q, A), d)].sort((x, y) => x - y); I.push([Math.max(0, u[0]), Math.min(L, u[1])]); }); return {d, L, I: I.filter(x => x[1] > x[0]).sort((x, y) => x[0] - y[0])}; };
-  WA.forEach(({Q, g}) => { const E = edges(Q), C2 = E.map(([A, B]) => cov(A, B)); if (E.filter(([A, B]) => cov(A, B, ALL).I.length).length < 2) return;      /* stena je v kresbe Pamiru (aspoň 2 hrany pred úpravou) */
-    E.forEach(([A, B], k) => { const {d, L, I} = C2[k], n = [-d[1], d[0]], gaps = []; let t = 0; I.forEach(([u0, u1]) => { if (u0 > t + 20) gaps.push([t, u0]); t = Math.max(t, u1); }); if (L > t + 20) gaps.push([t, L]);
-      const cut = []; WG(g).forEach(({Q: Q2}) => { if (Q2 === Q) return; Q2.forEach(v => { if (Math.abs(crs(d, sub(v, A))) < tol) cut.push(dot(sub(v, A), d)); }); edges(Q2).forEach(([p, q]) => { const x = xLine(A, d, p, nrm(sub(q, p))); if (!x) return; const u = dot(sub(x, p), nrm(sub(q, p))); if (u > -0.5 && u < Math.hypot(...sub(q, p)) + 0.5) cut.push(dot(sub(x, A), d)); }); });
-      const G2 = []; gaps.forEach(([u0, u1]) => { const c = cut.filter(u => u > u0 + 0.5 && u < u1 - 0.5).sort((x, y) => x - y); let s0 = u0; c.forEach(u => { G2.push([s0, u]); s0 = u; }); G2.push([s0, u1]); });
-      G2.filter(([u0, u1]) => u1 - u0 > 20).forEach(([u0, u1]) => { const m = [A[0] + d[0] * (u0 + u1) / 2, A[1] + d[1] * (u0 + u1) / 2]; if (inWg([m[0] + n[0] * 3, m[1] + n[1] * 3], g) === inWg([m[0] - n[0] * 3, m[1] - n[1] * 3], g)) return;      // len hranica (jedna strana mimo steny)
-        add.push({t: 'LINE', ly: 'Standard', c: 7, role: 'stena', gen: 1, p: [A[0] + d[0] * u0, A[1] + d[1] * u0, A[0] + d[0] * u1, A[1] + d[1] * u1]}); st.ciary++; }); }); });
-  HID.forEach(e => { e.skip = 1; e.fix = 1; }); add.forEach(e => D.ents.push(e)); return st;
-}
-/* zapnúť / vypnúť opravu v kresbe (porovnanie s pôvodným pôdorysom Pamiru) */
-export function stenyZap(D, on) { D.ents.forEach(e => { if (e.fix) e.skip = on ? 1 : 0; else if (e.gen) e.skip = on ? 0 : 1; }); }
+/* 20. 12. používateľ: „opravu stien vymaž“ – oprava kresby stien z výkresu Pamíru (opravSteny, stenyZap) zrušená; steny kreslí model */
 
 /* 13. 12. používateľ (3D): dve plné steny sa v rohu dotýkajú len hranou a štvorec rohu medzi nimi chýba (v Pamire je tam len prievlak / nič) –
    v 3D sa roh doplní: štvorec = prienik pásov oboch stien, od spodku stien po spodok prievlaku (ak je nad ním), inak po vrch nižšej steny. Dáta Pamiru sa nemenia. */

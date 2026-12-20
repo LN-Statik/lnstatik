@@ -80,7 +80,7 @@ export function parseDxf(text) {
 // výplň → trojuholníky (vejár; tvary symbolov sú konvexné)
 
 // text do R12 (ANSI_1250): znaky mimo 1250 → \U+xxxx
-const CP = 'ŠšŤťŽžŹźĽľĹĺŔŕŇňĎďČčÄäÁáÉéÍíÓóÚúÝýÔôŮůĚěŘřŐőŰűÖöÜü°×±';
+
 
 
 
