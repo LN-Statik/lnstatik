@@ -717,3 +717,10 @@
 /* mŕtvy selektor */ .vz-vis3 .vis-b:empty{display:none}
 /* mŕtvy selektor */ html #pg .vz-ly3{min-width:200px;z-index:30}
 /* mŕtve časti selektora: html #pg .p2-visw .vis-b */
+
+/* ===== 2026-12-20 – vyradené z ws.css ===== */
+/* prepísané neskôr */ html #pg .ws-main.vz-lp-h .lpx-pw .lpx-part2>.lpx-h{margin-top:22px!important}
+/* prepísané neskôr */ html #pg .ws-main.vz-lp-h .lpx-pw .lpx-h{box-shadow:-8px 0 0 rgb(11,12,14),8px 0 0 rgb(11,12,14)!important}
+/* prepísané neskôr */ html #pg .ws-main.vz-lp-h .lpx-pw .lpx-h{background:rgb(11,12,14)!important}
+/* prepísané neskôr */ html #pg .ws-main.vz-lp-h .lpx-pw .lpx-h{position:sticky!important}
+/* prepísané neskôr */ html #pg .ws-main.vz-lp-h .dw-lt{display:flex!important}

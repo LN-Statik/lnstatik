@@ -24,6 +24,12 @@ Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chc
 ## Väzník – statika
 Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRAVIDLA.md`. Rovnaký princíp učenia ako pri spojoch, ale s veľkým dôrazom na správnosť: rovnováha, ručný prepočet, článok normy pri každej hodnote, neoverené hodnoty označené OVERIŤ.
 
+## Systém zmien – vedieť, čo zmena ovplyvní (20. 12. používateľ: „musíš vedieť s čím je to prepojené… a kde hľadať hneď chybu“)
+- Pred zmenou: `node tools/kod/vplyv.mjs <súbor>` – kto súbor používa a ktoré iné súbory siahajú na tie isté prvky stránky. Tie skontrolovať tiež.
+- Pred nasadením: `node tools/kod/zmeny.mjs "čo a prečo"` – zápis do `ZMENY.md` (čo sa zmenilo, čoho sa to dotýka).
+- Pri chybe najprv `ZMENY.md` (posledné záznamy = podozriví) + Ctrl+Shift+D stav, až potom hľadať inde.
+- Jedna vec = jeden vlastník v kóde (napr. spodná lišta: vyrába 2D, 3D len prepína). Kópie a „zálohy“ HTML nerobiť; čo sa nahradí, zmazať v tom istom kroku.
+
 ## Iné záznamy (len keď treba)
 - `RIADENIE.md` – rozbor chýb a pracovná disciplína. `PRAVIDLA_MAPA.md` – kde je pravidlo v kóde (nepovinné udržiavať).
 

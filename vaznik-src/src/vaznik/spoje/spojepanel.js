@@ -4,11 +4,10 @@
 // Bez zbytočných textov: symbol, kód, počet, zloženie; popis symbolu len v title.
 import {lib, typeList, LIB_HIDE, saveType, isSeedType, resetType, GROUPS, prStk, stockItem, stockQty} from './spkat.js';
 import {symIcoL} from './obrazky.js';
-import {ruleFor} from './paleta.js';
-import {SIT_N, KR_E, krPair, navrh2d, stOk, markEnds, endCfg, whoOk, contAt, kryHeavy} from '../2d/navrh2d.js';
+import {KR_E, krPair, navrh2d, stOk, markEnds, endCfg, whoOk, contAt, kryHeavy} from '../2d/navrh2d.js';
 import {contacts, extCross, lowBlocked, tol, TOL0, zwP, zwOn} from './spoje.js';
 import {SPP} from './spravidla.js';
-import {getR2d, getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff, getRo, setRo, getSp, setSp, getCmb, setCmb, getSg, setSg} from './spkat.js';
+import {getS2d, setR2d, setS2d, getKr, setKr, getSt, setSt, getAoff, setAoff, getRo, setRo, getSp, setSp, getCmb, setCmb, getSg, setSg} from './spkat.js';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const nf = n => Number(n).toLocaleString('sk-SK');
@@ -254,11 +253,6 @@ function sheetHtml(t, n, L, PR) {
   /* 13. 12. používateľ: kotvenie (skupina A) má namiesto Kríženia Segment, ostatné spoje len Kríženie */
   const seg = t.g === 'A', CARDS = [['sp', 'Spojovací'], ...(t.g === 'F' ? [['zw', 'Rozmiestnenie']] : []), ...(seg ? [['sg', 'Segment'], ['rh', 'Rohy']] : [['kr', 'Kríženie']]), ['ro', 'Natočenie'], ['spc', 'Špeciálne']];      /* 14. 12. používateľ: zavetrovací väzník – nastavenia rozmiestnenia ako pri kotve */
   let card = ST.card; if (card === 'kr' && seg) card = 'sg'; if (card === 'sg' && !seg) card = 'kr'; if (!CARDS.some(c => c[0] === card)) card = 'sp';
-  const R2 = getR2d(), S2 = getS2d(), ks = Object.keys(SIT_N), rt = k => { try { return (ruleFor(k).t || []).map(x => /^E0[34]$/.test(x) ? 'E01' : x); } catch (e) { return []; } };
-  const R = ks.map(k => { const key = t.id + '@' + k, in3 = rt(k).includes(t.id), def = SPP.isty.includes(key), ov = R2[key], on = ov != null ? ov : def, pos = S2[key] || SPP.sym2d[key] || {dx: 0, dy: 0, r: 0}; return {k, key, in3, def, ov, on, pos}; });
-  const main = R.filter(r => r.in3 || r.on || r.ov != null);
-  
-  
   return `<div class="sj-sh"><button class="sj-back" data-jback><svg viewBox="0 0 20 20" width="14" height="14"><path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>všetky spoje</button><section class="sj-s1"><span class="sj-big">${symIcoL(t, 52)}</span><div><h2>${esc(t.proj ? 'Detail ' + t.num : t.id)}</h2><p>${esc(t.sk || '')}</p><div class="sj-meta"><span>${esc(GN2[t.g] || '')}</span><span>${n ? n + '× v projekte' : 'v projekte nie je'}</span>${t.own ? '<span>upravený kanceláriou</span>' : ''}</div></div></section>
     <section class="sj-s3"><nav class="sj-cards">${CARDS.map(([k, nm]) => `<button class="${card === k ? 'on' : ''}" data-jcard="${k}">${nm}</button>`).join('')}</nav>
       ${card === 'kr' ? krHtml(t) : card === 'sg' ? sgHtml(t) : card === 'rh' ? rhHtml(t) : card === 'zw' ? zwHtml(t) : card === 'ro' ? roHtml(t) : card === 'spc' ? spcHtml(t) : `<div class="sj-s2">${popHtml(t, n, L, PR, false).replace(' id="sj-pop"', '')}</div>`}</section></div>`; }

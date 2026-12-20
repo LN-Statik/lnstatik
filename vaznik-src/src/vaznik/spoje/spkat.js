@@ -153,7 +153,7 @@ export function symFam(ty, L) { const it = (ty.it || []).map(q => ({q, p: (L || 
 function symAuto(ty, L) { L = L || lib(); const fam = symFam(ty, L), it = (ty.it || []).map(q => ({q, p: L.pr[q.pr]})).filter(o => o.p), n = k => it.filter(o => k.includes(o.p.k)).reduce((a, o) => a + o.q.n, 0);
   const shape = ty.wd ? 'hex' : fam === 'kotva' ? 'x' : ty.kd === 'ul' ? 'tri' : ty.kd === 'vv' ? 'sq' : ty.kd === 'zv' ? 'dia' : 'ring';
   const ht = ty.ht != null && ty.ht !== '' ? ty.ht : SEED_HT[ty.id] || (ty.kd === 'zv' ? 'd' : ty.kd === '*' ? 'hd' : 'd');
-  const plate = n(['uhol', 'spojka', 'pas']), rods = n(['tht']); let mark = '';
+  const plate = n(['uhol', 'spojka', 'pas']); let mark = '';
   if (plate >= 2) mark = 'bars'; if (plate >= 4) mark += (mark ? ' ' : '') + 'dbl';
   const tag = fam === 'kotva' ? (it.some(o => o.p.k === 'chem' || /chem/i.test(o.p.sk || '')) ? 'C' : it.some(o => o.p.k === 'hmoz') ? 'R' : '') : '';
   return {shape, fill: {d: 'full', h: 'line', hd: 'half', x: 'diag'}[ht] || 'full', mark, tag, col: SYM_FAM[fam][0], fam}; }

@@ -11,7 +11,7 @@ import {PLT_SC, pltColS, inPoly} from './platechk.js';
 import {WDIRS} from '../statika/statvietor.js';
 import {grpHid, grpCats, eyeSvg, PRE_NM, grpSave, grpMerge, drwCounts, grpOrder, GRP_COL, prvkyListHtml, drwKey, preOf, grpLock, grpLockSave, partKeys} from '../model/skupiny.js';
 import {spDbOpen} from './vypis.js';
-import {SPS, uid, spSave, esc, fm, spView, spCan, ANAIC, SUP_N, supAt, supKind, SUP_D, anaOpt, ANA_EL, ANA_ELN, spUpdateTypes, SUP_PRE, anaOptSet, spStatus} from './stav.js';
+import {SPS, uid, spSave, esc, fm, spView, ANAIC, SUP_N, supAt, supKind, SUP_D, anaOpt, ANA_EL, ANA_ELN, spUpdateTypes, SUP_PRE, anaOptSet, spStatus} from './stav.js';
 import {symIcoL, itemsTxt, symIcoT, thumbHtml, elFrame, FACE_AX, AX, pieceLocal, AXN, prVyr, pieceThumb} from './obrazky.js';
 import {norm} from './vec.js';
 import {NI} from '../../spolocne/ikony.js';
@@ -226,7 +226,7 @@ export function spPalette(box, layer, redraw, ctx = {}) {
           <div class="mrow"><select data-madd><option value="">＋ pridať spoj…</option>${TL.map(t => `<option value="${esc(t.id)}">${esc(t.id)} – ${esc(itemsTxt(t, Lb))}</option>`).join('')}</select></div>
           ${same ? `<div class="rw"><button class="pri" data-msame>Použiť na všetky rovnaké uzly (${same})</button></div><div class="nn">Rovnaký uzol = rovnaký väzník a rovnaké uloženie. Spoje v nich sa nahradia týmto.</div>` : ''}
           <div class="nn">Kusy pridáš v záložke Prostriedky – ukáž na plochu dreva v uzle. Esc alebo ◀ Model = späť.</div>${(() => { const n = layer.looseNear().length; return n ? `<div class="rw"><button class="pri" data-mall>Kusy v uzle (${n}) → uložiť ako detail</button></div>` : ''; })()}</div>`; })() : ''}
-    ${spView() !== 'kon' && (!SPS.mod && !selH && !(SPS.wsel || []).length || SPS.auto) ? `<div class="ovw"><div class="ovh">Prehľad strechy</div>${(() => { const cv = coverage(layer), cu = spCan(); return `<div class="aut"><div class="cov${cv.n ? ' miss' : ''}">${cv.n ? `Bez spoja: <b>${cv.n}</b> z ${cv.all} miest` : `Všetkých ${cv.all} miest má spoj`}</div>${(() => { const pb = layer.plateCheck().filter(x => !x.ok).length; return pb ? `<div class="cov miss">Plechy s chybou: <b>${pb}</b> <a data-vw="kon" style="cursor:pointer;text-decoration:underline">ukázať v Kontrole</a></div>` : ''; })()}
+    ${spView() !== 'kon' && (!SPS.mod && !selH && !(SPS.wsel || []).length || SPS.auto) ? `<div class="ovw"><div class="ovh">Prehľad strechy</div>${(() => { const cv = coverage(layer); return `<div class="aut"><div class="cov${cv.n ? ' miss' : ''}">${cv.n ? `Bez spoja: <b>${cv.n}</b> z ${cv.all} miest` : `Všetkých ${cv.all} miest má spoj`}</div>${(() => { const pb = layer.plateCheck().filter(x => !x.ok).length; return pb ? `<div class="cov miss">Plechy s chybou: <b>${pb}</b> <a data-vw="kon" style="cursor:pointer;text-decoration:underline">ukázať v Kontrole</a></div>` : ''; })()}
       <div class="rw"><button data-sp="auto" class="${SPS.auto ? 'on' : 'pri'}">Štandardné spoje…</button></div>
       </div>`; })()}</div><div class="hint">Klikni na drevený prvok – ukážu sa detaily, ktoré k nemu patria. Dvojklik na spoj alebo uzol = modelár spoja.</div>` : ''}
   </div>

@@ -138,7 +138,7 @@ export function trussRefit(list, walls) { rezNow(); const {faces, zo} = roofSet(
     const v = [g.S2[0] - g.S1[0], g.S2[1] - g.S1[1]], lv = Math.hypot(...v) || 1, w = [v[0] / lv, v[1] / lv], sn = Math.abs(u[0] * w[1] - u[1] * w[0]), cs = Math.abs(u[0] * w[0] + u[1] * w[1]); if (sn < 0.2) return;
     const bG = +g.b || 45, bP = +d.b || 45, cut = bG / 2 / sn + bP / 2 * cs / sn; JN.set(d, {g, cut: cut + (+d.hd || 70) / 2, u, w, bG, bP}); });
   (list || []).forEach(d => { if (!d || !d.rf || !d.S1 || !d.S2) return; const J = JN.get(d); const f = trussFit(d.S1, d.S2, roofProf(d.S1, d.S2, faces, zo, +d.h || 120, +d.b || 45), +d.h || 120, {ext: d.pre === 'PN', cutB: J ? J.cut : 0});
-    if (J && f && !f.bad) { const {g, u, w, bG, bP} = J, nG = [-w[1], w[0]], sg = nG[0] * (d.S1[0] - g.S1[0]) + nG[1] * (d.S1[1] - g.S1[1]) > 0 ? 1 : -1, n = [nG[0] * sg, nG[1] * sg];      /* n = normála väzníka smerom k PN */
+    if (J && f && !f.bad) { const {g, w, bG} = J, nG = [-w[1], w[0]], sg = nG[0] * (d.S1[0] - g.S1[0]) + nG[1] * (d.S1[1] - g.S1[1]) > 0 ? 1 : -1, n = [nG[0] * sg, nG[1] * sg];      /* n = normála väzníka smerom k PN */
       f.uxB = Math.round(J.cut + 30); f.clipU = [-n[0], -n[1], -(n[0] * g.S1[0] + n[1] * g.S1[1] + bG / 2)]; if (d.pre !== 'PN') { f.oxB = f.uxB; f.clipUO = 1; } else { delete d.oxB; delete d.clipUO; }      /* námetok: aj horný pás končí na líci nárožáka (rez v pôdoryse) */      /* spodný pás PN: len na strane PN od lícа väzníka */
     } if (f && !f.bad) Object.assign(d, f); }); 
   /* 16. 12. používateľ: „dve rezivá nemôžu byť cez seba“ – horný pás PN (aj s pokračovaním ku hrebeňu) zreže šikmé horné pásy všetkých väzníkov, ponad ktoré ide (Pamir: rez 45° v pôdoryse),

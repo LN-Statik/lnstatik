@@ -116,7 +116,7 @@ export function edit3d(A) {
     drag(g1, ev => { const Pw = onPlane(ev, P0, nOut); if (!Pw) return; const lp = F.loc(Pw); let c1 = lp[i1], c2 = lp[i2]; const tol = 7 / pxPerMm(P0), sn = [];
         if (ev.shiftKey) { let b = null; A.snapsAlong(s.el, F, q.k1).forEach(([u, n]) => { const d = Math.abs(c1 - u); if (d < tol && (!b || d < b.d)) b = {u, n, d}; }); const st = pxPerMm(P0) >= 1.2 ? 1 : 5; if (b) { c1 = b.u; sn.push(b.n); } else c1 = Math.round(c1 / st) * st;
           const B2 = F.B[i2], m2 = (B2[0] + B2[1]) / 2; if (Math.abs(c2 - m2) < tol) { c2 = m2; sn.push('stred'); } else c2 = Math.round(c2 / st) * st; }
-        else { const Pw2 = F.w(Object.assign([0, 0, 0], {[i1]: c1, [i2]: c2, [AX[s.f[0]]]: q.p[AX[s.f[0]]]})), Ar = around(Pw2, [e1, e2], nOut, s.el), pm = pxPerMm(P0);
+        else { const Pw2 = F.w(Object.assign([0, 0, 0], {[i1]: c1, [i2]: c2, [AX[s.f[0]]]: q.p[AX[s.f[0]]]})), Ar = around(Pw2, [e1, e2], nOut, s.el);
           [0, 1].forEach(j => { const pr2 = Ar[j], h = [pr2[0], pr2[1]].filter(Boolean).sort((a, b) => a.d - b.d)[0], v = j ? c2 : c1; let nv = Math.round(v); if (h) { const sg = h === pr2[0] ? -1 : 1, ref = v + sg * h.d, st = h.d < 60 ? 1 : 5; nv = ref - sg * Math.round(h.d / st) * st; } if (j) c2 = Math.round(nv * 2) / 2; else c1 = Math.round(nv * 2) / 2; }); }
         if (/uhol|spojka|strm/.test(pr.k)) { if (Math.abs(q.r[i1]) > 0.7) c1 = s.c1; else if (Math.abs(q.r[i2]) > 0.7) c2 = s.c2; if (!sn.length) sn.push('ohyb ostáva na líci'); }
         cur = Object.assign({}, s, {c1: Math.round(c1 * 2) / 2, c2: Math.round(c2 * 2) / 2}); preview(cur); clearAll(); dimsAround(cur, false); if (sn.length) label(V(F.w(A.pieceLocal(F, cur).p)), sn.join(', '), 'snap', 12, -16); A.need(); },
