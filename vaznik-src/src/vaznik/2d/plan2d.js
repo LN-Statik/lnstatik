@@ -174,7 +174,7 @@ const LCOL = ly => isTrussLayer(ly) ? '#7FA889' : '#C9CED6';
 const pomList = () => { try { return P.plates ? P.plates() : []; } catch (e) { return []; } };
 const pomEnds = p => { const L = p.L0 + p.ea + p.eb, u = [(p.B[0] - p.A[0]) / (Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1), (p.B[1] - p.A[1]) / (Math.hypot(p.B[0] - p.A[0], p.B[1] - p.A[1]) || 1)];
   return [{e: 'a', P: p.A, u: [-u[0], -u[1]], on: !p.cuts.length || p.cuts[0][0] > 0}, {e: 'b', P: p.B, u, on: true, L}]; };
-function pomSvg() { if (!P || !P.plates || (P.lhide && P.lhide.has(LY_POM))) return ''; const hs = (P.hs || 40);
+function pomSvg() { if (!P || !P.plates || (P.lhide && P.lhide.has(LY_POM)) || grpHid().has('#PM')) return ''; const hs = (P.hs || 40);
   return pomList().map(p => p.pieces.map(q => `<polygon class="p2r-pom p2-pm${P.psel && P.psel.has(p.i) ? ' sel' : ''}" data-pm="${p.i}" points="${q.quad.map(v => v[0].toFixed(1) + ' ' + v[1].toFixed(1)).join(' ')}" ${NS}/>`).join('')
     + (P.psel && P.psel.has(p.i) ? pomEnds(p).map(E => `<rect class="p2-pmh" x="${(E.P[0] - hs / 2).toFixed(1)}" y="${(E.P[1] - hs / 2).toFixed(1)}" width="${hs}" height="${hs}" ${NS}/>`).join('') : '')).join(''); }
 /* STENY A VÄZNÍKY AKO OBJEKTY (13. 12.): čiary stien a osí väzníkov z DXF, ktoré má aj model, sa nekreslia (ostávajú na chytanie bodov) – kreslí ich objekt z modelu */

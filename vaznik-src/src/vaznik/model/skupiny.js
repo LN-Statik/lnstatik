@@ -1,8 +1,8 @@
 /* 15. 12. používateľ: skupiny prvkov podľa významu – hotové (nevytvárajú sa ako hladiny v SCII), rovnaké v 2D, 3D aj statike.
    Kategórie a názvy predpôn podľa PRVKY_KROVU.md. */
 const WNM = {vse: 'všeobecné steny', mur: 'murované steny', pb: 'pórobetónové steny', zb: 'železobetónové steny', stlp: 'stĺpikové steny', clt: 'CLT steny'};      /* 20. 12. používateľ: v zozname všetky prvky projektu, aj steny */
-const GRP_CAT = [['Steny', Object.keys(WNM).map(k => '#ST-' + k)], ['Strešné roviny', ['#RF']], ['Väzníky', ['V', 'N', 'PN', 'W', 'GL', 'T']], ['Krov – píla', ['K', 'NK', 'UK', 'PK', 'HK', 'OF']], ['Okapové fošne', ['O']], ['Trámy a stĺpy', ['P', 'PM', 'G', 'S', 'SM', 'PP']], ['Drevostavba', ['SR']], ['Tesársky krov', ['KH', 'VD', 'VS', 'VH', 'KL', 'VT', 'KT', 'VM', 'SS', 'VE', 'VZ', 'PS']]];
-export const PRE_NM = {...Object.fromEntries(Object.entries(WNM).map(([k, n]) => ['#ST-' + k, n])), '#RF': 'nakreslené strešné roviny', SR: 'rámy drevených stien', KH: 'krokvy hlavnej väzby', VD: 'väznice dolné', VS: 'väznice stredné', VH: 'väznice hrebeňové', KL: 'kliešťiny', VT: 'väzné trámy', KT: 'krátčata', VM: 'výmeny', SS: 'stĺpiky sklopené', VE: 'vesadlá', VZ: 'vzpery', PS: 'pásiky', V: 'hlavné väzníky', N: 'námetky', PN: 'nárožáky', W: 'zavetrovacie väzníky', GL: 'štítové rebríky', T: 'priamopásové', K: 'krokvy', NK: 'nárožné krokvy', UK: 'úžlabové krokvy', PK: 'pomocné krokvy', HK: 'hrebeňové krokvy', OF: 'okapové fošne (píla)', O: 'okapové fošne', P: 'prievlaky', PM: 'prievlaky – montáž', G: 'trámy', S: 'stĺpy', SM: 'stĺpy – montáž', PP: 'pomocné pomúrnice'};
+const GRP_CAT = [['Steny', Object.keys(WNM).map(k => '#ST-' + k)], ['Pomúrnica', ['#PM']], ['Strešné roviny', ['#RF']], ['Väzníky', ['V', 'N', 'PN', 'W', 'GL', 'T']], ['Krov – píla', ['K', 'NK', 'UK', 'PK', 'HK', 'OF']], ['Okapové fošne', ['O']], ['Trámy a stĺpy', ['P', 'PM', 'G', 'S', 'SM', 'PP']], ['Drevostavba', ['SR']], ['Tesársky krov', ['KH', 'VD', 'VS', 'VH', 'KL', 'VT', 'KT', 'VM', 'SS', 'VE', 'VZ', 'PS']]];
+export const PRE_NM = {...Object.fromEntries(Object.entries(WNM).map(([k, n]) => ['#ST-' + k, n])), '#RF': 'nakreslené strešné roviny', '#PM': 'pomúrnica', SR: 'rámy drevených stien', KH: 'krokvy hlavnej väzby', VD: 'väznice dolné', VS: 'väznice stredné', VH: 'väznice hrebeňové', KL: 'kliešťiny', VT: 'väzné trámy', KT: 'krátčata', VM: 'výmeny', SS: 'stĺpiky sklopené', VE: 'vesadlá', VZ: 'vzpery', PS: 'pásiky', V: 'hlavné väzníky', N: 'námetky', PN: 'nárožáky', W: 'zavetrovacie väzníky', GL: 'štítové rebríky', T: 'priamopásové', K: 'krokvy', NK: 'nárožné krokvy', UK: 'úžlabové krokvy', PK: 'pomocné krokvy', HK: 'hrebeňové krokvy', OF: 'okapové fošne (píla)', O: 'okapové fošne', P: 'prievlaky', PM: 'prievlaky – montáž', G: 'trámy', S: 'stĺpy', SM: 'stĺpy – montáž', PP: 'pomocné pomúrnice'};
 /* predpona z označenia: „N1.2“ → N, „2xT1“ → T */
 export const preOf = m => { const r = String(m || '').match(/^(?:\d+x)?([A-Za-z]+)/); return r ? r[1].toUpperCase() : ''; };
 /* kategórie s predponami, ktoré sú v zákazke (N = počty podľa predpony) */
@@ -14,7 +14,7 @@ export const eyeSvg = on => `<svg width="15" height="15" viewBox="0 0 20 20" fil
 /* nakreslené prvky (steny podľa druhu, strešné roviny, ostatné podľa predpony) */
 export const wallKey = d => '#ST-' + (d.tw ? 'stlp' : (d.mat || 'mur'));
 export const drwKey = d => d.wall ? wallKey(d) : d.roof ? '#RF' : preOf(d.mark || d.pre);
-export const drwCounts = L => { const N = {}; (L || []).forEach(d => { if (!d) return; const k = drwKey(d); if (k) N[k] = (N[k] || 0) + 1; }); return N; };
+export const drwCounts = L => { const N = {}; (L || []).forEach(d => { if (!d) return; const k = drwKey(d); if (k) N[k] = (N[k] || 0) + 1; if (d.wall && !d.tw) N['#PM'] = (N['#PM'] || 0) + 1; }); return N; };      /* 20. 12. používateľ: pomúrnica je samostatný prvok */
 export const grpMerge = (a, b) => { const N = Object.assign({}, a || {}); Object.entries(b || {}).forEach(([k, n]) => { N[k] = Math.max(N[k] || 0, n); }); return N; };
 export const grpLbl = p => p[0] === '#' ? '' : p;
 /* 20. 12. používateľ: zoznam PRVKY (2D aj 3D rovnako) – skupina = farebná bodka, názov, počet | oko · vybrať · len toto;
@@ -24,7 +24,7 @@ const ICS = {e: '<path d="M1.5 10S5 4 10 4s8.5 6 8.5 6-3.5 6-8.5 6S1.5 10 1.5 10
   s: '<path d="M3 3h3M14 3h3v3M17 14v3h-3M6 17H3v-3M3 6v2M17 9v2"/><path d="M8 8l7 3-3 1-1 3z" fill="currentColor" fill-opacity=".25"/>', o: '<circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="2.2" fill="currentColor"/>',
   r: '<path d="M7 5l5 5-5 5"/>', d: '<path d="M5 7l5 5 5-5"/>'};
 const ic = (k, w = 14) => `<svg width="${w}" height="${w}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${k === 'r' || k === 'd' ? 2 : 1.5}" stroke-linecap="round" stroke-linejoin="round">${ICS[k]}</svg>`;
-export const GRP_COL = {'#RF': '#8FB3D9', '#ST-vse': '#9AA6B2', '#ST-mur': '#4FD3E3', '#ST-pb': '#B8C4D0', '#ST-zb': '#8F9AA6', '#ST-stlp': '#D6B98C', '#ST-clt': '#C9A060'};
+export const GRP_COL = {'#RF': '#8FB3D9', '#PM': '#C9A060', '#ST-vse': '#9AA6B2', '#ST-mur': '#4FD3E3', '#ST-pb': '#B8C4D0', '#ST-zb': '#8F9AA6', '#ST-stlp': '#D6B98C', '#ST-clt': '#C9A060'};
 export const grpOrder = N => grpCats(N).flatMap(([, L]) => L);
 export function prvkyListHtml(G, opt = {}) {
   if (!G.length) return '<div class="lpx-h"><span></span><b>Prvky</b><span></span></div><div class="lpx-e">–</div>';
