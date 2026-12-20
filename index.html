@@ -3,14 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LNholz</title>
-<meta name="theme-color" content="#1F2328">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://lnstatik-jadro.lnstatika.workers.dev; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>LNStatik</title>
+<meta name="theme-color" content="#0B0C0E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<style>html,body{margin:0;background:#0B0B0D}</style>
-<!-- 12. 12. 2026: táto adresa je len Väzník (LNholz). Pôvodná appka Tectum je len v histórii gitu (zmazaná 19. 12.). -->
-<script>location.replace('vaznik/index.html' + location.search + location.hash);</script>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="app/spolocne/styl.css">
+<script type="module" src="app/start.js"></script>
 </head>
-<body></body>
+<body>
+<div id="appka"></div>
+<noscript>Appka potrebuje zapnutý JavaScript.</noscript>
+</body>
 </html>

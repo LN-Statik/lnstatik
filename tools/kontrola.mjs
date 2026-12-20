@@ -1,0 +1,28 @@
+// Kontrola pred každým nasadením: node tools/kontrola.mjs  (musí skončiť „KONTROLA: 0 chýb“)
+// Stráži hranice jadra prihlásenia a bezpečnostné zásady – aby nový kód nemohol potichu siahnuť tam, kam nemá.
+import {readFileSync, readdirSync, statSync} from 'fs'; import path from 'path'; import {execFileSync} from 'child_process';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const walk = d => readdirSync(d).flatMap(n => { const p = path.join(d, n); return statSync(p).isDirectory() ? (n === 'node_modules' || n === 'vendor' ? [] : walk(p)) : /\.m?js$/.test(n) ? [p] : []; });
+const F = [...walk(path.join(ROOT, 'app')), ...walk(path.join(ROOT, 'api/src'))], rel = f => path.relative(ROOT, f);
+let chyb = 0; const zle = (f, m) => { chyb++; console.log('✗', rel(f) + ':', m); };
+
+for (const f of F) {
+  const t = readFileSync(f, 'utf8'), r = rel(f);
+  try { execFileSync(process.execPath, ['--check', f], {stdio: 'pipe'}); } catch (e) { zle(f, 'syntax: ' + String(e.stderr).split('\n').slice(0, 3).join(' ')); }
+  // 1. žiadne HTML z reťazca a žiadne spúšťanie textu ako kódu (ochrana pred vložením cudzieho kódu)
+  for (const [re, m] of [[/\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/, 'HTML z reťazca – použi h() / textContent'], [/\beval\s*\(|new Function\s*\(|setTimeout\s*\(\s*['"`]/, 'spúšťanie textu ako kódu'], [/\b(alert|confirm|prompt)\s*\(/, 'systémový dialóg (alert/confirm/prompt)'], [/localStorage/, 'localStorage – nič citlivé natrvalo do prehliadača']]) if (re.test(t)) zle(f, m);
+  // 2. token relácie pozná len app/jadro/api.js
+  if (/lns_relacia|Authorization/.test(t) && r.startsWith('app/') && r !== 'app/jadro/api.js') zle(f, 'token relácie mimo app/jadro/api.js');
+  // 3. obrazovky z jadra smú použiť len volaj() (nie prihlasovanie, kľúč zariadenia, token)
+  if (r.startsWith('app/obrazovky/')) for (const m of t.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]\.\.\/jadro\/([^'"]+)['"]/g)) if (m[2] !== 'api.js' || m[1].split(',').map(s => s.trim()).some(x => x !== 'volaj')) zle(f, 'obrazovka siaha do jadra: ' + m[0]);
+  // 4. na serveri: databázu prihlásenia (env.JADRO) používa len api/src/jadro/, databázu projektov (env.DATA) jadro nepoužíva
+  if (/env\.JADRO\b/.test(t) && r.startsWith('api/src/') && !r.startsWith('api/src/jadro/')) zle(f, 'databáza prihlásenia mimo jadra');
+  if (/env\.DATA\b/.test(t) && r.startsWith('api/src/jadro/')) zle(f, 'jadro siaha do databázy projektov');
+  // 5. žiadne ladiace zvyšky
+  if (/console\.log\(|debugger;/.test(t) && r.startsWith('app/')) zle(f, 'ladiaci zvyšok (console.log / debugger)');
+}
+// 6. stránka: prísna ochrana obsahu (CSP) musí ostať
+const ix = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+if (!/Content-Security-Policy" content="default-src 'none'; script-src 'self';/.test(ix)) { chyb++; console.log('✗ index.html: chýba prísna CSP'); }
+if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vložený skript (len súbory)'); }
+console.log(`KONTROLA: ${chyb} chýb (${F.length} súborov)`); process.exit(chyb ? 1 : 0);

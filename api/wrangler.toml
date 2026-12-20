@@ -1,0 +1,24 @@
+# Server novej appky LNStatik – jadro prihlásenia + zoznam projektov (Cloudflare Worker)
+name = "lnstatik-jadro"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# vlastná databáza prihlásenia – nič iné do nej nesiaha
+[[d1_databases]]
+binding = "JADRO"
+database_name = "lnstatik-jadro"
+database_id = "REPLACE_WITH_JADRO_ID"
+migrations_dir = "migrations"
+
+# databáza projektov (zo starej appky), len na čítanie zoznamu
+[[d1_databases]]
+binding = "DATA"
+database_name = "lnstatik"
+database_id = "REPLACE_WITH_DATA_ID"
+
+[vars]
+POVOLENE_ADRESY = "https://app.lnstatik.sk"
+ADMIN_LOGIN = "ln"
+ADMIN_NAME = "Ladislav Nagy"
+# tajné údaje (JADRO_TAJNE, ADMIN_PASSWORD) sa nastavujú cez GitHub → Cloudflare, nikdy nie sem

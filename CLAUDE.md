@@ -15,6 +15,32 @@ Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chc
 - JEDEN ŠTÝL PRE VŠETKO (20. 12.): keď sa niečo prerobí do nového štýlu, prerobiť aj všetko, čo k tomu patrí (palety, zoznamy, hladiny, vyskakovacie okná). Podfarbenie / svietenie len pri aktivovanej veci, inak bez podfarbenia. Otvorené okno (hladiny, paleta, zoznam) sa zatvorí klikom mimo.
 - VODOROVNÉ POSUVNÍKY NIE (20. 12. používateľ: „vodorovné posuvníky nie!!!!“) – nikde v appke; obsah sa má zmestiť (zalomiť, zúžiť), nikdy nie vodorovne posúvať.
 
+## NOVÁ APPKA (od 20. 12. – stavia sa nanovo, používateľ: „postavme kompletne spolu novú verziu appky na novo postavenom základe“)
+Mapa: `STRUKTURA.md`. Stará appka je odložená vo vetve `stara-appka` (z ostrej verzie úplne vypnutá); kód z nej sa neprenáša naslepo – len po častiach, prepísané načisto.
+
+### Jadro prihlásenia – najdôležitejšia časť (20. 12. používateľ: „postavené raz a dobre… maximálne bezpečne… nič, čo bude ďalej, nemôže mať naň vplyv“)
+- Server: `api/src/jadro/` + vlastná databáza `lnstatik-jadro` (env.JADRO). Nikto iný do nej nesiaha; ostatné časti dostanú len overeného používateľa (`overRelaciu`).
+- Prehliadač: `app/jadro/` – jediné miesto s tokenom relácie a kľúčom zariadenia. Obrazovky smú z jadra použiť len `volaj()`.
+- Prihlásenie: meno + heslo (min. 12 znakov); pri prvom prihlásení povinne overovacia appka (TOTP) + 10 záložných kódov; každé nové / zmenené zariadenie (kľúč v prehliadači) potrebuje kód z appky a schválenie správcom (ohlásenie = číslo na koliesku); každé rozhodnutie správcu potvrdené kódom.
+- Hranice (časy, počty pokusov) sú v `HRANICE` v jadre – meniť len so súhlasom používateľa.
+- Koliesko (nastavenia) len pre správcu – overuje server, nie len skrytie tlačidla.
+- Zmena jadra = len na výslovnú požiadavku používateľa, s testom `cd api && npm test` (útoky aj bežný postup) + `node test/appka.test.mjs` (celý postup v prehliadači).
+
+### Zásady kódu novej appky
+- Bez buildu: čisté ES moduly (`app/`), jeden súbor = jedna vec, krátko. Text do stránky vždy ako text (`h()`), nikdy HTML z reťazca. Žiadne systémové dialógy, žiadne knižnice tretích strán okrem nutných v `app/vendor/` (s licenciou).
+- Pred nasadením: `node tools/kontrola.mjs` = 0 chýb (stráži hranice jadra a bezpečnosť), testy zelené, `node tools/zmeny.mjs "čo a prečo"`.
+- Repo je VEREJNÉ: žiadne heslá, dáta projektov ani mená zákazníkov do repa (ani do testov).
+- Nasadenie: `git add -A; git commit; git push` → GitHub Pages (appka) + GitHub Actions `api.yml` (server, len pri zmene `api/`).
+
+## Systém zmien – vedieť, čo zmena ovplyvní (20. 12. používateľ: „musíš vedieť s čím je to prepojené… a kde hľadať hneď chybu“)
+- Pred zmenou: `node tools/vplyv.mjs <súbor>` – kto súbor používa a ktoré iné súbory siahajú na tie isté prvky stránky. Tie skontrolovať tiež.
+- Pred nasadením: `node tools/zmeny.mjs "čo a prečo"` – zápis do `ZMENY.md` (čo sa zmenilo, čoho sa to dotýka).
+- Pri chybe najprv `ZMENY.md` (posledné záznamy = podozriví) + Ctrl+Shift+D stav, až potom hľadať inde.
+- Jedna vec = jeden vlastník v kóde (napr. spodná lišta: vyrába 2D, 3D len prepína). Kópie a „zálohy“ HTML nerobiť; čo sa nahradí, zmazať v tom istom kroku.
+
+## STARÁ APPKA (vetva `stara-appka`) – pravidlá nižšie platia pre jej časti, keď sa budú prenášať do novej appky
+Súbory a nástroje, na ktoré sa odvolávajú, sú len v tej vetve.
+
 ## Väzník – spoje
 - Pred zmenou spojov: `vaznik-src/src/vaznik/SPOJE_PRAVIDLA.md` – časť PLATÍ TERAZ (len téma, ktorej sa úloha týka) a VZORY. Čísla v `spravidla.js` (SPP).
 - Pracovná disciplína: robiť len to, čo používateľ povedal; jedna pripomienka = jedna malá zmena → test na celej zákazke → snímka toho istého miesta → nasadiť. „Hotové“ až keď to vyzerá ako jeho vzor.
@@ -23,12 +49,6 @@ Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chc
 
 ## Väzník – statika
 Pred akoukoľvek zmenou statiky si prečítaj `vaznik-src/src/vaznik/STATIKA_PRAVIDLA.md`. Rovnaký princíp učenia ako pri spojoch, ale s veľkým dôrazom na správnosť: rovnováha, ručný prepočet, článok normy pri každej hodnote, neoverené hodnoty označené OVERIŤ.
-
-## Systém zmien – vedieť, čo zmena ovplyvní (20. 12. používateľ: „musíš vedieť s čím je to prepojené… a kde hľadať hneď chybu“)
-- Pred zmenou: `node tools/kod/vplyv.mjs <súbor>` – kto súbor používa a ktoré iné súbory siahajú na tie isté prvky stránky. Tie skontrolovať tiež.
-- Pred nasadením: `node tools/kod/zmeny.mjs "čo a prečo"` – zápis do `ZMENY.md` (čo sa zmenilo, čoho sa to dotýka).
-- Pri chybe najprv `ZMENY.md` (posledné záznamy = podozriví) + Ctrl+Shift+D stav, až potom hľadať inde.
-- Jedna vec = jeden vlastník v kóde (napr. spodná lišta: vyrába 2D, 3D len prepína). Kópie a „zálohy“ HTML nerobiť; čo sa nahradí, zmazať v tom istom kroku.
 
 ## Iné záznamy (len keď treba)
 - `RIADENIE.md` – rozbor chýb a pracovná disciplína. `PRAVIDLA_MAPA.md` – kde je pravidlo v kóde (nepovinné udržiavať).

@@ -1,6 +1,8 @@
 # Zámer a spôsob myslenia (ako používateľ rozmýšľa – použiť pri každom návrhu)
 
 ## Cieľ produktu
+- 20. 12. (zásadné): appka sa stavia **nanovo na čistom základe** – stará je odložená. Postupne, spolu, časť po časti. Najprv prihlásenie (najdôležitejšie, samostatné jadro, maximálne bezpečné), potom výber projektov, potom ďalšie. Kód „extrémne čistá logika“, aby nevznikali anomálie; pri každej zmene vedieť, čo ovplyvní.
+- 20. 12.: zabezpečenie – meno + heslo, overovacia appka pri prvom prihlásení, appka si pamätá zariadenie; zmena zariadenia = ohlásenie a jeho schválenie. Nastavenia (koliesko) len správca; licencie neskôr.
 - „Jednoduchý a čistý softvér, ktorý dokáže spraviť mnoho.“ Málo ovládacích prvkov na obrazovke, veľa schopností pod nimi.
 - 20. 12.: usporiadanie obrazovky – vľavo panel s kartami (Podlažia + prvky strechy · Spoje · karta práve používaného nástroja alebo výberu = jeho nastavenia a údaje); dole tri ostrovy: vľavo modelovacie prvky, v strede pomocné (čiara, kóta, meranie, ortho, prichytenie), vpravo vždy zobrazenie. Druh prvku sa vyberá raz (pole Druh). Ikony prvkov: tenký biely okraj, farebné plochy.
 - 20. 12.: vodorovné posuvníky nikde – nič sa nesmie posúvať do strán, obsah sa musí zmestiť.

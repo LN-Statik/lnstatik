@@ -1,6 +1,0 @@
-{
-  "dependencies": {
-    "puppeteer-core": "^23.11.1",
-    "wrangler": "^4.169.0"
-  }
-}

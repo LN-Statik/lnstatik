@@ -1,11 +1,11 @@
 {
-  "name": "LNholz",
-  "short_name": "LNholz",
+  "name": "LNStatik",
+  "short_name": "LNStatik",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#15171A",
-  "theme_color": "#1F2328",
+  "background_color": "#0B0C0E",
+  "theme_color": "#0B0C0E",
   "lang": "sk",
   "icons": [
     {

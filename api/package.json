@@ -1,0 +1,12 @@
+{
+  "name": "lnstatik-jadro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/jadro.test.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1",
+    "wrangler": "^4"
+  }
+}
