@@ -343,7 +343,7 @@ function plan2dOpen(box) { const h = document.createElement('div'); h.className 
 }
 function planView(box) { ovlOn(false); plan2dOpen(box); }
 /* 20. 12. používateľ: „čo je v 2D, má byť aj v 3D“ – hladiny v 3D potrebujú pôdorys; keď 2D ešte nebolo otvorené, pripraví sa bokom (nezobrazený) */
-if (typeof window !== 'undefined') window.__vzP2warm = () => { if (window.__p2hl || !VZ.R || VZ._p2w === VZ.R) return; VZ._p2w = VZ.R; plan2dOpen(document.createElement('div')); };
+if (typeof window !== 'undefined') window.__vzP2warm = () => { if (window.__p2hl || !VZ.R || VZ._p2w === VZ.R || OVL || VZ.top) return; const R0 = VZ.R; VZ._p2w = R0; setTimeout(() => { if (VZ.R !== R0 || window.__p2hl || OVL || VZ.top || VZ.busy) { VZ._p2w = null; return; } plan2dOpen(document.createElement('div')); setTimeout(() => { try { if (SPS._redraw) SPS._redraw(); } catch (e) { /* nič */ } }, 900); }, 1500); };      /* 20. 12. používateľ: „strecha sa otvorí bez popisov, po 3–4 s sa objavia“ – pomocný pôdorys sa nestavia naraz s výkresom 2D (len v 3D, s odstupom) */
 const p2opts = o => o;
 /* 19. 12. používateľ: VÝKRES NAD 2D (krok 2) – ten istý výkres (symboly, čiary, kóty, hladiny, náhľady, knižnica spojov) leží nad modelom zhora;
    pohľad riadi kamera 3D (koliesko, stredné tlačidlo), výkres ju len nasleduje – symboly majú svoju veľkosť v mm, pri oddialení sa zmenšia */
