@@ -1,6 +1,14 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-20 23:14 – projekty: zoznam z priečinka v PC (Umiestnenie, výber v PC, pamätá si počítač), server len dopĺňa klienta/miesto/dátum; rýchlejší server (len potrebné polia) a o jedno volanie menej pri štarte
+- `api/src/projekty.js`
+- `app/obrazovky/projekty.js` → dotýka sa: app/spolocne/styl.css, app/jadro/obrazovka.js, app/obrazovky/nastavenia.js
+- `app/spolocne/priecinok.js`
+- `app/spolocne/styl.css`
+- `app/spolocne/ui.js`
+- `app/start.js`
+
 ## 2026-12-20 23:02 – overovacia appka: QR so štandardným názvom LNStatik:l.nagy; pri zlom kóde ohlási posunutý čas v mobile
 - `api/src/jadro/jadro.js`
 - `api/src/jadro/totp.js`

@@ -21,6 +21,7 @@ const IKONY = {
   spat: ['M12 5l-5 5 5 5'],
   hladat: ['M8.8 3.5a5.3 5.3 0 1 0 0 10.6 5.3 5.3 0 0 0 0-10.6z', 'M12.8 12.8 16.5 16.5'],
   zamok: ['M5.5 9h9v7.5h-9z', 'M7.5 9V6.5a2.5 2.5 0 0 1 5 0V9'],
+  priecinok: ['M3 5.5h5l1.5 2H17v8H3z'],
 };
 export function ikona(meno, velkost = 18) {
   const s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', '0 0 20 20'); s.setAttribute('width', velkost); s.setAttribute('height', velkost); s.setAttribute('aria-hidden', 'true');

@@ -4,10 +4,9 @@ export async function projekty(req, env, cesta, u) {
   if (cesta !== '/projekty' || req.method !== 'GET') return null;
   if (!u.spravca) return {projekty: []};   // licencie a práva pre ostatných prídu neskôr – dovtedy nevidia nič
   if (!env.DATA) return {projekty: []};
-  const rs = await env.DATA.prepare("SELECT id, data FROM items WHERE ws='tectum' AND kind='proj' AND deleted=0").all();
-  const L = [];
-  for (const r of rs.results) { let d; try { d = JSON.parse(r.data); } catch (e) { continue; } if (!d || d.typ === 'cp' || !d.no) continue;
-    L.push({id: String(r.id), cislo: String(d.no), nazov: String(d.title || ''), klient: String(d.client || ''), miesto: String(d.place || ''), stav: String(d.status || ''), datum: String(d.created || '').slice(0, 10)}); }
+  // len potrebné polia priamo v databáze (záznamy projektov sú veľké – celé by sa zbytočne prenášali a čítali)
+  const rs = await env.DATA.prepare("SELECT id, json_extract(data,'$.no') no, json_extract(data,'$.title') t, json_extract(data,'$.client') c, json_extract(data,'$.place') pl, json_extract(data,'$.status') st, substr(json_extract(data,'$.created'),1,10) d FROM items WHERE ws='tectum' AND kind='proj' AND deleted=0 AND json_valid(data) AND IFNULL(json_extract(data,'$.typ'),'')<>'cp' AND json_extract(data,'$.no') IS NOT NULL").all();
+  const L = rs.results.map(r => ({id: String(r.id), cislo: String(r.no), nazov: String(r.t || ''), klient: String(r.c || ''), miesto: String(r.pl || ''), stav: String(r.st || ''), datum: String(r.d || '')}));
   L.sort((a, b) => b.cislo.localeCompare(a.cislo, 'sk', {numeric: true}));
   return {projekty: L};
 }

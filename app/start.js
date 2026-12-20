@@ -7,13 +7,13 @@ import {projekty} from './obrazovky/projekty.js';
 import {nastavenia} from './obrazovky/nastavenia.js';
 
 const koren = document.getElementById('appka');
-let ja = null, ohlasenie = null;
+let ja = null, ohlasenie = null, prva = true;
 
 async function spusti() {
   if (!mamRelaciu()) return prihlasenie(koren, spusti);
   try { ja = await volaj('/jadro/ja'); } catch (e) { zabudniRelaciu(); return prihlasenie(koren, spusti); }
   if (ja.zmenaHesla) return zmenaHesla(koren, spusti);
-  ram(); cesta();
+  prva = true; ram(); cesta();
 }
 priOdhlaseni(() => { ja = null; clearInterval(ohlasenie); prihlasenie(koren, spusti); });
 
@@ -35,7 +35,7 @@ function ukazOhlasenie(n) { if (!znacka) return; znacka.hidden = !n; znacka.text
 async function obnovOhlasenie() { try { const j = await volaj('/jadro/ja'); ukazOhlasenie(j.caka); } catch (e) { /* pri 401 sa odhlási samo */ } }
 
 function cesta() {
-  if (!ja || !obsah) return; if (ja.rola === 'spravca') obnovOhlasenie();
+  if (!ja || !obsah) return; if (ja.rola === 'spravca' && !prva) obnovOhlasenie(); prva = false;      /* pri štarte je stav čerstvý z /jadro/ja – netreba ho pýtať dvakrát */
   const c = location.hash.replace(/^#/, '') || '/projekty';
   if (c === '/nastavenia' && ja.rola === 'spravca') return nastavenia(obsah, {ja, priZmene: obnovOhlasenie});
   if (c !== '/projekty') { history.replaceState(null, '', '#/projekty'); }
