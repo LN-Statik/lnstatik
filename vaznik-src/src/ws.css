@@ -2671,8 +2671,8 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 /* 20. 12. používateľ: ľavý panel s kartami (štýl Materiál / Bloky) */
 #pg .vz-rail{display:none!important}
 #pg .dw-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.vz-lp{position:absolute;left:12px;top:12px;bottom:12px;width:300px;z-index:1;border-radius:14px;background:linear-gradient(90deg,#0405076b,#040507b8);border:1px solid rgba(255,255,255,.05);pointer-events:auto;display:flex;flex-direction:column;overflow:hidden}
-.vz-lpt{position:absolute;left:13px;top:13px;width:298px;z-index:12;pointer-events:auto}
+.vz-lp{position:absolute;left:12px;top:12px;bottom:12px;width:280px;z-index:1;border-radius:14px;background:linear-gradient(90deg,#0405076b,#040507b8);border:1px solid rgba(255,255,255,.05);pointer-events:auto;display:flex;flex-direction:column;overflow:hidden}
+.vz-lpt{position:absolute;left:13px;top:13px;width:278px;z-index:12;pointer-events:auto}
 .vz-lp .lp-tabs0{height:39px;border-bottom:1px solid rgba(255,255,255,.06)}
 .vz-lpt .lp-tabs{display:flex;gap:2px;padding:6px 6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .vz-lpt .lp-tabs button{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:9px 9px 0 0;background:transparent;color:#7D8896;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
@@ -2702,3 +2702,9 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 #pg .vz-lpon .p2-bot .p2-tools{border-left:0!important;padding:0!important}
 #pg .vz-lpon .vzk-sppal .sp-top{display:none!important}
 #pg .vz-vis3[hidden]{display:none!important}
+/* 20. 12.: jedna ikona hore bez názvu; Materiál a Bloky len na karte Spoje */
+.vz-lpt .lp-tabs button{width:34px;padding:0!important;justify-content:center;border-radius:9px!important;box-shadow:none!important}
+.vz-lpt .lp-tabs button span{display:none}
+.vz-lpt .lp-tabs{border-bottom:0!important;padding:6px!important}
+.vz-lp .lp-tabs0{height:44px!important}
+#pg .vz-lpon:not(.vz-lp-s) .p2-sumw{display:none!important}
