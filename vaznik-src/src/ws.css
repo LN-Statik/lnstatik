@@ -2820,3 +2820,27 @@ html #pg .vz-lpon .gr-c:has(+ .gr-f),html #pg .vz-lpon .gr-f{display:none!import
 /* 20. 12.: knižnica spojov len na karte spojov */
 html #pg .ws-main.vz-lpon:not(.vz-lp-s) .sp-lib.p2-3d,html #pg .ws-main.vz-lpon:not(.vz-lp-s) .p2-side,html #pg .ws-main.vz-lp-off .sp-lib.p2-3d,html #pg .ws-main.vz-lp-off .p2-side{display:none!important}
 html #pg .ws-main.vz-lpon:not(.vz-lp-s) .vzk-sppal.sp-isana .sp-lib.p2-3d:not(.closed):not(.x0),html #pg .ws-main.vz-lp-off .vzk-sppal.sp-isana .sp-lib.p2-3d:not(.closed):not(.x0){display:none!important}
+/* 20. 12. používateľ: „kde je pravidlo centricky pekne usporiadané?“ – zoznam prvkov (2D aj 3D) v jednej mriežke:
+   oko | názov | počet | len – všetky riadky rovnaké stĺpce, počty pod sebou, oko bez podfarbenia */
+html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc){display:grid!important;grid-template-columns:24px minmax(0,1fr) 34px 34px!important;align-items:center!important;column-gap:6px!important;min-height:30px!important;padding:0 4px!important;margin:0!important;box-sizing:border-box;width:100%!important;background:transparent!important;border:0!important}
+html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc) > .gr-e{grid-column:1;width:24px!important;height:24px!important;min-width:0!important;padding:0!important;margin:0!important;display:grid!important;place-items:center!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:6px!important;color:#8A96A3!important}
+html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc) > .gr-e:hover{background:rgba(255,255,255,.05)!important;color:#E8EEF5!important}
+html #pg .vz-lpon :is(.gr-c, .gr-r, .gr-pc) > .gr-e:not(.on){opacity:.45}
+html #pg .vz-lpon .gr-c > b{grid-column:2;font-size:11px!important;letter-spacing:.06em;text-transform:uppercase;color:#8FA2C8!important;font-weight:600!important;margin:0!important;padding:0!important;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html #pg .vz-lpon .gr-c > i{grid-column:3;text-align:right;font-style:normal;color:#6F7C8A!important;font-size:12px;margin:0!important;padding:0!important}
+html #pg .vz-lpon .gr-c > i:first-child{grid-column:1}
+html #pg .vz-lpon .gr-r > span{grid-column:2;font-size:12.5px;color:#D6DCE3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important;padding:0!important}
+html #pg .vz-lpon .gr-r > span > b{margin-right:6px}
+html #pg .vz-lpon :is(.gr-r > span, .gr-pc .sj-pch) b:empty{display:none!important}
+html #pg .vz-lpon .gr-r > i{grid-column:3;text-align:right;font-style:normal;color:#AFC0D2;font-size:12px;margin:0!important;padding:0!important}
+html #pg .vz-lpon :is(.gr-r, .gr-pc) > .gr-s{grid-column:4;width:34px!important;height:22px!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:6px!important;background:transparent!important;color:#6F7C8A!important;font-size:11px!important;display:grid!important;place-items:center!important;box-shadow:none!important}
+html #pg .vz-lpon :is(.gr-r, .gr-pc) > .gr-s:hover{background:rgba(255,255,255,.06)!important;color:#E8EEF5!important}
+html #pg .vz-lpon .gr-r.off > span,html #pg .vz-lpon .gr-pc:has(> .gr-e:not(.on)) .sj-pch{opacity:.45}
+html #pg .vz-lpon .gr-pc > .sj-pch{grid-column:2 / 4;display:grid!important;grid-template-columns:auto minmax(0,1fr) 12px 34px!important;align-items:center;column-gap:6px;background:transparent!important;border:0!important;padding:0!important;margin:0!important;min-width:0;text-align:left;font-size:12.5px;color:#D6DCE3}
+html #pg .vz-lpon .gr-pc > .sj-pch > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html #pg .vz-lpon .gr-pc > .sj-pch > i{grid-column:4;text-align:right;font-style:normal;color:#AFC0D2;font-size:12px}
+html #pg .vz-lpon .gr-pc > .sj-pch > svg{grid-column:3;opacity:.6}
+html #pg .vz-lpon .gr-pc > .sj-bl{grid-column:1 / -1}
+html #pg .vz-lpon .gr-c:not(:first-child){margin-top:8px!important}
+html #pg .vz-lpon .gr-pc > .sj-pch > b{grid-column:1;grid-row:1}html #pg .vz-lpon .gr-pc > .sj-pch > span{grid-column:2;grid-row:1}html #pg .vz-lpon .gr-pc > .sj-pch > svg{grid-row:1}html #pg .vz-lpon .gr-pc > .sj-pch > i{grid-row:1}html #pg .vz-lpon .gr-pc > .gr-e,html #pg .vz-lpon .gr-pc > .gr-s{grid-row:1}html #pg .vz-lpon .gr-pc > .sj-pch{grid-row:1}
+html #pg .vz-lpon .gr-pc > .sj-pch{column-gap:0!important;grid-template-columns:auto minmax(0,1fr) 20px 34px!important}html #pg .vz-lpon .gr-pc > .sj-pch > b:not(:empty){margin-right:6px}html #pg .vz-lpon .gr-pc > .sj-pch > svg{justify-self:center}
