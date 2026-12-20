@@ -2821,3 +2821,11 @@ html #pg .p2-visw button,html #pg .p2-visw .vis-c button.on,html #pg .p2-visw .v
 html #pg .p2-visw button:hover,html #pg .vz-vis3 button:hover{background:rgba(255,255,255,.05)!important}
 html #pg .p2-lyr{background:linear-gradient(180deg,#040507e0,#040507f2)!important;backdrop-filter:blur(8px)!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:14px!important;box-shadow:0 12px 30px rgba(0,0,0,.5)!important}
 html #pg .p2-lyr input[type=checkbox]{accent-color:#5E6B85}
+/* 20. 12. používateľ: „celý pohľad úplne vpravo, prichytenie vľavo vedľa neho“ */
+.p2-vis .vis-d{order:3;display:flex;align-items:center;gap:inherit}
+.p2-vis .vis-d::before{content:'';width:1px;height:20px;background:rgba(255,255,255,.09);margin:0 6px;align-self:center}
+#pg .p2-vis .vis-b::after{margin:0 6px!important;height:20px!important;align-self:center}
+.vz-vis3 .vis-b:empty{display:none}
+#pg .p2-vis .vis-d button{color:var(--isl-ic)}
+html #pg .p2-vis .vis-d button[data-tg].on{background:var(--isl-act)!important;color:#fff!important;border-radius:50%!important}
+html #pg .p2-vis .vis-d button[data-tg].on{background:rgba(255,255,255,.07)!important;color:#fff!important}
