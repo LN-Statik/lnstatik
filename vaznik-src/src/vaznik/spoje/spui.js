@@ -318,6 +318,8 @@ export function spLayer3d(ctx) {
     rebuildPom: lenChg => { if (ctx.rebuildPom) ctx.rebuildPom(); if (lenChg !== false) try { pomInval(); } catch (e) { /* cache */ } },
     trussAt: p => trussOver(R, p)});
   if (ctx.onPost) ctx.onPost(() => POMT.post());
+  /* 20. 12. používateľ: úprava vybratej pomúrnice z panela (výber pomúrnice v kreslení) */
+  window.__vzPomEdit = fn => { fn(POME.m); Object.keys(POME.m).forEach(k => { const e = POME.m[k]; if (!e.a && !e.b && !(e.cuts || []).length && !e.del && !e.w && !e.n2 && !e.off && !e.dz && !e.h && !e.cls) delete POME.m[k]; }); if (ctx.rebuildPom) ctx.rebuildPom(); try { pomInval(); pomContacts(); } catch (e) { /* cache */ } spSave(); ctx.changed && ctx.changed(); need(); };
   /* ZAVETRENIE – kreslenie a úpravy v 3D (2. 12.); miesta spojov sa prepočítajú pri vypnutí režimu */
   let ZAVDIRTY = false;
   const ZAVT = zavTool({R, G, cam, dom, need, memRole: id => ctx.memRole ? ctx.memRole(id) : null, memInfo: id => ctx.memInfo ? ctx.memInfo(id) : null, memAll: () => ctx.memAll ? ctx.memAll() : [], schema: r => ctx.zavSchema && ctx.zavSchema(r), ray: ev => { const r = rectOf(dom), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), cam); return rc; },

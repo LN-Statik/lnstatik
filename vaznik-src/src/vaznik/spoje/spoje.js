@@ -42,7 +42,9 @@ export function platesOf(R) {
     const pieces = []; for (let k = 0; k <= cuts.length; k++) { const s0 = k ? cuts[k - 1][1] : 0, s1 = k < cuts.length ? cuts[k][0] : Lp; if (s1 - s0 < 1) continue;
       pieces.push({k, s0, s1, quad: [k ? pt(s0, quad[0]) : quad[0], k ? pt(s0, quad[1]) : quad[1], k < cuts.length ? pt(s1, quad[2]) : quad[2], k < cuts.length ? pt(s1, quad[3]) : quad[3]]}); }
     const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ja = ((mid(Q0[0], Q0[1])[0] - mid(Q1[0], Q1[1])[0]) * ux[0] + (mid(Q0[0], Q0[1])[1] - mid(Q1[0], Q1[1])[1]) * ux[1]), jb = ((mid(Q1[3], Q1[2])[0] - mid(Q0[3], Q0[2])[0]) * ux[0] + (mid(Q1[3], Q1[2])[1] - mid(Q0[3], Q0[2])[1]) * ux[1]);      /* koľko spojenie rohu predĺžilo koniec oproti Pamiru (pre plynulé ťahanie) */
-    return {i, ja: Math.round(ja), jb: Math.round(jb), A: Aa, B: Bb, A0: A, B0: B, L0, ea: sa, eb: sb, cuts, pieces, hw: half, w0, w1, n2, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0), ph: lay ? w.ph : 45, quad}; }).filter(Boolean);
+    /* 20. 12. používateľ: pomúrnica ako samostatný prvok – odsadenie nabok (off), podloženie (dz), výška (h), trieda (cls); ide so stenou, úpravy ostávajú */
+    const off = +pe.off || 0, sh = q => [q[0] + nn[0] * off, q[1] + nn[1] * off], shQ = Q => Q.map(sh);
+    return {i, ja: Math.round(ja), jb: Math.round(jb), A: off ? sh(Aa) : Aa, B: off ? sh(Bb) : Bb, A0: A, B0: B, L0, ea: sa, eb: sb, cuts, pieces: off ? pieces.map(q => Object.assign({}, q, {quad: shQ(q.quad)})) : pieces, hw: half, w0, w1, n2, top: (w.zt || 0) - (lay ? (w.gap || 0) : 0) + (+pe.dz || 0), ph: +pe.h || (lay ? w.ph : 45), quad: off ? shQ(quad) : quad, off, dz: +pe.dz || 0, cls: pe.cls || '', drw: w.drw || null}; }).filter(Boolean);
 }
 // výška dolného pásu väzníka v mieste x (lokálne mm)
 const topH = (F, x) => { const D = F.members.filter(m => /Horn/.test(m.kind || '')), v = D.length ? vSpan(D, x) : null; return v ? Math.min(250, v[1] - v[0]) : 120; };

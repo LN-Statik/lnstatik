@@ -419,7 +419,7 @@ function render(box, panZoom) {
   /* POMÚRNICA (13. 12.): výber, ťahanie konca (po 10 mm, Shift = 1 mm), Delete; Esc = zrušiť výber */
   let pdrag = null; const pomG = () => svg.querySelector('.p2-pomg'), pomRedraw = () => { P.hs = RR() * 0.75; const g2 = pomG(); if (g2) g2.innerHTML = pomSvg(); };
   const pe = i => (P.pome.m[i] = P.pome.m[i] || {}), pomOk = () => P.plates && P.pome && !P.ro && !(P.llock && P.llock.has(LY_POM)) && !P.lhide.has(LY_POM);
-  const pomCommit = () => { Object.keys(P.pome.m).forEach(k => { const e = P.pome.m[k]; if (!e.a && !e.b && !(e.cuts || []).length && !e.del && !e.w && !e.n2) delete P.pome.m[k]; }); if (P.pomSave) P.pomSave(); pomRedraw(); };
+  const pomCommit = () => { Object.keys(P.pome.m).forEach(k => { const e = P.pome.m[k]; if (!e.a && !e.b && !(e.cuts || []).length && !e.del && !e.w && !e.n2 && !e.off && !e.dz && !e.h && !e.cls) delete P.pome.m[k]; }); if (P.pomSave) P.pomSave(); pomRedraw(); };
   function pomUndo(u) { if (!u || !("pm" in u) || !P.pome || !u.pm) return; P.pome.m = u.pm; setTimeout(pomCommit, 0); }
   const pomAt = q => { const L = pomList(); for (const p of L) for (const pc of p.pieces) if (inPoly(q, pc.quad.map(v => ({x: v[0], y: v[1]})))) return p; return null; };
   const pomHd = q => { let b = null; pomList().forEach(p => { if (!P.psel.has(p.i)) return; pomEnds(p).forEach(E => { const d = Math.hypot(E.P[0] - q.x, E.P[1] - q.y); if (d < RR() && (!b || d < b.d)) b = {p, E, d}; }); }); return b; };
