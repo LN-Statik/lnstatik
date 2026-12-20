@@ -2708,3 +2708,22 @@ body #pg .an-prop2 .pp-r>div:has(select){justify-self:stretch}body #pg .an-prop2
 .vz-lpt .lp-tabs{border-bottom:0!important;padding:6px!important}
 .vz-lp .lp-tabs0{height:44px!important}
 #pg .vz-lpon:not(.vz-lp-s) .p2-sumw{display:none!important}
+/* 20. 12.: panel štíhly (spoje – len symboly) / skrytý */
+#pg .vz-lp-slim .vz-lp{width:64px}
+#pg .vz-lp-slim .vz-lpt{width:62px}
+#pg .vz-lp-off .vz-lp{display:none}
+#pg .vz-lp-off .vz-lpt{width:auto;background:var(--isl-bg,#1A1D24);border:1px solid rgba(255,255,255,.06);border-radius:12px}
+.vz-lpt .lp-tabs{align-items:center}
+.vz-lpt .lp-tabs .lpsp{flex:1}
+.vz-lpt .lp-tabs button.lpm{width:24px!important;height:26px!important;color:#6E7A88;background:transparent!important}
+.vz-lpt .lp-tabs button.lpm:hover{color:#E8EEF5;background:rgba(255,255,255,.05)!important}
+#pg .vz-lp-slim .vz-lpt .lp-tabs{gap:0;padding:6px 2px!important}
+#pg .vz-lp-slim .vz-lpt .lp-tabs button:not(.lpm){width:28px}
+#pg .vz-lp-slim .vz-lpt .lp-tabs .lpsp{display:none}
+/* 20. 12. používateľ: prvky pod panelom nemajú byť zreteľné – rozmazanie ako Materiál a Bloky (panel je pod obsahom kariet, takže ten ostáva ostrý) */
+.vz-lp{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#pg .vz-lpon [data-lib]:not([data-libx]){display:none!important}
+#pg .vz-lpon .sp-top,#pg .vz-lpon .p2-bk{display:none!important}
+#pg .vz-lp-slim .vz-lp{width:74px}
+#pg .vz-lp-slim .vz-lpt{width:72px}
+#pg .vz-lp-slim .vz-lpt .lp-tabs button.lpm{width:18px!important}
