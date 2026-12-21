@@ -3,7 +3,7 @@ import {telesaStien} from '../../app/model/steny.js';
 import {plochyStrechy, obrysStrechy} from '../../app/model/strecha.js';
 import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
-import {posunKoniec, posunRovnobezne, zmenHrubku, osZLica} from '../../app/model/upravy.js';
+import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic, osZLica} from '../../app/model/upravy.js';
 import {novyProjekt, noveId} from '../../app/projekt/model.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
 const blizko = (a, b) => Math.abs(a - b) < 0.01, bod = (p, x, y) => blizko(p[0], x) && blizko(p[1], y);
@@ -53,6 +53,10 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   W = obd(); W[0].ref = 'p'; zmenHrubku(W, W[0], 400);      // pravý líc (vonku, y = −150) ostáva → os o 50 dnu
   chk('hrúbka s pravým lícom na mieste', W[0].t === 400 && bod(W[0].a, 0, 50) && bod(W[1].a, 6000, 50), JSON.stringify(W[0]));
   W = obd(); W[0].ref = 'os'; zmenHrubku(W, W[0], 400); chk('hrúbka s osou na mieste', bod(W[0].a, 0, 0));
+  W = obd(); zmenLic(W, W[0], 'l');      // čiara steny (os y = 0) ostáva, stáva sa ľavým lícom → os o 150 doprava (y = −150), rohy idú s ňou
+  chk('líc os → ľavý: stena sa preloží, čiara ostane', W[0].ref === 'l' && bod(W[0].a, 0, -150) && bod(W[1].a, 6000, -150) && bod(W[3].b, 0, -150), JSON.stringify(W.map(w => [w.a, w.b])));
+  zmenLic(W, W[0], 'p'); chk('líc ľavý → pravý: čiara y = 0 ostane, os na y = 150', W[0].ref === 'p' && bod(W[0].a, 0, 150) && bod(W[1].a, 6000, 150), JSON.stringify(W[0]));
+  zmenLic(W, W[0], 'os'); chk('líc pravý → os: späť na pôvodné miesto', bod(W[0].a, 0, 0) && bod(W[0].b, 6000, 0));
   const os = osZLica([[0, 0], [6000, 0], [6000, 4000]], 'l', 300); chk('os z ľavého líca (roh cez priesečník)', bod(os[0], 0, -150) && bod(os[1], 6150, -150) && bod(os[2], 6150, 4000), JSON.stringify(os));
   const oz = osZLica([[0, 0], [6000, 0], [6000, 4000], [0, 4000], [0, 0]], 'p', 300, true); chk('os z pravého líca, uzavretá reťaz', bod(oz[0], 150, 150) && bod(oz[1], 5850, 150) && bod(oz[4], 150, 150), JSON.stringify(oz));
   chk('os = klikané body', JSON.stringify(osZLica([[0, 0], [10, 0]], 'os', 300)) === '[[0,0],[10,0]]');

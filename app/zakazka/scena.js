@@ -4,7 +4,7 @@
 //   touchpad (2D aj 3D): dva prsty posúvajú · roztiahnutie / stiahnutie prstov približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
 // Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box) → {pohlad, mriezka, domov, zrus,
-//   vrstva (skupina pre model, m), kresli(), naKlik(f), naPravyKlik(f), naPohyb(f), naOkno(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), naObrazovku(v), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
+//   vrstva (skupina pre model, m), kresli(), naKlik(f), naShiftKoliesko(f), naPravyKlik(f), naPohyb(f), naOkno(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), naObrazovku(v), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
 import * as THREE from '../vendor/three.module.min.js';
 import {druhKolieska} from './koliesko.js';
 import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
@@ -54,7 +54,7 @@ export function scena(box) {
   const podKurzorom = ev => bodNaRovine(ev, 0);
 
   // ovládanie myšou
-  let tah = null, klik = () => {}, pravyKlik = () => {}, pohyb = () => {}, okno = () => {};
+  let tah = null, shiftKoliesko = () => false, sk = 0, klik = () => {}, pravyKlik = () => {}, pohyb = () => {}, okno = () => {};
   const el = r.domElement;
   el.addEventListener('contextmenu', ev => ev.preventDefault());
   el.addEventListener('pointerdown', ev => { el.setPointerCapture(ev.pointerId); tah = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0, okno: pohlad === '2d' && ev.button === 0, stoji: pohlad === '2d' && ev.button === 2, tlacidlo: ev.button}; });      // 2D: ľavé = okno, pravé = len klik
@@ -98,7 +98,9 @@ export function scena(box) {
     if (bolKlik && b === 0) klik(ev); else if (bolKlik && b === 2) pravyKlik(ev); };      // pravé bez posunu = pravý klik (posun pravým ostáva)
   el.addEventListener('pointerup', pusti); el.addEventListener('pointercancel', pusti);
   el.addEventListener('wheel', ev => {
-    ev.preventDefault(); const druh = druhKolieska(ev), d = ev.deltaMode ? 33 : 1;
+    ev.preventDefault(); const d = ev.deltaMode ? 33 : 1;
+    if (ev.shiftKey && shiftKoliesko(0)) { sk += (ev.deltaY || ev.deltaX) * d; if (Math.abs(sk) >= 90) { shiftKoliesko(Math.sign(sk)); sk = 0; } return; }      // Shift + koliesko: krok po zárezoch (prehliadač ho posiela aj ako deltaX)
+    const druh = druhKolieska(ev);
     if (druh === 'posun') posun(-ev.deltaX * d, -ev.deltaY * d);
     else if (druh === 'priblizenie') priblizenie(bodPriblizenia(ev), Math.exp(Math.max(-0.5, Math.min(0.5, ev.deltaY * 0.01))));      // prsty: udalostí je veľa a malých – priamo
     else kolieskoPlynulo(ev, Math.max(-1, Math.min(1, ev.deltaY * d / 300)));
@@ -118,7 +120,8 @@ export function scena(box) {
     domov(obal) { ({vzd, azim, elev, mpp} = ZACIATOK); if (obal && !obal.isEmpty()) { const c = obal.getCenter(new THREE.Vector3()), r0 = Math.max(1, obal.getSize(new THREE.Vector3()).length() / 2);
       ciel.copy(c); vzd = r0 / Math.sin(FOV * Math.PI / 360) * 1.1; mpp = r0 * 2.3 / Math.min(sirka, vyska); } else ciel.set(0, 0, 0); kresli(); },
     vrstva, kresli, bodNaRovine,
-    naKlik(f) { klik = f; }, naPravyKlik(f) { pravyKlik = f; }, naPohyb(f) { pohyb = f; }, naOkno(f) { okno = f; },      // okno(stav 'pohyb' | 'koniec' | 'zrus', [x0, y0, x1, y1] px v plátne, ev)
+    naKlik(f) { klik = f; }, naShiftKoliesko(f) { shiftKoliesko = f; },      // f(0) → true = Shift + koliesko patrí kresleniu, f(±1) = krok
+    naPravyKlik(f) { pravyKlik = f; }, naPohyb(f) { pohyb = f; }, naOkno(f) { okno = f; },      // okno(stav 'pohyb' | 'koniec' | 'zrus', [x0, y0, x1, y1] px v plátne, ev)
     naObrazovku(v) { nastavKameru(); const p = v.clone().project(pohlad === '3d' ? k3 : k2); return [(p.x + 1) / 2 * sirka, (1 - p.y) / 2 * vyska]; },      // px v plátne
     zasahy(ev, objekty) { return lucZ(ev).intersectObjects(objekty, false); },      // všetko pod kurzorom, najbližšie prvé
     aktualnyPohlad: () => pohlad,

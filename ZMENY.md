@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 11:55 – Úchop v 3D sa ťahá vo výške úchopu (neodskočí); Os / ľavý / pravý líc pri nakreslenej stene stenu preloží (čiara ostane); Shift + koliesko prepína líc pri kreslení aj pri vybratých stenách
+- `app/model/upravy.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/scena.js`
+
 ## 2026-12-21 11:35 – Úpravy stien: úchopy (konce + stred) s náhľadom skutočných stien pri ťahaní v 2D aj 3D, výrazný výber a zvýraznenie pod kurzorom, pravé tlačidlo ukončí úpravu; pravidlo 2D = 3D; kontrola syntaxe ako ES moduly
 - `app/zakazka/kreslenie.js`
 - `app/zakazka/materialy.js`

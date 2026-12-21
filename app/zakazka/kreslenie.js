@@ -13,7 +13,7 @@ import {h} from '../spolocne/ui.js';
 import {noveId, PREDVOLENE} from '../projekt/model.js';
 import {obrysStrechy, plochyStrechy} from '../model/strecha.js';
 import {telesaStien} from '../model/steny.js';
-import {osZLica} from '../model/upravy.js';
+import {osZLica, zmenLic} from '../model/upravy.js';
 import {zoznamUchopov, pevnyBod, navrh, popisNavrhu} from './uchopy.js';
 import {skratky} from '../spolocne/skratky.js';
 
@@ -36,7 +36,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
 
   const pd = () => Z.podlazie(), stenaV = () => moznosti.stena.v || pd().h, kresli = () => nastroj !== 'vyber' || !!uchop;      // kreslí sa (aj ťahanie úchopu)
   const pdId = id => S.p.model.podlazia.find(x => x.id === id) || S.p.model.podlazia[0];
-  const pracovnaZ = () => uchop ? pdId(uchop.pd).z : nastroj === 'strecha' ? pd().z + pd().h + (moznosti.strecha.dz || 0) : pd().z;
+  const pracovnaZ = () => uchop ? uchop.z :      // úchop sa ťahá vo svojej výške (v 3D na korune steny)
+    nastroj === 'strecha' ? pd().z + pd().h + (moznosti.strecha.dz || 0) : pd().z;
 
   // body, na ktoré sa dá prichytiť: konce stien a rohy striech (len viditeľné), rozpracované body
   function bodyPrichytenia() {
@@ -131,11 +132,20 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   // krátka veta na ploche (chyba pri kreslení)
   let hlasT = 0, hlas = null; function hlasenie(t) { if (hlas) hlas.remove(); hlas = h('p', {trieda: 'zp-chyba', role: 'alert'}, t); plocha.append(hlas); clearTimeout(hlasT); hlasT = setTimeout(() => { hlas.remove(); hlas = null; }, 3500); }
 
+  // Shift + koliesko: os → ľavý líc → pravý líc – pri kreslení steny (aj rozkreslenej reťaze) aj pri vybratých stenách (všetkých naraz)
+  const LICE = ['os', 'l', 'p'], dalsi = (r, z) => LICE[(LICE.indexOf(r || 'os') + z + 3) % 3];
+  SC.naShiftKoliesko(z => {
+    if (nastroj === 'stena') { if (z) A.nastav(M => { M.stena.ref = dalsi(M.stena.ref, z); }); return true; }
+    const W = nastroj === 'vyber' && !uchop ? S.p.model.prvky.filter(p => p.typ === 'stena' && vybrane.has(p.id)) : [];
+    if (!W.length) return false;
+    if (z) { const r = W.every(w => (w.ref || 'os') === (W[0].ref || 'os')) ? dalsi(W[0].ref, z) : 'os'; S.zmen(M => M.prvky.filter(p => p.typ === 'stena' && vybrane.has(p.id)).forEach(p => zmenLic(M.prvky, p, r))); }
+    return true;
+  });
   SC.naPohyb(ev => { posledny = ev; if (!kresli()) return nadPlochou(ev); kurzor = bodKurzora(ev); kresliNahlad(ev); });
   SC.naKlik(ev => {
     posledny = ev;
     // Shift + klik = len výber (odobrať), úchop sa nechytá
-    if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = najdiUchop(ev); if (u) { const w = S.p.model.prvky.find(x => x.id === u.id); uchop = {id: w.id, k: u.k, pd: w.pd}; nadUchop = null; m3.nad(null); body = [pevnyBod(w, u.k)]; kurzor = u.bod.slice(); kresliNahlad(ev); return; } }
+    if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = najdiUchop(ev); if (u) { const w = S.p.model.prvky.find(x => x.id === u.id); uchop = {id: w.id, k: u.k, z: u.z}; nadUchop = null; m3.nad(null); body = [pevnyBod(w, u.k)]; kurzor = u.bod.slice(); kresliNahlad(ev); return; } }
     if (nastroj === 'vyber' && !uchop) { const id = zasahPrvku(ev);
       if (id) { if (ev.shiftKey) vybrane.delete(id); else vybrane.add(id); } else if (!ev.shiftKey) vybrane.clear(); m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); return; }
     const p = bodKurzora(ev); if (p) { kurzor = p; pridajBod(p); }

@@ -6,7 +6,7 @@
 // Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie}) → {prvok}.
 import {h} from '../spolocne/ui.js';
 import {odcitaj, jednotkovy, kolmy, dlzka} from '../model/rovina.js';
-import {posunKoniec, posunRovnobezne, zmenHrubku} from '../model/upravy.js';
+import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic} from '../model/upravy.js';
 import {s} from '../spolocne/ui.js';
 
 const mmT = v => v == null ? '' : String(Math.round(v));
@@ -47,7 +47,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
       if (P.length > 1) out.push(h('div', {trieda: 'rp-sk'}, 'Steny (' + W.length + ')'));
       const jedna = (fn) => S.zmen(M => { const w = M.prvky.find(p => p.id === W[0].id); if (w) fn(M.prvky, w); });
       if (W.length === 1) { const w = W[0]; out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => jedna((L, x) => posunKoniec(L, x, 'b', [x.a[0] + jednotkovy(odcitaj(x.b, x.a))[0] * v, x.a[1] + jednotkovy(odcitaj(x.b, x.a))[1] * v])))); }
-      out.push(seg('Na mieste pri hrúbke', spolocne(W, w => w.ref || 'os'), REF, v => zmenVsetky('stena', p => { p.ref = v; })),
+      out.push(seg('Čiara steny', spolocne(W, w => w.ref || 'os'), REF, v => S.zmen(M => M.prvky.filter(p => ids.includes(p.id) && p.typ === 'stena').forEach(p => zmenLic(M.prvky, p, v)))),
         pole('Hrúbka', spolocne(W, w => w.t), 'mm', v => S.zmen(M => M.prvky.filter(p => ids.includes(p.id) && p.typ === 'stena').forEach(p => zmenHrubku(M.prvky, p, v)))), pole('Výška', spolocne(W, w => w.v), 'mm', v => zmenVsetky('stena', p => { p.v = v; })),
         pole('Pomúrnica šírka', spolocne(W, w => w.pom ? w.pom.s : 0), 'mm', v => zmenVsetky('stena', p => { p.pom = v ? {s: v, v: p.pom ? p.pom.v : K.moznosti.stena.pv} : null; }), {min: 0}),
         pole('Pomúrnica výška', spolocne(W, w => w.pom ? w.pom.v : 0), 'mm', v => zmenVsetky('stena', p => { if (p.pom) p.pom.v = v; })));

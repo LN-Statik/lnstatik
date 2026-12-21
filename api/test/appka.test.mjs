@@ -154,9 +154,20 @@ try {
       const s1 = await stena('s1'), s2b = await stena('s2'), s4 = await stena('s4');
       chk('posun líca o 500: stena aj rohy napojených stien', JSON.stringify([s1.a, s1.b, s2b.a, s4.b]) === '[[0,-500],[6000,-500],[6000,-500],[0,-500]]', JSON.stringify([s1.a, s1.b, s2b.a, s4.b]));
       await spat();
-      await A.click('.rp [data-ref=p]'); await W(400); const hr = await A.$$('.rp-r input'); await hr[1].click({clickCount: 3}); await A.keyboard.type('500'); await A.keyboard.press('Enter'); await W(700);
-      const s1b = await stena('s1'); chk('hrúbka 400 → 500 s pravým lícom na mieste: os o 50 dnu', s1b.t === 500 && s1b.ref === 'p' && JSON.stringify(s1b.a) === '[0,50]', JSON.stringify(s1b));      // S1 má 400 z predchádzajúcej kontroly
+      await A.click('.rp [data-ref=p]'); await W(400); chk('čiara steny os → pravý líc: stena sa preloží (os o pol hrúbky 400)', JSON.stringify((await stena('s1')).a) === '[0,200]', JSON.stringify((await stena('s1')).a)); const hr = await A.$$('.rp-r input'); await hr[1].click({clickCount: 3}); await A.keyboard.type('500'); await A.keyboard.press('Enter'); await W(700);
+      const s1b = await stena('s1'); chk('hrúbka 400 → 500 s pravým lícom na mieste: os o 50 dnu', s1b.t === 500 && s1b.ref === 'p' && JSON.stringify(s1b.a) === '[0,250]', JSON.stringify(s1b));      // S1 má 400 z predchádzajúcej kontroly
       await spat(); await spat(); await A.keyboard.press('Escape'); await W(150);
+      { // Shift + koliesko: os → ľavý → pravý líc pri vybratých stenách (viacero naraz) aj pri kreslení
+        const shiftKoliesko = async (dy = 100) => { await A.mouse.move(...px(3000, 2000)); await A.keyboard.down('Shift'); await A.mouse.wheel({deltaY: dy}); await A.keyboard.up('Shift'); await W(500); };
+        await klik(...px(3000, 0)); await klik(...px(3000, 4000)); await W(200); const y0 = (await stena('s1')).a[1];
+        await shiftKoliesko(); const a1 = await stena('s1'), a3 = await stena('s3');
+        chk('Shift + koliesko: obe vybraté steny na ľavý líc, stena sa preloží', a1.ref === 'l' && a3.ref === 'l' && a1.a[1] < y0, JSON.stringify([a1.ref, a3.ref, y0, a1.a]));
+        chk('Shift + koliesko: prepínač v paneli ukazuje Ľavý líc', await A.$eval('.rp [data-ref=l]', b => b.classList.contains('on')));
+        await spat(); await A.keyboard.press('Escape'); await W(150);
+        await A.click('[data-nastroj=stena]'); await W(150); await shiftKoliesko();
+        chk('Shift + koliesko pri kreslení: Ľavý líc', await A.$eval('.rp [data-ref=l]', b => b.classList.contains('on')));
+        await shiftKoliesko(-100); chk('Shift + koliesko späť: Os', await A.$eval('.rp [data-ref=os]', b => b.classList.contains('on')));
+        await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); }
       await A.click('[data-nastroj=stena]'); await A.click('.rp [data-ref=l]'); await W(150);
       await klik(...px(-6000, -2000)); await A.mouse.move(...px(-4000, -2000 + 10)); await W(100); await A.keyboard.down('Shift'); await A.mouse.move(...px(-4000, -1990)); await W(100); await A.keyboard.type('3000'); await A.keyboard.press('Enter'); await A.keyboard.up('Shift'); await W(150);
       await A.keyboard.press('Escape'); await W(700); const nw = (await subor()).model.prvky.filter(x => x.typ === 'stena').slice(-1)[0];
@@ -221,6 +232,12 @@ try {
       const B = await biele(); chk('3D: úchopy vybratej steny sú na obraze', B.length > 0, B.length);
       if (B.length) { const g = [r0[0] + B[0][0] + 2, r0[1] + B[0][1] + 2]; await A.mouse.move(...g); await W(150);
         chk('3D: nad úchopom kurzor posunu', await A.$eval('.zp canvas', c => getComputedStyle(c).cursor) === 'move');
+        // klik na úchop a malý pohyb: bod neodskočí (ťahá sa vo výške úchopu, nie na podlahe)
+        await A.mouse.click(...g); await A.mouse.move(g[0] + 3, g[1] + 2, {steps: 2}); await W(150); await A.mouse.click(g[0] + 3, g[1] + 2); await W(600);
+        const P0 = JSON.parse(pred3), P1 = (await subor()).model.prvky, skok = Math.max(0, ...P1.filter(p => p.typ === 'stena').flatMap(w => { const v = P0.find(x => x.id === w.id); return [Math.hypot(w.a[0] - v.a[0], w.a[1] - v.a[1]), Math.hypot(w.b[0] - v.b[0], w.b[1] - v.b[1])]; }));
+        chk('3D: úchop po kliknutí neodskočí (malý pohyb myši = malá zmena)', skok < 200, Math.round(skok) + ' mm');
+        if (JSON.stringify(P1) !== pred3) { await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(600); }      // bez zmeny nie je krok späť
+        chk('3D: späť vráti úpravu', JSON.stringify((await subor()).model.prvky) === pred3);
         await A.mouse.click(...g); await A.mouse.move(g[0] + 40, g[1] + 30, {steps: 4}); await W(250); await snimka(A, 'k7c-3d-uchop');
         chk('3D: pri ťahaní úchopu popis pri kurzore', /\d/.test(await A.$eval('.zp-tip', e => e.textContent)));
         await A.keyboard.press('Escape'); await W(500); chk('3D: Esc zruší úpravu bez zmeny', JSON.stringify((await subor()).model.prvky) === pred3); }

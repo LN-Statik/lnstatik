@@ -2,6 +2,7 @@
 //   posunKoniec – koniec steny na nové miesto, konce napojených stien (ten istý bod, to isté podlažie) idú s ním
 //   posunRovnobezne – stena o d kolmo (+ = doľava od smeru a→b); napojené steny sa predĺžia / skrátia po novú os (priesečník osí)
 //   zmenHrubku – nová hrúbka; na mieste ostane os, ľavý alebo pravý líc podľa stena.ref ('os' | 'l' | 'p')
+//   zmenLic – iný referenčný líc nakreslenej steny: doterajšia čiara (os / líc) ostane, stena sa preloží (rohy idú s ňou)
 //   osZLica – os steny z bodov, ktoré používateľ klikal (os, ľavý alebo pravý líc); rohy reťaze cez priesečníky
 // Vlastník: tento súbor; všetko mení prvky na mieste (volá sa vnútri stav.zmen).
 import {odcitaj, jednotkovy, kolmy, plus, priesecnik, rovnake} from './rovina.js';
@@ -29,6 +30,11 @@ export function posunRovnobezne(prvky, w, d) {
 export function zmenHrubku(prvky, w, t) {
   const posun = w.ref === 'l' ? (w.t - t) / 2 : w.ref === 'p' ? (t - w.t) / 2 : 0;      // ľavý líc = os + n·t/2 ostáva; pravý = os − n·t/2 ostáva
   w.t = t; posunRovnobezne(prvky, w, posun);
+}
+
+const odOsi = (ref, t) => ref === 'l' ? t / 2 : ref === 'p' ? -t / 2 : 0;      // kde je čiara steny od osi (+ = doľava)
+export function zmenLic(prvky, w, ref) {
+  const d = odOsi(w.ref || 'os', w.t) - odOsi(ref, w.t); w.ref = ref; posunRovnobezne(prvky, w, d);
 }
 
 // body = klikané body (reťaz), ref = 'os' | 'l' | 'p', t = hrúbka, zavreta = posledný bod = prvý → os reťaze (rovnaký počet bodov)
