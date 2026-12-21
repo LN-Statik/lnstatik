@@ -1,6 +1,11 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 19:16 – Pravý panel po častiach (Stena / Pomúrnica s prepínačom, Vzhľad / Tvar, Rozmer / Úpravy), rozmery v jednom poli, čiara steny ikonami, značka prvku v nadpise; náhľad steny ukazuje spojenie s rohom inej steny
+- `app/spolocne/styl.css`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/pravy.js`
+
 ## 2026-12-21 19:05 – Kresba: čiara, obdĺžnik, kruh so štýlom (hrúbka, farba, 9 typov čiar so zoznamom, mierka typu) v 2D aj 3D; steny: napojenie na roh líca inej steny pri kreslení po líci, roh neskáče na os pri kurzore na poslednom bode
 - `app/model/kresba.js`
 - `app/model/upravy.js`

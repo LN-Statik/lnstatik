@@ -103,7 +103,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     else if (P.length > 1 && !uchop) nahlad.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.map(b => v3(b, z)).concat(nastroj === 'strecha' && P.length > 2 ? [v3(P[0], z)] : [])), ciary));
     let popis = null;
     if (uchop && K) { const N = navrh(S.p.model.prvky, uchop, kurzor, pisane ? parseFloat(pisane.replace(',', '.')) || null : null); m3.docasne(N, [uchop.id]); kresliLice(N, new Set([...vybrane, uchop.id])); popis = popisNavrhu(S.p.model.prvky, uchop, N); }
-    else if (nastroj === 'stena' && body.length && K) { const N = navrhSteny(K); m3.docasne(N.prvky, N.ids); }      // skutočná stena (s rohmi reťaze), nie len obrys
+    else if (nastroj === 'stena' && body.length && K) { const N = navrhSteny(K, false, true); m3.docasne(N.prvky, N.ids); }      // skutočná stena (s rohmi reťaze), nie len obrys
     else m3.docasne(null);
     if (K && prichytene && !pisane) nahlad.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(K, z)]), prichM));
     if (K && vodidlo && !pisane) { nahlad.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(vodidlo, z)]), prichM)); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([v3(vodidlo, z), v3(K, z)]), vodM); l.computeLineDistances(); nahlad.add(l); }
@@ -136,13 +136,15 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     pisane = ''; kresliNahlad(posledny);
   }
   // reťaz stien s ďalším bodom K: rohy reťaze sa prepočítajú (os z líca), pribudne nová stena – náhľad aj výsledok
-  function navrhSteny(K, zavri = false) {
+  // nahlad: aj koniec pod kurzorom na rohu inej steny sa ukáže spojený (uloží sa pri ukončení reťaze – koniecSteny)
+  function navrhSteny(K, zavri = false, nahlad = false) {
     const o = moznosti.stena, P = JSON.parse(JSON.stringify(S.p.model.prvky)), os = osZLica(zavri ? body.concat([body[0]]) : body.concat([K]), o.ref, o.t, zavri);
     retaz.forEach((id, i) => { const w = P.find(x => x.id === id); if (w) { w.a = os[i]; w.b = os[i + 1]; } });
     const novy = noveId(P, 's'); P.push({id: novy, typ: 'stena', pd: pd().id, hl: Z.hladina().id, a: os[os.length - 2], b: os[os.length - 1], t: o.t, v: stenaV(), ref: o.ref, pom: o.pom ? {s: o.ps, v: o.pv} : null});
     // začiatok reťaze na rohu líca inej steny = roh L (napojenie sa určí pri prvej stene a ďalej sa drží)
     const prvy = P.find(x => x.id === (retaz[0] || novy)), N = zaciatok && P.find(x => x.id === zaciatok[0]);
     let zac = zaciatok; if (N) prvy.a = N[zaciatok[1]].slice(); else if (!zavri) zac = napojNaRoh(P, prvy, 'a', body[0]);
+    if (nahlad && !zavri) napojNaRoh(P, P[P.length - 1], 'b', K);
     return {prvky: P, novy, ids: retaz.concat([novy]), zac};
   }
   // čiara (aspoň 2 body; zavreta = klik na prvý bod), obdĺžnik a kruh (druhý bod K) – štýl z nastavení kresby
