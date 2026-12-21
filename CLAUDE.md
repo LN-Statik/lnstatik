@@ -18,6 +18,11 @@ Platí pri každom riadku, bez pripomínania. „Dobre“ znamená:
 - **Čistý dizajn bez omáčok:** na obrazovke len to, čo človek práve potrebuje – žiadne vysvetľujúce poznámky, ozdoby, zbytočné texty a rámčeky; jeden štýl (rovnaké farby, písmo, odsadenia, ikony) všade; súmerne a zarovnane (zásady UI vyššie).
 - **Bezchybovosť:** každá funkcia má test, každá nahlásená chyba dostane test; pred nahraním kontrola = 0 a všetky testy zelené; chyby v konzole prehliadača = 0; vstupy a odpovede servera sa vždy overujú; pri chybe appka ukáže zrozumiteľnú vetu, nikdy nespadne potichu.
 
+## ROZDELENIE: OBAL vs. KNOW-HOW (21. 12. používateľ: „vedel by som im dať program aj na ich GitHub, ale v podstate len tú nedôležitú časť“)
+- **Obal** (prehliadač: obrazovky, lišty, kreslenie, 2D/3D, súbory) – môže sa raz dať aj inej firme (len zhustený kód); nesmie obsahovať žiadne tvoje pravidlá ani postupy výpočtov.
+- **Know-how** (výpočty statiky, pravidlá spojov, návrhy, licencie) – len na serveri používateľa, ako samostatná časť oddelená ako jadro prihlásenia. Obal posiela model, server vracia **výsledky, nie pravidlá**.
+- Každá požiadavka na know-how overí reláciu / licenciu a počíta sa do limitu výpočtov. Stavať tak od začiatku pri spojoch aj statike, aby sa nič nemuselo prerábať.
+
 ## Zámer a spôsob myslenia
 Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chce používateľ dosiahnuť, ako rozmýšľa, aké limity rátať. Dopĺňaj ho, keď sa o jeho uvažovaní dozvieš niečo nové.
 
