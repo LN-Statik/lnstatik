@@ -10,13 +10,19 @@ app/
     api.js                  spojenie so serverom, token relácie (len v tejto karte), volaj() pre ostatných
     zariadenie.js           kľúč zariadenia (ECDSA P-256, nevytiahnuteľný, v IndexedDB), podpis výzvy
     obrazovka.js            prihlasovacie kroky: meno+heslo → overovacia appka / kód / čakanie na schválenie; zmena hesla
+  zakazka/                  obrazovka zákazky (#/zakazka/<číslo>)
+    zakazka.js              spája lištu a plochu; pohľad 2D / 3D si pamätá karta
+    lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely zatiaľ vypnuté, späť/dopredu vypnuté)
+    scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene
   obrazovky/
     projekty.js             výber projektov (zoznam + hľadanie, otváranie zatiaľ nie)
     nastavenia.js           koliesko (len správca): Vitajte · Zariadenia (schváliť / zamietnuť / odobrať) · Udalosti
   spolocne/
+    roh.js                  spoločné časti lišty: logo s menu (Odhlásiť sa), pravý roh (obnoviť, celá obrazovka, koliesko s ohlásením)
     ui.js                   h() – stavanie obrazovky len cez text (nikdy HTML z reťazca), ikony, QR ako SVG
     styl.css                jeden štýl pre všetko
   vendor/qrcode.js          qrcode-generator 1.4.4 (MIT) – QR pre overovaciu appku
+  vendor/three.module.min.js three.js r170 (MIT) – 3D / 2D plocha zákazky
 api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro“)
   src/index.js              prijme požiadavku: povolený pôvod, veľkosť, JSON; pošle ju jadru alebo projektom; bezpečné hlavičky
   src/jadro/                ── JADRO PRIHLÁSENIA (server) – jediné s databázou lnstatik-jadro

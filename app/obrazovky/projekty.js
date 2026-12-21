@@ -1,5 +1,5 @@
 // Výber zákazky – vzhľad ako v starej appke (karta „Otvoriť zákazku“, hľadanie, riadky číslo | názov + doplnok, „Umiestnenia na tomto počítači“).
-// Zoznam = podpriečinky priečinka s projektmi v tomto PC; klient a miesto sa doplnia zo servera podľa čísla. Otvoriť zákazku sa zatiaľ nedá (20. 12. používateľ).
+// Zoznam = podpriečinky priečinka s projektmi v tomto PC; klient a miesto sa doplnia zo servera podľa čísla. Klik otvorí zákazku (#/zakazka/<číslo>).
 import {h, vymen, ikona} from '../spolocne/ui.js';
 import {volaj} from '../jadro/api.js';
 import {vieVyberat, ulozeny, vyber, zabudni, pristup, projektyZPriecinka} from '../spolocne/priecinok.js';
@@ -23,7 +23,7 @@ export async function projekty(koren) {
     const q = hladaj.value.trim().toLowerCase(), R = L.map(p => Object.assign({}, S.get(p.cislo) || {}, p));
     const V = q ? R.filter(p => [p.cislo, p.nazov, p.klient, p.miesto, p.cesta].join(' ').toLowerCase().includes(q)) : R;
     if (!V.length) return info(L.length ? 'Nič nenájdené.' : 'V priečinku sa nenašli zákazky (priečinky s číslom, napr. 26ZK157).');
-    vymen(zoznam, V.slice(0, 300).map(p => h('div', {trieda: 'zk-r', title: p.cesta ? p.cesta + ' / ' + p.priecinok : p.priecinok},
+    vymen(zoznam, V.slice(0, 300).map(p => h('button', {trieda: 'zk-r', type: 'button', disabled: !p.cislo, title: p.cesta ? p.cesta + ' / ' + p.priecinok : p.priecinok, onclick: () => { location.hash = '#/zakazka/' + encodeURIComponent(p.cislo); }},
       h('b', {}, p.cislo || '—'), h('span', {}, p.nazov || '—'), h('small', {}, [p.klient, p.miesto].filter(Boolean).join(' · ') || p.cesta || ''))));
   }
 

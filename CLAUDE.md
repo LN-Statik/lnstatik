@@ -4,6 +4,14 @@
 - PRAVIDLÁ POUŽÍVATEĽA NIKDY NEMENIŤ BEZ JEHO SÚHLASU (14. 12.): žiadne existujúce pravidlo ani jeho význam (aj „opravu“) neprepísať – najprv vysvetliť a navrhnúť, až po jeho „áno“ zmeniť. Nové veci len ako voľba, predvolene vypnutá. Skryté čísla v kóde nepoužívať potichu – dať do jeho nastavení.
 - Heslá nikdy do kódu ani repa (ADMIN_PASSWORD je len v GitHub secrets / server/.dev.vars).
 
+## PRÍSNE PRAVIDLO – DOBRÝ KÓD (21. 12. používateľ: „píš kód tak, aby bolo dobre… nechcem ti to od dnes pripomínať… zapíš si to ako jedno prísne pravidlo“)
+Platí pri každom riadku, bez pripomínania. „Dobre“ znamená:
+1. **Jedna vec = jeden vlastník.** Každá časť má svoj súbor a jasné rozhranie. Žiadne skryté prepojenia: neklikať na cudzie tlačidlá, nečítať cudzí panel z obrazovky, žiadne globálne premenné na spájanie častí.
+2. **Najjednoduchšie riešenie, ktoré robí len to, čo má.** Krátke súbory, čitateľné mená, žiadne kópie, žiadne zbytky; čo sa nahradí, zmaže sa v tom istom kroku. Nič navyše.
+3. **Vedieť, čo zmena ovplyvní** (`tools/vplyv.mjs`) skôr, než ju spravím; po zmene overiť (kontrola = 0, testy, snímka, meranie). „Hotovo“ až po overení – nikdy nehádať.
+4. **Bezpečnosť a jadro prihlásenia sú nedotknuteľné**; nová časť nesmie mať vplyv na existujúce.
+5. **Vylepšenia sa pýtam:** keď ma napadne, ako niečo zlepšiť mimo zadania, nespravím to potichu – krátko napíšem „napadlo ma … – môžem?“ a urobím to až po súhlase.
+
 ## Zámer a spôsob myslenia
 Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chce používateľ dosiahnuť, ako rozmýšľa, aké limity rátať. Dopĺňaj ho, keď sa o jeho uvažovaní dozvieš niečo nové.
 

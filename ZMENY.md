@@ -1,6 +1,17 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 05:16 – obrazovka zákazky: horná lišta ako v starej appke, 2D / 3D plocha (three.js), späť na zákazky; spoločný roh lišty (obnoviť, celá obrazovka, koliesko) aj pri výbere zákaziek s menom; logo = menu Odhlásiť sa; prísne pravidlo dobrého kódu v CLAUDE.md
+- `app/obrazovky/projekty.js`
+- `app/spolocne/roh.js`
+- `app/spolocne/styl.css`
+- `app/start.js` → dotýka sa: app/spolocne/styl.css
+- `app/vendor/three.LICENSE.txt (zmazaný)`
+- `app/vendor/three.module.min.js (zmazaný)`
+- `app/zakazka/lista.js`
+- `app/zakazka/scena.js`
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-21 04:55 – stará appka zmrazená na app.lnstatik.sk/test (kópia z vetvy stara-appka, oddelená od novej, stráži kontrola)
 - (len dokumenty)
 

@@ -61,21 +61,56 @@ input::placeholder{color:#6E737B;font-weight:400}
 .pr-cakam{width:28px;height:28px;margin:0 auto;border-radius:50%;border:2.5px solid var(--ln3);border-top-color:var(--ruza);animation:toc 1s linear infinite}
 @keyframes toc{to{transform:rotate(360deg)}}
 
-/* rám appky – hlavička ako v starej appke */
+/* horná lišta – rovnaká v ráme výberu zákaziek aj v zákazke (ako v starej appke) */
+.zl{position:sticky;top:0;z-index:5;height:44px;flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;padding:0 14px;background:rgba(14,14,16,.82);border-bottom:1px solid rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(212,122,136,.22);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.zl-vlavo{display:flex;align-items:center;gap:14px;align-self:stretch;min-width:0}
+.zl-lg{position:relative}
+.zl-logo{display:flex;align-items:center;height:24px;padding:4px 6px;border:0;border-radius:8px;background:none;cursor:pointer}
+.zl-logo:hover{background:rgba(255,255,255,.05)}
+.zl-menu{position:absolute;top:34px;left:0;min-width:150px;padding:6px;border:1px solid var(--ln2);border-radius:10px;background:var(--karta);box-shadow:0 12px 40px rgba(0,0,0,.5);z-index:20}
+.zl-menu[hidden]{display:none}
+.zl-menu button{width:100%;height:32px;padding:0 10px;border:0;border-radius:7px;background:none;color:#E6E8EB;text-align:left;font-size:13px;cursor:pointer}
+.zl-menu button:hover{background:rgba(255,255,255,.06)}
+.zl-taby,.ram-taby{display:flex;align-items:center;gap:2px;margin-left:6px;align-self:stretch}
+.zl-zk{height:100%;padding:0 6px 0 10px;margin-right:2px;border:0;background:none;font-size:15px;font-weight:700;letter-spacing:.02em;color:#F1F2F4;cursor:pointer}
+.zl-zk:hover{color:#fff}
+.zl-seg{position:relative;display:grid;grid-template-columns:48px 48px;margin-left:6px;padding:3px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.zl-seg::before{content:'';position:absolute;top:3px;bottom:3px;left:3px;width:48px;border-radius:999px;background:linear-gradient(180deg,#34373D,#2B2D32);box-shadow:0 1px 3px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+.zl-seg.tri::before{transform:translateX(48px)}
+.zl-seg button{position:relative;z-index:1;width:48px;height:28px;padding:2px 0 0;border:0;border-radius:999px;background:none;display:grid;place-items:center;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:#7C8189;cursor:pointer}
+.zl-seg button:not(.on):hover{color:#C9CDD3}
+.zl-seg button.on{color:#EEEFF1}
+.zl-stred{display:flex;align-items:center;align-self:stretch}
+.zl-p{height:100%;padding:2px 14px 0;border:0;background:none;font-size:13px;font-weight:500;color:#9EA3AB;white-space:nowrap}
+.zl-p:not(:disabled){cursor:pointer}
+.zl-p:not(:disabled):hover{color:#E4E6EA}
+.zl-odd{width:1px;height:20px;margin:0 8px;background:rgba(255,255,255,.12)}
+.zl-tlac{width:46px;height:28px;padding:0;display:grid;place-items:center;border-radius:9px;background:rgba(255,255,255,.02)}
+.ik-tenka{stroke-width:1.3}
+.ik .bod{fill:currentColor;stroke:none}
+.ik .siva{stroke:#9EA3AB}
+.ik .vino{stroke:#C9445F}
+.zl-vpravo{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+.zl-meno{margin-right:6px;color:var(--tx3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zl-ib{position:relative;width:32px;height:30px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:#A9ADB4;cursor:pointer;text-decoration:none}
+.zl-ib:hover:not(:disabled),.zl-ib.on{background:rgba(255,255,255,.05);color:#EEEFF1}
+.zl-ib:disabled{opacity:.35;cursor:default}
+.zl-isep{width:1px;height:16px;margin:0 4px;background:rgba(255,255,255,.1)}
+.zl-znacka{position:absolute;top:0;right:0;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--vino);color:#fff;font-size:10px;font-weight:700;line-height:15px;text-align:center}
+.zl-znacka[hidden]{display:none}
+
+/* rám výberu zákaziek */
 .ram{min-height:100vh;display:flex;flex-direction:column}
-.ram-hore{position:sticky;top:0;z-index:5;height:44px;display:flex;align-items:center;gap:14px;padding:0 14px;background:rgba(14,14,16,.82);border-bottom:1px solid rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(212,122,136,.22);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.ram-logo{display:flex;align-items:center;padding:0 2px}
-.ram-taby{display:flex;gap:2px;margin-left:6px;align-self:stretch}
-.ram-tab{position:relative;display:flex;align-items:center;padding:0 10px;font-size:15px;font-weight:600;letter-spacing:.3px;color:#8A9098;text-decoration:none}
+.ram-tab{position:relative;display:flex;align-items:center;height:100%;padding:0 10px;font-size:15px;font-weight:600;letter-spacing:.3px;color:#8A9098;text-decoration:none}
 .ram-tab:hover,.ram-tab.on{color:var(--tx)}
 .ram-tab.on::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:2px;border-radius:2px 2px 0 0;background:var(--tx)}
-.ram-sp{flex:1}
-.ram-meno{color:var(--tx3);font-size:12.5px}
-.ram-ik{position:relative;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#8A9098;background:none;border:0;cursor:pointer;text-decoration:none}
-.ram-ik:hover,.ram-ik.on{color:var(--tx);background:rgba(255,255,255,.05)}
-.ram-znacka{position:absolute;top:1px;right:0;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--vino);color:#fff;font-size:10px;font-weight:700;line-height:15px;text-align:center}
-.ram-znacka[hidden]{display:none}
 .ram-obsah{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;padding:40px 16px}
+
+/* obrazovka zákazky: lišta + pracovná plocha (pozadie kreslí stránka, plátno je priehľadné) */
+.zk-obr{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.zp{position:relative;flex:1;min-height:0;background:linear-gradient(180deg,#1A1C1E 0%,#141517 55%,#0E0F10 100%);touch-action:none}
+.zp canvas{display:block;cursor:grab}
+.zp canvas:active{cursor:grabbing}
 
 /* výber zákazky */
 .zk{width:100%;max-width:640px;padding:34px 34px 26px;background:var(--karta2);color:var(--tx2);display:flex;flex-direction:column;gap:18px}
@@ -85,8 +120,9 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zk-hladaj .ik{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--tx2)}
 .zk-hladaj input{padding-left:44px;font-weight:400}
 .zk-zoznam{display:flex;flex-direction:column;gap:1px;margin:0 -10px;max-height:min(56vh,560px);overflow-y:auto;overflow-x:hidden}
-.zk-r{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:10px 12px;border-radius:10px}
-.zk-r:hover{background:var(--riadok)}
+.zk-r{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:10px 12px;border-radius:10px}
+.zk-r:hover:not(:disabled){background:var(--riadok)}
+.zk-r:disabled{cursor:default}
 .zk-r b{grid-row:1/3;font-size:13.5px;font-weight:900;letter-spacing:.27px;color:var(--modra)}
 .zk-r span{font-size:13px;font-weight:500;color:#ECEEF0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .zk-r small{font-size:11.5px;font-weight:550;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -10,7 +10,7 @@ const web = http.createServer((q, s) => { let f = path.join(KOREN, decodeURIComp
   let b = readFileSync(f); if (f.endsWith('index.html')) b = b.toString().replace('https://lnstatik-jadro.lnstatika.workers.dev', API); s.writeHead(200, {'Content-Type': TYP[path.extname(f)] || 'application/octet-stream'}); s.end(b); }).listen(8788);
 const stop = await spustiServer();
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
-const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'], headless: true});
+const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true});
 const W = ms => new Promise(r => setTimeout(r, ms)), caka30 = async () => { const k = krokTeraz(); while (krokTeraz() === k) await W(500); };
 async function karta(ctx) { const p = await ctx.newPage(); await p.setViewport({width: 1280, height: 800}); const E = []; p.on('pageerror', e => E.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/status of (401|403)/.test(m.text())) E.push(m.text()); });      /* 401/403 = očakávané odpovede pri zlom hesle */ p.on('dialog', d => { E.push('DIALÓG ' + d.message()); d.dismiss(); });
   await p.goto('http://localhost:8788/'); await p.evaluate(a => sessionStorage.setItem('lns_test_api', a), API); await p.reload(); await p.waitForSelector('input[name=meno]'); p.E = E; return p; }
@@ -44,14 +44,28 @@ try {
   chk('text z dát sa nespustí (len text)', !(await A.$('.zk-r img')));
   await A.type('.zk-hladaj input', 'nitra'); await W(200); chk('hľadanie', (await A.$$('.zk-r')).length === 1);
   chk('koliesko pre správcu', !!(await A.$('a[href="#/nastavenia"]')));
+  // zákazka: horná lišta, 2D / 3D, späť na zákazky
+  await A.evaluate(() => { const i = document.querySelector('.zk-hladaj input'); i.value = ''; i.dispatchEvent(new Event('input')); }); await W(200);
+  await A.click('.zk-r[title^="26ZK157"]'); await W(1500);
+  chk('zákazka otvorená (lišta + plocha)', (await A.$eval('.zl-zk', e => e.textContent)) === '26ZK157' && !!(await A.$('.zp canvas')));
+  chk('panely zatiaľ nič nerobia', await A.$$eval('.zl-stred button', B => B.length === 9 && B.every(b => b.disabled)));
+  const stredListy = await A.evaluate(() => { const n = document.querySelector('.zl-stred').getBoundingClientRect(); return Math.round(n.left + n.width / 2 - innerWidth / 2); }); chk('panely v strede lišty', Math.abs(stredListy) <= 1, String(stredListy));
+  const bod = async () => A.evaluate(() => { const c = document.querySelector('.zp canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); return !!g; });
+  chk('3D plátno beží', await bod()); await snimka(A, 'z1-3d');
+  const sx = await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x);
+  await A.click('.zl-seg button'); await W(600); chk('prepnuté na 2D', await A.$eval('.zl-seg button', b => b.classList.contains('on'))); await snimka(A, 'z2-2d');
+  await A.mouse.move(700, 450); await A.mouse.wheel({deltaY: -400}); await A.mouse.down({button: 'right'}); await A.mouse.move(760, 480); await A.mouse.up({button: 'right'}); await W(400);
+  chk('2D tlačidlo ostalo na mieste', (await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x)) === sx);
+  await A.click('.zl-seg button:last-child'); await W(400); await A.mouse.move(700, 450); await A.mouse.down(); await A.mouse.move(780, 420); await A.mouse.up(); await W(400); await snimka(A, 'z3-3d-otocene');
+  await A.click('.zl-zk'); chk('späť na zákazky', await cakajNadpis(A, 'Otvoriť zákazku'));
   // druhé zariadenie (iný prehliadač = iný kľúč)
   const B = await karta(await br.createBrowserContext());
   await pis(B, 'meno', 'l.nagy'); await pis(B, 'heslo', HESLO1); await B.click('button[type=submit]');
   chk('nové zariadenie pýta kód', await cakajNadpis(B, 'Nové zariadenie')); await snimka(B, '5-nove-zariadenie');
   await pis(B, 'kod', await kodPre(T, krokTeraz() + 1)); await B.click('button[type=submit]');
   chk('čaká na schválenie', await cakajNadpis(B, 'Čaká na schválenie')); await snimka(B, '6-caka');
-  await A.evaluate(() => { location.hash = '#/projekty'; }); await W(1200);
-  chk('ohlásenie na koliesku', await A.$eval('.ram-znacka', e => !e.hidden && e.textContent === '1'));
+  await A.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await W(1200);      /* návrat k appke = obnoví ohlásenie */
+  chk('ohlásenie na koliesku', await A.$eval('.zl-znacka', e => !e.hidden && e.textContent === '1'));
   await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await snimka(A, '7-nastavenia');
   await A.click('.ns-nav button:nth-child(2)'); await A.waitForSelector('.ns-zar.caka'); await snimka(A, '8-zariadenia');
   await A.click('.ns-zar.caka .tl-hl'); await A.waitForSelector('.ok input'); await snimka(A, '9-potvrdenie');
@@ -60,7 +74,7 @@ try {
   chk('druhé zariadenie sa samo prihlásilo', await cakajNadpis(B, 'Otvoriť zákazku') || (await W(6000), await nadpis(B)) === 'Otvoriť zákazku');
   chk('druhý nie je správca-ikona ok', !!(await B.$('a[href="#/nastavenia"]')));
   // odhlásenie
-  await B.click('button[title="Odhlásiť"]'); chk('odhlásenie', await cakajNadpis(B, 'Sign in'));
+  await B.click('.zl-logo'); await B.click('.zl-menu button'); chk('odhlásenie', await cakajNadpis(B, 'Sign in'));
   chk('bez chýb v prehliadači', !A.E.length && !B.E.length, [...A.E, ...B.E].join(' | '));
 } catch (e) { zle++; console.log('CHYBA TESTU', e); }
 finally { await br.close(); web.close(); stop(); }

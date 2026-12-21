@@ -1,0 +1,81 @@
+// Pracovná plocha zákazky – JEDNA scéna (os Z hore, metre), dva pohľady na ňu:
+//   3D: perspektíva · ľavé tlačidlo otáča · pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
+//   2D: pohľad zhora · ľavé / pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
+// Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
+// Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka len scena(box) → {pohlad, zrus}.
+import * as THREE from '../vendor/three.module.min.js';
+
+const FOV = 35;
+
+export function scena(box) {
+  const r = new THREE.WebGLRenderer({antialias: true, alpha: true});
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setClearColor(0x000000, 0); box.append(r.domElement);
+  const sc = new THREE.Scene();
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x8d98a4, 1.15));
+  const slnko = new THREE.DirectionalLight(0xfff6e8, 1.5); slnko.position.set(-30, -40, 60); sc.add(slnko);
+
+  // sieť 1 m a osi v počiatku
+  const siet = new THREE.GridHelper(60, 60, 0x3C4046, 0x2C2F34); siet.rotation.x = Math.PI / 2;
+  Object.assign(siet.material, {transparent: true, opacity: 0.22, depthWrite: false}); sc.add(siet);
+  for (const [x, y, z, f] of [[1, 0, 0, 0xE0605A], [0, 1, 0, 0x7BC86C], [0, 0, 1, 0x5B9BFF]]) sc.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0.001), new THREE.Vector3(x, y, z + 0.001)]), new THREE.LineBasicMaterial({color: f})));
+
+  // stav pohľadu: spoločný stred (cieľ); 3D = vzdialenosť a uhly, 2D = metre na pixel
+  const ciel = new THREE.Vector3(0, 0, 0);
+  let pohlad = '3d', vzd = 30, azim = -Math.PI * 0.62, elev = 0.62, mpp = 0.03, sirka = 1, vyska = 1;
+  const k3 = new THREE.PerspectiveCamera(FOV, 1, 0.05, 2000); k3.up.set(0, 0, 1);
+  const k2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000); k2.up.set(0, 1, 0);
+
+  function nastavKameru() {
+    if (pohlad === '3d') {
+      const c = Math.cos(elev); k3.position.set(ciel.x + vzd * c * Math.cos(azim), ciel.y + vzd * c * Math.sin(azim), ciel.z + vzd * Math.sin(elev));
+      k3.aspect = sirka / vyska; k3.lookAt(ciel); k3.updateProjectionMatrix();
+    } else {
+      const w = sirka * mpp / 2, h = vyska * mpp / 2; Object.assign(k2, {left: -w, right: w, top: h, bottom: -h});
+      k2.position.set(ciel.x, ciel.y, 500); k2.lookAt(ciel.x, ciel.y, 0); k2.updateProjectionMatrix();
+    }
+  }
+  let ziadost = 0;
+  const kresli = () => { if (ziadost) return; ziadost = requestAnimationFrame(() => { ziadost = 0; nastavKameru(); r.render(sc, pohlad === '3d' ? k3 : k2); }); };
+  const rozmer = () => { const b = box.getBoundingClientRect(); sirka = Math.max(1, b.width); vyska = Math.max(1, b.height); r.setSize(sirka, vyska, false); r.domElement.style.width = '100%'; r.domElement.style.height = '100%'; kresli(); };
+  const ro = new ResizeObserver(rozmer); ro.observe(box);
+
+  // bod na rovine z = 0 pod kurzorom (pre približovanie k bodu)
+  const luc = new THREE.Raycaster(), rovina = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc = new THREE.Vector2(), bod = new THREE.Vector3();
+  function podKurzorom(ev) {
+    const b = r.domElement.getBoundingClientRect(); ndc.set((ev.clientX - b.left) / b.width * 2 - 1, -((ev.clientY - b.top) / b.height) * 2 + 1);
+    nastavKameru(); luc.setFromCamera(ndc, pohlad === '3d' ? k3 : k2); return luc.ray.intersectPlane(rovina, bod) ? bod.clone() : null;
+  }
+
+  // ovládanie myšou
+  let tah = null;
+  const el = r.domElement;
+  el.addEventListener('contextmenu', ev => ev.preventDefault());
+  el.addEventListener('pointerdown', ev => { el.setPointerCapture(ev.pointerId); tah = {x: ev.clientX, y: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0}; });
+  el.addEventListener('pointermove', ev => {
+    if (!tah) return; const dx = ev.clientX - tah.x, dy = ev.clientY - tah.y; tah.x = ev.clientX; tah.y = ev.clientY;
+    if (tah.otacaj) { azim -= dx * 0.006; elev = Math.min(1.5, Math.max(0.05, elev + dy * 0.006)); }
+    else if (pohlad === '3d') { const m = 2 * vzd * Math.tan(FOV * Math.PI / 360) / vyska, p = new THREE.Vector3(), h = new THREE.Vector3(); nastavKameru(); k3.matrixWorld.extractBasis(p, h, new THREE.Vector3()); ciel.addScaledVector(p, -dx * m).addScaledVector(h, dy * m); }
+    else { ciel.x -= dx * mpp; ciel.y += dy * mpp; }
+    kresli();
+  });
+  const pusti = ev => { if (tah && el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId); tah = null; };
+  el.addEventListener('pointerup', pusti); el.addEventListener('pointercancel', pusti);
+  el.addEventListener('wheel', ev => {
+    ev.preventDefault(); const f = Math.exp(Math.max(-1, Math.min(1, ev.deltaY * (ev.deltaMode ? 33 : 1) / 300))), p = podKurzorom(ev);
+    if (pohlad === '3d') { const n = Math.min(800, Math.max(0.5, vzd * f)); if (p) ciel.lerp(p, 1 - n / vzd); vzd = n; }
+    else { const n = Math.min(2, Math.max(0.0005, mpp * f)); if (p) { ciel.x = p.x + (ciel.x - p.x) * n / mpp; ciel.y = p.y + (ciel.y - p.y) * n / mpp; } mpp = n; }
+    kresli();
+  }, {passive: false});
+
+  rozmer();
+  return {
+    // prepnutie pohľadu: stred ostáva, mierka sa prenesie (to isté miesto v rovnakej veľkosti)
+    pohlad(k) {
+      if (k === pohlad || (k !== '2d' && k !== '3d')) return;
+      const m = 2 * Math.tan(FOV * Math.PI / 360) / vyska;
+      if (k === '2d') { mpp = vzd * m; ciel.z = 0; } else vzd = Math.min(800, Math.max(0.5, mpp / m));
+      pohlad = k; kresli();
+    },
+    zrus() { ro.disconnect(); cancelAnimationFrame(ziadost); r.dispose(); r.domElement.remove(); },
+  };
+}
