@@ -68,10 +68,10 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     nahlad.children.forEach(o => o.geometry && o.geometry.dispose()); nahlad.clear(); tip.hidden = true;
     if (!kresli()) { m3.docasne(null); kresliUchopy(); SC.kresli(); return; }
     const z = pracovnaZ(), K = (pisane && bodZoCisla()) || kurzor, P = body.concat(K ? [K] : []);
-    if (P.length) nahlad.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(body.map(b => v3(b, z))), bodyM));
+    if (P.length && !uchop) nahlad.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(body.map(b => v3(b, z))), bodyM));
     if (P.length > 1 && !uchop) nahlad.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.map(b => v3(b, z)).concat(nastroj === 'strecha' && P.length > 2 ? [v3(P[0], z)] : [])), ciary));
     let popis = null;
-    if (uchop && K) { const N = navrh(S.p.model.prvky, uchop, kurzor, pisane ? parseFloat(pisane.replace(',', '.')) || null : null); m3.docasne(N, [uchop.id]); popis = popisNavrhu(S.p.model.prvky, uchop, N); }
+    if (uchop && K) { const N = navrh(S.p.model.prvky, uchop, kurzor, pisane ? parseFloat(pisane.replace(',', '.')) || null : null); m3.docasne(N, [uchop.id]); kresliLice(N, new Set([...vybrane, uchop.id])); popis = popisNavrhu(S.p.model.prvky, uchop, N); }
     else if (nastroj === 'stena' && body.length && K) { const N = navrhSteny(K); m3.docasne(N.prvky, N.ids); }      // skutočná stena (s rohmi reťaze), nie len obrys
     else m3.docasne(null);
     if (K && prichytene && !pisane) nahlad.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(K, z)]), prichM));
@@ -112,11 +112,15 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   // úchopy vybratých stien (malé duté krúžky na čiare steny) a čiara líca (bordová) – vzhľad v materialy.js
   let nadUchop = null;
   const uchopy = () => zoznamUchopov(S.p.model.prvky, vybrane, p => Z.vybratelny(p, 'stena'), w => pdId(w.pd).z + w.v);
+  // čiara steny (os / líc) vybratých a upravovaných stien – dole aj hore (v 2D splynie); rovnaká pri výbere aj pri ťahaní
+  function kresliLice(prvky, ids) {
+    for (const w of prvky.filter(p => p.typ === 'stena' && ids.has(p.id) && Z.vybratelny(p, 'stena'))) {
+      const [A, B] = ciaraSteny(prvky, w), z0 = pdId(w.pd).z; for (const z of [z0, z0 + w.v]) nahlad.add(Object.assign(new THREE.Line(new THREE.BufferGeometry().setFromPoints([v3(A, z), v3(B, z)]), UCHOP.lic), {renderOrder: 999})); }
+  }
   function kresliUchopy() {
     const U = uchopy(); if (!U.length) return; const bod = u => v3(u.bod, u.z), sk = (L, mat, poradie) => { if (L.length) nahlad.add(Object.assign(new THREE.Points(new THREE.BufferGeometry().setFromPoints(L.map(bod)), mat), {renderOrder: poradie})); };
     const jeNad = u => nadUchop && nadUchop.id === u.id && nadUchop.k === u.k;
-    for (const w of S.p.model.prvky.filter(p => p.typ === 'stena' && vybrane.has(p.id) && Z.vybratelny(p, 'stena'))) {      // čiara líca dole aj hore (v 2D splynie)
-      const [A, B] = ciaraSteny(S.p.model.prvky, w), z0 = pdId(w.pd).z; for (const z of [z0, z0 + w.v]) nahlad.add(Object.assign(new THREE.Line(new THREE.BufferGeometry().setFromPoints([v3(A, z), v3(B, z)]), UCHOP.lic), {renderOrder: 999})); }
+    kresliLice(S.p.model.prvky, vybrane);
     sk(U.filter(u => !jeNad(u)), UCHOP.bod, 1000); sk(U.filter(jeNad), UCHOP.nad, 1001);
   }
   function najdiUchop(ev) {
@@ -162,7 +166,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     if (st === 'pohyb') { Object.assign(okno.style, {left: R[0] + 'px', top: R[1] + 'px', width: (R[2] - R[0]) + 'px', height: (R[3] - R[1]) + 'px'}); okno.classList.toggle('dotyk', dotyk); okno.hidden = false; return; }
     okno.hidden = true; if (st !== 'koniec') return;
     for (const id of prvkyVOkne(R, dotyk)) { if (ev.shiftKey) vybrane.delete(id); else vybrane.add(id); }
-    m3.vyber([...vybrane]); ozvi();
+    m3.vyber([...vybrane]); ozvi(); kresliNahlad(null);      // úchopy a líce aj pri výbere oknom
   });
   // obrysy prvkov na obrazovke (px) – len tie, ktoré sa dajú vybrať
   function prvkyVOkne(R, dotyk) {

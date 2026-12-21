@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 12:53 – Úchopy a čiara líca aj pri výbere oknom; čiara líca aj počas ťahania (rovnaká ako pri výbere)
+- `app/zakazka/kreslenie.js`
+
 ## 2026-12-21 12:45 – Koliesko: presný krok na zárez, plynulý dobeh podľa času (2D aj 3D); Správca: nový projekt až po tlačidle; posun steny: koniec ostáva na čiare napojenej steny, steny napojené v strede (T) idú za ňou
 - `app/model/upravy.js`
 - `app/zakazka/scena.js`
