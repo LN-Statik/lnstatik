@@ -58,7 +58,8 @@ export function chyt(C, {p, a, typy, obr, mx, my, px, smer = null, ziskane = [],
   for (const q of C.body) if (typy[q[3]]) kandidat([q[0], q[1]], q[2], q[3]);
   if (out) return out;
   if (a && typy.kolmo) for (const [P, Q, z] of C.hrany) { const e = odcitaj(Q, P), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = ((a[0] - P[0]) * e[0] + (a[1] - P[1]) * e[1]) / L2;
-    if (t >= 0 && t <= 1) { const X = [P[0] + e[0] * t, P[1] + e[1] * t]; if (Math.hypot(X[0] - a[0], X[1] - a[1]) >= 1) kandidat(X, z, 'kolmo'); } }
+    const K = t < 0 ? P : t > 1 ? Q : null, vonku = K && ziskane.some(g => Math.hypot(g[0] - K[0], g[1] - K[1]) < 1);      // mimo hrany len na predĺženie z chyteného konca
+    if (t >= 0 && t <= 1 || vonku) { const X = [P[0] + e[0] * t, P[1] + e[1] * t]; if (Math.hypot(X[0] - a[0], X[1] - a[1]) >= 1) kandidat(X, z, 'kolmo', vonku ? [[K, X]] : []); } }
   if (a && typy.dotycnica) for (const [s, r, z] of C.kruhy) { const d = Math.hypot(a[0] - s[0], a[1] - s[1]); if (d <= r) continue;
     const f = Math.atan2(a[1] - s[1], a[0] - s[0]), al = Math.acos(r / d); for (const zn of [1, -1]) kandidat([s[0] + r * Math.cos(f + zn * al), s[1] + r * Math.sin(f + zn * al)], z, 'dotycnica'); }
   if (out) return out;

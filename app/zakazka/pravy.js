@@ -181,11 +181,6 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
       for (const id of ids) { const {stena, i} = rozlozId(id), w = M.prvky.find(p => p.id === stena); if (!w || !w.pom) continue; prevezmi(w, T.get(w.id).pom); if (w.pom.kusy[i]) fn(w, w.pom.kusy[i], i); } });
     const rozmer = (k, v) => S.zmen(M => { for (const id of ids) { const {stena, i} = rozlozId(id), w = M.prvky.find(p => p.id === stena); const x = w && w.pom && (w.pom.kusy ? w.pom.kusy[i] : w.pom); if (x) x[k] = v; } });      // naviazaná ostáva naviazaná
     const out = [cast(nazovCasti), dvojica('Šírka × výška', [['šírka', spolocne(kusy, x => x.k.s), v => rozmer('s', v)], ['výška', spolocne(kusy, x => x.k.v), v => rozmer('v', v)]])];
-    if (kusy.length === 1 && !kusy[0].w.pom.kusy) {      // naviazaná pomúrnica: v rohu predĺžená alebo skrátená (21. 12. používateľ: „nech si viem nastaviť, ktorá má byť predĺžená“)
-      const w0 = kusy[0].w, roh = k => seg(k === 'a' ? 'Roh na začiatku' : 'Roh na konci', (w0.pom.rohy || {})[k] || null, [['p', 'Predĺžená'], ['s', 'Skrátená']],
-        v => S.zmen(M => { const w = M.prvky.find(p => p.id === w0.id); if (w && w.pom) { w.pom.rohy = Object.assign({}, w.pom.rohy, {[k]: v}); } }), 'data-roh-' + k);
-      out.push(cast('Rohy'), roh('a'), roh('b'));
-    }
     if (kusy.length === 1) {
       const {w} = kusy[0], k0 = w.pom.kusy ? kusy[0].k : w, n = kolmy(jednotkovy(odcitaj(k0.b, k0.a))), cislo = el => +el.value.replace(',', '.').replace(/\s/g, '');
       const vstup = (meno, ph = 'mm') => { const i = h('input', {value: '', inputmode: 'numeric', placeholder: ph, 'aria-label': meno}); i.addEventListener('keydown', ev => ev.stopPropagation()); return i; };

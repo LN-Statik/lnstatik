@@ -1,6 +1,16 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 23:34 – Pomúrnice: šikmý roh pokos, pravý preplátovanie, červené šípky prepínajú; kolmo na vodiacu čiaru; ľavá lišta J4 (Model/Spoje, symboly spojov – kostra), karta Prvky·Hladiny len pre aktívne podlažie, prepínače a rozbalenie podľa ukážky A
+- `app/model/steny.js`
+- `app/spoje/symboly.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/lavy.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/prichytenie.js`
+
 ## 2026-12-21 22:38 – Pomúrnice v rohu L kolmo (predĺžená/skrátená, voľba v paneli pomúrnice); úchop steny pustený na roh inej steny = roh L; čiary so spoločným bodom sa ťahajú spolu; ľavá lišta: rozbalenie podlaží, podlažia zhora nadol, počty len v rozbalení, ikony až pod kurzorom; vlastnosti hladiny (tlač, priehľadnosť – použije sa na ploche); plávajúce okná tmavé priesvitné
 - `app/model/pomurnica.js`
 - `app/model/steny.js`
@@ -394,20 +404,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 
 ## 2026-12-20 22:48 – meno správcu l.nagy namiesto ln (premenovanie existujúceho konta aj so zariadeniami)
 - (len dokumenty)
-
-## 2026-12-20 22:38 – nová appka od základu: jadro prihlásenia (heslo, overovacia appka, schvaľovanie zariadení), výber projektov, koliesko nastavení; stará appka odložená do vetvy stara-appka
-- `api/src/index.js`
-- `api/src/jadro/jadro.js`
-- `api/src/jadro/krypto.js`
-- `api/src/jadro/totp.js`
-- `api/src/jadro/zariadenie.js`
-- `api/src/projekty.js`
-- `app/jadro/api.js`
-- `app/jadro/obrazovka.js` → dotýka sa: app/spolocne/styl.css, app/obrazovky/nastavenia.js
-- `app/jadro/zariadenie.js`
-- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/styl.css, app/jadro/obrazovka.js
-- `app/obrazovky/projekty.js` → dotýka sa: app/spolocne/styl.css
-- `app/spolocne/styl.css` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js
-- `app/spolocne/ui.js`
-- `app/start.js` → dotýka sa: app/spolocne/styl.css
-- `app/vendor/qrcode.js (zmazaný)`

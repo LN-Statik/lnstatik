@@ -12,7 +12,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {h} from '../spolocne/ui.js';
 import {noveId, PREDVOLENE} from '../projekt/model.js';
 import {obrysStrechy, plochyStrechy, jePlocha, rozlozPlochu, idyPloch} from '../model/strecha.js';
-import {telesaStien} from '../model/steny.js';
+import {telesaStien, rohyPomurnic} from '../model/steny.js';
 import {odcitaj, priesecnik} from '../model/rovina.js';
 import {napojNaRoh, osZLica, zmenLic} from '../model/upravy.js';
 import {zoznamUchopov, ciaraSteny, navrh, popisNavrhu} from './uchopy.js';
@@ -79,13 +79,17 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     const zm = zamok || (ev.shiftKey ? 'x' : ev.ctrlKey ? 'y' : null);
     if (a && zm) { if (prichytene) vodidlo = p.slice(); p = zm === 'x' ? [p[0], a[1]] : [a[0], p[1]]; prichytene = false; vodiace = []; druh = vodidlo ? 'vodiace' : null; return [Math.round(p[0]), Math.round(p[1])]; }
     if (!prichytene && a && krok > 0) { const L = Math.hypot(p[0] - a[0], p[1] - a[1]), u = smer(a); p = [a[0] + u[0] * L, a[1] + u[1] * L]; }
-    if (!prichytene && pomocky.vodiace) { p = podlaVodiacich(p, a && krok > 0 ? [a, smer(a)] : null, obr, mx, my); if (vodiace.length) druh = 'vodiace'; }
+    if (!prichytene && pomocky.vodiace) { p = podlaVodiacich(p, a && krok > 0 ? [a, smer(a)] : null, obr, mx, my); if (vodiace.length) druh = druh || 'vodiace'; }
     return [Math.round(p[0]), Math.round(p[1])];      // na celé mm
   }
   // vodiace čiary (21. 12. používateľ: „pomocné nerušivé vodiace čiary… pomôcka s kolmicami“): vodorovne a zvislo z chytených bodov a bodov reťaze;
   // kurzor blízko čiary (VODIACE_PX) sa na ňu prichytí, pri dvoch čiarach na ich priesečník; pri orto / uhle na priesečník so smerom kreslenia
   function podlaVodiacich(p, smerKreslenia, obr, mx, my) {
-    const zdroje = ziskane.concat(body.slice(0, -1)).filter(q => !(smerKreslenia && q === body[body.length - 1])), naj = {x: null, y: null};
+    const zdroje = ziskane.concat(body.slice(0, -1)).filter(q => !(smerKreslenia && q === body[body.length - 1])), naj = {x: null, y: null}, a = body[body.length - 1];
+    if (a && !smerKreslenia && pomocky.typy.kolmo) {      // kolmo na vodiacu čiaru (21. 12. používateľ): päta kolmice z posledného bodu
+      let K = null; for (const q of zdroje) for (const X of [[a[0], q[1]], [q[0], a[1]]]) { if (Math.hypot(X[0] - a[0], X[1] - a[1]) < 1) continue; const [sx, sy] = obr(X), d = Math.hypot(sx - mx, sy - my); if (d < PRICHYT_PX && (!K || d < K.d)) K = {q, X, d}; }
+      if (K) { vodiace = [[K.q, K.X]]; druh = 'kolmo'; return K.X; }
+    }
     for (const q of zdroje) for (const os of ['x', 'y']) {      // os 'x' = zvislá čiara x = q.x, 'y' = vodorovná y = q.y
       const X = smerKreslenia ? priesecnik(smerKreslenia[0], smerKreslenia[1], q, os === 'x' ? [0, 1] : [1, 0]) : os === 'x' ? [q[0], p[1]] : [p[0], q[1]];
       if (!X) continue; const [sx, sy] = obr(X), d = Math.hypot(sx - mx, sy - my);
@@ -192,7 +196,27 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     for (const w of prvky.filter(p => p.typ === 'stena' && ids.has(p.id) && Z.vybratelny(p, 'stena'))) {
       const [A, B] = ciaraSteny(prvky, w), z0 = pdId(w.pd).z; for (const z of [z0, z0 + w.v]) nahlad.add(Object.assign(new THREE.Line(new THREE.BufferGeometry().setFromPoints([v3(A, z), v3(B, z)]), UCHOP.lic), {renderOrder: 999})); }
   }
+  // šípky pomúrnic v pravouhlom rohu (21. 12. používateľ: „nenápadné červené šípky… kliknem, predĺži sa, na druhej stene sa skráti“):
+  // pri vybratej stene sa na skrátenej pomúrnici ukáže šípka k rohu; klik = táto predĺžená, druhá skrátená
+  const sipkaM = new THREE.LineBasicMaterial({color: 0xE5484D, transparent: true, opacity: 0.85, depthTest: false, toneMapped: false});
+  let sipky = [];
+  function kresliSipky() {
+    sipky = []; if (nastroj !== 'vyber' || uchop || !vybrane.size) return;
+    for (const r of rohyPomurnic(S.p.model.prvky.filter(p => p.typ === 'stena' && Z.viditelny(p, 'stena')))) {
+      if (!vybrane.has(r.w.id) && !vybrane.has(r.o.id)) continue;
+      const w = r.w, P = w[r.k], Q = w[r.k === 'a' ? 'b' : 'a'], L = Math.hypot(P[0] - Q[0], P[1] - Q[1]); if (L < 1) continue;
+      const von = [(P[0] - Q[0]) / L, (P[1] - Q[1]) / L], n = [-von[1], von[0]], z = pdId(w.pd).z + w.v + w.pom.v + 5, d = r.o.pom.s / 2 + 160, dl = Math.min(260, L / 3);      // šípka kúsok od rohu (nie na úchope)
+      const T = [P[0] - von[0] * d, P[1] - von[1] * d], A0 = [T[0] - von[0] * dl, T[1] - von[1] * dl], hr = 70, H = s => [T[0] - von[0] * hr + n[0] * s * hr * 0.6, T[1] - von[1] * hr + n[1] * s * hr * 0.6];
+      nahlad.add(Object.assign(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([A0, T, H(1), T, H(-1), T].map(b => v3(b, z))), sipkaM), {renderOrder: 1003}));
+      sipky.push({r, bod: [(A0[0] + T[0]) / 2, (A0[1] + T[1]) / 2], z});
+    }
+  }
+  function sipkaPod(ev) {
+    const rc = plocha.getBoundingClientRect(), mx = ev.clientX - rc.left, my = ev.clientY - rc.top;
+    return sipky.find(x => { const [sx, sy] = SC.naObrazovku(v3(x.bod, x.z)); return Math.hypot(sx - mx, sy - my) <= 9; });
+  }
   function kresliUchopy() {
+    kresliSipky();
     const U = uchopy(); if (!U.length) return; const bod = u => v3(u.bod, u.z), sk = (L, mat, poradie) => { if (L.length) nahlad.add(Object.assign(new THREE.Points(new THREE.BufferGeometry().setFromPoints(L.map(bod)), mat), {renderOrder: poradie})); };
     const jeNad = u => nadUchop && nadUchop.id === u.id && nadUchop.k === u.k;
     kresliLice(S.p.model.prvky, vybrane);
@@ -234,6 +258,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   SC.naKlik(ev => {
     posledny = ev;
     // Shift + klik = len výber (odobrať), úchop sa nechytá
+    if (nastroj === 'vyber' && !uchop && !ev.shiftKey && !najdiUchop(ev)) { const x = sipkaPod(ev); if (x) {      // úchop má prednosť pred šípkou
+      const {r} = x; S.zmen(M => { const w = M.prvky.find(p => p.id === r.w.id), o = M.prvky.find(p => p.id === r.o.id); if (w && w.pom && o && o.pom) { w.pom.rohy = Object.assign({}, w.pom.rohy, {[r.k]: 'p'}); o.pom.rohy = Object.assign({}, o.pom.rohy, {[r.kO]: 's'}); } }); return; } }
     if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = najdiUchop(ev); if (u) { uchop = u; nadUchop = null; m3.nad(null); body = [u.pevny.slice()]; kurzor = u.bod.slice(); kresliNahlad(ev); return; } }
     if (nastroj === 'vyber' && !uchop) { const id = zasahPrvku(ev);
       // klik = len tento prvok, Shift + klik = pridať / odobrať (21. 12. používateľ)

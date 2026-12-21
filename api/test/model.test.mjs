@@ -1,5 +1,5 @@
 // Test geometrie modelu: steny (rohy L, T, pokračovanie), strecha (valba, sedlo, pult, presah, chyby), späť / dopredu.
-import {telesaStien} from '../../app/model/steny.js';
+import {telesaStien, rohyPomurnic} from '../../app/model/steny.js';
 import {kolizie} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
 import {plochyStrechy, obrysStrechy, zmazPlochy} from '../../app/model/strecha.js';
@@ -112,6 +112,13 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     const st2 = (id, a, b) => ({id, typ: 'stena', pd: 'p1', a, b, t: 300, v: 2800, pom: {s: 145, v: 45}}), W = [st2('s1', [0, 0], [6000, 0]), st2('s2', [6000, 0], [6000, 4000])];
     const T1 = telesaStien(W), x1 = Math.max(...T1.get('s1').pom.map(p => p[0])); W[1].pom.rohy = {a: 'p'}; const T2 = telesaStien(W), y2 = Math.min(...T2.get('s2').pom.map(p => p[1]));
     chk('pomúrnice v rohu: kolmo, predĺžená / skrátená podľa voľby, bez prieniku', Math.abs(x1 - 6072.5) < 1 && T1.get('s1').pom.filter(p => p[0] > 6000).length === 2 && Math.abs(y2 + 72.5) < 1 && kolizie(W, () => 0).length === 0, JSON.stringify([T1.get('s1').pom, T2.get('s2').pom]));
+  }
+  { // pomúrnice v šikmom rohu pokosom; pravouhlé rohy so šípkou len na skrátenej strane
+    const st2 = (id, a, b) => ({id, typ: 'stena', pd: 'p1', a, b, t: 300, v: 2800, pom: {s: 145, v: 45}});
+    const W = [st2('s1', [0, 0], [6000, 0]), st2('s2', [6000, 0], [7500, 4000])], B = telesaStien(W).get('s1').pom;
+    chk('šikmý roh: pomúrnice pokosom (nie kolmo)', Math.abs(B[2][0] - B[3][0]) > 20 && kolizie(W, () => 0).length === 0, JSON.stringify(B));
+    const R = rohyPomurnic([st2('s1', [0, 0], [6000, 0]), st2('s2', [6000, 0], [6000, 4000])]);
+    chk('šípky pomúrnic: pravouhlý roh – len skrátená (novšia) strana', R.length === 1 && R[0].w.id === 's2' && R[0].k === 'a' && rohyPomurnic(W).length === 0, JSON.stringify(R.map(r => [r.w.id, r.k])));
   }
   { // posun: stena aj s kusmi pomúrnice, plocha = celá strecha, kus pomúrnice sám, kresba
     const w = st('s1', [0, 0], [6000, 0]); w.pom = {s: 145, v: 45, kusy: [{a: [0, 0], b: [3000, 0], s: 145, v: 45}]};

@@ -46,9 +46,11 @@ function styk(w, k, u, steny) {
           return [plus(P, von, s), kolmy(u)]; };
       }
       return cast => { const hw = sirka(w, cast) / 2, ho = (cast === 'pom' && o.pom ? o.pom.s : o.t) / 2;
-        // pomúrnica v rohu L nikdy šikmo (21. 12. používateľ: „na stavbe to takto nikto nezarezáva“): kolmo; druhá stena bez pomúrnice → až po jej vonkajší líc,
-        // dve pomúrnice → jedna predĺžená (po vonkajší líc druhej), druhá skrátená (po jej vnútorný líc); ktorá je predĺžená, určí pom.rohy[k] ('p' | 's'), inak staršia
-        if (cast === 'pom') { const dlha = !o.pom || predlzena(w, k, o, kO, steny), X = priesecnik(P, u, ...lic(dlha ? -so : so)(cast)); if (X) return [X, kolmy(u)]; }
+        // pomúrnica v pravouhlom rohu L kolmo (21. 12. používateľ: „na stavbe to takto nikto nezarezáva“): druhá stena bez pomúrnice → až po jej vonkajší líc,
+        // dve pomúrnice → jedna predĺžená (po vonkajší líc druhej), druhá skrátená (po jej vnútorný líc); ktorá je predĺžená, určí pom.rohy[k] ('p' | 's'), inak staršia.
+        // V inom uhle (21. 12.: „v takomto prípade by to malo byť zošikmené“): dve pomúrnice pokosom, bez pomúrnice na druhej stene po jej vonkajší líc.
+        if (cast === 'pom' && pravyUhol(dO, dW)) { const dlha = !o.pom || predlzena(w, k, o, kO, steny), X = priesecnik(P, u, ...lic(dlha ? -so : so)(cast)); if (X) return [X, kolmy(u)]; }
+        if (cast === 'pom' && !o.pom) return lic(-so)(cast);
         const roh = zn => priesecnik(plus(w.a, kolmy(u), zn * sw * hw), u, plus(o.a, no, zn * so * ho), uo);      // +1 vnútorný, −1 vonkajší roh
         const I = roh(1), V = roh(-1); return I && V ? [I, jednotkovy(odcitaj(V, I))] : lic(strana)(cast); };
     }
@@ -63,6 +65,19 @@ function predlzena(w, k, o, kO, steny) {
   const a = w.pom && w.pom.rohy && w.pom.rohy[k], b = o.pom && o.pom.rohy && o.pom.rohy[kO];
   if (a) return a === 'p'; if (b) return b === 's';
   return steny.indexOf(w) < steny.indexOf(o);
+}
+const PRAVY_TOL = 5;      // ° – roh sa berie ako pravouhlý (pomúrnice preplátované kolmo)
+const pravyUhol = (d1, d2) => Math.abs(skalar(jednotkovy(d1), jednotkovy(d2))) < Math.sin(PRAVY_TOL * Math.PI / 180);
+// pravouhlé rohy dvoch naviazaných pomúrnic: pre každý roh skrátená strana {w, k, o, kO} (tam sa ukáže šípka na predĺženie)
+export function rohyPomurnic(steny) {
+  const out = [];
+  for (const w of steny) { if (!w.pom || w.pom.kusy) continue;
+    for (const k of ['a', 'b']) { const P = w[k];
+      for (const o of steny) { if (o === w || o.pd !== w.pd || !o.pom || o.pom.kusy) continue; const kO = rovnake(o.a, P, TOL) ? 'a' : rovnake(o.b, P, TOL) ? 'b' : null; if (!kO) continue;
+        if (steny.filter(x => x !== w && x.pd === w.pd && (rovnake(x.a, P, TOL) || rovnake(x.b, P, TOL))).length !== 1) continue;      // len roh dvoch stien (nie uzol)
+        const dO = odcitaj(o[kO === 'a' ? 'b' : 'a'], P), dW = odcitaj(w[k === 'a' ? 'b' : 'a'], P);
+        if (pravyUhol(dO, dW) && !predlzena(w, k, o, kO, steny)) out.push({w, k, o, kO}); } } }
+  return out;
 }
 const ostryUhol = (d1, d2) => Math.acos(Math.max(-1, Math.min(1, skalar(jednotkovy(d1), jednotkovy(d2))))) * 180 / Math.PI < POKOS_MIN - 1e-6;
 
