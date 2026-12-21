@@ -3,9 +3,11 @@
 //   stena   {id, typ:'stena', pd, hl, a:[x,y], b:[x,y], t (hrúbka), v (vrch pomúrnice od podlahy), pom:{s, v} (šírka, výška pomúrnice)}
 //   strecha {id, typ:'strecha', pd, hl, body:[[x,y]…] (obrys = vonkajší líc stien), hrany:[{d:'sklon'|'stit', u (°)}], presah, dz (výška odkvapu od vrchu stien)}
 // Predvolené hodnoty sú tu na jednom mieste a v appke sa dajú zmeniť (pravý panel pri nástroji).
-// Vlastník: tento súbor; zvonka novyProjekt, doplnModel, PREDVOLENE, noveId, platneCislo, menoPriecinka.
+// Vlastník: tento súbor; zvonka novyProjekt, doplnModel, PREDVOLENE, POMURNICE, noveId, platneCislo, menoPriecinka.
 export const VERZIA_MODELU = 1;
-export const PREDVOLENE = {podlazie: {n: '1.NP', z: 0, h: 2800}, stena: {t: 300, pom: {s: 145, v: 145}}, strecha: {u: 35, presah: 500, dz: 0}};
+// pomúrnica podľa druhu strechy (21. 12. používateľ: „145 × 45 pre väzníky, 140 × 140 pre klasiku“)
+export const POMURNICE = [['vazniky', 'Väzníky', {s: 145, v: 45}], ['klasika', 'Klasika', {s: 140, v: 140}]];
+export const PREDVOLENE = {podlazie: {n: '1.NP', z: 0, h: 2800}, stena: {t: 300, pom: POMURNICE[0][2]}, strecha: {u: 35, presah: 500, dz: 0}};
 
 export function novyProjekt({cislo, nazov = '', klient = '', miesto = '', zdroj = 'novy'}) {
   const teraz = new Date().toISOString();

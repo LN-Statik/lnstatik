@@ -4,10 +4,10 @@
 //   Strešná rovina: sklon, presah, odkvap od vrchu stien; pri jednej streche hrany (sklon / štít, uhol).
 // Hodnoty sa zapisujú po Enter alebo odchode z poľa; pri viacerých prvkoch s rôznou hodnotou je pole prázdne („rôzne“).
 // Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie}) → {prvok}.
-import {h} from '../spolocne/ui.js';
+import {h, s} from '../spolocne/ui.js';
+import {POMURNICE} from '../projekt/model.js';
 import {odcitaj, jednotkovy, kolmy, dlzka} from '../model/rovina.js';
 import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic} from '../model/upravy.js';
-import {s} from '../spolocne/ui.js';
 
 const mmT = v => v == null ? '' : String(Math.round(v));
 
@@ -23,7 +23,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     return h('label', {trieda: 'rp-r'}, h('span', {}, popis), i, h('i', {}, jednotka));
   };
   const REF = [['os', 'Os'], ['l', 'Ľavý líc'], ['p', 'Pravý líc']];
-  const seg = (popis, hodnota, moz, ulozit) => h('div', {trieda: 'rp-r rp-segr'}, h('span', {}, popis), h('div', {trieda: 'rp-seg'}, moz.map(([k, n]) => h('button', {type: 'button', trieda: hodnota === k ? 'on' : '', 'data-ref': k, onclick: () => ulozit(k)}, n))));
+  const seg = (popis, hodnota, moz, ulozit, znak = 'data-ref') => h('div', {trieda: 'rp-r rp-segr'}, h('span', {}, popis), h('div', {trieda: 'rp-seg'}, moz.map(([k, n]) => h('button', {type: 'button', trieda: hodnota === k ? 'on' : '', [znak]: k, onclick: () => ulozit(k)}, n))));
   // šípka v smere (svet: x doprava, y hore) – na obrazovke otočená
   const sipka = ([x, y]) => s('svg', {viewBox: '0 0 16 16', width: 14, height: 14, class: 'ik', 'aria-hidden': 'true'}, s('path', {d: 'M2 8h11M9 4l4 4-4 4', transform: `rotate(${(-Math.atan2(y, x) * 180 / Math.PI).toFixed(1)} 8 8)`, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}));      // otočenie atribútom SVG (prísna ochrana stránky nedovolí štýl v atribúte)
   const nadpis = t => h('div', {trieda: 'rp-h'}, h('b', {}, t));
@@ -33,6 +33,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     return [nadpis('Murovaná stena'), seg('Kreslí sa', o.ref, REF, v => n(x => { x.ref = v; })), pole('Hrúbka', o.t, 'mm', v => n(x => { x.t = v; })),
       pole('Výška', o.v, 'mm', v => n(x => { x.v = v; }), {prazdne: true, placeholder: String(Z.podlazie().h)}),
       h('label', {trieda: 'rp-r rp-ch'}, h('span', {}, 'Pomúrnica'), h('input', {type: 'checkbox', checked: o.pom, onchange: ev => n(x => { x.pom = ev.target.checked; })})),
+      o.pom ? seg('Pomúrnica pre', (POMURNICE.find(([, , r]) => r.s === o.ps && r.v === o.pv) || [null])[0], POMURNICE.map(([k, nazov, r]) => [k, nazov + ' ' + r.s + ' × ' + r.v]), k => n(x => { const r = POMURNICE.find(q => q[0] === k)[2]; x.ps = r.s; x.pv = r.v; }), 'data-pom') : null,
       o.pom ? pole('Pomúrnica šírka', o.ps, 'mm', v => n(x => { x.ps = v; })) : null, o.pom ? pole('Pomúrnica výška', o.pv, 'mm', v => n(x => { x.pv = v; })) : null]; }
   function nastrojStrecha() { const o = K.moznosti.strecha, n = fn => K.nastav(M => fn(M.strecha));
     return [nadpis('Strešná rovina'), pole('Sklon', o.u, '°', v => n(x => { x.u = v; }), {max: 89}), pole('Presah', o.presah, 'mm', v => n(x => { x.presah = v; }), {min: 0}),

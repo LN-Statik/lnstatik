@@ -112,7 +112,7 @@ try {
     let p = await subor(), W4 = p.model.prvky.filter(x => x.typ === 'stena');
     chk('4 steny uložené v súbore', W4.length === 4, JSON.stringify(p.model.prvky.map(x => [x.a, x.b])));
     chk('rozmery 6 × 4 m (orto + číslo)', JSON.stringify(W4.map(w => w.b)) === JSON.stringify([[6000, 0], [6000, 4000], [0, 4000], [0, 0]]), JSON.stringify(W4.map(w => w.b)));
-    chk('podlažie, hladina a predvolené hodnoty', W4.every(w => w.pd === 'p1' && w.hl === 'h1' && w.t === 300 && w.v === 2800 && w.pom && w.pom.s === 145));
+    chk('podlažie, hladina a predvolené hodnoty', W4.every(w => w.pd === 'p1' && w.hl === 'h1' && w.t === 300 && w.v === 2800 && w.pom && w.pom.s === 145 && w.pom.v === 45));      // pomúrnica pre väzníky 145 × 45
     // strecha: rohy stien (prichytenie), klik na prvý bod = hotovo
     const mpp = await A.$eval('.zp', e => 30 * 2 * Math.tan(17.5 * Math.PI / 180) / e.getBoundingClientRect().height * 1000), px = (x, y) => [R.x + x / mpp, R.y - y / mpp];      // 2D po prepnutí z 3D: mierka z 3D pohľadu (vzdialenosť 30 m, FOV 35°)
     await A.click('[data-nastroj=strecha]'); await A.click('[data-pomocka=orto]');
@@ -186,7 +186,10 @@ try {
         chk('Shift + koliesko pri kreslení: Ľavý líc', await A.$eval('.rp [data-ref=l]', b => b.classList.contains('on')));
         await shiftKoliesko(-100); chk('Shift + koliesko späť: Os', await A.$eval('.rp [data-ref=os]', b => b.classList.contains('on')));
         await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); }
-      await A.click('[data-nastroj=stena]'); await A.click('.rp [data-ref=l]'); await W(150);
+      await A.click('[data-nastroj=stena]'); await W(150); chk('kreslenie steny: pomúrnica pre väzníky 145 × 45 predvolene', await A.$eval('.rp [data-pom=vazniky]', b => b.classList.contains('on')));
+      await A.click('.rp [data-pom=klasika]'); await W(150); chk('pomúrnica pre klasiku: 140 × 140', await A.$eval('.rp [data-pom=klasika]', b => b.classList.contains('on')) && (await A.$$eval('.rp-r input', I => I.map(i => i.value))).includes('140'));
+      await A.click('.rp [data-pom=vazniky]'); await W(150);
+      await A.click('.rp [data-ref=l]'); await W(150);
       await klik(...px(-6000, -2000)); await A.mouse.move(...px(-4000, -2000 + 10)); await W(100); await A.keyboard.down('Shift'); await A.mouse.move(...px(-4000, -1990)); await W(100); await A.keyboard.type('3000'); await A.keyboard.press('Enter'); await A.keyboard.up('Shift'); await W(150);
       await A.keyboard.press('Escape'); await W(700); const nw = (await subor()).model.prvky.filter(x => x.typ === 'stena').slice(-1)[0];
       chk('kreslenie po ľavom líci: os o polovicu hrúbky vedľa', JSON.stringify([nw.a, nw.b, nw.ref]) === '[[-6000,-2150],[-3000,-2150],"l"]', JSON.stringify([nw.a, nw.b, nw.ref]));

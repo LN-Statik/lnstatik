@@ -1,6 +1,10 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 13:40 – Pomúrnica podľa strechy: Väzníky 145 × 45 (predvolene), Klasika 140 × 140 – voľba v nastaveniach kreslenia steny
+- `app/projekt/model.js`
+- `app/zakazka/pravy.js`
+
 ## 2026-12-21 13:28 – Stena celá po vrch, pomúrnica vo vrchu steny (líc na hornej hrane steny); bordová kreslená čiara pri kreslení steny v 2D aj 3D; strecha sa prichytí aj na rohy líc stien; nitkový kríž namiesto ruky; okno ako klik (Shift pridá)
 - `app/spolocne/kriz.svg`
 - `app/spolocne/styl.css`
