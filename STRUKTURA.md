@@ -18,6 +18,8 @@ app/
     model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
     kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
+    prichytenie.js          body a hrany na prichytenie (rohy, stredy, na čiaru) všetkých viditeľných prvkov vo svojej výške, aj pomúrnica
+    nastaveniaPomocok.js    okno nastavení pomôcok (pravé tlačidlo na prichytení / orte / uhle): druhy prichytenia, vodiace čiary
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
     kresba3d.js             kresba na ploche (hrubé čiary, typy čiar) – rovnako 2D aj 3D
@@ -37,6 +39,7 @@ app/
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
     stav.js                 jediné miesto, ktoré mení model; späť / dopredu (najviac 100 krokov)
     upravy.js               úpravy stien: posun konca (úchop), posun líca, hrúbka s lícom na mieste, os z líca, napojenie na roh líca inej steny – rohy ostávajú spojené
+    posun.js                posun vybratých prvkov o vektor (stena s pomúrnicou, strecha, kus pomúrnice, kresba)
     kresba.js               kresba: čiara, obdĺžnik, kruh; štýl (hrúbka, farba, typ čiary s popisom, mierka typu), čiarky podľa vzoru
     pomurnica.js            pomúrnica ako samostatný prvok: naviazaná na stenu, po ručnej úprave vlastné kusy (posun, konce, rozdelenie, naviazanie späť)
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)

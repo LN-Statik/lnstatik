@@ -1,11 +1,12 @@
 // Dolná lišta zákazky – tri ostrovčeky v strede dole (ako v starej appke):
-//   nástroje: Výber | Stena · Stĺp · Prút · Väzník · Strešná rovina | podlažie · len toto podlažie | Úpravy
-//   pomôcky:  Čiara · Kóta · Meranie | prichytenie · orto · uhol (krok °)
+//   nástroje: Výber | Stena · Stĺp · Prút · Väzník · Strešná rovina | podlažie · len toto podlažie | Posunúť · Úpravy
+//   pomôcky:  Čiara · Kóta · Meranie | prichytenie · orto · uhol (krok °); pravé tlačidlo na nich = nastavenia pomôcok
 //   pohľad:   mriežka · zobrazenie prvkov · celý pohľad
 // Bez súboru projektu (.lns) sa kresliť nedá – nástroje sú vypnuté. Čo ešte nie je, je vypnuté s popisom „pripravujeme“.
 // Vlastník: tento súbor; zvonka dolnaLista({naMriezku, naCelyPohlad, kreslenie, stav, zobrazenie}) → {prvok, mriezka(on)}.
 import {h, s} from '../spolocne/ui.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
+import {oknoPomocok} from './nastaveniaPomocok.js';
 
 const svg = (...d) => s('svg', {viewBox: '0 0 20 20', width: 19, height: 19, class: 'ik ik-pohlad', 'aria-hidden': 'true'}, ...d);
 const IK = {
@@ -25,8 +26,10 @@ export function dolnaLista({naMriezku, naCelyPohlad, kreslenie: K, stav: S, zobr
   const pod = h('select', {trieda: 'zd-pod', title: 'podlažie – nové prvky sa kreslia doň', 'aria-label': 'podlažie', disabled: !K, onchange: () => Z.nastav(st => { st.podlazie = pod.value; })});
   const len = tl(ikonaK('lenPodlazie'), 'len toto podlažie – ostatné skryť a nevyberať', K ? () => Z.nastav(st => { st.lenPodlazie = !st.lenPodlazie; }) : null);
   const nastroje = h('div', {trieda: 'zd-ostrov'}, n('vyber', 'vyber', 'Výber'), odd(), n('stena', 'stena', 'Stena – klikaj body osi; Esc ukončí; číslo + Enter = dĺžka'), pr('stlp', 'Stĺp'), pr('prut', 'Prút'), pr('vaznik', 'Väzník'), n('strecha', 'strecha', 'Strešná rovina – klikaj vonkajší obrys stien; klik na prvý bod alebo Enter = hotovo'),
-    odd(), pod, len, odd(), pr('upravy', 'Úpravy – kopírovať, posunúť, zrkadliť'));
-  const p = (k, ik, nazov) => tl(ikonaK(ik), nazov, K ? () => K.nastav((_, P) => { P[k] = !P[k]; }) : null, {'data-pomocka': k});
+    odd(), pod, len, odd(), n('posun', 'posun', 'Posunúť vybraté (V) – bod odkiaľ, bod kam; číslo + Enter = vzdialenosť'), pr('upravy', 'Úpravy – kopírovať, zrkadliť'));
+  let okno = null;      // nastavenia pomôcok: pravé tlačidlo na prichytení, orte alebo uhle
+  const nastavenia = ev => { ev.preventDefault(); if (!K) return; if (okno && okno.otvorene()) { okno.zavri(); return; } okno = oknoPomocok(pomocky, K); };
+  const p = (k, ik, nazov) => { const b = tl(ikonaK(ik), nazov + ' · pravé tlačidlo = nastavenia', K ? () => K.nastav((_, P) => { P[k] = !P[k]; }) : null, {'data-pomocka': k}); b.addEventListener('contextmenu', nastavenia); return b; };
   const krok = h('input', {trieda: 'zd-krok', inputmode: 'numeric', title: 'krok uhla (°)', 'aria-label': 'krok uhla', disabled: !K, onchange: () => { const v = Math.round(+krok.value); if (v > 0 && v <= 90) K.nastav((_, P) => { P.krok = v; }); else krok.value = K.pomocky.krok; }});
   const pomocky = h('div', {trieda: 'zd-ostrov'}, n('ciara', 'ciara', 'Čiara – klikaj body; Enter, Esc alebo pravé tlačidlo ukončí'), n('obdlznik', 'obdlznik', 'Obdĺžnik – dva protiľahlé rohy'), n('kruh', 'kruh', 'Kruh – stred a polomer (alebo číslo)'), pr('kota', 'Kóta'), pr('meranie', 'Meranie'), odd(),
     p('prichytenie', 'prichytenie', 'prichytenie na body prvkov'), p('orto', 'orto', 'orto – len vodorovne a zvislo (F8)'), p('uhol', 'uhol', 'uhol po krokoch'), krok, h('span', {trieda: 'zd-st'}, '°'));

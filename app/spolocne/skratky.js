@@ -1,6 +1,8 @@
 // Skratky – voľby ovládania ako v AutoCADe (21. 12. používateľ: „pravé tlačidlo myši ako Enter… keď kliknem znova, nech sa použije posledný príkaz“).
-// Obe predvolene vypnuté. Pamätá si ich tento počítač (trvalé úložisko prehliadača, kľúč KS – nič citlivé, len dve voľby).
-// Vlastník: tento súbor; zvonka SKRATKY (zoznam volieb), KLAVESY (pevné klávesy), skratky() → {pravyEnter, pravyOpakuj}, nastavSkratku(k, on).
+// Obe predvolene vypnuté. Pamätá si ich tento počítač (trvalé úložisko prehliadača, kľúč KS – nič citlivé, len voľby ovládania).
+// Aj naposledy použitá čiara steny pri kreslení (21. 12. používateľ: „nech si appka pamätá líce, ktoré bolo naposledy použité… vždy nech začne kresliť tou“).
+// Vlastník: tento súbor; zvonka SKRATKY (zoznam volieb), KLAVESY (pevné klávesy), skratky() → {pravyEnter, pravyOpakuj}, nastavSkratku(k, on), posledneLice(), zapamatajLice(r),
+//   volbyPomocok() / ulozPomocky({typy, vodiace}) – druhy prichytenia a vodiace čiary (nastavenia pomôcok pri kreslení).
 const KS = 'lns_skratky';
 export const SKRATKY = [
   ['pravyEnter', 'Pravé tlačidlo myši = Enter', 'Pravé tlačidlo aj klávesa Enter počas príkazu potvrdí a príkaz ukončí – aj keď práve ťaháš stenu (rozkreslený úsek sa zahodí); strecha s aspoň 3 bodmi sa dokončí.'],
@@ -8,8 +10,13 @@ export const SKRATKY = [
 ];
 // pevné klávesy (vždy zapnuté) – v nastaveniach sa len ukážu
 export const KLAVESY = [['F8', 'Orto – zapnúť / vypnúť'], ['Shift / Ctrl (podržať)', 'Kreslenie v smere X / Y od posledného bodu, dĺžka podľa bodu pod kurzorom'], ['Esc', 'Zrušiť rozkreslené / ukončiť príkaz / zrušiť výber'], ['Delete', 'Zmazať vybraté'], ['Ctrl + Z / Ctrl + Y', 'Späť / dopredu']];
-export function skratky() {
-  let o = {}; try { o = JSON.parse(localStorage.getItem(KS) || '{}') || {}; } catch (e) { o = {}; }
-  return {pravyEnter: o.pravyEnter === true, pravyOpakuj: o.pravyOpakuj === true};
-}
-export function nastavSkratku(k, on) { const o = skratky(); o[k] = !!on; try { localStorage.setItem(KS, JSON.stringify(o)); } catch (e) { /* nezapamätá sa */ } }
+const citaj = () => { try { return JSON.parse(localStorage.getItem(KS) || '{}') || {}; } catch (e) { return {}; } };
+const zapis = o => { try { localStorage.setItem(KS, JSON.stringify(o)); } catch (e) { /* nezapamätá sa */ } };
+export function skratky() { const o = citaj(); return {pravyEnter: o.pravyEnter === true, pravyOpakuj: o.pravyOpakuj === true}; }
+export function nastavSkratku(k, on) { const o = citaj(); o[k] = !!on; zapis(o); }
+export const posledneLice = () => { const r = citaj().lic; return ['os', 'l', 'p'].includes(r) ? r : 'os'; };
+export function zapamatajLice(r) { const o = citaj(); if (o.lic !== r) { o.lic = r; zapis(o); } }
+// nastavenia pomôcok: druhy prichytenia (predvolene všetky) a vodiace čiary (predvolene vypnuté – nová vec)
+export function volbyPomocok() { const o = citaj().pom || {}, t = o.typy || {};
+  return {typy: {koncove: t.koncove !== false, stredy: t.stredy !== false, hrany: t.hrany !== false}, vodiace: o.vodiace === true}; }
+export function ulozPomocky({typy, vodiace}) { const o = citaj(), n = {typy: Object.assign({}, typy), vodiace: !!vodiace}; if (JSON.stringify(o.pom) !== JSON.stringify(n)) { o.pom = n; zapis(o); } }

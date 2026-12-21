@@ -123,11 +123,16 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zp{position:relative;isolation:isolate;flex:1;min-height:0;background:linear-gradient(180deg,#1A1C1E 0%,#141517 55%,#0E0F10 100%);touch-action:none}
 .zp canvas{display:block;cursor:url(kriz.svg) 12 12,crosshair}
 .zd{position:absolute;left:304px;right:0;bottom:12px;display:flex;justify-content:center;gap:12px;pointer-events:none}      /* pevná poloha: stred plochy vedľa miesta ľavého panela – nepohne sa pri skrytí panela ani po načítaní projektu */
-.zd-ostrov{display:flex;align-items:center;gap:3px;padding:4px 6px;border:1px solid rgba(255,255,255,.05);border-radius:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto}
+.zd-ostrov{position:relative;display:flex;align-items:center;gap:3px;padding:4px 6px;border:1px solid rgba(255,255,255,.05);border-radius:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto}
 .zd-ostrov button{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#BAC3CD;cursor:pointer}
 .zd-ostrov button:hover:not(:disabled){background:rgba(255,255,255,.05)}
 .zd-ostrov button.on{background:rgba(255,255,255,.07);color:#fff}
 .zd-ostrov button:disabled{opacity:.35;cursor:default}
+.zd-okno{position:absolute;right:0;bottom:calc(100% + 8px);width:240px;padding:8px 14px 10px;border-radius:14px;background:#16181B;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:12px;color:#8A96A3;cursor:default}
+.zd-ok-sk{height:26px;display:flex;align-items:center;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.zd-ok-sk + .zd-ok-r{margin-top:0}
+.zd-ok-r ~ .zd-ok-sk{margin-top:6px;border-top:1px solid rgba(255,255,255,.06);padding-top:6px}
+.zd-ok-r{display:flex;align-items:center;justify-content:space-between;min-height:30px;cursor:pointer}
 .ik .siet-vypln{fill:#8A96A3;fill-opacity:.15;stroke:none}
 .ik .siet{stroke:#8A96A3;opacity:.85}
 .ik .drevo-vypln{fill:#C9A060;fill-opacity:.45;stroke:none}

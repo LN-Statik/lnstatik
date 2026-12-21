@@ -15,6 +15,7 @@ const D = {
   upravy: [["path",{"d":"M3 17l2-6 8-8 4 4-8 8z","fill":"#5B9BF0","fill-opacity":".25","stroke":"none"}],["g",{"stroke":"#5B9BF0","stroke-width":"1.3"},[["path",{"d":"M3 17l2-6 8-8 4 4-8 8zM11 5l4 4M5 11l4 4"}]]]],
   ciara: [["path",{"d":"M4.5 15.5 15.5 4.5"}],["circle",{"cx":"4","cy":"16","r":"2.2","fill":"#A98BF5","stroke":"none"}],["circle",{"cx":"16","cy":"4","r":"2.2","fill":"#A98BF5","stroke":"none"}]],
   obdlznik: [["path",{"d":"M4 5.5h12v9H4z"}],["circle",{"cx":"4","cy":"14.5","r":"2.2","fill":"#A98BF5","stroke":"none"}],["circle",{"cx":"16","cy":"5.5","r":"2.2","fill":"#A98BF5","stroke":"none"}]],
+  posun: [["rect",{"x":"6.5","y":"6.5","width":"7","height":"7","rx":"1","fill":"#5B9BF0","fill-opacity":".3","stroke":"#5B9BF0"}],["path",{"d":"M10 1.8v3.4M10 14.8v3.4M1.8 10h3.4M14.8 10h3.4M8.4 3.3 10 1.8l1.6 1.5M8.4 16.7l1.6 1.5 1.6-1.5M3.3 8.4 1.8 10l1.5 1.6M16.7 8.4l1.5 1.6-1.5 1.6"}]],
   kruh: [["circle",{"cx":"10","cy":"10","r":"6.5"}],["circle",{"cx":"10","cy":"10","r":"2","fill":"#A98BF5","stroke":"none"}],["circle",{"cx":"16.5","cy":"10","r":"2","fill":"#A98BF5","stroke":"none"}]],
   kota: [["path",{"d":"M3 13h14M3 9.5v7M17 9.5v7M6 11l-3 2 3 2M14 11l3 2-3 2"}],["circle",{"cx":"10","cy":"7","r":"1.8","fill":"#E89A4A","stroke":"none"}]],
   meranie: [["path",{"d":"M2.5 13.5 13.5 2.5l4 4-11 11z","fill":"#E0B040","fill-opacity":".35"}],["path",{"d":"M6 10l1.5 1.5M8.5 7.5l1.5 1.5M11 5l1.5 1.5"}]],

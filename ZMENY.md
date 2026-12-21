@@ -1,6 +1,17 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 20:40 – Pamätá sa čiara steny; prichytenie na rohy a stredy všetkých prvkov (aj pomúrnica, v 3D vo svojej výške); vodiace čiary (voľba, predvolene vypnutá); nastavenia pomôcok pravým tlačidlom; značky prichytenia pri kurzore, kríž sa nemení nad úchopom; menšie úchopy; jemnejšia pomocná čiara; Posunúť (V)
+- `app/model/posun.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/skratky.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/nastaveniaPomocok.js`
+- `app/zakazka/prichytenie.js`
+
 ## 2026-12-21 19:32 – Diagnostika: voľba v Správca → Umiestnenia (predvolene vypnutá); appka sama zapisuje posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene najviac raz za 3 s, pri chybe hneď
 - `app/spolocne/priecinok.js`
 - `app/zakazka/diagnostika.js`

@@ -3,6 +3,8 @@ import {telesaStien} from '../../app/model/steny.js';
 import {kolizie} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
 import {plochyStrechy, obrysStrechy, zmazPlochy} from '../../app/model/strecha.js';
+import {posunPrvky} from '../../app/model/posun.js';
+import {prichytenie} from '../../app/zakazka/prichytenie.js';
 import {tvarKresby, dlzkaKresby, platnaKresba, useky, TYPY} from '../../app/model/kresba.js';
 import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod} from '../../app/zakazka/uchopyStrechy.js';
 import {stav} from '../../app/model/stav.js';
@@ -67,6 +69,18 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     for (const ref of ['os', 'l', 'p']) { const P = kresli([st('s1', [0, 0], [5000, 0])], [[2500, 150], [2500, 3000]], ref); if (kolizie(P, z).length || Math.min(...telesaStien(P).get('n0').stena.map(q => q[1])) < 149) zle.push('T ' + ref); }
     chk('steny: pripojenie k existujúcej (os / ľavý / pravý líc × roh líca / koniec osi, 90° aj 60°, T na líci)', !zle.length, zle.join(' | '));
     const kr = osZLica([[0, 0], [4000, 0], [4000, 0]], 'l', 300); chk('steny: kurzor na poslednom bode – roh neskočí na os', Math.abs(kr[0][1]) === 150 && kr[1][1] === kr[0][1] && kr[1][0] === 4000, JSON.stringify(kr));
+  }
+  { // prichytenie: rohy a stredy stien, pomúrnice (vo svojej výške), hrany bez upravovaného prvku
+    const w = st('s1', [0, 0], [6000, 0]), C = prichytenie([w], {viditelny: () => true, podlazie: () => ({z: 0, h: 2800})}), B = C.body.map(b => b.join());
+    chk('prichytenie: roh a stred pomúrnice na vrchu steny, stred líca, koniec osi', B.includes('6000,72.5,2800,koncove') && B.includes('3000,-72.5,2945,stredy') && B.includes('3000,150,0,stredy') && B.includes('0,0,0,koncove'), B.slice(0, 12).join(' | '));
+    chk('prichytenie: hrany upravovanej steny sa nechytajú', C.hrany.length > 0 && prichytenie([w], {viditelny: () => true, podlazie: () => ({z: 0, h: 2800}), bez: new Set(['s1'])}).hrany.length === 0);
+  }
+  { // posun: stena aj s kusmi pomúrnice, plocha = celá strecha, kus pomúrnice sám, kresba
+    const w = st('s1', [0, 0], [6000, 0]); w.pom = {s: 145, v: 45, kusy: [{a: [0, 0], b: [3000, 0], s: 145, v: 45}]};
+    const w2 = st('s2', [0, 1000], [6000, 1000]); w2.pom = {s: 145, v: 45, kusy: [{a: [0, 1000], b: [6000, 1000], s: 145, v: 45}]};
+    const r = {id: 'r1', typ: 'strecha', body: [[0, 0], [100, 0], [100, 100]]}, k = {id: 'k1', typ: 'kruh', s: [5, 5], r: 3}, P = [w, w2, r, k];
+    posunPrvky(P, ['s1', 'r1:p0', 's2:m0', 'k1'], [100, -50]);
+    chk('posun: stena s pomúrnicou, strecha z plochy, samostatný kus pomúrnice, kruh', JSON.stringify(w.b) === '[6100,-50]' && JSON.stringify(w.pom.kusy[0].b) === '[3100,-50]' && JSON.stringify(r.body[2]) === '[200,50]' && JSON.stringify(w2.a) === '[0,1000]' && JSON.stringify(w2.pom.kusy[0].a) === '[100,950]' && JSON.stringify(k.s) === '[105,-45]');
   }
   { // typy čiar: čiarky podľa vzoru × mierka, vzor pokračuje cez vrchol
     const c = {typ: 'ciara', body: [[0, 0], [100, 0], [100, 100]], ciara: 'ciarkovana', mierka: 1}, U = useky(c);

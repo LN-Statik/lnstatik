@@ -28,7 +28,7 @@ const MAT2 = Object.assign({}, MAT, {
 const HRANA2 = Object.assign({}, HRANA, {vyber: new THREE.LineBasicMaterial({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: new THREE.LineBasicMaterial(Object.assign({color: 0x667480}, bez)), pom: new THREE.LineBasicMaterial(Object.assign({color: 0xA1A19F}, bez))});
 export const VZHLAD = {'3d': {MAT, HRANA}, '2d': {MAT: MAT2, HRANA: HRANA2}};
 
-// Úchopy (21. 12. používateľ: variant 2 – malý dutý krúžok, tenký obrys; pod kurzorom väčší s bielym obrysom; farba „Sivé jemné“) a čiara líca vybratej steny (bordová)
+// Úchopy (21. 12. používateľ: variant 2 – malý dutý krúžok, tenký obrys (21. 12. o kúsok menší); pod kurzorom väčší s bielym obrysom; farba „Sivé jemné“) a čiara líca vybratej steny (bordová)
 export const POMER = Math.min(devicePixelRatio || 1, 2);      // hustota pixelov plátna (scena.js) aj bodov
 const BOD = 14;      // bod úchopu v px obrazovky
 function kruh(r, vypln, obrys) {
@@ -37,5 +37,18 @@ function kruh(r, vypln, obrys) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.PointsMaterial({map: t, size: BOD * POMER, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, toneMapped: false});
 }
-export const UCHOP = {bod: kruh(3, '#16181B', '#C9D1DC'), nad: kruh(4.5, 'rgba(201,209,220,0.45)', '#FFFFFF'),
+// značky prichytenia pri kurzore (21. 12. používateľ: „ak chytám koncový bod tak štvorec, stredový trojuholník…“): obrys, jemná žltá
+function znacka(kresli) {
+  const n = BOD * POMER * 4, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), k = n / BOD;
+  g.strokeStyle = '#F2D46B'; g.lineWidth = 1.4 * k; g.lineJoin = 'round'; g.beginPath(); kresli(g, n / 2, 5 * k); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.PointsMaterial({map: t, size: BOD * POMER, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, toneMapped: false});
+}
+export const ZNACKY = {
+  koncove: znacka((g, s, r) => g.rect(s - r, s - r, 2 * r, 2 * r)),      // koncový bod / roh = štvorec
+  stredy: znacka((g, s, r) => { g.moveTo(s, s - r); g.lineTo(s + r, s + r * 0.8); g.lineTo(s - r, s + r * 0.8); g.closePath(); }),      // stred = trojuholník
+  hrany: znacka((g, s, r) => { g.moveTo(s - r, s - r); g.lineTo(s + r, s - r); g.lineTo(s - r, s + r); g.lineTo(s + r, s + r); g.closePath(); }),      // na čiare = presýpacie hodiny
+  vodiace: znacka((g, s, r) => { r *= 0.7; g.moveTo(s - r, s - r); g.lineTo(s + r, s + r); g.moveTo(s + r, s - r); g.lineTo(s - r, s + r); }),      // na vodiacej čiare = krížik
+};
+export const UCHOP = {bod: kruh(2.5, '#16181B', '#C9D1DC'), nad: kruh(4, 'rgba(201,209,220,0.45)', '#FFFFFF'),
   lic: new THREE.LineBasicMaterial({color: 0xB03A48, transparent: true, depthTest: false, depthWrite: false, toneMapped: false})};
