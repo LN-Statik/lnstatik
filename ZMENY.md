@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 06:39 – prihlásenie: automaticky vyplnené heslo bez bieleho pozadia (rovnaké ako meno); test mriežky čaká na ustálený obraz
+- `app/spolocne/styl.css`
+
 ## 2026-12-21 05:59 – 3D knižnica sa načíta až pri otvorení zákazky (prihlásenie a výber zákaziek rýchlejšie)
 - `app/start.js`
 

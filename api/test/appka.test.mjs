@@ -21,6 +21,7 @@ const snimka = (p, n) => p.screenshot({path: `/tmp/appka-${n}.png`});
 try {
   const A = await karta(await br.createBrowserContext());
   await snimka(A, '1-prihlasenie');
+  chk('automaticky vyplnené heslo bez bieleho pozadia', await A.evaluate(() => [...document.styleSheets].some(z => { try { return [...z.cssRules].some(r => /autofill/.test(r.selectorText || '') && /#08080A|rgb\(8, 8, 10\)/i.test(r.cssText)); } catch (e) { return false; } })));
   await pis(A, 'meno', 'l.nagy'); await pis(A, 'heslo', 'zle'); await A.click('button[type=submit]'); await W(800);
   chk('zlé heslo hlási chybu', /Nesprávne/.test(await A.$eval('.pr-chyba', e => e.textContent)));
   await pis(A, 'heslo', HESLO0); await A.click('button[type=submit]');
@@ -53,7 +54,7 @@ try {
   chk('panely zatiaľ nič nerobia', await A.$$eval('.zl-stred button', B => B.length === 9 && B.every(b => b.disabled)));
   const stredListy = await A.evaluate(() => { const n = document.querySelector('.zl-stred').getBoundingClientRect(); return Math.round(n.left + n.width / 2 - innerWidth / 2); }); chk('panely v strede lišty', Math.abs(stredListy) <= 1, String(stredListy));
   const bod = async () => A.evaluate(() => { const c = document.querySelector('.zp canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); return !!g; });
-  chk('3D plátno beží', await bod()); await snimka(A, 'z1-3d'); await W(300); const obraz = async () => Buffer.from(await A.screenshot({clip: {x: 0, y: 60, width: 1280, height: 600}})); const zac = await obraz();
+  chk('3D plátno beží', await bod()); await snimka(A, 'z1-3d'); await W(300); const snap = async () => Buffer.from(await A.screenshot({clip: {x: 0, y: 60, width: 1280, height: 600}})), obraz = async () => { let a = await snap(); for (let i = 0; i < 15; i++) { await W(200); const b = await snap(); if (b.equals(a)) return b; a = b; } return a; };      /* počká, kým sa obraz ustáli (pomalé kreslenie bez grafickej karty) */ const zac = await obraz();
   chk('ostrovček dole v strede', await A.$eval('.zd-ostrov', e => { const b = e.getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - innerWidth / 2) <= 1 && Math.abs(innerHeight - b.bottom - 12) <= 1; }));
   const sx = await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x);
   await A.click('.zl-seg button'); await W(600); chk('prepnuté na 2D', await A.$eval('.zl-seg button', b => b.classList.contains('on'))); await snimka(A, 'z2-2d');

@@ -24,6 +24,9 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}
 .pr-pole input,.zk-hladaj input{width:100%;height:50px;padding:0 16px;border-radius:10px;border:1px solid var(--ln2);background:var(--vstup);color:#F1F2F4;font-size:15px;font-weight:500;outline:0;transition:border-color .15s,box-shadow .15s}
 .pr-pole input:focus,.zk-hladaj input:focus{border-color:var(--vino);box-shadow:0 0 0 4px rgba(142,42,64,.16)}
 input::placeholder{color:#6E737B;font-weight:400}
+/* 21. 12. používateľ: „heslo nedaj biele pozadie, daj rovnaké ako pre meno“ – prehliadač pri automatickom vyplnení farbí pole nabielo; prekryť farbou poľa */
+.pr-pole input:-webkit-autofill,.pr-pole input:-webkit-autofill:hover{-webkit-box-shadow:0 0 0 100px #08080A inset;-webkit-text-fill-color:#F1F2F4;caret-color:#F1F2F4;transition:background-color 99999s}
+.pr-pole input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px #08080A inset,0 0 0 4px rgba(142,42,64,.16)}
 .pr-ok{height:52px;border:0;border-radius:10px;background:var(--vino);color:#fff;font-size:16px;font-weight:600;cursor:pointer;transition:background .15s}
 .pr-ok:hover{background:var(--vino2)}
 .pr-ok:disabled{opacity:.5;cursor:default}
