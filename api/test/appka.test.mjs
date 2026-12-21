@@ -175,6 +175,20 @@ try {
       await A.click('.rp [data-ref=p]'); await W(800); chk('čiara steny os → pravý líc: stena sa preloží (os o pol hrúbky 400)', JSON.stringify((await stena('s1')).a) === '[0,200]', JSON.stringify((await stena('s1')).a)); const hr = await A.$$('.rp-r input'); await hr[1].click({clickCount: 3}); await A.keyboard.type('500'); await A.keyboard.press('Enter'); await W(700);
       const s1b = await stena('s1'); chk('hrúbka 400 → 500 s pravým lícom na mieste: os o 50 dnu', s1b.t === 500 && s1b.ref === 'p' && JSON.stringify(s1b.a) === '[0,250]', JSON.stringify(s1b));      // S1 má 400 z predchádzajúcej kontroly
       await spat(); await spat(); await A.keyboard.press('Escape'); await W(150);
+      { // pomúrnica ako samostatný prvok: v 2D druhý klik na vybratú stenu vyberie jej pomúrnicu; predĺženie, rozdelenie, naviazanie späť, zmazanie
+        const pomS1 = async () => (await stena('s1')).pom, nad = () => A.$eval('.rp .rp-h', e => e.textContent).catch(() => '');
+        await A.keyboard.press('Escape'); await W(150); await klik(...px(1500, 0)); await W(200); await klik(...px(1500, 0)); await W(300);
+        chk('pomúrnica: druhý klik na vybratú stenu vyberie jej pomúrnicu', /Pomúrnica S1/.test(await nad()), await nad());
+        chk('pomúrnica naviazaná (bez vlastných kusov)', !(await pomS1()).kusy);
+        const pole = async (popis, hodn) => { const i = await A.$$('.rp-r'); for (const r of i) { if (await r.evaluate((e, p) => e.querySelector('span')?.textContent === p, popis)) { const inp = await r.$('input'); await inp.click({clickCount: 3}); await A.keyboard.type(hodn); await A.keyboard.press('Enter'); await W(700); return; } } };
+        await pole('Predĺžiť koniec', '500'); let pm = await pomS1();
+        chk('pomúrnica: predĺženie konca o 500 ju prevezme ako vlastný kus', pm.kusy && pm.kusy.length === 1 && Math.round(Math.hypot(pm.kusy[0].b[0] - pm.kusy[0].a[0], pm.kusy[0].b[1] - pm.kusy[0].a[1])) > 6000, JSON.stringify(pm));
+        await snimka(A, 'k8a-pomurnica-panel'); await A.$eval('.rp [data-rozdel]', b => b.click()); await W(700); pm = await pomS1(); chk('pomúrnica: rozdelenie na 2 kusy (v strede)', pm.kusy && pm.kusy.length === 2, JSON.stringify(pm));
+        await snimka(A, 'k8-pomurnica');
+        await A.$eval('.rp [data-naviaz]', b => b.click()); await W(700); pm = await pomS1(); chk('pomúrnica: naviazať na stenu zruší ručné úpravy', pm && !pm.kusy, JSON.stringify(pm));
+        chk('po naviazaní ostáva vybratá pomúrnica', /Pomúrnica S1/.test(await nad())); await A.keyboard.press('Delete'); await W(700); chk('pomúrnica: Delete zmaže len pomúrnicu, stena ostane', !(await pomS1()) && !!(await stena('s1')));
+        for (let k = 0; k < 4; k++) await spat(); chk('pomúrnica: späť vráti pôvodný stav', JSON.stringify(await pomS1()) === JSON.stringify({s: 145, v: 45}), JSON.stringify(await pomS1()));
+        await A.keyboard.press('Escape'); await W(150); }
       { // Shift + koliesko: os → ľavý → pravý líc pri vybratých stenách (viacero naraz) aj pri kreslení
         const shiftKoliesko = async (dy = 100) => { await A.mouse.move(...px(3000, 2000)); await A.keyboard.down('Shift'); await A.mouse.wheel({deltaY: dy}); await A.keyboard.up('Shift'); await W(500); };
         await klik(...px(3000, 0)); await A.keyboard.down('Shift'); await klik(...px(3000, 4000)); await A.keyboard.up('Shift'); await W(200); const y0 = (await stena('s1')).a[1];

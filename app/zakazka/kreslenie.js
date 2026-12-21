@@ -5,7 +5,7 @@
 //   Stena sa kreslí po osi, ľavom alebo pravom líci (moznosti.stena.ref); os reťaze sa prepočíta pri každom bode (rohy cez priesečníky).
 //   Úchopy (uchopy.js): vybratá stena má biele štvorce na koncoch a v strede – klik zoberie, ďalší klik položí (prichytenie, Shift/Ctrl, číslo + Enter);
 //   počas ťahania aj kreslenia plocha ukazuje skutočné steny, ako budú (m3.docasne). Prvok pod kurzorom má svetlejší obrys, nad úchopom sa zmení kurzor.
-//   Výber ako v starej appke (AutoCAD): klik = pridať, Shift + klik = odobrať, klik mimo = zrušiť; v 2D ľavé ťahanie = okno – zľava celé vnútri, sprava aj dotyk. Delete zmaže, Esc zruší.
+//   Výber: klik = len tento prvok, Shift + klik = pridať / odobrať, klik mimo = zrušiť; klik na pomúrnicu vyberie len ju; v 2D ľavé ťahanie = okno – zľava celé vnútri, sprava aj dotyk. Delete zmaže, Esc zruší.
 // Vlastník: tento súbor (nástroj, rozpracované body, výber, možnosti nástrojov); model mení len cez stav.zmen.
 // Zvonka kreslenie({…}) → {nastroj(k), aktivny(), moznosti, pomocky, nastav(fn), vybrane(), vyber(ids), naZmenu(f), zrus()}.
 import * as THREE from '../vendor/three.module.min.js';
@@ -16,6 +16,8 @@ import {telesaStien} from '../model/steny.js';
 import {osZLica, zmenLic} from '../model/upravy.js';
 import {zoznamUchopov, ciaraSteny, navrh, popisNavrhu} from './uchopy.js';
 import {UCHOP} from './materialy.js';
+import {zmazVybrate} from '../model/zmazanie.js';
+import {jePom, rozlozId, idyPom} from '../model/pomurnica.js';
 import {skratky} from '../spolocne/skratky.js';
 
 const M = 0.001, PRICHYT_PX = 10;
@@ -113,7 +115,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   }
   // úchopy vybratých stien (malé duté krúžky na čiare steny) a čiara líca (bordová) – vzhľad v materialy.js
   let nadUchop = null;
-  const uchopy = () => zoznamUchopov(S.p.model.prvky, vybrane, p => Z.vybratelny(p, 'stena'), w => pdId(w.pd).z + w.v);
+  const uchopy = () => zoznamUchopov(S.p.model.prvky, vybrane, (p, druh) => Z.vybratelny(p, druh), w => pdId(w.pd).z + w.v);
   // čiara steny (os / líc) vybratých a upravovaných stien – dole aj hore (v 2D splynie); rovnaká pri výbere aj pri ťahaní
   function kresliLice(prvky, ids) {
     for (const w of prvky.filter(p => p.typ === 'stena' && ids.has(p.id) && Z.vybratelny(p, 'stena'))) {
@@ -130,7 +132,12 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     for (const u of uchopy()) { const [sx, sy] = SC.naObrazovku(v3(u.bod, u.z)); if (Math.hypot(sx - mx, sy - my) <= 8) return u; }
     return null;
   }
-  const zasahPrvku = ev => { const Z0 = SC.zasahy(ev, m3.objekty()), z = (SC.aktualnyPohlad() === '2d' && Z0.find(x => !x.object.userData.strecha)) || Z0[0]; return z ? z.object.userData.id : null; };      // v 2D má stena prednosť pred priesvitnou strechou nad ňou
+  // v 2D má stena prednosť pred priesvitnou strechou nad ňou. Pomúrnica (vo vrchu steny): v 3D má prednosť pred stenou;
+  // v 2D leží v strede steny – klik vyberie stenu, ďalší klik na tú istú (jedinú vybratú) stenu vyberie jej pomúrnicu
+  const zasahPrvku = ev => { const Z0 = SC.zasahy(ev, m3.objekty()), v2d = SC.aktualnyPohlad() === '2d', z = (v2d && Z0.find(x => !x.object.userData.strecha && !jePom(x.object.userData.id))) || Z0[0]; if (!z) return null;
+    const pom = Z0.find(x => jePom(x.object.userData.id) && x.distance <= z.distance + 0.01);
+    if (pom && (!v2d || (vybrane.size === 1 && vybrane.has(rozlozId(pom.object.userData.id).stena)))) return pom.object.userData.id;
+    return z.object.userData.id; };
   // kurzor nad plochou vo Výbere: nad úchopom „posun“, nad prvkom zvýraznený obrys
   function nadPlochou(ev) {
     const u = najdiUchop(ev), zmena = (u && u.id + u.k) !== (nadUchop && nadUchop.id + nadUchop.k); nadUchop = u;
@@ -197,7 +204,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     if ((ev.key === 'Shift' || ev.key === 'Control') && kresli() && body.length) { zamok = ev.key === 'Shift' ? 'x' : 'y'; if (posledny) { kurzor = bodKurzora(posledny); kresliNahlad(posledny); } return; }
     if (ev.key === 'F8') { ev.preventDefault(); A.nastav((_, P) => { P.orto = !P.orto; }); return; }      // F8 = orto zap / vyp (ako v AutoCADe)
     if (ev.key === 'Escape') { if (body.length) ukonci(); else if (nastroj !== 'vyber') A.nastroj('vyber'); else if (vybrane.size) A.vyber([]); return; }
-    if (nastroj === 'vyber' && !uchop) { if ((ev.key === 'Delete' || ev.key === 'Backspace') && vybrane.size) { ev.preventDefault(); const ids = new Set(vybrane); A.vyber([]); S.zmen(m => { m.prvky = m.prvky.filter(p => !ids.has(p.id)); }); } return; }
+    if (nastroj === 'vyber' && !uchop) { if ((ev.key === 'Delete' || ev.key === 'Backspace') && vybrane.size) { ev.preventDefault(); const ids = new Set(vybrane); A.vyber([]); S.zmen(m => zmazVybrate(m, ids)); } return; }
     if (/^[0-9]$/.test(ev.key) || ((ev.key === ',' || ev.key === '.') && !/[.,]/.test(pisane))) { if (body.length) { pisane += ev.key; kresliNahlad(posledny); ev.preventDefault(); } return; }
     if (ev.key === 'Backspace' && pisane) { pisane = pisane.slice(0, -1); kresliNahlad(posledny); ev.preventDefault(); return; }
     if (ev.key === 'Enter') { ev.preventDefault(); if (skratky().pravyEnter) return enterUkonci(); const p = pisane && bodZoCisla(); if (p) pridajBod(p); else if (nastroj === 'strecha' && body.length >= 3) dokonciStrechu(); }
@@ -206,7 +213,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   const pustene = ev => { if ((ev.key === 'Shift' || ev.key === 'Control') && zamok) { zamok = null; if (posledny && kresli()) { kurzor = bodKurzora(posledny); kresliNahlad(posledny); } } };
   document.addEventListener('keyup', pustene);
   // po zmene modelu (aj späť) vo výbere ostanú len existujúce prvky
-  S.naZmenu(() => { const ids = new Set(S.p.model.prvky.map(p => p.id)); let zmena = false; for (const id of [...vybrane]) if (!ids.has(id)) { vybrane.delete(id); zmena = true; } if (zmena) { m3.vyber([...vybrane]); ozvi(); } if (!kresli()) kresliNahlad(null); });      // úchopy idú so stenou
+  S.naZmenu(() => { const ids = new Set(S.p.model.prvky.flatMap(p => [p.id, ...(p.typ === 'stena' ? idyPom(p) : [])])); let zmena = false; for (const id of [...vybrane]) if (!ids.has(id)) { vybrane.delete(id); zmena = true; } if (zmena) { m3.vyber([...vybrane]); ozvi(); } if (!kresli()) kresliNahlad(null); });      // úchopy idú so stenou
 
   const A = {
     nastroj(k) { if (k === nastroj) return; nastroj = k; uchop = null; retaz = []; nadUchop = null; m3.nad(null); if (k !== 'vyber') poslednyPrikaz = k; body = []; pisane = ''; kurzor = null; if (k !== 'vyber') { vybrane.clear(); m3.vyber([]); } SC.kurzor(''); kresliNahlad(null); ozvi(); },

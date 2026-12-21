@@ -1,5 +1,6 @@
 // Test geometrie modelu: steny (rohy L, T, pokračovanie), strecha (valba, sedlo, pult, presah, chyby), späť / dopredu.
 import {telesaStien} from '../../app/model/steny.js';
+import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
 import {plochyStrechy, obrysStrechy} from '../../app/model/strecha.js';
 import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
@@ -81,6 +82,15 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const O = obrys(S.map(w => T.get(w.id).stena)); chk('uzol B: bez čiar vnútri uzla', O.every(o => o.hrany.length === 3), JSON.stringify(O.map(o => o.hrany)));
   S = [st('s1', sm(150), [0, 0]), st('s2', [0, 0], sm(0)), st('s3', [0, 0], sm(265))]; T = telesaStien(S);
   chk('uzol A (odklon 30°): každá stena po uhlopriečky k susedným, v strede bod uzla', S.every(w => obsahuje(T.get(w.id).stena, 0, 0)) && obsahuje(T.get('s1').stena, 40.19, 150) && obsahuje(T.get('s2').stena, 40.19, 150), JSON.stringify(S.map(w => T.get(w.id).stena)));
+}
+{ // pomúrnica ako samostatný prvok: prevzatie (pokos z rohu ostane), predĺženie, posun, rozdelenie, naviazanie, zmazanie, kontrola súboru
+  const S = [st('s1', [0, 0], [6000, 0]), st('s2', [6000, 0], [6000, 4000])], w = S[0]; prevezmi(w, telesaStien(S).get('s1').pom); const k = w.pom.kusy[0];
+  chk('pomúrnica: prevzatie – os steny, pokos na rohu ostane', bod(k.a, 0, 0) && bod(k.b, 6000, 0) && Math.abs(k.kb[0] - Math.SQRT1_2) < 1e-6, JSON.stringify(k));
+  koniecKus(k, 'b', 500); posunKus(k, 100); chk('pomúrnica: predĺženie konca a posun kolmo', bod(k.a, 0, 100) && bod(k.b, 6500, 100), JSON.stringify(k));
+  rozdel(w, 0); chk('pomúrnica: rozdelenie v strede, rez kolmý', w.pom.kusy.length === 2 && bod(w.pom.kusy[0].b, 3250, 100) && bod(w.pom.kusy[1].a, 3250, 100) && telesaPom(w).length === 2, JSON.stringify(w.pom.kusy));
+  zmazPom(S, new Set([idPom(w, 1)])); chk('pomúrnica: zmazanie kusu', w.pom.kusy.length === 1);
+  naviaz(w); chk('pomúrnica: naviazanie späť', !w.pom.kusy && w.pom.s === 145);
+  const z = {pom: {s: 145, v: 45, kusy: [{a: [0, 0], b: 'x', s: 145, v: 45}]}}; platnaPom(z); chk('pomúrnica: chybné kusy v súbore sa zahodia', !z.pom.kusy);
 }
 { // spoločný obrys stien v rohu: bez čiary a plochy v styku
   const T = telesaStien([st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [5000, 4000])]), O = obrys([T.get('s1').stena, T.get('s2').stena]);

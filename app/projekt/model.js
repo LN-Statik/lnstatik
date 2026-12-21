@@ -4,6 +4,7 @@
 //   strecha {id, typ:'strecha', pd, hl, body:[[x,y]…] (obrys = vonkajší líc stien), hrany:[{d:'sklon'|'stit', u (°)}], presah, dz (výška odkvapu od vrchu stien)}
 // Predvolené hodnoty sú tu na jednom mieste a v appke sa dajú zmeniť (pravý panel pri nástroji).
 // Vlastník: tento súbor; zvonka novyProjekt, doplnModel, PREDVOLENE, POMURNICE, noveId, platneCislo, menoPriecinka.
+import {platnaPom} from '../model/pomurnica.js';
 export const VERZIA_MODELU = 1;
 // pomúrnica podľa druhu strechy (21. 12. používateľ: „145 × 45 pre väzníky, 140 × 140 pre klasiku“)
 export const POMURNICE = [['vazniky', 'Väzníky', {s: 145, v: 45}], ['klasika', 'Klasika', {s: 140, v: 140}]];
@@ -19,6 +20,7 @@ export function doplnModel(p) {
   const m = p.model = p.model || {};
   if (!Array.isArray(m.prvky)) m.prvky = [];
   if (!Array.isArray(m.podlazia) || !m.podlazia.length) m.podlazia = [Object.assign({id: 'p1'}, PREDVOLENE.podlazie)];
+  m.prvky.filter(x => x && x.typ === 'stena').forEach(platnaPom);
   if (!Array.isArray(m.hladiny) || !m.hladiny.length) m.hladiny = [{id: 'h1', n: 'Hladina 1', vid: true, zam: false}];
   return p;
 }

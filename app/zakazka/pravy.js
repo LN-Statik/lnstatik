@@ -1,6 +1,7 @@
 // Pravý panel (ako v starej appke): nastavenia práve používaného nástroja alebo vybratých prvkov. Bez nástroja a výberu je skrytý.
 //   Stena (nástroj): kreslí sa os / ľavý / pravý líc, hrúbka, výška (prázdne = podľa podlažia), pomúrnica.
 //   Stena (vybratá): čo ostane na mieste pri zmene hrúbky (os / ľavý / pravý líc), hrúbka, výška, pomúrnica; pri jednej stene dĺžka a posun líca o vzdialenosť (rohy idú s ňou).
+//   Pomúrnica (vybratá samostatne): šírka, výška; pri jednom kuse posun, predĺženie začiatku / konca, rozdelenie, naviazanie späť na stenu.
 //   Strešná rovina: sklon, presah, odkvap od vrchu stien; pri jednej streche hrany (sklon / štít, uhol).
 // Hodnoty sa zapisujú po Enter alebo odchode z poľa; pri viacerých prvkoch s rôznou hodnotou je pole prázdne („rôzne“).
 // Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie}) → {prvok}.
@@ -8,6 +9,9 @@ import {h, s} from '../spolocne/ui.js';
 import {POMURNICE} from '../projekt/model.js';
 import {odcitaj, jednotkovy, kolmy, dlzka} from '../model/rovina.js';
 import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic} from '../model/upravy.js';
+import {telesaStien} from '../model/steny.js';
+import {jePom, rozlozId, idPom, prevezmi, posunKus, koniecKus, rozdel, naviaz} from '../model/pomurnica.js';
+import {zmazVybrate} from '../model/zmazanie.js';
 
 const mmT = v => v == null ? '' : String(Math.round(v));
 
@@ -41,16 +45,16 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
 
   // vybraté prvky – úprava všetkých naraz
   function vyber(ids) {
-    const P = S.p.model.prvky.filter(p => ids.includes(p.id)), W = P.filter(p => p.typ === 'stena'), R = P.filter(p => p.typ === 'strecha');
+    const P = S.p.model.prvky.filter(p => ids.includes(p.id)), W = P.filter(p => p.typ === 'stena'), R = P.filter(p => p.typ === 'strecha'), M0 = ids.filter(jePom);
     const zmenVsetky = (typ, fn) => S.zmen(M => M.prvky.forEach(p => { if (ids.includes(p.id) && p.typ === typ) fn(p); }));
-    const out = [nadpis(P.length === 1 ? (W.length ? 'Stena ' : 'Strecha ') + P[0].id.toUpperCase() : 'Vybraté (' + P.length + ')')];
+    const vsetky = P.length + M0.length, out = [nadpis(vsetky > 1 ? 'Vybraté (' + vsetky + ')' : M0.length ? 'Pomúrnica ' + rozlozId(M0[0]).stena.toUpperCase() : (W.length ? 'Stena ' : 'Strecha ') + P[0].id.toUpperCase())];
     if (W.length) {
       if (P.length > 1) out.push(h('div', {trieda: 'rp-sk'}, 'Steny (' + W.length + ')'));
       const jedna = (fn) => S.zmen(M => { const w = M.prvky.find(p => p.id === W[0].id); if (w) fn(M.prvky, w); });
       if (W.length === 1) { const w = W[0]; out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => jedna((L, x) => posunKoniec(L, x, 'b', [x.a[0] + jednotkovy(odcitaj(x.b, x.a))[0] * v, x.a[1] + jednotkovy(odcitaj(x.b, x.a))[1] * v])))); }
       out.push(seg('Čiara steny', spolocne(W, w => w.ref || 'os'), REF, v => S.zmen(M => M.prvky.filter(p => ids.includes(p.id) && p.typ === 'stena').forEach(p => zmenLic(M.prvky, p, v)))),
         pole('Hrúbka', spolocne(W, w => w.t), 'mm', v => S.zmen(M => M.prvky.filter(p => ids.includes(p.id) && p.typ === 'stena').forEach(p => zmenHrubku(M.prvky, p, v)))), pole('Výška', spolocne(W, w => w.v), 'mm', v => zmenVsetky('stena', p => { p.v = v; })),
-        pole('Pomúrnica šírka', spolocne(W, w => w.pom ? w.pom.s : 0), 'mm', v => zmenVsetky('stena', p => { p.pom = v ? {s: v, v: p.pom ? p.pom.v : K.moznosti.stena.pv} : null; }), {min: 0}),
+        pole('Pomúrnica šírka', spolocne(W, w => w.pom ? w.pom.s : 0), 'mm', v => zmenVsetky('stena', p => { p.pom = v ? Object.assign(p.pom || {v: K.moznosti.stena.pv}, {s: v}) : null; }), {min: 0}),
         pole('Pomúrnica výška', spolocne(W, w => w.pom ? w.pom.v : 0), 'mm', v => zmenVsetky('stena', p => { if (p.pom) p.pom.v = v; })));
       if (W.length === 1) {      // posun líca o vzdialenosť: číslo + šípka strany (doľava / doprava od smeru steny)
         const n = kolmy(jednotkovy(odcitaj(W[0].b, W[0].a))), d = h('input', {value: '', inputmode: 'numeric', placeholder: 'mm', 'aria-label': 'posun o'});
@@ -70,7 +74,29 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
             h('div', {trieda: 'rp-seg'}, ['sklon', 'stit'].map(d => h('button', {type: 'button', trieda: x.d === d ? 'on' : '', onclick: () => zmenVsetky('strecha', p => { p.hrany[i].d = d; })}, d === 'sklon' ? 'Sklon' : 'Štít'))),
             x.d === 'sklon' ? pole('', x.u, '°', v => zmenVsetky('strecha', p => { p.hrany[i].u = v; }), {max: 89}) : h('i', {trieda: 'rp-hr-p'})); })); }
     }
-    out.push(h('button', {trieda: 'rp-zmaz', type: 'button', onclick: () => { K.vyber([]); S.zmen(M => { M.prvky = M.prvky.filter(p => !ids.includes(p.id)); }); }}, 'Zmazať'));
+    if (M0.length) { if (vsetky > M0.length) out.push(h('div', {trieda: 'rp-sk'}, 'Pomúrnice (' + M0.length + ')')); out.push(...vyberPom(M0)); }
+    out.push(h('button', {trieda: 'rp-zmaz', type: 'button', onclick: () => { K.vyber([]); S.zmen(M => zmazVybrate(M, ids)); }}, 'Zmazať'));
+    return out;
+  }
+
+  // vybraté kusy pomúrnice: rozmery; pri jednom kuse posun, konce, rozdelenie, naviazanie späť na stenu (21. 12. používateľ)
+  function vyberPom(ids) {
+    const kusy = ids.map(id => { const {stena, i} = rozlozId(id), w = S.p.model.prvky.find(p => p.id === stena); return w && w.pom ? {w, i, k: w.pom.kusy ? w.pom.kusy[i] : w.pom} : null; }).filter(Boolean);
+    const uprav = fn => S.zmen(M => { const T = telesaStien(M.prvky.filter(p => p.typ === 'stena'));
+      for (const id of ids) { const {stena, i} = rozlozId(id), w = M.prvky.find(p => p.id === stena); if (!w || !w.pom) continue; prevezmi(w, T.get(w.id).pom); if (w.pom.kusy[i]) fn(w, w.pom.kusy[i], i); } });
+    const rozmer = (k, v) => S.zmen(M => { for (const id of ids) { const {stena, i} = rozlozId(id), w = M.prvky.find(p => p.id === stena); const x = w && w.pom && (w.pom.kusy ? w.pom.kusy[i] : w.pom); if (x) x[k] = v; } });      // naviazaná ostáva naviazaná
+    const out = [pole('Šírka', spolocne(kusy, x => x.k.s), 'mm', v => rozmer('s', v)), pole('Výška', spolocne(kusy, x => x.k.v), 'mm', v => rozmer('v', v))];
+    if (kusy.length === 1) {
+      const {w} = kusy[0], k0 = w.pom.kusy ? kusy[0].k : w, n = kolmy(jednotkovy(odcitaj(k0.b, k0.a))), cislo = el => +el.value.replace(',', '.').replace(/\s/g, '');
+      const vstup = (meno, ph = 'mm') => { const i = h('input', {value: '', inputmode: 'numeric', placeholder: ph, 'aria-label': meno}); i.addEventListener('keydown', ev => ev.stopPropagation()); return i; };
+      const d = vstup('posun pomúrnice o'), posun = zn => { const v = cislo(d); if (Number.isFinite(v) && v > 0) uprav((_, k) => posunKus(k, zn * v)); };
+      out.push(h('div', {trieda: 'rp-r rp-posun'}, h('span', {}, 'Posunúť o'), d, h('div', {trieda: 'rp-seg'}, h('button', {type: 'button', 'data-pposun': '1', onclick: () => posun(1)}, sipka(n)), h('button', {type: 'button', 'data-pposun': '-1', onclick: () => posun(-1)}, sipka([-n[0], -n[1]])))),
+        pole('Predĺžiť začiatok', null, 'mm', v => uprav((_, k) => koniecKus(k, 'a', v)), {prazdne: true, min: -1e5, placeholder: '0'}),
+        pole('Predĺžiť koniec', null, 'mm', v => uprav((_, k) => koniecKus(k, 'b', v)), {prazdne: true, min: -1e5, placeholder: '0'}));
+      const r = vstup('rozdeliť vo vzdialenosti', 'v strede');
+      out.push(h('div', {trieda: 'rp-r rp-posun'}, h('span', {}, 'Rozdeliť v'), r, h('div', {trieda: 'rp-seg'}, h('button', {type: 'button', 'data-rozdel': '', title: 'rozdeliť', 'aria-label': 'rozdeliť', onclick: () => { const t = r.value.trim() ? cislo(r) : null; uprav((x, _, i) => rozdel(x, i, t)); }}, s('svg', {viewBox: '0 0 16 16', width: 14, height: 14, class: 'ik', 'aria-hidden': 'true'}, s('path', {d: 'M1.5 5.5h5v5h-5zM9.5 5.5h5v5h-5z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round'}))))));
+      if (w.pom.kusy) out.push(h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-naviaz': '', onclick: () => { K.vyber([idPom(w)]); S.zmen(M => naviaz(M.prvky.find(p => p.id === w.id))); }}, 'Naviazať na stenu'));
+    }
     return out;
   }
 
