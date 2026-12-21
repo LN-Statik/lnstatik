@@ -1,9 +1,11 @@
 // Pracovná plocha zákazky – JEDNA scéna (os Z hore, metre), dva pohľady na ňu:
 //   3D: perspektíva · ľavé tlačidlo otáča · pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
 //   2D: pohľad zhora · ľavé / pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
+//   touchpad (2D aj 3D): dva prsty posúvajú · roztiahnutie / stiahnutie prstov približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
 // Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka len scena(box) → {pohlad, mriezka, domov, zrus}.
 import * as THREE from '../vendor/three.module.min.js';
+import {druhKolieska} from './koliesko.js';
 
 const FOV = 35;
 
@@ -54,18 +56,29 @@ export function scena(box) {
   el.addEventListener('pointerdown', ev => { el.setPointerCapture(ev.pointerId); tah = {x: ev.clientX, y: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0}; });
   el.addEventListener('pointermove', ev => {
     if (!tah) return; const dx = ev.clientX - tah.x, dy = ev.clientY - tah.y; tah.x = ev.clientX; tah.y = ev.clientY;
-    if (tah.otacaj) { azim -= dx * 0.006; elev = Math.min(1.5, Math.max(0.05, elev + dy * 0.006)); }
-    else if (pohlad === '3d') { const m = 2 * vzd * Math.tan(FOV * Math.PI / 360) / vyska, p = new THREE.Vector3(), h = new THREE.Vector3(); nastavKameru(); k3.matrixWorld.extractBasis(p, h, new THREE.Vector3()); ciel.addScaledVector(p, -dx * m).addScaledVector(h, dy * m); }
+    if (tah.otacaj) { azim -= dx * 0.006; elev = Math.min(1.5, Math.max(0.05, elev + dy * 0.006)); kresli(); }
+    else posun(dx, dy);
+  });
+  // posun obrazu o dx, dy pixelov (ťahanie myšou aj dva prsty na touchpade) – bod pod kurzorom ide s ním
+  function posun(dx, dy) {
+    if (pohlad === '3d') { const m = 2 * vzd * Math.tan(FOV * Math.PI / 360) / vyska, p = new THREE.Vector3(), h = new THREE.Vector3(); nastavKameru(); k3.matrixWorld.extractBasis(p, h, new THREE.Vector3()); ciel.addScaledVector(p, -dx * m).addScaledVector(h, dy * m); }
     else { ciel.x -= dx * mpp; ciel.y += dy * mpp; }
     kresli();
-  });
-  const pusti = ev => { if (tah && el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId); tah = null; };
-  el.addEventListener('pointerup', pusti); el.addEventListener('pointercancel', pusti);
-  el.addEventListener('wheel', ev => {
-    ev.preventDefault(); const f = Math.exp(Math.max(-1, Math.min(1, ev.deltaY * (ev.deltaMode ? 33 : 1) / 300))), p = podKurzorom(ev);
+  }
+  // priblíženie k bodu pod kurzorom (f < 1 = bližšie)
+  function priblizenie(ev, f) {
+    const p = podKurzorom(ev);
     if (pohlad === '3d') { const n = Math.min(800, Math.max(0.5, vzd * f)); if (p) ciel.lerp(p, 1 - n / vzd); vzd = n; }
     else { const n = Math.min(2, Math.max(0.0005, mpp * f)); if (p) { ciel.x = p.x + (ciel.x - p.x) * n / mpp; ciel.y = p.y + (ciel.y - p.y) * n / mpp; } mpp = n; }
     kresli();
+  }
+  const pusti = ev => { if (tah && el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId); tah = null; };
+  el.addEventListener('pointerup', pusti); el.addEventListener('pointercancel', pusti);
+  el.addEventListener('wheel', ev => {
+    ev.preventDefault(); const druh = druhKolieska(ev), d = ev.deltaMode ? 33 : 1;
+    if (druh === 'posun') posun(-ev.deltaX * d, -ev.deltaY * d);
+    else if (druh === 'priblizenie') priblizenie(ev, Math.exp(Math.max(-0.5, Math.min(0.5, ev.deltaY * 0.01))));      // prsty: jemnejšie, plynulo
+    else priblizenie(ev, Math.exp(Math.max(-1, Math.min(1, ev.deltaY * d / 300))));
   }, {passive: false});
 
   rozmer();

@@ -60,6 +60,14 @@ try {
   chk('ostrovček dole v strede', await A.$eval('.zd-ostrov', e => { const b = e.getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - innerWidth / 2) <= 1 && Math.abs(innerHeight - b.bottom - 12) <= 1; }));
   const sx = await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x);
   await A.click('.zl-seg button'); await W(600); chk('prepnuté na 2D', await A.$eval('.zl-seg button', b => b.classList.contains('on'))); await snimka(A, 'z2-2d');
+  { // touchpad v 2D: dva prsty posúvajú (tam a späť = ten istý obraz), roztiahnutie prstov približuje
+    const koliesko = (o) => A.evaluate(o => { const c = document.querySelector('.zp canvas'), b = c.getBoundingClientRect(); c.dispatchEvent(new WheelEvent('wheel', Object.assign({bubbles: true, cancelable: true, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2}, o))); }, o);
+    const pred = await obraz(); await koliesko({deltaX: 37, deltaY: 23}); const po = await obraz();
+    await W(300); await koliesko({deltaX: -37, deltaY: -23}); const spat = await obraz();
+    chk('touchpad: dva prsty posunú 2D', !po.equals(pred)); chk('touchpad: posun späť = ten istý obraz', spat.equals(pred));
+    await W(300); await koliesko({deltaY: -12, ctrlKey: true}); chk('touchpad: roztiahnutie prstov približuje', !(await obraz()).equals(spat));
+    await A.click('.zl-seg button:last-child'); await W(300); const p3 = await obraz(); await koliesko({deltaX: 25, deltaY: 15}); chk('touchpad: dva prsty posunú 3D', !(await obraz()).equals(p3));
+    await A.click('.zl-seg button'); await W(300); }
   await A.mouse.move(700, 450); await A.mouse.wheel({deltaY: -400}); await A.mouse.down({button: 'right'}); await A.mouse.move(760, 480); await A.mouse.up({button: 'right'}); await W(400);
   chk('2D tlačidlo ostalo na mieste', (await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x)) === sx);
   await A.click('.zl-seg button:last-child'); await W(400); await A.mouse.move(700, 450); await A.mouse.down(); await A.mouse.move(780, 420); await A.mouse.up(); await W(400); await snimka(A, 'z3-3d-otocene');

@@ -1,6 +1,10 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 06:59 – touchpad v 2D aj 3D: dva prsty posúvajú, roztiahnutie/stiahnutie prstov približuje; koliesko myši ostáva približovanie
+- `app/zakazka/koliesko.js`
+- `app/zakazka/scena.js`
+
 ## 2026-12-21 06:54 – prihlásenie rýchlejšie: po kliknutí hneď obrazovka načítavania (prihlásenie beží pod ňou), výzva a kľúč zariadenia pripravené vopred, server menej kôl s databázou (zlúčené dotazy) a beží bližšie k databáze; kľúč zariadenia sa nevytvorí dvakrát
 - `api/src/jadro/jadro.js`
 - `app/jadro/api.js`

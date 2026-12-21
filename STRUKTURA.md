@@ -14,6 +14,7 @@ app/
     zakazka.js              spája lištu a plochu; pohľad 2D / 3D si pamätá karta
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely zatiaľ vypnuté, späť/dopredu vypnuté)
     dolna.js                dolná lišta – ostrovček pohľadu: mriežka · zobrazenie prvkov (zatiaľ vypnuté) · celý pohľad
+    koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene
   obrazovky/
     projekty.js             výber zákazky: nacitajProjekty() pripraví údaje počas načítavania, projekty() ich ukáže
