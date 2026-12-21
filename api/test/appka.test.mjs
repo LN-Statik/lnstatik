@@ -73,6 +73,9 @@ try {
     const R = await A.$eval('.zp', e => { const b = e.getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 2}; });
     await A.click('.zl-seg button'); await W(300);      // 2D: stred plochy = počiatok
     chk('dolná lišta: nástroje zapnuté v projekte', await A.$eval('[data-nastroj=stena]', b => !b.disabled));
+    { const poloha = () => A.$$eval('.zd-ostrov', O => O.map(e => Math.round(e.getBoundingClientRect().left)).join()), pred = await poloha();
+      await A.click('.lp-hore .lp-hl'); await W(200); const zbal = await poloha(); await A.click('.lp-hore .lp-hl'); await W(200);
+      chk('dolná lišta sa nepohne pri skrytí ľavého panela', zbal === pred && (await poloha()) === pred, pred + ' / ' + zbal); }
     chk('ľavý panel s kartami', /Podlažia/.test(await A.$eval('.lp', e => e.textContent)) && /1\.NP/.test(await A.$eval('.lp-telo', e => e.textContent)));
     await A.evaluate(() => { window.__povolenie = 'prompt'; });
     await A.click('[data-nastroj=stena]'); await A.click('[data-pomocka=orto]'); chk('pravý panel pri nástroji Stena', /Hrúbka/.test(await A.$eval('.rp', e => e.textContent)), await A.evaluate(() => [...document.querySelectorAll('[data-nastroj]')].map(b => b.dataset.nastroj + (b.classList.contains('on') ? '*' : '')).join() + ' rp=' + document.querySelectorAll('.rp').length));
@@ -175,7 +178,7 @@ try {
   const stredListy = await A.evaluate(() => { const n = document.querySelector('.zl-stred').getBoundingClientRect(); return Math.round(n.left + n.width / 2 - innerWidth / 2); }); chk('panely v strede lišty', Math.abs(stredListy) <= 1, String(stredListy));
   const bod = async () => A.evaluate(() => { const c = document.querySelector('.zp canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); return !!g; });
   chk('3D plátno beží', await bod()); await snimka(A, 'z1-3d'); await W(300); const snap = async () => Buffer.from(await A.screenshot({clip: {x: 0, y: 60, width: 1280, height: 600}})), obraz = async () => { let a = await snap(); for (let i = 0; i < 15; i++) { await W(200); const b = await snap(); if (b.equals(a)) return b; a = b; } return a; };      /* počká, kým sa obraz ustáli (pomalé kreslenie bez grafickej karty) */ const zac = await obraz();
-  chk('dolná lišta v strede, ostrovčeky v jednej výške', await A.evaluate(() => { const O = [...document.querySelectorAll('.zd-ostrov')].map(e => e.getBoundingClientRect()), l = O[0].left, r = O[O.length - 1].right; return O.length === 3 && Math.abs((l + r) / 2 - innerWidth / 2) <= 1 && O.every(b => Math.abs(innerHeight - b.bottom - 12) <= 1); }));
+  chk('dolná lišta v strede, ostrovčeky v jednej výške', await A.evaluate(() => { const O = [...document.querySelectorAll('.zd-ostrov')].map(e => e.getBoundingClientRect()), l = O[0].left, r = O[O.length - 1].right; return O.length === 3 && Math.abs((l + r) / 2 - (304 + innerWidth) / 2) <= 1 && O.every(b => Math.abs(innerHeight - b.bottom - 12) <= 1); }));
   chk('bez projektu sa kresliť nedá', await A.$eval('[data-nastroj=stena]', b => b.disabled));
   const sx = await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x);
   await A.click('.zl-seg button'); await W(600); chk('prepnuté na 2D', await A.$eval('.zl-seg button', b => b.classList.contains('on'))); await snimka(A, 'z2-2d');

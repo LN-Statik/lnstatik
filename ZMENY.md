@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 08:27 – Dolná lišta: pevná poloha (nepohne sa pri skrytí ľavého panela ani po načítaní projektu)
+- `app/spolocne/styl.css`
+
 ## 2026-12-21 08:25 – Skratky: Enter (klávesa aj pravé tlačidlo) ukončí príkaz aj počas ťahania steny; F8 = orto; zoznam kláves v nastaveniach
 - `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/styl.css
 - `app/spolocne/skratky.js`

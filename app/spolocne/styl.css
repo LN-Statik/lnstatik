@@ -124,7 +124,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zp{position:relative;flex:1;min-height:0;background:linear-gradient(180deg,#1A1C1E 0%,#141517 55%,#0E0F10 100%);touch-action:none}
 .zp canvas{display:block;cursor:grab}
 .zp canvas:active{cursor:grabbing}
-.zd{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:12px;pointer-events:none}
+.zd{position:absolute;left:304px;right:0;bottom:12px;display:flex;justify-content:center;gap:12px;pointer-events:none}      /* pevná poloha: stred plochy vedľa miesta ľavého panela – nepohne sa pri skrytí panela ani po načítaní projektu */
 .zd-ostrov{display:flex;align-items:center;gap:3px;padding:4px 6px;border:1px solid rgba(255,255,255,.05);border-radius:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto}
 .zd-ostrov button{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#BAC3CD;cursor:pointer}
 .zd-ostrov button:hover:not(:disabled){background:rgba(255,255,255,.05)}
@@ -229,7 +229,6 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zpn-telo p{margin:0;color:var(--tx3);font-size:13.5px}
 
 /* kreslenie: dolná lišta (podlažie, krok uhla), ľavý a pravý panel, bublina pri kurzore – ako v starej appke */
-.zp:has(.lp:not(.zbaleny)) .zd{left:304px}      /* lišta v strede voľnej plochy vedľa ľavého panela */
 .zd-odd{width:1px;height:20px;margin:0 5px;background:rgba(255,255,255,.1)}
 .zd-pod{height:28px;width:118px;padding:0 30px 0 14px;border:0;border-radius:16px;background:rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' width='12' height='12' fill='none' stroke='%23C9CED6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center;color:#E8EEF5;font-family:inherit;font-size:12px;font-weight:700;appearance:none;cursor:pointer;outline:0}
 .zd-pod:disabled{opacity:.35;cursor:default}
