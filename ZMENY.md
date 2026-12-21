@@ -1,6 +1,13 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 08:25 – Skratky: Enter (klávesa aj pravé tlačidlo) ukončí príkaz aj počas ťahania steny; F8 = orto; zoznam kláves v nastaveniach
+- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/styl.css
+- `app/spolocne/skratky.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/kreslenie.js`
+
 ## 2026-12-21 08:17 – Nastavenia → Skratky: pravé tlačidlo = Enter / posledný príkaz (predvolene vypnuté); koliesko plynulé (dobeh) a v 3D sa približuje k prvku pod kurzorom (stena), nie k zemi za ním
 - `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/okno.js, app/spolocne/styl.css
 - `app/spolocne/skratky.js`

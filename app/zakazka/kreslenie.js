@@ -94,17 +94,20 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
       if (!ev.shiftKey) vybrane.clear(); if (id) { if (ev.shiftKey && vybrane.has(id)) vybrane.delete(id); else vybrane.add(id); } m3.vyber([...vybrane]); ozvi(); return; }
     const p = bodKurzora(ev); if (p) { kurzor = p; pridajBod(p); }
   });
+  // Enter so Skratkou „pravé = Enter“ (aj klávesa): napísané číslo = bod; inak strecha hotová (aspoň 3 body) a príkaz skončí – aj počas ťahania steny (rozkreslený úsek sa zahodí)
+  function enterUkonci() { const p = pisane && bodZoCisla(); if (p) { pridajBod(p); return; } if (nastroj === 'strecha' && body.length >= 3) dokonciStrechu(); A.nastroj('vyber'); }
   // pravé tlačidlo podľa Skratiek: počas príkazu = Enter a koniec príkazu, bez príkazu = posledný príkaz (ako v AutoCADe)
   SC.naPravyKlik(ev => { const V = skratky(); posledny = ev;
-    if (nastroj !== 'vyber' && V.pravyEnter) { const p = pisane && bodZoCisla(); if (p) { pridajBod(p); return; } if (nastroj === 'strecha' && body.length >= 3) dokonciStrechu(); A.nastroj('vyber'); }
+    if (nastroj !== 'vyber' && V.pravyEnter) enterUkonci();
     else if (nastroj === 'vyber' && V.pravyOpakuj && poslednyPrikaz) A.nastroj(poslednyPrikaz); });
   const klavesy = ev => {
     if (ev.target.closest && ev.target.closest('input, select, textarea') || document.querySelector('.ok, .zpn')) return;
+    if (ev.key === 'F8') { ev.preventDefault(); A.nastav((_, P) => { P.orto = !P.orto; }); return; }      // F8 = orto zap / vyp (ako v AutoCADe)
     if (ev.key === 'Escape') { if (body.length) ukonci(); else if (nastroj !== 'vyber') A.nastroj('vyber'); else if (vybrane.size) A.vyber([]); return; }
     if (nastroj === 'vyber') { if ((ev.key === 'Delete' || ev.key === 'Backspace') && vybrane.size) { ev.preventDefault(); const ids = new Set(vybrane); A.vyber([]); S.zmen(m => { m.prvky = m.prvky.filter(p => !ids.has(p.id)); }); } return; }
     if (/^[0-9]$/.test(ev.key) || ((ev.key === ',' || ev.key === '.') && !/[.,]/.test(pisane))) { if (body.length) { pisane += ev.key; kresliNahlad(posledny); ev.preventDefault(); } return; }
     if (ev.key === 'Backspace' && pisane) { pisane = pisane.slice(0, -1); kresliNahlad(posledny); ev.preventDefault(); return; }
-    if (ev.key === 'Enter') { ev.preventDefault(); const p = pisane && bodZoCisla(); if (p) pridajBod(p); else if (nastroj === 'strecha' && body.length >= 3) dokonciStrechu(); }
+    if (ev.key === 'Enter') { ev.preventDefault(); if (skratky().pravyEnter) return enterUkonci(); const p = pisane && bodZoCisla(); if (p) pridajBod(p); else if (nastroj === 'strecha' && body.length >= 3) dokonciStrechu(); }
   };
   document.addEventListener('keydown', klavesy);
   // po zmene modelu (aj späť) vo výbere ostanú len existujúce prvky

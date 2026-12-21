@@ -110,6 +110,13 @@ try {
       await klik(...px(0, -1500)); await klik(...px(3000, -1500)); await prave(...px(3000, -1500));
       chk('pravé = Enter: stena hotová, príkaz ukončený', await akt() === 'vyber' && (await subor()).model.prvky.filter(x => x.typ === 'stena').length === 5);
       await prave(...px(1000, -2500)); chk('znova pravé = posledný príkaz (Stena)', await akt() === 'stena');
+      await klik(...px(0, -3500)); await A.mouse.move(...px(2000, -3500)); await W(150); await prave(...px(2000, -3500));
+      chk('pravé počas ťahania steny: príkaz skončí, úsek sa zahodí', await akt() === 'vyber' && (await subor()).model.prvky.filter(x => x.typ === 'stena').length === 5);
+      await prave(...px(1000, -2500)); await klik(...px(0, -3500)); await A.mouse.move(...px(2000, -3500)); await W(150); await A.keyboard.press('Enter'); await W(250);
+      chk('Enter (klávesa) počas ťahania steny: príkaz skončí', await akt() === 'vyber');
+      const orto = () => A.$eval('[data-pomocka=orto]', b => b.classList.contains('on')), o0 = await orto();
+      await A.keyboard.press('F8'); await W(150); const o1 = await orto(); await A.keyboard.press('F8'); await W(150);
+      chk('F8 prepína orto', o1 === !o0 && (await orto()) === o0);
       await A.keyboard.press('Escape'); await W(200); await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(700);
       await A.evaluate(() => localStorage.removeItem('lns_skratky')); }
     await A.click('.zl-seg button:last-child'); await W(400); await A.click('.zd-ostrov:last-child button:last-child'); await W(700); await snimka(A, 'k2-3d');
@@ -209,7 +216,7 @@ try {
   await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.click('.zl-ib.on'); chk('koliesko znova = späť', await cakajNadpis(A, 'Otvoriť zákazku'));
   chk('udalosti v nastaveniach nie sú', await A.evaluate(async () => { location.hash = '#/nastavenia'; await new Promise(r => setTimeout(r, 800)); return ![...document.querySelectorAll('.ns-nav button')].some(b => /Udalosti/.test(b.textContent)); }));
   await A.evaluate(() => { location.hash = '#/nastavenia'; }); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.$$eval('.ns-nav button', B => B.find(b => b.textContent === 'Skratky').click()); await W(300);
-  chk('Skratky: 2 voľby, predvolene vypnuté', await A.$$eval('.ns-prep', P => P.length === 2 && P.every(p => !p.classList.contains('on'))));
+  chk('Skratky: 2 voľby, predvolene vypnuté, F8 v zozname kláves', await A.$$eval('.ns-prep', P => P.length === 2 && P.every(p => !p.classList.contains('on'))) && /F8/.test(await A.$eval('.ns-telo', e => e.textContent)));
   await A.click('[data-skratka=pravyEnter]'); chk('Skratky: zapnutie sa zapamätá', await A.evaluate(() => JSON.parse(localStorage.getItem('lns_skratky')).pravyEnter === true)); await snimka(A, '7b-skratky');
   await A.click('[data-skratka=pravyEnter]'); await A.click('.ns-zavri'); await W(400);
   await A.evaluate(() => { location.hash = '#/zakazka/26ZK157'; }); await A.waitForSelector('.zl-zk'); await A.click('.zl-vpravo a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach');

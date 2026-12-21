@@ -3,7 +3,7 @@
 import {h, vymen, datum, lenCisla, ikona} from '../spolocne/ui.js';
 import {okno} from '../spolocne/okno.js';
 import {volaj} from '../jadro/api.js';
-import {SKRATKY, skratky, nastavSkratku} from '../spolocne/skratky.js';
+import {SKRATKY, KLAVESY, skratky, nastavSkratku} from '../spolocne/skratky.js';
 
 const ODDIELY = [['vitajte', 'Vitajte'], ['zariadenia', 'Zariadenia'], ['skratky', 'Skratky']];
 const STAV = {caka: 'čaká na schválenie', povolene: 'povolené', zamietnute: 'zamietnuté'};
@@ -28,7 +28,8 @@ export function nastavenia(koren, {ja, priZmene, naZavri}) {
     vymen(telo, h('h1', {}, 'Skratky'), h('p', {trieda: 'ns-text ns-tlmene'}, 'Ovládanie ako v AutoCADe. Platí na tomto počítači.'),
       SKRATKY.map(([k, nazov, popis]) => { const p = h('button', {trieda: 'ns-prep' + (S[k] ? ' on' : ''), type: 'button', role: 'switch', 'aria-checked': String(S[k]), 'aria-label': nazov, 'data-skratka': k,
         onclick: () => { const on = !p.classList.contains('on'); nastavSkratku(k, on); p.classList.toggle('on', on); p.setAttribute('aria-checked', String(on)); }}, h('i', {}));
-        return h('div', {trieda: 'ns-volba'}, h('div', {}, h('b', {}, nazov), h('span', {}, popis)), p); }));
+        return h('div', {trieda: 'ns-volba'}, h('div', {}, h('b', {}, nazov), h('span', {}, popis)), p); }),
+      h('h2', {}, 'Klávesy'), KLAVESY.map(([k, co]) => h('div', {trieda: 'ns-klaves'}, h('kbd', {}, k), h('span', {}, co))));
   }
 
   async function zariadenia() {
