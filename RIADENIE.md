@@ -83,3 +83,4 @@
 - 21. 12.: dvakrát som vložil poznámku // doprostred riadku a vypol tým zvyšok kódu; kontrola syntaxe to neodhalila (node --check bral súbory ako CommonJS). Oprava: kontrola kontroluje ako ES moduly; poznámky dávať len na koniec riadku alebo na samostatný riadok.
 - 21. 12.: poznámku // som tretíkrát vložil skriptom na koniec časti príkazu (vypla zvyšok). Pravidlo: pri úprave skriptom dávať poznámku VŽDY na samostatný riadok nad kód.
 - 21. 12.: pri „ako v starej appke“ najprv zmerať starú appku za behu (materiál, poloha), nie čítať kód – kód mal viac režimov a pomúrnicu som najprv dal do steny a potom s kresbou dreva, obe zle.
+- 21. 12.: vybratá pomúrnica bola priesvitná – prebral som výber stien (priesvitný) pre všetky prvky a overil len steny. Opatrenie: pravidlá „Výber nemení podstatu prvku“ a „Nový druh prvku = každý stav overiť“ v CLAUDE.md + test nad všetkými druhmi.

@@ -10,6 +10,7 @@ const MAT = {
   pom: new THREE.MeshStandardMaterial(Object.assign({color: 0x9C948A, roughness: 0.8, metalness: 0}, odsad)),
   strecha: new THREE.MeshLambertMaterial({color: 0x7FA8F2, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false}),
   vyber: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1, transparent: true, opacity: 0.10, depthWrite: false, toneMapped: false}, odsad)),      // vybraté / upravované: jemná sivá výplň, tenká sivá hrana (21. 12. používateľ: „Sivé jemné“)
+  vyberPom: new THREE.MeshStandardMaterial(Object.assign({color: 0xC8D2E1, emissive: 0x1A2230, roughness: 0.8, metalness: 0}, odsad)),      // vybratá pomúrnica ostáva PLNÁ (výber mení farbu, nie podstatu prvku – 21. 12.)
   vyberStrechy: new THREE.MeshLambertMaterial({color: 0xC8D2E1, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false}),
 };
 const HRANA = {
@@ -21,6 +22,7 @@ const bez = {toneMapped: false};      // 2D: farby presne, bez úpravy tónov
 const MAT2 = Object.assign({}, MAT, {
   stena: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8DCF0, transparent: true, opacity: 0.12, depthWrite: false}, odsad, bez)),
   pom: new THREE.MeshBasicMaterial(Object.assign({color: 0xA1A19F}, odsad, bez)),
+  vyberPom: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1}, odsad, bez)),
 });
 const HRANA2 = Object.assign({}, HRANA, {vyber: new THREE.LineBasicMaterial({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: new THREE.LineBasicMaterial(Object.assign({color: 0x667480}, bez)), pom: new THREE.LineBasicMaterial(Object.assign({color: 0xA1A19F}, bez))});
 export const VZHLAD = {'3d': {MAT, HRANA}, '2d': {MAT: MAT2, HRANA: HRANA2}};
