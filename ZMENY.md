@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 09:26 – Test: obraz pred porovnaním sa ustáli (nestabilná kontrola ľavého ťahania v 2D); poučenie v RIADENIE.md – nahrávať len po zelených testoch
+- (len dokumenty)
+
 ## 2026-12-21 09:20 – Vzhľad stien a pomúrnice podľa zmeraných hodnôt starej appky (bez textúr): 3D stena priesvitná sivá, pomúrnica sivohnedá, svetlo a tóny ako predtým; 2D presné farby pôdorysu bez svetla
 - `app/zakazka/materialy.js`
 - `app/zakazka/model3d.js`

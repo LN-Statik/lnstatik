@@ -117,7 +117,7 @@ try {
       await klik(...px(3000, 0)); chk('klik pridá k výberu', await nadpis() === 'Vybraté (3)', await nadpis());
       await A.keyboard.down('Shift'); await klik(...px(3000, 0)); await A.keyboard.up('Shift'); chk('Shift + klik odoberie', await nadpis() === 'Vybraté (2)', await nadpis());
       await klik(...px(-4000, -3000)); chk('klik mimo zruší výber', await nadpis() === '');
-      const obr = () => A.screenshot({clip: {x: 400, y: 100, width: 500, height: 500}}).then(b => Buffer.from(b)), o0 = await obr();
+      const obr1 = () => A.screenshot({clip: {x: 400, y: 100, width: 500, height: 500}}).then(b => Buffer.from(b)), obr = async () => { let a = await obr1(); for (let i = 0; i < 15; i++) { await W(150); const b = await obr1(); if (b.equals(a)) return b; a = b; } return a; }, o0 = await obr();      // ustálený obraz
       await tahaj(px(8000, 8000), px(9000, 9000)); chk('ľavé ťahanie v 2D neposúva', (await obr()).equals(o0));
       await tahaj([R.x + 200, R.y + 200], [R.x + 260, R.y + 240], 'middle'); chk('stredné tlačidlo posúva', !(await obr()).equals(o0));
       await tahaj([R.x + 260, R.y + 240], [R.x + 200, R.y + 200], 'middle'); }
