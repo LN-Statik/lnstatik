@@ -7,7 +7,6 @@ import {volaj, mamRelaciu, zabudniRelaciu, priOdhlaseni} from './jadro/api.js';
 import {prihlasenie, zmenaHesla} from './jadro/obrazovka.js';
 import {projekty} from './obrazovky/projekty.js';
 import {nastavenia} from './obrazovky/nastavenia.js';
-import {zakazka} from './zakazka/zakazka.js';
 
 const koren = document.getElementById('appka');
 let ja = null, ohlasenie = null, prva = true, uprac = null;
@@ -42,12 +41,19 @@ function cesta() {
   if (!ja) return; if (ja.rola === 'spravca' && !prva) obnovOhlasenie(); prva = false;      /* pri štarte je stav čerstvý z /jadro/ja – netreba ho pýtať dvakrát */
   odideZObrazovky();
   const c = location.hash.replace(/^#/, '') || '/projekty', zk = CISLO.exec(c);
-  if (zk) { if (LM) { LM.zrus(); LM = null; } obsah = null; uprac = zakazka(koren, {cislo: zk[1].toUpperCase(), spravca: ja.rola === 'spravca', caka: ja.caka, naZakazky: () => { location.hash = '#/projekty'; }, naOdhlasenie: odhlas}); return; }
+  if (zk) { otvorZakazku(zk[1].toUpperCase(), c); return; }
   if (!obsah || !obsah.isConnected) ram();
   const nast = c === '/nastavenia' && ja.rola === 'spravca'; tabZk.classList.toggle('on', !nast); R.koliesko(nast);
   if (nast) return nastavenia(obsah, {ja, priZmene: obnovOhlasenie});
   if (c !== '/projekty') history.replaceState(null, '', '#/projekty');
   projekty(obsah, {ja});
+}
+// zákazka (s 3D knižnicou, ~690 kB) sa načíta až pri prvom otvorení zákazky – prihlásenie a výber zákaziek sú tak rýchlejšie
+async function otvorZakazku(cislo, c) {
+  let m; try { m = await import('./zakazka/zakazka.js'); } catch (e) { location.hash = '#/projekty'; return; }
+  if (!ja || (location.hash.replace(/^#/, '') || '/projekty') !== c) return;      // medzitým odišiel inam
+  if (LM) { LM.zrus(); LM = null; } obsah = null;
+  uprac = m.zakazka(koren, {cislo, spravca: ja.rola === 'spravca', caka: ja.caka, naZakazky: () => { location.hash = '#/projekty'; }, naOdhlasenie: odhlas});
 }
 addEventListener('hashchange', cesta);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ja && ja.rola === 'spravca') obnovOhlasenie(); });      /* návrat k appke = hneď aktuálne ohlásenie */

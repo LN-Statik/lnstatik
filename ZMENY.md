@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 05:59 – 3D knižnica sa načíta až pri otvorení zákazky (prihlásenie a výber zákaziek rýchlejšie)
+- `app/start.js`
+
 ## 2026-12-21 05:36 – zákazka: v dolnom ostrovčeku mriežka (zap/vyp, pamätá si karta) a zobrazenie prvkov (zatiaľ vypnuté, kým nie je model)
 - `app/spolocne/styl.css`
 - `app/zakazka/dolna.js`

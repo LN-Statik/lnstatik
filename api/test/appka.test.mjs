@@ -12,7 +12,7 @@ const stop = await spustiServer();
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
 const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true});
 const W = ms => new Promise(r => setTimeout(r, ms)), caka30 = async () => { const k = krokTeraz(); while (krokTeraz() === k) await W(500); };
-async function karta(ctx) { const p = await ctx.newPage(); await p.setViewport({width: 1280, height: 800}); const E = []; p.on('pageerror', e => E.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/status of (401|403)/.test(m.text())) E.push(m.text()); });      /* 401/403 = očakávané odpovede pri zlom hesle */ p.on('dialog', d => { E.push('DIALÓG ' + d.message()); d.dismiss(); });
+async function karta(ctx) { const p = await ctx.newPage(); await p.setViewport({width: 1280, height: 800}); const E = []; p.on('pageerror', e => E.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/status of (401|403)/.test(m.text())) E.push(m.text()); });      /* 401/403 = očakávané odpovede pri zlom hesle */ p.on('dialog', d => { E.push('DIALÓG ' + d.message()); d.dismiss(); }); p.U = []; p.on('request', q => p.U.push(q.url()));
   await p.goto('http://localhost:8788/'); await p.evaluate(a => sessionStorage.setItem('lns_test_api', a), API); await p.reload(); await p.waitForSelector('input[name=meno]'); p.E = E; return p; }
 const pis = async (p, n, t) => { await p.click(`input[name=${n}]`, {clickCount: 3}); await p.type(`input[name=${n}]`, t); };
 const nadpis = p => p.$eval('h1', e => e.textContent).catch(() => '');
@@ -46,7 +46,9 @@ try {
   chk('koliesko pre správcu', !!(await A.$('a[href="#/nastavenia"]')));
   // zákazka: horná lišta, 2D / 3D, späť na zákazky
   await A.evaluate(() => { const i = document.querySelector('.zk-hladaj input'); i.value = ''; i.dispatchEvent(new Event('input')); }); await W(200);
+  chk('3D knižnica sa pri prihlásení a výbere nesťahuje', !A.U.some(u => u.includes('three.module')));
   await A.click('.zk-r[title^="26ZK157"]'); await W(1500);
+  chk('3D knižnica sa stiahla až pri otvorení zákazky', A.U.some(u => u.includes('three.module')));
   chk('zákazka otvorená (lišta + plocha)', (await A.$eval('.zl-zk', e => e.textContent)) === '26ZK157' && !!(await A.$('.zp canvas')));
   chk('panely zatiaľ nič nerobia', await A.$$eval('.zl-stred button', B => B.length === 9 && B.every(b => b.disabled)));
   const stredListy = await A.evaluate(() => { const n = document.querySelector('.zl-stred').getBoundingClientRect(); return Math.round(n.left + n.width / 2 - innerWidth / 2); }); chk('panely v strede lišty', Math.abs(stredListy) <= 1, String(stredListy));
