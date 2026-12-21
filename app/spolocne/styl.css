@@ -95,6 +95,8 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zl-p{height:100%;padding:2px 14px 0;border:0;background:none;font-size:13px;font-weight:500;color:#9EA3AB;white-space:nowrap}
 .zl-p:not(:disabled){cursor:pointer}
 .zl-p:not(:disabled):hover{color:#E4E6EA}
+.zl-p.on{color:#F1F2F4;box-shadow:inset 0 -2px 0 #AA4256}
+.zl-tlac.on{background:rgba(255,255,255,.06);box-shadow:none}
 .zl-odd{width:1px;height:20px;margin:0 8px;background:rgba(255,255,255,.12)}
 .zl-tlac{width:46px;height:28px;padding:0;display:grid;place-items:center;border-radius:9px;background:rgba(255,255,255,.02)}
 .ik-tenka{stroke-width:1.3}
@@ -198,4 +200,21 @@ input::placeholder{color:#6E737B;font-weight:400}
 .ok-karta .pr-tl{display:flex;gap:10px}
 .ok-karta .pr-tl .tl{flex:1;height:40px}
 
-@media (max-width:760px){.ns{grid-template-columns:1fr}.ns-nav{flex-direction:row;flex-wrap:wrap;border-right:0;padding:0}
+@media (max-width:760px){.ns{grid-template-columns:1fr}.ns-nav{flex-direction:row;flex-wrap:wrap;border-right:0;padding:0}}
+
+/* okná panelov (Projekt … Tlač) – ako v starej appke: plocha stmavená, okno v strede, sklo */
+.zpn-tlm{position:absolute;inset:0;z-index:44;background:rgba(0,0,0,.25)}
+.zpn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;width:min(1120px,calc(100% - 48px));height:min(760px,calc(100% - 48px));display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(255,255,255,.09);background:rgba(12,13,16,.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden;font-size:13px}
+.zpn-projekt{width:min(900px,calc(100% - 48px));height:min(860px,calc(100% - 48px))}
+.zpn-prvky{width:min(1100px,calc(100% - 48px));height:min(860px,calc(100% - 48px))}
+.zpn-prierezy{width:min(1080px,calc(100% - 48px))}
+.zpn-stavy{width:min(1180px,calc(100% - 48px));height:min(860px,calc(100% - 48px))}
+.zpn-kombinacie{width:min(1240px,calc(100% - 48px));height:min(860px,calc(100% - 48px))}
+.zpn-spoje{height:calc(100% - 28px)}
+.zpn-tlac{width:min(1480px,calc(100% - 40px));height:calc(100% - 40px)}
+.zpn-h{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px 24px}
+.zpn-h b{font-size:15px;font-weight:650;color:#F1F2F4}
+.zpn-x{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:#8A9098;cursor:pointer}
+.zpn-x:hover{background:rgba(255,255,255,.05);color:#F1F2F4}
+.zpn-telo{flex:1;min-height:0;display:grid;place-items:center}
+.zpn-telo p{margin:0;color:var(--tx3);font-size:13.5px}

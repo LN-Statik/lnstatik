@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 07:30 – Panely Projekt … Tlač otvárajú okno ako v starej appke (zatiaľ Pripravujeme); oprava neuzavretého pravidla v styl.css + strážca zátvoriek v kontrole
+- `app/spolocne/styl.css`
+- `app/zakazka/lista.js`
+- `app/zakazka/panel.js`
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-21 07:19 – Nový projekt: vlastný súbor .lns (nečitateľný mimo appky, kontrola poškodenia), priečinok „číslo názov“, otvorenie zákazky zo súboru, značka LNS v zozname; okno.js = jedno okno pre celú appku
 - `app/obrazovky/nastavenia.js` → dotýka sa: app/jadro/obrazovka.js, app/spolocne/okno.js, app/spolocne/styl.css, app/obrazovky/projekty.js
 - `app/obrazovky/projekty.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/spolocne/styl.css, app/jadro/obrazovka.js

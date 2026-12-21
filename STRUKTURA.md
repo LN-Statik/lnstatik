@@ -12,7 +12,8 @@ app/
     obrazovka.js            prihlasovacie kroky: meno+heslo → overovacia appka / kód / čakanie na schválenie; zmena hesla
   zakazka/                  obrazovka zákazky (#/zakazka/<číslo>)
     zakazka.js              spája lištu a plochu; pohľad 2D / 3D si pamätá karta
-    lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely zatiaľ vypnuté, späť/dopredu vypnuté)
+    lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)
+    panel.js                okno panela v strede nad stmavenou plochou (×, Esc, klik mimo) – zatiaľ „Pripravujeme“; otvorený panel určuje zakazka.js
     dolna.js                dolná lišta – ostrovček pohľadu: mriežka · zobrazenie prvkov (zatiaľ vypnuté) · celý pohľad
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene

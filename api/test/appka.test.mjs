@@ -73,7 +73,17 @@ try {
   await A.click('.zl-zk'); await cakajNadpis(A, 'Otvoriť zákazku'); await W(400);
   await A.click('.zk-r[title^="26ZK157"]'); await W(1500);
   chk('zákazka otvorená (lišta + plocha)', (await A.$eval('.zl-zk', e => e.textContent)) === '26ZK157' && !!(await A.$('.zp canvas')));
-  chk('panely zatiaľ nič nerobia', await A.$$eval('.zl-stred button', B => B.length === 9 && B.every(b => b.disabled)));
+  { // panely: okno v strede s „Pripravujeme“, zvýraznený panel bez posunu; zavretie ×, Esc, klik mimo, znova ten istý
+    const poloha = () => A.$$eval('.zl-stred button', B => B.map(b => Math.round(b.getBoundingClientRect().x)).join(','));
+    const pred = await poloha(); chk('panelov je 9, všetky zapnuté', await A.$$eval('.zl-stred button', B => B.length === 9 && B.every(b => !b.disabled)));
+    await A.click('[data-panel=projekt]'); await W(300); await snimka(A, 'z0-panel');
+    chk('panel Projekt: okno v strede s Pripravujeme', await A.$eval('.zpn', e => { const b = e.getBoundingClientRect(), p = document.querySelector('.zp').getBoundingClientRect(); return /Projekt/.test(e.textContent) && /Pripravujeme/.test(e.textContent) && Math.abs(b.left + b.width / 2 - (p.left + p.width / 2)) <= 1 && Math.abs(b.top + b.height / 2 - (p.top + p.height / 2)) <= 1; }));
+    chk('panel zvýraznený, tlačidlá sa neposunuli', (await A.$eval('[data-panel=projekt]', b => b.classList.contains('on'))) && (await poloha()) === pred);
+    await A.keyboard.press('Escape'); await W(200); chk('Esc zavrie panel', !(await A.$('.zpn')) && !(await A.$('.zl-stred .on')));
+    await A.click('[data-panel=spoje]'); await W(200); await A.click('[data-panel=sklad]'); await W(200); chk('naraz len jeden panel', (await A.$$('.zpn')).length === 1 && /Sklad/.test(await A.$eval('.zpn', e => e.textContent)));
+    await A.mouse.click(30, 300); await W(200); chk('klik mimo zavrie panel', !(await A.$('.zpn')));
+    await A.click('[data-panel=tlac]'); await W(200); await A.click('.zpn-x'); await W(200); chk('× zavrie panel', !(await A.$('.zpn')));
+    await A.click('[data-panel=stavy]'); await W(200); await A.click('[data-panel=stavy]'); await W(200); chk('znova ten istý panel = zavrieť', !(await A.$('.zpn'))); }
   const stredListy = await A.evaluate(() => { const n = document.querySelector('.zl-stred').getBoundingClientRect(); return Math.round(n.left + n.width / 2 - innerWidth / 2); }); chk('panely v strede lišty', Math.abs(stredListy) <= 1, String(stredListy));
   const bod = async () => A.evaluate(() => { const c = document.querySelector('.zp canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); return !!g; });
   chk('3D plátno beží', await bod()); await snimka(A, 'z1-3d'); await W(300); const snap = async () => Buffer.from(await A.screenshot({clip: {x: 0, y: 60, width: 1280, height: 600}})), obraz = async () => { let a = await snap(); for (let i = 0; i < 15; i++) { await W(200); const b = await snap(); if (b.equals(a)) return b; a = b; } return a; };      /* počká, kým sa obraz ustáli (pomalé kreslenie bez grafickej karty) */ const zac = await obraz();

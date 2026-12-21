@@ -27,4 +27,8 @@ for (const f of [...F, path.join(ROOT, 'index.html')]) if (/['"`(]\.?\.?\/?test\
 const ix = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 if (!/Content-Security-Policy" content="default-src 'none'; script-src 'self';/.test(ix)) { chyb++; console.log('✗ index.html: chýba prísna CSP'); }
 if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vložený skript (len súbory)'); }
+// 8. štýly: každá { má svoju } (21. 12.: neuzavreté pravidlo potichu vyradilo všetko pod ním)
+{ const css = path.join(ROOT, 'app/spolocne/styl.css'), t = readFileSync(css, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); let d = 0;
+  for (const c of t) { if (c === '{') d++; else if (c === '}' && --d < 0) break; }
+  if (d !== 0) zle(css, 'nespárované zátvorky { } – štýly pod chybou sa nepoužijú'); }
 console.log(`KONTROLA: ${chyb} chýb (${F.length} súborov)`); process.exit(chyb ? 1 : 0);
