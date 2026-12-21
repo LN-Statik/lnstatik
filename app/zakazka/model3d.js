@@ -5,7 +5,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {obrys} from '../model/obrys.js';
 import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
-import {plochyStrechy} from '../model/strecha.js';
+import {plochyStrechy, idPlochy} from '../model/strecha.js';
 import {VZHLAD} from './materialy.js';
 
 const M = 0.001;      // mm → m
@@ -44,8 +44,13 @@ export function model3d(SC, S, Z) {
         const ms = pridaj(plochy, vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
     for (const s of prvky.filter(p => p.typ === 'strecha')) {
       if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0)); if (R.chyba) continue;
-      const vyb = vyber(s.id);
-      for (const f of R.plochy) { const ms = pridaj(plosa(f.body), vyb ? MAT.vyberStrechy : MAT.strecha, vyb ? HRANA.vyber : s.id === nadId ? HRANA.nad : HRANA.strecha, s.id); if (Z.vybratelny(s, 'strecha')) vybratelne.push(ms); }
+      const vybS = vyber(s.id);
+      // kúsky jednej roviny majú spoločný obrys – čiary len na hranách rovín (odkvap, hrebeň, nárožie, úžľabie), nie medzi kúskami
+      const G = new Map(); for (const f of R.plochy) (G.get(f.hrana) || G.set(f.hrana, []).get(f.hrana)).push(f);
+      for (const F of G.values()) { const O = obrys(F.map(f => f.body.map(p => [p[0], p[1]])));
+        F.forEach((f, i) => { const v = q => [q[0] * M, q[1] * M, (f.rov[0] * q[0] + f.rov[1] * q[1] + f.rov[2]) * M], c = new THREE.BufferGeometry(); c.setAttribute('position', new THREE.Float32BufferAttribute(O[i].hrany.flatMap(([a, b]) => [...v(a), ...v(b)]), 3));
+          const id = idPlochy(s, f.hrana), vyb = vybS || vyber(id), nad = s.id === nadId || id === nadId;      // plocha je samostatne vyberateľná časť strechy
+          const ms = pridaj(plosa(f.body), vyb ? MAT.vyberStrechy : MAT.strecha, vyb ? HRANA.vyber : nad ? HRANA.nad : HRANA.strecha, id, c); if (Z.vybratelny(s, 'strecha')) vybratelne.push(ms); }); }
     }
     obal.setFromObject(skupina); SC.kresli();
   }

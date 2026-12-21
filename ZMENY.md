@@ -1,6 +1,17 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 17:57 – Strecha ľubovoľného tvaru (krídla, úžľabia), predvolene valba; plocha strechy vyberateľná (ďalší klik): sklon / štít / polvalba, Delete = štít; úchopy rohov a hrán, + bod, zlúčenie rohov; stena sa prichytí na rohy líc a na líc / os inej steny (napojenie T); kontrola: kód za poznámkou
+- `app/model/steny.js`
+- `app/model/strecha.js`
+- `app/model/zmazanie.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/uchopy.js`
+- `app/zakazka/uchopyStrechy.js`
+
 ## 2026-12-21 17:18 – Kontrola prenikania telies (teleso v telese = chyba): červené hrany + dôvod v pravom paneli; telesá modelu z jedného vlastníka (kolizie.js)
 - `app/model/kolizie.js`
 - `app/spolocne/styl.css`

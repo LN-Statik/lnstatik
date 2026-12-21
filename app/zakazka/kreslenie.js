@@ -11,8 +11,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {h} from '../spolocne/ui.js';
 import {noveId, PREDVOLENE} from '../projekt/model.js';
-import {obrysStrechy, plochyStrechy} from '../model/strecha.js';
+import {obrysStrechy, plochyStrechy, jePlocha, rozlozPlochu, idyPloch} from '../model/strecha.js';
 import {telesaStien} from '../model/steny.js';
+import {odcitaj, priesecnik} from '../model/rovina.js';
 import {osZLica, zmenLic} from '../model/upravy.js';
 import {zoznamUchopov, ciaraSteny, navrh, popisNavrhu} from './uchopy.js';
 import {UCHOP} from './materialy.js';
@@ -44,23 +45,34 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
 
   // body, na ktoré sa dá prichytiť: konce stien a rohy striech (len viditeľné), rozpracované body
   function bodyPrichytenia() {
-    const L = [], T = nastroj === 'strecha' ? telesaStien(S.p.model.prvky.filter(p => p.typ === 'stena')) : null;      // strecha: aj rohy líc stien (obkresľuje sa vonkajšia hrana, 21. 12. používateľ)
+    const L = [], T = telesaStien(S.p.model.prvky.filter(p => p.typ === 'stena'));      // aj rohy líc stien – obkresľuje sa vonkajšia hrana, pokračuje sa z líca (21. 12. používateľ)
     for (const p of S.p.model.prvky) {
-      if (p.typ === 'stena' && Z.viditelny(p, 'stena')) { L.push(p.a, p.b); if (T) L.push(...T.get(p.id).stena); }
+      if (p.typ === 'stena' && Z.viditelny(p, 'stena')) { L.push(p.a, p.b); L.push(...T.get(p.id).stena); }
       if (p.typ === 'strecha' && Z.viditelny(p, 'strecha')) L.push(...p.body);
     }
     return L.concat(body);
+  }
+  // hrany, na ktoré sa dá prichytiť: líce a osi viditeľných stien (napojenie novej / ťahanej steny na existujúcu) – okrem práve upravovanej
+  function hranyPrichytenia() {
+    const steny = S.p.model.prvky.filter(p => p.typ === 'stena' && Z.viditelny(p, 'stena')), T = telesaStien(steny), bez = new Set([uchop && uchop.id, retaz[retaz.length - 1]]);
+    return steny.filter(w => !bez.has(w.id)).flatMap(w => { const B = T.get(w.id).stena; return [[w.a, w.b], ...B.map((P, i) => [P, B[(i + 1) % B.length]])]; });
   }
   function bodKurzora(ev) {
     const z = pracovnaZ(), v = SC.bodNaRovine(ev, z * M); if (!v) return null;
     let p = [v.x / M, v.y / M]; prichytene = false;
     const r = plocha.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
     if (pomocky.prichytenie) { let naj = PRICHYT_PX; for (const q of bodyPrichytenia()) { const [sx, sy] = SC.naObrazovku(v3(q, z)), d = Math.hypot(sx - mx, sy - my); if (d < naj) { naj = d; p = q.slice(); prichytene = true; } } }
+    const krok = pomocky.orto ? 90 : pomocky.uhol ? pomocky.krok : 0, smer = a => { const u = Math.round(Math.atan2(p[1] - a[1], p[0] - a[0]) / (krok * Math.PI / 180)) * krok * Math.PI / 180; return [Math.cos(u), Math.sin(u)]; };
+    if (pomocky.prichytenie && !prichytene) {      // na hranu steny: najbližší bod hrany; pri orto / uhle priesečník smeru s hranou
+      let naj = PRICHYT_PX, H = null;
+      for (const [P, Q] of hranyPrichytenia()) { const e = odcitaj(Q, P), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = Math.max(0, Math.min(1, ((p[0] - P[0]) * e[0] + (p[1] - P[1]) * e[1]) / L2)), X = [P[0] + e[0] * t, P[1] + e[1] * t];
+        const [sx, sy] = SC.naObrazovku(v3(X, z)), d = Math.hypot(sx - mx, sy - my); if (d < naj) { naj = d; H = {P, e, X}; } }
+      if (H) { const a = body[body.length - 1], Y = a && krok > 0 ? priesecnik(a, smer(a), H.P, H.e) : null; p = Y || H.X; prichytene = true; }
+    }
     vodidlo = null;
     const zm = zamok || (ev.shiftKey ? 'x' : ev.ctrlKey ? 'y' : null);
     if (body.length && zm) { const a = body[body.length - 1]; if (prichytene) vodidlo = p.slice(); p = zm === 'x' ? [p[0], a[1]] : [a[0], p[1]]; prichytene = false; return [Math.round(p[0]), Math.round(p[1])]; }
-    const krok = pomocky.orto ? 90 : pomocky.uhol ? pomocky.krok : 0;
-    if (!prichytene && body.length && krok > 0) { const a = body[body.length - 1], dx = p[0] - a[0], dy = p[1] - a[1], L = Math.hypot(dx, dy), u = Math.round(Math.atan2(dy, dx) / (krok * Math.PI / 180)) * krok * Math.PI / 180; p = [a[0] + Math.cos(u) * L, a[1] + Math.sin(u) * L]; }
+    if (!prichytene && body.length && krok > 0) { const a = body[body.length - 1], L = Math.hypot(p[0] - a[0], p[1] - a[1]), u = smer(a); p = [a[0] + u[0] * L, a[1] + u[1] * L]; }
     return [Math.round(p[0]), Math.round(p[1])];      // na celé mm
   }
   // bod podľa napísanej dĺžky (v smere kurzora od posledného bodu)
@@ -88,6 +100,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   function pridajBod(p) {
     if (uchop) {      // napísané číslo: dĺžka steny / veľkosť posunu
       const L = pisane ? parseFloat(pisane.replace(',', '.')) || null : null, N = navrh(S.p.model.prvky, uchop, L ? kurzor : p, L);
+      const zla = uchop.strecha && N.filter(x => x.id === uchop.id).map(x => plochyStrechy(x, 0).chyba).find(Boolean);      // neplatná strecha (obrys cez seba) sa neuloží
+      if (zla) { hlasenie(zla); return ukonci(); }
       S.zmen(m => { m.prvky = N; }); return ukonci(); }
     if (nastroj === 'stena') {
       if (body.length && Math.hypot(p[0] - body[body.length - 1][0], p[1] - body[body.length - 1][1]) < 1) return;
@@ -115,7 +129,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   }
   // úchopy vybratých stien (malé duté krúžky na čiare steny) a čiara líca (bordová) – vzhľad v materialy.js
   let nadUchop = null;
-  const uchopy = () => zoznamUchopov(S.p.model.prvky, vybrane, (p, druh) => Z.vybratelny(p, druh), w => pdId(w.pd).z + w.v);
+  const uchopy = () => zoznamUchopov(S.p.model.prvky, vybrane, (p, druh) => Z.vybratelny(p, druh), p => p.typ === 'strecha' ? pdId(p.pd).z + pdId(p.pd).h + (p.dz || 0) : pdId(p.pd).z + p.v);      // stena: vrch, strecha: odkvap
   // čiara steny (os / líc) vybratých a upravovaných stien – dole aj hore (v 2D splynie); rovnaká pri výbere aj pri ťahaní
   function kresliLice(prvky, ids) {
     for (const w of prvky.filter(p => p.typ === 'stena' && ids.has(p.id) && Z.vybratelny(p, 'stena'))) {
@@ -137,7 +151,9 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   const zasahPrvku = ev => { const Z0 = SC.zasahy(ev, m3.objekty()), v2d = SC.aktualnyPohlad() === '2d', z = (v2d && Z0.find(x => !x.object.userData.strecha && !jePom(x.object.userData.id))) || Z0[0]; if (!z) return null;
     const pom = Z0.find(x => jePom(x.object.userData.id) && x.distance <= z.distance + 0.01);
     if (pom && (!v2d || (vybrane.size === 1 && vybrane.has(rozlozId(pom.object.userData.id).stena)))) return pom.object.userData.id;
-    return z.object.userData.id; };
+    const id = z.object.userData.id; if (!jePlocha(id)) return id;
+    // plocha strechy: prvý klik vyberie strechu, ďalší klik na tú istú (jedinú vybratú) strechu alebo jej plochu vyberie plochu (21. 12. používateľ)
+    const r = rozlozPlochu(id).strecha; return vybrane.size === 1 && [...vybrane].some(v => v === r || (jePlocha(v) && rozlozPlochu(v).strecha === r)) ? id : r; };
   // kurzor nad plochou vo Výbere: nad úchopom „posun“, nad prvkom zvýraznený obrys
   function nadPlochou(ev) {
     const u = najdiUchop(ev), zmena = (u && u.id + u.k) !== (nadUchop && nadUchop.id + nadUchop.k); nadUchop = u;
@@ -213,7 +229,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   const pustene = ev => { if ((ev.key === 'Shift' || ev.key === 'Control') && zamok) { zamok = null; if (posledny && kresli()) { kurzor = bodKurzora(posledny); kresliNahlad(posledny); } } };
   document.addEventListener('keyup', pustene);
   // po zmene modelu (aj späť) vo výbere ostanú len existujúce prvky
-  S.naZmenu(() => { const ids = new Set(S.p.model.prvky.flatMap(p => [p.id, ...(p.typ === 'stena' ? idyPom(p) : [])])); let zmena = false; for (const id of [...vybrane]) if (!ids.has(id)) { vybrane.delete(id); zmena = true; } if (zmena) { m3.vyber([...vybrane]); ozvi(); } if (!kresli()) kresliNahlad(null); });      // úchopy idú so stenou
+  S.naZmenu(() => { const ids = new Set(S.p.model.prvky.flatMap(p => [p.id, ...(p.typ === 'stena' ? idyPom(p) : p.typ === 'strecha' ? idyPloch(p) : [])])); let zmena = false; for (const id of [...vybrane]) if (!ids.has(id)) { vybrane.delete(id); zmena = true; } if (zmena) { m3.vyber([...vybrane]); ozvi(); } if (!kresli()) kresliNahlad(null); });      // úchopy idú so stenou
 
   const A = {
     nastroj(k) { if (k === nastroj) return; nastroj = k; uchop = null; retaz = []; nadUchop = null; m3.nad(null); if (k !== 'vyber') poslednyPrikaz = k; body = []; pisane = ''; kurzor = null; if (k !== 'vyber') { vybrane.clear(); m3.vyber([]); } SC.kurzor(''); kresliNahlad(null); ozvi(); },

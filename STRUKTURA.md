@@ -17,6 +17,7 @@ app/
     materialy.js            vzhľad prvkov ako v starej appke: priesvitná sivá stena, plná sivohnedá pomúrnica, priesvitná strecha, ostré hrany
     model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
     kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
+    uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
     lavy.js                 ľavý panel: Podlažia · Prvky · Hladiny
     pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)
@@ -30,7 +31,7 @@ app/
     rovina.js               rovinná geometria (priesečník, vypuklosť, orezanie polrovinou)
     steny.js                telesá stien a pomúrnic: roh L pokos, T, uzol (rovná dvojica prechádza, inak pokos medzi všetkými)
     obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše
-    strecha.js              strešné roviny z obrysu: sklon / štít pri každej hrane, presah (valba, sedlo, pult)
+    strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
     stav.js                 jediné miesto, ktoré mení model; späť / dopredu (najviac 100 krokov)
     upravy.js               úpravy stien: posun konca (úchop), posun líca, hrúbka s lícom na mieste, os z líca – rohy ostávajú spojené
     pomurnica.js            pomúrnica ako samostatný prvok: naviazaná na stenu, po ručnej úprave vlastné kusy (posun, konce, rozdelenie, naviazanie späť)

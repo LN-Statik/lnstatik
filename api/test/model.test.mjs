@@ -2,7 +2,8 @@
 import {telesaStien} from '../../app/model/steny.js';
 import {kolizie} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
-import {plochyStrechy, obrysStrechy} from '../../app/model/strecha.js';
+import {plochyStrechy, obrysStrechy, zmazPlochy} from '../../app/model/strecha.js';
+import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod} from '../../app/zakazka/uchopyStrechy.js';
 import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
 import {zoznamUchopov, navrh, popisNavrhu} from '../../app/zakazka/uchopy.js';
@@ -34,8 +35,27 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const pult = plochyStrechy(s('sttt'), 3000), zp = pult.plochy[0].body.map(b => b[2]); chk('pult: jedna rovina 3 → 9 m', pult.plochy.length === 1 && blizko(Math.min(...zp), 3000) && blizko(Math.max(...zp), 9000), JSON.stringify(zp));
   const pr = plochyStrechy(s('ssss', 500), 3000), zmin = Math.min(...pr.plochy.flatMap(p => p.body.map(b => b[2])));
   chk('presah 500 pri 45°: odkvap o 500 nižšie a obrys väčší', blizko(zmin, 2500) && bod(pr.obrys[0], 10500, -500), JSON.stringify(pr.obrys));
-  chk('nevypuklý obrys = veta', /vypuklý/.test(plochyStrechy({body: [[0, 0], [6000, 0], [6000, 6000], [3000, 3000], [0, 6000]], hrany: Array(5).fill({d: 'sklon', u: 30}), presah: 0}, 0).chyba || ''));
+  chk('obrys cez seba = veta', /krížiť/.test(plochyStrechy({body: [[0, 0], [6000, 0], [0, 6000], [6000, 6000]], hrany: Array(4).fill({d: 'sklon', u: 30}), presah: 0}, 0).chyba || ''));
+  // tvar L a T: plochy pokryjú pôdorys presne raz (bez dier a prekryvov), hrebeň v polovici šírky krídla
+  const plochaP = P => P.reduce((a, p, i) => a + p[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * p[1], 0) / 2, s2 = body => ({body, hrany: body.map(() => ({d: 'sklon', u: 45})), presah: 0});
+  for (const [n, B, A0] of [['L', [[0, 0], [10000, 0], [10000, 6000], [6000, 6000], [6000, 12000], [0, 12000]], 96e6], ['T', [[0, 0], [12000, 0], [12000, 6000], [8000, 6000], [8000, 12000], [4000, 12000], [4000, 6000], [0, 6000]], 96e6]]) {
+    const R = plochyStrechy(s2(B), 0), A = R.plochy ? R.plochy.reduce((a, f) => a + plochaP(f.body), 0) : 0, zmax = R.plochy ? Math.max(...R.plochy.flatMap(f => f.body.map(p => p[2]))) : 0;
+    chk('strecha ' + n + ': plochy presne cez pôdorys, hrebeň 3 m', !R.chyba && Math.abs(A - A0) < 1e4 && blizko(zmax, 3000), (R.chyba || '') + ' ' + A + ' ' + zmax); }
   chk('bez sklonu = veta', /sklon/.test(plochyStrechy(s('tttt'), 0).chyba || ''));
+  { // polvalba: rovina len po výšku polvalby, hrebeň po vrch polvalby (nie po štít); zmazanie plochy = štít
+    const R = plochyStrechy({body: obd, hrany: [{d: 'sklon', u: 45}, {d: 'polvalba', u: 45, pv: 1000}, {d: 'sklon', u: 45}, {d: 'polvalba', u: 45, pv: 1000}], presah: 0}, 0);
+    const zp = Math.max(...R.plochy.filter(f => f.hrana === 1).flatMap(f => f.body.map(p => p[2]))), xh = Math.min(...R.plochy.filter(f => f.hrana === 0).flatMap(f => f.body.filter(p => p[2] > 2999).map(p => p[0])));
+    chk('polvalba: plocha do 1 m, hrebeň od 1 m od štítu', blizko(zp, 1000) && blizko(xh, 1000), zp + ' ' + xh);
+    const P = [{id: 'r1', typ: 'strecha', body: obd, hrany: [0, 1, 2, 3].map(() => ({d: 'sklon', u: 45}))}]; zmazPlochy(P, ['r1:p1']); chk('zmazanie plochy = hrana štít', P[0].hrany[1].d === 'stit');
+    P[0].hrany.forEach((x, i) => { if (i) x.d = 'stit'; }); zmazPlochy(P, ['r1:p0']); chk('posledná šikmá plocha sa nezmaže', P[0].hrany[0].d === 'sklon');
+  }
+  { // úchopy strechy: posun hrany (oba rohy), roh, zlúčenie s susedným rohom, pridanie bodu
+    const R = {id: 'r1', typ: 'strecha', body: [[0, 0], [6000, 0], [6000, 4000], [0, 4000]], hrany: Array(4).fill(0).map(() => ({d: 'sklon', u: 35}))};
+    const U = uchopyStrechy(R, 0), h0 = U.find(u => u.k === 'h0'); chk('úchopy strechy: 4 rohy + 4 hrany', U.length === 8);
+    let N = navrhStrechy([R], h0, [3000, -900], 500); chk('úchop hrany + 500: oba rohy o 500 von', bod(N[0].body[0], 0, -500) && bod(N[0].body[1], 6000, -500) && popisStrechy(h0, N) === 'posun 500 mm', JSON.stringify(N[0].body));
+    const R5 = JSON.parse(JSON.stringify(R)); pridajBod(R5, 0); chk('pridanie bodu do stredu hrany', R5.body.length === 5 && bod(R5.body[1], 3000, 0) && R5.hrany.length === 5);
+    N = navrhStrechy([R5], uchopyStrechy(R5, 0).find(u => u.k === 'r1'), [0, 0], null); chk('roh na susednom rohu sa zlúči', N[0].body.length === 4 && N[0].hrany.length === 4, JSON.stringify(N[0].body));
+  }
   chk('obrys v smere hodín sa otočí', obrysStrechy([[0, 0], [0, 10], [10, 10], [10, 0]])[1][0] === 10);
 }
 { // späť / dopredu, zmena bez rozdielu nie je krok
@@ -97,6 +117,10 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const obd = () => [st('s1', [0, 0], [6000, 0]), st('s2', [6000, 0], [6000, 4000]), st('s3', [6000, 4000], [0, 4000]), st('s4', [0, 4000], [0, 0])];
   const z = () => 0, sm = (deg, L = 4000) => [Math.round(Math.cos(deg * Math.PI / 180) * L), Math.round(Math.sin(deg * Math.PI / 180) * L)];
   chk('kolízie: obdĺžnik (rohy, pomúrnica) bez kolízie', kolizie(obd(), z).length === 0, JSON.stringify(kolizie(obd(), z)));
+  { const S = [st('s1', [0, 0], [6000, 0]), st('s2', [3000, 3000], [3000, 150])], T = telesaStien(S);      // koniec napojený na líc (nie na os) – aj to je T
+    chk('T na líci: stena končí na líci, bez kolízie', T.get('s2').stena.some(p => Math.abs(p[1] - 150) < 1) && Math.min(...T.get('s2').stena.map(p => p[1])) > 149 && kolizie(S, z).length === 0, JSON.stringify(T.get('s2').stena)); }
+  { const S = [st('s1', [0, 0], [6000, 0]), st('s2', [3000, 3000], [3000, 50])], T = telesaStien(S);
+    chk('T: koniec zapichnutý do steny sa oreže na líc', Math.min(...T.get('s2').stena.map(p => p[1])) > 149 && kolizie(S, z).length === 0, JSON.stringify(T.get('s2').stena)); }
   chk('kolízie: T a uzol bez kolízie', kolizie([st('s1', [0, 0], [6000, 0]), st('s2', [3000, 0], [3000, 3000])], z).length === 0 && kolizie([st('s1', sm(165), [0, 0]), st('s2', [0, 0], sm(0)), st('s3', [0, 0], sm(265))], z).length === 0);
   const X = kolizie([st('s1', [0, 0], [6000, 0]), st('s2', [3000, -2000], [3000, 2000])], z);
   chk('kolízie: križovanie stien bez napojenia (aj ich pomúrnice) – s dôvodom', X.some(k => k.a === 's1' && k.b === 's2' && /nie sú napojené/.test(k.preco)) && X.some(k => /pomúrnice/.test(k.preco)), JSON.stringify(X));

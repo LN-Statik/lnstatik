@@ -1,0 +1,35 @@
+// Úchopy strešnej roviny (21. 12. používateľ: „úchopy rohov a hrán“): roh ('r<i>') sa posúva voľne, hrana ('h<i>') sa posúva kolmo
+// (oba jej rohy); roh pustený na susedný roh sa s ním zlúči (bod sa uberie). Bod sa pridá tlačidlom pri hrane v pravom paneli (pridajBod).
+// Vlastník: tento súbor; zvonka uchopyStrechy(strecha, z) → [{id, k, bod, os, pevny, z, strecha}], navrhStrechy(prvky, u, K, dlzka), popisStrechy(u, novy), pridajBod(strecha, i).
+import {odcitaj, jednotkovy, kolmy, skalar, plus, rovnake, dlzka} from '../model/rovina.js';
+
+const stred = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+export function uchopyStrechy(s, z) {
+  const B = s.body, n = B.length;
+  return B.flatMap((p, i) => { const q = B[(i + 1) % n];
+    return [{id: s.id, k: 'r' + i, bod: p, os: p, pevny: B[(i - 1 + n) % n], z, strecha: true}, {id: s.id, k: 'h' + i, bod: stred(p, q), os: stred(p, q), pevny: stred(p, q), z, strecha: true}]; });
+}
+export function navrhStrechy(prvky, u, K, dl) {
+  const P = JSON.parse(JSON.stringify(prvky)), s = P.find(x => x.id === u.id); if (!s || !K) return P;
+  const n = s.body.length, i = +u.k.slice(1), r = p => p.map(Math.round);
+  if (u.k[0] === 'r') {
+    const C = dl != null ? plus(u.pevny, jednotkovy(odcitaj(K, u.pevny)), dl) : K; s.body[i] = r(C);
+    const j = [(i - 1 + n) % n, (i + 1) % n].find(j => rovnake(s.body[j], s.body[i], 1));      // roh na susednom rohu = zlúčiť
+    if (j != null && n > 3) { s.body.splice(i, 1); s.hrany.splice(j === (i - 1 + n) % n ? i : (i - 1 + n) % n, 1); }
+  } else {
+    const a = s.body[i], b = s.body[(i + 1) % n], nr = kolmy(jednotkovy(odcitaj(b, a))), d0 = skalar(odcitaj(K, u.bod), nr), d = dl != null ? Math.sign(d0 || 1) * dl : d0;
+    s.body[i] = r(plus(a, nr, d)); s.body[(i + 1) % n] = r(plus(b, nr, d));
+  }
+  return P;
+}
+export function popisStrechy(u, novy) {
+  const s = novy.find(x => x.id === u.id); if (!s) return '';
+  const i = +u.k.slice(1), mm = v => Math.round(v).toLocaleString('sk-SK') + ' mm';
+  if (u.k[0] === 'r') return s.body[i] ? mm(dlzka(odcitaj(s.body[i], u.pevny))) : '';
+  const n = s.body.length, a = s.body[i], b = s.body[(i + 1) % n]; return 'posun ' + mm(Math.abs(skalar(odcitaj(stred(a, b), u.bod), kolmy(jednotkovy(odcitaj(b, a))))));
+}
+// nový bod v strede hrany i (hrana sa rozdelí, obe časti majú jej sklon / štít)
+export function pridajBod(s, i) {
+  const n = s.body.length, a = s.body[i], b = s.body[(i + 1) % n];
+  s.body.splice(i + 1, 0, stred(a, b).map(Math.round)); s.hrany.splice(i + 1, 0, Object.assign({}, s.hrany[i]));
+}

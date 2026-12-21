@@ -36,4 +36,9 @@ if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vl
   for (const f of F) { const r = rel(f); if (!r.startsWith('app/') || r.startsWith('app/vendor/')) continue;
     const t = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1');
     for (const m of t.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`]*`/g)) if (CUDZIE.test(m[0])) zle(f, 'názov iného programu v texte appky: ' + m[0].slice(0, 60)); } }
+// 10. kód schovaný za poznámkou (21. 12.: štyrikrát som poznámku vložil doprostred riadku a vypol tým zvyšok príkazu – napr. zmazanie nemazalo)
+//     poznámka na konci riadku, ktorá sama vyzerá ako príkaz (volanie + priradenie / return / bodka a na konci ; { alebo }) = chyba
+{ for (const f of F) { const r = rel(f); if (!/\.(m?js)$/.test(r) || r.startsWith('app/vendor/') || r.startsWith('test/')) continue;
+    readFileSync(f, 'utf8').split('\n').forEach((l, i) => { const m = l.match(/(?<![:"'\\/])\/\/(.*)$/); if (!m) return; const t = m[1];
+      if (/[;{}]\s*$/.test(t) && /\w\(.*\)/.test(t) && /(=|return|\.\w)/.test(t)) zle(f, 'riadok ' + (i + 1) + ': za poznámkou je kód (nevykoná sa): ' + t.trim().slice(0, 60)); }); } }
 console.log(`KONTROLA: ${chyb} chýb (${F.length} súborov)`); process.exit(chyb ? 1 : 0);

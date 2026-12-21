@@ -41,7 +41,7 @@ function styk(w, k, u, steny) {
         const I = roh(1), V = roh(-1); return I && V ? [I, jednotkovy(odcitaj(V, I))] : lic(strana)(cast); };
     }
     const t = skalar(odcitaj(P, o.a), uo), L = skalar(odcitaj(o.b, o.a), uo), d = vektorovy(uo, odcitaj(P, o.a));
-    if (t > TOL && t < L - TOL && Math.abs(d) <= TOL) return lic(-strana);      // T: koniec na stene o → bližší líc
+    if (t > TOL && t < L - TOL && Math.abs(d) <= o.t / 2 + TOL) return lic(-strana);      // T: koniec na stene o (na osi, v nej alebo na jej líci) → bližší líc
   }
   return null;
 }
