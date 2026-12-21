@@ -46,7 +46,9 @@ function styk(w, k, u, steny) {
           return [plus(P, von, s), kolmy(u)]; };
       }
       return cast => { const hw = sirka(w, cast) / 2, ho = (cast === 'pom' && o.pom ? o.pom.s : o.t) / 2;
-        if (cast === 'pom' && !o.pom) { const X = priesecnik(P, u, ...lic(-so)(cast)); if (X) return [X, kolmy(u)]; }      // druhá stena bez pomúrnice: pomúrnica končí kolmo až po vonkajší líc (21. 12. používateľ: „nech nekončí šikmo“)
+        // pomúrnica v rohu L nikdy šikmo (21. 12. používateľ: „na stavbe to takto nikto nezarezáva“): kolmo; druhá stena bez pomúrnice → až po jej vonkajší líc,
+        // dve pomúrnice → jedna predĺžená (po vonkajší líc druhej), druhá skrátená (po jej vnútorný líc); ktorá je predĺžená, určí pom.rohy[k] ('p' | 's'), inak staršia
+        if (cast === 'pom') { const dlha = !o.pom || predlzena(w, k, o, kO, steny), X = priesecnik(P, u, ...lic(dlha ? -so : so)(cast)); if (X) return [X, kolmy(u)]; }
         const roh = zn => priesecnik(plus(w.a, kolmy(u), zn * sw * hw), u, plus(o.a, no, zn * so * ho), uo);      // +1 vnútorný, −1 vonkajší roh
         const I = roh(1), V = roh(-1); return I && V ? [I, jednotkovy(odcitaj(V, I))] : lic(strana)(cast); };
     }
@@ -56,6 +58,12 @@ function styk(w, k, u, steny) {
   return null;
 }
 
+// ktorá z dvoch pomúrnic v rohu je predĺžená: výslovná voľba na jednej z nich, inak staršia stena (skôr v zozname)
+function predlzena(w, k, o, kO, steny) {
+  const a = w.pom && w.pom.rohy && w.pom.rohy[k], b = o.pom && o.pom.rohy && o.pom.rohy[kO];
+  if (a) return a === 'p'; if (b) return b === 's';
+  return steny.indexOf(w) < steny.indexOf(o);
+}
 const ostryUhol = (d1, d2) => Math.acos(Math.max(-1, Math.min(1, skalar(jednotkovy(d1), jednotkovy(d2))))) * 180 / Math.PI < POKOS_MIN - 1e-6;
 
 // steny s koncom v tom istom bode ako koniec k steny w (uzol = aspoň 3 steny spolu), inak null

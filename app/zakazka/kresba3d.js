@@ -15,6 +15,6 @@ export function objektyKresby(p, z, stav) {
   const farba = stav === 'vyber' ? FARBA_VYBER : stav === 'nad' ? FARBA_NAD : p.farba, px = sirkaPx(p.hrubka), k = farba + '|' + px;
   const m = MAT.get(k) || MAT.set(k, new LineMaterial({color: farba, linewidth: px, worldUnits: false, toneMapped: false})).get(k);      // materiály sa opakovane používajú
   const g = new LineSegmentsGeometry(); g.setPositions(P);
-  const o = new LineSegments2(g, m); o.onBeforeRender = r => { r.getSize(velkost); m.resolution.copy(velkost); };      // hrúbka v px potrebuje veľkosť plátna
+  const o = new LineSegments2(g, m); o.onBeforeRender = r => { r.getSize(velkost); o.material.resolution.copy(velkost); };      // hrúbka v px potrebuje veľkosť plátna
   o.renderOrder = 3; return [o];
 }

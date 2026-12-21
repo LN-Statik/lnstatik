@@ -1,4 +1,4 @@
-// Úchopy kresby: čiara / obdĺžnik – vrchol ('v<i>') sa posúva voľne, stred úseku ('s<i>') posúva celý úsek; kruh – stred ('c') posúva kruh,
+// Úchopy kresby: čiara / obdĺžnik – vrchol ('v<i>') sa posúva voľne (aj s bodmi iných čiar v tom istom mieste), stred úseku ('s<i>') posúva celý úsek; kruh – stred ('c') posúva kruh,
 // bod na obvode ('o') mení polomer. Napísané číslo: vrchol = vzdialenosť od predošlého bodu, úsek = posun, obvod = polomer.
 // Vlastník: tento súbor; zvonka uchopyKresby(p, z), navrhKresby(prvky, u, K, dlzka), popisKresby(u, novy).
 import {odcitaj, jednotkovy, plus, dlzka} from '../model/rovina.js';
@@ -16,8 +16,11 @@ export function navrhKresby(prvky, u, K, dl) {
   const r = q => q.map(Math.round), C = dl != null && u.k !== 's' ? plus(u.pevny, jednotkovy(odcitaj(K, u.pevny)), dl) : K;
   if (p.typ === 'kruh') { if (u.k === 'c') p.s = r(C); else p.r = Math.max(1, Math.round(dl != null ? dl : dlzka(odcitaj(K, p.s)))); return P; }
   const i = +u.k.slice(1), n = p.body.length;
-  if (u.k[0] === 'v') p.body[i] = r(C);
-  else { const d = dl != null ? plus([0, 0], jednotkovy(odcitaj(K, u.bod)), dl) : odcitaj(K, u.bod); p.body[i] = r(plus(p.body[i], d)); p.body[(i + 1) % n] = r(plus(p.body[(i + 1) % n], d)); }
+  // body iných čiar v tom istom mieste idú s ťahaným bodom (21. 12. používateľ: „niektoré ostali spojené, niektoré nie“ → spájanie áno)
+  const spolu = (A, N) => { for (const q of P) if (q !== p && q.typ === 'ciara') q.body.forEach((B, j) => { if (Math.abs(B[0] - A[0]) < 1 && Math.abs(B[1] - A[1]) < 1) q.body[j] = N.slice(); }); };
+  const pohni = (j, N) => { spolu(p.body[j], N); p.body[j] = N; };
+  if (u.k[0] === 'v') pohni(i, r(C));
+  else { const d = dl != null ? plus([0, 0], jednotkovy(odcitaj(K, u.bod)), dl) : odcitaj(K, u.bod), a = p.body[i], b = p.body[(i + 1) % n]; pohni(i, r(plus(a, d))); pohni((i + 1) % n, r(plus(b, d))); }
   return P;
 }
 export function popisKresby(u, novy) {

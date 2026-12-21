@@ -52,6 +52,7 @@ export function naviaz(w) { if (w.pom) delete w.pom.kusy; }
 // kontrola pri načítaní súboru: chybné kusy sa zahodia (pomúrnica ostane naviazaná)
 export function platnaPom(w) {
   const bod = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite), smer = p => p == null || bod(p);
+  if (w.pom && w.pom.rohy) { const r = w.pom.rohy; w.pom.rohy = Object.fromEntries(['a', 'b'].filter(k => r[k] === 'p' || r[k] === 's').map(k => [k, r[k]])); }      // voľba v rohu: 'p' predĺžená, 's' skrátená
   if (w.pom && w.pom.kusy && !(Array.isArray(w.pom.kusy) && w.pom.kusy.length && w.pom.kusy.every(k => k && bod(k.a) && bod(k.b) && k.s > 0 && k.v > 0 && smer(k.ka) && smer(k.kb)))) delete w.pom.kusy;
 }
 // zmazanie vybratých kusov pomúrnice (ids); naviazaná alebo posledný kus = stena bez pomúrnice

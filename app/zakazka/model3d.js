@@ -36,15 +36,20 @@ function plosa(B) {
 export function model3d(SC, S, Z) {
   const skupina = new THREE.Group(); SC.vrstva.add(skupina);
   let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD['3d'], docasneP = null, zvyrazni = new Set(), nadId = null;
-  const pridaj = (g, material, hrana, id, ciary) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = material === MAT.strecha || material === MAT.vyberStrechy; skupina.add(ms); skupina.add(new THREE.LineSegments(ciary || new THREE.EdgesGeometry(g, 20), hrana)); return ms; };
+  const pridaj = (g, material, hrana, id, ciary, strecha = false) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = strecha; skupina.add(ms); skupina.add(new THREE.LineSegments(ciary || new THREE.EdgesGeometry(g, 20), hrana)); return ms; };
+  // priehľadnosť hladiny (vlastnosť hladiny v ľavej lište): materiál sa skopíruje s menšou nepriehľadnosťou (kópie sa opakovane používajú)
+  const KOPIE = new Map();
+  const priesvitny = (mat, pr) => { if (!pr) return mat; const k = mat.uuid + '|' + pr; let c = KOPIE.get(k);
+    if (!c) { c = mat.clone(); c.transparent = true; c.opacity = (mat.opacity == null ? 1 : mat.opacity) * (1 - pr / 100); c.depthWrite = false; KOPIE.set(k, c); } return c; };
   function prestav() {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
     const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], prvky = docasneP || m.prvky, vyber = id => vybrane.has(id) || zvyrazni.has(id);
+    const prieh = p => { const x = m.hladiny.find(y => y.id === p.hl) || m.hladiny[0]; return (x && x.prieh) || 0; };
     const vsetky = telesaModelu(prvky, id => pd(id).z), kol = new Set(kolizieTelies(vsetky).flatMap(k => [k.a, k.b])), kusy = vsetky.filter(k => Z.viditelny(k.w, k.druh));      // kolízne telesá majú červené hrany
     const skup = new Map(); for (const k of kusy) { const kl = k.sam ? k.id : [k.druh, k.w.pd, k.z0, k.z1].join('|'); (skup.get(kl) || skup.set(kl, []).get(kl)).push(k); }
     for (const G of skup.values()) { const O = obrys(G.map(k => k.B));
       G.forEach((k, i) => { const vyb = vyber(k.id), {plochy, ciary} = hranol(k.B, k.z0, k.z1, vyb ? obrys([k.B])[0] : O[i]);      // vybratá stena celá (aj šikmá hrana pokosu), inak spoločný obrys
-        const ms = pridaj(plochy, vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
+        const pr = prieh(k.w), ms = pridaj(plochy, priesvitny(vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], pr), priesvitny(vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], pr), k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
     for (const s of prvky.filter(p => p.typ === 'strecha')) {
       if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0));
       if (R.chyba) { const z = (P.z + P.h + (s.dz || 0)) * M; skupina.add(Object.assign(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(s.body.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z))), NEPLATNA), {renderOrder: 998})); continue; }      // neplatný obrys (pri úprave): červený obrys namiesto zmiznutej strechy
@@ -54,10 +59,10 @@ export function model3d(SC, S, Z) {
       for (const F of G.values()) { const O = obrys(F.map(f => f.body.map(p => [p[0], p[1]])));
         F.forEach((f, i) => { const v = q => [q[0] * M, q[1] * M, (f.rov[0] * q[0] + f.rov[1] * q[1] + f.rov[2]) * M], c = new THREE.BufferGeometry(); c.setAttribute('position', new THREE.Float32BufferAttribute(O[i].hrany.flatMap(([a, b]) => [...v(a), ...v(b)]), 3));
           const id = idPlochy(s, f.hrana), vyb = vybS || vyber(id), nad = s.id === nadId || id === nadId;      // plocha je samostatne vyberateľná časť strechy
-          const ms = pridaj(plosa(f.body), vyb ? MAT.vyberStrechy : MAT.strecha, vyb ? HRANA.vyber : nad ? HRANA.nad : HRANA.strecha, id, c); if (Z.vybratelny(s, 'strecha')) vybratelne.push(ms); }); }
+          const ms = pridaj(plosa(f.body), priesvitny(vyb ? MAT.vyberStrechy : MAT.strecha, prieh(s)), priesvitny(vyb ? HRANA.vyber : nad ? HRANA.nad : HRANA.strecha, prieh(s)), id, c, true); if (Z.vybratelny(s, 'strecha')) vybratelne.push(ms); }); }
     }
     for (const c of prvky.filter(jeKresba)) { if (!Z.viditelny(c, c.typ)) continue;      // kresba: výber a zvýraznenie menia len farbu
-      for (const o of objektyKresby(c, pd(c.pd).z, vyber(c.id) ? 'vyber' : c.id === nadId ? 'nad' : null)) { o.userData.id = c.id; skupina.add(o); } }
+      for (const o of objektyKresby(c, pd(c.pd).z, vyber(c.id) ? 'vyber' : c.id === nadId ? 'nad' : null)) { o.userData.id = c.id; o.material = priesvitny(o.material, prieh(c)); skupina.add(o); } }
     obal.setFromObject(skupina); SC.kresli();
   }
   S.naZmenu(prestav); Z.naZmenu(prestav); prestav();

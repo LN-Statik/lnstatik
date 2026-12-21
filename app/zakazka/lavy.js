@@ -1,7 +1,7 @@
 // Ľavá lišta (21. 12. používateľ vybral „A – lišta pri okraji + vysúvacia karta“): úzka lišta s ikonami Hladiny · Spoje (pripravujeme) a podlažiami ako čipmi
 // (klik = aktívne podlažie, + = nové nad najvyšším). Ikona Hladiny vysunie kartu nad plochu s kartami Podlažia · Prvky · Hladiny; klik mimo alebo Esc ju zavrie.
 //   Podlažia: názov, podlaha, výška stien; klik = aktívne; rozbalenie = úprava. Prvky: druhy so počtom – skryť, zamknúť, len tento; rozbalenie = zoznam (klik vyberie).
-//   Hladiny: aktívna (nové prvky idú do nej), premenovanie, skryť, zamknúť, pridať, zmazať prázdnu.
+//   Hladiny: aktívna (nové prvky idú do nej), premenovanie, skryť, zamknúť, pridať, zmazať prázdnu; rozbalenie = vlastnosti (tlač, priehľadnosť) a počet prvkov.
 // Vlastník: tento súbor; zvonka lavyPanel({stav, zobrazenie, kreslenie}) → {prvok}.
 import {h} from '../spolocne/ui.js';
 import {dlzkaKresby} from '../model/kresba.js';
@@ -15,7 +15,8 @@ const mmT = mm => Math.round(mm).toLocaleString('sk-SK');
 const ikB = (ik, title, akcia, on) => h('button', {trieda: 'lp-ik' + (on ? ' on' : ''), type: 'button', title, 'aria-label': title, onclick: ev => { ev.stopPropagation(); akcia(); }}, ikonaK(ik, 15));
 
 export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
-  let karta = 'prvky', otvorena = false; const rozbalene = new Set();
+  // siroka = čipy podlaží rozbalené na názvy a úrovne (ako kedysi paleta spojov)
+  let karta = 'prvky', otvorena = false, siroka = false; const rozbalene = new Set();
   const telo = h('div', {trieda: 'lp-telo'}), karty = h('div', {trieda: 'lp-karty'}), cipy = h('div', {trieda: 'lp-cipy'});
   const ikHl = h('button', {trieda: 'lp-hl', type: 'button', title: 'Podlažia, prvky a hladiny', onclick: () => { otvorena = !otvorena; kresli(); }}, ikonaK('hladiny', 17));
   const vysuv = h('div', {trieda: 'lp-vys', hidden: true}, karty, telo);
@@ -32,7 +33,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
 
   function podlazia() {
     const akt = Z.podlazie().id;
-    const riadky = m().podlazia.map(p => { const otv = rozbalene.has('p:' + p.id), pocet = m().prvky.filter(x => x.pd === p.id).length;
+    const riadky = [...m().podlazia].sort((a, b) => b.z - a.z).map(p => { const otv = rozbalene.has('p:' + p.id), pocet = m().prvky.filter(x => x.pd === p.id).length;
       const r = h('div', {trieda: 'lp-r lp-pod' + (p.id === akt ? ' on' : ''), onclick: () => Z.nastav(st => { st.podlazie = p.id; })},
         h('button', {trieda: 'lp-roz' + (otv ? ' otv' : ''), type: 'button', title: otv ? 'zbaliť' : 'upraviť', onclick: ev => { ev.stopPropagation(); otv ? rozbalene.delete('p:' + p.id) : rozbalene.add('p:' + p.id); kresli(); }}, ikonaK('dalej', 12)),
         h('b', {}, p.n), h('span', {trieda: 'lp-z'}, m3(p.z)), h('span', {trieda: 'lp-n'}, mmT(p.h)));
@@ -55,15 +56,16 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
     return Object.entries(skup).map(([sk, D]) => h('div', {trieda: 'lp-sk'}, h('div', {trieda: 'lp-skh'}, h('span', {}, sk),
       ikB(D.every(([k]) => st.skryte.has(k)) ? 'okoNie' : 'oko', 'skryť / ukázať skupinu', () => Z.nastav(s => { const skryt = !D.every(([k]) => s.skryte.has(k)); D.forEach(([k]) => skryt ? s.skryte.add(k) : s.skryte.delete(k)); }))),
     D.map(([k, n]) => { const L = zoznam(k), otv = rozbalene.has('d:' + k), skr = st.skryte.has(k);
-      const r = h('div', {trieda: 'lp-r' + (skr ? ' vyp' : '')},
+      const r = h('div', {trieda: 'lp-r' + (skr ? ' vyp' : '') + (L.length ? '' : ' prazdny')},
         h('button', {trieda: 'lp-roz' + (otv ? ' otv' : ''), type: 'button', disabled: !L.length, title: 'zoznam', onclick: () => { otv ? rozbalene.delete('d:' + k) : rozbalene.add('d:' + k); kresli(); }}, ikonaK('dalej', 12)),
-        h('span', {trieda: 'lp-ikd'}, ikonaK(IKONA_DRUHU[k], 16)), h('span', {trieda: 'lp-meno'}, n), h('span', {trieda: 'lp-n'}, String(L.length)),
-        ikB(skr ? 'okoNie' : 'oko', skr ? 'ukázať' : 'skryť', () => Z.nastav(s => { skr ? s.skryte.delete(k) : s.skryte.add(k); })),
+        h('span', {trieda: 'lp-ikd'}, ikonaK(IKONA_DRUHU[k], 16)), h('span', {trieda: 'lp-meno'}, n[0].toUpperCase() + n.slice(1)),      // počet až v rozbalenom zozname (21. 12. používateľ); prázdny druh je sivý
+
+        ikB(skr ? 'okoNie' : 'oko', skr ? 'ukázať' : 'skryť', () => Z.nastav(s => { skr ? s.skryte.delete(k) : s.skryte.add(k); }), skr),
         ikB('zamok', st.zamknute.has(k) ? 'odomknúť' : 'zamknúť – nedá sa vybrať', () => Z.nastav(s => { s.zamknute.has(k) ? s.zamknute.delete(k) : s.zamknute.add(k); }), st.zamknute.has(k)),
         ikB('len', st.lenDruh === k ? 'ukázať všetko' : 'len tento druh', () => Z.nastav(s => { s.lenDruh = s.lenDruh === k ? null : k; }), st.lenDruh === k));
       if (!otv) return r;
       const vyb = new Set(K ? K.vybrane() : []);
-      return [r, h('div', {trieda: 'lp-zoz'}, L.map(p => h('button', {trieda: 'lp-pr' + (vyb.has(p.id) ? ' on' : ''), type: 'button', disabled: !K, onclick: () => { K.nastroj('vyber'); K.vyber([p.id]); }}, popis(p))))];
+      return [r, h('div', {trieda: 'lp-zoz'}, h('span', {trieda: 'lp-pocet'}, L.length + ' ' + (L.length === 1 ? 'prvok' : L.length < 5 ? 'prvky' : 'prvkov')), L.map(p => h('button', {trieda: 'lp-pr' + (vyb.has(p.id) ? ' on' : ''), type: 'button', disabled: !K, onclick: () => { K.nastroj('vyber'); K.vyber([p.id]); }}, popis(p))))];
     })));
   }
   const popis = p => `${p.id.toUpperCase()} · ` + (p.typ === 'stena' ? `${mmT(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))} mm` : p.typ === 'kruh' ? `r ${mmT(p.r)} mm` : p.typ === 'ciara' ? `${mmT(dlzkaKresby(p))} mm` : `${p.body.length} hrany`);
@@ -72,11 +74,20 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
     const akt = Z.hladina().id;
     const riadky = m().hladiny.map(x => { const pocet = m().prvky.filter(p => (p.hl || m().hladiny[0].id) === x.id).length, id = x.id;
       const meno = h('span', {trieda: 'lp-meno', title: 'dvojklik = premenovať', ondblclick: () => { const i = vstup(x.n, t => { if (t) zmen(M => { M.hladiny.find(y => y.id === id).n = t.slice(0, 30); }); else kresli(); }); meno.replaceWith(i); i.focus(); i.select(); }}, x.n);
-      return h('div', {trieda: 'lp-r lp-hl-r' + (id === akt ? ' on' : '') + (x.vid === false ? ' vyp' : ''), onclick: () => Z.nastav(st => { st.hladina = id; })},
-        h('span', {trieda: 'lp-akt', title: 'aktívna – nové prvky idú do nej'}), meno, h('span', {trieda: 'lp-n'}, String(pocet)),
-        ikB(x.vid === false ? 'okoNie' : 'oko', x.vid === false ? 'ukázať' : 'skryť', () => zmen(M => { const y = M.hladiny.find(z => z.id === id); y.vid = y.vid === false; })),
+      const otv = rozbalene.has('h:' + id), hl = f => zmen(M => { const y = M.hladiny.find(z => z.id === id); if (y) f(y); });
+      const r = h('div', {trieda: 'lp-r lp-hl-r' + (id === akt ? ' on' : '') + (x.vid === false ? ' vyp' : ''), onclick: () => Z.nastav(st => { st.hladina = id; })},
+        h('button', {trieda: 'lp-roz' + (otv ? ' otv' : ''), type: 'button', title: 'vlastnosti hladiny', 'data-vlastnosti': id, onclick: ev => { ev.stopPropagation(); otv ? rozbalene.delete('h:' + id) : rozbalene.add('h:' + id); kresli(); }}, ikonaK('dalej', 12)),
+        h('span', {trieda: 'lp-akt', title: 'aktívna – nové prvky idú do nej'}), meno,
+        ikB(x.vid === false ? 'okoNie' : 'oko', x.vid === false ? 'ukázať' : 'skryť', () => zmen(M => { const y = M.hladiny.find(z => z.id === id); y.vid = y.vid === false; }), x.vid === false),
         ikB('zamok', x.zam ? 'odomknúť' : 'zamknúť – nedá sa vybrať', () => zmen(M => { const y = M.hladiny.find(z => z.id === id); y.zam = !y.zam; }), x.zam),
         m().hladiny.length > 1 && !pocet ? h('button', {trieda: 'lp-ik lp-x', type: 'button', title: 'zmazať prázdnu hladinu', onclick: ev => { ev.stopPropagation(); zmen(M => { M.hladiny = M.hladiny.filter(z => z.id !== id); }); }}, '×') : h('i', {trieda: 'lp-ik'}));
+      if (!otv) return r;
+      // vlastnosti hladiny – rozbalia sa len pre jednu (21. 12. používateľ: „tlačiť alebo nie, priehľadnosť… ako v cad-och“); počet prvkov je tu
+      const pr = h('input', {type: 'range', min: 0, max: 90, step: 10, value: x.prieh || 0, 'aria-label': 'priehľadnosť', 'data-prieh': id, onchange: ev => hl(y => { y.prieh = +ev.target.value; })});
+      return [r, h('div', {trieda: 'lp-uprava lp-vl'},
+        h('label', {}, 'Tlačiť', h('input', {type: 'checkbox', trieda: 'rp-prep', role: 'switch', checked: x.tlac !== false, 'data-tlac': id, onchange: ev => hl(y => { y.tlac = ev.target.checked; })})),
+        h('label', {}, 'Priehľadnosť', pr, h('i', {}, (x.prieh || 0) + ' %')),
+        h('span', {trieda: 'lp-pocet'}, pocet + ' ' + (pocet === 1 ? 'prvok' : pocet > 1 && pocet < 5 ? 'prvky' : 'prvkov')))];
     });
     return [riadky, h('button', {trieda: 'lp-plus', type: 'button', title: 'pridať hladinu', onclick: () => zmen(M => { const id = noveId(M.hladiny, 'h'); M.hladiny.push({id, n: 'Hladina ' + id.slice(1), vid: true, zam: false}); })}, ikonaK('plus', 14))];
   }
@@ -85,8 +96,11 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
   const skratka = n => { let x = /^(\d+)\s*\.?\s*NP$/i.exec(n); if (x) return x[1]; x = /^(\d+)\s*\.?\s*PP$/i.exec(n); if (x) return x[1] === '1' ? 'P' : 'P' + x[1]; return n.slice(0, 2); };
   function kresliCipy() {
     const akt = Z.podlazie().id, P = [...m().podlazia].sort((a, b) => b.z - a.z);
-    cipy.replaceChildren(...P.map(p => h('button', {trieda: 'lp-cip' + (p.id === akt ? ' on' : ''), type: 'button', 'data-podlazie': p.id, title: p.n + ' · ' + m3(p.z) + ' · ' + mmT(p.h), onclick: () => Z.nastav(st => { st.podlazie = p.id; })}, skratka(p.n))),
-      h('button', {trieda: 'lp-cip lp-cip-plus', type: 'button', title: 'pridať podlažie (nad najvyšším)', onclick: () => pridajPodlazie()}, '+'));
+    prvok.classList.toggle('siroka', siroka);
+    cipy.replaceChildren(...P.map(p => h('button', {trieda: 'lp-cip' + (p.id === akt ? ' on' : ''), type: 'button', 'data-podlazie': p.id, title: p.n + ' · ' + m3(p.z) + ' · ' + mmT(p.h), onclick: () => Z.nastav(st => { st.podlazie = p.id; })},
+        siroka ? [h('b', {}, p.n), h('small', {}, m3(p.z) + ' · ' + mmT(p.h))] : skratka(p.n))),
+      h('button', {trieda: 'lp-cip lp-cip-plus', type: 'button', title: 'pridať podlažie (nad najvyšším)', onclick: () => pridajPodlazie()}, '+'),
+      h('button', {trieda: 'lp-cip lp-cip-roz', type: 'button', title: siroka ? 'zúžiť' : 'rozbaliť podlažia', 'aria-label': siroka ? 'zúžiť' : 'rozbaliť podlažia', 'data-siroka': '', onclick: () => { siroka = !siroka; kresliCipy(); }}, ikonaK('dalej', 12)));
   }
   const pridajPodlazie = () => zmen(M => { const vrch = M.podlazia.reduce((a, b) => (b.z > a.z ? b : a)), id = noveId(M.podlazia, 'p'); M.podlazia.push({id, n: (M.podlazia.length + 1) + '.NP', z: vrch.z + vrch.h, h: vrch.h}); });
   function kresli() {

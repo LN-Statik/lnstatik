@@ -115,7 +115,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     else if (!uchop && JE_KRESBA(nastroj)) { const t = tvarKresby(nastroj, body, K); if (t) objektyKresby(Object.assign(t, moznosti.kresba), z, null).forEach(o => nahlad.add(o)); }      // náhľad v skutočnom štýle
     else if (P.length > 1 && !uchop && nastroj !== 'posun') nahlad.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.map(b => v3(b, z)).concat(nastroj === 'strecha' && P.length > 2 ? [v3(P[0], z)] : [])), ciary));
     let popis = null;
-    if (uchop && K) { const N = navrh(S.p.model.prvky, uchop, kurzor, null); m3.docasne(N, [uchop.id]); kresliLice(N, new Set([...vybrane, uchop.id])); popis = popisNavrhu(S.p.model.prvky, uchop, N); const zla = uchop.strecha && N.filter(x => x.id === uchop.id).map(x => plochyStrechy(x, 0).chyba).find(Boolean); if (zla) popis += ' · ' + zla; }
+    if (uchop && K) { const N = napoj(navrh(S.p.model.prvky, uchop, kurzor, null), kurzor); m3.docasne(N, [uchop.id]); kresliLice(N, new Set([...vybrane, uchop.id])); popis = popisNavrhu(S.p.model.prvky, uchop, N); const zla = uchop.strecha && N.filter(x => x.id === uchop.id).map(x => plochyStrechy(x, 0).chyba).find(Boolean); if (zla) popis += ' · ' + zla; }
     else if (nastroj === 'stena' && body.length && K) { const N = navrhSteny(K, false, true); m3.docasne(N.prvky, N.ids); }
     else if (nastroj === 'posun' && body.length && K) { const N = JSON.parse(JSON.stringify(S.p.model.prvky)); posunPrvky(N, [...vybrane], [K[0] - body[0][0], K[1] - body[0][1]]); m3.docasne(N, [...vybrane]);
       const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([v3(body[0], z), v3(K, z)]), vodM); l.computeLineDistances(); nahlad.add(l); }      // skutočná stena (s rohmi reťaze), nie len obrys
@@ -129,9 +129,14 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   }
   const ukonci = () => { body = []; retaz = []; zaciatok = null; vodiace = []; rozmer1 = null; uchop = null; pisane = ''; kresliNahlad(posledny); };
 
+  // koniec steny pustený na roh líca (alebo koniec osi) voľného konca inej steny = roh L aj pri ťahaní úchopu (21. 12. používateľ: „pri opätovnom spájaní sa to nespojilo“)
+  function napoj(N, bod) {
+    if (bod && uchop && !uchop.pom && !uchop.strecha && !uchop.kresba && (uchop.k === 'a' || uchop.k === 'b')) { const w = N.find(x => x.id === uchop.id); if (w) napojNaRoh(N, w, uchop.k, bod); }
+    return N;
+  }
   function pridajBod(p) {
     if (uchop) {      // napísané číslo: dĺžka steny / veľkosť posunu
-      const L = pisane ? parseFloat(pisane.replace(',', '.')) || null : null, N = navrh(S.p.model.prvky, uchop, L ? kurzor : p, L);
+      const L = pisane ? parseFloat(pisane.replace(',', '.')) || null : null, N = napoj(navrh(S.p.model.prvky, uchop, L ? kurzor : p, L), L ? null : p);
       const zla = uchop.strecha && N.filter(x => x.id === uchop.id).map(x => plochyStrechy(x, 0).chyba).find(Boolean);      // neplatná strecha (obrys cez seba) sa neuloží
       if (zla) { hlasenie(zla); return ukonci(); }
       S.zmen(m => { m.prvky = N; }); return ukonci(); }

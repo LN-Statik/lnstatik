@@ -1,6 +1,18 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 22:38 – Pomúrnice v rohu L kolmo (predĺžená/skrátená, voľba v paneli pomúrnice); úchop steny pustený na roh inej steny = roh L; čiary so spoločným bodom sa ťahajú spolu; ľavá lišta: rozbalenie podlaží, podlažia zhora nadol, počty len v rozbalení, ikony až pod kurzorom; vlastnosti hladiny (tlač, priehľadnosť – použije sa na ploche); plávajúce okná tmavé priesvitné
+- `app/model/pomurnica.js`
+- `app/model/steny.js`
+- `app/projekt/model.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/kresba3d.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/lavy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/uchopyKresby.js`
+
 ## 2026-12-21 22:02 – Karta Projekt: stavba, sneh, vietor, stále a premenné zaťaženia, skladby (vrstvy, súčet, knižnica v počítači); spoločné IndexedDB úložisko; stav.naZmenu vracia odhlásenie
 - `app/model/stav.js`
 - `app/projekt/model.js`

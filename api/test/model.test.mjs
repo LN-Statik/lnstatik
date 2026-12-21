@@ -7,6 +7,7 @@ import {posunPrvky} from '../../app/model/posun.js';
 import {platneZadanie, tiazSkladby} from '../../app/projekt/zadanie.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
 import {tvarKresby, dlzkaKresby, platnaKresba, useky, TYPY} from '../../app/model/kresba.js';
+import {navrhKresby} from '../../app/zakazka/uchopyKresby.js';
 import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod, uprat} from '../../app/zakazka/uchopyStrechy.js';
 import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
@@ -21,7 +22,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const T = telesaStien([st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [5000, 4000])]), a = T.get('s1').stena, b = T.get('s2').stena;
   chk('L pokos: prvá stena po uhlopriečku', bod(a[2], 4850, 150) && bod(a[3], 5150, -150), JSON.stringify(a));
   chk('L pokos: druhá stena od tej istej uhlopriečky', bod(b[0], 5150, -150) && bod(b[1], 4850, 150), JSON.stringify(b));
-  const pa = T.get('s1').pom, pb = T.get('s2').pom; chk('L pokos: pomúrnica rovnako', bod(pa[2], 4927.5, 72.5) && bod(pa[3], 5072.5, -72.5) && bod(pb[0], 5072.5, -72.5) && bod(pb[1], 4927.5, 72.5), JSON.stringify([pa, pb]));
+  const pa = T.get('s1').pom, pb = T.get('s2').pom; chk('L: pomúrnice kolmo – staršia predĺžená, novšia skrátená (nie šikmo)', bod(pa[2], 5072.5, 72.5) && bod(pa[3], 5072.5, -72.5) && bod(pb[0], 5072.5, 72.5) && bod(pb[1], 4927.5, 72.5), JSON.stringify([pa, pb]));
 }
 { // T: koniec s2 na strede s1 končí na bližšom líci; rovný koniec bez styku
   const T = telesaStien([st('s1', [0, 0], [6000, 0]), st('s2', [3000, 0], [3000, 3000])]), b = T.get('s2').stena;
@@ -102,6 +103,16 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     const z = platneZadanie({stavba: {nazov: 5, trieda: 'CC9', nadmorska: 350}, sneh: {sk: -1, oblast: '3'}, stale: [{id: 'g1', n: 'a', gk: 'x'}, {id: 'bad id'}], skladby: [{id: 's1', vrstvy: [{m: 'b', t: 20, g: 25}, {m: 'c', t: null, g: 5}]}]});
     chk('zadanie: kontrola hodnôt zo súboru, tiaž skladby', z.stavba.nazov === '' && z.stavba.trieda === null && z.stavba.nadmorska === 350 && z.sneh.sk === null && z.sneh.oblast === '3' && z.stale.length === 1 && z.stale[0].gk === null && Math.abs(tiazSkladby(z.skladby[0]) - 0.5) < 1e-9, JSON.stringify(z));
   }
+  { // kresba: bod iných čiar v tom istom mieste ide s ťahaným bodom
+    const c1 = {id: 'c1', typ: 'ciara', body: [[0, 0], [1000, 0]]}, c2 = {id: 'c2', typ: 'ciara', body: [[1000, 0], [1000, 800]]}, c3 = {id: 'c3', typ: 'ciara', body: [[0, 500], [500, 500]]};
+    const N = navrhKresby([c1, c2, c3], {id: 'c1', k: 'v1', bod: [1000, 0], pevny: [0, 0]}, [1200, 100]);
+    chk('kresba: spoločný bod dvoch čiar sa ťahá spolu, iné čiary ostanú', JSON.stringify(N[1].body[0]) === '[1200,100]' && JSON.stringify(N[2].body) === '[[0,500],[500,500]]', JSON.stringify(N));
+  }
+  { // pomúrnice v rohu L: kolmo, staršia predĺžená; voľba rohy prehodí
+    const st2 = (id, a, b) => ({id, typ: 'stena', pd: 'p1', a, b, t: 300, v: 2800, pom: {s: 145, v: 45}}), W = [st2('s1', [0, 0], [6000, 0]), st2('s2', [6000, 0], [6000, 4000])];
+    const T1 = telesaStien(W), x1 = Math.max(...T1.get('s1').pom.map(p => p[0])); W[1].pom.rohy = {a: 'p'}; const T2 = telesaStien(W), y2 = Math.min(...T2.get('s2').pom.map(p => p[1]));
+    chk('pomúrnice v rohu: kolmo, predĺžená / skrátená podľa voľby, bez prieniku', Math.abs(x1 - 6072.5) < 1 && T1.get('s1').pom.filter(p => p[0] > 6000).length === 2 && Math.abs(y2 + 72.5) < 1 && kolizie(W, () => 0).length === 0, JSON.stringify([T1.get('s1').pom, T2.get('s2').pom]));
+  }
   { // posun: stena aj s kusmi pomúrnice, plocha = celá strecha, kus pomúrnice sám, kresba
     const w = st('s1', [0, 0], [6000, 0]); w.pom = {s: 145, v: 45, kusy: [{a: [0, 0], b: [3000, 0], s: 145, v: 45}]};
     const w2 = st('s2', [0, 1000], [6000, 1000]); w2.pom = {s: 145, v: 45, kusy: [{a: [0, 1000], b: [6000, 1000], s: 145, v: 45}]};
@@ -179,9 +190,9 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
 }
 { // pomúrnica ako samostatný prvok: prevzatie (pokos z rohu ostane), predĺženie, posun, rozdelenie, naviazanie, zmazanie, kontrola súboru
   const S = [st('s1', [0, 0], [6000, 0]), st('s2', [6000, 0], [6000, 4000])], w = S[0]; prevezmi(w, telesaStien(S).get('s1').pom); const k = w.pom.kusy[0];
-  chk('pomúrnica: prevzatie – os steny, pokos na rohu ostane', bod(k.a, 0, 0) && bod(k.b, 6000, 0) && Math.abs(k.kb[0] - Math.SQRT1_2) < 1e-6, JSON.stringify(k));
-  koniecKus(k, 'b', 500); posunKus(k, 100); chk('pomúrnica: predĺženie konca a posun kolmo', bod(k.a, 0, 100) && bod(k.b, 6500, 100), JSON.stringify(k));
-  rozdel(w, 0); chk('pomúrnica: rozdelenie v strede, rez kolmý', w.pom.kusy.length === 2 && bod(w.pom.kusy[0].b, 3250, 100) && bod(w.pom.kusy[1].a, 3250, 100) && telesaPom(w).length === 2, JSON.stringify(w.pom.kusy));
+  chk('pomúrnica: prevzatie – os steny, kolmý koniec v rohu ostane', bod(k.a, 0, 0) && Math.abs(k.b[0] - 6072.5) <= 1 && Math.abs(Math.abs(k.kb[1]) - 1) < 1e-6, JSON.stringify(k));
+  koniecKus(k, 'b', 500); posunKus(k, 100); chk('pomúrnica: predĺženie konca a posun kolmo', bod(k.a, 0, 100) && Math.abs(k.b[0] - 6572.5) <= 1 && k.b[1] === 100, JSON.stringify(k));
+  rozdel(w, 0); chk('pomúrnica: rozdelenie v strede, rez kolmý', w.pom.kusy.length === 2 && Math.abs(w.pom.kusy[0].b[0] - 3286.5) <= 1 && JSON.stringify(w.pom.kusy[1].a) === JSON.stringify(w.pom.kusy[0].b) && telesaPom(w).length === 2, JSON.stringify(w.pom.kusy));
   zmazPom(S, new Set([idPom(w, 1)])); chk('pomúrnica: zmazanie kusu', w.pom.kusy.length === 1);
   naviaz(w); chk('pomúrnica: naviazanie späť', !w.pom.kusy && w.pom.s === 145);
   const z = {pom: {s: 145, v: 45, kusy: [{a: [0, 0], b: 'x', s: 145, v: 45}]}}; platnaPom(z); chk('pomúrnica: chybné kusy v súbore sa zahodia', !z.pom.kusy);
@@ -197,8 +208,8 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   chk('kolízie: T a uzol bez kolízie', kolizie([st('s1', [0, 0], [6000, 0]), st('s2', [3000, 0], [3000, 3000])], z).length === 0 && kolizie([st('s1', sm(165), [0, 0]), st('s2', [0, 0], sm(0)), st('s3', [0, 0], sm(265))], z).length === 0);
   const X = kolizie([st('s1', [0, 0], [6000, 0]), st('s2', [3000, -2000], [3000, 2000])], z);
   chk('kolízie: križovanie stien bez napojenia (aj ich pomúrnice) – s dôvodom', X.some(k => k.a === 's1' && k.b === 's2' && /nie sú napojené/.test(k.preco)) && X.some(k => /pomúrnice/.test(k.preco)), JSON.stringify(X));
-  const W = obd(); prevezmi(W[0], telesaStien(W).get('s1').pom); koniecKus(W[0].pom.kusy[0], 'b', 500);
-  chk('kolízie: pomúrnica predĺžená cez roh zasahuje do susednej', kolizie(W, z).some(k => /pomúrnice/.test(k.preco)), JSON.stringify(kolizie(W, z)));
+  const W = obd(); prevezmi(W[1], telesaStien(W).get(W[1].id).pom); koniecKus(W[1].pom.kusy[0], 'a', 300);
+  chk('kolízie: skrátená pomúrnica predĺžená do rohu zasahuje do susednej', kolizie(W, z).some(k => /pomúrnice/.test(k.preco)), JSON.stringify(kolizie(W, z)));
 }
 { // spoločný obrys stien v rohu: bez čiary a plochy v styku
   const T = telesaStien([st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [5000, 4000])]), O = obrys([T.get('s1').stena, T.get('s2').stena]);

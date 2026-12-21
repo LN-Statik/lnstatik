@@ -26,6 +26,7 @@ export function doplnModel(p) {
   m.prvky = m.prvky.filter(x => !jeKresba(x) || platnaKresba(x));      // kresba s nezmyselným tvarom sa zahodí, štýl sa doplní
   m.zadanie = platneZadanie(m.zadanie);      // údaje karty Projekt (stavba, sneh, vietor, zaťaženia, skladby)
   if (!Array.isArray(m.hladiny) || !m.hladiny.length) m.hladiny = [{id: 'h1', n: 'Hladina 1', vid: true, zam: false}];
+  m.hladiny.forEach(x => { x.tlac = x.tlac !== false; x.prieh = Number.isFinite(x.prieh) ? Math.max(0, Math.min(90, Math.round(x.prieh))) : 0; });      // vlastnosti hladiny: tlač, priehľadnosť (%)
   return p;
 }
 
