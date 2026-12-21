@@ -10,10 +10,10 @@ const zPamate = () => { try { return JSON.parse(sessionStorage.getItem(SK) || 'n
 export async function projekty(koren) {
   const zoznam = h('div', {trieda: 'zk-zoznam'}), umiest = h('div', {trieda: 'zk-um-telo'});
   const hladaj = h('input', {type: 'search', placeholder: 'hľadať – číslo, názov, klient, miesto', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Hľadať'});
-  const det = h('details', {trieda: 'zk-um'}, h('summary', {}, 'Umiestnenia na tomto počítači'), umiest, h('p', {trieda: 'zk-pozn'}, 'Priečinky ostávajú len v tomto prehliadači – na server sa nič neposiela. Z projektov sa len číta.'));
+  const det = h('details', {trieda: 'zk-um'}, h('summary', {}, 'Umiestnenia na tomto počítači'), umiest);
   const pod = h('p', {}, 'Vyhľadaj podľa čísla, názvu, klienta alebo miesta.');
   vymen(koren, h('section', {trieda: 'zk'}, h('div', {trieda: 'zk-hl'}, h('h1', {}, 'Otvoriť zákazku'), pod),
-    h('label', {trieda: 'zk-hladaj'}, ikona('hladat', 18), hladaj), zoznam, det, h('p', {trieda: 'zk-pozn zk-stred'}, 'Otváranie zákaziek pripravujeme.')));
+    h('label', {trieda: 'zk-hladaj'}, ikona('hladat', 18), hladaj), zoznam, det));
 
   let L = null, P = null, S = new Map((zPamate() || []).map(p => [p.cislo, p]));
   volaj('/projekty').then(j => { try { sessionStorage.setItem(SK, JSON.stringify(j.projekty)); } catch (e) { /* nič */ } S = new Map(j.projekty.map(p => [p.cislo, p])); if (L) kresli(); }).catch(() => { /* zoznam je z PC, server len dopĺňa */ });

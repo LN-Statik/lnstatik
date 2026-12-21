@@ -1,6 +1,10 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 04:52 – výber zákazky: preč poznámky o priečinkoch a o otváraní
+- `app/obrazovky/projekty.js`
+- `app/spolocne/styl.css`
+
 ## 2026-12-20 23:33 – vzhľad zo starej appky prepísaný načisto: prihlásenie (Sign in, oko, Remember me, LN, vrstevnice), hlavička so záložkou Zákazky, karta Otvoriť zákazku s Umiestneniami na tomto počítači, nastavenia v rovnakom štýle; zákazky z PC do hĺbky 3
 - `app/jadro/obrazovka.js` → dotýka sa: app/spolocne/styl.css, app/obrazovky/nastavenia.js
 - `app/obrazovky/projekty.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css

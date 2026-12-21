@@ -106,8 +106,6 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zk-umr button{border:1px solid var(--ln3);background:none;color:#E6E8EB;border-radius:8px;padding:6px 12px;font-size:12.5px;cursor:pointer}
 .zk-umr button:hover{border-color:var(--vino);color:#fff}
 .zk-umr .zk-umx{border:0;color:var(--tx3);padding:4px 8px;font-size:16px}
-.zk-pozn{margin:10px 0 0;font-size:12px;color:#757B83;line-height:1.5}
-.zk-stred{margin:0;text-align:center;color:var(--tx4)}
 
 /* nastavenia (koliesko) */
 .ns{width:100%;max-width:980px;padding:30px;background:var(--karta2);color:var(--tx2);display:grid;grid-template-columns:190px minmax(0,1fr);gap:28px}
