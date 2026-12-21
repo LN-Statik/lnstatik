@@ -13,6 +13,7 @@ app/
   zakazka/                  obrazovka zákazky (#/zakazka/<číslo>)
     zakazka.js              spája lištu a plochu; pohľad 2D / 3D si pamätá karta
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely zatiaľ vypnuté, späť/dopredu vypnuté)
+    dolna.js                dolná lišta – ostrovček pohľadu (zatiaľ len celý pohľad)
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene
   obrazovky/
     projekty.js             výber projektov (zoznam + hľadanie, otváranie zatiaľ nie)

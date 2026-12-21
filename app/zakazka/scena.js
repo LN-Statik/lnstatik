@@ -2,7 +2,7 @@
 //   3D: perspektíva · ľavé tlačidlo otáča · pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
 //   2D: pohľad zhora · ľavé / pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
-// Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka len scena(box) → {pohlad, zrus}.
+// Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka len scena(box) → {pohlad, domov, zrus}.
 import * as THREE from '../vendor/three.module.min.js';
 
 const FOV = 35;
@@ -20,8 +20,9 @@ export function scena(box) {
   for (const [x, y, z, f] of [[1, 0, 0, 0xE0605A], [0, 1, 0, 0x7BC86C], [0, 0, 1, 0x5B9BFF]]) sc.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0.001), new THREE.Vector3(x, y, z + 0.001)]), new THREE.LineBasicMaterial({color: f})));
 
   // stav pohľadu: spoločný stred (cieľ); 3D = vzdialenosť a uhly, 2D = metre na pixel
+  const ZACIATOK = {vzd: 30, azim: -Math.PI * 0.62, elev: 0.62, mpp: 0.03};      // pohľad pri otvorení a „celý pohľad“ (kým nie je model, na ktorý sa dá zarovnať)
   const ciel = new THREE.Vector3(0, 0, 0);
-  let pohlad = '3d', vzd = 30, azim = -Math.PI * 0.62, elev = 0.62, mpp = 0.03, sirka = 1, vyska = 1;
+  let pohlad = '3d', {vzd, azim, elev, mpp} = ZACIATOK, sirka = 1, vyska = 1;
   const k3 = new THREE.PerspectiveCamera(FOV, 1, 0.05, 2000); k3.up.set(0, 0, 1);
   const k2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000); k2.up.set(0, 1, 0);
 
@@ -76,6 +77,7 @@ export function scena(box) {
       if (k === '2d') { mpp = vzd * m; ciel.z = 0; } else vzd = Math.min(800, Math.max(0.5, mpp / m));
       pohlad = k; kresli();
     },
+    domov() { ciel.set(0, 0, 0); ({vzd, azim, elev, mpp} = ZACIATOK); kresli(); },      // celý pohľad
     zrus() { ro.disconnect(); cancelAnimationFrame(ziadost); r.dispose(); r.domElement.remove(); },
   };
 }

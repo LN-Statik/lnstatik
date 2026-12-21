@@ -51,12 +51,15 @@ try {
   chk('panely zatiaľ nič nerobia', await A.$$eval('.zl-stred button', B => B.length === 9 && B.every(b => b.disabled)));
   const stredListy = await A.evaluate(() => { const n = document.querySelector('.zl-stred').getBoundingClientRect(); return Math.round(n.left + n.width / 2 - innerWidth / 2); }); chk('panely v strede lišty', Math.abs(stredListy) <= 1, String(stredListy));
   const bod = async () => A.evaluate(() => { const c = document.querySelector('.zp canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); return !!g; });
-  chk('3D plátno beží', await bod()); await snimka(A, 'z1-3d');
+  chk('3D plátno beží', await bod()); await snimka(A, 'z1-3d'); await W(300); const obraz = async () => Buffer.from(await A.screenshot({clip: {x: 0, y: 60, width: 1280, height: 600}})); const zac = await obraz();
+  chk('ostrovček dole v strede', await A.$eval('.zd-ostrov', e => { const b = e.getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - innerWidth / 2) <= 1 && Math.abs(innerHeight - b.bottom - 12) <= 1; }));
   const sx = await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x);
   await A.click('.zl-seg button'); await W(600); chk('prepnuté na 2D', await A.$eval('.zl-seg button', b => b.classList.contains('on'))); await snimka(A, 'z2-2d');
   await A.mouse.move(700, 450); await A.mouse.wheel({deltaY: -400}); await A.mouse.down({button: 'right'}); await A.mouse.move(760, 480); await A.mouse.up({button: 'right'}); await W(400);
   chk('2D tlačidlo ostalo na mieste', (await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x)) === sx);
   await A.click('.zl-seg button:last-child'); await W(400); await A.mouse.move(700, 450); await A.mouse.down(); await A.mouse.move(780, 420); await A.mouse.up(); await W(400); await snimka(A, 'z3-3d-otocene');
+  chk('otočené = iný pohľad', !(await obraz()).equals(zac));
+  await A.click('.zd-ostrov button'); await W(500); chk('celý pohľad = späť na začiatok', (await obraz()).equals(zac)); await snimka(A, 'z4-cely-pohlad');
   await A.click('.zl-zk'); chk('späť na zákazky', await cakajNadpis(A, 'Otvoriť zákazku'));
   // druhé zariadenie (iný prehliadač = iný kľúč)
   const B = await karta(await br.createBrowserContext());

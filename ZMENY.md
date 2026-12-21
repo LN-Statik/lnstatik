@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 05:32 – zákazka: dolný ostrovček s tlačidlom celý pohľad (ako v starej appke), vráti kameru na začiatok
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/scena.js`
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-21 05:16 – obrazovka zákazky: horná lišta ako v starej appke, 2D / 3D plocha (three.js), späť na zákazky; spoločný roh lišty (obnoviť, celá obrazovka, koliesko) aj pri výbere zákaziek s menom; logo = menu Odhlásiť sa; prísne pravidlo dobrého kódu v CLAUDE.md
 - `app/obrazovky/projekty.js`
 - `app/spolocne/roh.js`
