@@ -102,7 +102,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     const mierka = h('input', {value: o.mierka == null ? '' : String(o.mierka).replace('.', ','), inputmode: 'decimal', placeholder: o.mierka == null ? '–' : '', 'aria-label': 'mierka typu', title: 'mierka typu čiary'});
     { mierka.addEventListener('keydown', ev => { if (ev.key === 'Enter') mierka.blur(); ev.stopPropagation(); }); mierka.addEventListener('change', () => { const v = +mierka.value.replace(',', '.'); if (v >= 0.1 && v <= 1e4) nastav(x => { x.mierka = v; }); }); }
     return [cast('Vzhľad'), ...typCiary(o, nastav),
-      h('div', {trieda: 'rp-r'}, h('span', {}, 'Hrúbka · mierka typu'), h('div', {trieda: 'rp-dv rp-dv-sel'}, hr, h('i', {}, '·'), mierka)),
+      h('div', {trieda: 'rp-r'}, h('span', {}, 'Hrúbka · mierka'), h('div', {trieda: 'rp-dv rp-dv-sel'}, hr, h('i', {}, '·'), mierka)),
       h('div', {trieda: 'rp-r rp-farby-r'}, h('span', {}, 'Farba'), h('div', {trieda: 'rp-farby'}, ...farby(o.farba, f => nastav(x => { x.farba = f; }))))];
   }
   // farby: ponuka + vlastná (tlačidlo s dúhou otvorí výber farby); vlastná farba prvku sa ukáže ako ďalšia vzorka

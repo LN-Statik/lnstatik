@@ -67,12 +67,13 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     const S = stav(o.projekt), Z = zobrazenie(S), m3 = model3d(SC, S, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
     const K = kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha});
     P = {S, Z, m3, K, subor: o.subor, D: diagnostika({cislo: o.projekt.cislo, stav: S, kreslenie: K, zobrazenie: Z, pohlad: () => pohlad})}; m3.pohlad(pohlad);
-    plocha.append(tip, lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}).prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}).prvok);
+    P.LP = lavyPanel({stav: S, zobrazenie: Z, kreslenie: K});
+    plocha.append(tip, P.LP.prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}).prvok);
     dolna({kreslenie: K, stav: S, zobrazenie: Z});
     S.naZmenu(() => { L.historia(S.mozno()); clearTimeout(casovac); casovac = setTimeout(ulozTeraz, ULOZ_PO); });
     L.projekt(o.projekt); document.title = o.projekt.cislo + ' – LNStatik';
     if (o.projekt.model.prvky.length) SC.domov(m3.obal());
   }).catch(e => { if (plocha.isConnected) { veta(e.message || 'Súbor projektu sa nedá otvoriť.'); otvorPanel('spravca'); } });
 
-  return {zrus() { if (casovac) ulozTeraz(); document.removeEventListener('keydown', klavesy); document.removeEventListener('visibilitychange', skryta); otvorPanel(null); if (P) { P.D.zrus(); P.K.zrus(); P.m3.zrus(); } L.zrus(); SC.zrus(); document.title = 'LNStatik'; }, ohlasenie: L.ohlasenie};      // upratanie pri odchode; neuložená zmena sa uloží hneď
+  return {zrus() { if (casovac) ulozTeraz(); document.removeEventListener('keydown', klavesy); document.removeEventListener('visibilitychange', skryta); otvorPanel(null); if (P) { P.D.zrus(); P.LP.zrus(); P.K.zrus(); P.m3.zrus(); } L.zrus(); SC.zrus(); document.title = 'LNStatik'; }, ohlasenie: L.ohlasenie};      // upratanie pri odchode; neuložená zmena sa uloží hneď
 }

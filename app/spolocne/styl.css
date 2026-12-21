@@ -122,7 +122,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zk-obr{height:100vh;display:flex;flex-direction:column;overflow:hidden}
 .zp{position:relative;isolation:isolate;flex:1;min-height:0;background:linear-gradient(180deg,#1A1C1E 0%,#141517 55%,#0E0F10 100%);touch-action:none}
 .zp canvas{display:block;cursor:url(kriz.svg) 12 12,crosshair}
-.zd{position:absolute;left:304px;right:0;bottom:12px;display:flex;justify-content:center;gap:12px;pointer-events:none}      /* pevná poloha: stred plochy vedľa miesta ľavého panela – nepohne sa pri skrytí panela ani po načítaní projektu */
+.zd{position:absolute;left:64px;right:0;bottom:12px;display:flex;justify-content:center;gap:12px;pointer-events:none}      /* pevná poloha: stred plochy vedľa ľavej lišty – nepohne sa pri vysunutí karty ani po načítaní projektu */
 .zd-ostrov{position:relative;display:flex;align-items:center;gap:3px;padding:4px 6px;border:1px solid rgba(255,255,255,.05);border-radius:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto}
 .zd-ostrov button{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#BAC3CD;cursor:pointer}
 .zd-ostrov button:hover:not(:disabled){background:rgba(255,255,255,.05)}
@@ -235,14 +235,20 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zp-chyba .tl{margin-left:12px;height:28px}
 
 .lp,.rp{position:absolute;top:12px;z-index:4;width:280px;border:1px solid rgba(255,255,255,.05);border-radius:14px;background:rgba(10,11,13,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#E4E6E9;font-size:13px}
-.lp{left:12px;bottom:12px;display:flex;flex-direction:column}
-.lp.zbaleny{bottom:auto;width:auto}
-.lp.zbaleny .lp-karty,.lp.zbaleny .lp-telo{display:none}
-.lp-hore{display:flex;gap:3px;padding:6px 7px;height:42px;box-sizing:border-box}
+.lp{left:12px;bottom:12px;width:44px;display:flex;flex-direction:column;align-items:center}
+.lp-hore{display:flex;flex-direction:column;gap:4px;padding:6px 0}
+.lp-odd{width:22px;height:1px;margin:2px 0 6px;background:rgba(255,255,255,.08)}
+.lp-cipy{display:flex;flex-direction:column;gap:5px;align-items:center}
+.lp-cip{width:32px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:rgba(255,255,255,.04);color:#8A96A3;font-family:inherit;font-size:11.5px;font-weight:650;cursor:pointer}
+.lp-cip:hover{background:rgba(255,255,255,.08);color:#E8EEF5}
+.lp-cip.on{background:rgba(255,255,255,.1);color:#F2F4F6;box-shadow:inset 2px 0 0 #B03A48}
+.lp-cip-plus{font-size:14px;font-weight:500}
+.lp-vys{position:absolute;left:52px;top:0;width:268px;max-height:100%;display:flex;flex-direction:column;border-radius:14px;background:#16181B;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden}
+.lp-vys[hidden]{display:none}
 .lp-hl{width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:#8A96A3;cursor:pointer}
 .lp-hl.on{background:rgba(255,255,255,.07);color:#F2F4FF}
 .lp-hl:disabled{opacity:.45;cursor:default}
-.lp-karty{display:flex;gap:4px;margin:0 7px;padding:4px;border-radius:10px;background:rgba(255,255,255,.035)}
+.lp-karty{display:flex;gap:4px;margin:8px 8px 0;padding:4px;border-radius:10px;background:rgba(255,255,255,.035)}
 .lp-karty button{flex:1;height:28px;border:0;border-radius:7px;background:none;color:#8A96A3;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .lp-karty button.on{background:rgba(255,255,255,.08);color:#F2F4FF}
 .lp-telo{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:10px 8px 12px}

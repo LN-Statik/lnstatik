@@ -102,7 +102,10 @@ try {
     { const poloha = () => A.$$eval('.zd-ostrov', O => O.map(e => Math.round(e.getBoundingClientRect().left)).join()), pred = await poloha();
       await A.click('.lp-hore .lp-hl'); await W(200); const zbal = await poloha(); await A.click('.lp-hore .lp-hl'); await W(200);
       chk('dolná lišta sa nepohne pri skrytí ľavého panela', zbal === pred && (await poloha()) === pred, pred + ' / ' + zbal); }
-    chk('ľavý panel s kartami', /Podlažia/.test(await A.$eval('.lp', e => e.textContent)) && /1\.NP/.test(await A.$eval('.lp-telo', e => e.textContent)));
+    const otvorLavy = async () => { if (await A.$eval('.lp-vys', e => e.hidden)) { await A.click('.lp-hore .lp-hl'); await W(200); } };
+    await otvorLavy(); chk('ľavá lišta: karta sa vysunie (Podlažia · Prvky · Hladiny)', /Podlažia/.test(await A.$eval('.lp', e => e.textContent)) && !(await A.$eval('.lp-vys', e => e.hidden)) && (await A.$eval('.lp', e => Math.round(e.getBoundingClientRect().width))) === 44);
+    await snimka(A, 'k0-lista'); await A.click('[data-karta=podlazia]'); await W(150); chk('karta Podlažia: 1.NP', /1\.NP/.test(await A.$eval('.lp-telo', e => e.textContent)));
+    await A.mouse.click(R.x + 200, R.y + 200); await W(200); chk('karta sa zatvorí klikom mimo', await A.$eval('.lp-vys', e => e.hidden));
     await A.evaluate(() => { window.__povolenie = 'prompt'; });
     await A.click('[data-nastroj=stena]'); await A.click('[data-pomocka=orto]'); chk('pravý panel pri nástroji Stena', /Hrúbka/.test(await A.$eval('.rp', e => e.textContent)), await A.evaluate(() => [...document.querySelectorAll('[data-nastroj]')].map(b => b.dataset.nastroj + (b.classList.contains('on') ? '*' : '')).join() + ' rp=' + document.querySelectorAll('.rp').length));
     const klik = async (x, y) => { await A.mouse.move(x, y); await W(60); await A.mouse.down(); await A.mouse.up(); await W(120); };
@@ -165,7 +168,7 @@ try {
         chk('nastavenia pomôcok: okno pravým tlačidlom (druhy prichytenia + vodiace čiary)', (await A.$$('.zd-okno [data-volba]')).length === 11 && !(await A.$eval('.zd-okno [data-volba=vodiace]', i => i.checked)));
         await snimka(A, 'k11-pomocky'); await A.click('.zd-okno [data-volba=vodiace]'); await W(200);
         chk('vodiace čiary zapnuté a zapamätané', await A.evaluate(async () => (await import('/app/spolocne/skratky.js')).volbyPomocok().vodiace));
-        await A.mouse.move(...px(4000, 2000)); await A.mouse.down(); await A.mouse.up(); await W(200); chk('okno pomôcok sa zatvorí klikom mimo', !(await A.$('.zd-okno')));
+        await A.mouse.move(...px(-6000, 2000)); await A.mouse.down(); await A.mouse.up(); await W(200); chk('okno pomôcok sa zatvorí klikom mimo', !(await A.$('.zd-okno')));
         await A.mouse.move(...px(6150, -150), {steps: 4}); await W(200); await A.mouse.move(...px(8000, -125), {steps: 6}); await W(200); await snimka(A, 'k11b-vodiace');
         await klik(...px(8000, -125)); await klik(...px(8000, -2000)); await A.keyboard.press('Enter'); await W(700);
         c = await ciara(); chk('vodiace čiary: bod na vodorovnej čiare z rohu steny', c && JSON.stringify(c.body[0]) === '[8000,-150]', JSON.stringify(c && c.body)); await zpat();
@@ -360,11 +363,11 @@ try {
       await A.keyboard.press('Escape'); await W(200); await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(700);
       await A.evaluate(() => localStorage.removeItem('lns_skratky')); }
     await A.click('.zl-seg button:last-child'); await W(400); await A.click('.zd-ostrov:last-child button:last-child'); await W(700); await snimka(A, 'k2-3d');
-    await A.click('[data-karta=prvky]'); await W(150); await A.$$eval('.lp-r', R => { const r = R.find(x => /strešné roviny/.test(x.textContent)); r.querySelectorAll('.lp-ik')[0].click(); }); await W(500); await snimka(A, 'k2c-3d-rohy');
+    await otvorLavy(); await A.click('[data-karta=prvky]'); await W(150); await A.$$eval('.lp-r', R => { const r = R.find(x => /strešné roviny/.test(x.textContent)); r.querySelectorAll('.lp-ik')[0].click(); }); await W(500); await snimka(A, 'k2c-3d-rohy');
     { // 3D (strecha skrytá): klik na pomúrnicu vyberie len ju; vybratá ostáva plná – snímka
       let naj = null; for (let y = 440; y <= 500; y += 2) { await A.mouse.click(685, y); await W(300); const t = await A.$eval('.rp .rp-h', e => e.textContent).catch(() => ''); if (/Pomúrnica S1/.test(t)) { naj = t; break; } }
       await snimka(A, 'k7e-3d-pomurnica'); chk('3D: klik na pomúrnicu vyberie len ju', !!naj); await A.keyboard.press('Escape'); await W(200); } await A.mouse.move(470, 540); for (let i = 0; i < 6; i++) { await A.mouse.wheel({deltaY: -100}); await W(60); } await W(900); await snimka(A, 'k2d-roh-zblizka'); await A.click('.zd-ostrov:last-child button:last-child'); await W(700);
-    await A.$$eval('.lp-r', R => { const r = R.find(x => /strešné roviny/.test(x.textContent)); r.querySelectorAll('.lp-ik')[0].click(); }); await A.click('[data-karta=podlazia]'); await W(300);
+    await A.$$eval('.lp-r', R => { const r = R.find(x => /strešné roviny/.test(x.textContent)); r.querySelectorAll('.lp-ik')[0].click(); }); await A.keyboard.press('Escape'); await W(300);
     chk('plné telesá: všetky plochy lícom von (aj teleso v smere hodín)', await A.evaluate(async () => { const {hranol} = await import('/app/zakazka/model3d.js'), {obrys} = await import('/app/model/obrys.js');
       return [[[0, -150], [0, 150], [5850, 150], [6150, -150]], [[0, -150], [6150, -150], [5850, 150], [0, 150]]].every(B => { const {plochy} = hranol(B, 0, 100, obrys([B])[0]), p = plochy.attributes.position.array, c = [B.reduce((s, q) => s + q[0], 0) / B.length / 1000, B.reduce((s, q) => s + q[1], 0) / B.length / 1000, 0.05];
         for (let i = 0; i < p.length; i += 9) { const A = [p[i], p[i + 1], p[i + 2]], Bv = [p[i + 3], p[i + 4], p[i + 5]], C = [p[i + 6], p[i + 7], p[i + 8]], u = Bv.map((x, k) => x - A[k]), v = C.map((x, k) => x - A[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], t = [0, 1, 2].map(k => (A[k] + Bv[k] + C[k]) / 3 - c[k]);
@@ -404,12 +407,14 @@ try {
         await A.keyboard.press('Escape'); await W(500); chk('3D: Esc zruší úpravu bez zmeny', JSON.stringify((await subor()).model.prvky) === pred3); }
       await A.keyboard.press('Escape'); await W(150); }
     // ľavý panel: prvky (počty, skryť), podlažia (+), hladiny (+)
-    await A.click('[data-karta=prvky]'); await W(200); const t = await A.$eval('.lp-telo', e => e.textContent);
+    await otvorLavy(); await A.click('[data-karta=prvky]'); await W(200); const t = await A.$eval('.lp-telo', e => e.textContent);
     chk('prvky: 4 steny, 4 pomúrnice, 1 strecha', /murované steny4/.test(t) && /pomúrnica4/.test(t) && /strešné roviny1/.test(t), t);
     await snimka(A, 'k4-prvky');
     await A.click('[data-karta=podlazia]'); await A.click('.lp-plus'); await W(600); p = await subor();
     chk('nové podlažie 2.NP na +2 800', p.model.podlazia.length === 2 && p.model.podlazia[1].z === 2800, JSON.stringify(p.model.podlazia));
     chk('podlažie v dolnej lište', (await A.$$eval('.zd-pod option', o => o.map(x => x.textContent))).join() === '1.NP,2.NP');
+    chk('ľavá lišta: čipy podlaží (najvyššie hore), aktívne zvýraznené', (await A.$$eval('.lp-cip[data-podlazie]', B => B.map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join())) === '2,1*');
+    await A.click('.lp-cip[data-podlazie=p2]'); await W(300); chk('klik na čip = aktívne podlažie', await A.$eval('.zd-pod', s => s.value) === 'p2'); await A.click('.lp-cip[data-podlazie=p1]'); await W(300); await otvorLavy();
     await A.click('[data-karta=hladiny]'); await A.click('.lp-plus'); await W(600); p = await subor(); chk('nová hladina', p.model.hladiny.length === 2);
     await A.keyboard.press('Escape'); await W(200);
   }
@@ -448,7 +453,7 @@ try {
   const stredListy = await A.evaluate(() => { const n = document.querySelector('.zl-stred').getBoundingClientRect(); return Math.round(n.left + n.width / 2 - innerWidth / 2); }); chk('panely v strede lišty', Math.abs(stredListy) <= 1, String(stredListy));
   const bod = async () => A.evaluate(() => { const c = document.querySelector('.zp canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); return !!g; });
   chk('3D plátno beží', await bod()); await snimka(A, 'z1-3d'); await W(300); const snap = async () => Buffer.from(await A.screenshot({clip: {x: 0, y: 60, width: 1280, height: 600}})), obraz = async () => { let a = await snap(); for (let i = 0; i < 15; i++) { await W(200); const b = await snap(); if (b.equals(a)) return b; a = b; } return a; };      /* počká, kým sa obraz ustáli (pomalé kreslenie bez grafickej karty) */ const zac = await obraz();
-  chk('dolná lišta v strede, ostrovčeky v jednej výške', await A.evaluate(() => { const O = [...document.querySelectorAll('.zd-ostrov')].map(e => e.getBoundingClientRect()), l = O[0].left, r = O[O.length - 1].right; return O.length === 3 && Math.abs((l + r) / 2 - (304 + innerWidth) / 2) <= 1 && O.every(b => Math.abs(innerHeight - b.bottom - 12) <= 1); }));
+  chk('dolná lišta v strede, ostrovčeky v jednej výške', await A.evaluate(() => { const O = [...document.querySelectorAll('.zd-ostrov')].map(e => e.getBoundingClientRect()), l = O[0].left, r = O[O.length - 1].right; return O.length === 3 && Math.abs((l + r) / 2 - (64 + innerWidth) / 2) <= 1 && O.every(b => Math.abs(innerHeight - b.bottom - 12) <= 1); }));
   const sx = await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x);
   await A.click('.zl-seg button'); await W(600); chk('prepnuté na 2D', await A.$eval('.zl-seg button', b => b.classList.contains('on'))); await snimka(A, 'z2-2d');
   { // touchpad v 2D: dva prsty posúvajú (tam a späť = ten istý obraz), roztiahnutie prstov približuje

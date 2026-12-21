@@ -23,7 +23,7 @@ app/
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
     kresba3d.js             kresba na ploche (hrubé čiary, typy čiar) – rovnako 2D aj 3D
-    lavy.js                 ľavý panel: Podlažia · Prvky · Hladiny
+    lavy.js                 ľavá lišta: ikony + podlažia ako čipy; vysúvacia karta Podlažia · Prvky · Hladiny (zatvorí sa klikom mimo)
     pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)
     panel.js                okno nad plochou (panely aj Správca projektu): stmavenie, okno v strede, hlavička, ×, Esc, klik mimo
