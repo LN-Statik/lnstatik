@@ -14,11 +14,12 @@ const M = 0.001;      // mm → m
 // zvislý hranol: pôdorys B (mm, vypuklý), od z0 po z1 (mm); každá plocha samostatne = ostré hrany.
 // O = spoločný obrys so susednými telesami {hrany, rohy}: boky a čiary len na vonkajších častiach hrán, zvislé čiary len v rohoch obrysu.
 // Vracia {plochy, ciary} (geometrie pre plochy a pre čiary hrán).
-function hranol(B, z0, z1, O) {
+export function hranol(B, z0, z1, O) {      // export len pre test (plochy lícom von)
   const P = [], C = [], tri = (...V) => V.forEach(([x, y, z]) => P.push(x * M, y * M, z * M)), ciara = (a, b) => C.push(a[0] * M, a[1] * M, a[2] * M, b[0] * M, b[1] * M, b[2] * M);
-  const V = B.map(([x, y]) => new THREE.Vector2(x, y)), zn = Math.sign(THREE.ShapeUtils.area(V));      // vrch a spodok – aj nevypuklý (koniec v uzle); trojuholníky s otočením ako obrys
-  for (let [i, j, k] of THREE.ShapeUtils.triangulateShape(V, [])) { if (Math.sign(THREE.ShapeUtils.area([V[i], V[j], V[k]])) !== zn) [j, k] = [k, j]; tri([...B[i], z1], [...B[j], z1], [...B[k], z1]); tri([...B[i], z0], [...B[k], z0], [...B[j], z0]); }
-  for (const [a, b] of O.hrany) { tri([...a, z0], [...b, z0], [...b, z1]); tri([...a, z0], [...b, z1], [...a, z1]); ciara([...a, z0], [...b, z0]); ciara([...a, z1], [...b, z1]); }
+  // plochy vždy lícom von (21. 12.: telesá stien idú v smere hodín – plochy boli otočené dnu, plné teleso vyzeralo priehľadne)
+  const V = B.map(([x, y]) => new THREE.Vector2(x, y)), protiHod = THREE.ShapeUtils.area(V) > 0;      // vrch a spodok – aj nevypuklý (koniec v uzle)
+  for (let [i, j, k] of THREE.ShapeUtils.triangulateShape(V, [])) { if (THREE.ShapeUtils.area([V[i], V[j], V[k]]) < 0) [j, k] = [k, j]; tri([...B[i], z1], [...B[j], z1], [...B[k], z1]); tri([...B[i], z0], [...B[k], z0], [...B[j], z0]); }
+  for (let [a, b] of O.hrany) { ciara([...a, z0], [...b, z0]); ciara([...a, z1], [...b, z1]); if (!protiHod) [a, b] = [b, a]; tri([...a, z0], [...b, z0], [...b, z1]); tri([...a, z0], [...b, z1], [...a, z1]); }
   for (const r of O.rohy) ciara([...r, z0], [...r, z1]);
   const plochy = new THREE.BufferGeometry(); plochy.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); plochy.computeVertexNormals();      // bez zdieľaných bodov – rohy ostré
   const ciary = new THREE.BufferGeometry(); ciary.setAttribute('position', new THREE.Float32BufferAttribute(C, 3));

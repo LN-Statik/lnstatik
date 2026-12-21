@@ -84,3 +84,4 @@
 - 21. 12.: poznámku // som tretíkrát vložil skriptom na koniec časti príkazu (vypla zvyšok). Pravidlo: pri úprave skriptom dávať poznámku VŽDY na samostatný riadok nad kód.
 - 21. 12.: pri „ako v starej appke“ najprv zmerať starú appku za behu (materiál, poloha), nie čítať kód – kód mal viac režimov a pomúrnicu som najprv dal do steny a potom s kresbou dreva, obe zle.
 - 21. 12.: vybratá pomúrnica bola priesvitná – prebral som výber stien (priesvitný) pre všetky prvky a overil len steny. Opatrenie: pravidlá „Výber nemení podstatu prvku“ a „Nový druh prvku = každý stav overiť“ v CLAUDE.md + test nad všetkými druhmi.
+- 21. 12.: plné telesá (pomúrnica) vyzerali priehľadne – plochy telies v smere hodín boli otočené dnu (od začiatku); pri priesvitných stenách to nebolo vidno. Opatrenie: test „všetky plochy lícom von“ a snímka zblízka pri každom plnom prvku.

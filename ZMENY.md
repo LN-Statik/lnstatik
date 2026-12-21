@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 15:36 – Plochy telies vždy lícom von (boli otočené dnu – pomúrnica vyzerala priehľadne); test na to
+- `app/zakazka/model3d.js`
+
 ## 2026-12-21 15:07 – Vybratá pomúrnica ostáva plná (svetlosivá), nie priesvitná; pravidlo: výber nemení podstatu prvku + test nad všetkými druhmi
 - `app/zakazka/materialy.js`
 - `app/zakazka/model3d.js`
