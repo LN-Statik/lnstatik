@@ -5,7 +5,8 @@ Adresa: https://app.lnstatik.sk (GitHub Pages) · server: https://lnstatik-jadro
 ```
 index.html                  vstup; prísna CSP (len vlastné súbory, server jadra)
 app/
-  start.js                  rám appky: bez relácie → prihlásenie; inak hlavička + obrazovka podľa adresy (#/projekty, #/nastavenia)
+  start.js                  rám appky: bez relácie → prihlásenie; potom načítavanie (prostredie + zoznam projektov) a rovno pracovné prostredie; #/nastavenia
+  verzia.js                 verzia programu (zapisuje ju tools/zmeny.mjs pri nasadení; ukazuje ju Správca projektu)
   jadro/                    ── JADRO PRIHLÁSENIA (prehliadač) – nič mimo neho nepozná token ani kľúč zariadenia
     api.js                  spojenie so serverom, token relácie (len v tejto karte), volaj() pre ostatných
     zariadenie.js           kľúč zariadenia (ECDSA P-256, nevytiahnuteľný, v IndexedDB), podpis výzvy
@@ -19,7 +20,9 @@ app/
     lavy.js                 ľavý panel: Podlažia · Prvky · Hladiny
     pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)
-    panel.js                okno panela v strede nad stmavenou plochou (×, Esc, klik mimo) – zatiaľ „Pripravujeme“; otvorený panel určuje zakazka.js
+    panel.js                okno nad plochou (panely aj Správca projektu): stmavenie, okno v strede, hlavička, ×, Esc, klik mimo
+    spravca.js              Správca projektu: Projekt (údaje + nový projekt) · Otvoriť · Umiestnenia · Licencie (len správca); bez projektu sa nedá zavrieť; verzia
+    otvorit.js              karty Otvoriť (zoznam s hľadaním) a Umiestnenia (priečinky v PC)
     dolna.js                dolná lišta: nástroje + podlažie · pomôcky (prichytenie, orto, uhol) · pohľad (mriežka, celý pohľad)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
@@ -33,9 +36,9 @@ app/
   projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
     subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný
     model.js                obsah projektu: podlažia, hladiny, prvky (stena, strecha); predvolené hodnoty na jednom mieste
+    zakazky.js              zoznam zákaziek a projektov z priečinkov + údaje zo servera; pripravZoznam počas načítavania
     ulozisko.js             disk: nový projekt (priečinok „číslo názov“ + číslo.lns, nikdy neprepíše), otvorenie a uloženie súboru
   obrazovky/
-    projekty.js             výber zákazky: nacitajProjekty() pripraví údaje počas načítavania, projekty() ich ukáže; Nový projekt
     nastavenia.js           koliesko (len správca): Vitajte · Zariadenia (schváliť / zamietnuť / odobrať) · Skratky
   spolocne/
     okno.js                 vyskakovacie okno s formulárom (Zrušiť, Esc, klik mimo, chyba ako veta) – jediné pre celú appku

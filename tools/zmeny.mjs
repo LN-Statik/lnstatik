@@ -11,3 +11,7 @@ const head = '# ZMENY – denník (posledné hore, najviac ' + MAX + ')\nKeď ni
 const old = existsSync(Z) ? readFileSync(Z, 'utf8').split('\n## ').slice(1).map(x => '## ' + x.trim()) : [];
 const ent = `## ${ts} – ${msg}\n${blocks.join('\n') || '- (len dokumenty)'}`;
 writeFileSync(Z, head + '\n' + [ent, ...old].slice(0, MAX).join('\n\n') + '\n'); console.log(ent);
+// verzia programu (ukazuje ju Správca projektu): deň nasadenia + poradie v ten deň, napr. 2026.12.21-3
+{ const V = path.join(ROOT, 'app/verzia.js'), den = ts.slice(0, 10).replace(/-/g, '.'), stara = existsSync(V) ? (/'(\d{4}\.\d\d\.\d\d)-(\d+)'/.exec(readFileSync(V, 'utf8')) || []) : [];
+  const n = stara[1] === den ? +stara[2] + 1 : 1;
+  writeFileSync(V, `// Verzia programu – zapisuje ju tools/zmeny.mjs pri každom nasadení (needitovať ručne).\nexport const VERZIA = '${den}-${n}';\n`); }

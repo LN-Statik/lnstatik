@@ -35,8 +35,18 @@ try {
   chk('heslá sa nezhodujú', /nezhodujú/.test(await A.$eval('.pr-chyba', e => e.textContent)));
   await pis(A, 'nove2', HESLO1); await A.click('button[type=submit]');
   chk('po prihlásení obrazovka načítavania', !!(await A.waitForSelector('.nc .nc-pas', {timeout: 3000}).catch(() => null))); await snimka(A, '3b-nacitavanie');
-  chk('projekty až po načítaní (bez prázdnej karty)', await A.waitForFunction(() => !document.querySelector('.nc') && document.querySelector('h1'), {timeout: 8000}).then(() => A.evaluate(() => !document.querySelector('.zk-nn') || !/Načítavam/.test(document.querySelector('.zk-nn').textContent))).catch(() => false));
-  chk('projekty', await cakajNadpis(A, 'Otvoriť zákazku')); await W(500);
+  { const v = () => A.$eval('.nc-pas', e => e.style.transform).catch(() => 'x'), a = await v(); await W(150); const b = await v(); chk('pás načítavania sa stále hýbe', a !== b, a + ' / ' + b); }
+  chk('3D knižnica sa pred prihlásením nesťahuje', !A.U.slice(0, A.U.findIndex(u => u.includes('/jadro/ja'))).some(u => u.includes('three.module')));
+  chk('po prihlásení rovno pracovné prostredie so Správcom projektu', !!(await A.waitForSelector('.zpn-spravca', {timeout: 12000}).catch(() => null)) && !!(await A.$('.zp canvas')));
+  chk('Správca bez projektu sa nedá zavrieť (bez ×, Esc nič)', !(await A.$('.zpn-spravca button.zpn-x')) && (await A.keyboard.press('Escape'), await W(200), !!(await A.$('.zpn-spravca'))));
+  const neprekryva = () => A.evaluate(() => { const l = document.querySelector('.zl-taby').getBoundingClientRect(), p = document.querySelector('.zl-stred').getBoundingClientRect(); return l.right + 8 <= p.left; });
+  chk('bez projektu sa kresliť nedá, pri čísle len ikona Správcu', await A.$eval('[data-nastroj=stena]', b => b.disabled) && !(await A.$('.zl-zk span')));
+  chk('lišta: ľavá časť neprekrýva panely (bez projektu)', await neprekryva());
+  chk('verzia programu v Správcovi', /verzia \d{4}\.\d\d\.\d\d-\d+/.test(await A.$eval('.sp-verzia', e => e.textContent)));
+  chk('karty Správcu (správca vidí aj Licencie)', (await A.$$eval('[data-karta-sp]', B => B.map(b => b.textContent).join(','))) === 'Projekt,Otvoriť,Umiestnenia,Licencie'); await snimka(A, '4-spravca');
+  chk('bežný používateľ: karta Licencie sa vôbec nevytvorí', await A.evaluate(async () => { const {spravca} = await import('/app/zakazka/spravca.js'), d = document.createElement('div'); document.body.append(d);
+    const P = spravca(d, {projekt: null, jeSpravca: false, naZavri() {}}), ok = !/Licencie/.test(d.textContent) && !d.querySelector('[data-karta-sp=licencie]'); P.zavri(); d.remove(); return ok; }));
+  await W(500);
   chk('bez priečinka výzva na výber', /Vyber priečinok/.test(await A.$eval('.zk-nn', e => e.textContent)));
   await A.evaluate(() => {      // priečinok v pamäti (čítanie aj zápis ako v prehliadači); 26ZK003 má poškodený súbor projektu
     const nenajdene = () => new DOMException('nie je', 'NotFoundError');
@@ -48,24 +58,24 @@ try {
     const koren = d('Projekty', [d('26ZK001 Skúšobný projekt'), d('26ZK002 <img src=x onerror=alert(1)>'), d('2025', [d('25ZK010 Starší projekt')]), d('26ZK157_RD_Skusobny_dom'), d('26ZK003 Poškodený', [subor('26ZK003.lns', zly)]), d('Ostatné')]);
     const lnsKoren = d('Moje LNS');
     window.showDirectoryPicker = async o => o && o.id === 'lnstatik-lns' ? lnsKoren : koren; });
-  await A.click('.zk-umr button'); await W(800); await snimka(A, '4-projekty');
+  await A.click('[data-karta-sp=umiestnenia]'); await A.click('.zk-umr button'); await W(800); await A.click('[data-karta-sp=otvorit]'); await W(300); await snimka(A, '4-projekty');
+  chk('lupa je vnútri vyhľadávacieho poľa', await A.evaluate(() => { const i = document.querySelector('.zk-hladaj input').getBoundingClientRect(), k = document.querySelector('.zk-hladaj .ik').getBoundingClientRect(), y = k.top + k.height / 2; return y > i.top && y < i.bottom && k.left > i.left; }));
   chk('zoznam z priečinka (aj z ročného podpriečinka)', (await A.$$('.zk-r')).length === 5 && (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('26ZK157RD Skusobny dom'), String((await A.$$('.zk-r')).length));
   chk('doplnené zo servera (klient)', (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('Klient s.r.o.'));
-  chk('umiestnenie ukazuje priečinok', (await A.$eval('.zk-umt small', e => e.textContent)) === 'Projekty');
+  await A.click('[data-karta-sp=umiestnenia]'); chk('umiestnenie ukazuje priečinok', (await A.$eval('.zk-umt small', e => e.textContent)) === 'Projekty'); await A.click('[data-karta-sp=otvorit]'); await W(200);
   chk('text z dát sa nespustí (len text)', !(await A.$('.zk-r img')));
   await A.type('.zk-hladaj input', 'nitra'); await W(200); chk('hľadanie', (await A.$$('.zk-r')).length === 1);
   chk('koliesko pre správcu', !!(await A.$('a[href="#/nastavenia"]')));
   // zákazka: horná lišta, 2D / 3D, späť na zákazky
   await A.evaluate(() => { const i = document.querySelector('.zk-hladaj input'); i.value = ''; i.dispatchEvent(new Event('input')); }); await W(200);
-  chk('3D knižnica sa pri prihlásení a výbere nesťahuje', !A.U.some(u => u.includes('three.module')));
   // nový projekt: priečinok „číslo názov“ + súbor .lns, otvorí sa; rovnaké číslo sa odmietne; poškodený súbor = veta, nie pád
-  await A.click('.zk-novy'); await A.waitForSelector('.ok input[name=cislo]'); await snimka(A, '4b-novy-projekt');
-  await A.type('.ok input[name=cislo]', '26zk001'); await A.click('.ok button[type=submit]'); await W(300);
-  chk('nový projekt: rovnaké číslo sa odmietne', /už existuje/.test(await A.$eval('.ok .pr-chyba', e => e.textContent)));
-  await A.$eval('.ok input[name=cislo]', e => { e.value = ''; }); await A.type('.ok input[name=cislo]', '26ZK168'); await A.type('.ok input[name=nazov]', 'Dom: skúška/1'); await A.type('.ok input[name=klient]', 'Klient');
-  await A.click('.ok button[type=submit]'); await A.waitForSelector('.zl-zk', {timeout: 8000}); await W(1500);
-  chk('3D knižnica sa stiahla až pri otvorení zákazky', A.U.some(u => u.includes('three.module')));
-  chk('nový projekt sa otvoril zo súboru', (await A.$eval('.zl-zk', e => e.title)).startsWith('26ZK168 · Dom: skúška/1'), await A.$eval('.zl-zk', e => e.title));
+  chk('zákazka bez súboru projektu sa nedá otvoriť', await A.$eval('.zk-r[title*="prevod"]', b => b.disabled).catch(() => false));
+  await A.click('[data-karta-sp=projekt]'); await A.waitForSelector('.sp input[name=cislo]'); await snimka(A, '4b-novy-projekt');
+  await A.type('.sp input[name=cislo]', '26zk001'); await A.click('.sp-akcie .tl-hl'); await W(300);
+  chk('nový projekt: rovnaké číslo sa odmietne', /už existuje/.test(await A.$eval('.sp-akcie .pr-chyba', e => e.textContent)));
+  await A.$eval('.sp input[name=cislo]', e => { e.value = ''; }); await A.type('.sp input[name=cislo]', '26ZK168'); await A.type('.sp input[name=nazov-novy]', 'Dom: skúška/1'); await A.type('.sp input[name=klient-novy]', 'Klient');
+  await A.click('.sp-akcie .tl-hl'); await A.waitForFunction(() => /26ZK168/.test(document.querySelector('.zl-zk').textContent) && !document.querySelector('.zpn-spravca'), {timeout: 8000}); await W(1500);
+  chk('nový projekt sa otvoril zo súboru, Správca sa zavrel', (await A.$eval('.zl-zk', e => e.title)).includes('26ZK168 · Dom: skúška/1'), await A.$eval('.zl-zk', e => e.title));
   chk('súbor a priečinok na disku', await A.evaluate(async () => { const k = await window.showDirectoryPicker(), d = await k.getDirectoryHandle('26ZK168 Dom skúška 1'), f = await (await d.getFileHandle('26ZK168.lns')).getFile(), b = new Uint8Array(await f.arrayBuffer()); return b[0] === 0x4C && b[3] === 0x1A && !new TextDecoder('latin1').decode(b).includes('Dom'); }));
   { // kreslenie v novom projekte: steny 10 × 6 m (orto + napísané dĺžky), strecha po rohoch (prichytenie), výber, úprava, zmazanie, späť, uloženie
     const subor = () => A.evaluate(async () => { const k = await window.showDirectoryPicker(), d = await k.getDirectoryHandle('26ZK168 Dom skúška 1'), f = await (await d.getFileHandle('26ZK168.lns')).getFile();
@@ -196,27 +206,26 @@ try {
     await A.click('[data-karta=hladiny]'); await A.click('.lp-plus'); await W(600); p = await subor(); chk('nová hladina', p.model.hladiny.length === 2);
     await A.keyboard.press('Escape'); await W(200);
   }
-  await A.click('.zl-zk'); await cakajNadpis(A, 'Otvoriť zákazku'); await W(600);
+  await A.click('.zl-zk'); await A.waitForSelector('.zpn-spravca'); chk('ikona pri čísle otvorí Správcu (s projektom sa dá zavrieť)', !!(await A.$('.zpn-spravca button.zpn-x'))); await A.click('[data-karta-sp=otvorit]'); await W(600);
   chk('v zozname so značkou LNS', await A.$$eval('.zk-r', R => R.some(r => r.title.startsWith('26ZK168') && r.querySelector('.zk-lns'))) && (await A.$$('.zk-r')).length === 6);
   // vlastný priečinok pre súbory .lns: nový projekt ide tam, zoznam je z oboch priečinkov
-  await A.click('details.zk-um summary').catch(() => {}); await W(200);
-  if (!(await A.$eval('details.zk-um', e => e.open))) { await A.click('details.zk-um summary'); await W(200); }
+  await A.click('[data-karta-sp=umiestnenia]'); await W(200);
   chk('umiestnenie .lns zatiaľ „ako Projekty“', /ako Projekty/.test(await A.$eval('[data-umiestnenie=lns]', e => e.textContent)));
-  await A.click('[data-umiestnenie=lns] button'); await W(800);
-  chk('zoznam z dvoch priečinkov', /priečinkov „Projekty“ a „Moje LNS“/.test(await A.$eval('.zk-hl p', e => e.textContent)), await A.$eval('.zk-hl p', e => e.textContent));
-  await A.click('.zk-novy'); await A.waitForSelector('.ok input[name=cislo]'); chk('okno hovorí, kam sa uloží', /Moje LNS/.test(await A.$eval('.ok', e => e.textContent)));
-  await A.type('.ok input[name=cislo]', '26ZK169'); await A.type('.ok input[name=nazov]', 'Druhy'); await A.click('.ok button[type=submit]'); await A.waitForSelector('.zl-zk', {timeout: 8000}); await W(1200);
-  chk('projekt v priečinku .lns sa otvoril', (await A.$eval('.zl-zk', e => e.title)).startsWith('26ZK169'));
+  await A.click('[data-umiestnenie=lns] button'); await W(800); await A.click('[data-karta-sp=otvorit]'); await W(200);
+  chk('zoznam z dvoch priečinkov', /priečinkov „Projekty“ a „Moje LNS“/.test(await A.$eval('.sp-pod', e => e.textContent)), await A.$eval('.sp-pod', e => e.textContent));
+  await A.click('[data-karta-sp=projekt]'); await A.waitForSelector('.sp input[name=cislo]'); chk('formulár hovorí, kam sa uloží', /Moje LNS/.test(await A.$eval('.sp form', e => e.textContent)));
+  chk('karta Projekt: údaje otvoreného projektu', (await A.$eval('.sp input[name=nazov]', e => e.value)) === 'Dom: skúška/1');
+  await A.type('.sp input[name=cislo]', '26ZK169'); await A.type('.sp input[name=nazov-novy]', 'Druhy'); await A.click('.sp-akcie .tl-hl'); await A.waitForFunction(() => /26ZK169/.test(document.querySelector('.zl-zk').textContent), {timeout: 8000}); await W(1200);
+  chk('projekt v priečinku .lns sa otvoril', (await A.$eval('.zl-zk', e => e.title)).includes('26ZK169'));
   chk('súbor je v priečinku .lns, nie v Projektoch', await A.evaluate(async () => { const L = await window.showDirectoryPicker({id: 'lnstatik-lns'}), P = await window.showDirectoryPicker();
     const v = async (k, n) => { try { await k.getDirectoryHandle(n); return true; } catch (e) { return false; } }; return await v(L, '26ZK169 Druhy') && !(await v(P, '26ZK169 Druhy')); }));
-  await A.click('.zl-zk'); await cakajNadpis(A, 'Otvoriť zákazku'); await W(600);
-  await A.click('details.zk-um summary').catch(() => {}); await W(200); await snimka(A, 'k5-umiestnenia');
+  await A.click('.zl-zk'); await A.waitForSelector('.zpn-spravca'); await A.click('[data-karta-sp=umiestnenia]'); await W(300); await snimka(A, 'k5-umiestnenia'); await A.click('[data-karta-sp=otvorit]'); await W(400);
   chk('v zozname oba projekty .lns', await A.$$eval('.zk-r', R => ['26ZK168', '26ZK169'].every(c => R.some(r => r.title.startsWith(c) && r.querySelector('.zk-lns')))));
   await snimka(A, '4c-lns'); await A.click('.zk-r[title^="26ZK003"]'); await A.waitForSelector('.zp-chyba', {timeout: 8000}).catch(() => null);
-  chk('poškodený súbor = zrozumiteľná veta', /poškodený/.test(await A.$eval('.zp-chyba', e => e.textContent).catch(() => '')));
-  await A.click('.zl-zk'); await cakajNadpis(A, 'Otvoriť zákazku'); await W(400);
-  await A.click('.zk-r[title^="26ZK157"]'); await W(1500);
-  chk('zákazka otvorená (lišta + plocha)', (await A.$eval('.zl-zk', e => e.textContent)) === '26ZK157' && !!(await A.$('.zp canvas')));
+  chk('poškodený súbor = zrozumiteľná veta a Správca', /poškodený/.test(await A.$eval('.zp-chyba', e => e.textContent).catch(() => '')) && !!(await A.$('.zpn-spravca')));
+  await A.click('[data-karta-sp=otvorit]'); await W(400); await A.click('.zk-r[title^="26ZK169"]'); await A.waitForFunction(() => !document.querySelector('.zpn-spravca'), {timeout: 8000}); await W(1500);
+  chk('lišta: ľavá časť neprekrýva panely (s projektom)', await neprekryva());
+  chk('projekt otvorený (lišta + plocha)', (await A.$eval('.zl-zk span', e => e.textContent)) === '26ZK169' && !!(await A.$('.zp canvas')));
   { // panely: okno v strede s „Pripravujeme“, zvýraznený panel bez posunu; zavretie ×, Esc, klik mimo, znova ten istý
     const poloha = () => A.$$eval('.zl-stred button', B => B.map(b => Math.round(b.getBoundingClientRect().x)).join(','));
     const pred = await poloha(); chk('panelov je 9, všetky zapnuté', await A.$$eval('.zl-stred button', B => B.length === 9 && B.every(b => !b.disabled)));
@@ -232,7 +241,6 @@ try {
   const bod = async () => A.evaluate(() => { const c = document.querySelector('.zp canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); return !!g; });
   chk('3D plátno beží', await bod()); await snimka(A, 'z1-3d'); await W(300); const snap = async () => Buffer.from(await A.screenshot({clip: {x: 0, y: 60, width: 1280, height: 600}})), obraz = async () => { let a = await snap(); for (let i = 0; i < 15; i++) { await W(200); const b = await snap(); if (b.equals(a)) return b; a = b; } return a; };      /* počká, kým sa obraz ustáli (pomalé kreslenie bez grafickej karty) */ const zac = await obraz();
   chk('dolná lišta v strede, ostrovčeky v jednej výške', await A.evaluate(() => { const O = [...document.querySelectorAll('.zd-ostrov')].map(e => e.getBoundingClientRect()), l = O[0].left, r = O[O.length - 1].right; return O.length === 3 && Math.abs((l + r) / 2 - (304 + innerWidth) / 2) <= 1 && O.every(b => Math.abs(innerHeight - b.bottom - 12) <= 1); }));
-  chk('bez projektu sa kresliť nedá', await A.$eval('[data-nastroj=stena]', b => b.disabled));
   const sx = await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x);
   await A.click('.zl-seg button'); await W(600); chk('prepnuté na 2D', await A.$eval('.zl-seg button', b => b.classList.contains('on'))); await snimka(A, 'z2-2d');
   { // touchpad v 2D: dva prsty posúvajú (tam a späť = ten istý obraz), roztiahnutie prstov približuje
@@ -252,7 +260,9 @@ try {
   await A.click('.zd-ostrov:last-child button:first-child'); await W(400); chk('mriežka vypnutá – iný obraz', !(await A.$eval('.zd-ostrov:last-child button:first-child', b => b.classList.contains('on'))) && !(await obraz()).equals(zac)); await snimka(A, 'z5-bez-mriezky');
   await A.click('.zd-ostrov:last-child button:first-child'); await W(400); chk('mriežka znova zapnutá – ten istý obraz', (await obraz()).equals(zac));
   chk('zobrazenie prvkov zatiaľ vypnuté', await A.$eval('.zd-ostrov:last-child button:nth-child(2)', b => b.disabled));
-  await A.click('.zl-zk'); chk('späť na zákazky', await cakajNadpis(A, 'Otvoriť zákazku'));
+  await A.click('.zl-zk'); await A.waitForSelector('.zpn-spravca'); await A.$eval('.sp input[name=nazov]', e => { e.value = 'Druhy upravený'; e.dispatchEvent(new Event('change')); }); await W(800);
+  chk('Správca: úprava názvu sa uloží do súboru', await A.evaluate(async () => { const L = await window.showDirectoryPicker({id: 'lnstatik-lns'}), d = await L.getDirectoryHandle('26ZK169 Druhy'), f = await (await d.getFileHandle('26ZK169.lns')).getFile(); return (await (await import('/app/projekt/subor.js')).rozbal(await f.arrayBuffer())).nazov === 'Druhy upravený'; }));
+  await A.keyboard.press('Escape'); await W(300); chk('Esc zavrie Správcu (projekt je otvorený)', !(await A.$('.zpn-spravca')));
   // druhé zariadenie (iný prehliadač = iný kľúč)
   const B = await karta(await br.createBrowserContext());
   await pis(B, 'meno', 'l.nagy'); await pis(B, 'heslo', HESLO1); await B.click('button[type=submit]');
@@ -267,9 +277,9 @@ try {
   await caka30(); await A.type('.ok input', await kodPre(T, krokTeraz() + 1)); await A.click('.ok .tl-hl'); await W(1500);
   chk('okno sa zavrelo, nič nečaká', !(await A.$('.ok')) && !(await A.$('.ns-zar.caka')));
   // výstup z nastavení: ×, Esc, znova koliesko – späť tam, odkiaľ prišiel
-  await A.click('.ns-zavri'); chk('× zavrie nastavenia', await cakajNadpis(A, 'Otvoriť zákazku'));
-  await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.keyboard.press('Escape'); chk('Esc zavrie nastavenia', await cakajNadpis(A, 'Otvoriť zákazku'));
-  await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.click('.zl-ib.on'); chk('koliesko znova = späť', await cakajNadpis(A, 'Otvoriť zákazku'));
+  await A.click('.ns-zavri'); chk('× zavrie nastavenia', !!(await A.waitForSelector('.zl-zk', {timeout: 5000}).catch(() => null)));
+  await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.keyboard.press('Escape'); chk('Esc zavrie nastavenia', !!(await A.waitForSelector('.zl-zk', {timeout: 5000}).catch(() => null)));
+  await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.click('.zl-ib.on'); chk('koliesko znova = späť', !!(await A.waitForSelector('.zl-zk', {timeout: 5000}).catch(() => null)));
   chk('udalosti v nastaveniach nie sú', await A.evaluate(async () => { location.hash = '#/nastavenia'; await new Promise(r => setTimeout(r, 800)); return ![...document.querySelectorAll('.ns-nav button')].some(b => /Udalosti/.test(b.textContent)); }));
   await A.evaluate(() => { location.hash = '#/nastavenia'; }); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.$$eval('.ns-nav button', B => B.find(b => b.textContent === 'Skratky').click()); await W(300);
   { const rozmer = () => A.$eval('.ns', e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join(); }), R = [];
@@ -278,16 +288,16 @@ try {
   chk('Skratky: 2 voľby, predvolene vypnuté, F8 v zozname kláves', await A.$$eval('.ns-prep', P => P.length === 2 && P.every(p => !p.classList.contains('on'))) && /F8/.test(await A.$eval('.ns-telo', e => e.textContent)));
   await A.click('[data-skratka=pravyEnter]'); chk('Skratky: zapnutie sa zapamätá', await A.evaluate(() => JSON.parse(localStorage.getItem('lns_skratky')).pravyEnter === true)); await snimka(A, '7b-skratky');
   await A.click('[data-skratka=pravyEnter]'); await A.click('.ns-zavri'); await W(400);
-  await A.evaluate(() => { location.hash = '#/zakazka/26ZK157'; }); await A.waitForSelector('.zl-zk'); await A.click('.zl-vpravo a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach');
+  await A.evaluate(() => { location.hash = '#/zakazka/26ZK169'; }); await A.waitForSelector('.zl-zk'); await A.click('.zl-vpravo a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach');
   await A.click('.ns-zavri'); await W(1200); chk('z nastavení späť do zákazky', !!(await A.$('.zl-zk')));
   await A.evaluate(() => { location.hash = '#/nastavenia'; }); await cakajNadpis(A, 'Vitajte v nastaveniach');
-  chk('druhé zariadenie sa samo prihlásilo', await cakajNadpis(B, 'Otvoriť zákazku') || (await W(6000), await nadpis(B)) === 'Otvoriť zákazku');
+  chk('druhé zariadenie sa samo prihlásilo', !!(await B.waitForSelector('.zpn-spravca', {timeout: 15000}).catch(() => null)));
   chk('druhý nie je správca-ikona ok', !!(await B.$('a[href="#/nastavenia"]')));
   // odhlásenie
   await B.click('.zl-logo'); await B.click('.zl-menu button'); chk('odhlásenie', await cakajNadpis(B, 'Sign in'));
   // známe zariadenie: po kliknutí hneď obrazovka načítavania, prihlásenie beží pod ňou
   await pis(B, 'meno', 'l.nagy'); await pis(B, 'heslo', HESLO1); const t0 = Date.now(); await B.click('button[type=submit]'); await B.waitForSelector('.nc', {timeout: 2000}).catch(() => null);
-  chk('po kliknutí hneď načítavanie', Date.now() - t0 < 400, (Date.now() - t0) + ' ms'); chk('potom výber zákaziek', await cakajNadpis(B, 'Otvoriť zákazku'));
+  chk('po kliknutí hneď načítavanie', Date.now() - t0 < 400, (Date.now() - t0) + ' ms'); chk('potom pracovné prostredie so Správcom', !!(await B.waitForSelector('.zpn-spravca', {timeout: 12000}).catch(() => null)));
   chk('bez chýb v prehliadači', !A.E.length && !B.E.length, [...A.E, ...B.E].join(' | '));
 } catch (e) { zle++; console.log('CHYBA TESTU', e); }
 finally { await br.close(); web.close(); stop(); }

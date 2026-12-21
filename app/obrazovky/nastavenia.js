@@ -18,7 +18,7 @@ export function nastavenia(koren, {ja, priZmene, naZavri}) {
   const prepni = k => { oddiel = k; vymen(nav, ODDIELY.map(([kk, n]) => h('button', {trieda: kk === oddiel ? 'on' : '', type: 'button', onclick: () => prepni(kk)}, n))); ({vitajte, zariadenia, skratky: skratkyOddiel})[k](); };
 
   function vitajte() {
-    vymen(telo, h('h1', {}, 'Vitajte v nastaveniach'), h('p', {trieda: 'ns-text'}, `Dobrý deň, ${ja.meno}. Tu budete spravovať používateľov, licencie a zabezpečenie appky.`),
+    vymen(telo, h('h1', {}, 'Vitajte v nastaveniach'), h('p', {trieda: 'ns-text'}, `Dobrý deň, ${ja.meno}. Tu budete spravovať používateľov a zabezpečenie appky. Licencie sú v Správcovi projektu.`),
       h('p', {trieda: 'ns-text ns-tlmene'}, 'Zatiaľ sú pripravené Zariadenia – schvaľovanie nových počítačov a Skratky.'));
   }
 

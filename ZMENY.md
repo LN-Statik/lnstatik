@@ -1,6 +1,21 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 10:19 – Prestavba: po prihlásení načítavanie (plynulý pás, prostredie + zoznam projektov) a rovno pracovné prostredie; Správca projektu (Projekt, Otvoriť, Umiestnenia, Licencie len pre správcu, verzia) – bez projektu sa nedá zavrieť; obrazovka výberu zákaziek zrušená; ikona Správcu pri čísle projektu
+- `app/model/stav.js`
+- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/okno.js, app/spolocne/styl.css
+- `app/obrazovky/projekty.js (zmazaný)`
+- `app/projekt/zakazky.js`
+- `app/spolocne/nacitanie.js`
+- `app/spolocne/styl.css` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/zakazka/spravca.js
+- `app/start.js`
+- `app/verzia.js`
+- `app/zakazka/lista.js`
+- `app/zakazka/otvorit.js`
+- `app/zakazka/panel.js`
+- `app/zakazka/spravca.js` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/spolocne/styl.css, app/zakazka/zakazka.js
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-21 09:57 – Spojenie rohov stien a pomúrnic: spoločný obrys telies v rovnakej výške – v styku bez plochy a čiary navyše (3D aj 2D); UV a textúrne zvyšky z hranola preč
 - `app/model/obrys.js`
 - `app/zakazka/model3d.js`
