@@ -222,15 +222,16 @@ try {
       chk('koliesko pri stene: stena ostáva pod kurzorom', !pozadie(pred) && !pozadie(po), JSON.stringify([pred, po]));
       await A.click('.zd-ostrov:last-child button:last-child'); await W(700);
       // 2D = 3D: aj v 3D klik vyberie stenu, úchopy sa ukážu, ťahanie ukazuje náhľad, Esc zruší bez zmeny
-      const biele = async () => { const b64 = await A.screenshot({clip: {x: r0[0], y: r0[1], width: r0[2], height: r0[3]}, encoding: 'base64'});
+      const uchopyNaObraze = async () => { const b64 = await A.screenshot({clip: {x: r0[0], y: r0[1], width: r0[2], height: r0[3]}, encoding: 'base64'});
         return A.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data, B = [];
-          for (let y = 1; y < i.height - 1; y++) for (let x = 1; x < i.width - 1; x++) { const k = (y * i.width + x) * 4; if (d[k] > 250 && d[k + 1] > 250 && d[k + 2] > 250 && d[k - 4] > 250 && d[k + 4] > 250) B.push([x, y]); }
+          for (let y = 1; y < i.height - 1; y++) for (let x = 1; x < i.width - 1; x++) { const k = (y * i.width + x) * 4; const tmavy = j => d[j] < 45 && d[j + 1] < 45 && d[j + 2] < 50, modry = j => d[j + 2] > 140 && d[j + 2] > d[j] + 60;      // úchop = tmavý stred v modrom krúžku (r = 3 px)
+            if (x > 3 && y > 3 && x < i.width - 4 && y < i.height - 4 && tmavy(k) && [[3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => modry(((y + b) * i.width + x + a) * 4))) B.push([x, y]); }
           return B; }, b64).then(B => A.evaluate((B, x0, y0) => B.filter(([x, y]) => !document.elementFromPoint(x0 + x, y0 + y)?.closest('.rp, .lp, .zl, .zd')), B, r0[0], r0[1])); };      // len na plátne (nie text panelov)
       const pred3 = JSON.stringify((await subor()).model.prvky);
       await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); await A.mouse.click(...bod); await W(300);
       chk('3D: klik vyberie stenu', /Stena S/.test(await A.$eval('.rp .rp-h', e => e.textContent).catch(() => '')));
-      const B = await biele(); chk('3D: úchopy vybratej steny sú na obraze', B.length > 0, B.length);
-      if (B.length) { const g = [r0[0] + B[0][0] + 2, r0[1] + B[0][1] + 2]; await A.mouse.move(...g); await W(150);
+      const B = await uchopyNaObraze(); chk('3D: úchopy vybratej steny sú na obraze', B.length > 0, B.length);
+      if (B.length) { const g = [r0[0] + B[0][0], r0[1] + B[0][1]]; await A.mouse.move(...g); await W(150);
         chk('3D: nad úchopom kurzor posunu', await A.$eval('.zp canvas', c => getComputedStyle(c).cursor) === 'move');
         // klik na úchop a malý pohyb: bod neodskočí (ťahá sa vo výške úchopu, nie na podlahe)
         await A.mouse.click(...g); await A.mouse.move(g[0] + 3, g[1] + 2, {steps: 2}); await W(150); await A.mouse.click(g[0] + 3, g[1] + 2); await W(600);

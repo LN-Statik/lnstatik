@@ -6,6 +6,7 @@
 // Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box) → {pohlad, mriezka, domov, zrus,
 //   vrstva (skupina pre model, m), kresli(), naKlik(f), naShiftKoliesko(f), naPravyKlik(f), naPohyb(f), naOkno(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), naObrazovku(v), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
 import * as THREE from '../vendor/three.module.min.js';
+import {POMER} from './materialy.js';
 import {druhKolieska} from './koliesko.js';
 import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
 
@@ -13,7 +14,7 @@ const FOV = 35, KLIK_PX = 4;      // stlačenie a pustenie do 4 px = klik (nást
 
 export function scena(box) {
   const r = new THREE.WebGLRenderer({antialias: true, alpha: true});
-  r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setClearColor(0x000000, 0); box.append(r.domElement);
+  r.setPixelRatio(POMER); r.setClearColor(0x000000, 0); box.append(r.domElement);
   const sc = new THREE.Scene();
   // svetlo ako v starej appke (zmerané 21. 12.): tóny ako na fotke, nebo / zem, slnko zboku (strany prvkov majú rôzny jas), jemné okolie
   r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;

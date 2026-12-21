@@ -9,12 +9,12 @@ const MAT = {
   stena: new THREE.MeshStandardMaterial(Object.assign({color: 0x6B737D, transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.9, metalness: 0}, odsad)),
   pom: new THREE.MeshStandardMaterial(Object.assign({color: 0x9C948A, roughness: 0.8, metalness: 0}, odsad)),
   strecha: new THREE.MeshLambertMaterial({color: 0x7FA8F2, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false}),
-  vyber: new THREE.MeshBasicMaterial(Object.assign({color: 0x3B82F6, transparent: true, opacity: 0.22, depthWrite: false}, odsad)),      // vybraté / upravované: jemná modrá výplň, ostrý svetlomodrý obrys
+  vyber: new THREE.MeshBasicMaterial(Object.assign({color: 0x4A8CFF, transparent: true, opacity: 0.08, depthWrite: false, toneMapped: false}, odsad)),      // vybraté / upravované: takmer bez výplne, tenká ostrá modrá hrana (21. 12. používateľ: variant 2)
   vyberStrechy: new THREE.MeshLambertMaterial({color: 0x3B82F6, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false}),
 };
 const HRANA = {
   stena: new THREE.LineBasicMaterial({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: new THREE.LineBasicMaterial({color: 0x6E675E}),
-  strecha: new THREE.LineBasicMaterial({color: 0xA9C4F7}), vyber: new THREE.LineBasicMaterial({color: 0x7CB4FF, depthTest: false}), nad: new THREE.LineBasicMaterial({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
+  strecha: new THREE.LineBasicMaterial({color: 0xA9C4F7}), vyber: new THREE.LineBasicMaterial({color: 0x4A8CFF, depthTest: false, toneMapped: false}), nad: new THREE.LineBasicMaterial({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
 };
 const bez = {toneMapped: false};      // 2D: farby presne, bez úpravy tónov
 const MAT2 = Object.assign({}, MAT, {
@@ -23,3 +23,15 @@ const MAT2 = Object.assign({}, MAT, {
 });
 const HRANA2 = Object.assign({}, HRANA, {stena: new THREE.LineBasicMaterial(Object.assign({color: 0x667480}, bez)), pom: new THREE.LineBasicMaterial(Object.assign({color: 0xA1A19F}, bez))});
 export const VZHLAD = {'3d': {MAT, HRANA}, '2d': {MAT: MAT2, HRANA: HRANA2}};
+
+// Úchopy (21. 12. používateľ: variant 2 – malý dutý krúžok, tenký obrys; pod kurzorom väčší s bielym obrysom) a čiara líca vybratej steny (bordová)
+export const POMER = Math.min(devicePixelRatio || 1, 2);      // hustota pixelov plátna (scena.js) aj bodov
+const BOD = 14;      // bod úchopu v px obrazovky
+function kruh(r, vypln, obrys) {
+  const n = BOD * POMER * 4, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), k = n / BOD;
+  g.beginPath(); g.arc(n / 2, n / 2, r * k, 0, 2 * Math.PI); g.fillStyle = vypln; g.fill(); g.lineWidth = k; g.strokeStyle = obrys; g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.PointsMaterial({map: t, size: BOD * POMER, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, toneMapped: false});
+}
+export const UCHOP = {bod: kruh(3, '#16181B', '#4A8CFF'), nad: kruh(4.5, 'rgba(74,140,255,0.45)', '#FFFFFF'),
+  lic: new THREE.LineBasicMaterial({color: 0xB03A48, transparent: true, depthTest: false, depthWrite: false, toneMapped: false})};

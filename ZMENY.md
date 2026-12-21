@@ -1,6 +1,11 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 12:12 – Výber steny podľa variantu 2: malé duté krúžky (pod kurzorom väčšie s bielym obrysom), tenké ostré hrany takmer bez výplne, bordová čiara líca (dole aj hore)
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/scena.js`
+
 ## 2026-12-21 12:06 – Úchopy na čiare steny (os / ľavý / pravý líc): konce = rohy líca, stred = stred líca; napísané číslo = dĺžka líca
 - `app/model/upravy.js`
 - `app/zakazka/kreslenie.js`

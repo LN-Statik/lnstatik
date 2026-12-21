@@ -14,7 +14,8 @@ import {noveId, PREDVOLENE} from '../projekt/model.js';
 import {obrysStrechy, plochyStrechy} from '../model/strecha.js';
 import {telesaStien} from '../model/steny.js';
 import {osZLica, zmenLic} from '../model/upravy.js';
-import {zoznamUchopov, navrh, popisNavrhu} from './uchopy.js';
+import {zoznamUchopov, ciaraSteny, navrh, popisNavrhu} from './uchopy.js';
+import {UCHOP} from './materialy.js';
 import {skratky} from '../spolocne/skratky.js';
 
 const M = 0.001, PRICHYT_PX = 10;
@@ -108,19 +109,19 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     const R = plochyStrechy(s, 0); if (R.chyba) { hlasenie(R.chyba); return; }
     S.zmen(m => { m.prvky.push(Object.assign({id: noveId(m.prvky, 'r')}, s)); }); ukonci();
   }
-  // úchopy vybratých stien: biely štvorec s modrým okrajom (nad úchopom väčší, svetlejší); konce a stred osi na vrchu steny
-  const uchM = (farba, size) => new THREE.PointsMaterial({color: farba, size, sizeAttenuation: false, depthTest: false, depthWrite: false, transparent: true, toneMapped: false})      // priesvitný priechod = kreslí sa po stenách, navrchu;
-  const okraj = uchM(0x3B82F6, 12), vnutro = uchM(0xFFFFFF, 7), okrajNad = uchM(0x93C5FD, 15);
+  // úchopy vybratých stien (malé duté krúžky na čiare steny) a čiara líca (bordová) – vzhľad v materialy.js
   let nadUchop = null;
   const uchopy = () => zoznamUchopov(S.p.model.prvky, vybrane, p => Z.vybratelny(p, 'stena'), w => pdId(w.pd).z + w.v);
   function kresliUchopy() {
     const U = uchopy(); if (!U.length) return; const bod = u => v3(u.bod, u.z), sk = (L, mat, poradie) => { if (L.length) nahlad.add(Object.assign(new THREE.Points(new THREE.BufferGeometry().setFromPoints(L.map(bod)), mat), {renderOrder: poradie})); };
     const jeNad = u => nadUchop && nadUchop.id === u.id && nadUchop.k === u.k;
-    sk(U.filter(u => !jeNad(u)), okraj, 1000); sk(U.filter(jeNad), okrajNad, 1000); sk(U, vnutro, 1001);
+    for (const w of S.p.model.prvky.filter(p => p.typ === 'stena' && vybrane.has(p.id) && Z.vybratelny(p, 'stena'))) {      // čiara líca dole aj hore (v 2D splynie)
+      const [A, B] = ciaraSteny(S.p.model.prvky, w), z0 = pdId(w.pd).z; for (const z of [z0, z0 + w.v]) nahlad.add(Object.assign(new THREE.Line(new THREE.BufferGeometry().setFromPoints([v3(A, z), v3(B, z)]), UCHOP.lic), {renderOrder: 999})); }
+    sk(U.filter(u => !jeNad(u)), UCHOP.bod, 1000); sk(U.filter(jeNad), UCHOP.nad, 1001);
   }
   function najdiUchop(ev) {
     const r = plocha.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
-    for (const u of uchopy()) { const [sx, sy] = SC.naObrazovku(v3(u.bod, u.z)); if (Math.hypot(sx - mx, sy - my) <= 9) return u; }
+    for (const u of uchopy()) { const [sx, sy] = SC.naObrazovku(v3(u.bod, u.z)); if (Math.hypot(sx - mx, sy - my) <= 8) return u; }
     return null;
   }
   const zasahPrvku = ev => { const Z0 = SC.zasahy(ev, m3.objekty()), z = (SC.aktualnyPohlad() === '2d' && Z0.find(x => !x.object.userData.strecha)) || Z0[0]; return z ? z.object.userData.id : null; };      // v 2D má stena prednosť pred priesvitnou strechou nad ňou
