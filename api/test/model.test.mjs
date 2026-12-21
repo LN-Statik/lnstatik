@@ -3,11 +3,12 @@ import {telesaStien} from '../../app/model/steny.js';
 import {kolizie} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
 import {plochyStrechy, obrysStrechy, zmazPlochy} from '../../app/model/strecha.js';
+import {tvarKresby, dlzkaKresby, platnaKresba, useky, TYPY} from '../../app/model/kresba.js';
 import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod} from '../../app/zakazka/uchopyStrechy.js';
 import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
 import {zoznamUchopov, navrh, popisNavrhu} from '../../app/zakazka/uchopy.js';
-import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic, osZLica} from '../../app/model/upravy.js';
+import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic, osZLica, napojNaRoh} from '../../app/model/upravy.js';
 import {novyProjekt, noveId} from '../../app/projekt/model.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
 const blizko = (a, b) => Math.abs(a - b) < 0.01, bod = (p, x, y) => blizko(p[0], x) && blizko(p[1], y);
@@ -48,6 +49,35 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     chk('polvalba: plocha do 1 m, hrebeň od 1 m od štítu', blizko(zp, 1000) && blizko(xh, 1000), zp + ' ' + xh);
     const P = [{id: 'r1', typ: 'strecha', body: obd, hrany: [0, 1, 2, 3].map(() => ({d: 'sklon', u: 45}))}]; zmazPlochy(P, ['r1:p1']); chk('zmazanie plochy = hrana štít', P[0].hrany[1].d === 'stit');
     P[0].hrany.forEach((x, i) => { if (i) x.d = 'stit'; }); zmazPlochy(P, ['r1:p0']); chk('posledná šikmá plocha sa nezmaže', P[0].hrany[0].d === 'sklon');
+  }
+  { // kreslenie stien ku existujúcej: každý líc / os, začiatok a koniec na rohu líca, na konci osi, pod uhlom, T na líci
+    const z = () => 0, zle = [];
+    const kresli = (P, kliky, ref) => {      // ako nástroj Stena: os z klikaných bodov, začiatok aj koniec reťaze sa napoja na roh
+      const os = osZLica(kliky, ref, 300), N = []; for (let i = 0; i < os.length - 1; i++) { const w = {id: 'n' + i, typ: 'stena', pd: 'p1', a: os[i], b: os[i + 1], t: 300, v: 2800, ref, pom: null}; P.push(w); N.push(w); }
+      napojNaRoh(P, N[0], 'a', kliky[0]); napojNaRoh(P, N[N.length - 1], 'b', kliky[kliky.length - 1]); return P; };
+    const zdielane = P => P.filter(w => w.typ === 'stena').every(w => ['a', 'b'].every(k => P.filter(o => o !== w && ['a', 'b'].some(j => Math.hypot(o[j][0] - w[k][0], o[j][1] - w[k][1]) < 1)).length === 1));
+    for (const ref of ['os', 'l', 'p']) for (const y of [150, -150, 0]) {
+      const P = kresli([st('s1', [0, 0], [5000, 0])], [[5000, y], [5000, 4000], [0, 4000], [0, y]], ref), K = kolizie(P, z);
+      if (!zdielane(P) || K.length) zle.push(ref + ' ' + y + ' ' + JSON.stringify(P.map(w => [w.a, w.b])) + JSON.stringify(K));
+    }
+    for (const ref of ['os', 'l', 'p']) for (const y of [150, -150]) {      // pod uhlom 60°
+      const P = kresli([st('s1', [0, 0], [5000, 0])], [[5000, y], [5000 + 2000, y + 3464]], ref);
+      if (Math.hypot(P[0].b[0] - P[1].a[0], P[0].b[1] - P[1].a[1]) > 1 || kolizie(P, z).length) zle.push('60° ' + ref + ' ' + y + ' ' + JSON.stringify(P.map(w => [w.a, w.b])));
+    }
+    for (const ref of ['os', 'l', 'p']) { const P = kresli([st('s1', [0, 0], [5000, 0])], [[2500, 150], [2500, 3000]], ref); if (kolizie(P, z).length || Math.min(...telesaStien(P).get('n0').stena.map(q => q[1])) < 149) zle.push('T ' + ref); }
+    chk('steny: pripojenie k existujúcej (os / ľavý / pravý líc × roh líca / koniec osi, 90° aj 60°, T na líci)', !zle.length, zle.join(' | '));
+    const kr = osZLica([[0, 0], [4000, 0], [4000, 0]], 'l', 300); chk('steny: kurzor na poslednom bode – roh neskočí na os', Math.abs(kr[0][1]) === 150 && kr[1][1] === kr[0][1] && kr[1][0] === 4000, JSON.stringify(kr));
+  }
+  { // typy čiar: čiarky podľa vzoru × mierka, vzor pokračuje cez vrchol
+    const c = {typ: 'ciara', body: [[0, 0], [100, 0], [100, 100]], ciara: 'ciarkovana', mierka: 1}, U = useky(c);
+    chk('typ čiary: čiarkovaná 12/3 pri mierke 1 – čiarky a pokračovanie cez roh', JSON.stringify(U[0]) === '[[0,0],[12,0]]' && JSON.stringify(U[6]) === '[[90,0],[100,0]]' && JSON.stringify(U[7]) === '[[100,0],[100,2]]', JSON.stringify(U.slice(0, 8)));
+    chk('typ čiary: plná = hrany, všetky typy majú platný vzor', useky(Object.assign({}, c, {ciara: 'plna'})).length === 2 && TYPY.length >= 9 && TYPY.every(t => t[3].length % 2 === 0 && t[3].every(v => v > 0) && t[2]));
+  }
+  { // kresba: tvar obdĺžnika a kruhu, dĺžka, kontrola súboru
+    const ob = tvarKresby('obdlznik', [[0, 0]], [4000, 3000]), kr = tvarKresby('kruh', [[0, 0]], [3000, 4000]);
+    chk('kresba: obdĺžnik 4 body uzavretý, kruh r = 5000', ob.zavreta && ob.body.length === 4 && dlzkaKresby(ob) === 14000 && kr.r === 5000 && blizko(dlzkaKresby(kr), 2 * Math.PI * 5000));
+    const zly = {typ: 'ciara', body: [[0, 0], [1, 1]], hrubka: 0.3, farba: 'cervena', ciara: 'x', mierka: -1}; chk('kresba: chybný štýl zo súboru sa nahradí predvoleným', platnaKresba(zly) && zly.hrubka === 0.25 && zly.farba === '#E6E9EE' && zly.ciara === 'plna' && zly.mierka === 20);
+    chk('kresba: nezmyselný tvar sa zahodí', !platnaKresba({typ: 'kruh', s: [0, 0], r: 0}) && !platnaKresba({typ: 'ciara', body: [[0, 0]]}));
   }
   { // úchopy strechy: posun hrany (oba rohy), roh, zlúčenie s susedným rohom, pridanie bodu
     const R = {id: 'r1', typ: 'strecha', body: [[0, 0], [6000, 0], [6000, 4000], [0, 4000]], hrany: Array(4).fill(0).map(() => ({d: 'sklon', u: 35}))};

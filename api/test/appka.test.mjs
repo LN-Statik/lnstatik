@@ -149,7 +149,38 @@ try {
       let Ns = (await subor()).model.prvky.filter(x => x.typ === 'stena'); chk('stena sa prichytí na líc existujúcej steny (orto priesečník)', Ns.length === 5 && JSON.stringify(Ns[4].b) === '[3000,150]', JSON.stringify(Ns[4]));
       await zpat(); await klik(...px(-1000, -2000)); await A.mouse.move(...px(-140, -160), {steps: 3}); await W(150); await klik(...px(-140, -160)); await A.keyboard.press('Escape'); await W(700);
       Ns = (await subor()).model.prvky.filter(x => x.typ === 'stena'); chk('stena sa prichytí na vonkajší roh líca', Ns.length === 5 && JSON.stringify(Ns[4].b) === '[-150,-150]', JSON.stringify(Ns[4]));
-      await zpat(); await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); }
+      await zpat(); await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150);
+      // kresba: čiara (3 body + Enter), štýl v paneli, výber klikom, úchop vrcholu, obdĺžnik, kruh s číslom, Delete
+      const kr = async () => (await subor()).model.prvky.filter(x => x.typ === 'ciara' || x.typ === 'kruh');
+      await A.click('[data-nastroj=ciara]'); await W(150); chk('čiara: panel štýlu pri nástroji', /Hrúbka/.test(await A.$eval('.rp', e => e.textContent)) && !!(await A.$('.rp [data-farba]')));
+      for (const [x, y] of [[1000, 1000], [5000, 1000], [5000, 3000]]) await klik(...px(x, y)); await A.keyboard.press('Enter'); await W(700);
+      let k = await kr(); chk('čiara: 3 body, predvolený štýl (0,25 mm, plná, mierka 20)', k.length === 1 && k[0].body.length === 3 && k[0].hrubka === 0.25 && k[0].ciara === 'plna' && k[0].mierka === 20, JSON.stringify(k));
+      await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); await klik(...px(3000, 1000)); await W(300);
+      chk('čiara: klik na čiaru ju vyberie', /Čiara C1/.test(await A.$eval('.rp .rp-h', e => e.textContent).catch(() => '')), await A.$eval('.rp .rp-h', e => e.textContent).catch(() => ''));
+      await A.select('.rp [data-hrubka]', '0.5'); await W(500); await A.click('.rp [data-farba="#E5484D"]'); await W(500); await A.click('.rp [data-typy]'); await W(200);
+      chk('typ čiary: zoznam s ukážkou, názvom a popisom (aspoň 9 typov)', (await A.$$('.rp-zoz [data-typ]')).length >= 9 && (await A.$$('.rp-zoz [data-typ] svg')).length >= 9 && (await A.$$('.rp-zoz [data-typ] small')).length >= 9); await snimka(A, 'k9e-typy');
+      await A.click('.rp .rp-h'); await W(200); chk('typ čiary: klik mimo zoznam zatvorí', !(await A.$('.rp-zoz')) && /Čiara C1/.test(await A.$eval('.rp .rp-h', e => e.textContent).catch(() => '')));
+      await A.click('.rp [data-typy]'); await W(200); await A.click('.rp-zoz [data-typ=ciarkovana]'); await W(700);
+      k = await kr(); chk('čiara: štýl zmenený v paneli (0,5 mm, červená, čiarkovaná)', k[0].hrubka === 0.5 && k[0].farba === '#E5484D' && k[0].ciara === 'ciarkovana' && /Mierka typu/.test(await A.$eval('.rp', e => e.textContent)), JSON.stringify(k[0]));
+      await snimka(A, 'k9-ciara');
+      await A.mouse.move(...px(5000, 3000)); await A.mouse.down(); await A.mouse.up(); await A.mouse.move(...px(6000, 3500), {steps: 3}); await A.mouse.click(...px(6000, 3500)); await W(700);
+      k = await kr(); chk('čiara: úchop vrcholu posunie bod', Math.abs(k[0].body[2][0] - 6000) < 300 && Math.abs(k[0].body[2][1] - 3500) < 300, JSON.stringify(k[0].body));
+      await A.keyboard.press('Escape'); await A.click('[data-nastroj=obdlznik]'); await klik(...px(1000, 2500)); await klik(...px(2500, 3500)); await W(700);
+      k = await kr(); chk('obdĺžnik: uzavretá čiara so 4 bodmi', k.length === 2 && k[1].zavreta && k[1].body.length === 4, JSON.stringify(k[1]));
+      await A.click('[data-nastroj=kruh]'); await klik(...px(3000, 2000)); await A.mouse.move(...px(3800, 2000), {steps: 2}); await A.keyboard.type('1000'); await A.keyboard.press('Enter'); await W(700);
+      k = await kr(); chk('kruh: stred a polomer napísaný číslom', k.length === 3 && k[2].typ === 'kruh' && k[2].r === 1000 && JSON.stringify(k[2].s) === '[3000,2000]', JSON.stringify(k[2]));
+      await snimka(A, 'k9b-kresba');
+      await A.click('.zl-seg button:last-child'); await W(700); await snimka(A, 'k9c-kresba-3d');
+      await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150);
+      const hlavicka = () => A.$eval('.rp .rp-h', e => e.textContent).catch(() => '');
+      // kruh v 3D: hľadá sa okolím jeho miesta na snímke (obvod pri podlahe), kým sa nevyberie
+      for (const [x, y] of [[716, 376], [716, 336], [680, 356], [752, 356], [716, 378], [716, 374], [716, 334], [716, 338], [678, 356], [754, 356]]) { await klik(x, y); await W(250); if (/Kruh/.test(await hlavicka())) break; }
+      await W(150); chk('kresba 3D: klik na kruh ho vyberie', /Kruh K1/.test(await A.$eval('.rp .rp-h', e => e.textContent).catch(() => '')), await A.$eval('.rp .rp-h', e => e.textContent).catch(() => ''));
+      await snimka(A, 'k9d-kresba-3d-vyber'); await A.keyboard.press('Escape'); await A.click('.zl-seg button:first-child'); await W(700);
+      await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); await klik(...px(3000, 3000)); await W(300); await A.keyboard.press('Delete'); await W(700);
+      chk('kruh: klik na obvod ho vyberie, Delete zmaže', (await kr()).length === 2, JSON.stringify(await kr()));
+      for (let i = 0; i < 8; i++) await zpat(); chk('kresba: späť až po začiatok', (await kr()).length === 0, JSON.stringify(await kr()));
+      await A.keyboard.press('Escape'); await W(150); }
     // výber steny klikom (stred spodnej steny), úprava hrúbky, zmazanie, späť
     await A.click('[data-nastroj=vyber]'); await klik(...px(3000, 0)); 
     chk('výber steny: pravý panel', /Stena S1/.test(await A.$eval('.rp', e => e.textContent)), await A.$eval('.rp', e => e.textContent).catch(() => ''));
@@ -239,7 +270,11 @@ try {
       await klik(...px(-6000, -2000)); await A.mouse.move(...px(-4000, -2000 + 10)); await W(100); await A.keyboard.down('Shift'); await A.mouse.move(...px(-4000, -1990)); await W(100); await A.keyboard.type('3000'); await A.keyboard.press('Enter'); await A.keyboard.up('Shift'); await W(150);
       await A.keyboard.press('Escape'); await W(700); const nw = (await subor()).model.prvky.filter(x => x.typ === 'stena').slice(-1)[0];
       chk('kreslenie po ľavom líci: os o polovicu hrúbky vedľa', JSON.stringify([nw.a, nw.b, nw.ref]) === '[[-6000,-2150],[-3000,-2150],"l"]', JSON.stringify([nw.a, nw.b, nw.ref]));
-      await A.click('.rp [data-ref=os]'); await spat(); await A.keyboard.press('Escape'); await W(150); await A.keyboard.press('Escape'); await W(150); }
+      // ďalšia stena po líci zo rohu líca voľného konca = roh L (osi sa stretnú), nie posunutá vedľa
+      await klik(...px(-3000, -2000)); await A.mouse.move(...px(-3000, -500), {steps: 3}); await W(100); await klik(...px(-3000, -500)); await A.keyboard.press('Escape'); await W(700);
+      const [w1, w2] = (await subor()).model.prvky.filter(x => x.typ === 'stena').slice(-2);
+      chk('kreslenie po líci z rohu líca: roh L so stenou', JSON.stringify(w1.b) === JSON.stringify(w2.a) && JSON.stringify(w2.a) === "[-2850,-2150]", JSON.stringify([w1.a, w1.b, w2.a, w2.b]));
+      await spat(); await A.click('.rp [data-ref=os]'); await spat(); await A.keyboard.press('Escape'); await W(150); await A.keyboard.press('Escape'); await W(150); }
     { // Skratky: pravé tlačidlo = Enter (koniec príkazu), znova pravé = posledný príkaz
       const prave = async (x, y) => { await A.mouse.move(x, y); await W(60); await A.mouse.down({button: 'right'}); await A.mouse.up({button: 'right'}); await W(250); };
       const akt = () => A.$eval('.zd [data-nastroj].on', b => b.dataset.nastroj);

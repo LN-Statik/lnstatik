@@ -3,11 +3,12 @@
 //   Hladiny: aktívna (nové prvky idú do nej), premenovanie, skryť, zamknúť, pridať, zmazať prázdnu.
 // Klik na otvorenú ikonu panel zbalí. Vlastník: tento súbor; zvonka lavyPanel({stav, zobrazenie, kreslenie}) → {prvok}.
 import {h} from '../spolocne/ui.js';
+import {dlzkaKresby} from '../model/kresba.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
 import {noveId} from '../projekt/model.js';
 import {DRUHY} from './zobrazenie.js';
 
-const IKONA_DRUHU = {stena: 'druhStena', pom: 'druhPom', strecha: 'druhStrecha'};
+const IKONA_DRUHU = {stena: 'druhStena', pom: 'druhPom', strecha: 'druhStrecha', ciara: 'ciara', kruh: 'kruh'};
 const m3 = mm => (mm >= 0 ? '+' : '−') + (Math.abs(mm) / 1000).toFixed(3).replace('.', ',');
 const mmT = mm => Math.round(mm).toLocaleString('sk-SK');
 const ikB = (ik, title, akcia, on) => h('button', {trieda: 'lp-ik' + (on ? ' on' : ''), type: 'button', title, 'aria-label': title, onclick: ev => { ev.stopPropagation(); akcia(); }}, ikonaK(ik, 15));
@@ -61,7 +62,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
       return [r, h('div', {trieda: 'lp-zoz'}, L.map(p => h('button', {trieda: 'lp-pr' + (vyb.has(p.id) ? ' on' : ''), type: 'button', disabled: !K, onclick: () => { K.nastroj('vyber'); K.vyber([p.id]); }}, popis(p))))];
     })));
   }
-  const popis = p => p.typ === 'stena' ? `${p.id.toUpperCase()} · ${mmT(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))} mm` : `${p.id.toUpperCase()} · ${p.body.length} hrany`;
+  const popis = p => `${p.id.toUpperCase()} · ` + (p.typ === 'stena' ? `${mmT(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))} mm` : p.typ === 'kruh' ? `r ${mmT(p.r)} mm` : p.typ === 'ciara' ? `${mmT(dlzkaKresby(p))} mm` : `${p.body.length} hrany`);
 
   function hladiny() {
     const akt = Z.hladina().id;

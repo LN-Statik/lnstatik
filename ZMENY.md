@@ -1,6 +1,26 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 19:05 – Kresba: čiara, obdĺžnik, kruh so štýlom (hrúbka, farba, 9 typov čiar so zoznamom, mierka typu) v 2D aj 3D; steny: napojenie na roh líca inej steny pri kreslení po líci, roh neskáče na os pri kurzore na poslednom bode
+- `app/model/kresba.js`
+- `app/model/upravy.js`
+- `app/projekt/model.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/styl.css`
+- `app/vendor/ciary/LICENCIA.txt`
+- `app/vendor/ciary/LineMaterial.js`
+- `app/vendor/ciary/LineSegments2.js`
+- `app/vendor/ciary/LineSegmentsGeometry.js`
+- `app/zakazka/dolna.js`
+- `app/zakazka/kresba3d.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/lavy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/uchopy.js`
+- `app/zakazka/uchopyKresby.js`
+- `app/zakazka/zobrazenie.js`
+
 ## 2026-12-21 17:57 – Strecha ľubovoľného tvaru (krídla, úžľabia), predvolene valba; plocha strechy vyberateľná (ďalší klik): sklon / štít / polvalba, Delete = štít; úchopy rohov a hrán, + bod, zlúčenie rohov; stena sa prichytí na rohy líc a na líc / os inej steny (napojenie T); kontrola: kód za poznámkou
 - `app/model/steny.js`
 - `app/model/strecha.js`

@@ -303,6 +303,23 @@ i.lp-ik{cursor:default;background:none}
 .rp-segr{grid-template-columns:1fr;gap:6px;padding:4px 0}
 .rp-segr .rp-seg button{flex:1;padding:0 6px}
 .rp-posun{grid-template-columns:1fr 72px auto}
+.rp-sel{grid-column:2/4;height:28px;padding:0 9px;border:0;border-radius:9px;background:rgba(255,255,255,.06);color:#E8EEF5;font-family:inherit;font-size:12.5px;font-weight:600;text-align:center;text-align-last:center;outline:0;cursor:pointer;appearance:none}
+.rp-sel option{background:#1B1D21;color:#E8EEF5}
+.rp-farby-r{grid-template-columns:1fr auto}
+.rp-farby{display:flex;gap:6px}
+.rp-farby button{width:16px;height:16px;padding:0;border:0;border-radius:4px;cursor:pointer}
+.rp-farby button.on{box-shadow:0 0 0 2px #16181B,0 0 0 3.5px #E6E9EE}
+.rp-typ-r{grid-template-columns:auto 1fr}
+.rp-typ{grid-column:2;justify-self:end;width:max-content;max-width:100%;height:28px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 9px;border:0;border-radius:9px;background:rgba(255,255,255,.06);color:#E8EEF5;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-width:0}
+.rp-typ span{white-space:nowrap}
+.rp-typ svg{flex:none}
+.rp-zoz{display:flex;flex-direction:column;gap:1px;padding:4px;margin:2px 0 6px;border-radius:10px;background:rgba(255,255,255,.04)}
+.rp-zoz button{display:grid;grid-template-columns:38px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:8px;padding:5px 8px;border:0;border-radius:7px;background:none;color:#C9D1DC;font-family:inherit;font-size:12px;font-weight:600;text-align:left;cursor:pointer}
+.rp-zoz button svg{grid-row:1/3}
+.rp-zoz button small{font-size:10.5px;font-weight:500;color:#6E7885}
+.rp-zoz button:hover{background:rgba(255,255,255,.05)}
+.rp-zoz button.on{background:rgba(255,255,255,.09);color:#F2F4F6}
+.rp-hodn{grid-column:2/4;text-align:right;color:#E8EEF5;font-size:12.5px;font-weight:600}
 .rp-posun .rp-seg button{width:30px;padding:0;display:grid;place-items:center}
 
 /* Správca projektu – vzhľad ako Nastavenia: karty vľavo s deliacou čiarou, nadpis, obsah ako tabuľka; okno rovnakej veľkosti */

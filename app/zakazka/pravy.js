@@ -2,6 +2,7 @@
 //   Stena (nástroj): kreslí sa os / ľavý / pravý líc, hrúbka, výška (prázdne = podľa podlažia), pomúrnica.
 //   Stena (vybratá): čo ostane na mieste pri zmene hrúbky (os / ľavý / pravý líc), hrúbka, výška, pomúrnica; pri jednej stene dĺžka a posun líca o vzdialenosť (rohy idú s ňou).
 //   Pomúrnica (vybratá samostatne): šírka, výška; pri jednom kuse posun, predĺženie začiatku / konca, rozdelenie, naviazanie späť na stenu.
+//   Kresba (čiara, obdĺžnik, kruh): hrúbka, farba, typ čiary, mierka typu; pri jednej dĺžka / polomer.
 //   Strešná rovina: sklon, presah, odkvap od vrchu stien; pri jednej streche hrany (sklon / štít / polvalba, uhol). Plocha strechy: druh, sklon, výška polvalby.
 // Hodnoty sa zapisujú po Enter alebo odchode z poľa; pri viacerých prvkoch s rôznou hodnotou je pole prázdne („rôzne“).
 // Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie}) → {prvok}.
@@ -15,6 +16,7 @@ import {zmazVybrate} from '../model/zmazanie.js';
 import {kolizie} from '../model/kolizie.js';
 import {pridajBod} from './uchopyStrechy.js';
 import {jePlocha, rozlozPlochu, POLVALBA} from '../model/strecha.js';
+import {HRUBKY, FARBY, TYPY, jeKresba, dlzkaKresby} from '../model/kresba.js';
 const DRUHY_HRAN = [['sklon', 'Sklon'], ['stit', 'Štít'], ['polvalba', 'Polvalba']];
 
 const mmT = v => v == null ? '' : String(Math.round(v));
@@ -47,12 +49,46 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     return [nadpis('Strešná rovina'), pole('Sklon', o.u, '°', v => n(x => { x.u = v; }), {max: 89}), pole('Presah', o.presah, 'mm', v => n(x => { x.presah = v; }), {min: 0}),
       pole('Odkvap od vrchu stien', o.dz, 'mm', v => n(x => { x.dz = v; }), {min: -1e5})]; }
 
+  // štýl kresby (čiara, obdĺžnik, kruh): hrúbka, farba, typ čiary, mierka typu – pre nástroj aj pre vybraté prvky (hodnoty spolu = null pri rôznych)
+  const vzorka = typ => { const V = (TYPY.find(t => t[0] === typ) || TYPY[0])[3], k = 30 / Math.max(24, V.reduce((a, b) => a + b, 0) * 1.2);      // vzor zmenšený tak, aby sa zmestili aspoň ~1,2 opakovania
+    return s('svg', {viewBox: '0 0 34 10', width: 34, height: 10, 'aria-hidden': 'true'}, s('line', {x1: 2, y1: 5, x2: 32, y2: 5, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-dasharray': V.length ? V.map(v => Math.max(0.01, v * k)).join(' ') : '0'})); };
+  // typ čiary: tlačidlo s ukážkou a názvom → zoznam (ukážka, názov, krátky popis); zatvorí sa výberom, klikom mimo alebo Esc
+  function typCiary(o, nastav) {
+    const T = TYPY.find(t => t[0] === o.ciara), tl = h('button', {type: 'button', trieda: 'rp-typ', 'data-typy': '', 'aria-haspopup': 'listbox'}, T ? vzorka(T[0]) : null, h('span', {}, T ? T[1] : 'rôzne'));
+    let zoz = null;
+    const zavri = () => { if (!zoz) return; zoz.remove(); zoz = null; document.removeEventListener('pointerdown', mimo, true); document.removeEventListener('keydown', esc, true); };
+    const mimo = ev => { if (!zoz.contains(ev.target) && !tl.contains(ev.target)) zavri(); }, esc = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); zavri(); } };
+    tl.addEventListener('click', () => {
+      if (zoz) return zavri();
+      zoz = h('div', {trieda: 'rp-zoz', role: 'listbox'}, TYPY.map(([k, n, popis]) => h('button', {type: 'button', role: 'option', trieda: k === o.ciara ? 'on' : '', 'data-typ': k, onclick: () => { zavri(); nastav(x => { x.ciara = k; }); }}, vzorka(k), h('span', {}, n), h('small', {}, popis))));
+      tl.parentNode.after(zoz); document.addEventListener('pointerdown', mimo, true); document.addEventListener('keydown', esc, true);
+    });
+    return [h('div', {trieda: 'rp-r rp-typ-r'}, h('span', {}, 'Typ čiary'), tl)];
+  }
+  function riadkyStylu(o, nastav) {
+    const hr = h('select', {trieda: 'rp-sel', 'aria-label': 'hrúbka čiary', 'data-hrubka': '', onchange: () => nastav(x => { x.hrubka = +hr.value; })},
+      ...(o.hrubka == null ? [h('option', {value: '', selected: true, disabled: true}, 'rôzne')] : []), ...HRUBKY.map(v => h('option', {value: v, selected: v === o.hrubka}, String(v).replace('.', ',') + ' mm')));
+    return [h('div', {trieda: 'rp-r'}, h('span', {}, 'Hrúbka'), hr),
+      h('div', {trieda: 'rp-r rp-farby-r'}, h('span', {}, 'Farba'), h('div', {trieda: 'rp-farby'}, FARBY.map(f => { const b = h('button', {type: 'button', trieda: o.farba === f ? 'on' : '', title: f, 'aria-label': 'farba ' + f, 'data-farba': f, onclick: () => nastav(x => { x.farba = f; })}); b.style.background = f; return b; }))),
+      ...typCiary(o, nastav),
+      o.ciara !== 'plna' ? pole('Mierka typu', o.mierka, '', v => nastav(x => { x.mierka = v; }), {min: 0.1, max: 1e4}) : null];
+  }
+  const NAZOV_KRESBY = {ciara: 'Čiara', obdlznik: 'Obdĺžnik', kruh: 'Kruh'};
+  function nastrojKresba(n) { const o = K.moznosti.kresba; return [nadpis(NAZOV_KRESBY[n]), ...riadkyStylu(o, fn => K.nastav(M => fn(M.kresba)))]; }
+  function vyberKresby(P) {
+    const spol = k => spolocne(P, p => p[k]), o = {hrubka: spol('hrubka'), farba: spol('farba'), ciara: spol('ciara'), mierka: spol('mierka')};
+    const out = riadkyStylu(o, fn => S.zmen(M => M.prvky.forEach(p => { if (P.some(q => q.id === p.id)) fn(p); })));
+    if (P.length === 1 && P[0].typ === 'kruh') out.unshift(pole('Polomer', P[0].r, 'mm', v => S.zmen(M => { M.prvky.find(p => p.id === P[0].id).r = v; })));
+    else if (P.length === 1) out.unshift(h('div', {trieda: 'rp-r'}, h('span', {}, 'Dĺžka'), h('b', {trieda: 'rp-hodn'}, mmT(dlzkaKresby(P[0])) + ' mm')));
+    return out;
+  }
+
   // vybraté prvky – úprava všetkých naraz
   function vyber(ids) {
     const P = S.p.model.prvky.filter(p => ids.includes(p.id)), W = P.filter(p => p.typ === 'stena'), R = P.filter(p => p.typ === 'strecha'), M0 = ids.filter(jePom);
     const zmenVsetky = (typ, fn) => S.zmen(M => M.prvky.forEach(p => { if (ids.includes(p.id) && p.typ === typ) fn(p); }));
     const F0 = ids.filter(jePlocha), vsetky = P.length + M0.length + F0.length;
-    const out = [nadpis(vsetky > 1 ? 'Vybraté (' + vsetky + ')' : M0.length ? 'Pomúrnica ' + rozlozId(M0[0]).stena.toUpperCase() : F0.length ? 'Plocha strechy ' + rozlozPlochu(F0[0]).strecha.toUpperCase() : (W.length ? 'Stena ' : 'Strecha ') + P[0].id.toUpperCase())];
+    const out = [nadpis(vsetky > 1 ? 'Vybraté (' + vsetky + ')' : M0.length ? 'Pomúrnica ' + rozlozId(M0[0]).stena.toUpperCase() : F0.length ? 'Plocha strechy ' + rozlozPlochu(F0[0]).strecha.toUpperCase() : ({stena: 'Stena ', strecha: 'Strecha ', ciara: P[0].zavreta && P[0].body.length === 4 ? 'Obdĺžnik ' : 'Čiara ', kruh: 'Kruh '}[P[0].typ] || '') + P[0].id.toUpperCase())];
     if (W.length) {
       if (P.length > 1) out.push(h('div', {trieda: 'rp-sk'}, 'Steny (' + W.length + ')'));
       const jedna = (fn) => S.zmen(M => { const w = M.prvky.find(p => p.id === W[0].id); if (w) fn(M.prvky, w); });
@@ -84,6 +120,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     const m = S.p.model, cislo = id => (jePom(id) ? rozlozId(id).stena : id).toUpperCase(), kto = id => (jePom(id) ? 'Pomúrnica ' : 'Stena ') + cislo(id), koho = id => (jePom(id) ? 'pomúrnice ' : 'steny ') + cislo(id);
     for (const k of kolizie(m.prvky, id => (m.podlazia.find(x => x.id === id) || m.podlazia[0]).z).filter(k => ids.includes(k.a) || ids.includes(k.b)))
       out.splice(1, 0, h('div', {trieda: 'rp-kol'}, (ids.includes(k.a) ? kto(k.a) + ' zasahuje do ' + koho(k.b) : kto(k.b) + ' zasahuje do ' + koho(k.a)) + ': ' + k.preco));
+    const KR = P.filter(jeKresba); if (KR.length) { if (vsetky > KR.length) out.push(h('div', {trieda: 'rp-sk'}, 'Kresba (' + KR.length + ')')); out.push(...vyberKresby(KR)); }
     if (F0.length) out.push(...vyberPlochy(F0));
     if (M0.length) { if (vsetky > M0.length) out.push(h('div', {trieda: 'rp-sk'}, 'Pomúrnice (' + M0.length + ')')); out.push(...vyberPom(M0)); }
     out.push(h('button', {trieda: 'rp-zmaz', type: 'button', onclick: () => { K.vyber([]); S.zmen(M => zmazVybrate(M, ids)); }}, 'Zmazať'));
@@ -123,7 +160,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
 
   function kresli() {
     if (prvok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;      // nerušiť písanie
-    const n = K.aktivny(), ids = K.vybrane(), obsah = n === 'stena' ? nastrojStena() : n === 'strecha' ? nastrojStrecha() : ids.length ? vyber(ids) : null;
+    const n = K.aktivny(), ids = K.vybrane(), obsah = n === 'stena' ? nastrojStena() : n === 'strecha' ? nastrojStrecha() : NAZOV_KRESBY[n] ? nastrojKresba(n) : ids.length ? vyber(ids) : null;
     prvok.hidden = !obsah; if (obsah) prvok.replaceChildren(...obsah.filter(Boolean));
   }
   K.naZmenu(kresli); S.naZmenu(kresli); Z.naZmenu(kresli); kresli();

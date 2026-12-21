@@ -2,7 +2,7 @@
 //   druhy prvkov (stena, pom, strecha): skryť · zamknúť · len tento druh; len aktívne podlažie; aktívne podlažie a hladina pre nové prvky.
 // Viditeľnosť a zámok hladín sú v modeli (hladina.vid / hladina.zam), lebo patria k výkresu.
 // Vlastník: tento súbor; zvonka zobrazenie(stav) → {st, nastav(fn), naZmenu(f), viditelny(prvok, druh), vybratelny(prvok, druh), podlazie(), hladina()}.
-export const DRUHY = [['stena', 'murované steny', 'Stavba'], ['pom', 'pomúrnica', 'Stavba'], ['strecha', 'strešné roviny', 'Strecha']];
+export const DRUHY = [['stena', 'murované steny', 'Stavba'], ['pom', 'pomúrnica', 'Stavba'], ['strecha', 'strešné roviny', 'Strecha'], ['ciara', 'čiary', 'Kresba'], ['kruh', 'kruhy', 'Kresba']];
 
 export function zobrazenie(S) {
   const st = {skryte: new Set(), zamknute: new Set(), lenDruh: null, lenPodlazie: false, podlazie: null, hladina: null}, posluchaci = [];

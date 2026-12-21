@@ -1,7 +1,7 @@
 // Úchopy vybratých stien a návrh zmeny počas ťahania – náhľad aj výsledok počíta tá istá funkcia (čo vidíš, to sa uloží).
 //   Úchopy ležia na čiare steny (os, ľavý alebo pravý líc podľa stena.ref): konce = rohy tej čiary (priesečník s čiarou napojenej steny), stred = jej stred.
 //   konce ('a', 'b'): predĺženie / skrátenie / otočenie; stred ('stred'): posun celej steny kolmo (napojené rohy idú s ňou)
-// Strešná rovina: uchopyStrechy.js. Pomúrnica (id stena:m<i>): konce sa predlžujú po jej osi, stred ju posúva kolmo; prvá úprava ju prevezme od steny.
+// Strešná rovina: uchopyStrechy.js, kresba: uchopyKresby.js. Pomúrnica (id stena:m<i>): konce sa predlžujú po jej osi, stred ju posúva kolmo; prvá úprava ju prevezme od steny.
 // Vlastník: tento súbor; zvonka zoznamUchopov(prvky, vybrane, vybratelna(p, druh), zPrvku) → [{id, k, bod, os, pevny, z, pom?}], ciaraSteny(prvky, w) → [A, B],
 //   navrh(prvky, u, K, dlzka) → nové prvky, popisNavrhu(prvky, u, novy).
 import {odcitaj, jednotkovy, kolmy, skalar, plus, priesecnik, rovnake, dlzka as dlzkaV} from '../model/rovina.js';
@@ -9,6 +9,8 @@ import {posunKoniec, posunRovnobezne, odOsi} from '../model/upravy.js';
 import {telesaStien} from '../model/steny.js';
 import {jePom, rozlozId, prevezmi, posunKus, koniecKus} from '../model/pomurnica.js';
 import {uchopyStrechy, navrhStrechy, popisStrechy} from './uchopyStrechy.js';
+import {uchopyKresby, navrhKresby, popisKresby} from './uchopyKresby.js';
+import {jeKresba} from '../model/kresba.js';
 
 const priamka = w => { const u = jednotkovy(odcitaj(w.b, w.a)); return {P: plus(w.a, kolmy(u), odOsi(w.ref, w.t)), u}; };      // čiara steny (+ = doľava od smeru a→b)
 // roh čiary steny na konci k: priesečník s čiarou jedinej napojenej steny, inak kolmo od konca osi
@@ -31,7 +33,8 @@ export function zoznamUchopov(prvky, vybrane, vybratelna, zSteny) {
     return [['a', k.a, k.b], ['stred', S, S], ['b', k.b, k.a]].map(([kk, bod, pevny]) => ({id, k: kk, bod, os: bod, pevny, z, pom: true}));
   });
   const strechy = prvky.filter(p => p.typ === 'strecha' && vybrane.has(p.id) && vybratelna(p, 'strecha')).flatMap(r => uchopyStrechy(r, zSteny(r)));
-  return steny.concat(pom, strechy);
+  const kresba = prvky.filter(p => jeKresba(p) && vybrane.has(p.id) && vybratelna(p, p.typ)).flatMap(p => uchopyKresby(p, zSteny(p)));
+  return steny.concat(pom, strechy, kresba);
 }
 // kus pomúrnice i steny w (pri naviazanej jej prevzatá podoba – na kópii, model sa nemení)
 function kusPom(prvky, w, i) { if (w.pom.kusy) return w.pom.kusy[i]; const c = JSON.parse(JSON.stringify(w)); prevezmi(c, telesaStien(prvky.filter(p => p.typ === 'stena')).get(w.id).pom); return c.pom.kusy[0]; }
@@ -40,6 +43,7 @@ function kusPom(prvky, w, i) { if (w.pom.kusy) return w.pom.kusy[i]; const c = J
 export function navrh(prvky, u, K, dlzka) {
   if (u.pom) return navrhPom(prvky, u, K, dlzka);
   if (u.strecha) return navrhStrechy(prvky, u, K, dlzka);
+  if (u.kresba) return navrhKresby(prvky, u, K, dlzka);
   const P = JSON.parse(JSON.stringify(prvky)), w = P.find(x => x.id === u.id); if (!w || !K) return P;
   if (u.k === 'stred') {
     const n = kolmy(jednotkovy(odcitaj(w.b, w.a))), d = skalar(odcitaj(K, u.bod), n);
@@ -57,6 +61,7 @@ export function navrh(prvky, u, K, dlzka) {
 // popis pri kurzore: dĺžka čiary steny alebo posun
 export function popisNavrhu(prvky, u, novy) {
   if (u.strecha) return popisStrechy(u, novy);
+  if (u.kresba) return popisKresby(u, novy);
   if (u.pom) { const {stena, i} = rozlozId(u.id), w = novy.find(x => x.id === stena), k = w && w.pom && w.pom.kusy && w.pom.kusy[i]; if (!k) return '';
     return u.k === 'stred' ? 'posun ' + Math.round(Math.abs(skalar(odcitaj(stred(k.a, k.b), u.bod), kolmy(jednotkovy(odcitaj(k.b, k.a)))))).toLocaleString('sk-SK') + ' mm' : Math.round(dlzkaV(odcitaj(k.b, k.a))).toLocaleString('sk-SK') + ' mm'; }
   const w0 = prvky.find(x => x.id === u.id), w = novy.find(x => x.id === u.id); if (!w0 || !w) return '';

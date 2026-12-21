@@ -18,6 +18,8 @@ app/
     model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
     kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
+    uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
+    kresba3d.js             kresba na ploche (hrubé čiary, typy čiar) – rovnako 2D aj 3D
     lavy.js                 ľavý panel: Podlažia · Prvky · Hladiny
     pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)
@@ -33,7 +35,8 @@ app/
     obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
     stav.js                 jediné miesto, ktoré mení model; späť / dopredu (najviac 100 krokov)
-    upravy.js               úpravy stien: posun konca (úchop), posun líca, hrúbka s lícom na mieste, os z líca – rohy ostávajú spojené
+    upravy.js               úpravy stien: posun konca (úchop), posun líca, hrúbka s lícom na mieste, os z líca, napojenie na roh líca inej steny – rohy ostávajú spojené
+    kresba.js               kresba: čiara, obdĺžnik, kruh; štýl (hrúbka, farba, typ čiary s popisom, mierka typu), čiarky podľa vzoru
     pomurnica.js            pomúrnica ako samostatný prvok: naviazaná na stenu, po ručnej úprave vlastné kusy (posun, konce, rozdelenie, naviazanie späť)
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)
     zmazanie.js             zmazanie vybratých prvkov (steny, strechy, kusy pomúrnice) – jeden vlastník pre Delete aj tlačidlo
@@ -55,6 +58,7 @@ app/
     styl.css                jeden štýl pre všetko
   vendor/qrcode.js          qrcode-generator 1.4.4 (MIT) – QR pre overovaciu appku
   vendor/three.module.min.js three.js r170 (MIT) – 3D / 2D plocha zákazky
+  vendor/ciary/              hrubé čiary zo three.js r170 (MIT) – kresba
   vendor/RoomEnvironment.js  okolité svetlo zo three.js r170 (MIT) – vzhľad prvkov v 3D
 api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro“)
   src/index.js              prijme požiadavku: povolený pôvod, veľkosť, JSON; pošle ju jadru alebo projektom; bezpečné hlavičky

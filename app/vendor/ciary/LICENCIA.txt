@@ -1,0 +1,1 @@
+Hrubé a prerušované čiary (three.js r170, examples/jsm/lines) – licencia MIT, rovnaká ako three.js (../three.LICENSE.txt).

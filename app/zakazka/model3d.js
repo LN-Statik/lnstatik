@@ -7,6 +7,8 @@ import {obrys} from '../model/obrys.js';
 import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
 import {plochyStrechy, idPlochy} from '../model/strecha.js';
 import {VZHLAD} from './materialy.js';
+import {jeKresba} from '../model/kresba.js';
+import {objektyKresby} from './kresba3d.js';
 
 const M = 0.001;      // mm → m
 
@@ -52,6 +54,8 @@ export function model3d(SC, S, Z) {
           const id = idPlochy(s, f.hrana), vyb = vybS || vyber(id), nad = s.id === nadId || id === nadId;      // plocha je samostatne vyberateľná časť strechy
           const ms = pridaj(plosa(f.body), vyb ? MAT.vyberStrechy : MAT.strecha, vyb ? HRANA.vyber : nad ? HRANA.nad : HRANA.strecha, id, c); if (Z.vybratelny(s, 'strecha')) vybratelne.push(ms); }); }
     }
+    for (const c of prvky.filter(jeKresba)) { if (!Z.viditelny(c, c.typ)) continue;      // kresba: výber a zvýraznenie menia len farbu
+      for (const o of objektyKresby(c, pd(c.pd).z, vyber(c.id) ? 'vyber' : c.id === nadId ? 'nad' : null)) { o.userData.id = c.id; skupina.add(o); } }
     obal.setFromObject(skupina); SC.kresli();
   }
   S.naZmenu(prestav); Z.naZmenu(prestav); prestav();

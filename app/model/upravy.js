@@ -43,11 +43,32 @@ export function zmenLic(prvky, w, ref) {
   const d = odOsi(w.ref || 'os', w.t) - odOsi(ref, w.t); w.ref = ref; posunRovnobezne(prvky, w, d);
 }
 
+// koniec k novej steny w klikol na roh líca (alebo koniec osi) voľného konca inej steny → obe osi sa stretnú v priesečníku (roh L)
+// vráti [id, koniec] napojenej steny alebo null
+export function napojNaRoh(prvky, w, k, klik) {
+  const uw = jednotkovy(odcitaj(w.b, w.a));
+  for (const o of prvky) {
+    if (o === w || o.typ !== 'stena' || o.pd !== w.pd) continue;
+    const u = jednotkovy(odcitaj(o.b, o.a)), n = kolmy(u);
+    for (const ko of ['a', 'b']) {
+      if (napojene(prvky, o, o[ko]).length || ![1, -1, 0].some(z => rovnake(plus(o[ko], n, z * o.t / 2), klik, TOL))) continue;
+      const X = priesecnik(w.a, uw, o.a, u); if (!X) continue;
+      o[ko] = zaokruhli(X); w[k] = zaokruhli(X); return [o.id, ko];
+    }
+  }
+  return null;
+}
+
 // body = klikané body (reťaz), ref = 'os' | 'l' | 'p', t = hrúbka, zavreta = posledný bod = prvý → os reťaze (rovnaký počet bodov)
 export function osZLica(body, ref, t, zavreta = false) {
   const d = -odOsi(ref, t), n = body.length;
   if (!d || n < 2) return body.map(zaokruhli);
-  const L = []; for (let i = 0; i < n - 1; i++) { const u = jednotkovy(odcitaj(body[i + 1], body[i])); L.push({P: plus(body[i], kolmy(u), d), u}); }
+  // nulový úsek (kurzor na poslednom bode) preberie smer suseda – inak by roh skočil na os
+  const U = []; for (let i = 0; i < n - 1; i++) { const v = odcitaj(body[i + 1], body[i]); U.push(Math.hypot(v[0], v[1]) < 1 ? null : jednotkovy(v)); }
+  for (let i = 1; i < U.length; i++) if (!U[i]) U[i] = U[i - 1];
+  for (let i = U.length - 2; i >= 0; i--) if (!U[i]) U[i] = U[i + 1];
+  if (!U[0]) return body.map(zaokruhli);
+  const L = U.map((u, i) => ({P: plus(body[i], kolmy(u), d), u}));
   if (zavreta) L.push(L[0]);
   return body.map((p, i) => {
     const pred = i > 0 ? L[i - 1] : zavreta ? L[L.length - 2] : null, za = i < L.length ? L[i] : null;
