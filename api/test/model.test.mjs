@@ -10,11 +10,11 @@ let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; 
 const blizko = (a, b) => Math.abs(a - b) < 0.01, bod = (p, x, y) => blizko(p[0], x) && blizko(p[1], y);
 const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 2800, pom: {s: 145, v: 145}});
 
-{ // roh L: s1 končí v rohu (prechádza po vonkajší líc), s2 v ňom začína (končí na vnútornom líci s1)
+{ // roh L: pokos – obe steny končia na uhlopriečke vnútorný roh (4850, 150) → vonkajší roh (5150, −150)
   const T = telesaStien([st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [5000, 4000])]), a = T.get('s1').stena, b = T.get('s2').stena;
-  chk('L: prechádzajúca po vonkajší líc', bod(a[2], 5150, 150) && bod(a[3], 5150, -150), JSON.stringify(a));
-  chk('L: napojená od vnútorného líca', bod(b[0], 5150, 150) && bod(b[1], 4850, 150), JSON.stringify(b));
-  const pa = T.get('s1').pom, pb = T.get('s2').pom; chk('L: pomúrnica rovnako', bod(pa[2], 5072.5, 72.5) && bod(pb[1], 4927.5, 72.5), JSON.stringify([pa, pb]));
+  chk('L pokos: prvá stena po uhlopriečku', bod(a[2], 4850, 150) && bod(a[3], 5150, -150), JSON.stringify(a));
+  chk('L pokos: druhá stena od tej istej uhlopriečky', bod(b[0], 5150, -150) && bod(b[1], 4850, 150), JSON.stringify(b));
+  const pa = T.get('s1').pom, pb = T.get('s2').pom; chk('L pokos: pomúrnica rovnako', bod(pa[2], 4927.5, 72.5) && bod(pa[3], 5072.5, -72.5) && bod(pb[0], 5072.5, -72.5) && bod(pb[1], 4927.5, 72.5), JSON.stringify([pa, pb]));
 }
 { // T: koniec s2 na strede s1 končí na bližšom líci; rovný koniec bez styku
   const T = telesaStien([st('s1', [0, 0], [6000, 0]), st('s2', [3000, 0], [3000, 3000])]), b = T.get('s2').stena;
@@ -72,9 +72,9 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
 { // spoločný obrys stien v rohu: bez čiary a plochy v styku
   const T = telesaStien([st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [5000, 4000])]), O = obrys([T.get('s1').stena, T.get('s2').stena]);
   const dl = H => H.reduce((s, [a, b]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
-  chk('roh L: prechádzajúca stena bez kúsku vnútorného líca pod napojenou', Math.abs(dl(O[0].hrany) - (300 + 4850 + 300 + 5150)) < 1, String(dl(O[0].hrany)));
-  chk('roh L: napojená stena bez koncovej hrany v styku', O[1].hrany.length === 3 && Math.abs(dl(O[1].hrany) - (3850 + 300 + 3850)) < 1, JSON.stringify(O[1].hrany));
-  chk('roh L: zvislé hrany len v rohoch obrysu (6 rohov L)', O[0].rohy.length + O[1].rohy.length === 6, JSON.stringify([O[0].rohy, O[1].rohy]));
+  chk('roh L: prvá stena bez šikmej hrany pokosu', O[0].hrany.length === 3 && Math.abs(dl(O[0].hrany) - (300 + 4850 + 5150)) < 1, String(dl(O[0].hrany)));
+  chk('roh L: druhá stena bez šikmej hrany pokosu', O[1].hrany.length === 3 && Math.abs(dl(O[1].hrany) - (3850 + 300 + 4150)) < 1, JSON.stringify(O[1].hrany));
+  chk('roh L: zvislé hrany len v rohoch obrysu, každá raz (6 rohov L)', O[0].rohy.length + O[1].rohy.length === 6, JSON.stringify([O[0].rohy, O[1].rohy]));
   const P = telesaStien([st('s1', [0, 0], [3000, 0]), st('s2', [3000, 0], [6000, 0])]), OP = obrys([P.get('s1').stena, P.get('s2').stena]);
   chk('stena v priamke: styk bez čiary a bez zvislej hrany', OP[0].hrany.length === 3 && OP[0].rohy.length === 2 && OP[1].rohy.length === 2);
 }

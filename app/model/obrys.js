@@ -40,11 +40,11 @@ export function obrys(telesa) {
       }
     }
     // zvislé hrany: vrcholy telesa, kde je roh spoločného obrysu (okolie bodu nie je rovne rozdelené na plné a prázdne)
-    const rohy = B.filter(V => {
+    const rohy = B.filter(V => !telesa.slice(0, j).some(o => o.some(W => Math.hypot(W[0] - V[0], W[1] - V[1]) < 0.5)) && (() => {      // spoločný vrchol (pokos) kreslí len prvé teleso – nie dvakrát cez seba
       const N = 16, plne = Array.from({length: N}, (_, i) => { const u = (i + 0.5) * 2 * Math.PI / N, p = [V[0] + Math.cos(u) * 2, V[1] + Math.sin(u) * 2]; return telesa.some(o => vnutri(o, p)); });
       const pocet = plne.filter(Boolean).length, prechody = plne.filter((f, i) => f !== plne[(i + 1) % N]).length;
       return pocet > 0 && pocet < N && !(prechody === 2 && pocet === N / 2);
-    });
+    })());
     return {hrany, rohy};
   });
 }
