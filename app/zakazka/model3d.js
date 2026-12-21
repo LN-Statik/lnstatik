@@ -11,6 +11,7 @@ import {jeKresba} from '../model/kresba.js';
 import {objektyKresby} from './kresba3d.js';
 
 const M = 0.001;      // mm → m
+const NEPLATNA = new THREE.LineBasicMaterial({color: 0xE5484D, depthTest: false, transparent: true, toneMapped: false});      // obrys strechy, z ktorého sa strecha nedá spraviť
 
 // zvislý hranol: pôdorys B (mm, vypuklý), od z0 po z1 (mm); každá plocha samostatne = ostré hrany.
 // O = spoločný obrys so susednými telesami {hrany, rohy}: boky a čiary len na vonkajších častiach hrán, zvislé čiary len v rohoch obrysu.
@@ -45,7 +46,8 @@ export function model3d(SC, S, Z) {
       G.forEach((k, i) => { const vyb = vyber(k.id), {plochy, ciary} = hranol(k.B, k.z0, k.z1, vyb ? obrys([k.B])[0] : O[i]);      // vybratá stena celá (aj šikmá hrana pokosu), inak spoločný obrys
         const ms = pridaj(plochy, vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
     for (const s of prvky.filter(p => p.typ === 'strecha')) {
-      if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0)); if (R.chyba) continue;
+      if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0));
+      if (R.chyba) { const z = (P.z + P.h + (s.dz || 0)) * M; skupina.add(Object.assign(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(s.body.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z))), NEPLATNA), {renderOrder: 998})); continue; }      // neplatný obrys (pri úprave): červený obrys namiesto zmiznutej strechy
       const vybS = vyber(s.id);
       // kúsky jednej roviny majú spoločný obrys – čiary len na hranách rovín (odkvap, hrebeň, nárožie, úžľabie), nie medzi kúskami
       const G = new Map(); for (const f of R.plochy) (G.get(f.hrana) || G.set(f.hrana, []).get(f.hrana)).push(f);

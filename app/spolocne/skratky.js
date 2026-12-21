@@ -16,7 +16,6 @@ export function skratky() { const o = citaj(); return {pravyEnter: o.pravyEnter 
 export function nastavSkratku(k, on) { const o = citaj(); o[k] = !!on; zapis(o); }
 export const posledneLice = () => { const r = citaj().lic; return ['os', 'l', 'p'].includes(r) ? r : 'os'; };
 export function zapamatajLice(r) { const o = citaj(); if (o.lic !== r) { o.lic = r; zapis(o); } }
-// nastavenia pomôcok: druhy prichytenia (predvolene všetky) a vodiace čiary (predvolene vypnuté – nová vec)
-export function volbyPomocok() { const o = citaj().pom || {}, t = o.typy || {};
-  return {typy: {koncove: t.koncove !== false, stredy: t.stredy !== false, hrany: t.hrany !== false}, vodiace: o.vodiace === true}; }
+// nastavenia pomôcok: druhy prichytenia (čo nie je uložené, má predvolenú hodnotu) a vodiace čiary (predvolene vypnuté – nová vec)
+export function volbyPomocok(predvolene) { const o = citaj().pom || {}; return {typy: Object.assign({}, predvolene, o.typy), vodiace: o.vodiace === true}; }      // predvolene = {druh: zapnutý} (z prichytenie.js)
 export function ulozPomocky({typy, vodiace}) { const o = citaj(), n = {typy: Object.assign({}, typy), vodiace: !!vodiace}; if (JSON.stringify(o.pom) !== JSON.stringify(n)) { o.pom = n; zapis(o); } }

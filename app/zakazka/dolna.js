@@ -37,7 +37,7 @@ export function dolnaLista({naMriezku, naCelyPohlad, kreslenie: K, stav: S, zobr
 
   function obnov() {      // stav tlačidiel podľa nástroja, pomôcok a podlaží
     if (!K) return;
-    nastroje.querySelectorAll('[data-nastroj]').forEach(b => b.classList.toggle('on', b.dataset.nastroj === K.aktivny()));
+    prvok.querySelectorAll('[data-nastroj]').forEach(b => b.classList.toggle('on', b.dataset.nastroj === K.aktivny()));
     pomocky.querySelectorAll('[data-pomocka]').forEach(b => b.classList.toggle('on', !!K.pomocky[b.dataset.pomocka]));
     if (document.activeElement !== krok) krok.value = K.pomocky.krok;
     const P = S.p.model.podlazia, akt = Z.podlazie().id;

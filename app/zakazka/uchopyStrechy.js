@@ -1,6 +1,6 @@
 // Úchopy strešnej roviny (21. 12. používateľ: „úchopy rohov a hrán“): roh ('r<i>') sa posúva voľne, hrana ('h<i>') sa posúva kolmo
 // (oba jej rohy); roh pustený na susedný roh sa s ním zlúči (bod sa uberie). Bod sa pridá tlačidlom pri hrane v pravom paneli (pridajBod).
-// Vlastník: tento súbor; zvonka uchopyStrechy(strecha, z) → [{id, k, bod, os, pevny, z, strecha}], navrhStrechy(prvky, u, K, dlzka), popisStrechy(u, novy), pridajBod(strecha, i).
+// Vlastník: tento súbor; uprat(s) = zbytočné body obrysu preč; zvonka uchopyStrechy(strecha, z) → [{id, k, bod, os, pevny, z, strecha}], navrhStrechy(prvky, u, K, dlzka), popisStrechy(u, novy), pridajBod(strecha, i).
 import {odcitaj, jednotkovy, kolmy, skalar, plus, rovnake, dlzka} from '../model/rovina.js';
 
 const stred = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -11,6 +11,7 @@ export function uchopyStrechy(s, z) {
 }
 export function navrhStrechy(prvky, u, K, dl) {
   const P = JSON.parse(JSON.stringify(prvky)), s = P.find(x => x.id === u.id); if (!s || !K) return P;
+  const P0 = s.body.map(b => b.slice());
   const n = s.body.length, i = +u.k.slice(1), r = p => p.map(Math.round);
   if (u.k[0] === 'r') {
     const C = dl != null ? plus(u.pevny, jednotkovy(odcitaj(K, u.pevny)), dl) : K; s.body[i] = r(C);
@@ -20,7 +21,19 @@ export function navrhStrechy(prvky, u, K, dl) {
     const a = s.body[i], b = s.body[(i + 1) % n], nr = kolmy(jednotkovy(odcitaj(b, a))), d0 = skalar(odcitaj(K, u.bod), nr), d = dl != null ? Math.sign(d0 || 1) * dl : d0;
     s.body[i] = r(plus(a, nr, d)); s.body[(i + 1) % n] = r(plus(b, nr, d));
   }
-  return P;
+  uprat(s, P0); return P;
+}
+// bod, ktorý po úprave leží na priamke medzi susedmi (alebo na susednom bode) a obe jeho hrany majú rovnaké nastavenie, odpadne
+// (21. 12. používateľ: „posunul som ju a teraz mám navyše body, ktoré by nemuseli byť“)
+const rovnakaHrana = (x, y) => x.d === y.d && (x.d === 'stit' || x.u === y.u) && (x.d !== 'polvalba' || (x.pv || 0) === (y.pv || 0));
+// (len body pri tom, čo sa práve posunulo – ručne pridaný bod na rovnej hrane inde ostane)
+export function uprat(s, povodne = null) {
+  const pohnuty = B => !povodne || !povodne.some(Q => Q[0] === B[0] && Q[1] === B[1]);
+  for (let zmena = true; zmena && s.body.length > 3;) { zmena = false; const n = s.body.length;
+    for (let i = 0; i < n; i++) { if (![(i - 1 + n) % n, i, (i + 1) % n].some(j => pohnuty(s.body[j]))) continue; const A = s.body[(i - 1 + n) % n], B = s.body[i], C = s.body[(i + 1) % n], h = (i - 1 + n) % n;
+      const u = odcitaj(B, A), v = odcitaj(C, B), lu = Math.hypot(...u), lv = Math.hypot(...v);
+      const navyse = lu < 1 || lv < 1 || (Math.abs(u[0] * v[1] - u[1] * v[0]) / (lu * lv) < 1e-4 && u[0] * v[0] + u[1] * v[1] > 0);
+      if (navyse && rovnakaHrana(s.hrany[h], s.hrany[i])) { s.body.splice(i, 1); s.hrany.splice(i, 1); zmena = true; break; } } }
 }
 export function popisStrechy(u, novy) {
   const s = novy.find(x => x.id === u.id); if (!s) return '';

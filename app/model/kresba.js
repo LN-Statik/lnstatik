@@ -7,17 +7,20 @@
 export const HRUBKY = [0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2];      // mm (rad hrúbok čiar na výkresoch)
 export const FARBY = ['#E6E9EE', '#9AA4AE', '#E5484D', '#F2D46B', '#5DCAA5', '#4A8CFF', '#AFA9EC'];      // bez oranžovej (zásady UI)
 // typy čiar: kľúč, názov, krátky popis (na čo sa používa), vzor v mm pri mierke 1 (čiarka, medzera, čiarka, medzera…)
+// poradie podľa toho, ako často sa v stavebnej praxi používajú (21. 12. používateľ: „najbežnejšie stavebné čiary… od najpoužívanejších“)
 export const TYPY = [
-  ['plna', 'plná', 'viditeľné hrany', []],
-  ['ciarkovana', 'čiarkovaná', 'zakryté hrany', [12, 3]],
-  ['ciarkovanaKratka', 'čiarkovaná krátka', 'jemné zakryté hrany', [6, 3]],
-  ['ciarkovanaDlha', 'čiarkovaná dlhá', 'odstránené časti', [24, 6]],
+  ['plna', 'plná', 'viditeľné hrany a obrysy', []],
+  ['ciarkovana', 'čiarkovaná', 'zakryté hrany, konštrukcie nad rezom', [12, 3]],
+  ['bodkociarkovana', 'bodkočiarkovaná', 'osi a stredové čiary', [24, 3, 0.6, 3]],
   ['bodkovana', 'bodkovaná', 'pomocné čiary', [0.6, 3]],
-  ['bodkociarkovana', 'bodkočiarkovaná', 'osi, stredy', [24, 3, 0.6, 3]],
+  ['dvojbodkociarkovana', 'dvojbodkočiarkovaná', 'hranica pozemku, susedné časti', [24, 3, 0.6, 3, 0.6, 3]],
+  ['vlnovka', 'vlnovka', 'tepelná izolácia v reze', []],
+  ['ciarkovanaKratka', 'čiarkovaná krátka', 'jemné zakryté hrany', [6, 3]],
+  ['ciarkovanaDlha', 'čiarkovaná dlhá', 'búrané konštrukcie', [24, 6]],
   ['bodkociarkovanaKratka', 'bodkočiarkovaná krátka', 'osi malých prvkov', [12, 3, 0.6, 3]],
-  ['dvojbodkociarkovana', 'dvojbodkočiarkovaná', 'hranice, susedné časti', [24, 3, 0.6, 3, 0.6, 3]],
-  ['ciarkaCiarka', 'dlhá a krátka čiarka', 'hranice pozemku, rezy', [18, 3, 6, 3]],
+  ['ciarkaCiarka', 'dlhá a krátka čiarka', 'ochranné pásma, hranice', [18, 3, 6, 3]],
 ];
+const VLNA = [4, 1.5];      // vlnovka: dĺžka vlny a výška kmitu (mm pri mierke 1)
 export const VZORY = Object.fromEntries(TYPY.map(t => [t[0], t[3]]));
 export const STYL = {hrubka: 0.25, farba: FARBY[0], ciara: 'plna', mierka: 20};
 const KRUH_USEKY = 96, MAX_USEKOV = 20000;
@@ -39,6 +42,7 @@ export function ciaryKresby(p) {
 // (priveľa čiarok, napr. drobný vzor na veľmi dlhej čiare, sa kreslí plnou – nič sa nezasekne)
 export function useky(p) {
   const [B, zav] = ciaryKresby(p), n = B.length, H = []; for (let i = 0; i < n - (zav ? 0 : 1); i++) H.push([B[i], B[(i + 1) % n]]);
+  if (p.ciara === 'vlnovka') return vlnovka(H, p.mierka);
   const V = (VZORY[p.ciara] || []).map(v => v * p.mierka), per = V.reduce((a, b) => a + b, 0);
   if (!per || dlzkaKresby(p) / per * V.length / 2 > MAX_USEKOV) return H;
   const out = []; let j = 0, zost = V[0];      // j = časť vzoru (párne = čiarka), zost = koľko z nej ešte ostáva
@@ -46,6 +50,14 @@ export function useky(p) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]); let t = 0; const bod = u => [a[0] + (b[0] - a[0]) * u / L, a[1] + (b[1] - a[1]) * u / L];
     while (t < L) { const k = Math.min(L, t + zost); if (j % 2 === 0) out.push([bod(t), bod(k)]); zost -= k - t; t = k; if (zost <= 1e-9) { j = (j + 1) % V.length; zost = V[j]; } }
   }
+  return out;
+}
+// vlnovka (izolácia): kľukatá čiara okolo každej hrany, kmit kolmo na hranu
+function vlnovka(H, mierka) {
+  const [L0, A0] = VLNA.map(v => v * mierka), out = [];
+  for (const [a, b] of H) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-9) continue; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-u[1], u[0]], k = Math.max(1, Math.round(L / L0 * 2));
+    if (k > MAX_USEKOV) { out.push([a, b]); continue; }
+    let P = a; for (let i = 1; i <= k; i++) { const t = L * i / k, s = i === k ? 0 : (i % 2 ? A0 : -A0), Q = [a[0] + u[0] * t + n[0] * s, a[1] + u[1] * t + n[1] * s]; out.push([P, Q]); P = Q; } }
   return out;
 }
 export function dlzkaKresby(p) {

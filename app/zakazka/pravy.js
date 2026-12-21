@@ -5,7 +5,7 @@
 //   Stena (vybratá): čo ostane na mieste pri zmene hrúbky (os / ľavý / pravý líc), hrúbka, výška, pomúrnica; pri jednej stene dĺžka a posun líca o vzdialenosť (rohy idú s ňou).
 //   Pomúrnica (vybratá samostatne): šírka, výška; pri jednom kuse posun, predĺženie začiatku / konca, rozdelenie, naviazanie späť na stenu.
 //   Kresba (čiara, obdĺžnik, kruh): hrúbka, farba, typ čiary, mierka typu; pri jednej dĺžka / polomer.
-//   Strešná rovina: sklon, presah, odkvap od vrchu stien; pri jednej streche hrany (sklon / štít / polvalba, uhol). Plocha strechy: druh, sklon, výška polvalby.
+//   Strešná rovina: sklon, presah, odkvap nad stenou (hrany nie – tie cez plochu). Plocha strechy: druh (ikony), sklon, výška polvalby, bod do stredu jej hrany.
 // Hodnoty sa zapisujú po Enter alebo odchode z poľa; pri viacerých prvkoch s rôznou hodnotou je pole prázdne („rôzne“).
 // Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie}) → {prvok}.
 import {h, s} from '../spolocne/ui.js';
@@ -19,7 +19,8 @@ import {kolizie} from '../model/kolizie.js';
 import {pridajBod} from './uchopyStrechy.js';
 import {jePlocha, rozlozPlochu, POLVALBA} from '../model/strecha.js';
 import {HRUBKY, FARBY, TYPY, jeKresba, dlzkaKresby} from '../model/kresba.js';
-const DRUHY_HRAN = [['sklon', 'Sklon'], ['stit', 'Štít'], ['polvalba', 'Polvalba']];
+const ikonaHrany = d => s('svg', {viewBox: '0 0 16 12', width: 16, height: 12, 'aria-hidden': 'true'}, s('path', {d: {sklon: 'M1 11 8 2l7 9', stit: 'M3 11V2h10v9', polvalba: 'M1 11l3-5h8l3 5M4 6V2h8v4'}[d], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round'}));
+const DRUHY_HRAN = [['sklon', ikonaHrany('sklon'), 'Sklon'], ['stit', ikonaHrany('stit'), 'Štít'], ['polvalba', ikonaHrany('polvalba'), 'Polvalba']];
 
 const mmT = v => v == null ? '' : String(Math.round(v));
 
@@ -27,23 +28,24 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
   const prvok = h('aside', {trieda: 'rp', hidden: true});
   ['pointerdown', 'wheel'].forEach(t => prvok.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
 
-  // riadok s číslom: popis | pole | jednotka; ulozit(v) dostane číslo (alebo null pri prázdnom, ak prazdne=true)
+  // riadok s číslom: popis | pole (rovnaká šírka ako ostatné hodnoty); ulozit(v) dostane číslo (alebo null pri prázdnom, ak prazdne=true)
   const pole = (popis, hodnota, jednotka, ulozit, {prazdne = false, min = 1, max = 1e6, placeholder = ''} = {}) => {
     const i = h('input', {value: mmT(hodnota), inputmode: 'numeric', placeholder: hodnota == null ? (placeholder || 'rôzne') : '', 'aria-label': popis});
     i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { i.value = mmT(hodnota); i.blur(); } ev.stopPropagation(); });
     i.addEventListener('change', () => { const t = i.value.trim().replace(',', '.').replace(/\s/g, ''); if (!t && prazdne) return ulozit(null); const v = +t; if (Number.isFinite(v) && v >= min && v <= max) ulozit(v); else i.value = mmT(hodnota); });
-    return h('label', {trieda: 'rp-r'}, h('span', {}, popis), i, h('i', {}, jednotka));
+    return h('label', {trieda: 'rp-r'}, h('span', {}, popis), jednotka && jednotka !== 'mm' ? h('div', {trieda: 'rp-dv'}, i, h('i', {}, jednotka)) : i);      // mm sa nepíše (jednotka appky), iné jednotky (°) v poli
   };
-  // dve čísla, ktoré patria k sebe, v jednom poli: popis | a × b | jednotka (Tab skočí na druhé)
-  const dvojica = (popis, polia, jednotka) => h('div', {trieda: 'rp-r'}, h('span', {}, popis), h('div', {trieda: 'rp-dv'}, ...polia.flatMap(([meno, hodnota, ulozit, {prazdne = false, min = 1, max = 1e6, placeholder = ''} = {}], j) => {
+  // dve čísla, ktoré patria k sebe, v jednom poli: popis | a × b (Tab skočí na druhé)
+  const dvojica = (popis, polia) => h('div', {trieda: 'rp-r'}, h('span', {}, popis), h('div', {trieda: 'rp-dv'}, ...polia.flatMap(([meno, hodnota, ulozit, {prazdne = false, min = 1, max = 1e6, placeholder = ''} = {}], j) => {
     const i = h('input', {value: mmT(hodnota), inputmode: 'numeric', placeholder: hodnota == null ? (placeholder || '–') : '', 'aria-label': meno});
     i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { i.value = mmT(hodnota); i.blur(); } ev.stopPropagation(); });
     i.addEventListener('change', () => { const t = i.value.trim().replace(',', '.').replace(/\s/g, ''); if (!t && prazdne) return ulozit(null); const v = +t; if (Number.isFinite(v) && v >= min && v <= max) ulozit(v); else i.value = mmT(hodnota); });
-    return j ? [h('i', {}, '×'), i] : [i]; })), h('i', {}, jednotka));
+    return j ? [h('i', {}, '×'), i] : [i]; })));
+  // prepínač s ikonami (čiara steny, druh hrany) je v stĺpci hodnôt; s textom cez celú šírku
   // čiara steny: tri malé ikony (os / ľavý líc / pravý líc), názov v bubline
   const ikonaRef = r => s('svg', {viewBox: '0 0 18 12', width: 18, height: 12, 'aria-hidden': 'true'}, s('rect', {x: 1, y: 2, width: 16, height: 8, fill: 'none', stroke: 'currentColor', 'stroke-opacity': 0.45}), s('line', {x1: 1, x2: 17, y1: {os: 6, l: 2, p: 10}[r], y2: {os: 6, l: 2, p: 10}[r], stroke: 'currentColor', 'stroke-width': 1.8}));
   const REF = [['os', ikonaRef('os'), 'Os'], ['l', ikonaRef('l'), 'Ľavý líc'], ['p', ikonaRef('p'), 'Pravý líc']];
-  const seg = (popis, hodnota, moz, ulozit, znak = 'data-ref') => h('div', {trieda: 'rp-r rp-segr' + (moz === REF ? ' rp-refr' : '')}, h('span', {}, popis), h('div', {trieda: 'rp-seg'}, moz.map(([k, n, nazov]) => h('button', {type: 'button', trieda: hodnota === k ? 'on' : '', [znak]: k, title: nazov || null, 'aria-label': nazov || null, onclick: () => ulozit(k)}, n))));
+  const seg = (popis, hodnota, moz, ulozit, znak = 'data-ref') => h('div', {trieda: 'rp-r rp-segr' + (typeof moz[0][1] === 'string' ? '' : ' rp-refr')}, h('span', {}, popis), h('div', {trieda: 'rp-seg'}, moz.map(([k, n, nazov]) => h('button', {type: 'button', trieda: hodnota === k ? 'on' : '', [znak]: k, title: nazov || null, 'aria-label': nazov || null, onclick: () => ulozit(k)}, n))));
   // časť panelu: malý nadpis, voliteľne prepínač (zapnuté / vypnuté) vpravo
   const cast = (nazov, prepinac = null) => {
     const p = prepinac && h('input', {type: 'checkbox', trieda: 'rp-prep', role: 'switch', 'aria-label': nazov, checked: prepinac.zap === true, 'data-prepinac': nazov, onchange: ev => prepinac.zmen(ev.target.checked)});
@@ -61,42 +63,53 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     if (!zap) return out;
     const k = rozmer ? (POMURNICE.find(([, , r]) => r.s === rozmer.s && r.v === rozmer.v) || ['vlastna'])[0] : null;
     out.push(h('div', {trieda: 'rp-seg rp-seg-cela'}, [...POMURNICE.map(([kl, nazov]) => [kl, nazov]), ['vlastna', 'Vlastná']].map(([kl, n]) => h('button', {type: 'button', trieda: k === kl ? 'on' : '', 'data-pom': kl, onclick: () => { const r = (POMURNICE.find(q => q[0] === kl) || [])[2]; if (r) nastav(r.s, r.v); }}, n))),
-      dvojica('Šírka × výška', [['šírka pomúrnice', rozmer && rozmer.s, v => nastav(v, null)], ['výška pomúrnice', rozmer && rozmer.v, v => nastav(null, v)]], 'mm'));
+      dvojica('Šírka × výška', [['šírka pomúrnice', rozmer && rozmer.s, v => nastav(v, null)], ['výška pomúrnice', rozmer && rozmer.v, v => nastav(null, v)]]));
     return out;
   }
   function nastrojStena() { const o = K.moznosti.stena, n = fn => K.nastav(M => fn(M.stena));
     return [nadpis('Murovaná stena'), cast('Stena'), seg('Kreslí sa', o.ref, REF, v => n(x => { x.ref = v; })),
-      dvojica('Hrúbka × výška', [['hrúbka', o.t, v => n(x => { x.t = v; })], ['výška', o.v, v => n(x => { x.v = v; }), {prazdne: true, placeholder: String(Z.podlazie().h)}]], 'mm'),
+      dvojica('Hrúbka × výška', [['hrúbka', o.t, v => n(x => { x.t = v; })], ['výška', o.v, v => n(x => { x.v = v; }), {prazdne: true, placeholder: String(Z.podlazie().h)}]]),
       ...castPom(o.pom, {s: o.ps, v: o.pv}, z => n(x => { x.pom = z; }), (sv, vv) => n(x => { if (sv) x.ps = sv; if (vv) x.pv = vv; }))]; }
   function nastrojStrecha() { const o = K.moznosti.strecha, n = fn => K.nastav(M => fn(M.strecha));
     return [nadpis('Strešná rovina'), cast('Strecha'), pole('Sklon', o.u, '°', v => n(x => { x.u = v; }), {max: 89}), pole('Presah', o.presah, 'mm', v => n(x => { x.presah = v; }), {min: 0}),
-      pole('Odkvap od vrchu stien', o.dz, 'mm', v => n(x => { x.dz = v; }), {min: -1e5})]; }
+      pole('Odkvap nad stenou', o.dz, 'mm', v => n(x => { x.dz = v; }), {min: -1e5})]; }
 
   // štýl kresby (čiara, obdĺžnik, kruh): hrúbka, farba, typ čiary, mierka typu – pre nástroj aj pre vybraté prvky (hodnoty spolu = null pri rôznych)
   const vzorka = typ => { const V = (TYPY.find(t => t[0] === typ) || TYPY[0])[3], k = 30 / Math.max(24, V.reduce((a, b) => a + b, 0) * 1.2);      // vzor zmenšený tak, aby sa zmestili aspoň ~1,2 opakovania
-    return s('svg', {viewBox: '0 0 34 10', width: 34, height: 10, 'aria-hidden': 'true'}, s('line', {x1: 2, y1: 5, x2: 32, y2: 5, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-dasharray': V.length ? V.map(v => Math.max(0.01, v * k)).join(' ') : '0'})); };
-  // typ čiary: tlačidlo s ukážkou a názvom → zoznam (ukážka, názov, krátky popis); zatvorí sa výberom, klikom mimo alebo Esc
+    const ciara = typ === 'vlnovka' ? s('polyline', {points: Array.from({length: 11}, (_, i) => (2 + i * 3) + ',' + (i % 2 ? 2.5 : 7.5)).join(' '), fill: 'none', stroke: 'currentColor', 'stroke-width': 1.3, 'stroke-linejoin': 'round'})
+      : s('line', {x1: 2, y1: 5, x2: 32, y2: 5, stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-dasharray': V.length ? V.map(v => Math.max(0.01, v * k)).join(' ') : '0'});
+    return s('svg', {viewBox: '0 0 34 10', width: 34, height: 10, 'aria-hidden': 'true'}, ciara); };
+  // typ čiary: tlačidlo s ukážkou a názvom → zoznam zvlášť vedľa panela (ukážka, názov, krátky popis); zatvorí sa výberom, klikom mimo alebo Esc
   function typCiary(o, nastav) {
-    const T = TYPY.find(t => t[0] === o.ciara), tl = h('button', {type: 'button', trieda: 'rp-typ', 'data-typy': '', 'aria-haspopup': 'listbox'}, T ? vzorka(T[0]) : null, h('span', {}, T ? T[1] : 'rôzne'));
+    const T = TYPY.find(t => t[0] === o.ciara), tl = h('button', {type: 'button', trieda: 'rp-typ', 'data-typy': '', 'aria-haspopup': 'listbox', title: T ? T[1] + ' – ' + T[2] : null}, T ? vzorka(T[0]) : null, h('span', {}, T ? T[1] : 'rôzne'));
     let zoz = null;
     const zavri = () => { if (!zoz) return; zoz.remove(); zoz = null; document.removeEventListener('pointerdown', mimo, true); document.removeEventListener('keydown', esc, true); };
     const mimo = ev => { if (!zoz.contains(ev.target) && !tl.contains(ev.target)) zavri(); }, esc = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); zavri(); } };
     tl.addEventListener('click', () => {
       if (zoz) return zavri();
       zoz = h('div', {trieda: 'rp-zoz', role: 'listbox'}, TYPY.map(([k, n, popis]) => h('button', {type: 'button', role: 'option', trieda: k === o.ciara ? 'on' : '', 'data-typ': k, onclick: () => { zavri(); nastav(x => { x.ciara = k; }); }}, vzorka(k), h('span', {}, n), h('small', {}, popis))));
-      tl.parentNode.after(zoz); document.addEventListener('pointerdown', mimo, true); document.addEventListener('keydown', esc, true);
+      const r = tl.getBoundingClientRect(), pl = prvok.parentNode.getBoundingClientRect(), pr = prvok.getBoundingClientRect();
+      zoz.classList.add('rp-zoz-plav'); prvok.parentNode.append(zoz);
+      zoz.style.right = Math.round(pl.right - pr.left + 8) + 'px'; zoz.style.top = Math.round(Math.max(8, Math.min(r.top - pl.top - 8, pl.height - zoz.offsetHeight - 8))) + 'px';
+      document.addEventListener('pointerdown', mimo, true); document.addEventListener('keydown', esc, true);
     });
-    return [h('div', {trieda: 'rp-r rp-typ-r'}, h('span', {}, 'Typ čiary'), tl)];
+    return [h('div', {trieda: 'rp-r'}, h('span', {}, 'Typ'), tl)];
   }
-  // vzhľad kresby: typ, hrúbka (· mierka typu pri prerušovanej), farba
+  // vzhľad kresby: typ, hrúbka · mierka typu čiary (vždy – 21. 12. používateľ: „chýba mierka typu čiary“), farba
   function riadkyStylu(o, nastav) {
     const hr = h('select', {trieda: 'rp-sel', 'aria-label': 'hrúbka čiary', 'data-hrubka': '', onchange: () => nastav(x => { x.hrubka = +hr.value; })},
-      ...(o.hrubka == null ? [h('option', {value: '', selected: true, disabled: true}, 'rôzne')] : []), ...HRUBKY.map(v => h('option', {value: v, selected: v === o.hrubka}, String(v).replace('.', ',') + ' mm')));
-    const mierka = o.ciara !== 'plna' && h('input', {value: o.mierka == null ? '' : String(o.mierka).replace('.', ','), inputmode: 'decimal', placeholder: o.mierka == null ? '–' : '', 'aria-label': 'mierka typu', title: 'mierka typu čiary'});
-    if (mierka) { mierka.addEventListener('keydown', ev => { if (ev.key === 'Enter') mierka.blur(); ev.stopPropagation(); }); mierka.addEventListener('change', () => { const v = +mierka.value.replace(',', '.'); if (v >= 0.1 && v <= 1e4) nastav(x => { x.mierka = v; }); }); }
+      ...(o.hrubka == null ? [h('option', {value: '', selected: true, disabled: true}, 'rôzne')] : []), ...HRUBKY.map(v => h('option', {value: v, selected: v === o.hrubka}, String(v).replace('.', ','))));      // mm sa nepíše (ako v ukážke: 0,5 · 20)
+    const mierka = h('input', {value: o.mierka == null ? '' : String(o.mierka).replace('.', ','), inputmode: 'decimal', placeholder: o.mierka == null ? '–' : '', 'aria-label': 'mierka typu', title: 'mierka typu čiary'});
+    { mierka.addEventListener('keydown', ev => { if (ev.key === 'Enter') mierka.blur(); ev.stopPropagation(); }); mierka.addEventListener('change', () => { const v = +mierka.value.replace(',', '.'); if (v >= 0.1 && v <= 1e4) nastav(x => { x.mierka = v; }); }); }
     return [cast('Vzhľad'), ...typCiary(o, nastav),
-      h('div', {trieda: 'rp-r'}, h('span', {}, mierka ? 'Hrúbka · mierka' : 'Hrúbka'), h('div', {trieda: 'rp-dv rp-dv-sel'}, hr, mierka ? h('i', {}, '·') : null, mierka || null)),
-      h('div', {trieda: 'rp-r rp-farby-r'}, h('span', {}, 'Farba'), h('div', {trieda: 'rp-farby'}, FARBY.map(f => { const b = h('button', {type: 'button', trieda: o.farba === f ? 'on' : '', title: f, 'aria-label': 'farba ' + f, 'data-farba': f, onclick: () => nastav(x => { x.farba = f; })}); b.style.background = f; return b; })))];
+      h('div', {trieda: 'rp-r'}, h('span', {}, 'Hrúbka · mierka typu'), h('div', {trieda: 'rp-dv rp-dv-sel'}, hr, h('i', {}, '·'), mierka)),
+      h('div', {trieda: 'rp-r rp-farby-r'}, h('span', {}, 'Farba'), h('div', {trieda: 'rp-farby'}, ...farby(o.farba, f => nastav(x => { x.farba = f; }))))];
+  }
+  // farby: ponuka + vlastná (tlačidlo s dúhou otvorí výber farby); vlastná farba prvku sa ukáže ako ďalšia vzorka
+  function farby(akt, nastav) {
+    const vzorka = f => { const b = h('button', {type: 'button', trieda: akt === f ? 'on' : '', title: f, 'aria-label': 'farba ' + f, 'data-farba': f, onclick: () => nastav(f)}); b.style.background = f; return b; };
+    const vyber = h('input', {type: 'color', value: akt && /^#[0-9A-Fa-f]{6}$/.test(akt) ? akt : '#E6E9EE', 'aria-label': 'vlastná farba', 'data-vlastna': '', onchange: ev => nastav(ev.target.value.toUpperCase())});
+    return [...FARBY.map(vzorka), akt && !FARBY.includes(akt) ? vzorka(akt) : null, h('label', {trieda: 'rp-farba-vl', title: 'vlastná farba'}, vyber)];
   }
   const NAZOV_KRESBY = {ciara: 'Čiara', obdlznik: 'Obdĺžnik', kruh: 'Kruh'};
   function nastrojKresba(n) { const o = K.moznosti.kresba; return [nadpis(NAZOV_KRESBY[n]), ...riadkyStylu(o, fn => K.nastav(M => fn(M.kresba)))]; }
@@ -119,8 +132,8 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     if (W.length) {
       const jedna = (fn) => S.zmen(M => { const w = M.prvky.find(p => p.id === W[0].id); if (w) fn(M.prvky, w); });
       const steny = fn => S.zmen(M => M.prvky.filter(p => ids.includes(p.id) && p.typ === 'stena').forEach(p => fn(M.prvky, p)));
-      out.push(cast(pocet(W.length, 'Stena', 'Steny')), seg('Čiara steny', spolocne(W, w => w.ref || 'os'), REF, v => steny((L, p) => zmenLic(L, p, v))),
-        dvojica('Hrúbka × výška', [['hrúbka', spolocne(W, w => w.t), v => steny((L, p) => zmenHrubku(L, p, v))], ['výška', spolocne(W, w => w.v), v => zmenVsetky('stena', p => { p.v = v; })]], 'mm'));
+      out.push(cast(pocet(W.length, 'Stena', 'Steny')), seg('Kreslí sa', spolocne(W, w => w.ref || 'os'), REF, v => steny((L, p) => zmenLic(L, p, v))),
+        dvojica('Hrúbka × výška', [['hrúbka', spolocne(W, w => w.t), v => steny((L, p) => zmenHrubku(L, p, v))], ['výška', spolocne(W, w => w.v), v => zmenVsetky('stena', p => { p.v = v; })]]));
       if (W.length === 1) { const w = W[0]; out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => jedna((L, x) => posunKoniec(L, x, 'b', [x.a[0] + jednotkovy(odcitaj(x.b, x.a))[0] * v, x.a[1] + jednotkovy(odcitaj(x.b, x.a))[1] * v])))); }
       if (W.length === 1) {      // posun líca o vzdialenosť: číslo + šípka strany (doľava / doprava od smeru steny)
         const n = kolmy(jednotkovy(odcitaj(W[0].b, W[0].a))), d = h('input', {value: '', inputmode: 'numeric', placeholder: 'mm', 'aria-label': 'posun o'});
@@ -134,15 +147,9 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
         (sv, vv) => zmenVsetky('stena', p => { if (!p.pom) return; if (sv) p.pom.s = sv; if (vv) p.pom.v = vv; })));
     }
     if (R.length) {
-      out.push(cast(pocet(R.length, 'Strecha', 'Strechy')), pole('Sklon (všetky hrany)', spolocne(R, r => spolocne(r.hrany.filter(x => x.d === 'sklon'), x => x.u)), '°', v => zmenVsetky('strecha', p => p.hrany.forEach(x => { x.u = v; })), {max: 89}),
+      out.push(cast(pocet(R.length, 'Strecha', 'Strechy')), pole('Sklon', spolocne(R, r => spolocne(r.hrany.filter(x => x.d === 'sklon'), x => x.u)), '°', v => zmenVsetky('strecha', p => p.hrany.forEach(x => { x.u = v; })), {max: 89}),
         pole('Presah', spolocne(R, r => r.presah), 'mm', v => zmenVsetky('strecha', p => { p.presah = v; }), {min: 0}),
-        pole('Odkvap od vrchu stien', spolocne(R, r => r.dz || 0), 'mm', v => zmenVsetky('strecha', p => { p.dz = v; }), {min: -1e5}));
-      if (R.length === 1) { const r = R[0];
-        out.push(cast('Hrany'), ...r.hrany.map((x, i) => { const a = r.body[i], b = r.body[(i + 1) % r.body.length];
-          return h('div', {trieda: 'rp-hr'}, h('span', {}, (i + 1) + ' · ' + (dlzka(odcitaj(b, a)) / 1000).toFixed(2).replace('.', ',') + ' m'),
-            h('div', {trieda: 'rp-seg'}, DRUHY_HRAN.map(([d, n]) => h('button', {type: 'button', trieda: x.d === d ? 'on' : '', onclick: () => zmenVsetky('strecha', p => { p.hrany[i].d = d; })}, n))),
-            x.d !== 'stit' ? pole('', x.u, '°', v => zmenVsetky('strecha', p => { p.hrany[i].u = v; }), {max: 89}) : h('i', {trieda: 'rp-hr-p'}),
-            h('button', {type: 'button', trieda: 'rp-hr-plus', title: 'pridať bod do stredu hrany', 'aria-label': 'pridať bod do stredu hrany', 'data-pridaj-bod': i, onclick: () => zmenVsetky('strecha', p => pridajBod(p, i))}, '+')); })); }
+        pole('Odkvap nad stenou', spolocne(R, r => r.dz || 0), 'mm', v => zmenVsetky('strecha', p => { p.dz = v; }), {min: -1e5}));
     }
     // kontrola prenikania: pri vybratých prvkoch, kde zasahujú do iných a prečo (21. 12. používateľ)
     const m = S.p.model, cislo = id => (jePom(id) ? rozlozId(id).stena : id).toUpperCase(), kto = id => (jePom(id) ? 'Pomúrnica ' : 'Stena ') + cislo(id), koho = id => (jePom(id) ? 'pomúrnice ' : 'steny ') + cislo(id);
@@ -159,9 +166,11 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
   function vyberPlochy(ids) {
     const H = ids.map(id => { const {strecha, i} = rozlozPlochu(id), r = S.p.model.prvky.find(p => p.id === strecha); return r && r.hrany[i]; }).filter(Boolean);
     const uprav = fn => S.zmen(M => { for (const id of ids) { const {strecha, i} = rozlozPlochu(id), r = M.prvky.find(p => p.id === strecha); if (r && r.hrany[i]) fn(r.hrany[i]); } });
-    const druh = spolocne(H, x => x.d), out = [cast('Plocha'), seg('Druh', druh, DRUHY_HRAN, d => uprav(x => { x.d = d; }), 'data-druh')];
+    const druh = spolocne(H, x => x.d), out = [cast('Plocha'), seg('Druh', druh, DRUHY_HRAN, d => uprav(x => { x.d = d; }), 'data-druh')];      // hrany strechy sa nastavujú len cez plochu (21. 12. používateľ: „hrany z panela preč… pri tej danej rovine“)
     if (druh !== 'stit') out.push(pole('Sklon', spolocne(H, x => x.u), '°', v => uprav(x => { x.u = v; }), {max: 89}));
     if (druh === 'polvalba') out.push(pole('Výška polvalby', spolocne(H, x => x.pv || POLVALBA), 'mm', v => uprav(x => { x.pv = v; })));
+    if (ids.length === 1) { const {strecha, i} = rozlozPlochu(ids[0]);      // bod do stredu hrany tejto plochy
+      out.push(h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-pridaj-bod': i, onclick: () => S.zmen(M => { const r = M.prvky.find(p => p.id === strecha); if (r) pridajBod(r, i); })}, '+ Bod do stredu hrany')); }
     return out;
   }
 
@@ -171,7 +180,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     const uprav = fn => S.zmen(M => { const T = telesaStien(M.prvky.filter(p => p.typ === 'stena'));
       for (const id of ids) { const {stena, i} = rozlozId(id), w = M.prvky.find(p => p.id === stena); if (!w || !w.pom) continue; prevezmi(w, T.get(w.id).pom); if (w.pom.kusy[i]) fn(w, w.pom.kusy[i], i); } });
     const rozmer = (k, v) => S.zmen(M => { for (const id of ids) { const {stena, i} = rozlozId(id), w = M.prvky.find(p => p.id === stena); const x = w && w.pom && (w.pom.kusy ? w.pom.kusy[i] : w.pom); if (x) x[k] = v; } });      // naviazaná ostáva naviazaná
-    const out = [cast(nazovCasti), dvojica('Šírka × výška', [['šírka', spolocne(kusy, x => x.k.s), v => rozmer('s', v)], ['výška', spolocne(kusy, x => x.k.v), v => rozmer('v', v)]], 'mm')];
+    const out = [cast(nazovCasti), dvojica('Šírka × výška', [['šírka', spolocne(kusy, x => x.k.s), v => rozmer('s', v)], ['výška', spolocne(kusy, x => x.k.v), v => rozmer('v', v)]])];
     if (kusy.length === 1) {
       const {w} = kusy[0], k0 = w.pom.kusy ? kusy[0].k : w, n = kolmy(jednotkovy(odcitaj(k0.b, k0.a))), cislo = el => +el.value.replace(',', '.').replace(/\s/g, '');
       const vstup = (meno, ph = 'mm') => { const i = h('input', {value: '', inputmode: 'numeric', placeholder: ph, 'aria-label': meno}); i.addEventListener('keydown', ev => ev.stopPropagation()); return i; };

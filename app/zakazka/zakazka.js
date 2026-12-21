@@ -31,6 +31,7 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   const dolna = (o = {}) => { const nova = dolnaLista(Object.assign({naMriezku: on => mriezka(on), naCelyPohlad: () => SC.domov(P ? P.m3.obal() : null)}, o)); if (D) D.prvok.replaceWith(nova.prvok); else plocha.append(nova.prvok); D = nova; mriezka(sessionStorage.getItem(MK) !== '0'); };
   function mriezka(on) { try { sessionStorage.setItem(MK, on ? '1' : '0'); } catch (e) { /* nič */ } D.mriezka(on); SC.mriezka(on); }
   dolna();
+  SC.naDvojklikKolieska(() => SC.domov(P ? P.m3.obal() : null));      // dvojklik kolieskom = celý pohľad (ako tlačidlo v lište)
   function nastav(k) { pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) P.m3.pohlad(k); }
   nastav(pohlad); L.ohlasenie(caka);
   // jedno okno naraz (panel alebo Správca projektu); znova klik na ten istý panel ho zavrie

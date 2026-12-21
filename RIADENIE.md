@@ -86,3 +86,4 @@
 - 21. 12.: vybratá pomúrnica bola priesvitná – prebral som výber stien (priesvitný) pre všetky prvky a overil len steny. Opatrenie: pravidlá „Výber nemení podstatu prvku“ a „Nový druh prvku = každý stav overiť“ v CLAUDE.md + test nad všetkými druhmi.
 - 21. 12.: plné telesá (pomúrnica) vyzerali priehľadne – plochy telies v smere hodín boli otočené dnu (od začiatku); pri priesvitných stenách to nebolo vidno. Opatrenie: test „všetky plochy lícom von“ a snímka zblízka pri každom plnom prvku.
 - 21. 12.: štvrtýkrát poznámka doprostred riadku (zmazanie prestalo mazať). Opatrenie: kontrola bod 10 hľadá kód za poznámkou; poznámky vkladať VŽDY na samostatný riadok.
+- 21. 12.: Panel som spravil inak než schválenú ukážku (stĺpec „mm“, užšie hodnoty, iné popisy). Poučenie: kód presne podľa ukážky, potom snímka vedľa ukážky + test zarovnania (DIZAJN.md).

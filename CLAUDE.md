@@ -38,6 +38,7 @@ Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chc
 - VÝBER NEMENÍ PODSTATU PRVKU (21. 12. používateľ: „drevo nebolo priesvitné… sprav opatrenie“): výber, zvýraznenie pod kurzorom a ťahanie menia len farbu a obrys – plné ostane plné, priesvitné priesvitné. Stráži test nad všetkými druhmi prvkov.
 - NOVÝ DRUH PRVKU = KAŽDÝ STAV OVERIŤ: pri novom prvku (alebo novom stave) skontrolovať snímkou všetky stavy – bežný, pod kurzorom, vybratý, ťahaný – v 2D aj 3D, a porovnať so starou appkou zmeranou za behu. Riešenie urobené pre iný druh prvku nepreberať naslepo.
 - TELESO NIE V TELESE (21. 12. používateľ): okrem spojovacieho materiálu nič nesmie zasahovať do hmôt (rezivo v stene, pomúrnica cez pomúrnicu…). Prienik = chyba modelu (napr. nezadrapená krokva) – appka ho ukáže (červené hrany + dôvod v pravom paneli), kontrola `app/model/kolizie.js`. Každý nový druh telesa sa do nej zaradí a dostane dôvod prieniku.
+- DIZAJN PODĽA UKÁŽKY (21. 12. používateľ: „spravil si mi ukážku… a do programu mi to spravíš inak – prečo?“): pred zmenou vzhľadu si prečítaj `DIZAJN.md`; čo schválil na ukážke, sa spraví presne tak a overí snímkou vedľa ukážky.
 - VODOROVNÉ POSUVNÍKY NIE (20. 12. používateľ: „vodorovné posuvníky nie!!!!“) – nikde v appke; obsah sa má zmestiť (zalomiť, zúžiť), nikdy nie vodorovne posúvať.
 
 ## NOVÁ APPKA (od 20. 12. – stavia sa nanovo, používateľ: „postavme kompletne spolu novú verziu appky na novo postavenom základe“)

@@ -4,9 +4,9 @@ import {kolizie} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
 import {plochyStrechy, obrysStrechy, zmazPlochy} from '../../app/model/strecha.js';
 import {posunPrvky} from '../../app/model/posun.js';
-import {prichytenie} from '../../app/zakazka/prichytenie.js';
+import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
 import {tvarKresby, dlzkaKresby, platnaKresba, useky, TYPY} from '../../app/model/kresba.js';
-import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod} from '../../app/zakazka/uchopyStrechy.js';
+import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod, uprat} from '../../app/zakazka/uchopyStrechy.js';
 import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
 import {zoznamUchopov, navrh, popisNavrhu} from '../../app/zakazka/uchopy.js';
@@ -75,6 +75,28 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     chk('prichytenie: roh a stred pomúrnice na vrchu steny, stred líca, koniec osi', B.includes('6000,72.5,2800,koncove') && B.includes('3000,-72.5,2945,stredy') && B.includes('3000,150,0,stredy') && B.includes('0,0,0,koncove'), B.slice(0, 12).join(' | '));
     chk('prichytenie: hrany upravovanej steny sa nechytajú', C.hrany.length > 0 && prichytenie([w], {viditelny: () => true, podlazie: () => ({z: 0, h: 2800}), bez: new Set(['s1'])}).hrany.length === 0);
   }
+  { // ostrý uhol (pod 45°): bez pokosu – staršia stena končí rovno, novšia na jej líci, bez prieniku; pri 70° pokos ako doteraz
+    const sm = (deg, L = 3000) => [Math.round(-Math.cos(deg * Math.PI / 180) * L), Math.round(Math.sin(deg * Math.PI / 180) * L)];
+    const W25 = [st('s1', [-3000, 0], [0, 0]), st('s2', [0, 0], sm(25))], T = telesaStien(W25), B1 = T.get('s1').stena, B2 = T.get('s2').stena;
+    chk('ostrý uhol 25°: staršia stena končí rovno, novšia na jej líci, bez prieniku', Math.abs(B1[2][0] - B1[3][0]) < 1 && B1[2][0] < 100 && B2.filter(p => Math.abs(p[1] - 150) < 1).length === 2 && kolizie(W25, () => 0).length === 0, JSON.stringify([B1, B2]));
+    const B70 = telesaStien([st('s1', [-3000, 0], [0, 0]), st('s2', [0, 0], sm(70))]).get('s1').stena;
+    chk('uhol 70°: pokos (šikmý koniec)', Math.abs(B70[2][0] - B70[3][0]) > 50, JSON.stringify(B70));
+  }
+  { // druhy prichytenia (obrazovka = mm, dosah 10): priesečník, kolmo, dotyčnica, predĺženie, rovnobežne, stred a kvadrant kruhu
+    const vsetky = Object.fromEntries(TYPY_PRICHYTENIA.map(([k]) => [k, true])), o = {typy: vsetky, obr: q => q, px: 10};
+    const ci = (id, body) => ({id, typ: 'ciara', pd: 'p1', body, zavreta: false}), kr = {id: 'k1', typ: 'kruh', pd: 'p1', s: [500, 500], r: 100};
+    const C = prichytenie([ci('c1', [[0, 0], [100, 0]]), ci('c2', [[30, -20], [30, 60]]), kr], {viditelny: () => true, podlazie: () => ({z: 0, h: 0})});
+    const ch = (p, x = {}) => chyt(C, Object.assign({}, o, {p, mx: p[0], my: p[1]}, x));
+    const r1 = ch([32, 3]), r2 = ch([20, 6], {a: [20, 300]}), r3 = ch([403, 512]), r4 = ch([140, 2], {ziskane: [[100, 0]]}), r5 = ch([300, 203], {a: [200, 200], smery: [[100, 0]]}), r6 = ch([500, 497]), r7 = ch([601, 504]);
+    chk('prichytenie druhy: priesečník, kolmo, predĺženie, rovnobežne, stred a kvadrant kruhu', r1.druh === 'priesecnik' && r1.p.join() === '30,0' && r2.druh === 'kolmo' && r2.p.join() === '20,0' && r4.druh === 'predlzenie' && r4.p.join() === '140,0' && r5.druh === 'rovnobezne' && Math.abs(r5.p[1] - 200) < 1e-6 && r6.druh === 'stred' && r7.druh === 'kvadrant' && r7.p.join() === '600,500', JSON.stringify([r1, r2, r3, r4, r5, r6, r7]));
+    const t = chyt(C, Object.assign({}, o, {p: [414, 452], mx: 414, my: 452, a: [500, 300]})); chk('prichytenie: dotyčnica ku kruhu z posledného bodu', t && t.druh === 'dotycnica' && Math.abs(Math.hypot(t.p[0] - 500, t.p[1] - 500) - 100) < 1e-6 && Math.abs((t.p[0] - 500) * (t.p[0] - 500) + (t.p[1] - 500) * (t.p[1] - 300)) < 1e-6, JSON.stringify(t));
+    chk('prichytenie: vypnutý druh sa nechytá', !ch([32, 3], {typy: {}}));
+  }
+  { // strecha: bod, ktorý sa po posune ocitne na priamke, odpadne; ručne pridaný bod inde ostane
+    const r = {id: 'r1', typ: 'strecha', body: [[0, 0], [3000, 0], [6000, 0], [6000, 4000], [3000, 4000], [3000, 2000], [0, 2000]], hrany: Array.from({length: 7}, () => ({d: 'sklon', u: 35}))};
+    const N = navrhStrechy([r], {id: 'r1', k: 'h4', bod: [3000, 3000], pevny: [3000, 3000]}, [0, 3000]).find(x => x.id === 'r1');
+    chk('strecha: zbytočné body po posune hrany odpadnú, pridaný bod na dolnej hrane ostane', N.body.length === 5 && N.hrany.length === 5 && N.body.some(b => b[0] === 3000 && b[1] === 0), JSON.stringify(N.body));
+  }
   { // posun: stena aj s kusmi pomúrnice, plocha = celá strecha, kus pomúrnice sám, kresba
     const w = st('s1', [0, 0], [6000, 0]); w.pom = {s: 145, v: 45, kusy: [{a: [0, 0], b: [3000, 0], s: 145, v: 45}]};
     const w2 = st('s2', [0, 1000], [6000, 1000]); w2.pom = {s: 145, v: 45, kusy: [{a: [0, 1000], b: [6000, 1000], s: 145, v: 45}]};
@@ -85,6 +107,8 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   { // typy čiar: čiarky podľa vzoru × mierka, vzor pokračuje cez vrchol
     const c = {typ: 'ciara', body: [[0, 0], [100, 0], [100, 100]], ciara: 'ciarkovana', mierka: 1}, U = useky(c);
     chk('typ čiary: čiarkovaná 12/3 pri mierke 1 – čiarky a pokračovanie cez roh', JSON.stringify(U[0]) === '[[0,0],[12,0]]' && JSON.stringify(U[6]) === '[[90,0],[100,0]]' && JSON.stringify(U[7]) === '[[100,0],[100,2]]', JSON.stringify(U.slice(0, 8)));
+    const vl = useky({typ: 'ciara', body: [[0, 0], [100, 0]], ciara: 'vlnovka', mierka: 1});
+    chk('typ čiary: vlnovka (izolácia) – kľukatá čiara v pásme ±1,5 mm, začína a končí na čiare', vl.length === 50 && JSON.stringify(vl[0][0]) === '[0,0]' && vl[vl.length - 1][1][1] === 0 && Math.max(...vl.map(u => Math.abs(u[1][1]))) === 1.5);
     chk('typ čiary: plná = hrany, všetky typy majú platný vzor', useky(Object.assign({}, c, {ciara: 'plna'})).length === 2 && TYPY.length >= 9 && TYPY.every(t => t[3].length % 2 === 0 && t[3].every(v => v > 0) && t[2]));
   }
   { // kresba: tvar obdĺžnika a kruhu, dĺžka, kontrola súboru

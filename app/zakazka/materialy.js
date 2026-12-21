@@ -47,8 +47,16 @@ function znacka(kresli) {
 export const ZNACKY = {
   koncove: znacka((g, s, r) => g.rect(s - r, s - r, 2 * r, 2 * r)),      // koncový bod / roh = štvorec
   stredy: znacka((g, s, r) => { g.moveTo(s, s - r); g.lineTo(s + r, s + r * 0.8); g.lineTo(s - r, s + r * 0.8); g.closePath(); }),      // stred = trojuholník
+  kolmo: znacka((g, s, r) => { g.moveTo(s - r, s + r); g.lineTo(s + r, s + r); g.moveTo(s, s + r); g.lineTo(s, s - r); }),      // kolmo = ⊥
   hrany: znacka((g, s, r) => { g.moveTo(s - r, s - r); g.lineTo(s + r, s - r); g.lineTo(s - r, s + r); g.lineTo(s + r, s + r); g.closePath(); }),      // na čiare = presýpacie hodiny
-  vodiace: znacka((g, s, r) => { r *= 0.7; g.moveTo(s - r, s - r); g.lineTo(s + r, s + r); g.moveTo(s + r, s - r); g.lineTo(s - r, s + r); }),      // na vodiacej čiare = krížik
+  vodiace: znacka((g, s, r) => { r *= 0.7; g.moveTo(s - r, s); g.lineTo(s + r, s); g.moveTo(s, s - r); g.lineTo(s, s + r); }),      // na vodiacej čiare = plus
+  priesecnik: znacka((g, s, r) => { g.moveTo(s - r, s - r); g.lineTo(s + r, s + r); g.moveTo(s + r, s - r); g.lineTo(s - r, s + r); }),      // priesečník = X
+  stred: znacka((g, s, r) => g.arc(s, s, r, 0, 2 * Math.PI)),      // stred kruhu = krúžok
+  kvadrant: znacka((g, s, r) => { g.moveTo(s, s - r); g.lineTo(s + r, s); g.lineTo(s, s + r); g.lineTo(s - r, s); g.closePath(); }),      // kvadrant = kosoštvorec
+  dotycnica: znacka((g, s, r) => { g.arc(s, s + r * 0.25, r * 0.75, 0, 2 * Math.PI); g.moveTo(s - r, s - r * 0.5); g.lineTo(s + r, s - r * 0.5); }),      // dotyčnica = krúžok s čiarou
+  predlzenie: znacka((g, s, r) => { for (const x of [-r, -r / 3, r / 3]) { g.moveTo(s + x, s + r * 0.4 - (x + r) * 0.4); g.lineTo(s + x + r / 3.5, s + r * 0.4 - (x + r / 3.5 + r) * 0.4); } }),      // predĺženie = prerušovaná čiarka
+  rovnobezne: znacka((g, s, r) => { g.moveTo(s - r, s + r * 0.6); g.lineTo(s + r * 0.2, s - r); g.moveTo(s - r * 0.2, s + r); g.lineTo(s + r, s - r * 0.6); }),      // rovnobežne = //
 };
-export const UCHOP = {bod: kruh(2.5, '#16181B', '#C9D1DC'), nad: kruh(4, 'rgba(201,209,220,0.45)', '#FFFFFF'),
+export const UCHOP = {bod: kruh(2.5, '#16181B', '#C9D1DC'), stred: kruh(2, '#16181B', 'rgba(201,209,220,0.55)'),      // stred hrany: o kúsok menší a tlmenejší ako roh (21. 12. používateľ: „jemne rozlíšiť bodky v rohoch“)
+  nad: kruh(4, 'rgba(201,209,220,0.45)', '#FFFFFF'),
   lic: new THREE.LineBasicMaterial({color: 0xB03A48, transparent: true, depthTest: false, depthWrite: false, toneMapped: false})};

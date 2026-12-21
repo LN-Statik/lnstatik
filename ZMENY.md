@@ -1,6 +1,21 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 21:44 – Ostrý uhol stien (pod 45°) bez pokosu; pomúrnica bez pomúrnice na susednej stene končí kolmo; prichytenie: 10 druhov (priesečník, kolmo, dotyčnica, predĺženie, rovnobežne, stred/kvadrant kruhu…) s značkami; panel podľa ukážky (stĺpec 128 px, bez mm), strecha bez hrán (cez plochu), 10 typov čiar vrátane vlnovky, zoznam typov vedľa panela, vlastná farba, mierka vždy; obdĺžnik šírka Tab výška; náhľad pri písaní čísla ostáva pri kurzore; dvojklik kolieskom = celý pohľad; neplatná strecha = červený obrys + veta; zbytočné body strechy po posune odpadnú; jemnejšie stredové úchopy; tenký posuvník; DIZAJN.md
+- `app/model/kresba.js`
+- `app/model/steny.js`
+- `app/spolocne/skratky.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/prichytenie.js`
+- `app/zakazka/scena.js`
+- `app/zakazka/uchopyStrechy.js`
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-21 20:40 – Pamätá sa čiara steny; prichytenie na rohy a stredy všetkých prvkov (aj pomúrnica, v 3D vo svojej výške); vodiace čiary (voľba, predvolene vypnutá); nastavenia pomôcok pravým tlačidlom; značky prichytenia pri kurzore, kríž sa nemení nad úchopom; menšie úchopy; jemnejšia pomocná čiara; Posunúť (V)
 - `app/model/posun.js`
 - `app/spolocne/ikonyK.js`

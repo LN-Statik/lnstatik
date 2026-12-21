@@ -7,6 +7,9 @@
 // Vlastník: tento súbor; zvonka telesaStien(steny) → Map(id → {stena:[body…], pom:[body…] | null}) (v uzle môže mať koniec viac bodov).
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, rovnake} from './rovina.js';
 
+// POKOS_MIN (21. 12. používateľ: „daj podľa teba najvhodnejšiu alternatívu“ → A): pri uhle medzi stenami ostrejšom ako POKOS_MIN° sa roh L nespraví pokosom –
+// staršia stena (skôr v zozname) skončí rovno za novšou a novšia skončí na jej líci (bez dlhej špičky).
+export const POKOS_MIN = 45;
 const TOL = 5, UZOL_ROVNA = 20;      // mm – koniec steny sa „dotýka“ inej steny (zhoda bodov pri kreslení s prichytením je presná)
 const sirka = (w, cast) => cast === 'pom' ? w.pom.s : w.t;
 
@@ -36,7 +39,14 @@ function styk(w, k, u, steny) {
     const kO = rovnake(o.a, P, TOL) ? 'a' : rovnake(o.b, P, TOL) ? 'b' : null;
     if (kO) {      // roh L: pokos – obe steny končia na uhlopriečke z vnútorného do vonkajšieho rohu lícov (21. 12. používateľ)
       const dO = odcitaj(o[kO === 'a' ? 'b' : 'a'], P), dW = odcitaj(w[k === 'a' ? 'b' : 'a'], P), sw = Math.sign(skalar(kolmy(u), dO)) || 1, so = Math.sign(skalar(no, dW)) || 1;
+      if (ostryUhol(dO, dW)) {      // ostrý uhol: novšia stena končí na líci staršej, staršia rovno za novšou
+        if (steny.indexOf(w) > steny.indexOf(o)) return lic(so);
+        return cast => { const hw = sirka(w, cast) / 2, ho = (cast === 'pom' && o.pom ? o.pom.s : o.t) / 2, F = plus(w.a, kolmy(u), sw * hw);
+          const s = Math.max(0, ...[1, -1].map(zn => { const X = priesecnik(F, u, plus(o.a, no, zn * ho), uo); return X ? skalar(odcitaj(X, P), von) : 0; }));
+          return [plus(P, von, s), kolmy(u)]; };
+      }
       return cast => { const hw = sirka(w, cast) / 2, ho = (cast === 'pom' && o.pom ? o.pom.s : o.t) / 2;
+        if (cast === 'pom' && !o.pom) { const X = priesecnik(P, u, ...lic(-so)(cast)); if (X) return [X, kolmy(u)]; }      // druhá stena bez pomúrnice: pomúrnica končí kolmo až po vonkajší líc (21. 12. používateľ: „nech nekončí šikmo“)
         const roh = zn => priesecnik(plus(w.a, kolmy(u), zn * sw * hw), u, plus(o.a, no, zn * so * ho), uo);      // +1 vnútorný, −1 vonkajší roh
         const I = roh(1), V = roh(-1); return I && V ? [I, jednotkovy(odcitaj(V, I))] : lic(strana)(cast); };
     }
@@ -45,6 +55,8 @@ function styk(w, k, u, steny) {
   }
   return null;
 }
+
+const ostryUhol = (d1, d2) => Math.acos(Math.max(-1, Math.min(1, skalar(jednotkovy(d1), jednotkovy(d2))))) * 180 / Math.PI < POKOS_MIN - 1e-6;
 
 // steny s koncom v tom istom bode ako koniec k steny w (uzol = aspoň 3 steny spolu), inak null
 function vUzle(w, k, steny) {

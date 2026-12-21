@@ -1,0 +1,26 @@
+# Dizajn – princíp ukážok, ktoré používateľ schválil (21. 12.: „ten štýl, čo si robil pri týchto ukážkach, je dobrý… odlož si ten princíp“)
+
+## Postup
+1. Pri novej obrazovke alebo paneli najprv **ukážka** (obrázok v rozhovore), až po „áno“ kód.
+2. Kód podľa ukážky **presne** – rozloženie, texty, poradie, šírky. Nič navyše (žiadny stĺpec „mm“, žiadne vysvetlivky), nič nevynechať.
+3. Po zmene **snímka vedľa ukážky** a meranie (pravé okraje hodnôt zarovnané, šírka hodnôt 128 px) – test to stráži (`panel … ako schválená ukážka`).
+
+## Panel (karta) – rozmery a farby
+- Karta: pozadie `#16181B`, zaoblenie 14 px, odsadenie 12–16 px, písmo 12 px, sivý text `#8A96A3`.
+- Nadpis: názov 13–14 px, hrubšie (650), biely `#F2F4F6` + **značka** prvku (S1, C1) v malom sivom štítku.
+- Časti: malý nadpis VEĽKÝMI písmenami 10,5 px, riedko (0,08 em), sivý; nad ním tenká čiara `rgba(255,255,255,.06)` (prvá časť pod nadpisom bez čiary). Prepínač časti (napr. Pomúrnica) vpravo v nadpise.
+- Riadok: **popis vľavo** (sivý), **hodnota vpravo** v „tablete“ šírky **128 px**, výška 28 px, zaoblenie 9 px, pozadie `rgba(255,255,255,.06)`, text `#E8EEF5` 12,5 px hrubší, na stred.
+- Čo patrí k sebe, je v jednej tablete: `300 × 2800`, `145 × 45`, `0,5 · 20` (oddeľovač sivý).
+- Len na čítanie (dĺžka): hodnota bez tablety, hrubšia, zarovnaná vpravo.
+- Jednotka mm sa nepíše (jednotka appky); iná jednotka (°) malá sivá v tablete.
+- Voľba z mála možností: segmenty cez celú šírku (Väzníky · Klasika · Vlastná); aktívny segment svetlejší.
+- Ikony namiesto slov, keď je to jasné (os / ľavý / pravý líc); názov v bubline; aktívna ikona vo farbe, ktorú má na ploche (líc = bordová `#B03A48`).
+- Farby: štvorčeky 16 px, zaoblenie 4 px, vybratý s bielym rámčekom; posledný = vlastná farba (dúha).
+- Zoznam s ukážkami (typ čiary): **zvlášť vedľa panela**, každá položka = ukážka + názov + malý sivý popis.
+- Zmazať: tlačidlo cez celú šírku s červeným obrysom.
+- Prepínač: 28 × 16 px, zapnutý vínový `#8E2A40`.
+
+- Posuvník (zvislý): tenký 8 px, bez šípok, tmavý polopriesvitný, pod kurzorom svetlejší – jeden pre celú appku (styl.css).
+
+## Ukážky v rozhovore
+- Rovnaké farby a rozmery ako appka (tmavé karty, tablety, segmenty), viac variant vedľa seba s krátkym popisom pod každou; pri geometrii (steny, rohy) skutočne vypočítaný tvar, nie od oka.
