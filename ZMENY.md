@@ -1,6 +1,13 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 06:54 – prihlásenie rýchlejšie: po kliknutí hneď obrazovka načítavania (prihlásenie beží pod ňou), výzva a kľúč zariadenia pripravené vopred, server menej kôl s databázou (zlúčené dotazy) a beží bližšie k databáze; kľúč zariadenia sa nevytvorí dvakrát
+- `api/src/jadro/jadro.js`
+- `app/jadro/api.js`
+- `app/jadro/obrazovka.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css
+- `app/jadro/zariadenie.js`
+- `app/start.js`
+
 ## 2026-12-21 06:45 – po prihlásení obrazovka načítavania s plynulým pásom priebehu (overenie, priečinok projektov, server); výber zákaziek sa ukáže až hotový
 - `app/obrazovky/projekty.js`
 - `app/spolocne/nacitanie.js`

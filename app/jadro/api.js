@@ -1,5 +1,5 @@
 // Spojenie so serverom. Jediné miesto, ktoré pozná token relácie (drží sa len v tejto karte prehliadača, po zatvorení zmizne).
-import {podpis} from './zariadenie.js';
+import {podpis, pripravKluc} from './zariadenie.js';
 
 const MIESTNE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 export const API = MIESTNE && sessionStorage.getItem('lns_test_api') || 'https://lnstatik-jadro.lnstatika.workers.dev';   // iný server len pri skúšaní na vlastnom počítači
@@ -23,5 +23,9 @@ export async function volaj(cesta, telo) {
   return j;
 }
 
-// požiadavka podpísaná týmto zariadením (vždy s novou výzvou servera)
-export async function volajPodpisane(cesta, telo) { const {vyzva} = await volaj('/jadro/vyzva', {}); return volaj(cesta, Object.assign({}, telo, await podpis(vyzva))); }
+// požiadavka podpísaná týmto zariadením (vždy s novou výzvou servera; každá výzva platí raz)
+// rýchlosť: výzvu aj kľúč zariadenia si appka pripraví vopred, kým človek píše heslo (výzva platí 2 min, použije sa najviac 90 s stará)
+let pripravena = null;
+export function pripravPodpis() { pripravKluc().catch(() => {}); pripravena = {cas: Date.now(), vyzva: volaj('/jadro/vyzva', {}).then(j => j.vyzva).catch(() => null)}; }
+async function novaVyzva() { const x = pripravena; pripravena = null; if (x && Date.now() - x.cas < 90000) { const v = await x.vyzva; if (v) return v; } return (await volaj('/jadro/vyzva', {})).vyzva; }
+export async function volajPodpisane(cesta, telo) { return volaj(cesta, Object.assign({}, telo, await podpis(await novaVyzva()))); }

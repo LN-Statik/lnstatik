@@ -12,10 +12,10 @@ import {nastavenia} from './obrazovky/nastavenia.js';
 const koren = document.getElementById('appka');
 let ja = null, ohlasenie = null, prva = true, uprac = null;
 
-async function spusti() {
+async function spusti(N0) {
   if (!mamRelaciu()) return prihlasenie(koren, spusti);
   // obrazovka načítavania: overenie prihlásenia → projekty (priečinok + server) → až potom sa ukáže výber zákaziek
-  const N = nacitanie(koren); N.krok(0.4, 'Overujem prihlásenie', 700);
+  const N = N0 || nacitanie(koren); N.krok(0.45, 'Overujem prihlásenie', 700);      // po prihlásení pokračuje tá istá obrazovka (bez preblikutia)
   try { ja = await volaj('/jadro/ja'); } catch (e) { zabudniRelaciu(); return prihlasenie(koren, spusti); }
   if (ja.zmenaHesla) return zmenaHesla(koren, spusti);
   const naProjekty = !CISLO.test(trasa()) && trasa() !== '/nastavenia';

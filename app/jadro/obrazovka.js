@@ -1,7 +1,8 @@
 // Prihlasovacia obrazovka – súčasť jadra. Vzhľad ako v starej appke (karta „Sign in“ so zámkom, oko pri hesle, Remember me, malé LN, vrstevnice).
 // Kroky určuje server (krok: totp-nastav / kod / caka / hotovo). Meno a heslo sa držia len v pamäti počas prihlasovania a potom sa zahodia.
 import {h, vymen, qrSvg, ikona, zamok, logo, pozadie, lenCisla} from '../spolocne/ui.js';
-import {volaj, volajPodpisane, ulozRelaciu, ChybaServera} from './api.js';
+import {volaj, volajPodpisane, ulozRelaciu, ChybaServera, pripravPodpis} from './api.js';
+import {nacitanie} from '../spolocne/nacitanie.js';
 import qrcode from '../vendor/qrcode.js';
 
 // „Remember me“ – pamätá si len prihlasovacie meno (nič citlivé)
@@ -20,19 +21,19 @@ function poleHesla(meno, popis, x = {}) {
 }
 
 export function prihlasenie(koren, hotovo) {
-  let udaje = null, cakanie = 0;
-  const karta = obal(koren), zaver = () => { udaje = null; clearTimeout(cakanie); };
+  let udaje = null, cakanie = 0, karta = obal(koren);
+  const zaver = () => { udaje = null; clearTimeout(cakanie); }, k = () => { if (!karta.isConnected) karta = obal(koren); return karta; };      // po obrazovke načítavania sa karta postaví znova
 
   // spoločný formulár kroku; odoslanie len raz naraz
-  function krok({nadpis, text, polia = [], tlacidlo, spat, odosli, navyse, poTlacidle}) {
-    const chyba = h('p', {trieda: 'pr-chyba', role: 'alert'}), ok = h('button', {trieda: 'pr-ok', type: 'submit'}, tlacidlo);
+  function krok({nadpis, text, polia = [], tlacidlo, spat, odosli, navyse, poTlacidle, chybaText = ''}) {
+    const chyba = h('p', {trieda: 'pr-chyba', role: 'alert'}, chybaText), ok = h('button', {trieda: 'pr-ok', type: 'submit'}, tlacidlo);
     const f = h('form', {trieda: 'pr-f', novalidate: true}, ...hlavicka(nadpis, text), navyse || null, ...polia, poTlacidle || null, ok,
       spat ? h('button', {trieda: 'pr-odkaz', type: 'button', onclick: spat}, 'Späť') : null, chyba, pata());
     f.addEventListener('submit', async ev => { ev.preventDefault(); if (ok.disabled) return; ok.disabled = true; chyba.textContent = '';
       try { await odosli(); } catch (e) { chyba.textContent = e instanceof ChybaServera ? e.message : 'Niečo sa nepodarilo – skús znova'; } finally { ok.disabled = false; } });
-    vymen(karta, f); const p = [...f.querySelectorAll('input:not([type=checkbox])')].find(i => !i.value); if (p) p.focus();
+    vymen(k(), f); const p = [...f.querySelectorAll('input:not([type=checkbox])')].find(i => !i.value); if (p) p.focus();
   }
-  const hodnota = meno => (karta.querySelector(`input[name="${meno}"]`) || {}).value || '';
+  const hodnota = meno => (k().querySelector(`input[name="${meno}"]`) || {}).value || '';
 
   // výsledok od servera → ďalší krok
   async function dalej(r) {
@@ -44,14 +45,19 @@ export function prihlasenie(koren, hotovo) {
     throw new ChybaServera(0, 'Neznámy krok prihlásenia');
   }
 
-  function formular() {
-    zaver(); const posledne = zapamatane();
+  function formular(chybaText = '', meno = '') {
+    zaver(); pripravPodpis(); const posledne = meno || zapamatane();
     const rm = h('input', {type: 'checkbox', name: 'rm', checked: !!posledne});
     krok({nadpis: 'Sign in', text: 'Welcome back. Please enter your details.', tlacidlo: 'Sign in',
       polia: [pole('meno', 'Username', {autocomplete: 'username', placeholder: 'Username (e.g. j.novak)', value: posledne || null}), poleHesla('heslo', 'Password', {autocomplete: 'current-password', placeholder: 'Password'})],
-      navyse: null, poTlacidle: h('label', {trieda: 'pr-rm'}, rm, 'Remember me'),
+      poTlacidle: h('label', {trieda: 'pr-rm'}, rm, 'Remember me'), chybaText,
+      // po kliknutí hneď obrazovka načítavania; prihlásenie beží pod ňou (21. 12. používateľ: „to, čo tam čakám, by mohlo robiť počas načítavania“)
       odosli: async () => { const meno = hodnota('meno').trim().toLowerCase(), heslo = hodnota('heslo'); if (!meno || !heslo) throw new ChybaServera(0, 'Enter username and password');
-        zapamataj(rm.checked ? meno : ''); udaje = {meno, heslo}; await dalej(await volajPodpisane('/jadro/prihlasit', udaje)); }});
+        zapamataj(rm.checked ? meno : ''); udaje = {meno, heslo};
+        const N = nacitanie(koren); N.krok(0.3, 'Prihlasujem', 900); let r;
+        try { r = await volajPodpisane('/jadro/prihlasit', udaje); } catch (e) { return formular(e instanceof ChybaServera ? e.message : 'Niečo sa nepodarilo – skús znova', meno); }
+        if (r.krok === 'hotovo' && !r.zalozne) { ulozRelaciu(r.token); zaver(); return hotovo(N); }      // ďalej pokračuje tá istá obrazovka načítavania
+        k(); return dalej(r); }});
   }
 
   function kod(zalozny = false) {
@@ -74,13 +80,13 @@ export function prihlasenie(koren, hotovo) {
   function zalozne(kody, pokracuj) {
     const ok = h('button', {trieda: 'pr-ok', type: 'button', disabled: true, onclick: pokracuj}, 'Pokračovať');
     const ch = h('input', {type: 'checkbox', onchange: () => { ok.disabled = !ch.checked; }});
-    vymen(karta, h('div', {trieda: 'pr-f'}, ...hlavicka('Záložné kódy', 'Ak stratíš mobil alebo počítač, prihlásiš sa jedným z týchto kódov. Každý platí raz. Zapíš si ich alebo vytlač – znova sa už neukážu.'),
+    vymen(k(), h('div', {trieda: 'pr-f'}, ...hlavicka('Záložné kódy', 'Ak stratíš mobil alebo počítač, prihlásiš sa jedným z týchto kódov. Každý platí raz. Zapíš si ich alebo vytlač – znova sa už neukážu.'),
       h('ol', {trieda: 'pr-kody'}, kody.map(k => h('li', {}, k))), h('label', {trieda: 'pr-rm'}, ch, 'Mám ich bezpečne uložené'), ok, pata()));
   }
 
   function caka(listok) {
     const stav = h('p', {trieda: 'pr-pod'}, 'Toto zariadenie je nové. Správca ho musí schváliť v nastaveniach. Keď ho schváli, prihlásim ťa sám.');
-    vymen(karta, h('div', {trieda: 'pr-f'}, ...hlavicka('Čaká na schválenie'), stav, h('div', {trieda: 'pr-cakam', 'aria-hidden': 'true'}),
+    vymen(k(), h('div', {trieda: 'pr-f'}, ...hlavicka('Čaká na schválenie'), stav, h('div', {trieda: 'pr-cakam', 'aria-hidden': 'true'}),
       h('button', {trieda: 'pr-odkaz', type: 'button', onclick: formular}, 'Zrušiť'), pata()));
     const skus = async () => { if (!karta.isConnected || !karta.querySelector('.pr-cakam')) return;
       try { const r = await volajPodpisane('/jadro/cakanie', {listok}); if (r.krok === 'hotovo') return dalej(r); }

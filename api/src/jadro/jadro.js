@@ -32,7 +32,8 @@ const now = () => Date.now();
 
 // ---------- pomocné ----------
 const db = env => env.JADRO;
-const udalost = (env, pouzivatel, typ, ip, detail = '') => db(env).prepare('INSERT INTO udalosti (cas,pouzivatel,typ,ip,detail) VALUES (?,?,?,?,?)').bind(now(), pouzivatel, typ, ip, String(detail).slice(0, 300)).run();
+const udalostSt = (env, pouzivatel, typ, ip, detail = '') => db(env).prepare('INSERT INTO udalosti (cas,pouzivatel,typ,ip,detail) VALUES (?,?,?,?,?)').bind(now(), pouzivatel, typ, ip, String(detail).slice(0, 300));
+const udalost = (...a) => udalostSt(...a).run();
 const loginOk = s => typeof s === 'string' && /^[a-z0-9._-]{2,40}$/.test(s);
 const hesloOk = s => typeof s === 'string' && s.length >= 1 && s.length <= 200;
 
@@ -51,24 +52,25 @@ async function zabezpecSpravcu(env) {
   await db(env).prepare("INSERT OR IGNORE INTO pouzivatelia (login,meno,rola,heslo_hash,heslo_sol,zmena_hesla,vytvoreny) VALUES (?,?,'spravca',?,?,?,?)").bind(env.ADMIN_LOGIN, env.ADMIN_NAME || env.ADMIN_LOGIN, h, sol, env.ADMIN_PASSWORD.length < HRANICE.hesloMin ? 1 : 0, now()).run();
 }
 
-// jednorazová výzva: musí existovať a nevypršať; po použití zmizne
-async function spotrebujVyzvu(env, nonce) {
-  if (typeof nonce !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(nonce)) return false;
-  const r = await db(env).prepare('DELETE FROM vyzvy WHERE nonce=? RETURNING vyprsi').bind(nonce).first(); return !!(r && r.vyprsi > now());
-}
-// podpis zariadenia nad výzvou → {kluc, id} alebo chyba
-async function zariadenieZ(env, b) {
+// podpis zariadenia nad jednorazovou výzvou (výzva musí existovať a nevypršať; po použití zmizne) → {kluc, id} alebo chyba
+// pred = príkaz, ktorý sa vykoná v tom istom kole s databázou (rýchlosť), kontrola(výsledok) ho vyhodnotí ešte pred výzvou
+async function zariadenieZ(env, b, pred = null, kontrola = null) {
   const k = klucZ(b.kluc); if (!k) chyba(400, 'Chýba kľúč zariadenia');
-  if (!(await spotrebujVyzvu(env, b.vyzva))) chyba(400, 'Výzva vypršala – skús znova');
+  if (typeof b.vyzva !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(b.vyzva)) chyba(400, 'Výzva vypršala – skús znova');
+  const R = await db(env).batch([...(pred ? [pred] : []), db(env).prepare('DELETE FROM vyzvy WHERE nonce=? RETURNING vyprsi').bind(b.vyzva)]);
+  if (kontrola) kontrola(R[0].results);
+  const v = R[R.length - 1].results[0]; if (!v || v.vyprsi <= now()) chyba(400, 'Výzva vypršala – skús znova');
   if (!(await podpisSedi(k, b.vyzva, b.podpis))) chyba(400, 'Podpis zariadenia nesedí');
   return {kluc: k, id: await odtlacok(k)};
 }
 
-async function novaRelacia(env, login, zar, ip) {
+// nová relácia; všetky zápisy (aj „dalsie“ – záznam udalosti a pod.) v jednom kole s databázou
+async function novaRelacia(env, login, zar, ip, dalsie = []) {
   const t = token(), cas = now();
-  await db(env).prepare('INSERT INTO relacie (token_hash,pouzivatel,zariadenie,vytvorena,posledna,ip) VALUES (?,?,?,?,?,?)').bind(await sha256(t), login, zar, cas, cas, ip).run();
-  await db(env).prepare('UPDATE zariadenia SET naposledy=?, ip=? WHERE pouzivatel=? AND id=?').bind(cas, ip, login, zar).run();
-  await db(env).prepare('DELETE FROM relacie WHERE vytvorena<? OR posledna<?').bind(cas - HRANICE.relaciaMax, cas - HRANICE.relaciaNecinnost).run();
+  await db(env).batch([...dalsie,
+    db(env).prepare('INSERT INTO relacie (token_hash,pouzivatel,zariadenie,vytvorena,posledna,ip) VALUES (?,?,?,?,?,?)').bind(await sha256(t), login, zar, cas, cas, ip),
+    db(env).prepare('UPDATE zariadenia SET naposledy=?, ip=? WHERE pouzivatel=? AND id=?').bind(cas, ip, login, zar),
+    db(env).prepare('DELETE FROM relacie WHERE vytvorena<? OR posledna<?').bind(cas - HRANICE.relaciaMax, cas - HRANICE.relaciaNecinnost)]);
   return t;
 }
 async function novyListok(env, ucel, login, zar, data, trvanie) {
@@ -91,9 +93,11 @@ async function kodSedi(env, u, kod) {
 }
 
 // rozhodnutie o zariadení po overení hesla (a pri prvom prihlásení po nastavení appky)
-async function krokZariadenia(env, u, zar, b, ip, ua, kraj, pouzitKod) {
-  const z = await db(env).prepare('SELECT stav FROM zariadenia WHERE pouzivatel=? AND id=?').bind(u.login, zar.id).first();
-  if (z && z.stav === 'povolene') { await udalost(env, u.login, 'prihlasenie', ip, popis(ua)); return {krok: 'hotovo', token: await novaRelacia(env, u.login, zar.id, ip)}; }
+// zPred = stav zariadenia, ak už je načítaný; dalsie = zápisy, ktoré sa majú vykonať v každej vetve (spolu s reláciou, ak vznikne)
+async function krokZariadenia(env, u, zar, b, ip, ua, kraj, pouzitKod, zPred, dalsie = []) {
+  const z = zPred !== undefined ? zPred : await db(env).prepare('SELECT stav FROM zariadenia WHERE pouzivatel=? AND id=?').bind(u.login, zar.id).first();
+  if (z && z.stav === 'povolene') return {krok: 'hotovo', token: await novaRelacia(env, u.login, zar.id, ip, [...dalsie, udalostSt(env, u.login, 'prihlasenie', ip, popis(ua))])};
+  if (dalsie.length) await db(env).batch(dalsie);
   if (z && z.stav === 'zamietnute') { await udalost(env, u.login, 'zamietnute-zariadenie', ip, popis(ua)); chyba(403, 'Toto zariadenie bolo zamietnuté. Kontaktuj správcu.'); }
   // nové zariadenie: najprv kód z overovacej appky (alebo záložný kód), aby žiadosť nemohol poslať niekto len s heslom
   let zal = false;
@@ -127,17 +131,19 @@ export async function jadro(req, env, cesta, b, ip, kraj) {
 
   if (cesta === '/jadro/prihlasit') {
     const login = String(b.meno || '').trim().toLowerCase(); if (!loginOk(login) || !hesloOk(b.heslo)) chyba(401, ZLE);
-    if (await zamknute(env, 'ip:' + ip) || await zamknute(env, 'm:' + login)) chyba(429, 'Priveľa pokusov – skús neskôr');
-    const zar = await zariadenieZ(env, b); await zabezpecSpravcu(env);
-    const u = await db(env).prepare('SELECT * FROM pouzivatelia WHERE login=?').bind(login).first();
+    // rýchlo: zámok + výzva v jednom kole, používateľ + zariadenie v druhom, zápisy v treťom (21. 12. používateľ: „pár sekúnd, kým prejde na načítavanie“)
+    const zar = await zariadenieZ(env, b, db(env).prepare('SELECT 1 x FROM pokusy WHERE kluc IN (?,?) AND zamknute_do>? LIMIT 1').bind('ip:' + ip, 'm:' + login, now()), r => { if (r.length) chyba(429, 'Priveľa pokusov – skús neskôr'); });
+    const [ru, rz] = await db(env).batch([db(env).prepare('SELECT * FROM pouzivatelia WHERE login=?').bind(login), db(env).prepare('SELECT stav FROM zariadenia WHERE pouzivatel=? AND id=?').bind(login, zar.id)]);
+    let u = ru.results[0] || null; const zPred = rz.results[0] || null;
+    if (!u) { await zabezpecSpravcu(env); u = await db(env).prepare('SELECT * FROM pouzivatelia WHERE login=?').bind(login).first(); }      // prvý správca vznikne len pri úplne prázdnej databáze
     const h = await hesloHash(env.JADRO_TAJNE, b.heslo, u ? u.heslo_sol : 'AAAAAAAAAAAAAAAAAAAAAA');   // aj pre neexistujúce meno rovnaká práca (čas neprezradí, či meno existuje)
     if (!u || !u.aktivny || !rovnake(h, u.heslo_hash)) { await chybaPrihlasenia(env, login, ip); await udalost(env, login, 'zle-heslo', ip, popis(ua)); chyba(401, ZLE); }
-    await db(env).prepare('DELETE FROM pokusy WHERE kluc=?').bind('m:' + login).run();
-    if (!u.totp_tajne) {   // prvé prihlásenie: nastaviť overovaciu appku
+    const vycisti = db(env).prepare('DELETE FROM pokusy WHERE kluc=?').bind('m:' + login);
+    if (!u.totp_tajne) { await vycisti.run();   // prvé prihlásenie: nastaviť overovaciu appku
       // QR je pri každom pokuse ten istý (vytvorí sa raz), aby v mobile nevznikali ďalšie kontá – zmení sa až po potvrdení
       let tz = u.totp_nove; if (!tz) { tz = await zasifruj(env.JADRO_TAJNE, base32(nahodne(20))); await db(env).prepare('UPDATE pouzivatelia SET totp_nove=? WHERE login=? AND totp_nove IS NULL').bind(tz, login).run(); tz = (await db(env).prepare('SELECT totp_nove FROM pouzivatelia WHERE login=?').bind(login).first()).totp_nove; }
       const t32 = await desifruj(env.JADRO_TAJNE, tz); return {krok: 'totp-nastav', listok: await novyListok(env, 'totp', login, zar.id, JSON.stringify({t: tz, k: zar.kluc}), HRANICE.listokTotp), tajne: t32, uri: totpUri(t32, login)}; }
-    return krokZariadenia(env, u, zar, b, ip, ua, kraj, false);
+    return krokZariadenia(env, u, zar, b, ip, ua, kraj, false, zPred, [vycisti]);
   }
 
   if (cesta === '/jadro/totp-potvrd') {

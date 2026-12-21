@@ -4,6 +4,10 @@ main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
+# server beží tam, odkiaľ má najbližšie k databázam (prihlásenie robí niekoľko dotazov za sebou – 21. 12. „pár sekúnd, kým prejde na načítavanie“)
+[placement]
+mode = "smart"
+
 # vlastná databáza prihlásenia – nič iné do nej nesiaha
 [[d1_databases]]
 binding = "JADRO"

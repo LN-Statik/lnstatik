@@ -13,7 +13,7 @@ let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; 
 const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true});
 const W = ms => new Promise(r => setTimeout(r, ms)), caka30 = async () => { const k = krokTeraz(); while (krokTeraz() === k) await W(500); };
 async function karta(ctx) { const p = await ctx.newPage(); await p.setViewport({width: 1280, height: 800}); const E = []; p.on('pageerror', e => E.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/status of (401|403)/.test(m.text())) E.push(m.text()); });      /* 401/403 = očakávané odpovede pri zlom hesle */ p.on('dialog', d => { E.push('DIALÓG ' + d.message()); d.dismiss(); }); p.U = []; p.on('request', q => p.U.push(q.url()));
-  await p.goto('http://localhost:8788/'); await p.evaluate(a => sessionStorage.setItem('lns_test_api', a), API); await p.reload(); await p.waitForSelector('input[name=meno]'); p.E = E; return p; }
+  await p.evaluateOnNewDocument(a => sessionStorage.setItem('lns_test_api', a), API); await p.goto('http://localhost:8788/'); await p.waitForSelector('input[name=meno]');      /* skúšobný server ešte pred štartom appky */ p.E = E; return p; }
 const pis = async (p, n, t) => { await p.click(`input[name=${n}]`, {clickCount: 3}); await p.type(`input[name=${n}]`, t); };
 const nadpis = p => p.$eval('h1', e => e.textContent).catch(() => '');
 const cakajNadpis = async (p, t) => { for (let i = 0; i < 40; i++) { if (await nadpis(p) === t) return true; await W(250); } return false; };
@@ -87,6 +87,9 @@ try {
   chk('druhý nie je správca-ikona ok', !!(await B.$('a[href="#/nastavenia"]')));
   // odhlásenie
   await B.click('.zl-logo'); await B.click('.zl-menu button'); chk('odhlásenie', await cakajNadpis(B, 'Sign in'));
+  // známe zariadenie: po kliknutí hneď obrazovka načítavania, prihlásenie beží pod ňou
+  await pis(B, 'meno', 'l.nagy'); await pis(B, 'heslo', HESLO1); const t0 = Date.now(); await B.click('button[type=submit]'); await B.waitForSelector('.nc', {timeout: 2000}).catch(() => null);
+  chk('po kliknutí hneď načítavanie', Date.now() - t0 < 400, (Date.now() - t0) + ' ms'); chk('potom výber zákaziek', await cakajNadpis(B, 'Otvoriť zákazku'));
   chk('bez chýb v prehliadači', !A.E.length && !B.E.length, [...A.E, ...B.E].join(' | '));
 } catch (e) { zle++; console.log('CHYBA TESTU', e); }
 finally { await br.close(); web.close(); stop(); }
