@@ -37,10 +37,11 @@ export function model3d(SC, S, Z) {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
     const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], prvky = docasneP || m.prvky, vyber = id => vybrane.has(id) || zvyrazni.has(id);
     const steny = prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny), kusy = [];
-    for (const w of steny) {      // murivo a pomúrnica každej viditeľnej steny; telesá v rovnakej výške majú spoločný obrys
-      const z = pd(w.pd).z, vrchMuriva = z + w.v - (w.pom ? w.pom.v : 0), t = T.get(w.id);
-      if (Z.viditelny(w, 'stena')) kusy.push({w, druh: 'stena', B: t.stena, z0: z, z1: vrchMuriva});
-      if (w.pom && Z.viditelny(w, 'pom')) kusy.push({w, druh: 'pom', B: t.pom, z0: vrchMuriva, z1: z + w.v});
+    for (const w of steny) {      // telesá v rovnakej výške majú spoločný obrys
+      // stena celá po svoj vrch, pomúrnica vo vrchu steny (zarovno s jej vrchom) – ako v starej appke (21. 12. používateľ)
+      const z = pd(w.pd).z, vrch = z + w.v, t = T.get(w.id);
+      if (Z.viditelny(w, 'stena')) kusy.push({w, druh: 'stena', B: t.stena, z0: z, z1: vrch});
+      if (w.pom && Z.viditelny(w, 'pom')) kusy.push({w, druh: 'pom', B: t.pom, z0: vrch - w.pom.v, z1: vrch});
     }
     const skup = new Map(); for (const k of kusy) { const kl = [k.druh, k.w.pd, k.z0, k.z1].join('|'); (skup.get(kl) || skup.set(kl, []).get(kl)).push(k); }
     for (const G of skup.values()) { const O = obrys(G.map(k => k.B));

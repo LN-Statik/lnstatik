@@ -143,6 +143,8 @@ try {
       await klik(...px(6000, 2000)); chk('klik na inú stenu: vybratá len tá', /Stena S2/.test(await nadpis()), await nadpis());
       await shiftKlik(px(3000, 0)); await shiftKlik(px(0, 2000)); chk('Shift + klik pridá (3 steny)', await nadpis() === 'Vybraté (3)', await nadpis());
       await shiftKlik(px(3000, 0)); chk('Shift + klik na vybratú stenu ju odoberie', await nadpis() === 'Vybraté (2)', await nadpis());
+      await tahaj(px(-1000, -1000), px(3000, 5500)); chk('okno bez Shiftu: nový výber (len ľavá stena)', /Stena S4/.test(await nadpis()), await nadpis());
+      await A.keyboard.down('Shift'); await tahaj(px(3200, 3700), px(2800, 4600)); await A.keyboard.up('Shift'); chk('Shift + okno pridá k výberu', await nadpis() === 'Vybraté (3)', await nadpis());
       await klik(...px(-4000, -3000)); chk('klik mimo zruší výber', await nadpis() === '');
       const obr1 = () => A.screenshot({clip: {x: 400, y: 100, width: 500, height: 500}}).then(b => Buffer.from(b)), obr = async () => { let a = await obr1(); for (let i = 0; i < 15; i++) { await W(150); const b = await obr1(); if (b.equals(a)) return b; a = b; } return a; }, o0 = await obr();      // ustálený obraz
       await tahaj(px(8000, 8000), px(9000, 9000)); chk('ľavé ťahanie v 2D neposúva', (await obr()).equals(o0));
@@ -209,7 +211,8 @@ try {
       chk('F8 prepína orto', o1 === !o0 && (await orto()) === o0);
       // Shift = smer X, dĺžka podľa záchytného bodu (roh 6000,4000) → koniec steny (6000, 1000); Ctrl = smer Y → (−2000, 4000)
       const posledna = async () => (await subor()).model.prvky.filter(x => x.typ === 'stena').slice(-1)[0];
-      await A.click('[data-nastroj=stena]'); await klik(...px(-2000, 1000)); await A.keyboard.down('Shift'); await A.mouse.move(...px(6000, 4000)); await W(150); await snimka(A, 'k6-shift-vodidlo'); await klik(...px(6000, 4000)); await A.keyboard.up('Shift');
+      await A.click('[data-nastroj=stena]'); await klik(...px(-2000, 1000)); await A.keyboard.down('Shift'); await A.mouse.move(...px(6000, 4000)); await W(150); await snimka(A, 'k6-shift-vodidlo'); chk('kreslenie steny: bordová kreslená čiara (ako líc vybratej steny)', await A.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (Math.abs(d[k] - 176) < 25 && Math.abs(d[k + 1] - 58) < 25 && Math.abs(d[k + 2] - 72) < 25) n++; return n > 20; }, await A.screenshot({encoding: 'base64'})));
+      chk('kurzor plochy: nitkový kríž', /kriz\.svg/.test(await A.$eval('.zp canvas', c => getComputedStyle(c).cursor))); await klik(...px(6000, 4000)); await A.keyboard.up('Shift');
       await A.keyboard.press('Escape'); await W(700); let w = await posledna();
       chk('Shift: smer X, dĺžka podľa záchytného bodu', JSON.stringify([w.a, w.b]) === '[[-2000,1000],[6000,1000]]', JSON.stringify([w.a, w.b]));
       // Stena ostala zapnutá (Esc ukončil len reťaz)

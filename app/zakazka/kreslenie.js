@@ -42,9 +42,9 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
 
   // body, na ktoré sa dá prichytiť: konce stien a rohy striech (len viditeľné), rozpracované body
   function bodyPrichytenia() {
-    const L = [];
+    const L = [], T = nastroj === 'strecha' ? telesaStien(S.p.model.prvky.filter(p => p.typ === 'stena')) : null;      // strecha: aj rohy líc stien (obkresľuje sa vonkajšia hrana, 21. 12. používateľ)
     for (const p of S.p.model.prvky) {
-      if (p.typ === 'stena' && Z.viditelny(p, 'stena')) { L.push(p.a, p.b); }
+      if (p.typ === 'stena' && Z.viditelny(p, 'stena')) { L.push(p.a, p.b); if (T) L.push(...T.get(p.id).stena); }
       if (p.typ === 'strecha' && Z.viditelny(p, 'strecha')) L.push(...p.body);
     }
     return L.concat(body);
@@ -69,7 +69,9 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     if (!kresli()) { m3.docasne(null); kresliUchopy(); SC.kresli(); return; }
     const z = pracovnaZ(), K = (pisane && bodZoCisla()) || kurzor, P = body.concat(K ? [K] : []);
     if (P.length && !uchop) nahlad.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(body.map(b => v3(b, z))), bodyM));
-    if (P.length > 1 && !uchop) nahlad.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.map(b => v3(b, z)).concat(nastroj === 'strecha' && P.length > 2 ? [v3(P[0], z)] : [])), ciary));
+    // kreslená čiara: pri stene bordová (ako čiara líca vybratej steny) dole aj na vrchu steny – vidno ju v 2D aj 3D
+    if (P.length > 1 && !uchop && nastroj === 'stena') for (const zz of [z, z + stenaV()]) nahlad.add(Object.assign(new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.map(b => v3(b, zz))), UCHOP.lic), {renderOrder: 999}));
+    else if (P.length > 1 && !uchop) nahlad.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.map(b => v3(b, z)).concat(nastroj === 'strecha' && P.length > 2 ? [v3(P[0], z)] : [])), ciary));
     let popis = null;
     if (uchop && K) { const N = navrh(S.p.model.prvky, uchop, kurzor, pisane ? parseFloat(pisane.replace(',', '.')) || null : null); m3.docasne(N, [uchop.id]); kresliLice(N, new Set([...vybrane, uchop.id])); popis = popisNavrhu(S.p.model.prvky, uchop, N); }
     else if (nastroj === 'stena' && body.length && K) { const N = navrhSteny(K); m3.docasne(N.prvky, N.ids); }      // skutočná stena (s rohmi reťaze), nie len obrys
@@ -165,7 +167,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     const R = [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)], dotyk = x1 < x0;
     if (st === 'pohyb') { Object.assign(okno.style, {left: R[0] + 'px', top: R[1] + 'px', width: (R[2] - R[0]) + 'px', height: (R[3] - R[1]) + 'px'}); okno.classList.toggle('dotyk', dotyk); okno.hidden = false; return; }
     okno.hidden = true; if (st !== 'koniec') return;
-    for (const id of prvkyVOkne(R, dotyk)) { if (ev.shiftKey) vybrane.delete(id); else vybrane.add(id); }
+    // okno ako klik: bez Shiftu nový výber, so Shiftom pridá k výberu (21. 12. používateľ)
+    if (!ev.shiftKey) vybrane.clear(); for (const id of prvkyVOkne(R, dotyk)) vybrane.add(id);
     m3.vyber([...vybrane]); ozvi(); kresliNahlad(null);      // úchopy a líce aj pri výbere oknom
   });
   // obrysy prvkov na obrazovke (px) – len tie, ktoré sa dajú vybrať
@@ -206,7 +209,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   S.naZmenu(() => { const ids = new Set(S.p.model.prvky.map(p => p.id)); let zmena = false; for (const id of [...vybrane]) if (!ids.has(id)) { vybrane.delete(id); zmena = true; } if (zmena) { m3.vyber([...vybrane]); ozvi(); } if (!kresli()) kresliNahlad(null); });      // úchopy idú so stenou
 
   const A = {
-    nastroj(k) { if (k === nastroj) return; nastroj = k; uchop = null; retaz = []; nadUchop = null; m3.nad(null); if (k !== 'vyber') poslednyPrikaz = k; body = []; pisane = ''; kurzor = null; if (k !== 'vyber') { vybrane.clear(); m3.vyber([]); } SC.kurzor(k === 'vyber' ? '' : 'crosshair'); kresliNahlad(null); ozvi(); },
+    nastroj(k) { if (k === nastroj) return; nastroj = k; uchop = null; retaz = []; nadUchop = null; m3.nad(null); if (k !== 'vyber') poslednyPrikaz = k; body = []; pisane = ''; kurzor = null; if (k !== 'vyber') { vybrane.clear(); m3.vyber([]); } SC.kurzor(''); kresliNahlad(null); ozvi(); },
     aktivny: () => nastroj, moznosti, pomocky,
     nastav(fn) { fn(moznosti, pomocky); kresliNahlad(posledny); ozvi(); },
     vybrane: () => [...vybrane],

@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 13:28 – Stena celá po vrch, pomúrnica vo vrchu steny (líc na hornej hrane steny); bordová kreslená čiara pri kreslení steny v 2D aj 3D; strecha sa prichytí aj na rohy líc stien; nitkový kríž namiesto ruky; okno ako klik (Shift pridá)
+- `app/spolocne/kriz.svg (zmazaný)`
+- `app/spolocne/styl.css`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/model3d.js`
+
 ## 2026-12-21 13:15 – Uzol stien (3 a viac v bode): rovná dvojica do 20° prechádza s pokosom, ostatné končia na jej lícach po roh; inak pokos medzi všetkými; telesá stien môžu byť nevypuklé (obrys, 3D)
 - `app/model/obrys.js`
 - `app/model/steny.js`

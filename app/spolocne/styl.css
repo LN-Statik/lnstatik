@@ -121,8 +121,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 /* obrazovka zákazky: lišta + pracovná plocha (pozadie kreslí stránka, plátno je priehľadné) */
 .zk-obr{height:100vh;display:flex;flex-direction:column;overflow:hidden}
 .zp{position:relative;isolation:isolate;flex:1;min-height:0;background:linear-gradient(180deg,#1A1C1E 0%,#141517 55%,#0E0F10 100%);touch-action:none}
-.zp canvas{display:block;cursor:grab}
-.zp canvas:active{cursor:grabbing}
+.zp canvas{display:block;cursor:url(kriz.svg) 12 12,crosshair}
 .zd{position:absolute;left:304px;right:0;bottom:12px;display:flex;justify-content:center;gap:12px;pointer-events:none}      /* pevná poloha: stred plochy vedľa miesta ľavého panela – nepohne sa pri skrytí panela ani po načítaní projektu */
 .zd-ostrov{display:flex;align-items:center;gap:3px;padding:4px 6px;border:1px solid rgba(255,255,255,.05);border-radius:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto}
 .zd-ostrov button{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#BAC3CD;cursor:pointer}
