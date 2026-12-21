@@ -43,7 +43,7 @@ try {
   chk('bez projektu sa kresliť nedá, pri čísle len ikona Správcu', await A.$eval('[data-nastroj=stena]', b => b.disabled) && !(await A.$('.zl-zk span')));
   chk('lišta: ľavá časť neprekrýva panely (bez projektu)', await neprekryva());
   chk('verzia programu v Správcovi', /verzia \d{4}\.\d\d\.\d\d-\d+/.test(await A.$eval('.sp-verzia', e => e.textContent)));
-  chk('karty Správcu (správca vidí aj Licencie)', (await A.$$eval('[data-karta-sp]', B => B.map(b => b.textContent).join(','))) === 'Projekt,Otvoriť,Umiestnenia,Licencie'); await snimka(A, '4-spravca');
+  chk('karty Správcu (správca vidí aj Licencie)', (await A.$$eval('[data-karta-sp]', B => B.map(b => b.textContent).join(','))) === 'Projekt,Otvoriť,Import,Umiestnenia,Licencie'); await snimka(A, '4-spravca');
   chk('bežný používateľ: karta Licencie sa vôbec nevytvorí', await A.evaluate(async () => { const {spravca} = await import('/app/zakazka/spravca.js'), d = document.createElement('div'); document.body.append(d);
     const P = spravca(d, {projekt: null, jeSpravca: false, naZavri() {}}), ok = !/Licencie/.test(d.textContent) && !d.querySelector('[data-karta-sp=licencie]'); P.zavri(); d.remove(); return ok; }));
   await W(500);
@@ -60,16 +60,20 @@ try {
     window.showDirectoryPicker = async o => o && o.id === 'lnstatik-lns' ? lnsKoren : koren; });
   await A.click('[data-karta-sp=umiestnenia]'); await A.click('.zk-umr button'); await W(800); await A.click('[data-karta-sp=otvorit]'); await W(300); await snimka(A, '4-projekty');
   chk('lupa je vnútri vyhľadávacieho poľa', await A.evaluate(() => { const i = document.querySelector('.zk-hladaj input').getBoundingClientRect(), k = document.querySelector('.zk-hladaj .ik').getBoundingClientRect(), y = k.top + k.height / 2; return y > i.top && y < i.bottom && k.left > i.left; }));
-  chk('zoznam z priečinka (aj z ročného podpriečinka)', (await A.$$('.zk-r')).length === 5 && (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('26ZK157RD Skusobny dom'), String((await A.$$('.zk-r')).length));
+  chk('Otvoriť: len projekty .lns', (await A.$$('.zk-r')).length === 1 && /26ZK003/.test(await A.$eval('.zk-r', e => e.textContent)));
+  await A.click('[data-karta-sp=import]'); await W(200);
+  chk('Import: zákazky bez .lns (aj z ročného podpriečinka)', (await A.$$('.zk-r')).length === 4 && (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('26ZK157RD Skusobny dom'), String((await A.$$('.zk-r')).length));
   chk('doplnené zo servera (klient)', (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('Klient s.r.o.'));
-  await A.click('[data-karta-sp=umiestnenia]'); chk('umiestnenie ukazuje priečinok', (await A.$eval('.zk-umt small', e => e.textContent)) === 'Projekty'); await A.click('[data-karta-sp=otvorit]'); await W(200);
+  await A.click('[data-karta-sp=umiestnenia]'); chk('umiestnenie ukazuje priečinok', (await A.$eval('.zk-umt small', e => e.textContent)) === 'Projekty'); await A.click('[data-karta-sp=import]'); await W(200);
   chk('text z dát sa nespustí (len text)', !(await A.$('.zk-r img')));
-  await A.type('.zk-hladaj input', 'nitra'); await W(200); chk('hľadanie', (await A.$$('.zk-r')).length === 1);
+  await snimka(A, '4d-import'); await A.type('.zk-hladaj input', 'nitra'); await W(200); chk('hľadanie', (await A.$$('.zk-r')).length === 1);
   chk('koliesko pre správcu', !!(await A.$('a[href="#/nastavenia"]')));
   // zákazka: horná lišta, 2D / 3D, späť na zákazky
   await A.evaluate(() => { const i = document.querySelector('.zk-hladaj input'); i.value = ''; i.dispatchEvent(new Event('input')); }); await W(200);
   // nový projekt: priečinok „číslo názov“ + súbor .lns, otvorí sa; rovnaké číslo sa odmietne; poškodený súbor = veta, nie pád
-  chk('zákazka bez súboru projektu sa nedá otvoriť', await A.$eval('.zk-r[title*="prevod"]', b => b.disabled).catch(() => false));
+  await A.click('[data-import="26ZK157"]'); await A.waitForFunction(() => /26ZK157/.test(document.querySelector('.zl-zk').textContent) && !document.querySelector('.zpn-spravca'), {timeout: 8000}).catch(() => null); await W(800);
+  chk('Import: vytvoril .lns v priečinku zákazky a otvoril ho', (await A.$eval('.zl-zk', e => e.title)).includes('26ZK157 · RD Skusobny dom') && await A.evaluate(async () => { const k = await window.showDirectoryPicker(), d = await k.getDirectoryHandle('26ZK157_RD_Skusobny_dom'), f = await (await d.getFileHandle('26ZK157.lns')).getFile(); const p = await (await import('/app/projekt/subor.js')).rozbal(await f.arrayBuffer()); return p.zdroj === 'import' && p.cislo === '26ZK157'; }));
+  await A.click('.zl-zk'); await A.waitForSelector('.zpn-spravca');
   await A.click('[data-karta-sp=projekt]'); await A.waitForSelector('.sp input[name=cislo]'); await snimka(A, '4b-novy-projekt');
   await A.type('.sp input[name=cislo]', '26zk001'); await A.click('.sp-akcie .tl-hl'); await W(300);
   chk('nový projekt: rovnaké číslo sa odmietne', /už existuje/.test(await A.$eval('.sp-akcie .pr-chyba', e => e.textContent)));
@@ -207,7 +211,7 @@ try {
     await A.keyboard.press('Escape'); await W(200);
   }
   await A.click('.zl-zk'); await A.waitForSelector('.zpn-spravca'); chk('ikona pri čísle otvorí Správcu (s projektom sa dá zavrieť)', !!(await A.$('.zpn-spravca button.zpn-x'))); await A.click('[data-karta-sp=otvorit]'); await W(600);
-  chk('v zozname so značkou LNS', await A.$$eval('.zk-r', R => R.some(r => r.title.startsWith('26ZK168') && r.querySelector('.zk-lns'))) && (await A.$$('.zk-r')).length === 6);
+  chk('Otvoriť: nový aj importovaný projekt', await A.$$eval('.zk-r', R => ['26ZK168', '26ZK157', '26ZK003'].every(c => R.some(r => r.title.startsWith(c) || r.textContent.startsWith(c)))) && (await A.$$('.zk-r')).length === 3);
   // vlastný priečinok pre súbory .lns: nový projekt ide tam, zoznam je z oboch priečinkov
   await A.click('[data-karta-sp=umiestnenia]'); await W(200);
   chk('umiestnenie .lns zatiaľ „ako Projekty“', /ako Projekty/.test(await A.$eval('[data-umiestnenie=lns]', e => e.textContent)));
@@ -220,10 +224,10 @@ try {
   chk('súbor je v priečinku .lns, nie v Projektoch', await A.evaluate(async () => { const L = await window.showDirectoryPicker({id: 'lnstatik-lns'}), P = await window.showDirectoryPicker();
     const v = async (k, n) => { try { await k.getDirectoryHandle(n); return true; } catch (e) { return false; } }; return await v(L, '26ZK169 Druhy') && !(await v(P, '26ZK169 Druhy')); }));
   await A.click('.zl-zk'); await A.waitForSelector('.zpn-spravca'); await A.click('[data-karta-sp=umiestnenia]'); await W(300); await snimka(A, 'k5-umiestnenia'); await A.click('[data-karta-sp=otvorit]'); await W(400);
-  chk('v zozname oba projekty .lns', await A.$$eval('.zk-r', R => ['26ZK168', '26ZK169'].every(c => R.some(r => r.title.startsWith(c) && r.querySelector('.zk-lns')))));
-  await snimka(A, '4c-lns'); await A.click('.zk-r[title^="26ZK003"]'); await A.waitForSelector('.zp-chyba', {timeout: 8000}).catch(() => null);
+  chk('v zozname oba projekty .lns', await A.$$eval('.zk-r', R => ['26ZK168', '26ZK169'].every(c => R.some(r => r.textContent.startsWith(c)))));
+  await snimka(A, '4c-lns'); await A.$$eval('.zk-r', R => R.find(r => r.textContent.startsWith('26ZK003')).click()); await A.waitForSelector('.zp-chyba', {timeout: 8000}).catch(() => null);
   chk('poškodený súbor = zrozumiteľná veta a Správca', /poškodený/.test(await A.$eval('.zp-chyba', e => e.textContent).catch(() => '')) && !!(await A.$('.zpn-spravca')));
-  await A.click('[data-karta-sp=otvorit]'); await W(400); await A.click('.zk-r[title^="26ZK169"]'); await A.waitForFunction(() => !document.querySelector('.zpn-spravca'), {timeout: 8000}); await W(1500);
+  await A.click('[data-karta-sp=otvorit]'); await W(400); await A.$$eval('.zk-r', R => R.find(r => r.textContent.startsWith('26ZK169')).click()); await A.waitForFunction(() => !document.querySelector('.zpn-spravca'), {timeout: 8000}); await W(1500);
   chk('lišta: ľavá časť neprekrýva panely (s projektom)', await neprekryva());
   chk('projekt otvorený (lišta + plocha)', (await A.$eval('.zl-zk span', e => e.textContent)) === '26ZK169' && !!(await A.$('.zp canvas')));
   { // panely: okno v strede s „Pripravujeme“, zvýraznený panel bez posunu; zavretie ×, Esc, klik mimo, znova ten istý

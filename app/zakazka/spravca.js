@@ -1,5 +1,5 @@
 // Správca projektu (21. 12. používateľ: „pri prvom spustení mi vždy otvor správcu projektu… tam si budem vedieť nastaviť projekty“).
-// Karty: Projekt (údaje otvoreného projektu + nový projekt) · Otvoriť · Umiestnenia · Licencie (LEN správca – inak sa karta vôbec nevytvorí).
+// Karty: Projekt (údaje otvoreného projektu + nový projekt) · Otvoriť (projekty .lns) · Import (zákazka → .lns) · Umiestnenia · Licencie (LEN správca – inak sa karta vôbec nevytvorí).
 // Vzhľad ako Nastavenia (21. 12. používateľ): karty vľavo, nadpis, obsah ako tabuľka; dole pod kartami verzia programu.
 // Bez otvoreného projektu sa nedá zavrieť (projekt treba vybrať alebo vytvoriť).
 // Vlastník: tento súbor; zvonka spravca(plocha, {projekt: {S, subor} | null, jeSpravca, karta, pripravene, naZavri}) → {zavri}.
@@ -11,8 +11,8 @@ import {VERZIA} from '../verzia.js';
 
 export function spravca(plocha, {projekt, jeSpravca, karta = projekt ? 'projekt' : 'otvorit', pripravene = null, naZavri}) {
   const O = otvorit({pripravene, naZmenu: () => { if (aktivna === 'projekt') kresli(); }});
-  const KARTY = [['projekt', 'Projekt'], ['otvorit', 'Otvoriť'], ['umiestnenia', 'Umiestnenia']].concat(jeSpravca ? [['licencie', 'Licencie']] : []);
-  const NADPIS = {projekt: 'Projekt', otvorit: 'Otvoriť projekt', umiestnenia: 'Umiestnenia', licencie: 'Licencie'};
+  const KARTY = [['projekt', 'Projekt'], ['otvorit', 'Otvoriť'], ['import', 'Import'], ['umiestnenia', 'Umiestnenia']].concat(jeSpravca ? [['licencie', 'Licencie']] : []);
+  const NADPIS = {projekt: 'Projekt', otvorit: 'Otvoriť projekt', import: 'Import zákazky', umiestnenia: 'Umiestnenia', licencie: 'Licencie'};
   let aktivna = karta;
   const taby = h('div', {trieda: 'sp-karty'}), obsah = h('div', {trieda: 'sp-obsah'}), nadpis = h('h1', {});
   const telo = h('div', {trieda: 'sp'}, h('nav', {trieda: 'ns-nav sp-nav'}, taby, h('p', {trieda: 'sp-verzia'}, 'LNStatik · verzia ' + VERZIA)), h('div', {trieda: 'sp-telo'}, nadpis, obsah));
@@ -44,8 +44,8 @@ export function spravca(plocha, {projekt, jeSpravca, karta = projekt ? 'projekt'
     nadpis.textContent = aktivna === 'projekt' && !projekt ? 'Nový projekt' : NADPIS[aktivna];
     vymen(taby, KARTY.map(([k, nazov]) => h('button', {type: 'button', trieda: k === aktivna ? 'on' : '', 'data-karta-sp': k, onclick: () => { aktivna = k; kresli(); }}, nazov)));
     if (obsah.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && aktivna === 'projekt') return;      // nerušiť písanie
-    vymen(obsah, aktivna === 'projekt' ? kartaProjekt().filter(Boolean) : aktivna === 'otvorit' ? O.karta : aktivna === 'umiestnenia' ? O.umiestnenia : h('p', {trieda: 'sp-prip'}, 'Pripravujeme'));
-    if (aktivna === 'otvorit') O.hladaj.focus();
+    vymen(obsah, aktivna === 'projekt' ? kartaProjekt().filter(Boolean) : aktivna === 'otvorit' ? O.karta : aktivna === 'import' ? O.importKarta : aktivna === 'umiestnenia' ? O.umiestnenia : h('p', {trieda: 'sp-prip'}, 'Pripravujeme'));
+    if (O.hladaj(aktivna)) O.hladaj(aktivna).focus();
   }
   kresli();
   return P;

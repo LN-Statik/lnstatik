@@ -21,6 +21,20 @@ export async function vytvor(P, L, udaje) {
   return p;
 }
 
+// import zákazky (21. 12. používateľ: „to, čo sa načítava zo zákaziek, bude import – vytvorí .lns“): projekt .lns s údajmi zákazky.
+// Kam: do priečinka projektov LNStatik (nový priečinok „číslo názov“), ak je zvolený; inak do priečinka tej zákazky. Nikdy neprepíše existujúci súbor.
+// lns = priečinok projektov LNStatik alebo null, koren = priečinok Projekty (v ňom je zákazka z.d). Prevod stien a strechy z podkladov príde neskôr.
+export async function importuj({lns, koren}, z, udaje) {
+  const p = novyProjekt({cislo: z.cislo, nazov: String(udaje.nazov || '').trim(), klient: String(udaje.klient || '').trim(), miesto: String(udaje.miesto || '').trim(), zdroj: 'import'});
+  let d;
+  if (lns) { if (await pristup(lns, true, true) !== 'granted') throw new Error('Bez povolenia úprav sa projekt nedá vytvoriť.');
+    const meno = menoPriecinka(p); if (await existuje(lns, meno)) throw new Error(`Priečinok „${meno}“ už existuje.`); d = await lns.getDirectoryHandle(meno, {create: true}); }
+  else { if (await pristup(koren, true, true) !== 'granted') throw new Error('Bez povolenia úprav sa projekt nedá vytvoriť.'); d = z.d; }
+  if (await existuje(d, z.cislo + PRIPONA, 'file')) throw new Error(`Projekt ${z.cislo} už existuje.`);
+  await zapis(await d.getFileHandle(z.cislo + PRIPONA, {create: true}), await zbal(p));
+  return p;
+}
+
 // otvorenie: null = zákazka nemá súbor projektu (alebo priečinok nie je dostupný); chyba = súbor je poškodený / cudzí
 export async function otvor(cislo) {
   let z = null;

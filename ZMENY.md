@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 10:35 – Správca: Otvoriť = len projekty .lns; nová karta Import – zo zákazky vytvorí .lns (do priečinka .lns alebo do priečinka zákazky) a otvorí ho
+- `app/projekt/ulozisko.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/otvorit.js` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/spolocne/styl.css, app/zakazka/spravca.js
+- `app/zakazka/spravca.js`
+
 ## 2026-12-21 10:24 – Správca projektu vo vzhľade Nastavení: karty vľavo, nadpis, tabuľka; verzia pod kartami
 - `app/spolocne/styl.css`
 - `app/zakazka/panel.js`

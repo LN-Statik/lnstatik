@@ -21,8 +21,8 @@ app/
     pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)
     panel.js                okno nad plochou (panely aj Správca projektu): stmavenie, okno v strede, hlavička, ×, Esc, klik mimo
-    spravca.js              Správca projektu: Projekt (údaje + nový projekt) · Otvoriť · Umiestnenia · Licencie (len správca); bez projektu sa nedá zavrieť; verzia
-    otvorit.js              karty Otvoriť (zoznam s hľadaním) a Umiestnenia (priečinky v PC)
+    spravca.js              Správca projektu: Projekt (údaje + nový projekt) · Otvoriť · Import · Umiestnenia · Licencie (len správca); bez projektu sa nedá zavrieť; verzia
+    otvorit.js              karty Otvoriť (projekty .lns), Import (zákazka → .lns) a Umiestnenia (priečinky v PC)
     dolna.js                dolná lišta: nástroje + podlažie · pomôcky (prichytenie, orto, uhol) · pohľad (mriežka, celý pohľad)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
@@ -37,7 +37,7 @@ app/
     subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný
     model.js                obsah projektu: podlažia, hladiny, prvky (stena, strecha); predvolené hodnoty na jednom mieste
     zakazky.js              zoznam zákaziek a projektov z priečinkov + údaje zo servera; pripravZoznam počas načítavania
-    ulozisko.js             disk: nový projekt (priečinok „číslo názov“ + číslo.lns, nikdy neprepíše), otvorenie a uloženie súboru
+    ulozisko.js             disk: nový projekt (priečinok „číslo názov“ + číslo.lns, nikdy neprepíše), import zákazky, otvorenie a uloženie súboru
   obrazovky/
     nastavenia.js           koliesko (len správca): Vitajte · Zariadenia (schváliť / zamietnuť / odobrať) · Skratky
   spolocne/
