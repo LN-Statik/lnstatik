@@ -1,10 +1,13 @@
 // Pravý panel (ako v starej appke): nastavenia práve používaného nástroja alebo vybratých prvkov. Bez nástroja a výberu je skrytý.
-//   Stena: hrúbka, výška (vrch pomúrnice od podlahy; prázdne = podľa podlažia), pomúrnica (šírka × výška); pri jednej stene aj dĺžka.
+//   Stena (nástroj): kreslí sa os / ľavý / pravý líc, hrúbka, výška (prázdne = podľa podlažia), pomúrnica.
+//   Stena (vybratá): čo ostane na mieste pri zmene hrúbky (os / ľavý / pravý líc), hrúbka, výška, pomúrnica; pri jednej stene dĺžka a posun líca o vzdialenosť (rohy idú s ňou).
 //   Strešná rovina: sklon, presah, odkvap od vrchu stien; pri jednej streche hrany (sklon / štít, uhol).
 // Hodnoty sa zapisujú po Enter alebo odchode z poľa; pri viacerých prvkoch s rôznou hodnotou je pole prázdne („rôzne“).
 // Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie}) → {prvok}.
 import {h} from '../spolocne/ui.js';
-import {odcitaj, jednotkovy, plus, dlzka} from '../model/rovina.js';
+import {odcitaj, jednotkovy, kolmy, dlzka} from '../model/rovina.js';
+import {posunKoniec, posunRovnobezne, zmenHrubku} from '../model/upravy.js';
+import {s} from '../spolocne/ui.js';
 
 const mmT = v => v == null ? '' : String(Math.round(v));
 
@@ -19,11 +22,15 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     i.addEventListener('change', () => { const t = i.value.trim().replace(',', '.').replace(/\s/g, ''); if (!t && prazdne) return ulozit(null); const v = +t; if (Number.isFinite(v) && v >= min && v <= max) ulozit(v); else i.value = mmT(hodnota); });
     return h('label', {trieda: 'rp-r'}, h('span', {}, popis), i, h('i', {}, jednotka));
   };
+  const REF = [['os', 'Os'], ['l', 'Ľavý líc'], ['p', 'Pravý líc']];
+  const seg = (popis, hodnota, moz, ulozit) => h('div', {trieda: 'rp-r rp-segr'}, h('span', {}, popis), h('div', {trieda: 'rp-seg'}, moz.map(([k, n]) => h('button', {type: 'button', trieda: hodnota === k ? 'on' : '', 'data-ref': k, onclick: () => ulozit(k)}, n))));
+  // šípka v smere (svet: x doprava, y hore) – na obrazovke otočená
+  const sipka = ([x, y]) => s('svg', {viewBox: '0 0 16 16', width: 14, height: 14, class: 'ik', 'aria-hidden': 'true'}, s('path', {d: 'M2 8h11M9 4l4 4-4 4', transform: `rotate(${(-Math.atan2(y, x) * 180 / Math.PI).toFixed(1)} 8 8)`, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}));      // otočenie atribútom SVG (prísna ochrana stránky nedovolí štýl v atribúte)
   const nadpis = t => h('div', {trieda: 'rp-h'}, h('b', {}, t));
   const spolocne = (L, f) => { const v = L.map(f); return v.every(x => x === v[0]) ? v[0] : null; };
 
   function nastrojStena() { const o = K.moznosti.stena, n = fn => K.nastav(M => fn(M.stena));
-    return [nadpis('Murovaná stena'), pole('Hrúbka', o.t, 'mm', v => n(x => { x.t = v; })),
+    return [nadpis('Murovaná stena'), seg('Kreslí sa', o.ref, REF, v => n(x => { x.ref = v; })), pole('Hrúbka', o.t, 'mm', v => n(x => { x.t = v; })),
       pole('Výška', o.v, 'mm', v => n(x => { x.v = v; }), {prazdne: true, placeholder: String(Z.podlazie().h)}),
       h('label', {trieda: 'rp-r rp-ch'}, h('span', {}, 'Pomúrnica'), h('input', {type: 'checkbox', checked: o.pom, onchange: ev => n(x => { x.pom = ev.target.checked; })})),
       o.pom ? pole('Pomúrnica šírka', o.ps, 'mm', v => n(x => { x.ps = v; })) : null, o.pom ? pole('Pomúrnica výška', o.pv, 'mm', v => n(x => { x.pv = v; })) : null]; }
@@ -38,10 +45,18 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     const out = [nadpis(P.length === 1 ? (W.length ? 'Stena ' : 'Strecha ') + P[0].id.toUpperCase() : 'Vybraté (' + P.length + ')')];
     if (W.length) {
       if (P.length > 1) out.push(h('div', {trieda: 'rp-sk'}, 'Steny (' + W.length + ')'));
-      if (W.length === 1) { const w = W[0]; out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => zmenVsetky('stena', p => { p.b = plus(p.a, jednotkovy(odcitaj(p.b, p.a)), v).map(Math.round); }))); }
-      out.push(pole('Hrúbka', spolocne(W, w => w.t), 'mm', v => zmenVsetky('stena', p => { p.t = v; })), pole('Výška', spolocne(W, w => w.v), 'mm', v => zmenVsetky('stena', p => { p.v = v; })),
+      const jedna = (fn) => S.zmen(M => { const w = M.prvky.find(p => p.id === W[0].id); if (w) fn(M.prvky, w); });
+      if (W.length === 1) { const w = W[0]; out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => jedna((L, x) => posunKoniec(L, x, 'b', [x.a[0] + jednotkovy(odcitaj(x.b, x.a))[0] * v, x.a[1] + jednotkovy(odcitaj(x.b, x.a))[1] * v])))); }
+      out.push(seg('Na mieste pri hrúbke', spolocne(W, w => w.ref || 'os'), REF, v => zmenVsetky('stena', p => { p.ref = v; })),
+        pole('Hrúbka', spolocne(W, w => w.t), 'mm', v => S.zmen(M => M.prvky.filter(p => ids.includes(p.id) && p.typ === 'stena').forEach(p => zmenHrubku(M.prvky, p, v)))), pole('Výška', spolocne(W, w => w.v), 'mm', v => zmenVsetky('stena', p => { p.v = v; })),
         pole('Pomúrnica šírka', spolocne(W, w => w.pom ? w.pom.s : 0), 'mm', v => zmenVsetky('stena', p => { p.pom = v ? {s: v, v: p.pom ? p.pom.v : K.moznosti.stena.pv} : null; }), {min: 0}),
         pole('Pomúrnica výška', spolocne(W, w => w.pom ? w.pom.v : 0), 'mm', v => zmenVsetky('stena', p => { if (p.pom) p.pom.v = v; })));
+      if (W.length === 1) {      // posun líca o vzdialenosť: číslo + šípka strany (doľava / doprava od smeru steny)
+        const n = kolmy(jednotkovy(odcitaj(W[0].b, W[0].a))), d = h('input', {value: '', inputmode: 'numeric', placeholder: 'mm', 'aria-label': 'posun o'});
+        d.addEventListener('keydown', ev => ev.stopPropagation());
+        const posun = zn => { const v = +d.value.replace(',', '.').replace(/\s/g, ''); if (Number.isFinite(v) && v > 0) jedna((L, x) => posunRovnobezne(L, x, zn * v)); };
+        out.push(h('div', {trieda: 'rp-r rp-posun'}, h('span', {}, 'Posunúť o'), d, h('div', {trieda: 'rp-seg'}, h('button', {type: 'button', title: 'posunúť na túto stranu', 'data-posun': '1', onclick: () => posun(1)}, sipka(n)), h('button', {type: 'button', title: 'posunúť na túto stranu', 'data-posun': '-1', onclick: () => posun(-1)}, sipka([-n[0], -n[1]])))));
+      }
     }
     if (R.length) {
       if (P.length > 1) out.push(h('div', {trieda: 'rp-sk'}, 'Strechy (' + R.length + ')'));

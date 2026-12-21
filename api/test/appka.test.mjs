@@ -121,6 +121,26 @@ try {
       await tahaj(px(8000, 8000), px(9000, 9000)); chk('ľavé ťahanie v 2D neposúva', (await obr()).equals(o0));
       await tahaj([R.x + 200, R.y + 200], [R.x + 260, R.y + 240], 'middle'); chk('stredné tlačidlo posúva', !(await obr()).equals(o0));
       await tahaj([R.x + 260, R.y + 240], [R.x + 200, R.y + 200], 'middle'); }
+    { // úpravy stien: úchop konca (napojený roh ide s ním), posun líca o vzdialenosť, hrúbka s lícom na mieste, kreslenie po líci
+      const stena = async id => (await subor()).model.prvky.find(x => x.id === id), spat = async () => { await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(600); };
+      await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); await klik(...px(6000, 2000)); await W(200);
+      chk('úchopy: vybratá stena S2', /Stena S2/.test(await A.$eval('.rp .rp-h', e => e.textContent)));
+      await klik(...px(6000, 4000)); await A.mouse.move(...px(6000, 4800)); await W(150); await snimka(A, 'k7-uchop'); await A.keyboard.type('5000'); await A.keyboard.press('Enter'); await W(700);
+      let s2 = await stena('s2'), s3 = await stena('s3');
+      chk('úchop + 5000 Enter: koniec steny aj napojený roh', JSON.stringify(s2.b) === '[6000,5000]' && JSON.stringify(s3.a) === '[6000,5000]', JSON.stringify([s2.b, s3.a]));
+      await spat(); await A.keyboard.press('Escape'); await W(150);
+      await klik(...px(3000, 0)); await W(200); await A.type('.rp-posun input', '500'); await A.click('[data-posun="-1"]'); await W(700);
+      const s1 = await stena('s1'), s2b = await stena('s2'), s4 = await stena('s4');
+      chk('posun líca o 500: stena aj rohy napojených stien', JSON.stringify([s1.a, s1.b, s2b.a, s4.b]) === '[[0,-500],[6000,-500],[6000,-500],[0,-500]]', JSON.stringify([s1.a, s1.b, s2b.a, s4.b]));
+      await spat();
+      await A.click('.rp [data-ref=p]'); await W(400); const hr = await A.$$('.rp-r input'); await hr[1].click({clickCount: 3}); await A.keyboard.type('500'); await A.keyboard.press('Enter'); await W(700);
+      const s1b = await stena('s1'); chk('hrúbka 400 → 500 s pravým lícom na mieste: os o 50 dnu', s1b.t === 500 && s1b.ref === 'p' && JSON.stringify(s1b.a) === '[0,50]', JSON.stringify(s1b));      // S1 má 400 z predchádzajúcej kontroly
+      await spat(); await spat(); await A.keyboard.press('Escape'); await W(150);
+      await A.click('[data-nastroj=stena]'); await A.click('.rp [data-ref=l]'); await W(150);
+      await klik(...px(-6000, -2000)); await A.mouse.move(...px(-4000, -2000 + 10)); await W(100); await A.keyboard.down('Shift'); await A.mouse.move(...px(-4000, -1990)); await W(100); await A.keyboard.type('3000'); await A.keyboard.press('Enter'); await A.keyboard.up('Shift'); await W(150);
+      await A.keyboard.press('Escape'); await W(700); const nw = (await subor()).model.prvky.filter(x => x.typ === 'stena').slice(-1)[0];
+      chk('kreslenie po ľavom líci: os o polovicu hrúbky vedľa', JSON.stringify([nw.a, nw.b, nw.ref]) === '[[-6000,-2150],[-3000,-2150],"l"]', JSON.stringify([nw.a, nw.b, nw.ref]));
+      await A.click('.rp [data-ref=os]'); await spat(); await A.keyboard.press('Escape'); await W(150); await A.keyboard.press('Escape'); await W(150); }
     { // Skratky: pravé tlačidlo = Enter (koniec príkazu), znova pravé = posledný príkaz
       const prave = async (x, y) => { await A.mouse.move(x, y); await W(60); await A.mouse.down({button: 'right'}); await A.mouse.up({button: 'right'}); await W(250); };
       const akt = () => A.$eval('.zd [data-nastroj].on', b => b.dataset.nastroj);

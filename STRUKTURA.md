@@ -28,6 +28,7 @@ app/
     steny.js                telesá stien a pomúrnic s rohmi L / T (priesečníky líc)
     strecha.js              strešné roviny z obrysu: sklon / štít pri každej hrane, presah (valba, sedlo, pult)
     stav.js                 jediné miesto, ktoré mení model; späť / dopredu (najviac 100 krokov)
+    upravy.js               úpravy stien: posun konca (úchop), posun líca, hrúbka s lícom na mieste, os z líca – rohy ostávajú spojené
   projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
     subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný
     model.js                obsah projektu: podlažia, hladiny, prvky (stena, strecha); predvolené hodnoty na jednom mieste
