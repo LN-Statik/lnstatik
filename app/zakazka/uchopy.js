@@ -26,7 +26,7 @@ export function zoznamUchopov(prvky, vybrane, vybratelna, zSteny) {
   });
   // pomúrnica: konce (predĺženie po osi) a stred (posun kolmo); pri naviazanej os z jej tvaru (ako po prevzatí)
   const pom = [...vybrane].filter(jePom).flatMap(id => { const {stena, i} = rozlozId(id), w = prvky.find(p => p.id === stena); if (!w || !w.pom || !vybratelna(w, 'pom')) return [];
-    const k = kusPom(prvky, w, i); if (!k) return []; const S = stred(k.a, k.b), z = zSteny(w);
+    const k = kusPom(prvky, w, i); if (!k) return []; const S = stred(k.a, k.b), z = zSteny(w) + k.v;      // na vrchu pomúrnice
     return [['a', k.a, k.b], ['stred', S, S], ['b', k.b, k.a]].map(([kk, bod, pevny]) => ({id, k: kk, bod, os: bod, pevny, z, pom: true}));
   });
   return steny.concat(pom);

@@ -39,10 +39,10 @@ export function model3d(SC, S, Z) {
     const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], prvky = docasneP || m.prvky, vyber = id => vybrane.has(id) || zvyrazni.has(id);
     const steny = prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny), kusy = [];
     for (const w of steny) {      // telesá v rovnakej výške majú spoločný obrys
-      // stena celá po svoj vrch, pomúrnica vo vrchu steny (zarovno s jej vrchom) – ako v starej appke (21. 12. používateľ)
+      // stena celá po svoj vrch, pomúrnica NAD stenou (21. 12. používateľ: „pomúrnica musí byť nad stenou a nie v stene“)
       const z = pd(w.pd).z, vrch = z + w.v, t = T.get(w.id);
       if (Z.viditelny(w, 'stena')) kusy.push({w, id: w.id, druh: 'stena', B: t.stena, z0: z, z1: vrch});
-      if (Z.viditelny(w, 'pom')) for (const K of telesaPom(w, t.pom)) kusy.push({w, id: K.id, druh: 'pom', B: K.B, z0: vrch - K.v, z1: vrch, sam: !!K.kus});      // ručne upravený kus má vlastný obrys (vidno styky)
+      if (Z.viditelny(w, 'pom')) for (const K of telesaPom(w, t.pom)) kusy.push({w, id: K.id, druh: 'pom', B: K.B, z0: vrch, z1: vrch + K.v, sam: !!K.kus});      // ručne upravený kus má vlastný obrys (vidno styky)
     }
     const skup = new Map(); for (const k of kusy) { const kl = k.sam ? k.id : [k.druh, k.w.pd, k.z0, k.z1].join('|'); (skup.get(kl) || skup.set(kl, []).get(kl)).push(k); }
     for (const G of skup.values()) { const O = obrys(G.map(k => k.B));
