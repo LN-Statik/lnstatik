@@ -25,6 +25,6 @@ export function roh({spravca, pred = []}) {
   return {
     prvok,
     ohlasenie(n) { znacka.hidden = !n; znacka.textContent = n > 9 ? '9+' : String(n || ''); },      // počet zariadení, ktoré čakajú na schválenie
-    koliesko(on) { if (kol) kol.classList.toggle('on', !!on); },
+    koliesko(on, spat) { if (!kol) return; kol.classList.toggle('on', !!on); kol.setAttribute('href', on ? spat : '#/nastavenia'); kol.title = on ? 'zavrieť nastavenia' : 'nastavenia'; },      // v nastaveniach koliesko vráti späť
   };
 }

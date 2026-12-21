@@ -1,6 +1,14 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 07:04 – nastavenia: bez Udalostí (záznam ostáva len na serveri); výstup z nastavení – × vpravo hore, Esc, znova koliesko – späť tam, odkiaľ som prišiel
+- `api/src/jadro/jadro.js`
+- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/styl.css, app/jadro/obrazovka.js
+- `app/spolocne/roh.js`
+- `app/spolocne/styl.css`
+- `app/spolocne/ui.js`
+- `app/start.js`
+
 ## 2026-12-21 06:59 – touchpad v 2D aj 3D: dva prsty posúvajú, roztiahnutie/stiahnutie prstov približuje; koliesko myši ostáva približovanie
 - `app/zakazka/koliesko.js`
 - `app/zakazka/scena.js`

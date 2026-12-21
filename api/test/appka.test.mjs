@@ -91,6 +91,14 @@ try {
   await A.click('.ns-zar.caka .tl-hl'); await A.waitForSelector('.ok input'); await snimka(A, '9-potvrdenie');
   await caka30(); await A.type('.ok input', await kodPre(T, krokTeraz() + 1)); await A.click('.ok .tl-hl'); await W(1500);
   chk('okno sa zavrelo, nič nečaká', !(await A.$('.ok')) && !(await A.$('.ns-zar.caka')));
+  // výstup z nastavení: ×, Esc, znova koliesko – späť tam, odkiaľ prišiel
+  await A.click('.ns-zavri'); chk('× zavrie nastavenia', await cakajNadpis(A, 'Otvoriť zákazku'));
+  await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.keyboard.press('Escape'); chk('Esc zavrie nastavenia', await cakajNadpis(A, 'Otvoriť zákazku'));
+  await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.click('.zl-ib.on'); chk('koliesko znova = späť', await cakajNadpis(A, 'Otvoriť zákazku'));
+  chk('udalosti v nastaveniach nie sú', await A.evaluate(async () => { location.hash = '#/nastavenia'; await new Promise(r => setTimeout(r, 800)); return ![...document.querySelectorAll('.ns-nav button')].some(b => /Udalosti/.test(b.textContent)); }));
+  await A.evaluate(() => { location.hash = '#/zakazka/26ZK157'; }); await A.waitForSelector('.zl-zk'); await A.click('.zl-vpravo a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach');
+  await A.click('.ns-zavri'); await W(1200); chk('z nastavení späť do zákazky', !!(await A.$('.zl-zk')));
+  await A.evaluate(() => { location.hash = '#/nastavenia'; }); await cakajNadpis(A, 'Vitajte v nastaveniach');
   chk('druhé zariadenie sa samo prihlásilo', await cakajNadpis(B, 'Otvoriť zákazku') || (await W(6000), await nadpis(B)) === 'Otvoriť zákazku');
   chk('druhý nie je správca-ikona ok', !!(await B.$('a[href="#/nastavenia"]')));
   // odhlásenie

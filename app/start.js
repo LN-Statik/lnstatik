@@ -10,7 +10,7 @@ import {nacitanie} from './spolocne/nacitanie.js';
 import {nastavenia} from './obrazovky/nastavenia.js';
 
 const koren = document.getElementById('appka');
-let ja = null, ohlasenie = null, prva = true, uprac = null;
+let ja = null, ohlasenie = null, prva = true, uprac = null, spatZNastaveni = '#/projekty';      // uprac = {zrus, ohlasenie?} aktuálnej obrazovky
 
 async function spusti(N0) {
   if (!mamRelaciu()) return prihlasenie(koren, spusti);
@@ -39,7 +39,7 @@ function ram() {
   R.ohlasenie(ja.caka);
 }
 // ohlásenie pre správcu: počet zariadení, ktoré čakajú na schválenie (číslo na koliesku – v ráme aj v lište zákazky)
-function ukazOhlasenie(n) { ja.caka = n; if (uprac) uprac.ohlasenie(n); if (R && obsah) R.ohlasenie(n); }
+function ukazOhlasenie(n) { ja.caka = n; if (uprac && uprac.ohlasenie) uprac.ohlasenie(n); if (R && obsah) R.ohlasenie(n); }
 async function obnovOhlasenie() { try { const j = await volaj('/jadro/ja'); ukazOhlasenie(j.caka); } catch (e) { /* pri 401 sa odhlási samo */ } }
 
 const CISLO = /^\/zakazka\/([0-9A-Za-z]{4,12})$/;
@@ -47,11 +47,11 @@ const trasa = () => location.hash.replace(/^#/, '') || '/projekty';
 async function cesta(data) {
   if (!ja) return; if (ja.rola === 'spravca' && !prva) obnovOhlasenie(); prva = false;      /* pri štarte je stav čerstvý z /jadro/ja – netreba ho pýtať dvakrát */
   odideZObrazovky();
-  const c = trasa(), zk = CISLO.exec(c);
+  const c = trasa(), zk = CISLO.exec(c); if (c !== '/nastavenia') spatZNastaveni = '#' + c;
   if (zk) { otvorZakazku(zk[1].toUpperCase(), c); return; }
   if (!obsah || !obsah.isConnected) ram();
-  const nast = c === '/nastavenia' && ja.rola === 'spravca'; tabZk.classList.toggle('on', !nast); R.koliesko(nast);
-  if (nast) return nastavenia(obsah, {ja, priZmene: obnovOhlasenie});
+  const nast = c === '/nastavenia' && ja.rola === 'spravca'; tabZk.classList.toggle('on', !nast); R.koliesko(nast, spatZNastaveni);
+  if (nast) { uprac = nastavenia(obsah, {ja, priZmene: obnovOhlasenie, naZavri: () => { location.hash = spatZNastaveni; }}); return; }
   if (c !== '/projekty') history.replaceState(null, '', '#/projekty');
   const o = obsah, d = data && data.server ? data : await nacitajProjekty();
   if (o === obsah && o.isConnected && trasa() === '/projekty') projekty(obsah, d);      // medzitým neodišiel inam

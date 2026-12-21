@@ -66,7 +66,7 @@ try {
   chk('relácia zamietnutého zariadenia neplatí', (await req('/jadro/ja', null, tok3)).s === 401);
   chk('zamietnuté zariadenie sa neprihlási', (await prihlas(Z3, 'l.nagy', HESLO1)).s === 403);
   chk('vlastné zariadenie neodoberie', (await req('/jadro/sprava/zariadenie', {akcia: 'odobrat', pouzivatel: 'l.nagy', id: r.j.zariadenia.find(z => z.toto).id, kod: '000000'}, tok1)).s === 400);
-  r = await req('/jadro/sprava/udalosti', null, tok1); chk('záznam udalostí', r.j.udalosti.some(u => u.typ === 'nove-zariadenie') && r.j.udalosti.some(u => u.typ === 'zle-heslo'));
+  chk('udalosti sa v nastaveniach neukazujú (len záznam na serveri)', (await req('/jadro/sprava/udalosti', null, tok1)).s === 404);
   chk('odhlásenie', (await req('/jadro/odhlasit', {}, tok2)).s === 200 && (await req('/jadro/ja', null, tok2)).s === 401);
   chk('GET na prihlásenie nejde', (await req('/jadro/prihlasit')).s === 405);
 } catch (e) { zle++; console.log('CHYBA TESTU', e); }

@@ -1,21 +1,23 @@
 // Nastavenia (koliesko) – len pre správcu; server pustí len správcu. Licencie a používatelia prídu neskôr.
 // Zariadenia: schválenie / zamietnutie nových počítačov, vždy potvrdené kódom z overovacej appky.
-import {h, vymen, datum, lenCisla} from '../spolocne/ui.js';
+import {h, vymen, datum, lenCisla, ikona} from '../spolocne/ui.js';
 import {volaj} from '../jadro/api.js';
 
-const ODDIELY = [['vitajte', 'Vitajte'], ['zariadenia', 'Zariadenia'], ['udalosti', 'Udalosti']];
-const UDALOSTI = {'prihlasenie': 'Prihlásenie', 'odhlasenie': 'Odhlásenie', 'zle-heslo': 'Nesprávne heslo', 'nove-zariadenie': 'Nové zariadenie čaká', 'prve-zariadenie': 'Prvé zariadenie', 'zariadenie-zaloznym-kodom': 'Zariadenie povolené záložným kódom', 'zamietnute-zariadenie': 'Pokus zo zamietnutého zariadenia', 'totp-nastavene': 'Overovacia appka nastavená', 'zmena-hesla': 'Zmena hesla', 'zariadenie-povolit': 'Zariadenie schválené', 'zariadenie-zamietnut': 'Zariadenie zamietnuté', 'zariadenie-odobrat': 'Zariadenie odobraté'};
+const ODDIELY = [['vitajte', 'Vitajte'], ['zariadenia', 'Zariadenia']];
 const STAV = {caka: 'čaká na schválenie', povolene: 'povolené', zamietnute: 'zamietnuté'};
 
-export function nastavenia(koren, {ja, priZmene}) {
+// zavretie: × vpravo hore, Esc alebo znova koliesko → späť tam, odkiaľ prišiel (zákazky alebo zákazka); vracia {zrus}
+export function nastavenia(koren, {ja, priZmene, naZavri}) {
   let oddiel = 'vitajte';
   const telo = h('div', {trieda: 'ns-telo'}), nav = h('nav', {trieda: 'ns-nav'});
-  vymen(koren, h('section', {trieda: 'ns'}, nav, telo));
-  const prepni = k => { oddiel = k; vymen(nav, ODDIELY.map(([kk, n]) => h('button', {trieda: kk === oddiel ? 'on' : '', type: 'button', onclick: () => prepni(kk)}, n))); ({vitajte, zariadenia, udalosti})[k](); };
+  vymen(koren, h('section', {trieda: 'ns'}, nav, telo, h('button', {trieda: 'ns-zavri', type: 'button', title: 'zavrieť (Esc)', 'aria-label': 'zavrieť', onclick: naZavri}, ikona('zavriet', 18))));
+  const esc = ev => { if (ev.key === 'Escape' && !document.querySelector('.ok')) naZavri(); };      // okno potvrdenia má vlastný Esc
+  document.addEventListener('keydown', esc);
+  const prepni = k => { oddiel = k; vymen(nav, ODDIELY.map(([kk, n]) => h('button', {trieda: kk === oddiel ? 'on' : '', type: 'button', onclick: () => prepni(kk)}, n))); ({vitajte, zariadenia})[k](); };
 
   function vitajte() {
     vymen(telo, h('h1', {}, 'Vitajte v nastaveniach'), h('p', {trieda: 'ns-text'}, `Dobrý deň, ${ja.meno}. Tu budete spravovať používateľov, licencie a zabezpečenie appky.`),
-      h('p', {trieda: 'ns-text ns-tlmene'}, 'Zatiaľ sú pripravené Zariadenia (schvaľovanie nových počítačov) a Udalosti (kto sa kedy prihlásil).'));
+      h('p', {trieda: 'ns-text ns-tlmene'}, 'Zatiaľ sú pripravené Zariadenia – schvaľovanie nových počítačov.'));
   }
 
   async function zariadenia() {
@@ -46,12 +48,7 @@ export function nastavenia(koren, {ja, priZmene}) {
     document.body.append(okno); vstup.focus();
   }
 
-  async function udalosti() {
-    vymen(telo, h('h1', {}, 'Udalosti'), h('p', {trieda: 'ns-tlmene'}, 'Načítavam…'));
-    let U; try { U = (await volaj('/jadro/sprava/udalosti')).udalosti; } catch (e) { return vymen(telo, h('h1', {}, 'Udalosti'), h('p', {trieda: 'pr-chyba'}, e.message)); }
-    vymen(telo, h('h1', {}, 'Udalosti'), h('p', {trieda: 'ns-text ns-tlmene'}, 'Posledných 100 udalostí prihlasovania.'),
-      h('div', {trieda: 'ns-ud'}, U.map(u => h('div', {trieda: 'ns-ud-r'}, h('span', {}, datum(u.cas)), h('b', {}, UDALOSTI[u.typ] || u.typ), h('span', {}, u.pouzivatel || ''), h('span', {}, [u.detail, u.ip].filter(Boolean).join(' · '))))));
-  }
 
   prepni('vitajte');
+  return {zrus() { document.removeEventListener('keydown', esc); }};
 }

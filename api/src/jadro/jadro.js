@@ -187,7 +187,6 @@ export async function jadro(req, env, cesta, b, ip, kraj) {
   if (cesta.startsWith('/jadro/sprava/')) {
     if (!u.spravca) chyba(403, 'Len pre správcu');
     if (cesta === '/jadro/sprava/zariadenia' && m === 'GET') { const rs = await db(env).prepare('SELECT pouzivatel,id,stav,popis,ip,krajina,vytvorene,rozhodnute,rozhodol,naposledy FROM zariadenia ORDER BY (stav=\'caka\') DESC, vytvorene DESC LIMIT 200').all(); return {zariadenia: rs.results.map(z => Object.assign(z, {toto: z.pouzivatel === u.login && z.id === u.zariadenie}))}; }
-    if (cesta === '/jadro/sprava/udalosti' && m === 'GET') { const rs = await db(env).prepare('SELECT cas,pouzivatel,typ,ip,detail FROM udalosti ORDER BY id DESC LIMIT 100').all(); return {udalosti: rs.results}; }
     if (cesta === '/jadro/sprava/zariadenie' && m === 'POST') {
       const akcia = b.akcia; if (!['povolit', 'zamietnut', 'odobrat'].includes(akcia) || !loginOk(b.pouzivatel) || typeof b.id !== 'string' || b.id.length > 60) chyba(400, 'Zlá požiadavka');
       if (b.pouzivatel === u.login && b.id === u.zariadenie && akcia !== 'povolit') chyba(400, 'Zariadenie, na ktorom práve si, takto neodoberieš');
