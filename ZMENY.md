@@ -1,6 +1,27 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 08:01 – Kreslenie: steny (rohy L/T, pomúrnica) a strešné roviny (sklon/štít, presah) v 2D aj 3D; ľavý panel Podlažia/Prvky/Hladiny, pravý panel nastavení, dolná lišta nástrojov; späť/dopredu; ukladanie do .lns po zmene; vlastný priečinok pre .lns v Umiestneniach
+- `app/model/rovina.js`
+- `app/model/stav.js`
+- `app/model/steny.js`
+- `app/model/strecha.js`
+- `app/obrazovky/projekty.js`
+- `app/projekt/model.js`
+- `app/projekt/ulozisko.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/priecinok.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/lavy.js`
+- `app/zakazka/lista.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/scena.js`
+- `app/zakazka/zakazka.js` → dotýka sa: app/obrazovky/nastavenia.js, app/obrazovky/projekty.js, app/spolocne/okno.js, app/spolocne/styl.css
+- `app/zakazka/zobrazenie.js`
+
 ## 2026-12-21 07:30 – Panely Projekt … Tlač otvárajú okno ako v starej appke (zatiaľ Pripravujeme); oprava neuzavretého pravidla v styl.css + strážca zátvoriek v kontrole
 - `app/spolocne/styl.css`
 - `app/zakazka/lista.js`

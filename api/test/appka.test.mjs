@@ -40,13 +40,14 @@ try {
   chk('bez priečinka výzva na výber', /Vyber priečinok/.test(await A.$eval('.zk-nn', e => e.textContent)));
   await A.evaluate(() => {      // priečinok v pamäti (čítanie aj zápis ako v prehliadači); 26ZK003 má poškodený súbor projektu
     const nenajdene = () => new DOMException('nie je', 'NotFoundError');
-    const subor = (name, data = new Uint8Array()) => { const f = {kind: 'file', name, data, async getFile() { return new Blob([f.data]); }, async createWritable() { const k = []; return {write: async b => { k.push(b); }, close: async () => { f.data = new Uint8Array(await new Blob(k).arrayBuffer()); }, abort: async () => {}}; }}; return f; };
+    const subor = (name, data = new Uint8Array()) => { const f = {kind: 'file', name, data, queryPermission: async () => window.__povolenie || 'granted', requestPermission: async () => { window.__povolenie = 'granted'; return 'granted'; }, async getFile() { return new Blob([f.data]); }, async createWritable() { const k = []; return {write: async b => { k.push(b); }, close: async () => { f.data = new Uint8Array(await new Blob(k).arrayBuffer()); }, abort: async () => {}}; }}; return f; };
     const d = (name, deti = []) => { const m = new Map(deti.map(c => [c.name, c])); return {kind: 'directory', name, async *entries() { for (const x of [...m]) yield x; }, queryPermission: async () => 'granted', requestPermission: async () => 'granted',
       async getDirectoryHandle(n, o = {}) { let c = m.get(n); if (c && c.kind === 'directory') return c; if (c || !o.create) throw nenajdene(); c = d(n); m.set(n, c); return c; },
       async getFileHandle(n, o = {}) { let c = m.get(n); if (c && c.kind === 'file') return c; if (c || !o.create) throw nenajdene(); c = subor(n); m.set(n, c); return c; }}; };
     const zly = new Uint8Array(60); zly.set([0x4C, 0x4E, 0x53, 0x1A, 1]);
     const koren = d('Projekty', [d('26ZK001 Skúšobný projekt'), d('26ZK002 <img src=x onerror=alert(1)>'), d('2025', [d('25ZK010 Starší projekt')]), d('26ZK157_RD_Skusobny_dom'), d('26ZK003 Poškodený', [subor('26ZK003.lns', zly)]), d('Ostatné')]);
-    window.showDirectoryPicker = async () => koren; });
+    const lnsKoren = d('Moje LNS');
+    window.showDirectoryPicker = async o => o && o.id === 'lnstatik-lns' ? lnsKoren : koren; });
   await A.click('.zk-umr button'); await W(800); await snimka(A, '4-projekty');
   chk('zoznam z priečinka (aj z ročného podpriečinka)', (await A.$$('.zk-r')).length === 5 && (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('26ZK157RD Skusobny dom'), String((await A.$$('.zk-r')).length));
   chk('doplnené zo servera (klient)', (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('Klient s.r.o.'));
@@ -66,8 +67,68 @@ try {
   chk('3D knižnica sa stiahla až pri otvorení zákazky', A.U.some(u => u.includes('three.module')));
   chk('nový projekt sa otvoril zo súboru', (await A.$eval('.zl-zk', e => e.title)).startsWith('26ZK168 · Dom: skúška/1'), await A.$eval('.zl-zk', e => e.title));
   chk('súbor a priečinok na disku', await A.evaluate(async () => { const k = await window.showDirectoryPicker(), d = await k.getDirectoryHandle('26ZK168 Dom skúška 1'), f = await (await d.getFileHandle('26ZK168.lns')).getFile(), b = new Uint8Array(await f.arrayBuffer()); return b[0] === 0x4C && b[3] === 0x1A && !new TextDecoder('latin1').decode(b).includes('Dom'); }));
+  { // kreslenie v novom projekte: steny 10 × 6 m (orto + napísané dĺžky), strecha po rohoch (prichytenie), výber, úprava, zmazanie, späť, uloženie
+    const subor = () => A.evaluate(async () => { const k = await window.showDirectoryPicker(), d = await k.getDirectoryHandle('26ZK168 Dom skúška 1'), f = await (await d.getFileHandle('26ZK168.lns')).getFile();
+      return (await import('/app/projekt/subor.js')).rozbal(await f.arrayBuffer()); });
+    const R = await A.$eval('.zp', e => { const b = e.getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 2}; });
+    await A.click('.zl-seg button'); await W(300);      // 2D: stred plochy = počiatok
+    chk('dolná lišta: nástroje zapnuté v projekte', await A.$eval('[data-nastroj=stena]', b => !b.disabled));
+    chk('ľavý panel s kartami', /Podlažia/.test(await A.$eval('.lp', e => e.textContent)) && /1\.NP/.test(await A.$eval('.lp-telo', e => e.textContent)));
+    await A.evaluate(() => { window.__povolenie = 'prompt'; });
+    await A.click('[data-nastroj=stena]'); await A.click('[data-pomocka=orto]'); chk('pravý panel pri nástroji Stena', /Hrúbka/.test(await A.$eval('.rp', e => e.textContent)), await A.evaluate(() => [...document.querySelectorAll('[data-nastroj]')].map(b => b.dataset.nastroj + (b.classList.contains('on') ? '*' : '')).join() + ' rp=' + document.querySelectorAll('.rp').length));
+    const klik = async (x, y) => { await A.mouse.move(x, y); await W(60); await A.mouse.down(); await A.mouse.up(); await W(120); };
+    const napis = async (t, x, y) => { await A.mouse.move(x, y); await W(60); await A.keyboard.type(t); await A.keyboard.press('Enter'); await W(150); };
+    await klik(R.x, R.y); await napis('6000', R.x + 200, R.y + 3); await napis('4000', R.x + 300, R.y - 200); await napis('6000', R.x + 50, R.y - 200);
+    await klik(R.x, R.y);      // klik na prvý bod (prichytenie) uzavrie
+    await snimka(A, 'k1-steny-2d');
+    chk('výzva na povolenie ukladania', !!(await A.waitForSelector('.zp-chyba .tl', {timeout: 3000}).catch(() => null)));
+    await A.click('.zp-chyba .tl'); await W(800);
+    let p = await subor(), W4 = p.model.prvky.filter(x => x.typ === 'stena');
+    chk('4 steny uložené v súbore', W4.length === 4, JSON.stringify(p.model.prvky.map(x => [x.a, x.b])));
+    chk('rozmery 6 × 4 m (orto + číslo)', JSON.stringify(W4.map(w => w.b)) === JSON.stringify([[6000, 0], [6000, 4000], [0, 4000], [0, 0]]), JSON.stringify(W4.map(w => w.b)));
+    chk('podlažie, hladina a predvolené hodnoty', W4.every(w => w.pd === 'p1' && w.hl === 'h1' && w.t === 300 && w.v === 2800 && w.pom && w.pom.s === 145));
+    // strecha: rohy stien (prichytenie), klik na prvý bod = hotovo
+    const mpp = await A.$eval('.zp', e => 30 * 2 * Math.tan(17.5 * Math.PI / 180) / e.getBoundingClientRect().height * 1000), px = (x, y) => [R.x + x / mpp, R.y - y / mpp];      // 2D po prepnutí z 3D: mierka z 3D pohľadu (vzdialenosť 30 m, FOV 35°)
+    await A.click('[data-nastroj=strecha]'); await A.click('[data-pomocka=orto]');
+    for (const [x, y] of [[0, 0], [6000, 0], [6000, 4000], [0, 4000], [0, 0]]) await klik(...px(x, y));
+    await W(700); p = await subor(); const S1 = p.model.prvky.find(x => x.typ === 'strecha');
+    chk('strecha: 4 body, proti smeru hodín, sklon 35°, presah 500', S1 && S1.body.length === 4 && S1.hrany.every(h => h.d === 'sklon' && h.u === 35) && S1.presah === 500, JSON.stringify(S1));
+    // výber steny klikom (stred spodnej steny), úprava hrúbky, zmazanie, späť
+    await A.click('[data-nastroj=vyber]'); await klik(...px(3000, 0)); 
+    chk('výber steny: pravý panel', /Stena S1/.test(await A.$eval('.rp', e => e.textContent)), await A.$eval('.rp', e => e.textContent).catch(() => ''));
+    await snimka(A, 'k3-vyber');
+    const hr = await A.$$('.rp-r input'); await hr[1].click({clickCount: 3}); await A.keyboard.type('400'); await A.keyboard.press('Enter'); await W(700);
+    p = await subor(); chk('hrúbka zmenená a uložená', p.model.prvky.find(x => x.id === 's1').t === 400);
+    await A.keyboard.press('Delete'); await W(700); p = await subor(); chk('Delete zmaže', p.model.prvky.filter(x => x.typ === 'stena').length === 3);
+    await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(700); p = await subor(); chk('Ctrl+Z vráti', p.model.prvky.filter(x => x.typ === 'stena').length === 4);
+    chk('späť/dopredu v lište', await A.evaluate(() => { const b = [...document.querySelectorAll('.zl-ib')]; return !b[0].disabled && !b[1].disabled; }));
+    await A.click('.zl-seg button:last-child'); await W(400); await A.click('.zd-ostrov:last-child button:last-child'); await W(700); await snimka(A, 'k2-3d');
+    // ľavý panel: prvky (počty, skryť), podlažia (+), hladiny (+)
+    await A.click('[data-karta=prvky]'); await W(200); const t = await A.$eval('.lp-telo', e => e.textContent);
+    chk('prvky: 4 steny, 4 pomúrnice, 1 strecha', /murované steny4/.test(t) && /pomúrnica4/.test(t) && /strešné roviny1/.test(t), t);
+    await snimka(A, 'k4-prvky');
+    await A.click('[data-karta=podlazia]'); await A.click('.lp-plus'); await W(600); p = await subor();
+    chk('nové podlažie 2.NP na +2 800', p.model.podlazia.length === 2 && p.model.podlazia[1].z === 2800, JSON.stringify(p.model.podlazia));
+    chk('podlažie v dolnej lište', (await A.$$eval('.zd-pod option', o => o.map(x => x.textContent))).join() === '1.NP,2.NP');
+    await A.click('[data-karta=hladiny]'); await A.click('.lp-plus'); await W(600); p = await subor(); chk('nová hladina', p.model.hladiny.length === 2);
+    await A.keyboard.press('Escape'); await W(200);
+  }
   await A.click('.zl-zk'); await cakajNadpis(A, 'Otvoriť zákazku'); await W(600);
   chk('v zozname so značkou LNS', await A.$$eval('.zk-r', R => R.some(r => r.title.startsWith('26ZK168') && r.querySelector('.zk-lns'))) && (await A.$$('.zk-r')).length === 6);
+  // vlastný priečinok pre súbory .lns: nový projekt ide tam, zoznam je z oboch priečinkov
+  await A.click('details.zk-um summary').catch(() => {}); await W(200);
+  if (!(await A.$eval('details.zk-um', e => e.open))) { await A.click('details.zk-um summary'); await W(200); }
+  chk('umiestnenie .lns zatiaľ „ako Projekty“', /ako Projekty/.test(await A.$eval('[data-umiestnenie=lns]', e => e.textContent)));
+  await A.click('[data-umiestnenie=lns] button'); await W(800);
+  chk('zoznam z dvoch priečinkov', /priečinkov „Projekty“ a „Moje LNS“/.test(await A.$eval('.zk-hl p', e => e.textContent)), await A.$eval('.zk-hl p', e => e.textContent));
+  await A.click('.zk-novy'); await A.waitForSelector('.ok input[name=cislo]'); chk('okno hovorí, kam sa uloží', /Moje LNS/.test(await A.$eval('.ok', e => e.textContent)));
+  await A.type('.ok input[name=cislo]', '26ZK169'); await A.type('.ok input[name=nazov]', 'Druhy'); await A.click('.ok button[type=submit]'); await A.waitForSelector('.zl-zk', {timeout: 8000}); await W(1200);
+  chk('projekt v priečinku .lns sa otvoril', (await A.$eval('.zl-zk', e => e.title)).startsWith('26ZK169'));
+  chk('súbor je v priečinku .lns, nie v Projektoch', await A.evaluate(async () => { const L = await window.showDirectoryPicker({id: 'lnstatik-lns'}), P = await window.showDirectoryPicker();
+    const v = async (k, n) => { try { await k.getDirectoryHandle(n); return true; } catch (e) { return false; } }; return await v(L, '26ZK169 Druhy') && !(await v(P, '26ZK169 Druhy')); }));
+  await A.click('.zl-zk'); await cakajNadpis(A, 'Otvoriť zákazku'); await W(600);
+  await A.click('details.zk-um summary').catch(() => {}); await W(200); await snimka(A, 'k5-umiestnenia');
+  chk('v zozname oba projekty .lns', await A.$$eval('.zk-r', R => ['26ZK168', '26ZK169'].every(c => R.some(r => r.title.startsWith(c) && r.querySelector('.zk-lns')))));
   await snimka(A, '4c-lns'); await A.click('.zk-r[title^="26ZK003"]'); await A.waitForSelector('.zp-chyba', {timeout: 8000}).catch(() => null);
   chk('poškodený súbor = zrozumiteľná veta', /poškodený/.test(await A.$eval('.zp-chyba', e => e.textContent).catch(() => '')));
   await A.click('.zl-zk'); await cakajNadpis(A, 'Otvoriť zákazku'); await W(400);
@@ -87,7 +148,8 @@ try {
   const stredListy = await A.evaluate(() => { const n = document.querySelector('.zl-stred').getBoundingClientRect(); return Math.round(n.left + n.width / 2 - innerWidth / 2); }); chk('panely v strede lišty', Math.abs(stredListy) <= 1, String(stredListy));
   const bod = async () => A.evaluate(() => { const c = document.querySelector('.zp canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); return !!g; });
   chk('3D plátno beží', await bod()); await snimka(A, 'z1-3d'); await W(300); const snap = async () => Buffer.from(await A.screenshot({clip: {x: 0, y: 60, width: 1280, height: 600}})), obraz = async () => { let a = await snap(); for (let i = 0; i < 15; i++) { await W(200); const b = await snap(); if (b.equals(a)) return b; a = b; } return a; };      /* počká, kým sa obraz ustáli (pomalé kreslenie bez grafickej karty) */ const zac = await obraz();
-  chk('ostrovček dole v strede', await A.$eval('.zd-ostrov', e => { const b = e.getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - innerWidth / 2) <= 1 && Math.abs(innerHeight - b.bottom - 12) <= 1; }));
+  chk('dolná lišta v strede, ostrovčeky v jednej výške', await A.evaluate(() => { const O = [...document.querySelectorAll('.zd-ostrov')].map(e => e.getBoundingClientRect()), l = O[0].left, r = O[O.length - 1].right; return O.length === 3 && Math.abs((l + r) / 2 - innerWidth / 2) <= 1 && O.every(b => Math.abs(innerHeight - b.bottom - 12) <= 1); }));
+  chk('bez projektu sa kresliť nedá', await A.$eval('[data-nastroj=stena]', b => b.disabled));
   const sx = await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x);
   await A.click('.zl-seg button'); await W(600); chk('prepnuté na 2D', await A.$eval('.zl-seg button', b => b.classList.contains('on'))); await snimka(A, 'z2-2d');
   { // touchpad v 2D: dva prsty posúvajú (tam a späť = ten istý obraz), roztiahnutie prstov približuje
@@ -102,11 +164,11 @@ try {
   chk('2D tlačidlo ostalo na mieste', (await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x)) === sx);
   await A.click('.zl-seg button:last-child'); await W(400); await A.mouse.move(700, 450); await A.mouse.down(); await A.mouse.move(780, 420); await A.mouse.up(); await W(400); await snimka(A, 'z3-3d-otocene');
   chk('otočené = iný pohľad', !(await obraz()).equals(zac));
-  await A.click('.zd-ostrov button:last-child'); await W(500); chk('celý pohľad = späť na začiatok', (await obraz()).equals(zac)); await snimka(A, 'z4-cely-pohlad');
-  chk('mriežka zapnutá pri otvorení', await A.$eval('.zd-ostrov button:first-child', b => b.classList.contains('on')));
-  await A.click('.zd-ostrov button:first-child'); await W(400); chk('mriežka vypnutá – iný obraz', !(await A.$eval('.zd-ostrov button:first-child', b => b.classList.contains('on'))) && !(await obraz()).equals(zac)); await snimka(A, 'z5-bez-mriezky');
-  await A.click('.zd-ostrov button:first-child'); await W(400); chk('mriežka znova zapnutá – ten istý obraz', (await obraz()).equals(zac));
-  chk('zobrazenie prvkov zatiaľ vypnuté', await A.$eval('.zd-ostrov button:nth-child(2)', b => b.disabled));
+  await A.click('.zd-ostrov:last-child button:last-child'); await W(500); chk('celý pohľad = späť na začiatok', (await obraz()).equals(zac)); await snimka(A, 'z4-cely-pohlad');
+  chk('mriežka zapnutá pri otvorení', await A.$eval('.zd-ostrov:last-child button:first-child', b => b.classList.contains('on')));
+  await A.click('.zd-ostrov:last-child button:first-child'); await W(400); chk('mriežka vypnutá – iný obraz', !(await A.$eval('.zd-ostrov:last-child button:first-child', b => b.classList.contains('on'))) && !(await obraz()).equals(zac)); await snimka(A, 'z5-bez-mriezky');
+  await A.click('.zd-ostrov:last-child button:first-child'); await W(400); chk('mriežka znova zapnutá – ten istý obraz', (await obraz()).equals(zac));
+  chk('zobrazenie prvkov zatiaľ vypnuté', await A.$eval('.zd-ostrov:last-child button:nth-child(2)', b => b.disabled));
   await A.click('.zl-zk'); chk('späť na zákazky', await cakajNadpis(A, 'Otvoriť zákazku'));
   // druhé zariadenie (iný prehliadač = iný kľúč)
   const B = await karta(await br.createBrowserContext());

@@ -1,26 +1,28 @@
-// Priečinok s projektmi v tomto počítači (20. 12. používateľ: „možnosť nastaviť si umiestnenie pre projekty… vyhľadať v PC“).
+// Priečinky v tomto počítači (20. 12. používateľ: „možnosť nastaviť si umiestnenie pre projekty… vyhľadať v PC“):
+//   'projekty' = zákazky (aj podklady z Pamiru), 'lns' = kam sa ukladajú projekty LNStatik (21. 12. „nech si viem zvoliť priečinok, kde chcem ukladať .lns“);
+//   kým 'lns' nie je zvolený, nové projekty idú do priečinka 'projekty'.
 // Prehliadač dá appke len priečinok, ktorý používateľ sám vyberie. Číta sa bez opýtania; zápis (nový projekt) si prehliadač vypýta pri kliknutí.
 // Pamätá si ho tento počítač (IndexedDB), na server nejde nič.
 import {PRIPONA} from '../projekt/subor.js';
-const DB = 'lnstatik-priecinky', ST = 'priecinky', KLUC = 'projekty';
+const DB = 'lnstatik-priecinky', ST = 'priecinky';
 const otvor = () => new Promise((ok, no) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const vec = async (rezim, f) => { const db = await otvor(); return new Promise((ok, no) => { const t = db.transaction(ST, rezim), r = f(t.objectStore(ST)); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onerror = () => { db.close(); no(t.error); }; }); };
 
 export const vieVyberat = () => typeof window.showDirectoryPicker === 'function';
-let tento = null;      // vybraný v tejto karte – aj keď sa nedá zapamätať
-export const ulozeny = async () => tento || await vec('readonly', s => s.get(KLUC)).catch(() => null);
+const tento = {};      // vybrané v tejto karte – aj keď sa nedajú zapamätať
+export const ulozeny = async (kluc = 'projekty') => tento[kluc] || await vec('readonly', s => s.get(kluc)).catch(() => null);
 
 // vyber v PC (musí byť po kliknutí používateľa)
-export async function vyber() {
-  const p = await window.showDirectoryPicker({id: 'lnstatik-projekty', mode: 'read'});
-  tento = p; try { await vec('readwrite', s => s.put(p, KLUC)); } catch (e) { /* nezapamätá sa, ale teraz funguje */ } return p;
+export async function vyber(kluc = 'projekty') {
+  const p = await window.showDirectoryPicker({id: 'lnstatik-' + kluc, mode: kluc === 'lns' ? 'readwrite' : 'read'});
+  tento[kluc] = p; try { await vec('readwrite', s => s.put(p, kluc)); } catch (e) { /* nezapamätá sa, ale teraz funguje */ } return p;
 }
 // 'granted' | 'prompt' | 'denied'; povolit=true len po kliknutí používateľa; zapis=true pre vytvorenie projektu
 export async function pristup(p, povolit = false, zapis = false) {
   const o = {mode: zapis ? 'readwrite' : 'read'}; let s = await p.queryPermission(o); if (s === 'prompt' && povolit) s = await p.requestPermission(o); return s;
 }
 
-export const zabudni = () => { tento = null; return vec('readwrite', s => s.delete(KLUC)).catch(() => null); };
+export const zabudni = (kluc = 'projekty') => { delete tento[kluc]; return vec('readwrite', s => s.delete(kluc)).catch(() => null); };
 
 // zákazky = priečinky s číslom (26ZK157_RD_…, 25ZK056 Szabó - Debrecen) do hĺbky 3; tá istá zákazka vo viacerých priečinkoch = jeden riadok (ako v starej appke)
 // subor = meno súboru projektu (.lns) priamo v priečinku zákazky, ak je; d = priečinok (len v pamäti – na otvorenie a uloženie)
@@ -36,3 +38,8 @@ export async function projektyZPriecinka(p) {
   return [...out.values()].sort((a, b) => b.cislo.localeCompare(a.cislo, 'sk', {numeric: true}));
 }
 async function suborProjektu(d) { for await (const [meno, e] of d.entries()) if (e.kind === 'file' && meno.toLowerCase().endsWith(PRIPONA)) return meno; return null; }
+// zákazky z viacerých priečinkov: to isté číslo = jeden riadok, prednosť má ten so súborom projektu
+export function zluc(...zoznamy) {
+  const out = new Map(); for (const L of zoznamy) for (const p of L || []) { const x = out.get(p.cislo); if (!x || (p.subor && !x.subor)) out.set(p.cislo, x && !p.nazov ? Object.assign({}, p, {nazov: x.nazov}) : p); }
+  return [...out.values()].sort((a, b) => b.cislo.localeCompare(a.cislo, 'sk', {numeric: true}));
+}

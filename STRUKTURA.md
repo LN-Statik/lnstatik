@@ -11,22 +11,33 @@ app/
     zariadenie.js           kľúč zariadenia (ECDSA P-256, nevytiahnuteľný, v IndexedDB), podpis výzvy
     obrazovka.js            prihlasovacie kroky: meno+heslo → overovacia appka / kód / čakanie na schválenie; zmena hesla
   zakazka/                  obrazovka zákazky (#/zakazka/<číslo>)
-    zakazka.js              spája lištu a plochu; pohľad 2D / 3D si pamätá karta
+    zakazka.js              spája časti; otvorí súbor projektu, späť / dopredu (Ctrl+Z / Y), ukladanie po zmene (0,4 s)
+    zobrazenie.js           čo plocha ukazuje a čo sa dá vybrať: druhy (skryť, zamknúť, len tento), len podlažie, aktívne podlažie a hladina
+    model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
+    kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
+    lavy.js                 ľavý panel: Podlažia · Prvky · Hladiny
+    pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)
     panel.js                okno panela v strede nad stmavenou plochou (×, Esc, klik mimo) – zatiaľ „Pripravujeme“; otvorený panel určuje zakazka.js
-    dolna.js                dolná lišta – ostrovček pohľadu: mriežka · zobrazenie prvkov (zatiaľ vypnuté) · celý pohľad
+    dolna.js                dolná lišta: nástroje + podlažie · pomôcky (prichytenie, orto, uhol) · pohľad (mriežka, celý pohľad)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
-    scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene
+    scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
+  model/                    ── MODEL (čisté výpočty v mm, bez kreslenia)
+    rovina.js               rovinná geometria (priesečník, vypuklosť, orezanie polrovinou)
+    steny.js                telesá stien a pomúrnic s rohmi L / T (priesečníky líc)
+    strecha.js              strešné roviny z obrysu: sklon / štít pri každej hrane, presah (valba, sedlo, pult)
+    stav.js                 jediné miesto, ktoré mení model; späť / dopredu (najviac 100 krokov)
   projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
     subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný
-    model.js                obsah projektu (údaje + model prvkov), meno priečinka, platné číslo
-    ulozisko.js             disk: nový projekt (priečinok „číslo názov“ + číslo.lns, nikdy neprepíše), otvorenie súboru zákazky
+    model.js                obsah projektu: podlažia, hladiny, prvky (stena, strecha); predvolené hodnoty na jednom mieste
+    ulozisko.js             disk: nový projekt (priečinok „číslo názov“ + číslo.lns, nikdy neprepíše), otvorenie a uloženie súboru
   obrazovky/
     projekty.js             výber zákazky: nacitajProjekty() pripraví údaje počas načítavania, projekty() ich ukáže; Nový projekt
     nastavenia.js           koliesko (len správca): Vitajte · Zariadenia (schváliť / zamietnuť / odobrať)
   spolocne/
     okno.js                 vyskakovacie okno s formulárom (Zrušiť, Esc, klik mimo, chyba ako veta) – jediné pre celú appku
-    priecinok.js            priečinok projektov v PC (pamätá IndexedDB), zákazky do hĺbky 3 + súbor .lns v nich
+    priecinok.js            priečinky v PC: Projekty a Projekty LNStatik (.lns) (pamätá IndexedDB), zákazky do hĺbky 3 + súbor .lns v nich
+    ikonyK.js               farebné ikony kreslenia (sada zo starej appky, ako dáta)
     nacitanie.js            obrazovka načítavania po prihlásení (logo, pás priebehu, krok) – projekty sa ukážu až hotové
     roh.js                  spoločné časti lišty: logo s menu (Odhlásiť sa), pravý roh (obnoviť, celá obrazovka, koliesko s ohlásením)
     ui.js                   h() – stavanie obrazovky len cez text (nikdy HTML z reťazca), ikony, QR ako SVG

@@ -1,24 +1,34 @@
-// Obrazovka zákazky: horná lišta + pracovná plocha (2D / 3D) + dolná lišta. Panely prídu v ďalšom kroku.
-// Spája len lištu a scénu (každá je vlastník svojej časti); pohľad si pamätá táto karta prehliadača.
+// Obrazovka zákazky: horná lišta + pracovná plocha (2D / 3D) + dolná lišta + ľavý a pravý panel.
+// Spája časti (každá je vlastník svojej): plocha (scena), stav projektu (stav), čo sa ukazuje (zobrazenie), model na ploche (model3d), kreslenie.
+// Projekt LNStatik (.lns) sa dá kresliť a ukladá sa sám po každej zmene; zákazka bez súboru (podklady z Pamiru) sa otvorí len na pozeranie.
 import {h, vymen} from '../spolocne/ui.js';
 import {lista, PANELY} from './lista.js';
 import {panel} from './panel.js';
 import {scena} from './scena.js';
 import {dolnaLista} from './dolna.js';
-import {otvor} from '../projekt/ulozisko.js';
+import {otvor, uloz, povolUkladanie} from '../projekt/ulozisko.js';
+import {stav} from '../model/stav.js';
+import {zobrazenie} from './zobrazenie.js';
+import {model3d} from './model3d.js';
+import {kreslenie} from './kreslenie.js';
+import {lavyPanel} from './lavy.js';
+import {pravyPanel} from './pravy.js';
 
-const PK = 'lns_pohlad', MK = 'lns_mriezka';      // pohľad a mriežku si pamätá táto karta prehliadača
+const PK = 'lns_pohlad', MK = 'lns_mriezka', ULOZ_PO = 400;      // pohľad a mriežku si pamätá karta; uloženie 0,4 s po poslednej zmene
 
 export function zakazka(koren, {cislo, spravca, caka, naZakazky, naOdhlasenie}) {
   const plocha = h('div', {trieda: 'zp'});
-  let pohlad = sessionStorage.getItem(PK) === '2d' ? '2d' : '3d';
-  const L = lista({cislo, spravca, naZakazky, naOdhlasenie, naPohlad: k => nastav(k), naPanel: k => otvorPanel(otvoreny && otvoreny.k === k ? null : k)});
+  let pohlad = sessionStorage.getItem(PK) === '2d' ? '2d' : '3d', P = null;      // P = otvorený projekt {S, Z, m3, K, subor}
+  const L = lista({cislo, spravca, naZakazky, naOdhlasenie, naPohlad: k => nastav(k), naPanel: k => otvorPanel(otvoreny && otvoreny.k === k ? null : k),
+    naSpat: () => P && P.S.spat(), naDopredu: () => P && P.S.dopredu()});
+  L.historia({spat: false, dopredu: false});
   vymen(koren, h('div', {trieda: 'zk-obr'}, L.prvok, plocha));
-  const S = scena(plocha);
-  const D = dolnaLista({naMriezku: on => mriezka(on), naCelyPohlad: () => S.domov()}); plocha.append(D.prvok);
-  function mriezka(on) { try { sessionStorage.setItem(MK, on ? '1' : '0'); } catch (e) { /* nič */ } D.mriezka(on); S.mriezka(on); }
-  mriezka(sessionStorage.getItem(MK) !== '0');
-  function nastav(k) { pohlad = k; try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); S.pohlad(k); }
+  const SC = scena(plocha);
+  let D = null;
+  const dolna = (o = {}) => { const nova = dolnaLista(Object.assign({naMriezku: on => mriezka(on), naCelyPohlad: () => SC.domov(P ? P.m3.obal() : null)}, o)); if (D) D.prvok.replaceWith(nova.prvok); else plocha.append(nova.prvok); D = nova; mriezka(sessionStorage.getItem(MK) !== '0'); };
+  function mriezka(on) { try { sessionStorage.setItem(MK, on ? '1' : '0'); } catch (e) { /* nič */ } D.mriezka(on); SC.mriezka(on); }
+  dolna();
+  function nastav(k) { pohlad = k; try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); }
   nastav(pohlad); L.ohlasenie(caka);
   // jeden otvorený panel naraz; znova klik na ten istý ho zavrie
   let otvoreny = null;
@@ -27,8 +37,36 @@ export function zakazka(koren, {cislo, spravca, caka, naZakazky, naOdhlasenie}) 
     if (k) otvoreny = {k, p: panel(plocha, {kluc: k, nazov: PANELY.flat().find(x => x[0] === k)[1], naZavri: () => otvorPanel(null)})};
     L.panel(k);
   }
-  // súbor projektu (.lns) sa číta po zobrazení plochy; zákazka bez súboru (podklady z Pamiru) sa zatiaľ otvorí prázdna
-  otvor(cislo).then(p => { if (p && plocha.isConnected) { L.projekt(p); document.title = p.cislo + ' – LNStatik'; } })
-    .catch(e => { if (plocha.isConnected) plocha.append(h('p', {trieda: 'zp-chyba', role: 'alert'}, e.message || 'Súbor projektu sa nedá otvoriť.')); });
-  return {zrus() { otvorPanel(null); L.zrus(); S.zrus(); document.title = 'LNStatik'; }, ohlasenie: L.ohlasenie};      // upratanie pri odchode z obrazovky; ohlásenie pre správcu na koliesku
+  const veta = (t, tlacidlo) => { const e = h('p', {trieda: 'zp-chyba', role: 'alert'}, t, tlacidlo || null); plocha.append(e); return e; };
+
+  // uloženie: len po zmene, 0,4 s po poslednej; ak prehliadač ešte nedovolil zápis, ukáže sa tlačidlo na povolenie
+  let casovac = 0, rad = Promise.resolve(), vyzva = null;
+  const ulozTeraz = () => { clearTimeout(casovac); casovac = 0; rad = rad.then(async () => {
+    const v = await uloz(P.subor, P.S.p);
+    if (v === 'povolenie' && !vyzva) vyzva = veta('Ukladanie do súboru projektu treba povoliť.', h('button', {trieda: 'tl tl-hl', type: 'button', onclick: async () => { if (await povolUkladanie(P.subor)) { vyzva.remove(); vyzva = null; ulozTeraz(); } }}, 'Povoliť ukladanie'));
+  }).catch(() => { veta('Projekt sa nepodarilo uložiť – skontroluj priečinok projektu.'); }); };
+
+  const klavesy = ev => {      // Ctrl + Z / Ctrl + Y (aj Ctrl + Shift + Z)
+    if (!P || !(ev.ctrlKey || ev.metaKey) || (ev.target.closest && ev.target.closest('input, select, textarea'))) return;
+    const k = ev.key.toLowerCase(); if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); P.S.spat(); } else if (k === 'y' || (k === 'z' && ev.shiftKey)) { ev.preventDefault(); P.S.dopredu(); }
+  };
+  document.addEventListener('keydown', klavesy);
+  const skryta = () => { if (document.hidden && casovac) ulozTeraz(); };      // karta ide do pozadia – uložiť hneď
+  document.addEventListener('visibilitychange', skryta);
+
+  // súbor projektu (.lns) sa číta po zobrazení plochy
+  otvor(cislo).then(o => {
+    if (!plocha.isConnected) return;
+    if (!o) return;
+    const S = stav(o.projekt), Z = zobrazenie(S), m3 = model3d(SC, S, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
+    const K = kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha});
+    P = {S, Z, m3, K, subor: o.subor};
+    plocha.append(tip, lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}).prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}).prvok);
+    dolna({kreslenie: K, stav: S, zobrazenie: Z});
+    S.naZmenu(() => { L.historia(S.mozno()); clearTimeout(casovac); casovac = setTimeout(ulozTeraz, ULOZ_PO); });
+    L.projekt(o.projekt); document.title = o.projekt.cislo + ' – LNStatik';
+    if (o.projekt.model.prvky.length) SC.domov(m3.obal());
+  }).catch(e => { if (plocha.isConnected) veta(e.message || 'Súbor projektu sa nedá otvoriť.'); });
+
+  return {zrus() { if (casovac) ulozTeraz(); document.removeEventListener('keydown', klavesy); document.removeEventListener('visibilitychange', skryta); otvorPanel(null); if (P) { P.K.zrus(); P.m3.zrus(); } L.zrus(); SC.zrus(); document.title = 'LNStatik'; }, ohlasenie: L.ohlasenie};      // upratanie pri odchode; neuložená zmena sa uloží hneď
 }

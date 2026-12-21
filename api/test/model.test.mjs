@@ -1,0 +1,45 @@
+// Test geometrie modelu: steny (rohy L, T, pokračovanie), strecha (valba, sedlo, pult, presah, chyby), späť / dopredu.
+import {telesaStien} from '../../app/model/steny.js';
+import {plochyStrechy, obrysStrechy} from '../../app/model/strecha.js';
+import {stav} from '../../app/model/stav.js';
+import {novyProjekt, noveId} from '../../app/projekt/model.js';
+let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
+const blizko = (a, b) => Math.abs(a - b) < 0.01, bod = (p, x, y) => blizko(p[0], x) && blizko(p[1], y);
+const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 2800, pom: {s: 145, v: 145}});
+
+{ // roh L: s1 končí v rohu (prechádza po vonkajší líc), s2 v ňom začína (končí na vnútornom líci s1)
+  const T = telesaStien([st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [5000, 4000])]), a = T.get('s1').stena, b = T.get('s2').stena;
+  chk('L: prechádzajúca po vonkajší líc', bod(a[2], 5150, 150) && bod(a[3], 5150, -150), JSON.stringify(a));
+  chk('L: napojená od vnútorného líca', bod(b[0], 5150, 150) && bod(b[1], 4850, 150), JSON.stringify(b));
+  const pa = T.get('s1').pom, pb = T.get('s2').pom; chk('L: pomúrnica rovnako', bod(pa[2], 5072.5, 72.5) && bod(pb[1], 4927.5, 72.5), JSON.stringify([pa, pb]));
+}
+{ // T: koniec s2 na strede s1 končí na bližšom líci; rovný koniec bez styku
+  const T = telesaStien([st('s1', [0, 0], [6000, 0]), st('s2', [3000, 0], [3000, 3000])]), b = T.get('s2').stena;
+  chk('T: na líci', bod(b[0], 3150, 150) && bod(b[1], 2850, 150), JSON.stringify(b));
+  chk('voľný koniec rovný', bod(b[2], 2850, 3000) && bod(b[3], 3150, 3000));
+  chk('iné podlažie sa nespája', bod(telesaStien([st('s1', [0, 0], [6000, 0]), st('s2', [3000, 0], [3000, 3000], 'p2')]).get('s2').stena[0], 3150, 0));
+  chk('pokračovanie v priamke bez úpravy', bod(telesaStien([st('s1', [0, 0], [3000, 0]), st('s2', [3000, 0], [6000, 0])]).get('s1').stena[2], 3000, 150));
+}
+{ // strecha 10 × 6 m, 45°, bez presahu
+  const obd = [[0, 0], [10000, 0], [10000, 6000], [0, 6000]], s = (d, presah = 0) => ({body: obd, hrany: [...d].map(x => x === 's' ? {d: 'sklon', u: 45} : {d: 'stit', u: 45}), presah});
+  const valba = plochyStrechy(s('ssss'), 3000), vrch = Math.max(...valba.plochy.flatMap(p => p.body.map(b => b[2])));
+  chk('valba: 4 roviny, hrebeň 3 m nad odkvapom', valba.plochy.length === 4 && blizko(vrch, 6000), String(vrch));
+  chk('valba: dlhé roviny lichobežník, krátke trojuholník', valba.plochy.filter(p => p.body.length === 4).length === 2 && valba.plochy.filter(p => p.body.length === 3).length === 2);
+  const sedlo = plochyStrechy(s('stst'), 3000); chk('sedlo: 2 roviny po celej dĺžke', sedlo.plochy.length === 2 && sedlo.plochy.every(p => p.body.length === 4 && Math.max(...p.body.map(b => b[0])) === 10000));
+  const pult = plochyStrechy(s('sttt'), 3000), zp = pult.plochy[0].body.map(b => b[2]); chk('pult: jedna rovina 3 → 9 m', pult.plochy.length === 1 && blizko(Math.min(...zp), 3000) && blizko(Math.max(...zp), 9000), JSON.stringify(zp));
+  const pr = plochyStrechy(s('ssss', 500), 3000), zmin = Math.min(...pr.plochy.flatMap(p => p.body.map(b => b[2])));
+  chk('presah 500 pri 45°: odkvap o 500 nižšie a obrys väčší', blizko(zmin, 2500) && bod(pr.obrys[0], 10500, -500), JSON.stringify(pr.obrys));
+  chk('nevypuklý obrys = veta', /vypuklý/.test(plochyStrechy({body: [[0, 0], [6000, 0], [6000, 6000], [3000, 3000], [0, 6000]], hrany: Array(5).fill({d: 'sklon', u: 30}), presah: 0}, 0).chyba || ''));
+  chk('bez sklonu = veta', /sklon/.test(plochyStrechy(s('tttt'), 0).chyba || ''));
+  chk('obrys v smere hodín sa otočí', obrysStrechy([[0, 0], [0, 10], [10, 10], [10, 0]])[1][0] === 10);
+}
+{ // späť / dopredu, zmena bez rozdielu nie je krok
+  const p = novyProjekt({cislo: '26ZK999'}), S = stav(p); let n = 0; S.naZmenu(() => n++);
+  S.zmen(m => { m.prvky.push(st(noveId(m.prvky, 's'), [0, 0], [1, 0])); }); S.zmen(m => { m.prvky[0].t = 400; }); S.zmen(() => {});
+  chk('2 zmeny = 2 kroky', S.mozno().spat && n === 2);
+  S.spat(); chk('späť vráti hrúbku', p.model.prvky[0].t === 300); S.spat(); chk('späť 2× = prázdne', p.model.prvky.length === 0 && !S.mozno().spat);
+  S.dopredu(); S.dopredu(); chk('dopredu 2×', p.model.prvky[0].t === 400 && !S.mozno().dopredu);
+  chk('nové id za najvyšším', noveId([{id: 's1'}, {id: 's7'}], 's') === 's8');
+  chk('projekt má podlažie a hladinu', p.model.podlazia[0].n === '1.NP' && p.model.hladiny.length === 1);
+}
+console.log(`MODEL: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);

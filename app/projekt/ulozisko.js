@@ -1,13 +1,13 @@
 // Projekty na disku: vytvorenie nového projektu a otvorenie súboru projektu (.lns) v priečinku zákazky.
-// Vlastník zápisu na disk používateľa – zapisuje len na jeho kliknutie a nikdy neprepíše existujúci priečinok ani súbor.
+// Vlastník zápisu na disk používateľa: nový projekt len na jeho kliknutie a nikdy cez existujúci priečinok; uloženie prepíše len súbor otvoreného projektu.
 import {ulozeny, pristup, projektyZPriecinka} from '../spolocne/priecinok.js';
 import {zbal, rozbal, PRIPONA} from './subor.js';
-import {novyProjekt, menoPriecinka, platneCislo} from './model.js';
+import {novyProjekt, menoPriecinka, platneCislo, doplnModel} from './model.js';
 
 const existuje = async (d, meno, druh) => { try { await (druh === 'file' ? d.getFileHandle(meno) : d.getDirectoryHandle(meno)); return true; } catch (e) { if (e && e.name === 'NotFoundError') return false; throw e; } };
-async function zapis(d, meno, bajty) { const f = await d.getFileHandle(meno, {create: true}), w = await f.createWritable(); try { await w.write(bajty); await w.close(); } catch (e) { await w.abort(); throw e; } }
+async function zapis(f, bajty) { const w = await f.createWritable(); try { await w.write(bajty); await w.close(); } catch (e) { await w.abort(); throw e; } }
 
-// nový projekt v priečinku projektov P (volať po kliknutí – prehliadač sa môže opýtať na povolenie úprav); L = zoznam kvôli rovnakému číslu
+// nový projekt v priečinku P (projekty LNStatik, inak zákazky; volať po kliknutí – prehliadač sa môže opýtať na povolenie úprav); L = zoznam kvôli rovnakému číslu
 export async function vytvor(P, L, udaje) {
   const cislo = String(udaje.cislo || '').trim().toUpperCase();
   if (!platneCislo(cislo)) throw new Error('Číslo projektu – len písmená a číslice, napr. 26ZK168.');
@@ -17,14 +17,22 @@ export async function vytvor(P, L, udaje) {
   const meno = menoPriecinka(p);
   if (await existuje(P, meno)) throw new Error(`Priečinok „${meno}“ už existuje.`);
   const d = await P.getDirectoryHandle(meno, {create: true});
-  await zapis(d, cislo + PRIPONA, await zbal(p));
+  await zapis(await d.getFileHandle(cislo + PRIPONA, {create: true}), await zbal(p));
   return p;
 }
 
 // otvorenie: null = zákazka nemá súbor projektu (alebo priečinok nie je dostupný); chyba = súbor je poškodený / cudzí
 export async function otvor(cislo) {
-  const P = await ulozeny(); if (!P || await pristup(P) !== 'granted') return null;
-  const z = (await projektyZPriecinka(P)).find(p => p.cislo === cislo); if (!z || !z.subor) return null;
-  const f = await z.d.getFileHandle(z.subor);
-  return rozbal(await (await f.getFile()).arrayBuffer());
+  let z = null;
+  for (const k of ['lns', 'projekty']) { const P = await ulozeny(k); if (P && await pristup(P) === 'granted') z = (await projektyZPriecinka(P)).find(p => p.cislo === cislo && p.subor); if (z) break; }      // najprv priečinok projektov LNStatik
+  if (!z) return null;
+  const subor = await z.d.getFileHandle(z.subor);
+  return {projekt: doplnModel(await rozbal(await (await subor.getFile()).arrayBuffer())), subor};
 }
+
+// uloženie celého projektu do jeho súboru; 'povolenie' = prehliadač ešte nedovolil zápis (povoliť po kliknutí: povolUkladanie)
+export async function uloz(subor, projekt) {
+  if (await subor.queryPermission({mode: 'readwrite'}) !== 'granted') return 'povolenie';
+  await zapis(subor, await zbal(projekt)); return 'ok';
+}
+export const povolUkladanie = async subor => await subor.requestPermission({mode: 'readwrite'}) === 'granted';

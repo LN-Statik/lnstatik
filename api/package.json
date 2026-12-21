@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/subor.test.mjs && node test/jadro.test.mjs"
+    "test": "node test/subor.test.mjs && node test/model.test.mjs && node test/jadro.test.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "^23.11.1",

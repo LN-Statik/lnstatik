@@ -1,0 +1,21 @@
+// Čo plocha ukazuje a čo sa dá vybrať (nie je v súbore projektu – platí pre túto kartu prehliadača):
+//   druhy prvkov (stena, pom, strecha): skryť · zamknúť · len tento druh; len aktívne podlažie; aktívne podlažie a hladina pre nové prvky.
+// Viditeľnosť a zámok hladín sú v modeli (hladina.vid / hladina.zam), lebo patria k výkresu.
+// Vlastník: tento súbor; zvonka zobrazenie(stav) → {st, nastav(fn), naZmenu(f), viditelny(prvok, druh), vybratelny(prvok, druh), podlazie(), hladina()}.
+export const DRUHY = [['stena', 'murované steny', 'Stavba'], ['pom', 'pomúrnica', 'Stavba'], ['strecha', 'strešné roviny', 'Strecha']];
+
+export function zobrazenie(S) {
+  const st = {skryte: new Set(), zamknute: new Set(), lenDruh: null, lenPodlazie: false, podlazie: null, hladina: null}, posluchaci = [];
+  const m = () => S.p.model, najdi = (zoznam, id) => zoznam.find(x => x.id === id) || zoznam[0];
+  const hl = p => m().hladiny.find(x => x.id === p.hl) || m().hladiny[0];
+  const Z = {
+    st,
+    nastav(fn) { fn(st); posluchaci.forEach(f => f()); },
+    naZmenu(f) { posluchaci.push(f); },
+    podlazie: () => najdi(m().podlazia, st.podlazie),      // aktívne (ak bolo zmazané, prvé)
+    hladina: () => najdi(m().hladiny, st.hladina),
+    viditelny: (p, druh) => hl(p).vid !== false && !st.skryte.has(druh) && (!st.lenDruh || st.lenDruh === druh) && (!st.lenPodlazie || p.pd === Z.podlazie().id),
+    vybratelny: (p, druh) => Z.viditelny(p, druh) && !st.zamknute.has(druh) && !hl(p).zam,
+  };
+  return Z;
+}

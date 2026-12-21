@@ -1,11 +1,28 @@
-// Obsah projektu (čo je v súbore .lns). Verzia 1: údaje projektu + prázdny model – kreslenie a prevod zo Pamiru ho budú plniť.
-// Vlastník: tento súbor; zvonka novyProjekt({…}) → projekt, platneCislo(t), menoPriecinka(projekt).
+// Obsah projektu (čo je v súbore .lns). Model v mm, os Z hore.
+//   podlazia [{id, n, z (podlaha), h (vrch pomúrnice od podlahy)}] · hladiny [{id, n, vid, zam}] · prvky [stena | strecha]
+//   stena   {id, typ:'stena', pd, hl, a:[x,y], b:[x,y], t (hrúbka), v (vrch pomúrnice od podlahy), pom:{s, v} (šírka, výška pomúrnice)}
+//   strecha {id, typ:'strecha', pd, hl, body:[[x,y]…] (obrys = vonkajší líc stien), hrany:[{d:'sklon'|'stit', u (°)}], presah, dz (výška odkvapu od vrchu stien)}
+// Predvolené hodnoty sú tu na jednom mieste a v appke sa dajú zmeniť (pravý panel pri nástroji).
+// Vlastník: tento súbor; zvonka novyProjekt, doplnModel, PREDVOLENE, noveId, platneCislo, menoPriecinka.
 export const VERZIA_MODELU = 1;
+export const PREDVOLENE = {podlazie: {n: '1.NP', z: 0, h: 2800}, stena: {t: 300, pom: {s: 145, v: 145}}, strecha: {u: 35, presah: 500, dz: 0}};
 
 export function novyProjekt({cislo, nazov = '', klient = '', miesto = '', zdroj = 'novy'}) {
   const teraz = new Date().toISOString();
-  return {typ: 'lnstatik-projekt', verzia: VERZIA_MODELU, cislo, nazov, klient, miesto, zdroj, vytvoreny: teraz, upraveny: teraz, model: {prvky: []}};
+  return doplnModel({typ: 'lnstatik-projekt', verzia: VERZIA_MODELU, cislo, nazov, klient, miesto, zdroj, vytvoreny: teraz, upraveny: teraz, model: {prvky: []}});
 }
+
+// doplní chýbajúce časti modelu (aj v projektoch vytvorených skôr) – nič existujúce neprepíše
+export function doplnModel(p) {
+  const m = p.model = p.model || {};
+  if (!Array.isArray(m.prvky)) m.prvky = [];
+  if (!Array.isArray(m.podlazia) || !m.podlazia.length) m.podlazia = [Object.assign({id: 'p1'}, PREDVOLENE.podlazie)];
+  if (!Array.isArray(m.hladiny) || !m.hladiny.length) m.hladiny = [{id: 'h1', n: 'Hladina 1', vid: true, zam: false}];
+  return p;
+}
+
+// nové id v zozname (p1, p2…; s1, s2…) – nikdy sa neopakuje ani po zmazaní, lebo berie najvyššie existujúce
+export function noveId(zoznam, pred) { let n = 0; for (const x of zoznam) { const m = new RegExp('^' + pred + '(\\d+)$').exec(x.id); if (m) n = Math.max(n, +m[1]); } return pred + (n + 1); }
 
 // číslo projektu: písmená a číslice (napr. 26ZK168); automatické číslovanie príde v nastaveniach
 export const platneCislo = t => /^[0-9A-Z]{2,20}$/.test(t);
