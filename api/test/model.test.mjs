@@ -73,6 +73,15 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const oz = osZLica([[0, 0], [6000, 0], [6000, 4000], [0, 4000], [0, 0]], 'p', 300, true); chk('os z pravého líca, uzavretá reťaz', bod(oz[0], 150, 150) && bod(oz[1], 5850, 150) && bod(oz[4], 150, 150), JSON.stringify(oz));
   chk('os = klikané body', JSON.stringify(osZLica([[0, 0], [10, 0]], 'os', 300)) === '[[0,0],[10,0]]');
 }
+{ // uzol 3 stien: rovná dvojica (odklon 15°) prechádza s pokosom, tretia končí na jej lícach až po vnútorný roh; odklon 30° → pokos medzi všetkými
+  const sm = (deg, L = 4000) => [Math.round(Math.cos(deg * Math.PI / 180) * L), Math.round(Math.sin(deg * Math.PI / 180) * L)], obsahuje = (B, x, y) => B.some(p => Math.hypot(p[0] - x, p[1] - y) < 1);
+  let S = [st('s1', sm(165), [0, 0]), st('s2', [0, 0], sm(0)), st('s3', [0, 0], sm(265))], T = telesaStien(S);
+  chk('uzol B: dvojica spojená pokosom', obsahuje(T.get('s1').stena, 19.74, 150) && obsahuje(T.get('s1').stena, -19.74, -150) && obsahuje(T.get('s2').stena, 19.74, 150) && obsahuje(T.get('s2').stena, -19.74, -150), JSON.stringify([T.get('s1').stena, T.get('s2').stena]));
+  const s3 = T.get('s3').stena; chk('uzol B: tretia po líce dvojice až po jej roh (5 bodov)', s3.length === 5 && obsahuje(s3, -19.74, -150) && Math.abs(s3[2][1] + 150) < 1, JSON.stringify(s3));
+  const O = obrys(S.map(w => T.get(w.id).stena)); chk('uzol B: bez čiar vnútri uzla', O.every(o => o.hrany.length === 3), JSON.stringify(O.map(o => o.hrany)));
+  S = [st('s1', sm(150), [0, 0]), st('s2', [0, 0], sm(0)), st('s3', [0, 0], sm(265))]; T = telesaStien(S);
+  chk('uzol A (odklon 30°): každá stena po uhlopriečky k susedným, v strede bod uzla', S.every(w => obsahuje(T.get(w.id).stena, 0, 0)) && obsahuje(T.get('s1').stena, 40.19, 150) && obsahuje(T.get('s2').stena, 40.19, 150), JSON.stringify(S.map(w => T.get(w.id).stena)));
+}
 { // spoločný obrys stien v rohu: bez čiary a plochy v styku
   const T = telesaStien([st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [5000, 4000])]), O = obrys([T.get('s1').stena, T.get('s2').stena]);
   const dl = H => H.reduce((s, [a, b]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);

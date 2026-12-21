@@ -3,15 +3,19 @@
 //   hrany telesa sa rozdelia v miestach styku s inými telesami; časť hrany, za ktorou (o 1 mm von) je iné teleso, je vnútorná → nekreslí sa
 //   zvislá hrana v rohu pôdorysu sa kreslí, len ak je tam skutočný roh spoločného obrysu (nie rovný líc)
 // Vlastník: tento súbor; zvonka obrys(telesa) → pre každé teleso {hrany: [[P, Q]…] (vonkajšie časti hrán), rohy: [bod…] (zvislé hrany)}.
-// Telesá = vypuklé mnohouholníky (mm) proti alebo v smere hodín.
+// Telesá = mnohouholníky (mm) proti alebo v smere hodín (aj nevypuklé).
 import {odcitaj, jednotkovy, kolmy, plus, plocha, vektorovy} from './rovina.js';
 
 const EPS = 1e-6;
-// bod vnútri vypuklého mnohouholníka (aj na hrane s toleranciou tol mm)
+// bod vnútri mnohouholníka (aj nevypuklého – koniec steny v uzle) alebo na jeho hrane s toleranciou tol mm
 function vnutri(B, p, tol = 0.01) {
-  const zn = plocha(B) > 0 ? 1 : -1;
-  for (let i = 0; i < B.length; i++) { const a = B[i], b = B[(i + 1) % B.length], u = jednotkovy(odcitaj(b, a)); if (zn * vektorovy(u, odcitaj(p, a)) < -tol) return false; }
-  return true;
+  let dnu = false;
+  for (let i = 0, j = B.length - 1; i < B.length; j = i++) {
+    const a = B[i], b = B[j], e = odcitaj(b, a), L = Math.hypot(e[0], e[1]) || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / (L * L)));
+    if (Math.hypot(p[0] - a[0] - e[0] * t, p[1] - a[1] - e[1] * t) <= tol) return true;
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) * e[0] / e[1]) dnu = !dnu;
+  }
+  return dnu;
 }
 // parametre t ∈ (0, 1), kde úsečka P→Q pretína hrany (alebo sa dotýka vrcholov) iného telesa
 function rezy(P, Q, B) {

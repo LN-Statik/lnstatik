@@ -14,8 +14,9 @@ const M = 0.001;      // mm → m
 // O = spoločný obrys so susednými telesami {hrany, rohy}: boky a čiary len na vonkajších častiach hrán, zvislé čiary len v rohoch obrysu.
 // Vracia {plochy, ciary} (geometrie pre plochy a pre čiary hrán).
 function hranol(B, z0, z1, O) {
-  const P = [], C = [], n = B.length, tri = (...V) => V.forEach(([x, y, z]) => P.push(x * M, y * M, z * M)), ciara = (a, b) => C.push(a[0] * M, a[1] * M, a[2] * M, b[0] * M, b[1] * M, b[2] * M);
-  for (let i = 1; i < n - 1; i++) { tri([...B[0], z1], [...B[i], z1], [...B[i + 1], z1]); tri([...B[0], z0], [...B[i + 1], z0], [...B[i], z0]); }      // vrch, spodok
+  const P = [], C = [], tri = (...V) => V.forEach(([x, y, z]) => P.push(x * M, y * M, z * M)), ciara = (a, b) => C.push(a[0] * M, a[1] * M, a[2] * M, b[0] * M, b[1] * M, b[2] * M);
+  const V = B.map(([x, y]) => new THREE.Vector2(x, y)), zn = Math.sign(THREE.ShapeUtils.area(V));      // vrch a spodok – aj nevypuklý (koniec v uzle); trojuholníky s otočením ako obrys
+  for (let [i, j, k] of THREE.ShapeUtils.triangulateShape(V, [])) { if (Math.sign(THREE.ShapeUtils.area([V[i], V[j], V[k]])) !== zn) [j, k] = [k, j]; tri([...B[i], z1], [...B[j], z1], [...B[k], z1]); tri([...B[i], z0], [...B[k], z0], [...B[j], z0]); }
   for (const [a, b] of O.hrany) { tri([...a, z0], [...b, z0], [...b, z1]); tri([...a, z0], [...b, z1], [...a, z1]); ciara([...a, z0], [...b, z0]); ciara([...a, z1], [...b, z1]); }
   for (const r of O.rohy) ciara([...r, z0], [...r, z1]);
   const plochy = new THREE.BufferGeometry(); plochy.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); plochy.computeVertexNormals();      // bez zdieľaných bodov – rohy ostré
