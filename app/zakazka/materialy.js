@@ -9,12 +9,12 @@ const MAT = {
   stena: new THREE.MeshStandardMaterial(Object.assign({color: 0x6B737D, transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.9, metalness: 0}, odsad)),
   pom: new THREE.MeshStandardMaterial(Object.assign({color: 0x9C948A, roughness: 0.8, metalness: 0}, odsad)),
   strecha: new THREE.MeshLambertMaterial({color: 0x7FA8F2, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false}),
-  vyber: new THREE.MeshLambertMaterial(Object.assign({color: 0x3B82F6}, odsad)),
+  vyber: new THREE.MeshBasicMaterial(Object.assign({color: 0x3B82F6, transparent: true, opacity: 0.22, depthWrite: false}, odsad)),      // vybraté / upravované: jemná modrá výplň, ostrý svetlomodrý obrys
   vyberStrechy: new THREE.MeshLambertMaterial({color: 0x3B82F6, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false}),
 };
 const HRANA = {
   stena: new THREE.LineBasicMaterial({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: new THREE.LineBasicMaterial({color: 0x6E675E}),
-  strecha: new THREE.LineBasicMaterial({color: 0xA9C4F7}), vyber: new THREE.LineBasicMaterial({color: 0xBFD7FF}),
+  strecha: new THREE.LineBasicMaterial({color: 0xA9C4F7}), vyber: new THREE.LineBasicMaterial({color: 0x7CB4FF, depthTest: false}), nad: new THREE.LineBasicMaterial({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
 };
 const bez = {toneMapped: false};      // 2D: farby presne, bez úpravy tónov
 const MAT2 = Object.assign({}, MAT, {

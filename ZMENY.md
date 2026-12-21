@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 11:35 – Úpravy stien: úchopy (konce + stred) s náhľadom skutočných stien pri ťahaní v 2D aj 3D, výrazný výber a zvýraznenie pod kurzorom, pravé tlačidlo ukončí úpravu; pravidlo 2D = 3D; kontrola syntaxe ako ES moduly
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/uchopy.js`
+
 ## 2026-12-21 10:35 – Správca: Otvoriť = len projekty .lns; nová karta Import – zo zákazky vytvorí .lns (do priečinka .lns alebo do priečinka zákazky) a otvorí ho
 - `app/projekt/ulozisko.js`
 - `app/spolocne/styl.css`

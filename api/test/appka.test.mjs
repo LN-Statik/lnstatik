@@ -143,6 +143,13 @@ try {
       let s2 = await stena('s2'), s3 = await stena('s3');
       chk('úchop + 5000 Enter: koniec steny aj napojený roh', JSON.stringify(s2.b) === '[6000,5000]' && JSON.stringify(s3.a) === '[6000,5000]', JSON.stringify([s2.b, s3.a]));
       await spat(); await A.keyboard.press('Escape'); await W(150);
+      // stredný úchop: posun celej steny (náhľad = skutočné steny), Esc zruší, číslo + Enter posunie o presnú hodnotu
+      await klik(...px(3000, 0)); await W(200); await klik(...px(3000, 0)); await A.mouse.move(...px(3000, -900)); await W(250); await snimka(A, 'k7b-stred-uchop');
+      chk('stredný úchop: popis posunu pri kurzore', /posun \d/.test(await A.$eval('.zp-tip', e => e.textContent)));
+      await A.keyboard.press('Escape'); await W(500); chk('Esc zruší úpravu bez zmeny', JSON.stringify((await stena('s1')).a) === '[0,0]');
+      await klik(...px(3000, 0)); await A.mouse.move(...px(3000, -900)); await W(150); await A.keyboard.type('500'); await A.keyboard.press('Enter'); await W(700);
+      chk('stredný úchop + 500 Enter: stena aj napojené rohy o 500', JSON.stringify([(await stena('s1')).a, (await stena('s2')).a]) === '[[0,-500],[6000,-500]]', JSON.stringify([(await stena('s1')).a, (await stena('s2')).a]));
+      await spat(); await A.keyboard.press('Escape'); await W(150);
       await klik(...px(3000, 0)); await W(200); await A.type('.rp-posun input', '500'); await A.click('[data-posun="-1"]'); await W(700);
       const s1 = await stena('s1'), s2b = await stena('s2'), s4 = await stena('s4');
       chk('posun líca o 500: stena aj rohy napojených stien', JSON.stringify([s1.a, s1.b, s2b.a, s4.b]) === '[[0,-500],[6000,-500],[6000,-500],[0,-500]]', JSON.stringify([s1.a, s1.b, s2b.a, s4.b]));
@@ -163,6 +170,9 @@ try {
       await klik(...px(0, -1500)); await klik(...px(3000, -1500)); await prave(...px(3000, -1500));
       chk('pravé = Enter: stena hotová, príkaz ukončený', await akt() === 'vyber' && (await subor()).model.prvky.filter(x => x.typ === 'stena').length === 5);
       await prave(...px(1000, -2500)); chk('znova pravé = posledný príkaz (Stena)', await akt() === 'stena');
+      await A.keyboard.press('Escape'); await W(100); await A.keyboard.press('Escape'); await W(100); await klik(...px(3000, 4000)); await W(200); await klik(...px(6000, 4000)); await A.mouse.move(...px(7000, 4500)); await W(200);
+      await prave(...px(7000, 4500)); chk('pravé počas úpravy úchopom (2D): úprava skončí bez zmeny', JSON.stringify((await subor()).model.prvky.find(x => x.id === 's3').a) === '[6000,4000]' && !(await A.$eval('.zp-tip', e => !e.hidden)));
+      await A.keyboard.press('Escape'); await W(100); await A.click('[data-nastroj=stena]'); await W(100);
       await klik(...px(0, -3500)); await A.mouse.move(...px(2000, -3500)); await W(150); await prave(...px(2000, -3500));
       chk('pravé počas ťahania steny: príkaz skončí, úsek sa zahodí', await akt() === 'vyber' && (await subor()).model.prvky.filter(x => x.typ === 'stena').length === 5);
       await prave(...px(1000, -2500)); await klik(...px(0, -3500)); await A.mouse.move(...px(2000, -3500)); await W(150); await A.keyboard.press('Enter'); await W(250);
@@ -199,7 +209,22 @@ try {
       await A.mouse.move(...bod); for (let i = 0; i < 8; i++) { await A.mouse.wheel({deltaY: -100}); await W(80); } await W(900); await snimka(A, 'k2b-koliesko-stena');
       const po = await farba(bod);
       chk('koliesko pri stene: stena ostáva pod kurzorom', !pozadie(pred) && !pozadie(po), JSON.stringify([pred, po]));
-      await A.click('.zd-ostrov:last-child button:last-child'); await W(700); }
+      await A.click('.zd-ostrov:last-child button:last-child'); await W(700);
+      // 2D = 3D: aj v 3D klik vyberie stenu, úchopy sa ukážu, ťahanie ukazuje náhľad, Esc zruší bez zmeny
+      const biele = async () => { const b64 = await A.screenshot({clip: {x: r0[0], y: r0[1], width: r0[2], height: r0[3]}, encoding: 'base64'});
+        return A.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data, B = [];
+          for (let y = 1; y < i.height - 1; y++) for (let x = 1; x < i.width - 1; x++) { const k = (y * i.width + x) * 4; if (d[k] > 250 && d[k + 1] > 250 && d[k + 2] > 250 && d[k - 4] > 250 && d[k + 4] > 250) B.push([x, y]); }
+          return B; }, b64).then(B => A.evaluate((B, x0, y0) => B.filter(([x, y]) => !document.elementFromPoint(x0 + x, y0 + y)?.closest('.rp, .lp, .zl, .zd')), B, r0[0], r0[1])); };      // len na plátne (nie text panelov)
+      const pred3 = JSON.stringify((await subor()).model.prvky);
+      await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); await A.mouse.click(...bod); await W(300);
+      chk('3D: klik vyberie stenu', /Stena S/.test(await A.$eval('.rp .rp-h', e => e.textContent).catch(() => '')));
+      const B = await biele(); chk('3D: úchopy vybratej steny sú na obraze', B.length > 0, B.length);
+      if (B.length) { const g = [r0[0] + B[0][0] + 2, r0[1] + B[0][1] + 2]; await A.mouse.move(...g); await W(150);
+        chk('3D: nad úchopom kurzor posunu', await A.$eval('.zp canvas', c => getComputedStyle(c).cursor) === 'move');
+        await A.mouse.click(...g); await A.mouse.move(g[0] + 40, g[1] + 30, {steps: 4}); await W(250); await snimka(A, 'k7c-3d-uchop');
+        chk('3D: pri ťahaní úchopu popis pri kurzore', /\d/.test(await A.$eval('.zp-tip', e => e.textContent)));
+        await A.keyboard.press('Escape'); await W(500); chk('3D: Esc zruší úpravu bez zmeny', JSON.stringify((await subor()).model.prvky) === pred3); }
+      await A.keyboard.press('Escape'); await W(150); }
     // ľavý panel: prvky (počty, skryť), podlažia (+), hladiny (+)
     await A.click('[data-karta=prvky]'); await W(200); const t = await A.$eval('.lp-telo', e => e.textContent);
     chk('prvky: 4 steny, 4 pomúrnice, 1 strecha', /murované steny4/.test(t) && /pomúrnica4/.test(t) && /strešné roviny1/.test(t), t);

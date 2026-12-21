@@ -1,6 +1,7 @@
 // Model projektu na ploche (jedna scéna pre 2D aj 3D): steny, pomúrnice, strešné roviny. Model v mm, scéna v m.
 // Prestavia sa pri každej zmene modelu alebo zobrazenia (modely sú malé – jednoduché a bez chýb). Vzhľad (materiály, hrany) je v materialy.js.
-// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), pohlad(k), obal(), zrus()}.
+// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), nad(id), docasne(prvky, zvyrazni), pohlad(k), obal(), zrus()}.
+//   docasne = náhľad počas úpravy / kreslenia: plocha ukáže tieto prvky namiesto modelu (zvýraznené ako vybraté); null = späť na model.
 import * as THREE from '../vendor/three.module.min.js';
 import {telesaStien} from '../model/steny.js';
 import {obrys} from '../model/obrys.js';
@@ -29,12 +30,12 @@ function plosa(B) {
 
 export function model3d(SC, S, Z) {
   const skupina = new THREE.Group(); SC.vrstva.add(skupina);
-  let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD['3d'];
+  let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD['3d'], docasneP = null, zvyrazni = new Set(), nadId = null;
   const pridaj = (g, material, hrana, id, ciary) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = material === MAT.strecha || material === MAT.vyberStrechy; skupina.add(ms); skupina.add(new THREE.LineSegments(ciary || new THREE.EdgesGeometry(g, 20), hrana)); return ms; };
   function prestav() {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
-    const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0];
-    const steny = m.prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny), kusy = [];
+    const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], prvky = docasneP || m.prvky, vyber = id => vybrane.has(id) || zvyrazni.has(id);
+    const steny = prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny), kusy = [];
     for (const w of steny) {      // murivo a pomúrnica každej viditeľnej steny; telesá v rovnakej výške majú spoločný obrys
       const z = pd(w.pd).z, vrchMuriva = z + w.v - (w.pom ? w.pom.v : 0), t = T.get(w.id);
       if (Z.viditelny(w, 'stena')) kusy.push({w, druh: 'stena', B: t.stena, z0: z, z1: vrchMuriva});
@@ -42,12 +43,12 @@ export function model3d(SC, S, Z) {
     }
     const skup = new Map(); for (const k of kusy) { const kl = [k.druh, k.w.pd, k.z0, k.z1].join('|'); (skup.get(kl) || skup.set(kl, []).get(kl)).push(k); }
     for (const G of skup.values()) { const O = obrys(G.map(k => k.B));
-      G.forEach((k, i) => { const vyb = vybrane.has(k.w.id), {plochy, ciary} = hranol(k.B, k.z0, k.z1, O[i]);
-        const ms = pridaj(plochy, vyb ? MAT.vyber : MAT[k.druh], vyb ? HRANA.vyber : HRANA[k.druh], k.w.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
-    for (const s of m.prvky.filter(p => p.typ === 'strecha')) {
+      G.forEach((k, i) => { const vyb = vyber(k.w.id), {plochy, ciary} = hranol(k.B, k.z0, k.z1, O[i]);
+        const ms = pridaj(plochy, vyb ? MAT.vyber : MAT[k.druh], vyb ? HRANA.vyber : k.w.id === nadId ? HRANA.nad : HRANA[k.druh], k.w.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
+    for (const s of prvky.filter(p => p.typ === 'strecha')) {
       if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0)); if (R.chyba) continue;
-      const vyb = vybrane.has(s.id);
-      for (const f of R.plochy) { const ms = pridaj(plosa(f.body), vyb ? MAT.vyberStrechy : MAT.strecha, vyb ? HRANA.vyber : HRANA.strecha, s.id); if (Z.vybratelny(s, 'strecha')) vybratelne.push(ms); }
+      const vyb = vyber(s.id);
+      for (const f of R.plochy) { const ms = pridaj(plosa(f.body), vyb ? MAT.vyberStrechy : MAT.strecha, vyb ? HRANA.vyber : s.id === nadId ? HRANA.nad : HRANA.strecha, s.id); if (Z.vybratelny(s, 'strecha')) vybratelne.push(ms); }
     }
     obal.setFromObject(skupina); SC.kresli();
   }
@@ -55,6 +56,8 @@ export function model3d(SC, S, Z) {
   return {
     objekty: () => vybratelne,
     vyber(ids) { vybrane = new Set(ids); prestav(); },
+    nad(id) { if (id === nadId) return; nadId = id || null; prestav(); },      // prvok pod kurzorom (svetlejší obrys)
+    docasne(prvky, ids = []) { docasneP = prvky; zvyrazni = new Set(prvky ? ids : []); prestav(); },
     pohlad(k) { ({MAT, HRANA} = VZHLAD[k]); prestav(); },      // 2D a 3D majú iný vzhľad (ako v starej appke)
     obal: () => obal.clone(),
     zrus() { skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.removeFromParent(); },
