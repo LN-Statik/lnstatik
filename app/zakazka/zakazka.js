@@ -15,6 +15,7 @@ import {model3d} from './model3d.js';
 import {kreslenie} from './kreslenie.js';
 import {lavyPanel} from './lavy.js';
 import {pravyPanel} from './pravy.js';
+import {projektKarta} from './projektKarta.js';
 import {diagnostika} from './diagnostika.js';
 
 const PK = 'lns_pohlad', MK = 'lns_mriezka', ULOZ_PO = 400;      // pohľad a mriežku si pamätá karta; uloženie 0,4 s po poslednej zmene
@@ -40,7 +41,8 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     if (otvoreny && otvoreny.k === 'spravca' && !P && k !== 'spravca') return;      // bez projektu ostáva Správca otvorený
     if (otvoreny) { otvoreny.p.zavri(); otvoreny = null; }
     if (k === 'spravca') { otvoreny = {k, p: spravcaOkno(plocha, {projekt: P && {S: P.S, subor: P.subor}, jeSpravca: spravca, pripravene: zoznam, naZavri: () => otvorPanel(null)})}; zoznam = null; }      // pripravený zoznam len pri prvom otvorení
-    else if (k) otvoreny = {k, p: panel(plocha, {kluc: k, nazov: PANELY.flat().find(x => x[0] === k)[1], naZavri: () => otvorPanel(null)})};
+    else if (k) { const karta = k === 'projekt' && P ? projektKarta({stav: P.S}) : null, p = panel(plocha, {kluc: k, nazov: PANELY.flat().find(x => x[0] === k)[1], hlava: !karta, telo: karta && karta.prvok, naZavri: () => otvorPanel(null)});
+      otvoreny = {k, p: {zavri() { if (karta) karta.zrus(); p.zavri(); }}}; }
     L.panel(k); L.spravca(k === 'spravca');
   }
   const veta = (t, tlacidlo) => { const e = h('p', {trieda: 'zp-chyba', role: 'alert'}, t, tlacidlo || null); plocha.append(e); return e; };

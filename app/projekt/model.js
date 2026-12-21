@@ -4,6 +4,7 @@
 //   strecha {id, typ:'strecha', pd, hl, body:[[x,y]…] (obrys = vonkajší líc stien), hrany:[{d:'sklon'|'stit', u (°)}], presah, dz (výška odkvapu od vrchu stien)}
 // Predvolené hodnoty sú tu na jednom mieste a v appke sa dajú zmeniť (pravý panel pri nástroji).
 // Vlastník: tento súbor; zvonka novyProjekt, doplnModel, PREDVOLENE, POMURNICE, noveId, platneCislo, menoPriecinka.
+import {platneZadanie} from './zadanie.js';
 import {platnaPom} from '../model/pomurnica.js';
 import {jeKresba, platnaKresba} from '../model/kresba.js';
 export const VERZIA_MODELU = 1;
@@ -23,6 +24,7 @@ export function doplnModel(p) {
   if (!Array.isArray(m.podlazia) || !m.podlazia.length) m.podlazia = [Object.assign({id: 'p1'}, PREDVOLENE.podlazie)];
   m.prvky.filter(x => x && x.typ === 'stena').forEach(platnaPom);
   m.prvky = m.prvky.filter(x => !jeKresba(x) || platnaKresba(x));      // kresba s nezmyselným tvarom sa zahodí, štýl sa doplní
+  m.zadanie = platneZadanie(m.zadanie);      // údaje karty Projekt (stavba, sneh, vietor, zaťaženia, skladby)
   if (!Array.isArray(m.hladiny) || !m.hladiny.length) m.hladiny = [{id: 'h1', n: 'Hladina 1', vid: true, zam: false}];
   return p;
 }

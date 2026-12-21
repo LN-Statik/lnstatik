@@ -1,6 +1,16 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 22:02 – Karta Projekt: stavba, sneh, vietor, stále a premenné zaťaženia, skladby (vrstvy, súčet, knižnica v počítači); spoločné IndexedDB úložisko; stav.naZmenu vracia odhlásenie
+- `app/model/stav.js`
+- `app/projekt/model.js`
+- `app/projekt/zadanie.js`
+- `app/spolocne/idb.js`
+- `app/spolocne/priecinok.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/projektKarta.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css, app/zakazka/spravca.js
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-21 21:54 – Ľavá lišta A: úzka lišta s podlažiami ako čipmi, vysúvacia karta; dolná lišta v strede plochy; popis Hrúbka · mierka
 - `app/spolocne/styl.css`
 - `app/zakazka/lavy.js`

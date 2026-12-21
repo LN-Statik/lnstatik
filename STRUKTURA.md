@@ -20,6 +20,7 @@ app/
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
     prichytenie.js          body a hrany na prichytenie (rohy, stredy, na čiaru) všetkých viditeľných prvkov vo svojej výške, aj pomúrnica
     nastaveniaPomocok.js    okno nastavení pomôcok (pravé tlačidlo na prichytení / orte / uhle): druhy prichytenia, vodiace čiary
+    projektKarta.js         karta Projekt: Stavba · Sneh · Vietor · Stále / Premenné zaťaženia · Skladby (zadanie, knižnica skladieb v počítači)
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
     kresba3d.js             kresba na ploche (hrubé čiary, typy čiar) – rovnako 2D aj 3D
@@ -45,6 +46,7 @@ app/
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)
     zmazanie.js             zmazanie vybratých prvkov (steny, strechy, kusy pomúrnice) – jeden vlastník pre Delete aj tlačidlo
   projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
+    zadanie.js              zadanie projektu (údaje karty Projekt) – kontrola hodnôt, súčet tiaže skladby; bez hodnôt z noriem
     subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný
     model.js                obsah projektu: podlažia, hladiny, prvky (stena, strecha); predvolené hodnoty na jednom mieste
     zakazky.js              zoznam zákaziek a projektov z priečinkov + údaje zo servera; pripravZoznam počas načítavania
@@ -60,6 +62,7 @@ app/
     roh.js                  spoločné časti lišty: logo s menu (Odhlásiť sa), pravý roh (obnoviť, celá obrazovka, koliesko s ohlásením)
     ui.js                   h() – stavanie obrazovky len cez text (nikdy HTML z reťazca), ikony, QR ako SVG
     styl.css                jeden štýl pre všetko
+  spolocne/idb.js           trvalé úložisko v počítači (IndexedDB): priečinky, knižnica skladieb
   vendor/qrcode.js          qrcode-generator 1.4.4 (MIT) – QR pre overovaciu appku
   vendor/three.module.min.js three.js r170 (MIT) – 3D / 2D plocha zákazky
   vendor/ciary/              hrubé čiary zo three.js r170 (MIT) – kresba

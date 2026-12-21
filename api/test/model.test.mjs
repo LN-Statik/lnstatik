@@ -4,6 +4,7 @@ import {kolizie} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
 import {plochyStrechy, obrysStrechy, zmazPlochy} from '../../app/model/strecha.js';
 import {posunPrvky} from '../../app/model/posun.js';
+import {platneZadanie, tiazSkladby} from '../../app/projekt/zadanie.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
 import {tvarKresby, dlzkaKresby, platnaKresba, useky, TYPY} from '../../app/model/kresba.js';
 import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod, uprat} from '../../app/zakazka/uchopyStrechy.js';
@@ -96,6 +97,10 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     const r = {id: 'r1', typ: 'strecha', body: [[0, 0], [3000, 0], [6000, 0], [6000, 4000], [3000, 4000], [3000, 2000], [0, 2000]], hrany: Array.from({length: 7}, () => ({d: 'sklon', u: 35}))};
     const N = navrhStrechy([r], {id: 'r1', k: 'h4', bod: [3000, 3000], pevny: [3000, 3000]}, [0, 3000]).find(x => x.id === 'r1');
     chk('strecha: zbytočné body po posune hrany odpadnú, pridaný bod na dolnej hrane ostane', N.body.length === 5 && N.hrany.length === 5 && N.body.some(b => b[0] === 3000 && b[1] === 0), JSON.stringify(N.body));
+  }
+  { // zadanie projektu: chybné hodnoty zo súboru preč, súčet skladby
+    const z = platneZadanie({stavba: {nazov: 5, trieda: 'CC9', nadmorska: 350}, sneh: {sk: -1, oblast: '3'}, stale: [{id: 'g1', n: 'a', gk: 'x'}, {id: 'bad id'}], skladby: [{id: 's1', vrstvy: [{m: 'b', t: 20, g: 25}, {m: 'c', t: null, g: 5}]}]});
+    chk('zadanie: kontrola hodnôt zo súboru, tiaž skladby', z.stavba.nazov === '' && z.stavba.trieda === null && z.stavba.nadmorska === 350 && z.sneh.sk === null && z.sneh.oblast === '3' && z.stale.length === 1 && z.stale[0].gk === null && Math.abs(tiazSkladby(z.skladby[0]) - 0.5) < 1e-9, JSON.stringify(z));
   }
   { // posun: stena aj s kusmi pomúrnice, plocha = celá strecha, kus pomúrnice sám, kresba
     const w = st('s1', [0, 0], [6000, 0]); w.pom = {s: 145, v: 45, kusy: [{a: [0, 0], b: [3000, 0], s: 145, v: 45}]};

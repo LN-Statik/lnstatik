@@ -4,25 +4,24 @@
 // Prehliadač dá appke len priečinok, ktorý používateľ sám vyberie. Číta sa bez opýtania; zápis (nový projekt) si prehliadač vypýta pri kliknutí.
 // Pamätá si ho tento počítač (IndexedDB), na server nejde nič.
 import {PRIPONA} from '../projekt/subor.js';
-const DB = 'lnstatik-priecinky', ST = 'priecinky';
-const otvor = () => new Promise((ok, no) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-const vec = async (rezim, f) => { const db = await otvor(); return new Promise((ok, no) => { const t = db.transaction(ST, rezim), r = f(t.objectStore(ST)); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onerror = () => { db.close(); no(t.error); }; }); };
+import {idb} from './idb.js';
+const DB = idb('priecinky');      // databáza lnstatik-priecinky, ako doteraz
 
 export const vieVyberat = () => typeof window.showDirectoryPicker === 'function';
 const tento = {};      // vybrané v tejto karte – aj keď sa nedajú zapamätať
-export const ulozeny = async (kluc = 'projekty') => tento[kluc] || await vec('readonly', s => s.get(kluc)).catch(() => null);
+export const ulozeny = async (kluc = 'projekty') => tento[kluc] || await DB.get(kluc).catch(() => null);
 
 // vyber v PC (musí byť po kliknutí používateľa)
 export async function vyber(kluc = 'projekty') {
   const p = await window.showDirectoryPicker({id: 'lnstatik-' + kluc, mode: kluc === 'projekty' ? 'read' : 'readwrite'});
-  tento[kluc] = p; try { await vec('readwrite', s => s.put(p, kluc)); } catch (e) { /* nezapamätá sa, ale teraz funguje */ } return p;
+  tento[kluc] = p; try { await DB.put(kluc, p); } catch (e) { /* nezapamätá sa, ale teraz funguje */ } return p;
 }
 // 'granted' | 'prompt' | 'denied'; povolit=true len po kliknutí používateľa; zapis=true pre vytvorenie projektu
 export async function pristup(p, povolit = false, zapis = false) {
   const o = {mode: zapis ? 'readwrite' : 'read'}; let s = await p.queryPermission(o); if (s === 'prompt' && povolit) s = await p.requestPermission(o); return s;
 }
 
-export const zabudni = (kluc = 'projekty') => { delete tento[kluc]; return vec('readwrite', s => s.delete(kluc)).catch(() => null); };
+export const zabudni = (kluc = 'projekty') => { delete tento[kluc]; return DB.del(kluc).catch(() => null); };
 
 // zákazky = priečinky s číslom (26ZK157_RD_…, 25ZK056 Szabó - Debrecen) do hĺbky 3; tá istá zákazka vo viacerých priečinkoch = jeden riadok (ako v starej appke)
 // subor = meno súboru projektu (.lns) priamo v priečinku zákazky, ak je; d = priečinok (len v pamäti – na otvorenie a uloženie)

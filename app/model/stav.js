@@ -1,5 +1,5 @@
 // Stav otvoreného projektu: jediné miesto, ktoré mení model. Každá zmena = jeden krok späť (najviac 100 krokov).
-// Vlastník: tento súbor; zvonka stav(projekt) → {p, zmen(fn), udaje(fn), spat(), dopredu(), mozno(), naZmenu(cb)}; fn dostane model a upraví ho.
+// Vlastník: tento súbor; zvonka stav(projekt) → {p, zmen(fn), udaje(fn), spat(), dopredu(), mozno(), naZmenu(cb) → odhlásenie}; fn dostane model a upraví ho.
 const LIMIT = 100;
 
 export function stav(projekt) {
@@ -13,6 +13,6 @@ export function stav(projekt) {
     dopredu() { if (!dopredu.length) return; spat.push(snimka()); projekt.model = JSON.parse(dopredu.pop()); ozvi(); },
     udaje(fn) { fn(projekt); projekt.upraveny = new Date().toISOString(); ozvi(); },      // názov, klient, miesto (nie je krok späť)
     mozno: () => ({spat: spat.length > 0, dopredu: dopredu.length > 0}),
-    naZmenu(f) { posluchaci.push(f); },
+    naZmenu(f) { posluchaci.push(f); return () => { const i = posluchaci.indexOf(f); if (i >= 0) posluchaci.splice(i, 1); }; },      // vráti odhlásenie (okná, ktoré sa zatvoria)
   };
 }
