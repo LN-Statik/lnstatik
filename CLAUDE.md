@@ -12,6 +12,12 @@ Platí pri každom riadku, bez pripomínania. „Dobre“ znamená:
 4. **Bezpečnosť a jadro prihlásenia sú nedotknuteľné**; nová časť nesmie mať vplyv na existujúce.
 5. **Vylepšenia sa pýtam:** keď ma napadne, ako niečo zlepšiť mimo zadania, nespravím to potichu – krátko napíšem „napadlo ma … – môžem?“ a urobím to až po súhlase.
 
+## KVALITA APPKY – rýchlosť, plynulosť, čistý dizajn, bezchybovosť (21. 12. používateľ: „už teraz si zapíš pravidlá… najviac, ako sa dá“)
+- **Rýchlosť (ako program v PC):** načítať len to, čo obrazovka potrebuje (veľké časti až keď treba); počítať v prehliadači, server len ukladá a synchronizuje; nečakať na server tam, kde netreba (zobraziť hneď, doplniť potom); ťažké výpočty mimo hlavného vlákna. Každú novú časť zmerať (čas otvorenia, veľkosť) a pri spomalení nahlásiť.
+- **Plynulosť:** nič neseká a neposkakuje; kreslí sa len pri zmene, najviac raz za snímok; žiadne stále bežiace slučky a časovače naprázdno; žiadne preblikávanie pri prepnutí (rozmer a poloha prvkov sa nemenia).
+- **Čistý dizajn bez omáčok:** na obrazovke len to, čo človek práve potrebuje – žiadne vysvetľujúce poznámky, ozdoby, zbytočné texty a rámčeky; jeden štýl (rovnaké farby, písmo, odsadenia, ikony) všade; súmerne a zarovnane (zásady UI vyššie).
+- **Bezchybovosť:** každá funkcia má test, každá nahlásená chyba dostane test; pred nahraním kontrola = 0 a všetky testy zelené; chyby v konzole prehliadača = 0; vstupy a odpovede servera sa vždy overujú; pri chybe appka ukáže zrozumiteľnú vetu, nikdy nespadne potichu.
+
 ## Zámer a spôsob myslenia
 Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chce používateľ dosiahnuť, ako rozmýšľa, aké limity rátať. Dopĺňaj ho, keď sa o jeho uvažovaní dozvieš niečo nové.
 
