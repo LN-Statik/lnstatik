@@ -3,9 +3,8 @@
 // Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), nad(id), docasne(prvky, zvyrazni), pohlad(k), obal(), zrus()}.
 //   docasne = náhľad počas úpravy / kreslenia: plocha ukáže tieto prvky namiesto modelu (zvýraznené ako vybraté); null = späť na model.
 import * as THREE from '../vendor/three.module.min.js';
-import {telesaStien} from '../model/steny.js';
 import {obrys} from '../model/obrys.js';
-import {telesaPom} from '../model/pomurnica.js';
+import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
 import {plochyStrechy} from '../model/strecha.js';
 import {VZHLAD} from './materialy.js';
 
@@ -38,17 +37,11 @@ export function model3d(SC, S, Z) {
   function prestav() {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
     const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], prvky = docasneP || m.prvky, vyber = id => vybrane.has(id) || zvyrazni.has(id);
-    const steny = prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny), kusy = [];
-    for (const w of steny) {      // telesá v rovnakej výške majú spoločný obrys
-      // stena celá po svoj vrch, pomúrnica NAD stenou (21. 12. používateľ: „pomúrnica musí byť nad stenou a nie v stene“)
-      const z = pd(w.pd).z, vrch = z + w.v, t = T.get(w.id);
-      if (Z.viditelny(w, 'stena')) kusy.push({w, id: w.id, druh: 'stena', B: t.stena, z0: z, z1: vrch});
-      if (Z.viditelny(w, 'pom')) for (const K of telesaPom(w, t.pom)) kusy.push({w, id: K.id, druh: 'pom', B: K.B, z0: vrch, z1: vrch + K.v, sam: !!K.kus});      // ručne upravený kus má vlastný obrys (vidno styky)
-    }
+    const vsetky = telesaModelu(prvky, id => pd(id).z), kol = new Set(kolizieTelies(vsetky).flatMap(k => [k.a, k.b])), kusy = vsetky.filter(k => Z.viditelny(k.w, k.druh));      // kolízne telesá majú červené hrany
     const skup = new Map(); for (const k of kusy) { const kl = k.sam ? k.id : [k.druh, k.w.pd, k.z0, k.z1].join('|'); (skup.get(kl) || skup.set(kl, []).get(kl)).push(k); }
     for (const G of skup.values()) { const O = obrys(G.map(k => k.B));
       G.forEach((k, i) => { const vyb = vyber(k.id), {plochy, ciary} = hranol(k.B, k.z0, k.z1, vyb ? obrys([k.B])[0] : O[i]);      // vybratá stena celá (aj šikmá hrana pokosu), inak spoločný obrys
-        const ms = pridaj(plochy, vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], vyb ? HRANA.vyber : k.id === nadId ? HRANA.nad : HRANA[k.druh], k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
+        const ms = pridaj(plochy, vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
     for (const s of prvky.filter(p => p.typ === 'strecha')) {
       if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0)); if (R.chyba) continue;
       const vyb = vyber(s.id);

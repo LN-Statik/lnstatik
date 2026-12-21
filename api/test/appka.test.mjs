@@ -182,6 +182,7 @@ try {
         chk('pomúrnica naviazaná (bez vlastných kusov)', !(await pomS1()).kusy);
         const pole = async (popis, hodn) => { const i = await A.$$('.rp-r'); for (const r of i) { if (await r.evaluate((e, p) => e.querySelector('span')?.textContent === p, popis)) { const inp = await r.$('input'); await inp.click({clickCount: 3}); await A.keyboard.type(hodn); await A.keyboard.press('Enter'); await W(700); return; } } };
         await pole('Predĺžiť koniec', '500'); let pm = await pomS1();
+        await snimka(A, 'k8b-kolizia'); chk('kolízia: predĺžená pomúrnica zasahuje do susednej – v paneli s dôvodom', /Pomúrnica S1 zasahuje do pomúrnice S2: pomúrnice idú cez seba/.test(await A.$eval('.rp', e => e.textContent)), await A.$eval('.rp', e => e.textContent.slice(0, 200)));
         chk('pomúrnica: predĺženie konca o 500 ju prevezme ako vlastný kus', pm.kusy && pm.kusy.length === 1 && Math.round(Math.hypot(pm.kusy[0].b[0] - pm.kusy[0].a[0], pm.kusy[0].b[1] - pm.kusy[0].a[1])) > 6000, JSON.stringify(pm));
         await snimka(A, 'k8a-pomurnica-panel'); await A.$eval('.rp [data-rozdel]', b => b.click()); await W(700); pm = await pomS1(); chk('pomúrnica: rozdelenie na 2 kusy (v strede)', pm.kusy && pm.kusy.length === 2, JSON.stringify(pm));
         await snimka(A, 'k8-pomurnica');

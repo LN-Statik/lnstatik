@@ -1,5 +1,6 @@
 // Test geometrie modelu: steny (rohy L, T, pokračovanie), strecha (valba, sedlo, pult, presah, chyby), späť / dopredu.
 import {telesaStien} from '../../app/model/steny.js';
+import {kolizie} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
 import {plochyStrechy, obrysStrechy} from '../../app/model/strecha.js';
 import {stav} from '../../app/model/stav.js';
@@ -91,6 +92,16 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   zmazPom(S, new Set([idPom(w, 1)])); chk('pomúrnica: zmazanie kusu', w.pom.kusy.length === 1);
   naviaz(w); chk('pomúrnica: naviazanie späť', !w.pom.kusy && w.pom.s === 145);
   const z = {pom: {s: 145, v: 45, kusy: [{a: [0, 0], b: 'x', s: 145, v: 45}]}}; platnaPom(z); chk('pomúrnica: chybné kusy v súbore sa zahodia', !z.pom.kusy);
+}
+{ // kontrola prenikania: dotyky (roh, T, uzol, pomúrnica na stene) nie sú chyba; križovanie a pomúrnica cez pomúrnicu áno
+  const obd = () => [st('s1', [0, 0], [6000, 0]), st('s2', [6000, 0], [6000, 4000]), st('s3', [6000, 4000], [0, 4000]), st('s4', [0, 4000], [0, 0])];
+  const z = () => 0, sm = (deg, L = 4000) => [Math.round(Math.cos(deg * Math.PI / 180) * L), Math.round(Math.sin(deg * Math.PI / 180) * L)];
+  chk('kolízie: obdĺžnik (rohy, pomúrnica) bez kolízie', kolizie(obd(), z).length === 0, JSON.stringify(kolizie(obd(), z)));
+  chk('kolízie: T a uzol bez kolízie', kolizie([st('s1', [0, 0], [6000, 0]), st('s2', [3000, 0], [3000, 3000])], z).length === 0 && kolizie([st('s1', sm(165), [0, 0]), st('s2', [0, 0], sm(0)), st('s3', [0, 0], sm(265))], z).length === 0);
+  const X = kolizie([st('s1', [0, 0], [6000, 0]), st('s2', [3000, -2000], [3000, 2000])], z);
+  chk('kolízie: križovanie stien bez napojenia (aj ich pomúrnice) – s dôvodom', X.some(k => k.a === 's1' && k.b === 's2' && /nie sú napojené/.test(k.preco)) && X.some(k => /pomúrnice/.test(k.preco)), JSON.stringify(X));
+  const W = obd(); prevezmi(W[0], telesaStien(W).get('s1').pom); koniecKus(W[0].pom.kusy[0], 'b', 500);
+  chk('kolízie: pomúrnica predĺžená cez roh zasahuje do susednej', kolizie(W, z).some(k => /pomúrnice/.test(k.preco)), JSON.stringify(kolizie(W, z)));
 }
 { // spoločný obrys stien v rohu: bez čiary a plochy v styku
   const T = telesaStien([st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [5000, 4000])]), O = obrys([T.get('s1').stena, T.get('s2').stena]);

@@ -12,6 +12,7 @@ import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic} from '../model/upravy
 import {telesaStien} from '../model/steny.js';
 import {jePom, rozlozId, idPom, prevezmi, posunKus, koniecKus, rozdel, naviaz} from '../model/pomurnica.js';
 import {zmazVybrate} from '../model/zmazanie.js';
+import {kolizie} from '../model/kolizie.js';
 
 const mmT = v => v == null ? '' : String(Math.round(v));
 
@@ -74,6 +75,10 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
             h('div', {trieda: 'rp-seg'}, ['sklon', 'stit'].map(d => h('button', {type: 'button', trieda: x.d === d ? 'on' : '', onclick: () => zmenVsetky('strecha', p => { p.hrany[i].d = d; })}, d === 'sklon' ? 'Sklon' : 'Štít'))),
             x.d === 'sklon' ? pole('', x.u, '°', v => zmenVsetky('strecha', p => { p.hrany[i].u = v; }), {max: 89}) : h('i', {trieda: 'rp-hr-p'})); })); }
     }
+    // kontrola prenikania: pri vybratých prvkoch, kde zasahujú do iných a prečo (21. 12. používateľ)
+    const m = S.p.model, cislo = id => (jePom(id) ? rozlozId(id).stena : id).toUpperCase(), kto = id => (jePom(id) ? 'Pomúrnica ' : 'Stena ') + cislo(id), koho = id => (jePom(id) ? 'pomúrnice ' : 'steny ') + cislo(id);
+    for (const k of kolizie(m.prvky, id => (m.podlazia.find(x => x.id === id) || m.podlazia[0]).z).filter(k => ids.includes(k.a) || ids.includes(k.b)))
+      out.splice(1, 0, h('div', {trieda: 'rp-kol'}, (ids.includes(k.a) ? kto(k.a) + ' zasahuje do ' + koho(k.b) : kto(k.b) + ' zasahuje do ' + koho(k.a)) + ': ' + k.preco));
     if (M0.length) { if (vsetky > M0.length) out.push(h('div', {trieda: 'rp-sk'}, 'Pomúrnice (' + M0.length + ')')); out.push(...vyberPom(M0)); }
     out.push(h('button', {trieda: 'rp-zmaz', type: 'button', onclick: () => { K.vyber([]); S.zmen(M => zmazVybrate(M, ids)); }}, 'Zmazať'));
     return out;

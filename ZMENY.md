@@ -1,6 +1,13 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 17:18 – Kontrola prenikania telies (teleso v telese = chyba): červené hrany + dôvod v pravom paneli; telesá modelu z jedného vlastníka (kolizie.js)
+- `app/model/kolizie.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/materialy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/pravy.js`
+
 ## 2026-12-21 15:36 – Plochy telies vždy lícom von (boli otočené dnu – pomúrnica vyzerala priehľadne); test na to
 - `app/zakazka/model3d.js`
 

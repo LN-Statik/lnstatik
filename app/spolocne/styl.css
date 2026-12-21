@@ -295,6 +295,7 @@ i.lp-ik{cursor:default;background:none}
 .rp-seg button{height:24px;padding:0 10px;border:0;border-radius:6px;background:none;color:#8A96A3;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
 .rp-seg button.on{background:rgba(255,255,255,.09);color:#F2F4F6}
 .rp-zmaz{margin-top:14px}
+.rp-kol{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(229,72,77,.10);color:#F2898D;font-size:12px;line-height:1.45}
 .rp-naviaz{border-color:rgba(255,255,255,.14);color:#C9D1DC}
 .rp-naviaz:hover{background:rgba(255,255,255,.05)}
 .rp-segr{grid-template-columns:1fr;gap:6px;padding:4px 0}

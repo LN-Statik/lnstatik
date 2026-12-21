@@ -17,6 +17,7 @@ const HRANA = {
   stena: new THREE.LineBasicMaterial({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: new THREE.LineBasicMaterial({color: 0x6E675E}),
   strecha: new THREE.LineBasicMaterial({color: 0xA9C4F7}), vyber: new THREE.LineBasicMaterial({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
   nad: new THREE.LineBasicMaterial({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
+  kolizia: new THREE.LineBasicMaterial({color: 0xE5484D, depthTest: false, toneMapped: false}),      // teleso zasahuje do iného (kolizie.js) – vidno aj cez iné
 };
 const bez = {toneMapped: false};      // 2D: farby presne, bez úpravy tónov
 const MAT2 = Object.assign({}, MAT, {
