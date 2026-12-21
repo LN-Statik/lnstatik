@@ -1,6 +1,11 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 10:24 – Správca projektu vo vzhľade Nastavení: karty vľavo, nadpis, tabuľka; verzia pod kartami
+- `app/spolocne/styl.css`
+- `app/zakazka/panel.js`
+- `app/zakazka/spravca.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css
+
 ## 2026-12-21 10:19 – Prestavba: po prihlásení načítavanie (plynulý pás, prostredie + zoznam projektov) a rovno pracovné prostredie; Správca projektu (Projekt, Otvoriť, Umiestnenia, Licencie len pre správcu, verzia) – bez projektu sa nedá zavrieť; obrazovka výberu zákaziek zrušená; ikona Správcu pri čísle projektu
 - `app/model/stav.js`
 - `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/okno.js, app/spolocne/styl.css
