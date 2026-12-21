@@ -21,6 +21,8 @@ for (const f of F) {
   // 5. žiadne ladiace zvyšky
   if (/console\.log\(|debugger;/.test(t) && r.startsWith('app/')) zle(f, 'ladiaci zvyšok (console.log / debugger)');
 }
+// 7. stará appka v test/ sa s novou nemieša: nová na ňu neodkazuje a zmrazená kópia sa nemení
+for (const f of [...F, path.join(ROOT, 'index.html')]) if (/['"`(]\.?\.?\/?test\//.test(readFileSync(f, 'utf8'))) zle(f, 'odkaz na starú appku v test/');
 // 6. stránka: prísna ochrana obsahu (CSP) musí ostať
 const ix = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 if (!/Content-Security-Policy" content="default-src 'none'; script-src 'self';/.test(ix)) { chyb++; console.log('✗ index.html: chýba prísna CSP'); }

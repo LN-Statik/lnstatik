@@ -30,6 +30,7 @@ Mapa: `STRUKTURA.md`. Stará appka je odložená vo vetve `stara-appka` (z ostre
 - Bez buildu: čisté ES moduly (`app/`), jeden súbor = jedna vec, krátko. Text do stránky vždy ako text (`h()`), nikdy HTML z reťazca. Žiadne systémové dialógy, žiadne knižnice tretích strán okrem nutných v `app/vendor/` (s licenciou).
 - Pred nasadením: `node tools/kontrola.mjs` = 0 chýb (stráži hranice jadra a bezpečnosť), testy zelené, `node tools/zmeny.mjs "čo a prečo"`.
 - Repo je VEREJNÉ: žiadne heslá, dáta projektov ani mená zákazníkov do repa (ani do testov).
+- `test/` = zmrazená stará appka na app.lnstatik.sk/test (21. 12. používateľ: „za žiadnych okolností to nemiešaj s týmto novým“) – nemeniť, nič z nej nepoužívať, nová appka na ňu neodkazuje.
 - Nasadenie: `git add -A; git commit; git push` → GitHub Pages (appka) + GitHub Actions `api.yml` (server, len pri zmene `api/`).
 
 ## Systém zmien – vedieť, čo zmena ovplyvní (20. 12. používateľ: „musíš vedieť s čím je to prepojené… a kde hľadať hneď chybu“)

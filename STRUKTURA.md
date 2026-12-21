@@ -32,6 +32,7 @@ tools/
   kontrola.mjs              stráži hranice jadra a bezpečnosť (pred nasadením 0 chýb)
   vplyv.mjs                 čo zmena súboru ovplyvní
   zmeny.mjs                 denník zmien ZMENY.md
+test/                       STARÁ appka zmrazená (app.lnstatik.sk/test) – kópia z vetvy stara-appka, s novou sa nemieša
 server/                     STARÝ server (frozen) – drží databázu projektov a dennú zálohu; nová appka ho nevolá
 ```
 
