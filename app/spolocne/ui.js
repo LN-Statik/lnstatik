@@ -27,6 +27,7 @@ const IKONY = {
   oko: ['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
   spat: ['M14 6l-6 6 6 6'],
   zavriet: ['M6.5 6.5l11 11', 'M17.5 6.5l-11 11'],
+  plus: ['M12 5v14', 'M5 12h14'],
 };
 export function ikona(meno, velkost = 18) {
   return s('svg', {viewBox: '0 0 24 24', width: velkost, height: velkost, 'aria-hidden': 'true', class: 'ik'}, ...(IKONY[meno] || []).map(d => s('path', {d})));

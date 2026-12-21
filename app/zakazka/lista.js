@@ -21,10 +21,12 @@ export function lista({cislo, spravca, naPohlad, naZakazky, naOdhlasenie}) {
     h('i', {trieda: 'zl-odd'}), h('button', {trieda: 'zl-p zl-tlac', type: 'button', disabled: true, title: 'Tlač – ' + PRIPRAVUJEME, 'aria-label': 'Tlač'}, ikTlac()));
   const R = roh({spravca, pred: [tlacidlo(ik('M8 6L4 10l4 4M4 10h10a5 5 0 0 1 0 10h-3'), 'späť – ' + PRIPRAVUJEME), tlacidlo(ik('M16 6l4 4-4 4M20 10H10a5 5 0 0 0 0 10h3'), 'dopredu – ' + PRIPRAVUJEME)]});
 
-  const prvok = h('header', {trieda: 'zl'}, h('div', {trieda: 'zl-vlavo'}, LM.prvok, h('nav', {trieda: 'zl-taby'}, h('button', {trieda: 'zl-zk', type: 'button', title: 'zákazky – späť na výber', onclick: naZakazky}, cislo), seg)), panely, R.prvok);      /* tri stĺpce: panely presne v strede lišty */
+  const zk = h('button', {trieda: 'zl-zk', type: 'button', title: 'zákazky – späť na výber', onclick: naZakazky}, cislo);
+  const prvok = h('header', {trieda: 'zl'}, h('div', {trieda: 'zl-vlavo'}, LM.prvok, h('nav', {trieda: 'zl-taby'}, zk, seg)), panely, R.prvok);      /* tri stĺpce: panely presne v strede lišty */
   return {
     prvok,
     pohlad(k) { b2.classList.toggle('on', k === '2d'); b3.classList.toggle('on', k === '3d'); seg.classList.toggle('tri', k === '3d'); },
+    projekt(p) { zk.title = [p.cislo, p.nazov].filter(Boolean).join(' · ') + ' – zákazky, späť na výber'; },      // otvorený súbor projektu
     ohlasenie: R.ohlasenie,
     zrus: LM.zrus,
   };

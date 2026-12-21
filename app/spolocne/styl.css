@@ -137,6 +137,11 @@ input::placeholder{color:#6E737B;font-weight:400}
 
 /* výber zákazky */
 .zk{width:100%;max-width:640px;padding:34px 34px 26px;background:var(--karta2);color:var(--tx2);display:flex;flex-direction:column;gap:18px}
+.zk-novy[hidden]{display:none}
+.zp-chyba{position:absolute;top:16px;left:50%;transform:translateX(-50%);margin:0;padding:10px 16px;border:1px solid rgba(212,122,136,.5);border-radius:10px;background:var(--karta);color:#ECEEF0;font-size:13px;z-index:2}
+.zk-hl{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.zk-novy{display:inline-flex;align-items:center;gap:7px;flex:none;padding:0 14px 0 11px}
+.zk-lns{margin-left:8px;padding:1px 5px;border:1px solid var(--ln3);border-radius:5px;font-size:9.5px;font-weight:700;font-style:normal;letter-spacing:.4px;color:var(--tx3);vertical-align:1px}
 .zk-hl h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.4px;color:var(--nad)}
 .zk-hl p{margin:6px 0 0;font-size:13.5px;color:#90979F}
 .zk-hladaj{position:relative;display:block}

@@ -1,9 +1,12 @@
 // Výber zákazky – vzhľad ako v starej appke (karta „Otvoriť zákazku“, hľadanie, riadky číslo | názov + doplnok, „Umiestnenia na tomto počítači“).
 // Zoznam = podpriečinky priečinka s projektmi v tomto PC; klient a miesto sa doplnia zo servera podľa čísla. Klik otvorí zákazku (#/zakazka/<číslo>).
+// Nový projekt = priečinok „číslo názov“ so súborom projektu (.lns); zákazky so súborom majú značku.
 // Dve časti: nacitajProjekty() pripraví údaje (počas obrazovky načítavania), projekty() ich ukáže – obrazovka sa objaví až hotová.
 import {h, vymen, ikona} from '../spolocne/ui.js';
 import {volaj} from '../jadro/api.js';
 import {vieVyberat, ulozeny, vyber, zabudni, pristup, projektyZPriecinka} from '../spolocne/priecinok.js';
+import {okno} from '../spolocne/okno.js';
+import {vytvor} from '../projekt/ulozisko.js';
 
 const SK = 'lns_pj';   // údaje zo servera na túto kartu
 const zPamate = () => { try { return new Map((JSON.parse(sessionStorage.getItem(SK) || '[]')).map(p => [p.cislo, p])); } catch (e) { return new Map(); } };
@@ -28,7 +31,8 @@ export function projekty(koren, d) {
   const hladaj = h('input', {type: 'search', placeholder: 'hľadať – číslo, názov, klient, miesto', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Hľadať'});
   const det = h('details', {trieda: 'zk-um'}, h('summary', {}, 'Umiestnenia na tomto počítači'), umiest);
   const pod = h('p', {}, 'Vyhľadaj podľa čísla, názvu, klienta alebo miesta.');
-  vymen(koren, h('section', {trieda: 'zk'}, h('div', {trieda: 'zk-hl'}, h('h1', {}, 'Otvoriť zákazku'), pod),
+  const novy = h('button', {trieda: 'tl tl-hl zk-novy', type: 'button', hidden: true, onclick: () => novyProjekt()}, ikona('plus', 16), 'Nový projekt');
+  vymen(koren, h('section', {trieda: 'zk'}, h('div', {trieda: 'zk-hl'}, h('div', {}, h('h1', {}, 'Otvoriť zákazku'), pod), novy),
     h('label', {trieda: 'zk-hladaj'}, ikona('hladat', 18), hladaj), zoznam, det));
 
   let {P, L, S} = d;
@@ -40,7 +44,7 @@ export function projekty(koren, d) {
     const V = q ? R.filter(p => [p.cislo, p.nazov, p.klient, p.miesto, p.cesta].join(' ').toLowerCase().includes(q)) : R;
     if (!V.length) return info(L.length ? 'Nič nenájdené.' : 'V priečinku sa nenašli zákazky (priečinky s číslom, napr. 26ZK157).');
     vymen(zoznam, V.slice(0, 300).map(p => h('button', {trieda: 'zk-r', type: 'button', disabled: !p.cislo, title: p.cesta ? p.cesta + ' / ' + p.priecinok : p.priecinok, onclick: () => { location.hash = '#/zakazka/' + encodeURIComponent(p.cislo); }},
-      h('b', {}, p.cislo || '—'), h('span', {}, p.nazov || '—'), h('small', {}, [p.klient, p.miesto].filter(Boolean).join(' · ') || p.cesta || ''))));
+      h('b', {}, p.cislo || '—'), h('span', {}, p.nazov || '—', p.subor ? h('i', {trieda: 'zk-lns', title: 'projekt LNStatik'}, 'LNS') : null), h('small', {}, [p.klient, p.miesto].filter(Boolean).join(' · ') || p.cesta || ''))));
   }
 
   // riadok umiestnenia (ako v starej appke): ikona, Projekty + názov priečinka, Zmeniť / Vybrať priečinok, ×
@@ -51,7 +55,14 @@ export function projekty(koren, d) {
       vieVyberat() ? h('button', {type: 'button', onclick: zmen}, P ? 'Zmeniť' : 'Vybrať priečinok') : null,
       P ? h('button', {trieda: 'zk-umx', type: 'button', title: 'zrušiť', 'aria-label': 'zrušiť', onclick: zrus}, '×') : null));
   }
-  const ukazZoznam = () => { pod.textContent = 'Z priečinka „' + P.name + '“ na tomto počítači.'; riadok('granted'); kresli(); hladaj.focus(); };
+  // nový projekt: číslo zadá používateľ (automatické číslovanie príde v nastaveniach)
+  function novyProjekt() {
+    const pole = (meno, nazov, attr = {}) => { const i = h('input', Object.assign({name: meno, autocomplete: 'off', spellcheck: 'false', 'aria-label': nazov}, attr)); return [i, h('label', {trieda: 'pr-pole'}, h('span', {}, nazov), i)]; };
+    const [c, cL] = pole('cislo', 'Číslo', {placeholder: 'napr. 26ZK168', autocapitalize: 'characters'}), [n, nL] = pole('nazov', 'Názov'), [k, kL] = pole('klient', 'Klient'), [m, mL] = pole('miesto', 'Miesto');
+    okno({nadpis: 'Nový projekt', polia: [cL, nL, kL, mL], tlacidlo: 'Vytvoriť', naOdoslanie: async () => {
+      const p = await vytvor(P, L, {cislo: c.value, nazov: n.value, klient: k.value, miesto: m.value}); location.hash = '#/zakazka/' + encodeURIComponent(p.cislo); }});
+  }
+  const ukazZoznam = () => { pod.textContent = 'Z priečinka „' + P.name + '“ na tomto počítači.'; riadok('granted'); novy.hidden = false; kresli(); hladaj.focus(); };
   async function nacitaj() {
     pod.textContent = 'Z priečinka „' + P.name + '“ na tomto počítači.'; riadok('granted'); info('Načítavam priečinok…');
     try { L = await projektyZPriecinka(P); } catch (e) { L = null; return info('Priečinok sa nedá prečítať – vyber ho znova v Umiestneniach.'); }
@@ -59,7 +70,7 @@ export function projekty(koren, d) {
   }
   async function zmen() { try { P = await vyber(); await nacitaj(); } catch (e) { if (e && e.name !== 'AbortError') info('Priečinok sa nepodarilo vybrať.'); } }
   async function povol() { if (await pristup(P, true) === 'granted') nacitaj(); }
-  async function zrus() { await zabudni(); P = null; L = null; pod.textContent = 'Vyhľadaj podľa čísla, názvu, klienta alebo miesta.'; riadok(); det.open = true; info('Vyber priečinok s projektmi v Umiestneniach na tomto počítači.'); }
+  async function zrus() { await zabudni(); P = null; L = null; novy.hidden = true; pod.textContent = 'Vyhľadaj podľa čísla, názvu, klienta alebo miesta.'; riadok(); det.open = true; info('Vyber priečinok s projektmi v Umiestneniach na tomto počítači.'); }
 
   hladaj.addEventListener('input', () => { if (L) kresli(); });
   // stav pripravený pri načítaní

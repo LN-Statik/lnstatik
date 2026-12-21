@@ -16,10 +16,16 @@ app/
     dolna.js                dolná lišta – ostrovček pohľadu: mriežka · zobrazenie prvkov (zatiaľ vypnuté) · celý pohľad
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene
+  projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
+    subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný
+    model.js                obsah projektu (údaje + model prvkov), meno priečinka, platné číslo
+    ulozisko.js             disk: nový projekt (priečinok „číslo názov“ + číslo.lns, nikdy neprepíše), otvorenie súboru zákazky
   obrazovky/
-    projekty.js             výber zákazky: nacitajProjekty() pripraví údaje počas načítavania, projekty() ich ukáže
+    projekty.js             výber zákazky: nacitajProjekty() pripraví údaje počas načítavania, projekty() ich ukáže; Nový projekt
     nastavenia.js           koliesko (len správca): Vitajte · Zariadenia (schváliť / zamietnuť / odobrať)
   spolocne/
+    okno.js                 vyskakovacie okno s formulárom (Zrušiť, Esc, klik mimo, chyba ako veta) – jediné pre celú appku
+    priecinok.js            priečinok projektov v PC (pamätá IndexedDB), zákazky do hĺbky 3 + súbor .lns v nich
     nacitanie.js            obrazovka načítavania po prihlásení (logo, pás priebehu, krok) – projekty sa ukážu až hotové
     roh.js                  spoločné časti lišty: logo s menu (Odhlásiť sa), pravý roh (obnoviť, celá obrazovka, koliesko s ohlásením)
     ui.js                   h() – stavanie obrazovky len cez text (nikdy HTML z reťazca), ikony, QR ako SVG

@@ -1,6 +1,7 @@
 // Nastavenia (koliesko) – len pre správcu; server pustí len správcu. Licencie a používatelia prídu neskôr.
 // Zariadenia: schválenie / zamietnutie nových počítačov, vždy potvrdené kódom z overovacej appky.
 import {h, vymen, datum, lenCisla, ikona} from '../spolocne/ui.js';
+import {okno} from '../spolocne/okno.js';
 import {volaj} from '../jadro/api.js';
 
 const ODDIELY = [['vitajte', 'Vitajte'], ['zariadenia', 'Zariadenia']];
@@ -37,15 +38,9 @@ export function nastavenia(koren, {ja, priZmene, naZavri}) {
   // potvrdenie kódom (vlastné okno, žiadne systémové dialógy)
   function rozhodni(z, akcia) {
     const nazov = {povolit: 'Schváliť', zamietnut: 'Zamietnuť', odobrat: 'Odobrať'}[akcia];
-    const chyba = h('p', {trieda: 'pr-chyba', role: 'alert'}), vstup = lenCisla(h('input', {name: 'kod', inputmode: 'numeric', autocomplete: 'one-time-code', 'aria-label': 'Kód z overovacej appky'}));
-    const ok = h('button', {trieda: 'tl tl-hl', type: 'submit'}, nazov), esc = ev => { if (ev.key === 'Escape') zavri(); }, zavri = () => { okno.remove(); document.removeEventListener('keydown', esc); };
-    const f = h('form', {trieda: 'ok-karta', novalidate: true}, h('h2', {}, `${nazov} zariadenie`), h('p', {trieda: 'ns-text'}, `${z.popis} · ${z.pouzivatel}`), h('label', {trieda: 'pr-pole'}, h('span', {}, 'Kód z overovacej appky'), vstup), chyba,
-      h('div', {trieda: 'pr-tl'}, h('button', {trieda: 'tl', type: 'button', onclick: zavri}, 'Zrušiť'), ok));
-    const okno = h('div', {trieda: 'ok', onclick: ev => { if (ev.target === okno) zavri(); }}, f);
-    f.addEventListener('submit', async ev => { ev.preventDefault(); if (ok.disabled) return; ok.disabled = true; chyba.textContent = '';
-      try { await volaj('/jadro/sprava/zariadenie', {akcia, pouzivatel: z.pouzivatel, id: z.id, kod: vstup.value.trim()}); zavri(); priZmene(); zariadenia(); } catch (e) { chyba.textContent = e.message; } finally { ok.disabled = false; } });
-    document.addEventListener('keydown', esc);
-    document.body.append(okno); vstup.focus();
+    const vstup = lenCisla(h('input', {name: 'kod', inputmode: 'numeric', autocomplete: 'one-time-code', 'aria-label': 'Kód z overovacej appky'}));
+    okno({nadpis: `${nazov} zariadenie`, popis: `${z.popis} · ${z.pouzivatel}`, polia: [h('label', {trieda: 'pr-pole'}, h('span', {}, 'Kód z overovacej appky'), vstup)], tlacidlo: nazov,
+      naOdoslanie: async () => { await volaj('/jadro/sprava/zariadenie', {akcia, pouzivatel: z.pouzivatel, id: z.id, kod: vstup.value.trim()}); priZmene(); zariadenia(); }});
   }
 
 

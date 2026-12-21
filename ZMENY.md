@@ -1,6 +1,19 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 07:19 – Nový projekt: vlastný súbor .lns (nečitateľný mimo appky, kontrola poškodenia), priečinok „číslo názov“, otvorenie zákazky zo súboru, značka LNS v zozname; okno.js = jedno okno pre celú appku
+- `app/obrazovky/nastavenia.js` → dotýka sa: app/jadro/obrazovka.js, app/spolocne/okno.js, app/spolocne/styl.css, app/obrazovky/projekty.js
+- `app/obrazovky/projekty.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/spolocne/styl.css, app/jadro/obrazovka.js
+- `app/projekt/model.js`
+- `app/projekt/subor.js`
+- `app/projekt/ulozisko.js`
+- `app/spolocne/okno.js` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js, app/spolocne/styl.css, app/obrazovky/projekty.js
+- `app/spolocne/priecinok.js`
+- `app/spolocne/styl.css`
+- `app/spolocne/ui.js`
+- `app/zakazka/lista.js`
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-21 07:04 – nastavenia: bez Udalostí (záznam ostáva len na serveri); výstup z nastavení – × vpravo hore, Esc, znova koliesko – späť tam, odkiaľ som prišiel
 - `api/src/jadro/jadro.js`
 - `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/styl.css, app/jadro/obrazovka.js

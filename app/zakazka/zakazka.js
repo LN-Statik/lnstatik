@@ -4,6 +4,7 @@ import {h, vymen} from '../spolocne/ui.js';
 import {lista} from './lista.js';
 import {scena} from './scena.js';
 import {dolnaLista} from './dolna.js';
+import {otvor} from '../projekt/ulozisko.js';
 
 const PK = 'lns_pohlad', MK = 'lns_mriezka';      // pohľad a mriežku si pamätá táto karta prehliadača
 
@@ -18,5 +19,8 @@ export function zakazka(koren, {cislo, spravca, caka, naZakazky, naOdhlasenie}) 
   mriezka(sessionStorage.getItem(MK) !== '0');
   function nastav(k) { pohlad = k; try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); S.pohlad(k); }
   nastav(pohlad); L.ohlasenie(caka);
-  return {zrus() { L.zrus(); S.zrus(); }, ohlasenie: L.ohlasenie};      // upratanie pri odchode z obrazovky; ohlásenie pre správcu na koliesku
+  // súbor projektu (.lns) sa číta po zobrazení plochy; zákazka bez súboru (podklady z Pamiru) sa zatiaľ otvorí prázdna
+  otvor(cislo).then(p => { if (p && plocha.isConnected) { L.projekt(p); document.title = p.cislo + ' – LNStatik'; } })
+    .catch(e => { if (plocha.isConnected) plocha.append(h('p', {trieda: 'zp-chyba', role: 'alert'}, e.message || 'Súbor projektu sa nedá otvoriť.')); });
+  return {zrus() { L.zrus(); S.zrus(); document.title = 'LNStatik'; }, ohlasenie: L.ohlasenie};      // upratanie pri odchode z obrazovky; ohlásenie pre správcu na koliesku
 }

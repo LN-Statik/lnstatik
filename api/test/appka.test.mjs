@@ -38,10 +38,17 @@ try {
   chk('projekty až po načítaní (bez prázdnej karty)', await A.waitForFunction(() => !document.querySelector('.nc') && document.querySelector('h1'), {timeout: 8000}).then(() => A.evaluate(() => !document.querySelector('.zk-nn') || !/Načítavam/.test(document.querySelector('.zk-nn').textContent))).catch(() => false));
   chk('projekty', await cakajNadpis(A, 'Otvoriť zákazku')); await W(500);
   chk('bez priečinka výzva na výber', /Vyber priečinok/.test(await A.$eval('.zk-nn', e => e.textContent)));
-  await A.evaluate(() => { const d = (name, deti = []) => ({kind: 'directory', name, async *entries() { for (const c of deti) yield [c.name, c]; }, queryPermission: async () => 'granted', requestPermission: async () => 'granted'});
-    window.showDirectoryPicker = async () => d('Projekty', [d('26ZK001 Skúšobný projekt'), d('26ZK002 <img src=x onerror=alert(1)>'), d('2025', [d('25ZK010 Starší projekt')]), d('26ZK157_RD_Skusobny_dom'), d('Ostatné')]); });
+  await A.evaluate(() => {      // priečinok v pamäti (čítanie aj zápis ako v prehliadači); 26ZK003 má poškodený súbor projektu
+    const nenajdene = () => new DOMException('nie je', 'NotFoundError');
+    const subor = (name, data = new Uint8Array()) => { const f = {kind: 'file', name, data, async getFile() { return new Blob([f.data]); }, async createWritable() { const k = []; return {write: async b => { k.push(b); }, close: async () => { f.data = new Uint8Array(await new Blob(k).arrayBuffer()); }, abort: async () => {}}; }}; return f; };
+    const d = (name, deti = []) => { const m = new Map(deti.map(c => [c.name, c])); return {kind: 'directory', name, async *entries() { for (const x of [...m]) yield x; }, queryPermission: async () => 'granted', requestPermission: async () => 'granted',
+      async getDirectoryHandle(n, o = {}) { let c = m.get(n); if (c && c.kind === 'directory') return c; if (c || !o.create) throw nenajdene(); c = d(n); m.set(n, c); return c; },
+      async getFileHandle(n, o = {}) { let c = m.get(n); if (c && c.kind === 'file') return c; if (c || !o.create) throw nenajdene(); c = subor(n); m.set(n, c); return c; }}; };
+    const zly = new Uint8Array(60); zly.set([0x4C, 0x4E, 0x53, 0x1A, 1]);
+    const koren = d('Projekty', [d('26ZK001 Skúšobný projekt'), d('26ZK002 <img src=x onerror=alert(1)>'), d('2025', [d('25ZK010 Starší projekt')]), d('26ZK157_RD_Skusobny_dom'), d('26ZK003 Poškodený', [subor('26ZK003.lns', zly)]), d('Ostatné')]);
+    window.showDirectoryPicker = async () => koren; });
   await A.click('.zk-umr button'); await W(800); await snimka(A, '4-projekty');
-  chk('zoznam z priečinka (aj z ročného podpriečinka)', (await A.$$('.zk-r')).length === 4 && (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('26ZK157RD Skusobny dom'), String((await A.$$('.zk-r')).length));
+  chk('zoznam z priečinka (aj z ročného podpriečinka)', (await A.$$('.zk-r')).length === 5 && (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('26ZK157RD Skusobny dom'), String((await A.$$('.zk-r')).length));
   chk('doplnené zo servera (klient)', (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('Klient s.r.o.'));
   chk('umiestnenie ukazuje priečinok', (await A.$eval('.zk-umt small', e => e.textContent)) === 'Projekty');
   chk('text z dát sa nespustí (len text)', !(await A.$('.zk-r img')));
@@ -50,8 +57,21 @@ try {
   // zákazka: horná lišta, 2D / 3D, späť na zákazky
   await A.evaluate(() => { const i = document.querySelector('.zk-hladaj input'); i.value = ''; i.dispatchEvent(new Event('input')); }); await W(200);
   chk('3D knižnica sa pri prihlásení a výbere nesťahuje', !A.U.some(u => u.includes('three.module')));
-  await A.click('.zk-r[title^="26ZK157"]'); await W(1500);
+  // nový projekt: priečinok „číslo názov“ + súbor .lns, otvorí sa; rovnaké číslo sa odmietne; poškodený súbor = veta, nie pád
+  await A.click('.zk-novy'); await A.waitForSelector('.ok input[name=cislo]'); await snimka(A, '4b-novy-projekt');
+  await A.type('.ok input[name=cislo]', '26zk001'); await A.click('.ok button[type=submit]'); await W(300);
+  chk('nový projekt: rovnaké číslo sa odmietne', /už existuje/.test(await A.$eval('.ok .pr-chyba', e => e.textContent)));
+  await A.$eval('.ok input[name=cislo]', e => { e.value = ''; }); await A.type('.ok input[name=cislo]', '26ZK168'); await A.type('.ok input[name=nazov]', 'Dom: skúška/1'); await A.type('.ok input[name=klient]', 'Klient');
+  await A.click('.ok button[type=submit]'); await A.waitForSelector('.zl-zk', {timeout: 8000}); await W(1500);
   chk('3D knižnica sa stiahla až pri otvorení zákazky', A.U.some(u => u.includes('three.module')));
+  chk('nový projekt sa otvoril zo súboru', (await A.$eval('.zl-zk', e => e.title)).startsWith('26ZK168 · Dom: skúška/1'), await A.$eval('.zl-zk', e => e.title));
+  chk('súbor a priečinok na disku', await A.evaluate(async () => { const k = await window.showDirectoryPicker(), d = await k.getDirectoryHandle('26ZK168 Dom skúška 1'), f = await (await d.getFileHandle('26ZK168.lns')).getFile(), b = new Uint8Array(await f.arrayBuffer()); return b[0] === 0x4C && b[3] === 0x1A && !new TextDecoder('latin1').decode(b).includes('Dom'); }));
+  await A.click('.zl-zk'); await cakajNadpis(A, 'Otvoriť zákazku'); await W(600);
+  chk('v zozname so značkou LNS', await A.$$eval('.zk-r', R => R.some(r => r.title.startsWith('26ZK168') && r.querySelector('.zk-lns'))) && (await A.$$('.zk-r')).length === 6);
+  await snimka(A, '4c-lns'); await A.click('.zk-r[title^="26ZK003"]'); await A.waitForSelector('.zp-chyba', {timeout: 8000}).catch(() => null);
+  chk('poškodený súbor = zrozumiteľná veta', /poškodený/.test(await A.$eval('.zp-chyba', e => e.textContent).catch(() => '')));
+  await A.click('.zl-zk'); await cakajNadpis(A, 'Otvoriť zákazku'); await W(400);
+  await A.click('.zk-r[title^="26ZK157"]'); await W(1500);
   chk('zákazka otvorená (lišta + plocha)', (await A.$eval('.zl-zk', e => e.textContent)) === '26ZK157' && !!(await A.$('.zp canvas')));
   chk('panely zatiaľ nič nerobia', await A.$$eval('.zl-stred button', B => B.length === 9 && B.every(b => b.disabled)));
   const stredListy = await A.evaluate(() => { const n = document.querySelector('.zl-stred').getBoundingClientRect(); return Math.round(n.left + n.width / 2 - innerWidth / 2); }); chk('panely v strede lišty', Math.abs(stredListy) <= 1, String(stredListy));
