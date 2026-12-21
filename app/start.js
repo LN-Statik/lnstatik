@@ -5,7 +5,8 @@ import {h, vymen, pozadie} from './spolocne/ui.js';
 import {logoMenu, roh} from './spolocne/roh.js';
 import {volaj, mamRelaciu, zabudniRelaciu, priOdhlaseni} from './jadro/api.js';
 import {prihlasenie, zmenaHesla} from './jadro/obrazovka.js';
-import {projekty} from './obrazovky/projekty.js';
+import {projekty, nacitajProjekty} from './obrazovky/projekty.js';
+import {nacitanie} from './spolocne/nacitanie.js';
 import {nastavenia} from './obrazovky/nastavenia.js';
 
 const koren = document.getElementById('appka');
@@ -13,9 +14,14 @@ let ja = null, ohlasenie = null, prva = true, uprac = null;
 
 async function spusti() {
   if (!mamRelaciu()) return prihlasenie(koren, spusti);
+  // obrazovka načítavania: overenie prihlásenia → projekty (priečinok + server) → až potom sa ukáže výber zákaziek
+  const N = nacitanie(koren); N.krok(0.4, 'Overujem prihlásenie', 700);
   try { ja = await volaj('/jadro/ja'); } catch (e) { zabudniRelaciu(); return prihlasenie(koren, spusti); }
   if (ja.zmenaHesla) return zmenaHesla(koren, spusti);
-  prva = true; obsah = null; cesta();
+  const naProjekty = !CISLO.test(trasa()) && trasa() !== '/nastavenia';
+  const data = naProjekty ? await nacitajProjekty((podiel, text) => N.krok(podiel, text)) : null;
+  await N.koniec();
+  prva = true; obsah = null; cesta(data);
   clearInterval(ohlasenie); if (ja.rola === 'spravca') ohlasenie = setInterval(obnovOhlasenie, 60000);
 }
 const koniec = () => { odideZObrazovky(); if (LM) { LM.zrus(); LM = null; } ja = null; obsah = null; clearInterval(ohlasenie); prihlasenie(koren, spusti); };
@@ -37,24 +43,26 @@ function ukazOhlasenie(n) { ja.caka = n; if (uprac) uprac.ohlasenie(n); if (R &&
 async function obnovOhlasenie() { try { const j = await volaj('/jadro/ja'); ukazOhlasenie(j.caka); } catch (e) { /* pri 401 sa odhlási samo */ } }
 
 const CISLO = /^\/zakazka\/([0-9A-Za-z]{4,12})$/;
-function cesta() {
+const trasa = () => location.hash.replace(/^#/, '') || '/projekty';
+async function cesta(data) {
   if (!ja) return; if (ja.rola === 'spravca' && !prva) obnovOhlasenie(); prva = false;      /* pri štarte je stav čerstvý z /jadro/ja – netreba ho pýtať dvakrát */
   odideZObrazovky();
-  const c = location.hash.replace(/^#/, '') || '/projekty', zk = CISLO.exec(c);
+  const c = trasa(), zk = CISLO.exec(c);
   if (zk) { otvorZakazku(zk[1].toUpperCase(), c); return; }
   if (!obsah || !obsah.isConnected) ram();
   const nast = c === '/nastavenia' && ja.rola === 'spravca'; tabZk.classList.toggle('on', !nast); R.koliesko(nast);
   if (nast) return nastavenia(obsah, {ja, priZmene: obnovOhlasenie});
   if (c !== '/projekty') history.replaceState(null, '', '#/projekty');
-  projekty(obsah, {ja});
+  const o = obsah, d = data && data.server ? data : await nacitajProjekty();
+  if (o === obsah && o.isConnected && trasa() === '/projekty') projekty(obsah, d);      // medzitým neodišiel inam
 }
 // zákazka (s 3D knižnicou, ~690 kB) sa načíta až pri prvom otvorení zákazky – prihlásenie a výber zákaziek sú tak rýchlejšie
 async function otvorZakazku(cislo, c) {
   let m; try { m = await import('./zakazka/zakazka.js'); } catch (e) { location.hash = '#/projekty'; return; }
-  if (!ja || (location.hash.replace(/^#/, '') || '/projekty') !== c) return;      // medzitým odišiel inam
+  if (!ja || trasa() !== c) return;      // medzitým odišiel inam
   if (LM) { LM.zrus(); LM = null; } obsah = null;
   uprac = m.zakazka(koren, {cislo, spravca: ja.rola === 'spravca', caka: ja.caka, naZakazky: () => { location.hash = '#/projekty'; }, naOdhlasenie: odhlas});
 }
-addEventListener('hashchange', cesta);
+addEventListener('hashchange', () => cesta());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ja && ja.rola === 'spravca') obnovOhlasenie(); });      /* návrat k appke = hneď aktuálne ohlásenie */
 spusti();

@@ -16,9 +16,10 @@ app/
     dolna.js                dolná lišta – ostrovček pohľadu: mriežka · zobrazenie prvkov (zatiaľ vypnuté) · celý pohľad
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene
   obrazovky/
-    projekty.js             výber projektov (zoznam + hľadanie, otváranie zatiaľ nie)
+    projekty.js             výber zákazky: nacitajProjekty() pripraví údaje počas načítavania, projekty() ich ukáže
     nastavenia.js           koliesko (len správca): Vitajte · Zariadenia (schváliť / zamietnuť / odobrať) · Udalosti
   spolocne/
+    nacitanie.js            obrazovka načítavania po prihlásení (logo, pás priebehu, krok) – projekty sa ukážu až hotové
     roh.js                  spoločné časti lišty: logo s menu (Odhlásiť sa), pravý roh (obnoviť, celá obrazovka, koliesko s ohlásením)
     ui.js                   h() – stavanie obrazovky len cez text (nikdy HTML z reťazca), ikony, QR ako SVG
     styl.css                jeden štýl pre všetko

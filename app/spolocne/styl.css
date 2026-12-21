@@ -64,6 +64,14 @@ input::placeholder{color:#6E737B;font-weight:400}
 .pr-cakam{width:28px;height:28px;margin:0 auto;border-radius:50%;border:2.5px solid var(--ln3);border-top-color:var(--ruza);animation:toc 1s linear infinite}
 @keyframes toc{to{transform:rotate(360deg)}}
 
+/* obrazovka načítavania po prihlásení */
+.nc{min-height:100vh;display:flex;align-items:center;justify-content:center;transition:opacity .18s}
+.nc.von{opacity:0}
+.nc-stred{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;width:260px}
+.nc-drz{width:100%;height:3px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}
+.nc-pas{height:100%;background:linear-gradient(90deg,var(--vino),var(--ruza));transform:scaleX(0);transform-origin:left;transition-property:transform;transition-timing-function:cubic-bezier(.2,.7,.3,1)}
+.nc-popis{margin:0;min-height:18px;font-size:12.5px;color:var(--tx3);text-align:center}
+
 /* horná lišta – rovnaká v ráme výberu zákaziek aj v zákazke (ako v starej appke) */
 .zl{position:sticky;top:0;z-index:5;height:44px;flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;padding:0 14px;background:rgba(14,14,16,.82);border-bottom:1px solid rgba(255,255,255,.06);box-shadow:inset 0 1px 0 rgba(212,122,136,.22);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .zl-vlavo{display:flex;align-items:center;gap:14px;align-self:stretch;min-width:0}

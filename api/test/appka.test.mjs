@@ -34,6 +34,8 @@ try {
   await pis(A, 'stare', HESLO0); await pis(A, 'nove', HESLO1); await pis(A, 'nove2', HESLO1 + 'x'); await A.click('button[type=submit]'); await W(300);
   chk('heslá sa nezhodujú', /nezhodujú/.test(await A.$eval('.pr-chyba', e => e.textContent)));
   await pis(A, 'nove2', HESLO1); await A.click('button[type=submit]');
+  chk('po prihlásení obrazovka načítavania', !!(await A.waitForSelector('.nc .nc-pas', {timeout: 3000}).catch(() => null))); await snimka(A, '3b-nacitavanie');
+  chk('projekty až po načítaní (bez prázdnej karty)', await A.waitForFunction(() => !document.querySelector('.nc') && document.querySelector('h1'), {timeout: 8000}).then(() => A.evaluate(() => !document.querySelector('.zk-nn') || !/Načítavam/.test(document.querySelector('.zk-nn').textContent))).catch(() => false));
   chk('projekty', await cakajNadpis(A, 'Otvoriť zákazku')); await W(500);
   chk('bez priečinka výzva na výber', /Vyber priečinok/.test(await A.$eval('.zk-nn', e => e.textContent)));
   await A.evaluate(() => { const d = (name, deti = []) => ({kind: 'directory', name, async *entries() { for (const c of deti) yield [c.name, c]; }, queryPermission: async () => 'granted', requestPermission: async () => 'granted'});

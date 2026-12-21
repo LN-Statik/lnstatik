@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 06:45 – po prihlásení obrazovka načítavania s plynulým pásom priebehu (overenie, priečinok projektov, server); výber zákaziek sa ukáže až hotový
+- `app/obrazovky/projekty.js`
+- `app/spolocne/nacitanie.js`
+- `app/spolocne/styl.css`
+- `app/start.js`
+
 ## 2026-12-21 06:39 – prihlásenie: automaticky vyplnené heslo bez bieleho pozadia (rovnaké ako meno); test mriežky čaká na ustálený obraz
 - `app/spolocne/styl.css`
 
