@@ -74,7 +74,8 @@ try {
   await A.click('[data-import="26ZK157"]'); await A.waitForFunction(() => /26ZK157/.test(document.querySelector('.zl-zk').textContent) && !document.querySelector('.zpn-spravca'), {timeout: 8000}).catch(() => null); await W(800);
   chk('Import: vytvoril .lns v priečinku zákazky a otvoril ho', (await A.$eval('.zl-zk', e => e.title)).includes('26ZK157 · RD Skusobny dom') && await A.evaluate(async () => { const k = await window.showDirectoryPicker(), d = await k.getDirectoryHandle('26ZK157_RD_Skusobny_dom'), f = await (await d.getFileHandle('26ZK157.lns')).getFile(); const p = await (await import('/app/projekt/subor.js')).rozbal(await f.arrayBuffer()); return p.zdroj === 'import' && p.cislo === '26ZK157'; }));
   await A.click('.zl-zk'); await A.waitForSelector('.zpn-spravca');
-  await A.click('[data-karta-sp=projekt]'); await A.waitForSelector('.sp input[name=cislo]'); await snimka(A, '4b-novy-projekt');
+  // Správca sa po otvorení prekreslí (zoznam) – klik v jednom kroku
+  await A.$eval('[data-karta-sp=projekt]', b => b.click()); await A.waitForSelector('.sp input[name=cislo]'); await snimka(A, '4b-novy-projekt');
   await A.type('.sp input[name=cislo]', '26zk001'); await A.click('.sp-akcie .tl-hl'); await W(300);
   chk('nový projekt: rovnaké číslo sa odmietne', /už existuje/.test(await A.$eval('.sp-akcie .pr-chyba', e => e.textContent)));
   await A.$eval('.sp input[name=cislo]', e => { e.value = ''; }); await A.type('.sp input[name=cislo]', '26ZK168'); await A.type('.sp input[name=nazov-novy]', 'Dom: skúška/1'); await A.type('.sp input[name=klient-novy]', 'Klient');
@@ -128,8 +129,11 @@ try {
       await tahaj(px(-1000, -1000), px(3000, 5500)); chk('okno zľava: čiastočne zasiahnuté sa nevyberú (len ľavá stena)', /Stena S4/.test(await nadpis()), await nadpis());
       await A.keyboard.press('Escape'); await W(150);
       await tahaj(px(3200, 3700), px(2800, 4600)); chk('okno sprava: aj dotyk (horná stena + strecha)', await nadpis() === 'Vybraté (2)', await nadpis());
-      await klik(...px(3000, 0)); chk('klik pridá k výberu', await nadpis() === 'Vybraté (3)', await nadpis());
-      await A.keyboard.down('Shift'); await klik(...px(3000, 0)); await A.keyboard.up('Shift'); chk('Shift + klik odoberie', await nadpis() === 'Vybraté (2)', await nadpis());
+      const shiftKlik = async P => { await A.keyboard.down('Shift'); await klik(...P); await A.keyboard.up('Shift'); };
+      await klik(...px(3000, 0)); chk('klik vyberie len túto stenu (predošlý výber sa zruší)', /Stena S1/.test(await nadpis()), await nadpis());
+      await klik(...px(6000, 2000)); chk('klik na inú stenu: vybratá len tá', /Stena S2/.test(await nadpis()), await nadpis());
+      await shiftKlik(px(3000, 0)); await shiftKlik(px(0, 2000)); chk('Shift + klik pridá (3 steny)', await nadpis() === 'Vybraté (3)', await nadpis());
+      await shiftKlik(px(3000, 0)); chk('Shift + klik na vybratú stenu ju odoberie', await nadpis() === 'Vybraté (2)', await nadpis());
       await klik(...px(-4000, -3000)); chk('klik mimo zruší výber', await nadpis() === '');
       const obr1 = () => A.screenshot({clip: {x: 400, y: 100, width: 500, height: 500}}).then(b => Buffer.from(b)), obr = async () => { let a = await obr1(); for (let i = 0; i < 15; i++) { await W(150); const b = await obr1(); if (b.equals(a)) return b; a = b; } return a; }, o0 = await obr();      // ustálený obraz
       await tahaj(px(8000, 8000), px(9000, 9000)); chk('ľavé ťahanie v 2D neposúva', (await obr()).equals(o0));
@@ -159,7 +163,7 @@ try {
       await spat(); await spat(); await A.keyboard.press('Escape'); await W(150);
       { // Shift + koliesko: os → ľavý → pravý líc pri vybratých stenách (viacero naraz) aj pri kreslení
         const shiftKoliesko = async (dy = 100) => { await A.mouse.move(...px(3000, 2000)); await A.keyboard.down('Shift'); await A.mouse.wheel({deltaY: dy}); await A.keyboard.up('Shift'); await W(500); };
-        await klik(...px(3000, 0)); await klik(...px(3000, 4000)); await W(200); const y0 = (await stena('s1')).a[1];
+        await klik(...px(3000, 0)); await A.keyboard.down('Shift'); await klik(...px(3000, 4000)); await A.keyboard.up('Shift'); await W(200); const y0 = (await stena('s1')).a[1];
         await shiftKoliesko(); const a1 = await stena('s1'), a3 = await stena('s3');
         chk('Shift + koliesko: obe vybraté steny na ľavý líc, stena sa preloží', a1.ref === 'l' && a3.ref === 'l' && a1.a[1] < y0, JSON.stringify([a1.ref, a3.ref, y0, a1.a]));
         chk('Shift + koliesko: prepínač v paneli ukazuje Ľavý líc', await A.$eval('.rp [data-ref=l]', b => b.classList.contains('on')));

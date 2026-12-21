@@ -148,7 +148,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
     // Shift + klik = len výber (odobrať), úchop sa nechytá
     if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = najdiUchop(ev); if (u) { uchop = u; nadUchop = null; m3.nad(null); body = [u.pevny.slice()]; kurzor = u.bod.slice(); kresliNahlad(ev); return; } }
     if (nastroj === 'vyber' && !uchop) { const id = zasahPrvku(ev);
-      if (id) { if (ev.shiftKey) vybrane.delete(id); else vybrane.add(id); } else if (!ev.shiftKey) vybrane.clear(); m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); return; }
+      // klik = len tento prvok, Shift + klik = pridať / odobrať (21. 12. používateľ)
+      if (id) { if (ev.shiftKey && vybrane.has(id)) vybrane.delete(id); else { if (!ev.shiftKey) vybrane.clear(); vybrane.add(id); } } else if (!ev.shiftKey) vybrane.clear(); m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); return; }
     const p = bodKurzora(ev); if (p) { kurzor = p; pridajBod(p); }
   });
   // Enter so Skratkou „pravé = Enter“ (aj klávesa): napísané číslo = bod; inak strecha hotová (aspoň 3 body) a príkaz skončí – aj počas ťahania steny (rozkreslený úsek sa zahodí)
