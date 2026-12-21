@@ -3,6 +3,7 @@ import {telesaStien} from '../../app/model/steny.js';
 import {plochyStrechy, obrysStrechy} from '../../app/model/strecha.js';
 import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
+import {zoznamUchopov, navrh, popisNavrhu} from '../../app/zakazka/uchopy.js';
 import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic, osZLica} from '../../app/model/upravy.js';
 import {novyProjekt, noveId} from '../../app/projekt/model.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
@@ -57,6 +58,13 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   chk('líc os → ľavý: stena sa preloží, čiara ostane', W[0].ref === 'l' && bod(W[0].a, 0, -150) && bod(W[1].a, 6000, -150) && bod(W[3].b, 0, -150), JSON.stringify(W.map(w => [w.a, w.b])));
   zmenLic(W, W[0], 'p'); chk('líc ľavý → pravý: čiara y = 0 ostane, os na y = 150', W[0].ref === 'p' && bod(W[0].a, 0, 150) && bod(W[1].a, 6000, 150), JSON.stringify(W[0]));
   zmenLic(W, W[0], 'os'); chk('líc pravý → os: späť na pôvodné miesto', bod(W[0].a, 0, 0) && bod(W[0].b, 6000, 0));
+  { // úchopy na čiare steny: všetky steny ľavým lícom (dnu) → rohy vnútorného líca; číslo = dĺžka líca
+    const V = obd(); V.forEach(w => { w.ref = 'l'; }); const U = zoznamUchopov(V, new Set(['s1']), () => true, () => 0), b = U.find(u => u.k === 'b'), s = U.find(u => u.k === 'stred');
+    chk('úchopy na líci: roh vnútorného líca a stred líca', bod(b.bod, 5850, 150) && bod(U.find(u => u.k === 'a').bod, 150, 150) && bod(s.bod, 3000, 150), JSON.stringify(U.map(u => u.bod)));
+    const N = navrh(V, b, [9000, 150], 5000), w1 = N.find(w => w.id === 's1');
+    chk('úchop na líci + 5000: líc má presne 5000 (napojená stena sa otočí), os aj roh idú s ním', bod(w1.b, 5275, 0) && bod(N.find(w => w.id === 's2').a, 5275, 0) && popisNavrhu(V, b, N) === (5000).toLocaleString('sk-SK') + ' mm', JSON.stringify(w1));
+    const M = navrh(V, b, b.bod, null); chk('úchop na líci bez pohybu = bez zmeny', bod(M[0].b, 6000, 0), JSON.stringify(M[0]));
+  }
   const os = osZLica([[0, 0], [6000, 0], [6000, 4000]], 'l', 300); chk('os z ľavého líca (roh cez priesečník)', bod(os[0], 0, -150) && bod(os[1], 6150, -150) && bod(os[2], 6150, 4000), JSON.stringify(os));
   const oz = osZLica([[0, 0], [6000, 0], [6000, 4000], [0, 4000], [0, 0]], 'p', 300, true); chk('os z pravého líca, uzavretá reťaz', bod(oz[0], 150, 150) && bod(oz[1], 5850, 150) && bod(oz[4], 150, 150), JSON.stringify(oz));
   chk('os = klikané body', JSON.stringify(osZLica([[0, 0], [10, 0]], 'os', 300)) === '[[0,0],[10,0]]');

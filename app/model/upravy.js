@@ -32,14 +32,14 @@ export function zmenHrubku(prvky, w, t) {
   w.t = t; posunRovnobezne(prvky, w, posun);
 }
 
-const odOsi = (ref, t) => ref === 'l' ? t / 2 : ref === 'p' ? -t / 2 : 0;      // kde je čiara steny od osi (+ = doľava)
+export const odOsi = (ref, t) => ref === 'l' ? t / 2 : ref === 'p' ? -t / 2 : 0;      // kde je čiara steny od osi (+ = doľava)
 export function zmenLic(prvky, w, ref) {
   const d = odOsi(w.ref || 'os', w.t) - odOsi(ref, w.t); w.ref = ref; posunRovnobezne(prvky, w, d);
 }
 
 // body = klikané body (reťaz), ref = 'os' | 'l' | 'p', t = hrúbka, zavreta = posledný bod = prvý → os reťaze (rovnaký počet bodov)
 export function osZLica(body, ref, t, zavreta = false) {
-  const d = ref === 'l' ? -t / 2 : ref === 'p' ? t / 2 : 0, n = body.length;
+  const d = -odOsi(ref, t), n = body.length;
   if (!d || n < 2) return body.map(zaokruhli);
   const L = []; for (let i = 0; i < n - 1; i++) { const u = jednotkovy(odcitaj(body[i + 1], body[i])); L.push({P: plus(body[i], kolmy(u), d), u}); }
   if (zavreta) L.push(L[0]);

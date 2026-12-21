@@ -14,7 +14,7 @@ import {noveId, PREDVOLENE} from '../projekt/model.js';
 import {obrysStrechy, plochyStrechy} from '../model/strecha.js';
 import {telesaStien} from '../model/steny.js';
 import {osZLica, zmenLic} from '../model/upravy.js';
-import {zoznamUchopov, pevnyBod, navrh, popisNavrhu} from './uchopy.js';
+import {zoznamUchopov, navrh, popisNavrhu} from './uchopy.js';
 import {skratky} from '../spolocne/skratky.js';
 
 const M = 0.001, PRICHYT_PX = 10;
@@ -145,7 +145,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   SC.naKlik(ev => {
     posledny = ev;
     // Shift + klik = len výber (odobrať), úchop sa nechytá
-    if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = najdiUchop(ev); if (u) { const w = S.p.model.prvky.find(x => x.id === u.id); uchop = {id: w.id, k: u.k, z: u.z}; nadUchop = null; m3.nad(null); body = [pevnyBod(w, u.k)]; kurzor = u.bod.slice(); kresliNahlad(ev); return; } }
+    if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = najdiUchop(ev); if (u) { uchop = u; nadUchop = null; m3.nad(null); body = [u.pevny.slice()]; kurzor = u.bod.slice(); kresliNahlad(ev); return; } }
     if (nastroj === 'vyber' && !uchop) { const id = zasahPrvku(ev);
       if (id) { if (ev.shiftKey) vybrane.delete(id); else vybrane.add(id); } else if (!ev.shiftKey) vybrane.clear(); m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); return; }
     const p = bodKurzora(ev); if (p) { kurzor = p; pridajBod(p); }

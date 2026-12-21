@@ -1,30 +1,45 @@
 // Úchopy vybratých stien a návrh zmeny počas ťahania – náhľad aj výsledok počíta tá istá funkcia (čo vidíš, to sa uloží).
-//   konce osi ('a', 'b'): predĺženie / skrátenie / otočenie; stred ('stred'): posun celej steny kolmo (napojené rohy idú s ňou)
-// Vlastník: tento súbor; zvonka zoznamUchopov(prvky, vybrane, vybratelna, zSteny) → [{id, k, bod, z}], pevnyBod(w, k), navrh(prvky, u, K, dlzka) → nové prvky.
-import {odcitaj, jednotkovy, kolmy, skalar, dlzka as dlzkaV} from '../model/rovina.js';
-import {posunKoniec, posunRovnobezne} from '../model/upravy.js';
+//   Úchopy ležia na čiare steny (os, ľavý alebo pravý líc podľa stena.ref): konce = rohy tej čiary (priesečník s čiarou napojenej steny), stred = jej stred.
+//   konce ('a', 'b'): predĺženie / skrátenie / otočenie; stred ('stred'): posun celej steny kolmo (napojené rohy idú s ňou)
+// Vlastník: tento súbor; zvonka zoznamUchopov(prvky, vybrane, vybratelna, zSteny) → [{id, k, bod, os, pevny, z}], ciaraSteny(prvky, w) → [A, B],
+//   navrh(prvky, u, K, dlzka) → nové prvky, popisNavrhu(prvky, u, novy).
+import {odcitaj, jednotkovy, kolmy, skalar, plus, priesecnik, rovnake, dlzka as dlzkaV} from '../model/rovina.js';
+import {posunKoniec, posunRovnobezne, odOsi} from '../model/upravy.js';
 
-const stred = w => [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2];
-export const zoznamUchopov = (prvky, vybrane, vybratelna, zSteny) => prvky.filter(p => p.typ === 'stena' && vybrane.has(p.id) && vybratelna(p))
-  .flatMap(w => [['a', w.a], ['stred', stred(w)], ['b', w.b]].map(([k, bod]) => ({id: w.id, k, bod, z: zSteny(w)})));
-// od čoho sa meria (Shift / Ctrl, napísané číslo): pri konci druhý koniec, pri strede stred
-export const pevnyBod = (w, k) => k === 'stred' ? stred(w) : (k === 'a' ? w.b : w.a).slice();
+const priamka = w => { const u = jednotkovy(odcitaj(w.b, w.a)); return {P: plus(w.a, kolmy(u), odOsi(w.ref, w.t)), u}; };      // čiara steny (+ = doľava od smeru a→b)
+// roh čiary steny na konci k: priesečník s čiarou jedinej napojenej steny, inak kolmo od konca osi
+function rohCiary(prvky, w, k) {
+  const L = priamka(w), N = prvky.filter(o => o !== w && o.typ === 'stena' && o.pd === w.pd && (rovnake(o.a, w[k], 5) || rovnake(o.b, w[k], 5)));
+  if (N.length === 1) { const M = priamka(N[0]), X = priesecnik(L.P, L.u, M.P, M.u); if (X) return X; }
+  return plus(w[k], kolmy(L.u), odOsi(w.ref, w.t));
+}
+export const ciaraSteny = (prvky, w) => [rohCiary(prvky, w, 'a'), rohCiary(prvky, w, 'b')];
+const stred = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
 
-// K = bod kurzora (mm), dlzka = napísané číslo (mm) alebo null; vracia upravenú kópiu prvkov
+export const zoznamUchopov = (prvky, vybrane, vybratelna, zSteny) => prvky.filter(p => p.typ === 'stena' && vybrane.has(p.id) && vybratelna(p)).flatMap(w => {
+  const [A, B] = ciaraSteny(prvky, w), S = stred(A, B), O = stred(w.a, w.b), z = zSteny(w);
+  return [['a', A, w.a, B], ['stred', S, O, S], ['b', B, w.b, A]].map(([k, bod, os, pevny]) => ({id: w.id, k, bod, os, pevny, z}));      // pevny = od čoho sa meria (Shift / Ctrl, číslo)
+});
+
+// K = bod kurzora na čiare steny (mm), dlzka = napísané číslo (mm) alebo null; vracia upravenú kópiu prvkov
 export function navrh(prvky, u, K, dlzka) {
   const P = JSON.parse(JSON.stringify(prvky)), w = P.find(x => x.id === u.id); if (!w || !K) return P;
   if (u.k === 'stred') {
-    const n = kolmy(jednotkovy(odcitaj(w.b, w.a))), d = skalar(odcitaj(K, stred(w)), n);
+    const n = kolmy(jednotkovy(odcitaj(w.b, w.a))), d = skalar(odcitaj(K, u.bod), n);
     posunRovnobezne(P, w, dlzka != null ? Math.sign(d || 1) * dlzka : Math.round(d));
   } else {
-    const pevny = u.k === 'a' ? w.b : w.a, smer = jednotkovy(odcitaj(K, pevny));
-    posunKoniec(P, w, u.k, dlzka != null ? [pevny[0] + smer[0] * dlzka, pevny[1] + smer[1] * dlzka] : K);
+    const smer = jednotkovy(odcitaj(K, u.pevny)), C = dlzka != null ? plus(u.pevny, smer, dlzka) : K;      // nový roh čiary steny
+    // koniec osi tak, aby roh čiary bol presne v C (napojená stena sa pri tom otáča → pár krokov dorovnania)
+    let X = odcitaj(C, odcitaj(u.bod, u.os));
+    for (let i = 0; i < 6; i++) { const Q = JSON.parse(JSON.stringify(prvky)), q = Q.find(x => x.id === u.id); posunKoniec(Q, q, u.k, X); const R = rohCiary(Q, q, u.k), e = odcitaj(C, R);
+      if (Math.hypot(e[0], e[1]) < 0.5) break; X = plus(X, e); }
+    posunKoniec(P, w, u.k, X);
   }
   return P;
 }
-// popis pri kurzore: dĺžka steny alebo posun
+// popis pri kurzore: dĺžka čiary steny alebo posun
 export function popisNavrhu(prvky, u, novy) {
   const w0 = prvky.find(x => x.id === u.id), w = novy.find(x => x.id === u.id); if (!w0 || !w) return '';
-  if (u.k !== 'stred') return Math.round(dlzkaV(odcitaj(w.b, w.a))).toLocaleString('sk-SK') + ' mm';
+  if (u.k !== 'stred') { const [A, B] = ciaraSteny(novy, w); return Math.round(dlzkaV(odcitaj(B, A))).toLocaleString('sk-SK') + ' mm'; }
   const n = kolmy(jednotkovy(odcitaj(w0.b, w0.a))); return 'posun ' + Math.round(Math.abs(skalar(odcitaj(w.a, w0.a), n))).toLocaleString('sk-SK') + ' mm';
 }
