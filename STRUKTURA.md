@@ -18,6 +18,7 @@ app/
     model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
     kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
+    diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
     kresba3d.js             kresba na ploche (hrubé čiary, typy čiar) – rovnako 2D aj 3D
     lavy.js                 ľavý panel: Podlažia · Prvky · Hladiny

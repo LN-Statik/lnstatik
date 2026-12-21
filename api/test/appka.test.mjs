@@ -63,14 +63,17 @@ try {
     const zly = new Uint8Array(60); zly.set([0x4C, 0x4E, 0x53, 0x1A, 1]);
     const koren = d('Projekty', [d('26ZK001 Skúšobný projekt'), d('26ZK002 <img src=x onerror=alert(1)>'), d('2025', [d('25ZK010 Starší projekt')]), d('26ZK157_RD_Skusobny_dom'), d('26ZK003 Poškodený', [subor('26ZK003.lns', zly)]), d('Ostatné')]);
     const lnsKoren = d('Moje LNS');
-    window.showDirectoryPicker = async o => o && o.id === 'lnstatik-lns' ? lnsKoren : koren; });
+    window.__diag = d('Diagnostika');
+    window.showDirectoryPicker = async o => o && o.id === 'lnstatik-lns' ? lnsKoren : o && o.id === 'lnstatik-diag' ? window.__diag : koren; });
   await A.$eval('[data-karta-sp=umiestnenia]', b => b.click()); await A.click('.zk-umr button'); await W(800); await A.$eval('[data-karta-sp=otvorit]', b => b.click()); await W(300); await snimka(A, '4-projekty');
   chk('lupa je vnútri vyhľadávacieho poľa', await A.evaluate(() => { const i = document.querySelector('.zk-hladaj input').getBoundingClientRect(), k = document.querySelector('.zk-hladaj .ik').getBoundingClientRect(), y = k.top + k.height / 2; return y > i.top && y < i.bottom && k.left > i.left; }));
   chk('Otvoriť: len projekty .lns', (await A.$$('.zk-r')).length === 1 && /26ZK003/.test(await A.$eval('.zk-r', e => e.textContent)));
   await A.$eval('[data-karta-sp=import]', b => b.click()); await W(200);
   chk('Import: zákazky bez .lns (aj z ročného podpriečinka)', (await A.$$('.zk-r')).length === 4 && (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('26ZK157RD Skusobny dom'), String((await A.$$('.zk-r')).length));
   chk('doplnené zo servera (klient)', (await A.$$eval('.zk-r', R => R.map(r => r.textContent).join('|'))).includes('Klient s.r.o.'));
-  await A.$eval('[data-karta-sp=umiestnenia]', b => b.click()); chk('umiestnenie ukazuje priečinok', (await A.$eval('.zk-umt small', e => e.textContent)) === 'Projekty'); await A.$eval('[data-karta-sp=import]', b => b.click()); await W(200);
+  await A.$eval('[data-karta-sp=umiestnenia]', b => b.click()); chk('umiestnenie ukazuje priečinok', (await A.$eval('.zk-umt small', e => e.textContent)) === 'Projekty');
+  chk('diagnostika: predvolene vypnutá', /vypnutá/.test(await A.$eval('[data-umiestnenie=diag]', e => e.textContent)));
+  await A.$eval('[data-umiestnenie=diag] button', b => b.click()); await W(400); await snimka(A, '4e-diagnostika'); chk('diagnostika: zapnutá do priečinka', /Diagnostika · posledných 200 krokov/.test(await A.$eval('[data-umiestnenie=diag]', e => e.textContent)) && !/null/.test(await A.$eval('[data-umiestnenie=diag]', e => e.textContent)), await A.$eval('[data-umiestnenie=diag]', e => e.textContent)); await A.$eval('[data-karta-sp=import]', b => b.click()); await W(200);
   chk('text z dát sa nespustí (len text)', !(await A.$('.zk-r img')));
   await snimka(A, '4d-import'); await A.type('.zk-hladaj input', 'nitra'); await W(200); chk('hľadanie', (await A.$$('.zk-r')).length === 1);
   chk('koliesko pre správcu', !!(await A.$('a[href="#/nastavenia"]')));
@@ -191,6 +194,9 @@ try {
     await A.click('.rp input[aria-label="hrúbka"]', {clickCount: 3}); await A.keyboard.type('400'); await A.keyboard.press('Enter'); await W(700);
     p = await subor(); chk('hrúbka zmenená a uložená', p.model.prvky.find(x => x.id === 's1').t === 400);
     await A.keyboard.press('Delete'); await W(700); p = await subor(); chk('Delete zmaže', p.model.prvky.filter(x => x.typ === 'stena').length === 3);
+    await W(3500); const dg = await A.evaluate(async () => JSON.parse(await (await (await window.__diag.getFileHandle('26ZK168-stav.json')).getFile()).text()));
+    chk('diagnostika: súbor s krokmi (klik, kláves, nástroj, model) a celým projektom', dg.projekt.cislo === '26ZK168' && ['klik', 'klaves', 'nastroj', 'model', 'vyber'].every(c => dg.kroky.some(k => k.co === c)) && dg.kroky.some(k => k.co === 'model' && k.zmazane.includes('s1')) && dg.kroky.length <= 200 && !!dg.verzia, JSON.stringify(dg.kroky.slice(-5)));
+    chk('diagnostika: najviac 200 krokov, najstaršie odpadnú', await A.evaluate(async () => { const {pridajKrok} = await import('/app/zakazka/diagnostika.js'), K = []; for (let i = 0; i < 250; i++) pridajKrok(K, {i}); return K.length === 200 && K[0].i === 50 && K[199].i === 249; }));
     await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(700); p = await subor(); chk('Ctrl+Z vráti', p.model.prvky.filter(x => x.typ === 'stena').length === 4);
     chk('späť/dopredu v lište', await A.evaluate(() => { const b = [...document.querySelectorAll('.zl-ib')]; return !b[0].disabled && !b[1].disabled; }));
     { // 2D výber ako v starej appke: okno zľava = celé vnútri, sprava = aj dotyk; klik pridá, Shift + klik odoberie; posun len stredným tlačidlom

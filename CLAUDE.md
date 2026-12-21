@@ -51,6 +51,9 @@ Mapa: `STRUKTURA.md`. Stará appka je odložená vo vetve `stara-appka` (z ostre
 - Koliesko (nastavenia) len pre správcu – overuje server, nie len skrytie tlačidla.
 - Zmena jadra = len na výslovnú požiadavku používateľa, s testom `cd api && npm test` (útoky aj bežný postup) + `node test/appka.test.mjs` (celý postup v prehliadači).
 
+### Diagnostika novej appky (21. 12. používateľ: „ukladať sám… posledných 200 krokov“)
+- Správca → Umiestnenia → Diagnostika (priečinok); appka sama zapisuje `<číslo>-stav.json` (posledných 200 krokov + celý projekt). Pri chybe najprv tento súbor (device_list_dir / device_stage_files), chybu zopakovať na ňom, až potom opravovať. Ctrl+Shift+D nepoužívať (prehliadač si ju necháva).
+
 ### Zásady kódu novej appky
 - Bez buildu: čisté ES moduly (`app/`), jeden súbor = jedna vec, krátko. Text do stránky vždy ako text (`h()`), nikdy HTML z reťazca. Žiadne systémové dialógy, žiadne knižnice tretích strán okrem nutných v `app/vendor/` (s licenciou).
 - Pred nasadením: `node tools/kontrola.mjs` = 0 chýb (stráži hranice jadra a bezpečnosť), testy zelené, `node tools/zmeny.mjs "čo a prečo"`.

@@ -1,6 +1,6 @@
 // Priečinky v tomto počítači (20. 12. používateľ: „možnosť nastaviť si umiestnenie pre projekty… vyhľadať v PC“):
 //   'projekty' = zákazky (aj podklady z Pamiru), 'lns' = kam sa ukladajú projekty LNStatik (21. 12. „nech si viem zvoliť priečinok, kde chcem ukladať .lns“);
-//   kým 'lns' nie je zvolený, nové projekty idú do priečinka 'projekty'.
+//   kým 'lns' nie je zvolený, nové projekty idú do priečinka 'projekty'; 'diag' = diagnostika (zakazka/diagnostika.js).
 // Prehliadač dá appke len priečinok, ktorý používateľ sám vyberie. Číta sa bez opýtania; zápis (nový projekt) si prehliadač vypýta pri kliknutí.
 // Pamätá si ho tento počítač (IndexedDB), na server nejde nič.
 import {PRIPONA} from '../projekt/subor.js';
@@ -14,7 +14,7 @@ export const ulozeny = async (kluc = 'projekty') => tento[kluc] || await vec('re
 
 // vyber v PC (musí byť po kliknutí používateľa)
 export async function vyber(kluc = 'projekty') {
-  const p = await window.showDirectoryPicker({id: 'lnstatik-' + kluc, mode: kluc === 'lns' ? 'readwrite' : 'read'});
+  const p = await window.showDirectoryPicker({id: 'lnstatik-' + kluc, mode: kluc === 'projekty' ? 'read' : 'readwrite'});
   tento[kluc] = p; try { await vec('readwrite', s => s.put(p, kluc)); } catch (e) { /* nezapamätá sa, ale teraz funguje */ } return p;
 }
 // 'granted' | 'prompt' | 'denied'; povolit=true len po kliknutí používateľa; zapis=true pre vytvorenie projektu

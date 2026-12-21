@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 19:32 – Diagnostika: voľba v Správca → Umiestnenia (predvolene vypnutá); appka sama zapisuje posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene najviac raz za 3 s, pri chybe hneď
+- `app/spolocne/priecinok.js`
+- `app/zakazka/diagnostika.js`
+- `app/zakazka/spravca.js`
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-21 19:16 – Pravý panel po častiach (Stena / Pomúrnica s prepínačom, Vzhľad / Tvar, Rozmer / Úpravy), rozmery v jednom poli, čiara steny ikonami, značka prvku v nadpise; náhľad steny ukazuje spojenie s rohom inej steny
 - `app/spolocne/styl.css`
 - `app/zakazka/kreslenie.js`
