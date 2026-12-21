@@ -1,6 +1,10 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 13:07 – Označenie prvkov „Sivé jemné“ (sivá výplň a hrana, sivé úchopy; v 3D svetlejšia hrana); Správca: prepnutie karty vždy prekreslí obsah
+- `app/zakazka/materialy.js`
+- `app/zakazka/spravca.js`
+
 ## 2026-12-21 12:53 – Úchopy a čiara líca aj pri výbere oknom; čiara líca aj počas ťahania (rovnaká ako pri výbere)
 - `app/zakazka/kreslenie.js`
 

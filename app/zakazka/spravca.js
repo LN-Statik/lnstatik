@@ -10,7 +10,8 @@ import {vytvor} from '../projekt/ulozisko.js';
 import {VERZIA} from '../verzia.js';
 
 export function spravca(plocha, {projekt, jeSpravca, karta = projekt ? 'projekt' : 'otvorit', pripravene = null, naZavri}) {
-  const O = otvorit({pripravene, naZmenu: () => { if (aktivna === 'projekt') kresli(); }});
+  // obnova zoznamu neruší písanie (nepreškreslí kartu Projekt, keď sa v nej píše)
+  const O = otvorit({pripravene, naZmenu: () => { if (aktivna === 'projekt' && !(obsah.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) kresli(); }});
   const KARTY = [['projekt', 'Projekt'], ['otvorit', 'Otvoriť'], ['import', 'Import'], ['umiestnenia', 'Umiestnenia']].concat(jeSpravca ? [['licencie', 'Licencie']] : []);
   const NADPIS = {projekt: 'Projekt', otvorit: 'Otvoriť projekt', import: 'Import zákazky', umiestnenia: 'Umiestnenia', licencie: 'Licencie'};
   let aktivna = karta;
@@ -47,7 +48,6 @@ export function spravca(plocha, {projekt, jeSpravca, karta = projekt ? 'projekt'
   function kresli() {
     nadpis.textContent = aktivna === 'projekt' && (!projekt || novy) ? 'Nový projekt' : NADPIS[aktivna];
     vymen(taby, KARTY.map(([k, nazov]) => h('button', {type: 'button', trieda: k === aktivna ? 'on' : '', 'data-karta-sp': k, onclick: () => { aktivna = k; kresli(); }}, nazov)));
-    if (obsah.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && aktivna === 'projekt') return;      // nerušiť písanie
     vymen(obsah, aktivna === 'projekt' ? kartaProjekt().filter(Boolean) : aktivna === 'otvorit' ? O.karta : aktivna === 'import' ? O.importKarta : aktivna === 'umiestnenia' ? O.umiestnenia : h('p', {trieda: 'sp-prip'}, 'Pripravujeme'));
     if (O.hladaj(aktivna)) O.hladaj(aktivna).focus();
   }
