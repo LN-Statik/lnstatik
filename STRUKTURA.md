@@ -13,6 +13,7 @@ app/
   zakazka/                  obrazovka zákazky (#/zakazka/<číslo>)
     zakazka.js              spája časti; otvorí súbor projektu, späť / dopredu (Ctrl+Z / Y), ukladanie po zmene (0,4 s)
     zobrazenie.js           čo plocha ukazuje a čo sa dá vybrať: druhy (skryť, zamknúť, len tento), len podlažie, aktívne podlažie a hladina
+    materialy.js            vzhľad prvkov: pórobetón (stena), smrek (pomúrnica), priesvitná strecha, ostré tmavé hrany
     model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
     kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
     lavy.js                 ľavý panel: Podlažia · Prvky · Hladiny
@@ -45,6 +46,7 @@ app/
     styl.css                jeden štýl pre všetko
   vendor/qrcode.js          qrcode-generator 1.4.4 (MIT) – QR pre overovaciu appku
   vendor/three.module.min.js three.js r170 (MIT) – 3D / 2D plocha zákazky
+  vendor/RoomEnvironment.js  okolité svetlo zo three.js r170 (MIT) – vzhľad prvkov v 3D
 api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro“)
   src/index.js              prijme požiadavku: povolený pôvod, veľkosť, JSON; pošle ju jadru alebo projektom; bezpečné hlavičky
   src/jadro/                ── JADRO PRIHLÁSENIA (server) – jediné s databázou lnstatik-jadro

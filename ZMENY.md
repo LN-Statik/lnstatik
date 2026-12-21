@@ -1,6 +1,16 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 08:54 – Nastavenia pevnej veľkosti; Shift/Ctrl = smer X/Y podľa záchytného bodu; vzhľad stien (pórobetón) a pomúrnice (smrek) ako v starej appke, ostré hrany; 2D výber ľavým tlačidlom (klik pridá, Shift odoberie, okno zľava/sprava), posun len stredným tlačidlom
+- `app/spolocne/skratky.js`
+- `app/spolocne/styl.css`
+- `app/vendor/RoomEnvironment.js (zmazaný)`
+- `app/zakazka/dolna.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/scena.js`
+
 ## 2026-12-21 08:31 – Pravidlo: žiadne názvy iných programov v texte appky (texty opravené, strážca v kontrole bod 9); pravidlo pevnej polohy líšt do CLAUDE.md
 - `app/jadro/obrazovka.js`
 - `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/okno.js, app/spolocne/styl.css

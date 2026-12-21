@@ -174,7 +174,8 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zk-umr .zk-umx{border:0;color:var(--tx3);padding:4px 8px;font-size:16px}
 
 /* nastavenia (koliesko) */
-.ns{width:100%;max-width:980px;padding:30px;background:var(--karta2);color:var(--tx2);display:grid;grid-template-columns:190px minmax(0,1fr);gap:28px}
+.ns{box-sizing:border-box;width:min(980px,100%);height:min(640px,calc(100vh - 150px));padding:30px;background:var(--karta2);color:var(--tx2);display:grid;grid-template-columns:190px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:28px}      /* pevná veľkosť pre všetky oddiely – nemení sa podľa obsahu */
+.ns-telo{min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:6px}
 .ns h1{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-.3px;color:var(--nad)}
 .ns h2{margin:22px 0 10px;font-size:13px;font-weight:600;color:#90979F}
 .ns-zavri{position:absolute;top:14px;right:14px;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:#8A9098;cursor:pointer}
@@ -236,6 +237,9 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zd-krok{width:34px;height:28px;padding:0;border:0;border-radius:8px;background:rgba(255,255,255,.06);color:#E8EEF5;font-family:inherit;font-size:12.5px;font-weight:600;text-align:center;outline:0}
 .zd-krok:focus{box-shadow:0 0 0 1px rgba(142,42,64,.8)}
 .zd-st{margin:0 4px 0 1px;color:var(--tx3);font-size:12px}
+.zp-okno{position:absolute;z-index:3;border:1px solid #5B9BFF;background:rgba(91,155,255,.12);pointer-events:none}
+.zp-okno.dotyk{border:1px dashed #5FC58F;background:rgba(95,197,143,.12)}
+.zp-okno[hidden]{display:none}
 .zp-tip{position:absolute;z-index:5;padding:3px 8px;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(12,13,16,.9);color:#E8EEF5;font-size:12px;font-weight:600;pointer-events:none;white-space:nowrap}
 .zp-tip[hidden],.rp[hidden]{display:none}
 .zp-chyba .tl{margin-left:12px;height:28px}

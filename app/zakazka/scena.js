@@ -1,12 +1,13 @@
 // Pracovná plocha zákazky – JEDNA scéna (os Z hore, metre), dva pohľady na ňu:
 //   3D: perspektíva · ľavé tlačidlo otáča · pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
-//   2D: pohľad zhora · ľavé / pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
+//   2D: pohľad zhora · ľavé ťahanie = výberové okno (21. 12. používateľ: „ako v autocade“) · stredné (koliesko) posúva · koliesko približuje k bodu pod kurzorom
 //   touchpad (2D aj 3D): dva prsty posúvajú · roztiahnutie / stiahnutie prstov približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
 // Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box) → {pohlad, mriezka, domov, zrus,
-//   vrstva (skupina pre model, m), kresli(), naKlik(f), naPravyKlik(f), naPohyb(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), naObrazovku(v), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
+//   vrstva (skupina pre model, m), kresli(), naKlik(f), naPravyKlik(f), naPohyb(f), naOkno(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), naObrazovku(v), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
 import * as THREE from '../vendor/three.module.min.js';
 import {druhKolieska} from './koliesko.js';
+import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
 
 const FOV = 35, KLIK_PX = 4;      // stlačenie a pustenie do 4 px = klik (nástroj); ďalej až otáčanie / posun – klik nič nepootočí
 
@@ -16,6 +17,7 @@ export function scena(box) {
   const sc = new THREE.Scene();
   sc.add(new THREE.HemisphereLight(0xffffff, 0x8d98a4, 1.15));
   const slnko = new THREE.DirectionalLight(0xfff6e8, 1.5); slnko.position.set(-30, -40, 60); sc.add(slnko);
+  { const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.55; pm.dispose(); }      // jemné okolité svetlo (ako v starej appke)
 
   // sieť 1 m a osi v počiatku
   const siet = new THREE.GridHelper(60, 60, 0x3C4046, 0x2C2F34); siet.rotation.x = Math.PI / 2;
@@ -50,13 +52,15 @@ export function scena(box) {
   const podKurzorom = ev => bodNaRovine(ev, 0);
 
   // ovládanie myšou
-  let tah = null, klik = () => {}, pravyKlik = () => {}, pohyb = () => {};
+  let tah = null, klik = () => {}, pravyKlik = () => {}, pohyb = () => {}, okno = () => {};
   const el = r.domElement;
   el.addEventListener('contextmenu', ev => ev.preventDefault());
-  el.addEventListener('pointerdown', ev => { el.setPointerCapture(ev.pointerId); tah = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0, tlacidlo: ev.button}; });
+  el.addEventListener('pointerdown', ev => { el.setPointerCapture(ev.pointerId); tah = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0, okno: pohlad === '2d' && ev.button === 0, stoji: pohlad === '2d' && ev.button === 2, tlacidlo: ev.button}; });      // 2D: ľavé = okno, pravé = len klik
   el.addEventListener('pointermove', ev => {
     if (!tah) { pohyb(ev); return; } if (!tah.zacal) { if (Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0) <= KLIK_PX) return; tah.zacal = true; }
     const dx = ev.clientX - tah.x, dy = ev.clientY - tah.y; tah.x = ev.clientX; tah.y = ev.clientY;
+    const r0 = el.getBoundingClientRect(), obd = () => [tah.x0 - r0.left, tah.y0 - r0.top, ev.clientX - r0.left, ev.clientY - r0.top];
+    if (tah.okno) { okno('pohyb', obd(), ev); return; } if (tah.stoji) return;
     if (tah.otacaj) { azim -= dx * 0.006; elev = Math.min(1.5, Math.max(0.05, elev + dy * 0.006)); kresli(); }
     else posun(dx, dy);
   });
@@ -87,7 +91,8 @@ export function scena(box) {
     dobeh.raf = requestAnimationFrame(krok);
   }
   const pusti = ev => { if (tah && el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
-    const bolKlik = tah && ev.type === 'pointerup' && !tah.zacal && Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0) <= KLIK_PX, b = tah && tah.tlacidlo; tah = null;
+    const bolKlik = tah && ev.type === 'pointerup' && !tah.zacal && Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0) <= KLIK_PX, b = tah && tah.tlacidlo;
+    if (tah && tah.okno && tah.zacal) { const r0 = el.getBoundingClientRect(); okno(ev.type === 'pointerup' ? 'koniec' : 'zrus', [tah.x0 - r0.left, tah.y0 - r0.top, ev.clientX - r0.left, ev.clientY - r0.top], ev); } tah = null;
     if (bolKlik && b === 0) klik(ev); else if (bolKlik && b === 2) pravyKlik(ev); };      // pravé bez posunu = pravý klik (posun pravým ostáva)
   el.addEventListener('pointerup', pusti); el.addEventListener('pointercancel', pusti);
   el.addEventListener('wheel', ev => {
@@ -111,11 +116,11 @@ export function scena(box) {
     domov(obal) { ({vzd, azim, elev, mpp} = ZACIATOK); if (obal && !obal.isEmpty()) { const c = obal.getCenter(new THREE.Vector3()), r0 = Math.max(1, obal.getSize(new THREE.Vector3()).length() / 2);
       ciel.copy(c); vzd = r0 / Math.sin(FOV * Math.PI / 360) * 1.1; mpp = r0 * 2.3 / Math.min(sirka, vyska); } else ciel.set(0, 0, 0); kresli(); },
     vrstva, kresli, bodNaRovine,
-    naKlik(f) { klik = f; }, naPravyKlik(f) { pravyKlik = f; }, naPohyb(f) { pohyb = f; },
+    naKlik(f) { klik = f; }, naPravyKlik(f) { pravyKlik = f; }, naPohyb(f) { pohyb = f; }, naOkno(f) { okno = f; },      // okno(stav 'pohyb' | 'koniec' | 'zrus', [x0, y0, x1, y1] px v plátne, ev)
     naObrazovku(v) { nastavKameru(); const p = v.clone().project(pohlad === '3d' ? k3 : k2); return [(p.x + 1) / 2 * sirka, (1 - p.y) / 2 * vyska]; },      // px v plátne
     zasahy(ev, objekty) { return lucZ(ev).intersectObjects(objekty, false); },      // všetko pod kurzorom, najbližšie prvé
     aktualnyPohlad: () => pohlad,
     kurzor(css) { el.style.cursor = css || ''; },
-    zrus() { ro.disconnect(); cancelAnimationFrame(ziadost); if (dobeh && dobeh.raf) cancelAnimationFrame(dobeh.raf); r.dispose(); r.domElement.remove(); },
+    zrus() { ro.disconnect(); cancelAnimationFrame(ziadost); if (sc.environment) sc.environment.dispose(); if (dobeh && dobeh.raf) cancelAnimationFrame(dobeh.raf); r.dispose(); r.domElement.remove(); },
   };
 }

@@ -29,7 +29,7 @@ export function dolnaLista({naMriezku, naCelyPohlad, kreslenie: K, stav: S, zobr
   const p = (k, ik, nazov) => tl(ikonaK(ik), nazov, K ? () => K.nastav((_, P) => { P[k] = !P[k]; }) : null, {'data-pomocka': k});
   const krok = h('input', {trieda: 'zd-krok', inputmode: 'numeric', title: 'krok uhla (°)', 'aria-label': 'krok uhla', disabled: !K, onchange: () => { const v = Math.round(+krok.value); if (v > 0 && v <= 90) K.nastav((_, P) => { P.krok = v; }); else krok.value = K.pomocky.krok; }});
   const pomocky = h('div', {trieda: 'zd-ostrov'}, pr('ciara', 'Čiara'), pr('kota', 'Kóta'), pr('meranie', 'Meranie'), odd(),
-    p('prichytenie', 'prichytenie', 'prichytenie na body prvkov'), p('orto', 'orto', 'orto – len vodorovne a zvislo (F8; podržaný Shift)'), p('uhol', 'uhol', 'uhol po krokoch'), krok, h('span', {trieda: 'zd-st'}, '°'));
+    p('prichytenie', 'prichytenie', 'prichytenie na body prvkov'), p('orto', 'orto', 'orto – len vodorovne a zvislo (F8)'), p('uhol', 'uhol', 'uhol po krokoch'), krok, h('span', {trieda: 'zd-st'}, '°'));
   const prvok = h('div', {trieda: 'zd'}, nastroje, pomocky, pohlad);
 
   function obnov() {      // stav tlačidiel podľa nástroja, pomôcok a podlaží
