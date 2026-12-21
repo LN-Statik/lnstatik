@@ -41,6 +41,14 @@ Mapa: `STRUKTURA.md`. Stará appka je odložená vo vetve `stara-appka` (z ostre
 - `test/` = zmrazená stará appka na app.lnstatik.sk/test (21. 12. používateľ: „za žiadnych okolností to nemiešaj s týmto novým“) – nemeniť, nič z nej nepoužívať, nová appka na ňu neodkazuje.
 - Nasadenie: `git add -A; git commit; git push` → GitHub Pages (appka) + GitHub Actions `api.yml` (server, len pri zmene `api/`).
 
+## Strážne pravidlá (21. 12. – nahrádzajú zručnosti strážcov lns-strazca / lns-oprava / lns-velkost / lns-riadenie; používateľ: „čo považuješ za nutné, daj si ako pravidlo“)
+- **Každá nová funkcia = nový test** v `api/test/appka.test.mjs` (alebo `jadro.test.mjs`); každá nahlásená chyba = test, ktorý ju chytí. Testy musia byť zelené pred každým nahraním.
+- **Nič nemazať naslepo:** pred zmazaním overiť použitie (aj v reťazcoch a v testoch). Mŕtvy kód hneď preč – história je v gite.
+- **Zdvojenie = chyba:** dve miesta, ktoré robia to isté, sa hneď zlúčia do jedného vlastníka.
+- **Disk a prehliadač:** zapisovať len pri zmene, každá história s limitom, nič neukladať dvakrát; OneDrive = disk používateľa – jeho súbory meniť alebo mazať len s jeho súhlasom. Citlivé veci nikdy do localStorage (stráži kontrola).
+- **Veľkosť:** súbor nad ~400 riadkov rozdeliť podľa zodpovednosti; knižnice tretích strán len nutné, s licenciou v `app/vendor/`.
+- **Keď používateľ musel niečo opakovať:** jedno poučenie (jedna veta s dátumom) do `RIADENIE.md`, aby sa to nezopakovalo.
+
 ## Systém zmien – vedieť, čo zmena ovplyvní (20. 12. používateľ: „musíš vedieť s čím je to prepojené… a kde hľadať hneď chybu“)
 - Pred zmenou: `node tools/vplyv.mjs <súbor>` – kto súbor používa a ktoré iné súbory siahajú na tie isté prvky stránky. Tie skontrolovať tiež.
 - Pred nasadením: `node tools/zmeny.mjs "čo a prečo"` – zápis do `ZMENY.md` (čo sa zmenilo, čoho sa to dotýka).
