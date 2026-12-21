@@ -59,7 +59,11 @@ try {
   chk('2D tlačidlo ostalo na mieste', (await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x)) === sx);
   await A.click('.zl-seg button:last-child'); await W(400); await A.mouse.move(700, 450); await A.mouse.down(); await A.mouse.move(780, 420); await A.mouse.up(); await W(400); await snimka(A, 'z3-3d-otocene');
   chk('otočené = iný pohľad', !(await obraz()).equals(zac));
-  await A.click('.zd-ostrov button'); await W(500); chk('celý pohľad = späť na začiatok', (await obraz()).equals(zac)); await snimka(A, 'z4-cely-pohlad');
+  await A.click('.zd-ostrov button:last-child'); await W(500); chk('celý pohľad = späť na začiatok', (await obraz()).equals(zac)); await snimka(A, 'z4-cely-pohlad');
+  chk('mriežka zapnutá pri otvorení', await A.$eval('.zd-ostrov button:first-child', b => b.classList.contains('on')));
+  await A.click('.zd-ostrov button:first-child'); await W(400); chk('mriežka vypnutá – iný obraz', !(await A.$eval('.zd-ostrov button:first-child', b => b.classList.contains('on'))) && !(await obraz()).equals(zac)); await snimka(A, 'z5-bez-mriezky');
+  await A.click('.zd-ostrov button:first-child'); await W(400); chk('mriežka znova zapnutá – ten istý obraz', (await obraz()).equals(zac));
+  chk('zobrazenie prvkov zatiaľ vypnuté', await A.$eval('.zd-ostrov button:nth-child(2)', b => b.disabled));
   await A.click('.zl-zk'); chk('späť na zákazky', await cakajNadpis(A, 'Otvoriť zákazku'));
   // druhé zariadenie (iný prehliadač = iný kľúč)
   const B = await karta(await br.createBrowserContext());

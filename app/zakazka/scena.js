@@ -2,7 +2,7 @@
 //   3D: perspektíva · ľavé tlačidlo otáča · pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
 //   2D: pohľad zhora · ľavé / pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
-// Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka len scena(box) → {pohlad, domov, zrus}.
+// Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka len scena(box) → {pohlad, mriezka, domov, zrus}.
 import * as THREE from '../vendor/three.module.min.js';
 
 const FOV = 35;
@@ -77,6 +77,7 @@ export function scena(box) {
       if (k === '2d') { mpp = vzd * m; ciel.z = 0; } else vzd = Math.min(800, Math.max(0.5, mpp / m));
       pohlad = k; kresli();
     },
+    mriezka(on) { siet.visible = !!on; kresli(); },      // sieť 1 m (osi ostávajú)
     domov() { ciel.set(0, 0, 0); ({vzd, azim, elev, mpp} = ZACIATOK); kresli(); },      // celý pohľad
     zrus() { ro.disconnect(); cancelAnimationFrame(ziadost); r.dispose(); r.domElement.remove(); },
   };

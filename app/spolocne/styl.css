@@ -114,7 +114,13 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zd{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;pointer-events:none}
 .zd-ostrov{display:flex;gap:3px;padding:4px 6px;border:1px solid rgba(255,255,255,.05);border-radius:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:auto}
 .zd-ostrov button{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#BAC3CD;cursor:pointer}
-.zd-ostrov button:hover{background:rgba(255,255,255,.05)}
+.zd-ostrov button:hover:not(:disabled){background:rgba(255,255,255,.05)}
+.zd-ostrov button.on{background:rgba(255,255,255,.07);color:#fff}
+.zd-ostrov button:disabled{opacity:.35;cursor:default}
+.ik .siet-vypln{fill:#8A96A3;fill-opacity:.15;stroke:none}
+.ik .siet{stroke:#8A96A3;opacity:.85}
+.ik .drevo-vypln{fill:#C9A060;fill-opacity:.45;stroke:none}
+.ik .drevo{stroke:#C9A060}
 .ik-pohlad{stroke-width:1.6}
 .ik .modry{fill:#4F8FE8;fill-opacity:.35;stroke:#5B9BF0}
 

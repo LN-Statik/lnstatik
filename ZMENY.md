@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 05:36 – zákazka: v dolnom ostrovčeku mriežka (zap/vyp, pamätá si karta) a zobrazenie prvkov (zatiaľ vypnuté, kým nie je model)
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/scena.js`
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-21 05:32 – zákazka: dolný ostrovček s tlačidlom celý pohľad (ako v starej appke), vráti kameru na začiatok
 - `app/spolocne/styl.css`
 - `app/zakazka/dolna.js`
