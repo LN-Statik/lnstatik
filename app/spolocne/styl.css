@@ -183,6 +183,13 @@ input::placeholder{color:#6E737B;font-weight:400}
 .ns-nav button{position:relative;height:36px;padding:0 12px;border-radius:9px;border:0;background:none;text-align:left;color:#8A9098;font-size:13.5px;font-weight:550;cursor:pointer}
 .ns-nav button:hover{color:var(--tx)}
 .ns-nav button.on{color:var(--tx);background:rgba(255,255,255,.05)}
+.ns-volba{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 16px;margin-bottom:8px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(0,0,0,.25)}
+.ns-volba b{display:block;color:#ECEEF0;font-size:13.5px;font-weight:600}
+.ns-volba span{display:block;margin-top:3px;color:var(--tx3);font-size:12px}
+.ns-prep{position:relative;flex:none;width:40px;height:22px;padding:0;border:0;border-radius:11px;background:rgba(255,255,255,.12);cursor:pointer;transition:background .15s}
+.ns-prep i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#C9CED6;transition:transform .15s,background .15s}
+.ns-prep.on{background:var(--vino)}
+.ns-prep.on i{transform:translateX(18px);background:#fff}
 .ns-text{margin:0 0 6px;color:var(--tx2)}
 .ns-tlmene{color:var(--tx4)}
 .ns-zar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'a c' 'b c';gap:2px 16px;align-items:center;padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(0,0,0,.25);margin-bottom:8px}

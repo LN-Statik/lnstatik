@@ -1,6 +1,13 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 08:17 – Nastavenia → Skratky: pravé tlačidlo = Enter / posledný príkaz (predvolene vypnuté); koliesko plynulé (dobeh) a v 3D sa približuje k prvku pod kurzorom (stena), nie k zemi za ním
+- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/okno.js, app/spolocne/styl.css
+- `app/spolocne/skratky.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/scena.js`
+
 ## 2026-12-21 08:01 – Kreslenie: steny (rohy L/T, pomúrnica) a strešné roviny (sklon/štít, presah) v 2D aj 3D; ľavý panel Podlažia/Prvky/Hladiny, pravý panel nastavení, dolná lišta nástrojov; späť/dopredu; ukladanie do .lns po zmene; vlastný priečinok pre .lns v Umiestneniach
 - `app/model/rovina.js`
 - `app/model/stav.js`

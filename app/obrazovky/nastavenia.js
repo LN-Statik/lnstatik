@@ -3,8 +3,9 @@
 import {h, vymen, datum, lenCisla, ikona} from '../spolocne/ui.js';
 import {okno} from '../spolocne/okno.js';
 import {volaj} from '../jadro/api.js';
+import {SKRATKY, skratky, nastavSkratku} from '../spolocne/skratky.js';
 
-const ODDIELY = [['vitajte', 'Vitajte'], ['zariadenia', 'Zariadenia']];
+const ODDIELY = [['vitajte', 'Vitajte'], ['zariadenia', 'Zariadenia'], ['skratky', 'Skratky']];
 const STAV = {caka: 'čaká na schválenie', povolene: 'povolené', zamietnute: 'zamietnuté'};
 
 // zavretie: × vpravo hore, Esc alebo znova koliesko → späť tam, odkiaľ prišiel (zákazky alebo zákazka); vracia {zrus}
@@ -14,11 +15,20 @@ export function nastavenia(koren, {ja, priZmene, naZavri}) {
   vymen(koren, h('section', {trieda: 'ns'}, nav, telo, h('button', {trieda: 'ns-zavri', type: 'button', title: 'zavrieť (Esc)', 'aria-label': 'zavrieť', onclick: naZavri}, ikona('zavriet', 18))));
   const esc = ev => { if (ev.key === 'Escape' && !document.querySelector('.ok')) naZavri(); };      // okno potvrdenia má vlastný Esc
   document.addEventListener('keydown', esc);
-  const prepni = k => { oddiel = k; vymen(nav, ODDIELY.map(([kk, n]) => h('button', {trieda: kk === oddiel ? 'on' : '', type: 'button', onclick: () => prepni(kk)}, n))); ({vitajte, zariadenia})[k](); };
+  const prepni = k => { oddiel = k; vymen(nav, ODDIELY.map(([kk, n]) => h('button', {trieda: kk === oddiel ? 'on' : '', type: 'button', onclick: () => prepni(kk)}, n))); ({vitajte, zariadenia, skratky: skratkyOddiel})[k](); };
 
   function vitajte() {
     vymen(telo, h('h1', {}, 'Vitajte v nastaveniach'), h('p', {trieda: 'ns-text'}, `Dobrý deň, ${ja.meno}. Tu budete spravovať používateľov, licencie a zabezpečenie appky.`),
-      h('p', {trieda: 'ns-text ns-tlmene'}, 'Zatiaľ sú pripravené Zariadenia – schvaľovanie nových počítačov.'));
+      h('p', {trieda: 'ns-text ns-tlmene'}, 'Zatiaľ sú pripravené Zariadenia – schvaľovanie nových počítačov a Skratky.'));
+  }
+
+  // skratky ovládania (platia na tomto počítači); prepínač sa uloží hneď
+  function skratkyOddiel() {
+    const S = skratky();
+    vymen(telo, h('h1', {}, 'Skratky'), h('p', {trieda: 'ns-text ns-tlmene'}, 'Ovládanie ako v AutoCADe. Platí na tomto počítači.'),
+      SKRATKY.map(([k, nazov, popis]) => { const p = h('button', {trieda: 'ns-prep' + (S[k] ? ' on' : ''), type: 'button', role: 'switch', 'aria-checked': String(S[k]), 'aria-label': nazov, 'data-skratka': k,
+        onclick: () => { const on = !p.classList.contains('on'); nastavSkratku(k, on); p.classList.toggle('on', on); p.setAttribute('aria-checked', String(on)); }}, h('i', {}));
+        return h('div', {trieda: 'ns-volba'}, h('div', {}, h('b', {}, nazov), h('span', {}, popis)), p); }));
   }
 
   async function zariadenia() {

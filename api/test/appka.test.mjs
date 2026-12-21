@@ -102,7 +102,27 @@ try {
     await A.keyboard.press('Delete'); await W(700); p = await subor(); chk('Delete zmaže', p.model.prvky.filter(x => x.typ === 'stena').length === 3);
     await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(700); p = await subor(); chk('Ctrl+Z vráti', p.model.prvky.filter(x => x.typ === 'stena').length === 4);
     chk('späť/dopredu v lište', await A.evaluate(() => { const b = [...document.querySelectorAll('.zl-ib')]; return !b[0].disabled && !b[1].disabled; }));
+    { // Skratky: pravé tlačidlo = Enter (koniec príkazu), znova pravé = posledný príkaz
+      const prave = async (x, y) => { await A.mouse.move(x, y); await W(60); await A.mouse.down({button: 'right'}); await A.mouse.up({button: 'right'}); await W(250); };
+      const akt = () => A.$eval('.zd [data-nastroj].on', b => b.dataset.nastroj);
+      await A.click('[data-nastroj=stena]'); await prave(...px(1000, -2000)); chk('skratky predvolene vypnuté – pravé nič neukončí', await akt() === 'stena');
+      await A.evaluate(() => localStorage.setItem('lns_skratky', JSON.stringify({pravyEnter: true, pravyOpakuj: true})));
+      await klik(...px(0, -1500)); await klik(...px(3000, -1500)); await prave(...px(3000, -1500));
+      chk('pravé = Enter: stena hotová, príkaz ukončený', await akt() === 'vyber' && (await subor()).model.prvky.filter(x => x.typ === 'stena').length === 5);
+      await prave(...px(1000, -2500)); chk('znova pravé = posledný príkaz (Stena)', await akt() === 'stena');
+      await A.keyboard.press('Escape'); await W(200); await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(700);
+      await A.evaluate(() => localStorage.removeItem('lns_skratky')); }
     await A.click('.zl-seg button:last-child'); await W(400); await A.click('.zd-ostrov:last-child button:last-child'); await W(700); await snimka(A, 'k2-3d');
+    { // koliesko pri stene: približuje sa k stene pod kurzorom – pod kurzorom ostáva stena (nie pozadie za ňou)
+      const farba = async ([x, y]) => { const b64 = await A.screenshot({clip: {x, y, width: 1, height: 1}, encoding: 'base64'});
+        return A.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = new OffscreenCanvas(1, 1), g = c.getContext('2d'); g.drawImage(i, 0, 0); return [...g.getImageData(0, 0, 1, 1).data.slice(0, 3)]; }, b64); };
+      const pozadie = f => Math.max(...f) < 45;      // tmavá plocha
+      const bod = await A.evaluate(() => { const r = document.querySelector('.zp canvas').getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height * 0.7)]; });
+      const pred = await farba(bod);
+      await A.mouse.move(...bod); for (let i = 0; i < 8; i++) { await A.mouse.wheel({deltaY: -100}); await W(80); } await W(900); await snimka(A, 'k2b-koliesko-stena');
+      const po = await farba(bod);
+      chk('koliesko pri stene: stena ostáva pod kurzorom', !pozadie(pred) && !pozadie(po), JSON.stringify([pred, po]));
+      await A.click('.zd-ostrov:last-child button:last-child'); await W(700); }
     // ľavý panel: prvky (počty, skryť), podlažia (+), hladiny (+)
     await A.click('[data-karta=prvky]'); await W(200); const t = await A.$eval('.lp-telo', e => e.textContent);
     chk('prvky: 4 steny, 4 pomúrnice, 1 strecha', /murované steny4/.test(t) && /pomúrnica4/.test(t) && /strešné roviny1/.test(t), t);
@@ -188,6 +208,10 @@ try {
   await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.keyboard.press('Escape'); chk('Esc zavrie nastavenia', await cakajNadpis(A, 'Otvoriť zákazku'));
   await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.click('.zl-ib.on'); chk('koliesko znova = späť', await cakajNadpis(A, 'Otvoriť zákazku'));
   chk('udalosti v nastaveniach nie sú', await A.evaluate(async () => { location.hash = '#/nastavenia'; await new Promise(r => setTimeout(r, 800)); return ![...document.querySelectorAll('.ns-nav button')].some(b => /Udalosti/.test(b.textContent)); }));
+  await A.evaluate(() => { location.hash = '#/nastavenia'; }); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.$$eval('.ns-nav button', B => B.find(b => b.textContent === 'Skratky').click()); await W(300);
+  chk('Skratky: 2 voľby, predvolene vypnuté', await A.$$eval('.ns-prep', P => P.length === 2 && P.every(p => !p.classList.contains('on'))));
+  await A.click('[data-skratka=pravyEnter]'); chk('Skratky: zapnutie sa zapamätá', await A.evaluate(() => JSON.parse(localStorage.getItem('lns_skratky')).pravyEnter === true)); await snimka(A, '7b-skratky');
+  await A.click('[data-skratka=pravyEnter]'); await A.click('.ns-zavri'); await W(400);
   await A.evaluate(() => { location.hash = '#/zakazka/26ZK157'; }); await A.waitForSelector('.zl-zk'); await A.click('.zl-vpravo a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach');
   await A.click('.ns-zavri'); await W(1200); chk('z nastavení späť do zákazky', !!(await A.$('.zl-zk')));
   await A.evaluate(() => { location.hash = '#/nastavenia'; }); await cakajNadpis(A, 'Vitajte v nastaveniach');

@@ -8,12 +8,13 @@ import * as THREE from '../vendor/three.module.min.js';
 import {h} from '../spolocne/ui.js';
 import {noveId, PREDVOLENE} from '../projekt/model.js';
 import {obrysStrechy, plochyStrechy} from '../model/strecha.js';
+import {skratky} from '../spolocne/skratky.js';
 
 const M = 0.001, PRICHYT_PX = 10;
 const cisloMm = n => Math.round(n).toLocaleString('sk-SK');
 
 export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) {
-  let nastroj = 'vyber', body = [], kurzor = null, prichytene = false, pisane = '', posledny = null;
+  let nastroj = 'vyber', body = [], kurzor = null, prichytene = false, pisane = '', posledny = null, poslednyPrikaz = null;
   const vybrane = new Set(), posluchaci = [];
   const moznosti = {stena: {t: PREDVOLENE.stena.t, v: null, pom: true, ps: PREDVOLENE.stena.pom.s, pv: PREDVOLENE.stena.pom.v}, strecha: Object.assign({}, PREDVOLENE.strecha)};
   const pomocky = {prichytenie: true, orto: false, uhol: false, krok: 30};
@@ -93,6 +94,10 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
       if (!ev.shiftKey) vybrane.clear(); if (id) { if (ev.shiftKey && vybrane.has(id)) vybrane.delete(id); else vybrane.add(id); } m3.vyber([...vybrane]); ozvi(); return; }
     const p = bodKurzora(ev); if (p) { kurzor = p; pridajBod(p); }
   });
+  // pravé tlačidlo podľa Skratiek: počas príkazu = Enter a koniec príkazu, bez príkazu = posledný príkaz (ako v AutoCADe)
+  SC.naPravyKlik(ev => { const V = skratky(); posledny = ev;
+    if (nastroj !== 'vyber' && V.pravyEnter) { const p = pisane && bodZoCisla(); if (p) { pridajBod(p); return; } if (nastroj === 'strecha' && body.length >= 3) dokonciStrechu(); A.nastroj('vyber'); }
+    else if (nastroj === 'vyber' && V.pravyOpakuj && poslednyPrikaz) A.nastroj(poslednyPrikaz); });
   const klavesy = ev => {
     if (ev.target.closest && ev.target.closest('input, select, textarea') || document.querySelector('.ok, .zpn')) return;
     if (ev.key === 'Escape') { if (body.length) ukonci(); else if (nastroj !== 'vyber') A.nastroj('vyber'); else if (vybrane.size) A.vyber([]); return; }
@@ -106,7 +111,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha}) 
   S.naZmenu(() => { const ids = new Set(S.p.model.prvky.map(p => p.id)); let zmena = false; for (const id of [...vybrane]) if (!ids.has(id)) { vybrane.delete(id); zmena = true; } if (zmena) { m3.vyber([...vybrane]); ozvi(); } });
 
   const A = {
-    nastroj(k) { if (k === nastroj) return; nastroj = k; body = []; pisane = ''; kurzor = null; if (k !== 'vyber') { vybrane.clear(); m3.vyber([]); } SC.kurzor(k === 'vyber' ? '' : 'crosshair'); kresliNahlad(null); ozvi(); },
+    nastroj(k) { if (k === nastroj) return; nastroj = k; if (k !== 'vyber') poslednyPrikaz = k; body = []; pisane = ''; kurzor = null; if (k !== 'vyber') { vybrane.clear(); m3.vyber([]); } SC.kurzor(k === 'vyber' ? '' : 'crosshair'); kresliNahlad(null); ozvi(); },
     aktivny: () => nastroj, moznosti, pomocky,
     nastav(fn) { fn(moznosti, pomocky); kresliNahlad(posledny); ozvi(); },
     vybrane: () => [...vybrane],

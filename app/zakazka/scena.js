@@ -4,7 +4,7 @@
 //   touchpad (2D aj 3D): dva prsty posúvajú · roztiahnutie / stiahnutie prstov približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
 // Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box) → {pohlad, mriezka, domov, zrus,
-//   vrstva (skupina pre model, m), kresli(), naKlik(f), naPohyb(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), naObrazovku(v), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
+//   vrstva (skupina pre model, m), kresli(), naKlik(f), naPravyKlik(f), naPohyb(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), naObrazovku(v), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
 import * as THREE from '../vendor/three.module.min.js';
 import {druhKolieska} from './koliesko.js';
 
@@ -50,7 +50,7 @@ export function scena(box) {
   const podKurzorom = ev => bodNaRovine(ev, 0);
 
   // ovládanie myšou
-  let tah = null, klik = () => {}, pohyb = () => {};
+  let tah = null, klik = () => {}, pravyKlik = () => {}, pohyb = () => {};
   const el = r.domElement;
   el.addEventListener('contextmenu', ev => ev.preventDefault());
   el.addEventListener('pointerdown', ev => { el.setPointerCapture(ev.pointerId); tah = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0, tlacidlo: ev.button}; });
@@ -66,21 +66,35 @@ export function scena(box) {
     else { ciel.x -= dx * mpp; ciel.y += dy * mpp; }
     kresli();
   }
-  // priblíženie k bodu pod kurzorom (f < 1 = bližšie)
-  function priblizenie(ev, f) {
-    const p = podKurzorom(ev);
-    if (pohlad === '3d') { const n = Math.min(800, Math.max(0.5, vzd * f)); if (p) ciel.lerp(p, 1 - n / vzd); vzd = n; }
-    else { const n = Math.min(2, Math.max(0.0005, mpp * f)); if (p) { ciel.x = p.x + (ciel.x - p.x) * n / mpp; ciel.y = p.y + (ciel.y - p.y) * n / mpp; } mpp = n; }
+  // bod, ku ktorému sa približuje: v 3D prvok modelu pod kurzorom (stena, strecha), inak zem; v 2D zem (21. 12.: „k stene sa neviem priblížiť, preskočí to“)
+  function bodPriblizenia(ev) { if (pohlad === '3d') { const z = lucZ(ev).intersectObject(vrstva, true).find(x => x.object.isMesh); if (z) return z.point; } return podKurzorom(ev); }
+  // priblíženie (f < 1 = bližšie): 3D – kamera ide po priamke k bodu p, stred otáčania ide s ňou; 2D – bod p ostáva pod kurzorom
+  function priblizenie(p, f) {
+    if (pohlad === '3d') {
+      nastavKameru(); const c = k3.position.clone(), smer = ciel.clone().sub(c).normalize();
+      f = Math.min(f, 800 / vzd); if (!p) p = c.clone().addScaledVector(smer, vzd);
+      const cn = c.clone().lerp(p, 1 - f); vzd = Math.max(0.3, vzd * f); ciel.copy(cn).addScaledVector(smer, vzd);
+    } else { const n = Math.min(2, Math.max(0.0005, mpp * f)); if (p) { ciel.x = p.x + (ciel.x - p.x) * n / mpp; ciel.y = p.y + (ciel.y - p.y) * n / mpp; } mpp = n; }
     kresli();
   }
+  // koliesko myši: skok rozložený do niekoľkých snímok (plynulé); bod sa určí pri prvom zúbku a pri pohnutí myši znova
+  let dobeh = null;
+  function kolieskoPlynulo(ev, logf) {
+    if (!dobeh || Math.hypot(ev.clientX - dobeh.x, ev.clientY - dobeh.y) > 3) dobeh = {x: ev.clientX, y: ev.clientY, ev, p: bodPriblizenia(ev), zost: dobeh ? dobeh.zost : 0, raf: dobeh && dobeh.raf};
+    dobeh.zost += logf; if (dobeh.raf) return;
+    const krok = () => { const d = dobeh; if (!d) return; const k = Math.abs(d.zost) < 0.004 ? d.zost : d.zost * 0.28; d.zost -= k;
+      priblizenie(pohlad === '3d' ? d.p : podKurzorom(d.ev), Math.exp(k)); d.raf = d.zost ? requestAnimationFrame(krok) : 0; if (!d.raf) dobeh = null; };
+    dobeh.raf = requestAnimationFrame(krok);
+  }
   const pusti = ev => { if (tah && el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
-    const bolKlik = tah && ev.type === 'pointerup' && tah.tlacidlo === 0 && Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0) <= KLIK_PX; tah = null; if (bolKlik) klik(ev); };
+    const bolKlik = tah && ev.type === 'pointerup' && !tah.zacal && Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0) <= KLIK_PX, b = tah && tah.tlacidlo; tah = null;
+    if (bolKlik && b === 0) klik(ev); else if (bolKlik && b === 2) pravyKlik(ev); };      // pravé bez posunu = pravý klik (posun pravým ostáva)
   el.addEventListener('pointerup', pusti); el.addEventListener('pointercancel', pusti);
   el.addEventListener('wheel', ev => {
     ev.preventDefault(); const druh = druhKolieska(ev), d = ev.deltaMode ? 33 : 1;
     if (druh === 'posun') posun(-ev.deltaX * d, -ev.deltaY * d);
-    else if (druh === 'priblizenie') priblizenie(ev, Math.exp(Math.max(-0.5, Math.min(0.5, ev.deltaY * 0.01))));      // prsty: jemnejšie, plynulo
-    else priblizenie(ev, Math.exp(Math.max(-1, Math.min(1, ev.deltaY * d / 300))));
+    else if (druh === 'priblizenie') priblizenie(bodPriblizenia(ev), Math.exp(Math.max(-0.5, Math.min(0.5, ev.deltaY * 0.01))));      // prsty: udalostí je veľa a malých – priamo
+    else kolieskoPlynulo(ev, Math.max(-1, Math.min(1, ev.deltaY * d / 300)));
   }, {passive: false});
 
   rozmer();
@@ -97,11 +111,11 @@ export function scena(box) {
     domov(obal) { ({vzd, azim, elev, mpp} = ZACIATOK); if (obal && !obal.isEmpty()) { const c = obal.getCenter(new THREE.Vector3()), r0 = Math.max(1, obal.getSize(new THREE.Vector3()).length() / 2);
       ciel.copy(c); vzd = r0 / Math.sin(FOV * Math.PI / 360) * 1.1; mpp = r0 * 2.3 / Math.min(sirka, vyska); } else ciel.set(0, 0, 0); kresli(); },
     vrstva, kresli, bodNaRovine,
-    naKlik(f) { klik = f; }, naPohyb(f) { pohyb = f; },
+    naKlik(f) { klik = f; }, naPravyKlik(f) { pravyKlik = f; }, naPohyb(f) { pohyb = f; },
     naObrazovku(v) { nastavKameru(); const p = v.clone().project(pohlad === '3d' ? k3 : k2); return [(p.x + 1) / 2 * sirka, (1 - p.y) / 2 * vyska]; },      // px v plátne
     zasahy(ev, objekty) { return lucZ(ev).intersectObjects(objekty, false); },      // všetko pod kurzorom, najbližšie prvé
     aktualnyPohlad: () => pohlad,
     kurzor(css) { el.style.cursor = css || ''; },
-    zrus() { ro.disconnect(); cancelAnimationFrame(ziadost); r.dispose(); r.domElement.remove(); },
+    zrus() { ro.disconnect(); cancelAnimationFrame(ziadost); if (dobeh && dobeh.raf) cancelAnimationFrame(dobeh.raf); r.dispose(); r.domElement.remove(); },
   };
 }
