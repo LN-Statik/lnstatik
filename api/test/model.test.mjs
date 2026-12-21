@@ -51,6 +51,10 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   chk('úchop: koniec aj napojený roh', bod(W[1].b, 7000, 5000) && bod(W[2].a, 7000, 5000) && bod(W[2].b, 0, 4000));
   W = obd(); posunRovnobezne(W, W[0], -500);      // s1 smeruje +x, doľava = +y; −500 = von (dole)
   chk('posun rovnobežne: stena aj susedné predĺžené', bod(W[0].a, 0, -500) && bod(W[0].b, 6000, -500) && bod(W[1].a, 6000, -500) && bod(W[3].b, 0, -500) && bod(W[1].b, 6000, 4000), JSON.stringify(W.map(w => [w.a, w.b])));
+  { const S = [st('s1', [0, 0], [6000, 0]), st('s2', [6000, 0], [7000, 4000]), st('s4', [0, 4000], [0, 0]), st('s5', [3000, -2000], [3000, 0])];      // šikmá susedná + stena v strede (T)
+    posunRovnobezne(S, S[0], -1000);
+    chk('posun pri šikmej susednej: stena končí na jej čiare, roh ostane spojený', bod(S[0].b, 5750, -1000) && bod(S[1].a, 5750, -1000) && bod(S[0].a, 0, -1000) && bod(S[2].b, 0, -1000), JSON.stringify(S.map(w => [w.a, w.b])));
+    chk('posun: stena napojená v strede (T) ide za ňou', bod(S[3].b, 3000, -1000) && bod(S[3].a, 3000, -2000), JSON.stringify(S[3])); }
   W = obd(); W[0].ref = 'p'; zmenHrubku(W, W[0], 400);      // pravý líc (vonku, y = −150) ostáva → os o 50 dnu
   chk('hrúbka s pravým lícom na mieste', W[0].t === 400 && bod(W[0].a, 0, 50) && bod(W[1].a, 6000, 50), JSON.stringify(W[0]));
   W = obd(); W[0].ref = 'os'; zmenHrubku(W, W[0], 400); chk('hrúbka s osou na mieste', bod(W[0].a, 0, 0));

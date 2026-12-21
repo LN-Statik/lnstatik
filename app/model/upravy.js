@@ -1,11 +1,11 @@
 // Úpravy stien (mm) – čisté výpočty nad zoznamom prvkov; rohy ostávajú spojené (21. 12. používateľ: „rohy ostanú spojené“).
 //   posunKoniec – koniec steny na nové miesto, konce napojených stien (ten istý bod, to isté podlažie) idú s ním
-//   posunRovnobezne – stena o d kolmo (+ = doľava od smeru a→b); napojené steny sa predĺžia / skrátia po novú os (priesečník osí)
+//   posunRovnobezne – stena o d kolmo (+ = doľava od smeru a→b); napojené steny (v rohu aj v strede – T) sa predĺžia / skrátia po svojej čiare po novú os, stena končí v ich priesečníku
 //   zmenHrubku – nová hrúbka; na mieste ostane os, ľavý alebo pravý líc podľa stena.ref ('os' | 'l' | 'p')
 //   zmenLic – iný referenčný líc nakreslenej steny: doterajšia čiara (os / líc) ostane, stena sa preloží (rohy idú s ňou)
 //   osZLica – os steny z bodov, ktoré používateľ klikal (os, ľavý alebo pravý líc); rohy reťaze cez priesečníky
 // Vlastník: tento súbor; všetko mení prvky na mieste (volá sa vnútri stav.zmen).
-import {odcitaj, jednotkovy, kolmy, plus, priesecnik, rovnake} from './rovina.js';
+import {odcitaj, jednotkovy, kolmy, plus, skalar, priesecnik, rovnake} from './rovina.js';
 
 const TOL = 5;
 const napojene = (prvky, w, P) => prvky.filter(o => o !== w && o.typ === 'stena' && o.pd === w.pd).flatMap(o => ['a', 'b'].filter(k => rovnake(o[k], P, TOL)).map(k => [o, k]));
@@ -18,13 +18,19 @@ export function posunKoniec(prvky, w, k, novy) {
 
 export function posunRovnobezne(prvky, w, d) {
   if (!d) return;
-  const u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), A = w.a.slice(), B = w.b.slice();
-  const nA = plus(A, n, d), nB = plus(B, n, d);
-  for (const [P, nP] of [[A, nA], [B, nB]]) for (const [o, ko] of napojene(prvky, w, P)) {
-    const druhy = ko === 'a' ? o.b : o.a, uo = jednotkovy(odcitaj(o.b, o.a)), X = priesecnik(druhy, uo, nP, u);
-    o[ko] = zaokruhli(X || nP);      // rovnobežná (pokračovanie) – posunie sa s ňou
-  }
-  w.a = zaokruhli(nA); w.b = zaokruhli(nB);
+  const u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), L = skalar(odcitaj(w.b, w.a), u), A = w.a.slice(), B = w.b.slice(), nA = plus(A, n, d);
+  const naNovej = o => { const uo = jednotkovy(odcitaj(o.b, o.a)); return druhy => priesecnik(druhy, uo, nA, u); };      // priesečník čiary napojenej steny s novou osou
+  const koniec = (P, nP) => {      // koniec steny: napojené rohy sa po svojej čiare predĺžia / skrátia, stena končí v tom istom bode (rohy ostanú spojené)
+    let novy = null;
+    for (const [o, ko] of napojene(prvky, w, P)) { const X = naNovej(o)(ko === 'a' ? o.b : o.a); o[ko] = zaokruhli(X || nP); if (X && !novy) novy = o[ko].slice(); }
+    return novy || zaokruhli(nP);
+  };
+  // steny napojené v strede (T): ich koniec ide po ich čiare na novú os
+  const T = prvky.filter(o => o !== w && o.typ === 'stena' && o.pd === w.pd).flatMap(o => ['a', 'b'].filter(k => { const t = skalar(odcitaj(o[k], A), u);
+    return t > TOL && t < L - TOL && Math.abs(skalar(odcitaj(o[k], A), n)) <= TOL; }).map(k => [o, k]));
+  const nB = plus(B, n, d), na = koniec(A, nA), nb = koniec(B, nB);
+  for (const [o, k] of T) { const X = naNovej(o)(k === 'a' ? o.b : o.a); if (X) o[k] = zaokruhli(X); }
+  w.a = na; w.b = nb;
 }
 
 export function zmenHrubku(prvky, w, t) {

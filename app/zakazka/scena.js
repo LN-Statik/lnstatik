@@ -84,12 +84,15 @@ export function scena(box) {
     } else { const n = Math.min(2, Math.max(0.0005, mpp * f)); if (p) { ciel.x = p.x + (ciel.x - p.x) * n / mpp; ciel.y = p.y + (ciel.y - p.y) * n / mpp; } mpp = n; }
     kresli();
   }
-  // koliesko myši: skok rozložený do niekoľkých snímok (plynulé); bod sa určí pri prvom zúbku a pri pohnutí myši znova
+  // koliesko myši: zárez = presný krok (×1,22), rozložený plynulo v čase (rovnako rýchlo pri každej obnovovacej frekvencii); rýchle točenie sa sčíta, bod sa určí pri prvom zárezu a pri pohnutí myši znova
+  const ZAREZ = 0.2, DOBEH_MS = 90;
   let dobeh = null;
   function kolieskoPlynulo(ev, logf) {
-    if (!dobeh || Math.hypot(ev.clientX - dobeh.x, ev.clientY - dobeh.y) > 3) dobeh = {x: ev.clientX, y: ev.clientY, ev, p: bodPriblizenia(ev), zost: dobeh ? dobeh.zost : 0, raf: dobeh && dobeh.raf};
-    dobeh.zost += logf; if (dobeh.raf) return;
-    const krok = () => { const d = dobeh; if (!d) return; const k = Math.abs(d.zost) < 0.004 ? d.zost : d.zost * 0.28; d.zost -= k;
+    if (!dobeh || Math.hypot(ev.clientX - dobeh.x, ev.clientY - dobeh.y) > 3) dobeh = {x: ev.clientX, y: ev.clientY, ev, p: bodPriblizenia(ev), zost: dobeh ? dobeh.zost : 0, raf: dobeh && dobeh.raf, cas: dobeh ? dobeh.cas : performance.now()};
+    dobeh.zost = Math.max(-1.5, Math.min(1.5, dobeh.zost + logf)); if (dobeh.raf) return;
+    dobeh.cas = performance.now();
+    const krok = t => { const d = dobeh; if (!d) return; const dt = Math.min(50, Math.max(0, t - d.cas)); d.cas = t;
+      const k = Math.abs(d.zost) < 0.002 ? d.zost : d.zost * (1 - Math.exp(-dt / DOBEH_MS)); d.zost -= k;
       priblizenie(pohlad === '3d' ? d.p : podKurzorom(d.ev), Math.exp(k)); d.raf = d.zost ? requestAnimationFrame(krok) : 0; if (!d.raf) dobeh = null; };
     dobeh.raf = requestAnimationFrame(krok);
   }
@@ -104,7 +107,7 @@ export function scena(box) {
     const druh = druhKolieska(ev);
     if (druh === 'posun') posun(-ev.deltaX * d, -ev.deltaY * d);
     else if (druh === 'priblizenie') priblizenie(bodPriblizenia(ev), Math.exp(Math.max(-0.5, Math.min(0.5, ev.deltaY * 0.01))));      // prsty: udalostí je veľa a malých – priamo
-    else kolieskoPlynulo(ev, Math.max(-1, Math.min(1, ev.deltaY * d / 300)));
+    else kolieskoPlynulo(ev, Math.max(-3, Math.min(3, ev.deltaY * d / 100)) * ZAREZ);      // deltaY 100 = jeden zárez
   }, {passive: false});
 
   rozmer();

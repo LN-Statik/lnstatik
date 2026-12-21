@@ -1,6 +1,11 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 12:45 – Koliesko: presný krok na zárez, plynulý dobeh podľa času (2D aj 3D); Správca: nový projekt až po tlačidle; posun steny: koniec ostáva na čiare napojenej steny, steny napojené v strede (T) idú za ňou
+- `app/model/upravy.js`
+- `app/zakazka/scena.js`
+- `app/zakazka/spravca.js`
+
 ## 2026-12-21 12:28 – Rohy L stien: pokos (obe steny po uhlopriečku lícov); šikmá hrana len pri vybratej stene, inak spoločný obrys; zvislá hrana v spoločnom rohu len raz
 - `app/model/obrys.js`
 - `app/model/steny.js`
