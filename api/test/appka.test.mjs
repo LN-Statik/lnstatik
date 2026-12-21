@@ -150,6 +150,8 @@ try {
       await A.keyboard.press('Escape'); await W(200); await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(700);
       await A.evaluate(() => localStorage.removeItem('lns_skratky')); }
     await A.click('.zl-seg button:last-child'); await W(400); await A.click('.zd-ostrov:last-child button:last-child'); await W(700); await snimka(A, 'k2-3d');
+    chk('vzhľad ako v starej appke: stena priesvitná sivá bez textúry, pomúrnica plná, v 2D presné farby', await A.evaluate(async () => { const {VZHLAD: V} = await import('/app/zakazka/materialy.js'), a = V['3d'].MAT, b = V['2d'].MAT;
+      return a.stena.color.getHex() === 0x6B737D && a.stena.opacity === 0.32 && !a.stena.map && a.pom.color.getHex() === 0x9C948A && !a.pom.map && !a.pom.transparent && b.pom.color.getHex() === 0xA1A19F && V['2d'].HRANA.stena.color.getHex() === 0x667480; }));
     { // koliesko pri stene: približuje sa k stene pod kurzorom – pod kurzorom ostáva stena (nie pozadie za ňou)
       const farba = async ([x, y]) => { const b64 = await A.screenshot({clip: {x, y, width: 1, height: 1}, encoding: 'base64'});
         return A.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = new OffscreenCanvas(1, 1), g = c.getContext('2d'); g.drawImage(i, 0, 0); return [...g.getImageData(0, 0, 1, 1).data.slice(0, 3)]; }, b64); };

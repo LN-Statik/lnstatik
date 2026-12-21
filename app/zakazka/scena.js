@@ -15,9 +15,11 @@ export function scena(box) {
   const r = new THREE.WebGLRenderer({antialias: true, alpha: true});
   r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setClearColor(0x000000, 0); box.append(r.domElement);
   const sc = new THREE.Scene();
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x8d98a4, 1.15));
-  const slnko = new THREE.DirectionalLight(0xfff6e8, 1.5); slnko.position.set(-30, -40, 60); sc.add(slnko);
-  { const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.55; pm.dispose(); }      // jemné okolité svetlo (ako v starej appke)
+  // svetlo ako v starej appke (zmerané 21. 12.): tóny ako na fotke, nebo / zem, slnko zboku (strany prvkov majú rôzny jas), jemné okolie
+  r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
+  sc.add(new THREE.HemisphereLight(0xD9E4F5, 0xA7B0BE, 0.8));
+  const slnko = new THREE.DirectionalLight(0xFFF1E0, 2.3); slnko.position.set(-0.28, -0.85, 0.6).multiplyScalar(100); sc.add(slnko);
+  { const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.45; pm.dispose(); }
 
   // sieť 1 m a osi v počiatku
   const siet = new THREE.GridHelper(60, 60, 0x3C4046, 0x2C2F34); siet.rotation.x = Math.PI / 2;

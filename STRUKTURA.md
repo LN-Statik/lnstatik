@@ -13,7 +13,7 @@ app/
   zakazka/                  obrazovka zákazky (#/zakazka/<číslo>)
     zakazka.js              spája časti; otvorí súbor projektu, späť / dopredu (Ctrl+Z / Y), ukladanie po zmene (0,4 s)
     zobrazenie.js           čo plocha ukazuje a čo sa dá vybrať: druhy (skryť, zamknúť, len tento), len podlažie, aktívne podlažie a hladina
-    materialy.js            vzhľad prvkov: pórobetón (stena), smrek (pomúrnica), priesvitná strecha, ostré tmavé hrany
+    materialy.js            vzhľad prvkov ako v starej appke: priesvitná sivá stena, plná sivohnedá pomúrnica, priesvitná strecha, ostré hrany
     model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
     kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
     lavy.js                 ľavý panel: Podlažia · Prvky · Hladiny

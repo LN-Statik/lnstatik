@@ -1,10 +1,10 @@
 // Model projektu na ploche (jedna scéna pre 2D aj 3D): steny, pomúrnice, strešné roviny. Model v mm, scéna v m.
 // Prestavia sa pri každej zmene modelu alebo zobrazenia (modely sú malé – jednoduché a bez chýb). Vzhľad (materiály, hrany) je v materialy.js.
-// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), obal(), prestav(), zrus()}.
+// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), pohlad(k), obal(), zrus()}.
 import * as THREE from '../vendor/three.module.min.js';
 import {telesaStien} from '../model/steny.js';
 import {plochyStrechy} from '../model/strecha.js';
-import {MAT, HRANA} from './materialy.js';
+import {VZHLAD} from './materialy.js';
 
 const M = 0.001;      // mm → m
 
@@ -28,7 +28,7 @@ const smer = w => { const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], L = Math.h
 
 export function model3d(SC, S, Z) {
   const skupina = new THREE.Group(); SC.vrstva.add(skupina);
-  let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3();
+  let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD['3d'];
   const pridaj = (g, material, hrana, id) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = material === MAT.strecha || material === MAT.vyberStrechy; skupina.add(ms); skupina.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), hrana)); return ms; };
   function prestav() {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
@@ -50,6 +50,7 @@ export function model3d(SC, S, Z) {
   return {
     objekty: () => vybratelne,
     vyber(ids) { vybrane = new Set(ids); prestav(); },
+    pohlad(k) { ({MAT, HRANA} = VZHLAD[k]); prestav(); },      // 2D a 3D majú iný vzhľad (ako v starej appke)
     obal: () => obal.clone(),
     zrus() { skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.removeFromParent(); },
   };

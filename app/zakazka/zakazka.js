@@ -28,7 +28,7 @@ export function zakazka(koren, {cislo, spravca, caka, naZakazky, naOdhlasenie}) 
   const dolna = (o = {}) => { const nova = dolnaLista(Object.assign({naMriezku: on => mriezka(on), naCelyPohlad: () => SC.domov(P ? P.m3.obal() : null)}, o)); if (D) D.prvok.replaceWith(nova.prvok); else plocha.append(nova.prvok); D = nova; mriezka(sessionStorage.getItem(MK) !== '0'); };
   function mriezka(on) { try { sessionStorage.setItem(MK, on ? '1' : '0'); } catch (e) { /* nič */ } D.mriezka(on); SC.mriezka(on); }
   dolna();
-  function nastav(k) { pohlad = k; try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); }
+  function nastav(k) { pohlad = k; try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) P.m3.pohlad(k); }
   nastav(pohlad); L.ohlasenie(caka);
   // jeden otvorený panel naraz; znova klik na ten istý ho zavrie
   let otvoreny = null;
@@ -60,7 +60,7 @@ export function zakazka(koren, {cislo, spravca, caka, naZakazky, naOdhlasenie}) 
     if (!o) return;
     const S = stav(o.projekt), Z = zobrazenie(S), m3 = model3d(SC, S, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
     const K = kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha});
-    P = {S, Z, m3, K, subor: o.subor};
+    P = {S, Z, m3, K, subor: o.subor}; m3.pohlad(pohlad);
     plocha.append(tip, lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}).prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}).prvok);
     dolna({kreslenie: K, stav: S, zobrazenie: Z});
     S.naZmenu(() => { L.historia(S.mozno()); clearTimeout(casovac); casovac = setTimeout(ulozTeraz, ULOZ_PO); });

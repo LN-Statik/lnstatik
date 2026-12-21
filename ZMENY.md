@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 09:20 – Vzhľad stien a pomúrnice podľa zmeraných hodnôt starej appky (bez textúr): 3D stena priesvitná sivá, pomúrnica sivohnedá, svetlo a tóny ako predtým; 2D presné farby pôdorysu bez svetla
+- `app/zakazka/materialy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/scena.js`
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-21 08:54 – Nastavenia pevnej veľkosti; Shift/Ctrl = smer X/Y podľa záchytného bodu; vzhľad stien (pórobetón) a pomúrnice (smrek) ako v starej appke, ostré hrany; 2D výber ľavým tlačidlom (klik pridá, Shift odoberie, okno zľava/sprava), posun len stredným tlačidlom
 - `app/spolocne/skratky.js`
 - `app/spolocne/styl.css`
