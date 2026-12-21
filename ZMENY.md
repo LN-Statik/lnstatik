@@ -1,6 +1,10 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 09:57 – Spojenie rohov stien a pomúrnic: spoločný obrys telies v rovnakej výške – v styku bez plochy a čiary navyše (3D aj 2D); UV a textúrne zvyšky z hranola preč
+- `app/model/obrys.js`
+- `app/zakazka/model3d.js`
+
 ## 2026-12-21 09:44 – Úpravy stien: úchopy na koncoch (klik–klik, číslo, Shift/Ctrl; napojené rohy idú s ním), posun líca o vzdialenosť, os / ľavý / pravý líc pri kreslení aj pri zmene hrúbky; pravý panel = vlastnosti vybratej steny / nastavenia nástroja
 - `app/model/upravy.js`
 - `app/spolocne/styl.css`

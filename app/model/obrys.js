@@ -1,0 +1,50 @@
+// Spoločný obrys telies, ktoré sa dotýkajú (steny v rohu L, T, v priamke): v styku nesmie byť plocha ani čiara navyše
+// (21. 12. používateľ: „spojenie rohov… zbytočná časť šrafy a v pôdoryse čiara, čo by tam nemala byť“).
+//   hrany telesa sa rozdelia v miestach styku s inými telesami; časť hrany, za ktorou (o 1 mm von) je iné teleso, je vnútorná → nekreslí sa
+//   zvislá hrana v rohu pôdorysu sa kreslí, len ak je tam skutočný roh spoločného obrysu (nie rovný líc)
+// Vlastník: tento súbor; zvonka obrys(telesa) → pre každé teleso {hrany: [[P, Q]…] (vonkajšie časti hrán), rohy: [bod…] (zvislé hrany)}.
+// Telesá = vypuklé mnohouholníky (mm) proti alebo v smere hodín.
+import {odcitaj, jednotkovy, kolmy, plus, plocha, vektorovy} from './rovina.js';
+
+const EPS = 1e-6;
+// bod vnútri vypuklého mnohouholníka (aj na hrane s toleranciou tol mm)
+function vnutri(B, p, tol = 0.01) {
+  const zn = plocha(B) > 0 ? 1 : -1;
+  for (let i = 0; i < B.length; i++) { const a = B[i], b = B[(i + 1) % B.length], u = jednotkovy(odcitaj(b, a)); if (zn * vektorovy(u, odcitaj(p, a)) < -tol) return false; }
+  return true;
+}
+// parametre t ∈ (0, 1), kde úsečka P→Q pretína hrany (alebo sa dotýka vrcholov) iného telesa
+function rezy(P, Q, B) {
+  const d = odcitaj(Q, P), out = [];
+  for (let i = 0; i < B.length; i++) {
+    const a = B[i], b = B[(i + 1) % B.length], e = odcitaj(b, a), den = vektorovy(d, e);
+    if (Math.abs(den) > EPS) { const t = vektorovy(odcitaj(a, P), e) / den, s = vektorovy(odcitaj(a, P), d) / den; if (s > -EPS && s < 1 + EPS) out.push(t); }
+    else for (const v of [a, b]) { const L2 = d[0] * d[0] + d[1] * d[1]; if (Math.abs(vektorovy(d, odcitaj(v, P))) < 0.01 * Math.sqrt(L2)) out.push(((v[0] - P[0]) * d[0] + (v[1] - P[1]) * d[1]) / L2); }      // zhodná priamka – konce druhej hrany
+  }
+  return out.filter(t => t > EPS && t < 1 - EPS);
+}
+
+export function obrys(telesa) {
+  return telesa.map((B, j) => {
+    const ine = telesa.filter((_, k) => k !== j), zn = plocha(B) > 0 ? 1 : -1, hrany = [];
+    for (let i = 0; i < B.length; i++) {
+      const P = B[i], Q = B[(i + 1) % B.length], von = kolmy(jednotkovy(odcitaj(Q, P))).map(x => -x * zn);      // normála von z telesa
+      const T = [0, 1, ...ine.flatMap(o => rezy(P, Q, o))].sort((a, b) => a - b);
+      let posledna = null;      // zlučujú sa len susedné časti tej istej hrany
+      for (let k = 0; k < T.length - 1; k++) {
+        if (T[k + 1] - T[k] < EPS) continue;
+        const M = plus(P, odcitaj(Q, P), (T[k] + T[k + 1]) / 2);
+        if (ine.some(o => vnutri(o, plus(M, von, 1)))) { posledna = null; continue; }
+        const A = plus(P, odcitaj(Q, P), T[k]), Bk = plus(P, odcitaj(Q, P), T[k + 1]);
+        if (posledna) posledna[1] = Bk; else hrany.push(posledna = [A, Bk]);
+      }
+    }
+    // zvislé hrany: vrcholy telesa, kde je roh spoločného obrysu (okolie bodu nie je rovne rozdelené na plné a prázdne)
+    const rohy = B.filter(V => {
+      const N = 16, plne = Array.from({length: N}, (_, i) => { const u = (i + 0.5) * 2 * Math.PI / N, p = [V[0] + Math.cos(u) * 2, V[1] + Math.sin(u) * 2]; return telesa.some(o => vnutri(o, p)); });
+      const pocet = plne.filter(Boolean).length, prechody = plne.filter((f, i) => f !== plne[(i + 1) % N]).length;
+      return pocet > 0 && pocet < N && !(prechody === 2 && pocet === N / 2);
+    });
+    return {hrany, rohy};
+  });
+}

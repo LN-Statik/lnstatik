@@ -170,6 +170,8 @@ try {
       await A.keyboard.press('Escape'); await W(200); await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(700);
       await A.evaluate(() => localStorage.removeItem('lns_skratky')); }
     await A.click('.zl-seg button:last-child'); await W(400); await A.click('.zd-ostrov:last-child button:last-child'); await W(700); await snimka(A, 'k2-3d');
+    await A.click('[data-karta=prvky]'); await W(150); await A.$$eval('.lp-r', R => { const r = R.find(x => /strešné roviny/.test(x.textContent)); r.querySelectorAll('.lp-ik')[0].click(); }); await W(500); await snimka(A, 'k2c-3d-rohy');
+    await A.$$eval('.lp-r', R => { const r = R.find(x => /strešné roviny/.test(x.textContent)); r.querySelectorAll('.lp-ik')[0].click(); }); await A.click('[data-karta=podlazia]'); await W(300);
     chk('vzhľad ako v starej appke: stena priesvitná sivá bez textúry, pomúrnica plná, v 2D presné farby', await A.evaluate(async () => { const {VZHLAD: V} = await import('/app/zakazka/materialy.js'), a = V['3d'].MAT, b = V['2d'].MAT;
       return a.stena.color.getHex() === 0x6B737D && a.stena.opacity === 0.32 && !a.stena.map && a.pom.color.getHex() === 0x9C948A && !a.pom.map && !a.pom.transparent && b.pom.color.getHex() === 0xA1A19F && V['2d'].HRANA.stena.color.getHex() === 0x667480; }));
     { // koliesko pri stene: približuje sa k stene pod kurzorom – pod kurzorom ostáva stena (nie pozadie za ňou)

@@ -2,6 +2,7 @@
 import {telesaStien} from '../../app/model/steny.js';
 import {plochyStrechy, obrysStrechy} from '../../app/model/strecha.js';
 import {stav} from '../../app/model/stav.js';
+import {obrys} from '../../app/model/obrys.js';
 import {posunKoniec, posunRovnobezne, zmenHrubku, osZLica} from '../../app/model/upravy.js';
 import {novyProjekt, noveId} from '../../app/projekt/model.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
@@ -55,5 +56,14 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const os = osZLica([[0, 0], [6000, 0], [6000, 4000]], 'l', 300); chk('os z ľavého líca (roh cez priesečník)', bod(os[0], 0, -150) && bod(os[1], 6150, -150) && bod(os[2], 6150, 4000), JSON.stringify(os));
   const oz = osZLica([[0, 0], [6000, 0], [6000, 4000], [0, 4000], [0, 0]], 'p', 300, true); chk('os z pravého líca, uzavretá reťaz', bod(oz[0], 150, 150) && bod(oz[1], 5850, 150) && bod(oz[4], 150, 150), JSON.stringify(oz));
   chk('os = klikané body', JSON.stringify(osZLica([[0, 0], [10, 0]], 'os', 300)) === '[[0,0],[10,0]]');
+}
+{ // spoločný obrys stien v rohu: bez čiary a plochy v styku
+  const T = telesaStien([st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [5000, 4000])]), O = obrys([T.get('s1').stena, T.get('s2').stena]);
+  const dl = H => H.reduce((s, [a, b]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+  chk('roh L: prechádzajúca stena bez kúsku vnútorného líca pod napojenou', Math.abs(dl(O[0].hrany) - (300 + 4850 + 300 + 5150)) < 1, String(dl(O[0].hrany)));
+  chk('roh L: napojená stena bez koncovej hrany v styku', O[1].hrany.length === 3 && Math.abs(dl(O[1].hrany) - (3850 + 300 + 3850)) < 1, JSON.stringify(O[1].hrany));
+  chk('roh L: zvislé hrany len v rohoch obrysu (6 rohov L)', O[0].rohy.length + O[1].rohy.length === 6, JSON.stringify([O[0].rohy, O[1].rohy]));
+  const P = telesaStien([st('s1', [0, 0], [3000, 0]), st('s2', [3000, 0], [6000, 0])]), OP = obrys([P.get('s1').stena, P.get('s2').stena]);
+  chk('stena v priamke: styk bez čiary a bez zvislej hrany', OP[0].hrany.length === 3 && OP[0].rohy.length === 2 && OP[1].rohy.length === 2);
 }
 console.log(`MODEL: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);

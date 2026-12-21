@@ -3,42 +3,47 @@
 // Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), pohlad(k), obal(), zrus()}.
 import * as THREE from '../vendor/three.module.min.js';
 import {telesaStien} from '../model/steny.js';
+import {obrys} from '../model/obrys.js';
 import {plochyStrechy} from '../model/strecha.js';
 import {VZHLAD} from './materialy.js';
 
 const M = 0.001;      // mm → m
 
-// zvislý hranol: pôdorys B (mm, vypuklý), od z0 po z1 (mm); každá plocha samostatne = ostré hrany. UV v metroch: boky (pozdĺž hrany, výška), vrch a spodok pozdĺž smeru u.
-function hranol(B, z0, z1, u) {
-  const P = [], T = [], n = B.length, tri = (a, b, c) => { for (const [x, y, z, uu, vv] of [a, b, c]) { P.push(x * M, y * M, z * M); T.push(uu, vv); } };
-  const vrch = (p, z) => [p[0], p[1], z, (p[0] * u[0] + p[1] * u[1]) * M, (-p[0] * u[1] + p[1] * u[0]) * M];
-  for (let i = 1; i < n - 1; i++) { tri(vrch(B[0], z1), vrch(B[i], z1), vrch(B[i + 1], z1)); tri(vrch(B[0], z0), vrch(B[i + 1], z0), vrch(B[i], z0)); }
-  for (let i = 0; i < n; i++) { const a = B[i], b = B[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], ua = (a[0] * e[0] + a[1] * e[1]) * M, ub = ua + L * M;
-    const A0 = [a[0], a[1], z0, ua, z0 * M], B0 = [b[0], b[1], z0, ub, z0 * M], A1 = [a[0], a[1], z1, ua, z1 * M], B1 = [b[0], b[1], z1, ub, z1 * M];
-    tri(A0, B0, B1); tri(A0, B1, A1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2));
-  g.computeVertexNormals(); return g;      // bez zdieľaných bodov – normály plôch sú rovné, rohy ostré
+// zvislý hranol: pôdorys B (mm, vypuklý), od z0 po z1 (mm); každá plocha samostatne = ostré hrany.
+// O = spoločný obrys so susednými telesami {hrany, rohy}: boky a čiary len na vonkajších častiach hrán, zvislé čiary len v rohoch obrysu.
+// Vracia {plochy, ciary} (geometrie pre plochy a pre čiary hrán).
+function hranol(B, z0, z1, O) {
+  const P = [], C = [], n = B.length, tri = (...V) => V.forEach(([x, y, z]) => P.push(x * M, y * M, z * M)), ciara = (a, b) => C.push(a[0] * M, a[1] * M, a[2] * M, b[0] * M, b[1] * M, b[2] * M);
+  for (let i = 1; i < n - 1; i++) { tri([...B[0], z1], [...B[i], z1], [...B[i + 1], z1]); tri([...B[0], z0], [...B[i + 1], z0], [...B[i], z0]); }      // vrch, spodok
+  for (const [a, b] of O.hrany) { tri([...a, z0], [...b, z0], [...b, z1]); tri([...a, z0], [...b, z1], [...a, z1]); ciara([...a, z0], [...b, z0]); ciara([...a, z1], [...b, z1]); }
+  for (const r of O.rohy) ciara([...r, z0], [...r, z1]);
+  const plochy = new THREE.BufferGeometry(); plochy.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); plochy.computeVertexNormals();      // bez zdieľaných bodov – rohy ostré
+  const ciary = new THREE.BufferGeometry(); ciary.setAttribute('position', new THREE.Float32BufferAttribute(C, 3));
+  return {plochy, ciary};
 }
 // rovinný vypuklý mnohouholník v priestore (mm)
 function plosa(B) {
   const P = B.flatMap(([x, y, z]) => [x * M, y * M, z * M]), I = []; for (let i = 1; i < B.length - 1; i++) I.push(0, i, i + 1);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
-const smer = w => { const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L]; };
 
 export function model3d(SC, S, Z) {
   const skupina = new THREE.Group(); SC.vrstva.add(skupina);
   let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD['3d'];
-  const pridaj = (g, material, hrana, id) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = material === MAT.strecha || material === MAT.vyberStrechy; skupina.add(ms); skupina.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 20), hrana)); return ms; };
+  const pridaj = (g, material, hrana, id, ciary) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = material === MAT.strecha || material === MAT.vyberStrechy; skupina.add(ms); skupina.add(new THREE.LineSegments(ciary || new THREE.EdgesGeometry(g, 20), hrana)); return ms; };
   function prestav() {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
     const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0];
-    const steny = m.prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny);
-    for (const w of steny) {
-      const z = pd(w.pd).z, t = T.get(w.id), vyb = vybrane.has(w.id), vrchMuriva = z + w.v - (w.pom ? w.pom.v : 0);
-      if (Z.viditelny(w, 'stena')) { const ms = pridaj(hranol(t.stena, z, vrchMuriva, smer(w)), vyb ? MAT.vyber : MAT.stena, vyb ? HRANA.vyber : HRANA.stena, w.id); if (Z.vybratelny(w, 'stena')) vybratelne.push(ms); }
-      if (w.pom && Z.viditelny(w, 'pom')) { const ms = pridaj(hranol(t.pom, vrchMuriva, z + w.v, smer(w)), vyb ? MAT.vyber : MAT.pom, vyb ? HRANA.vyber : HRANA.pom, w.id); if (Z.vybratelny(w, 'pom')) vybratelne.push(ms); }
+    const steny = m.prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny), kusy = [];
+    for (const w of steny) {      // murivo a pomúrnica každej viditeľnej steny; telesá v rovnakej výške majú spoločný obrys
+      const z = pd(w.pd).z, vrchMuriva = z + w.v - (w.pom ? w.pom.v : 0), t = T.get(w.id);
+      if (Z.viditelny(w, 'stena')) kusy.push({w, druh: 'stena', B: t.stena, z0: z, z1: vrchMuriva});
+      if (w.pom && Z.viditelny(w, 'pom')) kusy.push({w, druh: 'pom', B: t.pom, z0: vrchMuriva, z1: z + w.v});
     }
+    const skup = new Map(); for (const k of kusy) { const kl = [k.druh, k.w.pd, k.z0, k.z1].join('|'); (skup.get(kl) || skup.set(kl, []).get(kl)).push(k); }
+    for (const G of skup.values()) { const O = obrys(G.map(k => k.B));
+      G.forEach((k, i) => { const vyb = vybrane.has(k.w.id), {plochy, ciary} = hranol(k.B, k.z0, k.z1, O[i]);
+        const ms = pridaj(plochy, vyb ? MAT.vyber : MAT[k.druh], vyb ? HRANA.vyber : HRANA[k.druh], k.w.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
     for (const s of m.prvky.filter(p => p.typ === 'strecha')) {
       if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0)); if (R.chyba) continue;
       const vyb = vybrane.has(s.id);
