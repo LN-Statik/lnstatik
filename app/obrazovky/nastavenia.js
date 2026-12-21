@@ -25,7 +25,7 @@ export function nastavenia(koren, {ja, priZmene, naZavri}) {
   // skratky ovládania (platia na tomto počítači); prepínač sa uloží hneď
   function skratkyOddiel() {
     const S = skratky();
-    vymen(telo, h('h1', {}, 'Skratky'), h('p', {trieda: 'ns-text ns-tlmene'}, 'Ovládanie ako v AutoCADe. Platí na tomto počítači.'),
+    vymen(telo, h('h1', {}, 'Skratky'), h('p', {trieda: 'ns-text ns-tlmene'}, 'Platí na tomto počítači.'),
       SKRATKY.map(([k, nazov, popis]) => { const p = h('button', {trieda: 'ns-prep' + (S[k] ? ' on' : ''), type: 'button', role: 'switch', 'aria-checked': String(S[k]), 'aria-label': nazov, 'data-skratka': k,
         onclick: () => { const on = !p.classList.contains('on'); nastavSkratku(k, on); p.classList.toggle('on', on); p.setAttribute('aria-checked', String(on)); }}, h('i', {}));
         return h('div', {trieda: 'ns-volba'}, h('div', {}, h('b', {}, nazov), h('span', {}, popis)), p); }),

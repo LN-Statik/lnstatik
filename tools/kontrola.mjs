@@ -31,4 +31,9 @@ if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vl
 { const css = path.join(ROOT, 'app/spolocne/styl.css'), t = readFileSync(css, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); let d = 0;
   for (const c of t) { if (c === '{') d++; else if (c === '}' && --d < 0) break; }
   if (d !== 0) zle(css, 'nespárované zátvorky { } – štýly pod chybou sa nepoužijú'); }
+// 9. v texte appky nie sú názvy iných aplikácií a programov (21. 12. používateľ) – stráži reťazce, poznámky v kóde môžu
+{ const CUDZIE = /\b(AutoCAD|Pamir|Chrome|Firefox|Safari|Excel|Windows|Microsoft|Google|Authenticator|Cadcon|SCIA|OneDrive|Revit|ArchiCAD|Dietrich)|\b(Edge|Word)\b/i;      // aj skloňované (AutoCADe, Pamiru)
+  for (const f of F) { const r = rel(f); if (!r.startsWith('app/') || r.startsWith('app/vendor/')) continue;
+    const t = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;{}(),])\/\/.*$/gm, '$1');
+    for (const m of t.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`]*`/g)) if (CUDZIE.test(m[0])) zle(f, 'názov iného programu v texte appky: ' + m[0].slice(0, 60)); } }
 console.log(`KONTROLA: ${chyb} chýb (${F.length} súborov)`); process.exit(chyb ? 1 : 0);

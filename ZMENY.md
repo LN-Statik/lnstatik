@@ -1,6 +1,11 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-21 08:31 – Pravidlo: žiadne názvy iných programov v texte appky (texty opravené, strážca v kontrole bod 9); pravidlo pevnej polohy líšt do CLAUDE.md
+- `app/jadro/obrazovka.js`
+- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/okno.js, app/spolocne/styl.css
+- `app/obrazovky/projekty.js`
+
 ## 2026-12-21 08:27 – Dolná lišta: pevná poloha (nepohne sa pri skrytí ľavého panela ani po načítaní projektu)
 - `app/spolocne/styl.css`
 

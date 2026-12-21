@@ -70,7 +70,7 @@ export function prihlasenie(koren, hotovo) {
 
   function totp(r) {
     const qr = qrcode(0, 'M'); qr.addData(r.uri); qr.make();
-    krok({nadpis: 'Overovacia appka', text: 'Prvé prihlásenie: v mobile otvor Google alebo Microsoft Authenticator (+ → Iné konto), naskenuj kód a zadaj 6 číslic. Kód ostáva rovnaký, kým ho nepotvrdíš.',
+    krok({nadpis: 'Overovacia appka', text: 'Prvé prihlásenie: v mobile otvor overovaciu appku, pridaj nové konto, naskenuj kód a zadaj 6 číslic. Kód ostáva rovnaký, kým ho nepotvrdíš.',
       navyse: h('div', {trieda: 'pr-qr'}, qrSvg(qr, 180), h('p', {trieda: 'pr-tajne', title: 'ak sa nedá skenovať, zadaj ručne'}, r.tajne.match(/.{1,4}/g).join(' '))),
       polia: [pole('kod', 'Kód z appky', {inputmode: 'numeric', autocomplete: 'one-time-code'})],
       tlacidlo: 'Potvrdiť', spat: formular,

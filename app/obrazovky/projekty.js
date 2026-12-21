@@ -64,7 +64,7 @@ export function projekty(koren, d) {
   function ukaz() {
     riadky(); const ok = KLUCE.map(([k]) => U[k]).filter(u => u.stav === 'granted').map(u => '„' + u.P.name + '“');
     novy.hidden = !ciel(); pod.textContent = ok.length ? 'Z ' + (ok.length > 1 ? 'priečinkov ' + ok.join(' a ') : 'priečinka ' + ok[0]) + ' na tomto počítači.' : 'Vyhľadaj podľa čísla, názvu, klienta alebo miesta.';
-    if (!vieVyberat()) return info('Priečinok s projektmi sa dá vybrať v Chrome alebo Edge na počítači.');
+    if (!vieVyberat()) return info('V tomto prehliadači sa priečinok s projektmi vybrať nedá – otvor appku v inom prehliadači na počítači.');
     if (ok.length) { kresli(); hladaj.focus(); return; }
     det.open = true;
     const caka = KLUCE.map(([k]) => U[k]).find(u => u.P && u.stav !== 'granted');
