@@ -39,7 +39,7 @@ app/
     spravca.js              Správca projektu: Projekt (údaje + nový projekt) · Otvoriť · Import · Umiestnenia · Licencie (len správca); bez projektu sa nedá zavrieť; verzia
     otvorit.js              karty Otvoriť (projekty .lns), Import (zákazka → .lns) a Umiestnenia (priečinky v PC)
     dolna.js                dolná lišta V2 (jeden panel, pevná šírka): Výber · režimy · nástroje režimu · pomôcky a pohľad
-    nastroje.js             zoznam nástrojov po režimoch (Model · Kresba · Kóty) – pre dolnú lištu aj príkazové pole
+    nastroje.js             zoznam nástrojov po režimoch (Stavba · Krov · Kresba · Kóty · Úpravy) – pre dolnú lištu aj príkazové pole
     prikaz.js               príkazové pole hore na ploche (napíš nástroj, Enter)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
@@ -73,6 +73,7 @@ app/
     okno.js                 vyskakovacie okno s formulárom (Zrušiť, Esc, klik mimo, chyba ako veta) – jediné pre celú appku
     priecinok.js            priečinky v PC: Projekty a Projekty LNStatik (.lns) (pamätá IndexedDB), zákazky do hĺbky 3 + súbor .lns v nich
     ikonyK.js               farebné ikony kreslenia (sada zo starej appky, ako dáta)
+    ikonyNastrojov.js       ikony nástrojov Stavba a Krov (dáta z 3D modelov, 24 × 24)
     skratky.js              Skratky (nastavenia): pravé tlačidlo = Enter, pravé = posledný príkaz; pamätá tento počítač
     nacitanie.js            obrazovka načítavania po prihlásení (logo, pás priebehu, krok) – projekty sa ukážu až hotové
     roh.js                  spoločné časti lišty: logo s menu (Odhlásiť sa), pravý roh (obnoviť, celá obrazovka, koliesko s ohlásením)

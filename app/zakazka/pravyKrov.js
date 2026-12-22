@@ -1,4 +1,4 @@
-// Pravý panel pre krov: nástroje Väzník, Väzba krovu, Väznica a ich vybraté kusy. Typ (V1…, K1…, P1…) je spoločný – zmena rozmeru zmení všetky jeho kusy.
+// Pravý panel pre krov: nástroje Väzník, Priečna väzba, Pozdĺžna väzba a ich vybraté kusy. Typ (V1…, K1…, P1…) je spoločný – zmena rozmeru zmení všetky jeho kusy.
 // Vlastník: tento súbor; zvonka nastrojKrovu({S, K, Z}, druh) a vyberKrovu({S, K, naRez}, prvky jedného druhu, zmiesane) → riadky, castTypu(S, typ) → riadky (aj okno Rez).
 import {h} from '../spolocne/ui.js';
 import {novyRozostup, rozostup} from '../model/vaznik.js';
@@ -8,7 +8,7 @@ import {plus} from '../model/rovina.js';
 import {noveId, POMURNICE} from '../projekt/model.js';
 import {pole, dvojica, cast, spolocne} from './polia.js';
 
-const NAZOV = {vaznik: ['Väzník', 'Väzníky'], krov: ['Väzba krovu', 'Väzby krovu'], vaznica: ['Väznica', 'Väznice']}, mm = v => Math.round(v).toLocaleString('sk-SK');
+const NAZOV = {vaznik: ['Väzník', 'Väzníky'], krov: ['Priečna väzba', 'Priečne väzby'], vaznica: ['Pozdĺžna väzba', 'Pozdĺžne väzby']}, mm = v => Math.round(v).toLocaleString('sk-SK');
 const novyTyp = (m, druh, vzor) => { const t = Object.assign(JSON.parse(JSON.stringify(vzor || predvolenyTyp(druh))), {id: noveId(m.typy, PISMENO[druh])}); m.typy.push(t); return t; };
 const tlacidlo = (t, data, onclick) => h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', [data]: '', onclick}, t), hodnota = (n, v) => h('div', {trieda: 'rp-r'}, h('span', {}, n), h('b', {trieda: 'rp-hodn'}, v));
 const prepinac = (n, zap, zmen) => h('label', {trieda: 'rp-r'}, h('span', {}, n), h('input', {type: 'checkbox', trieda: 'rp-prep rp-prep-r', role: 'switch', 'aria-label': n, checked: zap, onchange: ev => zmen(ev.target.checked)}));

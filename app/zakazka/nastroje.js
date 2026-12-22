@@ -3,11 +3,16 @@
 // Vlastník: tento súbor; zvonka SLOTY, REZIMY, rezimNastroja(k), vsetkyNastroje().
 export const SLOTY = 7;
 export const REZIMY = [
-  {k: 'model', n: 'Model', N: [
-    ['stena', 'stena', 'Stena', 'klikaj body osi; Esc ukončí; číslo + Enter = dĺžka', true], ['stlp', 'stlp', 'Stĺp', 'pripravujeme', false], ['strecha', 'strecha', 'Strešná rovina', 'klikaj vonkajší obrys stien; klik na prvý bod alebo Enter = hotovo', true],
+  // skupiny = na ktorom mieste začína ďalšia skupina (oddelí ju čiarka): konštrukcia | doplnky, v Krove tvar | konštrukcia | doplnky (22. 12. používateľ)
+  {k: 'stavba', n: 'Stavba', skupiny: [3], N: [
+    ['stena', 'stena', 'Stena', 'klikaj body osi; Esc ukončí; číslo + Enter = dĺžka', true], ['stlp', 'stlp', 'Stĺp', 'pripravujeme', false], ['nosnik', 'nosnik', 'Nosník', 'pripravujeme', false],
+    ['okno', 'okno', 'Okno', 'pripravujeme', false], ['dvere', 'dvere', 'Dvere', 'pripravujeme', false], ['komin', 'komin', 'Komín', 'pripravujeme', false], ['vylez', 'vylez', 'Stropný výlez', 'pripravujeme', false]]},
+  {k: 'krov', n: 'Krov', skupiny: [1, 5], N: [
+    ['strecha', 'strecha', 'Strešná rovina', 'klikaj vonkajší obrys stien; klik na prvý bod alebo Enter = hotovo', true],
     ['vaznik', 'vaznik', 'Väzník', 'čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden; číslo + Enter = dĺžka radu', true],
-    ['krov', 'krov', 'Väzba krovu', 'čiara zo steny na stenu, potom ťahaj rad; Enter = len jedna; číslo + Enter = dĺžka radu', true],
-    ['vaznica', 'vaznica', 'Väznica', 'väzba v druhom smere: čiara (2 body), potom ťahaj druhú; Enter = len jedna; číslo + Enter = vzdialenosť', true], ['prut', 'prut', 'Prút', 'pripravujeme', false]]},
+    ['krov', 'krov', 'Priečna väzba', 'krokvy: čiara zo steny na stenu, potom ťahaj rad; Enter = len jedna; číslo + Enter = dĺžka radu', true],
+    ['vaznica', 'vaznica', 'Pozdĺžna väzba', 'väznica a stĺpiky: čiara pozdĺž strechy, potom ťahaj druhú; Enter = len jedna; číslo + Enter = vzdialenosť', true],
+    ['prut', 'prut', 'Prút', 'pripravujeme', false], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'pripravujeme', false]]},
   {k: 'kresba', n: 'Kresba', N: [
     ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter, Esc alebo pravé tlačidlo ukončí', true], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy (šírka, Tab, výška)', true],
     ['kruh', 'kruh', 'Kruh', 'stred a polomer (alebo číslo)', true], ['obluk', 'obluk', 'Oblúk', 'začiatok, bod na oblúku, koniec', true],

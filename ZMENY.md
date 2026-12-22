@@ -1,6 +1,18 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 13:22 – Dolná lišta: karty Stavba a Krov so skupinami (tvar, konštrukcia, doplnky), nové technické 3D ikony, názvy Priečna / Pozdĺžna väzba, pripravený Nosník, Okno, Dvere, Komín, Stropný výlez, Strešné okno
+- `app/model/kolizie.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/ikonyNastrojov.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/lavy.js`
+- `app/zakazka/nastroje.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/pravyKrov.js`
+- `app/zakazka/zobrazenie.js`
+
 ## 2026-12-22 12:10 – Klasický krov: priečna väzba a väznica (pozdĺžna väzba) s vlastnými typmi a rezom, nič sa nespája samo; Tab = koniec steny samostatne; prichytenie na hrebeň a nárožia
 - `app/model/dreva.js`
 - `app/model/kolizie.js`
@@ -481,12 +493,6 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/start.js`
 
 ## 2026-12-21 05:36 – zákazka: v dolnom ostrovčeku mriežka (zap/vyp, pamätá si karta) a zobrazenie prvkov (zatiaľ vypnuté, kým nie je model)
-- `app/spolocne/styl.css`
-- `app/zakazka/dolna.js`
-- `app/zakazka/scena.js`
-- `app/zakazka/zakazka.js`
-
-## 2026-12-21 05:32 – zákazka: dolný ostrovček s tlačidlom celý pohľad (ako v starej appke), vráti kameru na začiatok
 - `app/spolocne/styl.css`
 - `app/zakazka/dolna.js`
 - `app/zakazka/scena.js`

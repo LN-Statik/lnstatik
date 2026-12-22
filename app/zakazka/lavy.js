@@ -13,7 +13,7 @@ import {JE_KROV} from '../model/dreva.js';
 import {SKUPINY_SPOJOV, symbolSpoja} from '../spoje/symboly.js';
 
 const NAZVY = {pomocna: 'pomocná čiara', kota: 'kóta', kotaU: 'uhlová kóta', kotaR: 'kóta polomeru'};
-const IKONA_DRUHU = {stena: 'druhStena', pom: 'druhPom', strecha: 'druhStrecha', vaznik: 'vaznik', krov: 'krov', vaznica: 'vaznica', ciara: 'ciara', kruh: 'kruh', obluk: 'obluk', srafa: 'srafa', pomocna: 'pomocna', kota: 'kota', vyska: 'vyska', text: 'text'};
+const IKONA_DRUHU = {stena: 'stena', pom: 'pom', strecha: 'strecha', vaznik: 'vaznik', krov: 'krov', vaznica: 'vaznica', ciara: 'ciara', kruh: 'kruh', obluk: 'obluk', srafa: 'srafa', pomocna: 'pomocna', kota: 'kota', vyska: 'vyska', text: 'text'};
 const m3 = mm => (mm >= 0 ? '+' : '−') + (Math.abs(mm) / 1000).toFixed(3).replace('.', ',');
 const mmT = mm => Math.round(mm).toLocaleString('sk-SK');
 const prepinac = (zap, menit, nazov, data = {}) => h('input', Object.assign({type: 'checkbox', trieda: 'rp-prep', role: 'switch', 'aria-label': nazov, checked: zap, onclick: ev => ev.stopPropagation(), onchange: ev => menit(ev.target.checked)}, data));
@@ -72,7 +72,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
       // riadok: šípka · ikona · názov · prepínač zobrazenia; počet až v rozbalení (21. 12. používateľ); druh bez prvkov na podlaží je sivý
       const r = h('div', {trieda: 'lp-r' + (otv ? ' otv' : '') + (skr ? ' vyp' : '') + (L.length ? '' : ' prazdny'), 'data-druh': k},
         h('button', {trieda: 'lp-roz' + (otv ? ' otv' : ''), type: 'button', title: 'nastavenia', onclick: () => { otv ? rozbalene.delete('d:' + k) : rozbalene.add('d:' + k); kresli(); }}, ikonaK('dalej', 12)),
-        h('span', {trieda: 'lp-ikd'}, ikonaK(IKONA_DRUHU[k], 16)), h('span', {trieda: 'lp-meno'}, n[0].toUpperCase() + n.slice(1)),
+        h('span', {trieda: 'lp-ikd'}, ikonaK(IKONA_DRUHU[k], ['Stavba', 'Strecha', 'Krov'].includes(sk) ? 20 : 16)), h('span', {trieda: 'lp-meno'}, n[0].toUpperCase() + n.slice(1)),
         ovladac(k, [!skr, st.lenDruh === k, st.zamknute.has(k)], [zap => Z.nastav(s => { zap ? s.skryte.delete(k) : s.skryte.add(k); }), zap => Z.nastav(s => { s.lenDruh = zap ? k : null; }), zap => Z.nastav(s => { zap ? s.zamknute.add(k) : s.zamknute.delete(k); })]));
       if (!otv) return r;
       const vyb = new Set(K ? K.vybrane() : []);

@@ -131,7 +131,8 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zd-g button:disabled{opacity:.32;cursor:default}
 .zd-g button.on::after{content:"";position:absolute;left:9px;right:9px;bottom:0;height:2px;border-radius:2px;background:#A63A4C;box-shadow:0 0 6px rgba(166,58,76,.35)}
 .zd-rez{gap:0}
-.zd-rez button[data-rezim-l]{width:62px;font-size:12.5px;font-weight:600;color:#7C8792}
+.zd-sk{margin:0 -3px 0 -2px}      /* čiarka medzi skupinami nástrojov – nezaberá miesto */
+.zd-rez button[data-rezim-l]{width:55px;font-size:12.5px;font-weight:600;color:#7C8792}
 .zd-rez button[data-rezim-l].on{color:#F2F4F6}
 .zd-rez button[data-rezim-l]::before{content:"";position:absolute;left:0;top:19px;width:1px;height:14px;background:rgba(255,255,255,.09)}      /* jemný oddeľovač názvov (22. 12. používateľ) */
 .zd-slot{width:38px;height:52px;flex:none}
@@ -285,7 +286,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .lp.siroka .lp-cip{width:156px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;box-sizing:border-box}
 .lp.siroka .lp-cip-plus{justify-content:center}
 .lp-cip small{font-size:11px;font-weight:500;color:#6E7885}
-.lp-vys{position:absolute;left:calc(100% + 8px);top:0;width:268px;max-height:calc(100% - 66px);display:flex;flex-direction:column;border-radius:14px;background:#16181B;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden}
+.lp-vys{position:absolute;left:calc(100% + 8px);top:0;width:288px;max-height:calc(100% - 66px);display:flex;flex-direction:column;border-radius:14px;background:#16181B;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden}
 .lp-vys[hidden]{display:none}
 .lp-hl{width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:#8A96A3;cursor:pointer}
 .lp-hl.on{background:rgba(255,255,255,.07);color:#F2F4FF}

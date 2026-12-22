@@ -1,6 +1,6 @@
 // Dolná lišta zákazky (22. 12. používateľ: „V2 – jedna svetelná línia, červené menej žiarivé“): jeden panel v strede, pevná šírka aj výška, bez rámčekov;
 //   aktívny režim a nástroj majú pod sebou bordovú čiaru, zapnutá pomôcka malú sivú, vypnutá je stlmená.
-//   vľavo: Výber · režimy Model · Kresba · Kóty | v strede: nástroje režimu (vždy SLOTY miest) | vpravo: prichytenie · orto · uhol (krok °) · mriežka · len toto podlažie · celý pohľad
+//   vľavo: Výber · režimy Stavba · Krov · Kresba · Kóty · Úpravy | v strede: nástroje režimu (vždy SLOTY miest) | vpravo: prichytenie · orto · uhol (krok °) · mriežka · len toto podlažie · celý pohľad
 //   Pravé tlačidlo na prichytení, orte a uhle = nastavenia.
 // Režim sa prepne aj sám, keď sa zapne nástroj iného režimu (napr. z príkazového poľa). Bez súboru projektu (.lns) sa kresliť nedá – nástroje sú vypnuté.
 // Vlastník: tento súbor; zvonka dolnaLista({naMriezku, naCelyPohlad, kreslenie, stav, zobrazenie}) → {prvok, mriezka(on), zrus()}.
@@ -20,7 +20,7 @@ const tl = (ikon, title, akcia, data = {}) => h('button', Object.assign({type: '
 const odd = () => h('i', {trieda: 'zd-odd'});
 
 export function dolnaLista({naMriezku, naCelyPohlad, kreslenie: K, stav: S, zobrazenie: Z}) {
-  let rezim = (() => { try { return sessionStorage.getItem(RK) || 'model'; } catch (e) { return 'model'; } })();
+  let rezim = (() => { try { return sessionStorage.getItem(RK) || REZIMY[0].k; } catch (e) { return REZIMY[0].k; } })();
   const nastroj = k => K ? () => K.nastroj(K.aktivny() === k && k !== 'vyber' ? 'vyber' : k) : null;
   const vyber = tl(ikonaK('vyber'), K ? 'Výber' : BEZ_PROJEKTU, nastroj('vyber'), {'data-nastroj': 'vyber', trieda: 'zd-vyber'});
   const seg = h('div', {trieda: 'zd-g zd-rez'}, vyber, REZIMY.map(r => h('button', {type: 'button', 'data-rezim-l': r.k, disabled: !K, onclick: () => { rezim = r.k; try { sessionStorage.setItem(RK, rezim); } catch (e) { /* nič */ } obnov(); }}, r.n)));
@@ -37,8 +37,8 @@ export function dolnaLista({naMriezku, naCelyPohlad, kreslenie: K, stav: S, zobr
 
   function obnov() {      // nástroje režimu (vždy SLOTY miest), stav tlačidiel podľa nástroja a pomôcok
     const akt = K ? K.aktivny() : 'vyber', r = REZIMY.find(x => x.k === rezim) || REZIMY[0];
-    if (sloty.dataset.sloty !== r.k) { sloty.dataset.sloty = r.k; sloty.replaceChildren(...Array.from({length: SLOTY}, (_, i) => { const n = r.N[i]; if (!n) return h('i', {trieda: 'zd-slot'});
-      const [k, ik, nazov, popis, hotovy] = n; return tl(ikonaK(ik), K ? nazov + (hotovy ? ' – ' + popis : PRIPRAVUJEME) : BEZ_PROJEKTU, K && hotovy ? nastroj(k) : null, {'data-nastroj': k}); })); }
+    if (sloty.dataset.sloty !== r.k) { sloty.dataset.sloty = r.k; sloty.replaceChildren(...Array.from({length: SLOTY}, (_, i) => { const n = r.N[i]; if (!n) return h('i', {trieda: 'zd-slot'}); const ciara = (r.skupiny || []).includes(i) ? h('i', {trieda: 'zd-odd zd-sk'}) : null;
+      const [k, ik, nazov, popis, hotovy] = n, b = tl(ikonaK(ik), K ? nazov + (hotovy ? ' – ' + popis : PRIPRAVUJEME) : BEZ_PROJEKTU, K && hotovy ? nastroj(k) : null, {'data-nastroj': k}); return ciara ? [ciara, b] : [b]; }).flat()); }
     seg.querySelectorAll('[data-rezim-l]').forEach(b => b.classList.toggle('on', b.dataset.rezimL === r.k));
     prvok.querySelectorAll('[data-nastroj]').forEach(b => b.classList.toggle('on', b.dataset.nastroj === akt));
     if (!K) return;

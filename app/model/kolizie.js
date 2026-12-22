@@ -63,7 +63,7 @@ const drevaCezSeba = (x, y) => { if (daleko(x.o, y.o)) return false; const r = p
   const smer = Math.sign(skalar(x.d.u, y.d.u)), o = skalar(odcitaj(y.d.P, x.d.P), x.d.u), naX = s => o + smer * s, V = x.d.B.map(p => p[0]).concat(y.d.B.map(p => naX(p[0])), r).filter(s => s >= r[0] && s <= r[1]).sort((a, b) => a - b);
   return V.slice(1).some((b, i) => { const m = (V[i] + b) / 2, t = smer * (m - o); return b - V[i] > TOL && cezSeba(vysky(x.d, [m - 0.05, m + 0.05]), vysky(y.d, [t - 0.05, t + 0.05])); }); };
 export function prienikyVnutri(x) { const D = x.dreva.map(sObalom), out = []; D.forEach((a, i) => D.slice(i + 1).forEach(b => { if (drevaCezSeba(a, b)) out.push([a.d.meno, b.d.meno]); })); return out; }      // drevá jedného prvku medzi sebou (stráži test)
-const MENO = {vaznik: 'väzník', krov: 'väzba', vaznica: 'väznica'};
+const MENO = {vaznik: 'väzník', krov: 'väzba', vaznica: 'pozdĺžna väzba'};
 function kolizieDriev(V, T) {
   const out = [], P = V.map(x => { const D = x.dreva.map(sObalom), O = D.map(q => q.o), mm = (i, f) => f(...O.map(o => o[i])); return {x, D, o: [mm(0, Math.min), mm(1, Math.max), mm(2, Math.min), mm(3, Math.max), mm(4, Math.min), mm(5, Math.max)]}; }), TO = T.map(k => obal(k.B, k.z0, k.z1));
   P.forEach((x, i) => { const m = MENO[x.x.p.typ];

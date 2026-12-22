@@ -100,7 +100,8 @@ try {
     await A.click('.zl-seg button'); await W(300);      // 2D: stred plochy = počiatok
     // nástroj je v režime dolnej lišty (Model · Kresba · Kóty) – prepne režim, potom klikne na nástroj
     const nastrojK = async k => { const r = await A.evaluate(async x => (await import('/app/zakazka/nastroje.js')).rezimNastroja(x), k); if (r) { await A.click('[data-rezim-l=' + r + ']'); await W(100); } await A.click('[data-nastroj=' + k + ']'); await W(120); };
-    await A.click('[data-rezim-l=model]'); await W(100);
+    await A.click('[data-rezim-l=stavba]'); await W(100);
+    chk('dolná lišta: Stavba a Krov so skupinami, nehotové nástroje stlmené, ikona pri každom', await A.evaluate(() => { const B = [...document.querySelectorAll('.zd-g[data-sloty] [data-nastroj]')]; return B.map(b => b.dataset.nastroj + (b.disabled ? '-' : '')).join() === 'stena,stlp-,nosnik-,okno-,dvere-,komin-,vylez-' && B.every(b => b.querySelectorAll('.ik-n path').length > 2) && document.querySelectorAll('.zd-sk').length === 1; }));
     chk('dolná lišta: nástroje zapnuté v projekte', await A.$eval('[data-nastroj=stena]', b => !b.disabled));
     { const poloha = () => A.$$eval('.zd-panel, .zd-g', O => O.map(e => Math.round(e.getBoundingClientRect().left)).join()), pred = await poloha();
       await A.click('.lp-hore .lp-hl'); await W(200); const zbal = await poloha(); await A.click('.lp-hore .lp-hl'); await W(200);
@@ -189,7 +190,7 @@ try {
         await nastrojK('vaznica'); await klik(...px(1700, 1300)); await A.mouse.move(...px(4300, 1300), {steps: 4}); await W(200); chk('väznica: pri kurzore vzdialenosť od hrebeňa', /od hrebeňa/.test(await A.$eval('.zp-tip', e => e.textContent)), await A.$eval('.zp-tip', e => e.textContent));
         await klik(...px(4300, 1300)); await A.mouse.move(...px(4000, 2300), {steps: 3}); await A.keyboard.type('1400'); await A.keyboard.press('Enter'); await W(700); const w = await Wz();
         chk('väznica: druhá presne 1 400 vedľa, nič navyše', w.length === 2 && Math.abs(w[1].a[1] - w[0].a[1]) === 1400 && w.every(x => x.tid === 'P1' && x.z > 0), JSON.stringify(w));
-        await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); await klik(...px(3000, w[0].a[1])); if (!/Väznica/.test(await nadp())) await klik(...px(2500, w[0].a[1])); await W(300); chk('väznica: výber', /Väznica/.test(await nadp()), await nadp());
+        await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); await klik(...px(3000, w[0].a[1])); if (!/Pozdĺžna väzba/.test(await nadp())) await klik(...px(2500, w[0].a[1])); await W(300); chk('väznica: výber', /Pozdĺžna väzba/.test(await nadp()), await nadp());
         chk('krov: bez prieniku (žiadna červená veta)', !(await A.$('.rp .rp-kol')), await A.$eval('.rp', e => e.textContent)); await A.click('.rp input[aria-label="Stĺpiky"]'); await W(500); await A.click('.rp input[aria-label="Pásiky"]'); await W(600); await snimka(A, 'v9-vaznica-vyber');
         await A.$eval('.rp [data-rez]', b => b.click()); await W(500); chk('väznica: vlastný rez so stĺpikmi', (await A.$$('.zpn-rez .rz-prut')).length >= 3); await snimka(A, 'v9b-vaznica-rez'); await A.keyboard.press('Escape'); await W(300);
         await A.keyboard.press('Escape'); await W(150); { const [x, y] = px(kr[1].a[0], 700); await A.mouse.move(x, y); await A.mouse.click(x, y); await A.mouse.click(x, y, {clickCount: 2}); await W(600); }
@@ -548,6 +549,7 @@ try {
     for (let i = 0; i < 8; i++) { const b = await A.$('.lp-telo .lp-roz:not(.otv)'); if (!b) break; await b.click(); await W(120); }
     let t = await pocty();
     chk('prvky: počet až v rozbalení (4 steny, 4 pomúrnice, 1 strecha)', /stena:4 prvky/.test(t) && /pom:4 prvky/.test(t) && /strecha:1 prvok/.test(t), t);
+    chk('prvky: názvy druhov sa zmestia celé', await A.$$eval('.lp-telo [data-druh] .lp-meno', N => N.every(e => e.scrollWidth <= e.clientWidth)), await A.$$eval('.lp-telo [data-druh] .lp-meno', N => N.filter(e => e.scrollWidth > e.clientWidth).map(e => e.textContent).join()));
     chk('prvky: v riadku oko, len tento a zámok', !!(await A.$('.lp-telo .lp-r [data-vid=stena]')) && !!(await A.$('.lp-telo .lp-r [data-len=stena]')) && !!(await A.$('.lp-telo .lp-r [data-zamok=stena]')));
     await A.$eval('.lp-telo [data-zamok=stena]', i => i.click()); await W(200); chk('zámok v riadku zamkne druh', await A.evaluate(() => !!document.querySelector('.lp-telo [data-zamok=stena].on'))); await A.$eval('.lp-telo [data-zamok=stena]', i => i.click()); await W(200);
     await A.$eval('.lp-telo [data-len=pom]', i => i.click()); await W(300); await snimka(A, 'k4b-len-pom'); chk('len tento: ostatné druhy skryté', await A.evaluate(() => !!document.querySelector('.lp-telo [data-len=pom].on') && !!document.querySelector('.lp-r.otv [data-len=pom].on, .lp-r [data-len=pom].on'))); await A.$eval('.lp-telo [data-len=pom]', i => i.click()); await W(200);
@@ -638,7 +640,7 @@ try {
   chk('dolná lišta ako schválená ukážka V2: jeden panel 1000 × 52 v strede', await A.evaluate(() => { const E = document.querySelectorAll('.zd-panel'), k = E[0].getBoundingClientRect();
     return E.length === 1 && k.width === 1000 && k.height === 52 && Math.abs((k.left + k.right) / 2 - (64 + innerWidth) / 2) <= 1 && Math.abs(innerHeight - k.bottom - 12) <= 1; }));
   { const sir = () => A.$$eval('.zd-panel, .zd-g, .zd-stav button', E => E.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.left * 10) + ':' + Math.round(r.width * 10); }).join()), w0 = await sir(), W2 = [];
-    for (const r of ['kresba', 'koty', 'upravy', 'model']) { await A.click('[data-rezim-l=' + r + ']'); await W(100); W2.push(await sir()); }
+    for (const r of ['krov', 'kresba', 'koty', 'upravy', 'stavba']) { await A.click('[data-rezim-l=' + r + ']'); await W(100); W2.push(await sir()); }
     chk('dolná lišta: pri prepnutí režimu sa nič nepohne', W2.every(x => x === w0), w0 + ' / ' + W2.join()); await snimka(A, 'z5-kapsula'); }
   { await A.hover('.zp-prikaz'); await A.click('[data-prikaz]'); await A.keyboard.type('sraf'); await W(150); await snimka(A, 'z6-prikaz');
     chk('príkazové pole: nájde šrafu', (await A.$$eval('.zp-prikaz-zoz [data-prikaz-n]', B => B.map(b => b.dataset.prikazN))).join() === 'srafa');
