@@ -4,7 +4,7 @@
 //   koncove – konce osí a rohy telies (steny dole aj hore, pomúrnica, strecha, kresba) · stredy – stredy hrán · stred – stred kruhu · kvadrant – 4 body kruhu
 //   priesecnik – priesečníky hrán · kolmo – päta kolmice z posledného bodu · dotycnica – dotyk ku kruhu z posledného bodu · hrany – bod na čiare
 //   predlzenie – na predĺžení hrany za chyteným koncom · rovnobezne – smer rovnobežný s hranou, cez ktorú prešiel kurzor
-// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana} | null, prienik(hrana, hrana) → bod | null.
+// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, prienik(hrana, hrana) → bod | null.
 import {telesaStien} from '../model/steny.js';
 import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
@@ -47,7 +47,7 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set()}) {
     if (UI.has(r.typ) && UI.get(r.typ).ciele && viditelny(r, r.typ)) { const C = UI.get(r.typ).ciele(r, podlazie(r.pd)); body.push(...C.body); if (!bez.has(r.id)) hrany.push(...C.hrany); }
     if (JE_KROV(r.typ) && viditelny(r, r.typ)) { const pd = podlazie(r.pd); pridaj([r.a, r.b], pd.z + pd.h, false, true, r.id); }      // os väzníka, väzby, väznice
     if (r.typ === 'strecha' && viditelny(r, 'strecha')) { const pd = podlazie(r.pd); const z = pd.z + pd.h + (r.dz || 0); pridaj(r.body, z, true, false);
-      for (const [P, Q] of hranyRovin(plochyStrechy(r, z).plochy || [])) { const zS = (P[2] + Q[2]) / 2, S = stred([P, Q]); body.push([P[0], P[1], P[2], 'koncove'], [Q[0], Q[1], Q[2], 'koncove'], [S[0], S[1], zS, 'stredy']); if (!bez.has(r.id)) hrany.push([[P[0], P[1]], [Q[0], Q[1]], zS]); } }      // hrebeň, nárožia, úžľabia, odkvap
+      for (const [P, Q] of hranyRovin(plochyStrechy(r, z).plochy || [])) { const zS = (P[2] + Q[2]) / 2, S = stred([P, Q]); body.push([P[0], P[1], P[2], 'koncove'], [Q[0], Q[1], Q[2], 'koncove'], [S[0], S[1], zS, 'stredy']); if (!bez.has(r.id)) hrany.push([P, Q, zS]); } }      // hrebeň, nárožia, úžľabia, odkvap
     if (jeKresba(r) && viditelny(r, druhKresby(r))) {
       const z = podlazie(r.pd).z, bod = (q, d) => body.push([q[0], q[1], z, d]);
       if (r.typ === 'kruh') { kruhy.push([r.s, r.r, z]); bod(r.s, 'stred'); for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) bod([r.s[0] + dx * r.r, r.s[1] + dy * r.r], 'kvadrant'); continue; }
@@ -73,23 +73,24 @@ export function prienik([P, Q], [R, S]) {
 // chytenie pri kurzore: p = bod pod kurzorom, a = posledný bod (alebo null), typy = zapnuté druhy, obr(bod, z) → [x, y] px, mx, my = kurzor, px = dosah,
 // smer = smer kreslenia z bodu a pri orte / uhle (alebo null), ziskane = chytené body (pre predĺženie), smery = smery chytených hrán (pre rovnobežnosť)
 export function chyt(C, {p, a, typy, obr, mx, my, px, smer = null, ziskane = [], smery = []}) {
+  const vyskaH = (P, Q, z, t) => P[2] == null || Q[2] == null ? z : P[2] + (Q[2] - P[2]) * t;      // výška v mieste t hrany alebo jej predĺženia (šikmá hrana strechy)
   const blizko = (X, z) => { const [sx, sy] = obr(X, z); return Math.hypot(sx - mx, sy - my); };
-  let naj = px, out = null; const kandidat = (X, z, druh, vod = []) => { const d = blizko(X, z); if (d < naj) { naj = d; out = {p: X, druh, vod}; } };
+  let naj = px, out = null; const kandidat = (X, z, druh, vod = []) => { const d = blizko(X, z); if (d < naj) { naj = d; out = {p: X, druh, vod, z}; } };
   for (const q of C.body) if (typy[q[3]]) kandidat([q[0], q[1]], q[2], q[3]);
   if (out) return out;
   if (a && typy.kolmo) for (const [P, Q, z] of C.hrany) { const e = odcitaj(Q, P), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = ((a[0] - P[0]) * e[0] + (a[1] - P[1]) * e[1]) / L2;
     const K = t < 0 ? P : t > 1 ? Q : null, vonku = K && ziskane.some(g => Math.hypot(g[0] - K[0], g[1] - K[1]) < 1);      // mimo hrany len na predĺženie z chyteného konca
-    if (t >= 0 && t <= 1 || vonku) { const X = [P[0] + e[0] * t, P[1] + e[1] * t]; if (Math.hypot(X[0] - a[0], X[1] - a[1]) >= 1) kandidat(X, z, 'kolmo', vonku ? [[K, X]] : []); } }
+    if (t >= 0 && t <= 1 || vonku) { const X = [P[0] + e[0] * t, P[1] + e[1] * t]; if (Math.hypot(X[0] - a[0], X[1] - a[1]) >= 1) kandidat(X, vyskaH(P, Q, z, t), 'kolmo', vonku ? [[K, X]] : []); } }
   if (a && typy.dotycnica) for (const [s, r, z] of C.kruhy) { const d = Math.hypot(a[0] - s[0], a[1] - s[1]); if (d <= r) continue;
     const f = Math.atan2(a[1] - s[1], a[0] - s[0]), al = Math.acos(r / d); for (const zn of [1, -1]) kandidat([s[0] + r * Math.cos(f + zn * al), s[1] + r * Math.sin(f + zn * al)], z, 'dotycnica'); }
   if (out) return out;
   if (typy.hrany) { let H = null, nh = px;
-    for (const [P, Q, z] of C.hrany) { const e = odcitaj(Q, P), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = Math.max(0, Math.min(1, ((p[0] - P[0]) * e[0] + (p[1] - P[1]) * e[1]) / L2)), X = [P[0] + e[0] * t, P[1] + e[1] * t], d = blizko(X, z); if (d < nh) { nh = d; H = {P, e, X}; } }
-    if (H) { const Y = a && smer ? priesecnik(a, smer, H.P, H.e) : null; return {p: Y || H.X, druh: 'hrany', vod: [], hrana: H.e}; } }
+    for (const [P, Q, z] of C.hrany) { const e = odcitaj(Q, P), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = Math.max(0, Math.min(1, ((p[0] - P[0]) * e[0] + (p[1] - P[1]) * e[1]) / L2)), X = [P[0] + e[0] * t, P[1] + e[1] * t], zX = vyskaH(P, Q, z, t), d = blizko(X, zX); if (d < nh) { nh = d; H = {P, Q, e, X, z, zX}; } }
+    if (H) { const Y = a && smer ? priesecnik(a, smer, H.P, H.e) : null, tY = Y ? ((Y[0] - H.P[0]) * H.e[0] + (Y[1] - H.P[1]) * H.e[1]) / (H.e[0] * H.e[0] + H.e[1] * H.e[1]) : 0; return {p: Y || H.X, druh: 'hrany', vod: [], hrana: H.e, z: Y ? vyskaH(H.P, H.Q, H.z, tY) : H.zX}; } }
   if (typy.predlzenie && ziskane.length) for (const [P, Q, z] of C.hrany) for (const [K, D] of [[Q, P], [P, Q]]) {      // za koncom K (chytený), smerom od D
     if (!ziskane.some(g => Math.hypot(g[0] - K[0], g[1] - K[1]) < 1)) continue;
     const e = odcitaj(K, D), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = ((p[0] - K[0]) * e[0] + (p[1] - K[1]) * e[1]) / L2; if (t <= 0) continue;
-    const X = [K[0] + e[0] * t, K[1] + e[1] * t], Y = a && smer ? priesecnik(a, smer, K, e) : null; kandidat(Y || X, z, 'predlzenie', [[K, Y || X]]);
+    const X = [K[0] + e[0] * t, K[1] + e[1] * t], Y = a && smer ? priesecnik(a, smer, K, e) : null; kandidat(Y || X, vyskaH(K, D, z, Y ? -Math.hypot(Y[0] - K[0], Y[1] - K[1]) / Math.sqrt(L2) : -t), 'predlzenie', [[K, Y || X]]);
   }
   if (out) return out;
   if (a && typy.rovnobezne && !smer) { const v = odcitaj(p, a), L = Math.hypot(v[0], v[1]); if (L > 1) for (const e of smery) { const l = Math.hypot(e[0], e[1]), u = [e[0] / l, e[1] / l], c = (v[0] * u[0] + v[1] * u[1]) / L;

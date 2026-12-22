@@ -46,7 +46,7 @@ const M = 0.001, PRICHYT_PX = 10, VODIACE_PX = 8, ZISKANE = 5;      // px na obr
 const cisloMm = n => Math.round(n).toLocaleString('sk-SK');
 
 export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, naRez}) {
-  let nastroj = 'vyber', uchop = null, sama = false, retaz = [], zaciatok = null, body = [], kurzor = null, prichytene = false, pisane = '', posledny = null, poslednyPrikaz = null, zamok = null, vodidlo = null;      // zamok 'x' | 'y' (Shift / Ctrl), vodidlo = záchytný bod pri zámku
+  let nastroj = 'vyber', uchop = null, sama = false, retaz = [], zaciatok = null, body = [], kurzor = null, kurzorZ = null, prichytene = false, pisane = '', posledny = null, poslednyPrikaz = null, zamok = null, vodidlo = null;      // zamok 'x' | 'y' (Shift / Ctrl), vodidlo = záchytný bod pri zámku, kurzorZ = výška chyteného bodu (mm; null = nič sa nechytilo)
   const vybrane = new Set(), posluchaci = [];
   const moznosti = {stena: {t: PREDVOLENE.stena.t, v: null, ref: posledneLice(), pom: true, ps: PREDVOLENE.stena.pom.s, pv: PREDVOLENE.stena.pom.v}, strecha: {...PREDVOLENE.strecha, vyska: null}, vaznik: {tid: null, ...PREDVOLENE.vaznik}, krov: {tid: null, ...PREDVOLENE.krov}, vaznica: {...PREDVOLENE.vaznica}, panel: {...PREDVOLENE.panel}, kresba: Object.assign({}, STYL), srafa: {vzor: 'sikma', roz: 100, uhol: 0}, ...JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(NP).map(([k, x]) => [k, x.moznosti || {}]))))};      // kresba = štýl čiar (aj kót a textov), srafa = vzor šrafy
   const pomocky = Object.assign({prichytenie: true, orto: false, uhol: false, krok: 30}, volbyPomocok(Object.fromEntries(TYPY_PRICHYTENIA.map(([k, , zap]) => [k, zap]))));      // typy prichytenia a vodiace čiary si pamätá počítač
@@ -64,6 +64,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   const {kresbaPod, prvkyVOkne} = zasah({SC, S, Z, m3, plocha});
   // nástroje ďalších druhov prvkov (app/prvky/): náhľad aj výsledok dá navrh(c, body, K)
   const ctxN = () => ({S, Z, m: S.p.model, pd: pd(), hl: Z.hladina(), o: moznosti[nastroj], pohlad: SC.aktualnyPohlad(), pod: () => { const x = posledny && SC.zasahy(posledny, m3.objekty())[0]; return x ? {id: x.object.userData.id, bod: [x.point.x, x.point.y, x.point.z].map(v => v / M)} : null; }});
+  // nástroj v priestore (prút, meranie): bod nesie aj výšku – chyteného bodu, inak pracovnú (napísaná dĺžka sa nechytá)
+  const doPriestoru = p => p && NP[nastroj] && NP[nastroj].priestor ? [p[0], p[1], p === kurzor && kurzorZ != null ? kurzorZ : pracovnaZ()] : p;
   function ulozPrvok(N) { if (!N) return false; if (N.chyba) { hlasenie(N.chyba); return true; } if (!N.hotovo) return false;
     S.zmen(m => { if (N.typy) m.typy = N.typy; m.prvky = N.prvky; }); body = N.dalej || []; pisane = ''; kresliNahlad(posledny); return true; }
   const pracovnaZ = () => uchop ? uchop.z : NP[nastroj] ? (NP[nastroj].vyska ? NP[nastroj].vyska(ctxN()) : pd().z) :      // úchop sa ťahá vo svojej výške (v 3D na korune steny)
@@ -76,23 +78,23 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     const bez = [uchop && uchop.id, retaz[retaz.length - 1]], kluc = bez.join();
     if (!pamatCielov || pamatCielov.kluc !== kluc) pamatCielov = {kluc, C: prichytenie(S.p.model.prvky, {viditelny: (p, d) => Z.viditelny(p, d), podlazie: pdId, bez: new Set(bez)})};
     const C = pamatCielov.C;
-    return {body: C.body.concat(body.map(b => [b[0], b[1], pracovnaZ(), 'koncove'])), hrany: C.hrany, kruhy: C.kruhy};
+    return {body: C.body.concat(body.map(b => [b[0], b[1], b[2] == null ? pracovnaZ() : b[2], 'koncove'])), hrany: C.hrany, kruhy: C.kruhy};
   }
   let ziskane = [], smery = [], vodiace = [], druh = null;      // chytené body (zdroje vodiacich čiar a predĺžení), smery chytených hrán, ukázané vodiace čiary [zdroj, bod], druh = značka pri kurzore
   const BODOVE = new Set(['koncove', 'stredy', 'stred', 'kvadrant', 'priesecnik']);
   function bodKurzora(ev) {
     const z = pracovnaZ(), v = SC.bodNaRovine(ev, z * M); if (!v) return null;
-    let p = [v.x / M, v.y / M]; prichytene = false; vodiace = []; druh = null; vodidlo = null;
+    let p = [v.x / M, v.y / M]; prichytene = false; kurzorZ = null; vodiace = []; druh = null; vodidlo = null;
     const r = plocha.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, obr = (q, zz = z) => SC.naObrazovku(v3(q, zz));
     const kp = polohaKoty(p); if (kp && pomocky.prichytenie) { const {n, c} = osKoty(kp), X = q => plus(p, n, q - c), blizko = q => { const [x, y] = obr(X(q)); return Math.hypot(x - mx, y - my); };
       const U = uroven(kotyTu(kp.id), kp, pomocky.kotaRoz, blizko, PRICHYT_PX); if (U) { p = X(U.c); prichytene = true; if (U.zdroj) { vodiace = [[U.zdroj, p]]; druh = 'vodiace'; } return p; } }
     const a = JE_KROV(nastroj) && body.length === 2 ? null : body[body.length - 1], krok = jeKota() ? 0 : pomocky.orto ? 90 : pomocky.uhol ? pomocky.krok : 0, smer = q => { const u = Math.round(Math.atan2(p[1] - q[1], p[0] - q[0]) / (krok * Math.PI / 180)) * krok * Math.PI / 180; return [Math.cos(u), Math.sin(u)]; };
     const ch = pomocky.prichytenie ? chyt(ciele(), {p, a, typy: pomocky.typy, obr, mx, my, px: PRICHYT_PX, smer: a && krok > 0 ? smer(a) : null, ziskane, smery}) : null;
-    if (ch) { p = ch.p; prichytene = true; druh = ch.druh; vodiace = ch.vod;
+    if (ch) { p = ch.p; prichytene = true; kurzorZ = ch.z == null ? null : ch.z; druh = ch.druh; vodiace = ch.vod;
       if (BODOVE.has(druh) && !ziskane.some(q => q[0] === p[0] && q[1] === p[1])) ziskane = ziskane.concat([p.slice()]).slice(-ZISKANE);      // chytený bod = zdroj vodiacich čiar a predĺženia
       if (ch.hrana && !smery.some(e => Math.abs(e[0] * ch.hrana[1] - e[1] * ch.hrana[0]) < 1e-6 * Math.hypot(...e) * Math.hypot(...ch.hrana))) smery = smery.concat([ch.hrana]).slice(-3); }      // chytená hrana = smer pre rovnobežnosť
     const zm = zamok || (ev.shiftKey ? 'x' : ev.ctrlKey ? 'y' : null);
-    if (a && zm) { if (prichytene) vodidlo = p.slice(); p = zm === 'x' ? [p[0], a[1]] : [a[0], p[1]]; prichytene = false; vodiace = []; druh = vodidlo ? 'vodiace' : null; return [Math.round(p[0]), Math.round(p[1])]; }
+    if (a && zm) { if (prichytene) vodidlo = p.slice(); p = zm === 'x' ? [p[0], a[1]] : [a[0], p[1]]; prichytene = false; kurzorZ = null; vodiace = []; druh = vodidlo ? 'vodiace' : null; return [Math.round(p[0]), Math.round(p[1])]; }
     if (!prichytene && a && krok > 0) { const L = Math.hypot(p[0] - a[0], p[1] - a[1]), u = smer(a); p = [a[0] + u[0] * L, a[1] + u[1] * L]; }
     if (!prichytene && pomocky.vodiace) { p = podlaVodiacich(p, a && krok > 0 ? [a, smer(a)] : null, obr, mx, my); if (vodiace.length) druh = druh || 'vodiace'; }
     return [Math.round(p[0]), Math.round(p[1])];      // na celé mm
@@ -146,13 +148,13 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     nahlad.children.forEach(o => o.geometry && o.geometry.dispose()); nahlad.clear(); tip.hidden = true; PR.obnov();
     if (!kresli()) { m3.docasne(null); kresliUchopy(); SC.kresli(); return; }
     if (pas) { const s = strecha(); m3.docasne([...S.p.model.prvky, s], [s.id]); pas.obnov(); SC.kresli(); return; }
-    const z = pracovnaZ(), K = kurzor, P = body.concat(K ? [K] : []);      // pri písaní čísla ostane náhľad pri kurzore – zmení sa až po Enter (21. 12. používateľ)
-    if (P.length && !uchop) nahlad.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(body.map(b => v3(b, z))), bodyM));      // (aj bod, odkiaľ sa posúva)
+    const z = pracovnaZ(), K = doPriestoru(kurzor), P = body.concat(K ? [K] : []), vz = b => b[2] == null ? z : b[2];      // pri písaní čísla ostane náhľad pri kurzore – zmení sa až po Enter (21. 12. používateľ)
+    if (P.length && !uchop) nahlad.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(body.map(b => v3(b, vz(b)))), bodyM));      // (aj bod, odkiaľ sa posúva)
     // kreslená čiara: pri stene bordová (ako čiara líca vybratej steny) dole aj na vrchu steny – vidno ju v 2D aj 3D
     if (P.length > 1 && !uchop && nastroj === 'stena') for (const zz of [z, z + stenaV()]) nahlad.add(lomena(P.map(b => v3(b, zz)), UCHOP.lic, 999));
     else if (!uchop && jeKota() && (retazKot.length || body.length === 2)) { /* celá kóta je v náhľade modelu (nižšie) */ }
     else if (!uchop && JE_KRESBA(nastroj)) { const t = vstup ? tvarKresby(nastroj, body.slice(0, -1), body[body.length - 1], vstup.value || 'Text') : tvarKresby(nastroj, body, K); if (t) objektyKresby(doplnKresbu(t), z, null, {vrch: naVrchu(t)}).forEach(o => nahlad.add(o)); }      // náhľad v skutočnom štýle
-    else if (P.length > 1 && !uchop && !UPRAVY.has(nastroj) && !JE_KROV(nastroj) && !(NP[nastroj] && NP[nastroj].bezCiary)) nahlad.add(lomena(P.map(b => v3(b, z)), ciary, 0, nastroj === 'strecha' && P.length > 2));
+    else if (P.length > 1 && !uchop && !UPRAVY.has(nastroj) && !JE_KROV(nastroj) && !(NP[nastroj] && NP[nastroj].bezCiary)) nahlad.add(lomena(P.map(b => v3(b, vz(b))), ciary, 0, nastroj === 'strecha' && P.length > 2));
     let popis = null;
     if (uchop && K) { const N = napoj(navrhUchopu(kurzor, null), kurzor); m3.docasne(N, [uchop.id]); kresliLice(N, new Set([...vybrane, uchop.id])); popis = popisNavrhu(S.p.model.prvky, uchop, N); if (maSusednu(S.p.model.prvky, uchop)) popis += sama ? ' · samostatne (Tab)' : ' · so susednou (Tab)'; const zla = uchop.strecha && N.filter(x => x.id === uchop.id).map(x => plochyStrechy(x, 0).chyba).find(Boolean); if (zla) popis += ' · ' + zla; }
     else if (jeKota() && K && (retazKot.length || body.length === 2)) { const N = navrhKoty(K); m3.docasne(N && N.prvky);
@@ -164,7 +166,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     else if (UPRAVY.has(nastroj) && body.length && K) { const N = JSON.parse(JSON.stringify(S.p.model.prvky)), d = [K[0] - body[0][0], K[1] - body[0][1]], ids = nastroj === 'kopia' ? kopirujPrvky(N, [...vybrane], d) : [...vybrane]; if (nastroj === 'posun') posunPrvky(N, ids, d); m3.docasne(N, ids);
       nahlad.add(lomena([v3(body[0], z), v3(K, z)], vodM)); }      // skutočná stena (s rohmi reťaze), nie len obrys
     else m3.docasne(null);
-    if (K && druh && !pisane) nahlad.add(Object.assign(new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(K, z)]), ZNACKY[druh]), {renderOrder: 1002}));      // značka prichytenia
+    if (K && druh && !pisane) nahlad.add(Object.assign(new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(K, vz(K))]), ZNACKY[druh]), {renderOrder: 1002}));      // značka prichytenia
     const vod = (Q, X) => { nahlad.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(Q, z)]), zdrojM)); nahlad.add(lomena([v3(Q, z), v3(X, z)], vodM)); };
     if (K && vodidlo && !pisane) vod(vodidlo, K);
     if (K && !pisane) for (const [Q, X] of vodiace) vod(Q, X);
@@ -198,7 +200,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
       if (body.length) { const N = navrhSteny(p, zavri); S.zmen(m => { m.prvky = N.prvky; }); retaz.push(N.novy); zaciatok = N.zac; }
       if (zavri) return ukonci();      // uzavretá reťaz
       body.push(p);
-    } else if (NP[nastroj]) { if (ulozPrvok(NP[nastroj].navrh(ctxN(), body, p))) return; body.push(p);
+    } else if (NP[nastroj]) { const q = doPriestoru(p); if (ulozPrvok(NP[nastroj].navrh(ctxN(), body, q))) return; body.push(q);
     } else if (nastroj === 'panel') { const N = navrhPanel(S.p.model, p, moznosti.panel, {pd: pd().id, hl: Z.hladina().id}); if (N.chyba) hlasenie(N.chyba); else S.zmen(m => { m.typy = N.typy; m.prvky = N.prvky; });
     } else if (JE_KROV(nastroj)) {      // čiara väzby (2 body), potom rad po bod p
       if (body.length === 2) return ulozKrov(p);
@@ -389,7 +391,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     const P = JSON.parse(JSON.stringify(S.p.model.prvky)), w = P.find(x => x.id === retaz[retaz.length - 1]);
     if (w && napojNaRoh(P, w, 'b', body[body.length - 1])) S.zmen(m => { m.prvky = P; });
   }
-  const enterPrvku = () => !!NP[nastroj].enter && kurzor && ulozPrvok(NP[nastroj].enter(ctxN(), body, kurzor));      // Enter bez čísla pri ďalších druhoch prvkov
+  const enterPrvku = () => !!NP[nastroj].enter && kurzor && ulozPrvok(NP[nastroj].enter(ctxN(), body, doPriestoru(kurzor)));      // Enter bez čísla pri ďalších druhoch prvkov
   function enterUkonci() { if (pas) return ulozStrechu(); const p = pisane && bodZoCisla(); if (p) { pridajBod(p); return; } if (uchop) return ukonci(); if (nastroj === 'strecha' && body.length >= 3) return dokonciStrechu(); if (JE_KROV(nastroj) && body.length) return body.length === 2 ? ulozKrov(body[0]) : ukonci(); if (NP[nastroj] && body.length) return enterPrvku() || ukonci(); if ((nastroj === 'ciara' && body.length >= 2) || (nastroj === 'srafa' && body.length >= 3)) dokonciKresbu(); A.nastroj('vyber'); }
   // výberové okno (2D aj 3D): zľava doprava = len prvky celé vnútri (modré), sprava doľava = aj tie, ktorých sa dotkne (zelené, prerušované)
   const okno = h('div', {trieda: 'zp-okno', hidden: true}); plocha.append(okno);

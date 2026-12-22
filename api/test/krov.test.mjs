@@ -4,6 +4,7 @@ import {kolizie, telesaModelu} from '../../app/model/kolizie.js';
 import {dosadnutie} from '../../app/model/krov.js';
 import {osadStrechu} from '../../app/model/odkvap.js';
 import {kontrolaKrovu} from '../../app/model/kontrolaKrovu.js';
+import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
 const PD = [{id: 'p1', n: '1', z: 0, h: 2800}], POM = {s: 140, v: 140}, kopia = x => JSON.parse(JSON.stringify(x));
 const stena = (id, a, b, pom = POM) => ({id, typ: 'stena', pd: 'p1', hl: 'h1', a, b, t: 300, v: 2800, ref: 'os', pom: pom && {...pom}});
@@ -25,5 +26,10 @@ const dreva = m => drevaModelu(m.prvky, m.typy, m.podlazia), kol = m => kolizie(
   const w = kopia(m); w.prvky.at(-1).z -= 80; L = kontrola(w); chk('kontrola: väznica nízko – medzera a tlačidlo', L.length === 1 && /^Krokvy na väznici neležia – medzera 5[01]\.$/.test(L[0].text) && L[0].oprava.n === 'Dosadnúť pod krokvy', JSON.stringify(L)); L[0].oprava.fn(w); chk('kontrola: dosadnutie väznicu opraví', !kontrola(w).length && w.prvky.at(-1).z === m.prvky.at(-1).z);
   const v = kopia(m); v.prvky.at(-1).a = [5000, 2200]; chk('kontrola: väznica mimo krokiev', kontrola(v).some(q => q.text === 'Väznica nie je pod žiadnou krokvou.' && q.ids[0] === 'w1' && !q.oprava), JSON.stringify(kontrola(v)));
   const b = dom(10000, 7000); b.prvky = b.prvky.filter(p => p.typ !== 'stena'); b.prvky.push(krov('k1', [2000, -150], [2000, 7150])); chk('kontrola: krokva bez podpery', kontrola(b).length === 1 && /nemá podperu/.test(kontrola(b)[0].text), JSON.stringify(kontrola(b)));
+}
+{ // chytený bod nesie výšku: roh koruny steny, vrch pomúrnice, šikmá hrana strechy v mieste chytenia
+  const m = dom(10000, 7000, 'ssss'), C = prichytenie(m.prvky, {viditelny: () => true, podlazie: () => m.podlazia[0]}), typy = Object.fromEntries(TYPY_PRICHYTENIA.map(([k, , zap]) => [k, zap])), z0 = 2800 + m.prvky[4].dz, k = Math.tan(35 * Math.PI / 180);
+  const obr = ([x, y], z) => [x, y - 1.37 * z], ch = (x, y, z) => chyt(C, {p: [x, y], a: null, typy, obr, mx: x, my: y - 1.37 * z, px: 10}), blizko = (a, b) => a != null && Math.abs(a - b) < 1;
+  const a = ch(-150, -150, 2800), b = ch(5000, 70, 2940), h = ch(1600, 1600, z0 + 1750 * k); chk('prichytenie: výška rohu steny, pomúrnice a miesta na nároží', a && blizko(a.z, 2800) && b && blizko(b.z, 2940) && h && h.druh === 'hrany' && blizko(h.z, z0 + 1750 * k) && blizko(h.p[0], 1600), JSON.stringify([a, b, h]));
 }
 console.log(`KROV: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);

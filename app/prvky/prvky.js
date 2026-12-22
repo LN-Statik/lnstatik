@@ -1,6 +1,7 @@
 // Obrazovka ďalších druhov prvkov (model: app/model/prvky.js): nástroj kreslenia, pravý panel a úchopy – jeden druh = jeden súbor v tomto priečinku.
 //   {typ, nazov (nadpis panelu), panel(c, P (vybraté tohto druhu), zmiesane) → riadky (polia.js),
 //    nastroje?: {kľúč z nastroje.js: {moznosti (predvolené voľby), panel(c) → riadky, vyska?(c) → mm (výška, v ktorej sa kreslí; inak podlaha), bezCiary? (náhľad bez spojnice bodov),
+//      priestor?: true (kliknuté body aj K v navrh a enter sú [x, y, z]: výška chyteného bodu, bez chytenia výška, v ktorej sa kreslí),
 //      navrh(c, body, K) → {prvky, typy?, ids (zvýrazniť), popis?, chyba?, hotovo (prvok je týmto bodom hotový), dalej? [body, od ktorých sa pokračuje]} | null (ešte treba ďalší bod),
 //      enter?(c, body, K) → to isté (Enter bez čísla)}},
 //    uchopy?(p, z, c) → [{id, k, bod, os, pevny, z}], navrhUchopu?(prvky, u, K, dĺžka) → nové prvky, popisUchopu?(u, novy) → text, vyskaUchopu?(p, podlažie) → mm (inak vrch stien),
