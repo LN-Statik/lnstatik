@@ -1,6 +1,6 @@
 // Model projektu na ploche (jedna scéna pre 2D aj 3D): steny, pomúrnice, strešné roviny. Model v mm, scéna v m.
 // Prestavia sa pri každej zmene modelu alebo zobrazenia (modely sú malé – jednoduché a bez chýb). Vzhľad (materiály, hrany) je v materialy.js.
-// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), nad(id), docasne(prvky, zvyrazni), pohlad(k), obal(ids?) (celý model alebo len tieto prvky), zrus()}.
+// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), nad(id), docasne(prvky, zvyrazni, typy?), pohlad(k), obal(ids?) (celý model alebo len tieto prvky), zrus()}.
 //   docasne = náhľad počas úpravy / kreslenia: plocha ukáže tieto prvky namiesto modelu (zvýraznené ako vybraté); null = späť na model.
 import * as THREE from '../vendor/three.module.min.js';
 import {obrys} from '../model/obrys.js';
@@ -59,7 +59,7 @@ export function model3d(SC, S, Z) {
   const priesvitny = (mat, pr) => { if (!pr) return mat; const k = mat.uuid + '|' + pr; let c = KOPIE.get(k);
     if (!c) { c = mat.clone(); c.transparent = true; c.opacity = (mat.opacity == null ? 1 : mat.opacity) * (1 - pr / 100); c.depthWrite = false; KOPIE.set(k, c); } return c; };
   // telesá, väzníky a prieniky sa počítajú len pri zmene modelu alebo náhľadu, nie pri každom pohybe kurzora
-  let vypocet = null; const pocitaj = (prvky, m, zPod) => { if (vypocet) return vypocet; const vsetky = telesaModelu(prvky, zPod), V = drevaModelu(prvky, m.typy, m.podlazia);
+  let vypocet = null, docasneT = null; const pocitaj = (prvky, m, zPod) => { if (vypocet) return vypocet; const vsetky = telesaModelu(prvky, zPod), V = drevaModelu(prvky, docasneT || m.typy, m.podlazia);
     return vypocet = {vsetky, V, kol: new Set(Z.st.kolizie ? kolizieTelies(vsetky, V).flatMap(k => [k.a, k.b]) : [])}; };
   function prestav() {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
@@ -98,7 +98,7 @@ export function model3d(SC, S, Z) {
     krov: () => (vypocet ? vypocet.V : []),      // väzníky, väzby a väznice tak, ako sú práve na ploche (aj náhľad)
     vyber(ids) { vybrane = new Set(ids); prestav(); },
     nad(id) { if (id === nadId) return; nadId = id || null; prestav(); },      // prvok pod kurzorom (svetlejší obrys)
-    docasne(prvky, ids = []) { if (prvky || docasneP) vypocet = null; docasneP = prvky; zvyrazni = new Set(prvky ? ids : []); prestav(); },
+    docasne(prvky, ids = [], typy = null) { if (prvky || docasneP) vypocet = null; docasneP = prvky; docasneT = prvky && typy; zvyrazni = new Set(prvky ? ids : []); prestav(); },
     pohlad(k) { ({MAT, HRANA} = VZHLAD[k]); prestav(); },      // 2D a 3D majú iný vzhľad (ako v starej appke)
     obal: ids => { if (!ids) return obal.clone(); const o = new THREE.Box3(), je = new Set(ids); skupina.children.forEach(q => { if (q.isMesh && je.has(q.userData.id)) o.expandByObject(q); }); return o.isEmpty() ? obal.clone() : o; },
     zrus() { skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.removeFromParent(); },

@@ -9,6 +9,7 @@ import {telesaPom} from './pomurnica.js';
 import {podorysDreva} from './dreva.js';
 import {vDreve} from './ukosy.js';
 import {predpona} from './druhy.js';
+import {VLASTNE} from './prvky.js';
 
 const TOL = 1;      // mm – menšie presahy sú zaokrúhlenie, nie chyba
 
@@ -18,7 +19,7 @@ export function telesaModelu(prvky, zPod) {
   for (const w of steny) { const z = zPod(w.pd), vrch = z + w.v, t = T.get(w.id);
     out.push({w, id: w.id, druh: 'stena', B: t.stena, z0: z, z1: vrch});      // stena celá po svoj vrch, pomúrnica NAD stenou (21. 12. používateľ)
     for (const K of telesaPom(w, t.pom)) out.push({w, id: K.id, druh: 'pom', B: K.B, z0: vrch, z1: vrch + K.v, sam: !!K.kus}); }
-  return out;
+  return out.concat(...VLASTNE.map(x => x.telesa ? x.telesa(prvky, zPod) : []));
 }
 const vzdialenostOdHrany = (B, p) => Math.min(...B.map((a, i) => { const b = B[(i + 1) % B.length], e = odcitaj(b, a), L2 = e[0] * e[0] + e[1] * e[1] || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / L2)); return Math.hypot(p[0] - a[0] - e[0] * t, p[1] - a[1] - e[1] * t); }));
 function vnutri(B, p) { let dnu = false; for (let i = 0, j = B.length - 1; i < B.length; j = i++) { const a = B[i], b = B[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) dnu = !dnu; } return dnu; }
@@ -66,7 +67,7 @@ const drevaCezSeba = (x, y, tol = TOL) => { if (daleko(x.o, y.o)) return false; 
   // drevá v rovnobežných rovinách sa môžu dotýkať šikmou hranou alebo krížiť kdekoľvek – porovnajú sa celé obrysy
   const smer = Math.sign(skalar(x.d.u, y.d.u)), o = skalar(odcitaj(y.d.P, x.d.P), x.d.u); return prekryvajuSa(x.d.B, y.d.B.map(p => [o + smer * p[0], p[1]])); };
 export function prienikyVnutri(x) { const D = x.dreva.filter(d => !d.ram).map(sObalom), out = []; D.forEach((a, i) => D.slice(i + 1).forEach((b, j) => { if (drevaCezSeba(a, b)) out.push([a.d.meno, b.d.meno, i, i + 1 + j]); })); return out; }      // drevá jedného prvku medzi sebou → [názov, názov, poradie, poradie] (rez, test)
-const MENO = {vaznik: 'väzník', krov: 'väzba', vaznica: 'pozdĺžna väzba', panel: 'panel'};
+const MENO = {vaznik: 'väzník', krov: 'väzba', vaznica: 'pozdĺžna väzba', panel: 'panel', ...Object.fromEntries(VLASTNE.map(x => [x.typ, x.meno]))};
 function kolizieDriev(V, T) {
   const out = [], P = V.map(x => { const D = x.dreva.map(d => d.ram ? d.doska : d).filter(Boolean).map(sObalom), O = D.map(q => q.o), mm = (i, f) => f(...O.map(o => o[i])); return {x, D, o: [mm(0, Math.min), mm(1, Math.max), mm(2, Math.min), mm(3, Math.max), mm(4, Math.min), mm(5, Math.max)]}; }), TO = T.map(k => obal(k.B, k.z0, k.z1));
   P.forEach((x, i) => { const m = MENO[x.x.p.typ];

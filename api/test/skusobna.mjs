@@ -1,0 +1,33 @@
+// Skúšobňa: celá obrazovka zákazky v prehliadači nad zadaným modelom – bez prihlásenia a bez servera (rýchla skúška kreslenia a snímky).
+//   Súbor projektu nahradí model v pamäti, ostatné je skutočná appka (lišty, panely, 2D aj 3D). Žiadne skutočné dáta zákaziek do repa.
+// Zvonka: skusobna({model, sirka, vyska, pohlad}) → {p (stránka), chyby [chyby v konzole], model() , nastroj(k), pohlad('2d' | '3d'), px([x, y], z) → [x, y] na obrazovke, klik([x, y], z, volby), pohyb([x, y], z), klaves(k), pis(text), vyber(ids), vybrane(), cely(), snimka(cesta), pockaj(ms), zavri()}; body v mm, z = výška v mm.
+import http from 'http'; import {readFileSync, existsSync} from 'fs'; import path from 'path'; import puppeteer from 'puppeteer-core';
+const KOREN = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
+const TYP = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml'};
+const STRANA = '<!doctype html><html lang="sk"><meta charset="utf-8"><link rel="stylesheet" href="/vendor/fonts/fonts.css"><link rel="stylesheet" href="/app/spolocne/styl.css"><div id="appka"></div></html>';
+const ULOZISKO = 'export const otvor = async () => ({projekt: window.__projekt, subor: null}); export const uloz = async () => "ok"; export const povolUkladanie = async () => true; export const vytvor = null, importuj = null;';
+// časti obrazovky sú vnútri zakazka.js – skúšobňa si ich odloží na window.__P
+const pristupny = t => { const n = t.replace('P = {S, Z, m3, K,', 'P = window.__P = {SC, S, Z, m3, K,'); if (n === t) throw new Error('skúšobňa: zakazka.js sa zmenila'); return n; };
+
+export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = '2d', cislo = 'SKUSKA'} = {}) {
+  const web = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split('?')[0]), typ = TYP[path.extname(u)] || 'application/octet-stream';
+    if (u === '/favicon.ico') { s.writeHead(204); return s.end(); }
+    if (u === '/') { s.writeHead(200, {'Content-Type': 'text/html'}); return s.end(STRANA); }
+    if (u === '/app/projekt/ulozisko.js') { s.writeHead(200, {'Content-Type': typ}); return s.end(ULOZISKO); }
+    const f = path.join(KOREN, u); if (!f.startsWith(KOREN) || !existsSync(f)) { s.writeHead(404); return s.end(); }
+    s.writeHead(200, {'Content-Type': typ}); s.end(u === '/app/zakazka/zakazka.js' ? pristupny(readFileSync(f, 'utf8')) : readFileSync(f)); });
+  await new Promise(ok => web.listen(0, '127.0.0.1', ok));
+  const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true});
+  const p = await br.newPage(), chyby = []; await p.setViewport({width: sirka, height: vyska}); p.on('pageerror', e => chyby.push(String(e))); p.on('console', m => { if (m.type() === 'error') chyby.push(m.text()); });
+  const pockaj = ms => new Promise(r => setTimeout(r, ms)), zavri = async () => { await br.close(); web.close(); };
+  await p.goto(`http://127.0.0.1:${web.address().port}/`);
+  await p.evaluate(async (m, cislo, pohlad) => { sessionStorage.setItem('lns_pohlad', pohlad); const {novyProjekt, doplnModel} = await import('/app/projekt/model.js'), {zakazka} = await import('/app/zakazka/zakazka.js');
+    const x = novyProjekt({cislo, nazov: 'Skúška'}); Object.assign(x.model, m); window.__projekt = doplnModel(x); zakazka(document.getElementById('appka'), {cislo, spravca: false, caka: 0, naOdhlasenie() {}}); }, model, cislo, pohlad).catch(async e => { await zavri(); throw e; });
+  await p.waitForFunction(() => window.__P && document.querySelector('.rp'), {timeout: 15000}); await pockaj(300);
+  const px = ([x, y], z = 0) => p.evaluate((x, y, z) => { const V = window.__P.m3.obal().min.clone().set(x / 1000, y / 1000, z / 1000), [a, b] = window.__P.SC.naObrazovku(V), r = document.querySelector('.zp').getBoundingClientRect(); return [r.left + a, r.top + b]; }, x, y, z);
+  const S = {p, chyby, px, pockaj, zavri, model: () => p.evaluate(() => window.__P.S.p.model), nastroj: k => p.evaluate(k => window.__P.K.nastroj(k), k), vyber: ids => p.evaluate(i => window.__P.K.vyber(i), ids), vybrane: () => p.evaluate(() => window.__P.K.vybrane()),
+    async pohyb(b, z) { await p.mouse.move(...await px(b, z)); await pockaj(40); }, async klik(b, z, volby) { await S.pohyb(b, z); await p.mouse.click(...await px(b, z), volby); await pockaj(60); },
+    klaves: k => p.keyboard.press(k), pis: t => p.keyboard.type(t), async pohlad(k) { await p.click(`button[title^="${k.toUpperCase()} –"]`); await pockaj(500); },
+    async cely() { await p.click('[data-pohlad=cely]'); await pockaj(600); }, async snimka(cesta) { await p.screenshot({path: cesta}); return cesta; }};
+  return S;
+}

@@ -13,6 +13,7 @@ import {odcitaj, priesecnik} from '../model/rovina.js';
 import {plochyStrechy} from '../model/strecha.js';
 import {obrys} from '../model/obrys.js';
 import {JE_KROV} from '../model/dreva.js';
+import {UI} from '../prvky/prvky.js';
 
 // [kľúč, názov, predvolene zapnuté]
 export const TYPY_PRICHYTENIA = [['koncove', 'Koncové body a rohy', true], ['stredy', 'Stredy hrán', true], ['stred', 'Stred kruhu', true], ['kvadrant', 'Kvadranty kruhu', false],
@@ -43,6 +44,7 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set()}) {
     for (const k of telesaPom(w, t.pom)) { pridaj(k.B, z1, true, false); pridaj(k.B, z1 + k.v, true, false); }      // pomúrnica (spodok a vrch)
   }
   for (const r of prvky) {
+    if (UI.has(r.typ) && UI.get(r.typ).ciele && viditelny(r, r.typ)) { const C = UI.get(r.typ).ciele(r, podlazie(r.pd)); body.push(...C.body); if (!bez.has(r.id)) hrany.push(...C.hrany); }
     if (JE_KROV(r.typ) && viditelny(r, r.typ)) { const pd = podlazie(r.pd); pridaj([r.a, r.b], pd.z + pd.h, false, true, r.id); }      // os väzníka, väzby, väznice
     if (r.typ === 'strecha' && viditelny(r, 'strecha')) { const pd = podlazie(r.pd); const z = pd.z + pd.h + (r.dz || 0); pridaj(r.body, z, true, false);
       for (const [P, Q] of hranyRovin(plochyStrechy(r, z).plochy || [])) { const zS = (P[2] + Q[2]) / 2, S = stred([P, Q]); body.push([P[0], P[1], P[2], 'koncove'], [Q[0], Q[1], Q[2], 'koncove'], [S[0], S[1], zS, 'stredy']); if (!bez.has(r.id)) hrany.push([[P[0], P[1]], [Q[0], Q[1]], zS]); } }      // hrebeň, nárožia, úžľabia, odkvap
