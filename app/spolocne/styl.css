@@ -137,7 +137,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zd-rez button[data-rezim-l]::before{content:"";position:absolute;left:0;top:19px;width:1px;height:14px;background:rgba(255,255,255,.09)}      /* jemný oddeľovač názvov (22. 12. používateľ) */
 .zd-slot{width:38px;height:52px;flex:none}
 .zd-stav{justify-content:flex-end}
-.zd-stav button:not(.on):not(:hover){opacity:.5}
+.zd-stav button:not(.on):not(:hover):not(.zd-okno *){opacity:.5}
 .zd-stav button.on::after{left:15px;right:15px;background:#8A96A3;box-shadow:none}
 .zd-vyber:not(.on):not(:hover){opacity:.5}
 .zd-obal{position:relative}
@@ -299,14 +299,25 @@ input::placeholder{color:#6E737B;font-weight:400}
 .sk-tab b{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#6E7885}
 .sk-tab .zle,.sk-zle{color:#E5484D}
 .sk-zle{font-size:12px}
-.kz-r{display:flex;align-items:center;justify-content:space-between;padding:2px 8px 8px;font-size:12px;color:#C9D1DC}
+.kz-r{display:flex;align-items:center;justify-content:space-between;height:30px;font-size:12px;color:#C9D1DC}
 .rp-r.rp-zle .rp-hodn{color:#E5484D}
 .rp-viac{display:block;padding:6px 0;text-align:left}
-.kz-zoz{max-height:240px;overflow-y:auto;overflow-x:hidden}
-.zd-g .kz-zoz button{width:100%;height:auto;display:block;padding:7px 8px;border-radius:8px;text-align:left;font-size:12px}
-.zd-g .kz-zoz button:hover{background:rgba(255,255,255,.06)}
-.kz-zoz b{display:block;color:#E8EEF5;font-weight:600}
-.kz-zoz span{color:#8A96A3}
+.kz-zoz{max-height:min(46vh,420px);overflow-y:auto;overflow-x:hidden}
+.kz-sk{justify-content:space-between}
+.kz-zoz{margin:0 -14px}
+.kz-sk{padding:0 14px}
+.kz-p{display:flex;align-items:center;gap:8px}
+.kz-p:hover{background:rgba(255,255,255,.06)}
+.zd-g .kz-kde{flex:1;min-width:0;width:auto;height:auto;display:block;padding:7px 0 7px 14px;text-align:left;font-size:12px;color:#C9D1DC}
+.zd-g .kz-oprav{flex:none;width:auto;height:24px;margin-right:14px;padding:0 9px;border-radius:7px;background:rgba(255,255,255,.07);color:#E8EEF5;font-size:11.5px;font-weight:600}
+.kz-sk .kz-oprav{margin-right:0;letter-spacing:0;text-transform:none}
+.zd-g .kz-oprav:hover{background:rgba(255,255,255,.14)}
+.kz-kde b{display:block;color:#E8EEF5;font-weight:600}
+.kz-kde b + span{display:block;color:#8A96A3}
+.zd-g .kz-viac{width:100%;height:32px;margin-top:6px;border-top:1px solid rgba(255,255,255,.06);place-items:center start;font-size:12px;color:#8A96A3}
+.kz-pole{display:flex;align-items:center;gap:6px}
+.kz-pole input{width:44px;height:22px;padding:0 6px;border:1px solid rgba(255,255,255,.1);border-radius:6px;background:rgba(255,255,255,.04);color:#E8EEF5;font:inherit;text-align:right}
+.kz-pole i{width:20px;color:#8A96A3;font-style:normal}
 .rz-filter{position:relative}
 .zd-g .rz-filter>button{width:138px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;font-size:12.5px;font-weight:600;color:#8A96A3}
 .zd-g .rz-filter>button svg{width:9px;height:9px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}

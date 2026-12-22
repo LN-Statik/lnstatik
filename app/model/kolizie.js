@@ -31,7 +31,7 @@ function krizuju(p1, p2, q1, q2) {
   return ((d1 > TOL && d2 < -TOL) || (d1 < -TOL && d2 > TOL)) && ((d3 > TOL && d4 < -TOL) || (d3 < -TOL && d4 > TOL));
 }
 const stred = B => [B.reduce((s, p) => s + p[0], 0) / B.length, B.reduce((s, p) => s + p[1], 0) / B.length];
-function prekryvajuSa(A, B) {
+export function prekryvajuSa(A, B) {      // pôdorysy (mm) idú cez seba, nielen sa dotýkajú
   if (A.some(p => hlboko(B, p)) || B.some(p => hlboko(A, p)) || hlboko(B, stred(A)) || hlboko(A, stred(B))) return true;
   return A.some((a, i) => B.some((b, j) => krizuju(a, A[(i + 1) % A.length], b, B[(j + 1) % B.length])));
 }

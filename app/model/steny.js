@@ -5,7 +5,7 @@
 // a prechádza, ostatné končia na jej lícach až po jej vnútorný roh; bez rovnej dvojice pokos medzi všetkými (každá po uhlopriečky k susedným).
 // Krátky kus dvojice (voľný koniec bližšie, než siaha dosadajúca stena, 22. 12. používateľ: „nová anomália spojenia rohu“): stena dosadne aj na jeho čelo, v rohu nie je medzera ani prienik.
 // Steny v jednej priamke (pokračovanie) ostanú bez úpravy. Pomúrnica (os = os steny) sa spája rovnako, len so šírkami pomúrnic.
-// Vlastník: tento súbor; zvonka telesaStien(steny) → Map(id → {stena:[body…], pom:[body…] | null}) (v uzle môže mať koniec viac bodov).
+// Vlastník: tento súbor; zvonka telesaStien(steny) → Map(id → {stena:[body…], pom:[body…] | null}) (v uzle môže mať koniec viac bodov). napojeny(stena, 'a' | 'b', steny) → či je koniec na niečo napojený.
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, rovnake} from './rovina.js';
 
 // POKOS_MIN (21. 12. používateľ: „daj podľa teba najvhodnejšiu alternatívu“ → A): pri uhle medzi stenami ostrejšom ako POKOS_MIN° sa roh L nespraví pokosom –
@@ -103,6 +103,8 @@ function vUzle(w, k, steny) {
   const N = steny.filter(o => o !== w && o.pd === w.pd && (rovnake(o.a, w[k], TOL) || rovnake(o.b, w[k], TOL)));
   return N.length >= 2 ? [w, ...N] : null;
 }
+// koniec k steny w na niečom je: roh, uzol, styk T alebo pokračovanie v jednej priamke
+export const napojeny = (w, k, steny) => steny.some(o => o !== w && o.pd === w.pd && (rovnake(o.a, w[k], TOL) || rovnake(o.b, w[k], TOL))) || !!styk(w, k, jednotkovy(odcitaj(w.b, w.a)), steny);
 // koniec steny w v uzle: body od jej pravého po ľavý líc (vzhľadom na smer von z uzla)
 function uzol(w, k, V, cast, steny) {
   const P = w[k];

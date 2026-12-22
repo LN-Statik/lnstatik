@@ -1,12 +1,12 @@
 // Dolná lišta zákazky (22. 12. používateľ: „V2 – jedna svetelná línia, červené menej žiarivé“): jeden panel v strede, pevná šírka aj výška, bez rámčekov;
 //   aktívny režim a nástroj majú pod sebou bordovú čiaru, zapnutá pomôcka malú sivú, vypnutá je stlmená.
-//   vľavo: Výber · režimy Stavba · Krov · Kresba · Kóty · Úpravy | v strede: nástroje režimu (vždy SLOTY miest) | vpravo: Pomôcky (vyskakovacia lišta nad ikonou: prichytenie · orto · uhol · mriežka) · krok uhla ° · len toto podlažie · kolízie · celý pohľad (22. 12. používateľ: „na tie ostatné sprav jednu spoločnú ikonku“)
+//   vľavo: Výber · režimy Stavba · Krov · Kresba · Kóty · Úpravy | v strede: nástroje režimu (vždy SLOTY miest) | vpravo: Pomôcky (vyskakovacia lišta nad ikonou: prichytenie · orto · uhol · mriežka) · krok uhla ° · len toto podlažie · kontrola modelu · celý pohľad (22. 12. používateľ: „na tie ostatné sprav jednu spoločnú ikonku“)
 //   Časti spoločnej ikony svietia podľa toho, čo je zapnuté (štvorček prichytenie, roh orto, oblúk uhol). Pravé tlačidlo na nej, na prichytení, orte a uhle = nastavenia.
 // Režim sa prepne aj sám, keď sa zapne nástroj iného režimu (napr. z príkazového poľa). Bez súboru projektu (.lns) sa kresliť nedá – nástroje sú vypnuté.
 // Vlastník: tento súbor; zvonka dolnaLista({naMriezku, naCelyPohlad, naUkaz(ids), kreslenie, stav, zobrazenie}) → {prvok, mriezka(on), zrus()}.
 import {h, s} from '../spolocne/ui.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
-import {oknoKolizii} from './kolizieOkno.js';
+import {oknoKontroly} from './kontrolaOkno.js';
 import {oknoPomocok} from './nastaveniaPomocok.js';
 import {REZIMY, SLOTY, rezimNastroja} from './nastroje.js';
 
@@ -37,7 +37,7 @@ export function dolnaLista({naMriezku, naCelyPohlad, naUkaz, kreslenie: K, stav:
   const obalP = h('div', {trieda: 'zd-obal'}, bP, vysk), mimoP = ev => { if (!obalP.contains(ev.target)) otvorP(false); }, escP = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); otvorP(false); } };
   function otvorP(on) { vysk.hidden = !on; bP.classList.toggle('on', on); bP.setAttribute('aria-expanded', String(on)); const f = on ? 'addEventListener' : 'removeEventListener'; document[f]('pointerdown', mimoP, true); document[f]('keydown', escP, true); }
   const stav = h('div', {trieda: 'zd-g zd-stav'}, obalP, krok, odd(), len, tl(ikonaK('celyPohlad'), 'celý pohľad – ukáže celý model; aj dvojklik kolieskom', naCelyPohlad, {'data-pohlad': 'cely'}));
-  let okK = null; const bK = tl(ikonaK('kolizia'), 'kolízie modelu – zoznam miest, kde idú prvky cez seba; klik na riadok ich ukáže; tu sa dá vypnúť aj červená farba v modeli', K ? () => { if (okK && okK.otvorene()) okK.zavri(); else okK = oknoKolizii(stav, {S, Z, naUkaz}); obnov(); } : null, {'data-kolizie': ''}); stav.lastChild.before(bK);
+  let okK = null; const bK = tl(ikonaK('kolizia'), 'kontrola modelu – kolízie a chyby v kresbe; klik na riadok miesto ukáže, tlačidlo ho opraví', K ? () => { if (okK && okK.otvorene()) okK.zavri(); else okK = oknoKontroly(stav, {S, Z, naUkaz}); obnov(); } : null, {'data-kolizie': ''}); stav.lastChild.before(bK);
   const prvok = h('div', {trieda: 'zd'}, h('div', {trieda: 'zd-panel'}, seg, sloty, stav));
 
   function obnov() {      // nástroje režimu (vždy SLOTY miest), stav tlačidiel podľa nástroja a pomôcok
