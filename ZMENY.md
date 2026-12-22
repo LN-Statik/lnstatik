@@ -1,6 +1,26 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 08:37 – Kresba: oblúk, šrafa, pomocná, kóty (dĺžková, zarovnaná, uhlová, polomer), popis, text, výšková kóta v paletách dolnej lišty, 2D aj 3D; riadky prvkov a hladín oko · len tento · zámok; ikony stena S4, pomúrnica P3, strecha; podlažia v režime spojov sa rozbalia; pomúrnice v rohu bez medzery pri rozpore voľby; T napojenie steny kreslenej po líci; krajšia klikateľná šípka
+- `app/model/kresba.js`
+- `app/model/kresbaTvary.js`
+- `app/model/posun.js`
+- `app/model/steny.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/kresba3d.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/lavy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/prichytenie.js`
+- `app/zakazka/text3d.js`
+- `app/zakazka/uchopy.js`
+- `app/zakazka/uchopyKresby.js`
+- `app/zakazka/zakazka.js`
+- `app/zakazka/zobrazenie.js`
+
 ## 2026-12-21 23:34 – Pomúrnice: šikmý roh pokos, pravý preplátovanie, červené šípky prepínajú; kolmo na vodiacu čiaru; ľavá lišta J4 (Model/Spoje, symboly spojov – kostra), karta Prvky·Hladiny len pre aktívne podlažie, prepínače a rozbalenie podľa ukážky A
 - `app/model/steny.js`
 - `app/spoje/symboly.js`
@@ -401,6 +421,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/jadro/obrazovka.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css
 - `app/obrazovky/nastavenia.js` → dotýka sa: app/jadro/obrazovka.js, app/spolocne/styl.css
 - `app/spolocne/ui.js`
-
-## 2026-12-20 22:48 – meno správcu l.nagy namiesto ln (premenovanie existujúceho konta aj so zariadeniami)
-- (len dokumenty)

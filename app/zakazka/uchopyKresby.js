@@ -1,4 +1,4 @@
-// Úchopy kresby: čiara / obdĺžnik – vrchol ('v<i>') sa posúva voľne (aj s bodmi iných čiar v tom istom mieste), stred úseku ('s<i>') posúva celý úsek; kruh – stred ('c') posúva kruh,
+// Úchopy kresby: oblúk, kóty, popis, text, výšková kóta – ich body (začiatok, bod na oblúku, poloha kóty…); šrafa ako uzavretá čiara. Čiara / obdĺžnik – vrchol ('v<i>') sa posúva voľne (aj s bodmi iných čiar v tom istom mieste), stred úseku ('s<i>') posúva celý úsek; kruh – stred ('c') posúva kruh,
 // bod na obvode ('o') mení polomer. Napísané číslo: vrchol = vzdialenosť od predošlého bodu, úsek = posun, obvod = polomer.
 // Vlastník: tento súbor; zvonka uchopyKresby(p, z), navrhKresby(prvky, u, K, dlzka), popisKresby(u, novy).
 import {odcitaj, jednotkovy, plus, dlzka} from '../model/rovina.js';
@@ -7,8 +7,8 @@ const stred = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], mm = v => Math.r
 export function uchopyKresby(p, z) {
   const u = (k, bod, pevny) => ({id: p.id, k, bod, os: bod, pevny: pevny || bod, z, kresba: true});
   if (p.typ === 'kruh') return [u('c', p.s), u('o', [p.s[0] + p.r, p.s[1]], p.s)];
-  const B = p.body, n = B.length, U = B.map((b, i) => u('v' + i, b, i ? B[i - 1] : (p.zavreta ? B[n - 1] : null)));
-  for (let i = 0; i < n - (p.zavreta ? 0 : 1); i++) U.push(u('s' + i, stred(B[i], B[(i + 1) % n])));
+  const B = p.body, n = B.length, zav = p.zavreta || p.typ === 'srafa', U = B.map((b, i) => u('v' + i, b, i ? B[i - 1] : (zav ? B[n - 1] : null)));
+  if (p.typ === 'ciara' || p.typ === 'srafa') for (let i = 0; i < n - (zav ? 0 : 1); i++) U.push(u('s' + i, stred(B[i], B[(i + 1) % n])));      // ostatné (oblúk, kóty, texty…): len ich body
   return U;
 }
 export function navrhKresby(prvky, u, K, dl) {

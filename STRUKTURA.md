@@ -23,8 +23,9 @@ app/
     projektKarta.js         karta Projekt: Stavba · Sneh · Vietor · Stále / Premenné zaťaženia · Skladby (zadanie, knižnica skladieb v počítači)
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
-    kresba3d.js             kresba na ploche (hrubé čiary, typy čiar) – rovnako 2D aj 3D
-    lavy.js                 ľavá lišta: ikony + podlažia ako čipy; vysúvacia karta Podlažia · Prvky · Hladiny (zatvorí sa klikom mimo)
+    kresba3d.js             kresba na ploche (hrubé čiary, typy čiar, vyplnené šípky, texty) – rovnako 2D aj 3D
+    text3d.js               text na ploche (textúra z plátna, leží v rovine podlažia)
+    lavy.js                 ľavá lišta: režimy Model / Spoje, čipy podlaží alebo symboly spojov; karta Prvky · Hladiny (aktívne podlažie; oko · len tento · zámok)
     pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)
     panel.js                okno nad plochou (panely aj Správca projektu): stmavenie, okno v strede, hlavička, ×, Esc, klik mimo
@@ -42,6 +43,7 @@ app/
     upravy.js               úpravy stien: posun konca (úchop), posun líca, hrúbka s lícom na mieste, os z líca, napojenie na roh líca inej steny – rohy ostávajú spojené
     posun.js                posun vybratých prvkov o vektor (stena s pomúrnicou, strecha, kus pomúrnice, kresba)
     kresba.js               kresba: čiara, obdĺžnik, kruh; štýl (hrúbka, farba, typ čiary s popisom, mierka typu), čiarky podľa vzoru
+    kresbaTvary.js          oblúk, šrafa, pomocná, kóty (dĺžková, uhlová, polomer), popis, text, výšková kóta – čo sa z bodov kreslí
     pomurnica.js            pomúrnica ako samostatný prvok: naviazaná na stenu, po ručnej úprave vlastné kusy (posun, konce, rozdelenie, naviazanie späť)
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)
     zmazanie.js             zmazanie vybratých prvkov (steny, strechy, kusy pomúrnice) – jeden vlastník pre Delete aj tlačidlo
@@ -90,3 +92,5 @@ server/                     STARÝ server (frozen) – drží databázu projekto
 - **Prihlásenie:** výzva → podpis zariadenia + meno + heslo → (prvé: QR overovacej appky → kód → 10 záložných kódov) → známe zariadenie = relácia · nové = kód z appky → čaká → správca schváli s kódom → relácia.
 - **Relácia:** token len v pamäti karty (sessionStorage), na serveri len odtlačok; 12 h najviac, 2 h nečinnosť; zamietnutie zariadenia ju ukončí.
 - **Projekty:** obrazovka → volaj('/projekty') → server overí reláciu v jadre → projekty.js číta databázu projektov.
+
+app/spoje/symboly.js   symboly spojov pre ľavú lištu (zatiaľ kostra – zloženie a pravidlá prídu zo servera)

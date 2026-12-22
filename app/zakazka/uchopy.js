@@ -10,7 +10,7 @@ import {telesaStien} from '../model/steny.js';
 import {jePom, rozlozId, prevezmi, posunKus, koniecKus} from '../model/pomurnica.js';
 import {uchopyStrechy, navrhStrechy, popisStrechy} from './uchopyStrechy.js';
 import {uchopyKresby, navrhKresby, popisKresby} from './uchopyKresby.js';
-import {jeKresba} from '../model/kresba.js';
+import {jeKresba, druhKresby} from '../model/kresba.js';
 
 const priamka = w => { const u = jednotkovy(odcitaj(w.b, w.a)); return {P: plus(w.a, kolmy(u), odOsi(w.ref, w.t)), u}; };      // čiara steny (+ = doľava od smeru a→b)
 // roh čiary steny na konci k: priesečník s čiarou jedinej napojenej steny, inak kolmo od konca osi
@@ -33,7 +33,7 @@ export function zoznamUchopov(prvky, vybrane, vybratelna, zSteny) {
     return [['a', k.a, k.b], ['stred', S, S], ['b', k.b, k.a]].map(([kk, bod, pevny]) => ({id, k: kk, bod, os: bod, pevny, z, pom: true}));
   });
   const strechy = prvky.filter(p => p.typ === 'strecha' && vybrane.has(p.id) && vybratelna(p, 'strecha')).flatMap(r => uchopyStrechy(r, zSteny(r)));
-  const kresba = prvky.filter(p => jeKresba(p) && vybrane.has(p.id) && vybratelna(p, p.typ)).flatMap(p => uchopyKresby(p, zSteny(p)));
+  const kresba = prvky.filter(p => jeKresba(p) && vybrane.has(p.id) && vybratelna(p, druhKresby(p))).flatMap(p => uchopyKresby(p, zSteny(p)));
   return steny.concat(pom, strechy, kresba);
 }
 // kus pomúrnice i steny w (pri naviazanej jej prevzatá podoba – na kópii, model sa nemení)

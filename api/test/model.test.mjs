@@ -119,6 +119,15 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     chk('šikmý roh: pomúrnice pokosom (nie kolmo)', Math.abs(B[2][0] - B[3][0]) > 20 && kolizie(W, () => 0).length === 0, JSON.stringify(B));
     const R = rohyPomurnic([st2('s1', [0, 0], [6000, 0]), st2('s2', [6000, 0], [6000, 4000])]);
     chk('šípky pomúrnic: pravouhlý roh – len skrátená (novšia) strana', R.length === 1 && R[0].w.id === 's2' && R[0].k === 'a' && rohyPomurnic(W).length === 0, JSON.stringify(R.map(r => [r.w.id, r.k])));
+    { // T po líci: os konca kúsok pred stenou, roh konca sa jej dotýka → koniec dorezaný na líc (bez medzery)
+      const V = [st2('s1', [0, 0], [6000, 0]), st2('s9', [4000, -4000], [3000, -185])], S9 = telesaStien(V).get('s9').stena, Y = S9.map(q => q[1]).sort((a, b) => b - a);
+      chk('T po líci: šikmá stena dorezaná na líc druhej', Math.abs(Y[0] + 150) < 1 && Math.abs(Y[1] + 150) < 1, JSON.stringify(S9));
+    }
+    for (const [r1, r2] of [['s', 's'], ['p', 'p']]) {      // rozpor vo voľbe (obe skrátené / obe predĺžené) → práve jedna predĺžená, bez medzery aj prekrytia
+      const V = [st2('s1', [0, 0], [6000, 0]), st2('s2', [6000, 0], [6000, 4000])]; V[0].pom.rohy = {b: r1}; V[1].pom.rohy = {a: r2};
+      const T = telesaStien(V), x1 = Math.max(...T.get('s1').pom.map(q => q[0])), y2 = Math.min(...T.get('s2').pom.map(q => q[1]));
+      chk('roh pomúrnic: rozpor ' + r1 + '/' + r2 + ' → jedna predĺžená', rohyPomurnic(V).length === 1 && kolizie(V, () => 0).length === 0 && (Math.abs(x1 - 6072.5) < 1 ? Math.abs(y2 - 72.5) < 1 : Math.abs(x1 - 5927.5) < 1 && Math.abs(y2 + 72.5) < 1), x1 + ' / ' + y2);
+    }
   }
   { // posun: stena aj s kusmi pomúrnice, plocha = celá strecha, kus pomúrnice sám, kresba
     const w = st('s1', [0, 0], [6000, 0]); w.pom = {s: 145, v: 45, kusy: [{a: [0, 0], b: [3000, 0], s: 145, v: 45}]};

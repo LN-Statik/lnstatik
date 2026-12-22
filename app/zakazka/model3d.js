@@ -7,7 +7,7 @@ import {obrys} from '../model/obrys.js';
 import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
 import {plochyStrechy, idPlochy} from '../model/strecha.js';
 import {VZHLAD} from './materialy.js';
-import {jeKresba} from '../model/kresba.js';
+import {jeKresba, druhKresby} from '../model/kresba.js';
 import {objektyKresby} from './kresba3d.js';
 
 const M = 0.001;      // mm → m
@@ -61,9 +61,10 @@ export function model3d(SC, S, Z) {
           const id = idPlochy(s, f.hrana), vyb = vybS || vyber(id), nad = s.id === nadId || id === nadId;      // plocha je samostatne vyberateľná časť strechy
           const ms = pridaj(plosa(f.body), priesvitny(vyb ? MAT.vyberStrechy : MAT.strecha, prieh(s)), priesvitny(vyb ? HRANA.vyber : nad ? HRANA.nad : HRANA.strecha, prieh(s)), id, c, true); if (Z.vybratelny(s, 'strecha')) vybratelne.push(ms); }); }
     }
-    for (const c of prvky.filter(jeKresba)) { if (!Z.viditelny(c, c.typ)) continue;      // kresba: výber a zvýraznenie menia len farbu
-      for (const o of objektyKresby(c, pd(c.pd).z, vyber(c.id) ? 'vyber' : c.id === nadId ? 'nad' : null)) { o.userData.id = c.id; o.material = priesvitny(o.material, prieh(c)); skupina.add(o); } }
-    obal.setFromObject(skupina); SC.kresli();
+    for (const c of prvky.filter(jeKresba)) { if (!Z.viditelny(c, druhKresby(c))) continue;      // kresba: výber a zvýraznenie menia len farbu
+      for (const o of objektyKresby(c, pd(c.pd).z, vyber(c.id) ? 'vyber' : c.id === nadId ? 'nad' : null)) { o.userData.id = c.id; o.userData.nekonecna = c.typ === 'pomocna'; o.material = priesvitny(o.material, prieh(c)); skupina.add(o); } }
+    obal.makeEmpty(); for (const o of skupina.children) if (!o.userData.nekonecna) obal.expandByObject(o);      // pomocná priamka (±500 m) nemení celý pohľad
+    SC.kresli();
   }
   S.naZmenu(prestav); Z.naZmenu(prestav); prestav();
   return {

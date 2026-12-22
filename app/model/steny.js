@@ -54,17 +54,22 @@ function styk(w, k, u, steny) {
         const roh = zn => priesecnik(plus(w.a, kolmy(u), zn * sw * hw), u, plus(o.a, no, zn * so * ho), uo);      // +1 vnútorný, −1 vonkajší roh
         const I = roh(1), V = roh(-1); return I && V ? [I, jednotkovy(odcitaj(V, I))] : lic(strana)(cast); };
     }
-    const t = skalar(odcitaj(P, o.a), uo), L = skalar(odcitaj(o.b, o.a), uo), d = vektorovy(uo, odcitaj(P, o.a));
-    if (t > TOL && t < L - TOL && Math.abs(d) <= o.t / 2 + TOL) return lic(-strana);      // T: koniec na stene o (na osi, v nej alebo na jej líci) → bližší líc
+    // T: koniec na stene o (na osi, v nej alebo na jej líci) → bližší líc. Stena kreslená po líci (22. 12. používateľ: „ak sa chytám prednej hrany steny, nenapojí sa“):
+    // stačí, že sa steny dotkne roh konca (os môže byť kúsok pred ňou)
+    const L = skalar(odcitaj(o.b, o.a), uo), n = kolmy(u), dotyk = [0, 1, -1].some(zn => { const F = plus(P, n, zn * w.t / 2), t = skalar(odcitaj(F, o.a), uo);
+      return t > TOL && t < L - TOL && Math.abs(vektorovy(uo, odcitaj(F, o.a))) <= o.t / 2 + TOL; });
+    if (dotyk) return lic(-strana);
   }
   return null;
 }
 
-// ktorá z dvoch pomúrnic v rohu je predĺžená: výslovná voľba na jednej z nich, inak staršia stena (skôr v zozname)
+// ktorá z dvoch pomúrnic v rohu je predĺžená: výslovná voľba na jednej z nich, inak staršia stena (skôr v zozname).
+// Rozpor (obe 'p' alebo obe 's' – napr. po presune stien) rozhodne voľba staršej steny – vždy práve jedna predĺžená (22. 12. používateľ: „v rohu ešte stále anomália“)
 function predlzena(w, k, o, kO, steny) {
-  const a = w.pom && w.pom.rohy && w.pom.rohy[k], b = o.pom && o.pom.rohy && o.pom.rohy[kO];
-  if (a) return a === 'p'; if (b) return b === 's';
-  return steny.indexOf(w) < steny.indexOf(o);
+  const a = w.pom && w.pom.rohy && w.pom.rohy[k], b = o.pom && o.pom.rohy && o.pom.rohy[kO], starsia = steny.indexOf(w) < steny.indexOf(o);
+  const pa = a ? a === 'p' : null, pb = b ? b === 's' : null;      // obe hovoria: „w je predĺžená“
+  if (pa !== null && pb !== null && pa !== pb) return starsia ? pa : pb;
+  return pa !== null ? pa : pb !== null ? pb : starsia;
 }
 const PRAVY_TOL = 5;      // ° – roh sa berie ako pravouhlý (pomúrnice preplátované kolmo)
 const pravyUhol = (d1, d2) => Math.abs(skalar(jednotkovy(d1), jednotkovy(d2))) < Math.sin(PRAVY_TOL * Math.PI / 180);

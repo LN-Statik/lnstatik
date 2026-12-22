@@ -2,7 +2,10 @@
 //   čiara / obdĺžnik: {typ: 'ciara', body: [[x, y]…], zavreta}  – obdĺžnik je uzavretá čiara so 4 bodmi
 //   kruh:             {typ: 'kruh', s: [x, y], r}
 //   štýl (každý prvok): hrubka (mm na výkrese), farba (#RRGGBB), ciara (kľúč z TYPY), mierka (typu čiary)
-// Vlastník: tento súbor; zvonka STYL (predvolený), HRUBKY, FARBY, TYPY, VZORY, tvarKresby(nastroj, body, K), jeKresba(p), ciaryKresby(p) → [[bod…], zavreta], useky(p) → [[a, b]…] (čiarky typu čiary), dlzkaKresby(p), platnaKresba(p).
+//   ďalšie (oblúk, šrafa, pomocná, kóty, popis, text, výšková kóta – 22. 12.): body + vlastnosti, tvar v kresbaTvary.js; text a kóty majú výšku písma vp (mm)
+// Vlastník: tento súbor; zvonka STYL (predvolený), HRUBKY, FARBY, TYPY, VZORY, tvarKresby(nastroj, body, K), jeKresba(p), druhKresby(p), ciaryKresby(p) → [[[bod…], zavreta]…],
+//   obsahKresby(p) → {ciary, plochy, texty}, useky(p) → [[a, b]…] (čiarky typu čiary), dlzkaKresby(p), platnaKresba(p).
+import {TVARY, VZORY_SRAFY, tvar, sirkaTextu} from './kresbaTvary.js';
 
 export const HRUBKY = [0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2];      // mm (rad hrúbok čiar na výkresoch)
 export const FARBY = ['#E6E9EE', '#9AA4AE', '#E5484D', '#F2D46B', '#5DCAA5', '#4A8CFF', '#AFA9EC'];      // bez oranžovej (zásady UI)
@@ -22,30 +25,55 @@ export const TYPY = [
 ];
 const VLNA = [4, 1.5];      // vlnovka: dĺžka vlny a výška kmitu (mm pri mierke 1)
 export const VZORY = Object.fromEntries(TYPY.map(t => [t[0], t[3]]));
-export const STYL = {hrubka: 0.25, farba: FARBY[0], ciara: 'plna', mierka: 20};
+export const STYL = {hrubka: 0.25, farba: FARBY[0], ciara: 'plna', mierka: 20, vp: 150};
 const KRUH_USEKY = 96, MAX_USEKOV = 20000;
 
-// tvar počas kreslenia: obdĺžnik z dvoch protiľahlých rohov, kruh zo stredu a bodu na obvode, čiara z bodov a kurzora
-export function tvarKresby(nastroj, body, K) {
-  const a = body[0]; if (!a || !K) return null;
+// nástroj → typ prvku (kóta zarovnaná je kóta so smerom 'z'); druh = riadok v ľavom paneli
+const TYP_NASTROJA = {kotaZ: 'kota'}, DRUH = {kotaU: 'kota', kotaR: 'kota', popis: 'text'};
+export const jeKresba = p => !!p && (p.typ === 'ciara' || p.typ === 'kruh' || Object.hasOwn(TVARY, p.typ));
+export const druhKresby = p => DRUH[p.typ] || p.typ;
+// tvar počas kreslenia: obdĺžnik z dvoch protiľahlých rohov, kruh zo stredu a bodu na obvode, čiara z bodov a kurzora;
+// ostatné z kliknutých bodov a kurzora (kým nie sú všetky body, chýbajúce = kurzor)
+export function tvarKresby(nastroj, body, K, t = 'Text') {
+  const a = body[0] || (TVARY[TYP_NASTROJA[nastroj] || nastroj] === 1 ? K : null); if (!a || !K) return null;      // jednobodové (text, výšková kóta) aj pred klikom
   if (nastroj === 'obdlznik') return {typ: 'ciara', body: [a, [K[0], a[1]], K, [a[0], K[1]]], zavreta: true};
   if (nastroj === 'kruh') return {typ: 'kruh', s: a, r: Math.round(Math.hypot(K[0] - a[0], K[1] - a[1]))};
-  return {typ: 'ciara', body: body.concat([K]), zavreta: false};
+  const typ = TYP_NASTROJA[nastroj] || nastroj, n = TVARY[typ], B = body.concat([K]);
+  if (n === undefined) return {typ: 'ciara', body: B, zavreta: false};
+  if (typ === 'srafa') return B.length >= 3 ? {typ, body: B, vzor: 'sikma', roz: 100, uhol: 45} : {typ: 'ciara', body: B, zavreta: false};
+  while (B.length < n) B.push(K.slice());
+  const p = {typ, body: B.slice(0, n), t};
+  if (typ === 'kota') { if (body.length < 2) return {typ: 'ciara', body: [a, K], zavreta: false}; p.smer = nastroj === 'kotaZ' ? 'z' : smerKoty(B[0], B[1], B[2]); }
+  if ((typ === 'kotaU' && body.length < 3) || (typ === 'obluk' && body.length < 2)) return {typ: 'ciara', body: body.concat([K]), zavreta: false};
+  return p;
 }
-export const jeKresba = p => p && (p.typ === 'ciara' || p.typ === 'kruh');
-// lomené čiary prvku: kruh = mnohouholník s KRUH_USEKY úsekmi
-export function ciaryKresby(p) {
+// vodorovná alebo zvislá kóta podľa toho, kam je ťahaná poloha (ako pri kótovaní na výkrese)
+export function smerKoty(a, b, c) {
+  const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+  const vonY = c[1] > y1 || c[1] < y0, vonX = c[0] > x1 || c[0] < x0;
+  return vonY && !vonX ? 'h' : vonX && !vonY ? 'v' : Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? 'h' : 'v';
+}
+export const obsahKresby = p => p.typ === 'ciara' || p.typ === 'kruh' ? {ciary: [{B: ciaryJednej(p)[0], zav: ciaryJednej(p)[1], vzor: true}], plochy: [], texty: []} : tvar(p);
+// lomené čiary prvku (na prichytenie a výber): kruh = mnohouholník s KRUH_USEKY úsekmi; text = obdĺžnik okolo
+function ciaryJednej(p) {
   if (p.typ === 'kruh') return [Array.from({length: KRUH_USEKY}, (_, i) => { const u = i / KRUH_USEKY * 2 * Math.PI; return [p.s[0] + Math.cos(u) * p.r, p.s[1] + Math.sin(u) * p.r]; }), true];
   return [p.body, !!p.zavreta];
+}
+export function ciaryKresby(p, sTextom = false) {
+  const O = obsahKresby(p), L = O.ciary.map(c => [c.B, c.zav]).concat(O.plochy.map(B => [B, true]));
+  if (sTextom) for (const t of O.texty) { const w = sirkaTextu(t.t, t.vp), c = Math.cos(t.u), s = Math.sin(t.u), x0 = t.zar === 'stred' ? -w / 2 : 0, r = ([x, y]) => [t.p[0] + x * c - y * s, t.p[1] + x * s + y * c];
+    L.push([[[x0, 0], [x0 + w, 0], [x0 + w, t.vp], [x0, t.vp]].map(r), true]); }
+  return L;
 }
 // úseky na kreslenie: plná = hrany lomenej čiary; prerušovaná = čiarky podľa vzoru × mierka, vzor plynule pokračuje cez vrcholy
 // (priveľa čiarok, napr. drobný vzor na veľmi dlhej čiare, sa kreslí plnou – nič sa nezasekne)
 export function useky(p) {
-  const [B, zav] = ciaryKresby(p), n = B.length, H = []; for (let i = 0; i < n - (zav ? 0 : 1); i++) H.push([B[i], B[(i + 1) % n]]);
-  if (p.ciara === 'vlnovka') return vlnovka(H, p.mierka);
-  const V = (VZORY[p.ciara] || []).map(v => v * p.mierka), per = V.reduce((a, b) => a + b, 0);
-  if (!per || dlzkaKresby(p) / per * V.length / 2 > MAX_USEKOV) return H;
-  const out = []; let j = 0, zost = V[0];      // j = časť vzoru (párne = čiarka), zost = koľko z nej ešte ostáva
+  const hrany = (B, zav) => { const n = B.length, H = []; for (let i = 0; i < n - (zav ? 0 : 1); i++) H.push([B[i], B[(i + 1) % n]]); return H; };
+  const O = obsahKresby(p), plne = O.ciary.filter(c => !c.vzor).flatMap(c => hrany(c.B, c.zav)), H = O.ciary.filter(c => c.vzor).flatMap(c => hrany(c.B, c.zav));
+  if (p.ciara === 'vlnovka') return plne.concat(vlnovka(H, p.mierka));
+  const V = (VZORY[p.ciara] || []).map(v => v * p.mierka), per = V.reduce((a, b) => a + b, 0), L = H.reduce((s, [a, b]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+  if (!per || L / per * V.length / 2 > MAX_USEKOV) return plne.concat(H);
+  const out = plne; let j = 0, zost = V[0];      // j = časť vzoru (párne = čiarka), zost = koľko z nej ešte ostáva
   for (const [a, b] of H) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]); let t = 0; const bod = u => [a[0] + (b[0] - a[0]) * u / L, a[1] + (b[1] - a[1]) * u / L];
     while (t < L) { const k = Math.min(L, t + zost); if (j % 2 === 0) out.push([bod(t), bod(k)]); zost -= k - t; t = k; if (zost <= 1e-9) { j = (j + 1) % V.length; zost = V[j]; } }
@@ -62,13 +90,21 @@ function vlnovka(H, mierka) {
 }
 export function dlzkaKresby(p) {
   if (p.typ === 'kruh') return 2 * Math.PI * p.r;
+  if (p.typ !== 'ciara') return obsahKresby(p).ciary.filter(c => c.vzor).reduce((s, c) => s + dlzkaKresby({typ: 'ciara', body: c.B, zavreta: c.zav}), 0);
   const B = p.body, n = B.length; let L = 0; for (let i = 0; i < n - (p.zavreta ? 0 : 1); i++) { const a = B[i], b = B[(i + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); }
   return L;
 }
 // kontrola pri načítaní súboru: chybné hodnoty štýlu sa nahradia predvolenými, nezmyselný tvar = prvok sa zahodí (false)
 export function platnaKresba(p) {
   const bod = q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite);
-  if (p.typ === 'kruh' ? !(bod(p.s) && p.r > 0) : !(Array.isArray(p.body) && p.body.length >= 2 && p.body.every(bod))) return false;
+  const n = TVARY[p.typ], tvarOk = p.typ === 'kruh' ? bod(p.s) && p.r > 0 : Array.isArray(p.body) && p.body.every(bod) && (n ? p.body.length === n : p.body.length >= (p.typ === 'srafa' ? 3 : 2));
+  if (!tvarOk) return false;
+  if ((p.typ === 'text' || p.typ === 'popis') && !(typeof p.t === 'string' && p.t.trim())) return false;
+  if (p.typ === 'kota' && !['h', 'v', 'z'].includes(p.smer)) p.smer = 'z';
+  if (p.typ === 'srafa') { if (!VZORY_SRAFY.some(([k]) => k === p.vzor)) p.vzor = 'sikma'; if (!(p.roz > 0)) p.roz = 100; if (!Number.isFinite(p.uhol)) p.uhol = 45; }
+  if (p.typ === 'vyska' && !Number.isFinite(p.v)) p.v = 0;
+  if (p.typ === 'text' && !Number.isFinite(p.u)) p.u = 0;
+  if (!(p.vp > 0)) p.vp = STYL.vp;
   if (!HRUBKY.includes(p.hrubka)) p.hrubka = STYL.hrubka;
   if (!/^#[0-9A-Fa-f]{6}$/.test(p.farba || '')) p.farba = STYL.farba;
   if (!TYPY.some(([k]) => k === p.ciara)) p.ciara = STYL.ciara;

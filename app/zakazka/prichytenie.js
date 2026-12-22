@@ -7,7 +7,8 @@
 // Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana} | null.
 import {telesaStien} from '../model/steny.js';
 import {telesaPom} from '../model/pomurnica.js';
-import {ciaryKresby, jeKresba} from '../model/kresba.js';
+import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
+import {kruhZ3} from '../model/kresbaTvary.js';
 import {odcitaj, priesecnik} from '../model/rovina.js';
 
 // [kľúč, názov, predvolene zapnuté]
@@ -34,10 +35,16 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set()}) {
   }
   for (const r of prvky) {
     if (r.typ === 'strecha' && viditelny(r, 'strecha')) { const pd = podlazie(r.pd); pridaj(r.body, pd.z + pd.h + (r.dz || 0), true, false); }
-    if (jeKresba(r) && viditelny(r, r.typ)) {
-      const z = podlazie(r.pd).z;
-      if (r.typ === 'kruh') { kruhy.push([r.s, r.r, z]); body.push([r.s[0], r.s[1], z, 'stred']); for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) body.push([r.s[0] + dx * r.r, r.s[1] + dy * r.r, z, 'kvadrant']); continue; }
-      const [B, zav] = ciaryKresby(r); pridaj(B, z, zav, true, r.id);
+    if (jeKresba(r) && viditelny(r, druhKresby(r))) {
+      const z = podlazie(r.pd).z, bod = (q, d) => body.push([q[0], q[1], z, d]);
+      if (r.typ === 'kruh') { kruhy.push([r.s, r.r, z]); bod(r.s, 'stred'); for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) bod([r.s[0] + dx * r.r, r.s[1] + dy * r.r], 'kvadrant'); continue; }
+      if (r.typ === 'ciara' || r.typ === 'srafa') { pridaj(r.body, z, r.typ === 'srafa' || r.zavreta, true, r.id); continue; }
+      if (r.typ === 'obluk' || r.typ === 'pomocna') {      // oblúk: konce, stred oblúka a kruhu, hrany; pomocná: body a priamka
+        const [B] = ciaryKresby(r)[0]; bod(r.body[0], 'koncove'); bod(r.body[r.body.length - 1], 'koncove');
+        if (r.typ === 'obluk') { const k = kruhZ3(...r.body); bod(B[Math.floor(B.length / 2)], 'stredy'); if (k) { bod(k.s, 'stred'); kruhy.push([k.s, k.r, z]); } }
+        if (!bez.has(r.id)) hranyObrysu(B, false).forEach(H => hrany.push([H[0], H[1], z]));
+        continue; }
+      bod(r.body[0], 'koncove');      // kóty, popisy, texty: len hlavný bod
     }
   }
   if (hrany.length <= MAX_HRAN_PRIESECNIKY) for (let i = 0; i < hrany.length; i++) for (let j = i + 1; j < hrany.length; j++) { const X = prienik(hrany[i], hrany[j]); if (X) body.push([X[0], X[1], hrany[i][2], 'priesecnik']); }
