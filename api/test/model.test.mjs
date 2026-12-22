@@ -230,6 +230,18 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   S = [st('s1', sm(150), [0, 0]), st('s2', [0, 0], sm(0)), st('s3', [0, 0], sm(265))]; T = telesaStien(S);
   chk('uzol A (odklon 30°): každá stena po uhlopriečky k susedným, v strede bod uzla', S.every(w => obsahuje(T.get(w.id).stena, 0, 0)) && obsahuje(T.get('s1').stena, 40.19, 150) && obsahuje(T.get('s2').stena, 40.19, 150), JSON.stringify(S.map(w => T.get(w.id).stena)));
 }
+{ // krátky kus v rohu so šikmou stenou (22. 12.): bez prieniku, bez medzery, obrys ako celý roh; zrkadlovo, opačné smery, kolmo, zľava aj sprava
+  const zle = [];
+  for (const L of [20, 60, 157, 340, 400, 1500]) for (const sm of [[4650, 4800], [4650, -4800], [0, 4000], [-4650, 4800]]) for (const otoc of [0, 1, 2, 4, 7]) for (const zn of [1, -1]) {
+    const o = (i, a, b) => otoc >> i & 1 ? [b, a] : [a, b], z = p => [p[0] * zn, p[1]];
+    const S = [st('s1', ...o(0, z([-5000, 0]), [0, 0])), st('s2', ...o(1, [0, 0], z(sm))), st('s3', ...o(2, [0, 0], z([L, 0])))], T = telesaStien(S), B = S.map(w => T.get(w.id).stena), O = obrys(B);
+    const konce = O.flatMap(x => x.hrany).flat(), volne = konce.filter(p => konce.filter(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1).length < 2);      // uzavretý spoločný obrys = bez medzery
+    if (kolizie(S, () => 0).length || volne.length) zle.push([L, sm, otoc, zn, kolizie(S, () => 0).length, volne.length].join('/'));
+  }
+  chk('krátky kus v rohu troch stien: bez prieniku a medzery', !zle.length, zle.slice(0, 6).join(' | ') + ' … ' + zle.length);
+  const B = telesaStien([st('s1', [-5000, 0], [0, 0]), st('s2', [0, 0], [4650, 4800]), st('s3', [0, 0], [157, 0])]);
+  chk('krátky kus: končí rovno, šikmá dosadne aj na jeho čelo', B.get('s3').stena.every(p => p[0] > -1 && p[0] < 158) && B.get('s2').stena.filter(p => Math.abs(p[0] - 157) < 1).length === 2, JSON.stringify([...B.values()].map(x => x.stena)));
+}
 { // pomúrnica ako samostatný prvok: prevzatie (pokos z rohu ostane), predĺženie, posun, rozdelenie, naviazanie, zmazanie, kontrola súboru
   const S = [st('s1', [0, 0], [6000, 0]), st('s2', [6000, 0], [6000, 4000])], w = S[0]; prevezmi(w, telesaStien(S).get('s1').pom); const k = w.pom.kusy[0];
   chk('pomúrnica: prevzatie – os steny, kolmý koniec v rohu ostane', bod(k.a, 0, 0) && Math.abs(k.b[0] - 6072.5) <= 1 && Math.abs(Math.abs(k.kb[1]) - 1) < 1e-6, JSON.stringify(k));

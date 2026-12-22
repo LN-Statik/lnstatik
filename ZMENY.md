@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 11:13 – Krátky kus steny v rohu troch stien: končí rovno a šikmá stena dosadne aj na jeho čelo (bez prieniku a medzery)
+- `app/model/steny.js`
+
 ## 2026-12-22 11:03 – Dolná lišta: názvy režimov bližšie s jemným oddeľovačom, Úpravy ako samostatný režim (Posunúť; Kopírovať, Zrkadliť, Otočiť pripravené)
 - `app/spolocne/ikonyK.js`
 - `app/spolocne/styl.css`
@@ -451,7 +454,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 
 ## 2026-12-21 04:55 – stará appka zmrazená na app.lnstatik.sk/test (kópia z vetvy stara-appka, oddelená od novej, stráži kontrola)
 - (len dokumenty)
-
-## 2026-12-21 04:52 – výber zákazky: preč poznámky o priečinkoch a o otváraní
-- `app/obrazovky/projekty.js`
-- `app/spolocne/styl.css`
