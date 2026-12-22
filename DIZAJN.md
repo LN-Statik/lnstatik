@@ -29,6 +29,6 @@
 - Názov nástroja musí presne hovoriť, čo s ním robím (22. 12.): Priečna väzba (krokvy), Pozdĺžna väzba (väznica so stĺpikmi), Nosník (trám, prievlak, preklad). Krov je názov celku, nie nástroja.
 
 - Hrany strešnej roviny (22. 12., fialová bola „moc výrazná“): tmavšia sivá #737C87 – rovnako v 2D, 3D, reze aj obrázku odkvapu; plocha strechy len naznačená (0,08).
-- Rez: modré body = obrys na vonkajšej hrane, červené = spoločné uzly výplne na osi, svetlé = konce vybratého prúta; osi reziva jemné modré (22. 12.).
+- Rez: modré body = obrys na vonkajšej hrane, červené = spoločné uzly výplne na vnútornej hrane pásu, šípky na koncoch prúta (v osi = celý / zarezaný, po bokoch = tá hrana ide uzlom); výber body nemení, modré a červené sú rovnako výrazné; osi reziva jemné modré (22. 12.).
 - Dolná lišta v strede celej plochy, ľavý panel končí nad ňou (22. 12.). Lišta nemení šírku – dlhší zoznam ide do ponuky nad tlačidlom.
 - Nápoveda (22. 12.): názov tučne, pod ním najviac 3–4 krátke kroky, klávesy ako štítky; žiadna tabuľka prehliadača.

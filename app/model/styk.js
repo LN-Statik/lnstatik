@@ -1,0 +1,32 @@
+// Styk diagonál na hrane pásu (22. 12. používateľ: „rezivá vždy idú k sebe, nie sú odsadené“). Zmerané na 160 stykoch skutočných väzníkov:
+//   Uzol leží na VNÚTORNEJ hrane pásu, nie na jeho osi. V uzle ide jeden prút celý (dosadne rovným rezom na pás), ostatné sa zarežú po jeho boku – na hrane pásu sa drevá dotýkajú presne v rohu.
+//   dva prúty: celý je strmší k pásu a uzlom ide jeho HRANA (os je posunutá o pol šírky), zarezanému ide uzlom OS; rovnako strmé: obom ide uzlom os a delí ich os uhla
+//   tri a viac: celý je najstrmší a uzlom ide jeho os, susedom ide os cez jeho roh na hrane pásu, ďalším cez roh suseda
+//   Každý koniec sa dá prestaviť: p.pa / p.pb = 1 → tento ide celý; p.oa / p.ob = 's' | 'l' | 'p' → uzlom ide os, ľavá alebo pravá hrana prúta. Bez nich platí pravidlo.
+// Vlastník: tento súbor (čistý výpočet); zvonka NA_HRANE (druhy koncov), styky(O, W) – prútom O = [{i, p, A, B}] posunie osi A, B a vráti Map(prút → {a?, b?}), koniec = {plny, poloha, pocet, susedia: [{i, kon}] od najstrmšieho, rez: {o} po boku prúta | {n} po osi uhla | null}.
+import {odcitaj, jednotkovy, skalar} from './rovina.js';
+
+export const NA_HRANE = new Set(['hs', 'dv']);
+const SPOLU = 3, ROVNAKE = 0.75 * Math.PI / 180, MIN_SIN = 0.05;      // mm; rozdiel sklonov, ktorý sa berie ako rovnaký
+
+export function styky(O, W) {
+  const out = new Map(O.map(o => [o, {}])), G = [];
+  for (const o of O) if (!o.p.d) for (const [kon, X, Y] of [['a', 'A', 'B'], ['b', 'B', 'A']]) { const k = o.p[kon][1]; if (!NA_HRANE.has(k) || !W.na[k]) continue;
+    const N = o[X].slice(), g = G.find(q => q.k === k && Math.abs(q.N[0] - N[0]) <= SPOLU), e = {o, kon, X, Y}; if (g) g.E.push(e); else G.push({k, N, E: [e]}); }
+  for (let krok = 0; krok < 4; krok++) {      // posun osi trochu zmení sklon – po pár krokoch sa ustáli
+    const nove = [];
+    for (const {k, N, E} of G) {
+      const f = W.na[k], t = jednotkovy([2, f(N[0] + 1) - f(N[0] - 1)]), n = [-t[1], t[0]];
+      for (const e of E) { const v = jednotkovy(odcitaj(e.o[e.Y], e.o[e.X])); e.v = v; e.kde = skalar(v, t); e.sin = Math.max(MIN_SIN, Math.abs(skalar(v, n))); e.pol = e.o.p.v / 2 / e.sin; }
+      E.sort((a, b) => a.kde - b.kde); const S = E.slice().sort((a, b) => b.sin - a.sin), rucne = E.find(e => e.o.p['p' + e.kon]), rovno = !rucne && E.length === 2 && Math.abs(Math.asin(Math.min(1, E[0].sin)) - Math.asin(Math.min(1, E[1].sin))) < ROVNAKE, P = rovno ? null : rucne || S[0], ip = E.indexOf(P);
+      E.forEach(e => { e.x = 0; e.rez = null; });
+      if (rovno) E.forEach((e, i) => { e.rez = {n: jednotkovy(odcitaj(e.v, E[1 - i].v)), N}; });
+      else if (E.length === 2) { P.x = ip ? P.pol : -P.pol; E[1 - ip].rez = {o: P.o}; }
+      else for (const zn of [-1, 1]) for (let i = ip + zn, c = P.pol; i >= 0 && i < E.length; i += zn) { E[i].x = zn * c; c += E[i].pol; E[i].rez = {o: E[i - zn].o}; }
+      for (const e of E) { const r = e.o.p['o' + e.kon]; if (r) e.x = r === 'l' ? e.pol : r === 'p' ? -e.pol : 0; const s = N[0] + e.x * t[0]; nove.push([e, [s, f(s)]]);
+        out.get(e.o)[e.kon] = {plny: !e.rez, pocet: E.length, poloha: Math.abs(e.x) < 0.5 ? 's' : Math.abs(e.x - e.pol) < 0.5 ? 'l' : Math.abs(e.x + e.pol) < 0.5 ? 'p' : null, susedia: S.filter(q => q !== e).map(q => ({i: q.o.i, kon: q.kon})), rez: e.rez}; }
+    }
+    for (const [e, X] of nove) e.o[e.X] = X;
+  }
+  return out;
+}

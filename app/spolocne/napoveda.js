@@ -7,6 +7,7 @@ import {h, vymen} from './ui.js';
 const ONESK = 350, HNED = 500, MEDZERA = 10, OKRAJ = 8;      // ms do ukázania; ms, počas ktorých sa ďalšia ukáže hneď; px od prvku a od okraja okna
 const KLAVESY = /(Enter|Esc|Tab|Shift|Ctrl|Delete|F8)/;
 const sKlavesami = t => t.split(KLAVESY).map((x, i) => i % 2 ? h('kbd', {}, x) : x);
+const titul = e => e.getAttribute('title') || '', dajTitul = (e, t) => e.setAttribute('title', t);      // aj na prvkoch kresby
 const velke = t => t[0].toUpperCase() + t.slice(1);
 
 // „Posunúť (V) – bod odkiaľ; bod kam“ → {nazov, klaves, kroky}
@@ -18,9 +19,9 @@ export function rozober(text) {
 export function napoveda() {
   const box = h('div', {trieda: 'nap', role: 'tooltip', hidden: true}); document.body.append(box);
   let prvok = null, text = '', casovac = 0, skryta = -1e9, x = 0, y = 0, ticho = null;      // ticho = prvok, na ktorý sa kliklo – znova až po odchode
-  const sleduj = new MutationObserver(() => { if (!prvok) return; if (!prvok.isConnected) return naBod(); if (prvok.title) { prevezmi(); if (!box.hidden) ukaz(); } });      // panel sa prekreslil pod myšou alebo sa zmenil text
-  function prevezmi() { text = prvok.title; prvok.title = ''; sleduj.takeRecords(); }
-  function pusti() { clearTimeout(casovac); sleduj.disconnect(); if (prvok && !prvok.title) prvok.title = text; prvok = null; if (!box.hidden) { box.hidden = true; skryta = performance.now(); } }
+  const sleduj = new MutationObserver(() => { if (!prvok) return; if (!prvok.isConnected) return naBod(); if (titul(prvok)) { prevezmi(); if (!box.hidden) ukaz(); } });      // panel sa prekreslil pod myšou alebo sa zmenil text
+  function prevezmi() { text = titul(prvok); dajTitul(prvok, ''); sleduj.takeRecords(); }
+  function pusti() { clearTimeout(casovac); sleduj.disconnect(); if (prvok && !titul(prvok)) dajTitul(prvok, text); prvok = null; if (!box.hidden) { box.hidden = true; skryta = performance.now(); } }
   function ukaz() {
     const {nazov, klaves, kroky} = rozober(text); vymen(box, h('b', {}, nazov, klaves ? h('kbd', {}, klaves) : null), ...kroky.map(k => h('span', {}, ...sKlavesami(k)))); box.hidden = false;
     const r = prvok.getBoundingClientRect(), W = box.offsetWidth, H = box.offsetHeight, lavy = r.left < 70 && r.width < 200, hore = r.top > innerHeight / 2;      // ľavá lišta: vedľa, spodok okna: nad, inak pod

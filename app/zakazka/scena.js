@@ -9,6 +9,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from './materialy.js';
 import {farbaCiary, useckyNaPloche} from './ciary.js';
 import {druhKolieska} from './koliesko.js';
+import {hlbkyVOkoli} from './okolie.js';
 import {OKRAJ, ODDIALENIE, drz, medzeModelu} from './medze.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
 import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
@@ -80,7 +81,8 @@ export function scena(box) {
   // otáčanie: bod, okolo ktorého sa točí, ostáva na obraze na mieste. Vidno celý model = jeho stred, inak miesto pod kurzorom – nikdy nie mimo modelu
   //   (22. 12. používateľ: „pre pootočenie si zobral ten vzdialený bod… robí obrovské pootočenie“ – točilo sa okolo stredu pohľadu, ktorý po približovaní ostal ďaleko)
   const osi3 = () => { const o = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; nastavKameru(); k3.matrixWorld.extractBasis(...o); return o; };
-  function osOtacania(ev) { const m = medze(); nastavKameru(); const cely = m.rohy.every(q => { const p = q.clone().project(k3); return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z < 1; });
+  const VIDNO = 1.35;      // roh modelu tesne za okrajom obrazu sa ešte ráta – pri otáčaní celého domu sa stred nemení
+  function osOtacania(ev) { const m = medze(); nastavKameru(); const cely = m.rohy.every(q => { const p = q.clone().project(k3); return Math.abs(p.x) <= VIDNO && Math.abs(p.y) <= VIDNO && p.z < 1; });
     const P = cely ? m.stred.clone() : m.box.clampPoint(bodPriblizenia(ev), new THREE.Vector3()), d = ciel.clone().sub(P); return {P, d: osi3().map(o => d.dot(o))}; }
   function drzOs({P, d}) { const o = osi3(); ciel.copy(P); o.forEach((v, i) => ciel.addScaledVector(v, d[i])); }
   // stred pohľadu späť do hĺbky modelu (obraz sa nezmení) – aby prepnutie na 2D a posun prstami neskočili ďaleko
@@ -97,16 +99,18 @@ export function scena(box) {
   }
   function posun2(x, y) { const {min, max} = medze().box, w = sirka * mpp / 2 * OKRAJ, h = vyska * mpp / 2 * OKRAJ; ciel.x = drz(ciel.x, x, min.x - w, max.x + w); ciel.y = drz(ciel.y, y, min.y - h, max.y + h); }
   // bod, ku ktorému sa približuje: v 3D prvok modelu pod kurzorom (stena, strecha), inak zem; v 2D zem (21. 12.: „k stene sa neviem priblížiť, preskočí to“)
+  // čo je v okolí kurzora bližšie, má prednosť pred tým, čo je za ním (22. 12. používateľ: „ak ukážem trošku mimo väzníka, tak ho už prekročí“ – bral sa bod na stene ďaleko za ním);
+  // strešná rovina je len pomôcka – ráta sa, až keď pod kurzorom ani pri ňom nič iné nie je
   // kurzor v prázdne (22. 12. používateľ: „do prázdna vo vnútri väzníka sa to extrémne veľkým krokom približovalo“ – bral sa bod na zemi ďaleko za domom): hĺbka najbližšieho prvku v okolí kurzora,
   // inak stred modelu; zem len keď je bližšie
-  const OKOLIE_PX = [15, 45, 110, 220];
+  const OKOLIE_PX = [15, 45, 110, 220], BLIZSIE = 0.95, PRED_PX = 110;      // px od kurzora; bližšie = aspoň o 5 % hĺbky; pred niečím sa hľadá len do 110 px
   function bodPriblizenia(ev) {
     if (pohlad !== '3d') return podKurzorom(ev);
-    const trafi = (dx, dy) => lucZ({clientX: ev.clientX + dx, clientY: ev.clientY + dy}).intersectObject(vrstva, true).find(x => x.object.isMesh), priamo = trafi(0, 0); if (priamo) return priamo.point;
-    const smer = k3.getWorldDirection(new THREE.Vector3()), hl = p => p.clone().sub(k3.position).dot(smer); let h = Infinity;
-    for (const R of OKOLIE_PX) { for (let i = 0; i < 8; i++) { const z = trafi(R * Math.cos(i * Math.PI / 4), R * Math.sin(i * Math.PI / 4)); if (z) h = Math.min(h, hl(z.point)); } if (h < Infinity) break; }
+    const vsetko = lucZ(ev).intersectObject(vrstva, true).filter(x => x.object.isMesh), priamo = vsetko.find(x => !x.object.userData.strecha), smer = k3.getWorldDirection(new THREE.Vector3()), hl = p => p.clone().sub(k3.position).dot(smer);
+    const V = hlbkyVOkoli(vrstva, k3, OKOLIE_PX, ndc, sirka, vyska, priamo && priamo.object), max = priamo ? hl(priamo.point) * BLIZSIE : Infinity; let h = V.find((x, i) => x < max && !(priamo && OKOLIE_PX[i] > PRED_PX)); if (h == null) h = Infinity;
+    if (h === Infinity && (priamo || vsetko[0])) return (priamo || vsetko[0]).point;
     if (h === Infinity) { const o = new THREE.Box3().setFromObject(vrstva), s = o.isEmpty() ? 0 : hl(o.getCenter(new THREE.Vector3())); h = s > 0.3 ? s : vzd; }
-    const zem = podKurzorom(ev); if (zem) h = Math.min(h, Math.max(0.3, hl(zem)));
+    const zem = podKurzorom(ev); if (zem && hl(zem) > 0) h = Math.min(h, Math.max(0.3, hl(zem)));
     const l = lucZ(ev).ray; return l.at(h / l.direction.dot(smer), new THREE.Vector3());
   }
   // priblíženie (f < 1 = bližšie): 3D – kamera ide po priamke k bodu p, stred otáčania ide s ňou; 2D – bod p ostáva pod kurzorom
@@ -120,10 +124,10 @@ export function scena(box) {
     } else { const n = drz(mpp, mpp * f, 0.0005, Math.min(2, najdalej() * 2 * Math.tan(FOV * Math.PI / 360) / vyska)), x = p ? p.x + (ciel.x - p.x) * n / mpp : ciel.x, y = p ? p.y + (ciel.y - p.y) * n / mpp : ciel.y; mpp = n; posun2(x, y); }
     kresli();
   }
-  // koliesko myši: plynulé priblíženie (spolocne/plynule.js); bod sa určí pri prvom zárezu a pri pohnutí myši znova
+  // koliesko myši: plynulé priblíženie (spolocne/plynule.js); bod sa určí pri prvom zárezu, pri pohnutí myši a na polceste k nemu znova
   let dobeh = null;
   const PL = plynule(f => { if (dobeh) priblizenie(pohlad === '3d' ? dobeh.p : podKurzorom(dobeh.ev), f); }, () => { dobeh = null; });
-  function kolieskoPlynulo(ev, logf) { if (!dobeh || Math.hypot(ev.clientX - dobeh.ev.clientX, ev.clientY - dobeh.ev.clientY) > 3) dobeh = {ev, p: bodPriblizenia(ev)}; PL.pridaj(logf); }
+  function kolieskoPlynulo(ev, logf) { if (!dobeh || Math.hypot(ev.clientX - dobeh.ev.clientX, ev.clientY - dobeh.ev.clientY) > 3 || (dobeh.p && k3.position.distanceTo(dobeh.p) < dobeh.d / 2)) { const p = bodPriblizenia(ev); dobeh = {ev, p, d: p ? k3.position.distanceTo(p) : 0}; } PL.pridaj(logf); }
   const pusti = ev => { if (tah && el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
     const bolKlik = tah && ev.type === 'pointerup' && !tah.zacal && Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0) <= KLIK_PX, b = tah && tah.tlacidlo;
     if (tah && tah.okno && tah.zacal) { const r0 = el.getBoundingClientRect(); okno(ev.type === 'pointerup' ? 'koniec' : 'zrus', [tah.x0 - r0.left, tah.y0 - r0.top, ev.clientX - r0.left, ev.clientY - r0.top], ev); } tah = null;

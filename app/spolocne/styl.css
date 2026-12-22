@@ -240,7 +240,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-prut{fill:#CDB28A;stroke:#5C4527;stroke-width:1}
 .rz-hlbka{fill:#8C6A42}
 .rz-vpredu{fill:#DCC29B}
-.rz-obr:not(.kresli) .rz-vyber:hover{fill:#DCC49E}
+.rz-obr:not(.kresli) .rz-vyber:not(.on):hover{fill:#DCC49E}      /* vybraté ostane vybraté aj pod kurzorom (22. 12. používateľ) */
 .rz-prut.on{fill:#C8D2E1;stroke:#5A6472}
 .rz-prut.zly{stroke:#E5484D;stroke-width:1.6}
 .rz-strecha{fill:none;stroke:#737C87;stroke-width:1.4;pointer-events:none}
@@ -252,10 +252,18 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-uroven.hlavna path{stroke:#C75A6E}
 .rz-uroven.hlavna .trojuh{fill:#C75A6E}
 .rz-osa{fill:none;stroke:#3F6BB5;stroke-width:.9;stroke-opacity:.42;pointer-events:none}
-.rz-uzol{stroke-width:1.1;pointer-events:none}
-.rz-uzol.obrys{fill:#3568D4;stroke:#DCE7FF}
-.rz-uzol.spolocny{fill:#B8364B;stroke:#FFE3E7}
-.rz-uzol.volny{fill:#16181B;stroke:#F2F4F6}
+.rz-sipka-t{stroke-linejoin:round;pointer-events:none}
+.rz-sipka-d{fill:transparent}
+.rz-sipka .rz-sipka-t{fill:none;stroke:#34528F;stroke-width:1.2}
+.rz-sipka.plna .rz-sipka-t{fill:#34528F}
+.rz-sipka.bok .rz-sipka-t{fill:#6E7F9C;stroke:none}
+.rz-sipka.bok.on .rz-sipka-t{fill:#E06B80}
+.rz-sipka.duta:hover .rz-sipka-t{fill:rgba(52,82,143,.35)}
+.rz-sipka.plna:hover .rz-sipka-t{fill:#5877BC}
+.rz-sipka.bok:not(.on):hover .rz-sipka-t{fill:#DCE5F4}
+.rz-uzol{stroke-width:1;pointer-events:none}
+.rz-uzol.obrys{fill:#4468B4;stroke:#D9D5CC}
+.rz-uzol.spolocny{fill:#B8364B;stroke:#F3E4E2}
 .rz-uzol.stred{fill:#16181B;stroke:#7FA6F5}
 .rz-uzol.nad,.rz-uzol.on{stroke:#fff;stroke-width:2.6}
 .rz-pom.on{fill:#C8D2E1;stroke:#5A6472}

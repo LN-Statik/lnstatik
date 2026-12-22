@@ -10,7 +10,7 @@
 import {odcitaj, jednotkovy, kolmy, plus, dlzka, orez, plocha} from './rovina.js';
 import {rozsah, usekyStrechy, naCiare, poOkraj, podklady, EPS} from './podklad.js';
 import {platnePruty, telesaPrutov, uzlyPrutov} from './pruty.js';
-import {posunuta} from './pasy.js';
+import {posunuta, ciara} from './pasy.js';
 
 export const TYP_KROVU = {ks: 100, kv: 160, zarez: 30, kl: false, kls: 60, klv: 180, klz: 2000, klm: 0, tram: false, ts: 200, tv: 250};
 export const TYP_VAZNICE = {s: 155, v: 185, stlpiky: false, ss: 160, sv: 160, prvy: 500, roz: 3500, pata: 0, pasiky: false, ps: 100, pv: 130, pr: 700};
@@ -81,9 +81,9 @@ function tvarVazby(p, typ, Pk, vaznice) {
   const W = {S0, S1, F: [S0, S1], N: [S0, S1], z0: zS, zd: null, zh: s => (hore(U, s) + spodok(U, s, kv)) / 2, na: {h: s => (hore(U, s) + spodok(U, s, kv)) / 2, hs: s => spodok(U, s, kv), hv: s => hore(U, s)}, orez: (B, q) => q.d === 'kl' ? podStrechou(B) : podKrokvou(B)};
   for (const x of telesaPrutov(typ.pruty || [], W)) { const d = typ.pruty[x.i].d, n = casti.length;
     if (d === 'kl') { const g = Math.max(typ.ks, typ.klm) / 2, h = x.s || typ.kls; pridaj('klieština', x.B, g, g + h); pridaj('klieština', x.B, -g - h, -g); } else pridaj(d === 'kr' ? 'krokva' : 'prút', x.B, -(x.s || typ.ks) / 2, (x.s || typ.ks) / 2);
-    casti.slice(n).forEach(c => Object.assign(c, {i: x.i, os: x.os})); }
+    casti.slice(n).forEach(c => Object.assign(c, {i: x.i, os: x.os, uz: x.uz, styk: x.styk})); }
   const H = [[S0, hore(U, S0)], ...U.map(x => [x[1], x[2] * x[1] + x[3]])];
-  return {tvar: {S: [S0, S1], W, H, osi: [...posunuta(H, -kv / 2), ...osi], uzly: uzlyPrutov(typ.pruty || [], W), z0: Math.min(...casti.flatMap(c => c.B.map(q => q[1]))), zU: kraje ? Math.max(kraje[0].z, kraje[1].z) : zS, zarez: steny.length ? Math.round(zarez(steny[0])) : null, opory: steny, vaznice: V}, dreva: casti};
+  return {tvar: {S: [S0, S1], W, H, osi: [...posunuta(H, -kv / 2), ...osi], uzly: uzlyPrutov(typ.pruty || [], W), vnutro: {hs: ciara(posunuta(H, -kv))}, z0: Math.min(...casti.flatMap(c => c.B.map(q => q[1]))), zU: kraje ? Math.max(kraje[0].z, kraje[1].z) : zS, zarez: steny.length ? Math.round(zarez(steny[0])) : null, opory: steny, vaznice: V}, dreva: casti};
 }
 
 export function krovy(prvky, typy, podlazia) {

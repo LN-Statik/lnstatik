@@ -46,7 +46,10 @@ app/
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
     medze.js                rozumné medze pohľadu (model sa nedá odsunúť ani oddialiť preč) – scéna aj rez
+    okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
   rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu)
+    osi.js                  osi reziva orezané na vlastné drevo
+    tvarPasu.js             tvar celého pásu jedným klikom (rovný, špic, rovina, oblúk; horný aj oblúk)
     sumernost.js            os súmernosti: každá zmena aj na druhej strane (väzník aj priečna väzba)
     rez.js                  pohľad, nástroje (prút, zrkadliť, meranie), výber · druhy.js úchopy a zmeny modelu · prichytenie.js · kresba.js · bok.js panel · pudorys.js malý pôdorys
   model/                    ── MODEL (čisté výpočty v mm, bez kreslenia)
@@ -56,6 +59,7 @@ app/
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
     podklad.js              čo je na čiare väzby nad ňou (strecha) a pod ňou (steny, pomúrnice)
     vaznik.js               väzník: tvar zo strešnej roviny a uloženia (pásy, uzly, výplň), značky, rad, rozostup
+    styk.js                 styk diagonál na hrane pásu (kto ide celý, kto sa zareže, čo ide uzlom) – zmerané na skutočných väzníkoch
     tvarVaznika.js          tvar väzníka: pásy (lomy, presahy), uzly, výplň – automatická aj upravená v reze
     pasy.js                 lomené čiary pásov a orezanie dreva medzi ne
     odkvap.js               výška odkvapu od vrchu steny: krokva / HP / SP ↔ výška roviny (dz)

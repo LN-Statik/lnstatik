@@ -1,6 +1,25 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 18:42 – Styk diagonál podľa skutočných väzníkov (uzol na hrane pásu, šípky na koncoch), diagonála do každej pomúrnice, tvary pásov (špic, rovina, oblúk), samostatné konce pásov, prichytenie len na dôležité body, približovanie k najbližšiemu prvku, Delete celého druhu
+- `app/model/krov.js`
+- `app/model/pruty.js`
+- `app/model/styk.js`
+- `app/model/tvarVaznika.js`
+- `app/rez/bok.js`
+- `app/rez/druhy.js`
+- `app/rez/kresba.js`
+- `app/rez/osi.js`
+- `app/rez/prichytenie.js`
+- `app/rez/rez.js`
+- `app/rez/sumernost.js`
+- `app/rez/tvarPasu.js`
+- `app/spolocne/napoveda.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/medze.js`
+- `app/zakazka/okolie.js`
+- `app/zakazka/scena.js`
+
 ## 2026-12-22 17:21 – Rez: body obrysu a uzlov, osi, prichytenie k drevu, os súmernosti, SP/HP/Diag so štandardným rozmerom, to isté pre väzby; rozumné medze pohľadu a otáčania; nápoveda v štýle appky; farby ikon podľa materiálu; lišta v strede
 - `app/model/krov.js`
 - `app/model/pasy.js`
@@ -558,11 +577,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/ui.js`
 - `app/zakazka/lista.js`
 - `app/zakazka/zakazka.js`
-
-## 2026-12-21 07:04 – nastavenia: bez Udalostí (záznam ostáva len na serveri); výstup z nastavení – × vpravo hore, Esc, znova koliesko – späť tam, odkiaľ som prišiel
-- `api/src/jadro/jadro.js`
-- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/styl.css, app/jadro/obrazovka.js
-- `app/spolocne/roh.js`
-- `app/spolocne/styl.css`
-- `app/spolocne/ui.js`
-- `app/start.js`
