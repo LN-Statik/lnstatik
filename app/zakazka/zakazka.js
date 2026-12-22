@@ -31,7 +31,7 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   vymen(koren, h('div', {trieda: 'zk-obr'}, L.prvok, plocha));
   const SC = scena(plocha);
   let D = null;
-  const dolna = (o = {}) => { const nova = dolnaLista(Object.assign({naMriezku: on => mriezka(on), naCelyPohlad: () => SC.domov(P ? P.m3.obal() : null)}, o)); if (D) { D.zrus(); D.prvok.replaceWith(nova.prvok); } else plocha.append(nova.prvok); D = nova; mriezka(sessionStorage.getItem(MK) !== '0'); };
+  const dolna = (o = {}) => { const nova = dolnaLista(Object.assign({naMriezku: on => mriezka(on), naCelyPohlad: () => SC.domov(P ? P.m3.obal() : null), naUkaz: ids => { P.K.vyber(ids); SC.domov(P.m3.obal(ids)); }}, o)); if (D) { D.zrus(); D.prvok.replaceWith(nova.prvok); } else plocha.append(nova.prvok); D = nova; mriezka(sessionStorage.getItem(MK) !== '0'); };
   function mriezka(on) { try { sessionStorage.setItem(MK, on ? '1' : '0'); } catch (e) { /* nič */ } D.mriezka(on); SC.mriezka(on); }
   dolna();
   SC.naDvojklikKolieska(() => SC.domov(P ? P.m3.obal() : null));      // dvojklik kolieskom = celý pohľad (ako tlačidlo v lište)

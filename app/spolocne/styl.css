@@ -270,6 +270,12 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-obr:not(.kresli) .rz-pom:not(.on):hover{fill:#B9B9B6}
 .mimo{opacity:.3;pointer-events:none}
 .rz-obr.kresli .rz-vyber,.rz-obr.kresli .rz-pom{pointer-events:none}
+.kz{width:300px}
+.kz-zoz{max-height:240px;overflow-y:auto;overflow-x:hidden}
+.zd-g .kz-zoz button{width:100%;height:auto;display:block;padding:7px 8px;border-radius:8px;text-align:left;font-size:12px}
+.zd-g .kz-zoz button:hover{background:rgba(255,255,255,.06)}
+.kz-zoz b{display:block;color:#E8EEF5;font-weight:600}
+.kz-zoz span{color:#8A96A3}
 .rz-filter{position:relative}
 .zd-g .rz-filter>button{width:138px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;font-size:12.5px;font-weight:600;color:#8A96A3}
 .zd-g .rz-filter>button svg{width:9px;height:9px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}

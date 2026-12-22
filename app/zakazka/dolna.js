@@ -3,9 +3,10 @@
 //   vľavo: Výber · režimy Stavba · Krov · Kresba · Kóty · Úpravy | v strede: nástroje režimu (vždy SLOTY miest) | vpravo: prichytenie · orto · uhol (krok °) · mriežka · len toto podlažie · celý pohľad
 //   Pravé tlačidlo na prichytení, orte a uhle = nastavenia.
 // Režim sa prepne aj sám, keď sa zapne nástroj iného režimu (napr. z príkazového poľa). Bez súboru projektu (.lns) sa kresliť nedá – nástroje sú vypnuté.
-// Vlastník: tento súbor; zvonka dolnaLista({naMriezku, naCelyPohlad, kreslenie, stav, zobrazenie}) → {prvok, mriezka(on), zrus()}.
+// Vlastník: tento súbor; zvonka dolnaLista({naMriezku, naCelyPohlad, naUkaz(ids), kreslenie, stav, zobrazenie}) → {prvok, mriezka(on), zrus()}.
 import {h, s} from '../spolocne/ui.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
+import {oknoKolizii} from './kolizieOkno.js';
 import {oknoPomocok} from './nastaveniaPomocok.js';
 import {REZIMY, SLOTY, rezimNastroja} from './nastroje.js';
 
@@ -18,7 +19,7 @@ const VYBER = 'Výber – klik = jeden prvok; ťahaním v 2D výber oknom; Esc z
 const tl = (ikon, title, akcia, data = {}) => h('button', Object.assign({type: 'button', title, 'aria-label': title, disabled: !akcia, onclick: akcia || null}, data), ikon);
 const odd = () => h('i', {trieda: 'zd-odd'});
 
-export function dolnaLista({naMriezku, naCelyPohlad, kreslenie: K, stav: S, zobrazenie: Z}) {
+export function dolnaLista({naMriezku, naCelyPohlad, naUkaz, kreslenie: K, stav: S, zobrazenie: Z}) {
   let rezim = (() => { try { return sessionStorage.getItem(RK) || REZIMY[0].k; } catch (e) { return REZIMY[0].k; } })();
   const nastroj = k => K ? () => K.nastroj(K.aktivny() === k && k !== 'vyber' ? 'vyber' : k) : null;
   const vyber = tl(ikonaK('vyber'), K ? VYBER : BEZ_PROJEKTU, nastroj('vyber'), {'data-nastroj': 'vyber', trieda: 'zd-vyber'});
@@ -32,6 +33,7 @@ export function dolnaLista({naMriezku, naCelyPohlad, kreslenie: K, stav: S, zobr
   const len = tl(ikonaK('lenPodlazie'), 'len toto podlažie – ostatné skryje', K ? () => Z.nastav(st => { st.lenPodlazie = !st.lenPodlazie; }) : null, {'data-pohlad': 'len'});
   const stav = h('div', {trieda: 'zd-g zd-stav'}, p('prichytenie', 'prichytenie', 'prichytenie – kurzor sa chytá na body prvkov'), p('orto', 'orto', 'orto (F8) – kreslí len vodorovne a zvislo'), p('uhol', 'uhol', 'uhol – kreslí po krokoch, veľkosť kroku je vedľa'), krok,
     odd(), bM, len, tl(ikonaK('celyPohlad'), 'celý pohľad – ukáže celý model; aj dvojklik kolieskom', naCelyPohlad, {'data-pohlad': 'cely'}));
+  let okK = null; const bK = tl(ikonaK('kolizia'), 'kolízie modelu – zoznam miest, kde idú prvky cez seba; klik na riadok ich ukáže', K ? () => { if (okK && okK.otvorene()) okK.zavri(); else okK = oknoKolizii(stav, {S, naUkaz}); obnov(); } : null, {'data-kolizie': ''}); stav.lastChild.before(bK);
   const prvok = h('div', {trieda: 'zd'}, h('div', {trieda: 'zd-panel'}, seg, sloty, stav));
 
   function obnov() {      // nástroje režimu (vždy SLOTY miest), stav tlačidiel podľa nástroja a pomôcok
@@ -49,5 +51,5 @@ export function dolnaLista({naMriezku, naCelyPohlad, kreslenie: K, stav: S, zobr
   const sledujNastroj = () => { const r = K && rezimNastroja(K.aktivny()); if (r && r !== rezim) { rezim = r; try { sessionStorage.setItem(RK, rezim); } catch (e) { /* nič */ } } obnov(); };
   if (K) { K.naZmenu(sledujNastroj); S.naZmenu(obnov); Z.naZmenu(obnov); }
   obnov();
-  return {prvok, mriezka(on) { bM.classList.toggle('on', !!on); }, zrus() { if (okno && okno.otvorene()) okno.zavri(); }};
+  return {prvok, mriezka(on) { bM.classList.toggle('on', !!on); }, zrus() { if (okno && okno.otvorene()) okno.zavri(); if (okK && okK.otvorene()) okK.zavri(); }};
 }

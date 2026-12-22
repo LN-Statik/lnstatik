@@ -1,9 +1,10 @@
 // Model projektu na ploche (jedna scéna pre 2D aj 3D): steny, pomúrnice, strešné roviny. Model v mm, scéna v m.
 // Prestavia sa pri každej zmene modelu alebo zobrazenia (modely sú malé – jednoduché a bez chýb). Vzhľad (materiály, hrany) je v materialy.js.
-// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), nad(id), docasne(prvky, zvyrazni), pohlad(k), obal(), zrus()}.
+// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), nad(id), docasne(prvky, zvyrazni), pohlad(k), obal(ids?) (celý model alebo len tieto prvky), zrus()}.
 //   docasne = náhľad počas úpravy / kreslenia: plocha ukáže tieto prvky namiesto modelu (zvýraznené ako vybraté); null = späť na model.
 import * as THREE from '../vendor/three.module.min.js';
 import {obrys} from '../model/obrys.js';
+import {textNaPloche} from './text3d.js';
 import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
 import {plochyStrechy, idPlochy} from '../model/strecha.js';
 import {drevaModelu} from '../model/dreva.js';
@@ -45,6 +46,14 @@ export function dosky(x) {      // export pre test
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return {plochy: g, ciary: C};
 }
 
+// značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): pri dreve, pozdĺž neho, čitateľná zdola alebo sprava
+const ZNACKA = {vp: 220, od: 60, kde: 900, farba: 0xD9C6A3}, POD_DREVO = 60;      // mm; v pôdoryse je hrana strechy kúsok pod vrchom dreva, inak by naň kreslila čiaru
+function znackaVazby(x) {
+  let f = Math.atan2(x.u[1], x.u[0]); if (f > Math.PI / 2 + 1e-6 || f <= -Math.PI / 2 + 1e-6) f += f > 0 ? -Math.PI : Math.PI;
+  const [a, b] = x.tvar.S, s = a + Math.min(ZNACKA.kde, (b - a) / 3), d = x.sirka / 2 + ZNACKA.od, p = plus(x.p.a, x.u, s), z = Math.max(...x.dreva.flatMap(q => q.B.map(r => r[1])));
+  const t = textNaPloche({p: [p[0] - Math.sin(f) * d, p[1] + Math.cos(f) * d], t: x.znacka, vp: ZNACKA.vp, u: f, zar: 'stred'}, z + 100, ZNACKA.farba); t.userData.znacka = x.znacka; return t;
+}
+
 export function model3d(SC, S, Z) {
   const skupina = new THREE.Group(); SC.vrstva.add(skupina);
   let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD['3d'], docasneP = null, zvyrazni = new Set(), nadId = null;
@@ -68,15 +77,16 @@ export function model3d(SC, S, Z) {
         const pr = prieh(k.w), ms = pridaj(plochy, priesvitny(vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], pr), priesvitny(vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], pr), k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
     for (const x of V) { if (!Z.viditelny(x.p, x.p.typ)) continue; const id = x.p.id, pr = prieh(x.p);
       if (!x.tvar) { const P = pd(x.p.pd), z = (P.z + P.h) * M; skupina.add(lomena([x.p.a, x.p.b].map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998)); continue; }      // bez strechy nad sebou: červená čiara
-      const {plochy, ciary} = dosky(x), ms = pridaj(plochy, priesvitny(vyber(id) ? MAT.vyberPom : MAT.drevo, pr), priesvitny(vyber(id) ? HRANA.vyberDreva : kol.has(id) ? HRANA.kolizia : id === nadId ? HRANA.nadDreva : HRANA.drevo, pr), id, ciary); if (Z.vybratelny(x.p, x.p.typ)) vybratelne.push(ms); }
+      const {plochy, ciary} = dosky(x), ms = pridaj(plochy, priesvitny(vyber(id) ? MAT.vyberPom : kol.has(id) && MAT.kolizia ? MAT.kolizia : MAT.drevo, pr), priesvitny(vyber(id) ? HRANA.vyberDreva : kol.has(id) ? HRANA.kolizia : id === nadId ? HRANA.nadDreva : HRANA.drevo, pr), id, ciary); if (Z.vybratelny(x.p, x.p.typ)) vybratelne.push(ms);
+      if (Z.st.pohlad === '2d' && x.znacka) skupina.add(znackaVazby(x)); }
     for (const s of prvky.filter(p => p.typ === 'strecha')) {
       if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0));
       if (R.chyba) { const z = (P.z + P.h + (s.dz || 0)) * M; skupina.add(lomena(s.body.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998, true)); continue; }      // neplatný obrys (pri úprave): červený obrys namiesto zmiznutej strechy
-      const vybS = vyber(s.id);
+      const vybS = vyber(s.id), podDrevo = Z.st.pohlad === '2d' ? POD_DREVO : 0;
       // kúsky jednej roviny majú spoločný obrys – čiary len na hranách rovín (odkvap, hrebeň, nárožie, úžľabie), nie medzi kúskami
       const G = new Map(); for (const f of R.plochy) (G.get(f.hrana) || G.set(f.hrana, []).get(f.hrana)).push(f);
       for (const F of G.values()) { const O = obrys(F.map(f => f.body.map(p => [p[0], p[1]])));
-        F.forEach((f, i) => { const v = q => [q[0] * M, q[1] * M, (f.rov[0] * q[0] + f.rov[1] * q[1] + f.rov[2]) * M], c = O[i].hrany.flatMap(([a, b]) => [...v(a), ...v(b)]);
+        F.forEach((f, i) => { const v = q => [q[0] * M, q[1] * M, (f.rov[0] * q[0] + f.rov[1] * q[1] + f.rov[2] - podDrevo) * M], c = O[i].hrany.flatMap(([a, b]) => [...v(a), ...v(b)]);
           const id = idPlochy(s, f.hrana), vyb = vybS || vyber(id), nad = s.id === nadId || id === nadId;      // plocha je samostatne vyberateľná časť strechy
           const ms = pridaj(plosa(f.body), priesvitny(vyb ? MAT.vyberStrechy : MAT.strecha, prieh(s)), priesvitny(vyb ? HRANA.vyber : nad ? HRANA.nad : HRANA.strecha, prieh(s)), id, c, true); if (Z.vybratelny(s, 'strecha')) vybratelne.push(ms); }); }
     }
@@ -94,7 +104,7 @@ export function model3d(SC, S, Z) {
     nad(id) { if (id === nadId) return; nadId = id || null; prestav(); },      // prvok pod kurzorom (svetlejší obrys)
     docasne(prvky, ids = []) { if (prvky || docasneP) vypocet = null; docasneP = prvky; zvyrazni = new Set(prvky ? ids : []); prestav(); },
     pohlad(k) { ({MAT, HRANA} = VZHLAD[k]); prestav(); },      // 2D a 3D majú iný vzhľad (ako v starej appke)
-    obal: () => obal.clone(),
+    obal: ids => { if (!ids) return obal.clone(); const o = new THREE.Box3(), je = new Set(ids); skupina.children.forEach(q => { if (q.isMesh && je.has(q.userData.id)) o.expandByObject(q); }); return o.isEmpty() ? obal.clone() : o; },
     zrus() { skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.removeFromParent(); },
   };
 }

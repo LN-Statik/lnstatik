@@ -30,15 +30,22 @@ export function telesaStien(steny) {
 }
 
 // koniec k ('a' | 'b') steny w: null = rovný koniec, inak funkcia (časť) → [Q, v] = priamka líca druhej steny, na ktorej koniec leží
+// roh, v ktorom konce nie sú v jednom bode (každá stena skončila na líci druhej – 22. 12. používateľ: „zase vyšla naša známa chyba“): osi sa stretnú kúsok za oboma koncami → roh L v ich priesečníku
+function rohVedla(w, k, von, o, uo, steny) {
+  const P = w[k], volny = Q => !steny.some(s => s !== w && s !== o && s.pd === w.pd && (rovnake(s.a, Q, TOL) || rovnake(s.b, Q, TOL)));
+  for (const kO of ['a', 'b']) { const Q = o[kO], X = priesecnik(P, von, Q, uo); if (!X || Math.hypot(X[0] - P[0], X[1] - P[1]) > w.t + o.t) continue; const dw = skalar(odcitaj(X, P), von), dO = skalar(odcitaj(X, Q), kO === 'b' ? uo : [-uo[0], -uo[1]]);
+    if (dw >= -TOL && dw <= o.t / 2 + TOL && dO >= -TOL && dO <= w.t / 2 + TOL && volny(P) && volny(Q)) return {kO, X}; }
+  return null;
+}
 function styk(w, k, u, steny) {
-  const P = w[k], von = k === 'b' ? u : [-u[0], -u[1]];      // smer von zo steny cez tento koniec
+  let P = w[k]; const von = k === 'b' ? u : [-u[0], -u[1]];      // smer von zo steny cez tento koniec
   for (const o of steny) {
     if (o === w || o.pd !== w.pd) continue;
     const uo = jednotkovy(odcitaj(o.b, o.a)), no = kolmy(uo);
     if (Math.abs(vektorovy(u, uo)) < 0.02) continue;      // rovnobežné: pokračovanie alebo súbežné steny
     const strana = Math.sign(skalar(no, von)) || 1;      // líc druhej steny na strane, kam w smeruje von
     const lic = zn => cast => [plus(o.a, no, lic0(o, cast, zn)), uo];      // pomúrnica bez pomúrnice na druhej stene končí na jej líci
-    const kO = rovnake(o.a, P, TOL) ? 'a' : rovnake(o.b, P, TOL) ? 'b' : null;
+    let kO = rovnake(o.a, P, TOL) ? 'a' : rovnake(o.b, P, TOL) ? 'b' : null; const vedla = kO ? null : rohVedla(w, k, von, o, uo, steny); if (vedla) { kO = vedla.kO; P = vedla.X; }
     if (kO) {      // roh L: pokos – obe steny končia na uhlopriečke z vnútorného do vonkajšieho rohu lícov (21. 12. používateľ)
       const dO = odcitaj(o[kO === 'a' ? 'b' : 'a'], P), dW = odcitaj(w[k === 'a' ? 'b' : 'a'], P), sw = Math.sign(skalar(kolmy(u), dO)) || 1, so = Math.sign(skalar(no, dW)) || 1;
       if (ostryUhol(dO, dW)) {      // ostrý uhol: novšia stena končí na líci staršej, staršia rovno za novšou

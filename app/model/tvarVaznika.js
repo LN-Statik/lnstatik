@@ -63,9 +63,11 @@ export function tvarVaznika(P, u, L, typ, nad, opory) {
   const D = TT.slice(1).map((t, i) => { const a = TT[i].s, s = a + (t.s - a) * (vlast && vlast.d.length === TT.length - 1 ? vlast.d[i] : 0.5); return uzolD(s); });
   // do každej pomúrnice (podpory) ide diagonála (22. 12. používateľ; na skutočných väzníkoch je uzol presne nad jej stredom): podpora medzi hornými uzlami si pritiahne dolný uzol, krajná dostane vlastný prút k najbližšiemu hornému
   const spoje = D.map((d, i) => ({d, T: [TT[i], TT[i + 1]]}));
-  if (TT.length) for (const c of O.map(o => (o.s0 + o.s1) / 2).sort((a, b) => a - b)) { if (c <= S0 + EPS || c >= S1 - EPS || miesto(c) <= di || TT.some(t => t.konec && Math.abs(t.s - c) < PRI_ZVISLICI)) continue;
+  //   a tak isto do každého zlomu dolného pásu – plech potom chytí zlom aj diagonály (22. 12. používateľ); pri oblúku sa len pritiahnu najbližšie uzly
+  const podpory = O.map(o => (o.s0 + o.s1) / 2), zlomy = Gh.slice(1, -1).map(p => p[0]).filter(s => !podpory.some(c => Math.abs(c - s) < PRI_ZVISLICI)), malo = zlomy.length <= 2;
+  if (TT.length) for (const c of podpory.sort((a, b) => a - b).concat(zlomy)) { if (c <= S0 + EPS || c >= S1 - EPS || miesto(c) <= di || TT.some(t => t.konec && Math.abs(t.s - c) < PRI_ZVISLICI)) continue;
     const d = {...uzolD(c), pom: true}, i = spoje.findIndex(q => q.T.length === 2 && c > q.T[0].s + EPS && c < q.T[1].s - EPS && !q.d.pom), t = TT.reduce((a, b) => Math.abs(b.s - c) < Math.abs(a.s - c) ? b : a);
-    if (i >= 0) spoje[i].d = d; else if (sklon(d, t) > MIN_SKLON) spoje.push({d, T: [t]}); }
+    if (i >= 0) spoje[i].d = d; else if ((malo || !zlomy.includes(c)) && sklon(d, t) > MIN_SKLON) spoje.push({d, T: [t]}); }
   const W = {S0, S1, z0, zd, zh, na: {h: zh, hs: s => vyskaV(Hd, s), hv: s => vyskaV(H, s), d: zd, dv: s => vyskaV(Gh, s), ds: s => vyskaV(G, s)}, N, F: typ.pruty && typ.od !== 'obrys' ? [S0, S1] : N, orez: B => medziPasmi(orez(orez(B, -1, 0, hrany[0]), 1, 0, -hrany[1]))};      // koncová zvislica má miesto pre seba
   // výplň: vlastná zo zoznamu typu, inak automatická (od každého dolného uzla dva prúty hore); styk v uzloch rieši styk.js
   const na = q => [(q.s - N[0]) / (N[1] - N[0]), q.k], vypln = typ.pruty ? naVnutornu(typ.pruty) : spoje.length ? [...spoje].sort((a, b) => a.d.s - b.d.s).flatMap(({d, T}) => T.map(t => ({a: na(t), b: na(d), v: di}))) : TT.length === 1 && !TT[0].konec ? [{a: na(TT[0]), b: na({s: TT[0].s, k: 'dv'}), v: di}] : [];

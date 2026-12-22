@@ -47,6 +47,7 @@ app/
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
     medze.js                rozumné medze pohľadu (model sa nedá odsunúť ani oddialiť preč) – scéna aj rez
     okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
+    kolizieOkno.js          kolízie modelu: názvy prvkov do viet, zoznam v okne dolnej lišty
   rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu)
     osi.js                  osi reziva orezané na vlastné drevo
     tvarPasu.js             tvar celého pásu jedným klikom (rovný, špic, rovina, oblúk; horný aj oblúk)

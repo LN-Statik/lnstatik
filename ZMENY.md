@@ -1,6 +1,19 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 18:56 – Značky väzieb v pôdoryse, roh stien s koncami na lícach, návrat po reťazi neskryje stenu, diagonála do zlomu pásu, kolízie: výraznejšie v pôdoryse + zoznam v lište
+- `app/model/steny.js`
+- `app/model/tvarVaznika.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/kolizieOkno.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-22 18:42 – Styk diagonál podľa skutočných väzníkov (uzol na hrane pásu, šípky na koncoch), diagonála do každej pomúrnice, tvary pásov (špic, rovina, oblúk), samostatné konce pásov, prichytenie len na dôležité body, približovanie k najbližšiemu prvku, Delete celého druhu
 - `app/model/krov.js`
 - `app/model/pruty.js`
@@ -563,17 +576,4 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/styl.css`
 - `app/zakazka/lista.js`
 - `app/zakazka/panel.js`
-- `app/zakazka/zakazka.js`
-
-## 2026-12-21 07:19 – Nový projekt: vlastný súbor .lns (nečitateľný mimo appky, kontrola poškodenia), priečinok „číslo názov“, otvorenie zákazky zo súboru, značka LNS v zozname; okno.js = jedno okno pre celú appku
-- `app/obrazovky/nastavenia.js` → dotýka sa: app/jadro/obrazovka.js, app/spolocne/okno.js, app/spolocne/styl.css, app/obrazovky/projekty.js
-- `app/obrazovky/projekty.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/spolocne/styl.css, app/jadro/obrazovka.js
-- `app/projekt/model.js`
-- `app/projekt/subor.js`
-- `app/projekt/ulozisko.js`
-- `app/spolocne/okno.js` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js, app/spolocne/styl.css, app/obrazovky/projekty.js
-- `app/spolocne/priecinok.js`
-- `app/spolocne/styl.css`
-- `app/spolocne/ui.js`
-- `app/zakazka/lista.js`
 - `app/zakazka/zakazka.js`

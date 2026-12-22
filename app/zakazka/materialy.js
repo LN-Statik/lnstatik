@@ -28,6 +28,7 @@ const MAT2 = Object.assign({}, MAT, {
   pom: new THREE.MeshBasicMaterial(Object.assign({color: 0xA1A19F}, odsad, bez)),
   vyberPom: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1}, odsad, bez)),
   drevo: new THREE.MeshBasicMaterial(Object.assign({color: 0xCDB28A}, odsad, bez)),
+  kolizia: new THREE.MeshBasicMaterial(Object.assign({color: 0xC9584F}, odsad, bez)),      // len pôdorys: drevo v kolízii celé červené (22. 12. používateľ: „trošku to vyznač viac“)
 });
 const HRANA2 = Object.assign({}, HRANA, {vyber: farbaCiary({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: farbaCiary(Object.assign({color: 0x667480}, bez)), pom: farbaCiary(Object.assign({color: 0x6A6862}, bez)),
   drevo: farbaCiary(Object.assign({color: 0xB08F5A}, bez))});      // teplý obrys dreva: sivý splýval so sivou pomúrnicou a väzník sa nad ňou zdal užší (22. 12. používateľ: „ako keby bola pomúrnica vtlačená do väzníka“)

@@ -16,8 +16,8 @@ import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic} from '../model/upravy
 import {telesaStien} from '../model/steny.js';
 import {jePom, rozlozId, idPom, prevezmi, posunKus, koniecKus, rozdel, naviaz, rozmerPom} from '../model/pomurnica.js';
 import {zmazVybrate} from '../model/zmazanie.js';
-import {kolizie} from '../model/kolizie.js';
-import {drevaModelu, JE_KROV} from '../model/dreva.js';
+import {menaPrvkov, zoznamKolizii} from './kolizieOkno.js';
+import {JE_KROV} from '../model/dreva.js';
 import {pridajBod} from './uchopyStrechy.js';
 import {jePlocha, rozlozPlochu, POLVALBA, presahHrany, nastavPresah} from '../model/strecha.js';
 import {HRUBKY, FARBY, TYPY, jeKresba, dlzkaKresby} from '../model/kresba.js';
@@ -162,8 +162,8 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
       else if (spolocne(R, r => r.uloz === 'sp') != null) out.push(pole(nazovOdkvapu(R[0]), spolocne(R, r => vyskaOdkvapu(S.p.model, r)), 'mm', v => zmenVsetky('strecha', (p, M) => nastavVysku(M, p, v)), {min: -1e5}));
     }
     // kontrola prenikania: pri vybratých prvkoch, kde zasahujú do iných a prečo (21. 12. používateľ)
-    const m = S.p.model, VK = drevaModelu(m.prvky, m.typy, m.podlazia), vz = id => VK.find(x => x.p.id === id), cislo = id => vz(id) ? vz(id).znacka || id.toUpperCase() : (jePom(id) ? rozlozId(id).stena : id).toUpperCase(), kto = id => (vz(id) ? {vaznik: 'Väzník ', krov: 'Priečna väzba ', vaznica: 'Pozdĺžna väzba '}[vz(id).p.typ] : jePom(id) ? 'Pomúrnica ' : 'Stena ') + cislo(id), koho = id => (vz(id) ? {vaznik: 'väzníka ', krov: 'priečnej väzby ', vaznica: 'pozdĺžnej väzby '}[vz(id).p.typ] : jePom(id) ? 'pomúrnice ' : 'steny ') + cislo(id);
-    for (const k of kolizie(m.prvky, id => (m.podlazia.find(x => x.id === id) || m.podlazia[0]).z, VK).filter(k => ids.includes(k.a) || ids.includes(k.b)))
+    const {kto, koho} = menaPrvkov(S.p.model);
+    for (const k of zoznamKolizii(S.p.model).filter(k => ids.includes(k.a) || ids.includes(k.b)))
       out.splice(1, 0, h('div', {trieda: 'rp-kol'}, (ids.includes(k.a) ? kto(k.a) + ' zasahuje do ' + koho(k.b) : kto(k.b) + ' zasahuje do ' + koho(k.a)) + ': ' + k.preco));
     const KR = P.filter(jeKresba); if (KR.length) { if (vsetky > KR.length) out.push(cast('Kresba (' + KR.length + ')')); out.push(...vyberKresby(KR)); }
     for (const d of ['vaznik', 'krov', 'vaznica']) { const L = P.filter(p => p.typ === d); if (L.length) out.push(...vyberKrovu({S, K}, L, vsetky > L.length)); }

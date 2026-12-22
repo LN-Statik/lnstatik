@@ -37,6 +37,7 @@ import {pasStrechy} from './pasStrechy.js';
 import {zasah} from './zasah.js';
 // nástroje kresby: počet bodov (ciara a šrafa = ľubovoľne, končí Enter / klik na prvý bod); text a popis po bodoch pýtajú text
 const KROKY = {obdlznik: 2, kruh: 2, obluk: 3, pomocna: 2, kota: 3, kotaU: 4, kotaR: 2, popis: 2, text: 1, vyska: 1}, TEXTOVE = new Set(['popis', 'text']);
+const SPAT_COS = Math.cos(5 * Math.PI / 180);      // uhol, pri ktorom nová stena leží na predošlej
 const JE_KRESBA = n => n === 'ciara' || n === 'srafa' || n in KROKY, ID_KRESBY = {ciara: 'c', kruh: 'k', obluk: 'o', srafa: 'f', pomocna: 'g', kota: 'q', kotaU: 'q', kotaR: 'q', popis: 't', text: 't', vyska: 'y'};
 
 const UPRAVY = new Set(['posun', 'kopia']);      // nástroje, ktoré pracujú s výberom
@@ -186,7 +187,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
       return A.nastroj('vyber'); }
     if (nastroj === 'stena') {
       if (body.length && Math.hypot(p[0] - body[body.length - 1][0], p[1] - body[body.length - 1][1]) < 1) return;
-      const zavri = body.length > 1 && p[0] === body[0][0] && p[1] === body[0][1];
+      const zavri = body.length > 2 && p[0] === body[0][0] && p[1] === body[0][1]; if (!zavri && spatPoRetazi(p)) return;
       if (body.length) { const N = navrhSteny(p, zavri); S.zmen(m => { m.prvky = N.prvky; }); retaz.push(N.novy); zaciatok = N.zac; }
       if (zavri) return ukonci();      // uzavretá reťaz
       body.push(p);
@@ -211,7 +212,12 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   }
   // reťaz stien s ďalším bodom K: rohy reťaze sa prepočítajú (os z líca), pribudne nová stena – náhľad aj výsledok
   // nahlad: aj koniec pod kurzorom na rohu inej steny sa ukáže spojený (uloží sa pri ukončení reťaze – koniecSteny)
+  // kurzor späť po reťazi (na jej bode alebo ponad posledný úsek – napr. keď sa tam len chytá vodiaca čiara): stena by ležala na predošlej, preto sa nepridá
+  //   (22. 12. používateľ: „chcel som stenu podržať na bode… a takto mi blbo zmizla“)
+  function spatPoRetazi(K) { const n = body.length; if (n < 2) return false; if (body.some((b, i) => (i || n < 3) && Math.hypot(b[0] - K[0], b[1] - K[1]) < 1)) return true;
+    const u = odcitaj(K, body[n - 1]), v = odcitaj(body[n - 2], body[n - 1]), L = Math.hypot(...u) * Math.hypot(...v); return L > 0 && skalar(u, v) / L > SPAT_COS; }
   function navrhSteny(K, zavri = false, nahlad = false) {
+    if (nahlad && spatPoRetazi(K)) return {prvky: S.p.model.prvky, ids: retaz};
     const o = moznosti.stena, P = JSON.parse(JSON.stringify(S.p.model.prvky)), os = osZLica(zavri ? body.concat([body[0]]) : body.concat([K]), o.ref, o.t, zavri);
     retaz.forEach((id, i) => { const w = P.find(x => x.id === id); if (w) { w.a = os[i]; w.b = os[i + 1]; } });
     const novy = noveId(P, 's'); P.push({id: novy, typ: 'stena', pd: pd().id, hl: Z.hladina().id, a: os[os.length - 2], b: os[os.length - 1], t: o.t, v: stenaV(), ref: o.ref, pom: o.pom ? {s: o.ps, v: o.pv} : null});

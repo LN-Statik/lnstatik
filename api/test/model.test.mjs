@@ -347,6 +347,8 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     for (const pas of ['dp', 'hp']) for (const kusy of [6, 12]) { const e = kop(m0); nastavTvarPasu(e, x, pas, {tvar: 'obluk', kusy, ...(pas === 'dp' ? {zdvih: 500} : {})}); const y = znova(e), T = y.tvar && tvarPasu(y, pas), C = y.tvar && y.tvar[pas === 'dp' ? 'G' : 'H'], sk = C && C.slice(1).map((p, i) => (p[1] - C[i][1]) / (p[0] - C[i][0]));
       chk('pás: oblúk ' + pas + ' z ' + kusy + ' kusov', !y.chyba && T.tvar === 'obluk' && T.kusy === kusy && (pas === 'dp' ? T.zdvih === 500 : y.tvar.H.every(p => p[1] <= vyskaV(y.tvar.R, p[0]) + 0.6) && sk.every((k, i) => !i || k <= sk[i - 1] + 0.02)) && !prienikyVnutri(y).length, JSON.stringify([y.chyba, T, C, y.dreva && prienikyVnutri(y)])); }
     const c = kop(b); nastavTvarPasu(c, znova(b), 'dp', {tvar: 'rovny'}); chk('dolný pás: späť na rovný', !c.typy[0].dl); }
+  for (const tvar of ['spic', 'rovina']) { // do zlomu dolného pásu ide diagonála
+    const e = kop(m0); nastavTvarPasu(e, x, 'dp', {tvar, zdvih: 600}); const y = znova(e), Z = y.tvar.vnutro.dv.slice(1, -1).map(p => p[0]).filter(s => !y.tvar.opory.some(o => Math.abs((o.s0 + o.s1) / 2 - s) < 250)); chk('väzník: diagonála do zlomu dolného pásu – ' + tvar, Z.length === (tvar === 'spic' ? 1 : 2) && Z.every(s => y.tvar.uzly.d.some(q => Math.abs(q.s - s) < 1)) && !prienikyVnutri(y).length, JSON.stringify([Z, y.tvar.uzly.d.map(q => q.s), prienikyVnutri(y)])); }
   { // dolný pás: lom vrátený na priamku zmizne (jedno rezivo), nový lom na priamke ostane; osi neprečnievajú z dreva
     const u = (y, f) => D.uchopy(y, {druh: 'dp'}).find(f), a = kop(m0), q = u(x, k => k.pas === 'dp' && k.stred); D.zmena(a, x, q, q.s, q.z + 300, 0); const y = znova(a), n1 = y.tvar.G.length, l = u(y, k => k.pas === 'dp' && k.lom && Math.abs(k.s - q.s) < 2); D.zmena(a, y, l, l.s, x.tvar.z0, 5); const z = znova(a);
     chk('dolný pás: vyrovnané kusy sú zasa jedno rezivo', n1 >= 4 && z.tvar.G.length === 2 && !a.typy[0].dl, JSON.stringify([n1, z.tvar.G, a.typy[0].dl]));
@@ -439,4 +441,8 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const P = telesaStien([st('s1', [0, 0], [3000, 0]), st('s2', [3000, 0], [6000, 0])]), OP = obrys([P.get('s1').stena, P.get('s2').stena]);
   chk('stena v priamke: styk bez čiary a bez zvislej hrany', OP[0].hrany.length === 3 && OP[0].rohy.length === 2 && OP[1].rohy.length === 2);
 }
+{ // roh, kde každá stena skončila na líci druhej = roh L (pokos), pomúrnice sa dotýkajú; obyčajné T ostane
+  const S = (id, a, b, t = 300) => ({id, typ: 'stena', pd: 'p1', a, b, t, v: 2800, pom: {s: 145, v: 45}}), r = B => B.map(p => p.map(Math.round).join()).join(' ');
+  const T = telesaStien([S('s1', [150, 0], [5000, 0]), S('s2', [0, 4000], [0, 150])]); chk('steny: roh s koncami na lícach sa spojí', r(T.get('s1').stena).includes('-150,-150') && r(T.get('s2').stena).includes('-150,-150') && r(T.get('s2').stena).includes('150,150'), r(T.get('s1').stena) + ' | ' + r(T.get('s2').stena));
+  const U = telesaStien([S('s1', [-150, 0], [5000, 0]), S('s2', [0, 4000], [0, 150])]); chk('steny: dosadenie na líco pri konci steny ostane T', r(U.get('s1').stena).startsWith('-150,-150 -150,150') && !r(U.get('s2').stena).includes('-150,-150'), r(U.get('s1').stena) + ' | ' + r(U.get('s2').stena)); }
 console.log(`MODEL: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);
