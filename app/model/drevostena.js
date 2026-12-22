@@ -3,10 +3,10 @@
 //     otvory (otvory.js), st [{id, s, b}] vlastné stojky (s = bližší okraj od bodu a), bez [kľúče] zrušené kusy rámu (ram.js)
 //   Rám leží na osi steny a hrúbka steny = hĺbka stojky, takže rohy, líce, úchopy, strecha nad stenami aj podpery krovu platia rovno pre rám; vrstvy (skladby typu) sú po stranách a nič nenesú.
 // Vlastník: tento súbor; zvonka ramy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, znacka, von, dreva (kluc = kľúč kusu, rozmer), tvar, chyby, konce}], znackaSteny(w, typy), ocislujSteny(prvky, typy, znova?), vonkajsia(w, steny) → 1 | −1, dosadRohy(prvky), platneSteny(m),
-//   zmenTyp(prvky, typy, w, tid), rozdelStenu(m, w, s) → nová stena | null, deliaceMiesta(x) → [s], cislaKusov(V) → Map(drevo → číslo), hmotnost(x) → kg, stuzenie(x) → {useky: [[od, do, ráta sa]], dlzka}, kontrolaDrevodomu(m, V, T).
+//   zmenTyp(prvky, typy, w, tid), upravTyp(m, id, fn(typ)) (zmena skladby – platí pre všetky steny typu), novyTyp(m, vzor) → typ, rozdelStenu(m, w, s) → nová stena | null, deliaceMiesta(x) → [s], cislaKusov(V) → Map(drevo → číslo), hmotnost(x) → kg, stuzenie(x) → {useky: [[od, do, ráta sa]], dlzka}, kontrolaDrevodomu(m, V, T).
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, dlzka} from './rovina.js';
 import {telesaStien, koniecSteny, rozsahRamu, rohyDriev} from './steny.js';
-import {jeDrevena, typSteny} from './typSteny.js';
+import {jeDrevena, typSteny, vsetkyTypy, PREDPONA_STENY} from './typSteny.js';
 import {ramSteny} from './ram.js';
 import {chybyOtvorov, platneOtvory, useky} from './otvory.js';
 import {zmenHrubku} from './upravy.js';
@@ -59,6 +59,9 @@ export function prehod(w, k, o, kO) { w.rohy = {...w.rohy, [k]: 'p'}; o.rohy = {
 
 // iný typ: hrúbka podľa neho (na mieste ostáva čiara, po ktorej sa kreslila), ručné úpravy rámu ostávajú; tid null = murovaná stena
 export function zmenTyp(prvky, typy, w, tid, t = null) { if (tid) { w.tid = tid; w.pom = null; } else for (const k of ['tid', 'c', 'rohy', 'rk', 'ro', 'st', 'bez', 'von']) delete w[k]; zmenHrubku(prvky, w, t || typSteny(typy, tid).h); ocislujSteny(prvky, typy); }
+
+export function upravTyp(m, id, fn) { let t = m.typy.find(x => x.id === id); if (!t) m.typy.push(t = JSON.parse(JSON.stringify(typSteny(m.typy, id)))); const h = t.h; fn(t); if (t.h !== h) for (const w of m.prvky.filter(p => p.tid === id && p.typ === 'stena')) zmenHrubku(m.prvky, w, t.h); ocislujSteny(m.prvky, m.typy); }
+export function novyTyp(m, vzor) { const n = Math.max(...vsetkyTypy(m.typy).map(t => +t.id.slice(2))) + 1, t = {...JSON.parse(JSON.stringify(vzor)), id: PREDPONA_STENY + n, n: (vzor.n.replace(/ \d+$/, '') + ' ' + n).slice(0, 40)}; m.typy.push(t); return t; }
 
 // rozdelenie steny na dve v mieste s (od bodu a): panely majú každý svoju značku, otvory aj vlastné stojky idú do svojej časti
 export function rozdelStenu(m, w, s) {

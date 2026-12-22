@@ -1,18 +1,24 @@
 // Zoznam nástrojov plochy po režimoch (22. 12. používateľ: „L1 – kapsula s režimami“): jeden zoznam pre dolnú lištu aj príkazové pole.
 // Režim má najviac SLOTY nástrojov – lišta má preto vždy rovnakú šírku. Položka: [kľúč, ikona, názov, popis, hotový, skratka?]; popis = krátky návod, kroky oddelené bodkočiarkou (nápoveda ich dá pod seba). Režim: n = názov, p = čo v ňom je.
-// Vlastník: tento súbor; zvonka SLOTY, REZIMY, rezimNastroja(k), vsetkyNastroje().
+// Nástroj smie byť vo viacerých režimoch (okno, dvere, stĺp… v Stavbe aj v Drevodome) – popis má len raz.
+// Vlastník: tento súbor; zvonka SLOTY, REZIMY, rezimNastroja(k, aktívny režim) → režim (aktívny ostane, ak nástroj má), vsetkyNastroje() (každý raz).
 export const SLOTY = 7;
+const STLP = ['stlp', 'stlp', 'Stĺp', 'klikni stred stĺpa; rozmer, otočenie a výška sú vpravo', true], NOSNIK = ['nosnik', 'nosnik', 'Nosník', 'pripravujeme', false],
+  OKNO = ['okno', 'okno', 'Okno', 'ukáž na stenu a klikni; číslo + Enter = vzdialenosť od bližšej strany; rozmer je vpravo', true], DVERE = ['dvere', 'dvere', 'Dvere', 'ukáž na stenu a klikni; číslo + Enter = vzdialenosť od bližšej strany; Tab = pánty na druhú stranu', true];
 export const REZIMY = [
   // skupiny = na ktorom mieste začína ďalšia skupina (oddelí ju čiarka): konštrukcia | doplnky, v Krove tvar | konštrukcia | doplnky (22. 12. používateľ)
   {k: 'stavba', n: 'Stavba', p: 'steny, stĺpy, otvory, komín', skupiny: [3], N: [
-    ['stena', 'stena', 'Stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí', true], ['stlp', 'stlp', 'Stĺp', 'klikni stred stĺpa; rozmer, otočenie a výška sú vpravo', true], ['nosnik', 'nosnik', 'Nosník', 'pripravujeme', false],
-    ['okno', 'okno', 'Okno', 'pripravujeme', false], ['dvere', 'dvere', 'Dvere', 'pripravujeme', false], ['komin', 'komin', 'Komín', 'pripravujeme', false], ['vylez', 'vylez', 'Stropný výlez', 'pripravujeme', false]]},
+    ['stena', 'stena', 'Stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí', true], STLP, NOSNIK,
+    OKNO, DVERE, ['komin', 'komin', 'Komín', 'pripravujeme', false], ['vylez', 'vylez', 'Stropný výlez', 'pripravujeme', false]]},
   {k: 'krov', n: 'Krov', p: 'strešná rovina, väzníky, krokvy, väznice, zavetrenie', skupiny: [1, 5], N: [
     ['strecha', 'strecha', 'Strešná rovina', 'klikaj vonkajší obrys stien; klik na prvý bod alebo Enter = hotovo', true],
     ['vaznik', 'vaznik', 'Väzník', 'čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden kus; číslo + Enter = dĺžka radu', true],
     ['krov', 'krov', 'Priečna väzba', 'krokvy: čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden kus; číslo + Enter = dĺžka radu', true],
     ['vaznica', 'vaznica', 'Pozdĺžna väzba', 'väznica a stĺpiky: čiara pozdĺž strechy, potom ťahaj druhú; Enter = len jeden kus; číslo + Enter = vzdialenosť', true],
     ['panel', 'panel', 'Zavetrenie a rebrík', 'zavetrovací väzník: klikni medzi dva väzníky; rebrík: klikni na presah pri štíte; druh sa vyberá vpravo', true], ['prut', 'prut', 'Prút', 'pripravujeme', false], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'pripravujeme', false]]},
+  {k: 'drevodom', n: 'Drevodom', p: 'drevené steny, okná, dvere, stropy', skupiny: [3, 5], N: [
+    ['dstena', 'dstena', 'Drevená stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí; dvojklik na hotovú stenu = pohľad na jej rám', true], OKNO, DVERE,
+    ['strop', 'strop', 'Strop', 'pripravujeme', false], ['otvorStropu', 'otvorStropu', 'Otvor v strope', 'pripravujeme', false], STLP, NOSNIK]},
   {k: 'kresba', n: 'Kresba', p: 'čiary, tvary, šrafy', N: [
     ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter alebo Esc ukončí', true], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer', true],
     ['kruh', 'kruh', 'Kruh', 'stred a polomer; číslo + Enter = polomer', true], ['obluk', 'obluk', 'Oblúk', 'začiatok, bod na oblúku, koniec', true],
@@ -26,5 +32,5 @@ export const REZIMY = [
     ['posun', 'posun', 'Posunúť', 'vyber prvky, klikni bod odkiaľ a kam; číslo + Enter = vzdialenosť', true, 'V'], ['kopia', 'kopia', 'Kopírovať', 'vyber prvky, klikni bod odkiaľ; každý ďalší bod = kópia; číslo + Enter = vzdialenosť; Esc ukončí', true, 'C'],
     ['zrkadlo', 'zrkadlo', 'Zrkadliť', 'pripravujeme', false], ['otoc', 'otoc', 'Otočiť', 'pripravujeme', false]]},
 ];
-export const rezimNastroja = k => (REZIMY.find(r => r.N.some(n => n[0] === k)) || {}).k || null;
-export const vsetkyNastroje = () => REZIMY.flatMap(r => r.N.map(n => ({k: n[0], ik: n[1], n: n[2], popis: n[3], hotovy: n[4], rezim: r.k})));
+export function rezimNastroja(k, akt = null) { const L = REZIMY.filter(r => r.N.some(n => n[0] === k)).map(r => r.k); return L.includes(akt) ? akt : L[0] || null; }
+export const vsetkyNastroje = () => REZIMY.flatMap(r => r.N.map(n => ({k: n[0], ik: n[1], n: n[2], popis: n[3], hotovy: n[4]}))).filter((n, i, L) => L.findIndex(q => q.k === n.k) === i);
