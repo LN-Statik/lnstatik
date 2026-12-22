@@ -296,6 +296,12 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const S = [st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [8000, 3000])], U = zoznamUchopov(S, new Set(['s1']), () => true, () => 0).find(x => x.k === 'b'), A = navrh(S, U, [6000, 0], null, true), B = navrh(S, U, [6000, 0], null);
   chk('stena samostatne (Tab): predĺži sa sama, susedná ostane a napojí sa na jej bok', JSON.stringify(A[0].b) === '[6000,0]' && JSON.stringify(A[1].a) === '[5000,0]' && JSON.stringify(B[1].a) === '[6000,0]' && kolizie(A, () => 0).length === 0, JSON.stringify([A, B].map(x => x.map(w => [w.a, w.b]))));
 }
+{ // roh takmer pravý (do 5°): skrátená pomúrnica kolmá a bez prieniku; opačné smery aj poradie stien (22. 12.: stena pri 89° bola červená)
+  const zle = []; for (const d of [60, 100, 320, 800, 1500, -320, -1500]) for (const o of [0, 1]) for (const e of [0, 40]) { const B = [[0, 0], [4420, -3080], [19280, -2960], [19280, d]];
+    const W = B.map((p, i) => o ? st('s' + (i + 1), B[(i + 1) % 4], p) : st('s' + (i + 1), p, B[(i + 1) % 4])); if (o) W.reverse(); if (e) W.forEach(w => { w.pom.e = e; }); const K = kolizie(W, () => 0); if (K.length) zle.push([d, o, e, K[0].a, K[0].b].join('/'));
+    for (const w of W) { const T = telesaStien(W).get(w.id).pom; if (T.length !== 4) zle.push('body ' + d); } }
+  chk('roh 85–95°: pomúrnice bez prieniku', !zle.length, zle.join(' | '));
+}
 { // pomúrnica ako samostatný prvok: prevzatie (pokos z rohu ostane), predĺženie, posun, rozdelenie, naviazanie, zmazanie, kontrola súboru
   const S = [st('s1', [0, 0], [6000, 0]), st('s2', [6000, 0], [6000, 4000])], w = S[0]; prevezmi(w, telesaStien(S).get('s1').pom); const k = w.pom.kusy[0];
   chk('pomúrnica: prevzatie – os steny, kolmý koniec v rohu ostane', bod(k.a, 0, 0) && Math.abs(k.b[0] - 6072.5) <= 1 && Math.abs(Math.abs(k.kb[1]) - 1) < 1e-6, JSON.stringify(k));

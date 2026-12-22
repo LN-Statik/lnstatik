@@ -51,7 +51,9 @@ function styk(w, k, u, steny) {
         // pomúrnica v pravouhlom rohu L kolmo (21. 12. používateľ: „na stavbe to takto nikto nezarezáva“): druhá stena bez pomúrnice → až po jej vonkajší líc,
         // dve pomúrnice → jedna predĺžená (po vonkajší líc druhej), druhá skrátená (po jej vnútorný líc); ktorá je predĺžená, určí pom.rohy[k] ('p' | 's'), inak staršia.
         // V inom uhle (21. 12.: „v takomto prípade by to malo byť zošikmené“): dve pomúrnice pokosom, bez pomúrnice na druhej stene po jej vonkajší líc.
-        if (cast === 'pom' && pravyUhol(dO, dW)) { const dlha = !o.pom || predlzena(w, k, o, kO, steny), X = priesecnik(P, u, ...lic(dlha ? -so : so)(cast)); if (X) return [X, kolmy(u)]; }
+        if (cast === 'pom' && pravyUhol(dO, dW)) { const dlha = !o.pom || predlzena(w, k, o, kO, steny), L0 = lic(dlha ? -so : so)(cast);
+          // skrátená končí kolmo tam, kde sa jej prvý roh dotkne druhej (pri rohu 89° by inak roh zašiel pár mm do nej – 22. 12. používateľ: „prečo je označená, že je zle“)
+          const X = dlha ? [priesecnik(P, u, ...L0)] : [1, -1].map(zn => priesecnik(plus(P, kolmy(u), lic0(w, cast, zn)), u, ...L0)); if (X.every(Boolean)) return [plus(P, von, Math.min(...X.map(q => skalar(odcitaj(q, P), von)))), kolmy(u)]; }
         if (cast === 'pom' && !o.pom) return lic(-so)(cast);
         const roh = zn => priesecnik(plus(w.a, kolmy(u), lic0(w, cast, zn * sw)), u, plus(o.a, no, lic0(o, cast, zn * so)), uo);      // +1 vnútorný, −1 vonkajší roh
         const I = roh(1), V = roh(-1); return I && V ? [I, jednotkovy(odcitaj(V, I))] : lic(strana)(cast); };
