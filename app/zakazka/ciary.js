@@ -1,6 +1,8 @@
 // Čiary na ploche (22. 12. používateľ: „daj pekné ostré plné čiary“): všetky čiary (hrany prvkov, líce, vodiace, kresba) majú hrúbku v px a hladké okraje.
 // Obyčajné čiary grafickej karty (1 bod) vyzerali šikmo ako bodkované – preto sa nepoužívajú.
-// Vlastník: tento súbor; zvonka SIRKA, farbaCiary({color, px, bodky, …}) → materiál, useckyNaPloche(pole súradníc, materiál, poradie), lomena(body Vector3, materiál, poradie, zavreta).
+// Čiary nesmú behať (22. 12. používateľ): vzor čiarok je pevný v modeli (m), pri priblížení sa po čiare nehýbe. Keď je pri oddialení opakovanie menšie ako
+// PRAH px (blikalo by), kreslí sa plná a slabšia – pri vzore v materiáli medzera 0, pri vzore z úsekov náhradný plný objekt (skupinaVzoru).
+// Vlastník: tento súbor; zvonka SIRKA, farbaCiary({color, px, vzor: [čiarka, medzera] (m), …}) → materiál, skupinaVzoru(čiarky, plné, perioda), useckyNaPloche(pole súradníc, materiál, poradie), lomena(body Vector3, materiál, poradie, zavreta).
 import * as THREE from '../vendor/three.module.min.js';
 import {LineSegments2} from '../vendor/ciary/LineSegments2.js';
 import {LineSegmentsGeometry} from '../vendor/ciary/LineSegmentsGeometry.js';
@@ -8,15 +10,24 @@ import {LineMaterial} from '../vendor/ciary/LineMaterial.js';
 
 export const SIRKA = 1.2;      // px obrazovky – tenká čiara
 const velkost = new THREE.Vector2();
-// bodky = [čiarka, medzera] v px obrazovky – rovnaké pri každom priblížení
-export const farbaCiary = ({px = SIRKA, bodky = null, ...o}) => { const m = new LineMaterial({linewidth: px, worldUnits: false, ...o});
-  if (bodky) { m.dashed = true; [m.dashSize, m.gapSize] = bodky; m.userData.bodky = true; } return m; };
+const PRAH = 4;
+export const farbaCiary = ({px = SIRKA, vzor = null, ...o}) => { const m = new LineMaterial({linewidth: px, worldUnits: false, ...o});
+  if (vzor) { m.dashed = true; [m.dashSize, m.gapSize] = vzor; m.userData.vzor = vzor; } return m; };
 const pxNaMeter = (k, o) => velkost.y / (k.isOrthographicCamera ? k.top - k.bottom : 2 * Math.tan(k.fov * Math.PI / 360) * Math.max(0.01, k.position.distanceTo(o.geometry.boundingSphere.center)));
+export const vzorViditelny = (perioda, naMeter) => perioda * naMeter >= PRAH;
+// čiarky (úseky) a plná náhrada toho istého prvku: podľa priblíženia sa kreslí jedno z nich; perioda = opakovanie vzoru (m)
+export function skupinaVzoru(ciarky, plne, perioda) {
+  for (const [o, prevzorok] of [[ciarky, true], [plne, false]]) { const pred = o.onBeforeRender, n = o.geometry.instanceCount;
+    o.onBeforeRender = (r, sc, kamera) => { pred(r, sc, kamera); o.geometry.instanceCount = vzorViditelny(perioda, pxNaMeter(kamera, o)) === prevzorok ? n : 0; }; }
+  return [ciarky, plne];
+}
 // pole = [x, y, z, x, y, z…] po dvoch bodoch (m)
 export function useckyNaPloche(pole, material, poradie = 0) {
   const g = new LineSegmentsGeometry(); g.setPositions(pole);
   const o = new LineSegments2(g, material); o.renderOrder = poradie; if (material.dashed) o.computeLineDistances();
-  o.onBeforeRender = (r, sc, kamera) => { r.getSize(velkost); o.material.resolution.copy(velkost); if (o.material.userData.bodky) o.material.dashScale = pxNaMeter(kamera, o); };      // hrúbka a bodky v px potrebujú veľkosť plátna
+  o.onBeforeRender = (r, sc, kamera) => { r.getSize(velkost); o.material.resolution.copy(velkost); 
+    const D = o.material.userData; if (!D.vzor) return; const plna = !vzorViditelny(D.vzor[0] + D.vzor[1], pxNaMeter(kamera, o)); o.material.gapSize = plna ? 0 : D.vzor[1];
+    if (plna !== !!D.plna) { D.plna = plna; o.material.opacity *= plna ? 0.5 : 2; } };      // hrúbka v px potrebuje veľkosť plátna
   o.raycast = () => {};      // čiary sa nevyberajú lúčom (kresba podľa vzdialenosti na obrazovke, prvky podľa plôch)
   return o;
 }

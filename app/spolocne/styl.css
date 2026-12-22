@@ -241,7 +241,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zp-prikaz-zoz[hidden]{display:none}
 .zp-prikaz-zoz button{width:100%;height:30px;display:flex;align-items:center;gap:10px;padding:0 10px;border:0;border-radius:8px;background:none;color:#C9D1DC;font-family:inherit;font-size:12.5px;text-align:left;cursor:pointer}
 .zp-prikaz-zoz button.on,.zp-prikaz-zoz button:hover{background:rgba(255,255,255,.07);color:#fff}
-.zp-text{position:absolute;z-index:6;width:180px;height:28px;padding:0 10px;border:0;border-radius:8px;background:rgba(10,11,13,.85);color:#F2F4F6;font-family:inherit;font-size:13px;outline:0;box-shadow:0 0 0 1px rgba(142,42,64,.8)}
+.zp-text{position:absolute;z-index:6;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:3px;background:#15171A;color:#F2F4F6;font-family:Inter,system-ui,sans-serif;font-weight:500;line-height:1;outline:0;box-shadow:0 0 0 1px rgba(176,58,72,.8);transform-origin:0 100%}
 .zp-okno{position:absolute;z-index:3;border:1px solid #5B9BFF;background:rgba(91,155,255,.12);pointer-events:none}
 .zp-okno.dotyk{border:1px dashed #5FC58F;background:rgba(95,197,143,.12)}
 .zp-okno[hidden]{display:none}

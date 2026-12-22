@@ -37,19 +37,19 @@ export function kruhZ3(a, m, e) {
 }
 const oblukBody = (s, r, a0, sw) => { const n = Math.max(8, Math.ceil(Math.abs(sw) / (2 * Math.PI) * 96)); return Array.from({length: n + 1}, (_, i) => { const t = a0 + sw * i / n; return [s[0] + Math.cos(t) * r, s[1] + Math.sin(t) * r]; }); };
 const sipka = (hrot, smer, vp) => { const u = jedn(smer), n = kol(u), z = pl(hrot, u, -vp * 0.9); return [hrot, pl(z, n, vp * 0.28), pl(z, n, -vp * 0.28)]; };      // vyplnená šípka (hrot, smer kam ukazuje)
-const ciarka = (b, u, n, vp) => { const d = jedn(pl(u, n)); return [pl(b, d, -vp * 0.45), pl(b, d, vp * 0.45)]; };      // šikmá čiarka kóty (45°)
+const ciarka = (b, u, n, vp) => { const d = jedn(pl(u, n)); return [pl(b, d, -vp * SIKMA), pl(b, d, vp * SIKMA)]; };      // šikmá čiarka kóty (45°)
 
 // kóta: smer čiary u, kolmica n a úroveň c (poloha čiary na n); zarovnaná má smer z bodov alebo pevný p.os (reťaz)
 export function osKoty(p) { const u = p.smer === 'v' ? [0, 1] : p.smer === 'z' ? p.os || jedn(od(p.body[1], p.body[0])) : [1, 0], n = kol(u); return {u, n, c: sk(p.body[2], n)}; }
 // stavebná kóta (22. 12. používateľ): čiara s číslom; na koncoch šikmá čiarka a krátka značka – za kótou kratšia, k bodu dlhšia (ukazuje smer);
 // od značky k bodu len slabá pomocná čiara. Dĺžky sú násobky výšky písma.
-const PRESAH = 0.5, KU_BODU = 1.2;
+const DO_BOKU = 0.25, ZA_KOTOU = 0.5, KU_BODU = 1.2, SIKMA = 0.25;      // presah do boku a šikmá čiarka menšie (22. 12. používateľ)
 export function castiKoty(p) {
   const {u, n, c} = osKoty(p), vp = p.vp || 150, [a, b] = p.body, k = q => c - sk(q, n), A = pl(a, n, k(a)), B = pl(b, n, k(b)), sm = Math.sign(sk(od(B, A), u)) || 1, ut = citatelny(u), nt = kol(ut);
   const konce = [[a, A], [b, B]].map(([q, Q]) => ({q, Q, d: Math.abs(k(q)), s: Math.sign(Math.round(k(q))) || Math.sign(Math.round(k(a) + k(b))) || 1}));
   const m = pl(pl(A, od(B, A), 0.5), nt, vp * 0.25), t = mm(Math.abs(sk(od(B, A), u))), w = sirkaTextu(t, vp) / 2;
-  return {konce: [A, B], hlavna: [pl(A, u, -vp * PRESAH * sm), pl(B, u, vp * PRESAH * sm)], ciarky: [ciarka(A, u, n, vp), ciarka(B, u, n, vp)],
-    znacky: konce.map(({Q, d, s}) => [pl(Q, n, -s * Math.min(d, vp * KU_BODU)), pl(Q, n, s * vp * PRESAH)]),
+  return {konce: [A, B], hlavna: [pl(A, u, -vp * DO_BOKU * sm), pl(B, u, vp * DO_BOKU * sm)], ciarky: [ciarka(A, u, n, vp), ciarka(B, u, n, vp)],
+    znacky: konce.map(({Q, d, s}) => [pl(Q, n, -s * Math.min(d, vp * KU_BODU)), pl(Q, n, s * vp * ZA_KOTOU)]),
     pomocne: konce.filter(x => x.d > vp * KU_BODU + 1).map(({q, Q, s}) => [pl(Q, n, -s * vp * KU_BODU), q]),
     text: {p: m, t, vp, u: Math.atan2(ut[1], ut[0]), zar: 'stred'}, ramText: [[-w, 0], [w, 0], [w, vp], [-w, vp]].map(([x, y]) => pl(pl(m, ut, x), nt, y))};
 }

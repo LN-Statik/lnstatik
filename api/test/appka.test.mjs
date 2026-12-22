@@ -281,9 +281,11 @@ try {
         await snimka(A, 'k12d-srafy-zoznam'); await A.click('.rp-zoz [data-vzor=murivo]'); await W(500);
         n = await nove('srafa'); chk('šrafa: výber murivo zo zoznamu', n[0].vzor === 'murivo', JSON.stringify(n)); await A.keyboard.press('Escape'); await W(450);
         await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(200); await snimka(A, 'k12b-kresba-nove');
-        await klik(...px(-3300, 3080)); await W(300); chk('klik na text ho vyberie (panel: text)', /Text/.test(await A.$eval('.rp .rp-h', e => e.textContent).catch(() => '')) && !!(await A.$('.rp [data-text]')));
-        await A.$eval('.rp [data-text]', i => { i.value = 'Zmena'; i.dispatchEvent(new Event('change', {bubbles: true})); }); await W(500);
-        chk('text: zmena v paneli', (await nove('text'))[0].t === 'Zmena'); await A.keyboard.press('Escape'); await W(150);
+        await klik(...px(-3300, 3080)); await W(300); chk('klik na text ho vyberie, text sa v paneli nepíše', /Text/.test(await A.$eval('.rp .rp-h', e => e.textContent).catch(() => '')) && !(await A.$('.rp [data-text]')));
+        await A.keyboard.press('Escape'); await W(500); { const [x, y] = px(-3300, 3080); await A.mouse.click(x, y, {clickCount: 1}); await A.mouse.click(x, y, {clickCount: 2}); } await W(250);
+        chk('dvojklik na text: píše sa priamo na ploche, na mieste textu', await A.evaluate(([x, y]) => { const v = document.querySelector('.zp-text'), r = v && v.getBoundingClientRect(); return !!v && v.value === 'Pokus' && Math.abs(r.left - x) < 3 && Math.abs(r.bottom - y) < 6; }, px(-3500, 3000)), JSON.stringify(await A.$eval('.zp-text', e => { const r = e.getBoundingClientRect(); return [r.left, r.bottom]; }).catch(() => null)));
+        await A.keyboard.type('Zmena'); await W(200); await snimka(A, 'k12j-text-uprava'); await A.keyboard.press('Enter'); await W(500);
+        chk('text: zmena dvojklikom na ploche', (await nove('text'))[0].t === 'Zmena'); await A.keyboard.press('Escape'); await W(150);
         const zoom = async d => { await A.mouse.move(540, 317); for (let i = 0; i < 12; i++) { await A.mouse.wheel({deltaY: d}); await W(100); } await W(700); }; await zoom(-100); await snimka(A, 'k12i-text-zblizka'); await zoom(100);
         await A.click('.zl-seg button:last-child'); await W(800); await snimka(A, 'k12c-kresba-nove-3d'); await A.click('.zl-seg button:first-child'); await W(700);
       }
@@ -583,6 +585,10 @@ try {
       m.position.set(0, 0, 0); m.updateMatrixWorld(true); const el = d.querySelector('canvas'), b = [400, 300], v = s.bodNaRovine({clientX: 400, clientY: 480}, 3); m.position.copy(v); m.updateMatrixWorld(true); window.__sk.m = m; });
     const kde = () => A.evaluate(() => window.__sk.s.naObrazovku(window.__sk.m.position)), k0 = await kde(); await A.mouse.move(...k0); await A.mouse.down({button: 'middle'}); await A.mouse.move(k0[0] + 60, k0[1] - 90, {steps: 6}); await A.mouse.up({button: 'middle'}); const k1 = await kde();
     chk('3D: pri posune ostane chytené miesto pod kurzorom', Math.hypot(k1[0] - k0[0] - 60, k1[1] - k0[1] + 90) < 4, JSON.stringify([k0, k1])); await A.evaluate(() => { document.getElementById('sk').remove(); delete window.__sk; }); }
+  chk('čiary nebehajú: vzor je pevný v modeli pri každom priblížení, drobný vzor sa kreslí plný', await A.evaluate(async () => { const T = await import('/app/vendor/three.module.min.js'), {objektyKresby} = await import('/app/zakazka/kresba3d.js');
+    const kota = {typ: 'kota', smer: 'h', body: [[0, 0], [2000, 0], [1000, 900]], vp: 150, hrubka: 0.25, farba: '#E6E9EE', ciara: 'plna', mierka: 20}, ciara = {typ: 'ciara', body: [[0, 0], [5000, 0]], hrubka: 0.25, farba: '#E6E9EE', ciara: 'ciarkovana', mierka: 20};
+    const r = {getSize: v => v.set(1000, 1000)}, stavy = O => [100, 10, 2, 1].map(h => { const k = new T.OrthographicCamera(-h, h, h, -h); return O.map(o => { o.onBeforeRender(r, null, k); const m = o.material; return [m.dashScale, m.dashSize, m.gapSize, o.geometry.instanceCount].join(); }); });
+    const Q = stavy(objektyKresby(kota, 0, null).filter(o => o.material.dashed)), C = stavy(objektyKresby(ciara, 0, null)); return Q[0][0] === '1,0.02,0,2' && Q[2][0] === Q[3][0] && Q[3][0] === '1,0.02,0.05,2' && C.length === 4 && /,0$/.test(C[0][0]) && !/,0$/.test(C[0][1]) && !/,0$/.test(C[3][0]) && /,0$/.test(C[3][1]) && C[2].join() === C[3].join(); }));
   chk('dolná lišta ako schválená ukážka V2: jeden panel 1000 × 52 v strede', await A.evaluate(() => { const E = document.querySelectorAll('.zd-panel'), k = E[0].getBoundingClientRect();
     return E.length === 1 && k.width === 1000 && k.height === 52 && Math.abs((k.left + k.right) / 2 - (64 + innerWidth) / 2) <= 1 && Math.abs(innerHeight - k.bottom - 12) <= 1; }));
   { const sir = () => A.$$eval('.zd-panel, .zd-g, .zd-stav button', E => E.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.left * 10) + ':' + Math.round(r.width * 10); }).join()), w0 = await sir(), W2 = [];

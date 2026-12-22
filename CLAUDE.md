@@ -41,6 +41,7 @@ Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chc
 - DIZAJN PODĽA UKÁŽKY (21. 12. používateľ: „spravil si mi ukážku… a do programu mi to spravíš inak – prečo?“): pred zmenou vzhľadu si prečítaj `DIZAJN.md`; čo schválil na ukážke, sa spraví presne tak a overí snímkou vedľa ukážky.
 - UKÁŽKA = TO, ČO BUDE V APPKE (22. 12. používateľ: „ak mi dáš ukážku, tak takú, ktorú potom aj spravíš do appky… nie že mi niečo ukážeš a v appke to spravíš inak“): ukážku robiť zo skutočných ikon, písma, farieb a rozmerov appky (1 : 1, na snímke appky); neukazovať nič, čo sa tak nespraví. Po stavbe porovnať snímku s ukážkou bod po bode; odchýlku nahlásiť vopred, nie potichu.
 - PANELY ROVNAKEJ VEĽKOSTI (22. 12. používateľ: „nechcem rôzne veľkosti panelov“): panely vedľa seba majú rovnakú výšku, zaoblenie, veľkosť tlačidiel a zarovnanie; šírka pevná.
+- ČIARY NESMÚ BEHAŤ (22. 12. používateľ: „keď sa približujem či odďaľujem, tá bodka pobehuje… hoci akú čiaru, čo nie je plná… nemôže to behať“): vzor každej prerušovanej / bodkovanej čiary (kresba, kóty, vodiace) je pevný v modeli (mm), nikdy v px obrazovky; keď je pri oddialení príliš drobný, čiara sa ukáže plná a slabšia. Vlastník `app/zakazka/ciary.js`; stráži test.
 - VODOROVNÉ POSUVNÍKY NIE (20. 12. používateľ: „vodorovné posuvníky nie!!!!“) – nikde v appke; obsah sa má zmestiť (zalomiť, zúžiť), nikdy nie vodorovne posúvať.
 
 ## NOVÁ APPKA (od 20. 12. – stavia sa nanovo, používateľ: „postavme kompletne spolu novú verziu appky na novo postavenom základe“)

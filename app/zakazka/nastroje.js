@@ -13,9 +13,9 @@ export const REZIMY = [
     ['srafa', 'srafa', 'Šrafa', 'klikaj obrys; klik na prvý bod alebo Enter = hotovo', true], ['pomocna', 'pomocna', 'Pomocná čiara', 'nekonečná priamka cez dva body', true],
     ['meranie', 'meranie', 'Meranie', 'pripravujeme', false]]},
   {k: 'koty', n: 'Kóty', ik: 'kota', N: [
-    ['kota', 'kota', 'Kóta', 'dva body, poloha (vodorovná, zvislá alebo zarovnaná podľa ťahu; Tab prepne), potom ďalšie body; Esc ukončí reťaz', true],
+    ['kota', 'kota', 'Kóta', 'dva body, poloha (vodorovná, zvislá alebo zarovnaná podľa ťahu; Tab prepne), potom ďalšie body; Esc ukončí reťaz', true], ['vyska', 'vyska', 'Výšková kóta', 'bod (hodnota = úroveň podlažia)', true],
     ['kotaU', 'kotaU', 'Uhlová kóta', 'vrchol, dve ramená, poloha oblúka', true], ['kotaR', 'kotaR', 'Kóta polomeru', 'stred a bod na obvode', true],
-    ['popis', 'popis', 'Popis', 'šípka, koleno, napíš text a Enter', true], ['text', 'text', 'Text', 'bod, napíš text a Enter', true], ['vyska', 'vyska', 'Výšková kóta', 'bod (hodnota = úroveň podlažia)', true]]},
+    ['popis', 'popis', 'Popis', 'šípka, koleno, napíš text a Enter', true], ['text', 'text', 'Text', 'bod, napíš text a Enter', true]]},
 ];
 export const rezimNastroja = k => (REZIMY.find(r => r.N.some(n => n[0] === k)) || {}).k || null;
 export const vsetkyNastroje = () => REZIMY.flatMap(r => r.N.map(n => ({k: n[0], ik: n[1], n: n[2], popis: n[3], hotovy: n[4], rezim: r.k})));

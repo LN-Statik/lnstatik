@@ -124,11 +124,6 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
   const vyskaPisma = (vp, nastav) => pole('Výška písma', vp, 'mm', v => nastav(x => { x.vp = v; }), {max: 1e4});
   function nastrojKresba(n) { const o = K.moznosti.kresba, nast = fn => K.nastav(M => fn(M.kresba));
     return [nadpis(NAZOV_KRESBY[n]), ...riadkyStylu(o, nast, n === 'srafa'), S_TEXTOM.has(n) ? vyskaPisma(o.vp, nast) : null, n === 'kota' ? pole('Rozostup kót', K.pomocky.kotaRoz, 'mm', v => K.nastav((_, P) => { P.kotaRoz = v; })) : null, ...(n === 'srafa' ? castSrafy(K.moznosti.srafa, fn => K.nastav(M => fn(M.srafa))) : [])]; }
-  // textové pole (text popisu / textu): prázdne sa neuloží
-  const textPole = (popis, hodnota, ulozit) => { const i = h('input', {value: hodnota, 'aria-label': popis, 'data-text': '', maxlength: 200});
-    i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { i.value = hodnota; i.blur(); } ev.stopPropagation(); });
-    i.addEventListener('change', () => { const t = i.value.trim(); if (t) ulozit(t); else i.value = hodnota; });
-    return h('label', {trieda: 'rp-r rp-txt'}, h('span', {}, popis), i); };
   function vyberKresby(P) {
     const spol = k => spolocne(P, p => p[k]), o = {hrubka: spol('hrubka'), farba: spol('farba'), ciara: spol('ciara'), mierka: spol('mierka')};
     const zmen = fn => S.zmen(M => M.prvky.forEach(p => { if (P.some(q => q.id === p.id)) fn(p); })), p = P[0], jedna = fn => S.zmen(M => fn(M.prvky.find(x => x.id === p.id)));
@@ -136,7 +131,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     if (P.every(q => S_TEXTOM.has(q.typ))) out.push(vyskaPisma(spol('vp'), zmen));
     if (P.every(q => q.typ === 'srafa')) out.push(...castSrafy({vzor: spol('vzor'), roz: spol('roz'), uhol: spol('uhol')}, zmen));
     if (P.length !== 1) return out;
-    if (p.typ === 'text' || p.typ === 'popis') out.push(cast('Text'), textPole('Text', p.t, t => jedna(x => { x.t = t; })), p.typ === 'text' ? pole('Uhol', p.u || 0, '°', v => jedna(x => { x.u = v; }), {min: -360, max: 360}) : null);
+    if (p.typ === 'text') out.push(cast('Text'), pole('Uhol', p.u || 0, '°', v => jedna(x => { x.u = v; }), {min: -360, max: 360}));
     else if (p.typ === 'vyska') out.push(cast('Hodnota'), pole('Výška', p.v, 'mm', v => jedna(x => { x.v = v; }), {min: -1e6}));
     else if (p.typ === 'kota') out.push(cast('Kóta'), seg('Smer', p.smer, [['h', 'vodorovná', 'vodorovná'], ['v', 'zvislá', 'zvislá'], ['z', 'zarovnaná', 'zarovnaná']], v => jedna(x => zmenSmer(x, v)), 'data-smer'),
       pole('Odstup', Math.round(odstup(p)), 'mm', v => S.zmen(M => upravKotu(M.prvky, p.id, 2, p.body[2], v))), h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-kota-dalej': '', onclick: () => K.pokracujKotu(p.id)}, 'Pridať ďalšie body'));

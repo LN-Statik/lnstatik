@@ -118,7 +118,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   { // stavebná kóta: krátke značky (k bodu dlhšia), k bodu slabá čiara; čiary kót nejdú cez seba; reťaz; úrovne
     const k = (id, a, b, y, x = {}) => ({id, typ: 'kota', smer: 'h', pd: 'p1', vp: 100, body: [a, b, [(a[0] + b[0]) / 2, y]], ...x}), L = ([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
     const C = castiKoty(k('q1', [0, 0], [1000, 0], 500));
-    chk('kóta: značka k bodu dlhšia, za kótou kratšia, zvyšok slabo', C.znacky[0][0][1] === 380 && C.znacky[0][1][1] === 550 && C.pomocne.length === 2 && C.pomocne[0][1][1] === 0, JSON.stringify(C.znacky));
+    chk('kóta: značka k bodu dlhšia, za kótou kratšia, zvyšok slabo', C.znacky[0][0][1] === 380 && C.znacky[0][1][1] === 550 && C.hlavna[0][0] === -25 && C.pomocne.length === 2 && C.pomocne[0][1][1] === 0, JSON.stringify(C.znacky));
     const M1 = pomocneKot([k('q1', [0, 0], [1000, 0], 500), k('q2', [0, 0], [1000, 0], 750)]);
     chk('kóty nad sebou: vzdialenejšia má slabú čiaru len po bližšiu', M1.get('q1').length === 2 && Math.abs(L(M1.get('q1')[0]) - 380) < 1 && M1.get('q2').every(s => Math.min(s[0][1], s[1][1]) >= 549), JSON.stringify([...M1]));
     const M2 = pomocneKot([k('q1', [0, 0], [1000, 0], 500), k('q2', [300, 0], [3000, 0], 750)]).get('q2').filter(s => s[0][0] === 300);

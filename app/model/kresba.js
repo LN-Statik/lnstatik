@@ -92,6 +92,11 @@ function vlnovka(H, mierka) {
     let P = a; for (let i = 1; i <= k; i++) { const t = L * i / k, s = i === k ? 0 : (i % 2 ? A0 : -A0), Q = [a[0] + u[0] * t + n[0] * s, a[1] + u[1] * t + n[1] * s]; out.push([P, Q]); P = Q; } }
   return out;
 }
+// opakovanie vzoru typu čiary (mm) a podiel čiarok; null = plná čiara alebo prvok bez čiary s typom
+export function vzorka(p) {
+  if (!obsahKresby(p).ciary.some(c => c.vzor)) return null; if (p.ciara === 'vlnovka') return {perioda: VLNA[0] * p.mierka, podiel: 1};
+  const V = VZORY[p.ciara] || [], s = V.reduce((a, b) => a + b, 0); return s ? {perioda: s * p.mierka, podiel: V.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b, 0) / s} : null;
+}
 export function dlzkaKresby(p) {
   if (p.typ === 'kruh') return 2 * Math.PI * p.r;
   if (p.typ !== 'ciara') return obsahKresby(p).ciary.filter(c => c.vzor).reduce((s, c) => s + dlzkaKresby({typ: 'ciara', body: c.B, zavreta: c.zav}), 0);
