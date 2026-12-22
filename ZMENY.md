@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 15:39 – Zo Spojov na Model: karta Prvky / Hladiny sa hneď otvorí
+- `app/zakazka/lavy.js`
+
 ## 2026-12-22 15:30 – Rez ako samostatný priestor s kreslením prútov; výška odkvapu od vrchu steny (krokva, HP, SP); otáčanie 3D dookola, priblíženie nad prázdnom; karta Prvky a zoskupenie; fialové hrany strechy
 - `app/model/kolizie.js`
 - `app/model/krov.js`
@@ -520,10 +523,4 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/jadro/api.js`
 - `app/jadro/obrazovka.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css
 - `app/jadro/zariadenie.js`
-- `app/start.js`
-
-## 2026-12-21 06:45 – po prihlásení obrazovka načítavania s plynulým pásom priebehu (overenie, priečinok projektov, server); výber zákaziek sa ukáže až hotový
-- `app/obrazovky/projekty.js`
-- `app/spolocne/nacitanie.js`
-- `app/spolocne/styl.css`
 - `app/start.js`

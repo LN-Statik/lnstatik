@@ -1,7 +1,7 @@
 // Ľavá lišta (21. 12. používateľ: „A – lišta pri okraji + vysúvacia karta“, potom „J4 – stĺpec podľa režimu“): jeden stĺpec.
 // Hore režimy Model · Spoje a šípka (rozbalí stĺpec na názvy) – vždy na rovnakom mieste. Pod nimi podľa režimu:
 //   Model = čipy podlaží (klik = aktívne, dvojklik = úprava, + = nové); Spoje = čip aktívneho podlažia (klik = výber podlažia) a symboly spojov.
-// Karta sa zatvára len svojou ikonou – klik do plochy ani Esc ju nezavrie (22. 12. používateľ).
+// Karta sa zatvára len svojou ikonou – klik do plochy ani Esc ju nezavrie; prepnutie zo Spojov na Model ju hneď otvorí (22. 12. používateľ).
 // Ikona Model vysunie kartu Prvky · Hladiny – ukazuje len to, čo je na aktívnom podlaží; riadok = prepínač zobrazenia, šípka = presnejšie nastavenia.
 // Vlastník: tento súbor; zvonka lavyPanel({stav, zobrazenie, kreslenie}) → {prvok}.
 import {h, vymen} from '../spolocne/ui.js';
@@ -30,7 +30,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
   let rozbaleneP = false, rezim = 'model', karta = 'prvky', otvorena = false, siroka = false, symbol = null; const rozbalene = new Set();
   const telo = h('div', {trieda: 'lp-telo'}), karty = h('div', {trieda: 'lp-karty'}), cipy = h('div', {trieda: 'lp-cipy'});
   const otvor = k => { karta = k; otvorena = true; kresli(); };
-  const ikHl = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'model', title: 'Model – prvky a hladiny', onclick: () => { if (rezim !== 'model') { rezim = 'model'; otvorena = false; } else { otvorena = !otvorena; if (karta === 'podlazia') karta = 'prvky'; } kresli(); }}, ikonaK('hladiny', 17));
+  const ikHl = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'model', title: 'Model – prvky a hladiny', onclick: () => { otvorena = rezim !== 'model' || !otvorena; rezim = 'model'; if (karta === 'podlazia') karta = 'prvky'; kresli(); }}, ikonaK('hladiny', 17));
   const ikSp = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'spoje', title: 'Spoje', onclick: () => { rezim = 'spoje'; otvorena = false; kresli(); }}, ikonaK('spoje', 17));
   const ikRoz = h('button', {trieda: 'lp-hl lp-sir', type: 'button', 'data-siroka': '', onclick: () => { siroka = !siroka; kresli(); }}, ikonaK('dalej', 12));
   const vysuv = h('div', {trieda: 'lp-vys', hidden: true}, karty, telo);
