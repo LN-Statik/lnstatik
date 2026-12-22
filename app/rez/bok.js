@@ -1,30 +1,51 @@
-// Pravý panel rezu: záložky Tvar · Zaťaženie · Výsledky (statika príde neskôr na to isté miesto), uloženie na steny, typ väzby, vybratý prút alebo uzol.
-// Vlastník: tento súbor; zvonka riadkyRezu({S, x, D, vyber: {prut, uchop}, zmenVyplne(fn), zmazPrut, nastroj, rozmer, zmenRozmer}) → riadky.
+// Pravý panel rezu: ukazuje len to, čo je vybraté (22. 12. používateľ: „ak kliknem na spodný pás, vtedy sa otvorí nastavenie spodného pása“). Bez výberu len značka väzby, chyby a to, čo sa dá na väzbu pridať.
+// Vlastník: tento súbor; zvonka riadkyRezu({S, x, D, vyber: {druh, prut, uchop, opora}, zmenVyplne(fn), zmaz, nastroj, rozmer, zmenRozmer, obnov() (nakresliť panel znova)}) → riadky.
 import {h} from '../spolocne/ui.js';
-import {pole, dvojica, cast, nadpis} from '../zakazka/polia.js';
+import {pole, dvojica, cast, nadpis, seg, spolocne} from '../zakazka/polia.js';
 import {castTypu} from '../zakazka/pravyKrov.js';
 import {prienikyVnutri} from '../model/kolizie.js';
+import {jePom, idyPom, rozlozId, rozmerPom} from '../model/pomurnica.js';
+import {drzOdkvap} from '../model/odkvap.js';
 import {orez, odcitaj, dlzka} from '../model/rovina.js';
+import {lomuV, typVModeli} from './druhy.js';
 import {mm} from './kresba.js';
 
-const NAZOV = {vaznik: 'Väzník', krov: 'Priečna väzba', vaznica: 'Pozdĺžna väzba'};
-const riadok = (n, v, trieda = '') => h('div', {trieda: 'rp-r'}, h('span', {}, n), h('b', {trieda: 'rp-hodn ' + trieda}, v));
+const NAZOV = {vaznik: 'Väzník', krov: 'Priečna väzba', vaznica: 'Pozdĺžna väzba'}, PRIDAT = {vaznik: [], krov: ['klieština', 'väzný trám'], vaznica: ['stĺpik']};
+const riadok = (n, v, trieda = '') => h('div', {trieda: 'rp-r'}, h('span', {}, n), h('b', {trieda: 'rp-hodn ' + trieda}, v)), tl = (t, data, onclick, trieda = 'rp-zmaz') => h('button', {trieda, type: 'button', [data]: '', onclick}, t);
+let lenTato = false;      // pomúrnice: meniť len vybratú alebo všetky na podlaží
 
-// ako drevo leží na podpore: 0 = leží, kladné = medzera, záporné = zárez / zásah (mm)
+// ako drevo leží na podpore: 0 = leží, kladné = medzera, záporné = zásah (mm)
 function medzera(x, o) { const Z = x.dreva.flatMap(d => orez(orez(d.B, 1, 0, -o.s1 + 1), -1, 0, o.s0 + 1).map(q => q[1])); return Z.length ? Math.round(Math.min(...Z) - o.z) : null; }
 
-export function riadkyRezu({S, x, D, vyber, zmenVyplne, zmazPrut, nastroj, rozmer, zmenRozmer}) {
-  const m = S.p.model, kusov = m.prvky.filter(p => p.typ === x.p.typ && p.tid === x.typ.id).length, O = x.p.typ === 'vaznica' ? [] : x.tvar.opory, out = [
-    h('div', {trieda: 'rp-seg rp-seg-cela'}, ['Tvar', 'Zaťaženie', 'Výsledky'].map((n, i) => h('button', {type: 'button', trieda: i ? '' : 'on', disabled: !!i, title: i ? 'pripravujeme' : null}, n))), nadpis(NAZOV[x.p.typ], x.znacka)];
+export function riadkyRezu({S, x, D, vyber, zmenVyplne, zmaz, nastroj, rozmer, zmenRozmer, obnov}) {
+  const m = S.p.model, vaznik = x.p.typ === 'vaznik', kusov = m.prvky.filter(p => p.typ === x.p.typ && p.tid === x.typ.id).length, typ = x.typ.id + ' · ' + kusov + ' ks', out = [nadpis(NAZOV[x.p.typ], x.znacka)];
   if (prienikyVnutri(x).length) out.push(h('div', {trieda: 'rp-kol'}, 'Prúty idú cez seba – ukonči ich na sebe alebo v uzle.'));
-  if (nastroj === 'prut') { const V = x.p.typ === 'vaznik'; out.push(cast('Nový prút'), V ? pole('Výška', rozmer.v, 'mm', v => zmenRozmer({v})) : dvojica('Šírka × výška', [['šírka', rozmer.s, s => zmenRozmer({s})], ['výška', rozmer.v, v => zmenRozmer({v})]])); }
-  const d = vyber.prut != null && x.dreva.find(q => q.i === vyber.prut), q = D.uchopy(x).find(u => u.kluc === vyber.uchop);
-  if (d) { const [A, B] = d.os, e = odcitaj(B, A), u = Math.abs(Math.atan2(e[1], e[0]) * 180 / Math.PI), p = (x.typ.pruty || [])[vyber.prut], daj = k => v => zmenVyplne(P => { P[vyber.prut][k] = v; });
-    const vyska = p ? p.v : x.typ.di, sirka = p && p.s || x.typ.ks;
-    out.push(cast('Prút'), x.p.typ === 'vaznik' ? pole('Výška', vyska, 'mm', daj('v')) : dvojica('Šírka × výška', [['šírka prúta', sirka, daj('s')], ['výška prúta', vyska, daj('v')]]), riadok('Dĺžka osi', mm(dlzka(e))), riadok('Uhol', Math.min(u, 180 - u).toFixed(1).replace('.', ',') + '°'),
-      h('button', {trieda: 'rp-zmaz', type: 'button', 'data-zmaz-prut': '', onclick: zmazPrut}, 'Zmazať prút')); }
-  if (q) { const zmen = (s, v) => S.zmen(M => { D.zmena(M, x, q.kluc, s, v); }), od = x.tvar.W ? x.tvar.W.S0 : x.tvar.S[0]; out.push(cast(q.nazov), pole('Od začiatku', q.s - od, 'mm', v => zmen(od + v)), q.zvisle ? pole('Vrch nad stenou', q.vrch, 'mm', v => zmen(q.s, v), {min: -1e5}) : null); }
-  if (O.length) out.push(cast('Uloženie'), ...O.map((o, i) => { const z = medzera(x, o), n = (o.z > o.zs ? 'Pomúrnica' : 'Stena') + (O.length === 1 ? '' : i === 0 ? ' vľavo' : i === O.length - 1 ? ' vpravo' : ' ' + (i + 1)); return z == null ? null : riadok(n, z === 0 ? 'leží' : z > 0 ? 'medzera ' + mm(z) : 'zasahuje ' + mm(-z), z === 0 ? 'dobre' : z < 0 ? 'zle' : ''); }));
-  out.push(cast('Typ ' + x.typ.id + ' · ' + kusov + ' ks'), ...castTypu(S, x.typ));
+  const O = x.p.typ === 'vaznica' ? [] : x.tvar.opory; O.forEach((o, i) => { const z = medzera(x, o), kde = O.length === 1 ? '' : i === 0 ? ' vľavo' : i === O.length - 1 ? ' vpravo' : ' ' + (i + 1); if (z) out.push(riadok((o.pom ? 'Pomúrnica' : 'Stena') + kde, z > 0 ? 'medzera ' + mm(z) : 'zasahuje ' + mm(-z), z < 0 ? 'zle' : '')); });      // len keď nesedí
+  if (nastroj === 'prut') return out.concat([cast('Nový prút'), vaznik ? pole('Výška', rozmer.v, 'mm', v => zmenRozmer({v})) : dvojica('Šírka × výška', [['šírka', rozmer.s, s => zmenRozmer({s})], ['výška', rozmer.v, v => zmenRozmer({v})]])]);
+  const {druh, prut, uchop, opora} = vyber, d = prut != null && x.dreva.find(q => q.i === prut), q = D.uchopy(x, vyber).find(u => u.kluc === uchop);
+  if (druh === 'pom') return out.concat(riadkyPom(S, x, O, opora, obnov));
+  if (d) { const [A, B] = d.os, e = odcitaj(B, A), u = Math.abs(Math.atan2(e[1], e[0]) * 180 / Math.PI), p = (x.typ.pruty || [])[prut], daj = k => v => zmenVyplne(P => { P[prut][k] = v; }), vyska = p ? p.v : x.typ.di;
+    out.push(cast((vaznik ? 'Diagonála · ' : 'Prút · ') + typ), vaznik ? pole('Výška', vyska, 'mm', daj('v')) : dvojica('Šírka × výška', [['šírka prúta', (p && p.s) || x.typ.ks, daj('s')], ['výška prúta', vyska, daj('v')]]), riadok('Dĺžka osi', mm(dlzka(e))), riadok('Uhol', Math.min(u, 180 - u).toFixed(1).replace('.', ',') + '°')); }
+  else if (druh === 'di') { const P = x.typ.pruty; out.push(cast('Diagonály · ' + typ), pole('Výška', P ? spolocne(P, p => p.v) : x.typ.di, 'mm', v => S.zmen(M => { const t = typVModeli(M, x); t.di = v; if (t.pruty) t.pruty.forEach(p => { p.v = v; }); })), ...castTypu(S, x.typ, 'vypln')); }
+  else if (druh === 'prút') { const P = x.typ.pruty || []; if (P.length) out.push(cast('Prúty · ' + typ), dvojica('Šírka × výška', [['šírka prútov', spolocne(P, p => p.s || x.typ.ks), v => zmenVyplne(L => L.forEach(p => { p.s = v; }))], ['výška prútov', spolocne(P, p => p.v), v => zmenVyplne(L => L.forEach(p => { p.v = v; }))]])); }
+  else if (druh) out.push(cast(D.skupiny.find(s => s[0] === druh)[1] + ' · ' + typ), ...castTypu(S, x.typ, druh));
+  else out.push(cast(typ), ...PRIDAT[x.p.typ].flatMap(k => castTypu(S, x.typ, k)));
+  // konce pásov (presah od obrysu stien; prázdne = podľa uloženia strechy)
+  if ((druh === 'hp' || druh === 'dp') && x.tvar.presah) { const k = druh[0]; out.push(...[['v', 'Presah vľavo', 0], ['p', 'Presah vpravo', 1]].map(([s, n, i]) => { const kl = druh + s, vl = x.typ[kl]; return pole(n, vl == null ? null : vl, 'mm', v => S.zmen(M => { const t = typVModeli(M, x); if (v == null) delete t[kl]; else t[kl] = v; }), {prazdne: true, min: -1e5, placeholder: mm(x.tvar.presah[k][i])}); })); }
+  if (q) { const zmen = (s, z) => S.zmen(M => { D.zmena(M, x, q, s, z, 0); }), od = x.tvar.W ? x.tvar.W.S0 : x.tvar.S[0]; if (q.kon == null) out.push(cast(q.nazov), pole('Od začiatku', q.s - od, 'mm', v => zmen(od + v, q.z), {min: -1e5}));
+    if (q.vrch != null) out.push(pole('Vrch nad stenou', q.vrch, 'mm', v => zmen(q.s, q.z + v - q.vrch), {min: -1e5}));
+    if (q.lom) { const v0 = lomuV(x, q), zn = q.pas === 'hp' ? -1 : 1; out.push(pole(q.pas === 'hp' ? 'Pod strechou' : 'Zdvih', v0, 'mm', v => zmen(q.s, q.z + zn * (v - v0)), {min: q.pas === 'hp' ? 0 : -1e4})); }
+    if (q.prut) out.push(pole('Nad uložením', q.z - x.tvar.W.z0, 'mm', v => zmen(q.s, x.tvar.W.z0 + v), {min: -1e4})); }
+  if (d) out.push(tl('Zmazať prút', 'data-zmaz-prut', zmaz)); else if (q && q.vlastny) out.push(tl('Zmazať lom', 'data-zmaz-lom', zmaz));
+  if (['hp', 'dp'].includes(druh)) { const k = {hp: ['hl', 'hpv', 'hpp'], dp: ['dl', 'dpv', 'dpp']}[druh]; if (k.some(z => x.typ[z] != null)) out.push(tl('Pás znova podľa strechy', 'data-pas-auto', () => S.zmen(M => { const t = typVModeli(M, x); k.forEach(z => { delete t[z]; }); }), 'rp-zmaz rp-naviaz')); }
   return out.filter(Boolean);
+}
+// pomúrnica pod väzbou: rozmer (len táto / všetky na podlaží) a posun od osi steny; strechy s uložením idú s ňou
+function riadkyPom(S, x, O, opora, obnov) {
+  const m = S.p.model, P = O.filter(o => o.pom), ids = opora ? [opora] : P.map(o => o.id), pd = x.p.pd, vsetky = M => M.prvky.filter(p => p.typ === 'stena' && p.pd === pd && p.pom).flatMap(idyPom); if (!ids.length) return [riadok('Pomúrnica', 'nie je')];
+  const kus = id => { const {stena, i} = rozlozId(id), w = m.prvky.find(p => p.id === stena); return w && w.pom ? (w.pom.kusy ? w.pom.kusy[i] : w.pom) : null; }, K = ids.filter(jePom).map(kus).filter(Boolean);
+  const daj = k => v => S.zmen(M => drzOdkvap(M, () => rozmerPom(M.prvky, lenTato ? ids : vsetky(M), k, v))), w = opora && m.prvky.find(p => p.id === rozlozId(opora).stena), rozsah = v => { lenTato = v === 'tato'; obnov(); };
+  return [cast('Pomúrnica' + (opora ? ' ' + rozlozId(opora).stena.toUpperCase() : '')), seg('Zmeniť', lenTato ? 'tato' : 'vsetky', [['vsetky', 'Všetky', 'všetky na podlaží'], ['tato', ids.length > 1 ? 'Tieto' : 'Táto', 'len vybraté']], rozsah, 'data-rozsah'),
+    dvojica('Šírka × výška', [['šírka pomúrnice', spolocne(K, k => k.s), daj('s')], ['výška pomúrnice', spolocne(K, k => k.v), daj('v')]]),
+    w && w.pom && !w.pom.kusy ? pole('Posun od osi', w.pom.e || 0, 'mm', v => S.zmen(M => { const p = M.prvky.find(q => q.id === w.id).pom; if (v) p.e = v; else delete p.e; }), {min: -1e4, max: 1e4}) : null];
 }

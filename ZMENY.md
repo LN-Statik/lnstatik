@@ -1,6 +1,33 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 16:07 – Rez: výber a tvar pásov, filter, pomúrnica, pevné kóty, ťahanie klik – klik; presahy strechy na ploche; kopírovanie (C); odkvap pri SP od pomúrnice; strecha drží odkvap
+- `app/model/kopia.js`
+- `app/model/krov.js`
+- `app/model/odkvap.js`
+- `app/model/pasy.js`
+- `app/model/podklad.js`
+- `app/model/pomurnica.js`
+- `app/model/pruty.js`
+- `app/model/tvarVaznika.js`
+- `app/model/vaznik.js`
+- `app/rez/bok.js`
+- `app/rez/druhy.js`
+- `app/rez/kresba.js`
+- `app/rez/prichytenie.js`
+- `app/rez/rez.js`
+- `app/spolocne/skratky.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/nastroje.js`
+- `app/zakazka/obrazokOdkvapu.js`
+- `app/zakazka/pasStrechy.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/pravyKrov.js`
+- `app/zakazka/presahy.js`
+- `app/zakazka/schemaStrechy.js (zmazaný)`
+- `app/zakazka/uchopyStrechy.js`
+
 ## 2026-12-22 15:39 – Zo Spojov na Model: karta Prvky / Hladiny sa hneď otvorí
 - `app/zakazka/lavy.js`
 
@@ -517,10 +544,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 ## 2026-12-21 06:59 – touchpad v 2D aj 3D: dva prsty posúvajú, roztiahnutie/stiahnutie prstov približuje; koliesko myši ostáva približovanie
 - `app/zakazka/koliesko.js`
 - `app/zakazka/scena.js`
-
-## 2026-12-21 06:54 – prihlásenie rýchlejšie: po kliknutí hneď obrazovka načítavania (prihlásenie beží pod ňou), výzva a kľúč zariadenia pripravené vopred, server menej kôl s databázou (zlúčené dotazy) a beží bližšie k databáze; kľúč zariadenia sa nevytvorí dvakrát
-- `api/src/jadro/jadro.js`
-- `app/jadro/api.js`
-- `app/jadro/obrazovka.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css
-- `app/jadro/zariadenie.js`
-- `app/start.js`

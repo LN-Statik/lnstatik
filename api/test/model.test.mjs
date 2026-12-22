@@ -15,9 +15,12 @@ import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
 import {zoznamUchopov, navrh, popisNavrhu} from '../../app/zakazka/uchopy.js';
 import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic, osZLica, napojNaRoh} from '../../app/model/upravy.js';
-import {vazniky, radVazieb, uzlyZTvaru, zoznamPrutov, novyRozostup, rozostup, TYP_VAZNIKA} from '../../app/model/vaznik.js';
+import {zoznamPrutov} from '../../app/model/tvarVaznika.js';
+import {vazniky, radVazieb, novyRozostup, rozostup, TYP_VAZNIKA} from '../../app/model/vaznik.js';
 import {drevaModelu, platneTypy} from '../../app/model/dreva.js';
 import {novaStrecha, vyskaOdkvapu, nastavVysku, upravStrechu, jeAutomaticka} from '../../app/model/odkvap.js';
+import {kopirujPrvky} from '../../app/model/kopia.js';
+import {bodPresahu, navrhPresahu} from '../../app/zakazka/presahy.js';
 import {koniecZBodu} from '../../app/model/pruty.js';
 import {TYP_KROVU, TYP_VAZNICE, osadenie, hreben, dosadnutie} from '../../app/model/krov.js';
 import {novyProjekt, noveId} from '../../app/projekt/model.js';
@@ -264,8 +267,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   chk('rad: po 1000 a posledný presne na konci', R.length === 10 && R[9][0][0] === 10400 && R[8][0][0] === 9500 && radVazieb([0, 0], [0, 5], [980, 0], 500, false, 45).length === 2, JSON.stringify(R.map(r => r[0][0])));
   const W = R.map(([a, b], i) => V('v' + (i + 1), a, b)), X = vazniky(D.concat(W), typy, pd);
   chk('väzník: rad cez valbu – každý sa prispôsobí streche, rovnaké tvary rovnaká značka', X.every(x => x.tvar) && X[0].znacka === 'V1' && X[0].tvar.H.length === 4 && X[3].znacka === X[4].znacka && X[0].znacka !== X[3].znacka && Math.max(...X[0].tvar.H.map(p => p[1])) < Math.max(...X[3].tvar.H.map(p => p[1])), X.map(x => x.znacka).join());
-  const U = uzlyZTvaru(X[4].tvar, 'd', 0, X[4].tvar.uzly.d[0].s + 200), Y = vazniky(D.concat(W), [Object.assign({}, typy[0], {uzly: U})], pd);
-  chk('väzník: posunutý uzol typu platí pre všetky kusy toho tvaru', Math.abs(Y[4].tvar.uzly.d[0].s - X[4].tvar.uzly.d[0].s - 200) < 1 && Math.abs(Y[3].tvar.uzly.d[0].s - Y[4].tvar.uzly.d[0].s) < 1 && !uzlyZTvaru(X[4].tvar, 'd', 0, 99999));
+  { const T1 = {...typy[0], pole: 1e5}, A = vazniky(D.concat(W), [T1], pd)[4].tvar, B = vazniky(D.concat(W), [{...T1, uzly: {n: A.H.length - 1, h: [[0, 0.5]], d: [0.7]}}], pd)[4].tvar, [a, b] = B.uzly.h; chk('väzník: posunuté uzly zo starších projektov platia ďalej', B.uzly.d.length === 1 && Math.abs(B.uzly.d[0].s - a.s - (b.s - a.s) * 0.7) < 1, JSON.stringify([A.uzly, B.uzly])); }
   chk('väzník: bez strechy zrozumiteľná chyba', /strešná rovina/.test(vazniky([V('v1', [0, 0], [0, 5000])], [], pd)[0].chyba));
   const krizom = vazniky(D.concat([V('v1', [5000, 0], [5000, 8000]), V('v2', [3000, 4000], [7000, 4000])]), [], pd); chk('kolízie: väzníky cez seba, rad vedľa seba nie', kolizie(D, () => 0, krizom).some(c => /cez seba/.test(c.preco)) && kolizie(D, () => 0, X).length === 0);
   const napoj = vazniky(D.concat([V('v1', [3000, 0], [3000, 8000]), V('v2', [0, 4000], [2977.5, 4000])]), [], pd); chk('napájací väzník končiaci na líci hlavného – bez kolízie', kolizie(D, () => 0, napoj).length === 0);
@@ -303,19 +305,36 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const model = (v, wv = 2800) => ({podlazia: pd, typy: [], prvky: [[150, 150], [11850, 150], [11850, 8850], [150, 8850]].map((p, i, A) => ({...st('s' + (i + 1), p, A[(i + 1) % 4]), v: wv, pom: {s: 145, v}}))});
   for (const u of [10, 20, 35, 50]) for (const presah of [0, 300, 900]) for (const uloz of ['sp', 'hp']) for (const vyska of [null, 250]) for (const pult of [false, true]) { if (pult && u > 35) continue;
     const m = model(45), r = {id: 'r1', ...novaStrecha(m, {u, presah, uloz, vyska}, {pd: 'p1', body: B})}, meno = [u, presah, uloz, vyska, pult].join('/'); r.hrany[1].d = r.hrany[3].d = 'stit'; if (pult) r.hrany[2].d = 'stit';
-    const M = [...m.prvky, r], [x] = vazniky([...M, {id: 'v1', typ: 'vaznik', pd: 'p1', a: [3000, 0], b: [3000, 9000], tid: 'V1'}], [], pd), v = vyskaOdkvapu({...m, prvky: M}, r), ma = vyska != null ? vyska : uloz === 'sp' ? 165 : Math.round(165 + 120 / Math.cos(u * Math.PI / 180) - presah * T(u));
+    const M = [...m.prvky, r], [x] = vazniky([...M, {id: 'v1', typ: 'vaznik', pd: 'p1', a: [3000, 0], b: [3000, 9000], tid: 'V1'}], [], pd), v = vyskaOdkvapu({...m, prvky: M}, r), ma = vyska != null ? vyska : uloz === 'sp' ? 120 : Math.round(165 + 120 / Math.cos(u * Math.PI / 180) - presah * T(u));
     if (Math.abs(v - ma) > 1) zle.push(meno + ' výška ' + v + ' ≠ ' + ma); if (x.chyba) { zle.push(meno + x.chyba); continue; }
     if (Math.abs(x.tvar.S[0] + presah) > 1 || Math.abs(x.tvar.S[1] - 9000 - presah) > 1) zle.push(meno + ' okraj ' + x.tvar.S); const d0 = uloz === 'sp' ? -presah : 0, d1 = uloz === 'sp' && !pult ? 9000 + presah : 9000; if (Math.abs(x.tvar.W.S0 - d0) > 1 || Math.abs(x.tvar.W.S1 - d1) > 1) zle.push(meno + ' dolný pás ' + [x.tvar.W.S0, x.tvar.W.S1]);
     if (prienikyVnutri(x).length) zle.push(meno + ' prúty cez seba ' + prienikyVnutri(x)[0]); if (kolizie(M, () => 0, [x]).length) zle.push(meno + ' ' + kolizie(M, () => 0, [x])[0].preco); }
   chk('odkvap: HP a SP – výška, presah správnym pásom, bez prieniku', !zle.length, zle.length + ': ' + zle.slice(0, 5).join(' | '));
   const m = model(45, 2500), r = {id: 'r1', ...novaStrecha(m, {u: 35, presah: 500, uloz: 'sp', vyska: null}, {pd: 'p1', body: B})}; m.prvky.push(r);
   const v0 = vyskaOdkvapu(m, r); upravStrechu(m, r, q => { q.presah = 800; }); const v1 = vyskaOdkvapu(m, r); nastavVysku(m, r, 400); upravStrechu(m, r, q => q.hrany.forEach(x => { x.u = 20; }));
-  chk('odkvap: od vrchu steny (aj nižšej ako podlažie); automatický drží uloženie, zadaný ostane', v0 === 165 && v1 === 165 && vyskaOdkvapu(m, r) === 400 && !jeAutomaticka(m, r), [v0, v1, vyskaOdkvapu(m, r)].join());
+  chk('odkvap: pri SP od vrchu pomúrnice (aj na nižšej stene ako podlažie); automatický drží uloženie, zadaný ostane', v0 === 120 && v1 === 120 && vyskaOdkvapu(m, r) === 400 && !jeAutomaticka(m, r), [v0, v1, vyskaOdkvapu(m, r)].join());
   const k = model(140), rk = {id: 'r1', ...novaStrecha(k, {u: 35, presah: 500, uloz: 'krokva', vyska: null}, {pd: 'p1', body: B})}; k.prvky.push(rk); chk('odkvap: krokva sadne na pomúrnicu so zárezom typu', rk.dz === osadenie(k.prvky, {id: 'K1', ...TYP_KROVU}, pd, rk));
+}
+{ // tvar väzníka upravený v reze: lomy pásov, presahy, zvýšený dolný pás – všade bez prekrytia, pod strechou, na pomúrnici; poloha výplne sa presahom nepohne
+  const pd = [{id: 'p1', z: 0, h: 2800}], m = {podlazia: pd, typy: [], prvky: [[150, 150], [11850, 150], [11850, 8850], [150, 8850]].map((p, i, A) => st('s' + (i + 1), p, A[(i + 1) % 4]))}, zle = []; let n = 0;
+  const strop = (R, s) => { const i = Math.max(1, R.findIndex(p => s <= p[0] + 0.01)), a = R[i - 1], b = R[i]; return a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]); };
+  for (const uloz of ['sp', 'hp']) for (const u of [25, 35, 45]) { const r = {id: 'r1', ...novaStrecha(m, {u, presah: 500, uloz, vyska: null}, {pd: 'p1', body: [[0, 0], [12000, 0], [12000, 9000], [0, 9000]]})}; r.hrany[1].d = r.hrany[3].d = 'stit'; const P = [...m.prvky, r, {id: 'v1', typ: 'vaznik', pd: 'p1', a: [3000, 0], b: [3000, 9000], tid: 'V1'}], daj = o => vazniky(P, platneTypy([{id: 'V1', ...TYP_VAZNIKA, ...o}]), pd)[0];
+    for (const hl of [null, [[0.5, 400]], [[0.35, 0], [0.65, 0], [0.5, 500]], [[0.3, 200]]]) for (const dl of [null, [[0.5, 600]], [[0.3, 400], [0.7, 400]], [[0.5, -300]], [[0.3, 500], [0.5, 100], [0.7, 500]]]) for (const k of [{}, {dpv: 0, dpp: 200}, {hpv: 100, hpp: 0}, {dpv: -300}]) for (const zl of [0, 1]) { const o = {...(hl ? {hl} : {}), ...(dl ? {dl} : {}), ...k}, x0 = daj(o); n++; if (!x0.tvar) { zle.push('bez tvaru ' + JSON.stringify(o)); continue; }
+      const x = zl ? daj({...o, od: 'obrys', pruty: [...zoznamPrutov(x0.typ, x0.tvar), {a: [0.5, 'd'], b: [0.5, 'h'], v: 80}]}) : x0, meno = [uloz, u, zl, JSON.stringify(o)].join(' '); const I = prienikyVnutri(x); if (I.length && !(zl && I.every(q => q[0] === 'di' && q[1] === 'di'))) zle.push(meno + ' prekryv ' + I[0]);
+      if (x.dreva.some(d => d.B.some(([s, z]) => z > strop(x.tvar.R, s) + 1))) zle.push(meno + ' nad strechou'); if (x.dreva.some(d => d.B.some(q => !q.every(Number.isFinite)))) zle.push(meno + ' NaN'); if ((!dl || dl.every(q => q[1] >= 0)) && kolizie(P, () => 0, [x]).length) zle.push(meno + ' ' + kolizie(P, () => 0, [x])[0].preco); } 
+    const A = daj({}), Z = zoznamPrutov(A.typ, A.tvar), s = x => x.tvar.pruty.filter(q => q.os).map(q => Math.round(q.os[1][0])).join(); if (s(daj({pruty: Z, od: 'obrys', dpv: 0})) !== s(A) || s(A) !== s(daj({pruty: Z, od: 'obrys'}))) zle.push('výplň sa presahom pohla ' + uloz); }
+  chk('väzník upravený v reze: ' + n + ' tvarov bez prekrytia, pod strechou, bez zásahu do steny', !zle.length, zle.length + ': ' + zle.slice(0, 6).join(' | '));
+}
+{ // kópia: celé prvky s vlastným id, pomúrnica ide so stenou, pôvodné ostanú; presah strany ťahaný aj číslom
+  const P = [{...st('s1', [0, 0], [3000, 0]), pom: {s: 145, v: 45, kusy: [{a: [0, 0], b: [3000, 0], s: 145, v: 45}]}}, st('s7', [0, 0], [0, 3000]), {id: 'v2', typ: 'vaznik', pd: 'p1', a: [0, 0], b: [0, 3000], tid: 'V1'}], pred = JSON.stringify(P), n = kopirujPrvky(P, ['s1', 'v2', 's7:m0'], [1000, 500]);
+  chk('kópia: nové id, posunuté, pôvodné nezmenené, pomúrnica sama sa nekopíruje', n.join() === 's8,v3' && JSON.stringify(P.slice(0, 3)) === pred && P[3].a.join() === '1000,500' && P[3].pom.kusy[0].b.join() === '4000,500' && P[4].tid === 'V1', JSON.stringify(P.slice(3)));
+  const m = {podlazia: [{id: 'p1', z: 0, h: 2800}], typy: [], prvky: []}, r = {id: 'r1', ...novaStrecha(m, {u: 35, presah: 500, uloz: 'sp', vyska: null}, {pd: 'p1', body: [[0, 0], [12000, 0], [12000, 9000], [0, 9000]]})}; r.hrany[1].d = r.hrany[3].d = 'stit'; m.prvky.push(r);
+  const [S1, S0] = [1, 0].map(i => bodPresahu(r, i, 2800 + r.dz)), a = navrhPresahu(m, {id: 'r1', k: 'p1'}, [12800, 4000], null)[0], b = navrhPresahu(m, {id: 'r1', k: 'p0'}, [6000, -900], 700)[0];
+  chk('presah na ploche: okraj štítu je vo výške hrebeňa, ťahaním aj číslom, SP drží', Math.abs(S1[0] - 12500) < 1 && S1[2] > 5000 && Math.abs(S0[1] + 500) < 1 && Math.abs(S0[2] - 2800 - r.dz + 350) < 2 && a.hrany[1].p === 800 && b.hrany[0].p === 700 && vyskaOdkvapu(m, b) === 120, JSON.stringify([S1, S0, a.hrany, b.dz]));
 }
 { // prúty z rezu: vlastná výplň nahradí automatickú v rovnakom tvare; uzly bez prekrytia; voľný koniec; zo súboru
   const pd = [{id: 'p1', z: 0, h: 2800}], m = {podlazia: pd, typy: [], prvky: [[150, 150], [11850, 150], [11850, 8850], [150, 8850]].map((p, i, A) => st('s' + (i + 1), p, A[(i + 1) % 4]))}, r = {id: 'r1', ...novaStrecha(m, {u: 35, presah: 500, uloz: 'sp', vyska: null}, {pd: 'p1', body: [[0, 0], [12000, 0], [12000, 9000], [0, 9000]]})}; r.hrany[1].d = r.hrany[3].d = 'stit';
-  const P = [...m.prvky, r, {id: 'v1', typ: 'vaznik', pd: 'p1', a: [3000, 0], b: [3000, 9000], tid: 'V1'}], T0 = {id: 'V1', ...TYP_VAZNIKA}, daj = pruty => vazniky(P, [{...T0, pruty}], pd)[0], A = vazniky(P, [T0], pd)[0], Z = zoznamPrutov(T0, A.tvar), B = daj(Z);
+  const P = [...m.prvky, r, {id: 'v1', typ: 'vaznik', pd: 'p1', a: [3000, 0], b: [3000, 9000], tid: 'V1'}], T0 = {id: 'V1', ...TYP_VAZNIKA}, daj = pruty => vazniky(P, [{...T0, pruty, od: 'obrys'}], pd)[0], A = vazniky(P, [T0], pd)[0], Z = zoznamPrutov(T0, A.tvar), B = daj(Z);
   const pl = x => x.tvar.pruty.map(q => Math.round(Math.abs(q.B.reduce((s, p, i, L) => s + p[0] * L[(i + 1) % L.length][1] - L[(i + 1) % L.length][0] * p[1], 0) / 2000))).join(), v = 80, f = Z[0].b[0], ok = x => !prienikyVnutri(x).length;
   chk('prúty: prvá úprava v reze nezmení tvar výplne', Z.length >= 4 && pl(A) === pl(B), pl(A) + ' / ' + pl(B));
   chk('prúty: zvislica v uzle s diagonálami bez prekrytia', ok(daj([...Z, {a: [f, 'd'], b: [f, 'h'], v}])));
@@ -323,7 +342,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   { const [Q, R] = B.tvar.pruty.filter(q => q.os)[1].os, S = [(Q[0] + R[0]) / 2, (Q[1] + R[1]) / 2]; chk('prúty: koniec na inom prúte sa oreže po jeho líce', ok(daj([...Z, {a: koniecZBodu(S, B.tvar.W), b: [0.02 + f, 'd'], v}]).tvar ? daj([Z[1], {a: koniecZBodu(S, B.tvar.W), b: [0.9, 'z', 700], v}]) : null)); }
   chk('prúty: križujúce sa sa ukážu ako chyba', !ok(daj([{a: [0.3, 'd'], b: [0.6, 'h'], v}, {a: [0.6, 'd'], b: [0.3, 'h'], v}])));
   const V = daj([{a: [0.5, 'd'], b: [0.5, 'z', 1000], v}]).tvar.pruty.find(q => q.os); chk('prúty: voľný koniec presne vo výške', Math.abs(Math.max(...V.B.map(q => q[1])) - A.tvar.z0 - 1000) < 0.1, JSON.stringify(V.B));
-  chk('prúty zo súboru: nezmysly sa zahodia', platneTypy([{...T0, pruty: [{a: [0.1, 'h'], b: [0.2, 'd'], v}, {a: [3, 'h'], b: [0.2, 'd'], v}, {a: [0, 'x'], b: [0, 'd'], v}, null]}])[0].pruty.length === 1);
+  chk('prúty zo súboru: nezmysly sa zahodia', platneTypy([{...T0, pruty: [{a: [0.1, 'h'], b: [0.2, 'd'], v}, {a: [30, 'h'], b: [0.2, 'd'], v}, {a: [0, 'x'], b: [0, 'd'], v}, null]}])[0].pruty.length === 1);
 }
 { // roh takmer pravý (do 5°): skrátená pomúrnica kolmá a bez prieniku; opačné smery aj poradie stien (22. 12.: stena pri 89° bola červená)
   const zle = []; for (const d of [60, 100, 320, 800, 1500, -320, -1500]) for (const o of [0, 1]) for (const e of [0, 40]) { const B = [[0, 0], [4420, -3080], [19280, -2960], [19280, d]];

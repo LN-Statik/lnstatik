@@ -17,7 +17,7 @@ app/
     materialy.js            vzhľad prvkov ako v starej appke: priesvitná sivá stena, plná sivohnedá pomúrnica, priesvitná strecha, ostré hrany
     model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
     kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
-    schemaStrechy.js        malý pôdorys strechy v paneli: presah každej strany
+    presahy.js              presahy strán strechy priamo na ploche: čísla (klik, píš) a ťahanie okraja
     pasStrechy.js           pás pri kurzore po uzavretí obrysu strechy: sklon, presah, odkvap
     obrazokOdkvapu.js       skutočný rez okrajom strechy v paneli (krokva, HP, SP)
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
@@ -54,7 +54,10 @@ app/
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
     podklad.js              čo je na čiare väzby nad ňou (strecha) a pod ňou (steny, pomúrnice)
     vaznik.js               väzník: tvar zo strešnej roviny a uloženia (pásy, uzly, výplň), značky, rad, rozostup
+    tvarVaznika.js          tvar väzníka: pásy (lomy, presahy), uzly, výplň – automatická aj upravená v reze
+    pasy.js                 lomené čiary pásov a orezanie dreva medzi ne
     odkvap.js               výška odkvapu od vrchu steny: krokva / HP / SP ↔ výška roviny (dz)
+    kopia.js                kópie prvkov (C)
     pruty.js                prúty nakreslené v reze: konce na pásoch, orezanie v uzloch
     krov.js                 klasický krov: priečna väzba (krokvy, klieštiny, väzný trám) a väznica = pozdĺžna väzba (stĺpiky, pásiky)
     dreva.js                všetky drevá krovu v jednom tvare (kreslenie, výber, kontrola prienikov, rez), typy V / K / P

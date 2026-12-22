@@ -76,7 +76,7 @@ function tvarVazby(p, typ, Pk, vaznice) {
   if (typ.kl) { const z = zS + typ.klz, B = podStrechou([[S0, z], [S1, z], [S1, z + typ.klv], [S0, z + typ.klv]]), g = Math.max(typ.ks, typ.klm) / 2; pridaj('klieština', B, g, g + typ.kls); pridaj('klieština', B, -g - typ.kls, -g); }
   if (typ.tram && kraje) { const z = Math.max(kraje[0].zs, kraje[1].zs), x0 = kraje[0].pom ? kraje[0].s1 : kraje[0].s0, x1 = kraje[1].pom ? kraje[1].s0 : kraje[1].s1; pridaj('väzný trám', podKrokvou([[x0, z], [x1, z], [x1, z + typ.tv], [x0, z + typ.tv]]), -typ.ts / 2, typ.ts / 2); }      // na stene medzi pomúrnicami
   // prúty nakreslené v reze: od osi krokvy alebo voľne, pod krokvou
-  const W = {S0, S1, z0: zS, zd: null, zh: s => (hore(U, s) + spodok(U, s, kv)) / 2, orez: podKrokvou};
+  const W = {S0, S1, F: [S0, S1], N: [S0, S1], z0: zS, zd: null, zh: s => (hore(U, s) + spodok(U, s, kv)) / 2, orez: podKrokvou};
   for (const x of telesaPrutov(typ.pruty || [], W)) { pridaj('prút', x.B, -(x.s || typ.ks) / 2, (x.s || typ.ks) / 2); Object.assign(casti[casti.length - 1], {i: x.i, os: x.os}); }
   const H = [[S0, hore(U, S0)], ...U.map(x => [x[1], x[2] * x[1] + x[3]])];
   return {tvar: {S: [S0, S1], W, H, z0: Math.min(...casti.flatMap(c => c.B.map(q => q[1]))), zU: kraje ? Math.max(kraje[0].z, kraje[1].z) : zS, zarez: steny.length ? Math.round(zarez(steny[0])) : null, opory: steny, vaznice: V}, dreva: casti};

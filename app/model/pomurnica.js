@@ -48,6 +48,8 @@ export function rozdel(w, i, t) {
   w.pom.kusy.splice(i, 1, Object.assign({}, k, {b: X, kb: n}), Object.assign({}, k, {a: X.slice(), ka: n}));
   return true;
 }
+// rozmer kusov (k = 's' šírka, 'v' výška); naviazaná ostáva naviazaná
+export function rozmerPom(prvky, ids, k, v) { for (const id of ids) { const {stena, i} = rozlozId(id), w = prvky.find(p => p.id === stena), x = w && w.pom && (w.pom.kusy ? w.pom.kusy[i] : w.pom); if (x) x[k] = v; } }
 export function naviaz(w) { if (w.pom) delete w.pom.kusy; }
 // kontrola pri načítaní súboru: chybné kusy sa zahodia (pomúrnica ostane naviazaná)
 export function platnaPom(w) {

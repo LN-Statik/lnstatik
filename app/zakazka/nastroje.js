@@ -23,7 +23,7 @@ export const REZIMY = [
     ['kotaU', 'kotaU', 'Uhlová kóta', 'vrchol, dve ramená, poloha oblúka', true], ['kotaR', 'kotaR', 'Kóta polomeru', 'stred a bod na obvode', true],
     ['popis', 'popis', 'Popis', 'šípka, koleno, napíš text a Enter', true], ['text', 'text', 'Text', 'bod, napíš text a Enter', true]]},
   {k: 'upravy', n: 'Úpravy', N: [
-    ['posun', 'posun', 'Posunúť', 'vybraté prvky (V) – bod odkiaľ, bod kam; číslo + Enter = vzdialenosť', true], ['kopia', 'kopia', 'Kopírovať', 'pripravujeme', false],
+    ['posun', 'posun', 'Posunúť', 'vybraté prvky (V) – bod odkiaľ, bod kam; číslo + Enter = vzdialenosť', true], ['kopia', 'kopia', 'Kopírovať', 'vybraté prvky (C) – bod odkiaľ, potom každý bod = ďalšia kópia; číslo + Enter = vzdialenosť; Esc ukončí', true],
     ['zrkadlo', 'zrkadlo', 'Zrkadliť', 'pripravujeme', false], ['otoc', 'otoc', 'Otočiť', 'pripravujeme', false]]},
 ];
 export const rezimNastroja = k => (REZIMY.find(r => r.N.some(n => n[0] === k)) || {}).k || null;

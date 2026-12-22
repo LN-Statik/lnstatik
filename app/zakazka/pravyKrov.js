@@ -1,7 +1,8 @@
 // Pravý panel pre krov: nástroje Väzník, Priečna väzba, Pozdĺžna väzba a ich vybraté kusy. Typ (V1…, K1…, P1…) je spoločný – zmena rozmeru zmení všetky jeho kusy.
-// Vlastník: tento súbor; zvonka nastrojKrovu({S, K, Z}, druh) a vyberKrovu({S, K}, prvky jedného druhu, zmiesane) → riadky, castTypu(S, typ) → riadky (aj Rez), castPomurnic(S, podlažie, potom(M)).
+// Vlastník: tento súbor; zvonka nastrojKrovu({S, K, Z}, druh) a vyberKrovu({S, K}, prvky jedného druhu, zmiesane) → riadky, castTypu(S, typ, druh?) → riadky (aj Rez), castPomurnic(S, podlažie, potom(M)).
 import {h} from '../spolocne/ui.js';
 import {novyRozostup, rozostup} from '../model/vaznik.js';
+import {drzOdkvap} from '../model/odkvap.js';
 import {hreben, osadenie, dosadnutie, typKrovu} from '../model/krov.js';
 import {drevaModelu, typyDruhu, predvolenyTyp, PISMENO} from '../model/dreva.js';
 import {plus} from '../model/rovina.js';
@@ -13,15 +14,18 @@ const novyTyp = (m, druh, vzor) => { const t = Object.assign(JSON.parse(JSON.str
 const tlacidlo = (t, data, onclick) => h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', [data]: '', onclick}, t), hodnota = (n, v) => h('div', {trieda: 'rp-r'}, h('span', {}, n), h('b', {trieda: 'rp-hodn'}, v));
 const prepinac = (n, zap, zmen) => h('label', {trieda: 'rp-r'}, h('span', {}, n), h('input', {type: 'checkbox', trieda: 'rp-prep rp-prep-r', role: 'switch', 'aria-label': n, checked: zap, onchange: ev => zmen(ev.target.checked)}));
 
-export function castTypu(S, typ) {
-  const zmen = fn => S.zmen(M => { let t = M.typy.find(x => x.id === typ.id); if (!t) M.typy.push(t = JSON.parse(JSON.stringify(typ))); fn(t); }), daj = k => v => zmen(t => { t[k] = v; });
+// riadky typu: bez druhu všetky, inak len jedna časť (rez: vybratý pás, krokva…)
+export function castTypu(S, typ, druh = null) {
+  const zmen = fn => S.zmen(M => drzOdkvap(M, () => { let t = M.typy.find(x => x.id === typ.id); if (!t) M.typy.push(t = JSON.parse(JSON.stringify(typ))); fn(t); })), daj = k => v => zmen(t => { t[k] = v; });
   const r = (n, k, o) => pole(n, typ[k], 'mm', daj(k), o), rozmer = (n, a, b) => dvojica(n, [[n + ' – šírka', typ[a], daj(a)], [n + ' – výška', typ[b], daj(b)]]);
   const zap = (n, k, a, b) => { const R = prepinac(n, typ[k], daj(k)); if (!typ[k]) return R; const D = rozmer(n, a, b); D.firstChild.append(' ', R.querySelector('input')); D.classList.add('rp-zap'); return D; };      // časť krovu: prepínač pri názve, zapnutá má vedľa rozmer
-  if (typ.id[0] === 'V') return [dvojica('Horný pás', [['hrúbka dreva', typ.t, daj('t')], ['výška horného pásu', typ.hp, daj('hp')]]), r('Dolný pás', 'dp'), r('Diagonály', 'di'), r('Najväčšie pole', 'pole'),
-    typ.uzly || typ.pruty ? tlacidlo('Výplň znova automaticky', 'data-uzly-auto', () => zmen(t => { delete t.uzly; delete t.pruty; })) : null];
-  if (typ.id[0] === 'P') return [rozmer('Väznica', 's', 'v'), zap('Stĺpiky', 'stlpiky', 'ss', 'sv'), ...(typ.stlpiky ? [r('Rozostup najviac', 'roz'), r('Krajný od konca', 'prvy', {min: 0}), r('Päta nad stenou', 'pata', {min: 0}), zap('Pásiky', 'pasiky', 'ps', 'pv'), typ.pasiky ? r('Rameno pásika', 'pr') : null] : [])];
-  return [rozmer('Krokva', 'ks', 'kv'), r('Zárez krokvy', 'zarez', {min: 0}), zap('Klieštiny 2 ×', 'kl', 'kls', 'klv'),
-    ...(typ.kl ? [r('Výška nad stenou', 'klz', {min: 0}), pole('Medzi klieštinami', typ.klm || null, 'mm', v => zmen(t => { t.klm = v || 0; }), {prazdne: true, min: 0, placeholder: 'krokva'})] : []), zap('Väzný trám', 'tram', 'ts', 'tv')];
+  const sHrubkou = (n, k, popis) => dvojica(n, [['hrúbka dreva', typ.t, daj('t')], [popis, typ[k], daj(k)]]), vypln = () => [typ.pruty ? null : r('Najväčšie pole', 'pole'), typ.uzly || typ.pruty ? tlacidlo('Výplň znova automaticky', 'data-uzly-auto', () => zmen(t => { delete t.uzly; delete t.pruty; delete t.od; })) : null];
+  const C = {V: {hp: () => [sHrubkou(druh ? 'Hrúbka × výška' : 'Horný pás', 'hp', 'výška horného pásu')], dp: () => [druh ? sHrubkou('Hrúbka × výška', 'dp', 'výška dolného pásu') : r('Dolný pás', 'dp')], ...(druh ? {} : {di: () => [r('Diagonály', 'di')]}), vypln},
+    P: {'väznica': () => [rozmer('Väznica', 's', 'v')], 'stĺpik': () => [zap('Stĺpiky', 'stlpiky', 'ss', 'sv'), ...(typ.stlpiky ? [r('Rozostup najviac', 'roz'), r('Krajný od konca', 'prvy', {min: 0}), r('Päta nad stenou', 'pata', {min: 0})] : [])],
+      'pásik': () => typ.stlpiky ? [zap('Pásiky', 'pasiky', 'ps', 'pv'), typ.pasiky ? r('Rameno pásika', 'pr') : null] : []},
+    K: {krokva: () => [rozmer('Krokva', 'ks', 'kv'), r('Zárez krokvy', 'zarez', {min: 0})],
+      'klieština': () => [zap('Klieštiny 2 ×', 'kl', 'kls', 'klv'), ...(typ.kl ? [r('Výška nad stenou', 'klz', {min: 0}), pole('Medzi klieštinami', typ.klm || null, 'mm', v => zmen(t => { t.klm = v || 0; }), {prazdne: true, min: 0, placeholder: 'krokva'})] : [])], 'väzný trám': () => [zap('Väzný trám', 'tram', 'ts', 'tv')]}}[typ.id[0]];
+  return (druh ? [druh] : Object.keys(C)).flatMap(k => C[k] ? C[k]() : []);
 }
 function vyberTypu(typy, akt, vyber, novy) {
   const sel = h('select', {trieda: 'rp-sel', 'aria-label': 'typ', 'data-typ-krovu': '', onchange: () => sel.value === '+' ? novy() : vyber(sel.value)},

@@ -10,7 +10,7 @@ export function cieleRezu(x) {
   const t = x.tvar, body = [], hrany = [], zvisle = [], bod = (P, d) => { body.push([P[0], P[1], 0, d]); if (!zvisle.some(q => Math.abs(q[0] - P[0]) < 1)) zvisle.push(P); };
   if (t.W) { const {S0, S1, zd, zh} = t.W, L = [S0, ...t.H.map(q => q[0]).filter(s => s > S0 + 1 && s < S1 - 1), S1].map(s => [s, zh(s)]);      // osi pásov (krokiev)
     L.forEach((P, i) => { bod(P, 'koncove'); if (i) { bod(stred(L[i - 1], P), 'stredy'); hrany.push([L[i - 1], P, 0]); } });
-    if (zd != null) { const A = [S0, zd], B = [S1, zd]; bod(A, 'koncove'); bod(B, 'koncove'); bod(stred(A, B), 'stredy'); hrany.push([A, B, 0]); } }
+    if (zd) { const M = [S0, ...t.G.map(q => q[0]).filter(s => s > S0 + 1 && s < S1 - 1), S1].map(s => [s, zd(s)]); M.forEach((P, i) => { bod(P, 'koncove'); if (i) { bod(stred(M[i - 1], P), 'stredy'); hrany.push([M[i - 1], P, 0]); } }); } }
   for (const d of x.dreva) if (d.os) { const [A, B] = d.os; bod(A, 'koncove'); bod(B, 'koncove'); bod(stred(A, B), 'stredy'); hrany.push([A, B, 0]); }
   for (const o of t.opory) bod([(o.s0 + o.s1) / 2, o.z], 'stredy');
   return {body, hrany, kruhy: [], zvisle};

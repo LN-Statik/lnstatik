@@ -1,2 +1,2 @@
 // Verzia programu – zapisuje ju tools/zmeny.mjs pri každom nasadení (needitovať ručne).
-export const VERZIA = '2026.12.22-15';
+export const VERZIA = '2026.12.22-16';

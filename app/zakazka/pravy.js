@@ -6,7 +6,7 @@
 //   Pomúrnica (vybratá samostatne): šírka, výška; pri jednom kuse posun, predĺženie začiatku / konca, rozdelenie, naviazanie späť na stenu.
 //   Kresba (čiara, obdĺžnik, kruh, oblúk, šrafa, kóty, texty…): hrúbka, farba, typ čiary, mierka typu; výška písma, vzor šrafy; pri jednej dĺžka / polomer / text / smer kóty / výška.
 //   Krov (väzník, väzba, väznica): pravyKrov.js.
-//   Strešná rovina: sklon, presah, odkvap: čo na stene leží (krokva, HP, SP), skutočný rez okrajom a výška od vrchu steny (hrany nie – tie cez plochu). Plocha strechy: druh (ikony), sklon, výška polvalby, bod do stredu jej hrany.
+//   Strešná rovina: sklon, presah, odkvap: čo na stene leží (krokva, HP, SP), skutočný rez okrajom a výška; presahy strán sú na ploche – presahy.js (hrany nie – tie cez plochu). Plocha strechy: druh (ikony), sklon, výška polvalby, bod do stredu jej hrany.
 // Hodnoty sa zapisujú po Enter alebo odchode z poľa; pri viacerých prvkoch s rôznou hodnotou je pole prázdne („rôzne“).
 // Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie}) → {prvok}.
 import {h, s} from '../spolocne/ui.js';
@@ -14,19 +14,18 @@ import {POMURNICE} from '../projekt/model.js';
 import {odcitaj, jednotkovy, kolmy, dlzka, skalar} from '../model/rovina.js';
 import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic} from '../model/upravy.js';
 import {telesaStien} from '../model/steny.js';
-import {jePom, rozlozId, idPom, prevezmi, posunKus, koniecKus, rozdel, naviaz} from '../model/pomurnica.js';
+import {jePom, rozlozId, idPom, prevezmi, posunKus, koniecKus, rozdel, naviaz, rozmerPom} from '../model/pomurnica.js';
 import {zmazVybrate} from '../model/zmazanie.js';
 import {kolizie} from '../model/kolizie.js';
 import {drevaModelu, JE_KROV} from '../model/dreva.js';
 import {pridajBod} from './uchopyStrechy.js';
 import {jePlocha, rozlozPlochu, POLVALBA, presahHrany, nastavPresah} from '../model/strecha.js';
-import {schemaStrechy} from './schemaStrechy.js';
 import {HRUBKY, FARBY, TYPY, jeKresba, dlzkaKresby} from '../model/kresba.js';
 import {VZORY_SRAFY, tvar} from '../model/kresbaTvary.js';
 import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
 import {mmT, pole, dvojica, seg, cast, nadpis, spolocne} from './polia.js';
 import {nastrojKrovu, vyberKrovu, castPomurnic} from './pravyKrov.js';
-import {ULOZENIA, vyskaOdkvapu, nastavVysku, jeAutomaticka, upravStrechu, osadStrechu, novaStrecha} from '../model/odkvap.js';
+import {ULOZENIA, vyskaOdkvapu, nazovOdkvapu, nastavVysku, jeAutomaticka, upravStrechu, drzOdkvap, osadStrechu, novaStrecha} from '../model/odkvap.js';
 import {obrazokOdkvapu} from './obrazokOdkvapu.js';
 const ikonaHrany = d => s('svg', {viewBox: '0 0 16 12', width: 16, height: 12, 'aria-hidden': 'true'}, s('path', {d: {sklon: 'M1 11 8 2l7 9', stit: 'M3 11V2h10v9', polvalba: 'M1 11l3-5h8l3 5M4 6V2h8v4'}[d], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round'}));
 const DRUHY_HRAN = [['sklon', ikonaHrany('sklon'), 'Sklon'], ['stit', ikonaHrany('stit'), 'Štít'], ['polvalba', ikonaHrany('polvalba'), 'Polvalba']];
@@ -59,7 +58,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
   // odkvap: tri uloženia ako malé rezy, pod nimi rez so skutočnými výškami a číslo; po zadanej výške vráti presné uloženie tlačidlo
   function castOdkvapu(r, auto, uloz, vyska) { const m = S.p.model, v = vyskaOdkvapu(m, r);
     return [cast('Odkvap'), h('div', {trieda: 'rp-ulozenia'}, ULOZENIA.map(([k, nazov, popis]) => h('button', {type: 'button', 'data-uloz': k, trieda: r.uloz === k ? 'on' : '', title: popis, onclick: () => uloz(k)}, obrazokOdkvapu(m, novaStrecha(m, {u: 35, presah: 500, uloz: k, vyska: null}, {pd: r.pd}), {sirka: 76, vyska: 44}), nazov))),
-      r.uloz ? obrazokOdkvapu(m, r, {sirka: 248, vyska: 150, kota: true}) : null, pole('Odkvap nad stenou', v, 'mm', vyska, {min: -1e5}),
+      r.uloz ? obrazokOdkvapu(m, r, {sirka: 248, vyska: 150, kota: true}) : null, pole(nazovOdkvapu(r), v, 'mm', vyska, {min: -1e5}),
       r.uloz && !auto ? h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-odkvap-auto': '', onclick: () => uloz(r.uloz)}, 'Podľa uloženia') : null]; }
 
   // štýl kresby (čiara, obdĺžnik, kruh): hrúbka, farba, typ čiary, mierka typu – pre nástroj aj pre vybraté prvky (hodnoty spolu = null pri rôznych)
@@ -132,6 +131,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
   function vyber(ids) {
     const P = S.p.model.prvky.filter(p => ids.includes(p.id)), W = P.filter(p => p.typ === 'stena'), R = P.filter(p => p.typ === 'strecha'), M0 = ids.filter(jePom);
     const zmenVsetky = (typ, fn) => S.zmen(M => M.prvky.forEach(p => { if (ids.includes(p.id) && p.typ === typ) fn(p, M); }));
+    const zmenSOdkvapom = fn => S.zmen(M => drzOdkvap(M, () => M.prvky.forEach(p => { if (ids.includes(p.id) && p.typ === 'stena') fn(p); })));      // výška steny a pomúrnice: strecha drží svoj odkvap
     const F0 = ids.filter(jePlocha), vsetky = P.length + M0.length + F0.length;
     const out = [vsetky > 1 ? nadpis('Vybraté', String(vsetky)) : M0.length ? nadpis('Pomúrnica', rozlozId(M0[0]).stena.toUpperCase()) : F0.length ? nadpis('Plocha strechy', rozlozPlochu(F0[0]).strecha.toUpperCase())
       : nadpis(P[0].typ === 'ciara' ? (P[0].zavreta && P[0].body.length === 4 ? 'Obdĺžnik' : 'Čiara') : ({stena: 'Stena', strecha: 'Strecha', vaznik: 'Väzník', krov: 'Priečna väzba', vaznica: 'Pozdĺžna väzba'}[P[0].typ] || NAZOV_KRESBY[P[0].typ] || ''), JE_KROV(P[0].typ) ? null : P[0].id.toUpperCase())];
@@ -145,21 +145,21 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
       const jedna = (fn) => S.zmen(M => { const w = M.prvky.find(p => p.id === W[0].id); if (w) fn(M.prvky, w); });
       const steny = fn => S.zmen(M => M.prvky.filter(p => ids.includes(p.id) && p.typ === 'stena').forEach(p => fn(M.prvky, p)));
       out.push(cast(pocet(W.length, 'Stena', 'Steny')), seg('Kreslí sa', spolocne(W, w => w.ref || 'os'), REF, v => steny((L, p) => zmenLic(L, p, v))),
-        dvojica('Hrúbka × výška', [['hrúbka', spolocne(W, w => w.t), v => steny((L, p) => zmenHrubku(L, p, v))], ['výška', spolocne(W, w => w.v), v => zmenVsetky('stena', p => { p.v = v; })]]));
+        dvojica('Hrúbka × výška', [['hrúbka', spolocne(W, w => w.t), v => steny((L, p) => zmenHrubku(L, p, v))], ['výška', spolocne(W, w => w.v), v => zmenSOdkvapom(p => { p.v = v; })]]));
       if (W.length === 1) { const w = W[0]; out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => jedna((L, x) => posunKoniec(L, x, 'b', [x.a[0] + jednotkovy(odcitaj(x.b, x.a))[0] * v, x.a[1] + jednotkovy(odcitaj(x.b, x.a))[1] * v])))); }
       // posun steny rovnobežne (22. 12. používateľ: „nechcem šípky“): číslo so znamienkom + Enter, + k ľavému lícu, − k pravému (podľa smeru steny); napojené rohy idú so stenou
       if (W.length === 1) out.push(Object.assign(pole('Posunúť o', null, 'mm', v => { if (v) jedna((L, x) => posunRovnobezne(L, x, v)); }, {prazdne: true, min: -1e5, max: 1e5, placeholder: '±'}), {title: '+ k ľavému lícu, − k pravému (podľa smeru steny), Enter'}));
       const S0 = K.moznosti.stena, zap = spolocne(W, w => !!w.pom);
       out.push(...castPom(zap, {s: spolocne(W, w => w.pom ? w.pom.s : null), v: spolocne(W, w => w.pom ? w.pom.v : null)},
-        z => zmenVsetky('stena', p => { p.pom = z ? (p.pom || {s: S0.ps, v: S0.pv}) : null; }),
-        (sv, vv) => zmenVsetky('stena', p => { if (!p.pom) return; if (sv) p.pom.s = sv; if (vv) p.pom.v = vv; })));
+        z => zmenSOdkvapom(p => { p.pom = z ? (p.pom || {s: S0.ps, v: S0.pv}) : null; }),
+        (sv, vv) => zmenSOdkvapom(p => { if (!p.pom) return; if (sv) p.pom.s = sv; if (vv) p.pom.v = vv; })));
     }
     if (R.length) {
       out.push(cast(pocet(R.length, 'Strecha', 'Strechy')), pole('Sklon', spolocne(R, r => spolocne(r.hrany.filter(x => x.d === 'sklon'), x => x.u)), '°', v => zmenVsetky('strecha', (p, M) => upravStrechu(M, p, q => q.hrany.forEach(x => { x.u = v; }))), {max: 89}),
         pole('Presah všade', spolocne(R, r => spolocne(r.hrany.map((_, i) => presahHrany(r, i)), x => x)), 'mm', v => zmenVsetky('strecha', (p, M) => upravStrechu(M, p, q => nastavPresah(q, v))), {min: 0}));
-      if (R.length === 1) { const r = R[0], jedna = fn => S.zmen(M => fn(M, M.prvky.find(p => p.id === r.id))); out.push(...castPresahov(r), ...castOdkvapu(r, jeAutomaticka(S.p.model, r), k => jedna((M, x) => osadStrechu(M, x, k)), v => jedna((M, x) => nastavVysku(M, x, v))),
+      if (R.length === 1) { const r = R[0], jedna = fn => S.zmen(M => fn(M, M.prvky.find(p => p.id === r.id))); out.push(...castOdkvapu(r, jeAutomaticka(S.p.model, r), k => jedna((M, x) => osadStrechu(M, x, k)), v => jedna((M, x) => nastavVysku(M, x, v))),
         ...(r.uloz === 'krokva' ? castPomurnic(S, r.pd, M => osadStrechu(M, M.prvky.find(p => p.id === r.id))) : [])); }
-      else out.push(pole('Odkvap nad stenou', spolocne(R, r => vyskaOdkvapu(S.p.model, r)), 'mm', v => zmenVsetky('strecha', (p, M) => nastavVysku(M, p, v)), {min: -1e5}));
+      else if (spolocne(R, r => r.uloz === 'sp') != null) out.push(pole(nazovOdkvapu(R[0]), spolocne(R, r => vyskaOdkvapu(S.p.model, r)), 'mm', v => zmenVsetky('strecha', (p, M) => nastavVysku(M, p, v)), {min: -1e5}));
     }
     // kontrola prenikania: pri vybratých prvkoch, kde zasahujú do iných a prečo (21. 12. používateľ)
     const m = S.p.model, VK = drevaModelu(m.prvky, m.typy, m.podlazia), vz = id => VK.find(x => x.p.id === id), cislo = id => vz(id) ? vz(id).znacka || id.toUpperCase() : (jePom(id) ? rozlozId(id).stena : id).toUpperCase(), kto = id => (vz(id) ? {vaznik: 'Väzník ', krov: 'Priečna väzba ', vaznica: 'Pozdĺžna väzba '}[vz(id).p.typ] : jePom(id) ? 'Pomúrnica ' : 'Stena ') + cislo(id), koho = id => (vz(id) ? {vaznik: 'väzníka ', krov: 'priečnej väzby ', vaznica: 'pozdĺžnej väzby '}[vz(id).p.typ] : jePom(id) ? 'pomúrnice ' : 'steny ') + cislo(id);
@@ -171,14 +171,6 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     if (M0.length) out.push(...vyberPom(M0, vsetky > M0.length ? 'Pomúrnice (' + M0.length + ')' : 'Rozmer'));
     out.push(h('button', {trieda: 'rp-zmaz', type: 'button', onclick: () => { K.vyber([]); S.zmen(M => zmazVybrate(M, ids)); }}, 'Zmazať'));
     return out;
-  }
-
-  // presah každej strany zvlášť: klik na stranu v malom pôdoryse → jej pole (aj štít, ktorý nemá plochu)
-  let strana = null;      // {id strechy, i}
-  function castPresahov(r) {
-    const i = strana && strana.id === r.id && strana.i < r.hrany.length ? strana.i : null;
-    return [cast('Presah strán'), schemaStrechy(r, i, j => { strana = {id: r.id, i: j}; kresli(); }),
-      i == null ? null : pole(r.hrany[i].d === 'stit' ? 'Presah štítu' : 'Presah odkvapu', presahHrany(r, i), 'mm', v => S.zmen(M => upravStrechu(M, M.prvky.find(p => p.id === r.id), q => nastavPresah(q, v, i))), {min: 0})];
   }
 
   // vybraté plochy strechy: druh hrany (sklon / štít / polvalba), sklon, výška polvalby (21. 12. používateľ: „kliknem na plochu a bude tam výber“)
@@ -200,7 +192,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     const kusy = ids.map(id => { const {stena, i} = rozlozId(id), w = S.p.model.prvky.find(p => p.id === stena); return w && w.pom ? {w, i, k: w.pom.kusy ? w.pom.kusy[i] : w.pom} : null; }).filter(Boolean);
     const uprav = fn => S.zmen(M => { const T = telesaStien(M.prvky.filter(p => p.typ === 'stena'));
       for (const id of ids) { const {stena, i} = rozlozId(id), w = M.prvky.find(p => p.id === stena); if (!w || !w.pom) continue; prevezmi(w, T.get(w.id).pom); if (w.pom.kusy[i]) fn(w, w.pom.kusy[i], i); } });
-    const rozmer = (k, v) => S.zmen(M => { for (const id of ids) { const {stena, i} = rozlozId(id), w = M.prvky.find(p => p.id === stena); const x = w && w.pom && (w.pom.kusy ? w.pom.kusy[i] : w.pom); if (x) x[k] = v; } });      // naviazaná ostáva naviazaná
+    const rozmer = (k, v) => S.zmen(M => drzOdkvap(M, () => rozmerPom(M.prvky, ids, k, v)));
     const out = [cast(nazovCasti), dvojica('Šírka × výška', [['šírka', spolocne(kusy, x => x.k.s), v => rozmer('s', v)], ['výška', spolocne(kusy, x => x.k.v), v => rozmer('v', v)]])];
     if (kusy.length === 1) {
       const {w} = kusy[0], cislo = el => +el.value.replace(',', '.').replace(/\s/g, '');

@@ -1,13 +1,16 @@
 // Úchopy strešnej roviny (21. 12. používateľ: „úchopy rohov a hrán“): roh ('r<i>') sa posúva voľne, hrana ('h<i>') sa posúva kolmo
-// (oba jej rohy); roh pustený na susedný roh sa s ním zlúči (bod sa uberie). Bod sa pridá tlačidlom pri hrane v pravom paneli (pridajBod).
+// (oba jej rohy), okraj ('p<i>') mení presah strany (návrh v presahy.js); roh pustený na susedný roh sa s ním zlúči (bod sa uberie). Bod sa pridá tlačidlom pri hrane v pravom paneli (pridajBod).
 // Vlastník: tento súbor; uprat(s) = zbytočné body obrysu preč; zvonka uchopyStrechy(strecha, z) → [{id, k, bod, os, pevny, z, strecha}], navrhStrechy(prvky, u, K, dlzka), popisStrechy(u, novy), pridajBod(strecha, i).
 import {odcitaj, jednotkovy, kolmy, skalar, plus, rovnake, dlzka} from '../model/rovina.js';
+import {presahHrany} from '../model/strecha.js';
+import {bodPresahu} from './presahy.js';
 
 const stred = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 export function uchopyStrechy(s, z) {
   const B = s.body, n = B.length;
   return B.flatMap((p, i) => { const q = B[(i + 1) % n];
-    return [{id: s.id, k: 'r' + i, bod: p, os: p, pevny: B[(i - 1 + n) % n], z, strecha: true}, {id: s.id, k: 'h' + i, bod: stred(p, q), os: stred(p, q), pevny: stred(p, q), z, strecha: true}]; });
+    return [{id: s.id, k: 'r' + i, bod: p, os: p, pevny: B[(i - 1 + n) % n], z, strecha: true}, {id: s.id, k: 'h' + i, bod: stred(p, q), os: stred(p, q), pevny: stred(p, q), z, strecha: true},
+      ...(presahHrany(s, i) > 0 ? [bodPresahu(s, i, z)].map(b => ({id: s.id, k: 'p' + i, bod: [b[0], b[1]], os: [b[0], b[1]], pevny: stred(p, q), z: b[2], strecha: true})) : [])]; });      // presah 0 = okraj je na hrane, zadá sa číslom
 }
 export function navrhStrechy(prvky, u, K, dl) {
   const P = JSON.parse(JSON.stringify(prvky)), s = P.find(x => x.id === u.id); if (!s || !K) return P;
@@ -38,6 +41,7 @@ export function uprat(s, povodne = null) {
 export function popisStrechy(u, novy) {
   const s = novy.find(x => x.id === u.id); if (!s) return '';
   const i = +u.k.slice(1), mm = v => Math.round(v).toLocaleString('sk-SK') + ' mm';
+  if (u.k[0] === 'p') return 'presah ' + mm(presahHrany(s, i));
   if (u.k[0] === 'r') return s.body[i] ? mm(dlzka(odcitaj(s.body[i], u.pevny))) : '';
   const n = s.body.length, a = s.body[i], b = s.body[(i + 1) % n]; return 'posun ' + mm(Math.abs(skalar(odcitaj(stred(a, b), u.bod), kolmy(jednotkovy(odcitaj(b, a))))));
 }

@@ -233,8 +233,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rp-r input.rp-prep-r:checked{background:#8E2A40}
 /* rez väzby – vlastný priestor cez celú plochu (app/rez/) */
 .rz{position:absolute;inset:0;z-index:20;background:linear-gradient(180deg,#1A1C1E 0%,#141517 55%,#0E0F10 100%);user-select:none;-webkit-user-select:none}
-.rz-obr{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.rz-obr.kresli{cursor:url(kriz.svg) 12 12,crosshair}
+.rz-obr{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:url(kriz.svg) 12 12,crosshair}      /* nitkový kríž všade, žiadne systémové šípky (22. 12. používateľ) */
 .rz-obr.kresli .rz-uzol{pointer-events:none}
 .rz-siet{fill:none;stroke:rgba(255,255,255,.035)}
 .rz-stena{fill:rgba(200,220,240,.1);stroke:#667480}
@@ -242,7 +241,6 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-prut{fill:#CDB28A;stroke:#5C4527;stroke-width:1}
 .rz-hlbka{fill:#8C6A42}
 .rz-vpredu{fill:#DCC29B}
-.rz-obr:not(.kresli) .rz-vyber{cursor:pointer}
 .rz-obr:not(.kresli) .rz-vyber:hover{fill:#DCC49E}
 .rz-prut.on{fill:#C8D2E1;stroke:#5A6472}
 .rz-prut.zly{stroke:#E5484D;stroke-width:1.6}
@@ -254,10 +252,17 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-uroven .nazov{fill:#7C8792;font-size:10.5px}
 .rz-uroven.hlavna path{stroke:#C75A6E}
 .rz-uroven.hlavna .trojuh{fill:#C75A6E}
-.rz-uzol{fill:#16181B;stroke:#F2F4F6;stroke-width:1.3;cursor:ew-resize}
-.rz-uzol.volny{cursor:move}
-.rz-uzol:hover,.rz-uzol.on{fill:#A63A4C}
-.rz-uzol.pevny{fill:#59636F;stroke:#16181B;cursor:default;pointer-events:none}
+.rz-uzol .dosah{fill:transparent}
+.rz-uzol .bodka{fill:#16181B;stroke:#F2F4F6;stroke-width:1.1;pointer-events:none}
+.rz-uzol.stred .bodka{stroke:rgba(242,244,246,.6)}
+.rz-uzol:hover .bodka,.rz-uzol.on .bodka{fill:#A63A4C;stroke:#fff}
+.rz-pom.on{fill:#C8D2E1;stroke:#5A6472}
+.rz-obr:not(.kresli) .rz-pom:not(.on):hover{fill:#B9B9B6}
+.mimo{opacity:.3;pointer-events:none}
+.rz-obr.kresli .rz-vyber,.rz-obr.kresli .rz-pom{pointer-events:none}
+.rz-filter{display:flex}
+.rz-filter button[data-filter]{width:auto;padding:0 11px;font-size:12.5px;font-weight:600;color:#7C8792}
+.rz-filter button[data-filter].on{color:#F2F4F6}
 .rz-novy{fill:none;stroke:#C75A6E;stroke-opacity:.4}
 .rz-os{fill:none;stroke:#F2F4F6;stroke-width:1.2}
 .rz-vod{fill:none;stroke:#AFB8C2;stroke-opacity:.45}
@@ -473,16 +478,6 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rp-zoz button small{font-size:10.5px;font-weight:500;color:#6E7885}
 .rp-zoz button:hover{background:rgba(255,255,255,.05)}
 .rp-zoz button.on{background:rgba(255,255,255,.09);color:#F2F4F6}
-.rp-schema{display:block;width:100%;height:auto;margin:4px 0}      /* malý pôdorys strechy – presah strán */
-.rp-schema .plocha{fill:rgba(255,255,255,.03)}
-.rp-schema .strana{cursor:pointer}
-.rp-schema .dosah{stroke:transparent;stroke-width:18;fill:none}
-.rp-schema .ciara{stroke:#7C8792;stroke-width:1.6;fill:none}
-.rp-schema .stit .ciara{stroke-dasharray:5 4}
-.rp-schema text{fill:#AEB7C2;font-size:11.5px;font-weight:600;text-anchor:middle}
-.rp-schema .strana:hover .ciara{stroke:#E8EEF5}
-.rp-schema .on .ciara{stroke:#C75A6E;stroke-width:2.4;stroke-dasharray:none}
-.rp-schema .on text{fill:#F2F4F6}
 .rp-hodn{grid-column:2;text-align:right;color:#E8EEF5;font-size:12.5px;font-weight:600}
 .rp-posun .rp-seg button{width:30px;padding:0;display:grid;place-items:center}
 
@@ -549,3 +544,9 @@ i.zpn-x{display:block}
    vnútorné plochy pod textami ako ľavá lišta (21. 12. používateľ) */
 .lp-vys,.zd-okno,.rp-zoz-plav,.zpn-projekt,.zpn-spravca{background:rgba(10,11,13,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.05)}
 .lp-vys .lp-uprava,.pk-karta{background:rgba(10,11,13,.62)}
+/* presahy vybratej strechy – čísla na ploche pri každej strane */
+.zp-presahy{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.zp-presahy > *{position:absolute;left:0;top:0;box-sizing:border-box;width:52px;height:22px;padding:0;border:0;border-radius:7px;background:rgba(16,17,20,.82);color:#CFC6F5;font-family:inherit;font-size:12px;font-weight:650;text-align:center;pointer-events:auto}
+.zp-presahy button{cursor:pointer}
+.zp-presahy button:hover{background:#2A2836;color:#fff}
+.zp-presahy input{outline:0;color:#fff;box-shadow:0 0 0 1px #A99BE8}

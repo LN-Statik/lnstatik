@@ -1,16 +1,16 @@
 // Prúty nakreslené v reze (22. 12. používateľ: „časom tam chcem vedieť kresliť presne“): zoznam patrí typu väzby (V1…, K1…), takže platí pre všetky jej kusy.
-//   prút {a: [f, k, z], b: [f, k, z], v (výška dreva), s? (šírka – len krov)}; f = poloha po dĺžke väzby 0…1 (na inom rozpätí sa prispôsobí),
+//   prút {a: [f, k, z], b: [f, k, z], v (výška dreva), s? (šírka – len krov)}; f = poloha 0…1 medzi základnými bodmi väzby (na inom rozpätí sa prispôsobí; za nimi aj mimo 0…1),
 //   k = na čom koniec leží: 'h' os horného pásu / krokvy · 'd' os dolného pásu · 'z' voľný bod vo výške z (mm nad základom)
 // Prúty sa neprekrývajú: v spoločnom uzle ich delí zvislica (proti sebe), bok zvislého prútu alebo os uhla; koniec na inom prúte sa oreže po jeho líce.
 // Vlastník: tento súbor (čistý výpočet); zvonka platnePruty(P), bodKonca(k, W), telesaPrutov(P, W) → [{i, os:[A, B], v, B}], koniecZBodu([s, z], W), presunUzol(P, k, f0, f1), rovnaky(p, q).
-//   W: S0 a S1 = rozsah dolného pásu, zh = výška osi horného pásu v mieste s, zd = os dolného pásu alebo null, z0 = základ, orez = oreže teleso po pásy
+//   W: S0 a S1 = rozsah dolného pásu, zh = výška osi horného pásu v mieste s, zd = výška osi dolného pásu v mieste s alebo null, F = základné body uložených polôh, N = nových polôh, z0 = základ, orez = oreže teleso po pásy
 import {odcitaj, jednotkovy, kolmy, plus, skalar, dlzka, orez, plocha} from './rovina.js';
 
 const TOL = 1, MAX = 200, F = 1e-6;
-const koniecOk = k => Array.isArray(k) && Number.isFinite(k[0]) && k[0] >= 0 && k[0] <= 1 && (k[1] === 'h' || k[1] === 'd' || (k[1] === 'z' && Number.isFinite(k[2])));
+const koniecOk = k => Array.isArray(k) && Number.isFinite(k[0]) && Math.abs(k[0]) <= 3 && (k[1] === 'h' || k[1] === 'd' || (k[1] === 'z' && Number.isFinite(k[2])));
 export const platnePruty = P => P.filter(p => p && koniecOk(p.a) && koniecOk(p.b) && p.v > 0).slice(0, MAX).map(p => ({a: p.a, b: p.b, v: p.v, ...(p.s > 0 ? {s: p.s} : {})}));
-export const bodKonca = ([f, k, z], W) => { const s = W.S0 + f * (W.S1 - W.S0); return [s, k === 'h' ? W.zh(s) : k === 'd' && W.zd != null ? W.zd : W.z0 + (z || 0)]; };
-export function koniecZBodu([s, z], W) { const f = Math.max(0, Math.min(1, (s - W.S0) / (W.S1 - W.S0))); return Math.abs(z - W.zh(s)) <= TOL ? [f, 'h'] : W.zd != null && Math.abs(z - W.zd) <= TOL ? [f, 'd'] : [f, 'z', Math.round(z - W.z0)]; }
+export const bodKonca = ([f, k, z], W) => { const s = W.F[0] + f * (W.F[1] - W.F[0]); return [s, k === 'h' ? W.zh(s) : k === 'd' && W.zd ? W.zd(s) : W.z0 + (z || 0)]; };
+export function koniecZBodu([s, z], W) { const f = (Math.max(W.S0, Math.min(W.S1, s)) - W.N[0]) / (W.N[1] - W.N[0]); return Math.abs(z - W.zh(s)) <= TOL ? [f, 'h'] : W.zd && Math.abs(z - W.zd(s)) <= TOL ? [f, 'd'] : [f, 'z', Math.round(z - W.z0)]; }
 const rovnakyKoniec = (a, b) => a[1] === b[1] && Math.abs(a[0] - b[0]) < F && (a[1] !== 'z' || Math.abs(a[2] - b[2]) < TOL);
 export const rovnaky = (p, q) => (rovnakyKoniec(p.a, q.a) && rovnakyKoniec(p.b, q.b)) || (rovnakyKoniec(p.a, q.b) && rovnakyKoniec(p.b, q.a));
 export const presunUzol = (P, k, f0, f1) => P.map(p => { const q = {...p}; for (const c of ['a', 'b']) if (p[c][1] === k && Math.abs(p[c][0] - f0) < F) q[c] = [f1, ...p[c].slice(1)]; return q; });

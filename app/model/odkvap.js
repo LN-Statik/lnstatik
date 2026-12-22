@@ -1,9 +1,9 @@
 // Výška odkvapu (22. 12. používateľ: „jednoducho zadávať pri behu kreslenia… a predsa tak, že budem chápať, čo sa deje“).
-//   výška odkvapu = strešná rovina na konci presahu, meraná od VRCHU STENY („od vrchu steny… 0,000 niekedy ani nemám zadaná“).
+//   výška odkvapu = strešná rovina na konci presahu, meraná od VRCHU STENY, pri uložení SP od vrchu pomúrnice („od vrchu steny… 0,000 niekedy ani nemám zadaná“).
 //   uloženie (strecha.uloz) = čo na stene leží a presahuje: 'krokva' (na pomúrnici so zárezom typu) · 'hp' väzník, presah horným pásom · 'sp' väzník, presah dolným pásom (pravidlá zo starej appky).
 //   V modeli ostáva dz = výška roviny nad obrysom stien; výška odkvapu je dz menej pokles po koniec presahu (strana s najväčším poklesom).
 // Automatická výška sa drží uloženia aj pri zmene sklonu a presahu; výška zadaná číslom ostane, aká je. Nič iné sa samo nemení.
-// Vlastník: tento súbor; zvonka ULOZENIA, novaStrecha(m, moznosti, {pd, hl, body}), dzUlozenia(m, r), vyskaOdkvapu(m, r), nastavVysku(m, r, v), jeAutomaticka(m, r), upravStrechu(m, r, fn), osadStrechu(m, r, uloz), oporaPod(m, r), typPod(m, r, druh).
+// Vlastník: tento súbor; zvonka ULOZENIA, novaStrecha(m, moznosti, {pd, hl, body}), dzUlozenia(m, r), vyskaOdkvapu(m, r), nastavVysku(m, r, v), jeAutomaticka(m, r), odPomurnice(r), nazovOdkvapu(r), upravStrechu(m, r, fn), drzOdkvap(m, fn), osadStrechu(m, r, uloz), oporaPod(m, r), typPod(m, r, druh).
 import {presahHrany} from './strecha.js';
 import {podklady, rozsah} from './podklad.js';
 import {typyDruhu, predvolenyTyp} from './dreva.js';
@@ -25,7 +25,10 @@ export function oporaPod(m, r) {
   else for (const w of m.prvky.filter(p => p.typ === 'stena' && Pk.pd(p.pd).id === pd.id)) { const v = w.pom && !w.pom.kusy ? w.pom : null; pridaj({zs: pd.z + w.v, z: pd.z + w.v + (v ? v.v : 0)}, v ? (w.t - v.s) / 2 : 0, v ? v.s : w.t); }
   return N.sort((a, b) => b.zs + b.v - a.zs - a.v)[0] || null;
 }
-const vrchSteny = (m, r) => (oporaPod(m, r) || {zs: 0}).zs;
+// od čoho sa odkvap meria: pri SP vrch pomúrnice (22. 12. používateľ: „pri spodnom páse… meraj od hornej hrany pomúrnice“), inak vrch steny
+const zaklad = (m, r) => { const o = oporaPod(m, r); return o ? o.zs + (r.uloz === 'sp' ? o.v : 0) : 0; };
+export const odPomurnice = r => r.uloz === 'sp';
+export const nazovOdkvapu = r => odPomurnice(r) ? 'Odkvap nad pomúrnicou' : 'Odkvap nad stenou';
 
 // výška roviny nad obrysom stien, pri ktorej strecha sadne na uloženie
 export function dzUlozenia(m, r) {
@@ -33,13 +36,18 @@ export function dzUlozenia(m, r) {
   if (r.uloz === 'krokva') { const K = typPod(m, r, 'krov'), dz = r.body && r.body.length > 2 ? osadenie(m.prvky, K, m.podlazia, r) : null; return dz != null ? dz : Math.round(Math.max(0, ...H.map(([x]) => o.zs + o.v - K.zarez + K.kv * Math.hypot(1, tg(x.u)) - o.od * tg(x.u)))); }
   const V = typPod(m, r, 'vaznik'), z = o.zs + o.v + V.dp; return Math.round(r.uloz === 'sp' ? z + pokles(r) : z + V.hp * naj);
 }
-export const vyskaOdkvapu = (m, r) => Math.round((r.dz || 0) - pokles(r) - vrchSteny(m, r));
-export const nastavVysku = (m, r, v) => { r.dz = Math.round(v + pokles(r) + vrchSteny(m, r)); };
+export const vyskaOdkvapu = (m, r) => Math.round((r.dz || 0) - pokles(r) - zaklad(m, r));
+export const nastavVysku = (m, r, v) => { r.dz = Math.round(v + pokles(r) + zaklad(m, r)); };
 export const jeAutomaticka = (m, r) => !!r.uloz && Math.abs(dzUlozenia(m, r) - (r.dz || 0)) <= 1;
 export const osadStrechu = (m, r, uloz = r.uloz) => { r.uloz = uloz; r.dz = dzUlozenia(m, r); };
 // úprava sklonu alebo presahu: automatická výška sa prepočíta, zadaná výška odkvapu ostane; strecha bez uloženia (staršie projekty) sa správa ako doteraz (dz ostáva)
 export function upravStrechu(m, r, fn) { if (!r.uloz) return fn(r); const auto = jeAutomaticka(m, r), v = vyskaOdkvapu(m, r); fn(r); if (auto) osadStrechu(m, r); else nastavVysku(m, r, v); }
 
+// zmena, ktorá mení uloženie strechy (výška steny alebo pomúrnice, rozmery typu väzníka či väzby): strecha si drží svoj odkvap – automatický sa prepočíta, zadané číslo platí ďalej (22. 12. používateľ: „všetky zmeny sa musia prejaviť aj v 3D a 2D… či sa nestane nejaká anomália“)
+export function drzOdkvap(m, fn) {
+  const R = m.prvky.filter(r => r.typ === 'strecha' && r.uloz && oporaPod(m, r)).map(r => ({r, auto: jeAutomaticka(m, r), v: vyskaOdkvapu(m, r)})); fn();
+  for (const {r, auto, v} of R) if (oporaPod(m, r)) { if (auto) osadStrechu(m, r); else nastavVysku(m, r, v); }
+}
 // strecha podľa nastavení nástroja (náhľad aj hotový prvok): o = {u, presah, uloz, vyska (null = automaticky)}
 export function novaStrecha(m, o, {pd, hl, body = []}) {
   const r = {typ: 'strecha', pd, hl, body, hrany: (body.length > 2 ? body : [0]).map(() => ({d: 'sklon', u: o.u})), presah: o.presah, dz: 0, uloz: o.uloz};
