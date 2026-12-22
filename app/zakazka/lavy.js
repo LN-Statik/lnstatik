@@ -1,15 +1,16 @@
 // Ľavá lišta (21. 12. používateľ: „A – lišta pri okraji + vysúvacia karta“, potom „J4 – stĺpec podľa režimu“): jeden stĺpec.
 // Hore režimy Model · Spoje a šípka (rozbalí stĺpec na názvy) – vždy na rovnakom mieste. Pod nimi podľa režimu:
 //   Model = čipy podlaží (klik = aktívne, dvojklik = úprava, + = nové); Spoje = čip aktívneho podlažia (klik = výber podlažia) a symboly spojov.
+// Karta sa zatvára len svojou ikonou – klik do plochy ani Esc ju nezavrie (22. 12. používateľ).
 // Ikona Model vysunie kartu Prvky · Hladiny – ukazuje len to, čo je na aktívnom podlaží; riadok = prepínač zobrazenia, šípka = presnejšie nastavenia.
-// Vlastník: tento súbor; zvonka lavyPanel({stav, zobrazenie, kreslenie}) → {prvok, zrus}.
+// Vlastník: tento súbor; zvonka lavyPanel({stav, zobrazenie, kreslenie}) → {prvok}.
 import {h, vymen} from '../spolocne/ui.js';
 import {dlzkaKresby, jeKresba, druhKresby} from '../model/kresba.js';
 import {textVysky} from '../model/kresbaTvary.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
 import {noveId} from '../projekt/model.js';
 import {DRUHY} from './zobrazenie.js';
-import {JE_KROV} from '../model/dreva.js';
+import {JE_KROV, drevaModelu} from '../model/dreva.js';
 import {SKUPINY_SPOJOV, symbolSpoja} from '../spoje/symboly.js';
 
 const NAZVY = {pomocna: 'pomocná čiara', kota: 'kóta', kotaU: 'uhlová kóta', kotaR: 'kóta polomeru'};
@@ -29,14 +30,11 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
   let rozbaleneP = false, rezim = 'model', karta = 'prvky', otvorena = false, siroka = false, symbol = null; const rozbalene = new Set();
   const telo = h('div', {trieda: 'lp-telo'}), karty = h('div', {trieda: 'lp-karty'}), cipy = h('div', {trieda: 'lp-cipy'});
   const otvor = k => { karta = k; otvorena = true; kresli(); };
-  const ikHl = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'model', title: 'Model – prvky a hladiny', onclick: () => { if (rezim !== 'model') { rezim = 'model'; otvorena = false; } else if (otvorena && karta === 'podlazia') karta = 'prvky'; else { otvorena = !otvorena; if (karta === 'podlazia') karta = 'prvky'; } kresli(); }}, ikonaK('hladiny', 17));
+  const ikHl = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'model', title: 'Model – prvky a hladiny', onclick: () => { if (rezim !== 'model') { rezim = 'model'; otvorena = false; } else { otvorena = !otvorena; if (karta === 'podlazia') karta = 'prvky'; } kresli(); }}, ikonaK('hladiny', 17));
   const ikSp = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'spoje', title: 'Spoje', onclick: () => { rezim = 'spoje'; otvorena = false; kresli(); }}, ikonaK('spoje', 17));
   const ikRoz = h('button', {trieda: 'lp-hl lp-sir', type: 'button', 'data-siroka': '', onclick: () => { siroka = !siroka; kresli(); }}, ikonaK('dalej', 12));
   const vysuv = h('div', {trieda: 'lp-vys', hidden: true}, karty, telo);
   const prvok = h('aside', {trieda: 'lp'}, h('div', {trieda: 'lp-hore'}, ikHl, ikSp, ikRoz), h('i', {trieda: 'lp-odd'}), cipy, vysuv);
-  // vysunutá karta sa zatvorí klikom mimo lišty alebo Esc
-  const mimo = ev => { if (otvorena && !prvok.contains(ev.target)) { otvorena = false; kresli(); } }, esc = ev => { if (otvorena && ev.key === 'Escape' && !(ev.target.closest && ev.target.closest('input'))) { otvorena = false; kresli(); } };
-  document.addEventListener('pointerdown', mimo, true); document.addEventListener('keydown', esc);
   ['pointerdown', 'wheel'].forEach(t => prvok.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
   const m = () => S.p.model;
   const naPd = p => (m().podlazia.find(x => x.id === p.pd) || m().podlazia[0]).id;      // podlažie prvku ako ho kreslí plocha (neznáme = prvé)
@@ -78,9 +76,13 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
       const vyb = new Set(K ? K.vybrane() : []);
       return [r, h('div', {trieda: 'lp-uprava lp-vl'},
         h('span', {trieda: 'lp-pocet'}, L.length + ' ' + (L.length === 1 ? 'prvok' : L.length > 1 && L.length < 5 ? 'prvky' : 'prvkov')),
-        L.map(p => h('button', {trieda: 'lp-pr' + (vyb.has(p.id) ? ' on' : ''), type: 'button', disabled: !K, onclick: () => { K.nastroj('vyber'); K.vyber([p.id]); }}, popis(p))))];
+        skupiny(L).map(G => h('button', {trieda: 'lp-pr' + (G.ids.some(id => vyb.has(id)) ? ' on' : ''), type: 'button', disabled: !K, onclick: () => { K.nastroj('vyber'); K.vyber(G.ids); }}, h('span', {}, G.popis), G.ids.length > 1 ? h('b', {}, G.ids.length + ' ×') : null)))];
     })));
   }
+  // rovnaké kusy krovu (značka a dĺžka) sú jeden riadok s počtom; klik vyberie všetky (22. 12. používateľ: „mám 3 rovnaké väzníky… nech je to zoskupené“)
+  function skupiny(L) { if (!L.length || !JE_KROV(L[0].typ)) return L.map(p => ({popis: popis(p), ids: [p.id]}));
+    const G = new Map(), ids = new Set(L.map(p => p.id)); for (const x of drevaModelu(m().prvky, m().typy, m().podlazia)) { if (!ids.has(x.p.id)) continue; const t = (x.znacka || x.p.tid) + ' · ' + (x.tvar ? mmT(x.tvar.S[1] - x.tvar.S[0]) + ' mm' : 'bez strechy'); (G.get(t) || G.set(t, []).get(t)).push(x.p.id); }
+    return [...G].map(([t, I]) => ({popis: t, ids: I})).sort((a, b) => a.popis.localeCompare(b.popis, 'sk', {numeric: true})); }
   const popis = p => `${(p.tid || p.id).toUpperCase()} · ` + (p.typ === 'stena' || JE_KROV(p.typ) ? `${mmT(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))} mm` : p.typ === 'kruh' ? `r ${mmT(p.r)} mm` : p.typ === 'ciara' || p.typ === 'obluk' ? `${mmT(dlzkaKresby(p))} mm` : p.typ === 'text' || p.typ === 'popis' ? p.t : p.typ === 'vyska' ? textVysky(p.v) : p.typ === 'strecha' || p.typ === 'srafa' ? `${p.body.length} hrany` : NAZVY[p.typ] || p.typ);
 
   function hladiny() {
@@ -131,5 +133,5 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
     vymen(telo, karta === 'podlazia' ? podlazia() : [h('div', {trieda: 'lp-ctx'}, 'podlažie ', h('b', {}, Z.podlazie().n)), karta === 'prvky' ? prvky() : hladiny()]);
   }
   S.naZmenu(kresli); Z.naZmenu(kresli); if (K) K.naZmenu(kresli); kresli();
-  return {prvok, zrus() { document.removeEventListener('pointerdown', mimo, true); document.removeEventListener('keydown', esc); }};
+  return {prvok};
 }

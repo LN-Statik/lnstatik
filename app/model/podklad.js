@@ -1,7 +1,7 @@
 // Podklad väzby (väzníka aj klasického krovu): čo je na čiare v pôdoryse nad ňou (strecha) a pod ňou (steny, pomúrnice).
-// Vlastník: tento súbor; zvonka rozsah, usekyStrechy, podklady(prvky, podlazia) → {strechaNad(pdId, P, u, od, po) → {pd, z, r, plochy} | undefined, opory(pdId) → [{B, z (vrch), zs (vrch steny), pom}], pd(id)}.
+// Vlastník: tento súbor; zvonka rozsah, usekyStrechy, naCiare, poOkraj, podklady(prvky, podlazia) → {strechaNad(pdId, P, u, od, po) → {pd, z, r, plochy} | undefined, opory(pdId) → [{B, z (vrch), zs (vrch steny), pom}], pd(id)}.
 import {odcitaj, kolmy, skalar} from './rovina.js';
-import {plochyStrechy} from './strecha.js';
+import {plochyStrechy, presahHrany} from './strecha.js';
 import {telesaStien} from './steny.js';
 import {telesaPom} from './pomurnica.js';
 
@@ -24,11 +24,18 @@ export function usekyStrechy(P, u, od0, po0, plochy) {
   }
   return kusy.sort((A, B) => B[B.length - 1][1] - B[0][0] - A[A.length - 1][1] + A[0][0])[0] || null;
 }
-
+// podpora na čiare väzby: s0…s1 = miesto uloženia, w0…w1 = stena pod ním; null = čiara cez ňu nejde
+export function naCiare(P, u, od, po, o) { const r = rozsah(P, u, od, po, o.B); if (!r || r[1] - r[0] <= 1) return null; const w = rozsah(P, u, od, po, o.stena) || r; return {s0: r[0], s1: r[1], w0: w[0], w1: w[1], z: o.z, zs: o.zs, pom: o.pom}; }
+// strecha nad väzbou P…L predĺžená až po jej okraj: čiara sa predĺži, ak strecha za ňou končí najviac o presah (inak pokračuje iná časť strechy a koniec ostane, kde je nakreslený)
+export function poOkraj(P, u, L, nad) {
+  const E = 2 * Math.max(...nad.r.hrany.map((_, i) => presahHrany(nad.r, i))) + 500, U = usekyStrechy(P, u, -E, L + E, nad.plochy); if (!U) return null;
+  const od = U[0][0] > -E + 1 ? U[0][0] : 0, po = U[U.length - 1][1] < L + E - 1 ? U[U.length - 1][1] : L;
+  return U.map(x => [Math.max(x[0], od), Math.min(x[1], po), x[2], x[3]]).filter(x => x[1] - x[0] > EPS);
+}
 
 export function podklady(prvky, podlazia) {
   const pd = id => podlazia.find(x => x.id === id) || podlazia[0], steny = prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny);
-  const O = steny.flatMap(w => { const zs = pd(w.pd).z + w.v, K = telesaPom(w, T.get(w.id).pom), id = pd(w.pd).id; return K.length ? K.map(k => ({pd: id, B: k.B, z: zs + k.v, zs, pom: true})) : [{pd: id, B: T.get(w.id).stena, z: zs, zs}]; });
+  const O = steny.flatMap(w => { const zs = pd(w.pd).z + w.v, K = telesaPom(w, T.get(w.id).pom), id = pd(w.pd).id; return K.length ? K.map(k => ({pd: id, B: k.B, z: zs + k.v, zs, pom: true, stena: T.get(w.id).stena})) : [{pd: id, B: T.get(w.id).stena, stena: T.get(w.id).stena, z: zs, zs}]; });
   const strechy = prvky.filter(p => p.typ === 'strecha').map(r => { const z = pd(r.pd).z + pd(r.pd).h, R = plochyStrechy(r, z + (r.dz || 0)); return {pd: pd(r.pd).id, z, r, plochy: R.plochy}; }).filter(x => x.plochy);
   // strecha: najprv na podlaží prvku, inak najnižšia nad ním; steny z podlažia tej strechy
   const strechaNad = (id, P, u, od, po) => { const moje = pd(id).id; return strechy.filter(x => x.plochy.some(f => { const r = rozsah(P, u, od, po, f.body); return r && r[1] - r[0] > EPS; })).sort((a, b) => (b.pd === moje) - (a.pd === moje) || a.z - b.z)[0]; };

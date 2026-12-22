@@ -18,6 +18,8 @@ app/
     model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
     kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
     schemaStrechy.js        malý pôdorys strechy v paneli: presah každej strany
+    pasStrechy.js           pás pri kurzore po uzavretí obrysu strechy: sklon, presah, odkvap
+    obrazokOdkvapu.js       skutočný rez okrajom strechy v paneli (krokva, HP, SP)
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
     prichytenie.js          body a hrany na prichytenie (rohy, stredy, na čiaru) všetkých viditeľných prvkov vo svojej výške, aj pomúrnica
     nastaveniaPomocok.js    okno nastavení pomôcok (pravé tlačidlo na prichytení / orte / uhle): druhy prichytenia, vodiace čiary
@@ -25,7 +27,6 @@ app/
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     kreslenieKrovu.js       väzník, priečna väzba, väznica: čiara + rad po kurzor (náhľad aj výsledok), chytenie úzkeho dreva v pôdoryse
     pravyKrov.js            pravý panel krovu: rad, typ (spoločný pre všetky kusy), odpojenie, rozostup, osadenie strechy, dosadnutie väznice
-    rez.js                  okno Rez (dvojklik na väzník, väzbu, väznicu): úchopy ťahaním aj číslom, kóty, rozmery typu
     uchopyKrovu.js          úchopy krovu v pôdoryse: konce po čiare, stred kolmo
     zasah.js                čo je pod kurzorom (kresba) a vo výberovom okne
     polia.js                spoločné riadky panelov (číslo, dvojica, prepínač, nadpis časti)
@@ -44,6 +45,8 @@ app/
     prikaz.js               príkazové pole hore na ploche (napíš nástroj, Enter)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
+  rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu)
+    rez.js                  pohľad, nástroje (prút, zrkadliť, meranie), výber · druhy.js úchopy a zmeny modelu · prichytenie.js · kresba.js · bok.js panel · pudorys.js malý pôdorys
   model/                    ── MODEL (čisté výpočty v mm, bez kreslenia)
     rovina.js               rovinná geometria (priesečník, vypuklosť, orezanie polrovinou)
     steny.js                telesá stien a pomúrnic: roh L pokos, T, uzol (rovná dvojica prechádza, inak pokos medzi všetkými)
@@ -51,6 +54,8 @@ app/
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
     podklad.js              čo je na čiare väzby nad ňou (strecha) a pod ňou (steny, pomúrnice)
     vaznik.js               väzník: tvar zo strešnej roviny a uloženia (pásy, uzly, výplň), značky, rad, rozostup
+    odkvap.js               výška odkvapu od vrchu steny: krokva / HP / SP ↔ výška roviny (dz)
+    pruty.js                prúty nakreslené v reze: konce na pásoch, orezanie v uzloch
     krov.js                 klasický krov: priečna väzba (krokvy, klieštiny, väzný trám) a väznica = pozdĺžna väzba (stĺpiky, pásiky)
     dreva.js                všetky drevá krovu v jednom tvare (kreslenie, výber, kontrola prienikov, rez), typy V / K / P
     stav.js                 jediné miesto, ktoré mení model; späť / dopredu (najviac 100 krokov)

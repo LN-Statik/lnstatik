@@ -1,8 +1,8 @@
 // Obsah projektu (čo je v súbore .lns). Model v mm, os Z hore.
 //   podlazia [{id, n, z (podlaha), h (vrch pomúrnice od podlahy)}] · hladiny [{id, n, vid, zam}] · prvky [stena | strecha]
 //   stena   {id, typ:'stena', pd, hl, a:[x,y], b:[x,y], t (hrúbka), v (vrch pomúrnice od podlahy), pom:{s, v} (šírka, výška pomúrnice)}
-//   strecha {id, typ:'strecha', pd, hl, body:[[x,y]…] (obrys = vonkajší líc stien), hrany:[{d:'sklon'|'stit', u (°), p? (vlastný presah strany)}], presah (spoločný), dz (výška odkvapu od vrchu stien)}
-//   typy [{id:'V1', t, hp, dp, di, pole, uzly?}] – typy väzníkov (model/vaznik.js), {id:'K1'…}, {id:'P1'…} – priečne a pozdĺžne väzby krovu (model/krov.js) · vaznik {id, typ:'vaznik', pd, hl, a:[x,y], b:[x,y], tid} – tvar sa počíta zo strechy; väzba {typ:'krov', …}, väznica {typ:'vaznica', …, z (vrch nad vrchom stien)}
+//   strecha {id, typ:'strecha', pd, hl, body:[[x,y]…] (obrys = vonkajší líc stien), hrany:[{d:'sklon'|'stit', u (°), p? (vlastný presah strany)}], presah (spoločný), dz (výška roviny nad obrysom stien), uloz ('sp' | 'hp' | 'krokva' – čo na stene leží, model/odkvap.js)}
+//   typy [{id:'V1', t, hp, dp, di, pole, uzly?, pruty?}] – typy väzníkov (model/vaznik.js), {id:'K1'…}, {id:'P1'…} – priečne a pozdĺžne väzby krovu (model/krov.js) · vaznik {id, typ:'vaznik', pd, hl, a:[x,y], b:[x,y], tid} – tvar sa počíta zo strechy; väzba {typ:'krov', …}, väznica {typ:'vaznica', …, z (vrch nad vrchom stien)}
 // Predvolené hodnoty sú tu na jednom mieste a v appke sa dajú zmeniť (pravý panel pri nástroji).
 // Vlastník: tento súbor; zvonka novyProjekt, doplnModel, PREDVOLENE, POMURNICE, noveId, platneCislo, menoPriecinka.
 import {platneZadanie} from './zadanie.js';
@@ -12,7 +12,7 @@ import {platneTypy, platnyKrov, JE_KROV} from '../model/dreva.js';
 export const VERZIA_MODELU = 1;
 // pomúrnica podľa druhu strechy (21. 12. používateľ: „145 × 45 pre väzníky, 140 × 140 pre klasiku“)
 export const POMURNICE = [['vazniky', 'Väzníky', {s: 145, v: 45}], ['klasika', 'Klasika', {s: 140, v: 140}]];
-export const PREDVOLENE = {podlazie: {n: '1.NP', z: 0, h: 2800}, stena: {t: 300, pom: POMURNICE[0][2]}, strecha: {u: 35, presah: 500, dz: 0}, vaznik: {roz: 1000, koniec: true}, krov: {roz: 1000, koniec: true}, vaznica: {roz: null, koniec: true}};      // roz null = len prvá a posledná; vaznik: rozostup radu, väzník aj presne na konci radu
+export const PREDVOLENE = {podlazie: {n: '1.NP', z: 0, h: 2800}, stena: {t: 300, pom: POMURNICE[0][2]}, strecha: {u: 35, presah: 500, uloz: 'sp'}, vaznik: {roz: 1000, koniec: true}, krov: {roz: 1000, koniec: true}, vaznica: {roz: null, koniec: true}};      // roz null = len prvá a posledná; vaznik: rozostup radu, väzník aj presne na konci radu
 
 export function novyProjekt({cislo, nazov = '', klient = '', miesto = '', zdroj = 'novy'}) {
   const teraz = new Date().toISOString();

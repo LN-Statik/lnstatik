@@ -17,7 +17,7 @@ import {kreslenie} from './kreslenie.js';
 import {lavyPanel} from './lavy.js';
 import {pravyPanel} from './pravy.js';
 import {projektKarta} from './projektKarta.js';
-import {rezVazby} from './rez.js';
+import {rez} from '../rez/rez.js';
 import {diagnostika} from './diagnostika.js';
 
 const PK = 'lns_pohlad', MK = 'lns_mriezka', ULOZ_PO = 400;      // pohľad a mriežku si pamätá karta; uloženie 0,4 s po poslednej zmene
@@ -35,7 +35,9 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   function mriezka(on) { try { sessionStorage.setItem(MK, on ? '1' : '0'); } catch (e) { /* nič */ } D.mriezka(on); SC.mriezka(on); }
   dolna();
   SC.naDvojklikKolieska(() => SC.domov(P ? P.m3.obal() : null));      // dvojklik kolieskom = celý pohľad (ako tlačidlo v lište)
-  function nastav(k) { pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) { P.Z.nastav(st => { st.pohlad = k; }); P.m3.pohlad(k); } }
+  let R = null;      // otvorený rez väzby (vlastný priestor cez plochu) – otvorí ho dvojklik, zavrie prepnutie na 2D / 3D
+  const zavriRez = () => { if (R) { const x = R; R = null; x.zavri(); L.pohlad(pohlad); } };
+  function nastav(k) { zavriRez(); pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) { P.Z.nastav(st => { st.pohlad = k; }); P.m3.pohlad(k); } }
   nastav(pohlad); L.ohlasenie(caka);
   // jedno okno naraz (panel alebo Správca projektu); znova klik na ten istý panel ho zavrie
   let otvoreny = null;
@@ -70,16 +72,16 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     if (!o) return otvorPanel('spravca');      // bez projektu (alebo zákazka bez súboru .lns) – vybrať alebo vytvoriť projekt
     const S = stav(o.projekt), Z = zobrazenie(S); Z.st.pohlad = pohlad;
     const m3 = model3d(SC, S, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
-    const naRez = id => { otvorPanel(null); const p = rezVazby(plocha, {stav: S, id, naZavri: () => otvorPanel(null)}); if (p) otvoreny = {k: 'rez', p}; };
+    const naRez = id => { otvorPanel(null); zavriRez(); K.vyber([]); R = rez(plocha, {stav: S, id, naZnacku: z => L.rez(z), naZavri: zavriRez}); if (R) { P.D.krok('rez', {id}); L.pohlad(null); } };
     const K = kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, naRez});
     P = {S, Z, m3, K, subor: o.subor, D: diagnostika({cislo: o.projekt.cislo, stav: S, kreslenie: K, zobrazenie: Z, pohlad: () => pohlad})}; m3.pohlad(pohlad);
     P.LP = lavyPanel({stav: S, zobrazenie: Z, kreslenie: K});
-    plocha.append(tip, P.LP.prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, naRez}).prvok);
+    plocha.append(tip, P.LP.prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}).prvok);
     dolna({kreslenie: K, stav: S, zobrazenie: Z}); P.PR = prikazovePole({plocha, kreslenie: K});
     S.naZmenu(() => { L.historia(S.mozno()); clearTimeout(casovac); casovac = setTimeout(ulozTeraz, ULOZ_PO); });
     L.projekt(o.projekt); document.title = o.projekt.cislo + ' – LNStatik';
     if (o.projekt.model.prvky.length) SC.domov(m3.obal());
   }).catch(e => { if (plocha.isConnected) { veta(e.message || 'Súbor projektu sa nedá otvoriť.'); otvorPanel('spravca'); } });
 
-  return {zrus() { if (casovac) ulozTeraz(); if (D) D.zrus(); document.removeEventListener('keydown', klavesy); document.removeEventListener('visibilitychange', skryta); otvorPanel(null); if (P) { P.D.zrus(); P.LP.zrus(); P.PR.zrus(); P.K.zrus(); P.m3.zrus(); } L.zrus(); SC.zrus(); document.title = 'LNStatik'; }, ohlasenie: L.ohlasenie};      // upratanie pri odchode; neuložená zmena sa uloží hneď
+  return {zrus() { if (casovac) ulozTeraz(); if (D) D.zrus(); document.removeEventListener('keydown', klavesy); document.removeEventListener('visibilitychange', skryta); otvorPanel(null); zavriRez(); if (P) { P.D.zrus(); P.PR.zrus(); P.K.zrus(); P.m3.zrus(); } L.zrus(); SC.zrus(); document.title = 'LNStatik'; }, ohlasenie: L.ohlasenie};      // upratanie pri odchode; neuložená zmena sa uloží hneď
 }

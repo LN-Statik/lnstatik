@@ -12,7 +12,6 @@ import {REZIMY, SLOTY, rezimNastroja} from './nastroje.js';
 const svg = (...d) => s('svg', {viewBox: '0 0 20 20', width: 19, height: 19, class: 'ik ik-pohlad', 'aria-hidden': 'true'}, ...d);
 const IK = {
   mriezka: () => svg(s('path', {d: 'M3 3h14v14H3z', class: 'siet-vypln'}), s('path', {d: 'M3 3h14v14H3zM3 8h14M3 13h14M8 3v14M13 3v14', class: 'siet'})),
-  celyPohlad: () => svg(s('path', {d: 'M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5'}), s('rect', {x: 7, y: 7, width: 6, height: 6, rx: 1, class: 'modry'})),
 };
 
 const PRIPRAVUJEME = ' – pripravujeme', BEZ_PROJEKTU = 'Kresliť sa dá v projekte LNStatik (.lns) – vytvor ho v Zákazkách: Nový projekt', RK = 'lns_rezim';
@@ -32,7 +31,7 @@ export function dolnaLista({naMriezku, naCelyPohlad, kreslenie: K, stav: S, zobr
   const bM = tl(IK.mriezka(), 'mriežka – zapnúť / vypnúť', () => naMriezku(!bM.classList.contains('on')), {'data-pohlad': 'mriezka'});
   const len = tl(ikonaK('lenPodlazie'), 'len toto podlažie – ostatné skryť a nevyberať', K ? () => Z.nastav(st => { st.lenPodlazie = !st.lenPodlazie; }) : null, {'data-pohlad': 'len'});
   const stav = h('div', {trieda: 'zd-g zd-stav'}, p('prichytenie', 'prichytenie', 'prichytenie na body prvkov'), p('orto', 'orto', 'orto – len vodorovne a zvislo (F8)'), p('uhol', 'uhol', 'uhol po krokoch'), krok,
-    odd(), bM, len, tl(IK.celyPohlad(), 'celý pohľad', naCelyPohlad, {'data-pohlad': 'cely'}));
+    odd(), bM, len, tl(ikonaK('celyPohlad'), 'celý pohľad', naCelyPohlad, {'data-pohlad': 'cely'}));
   const prvok = h('div', {trieda: 'zd'}, h('div', {trieda: 'zd-panel'}, seg, sloty, stav));
 
   function obnov() {      // nástroje režimu (vždy SLOTY miest), stav tlačidiel podľa nástroja a pomôcok

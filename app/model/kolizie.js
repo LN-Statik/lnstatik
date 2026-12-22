@@ -59,10 +59,9 @@ const obal = (B, z0, z1) => { const X = B.map(q => q[0]), Y = B.map(q => q[1]); 
 const sObalom = d => { const B = podorysDreva(d), Z = d.B.map(q => q[1]); return {d, B, o: obal(B, Math.min(...Z), Math.max(...Z))}; };
 const drevaCezSeba = (x, y) => { if (daleko(x.o, y.o)) return false; const r = pas(x.d, y.B), q = r && pas(y.d, x.B); if (!q || !cezSeba(vysky(x.d, r), vysky(y.d, q))) return false;
   if (Math.abs(vektorovy(x.d.u, y.d.u)) > 1e-6) return true;
-  // drevá v jednej rovine sa môžu dotýkať šikmou hranou – porovnajú sa výšky v strede každého úseku medzi vrcholmi
-  const smer = Math.sign(skalar(x.d.u, y.d.u)), o = skalar(odcitaj(y.d.P, x.d.P), x.d.u), naX = s => o + smer * s, V = x.d.B.map(p => p[0]).concat(y.d.B.map(p => naX(p[0])), r).filter(s => s >= r[0] && s <= r[1]).sort((a, b) => a - b);
-  return V.slice(1).some((b, i) => { const m = (V[i] + b) / 2, t = smer * (m - o); return b - V[i] > TOL && cezSeba(vysky(x.d, [m - 0.05, m + 0.05]), vysky(y.d, [t - 0.05, t + 0.05])); }); };
-export function prienikyVnutri(x) { const D = x.dreva.map(sObalom), out = []; D.forEach((a, i) => D.slice(i + 1).forEach(b => { if (drevaCezSeba(a, b)) out.push([a.d.meno, b.d.meno]); })); return out; }      // drevá jedného prvku medzi sebou (stráži test)
+  // drevá v rovnobežných rovinách sa môžu dotýkať šikmou hranou alebo krížiť kdekoľvek – porovnajú sa celé obrysy
+  const smer = Math.sign(skalar(x.d.u, y.d.u)), o = skalar(odcitaj(y.d.P, x.d.P), x.d.u); return prekryvajuSa(x.d.B, y.d.B.map(p => [o + smer * p[0], p[1]])); };
+export function prienikyVnutri(x) { const D = x.dreva.map(sObalom), out = []; D.forEach((a, i) => D.slice(i + 1).forEach((b, j) => { if (drevaCezSeba(a, b)) out.push([a.d.meno, b.d.meno, i, i + 1 + j]); })); return out; }      // drevá jedného prvku medzi sebou → [názov, názov, poradie, poradie] (rez, test)
 const MENO = {vaznik: 'väzník', krov: 'väzba', vaznica: 'pozdĺžna väzba'};
 function kolizieDriev(V, T) {
   const out = [], P = V.map(x => { const D = x.dreva.map(sObalom), O = D.map(q => q.o), mm = (i, f) => f(...O.map(o => o[i])); return {x, D, o: [mm(0, Math.min), mm(1, Math.max), mm(2, Math.min), mm(3, Math.max), mm(4, Math.min), mm(5, Math.max)]}; }), TO = T.map(k => obal(k.B, k.z0, k.z1));

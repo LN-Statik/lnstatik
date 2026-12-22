@@ -10,7 +10,7 @@ const MAT = {
   stena: new THREE.MeshStandardMaterial(Object.assign({color: 0x6B737D, transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.9, metalness: 0}, odsad)),
   pom: new THREE.MeshStandardMaterial(Object.assign({color: 0x9C948A, roughness: 0.8, metalness: 0}, odsad)),
   // strešná rovina len naznačená, všetky plochy rovnaké (22. 12. používateľ: „až moc výrazná… na drevené prvky pod strechou som omnoho viac zvedavý“) – bez svetla, to by každú plochu zafarbilo inak
-  strecha: new THREE.MeshBasicMaterial({color: 0x9FB2CC, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
+  strecha: new THREE.MeshBasicMaterial({color: 0x9FB2CC, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
   drevo: new THREE.MeshStandardMaterial(Object.assign({color: 0xCBBBA2, roughness: 0.8, metalness: 0}, odsad)),
   vyber: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1, transparent: true, opacity: 0.10, depthWrite: false, toneMapped: false}, odsad)),      // vybraté / upravované: jemná sivá výplň, tenká sivá hrana (21. 12. používateľ: „Sivé jemné“)
   vyberPom: new THREE.MeshStandardMaterial(Object.assign({color: 0xC8D2E1, emissive: 0x1A2230, roughness: 0.8, metalness: 0}, odsad)),      // vybratá pomúrnica aj väzník ostáva PLNÝ (výber mení farbu, nie podstatu prvku – 21. 12.)
@@ -18,7 +18,7 @@ const MAT = {
 };
 const HRANA = {
   stena: farbaCiary({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: farbaCiary({color: 0x6E675E}),
-  strecha: farbaCiary({color: 0x8FA6C6, transparent: true, opacity: 0.45}), drevo: farbaCiary({color: 0x9A8B75, toneMapped: false}), vyberDreva: farbaCiary({color: 0x5A6472}), nadDreva: farbaCiary({color: 0xF0E2CA}), vyber: farbaCiary({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
+  strecha: farbaCiary({color: 0xA99BE8, transparent: true, opacity: 0.9, toneMapped: false}), drevo: farbaCiary({color: 0x9A8B75, toneMapped: false}), vyberDreva: farbaCiary({color: 0x5A6472}), nadDreva: farbaCiary({color: 0xF0E2CA}), vyber: farbaCiary({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
   nad: farbaCiary({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
   kolizia: farbaCiary({color: 0xE5484D, depthTest: false, toneMapped: false}),      // teleso zasahuje do iného (kolizie.js) – vidno aj cez iné
 };
@@ -29,7 +29,9 @@ const MAT2 = Object.assign({}, MAT, {
   vyberPom: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1}, odsad, bez)),
   drevo: new THREE.MeshBasicMaterial(Object.assign({color: 0xCDB28A}, odsad, bez)),
 });
-const HRANA2 = Object.assign({}, HRANA, {vyber: farbaCiary({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: farbaCiary(Object.assign({color: 0x667480}, bez)), pom: farbaCiary(Object.assign({color: 0x6A6862}, bez))});      // obrys pomúrnice tmavší – v rohu vidno rozdelenie (22. 12.)
+const HRANA2 = Object.assign({}, HRANA, {vyber: farbaCiary({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: farbaCiary(Object.assign({color: 0x667480}, bez)), pom: farbaCiary(Object.assign({color: 0x6A6862}, bez)),
+  drevo: farbaCiary(Object.assign({color: 0xB08F5A}, bez))});      // teplý obrys dreva: sivý splýval so sivou pomúrnicou a väzník sa nad ňou zdal užší (22. 12. používateľ: „ako keby bola pomúrnica vtlačená do väzníka“)
+      // obrys pomúrnice tmavší – v rohu vidno rozdelenie (22. 12.)
 export const VZHLAD = {'3d': {MAT, HRANA}, '2d': {MAT: MAT2, HRANA: HRANA2}};
 
 // Úchopy (21. 12. používateľ: variant 2 – malý dutý krúžok, tenký obrys (21. 12. o kúsok menší); pod kurzorom väčší s bielym obrysom; farba „Sivé jemné“) a čiara líca vybratej steny (bordová)

@@ -13,6 +13,7 @@ const D = {
   posun: [["rect",{"x":"6.5","y":"6.5","width":"7","height":"7","rx":"1","fill":"#5B9BF0","fill-opacity":".3","stroke":"#5B9BF0"}],["path",{"d":"M10 1.8v3.4M10 14.8v3.4M1.8 10h3.4M14.8 10h3.4M8.4 3.3 10 1.8l1.6 1.5M8.4 16.7l1.6 1.5 1.6-1.5M3.3 8.4 1.8 10l1.5 1.6M16.7 8.4l1.5 1.6-1.5 1.6"}]],
   kruh: [["circle",{"cx":"10","cy":"10","r":"6.5"}],["circle",{"cx":"10","cy":"10","r":"2","fill":"#A98BF5","stroke":"none"}],["circle",{"cx":"16.5","cy":"10","r":"2","fill":"#A98BF5","stroke":"none"}]],
   kota: [["path",{"d":"M3 13h14M3 9.5v7M17 9.5v7M6 11l-3 2 3 2M14 11l3 2-3 2"}],["circle",{"cx":"10","cy":"7","r":"1.8","fill":"#A98BF5","stroke":"none"}]],
+  celyPohlad: [["path",{"d":"M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"}],["rect",{"x":7,"y":7,"width":6,"height":6,"rx":1,"class":"modry"}]],
   meranie: [["path",{"d":"M2.5 13.5 13.5 2.5l4 4-11 11z","fill":"#E0B040","fill-opacity":".35"}],["path",{"d":"M6 10l1.5 1.5M8.5 7.5l1.5 1.5M11 5l1.5 1.5"}]],
   prichytenie: [["rect",{"x":"7","y":"7","width":"6","height":"6","fill":"#E0B040","fill-opacity":".4","stroke":"#E0B040"}],["path",{"d":"M10 2v3M10 15v3M2 10h3M15 10h3"}]],
   orto: [["path",{"d":"M4 3.5v13h13"}],["path",{"d":"M4 11.5h5v5","fill":"#3CC0B0","fill-opacity":".35","stroke":"#3CC0B0"}]],

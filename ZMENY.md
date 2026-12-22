@@ -1,6 +1,36 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 15:30 – Rez ako samostatný priestor s kreslením prútov; výška odkvapu od vrchu steny (krokva, HP, SP); otáčanie 3D dookola, priblíženie nad prázdnom; karta Prvky a zoskupenie; fialové hrany strechy
+- `app/model/kolizie.js`
+- `app/model/krov.js`
+- `app/model/odkvap.js`
+- `app/model/podklad.js`
+- `app/model/pruty.js`
+- `app/model/vaznik.js`
+- `app/projekt/model.js`
+- `app/rez/bok.js`
+- `app/rez/druhy.js`
+- `app/rez/kresba.js`
+- `app/rez/prichytenie.js`
+- `app/rez/pudorys.js`
+- `app/rez/rez.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/plynule.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/lavy.js`
+- `app/zakazka/lista.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/obrazokOdkvapu.js`
+- `app/zakazka/pasStrechy.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/pravyKrov.js`
+- `app/zakazka/rez.js (zmazaný)`
+- `app/zakazka/scena.js`
+- `app/zakazka/zakazka.js`
+
 ## 2026-12-22 14:05 – Presah strechy pre každú stranu zvlášť (odkvap aj štít) – malý pôdorys v paneli strechy a pole pri ploche
 - `app/model/krov.js`
 - `app/model/strecha.js`
@@ -497,6 +527,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/nacitanie.js`
 - `app/spolocne/styl.css`
 - `app/start.js`
-
-## 2026-12-21 06:39 – prihlásenie: automaticky vyplnené heslo bez bieleho pozadia (rovnaké ako meno); test mriežky čaká na ustálený obraz
-- `app/spolocne/styl.css`

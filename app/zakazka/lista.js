@@ -1,4 +1,4 @@
-// Horná lišta zákazky – vzhľad ako v starej appke. Vlastník: tento súbor; zvonka len lista({…}) → {prvok, pohlad(k), ohlasenie(n), zrus()}.
+// Horná lišta zákazky – vzhľad ako v starej appke. Vlastník: tento súbor; zvonka len lista({…}) → {prvok, pohlad(k), rez(značka), ohlasenie(n), zrus()}.
 // Funguje: logo (menu Odhlásiť sa) · Správca projektu (ikona + číslo projektu) · 2D / 3D · panely · späť / dopredu · obnoviť · celá obrazovka · koliesko (správca).
 // Panely otvárajú okno (panel.js) – zatiaľ s „Pripravujeme“. Ktorý panel je otvorený a čo robí späť / dopredu, určuje zakazka.js.
 import {h, s} from '../spolocne/ui.js';
@@ -17,6 +17,7 @@ export function lista({cislo, spravca, naPohlad, naPanel, naSpat, naDopredu, naS
   const b2 = h('button', {type: 'button', title: '2D – pohľad zhora', onclick: () => naPohlad('2d')}, '2D');
   const b3 = h('button', {type: 'button', title: '3D – priestor', 'aria-label': '3D', onclick: () => naPohlad('3d')}, ikStatika());
   const seg = h('div', {trieda: 'zl-seg'}, b2, b3);
+  const rez = h('span', {trieda: 'zl-rez', hidden: true});      // značka otvoreného rezu (V1) – zmizne prepnutím na 2D / 3D
   const tl = ([k, n]) => k === 'tlac' ? h('button', {trieda: 'zl-p zl-tlac', type: 'button', 'data-panel': k, title: n, 'aria-label': n, onclick: () => naPanel(k)}, ikTlac())
     : h('button', {trieda: 'zl-p', type: 'button', 'data-panel': k, onclick: () => naPanel(k)}, n);
   const panely = h('nav', {trieda: 'zl-stred'}, PANELY.map((sk, i) => [i ? h('i', {trieda: 'zl-odd'}) : null, sk.map(tl)]));
@@ -24,10 +25,11 @@ export function lista({cislo, spravca, naPohlad, naPanel, naSpat, naDopredu, naS
   const R = roh({spravca, pred: [bSpat, bDopredu]});
 
   const zk = h('button', {trieda: 'zl-zk', type: 'button', title: 'Správca projektu', onclick: naSpravcu}, ikSpravca(), cislo ? h('span', {}, cislo) : null);      // bez projektu len ikona (lišta sa nesmie prekrývať s panelmi)
-  const prvok = h('header', {trieda: 'zl'}, h('div', {trieda: 'zl-vlavo'}, LM.prvok, h('nav', {trieda: 'zl-taby'}, zk, seg)), panely, R.prvok);      /* tri stĺpce: panely presne v strede lišty */
+  const prvok = h('header', {trieda: 'zl'}, h('div', {trieda: 'zl-vlavo'}, LM.prvok, h('nav', {trieda: 'zl-taby'}, zk, seg, rez)), panely, R.prvok);      /* tri stĺpce: panely presne v strede lišty */
   return {
     prvok,
-    pohlad(k) { b2.classList.toggle('on', k === '2d'); b3.classList.toggle('on', k === '3d'); seg.classList.toggle('tri', k === '3d'); },
+    pohlad(k) { b2.classList.toggle('on', k === '2d'); b3.classList.toggle('on', k === '3d'); seg.classList.toggle('tri', k === '3d'); seg.classList.toggle('ziadny', !k); },      // null = otvorený rez
+    rez(z) { rez.hidden = !z; rez.textContent = z || ''; rez.title = z ? 'Rez ' + z + ' – späť prepnutím na 2D alebo 3D' : ''; },
     projekt(p) { zk.title = 'Správca projektu – ' + [p.cislo, p.nazov].filter(Boolean).join(' · '); },      // otvorený súbor projektu
     spravca(on) { zk.classList.toggle('on', !!on); },      // Správca je otvorený
     panel(k) { panely.querySelectorAll('[data-panel]').forEach(b => b.classList.toggle('on', b.dataset.panel === k)); },      // zvýraznenie otvoreného panela

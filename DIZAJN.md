@@ -27,3 +27,5 @@
 - Rovnaké farby a rozmery ako appka (tmavé karty, tablety, segmenty), viac variant vedľa seba s krátkym popisom pod každou; pri geometrii (steny, rohy) skutočne vypočítaný tvar, nie od oka.
 - Ikony nástrojov Stavba a Krov (22. 12., vybraté po ~50 sadách): technické 3D (`ikonyNastrojov.js`, 24 px) – bordové je to, čo kreslíš, sivé okolie, biely dôležitý detail; tenké čiary, ostré rohy. NIE: hrubé zaoblené čiary, krikľavé farby, obrázky „do knižky“. Nová ikona: rovnaká sada a pravidlo farieb.
 - Názov nástroja musí presne hovoriť, čo s ním robím (22. 12.): Priečna väzba (krokvy), Pozdĺžna väzba (väznica so stĺpikmi), Nosník (trám, prievlak, preklad). Krov je názov celku, nie nástroja.
+
+- Hrany strešnej roviny (22. 12., vybraté z 8 farieb): fialová #A99BE8 – rovnako v 2D, 3D, reze aj obrázku odkvapu; plocha strechy len naznačená (0,08).
