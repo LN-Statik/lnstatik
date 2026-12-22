@@ -4,7 +4,7 @@
 //   štýl (každý prvok): hrubka (mm na výkrese), farba (#RRGGBB), ciara (kľúč z TYPY), mierka (typu čiary)
 //   ďalšie (oblúk, šrafa, pomocná, kóty, popis, text, výšková kóta – 22. 12.): body + vlastnosti, tvar v kresbaTvary.js; text a kóty majú výšku písma vp (mm)
 // Vlastník: tento súbor; zvonka STYL (predvolený), HRUBKY, FARBY, TYPY, VZORY, tvarKresby(nastroj, body, K), jeKresba(p), druhKresby(p), ciaryKresby(p) → [[[bod…], zavreta]…],
-//   obsahKresby(p) → {ciary, plochy, texty}, useky(p) → [[a, b]…] (čiarky typu čiary), dlzkaKresby(p), platnaKresba(p).
+//   obsahKresby(p, sirka?) → {ciary, plochy, texty}, useky(p, sirka?) → [[a, b]…] (čiarky typu čiary; sirka = šírka textu iným písmom – výkresy), dlzkaKresby(p), platnaKresba(p).
 import {TVARY, VZORY_SRAFY, tvar, sirkaTextu} from './kresbaTvary.js';
 
 export const HRUBKY = [0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2];      // mm (rad hrúbok čiar na výkresoch)
@@ -57,7 +57,7 @@ export function smerKoty(a, b, c, blizko = 0) {
   if (sikma && t >= 0 && t <= L && (d <= blizko || vonX === vonY)) return 'z';
   return vonY && !vonX ? 'h' : vonX && !vonY ? 'v' : dx >= dy ? 'h' : 'v';
 }
-export const obsahKresby = p => p.typ === 'ciara' || p.typ === 'kruh' ? {ciary: [{B: ciaryJednej(p)[0], zav: ciaryJednej(p)[1], vzor: true}], plochy: [], texty: [], pomocne: []} : tvar(p);
+export const obsahKresby = (p, sirka) => p.typ === 'ciara' || p.typ === 'kruh' ? {ciary: [{B: ciaryJednej(p)[0], zav: ciaryJednej(p)[1], vzor: true}], plochy: [], texty: [], pomocne: []} : tvar(p, sirka);
 // lomené čiary prvku (na prichytenie a výber): kruh = mnohouholník s KRUH_USEKY úsekmi; text = obdĺžnik okolo
 function ciaryJednej(p) {
   if (p.typ === 'kruh') return [Array.from({length: KRUH_USEKY}, (_, i) => { const u = i / KRUH_USEKY * 2 * Math.PI; return [p.s[0] + Math.cos(u) * p.r, p.s[1] + Math.sin(u) * p.r]; }), true];
@@ -71,9 +71,9 @@ export function ciaryKresby(p, sTextom = false) {
 }
 // úseky na kreslenie: plná = hrany lomenej čiary; prerušovaná = čiarky podľa vzoru × mierka, vzor plynule pokračuje cez vrcholy
 // (priveľa čiarok, napr. drobný vzor na veľmi dlhej čiare, sa kreslí plnou – nič sa nezasekne)
-export function useky(p) {
+export function useky(p, sirka) {
   const hrany = (B, zav) => { const n = B.length, H = []; for (let i = 0; i < n - (zav ? 0 : 1); i++) H.push([B[i], B[(i + 1) % n]]); return H; };
-  const O = obsahKresby(p), plne = O.ciary.filter(c => !c.vzor).flatMap(c => hrany(c.B, c.zav)), H = O.ciary.filter(c => c.vzor).flatMap(c => hrany(c.B, c.zav));
+  const O = obsahKresby(p, sirka), plne = O.ciary.filter(c => !c.vzor).flatMap(c => hrany(c.B, c.zav)), H = O.ciary.filter(c => c.vzor).flatMap(c => hrany(c.B, c.zav));
   if (p.ciara === 'vlnovka') return plne.concat(vlnovka(H, p.mierka));
   const V = (VZORY[p.ciara] || []).map(v => v * p.mierka), per = V.reduce((a, b) => a + b, 0), L = H.reduce((s, [a, b]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
   if (!per || L / per * V.length / 2 > MAX_USEKOV) return plne.concat(H);

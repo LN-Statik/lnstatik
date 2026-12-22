@@ -10,8 +10,7 @@ import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
 import {kruhZ3} from '../model/kresbaTvary.js';
 import {odcitaj, priesecnik} from '../model/rovina.js';
-import {plochyStrechy} from '../model/strecha.js';
-import {obrys} from '../model/obrys.js';
+import {plochyStrechy, hranyRovin} from '../model/strecha.js';
 import {JE_KROV} from '../model/dreva.js';
 import {UI} from '../prvky/prvky.js';
 
@@ -21,12 +20,6 @@ export const TYPY_PRICHYTENIA = [['koncove', 'Koncové body a rohy', true], ['st
 const MAX_HRAN_PRIESECNIKY = 800, ROVNOBEZNE_STUPNE = 3;      // priesečníky pri veľmi veľkých modeloch vynechá (rýchlosť); odchýlka smeru pre rovnobežnosť
 
 const hranyObrysu = (B, zavrety = true) => B.slice(0, zavrety ? B.length : B.length - 1).map((P, i) => [P, B[(i + 1) % B.length]]);
-// hrany strešných rovín (kúsky jednej roviny spolu, každá hrana raz) s výškou v koncoch
-function hranyRovin(plochy) {
-  const G = new Map(), out = new Map(); for (const f of plochy) (G.get(f.hrana) || G.set(f.hrana, []).get(f.hrana)).push(f);
-  for (const F of G.values()) obrys(F.map(f => f.body.map(p => [p[0], p[1]]))).forEach((o, i) => o.hrany.forEach(H => { const [a, b, c] = F[i].rov, V = H.map(q => [Math.round(q[0]), Math.round(q[1]), a * q[0] + b * q[1] + c]); out.set(V.map(q => q[0] + ',' + q[1]).sort().join(), V); }));
-  return [...out.values()];
-}
 const stred = ([P, Q]) => [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
 
 // viditelny(prvok, druh), podlazie(id) → {z, h}; bez = id prvkov, ktorých hrany sa nechytajú (práve upravovaný)
