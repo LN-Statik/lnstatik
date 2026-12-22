@@ -6,7 +6,7 @@ import {plochyStrechy, obrysStrechy, zmazPlochy} from '../../app/model/strecha.j
 import {posunPrvky} from '../../app/model/posun.js';
 import {platneZadanie, tiazSkladby} from '../../app/projekt/zadanie.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
-import {tvarKresby, dlzkaKresby, platnaKresba, useky, TYPY} from '../../app/model/kresba.js';
+import {tvarKresby, smerKoty, dlzkaKresby, platnaKresba, useky, TYPY} from '../../app/model/kresba.js';
 import {castiKoty, osKoty} from '../../app/model/kresbaTvary.js';
 import {pomocneKot, uroven, vlozBod, upravKotu, rad, odstup, zmenSmer} from '../../app/model/koty.js';
 import {navrhKresby} from '../../app/zakazka/uchopyKresby.js';
@@ -130,6 +130,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     upravKotu(P, 'q3', 2, [0, -10], 250); chk('úprava kóty: napísaný odstup posunie celý rad', P.every(p => p.body[2][1] === -250) && rad(P, 'q1').length === 3, JSON.stringify(P));
     upravKotu(P, 'q1', 1, [600, 0]); chk('úprava kóty: spoločný bod ide aj so susednou', JSON.stringify(P.map(p => Math.abs(p.body[1][0] - p.body[0][0]))) === '[600,1500,400]', JSON.stringify(P));
     const zs = k('q9', [0, 0], [1000, 800], 1050); zmenSmer(zs, 'v'); chk('úprava kóty: zmena smeru drží odstup', osKoty(zs).u[1] === 1 && Math.abs(odstup(zs) - 250) < 1, JSON.stringify(zs));
+    chk('kóta: smer podľa ťahu – blízko šikmej zarovnaná, nad ňou vodorovná, vedľa zvislá', [[1500, 900], [1500, 3000], [4500, 500], [1000, 2200]].map(c => smerKoty([0, 0], [3000, 1100], c, 500)).join('') === 'zhvh' && smerKoty([0, 0], [3000, 0], [1500, 100], 500) === 'h', '');
     const U = (y, K2 = []) => uroven(K2, k('n', [0, 0], [1000, 0], y), 250, q => Math.abs(q - y), 40);
     chk('úroveň kóty: násobok 250, úroveň inej kóty má prednosť', U(520).c === 500 && U(-240).c === -250 && U(520, [k('q1', [2000, 0], [3000, 0], 540)]).c === 540 && U(780, [k('q1', [0, 0], [1000, 0], 540)]).c === 790 && U(620) === null, '');
   }

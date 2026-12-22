@@ -2,11 +2,13 @@
 //   druhy prvkov (stena, pom, strecha…): skryť · zamknúť · len tento druh; len táto hladina; len aktívne podlažie; aktívne podlažie a hladina pre nové prvky.
 // Viditeľnosť a zámok hladín sú v modeli (hladina.vid / hladina.zam), lebo patria k výkresu.
 // Vlastník: tento súbor; zvonka zobrazenie(stav) → {st, nastav(fn), naZmenu(f), viditelny(prvok, druh), vybratelny(prvok, druh), podlazie(), hladina()}.
+import {jeKresba} from '../model/kresba.js';
+
 export const DRUHY = [['stena', 'murované steny', 'Stavba'], ['pom', 'pomúrnica', 'Stavba'], ['strecha', 'strešné roviny', 'Strecha'], ['ciara', 'čiary', 'Kresba'], ['kruh', 'kruhy', 'Kresba'], ['obluk', 'oblúky', 'Kresba'], ['srafa', 'šrafy', 'Kresba'], ['pomocna', 'pomocné čiary', 'Kresba'],
   ['kota', 'kóty', 'Popisy'], ['vyska', 'výškové kóty', 'Popisy'], ['text', 'texty a popisy', 'Popisy']];      // druh kresby = druhKresby(p) (kresba.js)
 
 export function zobrazenie(S) {
-  const st = {skryte: new Set(), zamknute: new Set(), lenDruh: null, lenHladina: null, lenPodlazie: false, podlazie: null, hladina: null}, posluchaci = [];
+  const st = {skryte: new Set(), zamknute: new Set(), lenDruh: null, lenHladina: null, lenPodlazie: false, pohlad: '2d', podlazie: null, hladina: null}, posluchaci = [];
   const m = () => S.p.model, najdi = (zoznam, id) => zoznam.find(x => x.id === id) || zoznam[0];
   const hl = p => m().hladiny.find(x => x.id === p.hl) || m().hladiny[0];
   const Z = {
@@ -15,7 +17,8 @@ export function zobrazenie(S) {
     naZmenu(f) { posluchaci.push(f); },
     podlazie: () => najdi(m().podlazia, st.podlazie),      // aktívne (ak bolo zmazané, prvé)
     hladina: () => najdi(m().hladiny, st.hladina),
-    viditelny: (p, druh) => hl(p).vid !== false && (!st.lenHladina || hl(p).id === st.lenHladina) && !st.skryte.has(druh) && (!st.lenDruh || st.lenDruh === druh) && (!st.lenPodlazie || p.pd === Z.podlazie().id),
+    // kresba z pôdorysu (čiary, kóty, texty) sa v 3D neukazuje (22. 12. používateľ); čo sa nakreslí priamo v 3D (v3d), vidno v oboch
+    viditelny: (p, druh) => !(st.pohlad === '3d' && jeKresba(p) && !p.v3d) && hl(p).vid !== false && (!st.lenHladina || hl(p).id === st.lenHladina) && !st.skryte.has(druh) && (!st.lenDruh || st.lenDruh === druh) && (!st.lenPodlazie || p.pd === Z.podlazie().id),
     vybratelny: (p, druh) => Z.viditelny(p, druh) && !st.zamknute.has(druh) && !hl(p).zam,
   };
   return Z;

@@ -1,6 +1,22 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 10:30 – Kóty: jeden nástroj (vodorovná / zvislá / zarovnaná podľa ťahu, Tab), bodkované pomocné čiary; kresba z pôdorysu len v 2D; popisy a kóty navrchu; ostrý text pri každom priblížení; čiara pod popisom podľa skutočnej šírky textu; 3D posun podľa hĺbky chyteného miesta
+- `app/model/kresba.js`
+- `app/model/kresbaTvary.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/pismo.js`
+- `app/zakazka/ciary.js`
+- `app/zakazka/kresba3d.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/nastroje.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/scena.js`
+- `app/zakazka/text3d.js`
+- `app/zakazka/zakazka.js`
+- `app/zakazka/zobrazenie.js`
+
 ## 2026-12-22 10:13 – Kóty stavebné (krátke značky, slabé čiary k bodom bez kríženia), reťazové kótovanie, rozostup a úroveň podľa iných kót, úprava hotovej kóty (rad drží spolu, odstup, ďalšie body); všetky čiary na ploche hladké s hrúbkou v px
 - `app/model/koty.js`
 - `app/model/kresba.js`
@@ -434,11 +450,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 
 ## 2026-12-20 23:21 – projekty z PC: číslo zákazky aj s podčiarnikom za ním (26ZK157_RD_…), podčiarniky v názve ako medzery
 - `app/spolocne/priecinok.js`
-
-## 2026-12-20 23:14 – projekty: zoznam z priečinka v PC (Umiestnenie, výber v PC, pamätá si počítač), server len dopĺňa klienta/miesto/dátum; rýchlejší server (len potrebné polia) a o jedno volanie menej pri štarte
-- `api/src/projekty.js`
-- `app/obrazovky/projekty.js` → dotýka sa: app/spolocne/styl.css, app/jadro/obrazovka.js, app/obrazovky/nastavenia.js
-- `app/spolocne/priecinok.js`
-- `app/spolocne/styl.css`
-- `app/spolocne/ui.js`
-- `app/start.js`

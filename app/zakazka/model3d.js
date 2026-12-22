@@ -7,7 +7,7 @@ import {obrys} from '../model/obrys.js';
 import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
 import {plochyStrechy, idPlochy} from '../model/strecha.js';
 import {VZHLAD} from './materialy.js';
-import {jeKresba, druhKresby} from '../model/kresba.js';
+import {jeKresba, druhKresby, jePopis} from '../model/kresba.js';
 import {pomocneKot} from '../model/koty.js';
 import {farbaCiary, useckyNaPloche, lomena} from './ciary.js';
 import {objektyKresby} from './kresba3d.js';
@@ -65,7 +65,7 @@ export function model3d(SC, S, Z) {
     }
     const slabe = new Map(m.podlazia.flatMap(x => [...pomocneKot(prvky.filter(c => c.typ === 'kota' && pd(c.pd) === x && Z.viditelny(c, 'kota')))]));      // slabé čiary kót nejdú cez iné kóty
     for (const c of prvky.filter(jeKresba)) { if (!Z.viditelny(c, druhKresby(c))) continue;      // kresba: výber a zvýraznenie menia len farbu
-      for (const o of objektyKresby(c, pd(c.pd).z, vyber(c.id) ? 'vyber' : c.id === nadId ? 'nad' : null, slabe.get(c.id))) { o.userData.id = c.id; o.userData.nekonecna = c.typ === 'pomocna'; o.material = priesvitny(o.material, prieh(c)); skupina.add(o); } }
+      for (const o of objektyKresby(c, pd(c.pd).z, vyber(c.id) ? 'vyber' : c.id === nadId ? 'nad' : null, {pomocne: slabe.get(c.id), vrch: Z.st.pohlad === '2d' && jePopis(c)})) { o.userData.id = c.id; o.userData.nekonecna = c.typ === 'pomocna'; o.material = priesvitny(o.material, prieh(c)); skupina.add(o); } }
     obal.makeEmpty(); for (const o of skupina.children) if (!o.userData.nekonecna) obal.expandByObject(o);      // pomocná priamka (±500 m) nemení celý pohľad
     SC.kresli();
   }

@@ -25,7 +25,7 @@ app/
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
     ciary.js                všetky čiary na ploche (hrúbka v px, hladké) – materiál a objekty
     kresba3d.js             kresba na ploche (hrubé čiary, typy čiar, vyplnené šípky, texty) – rovnako 2D aj 3D
-    text3d.js               text na ploche (textúra z plátna, leží v rovine podlažia)
+    text3d.js               text na ploche (textúra z plátna ostrá pri každom priblížení); písmo v app/spolocne/pismo.js
     lavy.js                 ľavá lišta: režimy Model / Spoje, čipy podlaží alebo symboly spojov; karta Prvky · Hladiny (aktívne podlažie; oko · len tento · zámok)
     pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)

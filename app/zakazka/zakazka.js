@@ -34,7 +34,7 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   function mriezka(on) { try { sessionStorage.setItem(MK, on ? '1' : '0'); } catch (e) { /* nič */ } D.mriezka(on); SC.mriezka(on); }
   dolna();
   SC.naDvojklikKolieska(() => SC.domov(P ? P.m3.obal() : null));      // dvojklik kolieskom = celý pohľad (ako tlačidlo v lište)
-  function nastav(k) { pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) P.m3.pohlad(k); }
+  function nastav(k) { pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) { P.Z.nastav(st => { st.pohlad = k; }); P.m3.pohlad(k); } }
   nastav(pohlad); L.ohlasenie(caka);
   // jedno okno naraz (panel alebo Správca projektu); znova klik na ten istý panel ho zavrie
   let otvoreny = null;
@@ -67,7 +67,8 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   (cislo ? otvor(cislo) : Promise.resolve(null)).then(o => {
     if (!plocha.isConnected) return;
     if (!o) return otvorPanel('spravca');      // bez projektu (alebo zákazka bez súboru .lns) – vybrať alebo vytvoriť projekt
-    const S = stav(o.projekt), Z = zobrazenie(S), m3 = model3d(SC, S, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
+    const S = stav(o.projekt), Z = zobrazenie(S); Z.st.pohlad = pohlad;
+    const m3 = model3d(SC, S, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
     const K = kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha});
     P = {S, Z, m3, K, subor: o.subor, D: diagnostika({cislo: o.projekt.cislo, stav: S, kreslenie: K, zobrazenie: Z, pohlad: () => pohlad})}; m3.pohlad(pohlad);
     P.LP = lavyPanel({stav: S, zobrazenie: Z, kreslenie: K});

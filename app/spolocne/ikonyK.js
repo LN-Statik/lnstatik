@@ -24,7 +24,6 @@ const D = {
   obluk: [["path",{"d":"M4 15A9 9 0 0 1 16 15"}],["circle",{"cx":"4","cy":"15","r":"2","fill":"#A98BF5","stroke":"none"}],["circle",{"cx":"10","cy":"8.6","r":"1.8","fill":"#A98BF5","stroke":"none"}],["circle",{"cx":"16","cy":"15","r":"2","fill":"#A98BF5","stroke":"none"}]],
   srafa: [["path",{"d":"M3.5 3.5h13v13h-13z"}],["path",{"d":"M3.5 9.5l6-6M3.5 15.5l12-12M9.5 16.5l7-7","opacity":".65"}]],
   pomocna: [["path",{"d":"M2 17 18 3","stroke-dasharray":"2.2 2"}],["circle",{"cx":"7","cy":"12.6","r":"1.9","fill":"#A98BF5","stroke":"none"}],["circle",{"cx":"13","cy":"7.4","r":"1.9","fill":"#A98BF5","stroke":"none"}]],
-  kotaZ: [["path",{"d":"M4 15 15 4M2.5 12.5l4 4M12.5 2.5l4 4"}],["circle",{"cx":"12","cy":"11","r":"1.8","fill":"#A98BF5","stroke":"none"}]],
   kotaU: [["path",{"d":"M3 16h14M3 16 13 5"}],["path",{"d":"M11 16a8 8 0 0 0-2.4-5.7"}],["circle",{"cx":"14","cy":"11.5","r":"1.6","fill":"#A98BF5","stroke":"none"}]],
   kotaR: [["circle",{"cx":"10","cy":"10","r":"7"}],["path",{"d":"M10 10l5-5"}],["circle",{"cx":"10","cy":"10","r":"1.8","fill":"#A98BF5","stroke":"none"}]],
   popis: [["path",{"d":"M3 16 9 8h8"}],["path",{"d":"M3 16l1-3.2 2.2 2z","fill":"currentColor"}],["path",{"d":"M10 5.5h6","opacity":".6"}]],

@@ -38,10 +38,10 @@ export function scena(box) {
   function nastavKameru() {
     if (pohlad === '3d') {
       const c = Math.cos(elev); k3.position.set(ciel.x + vzd * c * Math.cos(azim), ciel.y + vzd * c * Math.sin(azim), ciel.z + vzd * Math.sin(elev));
-      k3.aspect = sirka / vyska; k3.lookAt(ciel); k3.updateProjectionMatrix();
+      k3.aspect = sirka / vyska; k3.lookAt(ciel); k3.updateProjectionMatrix(); k3.updateMatrixWorld();
     } else {
       const w = sirka * mpp / 2, h = vyska * mpp / 2; Object.assign(k2, {left: -w, right: w, top: h, bottom: -h});
-      k2.position.set(ciel.x, ciel.y, 500); k2.lookAt(ciel.x, ciel.y, 0); k2.updateProjectionMatrix();
+      k2.position.set(ciel.x, ciel.y, 500); k2.lookAt(ciel.x, ciel.y, 0); k2.updateProjectionMatrix(); k2.updateMatrixWorld();
     }
   }
   let ziadost = 0;
@@ -63,18 +63,21 @@ export function scena(box) {
   el.addEventListener('contextmenu', ev => ev.preventDefault());
   // dvojklik kolieskom = celý pohľad (21. 12. používateľ); stredné tlačidlo prehliadač inak nepoužije (posúvanie stránky)
   el.addEventListener('mousedown', ev => { if (ev.button === 1) ev.preventDefault(); });
-  el.addEventListener('pointerdown', ev => { if (ev.button === 1) { const t = performance.now(); if (t - stredne < DVOJKLIK_MS) { stredne = 0; dvojklikKolieska(); } else stredne = t; } el.setPointerCapture(ev.pointerId); tah = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0, okno: pohlad === '2d' && ev.button === 0, stoji: pohlad === '2d' && ev.button === 2, tlacidlo: ev.button}; });      // 2D: ľavé = okno, pravé = len klik
+  el.addEventListener('pointerdown', ev => { if (ev.button === 1) { const t = performance.now(); if (t - stredne < DVOJKLIK_MS) { stredne = 0; dvojklikKolieska(); } else stredne = t; } el.setPointerCapture(ev.pointerId); tah = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0, okno: pohlad === '2d' && ev.button === 0, stoji: pohlad === '2d' && ev.button === 2, tlacidlo: ev.button, hlbka: hlbkaPod(ev)}; });      // 2D: ľavé = okno, pravé = len klik
   el.addEventListener('pointermove', ev => {
     if (!tah) { pohyb(ev); return; } if (!tah.zacal) { if (Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0) <= KLIK_PX) return; tah.zacal = true; }
     const dx = ev.clientX - tah.x, dy = ev.clientY - tah.y; tah.x = ev.clientX; tah.y = ev.clientY;
     const r0 = el.getBoundingClientRect(), obd = () => [tah.x0 - r0.left, tah.y0 - r0.top, ev.clientX - r0.left, ev.clientY - r0.top];
     if (tah.okno) { okno('pohyb', obd(), ev); return; } if (tah.stoji) return;
     if (tah.otacaj) { azim -= dx * 0.006; elev = Math.min(1.5, Math.max(0.05, elev + dy * 0.006)); kresli(); }
-    else posun(dx, dy);
+    else posun(dx, dy, tah.hlbka);
   });
   // posun obrazu o dx, dy pixelov (ťahanie myšou aj dva prsty na touchpade) – bod pod kurzorom ide s ním
-  function posun(dx, dy) {
-    if (pohlad === '3d') { const m = 2 * vzd * Math.tan(FOV * Math.PI / 360) / vyska, p = new THREE.Vector3(), h = new THREE.Vector3(); nastavKameru(); k3.matrixWorld.extractBasis(p, h, new THREE.Vector3()); ciel.addScaledVector(p, -dx * m).addScaledVector(h, dy * m); }
+  // 3D: rýchlosť podľa hĺbky miesta, za ktoré sa ťahá (22. 12. používateľ: „občas sa to posúva dosť rýchlo“ – počítalo sa so stredom otáčania, ktorý môže byť ďaleko za modelom)
+  const hlbkaPod = ev => { if (pohlad !== '3d' || ev.button === 0) return null; const L = lucZ(ev), smer = k3.getWorldDirection(new THREE.Vector3()), hl = p => p.clone().sub(k3.position).dot(smer);
+    const z = L.intersectObject(vrstva, true).find(x => x.object.isMesh); if (z) return hl(z.point); const zem = podKurzorom(ev); return zem ? Math.min(vzd, hl(zem)) : vzd; };
+  function posun(dx, dy, hlbka = vzd) {
+    if (pohlad === '3d') { const m = 2 * hlbka * Math.tan(FOV * Math.PI / 360) / vyska, p = new THREE.Vector3(), h = new THREE.Vector3(); nastavKameru(); k3.matrixWorld.extractBasis(p, h, new THREE.Vector3()); ciel.addScaledVector(p, -dx * m).addScaledVector(h, dy * m); }
     else { ciel.x -= dx * mpp; ciel.y += dy * mpp; }
     kresli();
   }

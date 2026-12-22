@@ -116,14 +116,14 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     const vyber = h('input', {type: 'color', value: akt && /^#[0-9A-Fa-f]{6}$/.test(akt) ? akt : '#E6E9EE', 'aria-label': 'vlastná farba', 'data-vlastna': '', onchange: ev => nastav(ev.target.value.toUpperCase())});
     return [...FARBY.map(vzorka), akt && !FARBY.includes(akt) ? vzorka(akt) : null, h('label', {trieda: 'rp-farba-vl', title: 'vlastná farba'}, vyber)];
   }
-  const NAZOV_KRESBY = {ciara: 'Čiara', obdlznik: 'Obdĺžnik', kruh: 'Kruh', obluk: 'Oblúk', srafa: 'Šrafa', pomocna: 'Pomocná čiara', kota: 'Kóta', kotaZ: 'Zarovnaná kóta', kotaU: 'Uhlová kóta', kotaR: 'Kóta polomeru', popis: 'Popis', text: 'Text', vyska: 'Výšková kóta'};
-  const S_TEXTOM = new Set(['kota', 'kotaZ', 'kotaU', 'kotaR', 'popis', 'text', 'vyska']);      // nástroje a prvky s výškou písma
+  const NAZOV_KRESBY = {ciara: 'Čiara', obdlznik: 'Obdĺžnik', kruh: 'Kruh', obluk: 'Oblúk', srafa: 'Šrafa', pomocna: 'Pomocná čiara', kota: 'Kóta', kotaU: 'Uhlová kóta', kotaR: 'Kóta polomeru', popis: 'Popis', text: 'Text', vyska: 'Výšková kóta'};
+  const S_TEXTOM = new Set(['kota', 'kotaU', 'kotaR', 'popis', 'text', 'vyska']);      // nástroje a prvky s výškou písma
   // šrafa (22. 12. používateľ: „zoznam ako pre typ čiary… nerozober to na vzor a typ čiary“): druh šrafy zo zoznamu, mierka (rozostup) a uhol
   const castSrafy = (o, nastav) => [cast('Šrafa'), zoznam('Šrafa', o.vzor, VZORY_SRAFY, vzorkaSrafy, k => nastav(x => { x.vzor = k; }), 'vzor'),
     pole('Mierka', o.roz, 'mm', v => nastav(x => { x.roz = v; })), pole('Uhol', o.uhol, '°', v => nastav(x => { x.uhol = v; }), {min: -360, max: 360})];
   const vyskaPisma = (vp, nastav) => pole('Výška písma', vp, 'mm', v => nastav(x => { x.vp = v; }), {max: 1e4});
   function nastrojKresba(n) { const o = K.moznosti.kresba, nast = fn => K.nastav(M => fn(M.kresba));
-    return [nadpis(NAZOV_KRESBY[n]), ...riadkyStylu(o, nast, n === 'srafa'), S_TEXTOM.has(n) ? vyskaPisma(o.vp, nast) : null, n === 'kota' || n === 'kotaZ' ? pole('Rozostup kót', K.pomocky.kotaRoz, 'mm', v => K.nastav((_, P) => { P.kotaRoz = v; })) : null, ...(n === 'srafa' ? castSrafy(K.moznosti.srafa, fn => K.nastav(M => fn(M.srafa))) : [])]; }
+    return [nadpis(NAZOV_KRESBY[n]), ...riadkyStylu(o, nast, n === 'srafa'), S_TEXTOM.has(n) ? vyskaPisma(o.vp, nast) : null, n === 'kota' ? pole('Rozostup kót', K.pomocky.kotaRoz, 'mm', v => K.nastav((_, P) => { P.kotaRoz = v; })) : null, ...(n === 'srafa' ? castSrafy(K.moznosti.srafa, fn => K.nastav(M => fn(M.srafa))) : [])]; }
   // textové pole (text popisu / textu): prázdne sa neuloží
   const textPole = (popis, hodnota, ulozit) => { const i = h('input', {value: hodnota, 'aria-label': popis, 'data-text': '', maxlength: 200});
     i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { i.value = hodnota; i.blur(); } ev.stopPropagation(); });

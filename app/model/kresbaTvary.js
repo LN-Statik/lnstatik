@@ -9,6 +9,8 @@
 //   kotaU {body: [vrchol, rameno 1, rameno 2, poloha]}    kotaR {body: [stred, bod na obvode]}
 //   popis {body: [šípka, koleno], t}   text {body: [bod], t, u (°)}   vyska {body: [bod], v (mm)}
 // Vlastník: tento súbor; zvonka TVARY (typ → počet bodov; 0 = ľubovoľne), VZORY_SRAFY, tvar(p), osKoty(p), castiKoty(p), kruhZ3(a, m, e), textVysky(v), sirkaTextu(t, vp).
+import {sirkaPisma} from '../spolocne/pismo.js';
+
 const D = Math.PI / 180, POMOCNA_L = 500000, MAX_CIAR = 4000;      // pomocná priamka: ±500 m (na obrazovke „nekonečná“)
 export const TVARY = {obluk: 3, srafa: 0, pomocna: 2, kota: 3, kotaU: 4, kotaR: 2, popis: 2, text: 1, vyska: 1};
 // šrafy: kľúč, názov, krátky popis (na čo sa používa) – poradie od najpoužívanejších
@@ -21,7 +23,7 @@ export const VZORY_SRAFY = [
 const pl = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], od = (a, b) => [a[0] - b[0], a[1] - b[1]], sk = (a, b) => a[0] * b[0] + a[1] * b[1];
 const jedn = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; }, kol = v => [-v[1], v[0]];
 const mm = v => Math.round(v).toLocaleString('sk-SK');
-export const sirkaTextu = (t, vp) => 0.62 * vp * Math.max(1, String(t).length);      // odhad šírky (na výber a umiestnenie)
+export const sirkaTextu = (t, vp) => sirkaPisma(t || ' ', vp);
 export const textVysky = v => (Math.round(v) === 0 ? '±' : v > 0 ? '+' : '−') + (Math.abs(v) / 1000).toFixed(3).replace('.', ',');
 // smer textu, aby sa čítal zľava doprava / zdola nahor
 const citatelny = u => (u[0] < -1e-9 || (Math.abs(u[0]) < 1e-9 && u[1] < 0)) ? [-u[0], -u[1]] : u;

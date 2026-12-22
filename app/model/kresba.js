@@ -28,30 +28,34 @@ export const VZORY = Object.fromEntries(TYPY.map(t => [t[0], t[3]]));
 export const STYL = {hrubka: 0.25, farba: FARBY[0], ciara: 'plna', mierka: 20, vp: 150};
 const KRUH_USEKY = 96, MAX_USEKOV = 20000;
 
-// nástroj → typ prvku (kóta zarovnaná je kóta so smerom 'z'); druh = riadok v ľavom paneli
-const TYP_NASTROJA = {kotaZ: 'kota'}, DRUH = {kotaU: 'kota', kotaR: 'kota', popis: 'text'};
+// druh = riadok v ľavom paneli
+const DRUH = {kotaU: 'kota', kotaR: 'kota', popis: 'text'};
 export const jeKresba = p => !!p && (p.typ === 'ciara' || p.typ === 'kruh' || Object.hasOwn(TVARY, p.typ));
 export const druhKresby = p => DRUH[p.typ] || p.typ;
+export const jePopis = p => ['kota', 'vyska', 'text'].includes(druhKresby(p));      // kóty, texty a popisy – v pôdoryse vždy navrchu
 // tvar počas kreslenia: obdĺžnik z dvoch protiľahlých rohov, kruh zo stredu a bodu na obvode, čiara z bodov a kurzora;
 // ostatné z kliknutých bodov a kurzora (kým nie sú všetky body, chýbajúce = kurzor)
 export function tvarKresby(nastroj, body, K, t = 'Text') {
-  const a = body[0] || (TVARY[TYP_NASTROJA[nastroj] || nastroj] === 1 ? K : null); if (!a || !K) return null;      // jednobodové (text, výšková kóta) aj pred klikom
+  const a = body[0] || (TVARY[nastroj] === 1 ? K : null); if (!a || !K) return null;      // jednobodové (text, výšková kóta) aj pred klikom
   if (nastroj === 'obdlznik') return {typ: 'ciara', body: [a, [K[0], a[1]], K, [a[0], K[1]]], zavreta: true};
   if (nastroj === 'kruh') return {typ: 'kruh', s: a, r: Math.round(Math.hypot(K[0] - a[0], K[1] - a[1]))};
-  const typ = TYP_NASTROJA[nastroj] || nastroj, n = TVARY[typ], B = body.concat([K]);
+  const typ = nastroj, n = TVARY[typ], B = body.concat([K]);
   if (n === undefined) return {typ: 'ciara', body: B, zavreta: false};
   if (typ === 'srafa') return B.length >= 3 ? {typ, body: B, vzor: 'sikma', roz: 100, uhol: 0} : {typ: 'ciara', body: B, zavreta: false};
   while (B.length < n) B.push(K.slice());
   const p = {typ, body: B.slice(0, n), t};
-  if (typ === 'kota') { if (body.length < 2) return {typ: 'ciara', body: [a, K], zavreta: false}; p.smer = nastroj === 'kotaZ' ? 'z' : smerKoty(B[0], B[1], B[2]); }
+  if (typ === 'kota') { if (body.length < 2) return {typ: 'ciara', body: [a, K], zavreta: false}; p.smer = smerKoty(B[0], B[1], B[2]); }
   if ((typ === 'kotaU' && body.length < 3) || (typ === 'obluk' && body.length < 2)) return {typ: 'ciara', body: body.concat([K]), zavreta: false};
   return p;
 }
-// vodorovná alebo zvislá kóta podľa toho, kam je ťahaná poloha (ako pri kótovaní na výkrese)
-export function smerKoty(a, b, c) {
-  const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
-  const vonY = c[1] > y1 || c[1] < y0, vonX = c[0] > x1 || c[0] < x0;
-  return vonY && !vonX ? 'h' : vonX && !vonY ? 'v' : Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? 'h' : 'v';
+// smer kóty podľa toho, kam je ťahaná poloha c (22. 12. používateľ: „jedna kóta musí dokázať, čo chcem“): blízko šikmej úsečky a–b
+// (do vzdialenosti blizko, alebo v jej obdĺžniku a mimo pásov nad / vedľa) = zarovnaná 'z'; nad / pod = vodorovná 'h'; vedľa = zvislá 'v'
+export function smerKoty(a, b, c, blizko = 0) {
+  const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+  const vonY = c[1] > y1 || c[1] < y0, vonX = c[0] > x1 || c[0] < x0, e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], t = (c[0] - a[0]) * e[0] + (c[1] - a[1]) * e[1], d = Math.abs((c[0] - a[0]) * e[1] - (c[1] - a[1]) * e[0]);
+  const sikma = Math.min(dx, dy) > L * 0.01;      // vodorovná / zvislá úsečka: zarovnaná je to isté
+  if (sikma && t >= 0 && t <= L && (d <= blizko || vonX === vonY)) return 'z';
+  return vonY && !vonX ? 'h' : vonX && !vonY ? 'v' : dx >= dy ? 'h' : 'v';
 }
 export const obsahKresby = p => p.typ === 'ciara' || p.typ === 'kruh' ? {ciary: [{B: ciaryJednej(p)[0], zav: ciaryJednej(p)[1], vzor: true}], plochy: [], texty: [], pomocne: []} : tvar(p);
 // lomené čiary prvku (na prichytenie a výber): kruh = mnohouholník s KRUH_USEKY úsekmi; text = obdĺžnik okolo
