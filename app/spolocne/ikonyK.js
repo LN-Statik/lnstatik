@@ -34,6 +34,7 @@ const D = {
   okoNie: [["path",{"d":"M3 3l14 14M8.4 4.2A8.6 8.6 0 0 1 10 4c5 0 8.5 6 8.5 6a14 14 0 0 1-2.6 3.2M5.2 5.9A14 14 0 0 0 1.5 10S5 16 10 16a8 8 0 0 0 3.5-.8"}]],
   zamok: [["rect",{"x":"5","y":"9","width":"10","height":"7","rx":"1.5"}],["path",{"d":"M7 9V7a3 3 0 0 1 6 0v2"}]],
   len: [["circle",{"cx":"10","cy":"10","r":"6.5"}],["circle",{"cx":"10","cy":"10","r":"2.2","fill":"currentColor"}]],
+  hladaj: [["circle",{"cx":"9","cy":"9","r":"5.5"}],["path",{"d":"M13 13l4.5 4.5"}]],
   druhStena: [["path",{"d":"M2 8h16v4H2z","fill":"#C9D1DC","fill-opacity":".9","stroke":"none"}],["path",{"d":"M2 8h16M2 12h16","stroke":"#C9D1DC","stroke-width":"1"}]],
   druhPom: [["path",{"d":"M2 9l6-3h10l-6 3z","fill":"#C9A77A","fill-opacity":".7","stroke":"none"}],["path",{"d":"M2 9h10v4H2z","fill":"#C9A77A","fill-opacity":".45","stroke":"none"}],["path",{"d":"M12 9l6-3v4l-6 3z","fill":"#C9A77A","fill-opacity":".3","stroke":"none"}],["path",{"d":"M2 15h10v2H2z","fill":"#8A96A3","fill-opacity":".4","stroke":"none"}]],
   druhStrecha: [["path",{"d":"M2 14 10 5l8 9","fill":"none","stroke":"#7FA8F2","stroke-width":"1.7","stroke-linejoin":"round"}],["path",{"d":"M6 16h8","stroke":"#8A96A3","stroke-width":"1.3"}]],

@@ -23,4 +23,5 @@
 - Posuvník (zvislý): tenký 8 px, bez šípok, tmavý polopriesvitný, pod kurzorom svetlejší – jeden pre celú appku (styl.css).
 
 ## Ukážky v rozhovore
+- Ukážka je zo skutočných častí appky (ikony z `ikonyK.js`, farby a rozmery zo `styl.css`, 1 : 1 na snímke appky) – ukázať len to, čo sa presne tak spraví (22. 12.).
 - Rovnaké farby a rozmery ako appka (tmavé karty, tablety, segmenty), viac variant vedľa seba s krátkym popisom pod každou; pri geometrii (steny, rohy) skutočne vypočítaný tvar, nie od oka.
