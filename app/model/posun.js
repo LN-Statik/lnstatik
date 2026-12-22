@@ -1,11 +1,12 @@
 // Posun vybratých prvkov o vektor (21. 12. používateľ: „vytvor mi funkciu posun… skratka V… nech sa viem chytiť hociakého bodu či hrán“).
 // Stena ide celá aj so svojou pomúrnicou (aj s vlastnými kusmi); samostatne vybratý kus pomúrnice ide sám (naviazaná pomúrnica ide len so stenou);
-// plocha strechy posunie celú strechu; kresba (čiara, kruh, oblúk, šrafa, kóty, texty…) celá. Susedné prvky sa nenaťahujú – posun je presun.
+// okno a dvere vybraté bez steny idú po svojej stene; plocha strechy posunie celú strechu; kresba (čiara, kruh, oblúk, šrafa, kóty, texty…) celá. Susedné prvky sa nenaťahujú – posun je presun.
 // Vlastník: tento súbor; zvonka posunPrvky(prvky, ids, [dx, dy]) – mení prvky na mieste (volá sa vnútri stav.zmen alebo na kópii pre náhľad).
 import {jePom, rozlozId} from './pomurnica.js';
 import {JE_KROV} from './dreva.js';
 import {jePlocha, rozlozPlochu} from './strecha.js';
 import {PRVKY} from './prvky.js';
+import {jeOtvor, rozlozOtvor, posunOtvor} from './otvory.js';
 
 const pohni = (P, [dx, dy]) => { P[0] = Math.round(P[0] + dx); P[1] = Math.round(P[1] + dy); };
 
@@ -19,5 +20,6 @@ export function posunPrvky(prvky, ids, d) {
     else if (p.typ === 'kruh') pohni(p.s, d);
     else if (Array.isArray(p.body)) p.body.forEach(B => pohni(B, d));      // strecha a ostatná kresba (body)
   }
+  for (const id of ids) if (jeOtvor(id) && !cele.has(rozlozOtvor(id).stena)) posunOtvor(prvky, id, d);
   for (const {stena, i} of kusy) { const w = prvky.find(p => p.id === stena), k = w && w.pom && w.pom.kusy && w.pom.kusy[i]; if (k) { pohni(k.a, d); pohni(k.b, d); } }
 }

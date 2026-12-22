@@ -109,7 +109,7 @@ export function vyskaNaPomurnici(typ, k, zp, sp, zs, ss) { const h = typ.kv * Ma
 export function osadenie(prvky, typ, podlazia, r) {
   const Pk = podklady(prvky, podlazia), O = Pk.opory(Pk.pd(r.pd).id), z0 = Pk.pd(r.pd).z + Pk.pd(r.pd).h; let dz = null;
   r.body.forEach((A, i) => { const B = r.body[(i + 1) % r.body.length], x = r.hrany[i]; if (!x || x.d === 'stit') return; const k = Math.tan(x.u * Math.PI / 180), dnu = kolmy(jednotkovy(odcitaj(B, A)));
-    for (const f of [0.3, 0.5, 0.7]) { const P = plus(A, odcitaj(B, A), f), R = O.map(o => [rozsah(P, dnu, -600, 1500, o.B), o.z, rozsah(P, dnu, -600, 1500, o.stena), o.zs]).filter(q => q[0] && q[0][1] - q[0][0] > 1).sort((a, b) => a[0][0] - b[0][0])[0]; if (!R) continue;
+    for (const f of [0.3, 0.5, 0.7]) { const P = plus(A, odcitaj(B, A), f), R = O.map(o => [rozsah(P, dnu, -600, 1500, o.B), o.z, rozsah(P, dnu, -600, 1500, o.stena), o.drevena ? -Infinity : o.zs]).filter(q => q[0] && q[0][1] - q[0][0] > 1).sort((a, b) => a[0][0] - b[0][0])[0]; if (!R) continue;
       const v = vyskaNaPomurnici(typ, k, R[1], R[0][0], R[3], R[2] ? R[2][0] : R[0][0]) - z0;
       if (dz == null || v > dz) dz = v; } });
   return dz == null ? null : Math.round(dz);

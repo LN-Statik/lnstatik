@@ -4,8 +4,10 @@
 //   zmenHrubku – nová hrúbka; na mieste ostane os, ľavý alebo pravý líc podľa stena.ref ('os' | 'l' | 'p')
 //   zmenLic – iný referenčný líc nakreslenej steny: doterajšia čiara (os / líc) ostane, stena sa preloží (rohy idú s ňou)
 //   osZLica – os steny z bodov, ktoré používateľ klikal (os, ľavý alebo pravý líc); rohy reťaze cez priesečníky
+// Okná, dvere a vlastné stojky ostávajú pri zmene dĺžky steny v dome na svojom mieste (drzOtvory).
 // Vlastník: tento súbor; všetko mení prvky na mieste (volá sa vnútri stav.zmen).
 import {odcitaj, jednotkovy, kolmy, plus, skalar, priesecnik, rovnake} from './rovina.js';
+import {drzOtvory} from './otvory.js';
 
 const TOL = 5;
 const napojene = (prvky, w, P) => prvky.filter(o => o !== w && o.typ === 'stena' && o.pd === w.pd).flatMap(o => ['a', 'b'].filter(k => rovnake(o[k], P, TOL)).map(k => [o, k]));
@@ -13,11 +15,11 @@ const zaokruhli = p => [Math.round(p[0]), Math.round(p[1])];
 
 export function posunKoniec(prvky, w, k, novy, sama = false) {
   const stary = w[k].slice(), N = sama ? [] : napojene(prvky, w, stary);
-  w[k] = zaokruhli(novy); for (const [o, ko] of N) o[ko] = w[k].slice();
+  drzOtvory(prvky, () => { w[k] = zaokruhli(novy); for (const [o, ko] of N) o[ko] = w[k].slice(); });
 }
 
-export function posunRovnobezne(prvky, w, d) {
-  if (!d) return;
+export function posunRovnobezne(prvky, w, d) { if (d) drzOtvory(prvky, () => rovnobezne(prvky, w, d)); }
+function rovnobezne(prvky, w, d) {
   const u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), L = skalar(odcitaj(w.b, w.a), u), A = w.a.slice(), B = w.b.slice(), nA = plus(A, n, d);
   const naNovej = o => { const uo = jednotkovy(odcitaj(o.b, o.a)); return druhy => priesecnik(druhy, uo, nA, u); };      // priesečník čiary napojenej steny s novou osou
   const koniec = (P, nP) => {      // koniec steny: napojené rohy sa po svojej čiare predĺžia / skrátia, stena končí v tom istom bode (rohy ostanú spojené)
@@ -53,7 +55,7 @@ export function napojNaRoh(prvky, w, k, klik) {
     for (const ko of ['a', 'b']) {
       if (napojene(prvky, o, o[ko]).length || ![1, -1, 0].some(z => rovnake(plus(o[ko], n, z * o.t / 2), klik, TOL))) continue;
       const X = priesecnik(w.a, uw, o.a, u); if (!X) continue;
-      o[ko] = zaokruhli(X); w[k] = zaokruhli(X); return [o.id, ko];
+      drzOtvory(prvky, () => { o[ko] = zaokruhli(X); w[k] = zaokruhli(X); }); return [o.id, ko];
     }
   }
   return null;
