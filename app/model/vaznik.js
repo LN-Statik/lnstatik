@@ -5,48 +5,27 @@
 //   Uzly horného pásu = lomy strechy + delenie úsekov na rovnaké polia najviac po typ.pole; uzol dolného pásu v strede medzi nimi; výplň cik-cak, jediný uzol = zvislica,
 //   vysoký koniec = koncová zvislica. Vlastné uzly (typ.uzly {n, h:[[úsek, podiel]…], d:[podiel…]}, z okna Rez) platia pri rovnakom počte úsekov strechy, inak automaticky.
 //   Prúty sa neprekrývajú: pás v lome po osi uhla, diagonály zvislým rezom v uzle a po líce pásov.
-// Vlastník: tento súbor (čistý výpočet tvaru, bez statiky); zvonka vazniky(prvky, typy, podlazia) → [{p, typ, znacka, u, n, tvar | chyba}], typVaznika, platneTypy, platnyVaznik, uzlyZTvaru.
+// Vlastník: tento súbor (čistý výpočet tvaru, bez statiky); zvonka vazniky(prvky, typy, podlazia) → [{p, typ, znacka, u, n, tvar | chyba}], typVaznika, platneTypyVaznikov, platnyVaznik, uzlyZTvaru, radVazieb, rozostup, novyRozostup (rad platí aj pre väzby krovu).
+//   dreva = prúty ako dosky v priestore (spoločný tvar dreva – dreva.js)
 //   tvar = {z0 (spodok), S:[od, do] po čiare, H:[[s, z]…] (strecha), pruty:[{d:'hp'|'dp'|'di'|'zv', B:[[s, z]…]}], uzly:{h:[{s, z, pevny}], d:[{s, z}]}}; s = vzdialenosť od bodu a, z = absolútna výška (mm)
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka, orez, plocha} from './rovina.js';
-import {plochyStrechy} from './strecha.js';
-import {telesaStien} from './steny.js';
-import {telesaPom} from './pomurnica.js';
+import {rozsah, usekyStrechy, podklady, EPS} from './podklad.js';
 
 export const TYP_VAZNIKA = {t: 45, hp: 120, dp: 120, di: 80, pole: 2500};      // predvolený typ – všetko sa dá zmeniť v paneli
-const EPS = 0.5;
 export const typVaznika = (typy, id) => (typy || []).find(t => t.id === id) || Object.assign({id: id || 'V1'}, TYP_VAZNIKA);
 
 // ── kontrola pri otvorení súboru
 const kladne = (v, z) => Number.isFinite(v) && v > 0 ? v : z, podiel = x => Number.isFinite(x) && x > 0 && x < 1;
-export const platneTypy = T => (Array.isArray(T) ? T : []).filter(t => t && /^V\d+$/.test(t.id)).map(t => { const o = {id: t.id}; for (const k of Object.keys(TYP_VAZNIKA)) o[k] = kladne(t[k], TYP_VAZNIKA[k]);
+export const platneTypyVaznikov = T => T.filter(t => t && /^V\d+$/.test(t.id)).map(t => { const o = {id: t.id}; for (const k of Object.keys(TYP_VAZNIKA)) o[k] = kladne(t[k], TYP_VAZNIKA[k]);
   const U = t.uzly; if (U && U.n > 0 && Array.isArray(U.h) && Array.isArray(U.d) && U.h.every(x => Array.isArray(x) && x[0] >= 0 && x[0] < U.n && podiel(x[1])) && U.d.every(podiel)) o.uzly = {n: U.n, h: U.h, d: U.d}; return o; });
 const bodOk = P => Array.isArray(P) && P.length === 2 && P.every(Number.isFinite);
 export const platnyVaznik = p => bodOk(p.a) && bodOk(p.b) && dlzka(odcitaj(p.b, p.a)) >= 1 && typeof p.tid === 'string';
 
-// ── priamka a mnohouholník: rozsah s, kde čiara P + s·u leží v B (aj nevypuklý – od prvého po posledný bod), alebo null
-function rozsah(P, u, L, B) {
-  const n = kolmy(u), S = [];
-  for (let i = 0; i < B.length; i++) { const a = odcitaj(B[i], P), b = odcitaj(B[(i + 1) % B.length], P), ya = skalar(a, n), yb = skalar(b, n), xa = skalar(a, u), xb = skalar(b, u);
-    if (Math.abs(ya) <= EPS) S.push(xa); if (ya * yb < 0) S.push(xa + (xb - xa) * ya / (ya - yb)); }
-  if (!S.length) return null; const od = Math.max(-EPS, Math.min(...S)), po = Math.min(L + EPS, Math.max(...S)); return po >= od ? [od, po] : null;
-}
-// strecha nad čiarou: úseky [s0, s1, sklon k, posun q] (z = k·s + q), spojité, bez zbytočných lomov; pri medzere najdlhší súvislý kus
-function usekyStrechy(P, u, L, plochy) {
-  const R = plochy.map(f => { const r = rozsah(P, u, L, f.body); return r && r[1] - r[0] > EPS ? [r[0], r[1], f.rov[0] * u[0] + f.rov[1] * u[1], f.rov[0] * P[0] + f.rov[1] * P[1] + f.rov[2]] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-  const kusy = []; let K = null;
-  for (let [a, b, k, q] of R) {
-    const po = K && K[K.length - 1]; if (po) { if (b <= po[1] + EPS) continue; a = Math.max(a, po[1]); }
-    if (!po || a > po[1] + 2 || Math.abs(k * a + q - po[2] * a - po[3]) > 2) { kusy.push(K = [[a, b, k, q]]); continue; }
-    if (Math.abs(k - po[2]) < 1e-6) po[1] = b; else K.push([a, b, k, q]);
-  }
-  return kusy.sort((A, B) => B[B.length - 1][1] - B[0][0] - A[A.length - 1][1] + A[0][0])[0] || null;
-}
-
 function tvarVaznika(P, u, L, typ, plochy, opory, zNahradna) {
-  const {hp, dp, di, pole} = typ; let U = usekyStrechy(P, u, L, plochy); if (!U) return {chyba: 'Nad väzníkom nie je strešná rovina.'};
+  const {hp, dp, di, pole} = typ; let U = usekyStrechy(P, u, 0, L, plochy); if (!U) return {chyba: 'Nad väzníkom nie je strešná rovina.'};
   // uloženie: vrch krajných stien (pomúrnic) pod čiarou – vyšší z nich
   const zS = s => { const k = U.find(x => s <= x[1]) || U[U.length - 1]; return k[2] * s + k[3]; };
-  const O = opory.map(o => { const r = rozsah(P, u, L, o.B); return r && {s0: r[0], s1: r[1], z: o.z}; }).filter(Boolean), L0 = O.length && O.reduce((a, b) => b.s0 < a.s0 ? b : a), P0 = O.length && O.reduce((a, b) => b.s1 > a.s1 ? b : a);
+  const O = opory.map(o => { const r = rozsah(P, u, 0, L, o.B); return r && {s0: r[0], s1: r[1], z: o.z}; }).filter(Boolean), L0 = O.length && O.reduce((a, b) => b.s0 < a.s0 ? b : a), P0 = O.length && O.reduce((a, b) => b.s1 > a.s1 ? b : a);
   const z0 = O.length ? Math.max(L0.z, P0.z) : zNahradna;
   // len časť, kde je strecha nad uložením (tam sa väzník končí špicou)
   U = U.map(([a, b, k, q]) => { if (Math.abs(k) > 1e-9) { const x = (z0 - q) / k; if (k > 0) a = Math.max(a, x); else b = Math.min(b, x); } else if (q <= z0) b = a; return [a, b, k, q]; });
@@ -85,14 +64,11 @@ function tvarVaznika(P, u, L, typ, plochy, opory, zNahradna) {
 
 export function vazniky(prvky, typy, podlazia) {
   const V = prvky.filter(p => p.typ === 'vaznik'); if (!V.length) return [];
-  const pd = id => podlazia.find(x => x.id === id) || podlazia[0], steny = prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny);
-  const opory = steny.flatMap(w => { const z = pd(w.pd).z + w.v, K = telesaPom(w, T.get(w.id).pom); return K.length ? K.map(k => ({pd: pd(w.pd).id, B: k.B, z: z + k.v})) : [{pd: pd(w.pd).id, B: T.get(w.id).stena, z}]; });
-  const strechy = prvky.filter(p => p.typ === 'strecha').map(s => ({pd: pd(s.pd).id, z: pd(s.pd).z + pd(s.pd).h, R: plochyStrechy(s, pd(s.pd).z + pd(s.pd).h + (s.dz || 0))})).filter(x => !x.R.chyba);
-  const out = V.map(p => { const u = jednotkovy(odcitaj(p.b, p.a)), L = dlzka(odcitaj(p.b, p.a)), typ = typVaznika(typy, p.tid), moje = pd(p.pd).id;
-    // strecha: najprv na podlaží väzníka, inak najnižšia nad ním; steny z podlažia tej strechy
-    const nad = strechy.filter(x => x.R.plochy.some(f => { const r = rozsah(p.a, u, L, f.body); return r && r[1] - r[0] > EPS; })).sort((a, b) => (b.pd === moje) - (a.pd === moje) || a.z - b.z)[0];
-    const t = nad ? tvarVaznika(p.a, u, L, typ, nad.R.plochy, opory.filter(o => o.pd === nad.pd), nad.z) : {chyba: 'Nad väzníkom nie je strešná rovina.'};
-    return Object.assign({p, typ, u, n: kolmy(u)}, t.chyba ? {chyba: t.chyba} : {tvar: t}); });
+  const {strechaNad, opory} = podklady(prvky, podlazia);
+  const out = V.map(p => { const u = jednotkovy(odcitaj(p.b, p.a)), L = dlzka(odcitaj(p.b, p.a)), typ = typVaznika(typy, p.tid);
+    const nad = strechaNad(p.pd, p.a, u, 0, L);
+    const t = nad ? tvarVaznika(p.a, u, L, typ, nad.plochy, opory(nad.pd), nad.z) : {chyba: 'Nad väzníkom nie je strešná rovina.'};
+    return Object.assign({p, typ, u, n: kolmy(u), sirka: typ.t}, t.chyba ? {chyba: t.chyba} : {tvar: t, dreva: t.pruty.map(m => ({P: p.a, u, n: kolmy(u), B: m.B, k0: -typ.t / 2, k1: typ.t / 2}))}); });
   // značky: rovnaký typ a tvar (aj zrkadlový) = rovnaká značka; ďalší tvar toho istého typu V1a, V1b…
   const tvary = new Map();
   for (const x of out) { const D = tvary.get(x.typ.id) || tvary.set(x.typ.id, []).get(x.typ.id); if (!x.tvar) { x.znacka = x.typ.id; continue; }
@@ -112,14 +88,11 @@ export function uzlyZTvaru(t, druh, i, s) {
   if (druh === 'd') d[i] = (s - sus[0]) / (sus[1] - sus[0]); else { if (h[i].pevny) return null; const [a, b] = kraj(h[i].usek); if (!(s > a + 1 && s < b - 1)) return null; h[i].podiel = (s - a) / (b - a); }
   return {n: t.uzly.n, h: h.filter(q => !q.pevny).map(q => [q.usek, q.podiel]), d};
 }
-// súvislý kus čiary väzníka v pôdoryse: obdĺžnik so šírkou t (mm)
-export const podorysVaznika = x => { const [a, b] = x.tvar ? x.tvar.S : [0, dlzka(odcitaj(x.p.b, x.p.a))], k = x.typ.t / 2, B = s => plus(x.p.a, x.u, s); return [plus(B(a), x.n, -k), plus(B(b), x.n, -k), plus(B(b), x.n, k), plus(B(a), x.n, k)]; };
-
-// ── rad väzníkov: rovnobežné čiary od prvej po bod K; roz = rozostup, koniec = posledný presne pri K
+// ── rad väzníkov: rovnobežné čiary od prvej po bod K; roz = rozostup (null = len prvá a posledná), koniec = posledný presne pri K
 export function radVazieb(a, b, K, roz, koniec, t) {
   const u = jednotkovy(odcitaj(b, a)), n = kolmy(u), d = vektorovy(u, odcitaj(K, a)), zn = Math.sign(d) || 1, D = Math.abs(d), P = [0];
-  for (let x = roz; x <= D + 1; x += roz) P.push(x);
-  if (koniec && D - P[P.length - 1] >= t) P.push(D);
+  if (roz) for (let x = roz; x <= D + 1; x += roz) P.push(x);
+  if ((koniec || !roz) && D - P[P.length - 1] >= t) P.push(D);
   const r = q => q.map(Math.round); return P.map(x => [r(plus(a, n, zn * x)), r(plus(b, n, zn * x))]);
 }
 // rovnobežné väzníky W (prvky) na nový rozostup – prvý ostáva; mení prvky na mieste

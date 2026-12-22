@@ -230,12 +230,16 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-n{flex:1;padding-left:12px;color:#8A96A3;font-size:12.5px;font-weight:600}
 .rz-obr{min-width:0;min-height:0;border-radius:12px;background:#111214;overflow:hidden}
 .rz-obr svg{display:block}
+.rp > *{flex:none}
+.rp-zap > span{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .rp-r input.rp-prep-r{justify-self:end;width:28px;height:16px;padding:0;border-radius:8px;background:rgba(255,255,255,.12)}
 .rp-r input.rp-prep-r:checked{background:#8E2A40}
-.rz-bok{font-size:12px;color:#8A96A3}
+.rz-bok{overflow-y:auto;overflow-x:hidden;font-size:12px;color:#8A96A3}
 .rz-bok > .rp-sk:first-child{margin-top:0;padding-top:0;border-top:0}
 .rz-bok .rp-zmaz{width:100%;margin-top:8px}
 .rz-prut{fill:#C9A77A;stroke:#5C4527;stroke-width:1}
+.rz-hlbka{fill:#8C6A42}
+.rz-vpredu{fill:#DCC29B}
 .rz-strecha{fill:none;stroke:#8FA6C6;stroke-width:1.2}
 .rz-opora{fill:#3A4048;stroke:#667480}
 .rz-kota path{fill:none;stroke:#59636F;stroke-width:1}

@@ -9,10 +9,11 @@ import {textVysky} from '../model/kresbaTvary.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
 import {noveId} from '../projekt/model.js';
 import {DRUHY} from './zobrazenie.js';
+import {JE_KROV} from '../model/dreva.js';
 import {SKUPINY_SPOJOV, symbolSpoja} from '../spoje/symboly.js';
 
 const NAZVY = {pomocna: 'pomocná čiara', kota: 'kóta', kotaU: 'uhlová kóta', kotaR: 'kóta polomeru'};
-const IKONA_DRUHU = {stena: 'druhStena', pom: 'druhPom', strecha: 'druhStrecha', vaznik: 'vaznik', ciara: 'ciara', kruh: 'kruh', obluk: 'obluk', srafa: 'srafa', pomocna: 'pomocna', kota: 'kota', vyska: 'vyska', text: 'text'};
+const IKONA_DRUHU = {stena: 'druhStena', pom: 'druhPom', strecha: 'druhStrecha', vaznik: 'vaznik', krov: 'krov', vaznica: 'vaznica', ciara: 'ciara', kruh: 'kruh', obluk: 'obluk', srafa: 'srafa', pomocna: 'pomocna', kota: 'kota', vyska: 'vyska', text: 'text'};
 const m3 = mm => (mm >= 0 ? '+' : '−') + (Math.abs(mm) / 1000).toFixed(3).replace('.', ',');
 const mmT = mm => Math.round(mm).toLocaleString('sk-SK');
 const prepinac = (zap, menit, nazov, data = {}) => h('input', Object.assign({type: 'checkbox', trieda: 'rp-prep', role: 'switch', 'aria-label': nazov, checked: zap, onclick: ev => ev.stopPropagation(), onchange: ev => menit(ev.target.checked)}, data));
@@ -80,7 +81,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
         L.map(p => h('button', {trieda: 'lp-pr' + (vyb.has(p.id) ? ' on' : ''), type: 'button', disabled: !K, onclick: () => { K.nastroj('vyber'); K.vyber([p.id]); }}, popis(p))))];
     })));
   }
-  const popis = p => `${(p.typ === 'vaznik' ? p.tid : p.id).toUpperCase()} · ` + (p.typ === 'stena' || p.typ === 'vaznik' ? `${mmT(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))} mm` : p.typ === 'kruh' ? `r ${mmT(p.r)} mm` : p.typ === 'ciara' || p.typ === 'obluk' ? `${mmT(dlzkaKresby(p))} mm` : p.typ === 'text' || p.typ === 'popis' ? p.t : p.typ === 'vyska' ? textVysky(p.v) : p.typ === 'strecha' || p.typ === 'srafa' ? `${p.body.length} hrany` : NAZVY[p.typ] || p.typ);
+  const popis = p => `${(p.tid || p.id).toUpperCase()} · ` + (p.typ === 'stena' || JE_KROV(p.typ) ? `${mmT(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))} mm` : p.typ === 'kruh' ? `r ${mmT(p.r)} mm` : p.typ === 'ciara' || p.typ === 'obluk' ? `${mmT(dlzkaKresby(p))} mm` : p.typ === 'text' || p.typ === 'popis' ? p.t : p.typ === 'vyska' ? textVysky(p.v) : p.typ === 'strecha' || p.typ === 'srafa' ? `${p.body.length} hrany` : NAZVY[p.typ] || p.typ);
 
   function hladiny() {
     const akt = Z.hladina().id, pd = Z.podlazie().id, hlP = p => p.hl || m().hladiny[0].id;

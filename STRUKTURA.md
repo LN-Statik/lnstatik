@@ -22,10 +22,10 @@ app/
     nastaveniaPomocok.js    okno nastavení pomôcok (pravé tlačidlo na prichytení / orte / uhle): druhy prichytenia, vodiace čiary
     projektKarta.js         karta Projekt: Stavba · Sneh · Vietor · Stále / Premenné zaťaženia · Skladby (zadanie, knižnica skladieb v počítači)
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
-    kreslenieVaznika.js     väzník: čiara väzby + rad po kurzor (náhľad aj výsledok), chytenie úzkeho väzníka v pôdoryse
-    pravyVaznik.js          pravý panel väzníka: rad, typ (spoločný pre všetky kusy), odpojenie, rozostup
-    rez.js                  okno Rez (dvojklik na väzník): uzly ťahaním aj číslom, kóty, rozmery typu
-    uchopyVaznika.js        úchopy väzníka: konce po čiare, stred kolmo
+    kreslenieKrovu.js       väzník, priečna väzba, väznica: čiara + rad po kurzor (náhľad aj výsledok), chytenie úzkeho dreva v pôdoryse
+    pravyKrov.js            pravý panel krovu: rad, typ (spoločný pre všetky kusy), odpojenie, rozostup, osadenie strechy, dosadnutie väznice
+    rez.js                  okno Rez (dvojklik na väzník, väzbu, väznicu): úchopy ťahaním aj číslom, kóty, rozmery typu
+    uchopyKrovu.js          úchopy krovu v pôdoryse: konce po čiare, stred kolmo
     zasah.js                čo je pod kurzorom (kresba) a vo výberovom okne
     polia.js                spoločné riadky panelov (číslo, dvojica, prepínač, nadpis časti)
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
@@ -48,7 +48,10 @@ app/
     steny.js                telesá stien a pomúrnic: roh L pokos, T, uzol (rovná dvojica prechádza, inak pokos medzi všetkými)
     obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
-    vaznik.js               väzník ako väzba na čiare: tvar zo strešnej roviny a uloženia (pásy, uzly, výplň), značky, rad, rozostup
+    podklad.js              čo je na čiare väzby nad ňou (strecha) a pod ňou (steny, pomúrnice)
+    vaznik.js               väzník: tvar zo strešnej roviny a uloženia (pásy, uzly, výplň), značky, rad, rozostup
+    krov.js                 klasický krov: priečna väzba (krokvy, klieštiny, väzný trám) a väznica = pozdĺžna väzba (stĺpiky, pásiky)
+    dreva.js                všetky drevá krovu v jednom tvare (kreslenie, výber, kontrola prienikov, rez), typy V / K / P
     stav.js                 jediné miesto, ktoré mení model; späť / dopredu (najviac 100 krokov)
     upravy.js               úpravy stien: posun konca (úchop), posun líca, hrúbka s lícom na mieste, os z líca, napojenie na roh líca inej steny – rohy ostávajú spojené
     posun.js                posun vybratých prvkov o vektor (stena s pomúrnicou, strecha, kus pomúrnice, kresba)

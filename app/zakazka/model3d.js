@@ -6,7 +6,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {obrys} from '../model/obrys.js';
 import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
 import {plochyStrechy, idPlochy} from '../model/strecha.js';
-import {vazniky} from '../model/vaznik.js';
+import {drevaModelu} from '../model/dreva.js';
 import {plus} from '../model/rovina.js';
 import {VZHLAD} from './materialy.js';
 import {jeKresba, druhKresby, jePopis} from '../model/kresba.js';
@@ -36,12 +36,12 @@ function plosa(B) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 
-// väzník: prúty ako dosky hrúbky typ.t okolo jeho čiary (jedno teleso na väzník)
-export function doskyVaznika(x) {      // export pre test
-  const P = [], C = [], t = x.typ.t / 2, bod = ([s, z], k) => { const q = plus(plus(x.p.a, x.u, s), x.n, k); return [q[0] * M, q[1] * M, z * M]; };
-  for (const {B: B0} of x.tvar.pruty) { const V = B0.map(q => new THREE.Vector2(...q)); if (THREE.ShapeUtils.area(V) < 0) V.reverse(); const B = V.map(v => [v.x, v.y]);
-    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(V, [])) P.push(...bod(B[i], -t), ...bod(B[j], -t), ...bod(B[k], -t), ...bod(B[i], t), ...bod(B[k], t), ...bod(B[j], t));
-    B.forEach((a, i) => { const b = B[(i + 1) % B.length]; P.push(...bod(a, -t), ...bod(b, t), ...bod(b, -t), ...bod(a, -t), ...bod(a, t), ...bod(b, t)); C.push(...bod(a, -t), ...bod(b, -t), ...bod(a, t), ...bod(b, t), ...bod(a, -t), ...bod(a, t)); }); }
+// krov (väzník, väzba, väznica): drevá ako dosky v priestore, jedno teleso na prvok
+export function dosky(x) {      // export pre test
+  const P = [], C = [];
+  for (const d of x.dreva) { const t0 = d.k0, t = d.k1, bod = ([s, z], k) => { const q = plus(plus(d.P, d.u, s), d.n, k); return [q[0] * M, q[1] * M, z * M]; }, B0 = d.B, V = B0.map(q => new THREE.Vector2(...q)); if (THREE.ShapeUtils.area(V) < 0) V.reverse(); const B = V.map(v => [v.x, v.y]);
+    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(V, [])) P.push(...bod(B[i], t0), ...bod(B[j], t0), ...bod(B[k], t0), ...bod(B[i], t), ...bod(B[k], t), ...bod(B[j], t));
+    B.forEach((a, i) => { const b = B[(i + 1) % B.length]; P.push(...bod(a, t0), ...bod(b, t), ...bod(b, t0), ...bod(a, t0), ...bod(a, t), ...bod(b, t)); C.push(...bod(a, t0), ...bod(b, t0), ...bod(a, t), ...bod(b, t), ...bod(a, t0), ...bod(a, t)); }); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return {plochy: g, ciary: C};
 }
 
@@ -54,7 +54,7 @@ export function model3d(SC, S, Z) {
   const priesvitny = (mat, pr) => { if (!pr) return mat; const k = mat.uuid + '|' + pr; let c = KOPIE.get(k);
     if (!c) { c = mat.clone(); c.transparent = true; c.opacity = (mat.opacity == null ? 1 : mat.opacity) * (1 - pr / 100); c.depthWrite = false; KOPIE.set(k, c); } return c; };
   // telesá, väzníky a prieniky sa počítajú len pri zmene modelu alebo náhľadu, nie pri každom pohybe kurzora
-  let vypocet = null; const pocitaj = (prvky, m, zPod) => { if (vypocet) return vypocet; const vsetky = telesaModelu(prvky, zPod), V = vazniky(prvky, m.typy, m.podlazia);
+  let vypocet = null; const pocitaj = (prvky, m, zPod) => { if (vypocet) return vypocet; const vsetky = telesaModelu(prvky, zPod), V = drevaModelu(prvky, m.typy, m.podlazia);
     return vypocet = {vsetky, V, kol: new Set(kolizieTelies(vsetky, V).flatMap(k => [k.a, k.b]))}; };
   function prestav() {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
@@ -66,9 +66,9 @@ export function model3d(SC, S, Z) {
     for (const G of skup.values()) { const O = obrys(G.map(k => k.B));
       G.forEach((k, i) => { const vyb = vyber(k.id), {plochy, ciary} = hranol(k.B, k.z0, k.z1, vyb ? obrys([k.B])[0] : O[i]);      // vybratá stena celá (aj šikmá hrana pokosu), inak spoločný obrys
         const pr = prieh(k.w), ms = pridaj(plochy, priesvitny(vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], pr), priesvitny(vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], pr), k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
-    for (const x of V) { if (!Z.viditelny(x.p, 'vaznik')) continue; const id = x.p.id, pr = prieh(x.p);
+    for (const x of V) { if (!Z.viditelny(x.p, x.p.typ)) continue; const id = x.p.id, pr = prieh(x.p);
       if (!x.tvar) { const P = pd(x.p.pd), z = (P.z + P.h) * M; skupina.add(lomena([x.p.a, x.p.b].map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998)); continue; }      // bez strechy nad sebou: červená čiara
-      const {plochy, ciary} = doskyVaznika(x), ms = pridaj(plochy, priesvitny(vyber(id) ? MAT.vyberPom : MAT.drevo, pr), priesvitny(vyber(id) ? HRANA.vyberDreva : kol.has(id) ? HRANA.kolizia : id === nadId ? HRANA.nadDreva : HRANA.drevo, pr), id, ciary); if (Z.vybratelny(x.p, 'vaznik')) vybratelne.push(ms); }
+      const {plochy, ciary} = dosky(x), ms = pridaj(plochy, priesvitny(vyber(id) ? MAT.vyberPom : MAT.drevo, pr), priesvitny(vyber(id) ? HRANA.vyberDreva : kol.has(id) ? HRANA.kolizia : id === nadId ? HRANA.nadDreva : HRANA.drevo, pr), id, ciary); if (Z.vybratelny(x.p, x.p.typ)) vybratelne.push(ms); }
     for (const s of prvky.filter(p => p.typ === 'strecha')) {
       if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0));
       if (R.chyba) { const z = (P.z + P.h + (s.dz || 0)) * M; skupina.add(lomena(s.body.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998, true)); continue; }      // neplatný obrys (pri úprave): červený obrys namiesto zmiznutej strechy
@@ -89,7 +89,7 @@ export function model3d(SC, S, Z) {
   S.naZmenu(() => { vypocet = null; prestav(); }); Z.naZmenu(prestav); prestav();
   return {
     objekty: () => vybratelne,
-    vazniky: () => (vypocet ? vypocet.V : []),      // väzníky tak, ako sú práve na ploche (aj náhľad)
+    krov: () => (vypocet ? vypocet.V : []),      // väzníky, väzby a väznice tak, ako sú práve na ploche (aj náhľad)
     vyber(ids) { vybrane = new Set(ids); prestav(); },
     nad(id) { if (id === nadId) return; nadId = id || null; prestav(); },      // prvok pod kurzorom (svetlejší obrys)
     docasne(prvky, ids = []) { if (prvky || docasneP) vypocet = null; docasneP = prvky; zvyrazni = new Set(prvky ? ids : []); prestav(); },

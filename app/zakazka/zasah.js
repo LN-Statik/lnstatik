@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {jeKresba, druhKresby, ciaryKresby} from '../model/kresba.js';
 import {telesaStien} from '../model/steny.js';
 import {plochyStrechy} from '../model/strecha.js';
-import {podorysVaznika} from '../model/vaznik.js';
+import {podorys, JE_KROV} from '../model/dreva.js';
 
 const M = 0.001, PRICHYT_PX = 10;
 
@@ -27,7 +27,7 @@ export function zasah({SC, S, Z, m3, plocha}) {
       let B = null;
       if (p.typ === 'stena' && (Z.vybratelny(p, 'stena') || (p.pom && Z.vybratelny(p, 'pom')))) B = naObr(T.get(p.id).stena, pd(p.pd).z + p.v);
       if (p.typ === 'strecha' && Z.vybratelny(p, 'strecha')) { const r = plochyStrechy(p, 0); if (!r.chyba) B = naObr(r.obrys, pd(p.pd).z + pd(p.pd).h + (p.dz || 0)); }
-      if (p.typ === 'vaznik' && Z.vybratelny(p, 'vaznik')) { const x = m3.vazniky().find(q => q.p.id === p.id); if (x) B = naObr(podorysVaznika(x), x.tvar ? x.tvar.z0 : pd(p.pd).z); }
+      if (JE_KROV(p.typ) && Z.vybratelny(p, p.typ)) { const x = m3.krov().find(q => q.p.id === p.id); if (x) B = naObr(podorys(x), x.tvar ? x.tvar.z0 : pd(p.pd).z); }
       let L = B ? [B] : [];
       if (jeKresba(p) && Z.vybratelny(p, druhKresby(p))) L = ciaryKresby(p, true).map(([Q]) => naObr(Q, pd(p.pd).z));
       if (L.length && (dotyk ? L.some(Q => prekryva(Q, R)) : L.every(Q => Q.every(([x, y]) => x >= R[0] && x <= R[2] && y >= R[1] && y <= R[3])))) out.push(p.id);

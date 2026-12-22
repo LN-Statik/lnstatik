@@ -1,7 +1,7 @@
 // Úchopy vybratých stien a návrh zmeny počas ťahania – náhľad aj výsledok počíta tá istá funkcia (čo vidíš, to sa uloží).
 //   Úchopy ležia na čiare steny (os, ľavý alebo pravý líc podľa stena.ref): konce = rohy tej čiary (priesečník s čiarou napojenej steny), stred = jej stred.
 //   konce ('a', 'b'): predĺženie / skrátenie / otočenie; stred ('stred'): posun celej steny kolmo (napojené rohy idú s ňou)
-// Strešná rovina: uchopyStrechy.js, kresba: uchopyKresby.js, väzník: uchopyVaznika.js. Pomúrnica (id stena:m<i>): konce sa predlžujú po jej osi, stred ju posúva kolmo; prvá úprava ju prevezme od steny.
+// Strešná rovina: uchopyStrechy.js, kresba: uchopyKresby.js, krov: uchopyKrovu.js. Pomúrnica (id stena:m<i>): konce sa predlžujú po jej osi, stred ju posúva kolmo; prvá úprava ju prevezme od steny.
 // Vlastník: tento súbor; zvonka zoznamUchopov(prvky, vybrane, vybratelna(p, druh), zPrvku) → [{id, k, bod, os, pevny, z, pom?}], ciaraSteny(prvky, w) → [A, B],
 //   navrh(prvky, u, K, dlzka) → nové prvky, popisNavrhu(prvky, u, novy).
 import {odcitaj, jednotkovy, kolmy, skalar, plus, priesecnik, rovnake, dlzka as dlzkaV} from '../model/rovina.js';
@@ -11,7 +11,8 @@ import {jePom, rozlozId, prevezmi, posunKus, koniecKus} from '../model/pomurnica
 import {uchopyStrechy, navrhStrechy, popisStrechy} from './uchopyStrechy.js';
 import {uchopyKresby, navrhKresby, popisKresby} from './uchopyKresby.js';
 import {jeKresba, druhKresby} from '../model/kresba.js';
-import {uchopyVaznika, navrhVaznika, popisVaznika} from './uchopyVaznika.js';
+import {uchopyKrovu, navrhPrvkuKrovu, popisPrvkuKrovu} from './uchopyKrovu.js';
+import {JE_KROV} from '../model/dreva.js';
 
 const priamka = w => { const u = jednotkovy(odcitaj(w.b, w.a)); return {P: plus(w.a, kolmy(u), odOsi(w.ref, w.t)), u}; };      // čiara steny (+ = doľava od smeru a→b)
 // roh čiary steny na konci k: priesečník s čiarou jedinej napojenej steny, inak kolmo od konca osi
@@ -22,6 +23,8 @@ function rohCiary(prvky, w, k) {
 }
 export const ciaraSteny = (prvky, w) => [rohCiary(prvky, w, 'a'), rohCiary(prvky, w, 'b')];
 const stred = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+
+export const maSusednu = (prvky, u) => { const w = !u.pom && (u.k === 'a' || u.k === 'b') && prvky.find(x => x.id === u.id && x.typ === 'stena'); return !!w && prvky.some(o => o !== w && o.typ === 'stena' && o.pd === w.pd && (rovnake(o.a, w[u.k], 5) || rovnake(o.b, w[u.k], 5))); };
 
 export function zoznamUchopov(prvky, vybrane, vybratelna, zSteny) {
   const steny = prvky.filter(p => p.typ === 'stena' && vybrane.has(p.id) && vybratelna(p, 'stena')).flatMap(w => {
@@ -35,18 +38,19 @@ export function zoznamUchopov(prvky, vybrane, vybratelna, zSteny) {
   });
   const strechy = prvky.filter(p => p.typ === 'strecha' && vybrane.has(p.id) && vybratelna(p, 'strecha')).flatMap(r => uchopyStrechy(r, zSteny(r)));
   const kresba = prvky.filter(p => jeKresba(p) && vybrane.has(p.id) && vybratelna(p, druhKresby(p))).flatMap(p => uchopyKresby(p, zSteny(p)));
-  const vazniky = prvky.filter(p => p.typ === 'vaznik' && vybrane.has(p.id) && vybratelna(p, 'vaznik')).flatMap(p => uchopyVaznika(p, zSteny(p)));
-  return steny.concat(pom, strechy, kresba, vazniky);
+  const krov = prvky.filter(p => JE_KROV(p.typ) && vybrane.has(p.id) && vybratelna(p, p.typ)).flatMap(p => uchopyKrovu(p, zSteny(p)));
+  return steny.concat(pom, strechy, kresba, krov);
 }
 // kus pomúrnice i steny w (pri naviazanej jej prevzatá podoba – na kópii, model sa nemení)
 function kusPom(prvky, w, i) { if (w.pom.kusy) return w.pom.kusy[i]; const c = JSON.parse(JSON.stringify(w)); prevezmi(c, telesaStien(prvky.filter(p => p.typ === 'stena')).get(w.id).pom); return c.pom.kusy[0]; }
 
 // K = bod kurzora na čiare steny (mm), dlzka = napísané číslo (mm) alebo null; vracia upravenú kópiu prvkov
-export function navrh(prvky, u, K, dlzka) {
+// sama = koniec steny ide bez susednej (Tab pri ťahaní, 22. 12. používateľ: „predĺžiť stenu tak, aby vedľajšia stena s ňou nešla“) – susedná ostane a napojí sa na jej bok
+export function navrh(prvky, u, K, dlzka, sama = false) {
   if (u.pom) return navrhPom(prvky, u, K, dlzka);
   if (u.strecha) return navrhStrechy(prvky, u, K, dlzka);
   if (u.kresba) return navrhKresby(prvky, u, K, dlzka);
-  if (u.vaznik) return navrhVaznika(prvky, u, K, dlzka);
+  if (u.krov) return navrhPrvkuKrovu(prvky, u, K, dlzka);
   const P = JSON.parse(JSON.stringify(prvky)), w = P.find(x => x.id === u.id); if (!w || !K) return P;
   if (u.k === 'stred') {
     const n = kolmy(jednotkovy(odcitaj(w.b, w.a))), d = skalar(odcitaj(K, u.bod), n);
@@ -55,9 +59,9 @@ export function navrh(prvky, u, K, dlzka) {
     const smer = jednotkovy(odcitaj(K, u.pevny)), C = dlzka != null ? plus(u.pevny, smer, dlzka) : K;      // nový roh čiary steny
     // koniec osi tak, aby roh čiary bol presne v C (napojená stena sa pri tom otáča → pár krokov dorovnania)
     let X = odcitaj(C, odcitaj(u.bod, u.os));
-    for (let i = 0; i < 6; i++) { const Q = JSON.parse(JSON.stringify(prvky)), q = Q.find(x => x.id === u.id); posunKoniec(Q, q, u.k, X); const R = rohCiary(Q, q, u.k), e = odcitaj(C, R);
+    for (let i = 0; i < 6; i++) { const Q = JSON.parse(JSON.stringify(prvky)), q = Q.find(x => x.id === u.id); posunKoniec(Q, q, u.k, X, sama); const R = rohCiary(Q, q, u.k), e = odcitaj(C, R);
       if (Math.hypot(e[0], e[1]) < 0.5) break; X = plus(X, e); }
-    posunKoniec(P, w, u.k, X);
+    posunKoniec(P, w, u.k, X, sama);
   }
   return P;
 }
@@ -65,7 +69,7 @@ export function navrh(prvky, u, K, dlzka) {
 export function popisNavrhu(prvky, u, novy) {
   if (u.strecha) return popisStrechy(u, novy);
   if (u.kresba) return popisKresby(u, novy);
-  if (u.vaznik) return popisVaznika(u, novy);
+  if (u.krov) return popisPrvkuKrovu(u, novy);
   if (u.pom) { const {stena, i} = rozlozId(u.id), w = novy.find(x => x.id === stena), k = w && w.pom && w.pom.kusy && w.pom.kusy[i]; if (!k) return '';
     return u.k === 'stred' ? 'posun ' + Math.round(Math.abs(skalar(odcitaj(stred(k.a, k.b), u.bod), kolmy(jednotkovy(odcitaj(k.b, k.a)))))).toLocaleString('sk-SK') + ' mm' : Math.round(dlzkaV(odcitaj(k.b, k.a))).toLocaleString('sk-SK') + ' mm'; }
   const w0 = prvky.find(x => x.id === u.id), w = novy.find(x => x.id === u.id); if (!w0 || !w) return '';

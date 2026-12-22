@@ -17,7 +17,7 @@ import {kreslenie} from './kreslenie.js';
 import {lavyPanel} from './lavy.js';
 import {pravyPanel} from './pravy.js';
 import {projektKarta} from './projektKarta.js';
-import {rezVaznika} from './rez.js';
+import {rezVazby} from './rez.js';
 import {diagnostika} from './diagnostika.js';
 
 const PK = 'lns_pohlad', MK = 'lns_mriezka', ULOZ_PO = 400;      // pohľad a mriežku si pamätá karta; uloženie 0,4 s po poslednej zmene
@@ -70,7 +70,7 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     if (!o) return otvorPanel('spravca');      // bez projektu (alebo zákazka bez súboru .lns) – vybrať alebo vytvoriť projekt
     const S = stav(o.projekt), Z = zobrazenie(S); Z.st.pohlad = pohlad;
     const m3 = model3d(SC, S, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
-    const naRez = id => { otvorPanel(null); const p = rezVaznika(plocha, {stav: S, id, naZavri: () => otvorPanel(null)}); if (p) otvoreny = {k: 'rez', p}; };
+    const naRez = id => { otvorPanel(null); const p = rezVazby(plocha, {stav: S, id, naZavri: () => otvorPanel(null)}); if (p) otvoreny = {k: 'rez', p}; };
     const K = kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, naRez});
     P = {S, Z, m3, K, subor: o.subor, D: diagnostika({cislo: o.projekt.cislo, stav: S, kreslenie: K, zobrazenie: Z, pohlad: () => pohlad})}; m3.pohlad(pohlad);
     P.LP = lavyPanel({stav: S, zobrazenie: Z, kreslenie: K});

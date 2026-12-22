@@ -1,6 +1,34 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 12:10 – Klasický krov: priečna väzba a väznica (pozdĺžna väzba) s vlastnými typmi a rezom, nič sa nespája samo; Tab = koniec steny samostatne; prichytenie na hrebeň a nárožia
+- `app/model/dreva.js`
+- `app/model/kolizie.js`
+- `app/model/krov.js`
+- `app/model/podklad.js`
+- `app/model/posun.js`
+- `app/model/upravy.js`
+- `app/model/vaznik.js`
+- `app/projekt/model.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/kreslenieKrovu.js`
+- `app/zakazka/kreslenieVaznika.js (zmazaný)`
+- `app/zakazka/lavy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/nastroje.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/pravyKrov.js`
+- `app/zakazka/pravyVaznik.js (zmazaný)`
+- `app/zakazka/prichytenie.js`
+- `app/zakazka/rez.js`
+- `app/zakazka/uchopy.js`
+- `app/zakazka/uchopyKrovu.js`
+- `app/zakazka/zakazka.js`
+- `app/zakazka/zasah.js`
+- `app/zakazka/zobrazenie.js`
+
 ## 2026-12-22 11:36 – Väzníky ako väzba (čiara, rad, spoločný typ, rez s uzlami), tvar zo strechy; strešná rovina len naznačená a všetky plochy rovnaké
 - `app/model/kolizie.js`
 - `app/model/posun.js`
@@ -461,16 +489,5 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 ## 2026-12-21 05:32 – zákazka: dolný ostrovček s tlačidlom celý pohľad (ako v starej appke), vráti kameru na začiatok
 - `app/spolocne/styl.css`
 - `app/zakazka/dolna.js`
-- `app/zakazka/scena.js`
-- `app/zakazka/zakazka.js`
-
-## 2026-12-21 05:16 – obrazovka zákazky: horná lišta ako v starej appke, 2D / 3D plocha (three.js), späť na zákazky; spoločný roh lišty (obnoviť, celá obrazovka, koliesko) aj pri výbere zákaziek s menom; logo = menu Odhlásiť sa; prísne pravidlo dobrého kódu v CLAUDE.md
-- `app/obrazovky/projekty.js`
-- `app/spolocne/roh.js`
-- `app/spolocne/styl.css`
-- `app/start.js` → dotýka sa: app/spolocne/styl.css
-- `app/vendor/three.LICENSE.txt (zmazaný)`
-- `app/vendor/three.module.min.js (zmazaný)`
-- `app/zakazka/lista.js`
 - `app/zakazka/scena.js`
 - `app/zakazka/zakazka.js`

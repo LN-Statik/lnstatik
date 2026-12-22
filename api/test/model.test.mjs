@@ -1,6 +1,6 @@
 // Test geometrie modelu: steny (rohy L, T, pokračovanie), strecha (valba, sedlo, pult, presah, chyby), späť / dopredu.
 import {telesaStien, rohyPomurnic} from '../../app/model/steny.js';
-import {kolizie} from '../../app/model/kolizie.js';
+import {kolizie, prienikyVnutri} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
 import {plochyStrechy, obrysStrechy, zmazPlochy} from '../../app/model/strecha.js';
 import {posunPrvky} from '../../app/model/posun.js';
@@ -15,7 +15,9 @@ import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
 import {zoznamUchopov, navrh, popisNavrhu} from '../../app/zakazka/uchopy.js';
 import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic, osZLica, napojNaRoh} from '../../app/model/upravy.js';
-import {vazniky, radVazieb, uzlyZTvaru, novyRozostup, rozostup, platneTypy, TYP_VAZNIKA} from '../../app/model/vaznik.js';
+import {vazniky, radVazieb, uzlyZTvaru, novyRozostup, rozostup, TYP_VAZNIKA} from '../../app/model/vaznik.js';
+import {drevaModelu, platneTypy} from '../../app/model/dreva.js';
+import {TYP_KROVU, TYP_VAZNICE, osadenie, hreben, dosadnutie} from '../../app/model/krov.js';
 import {novyProjekt, noveId} from '../../app/projekt/model.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
 const blizko = (a, b) => Math.abs(a - b) < 0.01, bod = (p, x, y) => blizko(p[0], x) && blizko(p[1], y);
@@ -269,6 +271,30 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   posunPrvky(Z, ['v1'], [100, 0]); chk('posun väzníka', Z[0].a[0] === 1600 && Z[0].b[0] === 1600 && rozostup(Z) === null);
   chk('typy zo súboru: nezmysly sa nahradia', JSON.stringify(platneTypy([{id: 'V2', t: -5, hp: 145, uzly: {n: 1, h: [[3, 2]], d: []}}, {id: 'zle'}])) === JSON.stringify([{id: 'V2', t: 45, hp: 145, dp: 120, di: 80, pole: 2500}]));
   const N = navrh([V('v1', [0, 0], [0, 5000])], zoznamUchopov([V('v1', [0, 0], [0, 5000])], new Set(['v1']), () => true, () => 0).find(z => z.k === 'b'), [300, 6000], null); chk('úchop väzníka: koniec ide po jeho čiare', JSON.stringify(N[0].b) === '[0,6000]', JSON.stringify(N[0]));
+}
+{ // klasický krov: osadenie strechy, zárez na pomúrnici aj väznici, žiadne drevo v dreve ani v stene, nič nad strechou; nič sa nespája samo
+  const pd = [{id: 'p1', z: 0, h: 2800}], k = 'sklon', q = 'stit', T = {id: 'K1', ...TYP_KROVU}, P0 = {id: 'P1', ...TYP_VAZNICE}, zle = []; let n = 0;
+  const st1 = (id, a, b) => ({...st(id, a, b), pom: {s: 140, v: 140}}), dom = (Y, dr, u) => [...[[150, 150], [11850, 150], [11850, Y - 150], [150, Y - 150]].map((p, i, A) => st1('s' + (i + 1), p, A[(i + 1) % 4])), {id: 'r1', typ: 'strecha', pd: 'p1', body: [[0, 0], [12000, 0], [12000, Y], [0, Y]], hrany: dr.map(d => ({d, u})), presah: 500, dz: 0}];
+  const V = (id, x, Y) => ({id, typ: 'krov', pd: 'p1', a: [x, 0], b: [x, Y], tid: 'K1'}), W = (id, y, x0 = 400, x1 = 11600) => ({id, typ: 'vaznica', pd: 'p1', a: [x0, y], b: [x1, y], tid: 'P1', z: 0});
+  for (const dr of [[k, q, k, q], [k, q, q, q], [k, k, k, k]]) for (const u of [20, 30, 38, 45]) for (const Y of [6000, 9000, 11000]) for (const ys of [[], [Y * 0.28, Y * 0.72], [Y * 0.3]]) for (const pasiky of [true, false]) for (const tram of [true, false]) {
+    if (dr[2] === q && u > 30) continue; const typ = {...T, tram}, tp = {...P0, stlpiky: true, pasiky, pata: tram ? 250 : 0}, P = dom(Y, dr, u); P[4].dz = osadenie(P, typ, pd, P[4]); const okraj = dr[1] === k ? Y / 2 + 200 : 400; if (dr[1] === k && Y > 9000) continue;
+    const w = ys.map((y, i) => W('w' + i, y, okraj, 12000 - okraj)); w.forEach(x => { x.z = dosadnutie(P, [typ, tp], pd, x); }); const M = [...P, ...w, V('k1', 6000, Y), V('k2', 5000, Y)], D = drevaModelu(M, [typ, tp], pd), meno = [dr.join(''), u, Y, ys.length, pasiky, tram].join('/'); n++;
+    if (D.some(x => x.chyba)) { zle.push(meno + ' ' + D.map(x => x.chyba).filter(Boolean)[0]); continue; }
+    const kr = D.filter(x => x.p.typ === 'krov'), K = kolizie(M, () => 0, tram ? D.filter(x => x.p.typ === 'krov' || !ys.length) : D), I = D.flatMap(prienikyVnutri); if (K.length) zle.push(meno + ' kol ' + K[0].a + K[0].b + K[0].preco); if (I.length) zle.push(meno + ' vnútri ' + I[0]);
+    for (const x of kr) { if (Math.abs(x.tvar.zarez - 30) > 1) zle.push(meno + ' zárez ' + x.tvar.zarez); const H = x.tvar.H; if (x.dreva.some(d => d.B.some(([s, z]) => { const i = Math.max(1, H.findIndex(h => h[0] >= s - 0.01)), a = H[i - 1], b = H[i]; return z > a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0] || 1) + 1; }))) zle.push(meno + ' nad strechou'); }
+  }
+  chk('krov: ' + n + ' tvarov bez prieniku, so zárezom 30, pod strechou', n > 80 && !zle.length, zle.length + ': ' + zle.slice(0, 5).join(' | '));
+  const P = dom(9000, [k, q, k, q], 38), meno = x => x.dreva.map(d => d.meno).sort().join();
+  chk('krov: na nízkej streche sa nakreslí a ukáže prienik (nič neupraví samo)', kolizie(P, () => 0, drevaModelu([...P, V('k1', 4000, 9000)], [T], pd)).length > 0 && P[4].dz === 0);
+  P[4].dz = osadenie(P, T, pd, P[4]); const w1 = W('w1', 2500); w1.z = dosadnutie(P, [T, P0], pd, w1); const M = [...P, w1, V('k1', 4000, 9000)];
+  const D = drevaModelu(M, [T, P0], pd), D2 = drevaModelu(M, [{...T, kl: true, klz: 2600}, {...P0, stlpiky: true, pasiky: true}], pd);
+  chk('krov: v type je presne to, čo na väzbe – predvolene len krokvy a väznica; zapnuté klieštiny, stĺpiky, pásiky', meno(D[0]) === 'väznica' && meno(D[1]) === 'krokva,krokva' && meno(D2[1]) === 'klieština,klieština,krokva,krokva' && D2[0].tvar.stlpiky.length === 4 && D2[0].dreva.filter(d => d.meno === 'pásik').length === 6, meno(D2[0]) + ' ' + meno(D2[1]));
+  P[4].dz += 200; const D3 = drevaModelu(M, [T, P0], pd); chk('väznica: po zmene strechy ostane, kde bola; dosadnutie je na používateľovi', D3[0].tvar.z1 === D[0].tvar.z1 && dosadnutie(P, [T, P0], pd, w1) === w1.z + 200); P[4].dz -= 200;
+  chk('krov: krokva siaha po okraj strechy (presah 500)', D[1].tvar.S[0] === -500 && D[1].tvar.S[1] === 9500, JSON.stringify(D[1].tvar.S));
+  chk('väznica: vzdialenosť od hrebeňa', Math.abs(hreben(P, [T, P0], pd, w1)) === 2000, String(hreben(P, [T, P0], pd, w1)));
+  chk('typy krovu zo súboru: nezmysly sa nahradia', JSON.stringify(platneTypy([{id: 'K1', ks: -1, kl: 'x', klz: 0}, {id: 'P2', roz: 0, stlpiky: true}])) === JSON.stringify([{id: 'K1', ...TYP_KROVU, klz: 0}, {id: 'P2', ...TYP_VAZNICE, stlpiky: true}]));
+  const S = [st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [8000, 3000])], U = zoznamUchopov(S, new Set(['s1']), () => true, () => 0).find(x => x.k === 'b'), A = navrh(S, U, [6000, 0], null, true), B = navrh(S, U, [6000, 0], null);
+  chk('stena samostatne (Tab): predĺži sa sama, susedná ostane a napojí sa na jej bok', JSON.stringify(A[0].b) === '[6000,0]' && JSON.stringify(A[1].a) === '[5000,0]' && JSON.stringify(B[1].a) === '[6000,0]' && kolizie(A, () => 0).length === 0, JSON.stringify([A, B].map(x => x.map(w => [w.a, w.b]))));
 }
 { // pomúrnica ako samostatný prvok: prevzatie (pokos z rohu ostane), predĺženie, posun, rozdelenie, naviazanie, zmazanie, kontrola súboru
   const S = [st('s1', [0, 0], [6000, 0]), st('s2', [6000, 0], [6000, 4000])], w = S[0]; prevezmi(w, telesaStien(S).get('s1').pom); const k = w.pom.kusy[0];

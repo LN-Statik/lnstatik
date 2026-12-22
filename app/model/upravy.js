@@ -1,5 +1,5 @@
 // Úpravy stien (mm) – čisté výpočty nad zoznamom prvkov; rohy ostávajú spojené (21. 12. používateľ: „rohy ostanú spojené“).
-//   posunKoniec – koniec steny na nové miesto, konce napojených stien (ten istý bod, to isté podlažie) idú s ním
+//   posunKoniec – koniec steny na nové miesto, konce napojených stien (ten istý bod, to isté podlažie) idú s ním; sama = ostanú na mieste
 //   posunRovnobezne – stena o d kolmo (+ = doľava od smeru a→b); napojené steny (v rohu aj v strede – T) sa predĺžia / skrátia po svojej čiare po novú os, stena končí v ich priesečníku
 //   zmenHrubku – nová hrúbka; na mieste ostane os, ľavý alebo pravý líc podľa stena.ref ('os' | 'l' | 'p')
 //   zmenLic – iný referenčný líc nakreslenej steny: doterajšia čiara (os / líc) ostane, stena sa preloží (rohy idú s ňou)
@@ -11,8 +11,8 @@ const TOL = 5;
 const napojene = (prvky, w, P) => prvky.filter(o => o !== w && o.typ === 'stena' && o.pd === w.pd).flatMap(o => ['a', 'b'].filter(k => rovnake(o[k], P, TOL)).map(k => [o, k]));
 const zaokruhli = p => [Math.round(p[0]), Math.round(p[1])];
 
-export function posunKoniec(prvky, w, k, novy) {
-  const stary = w[k].slice(), N = napojene(prvky, w, stary);
+export function posunKoniec(prvky, w, k, novy, sama = false) {
+  const stary = w[k].slice(), N = sama ? [] : napojene(prvky, w, stary);
   w[k] = zaokruhli(novy); for (const [o, ko] of N) o[ko] = w[k].slice();
 }
 

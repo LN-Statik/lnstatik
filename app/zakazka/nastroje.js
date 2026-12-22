@@ -4,8 +4,10 @@
 export const SLOTY = 7;
 export const REZIMY = [
   {k: 'model', n: 'Model', N: [
-    ['stena', 'stena', 'Stena', 'klikaj body osi; Esc ukončí; číslo + Enter = dĺžka', true], ['stlp', 'stlp', 'Stĺp', 'pripravujeme', false], ['prut', 'prut', 'Prút', 'pripravujeme', false],
-    ['vaznik', 'vaznik', 'Väzník', 'čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden; číslo + Enter = dĺžka radu', true], ['strecha', 'strecha', 'Strešná rovina', 'klikaj vonkajší obrys stien; klik na prvý bod alebo Enter = hotovo', true]]},
+    ['stena', 'stena', 'Stena', 'klikaj body osi; Esc ukončí; číslo + Enter = dĺžka', true], ['stlp', 'stlp', 'Stĺp', 'pripravujeme', false], ['strecha', 'strecha', 'Strešná rovina', 'klikaj vonkajší obrys stien; klik na prvý bod alebo Enter = hotovo', true],
+    ['vaznik', 'vaznik', 'Väzník', 'čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden; číslo + Enter = dĺžka radu', true],
+    ['krov', 'krov', 'Väzba krovu', 'čiara zo steny na stenu, potom ťahaj rad; Enter = len jedna; číslo + Enter = dĺžka radu', true],
+    ['vaznica', 'vaznica', 'Väznica', 'väzba v druhom smere: čiara (2 body), potom ťahaj druhú; Enter = len jedna; číslo + Enter = vzdialenosť', true], ['prut', 'prut', 'Prút', 'pripravujeme', false]]},
   {k: 'kresba', n: 'Kresba', N: [
     ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter, Esc alebo pravé tlačidlo ukončí', true], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy (šírka, Tab, výška)', true],
     ['kruh', 'kruh', 'Kruh', 'stred a polomer (alebo číslo)', true], ['obluk', 'obluk', 'Oblúk', 'začiatok, bod na oblúku, koniec', true],

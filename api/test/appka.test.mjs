@@ -174,11 +174,32 @@ try {
         chk('väzník: dvojklik otvorí rez', !!(await A.$('.zpn-rez .rz-prut'))); await snimka(A, 'v4-rez');
         { const i = await A.$('.rz-bok input[aria-label="Najväčšie pole"]'); await i.click({clickCount: 3}); await A.keyboard.type('1000'); await A.keyboard.press('Enter'); await W(600); }
         const uz = await A.$('.rz-uzol[data-uzol^=d]'), ub = await uz.boundingBox(); await A.mouse.move(ub.x + 5, ub.y + 5); await A.mouse.down(); await A.mouse.move(ub.x + 45, ub.y + 5, {steps: 5}); await A.mouse.up(); await W(700);
-        chk('rez: ťahanie uzla upraví typ (všetky kusy)', !!(await typ())[0].uzly, JSON.stringify(await typ())); await snimka(A, 'v5-rez-uzol');
+        chk('rez: ťahanie uzla upraví typ (všetky kusy)', !!((await typ())[0] || {}).uzly, JSON.stringify(await typ())); await snimka(A, 'v5-rez-uzol');
         chk('rez: bez vodorovného posuvníka', await A.$eval('.zpn-rez', e => [...e.querySelectorAll('*')].every(x => x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).overflowX !== 'auto')));
         await A.keyboard.press('Escape'); await W(300); chk('rez: Esc zavrie', !(await A.$('.zpn-rez')));
         await A.click('.zl-seg button:nth-child(2)'); await W(900); await snimka(A, 'v6-vaznik-3d'); await A.keyboard.press('Escape'); await W(300); await snimka(A, 'v7-vaznik-3d-vyber'); await A.click('.zl-seg button'); await W(700);
         await kroky(3); chk('väzníky: späť ich odstráni', (await VZ()).length === 0, (await VZ()).length); if (await A.$eval('[data-pomocka=orto]', b => b.classList.contains('on'))) await A.click('[data-pomocka=orto]'); await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150);
+      }
+      { // klasický krov (22. 12.): príprava pomúrnic a strechy tlačidlom, priečne väzby, väznica = väzba v druhom smere, typ s klieštinami, rez (väznica do strán aj na výšku), 3D, späť
+        const M = async () => (await subor()).model, K = async () => (await M()).prvky.filter(x => x.typ === 'krov'), Wz = async () => (await M()).prvky.filter(x => x.typ === 'vaznica'), pred = JSON.stringify((await M()).prvky), nadp = () => A.$eval('.rp .rp-h', e => e.textContent).catch(() => '');
+        if (!(await A.$eval('[data-pomocka=orto]', b => b.classList.contains('on')))) await A.click('[data-pomocka=orto]');
+        await nastrojK('krov'); await A.$eval('.rp [data-osadit]', b => b.click()); await W(700); chk('krov: pomúrnice na klasiku a osadenie zdvihne odkvap', (await M()).prvky.filter(x => x.typ === 'stena').every(x => x.pom.v === 140) && (await M()).prvky.find(x => x.typ === 'strecha').dz > 50 && !(await A.$('.rp [data-osadit]')));
+        await klik(...px(2000, 0)); await klik(...px(2000, 4000)); await A.mouse.move(...px(3500, 2500), {steps: 5}); await W(200); await snimka(A, 'v8-krov-rad'); chk('krov: rad sa ťahá kolmo aj pri zapnutom orto', /[2-9] ks/.test(await A.$eval('.zp-tip', e => e.textContent)), await A.$eval('.zp-tip', e => e.textContent));
+        await A.keyboard.type('2000'); await A.keyboard.press('Enter'); await W(700); const kr = await K(); chk('krov: rad 2 000 po 1 000 = 3 väzby', kr.length === 3, JSON.stringify(kr));
+        await nastrojK('vaznica'); await klik(...px(1700, 1300)); await A.mouse.move(...px(4300, 1300), {steps: 4}); await W(200); chk('väznica: pri kurzore vzdialenosť od hrebeňa', /od hrebeňa/.test(await A.$eval('.zp-tip', e => e.textContent)), await A.$eval('.zp-tip', e => e.textContent));
+        await klik(...px(4300, 1300)); await A.mouse.move(...px(4000, 2300), {steps: 3}); await A.keyboard.type('1400'); await A.keyboard.press('Enter'); await W(700); const w = await Wz();
+        chk('väznica: druhá presne 1 400 vedľa, nič navyše', w.length === 2 && Math.abs(w[1].a[1] - w[0].a[1]) === 1400 && w.every(x => x.tid === 'P1' && x.z > 0), JSON.stringify(w));
+        await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); await klik(...px(3000, w[0].a[1])); if (!/Väznica/.test(await nadp())) await klik(...px(2500, w[0].a[1])); await W(300); chk('väznica: výber', /Väznica/.test(await nadp()), await nadp());
+        chk('krov: bez prieniku (žiadna červená veta)', !(await A.$('.rp .rp-kol')), await A.$eval('.rp', e => e.textContent)); await A.click('.rp input[aria-label="Stĺpiky"]'); await W(500); await A.click('.rp input[aria-label="Pásiky"]'); await W(600); await snimka(A, 'v9-vaznica-vyber');
+        await A.$eval('.rp [data-rez]', b => b.click()); await W(500); chk('väznica: vlastný rez so stĺpikmi', (await A.$$('.zpn-rez .rz-prut')).length >= 3); await snimka(A, 'v9b-vaznica-rez'); await A.keyboard.press('Escape'); await W(300);
+        await A.keyboard.press('Escape'); await W(150); { const [x, y] = px(kr[1].a[0], 700); await A.mouse.move(x, y); await A.mouse.click(x, y); await A.mouse.click(x, y, {clickCount: 2}); await W(600); }
+        chk('krov: dvojklik otvorí rez s väznicami', (await A.$$('.zpn-rez .rz-uzol')).length === 2); await A.click('.rz-bok input[aria-label="Klieštiny 2 ×"]'); await W(600); { const i = await A.$('.rz-bok input[aria-label="Výška nad stenou"]'); await i.click({clickCount: 3}); await A.keyboard.type('900'); await A.keyboard.press('Enter'); await W(600); }
+        chk('krov: klieštiny sú v type', (await M()).typy.find(t => t.id === 'K1').kl === true && (await A.$$('.zpn-rez .rz-vpredu')).length === 2); await snimka(A, 'v10-krov-rez');
+        { const ub = await (await A.$('.rz-uzol')).boundingBox(), y0 = JSON.stringify(await Wz()); await A.mouse.move(ub.x + 5, ub.y + 5); await A.mouse.down(); await A.mouse.move(ub.x + 35, ub.y + 65, {steps: 4}); await A.mouse.up(); await W(700); const p1 = JSON.parse(y0), p2 = await Wz();
+          chk('rez krovu: väznica sa ťahá do strán aj na výšku', p1.some((x, i) => x.a[1] !== p2[i].a[1] && x.z > p2[i].z), JSON.stringify([p1, p2])); await zpat(); }
+        await A.keyboard.press('Escape'); await W(300); await A.click('.zl-seg button:nth-child(2)'); await W(900); await A.keyboard.press('Escape'); await W(300); await snimka(A, 'v11-krov-3d'); await A.click('.zl-seg button'); await W(700);
+        for (let i = 0; i < 7; i++) await zpat(); chk('krov: späť vráti pôvodný stav', JSON.stringify((await M()).prvky) === pred);
+        await A.click('[data-pomocka=orto]'); await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150);
       }
       { // prichytenie na stred hrany pomúrnice; vodiace čiary (zapínajú sa v nastaveniach pomôcok – pravé tlačidlo na prichytení)
         const ciara = async () => (await subor()).model.prvky.filter(x => x.typ === 'ciara').slice(-1)[0];
@@ -375,6 +396,11 @@ try {
       await A.click('.rp [data-ref=p]'); await W(800); chk('čiara steny os → pravý líc: stena sa preloží (os o pol hrúbky 400)', JSON.stringify((await stena('s1')).a) === '[0,200]', JSON.stringify((await stena('s1')).a)); await A.click('.rp input[aria-label="hrúbka"]', {clickCount: 3}); await A.keyboard.type('500'); await A.keyboard.press('Enter'); await W(700);
       const s1b = await stena('s1'); chk('hrúbka 400 → 500 s pravým lícom na mieste: os o 50 dnu', s1b.t === 500 && s1b.ref === 'p' && JSON.stringify(s1b.a) === '[0,250]', JSON.stringify(s1b));      // S1 má 400 z predchádzajúcej kontroly
       await spat(); await spat(); await A.keyboard.press('Escape'); await W(150);
+      { // Tab pri ťahaní konca steny (22. 12.): predĺži sa sama, susedná ostane; prepnutie je pri kurzore
+        await A.keyboard.press('Escape'); await W(150); await klik(...px(3000, 0)); await W(200); await klik(...px(6000, 0)); await A.mouse.move(...px(7000, 0), {steps: 4}); await W(150);
+        const t1 = await A.$eval('.zp-tip', e => e.textContent); await A.keyboard.press('Tab'); await W(150); const t2 = await A.$eval('.zp-tip', e => e.textContent); await snimka(A, 'k7f-stena-samostatne');
+        await A.keyboard.type('7000'); await A.keyboard.press('Enter'); await W(700); const a1 = await stena('s1'), a2 = await stena('s2');
+        chk('Tab: stena sa predĺži samostatne, susedná ostane', /so susednou/.test(t1) && /samostatne/.test(t2) && JSON.stringify([a1.b, a2.a]) === '[[7000,0],[6000,0]]', JSON.stringify([t1, t2, a1.b, a2.a])); await spat(); await A.keyboard.press('Escape'); await W(150); }
       { // šípka pomúrnice v pravouhlom rohu: pri vybratej S1 je na skrátenej S2; klik = S2 predĺžená, S1 skrátená
         await A.keyboard.press('Escape'); await W(150); await klik(...px(1500, 0)); await W(300); await snimka(A, 'k8c-sipky');
         await klik(...px(6000, 72 + 160 + 130)); await W(700); const s1p = (await stena('s1')).pom, s2p = (await stena('s2')).pom;
