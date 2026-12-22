@@ -7,12 +7,12 @@ export const REZIMY = [
   {k: 'stavba', n: 'Stavba', p: 'steny, stĺpy, otvory, komín', skupiny: [3], N: [
     ['stena', 'stena', 'Stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí', true], ['stlp', 'stlp', 'Stĺp', 'pripravujeme', false], ['nosnik', 'nosnik', 'Nosník', 'pripravujeme', false],
     ['okno', 'okno', 'Okno', 'pripravujeme', false], ['dvere', 'dvere', 'Dvere', 'pripravujeme', false], ['komin', 'komin', 'Komín', 'pripravujeme', false], ['vylez', 'vylez', 'Stropný výlez', 'pripravujeme', false]]},
-  {k: 'krov', n: 'Krov', p: 'strešná rovina, väzníky, krokvy, väznice', skupiny: [1, 5], N: [
+  {k: 'krov', n: 'Krov', p: 'strešná rovina, väzníky, krokvy, väznice, zavetrenie', skupiny: [1, 5], N: [
     ['strecha', 'strecha', 'Strešná rovina', 'klikaj vonkajší obrys stien; klik na prvý bod alebo Enter = hotovo', true],
     ['vaznik', 'vaznik', 'Väzník', 'čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden kus; číslo + Enter = dĺžka radu', true],
     ['krov', 'krov', 'Priečna väzba', 'krokvy: čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden kus; číslo + Enter = dĺžka radu', true],
     ['vaznica', 'vaznica', 'Pozdĺžna väzba', 'väznica a stĺpiky: čiara pozdĺž strechy, potom ťahaj druhú; Enter = len jeden kus; číslo + Enter = vzdialenosť', true],
-    ['prut', 'prut', 'Prút', 'pripravujeme', false], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'pripravujeme', false]]},
+    ['panel', 'panel', 'Zavetrenie a rebrík', 'zavetrovací väzník: klikni medzi dva väzníky; rebrík: klikni na presah pri štíte; druh sa vyberá vpravo', true], ['prut', 'prut', 'Prút', 'pripravujeme', false], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'pripravujeme', false]]},
   {k: 'kresba', n: 'Kresba', p: 'čiary, tvary, šrafy', N: [
     ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter alebo Esc ukončí', true], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer', true],
     ['kruh', 'kruh', 'Kruh', 'stred a polomer; číslo + Enter = polomer', true], ['obluk', 'obluk', 'Oblúk', 'začiatok, bod na oblúku, koniec', true],

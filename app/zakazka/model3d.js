@@ -10,6 +10,9 @@ import {plochyStrechy, idPlochy} from '../model/strecha.js';
 import {drevaModelu} from '../model/dreva.js';
 import {plus} from '../model/rovina.js';
 import {VZHLAD} from './materialy.js';
+import {dosky} from './doska.js';
+import {miestoZnacky, stranaZnacky} from '../model/znacky.js';
+import {deleniePasov} from '../model/delenie.js';
 import {jeKresba, druhKresby, jePopis} from '../model/kresba.js';
 import {pomocneKot} from '../model/koty.js';
 import {farbaCiary, useckyNaPloche, lomena} from './ciary.js';
@@ -37,21 +40,14 @@ function plosa(B) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 
-// krov (väzník, väzba, väznica): drevá ako dosky v priestore, jedno teleso na prvok
-export function dosky(x) {      // export pre test
-  const P = [], C = [];
-  for (const d of x.dreva) { const t0 = d.k0, t = d.k1, bod = ([s, z], k) => { const q = plus(plus(d.P, d.u, s), d.n, k); return [q[0] * M, q[1] * M, z * M]; }, B0 = d.B, V = B0.map(q => new THREE.Vector2(...q)); if (THREE.ShapeUtils.area(V) < 0) V.reverse(); const B = V.map(v => [v.x, v.y]);
-    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(V, [])) P.push(...bod(B[i], t0), ...bod(B[j], t0), ...bod(B[k], t0), ...bod(B[i], t), ...bod(B[k], t), ...bod(B[j], t));
-    B.forEach((a, i) => { const b = B[(i + 1) % B.length]; P.push(...bod(a, t0), ...bod(b, t), ...bod(b, t0), ...bod(a, t0), ...bod(a, t), ...bod(b, t)); C.push(...bod(a, t0), ...bod(b, t0), ...bod(a, t), ...bod(b, t), ...bod(a, t0), ...bod(a, t)); }); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return {plochy: g, ciary: C};
-}
-
-// značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): pri dreve, pozdĺž neho, čitateľná zdola alebo sprava
-const ZNACKA = {vp: 220, od: 60, kde: 900, farba: 0xD9C6A3}, POD_DREVO = 60;      // mm; v pôdoryse je hrana strechy kúsok pod vrchom dreva, inak by naň kreslila čiaru
-function znackaVazby(x) {
+// značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): pri dreve, pozdĺž neho, čitateľná zdola alebo sprava; miesto bez stien a krížení hľadá model/znacky.js. Delený väzník má dve: a = spodná časť, b = čiapka
+const ZNACKA = {vp: 220, od: 60, okraj: 90, farba: 0xD9C6A3}, POD_DREVO = 60;      // mm; v pôdoryse je hrana strechy kúsok pod vrchom dreva, inak by naň kreslila čiaru
+function znackaVazby(x, V) {
   let f = Math.atan2(x.u[1], x.u[0]); if (f > Math.PI / 2 + 1e-6 || f <= -Math.PI / 2 + 1e-6) f += f > 0 ? -Math.PI : Math.PI;
-  const [a, b] = x.tvar.S, s = a + Math.min(ZNACKA.kde, (b - a) / 3), d = x.sirka / 2 + ZNACKA.od, p = plus(x.p.a, x.u, s), z = Math.max(...x.dreva.flatMap(q => q.B.map(r => r[1])));
-  const t = textNaPloche({p: [p[0] - Math.sin(f) * d, p[1] + Math.cos(f) * d], t: x.znacka, vp: ZNACKA.vp, u: f, zar: 'stred'}, z + 100, ZNACKA.farba); t.userData.znacka = x.znacka; return t;
+  const d = x.sirka / 2 + ZNACKA.od, z = x.tvar.vrch || Math.max(...x.tvar.H.map(q => q[1])), C = x.tvar.ciapka && x.tvar.ciapka.H;
+  const strana = stranaZnacky(x, V, [-Math.sin(f), Math.cos(f)]), text = (t, s) => { const p = plus(x.p.a, x.u, s), k = x.p.typ === 'panel' ? -ZNACKA.vp / 2 : strana > 0 ? d : -d - ZNACKA.vp, o = textNaPloche({p: [p[0] - Math.sin(f) * k, p[1] + Math.cos(f) * k], t, vp: ZNACKA.vp, u: f, zar: 'stred'}, z + 100, ZNACKA.farba); o.userData.znacka = t; return o; };
+  const v = t => ZNACKA.vp * 0.33 * t.length + ZNACKA.okraj, prve = C ? x.znacka + 'a' : x.znacka, s = miestoZnacky(x, V, v(prve)); if (!C) return [text(prve, s)];
+  return [text(prve, s), text(x.znacka + 'b', miestoZnacky(x, V, v(prve), [Math.max(C[0][0], s + 2 * v(prve)), C[C.length - 1][0]]))];
 }
 
 export function model3d(SC, S, Z) {
@@ -64,7 +60,7 @@ export function model3d(SC, S, Z) {
     if (!c) { c = mat.clone(); c.transparent = true; c.opacity = (mat.opacity == null ? 1 : mat.opacity) * (1 - pr / 100); c.depthWrite = false; KOPIE.set(k, c); } return c; };
   // telesá, väzníky a prieniky sa počítajú len pri zmene modelu alebo náhľadu, nie pri každom pohybe kurzora
   let vypocet = null; const pocitaj = (prvky, m, zPod) => { if (vypocet) return vypocet; const vsetky = telesaModelu(prvky, zPod), V = drevaModelu(prvky, m.typy, m.podlazia);
-    return vypocet = {vsetky, V, kol: new Set(kolizieTelies(vsetky, V).flatMap(k => [k.a, k.b]))}; };
+    return vypocet = {vsetky, V, kol: new Set(Z.st.kolizie ? kolizieTelies(vsetky, V).flatMap(k => [k.a, k.b]) : [])}; };
   function prestav() {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
     const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], prvky = docasneP || m.prvky, vyber = id => vybrane.has(id) || zvyrazni.has(id);
@@ -77,8 +73,8 @@ export function model3d(SC, S, Z) {
         const pr = prieh(k.w), ms = pridaj(plochy, priesvitny(vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], pr), priesvitny(vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], pr), k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
     for (const x of V) { if (!Z.viditelny(x.p, x.p.typ)) continue; const id = x.p.id, pr = prieh(x.p);
       if (!x.tvar) { const P = pd(x.p.pd), z = (P.z + P.h) * M; skupina.add(lomena([x.p.a, x.p.b].map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998)); continue; }      // bez strechy nad sebou: červená čiara
-      const {plochy, ciary} = dosky(x), ms = pridaj(plochy, priesvitny(vyber(id) ? MAT.vyberPom : kol.has(id) && MAT.kolizia ? MAT.kolizia : MAT.drevo, pr), priesvitny(vyber(id) ? HRANA.vyberDreva : kol.has(id) ? HRANA.kolizia : id === nadId ? HRANA.nadDreva : HRANA.drevo, pr), id, ciary); if (Z.vybratelny(x.p, x.p.typ)) vybratelne.push(ms);
-      if (Z.st.pohlad === '2d' && x.znacka) skupina.add(znackaVazby(x)); }
+      const {plochy, ciary} = dosky(x, x.p.typ === 'vaznik' ? deleniePasov(x, m.rezivo).flatMap(q => q.spoje) : []), ms = pridaj(plochy, priesvitny(vyber(id) ? MAT.vyberPom : kol.has(id) && MAT.kolizia ? MAT.kolizia : MAT.drevo, pr), priesvitny(vyber(id) ? HRANA.vyberDreva : kol.has(id) ? HRANA.kolizia : id === nadId ? HRANA.nadDreva : HRANA.drevo, pr), id, ciary); if (Z.vybratelny(x.p, x.p.typ)) vybratelne.push(ms);
+      if (Z.st.pohlad === '2d' && x.znacka) skupina.add(...znackaVazby(x, V)); }
     for (const s of prvky.filter(p => p.typ === 'strecha')) {
       if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0));
       if (R.chyba) { const z = (P.z + P.h + (s.dz || 0)) * M; skupina.add(lomena(s.body.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998, true)); continue; }      // neplatný obrys (pri úprave): červený obrys namiesto zmiznutej strechy
@@ -96,7 +92,7 @@ export function model3d(SC, S, Z) {
     obal.makeEmpty(); for (const o of skupina.children) if (!o.userData.nekonecna) obal.expandByObject(o);      // pomocná priamka (±500 m) nemení celý pohľad
     SC.kresli();
   }
-  S.naZmenu(() => { vypocet = null; prestav(); }); Z.naZmenu(prestav); prestav();
+  S.naZmenu(() => { vypocet = null; prestav(); }); let ukKol = Z.st.kolizie; Z.naZmenu(() => { if (ukKol !== Z.st.kolizie) { ukKol = Z.st.kolizie; vypocet = null; } prestav(); }); prestav();
   return {
     objekty: () => vybratelne,
     krov: () => (vypocet ? vypocet.V : []),      // väzníky, väzby a väznice tak, ako sú práve na ploche (aj náhľad)

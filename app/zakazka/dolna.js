@@ -33,7 +33,7 @@ export function dolnaLista({naMriezku, naCelyPohlad, naUkaz, kreslenie: K, stav:
   const len = tl(ikonaK('lenPodlazie'), 'len toto podlažie – ostatné skryje', K ? () => Z.nastav(st => { st.lenPodlazie = !st.lenPodlazie; }) : null, {'data-pohlad': 'len'});
   const stav = h('div', {trieda: 'zd-g zd-stav'}, p('prichytenie', 'prichytenie', 'prichytenie – kurzor sa chytá na body prvkov'), p('orto', 'orto', 'orto (F8) – kreslí len vodorovne a zvislo'), p('uhol', 'uhol', 'uhol – kreslí po krokoch, veľkosť kroku je vedľa'), krok,
     odd(), bM, len, tl(ikonaK('celyPohlad'), 'celý pohľad – ukáže celý model; aj dvojklik kolieskom', naCelyPohlad, {'data-pohlad': 'cely'}));
-  let okK = null; const bK = tl(ikonaK('kolizia'), 'kolízie modelu – zoznam miest, kde idú prvky cez seba; klik na riadok ich ukáže', K ? () => { if (okK && okK.otvorene()) okK.zavri(); else okK = oknoKolizii(stav, {S, naUkaz}); obnov(); } : null, {'data-kolizie': ''}); stav.lastChild.before(bK);
+  let okK = null; const bK = tl(ikonaK('kolizia'), 'kolízie modelu – zoznam miest, kde idú prvky cez seba; klik na riadok ich ukáže; tu sa dá vypnúť aj červená farba v modeli', K ? () => { if (okK && okK.otvorene()) okK.zavri(); else okK = oknoKolizii(stav, {S, Z, naUkaz}); obnov(); } : null, {'data-kolizie': ''}); stav.lastChild.before(bK);
   const prvok = h('div', {trieda: 'zd'}, h('div', {trieda: 'zd-panel'}, seg, sloty, stav));
 
   function obnov() {      // nástroje režimu (vždy SLOTY miest), stav tlačidiel podľa nástroja a pomôcok

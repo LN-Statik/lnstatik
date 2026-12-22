@@ -7,11 +7,12 @@ import {vyskaV} from '../model/pasy.js';
 import {presunUzol, koniecZBodu, koncePrutu, bodKonca} from '../model/pruty.js';
 import {dosadnutie} from '../model/krov.js';
 import {plus, skalar} from '../model/rovina.js';
+import {dovolene} from '../model/delenie.js';
 
 // typ v modeli (predvolený typ sa doň zapíše pri prvej zmene)
 export function typVModeli(m, x) { let t = m.typy.find(q => q.id === x.typ.id); if (!t) m.typy.push(t = JSON.parse(JSON.stringify(x.typ))); return t; }
 export const vyplnX = x => x.p.typ === 'vaznik' ? zoznamPrutov(x.typ, x.tvar) : (x.typ.pruty || []).map(p => ({...p}));
-export function zapisVypln(t, P) { t.pruty = P; if (t.id[0] === 'V') { t.od = 'obrys'; delete t.uzly; } }
+export function zapisVypln(t, P) { t.pruty = P; if (/^(V|N|PN)\d/.test(t.id)) { t.od = 'obrys'; delete t.uzly; } }
 
 const POM = ['pom', 'Pomúrnice'];
 // miesto s ako poloha 0…1 medzi obrysmi stien
@@ -35,10 +36,10 @@ function uchopyPasu(x, p, usek = null) {      // usek = len úchopy jedného kus
   if (usek == null) return out; const [a, b] = [C[usek], C[usek + 1]].map(q => q ? q[0] : null); return a == null || b == null ? out : out.filter(q => q.s >= a - 1 && q.s <= b + 1);
 }
 // výška lomu: horný pás = o koľko nižšie ako strecha, dolný = o koľko vyššie ako uloženie
-export const lomuV = (x, q) => { const C = x.tvar[PASY[q.pas].C]; return q.pas === 'hp' ? vyskaV(x.tvar.R, q.s) - vyskaV(C, q.s) : vyskaV(C, q.s) - x.tvar.z0; };
+export const lomuV = (x, q) => { const C = x.tvar[PASY[q.pas].C]; return q.pas === 'hp' ? vyskaV(x.tvar.Rh, q.s) - vyskaV(C, q.s) : vyskaV(C, q.s) - x.tvar.z0; };
 // lom, ktorý po úprave leží na priamke a z oboch strán je rovnako vysoké drevo, zmizne – kusy sú zasa jedno rezivo (22. 12. používateľ); nový, práve vložený lom ostane
 function bezZbytocnych(x, pas, L, vysky, novy) {
-  const {R, z0, W: {N}} = x.tvar, C = x.tvar[PASY[pas].C], sF = f => N[0] + f * (N[1] - N[0]), z = (s, d) => pas === 'hp' ? vyskaV(R, s) - Math.max(0, d) : z0 + d, zaklad = [C[0][0], ...(pas === 'hp' ? R.map(p => p[0]).filter(s => s > C[0][0] + 1 && s < C[C.length - 1][0] - 1) : []), C[C.length - 1][0]];
+  const {Rh: R, z0, W: {N}} = x.tvar, C = x.tvar[PASY[pas].C], sF = f => N[0] + f * (N[1] - N[0]), z = (s, d) => pas === 'hp' ? vyskaV(R, s) - Math.max(0, d) : z0 + d, zaklad = [C[0][0], ...(pas === 'hp' ? R.map(p => p[0]).filter(s => s > C[0][0] + 1 && s < C[C.length - 1][0] - 1) : []), C[C.length - 1][0]];
   const vys = f => { const q = (vysky || []).filter(k => f > k[0] && f < k[1]).pop(); return q ? q[2] : x.typ[pas]; };
   for (let i = 0; i < L.length; i++) { const [f, d] = L[i], s = sF(f); if (novy != null && Math.abs(f - novy) < 1e-9) continue; const naZaklade = zaklad.some(q => Math.abs(q - s) <= 1), B = [...zaklad.filter(q => !L.some(k => Math.abs(sF(k[0]) - q) <= 1)).map(q => [q, z(q, 0)]), ...L.map(([g, e]) => [sF(g), z(sF(g), e)])].sort((a, b) => a[0] - b[0]), j = B.findIndex(p => Math.abs(p[0] - s) < 1e-6), a = B[j - 1], b = B[j + 1];
     if (naZaklade ? d : !a || !b || Math.abs(a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]) - B[j][1]) > 1 || vys((f + (a[0] - N[0]) / (N[1] - N[0])) / 2) !== vys((f + (b[0] - N[0]) / (N[1] - N[0])) / 2)) continue; L.splice(i, 1); i = -1; }
@@ -54,7 +55,7 @@ function zmenPas(m, x, q, s, z, chytit) {
   const D = PASY[q.pas], t = typVModeli(m, x), {N} = x.tvar.W;
   if (q.kon != null) { if (!x.tvar.presah) return false; const okraj = q.kon ? x.tvar.R[x.tvar.R.length - 1][0] : x.tvar.R[0][0]; nastavPresah(t, x, q.pas, q.kon, Math.abs(s - okraj) <= chytit && (q.pas === 'hp' || (m.prvky.find(p => p.typ === 'strecha' && p.pd === x.p.pd) || {}).uloz === 'sp') ? null : Math.round(q.kon ? s - N[1] : N[0] - s)); return true; }
   s = Math.max(q.od + 50, Math.min(q.po - 50, s)); if (!(s > q.od && s < q.po)) return false;
-  let d = q.pas === 'hp' ? vyskaV(x.tvar.R, s) - (vyskaV(x.tvar.H, q.s) + z - q.z) : vyskaV(x.tvar.G, q.s) + z - q.z - x.tvar.z0; if (Math.abs(d) <= chytit) d = 0; d = Math.round(q.pas === 'hp' ? Math.max(0, d) : d);
+  let d = q.pas === 'hp' ? vyskaV(x.tvar.Rh, s) - (vyskaV(x.tvar.H, q.s) + z - q.z) : vyskaV(x.tvar.G, q.s) + z - q.z - x.tvar.z0; if (Math.abs(d) <= chytit) d = 0; d = Math.round(q.pas === 'hp' ? Math.max(0, d) : d);
   const L = (x.typ[D.lomy] || []).slice(), i = q.lom ? vlastnyLom(x, q.pas, q.s) : -1; if (i >= 0) L.splice(i, 1); const je = vlastnyLom({...x, typ: {[D.lomy]: L}}, q.pas, s); if (je >= 0) L.splice(je, 1); L.push([fZ(x, s), d]);
   // prvé zdvihnutie dolného pásu: na krajných stenách ostane ležať (lom na vnútornom okraji pomúrnice), dvíha sa až medzi nimi
   if (q.pas === 'dp' && d && !(x.typ.dl || []).length && x.tvar.opory.length > 1) { const O = x.tvar.opory, l = Math.min(...O.map(o => o.s1)), p = Math.max(...O.map(o => o.s0)); if (s > l + 50 && s < p - 50) L.push([fZ(x, l), 0], [fZ(x, p), 0]); }
@@ -77,11 +78,16 @@ export function zmazDruh(x, druh) {
 export const vyskaKusu = (x, p, u) => x.tvar.vysky[p][u];
 export function zmenVyskuKusu(m, x, p, u, v) { const C = x.tvar[PASY[p].C], a = fZ(x, C[u][0]), b = fZ(x, C[u + 1][0]), t = typVModeli(m, x), k = p[0] + 'k', L = (t[k] || []).filter(q => (q[0] + q[1]) / 2 < a || (q[0] + q[1]) / 2 > b); t[k] = [...L, [a, b, v]]; }
 
+// miesta delenia pásu na kusy (delenie.js): ťahajú sa po páse, chytajú sa na rozumné dĺžky od ktoréhokoľvek konca (470, 970 … 4970)
+const uchopySpojov = (x, pas) => (x.delenie || []).filter(q => q.pas === pas && !q.ciapka).flatMap(q => q.spoje.map((b, j) => ({kluc: pas + 'S' + q.usek + '.' + j, spoj: {pas, usek: q.usek, j, l: b.l, L: q.L}, s: b.A[0], z: b.A[1], sm: (q.spoje[0].A[0] - (q.zac || [0])[0]) / q.spoje[0].l, nazov: 'Delenie ' + PASY[pas].n})));
+export function nastavSpoj(m, x, {pas, usek, j}, l) { const k = pas === 'hp' ? 'sh' : 'sd', D = x.delenie.filter(q => q.pas === pas && !q.ciapka), t = typVModeli(m, x), q = D.find(d => d.usek === usek); if (!q || !(l > 0 && l < q.L)) return false; t[k] = D.flatMap(d => d.spoje.map((b, i) => [d.usek, d === q && i === j ? Math.round(l) : Math.round(b.l)])); return true; }
+function zmenSpoj(m, x, q, s) { const {spoj} = q, C = dovolene(spoj.L, m.rezivo).flatMap(d => [d, spoj.L - d]), l = spoj.l + (s - q.s) / q.sm; return nastavSpoj(m, x, spoj, C.length ? C.reduce((a, b) => Math.abs(b - l) < Math.abs(a - l) ? b : a) : l); }
+
 export const DRUHY = {
-  vaznik: {skupiny: [['hp', 'Horný pás'], ['dp', 'Dolný pás'], ['di', 'Diagonály'], POM], druhDreva: d => d.meno === 'zv' ? 'di' : d.meno,
-    uchopy: (x, v) => sKoncami(x, v, [...['hp', 'dp'].flatMap(p => uchopyPasu(x, p).filter(q => !q.stred)), ...(PASY[v.druh] && v.prut == null ? uchopyPasu(x, v.druh, v.usek).filter(q => q.stred) : []), ...uzly(x, 'h', 'hornom páse'), ...uzly(x, 'd', 'dolnom páse')]),
+  vaznik: {skupiny: [['hp', 'Horný pás'], ['dp', 'Dolný pás'], ['di', 'Diagonály'], ['čiapka', 'Čiapka'], POM], druhDreva: d => d.meno === 'zv' ? 'di' : d.meno,
+    uchopy: (x, v) => sKoncami(x, v, [...['hp', 'dp'].flatMap(p => uchopyPasu(x, p).filter(q => !q.stred)), ...(PASY[v.druh] && v.prut == null ? uchopyPasu(x, v.druh, v.usek).filter(q => q.stred) : []), ...uzly(x, 'h', 'hornom páse'), ...uzly(x, 'd', 'dolnom páse'), ...(PASY[v.druh] && v.prut == null ? uchopySpojov(x, v.druh) : [])]),
     retaze: (x, v) => [v.druh === 'hp' ? x.tvar.H.map(p => p[0]) : x.tvar.uzly.h.map(q => q.s), v.druh === 'dp' ? x.tvar.G.map(p => p[0]) : x.tvar.uzly.d.map(q => q.s)], spodok: x => Math.min(x.tvar.z0, ...x.tvar.G.map(p => p[1])),
-    zmena(m, x, q, s, z, chytit) { if (q.prut) return zmenKoniec(m, x, q, s, z); if (q.pas) return zmenPas(m, x, q, s, z, chytit); return zmenUzol(m, x, q, s); },
+    zmena(m, x, q, s, z, chytit) { if (q.prut) return zmenKoniec(m, x, q, s, z); if (q.spoj) return zmenSpoj(m, x, q, s); if (q.pas) return zmenPas(m, x, q, s, z, chytit); return zmenUzol(m, x, q, s); },
     zmazUchop(m, x, q) { const D = q.lom && PASY[q.pas], i = D ? vlastnyLom(x, q.pas, q.s) : -1; if (i < 0) return; const t = typVModeli(m, x); t[D.lomy] = t[D.lomy].filter((_, j) => j !== i); if (!t[D.lomy].length) delete t[D.lomy]; }},
   // väznice sa posúvajú do strán aj na výšku; tesne pri krokve sa chytia na dosadnutie
   krov: {skupiny: [['krokva', 'Krokvy'], ['klieština', 'Klieštiny'], ['väzný trám', 'Trám'], ['prút', 'Prúty'], ['vaz', 'Väznice'], POM], druhDreva: d => d.meno,

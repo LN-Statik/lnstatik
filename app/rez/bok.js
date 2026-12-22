@@ -2,12 +2,13 @@
 // Vlastník: tento súbor; zvonka riadkyRezu({S, x, D, uprav(m, x, úchop, s, z, chytit), styk(i, koniec, co, v), sumerne (zmeny aj zrkadlovo), vyber: {druh, prut, usek, uchop, opora}, zmenVyplne(fn), zmaz, nastroj, rozmer, zmenRozmer, obnov() (nakresliť panel znova)}) → riadky.
 import {h} from '../spolocne/ui.js';
 import {pole, dvojica, cast, nadpis, seg, spolocne} from '../zakazka/polia.js';
-import {castTypu} from '../zakazka/pravyKrov.js';
+import {castTypu, riadkyKusov} from '../zakazka/pravyKrov.js';
 import {prienikyVnutri} from '../model/kolizie.js';
 import {jePom, idyPom, rozlozId, rozmerPom} from '../model/pomurnica.js';
 import {drzOdkvap} from '../model/odkvap.js';
 import {orez, odcitaj, dlzka} from '../model/rovina.js';
-import {lomuV, nastavPresah, typVModeli, vyskaKusu, zmenVyskuKusu} from './druhy.js';
+import {PODDRUHY, predpona} from '../model/druhy.js';
+import {lomuV, nastavPresah, nastavSpoj, typVModeli, vyskaKusu, zmenVyskuKusu} from './druhy.js';
 import {TVARY, tvarPasu, nastavTvarPasu} from './tvarPasu.js';
 import {naprotivok} from './sumernost.js';
 import {mm} from './kresba.js';
@@ -20,7 +21,7 @@ let lenTato = false;      // pomúrnice: meniť len vybratú alebo všetky na po
 function medzera(x, o) { const Z = x.dreva.flatMap(d => orez(orez(d.B, 1, 0, -o.s1 + 1), -1, 0, o.s0 + 1).map(q => q[1])); return Z.length ? Math.round(Math.min(...Z) - o.z) : null; }
 
 export function riadkyRezu({S, x, D, uprav, styk, sumerne, vyber, zmenVyplne, zmaz, nastroj, rozmer, zmenRozmer, obnov}) {
-  const m = S.p.model, vaznik = x.p.typ === 'vaznik', kusov = m.prvky.filter(p => p.typ === x.p.typ && p.tid === x.typ.id).length, typ = x.typ.id + ' · ' + kusov + ' ks', out = [nadpis(NAZOV[x.p.typ], x.znacka)];
+  const m = S.p.model, vaznik = x.p.typ === 'vaznik', kusov = m.prvky.filter(p => p.typ === x.p.typ && p.tid === x.typ.id).length, typ = x.typ.id + ' · ' + kusov + ' ks', out = [nadpis(['V', 'K', 'P'].includes(predpona(x.typ.id)) ? NAZOV[x.p.typ] : PODDRUHY[x.p.typ].find(p => p[0] === predpona(x.typ.id))[1], x.znacka)];
   if (prienikyVnutri(x).length) out.push(h('div', {trieda: 'rp-kol'}, 'Prúty idú cez seba – ukonči ich na sebe alebo v uzle.'));
   const O = x.p.typ === 'vaznica' ? [] : x.tvar.opory; O.forEach((o, i) => { const z = medzera(x, o), kde = O.length === 1 ? '' : i === 0 ? ' vľavo' : i === O.length - 1 ? ' vpravo' : ' ' + (i + 1); if (z) out.push(riadok((o.pom ? 'Pomúrnica' : 'Stena') + kde, z > 0 ? 'medzera ' + mm(z) : 'zasahuje ' + mm(-z), z < 0 ? 'zle' : '')); });      // len keď nesedí
   const NOVY = {dp: 'Nový kus spodného pásu', hp: 'Nový kus horného pásu', di: 'Nová diagonála', kr: 'Nová krokva', kl: 'Nová klieština 2 ×', prut: 'Nový prút'}[nastroj];
@@ -38,6 +39,8 @@ export function riadkyRezu({S, x, D, uprav, styk, sumerne, vyber, zmenVyplne, zm
   // tvar celého pásu
   if ((druh === 'dp' || druh === 'hp') && !d) { const T = tvarPasu(x, druh), daj = z => S.zmen(M => nastavTvarPasu(M, x, druh, z)); if (T) { out.push(cast('Tvar pásu'), seg('Tvar', T.tvar, TVARY[druh], v => daj({tvar: v}), 'data-tvar-pasu'));
     if (T.tvar && T.tvar !== 'rovny') out.push(pole('Zdvih', T.zdvih, 'mm', v => daj({zdvih: v}), {min: 1})); if (T.tvar === 'rovina') out.push(pole('Šírka roviny', T.sirka, 'mm', v => daj({sirka: v}), {min: 100})); if (T.tvar === 'obluk') out.push(pole('Počet kusov', T.kusy, '', v => daj({kusy: v}), {min: 4, max: 24})); } }
+  if ((druh === 'dp' || druh === 'hp') && !d) out.push(...riadkyKusov(S, x, druh));
+  if (q && q.spoj) return out.concat([cast(q.nazov), pole('Od začiatku pásu', q.spoj.l, 'mm', v => S.zmen(M => { nastavSpoj(M, x, q.spoj, v); }))]).filter(Boolean);
   // konce pásov (presah od obrysu stien; prázdne = podľa uloženia strechy)
   if ((druh === 'hp' || druh === 'dp') && !d && x.tvar.presah) { const k = druh[0]; out.push(...[['v', 'Presah vľavo', 0], ['p', 'Presah vpravo', 1]].map(([s, n, i]) => { const kl = druh + s, vl = x.typ[kl]; return pole(n, vl == null ? null : vl, 'mm', v => S.zmen(M => { const t = typVModeli(M, x); for (const j of sumerne ? [0, 1] : [i]) nastavPresah(t, x, druh, j, v); }), {prazdne: true, min: -1e5, placeholder: mm(x.tvar.presah[k][i])}); })); }
   if (q) { const zmen = (s, z) => S.zmen(M => { uprav(M, x, q, s, z, 0); }), od = x.tvar.W ? x.tvar.W.S0 : x.tvar.S[0]; if (q.kon != null && q.pas !== druh) { const kl = q.pas + (q.kon ? 'p' : 'v'), vl = x.typ[kl]; out.push(cast(q.nazov), pole('Presah', vl == null ? null : vl, 'mm', v => S.zmen(M => { const t = typVModeli(M, x); for (const j of sumerne ? [0, 1] : [q.kon]) nastavPresah(t, x, q.pas, j, v); }), {prazdne: true, min: -1e5, placeholder: mm(q.presah || 0)})); }

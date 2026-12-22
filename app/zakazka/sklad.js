@@ -1,0 +1,28 @@
+// Okno Sklad – provizórny sklad reziva (22. 12. používateľ: „vytvor provizórne aj sklad s rezivami“): vľavo kupovaná dĺžka, deliace body, preprava a prierezy na sklade, vpravo čo z neho treba na tento projekt.
+// Údaje sú v projekte (rezivo – model/delenie.js), počítač si ich pamätá pre ďalší nový projekt. Vlastník: tento súbor; zvonka skladKarta({stav}) → {prvok, zrus}.
+import {h} from '../spolocne/ui.js';
+import {pole, cast} from './polia.js';
+import {drevaModelu} from '../model/dreva.js';
+import {platneRezivo} from '../model/delenie.js';
+import {vykazReziva} from '../model/vykaz.js';
+import {PREPRAVA} from '../model/ciapka.js';
+import {zapamatajRezivo} from '../spolocne/skratky.js';
+
+const cislo = v => v.toLocaleString('sk-SK');
+export function skladKarta({stav: S}) {
+  const lavo = h('div', {trieda: 'sk-l'}), pravo = h('div', {trieda: 'sk-p'}), prvok = h('div', {trieda: 'sk'}, h('h1', {}, 'Sklad reziva'), h('div', {trieda: 'sk-s'}, lavo, pravo));
+  const zmen = fn => { S.zmen(M => { fn(M.rezivo); M.rezivo = platneRezivo(M.rezivo); }); zapamatajRezivo(S.p.model.rezivo); };
+  function novy() { const a = h('input', {inputmode: 'numeric', placeholder: 'šírka', 'aria-label': 'nová šírka'}), b = h('input', {inputmode: 'numeric', placeholder: 'výška', 'aria-label': 'nová výška'}), pridaj = () => { const v = [+a.value, +b.value]; if (v.every(x => x > 0) && !S.p.model.rezivo.prierezy.some(q => q[0] === v[0] && q[1] === v[1])) zmen(r => { r.prierezy.push(v); r.prierezy.sort((p, q) => p[0] - q[0] || p[1] - q[1]); }); };
+    for (const i of [a, b]) i.addEventListener('keydown', ev => { if (ev.key === 'Enter') pridaj(); ev.stopPropagation(); }); return h('div', {trieda: 'rp-r sk-novy'}, h('button', {type: 'button', trieda: 'pk-odkaz', 'data-sklad-pridaj': '', onclick: pridaj}, '+ Pridať prierez'), h('div', {trieda: 'rp-dv'}, a, h('i', {}, '×'), b)); }
+  function kresli() {
+    if (prvok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
+    const m = S.p.model, r = m.rezivo, daj = k => v => zmen(x => { x[k] = v; }), L = vykazReziva(drevaModelu(m.prvky, m.typy, m.podlazia), r);
+    lavo.replaceChildren(cast('Rezivo'), pole('Kupovaná dĺžka', r.dl, 'mm', daj('dl'), {min: 1000}), pole('Rezerva na rez', r.rez, 'mm', daj('rez'), {min: 0}), pole('Deliace body po', r.krok, 'mm', daj('krok'), {min: 50}), pole('Plech od uzla aspoň', r.uzol, 'mm', daj('uzol'), {min: 0}),
+      h('p', {trieda: 'sk-body', 'data-sklad-body': ''}, Array.from({length: 40}, (_, i) => r.dl - r.rez - i * r.krok).filter(v => v > 0).reverse().map(cislo).join(' · ')),
+      cast('Preprava'), pole('Najväčšia výška', r.vyska, 'mm', daj('vyska'), {prazdne: true, min: 500, placeholder: PREPRAVA.join(' / ')}),
+      cast('Prierezy na sklade'), h('div', {trieda: 'sk-prierezy'}, r.prierezy.map(([a, b]) => h('span', {'data-prierez': a + 'x' + b}, a + ' × ' + b, h('button', {type: 'button', title: 'odobrať', 'aria-label': 'odobrať ' + a + ' × ' + b, onclick: () => zmen(x => { x.prierezy = x.prierezy.filter(q => q[0] !== a || q[1] !== b); })}, '×')))), novy());
+    pravo.replaceChildren(cast('Treba na projekt'), h('div', {trieda: 'sk-tab'}, ...['Prierez', 'Kusov', 'Bežné m', 'Dosiek'].map(t => h('b', {}, t)), ...L.flatMap(x => [h('span', {trieda: x.naSklade ? '' : 'zle', title: x.naSklade ? null : 'prierez nie je na sklade'}, x.a + ' × ' + x.b), ...[x.kusov, x.bm, x.dosiek].map(v => h('span', {}, cislo(v)))])),
+      L.some(x => !x.naSklade) ? h('p', {trieda: 'sk-zle'}, 'Červený prierez nie je na sklade') : '');
+  }
+  kresli(); const odhlas = S.naZmenu(kresli); return {prvok, zrus() { if (odhlas) odhlas(); }};
+}

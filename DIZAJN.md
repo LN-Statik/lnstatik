@@ -32,3 +32,4 @@
 - Rez: modré body = obrys na vonkajšej hrane, červené = spoločné uzly výplne na vnútornej hrane pásu, šípky na koncoch prúta (v osi = celý / zarezaný, po bokoch = tá hrana ide uzlom); výber body nemení, modré a červené sú rovnako výrazné; osi reziva jemné modré (22. 12.).
 - Dolná lišta v strede celej plochy, ľavý panel končí nad ňou (22. 12.). Lišta nemení šírku – dlhší zoznam ide do ponuky nad tlačidlom.
 - Nápoveda (22. 12.): názov tučne, pod ním najviac 3–4 krátke kroky, klávesy ako štítky; žiadna tabuľka prehliadača.
+- Čísla na ploche (presahy, sklony strechy – 22. 12. používateľ: „menej nápadne a decentne“): 11 px, sivé, bez pozadia, pozdĺž hrany ako kóta; rozsvietia sa až pod kurzorom.

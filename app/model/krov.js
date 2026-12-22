@@ -6,19 +6,24 @@
 //   typ P1… {s × v väznica, stlpiky, ss × sv, prvy (os prvého a posledného stĺpika od konca), roz (najväčší rozostup), pata (nad vrchom stien), pasiky, ps × pv, pr (rameno)}
 //   Krokva: horná hrana na strešnej rovine, až po okraj strechy (presah), v hrebeni zvislý rez; kde leží na pomúrnici alebo väznici, má zárez (najviac do polovice – hlbšie je to prienik). Len na úsekoch, ktoré v smere väzby stúpajú.
 // Vlastník: tento súbor (tvar, bez statiky); zvonka TYP_KROVU, TYP_VAZNICE, typKrovu, platneTypyKrovu, krovy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, dreva, tvar | chyba}],
-//   osadenie(prvky, typ, podlazia, strecha) → výška odkvapu (dz), dosadnutie(prvky, typy, podlazia, väznica) → z pod krokvami | null, hreben(prvky, podlazia, väznica) → vzdialenosť od hrebeňa | null.
+//   osadenie(prvky, typ, podlazia, strecha) → výška odkvapu (dz), vyskaNaPomurnici(typ, sklon, zp, sp, zs, ss), dosadnutie(prvky, typy, podlazia, väznica) → z pod krokvami | null, hreben(prvky, podlazia, väznica) → vzdialenosť od hrebeňa | null.
 import {odcitaj, jednotkovy, kolmy, plus, dlzka, orez, plocha} from './rovina.js';
+import {presahHrany} from './strecha.js';
 import {rozsah, usekyStrechy, naCiare, poOkraj, podklady, EPS} from './podklad.js';
 import {platnePruty, telesaPrutov, uzlyPrutov} from './pruty.js';
 import {posunuta, ciara} from './pasy.js';
+import {pokles} from './nadvaznost.js';
+import {predpona, KRATKE} from './druhy.js';
+import {smerUhla, dlzkaUkosu, rovinaRezu, koncePodlaObrysu} from './ukosy.js';
 
 export const TYP_KROVU = {ks: 100, kv: 160, zarez: 30, kl: false, kls: 60, klv: 180, klz: 2000, klm: 0, tram: false, ts: 200, tv: 250};
+export const KROKVICKA = {ks: 45, kv: 120, zarez: 0};      // nový typ krokvičky (KR, NK): jedna krokva na väzníkoch
 export const TYP_VAZNICE = {s: 155, v: 185, stlpiky: false, ss: 160, sv: 160, prvy: 500, roz: 3500, pata: 0, pasiky: false, ps: 100, pv: 130, pr: 700};
 const NULA = new Set(['klz', 'klm', 'zarez', 'prvy', 'pata']);      // hodnoty, ktoré smú byť 0
-const typZ = (T, pismeno, id, vzor) => (T || []).find(t => t.id === id) || (T || []).find(t => t.id[0] === pismeno) || {id: pismeno + '1', ...vzor};
+const typZ = (T, pismeno, id, vzor) => (T || []).find(t => t.id === id) || (T || []).find(t => predpona(t.id) === pismeno) || {id: pismeno + '1', ...vzor};
 export const typKrovu = (typy, id) => typZ(typy, 'K', id, TYP_KROVU), typVaznice = (typy, id) => typZ(typy, 'P', id, TYP_VAZNICE);
-export const platneTypyKrovu = T => T.filter(t => t && /^[KP]\d+$/.test(t.id)).map(t => { const o = {id: t.id}; for (const [k, z] of Object.entries(t.id[0] === 'K' ? TYP_KROVU : TYP_VAZNICE))
-  o[k] = typeof z === 'boolean' ? (typeof t[k] === 'boolean' ? t[k] : z) : Number.isFinite(t[k]) && (t[k] > 0 || (t[k] === 0 && NULA.has(k))) ? t[k] : z; if (t.id[0] === 'K' && Array.isArray(t.pruty)) o.pruty = platnePruty(t.pruty); return o; });
+export const platneTypyKrovu = T => T.filter(t => t && /^(K|KR|NK|P)\d+$/.test(t.id)).map(t => { const o = {id: t.id}; for (const [k, z] of Object.entries(predpona(t.id) !== 'P' ? TYP_KROVU : TYP_VAZNICE))
+  o[k] = typeof z === 'boolean' ? (typeof t[k] === 'boolean' ? t[k] : z) : Number.isFinite(t[k]) && (t[k] > 0 || (t[k] === 0 && NULA.has(k))) ? t[k] : z; if (predpona(t.id) !== 'P' && Array.isArray(t.pruty)) o.pruty = platnePruty(t.pruty); return o; });
 
 const stredP = p => [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2], os = p => { const u = jednotkovy(odcitaj(p.b, p.a)); return {u, n: kolmy(u), L: dlzka(odcitaj(p.b, p.a))}; };
 const obdlznik = (P, u, n, od, po, k) => [plus(plus(P, u, od), n, -k), plus(plus(P, u, po), n, -k), plus(plus(P, u, po), n, k), plus(plus(P, u, od), n, k)];
@@ -56,20 +61,25 @@ function tvarVaznice(p, typ, Pk) {
 
 function tvarVazby(p, typ, Pk, vaznice) {
   const {u, n, L} = os(p), nad = Pk.strechaNad(p.pd, p.a, u, 0, L); if (!nad) return {chyba: 'Nad väzbou nie je strešná rovina.'};
-  const U = poOkraj(p.a, u, L, nad); if (!U || !U.length) return {chyba: 'Nad väzbou nie je strešná rovina.'};
-  const S0 = U[0][0], S1 = U[U.length - 1][1], {kv} = typ;
+  // krokvička (KR, NK) ide len medzi svojimi bodmi; po okraj strechy len tam, kde strecha hneď za bodom končí
+  const kratka = KRATKE.has(predpona(typ.id)), smery = [p.ra, p.rb].map(f => f == null ? null : smerUhla(f)), uk = smery.map(v => v ? dlzkaUkosu(typ.ks, u, v) : 0);
+  let U = poOkraj(p.a, u, L, nad); if (!U || !U.length) return {chyba: 'Nad väzbou nie je strešná rovina.'}; const okraj = Math.max(...nad.r.hrany.map((_, i) => presahHrany(nad.r, i))) * 1.5 + 50;
+  U = U.map(x => [kratka && U[0][0] < -okraj || smery[0] ? Math.max(x[0], -uk[0]) : x[0], kratka && U[U.length - 1][1] > L + okraj || smery[1] ? Math.min(x[1], L + uk[1]) : x[1], x[2], x[3] - pokles(p.a, u, (x[0] + x[1]) / 2, typ.ks, nad.plochy)]).filter(x => x[1] - x[0] > EPS); if (!U.length) return {chyba: 'Nad väzbou nie je strešná rovina.'};
+  const okr = koncePodlaObrysu(p.a, u, typ.ks, U[0][0], U[U.length - 1][1], nad.obrys || []); U[0][0] = okr.od; U[U.length - 1][1] = okr.po;
+  const S0 = U[0][0], S1 = U[U.length - 1][1], {kv} = typ, stred = plus(p.a, u, (S0 + S1) / 2), ukosy = [0, 1].flatMap(i => smery[i] ? [rovinaRezu(i ? p.b : p.a, smery[i], stred)] : okr.rezy[i]);
   const steny = Pk.opory(nad.pd).map(o => naCiare(p.a, u, S0, S1, o)).filter(Boolean).sort((a, b) => a.s0 - b.s0);
   const V = vaznice.filter(x => x.tvar && x.p.pd === p.pd).map(x => { const k = x.sirka / 2, r = rozsah(p.a, u, S0, S1, obdlznik(x.p.a, x.u, x.n, 0, x.tvar.S[1], k)); return r && r[1] - r[0] > 1 ? {s0: r[0], s1: r[1], s: (r[0] + r[1]) / 2, z: x.tvar.z1, z0: x.tvar.zv, x} : null; }).filter(Boolean).sort((a, b) => a.s0 - b.s0);
   // zárez najviac do polovice krokvy; hlbšia podpora krokvu nezareže a ukáže sa ako prienik
   const zarez = o => o.z - Math.min(spodok(U, o.s0, kv), spodok(U, o.s1, kv)), opory = steny.concat(V).filter(o => zarez(o) <= kv / 2 * Math.hypot(1, usekV(U, (o.s0 + o.s1) / 2)[2]));
-  const casti = [], pridaj = (meno, B, k0, k1) => { if (B.length >= 3 && Math.abs(plocha(B)) > 100) casti.push({meno, B, k0, k1, P: p.a, u, n}); };
+  const casti = [], pridaj = (meno, B, k0, k1) => { if (B.length >= 3 && Math.abs(plocha(B)) > 100) casti.push({meno, B, k0, k1, P: p.a, u, n, ...(meno === 'krokva' && ukosy.length ? {rezy: ukosy} : {})}); };
   // krokvy: spodná hrana = spodok krokvy zdvihnutý v miestach podpôr (zárez)
   const krokvy = U.filter(x => Math.abs(x[2]) > 1e-6);
   for (const [a, b, k, q] of krokvy) {
     const zp = kv * Math.hypot(1, k), f = s => k * s + q - zp, X = new Set([a, b]); for (const o of opory) for (const s of [o.s0, o.s1, (o.z + zp - q) / k]) if (s > a && s < b && s >= o.s0 - 1e-6 && s <= o.s1 + 1e-6) X.add(s);
     const R = [...X].sort((x, y) => x - y), D = [], bod = (s, z) => { const l = D[D.length - 1]; if (!l || Math.hypot(l[0] - s, l[1] - z) > 0.01) D.push([s, z]); };
     for (let i = 0; i < R.length - 1; i++) { const m = (R[i] + R[i + 1]) / 2, o = opory.filter(x => m > x.s0 && m < x.s1 && x.z > f(m)).sort((x, y) => y.z - x.z)[0]; bod(R[i], o ? o.z : f(R[i])); bod(R[i + 1], o ? o.z : f(R[i + 1])); }
-    pridaj('krokva', [...D, [b, k * b + q], [a, k * a + q]], -typ.ks / 2, typ.ks / 2);
+    const kolmo = predpona(typ.id) === 'NK' && a === S0 && a > -1 && k > 0 ? a - kv * k / Math.hypot(1, k) : a, B = [...D, [b, k * b + q], [kolmo, k * kolmo + q]];      // nárožná krokvička začína kolmo na os – v priamke za nárožným väzníkom
+    pridaj('krokva', B, -typ.ks / 2, typ.ks / 2);
   }
   if (!krokvy.length) return {chyba: 'V smere väzby strecha nestúpa – krokvy tu nevzniknú.'};
   const podStrechou = B => { for (const [, , k, q] of U) if (Math.abs(k) > 1e-6) B = orez(B, -k, 1, -q); return B; }, podKrokvou = B => { for (const [, , k, q] of krokvy) B = orez(B, -k, 1, kv * Math.hypot(1, k) - q); return B; };
@@ -92,11 +102,14 @@ export function krovy(prvky, typy, podlazia) {
   return V.concat(K.map(p => { const {u, n} = os(p), typ = typKrovu(typy, p.tid); return Object.assign({p, typ, u, n, sirka: typ.ks, znacka: typ.id}, tvarVazby(p, typ, Pk, V)); }));
 }
 
+// výška strešnej roviny (v mieste 0), pri ktorej krokva sedí na pomúrnici (vrch zp, vonkajší okraj sp) so zárezom typu; do rohu steny (vrch zs, okraj ss) nesmie – zárez sa zmenší, najviac na nulu (22. 12. používateľ: „kolízia so stenou je tiež kolízia“)
+export function vyskaNaPomurnici(typ, k, zp, sp, zs, ss) { const h = typ.kv * Math.hypot(1, k), v = zp - typ.zarez + h - k * sp; return Math.max(v, Math.min(v + typ.zarez, zs + h - k * ss)); }
 // výška odkvapu nad stenou (dz), pri ktorej majú krokvy na pomúrnici práve zárez typu; najvyššia zo všetkých šikmých hrán, null = pod strechou nie je stena
 export function osadenie(prvky, typ, podlazia, r) {
   const Pk = podklady(prvky, podlazia), O = Pk.opory(Pk.pd(r.pd).id), z0 = Pk.pd(r.pd).z + Pk.pd(r.pd).h; let dz = null;
   r.body.forEach((A, i) => { const B = r.body[(i + 1) % r.body.length], x = r.hrany[i]; if (!x || x.d === 'stit') return; const k = Math.tan(x.u * Math.PI / 180), dnu = kolmy(jednotkovy(odcitaj(B, A)));
-    for (const f of [0.3, 0.5, 0.7]) { const P = plus(A, odcitaj(B, A), f), R = O.map(o => [rozsah(P, dnu, -600, 1500, o.B), o.z]).filter(q => q[0] && q[0][1] - q[0][0] > 1).sort((a, b) => a[0][0] - b[0][0])[0]; if (!R) continue;
-      const v = R[1] - typ.zarez + typ.kv * Math.hypot(1, k) - k * R[0][0] - z0; if (dz == null || v > dz) dz = v; } });
+    for (const f of [0.3, 0.5, 0.7]) { const P = plus(A, odcitaj(B, A), f), R = O.map(o => [rozsah(P, dnu, -600, 1500, o.B), o.z, rozsah(P, dnu, -600, 1500, o.stena), o.zs]).filter(q => q[0] && q[0][1] - q[0][0] > 1).sort((a, b) => a[0][0] - b[0][0])[0]; if (!R) continue;
+      const v = vyskaNaPomurnici(typ, k, R[1], R[0][0], R[3], R[2] ? R[2][0] : R[0][0]) - z0;
+      if (dz == null || v > dz) dz = v; } });
   return dz == null ? null : Math.round(dz);
 }

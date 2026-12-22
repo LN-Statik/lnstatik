@@ -1,4 +1,4 @@
-// Čo je na obrazovke pod kurzorom a vo výberovom okne (px) – kresba podľa vzdialenosti od čiary, okno podľa obrysov prvkov.
+// Čo je na obrazovke pod kurzorom a vo výberovom okne (px) – kresba podľa vzdialenosti od čiary, okno podľa obrysov prvkov (v 3D podľa ich telies).
 // Vlastník: tento súbor; zvonka zasah({SC, S, Z, m3, plocha}) → {kresbaPod(ev) → id | null, prvkyVOkne([x0, y0, x1, y1], dotyk) → [id…]}.
 import * as THREE from '../vendor/three.module.min.js';
 import {jeKresba, druhKresby, ciaryKresby} from '../model/kresba.js';
@@ -22,6 +22,7 @@ export function zasah({SC, S, Z, m3, plocha}) {
   // obrysy prvkov na obrazovke (px) – len tie, ktoré sa dajú vybrať
   function prvkyVOkne(R, dotyk) {
     const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], T = telesaStien(m.prvky.filter(p => p.typ === 'stena')), out = [];
+    if (SC.aktualnyPohlad() === '3d') return prvkyVOkne3(R, dotyk);
     const naObr = (B, z) => B.map(b => SC.naObrazovku(v3(b, z)));
     for (const p of m.prvky) {
       let B = null;
@@ -32,6 +33,16 @@ export function zasah({SC, S, Z, m3, plocha}) {
       if (jeKresba(p) && Z.vybratelny(p, druhKresby(p))) L = ciaryKresby(p, true).map(([Q]) => naObr(Q, pd(p.pd).z));
       if (L.length && (dotyk ? L.some(Q => prekryva(Q, R)) : L.every(Q => Q.every(([x, y]) => x >= R[0] && x <= R[2] && y >= R[1] && y <= R[3])))) out.push(p.id);
     }
+    return out;
+  }
+  // 3D: skutočné telesá na obrazovke – celé vnútri, alebo ktorýkoľvek ich trojuholník sa okna dotýka
+  function prvkyVOkne3(R, dotyk) {
+    const out = [], vnutri = q => q[0] >= R[0] && q[0] <= R[2] && q[1] >= R[1] && q[1] <= R[3], telesa = new Map(); for (const o of m3.objekty()) { const id = o.userData.id.split(':')[0]; (telesa.get(id) || telesa.set(id, []).get(id)).push(o); }
+    for (const p of S.p.model.prvky) { const L = telesa.get(p.id); if (L) { let vsetko = true, dotkne = false;
+        for (const o of L) { const P = o.geometry.attributes.position, I = o.geometry.index, B = Array.from({length: P.count}, (_, i) => SC.naObrazovku(new THREE.Vector3().fromBufferAttribute(P, i))); if (!B.every(vnutri)) vsetko = false;
+          if (dotyk && !dotkne) for (let i = 0, n = I ? I.count : P.count; i < n && !dotkne; i += 3) dotkne = prekryva([0, 1, 2].map(k => B[I ? I.getX(i + k) : i + k]), R); }
+        if (dotyk ? dotkne : vsetko) out.push(p.id); }
+      else if (jeKresba(p) && Z.vybratelny(p, druhKresby(p))) { const L2 = ciaryKresby(p, true).map(([Q]) => Q.map(b => SC.naObrazovku(v3(b, pdId(p.pd).z)))); if (L2.length && (dotyk ? L2.some(Q => prekryva(Q, R)) : L2.every(Q => Q.every(vnutri)))) out.push(p.id); } }
     return out;
   }
   // vypuklý mnohouholník a obdĺžnik sa prekrývajú (oddeľujúca os)

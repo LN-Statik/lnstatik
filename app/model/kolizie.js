@@ -7,6 +7,8 @@ import {odcitaj, vektorovy, dlzka, skalar, orez, plocha} from './rovina.js';
 import {telesaStien} from './steny.js';
 import {telesaPom} from './pomurnica.js';
 import {podorysDreva} from './dreva.js';
+import {vDreve} from './ukosy.js';
+import {predpona} from './druhy.js';
 
 const TOL = 1;      // mm – menšie presahy sú zaokrúhlenie, nie chyba
 
@@ -49,24 +51,26 @@ export function kolizieTelies(T, V = []) {
 function pas(d, B) {
   const L = B.map(q => { const e = odcitaj(q, d.P); return [skalar(e, d.u), skalar(e, d.n)]; }), a = d.k0 + TOL, b = d.k1 - TOL;
   if (L.every(q => q[1] >= b) || L.every(q => q[1] <= a)) return null;      // rýchle vylúčenie (rovnobežný rad)
-  const Q = orez(orez(L, 0, 1, -b), 0, -1, a); if (Q.length < 3 || Math.abs(plocha(Q)) < 1) return null;
+  const Q = (d.rezy || []).reduce((q, r) => { const [x, y, z] = vDreve(r, d.P, d.u, d.n); return q.length < 3 ? q : orez(q, x, y, -z); }, orez(orez(L, 0, 1, -b), 0, -1, a)); if (Q.length < 3 || Math.abs(plocha(Q)) < 1) return null;
   const S = Q.map(q => q[0]), r = [Math.min(...S), Math.max(...S)]; return r[1] - r[0] > 2 * TOL ? [r[0] + TOL, r[1] - TOL] : null;
 }
 // výšky dreva v úseku r: [od, do] alebo null
 function vysky(d, r) { const Q = orez(orez(d.B, 1, 0, -r[1]), -1, 0, r[0]); if (Q.length < 3) return null; const Z = Q.map(q => q[1]); return [Math.min(...Z), Math.max(...Z)]; }
-const cezSeba = (a, b) => a && b && Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > TOL;
+// nárožné drevo leží na nosnom väzníku dolnou hranou – kvôli hrúbke doň zasiahne o pár mm (na výrobných výkresoch 9 mm); väčší zásah je chyba
+const NAROZNE = new Set(['PN', 'NK']), DOSADNUTIE = 12, vola = (x, y) => [[x, y], [y, x]].some(([a, b]) => NAROZNE.has(predpona(a.p.tid)) && b.p.typ === 'vaznik' && predpona(b.p.tid) === 'V') ? DOSADNUTIE : TOL;
+const cezSeba = (a, b, tol = TOL) => a && b && Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > tol;
 const obal = (B, z0, z1) => { const X = B.map(q => q[0]), Y = B.map(q => q[1]); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y), z0, z1]; }, daleko = (a, b) => a[1] <= b[0] || b[1] <= a[0] || a[3] <= b[2] || b[3] <= a[2] || a[5] <= b[4] || b[5] <= a[4];
 const sObalom = d => { const B = podorysDreva(d), Z = d.B.map(q => q[1]); return {d, B, o: obal(B, Math.min(...Z), Math.max(...Z))}; };
-const drevaCezSeba = (x, y) => { if (daleko(x.o, y.o)) return false; const r = pas(x.d, y.B), q = r && pas(y.d, x.B); if (!q || !cezSeba(vysky(x.d, r), vysky(y.d, q))) return false;
+const drevaCezSeba = (x, y, tol = TOL) => { if (daleko(x.o, y.o)) return false; const r = pas(x.d, y.B), q = r && pas(y.d, x.B); if (!q || !cezSeba(vysky(x.d, r), vysky(y.d, q), tol)) return false;
   if (Math.abs(vektorovy(x.d.u, y.d.u)) > 1e-6) return true;
   // drevá v rovnobežných rovinách sa môžu dotýkať šikmou hranou alebo krížiť kdekoľvek – porovnajú sa celé obrysy
   const smer = Math.sign(skalar(x.d.u, y.d.u)), o = skalar(odcitaj(y.d.P, x.d.P), x.d.u); return prekryvajuSa(x.d.B, y.d.B.map(p => [o + smer * p[0], p[1]])); };
-export function prienikyVnutri(x) { const D = x.dreva.map(sObalom), out = []; D.forEach((a, i) => D.slice(i + 1).forEach((b, j) => { if (drevaCezSeba(a, b)) out.push([a.d.meno, b.d.meno, i, i + 1 + j]); })); return out; }      // drevá jedného prvku medzi sebou → [názov, názov, poradie, poradie] (rez, test)
-const MENO = {vaznik: 'väzník', krov: 'väzba', vaznica: 'pozdĺžna väzba'};
+export function prienikyVnutri(x) { const D = x.dreva.filter(d => !d.ram).map(sObalom), out = []; D.forEach((a, i) => D.slice(i + 1).forEach((b, j) => { if (drevaCezSeba(a, b)) out.push([a.d.meno, b.d.meno, i, i + 1 + j]); })); return out; }      // drevá jedného prvku medzi sebou → [názov, názov, poradie, poradie] (rez, test)
+const MENO = {vaznik: 'väzník', krov: 'väzba', vaznica: 'pozdĺžna väzba', panel: 'panel'};
 function kolizieDriev(V, T) {
-  const out = [], P = V.map(x => { const D = x.dreva.map(sObalom), O = D.map(q => q.o), mm = (i, f) => f(...O.map(o => o[i])); return {x, D, o: [mm(0, Math.min), mm(1, Math.max), mm(2, Math.min), mm(3, Math.max), mm(4, Math.min), mm(5, Math.max)]}; }), TO = T.map(k => obal(k.B, k.z0, k.z1));
+  const out = [], P = V.map(x => { const D = x.dreva.map(d => d.ram ? d.doska : d).filter(Boolean).map(sObalom), O = D.map(q => q.o), mm = (i, f) => f(...O.map(o => o[i])); return {x, D, o: [mm(0, Math.min), mm(1, Math.max), mm(2, Math.min), mm(3, Math.max), mm(4, Math.min), mm(5, Math.max)]}; }), TO = T.map(k => obal(k.B, k.z0, k.z1));
   P.forEach((x, i) => { const m = MENO[x.x.p.typ];
     T.forEach((k, j) => { if (!daleko(x.o, TO[j]) && x.D.some(d => { if (daleko(d.o, TO[j])) return false; const r = pas(d.d, k.B); return r && cezSeba(vysky(d.d, r), [k.z0, k.z1]); })) out.push({a: x.x.p.id, b: k.id, preco: k.druh === 'pom' ? m + ' neleží na pomúrnici' : m + ' zasahuje do steny'}); });
-    for (const y of P.slice(i + 1)) if (!daleko(x.o, y.o) && x.D.some(a => y.D.some(b => drevaCezSeba(a, b)))) out.push({a: x.x.p.id, b: y.x.p.id, preco: 'idú cez seba – skráť alebo posuň jeden'}); });
+    for (const y of P.slice(i + 1)) if (!daleko(x.o, y.o) && x.D.some(a => y.D.some(b => drevaCezSeba(a, b, vola(x.x, y.x))))) out.push({a: x.x.p.id, b: y.x.p.id, preco: 'idú cez seba – skráť alebo posuň jeden'}); });
   return out;
 }

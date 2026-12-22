@@ -3,6 +3,10 @@
 import {ulozeny, pristup, projektyZPriecinka} from '../spolocne/priecinok.js';
 import {zbal, rozbal, PRIPONA} from './subor.js';
 import {novyProjekt, menoPriecinka, platneCislo, doplnModel} from './model.js';
+import {platneRezivo} from '../model/delenie.js';
+import {posledneRezivo} from '../spolocne/skratky.js';
+
+const zoSkladu = p => { const r = posledneRezivo(); if (r) p.model.rezivo = platneRezivo(r); };      // nový projekt začne s naposledy nastaveným skladom reziva
 
 const existuje = async (d, meno, druh) => { try { await (druh === 'file' ? d.getFileHandle(meno) : d.getDirectoryHandle(meno)); return true; } catch (e) { if (e && e.name === 'NotFoundError') return false; throw e; } };
 async function zapis(f, bajty) { const w = await f.createWritable(); try { await w.write(bajty); await w.close(); } catch (e) { await w.abort(); throw e; } }
@@ -12,7 +16,7 @@ export async function vytvor(P, L, udaje) {
   const cislo = String(udaje.cislo || '').trim().toUpperCase();
   if (!platneCislo(cislo)) throw new Error('Číslo projektu – len písmená a číslice, napr. 26ZK168.');
   if (L.some(p => p.cislo === cislo)) throw new Error(`Projekt ${cislo} už existuje.`);
-  const p = novyProjekt({cislo, nazov: String(udaje.nazov || '').trim(), klient: String(udaje.klient || '').trim(), miesto: String(udaje.miesto || '').trim()});
+  const p = novyProjekt({cislo, nazov: String(udaje.nazov || '').trim(), klient: String(udaje.klient || '').trim(), miesto: String(udaje.miesto || '').trim()}); zoSkladu(p);
   if (await pristup(P, true, true) !== 'granted') throw new Error('Bez povolenia úprav sa projekt nedá vytvoriť.');
   const meno = menoPriecinka(p);
   if (await existuje(P, meno)) throw new Error(`Priečinok „${meno}“ už existuje.`);
@@ -25,7 +29,7 @@ export async function vytvor(P, L, udaje) {
 // Kam: do priečinka projektov LNStatik (nový priečinok „číslo názov“), ak je zvolený; inak do priečinka tej zákazky. Nikdy neprepíše existujúci súbor.
 // lns = priečinok projektov LNStatik alebo null, koren = priečinok Projekty (v ňom je zákazka z.d). Prevod stien a strechy z podkladov príde neskôr.
 export async function importuj({lns, koren}, z, udaje) {
-  const p = novyProjekt({cislo: z.cislo, nazov: String(udaje.nazov || '').trim(), klient: String(udaje.klient || '').trim(), miesto: String(udaje.miesto || '').trim(), zdroj: 'import'});
+  const p = novyProjekt({cislo: z.cislo, nazov: String(udaje.nazov || '').trim(), klient: String(udaje.klient || '').trim(), miesto: String(udaje.miesto || '').trim(), zdroj: 'import'}); zoSkladu(p);
   let d;
   if (lns) { if (await pristup(lns, true, true) !== 'granted') throw new Error('Bez povolenia úprav sa projekt nedá vytvoriť.');
     const meno = menoPriecinka(p); if (await existuje(lns, meno)) throw new Error(`Priečinok „${meno}“ už existuje.`); d = await lns.getDirectoryHandle(meno, {create: true}); }

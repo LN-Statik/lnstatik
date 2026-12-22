@@ -251,6 +251,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-uroven .nazov{fill:#7C8792;font-size:10.5px}
 .rz-uroven.hlavna path{stroke:#C75A6E}
 .rz-uroven.hlavna .trojuh{fill:#C75A6E}
+.rz-spoj{fill:none;stroke:#2B2014;stroke-width:1.8;pointer-events:none}
 .rz-osa{fill:none;stroke:#3F6BB5;stroke-width:.9;stroke-opacity:.42;pointer-events:none}
 .rz-sipka-t{stroke-linejoin:round;pointer-events:none}
 .rz-sipka-d{fill:transparent}
@@ -271,6 +272,27 @@ input::placeholder{color:#6E737B;font-weight:400}
 .mimo{opacity:.3;pointer-events:none}
 .rz-obr.kresli .rz-vyber,.rz-obr.kresli .rz-pom{pointer-events:none}
 .kz{width:300px}
+.zpn-sklad{width:min(980px,calc(100% - 48px));height:min(640px,calc(100% - 48px))}
+.sk{height:100%;box-sizing:border-box;padding:22px 24px;display:flex;flex-direction:column;overflow:hidden}
+.sk h1{margin:0 0 10px;font-size:17px;font-weight:650;color:#F1F2F4}
+.sk-s{flex:1;min-height:0;display:grid;grid-template-columns:320px 1fr;gap:32px}
+.sk-l,.sk-p{overflow-y:auto;overflow-x:hidden;padding-right:8px}
+.sk-body{margin:6px 0 0;font-size:11.5px;line-height:1.6;color:#8A96A3}
+.sk-prierezy{display:flex;flex-wrap:wrap;gap:6px}
+.sk-prierezy span{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 4px 0 10px;border-radius:8px;background:rgba(255,255,255,.06);color:#E8EEF5;font-size:12px;font-weight:600}
+.sk-prierezy button{width:18px;height:18px;padding:0;border:0;border-radius:5px;background:none;color:#6E7885;cursor:pointer}
+.sk-prierezy button:hover{color:#E8EEF5}
+.sk-novy{margin-top:8px}
+.sk-novy button{justify-self:start}
+.sk-tab{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;font-size:12.5px;color:#C9D1DC}
+.sk-tab>*{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);text-align:right}
+.sk-tab>:nth-child(4n+1){text-align:left;font-weight:600}
+.sk-tab b{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#6E7885}
+.sk-tab .zle,.sk-zle{color:#E5484D}
+.sk-zle{font-size:12px}
+.kz-r{display:flex;align-items:center;justify-content:space-between;padding:2px 8px 8px;font-size:12px;color:#C9D1DC}
+.rp-r.rp-zle .rp-hodn{color:#E5484D}
+.rp-viac{display:block;padding:6px 0;text-align:left}
 .kz-zoz{max-height:240px;overflow-y:auto;overflow-x:hidden}
 .zd-g .kz-zoz button{width:100%;height:auto;display:block;padding:7px 8px;border-radius:8px;text-align:left;font-size:12px}
 .zd-g .kz-zoz button:hover{background:rgba(255,255,255,.06)}
@@ -339,6 +361,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rp-odkvap .stena,.rp-odkvap-m .stena{fill:#3A4450;stroke:#667480}
 .rp-odkvap .pom,.rp-odkvap-m .pom{fill:#A1A19F}
 .rp-odkvap .drevo,.rp-odkvap-m .drevo{fill:#CDB28A;stroke:#5C4527;stroke-width:.8}
+.rp-odkvap .drevo.zle{stroke:#E5484D;stroke-width:1.6}
 .rp-odkvap .rovina,.rp-odkvap-m .rovina{fill:none;stroke:#737C87;stroke-width:1.4}
 .rp-odkvap .uroven{fill:none;stroke:#C75A6E;stroke-width:1}
 .rp-odkvap .stenova{stroke:#7C8792;stroke-dasharray:4 4}
@@ -431,6 +454,10 @@ input::placeholder{color:#6E737B;font-weight:400}
 .lp-akt{width:8px;height:8px;margin:0 4px;flex:none;border-radius:50%;border:1.5px solid #6E737B}
 .lp-hl-r.on .lp-akt{border-color:#B03A48;background:#B03A48}
 .lp-ctx+.lp-sk{border-top:0;padding-top:0}
+.lp-ostatne{display:flex;align-items:center;gap:8px;width:100%;height:30px;margin-top:4px;padding:0 6px;border:0;border-top:1px solid rgba(255,255,255,.06);background:none;color:#8A96A3;font-family:inherit;font-size:12px;cursor:pointer}
+.lp-ostatne:hover{color:#E8EEF5}
+.lp-ostatne svg{transition:transform .15s}
+.lp-ostatne.otv svg{transform:rotate(90deg)}
 .lp-sk{padding:6px 0 4px;border-top:1px solid rgba(255,255,255,.06)}
 .lp-sk:first-child{border-top:0;padding-top:0}
 .lp-skh{display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 6px 0 8px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8A96A3}
@@ -576,10 +603,10 @@ i.zpn-x{display:block}
 .lp-vys .lp-uprava,.pk-karta{background:rgba(10,11,13,.62)}
 /* presahy vybratej strechy – čísla na ploche pri každej strane */
 .zp-presahy{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
-.zp-presahy > *{position:absolute;left:0;top:0;box-sizing:border-box;width:52px;height:22px;padding:0;border:0;border-radius:7px;background:rgba(16,17,20,.82);color:#CFC6F5;font-family:inherit;font-size:12px;font-weight:650;text-align:center;pointer-events:auto}
-.zp-presahy button{cursor:pointer}
-.zp-presahy button:hover{background:#2A2836;color:#fff}
-.zp-presahy input{outline:0;color:#fff;box-shadow:0 0 0 1px #737C87}
+.zp-presahy > *{position:absolute;left:0;top:0;box-sizing:border-box;height:18px;padding:0 5px;border:0;border-radius:5px;background:none;color:#7F8A97;font-family:inherit;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;text-align:center;pointer-events:auto}
+.zp-presahy button{cursor:pointer;transition:color .12s}
+.zp-presahy button:hover{color:#F1F2F4}
+.zp-presahy input{width:44px;outline:0;color:#fff;background:#17191D;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
 .nap{position:fixed;z-index:1000;max-width:270px;padding:9px 12px 10px;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:rgba(18,20,23,.97);box-shadow:0 10px 28px rgba(0,0,0,.5);color:#AEB7C2;font-size:12px;line-height:1.35;pointer-events:none}
 .nap[hidden]{display:none}
 .nap b{display:flex;align-items:center;gap:8px;color:#F2F4F6;font-size:12.5px;font-weight:650}

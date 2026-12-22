@@ -1,6 +1,7 @@
 // Pracovná plocha zákazky – JEDNA scéna (os Z hore, metre), dva pohľady na ňu:
-//   3D: perspektíva · ľavé tlačidlo otáča (dookola vo všetkých smeroch, aj pohľad zospodu; okolo stredu modelu, keď ho vidno celý, inak okolo miesta pod kurzorom) · pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
-//   2D: pohľad zhora · ľavé ťahanie = výberové okno (21. 12. používateľ: „ako v autocade“) · stredné (koliesko) posúva · koliesko približuje k bodu pod kurzorom
+//   3D: perspektíva · Ctrl + ľavé tlačidlo otáča (22. 12. používateľ: „aby sa ľavým dali označovať prvky“; dookola vo všetkých smeroch, aj pohľad zospodu; okolo stredu modelu, keď ho vidno celý, inak okolo miesta pod kurzorom) · pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
+//   ľavé ťahanie = výberové okno v 2D aj 3D (21. 12. používateľ: „ako v autocade“)
+//   2D: pohľad zhora · stredné (koliesko) posúva · koliesko približuje k bodu pod kurzorom
 //   touchpad (2D aj 3D): dva prsty posúvajú · roztiahnutie / stiahnutie prstov približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
 // Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box) → {pohlad, mriezka, domov, zrus,
@@ -67,7 +68,7 @@ export function scena(box) {
   el.addEventListener('contextmenu', ev => ev.preventDefault());
   // dvojklik kolieskom = celý pohľad (21. 12. používateľ); stredné tlačidlo prehliadač inak nepoužije (posúvanie stránky)
   el.addEventListener('mousedown', ev => { if (ev.button === 1) ev.preventDefault(); });
-  el.addEventListener('pointerdown', ev => { if (ev.button === 1) { const t = performance.now(); if (t - stredne < DVOJKLIK_MS) { stredne = 0; dvojklikKolieska(); } else stredne = t; } el.setPointerCapture(ev.pointerId); tah = {zmysel: Math.cos(elev) < 0 ? -1 : 1, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0, okno: pohlad === '2d' && ev.button === 0, stoji: pohlad === '2d' && ev.button === 2, tlacidlo: ev.button, hlbka: hlbkaPod(ev)}; });      // 2D: ľavé = okno, pravé = len klik
+  el.addEventListener('pointerdown', ev => { if (ev.button === 1) { const t = performance.now(); if (t - stredne < DVOJKLIK_MS) { stredne = 0; dvojklikKolieska(); } else stredne = t; } el.setPointerCapture(ev.pointerId); tah = {zmysel: Math.cos(elev) < 0 ? -1 : 1, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0 && (ev.ctrlKey || ev.metaKey), okno: ev.button === 0 && !(pohlad === '3d' && (ev.ctrlKey || ev.metaKey)), stoji: pohlad === '2d' && ev.button === 2, tlacidlo: ev.button, hlbka: hlbkaPod(ev)}; });      // 2D: pravé = len klik
   el.addEventListener('pointermove', ev => {
     if (!tah) { pohyb(ev); return; } if (!tah.zacal) { if (Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0) <= KLIK_PX) return; tah.zacal = true; }
     const dx = ev.clientX - tah.x, dy = ev.clientY - tah.y; tah.x = ev.clientX; tah.y = ev.clientY;

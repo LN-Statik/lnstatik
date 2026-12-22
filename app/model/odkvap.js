@@ -7,7 +7,8 @@
 import {presahHrany} from './strecha.js';
 import {podklady, rozsah} from './podklad.js';
 import {typyDruhu, predvolenyTyp} from './dreva.js';
-import {osadenie} from './krov.js';
+import {PODDRUHY, predpona} from './druhy.js';
+import {osadenie, vyskaNaPomurnici} from './krov.js';
 import {odcitaj, jednotkovy, kolmy, plus} from './rovina.js';
 
 export const ULOZENIA = [['krokva', 'Krokva', 'krokva na pomúrnici'], ['hp', 'HP', 'väzník – presah horným pásom'], ['sp', 'SP', 'väzník – presah dolným pásom']];
@@ -15,7 +16,7 @@ const tg = u => Math.tan(u * Math.PI / 180), sikme = r => r.hrany.map((x, i) => 
 const pokles = r => Math.max(0, ...sikme(r).map(([x, i]) => presahHrany(r, i) * tg(x.u)));
 
 // typ väzníka / väzby, podľa ktorého sa počíta: ten, čo už pod strechou je, inak posledný typ, inak predvolený
-export function typPod(m, r, druh) { const p = m.prvky.find(x => x.typ === druh && x.pd === r.pd), T = typyDruhu(m.typy, druh); return (p && T.find(t => t.id === p.tid)) || T[T.length - 1] || predvolenyTyp(druh); }
+export function typPod(m, r, druh) { const p = m.prvky.find(x => x.typ === druh && x.pd === r.pd && predpona(x.tid) === PODDRUHY[druh][0][0]), T = typyDruhu(m.typy, druh, PODDRUHY[druh][0][0]); return (p && T.find(t => t.id === p.tid)) || T[T.length - 1] || predvolenyTyp(druh); }      // len celé väzníky a väzby (nie námetky, krokvičky)
 // čo je pod odkvapom: {zs vrch steny nad výškou podlažia, v výška pomúrnice, od vzdialenosť pomúrnice od obrysu, s jej šírka} – najvyššia stena pod šikmými stranami; bez obrysu ktorákoľvek stena podlažia; bez stien null
 export function oporaPod(m, r) {
   const Pk = podklady(m.prvky, m.podlazia), pd = Pk.pd(r.pd), z0 = pd.z + pd.h, O = Pk.opory(pd.id), N = [];
@@ -33,7 +34,7 @@ export const nazovOdkvapu = r => odPomurnice(r) ? 'Odkvap nad pomúrnicou' : 'Od
 // výška roviny nad obrysom stien, pri ktorej strecha sadne na uloženie
 export function dzUlozenia(m, r) {
   const o = oporaPod(m, r) || {zs: 0, v: 0, od: 0}, H = sikme(r), naj = Math.max(1, ...H.map(([x]) => Math.hypot(1, tg(x.u))));
-  if (r.uloz === 'krokva') { const K = typPod(m, r, 'krov'), dz = r.body && r.body.length > 2 ? osadenie(m.prvky, K, m.podlazia, r) : null; return dz != null ? dz : Math.round(Math.max(0, ...H.map(([x]) => o.zs + o.v - K.zarez + K.kv * Math.hypot(1, tg(x.u)) - o.od * tg(x.u)))); }
+  if (r.uloz === 'krokva') { const K = typPod(m, r, 'krov'), dz = r.body && r.body.length > 2 ? osadenie(m.prvky, K, m.podlazia, r) : null; return dz != null ? dz : Math.round(Math.max(0, ...H.map(([x]) => vyskaNaPomurnici(K, tg(x.u), o.zs + o.v, o.od, o.zs, 0)))); }
   const V = typPod(m, r, 'vaznik'), z = o.zs + o.v + V.dp; return Math.round(r.uloz === 'sp' ? z + pokles(r) : z + V.hp * naj);
 }
 export const vyskaOdkvapu = (m, r) => Math.round((r.dz || 0) - pokles(r) - zaklad(m, r));

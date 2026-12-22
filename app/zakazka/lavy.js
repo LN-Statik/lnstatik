@@ -14,7 +14,7 @@ import {JE_KROV, drevaModelu} from '../model/dreva.js';
 import {SKUPINY_SPOJOV, symbolSpoja} from '../spoje/symboly.js';
 
 const NAZVY = {pomocna: 'pomocná čiara', kota: 'kóta', kotaU: 'uhlová kóta', kotaR: 'kóta polomeru'};
-const IKONA_DRUHU = {stena: 'stena', pom: 'pom', strecha: 'strecha', vaznik: 'vaznik', krov: 'krov', vaznica: 'vaznica', ciara: 'ciara', kruh: 'kruh', obluk: 'obluk', srafa: 'srafa', pomocna: 'pomocna', kota: 'kota', vyska: 'vyska', text: 'text'};
+const IKONA_DRUHU = {stena: 'stena', pom: 'pom', strecha: 'strecha', vaznik: 'vaznik', krov: 'krov', vaznica: 'vaznica', panel: 'panel', ciara: 'ciara', kruh: 'kruh', obluk: 'obluk', srafa: 'srafa', pomocna: 'pomocna', kota: 'kota', vyska: 'vyska', text: 'text'};
 const m3 = mm => (mm >= 0 ? '+' : '−') + (Math.abs(mm) / 1000).toFixed(3).replace('.', ',');
 const mmT = mm => Math.round(mm).toLocaleString('sk-SK');
 const prepinac = (zap, menit, nazov, data = {}) => h('input', Object.assign({type: 'checkbox', trieda: 'rp-prep', role: 'switch', 'aria-label': nazov, checked: zap, onclick: ev => ev.stopPropagation(), onchange: ev => menit(ev.target.checked)}, data));
@@ -65,7 +65,10 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
     const st = Z.st, skup = {};
     DRUHY.forEach(([k, n, sk]) => { (skup[sk] = skup[sk] || []).push([k, n]); });
     const pd = Z.podlazie().id, zoznam = k => m().prvky.filter(p => naPd(p) === pd && (k === 'pom' ? p.typ === 'stena' && p.pom : (jeKresba(p) ? druhKresby(p) : p.typ) === k));      // len aktívne podlažie (21. 12. používateľ)
-    return Object.entries(skup).map(([sk, D]) => h('div', {trieda: 'lp-sk'}, h('div', {trieda: 'lp-skh'}, h('span', {}, sk)),
+    // druhy, ktoré na podlaží ešte nie sú, sú zbalené dole (22. 12. používateľ: „nech sú zbalené a nech tam zbytočne nevyrušujú“); skrytý alebo zamknutý druh ostáva navrchu
+    const tu = k => zoznam(k).length > 0 || st.skryte.has(k) || st.zamknute.has(k) || st.lenDruh === k, vsetky = rozbalene.has('ostatne'), casti = f => Object.entries(skup).map(([sk, D]) => [sk, D.filter(([k]) => f(k))]).filter(([, D]) => D.length), zvysok = DRUHY.filter(([k]) => !tu(k)).length;
+    return [skupinyDruhov(casti(tu)), zvysok ? h('button', {trieda: 'lp-ostatne' + (vsetky ? ' otv' : ''), type: 'button', 'data-ostatne': '', onclick: () => { vsetky ? rozbalene.delete('ostatne') : rozbalene.add('ostatne'); kresli(); }}, ikonaK('dalej', 12), h('span', {}, 'Ostatné')) : null, vsetky ? skupinyDruhov(casti(k => !tu(k))) : null];
+    function skupinyDruhov(C) { return C.map(([sk, D]) => h('div', {trieda: 'lp-sk'}, h('div', {trieda: 'lp-skh'}, h('span', {}, sk)),
     D.map(([k, n]) => { const L = zoznam(k), otv = rozbalene.has('d:' + k), skr = st.skryte.has(k);
       // riadok: šípka · ikona · názov · prepínač zobrazenia; počet až v rozbalení (21. 12. používateľ); druh bez prvkov na podlaží je sivý
       const r = h('div', {trieda: 'lp-r' + (otv ? ' otv' : '') + (skr ? ' vyp' : '') + (L.length ? '' : ' prazdny'), 'data-druh': k},
@@ -76,11 +79,13 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
       const vyb = new Set(K ? K.vybrane() : []);
       return [r, h('div', {trieda: 'lp-uprava lp-vl'},
         h('span', {trieda: 'lp-pocet'}, L.length + ' ' + (L.length === 1 ? 'prvok' : L.length > 1 && L.length < 5 ? 'prvky' : 'prvkov')),
-        skupiny(L).map(G => h('button', {trieda: 'lp-pr' + (G.ids.some(id => vyb.has(id)) ? ' on' : ''), type: 'button', disabled: !K, onclick: () => { K.nastroj('vyber'); K.vyber(G.ids); }}, h('span', {}, G.popis), G.ids.length > 1 ? h('b', {}, G.ids.length + ' ×') : null)))];
-    })));
+        skupiny(L, k === 'pom').map(G => h('button', {trieda: 'lp-pr' + (G.ids.some(id => vyb.has(id)) ? ' on' : ''), type: 'button', disabled: !K, onclick: () => { K.nastroj('vyber'); K.vyber(G.ids); }}, h('span', {}, G.popis), G.ids.length > 1 ? h('b', {}, G.ids.length + ' ×') : null)))];
+    }))); }
   }
   // rovnaké kusy krovu (značka a dĺžka) sú jeden riadok s počtom; klik vyberie všetky (22. 12. používateľ: „mám 3 rovnaké väzníky… nech je to zoskupené“)
-  function skupiny(L) { if (!L.length || !JE_KROV(L[0].typ)) return L.map(p => ({popis: popis(p), ids: [p.id]}));
+  // tak isto rovnaké steny (hrúbka, výška, dĺžka), pomúrnice a kresba (22. 12. používateľ: „tu rovnaké prvky dúfam tiež zoskupuješ“); jediný kus má aj svoje označenie
+  function skupiny(L, pom) { if (!L.length || !JE_KROV(L[0].typ)) { const G = new Map(); for (const p of L) { const t = popis(p).split(' · ').slice(1).join(' · '), k = (p.typ === 'stena' ? (pom ? [p.pom.s, p.pom.v] : [p.t, p.v]).join(' × ') + ' · ' : '') + t; (G.get(k) || G.set(k, []).get(k)).push(p); }
+      return [...G].map(([k, P]) => ({popis: P.length > 1 ? k : popis(P[0]), ids: P.map(p => p.id)})); }
     const G = new Map(), ids = new Set(L.map(p => p.id)); for (const x of drevaModelu(m().prvky, m().typy, m().podlazia)) { if (!ids.has(x.p.id)) continue; const t = (x.znacka || x.p.tid) + ' · ' + (x.tvar ? mmT(x.tvar.S[1] - x.tvar.S[0]) + ' mm' : 'bez strechy'); (G.get(t) || G.set(t, []).get(t)).push(x.p.id); }
     return [...G].map(([t, I]) => ({popis: t, ids: I})).sort((a, b) => a.popis.localeCompare(b.popis, 'sk', {numeric: true})); }
   const popis = p => `${(p.tid || p.id).toUpperCase()} · ` + (p.typ === 'stena' || JE_KROV(p.typ) ? `${mmT(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))} mm` : p.typ === 'kruh' ? `r ${mmT(p.r)} mm` : p.typ === 'ciara' || p.typ === 'obluk' ? `${mmT(dlzkaKresby(p))} mm` : p.typ === 'text' || p.typ === 'popis' ? p.t : p.typ === 'vyska' ? textVysky(p.v) : p.typ === 'strecha' || p.typ === 'srafa' ? `${p.body.length} hrany` : NAZVY[p.typ] || p.typ);

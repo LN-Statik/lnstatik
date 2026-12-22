@@ -2,7 +2,7 @@
 // Obe predvolene vypnuté. Pamätá si ich tento počítač (trvalé úložisko prehliadača, kľúč KS – nič citlivé, len voľby ovládania).
 // Aj naposledy použitá čiara steny pri kreslení (21. 12. používateľ: „nech si appka pamätá líce, ktoré bolo naposledy použité… vždy nech začne kresliť tou“).
 // Vlastník: tento súbor; zvonka SKRATKY (zoznam volieb), KLAVESY (pevné klávesy), skratky() → {pravyEnter, pravyOpakuj}, nastavSkratku(k, on), posledneLice(), zapamatajLice(r),
-//   volbyPomocok() / ulozPomocky({typy, vodiace, kotaRoz}) – druhy prichytenia, vodiace čiary a rozostup kót (mm). osZapnuta() / zapniOs(on) – os súmernosti v reze, rozmerRezu(k) / ulozRozmerRezu(k, {s?, v}) – štandardný rozmer každého druhu dreva.
+//   volbyPomocok() / ulozPomocky({typy, vodiace, kotaRoz}) – druhy prichytenia, vodiace čiary a rozostup kót (mm). osZapnuta() / zapniOs(on) – os súmernosti v reze, kolizieZapnute() / zapniKolizie(on) – červené kolízie v modeli, posledneRezivo() / zapamatajRezivo(r) – sklad pre nový projekt, rozmerRezu(k) / ulozRozmerRezu(k, {s?, v}) – štandardný rozmer každého druhu dreva.
 const KS = 'lns_skratky';
 export const SKRATKY = [
   ['pravyEnter', 'Pravé tlačidlo myši = Enter', 'Pravé tlačidlo aj klávesa Enter počas príkazu potvrdí a príkaz ukončí – aj keď práve ťaháš stenu (rozkreslený úsek sa zahodí); strecha s aspoň 3 bodmi sa dokončí.'],
@@ -20,6 +20,10 @@ export function zapamatajLice(r) { const o = citaj(); if (o.lic !== r) { o.lic =
 export function volbyPomocok(predvolene) { const o = citaj().pom || {}; return {typy: Object.assign({}, predvolene, o.typy), vodiace: o.vodiace === true, kotaRoz: o.kotaRoz > 0 ? o.kotaRoz : 250}; }      // predvolene = {druh: zapnutý} (z prichytenie.js)
 export const osZapnuta = () => citaj().os === true;      // os súmernosti v reze väzníka
 export function zapniOs(on) { const o = citaj(); o.os = !!on; zapis(o); }
+export const kolizieZapnute = () => citaj().kolizie !== false;      // kolízie v modeli červenou
+export function zapniKolizie(on) { const o = citaj(); o.kolizie = !!on; zapis(o); }
 export const rozmerRezu = k => (citaj().rez || {})[k] || null;      // štandardný rozmer nového dreva v reze {s?, v}, k = dp | hp | di | kr | kl | prut
 export function ulozRozmerRezu(k, r) { const o = citaj(); o.rez = {...o.rez, [k]: {...r}}; zapis(o); }
 export function ulozPomocky({typy, vodiace, kotaRoz}) { const o = citaj(), n = {typy: Object.assign({}, typy), vodiace: !!vodiace, kotaRoz}; if (JSON.stringify(o.pom) !== JSON.stringify(n)) { o.pom = n; zapis(o); } }
+export const posledneRezivo = () => citaj().rezivo || null;      // rezivo (sklad) naposledy nastavené v projekte – z neho začne nový projekt
+export function zapamatajRezivo(r) { const o = citaj(); o.rezivo = r; zapis(o); }

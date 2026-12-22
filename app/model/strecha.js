@@ -5,7 +5,7 @@
 // Plochy sú vypuklé kúsky (jedna rovina môže mať viac kúskov – spoločný obrys ich spojí); každý nesie svoju rovinu rov = [a, b, c] (z = a·x + b·y + c).
 // Hrana: d = 'sklon' | 'stit' | 'polvalba' (rovina len po výšku pv nad odkvapom, vyššie štít); predvolene valba (všetky hrany sklon).
 // Vlastník: tento súbor; zvonka obrysStrechy(body) (poradie proti smeru hodín), plochyStrechy(strecha, z0) → {plochy:[{hrana, body:[[x,y,z]…], rov}], obrys} alebo {chyba};
-//   plochy ako časti: idPlochy, jePlocha, rozlozPlochu, idyPloch, zmazPlochy.
+//   plochy ako časti: idPlochy, jePlocha, rozlozPlochu, idyPloch, zmazPlochy; uprat(strecha, povodneBody?) = zbytočné body obrysu preč.
 import {odcitaj, jednotkovy, kolmy, plus, skalar, plocha, vektorovy, priesecnik, orez} from './rovina.js';
 
 const EPS = 0.5, ROVNO = 1e-3, MAX_KRIDEL = 32;      // ROVNO: rozdiel výšok, pod ktorým sú dve roviny „rovnako vysoko“ (malý, inak vzniknú prúžky cez hrany)
@@ -110,4 +110,18 @@ function rozdiel(kusy, R) {
       const von = orez(P, -u[1], u[0], c), nP = orez(P, u[1], -u[0], -c);      // von = vpravo od hrany R (mimo R), nP = vnútri
       if (von.length >= 3 && plocha(von) > 1) out.push(von); P = nP; } }
   return out;
+}
+// zbytočné body obrysu: pri nakreslení, otvorení projektu aj po každej úprave (22. 12. používateľ: „tie body by mali zmiznúť, lebo je to v jednej línii“ – pri kreslení cez rohy viacerých stien ostávali)
+const NA_PRIAMKE = 2;      // mm od spojnice susedov
+// bod, ktorý leží na priamke medzi susedmi (alebo na susednom bode) a obe jeho hrany majú rovnaké nastavenie, odpadne
+// (21. 12. používateľ: „posunul som ju a teraz mám navyše body, ktoré by nemuseli byť“)
+const rovnakaHrana = (x, y) => x.d === y.d && (x.d === 'stit' || x.u === y.u) && (x.d !== 'polvalba' || (x.pv || 0) === (y.pv || 0)) && x.p === y.p;
+// (len body pri tom, čo sa práve posunulo – ručne pridaný bod na rovnej hrane inde ostane)
+export function uprat(s, povodne = null) {
+  const pohnuty = B => !povodne || !povodne.some(Q => Q[0] === B[0] && Q[1] === B[1]);
+  for (let zmena = true; zmena && s.body.length > 3;) { zmena = false; const n = s.body.length;
+    for (let i = 0; i < n; i++) { if (![(i - 1 + n) % n, i, (i + 1) % n].some(j => pohnuty(s.body[j]))) continue; const A = s.body[(i - 1 + n) % n], B = s.body[i], C = s.body[(i + 1) % n], h = (i - 1 + n) % n;
+      const u = odcitaj(B, A), v = odcitaj(C, B), lu = Math.hypot(...u), lv = Math.hypot(...v);
+      const navyse = lu < 1 || lv < 1 || (Math.abs(u[0] * v[1] - u[1] * v[0]) / Math.hypot(C[0] - A[0], C[1] - A[1]) < NA_PRIAMKE && u[0] * v[0] + u[1] * v[1] > 0);
+      if (navyse && rovnakaHrana(s.hrany[h], s.hrany[i])) { s.body.splice(i, 1); s.hrany.splice(i, 1); zmena = true; break; } } }
 }

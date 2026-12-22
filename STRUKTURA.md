@@ -17,7 +17,9 @@ app/
     materialy.js            vzhľad prvkov ako v starej appke: priesvitná sivá stena, plná sivohnedá pomúrnica, priesvitná strecha, ostré hrany
     model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
     kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
-    presahy.js              presahy strán strechy priamo na ploche: čísla (klik, píš) a ťahanie okraja
+    presahy.js              presahy strán a sklony plôch strechy priamo na ploche: drobné čísla (klik, píš) a ťahanie okraja
+    sklad.js                okno Sklad: kupovaná dĺžka, deliace body, prepravná výška, prierezy, výkaz na projekt (provizórne)
+    doska.js                drevo krovu ako teleso v scéne (aj so šikmými koncami a drevo panelu)
     pasStrechy.js           pás pri kurzore po uzavretí obrysu strechy: sklon, presah, odkvap
     obrazokOdkvapu.js       skutočný rez okrajom strechy v paneli (krokva, HP, SP)
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
@@ -62,6 +64,15 @@ app/
     vaznik.js               väzník: tvar zo strešnej roviny a uloženia (pásy, uzly, výplň), značky, rad, rozostup
     styk.js                 styk diagonál na hrane pásu (kto ide celý, kto sa zareže, čo ide uzlom) – zmerané na skutočných väzníkoch
     tvarVaznika.js          tvar väzníka: pásy (lomy, presahy), uzly, výplň – automatická aj upravená v reze
+    druhy.js                čo prvok krovu je podľa predpony typu: V · N · PN · K · KR · NK · P · W · GL
+    podValbou.js            horný pás pod valbou: nižší vodorovný, šikmé ponad neho
+    nadvaznost.js           pokles pod rovinou, zlomy strechy, skrátenie námetku / nárožného prvku po nosný väzník alebo nárožie
+    ukosy.js                zvislé šikmé rezy koncov (nárožie, roh strechy)
+    ciapka.js               delenie podľa prepravnej výšky: rezivá pod čiapkou
+    delenie.js              delenie pásov na kusy z kupovaného reziva (4 970, 4 470 …) – KNOW-HOW, časom na server
+    vykaz.js                výkaz reziva z modelu
+    znacky.js               miesto značky väzby v pôdoryse (mimo stien a krížení)
+    panel.js                panely v rovine strechy: zavetrovací väzník W, rebrík GL
     pasy.js                 lomené čiary pásov a orezanie dreva medzi ne
     odkvap.js               výška odkvapu od vrchu steny: krokva / HP / SP ↔ výška roviny (dz)
     kopia.js                kópie prvkov (C)

@@ -1,6 +1,53 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 20:28 – Väzníky: valbový, námetok, nárožný, krokvičky, úkosy rohov, atika, delenie na čiapku, zavetrovacie W, rebrík GL, kusy 4 970, sklad reziva; decentné presahy a sklony, Ctrl + ťahanie otáča, výber oknom v 3D, čisté panely
+- `app/model/ciapka.js`
+- `app/model/delenie.js`
+- `app/model/dreva.js`
+- `app/model/druhy.js`
+- `app/model/kolizie.js`
+- `app/model/krov.js`
+- `app/model/nadvaznost.js`
+- `app/model/odkvap.js`
+- `app/model/panel.js`
+- `app/model/podValbou.js`
+- `app/model/podklad.js`
+- `app/model/strecha.js`
+- `app/model/tvarVaznika.js`
+- `app/model/ukosy.js`
+- `app/model/vaznik.js`
+- `app/model/vykaz.js`
+- `app/model/znacky.js`
+- `app/projekt/model.js`
+- `app/projekt/ulozisko.js`
+- `app/rez/bok.js`
+- `app/rez/druhy.js`
+- `app/rez/kresba.js`
+- `app/rez/rez.js`
+- `app/rez/tvarPasu.js`
+- `app/spolocne/ikonyNastrojov.js`
+- `app/spolocne/skratky.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/doska.js`
+- `app/zakazka/kolizieOkno.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/kreslenieKrovu.js`
+- `app/zakazka/lavy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/nastroje.js`
+- `app/zakazka/obrazokOdkvapu.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/pravyKrov.js`
+- `app/zakazka/presahy.js`
+- `app/zakazka/scena.js`
+- `app/zakazka/sklad.js`
+- `app/zakazka/uchopyStrechy.js`
+- `app/zakazka/zakazka.js`
+- `app/zakazka/zasah.js`
+- `app/zakazka/zobrazenie.js`
+
 ## 2026-12-22 18:56 – Značky väzieb v pôdoryse, roh stien s koncami na lícach, návrat po reťazi neskryje stenu, diagonála do zlomu pásu, kolízie: výraznejšie v pôdoryse + zoznam v lište
 - `app/model/steny.js`
 - `app/model/tvarVaznika.js`
@@ -571,9 +618,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/scena.js`
 - `app/zakazka/zakazka.js` → dotýka sa: app/obrazovky/nastavenia.js, app/obrazovky/projekty.js, app/spolocne/okno.js, app/spolocne/styl.css
 - `app/zakazka/zobrazenie.js`
-
-## 2026-12-21 07:30 – Panely Projekt … Tlač otvárajú okno ako v starej appke (zatiaľ Pripravujeme); oprava neuzavretého pravidla v styl.css + strážca zátvoriek v kontrole
-- `app/spolocne/styl.css`
-- `app/zakazka/lista.js`
-- `app/zakazka/panel.js`
-- `app/zakazka/zakazka.js`

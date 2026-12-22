@@ -17,6 +17,7 @@ import {kreslenie} from './kreslenie.js';
 import {lavyPanel} from './lavy.js';
 import {pravyPanel} from './pravy.js';
 import {projektKarta} from './projektKarta.js';
+import {skladKarta} from './sklad.js';
 import {rez} from '../rez/rez.js';
 import {diagnostika} from './diagnostika.js';
 
@@ -45,7 +46,7 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     if (otvoreny && otvoreny.k === 'spravca' && !P && k !== 'spravca') return;      // bez projektu ostáva Správca otvorený
     if (otvoreny) { otvoreny.p.zavri(); otvoreny = null; }
     if (k === 'spravca') { otvoreny = {k, p: spravcaOkno(plocha, {projekt: P && {S: P.S, subor: P.subor}, jeSpravca: spravca, pripravene: zoznam, naZavri: () => otvorPanel(null)})}; zoznam = null; }      // pripravený zoznam len pri prvom otvorení
-    else if (k) { const karta = k === 'projekt' && P ? projektKarta({stav: P.S}) : null, p = panel(plocha, {kluc: k, nazov: PANELY.flat().find(x => x[0] === k)[1], hlava: !karta, telo: karta && karta.prvok, naZavri: () => otvorPanel(null)});
+    else if (k) { const karta = !P ? null : k === 'projekt' ? projektKarta({stav: P.S}) : k === 'sklad' ? skladKarta({stav: P.S}) : null, p = panel(plocha, {kluc: k, nazov: PANELY.flat().find(x => x[0] === k)[1], hlava: !karta, telo: karta && karta.prvok, naZavri: () => otvorPanel(null)});
       otvoreny = {k, p: {zavri() { if (karta) karta.zrus(); p.zavri(); }}}; }
     L.panel(k); L.spravca(k === 'spravca');
   }

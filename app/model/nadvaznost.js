@@ -1,0 +1,36 @@
+// Ako strecha nadväzuje na čiaru väzby: kde sa láme (nárožie, úžľabie, hrebeň), o koľko musí byť hrubé drevo nižšie, aby bokom nepretŕčalo, a pokiaľ siaha námetok či krokvička.
+//   Drevo šikmo pod rovinou alebo na nároží leží nižšie o pokles roviny na jeho boku (nárožný väzník na skutočných zákazkách má pätu nižšiu presne o toto).
+// Vlastník: tento súbor (čistý výpočet); zvonka rovinaNad(plochy, bod) → [a, b, c] | null, pokles(P, u, s, t, plochy) → mm, zlom(P, u, s, plochy) → smer hrany v pôdoryse | null,
+//   prvyZlom(P, u, po, plochy) → {s, smer} | null, skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?} (koniec na boku nosného prvku alebo nárožia), naNarozie(plochy, a, b) → [a, b].
+import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
+import {usekyStrechy} from './podklad.js';
+import {uholSmeru} from './ukosy.js';
+import {predpona, NOSNE} from './druhy.js';
+
+const EPS = 0.5, KROK = 3, NAJKRATSI = 300, ZARADENIE = 60, BLIZKO = 60;      // mm
+const vnutri = (B, p) => B.every((a, i) => { const b = B[(i + 1) % B.length], e = odcitaj(b, a); return vektorovy(e, odcitaj(p, a)) / (dlzka(e) || 1) >= -EPS; });      // plochy strechy sú vypuklé, proti smeru hodín
+const desatina = v => Math.round(v * 10) / 10 + 0;      // koniec na boku iného prvku na 0,1 mm (celé mm by ho posunuli z nárožia)
+const vyska = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2];
+export function rovinaNad(plochy, p) { let naj = null; for (const f of plochy) if (vnutri(f.body, p) && (!naj || vyska(f.rov, p) > vyska(naj, p))) naj = f.rov; return naj; }
+export function pokles(P, u, s, t, plochy) { const n = kolmy(u), S = plus(P, u, s), r = rovinaNad(plochy, S); if (!r) return 0;
+  const d = [-1, 1].map(z => { const q = plus(S, n, z * t / 2), b = rovinaNad(plochy, q); return b ? vyska(r, S) - vyska(b, q) : 0; }), m = Math.max(0, ...d); return m < 1 ? 0 : m; }
+// strecha pod dielom čiary stúpa len naprieč (väzník pod valbou)
+export const podValbou = (P, u, s, plochy) => { const r = rovinaNad(plochy, plus(P, u, s)); return !!r && Math.abs(r[0] * u[0] + r[1] * u[1]) < 1e-6 && Math.hypot(r[0], r[1]) > 0.05 ? Math.hypot(r[0], r[1]) : 0; };
+export function zlom(P, u, s, plochy) { const a = rovinaNad(plochy, plus(P, u, s - KROK)), b = rovinaNad(plochy, plus(P, u, s + KROK)); if (!a || !b) return null; const g = [a[0] - b[0], a[1] - b[1]]; return Math.hypot(...g) < 1e-6 ? null : kolmy(jednotkovy(g)); }
+export function prvyZlom(P, u, po, plochy) { const U = usekyStrechy(P, u, 0, po, plochy), s = U && U[0][1]; return U && s < po - 1 ? {s, smer: zlom(P, u, s, plochy)} : null; }
+
+// koniec b sa skráti po bok prvého nosného väzníka alebo po bok nárožného prvku (nárožie / úžľabie strechy) – čo je na čiare skôr; šikmý styk dostane úkos rb (° v pôdoryse)
+export function skrat({prvky, typy, nad, pd}, a, b, t, pred) {
+  const u = jednotkovy(odcitaj(b, a)), L = dlzka(odcitaj(b, a)), K = [], daj = (s, smer, h, prvok) => { const sin = Math.abs(vektorovy(u, smer)); if (sin < 0.2) return; const c = s - h / 2 / sin; if (c > NAJKRATSI && c <= L + ZARADENIE) K.push({s: c, smer, prvok}); };
+  if (pred === 'N' || pred === 'PN') for (const v of prvky) { if (v.typ !== 'vaznik' || v.pd !== pd || !NOSNE[pred].includes(predpona(v.tid))) continue;
+    const w = jednotkovy(odcitaj(v.b, v.a)), d = vektorovy(u, w), e = odcitaj(v.a, a); if (Math.abs(d) < 0.2) continue; const s = vektorovy(e, w) / d, q = vektorovy(e, u) / d; if (q < -1e3 || q > dlzka(odcitaj(v.b, v.a)) + 1e3) continue; daj(s, w, (typy.find(x => x.id === v.tid) || {t}).t || t, true); }
+  const z = nad && prvyZlom(a, u, L + t + ZARADENIE, nad.plochy); if (z && z.smer) daj(z.s, z.smer, t, false);
+  K.sort((x, y) => x.s - y.s); const k = K.find(x => x.prvok && x.s - K[0].s < ZARADENIE) || K[0]; if (!k) return {a, b};
+  const out = {a, b: plus(a, u, k.s).map(desatina)}; if (Math.abs(skalar(u, k.smer)) > 0.02) out.rb = uholSmeru(k.smer); return out;
+}
+// čiara nárožného prvku nakreslená blízko nárožia (úžľabia) sa naň presne položí
+export function naNarozie(plochy, a, b) {
+  const u = jednotkovy(odcitaj(b, a)); let naj = null;
+  for (const f of plochy) f.body.forEach((q, i) => { const A = q.slice(0, 2), B = f.body[(i + 1) % f.body.length].slice(0, 2), v = jednotkovy(odcitaj(B, A)), d = Math.abs(vektorovy(v, odcitaj(a, A))), c = skalar(u, v); if (Math.abs(q[2] - f.body[(i + 1) % f.body.length][2]) < 1 || d > BLIZKO || Math.abs(c) < 0.997) return; if (!naj || d < naj.d) naj = {A, v: c < 0 ? [-v[0], -v[1]] : v, d}; });
+  if (!naj) return [a, b]; const na = q => plus(naj.A, naj.v, skalar(odcitaj(q, naj.A), naj.v)); return [na(a).map(desatina), na(b).map(desatina)];
+}

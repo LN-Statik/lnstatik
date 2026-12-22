@@ -36,7 +36,7 @@ export function poOkraj(P, u, L, nad) {
 export function podklady(prvky, podlazia) {
   const pd = id => podlazia.find(x => x.id === id) || podlazia[0], steny = prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny);
   const O = steny.flatMap(w => { const zs = pd(w.pd).z + w.v, K = telesaPom(w, T.get(w.id).pom), id = pd(w.pd).id; return K.length ? K.map(k => ({pd: id, B: k.B, z: zs + k.v, zs, pom: true, id: k.id, stena: T.get(w.id).stena})) : [{pd: id, B: T.get(w.id).stena, stena: T.get(w.id).stena, z: zs, zs}]; });
-  const strechy = prvky.filter(p => p.typ === 'strecha').map(r => { const z = pd(r.pd).z + pd(r.pd).h, R = plochyStrechy(r, z + (r.dz || 0)); return {pd: pd(r.pd).id, z, r, plochy: R.plochy}; }).filter(x => x.plochy);
+  const strechy = prvky.filter(p => p.typ === 'strecha').map(r => { const z = pd(r.pd).z + pd(r.pd).h, R = plochyStrechy(r, z + (r.dz || 0)); return {pd: pd(r.pd).id, z, r, plochy: R.plochy, obrys: R.obrys}; }).filter(x => x.plochy);
   // strecha: najprv na podlaží prvku, inak najnižšia nad ním; steny z podlažia tej strechy
   const strechaNad = (id, P, u, od, po) => { const moje = pd(id).id; return strechy.filter(x => x.plochy.some(f => { const r = rozsah(P, u, od, po, f.body); return r && r[1] - r[0] > EPS; })).sort((a, b) => (b.pd === moje) - (a.pd === moje) || a.z - b.z)[0]; };
   return {pd, strechaNad, opory: id => O.filter(o => o.pd === id)};

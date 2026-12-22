@@ -2,7 +2,7 @@
 import {telesaStien, rohyPomurnic} from '../../app/model/steny.js';
 import {kolizie, prienikyVnutri} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
-import {plochyStrechy, obrysStrechy, zmazPlochy, nastavPresah, presahHrany} from '../../app/model/strecha.js';
+import {plochyStrechy, obrysStrechy, zmazPlochy, nastavPresah, presahHrany, uprat} from '../../app/model/strecha.js';
 import {posunPrvky} from '../../app/model/posun.js';
 import {platneZadanie, tiazSkladby} from '../../app/projekt/zadanie.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
@@ -10,21 +10,28 @@ import {tvarKresby, smerKoty, dlzkaKresby, platnaKresba, useky, TYPY} from '../.
 import {castiKoty, osKoty} from '../../app/model/kresbaTvary.js';
 import {pomocneKot, uroven, vlozBod, upravKotu, rad, odstup, zmenSmer} from '../../app/model/koty.js';
 import {navrhKresby} from '../../app/zakazka/uchopyKresby.js';
-import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod, uprat} from '../../app/zakazka/uchopyStrechy.js';
+import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod} from '../../app/zakazka/uchopyStrechy.js';
 import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
 import {zoznamUchopov, navrh, popisNavrhu} from '../../app/zakazka/uchopy.js';
 import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic, osZLica, napojNaRoh} from '../../app/model/upravy.js';
 import {zoznamPrutov} from '../../app/model/tvarVaznika.js';
 import {vazniky, radVazieb, novyRozostup, rozostup, TYP_VAZNIKA} from '../../app/model/vaznik.js';
-import {drevaModelu, platneTypy} from '../../app/model/dreva.js';
-import {novaStrecha, vyskaOdkvapu, nastavVysku, upravStrechu, jeAutomaticka} from '../../app/model/odkvap.js';
+import {drevaModelu, platneTypy, predvolenyTyp} from '../../app/model/dreva.js';
+import {novaStrecha, vyskaOdkvapu, nastavVysku, upravStrechu, jeAutomaticka, osadStrechu} from '../../app/model/odkvap.js';
 import {kopirujPrvky} from '../../app/model/kopia.js';
 import {bodPresahu, navrhPresahu} from '../../app/zakazka/presahy.js';
 import {tvarPasu, nastavTvarPasu} from '../../app/rez/tvarPasu.js'; import {osiDreva} from '../../app/rez/osi.js'; import {cieleDiagonaly} from '../../app/rez/prichytenie.js'; import {medzi, vyskaV} from '../../app/model/pasy.js'; import {koniecZBodu, rovnaky, telesaPrutov, koncePrutu} from '../../app/model/pruty.js';
 import {DRUHY, vyplnX, zmenVyskuKusu} from '../../app/rez/druhy.js';
 import {osX, zmenaSumerne, zmazLomSumerne, zrkadlo, naprotivok} from '../../app/rez/sumernost.js';
 import {TYP_KROVU, TYP_VAZNICE, osadenie, hreben, dosadnutie} from '../../app/model/krov.js';
+import {platneRezivo, dovolene, kusyPasu} from '../../app/model/delenie.js';
+import {vyskaKusu, pridajReziva} from '../../app/model/ciapka.js';
+import {miestoZnacky} from '../../app/model/znacky.js';
+import {panely} from '../../app/model/panel.js';
+import {rovinaRezu} from '../../app/model/ukosy.js';
+import {navrhKrovu, navrhPanel} from '../../app/zakazka/kreslenieKrovu.js';
+import {dosky} from '../../app/zakazka/doska.js';
 import {novyProjekt, noveId} from '../../app/projekt/model.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
 const blizko = (a, b) => Math.abs(a - b) < 0.01, bod = (p, x, y) => blizko(p[0], x) && blizko(p[1], y);
@@ -445,4 +452,52 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const S = (id, a, b, t = 300) => ({id, typ: 'stena', pd: 'p1', a, b, t, v: 2800, pom: {s: 145, v: 45}}), r = B => B.map(p => p.map(Math.round).join()).join(' ');
   const T = telesaStien([S('s1', [150, 0], [5000, 0]), S('s2', [0, 4000], [0, 150])]); chk('steny: roh s koncami na lícach sa spojí', r(T.get('s1').stena).includes('-150,-150') && r(T.get('s2').stena).includes('-150,-150') && r(T.get('s2').stena).includes('150,150'), r(T.get('s1').stena) + ' | ' + r(T.get('s2').stena));
   const U = telesaStien([S('s1', [-150, 0], [5000, 0]), S('s2', [0, 4000], [0, 150])]); chk('steny: dosadenie na líco pri konci steny ostane T', r(U.get('s1').stena).startsWith('-150,-150 -150,150') && !r(U.get('s2').stena).includes('-150,-150'), r(U.get('s1').stena) + ' | ' + r(U.get('s2').stena)); }
+{ // ── väzníky na valbovej streche podľa výrobných výkresov (22. 12.): valbový väzník, námetok, nárožný, krokvičky, úkosy
+  const pom = {s: 145, v: 45}, st = (id, a, b) => ({id, typ: 'stena', pd: 'p1', hl: 'h1', a, b, t: 300, v: 2755, ref: 'os', pom: {...pom}}), L = 18000, B = 11000, t = 150, u = Math.SQRT1_2;
+  const m = {podlazia: [{id: 'p1', n: '1', z: 0, h: 2800}], rezivo: platneRezivo(), typy: [predvolenyTyp('vaznik'), predvolenyTyp('vaznik', 'N'), predvolenyTyp('vaznik', 'PN'), predvolenyTyp('krov', 'KR'), predvolenyTyp('krov', 'NK'), predvolenyTyp('panel', 'W'), predvolenyTyp('panel', 'GL')],
+    prvky: [st('s1', [t, t], [L - t, t]), st('s2', [L - t, t], [L - t, B - t]), st('s3', [L - t, B - t], [t, B - t]), st('s4', [t, B - t], [t, t]), {id: 'r1', typ: 'strecha', pd: 'p1', hl: 'h1', body: [[0, 0], [L, 0], [L, B], [0, B]], hrany: [0, 1, 2, 3].map(() => ({d: 'sklon', u: 35})), presah: 500, uloz: 'sp', dz: 0}]};
+  osadStrechu(m, m.prvky[4]); const o = {pd: 'p1', hl: 'h1'}, V = () => drevaModelu(m.prvky, m.typy, m.podlazia), x = id => V().find(q => q.p.id === id), kres = (druh, pred, a, b, K, roz) => { const N = navrhKrovu(druh, m, K ? [a, b] : [a], K || b, {pred, roz, koniec: false}, o); m.typy = N.typy; m.prvky = N.platne(); return N.ids.filter(i => m.prvky.some(p => p.id === i)); };
+  const [v1] = kres('vaznik', 'V', [2300, 0], [2300, B]), [v2] = kres('vaznik', 'V', [3300, 0], [3300, B]), [pn] = kres('vaznik', 'PN', [3000, 3012], [0, 0]);
+  const X1 = x(v1), rovny = X1.dreva.filter(d => d.meno === 'hp')[1].B, zR = X1.tvar.R[1][1], vrch = Math.max(...rovny.map(q => q[1])), k35 = Math.tan(35 * Math.PI / 180);
+  chk('valbový väzník: vodorovný pás nižšie o krokvičku a pokles na boku', Math.abs(zR - vrch - 120 * Math.hypot(1, k35) - 22.5 * k35) < 0.1, [zR, vrch].join());
+  chk('valbový väzník: šikmé pásy idú ponad vodorovný až k nárožiu, s úkosom 45°', X1.dreva.filter(d => d.meno === 'hp' && d.rezy).length === 2 && X1.tvar.vrch > vrch + 140, JSON.stringify(X1.dreva.filter(d => d.rezy).map(d => d.rezy)));
+  const P = x(pn); chk('nárožný väzník: a dolu v rohu, koniec skrátený na bok nosného s úkosom, päta nižšia o 11 mm (ako na výkrese 109)', P.p.a.join() === '0,0' && Math.abs(P.p.b[0] - 2277.5) < 0.2 && P.p.rb === 90 && Math.abs(P.tvar.H[0][1] - P.tvar.z0 - 109) < 0.6, JSON.stringify([P.p, P.tvar.H[0][1] - P.tvar.z0]));
+  chk('nárožný väzník: spodný pás končí do rohu strechy dvomi úkosmi a pri nosnom jedným; horný pás za nosný', P.dreva.find(d => d.meno === 'dp').rezy.length === 3 && P.tvar.presah.h[1] > 1400 && P.dreva.filter(d => d.meno === 'zv').length === 1);
+  const rad = kres('vaznik', 'N', [0, 1000], [3000, 1000], [0, 10000], 1000), R = rad.map(x), pri = y => R.find(q => q.p.a[1] === y);
+  chk('rad námetkov: pri rohoch sa skrátia na nárožie s úkosom, v strede na nosný väzník', R.length === 10 && Math.abs(pri(1000).p.b[0] - 968.2) < 0.2 && pri(1000).p.rb === 45 && pri(10000).p.rb === 135 && Math.abs(pri(5000).p.b[0] - 2277.5) < 0.2 && pri(5000).p.rb == null, JSON.stringify(R.map(q => [q.p.b, q.p.rb])));
+  chk('námetok: horný pás za nosným o 240, tri zvislice / diagonály ako na výkrese', Math.abs(pri(5000).tvar.S[1] - 2277.5 - 240) < 0.2 && pri(5000).dreva.map(d => d.meno).join() === 'dp,hp,zv,di,di', pri(5000).dreva.map(d => d.meno).join());
+  chk('krátky námetok: len zvislice', pri(1000).dreva.filter(d => d.meno === 'di').every(d => { const S = d.B.map(q => q[0]); return Math.max(...S) - Math.min(...S) < 81; }));
+  const e = P.tvar.S[1], [nk] = kres('krov', 'NK', [e * u, e * u], [7000, 7000]), [kr] = kres('krov', 'KR', [2100, 5045], [7000, 5045]);
+  chk('nárožná krokvička: po hrebeň, tam úkos v smere hrebeňa; dolu kolmo na os za nárožným väzníkom', Math.abs(x(nk).p.b[0] - 5478) < 25 && x(nk).p.rb === 0 && (() => { const [A, C] = x(nk).dreva[0].B.slice().sort((p, q) => p[0] - q[0]); const v = [C[0] - A[0], C[1] - A[1]], o2 = [1, Math.tan(Math.atan(k35 * u))]; return Math.abs(v[0] * o2[0] + v[1] * o2[1]) < 1; })(), JSON.stringify([x(nk).p, x(nk).dreva[0].B]));
+  chk('krokvička: horný koniec s úkosom na nárožie', x(kr).p.rb === 45 && x(kr).dreva[0].rezy.length === 1);
+  chk('valbový roh: nič nejde cez seba', kolizie(m.prvky, () => 0, V()).length === 0, JSON.stringify(kolizie(m.prvky, () => 0, V())));
+  { const S = V().filter(q => q.p.typ === 'vaznik').map(q => [q, miestoZnacky(q, V(), 240)]); chk('značky väzníkov nie sú nad stenou', S.every(([q, s]) => q.tvar.opory.every(o => s + 200 < o.w0 || s - 200 > o.w1)), JSON.stringify(S.map(([q, s]) => [q.p.id, s]))); }
+  // panel W medzi väzníkmi
+  { const N = navrhPanel(m, [2800, 2600], {pred: 'W'}, o); const w = N.chyba ? null : panely(N.prvky, N.typy, m.podlazia)[0]; chk('zavetrovací väzník: jeden klik vyplní svetlosť 955 medzi väzníkmi', w && Math.abs(w.p.w - 954) < 0.6 && w.dreva.length > 6 && w.tvar.sklon.toFixed(1) === '35.0' && !kolizie(N.prvky, () => 0, drevaModelu(N.prvky, N.typy, m.podlazia)).length, JSON.stringify(N.chyba || N.prvky.slice(-1))); }
+  // delenie výškou: čiapka, rezivá pod ňou
+  { const [v3] = kres('vaznik', 'V', [8000, 0], [8000, B]), typ = m.typy.find(q => q.id === x(v3).typ.id), T = {...typ, id: 'V9', del: 2700, pod: 45}; m.typy.push(T); m.prvky.find(q => q.id === v3).tid = 'V9'; const D = x(v3), c = D.tvar.ciapka;
+    chk('delenie výškou: spodná časť presne 2 700, nad ňou čiapka na rezive 45', Math.abs(Math.max(...D.tvar.H.map(q => q[1])) - D.tvar.z0 - 2700) < 0.1 && Math.abs(c.z0 - c.zc - 45) < 1e-6 && D.dreva.filter(d => d.meno === 'čiapka').length >= 4 && vyskaKusu(D) === 2700, JSON.stringify([D.tvar.H, c.z0]));
+    chk('čiapka: nič nejde cez seba', !prienikyVnutri(D).length, JSON.stringify(prienikyVnutri(D))); const n = pridajReziva(m, V(), D); chk('rezivá pod čiapku: 70 × 45, bez kolízie', n >= 3 && m.typy.some(q => q.id[0] === 'P' && q.s === 70 && q.v === 45) && !kolizie(m.prvky, () => 0, V()).length, n + JSON.stringify(kolizie(m.prvky, () => 0, V()))); }
+  { const ulozene = platneTypy(JSON.parse(JSON.stringify(m.typy))); chk('typy valbovej strechy prežijú uloženie', JSON.stringify(ulozene.map(q => q.id).sort()) === JSON.stringify(m.typy.map(q => q.id).sort()) && ulozene.find(q => q.id === 'V9').del === 2700 && ulozene.find(q => q.id[0] === 'N').za === 240); }
+}
+{ // atika na plochej streche: zvislice cez horný pás do výšky 1 155 (ako na výkrese), bez prienikov
+  const L = 9200, st = (id, a, b) => ({id, typ: 'stena', pd: 'p1', hl: 'h1', a, b, t: 300, v: 2755, ref: 'os', pom: {s: 145, v: 45}}), m = {podlazia: [{id: 'p1', n: '1', z: 0, h: 2800}], typy: [{...predvolenyTyp('vaznik'), atv: 1155, atp: 1155}], prvky: [st('s1', [150, 0], [150, 6000]), st('s2', [L - 150, 0], [L - 150, 6000]), {id: 'r1', typ: 'strecha', pd: 'p1', hl: 'h1', body: [[0, 0], [L, 0], [L, 6000], [0, 6000]], hrany: [{d: 'stit', u: 1}, {d: 'sklon', u: 1.15}, {d: 'stit', u: 1}, {d: 'stit', u: 1}], presah: 0, uloz: 'sp', dz: 600}, {id: 'v1', typ: 'vaznik', pd: 'p1', hl: 'h1', a: [0, 3000], b: [L, 3000], tid: 'V1'}]};
+  const [x] = drevaModelu(m.prvky, m.typy, m.podlazia), Z = x.tvar && x.dreva.filter(d => d.meno === 'zv'); chk('atika: obe koncové zvislice do 1 155 nad spodkom, horný pás medzi nimi', Z && Z.length === 2 && Z.every(d => Math.abs(Math.max(...d.B.map(q => q[1])) - x.tvar.z0 - 1155) < 0.1) && !prienikyVnutri(x).length && (() => { const S = x.dreva.find(d => d.meno === 'hp').B.map(q => q[0]); return Math.min(...S) >= 79.9 && Math.max(...S) <= L - 79.9; })(), JSON.stringify(x.chyba || Z)); }
+{ // delenie pásov na kusy: 5 000 − 30, body po 500 od jedného konca (22. 12. používateľ)
+  const r = platneRezivo(); chk('deliace body 470, 970 … 4 970', dovolene(1e4, r).reverse().join() === '470,970,1470,1970,2470,2970,3470,3970,4470,4970');
+  let zle = 0; for (let L = 5000; L < 14000; L += 137) { const S = kusyPasu(L, [900, 2500, 4900, 6400], r, true), K = [...S, L].map((s, i) => s - (i ? S[i - 1] : 0)); if (K.some(k => k > 4970.5 || k <= 0) || K.filter(k => (Math.round(k) - 470) % 500).length > 1) zle++; } chk('kusy: najviac 4 970, najviac jeden na mieru', zle === 0, zle);
+  chk('kratší pás sa nedelí', kusyPasu(4970, [], r).length === 0); const S = kusyPasu(9206, [], r, true, 'stred'); chk('stred celý: 2 118 + 4 970 + 2 118 (ako na výkrese)', S.join() === '2118,7088', S.join()); }
+{ // rebrík ide ponad znížený štítový väzník
+  const L = 8000, B = 7000, st = (id, a, b) => ({id, typ: 'stena', pd: 'p1', hl: 'h1', a, b, t: 300, v: 2755, ref: 'os', pom: {s: 145, v: 45}}), m = {podlazia: [{id: 'p1', n: '1', z: 0, h: 2800}], typy: [predvolenyTyp('vaznik'), {...predvolenyTyp('vaznik'), id: 'V2', reb: 120}, predvolenyTyp('panel', 'GL')], prvky: [st('s1', [150, 150], [L - 150, 150]), st('s3', [L - 150, B - 150], [150, B - 150]), {id: 'r1', typ: 'strecha', pd: 'p1', hl: 'h1', body: [[0, 0], [L, 0], [L, B], [0, B]], hrany: [{d: 'sklon', u: 25}, {d: 'stit', u: 1}, {d: 'sklon', u: 25}, {d: 'stit', u: 1}], presah: 800, uloz: 'sp', dz: 0}]}; osadStrechu(m, m.prvky[2]);
+  for (const [i, X] of [100, 1100, 2100].entries()) m.prvky.push({id: 'v' + (i + 1), typ: 'vaznik', pd: 'p1', hl: 'h1', a: [X, 0], b: [X, B], tid: i ? 'V1' : 'V2'}); const N = navrhPanel(m, [-300, 1500], {pred: 'GL'}, {pd: 'p1', hl: 'h1'}), V = N.chyba ? [] : drevaModelu(N.prvky, N.typy, m.podlazia), g = V.find(x => x.p.typ === 'panel');
+  chk('rebrík: od okraja štítu po prvý väzník, celý svah, bez kolízie so zníženým štítovým', g && Math.abs(g.p.w - (1100 - 22.5 + 800 - 1)) < 1 && g.dreva.some(d => d.meno === 'kus') && !kolizie(N.prvky, () => 0, V).length, JSON.stringify([N.chyba, g && g.p, V.length && kolizie(N.prvky, () => 0, V)])); }
+{ // strecha: body na priamke odpadnú pri nakreslení aj otvorení (22. 12. používateľ)
+  const s = {body: [[0, 0], [3000, 1], [6000, 0], [6000, 4000], [0, 4000]], hrany: [0, 1, 2, 3, 4].map(() => ({d: 'sklon', u: 35}))}; uprat(s); chk('strecha: bod na priamke (s vôľou 2 mm) odpadne', s.body.length === 4 && s.hrany.length === 4); }
+{ // teleso so šikmými koncami je uzavreté a má správny objem
+  const d = {P: [0, 0], u: [1, 0], n: [0, 1], B: [[0, 0], [1000, 0], [1000, 100], [0, 100]], k0: -25, k1: 25, rezy: [rovinaRezu([900, 0], [1, 1], [0, 0]), rovinaRezu([0, 0], [1, 1], [500, 0]), rovinaRezu([0, 0], [1, -1], [500, 0])]}, G = dosky({dreva: [d], p: {a: [0, 0]}, u: [1, 0], n: [0, 1], sirka: 50}).plochy.attributes.position.array; let obj = 0; for (let i = 0; i < G.length; i += 9) { const [a, b, c] = [0, 3, 6].map(j => [G[i + j], G[i + j + 1], G[i + j + 2]]); obj += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6; }
+  chk('drevo s úkosmi: uzavreté teleso, objem sedí', Math.abs(obj * 1e9 - (900 * 50 - 625) * 100) < 100, obj * 1e9); }
+{ // krokva na strmej streche: automatická výška ju nepustí do rohu steny (22. 12. používateľ: „kolízia so stenou je tiež kolízia“)
+  const S = (id, y) => ({id, typ: 'stena', pd: 'p1', hl: 'h1', a: [0, y], b: [8000, y], t: 300, v: 2800, ref: 'os', pom: {s: 140, v: 140}}); for (const u of [35, 50, 55]) { const m = {podlazia: [{id: 'p1', n: '1', z: 0, h: 2800}], typy: [{...predvolenyTyp('krov')}], prvky: [S('s1', 150), S('s2', 7850), {id: 'r1', typ: 'strecha', pd: 'p1', hl: 'h1', body: [[0, 0], [8000, 0], [8000, 8000], [0, 8000]], hrany: ['sklon', 'stit', 'sklon', 'stit'].map(d => ({d, u})), presah: 500, uloz: 'krokva', dz: 0}, {id: 'k1', typ: 'krov', pd: 'p1', hl: 'h1', a: [2000, 0], b: [2000, 8000], tid: 'K1'}]}; osadStrechu(m, m.prvky[2]);
+    const K = kolizie(m.prvky, () => 0, drevaModelu(m.prvky, m.typy, m.podlazia)); chk('krokva ' + u + '°: neprejde stenou', !K.length, JSON.stringify(K)); }
+  const n = {podlazia: [{id: 'p1', n: '1', z: 0, h: 2800}], typy: [predvolenyTyp('krov')], prvky: [{...S('s1', 150), pom: {s: 145, v: 45}}, {id: 'r1', typ: 'strecha', pd: 'p1', hl: 'h1', body: [[0, 0], [8000, 0], [8000, 8000], [0, 8000]], hrany: ['sklon', 'stit', 'sklon', 'stit'].map(d => ({d, u: 45})), presah: 500, uloz: 'krokva', dz: 0}, {id: 'k1', typ: 'krov', pd: 'p1', hl: 'h1', a: [2000, 0], b: [2000, 8000], tid: 'K1'}]}; osadStrechu(n, n.prvky[1]); chk('krokva na nízkej pomúrnici: zásah do steny je kolízia', kolizie(n.prvky, () => 0, drevaModelu(n.prvky, n.typy, n.podlazia)).some(k => /steny/.test(k.preco))); }
 console.log(`MODEL: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);
