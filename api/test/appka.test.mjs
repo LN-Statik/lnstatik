@@ -19,7 +19,7 @@ const pis = async (p, n, t) => { await p.click(`input[name=${n}]`, {clickCount: 
 const uchopyNaPlatne = async (A, r) => { const b64 = await A.screenshot({clip: {x: r[0], y: r[1], width: r[2], height: r[3]}, encoding: 'base64'});
         return A.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data, B = [];
           for (let y = 1; y < i.height - 1; y++) for (let x = 1; x < i.width - 1; x++) { const k = (y * i.width + x) * 4; const jas = j => d[j] + d[j + 1] + d[j + 2], tmavy = j => jas(j) < 150, modry = j => jas(j) > jas(k) + 150;      // úchop = tmavý stred v svetlejšom krúžku (r = 3 px)
-            if (x > 3 && y > 3 && x < i.width - 4 && y < i.height - 4 && tmavy(k) && [[3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => modry(((y + b) * i.width + x + a) * 4))) B.push([x, y]); }
+            if (x > 3 && y > 3 && x < i.width - 4 && y < i.height - 4 && tmavy(k) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => [2, 3].some(r => modry(((y + b * r) * i.width + x + a * r) * 4)))) B.push([x, y]); }
           return B; }, b64).then(B => A.evaluate((B, x0, y0) => B.filter(([x, y]) => !document.elementFromPoint(x0 + x, y0 + y)?.closest('.rp, .lp, .zl, .zd')), B, r[0], r[1])); };      // len na plátne (nie text panelov)
 const nadpis = p => p.$eval('h1', e => e.textContent).catch(() => '');
 const cakajNadpis = async (p, t) => { for (let i = 0; i < 40; i++) { if (await nadpis(p) === t) return true; await W(250); } return false; };
@@ -160,6 +160,26 @@ try {
       await W(700); const L = (await subor()).model.prvky.filter(x => x.typ === 'strecha');
       chk('strecha tvaru L sa nakreslí (6 bodov)', L.length === 2 && L[1].body.length === 6, JSON.stringify(L.map(x => x.body))); await snimka(A, 'k4b-strecha-L');
       await zpat(); await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150);
+      { // väzníky (22. 12.): čiara zo steny na stenu + rad číslom, výber, rez dvojklikom, ťahanie uzla, 3D, späť
+        const VZ = async () => (await subor()).model.prvky.filter(x => x.typ === 'vaznik'), typ = async () => (await subor()).model.typy, kroky = async n => { for (let i = 0; i < n; i++) await zpat(); };
+        await nastrojK('vaznik'); if (!(await A.$eval('[data-pomocka=orto]', b => b.classList.contains('on')))) await A.click('[data-pomocka=orto]');
+        await klik(...px(1500, 0)); await A.mouse.move(...px(1500, 3990), {steps: 4}); await W(200); await snimka(A, 'v1-vaznik-ciara'); await klik(...px(1500, 4000)); await A.mouse.move(...px(4300, 2300), {steps: 6}); await W(200); await snimka(A, 'v2-vaznik-rad');
+        chk('väzníky: popis radu pri kurzore (počet)', /\d+ ks/.test(await A.$eval('.zp-tip', e => e.textContent)), await A.$eval('.zp-tip', e => e.textContent));
+        await A.keyboard.type('3000'); await A.keyboard.press('Enter'); await W(700); let v = await VZ();
+        chk('väzníky: rad 3 000 po 1 000 = 4 kusy jedného typu', v.length === 4 && v.every(x => x.tid === 'V1') && Math.abs(v[3].a[0] - v[0].a[0]) === 3000 && (await typ()).length === 1, JSON.stringify(v.map(x => [x.a, x.b])));
+        await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150); await klik(px(v[1].a[0], 0)[0] + 3, px(0, 1400)[1]); await W(300);
+        chk('väzník: klik kúsok vedľa ho vyberie, panel s rezom', /Väzník/.test(await A.$eval('.rp .rp-h', e => e.textContent).catch(() => '')) && !!(await A.$('.rp [data-rez]'))); await snimka(A, 'v3-vaznik-vybraty');
+        await A.$eval('.rp [data-vsetky]', b => b.click()); await W(300); chk('väzník: vybrať všetky rovnakého typu', await A.$eval('.rp .rp-h', e => e.textContent) === 'Vybraté 4', await A.$eval('.rp .rp-h', e => e.textContent)); await snimka(A, 'v3b-vaznik-rad');
+        await A.keyboard.press('Escape'); await W(150); { const [x, y] = [px(v[1].a[0], 0)[0], px(0, 1400)[1]]; await A.mouse.move(x, y); await A.mouse.click(x, y, {clickCount: 2}); await W(600); }
+        chk('väzník: dvojklik otvorí rez', !!(await A.$('.zpn-rez .rz-prut'))); await snimka(A, 'v4-rez');
+        { const i = await A.$('.rz-bok input[aria-label="Najväčšie pole"]'); await i.click({clickCount: 3}); await A.keyboard.type('1000'); await A.keyboard.press('Enter'); await W(600); }
+        const uz = await A.$('.rz-uzol[data-uzol^=d]'), ub = await uz.boundingBox(); await A.mouse.move(ub.x + 5, ub.y + 5); await A.mouse.down(); await A.mouse.move(ub.x + 45, ub.y + 5, {steps: 5}); await A.mouse.up(); await W(700);
+        chk('rez: ťahanie uzla upraví typ (všetky kusy)', !!(await typ())[0].uzly, JSON.stringify(await typ())); await snimka(A, 'v5-rez-uzol');
+        chk('rez: bez vodorovného posuvníka', await A.$eval('.zpn-rez', e => [...e.querySelectorAll('*')].every(x => x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).overflowX !== 'auto')));
+        await A.keyboard.press('Escape'); await W(300); chk('rez: Esc zavrie', !(await A.$('.zpn-rez')));
+        await A.click('.zl-seg button:nth-child(2)'); await W(900); await snimka(A, 'v6-vaznik-3d'); await A.keyboard.press('Escape'); await W(300); await snimka(A, 'v7-vaznik-3d-vyber'); await A.click('.zl-seg button'); await W(700);
+        await kroky(3); chk('väzníky: späť ich odstráni', (await VZ()).length === 0, (await VZ()).length); if (await A.$eval('[data-pomocka=orto]', b => b.classList.contains('on'))) await A.click('[data-pomocka=orto]'); await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150);
+      }
       { // prichytenie na stred hrany pomúrnice; vodiace čiary (zapínajú sa v nastaveniach pomôcok – pravé tlačidlo na prichytení)
         const ciara = async () => (await subor()).model.prvky.filter(x => x.typ === 'ciara').slice(-1)[0];
         await nastrojK('ciara'); await A.mouse.move(...px(3000, -400), {steps: 3}); await klik(...px(3000, -76)); await klik(...px(3000, -1500)); await A.keyboard.press('Enter'); await W(700);
@@ -462,7 +482,7 @@ try {
         for (let i = 0; i < p.length; i += 9) { const A = [p[i], p[i + 1], p[i + 2]], Bv = [p[i + 3], p[i + 4], p[i + 5]], C = [p[i + 6], p[i + 7], p[i + 8]], u = Bv.map((x, k) => x - A[k]), v = C.map((x, k) => x - A[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], t = [0, 1, 2].map(k => (A[k] + Bv[k] + C[k]) / 3 - c[k]);
           if (n[0] * t[0] + n[1] * t[1] + n[2] * t[2] <= 0) return false; } return true; }); }));
     chk('výber nemení podstatu prvku: plné ostane plné, priesvitné priesvitné (2D aj 3D)', await A.evaluate(async () => { const {VZHLAD: V} = await import('/app/zakazka/materialy.js');
-      return ['3d', '2d'].every(k => { const M = V[k].MAT; return [['stena', 'vyber'], ['pom', 'vyberPom'], ['strecha', 'vyberStrechy']].every(([a, b]) => !!M[a].transparent === !!M[b].transparent); }); }));
+      return ['3d', '2d'].every(k => { const M = V[k].MAT; return [['stena', 'vyber'], ['pom', 'vyberPom'], ['drevo', 'vyberPom'], ['strecha', 'vyberStrechy']].every(([a, b]) => !!M[a].transparent === !!M[b].transparent); }); }));
     chk('vzhľad ako v starej appke: stena priesvitná sivá bez textúry, pomúrnica plná, v 2D presné farby', await A.evaluate(async () => { const {VZHLAD: V} = await import('/app/zakazka/materialy.js'), a = V['3d'].MAT, b = V['2d'].MAT;
       return a.stena.color.getHex() === 0x6B737D && a.stena.opacity === 0.32 && !a.stena.map && a.pom.color.getHex() === 0x9C948A && !a.pom.map && !a.pom.transparent && b.pom.color.getHex() === 0xA1A19F && V['2d'].HRANA.stena.color.getHex() === 0x667480; }));
     { // koliesko pri stene: približuje sa k stene pod kurzorom – pod kurzorom ostáva stena (nie pozadie za ňou)

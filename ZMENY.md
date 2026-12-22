@@ -1,6 +1,29 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 11:36 – Väzníky ako väzba (čiara, rad, spoločný typ, rez s uzlami), tvar zo strechy; strešná rovina len naznačená a všetky plochy rovnaké
+- `app/model/kolizie.js`
+- `app/model/posun.js`
+- `app/model/vaznik.js`
+- `app/projekt/model.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/kreslenieVaznika.js`
+- `app/zakazka/lavy.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/nastroje.js`
+- `app/zakazka/polia.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/pravyVaznik.js`
+- `app/zakazka/prichytenie.js`
+- `app/zakazka/rez.js`
+- `app/zakazka/uchopy.js`
+- `app/zakazka/uchopyVaznika.js`
+- `app/zakazka/zakazka.js`
+- `app/zakazka/zasah.js`
+- `app/zakazka/zobrazenie.js`
+
 ## 2026-12-22 11:13 – Krátky kus steny v rohu troch stien: končí rovno a šikmá stena dosadne aj na jeho čelo (bez prieniku a medzery)
 - `app/model/steny.js`
 
@@ -451,6 +474,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/lista.js`
 - `app/zakazka/scena.js`
 - `app/zakazka/zakazka.js`
-
-## 2026-12-21 04:55 – stará appka zmrazená na app.lnstatik.sk/test (kópia z vetvy stara-appka, oddelená od novej, stráži kontrola)
-- (len dokumenty)

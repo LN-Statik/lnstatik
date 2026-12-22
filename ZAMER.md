@@ -156,3 +156,5 @@
 
 - 20. 12.: veľmi citlivý na súmernosť a zarovnanie (ikony na stred, rovnaké okraje). Nový štýl očakáva hneď aj na všetkom súvisiacom – nemusí to vymenúvať. Svieti len to, čo je zapnuté; sivé podfarbenia nechce. Vyskakovacie okná sa majú zatvárať klikom mimo.
 - 20. 12.: 2D a 3D bez rozdielov – ľavý panel (prvky, hladiny, stavy) aj spodná lišta majú byť v oboch rovnaké; čo je v paneli, nemá byť znova v lište. Stavy hladín pomenované, ľubovoľne veľa (výber + menu).
+- 22. 12. KROV – SPOLOČNÝ ZÁKLAD = VÄZBA (súhlas používateľa): zvislý rez krovom na čiare v pôdoryse; väzník aj plná / prázdna väzba klasického krovu sú druhy väzby s rovnakým kreslením (čiara → rad), rovnakým editorom (rez) a typom spoločným pre kusy. Hlavné je kreslenie po väzbách; celá strecha naraz a samostatné prvky len ako pomôcky neskôr. Začína sa väzníkmi, spoje sú druhá úloha (v uzloch väzby).
+- 22. 12. Strešná rovina je len pomôcka – stačí vidieť tvar, nesmie rušiť. Dôležité sú drevené prvky pod ňou a spoje.

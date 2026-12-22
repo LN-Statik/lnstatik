@@ -12,6 +12,7 @@ export function posunPrvky(prvky, ids, d) {
   for (const p of prvky) {
     if (!cele.has(p.id)) continue;
     if (p.typ === 'stena') { pohni(p.a, d); pohni(p.b, d); if (p.pom && p.pom.kusy) for (const k of p.pom.kusy) { pohni(k.a, d); pohni(k.b, d); } }
+    else if (p.typ === 'vaznik') { pohni(p.a, d); pohni(p.b, d); }
     else if (p.typ === 'kruh') pohni(p.s, d);
     else if (Array.isArray(p.body)) p.body.forEach(B => pohni(B, d));      // strecha a ostatná kresba (body)
   }

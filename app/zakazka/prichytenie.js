@@ -34,6 +34,7 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set()}) {
     for (const k of telesaPom(w, t.pom)) { pridaj(k.B, z1, true, false); pridaj(k.B, z1 + k.v, true, false); }      // pomúrnica (spodok a vrch)
   }
   for (const r of prvky) {
+    if (r.typ === 'vaznik' && viditelny(r, 'vaznik')) { const pd = podlazie(r.pd); pridaj([r.a, r.b], pd.z + pd.h, false, true, r.id); }      // os väzníka
     if (r.typ === 'strecha' && viditelny(r, 'strecha')) { const pd = podlazie(r.pd); pridaj(r.body, pd.z + pd.h + (r.dz || 0), true, false); }
     if (jeKresba(r) && viditelny(r, druhKresby(r))) {
       const z = podlazie(r.pd).z, bod = (q, d) => body.push([q[0], q[1], z, d]);
