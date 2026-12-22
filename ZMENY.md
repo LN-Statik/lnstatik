@@ -1,6 +1,17 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 09:13 – Pomúrnica: posun od osi (ostáva naviazaná, konce napojené), obrys kusov v rohu; šrafy: zoznam 13 druhov vrátane stavebných; dvojklik = všetky rovnaké prvky; podlažie prvku v pravom paneli; posun steny bez šípok; počty prvkov pri neznámom podlaží
+- `app/model/kresba.js`
+- `app/model/kresbaTvary.js`
+- `app/model/pomurnica.js`
+- `app/model/steny.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/lavy.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/pravy.js`
+
 ## 2026-12-22 08:37 – Kresba: oblúk, šrafa, pomocná, kóty (dĺžková, zarovnaná, uhlová, polomer), popis, text, výšková kóta v paletách dolnej lišty, 2D aj 3D; riadky prvkov a hladín oko · len tento · zámok; ikony stena S4, pomúrnica P3, strecha; podlažia v režime spojov sa rozbalia; pomúrnice v rohu bez medzery pri rozpore voľby; T napojenie steny kreslenej po líci; krajšia klikateľná šípka
 - `app/model/kresba.js`
 - `app/model/kresbaTvary.js`
@@ -416,8 +427,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 ## 2026-12-20 22:58 – QR overovacej appky sa vytvorí raz a pri ďalších pokusoch ostáva rovnaký (mobil nezakladá nové kontá)
 - `api/src/jadro/jadro.js`
 - `app/jadro/obrazovka.js`
-
-## 2026-12-20 22:53 – pole na kód z appky prijme aj medzeru (799 745) – nechá 6 číslic
-- `app/jadro/obrazovka.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css
-- `app/obrazovky/nastavenia.js` → dotýka sa: app/jadro/obrazovka.js, app/spolocne/styl.css
-- `app/spolocne/ui.js`

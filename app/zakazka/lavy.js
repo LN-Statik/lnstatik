@@ -38,6 +38,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
   document.addEventListener('pointerdown', mimo, true); document.addEventListener('keydown', esc);
   ['pointerdown', 'wheel'].forEach(t => prvok.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
   const m = () => S.p.model;
+  const naPd = p => (m().podlazia.find(x => x.id === p.pd) || m().podlazia[0]).id;      // podlažie prvku ako ho kreslí plocha (neznáme = prvé)
   const zmen = fn => S.zmen(fn);
 
   const vstup = (hodnota, ulozit, attr = {}) => { const i = h('input', Object.assign({value: hodnota, spellcheck: 'false', onchange: () => ulozit(i.value.trim())}, attr)); i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); ev.stopPropagation(); }); return i; };
@@ -64,7 +65,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
   function prvky() {
     const st = Z.st, skup = {};
     DRUHY.forEach(([k, n, sk]) => { (skup[sk] = skup[sk] || []).push([k, n]); });
-    const pd = Z.podlazie().id, zoznam = k => m().prvky.filter(p => p.pd === pd && (k === 'pom' ? p.typ === 'stena' && p.pom : (jeKresba(p) ? druhKresby(p) : p.typ) === k));      // len aktívne podlažie (21. 12. používateľ)
+    const pd = Z.podlazie().id, zoznam = k => m().prvky.filter(p => naPd(p) === pd && (k === 'pom' ? p.typ === 'stena' && p.pom : (jeKresba(p) ? druhKresby(p) : p.typ) === k));      // len aktívne podlažie (21. 12. používateľ)
     return Object.entries(skup).map(([sk, D]) => h('div', {trieda: 'lp-sk'}, h('div', {trieda: 'lp-skh'}, h('span', {}, sk)),
     D.map(([k, n]) => { const L = zoznam(k), otv = rozbalene.has('d:' + k), skr = st.skryte.has(k);
       // riadok: šípka · ikona · názov · prepínač zobrazenia; počet až v rozbalení (21. 12. používateľ); druh bez prvkov na podlaží je sivý
@@ -84,7 +85,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
   function hladiny() {
     const akt = Z.hladina().id, pd = Z.podlazie().id, hlP = p => p.hl || m().hladiny[0].id;
     // len hladiny s prvkami na aktívnom podlaží, aktívna a prázdne (21. 12. používateľ)
-    const tu = x => x.id === akt || m().prvky.some(p => hlP(p) === x.id && p.pd === pd) || !m().prvky.some(p => hlP(p) === x.id);
+    const tu = x => x.id === akt || m().prvky.some(p => hlP(p) === x.id && naPd(p) === pd) || !m().prvky.some(p => hlP(p) === x.id);
     const riadky = m().hladiny.filter(tu).map(x => { const pocet = m().prvky.filter(p => hlP(p) === x.id).length, id = x.id;
       const meno = h('span', {trieda: 'lp-meno', title: 'dvojklik = premenovať', ondblclick: () => { const i = vstup(x.n, t => { if (t) zmen(M => { M.hladiny.find(y => y.id === id).n = t.slice(0, 30); }); else kresli(); }); meno.replaceWith(i); i.focus(); i.select(); }}, x.n);
       const otv = rozbalene.has('h:' + id), hl = f => zmen(M => { const y = M.hladiny.find(z => z.id === id); if (y) f(y); });

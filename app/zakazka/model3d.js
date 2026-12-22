@@ -46,7 +46,8 @@ export function model3d(SC, S, Z) {
     const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], prvky = docasneP || m.prvky, vyber = id => vybrane.has(id) || zvyrazni.has(id);
     const prieh = p => { const x = m.hladiny.find(y => y.id === p.hl) || m.hladiny[0]; return (x && x.prieh) || 0; };
     const vsetky = telesaModelu(prvky, id => pd(id).z), kol = new Set(kolizieTelies(vsetky).flatMap(k => [k.a, k.b])), kusy = vsetky.filter(k => Z.viditelny(k.w, k.druh));      // kolízne telesá majú červené hrany
-    const skup = new Map(); for (const k of kusy) { const kl = k.sam ? k.id : [k.druh, k.w.pd, k.z0, k.z1].join('|'); (skup.get(kl) || skup.set(kl, []).get(kl)).push(k); }
+    // spoločný obrys len pri stenách (súvislé murivo); pomúrnica má každý kus s vlastným obrysom – v rohu vidno, ako je rozdelená (22. 12. používateľ)
+    const skup = new Map(); for (const k of kusy) { const kl = k.sam || k.druh === 'pom' ? k.id : [k.druh, k.w.pd, k.z0, k.z1].join('|'); (skup.get(kl) || skup.set(kl, []).get(kl)).push(k); }
     for (const G of skup.values()) { const O = obrys(G.map(k => k.B));
       G.forEach((k, i) => { const vyb = vyber(k.id), {plochy, ciary} = hranol(k.B, k.z0, k.z1, vyb ? obrys([k.B])[0] : O[i]);      // vybratá stena celá (aj šikmá hrana pokosu), inak spoločný obrys
         const pr = prieh(k.w), ms = pridaj(plochy, priesvitny(vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], pr), priesvitny(vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], pr), k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }

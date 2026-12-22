@@ -1,6 +1,6 @@
 // Pomúrnica ako samostatný prvok (21. 12. používateľ: „klik vyberie len ju… naviazaná na stenu, kým ju neupravím manuálne“; šírka, výška,
 // posun od osi, predĺženie koncov, rozdelenie, naviazanie späť).
-//   naviazaná:      stena.pom = {s, v} – tvar z telies stien (pokosy a uzly spolu so stenou), jeden kus
+//   naviazaná:      stena.pom = {s, v, e?} – tvar z telies stien, e = posun od osi steny (+ k ľavému lícu; konce sa napájajú ďalej) (pokosy a uzly spolu so stenou), jeden kus
 //   ručne upravená: stena.pom = {s, v, kusy: [{a, b, s, v, ka, kb}]} – vlastná os a→b (mm); ka / kb = smer čiary konca (pokos z rohu ostáva, rez je kolmý)
 // Vlastník: tento súbor; zvonka idPom, idyPom, jePom, rozlozId, telesaPom, prevezmi, posunKus, koniecKus, rozdel, naviaz, platnaPom.
 import {odcitaj, jednotkovy, kolmy, plus, skalar, priesecnik, dlzka} from './rovina.js';
@@ -52,6 +52,7 @@ export function naviaz(w) { if (w.pom) delete w.pom.kusy; }
 // kontrola pri načítaní súboru: chybné kusy sa zahodia (pomúrnica ostane naviazaná)
 export function platnaPom(w) {
   const bod = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite), smer = p => p == null || bod(p);
+  if (w.pom && 'e' in w.pom && !(Number.isFinite(w.pom.e) && Math.abs(w.pom.e) < 1e5)) delete w.pom.e;      // posun od osi steny (mm, + = k ľavému lícu)
   if (w.pom && w.pom.rohy) { const r = w.pom.rohy; w.pom.rohy = Object.fromEntries(['a', 'b'].filter(k => r[k] === 'p' || r[k] === 's').map(k => [k, r[k]])); }      // voľba v rohu: 'p' predĺžená, 's' skrátená
   if (w.pom && w.pom.kusy && !(Array.isArray(w.pom.kusy) && w.pom.kusy.length && w.pom.kusy.every(k => k && bod(k.a) && bod(k.b) && k.s > 0 && k.v > 0 && smer(k.ka) && smer(k.kb)))) delete w.pom.kusy;
 }

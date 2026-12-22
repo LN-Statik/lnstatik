@@ -11,15 +11,16 @@ import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, rovnake
 // staršia stena (skôr v zozname) skončí rovno za novšou a novšia skončí na jej líci (bez dlhej špičky).
 export const POKOS_MIN = 45;
 const TOL = 5, UZOL_ROVNA = 20;      // mm – koniec steny sa „dotýka“ inej steny (zhoda bodov pri kreslení s prichytením je presná)
-const sirka = (w, cast) => cast === 'pom' ? w.pom.s : w.t;
+// líc časti (stena / pomúrnica) na strane zn (+1 ľavý, −1 pravý od smeru a→b): vzdialenosť od osi steny; pomúrnica môže byť posunutá od osi (pom.e, 22. 12. používateľ)
+const lic0 = (w, cast, zn) => cast === 'pom' && w.pom ? (w.pom.e || 0) + zn * w.pom.s / 2 : zn * w.t / 2;
 
 export function telesaStien(steny) {
   const out = new Map();
   for (const w of steny) {
     const u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), sA = styk(w, 'a', u, steny), sB = styk(w, 'b', u, steny);
     const uA = vUzle(w, 'a', steny), uB = vUzle(w, 'b', steny);
-    const teleso = cast => { const h = sirka(w, cast) / 2;
-      const bod = (P, S, zn) => { const F = plus(P, n, zn * h); return (S && priesecnik(F, u, ...S(cast))) || F; };
+    const teleso = cast => {
+      const bod = (P, S, zn) => { const F = plus(P, n, lic0(w, cast, zn)); return (S && priesecnik(F, u, ...S(cast))) || F; };
       const A = uA ? uzol(w, 'a', uA, cast) : [bod(w.a, sA, -1), bod(w.a, sA, 1)], B = uB ? uzol(w, 'b', uB, cast) : [bod(w.b, sB, 1), bod(w.b, sB, -1)];
       return A.concat(B); };
     out.set(w.id, {stena: teleso('stena'), pom: w.pom ? teleso('pom') : null});
@@ -35,23 +36,23 @@ function styk(w, k, u, steny) {
     const uo = jednotkovy(odcitaj(o.b, o.a)), no = kolmy(uo);
     if (Math.abs(vektorovy(u, uo)) < 0.02) continue;      // rovnobežné: pokračovanie alebo súbežné steny
     const strana = Math.sign(skalar(no, von)) || 1;      // líc druhej steny na strane, kam w smeruje von
-    const lic = zn => cast => [plus(o.a, no, zn * (cast === 'pom' && o.pom ? o.pom.s : o.t) / 2), uo];      // pomúrnica bez pomúrnice na druhej stene končí na jej líci
+    const lic = zn => cast => [plus(o.a, no, lic0(o, cast, zn)), uo];      // pomúrnica bez pomúrnice na druhej stene končí na jej líci
     const kO = rovnake(o.a, P, TOL) ? 'a' : rovnake(o.b, P, TOL) ? 'b' : null;
     if (kO) {      // roh L: pokos – obe steny končia na uhlopriečke z vnútorného do vonkajšieho rohu lícov (21. 12. používateľ)
       const dO = odcitaj(o[kO === 'a' ? 'b' : 'a'], P), dW = odcitaj(w[k === 'a' ? 'b' : 'a'], P), sw = Math.sign(skalar(kolmy(u), dO)) || 1, so = Math.sign(skalar(no, dW)) || 1;
       if (ostryUhol(dO, dW)) {      // ostrý uhol: novšia stena končí na líci staršej, staršia rovno za novšou
         if (steny.indexOf(w) > steny.indexOf(o)) return lic(so);
-        return cast => { const hw = sirka(w, cast) / 2, ho = (cast === 'pom' && o.pom ? o.pom.s : o.t) / 2, F = plus(w.a, kolmy(u), sw * hw);
-          const s = Math.max(0, ...[1, -1].map(zn => { const X = priesecnik(F, u, plus(o.a, no, zn * ho), uo); return X ? skalar(odcitaj(X, P), von) : 0; }));
+        return cast => { const F = plus(w.a, kolmy(u), lic0(w, cast, sw));
+          const s = Math.max(0, ...[1, -1].map(zn => { const X = priesecnik(F, u, plus(o.a, no, lic0(o, cast, zn)), uo); return X ? skalar(odcitaj(X, P), von) : 0; }));
           return [plus(P, von, s), kolmy(u)]; };
       }
-      return cast => { const hw = sirka(w, cast) / 2, ho = (cast === 'pom' && o.pom ? o.pom.s : o.t) / 2;
+      return cast => {
         // pomúrnica v pravouhlom rohu L kolmo (21. 12. používateľ: „na stavbe to takto nikto nezarezáva“): druhá stena bez pomúrnice → až po jej vonkajší líc,
         // dve pomúrnice → jedna predĺžená (po vonkajší líc druhej), druhá skrátená (po jej vnútorný líc); ktorá je predĺžená, určí pom.rohy[k] ('p' | 's'), inak staršia.
         // V inom uhle (21. 12.: „v takomto prípade by to malo byť zošikmené“): dve pomúrnice pokosom, bez pomúrnice na druhej stene po jej vonkajší líc.
         if (cast === 'pom' && pravyUhol(dO, dW)) { const dlha = !o.pom || predlzena(w, k, o, kO, steny), X = priesecnik(P, u, ...lic(dlha ? -so : so)(cast)); if (X) return [X, kolmy(u)]; }
         if (cast === 'pom' && !o.pom) return lic(-so)(cast);
-        const roh = zn => priesecnik(plus(w.a, kolmy(u), zn * sw * hw), u, plus(o.a, no, zn * so * ho), uo);      // +1 vnútorný, −1 vonkajší roh
+        const roh = zn => priesecnik(plus(w.a, kolmy(u), lic0(w, cast, zn * sw)), u, plus(o.a, no, lic0(o, cast, zn * so)), uo);      // +1 vnútorný, −1 vonkajší roh
         const I = roh(1), V = roh(-1); return I && V ? [I, jednotkovy(odcitaj(V, I))] : lic(strana)(cast); };
     }
     // T: koniec na stene o (na osi, v nej alebo na jej líci) → bližší líc. Stena kreslená po líci (22. 12. používateľ: „ak sa chytám prednej hrany steny, nenapojí sa“):
@@ -93,25 +94,26 @@ function vUzle(w, k, steny) {
 }
 // koniec steny w v uzle: body od jej pravého po ľavý líc (vzhľadom na smer von z uzla)
 function uzol(w, k, V, cast) {
-  const P = w[k], sirkaU = o => (cast === 'pom' && o.pom ? o.pom.s : o.t) / 2;
-  const R = V.map(o => { const d = jednotkovy(odcitaj(rovnake(o.a, P, TOL) ? o.b : o.a, P)); return {o, d, m: kolmy(d), h: sirkaU(o), uhol: Math.atan2(d[1], d[0])}; }).sort((x, y) => x.uhol - y.uhol);
-  const lic = (r, s) => [plus(P, r.m, s * r.h), r.d];      // s = +1 ľavý, −1 pravý líc (pri pohľade von z uzla)
+  const P = w[k];
+  const R = V.map(o => { const zA = rovnake(o.a, P, TOL), d = jednotkovy(odcitaj(zA ? o.b : o.a, P)); return {o, d, m: kolmy(d), zA, uhol: Math.atan2(d[1], d[0])}; }).sort((x, y) => x.uhol - y.uhol);
+  const fo = (r, s) => r.zA ? lic0(r.o, cast, s) : -lic0(r.o, cast, -s);      // líc v smere von z uzla (pri konci b je smer steny opačný)
+  const lic = (r, s) => [plus(P, r.m, fo(r, s)), r.d];      // s = +1 ľavý, −1 pravý líc (pri pohľade von z uzla)
   const roh = (r, s, q, t) => priesecnik(...lic(r, s), ...lic(q, t));
   const i = R.findIndex(r => r.o === w), me = R[i], n = R.length;
   // najrovnejšia dvojica
   let a = null, b = null, naj = 1e9;
   for (let x = 0; x < n; x++) for (let y = x + 1; y < n; y++) { const odk = Math.abs(180 - Math.acos(Math.max(-1, Math.min(1, skalar(R[x].d, R[y].d)))) * 180 / Math.PI); if (odk < naj) { naj = odk; a = R[x]; b = R[y]; } }
   if (naj <= UZOL_ROVNA) {
-    const c = s => roh(a, s, b, -s) || plus(P, a.m, s * a.h);      // roh dvojice na strane s líca a (= strana −s líca b)
+    const c = s => roh(a, s, b, -s) || plus(P, a.m, fo(a, s));      // roh dvojice na strane s líca a (= strana −s líca b)
     if (me === a) return [c(-1), c(1)];
     if (me === b) return [c(1), c(-1)];
     const s = Math.sign(vektorovy(a.d, me.d)) || 1, C = c(s);      // strana dvojice, kde je táto stena
     const zasah = f => { const F = lic(me, f), X = [[a, s], [b, -s]].map(([r, t]) => { const Y = priesecnik(...F, ...lic(r, t)); return Y && skalar(odcitaj(Y, C), r.d) >= -0.5 ? Y : null; }).filter(Boolean);
-      return X.length ? X.reduce((p, q) => skalar(odcitaj(q, P), me.d) > skalar(odcitaj(p, P), me.d) ? q : p) : plus(P, me.m, f * me.h); };
-    const H1 = zasah(-1), H2 = zasah(1), naInej = (X, r, t) => Math.abs(vektorovy(r.d, odcitaj(X, plus(P, r.m, t * r.h)))) < 0.5;
+      return X.length ? X.reduce((p, q) => skalar(odcitaj(q, P), me.d) > skalar(odcitaj(p, P), me.d) ? q : p) : plus(P, me.m, fo(me, f)); };
+    const H1 = zasah(-1), H2 = zasah(1), naInej = (X, r, t) => Math.abs(vektorovy(r.d, odcitaj(X, plus(P, r.m, fo(r, t))))) < 0.5;
     return naInej(H1, a, s) === naInej(H2, a, s) ? [H1, H2] : [H1, C, H2];
   }
   // pokos medzi všetkými: k susedným stenám po uhlopriečky, v strede bod uzla (pri medzere nad 180° rovný koniec)
   const p = R[(i - 1 + n) % n], q = R[(i + 1) % n], vlavo = vektorovy(me.d, q.d) > 1e-9 || skalar(me.d, q.d) > 0.999, vpravo = vektorovy(p.d, me.d) > 1e-9 || skalar(p.d, me.d) > 0.999;
-  return [(vpravo && roh(p, 1, me, -1)) || plus(P, me.m, -me.h), P, (vlavo && roh(me, 1, q, -1)) || plus(P, me.m, me.h)];
+  return [(vpravo && roh(p, 1, me, -1)) || plus(P, me.m, fo(me, -1)), P, (vlavo && roh(me, 1, q, -1)) || plus(P, me.m, fo(me, 1))];
 }

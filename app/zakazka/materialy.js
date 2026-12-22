@@ -25,7 +25,7 @@ const MAT2 = Object.assign({}, MAT, {
   pom: new THREE.MeshBasicMaterial(Object.assign({color: 0xA1A19F}, odsad, bez)),
   vyberPom: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1}, odsad, bez)),
 });
-const HRANA2 = Object.assign({}, HRANA, {vyber: new THREE.LineBasicMaterial({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: new THREE.LineBasicMaterial(Object.assign({color: 0x667480}, bez)), pom: new THREE.LineBasicMaterial(Object.assign({color: 0xA1A19F}, bez))});
+const HRANA2 = Object.assign({}, HRANA, {vyber: new THREE.LineBasicMaterial({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: new THREE.LineBasicMaterial(Object.assign({color: 0x667480}, bez)), pom: new THREE.LineBasicMaterial(Object.assign({color: 0x6A6862}, bez))});      // obrys pomúrnice tmavší – v rohu vidno rozdelenie (22. 12.)
 export const VZHLAD = {'3d': {MAT, HRANA}, '2d': {MAT: MAT2, HRANA: HRANA2}};
 
 // Úchopy (21. 12. používateľ: variant 2 – malý dutý krúžok, tenký obrys (21. 12. o kúsok menší); pod kurzorom väčší s bielym obrysom; farba „Sivé jemné“) a čiara líca vybratej steny (bordová)

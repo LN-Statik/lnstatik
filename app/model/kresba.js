@@ -40,7 +40,7 @@ export function tvarKresby(nastroj, body, K, t = 'Text') {
   if (nastroj === 'kruh') return {typ: 'kruh', s: a, r: Math.round(Math.hypot(K[0] - a[0], K[1] - a[1]))};
   const typ = TYP_NASTROJA[nastroj] || nastroj, n = TVARY[typ], B = body.concat([K]);
   if (n === undefined) return {typ: 'ciara', body: B, zavreta: false};
-  if (typ === 'srafa') return B.length >= 3 ? {typ, body: B, vzor: 'sikma', roz: 100, uhol: 45} : {typ: 'ciara', body: B, zavreta: false};
+  if (typ === 'srafa') return B.length >= 3 ? {typ, body: B, vzor: 'sikma', roz: 100, uhol: 0} : {typ: 'ciara', body: B, zavreta: false};
   while (B.length < n) B.push(K.slice());
   const p = {typ, body: B.slice(0, n), t};
   if (typ === 'kota') { if (body.length < 2) return {typ: 'ciara', body: [a, K], zavreta: false}; p.smer = nastroj === 'kotaZ' ? 'z' : smerKoty(B[0], B[1], B[2]); }
@@ -101,7 +101,7 @@ export function platnaKresba(p) {
   if (!tvarOk) return false;
   if ((p.typ === 'text' || p.typ === 'popis') && !(typeof p.t === 'string' && p.t.trim())) return false;
   if (p.typ === 'kota' && !['h', 'v', 'z'].includes(p.smer)) p.smer = 'z';
-  if (p.typ === 'srafa') { if (!VZORY_SRAFY.some(([k]) => k === p.vzor)) p.vzor = 'sikma'; if (!(p.roz > 0)) p.roz = 100; if (!Number.isFinite(p.uhol)) p.uhol = 45; }
+  if (p.typ === 'srafa') { if (!VZORY_SRAFY.some(([k]) => k === p.vzor)) p.vzor = 'sikma'; if (!(p.roz > 0)) p.roz = 100; if (!Number.isFinite(p.uhol)) p.uhol = 0; }
   if (p.typ === 'vyska' && !Number.isFinite(p.v)) p.v = 0;
   if (p.typ === 'text' && !Number.isFinite(p.u)) p.u = 0;
   if (!(p.vp > 0)) p.vp = STYL.vp;

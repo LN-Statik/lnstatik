@@ -123,6 +123,11 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
       const V = [st2('s1', [0, 0], [6000, 0]), st2('s9', [4000, -4000], [3000, -185])], S9 = telesaStien(V).get('s9').stena, Y = S9.map(q => q[1]).sort((a, b) => b - a);
       chk('T po líci: šikmá stena dorezaná na líc druhej', Math.abs(Y[0] + 150) < 1 && Math.abs(Y[1] + 150) < 1, JSON.stringify(S9));
     }
+    { // excentrická pomúrnica (pom.e): konce stále napojené v rohu, bez prieniku
+      const V = [st2('s1', [0, 0], [6000, 0]), st2('s2', [6000, 0], [6000, 4000])]; V[0].pom.e = -60; V[1].pom.e = 40;
+      const T = telesaStien(V), y1 = T.get('s1').pom.map(q => q[1]), x2 = T.get('s2').pom.map(q => q[0]);
+      chk('excentrická pomúrnica: posunutá od osi a v rohu bez prieniku', Math.abs(Math.min(...y1) + 132.5) < 1 && Math.abs(Math.max(...y1) - 12.5) < 1 && Math.abs(Math.min(...x2) - 5887.5) < 1 && kolizie(V, () => 0).length === 0, JSON.stringify([T.get('s1').pom, T.get('s2').pom]));
+    }
     for (const [r1, r2] of [['s', 's'], ['p', 'p']]) {      // rozpor vo voľbe (obe skrátené / obe predĺžené) → práve jedna predĺžená, bez medzery aj prekrytia
       const V = [st2('s1', [0, 0], [6000, 0]), st2('s2', [6000, 0], [6000, 4000])]; V[0].pom.rohy = {b: r1}; V[1].pom.rohy = {a: r2};
       const T = telesaStien(V), x1 = Math.max(...T.get('s1').pom.map(q => q[0])), y2 = Math.min(...T.get('s2').pom.map(q => q[1]));
