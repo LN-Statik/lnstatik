@@ -1,13 +1,14 @@
 // Tvary kresby (22. 12. používateľ: „v 2D ešte chýbajú tieto prvky – Oblúk, Šrafa, Pomocná, Iné kóty, Popis, Text, Výš. kóta“).
 // Každý prvok kresby má body (body[]) a z nich sa tu vypočíta, čo sa kreslí – rovnako pre 2D aj 3D:
 //   ciary: [{B, zav, vzor}] (vzor = platí typ čiary; pomocné čiary kót sú vždy plné), plochy: [B] (vyplnené – šípky, trojuholník, plná šrafa),
+//   pomocne: [[a, b]] (slabé čiary kót k bodom),
 //   texty: [{p, t, vp, u, zar}] (p = kotviaci bod, u = uhol textu v rad, zar = 'stred' | 'vlavo' – ukotvený dole).
 // Prvky (okrem čiary a kruhu, tie sú v kresba.js):
 //   obluk {body: [začiatok, bod na oblúku, koniec]}       srafa {body: obrys, vzor, roz (rozostup mm), uhol (°)}
-//   pomocna {body: [a, b]} – nekonečná priamka            kota {body: [a, b, poloha], smer: 'h' | 'v' | 'z' (vodorovná, zvislá, zarovnaná)}
+//   pomocna {body: [a, b]} – nekonečná priamka            kota {body: [a, b, poloha], smer: 'h' | 'v' | 'z' (vodorovná, zvislá, zarovnaná), os? (pevný smer zarovnanej reťaze)}
 //   kotaU {body: [vrchol, rameno 1, rameno 2, poloha]}    kotaR {body: [stred, bod na obvode]}
 //   popis {body: [šípka, koleno], t}   text {body: [bod], t, u (°)}   vyska {body: [bod], v (mm)}
-// Vlastník: tento súbor; zvonka TVARY (typ → počet bodov; 0 = ľubovoľne), VZORY_SRAFY, tvar(p), kruhZ3(a, m, e), textVysky(v), sirkaTextu(t, vp).
+// Vlastník: tento súbor; zvonka TVARY (typ → počet bodov; 0 = ľubovoľne), VZORY_SRAFY, tvar(p), osKoty(p), castiKoty(p), kruhZ3(a, m, e), textVysky(v), sirkaTextu(t, vp).
 const D = Math.PI / 180, POMOCNA_L = 500000, MAX_CIAR = 4000;      // pomocná priamka: ±500 m (na obrazovke „nekonečná“)
 export const TVARY = {obluk: 3, srafa: 0, pomocna: 2, kota: 3, kotaU: 4, kotaR: 2, popis: 2, text: 1, vyska: 1};
 // šrafy: kľúč, názov, krátky popis (na čo sa používa) – poradie od najpoužívanejších
@@ -34,26 +35,36 @@ export function kruhZ3(a, m, e) {
 }
 const oblukBody = (s, r, a0, sw) => { const n = Math.max(8, Math.ceil(Math.abs(sw) / (2 * Math.PI) * 96)); return Array.from({length: n + 1}, (_, i) => { const t = a0 + sw * i / n; return [s[0] + Math.cos(t) * r, s[1] + Math.sin(t) * r]; }); };
 const sipka = (hrot, smer, vp) => { const u = jedn(smer), n = kol(u), z = pl(hrot, u, -vp * 0.9); return [hrot, pl(z, n, vp * 0.28), pl(z, n, -vp * 0.28)]; };      // vyplnená šípka (hrot, smer kam ukazuje)
-const ciarka = (b, u, n, vp) => { const d = jedn(pl(u, n)); return {B: [pl(b, d, -vp * 0.45), pl(b, d, vp * 0.45)], zav: false, vzor: false}; };      // šikmá čiarka kóty (45°)
+const ciarka = (b, u, n, vp) => { const d = jedn(pl(u, n)); return [pl(b, d, -vp * 0.45), pl(b, d, vp * 0.45)]; };      // šikmá čiarka kóty (45°)
+
+// kóta: smer čiary u, kolmica n a úroveň c (poloha čiary na n); zarovnaná má smer z bodov alebo pevný p.os (reťaz)
+export function osKoty(p) { const u = p.smer === 'v' ? [0, 1] : p.smer === 'z' ? p.os || jedn(od(p.body[1], p.body[0])) : [1, 0], n = kol(u); return {u, n, c: sk(p.body[2], n)}; }
+// stavebná kóta (22. 12. používateľ): čiara s číslom; na koncoch šikmá čiarka a krátka značka – za kótou kratšia, k bodu dlhšia (ukazuje smer);
+// od značky k bodu len slabá pomocná čiara. Dĺžky sú násobky výšky písma.
+const PRESAH = 0.5, KU_BODU = 1.2;
+export function castiKoty(p) {
+  const {u, n, c} = osKoty(p), vp = p.vp || 150, [a, b] = p.body, k = q => c - sk(q, n), A = pl(a, n, k(a)), B = pl(b, n, k(b)), sm = Math.sign(sk(od(B, A), u)) || 1, ut = citatelny(u), nt = kol(ut);
+  const konce = [[a, A], [b, B]].map(([q, Q]) => ({q, Q, d: Math.abs(k(q)), s: Math.sign(Math.round(k(q))) || Math.sign(Math.round(k(a) + k(b))) || 1}));
+  const m = pl(pl(A, od(B, A), 0.5), nt, vp * 0.25), t = mm(Math.abs(sk(od(B, A), u))), w = sirkaTextu(t, vp) / 2;
+  return {konce: [A, B], hlavna: [pl(A, u, -vp * PRESAH * sm), pl(B, u, vp * PRESAH * sm)], ciarky: [ciarka(A, u, n, vp), ciarka(B, u, n, vp)],
+    znacky: konce.map(({Q, d, s}) => [pl(Q, n, -s * Math.min(d, vp * KU_BODU)), pl(Q, n, s * vp * PRESAH)]),
+    pomocne: konce.filter(x => x.d > vp * KU_BODU + 1).map(({q, Q, s}) => [pl(Q, n, -s * vp * KU_BODU), q]),
+    text: {p: m, t, vp, u: Math.atan2(ut[1], ut[0]), zar: 'stred'}, ramText: [[-w, 0], [w, 0], [w, vp], [-w, vp]].map(([x, y]) => pl(pl(m, ut, x), nt, y))};
+}
 
 export function tvar(p) {
-  const B = p.body, vp = p.vp || 150, out = {ciary: [], plochy: [], texty: []}, C = (b, zav = false, vzor = true) => out.ciary.push({B: b, zav, vzor});
+  const B = p.body, vp = p.vp || 150, out = {ciary: [], plochy: [], texty: [], pomocne: []}, C = (b, zav = false, vzor = true) => out.ciary.push({B: b, zav, vzor});
   const T = (q, t, u = 0, zar = 'stred') => out.texty.push({p: q, t, vp, u, zar});
   if (p.typ === 'obluk') { const k = kruhZ3(...B); C(k ? oblukBody(k.s, k.r, k.a0, k.sw) : [B[0], B[2]]); }
   else if (p.typ === 'pomocna') { const u = jedn(od(B[1], B[0])); C([pl(B[0], u, -POMOCNA_L), pl(B[0], u, POMOCNA_L)]); }
   else if (p.typ === 'srafa') srafa(p, out);
   else if (p.typ === 'kota') {
-    const u = p.smer === 'v' ? [0, 1] : p.smer === 'z' ? jedn(od(B[1], B[0])) : [1, 0], n = kol(u), c = sk(B[2], n);
-    const A = pl(B[0], n, c - sk(B[0], n)), Bb = pl(B[1], n, c - sk(B[1], n)), pres = q => { const d = c - sk(q, n); return Math.abs(d) < 1e-9 ? 0 : Math.sign(d) * vp * 0.4; };
-    for (const [q, Q] of [[B[0], A], [B[1], Bb]]) if (Math.hypot(...od(Q, q)) > 1e-6) C([q, pl(Q, n, pres(q))], false, false);      // vynášacie čiary (s malým presahom)
-    C([pl(A, u, -vp * 0.4 * Math.sign(sk(od(Bb, A), u) || 1)), pl(Bb, u, vp * 0.4 * Math.sign(sk(od(Bb, A), u) || 1))], false, false);
-    out.ciary.push(ciarka(A, u, n, vp), ciarka(Bb, u, n, vp));
-    const ut = citatelny(u), m = pl(A, od(Bb, A), 0.5); T(pl(m, kol(ut), vp * 0.25), mm(Math.abs(sk(od(Bb, A), u))), Math.atan2(ut[1], ut[0]));
+    const K = castiKoty(p); K.znacky.concat([K.hlavna], K.ciarky).forEach(b => C(b, false, false)); out.pomocne.push(...K.pomocne); out.texty.push(K.text);
   } else if (p.typ === 'kotaU') {
     const [s, a, b, c] = B, r = Math.hypot(...od(c, s)) || 1, ua = Math.atan2(a[1] - s[1], a[0] - s[0]), ub = Math.atan2(b[1] - s[1], b[0] - s[0]), uc = Math.atan2(c[1] - s[1], c[0] - s[0]);
     const N = x => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), dab = N(ub - ua), dac = N(uc - ua), [a0, sw] = dac <= dab ? [ua, dab] : [ub, 2 * Math.PI - dab];      // oblúk na strane polohy
     const O = oblukBody(s, r, a0, sw); C(O, false, false);
-    for (const q of [a, b]) { const u = jedn(od(q, s)), L = Math.hypot(...od(q, s)); if (L < r) C([q, pl(s, u, r + vp * 0.4)], false, false); }      // ramená predĺžené k oblúku
+    for (const q of [a, b]) { const u = jedn(od(q, s)), L = Math.hypot(...od(q, s)); if (L < r) out.pomocne.push([q, pl(s, u, r)]); }      // ramená k oblúku slabou čiarou
     out.plochy.push(sipka(O[0], od(O[0], O[1]), vp), sipka(O[O.length - 1], od(O[O.length - 1], O[O.length - 2]), vp));
     const am = a0 + sw / 2, um = [Math.cos(am), Math.sin(am)], ut = citatelny(kol(um));
     T(pl(s, um, r + vp * 0.25), (sw / D).toFixed(1).replace('.', ',') + '°', Math.atan2(ut[1], ut[0]));

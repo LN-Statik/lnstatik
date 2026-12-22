@@ -3,6 +3,7 @@
 // 2D (pôdorys) bez svetla, presné farby starého pôdorysu: stena = svetlá priesvitná výplň s obrysom #667480, pomúrnica = svetlosivá #A1A19F.
 // Hrany prvkov vždy ostré (plochy bez zdieľaných bodov, čiary hrán nad plochou). Vlastník: tento súbor; zvonka VZHLAD['3d' | '2d'] = {MAT, HRANA}.
 import * as THREE from '../vendor/three.module.min.js';
+import {farbaCiary} from './ciary.js';
 
 const odsad = {polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1};      // plochy kúsok dozadu – čiary hrán sa nebijú s plochou
 const MAT = {
@@ -14,10 +15,10 @@ const MAT = {
   vyberStrechy: new THREE.MeshLambertMaterial({color: 0xC8D2E1, transparent: true, opacity: 0.30, side: THREE.DoubleSide, depthWrite: false}),
 };
 const HRANA = {
-  stena: new THREE.LineBasicMaterial({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: new THREE.LineBasicMaterial({color: 0x6E675E}),
-  strecha: new THREE.LineBasicMaterial({color: 0xA9C4F7}), vyber: new THREE.LineBasicMaterial({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
-  nad: new THREE.LineBasicMaterial({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
-  kolizia: new THREE.LineBasicMaterial({color: 0xE5484D, depthTest: false, toneMapped: false}),      // teleso zasahuje do iného (kolizie.js) – vidno aj cez iné
+  stena: farbaCiary({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: farbaCiary({color: 0x6E675E}),
+  strecha: farbaCiary({color: 0xA9C4F7}), vyber: farbaCiary({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
+  nad: farbaCiary({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
+  kolizia: farbaCiary({color: 0xE5484D, depthTest: false, toneMapped: false}),      // teleso zasahuje do iného (kolizie.js) – vidno aj cez iné
 };
 const bez = {toneMapped: false};      // 2D: farby presne, bez úpravy tónov
 const MAT2 = Object.assign({}, MAT, {
@@ -25,7 +26,7 @@ const MAT2 = Object.assign({}, MAT, {
   pom: new THREE.MeshBasicMaterial(Object.assign({color: 0xA1A19F}, odsad, bez)),
   vyberPom: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1}, odsad, bez)),
 });
-const HRANA2 = Object.assign({}, HRANA, {vyber: new THREE.LineBasicMaterial({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: new THREE.LineBasicMaterial(Object.assign({color: 0x667480}, bez)), pom: new THREE.LineBasicMaterial(Object.assign({color: 0x6A6862}, bez))});      // obrys pomúrnice tmavší – v rohu vidno rozdelenie (22. 12.)
+const HRANA2 = Object.assign({}, HRANA, {vyber: farbaCiary({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: farbaCiary(Object.assign({color: 0x667480}, bez)), pom: farbaCiary(Object.assign({color: 0x6A6862}, bez))});      // obrys pomúrnice tmavší – v rohu vidno rozdelenie (22. 12.)
 export const VZHLAD = {'3d': {MAT, HRANA}, '2d': {MAT: MAT2, HRANA: HRANA2}};
 
 // Úchopy (21. 12. používateľ: variant 2 – malý dutý krúžok, tenký obrys (21. 12. o kúsok menší); pod kurzorom väčší s bielym obrysom; farba „Sivé jemné“) a čiara líca vybratej steny (bordová)
@@ -59,4 +60,4 @@ export const ZNACKY = {
 };
 export const UCHOP = {bod: kruh(2.5, '#16181B', '#C9D1DC'), stred: kruh(2, '#16181B', 'rgba(201,209,220,0.55)'),      // stred hrany: o kúsok menší a tlmenejší ako roh (21. 12. používateľ: „jemne rozlíšiť bodky v rohoch“)
   nad: kruh(4, 'rgba(201,209,220,0.45)', '#FFFFFF'),
-  lic: new THREE.LineBasicMaterial({color: 0xB03A48, transparent: true, depthTest: false, depthWrite: false, toneMapped: false})};
+  lic: farbaCiary({color: 0xB03A48, transparent: true, depthTest: false, depthWrite: false, toneMapped: false})};

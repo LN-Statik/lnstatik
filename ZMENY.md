@@ -1,6 +1,21 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 10:13 – Kóty stavebné (krátke značky, slabé čiary k bodom bez kríženia), reťazové kótovanie, rozostup a úroveň podľa iných kót, úprava hotovej kóty (rad drží spolu, odstup, ďalšie body); všetky čiary na ploche hladké s hrúbkou v px
+- `app/model/koty.js`
+- `app/model/kresba.js`
+- `app/model/kresbaTvary.js`
+- `app/spolocne/skratky.js`
+- `app/zakazka/ciary.js`
+- `app/zakazka/kresba3d.js`
+- `app/zakazka/kreslenie.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/model3d.js`
+- `app/zakazka/nastroje.js`
+- `app/zakazka/pravy.js`
+- `app/zakazka/scena.js`
+- `app/zakazka/uchopyKresby.js`
+
 ## 2026-12-22 09:41 – Dolná lišta V2: jeden panel pevnej šírky, režimy Model · Kresba · Kóty, bordová čiara pod aktívnym; príkazové pole hore na ploche; pravidlá o ukážkach a rovnakých paneloch
 - `app/spolocne/ikonyK.js`
 - `app/spolocne/styl.css`
@@ -427,7 +442,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/styl.css`
 - `app/spolocne/ui.js`
 - `app/start.js`
-
-## 2026-12-20 23:02 – overovacia appka: QR so štandardným názvom LNStatik:l.nagy; pri zlom kóde ohlási posunutý čas v mobile
-- `api/src/jadro/jadro.js`
-- `api/src/jadro/totp.js`

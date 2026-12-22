@@ -8,14 +8,16 @@ import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
 import {plochyStrechy, idPlochy} from '../model/strecha.js';
 import {VZHLAD} from './materialy.js';
 import {jeKresba, druhKresby} from '../model/kresba.js';
+import {pomocneKot} from '../model/koty.js';
+import {farbaCiary, useckyNaPloche, lomena} from './ciary.js';
 import {objektyKresby} from './kresba3d.js';
 
 const M = 0.001;      // mm → m
-const NEPLATNA = new THREE.LineBasicMaterial({color: 0xE5484D, depthTest: false, transparent: true, toneMapped: false});      // obrys strechy, z ktorého sa strecha nedá spraviť
+const NEPLATNA = farbaCiary({color: 0xE5484D, depthTest: false, transparent: true, toneMapped: false});      // obrys strechy, z ktorého sa strecha nedá spraviť
 
 // zvislý hranol: pôdorys B (mm, vypuklý), od z0 po z1 (mm); každá plocha samostatne = ostré hrany.
 // O = spoločný obrys so susednými telesami {hrany, rohy}: boky a čiary len na vonkajších častiach hrán, zvislé čiary len v rohoch obrysu.
-// Vracia {plochy, ciary} (geometrie pre plochy a pre čiary hrán).
+// Vracia {plochy: geometria, ciary: súradnice čiar hrán}.
 export function hranol(B, z0, z1, O) {      // export len pre test (plochy lícom von)
   const P = [], C = [], tri = (...V) => V.forEach(([x, y, z]) => P.push(x * M, y * M, z * M)), ciara = (a, b) => C.push(a[0] * M, a[1] * M, a[2] * M, b[0] * M, b[1] * M, b[2] * M);
   // plochy vždy lícom von (21. 12.: telesá stien idú v smere hodín – plochy boli otočené dnu, plné teleso vyzeralo priehľadne)
@@ -24,8 +26,7 @@ export function hranol(B, z0, z1, O) {      // export len pre test (plochy líco
   for (let [a, b] of O.hrany) { ciara([...a, z0], [...b, z0]); ciara([...a, z1], [...b, z1]); if (!protiHod) [a, b] = [b, a]; tri([...a, z0], [...b, z0], [...b, z1]); tri([...a, z0], [...b, z1], [...a, z1]); }
   for (const r of O.rohy) ciara([...r, z0], [...r, z1]);
   const plochy = new THREE.BufferGeometry(); plochy.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); plochy.computeVertexNormals();      // bez zdieľaných bodov – rohy ostré
-  const ciary = new THREE.BufferGeometry(); ciary.setAttribute('position', new THREE.Float32BufferAttribute(C, 3));
-  return {plochy, ciary};
+  return {plochy, ciary: C};
 }
 // rovinný vypuklý mnohouholník v priestore (mm)
 function plosa(B) {
@@ -36,7 +37,7 @@ function plosa(B) {
 export function model3d(SC, S, Z) {
   const skupina = new THREE.Group(); SC.vrstva.add(skupina);
   let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD['3d'], docasneP = null, zvyrazni = new Set(), nadId = null;
-  const pridaj = (g, material, hrana, id, ciary, strecha = false) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = strecha; skupina.add(ms); skupina.add(new THREE.LineSegments(ciary || new THREE.EdgesGeometry(g, 20), hrana)); return ms; };
+  const pridaj = (g, material, hrana, id, ciary, strecha = false) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = strecha; skupina.add(ms); if (ciary.length) skupina.add(useckyNaPloche(ciary, hrana)); return ms; };
   // priehľadnosť hladiny (vlastnosť hladiny v ľavej lište): materiál sa skopíruje s menšou nepriehľadnosťou (kópie sa opakovane používajú)
   const KOPIE = new Map();
   const priesvitny = (mat, pr) => { if (!pr) return mat; const k = mat.uuid + '|' + pr; let c = KOPIE.get(k);
@@ -53,17 +54,18 @@ export function model3d(SC, S, Z) {
         const pr = prieh(k.w), ms = pridaj(plochy, priesvitny(vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], pr), priesvitny(vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], pr), k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
     for (const s of prvky.filter(p => p.typ === 'strecha')) {
       if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0));
-      if (R.chyba) { const z = (P.z + P.h + (s.dz || 0)) * M; skupina.add(Object.assign(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(s.body.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z))), NEPLATNA), {renderOrder: 998})); continue; }      // neplatný obrys (pri úprave): červený obrys namiesto zmiznutej strechy
+      if (R.chyba) { const z = (P.z + P.h + (s.dz || 0)) * M; skupina.add(lomena(s.body.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998, true)); continue; }      // neplatný obrys (pri úprave): červený obrys namiesto zmiznutej strechy
       const vybS = vyber(s.id);
       // kúsky jednej roviny majú spoločný obrys – čiary len na hranách rovín (odkvap, hrebeň, nárožie, úžľabie), nie medzi kúskami
       const G = new Map(); for (const f of R.plochy) (G.get(f.hrana) || G.set(f.hrana, []).get(f.hrana)).push(f);
       for (const F of G.values()) { const O = obrys(F.map(f => f.body.map(p => [p[0], p[1]])));
-        F.forEach((f, i) => { const v = q => [q[0] * M, q[1] * M, (f.rov[0] * q[0] + f.rov[1] * q[1] + f.rov[2]) * M], c = new THREE.BufferGeometry(); c.setAttribute('position', new THREE.Float32BufferAttribute(O[i].hrany.flatMap(([a, b]) => [...v(a), ...v(b)]), 3));
+        F.forEach((f, i) => { const v = q => [q[0] * M, q[1] * M, (f.rov[0] * q[0] + f.rov[1] * q[1] + f.rov[2]) * M], c = O[i].hrany.flatMap(([a, b]) => [...v(a), ...v(b)]);
           const id = idPlochy(s, f.hrana), vyb = vybS || vyber(id), nad = s.id === nadId || id === nadId;      // plocha je samostatne vyberateľná časť strechy
           const ms = pridaj(plosa(f.body), priesvitny(vyb ? MAT.vyberStrechy : MAT.strecha, prieh(s)), priesvitny(vyb ? HRANA.vyber : nad ? HRANA.nad : HRANA.strecha, prieh(s)), id, c, true); if (Z.vybratelny(s, 'strecha')) vybratelne.push(ms); }); }
     }
+    const slabe = new Map(m.podlazia.flatMap(x => [...pomocneKot(prvky.filter(c => c.typ === 'kota' && pd(c.pd) === x && Z.viditelny(c, 'kota')))]));      // slabé čiary kót nejdú cez iné kóty
     for (const c of prvky.filter(jeKresba)) { if (!Z.viditelny(c, druhKresby(c))) continue;      // kresba: výber a zvýraznenie menia len farbu
-      for (const o of objektyKresby(c, pd(c.pd).z, vyber(c.id) ? 'vyber' : c.id === nadId ? 'nad' : null)) { o.userData.id = c.id; o.userData.nekonecna = c.typ === 'pomocna'; o.material = priesvitny(o.material, prieh(c)); skupina.add(o); } }
+      for (const o of objektyKresby(c, pd(c.pd).z, vyber(c.id) ? 'vyber' : c.id === nadId ? 'nad' : null, slabe.get(c.id))) { o.userData.id = c.id; o.userData.nekonecna = c.typ === 'pomocna'; o.material = priesvitny(o.material, prieh(c)); skupina.add(o); } }
     obal.makeEmpty(); for (const o of skupina.children) if (!o.userData.nekonecna) obal.expandByObject(o);      // pomocná priamka (±500 m) nemení celý pohľad
     SC.kresli();
   }

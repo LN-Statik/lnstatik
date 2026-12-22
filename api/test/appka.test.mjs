@@ -241,6 +241,23 @@ try {
         n = await nove('pomocna'); chk('pomocná čiara: dva body', n.length === 1 && n[0].body.length === 2, JSON.stringify(n));
         await nastrojK('kota'); await klik(...px(-3500, 2000)); await klik(...px(-1500, 2000)); await klik(...px(-2500, 2500)); await W(600);
         n = await nove('kota'); chk('kóta: dva body a poloha, vodorovná', n.length === 1 && n[0].smer === 'h' && n[0].body.length === 3 && n[0].vp > 0, JSON.stringify(n));
+        chk('kóta: odstup od bodu je násobok rozostupu (250)', n[0].body[2][1] === 2500, JSON.stringify(n[0].body)); chk('kóta: rozostup je v paneli', /Rozostup kót/.test(await A.$eval('.rp', e => e.textContent)));
+        // reťaz: ďalší bod = ďalšia kóta na tej istej úrovni, aj keď je bod inde; Esc reťaz ukončí, nástroj ostane
+        await klik(...px(-500, 1700)); await W(500); n = await nove('kota'); chk('kóta: reťaz pokračuje ďalším bodom na tej istej úrovni', n.length === 2 && n[1].body[2][1] === 2500 && n[1].body[0][0] === -1500 && n[1].body[1][0] === -500, JSON.stringify(n));
+        await A.mouse.move(...px(-200, 1700), {steps: 3}); await W(200); await snimka(A, 'k12e-kota-retaz'); await A.keyboard.press('Escape'); await W(200);
+        // druhá kóta nad prvou: o rozostup od nej; ďalšia vedľa: presne na úrovni už položenej
+        await klik(...px(-3500, 2000)); await klik(...px(-500, 1700)); await klik(...px(-2000, 2790)); await W(500); await A.keyboard.press('Escape'); await W(150);
+        n = await nove('kota'); chk('kóta: druhá o 250 nad prvou', n.length === 3 && n[2].body[2][1] === 2750, JSON.stringify(n[2]));
+        await klik(...px(-5500, 1900)); await klik(...px(-4500, 1900)); await A.mouse.move(...px(-5000, 2540), {steps: 3}); await W(200); await snimka(A, 'k12f-kota-uroven'); await klik(...px(-5000, 2540)); await W(500); await A.keyboard.press('Escape'); await W(150);
+        n = await nove('kota'); chk('kóta: nová presne na úrovni už položenej', n.length === 4 && n[3].body[2][1] === 2500, JSON.stringify(n[3])); await snimka(A, 'k12g-koty');
+        // úprava hotovej kóty: odstup v paneli posunie celý rad; „Pridať ďalšie body“ pokračuje v rade; ťahanie za bod polohy
+        await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(200); await klik(...px(-3000, 2500)); await W(300);
+        const odst = await A.$('.rp input[aria-label="Odstup"]'); chk('kóta: vybratá má v paneli Odstup', !!odst); await odst.click({clickCount: 3}); await A.keyboard.type('250'); await A.keyboard.press('Enter'); await W(600);
+        n = await nove('kota'); chk('kóta: zmena odstupu posunie celý rad', n[0].body[2][1] === 2250 && n[1].body[2][1] === 2250 && n[2].body[2][1] === 2750, JSON.stringify(n));
+        await A.click('.rp [data-kota-dalej]'); await W(200); await klik(...px(-4000, 1950)); await W(500); await A.keyboard.press('Escape'); await W(150); n = await nove('kota');
+        chk('kóta: do hotového radu sa dá pridať bod', n.length === 5 && n[4].body[2][1] === 2250, JSON.stringify(n[4]));
+        await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(200); await klik(...px(-3000, 2250)); await W(300); await klik(...px(-2500, 2250)); await A.mouse.move(...px(-2500, 2990), {steps: 4}); await W(250); await snimka(A, 'k12h-kota-tahanie'); await klik(...px(-2500, 2990)); await W(600);
+        n = await nove('kota'); chk('kóta: ťahanie polohy posunie rad na rozostup od inej kóty', n[0].body[2][1] === 3000 && n[1].body[2][1] === 3000 && n[4].body[2][1] === 3000, JSON.stringify(n)); await A.keyboard.press('Escape'); await W(200);
         await nastrojK('kotaR'); await klik(...px(-2000, -800)); await klik(...px(-1200, -800)); await W(600);
         n = await nove('kotaR'); chk('kóta polomeru', n.length === 1, JSON.stringify(n));
         await nastrojK('text'); await klik(...px(-3500, 3000)); await W(200); chk('text: políčko na písanie', !!(await A.$('.zp-text')));

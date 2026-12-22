@@ -23,6 +23,7 @@ app/
     projektKarta.js         karta Projekt: Stavba · Sneh · Vietor · Stále / Premenné zaťaženia · Skladby (zadanie, knižnica skladieb v počítači)
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
+    ciary.js                všetky čiary na ploche (hrúbka v px, hladké) – materiál a objekty
     kresba3d.js             kresba na ploche (hrubé čiary, typy čiar, vyplnené šípky, texty) – rovnako 2D aj 3D
     text3d.js               text na ploche (textúra z plátna, leží v rovine podlažia)
     lavy.js                 ľavá lišta: režimy Model / Spoje, čipy podlaží alebo symboly spojov; karta Prvky · Hladiny (aktívne podlažie; oko · len tento · zámok)
@@ -45,6 +46,7 @@ app/
     upravy.js               úpravy stien: posun konca (úchop), posun líca, hrúbka s lícom na mieste, os z líca, napojenie na roh líca inej steny – rohy ostávajú spojené
     posun.js                posun vybratých prvkov o vektor (stena s pomúrnicou, strecha, kus pomúrnice, kresba)
     kresba.js               kresba: čiara, obdĺžnik, kruh; štýl (hrúbka, farba, typ čiary s popisom, mierka typu), čiarky podľa vzoru
+    koty.js                 kóty spolu: slabé čiary bez kríženia, úrovne a rozostup, reťaz
     kresbaTvary.js          oblúk, šrafa, pomocná, kóty (dĺžková, uhlová, polomer), popis, text, výšková kóta – čo sa z bodov kreslí
     pomurnica.js            pomúrnica ako samostatný prvok: naviazaná na stenu, po ručnej úprave vlastné kusy (posun, konce, rozdelenie, naviazanie späť)
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)

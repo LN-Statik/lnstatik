@@ -53,7 +53,7 @@ export function smerKoty(a, b, c) {
   const vonY = c[1] > y1 || c[1] < y0, vonX = c[0] > x1 || c[0] < x0;
   return vonY && !vonX ? 'h' : vonX && !vonY ? 'v' : Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]) ? 'h' : 'v';
 }
-export const obsahKresby = p => p.typ === 'ciara' || p.typ === 'kruh' ? {ciary: [{B: ciaryJednej(p)[0], zav: ciaryJednej(p)[1], vzor: true}], plochy: [], texty: []} : tvar(p);
+export const obsahKresby = p => p.typ === 'ciara' || p.typ === 'kruh' ? {ciary: [{B: ciaryJednej(p)[0], zav: ciaryJednej(p)[1], vzor: true}], plochy: [], texty: [], pomocne: []} : tvar(p);
 // lomené čiary prvku (na prichytenie a výber): kruh = mnohouholník s KRUH_USEKY úsekmi; text = obdĺžnik okolo
 function ciaryJednej(p) {
   if (p.typ === 'kruh') return [Array.from({length: KRUH_USEKY}, (_, i) => { const u = i / KRUH_USEKY * 2 * Math.PI; return [p.s[0] + Math.cos(u) * p.r, p.s[1] + Math.sin(u) * p.r]; }), true];
@@ -101,6 +101,7 @@ export function platnaKresba(p) {
   if (!tvarOk) return false;
   if ((p.typ === 'text' || p.typ === 'popis') && !(typeof p.t === 'string' && p.t.trim())) return false;
   if (p.typ === 'kota' && !['h', 'v', 'z'].includes(p.smer)) p.smer = 'z';
+  if ('os' in p && !(bod(p.os) && Math.abs(Math.hypot(...p.os) - 1) < 1e-3)) delete p.os;
   if (p.typ === 'srafa') { if (!VZORY_SRAFY.some(([k]) => k === p.vzor)) p.vzor = 'sikma'; if (!(p.roz > 0)) p.roz = 100; if (!Number.isFinite(p.uhol)) p.uhol = 0; }
   if (p.typ === 'vyska' && !Number.isFinite(p.v)) p.v = 0;
   if (p.typ === 'text' && !Number.isFinite(p.u)) p.u = 0;

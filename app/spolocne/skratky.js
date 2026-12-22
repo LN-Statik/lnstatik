@@ -2,7 +2,7 @@
 // Obe predvolene vypnuté. Pamätá si ich tento počítač (trvalé úložisko prehliadača, kľúč KS – nič citlivé, len voľby ovládania).
 // Aj naposledy použitá čiara steny pri kreslení (21. 12. používateľ: „nech si appka pamätá líce, ktoré bolo naposledy použité… vždy nech začne kresliť tou“).
 // Vlastník: tento súbor; zvonka SKRATKY (zoznam volieb), KLAVESY (pevné klávesy), skratky() → {pravyEnter, pravyOpakuj}, nastavSkratku(k, on), posledneLice(), zapamatajLice(r),
-//   volbyPomocok() / ulozPomocky({typy, vodiace}) – druhy prichytenia a vodiace čiary (nastavenia pomôcok pri kreslení).
+//   volbyPomocok() / ulozPomocky({typy, vodiace, kotaRoz}) – druhy prichytenia, vodiace čiary a rozostup kót (mm).
 const KS = 'lns_skratky';
 export const SKRATKY = [
   ['pravyEnter', 'Pravé tlačidlo myši = Enter', 'Pravé tlačidlo aj klávesa Enter počas príkazu potvrdí a príkaz ukončí – aj keď práve ťaháš stenu (rozkreslený úsek sa zahodí); strecha s aspoň 3 bodmi sa dokončí.'],
@@ -17,5 +17,5 @@ export function nastavSkratku(k, on) { const o = citaj(); o[k] = !!on; zapis(o);
 export const posledneLice = () => { const r = citaj().lic; return ['os', 'l', 'p'].includes(r) ? r : 'os'; };
 export function zapamatajLice(r) { const o = citaj(); if (o.lic !== r) { o.lic = r; zapis(o); } }
 // nastavenia pomôcok: druhy prichytenia (čo nie je uložené, má predvolenú hodnotu) a vodiace čiary (predvolene vypnuté – nová vec)
-export function volbyPomocok(predvolene) { const o = citaj().pom || {}; return {typy: Object.assign({}, predvolene, o.typy), vodiace: o.vodiace === true}; }      // predvolene = {druh: zapnutý} (z prichytenie.js)
-export function ulozPomocky({typy, vodiace}) { const o = citaj(), n = {typy: Object.assign({}, typy), vodiace: !!vodiace}; if (JSON.stringify(o.pom) !== JSON.stringify(n)) { o.pom = n; zapis(o); } }
+export function volbyPomocok(predvolene) { const o = citaj().pom || {}; return {typy: Object.assign({}, predvolene, o.typy), vodiace: o.vodiace === true, kotaRoz: o.kotaRoz > 0 ? o.kotaRoz : 250}; }      // predvolene = {druh: zapnutý} (z prichytenie.js)
+export function ulozPomocky({typy, vodiace, kotaRoz}) { const o = citaj(), n = {typy: Object.assign({}, typy), vodiace: !!vodiace, kotaRoz}; if (JSON.stringify(o.pom) !== JSON.stringify(n)) { o.pom = n; zapis(o); } }

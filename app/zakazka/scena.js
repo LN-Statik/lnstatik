@@ -7,6 +7,7 @@
 //   vrstva (skupina pre model, m), kresli(), naKlik(f), naShiftKoliesko(f), naPravyKlik(f), naDvojklikKolieska(f), naPohyb(f), naOkno(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), naObrazovku(v), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
 import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from './materialy.js';
+import {farbaCiary, useckyNaPloche} from './ciary.js';
 import {druhKolieska} from './koliesko.js';
 import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
 
@@ -25,7 +26,7 @@ export function scena(box) {
   // sieť 1 m a osi v počiatku
   const siet = new THREE.GridHelper(60, 60, 0x3C4046, 0x2C2F34); siet.rotation.x = Math.PI / 2;
   Object.assign(siet.material, {transparent: true, opacity: 0.22, depthWrite: false}); sc.add(siet);
-  for (const [x, y, z, f] of [[1, 0, 0, 0xE0605A], [0, 1, 0, 0x7BC86C], [0, 0, 1, 0x5B9BFF]]) sc.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0.001), new THREE.Vector3(x, y, z + 0.001)]), new THREE.LineBasicMaterial({color: f})));
+  for (const [x, y, z, f] of [[1, 0, 0, 0xE0605A], [0, 1, 0, 0x7BC86C], [0, 0, 1, 0x5B9BFF]]) sc.add(useckyNaPloche([0, 0, 0.001, x, y, z + 0.001], farbaCiary({color: f})));
 
   // stav pohľadu: spoločný stred (cieľ); 3D = vzdialenosť a uhly, 2D = metre na pixel
   const ZACIATOK = {vzd: 30, azim: -Math.PI * 0.62, elev: 0.62, mpp: 0.03};      // pohľad pri otvorení a „celý pohľad“ (kým nie je model, na ktorý sa dá zarovnať)
@@ -45,8 +46,10 @@ export function scena(box) {
   }
   let ziadost = 0;
   const kresli = () => { if (ziadost) return; ziadost = requestAnimationFrame(() => { ziadost = 0; nastavKameru(); r.render(sc, pohlad === '3d' ? k3 : k2); }); };
-  const rozmer = () => { const b = box.getBoundingClientRect(); sirka = Math.max(1, b.width); vyska = Math.max(1, b.height); r.setSize(sirka, vyska, false); r.domElement.style.width = '100%'; r.domElement.style.height = '100%'; kresli(); };
-  const ro = new ResizeObserver(rozmer); ro.observe(box);
+  // plátno má presne toľko bodov, koľko ich má na monitore (pri mierke 125 % by inak zaokrúhlenie čiary rozmazalo)
+  const rozmer = Z => { const b = box.getBoundingClientRect(), d = POMER === devicePixelRatio && Z && Z[0].devicePixelContentBoxSize && Z[0].devicePixelContentBoxSize[0]; sirka = Math.max(1, b.width); vyska = Math.max(1, b.height);
+    if (d && Math.abs(d.inlineSize - sirka * POMER) < 2) r.setSize((d.inlineSize + 0.01) / POMER, (d.blockSize + 0.01) / POMER, false); else r.setSize(sirka, vyska, false); r.domElement.style.width = '100%'; r.domElement.style.height = '100%'; kresli(); };
+  const ro = new ResizeObserver(rozmer); try { ro.observe(box, {box: 'device-pixel-content-box'}); } catch (e) { ro.observe(box); }      // staršie prehliadače presný rozmer nepoznajú
 
   // lúč spod kurzora; bod na vodorovnej rovine z (m) – aj pre približovanie k bodu (z = 0)
   const luc = new THREE.Raycaster(), rovina = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc = new THREE.Vector2();

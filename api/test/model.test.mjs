@@ -7,6 +7,8 @@ import {posunPrvky} from '../../app/model/posun.js';
 import {platneZadanie, tiazSkladby} from '../../app/projekt/zadanie.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
 import {tvarKresby, dlzkaKresby, platnaKresba, useky, TYPY} from '../../app/model/kresba.js';
+import {castiKoty, osKoty} from '../../app/model/kresbaTvary.js';
+import {pomocneKot, uroven, vlozBod, upravKotu, rad, odstup, zmenSmer} from '../../app/model/koty.js';
 import {navrhKresby} from '../../app/zakazka/uchopyKresby.js';
 import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod, uprat} from '../../app/zakazka/uchopyStrechy.js';
 import {stav} from '../../app/model/stav.js';
@@ -112,6 +114,24 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     const st2 = (id, a, b) => ({id, typ: 'stena', pd: 'p1', a, b, t: 300, v: 2800, pom: {s: 145, v: 45}}), W = [st2('s1', [0, 0], [6000, 0]), st2('s2', [6000, 0], [6000, 4000])];
     const T1 = telesaStien(W), x1 = Math.max(...T1.get('s1').pom.map(p => p[0])); W[1].pom.rohy = {a: 'p'}; const T2 = telesaStien(W), y2 = Math.min(...T2.get('s2').pom.map(p => p[1]));
     chk('pomúrnice v rohu: kolmo, predĺžená / skrátená podľa voľby, bez prieniku', Math.abs(x1 - 6072.5) < 1 && T1.get('s1').pom.filter(p => p[0] > 6000).length === 2 && Math.abs(y2 + 72.5) < 1 && kolizie(W, () => 0).length === 0, JSON.stringify([T1.get('s1').pom, T2.get('s2').pom]));
+  }
+  { // stavebná kóta: krátke značky (k bodu dlhšia), k bodu slabá čiara; čiary kót nejdú cez seba; reťaz; úrovne
+    const k = (id, a, b, y, x = {}) => ({id, typ: 'kota', smer: 'h', pd: 'p1', vp: 100, body: [a, b, [(a[0] + b[0]) / 2, y]], ...x}), L = ([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const C = castiKoty(k('q1', [0, 0], [1000, 0], 500));
+    chk('kóta: značka k bodu dlhšia, za kótou kratšia, zvyšok slabo', C.znacky[0][0][1] === 380 && C.znacky[0][1][1] === 550 && C.pomocne.length === 2 && C.pomocne[0][1][1] === 0, JSON.stringify(C.znacky));
+    const M1 = pomocneKot([k('q1', [0, 0], [1000, 0], 500), k('q2', [0, 0], [1000, 0], 750)]);
+    chk('kóty nad sebou: vzdialenejšia má slabú čiaru len po bližšiu', M1.get('q1').length === 2 && Math.abs(L(M1.get('q1')[0]) - 380) < 1 && M1.get('q2').every(s => Math.min(s[0][1], s[1][1]) >= 549), JSON.stringify([...M1]));
+    const M2 = pomocneKot([k('q1', [0, 0], [1000, 0], 500), k('q2', [300, 0], [3000, 0], 750)]).get('q2').filter(s => s[0][0] === 300);
+    chk('kóty: slabá čiara je cez čiaru inej kóty prerušená', M2.length === 2 && !M2.some(s => Math.min(s[0][1], s[1][1]) < 500 && Math.max(s[0][1], s[1][1]) > 500), JSON.stringify(M2));
+    const P = [k('q1', [0, 0], [1000, 0], 500)]; vlozBod(P, ['q1'], [2500, 90], 'q2'); vlozBod(P, ['q1', 'q2'], [400, 0], 'q3'); const h = P.map(p => Math.abs(p.body[1][0] - p.body[0][0]));
+    chk('reťaz kót: ďalší bod pridá, bod vnútri rozdelí, rovnaká úroveň', JSON.stringify(h) === '[400,1500,600]' && P.every(p => p.body[2][1] === 500) && vlozBod(P, ['q1', 'q2', 'q3'], [400, 50], 'q4') === null, JSON.stringify(P));
+    const Z0 = [{...k('q1', [0, 0], [1000, 1000], 0), smer: 'z'}]; Z0[0].body[2] = [0, 1000]; vlozBod(Z0, ['q1'], [2000, 2100], 'q2'); const c = Z0.map(p => osKoty(p).c);
+    chk('zarovnaná reťaz drží smer aj úroveň', Math.abs(c[0] - c[1]) < 0.05 && Math.abs(osKoty(Z0[1]).u[0] - Math.SQRT1_2) < 1e-6, JSON.stringify(c));
+    upravKotu(P, 'q3', 2, [0, -10], 250); chk('úprava kóty: napísaný odstup posunie celý rad', P.every(p => p.body[2][1] === -250) && rad(P, 'q1').length === 3, JSON.stringify(P));
+    upravKotu(P, 'q1', 1, [600, 0]); chk('úprava kóty: spoločný bod ide aj so susednou', JSON.stringify(P.map(p => Math.abs(p.body[1][0] - p.body[0][0]))) === '[600,1500,400]', JSON.stringify(P));
+    const zs = k('q9', [0, 0], [1000, 800], 1050); zmenSmer(zs, 'v'); chk('úprava kóty: zmena smeru drží odstup', osKoty(zs).u[1] === 1 && Math.abs(odstup(zs) - 250) < 1, JSON.stringify(zs));
+    const U = (y, K2 = []) => uroven(K2, k('n', [0, 0], [1000, 0], y), 250, q => Math.abs(q - y), 40);
+    chk('úroveň kóty: násobok 250, úroveň inej kóty má prednosť', U(520).c === 500 && U(-240).c === -250 && U(520, [k('q1', [2000, 0], [3000, 0], 540)]).c === 540 && U(780, [k('q1', [0, 0], [1000, 0], 540)]).c === 790 && U(620) === null, '');
   }
   { // pomúrnice v šikmom rohu pokosom; pravouhlé rohy so šípkou len na skrátenej strane
     const st2 = (id, a, b) => ({id, typ: 'stena', pd: 'p1', a, b, t: 300, v: 2800, pom: {s: 145, v: 45}});

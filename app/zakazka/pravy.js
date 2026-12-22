@@ -20,6 +20,7 @@ import {pridajBod} from './uchopyStrechy.js';
 import {jePlocha, rozlozPlochu, POLVALBA} from '../model/strecha.js';
 import {HRUBKY, FARBY, TYPY, jeKresba, dlzkaKresby} from '../model/kresba.js';
 import {VZORY_SRAFY, tvar} from '../model/kresbaTvary.js';
+import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
 const ikonaHrany = d => s('svg', {viewBox: '0 0 16 12', width: 16, height: 12, 'aria-hidden': 'true'}, s('path', {d: {sklon: 'M1 11 8 2l7 9', stit: 'M3 11V2h10v9', polvalba: 'M1 11l3-5h8l3 5M4 6V2h8v4'}[d], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round'}));
 const DRUHY_HRAN = [['sklon', ikonaHrany('sklon'), 'Sklon'], ['stit', ikonaHrany('stit'), 'Štít'], ['polvalba', ikonaHrany('polvalba'), 'Polvalba']];
 
@@ -122,7 +123,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     pole('Mierka', o.roz, 'mm', v => nastav(x => { x.roz = v; })), pole('Uhol', o.uhol, '°', v => nastav(x => { x.uhol = v; }), {min: -360, max: 360})];
   const vyskaPisma = (vp, nastav) => pole('Výška písma', vp, 'mm', v => nastav(x => { x.vp = v; }), {max: 1e4});
   function nastrojKresba(n) { const o = K.moznosti.kresba, nast = fn => K.nastav(M => fn(M.kresba));
-    return [nadpis(NAZOV_KRESBY[n]), ...riadkyStylu(o, nast, n === 'srafa'), S_TEXTOM.has(n) ? vyskaPisma(o.vp, nast) : null, ...(n === 'srafa' ? castSrafy(K.moznosti.srafa, fn => K.nastav(M => fn(M.srafa))) : [])]; }
+    return [nadpis(NAZOV_KRESBY[n]), ...riadkyStylu(o, nast, n === 'srafa'), S_TEXTOM.has(n) ? vyskaPisma(o.vp, nast) : null, n === 'kota' || n === 'kotaZ' ? pole('Rozostup kót', K.pomocky.kotaRoz, 'mm', v => K.nastav((_, P) => { P.kotaRoz = v; })) : null, ...(n === 'srafa' ? castSrafy(K.moznosti.srafa, fn => K.nastav(M => fn(M.srafa))) : [])]; }
   // textové pole (text popisu / textu): prázdne sa neuloží
   const textPole = (popis, hodnota, ulozit) => { const i = h('input', {value: hodnota, 'aria-label': popis, 'data-text': '', maxlength: 200});
     i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { i.value = hodnota; i.blur(); } ev.stopPropagation(); });
@@ -137,7 +138,8 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     if (P.length !== 1) return out;
     if (p.typ === 'text' || p.typ === 'popis') out.push(cast('Text'), textPole('Text', p.t, t => jedna(x => { x.t = t; })), p.typ === 'text' ? pole('Uhol', p.u || 0, '°', v => jedna(x => { x.u = v; }), {min: -360, max: 360}) : null);
     else if (p.typ === 'vyska') out.push(cast('Hodnota'), pole('Výška', p.v, 'mm', v => jedna(x => { x.v = v; }), {min: -1e6}));
-    else if (p.typ === 'kota') out.push(cast('Kóta'), seg('Smer', p.smer, [['h', 'vodorovná', 'vodorovná'], ['v', 'zvislá', 'zvislá'], ['z', 'zarovnaná', 'zarovnaná']], v => jedna(x => { x.smer = v; }), 'data-smer'));
+    else if (p.typ === 'kota') out.push(cast('Kóta'), seg('Smer', p.smer, [['h', 'vodorovná', 'vodorovná'], ['v', 'zvislá', 'zvislá'], ['z', 'zarovnaná', 'zarovnaná']], v => jedna(x => zmenSmer(x, v)), 'data-smer'),
+      pole('Odstup', Math.round(odstup(p)), 'mm', v => S.zmen(M => upravKotu(M.prvky, p.id, 2, p.body[2], v))), h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-kota-dalej': '', onclick: () => K.pokracujKotu(p.id)}, 'Pridať ďalšie body'));
     else if (p.typ === 'kruh') out.push(cast('Tvar'), pole('Polomer', p.r, 'mm', v => jedna(x => { x.r = v; })));
     else if (p.typ === 'ciara' || p.typ === 'obluk') out.push(cast('Tvar'), h('div', {trieda: 'rp-r'}, h('span', {}, 'Dĺžka'), h('b', {trieda: 'rp-hodn'}, mmT(dlzkaKresby(p)) + ' mm')));
     return out;

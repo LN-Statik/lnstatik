@@ -13,7 +13,7 @@ export const REZIMY = [
     ['srafa', 'srafa', 'Šrafa', 'klikaj obrys; klik na prvý bod alebo Enter = hotovo', true], ['pomocna', 'pomocna', 'Pomocná čiara', 'nekonečná priamka cez dva body', true],
     ['meranie', 'meranie', 'Meranie', 'pripravujeme', false]]},
   {k: 'koty', n: 'Kóty', ik: 'kota', N: [
-    ['kota', 'kota', 'Kóta', 'dva body, potom poloha (vodorovná / zvislá podľa ťahu)', true], ['kotaZ', 'kotaZ', 'Zarovnaná kóta', 'dva body, potom poloha', true],
+    ['kota', 'kota', 'Kóta', 'dva body, poloha (vodorovná / zvislá podľa ťahu), potom ďalšie body; Esc ukončí reťaz', true], ['kotaZ', 'kotaZ', 'Zarovnaná kóta', 'dva body, poloha, potom ďalšie body; Esc ukončí reťaz', true],
     ['kotaU', 'kotaU', 'Uhlová kóta', 'vrchol, dve ramená, poloha oblúka', true], ['kotaR', 'kotaR', 'Kóta polomeru', 'stred a bod na obvode', true],
     ['popis', 'popis', 'Popis', 'šípka, koleno, napíš text a Enter', true], ['text', 'text', 'Text', 'bod, napíš text a Enter', true], ['vyska', 'vyska', 'Výšková kóta', 'bod (hodnota = úroveň podlažia)', true]]},
 ];
