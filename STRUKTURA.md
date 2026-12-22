@@ -71,6 +71,7 @@ app/
     ciapka.js               delenie podľa prepravnej výšky: rezivá pod čiapkou
     delenie.js              delenie pásov na kusy z kupovaného reziva (4 970, 4 470 …) – KNOW-HOW, časom na server
     vykaz.js                výkaz reziva z modelu
+    cislovanie.js           značky ako na výkresoch: rovnaký tvar = jedna značka, opačné úkosy .1 / .2, iný tvar = ďalšie číslo
     znacky.js               miesto značky väzby v pôdoryse (mimo stien a krížení)
     panel.js                panely v rovine strechy: zavetrovací väzník W, rebrík GL
     pasy.js                 lomené čiary pásov a orezanie dreva medzi ne

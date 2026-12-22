@@ -1,6 +1,20 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 21:19 – Značky ako na výkresoch (.1/.2 = opačné úkosy); ťahanie v reze: jeden bod pod kurzorom aj pri koliesku, zvislo, rovný pás, kraj steny; nosný ukončí nárožné a námetky; horný pás námetku podľa kliku; ľavé otáča; dolná lišta s pomôckami
+- `app/model/cislovanie.js`
+- `app/model/krov.js`
+- `app/model/nadvaznost.js`
+- `app/model/styk.js`
+- `app/model/vaznik.js`
+- `app/rez/prichytenie.js`
+- `app/rez/rez.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/dolna.js`
+- `app/zakazka/kreslenieKrovu.js`
+- `app/zakazka/pravyKrov.js`
+- `app/zakazka/scena.js`
+
 ## 2026-12-22 20:28 – Väzníky: valbový, námetok, nárožný, krokvičky, úkosy rohov, atika, delenie na čiapku, zavetrovacie W, rebrík GL, kusy 4 970, sklad reziva; decentné presahy a sklony, Ctrl + ťahanie otáča, výber oknom v 3D, čisté panely
 - `app/model/ciapka.js`
 - `app/model/delenie.js`
@@ -597,24 +611,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/styl.css`
 - `app/zakazka/kreslenie.js`
 - `app/zakazka/scena.js`
-
-## 2026-12-21 08:01 – Kreslenie: steny (rohy L/T, pomúrnica) a strešné roviny (sklon/štít, presah) v 2D aj 3D; ľavý panel Podlažia/Prvky/Hladiny, pravý panel nastavení, dolná lišta nástrojov; späť/dopredu; ukladanie do .lns po zmene; vlastný priečinok pre .lns v Umiestneniach
-- `app/model/rovina.js`
-- `app/model/stav.js`
-- `app/model/steny.js`
-- `app/model/strecha.js`
-- `app/obrazovky/projekty.js`
-- `app/projekt/model.js`
-- `app/projekt/ulozisko.js`
-- `app/spolocne/ikonyK.js`
-- `app/spolocne/priecinok.js`
-- `app/spolocne/styl.css`
-- `app/zakazka/dolna.js`
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/lavy.js`
-- `app/zakazka/lista.js`
-- `app/zakazka/model3d.js`
-- `app/zakazka/pravy.js`
-- `app/zakazka/scena.js`
-- `app/zakazka/zakazka.js` → dotýka sa: app/obrazovky/nastavenia.js, app/obrazovky/projekty.js, app/spolocne/okno.js, app/spolocne/styl.css
-- `app/zakazka/zobrazenie.js`

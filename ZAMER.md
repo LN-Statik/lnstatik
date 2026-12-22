@@ -173,4 +173,7 @@
 - 22. 12. KUSY PÁSOV: kupuje sa 5 000, rezerva 30 → 4 970; ďalej po 500 (470, 970 …), reže sa len z jedného konca, jeden kus je na mieru. Spodný pás niekedy celý kus v strede (úložný priestor, najväčší moment).
 - 22. 12. ATIKA: plochá strecha ~1,15°, krajná zvislica ide cez horný pás do výšky atiky (napr. 1 155 od spodku); po stranách rámy s OSB.
 - 22. 12. W a GL: zavetrovací väzník leží naplocho medzi dvomi väzníkmi (955 pri rozostupe 1 000) od steny po hrebeň, pri stene zvislý rám; rebrík GL ide od prvého väzníka ponad štítový, ktorý je preto nižší o výšku rebríka, a nesie presah.
-- 22. 12. PANELY ČISTÉ, čísla na ploche drobné a sivé. V 3D otáča Ctrl + ľavé tlačidlo, ľavé ťahanie označuje. Druhy prvkov, ktoré na podlaží nie sú, sú zbalené.
+- 22. 12. PANELY ČISTÉ, čísla na ploche drobné a sivé. V 3D otáča ľavé tlačidlo, Ctrl + ľavé ťahanie označuje oknom. Druhy prvkov, ktoré na podlaží nie sú, sú zbalené.
+- 22. 12. ZNAČKY: .1 / .2 = ten istý prvok s úkosmi na opačnú stranu (v ľavom a pravom rohu); iný tvar má vlastné číslo; a / b = spodná časť a čiapka.
+- 22. 12. ŤAHANIE V REZE: pred očami len jeden bod (kurzor sa pri ťahu skryje, bod je presne pod ním aj po točení kolieskom); chytá sa len na to, čo má pre daný bod zmysel, a popis povie na čo (zvislo, rovný pás, kraj steny, na uložení).
+- 22. 12. Nosný väzník nakreslený neskôr ukončí nárožné a námetky na sebe (vidno v náhľade); námetok má horný pás tak ďaleko, kam klikne.

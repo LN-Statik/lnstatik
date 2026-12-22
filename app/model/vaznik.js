@@ -1,7 +1,7 @@
 // Väzník ako väzba (22. 12. používateľ: „áno väzba… áno A má byť hlavné kreslenie“): zvislý rez krovom postavený na čiare a→b v pôdoryse.
-//   prvok {id, typ:'vaznik', pd, hl, a, b, tid, ra?, rb? (úkos konca v pôdoryse, ° – ukosy.js)} · typ (model.typy) {id:'V1', t (hrúbka), hp, dp, di (výšky: horný pás, dolný pás, diagonály), pole (najväčšie pole horného pásu), uzly?}
+//   prvok {id, typ:'vaznik', pd, hl, a, b, tid, ra?, rb? (úkos konca v pôdoryse, ° – ukosy.js), za? (len tento kus: o koľko horný pás presahuje za nosný väzník; inak podľa typu)} · typ (model.typy) {id:'V1', t (hrúbka), hp, dp, di (výšky: horný pás, dolný pás, diagonály), pole (najväčšie pole horného pásu), uzly?}
 // Tvar sa neukladá – počíta sa zo strechy a stien (tvarVaznika.js); pri zmene sklonu alebo stien sa prepočíta sám.
-// Vlastník: tento súbor (typ, značky, rad); zvonka vazniky(prvky, typy, podlazia) → [{p, typ, znacka, u, n, tvar | chyba}], typVaznika, platneTypyVaznikov, platnyVaznik, radVazieb, rozostup, novyRozostup (rad platí aj pre väzby krovu).
+// Vlastník: tento súbor (typ, rad); zvonka vazniky(prvky, typy, podlazia) → [{p, typ, znacka, u, n, tvar | chyba}], typVaznika, platneTypyVaznikov, platnyVaznik, radVazieb, rozostup, novyRozostup (rad platí aj pre väzby krovu).
 //   dreva = prúty ako dosky v priestore (spoločný tvar dreva – dreva.js)
 //   tvar = {z0 (spodok), S:[od, do] po čiare (celý), W (rozsah dolného pásu a osi pásov – pruty.js), H:[[s, z]…] (vrch horného pásu), G (spodok dolného pásu), R (strecha), pruty:[{d:'hp'|'dp'|'di'|'zv', B:[[s, z]…]}], uzly:{h:[{s, z}], d:[{s, z}]}}; s = vzdialenosť od bodu a, z = absolútna výška (mm)
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
@@ -10,6 +10,7 @@ import {platnePruty} from './pruty.js';
 import {platneSpoje} from './delenie.js';
 import {tvarVaznika} from './tvarVaznika.js';
 import {predpona} from './druhy.js';
+import {ocisluj} from './cislovanie.js';
 
 export const TYP_VAZNIKA = {t: 45, hp: 120, dp: 120, di: 80, pole: 2500};      // predvolený typ – všetko sa dá zmeniť v paneli
 export const NAVYSE = {V: {kr: 120}, N: {za: 240}, PN: {za: 1500}};      // čo má navyše nový typ podľa druhu (druhy.js): kr = krokvička na páse pod valbou, za = presah horného pásu za nosný väzník
@@ -32,19 +33,11 @@ export function vazniky(prvky, typy, podlazia) {
   const {strechaNad, opory} = podklady(prvky, podlazia);
   const out = V.map(p => { const u = jednotkovy(odcitaj(p.b, p.a)), L = dlzka(odcitaj(p.b, p.a)), typ = typVaznika(typy, p.tid);
     const nad = strechaNad(p.pd, p.a, u, 0, L);
-    const t = nad ? tvarVaznika(p.a, u, L, typ, nad, opory(nad.pd), {ra: p.ra, rb: p.rb}) : {chyba: 'Nad väzníkom nie je strešná rovina.'};
+    const t = nad ? tvarVaznika(p.a, u, L, p.za >= 0 ? {...typ, za: p.za} : typ, nad, opory(nad.pd), {ra: p.ra, rb: p.rb}) : {chyba: 'Nad väzníkom nie je strešná rovina.'};
     const doska = (m, o) => ({P: p.a, u, n: kolmy(u), B: m.B, k0: -typ.t / 2, k1: typ.t / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o});
     return Object.assign({p, typ, u, n: kolmy(u), sirka: typ.t}, t.chyba ? {chyba: t.chyba} : {tvar: t, dreva: [...t.pruty.map(m => doska(m, {meno: m.d, i: m.i, kus: m.u})), ...(t.ciapka && t.ciapka.pruty ? t.ciapka.pruty.map(m => doska(m, {meno: 'čiapka'}))  : [])]}); });
-  // značky: rovnaký typ a tvar (aj zrkadlový) = rovnaká značka; ďalší tvar toho istého typu V1.1, V1.2… (písmená a / b patria deleným väzníkom: spodná časť a čiapka)
-  const tvary = new Map();
-  for (const x of out) { const D = tvary.get(x.typ.id) || tvary.set(x.typ.id, []).get(x.typ.id); if (!x.tvar) { x.znacka = x.typ.id; continue; }
-    const k = kluc(x.tvar, x); let i = D.indexOf(k); if (i < 0) i = D.push(k) - 1; x.znacka = x.typ.id + (i ? '.' + i : ''); }
-  return out;
+  ocisluj(out, typy); return out;
 }
-// tvar na celé 5 mm od svojho začiatku; menší z priameho a zrkadlového
-function kluc(t, x) { const r = v => Math.round(v / 5), B = t.H.concat(t.G, t.uzly.h.map(q => [q.s, 0]), t.uzly.d.map(q => [q.s, 0]), t.pruty.filter(x => x.os).flatMap(x => x.os)), h = z => (z ? r(z - t.z0) : 0);
-  const K = f => B.map(([s, z]) => r(f(s)) + ':' + h(z)).sort().join(); const uk = t.pruty.concat((t.ciapka && t.ciapka.pruty) || []).flatMap(q => (q.rezy || []).map(q2 => q.d + Math.round(Math.abs(skalar(q2.n, x.u)) * 50))).sort().join(), C = t.ciapka && t.ciapka.H ? t.ciapka.H.map(q => h(q[1])).sort().join() : '';
-  return [K(s => s - t.S[0]), K(s => t.S[1] - s)].sort()[0] + '|' + uk + '|' + C; }
 
 // ── rad väzníkov: rovnobežné čiary od prvej po bod K; roz = rozostup (null = len prvá a posledná), koniec = posledný presne pri K
 export function radVazieb(a, b, K, roz, koniec, t) {

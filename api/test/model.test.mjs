@@ -21,7 +21,7 @@ import {drevaModelu, platneTypy, predvolenyTyp} from '../../app/model/dreva.js';
 import {novaStrecha, vyskaOdkvapu, nastavVysku, upravStrechu, jeAutomaticka, osadStrechu} from '../../app/model/odkvap.js';
 import {kopirujPrvky} from '../../app/model/kopia.js';
 import {bodPresahu, navrhPresahu} from '../../app/zakazka/presahy.js';
-import {tvarPasu, nastavTvarPasu} from '../../app/rez/tvarPasu.js'; import {osiDreva} from '../../app/rez/osi.js'; import {cieleDiagonaly} from '../../app/rez/prichytenie.js'; import {medzi, vyskaV} from '../../app/model/pasy.js'; import {koniecZBodu, rovnaky, telesaPrutov, koncePrutu} from '../../app/model/pruty.js';
+import {tvarPasu, nastavTvarPasu} from '../../app/rez/tvarPasu.js'; import {osiDreva} from '../../app/rez/osi.js'; import {cieleDiagonaly, bodRezu, uzolNaPase, lomPasu} from '../../app/rez/prichytenie.js'; import {medzi, vyskaV} from '../../app/model/pasy.js'; import {koniecZBodu, rovnaky, telesaPrutov, koncePrutu} from '../../app/model/pruty.js';
 import {DRUHY, vyplnX, zmenVyskuKusu} from '../../app/rez/druhy.js';
 import {osX, zmenaSumerne, zmazLomSumerne, zrkadlo, naprotivok} from '../../app/rez/sumernost.js';
 import {TYP_KROVU, TYP_VAZNICE, osadenie, hreben, dosadnutie} from '../../app/model/krov.js';
@@ -30,7 +30,7 @@ import {vyskaKusu, pridajReziva} from '../../app/model/ciapka.js';
 import {miestoZnacky} from '../../app/model/znacky.js';
 import {panely} from '../../app/model/panel.js';
 import {rovinaRezu} from '../../app/model/ukosy.js';
-import {navrhKrovu, navrhPanel} from '../../app/zakazka/kreslenieKrovu.js';
+import {ukonceny} from '../../app/model/nadvaznost.js'; import {navrhKrovu, navrhPanel, typNastroja} from '../../app/zakazka/kreslenieKrovu.js';
 import {dosky} from '../../app/zakazka/doska.js';
 import {novyProjekt, noveId} from '../../app/projekt/model.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
@@ -362,6 +362,12 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     const b = kop(m0); D.zmena(b, x, q, q.s + 200, q.z, 0); chk('dolný pás: nový lom na priamke ostane (delenie)', znova(b).tvar.G.length === 3, JSON.stringify(b.typy[0].dl));
     const xo = {...x, dreva: x.dreva.map((d, i) => ({...d, os: x.tvar.pruty[i].os}))}, O = osiDreva(xo), max = Math.max(...x.dreva.filter(d => d.i != null).map(d => Math.min(...d.B.map(p => p[1])))); chk('osi: počet ako drevá, diagonála nekončí pod hranou pásu', O.length >= x.dreva.filter(d => d.i != null).length + 2 && O.every(([A, B]) => x.dreva.some(d => [A, B].every(P => P[1] >= Math.min(...d.B.map(p => p[1])) - 0.5 && P[1] <= Math.max(...d.B.map(p => p[1])) + 0.5))), JSON.stringify([O.length, O, x.dreva.map(d => [d.meno, d.i, !!d.os])]));
     const C = cieleDiagonaly(xo); chk('diagonála: prichytáva sa len na pár dôležitých bodov na hranách pásov', C.body.length < 30 && C.body.every(p => ['hs', 'dv'].some(k => Math.abs(x.tvar.W.na[k](p[0]) - p[1]) < 1)) && x.tvar.opory.every(o => C.body.some(p => Math.abs(p[0] - (o.s0 + o.s1) / 2) < 1)), String(C.body.length)); }
+  { // 22. 12.: zvislý prút, roh pri zvislici, rovný pás
+    const W = x.tvar.W, fz = s => (s - W.N[0]) / (W.N[1] - W.N[0]), s = (W.S0 + W.S1) / 2 - 900, P = [{a: [fz(s), 'dv'], b: [fz(s), 'hs'], v: 80}, {a: [fz(s), 'dv'], b: [fz(s + 1500), 'hs'], v: 80}], T = telesaPrutov(P, {...W, F: W.N}), bok = T[0].B.map(p => p[0]); chk('zvislý prút pri diagonále stojí presne zvislo', Math.abs(T[0].os[0][0] - T[0].os[1][0]) < 0.1 && Math.abs(Math.max(...bok) - Math.min(...bok) - 80) < 0.1, JSON.stringify(T[0].os));
+    const zv = {...x, dreva: [...x.dreva, {meno: 'zv', B: [[W.S1 - 80, 0], [W.S1, 0], [W.S1, 900], [W.S1 - 80, 900]]}]}, C = cieleDiagonaly(zv), obr = p => [p[0] / 10, -p[1] / 10], a = [s, W.na.dv(s)], R = bodRezu(C, {p: [s + 40, W.na.hs(s + 40)], a, obr, mx: (s + 40) / 10, my: -W.na.hs(s + 40) / 10, zamok: null});
+    chk('diagonála: chytí sa v rohu pri koncovej zvislici, nie na konci pásu', C.body.some(p => Math.abs(p[0] - W.S1 + 80) < 0.1) && !C.body.some(p => p[0] > W.S1 - 79)); chk('diagonála: zastaví sa zvislo nad druhým koncom', R.popis === 'zvislo' && Math.abs(R.p[0] - s) < 0.1, JSON.stringify(R));
+    chk('uzol na páse: zastaví sa zvislo nad druhým koncom prúta', uzolNaPase({body: [], zvisle: []}, W.na.hs, s + 60, 100, [a]).p[0] === s); const L = {A: [0, 0], B: [4000, 0], zaklad: () => -500, menoZ: 'na uložení', zvisle: []}, r = lomPasu({zvisle: []}, L, 2000, 70, 100, []); chk('lom pásu: pri rovnej polohe sa chytí na rovný pás', r.p[1] === 0 && r.popis === 'rovný pás' && lomPasu({zvisle: []}, L, 2000, 170, 100, []).p[1] === 170, JSON.stringify(r));
+    const k = lomPasu({zvisle: []}, {...L, A: [0, 500], zvisle: [[300, 2755, 'kraj steny']]}, 330, -460, 100, []); chk('lom pásu: nájde spoločný bod – kraj steny a uloženie', k.p.join() === '300,-500' && k.popis === 'kraj steny · na uložení', JSON.stringify(k)); }
   { // horný a dolný koniec sa ťahajú samostatne; späť pri okraji strechy idú zasa spolu
     const h0 = D.uchopy(x, {}).find(q => q.pas === 'hp' && q.kon === 0), a = kop(m0); D.zmena(a, x, h0, h0.s + 300, h0.z, 0); const y = znova(a), g = z => z.tvar.G[0][0], hh = z => z.tvar.H[0][0];
     chk('väzník: ťahaním horného konca sa dolný pás nepohne', Math.abs(hh(y) - hh(x) - 300) < 1 && Math.abs(g(y) - g(x)) < 1, JSON.stringify([hh(x), hh(y), g(x), g(y)])); chk('väzník: dolný pás za horným sa dá spraviť bez prieniku', !y.chyba && y.dreva.every(d => d.B.length >= 3));
@@ -472,6 +478,14 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   chk('krokvička: horný koniec s úkosom na nárožie', x(kr).p.rb === 45 && x(kr).dreva[0].rezy.length === 1);
   chk('valbový roh: nič nejde cez seba', kolizie(m.prvky, () => 0, V()).length === 0, JSON.stringify(kolizie(m.prvky, () => 0, V())));
   { const S = V().filter(q => q.p.typ === 'vaznik').map(q => [q, miestoZnacky(q, V(), 240)]); chk('značky väzníkov nie sú nad stenou', S.every(([q, s]) => q.tvar.opory.every(o => s + 200 < o.w0 || s - 200 > o.w1)), JSON.stringify(S.map(([q, s]) => [q.p.id, s]))); }
+  { const [a1] = kres('vaznik', 'N', [1000, 0], [1000, 3000]), A = x(a1).znacka; const M = new Map(V().map(q => [q.p.id, q.znacka])), n = y => M.get(pri(y).p.id);      // 22. 12.: .1 / .2 = ten istý tvar s opačným úkosom, iný tvar = iné číslo
+    chk('značky: námetky v ľavom a pravom rohu .1 a .2, stredné vlastné číslo bez bodky', n(1000) === 'N1.1' && n(10000) === 'N1.2' && A === 'N1.2' && n(5000) === n(6000) && /^N\d+$/.test(n(5000)) && n(5000) !== 'N1' && new Set([n(1000), n(2000), n(5000)].map(q => q.split('.')[0])).size === 3, JSON.stringify([...M])); chk('značky: iný tvar väzníka má ďalšie číslo', M.get(v1) === 'V1' && M.get(v2) === 'V2'); m.prvky = m.prvky.filter(q => q.id !== a1); }
+  { // 22. 12.: „nárožné väzníky nevedia pochopiť, že majú byť ukončené skôr“, „námetok som nevedel nakresliť s predĺženým horným pásom“, „nakreslilo to väzník nie s rovným pásom“
+    const zal = JSON.parse(JSON.stringify(m)); m.prvky = m.prvky.filter(q => ['stena', 'strecha'].includes(q.typ)); const g = i => m.prvky.find(q => q.id === i), [p1] = kres('vaznik', 'PN', [0, 0], [5500, 5500]), [n1] = kres('vaznik', 'N', [0, 5000], [5000, 5000]), dl0 = g(p1).b[0]; const [vv] = kres('vaznik', 'V', [2300, 0], [2300, B]);
+    chk('nosný väzník nakreslený neskôr ukončí nárožný aj námetok rovnako, ako keby bol prvý', dl0 > 5000 && Math.abs(g(p1).b[0] - 2277.5) < 0.2 && g(p1).rb === 90 && Math.abs(g(n1).b[0] - 2277.5) < 0.2 && !kolizie(m.prvky, () => 0, V()).length, JSON.stringify([g(p1), g(n1)]));
+    const [n2] = kres('vaznik', 'N', [0, 6000], [3500, 6000]), [n3] = kres('vaznik', 'N', [0, 7000], [2300, 7000]); chk('námetok: klik ďalej za nosným väzníkom = horný pás až tam; klik na väzník = podľa typu', Math.abs(x(n2).tvar.S[1] - 3500) < 1 && Math.abs(x(n3).tvar.S[1] - 2277.5 - 240) < 1 && g(n3).za == null, JSON.stringify([x(n2).tvar.S, x(n3).tvar.S]));
+    g(n2).b = [4000, 6000]; const uk = ukonceny(m, g(n2)); chk('námetok, ktorý ide cez nosný, sa dá naň ukončiť; ukončený už nie', uk && Math.abs(uk.b[0] - 2277.5) < 0.2 && uk.nosny == null && !ukonceny(m, g(n3)) && !ukonceny(m, g(p1)), JSON.stringify(uk));
+    const T = [{...predvolenyTyp('vaznik'), dp: 140, dl: [[0.5, 300]]}], nt = typNastroja(T, 'vaznik', {pred: 'V'}); chk('nový väzník nezdedí pás zlomený v reze (len rozmery)', nt.id === 'V2' && !nt.dl && nt.dp === 140 && typNastroja(T, 'vaznik', {pred: 'V', tid: 'V1'}).id === 'V1'); Object.assign(m, zal); }
   // panel W medzi väzníkmi
   { const N = navrhPanel(m, [2800, 2600], {pred: 'W'}, o); const w = N.chyba ? null : panely(N.prvky, N.typy, m.podlazia)[0]; chk('zavetrovací väzník: jeden klik vyplní svetlosť 955 medzi väzníkmi', w && Math.abs(w.p.w - 954) < 0.6 && w.dreva.length > 6 && w.tvar.sklon.toFixed(1) === '35.0' && !kolizie(N.prvky, () => 0, drevaModelu(N.prvky, N.typy, m.podlazia)).length, JSON.stringify(N.chyba || N.prvky.slice(-1))); }
   // delenie výškou: čiapka, rezivá pod ňou

@@ -33,3 +33,4 @@
 - Dolná lišta v strede celej plochy, ľavý panel končí nad ňou (22. 12.). Lišta nemení šírku – dlhší zoznam ide do ponuky nad tlačidlom.
 - Nápoveda (22. 12.): názov tučne, pod ním najviac 3–4 krátke kroky, klávesy ako štítky; žiadna tabuľka prehliadača.
 - Čísla na ploche (presahy, sklony strechy – 22. 12. používateľ: „menej nápadne a decentne“): 11 px, sivé, bez pozadia, pozdĺž hrany ako kóta; rozsvietia sa až pod kurzorom.
+- Dolná lišta 1120 × 52 (22. 12.): prichytenie, orto, uhol a mriežka vo vyskakovacej lište nad jednou ikonou; krok uhla, podlažie, kolízie a celý pohľad vidno vždy.

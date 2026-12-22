@@ -14,6 +14,7 @@ import {platnePruty, telesaPrutov, uzlyPrutov} from './pruty.js';
 import {posunuta, ciara} from './pasy.js';
 import {pokles} from './nadvaznost.js';
 import {predpona, KRATKE} from './druhy.js';
+import {ocisluj} from './cislovanie.js';
 import {smerUhla, dlzkaUkosu, rovinaRezu, koncePodlaObrysu} from './ukosy.js';
 
 export const TYP_KROVU = {ks: 100, kv: 160, zarez: 30, kl: false, kls: 60, klv: 180, klz: 2000, klm: 0, tram: false, ts: 200, tv: 250};
@@ -99,7 +100,7 @@ function tvarVazby(p, typ, Pk, vaznice) {
 export function krovy(prvky, typy, podlazia) {
   const K = prvky.filter(p => p.typ === 'krov'), W = prvky.filter(p => p.typ === 'vaznica'); if (!K.length && !W.length) return [];
   const Pk = podklady(prvky, podlazia), V = W.map(p => tvarVaznice(p, typVaznice(typy, p.tid), Pk));
-  return V.concat(K.map(p => { const {u, n} = os(p), typ = typKrovu(typy, p.tid); return Object.assign({p, typ, u, n, sirka: typ.ks, znacka: typ.id}, tvarVazby(p, typ, Pk, V)); }));
+  const out = K.map(p => { const {u, n} = os(p), typ = typKrovu(typy, p.tid); return Object.assign({p, typ, u, n, sirka: typ.ks, znacka: typ.id}, tvarVazby(p, typ, Pk, V)); }); ocisluj(out.filter(x => KRATKE.has(predpona(x.typ.id))), typy); return V.concat(out);
 }
 
 // výška strešnej roviny (v mieste 0), pri ktorej krokva sedí na pomúrnici (vrch zp, vonkajší okraj sp) so zárezom typu; do rohu steny (vrch zs, okraj ss) nesmie – zárez sa zmenší, najviac na nulu (22. 12. používateľ: „kolízia so stenou je tiež kolízia“)
