@@ -17,14 +17,15 @@ export const REZIMY = [
     ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter alebo Esc ukončí', true], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer', true],
     ['kruh', 'kruh', 'Kruh', 'stred a polomer; číslo + Enter = polomer', true], ['obluk', 'obluk', 'Oblúk', 'začiatok, bod na oblúku, koniec', true],
     ['srafa', 'srafa', 'Šrafa', 'klikaj obrys; klik na prvý bod alebo Enter = hotovo', true], ['pomocna', 'pomocna', 'Pomocná čiara', 'nekonečná priamka cez dva body', true],
-    ['meranie', 'meranie', 'Meranie', 'pripravujeme', false]]},
+    ['meranie', 'meranie', 'Meranie', 'klikaj body – dĺžka, X, Y a uhol; od troch bodov aj plocha; nič sa nekreslí', true]]},
   {k: 'koty', n: 'Kóty', p: 'kóty, popisy, texty', N: [
     ['kota', 'kota', 'Kóta', 'dva body a poloha, potom ďalšie body; Tab = vodorovná / zvislá / zarovnaná; Esc ukončí reťaz', true], ['vyska', 'vyska', 'Výšková kóta', 'bod (hodnota = úroveň podlažia)', true],
     ['kotaU', 'kotaU', 'Uhlová kóta', 'vrchol, dve ramená, poloha oblúka', true], ['kotaR', 'kotaR', 'Kóta polomeru', 'stred a bod na obvode', true],
     ['popis', 'popis', 'Popis', 'šípka, koleno, napíš text a Enter', true], ['text', 'text', 'Text', 'bod, napíš text a Enter', true]]},
-  {k: 'upravy', n: 'Úpravy', p: 'posunúť, kopírovať', N: [
-    ['posun', 'posun', 'Posunúť', 'vyber prvky, klikni bod odkiaľ a kam; číslo + Enter = vzdialenosť', true, 'V'], ['kopia', 'kopia', 'Kopírovať', 'vyber prvky, klikni bod odkiaľ; každý ďalší bod = kópia; číslo + Enter = vzdialenosť; Esc ukončí', true, 'C'],
-    ['zrkadlo', 'zrkadlo', 'Zrkadliť', 'pripravujeme', false], ['otoc', 'otoc', 'Otočiť', 'pripravujeme', false]]},
+  {k: 'upravy', n: 'Úpravy', p: 'posunúť, kopírovať, zrkadliť, otočiť, predĺžiť, odsadiť, rozdeliť', skupiny: [4], N: [
+    ['posun', 'posun', 'Posunúť', 'vyber prvky, klikni bod odkiaľ a kam; číslo + Enter = vzdialenosť', true, 'V'], ['kopia', 'kopia', 'Kopírovať', 'vyber prvky, klikni bod odkiaľ; každý ďalší bod = kópia; číslo + Enter = vzdialenosť; počet kópií je vpravo; Esc ukončí', true, 'C'],
+    ['zrkadlo', 'zrkadlo', 'Zrkadliť', 'vyber prvky, klikni dva body osi', true, 'Z'], ['otoc', 'otoc', 'Otočiť', 'vyber prvky, klikni stred, potom bod, ktorý sa má otočiť, a kam; alebo stred a uhol + Enter', true, 'O'],
+    ['predlz', 'predlz', 'Predĺžiť / skrátiť', 'klikni hranicu, potom konce, ktoré majú siahať po ňu; Esc = iná hranica', true], ['odsad', 'odsad', 'Odsadiť', 'klikni prvok, ukáž stranu; číslo + Enter = vzdialenosť', true], ['rozdel', 'rozdel', 'Rozdeliť', 'klikni prvok v mieste rozdelenia; číslo + Enter = od bližšieho konca', true]]},
 ];
 export const rezimNastroja = k => (REZIMY.find(r => r.N.some(n => n[0] === k)) || {}).k || null;
-export const vsetkyNastroje = () => REZIMY.flatMap(r => r.N.map(n => ({k: n[0], ik: n[1], n: n[2], popis: n[3], hotovy: n[4], rezim: r.k})));
+export const vsetkyNastroje = () => REZIMY.flatMap(r => r.N.map(n => ({k: n[0], ik: n[1], n: n[2], popis: n[3], hotovy: n[4], skratka: n[5], rezim: r.k})));

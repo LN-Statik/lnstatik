@@ -3,7 +3,7 @@ import {telesaStien, rohyPomurnic} from '../../app/model/steny.js';
 import {kolizie, prienikyVnutri} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
 import {plochyStrechy, obrysStrechy, zmazPlochy, nastavPresah, presahHrany, uprat} from '../../app/model/strecha.js';
-import {posunPrvky} from '../../app/model/posun.js';
+import {premen, posunT} from '../../app/model/premena.js';
 import {platneZadanie, tiazSkladby} from '../../app/projekt/zadanie.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
 import {tvarKresby, smerKoty, dlzkaKresby, platnaKresba, useky, TYPY} from '../../app/model/kresba.js';
@@ -176,7 +176,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     const w = st('s1', [0, 0], [6000, 0]); w.pom = {s: 145, v: 45, kusy: [{a: [0, 0], b: [3000, 0], s: 145, v: 45}]};
     const w2 = st('s2', [0, 1000], [6000, 1000]); w2.pom = {s: 145, v: 45, kusy: [{a: [0, 1000], b: [6000, 1000], s: 145, v: 45}]};
     const r = {id: 'r1', typ: 'strecha', body: [[0, 0], [100, 0], [100, 100]]}, k = {id: 'k1', typ: 'kruh', s: [5, 5], r: 3}, P = [w, w2, r, k];
-    posunPrvky(P, ['s1', 'r1:p0', 's2:m0', 'k1'], [100, -50]);
+    premen(P, ['s1', 'r1:p0', 's2:m0', 'k1'], posunT([100, -50]));
     chk('posun: stena s pomúrnicou, strecha z plochy, samostatný kus pomúrnice, kruh', JSON.stringify(w.b) === '[6100,-50]' && JSON.stringify(w.pom.kusy[0].b) === '[3100,-50]' && JSON.stringify(r.body[2]) === '[200,50]' && JSON.stringify(w2.a) === '[0,1000]' && JSON.stringify(w2.pom.kusy[0].a) === '[100,950]' && JSON.stringify(k.s) === '[105,-45]');
   }
   { // typy čiar: čiarky podľa vzoru × mierka, vzor pokračuje cez vrchol
@@ -281,7 +281,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const krizom = vazniky(D.concat([V('v1', [5000, 0], [5000, 8000]), V('v2', [3000, 4000], [7000, 4000])]), [], pd); chk('kolízie: väzníky cez seba, rad vedľa seba nie', kolizie(D, () => 0, krizom).some(c => /cez seba/.test(c.preco)) && kolizie(D, () => 0, X).length === 0);
   const napoj = vazniky(D.concat([V('v1', [3000, 0], [3000, 8000]), V('v2', [0, 4000], [2977.5, 4000])]), [], pd); chk('napájací väzník končiaci na líci hlavného – bez kolízie', kolizie(D, () => 0, napoj).length === 0);
   const Z = W.slice(0, 3); novyRozostup(Z, 800); chk('rozostup: prvý ostáva, ďalšie po 800', Z.map(p => p.a[0]).join() === '1500,2300,3100' && rozostup(Z) === 800, Z.map(p => p.a[0]).join());
-  posunPrvky(Z, ['v1'], [100, 0]); chk('posun väzníka', Z[0].a[0] === 1600 && Z[0].b[0] === 1600 && rozostup(Z) === null);
+  premen(Z, ['v1'], posunT([100, 0])); chk('posun väzníka', Z[0].a[0] === 1600 && Z[0].b[0] === 1600 && rozostup(Z) === null);
   chk('typy zo súboru: nezmysly sa nahradia', JSON.stringify(platneTypy([{id: 'V2', t: -5, hp: 145, uzly: {n: 1, h: [[3, 2]], d: []}}, {id: 'zle'}])) === JSON.stringify([{id: 'V2', t: 45, hp: 145, dp: 120, di: 80, pole: 2500}]));
   const N = navrh([V('v1', [0, 0], [0, 5000])], zoznamUchopov([V('v1', [0, 0], [0, 5000])], new Set(['v1']), () => true, () => 0).find(z => z.k === 'b'), [300, 6000], null); chk('úchop väzníka: koniec ide po jeho čiare', JSON.stringify(N[0].b) === '[0,6000]', JSON.stringify(N[0]));
 }
@@ -377,7 +377,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const m7 = kop(m0); m7.typy[0].dl = [[0.3, 0], [0.7, 0]]; zmenVyskuKusu(m7, znova(m7), 'dp', 1, 200); const y7 = znova(m7); chk('pás: vyšší kus v strede rovného pásu (skok), bez prekrytia', y7.tvar.vysky.dp.join() === '120,200,120' && !prienikyVnutri(y7).length, JSON.stringify([y7.tvar.vysky, prienikyVnutri(y7)]));
 }
 { // kópia: celé prvky s vlastným id, pomúrnica ide so stenou, pôvodné ostanú; presah strany ťahaný aj číslom
-  const P = [{...st('s1', [0, 0], [3000, 0]), pom: {s: 145, v: 45, kusy: [{a: [0, 0], b: [3000, 0], s: 145, v: 45}]}}, st('s7', [0, 0], [0, 3000]), {id: 'v2', typ: 'vaznik', pd: 'p1', a: [0, 0], b: [0, 3000], tid: 'V1'}], pred = JSON.stringify(P), n = kopirujPrvky(P, ['s1', 'v2', 's7:m0'], [1000, 500]);
+  const P = [{...st('s1', [0, 0], [3000, 0]), pom: {s: 145, v: 45, kusy: [{a: [0, 0], b: [3000, 0], s: 145, v: 45}]}}, st('s7', [0, 0], [0, 3000]), {id: 'v2', typ: 'vaznik', pd: 'p1', a: [0, 0], b: [0, 3000], tid: 'V1'}], pred = JSON.stringify(P), n = kopirujPrvky(P, ['s1', 'v2', 's7:m0'], posunT([1000, 500]));
   chk('kópia: nové id, posunuté, pôvodné nezmenené, pomúrnica sama sa nekopíruje', n.join() === 's8,v3' && JSON.stringify(P.slice(0, 3)) === pred && P[3].a.join() === '1000,500' && P[3].pom.kusy[0].b.join() === '4000,500' && P[4].tid === 'V1', JSON.stringify(P.slice(3)));
   const m = {podlazia: [{id: 'p1', z: 0, h: 2800}], typy: [], prvky: []}, r = {id: 'r1', ...novaStrecha(m, {u: 35, presah: 500, uloz: 'sp', vyska: null}, {pd: 'p1', body: [[0, 0], [12000, 0], [12000, 9000], [0, 9000]]})}; r.hrany[1].d = r.hrany[3].d = 'stit'; m.prvky.push(r);
   const [S1, S0] = [1, 0].map(i => bodPresahu(r, i, 2800 + r.dz)), a = navrhPresahu(m, {id: 'r1', k: 'p1'}, [12800, 4000], null)[0], b = navrhPresahu(m, {id: 'r1', k: 'p0'}, [6000, -900], 700)[0];

@@ -1,5 +1,5 @@
 // Riadky panelov (pravý panel, okno Rez): číslo, dvojica čísel, prepínač, nadpis časti – jeden vzhľad a jedno správanie všade.
-// Vlastník: tento súbor; zvonka mmT, pole, dvojica, seg, cast, nadpis, spolocne(L, f) → spoločná hodnota alebo null (rôzne).
+// Vlastník: tento súbor; zvonka mmT, pole, dvojica, seg, zapnute, cast, nadpis, spolocne(L, f) → spoločná hodnota alebo null (rôzne).
 import {h} from '../spolocne/ui.js';
 
 export const mmT = v => v == null ? '' : String(Math.round(v));
@@ -23,5 +23,7 @@ export const cast = (nazov, prepinac = null) => {
   if (p) p.indeterminate = prepinac.zap == null;      // pri výbere viacerých: niektoré áno, niektoré nie
   return h('div', {trieda: 'rp-sk'}, h('span', {}, nazov), p);
 };
+// riadok s prepínačom: popis | zapnuté / vypnuté
+export const zapnute = (n, zap, zmen) => h('label', {trieda: 'rp-r'}, h('span', {}, n), h('input', {type: 'checkbox', trieda: 'rp-prep rp-prep-r', role: 'switch', 'aria-label': n, checked: zap, onchange: ev => zmen(ev.target.checked)}));
 export const nadpis = (t, znacka) => h('div', {trieda: 'rp-h'}, h('b', {}, t), znacka ? ' ' : null, znacka ? h('span', {trieda: 'rp-zn'}, znacka) : null);
 export const spolocne = (L, f) => { const v = L.map(f); return v.every(x => x === v[0]) ? v[0] : null; };

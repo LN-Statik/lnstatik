@@ -59,8 +59,9 @@ export function model3d(SC, S, Z) {
   const priesvitny = (mat, pr) => { if (!pr) return mat; const k = mat.uuid + '|' + pr; let c = KOPIE.get(k);
     if (!c) { c = mat.clone(); c.transparent = true; c.opacity = (mat.opacity == null ? 1 : mat.opacity) * (1 - pr / 100); c.depthWrite = false; KOPIE.set(k, c); } return c; };
   // telesá, väzníky a prieniky sa počítajú len pri zmene modelu alebo náhľadu, nie pri každom pohybe kurzora
-  let vypocet = null, docasneT = null; const pocitaj = (prvky, m, zPod) => { if (vypocet) return vypocet; const vsetky = telesaModelu(prvky, zPod), V = drevaModelu(prvky, docasneT || m.typy, m.podlazia);
-    return vypocet = {vsetky, V, kol: new Set(Z.st.kolizie ? kolizieTelies(vsetky, V).flatMap(k => [k.a, k.b]) : [])}; };
+  let vypocet = null, docasneT = null, zaklad = null;      // zaklad = výpočet samotného modelu (návrat z náhľadu ho nepočíta znova)
+  const pocitaj = (prvky, m, zPod) => { if (vypocet) return vypocet; if (!docasneP && zaklad) return vypocet = zaklad; const vsetky = telesaModelu(prvky, zPod), V = drevaModelu(prvky, docasneT || m.typy, m.podlazia);
+    vypocet = {vsetky, V, kol: new Set(Z.st.kolizie ? kolizieTelies(vsetky, V).flatMap(k => [k.a, k.b]) : [])}; if (!docasneP) zaklad = vypocet; return vypocet; };
   function prestav() {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
     const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], prvky = docasneP || m.prvky, vyber = id => vybrane.has(id) || zvyrazni.has(id);
@@ -92,7 +93,7 @@ export function model3d(SC, S, Z) {
     obal.makeEmpty(); for (const o of skupina.children) if (!o.userData.nekonecna) obal.expandByObject(o);      // pomocná priamka (±500 m) nemení celý pohľad
     SC.kresli();
   }
-  S.naZmenu(() => { vypocet = null; prestav(); }); let ukKol = Z.st.kolizie; Z.naZmenu(() => { if (ukKol !== Z.st.kolizie) { ukKol = Z.st.kolizie; vypocet = null; } prestav(); }); prestav();
+  S.naZmenu(() => { vypocet = zaklad = null; prestav(); }); let ukKol = Z.st.kolizie; Z.naZmenu(() => { if (ukKol !== Z.st.kolizie) { ukKol = Z.st.kolizie; vypocet = zaklad = null; } prestav(); }); prestav();
   return {
     objekty: () => vybratelne,
     krov: () => (vypocet ? vypocet.V : []),      // väzníky, väzby a väznice tak, ako sú práve na ploche (aj náhľad)
