@@ -1,6 +1,11 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 11:03 – Dolná lišta: názvy režimov bližšie s jemným oddeľovačom, Úpravy ako samostatný režim (Posunúť; Kopírovať, Zrkadliť, Otočiť pripravené)
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/nastroje.js`
+
 ## 2026-12-22 10:56 – Kóta: menšia šikmá čiarka a presah do boku, slabšia pomocná čiara; vzor čiar pevný v modeli (nebehá pri priblížení); text a popis sa píše priamo na ploche (dvojklik); poradie nástrojov kót
 - `app/model/kresba.js`
 - `app/model/kresbaTvary.js`
@@ -450,11 +455,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 ## 2026-12-21 04:52 – výber zákazky: preč poznámky o priečinkoch a o otváraní
 - `app/obrazovky/projekty.js`
 - `app/spolocne/styl.css`
-
-## 2026-12-20 23:33 – vzhľad zo starej appky prepísaný načisto: prihlásenie (Sign in, oko, Remember me, LN, vrstevnice), hlavička so záložkou Zákazky, karta Otvoriť zákazku s Umiestneniami na tomto počítači, nastavenia v rovnakom štýle; zákazky z PC do hĺbky 3
-- `app/jadro/obrazovka.js` → dotýka sa: app/spolocne/styl.css, app/obrazovky/nastavenia.js
-- `app/obrazovky/projekty.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css
-- `app/spolocne/priecinok.js`
-- `app/spolocne/styl.css` → dotýka sa: app/obrazovky/nastavenia.js, app/start.js
-- `app/spolocne/ui.js`
-- `app/start.js` → dotýka sa: app/spolocne/styl.css

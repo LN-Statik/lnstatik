@@ -592,7 +592,7 @@ try {
   chk('dolná lišta ako schválená ukážka V2: jeden panel 1000 × 52 v strede', await A.evaluate(() => { const E = document.querySelectorAll('.zd-panel'), k = E[0].getBoundingClientRect();
     return E.length === 1 && k.width === 1000 && k.height === 52 && Math.abs((k.left + k.right) / 2 - (64 + innerWidth) / 2) <= 1 && Math.abs(innerHeight - k.bottom - 12) <= 1; }));
   { const sir = () => A.$$eval('.zd-panel, .zd-g, .zd-stav button', E => E.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.left * 10) + ':' + Math.round(r.width * 10); }).join()), w0 = await sir(), W2 = [];
-    for (const r of ['kresba', 'koty', 'model']) { await A.click('[data-rezim-l=' + r + ']'); await W(100); W2.push(await sir()); }
+    for (const r of ['kresba', 'koty', 'upravy', 'model']) { await A.click('[data-rezim-l=' + r + ']'); await W(100); W2.push(await sir()); }
     chk('dolná lišta: pri prepnutí režimu sa nič nepohne', W2.every(x => x === w0), w0 + ' / ' + W2.join()); await snimka(A, 'z5-kapsula'); }
   { await A.hover('.zp-prikaz'); await A.click('[data-prikaz]'); await A.keyboard.type('sraf'); await W(150); await snimka(A, 'z6-prikaz');
     chk('príkazové pole: nájde šrafu', (await A.$$eval('.zp-prikaz-zoz [data-prikaz-n]', B => B.map(b => b.dataset.prikazN))).join() === 'srafa');

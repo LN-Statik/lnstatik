@@ -130,8 +130,10 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zd-g button:hover:not(:disabled){color:#fff}
 .zd-g button:disabled{opacity:.32;cursor:default}
 .zd-g button.on::after{content:"";position:absolute;left:9px;right:9px;bottom:0;height:2px;border-radius:2px;background:#A63A4C;box-shadow:0 0 6px rgba(166,58,76,.35)}
-.zd-rez button[data-rezim-l]{width:74px;font-size:12.5px;font-weight:600;color:#7C8792}
+.zd-rez{gap:0}
+.zd-rez button[data-rezim-l]{width:62px;font-size:12.5px;font-weight:600;color:#7C8792}
 .zd-rez button[data-rezim-l].on{color:#F2F4F6}
+.zd-rez button[data-rezim-l]::before{content:"";position:absolute;left:0;top:19px;width:1px;height:14px;background:rgba(255,255,255,.09)}      /* jemný oddeľovač názvov (22. 12. používateľ) */
 .zd-slot{width:38px;height:52px;flex:none}
 .zd-stav{justify-content:flex-end}
 .zd-stav button:not(.on):not(:hover){opacity:.5}
