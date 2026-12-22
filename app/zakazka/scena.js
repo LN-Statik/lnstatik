@@ -1,5 +1,5 @@
 // Pracovná plocha zákazky – JEDNA scéna (os Z hore, metre), dva pohľady na ňu:
-//   3D: perspektíva · ľavé tlačidlo otáča (dookola vo všetkých smeroch, aj pohľad zospodu) · pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
+//   3D: perspektíva · ľavé tlačidlo otáča (dookola vo všetkých smeroch, aj pohľad zospodu; okolo stredu modelu, keď ho vidno celý, inak okolo miesta pod kurzorom) · pravé / stredné posúva · koliesko približuje k bodu pod kurzorom
 //   2D: pohľad zhora · ľavé ťahanie = výberové okno (21. 12. používateľ: „ako v autocade“) · stredné (koliesko) posúva · koliesko približuje k bodu pod kurzorom
 //   touchpad (2D aj 3D): dva prsty posúvajú · roztiahnutie / stiahnutie prstov približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
@@ -9,6 +9,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from './materialy.js';
 import {farbaCiary, useckyNaPloche} from './ciary.js';
 import {druhKolieska} from './koliesko.js';
+import {OKRAJ, ODDIALENIE, drz, medzeModelu} from './medze.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
 import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
 
@@ -71,18 +72,30 @@ export function scena(box) {
     const dx = ev.clientX - tah.x, dy = ev.clientY - tah.y; tah.x = ev.clientX; tah.y = ev.clientY;
     const r0 = el.getBoundingClientRect(), obd = () => [tah.x0 - r0.left, tah.y0 - r0.top, ev.clientX - r0.left, ev.clientY - r0.top];
     if (tah.okno) { okno('pohyb', obd(), ev); return; } if (tah.stoji) return;
-    if (tah.otacaj) { azim -= dx * 0.006 * tah.zmysel; elev += dy * 0.006; kresli(); }
+    if (tah.otacaj) { if (!tah.os) tah.os = osOtacania({clientX: tah.x0, clientY: tah.y0}); azim -= dx * 0.006 * tah.zmysel; elev += dy * 0.006; drzOs(tah.os); kresli(); }
     else posun(dx, dy, tah.hlbka);
   });
+  // medze modelu sa pri ťahaní nemenia – stačí ich zistiť občas
+  let med = null, medCas = 0; const medze = () => { const t = performance.now(); if (!med || t - medCas > 500) { med = medzeModelu(vrstva); medCas = t; } return med; };
+  // otáčanie: bod, okolo ktorého sa točí, ostáva na obraze na mieste. Vidno celý model = jeho stred, inak miesto pod kurzorom – nikdy nie mimo modelu
+  //   (22. 12. používateľ: „pre pootočenie si zobral ten vzdialený bod… robí obrovské pootočenie“ – točilo sa okolo stredu pohľadu, ktorý po približovaní ostal ďaleko)
+  const osi3 = () => { const o = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; nastavKameru(); k3.matrixWorld.extractBasis(...o); return o; };
+  function osOtacania(ev) { const m = medze(); nastavKameru(); const cely = m.rohy.every(q => { const p = q.clone().project(k3); return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z < 1; });
+    const P = cely ? m.stred.clone() : m.box.clampPoint(bodPriblizenia(ev), new THREE.Vector3()), d = ciel.clone().sub(P); return {P, d: osi3().map(o => d.dot(o))}; }
+  function drzOs({P, d}) { const o = osi3(); ciel.copy(P); o.forEach((v, i) => ciel.addScaledVector(v, d[i])); }
+  // stred pohľadu späť do hĺbky modelu (obraz sa nezmení) – aby prepnutie na 2D a posun prstami neskočili ďaleko
+  function ukotvi() { if (pohlad !== '3d') return; const [, , z] = osi3(), H = medze().rohy.map(q => k3.position.clone().sub(q).dot(z)), h = Math.min(Math.max(vzd, 0.3, Math.min(...H)), Math.max(0.3, ...H)); ciel.addScaledVector(z, vzd - h); vzd = h; }
   // posun obrazu o dx, dy pixelov (ťahanie myšou aj dva prsty na touchpade) – bod pod kurzorom ide s ním
   // 3D: rýchlosť podľa hĺbky miesta, za ktoré sa ťahá (22. 12. používateľ: „občas sa to posúva dosť rýchlo“ – počítalo sa so stredom otáčania, ktorý môže byť ďaleko za modelom)
   const hlbkaPod = ev => { if (pohlad !== '3d' || ev.button === 0) return null; const L = lucZ(ev), smer = k3.getWorldDirection(new THREE.Vector3()), hl = p => p.clone().sub(k3.position).dot(smer);
     const z = L.intersectObject(vrstva, true).find(x => x.object.isMesh); if (z) return hl(z.point); const zem = podKurzorom(ev); return zem ? Math.min(vzd, hl(zem)) : vzd; };
   function posun(dx, dy, hlbka = vzd) {
-    if (pohlad === '3d') { const m = 2 * hlbka * Math.tan(FOV * Math.PI / 360) / vyska, p = new THREE.Vector3(), h = new THREE.Vector3(); nastavKameru(); k3.matrixWorld.extractBasis(p, h, new THREE.Vector3()); ciel.addScaledVector(p, -dx * m).addScaledVector(h, dy * m); }
-    else { ciel.x -= dx * mpp; ciel.y += dy * mpp; }
+    if (pohlad === '3d') { const m = 2 * hlbka * Math.tan(FOV * Math.PI / 360) / vyska, [p, h, z] = osi3(), {stred, rohy} = medze(), v = k3.position.clone().sub(stred), hl = v.dot(z), pol = hl * Math.tan(FOV * Math.PI / 360) * OKRAJ;
+      for (const [o, d, w] of [[p, -dx * m, pol * sirka / vyska], [h, dy * m, pol]]) { const t = v.dot(o), k = Math.max(...rohy.map(q => Math.abs(q.clone().sub(stred).dot(o)))) + w; ciel.addScaledVector(o, hl > 0.3 ? drz(t, t + d, -k, k) - t : d); } }
+    else posun2(ciel.x - dx * mpp, ciel.y + dy * mpp);
     kresli();
   }
+  function posun2(x, y) { const {min, max} = medze().box, w = sirka * mpp / 2 * OKRAJ, h = vyska * mpp / 2 * OKRAJ; ciel.x = drz(ciel.x, x, min.x - w, max.x + w); ciel.y = drz(ciel.y, y, min.y - h, max.y + h); }
   // bod, ku ktorému sa približuje: v 3D prvok modelu pod kurzorom (stena, strecha), inak zem; v 2D zem (21. 12.: „k stene sa neviem priblížiť, preskočí to“)
   // kurzor v prázdne (22. 12. používateľ: „do prázdna vo vnútri väzníka sa to extrémne veľkým krokom približovalo“ – bral sa bod na zemi ďaleko za domom): hĺbka najbližšieho prvku v okolí kurzora,
   // inak stred modelu; zem len keď je bližšie
@@ -97,12 +110,14 @@ export function scena(box) {
     const l = lucZ(ev).ray; return l.at(h / l.direction.dot(smer), new THREE.Vector3());
   }
   // priblíženie (f < 1 = bližšie): 3D – kamera ide po priamke k bodu p, stred otáčania ide s ňou; 2D – bod p ostáva pod kurzorom
+  const najdalej = () => Math.max(60, medze().r * ODDIALENIE);
   function priblizenie(p, f) {
     if (pohlad === '3d') {
       nastavKameru(); const c = k3.position.clone(), smer = ciel.clone().sub(c).normalize();
       f = Math.min(f, 800 / vzd); if (!p) p = c.clone().addScaledVector(smer, vzd);
-      const cn = c.clone().lerp(p, 1 - f); vzd = Math.max(0.3, vzd * f); ciel.copy(cn).addScaledVector(smer, vzd);
-    } else { const n = Math.min(2, Math.max(0.0005, mpp * f)); if (p) { ciel.x = p.x + (ciel.x - p.x) * n / mpp; ciel.y = p.y + (ciel.y - p.y) * n / mpp; } mpp = n; }
+      const cn = c.clone().lerp(p, 1 - f), {stred} = medze(), dn = cn.distanceTo(stred); if (f > 1 && dn > najdalej() && dn > c.distanceTo(stred)) return;
+      vzd = Math.max(0.3, vzd * f); ciel.copy(cn).addScaledVector(smer, vzd);
+    } else { const n = drz(mpp, mpp * f, 0.0005, Math.min(2, najdalej() * 2 * Math.tan(FOV * Math.PI / 360) / vyska)), x = p ? p.x + (ciel.x - p.x) * n / mpp : ciel.x, y = p ? p.y + (ciel.y - p.y) * n / mpp : ciel.y; mpp = n; posun2(x, y); }
     kresli();
   }
   // koliesko myši: plynulé priblíženie (spolocne/plynule.js); bod sa určí pri prvom zárezu a pri pohnutí myši znova
@@ -118,7 +133,7 @@ export function scena(box) {
     ev.preventDefault(); const d = ev.deltaMode ? 33 : 1;
     if (ev.shiftKey && shiftKoliesko(0)) { sk += (ev.deltaY || ev.deltaX) * d; if (Math.abs(sk) >= 90) { shiftKoliesko(Math.sign(sk)); sk = 0; } return; }      // Shift + koliesko: krok po zárezoch (prehliadač ho posiela aj ako deltaX)
     const druh = druhKolieska(ev);
-    if (druh === 'posun') posun(-ev.deltaX * d, -ev.deltaY * d);
+    if (druh === 'posun') { ukotvi(); posun(-ev.deltaX * d, -ev.deltaY * d); }
     else if (druh === 'priblizenie') priblizenie(bodPriblizenia(ev), Math.exp(Math.max(-0.5, Math.min(0.5, ev.deltaY * 0.01))));      // prsty: udalostí je veľa a malých – priamo
     else kolieskoPlynulo(ev, Math.max(-3, Math.min(3, ev.deltaY * d / 100)) * ZAREZ);      // deltaY 100 = jeden zárez
   }, {passive: false});
@@ -129,7 +144,7 @@ export function scena(box) {
     pohlad(k) {
       if (k === pohlad || (k !== '2d' && k !== '3d')) return;
       const m = 2 * Math.tan(FOV * Math.PI / 360) / vyska;
-      if (k === '2d') { mpp = vzd * m; ciel.z = 0; } else vzd = Math.min(800, Math.max(0.5, mpp / m));
+      ukotvi(); if (k === '2d') { mpp = vzd * m; ciel.z = 0; } else vzd = Math.min(800, Math.max(0.5, mpp / m));
       pohlad = k; kresli();
     },
     mriezka(on) { siet.visible = !!on; kresli(); },      // sieť 1 m (osi ostávajú)

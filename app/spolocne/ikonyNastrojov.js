@@ -1,7 +1,7 @@
-// Ikony nástrojov Stavba a Krov (22. 12. používateľ vybral „46“: technické 3D, bordové je to, čo kreslíš, sivé okolie, biely detail).
+// Ikony nástrojov Stavba a Krov (22. 12. používateľ vybral „46“: technické 3D, farebné je to, čo kreslíš (farba materiálu), sivé okolie, biely detail).
 // Dáta spočítané z 3D modelov prvkov (izometria; väzník, väzby, nosník a pomúrnica viac spredu). Plocha 24 × 24, kreslia sa v 24 px. Položka: [štýl, cesta]; STYLY = [výplň, čiara, hrúbka].
-// Vlastník: tento súbor; kreslí ich ikonyK.js. Zvonka STYLY, NASTROJE.
-export const STYLY = [
+// Vlastník: tento súbor; kreslí ich ikonyK.js. Zvonka stylIkony(meno, i) → [výplň, čiara, hrúbka], NASTROJE.
+const STYLY = [
   ['#843443','#C75A6E',0.75],
   ['#4b1e26','#C75A6E',0.75],
   ['#692935','#C75A6E',0.75],
@@ -16,6 +16,11 @@ export const STYLY = [
   [null,'#8A95A1',0.8],
   ['#4f1f28','#C75A6E',0.7],
 ];
+// Farba podľa materiálu (22. 12. používateľ: „všetko je moc jednoliate – drevené veci farbou dreva, strešnú rovinu peknou modrou, murované steny farbou tehly“): bordové odtiene v STYLY sú len miesto, sem sa dosadí materiál.
+const DREVO = ['#A07A47', '#5E4526', '#7F6036', '#D9B57E'], MODRA = ['#2F66B3', '#1B3B68', '#26528F', '#73ACF5'], TEHLA = ['#B0522F', '#6E3019', '#8F4024', '#E58B62'];      // plocha hore, bočná, čelná, hrana
+const MIESTO = {'#843443': 0, '#4b1e26': 1, '#4f1f28': 1, '#692935': 2, '#C75A6E': 3};
+const MATERIAL = {stena: TEHLA, komin: TEHLA, strecha: MODRA, okno: MODRA, stresneOkno: MODRA};      // ostatné sú drevené
+export const stylIkony = (meno, i) => STYLY[i].map(f => f in MIESTO ? (MATERIAL[meno] || DREVO)[MIESTO[f]] : f);
 export const NASTROJE = {
   stena: [[0,'M6.3 1.7L20.2 9.7L17.7 11.2L3.8 3.2z'],[1,'M20.2 20.8L17.7 22.3L17.7 11.2L20.2 9.7z'],[2,'M17.7 22.3L3.8 14.3L3.8 3.2L17.7 11.2z'],[3,'M3.8 11.5L17.7 19.5L20.2 18.1'],[3,'M3.8 8.7L17.7 16.7L20.2 15.3'],[3,'M3.8 5.9L17.7 14L20.2 12.5'],[3,'M7.3 16.3L7.3 13.5'],[3,'M14.2 20.3L14.2 17.5'],[3,'M10.7 15.5L10.7 12.7'],[3,'M7.3 10.7L7.3 7.9'],[3,'M14.2 14.7L14.2 12'],[3,'M10.7 10L10.7 7.2']],
   stlp: [[4,'M12 9.6L22 15.4L12 21.1L2 15.4z'],[4,'M22 16.5L12 22.3L12 21.1L22 15.4z'],[4,'M12 22.3L2 16.5L2 15.4L12 21.1z'],[0,'M12 1.7L14.4 3.1L12 4.5L9.6 3.1z'],[1,'M14.4 15.4L12 16.8L12 4.5L14.4 3.1z'],[2,'M12 16.8L9.6 15.4L9.6 3.1L12 4.5z']],

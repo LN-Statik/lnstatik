@@ -1,19 +1,24 @@
 // Prúty nakreslené v reze (22. 12. používateľ: „časom tam chcem vedieť kresliť presne“): zoznam patrí typu väzby (V1…, K1…), takže platí pre všetky jej kusy.
-//   prút {a: [f, k, z], b: [f, k, z], v (výška dreva), s? (šírka – len krov)}; f = poloha 0…1 medzi základnými bodmi väzby (na inom rozpätí sa prispôsobí; za nimi aj mimo 0…1),
-//   k = na čom koniec leží: 'h' os horného pásu / krokvy · 'd' os dolného pásu · 'z' voľný bod vo výške z (mm nad základom)
+//   prút {a: [f, k, z], b: [f, k, z], v (výška dreva), s? (šírka – len krov), d? (druh: 'hp' | 'dp' kus pásu, 'kr' krokva, 'kl' klieština; inak diagonála / prút)}; f = poloha 0…1 medzi základnými bodmi väzby (na inom rozpätí sa prispôsobí; za nimi aj mimo 0…1),
+//   k = na čom koniec leží: 'h' os horného pásu / krokvy, 'hs' jeho spodná a 'hv' vrchná hrana · 'd' os dolného pásu, 'dv' jeho vrchná a 'ds' spodná hrana · 'z' voľný bod vo výške z (mm nad základom)
 // Prúty sa neprekrývajú: v spoločnom uzle ich delí zvislica (proti sebe), bok zvislého prútu alebo os uhla; koniec na inom prúte sa oreže po jeho líce.
-// Vlastník: tento súbor (čistý výpočet); zvonka platnePruty(P), bodKonca(k, W), telesaPrutov(P, W) → [{i, os:[A, B], v, B}], koniecZBodu([s, z], W), presunUzol(P, k, f0, f1), rovnaky(p, q).
-//   W: S0 a S1 = rozsah dolného pásu, zh = výška osi horného pásu v mieste s, zd = výška osi dolného pásu v mieste s alebo null, F = základné body uložených polôh, N = nových polôh, z0 = základ, orez = oreže teleso po pásy
+// Vlastník: tento súbor (čistý výpočet); zvonka platnePruty(P), bodKonca(k, W), telesaPrutov(P, W) → [{i, os:[A, B], v, B}], koniecZBodu([s, z], W), presunUzol(P, k, f0, f1), rovnaky(p, q), rovnakyKoniec(k, l), uzlyPrutov(P, W) → {h, d} spoločné uzly na pásoch [{s, z, k}].
+//   W: S0 a S1 = rozsah dolného pásu, zh = výška osi horného pásu v mieste s, zd = výška osi dolného pásu v mieste s alebo null, na = {h, hs, hv, d, dv, ds} výšky osí a hrán pásov v mieste s, F = základné body uložených polôh, N = nových polôh, z0 = základ, orez(B, prút) = oreže teleso po pásy
 import {odcitaj, jednotkovy, kolmy, plus, skalar, dlzka, orez, plocha} from './rovina.js';
 
-const TOL = 1, MAX = 200, F = 1e-6;
-const koniecOk = k => Array.isArray(k) && Number.isFinite(k[0]) && Math.abs(k[0]) <= 3 && (k[1] === 'h' || k[1] === 'd' || (k[1] === 'z' && Number.isFinite(k[2])));
-export const platnePruty = P => P.filter(p => p && koniecOk(p.a) && koniecOk(p.b) && p.v > 0).slice(0, MAX).map(p => ({a: p.a, b: p.b, v: p.v, ...(p.s > 0 ? {s: p.s} : {})}));
-export const bodKonca = ([f, k, z], W) => { const s = W.F[0] + f * (W.F[1] - W.F[0]); return [s, k === 'h' ? W.zh(s) : k === 'd' && W.zd ? W.zd(s) : W.z0 + (z || 0)]; };
-export function koniecZBodu([s, z], W) { const f = (Math.max(W.S0, Math.min(W.S1, s)) - W.N[0]) / (W.N[1] - W.N[0]); return Math.abs(z - W.zh(s)) <= TOL ? [f, 'h'] : W.zd && Math.abs(z - W.zd(s)) <= TOL ? [f, 'd'] : [f, 'z', Math.round(z - W.z0)]; }
-const rovnakyKoniec = (a, b) => a[1] === b[1] && Math.abs(a[0] - b[0]) < F && (a[1] !== 'z' || Math.abs(a[2] - b[2]) < TOL);
+const NA = ['h', 'd', 'hs', 'dv', 'hv', 'ds'], TOL = 1, MAX = 200, F = 1e-6;
+const koniecOk = k => Array.isArray(k) && Number.isFinite(k[0]) && Math.abs(k[0]) <= 3 && (NA.includes(k[1]) || (k[1] === 'z' && Number.isFinite(k[2])));
+export const platnePruty = P => P.filter(p => p && koniecOk(p.a) && koniecOk(p.b) && p.v > 0).slice(0, MAX).map(p => ({a: p.a, b: p.b, v: p.v, ...(p.s > 0 ? {s: p.s} : {}), ...(['hp', 'dp', 'kr', 'kl'].includes(p.d) ? {d: p.d} : {})}));
+export const bodKonca = ([f, k, z], W) => { const s = W.F[0] + f * (W.F[1] - W.F[0]); return [s, W.na[k] ? W.na[k](s) : W.z0 + (z || 0)]; };
+export function koniecZBodu([s, z], W) { const f = (Math.max(W.S0, Math.min(W.S1, s)) - W.N[0]) / (W.N[1] - W.N[0]); const k = NA.find(k => W.na[k] && Math.abs(z - W.na[k](s)) <= TOL); return k ? [f, k] : [f, 'z', Math.round(z - W.z0)]; }
+// ten istý koniec s vôľou pár milimetrov – prút nakreslený skoro súmerne je sám sebe zrkadlom (inak by vznikli dva cez seba)
+export const rovnakyKoniec = (a, b) => a[1] === b[1] && Math.abs(a[0] - b[0]) < 5e-4 && (a[1] !== 'z' || Math.abs(a[2] - b[2]) <= 3);
 export const rovnaky = (p, q) => (rovnakyKoniec(p.a, q.a) && rovnakyKoniec(p.b, q.b)) || (rovnakyKoniec(p.a, q.b) && rovnakyKoniec(p.b, q.a));
 export const presunUzol = (P, k, f0, f1) => P.map(p => { const q = {...p}; for (const c of ['a', 'b']) if (p[c][1] === k && Math.abs(p[c][0] - f0) < F) q[c] = [f1, ...p[c].slice(1)]; return q; });
+// uzly výplne = konce prútov na pásoch (koniec v spoločnom bode raz)
+export function uzlyPrutov(P, W) {
+  const U = new Map(); for (const k of P.flatMap(p => [p.a, p.b])) if (k[1] !== 'z') U.set(k[0] + k[1], k);
+  const f = c => [...U.values()].filter(k => k[1][0] === c).map(([x, k]) => { const s = W.F[0] + x * (W.F[1] - W.F[0]); return {s, z: W.na[k](s), k}; }).sort((a, b) => a.s - b.s); return {h: f('h'), d: f('d')}; }
 
 const blizko = (A, B) => dlzka(odcitaj(A, B)) <= TOL;
 // časť obrysu, kde (p − N) · n ≥ d
@@ -38,7 +43,7 @@ export function telesaPrutov(P, W) {
     }
     const C = plus(o.A, o.u, -vA), E = plus(o.B, o.u, vB); let B = [plus(C, n, -k), plus(E, n, -k), plus(E, n, k), plus(C, n, k)];
     for (const [N, m, d] of rezy) if (B.length >= 3) B = drz(B, N, m, d);
-    if (B.length >= 3) B = W.orez(B);
+    if (B.length >= 3) B = W.orez(B, o.p);
     return {i: o.i, os: [o.A, o.B], v: o.p.v, s: o.p.s, B};
   }).filter(x => x.B.length >= 3 && Math.abs(plocha(x.B)) > 100);
 }

@@ -1,0 +1,37 @@
+// Os súmernosti v reze väzníka aj priečnej väzby (22. 12. používateľ: „chcem os symetrie, nech sa dá zapnúť aj vypnúť… ak začnem ťahať diagonálu od stredu na jednu stranu, nech sa mi to ťahá aj na druhú“).
+//   Zapnutá: každá zmena sa urobí aj zrkadlovo – uzol, koniec prúta, lom a koniec pásu, väznica (dvojica v rovnakej výške), nový aj zmazaný prút, výšky. Uzol na osi sa rozdelí: ľavý prút ide doľava, pravý doprava, zvislý ostane.
+//   Čo na druhej strane náprotivok nemá, sa zmení samo. Platí len pod súmernou strechou. Voľbu si pamätá počítač (skratky.js), predvolene je vypnutá.
+// Vlastník: tento súbor; zvonka osX(x) → s osi | null (nesúmerný), zmenaSumerne(m, x, q, s, z, chytit, znova(m)), zrkadlo(p), naprotivok(P, i) → index | -1, zmazLomSumerne(m, x, q, znova).
+import {DRUHY, typVModeli, vyplnX, zapisVypln, fZ} from './druhy.js';
+import {rovnaky, rovnakyKoniec} from '../model/pruty.js';
+
+const TOL = 2, STRECHA = 3;      // mm
+
+export function osX(x) {
+  if (!x.tvar.W) return null; const {N} = x.tvar.W, R = x.tvar.R || x.tvar.H, o = (N[0] + N[1]) / 2, n = R.length;
+  return R.every((p, i) => Math.abs(p[0] - o - (o - R[n - 1 - i][0])) <= STRECHA && Math.abs(p[1] - R[n - 1 - i][1]) <= STRECHA) ? o : null;
+}
+const koniec = k => [1 - k[0], ...k.slice(1)];
+export const zrkadlo = p => ({...p, a: koniec(p.a), b: koniec(p.b)});
+export const naprotivok = (P, i) => { const z = P[i] && zrkadlo(P[i]); return z ? P.findIndex((q, j) => j !== i && rovnaky(q, z)) : -1; };
+const D = x => DRUHY[x.p.typ];
+
+// úchop na druhej strane, ktorý zodpovedá úchopu q
+function druhy(x, q, o) {
+  const s2 = 2 * o - q.s, blizko = u => Math.abs(u.s - s2) <= TOL;
+  if (q.prut) { const P = vyplnX(x), p = P[q.i], j = naprotivok(P, q.i), i = j >= 0 ? j : rovnaky(p, zrkadlo(p)) && Math.abs(p.a[0] - p.b[0]) > 1e-6 ? q.i : -1; if (i < 0) return null;      // súmerný prút (hambálok): druhý koniec toho istého
+    const c = koniec(p[q.k]), k = ['a', 'b'].find(k => rovnakyKoniec(P[i][k], c)); return k ? {...q, i, k, s: s2} : null; }
+  if (q.uzol) return x.tvar.uzly[q.uzol[0]].filter(u => u.k === q.uzol && blizko(u)).map(u => ({...q, s: u.s, z: u.z}))[0] || null;
+  if (q.vaznica) return D(x).uchopy(x, {}).find(u => u.vaznica && blizko(u) && Math.abs(u.z - q.z) <= TOL) || null;
+  return D(x).uchopy(x, {druh: q.pas}).find(u => blizko(u) && !!u.lom === !!q.lom && !!u.stred === !!q.stred) || null;
+}
+export function zmenaSumerne(m, x, q, s, z, chytit, znova) {
+  const o = osX(x); if (o == null) return D(x).zmena(m, x, q, s, z, chytit);
+  const naOsi = Math.abs(q.s - o) <= TOL;
+  if (naOsi && q.uzol) { const d = Math.abs(s - o), {S0, S1} = x.tvar.W; if (o - d < S0 || o + d > S1) return false; const f0 = fZ(x, q.s), jeTu = k => k[1] === q.uzol && Math.abs(k[0] - f0) < 1e-6;
+    zapisVypln(typVModeli(m, x), vyplnX(x).map(p => { const r = {...p}; for (const [k, i] of [['a', 'b'], ['b', 'a']]) if (jeTu(p[k])) { const f = p[i][0] - f0, zn = Math.abs(f) < 1e-3 ? 0 : Math.sign(f); r[k] = [fZ(x, o + zn * d), ...p[k].slice(1)]; } return r; })); return true; }
+  if (naOsi && !q.prut) return D(x).zmena(m, x, q, o, z, chytit);      // lom na osi len hore a dolu
+  const q2 = druhy(x, q, o); if (q2 && (q.pas || q.vaznica)) s = q.s > o ? Math.max(o, s) : Math.min(o, s);      // lom neprejde cez os na druhú stranu
+  if (!D(x).zmena(m, x, q, s, z, chytit)) return false; const y = q2 && znova(m); if (y) D(y).zmena(m, y, q2, 2 * o - s, z, chytit); return true;
+}
+export function zmazLomSumerne(m, x, q, znova) { const o = osX(x), q2 = o != null && Math.abs(q.s - o) > TOL ? druhy(x, q, o) : null; D(x).zmazUchop(m, x, q); const y = q2 && q2.vlastny && znova(m); if (y) D(y).zmazUchop(m, y, q2); }

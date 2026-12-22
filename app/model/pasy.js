@@ -1,22 +1,25 @@
 // Pásy ako lomené čiary: hrana posunutá o výšku dreva (rohy po osi uhla) a orezanie dreva medzi dve lomené čiary.
-// Vlastník: tento súbor (čistá geometria, body [s, z], s rastie); zvonka vyskaV(C, s), posunuta(C, h) (h kolmo na drevo, + hore), medzi(B, dole, hore) → obrys | [].
+// Vlastník: tento súbor (čistá geometria, body [s, z], s rastie); zvonka vyskaV(C, s), posunuta(C, h) → úseky, ciara(úseky), medzi(B, dole, hore) → obrys | [].
 import {plocha} from './rovina.js';
 
 const E = 1e-6;
 const usek = (C, s) => { for (let i = 1; i < C.length; i++) if (s <= C[i][0]) return i; return C.length - 1; };
 const priamka = (A, B) => { const k = (B[1] - A[1]) / (B[0] - A[0]); return [k, A[1] - k * A[0]]; };
 export const vyskaV = (C, s) => { const i = usek(C, s), [k, q] = priamka(C[i - 1], C[i]); return k * s + q; };
+// úseky hrany posunutej o h (číslo alebo výška každého úseku; + hore): [[začiatok, koniec]…]; v lome po osi uhla, rôzne vysoké kusy na jednej priamke zvislým skokom
 export function posunuta(C, h) {
-  const L = C.slice(1).map((B, i) => { const [k, q] = priamka(C[i], B); return [k, q + h * Math.hypot(1, k)]; });
-  const V = C.map((P, i) => { const a = L[i - 1], b = L[i]; if (!a || !b) { const [k, q] = a || b; return [P[0], k * P[0] + q]; }
-    if (Math.abs(a[0] - b[0]) < 1e-9) return [P[0], a[0] * P[0] + a[1]]; const s = (b[1] - a[1]) / (a[0] - b[0]); return [s, a[0] * s + a[1]]; });
-  return V.every((P, i) => !i || P[0] > V[i - 1][0] + E) ? V : C.map((P, i) => [P[0], Math[h < 0 ? 'min' : 'max'](...[L[i - 1], L[i]].filter(Boolean).map(([k, q]) => k * P[0] + q))]);      // veľmi krátky úsek: rohy zvislo
+  const L = C.slice(1).map((B, i) => { const [k, q] = priamka(C[i], B); return [k, q + (Array.isArray(h) ? h[i] : h) * Math.hypot(1, k)]; }), na = (l, s) => [s, l[0] * s + l[1]];
+  const U = L.map((l, i) => [na(l, C[i][0]), na(l, C[i + 1][0])]);
+  for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (Math.abs(a[0] - b[0]) < 1e-9) continue; const s = (b[1] - a[1]) / (a[0] - b[0]);
+    if (s > U[i - 1][0][0] + E && s < C[i + 1][0] - E) U[i - 1][1] = U[i][0] = na(a, s); }      // veľmi krátky úsek: rohy zvislo
+  return U;
 }
+export const ciara = U => U.flat().filter((p, i, A) => !i || Math.hypot(p[0] - A[i - 1][0], p[1] - A[i - 1][1]) > 0.01);      // úseky ako jedna lomená čiara
 // časť vypuklého obrysu B nad čiarou dole a pod čiarou hore (null = bez hranice; čiara platí len vo svojom rozsahu s). Pri viacerých kusoch najväčší.
 export function medzi(B, dole, hore) {
   if (B.length < 3) return [];
   const H = B.map((P, i) => [P, B[(i + 1) % B.length]]).filter(([P, Q]) => Math.abs(P[0] - Q[0]) > E).map(([P, Q]) => P[0] < Q[0] ? [P, Q] : [Q, P]), od = Math.min(...B.map(p => p[0])), po = Math.max(...B.map(p => p[0]));
-  const ciary = [dole, hore].filter(Boolean).flatMap(C => C.slice(1).map((Q, i) => [C[i], Q])), X = new Set([od, po]), daj = s => { if (s > od + E && s < po - E) X.add(s); };
+  const ciary = [dole, hore].filter(Boolean).flatMap(C => C.slice(1).map((Q, i) => [C[i], Q])).filter(([P, Q]) => Q[0] - P[0] > E), X = new Set([od, po]), daj = s => { if (s > od + E && s < po - E) X.add(s); };
   B.forEach(p => daj(p[0])); ciary.forEach(([P, Q]) => { daj(P[0]); daj(Q[0]); });
   const vsetky = H.concat(ciary).map(([P, Q]) => [P[0], Q[0], ...priamka(P, Q)]);
   for (let i = 0; i < vsetky.length; i++) for (let j = i + 1; j < vsetky.length; j++) { const a = vsetky[i], b = vsetky[j]; if (Math.abs(a[2] - b[2]) < 1e-9) continue; const s = (b[3] - a[3]) / (a[2] - b[2]); if (s > Math.max(a[0], b[0]) - E && s < Math.min(a[1], b[1]) + E) daj(s); }

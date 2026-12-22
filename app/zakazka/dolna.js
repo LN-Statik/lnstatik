@@ -14,30 +14,30 @@ const IK = {
   mriezka: () => svg(s('path', {d: 'M3 3h14v14H3z', class: 'siet-vypln'}), s('path', {d: 'M3 3h14v14H3zM3 8h14M3 13h14M8 3v14M13 3v14', class: 'siet'})),
 };
 
-const PRIPRAVUJEME = ' – pripravujeme', BEZ_PROJEKTU = 'Kresliť sa dá v projekte LNStatik (.lns) – vytvor ho v Zákazkách: Nový projekt', RK = 'lns_rezim';
+const VYBER = 'Výber – klik = jeden prvok; ťahaním v 2D výber oknom; Esc zruší výber', PRIPRAVUJEME = ' – pripravujeme', BEZ_PROJEKTU = 'Kreslenie – najprv otvor projekt alebo vytvor nový', RK = 'lns_rezim';
 const tl = (ikon, title, akcia, data = {}) => h('button', Object.assign({type: 'button', title, 'aria-label': title, disabled: !akcia, onclick: akcia || null}, data), ikon);
 const odd = () => h('i', {trieda: 'zd-odd'});
 
 export function dolnaLista({naMriezku, naCelyPohlad, kreslenie: K, stav: S, zobrazenie: Z}) {
   let rezim = (() => { try { return sessionStorage.getItem(RK) || REZIMY[0].k; } catch (e) { return REZIMY[0].k; } })();
   const nastroj = k => K ? () => K.nastroj(K.aktivny() === k && k !== 'vyber' ? 'vyber' : k) : null;
-  const vyber = tl(ikonaK('vyber'), K ? 'Výber' : BEZ_PROJEKTU, nastroj('vyber'), {'data-nastroj': 'vyber', trieda: 'zd-vyber'});
-  const seg = h('div', {trieda: 'zd-g zd-rez'}, vyber, REZIMY.map(r => h('button', {type: 'button', 'data-rezim-l': r.k, disabled: !K, onclick: () => { rezim = r.k; try { sessionStorage.setItem(RK, rezim); } catch (e) { /* nič */ } obnov(); }}, r.n)));
+  const vyber = tl(ikonaK('vyber'), K ? VYBER : BEZ_PROJEKTU, nastroj('vyber'), {'data-nastroj': 'vyber', trieda: 'zd-vyber'});
+  const seg = h('div', {trieda: 'zd-g zd-rez'}, vyber, REZIMY.map(r => h('button', {type: 'button', 'data-rezim-l': r.k, title: r.n + ' – ' + r.p, disabled: !K, onclick: () => { rezim = r.k; try { sessionStorage.setItem(RK, rezim); } catch (e) { /* nič */ } obnov(); }}, r.n)));
   const sloty = h('div', {trieda: 'zd-g'});
   let okno = null;      // nastavenia pomôcok: pravé tlačidlo na prichytení, orte alebo uhle
   const nastavenia = ev => { ev.preventDefault(); if (!K) return; if (okno && okno.otvorene()) { okno.zavri(); return; } okno = oknoPomocok(stav, K); };
-  const p = (k, ik, nazov) => { const b = tl(ikonaK(ik), nazov + ' · pravé tlačidlo = nastavenia', K ? () => K.nastav((_, P) => { P[k] = !P[k]; }) : null, {'data-pomocka': k}); b.addEventListener('contextmenu', nastavenia); return b; };
-  const krok = h('input', {trieda: 'zd-krok', inputmode: 'numeric', title: 'krok uhla (°)', 'aria-label': 'krok uhla', disabled: !K, onfocus: () => krok.select(), onchange: () => { const v = Math.round(parseFloat(krok.value)); if (v > 0 && v <= 90) K.nastav((_, P) => { P.krok = v; }); else krok.value = K.pomocky.krok + '°'; }});
+  const p = (k, ik, nazov) => { const b = tl(ikonaK(ik), nazov + '; pravé tlačidlo = nastavenia', K ? () => K.nastav((_, P) => { P[k] = !P[k]; }) : null, {'data-pomocka': k}); b.addEventListener('contextmenu', nastavenia); return b; };
+  const krok = h('input', {trieda: 'zd-krok', inputmode: 'numeric', title: 'krok uhla – napíš stupne; Enter potvrdí', 'aria-label': 'krok uhla', disabled: !K, onfocus: () => krok.select(), onchange: () => { const v = Math.round(parseFloat(krok.value)); if (v > 0 && v <= 90) K.nastav((_, P) => { P.krok = v; }); else krok.value = K.pomocky.krok + '°'; }});
   const bM = tl(IK.mriezka(), 'mriežka – zapnúť / vypnúť', () => naMriezku(!bM.classList.contains('on')), {'data-pohlad': 'mriezka'});
-  const len = tl(ikonaK('lenPodlazie'), 'len toto podlažie – ostatné skryť a nevyberať', K ? () => Z.nastav(st => { st.lenPodlazie = !st.lenPodlazie; }) : null, {'data-pohlad': 'len'});
-  const stav = h('div', {trieda: 'zd-g zd-stav'}, p('prichytenie', 'prichytenie', 'prichytenie na body prvkov'), p('orto', 'orto', 'orto – len vodorovne a zvislo (F8)'), p('uhol', 'uhol', 'uhol po krokoch'), krok,
-    odd(), bM, len, tl(ikonaK('celyPohlad'), 'celý pohľad', naCelyPohlad, {'data-pohlad': 'cely'}));
+  const len = tl(ikonaK('lenPodlazie'), 'len toto podlažie – ostatné skryje', K ? () => Z.nastav(st => { st.lenPodlazie = !st.lenPodlazie; }) : null, {'data-pohlad': 'len'});
+  const stav = h('div', {trieda: 'zd-g zd-stav'}, p('prichytenie', 'prichytenie', 'prichytenie – kurzor sa chytá na body prvkov'), p('orto', 'orto', 'orto (F8) – kreslí len vodorovne a zvislo'), p('uhol', 'uhol', 'uhol – kreslí po krokoch, veľkosť kroku je vedľa'), krok,
+    odd(), bM, len, tl(ikonaK('celyPohlad'), 'celý pohľad – ukáže celý model; aj dvojklik kolieskom', naCelyPohlad, {'data-pohlad': 'cely'}));
   const prvok = h('div', {trieda: 'zd'}, h('div', {trieda: 'zd-panel'}, seg, sloty, stav));
 
   function obnov() {      // nástroje režimu (vždy SLOTY miest), stav tlačidiel podľa nástroja a pomôcok
     const akt = K ? K.aktivny() : 'vyber', r = REZIMY.find(x => x.k === rezim) || REZIMY[0];
     if (sloty.dataset.sloty !== r.k) { sloty.dataset.sloty = r.k; sloty.replaceChildren(...Array.from({length: SLOTY}, (_, i) => { const n = r.N[i]; if (!n) return h('i', {trieda: 'zd-slot'}); const ciara = (r.skupiny || []).includes(i) ? h('i', {trieda: 'zd-odd zd-sk'}) : null;
-      const [k, ik, nazov, popis, hotovy] = n, b = tl(ikonaK(ik), K ? nazov + (hotovy ? ' – ' + popis : PRIPRAVUJEME) : BEZ_PROJEKTU, K && hotovy ? nastroj(k) : null, {'data-nastroj': k}); return ciara ? [ciara, b] : [b]; }).flat()); }
+      const [k, ik, nazov, popis, hotovy, skratka] = n, b = tl(ikonaK(ik), K ? nazov + (skratka ? ' (' + skratka + ')' : '') + (hotovy ? ' – ' + popis : PRIPRAVUJEME) : BEZ_PROJEKTU, K && hotovy ? nastroj(k) : null, {'data-nastroj': k}); return ciara ? [ciara, b] : [b]; }).flat()); }
     seg.querySelectorAll('[data-rezim-l]').forEach(b => b.classList.toggle('on', b.dataset.rezimL === r.k));
     prvok.querySelectorAll('[data-nastroj]').forEach(b => b.classList.toggle('on', b.dataset.nastroj === akt));
     if (!K) return;

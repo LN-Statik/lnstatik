@@ -9,7 +9,8 @@
 //   osadenie(prvky, typ, podlazia, strecha) → výška odkvapu (dz), dosadnutie(prvky, typy, podlazia, väznica) → z pod krokvami | null, hreben(prvky, podlazia, väznica) → vzdialenosť od hrebeňa | null.
 import {odcitaj, jednotkovy, kolmy, plus, dlzka, orez, plocha} from './rovina.js';
 import {rozsah, usekyStrechy, naCiare, poOkraj, podklady, EPS} from './podklad.js';
-import {platnePruty, telesaPrutov} from './pruty.js';
+import {platnePruty, telesaPrutov, uzlyPrutov} from './pruty.js';
+import {posunuta} from './pasy.js';
 
 export const TYP_KROVU = {ks: 100, kv: 160, zarez: 30, kl: false, kls: 60, klv: 180, klz: 2000, klm: 0, tram: false, ts: 200, tv: 250};
 export const TYP_VAZNICE = {s: 155, v: 185, stlpiky: false, ss: 160, sv: 160, prvy: 500, roz: 3500, pata: 0, pasiky: false, ps: 100, pv: 130, pr: 700};
@@ -50,7 +51,7 @@ function tvarVaznice(p, typ, Pk) {
       D('pásik', orez([[g, z0 - typ.pr - w], [g + typ.pr + w, z0], [g + typ.pr - w, z0], [g, z0 - typ.pr + w]].map(b => [q + b[0] * zn, b[1]]), 0, 1, -z0), typ.ps); } });
   }
   const opory = Pk.opory(Pk.pd(p.pd).id).map(o => naCiare(p.a, u, 0, L, o)).filter(Boolean);
-  return {p, typ, u, n, sirka: typ.s, znacka: typ.id, dreva, tvar: {S: [0, L], H: [[0, z1], [L, z1]], z0: S.length ? Math.min(zd, z0) : z0, z1, zv: z0, stlpiky: S, opory}};
+  return {p, typ, u, n, sirka: typ.s, znacka: typ.id, dreva, tvar: {S: [0, L], osi: [[[0, z1 - typ.v / 2], [L, z1 - typ.v / 2]]], H: [[0, z1], [L, z1]], z0: S.length ? Math.min(zd, z0) : z0, z1, zv: z0, stlpiky: S, opory}};
 }
 
 function tvarVazby(p, typ, Pk, vaznice) {
@@ -72,14 +73,17 @@ function tvarVazby(p, typ, Pk, vaznice) {
   }
   if (!krokvy.length) return {chyba: 'V smere väzby strecha nestúpa – krokvy tu nevzniknú.'};
   const podStrechou = B => { for (const [, , k, q] of U) if (Math.abs(k) > 1e-6) B = orez(B, -k, 1, -q); return B; }, podKrokvou = B => { for (const [, , k, q] of krokvy) B = orez(B, -k, 1, kv * Math.hypot(1, k) - q); return B; };
+  const osi = [], osVod = (B, z0, z1) => { const S = z => B.filter(q => Math.abs(q[1] - z) < 1).map(q => q[0]), A = [S(z0), S(z1)].filter(s => s.length > 1), k = f => A.reduce((a, s) => a + f(...s), 0) / A.length, z = (z0 + z1) / 2; if (A.length) osi.push([[k(Math.min), z], [k(Math.max), z]]); };      // os vodorovného dreva
   const zS = Pk.pd(p.pd).z + Pk.pd(p.pd).h, kraje = steny.length > 1 ? [steny[0], steny[steny.length - 1]] : null;
-  if (typ.kl) { const z = zS + typ.klz, B = podStrechou([[S0, z], [S1, z], [S1, z + typ.klv], [S0, z + typ.klv]]), g = Math.max(typ.ks, typ.klm) / 2; pridaj('klieština', B, g, g + typ.kls); pridaj('klieština', B, -g - typ.kls, -g); }
-  if (typ.tram && kraje) { const z = Math.max(kraje[0].zs, kraje[1].zs), x0 = kraje[0].pom ? kraje[0].s1 : kraje[0].s0, x1 = kraje[1].pom ? kraje[1].s0 : kraje[1].s1; pridaj('väzný trám', podKrokvou([[x0, z], [x1, z], [x1, z + typ.tv], [x0, z + typ.tv]]), -typ.ts / 2, typ.ts / 2); }      // na stene medzi pomúrnicami
+  if (typ.kl) { const z = zS + typ.klz, B = podStrechou([[S0, z], [S1, z], [S1, z + typ.klv], [S0, z + typ.klv]]), g = Math.max(typ.ks, typ.klm) / 2; pridaj('klieština', B, g, g + typ.kls); pridaj('klieština', B, -g - typ.kls, -g); osVod(B, z, z + typ.klv); }
+  if (typ.tram && kraje) { const z = Math.max(kraje[0].zs, kraje[1].zs), x0 = kraje[0].pom ? kraje[0].s1 : kraje[0].s0, x1 = kraje[1].pom ? kraje[1].s0 : kraje[1].s1; const B = podKrokvou([[x0, z], [x1, z], [x1, z + typ.tv], [x0, z + typ.tv]]); pridaj('väzný trám', B, -typ.ts / 2, typ.ts / 2); osVod(B, z, z + typ.tv); }      // na stene medzi pomúrnicami
   // prúty nakreslené v reze: od osi krokvy alebo voľne, pod krokvou
-  const W = {S0, S1, F: [S0, S1], N: [S0, S1], z0: zS, zd: null, zh: s => (hore(U, s) + spodok(U, s, kv)) / 2, orez: podKrokvou};
-  for (const x of telesaPrutov(typ.pruty || [], W)) { pridaj('prút', x.B, -(x.s || typ.ks) / 2, (x.s || typ.ks) / 2); Object.assign(casti[casti.length - 1], {i: x.i, os: x.os}); }
+  const W = {S0, S1, F: [S0, S1], N: [S0, S1], z0: zS, zd: null, zh: s => (hore(U, s) + spodok(U, s, kv)) / 2, na: {h: s => (hore(U, s) + spodok(U, s, kv)) / 2, hs: s => spodok(U, s, kv), hv: s => hore(U, s)}, orez: (B, q) => q.d === 'kl' ? podStrechou(B) : podKrokvou(B)};
+  for (const x of telesaPrutov(typ.pruty || [], W)) { const d = typ.pruty[x.i].d, n = casti.length;
+    if (d === 'kl') { const g = Math.max(typ.ks, typ.klm) / 2, h = x.s || typ.kls; pridaj('klieština', x.B, g, g + h); pridaj('klieština', x.B, -g - h, -g); } else pridaj(d === 'kr' ? 'krokva' : 'prút', x.B, -(x.s || typ.ks) / 2, (x.s || typ.ks) / 2);
+    casti.slice(n).forEach(c => Object.assign(c, {i: x.i, os: x.os})); }
   const H = [[S0, hore(U, S0)], ...U.map(x => [x[1], x[2] * x[1] + x[3]])];
-  return {tvar: {S: [S0, S1], W, H, z0: Math.min(...casti.flatMap(c => c.B.map(q => q[1]))), zU: kraje ? Math.max(kraje[0].z, kraje[1].z) : zS, zarez: steny.length ? Math.round(zarez(steny[0])) : null, opory: steny, vaznice: V}, dreva: casti};
+  return {tvar: {S: [S0, S1], W, H, osi: [...posunuta(H, -kv / 2), ...osi], uzly: uzlyPrutov(typ.pruty || [], W), z0: Math.min(...casti.flatMap(c => c.B.map(q => q[1]))), zU: kraje ? Math.max(kraje[0].z, kraje[1].z) : zS, zarez: steny.length ? Math.round(zarez(steny[0])) : null, opory: steny, vaznice: V}, dreva: casti};
 }
 
 export function krovy(prvky, typy, podlazia) {

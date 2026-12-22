@@ -5,11 +5,12 @@ import {h, vymen, pozadie} from './spolocne/ui.js';
 import {logoMenu, roh} from './spolocne/roh.js';
 import {volaj, mamRelaciu, zabudniRelaciu, priOdhlaseni} from './jadro/api.js';
 import {prihlasenie, zmenaHesla} from './jadro/obrazovka.js';
+import {napoveda} from './spolocne/napoveda.js';
 import {nacitanie} from './spolocne/nacitanie.js';
 import {nastavenia} from './obrazovky/nastavenia.js';
 import {pripravZoznam} from './projekt/zakazky.js';
 
-const koren = document.getElementById('appka');
+const koren = document.getElementById('appka'); napoveda();
 let ja = null, ohlasenie = null, prva = true, uprac = null, spatZNastaveni = '#/', zoznam = null;      // zoznam projektov pripravený počas načítavania (pre Správcu)      // uprac = {zrus, ohlasenie?} aktuálnej obrazovky
 const pracovisko = () => import('./zakazka/zakazka.js');      // pracovné prostredie (s 3D knižnicou) – načíta sa až po prihlásení
 

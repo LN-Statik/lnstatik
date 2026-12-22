@@ -3,13 +3,14 @@
 //   Strecha bez uloženia (staršie projekty) = väzník len po nakreslenú čiaru.
 // Tvar upravený v reze (22. 12. používateľ: „tvarovo si musím vedieť upraviť hocičo“) patrí typu:
 //   hl, dl = lomy horného a dolného pásu [[f, d]…]: horný o d (mm) nižšie ako strecha, dolný o d vyššie ako uloženie · hpv, hpp, dpv, dpp = presah pásu vľavo / vpravo od obrysu stien (chýba = podľa uloženia)
+//   hk, dk = iná výška jedného kusu pásu [[od, do, výška]…] (platí pre úsek, ktorého stred je medzi od a do)
 //   pruty = vlastná výplň (pruty.js). f = poloha 0…1 medzi obrysmi stien (typ.od === 'obrys'), aby zmena presahu nič neposunula; výplň bez tejto značky (staršie projekty) sa meria od koncov dolného pásu.
 // Automatická výplň: uzly = lomy horného pásu + delenie úsekov najviac po typ.pole; uzol dolného pásu v strede medzi nimi; cik-cak, jediný uzol = zvislica, vysoký koniec = koncová zvislica.
 // Vlastník: tento súbor (čistý výpočet, bez statiky); zvonka tvarVaznika(P, u, L, typ, nad, opory) → tvar | {chyba}, zoznamPrutov(typ, tvar) → vlastná výplň, zaklad(tvar) → [s0, s1] pre f.
 import {odcitaj, jednotkovy, kolmy, plus, orez, plocha} from './rovina.js';
 import {rozsah, usekyStrechy, naCiare, poOkraj, EPS} from './podklad.js';
-import {telesaPrutov} from './pruty.js';
-import {vyskaV, posunuta, medzi} from './pasy.js';
+import {telesaPrutov, uzlyPrutov} from './pruty.js';
+import {vyskaV, posunuta, ciara, medzi} from './pasy.js';
 
 // lomená čiara s lomami používateľa: body C, z(s, d) = výška lomu; lom na mieste existujúceho bodu ho nahradí
 function sLomami(C, lomy, [f0, f1], z) {
@@ -36,35 +37,34 @@ export function tvarVaznika(P, u, L, typ, nad, opory) {
   const kon = (zadany, auto, i) => { const s = Number.isFinite(zadany) ? N[i] + (i ? zadany : -zadany) : auto; return i ? Math.max(stred + 100, Math.min(okraj[1], s)) : Math.min(stred - 100, Math.max(okraj[0], s)); };
   const T0 = kon(typ.hpv, okraj[0], 0), T1 = kon(typ.hpp, okraj[1], 1), S0 = Math.max(T0, kon(typ.dpv, p0 ? N[0] : okraj[0], 0)), S1 = Math.min(T1, kon(typ.dpp, p1 ? N[1] : okraj[1], 1));
   const zR = s => vyskaV(R, s), H = sLomami([[T0, zR(T0)], ...R.filter(p => p[0] > T0 + EPS && p[0] < T1 - EPS), [T1, zR(T1)]], typ.hl, N, (s, d) => zR(s) - Math.max(0, d)), G = sLomami([[S0, z0], [S1, z0]], typ.dl, N, (s, d) => z0 + d);
-  const Hd = posunuta(H, -hp), Gh = posunuta(G, dp), zh = s => { const i = Math.max(1, H.findIndex(p => s <= p[0])), a = H[i - 1], b = H[i]; return vyskaV(H, s) - hp * Math.hypot(1, (b[1] - a[1]) / (b[0] - a[0])) / 2; };      // osi pásov
+  const kusy = (C, L, v) => C.slice(1).map((p, i) => { const f = ((C[i][0] + p[0]) / 2 - N[0]) / (N[1] - N[0]), x = (L || []).filter(q => f > q[0] && f < q[1]).pop(); return x ? x[2] : v; }), hV = kusy(H, typ.hk, hp), dV = kusy(G, typ.dk, dp);      // výšky kusov
+  const HU = posunuta(H, hV.map(v => -v)), GU = posunuta(G, dV), Hd = ciara(HU), Gh = ciara(GU), zh = s => { const i = Math.max(1, H.findIndex(p => s <= p[0])), a = H[i - 1], b = H[i]; return vyskaV(H, s) - hV[i - 1] * Math.hypot(1, (b[1] - a[1]) / (b[0] - a[0])) / 2; };      // osi pásov
   if (Math.max(...H.map(p => p[1])) - z0 < dp + hp || !(Math.max(...[...H, ...G].filter(p => p[0] >= S0 && p[0] <= S1).map(p => vyskaV(Hd, p[0]) - vyskaV(Gh, p[0]))) > 0)) return {chyba: 'Medzi stenou a strechou nie je miesto na väzník.'};
-  const pruty = [], pridaj = (d, B, osP) => { if (B.length >= 3 && Math.abs(plocha(B)) > 100) pruty.push(osP ? {d, B, os: osP} : {d, B}); };
-  for (let i = 1; i < G.length; i++) pridaj('dp', medzi([G[i - 1], G[i], Gh[i], Gh[i - 1]], null, H));
-  for (let i = 1; i < H.length; i++) pridaj('hp', medzi([Hd[i - 1], Hd[i], H[i], H[i - 1]], Gh, null));
+  const pruty = [], pridaj = (d, B, osP, u) => { if (B.length >= 3 && Math.abs(plocha(B)) > 100) pruty.push(osP ? {d, B, os: osP} : {d, B, u}); };      // u = poradie kusu pásu / zvislice
+  for (let i = 1; i < G.length; i++) pridaj('dp', medzi([G[i - 1], G[i], GU[i - 1][1], GU[i - 1][0]], null, H), null, i - 1);
+  for (let i = 1; i < H.length; i++) pridaj('hp', medzi([...HU[i - 1], H[i], H[i - 1]], Gh, null), null, i - 1);
   // koncové zvislice pri vysokých koncoch
-  const zd = s => { const i = Math.max(1, G.findIndex(p => s <= p[0])), a = G[i - 1], b = G[i]; return vyskaV(G, s) + dp * Math.hypot(1, (b[1] - a[1]) / (b[0] - a[0])) / 2; };
+  const zd = s => { const i = Math.max(1, G.findIndex(p => s <= p[0])), a = G[i - 1], b = G[i]; return vyskaV(G, s) + dV[i - 1] * Math.hypot(1, (b[1] - a[1]) / (b[0] - a[0])) / 2; };
   const miesto = s => vyskaV(Hd, s) - vyskaV(Gh, s), vys = [miesto(S0) > 2 * di, miesto(S1) > 2 * di], hrany = [vys[0] ? S0 + di : S0, vys[1] ? S1 - di : S1], medziPasmi = B => medzi(B, Gh, Hd);
   const dno = Math.min(...G.map(p => p[1])) - 1e3, strop = Math.max(...H.map(p => p[1])) + 1e3, stlpik = (a, b) => medziPasmi([[a, dno], [b, dno], [b, strop], [a, strop]]);
-  if (vys[0]) pridaj('zv', stlpik(S0, S0 + di)); if (vys[1]) pridaj('zv', stlpik(S1 - di, S1));
+  if (vys[0]) pridaj('zv', stlpik(S0, S0 + di), null, 0); if (vys[1]) pridaj('zv', stlpik(S1 - di, S1), null, 1);
   // uzly horného pásu: lomy, vysoké konce, delenie úsekov
   const n = H.length - 1, vlast = typ.uzly && typ.uzly.n === n ? typ.uzly : null, T = [], useky = H.slice(1).map((p, i) => [Math.max(H[i][0], S0), Math.min(p[0], S1)]).map(([a, b]) => [a, Math.max(a, b)]);      // typ.uzly = posunuté uzly zo starších projektov
   if (vys[0]) T.push({s: S0, konec: true});
   useky.forEach((x, i) => { const d = x[1] - x[0], k = Math.max(1, Math.ceil((d - 1) / pole)), F = vlast ? vlast.h.filter(q => q[0] === i).map(q => q[1]).sort((a, b) => a - b) : Array.from({length: k - 1}, (_, j) => (j + 1) / k);
     F.forEach(f => T.push({s: x[0] + d * f})); if (i < n - 1 && x[1] > S0 + EPS && x[1] < S1 - EPS) T.push({s: x[1]}); });
   if (vys[1]) T.push({s: S1, konec: true});
-  const TT = T.filter(t => t.konec || miesto(t.s) > di).map(t => ({...t, z: zh(t.s)})), D = TT.slice(1).map((t, i) => { const a = TT[i].s, s = a + (t.s - a) * (vlast && vlast.d.length === TT.length - 1 ? vlast.d[i] : 0.5); return {s, z: zd(s)}; });
-  const W = {S0, S1, z0, zd, zh, N, F: typ.pruty && typ.od !== 'obrys' ? [S0, S1] : N, orez: B => medziPasmi(orez(orez(B, -1, 0, hrany[0]), 1, 0, -hrany[1]))};      // koncová zvislica má miesto pre seba
+  const TT = T.filter(t => t.konec || miesto(t.s) > di).map(t => ({...t, z: zh(t.s), k: 'h'})), D = TT.slice(1).map((t, i) => { const a = TT[i].s, s = a + (t.s - a) * (vlast && vlast.d.length === TT.length - 1 ? vlast.d[i] : 0.5); return {s, z: zd(s), k: 'd'}; });
+  const W = {S0, S1, z0, zd, zh, na: {h: zh, hs: s => vyskaV(Hd, s), hv: s => vyskaV(H, s), d: zd, dv: s => vyskaV(Gh, s), ds: s => vyskaV(G, s)}, N, F: typ.pruty && typ.od !== 'obrys' ? [S0, S1] : N, orez: B => medziPasmi(orez(orez(B, -1, 0, hrany[0]), 1, 0, -hrany[1]))};      // koncová zvislica má miesto pre seba
   // výplň: diagonála medzi osami pásov, orezaná zvislo v uzloch a po líce pásov
   const diag = (t, d) => { const A = [t.s, t.z], B = [d.s, d.z], v = jednotkovy(odcitaj(B, A)), m = kolmy(v), k = di / 2, C = plus(A, v, -4 * hp), E = plus(B, v, 4 * dp); let Q = [plus(C, m, k), plus(C, m, -k), plus(E, m, -k), plus(E, m, k)];
     Q = orez(orez(Q, -1, 0, Math.max(hrany[0], Math.min(t.s, d.s))), 1, 0, -Math.min(hrany[1], Math.max(t.s, d.s))); pridaj('di', medziPasmi(Q), [A, B]); };
-  if (typ.pruty) for (const x of telesaPrutov(typ.pruty, W)) { pridaj('di', x.B, x.os); pruty[pruty.length - 1].i = x.i; }
+  if (typ.pruty) for (const x of telesaPrutov(typ.pruty, W)) { const n = pruty.length; pridaj(typ.pruty[x.i].d || 'di', x.B, x.os); if (pruty.length > n) pruty[n].i = x.i; }
   else { D.forEach((d, i) => { diag(TT[i], d); diag(TT[i + 1], d); });
     if (TT.length === 1 && !TT[0].konec) pridaj('zv', stlpik(TT[0].s - di / 2, TT[0].s + di / 2), [[TT[0].s, TT[0].z], [TT[0].s, zd(TT[0].s)]]); pruty.filter(x => x.os).forEach((x, i) => { x.i = i; }); }
-  return {z0, uloz, S: [T0, T1], W, H, G, R, pruty, uzly: typ.pruty ? uzlyPrutov(typ.pruty, W) : {h: TT, d: D}, opory: O, presah: obrys ? {h: [N[0] - T0, T1 - N[1]], d: [N[0] - S0, S1 - N[1]]} : null};
+  return {z0, uloz, S: [T0, T1], W, H, G, R, vysky: {hp: hV, dp: dV}, osi: [...posunuta(H, hV.map(v => -v / 2)), ...posunuta(G, dV.map(v => v / 2))], pruty, uzly: typ.pruty ? uzlyPrutov(typ.pruty, W) : {h: TT, d: D}, opory: O, presah: obrys ? {h: [N[0] - T0, T1 - N[1]], d: [N[0] - S0, S1 - N[1]]} : null};
 }
 
-// uzly vlastnej výplne: konce prútov na horných a dolných pásoch (f = poloha v zozname typu)
-function uzlyPrutov(P, W) { const f = k => [...new Set(P.flatMap(p => [p.a, p.b]).filter(x => x[1] === k).map(x => x[0]))].sort((a, b) => a - b).map(x => { const s = W.F[0] + x * (W.F[1] - W.F[0]); return {s, z: k === 'h' ? W.zh(s) : W.zd(s)}; }); return {h: f('h'), d: f('d')}; }
 // výplň typu ako zoznam prútov s polohami medzi obrysmi stien (pri prvej úprave v reze sa z automatickej stane vlastná); prút, ktorý sa nedá ukázať, ostane v zozname
 export function zoznamPrutov(typ, t) {
   const {F, N} = t.W, na = s => (s - N[0]) / (N[1] - N[0]);

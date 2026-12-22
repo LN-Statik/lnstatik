@@ -18,7 +18,7 @@ const MAT = {
 };
 const HRANA = {
   stena: farbaCiary({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: farbaCiary({color: 0x6E675E}),
-  strecha: farbaCiary({color: 0xA99BE8, transparent: true, opacity: 0.9, toneMapped: false}), drevo: farbaCiary({color: 0x9A8B75, toneMapped: false}), vyberDreva: farbaCiary({color: 0x5A6472}), nadDreva: farbaCiary({color: 0xF0E2CA}), vyber: farbaCiary({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
+  strecha: farbaCiary({color: 0x737C87, transparent: true, opacity: 0.9, toneMapped: false}), drevo: farbaCiary({color: 0x9A8B75, toneMapped: false}), vyberDreva: farbaCiary({color: 0x5A6472}), nadDreva: farbaCiary({color: 0xF0E2CA}), vyber: farbaCiary({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
   nad: farbaCiary({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
   kolizia: farbaCiary({color: 0xE5484D, depthTest: false, toneMapped: false}),      // teleso zasahuje do iného (kolizie.js) – vidno aj cez iné
 };

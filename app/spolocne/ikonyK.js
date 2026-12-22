@@ -1,7 +1,7 @@
 // Farebné ikony kreslenia (z jednotnej sady starej appky, 19.–20. 12.: rovnaká hrúbka čiary, mierka 20 × 20, farebná výplň + obrys).
 // Dáta, nie HTML: [značka, vlastnosti, deti]. Vlastník: tento súbor; zvonka ikonaK(meno, px).
 import {s} from './ui.js';
-import {STYLY, NASTROJE} from './ikonyNastrojov.js';
+import {stylIkony, NASTROJE} from './ikonyNastrojov.js';
 
 const D = {
   hladiny: [["path",{"d":"M10 3 3 6.5 10 10l7-3.5z","fill":"#3CC0B0","fill-opacity":".35","stroke":"#3CC0B0"}],["path",{"d":"M3 10l7 3.5 7-3.5M3 13.5 10 17l7-3.5"}]],
@@ -13,6 +13,13 @@ const D = {
   posun: [["rect",{"x":"6.5","y":"6.5","width":"7","height":"7","rx":"1","fill":"#5B9BF0","fill-opacity":".3","stroke":"#5B9BF0"}],["path",{"d":"M10 1.8v3.4M10 14.8v3.4M1.8 10h3.4M14.8 10h3.4M8.4 3.3 10 1.8l1.6 1.5M8.4 16.7l1.6 1.5 1.6-1.5M3.3 8.4 1.8 10l1.5 1.6M16.7 8.4l1.5 1.6-1.5 1.6"}]],
   kruh: [["circle",{"cx":"10","cy":"10","r":"6.5"}],["circle",{"cx":"10","cy":"10","r":"2","fill":"#A98BF5","stroke":"none"}],["circle",{"cx":"16.5","cy":"10","r":"2","fill":"#A98BF5","stroke":"none"}]],
   kota: [["path",{"d":"M3 13h14M3 9.5v7M17 9.5v7M6 11l-3 2 3 2M14 11l3 2-3 2"}],["circle",{"cx":"10","cy":"7","r":"1.8","fill":"#A98BF5","stroke":"none"}]],
+  rezSP: [["path",{"d":"M2.5 14.5 10 5l7.5 9.5M6 10l2 4.5L10 5l2 9.5 2-4.5","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M2.5 15h15","stroke":"#D9B57E","stroke-width":"2.5"}]],
+  rezHP: [["path",{"d":"M2.5 15h15M6 10l2 5L10 5l2 10 2-5","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M2.5 14.6 10 5l7.5 9.6","stroke":"#D9B57E","stroke-width":"2.5"}]],
+  rezDiag: [["path",{"d":"M2.5 15h15M2.5 15 10 4.5 17.5 15","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M6.2 10.5 8 14.5 10 6l2 8.5 1.8-4","stroke":"#D9B57E","stroke-width":"2"}]],
+  rezKrokva: [["path",{"d":"M5.5 10.5h9","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M2.5 15 10 4.5 17.5 15","stroke":"#D9B57E","stroke-width":"2.3"}]],
+  rezKliestina: [["path",{"d":"M2.5 15 10 4.5 17.5 15","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M4.5 10.5h11","stroke":"#D9B57E","stroke-width":"2.3"}]],
+  rezPrut: [["path",{"d":"M2.5 15 10 4.5 17.5 15M10 4.5V15","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M10 14 14 10.2","stroke":"#D9B57E","stroke-width":"2.3"}]],
+  sumernost: [["path",{"d":"M10 2.5v15","stroke-dasharray":"3 1.6 .8 1.6"}],["path",{"d":"M7.5 10H2.5M5 7.5 2.5 10 5 12.5M12.5 10h5M15 7.5l2.5 2.5-2.5 2.5","stroke":"#A99BE8"}]],
   celyPohlad: [["path",{"d":"M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"}],["rect",{"x":7,"y":7,"width":6,"height":6,"rx":1,"class":"modry"}]],
   meranie: [["path",{"d":"M2.5 13.5 13.5 2.5l4 4-11 11z","fill":"#E0B040","fill-opacity":".35"}],["path",{"d":"M6 10l1.5 1.5M8.5 7.5l1.5 1.5M11 5l1.5 1.5"}]],
   prichytenie: [["rect",{"x":"7","y":"7","width":"6","height":"6","fill":"#E0B040","fill-opacity":".4","stroke":"#E0B040"}],["path",{"d":"M10 2v3M10 15v3M2 10h3M15 10h3"}]],
@@ -39,6 +46,6 @@ const D = {
 };
 const prvok = ([z, a, deti = []]) => s(z, a, ...deti.map(prvok));
 // nástroje Stavba a Krov majú vlastnú sadu (24 × 24, ostré rohy); bez zadanej veľkosti 24 px, ostatné 19 px
-const ikonaNastroja = (meno, px) => s('svg', {viewBox: '0 0 24 24', width: px, height: px, fill: 'none', 'stroke-linejoin': 'round', class: 'ik-n', 'aria-hidden': 'true'}, ...NASTROJE[meno].map(([i, d]) => s('path', {d, fill: STYLY[i][0], stroke: STYLY[i][1], 'stroke-width': STYLY[i][2]})));
+const ikonaNastroja = (meno, px) => s('svg', {viewBox: '0 0 24 24', width: px, height: px, fill: 'none', 'stroke-linejoin': 'round', class: 'ik-n', 'aria-hidden': 'true'}, ...NASTROJE[meno].map(([i, d]) => { const [fill, stroke, w] = stylIkony(meno, i); return s('path', {d, fill, stroke, 'stroke-width': w}); }));
 export const ikonaK = (meno, px = null) => NASTROJE[meno] ? ikonaNastroja(meno, px || 24) : ikonaCiarova(meno, px || 19);
 const ikonaCiarova = (meno, px) => s('svg', {viewBox: '0 0 20 20', width: px, height: px, fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'ik', 'aria-hidden': 'true'}, ...(D[meno] || []).map(prvok));

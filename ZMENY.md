@@ -1,6 +1,32 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 17:21 – Rez: body obrysu a uzlov, osi, prichytenie k drevu, os súmernosti, SP/HP/Diag so štandardným rozmerom, to isté pre väzby; rozumné medze pohľadu a otáčania; nápoveda v štýle appky; farby ikon podľa materiálu; lišta v strede
+- `app/model/krov.js`
+- `app/model/pasy.js`
+- `app/model/pruty.js`
+- `app/model/tvarVaznika.js`
+- `app/model/vaznik.js`
+- `app/rez/bok.js`
+- `app/rez/druhy.js`
+- `app/rez/kresba.js`
+- `app/rez/prichytenie.js`
+- `app/rez/rez.js`
+- `app/rez/sumernost.js`
+- `app/spolocne/ikonyK.js`
+- `app/spolocne/ikonyNastrojov.js`
+- `app/spolocne/napoveda.js`
+- `app/spolocne/skratky.js`
+- `app/spolocne/styl.css`
+- `app/start.js`
+- `app/zakazka/dolna.js`
+- `app/zakazka/materialy.js`
+- `app/zakazka/medze.js`
+- `app/zakazka/nastroje.js`
+- `app/zakazka/pravyKrov.js`
+- `app/zakazka/prichytenie.js`
+- `app/zakazka/scena.js`
+
 ## 2026-12-22 16:07 – Rez: výber a tvar pásov, filter, pomúrnica, pevné kóty, ťahanie klik – klik; presahy strechy na ploche; kopírovanie (C); odkvap pri SP od pomúrnice; strecha drží odkvap
 - `app/model/kopia.js`
 - `app/model/krov.js`
@@ -540,7 +566,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/styl.css`
 - `app/spolocne/ui.js`
 - `app/start.js`
-
-## 2026-12-21 06:59 – touchpad v 2D aj 3D: dva prsty posúvajú, roztiahnutie/stiahnutie prstov približuje; koliesko myši ostáva približovanie
-- `app/zakazka/koliesko.js`
-- `app/zakazka/scena.js`

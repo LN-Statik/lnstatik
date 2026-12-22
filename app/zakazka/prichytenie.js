@@ -4,7 +4,7 @@
 //   koncove – konce osí a rohy telies (steny dole aj hore, pomúrnica, strecha, kresba) · stredy – stredy hrán · stred – stred kruhu · kvadrant – 4 body kruhu
 //   priesecnik – priesečníky hrán · kolmo – päta kolmice z posledného bodu · dotycnica – dotyk ku kruhu z posledného bodu · hrany – bod na čiare
 //   predlzenie – na predĺžení hrany za chyteným koncom · rovnobezne – smer rovnobežný s hranou, cez ktorú prešiel kurzor
-// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana} | null.
+// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana} | null, prienik(hrana, hrana) → bod | null.
 import {telesaStien} from '../model/steny.js';
 import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
@@ -62,7 +62,7 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set()}) {
   return {body, hrany, kruhy};
 }
 // priesečník dvoch úsečiek vnútri oboch (nie v ich koncoch)
-function prienik([P, Q], [R, S]) {
+export function prienik([P, Q], [R, S]) {
   const e = odcitaj(Q, P), f = odcitaj(S, R), d = e[0] * f[1] - e[1] * f[0]; if (Math.abs(d) < 1e-9) return null;
   const g = odcitaj(R, P), t = (g[0] * f[1] - g[1] * f[0]) / d, s = (g[0] * e[1] - g[1] * e[0]) / d, E = 1e-6;
   return t > E && t < 1 - E && s > E && s < 1 - E ? [P[0] + e[0] * t, P[1] + e[1] * t] : null;

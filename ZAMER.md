@@ -163,3 +163,4 @@
 - 22. 12. REZ je samostatný priestor: vojde sa doň len dvojklikom, hore svieti značka väzby, prepnutím na 2D / 3D zmizne; pomôcky pôdorysu (prichytenie, orto, mriežka, podlažia) v ňom nechce vidieť. Časom tam bude kresliť presne a pozerať statiku.
 - 22. 12. REZ – ÚPRAVA TVARU: v reze si chce tvarovo upraviť hocičo (pásy, diagonály, pomúrnicu). Panel ukazuje len nastavenia toho, na čo klikne; bez výberu nič navyše. Posúva sa klik – klik (bez držania tlačidla), nitkový kríž všade, kóty držia pevné miesto. Zmena sa hneď prejaví v 2D aj 3D a nesmie nechať anomáliu (strecha si pri zmene pomúrnice alebo pásu drží svoj odkvap).
 - 22. 12. Presahy strán strechy nastavuje priamo na ploche (číslo pri strane, ťahanie okraja), nie v paneli. Odkvap pri SP meria od hornej hrany pomúrnice.
+- 22. 12. V reze kreslí vo väzníku SP / HP / Diag a každý druh má vlastný štandardný rozmer; čo ide pri väzníku, čaká aj pri väzbách. Pohľad ho nesmie „hodiť“ ďaleko od nakresleného.

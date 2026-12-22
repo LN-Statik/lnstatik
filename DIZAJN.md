@@ -25,7 +25,10 @@
 ## Ukážky v rozhovore
 - Ukážka je zo skutočných častí appky (ikony z `ikonyK.js`, farby a rozmery zo `styl.css`, 1 : 1 na snímke appky) – ukázať len to, čo sa presne tak spraví (22. 12.).
 - Rovnaké farby a rozmery ako appka (tmavé karty, tablety, segmenty), viac variant vedľa seba s krátkym popisom pod každou; pri geometrii (steny, rohy) skutočne vypočítaný tvar, nie od oka.
-- Ikony nástrojov Stavba a Krov (22. 12., vybraté po ~50 sadách): technické 3D (`ikonyNastrojov.js`, 24 px) – bordové je to, čo kreslíš, sivé okolie, biely dôležitý detail; tenké čiary, ostré rohy. NIE: hrubé zaoblené čiary, krikľavé farby, obrázky „do knižky“. Nová ikona: rovnaká sada a pravidlo farieb.
+- Ikony nástrojov Stavba a Krov (22. 12., vybraté po ~50 sadách): technické 3D (`ikonyNastrojov.js`, 24 px) – farebné je to, čo kreslíš: drevo farbou dreva, murivo farbou tehly, strešná rovina a okná modré (22. 12.: „všetko je moc jednoliate“), sivé okolie, biely dôležitý detail; tenké čiary, ostré rohy. NIE: hrubé zaoblené čiary, krikľavé farby, obrázky „do knižky“. Nová ikona: rovnaká sada a pravidlo farieb.
 - Názov nástroja musí presne hovoriť, čo s ním robím (22. 12.): Priečna väzba (krokvy), Pozdĺžna väzba (väznica so stĺpikmi), Nosník (trám, prievlak, preklad). Krov je názov celku, nie nástroja.
 
-- Hrany strešnej roviny (22. 12., vybraté z 8 farieb): fialová #A99BE8 – rovnako v 2D, 3D, reze aj obrázku odkvapu; plocha strechy len naznačená (0,08).
+- Hrany strešnej roviny (22. 12., fialová bola „moc výrazná“): tmavšia sivá #737C87 – rovnako v 2D, 3D, reze aj obrázku odkvapu; plocha strechy len naznačená (0,08).
+- Rez: modré body = obrys na vonkajšej hrane, červené = spoločné uzly výplne na osi, svetlé = konce vybratého prúta; osi reziva jemné modré (22. 12.).
+- Dolná lišta v strede celej plochy, ľavý panel končí nad ňou (22. 12.). Lišta nemení šírku – dlhší zoznam ide do ponuky nad tlačidlom.
+- Nápoveda (22. 12.): názov tučne, pod ním najviac 3–4 krátke kroky, klávesy ako štítky; žiadna tabuľka prehliadača.
