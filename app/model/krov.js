@@ -8,6 +8,7 @@
 // Vlastník: tento súbor (tvar, bez statiky); zvonka TYP_KROVU, TYP_VAZNICE, typKrovu, platneTypyKrovu, krovy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, dreva, tvar | chyba}],
 //   osadenie(prvky, typ, podlazia, strecha) → výška odkvapu (dz), dosadnutie(prvky, typy, podlazia, väznica) → z pod krokvami | null, hreben(prvky, podlazia, väznica) → vzdialenosť od hrebeňa | null.
 import {odcitaj, jednotkovy, kolmy, plus, dlzka, orez, plocha} from './rovina.js';
+import {presahHrany} from './strecha.js';
 import {rozsah, usekyStrechy, podklady, EPS} from './podklad.js';
 
 export const TYP_KROVU = {ks: 100, kv: 160, zarez: 30, kl: false, kls: 60, klv: 180, klz: 2000, klm: 0, tram: false, ts: 200, tv: 250};
@@ -55,7 +56,7 @@ function tvarVaznice(p, typ, Pk) {
 function tvarVazby(p, typ, Pk, vaznice) {
   const {u, n, L} = os(p), nad = Pk.strechaNad(p.pd, p.a, u, 0, L); if (!nad) return {chyba: 'Nad väzbou nie je strešná rovina.'};
   // krokvy idú až po okraj strechy: čiara sa predĺži, ak strecha za ňou končí najviac o presah (inak pokračuje iná časť strechy)
-  const E = 2 * nad.r.presah + 500, U0 = usekyStrechy(p.a, u, -E, L + E, nad.plochy); if (!U0) return {chyba: 'Nad väzbou nie je strešná rovina.'};
+  const E = 2 * Math.max(...nad.r.hrany.map((_, i) => presahHrany(nad.r, i))) + 500, U0 = usekyStrechy(p.a, u, -E, L + E, nad.plochy); if (!U0) return {chyba: 'Nad väzbou nie je strešná rovina.'};
   const od = U0[0][0] > -E + 1 ? U0[0][0] : 0, po = U0[U0.length - 1][1] < L + E - 1 ? U0[U0.length - 1][1] : L;
   const U = U0.map(x => [Math.max(x[0], od), Math.min(x[1], po), x[2], x[3]]).filter(x => x[1] - x[0] > EPS), S0 = U[0][0], S1 = U[U.length - 1][1], {kv} = typ;
   const steny = Pk.opory(nad.pd).map(o => { const r = rozsah(p.a, u, S0, S1, o.B); return r && r[1] - r[0] > 1 ? {s0: r[0], s1: r[1], z: o.z, zs: o.zs, pom: o.pom} : null; }).filter(Boolean).sort((a, b) => a.s0 - b.s0);

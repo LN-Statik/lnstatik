@@ -25,7 +25,7 @@ export function navrhStrechy(prvky, u, K, dl) {
 }
 // bod, ktorý po úprave leží na priamke medzi susedmi (alebo na susednom bode) a obe jeho hrany majú rovnaké nastavenie, odpadne
 // (21. 12. používateľ: „posunul som ju a teraz mám navyše body, ktoré by nemuseli byť“)
-const rovnakaHrana = (x, y) => x.d === y.d && (x.d === 'stit' || x.u === y.u) && (x.d !== 'polvalba' || (x.pv || 0) === (y.pv || 0));
+const rovnakaHrana = (x, y) => x.d === y.d && (x.d === 'stit' || x.u === y.u) && (x.d !== 'polvalba' || (x.pv || 0) === (y.pv || 0)) && x.p === y.p;
 // (len body pri tom, čo sa práve posunulo – ručne pridaný bod na rovnej hrane inde ostane)
 export function uprat(s, povodne = null) {
   const pohnuty = B => !povodne || !povodne.some(Q => Q[0] === B[0] && Q[1] === B[1]);

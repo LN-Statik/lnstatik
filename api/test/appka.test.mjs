@@ -150,6 +150,9 @@ try {
       chk('strecha: neplatný obrys pri ťahaní – veta pri kurzore (strecha nezmizne potichu)', /krížiť/.test(await A.$eval('.zp-tip', e => e.textContent)), await A.$eval('.zp-tip', e => e.textContent));
       await A.keyboard.press('Escape'); await W(300);
       chk('panel strechy bez zoznamu hrán (hrany cez plochu)', !(await A.$('.rp [data-pridaj-bod]')) && /Sklon/.test(await A.$eval('.rp', e => e.textContent)));
+      { // presah jednej strany: klik na stranu v malom pôdoryse, číslo, Enter; „všade“ je potom rôzne
+        await A.evaluate(() => document.querySelector('.rp-schema [data-strana="1"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))); await W(150); const i = await A.$('.rp input[aria-label="Presah odkvapu"]'); await i.click({clickCount: 3}); await A.keyboard.type('900'); await A.keyboard.press('Enter'); await W(700); r = await R1();
+        chk('strecha: presah len jednej strany', r.hrany[1].p === 900 && r.presah === 500 && r.hrany[0].p === undefined && await A.$$eval('.rp-schema text', T => T.map(t => t.textContent).join()) === '500,900,500,500' && await A.$eval('.rp input[aria-label="Presah všade"]', e => e.value) === '', JSON.stringify(r.hrany)); await snimka(A, 'k4f-presah-stran'); await zpat(); }
       await klik(...px(3000, 700)); await W(300); await snimka(A, 'k4d-plocha-panel');
       await A.$eval('.rp [data-pridaj-bod="0"]', b => b.click()); await W(700); r = await R1(); chk('strecha: + pri hrane pridá bod do stredu', r.body.length === 5 && JSON.stringify(r.body[1]) === '[3000,0]' && r.hrany.length === 5, JSON.stringify(r.body));
       await A.keyboard.press('Escape'); await W(150); await klik(...px(3000, 2000)); await W(300);      // znova celá strecha (úchopy)

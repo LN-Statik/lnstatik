@@ -2,7 +2,7 @@
 import {telesaStien, rohyPomurnic} from '../../app/model/steny.js';
 import {kolizie, prienikyVnutri} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
-import {plochyStrechy, obrysStrechy, zmazPlochy} from '../../app/model/strecha.js';
+import {plochyStrechy, obrysStrechy, zmazPlochy, nastavPresah, presahHrany} from '../../app/model/strecha.js';
 import {posunPrvky} from '../../app/model/posun.js';
 import {platneZadanie, tiazSkladby} from '../../app/projekt/zadanie.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
@@ -301,6 +301,17 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     const W = B.map((p, i) => o ? st('s' + (i + 1), B[(i + 1) % 4], p) : st('s' + (i + 1), p, B[(i + 1) % 4])); if (o) W.reverse(); if (e) W.forEach(w => { w.pom.e = e; }); const K = kolizie(W, () => 0); if (K.length) zle.push([d, o, e, K[0].a, K[0].b].join('/'));
     for (const w of W) { const T = telesaStien(W).get(w.id).pom; if (T.length !== 4) zle.push('body ' + d); } }
   chk('roh 85–95°: pomúrnice bez prieniku', !zle.length, zle.join(' | '));
+}
+{ // presah každej strany zvlášť (22. 12.): odkvap aj štít, roviny sa nemenia, L, dve strany na jednej priamke (schodík)
+  const H = (dr) => dr.map(d => ({d, u: 35})), ob = P => { const R = plochyStrechy(P, 0), X = R.obrys.map(p => p[0]), Y = R.obrys.map(p => p[1]); return {R, box: [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)].map(Math.round), A: R.plochy.reduce((s, f) => s + Math.abs(f.body.reduce((q, p, i) => { const b = f.body[(i + 1) % f.body.length]; return q + p[0] * b[1] - b[0] * p[1]; }, 0) / 2), 0), O: Math.abs(R.obrys.reduce((q, p, i) => { const b = R.obrys[(i + 1) % R.obrys.length]; return q + p[0] * b[1] - b[0] * p[1]; }, 0) / 2)}; };
+  const s = {body: [[0, 0], [10000, 0], [10000, 6000], [0, 6000]], hrany: H(['sklon', 'stit', 'sklon', 'stit']), presah: 500, dz: 0}; nastavPresah(s, 800, 0); nastavPresah(s, 250, 1); nastavPresah(s, 0, 3); const r = ob(s);
+  chk('presah strán: odkvap 800, štít 250 a 0, ostatné 500', !r.R.chyba && JSON.stringify(r.box) === '[0,-800,10250,6500]' && Math.abs(r.A - r.O) < 100, JSON.stringify(r.box));
+  const z = Math.max(...r.R.plochy.flatMap(f => f.body.map(p => p[2]))); chk('presah strán: hrebeň ostane, kde bol', Math.abs(z - 3000 * Math.tan(35 * Math.PI / 180)) < 1, z);
+  nastavPresah(s, 600); chk('presah všade: zruší vlastné presahy strán', [0, 1, 2, 3].every(i => presahHrany(s, i) === 600));
+  const L = {body: [[0, 0], [10500, 0], [10500, 4500], [15400, 4500], [15400, 9000], [0, 9000]], hrany: H(Array(6).fill('sklon')), presah: 500, dz: 0}; [300, 900, 100, 700, 0, 400].forEach((v, i) => nastavPresah(L, v, i)); const l = ob(L);
+  chk('presah strán: strecha L bez dier', !l.R.chyba && JSON.stringify(l.box) === '[-400,-300,16100,9000]' && Math.abs(l.A - l.O) < 200, JSON.stringify([l.box, l.A, l.O]));
+  const D = {body: [[0, 0], [5000, 0], [10000, 0], [10000, 6000], [0, 6000]], hrany: H(['sklon', 'sklon', 'sklon', 'sklon', 'sklon']), presah: 500, dz: 0}; nastavPresah(D, 1000, 1); const d = ob(D);
+  chk('presah strán: rôzny na jednej priamke = schodík', !d.R.chyba && d.R.obrys.length === 6 && Math.abs(d.A - d.O) < 200, JSON.stringify([d.R.chyba, d.R.obrys, d.A, d.O]));
 }
 { // pomúrnica ako samostatný prvok: prevzatie (pokos z rohu ostane), predĺženie, posun, rozdelenie, naviazanie, zmazanie, kontrola súboru
   const S = [st('s1', [0, 0], [6000, 0]), st('s2', [6000, 0], [6000, 4000])], w = S[0]; prevezmi(w, telesaStien(S).get('s1').pom); const k = w.pom.kusy[0];

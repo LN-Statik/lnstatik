@@ -408,6 +408,16 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rp-zoz button small{font-size:10.5px;font-weight:500;color:#6E7885}
 .rp-zoz button:hover{background:rgba(255,255,255,.05)}
 .rp-zoz button.on{background:rgba(255,255,255,.09);color:#F2F4F6}
+.rp-schema{display:block;width:100%;height:auto;margin:4px 0}      /* malý pôdorys strechy – presah strán */
+.rp-schema .plocha{fill:rgba(255,255,255,.03)}
+.rp-schema .strana{cursor:pointer}
+.rp-schema .dosah{stroke:transparent;stroke-width:18;fill:none}
+.rp-schema .ciara{stroke:#7C8792;stroke-width:1.6;fill:none}
+.rp-schema .stit .ciara{stroke-dasharray:5 4}
+.rp-schema text{fill:#AEB7C2;font-size:11.5px;font-weight:600;text-anchor:middle}
+.rp-schema .strana:hover .ciara{stroke:#E8EEF5}
+.rp-schema .on .ciara{stroke:#C75A6E;stroke-width:2.4;stroke-dasharray:none}
+.rp-schema .on text{fill:#F2F4F6}
 .rp-hodn{grid-column:2;text-align:right;color:#E8EEF5;font-size:12.5px;font-weight:600}
 .rp-posun .rp-seg button{width:30px;padding:0;display:grid;place-items:center}
 

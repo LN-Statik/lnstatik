@@ -1,7 +1,7 @@
 // Obsah projektu (čo je v súbore .lns). Model v mm, os Z hore.
 //   podlazia [{id, n, z (podlaha), h (vrch pomúrnice od podlahy)}] · hladiny [{id, n, vid, zam}] · prvky [stena | strecha]
 //   stena   {id, typ:'stena', pd, hl, a:[x,y], b:[x,y], t (hrúbka), v (vrch pomúrnice od podlahy), pom:{s, v} (šírka, výška pomúrnice)}
-//   strecha {id, typ:'strecha', pd, hl, body:[[x,y]…] (obrys = vonkajší líc stien), hrany:[{d:'sklon'|'stit', u (°)}], presah, dz (výška odkvapu od vrchu stien)}
+//   strecha {id, typ:'strecha', pd, hl, body:[[x,y]…] (obrys = vonkajší líc stien), hrany:[{d:'sklon'|'stit', u (°), p? (vlastný presah strany)}], presah (spoločný), dz (výška odkvapu od vrchu stien)}
 //   typy [{id:'V1', t, hp, dp, di, pole, uzly?}] – typy väzníkov (model/vaznik.js), {id:'K1'…}, {id:'P1'…} – priečne a pozdĺžne väzby krovu (model/krov.js) · vaznik {id, typ:'vaznik', pd, hl, a:[x,y], b:[x,y], tid} – tvar sa počíta zo strechy; väzba {typ:'krov', …}, väznica {typ:'vaznica', …, z (vrch nad vrchom stien)}
 // Predvolené hodnoty sú tu na jednom mieste a v appke sa dajú zmeniť (pravý panel pri nástroji).
 // Vlastník: tento súbor; zvonka novyProjekt, doplnModel, PREDVOLENE, POMURNICE, noveId, platneCislo, menoPriecinka.

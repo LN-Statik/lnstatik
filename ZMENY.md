@@ -1,6 +1,15 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-22 14:05 – Presah strechy pre každú stranu zvlášť (odkvap aj štít) – malý pôdorys v paneli strechy a pole pri ploche
+- `app/model/krov.js`
+- `app/model/strecha.js`
+- `app/projekt/model.js`
+- `app/spolocne/styl.css`
+- `app/zakazka/pravy.js`
+- `app/zakazka/schemaStrechy.js`
+- `app/zakazka/uchopyStrechy.js`
+
 ## 2026-12-22 13:56 – Pomúrnice v rohu, ktorý nemá presne 90° (do 5°): skrátená končí kolmo bez prieniku do susednej – stena už nie je neprávom červená
 - `app/model/steny.js`
 
@@ -491,6 +500,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 
 ## 2026-12-21 06:39 – prihlásenie: automaticky vyplnené heslo bez bieleho pozadia (rovnaké ako meno); test mriežky čaká na ustálený obraz
 - `app/spolocne/styl.css`
-
-## 2026-12-21 05:59 – 3D knižnica sa načíta až pri otvorení zákazky (prihlásenie a výber zákaziek rýchlejšie)
-- `app/start.js`

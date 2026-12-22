@@ -19,7 +19,8 @@ import {zmazVybrate} from '../model/zmazanie.js';
 import {kolizie} from '../model/kolizie.js';
 import {drevaModelu, JE_KROV} from '../model/dreva.js';
 import {pridajBod} from './uchopyStrechy.js';
-import {jePlocha, rozlozPlochu, POLVALBA} from '../model/strecha.js';
+import {jePlocha, rozlozPlochu, POLVALBA, presahHrany, nastavPresah} from '../model/strecha.js';
+import {schemaStrechy} from './schemaStrechy.js';
 import {HRUBKY, FARBY, TYPY, jeKresba, dlzkaKresby} from '../model/kresba.js';
 import {VZORY_SRAFY, tvar} from '../model/kresbaTvary.js';
 import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
@@ -148,8 +149,9 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, naRez}) {
     }
     if (R.length) {
       out.push(cast(pocet(R.length, 'Strecha', 'Strechy')), pole('Sklon', spolocne(R, r => spolocne(r.hrany.filter(x => x.d === 'sklon'), x => x.u)), '°', v => zmenVsetky('strecha', p => p.hrany.forEach(x => { x.u = v; })), {max: 89}),
-        pole('Presah', spolocne(R, r => r.presah), 'mm', v => zmenVsetky('strecha', p => { p.presah = v; }), {min: 0}),
+        pole('Presah všade', spolocne(R, r => spolocne(r.hrany.map((_, i) => presahHrany(r, i)), x => x)), 'mm', v => zmenVsetky('strecha', p => nastavPresah(p, v)), {min: 0}),
         pole('Odkvap nad stenou', spolocne(R, r => r.dz || 0), 'mm', v => zmenVsetky('strecha', p => { p.dz = v; }), {min: -1e5}));
+      if (R.length === 1) out.push(...castPresahov(R[0]));
     }
     // kontrola prenikania: pri vybratých prvkoch, kde zasahujú do iných a prečo (21. 12. používateľ)
     const m = S.p.model, VK = drevaModelu(m.prvky, m.typy, m.podlazia), vz = id => VK.find(x => x.p.id === id), cislo = id => vz(id) ? vz(id).znacka || id.toUpperCase() : (jePom(id) ? rozlozId(id).stena : id).toUpperCase(), kto = id => (vz(id) ? {vaznik: 'Väzník ', krov: 'Priečna väzba ', vaznica: 'Pozdĺžna väzba '}[vz(id).p.typ] : jePom(id) ? 'Pomúrnica ' : 'Stena ') + cislo(id), koho = id => (vz(id) ? {vaznik: 'väzníka ', krov: 'priečnej väzby ', vaznica: 'pozdĺžnej väzby '}[vz(id).p.typ] : jePom(id) ? 'pomúrnice ' : 'steny ') + cislo(id);
@@ -163,12 +165,22 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, naRez}) {
     return out;
   }
 
+  // presah každej strany zvlášť: klik na stranu v malom pôdoryse → jej pole (aj štít, ktorý nemá plochu)
+  let strana = null;      // {id strechy, i}
+  function castPresahov(r) {
+    const i = strana && strana.id === r.id && strana.i < r.hrany.length ? strana.i : null;
+    return [cast('Presah strán'), schemaStrechy(r, i, j => { strana = {id: r.id, i: j}; kresli(); }),
+      i == null ? null : pole(r.hrany[i].d === 'stit' ? 'Presah štítu' : 'Presah odkvapu', presahHrany(r, i), 'mm', v => S.zmen(M => nastavPresah(M.prvky.find(p => p.id === r.id), v, i)), {min: 0})];
+  }
+
   // vybraté plochy strechy: druh hrany (sklon / štít / polvalba), sklon, výška polvalby (21. 12. používateľ: „kliknem na plochu a bude tam výber“)
   function vyberPlochy(ids) {
     const H = ids.map(id => { const {strecha, i} = rozlozPlochu(id), r = S.p.model.prvky.find(p => p.id === strecha); return r && r.hrany[i]; }).filter(Boolean);
     const uprav = fn => S.zmen(M => { for (const id of ids) { const {strecha, i} = rozlozPlochu(id), r = M.prvky.find(p => p.id === strecha); if (r && r.hrany[i]) fn(r.hrany[i]); } });
     const druh = spolocne(H, x => x.d), out = [cast('Plocha'), seg('Druh', druh, DRUHY_HRAN, d => uprav(x => { x.d = d; }), 'data-druh')];      // hrany strechy sa nastavujú len cez plochu (21. 12. používateľ: „hrany z panela preč… pri tej danej rovine“)
     if (druh !== 'stit') out.push(pole('Sklon', spolocne(H, x => x.u), '°', v => uprav(x => { x.u = v; }), {max: 89}));
+    if (ids.length) { const P = ids.map(id => { const {strecha, i} = rozlozPlochu(id), r = S.p.model.prvky.find(p => p.id === strecha); return r ? presahHrany(r, i) : null; });
+      out.push(pole('Presah', spolocne(P, x => x), 'mm', v => S.zmen(M => ids.forEach(id => { const {strecha, i} = rozlozPlochu(id), r = M.prvky.find(p => p.id === strecha); if (r) nastavPresah(r, v, i); })), {min: 0})); }
     if (druh === 'polvalba') out.push(pole('Výška polvalby', spolocne(H, x => x.pv || POLVALBA), 'mm', v => uprav(x => { x.pv = v; })));
     if (ids.length === 1) { const {strecha, i} = rozlozPlochu(ids[0]);      // bod do stredu hrany tejto plochy
       out.push(h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-pridaj-bod': i, onclick: () => S.zmen(M => { const r = M.prvky.find(p => p.id === strecha); if (r) pridajBod(r, i); })}, '+ Bod do stredu hrany')); }
