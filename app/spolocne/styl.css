@@ -652,8 +652,8 @@ i.zpn-x{display:block}
 .vk-nahlad > .vk-okno.dotyk{fill:rgba(95,197,143,.12);stroke:#5FC58F}
 .vk-nahlad > .vk-bod{fill:#fff;stroke:#15181C}
 .vk-nahlad > .rz-znacka{stroke:#C07A00;stroke-width:1.8}
-.vk .lp,.vk .rp{background:rgba(18,20,23,.97)}
-.vk .zd-okno,.vk .rp-zoz-plav{background:rgba(22,24,27,.98)}
+.vk .lp,.vk .rp{background:#121417}
+.vk .zd-okno,.vk .rp-zoz-plav{background:#16181B}
 .vk .zd-panel{background:linear-gradient(180deg,#24272B,#121315)}
 .vk-lp .lp-cipy{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:8px}
 .vk-lp .lp-cip{flex:none;touch-action:none}

@@ -1,6 +1,6 @@
 // Rám listu a pečiatka (STN EN ISO 5457 a 7200). Polia sa vyplnia samy z projektu a z listu; čo používateľ prepíše, platí namiesto automatickej hodnoty, prázdne = znova automaticky.
 //   'plna' = tabuľka 180 mm so všetkými údajmi, 'mala' = drobná v rohu bez rámika. Nepovinné polia (kontroloval, stupeň, revízia) sa ukážu, len keď sú vyplnené.
-// Vlastník: tento súbor (čistý výpočet); zvonka autoPolia({V, l, projekt, mierky}) → {pole: automatická hodnota}, hodnotyPolia(…) → {pole: hodnota}, ramListu(l) → [x0, y0, x1, y1], peciatka(V, l, H) → {T: [tvary], ram: [x0, y0, x1, y1], bunky: [{k, r}]} | null, tvaryRamu(V, l), rozmerPng(dataUrl) → [šírka, výška], textMierok(mierky).
+// Vlastník: tento súbor (čistý výpočet); zvonka autoPolia({V, l, projekt, mierky}) → {pole: automatická hodnota}, hodnotyPolia(…) → {pole: hodnota}, ramListu(l) → [x0, y0, x1, y1], peciatka(V, l, H) → {T: [tvary], ram: [x0, y0, x1, y1], bunky: [{k (pole), r (obdĺžnik), v (výška písma)}]} | null, tvaryRamu(V, l), rozmerPng(dataUrl) → [šírka, výška], textMierok(mierky).
 import {POLIA} from './udaje.js';
 import {em, doSirky} from './pismo.js';
 import {cesta, text, obdlznik} from './tvary.js';
@@ -46,14 +46,14 @@ export function peciatka(V, l, H) {
   const P = plna(V, l, H), k = Math.min(1, (rx1 - rx0) / P.s), x = rx1 - P.s * k, y = ry0 + P.v * k, r = (a, b, s, v) => [x + a * k, y - (b + v) * k, x + (a + s) * k, y - b * k], ram = r(0, 0, P.s, P.v);
   T.push(cesta([obdlznik(ram)], {zav: true, v: '#FFFFFF', w: V.ciary[2]})); const [la, lb, ls, lv] = P.logo, lr = r(la + 5, lb + 4, ls - 10, lv - 8); T.push(...logo(V, lr));
   const deli = new Map(), ciara = (p, q) => deli.set(p.join() + q.join(), [p, q]), bunky = P.bunky.map(([kl, a, b, s, v, h]) => { const q = r(a, b, s, v); if (b > 0) ciara([q[0], q[3]], [q[2], q[3]]); if (a > 0) ciara([q[0], q[1]], [q[0], q[3]]);
-    const t = doSirky(H[kl] || '', em(h * k), (s - 3) * k, 600); T.push(text(NAZOV[kl], [q[0] + 1.5 * k, q[3] - 1.3 * k - 1.6 * k], em(1.6 * k), {f: SIVA})); if (t.t) T.push(text(t.t, [q[0] + 1.5 * k, q[1] + 1.7 * k], t.em, {rez: 600})); return {k: kl, r: q}; });
+    const t = doSirky(H[kl] || '', em(h * k), (s - 3) * k, 600); T.push(text(NAZOV[kl], [q[0] + 1.5 * k, q[3] - 1.3 * k - 1.6 * k], em(1.6 * k), {f: SIVA})); if (t.t) T.push(text(t.t, [q[0] + 1.5 * k, q[1] + 1.7 * k], t.em, {rez: 600})); return {k: kl, r: q, v: h * k}; });
   T.push(cesta([...deli.values()], {w: w1 > w0 ? w1 : w0})); return {T, ram, bunky};
 }
 // drobná pečiatka: logo s dátumom a tri stĺpce po dvoch riadkoch s tenkou čiarou medzi nimi
 function mala(V, l, H, [rx0, ry0, rx1]) {
   const ST = [[['projektant', 26], ['cislo', 26]], [['projekt', 50], ['miesto', 50]], [['mierka', 24], ['list', 24]]], s = 14 + 26 + 50 + 24 + 3 * 4, v = 11, k = Math.min(1, (rx1 - rx0 - 6) / s), o = l.ram ? 3 : 8, x0 = rx1 - o - s * k, y0 = ry0 + o, T = [cesta([obdlznik([x0 - k, y0 - k, rx1 - o + k, y0 + (v + 1) * k])], {zav: true, v: '#FFFFFF'})], bunky = [];
-  T.push(...logo(V, [x0, y0 + 5 * k, x0 + 12 * k, y0 + v * k])); { const d = doSirky(H.datum, em(1.8 * k), 14 * k); T.push(text(d.t, [x0 + 6 * k, y0 + 1.4 * k], d.em, {zar: 'stred'})); bunky.push({k: 'datum', r: [x0, y0, x0 + 13 * k, y0 + 4.5 * k]}); }
-  let x = x0 + 18 * k; for (const S of ST) { const sir = S[0][1] * k, stred = y0 + 5.5 * k; T.push(cesta([[[x, stred], [x + sir, stred]]], {w: V.ciary[0]})); S.forEach(([kl], i) => { const y = i ? y0 + 1.4 * k : stred + 1.4 * k, t = doSirky(H[kl] || '', em(2 * k), sir - 15 * k, 600); T.push(text(NAZOV[kl], [x, y], em(1.7 * k), {f: SIVA})); if (t.t) T.push(text(t.t, [x + sir, y], t.em, {zar: 'vpravo', rez: 600})); bunky.push({k: kl, r: i ? [x, y0, x + sir, stred] : [x, stred, x + sir, y0 + v * k]}); }); x += sir + 4 * k; }
+  T.push(...logo(V, [x0, y0 + 5 * k, x0 + 12 * k, y0 + v * k])); { const d = doSirky(H.datum, em(1.8 * k), 14 * k); T.push(text(d.t, [x0 + 6 * k, y0 + 1.4 * k], d.em, {zar: 'stred'})); bunky.push({k: 'datum', r: [x0, y0, x0 + 13 * k, y0 + 4.5 * k], v: 1.8 * k}); }
+  let x = x0 + 18 * k; for (const S of ST) { const sir = S[0][1] * k, stred = y0 + 5.5 * k; T.push(cesta([[[x, stred], [x + sir, stred]]], {w: V.ciary[0]})); S.forEach(([kl], i) => { const y = i ? y0 + 1.4 * k : stred + 1.4 * k, t = doSirky(H[kl] || '', em(2 * k), sir - 15 * k, 600); T.push(text(NAZOV[kl], [x, y], em(1.7 * k), {f: SIVA})); if (t.t) T.push(text(t.t, [x + sir, y], t.em, {zar: 'vpravo', rez: 600})); bunky.push({k: kl, r: i ? [x, y0, x + sir, stred] : [x, stred, x + sir, y0 + v * k], v: 2 * k}); }); x += sir + 4 * k; }
   return {T, ram: [x0 - k, y0 - k, rx1 - o + k, y0 + (v + 1) * k], bunky};
 }
 export const nadpis = (l, H) => { const [a, , c, d] = ramListu(l), t = doSirky(H.vykres, em(5), c - a - 16, 600); return [text(t.t, [a + 8, d - 13], t.em, {rez: 600})]; };

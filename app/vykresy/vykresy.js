@@ -12,6 +12,7 @@ import {JE_KROV} from '../model/dreva.js';
 import {skladac, mierkyListu, nazovPohladu} from '../model/vykresy/list.js';
 import {novyVykres, novyList, PREDVOLENE} from '../model/vykresy/udaje.js';
 import {hodnotyPolia} from '../model/vykresy/peciatka.js';
+import {em} from '../model/vykresy/pismo.js';
 import {platno} from './platno.js';
 import {obrazky3d} from './obraz3d.js';
 import {akcie} from './akcie.js';
@@ -46,8 +47,8 @@ export function vykresy(plocha, {stav: S, smer3d, naRez, subor}) {
     px(ev) { const r = koren.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }, k: () => P.k, naPx: ([x, y]) => [P.x + x * P.k, P.y + (l().v - y) * P.k], zPx: (px, py) => [(px - P.x) / P.k, l().v - (py - P.y) / P.k],
     pohladPod(px, py) { const w = vZasahu({...A, vrstvy: () => vrstvy.filter(q => q.typ === 'pohlad' && !q.chyba)}, px, py); return w && A.prvok(w.id); },
     pisText(p) { const R = p.pd ? A.prvok(p.pd) : null, w = A.vrstva(p.id); PI.otvor(t => ({...w.p, t}), R || {o: [0, 0], m: 100}, p.t, t => { if (t && t !== p.t) A.zmen(L => { L.prvky.find(q => q.id === p.id).t = t; }); }); },
-    pisNazov(v, w) { const r = [w.ram[0], w.ram[1] - 12, w.ram[2], w.ram[1] - 3]; PI.vPoli(r, V().pismo[1], v.n || '', t => { if (t !== null) A.akcie.uprav([v.id], p => { p.n = t || null; }); }, A.nazov(v)); },
-    pisPole({k, r}) { const pole = A.poleP(k); if (!pole) return; PI.vPoli(r, 2.5, pole.rucne || '', t => { if (t !== null) pole.uloz(t); }, pole.auto); },
+    pisNazov(v, w) { const q = w.nazov[0]; PI.vPoli({p: [w.o[0] + q.p[0], w.o[1] + q.p[1]], em: q.em}, v.n || '', t => { if (t !== null) A.akcie.uprav([v.id], p => { p.n = t || null; }); }, A.nazov(v)); },
+    pisPole({k, r, v}) { const pole = A.poleP(k); if (!pole) return; PI.vPoli({p: [r[0] + 1.5, r[1] + 1.7], em: em(v), s: r[2] - r[0] - 2.5}, pole.rucne || '', t => { if (t !== null) pole.uloz(t); }, pole.auto); },
     // pole pečiatky: ručná a automatická hodnota, zápis (prázdne = automaticky); názov výkresu je názov listu
     poleP(k) { const u = A.polia(), H = hodnotyPolia({...u, V: {...u.V, polia: {}}, l: {...u.l, polia: {}}}); if (!(k in H) || k === 'format' || k === 'list') return null; const spolocne = ['projekt', 'cislo', 'klient', 'miesto', 'projektant', 'kontroloval', 'stupen'].includes(k); if (k === 'vykres') return {rucne: u.l.n, auto: '', uloz: t => t && A.akcie.nazovListu(u.l.id, t)};
       return {rucne: (spolocne ? u.V : u.l).polia[k] || '', auto: H[k], uloz: t => A.zmen((L, v) => { const o = spolocne ? v.polia : L.polia; if (t) o[k] = t; else delete o[k]; })}; },
@@ -88,7 +89,8 @@ export function vykresy(plocha, {stav: S, smer3d, naRez, subor}) {
   const spat = () => { if (nastroj !== 'vyber') { if (!KR.ukonci()) A.zapni('vyber'); } else M.zrus(); znacky(); };      // Esc a pravý klik: krok späť – rozkreslené, nástroj, obsah, výber
   const SIPKY = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
   const klavesy = ev => {
-    if ((ev.target.closest && ev.target.closest('input, select, textarea')) || document.querySelector('.ok, .zpn') || ev.metaKey || (ev.ctrlKey && ev.key !== 'Control')) return; const hotovo = () => { ev.preventDefault(); znacky(); };
+    if ((ev.target.closest && ev.target.closest('input, select, textarea')) || document.querySelector('.ok, .zpn')) return; const hotovo = () => { ev.preventDefault(); znacky(); };
+    if ((ev.ctrlKey || ev.metaKey) && !['Control', 'Meta'].includes(ev.key)) { const k = ev.key.toLowerCase(); if (nastroj === 'vyber' && (k === 'c' ? A.akcie.odloz(A.vybrate()) : k === 'v' && A.akcie.vloz())) hotovo(); return; }      // Ctrl + C / V – aj na iný list
     if (ev.key === 'Escape') { spat(); return hotovo(); } if (nastroj !== 'vyber' ? KR.klaves(ev) : M.klaves(ev)) return hotovo(); if (nastroj !== 'vyber' || !vybrane.length || vybrane[0] === 'peciatka') return;
     if (ev.key === 'Delete' || ev.key === 'Backspace') { A.akcie.zmaz(A.vybrate()); return hotovo(); } if (ev.key === 'c' || ev.key === 'C') { A.akcie.kopiruj(A.vybrate()); return hotovo(); }
     if (SIPKY[ev.key]) { const d = SIPKY[ev.key].map(q => q * (ev.shiftKey ? 10 : 1)), ids = A.vybrate(); A.zmen(L => A.akcie.posun(L, ids, d)); return hotovo(); }

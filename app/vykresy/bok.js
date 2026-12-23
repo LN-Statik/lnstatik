@@ -46,7 +46,7 @@ export function bok(A) {
     const D = new Set(P.flatMap(q => [...A.druhy(q)])), MENA = [...DRUHY.map(([k, n]) => [k, n]), ['znacky', 'značky']].filter(([k]) => D.has(k)); if (MENA.length > 1) out.push(cast('Ukázať'), cipy(MENA.map(([k, n]) => [k, n, P.every(q => !q.skry.includes(k))]), (k, zap) => uprav(q => { q.skry = q.skry.filter(x => x !== k).concat(zap ? [] : [k]); }), 'data-ukaz'));
     out.push(cast('Vzhľad'), h('div', {trieda: 'rp-seg rp-seg-cela'}, [['cb', 'Čiernobielo'], ['farba', 'Farebne']].map(([k, n]) => h('button', {type: 'button', trieda: sp(q => q.styl) === k ? 'on' : '', 'data-styl': k, onclick: () => uprav(q => { q.styl = k; })}, n))));
     if (jeden) out.push(cast('Názov', {zap: p.n !== false, zmen: z => uprav(q => { q.n = z ? null : false; })}), p.n !== false ? text('Text', p.n, A.nazov(p), t => uprav(q => { q.n = t || null; }), {'data-nazov-pohladu': ''}) : null);
-    out.push(cast('Výrez'), p.det ? null : prepinac('Rámik', P.every(q => q.rm), z => uprav(q => { q.rm = z || undefined; }), {'data-ramik': ''}), P.some(q => q.c) && !p.det ? tlacidlo('Celý obsah', () => uprav(q => { zmenVyrez(q, null); delete q.kruh; }), {'data-cely-obsah': ''}) : null);
+    if (P.every(q => !q.det)) out.push(cast('Výrez'), prepinac('Rámik', P.every(q => q.rm), z => uprav(q => { q.rm = z || undefined; }), {'data-ramik': ''}), P.some(q => q.c) ? tlacidlo('Celý obsah', () => uprav(q => { zmenVyrez(q, null); delete q.kruh; }), {'data-cely-obsah': ''}) : null);
     return out;
   }
   // ── kresba na liste (výška písma v mm na papieri; prázdne = podľa výkresu)
@@ -73,6 +73,7 @@ export function bok(A) {
     const n = A.nastroj(), ids = A.vybrate(), P = ids.map(i => A.prvok(i)).filter(Boolean); let O = n !== 'vyber' && panelNastroja(n);
     if (!O) { if (!P.length || n !== 'vyber') O = panelListu(); else { const pohlady = P.filter(p => p.typ === 'pohlad'), K = P.filter(jeKresba); O = pohlady.length === P.length ? panelPohladu(P) : K.length === P.length ? panelKresby(P) : P.length === 1 ? panelTabulky(P[0]) : [nadpis('Vybraté', String(P.length))];
       if (P.filter(p => !jeKresba(p)).length > 1) O.push(cast('Zarovnať'), h('div', {trieda: 'rp-seg rp-seg-cela vk-zar'}, ZAROVNAJ.map(([k, d, t]) => h('button', {type: 'button', title: t, 'aria-label': t, 'data-zarovnaj': k, onclick: () => A.akcie.zarovnaj(ids, k)}, ikona(...d)))));
+      const {V, l} = A.polia(); if (V.listy.length > 1 && P.some(p => !jeKresba(p) || !p.pd)) O.push(cast('List'), vyberZo('Na liste', l.id, V.listy.map((q, i) => [q.id, (i + 1) + ' – ' + q.n]), v => A.akcie.presun(ids, v), {'data-na-list': ''}));
       O.push(h('div', {trieda: 'vk-dvojica'}, tlacidlo('Kopírovať', () => A.akcie.kopiruj(ids), {'data-kopiruj': '', title: 'kopírovať (C)'}), tlacidlo('Zmazať', () => A.akcie.zmaz(ids), {'data-zmaz': '', title: 'zmazať (Delete)'}, true))); } }
     const y = prvok.scrollTop; vymen(prvok, O); prvok.scrollTop = y;
   }

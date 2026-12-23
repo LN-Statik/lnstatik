@@ -11,7 +11,7 @@ import {znackaRezu} from '../rez/kresba.js';
 import {s} from '../spolocne/ui.js';
 import {noveId, PREDVOLENE} from '../model/vykresy/udaje.js';
 import {PAPIER} from '../model/vykresy/kresbaListu.js';
-import {cieleBodov, klucBodu} from '../model/vykresy/body.js';
+import {cieleBodov, klucBodu, kVrcholu} from '../model/vykresy/body.js';
 import {naPapier, zPapiera} from '../model/vykresy/pohlad.js';
 import {ramListu} from '../model/vykresy/peciatka.js';
 import {DETAIL} from './akcie.js';
@@ -36,7 +36,7 @@ export function kresli(A, pisanie) {
   function bod(ev) {      // bod v rovine R pod kurzorom s prichytením
     const [mx, my] = A.px(ev), p = zPapiera(R, A.zPx(mx, my)), a = body[body.length - 1] || null; znak = null; vod = [];
     const kp = polohaKoty(p); if (kp) { const {n, c} = osKoty(kp), X = q => plus(p, n, q - c), U = uroven(A.l().prvky.filter(q => q.typ === 'kota' && q.pd === R.id), kp, PREDVOLENE.rozKot * R.m, q => { const [x, y] = obr(X(q)); return Math.hypot(x - mx, y - my); }, PX); if (U) { znak = U.zdroj ? 'vodiace' : null; const Y = X(U.c); if (U.zdroj) vod = [[U.zdroj, Y]]; return Y; } return p; }
-    const C = cieleRoviny(), blizke = blizkeHrany(C, mx, my), ch = chyt({...C, body: C.body.concat(blizke)}, {p, a, typy: VSETKO, obr, mx, my, px: PX}); let q = ch ? ch.p : naCele(p); if (ch) { znak = ch.druh; vod = ch.vod; }
+    const C = cieleRoviny(), blizke = blizkeHrany(C, mx, my), ch = chyt({...C, body: C.body.concat(blizke)}, {p, a, typy: VSETKO, obr, mx, my, px: PX}); let q = ch ? ch.p : naCele(p); if (ch) { znak = ch.druh; vod = ch.vod; const V = znak === 'koncove' || !naPohlade() ? null : kVrcholu(C, q); if (V) { q = [V[0], V[1]]; znak = 'koncove'; } }
     const z = zamok || (ev.shiftKey ? 'x' : ev.ctrlKey ? 'y' : null); if (a && z && k !== 'kota') { const Z = ch ? q : null; q = z === 'x' ? [q[0], a[1]] : [a[0], q[1]]; znak = Z ? 'vodiace' : null; vod = Z ? [[Z, q]] : []; } return q;
   }
   // priesečníky hrán pri kurzore (počítajú sa len tie, ktoré sú na dosah)

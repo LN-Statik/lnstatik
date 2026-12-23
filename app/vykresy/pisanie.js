@@ -1,8 +1,8 @@
 // Písanie textu priamo na liste: políčko leží presne na texte a je rovnako veľké. Enter alebo klik mimo = hotovo, Esc = zrušiť.
-// Vlastník: tento súbor; zvonka pisanie(koren, A) → {otvor(tvarPrvku(text) → prvok kresby, rovina, hodnota, hotovo(text | null)), vPoli([x0, y0, x1, y1] (mm papiera), výška písma mm, hodnota, hotovo, napoveda), potvrd(), zavri(), otvorene(), umiestni()}.
+// Vlastník: tento súbor; zvonka pisanie(koren, A) → {otvor(tvarPrvku(text) → prvok kresby, rovina, hodnota, hotovo(text | null)), vPoli({p: [x, y] (začiatok textu, mm papiera), em, s? (šírka)}, hodnota, hotovo, napoveda), potvrd(), zavri(), otvorene(), umiestni()}.
 import {h} from '../spolocne/ui.js';
 import {tvar} from '../model/kresbaTvary.js';
-import {em, sirka} from '../model/vykresy/pismo.js';
+import {sirka} from '../model/vykresy/pismo.js';
 import {zListu} from '../model/vykresy/kresbaListu.js';
 import {naPapier} from '../model/vykresy/pohlad.js';
 
@@ -18,7 +18,7 @@ export function pisanie(koren, A) {
   function zavri() { if (!i) return; const e = i; i = null; koniec = null; e.remove(); }
   return {
     otvor(prvok, rovina, hodnota, hotovo) { miesto = t => { const q = zListu(prvok(t || ' '), rovina.m, A.V()), x = tvar(q, sirka).texty[0]; return {p: naPapier(rovina, x.p), vel: x.vp / rovina.m, u: x.u, zar: x.zar}; }; zacni(hodnota, hotovo); },
-    vPoli(r, vyska, hodnota, hotovo, napoveda) { miesto = () => ({p: [r[0] + 1, r[1] + 1.2], vel: em(vyska), u: 0, s: r[2] - r[0] - 2, zar: 'vlavo'}); zacni(hodnota, hotovo, napoveda); },
+    vPoli({p, em, s}, hodnota, hotovo, napoveda) { miesto = () => ({p, vel: em, u: 0, s, zar: 'vlavo'}); zacni(hodnota, hotovo, napoveda); i.style.fontWeight = 600; },
     potvrd, zavri, otvorene: () => !!i, umiestni,
   };
 }

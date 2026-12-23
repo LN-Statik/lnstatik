@@ -21,12 +21,13 @@ const vMiestach = (o, [x, y]) => o && [o[0] + x, o[1] + y, o[2] + x, o[3] + y];
 
 export function skladac({retaze = null} = {}) {
   let Z = null, kluc = null; const pamat = new Map();      // id pohľadu alebo tabuľky → {k (od čoho tvary závisia), O}
-  const detaily = (l, v) => l.prvky.filter(p => p.typ === 'pohlad' && p.det && p.det.z === v.id).map(p => ({p: p.det.p, c: vyrezPohladu(Z.geometria(p), p), kruh: !!p.kruh}));
+  // detaily pohľadu v z listu l – aj tie, ktoré sú na inom liste
+  const detaily = (V, l, v) => V.listy.flatMap(q => q.prvky.filter(p => p.typ === 'pohlad' && p.det && p.c && p.det.z === v.id && (p.det.l || q.id) === l.id)).map(p => ({p: p.det.p, c: p.c, kruh: !!p.kruh}));
   const raz = (id, k, f) => { const je = pamat.get(id); if (je && je.k === k) return je.O; const O = f(); pamat.set(id, {k, O}); return O; };
   function obsah(V, v) { const {o, n, posl, c, kruh, det, rm, koty, ...bez} = v, k = JSON.stringify([bez, V.ciary, V.pismo, v.druh === '3d' && c]); return raz(v.id, k, () => tvaryPohladu(Z, V, v)); }
   function vrstvaPohladu(V, l, v, K) {
     const O = obsah(V, v); if (O.chyba) { const r = v.posl || [l.s / 2 - 40, l.v / 2 - 20, l.s / 2 + 40, l.v / 2 + 20]; return {id: v.id, typ: 'pohlad', o: [0, 0], ram: r, chyba: O.chyba, T: [cesta([obdlznik(r)], {zav: true, w: V.ciary[0], f: STRATENA, vz: [2, 1.5]}), text(O.chyba, [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2 - 1], em(V.pismo[0]), {zar: 'stred', f: STRATENA})]}; }
-    const vyrez = vyrezPohladu(O.G, v), navrchu = tvaryNavrchu(O.G, V, v, vyrez, {retaze, detaily: detaily(l, v)}), c = vyrez.map(q => q / v.m), ram = vMiestach(c, v.o), T = navrchu.slice(), vrstva = {id: v.id, typ: 'pohlad', o: v.o, T, orezane: O.T, orez: orezava(v) ? {r: c, kruh: !!v.kruh} : null, ram, obsah: O, vyrez};
+    const vyrez = vyrezPohladu(O.G, v), navrchu = tvaryNavrchu(O.G, V, v, vyrez, {retaze, detaily: detaily(V, l, v)}), c = vyrez.map(q => q / v.m), ram = vMiestach(c, v.o), T = navrchu.slice(), vrstva = {id: v.id, typ: 'pohlad', o: v.o, T, orezane: O.T, orez: orezava(v) ? {r: c, kruh: !!v.kruh} : null, ram, obsah: O, vyrez};
     if (v.n !== false) { const meno = v.n || nazovPohladu(Z, v), mier = v.druh === '3d' ? '' : textMierok([v.m]), e1 = em(V.pismo[1]), e0 = em(V.pismo[0]), s1 = sirka(meno, e1, 600), s = s1 + (mier ? 3 + sirka(mier, e0) : 0), x0 = (c[0] + c[2]) / 2 - s / 2;
       const dolu = K.filter(q => q.pohlad === v.id && q.ram[0] < ram[2] && q.ram[2] > ram[0]).reduce((y, q) => Math.min(y, q.ram[1] - v.o[1]), Math.min(c[1], (obal(navrchu) || c)[1])), y = dolu - POD - V.pismo[1]; vrstva.nazov = [text(meno, [x0, y], e1, {rez: 600}), ...(mier ? [text(mier, [x0 + s1 + 3, y], e0)] : [])]; T.push(...vrstva.nazov); }
     vrstva.cely = vMiestach(spoj(c, obal(T)), v.o); return vrstva;
