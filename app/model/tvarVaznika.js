@@ -9,7 +9,7 @@
 // Kon = konce prvku: {ra, rb} úkosy v pôdoryse (°, ukosy.js), nosne = [začiatok, koniec] leží na boku iného väzníka (nejde ďalej po okraj strechy), vyskaNosnych = výška uloženia bez stien | null, {ciapka: {zc, pod}} = počíta sa vrchná časť nad výškou zc.
 // Automatická výplň: uzly = lomy horného pásu + delenie úsekov najviac po typ.pole; uzol dolného pásu v strede medzi nimi, nad každou pomúrnicou v jej strede; cik-cak, jediný uzol = zvislica, vysoký koniec = koncová zvislica.
 // Vlastník: tento súbor (čistý výpočet, bez statiky); zvonka tvarVaznika(P, u, L, typ, nad, opory) → tvar | {chyba}, zoznamPrutov(typ, tvar) → vlastná výplň, zaklad(tvar) → [s0, s1] pre f.
-import {odcitaj, jednotkovy, plus, orez, plocha, vektorovy} from './rovina.js';
+import {odcitaj, jednotkovy, kolmy, plus, orez, plocha, skalar, vektorovy} from './rovina.js';
 import {obrysNaCiare, usekyStrechy, naCiare, poOkraj, EPS} from './podklad.js';
 import {telesaPrutov, uzlyPrutov, naVnutornu} from './pruty.js';
 import {vyskaV, posunuta, ciara, medzi, bezKratkych} from './pasy.js';
@@ -20,7 +20,7 @@ import {znizena, orezVyskou, dlhsiPas, obdlznikPasu, kratsiPas} from './podValbo
 import {podStrechou} from './podStrechou.js';
 import {schody} from './schody.js';
 
-const PRI_ZVISLICI = 250, MIN_SKLON = 10 * Math.PI / 180, KRATKY = 250, NA_NAROZI = 150, DOTYK = 50, NAJKRATSI = 200, ZA_KONCOM = 60;      // mm: podpora (aj zlom) pri koncovej zvislici už diagonálu nepotrebuje; najmenší uhol prúta k hornému pásu; najkratší kus horného pásu; tak blízko osi nárožia je bok nárožného väzníka; menšia medzera medzi podperami = jedna podpora; najkratší pás so zadaným presahom; tak ďaleko za koncom sa zisťuje, či strecha pokračuje
+const PRI_ZVISLICI = 250, MIN_SKLON = 10 * Math.PI / 180, KRATKY = 250, NA_NAROZI = 150, DOTYK = 50, NAJKRATSI = 200, ZA_KONCOM = 60, PO_BOK = 6;      // mm: podpora (aj zlom) pri koncovej zvislici už diagonálu nepotrebuje; najmenší uhol prúta k hornému pásu; najkratší kus horného pásu; tak blízko osi nárožia je bok nárožného väzníka; menšia medzera medzi podperami = jedna podpora; najkratší pás so zadaným presahom; tak ďaleko za koncom sa zisťuje, či strecha pokračuje
 const NAJPLOCHSI = Math.tan(15 * Math.PI / 180), PLOCHY = Math.tan(12 * Math.PI / 180);      // delenie vodorovného pásu dáva prúty aspoň 15° (plochejšie na skutočných väzníkoch nie sú); keď by z uzla v strede vyšiel prút pod 12°, posunie sa uzol k nižšej strane
 // lomená čiara s lomami používateľa: body C, z(s, d) = výška lomu; lom na mieste existujúceho bodu ho nahradí
 function sLomami(C, lomy, [f0, f1], z) {
@@ -59,7 +59,7 @@ export function tvarVaznika(P, u, L, typ, nad, opory, kon = {}) {
   if (!cia) { const i = U.findLastIndex(miesta(false)), po = U.length && U[U.length - 1][1]; if (i >= 0 && i < U.length - 1 && vodorovny(U[i + 1]) && U[i][2] < -1e-6) { U = U.slice(0, i + 1); U[i] = [U[i][0], Math.min(po, Math.max(U[i][1], pata(U[i]))), ...U[i].slice(2)]; p1 = false; } }
   if (!U.length) return {chyba: 'Strecha je nižšie ako uloženie väzníka.'};
   if (!cia && !pol && U[U.length - 1][1] - U[0][0] < celaStrecha / 4) return {chyba: 'Medzi stenou a strechou nie je miesto na väzník.'};      // ostal by len kúsok pri jednej stene
-  const okraj = [U[0][0], U[U.length - 1][1]], stred = (okraj[0] + okraj[1]) / 2, R = [[okraj[0], U[0][2] * okraj[0] + U[0][3]], ...U.map(x => [x[1], x[2] * x[1] + x[3]])], N = obrys || okraj;      // R = strešná rovina, N = základ polôh
+  const okraj = [U[0][0], U[U.length - 1][1]], R = [[okraj[0], U[0][2] * okraj[0] + U[0][3]], ...U.map(x => [x[1], x[2] * x[1] + x[3]])], N = obrys || okraj;      // R = strešná rovina, N = základ polôh
   // koncová zvislica až po vrch: atika do zadanej výšky, alebo (zs) po strechu nad zníženým vodorovným pásom, keď sa väzník končí vnútri strechy
   const poStrechu = i => { const x = U[i ? U.length - 1 : 0], s = okraj[i]; return typ.zs && !dalej[i] && Math.abs(x[2]) < 1e-6 && x[4] > 1 && rovinaNad(nad.plochy, plus(P, u, s + (i ? ZA_KONCOM : -ZA_KONCOM))) ? x[3] - pokles(P, u, s, hr, nad.plochy) - naKonci(!i) : null; }, at = cia ? [] : [typ.atv || poStrechu(0), typ.atp || poStrechu(1)];
   // rozsah pásov: podľa uloženia alebo zadaný presah od obrysu stien; dolný bez vlastného čísla nejde za horný, s číslom je samostatný (22. 12. používateľ: „čím viem ťahať len horný pás?“)
@@ -71,7 +71,7 @@ export function tvarVaznika(P, u, L, typ, nad, opory, kon = {}) {
   const kusy = (C, L, v) => C.slice(1).map((p, i) => { const f = ((C[i][0] + p[0]) / 2 - N[0]) / (N[1] - N[0]), x = (L || []).filter(q => f > q[0] && f < q[1]).pop(); return x ? x[2] : v; }), hV = kusy(H, typ.hk, hp), dV = kusy(G, typ.dk, dp);      // výšky kusov
   const HU = posunuta(H, hV.map(v => -v)), GU = posunuta(G, dV), Hd = ciara(HU), Gh = ciara(GU), zh = s => { const i = Math.max(1, H.findIndex(p => s <= p[0])), a = H[i - 1], b = H[i]; return vyskaV(H, s) - hV[i - 1] * Math.hypot(1, (b[1] - a[1]) / (b[0] - a[0])) / 2; };      // osi pásov
   if (Math.max(...H.map(p => p[1])) - z0 < dp + hp || !(Math.max(...[S0, S1, ...[...H, ...G].map(p => p[0]).filter(s => s >= S0 && s <= S1)].map(s => vyskaV(Hd, s) - vyskaV(Gh, s))) > 0)) return {chyba: 'Medzi stenou a strechou nie je miesto na väzník.'};
-  const stredB = plus(P, u, stred), rezyK = [0, 1].map(i => smery[i] ? [rovinaRezu(plus(P, u, i ? L : 0), smery[i], stredB)] : okr.rezy[i]), rezyD = rezyK.flat(), rezyH = rezH || pol ? rezyK[0].concat(rezH || []) : rezyK.filter((_, i) => !dalej[i]).flat();
+  const stredB = plus(P, u, L / 2), rezyK = [0, 1].map(i => smery[i] ? [rovinaRezu(plus(P, u, i ? L : 0), smery[i], stredB)] : okr.rezy[i]), rezyD = rezyK.flat(), rezyH = rezH || pol ? rezyK[0].concat(rezH || []) : rezyK.filter((_, i) => !dalej[i]).flat();
   const pruty = [], pridaj = (d, B, osP, u, rezy) => { if (B.length >= 3 && Math.abs(plocha(B)) > 100) pruty.push(osP ? {d, B, os: osP} : {d, B, u, ...(rezy && rezy.length ? {rezy} : {})}); };      // u = poradie kusu pásu / zvislice
   // schod dolného pásu (schody.js): nižší = úsek pásu, ktorý ide rovno až k stene (kraj), sikmy = úsek, ktorý naň dosadne zhora
   const schod = (sch ? sch.S : []).flatMap(q => { const j = G.findIndex(p => Math.abs(p[0] - (q.vpravo ? q.po : q.od)) < 1 && Math.abs(p[1] - q.z) < 1), [nizsi, sikmy] = q.vpravo ? [j + 1, j] : [j, j + 1], A = G[nizsi - 1], B = G[nizsi]; return j > 0 && A && B && G[sikmy] && Math.abs(A[1] - B[1]) < 1 && Math.abs(G[sikmy][0] - G[sikmy - 1][0] - q.po + q.od) < 1 ? [{nizsi, sikmy, kraj: q.kraj, vpravo: q.vpravo, z: q.z}] : []; });
@@ -135,9 +135,12 @@ function priSchode(B, i, schod, vysky) {
 const ciapkaNad = (P, u, L, {id, t, hp, dp, di, pole, kr, reb, pod}, nad, zc) => ({zc, pod: pod || 0, ...tvarVaznika(P, u, L, {id, t, hp, dp, di, pole, kr, reb}, nad, [], {ciapka: {zc, pod: pod || 0}})});
 // horný pás námetku a nárožného väzníka za nosným: najviac o typ.za; námetok len po bok nárožia (tam dostane úkos), nárožný po vrchol, kde sa s druhým stretne zvislým pokosom v rovine hrebeňa (tak sa vyrábajú)
 function zaNosnym(P, u, L, typ, plochy, uk, smer) {
-  const Lx = L + Math.max(typ.za || 0, uk), z = prvyZlom(P, u, Lx + typ.t, plochy); if (!z) return {Lh: Lx, rezH: null};
+  const Lx = L + Math.max(typ.za || 0, uk), z = prvyZlom(P, u, Lx + PO_BOK * typ.t, plochy); if (!z) return {Lh: Lx, rezH: null};
   if (predpona(typ.id) === 'PN') { const X = z.s <= Lx + 1 ? hrebeneVrcholu(P, u, z.s, plochy) : []; return X.length ? {Lh: z.s + (X.length === 1 ? dlzkaUkosu(typ.t, u, X[0]) : 0), rezH: X.map(v => rovinaRezu(plus(P, u, z.s), v, P)), vrchol: true} : {Lh: Math.min(Lx, z.s), rezH: null}; }
   if (!z.smer) return {Lh: Math.min(Lx, z.s), rezH: null};
+  // námetok pod vrcholom valby: jeden bok dreva narazí na jedno nárožie, druhý na druhé – koniec dostane úkos z oboch strán
+  const n = kolmy(u), Z = [-1, 1].map(k => { const E = plus(P, n, k * typ.t / 2), q = prvyZlom(E, u, Lx + PO_BOK * typ.t, plochy); return q && q.smer && Math.abs(skalar(q.smer, u)) > 0.02 ? {...q, E} : null; });
+  if (Z[0] && Z[1] && Math.abs(vektorovy(Z[0].smer, Z[1].smer)) > 0.02) { const R = Z.map(q => rovinaRezu(plus(q.E, u, q.s - typ.t / 2 / Math.abs(vektorovy(u, q.smer))), q.smer, P)).filter(r => skalar(r.n, plus(P, u, Lx)) + typ.t / 2 * Math.abs(skalar(r.n, n)) > r.d + 0.5); return {Lh: Math.min(Lx, ...R.map(r => (r.d - skalar(r.n, P)) / skalar(r.n, u))), rezH: R.length ? R : null}; }
   const sin = Math.abs(vektorovy(u, z.smer)), kNarozi = (z.s - L) * sin, naPN = smer && Math.abs(vektorovy(smer, z.smer)) < 0.02 && kNarozi > 0 && kNarozi < NA_NAROZI && Math.abs(kNarozi - typ.t / 2) > 1, bok = naPN ? L : z.s - typ.t / 2 / sin, e = dlzkaUkosu(typ.t, u, z.smer); return bok - e >= Lx ? {Lh: Lx, rezH: null} : {Lh: Math.min(naPN ? Infinity : Lx, bok + e), rezH: [rovinaRezu(plus(P, u, bok), z.smer, P)]};      // naPN = končí na boku nárožného väzníka inej hrúbky: horný pás tam, kde dolný
 }
 // horný pás nárožného väzníka končí kolmo na svoju os – nárožná krokvička naň nadväzuje v jednej priamke

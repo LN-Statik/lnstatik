@@ -20,6 +20,6 @@ export function kresliKrov(c) {
   for (const x of c.V) { if (!naKrove(x) || !c.viditelny(x.p, x.p.typ)) continue; const id = x.p.id, vyb = c.vyber(id), zly = c.zle(id);
     if (!x.tvar) { const P = c.pd(x.p.pd), z = (P.z + P.h) * M, B = x.p.b ? [x.p.a, x.p.b] : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x.p.a[0] + a * BEZ_TVARU, x.p.a[1] + b * BEZ_TVARU]); c.objekt(lomena(B.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998, !x.p.b)); continue; }      // bez strechy nad sebou: červená čiara, pri prvku na jednom bode štvorec
     const vaznik = x.p.typ === 'vaznik', T = c.daj(klucDreva(x.dreva) + (vaznik ? JSON.stringify([x.typ, c.rezivo]) : ''), () => tvar(dosky(x, vaznik ? deleniePasov(x, c.rezivo).flatMap(q => q.spoje) : [])));
-    c.pridaj(T, vyb ? (x.mat === 'sklo' ? MAT.vyberSkla : MAT.vyberPom) : zly && MAT.kolizia ? MAT.kolizia : MAT[x.mat] || MAT.drevo, vyb ? HRANA.vyberDreva : zly ? HRANA.kolizia : c.nad(id) ? HRANA.nadDreva : HRANA[x.mat] || HRANA.drevo, id, x.p, x.p.typ);
-    if (c.pohlad === '2d') for (const q of c.znacky().get(x) || []) c.popisy.push({q, z: x.tvar.vrch || Math.max(...x.tvar.H.map(h => h[1])), pd: c.pd(x.p.pd)}); }
+    c.pridaj(T, c.bledy(id) ? MAT.ponuka : vyb ? (x.mat === 'sklo' ? MAT.vyberSkla : MAT.vyberPom) : zly && MAT.kolizia ? MAT.kolizia : MAT[x.mat] || MAT.drevo, c.bledy(id) ? HRANA.ponuka : vyb ? HRANA.vyberDreva : zly ? HRANA.kolizia : c.nad(id) ? HRANA.nadDreva : HRANA[x.mat] || HRANA.drevo, id, x.p, x.p.typ);
+    if (c.pohlad === '2d' && !c.bledy(id)) for (const q of c.znacky().get(x) || []) c.popisy.push({q, z: x.tvar.vrch || Math.max(...x.tvar.H.map(h => h[1])), pd: c.pd(x.p.pd)}); }
 }

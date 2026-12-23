@@ -1,5 +1,5 @@
 // Podklad väzby (väzníka aj klasického krovu): čo je na čiare v pôdoryse nad ňou (strecha) a pod ňou (steny, pomúrnice).
-// Vlastník: tento súbor; zvonka rozsah, rozsahPasu, obrysNaCiare, usekyStrechy, naCiare, poOkraj, podklady(prvky, podlazia) → {strechaNad(pdId, P, u, od, po) → {pd, z, r, plochy} | undefined, opory(pdId, všetky?) → [{B, z (vrch), zs (vrch steny), pom, drevena?, nosnik? (id), zd? (jeho spodok), mat?}] (steny, pomúrnice, nosníky; všetky = aj nosníky nižšie ako koruna stien), pd(id)}.
+// Vlastník: tento súbor; zvonka VODOROVNE, rozsah, rozsahPasu, obrysNaCiare, usekyStrechy, naCiare, poOkraj, podklady(prvky, podlazia) → {strechaNad(pdId, P, u, od, po) → {pd, z, r, plochy} | undefined, opory(pdId, všetky?) → [{B, z (vrch), zs (vrch steny), pom, drevena?, nosnik? (id), zd? (jeho spodok), mat?}] (steny, pomúrnice, nosníky; všetky = aj nosníky nižšie ako koruna stien), pd(id)}.
 import {odcitaj, jednotkovy, kolmy, plus, skalar, orez} from './rovina.js';
 import {plochyStrechy, presahHrany} from './strecha.js';
 import {telesaStien} from './steny.js';
@@ -7,7 +7,7 @@ import {telesaPom} from './pomurnica.js';
 import {vyskyNosnika} from './nosnik.js';
 import {jeDrevena} from './typSteny.js';
 
-export const EPS = 0.5;
+export const EPS = 0.5, VODOROVNE = 1e-3;      // sklon rezu strechou, ktorý je ešte vodorovný: pootočený dom má rohy na celé mm, takže väzník pod valbou s ňou nie je presne rovnobežný
 // ── priamka a mnohouholník: rozsah s, kde čiara P + s·u (od0 ≤ s ≤ po0) leží v B (aj nevypuklý – od prvého po posledný bod), alebo null
 export function rozsah(P, u, od0, po0, B) {
   const n = kolmy(u), S = [];
@@ -28,7 +28,7 @@ export function rozsahPasu(P, u, k, od0, po0, B) {
 }
 // strecha nad čiarou: úseky [s0, s1, sklon k, posun q] (z = k·s + q), spojité, bez zbytočných lomov; pri medzere alebo schode (štít nad polvalbou) kus nad miestom kde, inak najdlhší
 export function usekyStrechy(P, u, od0, po0, plochy, kde = null) {
-  const R = plochy.map(f => { const r = rozsah(P, u, od0, po0, f.body); return r && r[1] - r[0] > EPS ? [r[0], r[1], f.rov[0] * u[0] + f.rov[1] * u[1], f.rov[0] * P[0] + f.rov[1] * P[1] + f.rov[2]] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const R = plochy.map(f => { const r = rozsah(P, u, od0, po0, f.body); if (!r || r[1] - r[0] <= EPS) return null; const k = f.rov[0] * u[0] + f.rov[1] * u[1], q = f.rov[0] * P[0] + f.rov[1] * P[1] + f.rov[2]; return Math.abs(k) < VODOROVNE ? [r[0], r[1], 0, q + k * (r[0] + r[1]) / 2] : [r[0], r[1], k, q]; }).filter(Boolean).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const kusy = []; let K = null;
   for (let [a, b, k, q] of R) {
     const po = K && K[K.length - 1]; if (po) { if (b <= po[1] + EPS) continue; a = Math.max(a, po[1]); }

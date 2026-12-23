@@ -5,7 +5,7 @@
 //   NA_BOKU, nosnyPriKonci(prvky, typy, p, 'a' | 'b') → {d, smer, id} | null, drzStyky(m, fn) (zmena hrúbky nosného neodtrhne to, čo na ňom končí), naNosne(prvky, typy, p, nosne?) → prvok s koncami na bokoch nosných väzníkov | null, ukonciNa(prvky, typy, nosne) → [nové prvky] (námetky a nárožné, ktoré idú cez práve nakreslené nosné, a väzníky, ktoré v nich končia, skončia na ich boku), ukonceny({prvky, typy, podlazia}, p) → prvok | null (kam by mal siahať prvok, ktorý na nosnom nekončí), naNarozie(plochy, a, b) → [a, b], bokyNarozia(plochy, P, u) → [rovina, rovina] po oboch stranách hrany strechy, hranyStrechy(plochy) → [{A, B: [x, y, z] (A dolu), narozie: true | false (úžľabie)}] celé šikmé hrany medzi rovinami;
 //   námetková krokva klasického krovu: poSpade(plochy, a, b) → b, poRovine(plochy, a, b, zlom?) → {a, b, zlom}, dotiahni(plochy, a, b) → {a, b, na}, rozostupPoStreche(plochyNad(p), prvky, posun).
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
-import {usekyStrechy, podklady} from './podklad.js';
+import {usekyStrechy, podklady, VODOROVNE} from './podklad.js';
 import {uholSmeru} from './ukosy.js';
 import {predpona, NOSNE, hrubkaVaznika} from './druhy.js';
 
@@ -22,7 +22,7 @@ export function pokles(P, u, s, t, plochy) { const n = kolmy(u), S = plus(P, u, 
   return Math.max(0, ...[-1, 1].map(zn => { const v = [n[0] * zn, n[1] * zn], q = plus(S, v, t / 2), b = rovinaNad(plochy, q), p = b ? z - vyska(b, q) : 0; return p >= 1 && bezSchodu(S, v, t / 2, z, z - p, plochy) ? p : 0; })); }      // za zvislým skokom (štít nad polvalbou) je iná strecha, nie pokles
 export const bokyNarozia = (plochy, P, u) => [1, -1].map(z => rovinaNad(plochy, plus(P, kolmy(u), z * 20))).filter(Boolean);
 // strecha pod dielom čiary stúpa len naprieč (väzník pod valbou)
-export const podValbou = (P, u, s, plochy) => { const r = rovinaNad(plochy, plus(P, u, s)); return !!r && Math.abs(r[0] * u[0] + r[1] * u[1]) < 1e-6 && Math.hypot(r[0], r[1]) > 0.05 ? Math.hypot(r[0], r[1]) : 0; };
+export const podValbou = (P, u, s, plochy) => { const r = rovinaNad(plochy, plus(P, u, s)); return !!r && Math.abs(r[0] * u[0] + r[1] * u[1]) < VODOROVNE && Math.hypot(r[0], r[1]) > 0.05 ? Math.hypot(r[0], r[1]) : 0; };
 export function zlom(P, u, s, plochy) { const a = rovinaNad(plochy, plus(P, u, s - KROK)), b = rovinaNad(plochy, plus(P, u, s + KROK)); if (!a || !b) return null; const g = [a[0] - b[0], a[1] - b[1]]; return Math.hypot(...g) < 1e-6 ? null : kolmy(jednotkovy(g)); }
 // smery hrebeňov (vodorovných zlomov) vo vrchole, kde nárožie končí: valba jeden, stanová strecha dva
 export function hrebeneVrcholu(P, u, s, plochy) {

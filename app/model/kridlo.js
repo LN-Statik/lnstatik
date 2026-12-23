@@ -6,7 +6,7 @@ import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovi
 import {presahHrany} from './strecha.js';
 import {usekyStrechy} from './podklad.js';
 
-const TOL = 1, HREBEN = 300;      // mm: ten istý bod; vodorovný vrch plochy dlhší ako toto je hrebeň
+const TOL = 1, HREBEN = 300, VYSTUPOK = 1200;      // mm: ten istý bod; vodorovný vrch plochy dlhší ako toto je hrebeň; kratší výstupok steny na konci krídla rad nezastaví
 const vnutri = (B, p) => B.every((a, i) => { const e = odcitaj(B[(i + 1) % B.length], a); return vektorovy(e, odcitaj(p, a)) / (dlzka(e) || 1) >= -TOL; }), vyska = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2];
 export function plochaNad(plochy, p) { let naj = null; for (const f of plochy) if (vnutri(f.body, p) && (!naj || vyska(f.rov, p) > vyska(naj.rov, p))) naj = f; return naj; }
 
@@ -22,7 +22,8 @@ export function kridlo({r, plochy}, K) {
     if (!i1 || !i2) return null; const T = tvarNad(plus(K, u, i1.s), u, i2.s - i1.s, plochy); return T.dobry ? {u, n, Q, i1, i2, L: i2.s - i1.s, valba: T.valba} : null; }), k = k1 && k2 && k1.valba ? (k2.L < k1.L ? k2 : k1) : k1 || k2; if (!k) return null; const {u, n, Q, i1, i2} = k;
   const naHrane = (i, x) => { const a = Q[i], b = Q[(i + 1) % N]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); }, I = [i1.i, i2.i].map(i => [Q[i][0], Q[(i + 1) % N][0]].sort((x, y) => x - y)); let od = Math.max(I[0][0], I[1][0]), po = Math.min(I[0][1], I[1][1]);
   for (const [x, s] of Q) if (x > od + TOL && x < po - TOL && s > naHrane(i1.i, x) + TOL && s < naHrane(i2.i, x) - TOL) { if (x > 0) po = Math.min(po, x); else od = Math.max(od, x); }      // výklenok medzi stenami
-  const koniec = x => { const j = B.findIndex((_, j) => j !== i1.i && j !== i2.i && [Q[j], Q[(j + 1) % N]].every(q => Math.abs(q[0] - x) < TOL) && [i1.i, i2.i].every(i => (i + 1) % N === j || (j + 1) % N === i)); return j < 0 ? {druh: 'kut'} : {druh: r.hrany[j].d === 'sklon' ? 'valba' : 'stit', hrana: j}; };
+  // strana na konci krídla: cez celé rozpätie, alebo aspoň so sklonom cez jeho časť (krídlo T alebo L) – popri nej by bol väzník bez výšky
+  const koniec = x => { const J = B.map((_, j) => j).filter(j => j !== i1.i && j !== i2.i && [Q[j], Q[(j + 1) % N]].every(q => Math.abs(q[0] - x) < TOL)), cela = J.find(j => [i1.i, i2.i].every(i => (i + 1) % N === j || (j + 1) % N === i)), cast = J.find(j => { const s = (Q[j][1] + Q[(j + 1) % N][1]) / 2; return r.hrany[j].d === 'sklon' && Math.abs(Q[j][1] - Q[(j + 1) % N][1]) > VYSTUPOK && s > naHrane(i1.i, x) && s < naHrane(i2.i, x); }), j = cela ?? cast; return j == null ? {druh: 'kut'} : {druh: r.hrany[j].d === 'sklon' ? 'valba' : 'stit', hrana: j}; };
   return {u, n, P: K.slice(0, 2), od, po, strany: [i1.i, i2.i], konce: [koniec(od), koniec(po)], naStrane: (k, x) => plus(plus(K, n, x), u, naHrane(k ? i2.i : i1.i, x))};
 }
 

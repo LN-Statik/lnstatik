@@ -12,6 +12,7 @@ import {vykazReziva} from '../../app/model/vykaz.js';
 import {vyskaV} from '../../app/model/pasy.js';
 import {plocha} from '../../app/model/rovina.js';
 import {DRUHY} from '../../app/rez/druhy.js';
+import {podorysDosky} from '../../app/model/podorysDreva.js';
 
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d)); } };
 const kopia = q => JSON.parse(JSON.stringify(q)), nula = () => 0, sk = u => ({d: 'sklon', u}), ST = {d: 'stit', u: 35}, obd = (X, Y) => [[0, 0], [X, 0], [X, Y], [0, Y]];
@@ -128,5 +129,15 @@ const TL = (X, Y, x, y) => [[0, 0], [X, 0], [X, y], [x, y], [x, Y], [0, Y]], TT 
   const nerovne = dom(obd(12000, 8000), [sk(30), ST, sk(30), ST], {v: [2755, 2755, 2600, 2755]}); kresli(nerovne, 'V', [3000, 0], [3000, 8000]); chk('kontrola: nižšia stena – nový typ má dolný pás po stenách', !vety(nerovne).length, vety(nerovne)); delete nerovne.typy.find(t => t.id === 'V1').sch;
   chk('kontrola: nižšia stena – starší typ má medzeru', vety(nerovne).join() === 'V1 neleží na krajnej stene – medzera 155.', vety(nerovne)); oprav(nerovne, /medzera/); chk('kontrola: dolný pás po stenách opraví medzeru', !vety(nerovne).length, vety(nerovne));
   const mimo = dom(obd(12000, 8000), [sk(30), ST, sk(30), ST]); mimo.prvky.push({id: 'v1', typ: 'vaznik', pd: 'p1', hl: 'h1', a: [20000, 0], b: [20000, 8000], tid: 'V1'}); chk('kontrola: väzník mimo strechy', vety(mimo).join() === 'V1: Nad väzníkom nie je strešná rovina.', vety(mimo));
+}
+{ // chyby nájdené pri kreslení 20 striech
+  const H = u => [sk(u), sk(u), sk(u), sk(u)], rady = (X, Y, u, od, presah = 500) => { const m = dom(obd(X, Y), H(u), {presah}); kresli(m, 'V', [od, 0], [od, Y]); kresli(m, 'V', [X - od, 0], [X - od, Y]); return m; };
+  const m = rady(13000, 9000, 25, 1500), [pn] = kresli(m, 'PN', [0, 0], [2600, 2600]); m.prvky.find(p => p.id === pn).za = (4400 - 1477.5) * Math.SQRT2; const x = tvar(m, pn), dp = x.dreva.filter(d => d.meno === 'dp').map(podorysDosky)[0]; chk('nárožný väzník až po vrchol: dolný pás ostane celý od rohu po nosný', Math.min(...dp.map(q => q[0])) < 0 && Math.max(...dp.map(q => q[0])) > 1450 && !prieniky(m).length, [dp, prieniky(m)]);
+  const n = rady(12360, 9530, 20, 1900, 550); kresli(n, 'PN', [0, 0], [2500, 2500]); const [k1] = kresli(n, 'N', [0, 2163], [1950, 2163]); chk('námetok tesne za kútom: presah pásu sa zreže po bok nárožia', !prieniky(n).length && tvar(n, k1), prieniky(n));
+  const v = rady(12540, 5220, 32, 2390, 660); kresli(v, 'PN', [0, 0], [2900, 2900]); kresli(v, 'PN', [0, 5220], [2900, 2320]); kresli(v, 'N', [0, 2610], [2900, 2610]); chk('námetok pod vrcholom valby: koniec sa zreže z oboch strán', !prieniky(v).length, prieniky(v));
+  const f = 0.41, T = ([x, y]) => [x * Math.cos(f) - y * Math.sin(f), x * Math.sin(f) + y * Math.cos(f)].map(Math.round), O = obd(12000, 8000).map(T), o = {podlazia: m.podlazia, hladiny: m.hladiny, rezivo: m.rezivo, typy: [], prvky: [{id: 'r1', typ: 'strecha', pd: 'p1', hl: 'h1', body: O, hrany: H(30), presah: 500, uloz: 'sp', dz: 0}]}, [vo] = kresli(o, 'V', T([2000, 0]), T([2000, 8000]).map((v, i) => v + 1 - i)), hp = tvar(o, vo).tvar.H, plocha0 = hp.slice(1).findIndex((p, i) => Math.abs(p[1] - hp[i][1]) < 2 && p[0] - hp[i][0] > 2000);
+  chk('pootočený dom: väzník pod valbou má vodorovný pás nižšie o krokvičku', plocha0 >= 0 && 2800 + 2000 * Math.tan(Math.PI / 6) - hp[plocha0][1] > 100, hp);
+  const s = dom(obd(12000, 8000), [sk(30), ST, sk(30), ST], {presah: 600, v: [2790, 2790, 2790, 2790]}); kresli(s, 'V', [3000, 0], [3000, 8000]); const kraj = [-577.5, 12577.5].map(x => kresli(s, 'V', [x, 0], [x, 8000])[0]), K = () => kontrolaVaznikov(s, tvary(s), telesa(s)); chk('krajný väzník v presahu štítu leží rovnako vysoko ako ostatné', new Set(tvary(s).filter(q => q.p.typ === 'vaznik').map(q => q.tvar.z0)).size === 1);
+  const q = K(); chk('kontrola: krajný väzník – pomúrnice po neho nesiahajú', q.length === 1 && (q[0].oprava || {}).n === 'Predĺžiť pomúrnice' && kraj.every(i => q[0].ids.includes(i)), q); if (q[0].oprava) q[0].oprava.fn(s); chk('kontrola: predĺžené pomúrnice ho nesú a v rohoch nejdú cez seba', !K().length && !prieniky(s).length && kraj.every(i => tvar(s, i).tvar.opory.length === 2), [K(), prieniky(s)]);
 }
 console.log(`VAZNIKY: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);

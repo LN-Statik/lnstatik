@@ -4,7 +4,7 @@
 // Vlastník: tento súbor (typ); zvonka vazniky(prvky, typy, podlazia) → [{p, typ, znacka, u, n, tvar | chyba}], typVaznika, platneTypyVaznikov, platnyVaznik. Rad väzníkov: rad.js.
 //   dreva = prúty ako dosky v priestore (spoločný tvar dreva – dreva.js)
 //   tvar = {z0 (spodok), S:[od, do] po čiare (celý), W (rozsah dolného pásu a osi pásov – pruty.js), H:[[s, z]…] (vrch horného pásu), G (spodok dolného pásu), R (strecha), pruty:[{d:'hp'|'dp'|'di'|'zv', B:[[s, z]…]}], uzly:{h:[{s, z}], d:[{s, z}]}}; s = vzdialenosť od bodu a, z = absolútna výška (mm)
-import {odcitaj, jednotkovy, kolmy, dlzka} from './rovina.js';
+import {odcitaj, jednotkovy, kolmy, skalar, vektorovy, dlzka} from './rovina.js';
 import {podklady} from './podklad.js';
 import {platnePruty} from './pruty.js';
 import {platneSpoje} from './delenie.js';
@@ -37,9 +37,15 @@ export function vazniky(prvky, typy, podlazia) {
   const naBoku = (p, k) => { if (predpona(p.tid) !== 'V') return null; const n = nosnyPriKonci(V, typy, p, k); return n && Math.abs(n.d) <= NA_BOKU ? n.id : null; };
   const vazba = p => { if (hotove.has(p.id)) return hotove.get(p.id); hotove.set(p.id, null);      // null = práve sa počíta (dva väzníky opreté o seba navzájom)
     const e = odcitaj(p.b, p.a), L = dlzka(e), u = jednotkovy(e), typ = typVaznika(typy, p.tid), nad = strechaNad(p.pd, p.a, u, 0, L), O = nad ? opory(nad.pd).filter(o => naPriamke(p.a, u, o.B)) : [], na = [naBoku(p, 'a'), naBoku(p, 'b')];
-    const Z = na.map(id => id && vazba(V.find(q => q.id === id))).filter(x => x && x.tvar).map(x => x.tvar.z0), kon = {ra: p.ra, rb: p.rb, nosne: na.map(Boolean), vyskaNosnych: Z.length ? Math.max(...Z) : null}, n = vrstvy(typ, p);
+    const Z = na.map(id => id && vazba(V.find(q => q.id === id))).filter(x => x && x.tvar).map(x => x.tvar.z0), kon = {ra: p.ra, rb: p.rb, nosne: na.map(Boolean), vyskaNosnych: Z.length ? Math.max(...Z) : nad && !O.length ? vyskaVedla(p.a, u, L, opory(nad.pd)) : null}, n = vrstvy(typ, p);
     const x = {p, typ, u, n: kolmy(u), sirka: hrubkaVaznika(typ, p), vrstiev: n, ...tvarRaz(JSON.stringify([p.a, p.b, p.za, n, kon, typ, nad && [nad.z, nad.r], O]), () => hotovy(p, u, L, typ, n, nad, O, kon))}; hotove.set(p.id, x); return x; };
   const out = V.map(vazba); ocisluj(out, typy); return out;
+}
+// väzník mimo stien (krajný v presahu štítu) leží tak vysoko ako najbližšie pomúrnice, ktoré by naň predĺžené došli
+const VEDLA = 3000;      // mm: najviac tak ďaleko
+function vyskaVedla(P, u, L, O) {
+  let naj = null; for (const o of O) { const E = o.B.map(q => odcitaj(q, P)), D = E.map(e => vektorovy(u, e)), S = E.map(e => skalar(e, u)), [d0, d1, s0, s1] = [Math.min(...D), Math.max(...D), Math.min(...S), Math.max(...S)], d = Math.max(d0, -d1, 0); if (d1 - d0 <= s1 - s0 || s0 > L || s1 < 0 || d > VEDLA) continue; if (!naj || d < naj.d - 1 || d < naj.d + 1 && o.z > naj.z) naj = {d, z: o.z}; }
+  return naj ? naj.z : null;
 }
 // tvar závisí len od čiary, typu, strechy nad ňou, podpôr na nej a nosných väzníkov na koncoch – pri kreslení iného prvku ostane hotový
 const tvarRaz = pamat(1000), naPriamke = ([x, y], [ux, uy], B) => { let od = Infinity, po = -Infinity; for (const q of B) { const d = ux * (q[1] - y) - uy * (q[0] - x); if (d < od) od = d; if (d > po) po = d; } return od <= 1 && po >= -1; };
