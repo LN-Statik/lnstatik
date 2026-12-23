@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "for t in subor model vazniky drevodom krov spoje upravy vykresy jadro appka; do node test/$t.test.mjs || exit 1; done",
+    "test": "for t in subor model vazniky ponuky drevodom krov spoje upravy vykresy jadro appka; do node test/$t.test.mjs || exit 1; done",
     "diagnostika": "node test/diagnostika.test.mjs 120 1 12"
   },
   "devDependencies": {

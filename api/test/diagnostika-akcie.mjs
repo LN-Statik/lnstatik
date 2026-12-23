@@ -51,6 +51,13 @@ export function akcie(sk, R) {
     stav: async () => pouzi('.spj-stav, .spj-pocet, .spj-plus', stlac), panel: async () => { await vyberSpoje(); return pouzi('.rp input, .rp select', upravPole); },
   };
   naPloche.push([7, 'spoje', async () => { if (!await p.evaluate(() => window.__P.SP.st.zapnute)) { await stlacJeden('[data-rezim=spoje]'); await sk.pockaj(150); } let k = vyber(Object.keys(SPOJE)); if (['vymena', 'zmaz', 'panel'].includes(k) && !await suSpoje()) k = 'navrh'; const t = await SPOJE[k](); if (R() < 0.35) await stlacJeden('[data-rezim=model]'); return k + (t ? ' ' + t : ''); }]);
+  // ── ponuky pri kreslení krovu: kurzor nad strechou, prípadne číslo, potom Enter, tlačidlo, Esc alebo klik vedľa – aj viac ponúk za sebou (rad → valba → rovnaké miesta)
+  const ponuka = async () => {
+    const k = vyber(['vaznik', 'vaznik', 'vaznik', 'krov', 'panel']), [x, y, X, Y] = dom(await M()), co = []; await sk.nastroj(k); if (R() < 0.3) await pouzi('.rp .rp-seg button', stlac);
+    for (let i = cele(1, 4); i > 0; i--) { const s = await sk.px([x + (X - x) * R(), y + (Y - y) * R()], 2800); if (!naMape(s)) break; await p.mouse.move(...s); await sk.pockaj(20); if (R() < 0.35) await p.keyboard.type(vyber(['1500', '2100', '1000', '40', '99999', '12,5']));
+      const t = await p.evaluate(() => { const e = document.querySelector('[data-ponuka-krovu]'); return e && !e.hidden ? e.textContent.slice(0, 12) : ''; }), r = R(); if (r < 0.6) await klavesa('Enter'); else if (r < 0.72) await p.evaluate(() => { const e = document.querySelector('[data-ponuka-krovu]'); if (e && !e.hidden) e.querySelector('button').click(); }); else if (r < 0.85) await klavesa('Escape'); else await p.mouse.click(...s); co.push(t || 'nič'); await sk.pockaj(20); }
+    await koniec(); return k + ' ' + co.join(' → '); };
+  naPloche.push([8, 'ponuka', ponuka]);
   const vRohu = () => [cele(200, 1050), cele(120, 760)], von = async () => { const k = R() < 0.5 ? '2D' : '3D'; await p.click(`button[title^="${k} –"]`); return k; };
   const vReze = [[6, 'rez klik', async () => { const n = cele(1, 3); for (let i = 0; i < n; i++) { const s = vRohu(); await p.mouse.move(...s); await p.mouse.click(...s); } }], [3, 'rez ťahanie', async () => tahaj(vRohu(), vRohu())], [4, 'rez tlačidlo', async () => pouzi('.rz button', stlac)], [4, 'rez pole', async () => pouzi('.rz input, .rz select', upravPole)],
     [2, 'rez klávesa', async () => { const k = vyber(['Escape', 'Enter', 'Delete', 'Tab']); await klavesa(k); return k; }], [2, 'rez späť', async () => klavesa('z', 'Control')], [2, 'rez číslo', async () => { await p.keyboard.type(vyber(['500', '45', '1200'])); await klavesa('Enter'); }], [2, 'von z rezu', von]];
