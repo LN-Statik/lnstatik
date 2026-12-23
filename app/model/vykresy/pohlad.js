@@ -62,8 +62,8 @@ function sosrafou(k, m, V, styl, prvy) {
 }
 // nápis do plochy kusa: hlavný riadok (číslo dosky, názov otvoru) a pod ním ďalšie – vodorovne, užšie po viacerých riadkoch, alebo zvislo, kde sa zmestí; na malom kuse len hlavný
 const RIADOK_NAPISU = 1.4;      // rozostup riadkov (násobok písma)
-function napisKusa({t, pod, casti, uzsie = null}, m, vp) {
-  const zaklad = pod ? [t, pod] : [t]; for (const [R, u] of [[zaklad, 0], [uzsie, 0], [zaklad, Math.PI / 2], [uzsie, Math.PI / 2]]) { if (!R) continue; const s = Math.max(...R.map((q, i) => sirka(q, vp / m, i ? 400 : 600))) * m + (uzsie ? 2 * vp : m), v = (RIADOK_NAPISU * R.length - 0.1) * vp, P = miestoVKuse(casti, u ? v : s, u ? s : v); if (!P) continue;
+function napisKusa({t, pod, casti, uzsie = null}, m, vp) {      // uzsie = čoraz užšie rozloženia do riadkov
+  const varianty = [pod ? [t, pod] : [t], ...(uzsie || [])]; for (const [R, u] of [0, Math.PI / 2].flatMap(u => varianty.map(R => [R, u]))) { const s = Math.max(...R.map((q, i) => sirka(q, vp / m, i ? 400 : 600))) * m + (uzsie ? 2 * vp : m), v = (RIADOK_NAPISU * R.length - 0.1) * vp, P = miestoVKuse(casti, u ? v : s, u ? s : v); if (!P) continue;
     const bod = d => u ? [P[0] + vp * 0.36 - d, P[1]] : [P[0], P[1] - vp * 0.36 + d]; return R.flatMap((q, i) => textNaPapieri({t: q, p: bod(vp * RIADOK_NAPISU * ((R.length - 1) / 2 - i)), vp, u}, m, i ? {} : {rez: 600})); }
   const P = miestoVKuse(casti, sirka(t, vp / m, 600) * m, vp); return P ? textNaPapieri({t, p: [P[0], P[1] - vp * 0.36], vp}, m, {rez: 600}) : [];
 }

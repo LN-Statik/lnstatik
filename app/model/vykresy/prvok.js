@@ -27,7 +27,7 @@ function retazeListu(x, zr) { const K = kotySteny(x), na = L => zr(L.map(s => [s
 function otvorySteny(x, zr) {
   const vzadu = [], navrchu = []; for (const o of podlaPolohy(x.p)) { const na = B => zr(B.map(([s, z]) => [o.s + s, x.tvar.z0 + o.p + z])), q = pohladOtvoru(o), k = (tr, vypln, hrany = null) => vzadu.push({druh: 'otvor', id: x.p.id, cast: idOtvoru(x.p, o), tr, vypln, hrany, o: null, vzadu: true});
     k('otvorPole', [na(q.pole)]); if (q.ram.length) k('otvorRam', q.ram.map(na)); if (q.sklo.length) k('otvorSklo', q.sklo.map(na)); if (q.symbol.length) k('otvorZnak', null, q.symbol.map(na)); if (q.klucka.length) k('otvor', null, q.klucka.map(na));
-    const [t, pod] = nazovOtvoru(o); navrchu.push({druh: 'otvor', id: x.p.id, cast: idOtvoru(x.p, o), napis: {t, pod, casti: [na(o.d === 'okno' || o.h < 1700 ? q.pole : q.pole.map(([s, z]) => [s, z || NAD_KLUCKOU]))], uzsie: [...t.split(/ (?=\d)/).slice(0, 1), t.slice(t.indexOf(' ') + 1), ...(pod ? [pod] : [])]}, o: null}); }
+    const [t, pod] = nazovOtvoru(o), [meno, rozmer] = [t.slice(0, t.indexOf(' ')), t.slice(t.indexOf(' ') + 1)], [sirka, vyska] = rozmer.split(/ × /), P = pod ? [pod] : []; navrchu.push({druh: 'otvor', id: x.p.id, cast: idOtvoru(x.p, o), napis: {t, pod, casti: [na(o.d === 'okno' || o.h < 1700 ? q.pole : q.pole.map(([s, z]) => [s, z || NAD_KLUCKOU]))], uzsie: [[meno, rozmer, ...P], [meno, sirka + ' ×', vyska, ...P], [meno, sirka + ' ×', vyska]]}, o: null}); }
   return {vzadu, navrchu};
 }
 export function pohladPrvku(Z, {prvok, obrat = false}) {
