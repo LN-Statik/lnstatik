@@ -1,28 +1,61 @@
-// Úchopy prvkov krovu (väzník, väzba, väznica, panel) a nosníka: ležia na dreve, ktoré vidno (miestaDreva.js). Konce idú po jeho čiare (dĺžka, smer ostáva), stred posúva kolmo. Napísané číslo = dĺžka toho, čo vidno / veľkosť posunu.
-//   Horný koniec námetku a nárožného väzníka je ako druhý klik pri kreslení: drevo sa skráti po nosný väzník a horný pás siaha, kam ukáže.
-// Vlastník: tento súbor; volá ho uchopy.js.
+// Úchopy prvkov krovu (väzník, väzba, väznica, panel) a nosníka: ležia na dreve, ktoré vidno (miestaDreva.js). Konce idú po jeho čiare (smer ostáva), stred posúva kolmo. Napísané číslo = dĺžka toho, čo vidno / veľkosť posunu.
+//   Pod kurzor príde koniec, ktorý vidno. Kam ho strecha alebo nosný väzník nepustí, tam ostane, popis povie prečo a model sa nezmení
+//   (23. 12. používateľ: „ak som už niečo pridal a chcel upraviť, tam tiež boli nejaké chyby“ – ťahal sa skrytý koniec čiary a na dreve sa nedialo nič).
+//   Koniec na inom väzníku je ako pri kreslení: väzník skončí na jeho boku; námetok a nárožný tiež a ich horný pás siaha, kam ukáže kurzor.
+// Vlastník: tento súbor; volá ho uchopy.js. Zvonka uchopyKrovu(p, z, x?) → úchopy, navrhPrvkuKrovu(prvky, u, K, dĺžka, m?) → nové prvky, popisPrvkuKrovu(u, nové, {x, K, m, V}?) → text ku kurzoru.
 import {odcitaj, jednotkovy, kolmy, plus, skalar, dlzka} from '../model/rovina.js';
 import {miestaDreva} from '../model/miestaDreva.js';
-import {predpona} from '../model/druhy.js';
+import {predpona, PO_HRANE} from '../model/druhy.js';
+import {drevaModelu} from '../model/dreva.js';
+import {podklady, usekyStrechy, rozsah} from '../model/podklad.js';
+import {nosnyPriKonci, naNosne, NA_BOKU} from '../model/nadvaznost.js';
 import {polovicny} from './kreslenieKrovu.js';
 
-const mm = v => Math.round(Math.abs(v)).toLocaleString('sk-SK') + ' mm', stred = p => [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2], r = q => q.map(Math.round), naNosnom = p => p.typ === 'vaznik' && ['N', 'PN'].includes(predpona(p.tid));
+const PRESNE = 2, PRI_KONCI = 150;      // mm: koniec je pod kurzorom; tak ďaleko pred koniec a za koniec dreva sa pozrie, čo tam robí strecha (pri nároží končí drevo až pri boku nárožného)
+const mm = v => Math.round(Math.abs(v)).toLocaleString('sk-SK') + ' mm', stred = p => [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2], cele = q => q.map(Math.round), kopia = x => JSON.parse(JSON.stringify(x));
+const smerVon = (p, k) => { const v = jednotkovy(odcitaj(p.b, p.a)); return k === 'b' ? v : [-v[0], -v[1]]; };
+const naMm = (p, X) => predpona(p.tid) === 'PN' || PO_HRANE.has(predpona(p.tid)) ? X.map(v => Math.round(v * 10) / 10) : cele(X);      // na nároží a v úžľabí presnejšie: celé mm by ich z hrany strechy vychýlili
+const hornyKoniec = (p, k) => k === 'b' && p.typ === 'vaznik' && ['N', 'PN'].includes(predpona(p.tid));      // námetok a nárožný končia hore na nosnom väzníku
+
 // z = výška, keď prvok ešte nemá tvar; x = jeho drevo (dreva.js)
 export function uchopyKrovu(p, z, x = null) {
-  const M = miestaDreva(x) || {a: [...p.a, z], stred: [...stred(p), z], b: [...p.b, z]};
-  const u = jednotkovy(odcitaj(p.b, p.a)); return [['a', M.a, M.b, u], ['stred', M.stred, M.stred, kolmy(u)], ['b', M.b, M.a, u]].map(([k, B, pevny, smer]) => ({id: p.id, k, bod: B.slice(0, 2), os: B.slice(0, 2), pevny: pevny.slice(0, 2), z: B[2], smer, krov: true}));
+  const M = miestaDreva(x) || {a: [...p.a, z], stred: [...stred(p), z], b: [...p.b, z]}, u = smerVon(p, 'b');
+  return [['a', M.a, M.b, u], ['stred', M.stred, M.stred, kolmy(u)], ['b', M.b, M.a, u]].map(([k, B, pevny, smer]) => ({id: p.id, k, bod: B.slice(0, 2), os: B.slice(0, 2), pevny: pevny.slice(0, 2), z: B[2], smer, krov: true}));
 }
-// m = model (typy, podlažia) – pre námetok a nárožný väzník
+
+// nosný väzník, na ktorého boku koniec leží | null
+function naBoku(prvky, m, p, k) { const n = nosnyPriKonci(prvky, m.typy, p, k); return n && Math.abs(n.d) <= NA_BOKU ? n : null; }
+// čiara prvku natiahnutá od pevného konca dreva po vzdialenosť d
+function natiahni(prvky, u, d, m) {
+  const P = kopia(prvky), p = P.find(x => x.id === u.id), X = plus(u.pevny, smerVon(p, u.k), d), typ = m && hornyKoniec(p, u.k) && m.typy.find(t => t.id === p.tid);
+  if (!typ) { const bol = m && p.typ === 'vaznik' && naBoku(P, m, p, u.k); p[u.k] = naMm(p, X); if (bol) delete p['r' + u.k]; const n = m && p.typ === 'vaznik' && naNosne(P, m.typy, p); if (n) for (const k of [u.k, 'r' + u.k]) if (n[k] == null) delete p[k]; else p[k] = n[k]; return P; }
+  const n = polovicny({prvky: P.filter(q => q !== p), podlazia: m.podlazia}, m.typy, typ, p.a, X, p.pd), zaNosny = n.za != null && (n.rb == null || predpona(p.tid) === 'PN' || p.za > 0);      // šikmo na nosnom ide horný pás ďalej, len keď už išiel
+  delete p.rb; delete p.za; Object.assign(p, {a: n.a, b: n.za == null ? naMm(p, n.b) : n.b}, n.rb != null ? {rb: n.rb} : {}, zaNosny ? {za: Math.max(0, n.za)} : {}); return P;
+}
+// m = model (typy, podlažia); bez neho sa ťahá len čiara
 export function navrhPrvkuKrovu(prvky, u, K, L, m = null) {
-  const P = JSON.parse(JSON.stringify(prvky)), p = P.find(x => x.id === u.id); if (!p || !K) return P;
-  const v = jednotkovy(odcitaj(p.b, p.a)), n = kolmy(v);
-  if (u.k === 'stred') { const d = skalar(odcitaj(K, u.bod), n), o = L != null ? (Math.sign(d) || 1) * L : d; p.a = r(plus(p.a, n, o)); p.b = r(plus(p.b, n, o)); return P; }
-  const von = u.k === 'b' ? v : [-v[0], -v[1]], d = L != null ? L : skalar(odcitaj(K, u.pevny), von); if (d < 1) return P; const X = plus(u.pevny, von, d);
-  const typ = m && u.k === 'b' && naNosnom(p) && m.typy.find(t => t.id === p.tid); if (!typ) { p[u.k] = r(X); return P; }
-  const k = polovicny({prvky: P.filter(q => q !== p), podlazia: m.podlazia}, m.typy, typ, p.a, X, p.pd); if (dlzka(odcitaj(k.b, k.a)) < 1) return P;
-  delete p.rb; delete p.za; Object.assign(p, {a: k.a, b: k.za == null ? r(k.b) : k.b}, k.rb != null ? {rb: k.rb} : {}, k.za != null && (k.rb == null || predpona(p.tid) === 'PN') ? {za: Math.max(0, k.za)} : {}); return P;
+  const p = prvky.find(x => x.id === u.id); if (!p || !K) return kopia(prvky);
+  if (u.k === 'stred') { const n = kolmy(smerVon(p, 'b')), d = skalar(odcitaj(K, u.bod), n), o = L != null ? (Math.sign(d) || 1) * L : d; return kopia(prvky).map(q => q.id === u.id ? {...q, a: cele(plus(q.a, n, o)), b: cele(plus(q.b, n, o))} : q); }
+  const von = smerVon(p, u.k), kde = X => skalar(odcitaj(X, u.pevny), von), d = L != null ? L : kde(K), najmenej = kde(p[u.k === 'b' ? 'a' : 'b']) + 1; if (d < 1) return kopia(prvky);
+  const skus = c => { const P = natiahni(prvky, u, Math.max(najmenej, c), m), M = m && miestaDreva(drevaModelu(P, m.typy, m.podlazia).find(x => x.p.id === u.id)); return {P, e: M ? kde(M[u.k]) : null}; };      // e = kde sa drevo naozaj skončí
+  const horny = hornyKoniec(p, u.k); let c = d, N = skus(c);
+  for (let i = 0; i < 3 && N.e != null && Math.abs(N.e - d) > PRESNE; i++) { const O = skus(c -= N.e - d), od = Math.abs(O.e - d); if (O.e == null ? !horny : od > PRESNE && !(horny && od < Math.abs(N.e - d) - 1)) break; N = O; }      // drevo presahuje za koniec čiary (za nosný väzník, úkos): čiara je o to kratšia
+  for (let c = najmenej; horny && N.e == null && c < najmenej + 1500; c += 100) N = skus(c);      // najkratší námetok, aký sa dá postaviť
+  if (N.e == null) return N.P;
+  if (N.e < d - PRESNE) { const O = skus(N.e); if (O.e != null && Math.abs(O.e - N.e) <= PRESNE) N = O; }      // drevo sa skončilo skôr ako kurzor: ani čiara nejde ďalej
+  return Math.abs(N.e - kde(u.bod)) <= 1 ? kopia(prvky) : N.P;
 }
-export function popisPrvkuKrovu(u, novy) {
-  const p = novy.find(x => x.id === u.id); if (!p) return ''; if (u.k === 'stred') return 'posun ' + mm(Math.abs(skalar(odcitaj(stred(p), u.bod), kolmy(jednotkovy(odcitaj(p.b, p.a))))));
-  return mm(dlzka(odcitaj(u.k === 'b' && p.za > 0 ? plus(p.b, jednotkovy(odcitaj(p.b, p.a)), p.za) : p[u.k], u.pevny)));
+
+// čo drží koniec dreva X, ktorý neleží na inom väzníku: okraj strechy, jej zlom alebo podpera pod ním
+function coDrzi(prvky, p, k, X, m) {
+  const von = smerVon(p, k), Pk = podklady(prvky, m.podlazia), nad = Pk.strechaNad(p.pd, X, von, -PRI_KONCI, PRI_KONCI), U = nad && usekyStrechy(X, von, -PRI_KONCI, PRI_KONCI, nad.plochy, -PRI_KONCI / 2), za = U && U[U.length - 1];
+  if (za && za[1] < PRI_KONCI - 1) return 'po okraj strechy'; if (za && Math.abs(za[2] - U[0][2]) > 1e-6) return 'po zlom strechy';
+  const o = Pk.opory(p.pd).find(o => rozsah(X, von, -PRI_KONCI, PRI_KONCI, o.B)); return o ? o.nosnik ? 'na nosníku' : o.pom ? 'na pomúrnici' : 'na stene' : '';
+}
+// x = drevo prvku v náhľade, K = kurzor, V = všetky drevá: dĺžka toho, čo vidno, na čom koniec leží a prečo ku kurzoru neprišiel
+export function popisPrvkuKrovu(u, nove, {x = null, K = null, m = null, V = []} = {}) {
+  const p = nove.find(q => q.id === u.id); if (!p) return ''; if (u.k === 'stred') return 'posun ' + mm(skalar(odcitaj(stred(p), u.bod), kolmy(smerVon(p, 'b'))));
+  const M = miestaDreva(x); if (!M) return x && x.chyba || mm(dlzka(odcitaj(p[u.k], u.pevny))); const L = mm(dlzka(odcitaj(M.b, M.a))); if (!m) return L;
+  const von = smerVon(p, u.k), kde = X => skalar(odcitaj(X, u.pevny), von), stoji = K && kde(K) >= 1 && Math.abs(kde(K) - kde(M[u.k])) > PRESNE, na = p.typ === 'vaznik' && naBoku(nove, m, p, u.k), nosny = na && V.find(q => q.p.id === na.id), za = p.za > 0 && kde(M[u.k]) - kde(p[u.k]) > PRI_KONCI && u.k === 'b';
+  return [L, za ? 'horný pás ' + mm(p.za) + ' za väzník' : nosny && 'na ' + nosny.znacka, stoji && !(nosny && !za) && (coDrzi(nove, p, u.k, M[u.k], m) || kde(M[u.k]) > kde(K) && 'kratší nejde')].filter(Boolean).join(' · ');
 }

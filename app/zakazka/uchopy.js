@@ -4,7 +4,7 @@
 // Strešná rovina: uchopyStrechy.js, kresba: uchopyKresby.js, krov: uchopyKrovu.js, okná a dvere: uchopyOtvorov.js, ostatné druhy: app/prvky/. Pomúrnica (id stena:m<i>): konce sa predlžujú po jej osi, stred ju posúva kolmo; prvá úprava ju prevezme od steny.
 // Bod leží vždy na prvku, ktorý vidno (23. 12. používateľ: „tu sú bodky zase nejako divno… keď treba, aj pravidlo“; stráži test/body.test.mjs): na dreve krovu, na streche v jej výške, pri stene, ktorá končí na inej, na jej líci (vid).
 // Vlastník: tento súbor; zvonka zoznamUchopov(prvky, vybrane, vybratelna(p, druh), zPrvku, T = {drevo(id) → prvok z dreva.js, teleso(id) → teleso steny, plochy(strecha) → jej roviny}) → [{id, k, bod, vid? (kde sa kreslí a chytá, keď inde ako bod), os, pevny, z, smer? (úchop ide len po tejto osi – orto a Shift ju nemenia), pom?}], ciaraSteny(prvky, w) → [A, B],
-//   navrh(prvky, u, K, dlzka, sama, model) → nové prvky, popisNavrhu(prvky, u, novy).
+//   navrh(prvky, u, K, dlzka, sama, model) → nové prvky, popisNavrhu(prvky, u, novy, {x, K, m, V}?) (krov: drevo v náhľade, kurzor, model, všetky drevá).
 import {odcitaj, jednotkovy, kolmy, skalar, plus, priesecnik, rovnake, dlzka as dlzkaV} from '../model/rovina.js';
 import {posunKoniec, posunRovnobezne, odOsi} from '../model/upravy.js';
 import {telesaStien} from '../model/steny.js';
@@ -76,10 +76,10 @@ export function navrh(prvky, u, K, dlzka, sama = false, model = null) {
   return P;
 }
 // popis pri kurzore: dĺžka čiary steny alebo posun
-export function popisNavrhu(prvky, u, novy) {
+export function popisNavrhu(prvky, u, novy, naKrove) {
   if (u.strecha) return popisStrechy(u, novy);
   if (u.kresba) return popisKresby(u, novy);
-  if (u.krov) return popisPrvkuKrovu(u, novy);
+  if (u.krov) return popisPrvkuKrovu(u, novy, naKrove);
   if (u.vlastny) return UI.get(u.vlastny).popisUchopu(u, novy);
   if (u.otvor) return popisOtvoru(u, novy);
   if (u.pom) { const {stena, i} = rozlozId(u.id), w = novy.find(x => x.id === stena), k = w && w.pom && w.pom.kusy && w.pom.kusy[i]; if (!k) return '';

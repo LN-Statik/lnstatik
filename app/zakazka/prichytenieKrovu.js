@@ -1,7 +1,7 @@
 // Záchytné body pri kreslení a úprave krovu: len to, od čoho sa krov naozaj kladie – obrys domu, priečne a vnútorné steny, okraje a hrany strechy, stĺpy a nosníky, čiary používateľa a už nakreslený krov.
 //   23. 12. používateľ: „záchytné body boli čudné a vždy iné.. hlavne ak som už niečo pridal“ – pri celom dome bolo okolo rohu osem rôznych bodov (os steny, obe líca, štyri rohy pomúrnice, odkvap), pri každom pohybe sa chytil iný.
 //   Každý cieľ má poradie (0 = najdôležitejší): v dosahu kurzora vyhrá dôležitejší, nie ten o kúsok bližší, a bod tesne pri dôležitejšom sa chytí až po priblížení (chyt v prichytenie.js). Koniec väzníka po jeho čiare tvar nemení, preto stačí jedna čiara na stenu.
-// Vlastník: tento súbor (čistý výpočet); zvonka cieleKrovu(prvky, {viditelny(prvok, druh), podlazie(id) → {z, h}, pd (id podlažia), bez (Set id práve upravovaných), zaciatok (hľadá sa prvý bod), konce(id) → [A, B] viditeľného dreva | null})
+// Vlastník: tento súbor (čistý výpočet); zvonka cieleKrovu(prvky, {viditelny(prvok, druh), podlazie(id) → {z, h}, pd (id podlažia), bez (Set id práve upravovaných), zaciatok (hľadá sa prvý bod), stranou (smer prvku, ktorý sa posúva nabok: z čiar platia len rovnobežné s ním, iný krov vôbec nie – ležali by na sebe), konce(id) → [A, B] viditeľného dreva | null})
 //   → {body: [[x, y, z, druh, poradie]…], hrany: [[P, Q, z, vnutri (hrebeň, nárožie, krov – nemeria sa od rohu), poradie, [E, F] (rohy domu, od ktorých sa po nej meria)]…], kruhy}.
 import {odcitaj, plus, jednotkovy, kolmy, skalar, vektorovy, priesecnik, dlzka} from '../model/rovina.js';
 import {obrysyDomu} from '../model/obrysDomu.js';
@@ -17,7 +17,7 @@ const stred = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], hranyObrysu = B 
 const odCiary = ([P, Q], X) => { const u = jednotkovy(odcitaj(Q, P)), e = odcitaj(X, P); return {k: Math.abs(vektorovy(u, e)), t: skalar(u, e), L: dlzka(odcitaj(Q, P))}; }, naHrane = (H, X, vola = NA_CIARE) => { const {k, t, L} = odCiary(H, X); return k <= vola && t >= -vola && t <= L + vola; };
 const rovnobezne = (a, b) => Math.abs(vektorovy(jednotkovy(a), jednotkovy(b))) < 0.02;
 
-export function cieleKrovu(prvky, {viditelny, podlazie, pd, bez = new Set(), zaciatok = false, konce = () => null}) {
+export function cieleKrovu(prvky, {viditelny, podlazie, pd, bez = new Set(), zaciatok = false, stranou = null, konce = () => null}) {
   const body = [], hrany = [], bod = (X, z, druh, por) => body.push([X[0], X[1], z, druh, por]), naPodlazi = (typ, druh = typ) => { const V = prvky.filter(p => p.typ === typ && viditelny(p, druh)), L = V.filter(p => p.pd === pd); return L.length ? L : V; };
   const steny = naPodlazi('stena'), vrch = w => podlazie(w.pd).z + w.v, obrysy = steny.length ? obrysyDomu(steny).flatMap(hranyObrysu) : [], vonku = [];
   // obrys domu: rohy, stredy strán a kde naň dosadajú priečne steny (os, potom líca)
@@ -36,7 +36,7 @@ export function cieleKrovu(prvky, {viditelny, podlazie, pd, bez = new Set(), zac
   // čiary používateľa (pomôcky na kladenie) majú prednosť ako obrys domu
   const K = prichytenie(prvky.filter(p => jeKresba(p) && CIARY.has(p.typ)), {viditelny, podlazie, bez, priesecniky: false}); body.push(...K.body.map(b => [...b.slice(0, 4), ROH])); hrany.push(...K.hrany.map(([P, Q, z]) => [P, Q, z, false, ROH, [P, Q]]));
   // nakreslený krov: jeho čiary; konce a stredy až pri druhom bode – na mieste, kde už krov stojí, sa ďalší nezačína
-  const osi = []; for (const p of prvky) { if (!JE_KROV(p.typ) || p.pd !== pd || !viditelny(p, p.typ) || bez.has(p.id)) continue; const z = podlazie(p.pd).z + podlazie(p.pd).h, [A, B] = konce(p.id) || [p.a, p.b]; osi.push([A, B, z, true, KROV]); if (!zaciatok) { bod(A, z, 'koncove', KROV); bod(B, z, 'koncove', KROV); bod(stred(A, B), z, 'stredy', KROV); } }
+  const osi = []; if (!stranou) for (const p of prvky) { if (!JE_KROV(p.typ) || p.pd !== pd || !viditelny(p, p.typ) || bez.has(p.id)) continue; const z = podlazie(p.pd).z + podlazie(p.pd).h, [A, B] = konce(p.id) || [p.a, p.b]; osi.push([A, B, z, true, KROV]); if (!zaciatok) { bod(A, z, 'koncove', KROV); bod(B, z, 'koncove', KROV); bod(stred(A, B), z, 'stredy', KROV); } }
   const L = zaciatok ? hrany : hrany.concat(osi); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const X = prienik(L[i], L[j]); if (X) bod(X, L[i][2], 'priesecnik', Math.max(L[i][4], L[j][4])); }
-  return {body, hrany: hrany.concat(osi), kruhy: K.kruhy};
+  return {body, hrany: stranou ? hrany.filter(([P, Q]) => rovnobezne(odcitaj(Q, P), stranou)) : hrany.concat(osi), kruhy: K.kruhy};
 }
