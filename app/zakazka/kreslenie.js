@@ -33,6 +33,7 @@ import {navrhKrovu, navrhPanel, bodRadu, drevoPod} from './kreslenieKrovu.js';
 import {JE_KROV} from '../model/dreva.js';
 import {novaStrecha, vyskaOdkvapu, nazovOdkvapu, upravStrechu} from '../model/odkvap.js';
 import {pasStrechy} from './pasStrechy.js';
+import {obrysyDomu, domPod} from '../model/obrysDomu.js';
 import {UI, NASTROJE_PRVKOV as NP} from '../prvky/prvky.js';
 import {zasah} from './zasah.js';
 import {hlasenie as hlasenieNaPloche} from './hlasenie.js';
@@ -163,7 +164,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     else if (NP[nastroj] && K) { const N = NP[nastroj].navrh(ctxN(), body, K); m3.docasne(N && !N.chyba && N.prvky || null, N && N.ids || [], N && N.typy); m3.nad(N && N.nad || null); popis = N && (N.chyba || N.popis); if (N && N.ciary) for (const L of N.ciary) nahlad.add(lomena(L.map(b => vb(b, z)), UCHOP.lic, 999)); }
     else if (nastroj === 'panel' && K) { const N = navrhPanel(S.p.model, K, moznosti.panel, {pd: pd().id, hl: Z.hladina().id}); m3.docasne(N.chyba ? null : N.prvky, N.chyba ? [] : [N.id]); popis = N.chyba || N.popis; }
     else if (JE_KROV(nastroj) && body.length && K) { const N = novyKrov(K); m3.docasne(N.prvky, N.ids); popis = N.popis(m3.krov()); }
-    else m3.docasne(null);
+    else { m3.docasne(null); const dom = obrysPodKurzorom(); if (dom) { nahlad.add(lomena(dom.map(b => v3(b, z)), UCHOP.lic, 999, true)); popis = 'celý dom'; } }
     if (K && druh && !pisane) nahlad.add(Object.assign(new THREE.Points(new THREE.BufferGeometry().setFromPoints([vb(K, z)]), ZNACKY[druh]), {renderOrder: 1002}));      // značka prichytenia
     const vod = (Q, X) => { nahlad.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(Q, z)]), zdrojM)); nahlad.add(lomena([v3(Q, z), v3(X, z)], vodM)); };
     if (K && vodidlo && !pisane) vod(vodidlo, K);
@@ -212,6 +213,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
       if (body.length > (nastroj === 'srafa' ? 2 : 1) && p[0] === body[0][0] && p[1] === body[0][1]) return dokonciKresbu(null, true);      // čiara, šrafa: klik na prvý bod = uzavretá
       body.push(p);
     } else if (nastroj === 'strecha') {
+      const dom = obrysPodKurzorom(); if (dom) { body = dom.map(q => q.slice()); return dokonciStrechu(); }
       if (body.length >= 3 && p[0] === body[0][0] && p[1] === body[0][1]) return dokonciStrechu();
       if (!body.some(b => b[0] === p[0] && b[1] === p[1])) body.push(p);
     }
@@ -270,6 +272,10 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   // uzavretý obrys: pás pri kurzore (sklon, presah, odkvap), plocha ukazuje strechu, ako vznikne; Enter alebo klik do plochy ju uloží
   let pas = null;
   const bezZbytocnych = s => { uprat(s); return s; };
+  // celý dom jedným klikom: kurzor voľne vnútri uzavretých stien (nie na rohu ani na čiare), nad ktorými ešte strecha nie je → obrys = vonkajší líc stien
+  let domy = null; S.naZmenu(() => { domy = null; }); Z.naZmenu(() => { domy = null; });
+  function obrysPodKurzorom() { if (nastroj !== 'strecha' || body.length || !kurzor || prichytene) return null; const P = S.p.model.prvky.filter(p => pdId(p.pd) === pd()); if (!domy) domy = obrysyDomu(P.filter(p => p.typ === 'stena' && Z.viditelny(p, 'stena')));
+    return P.some(p => p.typ === 'strecha' && domPod([p.body], kurzor)) ? null : domPod(domy, kurzor); }
   const strecha = () => bezZbytocnych({id: noveId(S.p.model.prvky, 'r'), ...novaStrecha(S.p.model, moznosti.strecha, {pd: pd().id, hl: Z.hladina().id, body: obrysStrechy(body)})});
   function dokonciStrechu() {
     const R = plochyStrechy(strecha(), 0); if (R.chyba) { hlasenie(R.chyba); return; }

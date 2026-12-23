@@ -145,7 +145,8 @@ function uzol(w, k, V, cast, steny) {
     return [R[(i - 1 + n) % n], R[(i + 1) % n]].reduce((B, q) => q === a || q === b ? B : poPokos(B, q), K);      // vedľajšia stena na tej istej strane dvojice: medzi nimi pokos
   }
   // pokos medzi všetkými: k susedným stenám po uhlopriečky, v strede bod uzla (pri medzere nad 180° rovný koniec)
-  const p = R[(i - 1 + n) % n], q = R[(i + 1) % n], vlavo = vektorovy(me.d, q.d) > 1e-9 || skalar(me.d, q.d) > 0.999, vpravo = vektorovy(p.d, me.d) > 1e-9 || skalar(p.d, me.d) > 0.999;
+  // vonkajší roh (medzera nad 180°) sa vyplní ako v rohu dvoch stien; len pri veľmi ostrom uhle (medzera nad 360° − POKOS_MIN) je koniec rovný; pomúrnica rôzne vysokých stien tiež
+  const medzera = (a, b) => { const f = (Math.atan2(vektorovy(a.d, b.d), skalar(a.d, b.d)) * 180 / Math.PI + 360) % 360; return f < 1e-6 ? 360 : f; }, p = R[(i - 1 + n) % n], q = R[(i + 1) % n], roh180 = (a, b, r) => { const f = medzera(a, b); return f <= 180 + 1e-6 || f <= 360 - POKOS_MIN && !(cast === 'pom' && rozneVysky(w, r.o)); }, vlavo = roh180(me, q, q), vpravo = roh180(p, me, p);
   const os = r => Math.abs(vektorovy(me.d, r.d)) > 1e-6 ? jednotkovy(plus(me.d, r.d)) : me.m, blizky = (X, r, s) => X && Math.hypot(...odcitaj(X, P)) < 3 * Math.max(me.o.t, r.o.t) ? X : priesecnik(...lic(me, s), P, os(r));      // roh ďaleko za uzlom (skoro priamka, rôzne hrúbky): každá stena po os medzi nimi
   return [(vpravo && blizky(roh(p, 1, me, -1), p, -1)) || plus(P, me.m, fo(me, -1)), P, (vlavo && blizky(roh(me, 1, q, -1), q, 1)) || plus(P, me.m, fo(me, 1))];
 }

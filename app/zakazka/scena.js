@@ -66,7 +66,8 @@ export function scena(box) {
   const el = r.domElement;
   el.addEventListener('contextmenu', ev => ev.preventDefault());
   // dvojklik kolieskom = celý pohľad (21. 12. používateľ); stredné tlačidlo prehliadač inak nepoužije (posúvanie stránky)
-  el.addEventListener('mousedown', ev => { if (ev.button === 1) ev.preventDefault(); });
+  // klik, ktorý platí už stlačením, môže otvoriť políčko – prehliadač mu nesmie zobrať kurzor
+  el.addEventListener('mousedown', ev => { if (ev.button === 1 || (tah && tah.rezim === 'hned')) ev.preventDefault(); });
   el.addEventListener('pointerdown', ev => { if (ev.button === 1) { const t = performance.now(); if (t - stredne < DVOJKLIK_MS) { stredne = 0; dvojklikKolieska(); } else stredne = t; } el.setPointerCapture(ev.pointerId); tah = {zmysel: Math.cos(elev) < 0 ? -1 : 1, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0 && !(ev.ctrlKey || ev.metaKey), okno: ev.button === 0 && (pohlad === '2d' || ev.ctrlKey || ev.metaKey), stoji: pohlad === '2d' && ev.button === 2, tlacidlo: ev.button, hlbka: hlbkaPod(ev), ev, cas: performance.now(), rezim: ev.button === 0 ? stlacenie(ev) : null}; if (tah.rezim === 'hned') klik(ev); });      // 2D: pravé = len klik
   el.addEventListener('pointermove', ev => {
     if (!tah || tah.rezim === 'hned') { pohyb(ev); return; } if (!tah.zacal) { const d = Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0); if (d <= KLIK_PX || (tah.tlacidlo !== 1 && d <= RYCHLY_PX && performance.now() - tah.cas < RYCHLY_MS)) return; tah.zacal = true; if (tah.rezim === 'tahaj') tahanie('zaciatok', tah.ev); }
