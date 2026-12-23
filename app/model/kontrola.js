@@ -43,10 +43,22 @@ function hlavnySmer(W) {
   const S = new Map(); for (const w of W) { const k = Math.round(uhol90(w) * 5) % 450, x = S.get(k) || S.set(k, {L: 0, w}).get(k); x.L += dlzkaSteny(w); if (dlzkaSteny(w) > dlzkaSteny(x.w)) x.w = w; }
   const [naj] = [...S.values()].sort((a, b) => b.L - a.L); return naj ? uhol90(naj.w) : 0;
 }
+// čiara a → b skoro v niektorom zo smerov (° po štvrť otáčke) = omyl ruky → {d (o koľko °), o (o koľko mm na konci), b (rovný koniec)} | null
+function krivo({a, b}, smery, H) {
+  const e = odcitaj(b, a), D = smery.map(z => { const d = uholSmeru(e) - z; return d - 90 * Math.round(d / 90); }), d = D.reduce((p, q) => Math.abs(q) < Math.abs(p) ? q : p), r = -d * Math.PI / 180, o = Math.round(dlzka(e) * Math.abs(Math.sin(r))); if (Math.abs(d) > H.uhol || o < KRIVA) return null;
+  const c = Math.cos(r), s = Math.sin(r); return {o, text: `${Math.abs(d).toFixed(2).replace('.', ',')}° (${mm(o)})`, b: plus(a, [e[0] * c - e[1] * s, e[0] * s + e[1] * c])};
+}
 function krive(W, H) {
-  const hl = hlavnySmer(W); return W.flatMap(w => { const v = odcitaj(w.b, w.a), L = dlzka(v), f = uholSmeru(v), D = [0, hl].map(z => { const d = f - z; return d - 90 * Math.round(d / 90); }), d = D.sort((a, b) => Math.abs(a) - Math.abs(b))[0]; if (Math.abs(d) > H.uhol) return [];
-    const o = Math.round(L * Math.abs(Math.sin(d * Math.PI / 180))); if (o < KRIVA) return [];
-    return [nalez('stavba', [w.id], `${Z(w.id)} je krivá o ${Math.abs(d).toFixed(2).replace('.', ',')}° (${mm(o)})`, 'Vyrovnať', m => { const x = najdi(m, w.id); if (!x) return; const e = odcitaj(x.b, x.a), r = -d * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); posunKoniec(m.prvky, x, 'b', plus(x.a, [e[0] * c - e[1] * s, e[0] * s + e[1] * c])); })]; });
+  const S = [0, hlavnySmer(W)]; return W.flatMap(w => { const k = krivo(w, S, H); return k ? [nalez('stavba', [w.id], `${Z(w.id)} je krivá o ${k.text}`, 'Vyrovnať', m => { const x = najdi(m, w.id); if (x) posunKoniec(m.prvky, x, 'b', k.b); })] : []; });
+}
+// krov nakreslený skoro kolmo na steny: na obrazovke to nevidno, dĺžky dreva áno; čo ide rovnobežne s niektorou stenou alebo hranou strechy, je v poriadku. Rad krivo o to isté = jeden riadok
+const V_KROVE = {vaznik: 'vazniky', krov: 'krov', vaznica: 'krov', nosnik: 'krov'}, MENO = {krov: 'Krokva', vaznica: 'Väznica', nosnik: 'Nosník'};
+function krivyKrov(P, W, H, V) {
+  const K = P.filter(p => V_KROVE[p.typ] && dlzka(odcitaj(p.b, p.a)) >= DROBNA); if (!K.length) return [];
+  const S = [0, hlavnySmer(W), ...W.map(uhol90), ...P.filter(p => p.typ === 'strecha').flatMap(r => r.body.map((a, i) => uholSmeru(odcitaj(r.body[(i + 1) % r.body.length], a))))], M = new Map(), rovno = p => krivo(p, S, H);
+  for (const p of K) { const k = rovno(p); if (!k) continue; const x = V.find(q => q.p.id === p.id), text = `${p.typ === 'vaznik' ? x && x.znacka || p.tid : MENO[p.typ]} je krivo o ${k.text}`, q = M.get(text); if (q) { q.ids.push(p.id); continue; }
+    const ids = [p.id]; M.set(text, nalez(V_KROVE[p.typ], ids, text, 'Vyrovnať', m => { for (const id of ids) { const y = najdi(m, id), z = y && rovno(y); if (z) y.b = z.b.map(Math.round); } })); }
+  return [...M.values()];
 }
 function steny(W, H) {
   const out = [], dvakrat = new Set();
@@ -92,7 +104,7 @@ function koty(K, H) {      // bod kóty kúsok od modelu: stena sa po okótovan�
 const CASTI = [['drevodom', kontrolaDrevodomu], ['vazniky', kontrolaVaznikov], ['krov', kontrolaKrovu], ...VLASTNE.filter(d => d.kontrola).map(d => ['stavba', d.kontrola])];
 export function kontrola(m, H, V = [], T = []) {
   const pd = p => (m.podlazia.find(x => x.id === p.pd) || m.podlazia[0]).id;
-  return m.podlazia.flatMap(x => { const P = m.prvky.filter(p => pd(p) === x.id), W = P.filter(p => p.typ === 'stena'), K = P.filter(jeKresba); return [...steny(W, H), ...strechy(P.filter(p => p.typ === 'strecha'), W, m), ...kresba(K, H), ...koty(K, H)]; })
+  return m.podlazia.flatMap(x => { const P = m.prvky.filter(p => pd(p) === x.id), W = P.filter(p => p.typ === 'stena'), K = P.filter(jeKresba); return [...steny(W, H), ...strechy(P.filter(p => p.typ === 'strecha'), W, m), ...krivyKrov(P, W, H, V), ...kresba(K, H), ...koty(K, H)]; })
     .concat(CASTI.flatMap(([sekcia, f]) => f(m, V, T).map(k => ({sekcia, ...k}))));
 }
 // opraví všetko, čo má v sekcii jednoznačné riešenie; po každej oprave sa hľadá znova (oprava jednej steny mení susedné)
