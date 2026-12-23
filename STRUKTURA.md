@@ -36,7 +36,7 @@ app/
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     kreslenieKrovu.js       väzník, priečna väzba, väznica: čiara + rad po kurzor (náhľad aj výsledok), chytenie úzkeho dreva v pôdoryse
     pasPonuky.js            pás ponuky nad dolnou lištou (jeden pre krov aj spoje)
-    ponuka.js               ponuka pri kreslení krovu: bledý návrh a pás s Enter (číslo ho mení, Esc zahodí) · ponukyKrovu.js čo sa ponúkne: celý rad, valbové konce, rovnaké miesta · pamatKrovu.js rozmery a rozostupy ako naposledy (tlačidlo v paneli)
+    ponuka.js               ponuka pri kreslení krovu (zásady a meranie: RYCHLOST.md): bledý návrh a pás s Enter (číslo ho mení, Esc zahodí) · ponukyKrovu.js čo sa ponúkne: celý rad, valbové konce, rovnaké miesta · pamatKrovu.js rozmery a rozostupy ako naposledy (tlačidlo v paneli)
     pravyKrov.js            pravý panel krovu: rad, typ (spoločný pre všetky kusy), odpojenie, rozostup, osadenie strechy, dosadnutie väznice
     pravyKlasika.js         riadky klasického krovu: časti väzby, hrebeň a koniec krokvy, rad s plnými väzbami, konce väznice
     uchopyKrovu.js          úchopy krovu v pôdoryse: konce po čiare, stred kolmo
