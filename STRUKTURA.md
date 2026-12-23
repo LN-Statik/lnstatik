@@ -30,6 +30,10 @@ app/
     kreslenieKrovu.js       väzník, priečna väzba, väznica: čiara + rad po kurzor (náhľad aj výsledok), chytenie úzkeho dreva v pôdoryse
     pravyKrov.js            pravý panel krovu: rad, typ (spoločný pre všetky kusy), odpojenie, rozostup, osadenie strechy, dosadnutie väznice
     uchopyKrovu.js          úchopy krovu v pôdoryse: konce po čiare, stred kolmo
+    pravyStena.js           pravý panel drevenej steny: typ (skladba rámu, vrstvy) spoločný pre všetky jeho steny, raster, panely, značka
+    stena3d.js              murivo s otvormi, drevená stena (pôdorys, 3D, vrstvy), značky okna a dverí, značka steny AW01
+    strop3d.js              strop a otvor v strope na ploche (v pôdoryse priesvitné), záklop
+    uchopyOtvorov.js        úchopy okna a dverí: posun po stene, šírka; kóty počas ťahania
     zasah.js                čo je pod kurzorom (kresba) a vo výberovom okne
     polia.js                spoločné riadky panelov (číslo, dvojica, prepínač, nadpis časti)
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
@@ -43,14 +47,16 @@ app/
     spravca.js              Správca projektu: Projekt (údaje + nový projekt) · Otvoriť · Import · Umiestnenia · Licencie (len správca); bez projektu sa nedá zavrieť; verzia
     otvorit.js              karty Otvoriť (projekty .lns), Import (zákazka → .lns) a Umiestnenia (priečinky v PC)
     dolna.js                dolná lišta V2 (jeden panel, pevná šírka): Výber · režimy · nástroje režimu · pomôcky a pohľad
-    nastroje.js             zoznam nástrojov po režimoch (Stavba · Krov · Kresba · Kóty · Úpravy) – pre dolnú lištu aj príkazové pole
+    nastroje.js             zoznam nástrojov po režimoch (Stavba · Krov · Drevodom · Kresba · Kóty · Úpravy) – pre dolnú lištu aj príkazové pole
     prikaz.js               príkazové pole hore na ploche (napíš nástroj, Enter)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
     medze.js                rozumné medze pohľadu (model sa nedá odsunúť ani oddialiť preč) – scéna aj rez
     okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
     kolizieOkno.js          kolízie modelu: názvy prvkov do viet, zoznam v okne dolnej lišty
-  rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu)
+  prvky/                    obrazovka ďalších druhov prvkov (nástroj, panel, úchopy; zoznam prvky.js): stlp.js · otvor.js okno a dvere · strop.js strop, otvor v strope, výlez
+  rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu, drevenú stenu)
+    stena.js                pohľad na drevenú stenu: rám s kótami a číslami kusov, úpravy stojok a otvorov · stenaBok.js jeho panel s výpisom
     osi.js                  osi reziva orezané na vlastné drevo
     tvarPasu.js             tvar celého pásu jedným klikom (rovný, špic, rovina, oblúk; horný aj oblúk)
     sumernost.js            os súmernosti: každá zmena aj na druhej strane (väzník aj priečna väzba)
@@ -58,6 +64,17 @@ app/
   model/                    ── MODEL (čisté výpočty v mm, bez kreslenia)
     rovina.js               rovinná geometria (priesečník, vypuklosť, orezanie polrovinou)
     steny.js                telesá stien a pomúrnic: roh L pokos, T, uzol (rovná dvojica prechádza, inak pokos medzi všetkými)
+    ── drevodom (rozhodnutia, čísla a zdroje: DREVODOM.md) – KNOW-HOW, časom na server
+    typSteny.js             typ drevenej steny (skladba rámu), predvolené typy a medze hodnôt
+    ram.js                  rám jednej steny z pravidiel typu: konce, otvory, styky, raster, prah a vrch, chyby
+    drevostena.js           drevené steny v modeli: rámy (s pamäťou), rohy, značky AW / IW, čísla kusov, panely, kontrola
+    upravyRamu.js           ručné úpravy rámu (len odchýlky): stojka pridaná, posunutá, zrušená, vrátená
+    castiSteny.js           čo sa meria po čiare steny (otvory, vlastné stojky, rohy): obrátenie, rozdelenie, spojenie
+    otvory.js               okná a dvere ako časť steny (murovanej aj drevenej); držia miesto pri zmene dĺžky
+    miestoOtvoru.js         kam sa otvor zmestí a od čoho sa meria (roh, priečna stena, iný otvor)
+    oplastenie.js           vrstvy steny a záklop stropu: kam siahajú, m², dosky
+    strop.js                strop: stropnice, čelá, výmeny pri otvore; výlez medzi väzníkmi; podpery
+    prvky.js                rozhranie ďalších druhov prvkov (stĺp, strop…)
     obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
     podklad.js              čo je na čiare väzby nad ňou (strecha) a pod ňou (steny, pomúrnice)
@@ -124,6 +141,7 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   migrations/               tabuľky jadra
   test/jadro.test.mjs       39 kontrol servera vrátane útokov (npm test)
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
+  test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty`
 tools/
   kontrola.mjs              stráži hranice jadra a bezpečnosť (pred nasadením 0 chýb)
   vplyv.mjs                 čo zmena súboru ovplyvní
