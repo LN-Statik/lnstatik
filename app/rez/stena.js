@@ -36,7 +36,7 @@ function kresli(x, V, D, {vyber, filter, vsetky, nastroj}) {
   if (kratke.length && !vklada) out.push(...retaz(kratke.flatMap(q => q.r), Y(t.z0 - RAD))); if (O.length && !vklada) out.push(...retaz(O.flatMap(o => [o.s, o.s + o.w]), Y(t.z0 - 2 * RAD))); out.push(kota(V, L0, L1, Y(t.z0 - 3 * RAD)));
   const lavy = Math.min(X(L0), X(L1)), pravy = Math.max(X(L0), X(L1)), vysky = (Z, px) => Z.slice(1).map((z, i) => z - Z[i] > 1 ? kotaZ(V, Z[i], z, px, zmesti(z - Z[i])) : null);
   out.push(...vysky([t.z0, t.zv, t.vrch], lavy - RAD * k), ...vysky([t.z0, t.vrch], lavy - 2 * RAD * k)); [...new Set(O.map(o => o.p + '|' + (o.p + o.h)))].slice(0, 4).forEach((q, i) => { const [p, h] = q.split('|').map(Number); out.push(...vysky([t.z0, ...(p > 0 ? [t.z0 + p] : []), t.z0 + h, t.vrch], pravy + (i + 1) * RAD * k)); });
-  for (const o of O) { const z = t.z0 + o.p, px = Math.min(X(o.s), X(o.s + o.w)); if (o.w * k > 46) out.push(kota(V, o.s, o.s + o.w, Y(z + Math.min(220, o.h / 4)), zmesti(o.w))); if (o.h * k > 60 && o.w * k > 46) out.push(kotaZ(V, z, z + o.h, px + Math.min(26, o.w * k / 4), zmesti(o.h))); }
+  for (const o of O) { const z = t.z0 + o.p, px = Math.min(X(o.s), X(o.s + o.w)); if (o.w * k > 46) out.push(kota(V, o.s, o.s + o.w, Y(z + Math.min(220, o.h / 4)), zmesti(o.w))); if (o.h * k > 60 && o.w * k > 46) out.push(kotaZ(V, z, z + o.h, px + Math.min(26, o.w * k / 4), zmesti(o.h), true)); }
   if (!filter || vyber.druh) for (const q of D.uchopy(x, vyber)) out.push(s('circle', {cx: X(q.s), cy: Y(q.z), r: 3.2, class: 'rz-uzol obrys' + (vyber.uchop === q.kluc ? ' on' : ''), 'data-uzol': q.kluc}));
   return out.filter(Boolean);
 }
