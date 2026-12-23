@@ -19,9 +19,9 @@ import {pravyPanel} from './pravy.js';
 import {projektKarta} from './projektKarta.js';
 import {skladKarta} from './sklad.js';
 import {rez} from '../rez/rez.js';
-import {vykresy} from '../vykresy/vykresy.js';
 import {diagnostika} from './diagnostika.js';
 
+const priestorVykresov = () => import('../vykresy/vykresy.js');      // načíta sa až pri prvom otvorení výkresov
 const PK = 'lns_pohlad', MK = 'lns_mriezka', ULOZ_PO = 400;      // pohľad a mriežku si pamätá karta; uloženie 0,4 s po poslednej zmene
 
 export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlasenie}) {      // zoznam = projekty pripravené počas načítavania
@@ -44,8 +44,10 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     if (R) { const x = R; R = null; x.zavri(); L.pohlad(pohlad); }
   };
   function otvorVykresy() {
-    if (!P) { chceVykresy = true; return; } if (VY) return; otvorPanel(null); zavriRez(); P.K.nastroj('vyber'); P.K.vyber([]); P.D.krok('pohlad', {k: 'vykres'}); try { sessionStorage.setItem(PK, 'vykres'); } catch (e) { /* nič */ }
-    VY = vykresy(plocha, {stav: P.S, smer3d: SC.smerPohladu, naRez: id => P.naRez(id), subor: P.subor}); L.pohlad('vykres');
+    if (!P) { chceVykresy = true; return; } if (VY) return; otvorPanel(null); zavriRez(); P.K.nastroj('vyber'); if (P.K.vybrane().length) P.K.vyber([]); P.D.krok('pohlad', {k: 'vykres'}); try { sessionStorage.setItem(PK, 'vykres'); } catch (e) { /* nič */ }
+    const caka = VY = {zavri() {}}; L.pohlad('vykres');      // kým sa načíta, dá sa prepnúť inam
+    priestorVykresov().then(({vykresy}) => { if (VY === caka) VY = vykresy(plocha, {stav: P.S, smer3d: SC.smerPohladu, naRez: id => P.naRez(id), subor: P.subor}); })
+      .catch(() => { if (VY === caka) { VY = null; L.pohlad(pohlad); veta('Výkresy sa nepodarilo otvoriť – obnov stránku.'); } });
   }
   function nastav(k) { if (k === 'vykres') return otvorVykresy(); zavriRez(); pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) { P.Z.nastav(st => { st.pohlad = k; }); P.m3.pohlad(k); } }
   nastav(pohlad); L.ohlasenie(caka);

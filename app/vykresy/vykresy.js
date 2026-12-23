@@ -1,7 +1,7 @@
 // Výkresy = tretí priestor vedľa 2D a 3D: listy papiera, na ktoré sa voľne ukladajú pohľady z modelu v mierke, kóty, texty a tabuľky; jedným tlačidlom PDF. Nič sa nekreslí samo – čo na liste je, vložil používateľ.
 //   Koliesko približuje k bodu, stredné / pravé tlačidlo posúva, dvojklik kolieskom = celý list – ako všade. Mierku pohľadu koliesko nikdy nezmení.
 //   Kým na liste nič nie je, v projekte sa neukladá nič; prvý list vznikne prvou zmenou.
-// Vlastník: tento súbor (list, pohľad na papier, výber, prekreslenie); čo na liste je a ako vyzerá počíta model/vykresy/, kreslí platno.js, myš mys.js, nástroje kresli.js, zmeny akcie.js, lišta lista.js, listy listy.js, panel bok.js.
+// Vlastník: tento súbor (list, pohľad na papier, výber, prekreslenie); čo na liste je a ako vyzerá počíta model/vykresy/, kreslí platno.js, prichytenie chytanie.js, myš mys.js, nástroje kresli.js, zmeny akcie.js, lišta lista.js, listy listy.js, panel bok.js.
 // Zvonka vykresy(plocha, {stav, smer3d() → [azimut, náklon] °, naRez(id), subor}) → {zavri()}.
 import {h} from '../spolocne/ui.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
@@ -17,6 +17,7 @@ import {em} from '../model/vykresy/pismo.js';
 import {platno} from './platno.js';
 import {obrazky3d} from './obraz3d.js';
 import {akcie} from './akcie.js';
+import {chytanie} from './chytanie.js';
 import {kresli} from './kresli.js';
 import {pisanie} from './pisanie.js';
 import {mys, vZasahu} from './mys.js';
@@ -61,7 +62,7 @@ export function vykresy(plocha, {stav: S, smer3d, naRez, subor}) {
     znacky, ozvi, naZmenu(f) { posluchaci.push(f); },
   };
   function veta(t, trieda, rola) { if (hlas) hlas.remove(); const e = hlas = h('p', {trieda, role: rola}, t); koren.append(e); clearTimeout(hlasT); hlasT = setTimeout(() => { e.remove(); if (hlas === e) hlas = null; }, 3500); }
-  A.akcie = akcie(A); const PI = pisanie(koren, A), KR = kresli(A, PI), M = mys(A, PI);
+  A.akcie = akcie(A); const PI = pisanie(koren, A), CH = chytanie(A), KR = kresli(A, PI, CH), M = mys(A, PI, CH);
 
   // ── prekreslenie: najviac raz za snímok
   let raf = 0; const prekresli = () => { if (!raf) raf = requestAnimationFrame(prekresliHned); };

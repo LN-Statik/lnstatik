@@ -1,9 +1,11 @@
 // Výber a ťahanie na liste: klik = výber (Shift pridá), ťahanie = posun s prichytením k iným pohľadom, úchopy na okrajoch pohľadu = výrez, stredový úchop alebo dvojklik do pohľadu = posun obsahu pod výrezom (mierka sa nikdy nemení), úchopy kresby ako na ploche.
 //   Úchop sa dá ťahať, alebo klik zoberie a ďalší klik položí (ako všade v appke); Esc vráti. Prázdne miesto + ťahanie = výber oknom (zľava celé vnútri, sprava aj dotyk).
-// Vlastník: tento súbor; zvonka mys(A, pisanie) → {dolu(ev), pohyb(ev), hore(ev), dvojklik(ev), zrus() → true (niečo sa zrušilo), klaves(ev) → true, znacky() → prvky náhľadu, tip(), obsah() → id pohľadu, ktorého obsah sa posúva, nadId() (čo je pod kurzorom), zabudni() – iný list}, vZasahu(A, px, py) → vrstva | null.
+// Vlastník: tento súbor; zvonka mys(A, pisanie, chytanie) → {dolu(ev), pohyb(ev), hore(ev), dvojklik(ev), zrus() → true (niečo sa zrušilo), klaves(ev) → true, znacky() → prvky náhľadu, tip(), obsah() → id pohľadu, ktorého obsah sa posúva, nadId() (čo je pod kurzorom), zabudni() – iný list}, vZasahu(A, px, py) → vrstva | null.
 import {s} from '../spolocne/ui.js';
 import {uchopyKresby, navrhKresby, popisKresby} from '../zakazka/uchopyKresby.js';
-import {upravKotu, rad} from '../model/koty.js';
+import {upravKotu, rad, odstup} from '../model/koty.js';
+import {jeKresba} from '../model/kresba.js';
+import {znackaRezu} from '../rez/kresba.js';
 import {klucBodu} from '../model/vykresy/body.js';
 import {naPapier, zPapiera, vyrezPohladu, posunObsah, zmenVyrez} from '../model/vykresy/pohlad.js';
 import {cielePohladu, prichyt} from '../model/vykresy/miesto.js';
@@ -12,6 +14,7 @@ import {PAPIER} from '../model/vykresy/kresbaListu.js';
 
 const DOSAH = 6, UCHOP = 8, POHYB = 4, CHYT = 7, DVOJKLIK = 400, KRAJ = 5;      // px: zásah kresby, úchopu, začiatok ťahania, prichytenie; ms; najmenší výrez v mm papiera
 const kUsecke = (p, a, b) => { const e = [b[0] - a[0], b[1] - a[1]], L2 = e[0] * e[0] + e[1] * e[1] || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / L2)); return Math.hypot(p[0] - a[0] - e[0] * t, p[1] - a[1] - e[1] * t); };
+const mm = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK');
 const vRame = ([x, y], r, o = 0) => x >= r[0] - o && x <= r[2] + o && y >= r[1] - o && y <= r[3] + o;
 const vMnoho = (p, B) => { let d = false; B.forEach((a, i) => { const b = B[(i + B.length - 1) % B.length]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) d = !d; }); return d; };
 // kresba podľa vzdialenosti od čiar a textov, ostatné podľa obdĺžnika; navrchu pečiatka, tabuľky, kresba, potom najmenší pohľad pod kurzorom
@@ -21,8 +24,8 @@ export function vZasahu(A, px, py) {
   const plocha = w => (w.ram[2] - w.ram[0]) * (w.ram[3] - w.ram[1]); return L.filter(w => w.typ === 'pohlad' && (vRame(P, w.ram, o) || (w.nazov && w.nazov.some(t => vMnoho([P[0] - w.o[0], P[1] - w.o[1]], rohyTextu(t)))))).sort((a, b) => plocha(a) - plocha(b))[0] || null;
 }
 
-export function mys(A, pisanie) {
-  let tah = null, nad = null, okno = null, obsahId = null, vod = [], klik = {id: null, cas: 0}, popis = '', pisane = '';      // tah má uprav (posun → zmena listu), od (px), P0 a P (bod papiera na začiatku a teraz)
+export function mys(A, pisanie, CH) {
+  let tah = null, nad = null, okno = null, obsahId = null, vod = [], klik = {id: null, cas: 0}, popis = '', pisane = '', znak = null;      // tah má uprav (posun → zmena listu), od (px), P0 a P (bod papiera na začiatku a teraz)
   const jediny = () => { const V = A.vybrate(); return V.length === 1 ? A.prvok(V[0]) : null; };
   const uchopyPohladu = () => { const p = jediny(), w = p && p.typ === 'pohlad' && A.vrstva(p.id); if (!w || w.chyba || obsahId) return []; const [a, b, c, d] = w.ram, x = (a + c) / 2, y = (b + d) / 2; return [...(p.kruh ? [['l', a, y], ['p', c, y], ['h', x, d], ['d', x, b]] : [['l', a, y], ['p', c, y], ['h', x, d], ['d', x, b], ['lh', a, d], ['ph', c, d], ['ld', a, b], ['pd', c, b]]), ['stred', x, y]].map(([k, X, Y]) => ({k, P: [X, Y], w})); };
   const aktualna = p => { const w = A.vrstva(p.id); return w && w.p ? w.p : p; }, rovina = p => p.pd ? A.prvok(p.pd) || PAPIER : PAPIER;
@@ -37,14 +40,24 @@ export function mys(A, pisanie) {
     zacni(px, py, (d, P) => { const Q = [chytZnak(P, 0), chytZnak(P, 1)], q = zPapiera(v0, Q), naj = KRAJ * v0.m, c = c0.slice(); if (v0.kruh) { const s0 = [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2], r = Math.max(naj / 2, 'lp'.includes(u.k) ? Math.abs(q[0] - s0[0]) : Math.abs(q[1] - s0[1])); return l => zmenVyrez(l.prvky.find(p => p.id === id), [s0[0] - r, s0[1] - r, s0[0] + r, s0[1] + r]); }
       if (u.k[0] === 'l') c[0] = Math.min(q[0], c[2] - naj); if (u.k[0] === 'p') c[2] = Math.max(q[0], c[0] + naj); if (/h$/.test(u.k)) c[3] = Math.max(q[1], c[1] + naj); if (/d$/.test(u.k)) c[1] = Math.min(q[1], c[3] - naj); return l => zmenVyrez(l.prvky.find(p => p.id === id), c); }, {svetlo: id});
   }
-  function tahajKresbu(u, px, py) { const p = jediny(), id = p.id, q0 = aktualna(p); zacni(px, py, (d, P) => { const K = zPapiera(u.R, P), dl = pisane ? parseFloat(pisane.replace(',', '.')) * (u.R === PAPIER ? PAPIER.m : 1) || null : null; return l => { const L = l.prvky.map(x => x.id === id ? JSON.parse(JSON.stringify(q0)) : x), N = navrhKresby(L, u, K, dl); popis = u.R === PAPIER ? '' : popisKresby(u, N); l.prvky = N; const n = N.find(x => x.id === id), g = p.pd ? A.G(u.R) : null, i = +u.k.slice(1); if (n.kl && u.k[0] === 'v' && i < 2) { const R = p.typ === 'kota' ? rad(N, id).map(x => N.find(z => z.id === x)) : [n]; for (const x of R) x.kl = x.body.map((b, j) => x.typ === 'kota' && j > 1 ? null : g ? klucBodu(g, b) : null); } }; }, {popis: () => pisane ? pisane + ' mm' : popis, cislo: true}); }
+  // úchop kresby: chytá sa na to isté ako pri kreslení; mení sa len kresba v tej istej rovine. Napísané číslo je dĺžka v rovine kresby, pri polohe kóty odstup v mm na papieri
+  function tahajKresbu(u, px, py) {
+    const p = jediny(), id = p.id, q0 = aktualna(p), R = u.R, poloha = p.typ === 'kota' && u.k === 'v2', i = +u.k.slice(1), jednotka = poloha ? R.m : R === PAPIER ? PAPIER.m : 1;
+    zacni(px, py, (d, P) => {
+      const [x, y] = A.naPx(P), K0 = zPapiera(R, P), c = poloha ? CH.poloha(R, {...q0, body: [q0.body[0], q0.body[1], K0]}, x, y, rad(A.l().prvky, id)) : CH.bod(R, x, y, {a: u.pevny === u.bod ? null : u.pevny, bez: id}), dl = pisane ? parseFloat(pisane.replace(',', '.')) * jednotka || null : null; znak = c.znak && [c.znak, naPapier(R, c.q)]; vod = c.vod.map(V => V.map(q => naPapier(R, q)));
+      return l => {
+        const L = l.prvky.map(q => q.id === id ? JSON.parse(JSON.stringify(q0)) : q), nove = new Map(navrhKresby(L.filter(q => jeKresba(q) && (q.pd || null) === (p.pd || null)), u, c.q, dl).map(q => [q.id, q])), n = nove.get(id); l.prvky = L.map(q => nove.get(q.id) || q); popis = poloha ? mm(odstup(n) / R.m) + ' mm od obrysu' : R === PAPIER ? '' : popisKresby(u, [n]);
+        if (n.kl && u.k[0] === 'v' && !poloha) for (const q of p.typ === 'kota' ? rad(l.prvky, id).map(z => nove.get(z)) : [n]) q.kl = q.body.map((b, j) => (q.typ === 'kota' && j > 1) || R === PAPIER ? null : klucBodu(A.G(R), b));
+      };
+    }, {popis: () => pisane ? pisane + ' mm' : popis, cislo: true});
+  }
   function tahajVybrane(px, py) {
     const ids = A.vybrate(), W = ids.map(i => A.vrstva(i)).filter(w => w && w.typ !== 'peciatka'); if (!W.length) return; const p = jediny(); if (p && p.typ === 'kota') { const R = rovina(p); return zacni(px, py, (d, P) => l => upravKotu(l.prvky, p.id, 2, zPapiera(R, P))); }
     const hlavna = W.filter(w => w.typ !== 'kresba'), ram = hlavna.length ? hlavna.reduce((o, w) => [Math.min(o[0], w.ram[0]), Math.min(o[1], w.ram[1]), Math.max(o[2], w.ram[2]), Math.max(o[3], w.ram[3])], [1e9, 1e9, -1e9, -1e9]) : null, C = ram && hlavna.length === 1 ? cielePohladu(A.l(), A.vrstvy(), hlavna[0].id) : null, o0 = hlavna.length === 1 && hlavna[0].typ === 'pohlad' ? hlavna[0].o : null;
     zacni(px, py, d => { let e = d; vod = []; if (C) { const n = prichyt(ram.map((q, i) => q + d[i % 2]), o0 && [o0[0] + d[0], o0[1] + d[1]], C, CHYT / A.k()); e = [d[0] + n.d[0], d[1] + n.d[1]]; vod = n.ciary; } return l => A.akcie.posun(l, ids, e); }); }
 
   const prepocitaj = () => { const {P, P0} = tah; tah.zmena = tah.uprav([P[0] - P0[0], P[1] - P0[1]], P); A.nahlad(tah.zmena); };
-  const poloz = () => { const t = tah; tah = null; vod = []; pisane = ''; popis = ''; A.svetlo(null); A.nahlad(null); if (t && t.zmena) A.zmen(t.zmena, true); };
+  const poloz = () => { const t = tah; tah = null; vod = []; znak = null; pisane = ''; popis = ''; A.svetlo(null); A.nahlad(null); if (t && t.zmena) A.zmen(t.zmena, true); };
   return {
     obsah: () => obsahId, tah: () => !!tah,
     dolu(ev) {
@@ -70,14 +83,14 @@ export function mys(A, pisanie) {
       if (w.typ === 'pohlad' && !w.chyba) { if (!vRame(P, w.ram)) return A.pisNazov(p, w); obsahId = p.id; A.vyber([p.id]); A.svetlo(p.id); }
     },
     koniecObsahu() { if (!obsahId) return false; obsahId = null; A.svetlo(null); return true; },
-    zrus() { if (tah) { tah = null; vod = []; pisane = ''; A.svetlo(obsahId); A.nahlad(null); return true; } if (okno) { okno = null; A.znacky(); return true; } if (this.koniecObsahu()) return true; if (A.vybrate().length) { A.vyber([]); return true; } return false; },
+    zrus() { if (tah) { tah = null; vod = []; znak = null; pisane = ''; A.svetlo(obsahId); A.nahlad(null); return true; } if (okno) { okno = null; A.znacky(); return true; } if (this.koniecObsahu()) return true; if (A.vybrate().length) { A.vyber([]); return true; } return false; },
     // číslo počas ťahania úchopu kresby = presná hodnota (dĺžka, odstup, polomer)
     klaves(ev) { if (!tah || !tah.cislo || !tah.P) return false; if (/^[0-9]$/.test(ev.key) || (/^[.,]$/.test(ev.key) && !/[.,]/.test(pisane))) pisane += ev.key; else if (ev.key === 'Backspace') pisane = pisane.slice(0, -1); else if (ev.key === 'Enter') { poloz(); return true; } else return false; prepocitaj(); return true; },
-    zabudni() { nad = null; tah = null; okno = null; obsahId = null; },
+    zabudni() { nad = null; tah = null; okno = null; obsahId = null; znak = null; vod = []; },
     znacky() {
       const N = [], ramik = (r, trieda) => { const [x0, y0] = A.naPx([r[0], r[3]]), [x1, y1] = A.naPx([r[2], r[1]]); return s('rect', {x: x0.toFixed(1), y: y0.toFixed(1), width: (x1 - x0).toFixed(1), height: (y1 - y0).toFixed(1), class: trieda}); }, bod = (P, trieda, r = 4) => { const [x, y] = A.naPx(P); return s('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r, class: trieda}); };
       if (nad && nad.id && !tah) { const w = A.vrstva(nad.id); if (w && w.typ !== 'kresba' && !A.vybrate().includes(w.id)) N.push(ramik(w.ram, 'vk-nad')); } for (const i of A.vybrate()) { const w = A.vrstva(i); if (w && w.typ !== 'kresba') N.push(ramik(w.ram, 'vk-ram' + (obsahId === i ? ' obsah' : ''))); }
-      for (const [a, b] of vod) { const p = A.naPx(a), q = A.naPx(b); N.push(s('path', {d: `M${p}L${q}`, class: 'vk-vod'})); } if (!tah || tah.pohlo === false) { for (const u of uchopyPohladu()) N.push(u.k === 'stred' ? s('path', {d: (([x, y]) => `M${x - 6} ${y}h12M${x} ${y - 6}v12`)(A.naPx(u.P)), class: 'vk-stred' + (nad && nad.k === 'stred' ? ' nad' : '')}) : bod(u.P, 'vk-uchop' + (nad && nad.k === u.k ? ' nad' : ''))); for (const u of uchopyPrvku()) N.push(bod(u.P, 'vk-uchop' + (nad && nad.k === u.k ? ' nad' : ''), 3.5)); }
+      for (const [a, b] of vod) { const p = A.naPx(a), q = A.naPx(b); N.push(s('path', {d: `M${p}L${q}`, class: 'vk-vod'})); } if (znak && tah && tah.pohlo) { const e = znackaRezu(znak[0], A.naPx(znak[1])); if (e) N.push(e); } if (!tah || tah.pohlo === false) { for (const u of uchopyPohladu()) N.push(u.k === 'stred' ? s('path', {d: (([x, y]) => `M${x - 6} ${y}h12M${x} ${y - 6}v12`)(A.naPx(u.P)), class: 'vk-stred' + (nad && nad.k === 'stred' ? ' nad' : '')}) : bod(u.P, 'vk-uchop' + (nad && nad.k === u.k ? ' nad' : ''))); for (const u of uchopyPrvku()) N.push(bod(u.P, 'vk-uchop' + (nad && nad.k === u.k ? ' nad' : ''), 3.5)); }
       if (okno && okno.po) { const [a, b] = [okno.od, okno.po]; N.push(s('rect', {x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), width: Math.abs(a[0] - b[0]), height: Math.abs(a[1] - b[1]), class: 'vk-okno' + (b[0] < a[0] ? ' dotyk' : '')})); } return N;
     },
     tip: () => tah && tah.pohlo && tah.popis ? tah.popis() : '', nadId: () => nad && nad.id,

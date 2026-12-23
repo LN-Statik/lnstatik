@@ -635,9 +635,9 @@ i.zpn-x{display:block}
 .vk-c.rovne{stroke-linejoin:miter;stroke-linecap:butt}
 .vk-svetlo{opacity:.2}
 .vk-vrstvy > .on .vk-c{stroke:#2B6BE4}
-.vk-vrstvy > .on path:not([fill=none]),.vk-vrstvy > .on text{fill:#2B6BE4}
+.vk-vrstvy > .on path:not([fill=none],[fill='#FFFFFF']),.vk-vrstvy > .on text{fill:#2B6BE4}      /* biely podklad čísla ostane biely */
 .vk-vrstvy > .nad .vk-c{stroke:#6F9BEF}
-.vk-vrstvy > .nad path:not([fill=none]),.vk-vrstvy > .nad text{fill:#6F9BEF}
+.vk-vrstvy > .nad path:not([fill=none],[fill='#FFFFFF']),.vk-vrstvy > .nad text{fill:#6F9BEF}
 .vk-nahlad{pointer-events:none}
 .vk-nahlad > *{fill:none}
 .vk-nad{stroke:#8FB3F2}
