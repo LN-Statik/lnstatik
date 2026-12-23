@@ -12,6 +12,8 @@ const ULOZENIE = 125, MODUL = 250, NAJKRATSI = 1500, NAJDLHSI = 8250, VLOZKA = 2
 const bod = q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite), cislo = (v, a, b, z) => Number.isFinite(v) && v >= a && v <= b ? v : z;
 
 export function vyskyDosky(p, prvky) { const V = prvky.filter(w => w.typ === 'stena' && w.pd === p.pd && [0, 0.5, 1].some(t => vObryse(p.body, plus(w.a, odcitaj(w.b, w.a), t)))).map(w => w.v), z = (V.length ? Math.max(...V) : p.vs) + (p.od || 0); return [z, z + p.v]; }
+// steny, na ktorých doska leží (stred steny je pod ňou)
+export const stenyPodDoskou = (p, prvky) => prvky.filter(w => w.typ === 'stena' && w.pd === p.pd && vObryse(p.body, plus(w.a, odcitaj(w.b, w.a), 0.5)));
 export function podlahaNadDoskou(m, p) { const pd = m.podlazia.find(x => x.id === p.pd) || m.podlazia[0], nad = m.podlazia.filter(x => x.z > pd.z).sort((a, b) => a.z - b.z)[0]; return nad ? {nad, d: pd.z + vyskyDosky(p, m.prvky)[1] - nad.z, stoji: m.prvky.some(w => w.typ === 'stena' && w.pd === nad.id && vObryse(p.body, plus(w.a, odcitaj(w.b, w.a), 0.5)))} : null; }
 export function posunPodlahy(m, id, d) { const z = m.podlazia.find(x => x.id === id).z; m.podlazia.filter(x => x.z >= z).forEach(x => { x.z = Math.round(x.z + d); }); }
 export const otvoryDosky = (p, prvky) => prvky.filter(o => o.typ === 'otvorStropu' && o.pd === p.pd && vObryse(p.body, o.a)).map(obdlznikPrvku);

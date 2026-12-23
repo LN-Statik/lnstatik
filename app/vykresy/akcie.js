@@ -67,7 +67,7 @@ export function akcie(A) {
     presun(ids, idL) {
       const odkial = A.l().id; let nov; A.zmenV(V => { const l = V.listy.find(q => q.id === odkial), L = sKresbou(l, ids), S = new Set(L.map(p => p.id)); nov = vlozDo(V, V.listy.find(q => q.id === idL), L, odkial, true); l.prvky = l.prvky.filter(p => !S.has(p.id));
         for (const q of V.listy) for (const p of q.prvky) if (p.det && nov.has(p.det.z) && (p.det.l || q.id) === odkial) naList(p.det, nov.get(p.det.z), idL, q.id); }); A.prepni(idL); A.vyber(ids.map(i => nov.get(i)).filter(Boolean)); },
-    zmaz(ids) { const S = new Set(ids); A.vyber([]); A.zmen(l => { l.prvky = l.prvky.filter(p => !S.has(p.id) && !(jeKresba(p) && p.pd && S.has(p.pd))); }); },
+    zmaz(ids) { const S = new Set(ids); A.vyber([]); A.zmen(l => { if (S.has('peciatka')) l.pec = null; l.prvky = l.prvky.filter(p => !S.has(p.id) && !(jeKresba(p) && p.pd && S.has(p.pd))); }); },
     // zarovnanie vybratých: 'l' | 'sx' | 'p' | 'h' | 'sy' | 'd' podľa prvého vybratého
     zarovnaj(ids, ako) { const W = ids.map(i => A.vrstva(i)).filter(w => w && w.typ !== 'kresba' && w.typ !== 'peciatka'), f = {l: r => r[0], p: r => r[2], sx: r => (r[0] + r[2]) / 2, d: r => r[1], h: r => r[3], sy: r => (r[1] + r[3]) / 2}[ako], x = 'lpsx'.includes(ako); if (W.length < 2) return; const ciel = f(W[0].ram); A.zmen(l => { for (const w of W.slice(1)) { const o = ciel - f(w.ram); B.posun(l, [w.id], x ? [o, 0] : [0, o]); } }); },
     // ── listy

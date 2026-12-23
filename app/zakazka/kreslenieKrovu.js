@@ -1,4 +1,4 @@
-// Kreslenie krovu (22. 12. používateľ: „A má byť hlavné kreslenie“): väzník, priečna väzba aj väznica (pozdĺžna väzba) = čiara (2 body) a rad po kurzor.
+// Kreslenie krovu (22. 12. používateľ: „A má byť hlavné kreslenie“): väzník, priečna väzba aj väznica (pozdĺžna väzba) = čiara (2 body); so zapnutou voľbou Rad (o.rad) ešte rad po kurzor.
 // Náhľad aj výsledok počíta tá istá funkcia. Vlastník: tento súbor; model mení až kreslenie.js.
 // Zvonka typNastroja(typy, druh, moznosti, klasika?, prvky?) → typ, typTu(model, druh, moznosti, podlažie) → typ podľa strechy na podlaží, jednymKlikom(model, druh, moznosti, podlažie) → bool (panel, nárožná a úžľabná krokva klasického krovu: stačí ukázať miesto),
 //   navrhKlikom(model, druh, K, moznosti, {pd, hl}) a navrhPanel(model, K, moznosti, {pd, hl}) → {id, prvky, typy, popis} | {chyba}, navrhKrovu(druh, model, body, K, moznosti, {pd, hl}) → {prvky, ids, typy, b (koniec čiary – námetková sa narovná po spáde), popis(krov), chyba(), platne()}, bodRadu(body, K, L) → bod v kolmej vzdialenosti L na strane K,
@@ -28,7 +28,7 @@ const NAROZNA = 40, jeKlasika = (m, pd) => { const R = m.prvky.filter(p => p.typ
 const rozmerKlasiky = (typy, pred) => { const {ks, kv} = typKrovu(typy), v = PO_HRANE.has(pred) ? NAROZNA : 0; return {ks: ks + v, kv: kv + v, zarez: 30}; };
 export const typTu = (m, druh, o, pd) => typNastroja(m.typy, druh, o, jeKlasika(m, pd), m.prvky);
 export const typNastroja = (typy, druh, o, klas = false, prvky = null) => { const pred = o.pred || PODDRUHY[druh][0][0], klasika = klas && druh === 'krov' && pred !== 'K', L = typyDruhu(typy, druh, pred).filter(t => !klasika || t.zarez > 0); const vyb = L.find(t => t.id === o.tid) || L.filter(t => naNove(t, prvky)).pop(); if (vyb) return vyb;
-  const P = predvolenyTyp(druh, pred), z = L[L.length - 1]; if (klasika) return {...P, ...rozmerKlasiky(typy, pred), id: noveCislo(typy, pred)}; return z ? {...P, ...Object.fromEntries(ZAKLAD.filter(k => z[k] != null).map(k => [k, z[k]])), id: noveCislo(typy, pred)} : P; };
+  const P = predvolenyTyp(druh, pred), z = L[L.length - 1]; if (klasika) return {...P, ...rozmerKlasiky(typy, pred), id: noveCislo(typy, pred)}; return z ? {...P, ...Object.fromEntries(ZAKLAD.filter(k => z[k] != null).map(k => [k, z[k]])), id: noveCislo(typy, pred)} : {...P, id: noveCislo(typy, pred)}; };
 // námetok, nárožný väzník a krokva: a je vždy dolu, nárožný prvok leží presne na nároží a koniec b sa skráti po nosný prvok alebo nárožie (nadvaznost.js)
 export function polovicny(m, typy, typ, a, b, pd, zlom, Pk = podklady(m.prvky, m.podlazia)) {
   const pred = predpona(typ.id); if (!RADI_SA.has(pred)) return {a, b}; const u = jednotkovy(odcitaj(b, a)), nad = Pk.strechaNad(pd, a, u, 0, dlzka(odcitaj(b, a))); if (!nad) return {a, b}; if (pred === 'KR' && typ.zarez > 0) return poRovine(nad.plochy, a, b, zlom);
@@ -53,7 +53,7 @@ export const jednymKlikom = (m, druh, o, pd) => druh === 'panel' || druh === 'kr
 export const navrhKlikom = (m, druh, K, o, kam) => druh === 'panel' ? navrhPanel(m, K, o, kam) : navrhNarozia(m, K, o, kam);
 
 export function navrhKrovu(druh, m, body, K, o, {pd, hl}) {
-  const typ = typTu(m, druh, o, pd), typy = m.typy.some(t => t.id === typ.id) ? m.typy : m.typy.concat([typ]), plna = druh === 'krov' && o.kazda && predpona(typ.id) === 'K' ? typPlnej(typy, o.tidP, typ) : null;
+  const typ = typTu(m, druh, o, pd), typy = m.typy.some(t => t.id === typ.id) ? m.typy : m.typy.concat([typ]), plna = druh === 'krov' && o.rad && o.kazda && predpona(typ.id) === 'K' ? typPlnej(typy, o.tidP, typ) : null;
   const a = body[0], prvky = m.prvky.slice(), ids = [], hrubka = typ.t ? hrubkaVaznika(typ) : typ.ks || typ.s, roz = rozTu(o, predpona(typ.id)); let b = body[1] || K;
   if (predpona(typ.id) === 'KR' && typ.zarez > 0 && dlzka(odcitaj(b, a)) >= 1) { const nad = podklady(m.prvky, m.podlazia).strechaNad(pd, a, jednotkovy(odcitaj(b, a)), 0, dlzka(odcitaj(b, a))); if (nad) b = poSpade(nad.plochy, a, b); }
   let za = null, zlom = null;      // klik ďalej za nosným väzníkom = pokiaľ má ísť horný pás námetku a nárožného; celý rad ho má podľa prvého kusu

@@ -1,6 +1,7 @@
 // PDF jedným kliknutím: miesto súboru si používateľ vyberie (začne sa v priečinku projektu), inak sa stiahne. Strany majú presnú veľkosť listov, nič sa nenastavuje. A malé logo z obrázka v počítači.
 // Vlastník: tento súbor; zvonka ulozPdf(A, [listy]), vyberLogo() → data:image/png… | null.
 import {h} from '../spolocne/ui.js';
+import {okno} from '../spolocne/okno.js';
 import {pdf} from '../model/vykresy/pdf.js';
 import {menoListu} from '../model/vykresy/udaje.js';
 
@@ -16,7 +17,13 @@ async function pdfListov(A, L) {
   for (const st of strany) for (const w of st.vrstvy) for (const q of [...w.T, ...(w.orezane || [])]) if (q.obraz && !obrazky.has(q.obraz)) { await dalsiSnimok(); obrazky.set(q.obraz, q.obraz === 'logo' ? await pixelyObrazka(A.V().logo) : A.pixely3d(q.obraz)); }
   return pdf({strany, obrazky, nazov: menoPdf(A, L)});
 }
+// pred uložením sa každý pohľad porovná s 3D (straz.js); čo nesedí, sa ukáže a uloží sa len po potvrdení
+const NAJVIAC_VIET = 5;
 export async function ulozPdf(A, L) {
+  const zle = await A.over(L); if (!zle.length) return zapis(A, L);
+  okno({nadpis: 'Výkres nesedí s 3D', polia: [h('ul', {trieda: 'vk-zle'}, zle.slice(0, NAJVIAC_VIET).map(q => h('li', {}, h('b', {}, menoListu(q.l)), ' ' + A.nazov(q.v) + ' ' + q.veta)), zle.length > NAJVIAC_VIET ? h('li', {}, 'a ďalšie: ' + (zle.length - NAJVIAC_VIET)) : null)], tlacidlo: 'Uložiť aj tak', naOdoslanie: async () => { zapis(A, L); }});
+}
+async function zapis(A, L) {
   const meno = bezpecne(menoPdf(A, L)) + '.pdf'; let ciel = null;
   if (typeof window.showSaveFilePicker === 'function') { const moz = {suggestedName: meno, types: [{description: 'PDF', accept: {'application/pdf': ['.pdf']}}]}; try { ciel = await window.showSaveFilePicker(A.subor ? {...moz, startIn: A.subor} : moz); } catch (e) { if (e && e.name === 'AbortError') return; } }
   try { A.oznam('Pripravujem PDF…'); await dalsiSnimok(); const b = await pdfListov(A, L); if (ciel) { const w = await ciel.createWritable(); await w.write(b); await w.close(); } else { const u = URL.createObjectURL(new Blob([b], {type: 'application/pdf'})), a = h('a', {href: u, download: meno}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); } A.oznam('PDF je uložené.'); }

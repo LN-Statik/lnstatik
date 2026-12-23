@@ -41,7 +41,7 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set(), hore =
     for (const k of telesaPom(w, t.pom)) for (const z of [z1, z1 + k.v]) pridaj(k.B, z, true, false, null, {stredHrany: k.kus ? stred : poStene});
   }
   for (const r of prvky) {
-    if (UI.has(r.typ) && UI.get(r.typ).ciele && viditelny(r, r.typ)) { const C = UI.get(r.typ).ciele(r, podlazie(r.pd)); body.push(...C.body); if (!bez.has(r.id)) hrany.push(...C.hrany); }
+    if (UI.has(r.typ) && UI.get(r.typ).ciele && viditelny(r, r.typ)) { const C = UI.get(r.typ).ciele(r, podlazie(r.pd), prvky); body.push(...C.body); if (!bez.has(r.id)) hrany.push(...C.hrany); }
     if (JE_KROV(r.typ) && viditelny(r, r.typ)) { const pd = podlazie(r.pd); pridaj(konce(r.id) || [r.a, r.b], pd.z + pd.h, false, true, r.id, {vnutri: true}); }      // os väzníka, väzby, väznice – po koniec dreva, ktoré vidno
     if (r.typ === 'strecha' && viditelny(r, 'strecha')) { const pd = podlazie(r.pd); const z = pd.z + pd.h + (r.dz || 0); pridaj(r.body, z, true, false);
       for (const [P, Q, medzi] of hranyRovin(plochyStrechy(r, z).plochy || [])) { const zS = (P[2] + Q[2]) / 2, S = stred([P, Q]); body.push([P[0], P[1], P[2], 'koncove'], [Q[0], Q[1], Q[2], 'koncove'], [S[0], S[1], zS, 'stredy']); if (!bez.has(r.id)) hrany.push([P, Q, zS, medzi]); } }      // hrebeň, nárožia, úžľabia, odkvap

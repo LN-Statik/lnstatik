@@ -3,7 +3,7 @@
 //   Zapisuje sa ako obyčajné lomy typu (dl, hl), takže body sa dajú ďalej ťahať; iný tvar = null (žiadna voľba nesvieti). Oblúk = kruhový, z rovných kusov s lomami na oblúku.
 // Vlastník: tento súbor; zvonka TVARY[pás], tvarPasu(x, pás) → {tvar, zdvih, sirka, kusy} | null (nedá sa – jedna podpera alebo pás so schodom po stenách), nastavTvarPasu(m, x, pás, {tvar, zdvih?, sirka?, kusy?}).
 import {vyskaV} from '../model/pasy.js';
-import {typVModeli, fZ} from './druhy.js';
+import {typVModeli, fZ, vyplnZlomov} from './druhy.js';
 
 export const TVARY = {dp: [['rovny', 'Rovný'], ['spic', 'Špic'], ['rovina', 'Rovina'], ['obluk', 'Oblúk']], hp: [['rovny', 'Podľa strechy'], ['obluk', 'Oblúk']]};
 const TOL = 2, KUSY = 8, MAX_KUSOV = 24, na = (v, k) => Math.max(k, Math.round(v / k) * k), LOMY = {dp: 'dl', hp: 'hl'}, parne = n => Math.max(2, Math.min(MAX_KUSOV, 2 * Math.round(n / 2)));
@@ -34,5 +34,6 @@ export function nastavTvarPasu(m, x, pas, zmena) {
   const S = tvarPasu(x, pas), t = typVModeli(m, x), k = LOMY[pas]; if (!S) return; delete t[pas[0] + 'k']; const o = {...S, ...zmena}; if (o.tvar === 'rovny') { delete t[k]; return; }
   let M = rozsah(x, pas); if (pas === 'dp' && S.tvar && S.tvar !== 'rovny') { const F = t.dl.map(q => q[0]), {N} = x.tvar.W; M = [Math.min(...F), Math.max(...F)].map(f => N[0] + f * (N[1] - N[0])); }      // krajné lomy ostanú, kde ich používateľ má
   o.kusy = o.tvar === 'obluk' ? Math.max(4, parne(o.kusy)) : 0; o.sirka = Math.max(100, Math.min(M[1] - M[0] - 200, o.sirka)); o.zdvih = Math.max(1, Math.min(o.zdvih, (M[1] - M[0]) / 2, pas === 'hp' ? najviac(x, M, o.kusy) : Infinity));
-  t[k] = lomyTvaru(x, pas, M, o).map(([s, d]) => [fZ(x, s), Math.round(Math.max(0, d) * 10) / 10]);
+  const L = lomyTvaru(x, pas, M, o), {N} = x.tvar.W, stare = (x.typ[k] || []).map(b => N[0] + b[0] * (N[1] - N[0])); t[k] = L.map(([s, d]) => [fZ(x, s), Math.round(Math.max(0, d) * 10) / 10]);
+  vyplnZlomov(x, t, pas, L.filter(q => !stare.some(s => Math.abs(s - q[0]) <= 1)).map(q => [null, q[0]]));      // vlastná výplň dostane uzol aj do nových zlomov
 }

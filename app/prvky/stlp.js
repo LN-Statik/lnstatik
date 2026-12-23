@@ -5,7 +5,8 @@ import {nadStlpom} from '../model/podopretie.js';
 import {drevaModelu} from '../model/dreva.js';
 import {PRVKY} from '../model/prvky.js';
 import {riadkyMaterialu} from './material.js';
-import {cast, pole, spolocne, tlacidlo} from '../zakazka/polia.js';
+import {cast, pole, spolocne, tlacidlo, riadokBodu} from '../zakazka/polia.js';
+import {stredZBodu, BODY} from '../model/bodVlozenia.js';
 import {plus, odcitaj, jednotkovy} from '../model/rovina.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK');
@@ -24,8 +25,8 @@ export const STLP_UI = {
   typ: 'stlp', nazov: 'Stĺp',
   nastroje: {stlp: {
     moznosti: {s: [140, 140], u: 0},
-    panel: c => riadky({...hodnoty(f => f(c.o)), u: c.o.u, v: c.o.v, od: c.o.od}, fn => c.K.nastav(M => fn(M.stlp)), c.pd.h),
-    navrh(c, body, K) { const id = noveId(c.m.prvky, 'sl'), p = {id, typ: 'stlp', pd: c.pd.id, hl: c.hl.id, a: K, ...JSON.parse(JSON.stringify(c.o))}, n = p.v ? null : podNosnik(c.dreva(), p, c.pd); if (n) p.v = n.v; return {prvky: c.m.prvky.concat([p]), ids: [id], hotovo: true, popis: mm(p.s[0]) + ' × ' + mm(p.s[1]) + (n ? ' · pod ' + n.meno + ' ' + mm(n.v) : '')}; },
+    panel(c) { const daj = fn => c.K.nastav(M => fn(M.stlp)), R = riadky({...hodnoty(f => f(c.o)), u: c.o.u, v: c.o.v, od: c.o.od}, daj, c.pd.h); return [R[0], riadokBodu(c.o, daj), ...R.slice(1)]; },
+    navrh(c, body, K) { const id = noveId(c.m.prvky, 'sl'), {bod, ...o} = JSON.parse(JSON.stringify(c.o)), p = {id, typ: 'stlp', pd: c.pd.id, hl: c.hl.id, a: stredZBodu(K, o.s, o.u, bod).map(v => Math.round(v * 10) / 10), ...o}, n = p.v ? null : podNosnik(c.dreva(), p, c.pd); if (n) p.v = n.v; return {prvky: c.m.prvky.concat([p]), ids: [id], hotovo: true, popis: (p.pf || mm(p.s[0]) + ' × ' + mm(p.s[1])) + (bod == null ? '' : ' · ' + BODY.find(q => q[0] === bod)[1]) + (n ? ' · pod ' + n.meno + ' ' + mm(n.v) : '')}; },
   }},
   panel(c, P) { const ids = new Set(P.map(p => p.id)), daj = fn => c.S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(fn)), sp = f => spolocne(P, f), pd = sp(p => p.pd), x = c.m.podlazia.find(q => q.id === pd);
     const V = drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia), N = P.map(p => podNosnik(V, p, c.m.podlazia.find(q => q.id === p.pd) || c.m.podlazia[0])), n = N.find(Boolean);

@@ -1,6 +1,6 @@
 // Výber a ťahanie na liste: klik = výber (Shift pridá), ťahanie = posun s prichytením k iným pohľadom, úchopy na okrajoch pohľadu = výrez, stredový úchop alebo dvojklik do pohľadu = posun obsahu pod výrezom (mierka sa nikdy nemení), úchopy kresby ako na ploche.
 //   Shift alebo Ctrl pri ťahaní = rovno v smere kurzora ako pri kreslení. Úchop sa dá ťahať, alebo klik zoberie a ďalší klik položí (ako všade v appke); Esc vráti. Prázdne miesto + ťahanie = výber oknom (zľava celé vnútri, sprava aj dotyk).
-// Vlastník: tento súbor; zvonka mys(A, pisanie, chytanie) → {dolu(ev), pohyb(ev), hore(ev), dvojklik(ev), zrus() → true (niečo sa zrušilo), klaves(ev) → true, pustene(ev), znacky() → prvky náhľadu, tip(), obsah() → id pohľadu, ktorého obsah sa posúva, nadId() (čo je pod kurzorom), zabudni() – iný list}, vZasahu(A, px, py) → vrstva | null.
+// Vlastník: tento súbor; zvonka mys(A, pisanie, chytanie) → {dolu(ev), pohyb(ev), hore(ev), dvojklik(ev), zrus() → true (niečo sa zrušilo), klaves(ev) → true, pustene(ev), znacky() → prvky náhľadu, tip(), obsah() → id pohľadu, ktorého obsah sa posúva, nadId() (čo je pod kurzorom), vRuke() → {id, k} (ťahaný bod kresby) | null, zabudni() – iný list}, vZasahu(A, px, py) → vrstva | null.
 import {s} from '../spolocne/ui.js';
 import {uchopyKresby, navrhKresby, popisKresby} from '../zakazka/uchopyKresby.js';
 import {upravKotu, rad, odstup} from '../model/koty.js';
@@ -51,7 +51,7 @@ export function mys(A, pisanie, CH) {
         const L = l.prvky.map(q => q.id === id ? JSON.parse(JSON.stringify(q0)) : q), nove = new Map(navrhKresby(L.filter(q => jeKresba(q) && (q.pd || null) === (p.pd || null)), u, c.q, dl).map(q => [q.id, q])), n = nove.get(id); l.prvky = L.map(q => nove.get(q.id) || q); popis = poloha ? mm(odstup(n) / R.m) + ' mm od obrysu' : R === PAPIER ? '' : popisKresby(u, [n]);
         if (n.kl && u.k[0] === 'v' && !poloha) for (const q of p.typ === 'kota' ? rad(l.prvky, id).map(z => nove.get(z)) : [n]) q.kl = q.body.map((b, j) => (q.typ === 'kota' && j > 1) || R === PAPIER ? null : klucBodu(A.G(R), b));
       };
-    }, {popis: () => pisane ? pisane + ' mm' : popis, cislo: true});
+    }, {popis: () => pisane ? pisane + ' mm' : popis, cislo: true, bod: {id, k: u.k}});
   }
   function tahajVybrane(px, py) {
     const ids = A.vybrate(), W = ids.map(i => A.vrstva(i)).filter(w => w && w.typ !== 'peciatka'); if (!W.length) return; const p = jediny(); if (p && p.typ === 'kota') { const R = rovina(p); return zacni(px, py, (d, P) => l => upravKotu(l.prvky, p.id, 2, zPapiera(R, P))); }
@@ -89,6 +89,7 @@ export function mys(A, pisanie, CH) {
     // číslo počas ťahania úchopu kresby = presná hodnota (dĺžka, odstup, polomer)
     klaves(ev) { if (tah && tah.P && (ev.key === 'Shift' || ev.key === 'Control')) { zamok = ev.key === 'Shift' ? 'x' : 'y'; prepocitaj(); return true; } if (!tah || !tah.cislo || !tah.P) return false; if (/^[0-9]$/.test(ev.key) || (/^[.,]$/.test(ev.key) && !/[.,]/.test(pisane))) pisane += ev.key; else if (ev.key === 'Backspace') pisane = pisane.slice(0, -1); else if (ev.key === 'Enter') { poloz(); return true; } else return false; prepocitaj(); return true; },
     pustene(ev) { if ((ev.key === 'Shift' || ev.key === 'Control') && zamok && tah && tah.P) { zamok = null; prepocitaj(); } },
+    vRuke: () => tah && tah.bod || null,
     zabudni() { nad = null; tah = null; zamok = null; okno = null; obsahId = null; znak = null; vod = []; },
     znacky() {
       const N = [], ramik = (r, trieda) => { const [x0, y0] = A.naPx([r[0], r[3]]), [x1, y1] = A.naPx([r[2], r[1]]); return s('rect', {x: x0.toFixed(1), y: y0.toFixed(1), width: (x1 - x0).toFixed(1), height: (y1 - y0).toFixed(1), class: trieda}); }, bod = (P, trieda, r = 4) => { const [x, y] = A.naPx(P); return s('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r, class: trieda}); };

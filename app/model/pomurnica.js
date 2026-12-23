@@ -2,10 +2,12 @@
 // posun od osi, predĺženie koncov, rozdelenie, naviazanie späť).
 //   naviazaná:      stena.pom = {s, v, e?} – tvar z telies stien, e = posun od osi steny (+ k ľavému lícu; konce sa napájajú ďalej) (pokosy a uzly spolu so stenou), jeden kus
 //   ručne upravená: stena.pom = {s, v, kusy: [{a, b, s, v, ka, kb}]} – vlastná os a→b (mm); ka / kb = smer čiary konca (pokos z rohu ostáva, rez je kolmý)
-// Vlastník: tento súbor; zvonka idPom, idyPom, jePom, rozlozId, telesaPom, prevezmi, posunKus, koniecKus, rozdel, naviaz, platnaPom.
+// Vlastník: tento súbor; zvonka idPom, idyPom, jePom, rozlozId, telesaPom, prevezmi, posunKus, koniecKus, rozdel, naviaz, platnaPom, POMURNICE [[kľúč, názov, {s, v}]…], pomPodStrechu(uloz) → {s, v} (predvolená podľa druhu strechy).
 import {odcitaj, jednotkovy, kolmy, plus, skalar, priesecnik, dlzka} from './rovina.js';
 
 const ODDEL = ':m';
+// pomúrnica podľa druhu strechy (21. 12. používateľ: „145 × 45 pre väzníky, 140 × 140 pre klasiku“)
+export const POMURNICE = [['vazniky', 'Väzníky', {s: 145, v: 45}], ['klasika', 'Klasika', {s: 140, v: 140}]], pomPodStrechu = uloz => ({...POMURNICE[uloz === 'krokva' ? 1 : 0][2]});
 export const idPom = (w, i = 0) => w.id + ODDEL + i;
 export const jePom = id => typeof id === 'string' && id.includes(ODDEL);
 export const idyPom = w => !w.pom ? [] : w.pom.kusy ? w.pom.kusy.map((_, i) => idPom(w, i)) : [idPom(w)];

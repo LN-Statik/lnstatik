@@ -6,7 +6,7 @@ import {sCislami} from './koty.js';
 import {riadky, sirkaTextu} from './kresbaTvary.js';
 import {RIADOK} from '../spolocne/pismo.js';
 
-const ODSTUP = 0.35, KROK = 0.7, DOSAH = 60, SMEROV = 16, CEZ_TEXT = 12;      // násobky výšky písma: medzera okolo textu, krok a dosah hľadania, cena čiary cez cudzí text
+const ODSTUP = 0.35, KROK = 0.7, DOSAH = 60, SMEROV = 16, CEZ_TEXT = 60;      // násobky výšky písma: medzera okolo textu, krok a dosah hľadania, cena čiary cez cudzí text (viac ako celý dosah: cez text len vtedy, keď sa inak nedá)
 const rozsir = ([a, b, c, d], m) => [a - m, b - m, c + m, d + m], prekryv = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 export function ramPopisu(a, K, t, vp, sirka = sirkaTextu) { const L = riadky(t), w = Math.max(...L.map(q => sirka(q || ' ', vp))) + vp * 0.4, d = K[0] >= a[0] ? 0 : -w; return [K[0] + d, K[1] - (L.length > 1 ? vp * (RIADOK * (L.length - 1) + 0.2) : 0), K[0] + d + w, K[1] + vp]; }
 // úsečka zasahuje do obdĺžnika (Liang–Barsky)

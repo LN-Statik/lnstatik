@@ -7,7 +7,7 @@
 //   Koniec diagonály v stojke sa oprie o jej bližší bok (stojka sa mohla posunúť); koniec vzpery pri stojke, rozpere, parapete alebo preklade sa reže podľa nich, v spoločnom uzle dvoch vzpier na pokos (v polovici uhla), inde kolmo.
 //   Vodorovné kusy sa rátajú prvé. Vzpera sa ráta pred priečnikmi (priečnik ide od stojky po stojku a vzpera ho rozdelí), zapustená doska po nich (zárez majú aj ony).
 // Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka pridajKusy(r, {k, typ, L0, L1, v, von, otvory}) → rám r (ram.js) s kusmi navyše {vlastny: id, k0, k1, rozmer, zarezy?: [{B, k0, k1, pas}] (vybraté z líca), ocel?} a chybami {k: id, t, info?}, hlbkaKusu(x, typ, von) → [k0, k1],
-//   DRUHY_DIAGONAL, druhKusu(drevo), predvolene(d, dr, typ) → {v, t, str?}, uholOsi(a, b) → °, DOBRY_UHOL, MEDZNY_UHOL, platneKusy(K), pridajKus(w, kus) → id, zmenKus(w, id, fn), zmazVlastny(w, id), posunKusy(w, f), castiPasu(Q, pas) → [pod pásom, v ňom, nad ním], polia(x, z, v) → [[s0, s1]…] (medzery medzi stojkami vo výške z), medziPrahmi(kusy, {zp, zv}, s) → [z0, z1] (voľná výška v mieste s aj po vlastných prahoch na sebe), obalKusu(B) → {s0, s1, z0, z1}. Kde diagonály dať, navrhne stuzenieSteny.js.
+//   DRUHY_DIAGONAL, druhKusu(drevo), predvolene(d, dr, typ) → {v, t, str?}, uholOsi(a, b) → °, DOBRY_UHOL, MEDZNY_UHOL, platneKusy(K), pridajKus(w, kus) → id, zmenKus(w, id, fn), zmazVlastny(w, id), posunKusy(w, f), castiPasu(Q, pas) → [pod pásom, v ňom, nad ním], navrchuVKrizeni(drevo, poradie, odK0) → poradie kreslenia preplátovaných vzpier, polia(x, z, v) → [[s0, s1]…] (medzery medzi stojkami vo výške z), medziPrahmi(kusy, {zp, zv}, s) → [z0, z1] (voľná výška v mieste s aj po vlastných prahoch na sebe), obalKusu(B) → {s0, s1, z0, z1}. Kde diagonály dať, navrhne stuzenieSteny.js.
 import {orez, plocha, skalar, odcitaj, jednotkovy, dlzka, prienik} from './rovina.js';
 
 export const DRUHY_DIAGONAL = [['doska', 'Doska', 'zapustená do stĺpikov pri líci steny'], ['vzpera', 'Vzpera', 'na hrúbku rámu, stĺpiky sa okolo nej prerušia'], ['paska', 'Páska', 'oceľová na líci, drží len ťah – vždy do kríža']];
@@ -24,6 +24,8 @@ export function medziPrahmi(K, {zp, zv}, s) {
   const P = K.filter(q => q.vlastny && (q.meno === 'prah' || q.meno === 'vrch')).map(q => ({meno: q.meno, ...obalKusu(q.B)})).filter(q => s >= q.s0 - E && s <= q.s1 + E), od = (meno, z, kraj, dalej) => { for (;;) { const q = P.find(x => x.meno === meno && Math.abs(x[kraj] - z) < 1); if (!q) return z; z = q[dalej]; } };
   return [od('prah', zp, 'z0', 'z1'), od('vrch', zv, 'z1', 'z0')];
 }
+// dve vzpery preplátované v krížení: od líca k0 je navrchu skoršia, od líca k1 neskoršia → o koľko je kus i v kreslení vyššie (výkres, pohľad na stenu)
+export const navrchuVKrizeni = (d, i, odK0) => d.zarezy ? (odK0 ? -i : i) : 0;
 export const obalKusu = B => { const S = B.map(q => q[0]), Z = B.map(q => q[1]); return {s0: Math.min(...S), s1: Math.max(...S), z0: Math.min(...Z), z1: Math.max(...Z)}; };
 const obd = (s0, z0, s1, z1) => [[s0, z0], [s1, z0], [s1, z1], [s0, z1]], velke = B => B.length > 2 && Math.abs(plocha(B)) > MIN_PLOCHA, cezSeba = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > E;
 // pás šírky v okolo osi A → B: to, čo z mnohouholníka leží v ňom, pod ním a nad ním

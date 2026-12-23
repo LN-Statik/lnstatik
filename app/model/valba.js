@@ -6,8 +6,7 @@
 //   V = nakreslené väzníky [{a, b, t (hrúbka), kr (miesto na krokvu)}] · o = {roh (prvý námetok od rohu), roz (najväčší rozostup námetkov, alebo zoznam polí od prvého), vejar, krokvicky, nk (nárožné krokvy; inak nárožný väzník až po vrchol), t: {N, PN, KR} (hrúbky), zaN, zaPN (horný pás za nosným)}
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
 import {presahHrany} from './strecha.js';
-import {hranyStrechy} from './nadvaznost.js';
-import {plochaNad} from './kridlo.js';
+import {hranyStrechy, plochaNad} from './nadvaznost.js';
 import {polohy} from './rad.js';
 
 const NA_HRANE = 30, NAJKRATSIA = 500, NAJMENEJ = 600, UZOL = 120, ZA_KUTOM = 150, OSTRY = 0.25;      // mm: koniec väzníka na strane; kratšia krokva sa nerobí; užšie pole na odkvape vejár nepotrebuje; os námetku od kúta nosný × nárožný najmenej a keď sa zaň posúva (skutočné strechy 120 – 400); sin uhla: vejár skoro rovnobežný s nárožím nemá zmysel

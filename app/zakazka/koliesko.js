@@ -1,8 +1,9 @@
 // Koliesko myši vs. touchpad (21. 12. používateľ: „posúvanie v 2D a 3D mi sprav pre touchpad“) – prepísané načisto zo starej appky.
 //   touchpad: posun dvoma prstami → 'posun' · roztiahnutie / stiahnutie prstov (prehliadač posiela ctrlKey) → 'priblizenie'
-//   koliesko myši → 'koliesko'
+//   koliesko myši → 'koliesko'; ctrlDrzany() → či je klávesa Ctrl naozaj stlačená (prsty na touchpade posielajú ctrlKey aj bez nej)
 // Jedno gesto sa uprostred neprepne (udalosti do 250 ms od seba patria k tomu istému gestu).
-let posledne = {cas: 0, druh: ''};
+let posledne = {cas: 0, druh: ''}, drzany = false; if (typeof window !== 'undefined') { for (const t of ['keydown', 'keyup']) window.addEventListener(t, ev => { if (ev.key === 'Control') drzany = t === 'keydown'; }, true); window.addEventListener('blur', () => { drzany = false; }); }
+export const ctrlDrzany = () => drzany;
 export function druhKolieska(ev) {
   const t = performance.now();
   if (ev.ctrlKey) return (posledne = {cas: t, druh: 'priblizenie'}).druh;

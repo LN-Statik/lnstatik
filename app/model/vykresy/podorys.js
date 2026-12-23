@@ -2,13 +2,13 @@
 // Vlastník: tento súbor (čistý výpočet); zvonka podorys(Z, {pd, rez}) → geometria pohľadu (zdroj.js).
 import {obrys} from '../obrys.js';
 import {hranyRovin} from '../hranyStrechy.js';
-import {podorysDreva} from '../dreva.js';
+import {podorysDreva, JE_KROV} from '../dreva.js';
 import {jeKresba, druhKresby, ciaryKresby, odSpodku} from '../kresba.js';
 import {odcitaj, skalar, plus, jednotkovy, kolmy} from '../rovina.js';
 import {idOtvoru} from '../otvory.js';
 import {znackaOtvoru} from '../znackaOtvoru.js';
 import {casti, odSpodu, spolocnyBod, vnutri} from './zakryvanie.js';
-import {obalBodov} from './tvary.js';
+import {obalBodov, vypuklyObal} from './tvary.js';
 import {zberBodov, obvod, menaKusov} from './body.js';
 import {kusyMuriva, srafaSteny, BETONOVE} from './murivoListu.js';
 import {kusyStuzenia} from './stuzenieListu.js';
@@ -20,12 +20,11 @@ const priZ = (B, z) => { const S = []; B.forEach((P, i) => { const Q = B[(i + 1)
 const rozsahZ = d => { const Z = d.ram ? rohyRamu(d).map(q => q[2]) : d.B.map(q => q[1]); return [Math.min(...Z), Math.max(...Z)]; };
 // drevo panelu leží vo vlastnej rovine: rohy v priestore, pôdorys = ich vypuklý obal, výška vrchu z roviny
 function rohyRamu({ram: {P, U, V, N}, B, k0, k1}) { return [k0, k1].flatMap(k => B.map(([s, t]) => [0, 1, 2].map(i => P[i] + U[i] * s + V[i] * t + N[i] * k))); }
-function vypukly(B) { const P = B.map(q => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), pol = L => { const o = []; for (const p of L) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 1e-6) o.pop(); o.push(p); } return o.slice(0, -1); }; return [...pol(P), ...pol([...P].reverse())]; }
 
 const okruhly = d => kruh(d.kruh).map(([s, k]) => plus(plus(d.P, d.u, s), d.n, k));      // okrúhly stĺp
 // drevo ako kus výkresu: pôdorys a výška vrchu v bode
 function kusDreva(x, d, B = null) {
-  const zaklad = {druh: x.druh, id: x.p.id, tr: 'drevo', hrany: null}; if (d.ram) { const R = rohyRamu(d), V = vypukly(R), {P, N} = d.ram, zR = Math.max(...R.map(q => q[2])), hore = q => Math.abs(N[2]) < 0.1 ? zR : Math.min(zR, P[2] + (d.k1 - N[0] * (q[0] - P[0]) - N[1] * (q[1] - P[1])) / N[2]); return V.length > 2 ? {...zaklad, vypln: [V], casti: casti(V), hore, z: zR} : null; }
+  const zaklad = {druh: x.druh, id: x.p.id, tr: 'drevo', hrany: null}; if (d.ram) { const R = rohyRamu(d), V = vypuklyObal(R), {P, N} = d.ram, zR = Math.max(...R.map(q => q[2])), hore = q => Math.abs(N[2]) < 0.1 ? zR : Math.min(zR, P[2] + (d.k1 - N[0] * (q[0] - P[0]) - N[1] * (q[1] - P[1])) / N[2]); return V.length > 2 ? {...zaklad, vypln: [V], casti: casti(V), hore, z: zR} : null; }
   const V = d.kruh ? okruhly(d) : podorysDreva(B ? {...d, B} : d); if (V.length < 3) return null; const S = (B || d.B).map(q => q[0]), a = Math.min(...S), b = Math.max(...S), hore = q => { const r = priS(B || d.B, Math.max(a + 0.01, Math.min(b - 0.01, skalar(odcitaj(q, d.P), d.u)))); return r ? r[1] : -Infinity; };
   return {...zaklad, vypln: [V], casti: casti(V), hore, z: Math.max(...(B || d.B).map(q => q[1]))};
 }
@@ -52,7 +51,8 @@ export function podorys(Z, {pd: idPd, rez = null}) {
   // okná a dvere podlažia, cez ktoré rez ide: zaužívaná značka (zhora sú pod prekladom)
   if (zR != null) for (const w of Z.m.prvky) { if (w.typ !== 'stena' || !w.otvory || !je(w) || !Z.tlaci(w)) continue; for (const o of w.otvory) if (o.p <= rez && o.p + o.h >= rez) { const {ciary, symbol} = znackaOtvoru(w, o), u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), roh = (s, k) => plus(plus(w.a, u, s), n, k * w.t / 2); kusy.push({druh: 'otvor', id: w.id, cast: idOtvoru(w, o), oblast: [[roh(o.s, -1), roh(o.s + o.w, -1), roh(o.s + o.w, 1), roh(o.s, 1)]], tr: 'otvor', vypln: null, hrany: [...ciary, ...symbol]}); } }
   for (const [x, k] of D) if ((x.znacka || x.popis) && (k.pod.length || k.rez.length)) kusy.push({druh: 'znacky', id: x.p.id, znacka: x});
-  const K = Z.m.prvky.filter(p => jeKresba(p) && je(p) && Z.tlaci(p)).sort(odSpodku); for (const p of K)      // šrafa pod čiarami
+  // kresba patrí úrovni, na ktorej vznikla (urovne.js): do rezu pod podlahou základy, do rezu nad ňou podlažie, do pohľadu zhora strecha (keď nad podlažím nie je, tak podlažie); staršia bez úrovne je všade
+  const UR = rez == null ? strechy.some(s => je(s.p)) || X.some(x => JE_KROV(x.p.typ)) ? 's' : 'ps' : rez < 0 ? 'z' : 'p', K = Z.m.prvky.filter(p => jeKresba(p) && je(p) && (!p.ur || UR.includes(p.ur)) && Z.tlaci(p)).sort(odSpodku); for (const p of K)      // šrafa pod čiarami
     kusy.push({druh: druhKresby(p), id: p.id, kresba: p});
   // body na kótovanie: rohy telies a driev, konce hrán strechy, body kresby
   const body = zberBodov(), {pridaj} = body;

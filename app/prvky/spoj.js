@@ -3,6 +3,7 @@
 //   Nový detail (o.novy): najprv sa ukážu drevá, potom sa vpravo vyberú kusy; kovanie na ploche je hneď vidno.
 // Vlastník: tento súbor (nástroj); pravý panel: app/spoje/panel.js, výpočet a ponuka: app/spoje/stav.js, model: app/model/spoj.js.
 import {najdi, rovnakeSpoje} from '../spoje/hladanie.js';
+import {jeCast, rozlozCast} from '../model/liatyBeton.js';
 import {panelSpojov, panelKodu, panelNoveho, polozNovy, osadNovy} from '../spoje/panel.js';
 import {prazdnyDetail, menoDetailu, kodNoveho} from '../spoje/novy.js';
 
@@ -11,7 +12,7 @@ const DREVA = new Set(['stena', 'vaznik', 'krov', 'vaznica', 'panel', 'stlp', 'n
 
 // ── čo je pod myšou
 // miesto v modeli: v pôdoryse kurzor, v 3D bod na prvom telese (strešná rovina a múr pred drevom sa preskočia)
-function bodPodMysou(c, K) { if (c.pohlad === '2d') return K; const Z = c.zasahy().filter(x => !x.strecha), z = Z.find(x => !c.m.prvky.some(p => p.id === x.id && p.typ === 'stena' && !p.tid)) || Z[0]; return z ? z.bod : null; }
+function bodPodMysou(c, K) { if (c.pohlad === '2d') return K; const Z = c.zasahy().filter(x => !x.strecha), z = Z.find(x => !c.m.prvky.some(p => p.id === (jeCast(x.id) ? rozlozCast(x.id).prvok : x.id) && p.typ === 'stena' && !p.tid)) || Z[0]; return z ? z.bod : null; }
 function kandidat(c, K) {
   const V = c.spoje.V(), b = bodPodMysou(c, K), o = c.o; if (!V || !b) return null; const h = {tol: c.naMm(DOSAH, [b[0], b[1], b[2] || 0]), kod: o.kod}, L = c.pohlad === '2d' ? [najdi(V, b, {...h, pd: c.pd.id}), najdi(V, b, h)].find(x => x.length) || [] : najdi(V, b, h);
   if (!L.length) return null; if (o.pri !== L[0].id) { o.pri = L[0].id; o.i = 0; } return L[o.i % L.length];

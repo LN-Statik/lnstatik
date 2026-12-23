@@ -81,14 +81,14 @@ export function dlzkaKresby(p) {
   return L;
 }
 // popis viazaný na prvok: {id, c (časť – oznacenie.js), k? (krátky), m, p (miesto šípky – kotvaPopisu.js)}
-const platnyOdkaz = e => { const bod = q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite); return e && typeof e.id === 'string' && /^[a-z]+$/.test(e.c || '') ? {id: e.id, c: e.c, ...(e.k === true ? {k: true} : {}), ...(bod(e.m) && bod(e.p) ? {m: e.m, p: e.p} : {})} : null; };
+const platnyOdkaz = e => { const bod = q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite); return e && typeof e.id === 'string' && /^[a-z]+$/.test(e.c || '') ? {id: e.id, c: e.c, ...(Number.isInteger(e.i) && e.i > 0 ? {i: e.i} : {}), ...(e.k === true ? {k: true} : {}), ...(bod(e.m) && bod(e.p) ? {m: e.m, p: e.p} : {})} : null; };
 const FARBA = /^#[0-9A-Fa-f]{6}$/;
 const platnaVypln = v => v && VZORY_SRAFY.some(([k]) => k === v.vzor) ? {vzor: v.vzor, roz: v.roz > 0 ? v.roz : 100, uhol: Number.isFinite(v.uhol) ? v.uhol : 0, farba: FARBA.test(v.farba || '') ? v.farba : null} : null;
 // kontrola pri načítaní súboru: chybné hodnoty štýlu sa nahradia predvolenými, nezmyselný tvar = prvok sa zahodí (false)
 export function platnaKresba(p) {
   const bod = q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite);
   const n = TVARY[p.typ], tvarOk = p.typ === 'kruh' ? bod(p.s) && p.r > 0 : Array.isArray(p.body) && p.body.every(bod) && (n ? p.body.length === n : p.body.length >= (p.typ === 'srafa' ? 3 : 2));
-  if (!tvarOk) return false;
+  if (!tvarOk) return false; if ('ur' in p && !['p', 's', 'z'].includes(p.ur)) delete p.ur;      // úroveň, v ktorej vznikla (urovne.js)
   if ((p.typ === 'text' || p.typ === 'popis') && !(typeof p.t === 'string' && p.t.trim())) return false;
   if ('e' in p) { const e = p.typ === 'popis' && platnyOdkaz(p.e); if (e) p.e = e; else delete p.e; }      // popis viazaný na prvok
   if (p.typ === 'kota' && !['h', 'v', 'z'].includes(p.smer)) p.smer = 'z';

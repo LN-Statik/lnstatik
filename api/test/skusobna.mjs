@@ -11,7 +11,7 @@ const ULOZISKO = 'export const otvor = async () => ({projekt: window.__projekt, 
 const zmrazeny = t => { const n = t.replace('r = spocitaj()', 'r = zmraz(spocitaj())'); if (n === t) throw new Error('skúšobňa: pamat.js sa zmenil'); return n + '\nfunction zmraz(o) { if (!o || typeof o !== "object" || Object.isFrozen(o)) return o; Object.freeze(o); (o instanceof Map ? [...o.values()] : Object.values(o)).forEach(zmraz); return o; }\n'; };
 const pristupny = t => { const n = t.replace('P = {S, Z, m3, K,', 'P = window.__P = {SC, S, Z, m3, K,'); if (n === t) throw new Error('skúšobňa: zakazka.js sa zmenila'); return n; };
 
-export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = '2d', cislo = 'SKUSKA'} = {}) {
+export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = '2d', cislo = 'SKUSKA', tiene = false} = {}) {
   const web = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split('?')[0]), typ = TYP[path.extname(u)] || 'application/octet-stream';
     if (u === '/favicon.ico') { s.writeHead(204); return s.end(); }
     if (u === '/') { s.writeHead(200, {'Content-Type': 'text/html'}); return s.end(STRANA); }
@@ -22,6 +22,7 @@ export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = 
   const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true});
   const p = await br.newPage(), chyby = []; await p.setViewport({width: sirka, height: vyska}); p.on('pageerror', e => chyby.push(String(e.stack || e).split('\n').slice(0, 5).map(r => r.replace(/https?:\/\/[^/]+/, '').trim()).join(' ← '))); p.on('console', m => { if (m.type() === 'error') chyby.push(m.text()); });
   const pockaj = ms => new Promise(r => setTimeout(r, ms)), zavri = async () => { await br.close(); web.close(); };
+  if (tiene) await p.evaluateOnNewDocument(() => { globalThis.__tiene = true; });      // plný vzhľad 3D aj bez grafickej karty (pomalé – len na snímky)
   await p.goto(`http://127.0.0.1:${web.address().port}/`);
   await p.evaluate(async (m, cislo, pohlad) => { sessionStorage.setItem('lns_pohlad', pohlad); const {novyProjekt, doplnModel} = await import('/app/projekt/model.js'), {zakazka} = await import('/app/zakazka/zakazka.js');
     const x = novyProjekt({cislo, nazov: 'Skúška'}); Object.assign(x.model, m); window.__projekt = doplnModel(x); zakazka(document.getElementById('appka'), {cislo, spravca: false, caka: 0, naOdhlasenie() {}}); }, model, cislo, pohlad).catch(async e => { await zavri(); throw e; });

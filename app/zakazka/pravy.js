@@ -22,12 +22,13 @@ import {pridajBod} from './uchopyStrechy.js';
 import {jePlocha, rozlozPlochu, POLVALBA, presahHrany, nastavPresah} from '../model/strecha.js';
 import {jeKresba, dlzkaKresby, jeUzavreta, nazovCiary} from '../model/kresba.js';
 import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
-import {mmT, pole, dvojica, prepinac, seg, cast, nadpis, spolocne} from './polia.js';
+import {mmT, pole, dvojica, prepinac, seg, cast, nadpis, spolocne, rozdelenie} from './polia.js';
 import {rolaSteny} from '../model/rolaSteny.js';
 import {stylKresby} from './stylKresby.js';
 import {nastrojKrovu, vyberKrovu, castPomurnic} from './pravyKrov.js';
 import {nastrojDrevenej, vyberDrevenych, vyberTypuSteny} from './pravyStena.js';
-import {riadkyMuriva, radyMuriva, pevnostMuriva, castVenca, castZakladu} from './pravyMurivo.js';
+import {riadkyMuriva, radyMuriva, pevnostMuriva, castVenca, castZakladu, vyberCasti, nadpisCasti} from './pravyMurivo.js';
+import {jeCast} from '../model/liatyBeton.js';
 import {riadokSkladby} from './ponukaSkladieb.js';
 import {jeDrevena, typSteny} from '../model/typSteny.js';
 import {znackaSteny, zmenTyp, novyTyp} from '../model/drevostena.js';
@@ -99,11 +100,11 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
 
   // vybraté prvky – úprava všetkých naraz
   function vyber(ids) {
-    const P = S.p.model.prvky.filter(p => ids.includes(p.id)), W = P.filter(p => p.typ === 'stena' && !jeDrevena(p)), DS = P.filter(jeDrevena), O0 = ids.filter(id => jeOtvor(id) && !ids.includes(rozlozOtvor(id).stena) && najdiOtvor(S.p.model.prvky, id)), R = P.filter(p => p.typ === 'strecha'), M0 = ids.filter(jePom);
+    const P = S.p.model.prvky.filter(p => ids.includes(p.id)), W = P.filter(p => p.typ === 'stena' && !jeDrevena(p)), DS = P.filter(jeDrevena), O0 = ids.filter(id => jeOtvor(id) && !ids.includes(rozlozOtvor(id).stena) && najdiOtvor(S.p.model.prvky, id)), R = P.filter(p => p.typ === 'strecha'), M0 = ids.filter(jePom), C0 = ids.filter(jeCast);
     const zmenVsetky = (typ, fn) => S.zmen(M => M.prvky.forEach(p => { if (ids.includes(p.id) && p.typ === typ) fn(p, M); }));
     const jeW = new Set(W.map(w => w.id)), zmenSOdkvapom = fn => S.zmen(M => drzOdkvap(M, () => M.prvky.forEach(p => { if (jeW.has(p.id)) fn(p); })));      // jeW = murované (drevené majú svoju časť panelu); výška steny a pomúrnice: strecha drží svoj odkvap
-    const F0 = ids.filter(jePlocha), vsetky = P.length + M0.length + F0.length + O0.length, znacka = w => jeDrevena(w) ? znackaSteny(w, S.p.model.typy) : (UI.get(w.typ) || {}).znacka ? UI.get(w.typ).znacka(w) : w.id.toUpperCase();
-    const out = [vsetky > 1 ? nadpis('Vybraté', String(vsetky)) : M0.length ? nadpis('Pomúrnica', rozlozId(M0[0]).stena.toUpperCase()) : F0.length ? nadpis('Plocha strechy', rozlozPlochu(F0[0]).strecha.toUpperCase()) : O0.length ? (N => nadpis(nazovOtvoru(N.o), znacka(N.w)))(najdiOtvor(S.p.model.prvky, O0[0]))
+    const F0 = ids.filter(jePlocha), vsetky = P.length + M0.length + F0.length + O0.length + C0.length, znacka = w => jeDrevena(w) ? znackaSteny(w, S.p.model.typy) : (UI.get(w.typ) || {}).znacka ? UI.get(w.typ).znacka(w) : w.id.toUpperCase();
+    const out = [C0.length === vsetky ? nadpis(...nadpisCasti(C0)) : vsetky > 1 ? nadpis('Vybraté', String(vsetky)) : M0.length ? nadpis('Pomúrnica', rozlozId(M0[0]).stena.toUpperCase()) : F0.length ? nadpis('Plocha strechy', rozlozPlochu(F0[0]).strecha.toUpperCase()) : O0.length ? (N => nadpis(nazovOtvoru(N.o), znacka(N.w)))(najdiOtvor(S.p.model.prvky, O0[0]))
       : nadpis(P[0].typ === 'ciara' ? nazovCiary(P[0]) : ({stena: jeDrevena(P[0]) ? 'Drevená stena' : 'Stena', strecha: 'Strecha', vaznik: 'Väzník', krov: 'Priečna väzba', vaznica: 'Pozdĺžna väzba', panel: 'Zavetrenie a rebrík'}[P[0].typ] || (UI.get(P[0].typ) || {}).nazov || NAZOV_KRESBY[P[0].typ] || ''), JE_KROV(P[0].typ) ? null : znacka(P[0]))];
     // podlažie vybratých prvkov – dá sa zmeniť (22. 12. používateľ); pomúrnica a plocha strechy patria k svojej stene / streche
     const hlavne = [...new Set(ids.map(id => jePom(id) ? rozlozId(id).stena : jeOtvor(id) ? rozlozOtvor(id).stena : jePlocha(id) ? rozlozPlochu(id).strecha : id))].map(id => S.p.model.prvky.find(p => p.id === id)).filter(p => p && !(UI.get(p.typ) || {}).bezPodlazia);
@@ -141,6 +142,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
     for (const x of UI.values()) { const L = P.filter(p => p.typ === x.typ); if (L.length) out.push(...x.panel(ctx(), L, vsetky > L.length)); }
     if (F0.length) out.push(...vyberPlochy(F0));
     if (M0.length) out.push(...vyberPom(M0, vsetky > M0.length ? 'Pomúrnice (' + M0.length + ')' : 'Rozmer'));
+    if (C0.length) out.push(...vyberCasti({S, K}, C0, vsetky > C0.length));
     out.push(h('button', {trieda: 'rp-zmaz', type: 'button', onclick: K.zmaz}, 'Zmazať'));
     return out;
   }
@@ -171,8 +173,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
     const rozmer = (k, v) => S.zmen(M => drzOdkvap(M, () => rozmerPom(M.prvky, ids, k, v)));
     const out = [cast(nazovCasti), dvojica('Šírka × výška', [['šírka', spolocne(kusy, x => x.k.s), v => rozmer('s', v)], ['výška', spolocne(kusy, x => x.k.v), v => rozmer('v', v)]])];
     if (kusy.length === 1) {
-      const {w} = kusy[0], cislo = el => +el.value.replace(',', '.').replace(/\s/g, '');
-      const vstup = (meno, ph = 'mm') => { const i = h('input', {value: '', inputmode: 'numeric', placeholder: ph, 'aria-label': meno}); i.addEventListener('keydown', ev => ev.stopPropagation()); return i; };
+      const {w} = kusy[0];
       // posun od osi steny (22. 12. používateľ: „posunúť excentricky… konce ostanú napojené“, bez šípok): naviazaná ostáva naviazaná (pom.e), kus sa posunie kolmo
       const nW = kolmy(jednotkovy(odcitaj(w.b, w.a))), odOsi = w.pom.kusy ? Math.round(skalar(odcitaj(kusy[0].k.a, w.a), nW)) : (w.pom.e || 0);
       const posunOd = v => w.pom.kusy ? uprav((x, k) => { const nk = kolmy(jednotkovy(odcitaj(k.b, k.a))); posunKus(k, (v - skalar(odcitaj(k.a, x.a), nW)) * Math.sign(skalar(nk, nW) || 1)); })
@@ -180,8 +181,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
       out.push(cast('Úpravy'), Object.assign(pole('Posun od osi', odOsi, 'mm', posunOd, {min: -1e4, max: 1e4}), {title: '+ k ľavému lícu, − k pravému (podľa smeru steny)'}),
         pole('Predĺžiť začiatok', null, 'mm', v => uprav((_, k) => koniecKus(k, 'a', v)), {prazdne: true, min: -1e5, placeholder: '0'}),
         pole('Predĺžiť koniec', null, 'mm', v => uprav((_, k) => koniecKus(k, 'b', v)), {prazdne: true, min: -1e5, placeholder: '0'}));
-      const r = vstup('rozdeliť vo vzdialenosti', 'v strede');
-      out.push(h('div', {trieda: 'rp-r rp-posun'}, h('span', {}, 'Rozdeliť v'), r, h('div', {trieda: 'rp-seg'}, h('button', {type: 'button', 'data-rozdel': '', title: 'rozdeliť', 'aria-label': 'rozdeliť', onclick: () => { const t = r.value.trim() ? cislo(r) : null; uprav((x, _, i) => rozdel(x, i, t)); }}, s('svg', {viewBox: '0 0 16 16', width: 14, height: 14, class: 'ik', 'aria-hidden': 'true'}, s('path', {d: 'M1.5 5.5h5v5h-5zM9.5 5.5h5v5h-5z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round'}))))));
+      out.push(rozdelenie(t => uprav((x, _, i) => rozdel(x, i, t))));
       if (w.pom.kusy) out.push(h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-naviaz': '', onclick: () => { K.vyber([idPom(w)]); S.zmen(M => naviaz(M.prvky.find(p => p.id === w.id))); }}, 'Naviazať na stenu'));
     }
     return out;

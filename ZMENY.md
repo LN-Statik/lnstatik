@@ -1,6 +1,20 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-23 23:30 – Dávka 23. 12. večer: nová lišta (úrovne Základy / podlažie / Strecha, bežné druhy s hviezdičkou, Ctrl a Shift + koliesko), textúry, tiene a izolácia venca v 3D, rez väzníka (presné čísla Tab a klikom na kótu, uzol spolu, zárez dolného pásu, modrý bod na rohu, značky úkosov, krajná diagonála, Rovnomerne, symetria a Shift + klik), Delete všade, vzdialenosti a kópie väzníkov, stred medzi dvoma prvkami, základy a vence po častiach, výkres = 3D (silná kontrola), delenie väzníka podľa výrobných výkresov
+- `app/zakazka/dolna.js, nastroje.js, druhyNastrojov.js, rychleVolby.js, koliesko.js, kolieskoVolieb.js` (časť nová), `app/spolocne/ikonyK.js, ikonyStavby.js, ikonyTelesa.js` → dolná lišta: tri slová, nástroje podľa úrovne, bežné druhy, koliesko
+- `app/model/urovne.js, podlazia.js`, `app/zakazka/urovneKarta.js, zoznamPrvkov.js, zobrazenie.js, lavy.js` → úrovne Základy / podlažia / Strecha, zoznam prvkov po druhoch
+- `app/zakazka/povrchy.js, textury.js, tiene.js` (nové), `materialy.js, scena.js, krov3d.js, murivo3d.js, beton3d.js` → vzhľad 3D: textúry, tiene, izolácia venca a prekladu
+- `app/model/liatyBeton.js, castiPoStene.js, patka.js, veniec.js, zaklady.js, preklady.js, murivo.js`, `app/prvky/usecka.js, veniec.js, zaklady.js` → vence, základy a preklady (po častiach, voľné, izolácia, kolízie)
+- `app/model/vyplnZlomov.js, zarez.js, ukosy.js, znackyUkosov.js, rovnomerne.js, zmazaneKusy.js, tvarVaznika.js, ciapka.js, delenie.js` → tvar väzníka: diagonála v zlome, zárez, konce dreva, delenie prepravnou výškou
+- `app/rez/presne.js, kotaPis.js, mazanie.js` (nové), `rez.js, druhy.js, kresba.js, sumernost.js, tvarPasu.js` → rez väzníka
+- `app/zakazka/susedia.js, kopieVedla.js, uchopyKrovu.js, posunKrovu.js`, `app/model/susedia.js, nadvaznost.js, odlozene.js` → vzdialenosti, kópie a posun väzníkov, kusy na nosnom sa prispôsobia
+- `app/model/zmazanie.js`, `app/zakazka/kreslenie.js, uchopyCasti.js` → Delete maže vybratý kus všade
+- `app/zakazka/stredMedzi.js` (nové), `vodiace.js, prichytenie.js` → stred medzi dvoma prvkami pri kreslení
+- `app/model/vykresy/overenie.js`, `app/vykresy/straz.js` (nové), `zdroj.js, prvok.js, podorys.js, murivoListu.js, popisyListu.js` → výkres sa porovnáva s 3D, nezhoda sa ukáže
+- `app/model/kontrolaPomurnic.js` (nové), `kontrola*.js, kolizie.js, prekrytie.js` → kontrola modelu
+- podrobne: `git log 08f30b7..`
+
 ## 2026-12-23 16:32 – Druhá dávka 23. 12.: kreslenie a úprava krovu bez prekvapení (orto, záchytné body, konce), drevené steny (rohy, orámovanie, výstuž, dosky podľa výšok), opláštenie OSB, stuženie, skladby, murovaný dom, šrafy a popisy, výkres s pomôckami; značky a texty bez podfarbenia a bez prekrytia, uzavreté drevo v 3D, čitateľné čísla v 3D, okná s krížikom
 - `app/zakazka/vodiace.js, prichytenieKrovu.js, posunKrovu.js` (nové), `prichytenie.js, uchopyKrovu.js, kreslenie.js` → orto a záchytné body pri kreslení (plocha, výkres, rez), ťahanie koncov a stredov krovu
 - `app/model/telesoDreva.js` (nové), `app/zakazka/doska.js` → tvar každého dreva v 3D (čelá, úkosy, zárezy)
@@ -622,6 +636,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/jadro/obrazovka.js`
 - `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/okno.js, app/spolocne/styl.css
 - `app/obrazovky/projekty.js`
-
-## 2026-12-21 08:27 – Dolná lišta: pevná poloha (nepohne sa pri skrytí ľavého panela ani po načítaní projektu)
-- `app/spolocne/styl.css`

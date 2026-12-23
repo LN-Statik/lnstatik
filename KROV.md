@@ -12,7 +12,7 @@ Kreslenie, záchytné body a ťahanie koncov: `VAZNIKY.md` (platí rovnako).
 | vešadlo, vzperadlo | väzba K: stĺpiky + vzpery „K stene“; sú len v rovine väzby |
 | plná / prázdna väzba | dva typy K v jednom rade („Plná väzba každá n-tá“), dá sa zmeniť aj na hotovom rade |
 | nárožná, úžľabná krokva | Druh Nárožná (NK), Úžľabná (UK): jeden klik na hranu strechy |
-| námetková krokva | Druh Krokva (KR) so zárezom: jeden ťah = celý rad po nárožie alebo od úžľabia |
+| námetková krokva | Druh Krokva (značka K1) so zárezom: jeden ťah = celý rad po nárožie alebo od úžľabia |
 | polvalba | v appke dolná valba len po zadanú výšku, nad ňou štít (strecha.js); zložiť sa dá celá |
 | výmena | tlačidlo „Vložiť výmenu“ na komíne alebo strešnom okne |
 | nosník, prievlak | Nosník: drevo, oceľ, betón; nesie krokvy aj väzníky |

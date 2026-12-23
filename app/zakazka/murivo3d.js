@@ -5,8 +5,11 @@ import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, orez} from '../mode
 import {useky, podlaPolohy} from '../model/otvory.js';
 import {obrys} from '../model/obrys.js';
 import {tvar} from './tvary.js';
+import {osiDosky} from './doska.js';
 
 const M = 0.001, E = 0.5;
+// miesto bodu v doske pre kresbu dreva (povrchy.js) – pomúrnica ide po najdlhšej hrane pôdorysu
+function drevoHranola(g, B, z0, z1) { const f = osiDosky({B: B.map(([x, y]) => [x, y]), k0: z0, k1: z1, ram: {P: [0, 0, 0], U: [1, 0, 0], V: [0, 1, 0], N: [0, 0, 1]}}), A = g.attributes.position.array, D = []; for (let i = 0; i < A.length; i += 3) D.push(...f([A[i] / M, A[i + 1] / M, A[i + 2] / M])); g.setAttribute('drevo', new THREE.Float32BufferAttribute(D, 4)); return g; }
 const geo = P => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; };
 export const os = w => { const u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u); return {u, n, s: p => skalar(odcitaj(p, w.a), u), bod: (s, k) => plus(plus(w.a, u, s), n, k)}; };
 // zberač trojuholníkov a čiar v mm
@@ -16,15 +19,16 @@ export const plocha = (Z, B, z, hore) => { if (B.length < 3) return; const V = B
 const pas = (w, B, s0, s1) => { const {u} = os(w), o = skalar(w.a, u); return orez(orez(B, u[0], u[1], -(o + s1)), -u[0], -u[1], o + s0); };
 
 // zvislý hranol: pôdorys B (mm, vypuklý), od z0 po z1 (mm); každá plocha samostatne = ostré hrany.
-// O = spoločný obrys so susednými telesami {hrany, rohy}: boky a čiary len na vonkajších častiach hrán, zvislé čiary len v rohoch obrysu.
+// O = spoločný obrys so susednými telesami {hrany, rohy}: boky a čiary len na vonkajších častiach hrán, zvislé čiary len v rohoch obrysu; pri telesách rôznej výšky navyše {horne, dolne (hrany hore a dole), zvisle: [[bod, od, do]…]} (beton3d.js).
 // Vracia {plochy: geometria, ciary: súradnice čiar hrán}.
 export function hranol(B, z0, z1, O) {
   const P = [], C = [], tri = (...V) => V.forEach(([x, y, z]) => P.push(x * M, y * M, z * M)), ciara = (a, b) => C.push(a[0] * M, a[1] * M, a[2] * M, b[0] * M, b[1] * M, b[2] * M);
   // plochy vždy lícom von (21. 12.: telesá stien idú v smere hodín – plochy boli otočené dnu, plné teleso vyzeralo priehľadne)
   const V = B.map(([x, y]) => new THREE.Vector2(x, y)), protiHod = THREE.ShapeUtils.area(V) > 0;      // vrch a spodok – aj nevypuklý (koniec v uzle)
   for (let [i, j, k] of THREE.ShapeUtils.triangulateShape(V, [])) { if (THREE.ShapeUtils.area([V[i], V[j], V[k]]) < 0) [j, k] = [k, j]; tri([...B[i], z1], [...B[j], z1], [...B[k], z1]); tri([...B[i], z0], [...B[k], z0], [...B[j], z0]); }
-  for (let [a, b] of O.hrany) { ciara([...a, z0], [...b, z0]); ciara([...a, z1], [...b, z1]); if (!protiHod) [a, b] = [b, a]; tri([...a, z0], [...b, z0], [...b, z1]); tri([...a, z0], [...b, z1], [...a, z1]); }
-  for (const r of O.rohy) ciara([...r, z0], [...r, z1]);
+  for (const [a, b] of O.dolne || O.hrany) ciara([...a, z0], [...b, z0]); for (const [a, b] of O.horne || O.hrany) ciara([...a, z1], [...b, z1]);
+  for (let [a, b] of O.hrany) { if (!protiHod) [a, b] = [b, a]; tri([...a, z0], [...b, z0], [...b, z1]); tri([...a, z0], [...b, z1], [...a, z1]); }
+  for (const [r, d, h] of O.zvisle || O.rohy.map(r => [r, z0, z1])) ciara([...r, d], [...r, h]);
   const plochy = new THREE.BufferGeometry(); plochy.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); plochy.computeVertexNormals();      // bez zdieľaných bodov – rohy ostré
   return {plochy, ciary: C};
 }
@@ -55,6 +59,6 @@ export function kresliMurivo(c) {
   const {MAT, HRANA} = c, G = new Map(); for (const k of c.telesa) { if (k.druh !== 'stena' && k.druh !== 'pom' || !c.viditelny(k.w, k.druh)) continue; const kl = k.sam || k.druh === 'pom' ? k.id : [k.druh, k.w.pd, k.z0, k.z1].join('|'); (G.get(kl) || G.set(kl, []).get(kl)).push(k); }
   for (const K of G.values()) { const B = K.map(k => k.B), O = c.daj('o' + JSON.stringify(B), () => ({O: obrys(B)})).O;
     K.forEach((k, i) => { const vyb = c.vyber(k.id), pom = k.druh === 'pom', o = vyb ? obrys([k.B])[0] : O[i];      // vybratá stena celá (aj šikmá hrana pokosu), inak spoločný obrys
-      const T = c.daj('m' + JSON.stringify([k.B, k.z0, k.z1, o, k.casti ? [k.w, c.pohlad] : 0]), () => tvar(k.casti ? murivo(k, o, c.pohlad) : hranol(k.B, k.z0, k.z1, o)));
-      c.pridaj(T, vyb ? (pom ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], vyb ? HRANA.vyber : c.zle(k.id) ? HRANA.kolizia : c.nad(k.id) ? HRANA.nad : HRANA[k.druh], k.id, k.w, k.druh); }); }
+      const T = c.daj('m' + JSON.stringify([k.B, k.z0, k.z1, o, k.casti ? [k.w, c.pohlad] : 0]), () => { const t = tvar(k.casti ? murivo(k, o, c.pohlad) : hranol(k.B, k.z0, k.z1, o)); if (k.druh === 'pom') drevoHranola(t.plochy, k.B, k.z0, k.z1); return t; });
+      c.pridaj(T, vyb ? (pom ? MAT.vyberPom : MAT.vyber) : pom ? MAT.pom : MAT['stena-' + k.w.mat] || MAT.stena, vyb ? (pom && c.pohlad !== '2d' ? HRANA.vyberDreva : HRANA.vyber) : c.zle(k.id) ? HRANA.kolizia : c.nad(k.id) ? HRANA.nad : HRANA[k.druh], k.id, k.w, k.druh); }); }      // plná pomúrnica má v 3D len viditeľné hrany
 }

@@ -1,22 +1,22 @@
 // Murovaný strop na obrazovke: železobetónová doska alebo keramický strop z nosníkov a vložiek. Klik dovnútra domu, dva rohy alebo obrys (plocha.js); leží na stenách pod sebou, smer nosníkov je najprv kratšia strana.
-//   Pomúrnice stien, na ktoré strop dosadne, sa pri vložení zrušia (sú pre krov) a veniec stien nahradí veniec v hrúbke stropu – náhľad to napíše.
+//   Pomúrnice stien, na ktoré strop dosadne, sa pri vložení vypnú (sú pre krov) a veniec stien nahradí veniec v hrúbke stropu – náhľad to napíše. Keď strop zmizne, obe sa vrátia (model/odlozene.js).
 // Vlastník: tento súbor; model: app/model/stropDoska.js. Zvonka SDOSKA_UI.
 import {h} from '../spolocne/ui.js';
 import {noveId} from '../projekt/model.js';
-import {SDOSKA, SDOSKA0, HRUBKY_KER, vyskyDosky, podlahaNadDoskou, posunPodlahy, poleNosnikov} from '../model/stropDoska.js';
+import {SDOSKA, SDOSKA0, HRUBKY_KER, vyskyDosky, podlahaNadDoskou, posunPodlahy, poleNosnikov, stenyPodDoskou} from '../model/stropDoska.js';
+import {odloz} from '../model/odlozene.js';
 import {smerStropnic} from '../model/strop.js';
-import {plus, odcitaj, plocha, poluhol, vObryse} from '../model/rovina.js';
+import {plocha, poluhol} from '../model/rovina.js';
 import {cast, pole, seg, hodnota, spolocne, tlacidlo, dalsie} from '../zakazka/polia.js';
 import {izolaciaVenca, riadkyVystuze, hodnotyVenca} from '../zakazka/pravyMurivo.js';
 import {vyberBetonu} from './material.js';
 import {rozmery, kreslenieObrysu, sposobKreslenia, UCHOPY_OBRYSU, cieleObrysu} from './plocha.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), kopia = q => JSON.parse(JSON.stringify(q)), SMER = [['kratsia', 'Kratšia', 'nosníky idú po kratšej strane'], ['0', 'Vodorovne'], ['90', 'Zvislo']], DRUHY = [['zb', 'Železobetón'], ['ker', 'Keramický']];
-const podDoskou = (p, prvky) => prvky.filter(w => w.typ === 'stena' && w.pd === p.pd && vObryse(p.body, plus(w.a, odcitaj(w.b, w.a), 0.5)));
 function postav(c, B, hotovo) {
   const {sposob, smer, ...o} = kopia(c.o), body = B.map(q => q.map(Math.round)), p = {id: noveId(c.m.prvky, 'sd'), typ: 'sdoska', pd: c.pd.id, hl: c.hl.id, body, ...o, u: smer === 'kratsia' ? smerStropnic(body) : +smer, vs: c.pd.h}; if (!SDOSKA.platny(p)) return null;
-  const vrch = vyskyDosky(p, c.m.prvky)[0], W = podDoskou(p, c.m.prvky), pom = new Set(W.filter(w => w.pom && w.v + w.pom.v > vrch)), ven = new Set(p.ven ? W.filter(w => w.ven && w.v === vrch) : []);
-  const bez = w => { const q = {...w}; if (pom.has(w)) q.pom = null; if (ven.has(w)) delete q.ven; return q; }; return {prvky: c.m.prvky.map(w => pom.has(w) || ven.has(w) ? bez(w) : w).concat([p]), ids: [p.id], hotovo, popis: rozmery(B) + (pom.size ? ' · pomúrnice pod ním zrušiť' : '') + (ven.size ? ' · veniec zo stien do stropu' : '')};
+  const vrch = vyskyDosky(p, c.m.prvky)[0], W = stenyPodDoskou(p, c.m.prvky), pom = new Set(W.filter(w => w.pom && w.v + w.pom.v > vrch)), ven = new Set(p.ven ? W.filter(w => w.ven && w.v === vrch) : []);
+  const bez = w => { const q = {...w}; odloz(q, 'strop', [...(pom.has(w) ? ['pom'] : []), ...(ven.has(w) ? ['ven'] : [])]); return q; }; return {prvky: c.m.prvky.map(w => pom.has(w) || ven.has(w) ? bez(w) : w).concat([p]), ids: [p.id], hotovo, popis: rozmery(B) + (pom.size ? ' · pomúrnice pod ním sa vypnú' : '') + (ven.size ? ' · veniec zo stien do stropu' : '')};
 }
 // riadky spoločné pre nástroj aj vybraté stropy
 function riadky(o, daj) {

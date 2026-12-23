@@ -1,22 +1,22 @@
-// Krídlo strechy pod kurzorom: kam patrí celý rad väzníkov alebo väzieb – kolmo na hrebeň, od štítu po štít, pri valbe od prvého nosného väzníka.
-//   Štít: krajný kus má bok zarovno s okrajom presahu (tak to má skoro každá skutočná sedlová strecha). Valba: prvý kus je vo vzdialenosti odValby od steny pod ňou. Kde krídlo prechádza do iného (kút L, T), rad ide po kút.
-// Vlastník: tento súbor (čistý výpočet); zvonka plochaNad(plochy, bod) → plocha | null, kridlo({r, plochy}, K, nosne? = hotové väzníky [{id, a, b}]) → {u (smer kusov), n (smer radu), P, od, po, oprety (jeden bok je hotový väzník), strany: [strana obrysu alebo id, …], konce: [{druh: 'stit' | 'valba' | 'kut', hrana?}, …]} | null,
-//   radKridla(kridlo, r, {odValby}, t, susedia?, rozostup?) → {a, b, K, koniec (posledný kus je presne na konci)} | null (menej miesta ako na jeden kus).
-import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
-import {presahHrany} from './strecha.js';
-import {usekyStrechy} from './podklad.js';
+// Celý rad väzníkov na krídlo strechy – pomôcka testov: namiesto kreslenia rukou postaví rad od štítu po štít, pri valbe od prvého nosného väzníka (v appke bola ponukou, 23. 12. zrušená).
+//   Štít: krajný kus má bok zarovno s okrajom presahu. Valba: prvý kus je odValby od steny pod ňou. Kde krídlo prechádza do iného (kút L, T), rad ide po kút a pokračuje od susedného.
+// Zvonka: radNaKridlo(m, K, o, kam) → {prvky, typy, ids} | null (mimo strechy, alebo tam už väzníky sú); o = nastavenia nástroja Väzník a odValby (mm).
+import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from '../../app/model/rovina.js';
+import {presahHrany} from '../../app/model/strecha.js';
+import {usekyStrechy, podklady} from '../../app/model/podklad.js';
+import {plochaNad} from '../../app/model/nadvaznost.js';
+import {predpona, hrubkaVaznika} from '../../app/model/druhy.js';
+import {lenCiste} from '../../app/model/ciste.js';
+import {navrhKrovu, typTu, rozTu} from '../../app/zakazka/kreslenieKrovu.js';
 
 const TOL = 1, HREBEN = 300, VYSTUPOK = 1200, KRIZOM = 0.3, NAJMENEJ = 300;      // mm: ten istý bod; vodorovný vrch plochy dlhší ako toto je hrebeň; kratší výstupok steny na konci krídla rad nezastaví; hotový väzník najviac o toľko šikmejšie od kolmice je bok krídla; posledné pole pri susednom rade
-const vnutri = (B, p) => B.every((a, i) => { const e = odcitaj(B[(i + 1) % B.length], a); return vektorovy(e, odcitaj(p, a)) / (dlzka(e) || 1) >= -TOL; }), vyska = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2];
-export function plochaNad(plochy, p) { let naj = null; for (const f of plochy) if (vnutri(f.body, p) && (!naj || vyska(f.rov, p) > vyska(naj.rov, p))) naj = f; return naj; }
-
 const kladny = v => v[0] < -0.5 || (Math.abs(v[0]) <= 0.5 && v[1] < 0) ? [-v[0], -v[1]] : v;      // rad ide vždy zľava doprava alebo zdola hore, nech je kurzor hocikde
 // kus od steny po stenu má nad sebou jednu strechu: stúpa, prípadne vodorovne pod valbou, a klesá (pult len stúpa); cez úžľabie iného krídla celý väzník nejde
 //   opretý = jeden koniec na hotovom väzníku (krížová časť domu L a T): môže sa pri ňom skončiť aj vodorovne; nosný bližšie, ako siaha plocha od steny, je valbový koniec – tam patria námetky
 const tvarNad = (P, u, L, plochy, oprety) => { const T = (usekyStrechy(P, u, 0, L, plochy) || []).map(x => Math.abs(x[2]) < 1e-6 ? '0' : x[2] > 0 ? '+' : '-').join('').replace(/(.)\1+/g, '$1'); return {dobry: oprety ? /^0?\+?0?-?0?$/.test(T) && T.length > 1 : /^(\+|-|\+0?-)$/.test(T), valba: T.includes('0')}; };
 // plocha má hore hrebeň (nie je to valba s jedným vrcholom); hranica dvoch kúskov tej istej roviny sa neráta
 const maHrebenHore = (f, plochy) => { const F = plochy.filter(q => q.hrana === f.hrana), dole = Math.min(...F.flatMap(q => q.body.map(b => b[2]))), g = jednotkovy(f.rov); return F.some(q => q.body.some((P, i) => { const Q = q.body[(i + 1) % q.body.length]; if (Math.abs(P[2] - Q[2]) > TOL || P[2] < dole + HREBEN || dlzka(odcitaj(P, Q)) < HREBEN) return false; const n = plochaNad(plochy, plus([(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2], g, 20)); return !n || n.hrana !== f.hrana; })); };
-export function kridlo({r, plochy}, K, nosne = []) {
+function kridlo({r, plochy}, K, nosne = []) {
   const f = plochaNad(plochy, K); if (!f) return null; const B = r.body, N = B.length, d = jednotkovy(odcitaj(B[(f.hrana + 1) % N], B[f.hrana])), naCiare = (z, x) => z.a[1] + (z.b[1] - z.a[1]) * (x - z.a[0]) / (z.b[0] - z.a[0]);      // z = bok krídla v súradniciach [po rade, po kuse]
   // po svahu plochy pod kurzorom, alebo (valba) rovnobežne s jej stenou; keď sa dá oboje, kratšie rozpätie. Bok krídla = najbližšia strana obrysu alebo hotový väzník krížom
   const hreben = maHrebenHore(f, plochy), [k1, k2] = [kolmy(d), d].map((v, j) => { const u = kladny(v), n = kladny(kolmy(u)), na = q => { const e = odcitaj(q, K); return [skalar(e, n), skalar(e, u)]; }, Q = B.map(na); let z1 = null, z2 = null;
@@ -30,8 +30,21 @@ export function kridlo({r, plochy}, K, nosne = []) {
 }
 
 // susedia = hotové kusy tesne za kútom na začiatku a na konci (poloha po rade | null): rad od nich pokračuje svojím rozostupom, pri druhom ostane aspoň NAJMENEJ
-export function radKridla(k, r, {odValby}, t, susedia = [null, null], roz = 0) {
+function radKridla(k, r, {odValby}, t, susedia = [null, null], roz = 0) {
   const kraj = (i, x, zn) => { const c = k.konce[i]; return c.druh === 'valba' ? x + zn * odValby : c.druh === 'stit' ? x - zn * (presahHrany(r, c.hrana) - t / 2) : susedia[i] != null ? susedia[i] + zn * (i && susedia[0] != null ? NAJMENEJ : roz) : x + zn * t / 2; }, x0 = kraj(0, k.od, 1), x1 = kraj(1, k.po, -1); if (x1 - x0 < 0) return null;
   const [z, c] = k.konce[0].druh === 'kut' && k.konce[1].druh !== 'kut' ? [x1, x0] : [x0, x1], bod = (i, x) => k.naStrane(i, x).map(v => Math.round(v * 10) / 10);      // rad začína na pevnom konci (štít, valba)
   return {a: bod(0, z), b: bod(1, z), K: bod(0, c), koniec: k.konce.every(q => q.druh !== 'kut')};
+}
+
+// kde už väzníky v tom smere sú, nepridá sa nič; kus, ktorý by išiel cez iný alebo by visel, chýba
+const VEDLA = 100, VEDLA_KRIDLO = 500, smer = p => jednotkovy(odcitaj(p.b, p.a));
+const krizuju = (p, q) => { const e = odcitaj(p.b, p.a), f = odcitaj(q.b, q.a), d = vektorovy(e, f), g = odcitaj(q.a, p.a), L = [vektorovy(g, f) * dlzka(e), vektorovy(g, e) * dlzka(f)].map(v => v / d); return Math.abs(d) > 1e-6 * dlzka(e) * dlzka(f) && L[0] > VEDLA && L[0] < dlzka(e) - VEDLA && L[1] > VEDLA && L[1] < dlzka(f) - VEDLA; };
+export function radNaKridlo(m, K, o, kam) {
+  const V = m.prvky.filter(p => p.typ === 'vaznik' && p.pd === kam.pd && predpona(p.tid) === 'V'), nad = podklady(m.prvky, m.podlazia).strechaNad(kam.pd, K, [1, 0], -1, 1), k = nad && kridlo(nad, K, V); if (!k) return null;
+  const bok = p => skalar(odcitaj(p.a, K), k.n), v = p => skalar(odcitaj(p.a, K), k.u), [s1, s2] = [0, 1].map(i => skalar(odcitaj(k.naStrane(i, (k.od + k.po) / 2), K), k.u)), prekryv = p => Math.max(v(p), v({a: p.b})) > s1 + 200 && Math.min(v(p), v({a: p.b})) < s2 - 200, sin = p => Math.abs(vektorovy(smer(p), k.u));
+  const okraj = k.oprety ? VEDLA_KRIDLO : -50; if (V.some(p => sin(p) < 0.26 && bok(p) > k.od + okraj && bok(p) < k.po - okraj && prekryv(p))) return null;
+  const x = (k.od + k.po) / 2, [P, Q] = [0, 1].map(i => k.naStrane(i, x)); if (!k.oprety && [0.25, 0.5, 0.75].some(f => { const q = kridlo(nad, plus(P, odcitaj(Q, P), f), V); return !q || q.strany.join() !== k.strany.join(); })) return null;      // kus by išiel aj cez iné krídlo (roh L)
+  const typ = typTu(m, 'vaznik', o, kam.pd), roz = [].concat(rozTu(o, 'V'))[0], vedla = V.filter(p => sin(p) < 0.02 && prekryv(p)).map(bok), susedia = [[k.od, 1], [k.po, -1]].map(([x, zn]) => { const L = vedla.filter(b => (x - b) * zn > -VEDLA_KRIDLO && (x - b) * zn <= roz).sort((a, b) => (b - a) * zn); return L.length ? L[0] : null; });
+  const R = radKridla(k, nad.r, o, hrubkaVaznika(typ), susedia, roz); if (!R) return null; const N = navrhKrovu('vaznik', m, [R.a, R.b], R.K, {...o, koniec: R.koniec}, kam), prvky = N.platne(), nove = prvky.filter(p => N.ids.includes(p.id)); if (V.some(q => nove.some(p => krizuju(p, q)))) return null;
+  const C = lenCiste({...m, typy: N.typy, prvky}, nove.map(p => p.id)); return C.ids.length && C.ids.length >= nove.length / 2 ? {prvky: C.prvky, typy: N.typy, ids: C.ids} : null;
 }

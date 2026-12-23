@@ -2,12 +2,12 @@
 // Pravé tlačidlo predvolene vypnuté, ponuky zapnuté (nič nespravia bez Enter). Pamätá si ich tento počítač (trvalé úložisko prehliadača, kľúč KS – nič citlivé, len voľby ovládania).
 // Aj naposledy použitá čiara steny pri kreslení (21. 12. používateľ: „nech si appka pamätá líce, ktoré bolo naposledy použité… vždy nech začne kresliť tou“).
 // Vlastník: tento súbor; zvonka SKRATKY (zoznam volieb), KLAVESY (pevné klávesy), skratky() → {pravyEnter, pravyOpakuj, ponuky}, nastavSkratku(k, on), posledneLice(), zapamatajLice(r),
-//   volbyPomocok() / ulozPomocky({typy, vodiace, kotaRoz}) – druhy prichytenia, vodiace čiary a rozostup kót (mm). osZapnuta() / zapniOs(on) – os súmernosti v reze, rozostupZapnuty() / zapniRozostup(on) – značky spojov nie sú cez seba, kolizieZapnute() / zapniKolizie(on) – červené kolízie v modeli, volbyKontroly() / ulozKontrolu({medzera, uhol, hned}) – hranice kontroly modelu, posledneRezivo() / zapamatajRezivo(r) – sklad pre nový projekt, posledneKrov() / ulozKrov(k) – rozmery a rozostupy krovu, rozmerRezu(k) / ulozRozmerRezu(k, {s?, v}) – štandardný rozmer každého druhu dreva.
+//   volbyPomocok() / ulozPomocky({typy, vodiace, kotaRoz}) – druhy prichytenia, vodiace čiary a rozostup kót (mm). osZapnuta() / zapniOs(on) – os súmernosti v reze, rozostupZapnuty() / zapniRozostup(on) – značky spojov nie sú cez seba, kolizieZapnute() / zapniKolizie(on) – červené kolízie v modeli, celyZoznam() / zapniCelyZoznam(on) – zoznam prvkov z celého domu alebo len z otvorenej úrovne, volbyKontroly() / ulozKontrolu({medzera, uhol, hned}) – hranice kontroly modelu, posledneRezivo() / zapamatajRezivo(r) – sklad pre nový projekt, posledneKrov() / ulozKrov(k) – rozmery a rozostupy krovu, rozmerRezu(k) / ulozRozmerRezu(k, {s?, v}) – štandardný rozmer každého druhu dreva.
 const KS = 'lns_skratky';
 export const SKRATKY = [
   ['pravyEnter', 'Pravé tlačidlo myši = Enter', 'Pravé tlačidlo aj klávesa Enter počas príkazu potvrdí a príkaz ukončí – aj keď práve ťaháš stenu (rozkreslený úsek sa zahodí); strecha s aspoň 3 bodmi sa dokončí.'],
   ['pravyOpakuj', 'Pravé tlačidlo myši = posledný príkaz', 'Keď nebeží žiadny príkaz, spustí znova naposledy použitý (napr. Stena).'],
-  ['ponuky', 'Ponuky pri kreslení krovu', 'Celý rad na krídlo strechy, valbové konce a to isté na rovnakých miestach sa ukáže bledo; Enter to uloží, Esc zahodí. Samo sa nič nenakreslí.'],
+  ['ponuky', 'Ponuky pri kreslení krovu', 'Valbové konce a to isté na rovnakých miestach sa ukáže bledo; Enter to uloží, Esc zahodí. Samo sa nič nenakreslí.'],
 ];
 // pevné klávesy (vždy zapnuté) – v nastaveniach sa len ukážu
 export const KLAVESY = [['písmeno', 'Začne príkaz – napr. st + Enter = Stena'], ['F8', 'Orto – zapnúť / vypnúť'], ['Shift (podržať)', 'Rovno v smere, kam ukazuješ – vodorovne alebo zvislo'], ['Shift / Ctrl nad iným bodom', 'Naviaže sa naň: Shift vodorovne po jeho zvislicu, Ctrl zvislo po jeho úroveň'], ['Esc', 'Zrušiť rozkreslené / ukončiť príkaz / zrušiť výber'], ['V', 'Posunúť vybraté'], ['C', 'Kopírovať vybraté'], ['Z', 'Zrkadliť vybraté'], ['O', 'Otočiť vybraté'], ['Delete', 'Zmazať vybraté'], ['Ctrl + Z / Ctrl + Y', 'Späť / dopredu']];
@@ -25,6 +25,8 @@ export const rozostupZapnuty = () => citaj().rozostup !== false;      // značky
 export function zapniRozostup(on) { const o = citaj(); o.rozostup = !!on; zapis(o); }
 export const kolizieZapnute = () => citaj().kolizie !== false;      // kolízie v modeli červenou
 export function zapniKolizie(on) { const o = citaj(); o.kolizie = !!on; zapis(o); }
+export const celyZoznam = () => citaj().zoznam !== 'uroven';      // karta Prvky: celý dom, alebo len otvorená úroveň
+export function zapniCelyZoznam(on) { const o = citaj(); o.zoznam = on ? 'vsetko' : 'uroven'; zapis(o); }
 // kontrola modelu: hranice, dokedy je medzera medzi stenami alebo krivá stena omyl (mm, °), a či sa nová chyba ohlási hneď pri kreslení
 export function volbyKontroly() { const o = citaj().kontrola || {}; return {medzera: o.medzera >= 0 ? o.medzera : 50, uhol: o.uhol >= 0 ? o.uhol : 0.5, hned: o.hned !== false}; }
 export function ulozKontrolu({medzera, uhol, hned}) { const o = citaj(); o.kontrola = {medzera, uhol, hned: !!hned}; zapis(o); }
@@ -35,5 +37,7 @@ export const posledneRezivo = () => citaj().rezivo || null;      // rezivo (skla
 export function zapamatajRezivo(r) { const o = citaj(); o.rezivo = r; zapis(o); }
 export const posledneKrov = () => citaj().krov || null;      // rozmery a rozostupy, s ktorými sa naposledy kreslil krov (obsah určuje app/zakazka/pamatKrovu.js)
 export function ulozKrov(k) { const o = citaj(); o.krov = k; zapis(o); }
+export const bezneDruhy = miesto => { const L = (citaj().bezne || {})[miesto]; return Array.isArray(L) ? L : null; };      // druhy, ktoré sú v rýchlych voľbách lišty vonku ako ikony (vyberá si ich používateľ hviezdičkou)
+export function ulozBezneDruhy(miesto, L) { const o = citaj(); o.bezne = {...o.bezne, [miesto]: L}; zapis(o); }
 export const posledneSteny = () => { const s = citaj().steny; return s && typeof s === 'object' ? s : {}; };      // typy drevených stien, naposledy kreslený typ a rozmery okien a dverí (obsah určuje app/zakazka/pamatStien.js)
 export function ulozSteny(s) { const o = citaj(); o.steny = s; zapis(o); }

@@ -1,10 +1,12 @@
 // Kresba rezu: steny, drevo, strešná rovina, úchopy, výšky od vrchu steny a reťaze kót. Len z tvaru väzby a pohľadu – nič nemení.
-// Vlastník: tento súbor; zvonka mm(číslo), cisloTextom(nástroj, text), kresliRez(x, V, D, {vyber, os (s osi súmernosti alebo null), filter (len tento druh sa dá vybrať, ostatné sú stlmené), model}) → [svg prvky], znackaRezu(druh, [x, y]) → svg, siet(V, s, z) → svg, kota(V, a, b, y, min?) a kotaZ(V, a, b, x, min?, vpravo?) → svg (vodorovná a zvislá kóta; y, x = miesto na obrazovke, vpravo = číslo vpravo od čiary), text(t, vlastnosti), mm(v), KOTY.
+// Vlastník: tento súbor; zvonka mm(číslo), cisloTextom(nástroj, text), kresliRez(x, V, D, {vyber, oznacene (Set vybratých kusov aj s náprotivkami za osou), os (s osi súmernosti alebo null), filter (len tento druh sa dá vybrať, ostatné sú stlmené), model}) → [svg prvky], znackaRezu(druh, [x, y]) → svg, siet(V, s, z) → svg, kota(V, a, b, y, min?, data? (číslo sa dá kliknúť a prepísať – kotaPis.js)) a kotaZ(V, a, b, x, min?, vpravo?) → svg (vodorovná a zvislá kóta; y, x = miesto na obrazovke, vpravo = číslo vpravo od čiary), text(t, vlastnosti), mm(v), KOTY.
 //   V = pohľad: X a Y prevedú mm na obrazovku, k = px na mm, w × h = veľkosť plochy
 import {s} from '../spolocne/ui.js';
 import {osiDreva} from './osi.js';
 import {predpona, POLOVICNE} from '../model/druhy.js';
 import {prienikyVnutri} from '../model/kolizie.js';
+import {bodyKot, uchopKoty, uchopSklonu} from './kotaPis.js';
+import {znackyUkosov, KROK} from '../model/znackyUkosov.js';
 
 export const KOTY = {hore: 450, dole: 550, celkova: 900};      // vzdialenosť kót od väzby (mm)
 export const mm = v => (Math.round(v) || 0).toLocaleString('sk-SK'), cisloTextom = (nastroj, t) => nastroj && nastroj.cislo ? nastroj.cislo(t) : t + ' mm';      // cisloTextom = napísané číslo pri kurzore (nástroj môže mať vlastný význam)
@@ -20,10 +22,10 @@ export function znackaRezu(druh, [x, y]) {
 // sieť 1 m ako na ploche (od bodu s, z); pri oddialení sa hustá sieť nekreslí
 export function siet(V, s0, z0) { const G = 1000 * V.k; if (G < 8) return null; let d = ''; for (let a = (V.X(s0) % G + G) % G; a < V.w; a += G) d += `M${a.toFixed(1)} 0V${V.h}`; for (let b = (V.Y(z0) % G + G) % G; b < V.h; b += G) d += `M0 ${b.toFixed(1)}H${V.w}`; return s('path', {d, class: 'rz-siet'}); }
 // kóta s číslom, ak sa naň zmestí (min px)
-export const kota = (V, a, b, y, min = 34) => s('g', {class: 'rz-kota'}, s('path', {d: `M${V.X(a)} ${y}H${V.X(b)}M${V.X(a) - 3} ${y + 3}l6 -6M${V.X(b) - 3} ${y + 3}l6 -6M${V.X(a)} ${y - 5}v10M${V.X(b)} ${y - 5}v10`}), Math.abs(b - a) * V.k > min ? text(mm(Math.abs(b - a)), {x: (V.X(a) + V.X(b)) / 2, y: y - 6}) : null);
+export const kota = (V, a, b, y, min = 34, data = null) => s('g', {class: 'rz-kota' + (data ? ' pis' : '')}, s('path', {d: `M${V.X(a)} ${y}H${V.X(b)}M${V.X(a) - 3} ${y + 3}l6 -6M${V.X(b) - 3} ${y + 3}l6 -6M${V.X(a)} ${y - 5}v10M${V.X(b)} ${y - 5}v10`}), Math.abs(b - a) * V.k > min ? text(mm(Math.abs(b - a)), {x: (V.X(a) + V.X(b)) / 2, y: y - 6, ...data}) : null);
 export const kotaZ = (V, a, b, x, min = 34, vpravo = false) => { const xt = x + (vpravo ? 15 : -6), yt = (V.Y(a) + V.Y(b)) / 2; return s('g', {class: 'rz-kota'}, s('path', {d: `M${x} ${V.Y(a)}V${V.Y(b)}M${x - 3} ${V.Y(a) + 3}l6 -6M${x - 3} ${V.Y(b) + 3}l6 -6M${x - 5} ${V.Y(a)}h10M${x - 5} ${V.Y(b)}h10`}), Math.abs(b - a) * V.k > min ? text(mm(Math.abs(b - a)), {x: xt, y: yt, transform: `rotate(-90 ${xt} ${yt})`}) : null); };
 
-export function kresliRez(x, V, D, {vyber, filter, os, model: m}) {
+export function kresliRez(x, V, D, {vyber, oznacene, filter, os, model: m}) {
   const t = x.tvar, {X, Y, k} = V, [S0, S1] = t.S, bod = q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1), vrch = t.vrch || Math.max(...t.H.map(p => p[1])), pd = m.podlazia.find(p => p.id === x.p.pd) || m.podlazia[0], out = [];
   const sp = t.uloz === 'sp' && t.opory.some(o => o.z > o.zs), steny = t.opory.filter(o => !o.nosnik), zS = sp ? t.z0 : steny.length ? Math.max(...steny.map(o => o.zs)) : pd.z + pd.h; out.push(siet(V, S0, zS));
   const mimo = k => filter && filter !== k ? ' mimo' : '', zle = new Set(prienikyVnutri(x).flatMap(p => [p[2], p[3]]));
@@ -33,8 +35,10 @@ export function kresliRez(x, V, D, {vyber, filter, os, model: m}) {
   const ine = vedla => (x.ine || []).filter(q => q.vedla === vedla).forEach(q => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-ine ' + q.mat + (vedla ? ' vedla' : '')}))); ine(false);
   for (const v of t.vaznice || []) out.push(s('rect', {x: X(v.s0), y: Y(v.z), width: (v.s1 - v.s0) * k, height: (v.z - v.z0) * k, class: 'rz-prut rz-hlbka rz-vyber' + (vyber.druh === 'vaz' && (!vyber.opora || vyber.opora === v.x.p.id) ? ' on' : '') + mimo('vaz'), 'data-druh': 'vaz', 'data-vaznica': v.x.p.id}));
   x.dreva.map((q, i) => [q, i]).sort(([a], [b]) => Math.abs(a.k0 + a.k1) - Math.abs(b.k0 + b.k1))      // klieštiny a hambálok z bokov (pred krokvou) navrchu
-    .forEach(([q, i]) => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-prut rz-vyber' + (Math.abs(q.k0 + q.k1) > 1 ? ' rz-vpredu' : '') + (vyber.druh === D.druhDreva(q) && (vyber.prut == null || vyber.prut === q.i) && (!vyber.iste || vyber.iste.includes(q.i)) && (vyber.usek == null || vyber.usek === q.kus) ? ' on' : '') + (zle.has(i) ? ' zly' : '') + mimo(D.druhDreva(q)), 'data-druh': D.druhDreva(q), 'data-prut': q.i, 'data-usek': q.kus})));
+    .forEach(([q, i]) => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-prut rz-vyber' + (Math.abs(q.k0 + q.k1) > 1 ? ' rz-vpredu' : '') + (oznacene.has(q) ? ' on' : '') + (zle.has(i) ? ' zly' : '') + mimo(D.druhDreva(q)), 'data-druh': D.druhDreva(q), 'data-prut': q.i, 'data-usek': q.kus})));
   ine(true);
+  // úkosy koncov (model/znackyUkosov.js); pri oddialení len hrana kratšieho boku
+  for (const q of x.dreva.flatMap(d => znackyUkosov(d))) out.push(s('path', {d: [q.hrana, ...(KROK * k >= 3 ? q.ciarky : [])].filter(Boolean).map(([A, B]) => `M${bod(A)}L${bod(B)}`).join(''), class: 'rz-ukos'}));
   // delenie pásov na kusy (styčníkový plech)
   for (const q of x.delenie || []) for (const {A, B} of q.spoje) out.push(s('path', {d: `M${bod(A)}L${bod(B)}`, class: 'rz-spoj'}));
   // osi reziva – len jemne (22. 12. používateľ: „extrémne jemne v reze pridaj aj osi“)
@@ -48,16 +52,19 @@ export function kresliRez(x, V, D, {vyber, filter, os, model: m}) {
   out.push(uroven(zS, sp ? 'pomúrnica' : 'vrch steny', X(S0 - 300), -1, false)); if (x.p.typ !== 'vaznica') { const R = t.R || t.H; out.push(uroven(R[R.length - 1][1], POLOVICNE.has(predpona(x.typ.id)) ? 'horný koniec' : 'odkvap', X(R[R.length - 1][0] + 150), 1, true)); const H = [...t.H, ...((t.ciapka && t.ciapka.H) || [])].filter(q => vrch - q[1] < 1).pop(); if (H && H !== t.H[t.H.length - 1]) out.push(uroven(vrch, 'najvyššie', X(H[0] + 300), 1, false)); }
   const kde = o => sp ? o.z : o.zs; if (t.schod && t.schod.length) for (const o of t.opory) if (Math.abs(kde(o) - zS) > 0.5) out.push(s('g', {class: 'rz-kota'}, text((kde(o) > zS ? '+' : '−') + mm(Math.abs(kde(o) - zS)), {x: X((o.w0 + o.w1) / 2), y: Y(o.zs) + 18})));      // steny rôznej výšky: rozdiel priamo na stene
   // kóty: uzly horného pásu nad strechou, dolné (alebo väznice) pod väzbou, pod nimi celková dĺžka; miesto majú pevné v modeli (mm) – pri približovaní sa voči kresbe nehýbu (22. 12. používateľ)
-  const retaz = (U, y) => !U.length ? [] : [S0, ...U.filter(v => v > S0 + 1 && v < S1 - 1), S1].map((v, i, A) => i ? kota(V, A[i - 1], v, y) : null), [hore, dolu] = D.retaze(x, vyber), dole = D.spodok(x);
-  out.push(...retaz(hore, Y(vrch + KOTY.hore)), ...retaz(dolu, Y(dole - KOTY.dole)), kota(V, S0, S1, Y(dole - KOTY.celkova)));
+  const K = bodyKot(x, D, vyber), retaz = (rad, y) => K[rad].map((v, i, A) => i ? kota(V, A[i - 1], v, y, 34, uchopKoty(x, D, vyber, rad, i) && {'data-kota': rad, 'data-i': i}) : null), dole = D.spodok(x);
+  out.push(...retaz('hore', Y(vrch + KOTY.hore)), ...retaz('dole', Y(dole - KOTY.dole)), kota(V, S0, S1, Y(dole - KOTY.celkova)));
   // úchopy: modré = obrys väzníka, a väznice, červené = uzly a konce prútov; stred úseku menší
   if (!filter || vyber.druh) for (const q of D.uchopy(x, vyber)) out.push(s('circle', {cx: X(q.s), cy: Y(q.z), r: q.stred ? 2.4 : 3.2, class: 'rz-uzol ' + (q.pas || q.vaznica ? 'obrys' : 'spolocny') + (q.stred ? ' stred' : '') + (vyber.uchop === q.kluc ? ' on' : ''), 'data-uzol': q.kluc}));
-  // šípky na koncoch vybratého prúta (22. 12. používateľ): v osi = ide celý (plná) alebo sa zareže (dutá); po bokoch = tá hrana ide uzlom (svieti), inak ide uzlom os
+  // sklon každého kusa vybratého pásu, z vonkajšej strany; pri vlastnom zlome sa dá prepísať
+  const P = {hp: t.H, dp: t.G}[vyber.druh]; if (P && vyber.prut == null && !vyber.viac) for (let i = 1; i < P.length; i++) { const [A, B] = [P[i - 1], P[i]], e = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(...e), zn = vyber.druh === 'hp' ? 1 : -1; if (L * k < 90 || !x.dreva.some(d => d.meno === vyber.druh && d.kus === i - 1)) continue; const n = [-e[1] / L * zn, e[0] / L * zn], pis = uchopSklonu(x, D, vyber, i - 1); out.push(text((Math.round(Math.atan2(Math.abs(e[1]), Math.abs(e[0])) * 1800 / Math.PI) / 10).toLocaleString('sk-SK', {minimumFractionDigits: 1}) + '°', {x: X((A[0] + B[0]) / 2) + n[0] * 20, y: Y((A[1] + B[1]) / 2) - n[1] * 20 + 4, class: 'rz-sklon' + (pis ? ' pis' : ''), ...(pis ? {'data-sklon': i - 1} : {})})); }
+  // šípky na koncoch vybratého prúta (22. 12. používateľ): v osi = ide celý (plná) alebo sa zareže (dutá); po bokoch = tá hrana ide uzlom (svieti), inak ide uzlom os; klin pri boku = zárez vodorovného pásu (plný = je, dutý = vypnutý)
   const vp = vyber.prut != null && x.dreva.find(q => q.i === vyber.prut && q.uz && q.styk), pv = vp && (x.typ.pruty || [])[vp.i], w = vp ? (pv ? pv.v : x.typ.di) * k / 2 : 0;
   if (vp) for (const [j, kon] of [[0, 'a'], [1, 'b']]) { const S = vp.styk[kon]; if (!S) continue; const [A, B] = j ? [vp.os[1], vp.os[0]] : vp.os, ax = X(A[0]), ay = Y(A[1]), L = Math.hypot(X(B[0]) - ax, Y(B[1]) - ay) || 1, u = [(X(B[0]) - ax) / L, (Y(B[1]) - ay) / L], n = u[1] > 0 ? [-u[1], u[0]] : [u[1], -u[0]];      // n = doľava
     if (L < 140) continue;      // krátky prút: až po priblížení (v paneli je to stále)
     const P = (d, e) => [ax + u[0] * d + n[0] * e, ay + u[1] * d + n[1] * e], sipka = (co, trieda, navod, body, [cx, cy], r) => out.push(s('g', {class: 'rz-sipka ' + trieda, 'data-koniec': kon, 'data-co': co, title: navod}, s('path', {d: 'M' + body.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z', class: 'rz-sipka-t'}), s('circle', {cx, cy, r, class: 'rz-sipka-d'})));
     if (S.pocet > 1) sipka('os', S.plny ? 'plna' : 'duta', S.plny ? 'ide celý – klik = zarezať po susedovi' : 'zarezaný po susedovi – klik = ísť celý', [P(20, 0), P(35, 4.5), P(31, 0), P(35, -4.5)], P(29, 0), 10);
+    if (S.zarez) { const e = -S.zarez.zn * (w + 2), m = -S.zarez.zn; sipka('z', S.zarez.je ? 'plna' : 'duta', S.zarez.je ? 'zárez v páse – diagonála dosadne na šikmý pás; klik = bez zárezu' : 'bez zárezu – klik = zarezať pás, aby diagonála dosadla celou plochou na šikmý', [P(1, e), P(1, e + m * 11), P(15, e)], P(6, e + m * 4), 9); }
     for (const [co, zn, nazov] of [['l', 1, 'ľavá hrana'], ['p', -1, 'pravá hrana']]) { const e = zn * (w + 3), on = S.poloha === co; sipka(co, on ? 'bok on' : 'bok', (on ? nazov + ' ide uzlom – klik = os' : nazov + ' – klik = na uzol'), [P(50, e + zn * 6), P(46.5, e), P(53.5, e)], P(50, e + zn * 2), 8); } }
   return out.filter(Boolean);
 }

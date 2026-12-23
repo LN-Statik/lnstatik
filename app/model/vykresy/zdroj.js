@@ -19,7 +19,7 @@ import {oznacovac} from '../oznacenie.js';
 
 const velke = t => t[0].toUpperCase() + t.slice(1);
 export const klucModelu = m => JSON.stringify([m.prvky, m.typy, m.podlazia, m.hladiny, m.rezivo, m.detaily, (m.zadanie || {}).skladby]);
-const nazovPrvku = x => nazovDruhu(predpona(x.znacka || '')) || velke((PRVKY.get(x.p.typ) || {}).meno || (x.p.typ === 'stena' ? 'stena' : 'prvok'));
+const nazovPrvku = x => nazovDruhu(predpona(x.p.tid || '')) || velke((PRVKY.get(x.p.typ) || {}).meno || (x.p.typ === 'stena' ? 'stena' : 'prvok'));
 export const menoPrvku = x => nazovPrvku(x) + ' ' + (x.znacka || x.p.id.toUpperCase());
 
 const rozmerPrvku = x => { const Z = x.dreva.flatMap(d => (d.ram ? d.doska || {B: []} : d).B.map(q => q[1])), S = x.dreva[0].ram ? [0, x.tvar.L] : x.tvar.S; return [S[1] - S[0], Math.max(...Z) - Math.min(...Z), x.sirka].map(Math.round); };

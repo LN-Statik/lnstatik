@@ -15,6 +15,7 @@ import {coDrzi} from '../model/stuzenieSteny.js';
 import {vrstvySteny} from '../model/oplastenie.js';
 import {plochyDosiek, kusyPlochy} from '../model/dosky.js';
 import {vModeli} from '../model/latky.js';
+import {vybrateKusy, klucKusa} from './druhy.js';
 import {mm} from './kresba.js';
 
 const cislo = (v, n) => v.toFixed(n).replace('.', ','), chyba = t => h('div', {trieda: 'rp-kol'}, t), riadky = (n, R) => [cast(n), ...R.map(([k, v]) => hodnota(k, v))], rozmery = r => r.a + ' × ' + r.b;
@@ -35,13 +36,13 @@ export function infoRezu({S, x, D, vyber, zvol}) {
   const m = S.p.model, T = x.dreva.filter(d => !d.cast), B = x.dreva.flatMap(d => d.B), roz = i => { const L = B.map(q => q[i]); return Math.max(...L) - Math.min(...L); }, objem = L => ['Objem', cislo(L.reduce((s, d) => { const r = rozmerDreva(d); return s + r.a * r.b * r.L; }, 0) / 1e9, 3) + ' m³'], pred = predpona(x.typ.id);
   const out = [nadpis(['V', 'K', 'P'].includes(pred) ? NAZOV[x.p.typ] : nazovDruhu(pred), x.znacka)]; if (prienikyVnutri(x).length) out.push(chyba('Prúty idú cez seba – ukonči ich na sebe alebo v uzle.'));
   const O = x.p.typ === 'vaznica' ? [] : x.tvar.opory; O.forEach((o, i) => { const z = medzera(x, o), kde = O.length === 1 ? '' : i === 0 ? ' vľavo' : i === O.length - 1 ? ' vpravo' : ' ' + (i + 1); if (z && !(o.nosnik && z > BLIZKO)) out.push(chyba((o.nosnik ? 'Nosník' : o.pom ? 'Pomúrnica' : 'Stena') + kde + ': ' + (z > 0 ? 'medzera ' + mm(z) : 'drevo zasahuje ' + mm(-z)) + '.')); });      // len keď nesedí
-  const je = d => D.druhDreva(d) === vyber.druh && (vyber.prut == null || vyber.prut === d.i) && (vyber.usek == null || vyber.usek === d.kus) && (!vyber.iste || vyber.iste.includes(d.i)), V = vyber.druh ? T.filter(je) : [];
+  const vybrate = new Set(vybrateKusy(x, D, vyber)), V = T.filter(d => vybrate.has(d));
   if (V.length) out.push(...oDreve((D.skupiny.find(s => s[0] === vyber.druh) || [])[1] || 'Vybraté', V, objem, d => d.os ? ['Uhol osi', uholStupne(...d.os)] : ['Uhol', uholStupne(...najdlhsia(d.B))]));
   else out.push(...riadky(SPOLU[x.p.typ], [['Dĺžka × výška', mm(roz(0)) + ' × ' + mm(roz(1))], objem(T), ['Kusov dreva', String(T.length)], ['V projekte', m.prvky.filter(p => p.typ === x.p.typ && p.tid === x.typ.id).length + ' ×']]));
   // pásy sú vo výpise po kusoch reziva, ako sa budú rezať (delenie.js); prúty rovnakého rozmeru sú na jednom riadku a dajú sa vybrať naraz
   const kusy = d => { const r = rozmerDreva(d), q = (x.delenie || []).find(y => !y.ciapka && y.pas === d.meno && y.usek === d.kus); return (q ? q.kusy : [r.L]).map(L => ({d, r: {a: r.a, b: r.b, L: Math.round(L)}})); };
   const G = D.skupiny.flatMap(([k, nazov]) => { const L = T.filter(d => D.druhDreva(d) === k); if (!L.length) return []; const sam = V.length === L.length && L.includes(V[0]);
-    return [{nazov, n: L.length, on: sam, data: {'data-skup': k}, klik: () => zvol(sam ? {} : {druh: k}), riadky: zoskup(L.flatMap(kusy), q => [q.r.a, q.r.b, q.r.L].join()).sort((a, b) => b[1][0].r.L - a[1][0].r.L).map(([, Q]) => { const I = [...new Set(Q.map(q => q.d))], v = I.every(d => d.i != null) ? {druh: k, ...(I.length > 1 ? {iste: I.map(d => d.i)} : {prut: I[0].i})} : {druh: k, ...(I.length === 1 && L.length > 1 ? {usek: I[0].kus} : {})}, on = !sam && V.length === I.length && I.every(d => V.includes(d)); return {n: Q.length, r: Q[0].r, on, data: {'data-skup': k}, klik: () => zvol(on ? {} : v)}; })}]; });
+    return [{nazov, n: L.length, on: sam, data: {'data-skup': k}, klik: () => zvol(sam ? {} : {druh: k}), riadky: zoskup(L.flatMap(kusy), q => [q.r.a, q.r.b, q.r.L].join()).sort((a, b) => b[1][0].r.L - a[1][0].r.L).map(([, Q]) => { const I = [...new Set(Q.map(q => q.d))], v = I.every(d => d.i != null) ? I.length > 1 ? {druh: k, viac: I.map(klucKusa)} : {druh: k, prut: I[0].i} : {druh: k, ...(I.length === 1 && L.length > 1 ? {usek: I[0].kus} : {})}, on = !sam && V.length === I.length && I.every(d => V.includes(d)); return {n: Q.length, r: Q[0].r, on, data: {'data-skup': k}, klik: () => zvol(on ? {} : v)}; })}]; });
   return out.concat([cast('Výpis kusov')], G.length ? vypis(G) : []);
 }
 const najdlhsia = B => B.map((P, i) => [P, B[(i + 1) % B.length]]).sort((p, q) => dlzka(odcitaj(q[1], q[0])) - dlzka(odcitaj(p[1], p[0])))[0];

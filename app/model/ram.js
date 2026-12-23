@@ -1,6 +1,7 @@
 // Rám jednej drevenej steny (čistý výpočet v rovine steny): s = vzdialenosť po stene od bodu a, z = výška od spodku steny (mm). Pravidlá podľa výrobných výkresov – DREVODOM.md.
 //   Poradie: konce (roh podľa rohySteny.js) → otvory (orámovanie podľa ramOtvoru.js: priebežné stĺpiky, krátke pod prekladom, preklad, priečky nad a pod otvorom) → kapsy nosníkov (stojky pod nosníkom po jeho šírke, vedľa neho priebežné, vrch steny sa preruší, len keď doň nosník zasahuje) → ručné stojky → styk s vnútornou stenou (rohySteny.js) → raster → skrátené stojky nad a pod otvorom → rozpery za pripojenou stenou.
 //   Raster je kvôli doskám: v každej osi musí byť pod stykom dosiek drevo. Ak ju už kryje iná stojka (aspoň typ.uz na obe strany), ďalšia sa nepridá; keď stojke niečo prekáža, dosadne tesne vedľa.
+//   Roh má prednosť pred rastrom (23. 12. používateľ: „tento roh je takto dobre?“ – os rastra v ňom z troch kusov spravila dva stĺpiky pri sebe a medzeru): os, ktorá padne do rohu, stojku nedostane; dosky sa tam nestykujú (kladenie.js – pás užší ako 300 na kraji steny nenechá).
 //   Skladá sa vždy od začiatku rastra (aj delenie prahu a poradie pri styku); raster od konca = zrkadlený vstup aj výsledok, preto má zrkadlená stena presne zrkadlený rám.
 //   Každý kus má stály kľúč (r5 = 5. os rastra, o1:kl = priebežná stojka vľavo pri otvore o1, ka1 = druhý kus rohu pri bode a…) – ručná úprava (bez = zrušené kusy, st = vlastné stojky) preto prežije zmenu dĺžky steny aj otvorov.
 // Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka osiRastra(typ, L0, L1, r0, smer) → [os], ramSteny(x) → {kusy: [{k, meno, s0, s1, z0, z1, B (obrys [s, z] – prah a vrch s výrezmi), sirka?, strana?}], chyby: [{o? (id otvoru), t (veta), info?}], zp, zv, polia: [{o (id otvoru), co: 'd' | 'h', s0, s1, z0, z1}] (miesto na krátke stojky pod a nad otvorom)}, stykyKusov(L, M, min, od) → miesta stykov, obratKluc(kľúč) → kľúč toho istého kusu v zrkadlenej stene.
@@ -28,12 +29,12 @@ function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = 
   // 1. konce: v rohu zostava podľa druhu rohu, inak jedna stojka; na krátkej stene, kde sa obe nezmestia, len krajné stojky
   //   ploche = miesta, kam sa celá stojka nezmestí [s0, s1, kusy] (stojky naležato, odrezky v rohu), rebriky = miesta, za ktorými prídu rozpery
   const ploche = [], rebriky = [], lezata = (k, s0, w, strana) => { const x = stojka(k, s0, s0 + w, zp, zv, {sirka: b, strana}); if (!preco.has(k)) ploche.push([s0, s0 + w, [x]]); };
-  //   os rastra, ktorá padne na také miesto, dostane celú stojku (zvonka je na nej styk dosiek); zvyšok miesta vedľa nej: [[s0, s1]…]
+  //   os rastra, ktorá padne na stojku naležato pri pripojenej stene, dostane celú stojku (zvonka je na nej styk dosiek); zvyšok miesta vedľa nej: [[s0, s1]…]
   const osi = osiRastra(t, L0, L1, r0, 1), okoloOsi = (s0, s1, miestoPre) => osi.reduce((U, [i, a]) => { if (!cez(a - b / 2, a + b / 2, s0, s1)) return U; const p = miestoPre(a - b / 2); if (p == null) return U; plna('r' + i, p, p + b); return U.flatMap(([c, d]) => cez(c, d, p, p + b) ? [[c, p], [p + b, d]] : [[c, d]]); }, [[s0, s1]]).filter(([c, d]) => d - c >= MIN_KUS - E);
   const zostava = k => { const q = typeof k === 'string' ? {druh: k, prva: true} : k; return q.druh === 'roh' ? zostavaRohu(q.typ || t.rohT || ROH0, {prva: q.prva, b, h: t.h, roh: t.roh, t2: q.t2 || t.h}) : [{od: 0, w: b}]; }, sirka = Z => Math.max(0, ...Z.map(q => q.od + q.w)), L = L1 - L0;
   let Z = konce.map(zostava); if (sirka(Z[0]) + sirka(Z[1]) > L) Z = L < 2 * b ? [[{od: 0, w: b}], []] : [[{od: 0, w: b}], [{od: 0, w: b}]];
-  Z.forEach((C, i) => C.forEach((q, j) => { const s0 = i ? L1 - q.od - q.w : L0 + q.od, k = (i ? 'kb' : 'ka') + (j || ''), volne = () => okoloOsi(s0, s0 + q.w, p => q.w < b ? null : Math.max(s0, Math.min(s0 + q.w - b, p))); if (q.vlozky) return volne().forEach(([c, d], n) => vlozky(k + (n ? '.' + n : ''), c, d)); if (q.plocho) return volne().filter(([c, d]) => i ? c < s0 + E : d > s0 + q.w - E).forEach(([c, d]) => lezata(k, c, d - c, 1)); plna(k, s0, s0 + q.w); if (q.rebrik) rebriky.push({k, od: i ? s0 - b : s0 + q.w, po: i ? s0 : s0 + q.w + b, strana: 1}); }));
-  const kraj0 = L0 + sirka(Z[0]), kraj1 = L1 - sirka(Z[1]);
+  Z.forEach((C, i) => C.forEach((q, j) => { const s0 = i ? L1 - q.od - q.w : L0 + q.od, k = (i ? 'kb' : 'ka') + (j || ''); if (q.vlozky) return vlozky(k, s0, s0 + q.w); if (q.plocho) return lezata(k, s0, q.w, 1); plna(k, s0, s0 + q.w); if (q.rebrik) rebriky.push({k, od: i ? s0 - b : s0 + q.w, po: i ? s0 : s0 + q.w + b, strana: 1}); }));
+  const kraj0 = L0 + sirka(Z[0]), kraj1 = L1 - sirka(Z[1]), vRohu = a => a <= kraj0 + E || a >= kraj1 - E;
   // odrezky medzi dvoma stojkami: dole, v strede a hore
   function vlozky(k, s0, s1) { const H = zv - zp, v = Math.min(VLOZKA, H / 3), Z = [zp, zp + (H - v) / 2, zv - v].map((z, i) => ({k: k + ':' + i, meno: 'vlozka', s0, s1, z0: z, z1: z + v})); kusy.push(...Z); if (Z.some(x => !preco.has(x.k))) ploche.push([s0, s1, Z]); }
 
@@ -91,7 +92,7 @@ function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = 
 
   // 6. raster: zlúčené pásy dreva (dotýkajúce sa stojky) a či kryjú os
   const pasy = P => { const S = P.slice().sort((p, q) => p[0] - q[0]), out = []; for (const [p, q] of S) { const z = out[out.length - 1]; if (z && p <= z[1] + E) z[1] = Math.max(z[1], q); else out.push([p, q]); } return out; }, kryje = (P, a) => pasy(P).some(([p, q]) => a - p >= t.uz - E && q - a >= t.uz - E);
-  for (const [i, a] of osi) { const P = plne.map(x => [x.s0, x.s1]).concat(Q.map(x => x.pod)), q = O.find(p => a >= p.za - t.uz - E && a <= p.zb + t.uz + E);
+  for (const [i, a] of osi) { if (vRohu(a)) continue; const P = plne.map(x => [x.s0, x.s1]).concat(Q.map(x => x.pod)), q = O.find(p => a >= p.za - t.uz - E && a <= p.zb + t.uz + E);
     if (!q) { if (kryje(P, a)) continue; const s = vedla(a - b / 2, b, b); if (s != null) plna('r' + i, s, s + b); continue; }
     for (const pole of polia(q)) { const [co, c0, c1] = pole, drevo = P.concat(co === 'd' || q.uzke ? [[q.za, q.x0], [q.x1, q.zb]] : [], kratke.filter(x => x.q === q && x.co === co).map(x => [x.s0, x.s1])); if (c1 - c0 >= b && !kryje(drevo, a)) kratka(q, pole, 'r' + i + co, a - b / 2, b); }
     // os tesne pri priebežnej stojke, ale mimo poľa otvoru: treba celú stojku z druhej strany
@@ -113,8 +114,8 @@ function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = 
   for (const x of S) { if (x.dolu) x.z0 -= zap; if (x.hor) x.z1 += zap; delete x.dolu; delete x.hor; const zas = p => (x.zaseky || []).filter(q => q[0] === p).sort((q, r) => q[1] - r[1]); x.B = [[x.s0, x.z0], [x.s1, x.z0], ...zas(1).flatMap(([, a, c, z]) => [[x.s1, a], [x.s1 - z, a], [x.s1 - z, c], [x.s1, c]]), [x.s1, x.z1], [x.s0, x.z1], ...zas(0).reverse().flatMap(([, a, c, z]) => [[x.s0, c], [x.s0 + z, c], [x.s0 + z, a], [x.s0, a]])]; delete x.zaseky; }
   for (const x of H) x.B = sVyrezmi(x, vyrez.get(x), zap);
 
-  // 9. kontrola rozostupu (chýbajúca stojka po ručnej úprave): pole medzi stojkami, v ktorom nie je otvor; stojka smie kryť os rastra aj krajom (uz)
-  const P = [...plne, ...Q.map(q => ({s0: q.q0, s1: q.q1}))].sort((p, q) => p.s0 - q.s0); P.slice(1).forEach((x, i) => { const y = P[i]; if (x.s0 - y.s1 > t.roz - 2 * Math.min(t.uz, b / 2) + E && !O.some(q => q.za >= y.s1 - E && q.zb <= x.s0 + E)) chyba(null, 'stĺpiky sú od seba ' + mm((x.s0 + x.s1 - y.s0 - y.s1) / 2) + ' – viac ako raster ' + mm(t.roz)); });
+  // 9. kontrola rozostupu (chýbajúca stojka po ručnej úprave): pole medzi stojkami, v ktorom nie je otvor; stojka smie kryť os rastra aj krajom (uz), roh sa berie ako celok. Pole pri rohu smie byť o kúsok širšie: os rastra, ktorá padne do rohu, stojku nemá, a jej pole siaha najviac po túto os (roz − b/2 svetlosti)
+  const P = [...plne, ...Q.map(q => ({s0: q.q0, s1: q.q1})), ...[[L0, kraj0], [kraj1, L1]].filter(([p, q]) => q - p > E && plne.some(x => cez(x.s0, x.s1, p, q))).map(([s0, s1]) => ({s0, s1}))].sort((p, q) => p.s0 - q.s0), krajne = x => x.s0 < kraj0 - E || x.s1 > kraj1 + E; P.slice(1).forEach((x, i) => { const y = P[i]; if (x.s0 - y.s1 > t.roz - (krajne(x) || krajne(y) ? b / 2 : 2 * Math.min(t.uz, b / 2)) + E && !O.some(q => q.za >= y.s1 - E && q.zb <= x.s0 + E)) chyba(null, 'stĺpiky sú od seba ' + mm((x.s0 + x.s1 - y.s0 - y.s1) / 2) + ' – viac ako raster ' + mm(t.roz)); });
   return {kusy: kusy.filter(x => !preco.has(x.k)), chyby, zp, zv, polia: O.flatMap(q => polia(q).map(([co, s0, s1, z0, z1]) => ({o: q.o.id, co, s0, s1, z0, z1})))};
 }
 

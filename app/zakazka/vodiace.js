@@ -6,6 +6,7 @@
 //   bodPriKurzore(C, {p, a, pomocky, stopa, zdroje, krok, kolmy, os, zamok, chytat, kolmoPrv, obr, mx, my}) → {p, druh (značka) | null, vod: [[zdroj, bod]…], chytene, z?} (C = ciele z prichytenie.js, a = predošlý bod, zdroje = body reťaze, kolmoPrv = krov a nosník: kolmica má prednosť a smer je presný na milimeter, kolmy = pevný smer od hrany, os = pevný smer úchopu (oboma stranami, Shift ani orto ho nemenia), obr = bod → [x, y] px).
 import {priesecnik, jednotkovy, vektorovy} from '../model/rovina.js';
 import {chyt} from './prichytenie.js';
+import {stredMedzi} from './stredMedzi.js';
 
 export const DOSAH = 10;
 const BLIZKO = 8, BODOV = 5, SMEROV = 3, POSTAL = 150, DALEKO = 60, STRMO = 0.5, NA_SMERE = 2, BODOVE = new Set(['koncove', 'stredy', 'stred', 'kvadrant', 'priesecnik']), RAD = Math.PI / 180;      // px k vodiacej čiare; koľko posledných bodov a smerov sa pamätá; ms, kým kurzor pri bode postál; px od kurzora po miesto, kde smer pretne čiaru pod ním; sin uhla medzi nimi (čiara skoro v tom istom smere by koniec držala na jednom mieste, hoci sa kurzor po nej hýbe); mm
@@ -45,8 +46,11 @@ export function bodPriKurzore(C, {p, a = null, pomocky: P, stopa: S, zdroje = []
   const ch = hladaj(p, mx, my); S.chytene(ch);
   if (a && zamok) return podlaZamku(ch && BODOVE.has(ch.druh) ? ch.p : null);
   if (ch) return {p: ch.p, druh: ch.druh, vod: ch.vod, chytene: true, z: ch.z};
-  const w = P.vodiace ? vodiaca(p, {a: zdroje[zdroje.length - 1] || null, smer: null, zdroje: S.body.concat(zdroje), kolmo: P.typy.kolmo, obr, mx, my}) : null;
+  const w = (P.vodiace ? vodiaca(p, {a: zdroje[zdroje.length - 1] || null, smer: null, zdroje: S.body.concat(zdroje), kolmo: P.typy.kolmo, obr, mx, my}) : null) || medzi(p);
   return w ? {p: w.p, druh: w.druh, vod: w.vod, chytene: false} : {p, druh: null, vod: [], chytene: false};
+
+  // stred medzi dvoma prvkami, medzi ktorými je kurzor; dosah v mm podľa smeru, ktorý v pohľade nie je skrátený – v šikmom 3D by sa inak chytalo z veľkej diaľky a inak ako v pôdoryse
+  function medzi(q, smer = null) { if (!chytat || !P.typy.stredy) return null; const mm = 100, [X, Y] = obr(q), px = Math.max(...[[1, 0], [0, 1], [0.7, 0.7], [0.7, -0.7]].map(e => { const [x, y] = obr([q[0] + e[0] * mm, q[1] + e[1] * mm]); return Math.hypot(x - X, y - Y); })), M = px > 0 ? stredMedzi(C.hrany, q, BLIZKO * mm / px, smer) : null; return M && {...M, druh: 'stredy'}; }
 
   // po pevnom smere: bod alebo čiara na ňom (pri priemete kurzora aj priamo pod kurzorom – v 3D je hrebeň inde ako pracovná rovina), inak úroveň bodu pod kurzorom, vodiaca čiara alebo voľne
   function poSmere(smer, znacka) {
@@ -54,7 +58,7 @@ export function bodPriKurzore(C, {p, a = null, pomocky: P, stopa: S, zdroje = []
     let ch = hladaj(q, X, Y, smer, true), bod = null; if (!ch) { const r = hladaj(p, mx, my, smer); if (r && leziNa(r) && !daleko(r)) ch = r; else if (r && BODOVE.has(r.druh)) bod = r; } S.chytene(ch || bod);
     if (ch) return {p: kolmoPrv ? na(ch.p) : ch.p, druh: ch.druh === 'hrany' && znacka || ch.druh, vod: ch.vod, chytene: true, z: ch.z};
     if (bod) { const B = na(bod.p); if (naObraze(B, a) >= DOSAH) return {p: B, druh: 'vodiace', vod: [[bod.p, B]], chytene: false}; }
-    const g = P.vodiace ? vodiaca(q, {a, smer, zdroje: S.body.concat(zdroje), kolmo: false, obr, mx: X, my: Y}) : null; return {p: g ? g.p : q, druh: znacka || (g ? g.druh : null), vod: g ? g.vod : [], chytene: false};
+    const g = (P.vodiace ? vodiaca(q, {a, smer, zdroje: S.body.concat(zdroje), kolmo: false, obr, mx: X, my: Y}) : null) || medzi(q, smer); return {p: g ? g.p : q, druh: znacka || (g ? g.druh : null), vod: g ? g.vod : [], chytene: false};
   }
 
   // Shift / Ctrl: naviazané na chytený bod, inak rovno v smere kurzora – tam sa zastaví na čiare alebo vodiacej čiare, ktorú pretne pri kurzore

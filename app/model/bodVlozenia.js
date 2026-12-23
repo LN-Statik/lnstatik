@@ -1,0 +1,5 @@
+// Bod vloženia stĺpa a pätky (23. 12. používateľ: „pri stĺpe nech sa vymieňajú body vloženia.. hrany alebo stred.. začni stredom a nech viem chytať aj hrany“): ktorý z deviatich bodov prierezu je pri kurzore. V modeli ostáva vždy stred – bod je len vec kreslenia.
+// Vlastník: tento súbor; zvonka BODY [[číslo, názov]…] (stred, potom dokola od ľavej hrany), STRED, stredZBodu(K, s, u, bod) → stred prvku, keď je jeho bod v K (s = [po smere u, kolmo naň], u v stupňoch).
+export const STRED = 4;      // body po riadkoch zhora: 0 1 2 / 3 4 5 / 6 7 8
+export const BODY = [[4, 'stred'], [3, 'ľavá hrana'], [0, 'roh vľavo hore'], [1, 'horná hrana'], [2, 'roh vpravo hore'], [5, 'pravá hrana'], [8, 'roh vpravo dole'], [7, 'dolná hrana'], [6, 'roh vľavo dole']];
+export function stredZBodu([x, y], [a, b], u = 0, bod = STRED) { const dx = (1 - bod % 3) * a / 2, dy = (Math.floor(bod / 3) - 1) * b / 2, c = Math.cos(u * Math.PI / 180), s = Math.sin(u * Math.PI / 180); return [x + dx * c - dy * s, y + dx * s + dy * c]; }

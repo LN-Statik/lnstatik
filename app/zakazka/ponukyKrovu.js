@@ -1,9 +1,9 @@
-// Čo appka pri kreslení krovu ponúkne naraz (23. 12.: na 20 strechách zabrali najviac času presné začiatky, rady a valbové konce): celý rad na krídlo strechy, valbové konce, „aj na rovnakých miestach“.
+// Čo appka pri kreslení krovu ponúkne naraz (23. 12.: na 20 strechách zabrali najviac času presné začiatky, rady a valbové konce): valbové konce a „aj na rovnakých miestach“. Kým nie je nakreslený žiadny väzník, neponúkne nič
+//   (23. 12. používateľ na bledý celý rad pod kurzorom: „toto že mi sem ponúkne takto dve rezivá sa mi nepáči… to daj preč“).
 //   Každý kus ide tou istou cestou ako nakreslený rukou (kreslenieKrovu.js) a je samostatný – ponuka je len bledý návrh, uloží ju až Enter (ponuka.js).
-// Vlastník: tento súbor (čo sa ponúkne; bez obrazovky); zvonka nosneKridel(m, druh, pd) → väzníky, na ktorých sa rad smie skončiť, kridloTu(Pk, K, pd, nosne) → {kluc, k, nad} | null (lacné – pri každom pohybe myši), ponukaRadu(m, druh, miesto, o, {pd, hl}), ponukaValby(m, o, {pd, hl}) (aj kluc = ktoré konce) a ponukaRovnakych(m, ids práve nakreslených) → {prvky, typy, ids, text} | null (nie je čo ponúknuť).
+// Vlastník: tento súbor (čo sa ponúkne; bez obrazovky); zvonka ponukaValby(m, o, {pd, hl}) (aj kluc = ktoré konce) a ponukaRovnakych(m, ids práve nakreslených) → {prvky, typy, ids, text} | null (nie je čo ponúknuť).
 import {odcitaj, jednotkovy, plus, skalar, vektorovy, dlzka} from '../model/rovina.js';
 import {podklady} from '../model/podklad.js';
-import {kridlo, radKridla} from '../model/kridlo.js';
 import {valboveKonce} from '../model/valba.js';
 import {rovnakeMiesta} from '../model/rovnake.js';
 import {nosnyPriKonci, naNosne, hranyStrechy} from '../model/nadvaznost.js';
@@ -11,36 +11,15 @@ import {navrhPanelu} from '../model/panel.js';
 import {drevaModelu} from '../model/dreva.js';
 import {lenCiste} from '../model/ciste.js';
 import {typVaznika} from '../model/vaznik.js';
-import {medzery, pisRozostup} from '../model/rad.js';
+import {medzery} from '../model/rad.js';
 import {predpona, hrubkaVaznika, PO_HRANE} from '../model/druhy.js';
 import {noveId} from '../projekt/model.js';
-import {navrhKrovu, typTu, typNastroja, polovicny, rozTu, PREDPONA} from './kreslenieKrovu.js';
+import {typNastroja, polovicny, rozTu, PREDPONA} from './kreslenieKrovu.js';
 
-const VEDLA = 100, VEDLA_KRIDLO = 500;      // mm: kus toho istého druhu bližšie ako toto na tom mieste už je; tak ďaleko od okraja krížovej časti môže stáť väzník susedného krídla
-const smer = p => jednotkovy(odcitaj(p.b, p.a)), mm = v => Math.round(v).toLocaleString('sk-SK'), slovo = (n, L) => n + ' ' + L[n === 1 ? 0 : n < 5 ? 1 : 2], KUSY = {V: ['väzník', 'väzníky', 'väzníkov'], K: ['väzba', 'väzby', 'väzieb']};
+const VEDLA = 100;      // mm: kus toho istého druhu bližšie ako toto na tom mieste už je
+const smer = p => jednotkovy(odcitaj(p.b, p.a)), mm = v => Math.round(v).toLocaleString('sk-SK'), slovo = (n, L) => n + ' ' + L[n === 1 ? 0 : n < 5 ? 1 : 2];
 // leží už kus toho istého druhu na čiare a→b?
 const uzJe = (prvky, pred, {a, b}, vedla = VEDLA) => { const u = jednotkovy(odcitaj(b, a)), L = dlzka(odcitaj(b, a)); return prvky.some(p => { if (!p.a || !p.tid || predpona(p.tid) !== pred || Math.abs(vektorovy(u, smer(p))) > 0.05) return false; const s = [p.a, p.b].map(q => skalar(odcitaj(q, a), u)).sort((x, y) => x - y); return Math.abs(vektorovy(u, odcitaj([(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2], a))) < vedla && Math.min(s[1], L) - Math.max(s[0], 0) > 200; }); };
-
-// kusy sa križujú (nie len dotýkajú koncami)
-const krizuju = (p, q) => { const e = odcitaj(p.b, p.a), f = odcitaj(q.b, q.a), d = vektorovy(e, f), g = odcitaj(q.a, p.a), L = [vektorovy(g, f) * dlzka(e), vektorovy(g, e) * dlzka(f)].map(v => v / d); return Math.abs(d) > 1e-6 * dlzka(e) * dlzka(f) && L[0] > VEDLA && L[0] < dlzka(e) - VEDLA && L[1] > VEDLA && L[1] < dlzka(f) - VEDLA; };
-
-// celý rad na krídlo pod kurzorom; kde už väzníky (väzby) v tom smere sú, neponúka sa nič
-export function kridloTu(Pk, K, pd, nosne = []) { const nad = Pk.strechaNad(pd, K, [1, 0], -1, 1), k = nad && kridlo(nad, K, nosne); return k ? {kluc: [nad.r.id, k.strany, k.u.map(v => v.toFixed(3)), Math.round(k.od + skalar(K, k.n)), Math.round(k.po + skalar(K, k.n))].join(), k, nad, K, nosne} : null; }
-export const nosneKridel = (m, druh, pd) => druh === 'vaznik' ? m.prvky.filter(p => p.typ === 'vaznik' && p.pd === pd && predpona(p.tid) === 'V') : [];
-export function ponukaRadu(m, druh, {k, nad, K, nosne}, o, kam) {
-  const typ = typTu(m, druh, o, kam.pd), pred = predpona(typ.id); if (!KUSY[pred]) return null;
-  const bok = p => skalar(odcitaj(p.a, K), k.n), v = p => skalar(odcitaj(p.a, K), k.u), [s1, s2] = [0, 1].map(i => skalar(odcitaj(k.naStrane(i, (k.od + k.po) / 2), K), k.u));
-  const okraj = k.oprety ? VEDLA_KRIDLO : -50;      // pri krížovej časti stojí krajný väzník susedného krídla tesne za kútom
-  if (m.prvky.some(p => p.typ === druh && p.pd === kam.pd && predpona(p.tid) === pred && Math.abs(vektorovy(smer(p), k.u)) < 0.26 && bok(p) > k.od + okraj && bok(p) < k.po - okraj && Math.max(v(p), v({a: p.b})) > s1 + 200 && Math.min(v(p), v({a: p.b})) < s2 - 200)) return null;
-  const x = (k.od + k.po) / 2, [P, Q] = [0, 1].map(i => k.naStrane(i, x)), cez = !k.oprety && [0.25, 0.5, 0.75].some(f => { const q = kridlo(nad, plus(P, odcitaj(Q, P), f), nosne); return !q || q.strany.join() !== k.strany.join(); });      // kus by išiel aj cez iné krídlo (roh L)
-  if (cez) return null;
-  // za kútom už stojí rad susedného krídla: tento pokračuje od neho
-  const roz1 = [].concat(rozTu(o, pred))[0], vedla = m.prvky.filter(p => p.typ === druh && p.pd === kam.pd && predpona(p.tid) === pred && Math.abs(vektorovy(smer(p), k.u)) < 0.02 && Math.max(v(p), v({a: p.b})) > s1 + 200 && Math.min(v(p), v({a: p.b})) < s2 - 200).map(bok), susedia = [[k.od, 1], [k.po, -1]].map(([x, zn]) => { const L = vedla.filter(b => (x - b) * zn > -VEDLA_KRIDLO && (x - b) * zn <= roz1).sort((a, b) => (b - a) * zn); return L.length ? L[0] : null; });
-  const R = radKridla(k, nad.r, o, typ.t ? hrubkaVaznika(typ) : typ.ks, susedia, roz1); if (!R) return null;
-  const N = navrhKrovu(druh, m, [R.a, R.b], R.K, {...o, koniec: R.koniec}, kam), navrh = N.platne(), vsetky = navrh.filter(p => N.ids.includes(p.id)), tu = m.prvky.filter(q => q.typ === druh && q.pd === kam.pd && predpona(q.tid) === pred); if (tu.some(q => vsetky.some(p => krizuju(p, q)))) return null;
-  const nove = vsetky.filter(p => !uzJe(tu, pred, p)).map(p => p.id), {prvky, ids} = lenCiste({...m, typy: N.typy, prvky: navrh.filter(p => !vsetky.includes(p) || nove.includes(p.id))}, nove); if (!ids.length || ids.length < vsetky.length / 2) return null;      // väčšina by sa nedala položiť = nie je to miesto na rad
-  const valba = k.konce.some(c => c.druh === 'valba'), roz = rozTu(o, pred); return {prvky, typy: N.typy, ids, text: 'Celý rad: ' + slovo(ids.length, KUSY[pred]) + (roz ? ' po ' + (Array.isArray(roz) ? pisRozostup(roz) : mm(roz)) : '') + (valba ? ' · prvý ' + mm(o.odValby) + ' od steny' : '')};
-}
 
 // valbové konce: nárožné, námetky, vejár a krokvy k hotovým väzníkom; koniec, na ktorom už námetky sú, sa neponúka
 export function ponukaValby(m, o, kam) {

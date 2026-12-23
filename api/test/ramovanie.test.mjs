@@ -2,7 +2,7 @@
 //   každý spôsob v rôznych stenách – kusy nejdú cez seba, otvor ostane voľný, nič netrčí zo steny, raster od druhého konca je zrkadlo; potom skutočná obrazovka. Spustenie: node test/ramovanie.test.mjs [vypocty]
 import {ramSteny, osiRastra} from '../../app/model/ram.js';
 import {TYPY_STIEN, platneTypyStien} from '../../app/model/typSteny.js';
-import {ROHY, STYKY} from '../../app/model/rohySteny.js';
+import {ROHY, STYKY, zostavaRohu} from '../../app/model/rohySteny.js';
 import {VZORY_OTVORU, ramOtvoru, zmenRam, zmenRamTypu} from '../../app/model/ramOtvoru.js';
 import {ramy, cislaKusov} from '../../app/model/drevostena.js';
 import {pridajKusy, hlbkaKusu, platneKusy, pridajKus} from '../../app/model/kusySteny.js';
@@ -37,10 +37,10 @@ const SIRKY = [TYPY_STIEN[0], TYPY_STIEN[1], TYPY_STIEN[2], {...TYPY_STIEN[0], b
     const z = ramSteny({...x, smer: -1, r0: L, konce: konce.slice().reverse(), otvory: O.map(o => ({...o, s: L - o.s - o.w})), T: T.map(q => ({...q, s: L - q.s}))}), P = K => K.map(q => [Math.round(q.s0 * 10), Math.round(q.s1 * 10), Math.round(q.z0 * 10), Math.round(q.z1 * 10), q.meno].join()).sort().join(';'), Z = z.kusy.map(q => ({...q, s0: L - q.s1, s1: L - q.s0})); if (P(r.kusy) !== P(Z)) zrk++; }
   chk('každé orámovanie, roh a styk: kusy nejdú cez seba, otvor je voľný, nič netrčí', !zlych.length, zlych.length + ' z ' + n + ': ' + J(zlych[0])); chk('raster od druhého konca = presné zrkadlo', !zrk, zrk);
 }
-{ // zvonka je na každej osi rastra styk dosiek: kryje ju celá stojka, aj keď padne do ležatej stojky, medzi odrezky alebo na styk (len tesne pri konci steny ju nahradí krajná)
+{ // zvonka je na každej osi rastra styk dosiek: kryje ju celá stojka, aj keď padne na ležatú stojku pri pripojenej stene alebo na styk; os v rohu stojku nemá – roh ostane presne podľa vybratého druhu a dosky sa tam nestykujú
   const R = nahoda(5), zlych = []; let osi = 0; for (let i = 0; i < 1500; i++) { const t = kop(TYPY_STIEN[i % 3]), L = 4000 + Math.round(R() * 7000), konce = [ROHY[i % 8][0], ROHY[(i >> 2) % 8][0]].map((typ, j) => ({druh: 'roh', typ, prva: (i >> j) % 2 === 0, t2: t.h})), T = [{id: 's9', s: Math.round(L * (0.1 + 0.8 * R())), t: 120, typ: STYKY[(i >> 1) % 5][0], str: i % 2}], r0 = R() < 0.5 ? 0 : Math.round(R() * 600 - 300), r = ramSteny({typ: t, L0: 0, L1: L, v: 2800, konce, T, r0}), P = [];
-    for (const [p, q] of r.kusy.filter(q => q.meno === 'stojka' && !q.sirka).map(q => [q.s0, q.s1]).sort((a, b) => a[0] - b[0])) { const z = P[P.length - 1]; if (z && p <= z[1] + 0.3) z[1] = Math.max(z[1], q); else P.push([p, q]); } for (const [j, a] of osiRastra(t, 0, L, r0, 1)) { if (a < 60 || a > L - 60) continue; osi++; if (!P.some(([p, q]) => a - p >= t.uz - 0.3 && q - a >= t.uz - 0.3)) zlych.push([i, Math.round(a), L, T[0].s, T[0].typ, konce.map(k => k.typ)]); } }
-  chk('každá os rastra je krytá celou stojkou', zlych.length < osi / 2000, [zlych.length + ' z ' + osi, zlych.slice(0, 4)]);
+    for (const [p, q] of r.kusy.filter(q => q.meno === 'stojka' && !q.sirka).map(q => [q.s0, q.s1]).sort((a, b) => a[0] - b[0])) { const z = P[P.length - 1]; if (z && p <= z[1] + 0.3) z[1] = Math.max(z[1], q); else P.push([p, q]); } const roh = k => Math.max(0, ...zostavaRohu(k.typ, {prva: k.prva, b: t.b, h: t.h, roh: t.roh, t2: k.t2}).map(q => q.od + q.w)); for (const [j, a] of osiRastra(t, 0, L, r0, 1)) { if (a <= roh(konce[0]) + 0.5 || a >= L - roh(konce[1]) - 0.5) continue; osi++; if (!P.some(([p, q]) => a - p >= t.uz - 0.3 && q - a >= t.uz - 0.3)) zlych.push([i, Math.round(a), L, T[0].s, T[0].typ, konce.map(k => k.typ)]); } }
+  chk('každá os rastra mimo rohu je krytá celou stojkou', zlych.length < osi / 2000, [zlych.length + ' z ' + osi, zlych.slice(0, 4)]);
 }
 { // čo ktorý vzor znamená
   const t = TYPY_STIEN[0], rob = (v, ram = {}, o = {}) => ramSteny({typ: t, L0: 0, L1: 5000, v: 2800, otvory: [{id: 'o1', d: 'okno', s: 1700, w: 1200, p: 900, h: 1200, ram: {v, ...ram}, ...o}]}), K = (r, re) => r.kusy.filter(q => re.test(q.k)), jeden = (r, k) => r.kusy.find(q => q.k === k);

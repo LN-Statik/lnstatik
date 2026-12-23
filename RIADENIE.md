@@ -103,3 +103,8 @@
 - 23. 12.: duté konce reziva v rohu valby neodhalil žiadny test, lebo merali len obrysy. Opatrenie: každé teleso sa kontroluje ako uzavreté (`kontrola-telies.mjs`) v testoch aj po každom kroku diagnostiky.
 - 23. 12.: chybný tvar námetkov v jeho projekte som poznal, ale appka ho nehlásila a používateľ sa naň musel pýtať druhýkrát. Opatrenie: čo nájdem v jeho projekte, tomu hneď pridať nález do kontroly s opravou a povedať mu to.
 - 23. 12.: posuvník cez krížik sa v testoch nedal vidieť, lebo skúšobný prehliadač posuvníky nekreslí. Opatrenie: test ich ráta z rozmerov (`okna.test.mjs`).
+- 23. 12.: pätku zdvihnutého pásu som v tvare nechal ako krátky kúsok reziva, lebo výpočet bol „správny“ – používateľ to hneď videl. Opatrenie: každý kus kratší ako 500 mm v navrhnutom tvare je podozrivý a má mať dôvod z výrobných súborov.
+- 23. 12.: zárez pod valbou, úkosy a krajnú diagonálu mal používateľ na každom svojom výkrese, a predsa ich musel pýtať. Opatrenie: pred tvarom väzníka najprv spočítať, ako to vyzerá v jeho výrobných súboroch (počet uzlov, hĺbky, konce), až potom kresliť vlastné riešenie.
+- 23. 12.: test appky ostal pozadu za novou lištou a úrovňami (28 nezhôd naraz). Opatrenie: po zmene ovládania pustiť `appka.test.mjs` v ten istý deň, nie až pred nahraním.
+- 23. 12.: obrázok od používateľa som si najprv vyložil nesprávne (vybratá vzpera, nie stena). Opatrenie: pri obrázku najprv pomenovať, čo je na ňom farebné a kde, až potom hľadať príčinu.
+- 23. 12.: obmedzenie „čiapka musí mať miesto na oba pásy“ vyzeralo rozumne a testy prešli, ale na skutočných väzníkoch by pokazilo 27 kusov – malý zvyšok sa v praxi nechá bez čiapky. Opatrenie: každú zmenu tvaru väzníka pustiť aj na skutočné strechy a porovnať počet zhodných kusov pred a po.

@@ -26,6 +26,7 @@ Appka kreslí, meria, vypisuje a stráži nadväznosti. **Únosnosť neposudzuje
 - Najmenej podľa EN 1996-1-1, 8.5.1.4: ťah 45 kN, výstuž aspoň 150 mm², aspoň dva prúty; 4 ø 12 = 452 mm².
 - Vrch venca = vrch steny. V rohoch sa vence majú výškovo prekrývať aspoň 150, aby výstuž prešla (hlásenie s opravou). Nosná vnútorná stena sa ponúka od hrúbky 200 – OVERIŤ.
 - Hmotnosť výstuže je bez presahov a kotvenia.
+- **Izoláciu zvonka vidno v 3D** ako vlastnú svetložltú vrstvu (23. 12. používateľ: „nech v 3D vidím izoláciu vo venci, keď už tam má byť“), rovnako pri preklade; klik na ňu vyberie veniec alebo okno. Na výkrese má šrafu, keď rez ide vencom. Vo výkaze zatiaľ nie je.
 
 ## Strop (`stropDoska.js`)
 - Železobetónová doska 200, C25/30 (obvyklé, OVERIŤ statikou).
@@ -36,6 +37,16 @@ Appka kreslí, meria, vypisuje a stráži nadväznosti. **Únosnosť neposudzuje
 - Pás 500 × 500, C16/20, na ňom múrik z debniacich tvárnic 300 × 500, doska 150 – spolu škára 1 150 pod podlahou.
 - **Nezámrzná hĺbka 800** pod terénom (na Slovensku 800–1 300 podľa miesta a zeminy – zadaj v Projekt → Stavba → Založenie), terén 300 pod podlahou. Plytší základ = hlásenie s opravou „Prehĺbiť“. Vnútorné steny sa na mráz nekontrolujú.
 - Pätka 600 × 600, výška 950 (aby bola pod nezámrznou hĺbkou), doska 150.
+
+## Úrovne a časti pozdĺž steny
+23. 12. používateľ: „základy môžu byť aj stupňovité… tak isto veniec môže mať niekde inú výšku aj inú šírku… pozdĺž jednej steny“ · „neviem, ako chytiť ten veniec“ · „podlažia sú dôležité… aj strecha by mala mať svoju úroveň“.
+- Úrovne zdola: **Základy · podlažia · Strecha** (`urovne.js`). Lišta ukazuje len nástroje otvorenej úrovne; prvok patrí tam, kde sa stavia.
+- **Veniec aj základový pás** patria stene, ale dajú sa vybrať samostatne; pozdĺž steny sa delia na časti s vlastným rozmerom a výškou (`castiPoStene.js`, `liatyBeton.js`). Oba môžu byť aj voľné, bez steny, a pás sa napojí na pätku.
+- Základ sa drží **spodku dosky nad ním** – do dosky nikdy nezasahuje.
+- Betón liaty naraz (pás, pätka, veniec v rohu) je jeden kus: v styku nie je hrana ani prienik.
+- **Farba steny podľa materiálu**, stena bez materiálu je sivá. Povrchy v 3D (drevo, betón, OSB, tvárnice, oceľ) sú počítané, bez obrázkov z internetu; tiene sa na pomalom počítači samy vypnú.
+- Krov na murive bez pomúrnice nahlási **Kontrola modelu** a doplní ju na celý obvod (23. 12.: „nemal som pomúrnicu“).
+- Stĺp a pätka sa kreslia za stred, hranu alebo roh (`bodVlozenia.js`); v modeli ostáva vždy stred.
 
 ## Oceľ a betón (`profily.js`)
 - IPE, HEA, HEB, UPN podľa EN 10365 (rozmery a kg/m), jakle a rúrky podľa EN 10219.

@@ -11,7 +11,7 @@ import {LineMaterial} from '../vendor/ciary/LineMaterial.js';
 export const SIRKA = 1.2;      // px obrazovky – tenká čiara
 const velkost = new THREE.Vector2();
 const PRAH = 4;
-export const farbaCiary = ({px = SIRKA, vzor = null, ...o}) => { const m = new LineMaterial({linewidth: px, worldUnits: false, ...o});
+export const farbaCiary = ({px = SIRKA, vzor = null, ...o}) => { const m = new LineMaterial({linewidth: px, worldUnits: false, ...(o.transparent ? {depthWrite: false} : {}), ...o});      // priesvitné čiary do hĺbky nezapisujú – dve na sebe by blikali
   if (vzor) { m.dashed = true; [m.dashSize, m.gapSize] = vzor; m.userData.vzor = vzor; } return m; };
 const pxNaMeter = (k, o) => velkost.y / (k.isOrthographicCamera ? k.top - k.bottom : 2 * Math.tan(k.fov * Math.PI / 360) * Math.max(0.01, k.position.distanceTo(o.geometry.boundingSphere.center)));
 export const vzorViditelny = (perioda, naMeter) => perioda * naMeter >= PRAH;

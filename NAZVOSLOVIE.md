@@ -26,13 +26,13 @@ Jedno miesto v kóde: steny `app/model/nazvyDreva.js`, krov `app/model/druhy.js`
 | väzník | V | jeho výkresy |
 | **námetok** – polovičný väzník od steny po nosný väzník | N | jeho zoznam predpôn v starej appke; v tesárskom krove je námetok drevo na konci krokvy pri odkvape [1] s. 37 – v appke ide vždy o väzník |
 | nárožný väzník | PN | jeho zoznam (nárožák) |
-| **krokva** (nie „krokvička“) | KR | [1] s. 36; jeho zoznam: krokva, nárožná krokva |
+| **krokva** (nie „krokvička“) | K1, K2… | [1] s. 36; jeho zoznam: krokva, nárožná krokva; značka ako na jeho výrobných výkresoch |
 | nárožná krokva, úžľabná krokva | NK, UK | jeho zoznam |
-| väzba krokiev | K | priečna väzba, [1] |
+| väzba krokiev | K1, K2… (čísla spoločné s krokvou) | priečna väzba, [1] |
 | hambálok, klieština, väznica, pomúrnica, stĺp | – | [1] s. 35 |
 | zavetrovací väzník, rebrík | W, GL | jeho zoznam |
 
-Na jeho výrobných výkresoch majú krokvy značku K1, v appke KR1 (K je väzba krokiev). Zmena značky je na ňom.
+Krokva sa značí K1 ako na jeho výrobných výkresoch (23. 12. používateľ: „K1 ok“). Väzba krokiev má čísla spoločné s krokvou, aby jedna značka nikdy neznamenala dve veci. V údajoch projektu ostáva druh KR.
 
 ## Zdroje
 [1] Suchý, Zacharová a kol.: Metodika identifikácie a výskumu historických krovov, Pamiatkový úrad SR 2018, kapitola 2 Terminológia (strany 34 – 42) · [2] Slivanský: Navrhovanie drevených konštrukcií, 2021 · [3] Kolb: Dřevostavby, Grada 2008 (české názvy, obrázky) · [4] STN EN 1995-1-1, 9.2.4 (názvy častí stenovej tabule).

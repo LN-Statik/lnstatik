@@ -2,12 +2,12 @@
 //   Nič sa nezmení samo – kým v projekte nie je žiadny väzník (väzba), panel nástroja ponúkne tlačidlo „Ako naposledy“; čísla ostávajú vidno v paneli.
 // Vlastník: tento súbor; zvonka zapamatajKrov(m, moznosti) (po zmene modelu; zapíše sa, len keď je niečo iné), akoNaposledy(m, moznosti, druh) → {text, typy (nové typy do modelu), nastav(moznosti)} | null (nie je čo ponúknuť).
 import {predvolenyTyp, typyDruhu} from '../model/dreva.js';
-import {predpona} from '../model/druhy.js';
+import {predpona, noveCislo} from '../model/druhy.js';
 import {pisRozostup} from '../model/rad.js';
 import {posledneKrov, ulozKrov} from '../spolocne/skratky.js';
 
 const MALE = ['t', 'hp', 'dp', 'di'], PASY = [...MALE, 'pole'], TYPY = {V: ['vaznik', [...PASY, 'kr']], N: ['vaznik', [...MALE, 'za']], PN: ['vaznik', [...MALE, 'za']], K: ['krov', ['ks', 'kv']], KR: ['krov', ['ks', 'kv']], NK: ['krov', ['ks', 'kv']]};
-const RAD = ['roz', 'rozy', 'koniec', 'zvysok', 'odValby'], NASTROJ = {vaznik: [...RAD, 'roh', 'vejar', 'krokvicky', 'narozna'], krov: RAD}, PRE = {vaznik: ['V', 'N', 'PN', 'KR', 'NK'], krov: ['K']};
+const RAD = ['rad', 'roz', 'rozy', 'koniec', 'zvysok'], NASTROJ = {vaznik: [...RAD, 'roh', 'vejar', 'krokvicky', 'narozna'], krov: RAD}, PRE = {vaznik: ['V', 'N', 'PN', 'KR', 'NK'], krov: ['K']};
 const vyber = (o, K) => Object.fromEntries(K.filter(k => o[k] != null).map(k => [k, o[k]])), rovnake = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export function zapamatajKrov(m, moznosti) {
@@ -18,5 +18,5 @@ export function zapamatajKrov(m, moznosti) {
 export function akoNaposledy(m, moznosti, druh) {
   const P = posledneKrov(); if (!P || !P[druh] || m.prvky.some(p => p.typ === druh)) return null; const T = PRE[druh].filter(pred => P.typy[pred]).map(pred => { const [d, K] = TYPY[pred], je = typyDruhu(m.typy, d, pred)[0], z = je || predvolenyTyp(d, pred), n = {...z, ...vyber(P.typy[pred], K)}; return rovnake(z, n) ? null : {je, n}; }).filter(Boolean), nast = vyber(P[druh], NASTROJ[druh]);
   if (!T.length && rovnake(nast, vyber(moznosti[druh], NASTROJ[druh]))) return null; const t = P.typy[druh === 'krov' ? 'K' : 'V'] || {}, roz = (nast.rozy || {})[druh === 'krov' ? 'K' : 'V'] || nast.roz;
-  return {text: [(druh === 'krov' ? [t.ks, t.kv] : [t.hp, t.dp, t.di]).filter(Boolean).join(' / '), roz ? 'po ' + pisRozostup(roz) : ''].filter(Boolean).join(' · '), typy: M => { for (const {je, n} of T) if (je) Object.assign(M.typy.find(q => q.id === je.id), n); else M.typy.push(JSON.parse(JSON.stringify(n))); }, nastav: M => { Object.assign(M[druh], JSON.parse(JSON.stringify(nast))); }};
+  return {text: [(druh === 'krov' ? [t.ks, t.kv] : [t.hp, t.dp, t.di]).filter(Boolean).join(' / '), roz ? 'po ' + pisRozostup(roz) : ''].filter(Boolean).join(' · '), typy: M => { for (const {je, n} of T) if (je) Object.assign(M.typy.find(q => q.id === je.id), n); else M.typy.push({...JSON.parse(JSON.stringify(n)), id: noveCislo(M.typy, predpona(n.id))}); }, nastav: M => { Object.assign(M[druh], JSON.parse(JSON.stringify(nast))); }};
 }

@@ -1,7 +1,7 @@
 // Väzník ako väzba (22. 12. používateľ: „áno väzba… áno A má byť hlavné kreslenie“): zvislý rez krovom postavený na čiare a→b v pôdoryse.
-//   prvok {id, typ:'vaznik', pd, hl, a, b, tid, ra?, rb? (úkos konca v pôdoryse, ° – ukosy.js), za? (len tento kus: o koľko horný pás presahuje za nosný väzník; inak podľa typu), vr? (len tento kus: počet vrstiev)} · typ (model.typy) {id:'V1', t (hrúbka), hp, dp, di (výšky: horný pás, dolný pás, diagonály), pole (najväčšie pole horného pásu), vr? (počet vrstiev hrubých t vedľa seba), uzly?}
+//   prvok {id, typ:'vaznik', pd, hl, a, b, tid, ra?, rb? (úkos konca v pôdoryse, ° – ukosy.js), za? (len tento kus: o koľko horný pás presahuje za nosný väzník; inak podľa typu), vr? (len tento kus: počet vrstiev), hpv?, hpp? (len tento kus: presah horného pásu na začiatku a na konci od obrysu stien, mm; inak podľa typu a strechy)} · typ (model.typy) {id:'V1', t (hrúbka), hp, dp, di (výšky: horný pás, dolný pás, diagonály), pole (najväčšie pole horného pásu), vr? (počet vrstiev hrubých t vedľa seba), uzly?}
 // Tvar sa neukladá – počíta sa zo strechy a stien (tvarVaznika.js); pri zmene sklonu alebo stien sa prepočíta sám.
-// Vlastník: tento súbor (typ); zvonka vazniky(prvky, typy, podlazia) → [{p, typ, znacka, u, n, tvar | chyba}], typVaznika, platneTypyVaznikov, platnyVaznik. Rad väzníkov: rad.js.
+// Vlastník: tento súbor (typ); zvonka vazniky(prvky, typy, podlazia) → [{p, typ, znacka, u, n, tvar | chyba}], PRESAH {koniec: kľúč vlastného presahu}, vlastnyPresah(p) → {hpv?, hpp?}, typVaznika, platneTypyVaznikov, platnyVaznik. Rad väzníkov: rad.js.
 //   dreva = prúty ako dosky v priestore (spoločný tvar dreva – dreva.js)
 //   tvar = {z0 (spodok), S:[od, do] po čiare (celý), W (rozsah dolného pásu a osi pásov – pruty.js), H:[[s, z]…] (vrch horného pásu), G (spodok dolného pásu), R (strecha), pruty:[{d:'hp'|'dp'|'di'|'zv', B:[[s, z]…]}], uzly:{h:[{s, z}], d:[{s, z}]}}; s = vzdialenosť od bodu a, z = absolútna výška (mm)
 import {odcitaj, jednotkovy, kolmy, skalar, vektorovy, dlzka} from './rovina.js';
@@ -17,7 +17,7 @@ import {VYROBNE_POLE} from './vyplnNametku.js';
 
 export const TYP_VAZNIKA = {t: 45, hp: 120, dp: 120, di: 80, pole: 2500};      // predvolený typ – všetko sa dá zmeniť v paneli
 export const NAVYSE = {V: {kr: 120, sch: 1}, N: {za: 240, pole: VYROBNE_POLE}, PN: {za: 1500, pole: VYROBNE_POLE}};      // čo má navyše nový typ podľa druhu (druhy.js): kr = krokva na páse pod valbou, sch = dolný pás po stenách rôznej výšky (schody.js), za = presah horného pásu za nosný väzník
-const VOLITELNE = {V: ['kr', 'reb', 'del', 'pod', 'atv', 'atp', 'sch', 'schu', 'schv', 'zs', 'hzv', 'hzp', 'vr'], N: ['za', 'vr'], PN: ['za', 'vr']};
+const VOLITELNE = {V: ['kr', 'reb', 'del', 'pod', 'atv', 'atp', 'sch', 'schu', 'schv', 'zs', 'hzv', 'hzp', 'vr', 'bzv', 'bzp'], N: ['za', 'vr', 'bzv', 'bzp'], PN: ['za', 'vr', 'bzv', 'bzp']};
 export const typVaznika = (typy, id) => (typy || []).find(t => t.id === id) || Object.assign({id: id || 'V1'}, TYP_VAZNIKA);
 
 // ── kontrola pri otvorení súboru
@@ -29,7 +29,7 @@ export const platneTypyVaznikov = T => T.filter(t => t && /^(V|N|PN)\d+$/.test(t
   for (const k of ['hpv', 'hpp', 'dpv', 'dpp']) if (Number.isFinite(t[k]) && Math.abs(t[k]) < 1e5) o[k] = t[k];
   for (const k of VOLITELNE[predpona(t.id)]) if (Number.isFinite(t[k]) && t[k] >= 0 && t[k] < 1e5) o[k] = t[k]; Object.assign(o, platneSpoje(t)); return o; });      // tvar upravený v reze (tvarVaznika.js)
 const bodOk = P => Array.isArray(P) && P.length === 2 && P.every(Number.isFinite);
-export const platnyVaznik = p => bodOk(p.a) && bodOk(p.b) && dlzka(odcitaj(p.b, p.a)) >= 1 && typeof p.tid === 'string';
+export function platnyVaznik(p) { for (const k of Object.values(PRESAH)) if (!(Number.isFinite(p[k]) && Math.abs(p[k]) < 1e5)) delete p[k]; return bodOk(p.a) && bodOk(p.b) && dlzka(odcitaj(p.b, p.a)) >= 1 && typeof p.tid === 'string'; }
 
 export function vazniky(prvky, typy, podlazia) {
   const V = prvky.filter(p => p.typ === 'vaznik'); if (!V.length) return [];
@@ -39,7 +39,7 @@ export function vazniky(prvky, typy, podlazia) {
   const vazba = p => { if (hotove.has(p.id)) return hotove.get(p.id); hotove.set(p.id, null);      // null = práve sa počíta (dva väzníky opreté o seba navzájom)
     const e = odcitaj(p.b, p.a), L = dlzka(e), u = jednotkovy(e), typ = typVaznika(typy, p.tid), nad = strechaNad(p.pd, p.a, u, 0, L), O = nad ? opory(nad.pd).filter(o => naPriamke(p.a, u, o.B)) : [], na = [naBoku(p, 'a'), naBoku(p, 'b')];
     const Z = na.map(id => id && vazba(V.find(q => q.id === id))).filter(x => x && x.tvar).map(x => x.tvar.z0), kon = {ra: p.ra, rb: p.rb, nosne: na.map(Boolean), vyskaNosnych: Z.length ? Math.max(...Z) : nad && !O.length ? vyskaVedla(p.a, u, L, opory(nad.pd)) : null}, n = vrstvy(typ, p);
-    const x = {p, typ, u, n: kolmy(u), sirka: hrubkaVaznika(typ, p), vrstiev: n, ...tvarRaz(JSON.stringify([p.a, p.b, p.za, n, kon, typ, nad && [nad.z, nad.r], O]), () => hotovy(p, u, L, typ, n, nad, O, kon))}; hotove.set(p.id, x); return x; };
+    const x = {p, typ, u, n: kolmy(u), sirka: hrubkaVaznika(typ, p), vrstiev: n, ...tvarRaz(JSON.stringify([p.a, p.b, p.za, p.hpv, p.hpp, n, kon, typ, nad && [nad.z, nad.r], O]), () => hotovy(p, u, L, typ, n, nad, O, kon))}; hotove.set(p.id, x); return x; };
   const out = V.map(vazba); ocisluj(out, typy); return out;
 }
 // väzník mimo stien (krajný v presahu štítu) leží tak vysoko ako najbližšie pomúrnice, ktoré by naň predĺžené došli
@@ -50,8 +50,10 @@ function vyskaVedla(P, u, L, O) {
 }
 // tvar závisí len od čiary, typu, strechy nad ňou, podpôr na nej a nosných väzníkov na koncoch – pri kreslení iného prvku ostane hotový
 const tvarRaz = pamat(1000), naPriamke = ([x, y], [ux, uy], B) => { let od = Infinity, po = -Infinity; for (const q of B) { const d = ux * (q[1] - y) - uy * (q[0] - x); if (d < od) od = d; if (d > po) po = d; } return od <= 1 && po >= -1; };
+// presah len tohto kusu má prednosť pred typom (23. 12. používateľ: ťahanie konca zmení presah len tomu väzníku)
+export const PRESAH = {a: 'hpv', b: 'hpp'}, vlastnyPresah = p => Object.fromEntries(Object.values(PRESAH).filter(k => Number.isFinite(p[k])).map(k => [k, p[k]]));
 function hotovy(p, u, L, typ, n, nad, O, kon) {
-  const T = typ.t * n, t = nad ? tvarVaznika(p.a, u, L, {...typ, t: T, ...(p.za >= 0 ? {za: p.za} : {})}, nad, O, kon) : {chyba: 'Nad väzníkom nie je strešná rovina.'}; if (t.chyba) return {chyba: t.chyba};
+  const T = typ.t * n, t = nad ? tvarVaznika(p.a, u, L, {...typ, t: T, ...(p.za >= 0 ? {za: p.za} : {}), ...vlastnyPresah(p)}, nad, O, kon) : {chyba: 'Nad väzníkom nie je strešná rovina.'}; if (t.chyba) return {chyba: t.chyba};
   const doska = (m, o, i) => ({P: p.a.slice(), u, n: kolmy(u), B: m.B, k0: i * typ.t - T / 2, k1: (i + 1) * typ.t - T / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o, ...(i ? {vrstva: i} : {})});
   const vrstva = i => [...t.pruty.map(m => doska(m, {meno: m.d, i: m.i, kus: m.u}, i)), ...(t.ciapka && t.ciapka.pruty ? t.ciapka.pruty.map(m => doska(m, {meno: 'čiapka'}, i)) : [])];      // strojený väzník = rovnaké vrstvy vedľa seba (prvá je na začiatku zoznamu – s ňou pracuje rez)
   return {tvar: t, dreva: Array.from({length: n}, (_, i) => vrstva(i)).flat()};

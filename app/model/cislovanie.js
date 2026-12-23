@@ -3,7 +3,7 @@
 //   Strojený väzník (2 a viac vrstiev) má pred značkou ich počet: 2×V8.
 //   Prvý tvar typu má číslo typu, ďalšie tvary toho istého typu najbližšie voľné číslo, ktoré nepatrí inému typu.
 // Vlastník: tento súbor (čistý výpočet); zvonka ocisluj(X, typy) – doplní x.znacka prvkom X s tvarom (väzníky, námetky, nárožné, krokvy).
-import {predpona} from './druhy.js';
+import {predpona, znackaTypu} from './druhy.js';
 import {skalar} from './rovina.js';
 
 const KROK = 5;      // mm – menší rozdiel nie je iný tvar
@@ -17,9 +17,9 @@ function podpis(x, uk) {
 }
 const PODPISY = new WeakMap(), podpisy = x => PODPISY.get(x.tvar) || PODPISY.set(x.tvar, [podpis(x, Math.abs), podpis(x, v => v)]).get(x.tvar);      // hotový tvar má podpis raz (bez strán, so stranami)
 export function ocisluj(X, typy) {
-  const cislo = id => +/\d+$/.exec(id)[0], obsadene = new Set([...typy, ...X.map(x => x.typ)].map(t => t.id)), tvary = new Map();
-  for (const x of X) { x.znacka = x.typ.id; if (!x.tvar) continue; const [bez, s] = podpisy(x), k = x.typ.id + '|' + bez, T = tvary.get(k) || tvary.set(k, {typ: x.typ.id, P: new Map()}).get(k); (T.P.get(s) || T.P.set(s, []).get(s)).push(x); }
+  const cislo = id => +/\d+$/.exec(id)[0], obsadene = new Set([...typy, ...X.map(x => x.typ)].map(t => znackaTypu(t.id))), tvary = new Map();
+  for (const x of X) { x.znacka = znackaTypu(x.typ.id); if (!x.tvar) continue; const [bez, s] = podpisy(x), k = x.typ.id + '|' + bez, T = tvary.get(k) || tvary.set(k, {typ: x.typ.id, P: new Map()}).get(k); (T.P.get(s) || T.P.set(s, []).get(s)).push(x); }
   const prve = new Set();
-  for (const T of tvary.values()) { let z = T.typ; if (prve.has(T.typ)) { const pred = predpona(T.typ); let n = cislo(T.typ) + 1; while (obsadene.has(pred + n)) n++; z = pred + n; obsadene.add(z); } prve.add(T.typ);
+  for (const T of tvary.values()) { let z = znackaTypu(T.typ); if (prve.has(T.typ)) { const pred = predpona(z); let n = cislo(T.typ) + 1; while (obsadene.has(pred + n)) n++; z = pred + n; obsadene.add(z); } prve.add(T.typ);
     [...T.P.values()].forEach((L, i) => L.forEach(x => { x.znacka = (x.vrstiev > 1 ? x.vrstiev + '×' : '') + z + (T.P.size > 1 ? '.' + (i + 1) : ''); })); }
 }

@@ -2,13 +2,13 @@
 // (21. 12. používateľ: „spojenie rohov… zbytočná časť šrafy a v pôdoryse čiara, čo by tam nemala byť“).
 //   hrany telesa sa rozdelia v miestach styku s inými telesami; časť hrany, za ktorou (o 1 mm von) je iné teleso, je vnútorná → nekreslí sa
 //   zvislá hrana v rohu pôdorysu sa kreslí, len ak je tam skutočný roh spoločného obrysu (nie rovný líc)
-// Vlastník: tento súbor; zvonka obrys(telesa) → pre každé teleso {hrany: [[P, Q]…] (vonkajšie časti hrán), rohy: [bod…] (zvislé hrany)}.
+// Vlastník: tento súbor; zvonka obrys(telesa) → pre každé teleso {hrany: [[P, Q]…] (vonkajšie časti hrán), rohy: [bod…] (zvislé hrany)}, vTelese(B, bod, tolerancia) → je bod v mnohouholníku alebo na jeho hrane?
 // Telesá = mnohouholníky (mm) proti alebo v smere hodín (aj nevypuklé).
 import {odcitaj, jednotkovy, kolmy, plus, plocha, vektorovy} from './rovina.js';
 
 const EPS = 1e-6;
 // bod vnútri mnohouholníka (aj nevypuklého – koniec steny v uzle) alebo na jeho hrane s toleranciou tol mm
-function vnutri(B, p, tol = 0.01) {
+export function vTelese(B, p, tol = 0.01) {
   let dnu = false;
   for (let i = 0, j = B.length - 1; i < B.length; j = i++) {
     const a = B[i], b = B[j], e = odcitaj(b, a), L = Math.hypot(e[0], e[1]) || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / (L * L)));
@@ -39,14 +39,14 @@ export function obrys(telesa) {
       for (let k = 0; k < T.length - 1; k++) {
         if (T[k + 1] - T[k] < EPS) continue;
         const M = plus(P, odcitaj(Q, P), (T[k] + T[k + 1]) / 2);
-        if (ine.some(o => vnutri(o, plus(M, von, 1)))) { posledna = null; continue; }
+        if (ine.some(o => vTelese(o, plus(M, von, 1)))) { posledna = null; continue; }
         const A = plus(P, odcitaj(Q, P), T[k]), Bk = plus(P, odcitaj(Q, P), T[k + 1]);
         if (posledna) posledna[1] = Bk; else hrany.push(posledna = [A, Bk]);
       }
     }
     // zvislé hrany: vrcholy telesa, kde je roh spoločného obrysu (okolie bodu nie je rovne rozdelené na plné a prázdne)
     const rohy = B.filter(V => !vedla.some(k => k < j && telesa[k].some(W => Math.hypot(W[0] - V[0], W[1] - V[1]) < 0.5)) && (() => {      // spoločný vrchol (pokos) kreslí len prvé teleso – nie dvakrát cez seba
-      const N = 16, plne = Array.from({length: N}, (_, i) => { const u = (i + 0.5) * 2 * Math.PI / N, p = [V[0] + Math.cos(u) * 2, V[1] + Math.sin(u) * 2]; return tu.some(o => vnutri(o, p)); });
+      const N = 16, plne = Array.from({length: N}, (_, i) => { const u = (i + 0.5) * 2 * Math.PI / N, p = [V[0] + Math.cos(u) * 2, V[1] + Math.sin(u) * 2]; return tu.some(o => vTelese(o, p)); });
       const pocet = plne.filter(Boolean).length, prechody = plne.filter((f, i) => f !== plne[(i + 1) % N]).length;
       return pocet > 0 && pocet < N && !(prechody === 2 && pocet === N / 2);
     })());

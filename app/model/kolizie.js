@@ -3,7 +3,7 @@
 // Spojovací materiál sa sem nikdy nezaradí (smie prechádzať drevom).
 // Krov (dreva.js – väzníky, väzby, väznice) sa kontroluje po jednotlivých drevách: so stenami, pomúrnicami aj medzi prvkami.
 // Vlastník: tento súbor; zvonka telesaModelu(prvky, zPod), kolizie(prvky, zPod, vazniky) / kolizieTelies(telesá, vazniky) → [{a, b, preco}] (a, b = id prvkov alebo kusov pomúrnice).
-import {odcitaj, jednotkovy, vektorovy, dlzka, skalar, orez, plocha} from './rovina.js';
+import {odcitaj, jednotkovy, vektorovy, skalar, orez, plocha} from './rovina.js';
 import {telesaStien} from './steny.js';
 import {telesaPom} from './pomurnica.js';
 import {podorysDreva, JE_KROV} from './dreva.js';
@@ -13,6 +13,7 @@ import {VLASTNE, PRVKY} from './prvky.js';
 import {jeDrevena} from './typSteny.js';
 import {kvadre} from './otvory.js';
 import {kolizieLatiek} from './kolizieLatiek.js';
+import {prekryvajuSa} from './prekrytie.js';
 
 const TOL = 1;      // mm – menšie presahy sú zaokrúhlenie, nie chyba
 
@@ -28,20 +29,6 @@ export function telesaModelu(prvky, zPod) {
 // časti murovanej steny okolo otvorov ako hranoly (pôdorys steny orezaný po jej dĺžke)
 function castiSteny(w, B, z) { const u = jednotkovy(odcitaj(w.b, w.a)), S = B.map(p => skalar(odcitaj(p, w.a), u)), o = skalar(w.a, u), od = Math.min(...S), po = Math.max(...S);
   return kvadre(w, od, po, w.v).map(k => ({B: orez(orez(B, u[0], u[1], -(o + k.s1)), -u[0], -u[1], o + k.s0), z0: z + k.z0, z1: z + k.z1})).filter(k => k.B.length > 2); }
-const vzdialenostOdHrany = (B, p) => Math.min(...B.map((a, i) => { const b = B[(i + 1) % B.length], e = odcitaj(b, a), L2 = e[0] * e[0] + e[1] * e[1] || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / L2)); return Math.hypot(p[0] - a[0] - e[0] * t, p[1] - a[1] - e[1] * t); }));
-function vnutri(B, p) { let dnu = false; for (let i = 0, j = B.length - 1; i < B.length; j = i++) { const a = B[i], b = B[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) dnu = !dnu; } return dnu; }
-const hlboko = (B, p) => vnutri(B, p) && vzdialenostOdHrany(B, p) > TOL;
-// hrany p1p2 a q1q2 sa pretínajú vo vnútri oboch (nie dotyk ani súbežnosť)
-function krizuju(p1, p2, q1, q2) {
-  const u = odcitaj(p2, p1), v = odcitaj(q2, q1), Lu = dlzka(u), Lv = dlzka(v); if (Lu < TOL || Lv < TOL) return false;
-  const d1 = vektorovy(v, odcitaj(p1, q1)) / Lv, d2 = vektorovy(v, odcitaj(p2, q1)) / Lv, d3 = vektorovy(u, odcitaj(q1, p1)) / Lu, d4 = vektorovy(u, odcitaj(q2, p1)) / Lu;
-  return ((d1 > TOL && d2 < -TOL) || (d1 < -TOL && d2 > TOL)) && ((d3 > TOL && d4 < -TOL) || (d3 < -TOL && d4 > TOL));
-}
-const stred = B => [B.reduce((s, p) => s + p[0], 0) / B.length, B.reduce((s, p) => s + p[1], 0) / B.length];
-export function prekryvajuSa(A, B) {      // pôdorysy (mm) idú cez seba, nielen sa dotýkajú
-  if (A.some(p => hlboko(B, p)) || B.some(p => hlboko(A, p)) || hlboko(B, stred(A)) || hlboko(A, stred(B))) return true;
-  return A.some((a, i) => B.some((b, j) => krizuju(a, A[(i + 1) % A.length], b, B[(j + 1) % B.length])));
-}
 const PRECO = {
   'stena|stena': 'steny sa prekrývajú – nie sú napojené (križujú sa alebo idú cez seba)',
   'pom|stena': 'pomúrnica zasahuje do steny – neleží na nej',

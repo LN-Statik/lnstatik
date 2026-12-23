@@ -1,18 +1,21 @@
-// Nástroje častí murovanej steny: Veniec, Základový pás (ukážem na stenu) a Preklad (ukážem na okno alebo dvere). Klik = vložiť, klik na to isté = zrušiť, Enter = na všetky nosné steny podlažia (preklad: na všetky otvory).
+// Nástroje častí murovanej steny: Veniec, Základový pás (ukážem na stenu, alebo voľne od bodu k bodu – vlastný prvok) a Preklad (ukážem na okno alebo dvere). Klik = vložiť, klik na to isté = zrušiť, Enter = na všetky nosné steny podlažia (preklad: na všetky otvory).
 //   Všetko sú časti steny (model/murivo.js, zaklady.js, preklady.js) – idú s ňou pri posune, kópii aj zmene dĺžky.
 // Vlastník: tento súbor; zvonka MURIVO_UI (len nástroje, vlastný prvok nemajú), castPrekladu(c, [{w, o}…]) → riadky panelu vybratých otvorov.
-import {cast, pole, hodnota, spolocne} from '../zakazka/polia.js';
+import {noveId, PREDVOLENE} from '../projekt/model.js';
+import {cast, pole, hodnota, spolocne, seg} from '../zakazka/polia.js';
 import {h} from '../spolocne/ui.js';
-import {riadkyVenca, riadkyPasu, hodnotyVenca, hodnotyPasu} from '../zakazka/pravyMurivo.js';
-import {jeMurovana, nosneSteny, stranaVonku, NOSNA} from '../model/murivo.js';
+import {riadkyVenca, riadkyPasu, hodnotyVenca, hodnotyPasu, vrchVybratych} from '../zakazka/pravyMurivo.js';
+import {riadkyVolneho} from './veniec.js';
+import {jeMurovana, nosneSteny, stranaVonku, telesaMuriva, NOSNA} from '../model/murivo.js';
 import {VENIEC0} from '../model/veniec.js';
-import {ZAKLAD0} from '../model/zaklady.js';
+import {ZAKLAD0, telesaZakladov} from '../model/zaklady.js';
+import {obdlznikPrvku} from '../model/otoceny.js';
 import {DRUHY_PREKLADU, prepniPreklad, druhPrekladu, prekladOtvoru} from '../model/preklady.js';
 import {MURIVO} from '../model/tvarnice.js';
 import {obrysyDomu} from '../model/obrysDomu.js';
 import {stenaPod} from '../model/miestoOtvoru.js';
 import {jeOtvor, najdiOtvor} from '../model/otvory.js';
-import {odcitaj, dlzka} from '../model/rovina.js';
+import {odcitaj, dlzka, vObryse} from '../model/rovina.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), kopia = q => JSON.parse(JSON.stringify(q)), DOSAH = 400, MENO_PREKLADU = Object.fromEntries(DRUHY_PREKLADU);      // mm: v pôdoryse sa stena chytí aj kúsok vedľa
 const stenyPodlazia = (c, ktore) => c.m.prvky.filter(w => w.typ === 'stena' && (c.m.podlazia.find(x => x.id === w.pd) || c.m.podlazia[0]) === c.pd && ktore(w));
@@ -29,10 +32,25 @@ function nastrojSteny({k, kluc, zaklad, ktore, zle, popis, riadky, hodnoty, ukaz
     enter(c) { const W = nosneSteny(stenyPodlazia(c, () => true), c.o.nosna, c.m.typy).filter(ktore); return W.length ? {prvky: uloz(c, W, true), ids: [], hotovo: true, popis: ''} : {chyba: 'Na podlaží nie je žiadna nosná stena.'}; },
   };
 }
-const veniec = nastrojSteny({k: 'ven', kluc: 'veniec', zaklad: VENIEC0, ktore: jeMurovana, zle: 'Veniec patrí na murovanú stenu.', ukaz: ['veniec'], riadky: (h0, daj) => [cast('Veniec'), ...riadkyVenca(h0, daj)], hodnoty: hodnotyVenca,
+const vStene = nastrojSteny({k: 'ven', kluc: 'veniec', zaklad: VENIEC0, ktore: jeMurovana, zle: 'Veniec patrí na murovanú stenu – bez steny ho kresli ako voľný (vpravo).', ukaz: ['veniec'], riadky: (h0, daj) => [cast('Veniec'), ...riadkyVenca(h0, daj)], hodnoty: hodnotyVenca,
   popis(c, w) { const von = stranaVonku(w, obrysyDomu(stenyPodlazia(c, () => true))); return 'veniec ' + mm(w.t - (von ? c.o.v.iz : 0)) + ' × ' + mm(c.o.v.v); }});
-const zaklad = nastrojSteny({k: 'zak', kluc: 'zaklad', zaklad: ZAKLAD0, ktore: () => true, zle: '', ukaz: ['zaklad'], riadky: (h0, daj, m) => [cast('Základový pás'), ...riadkyPasu(h0, daj, m)], hodnoty: hodnotyPasu,
+const podStenou = nastrojSteny({k: 'zak', kluc: 'zaklad', zaklad: ZAKLAD0, ktore: () => true, zle: '', ukaz: ['zaklad'], riadky: (h0, daj, m) => [cast('Základový pás'), ...riadkyPasu(h0, daj, m)], hodnoty: hodnotyPasu,
   popis: c => 'základ ' + mm(c.o.v.s) + ' × ' + mm(c.o.v.v)});
+// ten istý nástroj aj bez steny: od bodu k bodu; na inom venci, páse alebo pätke sa kreslenie skončí, inak ide ďalej z posledného bodu (23. 12. používateľ: „mám pätku a pás.. ako ich prepojím?“, „musím vedieť kresliť prvky aj ručne“)
+//   udaje(c) → vlastný prvok bez bodov · riadky(c) → panel · vyska(c) → mm · konci(c, p) → kreslenie na bode b končí
+function ajVolny(kluc, N, naStene, {volby = {}, udaje, riadky, vyska, konci}) {
+  const volny = o => o.sposob === 'volny', sposob = c => seg('Kreslí sa', c.o.sposob, [['stena', naStene], ['volny', 'Voľný']], v => { c.K.prerus(); c.K.nastav(M => { M[kluc].sposob = v; }); }, 'data-sposob');
+  return {...N, moznosti: {...N.moznosti, sposob: 'stena', ...volby}, volny: o => !volny(o), vyska: c => volny(c.o) ? vyska(c) : c.pd.z,
+    panel(c) { const R = volny(c.o) ? [N.panel(c)[0], ...riadky(c)] : N.panel(c); return [R[0], sposob(c), ...R.slice(1)]; },
+    navrh(c, body, K) { if (!volny(c.o)) return N.navrh(c, body, K); const a = body[0]; if (!a || dlzka(odcitaj(K, a)) < 10) return null; const p = {...udaje(c), pd: c.pd.id, hl: c.hl.id, a: a.slice(0, 2).map(Math.round), b: K.slice(0, 2).map(Math.round)}; return {prvky: c.m.prvky.concat([p]), ids: [p.id], hotovo: true, popis: mm(dlzka(odcitaj(p.b, p.a))) + ' mm', dalej: konci(c, p) ? [] : [p.b]}; },
+    enter: (c, body, K) => volny(c.o) ? null : N.enter(c, body, K)};
+}
+const naTelese = (T, q) => T.some(t => vObryse(t.B, q));
+const zaklad = ajVolny('zaklad', podStenou, 'Pod stenu', {udaje: c => ({id: noveId(c.m.prvky, 'zp'), typ: 'zpas', ...kopia(c.o.v)}), riadky: c => riadkyPasu(hodnotyPasu(f => f(c.o.v)), fn => c.K.nastav(M => fn(M.zaklad.v)), c.m), vyska: c => c.pd.z - vrchVybratych(c.o.v.z, c.m, null),
+  konci: (c, p) => c.m.prvky.some(x => x.typ === 'patka' && vObryse(obdlznikPrvku(x), p.b)) || naTelese(telesaZakladov(c.m.prvky, () => 0), p.b)});
+const {iz, ...VOLNY0} = VENIEC0, vrchStien = c => c.o.volny.z == null ? c.pd.h : c.o.volny.z;
+const veniec = ajVolny('veniec', vStene, 'V stene', {volby: {volny: {s: PREDVOLENE.stena.t, z: null, ...VOLNY0}}, udaje: c => ({id: noveId(c.m.prvky, 've'), typ: 'zven', ...kopia(c.o.volny), z: vrchStien(c)}), riadky: c => riadkyVolneho(c.o.volny, fn => c.K.nastav(M => fn(M.veniec.volny)), c.pd.h), vyska: c => c.pd.z + vrchStien(c),
+  konci: (c, p) => naTelese(telesaMuriva(c.m.prvky, () => 0).filter(t => t.druh === 'veniec' && t.w.pd === p.pd && t.z1 === p.z), p.b)});
 
 // ── preklad
 const volbyPrekladu = d => { const sel = h('select', {trieda: 'rp-sel', 'aria-label': 'druh prekladu', 'data-preklad': ''}, ...(d === undefined ? [h('option', {value: '', selected: true, disabled: true}, 'rôzne')] : []), ...[['steny', 'Podľa steny'], ...DRUHY_PREKLADU].map(([k, n]) => h('option', {value: k, selected: k === d}, n))); return sel; };

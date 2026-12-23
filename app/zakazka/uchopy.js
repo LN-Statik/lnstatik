@@ -1,9 +1,9 @@
 // Úchopy vybratých stien a návrh zmeny počas ťahania – náhľad aj výsledok počíta tá istá funkcia (čo vidíš, to sa uloží).
 //   Úchopy ležia na čiare steny (os, ľavý alebo pravý líc podľa stena.ref): konce = rohy tej čiary (priesečník s čiarou napojenej steny), stred = jej stred.
 //   konce ('a', 'b'): predĺženie / skrátenie / otočenie; stred ('stred'): posun celej steny kolmo (napojené rohy idú s ňou)
-// Strešná rovina: uchopyStrechy.js, kresba: uchopyKresby.js, krov: uchopyKrovu.js, okná a dvere: uchopyOtvorov.js, ostatné druhy: app/prvky/. Pomúrnica (id stena:m<i>): konce sa predlžujú po jej osi, stred ju posúva kolmo; prvá úprava ju prevezme od steny.
+// Strešná rovina: uchopyStrechy.js, kresba: uchopyKresby.js, krov: uchopyKrovu.js, okná a dvere: uchopyOtvorov.js, časti venca a základu: uchopyCasti.js, ostatné druhy: app/prvky/. Pomúrnica (id stena:m<i>): konce sa predlžujú po jej osi, stred ju posúva kolmo; prvá úprava ju prevezme od steny.
 // Bod leží vždy na prvku, ktorý vidno (23. 12. používateľ: „tu sú bodky zase nejako divno… keď treba, aj pravidlo“; stráži test/body.test.mjs): na dreve krovu, na streche v jej výške, pri stene, ktorá končí na inej, na jej líci (vid).
-// Vlastník: tento súbor; zvonka zoznamUchopov(prvky, vybrane, vybratelna(p, druh), zPrvku, T = {drevo(id) → prvok z dreva.js, teleso(id) → teleso steny, plochy(strecha) → jej roviny}) → [{id, k, bod, vid? (kde sa kreslí a chytá, keď inde ako bod), os, pevny, z, smer? (úchop ide len po tejto osi – orto a Shift ju nemenia), pom?}], ciaraSteny(prvky, w) → [A, B],
+// Vlastník: tento súbor; zvonka zoznamUchopov(prvky, vybrane, vybratelna(p, druh), zPrvku, T = {drevo(id) → prvok z dreva.js, teleso(id) → teleso steny, plochy(strecha) → jej roviny, casti() → vence a základy}) → [{id, k, bod, vid? (kde sa kreslí a chytá, keď inde ako bod), os, pevny, z, smer? (úchop ide len po tejto osi – orto a Shift ju nemenia), pom?}], ciaraSteny(prvky, w) → [A, B],
 //   navrh(prvky, u, K, dlzka, sama, model) → nové prvky, popisNavrhu(prvky, u, novy, {x, K, m, V}?) (krov: drevo v náhľade, kurzor, model, všetky drevá).
 import {odcitaj, jednotkovy, kolmy, skalar, plus, priesecnik, rovnake, dlzka as dlzkaV} from '../model/rovina.js';
 import {posunKoniec, posunRovnobezne, odOsi} from '../model/upravy.js';
@@ -15,6 +15,7 @@ import {uchopyKresby, navrhKresby, popisKresby} from './uchopyKresby.js';
 import {jeKresba, druhKresby} from '../model/kresba.js';
 import {uchopyKrovu, navrhPrvkuKrovu, popisPrvkuKrovu} from './uchopyKrovu.js';
 import {uchopyOtvorov, popisOtvoru} from './uchopyOtvorov.js';
+import {uchopyCasti, navrhCasti, popisCasti} from './uchopyCasti.js';
 import {JE_KROV} from '../model/dreva.js';
 import {bodVObryse} from '../model/podorysDreva.js';
 import {UI} from '../prvky/prvky.js';
@@ -48,7 +49,7 @@ export function zoznamUchopov(prvky, vybrane, vybratelna, zSteny, T) {
   const krov = prvky.filter(p => JE_KROV(p.typ) && vybrane.has(p.id) && vybratelna(p, p.typ)).flatMap(p => uchopyKrovu(p, zSteny(p), T.drevo(p.id)));
   const vlastne = prvky.filter(p => UI.has(p.typ) && UI.get(p.typ).uchopy && vybrane.has(p.id) && vybratelna(p, p.typ)).flatMap(p => UI.get(p.typ).uchopy(p, zSteny(p), T.drevo(p.id)).map(u => ({...u, vlastny: p.typ})));
   const otvory = uchopyOtvorov(prvky.filter(p => p.typ === 'stena' && vybratelna(p, 'otvor')), vybrane, zSteny);
-  return steny.concat(pom, strechy, kresba, krov, vlastne, otvory);
+  return steny.concat(pom, strechy, kresba, krov, vlastne, otvory, uchopyCasti(prvky, vybrane, vybratelna, T));
 }
 // kus pomúrnice i steny w (pri naviazanej jej prevzatá podoba – na kópii, model sa nemení)
 function kusPom(prvky, w, i) { if (w.pom.kusy) return w.pom.kusy[i]; const c = JSON.parse(JSON.stringify(w)); prevezmi(c, telesaStien(prvky.filter(p => p.typ === 'stena')).get(w.id).pom); return c.pom.kusy[0]; }
@@ -60,7 +61,7 @@ export function navrh(prvky, u, K, dlzka, sama = false, model = null) {
   if (u.strecha) return navrhStrechy(prvky, u, K, dlzka);
   if (u.kresba) return navrhKresby(prvky, u, K, dlzka);
   if (u.krov) return navrhPrvkuKrovu(prvky, u, K, dlzka, model);
-  if (u.vlastny) return UI.get(u.vlastny).navrhUchopu(prvky, u, K, dlzka);
+  if (u.vlastny) return UI.get(u.vlastny).navrhUchopu(prvky, u, K, dlzka); if (u.cast) return navrhCasti(prvky, u, K, dlzka);
   const P = JSON.parse(JSON.stringify(prvky)), w = P.find(x => x.id === u.id); if (!w || !K) return P;
   if (u.k === 'stred') {
     const n = kolmy(jednotkovy(odcitaj(w.b, w.a))), d = skalar(odcitaj(K, u.bod), n);
@@ -81,7 +82,7 @@ export function popisNavrhu(prvky, u, novy, naKrove) {
   if (u.kresba) return popisKresby(u, novy);
   if (u.krov) return popisPrvkuKrovu(u, novy, naKrove);
   if (u.vlastny) return UI.get(u.vlastny).popisUchopu(u, novy);
-  if (u.otvor) return popisOtvoru(u, novy);
+  if (u.otvor) return popisOtvoru(u, novy); if (u.cast) return popisCasti(u, novy);
   if (u.pom) { const {stena, i} = rozlozId(u.id), w = novy.find(x => x.id === stena), k = w && w.pom && w.pom.kusy && w.pom.kusy[i]; if (!k) return '';
     return u.k === 'stred' ? 'posun ' + Math.round(Math.abs(skalar(odcitaj(stred(k.a, k.b), u.bod), kolmy(jednotkovy(odcitaj(k.b, k.a)))))).toLocaleString('sk-SK') + ' mm' : Math.round(dlzkaV(odcitaj(k.b, k.a))).toLocaleString('sk-SK') + ' mm'; }
   const w0 = prvky.find(x => x.id === u.id), w = novy.find(x => x.id === u.id); if (!w0 || !w) return '';

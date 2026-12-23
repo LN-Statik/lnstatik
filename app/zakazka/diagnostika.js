@@ -57,7 +57,7 @@ export function diagnostika({cislo, stav: S, kreslenie: K, zobrazenie: Z, pohlad
     pred = ted; krok('model', {nove, zmazane, zmenene}); });
   let nastroj = K.aktivny(), vyb = JSON.stringify(K.vybrane());
   K.naZmenu(() => { const n = K.aktivny(), v = JSON.stringify(K.vybrane()); if (n !== nastroj) { nastroj = n; krok('nastroj', {n}); } if (v !== vyb) { vyb = v; krok('vyber', {ids: K.vybrane()}); } });
-  Z.naZmenu(() => krok('zobrazenie', {podlazie: Z.podlazie().id, hladina: Z.hladina().id}));
+  Z.naZmenu(() => krok('zobrazenie', {uroven: Z.uroven().id, hladina: Z.hladina().id}));
   const klik = ev => krok('klik', {na: popis(ev.target), x: ev.clientX, y: ev.clientY, tl: ev.button, shift: ev.shiftKey || null, ctrl: ev.ctrlKey || null});
   const klaves = ev => { const pole = ev.target.closest && ev.target.closest('input, select, textarea');
     if (pole && !['Enter', 'Escape', 'Tab'].includes(ev.key)) return; if (['Shift', 'Control', 'Alt', 'Meta'].includes(ev.key)) return;

@@ -8,7 +8,7 @@ import {koniecSteny} from './steny.js';
 import {posunKoniec} from './upravy.js';
 import {rozdel} from './ciaraPrvku.js';
 import {zmazVybrate} from './zmazanie.js';
-import {prekryvajuSa} from './kolizie.js';
+import {prekryvajuSa} from './prekrytie.js';
 import {jeKresba, druhKresby} from './kresba.js';
 import {VLASTNE} from './prvky.js';
 import {rozdielSteny, osadStranu} from './odkvap.js';
@@ -17,6 +17,7 @@ import {kontrolaDrevodomu} from './kontrolaDrevodomu.js';
 import {kontrolaVaznikov} from './kontrolaVaznikov.js';
 import {kontrolaKrovu} from './kontrolaKrovu.js';
 import {kontrolaMuriva} from './kontrolaMuriva.js';
+import {kontrolaPomurnic} from './kontrolaPomurnic.js';
 
 export const SEKCIE = [['stavba', 'Stavba'], ['drevodom', 'Drevodom'], ['strecha', 'Strecha'], ['vazniky', 'Väzníky'], ['krov', 'Krov'], ['kresba', 'Kresba'], ['koty', 'Kóty']];
 const DROBNA = 50, KRIVA = 2, PRICHYT = 300;      // mm: kratšia stena je omyl; menšie vychýlenie konca je len zaokrúhlenie; najďalej sa bod kóty ponúkne prichytiť
@@ -102,7 +103,7 @@ function koty(K, H) {      // bod kóty kúsok od modelu: stena sa po okótovan�
 }
 
 // kontroly jednotlivých častí konštrukcie – každá má svoj súbor
-const CASTI = [['stavba', kontrolaMuriva], ['drevodom', kontrolaDrevodomu], ['vazniky', kontrolaVaznikov], ['krov', kontrolaKrovu], ...VLASTNE.filter(d => d.kontrola).map(d => ['stavba', d.kontrola])];
+const CASTI = [['stavba', kontrolaMuriva], ['drevodom', kontrolaDrevodomu], ['vazniky', kontrolaVaznikov], ['krov', kontrolaKrovu], ['krov', kontrolaPomurnic], ...VLASTNE.filter(d => d.kontrola).map(d => ['stavba', d.kontrola])];
 export function kontrola(m, H, V = [], T = []) {
   const pd = p => (m.podlazia.find(x => x.id === p.pd) || m.podlazia[0]).id;
   return m.podlazia.flatMap(x => { const P = m.prvky.filter(p => pd(p) === x.id), W = P.filter(p => p.typ === 'stena'), K = P.filter(jeKresba); return [...steny(W, H), ...strechy(P.filter(p => p.typ === 'strecha'), W, m), ...krivyKrov(P, W, H, V), ...kresba(K, H), ...koty(K, H)]; })

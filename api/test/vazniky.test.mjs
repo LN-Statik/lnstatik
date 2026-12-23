@@ -4,13 +4,13 @@ import {telesaModelu, kolizie, prienikyVnutri} from '../../app/model/kolizie.js'
 import {osadStrechu, osadStranu, nastavVyskuStrany} from '../../app/model/odkvap.js';
 import {platneRezivo, deleniePasov} from '../../app/model/delenie.js';
 import {navrhKrovu} from '../../app/zakazka/kreslenieKrovu.js';
-import {kontrolaVaznikov} from '../../app/model/kontrolaVaznikov.js';
+import {kontrolaVaznikov} from '../../app/model/kontrolaVaznikov.js'; import {rozdelVysku, bezCiapky} from '../../app/model/ciapka.js';
 import {plochyStrechy} from '../../app/model/strecha.js';
 import {rovinaNad, drzStyky} from '../../app/model/nadvaznost.js';
 import {vrstvy} from '../../app/model/druhy.js';
 import {vykazReziva} from '../../app/model/vykaz.js';
 import {vyskaV} from '../../app/model/pasy.js';
-import {plocha} from '../../app/model/rovina.js';
+import {plocha} from '../../app/model/rovina.js'; import {telesoDreva, objem} from '../../app/model/telesoDreva.js';
 import {DRUHY} from '../../app/rez/druhy.js';
 import {podorysDosky} from '../../app/model/podorysDreva.js';
 import {kratkePomurnice, predlzPom} from '../../app/model/predlzPom.js';
@@ -131,6 +131,17 @@ const TL = (X, Y, x, y) => [[0, 0], [X, 0], [X, y], [x, y], [x, Y], [0, Y]], TT 
   const ru = koniec(17000, 10500, [28, 22, 25, 33], {presah: 700}), rp = tvar(ru.m, ru.pn[0]); chk('rôzne sklony: v rohu stien je pod nárožným väzníkom jedna podpora s jedným prútom', !vsetko(ru).length && rp.tvar.uzly.d.filter(q => q.pom).length <= 2, [vsetko(ru), rp.tvar.uzly.d]);
   const zoznam = []; let ks = 0; for (const [H, X, Y] of [[[15, 15, 15, 15], 16000, 8000], [[22, 22, 22, 22], 18000, 12000], [[40, 40, 40, 40], 15000, 9000], [[30, 25, 30, 38], 17000, 10000]]) for (const uloz of ['sp', 'hp']) for (const presah of [0, 900]) for (const xc of [1800, 2900]) { const q = koniec(X, Y, H, {presah, uloz}, undefined, xc), kde = ' ⟵ ' + [H, X, Y, uloz, presah, xc].join(' '); ks += 1 + q.pn.length + q.n.length; if (q.pn.length !== 2) zoznam.push('nárožný sa nenakreslil' + kde); zoznam.push(...vsetko(q).filter(z => !/vodorovný/.test(z)).map(z => z + kde), ...prieniky(q.m).map(c => c.preco + kde)); }
   chk(`valbové konce: ${ks} kusov bez chyby`, !zoznam.length && ks > 150, zoznam.slice(0, 6)); const m = a.m; m.prvky.push({id: 'v99', typ: 'vaznik', pd: 'p1', hl: 'h1', a: [9000, 0], b: [9080, 0], tid: 'V1'}); chk('priveľmi krátka čiara: veta, nie pád', !!tvar(m, 'v99').chyba);
+}
+{ // krátky námetok v rohu (zo skutočnej strechy): nárožie je pri líci steny bližšie ako pol hrúbky dreva – šikmý rez nechá kus na strane odkvapu, nie ten za nárožím
+  const B = obd(12000, 9000), m = dom(B, vsade(B, 30)); m.typy = [{...predvolenyTyp('vaznik', 'N'), id: 'N1'}]; let n = 0; const zleN = [];
+  for (let s = 0; s <= 400; s += 5) for (const [a, b] of [[[s, 0], [s, 372]], [[12000 - s, 0], [12000 - s, 372]], [[0, s], [372, s]], [[12000 - s, 9000], [12000 - s, 8628]]]) { const x = drevaModelu([...m.prvky, {id: 'n1', typ: 'vaznik', pd: 'p1', hl: 'h1', a, b, tid: 'N1', za: 0}], m.typy, m.podlazia).find(q => q.p.id === 'n1'); if (!x.tvar) continue; n++; for (const d of x.dreva.filter(q => q.meno === 'hp')) { const V = objem(telesoDreva(d).steny), S = Math.abs(plocha(d.B)) * (d.k1 - d.k0); if (!(V > 0.85 * S)) zleN.push([s, a, Math.round(100 * V / S) + ' %']); } }
+  chk('krátky námetok v rohu (' + n + ' polôh): horný pás ostane celý, len so skoseným koncom', n > 200 && !zleN.length, zleN.slice(0, 4)); }
+{ // delenie prepravnou výškou tesne pod vrcholom (z výrobných výkresov): malý zvyšok nemá čiapku a väzník je hore rovný, väčší má celú čiapku; „Rozdeliť na čiapku“ ju dá vždy
+  const m = dom(obd(12000, 9000), [sk(35), ST, sk(35), ST]), cely = jeden(m, [4000, 0], [4000, 9000]), v = cely.tvar.vrch - cely.tvar.z0, zleD = [], pocet = {}; for (let o = -60; o < 900; o += 7) { const del = Math.round(v) - o, x = jeden(m, [4000, 0], [4000, 9000], {del, pod: 0}), c = x.tvar.ciapka, je = !!c && !c.chyba, hore = Math.max(...x.dreva.flatMap(d => d.B.map(q => q[1]))), ma = je || o <= 0 ? cely.tvar.vrch : x.tvar.z0 + del; pocet[je] = (pocet[je] || 0) + 1; if (Math.abs(hore - ma) > 1.5 || !je && o > 0 && Math.abs(bezCiapky(x) - o) > 1.5 || je && bezCiapky(x) || x.dreva.some(d => Math.abs(plocha(d.B)) < 1500)) zleD.push([o, je, Math.round(hore - ma), bezCiapky(x)]); }
+  chk('delenie tesne pod vrcholom: čiapka je celá, alebo žiadna a panel povie koľko chýba', !zleD.length && pocet.true > 50 && pocet.false > 20, [pocet, zleD.slice(0, 5)]);
+  m.typy = [{...predvolenyTyp('vaznik'), id: 'V1'}]; m.prvky.push({id: 'v1', typ: 'vaznik', pd: 'p1', hl: 'h1', a: [4000, 0], b: [4000, 9000], tid: 'V1'}); rozdelVysku(m, m.prvky[m.prvky.length - 1], Math.round(v) - 150); chk('Rozdeliť na čiapku: výška sa zníži, kým sa čiapka zloží', !!tvar(m, 'v1').tvar.ciapka && !bezCiapky(tvar(m, 'v1')) && m.typy[0].del < Math.round(v) - 150 && m.typy[0].del > Math.round(v) - 600, m.typy[0].del);
+  // strecha T: rovný pás a uprostred štít krídla – čiapka je len nad štítom, po stranách z nej neostane tenký pásik
+  { const B = TT(14000, 9000, 4000, 10000, 5500), mt = dom(B, vsade(B, 35)), c0 = jeden(mt, [0, 4000], [14000, 4000]), rovny = c0.tvar.H.find((p, i, L) => i && Math.abs(p[1] - L[i - 1][1]) < 1 && p[0] - L[i - 1][0] > 500)[1] - c0.tvar.z0, zleT = []; let n = 0; for (let o = -20; o < 420; o += 5) { const x = jeden(mt, [0, 4000], [14000, 4000], {del: Math.round(rovny) + o, pod: 50}), C = x.dreva.filter(d => /čiapka/.test(d.meno)); if (!C.length) continue; n++; const tenke = C.filter(d => { const Z = d.B.map(q => q[1]); return Math.max(...Z) - Math.min(...Z) < 60; }); if (tenke.length) zleT.push([o, tenke.map(d => d.B.map(p => p.map(Math.round)))[0]]); } chk('čiapka nad štítom krídla: žiadny tenký pásik po stranách', n > 40 && !zleT.length, [n, zleT.slice(0, 2)]); }
 }
 { // zmenšené strojové prehľadanie: tvary striech × sklony × presahy × uloženia × polohy; ten istý väzník kreslený opačne musí byť rovnaký
   const zoznam = new Map(), zapis = (co, kde) => { const k = co.replace(/[\d.]+/g, '#'); zoznam.set(k, [...(zoznam.get(k) || []), co + ' ⟵ ' + kde]); }; let n = 0, tv = 0; const od = Date.now(), pv = u => ({d: 'polvalba', u, pv: 1000});

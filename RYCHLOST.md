@@ -1,11 +1,11 @@
 # Rýchle kreslenie krovu – ako sa kreslí, zásady ponúk, ako sa meria (23. 12. 2026)
 
-Zadanie používateľa: nakresliť 20 rôznych striech, nájsť, kde kreslenie zdržuje, a spraviť na to riešenie. Z toho vyšlo: **ukáž miesto, appka ukáže zvyšok bledo, Enter = áno.**
+Zadanie používateľa: nakresliť 20 rôznych striech, nájsť, kde kreslenie zdržuje, a spraviť na to riešenie. Z toho vyšlo: **ukáž miesto, appka ukáže zvyšok bledo, Enter = áno.** Bledý celý rad väzníkov pod kurzorom používateľ zrušil (23. 12.: „toto, že mi sem ponúkne takto dve rezivá, sa mi nepáči… to daj preč“) – ostali valbové konce a „aj na rovnakých miestach“; merané časy nižšie sú ešte s ním.
 
 ## Ako sa rýchlo kreslí
 1. Steny číslami, nástroj Strecha, klik do domu, Enter. Sklony, štíty a presahy v paneli.
 2. Nástroj Väzník (alebo Väzba). Kým v projekte žiadny nie je, v paneli je „Ako naposledy“ – rozmery a rozostupy z posledného kreslenia na tomto počítači.
-3. Kurzor nad krídlo strechy → bledý celý rad → Enter. Číslo pred Enter = prvý väzník od steny valby. Pri L a T to isté nad ďalším krídlom, rad pokračuje od susedného.
+3. Dva kliky zo steny na stenu = jeden väzník. V paneli alebo v lište zapni Rad, ťahaj ho a klikni (číslo + Enter = dĺžka). Vedľa vybratého väzníka vidno vzdialenosti k susedom – číslo sa dá prepísať, plus pridá ďalší.
 4. K hotovým väzníkom sa ponúknu valbové konce naraz (nárožné, námetky, vejár, krokvy) → Enter. Číslo = prvý námetok od rohu.
 5. Čo ponuka nepozná, nakresli raz v jednom rohu → „Aj na 3 rovnakých miestach“ → Enter.
 6. Bez pomocných čiar: kurzor na stenu, číslo a Enter = začiatok tak ďaleko od bližšieho rohu; druhý klik stačí približne oproti, kus ide presne kolmo.
@@ -16,7 +16,7 @@ Zadanie používateľa: nakresliť 20 rôznych striech, nájsť, kde kreslenie z
 - Radšej menej kusov ako chyba: čo by išlo cez iný kus alebo by viselo, ponuka vynechá (`app/model/ciste.js`). Keby z radu ostalo menej ako polovica, neponúkne nič.
 - Kus, ktorý na tom mieste už stojí, sa druhýkrát neponúkne.
 - Všetky čísla sú v paneli nástroja, predvolené na jednom mieste (`PREDVOLENE` v `app/projekt/model.js`): prvý väzník 2 000 a prvá väzba 1 000 od steny valby, prvý námetok 1 200 od rohu.
-- Pri pohybe myši sa len hľadá krídlo pod kurzorom; ponuka sa počíta raz a pamätá sa, kým sa model nezmení.
+- Ponuka sa počíta raz a pamätá sa, kým sa model nezmení.
 
 ## Ako sa meria
 - 17 skutočných striech z archívu a 3 vymyslené klasické krovy (v archíve žiadny nebol). V repe nie sú žiadne údaje o zákazkách.

@@ -3,7 +3,7 @@
 //   Kým na liste nič nie je, v projekte sa neukladá nič; prvý list vznikne prvou zmenou.
 // Vlastník: tento súbor (list, pohľad na papier, výber, prekreslenie); čo na liste je a ako vyzerá počíta model/vykresy/, kreslí platno.js, prichytenie chytanie.js, myš mys.js, nástroje kresli.js, zmeny akcie.js, lišta lista.js, listy listy.js, panel bok.js.
 //   Pomôcky (prichytenie, orto, uhol, Shift, Ctrl, F8) a úpravy (V, C, Z, O…) sú tie isté ako na ploche (23. 12. používateľ).
-// Zvonka vykresy(plocha, {stav, spoje, smer3d() → [azimut, náklon] °, naRez(id), subor, kreslenie (jeho pomôcky)}) → {zavri(), spat() → true (vrátil sa posledný bod rozkresleného), prerus() (zahodí rozkreslené)}, vPokoji(S, spoje) – pripraví list, ktorý sa otvorí (pripravene.js).
+// Zvonka vykresy(plocha, {stav, spoje, smer3d() → [azimut, náklon] °, naRez(id), subor, kreslenie (jeho pomôcky), krok(co, údaje) (diagnostika)}) → {zavri(), spat() → true (vrátil sa posledný bod rozkresleného), prerus() (zahodí rozkreslené)}, vPokoji(S, spoje) – pripraví list, ktorý sa otvorí (pripravene.js).
 import {h} from '../spolocne/ui.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
 import {OKRAJ as OKRAJ_POHLADU, drz} from '../zakazka/medze.js';
@@ -13,6 +13,7 @@ import {novyVykres, novyList, PREDVOLENE} from '../model/vykresy/udaje.js';
 import {ramPohladu} from '../model/vykresy/pohlad.js';
 import {hodnotyPolia} from '../model/vykresy/peciatka.js';
 import {em} from '../model/vykresy/pismo.js';
+import {zmazRoh} from '../model/zmazanie.js';
 import {platno} from './platno.js';
 import {pripravene, sModelom, novySkladac, priprav} from './pripravene.js';
 import {akcie} from './akcie.js';
@@ -24,13 +25,14 @@ import {mys, vZasahu} from './mys.js';
 import {lista} from './lista.js';
 import {listy} from './listy.js';
 import {bok} from './bok.js';
+import {straz} from './straz.js';
 
 const OKRAJ = {l: 72, p: 316, h: 26, d: 92}, LISTY = 132, NAJBLIZSIE = 60, DVOJKLIK_MS = 400;      // px okolo listu pri celom pohľade (čipy vľavo, panel vpravo, lišta dole); o koľko sú rozbalené čipy listov širšie; px na mm; dvojklik kolieskom
 const kopia = o => JSON.parse(JSON.stringify(o));
 let poslednyList = null;      // list, na ktorom sa naposledy robilo (prepnutie na 2D a späť)
 export const vPokoji = (S, SP) => priprav(S, SP, poslednyList);
 
-export function vykresy(plocha, {stav: S, spoje: SP, smer3d, naRez, subor, kreslenie}) {
+export function vykresy(plocha, {stav: S, spoje: SP, smer3d, naRez, subor, kreslenie, krok}) {
   const X = pripravene(S), {SK, O3} = X, PL = platno({obrazok: k => k === 'logo' ? A.V().logo || null : O3.url(k)}), posluchaci = [], vybrane = [];
   const tip = h('div', {trieda: 'zp-tip', hidden: true}), koren = h('div', {trieda: 'vk'}, PL.prvok, tip), P = {k: 1, x: 0, y: 0, w: 1, h: 1}; let idL = poslednyList, nastroj = 'vyber', vrstvy = [], virtualny = null, docasna = null, verzia = 0, kCely = 1, hlasT = 0, hlas = null;
   const ozvi = () => posluchaci.forEach(f => f());
@@ -60,16 +62,16 @@ export function vykresy(plocha, {stav: S, spoje: SP, smer3d, naRez, subor, kresl
       return {rucne: (spolocne ? u.V : u.l).polia[k] || '', auto: H[k], uloz: t => A.zmen((L, v) => { const o = spolocne ? v.polia : L.polia; if (t) o[k] = t; else delete o[k]; })}; },
     hlas(t) { veta(t, 'zp-chyba', 'alert'); }, oznam(t) { veta(t, 'zp-chyba vk-oznam', 'status'); },
     // do PDF: vrstvy zadaných listov (počítané zvlášť, obrazovka sa ich netýka) a obrázok 3D pohľadu v plnom rozlíšení
-    vrstvyListov(L) { const N = novySkladac(); N.model(S.p.model, SP.V()); return L.map(q => { N.novyList(); return {l: q, vrstvy: N.list({V: V(), l: q, projekt: S.p})}; }); }, pixely3d: k => O3.pixely(k), pripravene: () => SP.pripravene(),
+    vrstvyListov(L) { const N = novySkladac(); N.model(S.p.model, SP.V()); return L.map(q => { N.novyList(); return {l: q, vrstvy: N.list({V: V(), l: q, projekt: S.p})}; }); }, pixely3d: k => O3.pixely(k), pripravene: () => SP.pripravene(), over: L => ST.over(L),
     znacky, ozvi, naZmenu(f) { posluchaci.push(f); },
   };
   function veta(t, trieda, rola) { if (hlas) hlas.remove(); const e = hlas = h('p', {trieda, role: rola}, t); koren.append(e); clearTimeout(hlasT); hlasT = setTimeout(() => { e.remove(); if (hlas === e) hlas = null; }, 3500); }
-  A.akcie = akcie(A); const PI = pisanie(koren, A), CH = chytanie(A), KR = kresli(A, PI, CH), UP = upravy(A, CH), M = mys(A, PI, CH), NA = () => jeUprava(nastroj) ? UP : KR;      // NA = zapnutý nástroj (kreslenie alebo úprava)
+  A.akcie = akcie(A); const PI = pisanie(koren, A), CH = chytanie(A), KR = kresli(A, PI, CH), UP = upravy(A, CH), M = mys(A, PI, CH), ST = straz(A, {koren, krok}), NA = () => jeUprava(nastroj) ? UP : KR;      // NA = zapnutý nástroj (kreslenie alebo úprava)
 
   // ── prekreslenie: najviac raz za snímok
   let raf = 0; const prekresli = () => { if (!raf) raf = requestAnimationFrame(prekresliHned); };
   function prekresliHned() {
-    cancelAnimationFrame(raf); raf = 0; let L = l(); if (docasna) { L = kopia(L); docasna(L); } vrstvy = SK.list({V: V(), l: L, projekt: S.p}); PL.kresli(vrstvy, L); PL.napoveda(L.prvky.length ? '' : 'Vlož prvý pohľad – Pôdorys, Prvok alebo 3D v dolnej lište.'); ukazPohlad();
+    cancelAnimationFrame(raf); raf = 0; let L = l(); if (docasna) { L = kopia(L); docasna(L); } vrstvy = SK.list({V: V(), l: L, projekt: S.p}); PL.kresli(vrstvy, L); PL.napoveda(L.prvky.length ? '' : 'Vlož prvý pohľad – Pôdorys, Prvok alebo 3D v dolnej lište.'); ukazPohlad(); if (!docasna) ST.naskor();
   }
   function ukazPohlad() { PL.pohlad(P); PI.umiestni(); znacky(); }
   function znacky() {
@@ -98,8 +100,8 @@ export function vykresy(plocha, {stav: S, spoje: SP, smer3d, naRez, subor, kresl
     if ((ev.target.closest && ev.target.closest('input, select, textarea')) || document.querySelector('.ok, .zpn')) return; const hotovo = () => { ev.preventDefault(); znacky(); };
     if ((ev.ctrlKey || ev.metaKey) && !['Control', 'Meta'].includes(ev.key)) { const k = ev.key.toLowerCase(); if (nastroj === 'vyber' && (k === 'c' ? A.akcie.odloz(A.vybrate()) : k === 'v' && A.akcie.vloz())) hotovo(); return; }      // Ctrl + C / V – aj na iný list
     if (ev.key === 'Escape') { spat(); return hotovo(); } if (ev.key === 'F8') { A.K.nastav((_, Q) => { Q.orto = !Q.orto; }); return hotovo(); } if (nastroj !== 'vyber' ? NA().klaves(ev) : M.klaves(ev)) return hotovo(); if (nastroj !== 'vyber') return;
-    const U = UPRAVY.find(q => q[4] && q[4] === ev.key.toUpperCase()); if (U) { A.zapni(U[0]); return hotovo(); } if (!vybrane.length || vybrane[0] === 'peciatka') return;
-    if (ev.key === 'Delete' || ev.key === 'Backspace') { A.akcie.zmaz(A.vybrate()); return hotovo(); }
+    const U = UPRAVY.find(q => q[4] && q[4] === ev.key.toUpperCase()); if (U) { A.zapni(U[0]); return hotovo(); } if (!vybrane.length) return;
+    if (ev.key === 'Delete' || ev.key === 'Backspace') { const u = M.vRuke(), ids = A.vybrate(); if (u) M.zrus(); if (u && zmazRoh(JSON.parse(JSON.stringify(l().prvky)), u)) A.zmen(l => { zmazRoh(l.prvky, u); }); else A.akcie.zmaz(ids); return hotovo(); } if (vybrane[0] === 'peciatka') return;
     if (SIPKY[ev.key]) { const d = SIPKY[ev.key].map(q => q * (ev.shiftKey ? 10 : 1)), ids = A.vybrate(); A.zmen(L => A.akcie.posun(L, ids, d)); return hotovo(); }
   }, pustene = ev => { if (nastroj === 'vyber') M.pustene(ev); else NA().pustene(ev); };
   document.addEventListener('keydown', klavesy); document.addEventListener('keyup', pustene);
@@ -108,5 +110,5 @@ export function vykresy(plocha, {stav: S, spoje: SP, smer3d, naRez, subor, kresl
   let spojeV = null; function obnov() { sModelom(X, S.p.model, spojeV = SP.V()); verzia++; docasna = null; const ids = new Set(l().prvky.map(p => p.id)); for (let i = vybrane.length - 1; i >= 0; i--) if (vybrane[i] !== 'peciatka' && !ids.has(vybrane[i])) vybrane.splice(i, 1); prekresliHned(); ozvi(); }
   O3.naHotovy(() => PL.obrazky()); sModelom(X, S.p.model, spojeV = SP.V()); const pustiSpoje = SP.drz(), odhlasSpoje = SP.naZmenu(() => { if (SP.V() !== spojeV) obnov(); }), odhlas = S.naZmenu(obnov), odhlasPomocky = A.K.naZmenu(ozvi), LI = lista(A), LS = listy(A), BO = bok(A); koren.append(LS.prvok, BO.prvok, LI.prvok); plocha.append(koren); plocha.classList.add('v-reze'); obnov();
   const velkost = new ResizeObserver(() => { const r = koren.getBoundingClientRect(), prvy = P.w <= 1; P.w = r.width; P.h = r.height; if (prvy) cely(); else ukazPohlad(); }); velkost.observe(koren);
-  return {spat: () => nastroj !== 'vyber' && NA().krokSpat() && (znacky(), true), prerus() { if (nastroj !== 'vyber') A.zapni(nastroj); }, zavri() { odhlas(); odhlasPomocky(); odhlasSpoje(); pustiSpoje(); velkost.disconnect(); PLYN.zastav(); cancelAnimationFrame(raf); clearTimeout(hlasT); PI.zavri(); LI.zrus(); O3.naHotovy(null); O3.zastav(); document.removeEventListener('keydown', klavesy); document.removeEventListener('keyup', pustene); plocha.classList.remove('v-reze'); koren.remove(); }};
+  return {spat: () => nastroj !== 'vyber' && NA().krokSpat() && (znacky(), true), prerus() { if (nastroj !== 'vyber') A.zapni(nastroj); }, zavri() { odhlas(); odhlasPomocky(); odhlasSpoje(); pustiSpoje(); velkost.disconnect(); PLYN.zastav(); cancelAnimationFrame(raf); clearTimeout(hlasT); ST.zrus(); PI.zavri(); LI.zrus(); O3.naHotovy(null); O3.zastav(); document.removeEventListener('keydown', klavesy); document.removeEventListener('keyup', pustene); plocha.classList.remove('v-reze'); koren.remove(); }};
 }

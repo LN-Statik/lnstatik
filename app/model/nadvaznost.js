@@ -1,6 +1,6 @@
 // Ako strecha nadväzuje na čiaru väzby: kde sa láme (nárožie, úžľabie, hrebeň), o koľko musí byť hrubé drevo nižšie, aby bokom nepretŕčalo, a pokiaľ siaha námetok či krokva.
 //   Drevo šikmo pod rovinou alebo na nároží leží nižšie o pokles roviny na jeho boku (nárožný väzník na skutočných zákazkách má pätu nižšiu presne o toto).
-// Vlastník: tento súbor (čistý výpočet); zvonka SKOK, rovinaNad(plochy, bod) → [a, b, c] | null, pokles(P, u, s, t, plochy) → mm, zlom(P, u, s, plochy) → smer hrany v pôdoryse | null,
+// Vlastník: tento súbor (čistý výpočet); zvonka SKOK, plochaNad(plochy, bod) → plocha | null, rovinaNad(plochy, bod) → [a, b, c] | null, pokles(P, u, s, t, plochy) → mm, zlom(P, u, s, plochy) → smer hrany v pôdoryse | null,
 //   prvyZlom(P, u, po, plochy, kde?) → {s, smer} | null (kde = miesto, ktorého kus strechy sa berie – podklad.js), hrebeneVrcholu(P, u, s, plochy) → [smer…], skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?, nosny?} (koniec na boku nosného prvku alebo nárožia; nosny = id prvku),
 //   NA_BOKU, nosnyPriKonci(prvky, typy, p, 'a' | 'b') → {d, smer, id} | null, drzStyky(m, fn) (zmena hrúbky nosného neodtrhne to, čo na ňom končí), naNosne(prvky, typy, p, nosne?) → prvok s koncami na bokoch nosných väzníkov | null, ukonciNa(prvky, typy, nosne) → [nové prvky] (námetky a nárožné, ktoré idú cez práve nakreslené nosné, a väzníky, ktoré v nich končia, skončia na ich boku), ukonceny({prvky, typy, podlazia}, p) → prvok | null (kam by mal siahať prvok, ktorý na nosnom nekončí), naNarozie(plochy, a, b) → [a, b], bokyNarozia(plochy, P, u) → [rovina, rovina] po oboch stranách hrany strechy, hranyStrechy(plochy) → [{A, B: [x, y, z] (A dolu), narozie: true | false (úžľabie)}] celé šikmé hrany medzi rovinami;
 //   námetková krokva klasického krovu: poSpade(plochy, a, b) → b, poRovine(plochy, a, b, zlom?) → {a, b, zlom}, dotiahni(plochy, a, b) → {a, b, na}.
@@ -15,7 +15,8 @@ export const SKOK = 2;      // zvislý skok strechy (štít nad polvalbou) vyš�
 const vnutri = (B, p) => B.every((a, i) => { const b = B[(i + 1) % B.length], e = odcitaj(b, a); return vektorovy(e, odcitaj(p, a)) / (dlzka(e) || 1) >= -EPS; });      // plochy strechy sú vypuklé, proti smeru hodín
 const desatina = v => Math.round(v * 10) / 10 + 0;      // koniec na boku iného prvku na 0,1 mm (celé mm by ho posunuli z nárožia)
 const vyska = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2];
-export function rovinaNad(plochy, p) { let naj = null; for (const f of plochy) if (vnutri(f.body, p) && (!naj || vyska(f.rov, p) > vyska(naj, p))) naj = f.rov; return naj; }
+export function plochaNad(plochy, p) { let naj = null; for (const f of plochy) if (vnutri(f.body, p) && (!naj || vyska(f.rov, p) > vyska(naj.rov, p))) naj = f; return naj; }      // kde je ich viac nad sebou, najvyššia
+export const rovinaNad = (plochy, p) => { const f = plochaNad(plochy, p); return f && f.rov; };
 // strecha ide od bodu S (výška zS) smerom v do vzdialenosti d (výška zd) bez zvislého schodu
 const bezSchodu = (S, v, d, zS, zd, plochy) => { const U = usekyStrechy(S, v, 0, d, plochy, 0), x = U && U[U.length - 1]; return !!U && Math.abs(U[0][3] - zS) < 2 && Math.abs(x[2] * d + x[3] - zd) < 2; };
 export function pokles(P, u, s, t, plochy) { const n = kolmy(u), S = plus(P, u, s), r = rovinaNad(plochy, S); if (!r) return 0; const z = vyska(r, S);

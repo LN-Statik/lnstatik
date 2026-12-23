@@ -6,7 +6,7 @@ import {chyt, prienik} from '../zakazka/prichytenie.js';
 import {bodPriKurzore, stopa, smerZamku} from '../zakazka/vodiace.js';
 import {osiDreva} from './osi.js';
 
-const PX = 10, VOD_PX = 8, POLE = 600, VSETKO = {koncove: true, stredy: true, priesecnik: true, kolmo: true, hrany: true};      // POLE = mm: v kratšom poli sa stred nechytá
+const PX = 10, VOD_PX = 8, POLE = 600, MIESTO = 100, VSETKO = {koncove: true, stredy: true, priesecnik: true, kolmo: true, hrany: true};      // POLE = mm: v kratšom poli sa stred nechytá; MIESTO = mm: kraj pásov, medzi ktorými je menej, prút nemá
 const stred = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
 
 export function cieleRezu(x) {
@@ -21,19 +21,21 @@ export function cieleRezu(x) {
 }
 
 // diagonála a prút: len body, na ktorých záleží (22. 12. používateľ: „nech sa neviem prichytávať na 1000 bodoch… na pomúrnici, vo vrchole a takýchto dôležitých“) – všetko na vnútorných hranách pásov / krokiev:
-//   uzly, vrchol a lomy, nad stredom pomúrnic (väzník), pod väznicou a stredy polí medzi koncami, lomami a podperami (nie medzi uzlami – pribúdali by a mizli s každým prútom); zvislica z nich na druhý pás; mimo bodov ide koniec po hrane pásu, medzi pásmi voľne alebo na os iného dreva
-export function cieleDiagonaly(x) {
+//   uzly, vrchol a lomy, kraje pásov (krajnému prútu ide uzlom vonkajšia hrana – pruty.js), nad stredom pomúrnic (väzník), pod väznicou a stredy polí medzi koncami, lomami a podperami (nie medzi uzlami – pribúdali by a mizli s každým prútom); zvislica z nich na druhý pás; mimo bodov ide koniec po hrane pásu, medzi pásmi voľne alebo na os iného dreva
+//   stred medzi dvoma susednými uzlami (23. 12. používateľ: „medzi dvoma prvkami by som mohol vedieť nájsť stred“) – chytí sa ako posledný, takže dôležitejším bodom neprekáža; mimo = uzol v ruke {k, s}: stred sa hľadá medzi jeho susedmi
+export function cieleDiagonaly(x, mimo = null) {
   const t = x.tvar, W = t.W, body = [], hrany = [], zvisle = [];
   // koncová zvislica stojí na páse: prút môže začať až v rohu pri nej (22. 12. používateľ: „neviem sa zachytiť o hranu reziva, len o koniec“)
   let [od, po] = [W.S0, W.S1]; for (const d of x.dreva) if (d.meno === 'zv') { const s = d.B.map(p => p[0]), a = Math.min(...s), b = Math.max(...s); if (a + b < od + po) od = Math.max(od, b); else po = Math.min(po, a); }
   for (const [k, C] of Object.entries(t.vnutro)) {
     const f = W.na[k], vnutri = L => L.filter(s => s > od && s < po), S = [od, ...vnutri(C.map(p => p[0])), po], uzly = vnutri(t.uzly[k[0]].filter(q => q.k === k).map(q => q.s)), opory = vnutri(k === 'dv' ? t.opory.map(o => (o.s0 + o.s1) / 2) : (t.vaznice || []).map(v => v.s)), bez = (L, M) => L.filter((s, i) => ![...M, ...L.slice(0, i)].some(q => Math.abs(q - s) <= 1));
     for (let i = 1; i < S.length; i++) if (S[i] - S[i - 1] > 1) hrany.push([[S[i - 1], f(S[i - 1] + 1e-6)], [S[i], f(S[i] - 1e-6)], 0]);
-    const U = bez(uzly, []), H = bez([...S.slice(1, -1), ...[od, po].filter(s => s !== W.S0 && s !== W.S1)], U), O = bez(opory, [...U, ...H]); for (const [L, por] of [[U, 0], [H, 1], [O, 2]]) L.forEach(s => { body.push([s, f(s), 0, 'koncove', por]); zvisle.push([s, f(s), null, por]); });
+    const U = bez(uzly, []), H = bez([...S.slice(1, -1), ...[od, po].filter((s, i) => s !== [W.S0, W.S1][i] || W.na.hs && W.na.dv && W.na.hs(s) - W.na.dv(s) > MIESTO)], U), O = bez(opory, [...U, ...H]); for (const [L, por] of [[U, 0], [H, 1], [O, 2]]) L.forEach(s => { body.push([s, f(s), 0, 'koncove', por]); zvisle.push([s, f(s), null, por]); });
+    const M = [od, ...uzly.filter(s => !(mimo && mimo.k === k && Math.abs(mimo.s - s) <= 1)), po].sort((a, b) => a - b); M.forEach((s, i) => { if (i && s - M[i - 1] > POLE / 2) { const m = (s + M[i - 1]) / 2; body.push([m, f(m), 0, 'stredy', 4, 'stred medzi uzlami']); } });
     [...S, ...opory].sort((a, b) => a - b).forEach((s, i, A) => { if (i && s - A[i - 1] > POLE) { const m = (s + A[i - 1]) / 2; body.push([m, f(m), 0, 'stredy', 3]); } });
   }
   for (const [A, B] of osiDreva(x, !!t.vnutro.dv)) hrany.push([A, B, 0]);
-  return {body, hrany, kruhy: [], zvisle, naPasoch: s => s > od && s < po ? Object.keys(t.vnutro).map(k => [s, W.na[k](s)]) : [], dnu: ([s, z]) => { s = Math.max(od, Math.min(po, s)); const h = W.na.hs, d = W.na.dv; return [s, Math.min(h ? h(s) : z, d ? Math.max(d(s), z) : z)]; }};
+  return {body, hrany, kruhy: [], zvisle, naPasoch: s => s > od && s < po ? Object.keys(t.vnutro).map(k => [s, W.na[k](s)]) : [], dnu: ([s, z]) => { s = Math.max(od, Math.min(po, s)); const h = W.na.hs, d = W.na.dv; return [s, h && z >= (W.hd || h)(s) ? h(s) : d ? Math.max(d(s), z) : z]; }};      // v kline pod valbou až na šikmý pás (zarez.js)
 }
 
 const BODY = new Set(['koncove', 'stredy', 'priesecnik', 'kolmo']);
@@ -43,7 +45,7 @@ export function bodRezu(C, {p, a, obr, mx, my, zamok}) {
   if (a && zamok && C.naPasoch && smerZamku(zamok, p[0] - a[0], p[1] - a[1]) === 'y') { const X = C.naPasoch(a[0]).filter(q => Math.abs(q[1] - a[1]) > 1).sort((q, r) => Math.abs(q[1] - p[1]) - Math.abs(r[1] - p[1]))[0]; if (X) return zvislo(X, a); }      // prút výplne: zvislo až na pás
   if (a && zamok) return bodPriKurzore(C, {p, a, pomocky: {prichytenie: true, typy: VSETKO}, stopa: stopa(), zamok, obr, mx, my});
   // zvislica uzla na druhom páse je dôležitejšia ako stred poľa, ktorý sa od nej nedá rozoznať
-  const hladaj = typy => chyt(C, {p, a, typy, obr, mx, my, px: PX}) || {p, druh: null, vod: []}, v0 = hladaj(VSETKO), v = v0.druh === 'stredy' && C.zvisle.some(q => (q[3] || 0) <= 1 && Math.abs(q[0] - v0.p[0]) > 1 && Math.abs(obr(q)[0] - obr(v0.p)[0]) < PX) ? hladaj({...VSETKO, stredy: false}) : v0;
+  const hladaj = typy => { const r = chyt(C, {p, a, typy, obr, mx, my, px: PX}); if (!r) return {p, druh: null, vod: []}; const b = r.druh === 'stredy' && C.body.find(q => q[5] && q[0] === r.p[0] && q[1] === r.p[1]); return b ? {...r, popis: b[5]} : r; }, v0 = hladaj(VSETKO), v = v0.druh === 'stredy' && C.zvisle.some(q => Math.abs(q[0] - v0.p[0]) > 1 && (v0.popis && Math.abs(obr(q)[0] - mx) < PX || (v0.popis || (q[3] || 0) <= 1) && Math.abs(obr(q)[0] - obr(v0.p)[0]) < PX)) ? hladaj({...VSETKO, stredy: false}) : v0;
   // zvislo nad / pod druhým koncom, na hrane pásu
   if (a && C.naPasoch) { const X = C.naPasoch(a[0]).filter(q => Math.abs(q[1] - a[1]) > 1).sort((q, r) => px(q) - px(r))[0]; if (X && px(X) < PX && !(BODY.has(v.druh) && px(v.p) < px(X))) return zvislo(X, a); }
   if (BODY.has(v.druh)) return v;
@@ -59,7 +61,7 @@ const zvislo = (X, a) => ({p: X, druh: 'vodiace', vod: [[a, X]], popis: 'zvislo'
 export function uzolNaPase(C, f, s, dosah, oproti) {
   const na = q => [q, f(q)], naj = (L, por = () => 0) => L.filter(q => Math.abs(q[0] - s) <= dosah).sort((a, b) => por(a) - por(b) || Math.abs(a[0] - s) - Math.abs(b[0] - s))[0];
   // dôležitejší bod má prednosť; čo je od neho bližšie ako dosah, sa bez priblíženia nechytí
-  const K = [...C.body.filter(q => Math.abs(f(q[0]) - q[1]) < 1).map(q => [q[0], q[1], null, q[4] || 0]), ...C.zvisle.map(q => [q[0], q[1], q[2], (q[3] || 0) + 0.5])], B0 = naj(K, q => q[3] || 0), O = naj(oproti), B = B0 && B0[3] && K.some(q => q[3] < B0[3] - 0.5 && Math.abs(q[0] - B0[0]) <= dosah && Math.abs(q[0] - B0[0]) > 1) ? null : B0; if (O && !(B && Math.abs(B[0] - s) < Math.abs(O[0] - s) - 1)) return zvislo(na(O[0]), O);
+  const K = [...C.body.filter(q => Math.abs(f(q[0]) - q[1]) < 1).map(q => [q[0], q[1], q[5] || null, q[4] || 0]), ...C.zvisle.map(q => [q[0], q[1], q[2], (q[3] || 0) + 0.5])], B0 = naj(K, q => q[3] || 0), O = naj(oproti), B = B0 && B0[3] && K.some(q => q[3] < B0[3] - 0.5 && Math.abs(q[0] - B0[0]) <= dosah && Math.abs(q[0] - B0[0]) > 1) ? null : B0; if (O && !(B && Math.abs(B[0] - s) < Math.abs(O[0] - s) - 1)) return zvislo(na(O[0]), O);
   return B ? {p: na(B[0]), druh: 'vodiace', popis: typeof B[2] === 'string' ? B[2] : null, vod: Math.abs(B[1] - f(B[0])) > 1 ? [[B, na(B[0])]] : []} : {p: na(Math.round(s)), druh: null, vod: []};
 }
 // lom pásu sa chytá len na to, čo má pri ňom zmysel: rovný pás (lom zmizne), výška susedných lomov a uloženia, poloha uzlov, krajov stien a pomúrnic a zrkadla ostatných lomov (22. 12. používateľ: „ak chcem spraviť rovno ten pás, ide to dosť ťažko… neviem, čo to chytá“)

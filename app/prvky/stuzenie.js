@@ -1,6 +1,6 @@
 // Stuženie väzníkov na obrazovke: štyri nástroje – pozdĺžne dolného pásu, kríže na diagonálach, pozdĺžne diagonál, pozdĺžne horného pásu. Ukážem na väzník v mieste, kde má latka byť: náhľad ukáže celý rad, Enter ho vloží; dva kliky = len od väzníka po väzník. Model: app/model/stuzenie.js.
 //   Diagonála sa vyberie tá, na ktorú ukazujem; na páse latka uhne diagonálam a uzlom, aby sa dala pribiť.
-// Vlastník: tento súbor; zvonka STUZ_UI.
+// Vlastník: tento súbor; zvonka STUZ_UI, LATKY [[kľúč, názov, [hrúbka, šírka], trieda dreva]…].
 import {noveId} from '../projekt/model.js';
 import {STUZ0, DRUHY_STUZENIA, druhStuzenia, uzolPod, radVaznikov, volneMiestoLatky, vypisStuzenia} from '../model/stuzenie.js';
 import {poleVaznika} from '../model/dosky.js';
@@ -10,7 +10,8 @@ import {odcitaj, jednotkovy, plus, skalar, dlzka, vektorovy, vObryse} from '../m
 import {cast, dvojica, pole, seg, hodnota, spolocne, dalsie} from '../zakazka/polia.js';
 import {h} from '../spolocne/ui.js';
 
-const mm = v => Math.round(v).toLocaleString('sk-SK'), kopia = q => JSON.parse(JSON.stringify(q)), LATKY = [['30x80', '30 × 80', [30, 80], 'C14'], ['25x100', '25 × 100', [25, 100], 'C24'], ['40x100', '40 × 100', [40, 100], 'C24']], VEDLA = 1500, CO = {dp: 'dolný pás', dd: 'diagonála', pd: 'diagonála', hp: 'horný pás'};      // mm: v pôdoryse stačí ukázať medzi väzníky
+export const LATKY = [['30x80', '30 × 80', [30, 80], 'C14'], ['25x100', '25 × 100', [25, 100], 'C24'], ['40x100', '40 × 100', [40, 100], 'C24']];
+const mm = v => Math.round(v).toLocaleString('sk-SK'), kopia = q => JSON.parse(JSON.stringify(q)), VEDLA = 1500, CO = {dp: 'dolný pás', dd: 'diagonála', pd: 'diagonála', hp: 'horný pás'};      // mm: v pôdoryse stačí ukázať medzi väzníky
 let zaciatok = null;      // {kluc, h}: diagonála vybraná prvým bodom platí aj pre druhý
 // väzník a miesto na ňom pod kurzorom: v 3D kam vidno (aj medzi prútmi), v pôdoryse najbližší
 function podKurzorom(c, K) {

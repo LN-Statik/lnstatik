@@ -7,7 +7,7 @@ import {siet, kota, kotaZ, text, mm} from './kresba.js';
 import {cislaKusov} from '../model/drevostena.js';
 import {daSaPosunut, rozsahKusu, pridajStojku, posunStojku, zmazKus, poleOtvoru, miestoStojky} from '../model/upravyRamu.js';
 import {skupinaKusa} from '../model/nazvyDreva.js';
-import {druhKusu, obalKusu, pridajKus} from '../model/kusySteny.js';
+import {druhKusu, obalKusu, pridajKus, navrchuVKrizeni} from '../model/kusySteny.js';
 import {kotySteny, susedneOsi} from '../model/kotySteny.js';
 import {podlaPolohy, zmenOtvor, zmazOtvory, idOtvoru} from '../model/otvory.js';
 import {miesto, potiahni} from '../model/miestoOtvoru.js';
@@ -36,7 +36,8 @@ function kresli(x, V, D, {vyber, filter, vsetky, nastroj}) {
   for (const o of O) out.push(obd(o.s, o.s + o.w, t.z0 + o.p, t.z0 + o.p + o.h, {class: 'rz-otvor ' + o.d + (vyber.druh === 'otvor' && (!vyber.kus || vyber.kus === o.id) ? ' on' : '') + (zle.has(o.id) ? ' zly' : '') + mimo('otvor'), 'data-druh': 'otvor', 'data-kus': o.id}), ...(o.h * k > 44 && o.w * k > 34 ? [text(o.d === 'okno' ? 'Okno' : o.kr === 0 ? 'Otvor' : 'Dvere', {x: X(o.s + o.w / 2), y: Y(t.z0 + o.p + o.h) + POD_VRCHOM, class: 'rz-otvor-n' + mimo('otvor')})] : []));      // názov pod horným okrajom, aby neležal na kótach
   // čo je pri druhom líci, je za stojkami (len čiarkovane cez ne); poradie podľa hĺbky
   const PORADIE = {prah: 0, vrch: 0, parapet: 1, nadpriecka: 1, preklad: 1, vlozka: 2, stojka: 2, priecnik: 3, vzpera: 3, kus: 4}, kNam = (zvonka() ? 1 : -1) * x.von, hlbka = d => Math.round((d.k0 + d.k1) / 2 * kNam), popisy = [], zleKusy = new Set(x.chyby.filter(c => c.k && !c.info).map(c => c.k)), body = B => B.map(q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join(' ');
-  for (const d of x.dreva.slice().sort((a, b) => hlbka(a) - hlbka(b) || PORADIE[a.meno] - PORADIE[b.meno])) { const k = druh(d); out.push(s('polygon', {points: body(d.B), class: 'rz-prut rz-vyber' + (d.rucna || d.vlastny ? ' rucna' : '') + (d.ocel ? ' ocel' : '') + (zleKusy.has(d.vlastny) ? ' zly' : '') + (jeVybraty(d) ? ' on' : '') + mimo(k), 'data-druh': k, 'data-kus': d.kluc}));
+  const kriz = d => navrchuVKrizeni(d, x.dreva.indexOf(d), kNam < 0);
+  for (const d of x.dreva.slice().sort((a, b) => hlbka(a) - hlbka(b) || PORADIE[a.meno] - PORADIE[b.meno] || kriz(a) - kriz(b))) { const k = druh(d); out.push(s('polygon', {points: body(d.B), class: 'rz-prut rz-vyber' + (d.rucna || d.vlastny ? ' rucna' : '') + (d.ocel ? ' ocel' : '') + (zleKusy.has(d.vlastny) ? ' zly' : '') + (jeVybraty(d) ? ' on' : '') + mimo(k), 'data-druh': k, 'data-kus': d.kluc}));
     const Z = d.B.map(q => q[1]), z = (Math.min(...Z) + Math.max(...Z)) / 2; popisy.push({t: String(C.get(d)), x: X(stredna(d)), y: Y(z), zvislo: d.meno === 'stojka' || d.meno === 'vlozka', dl: d.rozmer.L * k, uhol: k === 'diagonala' || d.meno === 'kus' ? sklonNaObrazovke(d.B, X, Y) : 0}); }
   for (const d of x.dreva) if (hlbka(d) < -1 && DIAGONALY.has(d.meno)) out.push(s('polygon', {points: body(d.B), class: 'rz-skryte'}));
   // číslo kusu leží na ňom (zvisle pri stojke); pri hustých stojkách sa striedajú vo výške, aby sa neprekrývali

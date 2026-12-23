@@ -26,7 +26,7 @@ export function domPodla(body, u = 35, hrany = 's'.repeat(body.length), presah =
 export const dreva = m => drevaModelu(m.prvky, m.typy, m.podlazia), kol = m => kolizie(m.prvky, () => 0, dreva(m)), kontrola = m => kontrolaKrovu(m, dreva(m), telesaModelu(m.prvky, () => 0));
 
 const O = {roz: 1000, koniec: true, tid: null};
-export function rad(m, o, a, b, K, druh = 'krov') { const N = navrhKrovu(druh, m, [a, b], K, {...O, ...o}, KAM); m.typy = N.typy; m.prvky = N.platne(); return N.ids; }
+export function rad(m, o, a, b, K, druh = 'krov') { const N = navrhKrovu(druh, m, [a, b], K, {rad: true, ...O, ...o}, KAM); m.typy = N.typy; m.prvky = N.platne(); return N.ids; }
 export function hrana(m, pred, K) { const N = navrhKlikom(m, 'krov', K, {...O, pred}, KAM); if (N.chyba) return N.chyba; m.typy = N.typy; m.prvky = N.prvky; return N.id; }
 export function vsetkyHrany(m) { const r = m.prvky.find(p => p.typ === 'strecha'), H = hranyStrechy(plochyStrechy(r, 2800 + r.dz).plochy); H.forEach(h => hrana(m, h.narozie ? 'NK' : 'UK', [(h.A[0] + h.B[0]) / 2, (h.A[1] + h.B[1]) / 2])); return H.length; }
 

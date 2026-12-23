@@ -15,6 +15,8 @@ Priestor **Výkres** je tretí pohľad vedľa 2D a 3D: biele listy papiera, na k
 - **Hrúbky čiar, výška písma, rozstup kót a vzor čiar sú v mm na papieri** – rovnaké v každej mierke, na jednom mieste pre celý výkres. Žiadne mierky popisov, tabuľky pier ani okno tlače [4].
 - **Pečiatka sa vyplní sama** z projektu a z listu (mierky, dátum, číslo listu). Prepísané pole platí, prázdne = znova samo. Pri viacerých mierkach sa vypíšu všetky, keď sa zmestia celé, inak len hlavná (23. 12. používateľ: „1:… nie je dobre riešené“); každý pohľad má svoju pri názve [5][8].
 - **Kóta patrí k pohľadu**, ukazuje skutočné mm modelu a ide za prvkom, ktorý meria. Keď bod v modeli zmizne, sčervenie a má otáznik. Zmiznutý prvok nechá na liste rámik s vetou.
+- **Výkres = 3D** (23. 12. používateľ: „ak už niečo nakreslím v 3D, tak nech to potom je dobre a rovnako aj na výkresoch… na toto treba nejaká dobrá kontrola, ktorá bude veľmi prísna“): každý pohľad otvoreného listu sa sám porovná s 3D (`app/vykresy/straz.js`), pred PDF všetky. Nesúlad svieti na liste, zapíše sa do diagnostiky a PDF sa uloží len po potvrdení; potichu sa nič neopravuje.
+- **Úkosy** na pohľade na väzník sa značia ako na jeho výrobných výkresoch (`model/znackyUkosov.js`); čiarky sa kreslia, len keď sú na papieri od seba aspoň 0,5 mm.
 - **Čo vidno, to sa vytlačí:** obrazovka aj PDF sa kreslia z jedného zoznamu tvarov v mm papiera, tým istým písmom.
 - **3D pohľad stojí na mieste:** pri prepnutí častí v „Ukázať“ ostane starý obrázok presne tam, kde bol, kým nie je hotový nový – nič sa nenaťahuje ani neposkočí (23. 12. používateľ).
 - **Značky spojov a texty nemajú biele pozadie** a navzájom sa nezakrývajú; keď niet miesta, menšia značka alebo číslo ide vedľa.

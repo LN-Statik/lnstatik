@@ -15,7 +15,7 @@ export function uchopyNaPloche({SC, S, Z, m3, plocha, vybrane}) {
   const vyska = p => { const P = pd(p.pd), ui = UI.get(p.typ); return ui && ui.vyskaUchopu ? ui.vyskaUchopu(p, P, S.p.model) : ui || JE_KROV(p.typ) ? P.z + P.h : p.typ === 'strecha' ? P.z + P.h + (p.dz || 0) : jeKresba(p) ? P.z : P.z + p.v; };
   // zoznam sa počíta raz po zmene modelu, zobrazenia alebo výberu, nie pri každom pohybe myši
   let hotove = null; for (const x of [S, Z]) x.naZmenu(() => { hotove = null; });
-  const T = {drevo: id => m3.dreva().find(x => x.p.id === id), teleso: id => m3.telesa().find(x => x.id === id), plochy: r => plochyStrechy(r, vyska(r)).plochy}, spocitaj = () => zoznamUchopov(S.p.model.prvky, vybrane, (p, druh) => Z.vybratelny(p, druh), vyska, T);
+  const T = {drevo: id => m3.dreva().find(x => x.p.id === id), teleso: id => m3.telesa().find(x => x.id === id), plochy: r => plochyStrechy(r, vyska(r)).plochy, casti: () => m3.murivo()}, spocitaj = () => zoznamUchopov(S.p.model.prvky, vybrane, (p, druh) => Z.vybratelny(p, druh), vyska, T);
   const vsetky = () => { const k = [...vybrane].join(); if (!hotove || hotove.k !== k) hotove = {k, U: spocitaj()}; return hotove.U; }, bod = ({bod: b, vid = b, z}) => new THREE.Vector3(vid[0] * M, vid[1] * M, z * M);
   return {
     kresli() {

@@ -15,7 +15,7 @@ export function prikazovePole({plocha, kreslenie: K}) {
   const spusti = n => { vstup.value = ''; zoz.hidden = true; vstup.blur(); K.nastroj(n.k); };
   function kresli() {
     const t = bezDiak(vstup.value.trim()), slova = x => bezDiak(x).split(/[\s,–()]+/), zhoda = n => bezDiak(n.n).startsWith(t) ? 0 : slova(n.n).some(sl => sl.startsWith(t)) ? 1 : slova(n.popis).some(sl => sl.startsWith(t)) ? 2 : 3;      // najprv názov, potom popis
-    N = t ? vsetkyNastroje().filter(n => n.hotovy).map(n => [zhoda(n), n]).filter(([z]) => z < 3).sort((a, b) => a[0] - b[0]).map(([, n]) => n).slice(0, MAX) : [];
+    N = t ? vsetkyNastroje().map(n => [zhoda(n), n]).filter(([z]) => z < 3).sort((a, b) => a[0] - b[0]).map(([, n]) => n).slice(0, MAX) : [];
     i = Math.min(i, Math.max(0, N.length - 1)); zoz.hidden = !N.length;
     zoz.replaceChildren(...N.map((n, j) => h('button', {type: 'button', role: 'option', trieda: j === i ? 'on' : '', 'data-prikaz-n': n.k, onpointerdown: ev => ev.preventDefault(), onclick: () => spusti(n)}, ikonaK(n.ik, 15), h('span', {}, n.n))));
   }

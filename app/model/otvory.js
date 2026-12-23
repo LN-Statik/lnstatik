@@ -7,6 +7,7 @@
 //   kvadre(w, od, po, vrch) → [{s0, s1, z0, z1}] hmota murovanej steny okolo otvorov, zmazOtvory, premenOtvor(prvky, id, f), kopirujOtvor(prvky, id, f) → id, useky(w, od, po) → plné časti steny medzi otvormi.
 import {posunKusy} from './kusySteny.js';
 import {platnyRam} from './ramOtvoru.js';
+import {posunute} from './castiPoStene.js';
 import {odcitaj, jednotkovy, plus, skalar, dlzka} from './rovina.js';
 
 export const PONUKA = {
@@ -50,11 +51,11 @@ export function premenOtvor(prvky, id, f) { const N = najdiOtvor(prvky, id); if 
 export function kopirujOtvor(prvky, id, f) { const N = najdiOtvor(prvky, id); if (!N) return null; const o = pridajOtvor(N.w, {...N.o}); premenOtvor(prvky, idOtvoru(N.w, o), f); return idOtvoru(N.w, o); }
 
 // Zmena, ktorá steny predlžuje, skracuje alebo natáča (ťahanie konca, posun susednej steny, dĺžka, iný líc): poloha sa ukladá od bodu a, preto sa po jeho pohnutí prepočíta tak, aby otvor ostal v dome na tom istom mieste.
-//   Celá stena posunutá bez zmeny dĺžky si otvory nesie so sebou. Rovnako sa držia ručné stojky a vlastné kusy drevenej steny (stena.st, stena.k).
+//   Celá stena posunutá bez zmeny dĺžky si otvory nesie so sebou. Rovnako sa držia ručné stojky a vlastné kusy drevenej steny (stena.st, stena.k) a časti venca a základu (castiPoStene.js).
 export function drzOtvory(prvky, fn) {
-  const S = prvky.filter(p => p.typ === 'stena' && (p.otvory || p.st || p.k)).map(w => ({w, a: w.a.slice(), b: w.b.slice()})), v = fn();
+  const S = prvky.filter(p => p.typ === 'stena' && (p.otvory || p.st || p.k || p.ven && p.ven.dalsie || p.zak && p.zak.dalsie)).map(w => ({w, a: w.a.slice(), b: w.b.slice()})), v = fn();
   for (const {w, a, b} of S) { const da = odcitaj(w.a, a), db = odcitaj(w.b, b); if (dlzka(da) < 0.01 || dlzka(odcitaj(da, db)) < 1) continue;
     const u0 = jednotkovy(odcitaj(b, a)), u = smer(w), nove = dlzka(db) < 0.01 ? s => s + dlzka(odcitaj(w.b, w.a)) - dlzka(odcitaj(b, a)) : s => skalar(odcitaj(plus(a, u0, s), w.a), u);      // pevný koniec b: vzdialenosť od neho; inak kolmý priemet
-    for (const x of [...(w.otvory || []), ...(w.st || [])]) x.s = Math.round(nove(x.s)); posunKusy(w, nove); }
+    for (const x of [...(w.otvory || []), ...(w.st || [])]) x.s = Math.round(nove(x.s)); posunKusy(w, nove); for (const k of ['ven', 'zak']) if (w[k]) w[k] = posunute(w[k], nove, dlzka(odcitaj(w.b, w.a))); }
   return v;
 }

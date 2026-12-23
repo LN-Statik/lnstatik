@@ -1,7 +1,7 @@
 // Farebné ikony kreslenia (z jednotnej sady starej appky, 19.–20. 12.: rovnaká hrúbka čiary, mierka 20 × 20, farebná výplň + obrys).
 // Dáta, nie HTML: [značka, vlastnosti, deti]. Vlastník: tento súbor; zvonka ikonaK(meno, px).
 import {s} from './ui.js';
-import {stylIkony, NASTROJE} from './ikonyNastrojov.js';
+import {jeIkonaStavby, ikonaStavby} from './ikonyStavby.js';
 
 const D = {
   hladiny: [["path",{"d":"M10 3 3 6.5 10 10l7-3.5z","fill":"#3CC0B0","fill-opacity":".35","stroke":"#3CC0B0"}],["path",{"d":"M3 10l7 3.5 7-3.5M3 13.5 10 17l7-3.5"}]],
@@ -28,6 +28,7 @@ const D = {
   rezVystuz: [["path",{"d":"M2.5 4.5h15M2.5 16h15M4 4.5V16M16 4.5V16","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M4.8 15 15.2 5.5M4.8 5.5 15.2 15","stroke":"#D9B57E","stroke-width":"2.1"}]],
   rezKus: [["path",{"d":"M2.5 4.5h15M2.5 16h15","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M6.5 13 13 7.8","stroke":"#D9B57E","stroke-width":"2.5"}],["circle",{"cx":"6.5","cy":"13","r":"1.6","fill":"#16181B"}],["circle",{"cx":"13","cy":"7.8","r":"1.6","fill":"#16181B"}]],
   // stuženie: dva väzníky za sebou a latka medzi nimi vo farbe svojho druhu
+  stuz: [["path",{"d":"M1.5 11.5 7 4l5.5 7.5zM7 4v7.5M7.5 16.5 13 9l5.5 7.5zM13 9v7.5","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M4 11.5 10 16.5","stroke":"#5F8FCB","stroke-width":"2.2"}],["path",{"d":"M10 8 16 13","stroke":"#6FBF7C","stroke-width":"2.2"}]],
   stuzDp: [["path",{"d":"M1.5 11.5 7 4l5.5 7.5zM7 4v7.5M7.5 16.5 13 9l5.5 7.5zM13 9v7.5","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M4 11.5 10 16.5","stroke":"#5F8FCB","stroke-width":"2.6"}]],
   stuzDd: [["path",{"d":"M1.5 11.5 7 4l5.5 7.5zM7 4v7.5M7.5 16.5 13 9l5.5 7.5zM13 9v7.5","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M7 4.8 13 16M7 11 13 9.6","stroke":"#D9695C","stroke-width":"2.2"}]],
   stuzPd: [["path",{"d":"M1.5 11.5 7 4l5.5 7.5zM7 4v7.5M7.5 16.5 13 9l5.5 7.5zM13 9v7.5","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M7 8.2 13 13.2","stroke":"#E0A24A","stroke-width":"2.6"}]],
@@ -52,6 +53,7 @@ const D = {
   len: [["circle",{"cx":"10","cy":"10","r":"6.5"}],["circle",{"cx":"10","cy":"10","r":"2.2","fill":"currentColor"}]],
   hladaj: [["circle",{"cx":"9","cy":"9","r":"5.5"}],["path",{"d":"M13 13l4.5 4.5"}]],
   kopia: [["rect",{"x":"3","y":"3","width":"9","height":"9","rx":"1"}],["rect",{"x":"8","y":"8","width":"9","height":"9","rx":"1","fill":"#2B4C86","stroke":"#7FA8F2"}]],
+  rovnomerne: [["path",{"d":"M2.5 3.5v13M17.5 3.5v13"}],["path",{"d":"M10 3.5v13","stroke":"#7FA8F2"}],["path",{"d":"M4.5 10h3.5M5.6 8.9 4.5 10l1.1 1.1M6.9 8.9 8 10l-1.1 1.1M12 10h3.5M13.1 8.9 12 10l1.1 1.1M14.4 8.9l1.1 1.1-1.1 1.1","stroke-width":"1.1"}]],
   zrkadlo: [["path",{"d":"M10 2.5v15","stroke-dasharray":"2 2"}],["path",{"d":"M7.5 5v10H2.5z"}],["path",{"d":"M12.5 5v10h5z","fill":"#2B4C86","stroke":"#7FA8F2"}]],
   otoc: [["path",{"d":"M16 10a6 6 0 1 1-2-4.5"}],["path",{"d":"M14.5 2v4h-4"}],["circle",{"cx":"10","cy":"10","r":"1.8","fill":"#7FA8F2","stroke":"none"}]],
   predlz: [["path",{"d":"M16.5 2.5v15"}],["path",{"d":"M2.5 10h5"}],["path",{"d":"M8 10h7M12.5 7.5 15 10l-2.5 2.5","stroke":"#7FA8F2"}]],
@@ -69,7 +71,6 @@ const D = {
   uhol: [['path',{'d':'M3.5 16.5h13M3.5 16.5 14 6'}],['path',{'d':'M9.5 16.5a6 6 0 0 0-1.8-4.3','stroke':'#E0B040'}]],
 };
 const prvok = ([z, a, deti = []]) => s(z, a, ...deti.map(prvok));
-// nástroje Stavba a Krov majú vlastnú sadu (24 × 24, ostré rohy); bez zadanej veľkosti 24 px, ostatné 19 px
-const ikonaNastroja = (meno, px) => s('svg', {viewBox: '0 0 24 24', width: px, height: px, fill: 'none', 'stroke-linejoin': 'round', class: 'ik-n', 'aria-hidden': 'true'}, ...NASTROJE[meno].map(([i, d]) => { const [fill, stroke, w] = stylIkony(meno, i); return s('path', {d, fill, stroke, 'stroke-width': w}); }));
-export const ikonaK = (meno, px = null) => NASTROJE[meno] ? ikonaNastroja(meno, px || 24) : ikonaCiarova(meno, px || 19);
+// nástroje Stavba a ich druhy sú telesá (ikonyStavby.js); bez zadanej veľkosti 26 px, čiarové 19 px
+export const ikonaK = (meno, px = null) => jeIkonaStavby(meno) ? ikonaStavby(meno, px || 26) : ikonaCiarova(meno, px || 19);
 const ikonaCiarova = (meno, px) => s('svg', {viewBox: '0 0 20 20', width: px, height: px, fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'ik', 'aria-hidden': 'true'}, ...(D[meno] || []).map(prvok));

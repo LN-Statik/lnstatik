@@ -16,6 +16,25 @@ Pravidlá tvaru väzníka v appke a z čoho sú. Čísla sú počty kusov z výr
 - Zdvihnutý odkvap bez vlastnej zvislice ju dostane nad vonkajšou podperou (aspoň dvojnásobok šírky diagonály).
 - Stráži `vazniky.test.mjs`: 720 rôznych odkvapov (výška, sklon, uloženie na SP aj HP) a 16 valieb – nič cez nič, každý uzol podopretý.
 
+## Uzly horného pásu pod valbou: zárez
+23. 12. používateľ: „pozri si výkresy, mi to zväčša dávame vždy tak, že je zárez v hornom páse, aby diagonála netlačila kúsok reziva, ale aby pekne dosadla na celú plochu hrubšieho horného pásu“. Zmerané na výrobných súboroch 51 zákaziek (`app/model/zarez.js`):
+- Zárez má **644 zo 666** uzlov, kde vodorovný pás prechádza pod šikmý. Prút ide až na spodnú hranu šikmého pásu, klin vodorovného sa zreže po jeho boku.
+- Os prúta dosadá najviac v 0,55 výšky vodorovného pásu, zárez siaha najviac do 0,7 – appka dovolí 0,6 a 0,75, hlbší nespraví.
+- Na uzle sa dá vypnúť (22 zo 666 uzlov ho nemá): šípka pri uzle alebo „Zárez v páse“ v paneli.
+- Modrý bod šikmého pásu je na skutočnom rohu dreva, nie na priesečníku čiar (23. 12.: „ten modrý bod neviem, či je na dobrom mieste“).
+
+## Zlomy, pätka a uzly
+- **V každom zlome pásu je diagonála** (23. 12.: „tam, kde je zlom v spodnom páse, by mala byť tiež diagonála“) – aj pri vlastnej výplni. Styčníková doska tak chytí zlom aj prút. Pri oblúku nad 11 zlomov sa uzly len pritiahnu (OVERIŤ na skutočnom oblúkovom väzníku).
+- **Pätka z jedného kusa** (23. 12.: „ak je tam iba kúsok reziva, to nie je dobre“): krátky vodorovný koniec zdvihnutého dolného pásu nad stenou nie je samostatný kus, šikmý pás ide až po koniec a na podpere má vodorovný zárez. Zárez najviac do polovice výšky pásu (STN EN 1995-1-1, 6.5.2; medza v národnej prílohe OVERIŤ).
+- **Uzol ide vždy celý** (23. 12.: „ak sú 3 v jednom, tak nech to ide spolu… ak tam jednu nechcem, tak vymažem“): ťahanie bodu posunie všetky prúty, ktoré sa v ňom stretávajú; kto ide celý a kto sa zareže, sa pri tom nemení.
+- **Krajná diagonála a koncová zvislica** majú bod na vonkajšej hrane (23. 12.: „pri krajnej diagonále majú bod na kraji… vedel som si to ku kraju pekne doladiť a presne osadiť“); ostatné prúty uzla sa oprú o ich vnútorný bok.
+- **Rovnomerne** rozdelí uzly medzi zlomami a podperami na rovnaké polia; bez výberu celú výplň, s výberom len vybraté prúty.
+- **Úkosy** sa značia ako na výrobných výkresoch: pás od kratšieho boku po dlhší, šikmé čiarky = rez vidno spredu, vodorovné = rez je na zadnej strane (`app/model/znackyUkosov.js`).
+- **Os súmernosti:** zmena, výber aj Delete platia pre obe strany a obe sa vyznačia; keď náprotivok nie je, vyznačí sa a zmení len jeden kus. Shift + klik = viac kusov naraz.
+- **Delenie prepravnou výškou:** malý zvyšok nad delením čiapku nemá, väzník je hore rovno zrezaný a vrch sa doplní na stavbe – tak to má na výrobných výkresoch 5 typov (zvyšok 194 – 239 mm, 25 kusov); najnižšia skutočná čiapka má 350 mm. Panel povie, koľko vrchu ostalo bez čiapky, a „Deliť nižšie, s čiapkou“ nájde výšku, pri ktorej sa zloží.
+- **Overené na skutočných strechách** (49 zákaziek, 2 300 väzníkov nakreslených na ich mieste): každý druh kusa spredu, zozadu aj v pôdoryse sedí s 3D (2 700 pohľadov, 7 miliónov bodov). Nový tvar alebo obmedzenie najprv vyskúšať na nich, až potom nahrať.
+- Stráži `rez-uzly.test.mjs`, `rez-uprava.test.mjs`; zárez bol skúšaný na 1 080 väzníkoch rôznych valieb, nič cez nič.
+
 ## Kreslenie a úprava (platí pre väzníky aj klasický krov)
 23. 12. používateľ: „orto nie vždy fungovali, záchytné body boli čudné a vždy iné, hlavne ak som už niečo pridal a chcel upraviť“.
 - **Orto je vždy rovno.** Bod pod kurzorom, ktorý leží vedľa, určí len dĺžku (vedie k nemu vodiaca čiara), smer nezmení. Nárožný, nárožná a úžľabná krokva idú po hrane strechy, orto ich nemení.
