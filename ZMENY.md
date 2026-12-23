@@ -1,6 +1,24 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-23 16:32 – Druhá dávka 23. 12.: kreslenie a úprava krovu bez prekvapení (orto, záchytné body, konce), drevené steny (rohy, orámovanie, výstuž, dosky podľa výšok), opláštenie OSB, stuženie, skladby, murovaný dom, šrafy a popisy, výkres s pomôckami; značky a texty bez podfarbenia a bez prekrytia, uzavreté drevo v 3D, čitateľné čísla v 3D, okná s krížikom
+- `app/zakazka/vodiace.js, prichytenieKrovu.js, posunKrovu.js` (nové), `prichytenie.js, uchopyKrovu.js, kreslenie.js` → orto a záchytné body pri kreslení (plocha, výkres, rez), ťahanie koncov a stredov krovu
+- `app/model/telesoDreva.js` (nové), `app/zakazka/doska.js` → tvar každého dreva v 3D (čelá, úkosy, zárezy)
+- `app/zakazka/text3d.js, kresba3d.js` → čísla kót v 3D otočené k pohľadu
+- `app/obrazovky/nastavenia.js`, `app/spolocne/styl.css` (.sp-telo, .sp-obsah, .ns-obsah) → okná Nastavenia a Správca projektu
+- `app/model/ramy.js, miestaZnaciek.js` (nové), `app/spoje/polohy.js, znacky.js, plocha.js`, `app/model/vykresy/spoje.js` → značky spojov, čísla a popisy na ploche aj na výkrese
+- `app/model/drevostena.js, rohySteny.js, ramOtvoru.js, rolaSteny.js, kusySteny.js, stuzenieSteny.js, vystuzPola.js, vyskaDosky.js` → drevené steny; `app/rez/stena*.js, info.js` → pohľad na stenu (údaje vľavo, nastavenia vpravo); `app/zakazka/pamatStien.js, vzoryStien.js` → štýl steny
+- `app/model/oplastenie.js, dosky.js, kladenie.js, rezanie.js, vykazDosiek.js`, `app/prvky/oplastenie.js`, `app/zakazka/oplastenie3d.js` → dosky OSB a preglejka (steny, väzníky, stropy, strechy)
+- `app/model/stuzenie.js, latky.js`, `app/prvky/stuzenie.js` → stuženie väzníkov (PZDP, DZDiag, PZDiag, PZHP)
+- `app/model/skladba.js, skladbyProjektu.js, latovanie.js`, `app/zakazka/skladbyKarta.js` → skladby, laty a rošty
+- `app/model/murivo.js, tvarnice.js, preklady.js, veniec.js, zaklady.js, stropDoska.js, profily.js, vykazMuriva.js`, `app/prvky/murivo.js, zaklady.js, stropDoska.js, material.js` → murovaný dom
+- `app/model/srafy.js, typyCiar.js, oblast.js`, `app/zakazka/oblastKurzora.js, vzorkovnik.js` → šrafy, typy čiar, výplň (plocha aj výkres)
+- `app/model/oznacenie.js, kotvaPopisu.js, miestoPopisu.js`, `app/prvky/popis.js` → popisy prvkov
+- `app/vykresy/platno.js, pripravene.js, upravyListu.js, kresli.js, mys.js` → výkres: rýchle prepnutie, 3D pohľad stojí, úpravy a pomôcky ako na ploche
+- `app/model/vyplnNametku.js, tvarTypu.js, kontrolaVaznikov.js` → výplň námetkov a nárožných, nález skráteného pásu
+- `app/zakazka/pravy.js, lavy.js` → panely sa po výpočte spojov v pozadí neprekresľujú
+- podrobne: `git log db86d0d..`
+
 ## 2026-12-23 07:13 – Veľká dávka 23. 12.: spoje (značka na drevá, Enter = aj na rovnakých, návrh, výmena, nový detail, výpis), drevodom, klasický krov, väzníky a rýchle kreslenie (celý rad, valbové konce, rovnaké miesta na Enter), strechy ľubovoľného tvaru a výšok, úpravy a kontrola s opravou, výkresy s PDF
 - `app/spoje/` (nové) → tlačidlo spojov v ľavej lište, okno Spoje, Sklad, výkresy
 - `app/prvky/` (nové) → stĺp, nosník, okno, dvere, komín, strop, strešné okno, prút, úpravy; rozhranie `prvky.js`
@@ -607,10 +625,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 
 ## 2026-12-21 08:27 – Dolná lišta: pevná poloha (nepohne sa pri skrytí ľavého panela ani po načítaní projektu)
 - `app/spolocne/styl.css`
-
-## 2026-12-21 08:25 – Skratky: Enter (klávesa aj pravé tlačidlo) ukončí príkaz aj počas ťahania steny; F8 = orto; zoznam kláves v nastaveniach
-- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/styl.css
-- `app/spolocne/skratky.js`
-- `app/spolocne/styl.css`
-- `app/zakazka/dolna.js`
-- `app/zakazka/kreslenie.js`
