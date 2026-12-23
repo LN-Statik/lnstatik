@@ -99,7 +99,7 @@ export function vykresy(plocha, {stav: S, smer3d, naRez, subor}) {
 
   // po zmene projektu (aj krok späť): model prepočítať, len ak sa zmenil; vo výbere ostane, čo existuje
   let zdroj = null; function obnov() { const Z = SK.model(S.p.model); if (Z !== zdroj) { if (zdroj) O3.zabudni(); zdroj = Z; } verzia++; docasna = null; const ids = new Set(l().prvky.map(p => p.id)); for (let i = vybrane.length - 1; i >= 0; i--) if (vybrane[i] !== 'peciatka' && !ids.has(vybrane[i])) vybrane.splice(i, 1); prekresliHned(); ozvi(); }
-  zdroj = SK.model(S.p.model); const odhlas = S.naKazdu(obnov), LI = lista(A), LS = listy(A), BO = bok(A); koren.append(LS.prvok, BO.prvok, LI.prvok); plocha.append(koren); plocha.classList.add('v-reze'); obnov();
+  zdroj = SK.model(S.p.model); const odhlas = S.naZmenu(obnov), LI = lista(A), LS = listy(A), BO = bok(A); koren.append(LS.prvok, BO.prvok, LI.prvok); plocha.append(koren); plocha.classList.add('v-reze'); obnov();
   const velkost = new ResizeObserver(() => { const r = koren.getBoundingClientRect(), prvy = P.w <= 1; P.w = r.width; P.h = r.height; if (prvy) cely(); else ukazPohlad(); }); velkost.observe(koren);
   return {zavri() { odhlas(); velkost.disconnect(); PLYN.zastav(); cancelAnimationFrame(raf); clearTimeout(hlasT); PI.zavri(); LI.zrus(); O3.zrus(); document.removeEventListener('keydown', klavesy); document.removeEventListener('keyup', pustene); plocha.classList.remove('v-reze'); koren.remove(); }};
 }

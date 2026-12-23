@@ -53,7 +53,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   const ozvi = () => posluchaci.forEach(f => f());
 
   // náhľad (rozpracovaný prvok, body, prichytenie)
-  const nahlad = new THREE.Group(); SC.vrstva.add(nahlad);
+  const nahlad = new THREE.Group(); SC.vrstva.add(nahlad); S = S.plocha;      // zmena výkresov sa plochy netýka
   const ciary = farbaCiary({color: 0xE6E8EB});
   const vodM = farbaCiary({color: 0xAFB8C2, vzor: [0.12, 0.12], transparent: true, opacity: 0.45});      // vodiace čiary: jemné, nerušivé
   const bodyM = UCHOP.bod, zdrojM = UCHOP.bod;      // body kreslenia a zdroje vodiacich čiar = bodka ako úchop (21. 12. používateľ: „daj všade bodku“)

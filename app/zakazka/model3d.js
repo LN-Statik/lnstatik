@@ -44,6 +44,7 @@ const ZNACKA = {vp: 220, od: 60, okraj: 90}, FARBA_ZNACKY = 0xD9C6A3, POD_DREVO 
 function znackaVazby(x, V) { const z = x.tvar.vrch || Math.max(...x.tvar.H.map(q => q[1])); return znackyVazby(x, V, ZNACKA).map(q => { const o = textNaPloche(q, z + 100, FARBA_ZNACKY); o.userData.znacka = q.t; return o; }); }
 
 export function model3d(SC, S, Z) {
+  S = S.plocha || S;      // zmena výkresov sa plochy netýka
   const skupina = new THREE.Group(); SC.vrstva.add(skupina);
   let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD[Z.st.vzhlad || '3d'], docasneP = null, zvyrazni = new Set(), nadId = null;
   const pridaj = (g, material, hrana, id, ciary, strecha = false) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = strecha; skupina.add(ms); if (ciary.length) skupina.add(useckyNaPloche(ciary, hrana)); return ms; };
