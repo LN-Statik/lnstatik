@@ -11,6 +11,8 @@ export const rovnake = (a, b, tol = 1) => Math.abs(a[0] - b[0]) <= tol && Math.a
 export function priesecnik(P, u, Q, v) { const d = vektorovy(u, v); if (Math.abs(d) < 1e-9) return null; const s = vektorovy(odcitaj(Q, P), v) / d; return plus(P, u, s); }
 // plocha so znamienkom (+ = proti smeru hodín)
 export const plocha = B => B.reduce((s, p, i) => s + vektorovy(p, B[(i + 1) % B.length]), 0) / 2;
+// bod vnútri mnohouholníka (aj nevypuklého)
+export function vObryse(B, p) { let dnu = false; for (let i = 0, j = B.length - 1; i < B.length; j = i++) { const a = B[i], b = B[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) dnu = !dnu; } return dnu; }
 // vypuklý mnohouholník (bez troch bodov na priamke)
 export function vypukly(B) { if (B.length < 3) return false; let zn = 0; for (let i = 0; i < B.length; i++) { const a = B[i], b = B[(i + 1) % B.length], c = B[(i + 2) % B.length], k = vektorovy(odcitaj(b, a), odcitaj(c, b)); if (Math.abs(k) < 1e-6) return false; const s = Math.sign(k); if (zn && s !== zn) return false; zn = s; } return true; }
 // orezanie mnohouholníka polrovinou f(p) = a·x + b·y + c ≤ 0 (Sutherland–Hodgman)
@@ -20,3 +22,5 @@ export function orez(B, a, b, c) {
     if (fp <= 1e-9) out.push(P); if ((fp < -1e-9 && fq > 1e-9) || (fp > 1e-9 && fq < -1e-9)) { const t = fp / (fp - fq); out.push([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]); } }
   return out;
 }
+// uhol smeru (°), ktorý mal pred premenou f(bod) → bod uhol u; meria sa na dlhej úsečke, lebo premena body zaokrúhľuje
+export function uholPo(u, f) { const a = u * Math.PI / 180, e = odcitaj(f([Math.cos(a) * 1e6, Math.sin(a) * 1e6]), f([0, 0])); return Math.round(Math.atan2(e[1], e[0]) * 180e6 / Math.PI) / 1e6; }

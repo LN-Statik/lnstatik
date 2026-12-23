@@ -5,17 +5,20 @@
 // Ikona Model vysunie kartu Prvky · Hladiny – ukazuje len to, čo je na aktívnom podlaží; riadok = prepínač zobrazenia, šípka = presnejšie nastavenia.
 // Vlastník: tento súbor; zvonka lavyPanel({stav, zobrazenie, kreslenie}) → {prvok}.
 import {h, vymen} from '../spolocne/ui.js';
-import {dlzkaKresby, jeKresba, druhKresby} from '../model/kresba.js';
+import {dlzkaKresby} from '../model/kresba.js';
 import {textVysky} from '../model/kresbaTvary.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
 import {noveId} from '../projekt/model.js';
-import {DRUHY} from './zobrazenie.js';
+import {DRUHY, SKRYTE, druhPrvku} from './zobrazenie.js';
 import {JE_KROV, drevaModelu} from '../model/dreva.js';
 import {SKUPINY_SPOJOV, symbolSpoja} from '../spoje/symboly.js';
 import {VLASTNE} from '../model/prvky.js';
+import {jeDrevena, typSteny} from '../model/typSteny.js';
+import {znackaSteny} from '../model/drevostena.js';
+import {idOtvoru} from '../model/otvory.js';
 
 const NAZVY = {pomocna: 'pomocná čiara', kota: 'kóta', kotaU: 'uhlová kóta', kotaR: 'kóta polomeru'};
-const IKONA_DRUHU = {stena: 'stena', pom: 'pom', strecha: 'strecha', vaznik: 'vaznik', krov: 'krov', vaznica: 'vaznica', panel: 'panel', ciara: 'ciara', kruh: 'kruh', obluk: 'obluk', srafa: 'srafa', pomocna: 'pomocna', kota: 'kota', vyska: 'vyska', text: 'text', ...Object.fromEntries(VLASTNE.flatMap(x => x.druhy.map(([k, , , ik]) => [k, ik])))};
+const IKONA_DRUHU = {stena: 'stena', pom: 'pom', dstena: 'dstena', otvor: 'okno', opl: 'opl', strecha: 'strecha', vaznik: 'vaznik', krov: 'krov', vaznica: 'vaznica', panel: 'panel', ciara: 'ciara', kruh: 'kruh', obluk: 'obluk', srafa: 'srafa', pomocna: 'pomocna', kota: 'kota', vyska: 'vyska', text: 'text', ...Object.fromEntries(VLASTNE.flatMap(x => x.druhy.map(([k, , , ik]) => [k, ik])))};
 const m3 = mm => (mm >= 0 ? '+' : '−') + (Math.abs(mm) / 1000).toFixed(3).replace('.', ',');
 const mmT = mm => Math.round(mm).toLocaleString('sk-SK');
 const prepinac = (zap, menit, nazov, data = {}) => h('input', Object.assign({type: 'checkbox', trieda: 'rp-prep', role: 'switch', 'aria-label': nazov, checked: zap, onclick: ev => ev.stopPropagation(), onchange: ev => menit(ev.target.checked)}, data));
@@ -65,9 +68,10 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
   function prvky() {
     const st = Z.st, skup = {};
     DRUHY.forEach(([k, n, sk]) => { (skup[sk] = skup[sk] || []).push([k, n]); });
-    const pd = Z.podlazie().id, zoznam = k => m().prvky.filter(p => naPd(p) === pd && (k === 'pom' ? p.typ === 'stena' && p.pom : (jeKresba(p) ? druhKresby(p) : p.typ) === k));      // len aktívne podlažie (21. 12. používateľ)
+    const pd = Z.podlazie().id, tuna = m().prvky.filter(p => naPd(p) === pd);      // len aktívne podlažie (21. 12. používateľ)
+    const zoznam = k => k === 'pom' ? tuna.filter(p => p.typ === 'stena' && p.pom) : k === 'otvor' ? tuna.flatMap(w => (w.otvory || []).map(o => ({typ: 'otvor', id: idOtvoru(w, o), w, o}))) : k === 'opl' ? tuna.filter(p => jeDrevena(p) && maVrstvy(p)) : tuna.filter(p => druhPrvku(p) === k);
     // druhy, ktoré na podlaží ešte nie sú, sú zbalené dole (22. 12. používateľ: „nech sú zbalené a nech tam zbytočne nevyrušujú“); skrytý alebo zamknutý druh ostáva navrchu
-    const tu = k => zoznam(k).length > 0 || st.skryte.has(k) || st.zamknute.has(k) || st.lenDruh === k, vsetky = rozbalene.has('ostatne'), casti = f => Object.entries(skup).map(([sk, D]) => [sk, D.filter(([k]) => f(k))]).filter(([, D]) => D.length), zvysok = DRUHY.filter(([k]) => !tu(k)).length;
+    const tu = k => zoznam(k).length > 0 || st.skryte.has(k) && !SKRYTE.includes(k) || st.zamknute.has(k) || st.lenDruh === k, vsetky = rozbalene.has('ostatne'), casti = f => Object.entries(skup).map(([sk, D]) => [sk, D.filter(([k]) => f(k))]).filter(([, D]) => D.length), zvysok = DRUHY.filter(([k]) => !tu(k)).length;
     return [skupinyDruhov(casti(tu)), zvysok ? h('button', {trieda: 'lp-ostatne' + (vsetky ? ' otv' : ''), type: 'button', 'data-ostatne': '', onclick: () => { vsetky ? rozbalene.delete('ostatne') : rozbalene.add('ostatne'); kresli(); }}, ikonaK('dalej', 12), h('span', {}, 'Ostatné')) : null, vsetky ? skupinyDruhov(casti(k => !tu(k))) : null];
     function skupinyDruhov(C) { return C.map(([sk, D]) => h('div', {trieda: 'lp-sk'}, h('div', {trieda: 'lp-skh'}, h('span', {}, sk)),
     D.map(([k, n]) => { const L = zoznam(k), otv = rozbalene.has('d:' + k), skr = st.skryte.has(k);
@@ -85,11 +89,12 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
   }
   // rovnaké kusy krovu (značka a dĺžka) sú jeden riadok s počtom; klik vyberie všetky (22. 12. používateľ: „mám 3 rovnaké väzníky… nech je to zoskupené“)
   // tak isto rovnaké steny (hrúbka, výška, dĺžka), pomúrnice a kresba (22. 12. používateľ: „tu rovnaké prvky dúfam tiež zoskupuješ“); jediný kus má aj svoje označenie
-  function skupiny(L, pom) { if (!L.length || !JE_KROV(L[0].typ)) { const G = new Map(); for (const p of L) { const t = popis(p).split(' · ').slice(1).join(' · '), k = (p.typ === 'stena' ? (pom ? [p.pom.s, p.pom.v] : [p.t, p.v]).join(' × ') + ' · ' : '') + t; (G.get(k) || G.set(k, []).get(k)).push(p); }
+  function skupiny(L, pom) { if (!L.length || !JE_KROV(L[0].typ)) { const G = new Map(); for (const p of L) { const t = popis(p).split(' · ').slice(1).join(' · '), k = (jeDrevena(p) ? typSteny(m().typy, p.tid).n + ' · ' : p.typ === 'stena' ? (pom ? [p.pom.s, p.pom.v] : [p.t, p.v]).join(' × ') + ' · ' : '') + t; (G.get(k) || G.set(k, []).get(k)).push(p); }
       return [...G].map(([k, P]) => ({popis: P.length > 1 ? k : popis(P[0]), ids: P.map(p => p.id)})); }
     const G = new Map(), ids = new Set(L.map(p => p.id)); for (const x of drevaModelu(m().prvky, m().typy, m().podlazia)) { if (!ids.has(x.p.id)) continue; const t = (x.znacka || x.p.tid) + ' · ' + (x.tvar ? mmT(x.tvar.S[1] - x.tvar.S[0]) + ' mm' : 'bez strechy'); (G.get(t) || G.set(t, []).get(t)).push(x.p.id); }
     return [...G].map(([t, I]) => ({popis: t, ids: I})).sort((a, b) => a.popis.localeCompare(b.popis, 'sk', {numeric: true})); }
-  const popis = p => `${(p.tid || p.id).toUpperCase()} · ` + (p.typ === 'stena' || JE_KROV(p.typ) ? `${mmT(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))} mm` : p.typ === 'kruh' ? `r ${mmT(p.r)} mm` : p.typ === 'ciara' || p.typ === 'obluk' ? `${mmT(dlzkaKresby(p))} mm` : p.typ === 'text' || p.typ === 'popis' ? p.t : p.typ === 'vyska' ? textVysky(p.v) : p.typ === 'strecha' || p.typ === 'srafa' ? `${p.body.length} hrany` : NAZVY[p.typ] || p.typ);
+  const maVrstvy = w => { const t = typSteny(m().typy, w.tid); return !!(t.von || t.dnu); };
+  const popis = p => `${p.typ === 'otvor' ? popis(p.w).split(' · ')[0] : jeDrevena(p) ? znackaSteny(p, m().typy) : (p.tid || p.id).toUpperCase()} · ` + (p.typ === 'otvor' ? (p.o.d === 'okno' ? 'okno ' : 'dvere ') + mmT(p.o.w) + ' × ' + mmT(p.o.h) : p.typ === 'stena' || JE_KROV(p.typ) ? `${mmT(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))} mm` : p.typ === 'kruh' ? `r ${mmT(p.r)} mm` : p.typ === 'ciara' || p.typ === 'obluk' ? `${mmT(dlzkaKresby(p))} mm` : p.typ === 'text' || p.typ === 'popis' ? p.t : p.typ === 'vyska' ? textVysky(p.v) : p.typ === 'strecha' || p.typ === 'srafa' ? `${p.body.length} hrany` : NAZVY[p.typ] || p.typ);
 
   function hladiny() {
     const akt = Z.hladina().id, pd = Z.podlazie().id, hlP = p => p.hl || m().hladiny[0].id;
@@ -111,7 +116,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
         h('span', {trieda: 'lp-pocet'}, pocet + ' ' + (pocet === 1 ? 'prvok' : pocet > 1 && pocet < 5 ? 'prvky' : 'prvkov')),
         m().hladiny.length > 1 && !pocet ? h('button', {trieda: 'lp-zmaz', type: 'button', onclick: () => zmen(M => { M.hladiny = M.hladiny.filter(z => z.id !== id); })}, 'Zmazať hladinu') : null)];
     });
-    return [riadky, h('button', {trieda: 'lp-plus', type: 'button', title: 'pridať hladinu', onclick: () => zmen(M => { const id = noveId(M.hladiny, 'h'); M.hladiny.push({id, n: 'Hladina ' + id.slice(1), vid: true, zam: false}); })}, ikonaK('plus', 14))];
+    return [riadky, h('button', {trieda: 'lp-plus', type: 'button', title: 'pridať hladinu', onclick: () => zmen(M => { const id = noveId(M.hladiny, 'h'); M.hladiny.push({id, n: 'Hladina ' + id.slice(1), vid: true, zam: false, tlac: true, prieh: 0}); })}, ikonaK('plus', 14))];
   }
 
   // čipy podlaží v lište: najvyššie hore; skratka z názvu (2.NP → 2, 1.PP → P, 2.PP → P2), celé meno v bubline

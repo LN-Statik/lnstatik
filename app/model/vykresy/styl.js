@@ -1,0 +1,22 @@
+// Vzhľad na papieri: každá trieda kusu má výplň, farbu čiary a hrúbku z troch hrúbok výkresu (tenká, stredná, hrubá – udaje.js). Dva štýly: čiernobielo a farebne. Hrúbky a výška písma sú v mm na papieri, preto sú rovnaké v každej mierke.
+//   rezané rovinou (stenaRez, drevoRez…) výraznejšie, viditeľné tenko, nad rovinou rezu čiarkovane a bez výplne
+// Vlastník: tento súbor; zvonka vzhladKusu(kus, m, styl, ciary) → [tvary] (rovina pohľadu, mm modelu), SLABA (farba pomocných čiar kót).
+import {cesta} from './tvary.js';
+
+export const SLABA = '#8F8F8F';
+const CIARKY = [1.6, 0.8];      // mm: vzor čiarkovanej
+const KRIZ_OD = 1.2;      // mm na papieri: menší prierez dreva sa neprekrižuje (splynul by)
+const TRIEDY = {      // trieda: [výplň | null, farba čiary, hrúbka 0 | 1 | 2]
+  cb: {stena: ['#FFFFFF', '#000000', 1], stenaRez: ['#D9D9D9', '#000000', 1], pom: ['#E3E3E3', '#000000', 0], pomRez: ['#FFFFFF', '#000000', 1], teleso: ['#FFFFFF', '#000000', 0], telesoRez: ['#D9D9D9', '#000000', 1],
+    drevo: ['#FFFFFF', '#000000', 0], drevoHl: ['#FFFFFF', '#000000', 1], drevoRez: ['#FFFFFF', '#000000', 1], spoj: [null, '#000000', 0], strecha: [null, '#000000', 0]},
+  farba: {stena: ['#F0F2F5', '#4B5663', 1], stenaRez: ['#D5DAE1', '#2F3742', 1], pom: ['#CFC8BE', '#6A6257', 0], pomRez: ['#CFC8BE', '#4E473D', 1], teleso: ['#EEF0F2', '#4B5663', 0], telesoRez: ['#D5DAE1', '#2F3742', 1],
+    drevo: ['#F1DDB8', '#6B4F2A', 0], drevoHl: ['#F6E7CC', '#5B4426', 1], drevoRez: ['#E7C894', '#5B4426', 1], spoj: [null, '#5B4426', 0], strecha: [null, '#7488A3', 0]},
+};
+
+export function vzhladKusu(k, m, styl, ciary) {
+  const [v, f, h] = TRIEDY[styl][k.tr], w = ciary[h]; if (k.nad) return [cesta(k.hrany || k.vypln, {zav: !k.hrany, w: ciary[0], f, vz: CIARKY})];
+  if (!k.vypln) return [cesta(k.hrany, {w, f})];
+  const T = k.hrany ? [cesta(k.vypln, {zav: true, v}), cesta(k.hrany, {w, f})] : [cesta(k.vypln, {zav: true, v, w, f})];
+  if (k.kriz && k.vypln[0].length === 4) { const [a, b, c, d] = k.vypln[0]; if (Math.min(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(d[0] - a[0], d[1] - a[1])) / m > KRIZ_OD) T.push(cesta([[a, c], [b, d]], {w: ciary[0], f})); }
+  return T;
+}

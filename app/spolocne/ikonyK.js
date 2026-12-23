@@ -19,6 +19,7 @@ const D = {
   rezKrokva: [["path",{"d":"M5.5 10.5h9","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M2.5 15 10 4.5 17.5 15","stroke":"#D9B57E","stroke-width":"2.3"}]],
   rezKliestina: [["path",{"d":"M2.5 15 10 4.5 17.5 15","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M4.5 10.5h11","stroke":"#D9B57E","stroke-width":"2.3"}]],
   rezPrut: [["path",{"d":"M2.5 15 10 4.5 17.5 15M10 4.5V15","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M10 14 14 10.2","stroke":"#D9B57E","stroke-width":"2.3"}]],
+  rezStojka: [["path",{"d":"M2.5 4.5h15M2.5 16h15M4 4.5V16M16 4.5V16","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M10 5.5V15","stroke":"#D9B57E","stroke-width":"2.5"}]],
   sumernost: [["path",{"d":"M10 2.5v15","stroke-dasharray":"3 1.6 .8 1.6"}],["path",{"d":"M7.5 10H2.5M5 7.5 2.5 10 5 12.5M12.5 10h5M15 7.5l2.5 2.5-2.5 2.5","stroke":"#A99BE8"}]],
   kolizia: [["rect",{"x":"3","y":"3","width":"9","height":"9","rx":"1"}],["rect",{"x":"8","y":"8","width":"9","height":"9","rx":"1"}],["rect",{"x":"8","y":"8","width":"4","height":"4","fill":"#E5484D","stroke":"#E5484D"}]],
   celyPohlad: [["path",{"d":"M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"}],["rect",{"x":7,"y":7,"width":6,"height":6,"rx":1,"class":"modry"}]],
@@ -41,8 +42,18 @@ const D = {
   kopia: [["rect",{"x":"3","y":"3","width":"9","height":"9","rx":"1"}],["rect",{"x":"8","y":"8","width":"9","height":"9","rx":"1","fill":"#2B4C86","stroke":"#7FA8F2"}]],
   zrkadlo: [["path",{"d":"M10 2.5v15","stroke-dasharray":"2 2"}],["path",{"d":"M7.5 5v10H2.5z"}],["path",{"d":"M12.5 5v10h5z","fill":"#2B4C86","stroke":"#7FA8F2"}]],
   otoc: [["path",{"d":"M16 10a6 6 0 1 1-2-4.5"}],["path",{"d":"M14.5 2v4h-4"}],["circle",{"cx":"10","cy":"10","r":"1.8","fill":"#7FA8F2","stroke":"none"}]],
+  predlz: [["path",{"d":"M16.5 2.5v15"}],["path",{"d":"M2.5 10h5"}],["path",{"d":"M8 10h7M12.5 7.5 15 10l-2.5 2.5","stroke":"#7FA8F2"}]],
+  odsad: [["path",{"d":"M4 2.5v15"}],["path",{"d":"M16 2.5v15","stroke":"#7FA8F2"}],["path",{"d":"M6.5 10h7M11.3 7.8l2.2 2.2-2.2 2.2","stroke":"#7FA8F2"}]],
+  rozdel: [["path",{"d":"M2.5 10h5.5"}],["path",{"d":"M12 10h5.5","stroke":"#7FA8F2"}],["path",{"d":"M11.2 5.5 8.8 14.5","stroke":"#E0B040"}]],
   dalej: [["path",{"d":"M8 5.5l4.5 4.5L8 14.5"}]],
   plus: [["path",{"d":"M10 4v12M4 10h12"}]],
+  // výkresy: pôdorys strechy, prvok z boku, priestor, detail, tabuľka, PDF
+  vkPodorys: [["path",{"d":"M2.5 4.5h15v11h-15z"}],["path",{"d":"M2.5 4.5 7.5 10l-5 5.5M17.5 4.5l-5 5.5 5 5.5M7.5 10h5","stroke":"#D9B57E"}]],
+  vkPrvok: [["path",{"d":"M6 10l2 5L10 5l2 10 2-5","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M2.5 15 10 5l7.5 10z","stroke":"#D9B57E","stroke-width":"2"}]],
+  vk3d: [["path",{"d":"M10 2.5 16.5 6v8L10 17.5 3.5 14V6z"}],["path",{"d":"M3.5 6 10 9.5 16.5 6 10 2.5z","fill":"#5B9BF0","fill-opacity":".35","stroke":"#5B9BF0"}],["path",{"d":"M10 9.5v8"}]],
+  vkDetail: [["circle",{"cx":"4.8","cy":"15.2","r":"2.3"}],["path",{"d":"M3.2 13.5 7.4 5.6M6.9 16.3l7.7-3"}],["circle",{"cx":"12.4","cy":"7.6","r":"5.4","stroke":"#E0B040","fill":"#E0B040","fill-opacity":".18"}]],
+  vkTabulka: [["path",{"d":"M3 4h14v3.7H3z","fill":"#3CC0B0","fill-opacity":".35","stroke":"#3CC0B0"}],["path",{"d":"M3 7.7V16h14V7.7M3 11.9h14M8.2 7.7V16"}]],
+  vkPdf: [["path",{"d":"M4.5 2.5h7l4 4v11h-11zM11.5 2.5v4h4"}],["path",{"d":"M10 9v5.2M7.7 12.2 10 14.5l2.3-2.3","stroke":"#D8546E"}]],
   uhol: [['path',{'d':'M3.5 16.5h13M3.5 16.5 14 6'}],['path',{'d':'M9.5 16.5a6 6 0 0 0-1.8-4.3','stroke':'#E0B040'}]],
 };
 const prvok = ([z, a, deti = []]) => s(z, a, ...deti.map(prvok));

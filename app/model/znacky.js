@@ -1,4 +1,4 @@
-// Miesto značky väzby v pôdoryse (22. 12. používateľ: „nech to nie je nad stenou, či proste na takom mieste, kde sa môže zhoršiť čitateľnosť názvu“): na čiare väzby čo najbližšie k jej začiatku, mimo stien, lomov strechy a krížení s inými prvkami.
+// Miesto značky väzby v pôdoryse (22. 12. používateľ: „nech to nie je nad stenou, či proste na takom mieste, kde sa môže zhoršiť čitateľnosť názvu“): na čiare väzby čo najbližšie k jej začiatku, mimo stien, lomov strechy, krížení s inými prvkami a miest, kde väzba nemá drevo.
 // Vlastník: tento súbor (čistý výpočet); zvonka miestoZnacky(x, V, h) → s na čiare x (V = všetky prvky krovu, h = polovica dĺžky značky v mm, cast = len úsek [od, do]), stranaZnacky(x, V, n) → 1 | −1.
 import {odcitaj, vektorovy} from './rovina.js';
 import {predpona} from './druhy.js';
@@ -12,7 +12,9 @@ export function miestoZnacky(x, V, h, cast = null) {
   const [a, b] = cast || x.tvar.S, zle = [], pridaj = (s, r) => zle.push([s - r - h, s + r + h]);
   for (const o of x.tvar.opory || []) pridaj((o.w0 + o.w1) / 2, Math.max(o.w1 - o.w0, o.s1 - o.s0) / 2);
   for (const q of (x.tvar.R || []).slice(1, -1)) pridaj(q[0], 40);
-  for (const y of V) { if (y === x || !y.tvar || y.p.pd !== x.p.pd) continue; const d = vektorovy(x.u, y.u); if (Math.abs(d) < 0.05) continue;      // rovnobežné ležia vedľa
+  for (const [od, po] of x.tvar.medzery || []) pridaj((od + po) / 2, (po - od) / 2);      // značka patrí ku krokve, nie do prázdneho miesta medzi nimi
+  for (const y of V) { if (y === x || !y.tvar || !y.p.a || y.p.pd !== x.p.pd) continue; const d = vektorovy(x.u, y.u);      // strop a otvor v ňom čiaru nemajú
+    if (Math.abs(d) < 0.05) continue;      // rovnobežné ležia vedľa
     const e = odcitaj(y.p.a, x.p.a), s = vektorovy(e, y.u) / d, t = vektorovy(e, x.u) / d, r = (y.sirka / 2 + 60) / Math.abs(d); if (t > y.tvar.S[0] - 100 && t < y.tvar.S[1] + 100) pridaj(s, r); }
   zle.sort((p, q) => p[0] - q[0]); const volne = []; let od = a + h; for (const [p, q] of zle) { if (p > od) volne.push([od, Math.min(p, b - h)]); od = Math.max(od, q); } if (od < b - h) volne.push([od, b - h]);
   if (cast) { const L = volne.filter(q => q[1] > q[0]); return L.length ? L[0][0] : (a + b) / 2; }

@@ -1,0 +1,74 @@
+# Drevodom – rozhodnutia, predvolené čísla a zdroje
+
+**Bez statiky.** Appka kreslí tvar, kontroluje polohu a počíta kusy. Únosnosť, stabilitu ani kotvenie neposudzuje – to povie až statická časť. Na obrazovke sa to nepíše.
+Všetky čísla nižšie sú predvolené hodnoty; v appke sú v pravom paneli (typ steny, typ stropu, nástroj) a dajú sa zmeniť. Zriedkavé sú po rozbalení „Ďalšie nastavenia“.
+
+## Ako je to postavené
+- **Drevená stena je obyčajná stena s typom** (`stena.tid`, typ v `model.typy`): reťaz stien, líce, úchopy, posun, strecha, odkvap aj podpery krovu fungujú bez výnimiek. Murovaná ↔ drevená sa prepne výberom typu.
+- **Hrúbka steny = hrúbka rámu**, nie celej skladby. Pôdorysy na výkresoch kótujú rámy a krov leží na ráme. Vrstvy (skladby z karty Projekt) sú po stranách: v pôdoryse jemné čiary, v 3D vlastný druh „Opláštenie“ (na začiatku skrytý).
+- **Rám sa vždy počíta z pravidiel typu**, do projektu sa ukladajú len odchýlky: `st` (vlastné stojky) a `bez` (zrušené kusy). Každý kus má stály kľúč (5. os rastra, priebežná stojka pri okne 1…), preto ručná úprava prežije zmenu dĺžky.
+- **Okno a dvere sú časť steny** (`stena.otvory`), aj murovanej. Rozmer = svetlosť hrubého otvoru.
+- **Panel = samostatná stena** s vlastnou značkou; „Rozdeliť na panely“ dlhú stenu rozdelí.
+- **Strop** je vlastný druh prvku; otvor v ňom je samostatný prvok, ktorý patrí stropu, v ktorom má stred. Mimo stropu je to výlez medzi väzníkmi.
+- Výpočty: `app/model/` typSteny, ram, drevostena, otvory, miestoOtvoru, upravyRamu, castiSteny, oplastenie, strop, stropnice. Obrazovka: `app/prvky/otvor.js`, `strop.js`, `app/zakazka/pravyStena.js`, `stena3d.js`, `strop3d.js`, `app/rez/stena.js`, `stenaBok.js`.
+
+## Pravidlá rámu (vyčítané zo 41 výrobných výkresov dvoch domov)
+1. **Rohy na tupo:** jedna stena ide cez roh, druhá na ňu dosadá. Pri kreslení ide cez roh dlhšia; voľba sa zapíše a sama sa už nezmení, prehodí ju červená šípka v rohu. Murovaná stena prechádza vždy.
+2. **Konce:** v rohu a v styku panelov rohová stojka 140 × 140 (obvodová), inak bežná stojka.
+3. **Raster 625** na osi stojky, od vonkajšieho rohu domu; stena, ktorá na roh len dosadá, ho začína až za hrúbkou prechádzajúcej. Dá sa zmeniť koniec aj posun. Od začiatku rastra sa skladá celý rám (aj delenie prahu a vrchu) – otočený alebo zrkadlený dom má preto presne otočený alebo zrkadlený rám.
+4. **Os rastra musí byť krytá drevom** (stýkajú sa tam dosky). Ak ju kryje iná stojka, ďalšia sa nepridá; ak stojke niečo prekáža, dosadne tesne vedľa.
+5. **Styk s vnútornou stenou:** dve stojky na jej osi; čo tam už stojí (koniec, stojka pri otvore), sa započíta a zvyšok sa pridá hneď vedľa.
+6. **Otvor:** priebežná a krátka stojka z každej strany, preklad leží na krátkych stojkách, parapet je medzi nimi, nad a pod otvorom skrátené stojky v rastri. Prah ide aj cez dvere (vyreže sa na stavbe); dá sa vypnúť.
+7. **Prah a vrch** vcelku; dlhšie než najdlhší kus sa delia, styky dvoch kusov nad sebou sa vystriedajú.
+8. **Pohľad na stenu je zvnútra.** Kóty: hore všetky stojky, dole skrátené stojky, pod nimi otvory a celá dĺžka, vľavo prah–vrch, vpravo výšky otvorov. Rovnaké kusy (prierez, dĺžka, výrezy) majú jedno číslo v celom projekte.
+9. **Značky** AW01… obvodové, IW01… vnútorné. Číslo sa drží steny; nová dostane ďalšie voľné, prečíslovať sa dá tlačidlom.
+
+Overenie: steny oboch domov prepočítané v appke, zhoda polohy a rozmeru kusa 309 z 321 (do 2,5 mm) a 441 z 472 (do 6 mm); rozdiely sú ručne pridané alebo posunuté stojky, iné delenie prahu a raster posunutý o 4–8 mm. Osem stien nakreslených nástrojmi appky (kliky a čísla): 249 z 260 kusov na svojom mieste do 2,5 mm, 4 chýbajú (ručne pridané stojky), 7 stojok je posunutých o 4 – 6 mm.
+
+## Predvolené čísla
+| typ steny | Obvodová | Vnútorná | Vnútorná nosná |
+|---|---|---|---|
+| značka | AW | IW | IW |
+| stojka | 60 × 140 | 45 × 120 | 60 × 140 |
+| prah · vrch | 60 · 140 | 45 · 2 × 45 | 60 · 140 |
+| rohová stojka | 140 | 45 | 60 |
+| preklad | 140, nad svetlosť 1 600 → 200 | 45 | 60 |
+| parapet | 60 | 45 | 60 |
+| najdlhší kus prahu a vrchu | 13 000 | 4 970 | 13 000 |
+
+Spoločné: raster 625 · stojok pri styku 2 · krátkych stojok 1 · zapustenie 0 (jeden dom mal 5) · okraj dosky na stojke 20 (pri 45 mm stojke 14) · vystriedanie stykov 1 000 · najdlhší panel 12 500 · hmotnosť 470 kg/m³ (z výkresov) · doska 1 250 × 3 000, do hrúbky 40 sa vrstva ráta na dosky.
+
+| strop | hodnota | | otvor | ponuka |
+|---|---|---|---|---|
+| stropnica | 60 × 240, raster 625 od kraja | | okno | 600 × 600 … 2 400 × 2 400, predvolené 1 200 × 1 500, parapet 900 |
+| čelná stropnica | 60, vcelku po čele | | dvere | 700 – 1 000 × 2 100, dvojkrídlové 1 600 |
+| výmena | 1 kus z každej strany otvoru | | schodisko | 900 × 2 600 |
+| najmenšie uloženie | 40 | | komín | 500 × 500 |
+| záklop | 22 | | výlez | 700 × 1 200 |
+
+## Čo appka kontroluje (veta v paneli, červený obrys, funkcia `kontrola`)
+Stena: otvor mimo steny, v rohu alebo tesne pri konci · otvory cez seba alebo bez miesta na stojky · preklad vyššie ako vrch · otvor v mieste pripojenej steny · stojky ďalej ako raster · stena dlhšia ako panel (oprava: Rozdeliť na panely) · žiadny úsek medzi otvormi nemá štvrtinu výšky (len informácia pre stuženie). Strop: stropnica bez dvoch podpier · otvor šikmo alebo na kraji stropu · výlez cez väzník. Prieniky driev rieši spoločná kontrola kolízií; vrstvy a záklop do nej nejdú.
+
+## Údaje viazané na smer steny (kto mení body a, b, musí ich prepočítať – `app/model/castiSteny.js`)
+Okná a dvere (`s`, `zav`), vlastné stojky (`s`, `z`), zrušené kusy (`bez`), `rohy` a začiatok rastra (`rk`, `ro`) sa merajú od bodu a.
+- posun, otočenie, kópia celej steny: nič; kópia drevenej steny potrebuje novú značku (`delete c`, potom `ocislujSteny`)
+- zrkadlenie s výmenou koncov: `obratCasti(w)`; strana otvárania (`str`) a vonkajšia strana (`von`) ostávajú
+- rozdelenie: `daSaRozdelit(w, t)`, `rozdelCasti(p, q, t)`, potom `ocislujSteny` · spojenie: `spojCasti(p, q, kp, kq, Lp, Lq)` pred zmenou bodov; posun rastra a zrušené stojky ostanú časti, v ktorej raster začína
+- zmena dĺžky: `drzOtvory(prvky, fn)` · samostatne vybraté okno alebo dvere: `premenOtvor(prvky, id, f)` (pri zrkadlení vymení pánty)
+- strop: `otoc` a `zrkadli` v rozhraní prvkov; smer sa drží v 0 – 180° a `rk` (raster od druhého kraja) sa prepne tak, aby stropnice ostali na svojom mieste
+
+## Zdroje
+- **Výkresy používateľa** – pravidlá 1–9, prierezy, kóty, číslovanie, hmotnosť.
+- **STN EN 1995-1-1**, stenové tabule: 9.2.4.2(2) do stuženia sa ráta len úsek široký aspoň h/4 (plná hodnota od h/2, odsek 4), 9.2.4.2(6) panel s otvorom sa neráta a časti vedľa neho sa berú zvlášť (9.2.4.3.1(3)), 9.2.4.2(11) svetlosť stojok najviac 100-násobok hrúbky dosky; stropné tabule 9.2.3.2; spoje opláštenia 10.8. [text normy](https://cdn.shopify.com/s/files/1/1038/3444/files/en.1995.1.1.2004.pdf)
+- **Raster a styky dosiek:** rozostup rebier najviac 625, styky dosiek na stojke, vodorovný styk podložený. [Informationsdienst Holz, holzbau statik aktuell 05](https://informationsdienst-holz.de/fileadmin/Publikationen/4_holzbau_statik_aktuell/IDH_holzbau-statik-aktuell_05_Wandtafeln-mit-mehreren-Platten_2025-10.pdf) · raster 62,5 cm a bežné prierezy [Baunetz Wissen, Tafelbau](https://www.baunetzwissen.de/holz/fachwissen/holzbausysteme/tafelbau-rahmenbau-6983558)
+- **Rezivo a dosky** (triedu dreva appka zatiaľ nerozlišuje, patrí k statike): triedy pevnosti [STN EN 338 z roku 2016](https://normy.normoff.gov.sk/norma/123154/nahlad), triedenie a označenie [STN EN 14081-1](https://blogs.napier.ac.uk/cwst/visual-grading-standards-and-en14081-1), OSB [STN EN 300 z roku 2007](https://normy.normoff.gov.sk/norma/102297/?lang=en)
+- **Prah nad terénom** (appka ho nekreslí, len poznámka pre projekt; aj ÖNORM B 2320): 30 cm, so štrkom alebo rúrou 15 cm. [DIN 68800-2, Baunetz Wissen](https://www.baunetzwissen.de/holz/fachwissen/holzschutz/barrierefreier-uebergang-8605100) · [Holzforschung Austria, sokel](https://www.ghz-cham.de/files/downloads/Holz-Forschung-Austria-Richtlinie-Sockelanschluss-im-Holzhausbau.pdf)
+- **Stavebnice drevodomov:** čo zostava obsahuje a ako sa opisuje rámová stena (prierez, rozstup, opláštenie). [EAD 340308-00-0203](https://nada.gov.sk/uploads/V%C3%BDstavba/EAD%20340308-00-0203_SK.pdf)
+- **Dosky:** OSB 3 2 500 × 1 250, hrúbky 12–25. [Kronospan](https://kronospan.com/en_SK/products/view/kronobuild/osb/osb-3-699/) · v strope 18 mm po 625, 22 mm po 800, dilatačná škára 3 mm. [Použitie OSB v strope](https://palubky-vencl.cz/editor/image/stranky3_soubory/122/pouziti-osb-desek-ve-stropnich-konstrukcich_122.pdf)
+- **Otvory:** dvere = krídlo + 100 [Sepos](https://www.sepos.cz/userfiles/download/doporucene%20rozmery%20stavebniho%20otvoru%20pro%20zarubne.pdf) · výlez 60–70 × 120–140 [Fakro](https://www.fakro.sk/att/LOCAL/CZECH/FAKRO_Pudni-schody.pdf)
+- **Iné programy na drevodomy** (čo sa osvedčilo): typ steny ako skladba s pravidlami, druh konca steny – roh, styk, voľný, styk panelov, výkres panelu s výpisom. [Dietrich’s – rohy a styky](https://docs.dietrichs.com/docs-de-en/holzrahmenbau-kompendium/prinzipien-des-hrb-systems/anschluss-gleicher-und-verschiedener-wande/typen-fur-ecken-und-t-stosse) · [hsbWall](https://pdf.archiexpo.com/pdf/hsbsoft/hsbwall/60312-190443.html)
+
+**OVERIŤ:** najmenšie uloženie stropnice 40 mm a šírka čelnej stropnice 60 mm sú z praxe, nie z normy · objemová tiaž OSB 7 kN/m³ v novej skladbe je podľa EN 1991-1-1, tab. A.3 z pamäti · výška dosky 3 000 je podľa výšky stien na výkresoch, nie z cenníka.
+
+## Čo appka zatiaľ nerobí
+Kotvenie a spoje rámu, uloženie do súborov na výrobu, výkres steny na papier (robí iná časť), šikmý horný okraj steny (štítová stena pod strechou), strešné a stropné panely, stuženie počítané na kN.

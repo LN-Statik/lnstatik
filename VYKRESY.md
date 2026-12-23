@@ -1,0 +1,54 @@
+# Výkresy – ako fungujú a prečo tak
+
+Priestor **Výkres** je tretí pohľad vedľa 2D a 3D: biele listy papiera, na ktoré si človek voľne poskladá výkres z toho, čo nakreslil, a jedným klikom z nich spraví PDF. Nič sa nekreslí samo – žiadne automatické výrobné výkresy (23. 12. používateľ: „len nejaký priestor kde si voľne môžem vytvoriť výkres z toho čo nakreslím“).
+
+## Ako sa s tým robí
+1. **Pôdorys / Prvok / 3D** v dolnej lište → pohľad je na liste v najväčšej bežnej mierke, ktorá sa zmestí. Ťahaním sa posunie, chytá sa okrajov, stredov a osí iných pohľadov.
+2. Kóta, text, popis, čiara, obdĺžnik, kruh, šrafa; **Detail** = stred a veľkosť v pohľade; **Tabuľka** = výkaz reziva alebo zoznam prvkov.
+3. Vpravo mierka, čo ukázať, čiernobielo / farebne, názov, výrez. Bez výberu list: formát, rám, pečiatka.
+4. **PDF** – tento list alebo všetky.
+
+## Rozhodnutia (čo má byť rozumnejšie než inde)
+- **Mierku mení len pole mierky.** Koliesko približuje papier, ťahanie okraja mení výrez, dvojklik do pohľadu posúva obsah – mierka ostane vždy. Inde sa výrezy musia zamykať [1] alebo sa mierka pri zmene okna stratí [2].
+- **Pri ťahaní okraja vidno aj zvyšok pohľadu** (slabo), aby bolo jasné, čo sa dá ukázať; „Celý obsah“ vráti všetko v tej istej mierke [3].
+- **Hrúbky čiar, výška písma, rozstup kót a vzor čiar sú v mm na papieri** – rovnaké v každej mierke, na jednom mieste pre celý výkres. Žiadne mierky popisov, tabuľky pier ani okno tlače [4].
+- **Pečiatka sa vyplní sama** z projektu a z listu (mierky, dátum, číslo listu). Prepísané pole platí, prázdne = znova samo. Pri viacerých mierkach sa vypíšu všetky, každý pohľad má svoju pri názve [5][8].
+- **Kóta patrí k pohľadu**, ukazuje skutočné mm modelu a ide za prvkom, ktorý meria. Keď bod v modeli zmizne, sčervenie a má otáznik. Zmiznutý prvok nechá na liste rámik s vetou.
+- **Čo vidno, to sa vytlačí:** obrazovka aj PDF sa kreslia z jedného zoznamu tvarov v mm papiera, tým istým písmom.
+- Prvý list vznikne až prvou zmenou; starý projekt bez výkresov sa neotvorí inak.
+
+## Predvolené hodnoty (`app/model/vykresy/udaje.js`, všetky sa dajú zmeniť v paneli)
+| čo | hodnota | odkiaľ |
+|---|---|---|
+| formát | A3 na šírku; A4–A0, vlastný | ISO 5457 [6]; jeho doterajšie výkresy |
+| rám | 20 mm vľavo, 10 mm inde, strediace značky (na A4 nie – rozhodnutie) | ISO 5457 [6] |
+| pečiatka | plná 180 mm vpravo dole, alebo malá v rohu | ISO 7200 [7]; malá = podľa jeho výkresov |
+| čiary | jemné 0,13 / 0,25 / 0,5; stredné 0,18 / 0,35 / 0,7; hrubé 0,25 / 0,5 / 1 mm | pomer 1 : 2 : 4 ISO 128 [9]; jemné = ako na jeho výkresoch |
+| písmo | popisy 2,5 mm, názvy 3,5 mm (výška veľkých písmen) | rad ISO 3098, bežné použitie [10] |
+| mierky | 1 : 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000 | ISO 5455 [8] |
+| | 1 : 15, 25, 30, 40, 75, 150, 250 a ľubovoľná vlastná | bežné v stavbe; 1 : 75 a 1 : 25 používa |
+| rozstup kót | 8 mm na papieri | rozhodnutie (písmo 2,5 mm + medzera) |
+| rez pôdorysu | 1000 mm nad podlahou | rozhodnutie (prejde oknami aj dverami) |
+
+## Ako je to postavené
+- Údaje sú v `model.vykresy` (popis v hlavičke `udaje.js`), menia sa len cez `stav.zmen` – späť a dopredu platia aj tu; pri otvorení ich overí `platneVykresy`.
+- `app/model/vykresy/` sú čisté výpočty: `zdroj` (model raz pre všetky pohľady) → `podorys`, `prvok`, `priestor` (geometria roviny pohľadu) → `pohlad`, `kresbaListu`, `tabulka`, `peciatka` (tvary v mm papiera) → `list` (vrstvy listu) → obrazovka alebo `pdf`.
+- `app/vykresy/` je obrazovka: `platno` kreslí, `mys` vyberá a ťahá, `kresli` sú nástroje, `chytanie` prichytenie pre oboje, `akcie` zmeny listu, `bok` panel. Načíta sa až pri prvom otvorení.
+- Pohľady kreslia len spoločné tvary (`telesaModelu`, `drevaModelu`), preto sa nový druh prvku na výkrese objaví sám. Kam patrí v „Ukázať“, hovorí `druh` v `zdroj.js`.
+- Pôdorys: kusy odspodu nahor; dva kusy sa porovnajú tam, kde sa naozaj prekrývajú (šikmá krokva nad väznicou). Rezané murivo je jedna plocha.
+- Pri posune a priblížení sa nič nepočíta; pri zmene sa prepočítajú len pohľady otvoreného listu, ktorých sa týka.
+- PDF píše vlastný malý zapisovač: vložené písmo (Geist, licencia OFL v `app/vendor/pismo`), text sa dá hľadať a kopírovať, mierka 1 : 1 voči papieru, záložky listov, pri pohľadoch mierka na meranie. 3D pohľad je obrázok, 300 bodov na palec.
+
+## Zmerané (vymyslený dom 11 × 8,5 m a radový dom 39 × 10 m, 30 stien, 40 väzníkov)
+- PDF prekreslené pri 600 bodoch na palec: odkvap 12 500 mm v mierke 1 : 75 → 12 500,0 mm; strana 420 × 297 mm; rám 20 a 410 mm.
+- Veľký dom: otvorenie priestoru 160 ms prvý raz, potom do 70 ms; výpočet jednej snímky pri ťahaní pohľadu 1–3 ms, pri kótovaní 2–3 ms (najviac 10); uloženie zmeny 6–23 ms.
+
+## Zatiaľ nie je
+- Okná a dvere v pôdoryse sú len prerušenie steny – značka krídla sa pridá, keď bude jej tvar v `app/model/`.
+- Pečiatka: projektant sa vypĺňa v každom projekte raz (z iného projektu sa nepreberá).
+- Meranie priamo v prehliadači PDF je v súbore pripravené, ale v žiadnom prehliadači neoverené.
+
+## Zdroje
+[1] autodesk.com/blogs/autocad/lock-autocad-viewports-tuesday-tips-with-frank · [2] forums.sketchup.com/t/scale-of-drawing-lost-when-resizing-window/347232 · [3] forums.sketchup.com/t/when-resizing-viewports-see-all-of-the-model-see-rest-of-model-to-know-how-far-to-resize-viewport/116847 · [4] forums.autodesk.com/t5/autocad-forum/viewport-scale/m-p/10310307
+[5] help.autodesk.com/cloudhelp/2026/ENU/Revit-WhatsNew (mierka v pečiatke pri viacerých mierkach) · [6] ISO 5457:1999 · [7] ISO 7200 (is.11665.2010) · [8] ISO 5455:1979, čl. 4.2 a 5.1 · [9] ISO 128-23:1999 · [10] blog.draftsperson.net/text-heights-in-drawings
+Normy sú čítané z verejných ukážok ISO (cdn.standards.iteh.ai, law.resource.org); slovenské vydania STN EN ISO neboli k dispozícii – čísla článkov OVERIŤ.

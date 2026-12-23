@@ -1,8 +1,9 @@
 // Ako strecha nadväzuje na čiaru väzby: kde sa láme (nárožie, úžľabie, hrebeň), o koľko musí byť hrubé drevo nižšie, aby bokom nepretŕčalo, a pokiaľ siaha námetok či krokvička.
 //   Drevo šikmo pod rovinou alebo na nároží leží nižšie o pokles roviny na jeho boku (nárožný väzník na skutočných zákazkách má pätu nižšiu presne o toto).
 // Vlastník: tento súbor (čistý výpočet); zvonka SKOK, rovinaNad(plochy, bod) → [a, b, c] | null, pokles(P, u, s, t, plochy) → mm, zlom(P, u, s, plochy) → smer hrany v pôdoryse | null,
-//   prvyZlom(P, u, po, plochy) → {s, smer} | null, hrebeneVrcholu(P, u, s, plochy) → [smer…], skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?, nosny?} (koniec na boku nosného prvku alebo nárožia; nosny = id prvku),
-//   NA_BOKU, nosnyPriKonci(prvky, typy, p, 'a' | 'b') → {d, smer, id} | null, drzStyky(m, fn) (zmena hrúbky nosného neodtrhne to, čo na ňom končí), naNosne(prvky, typy, p, nosne?) → prvok s koncami na bokoch nosných väzníkov | null, ukonciNa(prvky, typy, nosne) → [nové prvky] (námetky a nárožné, ktoré idú cez práve nakreslené nosné, a väzníky, ktoré v nich končia, skončia na ich boku), ukonceny({prvky, typy, podlazia}, p) → prvok | null (kam by mal siahať prvok, ktorý na nosnom nekončí), naNarozie(plochy, a, b) → [a, b].
+//   prvyZlom(P, u, po, plochy, kde?) → {s, smer} | null (kde = miesto, ktorého kus strechy sa berie – podklad.js), hrebeneVrcholu(P, u, s, plochy) → [smer…], skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?, nosny?} (koniec na boku nosného prvku alebo nárožia; nosny = id prvku),
+//   NA_BOKU, nosnyPriKonci(prvky, typy, p, 'a' | 'b') → {d, smer, id} | null, drzStyky(m, fn) (zmena hrúbky nosného neodtrhne to, čo na ňom končí), naNosne(prvky, typy, p, nosne?) → prvok s koncami na bokoch nosných väzníkov | null, ukonciNa(prvky, typy, nosne) → [nové prvky] (námetky a nárožné, ktoré idú cez práve nakreslené nosné, a väzníky, ktoré v nich končia, skončia na ich boku), ukonceny({prvky, typy, podlazia}, p) → prvok | null (kam by mal siahať prvok, ktorý na nosnom nekončí), naNarozie(plochy, a, b) → [a, b], bokyNarozia(plochy, P, u) → [rovina, rovina] po oboch stranách hrany strechy, hranyStrechy(plochy) → [{A, B: [x, y, z] (A dolu), narozie: true | false (úžľabie)}] celé šikmé hrany medzi rovinami;
+//   námetková krokva klasického krovu: poSpade(plochy, a, b) → b, poRovine(plochy, a, b, zlom?) → {a, b, zlom}, dotiahni(plochy, a, b) → {a, b, na}, rozostupPoStreche(plochyNad(p), prvky, posun).
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
 import {usekyStrechy, podklady} from './podklad.js';
 import {uholSmeru} from './ukosy.js';
@@ -17,6 +18,7 @@ const vyska = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2];
 export function rovinaNad(plochy, p) { let naj = null; for (const f of plochy) if (vnutri(f.body, p) && (!naj || vyska(f.rov, p) > vyska(naj, p))) naj = f.rov; return naj; }
 export function pokles(P, u, s, t, plochy) { const n = kolmy(u), S = plus(P, u, s), r = rovinaNad(plochy, S); if (!r) return 0;
   const d = [-1, 1].map(z => { const q = plus(S, n, z * t / 2), b = rovinaNad(plochy, q), v = b ? vyska(r, S) - vyska(b, q) : 0; return v > SKOK * t ? 0 : v; }), m = Math.max(0, ...d); return m < 1 ? 0 : m; }
+export const bokyNarozia = (plochy, P, u) => [1, -1].map(z => rovinaNad(plochy, plus(P, kolmy(u), z * 20))).filter(Boolean);
 // strecha pod dielom čiary stúpa len naprieč (väzník pod valbou)
 export const podValbou = (P, u, s, plochy) => { const r = rovinaNad(plochy, plus(P, u, s)); return !!r && Math.abs(r[0] * u[0] + r[1] * u[1]) < 1e-6 && Math.hypot(r[0], r[1]) > 0.05 ? Math.hypot(r[0], r[1]) : 0; };
 export function zlom(P, u, s, plochy) { const a = rovinaNad(plochy, plus(P, u, s - KROK)), b = rovinaNad(plochy, plus(P, u, s + KROK)); if (!a || !b) return null; const g = [a[0] - b[0], a[1] - b[1]]; return Math.hypot(...g) < 1e-6 ? null : kolmy(jednotkovy(g)); }
@@ -26,7 +28,7 @@ export function hrebeneVrcholu(P, u, s, plochy) {
   for (const a of F(-1)) for (const b of F(1)) { if (!a || !b) continue; const g = [a[0] - b[0], a[1] - b[1]]; if (Math.hypot(...g) < 1e-3) continue; const v = kolmy(jednotkovy(g)); if (Math.abs(a[0] * v[0] + a[1] * v[1]) < 1e-3 && Math.abs(vektorovy(u, v)) > 0.2 && !out.some(w => Math.abs(vektorovy(w, v)) < 0.02)) out.push(v); }
   return out;
 }
-export function prvyZlom(P, u, po, plochy) { const U = usekyStrechy(P, u, 0, po, plochy), s = U && U[0][1]; return U && s < po - 1 ? {s, smer: zlom(P, u, s, plochy)} : null; }
+export function prvyZlom(P, u, po, plochy, kde = null) { const U = usekyStrechy(P, u, 0, po, plochy, kde), s = U && U[0][1]; return U && s < po - 1 ? {s, smer: zlom(P, u, s, plochy)} : null; }
 
 // koniec b sa skráti po bok prvého nosného väzníka alebo po bok nárožného prvku (nárožie / úžľabie strechy) – čo je na čiare skôr; šikmý styk dostane úkos rb (° v pôdoryse)
 export function skrat({prvky, typy, nad, pd}, a, b, t, pred) {
@@ -67,9 +69,36 @@ export function ukonceny(m, p) {
   const pred = predpona(p.tid); if (p.typ !== 'vaznik') return null; if (pred === 'V') return naNosne(m.prvky, m.typy, p); const u = jednotkovy(odcitaj(p.b, p.a)), L = dlzka(odcitaj(p.b, p.a)), t = hrubka(m.typy, p), nad = podklady(m.prvky, m.podlazia).strechaNad(p.pd, p.a, u, 0, L); if (!nad) return null;
   const N = m.prvky.filter(v => v !== p && v.typ === 'vaznik' && v.pd === p.pd && pretina({a: p.a, b: plus(p.a, u, L + DALEKO)}, v)), r = skrat({prvky: N, typy: m.typy, nad, pd: p.pd}, p.a, plus(p.a, u, L + DALEKO), t, pred); return r.nosny && dlzka(odcitaj(r.b, p.b)) > 1 ? naKonci(p, r) : null;
 }
+// nárožia a úžľabia vcelku: plochy strechy sú kúsky, jedna hrana môže byť na viac dielov a kúsok môže mať na jednej hrane nárožie aj obyčajný styk (nad polvalbou)
+export function hranyStrechy(plochy) {
+  const D = [], body = plochy.flatMap(f => f.body), diely = (A, B) => { const e = odcitaj(B, A), L = dlzka(e); return [0, 1, ...body.filter(q => Math.abs(vektorovy(e, odcitaj(q, A))) / L < 1).map(q => skalar(e, odcitaj(q, A)) / L / L).filter(t => t > 1 / L && t < 1 - 1 / L)].sort((x, y) => x - y).map(t => A.map((v, i) => v + (B[i] - v) * t)); };
+  const pridaj = (A, B) => { if (dlzka(odcitaj(B, A)) < 1) return; const S = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], u = jednotkovy(odcitaj(B, A)), [r, q] = bokyNarozia(plochy, S, u); if (!r || !q || Math.hypot(r[0] - q[0], r[1] - q[1]) < 1e-6 || Math.abs(vyska(r, S) - vyska(q, S)) > 1) return;      // nad polvalbou je štít – roviny sa tam nestretnú
+    const n = kolmy(u), z = [1, -1].map(zn => vyska(zn > 0 ? r : q, plus(S, n, zn * 20))); D.push({A, B, u, narozie: z[0] + z[1] < 2 * vyska(r, S)}); };
+  for (const f of plochy) f.body.forEach((P, i) => { const Q = f.body[(i + 1) % f.body.length]; if (Math.abs(P[2] - Q[2]) < 1 || dlzka(odcitaj(Q, P)) < 1) return; const U = P[2] < Q[2] ? diely(P, Q) : diely(Q, P); for (let j = 1; j < U.length; j++) pridaj(U[j - 1], U[j]); });
+  const out = []; for (const h of D.sort((x, y) => x.A[2] - y.A[2])) { const o = out.find(x => x.narozie === h.narozie && skalar(x.u, h.u) > 0.99999 && Math.abs(vektorovy(x.u, odcitaj(h.A, x.A))) < 2 && h.A[2] < x.B[2] + 2); if (!o) out.push(h); else if (h.B[2] > o.B[2]) o.B = h.B; }
+  return out;
+}
 // čiara nárožného prvku nakreslená blízko nárožia (úžľabia) sa naň presne položí
 export function naNarozie(plochy, a, b) {
   const u = jednotkovy(odcitaj(b, a)); let naj = null;
   for (const f of plochy) f.body.forEach((q, i) => { const A = q.slice(0, 2), B = f.body[(i + 1) % f.body.length].slice(0, 2), v = jednotkovy(odcitaj(B, A)), d = Math.abs(vektorovy(v, odcitaj(a, A))), c = skalar(u, v); if (Math.abs(q[2] - f.body[(i + 1) % f.body.length][2]) < 1 || d > BLIZKO || Math.abs(c) < 0.997) return; if (!naj || d < naj.d) naj = {A, v: c < 0 ? [-v[0], -v[1]] : v, d}; });
   if (!naj) return [a, b]; const na = q => plus(naj.A, naj.v, skalar(odcitaj(q, naj.A), naj.v)); return [na(a).map(desatina), na(b).map(desatina)];
 }
+
+// ── námetková krokva klasického krovu
+const SPAD = 0.1, KRAJ = 20, ZA_KLIKOM = 300, DOTIAHNI = 1500, JE_NA = 5;      // sin odchýlky od spádu (asi 6°); mm: ako ďaleko od konca sa berie rovina, o koľko môže klik minúť zlom, do akej vzdialenosti sa koniec dotiahne, kedy na zlome leží
+// čiara nakreslená takmer po spáde ide presne po ňom (klik na šikmé nárožie by inak skrivil celý rad) → nový koniec b
+export function poSpade(plochy, a, b) { const u = jednotkovy(odcitaj(b, a)), L = dlzka(odcitaj(b, a)); for (const [X, zn] of [[a, 1], [b, -1]]) { const r = rovinaNad(plochy, plus(X, u, zn * KRAJ)), k = r ? r[0] * u[0] + r[1] * u[1] : 0; if (Math.abs(k) < 0.01) continue; const g = jednotkovy([r[0] * Math.sign(k), r[1] * Math.sign(k)]); return Math.abs(vektorovy(u, g)) < SPAD ? plus(a, g, L * skalar(u, g)).map(Math.round) : b; } return b; }
+// krokva ide po rovine strechy, na ktorej leží jej koniec pri odkvape alebo v hrebeni: hore po nárožie či hrebeň, dolu po úžľabie. Na bok nárožnej ju oreže tvar (konceKrokiev.js) – aj keď sa nárožná nakreslí neskôr
+//   prvá v rade určí, ktoré konce idú po zlom strechy (zlom = [a, b]); ostatné v rade ho nájdu samy, preto majú každá svoju dĺžku → {a, b, zlom}
+export function poRovine(plochy, a, b, zlom = null) {
+  const u = jednotkovy(odcitaj(b, a)), u1 = [-u[0], -u[1]]; for (const [X, von] of [[a, u], [b, u1]]) { const P = plus(X, von, KRAJ), r = rovinaNad(plochy, P), k = r ? r[0] * u[0] + r[1] * u[1] : 0; if (Math.abs(k) < 0.01) continue; if (k < 0) return poRovine(plochy, b, a, zlom);
+    const kon = (K, smer, i) => { const d = skalar(odcitaj(K, P), smer), z = prvyZlom(P, smer, zlom && zlom[i] ? 1e5 : d + ZA_KLIKOM, plochy, 0); return z && (z.smer && (!zlom || zlom[i] || z.s < d) || z.s < d) ? [plus(P, smer, z.s).map(desatina), !!z.smer] : [K, false]; }, [A, za] = kon(a, u1, 0), [B, zb] = kon(b, u, 1); return {a: A, b: B, zlom: [za, zb]}; }
+  return {a, b};
+}
+// konce hotovej krokvy na najbližšom nároží, hrebeni alebo úžľabí jej roviny (po posune alebo zmene rozostupu) → {a, b, na: [a, b] (koniec na zlome leží)}
+export function dotiahni(plochy, a, b) {
+  const S = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], u = jednotkovy(odcitaj(b, a)), [A, B] = [[a, -1], [b, 1]].map(([K, zn]) => { const v = [u[0] * zn, u[1] * zn], d = dlzka(odcitaj(K, S)), z = prvyZlom(S, v, d + DOTIAHNI, plochy, 0); return z && z.smer && Math.abs(z.s - d) < DOTIAHNI ? {P: plus(S, v, z.s).map(desatina), na: Math.abs(z.s - d) < JE_NA} : {P: K, na: false}; }); return {a: A.P, b: B.P, na: [A.na, B.na]};
+}
+// nový rozostup radu námetkových: posunú sa a konce, ktoré ležali na zlome strechy, si ho nájdu znova; mení prvky na mieste (posun = funkcia, ktorá ich posunie)
+export function rozostupPoStreche(plochyNad, P, posun) { const na = P.map(p => { const F = plochyNad(p); return F && dotiahni(F, p.a, p.b).na; }); posun(); P.forEach((p, i) => { const F = plochyNad(p); if (!F || !na[i] || !na[i].some(Boolean)) return; const q = poRovine(F, p.a, p.b, na[i]); p.a = q.a; p.b = q.b; }); }

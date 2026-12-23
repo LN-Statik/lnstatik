@@ -10,7 +10,7 @@ for (const f of F) {
   const t = readFileSync(f, 'utf8'), r = rel(f);
   try { execFileSync(process.execPath, ['--experimental-default-type=module', '--check', f], {stdio: 'pipe'}); } catch (e) { zle(f, 'syntax: ' + String(e.stderr).split('\n').slice(0, 3).join(' ')); }
   // 1. žiadne HTML z reťazca a žiadne spúšťanie textu ako kódu (ochrana pred vložením cudzieho kódu)
-  for (const [re, m] of [[/\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/, 'HTML z reťazca – použi h() / textContent'], [/\beval\s*\(|new Function\s*\(|setTimeout\s*\(\s*['"`]/, 'spúšťanie textu ako kódu'], [/\b(alert|confirm|prompt)\s*\(/, 'systémový dialóg (alert/confirm/prompt)'], [/localStorage/, 'localStorage – nič citlivé natrvalo do prehliadača (výnimky: meno v app/jadro/obrazovka.js, skratky v app/spolocne/skratky.js)']]) if (re.test(r === 'app/jadro/obrazovka.js' ? t.replace(/localStorage\.(get|set|remove)Item\(MK\b/g, '') : r === 'app/spolocne/skratky.js' ? t.replace(/localStorage\.(get|set)Item\(KS\b/g, '') : t)) zle(f, m);      /* výnimky: zapamätané meno (kľúč MK), voľby skratiek (kľúč KS) */
+  for (const [re, m] of [[/\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write/, 'HTML z reťazca – použi h() / textContent'], [/\beval\s*\(|new Function\s*\(|setTimeout\s*\(\s*['"`]/, 'spúšťanie textu ako kódu'], [/\b(alert|confirm|prompt)\s*\(/, 'systémový dialóg (alert/confirm/prompt)'], [/localStorage/, 'localStorage – nič citlivé natrvalo do prehliadača (výnimky: meno v app/jadro/obrazovka.js, skratky v app/spolocne/skratky.js, zvyky spojov v app/spoje/zvyky.js)']]) if (re.test(r === 'app/jadro/obrazovka.js' ? t.replace(/localStorage\.(get|set|remove)Item\(MK\b/g, '') : r === 'app/spolocne/skratky.js' ? t.replace(/localStorage\.(get|set)Item\(KS\b/g, '') : r === 'app/spoje/zvyky.js' ? t.replace(/localStorage\.(get|set|remove)Item\(KZ\b/g, '') : t)) zle(f, m);      /* výnimky: zapamätané meno (kľúč MK), voľby skratiek (kľúč KS), zvyky spojov (kľúč KZ) */
   // 2. token relácie pozná len app/jadro/api.js
   if (/lns_relacia|Authorization/.test(t) && r.startsWith('app/') && r !== 'app/jadro/api.js') zle(f, 'token relácie mimo app/jadro/api.js');
   // 3. obrazovky z jadra smú použiť len volaj() (nie prihlasovanie, kľúč zariadenia, token)
@@ -41,4 +41,10 @@ if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vl
 { for (const f of F) { const r = rel(f); if (!/\.(m?js)$/.test(r) || r.startsWith('app/vendor/') || r.startsWith('test/')) continue;
     readFileSync(f, 'utf8').split('\n').forEach((l, i) => { const m = l.match(/(?<![:"'\\/])\/\/(.*)$/); if (!m) return; const t = m[1];
       if (/[;{}]\s*$/.test(t) && /\w\(.*\)/.test(t) && /(=|return|\.\w)/.test(t)) zle(f, 'riadok ' + (i + 1) + ': za poznámkou je kód (nevykoná sa): ' + t.trim().slice(0, 60)); }); } }
+// 11. výpočet spojov je know-how, ktoré raz pôjde na server: volá ho len app/spoje/sluzba.js a sám nevie nič o obrazovke
+{ const ODKAZ = /(?:from\s*|import\s*\(\s*|import\s+|new URL\(\s*)['"](\.[^'"]+)['"]/g, V = 'app/spoje/vypocet/';
+  for (const f of F) { const r = rel(f); if (!r.startsWith('app/')) continue; const vnutri = r.startsWith(V);
+    for (const m of readFileSync(f, 'utf8').matchAll(ODKAZ)) { const c = path.posix.normalize(path.posix.join(path.posix.dirname(r), m[1]));
+      if (c.startsWith(V) && !vnutri && r !== 'app/spoje/sluzba.js') zle(f, 'výpočet spojov sa volá len cez app/spoje/sluzba.js: ' + m[1]);
+      if (vnutri && !c.startsWith(V) && !c.startsWith('app/model/') && c !== 'app/spoje/detaily.js' && c !== 'app/spoje/diely.js') zle(f, 'výpočet spojov siaha mimo modelu a knižnice: ' + m[1]); } } }
 console.log(`KONTROLA: ${chyb} chýb (${F.length} súborov)`); process.exit(chyb ? 1 : 0);
