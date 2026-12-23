@@ -8,6 +8,7 @@ import {rozsah} from './podklad.js';
 import {vyskaV} from './pasy.js';
 import {podorys} from './dreva.js';
 import {ukonceny} from './nadvaznost.js';
+import {pasyZnova, vyplnZnova} from './tvarTypu.js';
 import {kratkePomurnice, predlzPom} from './predlzPom.js';
 import {vyskaKusu, rezivaPod, pridajReziva} from './ciapka.js';
 
@@ -24,6 +25,9 @@ function podpory(x, V, T) {
 }
 // koniec dolného pásu (s po čiare) sa bokom dotýka iného väzníka
 const naNosnom = (x, s, V) => { const P = plus(x.p.a, x.u, s); return V.some(y => { if (y === x || y.p.typ !== 'vaznik' || !y.tvar || y.p.pd !== x.p.pd) return false; const e = odcitaj(P, y.p.a), l = skalar(e, y.u); return Math.abs(skalar(e, y.n)) <= y.sirka / 2 + TOL && l >= y.tvar.S[0] - TOL && l <= y.tvar.S[1] + TOL; }); };
+
+// dolný pás skrátený v reze: čiara končí na boku nosného väzníka, drevo pred ním (mm) | 0 (23. 12. používateľ: „sú tie neštandardné námetky… na to si sa pozrel?“ – 14 kusov malo pás o 392 kratší a nič to nepovedalo)
+function kratkyPas(x, V) { const G = x.tvar.G, L = dlzka(odcitaj(x.p.b, x.p.a)); return Math.max(0, ...[[0, G[0][0]], [L, L - G[G.length - 1][0]]].filter(([s, d]) => d > TOL && naNosnom(x, s, V)).map(q => q[1])); }
 
 function bezPodpery(x, V, T) {
   const n = podpory(x, V, T), a = naNosnom(x, 0, V), b = naNosnom(x, dlzka(odcitaj(x.p.b, x.p.a)), V);
@@ -43,6 +47,7 @@ export function kontrolaVaznikov(m, V, T) {
     const kto = x.znacka || x.p.tid, id = x.p.id; if (!x.tvar) { daj([id], kto + ': ' + x.chyba); continue; }
     const dalej = ukonceny(m, x.p); if (dalej) { const ids = [], veta = kto + (predpona(x.typ.id) === 'V' ? ' nekončí na boku nosného väzníka.' : ' prechádza cez nosný väzník.'); daj(ids, veta, {n: 'Ukončiť na nosnom', fn: M2 => ids.forEach(i => { const j = M2.prvky.findIndex(p => p.id === i), r = j >= 0 && ukonceny(M2, M2.prvky[j]); if (r) M2.prvky[j] = r; })}, true); daj([id], veta); }
     const g = medzeraPriStene(x), pole = velkePole(x), P = predpona(x.typ.id) === 'V' ? kratkePomurnice(m, x) : [], bez = !g && !dalej && !(P.length && P.every(k => k.d <= KRAJNY)) && bezPodpery(x, V, T); if (bez && P.length) { const K = kratke.get(kto) || kratke.set(kto, []).get(kto); K.push(...P); daj([id], kto + ' je pred stenou, pomúrnice po ňu nesiahajú.', {n: 'Predĺžiť pomúrnice', fn: M2 => predlzPom(M2, K)}, true); } else if (bez) daj([id], kto + ' ' + bez, null, true); if (g) daj([id], kto + ' neleží na krajnej stene – medzera ' + mm(g) + '.', predpona(x.typ.id) === 'V' && !x.typ.sch && g > x.typ.dp ? {n: 'Dolný pás po stenách', fn: typX(x, t => { t.sch = 1; })} : null); if (pole) daj([id], kto + ' ' + pole);
+    const kr = kratkyPas(x, V); if (kr) daj([id], 'Typ ' + x.typ.id + ' – dolný pás končí ' + mm(kr) + ' pred nosným väzníkom.', {n: 'Tvar znova podľa strechy', fn: typX(x, t => { pasyZnova(t); vyplnZnova(t); })});
     const v = vyskaKusu(x), del = predpona(x.typ.id) === 'V' && !x.typ.del; if (lim && v > lim) daj([id], kto + ' je vysoký ' + mm(v) + ', preprava najviac ' + mm(lim) + '.', del ? {n: 'Rozdeliť na čiapku', fn: typX(x, t => { t.del = lim; if (t.pod == null) t.pod = 45; })} : null);
     const R = x.tvar.ciapka && x.tvar.ciapka.pod > 0 ? rezivaPod(m, X, x) : []; if (R.length && !m.prvky.some(p => p.typ === 'vaznica' && p.pd === x.p.pd && Math.abs(p.z - R[0].z) < TOL)) daj([id], 'Pod čiapkami vo výške ' + mm(x.typ.del) + ' nie sú rezivá.', {n: 'Pridať rezivá', fn: M2 => { pridajReziva(M2, X, x); }});
   }

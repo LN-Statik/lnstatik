@@ -139,6 +139,7 @@ app/
     druhy.js                čo prvok krovu je podľa predpony typu: V · N · PN · K · KR · NK · P · W · GL
     podValbou.js            horný pás pod valbou: nižší vodorovný, šikmé ponad neho
     vyplnNametku.js         výplň námetku a nárožného väzníka podľa dĺžky (zmerané na výrobných dátach: VAZNIKY.md)
+    tvarTypu.js             tvar typu väzníka upravený v reze (pásy, výplň) a návrat na automatický
     podStrechou.js          horný pás orezaný po všetkých rovinách nad sebou · schody.js dolný pás na stenách rôznej výšky
     nadvaznost.js           pokles pod rovinou, zlomy strechy, skrátenie námetku / nárožného prvku po nosný väzník alebo nárožie
     ukosy.js                zvislé šikmé rezy koncov (nárožie, roh strechy) · telesoDreva.js drevo ako uzavreté teleso (steny lícom von, hrany, objem)

@@ -9,6 +9,7 @@ import {drevaModelu, typyDruhu, predvolenyTyp} from '../model/dreva.js';
 import {odcitaj, jednotkovy, kolmy, plus, vektorovy, dlzka} from '../model/rovina.js';
 import {PODDRUHY, POLOVICNE, RADI_SA, PO_HRANE, predpona, hrubkaVaznika, noveCislo} from '../model/druhy.js';
 import {podklady} from '../model/podklad.js';
+import {rovnePasy, vlastnyTvar} from '../model/tvarTypu.js';
 import {skrat, ukonciNa, naNosne, nosnyPriKonci, naNarozie, rovinaNad, hranyStrechy, poSpade, poRovine} from '../model/nadvaznost.js';
 import {typKrovu} from '../model/krov.js';
 import {typPlnej, tidVRade} from '../model/plneVazby.js';
@@ -21,7 +22,7 @@ const DOSAH = 6, BLIZKO = 300, mm = n => Math.round(n).toLocaleString('sk-SK') +
 // poddruh podľa vybratého typu alebo predpony v nastaveniach nástroja (o.pred); typ, ktorý ešte nie je v modeli, sa pridá
 //   bez výberu sa berie posledný typ s pásmi podľa strechy; pás zlomený v reze sa na nový väzník sám neprenesie (22. 12. používateľ: „nakreslilo to väzník nie s rovným pásom, neviem prečo“)
 //   ani vlastná výplň a posunuté konce pásov z typu, ktorý už na výkrese nikto nemá; na námetky a nárožné nikdy – každý má inú dĺžku (23. 12. používateľ: „námetky sa vygenerovali prečo takto divne?“ – zostal im tvar zo staršieho skúšania)
-const rovny = t => !(t.dl || t.hl || t.hk || t.dk), vlastnyTvar = t => !!(t.pruty || t.uzly) || ['hpv', 'hpp', 'dpv', 'dpp', 'hzv', 'hzp'].some(k => t[k] != null), naNove = (t, prvky) => rovny(t) && !(/^(V|N|PN)\d/.test(t.id) && vlastnyTvar(t) && (POLOVICNE.has(predpona(t.id)) || !(prvky || []).some(p => p.tid === t.id))), ZAKLAD = ['t', 'hp', 'dp', 'di', 'pole', 'kr', 'za'];
+const naNove = (t, prvky) => rovnePasy(t) && !(/^(V|N|PN)\d/.test(t.id) && vlastnyTvar(t) && (POLOVICNE.has(predpona(t.id)) || !(prvky || []).some(p => p.tid === t.id))), ZAKLAD = ['t', 'hp', 'dp', 'di', 'pole', 'kr', 'za'];
 // klasický krov = strechu na podlaží nesú krokvy (odkvap.js): nová námetková má rozmer krokvy väzby, nárožná a úžľabná sú o NAROZNA väčšie, aby námetkové dosadli celou plochou; zarezávajú sa na podperách
 const NAROZNA = 40, jeKlasika = (m, pd) => { const R = m.prvky.filter(p => p.typ === 'strecha' && p.pd === pd); return R.length ? R.some(r => r.uloz === 'krokva') : m.prvky.some(p => p.typ === 'krov' && predpona(p.tid) === 'K'); };
 const rozmerKlasiky = (typy, pred) => { const {ks, kv} = typKrovu(typy), v = PO_HRANE.has(pred) ? NAROZNA : 0; return {ks: ks + v, kv: kv + v, zarez: 30}; };
