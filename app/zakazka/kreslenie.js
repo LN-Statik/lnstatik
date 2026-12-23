@@ -31,7 +31,7 @@ import {sirkaPisma} from '../spolocne/pismo.js';
 import {objektyKresby} from './kresba3d.js';
 import {farbaCiary, lomena} from './ciary.js';
 import {navrhKrovu, navrhKlikom, jednymKlikom, bodRadu, drevoPod} from './kreslenieKrovu.js';
-import {JE_KROV} from '../model/dreva.js';
+import {JE_KROV, drevaModelu} from '../model/dreva.js';
 import {novaStrecha, vyskaOdkvapu, nazovOdkvapu, upravStrechu} from '../model/odkvap.js';
 import {pasStrechy} from './pasStrechy.js';
 import {UI, NASTROJE_PRVKOV as NP} from '../prvky/prvky.js';
@@ -63,7 +63,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   const pdId = id => S.p.model.podlazia.find(x => x.id === id) || S.p.model.podlazia[0];
   const {kresbaPod, prvkyVOkne} = zasah({SC, S, Z, m3, plocha});
   // nástroje ďalších druhov prvkov (app/prvky/): náhľad aj výsledok dá navrh(c, body, K)
-  const ctxN = () => ({S, Z, m: S.p.model, body, pd: pd(), hl: Z.hladina(), o: moznosti[nastroj], pohlad: SC.aktualnyPohlad(), prichyt: pomocky.prichytenie, pod: () => { const x = posledny && SC.zasahy(posledny, m3.objekty())[0]; return x ? {id: x.object.userData.id, bod: [x.point.x, x.point.y, x.point.z].map(v => v / M)} : null; }});
+  const ctxN = () => ({S, Z, m: S.p.model, body, pd: pd(), hl: Z.hladina(), o: moznosti[nastroj], pohlad: SC.aktualnyPohlad(), prichyt: pomocky.prichytenie, dreva: drevaBez, pod: () => { const x = posledny && SC.zasahy(posledny, m3.objekty())[0]; return x ? {id: x.object.userData.id, bod: [x.point.x, x.point.y, x.point.z].map(v => v / M)} : null; }});
   // nástroj v priestore (prút, meranie): bod nesie aj výšku – chyteného bodu, inak pracovnú (napísaná dĺžka sa nechytá)
   const jeRad = () => body.length === 2 && (JE_KROV(nastroj) || !!(NP[nastroj] && NP[nastroj].rad));      // ťahá sa rad po bod pod kurzorom
   const doPriestoru = p => p && (uchop ? uchop.priestor && SC.aktualnyPohlad() === '3d' : NP[nastroj] && NP[nastroj].priestor) ? [p[0], p[1], p === kurzor && kurzorZ != null ? kurzorZ : pracovnaZ()] : p && naStreche() ? bodNaStreche(p) : p, naStreche = () => !!(uchop ? uchop.naStreche : NP[nastroj] && NP[nastroj].naStreche);
@@ -74,7 +74,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
 
   // body a hrany na prichytenie (prichytenie.js) podľa zapnutých druhov; rozpracované body reťaze v pracovnej výške; hrany bez práve upravovaného prvku
   let pamatCielov = null;      // počíta sa raz po zmene modelu / zobrazenia, nie pri každom pohybe myši
-  S.naZmenu(() => { pamatCielov = null; }); Z.naZmenu(() => { pamatCielov = null; });
+  let pamatDriev = null; const drevaBez = () => pamatDriev || (pamatDriev = drevaModelu(S.p.model.prvky, S.p.model.typy, S.p.model.podlazia));      // drevá modelu bez rozkresleného prvku – tiež len raz
+  S.naZmenu(() => { pamatCielov = null; pamatDriev = null; }); Z.naZmenu(() => { pamatCielov = null; });
   function ciele() {
     const bez = [uchop && uchop.id, retaz[retaz.length - 1]], kluc = bez.join();
     if (!pamatCielov || pamatCielov.kluc !== kluc) pamatCielov = {kluc, C: prichytenie(S.p.model.prvky, {viditelny: (p, d) => Z.viditelny(p, d), podlazie: pdId, bez: new Set(bez)})};

@@ -8,9 +8,10 @@ import {drevaModelu, typyDruhu, predvolenyTyp} from '../model/dreva.js';
 import {PODDRUHY, PO_HRANE, predpona} from '../model/druhy.js';
 import {deleniePasov} from '../model/delenie.js';
 import {vyskaKusu, rezivaPod, pridajReziva} from '../model/ciapka.js';
-import {ukonceny} from '../model/nadvaznost.js';
+import {ukonceny, dotiahni, rozostupPoStreche} from '../model/nadvaznost.js';
+import {podklady} from '../model/podklad.js';
 import {typTu} from './kreslenieKrovu.js';
-import {plus} from '../model/rovina.js';
+import {plus, odcitaj, jednotkovy, dlzka} from '../model/rovina.js';
 import {noveId, POMURNICE} from '../projekt/model.js';
 import {pole, dvojica, seg, cast, spolocne, tlacidlo, hodnota, prepinac} from './polia.js';
 import {riadkyKlasiky, radPlnych, plneVybrate, konceVaznice} from './pravyKlasika.js';
@@ -94,6 +95,9 @@ export function nastrojKrovu({S, K, Z}, druh) {
     cast('Typ ' + T1.id), T1 === typ ? vyberT() : vyberPlnej(), ...castTypu(S, T1)];
 }
 
+// plochy strechy nad prvkom
+const plochyNad = M => { const Pk = podklady(M.prvky, M.podlazia); return p => (Pk.strechaNad(p.pd, p.a, jednotkovy(odcitaj(p.b, p.a)), 0, dlzka(odcitaj(p.b, p.a))) || {}).plochy; };
+
 export function vyberKrovu({S, K}, W, zmiesane) {
   const m = S.p.model, druh = W[0].typ, ids = W.map(p => p.id), V = drevaModelu(m.prvky, m.typy, m.podlazia).filter(x => ids.includes(x.p.id)), jeden = V.length === 1 && V[0].tvar ? V[0] : null;
   const uprav = fn => S.zmen(M => fn(M, M.prvky.filter(p => ids.includes(p.id)))), kazdy = fn => uprav((M, P) => P.forEach(p => fn(p, M))), [n1, n2] = NAZOV[druh], roz = rozostup(W);
@@ -117,8 +121,10 @@ export function vyberKrovu({S, K}, W, zmiesane) {
     if (D.some((z, i) => z != null && Math.abs(z - W[i].z) > 1)) out.push(tlacidlo('Dosadnúť pod krokvy' + (jeden ? ' (' + mm(W[0].z) + ' → ' + mm(D[0]) + ')' : ''), 'data-dosadnut', () => kazdy((p, M) => { const z = dosadnutie(M.prvky, M.typy, M.podlazia, p); if (z != null) p.z = z; })));
     if (okraj) out.push(okraj);
   }
+  // námetková krokva: po posune sa konce dajú znova dotiahnuť po nárožie, úžľabie alebo hrebeň
+  const namet = pred === 'KR' && W.every(p => (m.typy.find(t => t.id === p.tid) || {}).zarez > 0); if (namet) { const N = plochyNad(m), D = W.map(p => { const F = N(p), q = F && dotiahni(F, p.a, p.b); return q && Math.max(dlzka(odcitaj(q.a, p.a)), dlzka(odcitaj(q.b, p.b))) > 1 ? q : null; }); if (D.some(Boolean)) out.push(tlacidlo('Dotiahnuť po hranu strechy', 'data-dotiahnut', () => uprav((M, P) => P.forEach(p => { const q = D[W.findIndex(w => w.id === p.id)]; if (q) { p.a = q.a; p.b = q.b; } })))); }
   if (pred === 'K' && V.some(x => x.tvar && x.tvar.zarez != null && Math.abs(x.tvar.zarez - x.typ.zarez) > 1)) out.push(...castOsadenia(S, typKrovu(m.typy, W[0].tid), W[0].pd));
-  if (roz !== undefined) out.push(pole('Rozostup', roz, 'mm', v => uprav((M, P) => novyRozostup(P, v)), {min: 50}));
+  if (roz !== undefined) out.push(pole('Rozostup', roz, 'mm', v => uprav((M, P) => namet ? rozostupPoStreche(plochyNad(M), P, () => novyRozostup(P, v)) : novyRozostup(P, v)), {min: 50}));
   if (roz !== undefined && W.length > 2 && W.every(p => predpona(p.tid) === 'K')) out.push(...plneVybrate(S, W));
   out.push(cast(typ ? 'Typ ' + typ.id + ' · ' + kusov + ' ks' : 'Typ'), vyberTypu(typyDruhu(m.typy, druh, pred || null), tid, id => kazdy(p => { p.tid = id; }), odpoj)); if (typ) out.push(...castTypu(S, typ, null, ['za']));
   if (typ && kusov > W.length) out.push(tlacidlo('Vybrať všetky ' + typ.id, 'data-vsetky', () => K.vyber(m.prvky.filter(p => p.typ === druh && p.tid === tid).map(p => p.id))), tlacidlo('Odpojiť ako nový typ', 'data-odpoj', odpoj));

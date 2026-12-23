@@ -22,7 +22,7 @@ export const STLP_UI = {
   nastroje: {stlp: {
     moznosti: {s: [140, 140], u: 0},
     panel: c => riadky({s0: c.o.s[0], s1: c.o.s[1], u: c.o.u, v: c.o.v, od: c.o.od}, fn => c.K.nastav(M => fn(M.stlp)), c.pd.h),
-    navrh(c, body, K) { const id = noveId(c.m.prvky, 'sl'), p = {id, typ: 'stlp', pd: c.pd.id, hl: c.hl.id, a: K, ...JSON.parse(JSON.stringify(c.o))}, n = p.v ? null : podNosnik(drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia), p, c.pd); if (n) p.v = n.v; return {prvky: c.m.prvky.concat([p]), ids: [id], hotovo: true, popis: mm(p.s[0]) + ' × ' + mm(p.s[1]) + (n ? ' · pod ' + n.meno + ' ' + mm(n.v) : '')}; },
+    navrh(c, body, K) { const id = noveId(c.m.prvky, 'sl'), p = {id, typ: 'stlp', pd: c.pd.id, hl: c.hl.id, a: K, ...JSON.parse(JSON.stringify(c.o))}, n = p.v ? null : podNosnik(c.dreva(), p, c.pd); if (n) p.v = n.v; return {prvky: c.m.prvky.concat([p]), ids: [id], hotovo: true, popis: mm(p.s[0]) + ' × ' + mm(p.s[1]) + (n ? ' · pod ' + n.meno + ' ' + mm(n.v) : '')}; },
   }},
   panel(c, P) { const ids = new Set(P.map(p => p.id)), daj = fn => c.S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(fn)), sp = f => spolocne(P, f), pd = sp(p => p.pd), x = c.m.podlazia.find(q => q.id === pd);
     const V = drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia), N = P.map(p => podNosnik(V, p, c.m.podlazia.find(q => q.id === p.pd) || c.m.podlazia[0])), n = N.find(Boolean);

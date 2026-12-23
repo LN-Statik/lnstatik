@@ -21,7 +21,7 @@ export const STRESNE_OKNO_UI = {
     moznosti: {...OKNO0, par: null}, naStreche: true, bezCiary: true,
     panel(c) { const daj = fn => c.K.nastav(M => fn(M.stresneOkno)); return [cast('Strešné okno'), ...rozmer(c.o.s[0], c.o.s[1], daj), pole('Nad podlahou', c.o.par, 'mm', v => daj(p => { p.par = v; }), {prazdne: true, min: -1e5, placeholder: 'kde kliknem'}), medzera(c.o.m, daj)]; },
     navrh(c, body, K) {
-      const {par, ...o} = JSON.parse(JSON.stringify(c.o)), id = noveId(c.m.prvky, 'so'), p = {id, typ: 'stresneOkno', pd: c.pd.id, hl: c.hl.id, a: K.map(Math.round), ...o}, nad = () => oknoNaStreche(c.m.prvky, c.m.typy, c.m.podlazia, p), V = drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia); let q = nad();
+      const {par, ...o} = JSON.parse(JSON.stringify(c.o)), id = noveId(c.m.prvky, 'so'), p = {id, typ: 'stresneOkno', pd: c.pd.id, hl: c.hl.id, a: K.map(Math.round), ...o}, nad = () => oknoNaStreche(c.m.prvky, c.m.typy, c.m.podlazia, p), V = c.dreva(); let q = nad();
       if (q.rov && par != null) { p.a = naVysku(q, c.pd, par); q = nad(); } const M = q.rov && c.prichyt ? medziKrokvy(q, V, p.s[0]) : null; if (M) { p.a = M.a; q = nad(); } if (q.chyba) return {prvky: c.m.prvky, ids: [], chyba: q.chyba};
       return {prvky: c.m.prvky.concat([p]), ids: [id], hotovo: true, popis: nazov(p.s) + ' · spodok ' + mm(spodokOkna(q, c.pd)) + (cezKrokvy(q, V).length ? ' · v ceste je krokva' : '')}; },
   }},

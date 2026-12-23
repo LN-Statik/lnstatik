@@ -8,7 +8,7 @@
 //      enter?(c, body, K) → to isté (Enter bez čísla)}},
 //    uchopy?(p, z, c) → [{id, k, bod, os, pevny, z}], navrhUchopu?(prvky, u, K, dĺžka) → nové prvky, popisUchopu?(u, novy) → text, vyskaUchopu?(p, podlažie, m) → mm (inak vrch stien),
 //    ciele?(p, podlažie) → {body: [[x, y, z, druh]], hrany: [[P, Q, z]]} (prichytenie), dvojklik?(c, p)}
-//   c: S, K, Z · m = model · pd, hl = aktívne podlažie a hladina · o = voľby nástroja · pohlad '2d' | '3d' · prichyt = zapnuté prichytenie · body = body, ktoré už sú kliknuté · pod() = čo je pod kurzorom {id, bod: [x, y, z]} alebo null
+//   c: S, K, Z · m = model · pd, hl = aktívne podlažie a hladina · o = voľby nástroja · pohlad '2d' | '3d' · prichyt = zapnuté prichytenie · body = body, ktoré už sú kliknuté · dreva() = drevá modelu bez rozkresleného prvku (počítajú sa raz po zmene, nie pri každom pohybe) · pod() = čo je pod kurzorom {id, bod: [x, y, z]} alebo null
 // Náhľad aj výsledok počíta tá istá funkcia navrh – čo vidno, to sa uloží. Vlastník: tento súbor (zoznam); zvonka UI (Map typ → popis), NASTROJE_PRVKOV {kľúč: nástroj}.
 import {STLP_UI} from './stlp.js';
 import {NOSNIK_UI} from './nosnik.js';

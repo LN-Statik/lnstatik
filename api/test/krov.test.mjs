@@ -20,6 +20,9 @@ import {prierezy} from '../../app/model/prierez.js';
 import {podklady} from '../../app/model/podklad.js';
 import {navrhKrovu} from '../../app/zakazka/kreslenieKrovu.js';
 import {doplnModel} from '../../app/projekt/model.js';
+import {plochyStrechy} from '../../app/model/strecha.js';
+import {rozostupPoStreche, dotiahni} from '../../app/model/nadvaznost.js';
+import {novyRozostup} from '../../app/model/vaznik.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d)); } };
 const blizko = (a, b, tol = 1) => a != null && Math.abs(a - b) <= tol, podla = (V, meno) => V.flatMap(x => x.dreva.filter(d => d.meno === meno)), Zd = d => d.B.map(q => q[1]), Sd = d => d.B.map(q => q[0]), min = Math.min, max = Math.max;
@@ -78,6 +81,7 @@ const cele = (n, m) => { const K = kol(m), L = kontrola(m), Z = chybne(m); chk(n
 { // námetkové: jeden ťah = rad s vlastnými dĺžkami, narovnaný po spáde; druhá nárožná na tom istom mieste nevznikne
   const m = dom(11700, 7700, 'ssss', 38); for (const K of [[1500, 1500], [10000, 1500]]) hrana(m, 'NK', K); const ids = rad(m, {pred: 'KR'}, [1000, -150], [950, 950], [10700, 900]), V = dreva(m).filter(x => ids.includes(x.p.id)), L = V.map(x => Math.round(x.tvar.S[1] - x.tvar.S[0]));
   chk('námetkové: rad je kolmo na odkvap, aj keď druhý klik chytil šikmé nárožie', V.length === 11 && V.every(x => Math.abs(x.u[0]) < 1e-6), V.map(x => x.u)); chk('námetkové: dĺžka rastie po hrebeň a potom klesá', L.slice(0, 4).every((v, i) => !i || v > L[i - 1]) && L.slice(-3).every((v, i, A) => !i || v < A[i - 1]), L); cele('rad námetkových', m);
+  const P = m.prvky.filter(p => ids.includes(p.id)), F = () => plochyStrechy(m.prvky.find(p => p.typ === 'strecha'), 0).plochy; rozostupPoStreche(F, P, () => novyRozostup(P, 850)); cele('námetkové po zmene rozostupu', m); chk('námetkové: po zmene rozostupu končia zasa na nároží', P.slice(0, 4).every(p => Math.abs(p.b[0] - p.b[1]) < 1), P.map(p => p.b)); P[1].a[0] += 200; P[1].b[0] += 200; const q = dotiahni(F(), P[1].a, P[1].b); chk('námetková posunutá nabok: konce sa dajú dotiahnuť po nárožie, dolný ostane', Math.abs(q.b[0] - q.b[1]) < 1 && q.a.join() === P[1].a.join() && q.b[1] - P[1].b[1] > 190, [q, P[1]]);
   chk('nárožná: druhá na tom istom nároží nevznikne', hrana(m, 'NK', [1500, 1500]) === 'Krokva tu už je.'); chk('úžľabná na valbe: povie, že úžľabie nie je', hrana(m, 'UK', [1500, 1500]) === 'Strecha tu nemá úžľabie.');
 }
 { // väznica: päta stĺpika na podpere, pásiky aj od stĺpikov plných väzieb
