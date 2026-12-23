@@ -2,7 +2,7 @@
 import {dom, domPodla, krov, vaznica, kopia, dreva, kol, kontrola, rad, hrana, vsetkyHrany, KAM, STARE, odtlacok} from './krov-modely.mjs';
 import {platneTypy, drevaModelu} from '../../app/model/dreva.js';
 import {prienikyVnutri} from '../../app/model/kolizie.js';
-import {dosadnutie, TYP_KROVU} from '../../app/model/krov.js';
+import {dosadnutie, osadenie, TYP_KROVU} from '../../app/model/krov.js';
 import {hore, spodok} from '../../app/model/vazba.js';
 import {vzorRadu, zadajRad, zalozPlnu} from '../../app/model/plneVazby.js';
 import {rozmerDreva, vykazReziva} from '../../app/model/vykaz.js';
@@ -101,6 +101,10 @@ const cele = (n, m) => { const K = kol(m), L = kontrola(m), Z = chybne(m); chk(n
 }
 { // konce väznice: presah za líce štítov ako číslo, po okraj strechy tlačidlom
   const m = dom(10000, 7000), w = vaznica('w1', [500, 2200], [9500, 2200]), x = presahyVaznice(m.prvky, m.podlazia, w); chk('väznica: presah za štít a po okraj strechy', x.steny.join() === '-650,-650' && x.strecha.join() === '-1150,-1150', x); predlz(w, -x.strecha[0], -x.strecha[1]); chk('väznica: po okraj strechy presahuje štít o presah strechy', presahyVaznice(m.prvky, m.podlazia, w).steny.join() === '500,500' && w.a[0] === -650 && w.b[0] === 10650, w);
+}
+{ // strana s vlastnou výškou odkvapu (vyššia stena) nezdvihne celú strechu; sama sa osadí od svojej steny
+  const m = dom(10000, 8000), r = m.prvky.find(p => p.typ === 'strecha'), osad = R => osadenie(m.prvky, m.typy[0], m.podlazia, R), dz = osad(r); m.prvky.find(p => p.id === 's3').v += 400;
+  chk('osadenie: vyššia stena zdvihne strechu, ktorá má jednu výšku', osad(r) === dz + 400, [dz, osad(r)]); r.hrany[2].z = 400; chk('osadenie: strana s vlastnou výškou spoločnú výšku nemení', osad(r) === dz, [dz, osad(r)]); r.hrany[0].z = 1; chk('osadenie: keď majú vlastnú výšku všetky strany, rozhodne najvyššia', osad(r) === dz + 400, osad(r));
 }
 const nosnik = (id, a, b, o = {}) => ({id, typ: 'nosnik', ...KAM, a, b, ...kopia(NOSNIK0), ...o});
 { // nosník: výšky, uloženie v stene, kapsa, dosadnutie stĺpa a krovu
