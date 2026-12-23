@@ -6,7 +6,7 @@
 import {podklady} from './podklad.js';
 import {otvory, bodRoviny} from './otvorStrechy.js';
 import {krokvyPri, kusyVymen, platnaVymena} from './vymena.js';
-import {typKrovu} from './krov.js';
+import {typKrovu, krokvaVedla} from './krov.js';
 import {plus} from './rovina.js';
 
 export const OKNO0 = {s: [780, 1180], m: 30}, ROZMERY = [[550, 780], [550, 980], [660, 980], [660, 1180], [780, 980], [780, 1180], [780, 1400], [780, 1600], [940, 1180], [940, 1400], [1140, 1180], [1140, 1400], [1340, 980]];
@@ -30,5 +30,5 @@ export const STRESNE_OKNO = {
       const s = p.s[0] / 2, v = p.s[1] / 2, ram = {P: [...o.C, o.zC], U: [o.g[0] * o.cos, o.g[1] * o.cos, o.sin], V: [...o.e, 0], N: [-o.g[0] * o.sin, -o.g[1] * o.sin, o.cos]}, kus = (meno, a, b, c, d, k0, k1) => ({meno, ram, B: [[a, c], [b, c], [b, d], [a, d]], k0, k1}), i = RAM;
       // rám zo štyroch kusov a sklo; do kontroly prienikov ide celý otvor okna až po spodok krokiev (doska)
       const dreva = [{...kus('rám', -v, -v + i, -s, s, -POD, NAD), doska: {P: o.C, u: o.g, n: o.e, B: [[-v, o.vv], [v, o.vv], [v, -NAD], [-v, -NAD]].map(([a, h]) => bodRoviny(o, o.zC, a, h)), k0: -s, k1: s}}, kus('rám', v - i, v, -s, s, -POD, NAD), kus('rám', -v + i, v - i, -s, -s + i, -POD, NAD), kus('rám', -v + i, v - i, s - i, s, -POD, NAD), kus('sklo', -v + i, v - i, -s + i, s - i, -10, 5)];
-      const [t0, z0] = bodRoviny(o, o.zC, -v, 0), [t1, z1] = bodRoviny(o, o.zC, v, 0); return [{...zaklad, tvar: {S: [t0, t1], H: [[t0, z0], [t1, z1]], z0}, dreva}, ...kusyVymen([o], V, p)]; }); },
+      const [t0, z0] = bodRoviny(o, o.zC, -v, 0), [t1, z1] = bodRoviny(o, o.zC, v, 0); return [{...zaklad, tvar: {S: [t0, t1], H: [[t0, z0], [t1, z1]], z0}, dreva}, ...kusyVymen([o], V, p, (...a) => krokvaVedla(prvky, typy, podlazia, ...a))]; }); },
 };

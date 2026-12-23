@@ -41,7 +41,7 @@ export function navrhPanel(m, K, o, {pd, hl}) {
 function navrhNarozia(m, K, o, {pd, hl}) {
   const typ = typTu(m, 'krov', o, pd), narozie = predpona(typ.id) === 'NK', nad = podklady(m.prvky, m.podlazia).strechaNad(pd, K, [1, 0], -1, 1); if (!nad) return {chyba: 'Ukáž na ' + (narozie ? 'nárožie' : 'úžľabie') + ' strechy.'};
   const H = hranyStrechy(nad.plochy).filter(h => h.narozie === narozie), vzd = h => { const e = odcitaj(h.B, h.A), t = Math.max(0, Math.min(1, ((K[0] - h.A[0]) * e[0] + (K[1] - h.A[1]) * e[1]) / (e[0] * e[0] + e[1] * e[1]))); return dlzka(odcitaj(K, plus(h.A, e, t))); }, h = H.sort((x, y) => vzd(x) - vzd(y))[0]; if (!h) return {chyba: narozie ? 'Strecha tu nemá nárožie.' : 'Strecha tu nemá úžľabie.'};
-  const r = nad.r, roh = r.body.find(q => dlzka(odcitaj(q, h.A)) < dlzka(odcitaj(h.B, h.A)) && Math.abs(vektorovy(jednotkovy(odcitaj(h.B, h.A)), odcitaj(q, h.A))) < 1), a = (roh || h.A).slice(0, 2), b = h.B.slice(0, 2).map(v => Math.round(v * 10) / 10);
+  const r = nad.r, roh = r.body.find(q => dlzka(odcitaj(q, h.A)) < dlzka(odcitaj(h.B, h.A)) && Math.abs(vektorovy(jednotkovy(odcitaj(h.B, h.A)), odcitaj(q, h.A))) < 1), [a, b] = [roh || h.A, h.B].map(q => q.slice(0, 2).map(v => Math.round(v * 10) / 10));
   if (m.prvky.some(p => p.typ === 'krov' && p.pd === pd && PO_HRANE.has(predpona(p.tid)) && dlzka(odcitaj(p.a, a)) < BLIZKO && dlzka(odcitaj(p.b, b)) < BLIZKO)) return {chyba: 'Krokva tu už je.'};
   return novyPrvok(m, typ, {typ: 'krov', pd, hl, a, b, tid: typ.id}, typ.id + ' · ' + mm(dlzka(odcitaj(b, a))));
 }

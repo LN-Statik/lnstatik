@@ -5,7 +5,7 @@
 //   typ K1… (aj KR krokvička / námetková, NK nárožná, UK úžľabná – tie majú len krokvu) {ks × kv krokva, zarez (na osadenie), zmax (najhlbší dovolený zárez, 0 = polovica krokvy), kon koniec v presahu ('z' zvislý, 'k' kolmý, 'v' vodorovne podrezaný s čelom konv), hrb hrebeň ('z' zvislý rez, 'v' z bokov väznice, 'p' preplátovanie), skos (nárožná skosená zhora namiesto zníženia),
 //     kl klieštiny, kls × klv (z oboch strán), klz (spodok nad vrchom stien), klm (svetlosť medzi klieštinami, 0 = krokva), tram, ts × tv, ham hambálok, hs × hv, hz, hd (dva z bokov), stl stĺpiky pod väznicami, sts × stv, stp, stx, vzp vzpery, vs × vv, vzk, vzh (castiVazby.js), rmax (najväčší rozostup, 0 = nestráži sa), pruty? (nakreslené v reze – pruty.js)}
 //   typ P1… {s × v väznica, stlpiky, ss × sv, prvy (os prvého a posledného stĺpika od konca), roz (najväčší rozostup), pata (nad vrchom stien), nao (päta na tom, čo je pod ňou), pasiky, ps × pv, pr (rameno), prz (rameno po stĺpiku, 0 = rovnaké)}
-// Vlastník: tento súbor (typy a zloženie; tvar: vazba.js, vaznica.js); zvonka TYP_KROVU, KROKVICKA, TYP_VAZNICE, typKrovu, typVaznice, platneTypyKrovu, krovy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, dreva, tvar | chyba}],
+// Vlastník: tento súbor (typy a zloženie; tvar: vazba.js, vaznica.js); zvonka TYP_KROVU, KROKVICKA, TYP_VAZNICE, typKrovu, typVaznice, platneTypyKrovu, krovy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, dreva, tvar | chyba}], krokvaVedla(prvky, typy, podlazia, x, d, posun) → [drevo],
 //   osadenie(prvky, typ, podlazia, strecha) → výška odkvapu (dz), vyskaNaPomurnici(typ, sklon, zp, sp, zs, ss), dosadnutie(prvky, typy, podlazia, väznica, šírka?) → z pod krokvami | null (aj nosník – so svojou šírkou), hreben(prvky, podlazia, väznica) → vzdialenosť od hrebeňa | null.
 import {odcitaj, jednotkovy, kolmy, plus} from './rovina.js';
 import {rozsah, usekyStrechy, podklady, EPS} from './podklad.js';
@@ -18,7 +18,7 @@ import {cleny} from './konceKrokiev.js';
 import {otvory} from './otvorStrechy.js';
 
 export const TYP_KROVU = {ks: 100, kv: 160, zarez: 30, kl: false, kls: 60, klv: 180, klz: 2000, klm: 0, tram: false, ts: 200, tv: 250, zmax: 0, kon: 'z', konv: 100, hrb: 'z', skos: false,
-  ham: false, hs: 100, hv: 160, hz: 2200, hd: false, stl: false, sts: 140, stv: 140, stp: 0, stx: 0, vzp: false, vs: 100, vv: 140, vzk: 's', vzh: 0, rmax: 0};
+  ham: false, hs: 100, hv: 160, hz: 2200, hd: false, stl: false, sts: 140, stv: 140, stp: 0, stx: 0, vzp: false, vs: 100, vv: 140, vzk: 's', vzh: 200, rmax: 0};
 export const KROKVICKA = {ks: 45, kv: 120, zarez: 0};      // nový typ krokvičky (KR, NK, UK) na väzníkoch
 export const TYP_VAZNICE = {s: 155, v: 185, stlpiky: false, ss: 160, sv: 160, prvy: 500, roz: 3500, pata: 0, nao: false, pasiky: false, ps: 100, pv: 130, pr: 700, prz: 0};
 const NULA = new Set(['klz', 'klm', 'zarez', 'prvy', 'pata', 'zmax', 'hz', 'stp', 'stx', 'vzh', 'rmax', 'prz']);      // hodnoty, ktoré smú byť 0
@@ -32,6 +32,12 @@ export function krovy(prvky, typy, podlazia) {
   const K = prvky.filter(p => p.typ === 'krov'), W = prvky.filter(p => p.typ === 'vaznica'); if (!K.length && !W.length) return [];
   const Pk = podklady(prvky, podlazia), Z = K.map(p => zakladVazby(p, typKrovu(typy, p.tid), Pk)), V = W.map(p => tvarVaznice(p, typVaznice(typy, p.tid), Pk, Z)), C = cleny(Z), O = otvory(prvky, typKrovu(typy), Pk);
   const out = Z.map(z => Object.assign({p: z.p, typ: z.typ, u: z.u, n: z.n, sirka: z.typ.ks, znacka: z.typ.id}, tvarVazby(z, V, C, O))); ocisluj(out.filter(x => KRATKE.has(predpona(x.typ.id))), typy); return V.concat(out);
+}
+
+// krokva hneď vedľa krokvy d väzby x (zdvojenie pri výmene): tá istá krokva posunutá nabok – konce na nároží a v úžľabí má svoje, len na strane strechy, kde leží d
+export function krokvaVedla(prvky, typy, podlazia, x, d, posun) {
+  const Pk = podklady(prvky, podlazia), K = prvky.filter(p => p.typ === 'krov'), Z = K.map(p => zakladVazby(p, typKrovu(typy, p.tid), Pk)), V = prvky.filter(p => p.typ === 'vaznica').map(p => tvarVaznice(p, typVaznice(typy, p.tid), Pk, Z)), na = q => plus(q, x.n, posun), typ = {...x.typ, kl: false, ham: false, tram: false, stl: false, vzp: false, pruty: undefined}, z = zakladVazby({...x.p, a: na(x.p.a), b: na(x.p.b)}, typ, Pk);
+  const S = B => B.map(q => q[0]), spolu = q => Math.min(Math.max(...S(q.B)), Math.max(...S(d.B))) - Math.max(Math.min(...S(q.B)), Math.min(...S(d.B))), t = tvarVazby(z, V, cleny(Z), []); return (t.dreva || []).filter(q => q.meno === 'krokva' && spolu(q) > (Math.max(...S(d.B)) - Math.min(...S(d.B))) / 2);
 }
 
 // rezy strechou kolmo na väznicu v jej začiatku, strede a konci (väznica je v 0)

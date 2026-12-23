@@ -6,7 +6,7 @@ import {podklady} from './podklad.js';
 import {rovinaNad} from './nadvaznost.js';
 import {otvory, obrysKomina, vyskaV} from './otvorStrechy.js';
 import {kusyVymen, platnaVymena} from './vymena.js';
-import {typKrovu} from './krov.js';
+import {typKrovu, krokvaVedla} from './krov.js';
 import {STLP} from './stlp.js';
 
 export const KOMIN0 = {s: [400, 400], u: 0, odstup: 50}, NAD = {h: 650, s: 1000};
@@ -26,5 +26,5 @@ export const KOMIN = {
   body: STLP.body, otoc: STLP.otoc, zrkadli: STLP.zrkadli,
   dreva: (prvky, typy, podlazia, V) => { const K = prvky.filter(p => p.typ === 'komin'); if (!K.length) return []; const Pk = podklady(prvky, podlazia);
     return K.flatMap(p => { const {z0, z1} = vyskaKomina(p, Pk.pd(p.pd), Pk), k = p.s[0] / 2, u = [Math.cos(p.u * RAD), Math.sin(p.u * RAD)], n = [-u[1], u[0]], zaklad = {p, u, n, sirka: p.s[1], mat: 'tehla'}; if (z1 - z0 < 1) return [{...zaklad, chyba: 'Komín nemá výšku.', dreva: []}];
-      return [{...zaklad, tvar: {S: [-k, k], H: [[-k, z1], [k, z1]], z0}, dreva: [{meno: 'komín', P: p.a, u, n, B: [[-k, z0], [k, z0], [k, z1], [-k, z1]], k0: -p.s[1] / 2, k1: p.s[1] / 2}]}, ...(p.vym ? kusyVymen(otvory([p], typKrovu(typy), Pk), V, p) : [])]; }); },
+      return [{...zaklad, tvar: {S: [-k, k], H: [[-k, z1], [k, z1]], z0}, dreva: [{meno: 'komín', P: p.a, u, n, B: [[-k, z0], [k, z0], [k, z1], [-k, z1]], k0: -p.s[1] / 2, k1: p.s[1] / 2}]}, ...(p.vym ? kusyVymen(otvory([p], typKrovu(typy), Pk), V, p, (...a) => krokvaVedla(prvky, typy, podlazia, ...a)) : [])]; }); },
 };
