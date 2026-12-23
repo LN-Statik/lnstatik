@@ -81,15 +81,15 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     if (!plocha.isConnected) return;
     if (!o) return otvorPanel('spravca');      // bez projektu (alebo zákazka bez súboru .lns) – vybrať alebo vytvoriť projekt
     const S = stav(o.projekt), Z = zobrazenie(S); Z.st.pohlad = pohlad;
-    const m3 = model3d(SC, S.plocha, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
+    const m3 = model3d(SC, S, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
     const naRez = id => { otvorPanel(null); zavriRez(); K.vyber([]); R = rez(plocha, {stav: S, id, naZnacku: z => L.rez(z), naZavri: zavriRez}); if (R) { P.D.krok('rez', {id}); L.pohlad(null); } };
-    const K = kreslenie({scena: SC, stav: S.plocha, zobrazenie: Z, m3, tip, plocha, naRez});
+    const K = kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, naRez});
     P = {S, Z, m3, K, subor: o.subor, D: diagnostika({cislo: o.projekt.cislo, stav: S, kreslenie: K, zobrazenie: Z, pohlad: () => VY ? 'vykres' : pohlad})}; m3.pohlad(pohlad);
     P.naRez = naRez;
     P.LP = lavyPanel({stav: S, zobrazenie: Z, kreslenie: K});
     plocha.append(tip, P.LP.prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}).prvok);
     dolna({kreslenie: K, stav: S, zobrazenie: Z}); P.PR = prikazovePole({plocha, kreslenie: K});
-    S.naZmenu(() => { L.historia(S.mozno()); clearTimeout(casovac); casovac = setTimeout(ulozTeraz, ULOZ_PO); });
+    S.naKazdu(() => { L.historia(S.mozno()); clearTimeout(casovac); casovac = setTimeout(ulozTeraz, ULOZ_PO); });
     L.projekt(o.projekt); document.title = o.projekt.cislo + ' – LNStatik';
     if (o.projekt.model.prvky.length) SC.domov(m3.obal());
     if (chceVykresy) otvorVykresy();

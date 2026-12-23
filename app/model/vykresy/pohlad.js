@@ -4,7 +4,7 @@
 //   zmenMierku(l, v, m, G), posunPohlad(v, d), posunObsah(v, d, G), zmenVyrez(v, c) (d = mm papiera, c = mm modelu), najblizsiaMierka(potrebná) → mierka zo zoznamu.
 import {pomocneKot, vyrovnaj} from '../koty.js';
 import {osKoty} from '../kresbaTvary.js';
-import {znackyVazby} from '../znacky.js';
+import {znackyVazby} from '../znackyVazby.js';
 import {skalar} from '../rovina.js';
 import {em} from './pismo.js';
 import {cesta, zmensi, spoj, kruznica, obdlznik} from './tvary.js';

@@ -6,6 +6,7 @@
 // Predvolené hodnoty sú tu na jednom mieste a v appke sa dajú zmeniť (pravý panel pri nástroji).
 // Vlastník: tento súbor; zvonka novyProjekt, doplnModel, PREDVOLENE, POMURNICE, noveId, platneCislo, menoPriecinka.
 import {platneZadanie} from './zadanie.js';
+import {platneVykresy} from '../model/vykresy/udaje.js';
 import {platnaPom} from '../model/pomurnica.js';
 import {uprat} from '../model/strecha.js';
 import {jeKresba, platnaKresba} from '../model/kresba.js';
@@ -13,7 +14,6 @@ import {noveCislo} from '../model/druhy.js';
 import {platneRezivo} from '../model/delenie.js';
 import {platneTypy, platnyKrov, JE_KROV} from '../model/dreva.js';
 import {PRVKY} from '../model/prvky.js';
-import {platneVykresy} from '../model/vykresy/udaje.js';
 export const VERZIA_MODELU = 1;
 // pomúrnica podľa druhu strechy (21. 12. používateľ: „145 × 45 pre väzníky, 140 × 140 pre klasiku“)
 export const POMURNICE = [['vazniky', 'Väzníky', {s: 145, v: 45}], ['klasika', 'Klasika', {s: 140, v: 140}]];

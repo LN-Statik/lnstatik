@@ -1,6 +1,6 @@
 // Miesto značky väzby v pôdoryse (22. 12. používateľ: „nech to nie je nad stenou, či proste na takom mieste, kde sa môže zhoršiť čitateľnosť názvu“): na čiare väzby čo najbližšie k jej začiatku, mimo stien, lomov strechy a krížení s inými prvkami.
-// Vlastník: tento súbor (čistý výpočet); zvonka znackyVazby(x, V, {vp, od, okraj}) → [{t, p, u, vp, zar}] texty (plocha aj výkresy), miestoZnacky(x, V, h) → s na čiare x (V = všetky prvky krovu, h = polovica dĺžky značky v mm, cast = len úsek [od, do]), stranaZnacky(x, V, n) → 1 | −1.
-import {odcitaj, plus, vektorovy} from './rovina.js';
+// Vlastník: tento súbor (čistý výpočet); zvonka miestoZnacky(x, V, h) → s na čiare x (V = všetky prvky krovu, h = polovica dĺžky značky v mm, cast = len úsek [od, do]), stranaZnacky(x, V, n) → 1 | −1.
+import {odcitaj, vektorovy} from './rovina.js';
 import {predpona} from './druhy.js';
 
 const SIKME = new Set(['PN', 'NK']);      // pri stene ich obchádzajú značky námetkov – najdlhšie voľné miesto
@@ -18,12 +18,4 @@ export function miestoZnacky(x, V, h, cast = null) {
   if (cast) { const L = volne.filter(q => q[1] > q[0]); return L.length ? L[0][0] : (a + b) / 2; }
   const stena = (x.tvar.opory || []).map(o => o.w1).sort((p, q) => p - q)[0], dnu = volne.filter(q => q[1] > q[0] && (stena == null || q[1] > stena)); if (dnu.length) { if (!SIKME.has(predpona(x.p.tid))) return dnu[0][0]; const q = dnu.reduce((p, r) => r[1] - r[0] > p[1] - p[0] ? r : p); return (q[0] + q[1]) / 2; }
   const vsetky = volne.filter(q => q[1] > q[0]); return vsetky.length ? vsetky.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0][0] : (a + b) / 2;
-}
-
-// texty značky: pri dreve, pozdĺž neho, čitateľné zdola alebo sprava; delený väzník má dve: a = spodná časť, b = čiapka. vp = veľkosť písma, od = odstup od dreva, okraj = voľné miesto po stranách (mm)
-export function znackyVazby(x, V, {vp, od, okraj}) {
-  let f = Math.atan2(x.u[1], x.u[0]); if (f > Math.PI / 2 + 1e-6 || f <= -Math.PI / 2 + 1e-6) f += f > 0 ? -Math.PI : Math.PI;
-  const d = x.sirka / 2 + od, C = x.tvar.ciapka && x.tvar.ciapka.H, n = [-Math.sin(f), Math.cos(f)], k = x.p.typ === 'panel' ? -vp / 2 : stranaZnacky(x, V, n) > 0 ? d : -d - vp;
-  const text = (t, s) => ({t, p: plus(plus(x.p.a, x.u, s), n, k), u: f, vp, zar: 'stred'}), v = t => vp * 0.33 * t.length + okraj, prve = C ? x.znacka + 'a' : x.znacka, s = miestoZnacky(x, V, v(prve)); if (!C) return [text(prve, s)];
-  return [text(prve, s), text(x.znacka + 'b', miestoZnacky(x, V, v(prve), [Math.max(C[0][0], s + 2 * v(prve)), C[C.length - 1][0]]))];
 }
