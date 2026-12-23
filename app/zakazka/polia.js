@@ -1,5 +1,5 @@
 // Riadky panelov (pravý panel, okno Rez): číslo, dvojica čísel, prepínač, nadpis časti – jeden vzhľad a jedno správanie všade.
-// Vlastník: tento súbor; zvonka mmT, pole, dvojica, seg, cast, nadpis, spolocne(L, f) → spoločná hodnota alebo null (rôzne).
+// Vlastník: tento súbor; zvonka mmT, pole, dvojica, seg, cast, nadpis, spolocne(L, f) → spoločná hodnota alebo null (rôzne), dalsie(kľúč, riadky) → zriedkavé riadky schované za odkaz „Ďalšie nastavenia“.
 import {h} from '../spolocne/ui.js';
 
 export const mmT = v => v == null ? '' : String(Math.round(v));
@@ -24,4 +24,7 @@ export const cast = (nazov, prepinac = null) => {
   return h('div', {trieda: 'rp-sk'}, h('span', {}, nazov), p);
 };
 export const nadpis = (t, znacka) => h('div', {trieda: 'rp-h'}, h('b', {}, t), znacka ? ' ' : null, znacka ? h('span', {trieda: 'rp-zn'}, znacka) : null);
+// zriedkavé voľby: odkaz ich rozbalí; stav platí pre všetky panely s tým istým kľúčom, kým je appka otvorená. Panel sa po kliknutí nakreslí znova (udalosť obnov)
+const rozbalene = new Set();
+export const dalsie = (kluc, riadky) => { const je = rozbalene.has(kluc); return [...(je ? riadky : []), h('button', {trieda: 'pk-odkaz rp-viac', type: 'button', 'data-dalsie': kluc, onclick: ev => { je ? rozbalene.delete(kluc) : rozbalene.add(kluc); const p = ev.target.closest('.rp'); if (p) p.dispatchEvent(new CustomEvent('obnov')); }}, je ? 'Menej' : 'Ďalšie nastavenia')]; };
 export const spolocne = (L, f) => { const v = L.map(f); return v.every(x => x === v[0]) ? v[0] : null; };

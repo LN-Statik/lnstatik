@@ -1,6 +1,6 @@
 // Podklad väzby (väzníka aj klasického krovu): čo je na čiare v pôdoryse nad ňou (strecha) a pod ňou (steny, pomúrnice).
-// Vlastník: tento súbor; zvonka rozsah, usekyStrechy, naCiare, poOkraj, podklady(prvky, podlazia) → {strechaNad(pdId, P, u, od, po) → {pd, z, r, plochy} | undefined, opory(pdId) → [{B, z (vrch), zs (vrch steny), pom}], pd(id)}.
-import {odcitaj, kolmy, skalar} from './rovina.js';
+// Vlastník: tento súbor; zvonka rozsah, rozsahPasu, usekyStrechy, naCiare, poOkraj, podklady(prvky, podlazia) → {strechaNad(pdId, P, u, od, po) → {pd, z, r, plochy} | undefined, opory(pdId) → [{B, z (vrch), zs (vrch steny), pom}], pd(id)}.
+import {odcitaj, kolmy, skalar, orez} from './rovina.js';
 import {plochyStrechy, presahHrany} from './strecha.js';
 import {telesaStien} from './steny.js';
 import {telesaPom} from './pomurnica.js';
@@ -13,8 +13,13 @@ export function rozsah(P, u, od0, po0, B) {
     if (Math.abs(ya) <= EPS) S.push(xa); if (ya * yb < 0) S.push(xa + (xb - xa) * ya / (ya - yb)); }
   if (!S.length) return null; const od = Math.max(od0 - EPS, Math.min(...S)), po = Math.min(po0 + EPS, Math.max(...S)); return po >= od ? [od, po] : null;
 }
-// strecha nad čiarou: úseky [s0, s1, sklon k, posun q] (z = k·s + q), spojité, bez zbytočných lomov; pri medzere najdlhší súvislý kus
-export function usekyStrechy(P, u, od0, po0, plochy) {
+// to isté pre pás široký 2·k okolo čiary (krokva šikmo cez roh stien)
+export function rozsahPasu(P, u, k, od0, po0, B) {
+  const n = kolmy(u), Q = orez(orez(B.map(q => { const e = odcitaj(q, P); return [skalar(e, u), skalar(e, n)]; }), 0, 1, -k), 0, -1, -k); if (Q.length < 3) return null;
+  const S = Q.map(q => q[0]), od = Math.max(od0 - EPS, Math.min(...S)), po = Math.min(po0 + EPS, Math.max(...S)); return po >= od ? [od, po] : null;
+}
+// strecha nad čiarou: úseky [s0, s1, sklon k, posun q] (z = k·s + q), spojité, bez zbytočných lomov; pri medzere alebo schode (štít nad polvalbou) kus nad miestom kde, inak najdlhší
+export function usekyStrechy(P, u, od0, po0, plochy, kde = null) {
   const R = plochy.map(f => { const r = rozsah(P, u, od0, po0, f.body); return r && r[1] - r[0] > EPS ? [r[0], r[1], f.rov[0] * u[0] + f.rov[1] * u[1], f.rov[0] * P[0] + f.rov[1] * P[1] + f.rov[2]] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const kusy = []; let K = null;
   for (let [a, b, k, q] of R) {
@@ -22,13 +27,13 @@ export function usekyStrechy(P, u, od0, po0, plochy) {
     if (!po || a > po[1] + 2 || Math.abs(k * a + q - po[2] * a - po[3]) > 2) { kusy.push(K = [[a, b, k, q]]); continue; }
     if (Math.abs(k - po[2]) < 1e-6) po[1] = b; else K.push([a, b, k, q]);
   }
-  return kusy.sort((A, B) => B[B.length - 1][1] - B[0][0] - A[A.length - 1][1] + A[0][0])[0] || null;
+  kusy.sort((A, B) => B[B.length - 1][1] - B[0][0] - A[A.length - 1][1] + A[0][0]); return kde != null && kusy.find(K => K[0][0] <= kde + EPS && K[K.length - 1][1] >= kde - EPS) || kusy[0] || null;
 }
-// podpora na čiare väzby: s0…s1 = miesto uloženia, w0…w1 = stena pod ním; null = čiara cez ňu nejde
-export function naCiare(P, u, od, po, o) { const r = rozsah(P, u, od, po, o.B); if (!r || r[1] - r[0] <= 1) return null; const w = rozsah(P, u, od, po, o.stena) || r; return {s0: r[0], s1: r[1], w0: w[0], w1: w[1], z: o.z, zs: o.zs, pom: o.pom, id: o.id}; }
-// strecha nad väzbou P…L predĺžená až po jej okraj: čiara sa predĺži, ak strecha za ňou končí najviac o presah (inak pokračuje iná časť strechy a koniec ostane, kde je nakreslený)
-export function poOkraj(P, u, L, nad) {
-  const E = 2 * Math.max(...nad.r.hrany.map((_, i) => presahHrany(nad.r, i))) + 500, U = usekyStrechy(P, u, -E, L + E, nad.plochy); if (!U) return null;
+// podpora na čiare väzby (k > 0: pod pásom širokým 2·k): s0…s1 = miesto uloženia, w0…w1 = stena pod ním; null = čiara cez ňu nejde
+export function naCiare(P, u, od, po, o, k = 0) { const kde = B => k ? rozsahPasu(P, u, k, od, po, B) : rozsah(P, u, od, po, B), r = kde(o.B); if (!r || r[1] - r[0] <= 1) return null; const w = kde(o.stena) || r; return {s0: r[0], s1: r[1], w0: w[0], w1: w[1], z: o.z, zs: o.zs, pom: o.pom, id: o.id}; }
+// strecha nad väzbou P…L predĺžená až po jej okraj: čiara sa predĺži, ak strecha za ňou končí najviac o presah (inak pokračuje iná časť strechy a koniec ostane, kde je nakreslený); kde ako pri úsekoch
+export function poOkraj(P, u, L, nad, kde = null) {
+  const E = 2 * Math.max(...nad.r.hrany.map((_, i) => presahHrany(nad.r, i))) + 500, U = usekyStrechy(P, u, -E, L + E, nad.plochy, kde); if (!U) return null;
   const od = U[0][0] > -E + 1 ? U[0][0] : 0, po = U[U.length - 1][1] < L + E - 1 ? U[U.length - 1][1] : L;
   return U.map(x => [Math.max(x[0], od), Math.min(x[1], po), x[2], x[3]]).filter(x => x[1] - x[0] > EPS);
 }

@@ -13,7 +13,7 @@ import {TVARY, tvarPasu, nastavTvarPasu} from './tvarPasu.js';
 import {naprotivok} from './sumernost.js';
 import {mm} from './kresba.js';
 
-const NAZOV = {vaznik: 'Väzník', krov: 'Priečna väzba', vaznica: 'Pozdĺžna väzba'}, PRIDAT = {vaznik: [], krov: ['klieština', 'väzný trám'], vaznica: ['stĺpik']};
+const NAZOV = {vaznik: 'Väzník', krov: 'Priečna väzba', vaznica: 'Pozdĺžna väzba'}, PRIDAT = {vaznik: [], krov: ['hambálok', 'klieština', 'väzný trám', 'stĺpik', 'vzpera'], vaznica: ['stĺpik', 'pásik']};
 const riadok = (n, v, trieda = '') => h('div', {trieda: 'rp-r'}, h('span', {}, n), h('b', {trieda: 'rp-hodn ' + trieda}, v)), tl = (t, data, onclick, trieda = 'rp-zmaz') => h('button', {trieda, type: 'button', [data]: '', onclick}, t);
 let lenTato = false;      // pomúrnice: meniť len vybratú alebo všetky na podlaží
 
@@ -43,7 +43,7 @@ export function riadkyRezu({S, x, D, uprav, styk, sumerne, vyber, zmenVyplne, zm
   if (q && q.spoj) return out.concat([cast(q.nazov), pole('Od začiatku pásu', q.spoj.l, 'mm', v => S.zmen(M => { nastavSpoj(M, x, q.spoj, v); }))]).filter(Boolean);
   // konce pásov (presah od obrysu stien; prázdne = podľa uloženia strechy)
   if ((druh === 'hp' || druh === 'dp') && !d && x.tvar.presah) { const k = druh[0]; out.push(...[['v', 'Presah vľavo', 0], ['p', 'Presah vpravo', 1]].map(([s, n, i]) => { const kl = druh + s, vl = x.typ[kl]; return pole(n, vl == null ? null : vl, 'mm', v => S.zmen(M => { const t = typVModeli(M, x); for (const j of sumerne ? [0, 1] : [i]) nastavPresah(t, x, druh, j, v); }), {prazdne: true, min: -1e5, placeholder: mm(x.tvar.presah[k][i])}); })); }
-  if (q) { const zmen = (s, z) => S.zmen(M => { uprav(M, x, q, s, z, 0); }), od = x.tvar.W ? x.tvar.W.S0 : x.tvar.S[0]; if (q.kon != null && q.pas !== druh) { const kl = q.pas + (q.kon ? 'p' : 'v'), vl = x.typ[kl]; out.push(cast(q.nazov), pole('Presah', vl == null ? null : vl, 'mm', v => S.zmen(M => { const t = typVModeli(M, x); for (const j of sumerne ? [0, 1] : [q.kon]) nastavPresah(t, x, q.pas, j, v); }), {prazdne: true, min: -1e5, placeholder: mm(q.presah || 0)})); }
+  if (q && !q.vlastnost) { const zmen = (s, z) => S.zmen(M => { uprav(M, x, q, s, z, 0); }), od = x.tvar.W ? x.tvar.W.S0 : x.tvar.S[0]; if (q.kon != null && q.pas !== druh) { const kl = q.pas + (q.kon ? 'p' : 'v'), vl = x.typ[kl]; out.push(cast(q.nazov), pole('Presah', vl == null ? null : vl, 'mm', v => S.zmen(M => { const t = typVModeli(M, x); for (const j of sumerne ? [0, 1] : [q.kon]) nastavPresah(t, x, q.pas, j, v); }), {prazdne: true, min: -1e5, placeholder: mm(q.presah || 0)})); }
     if (q.kon == null) out.push(cast(q.nazov), pole('Od začiatku', q.s - od, 'mm', v => zmen(od + v, q.z), {min: -1e5}));
     if (q.vrch != null) out.push(pole('Vrch nad stenou', q.vrch, 'mm', v => zmen(q.s, q.z + v - q.vrch), {min: -1e5}));
     if (q.lom) { const v0 = lomuV(x, q), zn = q.pas === 'hp' ? -1 : 1; out.push(pole(q.pas === 'hp' ? 'Pod strechou' : 'Zdvih', v0, 'mm', v => zmen(q.s, q.z + zn * (v - v0)), {min: q.pas === 'hp' ? 0 : -1e4})); }

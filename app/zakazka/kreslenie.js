@@ -30,7 +30,7 @@ import {uroven, vlozBod, vyrovnaj, rad, odstup} from '../model/koty.js';
 import {sirkaPisma} from '../spolocne/pismo.js';
 import {objektyKresby} from './kresba3d.js';
 import {farbaCiary, lomena} from './ciary.js';
-import {navrhKrovu, navrhPanel, bodRadu, drevoPod} from './kreslenieKrovu.js';
+import {navrhKrovu, navrhKlikom, jednymKlikom, bodRadu, drevoPod} from './kreslenieKrovu.js';
 import {JE_KROV} from '../model/dreva.js';
 import {novaStrecha, vyskaOdkvapu, nazovOdkvapu, upravStrechu} from '../model/odkvap.js';
 import {pasStrechy} from './pasStrechy.js';
@@ -161,8 +161,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
       if (N) { const p = N.prvky.find(x => x.id === N.id), {u} = osKoty(p), [a, b] = p.body; popis = cisloMm(retazKot.length ? Math.abs(skalar(odcitaj(b, a), u)) : odstup(p)) + ' mm'; } }      // pri polohe odstup čiary od bodu, v reťazi hodnota kóty
     else if (nastroj === 'stena' && body.length && K) { const N = navrhSteny(K, false, true); m3.docasne(N.prvky, N.ids); }
     else if (NP[nastroj] && K) { const N = NP[nastroj].navrh(ctxN(), body, K); m3.docasne(N && !N.chyba ? N.prvky : null, N && N.ids || [], N && N.typy); popis = N && (N.chyba || N.popis); }
-    else if (nastroj === 'panel' && K) { const N = navrhPanel(S.p.model, K, moznosti.panel, {pd: pd().id, hl: Z.hladina().id}); m3.docasne(N.chyba ? null : N.prvky, N.chyba ? [] : [N.id]); popis = N.chyba || N.popis; }
-    else if (JE_KROV(nastroj) && body.length && K) { const N = novyKrov(K); m3.docasne(N.prvky, N.ids); popis = N.popis(m3.krov()); }
+    else if (K && klikom()) { const N = navrhKlikom(S.p.model, nastroj, bodNaStreche(K), moznosti[nastroj], {pd: pd().id, hl: Z.hladina().id}); m3.docasne(N.chyba ? null : N.prvky, N.chyba ? [] : [N.id], N.typy); popis = N.chyba || N.popis; }
+    else if (JE_KROV(nastroj) && body.length && K) { const N = novyKrov(K); m3.docasne(N.prvky, N.ids, N.typy); popis = N.popis(m3.krov()); }
     else if (UPRAVY.has(nastroj) && body.length && K) { const N = JSON.parse(JSON.stringify(S.p.model.prvky)), d = [K[0] - body[0][0], K[1] - body[0][1]], ids = nastroj === 'kopia' ? kopirujPrvky(N, [...vybrane], d) : [...vybrane]; if (nastroj === 'posun') posunPrvky(N, ids, d); m3.docasne(N, ids);
       nahlad.add(lomena([v3(body[0], z), v3(K, z)], vodM)); }      // skutočná stena (s rohmi reťaze), nie len obrys
     else m3.docasne(null);
@@ -201,11 +201,11 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
       if (zavri) return ukonci();      // uzavretá reťaz
       body.push(p);
     } else if (NP[nastroj]) { const q = doPriestoru(p); if (ulozPrvok(NP[nastroj].navrh(ctxN(), body, q))) return; body.push(q);
-    } else if (nastroj === 'panel') { const N = navrhPanel(S.p.model, p, moznosti.panel, {pd: pd().id, hl: Z.hladina().id}); if (N.chyba) hlasenie(N.chyba); else S.zmen(m => { m.typy = N.typy; m.prvky = N.prvky; });
+    } else if (klikom()) { const N = navrhKlikom(S.p.model, nastroj, bodNaStreche(p), moznosti[nastroj], {pd: pd().id, hl: Z.hladina().id}); if (N.chyba) hlasenie(N.chyba); else S.zmen(m => { m.typy = N.typy; m.prvky = N.prvky; });
     } else if (JE_KROV(nastroj)) {      // čiara väzby (2 body), potom rad po bod p
       if (body.length === 2) return ulozKrov(p);
       if (body.length && Math.hypot(p[0] - body[0][0], p[1] - body[0][1]) < 1) return;
-      if (body.length) { const zla = novyKrov(p).chyba(); if (zla) { hlasenie(zla); body = []; pisane = ''; return kresliNahlad(posledny); } }
+      if (body.length) { const N = novyKrov(p), zla = N.chyba(); if (zla) { hlasenie(zla); body = []; pisane = ''; return kresliNahlad(posledny); } p = N.b; }
       body.push(p);
     } else if (JE_KRESBA(nastroj)) {
       if (body.length && Math.hypot(p[0] - body[body.length - 1][0], p[1] - body[body.length - 1][1]) < 1) return;
@@ -238,6 +238,9 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     if (nahlad && !zavri) napojNaRoh(P, P[P.length - 1], 'b', K);
     return {prvky: P, novy, ids: retaz.concat([novy]), zac};
   }
+  // panel, nárožná a úžľabná krokva: stačí ukázať miesto; v 3D je to bod na strešnej rovine pod kurzorom, nie na pracovnej rovine pod ňou
+  const klikom = () => JE_KROV(nastroj) && jednymKlikom(S.p.model, nastroj, moznosti[nastroj], pd().id);
+  const bodNaStreche = K => { const x = SC.aktualnyPohlad() === '3d' && nastroj !== 'panel' && posledny && SC.zasahy(posledny, m3.objekty()).find(q => q.object.userData.strecha); return x ? [x.point.x / M, x.point.y / M] : K; };
   const novyKrov = K => navrhKrovu(nastroj, S.p.model, body, K, moznosti[nastroj], {pd: pd().id, hl: Z.hladina().id});
   function ulozKrov(K) { const N = novyKrov(K); S.zmen(m => { m.typy = N.typy; m.prvky = N.platne(); }); ukonci(); }
   // čiara (aspoň 2 body; zavreta = klik na prvý bod), šrafa (aspoň 3 body), ostatné z bodov a posledného bodu K – štýl z nastavení kresby

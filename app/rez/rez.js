@@ -123,6 +123,7 @@ export function rez(plocha, {stav: S, id: prveId, naZnacku, naZavri}) {
     const r = obraz.getBoundingClientRect(), X = ev.ctrlKey && q.volny ? V.X(q.s) : ev.clientX - r.left, Y = ev.shiftKey ? V.Y(q.z) : ev.clientY - r.top, [s, z] = zPx(X, Y), daj = (v, ch = 0) => { tah.znak = v.druh ? v : null; return skus(v.p[0] - q.s, v.p[1] - q.z, ch); };
     if (q.vaznica) return daj({...uzolNaPase({body: [], zvisle: C0.zvisle}, () => z, s, chytit, []), popis: null}, chytit);
     if (q.spoj) return daj({p: [s, q.z]});
+    if (q.vlastnost) { const n = q.smer[1] && q.na.filter(v => Math.abs(v[0] - z) <= chytit).sort((a, b) => Math.abs(a[0] - z) - Math.abs(b[0] - z))[0]; return daj(n ? {p: [q.s, n[0]], druh: 'vodiace', vod: [], popis: n[1]} : {p: q.smer[0] ? [s, q.z] : [q.s, z]}); }
     if (q.uzol) return daj(uzolNaPase(C0, x0.tvar.W.na[q.uzol], s, chytit, tah.oproti));
     if (q.prut) { const v = bodRezu(C0, {p: [s, z], a: tah.oproti[0] || null, obr, mx: X, my: Y, zamok: null}); return daj(v); }
     if (q.kon != null) return daj({...uzolNaPase({body: [], zvisle: C0.zvisle.concat(hrany(x0))}, () => q.z, s, chytit, [])}, chytit);
@@ -132,7 +133,7 @@ export function rez(plocha, {stav: S, id: prveId, naZnacku, naZavri}) {
   function poloz() { obraz.classList.remove('taha'); const {q, x0, ciel} = tah; tah = null; pisane = ''; nacitaj(); if (!ciel) return kresli(); S.zmen(m => { uprav(m, x0, q, ...ciel); });
     if (q.pas && vyber.usek != null) { const C = x.tvar[q.pas === 'hp' ? 'H' : 'G'], i = C.findIndex((p, j) => j && ciel[0] <= p[0] + 2) - 1; vyber.usek = Math.max(0, i); }      // vybratý ostane kus pri položenom lome
    
-    const n = D().uchopy(x, vyber).filter(u => !u.stred && u.pas === q.pas && u.uzol === q.uzol && u.kon === q.kon && u.k === q.k).sort((u, w) => Math.abs(u.s - ciel[0]) - Math.abs(w.s - ciel[0]))[0]; vyber.uchop = n ? n.kluc : null; kresliBok(); kresli(); }      // nový lom ostane vybratý
+    const n = D().uchopy(x, vyber).filter(u => !u.stred && u.pas === q.pas && u.uzol === q.uzol && u.kon === q.kon && u.k === q.k && u.vlastnost === q.vlastnost).sort((u, w) => Math.abs(u.s - ciel[0]) - Math.abs(w.s - ciel[0]))[0]; vyber.uchop = n ? n.kluc : null; kresliBok(); kresli(); }      // nový lom ostane vybratý
   function zrusTah() { obraz.classList.remove('taha'); tah = null; pisane = ''; nacitaj(); kresli(); }
 
   // ── myš

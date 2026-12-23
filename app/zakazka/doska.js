@@ -1,4 +1,4 @@
-// Drevo krovu ako teleso v scéne (mm → m): doska s obrysom v rovine väzby a hrúbkou k0…k1; úkosy (ukosy.js) skosia jej konce, drevo panelu (panel.js) má vlastnú rovinu ram.
+// Drevo krovu ako teleso v scéne (mm → m): doska s obrysom v rovine väzby a hrúbkou k0…k1; úkosy (ukosy.js) skosia jej konce, roviny skos (vazba.js) jej hornú hranu, drevo panelu (panel.js) má vlastnú rovinu ram.
 // Vlastník: tento súbor; zvonka dosky(prvok, spoje?) → {plochy: geometria, ciary: súradnice hrán} (jedno teleso na prvok, plochy lícom von; spoje = čiary styku kusov [[A, B] v rovine väzby]).
 import * as THREE from '../vendor/three.module.min.js';
 import {plus, orez} from '../model/rovina.js';
@@ -36,8 +36,15 @@ function pridajRovnu(d, P, C) {
   for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(V, [])) { tri(bod(B[i], t0), bod(B[j], t0), bod(B[k], t0)); tri(bod(B[i], t), bod(B[k], t), bod(B[j], t)); }
   B.forEach((a, i) => { const b = B[(i + 1) % B.length]; tri(bod(a, t0), bod(b, t), bod(b, t0)); tri(bod(a, t0), bod(a, t), bod(b, t)); C.push(...bod(a, t0), ...bod(b, t0), ...bod(a, t), ...bod(b, t), ...bod(a, t0), ...bod(a, t)); });
 }
+const pridaj = (d, P, C) => (d.rezy && d.rezy.length ? pridajSkosenu : pridajRovnu)(d, P, C);
+// nárožná krokva skosená po oboch rovinách strechy (d.skos): dve polovice po osi, čo je nad rovinou, klesne na ňu; čiary na osi ostanú len na vrchole
+function pridajZrezanu(d, P, C) {
+  const vrch = (x, y) => Math.min(...d.skos.map(r => (r[0] * x + r[1] * y) + r[2] * M)), naOsi = (x, y) => Math.abs((x / M - d.P[0]) * d.n[0] + (y / M - d.P[1]) * d.n[1]) < 0.5, dolu = ([x, y, z]) => [x, y, Math.min(z, vrch(x, y))];
+  for (const [k0, k1] of [[d.k0, 0], [0, d.k1]]) { const p = [], c = []; pridaj({...d, k0, k1}, p, c); for (let i = 0; i < p.length; i += 3) P.push(...dolu(p.slice(i, i + 3)));
+    for (let i = 0; i < c.length; i += 6) { const A = c.slice(i, i + 3), B = c.slice(i + 3, i + 6); if ([A, B].every(q => naOsi(q[0], q[1])) && [A, B].some(q => vrch(q[0], q[1]) - q[2] > 2 * M)) continue; C.push(...dolu(A), ...dolu(B)); } }
+}
 export function dosky(x, spoje = []) {
-  const P = [], C = []; for (const d of x.dreva) (d.rezy && d.rezy.length ? pridajSkosenu : pridajRovnu)(d, P, C);
+  const P = [], C = []; for (const d of x.dreva) (d.skos ? pridajZrezanu : pridaj)(d, P, C);
   if (spoje.length) { const bod = miesto({P: x.p.a, u: x.u, n: x.n}); for (const {A, B} of spoje) for (const k of [-x.sirka / 2, x.sirka / 2]) C.push(...bod(A, k), ...bod(B, k)); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return {plochy: g, ciary: C};
 }
