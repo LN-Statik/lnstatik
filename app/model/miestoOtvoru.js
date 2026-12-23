@@ -23,16 +23,17 @@ export function miesto(prvky, typy, podlazia, w) {
   const steny = prvky.filter(p => p.typ === 'stena' && p.pd === w.pd), T = telesaStien(steny), u = smer(w), n = kolmy(u), x = jeDrevena(w) ? ramy(prvky, typy, podlazia).find(q => q.p.id === w.id) : null, [od, po] = rozsahRamu(w, T.get(w.id).stena);
   // drevená stena: pri konci ostane koncová stojka, medzi otvormi aspoň jedna priebežná a krátke stojky oboch
   const k = x ? x.typ.trn * x.typ.b : 0, kus = kl => { const q = x && x.dreva.find(y => y.kluc === kl); return q ? q.B.map(p => p[0]) : null; }, A = kus('ka'), B = kus('kb');
-  const M = {w, u, n, od: A ? Math.max(...A) + k : od, po: B ? Math.min(...B) - k : po, medzi: x ? 2 * k + x.typ.b : 0, drevena: !!x}; const [s0, s1] = x ? x.tvar.S : [od, po]; M.lic = {1: lic(M, 1, steny, T), '-1': lic(M, -1, steny, T), 0: {od: s0, po: s1, U: [[s0, s1]]}}; return M;
+  const M = {w, u, n, od: A ? Math.max(...A) + k : od, po: B ? Math.min(...B) - k : po, medzi: x ? 2 * k + x.typ.b : 0, k, drevena: !!x}, vlavo = lic(M, 1, steny, T), vpravo = lic(M, -1, steny, T); M.priecne = [...vlavo.priecne, ...vpravo.priecne]; const [s0, s1] = x ? x.tvar.S : [od, po]; M.lic = {1: vlavo, '-1': vpravo, 0: {od: s0, po: s1, U: [[s0, s1]]}}; return M;
 }
 // voľné časti líca na strane zn: roh je tam, kde sa končí líce domu (pri styku na tupo aj cez hrúbku druhej steny), priečna steny ho prerušia
 function lic({w, u, n}, zn, steny, T) {
   const K = zn * w.t / 2, lok = q => { const e = odcitaj(q, w.a); return [skalar(e, u), skalar(e, n)]; }, vlastne = T.get(w.id).stena.map(lok), S = vlastne.filter(q => Math.abs(q[1] - K) < 1).map(q => q[0]), ine = steny.filter(o => o !== w).map(o => ({o, B: T.get(o.id).stena.map(lok)}));
   const vPase = (B, a, b) => { const Q = orez(orez(B, 0, 1, -Math.max(a, b)), 0, -1, Math.min(a, b)), X = Q.map(q => q[0]); return Q.length > 2 && Math.max(...X) - Math.min(...X) > 1 ? [Math.min(...X), Math.max(...X)] : null; };
   let od = Math.min(...S), po = Math.max(...S); for (const {o, B} of ine) { if (Math.abs(vektorovy(smer(o), u)) < 0.02) continue; const r = vPase(B, K - zn * 2, K - zn * E); if (!r) continue; if (Math.abs(r[1] - od) < 1) od = r[0]; else if (Math.abs(r[0] - po) < 1) po = r[1]; }
-  let U = [[od, po]]; for (const {B} of ine) { const r = vPase(B, K + zn * E, K + zn * 2); if (r) U = U.flatMap(([a, b]) => r[1] <= a || r[0] >= b ? [[a, b]] : [[a, r[0]], [r[1], b]].filter(([c, d]) => d - c > 1)); }
-  return {od, po, U};
+  const priecne = ine.map(({B}) => vPase(B, K + zn * E, K + zn * 2)).filter(Boolean); return {od, po, U: priecne.reduce(bez, [[od, po]]), priecne};
 }
+// úseky U bez časti [p, q]
+const bez = (U, [p, q]) => U.flatMap(([a, b]) => q <= a || p >= b ? [[a, b]] : [[a, p], [q, b]].filter(([c, d]) => d - c > 1));
 
 // susedia otvoru: v drevenej stene každý, v murovanej len tí, ktorí sú v rovnakej výške
 const susedia = (M, o) => podlaPolohy(M.w).filter(q => q.id !== o.id && (M.drevena || (q.p < o.p + o.h && o.p < q.p + q.h)));
@@ -42,7 +43,8 @@ export function odstupy(M, o, strana) {
   return {l: kraj(l, usek[0], od, Math.max, 1), p: kraj(p, usek[1], po, Math.min, -1)};
 }
 export function osad(M, o, s, {krok = 1, strana = 1, stred = true} = {}) {
-  const I = susedia(M, o), V = [M.od, ...I.flatMap(q => [q.s - M.medzi, q.s + q.w + M.medzi]), M.po], P = []; for (let i = 0; i < V.length; i += 2) if (V[i + 1] - V[i] >= o.w - E) P.push([V[i], Math.max(V[i], V[i + 1] - o.w)]); if (!P.length) return null;
+  // voľné miesta: mimo iných otvorov a mimo pripojenej priečnej steny (v drevenej aj s krátkymi stojkami)
+  const P = [...susedia(M, o).map(q => [q.s - M.medzi, q.s + q.w + M.medzi]), ...M.priecne.map(([a, b]) => [a - M.k, b + M.k])].reduce(bez, [[M.od, M.po]]).filter(([a, b]) => b - a >= o.w - E).map(([a, b]) => [a, Math.max(a, b - o.w)]); if (!P.length) return null;
   const do_ = q => P.map(([a, b]) => Math.max(a, Math.min(b, q))).reduce((a, b) => Math.abs(b - q) < Math.abs(a - q) ? b : a), r = do_(s); if (!(krok > 0)) return Math.round(r);
   const {l, p} = odstupy(M, {...o, s: r}, strana); if (stred && Math.abs(l.d - p.d) <= 2 * V_STREDE) return Math.round(do_(r + (p.d - l.d) / 2));
   return Math.round(do_(l.d <= p.d ? l.s + Math.round(l.d / krok) * krok : p.s - Math.round(p.d / krok) * krok - o.w));
