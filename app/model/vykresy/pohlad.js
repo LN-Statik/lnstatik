@@ -10,7 +10,7 @@ import {em} from './pismo.js';
 import {cesta, zmensi, spoj, kruznica, obdlznik} from './tvary.js';
 import {vzhladKusu} from './styl.js';
 import {tvaryKresby, textNaPapieri, zModelu} from './kresbaListu.js';
-import {maSpoje, tvarySpojov} from './spoje.js';
+import {maSpoje, znackySpojov, tvarySpojov} from './spoje.js';
 import {MIERKY, PREDVOLENE} from './udaje.js';
 
 const r2 = v => Math.round(v * 1000) / 1000, OKOLO_STIEN = 4;      // mm na papieri: značky obvodových stien sú zvonka, patria do pohľadu
@@ -38,11 +38,12 @@ export function tvaryPohladu(Z, V, v) {
   const G = Z.geometria(v); if (G.chyba) return {chyba: G.chyba}; const m = v.m, styl = v.styl === 'farba' ? 'farba' : 'cb', skry = new Set(v.skry), T = [], druhy = G.druhy || new Set(G.kusy.filter(k => !k.nad || v.nad).map(k => k.druh));
   if (v.druh === '3d') { const g = G.vyrez, cely = Math.max(g[2] - g[0], g[3] - g[1]) / m * DPI / 25.4 <= NAJ_PX, c = cely || !v.c ? g : v.c.map((q, i) => i < 2 ? Math.max(q, g[i]) : Math.min(q, g[i])); return {T: c[2] > c[0] && c[3] > c[1] ? [{obraz: JSON.stringify({smer: v.smer, skry: v.skry, styl, pd: v.pd || null, c, m}), p: [c[0] / m, c[1] / m], s: (c[2] - c[0]) / m, v: (c[3] - c[1]) / m}] : [], druhy, G}; }
   const vp = em(V.pismo[0]) * m, K = G.kusy.filter(k => vidno(k, v, skry)), koty = K.filter(k => k.kresba && k.kresba.typ === 'kota').map(k => zModelu(k.kresba, m, V, styl === 'cb')[0]), slabe = koty.length ? pomocneKot(koty) : new Map();
+  const suSpoje = v.druh === 'podorys' && maSpoje(Z, v.pd), spoje = suSpoje && !skry.has('spoj') ? znackySpojov(Z, v) : undefined; if (suSpoje) druhy.add('spoj');
   for (const k of K) {
-    if (k.znacka) for (const z of textyPrvku(k.znacka, G.krov, {vp, od: 0.8 * m, okraj: 1.2 * m})) T.push(...textNaPapieri(z, m, {rez: 600}));
+    if (k.znacka) for (const z of textyPrvku(k.znacka, G.krov, {vp, od: 0.8 * m, okraj: 1.2 * m, spoje})) T.push(...textNaPapieri(z, m, {rez: 600}));
     else if (k.kresba) { const [q, s] = zModelu(k.kresba, m, V, styl === 'cb'); T.push(...tvaryKresby(q, m, {...s, pomocne: slabe.get(q.id)})); }
     else T.push(...vzhladKusu(k, m, styl, V.ciary)); }
-  if (v.druh === 'podorys' && maSpoje(Z, v.pd)) { druhy.add('spoj'); if (!skry.has('spoj')) T.push(...tvarySpojov(Z, v, styl)); }
+  if (spoje) T.push(...tvarySpojov(Z, v, spoje, styl));
   return {T: zmensi(T, m), druhy, G};
 }
 // tvary navrchu (nad výrezom): kóty uzlov, značky detailov, rámik výrezu

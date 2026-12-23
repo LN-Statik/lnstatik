@@ -13,7 +13,7 @@ export const NEPLATNA = farbaCiary({color: 0xE5484D, depthTest: false, transpare
 // značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): miesto a smer počíta model/znackyPrvkov.js
 const ZNACKA = {vp: PISMO, od: 60, okraj: 90};
 const naKrove = x => x.p.typ !== 'stena' && !x.obrys;      // drevené steny a stropy majú vlastné kreslenie
-export const miestaZnaciek = V => new Map(V.filter(x => naKrove(x) && x.tvar && x.znacka).map(x => [x, znackyVazby(x, V, ZNACKA)]));
+export const miestaZnaciek = (V, spoje) => new Map(V.filter(x => naKrove(x) && x.tvar && x.znacka).map(x => [x, znackyVazby(x, V, {...ZNACKA, spoje})]));      // spoje = značky spojov, cez ktoré sa nepíše
 
 export function kresliKrov(c) {
   const {MAT, HRANA} = c;

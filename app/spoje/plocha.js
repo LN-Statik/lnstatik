@@ -1,12 +1,13 @@
 // Spoje na ploche: v pôdoryse značky natočené po svojom dreve (číslo pri nej ostáva vodorovne), v 3D kovanie na drevách a pri ňom malé značky (čo je za drevom, nevidno). Kreslia sa naraz, jeden tvar pre všetky rovnaké.
 //   Veľkosť značky je pevná v modeli (STRANA mm); pri oddialení sa nezmenší pod NAJMENEJ px, v 3D má stále PX3 px. Bledá = ponuka, na červenom kruhu = nesedí, biely krúžok = vybratá, sivý = pod kurzorom, prázdny červený krúžok = miesto bez spoja (značky sú vtedy tlmené).
-// Vlastník: tento súbor; zvonka kresliSpoje(c) (c dáva model3d.js; c.spoje = {SP, L (značky na ploche), nahlad?: {g (miesto), kod, d? (ešte neuložený detail), uhol, r (osadenie)}}), znackyNaPloche(SP, Z) → značky, ktoré teraz vidno, znackaPod(L, {SP, SC, ev, plocha, telesa}) → značka pod kurzorom | null (v 3D aj klik na jej kovanie), znackyVOkne(L, SC, [x0, y0, x1, y1]) → značky.
+// Vlastník: tento súbor; zvonka POLOMER (mm – koľko miesta značka v modeli zaberá), kresliSpoje(c) (c dáva model3d.js; c.spoje = {SP, L (značky na ploche), nahlad?: {g (miesto), kod, d? (ešte neuložený detail), uhol, r (osadenie)}}), znackyNaPloche(SP, Z) → značky, ktoré teraz vidno, znackaPod(L, {SP, SC, ev, plocha, telesa}) → značka pod kurzorom | null (v 3D aj klik na jej kovanie), znackyVOkne(L, SC, [x0, y0, x1, y1]) → značky.
 import * as THREE from '../vendor/three.module.min.js';
 import {znacka, CISLO_FARBA, CISLO_SIRKA} from './znacky.js';
 import {tvarKovania, kusyKovania} from './tvaryKovania.js';
 import {diel} from './diely.js';
 
 const STRANA = 340, NAJMENEJ = 17, PX3 = 20, KLIK = 0.46, KLIK_PX = 8, KOV_PX = 3, CISLO_OD = 24, PRED = 0.25;      // mm, px, px; polomer kliku: podiel strany značky, najmenej px, pri kovaní px okolo neho; px, od ktorých je číslo pri značke čitateľné; m: o koľko je značka v 3D pred svojím miestom
+export const POLOMER = STRANA * 0.43;
 const PODKLAD = '#16181B', CERVENA = '#C8373D', BIELA = '#F2F4F6', NAD = '#AEBBCB', CHYBA = '#E5707E';
 // ── tvar značky: vyplnené plochy a čiary so šírkou ako trojuholníky v štvorci 1 × 1; jas = koľko z farby (výplň uholníkov je tlmená), biela = číslo
 const jed = ([x, y]) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
