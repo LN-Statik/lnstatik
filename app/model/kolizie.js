@@ -63,8 +63,8 @@ function pas(d, B) {
 }
 // výšky dreva v úseku r: [od, do] alebo null
 function vysky(d, r) { const Q = orez(orez(d.B, 1, 0, -r[1]), -1, 0, r[0]); if (Q.length < 3) return null; const Z = Q.map(q => q[1]); return [Math.min(...Z), Math.max(...Z)]; }
-// nárožné drevo leží na nosnom väzníku dolnou hranou – kvôli hrúbke doň zasiahne o pár mm (na výrobných výkresoch 9 mm); väčší zásah je chyba
-const NAROZNE = new Set(['PN', 'NK']), DOSADNUTIE = 12, vola = (x, y) => [[x, y], [y, x]].some(([a, b]) => NAROZNE.has(predpona(a.p.tid)) && b.p.typ === 'vaznik' && predpona(b.p.tid) === 'V') ? DOSADNUTIE : TOL;
+// nárožné drevo leží na nosnom väzníku dolnou hranou – kvôli hrúbke doň zasiahne rohom o pár mm (na výrobných výkresoch 9 mm, pri rôznych sklonoch strán do 17 mm); väčší zásah je chyba
+const NAROZNE = new Set(['PN', 'NK']), DOSADNUTIE = 18, vola = (x, y) => [[x, y], [y, x]].some(([a, b]) => NAROZNE.has(predpona(a.p.tid)) && b.p.typ === 'vaznik' && predpona(b.p.tid) === 'V') ? DOSADNUTIE : TOL;
 const cezSeba = (a, b, tol = TOL) => a && b && Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > tol;
 const obal = (B, z0, z1) => { const X = B.map(q => q[0]), Y = B.map(q => q[1]); return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y), z0, z1]; }, daleko = (a, b) => a[1] <= b[0] || b[1] <= a[0] || a[3] <= b[2] || b[3] <= a[2] || a[5] <= b[4] || b[5] <= a[4];
 const sObalom = d => { const B = podorysDreva(d), Z = d.B.map(q => q[1]); return {d, B, o: obal(B, Math.min(...Z), Math.max(...Z))}; };
