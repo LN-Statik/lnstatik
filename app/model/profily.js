@@ -20,6 +20,7 @@ export const najblizsiProfil = (h, skupina) => PROFILY.find(s => s[0] === skupin
 export function platnyMaterial(p, nosnik) {
   if (!MATERIALY.some(x => x[0] === p.mat)) p.mat = 'drevo'; const f = p.mat === 'ocel' ? profil(p.pf) : null; if (!f || nosnik && f.tvar === 'R') delete p.pf; else p.s = nosnik ? [f.b, f.h] : [f.h, f.b];
   if (p.mat !== 'beton') delete p.c; else if (!/^C\d+\/\d+$/.test(p.c)) p.c = 'C25/30'; if (p.mat !== 'beton' || nosnik) delete p.kruh; else if (p.kruh) { p.kruh = true; p.s = [p.s[0], p.s[0]]; } else delete p.kruh;
+  if (p.mat === 'drevo' && !nosnik) delete p.mat;      // drevený stĺp materiál nezapisuje (tak sú uložené aj staršie projekty)
 }
 
 const dva = (h, b, tf) => [{x0: -b / 2, x1: b / 2, y0: -h / 2, y1: -h / 2 + tf}, {x0: -b / 2, x1: b / 2, y0: h / 2 - tf, y1: h / 2}];      // spodná a horná pásnica

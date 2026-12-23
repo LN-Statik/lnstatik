@@ -10,7 +10,7 @@ export const STLP = {
   typ: 'stlp', vReze: true, hranica: true, pred: 'sl', meno: 'stĺp', druhy: [['stlp', 'stĺpy', 'Stavba', 'stlp']],
   platny(p) {
     if (!Array.isArray(p.a) || !p.a.every(Number.isFinite) || !Array.isArray(p.s) || p.s.length !== 2 || !p.s.every(kladne)) return false;
-    if (!Number.isFinite(p.u)) p.u = 0; if (!kladne(p.v)) delete p.v; if (!Number.isFinite(p.od) || !p.od) delete p.od; platnyMaterial(p, false); if (p.mat === 'drevo') delete p.mat; return true;
+    if (!Number.isFinite(p.u)) p.u = 0; if (!kladne(p.v)) delete p.v; if (!Number.isFinite(p.od) || !p.od) delete p.od; platnyMaterial(p, false); return true;
   },
   body: p => [p.a],
   otoc: (p, uhol) => { p.u = poluhol(p.u + uhol); },

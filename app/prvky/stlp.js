@@ -23,7 +23,7 @@ const hodnoty = f => ({s0: f(p => p.s[0]), s1: f(p => p.s[1]), mat: f(p => p.mat
 export const STLP_UI = {
   typ: 'stlp', nazov: 'Stĺp',
   nastroje: {stlp: {
-    moznosti: {s: [140, 140], u: 0, mat: 'drevo'},
+    moznosti: {s: [140, 140], u: 0},
     panel: c => riadky({...hodnoty(f => f(c.o)), u: c.o.u, v: c.o.v, od: c.o.od}, fn => c.K.nastav(M => fn(M.stlp)), c.pd.h),
     navrh(c, body, K) { const id = noveId(c.m.prvky, 'sl'), p = {id, typ: 'stlp', pd: c.pd.id, hl: c.hl.id, a: K, ...JSON.parse(JSON.stringify(c.o))}, n = p.v ? null : podNosnik(c.dreva(), p, c.pd); if (n) p.v = n.v; return {prvky: c.m.prvky.concat([p]), ids: [id], hotovo: true, popis: mm(p.s[0]) + ' × ' + mm(p.s[1]) + (n ? ' · pod ' + n.meno + ' ' + mm(n.v) : '')}; },
   }},
