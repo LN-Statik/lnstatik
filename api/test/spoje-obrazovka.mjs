@@ -11,7 +11,13 @@ async function otvor(model, pohlad, sirka = 1500, vyska = 900) { const s = await
 const vezmi = async (s, kod) => { if (!await s.p.$(`.spj-r[data-kod=${kod}]`)) await s.p.click('[data-spj-ostatne]'); await s.p.$eval(`.spj-r[data-kod=${kod}] .spj-vezmi`, b => b.click()); await s.pockaj(150); };
 const klik = async (s, c, volby) => { await s.pohyb(c, c[2]); await s.pockaj(80); await s.klik(c, c[2], volby); await s.pockaj(150); };
 
+// mimo režimu Spoje sa počíta v pozadí: panely sa po výpočte nesmú prekresliť – tlačidlo pod kurzorom by sa vymenilo a klik stratil
+async function pozadie(chk) {
+  const s = await skusobna({model: valba(), sirka: 1500, vyska: 900}); try { await s.cely(); await s.p.waitForFunction(() => window.__P.SP.hotovo() && window.__P.SP.V(), {timeout: 30000}); const v = (await s.model()).prvky.find(p => p.typ === 'vaznik').id; await s.vyber([v]); await s.p.evaluate(() => window.__P.S.zmen(m => { m.prvky.find(p => p.typ === 'vaznik').a[0] += 10; })); await s.pockaj(100);
+    const uzly = await s.p.evaluateHandle(() => [...document.querySelectorAll('.rp button, .rp input, .lp button')]), pred = await s.p.evaluate(() => window.__P.SP.hotovo()); await s.p.waitForFunction(() => window.__P.SP.hotovo(), {timeout: 30000}); await s.pockaj(100); const r = await s.p.evaluate(L => [L.length, L.filter(e => !e.isConnected).length], uzly); chk('výpočet spojov v pozadí nevymení tlačidlá v paneloch', !pred && r[0] > 10 && r[1] === 0, [pred, r]); } finally { await s.zavri(); }
+}
 export async function obrazovka(chk, {snimky = null} = {}) {
+  await pozadie(chk);
   const foto = (s, meno) => snimky ? s.snimka(snimky + '/' + meno + '.png') : null;
   for (const pohlad of ['2d', '3d']) {
     const s = await otvor(valba(), pohlad), n = t => pohlad + ': ' + t; try {
