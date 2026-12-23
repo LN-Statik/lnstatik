@@ -3,11 +3,10 @@
 // Vlastník: tento súbor (mení steny na mieste); zvonka obratCasti(w) – volá sa po výmene koncov (zrkadlenie: body sa zrkadlia a konce vymenia, takže vľavo ostane vľavo), daSaRozdelit(w, t) → bool, rozdelCasti(p, q, t) – p = prvá časť (po t), q = kópia celej steny, ktorá začína v t,
 //   spojCasti(p, q, kp, kq, Lp, Lq) – stena q (dlhá Lq, koncom kq) sa pripája na koniec kp steny p (dlhej Lp); volá sa pred zmenou bodov.
 import {odcitaj, dlzka} from './rovina.js';
+import {obratKluc} from './ram.js';
 
 const iny = k => k === 'a' ? 'b' : 'a', dl = w => dlzka(odcitaj(w.b, w.a));
 const vymen = o => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [iny(k), v]));
-// kľúč kusu rámu (ram.js) po obrátení: koncové stojky, stojky pri otvore a dvojica pri styku si vymenia strany
-const obratKluc = k => ({ka: 'kb', kb: 'ka'}[k] || k.replace(/^(o\d+:k?)([lp])/, (_, z, s) => z + (s === 'l' ? 'p' : 'l')).replace(/^(t.+:)([01])$/, (_, z, i) => z + (1 - i)));
 const uprac = w => { for (const k of ['otvory', 'st', 'bez']) if (w[k] && !w[k].length) delete w[k]; if (w.rohy && !Object.keys(w.rohy).length) delete w.rohy; };
 
 export function obratCasti(w, L = dl(w)) {
