@@ -8,7 +8,7 @@ import {jePom, idyPom, rozlozId, rozmerPom} from '../model/pomurnica.js';
 import {drzOdkvap} from '../model/odkvap.js';
 import {BLIZKO} from '../model/podopretie.js';
 import {orez, odcitaj, dlzka} from '../model/rovina.js';
-import {PODDRUHY, predpona} from '../model/druhy.js';
+import {nazovDruhu, predpona} from '../model/druhy.js';
 import {lomuV, nastavPresah, presahKonca, nastavSpoj, typVModeli, vyskaKusu, zmenVyskuKusu} from './druhy.js';
 import {TVARY, tvarPasu, nastavTvarPasu} from './tvarPasu.js';
 import {naprotivok} from './sumernost.js';
@@ -22,7 +22,7 @@ let lenTato = false;      // pomúrnice: meniť len vybratú alebo všetky na po
 function medzera(x, o) { const Z = x.dreva.flatMap(d => orez(orez(d.B, 1, 0, -o.s1 + 1), -1, 0, o.s0 + 1).map(q => q[1])); return Z.length ? Math.round(Math.min(...Z) - o.z) : null; }
 
 export function riadkyRezu({S, x, D, uprav, styk, sumerne, vyber, zmenVyplne, zmaz, nastroj, rozmer, zmenRozmer, obnov}) {
-  const m = S.p.model, vaznik = x.p.typ === 'vaznik', kusov = m.prvky.filter(p => p.typ === x.p.typ && p.tid === x.typ.id).length, typ = x.typ.id + ' · ' + kusov + ' ks', out = [nadpis(['V', 'K', 'P'].includes(predpona(x.typ.id)) ? NAZOV[x.p.typ] : PODDRUHY[x.p.typ].find(p => p[0] === predpona(x.typ.id))[1], x.znacka)];
+  const m = S.p.model, vaznik = x.p.typ === 'vaznik', kusov = m.prvky.filter(p => p.typ === x.p.typ && p.tid === x.typ.id).length, typ = x.typ.id + ' · ' + kusov + ' ks', out = [nadpis(['V', 'K', 'P'].includes(predpona(x.typ.id)) ? NAZOV[x.p.typ] : nazovDruhu(predpona(x.typ.id)), x.znacka)];
   if (prienikyVnutri(x).length) out.push(h('div', {trieda: 'rp-kol'}, 'Prúty idú cez seba – ukonči ich na sebe alebo v uzle.'));
   const O = x.p.typ === 'vaznica' ? [] : x.tvar.opory; O.forEach((o, i) => { const z = medzera(x, o), kde = O.length === 1 ? '' : i === 0 ? ' vľavo' : i === O.length - 1 ? ' vpravo' : ' ' + (i + 1); if (z && !(o.nosnik && z > BLIZKO)) out.push(riadok((o.nosnik ? 'Nosník' : o.pom ? 'Pomúrnica' : 'Stena') + kde, z > 0 ? 'medzera ' + mm(z) : 'zasahuje ' + mm(-z), z < 0 ? 'zle' : '')); });      // len keď nesedí
   const NOVY = {dp: 'Nový kus spodného pásu', hp: 'Nový kus horného pásu', di: 'Nová diagonála', kr: 'Nová krokva', kl: 'Nová klieština 2 ×', prut: 'Nový prút'}[nastroj];

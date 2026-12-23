@@ -6,6 +6,8 @@ import {tvar, klucDreva} from './tvary.js';
 import {PISMO} from './popisy3d.js';
 import {farbaCiary, lomena} from './ciary.js';
 import {znackyVazby} from '../model/znackyPrvkov.js';
+import {rozmiestniZnacky} from '../model/miestaZnaciek.js';
+import {sirkaTextu} from '../model/kresbaTvary.js';
 import {deleniePasov} from '../model/delenie.js';
 
 const M = 0.001, BEZ_TVARU = 200;      // mm: polovica štvorca, ktorý ukazuje prvok bez tvaru (okno mimo strechy)
@@ -13,7 +15,9 @@ export const NEPLATNA = farbaCiary({color: 0xE5484D, depthTest: false, transpare
 // značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): miesto a smer počíta model/znackyPrvkov.js
 const ZNACKA = {vp: PISMO, od: 60, okraj: 90};
 const naKrove = x => x.p.typ !== 'stena' && !x.obrys;      // drevené steny a stropy majú vlastné kreslenie
-export const miestaZnaciek = (V, spoje) => new Map(V.filter(x => naKrove(x) && x.tvar && x.znacka).map(x => [x, znackyVazby(x, V, {...ZNACKA, spoje})]));      // spoje = značky spojov, cez ktoré sa nepíše
+export function miestaZnaciek(V, spoje) {      // spoje = značky spojov, cez ktoré sa nepíše
+  const L = V.filter(x => naKrove(x) && x.tvar && x.znacka).flatMap(x => znackyVazby(x, V, {...ZNACKA, spoje}).map(q => ({x, q}))), M = new Map(); rozmiestniZnacky(L, {krov: V, ...ZNACKA, spoje, sirka: sirkaTextu}).forEach((q, i) => { const {x} = L[i]; if (!M.has(x)) M.set(x, []); M.get(x).push(q); }); return M;
+}
 
 export function kresliKrov(c) {
   const {MAT, HRANA} = c;

@@ -6,6 +6,8 @@ import {pomocneKot, sCislami, vyrovnaj} from '../koty.js';
 import {RAD_CISEL} from '../kresbaTvary.js';
 import {osKoty} from '../kresbaTvary.js';
 import {textyPrvku} from '../znackyPrvkov.js';
+import {rozmiestniZnacky} from '../miestaZnaciek.js';
+import {prekazkyKresby} from '../miestoPopisu.js';
 import {skalar} from '../rovina.js';
 import {em, sirka} from './pismo.js';
 import {cesta, zmensi, spoj, kruznica, obdlznik, miestoVKuse} from './tvary.js';
@@ -43,8 +45,10 @@ export function tvaryPohladu(Z, V, v) {
   if (v.druh === '3d') { const g = G.vyrez, cely = Math.max(g[2] - g[0], g[3] - g[1]) / m * DPI / 25.4 <= NAJ_PX, c = cely || !v.c ? g : v.c.map((q, i) => i < 2 ? Math.max(q, g[i]) : Math.min(q, g[i])); return {T: c[2] > c[0] && c[3] > c[1] ? [{obraz: JSON.stringify({smer: v.smer, skry: v.skry, styl, pd: v.pd || null, c, m}), p: [c[0] / m, c[1] / m], s: (c[2] - c[0]) / m, v: (c[3] - c[1]) / m}] : [], druhy, G}; }
   const vp = em(V.pismo[0]) * m, K = G.kusy.filter(k => vidno(k, v, skry)), koty = sCislami(K.filter(k => k.kresba && k.kresba.typ === 'kota').map(k => zModelu(k.kresba, m, V, styl === 'cb')[0]), sirka), hore = new Map(koty.map(q => [q.id, q.hore])), slabe = koty.length ? pomocneKot(koty) : new Map();
   const suSpoje = v.druh === 'podorys' && maSpoje(Z, v.pd), spoje = suSpoje && !skry.has('spoj') ? znackySpojov(Z, v) : undefined; if (suSpoje) druhy.add('spoj');
+  // značky prvkov: pod žiadnou nesmie ležať cudzie drevo, iná značka, spoj ani kóta (miestaZnaciek.js)
+  const miesto = {vp, od: 0.8 * m, okraj: 1.2 * m, spoje}, Zn = K.filter(k => k.znacka).flatMap(k => textyPrvku(k.znacka, G.krov, miesto).map(q => ({k, x: k.znacka, q}))), kde = new Map(); if (Zn.length) rozmiestniZnacky(Zn, {...miesto, krov: G.krov.filter(x => !skry.has(x.druh)), sirka: (t, h) => sirka(t, h / m, 600) * m, texty: prekazkyKresby(K.filter(k => k.kresba).map(k => zModelu(k.kresba, m, V, true)[0]), (t, h) => sirka(t, h / m) * m)}).forEach((q, i) => { const {k} = Zn[i]; kde.set(k, [...(kde.get(k) || []), q]); });
   for (const k of K) {
-    if (k.znacka) for (const z of textyPrvku(k.znacka, G.krov, {vp, od: 0.8 * m, okraj: 1.2 * m, spoje})) T.push(...textNaPapieri(z, m, {rez: 600}));
+    if (k.znacka) for (const z of kde.get(k) || []) T.push(...textNaPapieri(z, m, {rez: 600}));
     else if (k.popisok) continue;      // naraz na konci, keď sú na mieste ostatné texty
     else if (k.kresba) { const [q, s] = zModelu(k.kresba, m, V, styl === 'cb'); T.push(...tvaryKresby(hore.get(q.id) ? {...q, hore: hore.get(q.id)} : q, m, {...s, pomocne: slabe.get(q.id)})); }
     else if (k.napis) T.push(...napisKusa(k.napis, m, vp));

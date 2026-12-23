@@ -21,7 +21,7 @@ import {skara} from './zaklady.js';
 import {typStropu} from './strop.js';
 import {typKrovu, typVaznice} from './krov.js';
 import {typVaznika} from './vaznik.js';
-import {PODDRUHY, predpona, vrstvy} from './druhy.js';
+import {nazovDruhu, predpona, vrstvy} from './druhy.js';
 import {druhStuzenia} from './stuzenie.js';
 import {skladbaPrvku, jadroPrvku} from './skladbyProjektu.js';
 import {sJadrom, popisVrstvy} from './skladba.js';
@@ -40,13 +40,13 @@ const DRUHY = {      // druh prvku → riadky textu; k = {m, V (drevá), pd (pod
   otvorStropu: p => [{schody: 'Otvor pre schodisko', komin: 'Otvor pre komín', vylez: 'Stropný výlez'}[p.d] + ' ' + x(...p.s)],
   komin: p => ['Komín ' + x(...p.s)], stresneOkno: p => ['Strešné okno ' + x(...p.s)], prut: p => ['Prút ' + x(...p.s)],
   strecha(p) { const U = [...new Set(p.hrany.filter(h => h.d !== 'stit').map(h => h.u))]; return ['Strešná rovina, sklon ' + U.map(u => des(u) + '°').join(' / ')]; },
-  vaznik(p, k) { const v = k.x(p), t = typVaznika(k.m.typy, p.tid), n = pocet(k, v); return [nazov('vaznik', p.tid) + ' ' + (v && v.znacka || p.tid), ['hr. ' + mm(t.t) + (vrstvy(t, p) > 1 ? ' × ' + vrstvy(t, p) : ''), v && v.tvar ? 'dĺžka ' + mm(v.tvar.S[1] - v.tvar.S[0]) : '', po(k, p), n > 1 ? n + ' ks' : ''].filter(Boolean).join(', ')]; },
-  krov(p, k) { const v = k.x(p), t = typKrovu(k.m.typy, p.tid), d = predpona(p.tid); return [(d === 'K' ? 'Krokva' : nazov('krov', p.tid)) + (d === 'NK' ? ' krokva ' : d === 'UK' ? ' krokva ' : ' ') + x(t.ks, t.kv), [po(k, p), v && v.znacka && v.znacka !== p.tid ? v.znacka : ''].filter(Boolean).join(', ')]; },
+  vaznik(p, k) { const v = k.x(p), t = typVaznika(k.m.typy, p.tid), n = pocet(k, v); return [nazovDruhu(predpona(p.tid)) + ' ' + (v && v.znacka || p.tid), ['hr. ' + mm(t.t) + (vrstvy(t, p) > 1 ? ' × ' + vrstvy(t, p) : ''), v && v.tvar ? 'dĺžka ' + mm(v.tvar.S[1] - v.tvar.S[0]) : '', po(k, p), n > 1 ? n + ' ks' : ''].filter(Boolean).join(', ')]; },
+  krov(p, k) { const v = k.x(p), t = typKrovu(k.m.typy, p.tid), d = predpona(p.tid); return [(d === 'K' ? 'Krokva' : nazovDruhu(d)) + ' ' + x(t.ks, t.kv), [po(k, p), v && v.znacka && v.znacka !== p.tid ? v.znacka : ''].filter(Boolean).join(', ')]; },
   vaznica(p, k) { const t = typVaznice(k.m.typy, p.tid); return ['Väznica ' + x(t.s, t.v), ...(t.stlpiky ? ['stĺpiky ' + x(t.ss, t.sv) + ' po ' + mm(t.roz)] : [])]; },
   stuz(p) { const q = druhStuzenia(p.d); return [q[1] + ' ' + p.s[0] + ' × ' + p.s[1] + ' ' + p.tr, q[2]]; },
-  panel(p, k) { const v = k.x(p); return [nazov('panel', p.tid) + (predpona(p.tid) === 'W' ? ' väzník ' : ' ') + (v && v.znacka || p.tid)]; },
+  panel(p, k) { const v = k.x(p); return [nazovDruhu(predpona(p.tid)) + ' ' + (v && v.znacka || p.tid)]; },
 };
-const nazov = (typ, tid) => (PODDRUHY[typ].find(q => q[0] === predpona(tid)) || PODDRUHY[typ][0])[1], pocet = (k, v) => v && v.znacka ? k.V().filter(y => y.znacka === v.znacka).length : 0;
+const pocet = (k, v) => v && v.znacka ? k.V().filter(y => y.znacka === v.znacka).length : 0;
 // rozostup rovnobežného radu toho istého typu: „po 900“, len keď je k susedom rovnaký
 function po(k, p) { const u = jednotkovy(odcitaj(p.b, p.a)), n = kolmy(u), D = k.m.prvky.filter(q => q !== p && q.typ === p.typ && q.tid === p.tid && q.pd === p.pd && Math.abs(vektorovy(u, jednotkovy(odcitaj(q.b, q.a)))) < 0.01).map(q => skalar(odcitaj(q.a, p.a), n)), vedla = [Math.min(...D.filter(d => d > 1)), -Math.max(...D.filter(d => d < -1))].filter(Number.isFinite).map(Math.round); return vedla.length && Math.max(...vedla) - Math.min(...vedla) <= 5 ? 'po ' + mm(vedla[0]) : ''; }
 

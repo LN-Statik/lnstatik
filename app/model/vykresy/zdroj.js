@@ -7,7 +7,7 @@ import {telesaModelu} from '../kolizie.js';
 import {telesaMuriva} from '../murivo.js';
 import {drevaModelu, JE_KROV} from '../dreva.js';
 import {plochyStrechy} from '../strecha.js';
-import {PODDRUHY, predpona} from '../druhy.js';
+import {nazovDruhu, predpona} from '../druhy.js';
 import {PRVKY} from '../prvky.js';
 import {druhSteny} from '../typSteny.js';
 import {podorys} from './podorys.js';
@@ -17,9 +17,9 @@ import {geometria3d} from './priestor.js';
 import {rezZakladov} from './murivoListu.js';
 import {oznacovac} from '../oznacenie.js';
 
-const NAZVY = Object.fromEntries(Object.values(PODDRUHY).flat().map(([k, n]) => [k, n])), velke = t => t[0].toUpperCase() + t.slice(1);
+const velke = t => t[0].toUpperCase() + t.slice(1);
 export const klucModelu = m => JSON.stringify([m.prvky, m.typy, m.podlazia, m.hladiny, m.rezivo, m.detaily, (m.zadanie || {}).skladby]);
-const nazovPrvku = x => NAZVY[predpona(x.znacka || '')] || velke((PRVKY.get(x.p.typ) || {}).meno || (x.p.typ === 'stena' ? 'stena' : 'prvok'));
+const nazovPrvku = x => nazovDruhu(predpona(x.znacka || '')) || velke((PRVKY.get(x.p.typ) || {}).meno || (x.p.typ === 'stena' ? 'stena' : 'prvok'));
 export const menoPrvku = x => nazovPrvku(x) + ' ' + (x.znacka || x.p.id.toUpperCase());
 
 const rozmerPrvku = x => { const Z = x.dreva.flatMap(d => (d.ram ? d.doska || {B: []} : d).B.map(q => q[1])), S = x.dreva[0].ram ? [0, x.tvar.L] : x.tvar.S; return [S[1] - S[0], Math.max(...Z) - Math.min(...Z), x.sirka].map(Math.round); };
