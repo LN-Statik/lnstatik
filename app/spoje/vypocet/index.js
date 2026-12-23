@@ -1,7 +1,7 @@
 // Celý výpočet spojov nad modelom: miesta, kovanie, čo nesedí a návrh na prázdne miesta. Beží mimo hlavného vlákna (worker.js); obrazovka ho volá len cez sluzba.js.
 //   vstup {m: {prvky, typy, podlazia, detaily, netreba}, zvyky}; výsledok sú len čísla a texty (dajú sa poslať medzi vláknami aj zo servera):
 //   {miesta: [{id, druh, popis, kl, k, pd, c, o, u, konci, vys, uhol, styk, tvar, po: [od, do] (hlavné drevo od miesta, mm), dl?: {P, u, S}, z?, tiche?, spoje: [id…], chyba: [úroveň…] (kde ešte nič nie je), netreba?, navrh: [{kod, novy?, od, diely, n, preco}]}],
-//    spoje: {j1: {m: id miesta | null, popis, kl, ur (úroveň, ktorú obsadil – pre zvyky.js), c, o, u, tvar, diely, n, s?, body?, preco ('' = sedí)}}, ms}
+//    spoje: {j1: {m: id miesta | null, popis, kl, ur (úroveň, ktorú obsadil – pre zvyky.js), c, o, u, tvar, diely, n, s?, body?, preco ('' = sedí)}}, naco: {kód: [druh miesta…]} (na čo je detail – do panelu), ms}
 // Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka vytvorVypocet() → {prepocitaj(vstup, telesá?), skus({ciele, detail}) → [{id, preco, diely, n}], miesto({k, b, detail?, s?}) → {miesto, diely?, preco}, velkosti({ciel, detail}) → [{d, preco}]}.
 import {drevaModelu} from '../../model/dreva.js';
 import {telesaModelu} from '../../model/kolizie.js';
@@ -12,6 +12,7 @@ import {dotyky, dotykMedzi} from './dotyky.js';
 import {miestaModelu, miestoZDotykov, menoKusu} from './miesta.js';
 import {osad, kontext} from './kovanie.js';
 import {chybajuce, uroven, zvykZProjektu, navrhni} from './navrh.js';
+import {nacoJe} from './naco.js';
 
 const PRI = 600, TU = 60;      // mm: dotyky ručne vybratých driev okolo miesta spoja; rozdelená stena alebo znova nakreslený väzník – to isté miesto najďalej takto
 const kluc = R => [...R].sort().join('|'), daleko = (g, b) => b ? Math.hypot(g.c[0] - b[0], g.c[1] - b[1], (g.c[2] - b[2]) / 4) : 0, najblizsie = (L, b) => L.reduce((p, g) => daleko(g, b) < daleko(p, b) ? g : p);
@@ -43,7 +44,7 @@ export function vytvorVypocet() {
       spoje[sp.id] = {m: g && X.id.has(g.id) ? g.id : null, popis: g ? g.popis : sp.k.join(' · ').toUpperCase(), kl: g ? g.kl : null, ur: g && d ? uroven(d, g) : null, c: g ? g.c : sp.b, o: g ? g.o : null, u: g ? g.u : null, tvar: g ? g.tvar : 'bod', ...r}; }
     const nic = new Set((m.netreba || []).map(kluc)), jeNic = g => nic.has(kluc(g.k)); for (const g of M) if (jeNic(g)) bez.push(g); const projekt = zvykZProjektu(dvojice, bez), skusaj = (g, d, sp) => osadenie(g, d, sp);
     const miesta = M.map(g => { const S = na.get(g.id) || [], chyba = chybajuce(g, S.map(sp => detaily.find(q => q.kod === sp.kod)).filter(Boolean)), n = jeNic(g), N = !chyba.length || g.tiche || n ? {navrh: []} : navrhni(g, chyba, {projekt, zvyky, detaily, skus: skusaj, m}); return {...lahke(g), spoje: S.map(sp => sp.id), chyba, ...(n || N.ticho ? {netreba: true} : {}), navrh: N.navrh}; });
-    return {miesta, spoje, ms: performance.now() - t0};
+    return {miesta, spoje, naco: Object.fromEntries(detaily.map(d => [d.kod, nacoJe(d.kod)]).filter(x => x[1].length)), ms: performance.now() - t0};
   }
   // cieľ = id miesta alebo spoja (spoj si nesie stranu a rozostup)
   const ciel = id => { const s = X.spoje.get(id); return s ? s : {g: X.id.get(id), sp: {}}; };

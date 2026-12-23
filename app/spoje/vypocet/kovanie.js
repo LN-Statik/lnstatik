@@ -10,6 +10,8 @@ import {PLECHY} from './plechy.js';
 import {TYCE} from './tyce.js';
 import {polohy, rovnomerne} from './rady.js';
 import {diel} from '../diely.js';
+import {STANDARD} from '../detaily.js';
+import {RAD_NA} from './naco.js';
 
 const DOSAH = 320, OD_KRAJA = 150;      // mm: v okolí sa hľadajú prekážky; prvá a posledná skrutka po výške od konca styku
 const PODPERY = new Set(['POM', 'STENA', 'DS', 'ZAKLAD']), VAZNIKY = new Set(['V', 'N', 'PN']), MURIVO = new Set(['STENA', 'ZAKLAD']);
@@ -38,7 +40,9 @@ function dvojice(g) {
   const G = new Map(); for (const d of g.D) { const q = [d.a.jed, d.b.jed].sort().join('|'); (G.get(q) || G.set(q, []).get(q)).push(d); } return [...G.values()].map(D => miestoZDotykov(D));
 }
 const deleno = (n, k) => Array.from({length: k}, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
-export const radSpoja = (det, g, spoj) => { const r = (spoj && spoj.rad) || {}, z = (det.radNa && det.radNa[g.druh]) || det.rad || {po: 1000, od: 200}; return {po: r.po || z.po, od: r.od == null ? z.od : r.od, bez: r.bez || [], navyse: r.navyse || []}; };
+// rozostup: čo má spoj sám, inak čo má detail (nezmenený detail z knižnice má na niektorých miestach iný bežný rozostup)
+const bezny = det => { const s = STANDARD.find(d => d.kod === det.kod); return s && s.rad && det.rad && s.rad.po === det.rad.po && s.rad.od === det.rad.od; };
+export const radSpoja = (det, g, spoj) => { const r = (spoj && spoj.rad) || {}, z = (bezny(det) && RAD_NA[g.druh]) || det.rad || {po: 1000, od: 200}; return {po: r.po || z.po, od: r.od == null ? z.od : r.od, bez: r.bez || [], navyse: r.navyse || []}; };
 
 // rozsah obalu po osi dl
 const poOsi = (o, {P, u}) => { const T = [0, 1].flatMap(i => [0, 1].map(j => (o[0][i] - P[0]) * u[0] + (o[1][j] - P[1]) * u[1])); return [Math.min(...T), Math.max(...T)]; };
