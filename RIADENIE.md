@@ -98,3 +98,6 @@
 - 23. 12.: bodky som overil na stenách, nie na všetkých druhoch prvkov (väzník, drevená stena, strecha). Opatrenie: `body.test.mjs` meria každý druh v 2D aj 3D.
 - 23. 12.: test appky a jadra sa púšťa z priečinka `api` – inak nenájde nastavenie skúšobnej databázy.
 - 23. 12.: úpravu kusov steny som postavil v 3D aj v pohľade na stenu a používateľ ju v 3D nechcel (zahodená časť dňa). Opatrenie: nový spôsob ovládania najprv jednou snímkou a vetou „kde to chceš mať“, až potom stavať celý.
+- 23. 12.: úchopy koncov väzníka som overil, či ležia na dreve, ale nie, či sa po ťahu drevo naozaj zmení – ťahal sa skrytý koniec čiary. Opatrenie: test prejde každým úchopom celú dráhu a meria to, čo vidno (`kreslenie-krovu.test.mjs`).
+- 23. 12.: biele podfarbenie som odstránil na výkrese a to isté tmavé na ploche si musel používateľ pýtať zvlášť. Opatrenie: keď niečo odmietne na jednom mieste, hneď prejsť všetky miesta, kde to je.
+- 23. 12.: duté konce reziva v rohu valby neodhalil žiadny test, lebo merali len obrysy. Opatrenie: každé teleso sa kontroluje ako uzavreté (`kontrola-telies.mjs`) v testoch aj po každom kroku diagnostiky.

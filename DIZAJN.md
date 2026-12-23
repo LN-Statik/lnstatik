@@ -34,3 +34,4 @@
 - Nápoveda (22. 12.): názov tučne, pod ním najviac 3–4 krátke kroky, klávesy ako štítky; žiadna tabuľka prehliadača.
 - Čísla na ploche (presahy, sklony strechy – 22. 12. používateľ: „menej nápadne a decentne“): 11 px, sivé, bez pozadia, pozdĺž hrany ako kóta; rozsvietia sa až pod kurzorom.
 - Dolná lišta 1120 × 52 (22. 12.): prichytenie, orto, uhol a mriežka vo vyskakovacej lište nad jednou ikonou; krok uhla, podlažie, kolízie a celý pohľad vidno vždy.
+- **Značky, čísla a popisy nemajú podfarbenie** – ani biele na papieri, ani tmavé na ploche (23. 12. používateľ: „zakrýva to veľkú časť strechy“, „nedávajme ich tam“). Čitateľnosť rieši miesto: číslo stojí vedľa svojej značky, popisy sa značkám aj sebe vyhnú (`model/ramy.js`), text cez text je chyba. Stav spoja je tenký krúžok okolo značky: červený = nesedí alebo chýba, biely = vybratá.

@@ -15,5 +15,14 @@ Pravidlá tvaru väzníka v appke a z čoho sú. Čísla sú počty kusov z výr
 - Zdvihnutý odkvap bez vlastnej zvislice ju dostane nad vonkajšou podperou (aspoň dvojnásobok šírky diagonály).
 - Stráži `vazniky.test.mjs`: 720 rôznych odkvapov (výška, sklon, uloženie na SP aj HP) a 16 valieb – nič cez nič, každý uzol podopretý.
 
+## Kreslenie a úprava (platí pre väzníky aj klasický krov)
+23. 12. používateľ: „orto nie vždy fungovali, záchytné body boli čudné a vždy iné, hlavne ak som už niečo pridal a chcel upraviť“.
+- **Orto je vždy rovno.** Bod pod kurzorom, ktorý leží vedľa, určí len dĺžku (vedie k nemu vodiaca čiara), smer nezmení. Nárožný, nárožná a úžľabná krokva idú po hrane strechy, orto ich nemení.
+- **Záchytné body majú poradie** (`zakazka/prichytenieKrovu.js`): 1. rohy domu a čiary používateľa, 2. stredy strán, osi priečnych stien, hrebeň a nárožia, 3. líca, odkvap, podpery, 4. hotový krov (až pri druhom bode). To isté miesto kurzora chytí vždy ten istý bod, aj keď pribudnú väzníky. Číslo pri kurzore je vzdialenosť od rohu domu.
+- **Vodiaca čiara** ide len z bodu, pri ktorom kurzor postál.
+- **Ťahanie konca:** za kurzorom ide koniec, ktorý vidno. Kde ho niečo drží, ostane stáť a popis to povie (po okraj strechy, po zlom strechy, na pomúrnici, na PN1, kratší nejde) – model sa vtedy nezmení. Príliš krátky väzník sa neuloží.
+- **Ťahanie stredu** posúva nabok; z čiar chytá len rovnobežné, susedný väzník nie.
+- Stráži `kreslenie-krovu.test.mjs` (náhodné kurzory, celé dráhy koncov, obrazovka 2D aj 3D).
+
 ## Čo je OVERIŤ
 Výplň je tvar, nie posudok – prierezy, styčníkové dosky a potrebu stuženia určí až statika.

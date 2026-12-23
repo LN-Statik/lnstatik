@@ -16,6 +16,8 @@ Priestor **Výkres** je tretí pohľad vedľa 2D a 3D: biele listy papiera, na k
 - **Pečiatka sa vyplní sama** z projektu a z listu (mierky, dátum, číslo listu). Prepísané pole platí, prázdne = znova samo. Pri viacerých mierkach sa vypíšu všetky, keď sa zmestia celé, inak len hlavná (23. 12. používateľ: „1:… nie je dobre riešené“); každý pohľad má svoju pri názve [5][8].
 - **Kóta patrí k pohľadu**, ukazuje skutočné mm modelu a ide za prvkom, ktorý meria. Keď bod v modeli zmizne, sčervenie a má otáznik. Zmiznutý prvok nechá na liste rámik s vetou.
 - **Čo vidno, to sa vytlačí:** obrazovka aj PDF sa kreslia z jedného zoznamu tvarov v mm papiera, tým istým písmom.
+- **3D pohľad stojí na mieste:** pri prepnutí častí v „Ukázať“ ostane starý obrázok presne tam, kde bol, kým nie je hotový nový – nič sa nenaťahuje ani neposkočí (23. 12. používateľ).
+- **Značky spojov a texty nemajú biele pozadie** a navzájom sa nezakrývajú; keď niet miesta, menšia značka alebo číslo ide vedľa.
 - **Zoznam listov je pri každom otvorení rozbalený** (23. 12. používateľ), zbalí sa šípkou.
 - **Okno a dvere na pohľade drevenej steny** sú len podfarbené pole s názvom a rozmerom – bez rámu, krídel a kľučky (23. 12. používateľ: „hneď na prvý pohľad zrejmé, že je to otvor“ a „krídlo, dvere a okná tam nedávaj, aby to nemýlilo, či je to ešte drevo alebo nie“). Rovnako v okne steny; v 3D ostáva tabuľa a krídlo, okno modrasté a dvere sivé („v 3D nechaj tak, ako bolo“).
 - Prvý list vznikne až prvou zmenou; starý projekt bez výkresov sa neotvorí inak.

@@ -2,6 +2,8 @@
 
 Čo je v appke, odkiaľ sú predvolené čísla a prečo sa krov správa tak, ako sa správa. Všetky čísla sa dajú zmeniť v pravom paneli; statika ani spoje tu nie sú.
 
+Kreslenie, záchytné body a ťahanie koncov: `VAZNIKY.md` (platí rovnako).
+
 ## Pojmy → čo to je v appke
 | Pojem | V appke |
 |---|---|

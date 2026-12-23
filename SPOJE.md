@@ -7,6 +7,7 @@ Základ je systém používateľa: značky v pôdoryse, kódy detailov, knižnic
 - Kód má v zákazke jeden obsah. Iný obsah = zmena celého kódu (`zmen`) alebo ďalšie číslo pre vybraté (`variant`); keď taký detail už je, použije sa jeho kód.
 - Nikdy neodmietne. Čo nesadne, je v „nesedí“ s krátkou vetou („chýba 12 mm pomúrnice“, „prekáža N5“, „skrutka trčí 7 mm“, „kotva je krátka – na stene S1 drží len 41 mm“, „hore sa nedotýkajú“, „drevá sa nedotýkajú“, „jedno z driev už nie je“).
 - Zmazané drevo: spoj ostane červený. Keď na to isté miesto príde rovnaké drevo (znova nakreslený väzník, rozdelená stena), chytí sa ho sám. Kópia dreva bez opory = nové miesto bledo; kópia celku = spoje idú s ním. Zrkadlenie otočí aj stranu.
+- Značka je len kresba a číslo vedľa nej, bez podfarbenia (plocha, 3D aj výkres). Stav ukazuje tenký krúžok okolo: červený = nesedí alebo bez spoja, biely = vybratá.
 - „Netreba“ na jednom mieste platí pre všetky rovnaké.
 - Tiché (nehlási sa ako bez spoja, spoj sa tam dá dať ručne): stena na stene, pomúrnica na pomúrnici, zavetrenie a rebrík na pomúrnici či stene, krokva vedľa konca námetku.
 - Keď bežný detail nesadne, návrh skúsi náhradný (kratšia skrutka, jeden uholník namiesto dvoch). Overené na 13 skutočných strechách: 1 483 miest, 8 bez návrhu.
