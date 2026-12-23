@@ -2,11 +2,12 @@
 import {drevaModelu, predvolenyTyp, platneTypy} from '../../app/model/dreva.js';
 import {telesaModelu, kolizie, prienikyVnutri} from '../../app/model/kolizie.js';
 import {osadStrechu} from '../../app/model/odkvap.js';
-import {platneRezivo} from '../../app/model/delenie.js';
+import {platneRezivo, deleniePasov} from '../../app/model/delenie.js';
 import {navrhKrovu} from '../../app/zakazka/kreslenieKrovu.js';
 import {kontrolaVaznikov} from '../../app/model/kontrolaVaznikov.js';
 import {plochyStrechy} from '../../app/model/strecha.js';
 import {rovinaNad} from '../../app/model/nadvaznost.js';
+import {vyskaV} from '../../app/model/pasy.js';
 import {plocha} from '../../app/model/rovina.js';
 
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d)); } };
@@ -48,6 +49,16 @@ const TL = (X, Y, x, y) => [[0, 0], [X, 0], [X, y], [x, y], [x, Y], [0, Y]], TT 
   over('dve časti cez nízke úžľabie: prút nejde cez pás', U, [0, 6400], [22000, 6400]); const T = dom(TT(20000, 14000, 6000, 12000, 8000), vsade(TT(20000, 14000, 6000, 12000, 8000), 25), {presah: 0}); over('T strecha tesne nad odkvapom: väzník končí pod vyššou časťou', T, [0, 7900], [20000, 7900], {hp: 170, dp: 145}, x => x.tvar.S[0] > 5000 && x.tvar.S[1] < 13000);
   over('krátky kraj pri štíte: zvislica nepretŕča cez strechu', dom(obd(18000, 10000), vsade(obd(18000, 10000), 45), {presah: 300}), [0, 200], [18000, 200], {t: 90});
 }
+{ // steny rôznej výšky: dolný pás po stenách (schody.js)
+  const stupen = (v, a = [3000, 0], b = [3000, 9000], o = {}, typ = {}) => { const m = dom(obd(12000, 9000), [sk(30), ST, sk(30), ST], {v, presah: 500, ...o}); return {m, x: jeden(m, a, b, typ)}; }, dole = (x, s) => Math.min(...x.dreva.filter(d => d.meno === 'dp' && s >= rozpatie(d.B)[0] && s <= rozpatie(d.B)[1]).map(d => Math.min(...d.B.map(p => p[1]))));
+  const doSteny = (m, x) => kolizie(m.prvky, nula, [x]).filter(c => c.a === x.p.id || c.b === x.p.id);
+  for (const uloz of ['sp', 'hp']) { const {m, x} = stupen([2155, 2755, 2755, 2755], undefined, undefined, {uloz}), z = porusenia(strechaM(m), x); chk('schod ' + uloz + ': leží na oboch stenách, bez kolízie so stenou', !z.length && Math.abs(dole(x, 150) - 2200) < 1 && Math.abs(vyskaV(x.tvar.G, 8850) - 2800) < 1 && !doSteny(m, x).length, [z, dole(x, 150), doSteny(m, x)]);
+    const vodorovny = x.dreva.filter(d => d.meno === 'dp').map(d => rozpatie(d.B)).find(q => q[0] < 1000); chk('schod ' + uloz + ': nižší pás ide popod šikmý kus až k stene s vôľou 10', Math.abs(vodorovny[1] - 8690) < 1, vodorovny); }
+  const v3 = stupen([2355, 2755, 2355, 2755], undefined, undefined, {vnutri: [[[0, 5000], [12000, 5000], 2755]]}); chk('schod: vyššia vnútorná stena – pás ide ponad ňu', !doSteny(v3.m, v3.x).length && Math.abs(vyskaV(v3.x.tvar.G, 5000) - 2800) < 1 && !porusenia(strechaM(v3.m), v3.x).length, [doSteny(v3.m, v3.x), v3.x.tvar.G]);
+  const v4 = stupen([2755, 2755, 2755, 2755], undefined, undefined, {vnutri: [[[0, 5000], [12000, 5000], 2600]]}); chk('schod: nižšia priečka pás nemení', v4.x.tvar.G.length === 2, v4.x.tvar.G); const v5 = stupen([2735, 2755, 2755, 2755]); chk('schod: rozdiel do 30 mm bez schodu', v5.x.tvar.G.length === 2 && v5.x.tvar.z0 === 2800, v5.x.tvar.G);
+  const v6 = stupen([2155, 2755, 2755, 2755], undefined, undefined, {}, {sch: undefined}); chk('bez voľby ostáva pás rovný na vyššej stene (staršie projekty)', v6.x.tvar.G.length === 2 && v6.x.tvar.z0 === 2800, v6.x.tvar.G);
+  const uh = stupen([2155, 2755, 2755, 2755], undefined, undefined, {}, {schu: 45, schv: 25}).x; chk('schod: sklon šikmého kusu a vôľa pri stene z typu', Math.abs(uh.tvar.G[2][0] - uh.tvar.G[1][0] - 600) < 1 && uh.dreva.some(d => d.meno === 'dp' && Math.abs(rozpatie(d.B)[1] - 8675) < 1), uh.tvar.G); const del = deleniePasov(uh, platneRezivo()).find(q => q.pas === 'dp'); chk('schod: kusy reziva nižšieho pásu sú po stenu', del && Math.abs(del.L - 9175) < 2 && del.kusy.reduce((a, b) => a + b, 0) === del.L, del); chk('schod: čísla typu prežijú otvorenie súboru', JSON.stringify(platneTypy([{...predvolenyTyp('vaznik'), id: 'V1', schu: 45}])[0]).includes('"sch":1') && platneTypy([{...predvolenyTyp('vaznik'), id: 'V1', schu: 45}])[0].schu === 45);
+}
 { // valbový koniec: nárožné a námetky
   const tg = u => Math.tan(u * Math.PI / 180), koniec = (X, Y, H, o = {}, t = [45, 45, 45], xc = 2600) => { const m = dom(obd(X, Y), H.map(sk), o); m.typy = [{...predvolenyTyp('vaznik'), id: 'V1', t: t[0]}, {...predvolenyTyp('vaznik', 'N'), id: 'N1', t: t[1]}, {...predvolenyTyp('vaznik', 'PN'), id: 'PN1', t: t[2]}]; const y0 = Math.round(xc * tg(H[3]) / tg(H[0])), y1 = Math.round(Y - xc * tg(H[3]) / tg(H[2]));
     const v = kresli(m, 'V', [xc, 0], [xc, Y]), pn = [...kresli(m, 'PN', [0, 0], [xc, y0]), ...kresli(m, 'PN', [0, Y], [xc, y1])], ys = Math.round((y0 + y1) / 2); return {m, y0, y1, v, pn, n: [...(y1 - y0 > 400 ? kresli(m, 'N', [0, ys], [xc, ys]) : []), ...kresli(m, 'N', [0, Math.round(y0 * 0.4)], [Math.round(xc * 0.4), Math.round(y0 * 0.4)]), ...kresli(m, 'N', [Math.round(xc * 0.4), 0], [Math.round(xc * 0.4), Math.round(y0 * 0.4)])]}; };
@@ -80,7 +91,8 @@ const TL = (X, Y, x, y) => [[0, 0], [X, 0], [X, y], [x, y], [x, Y], [0, Y]], TT 
   oprav(m, /vysoký/); chk('kontrola: rozdelený väzník – ešte rezivá pod čiapky', !vety(m).some(t => /vysoký/.test(t)) && vety(m).some(t => /nie sú rezivá/.test(t)), vety(m)); oprav(m, /rezivá/); chk('kontrola: rezivá pridané', !vety(m).length && !prieniky(m).length, [vety(m), prieniky(m)]);
   m.typy.push({...kopia(m.typy.find(t => t.id === 'V1')), id: 'V7'}); m.prvky.find(p => p.id === rad[0]).tid = 'V7'; chk('kontrola: rovnaké typy', vety(m).join() === 'Typy V1, V7 sú rovnaké.', vety(m)); oprav(m, /rovnaké/); chk('kontrola: typy zlúčené', !m.typy.some(t => t.id === 'V7') && m.prvky.find(p => p.id === rad[0]).tid === 'V1');
   const bez = dom(obd(12000, 8000), [sk(30), ST, sk(30), ST], {bez: [2]}); kresli(bez, 'V', [3000, 0], [3000, 8000]); chk('kontrola: chýba stena – jedna podpera', vety(bez).join() === 'V1 má len jednu podperu.', vety(bez));
-  const nerovne = dom(obd(12000, 8000), [sk(30), ST, sk(30), ST], {v: [2755, 2755, 2600, 2755]}); kresli(nerovne, 'V', [3000, 0], [3000, 8000]); chk('kontrola: nižšia stena – medzera', vety(nerovne).some(t => /medzera 155/.test(t)), vety(nerovne));
+  const nerovne = dom(obd(12000, 8000), [sk(30), ST, sk(30), ST], {v: [2755, 2755, 2600, 2755]}); kresli(nerovne, 'V', [3000, 0], [3000, 8000]); chk('kontrola: nižšia stena – nový typ má dolný pás po stenách', !vety(nerovne).length, vety(nerovne)); delete nerovne.typy.find(t => t.id === 'V1').sch;
+  chk('kontrola: nižšia stena – starší typ má medzeru', vety(nerovne).join() === 'V1 neleží na krajnej stene – medzera 155.', vety(nerovne)); oprav(nerovne, /medzera/); chk('kontrola: dolný pás po stenách opraví medzeru', !vety(nerovne).length, vety(nerovne));
   const mimo = dom(obd(12000, 8000), [sk(30), ST, sk(30), ST]); mimo.prvky.push({id: 'v1', typ: 'vaznik', pd: 'p1', hl: 'h1', a: [20000, 0], b: [20000, 8000], tid: 'V1'}); chk('kontrola: väzník mimo strechy', vety(mimo).join() === 'V1: Nad väzníkom nie je strešná rovina.', vety(mimo));
 }
 console.log(`VAZNIKY: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);

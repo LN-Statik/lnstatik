@@ -30,7 +30,7 @@ async function obrazPdf({s, v, rgb}) { const r = s * 3, o = new Uint8Array((r + 
 
 export async function pdf({strany, obrazky = new Map(), nazov = ''}) {
   const casti = [], poz = [0], objekty = [], novy = () => objekty.push(null), daj = (i, slovnik, data = null) => { objekty[i - 1] = [slovnik, data]; return i; }, pridaj = (sl, d) => daj(novy(), sl, d);
-  const katalog = novy(), stranky = novy(), O = new Map(), pouzite = new Set();
+  const katalog = novy(), stranky = novy(), O = new Map();
   for (const [k, o] of obrazky) { const d = await obrazPdf(o); O.set(k, {meno: 'O' + O.size, i: pridaj(`/Type /XObject /Subtype /Image /Width ${o.s} /Height ${o.v} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 3 /Columns ${o.s} >>`, d)}); }
   // písmo: zložené (Identity-H), glyfy = kódy, mapa späť na znaky
   const F = {}; for (const r of REZY) { const {default: P} = await import(`../../vendor/pismo/geist-${r}.js`), ram = RAM[r].join(' '), znaky = [...ZNAKY], mapy = []; for (let i = 0; i < znaky.length; i += 100) { const L = znaky.slice(i, i + 100); mapy.push(`${L.length} beginbfchar\n${L.map((z, j) => `<${hex2(i + j + 1)}> <${[...z].flatMap(x => [...Array(x.length)].map((_, k) => hex2(x.charCodeAt(k)))).join('')}>`).join('\n')}\nendbfchar`); }

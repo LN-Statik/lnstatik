@@ -28,6 +28,7 @@ export function kusyPasu(L, uzly, r, dolny = false, volba = null) {
 export function deleniePasov(x, r) {
   if (!x.tvar || !x.tvar.W) return []; const t = x.tvar, out = [];
   const cast = (T, C, pas, vysky, volba, ciapka) => C.slice(1).forEach((B, i) => { let A = C[i]; const zn = pas === 'hp' ? -1 : 1, sp = pas === 'hp' && (T.spicky || []).filter(q => q.useky.includes(i)); for (const q of sp || []) if (q.vlavo) B = [q.s, q.z]; else A = [q.s, q.z];
+    for (const q of pas === 'dp' && T.schod || []) if (q.nizsi === i + 1) { if (q.vpravo) A = [q.kraj, A[1]]; else B = [q.kraj, B[1]]; }      // nižší pás ide popod schod až k stene
     const e = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(...e), u = [e[0] / L, e[1] / L], m = [-u[1] * zn, u[0] * zn], U = [...T.uzly.h, ...T.uzly.d].filter(q => (pas === 'hp') === T.uzly.h.includes(q)).map(q => (q.s - A[0]) * u[0] + (q.z - A[1]) * u[1]).filter(l => l > 0 && l < L);
     const vl = Array.isArray(volba) ? volba.filter(q => q[0] === i && q[1] < L).map(q => q[1]).sort((a, b) => a - b) : null, S = vl && vl.length ? vl : kusyPasu(L, U, r, pas === 'dp', C.length === 2 ? volba : null); if (!S.length) return;
     out.push({pas, usek: i, ciapka, L: Math.round(L), zac: A, spoje: S.map(l => { const P = [A[0] + u[0] * l, A[1] + u[1] * l]; return {l, A: P, B: [P[0] + m[0] * vysky[i], P[1] + m[1] * vysky[i]]}; }), kusy: [...S, L].map((s, j) => Math.round(s - (j ? S[j - 1] : 0)))}); });

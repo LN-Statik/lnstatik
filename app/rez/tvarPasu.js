@@ -1,7 +1,7 @@
 // Tvar celého pásu jedným klikom (22. 12. používateľ: „spodný pás zvykne vyzerať aj takto… aby to išlo ľahko urobiť“, „niekedy treba spraviť oblúkový spodný pás alebo aj horný“).
 //   Dolný leží na stenách a dvíha sa až medzi nimi: rovný · do špica · s vodorovnou časťou v strede · oblúk. Horný: podľa strechy · oblúk pod ňou (nikdy nad strešnú rovinu).
 //   Zapisuje sa ako obyčajné lomy typu (dl, hl), takže body sa dajú ďalej ťahať; iný tvar = null (žiadna voľba nesvieti). Oblúk = kruhový, z rovných kusov s lomami na oblúku.
-// Vlastník: tento súbor; zvonka TVARY[pás], tvarPasu(x, pás) → {tvar, zdvih, sirka, kusy} | null (nedá sa), nastavTvarPasu(m, x, pás, {tvar, zdvih?, sirka?, kusy?}).
+// Vlastník: tento súbor; zvonka TVARY[pás], tvarPasu(x, pás) → {tvar, zdvih, sirka, kusy} | null (nedá sa – jedna podpera alebo pás so schodom po stenách), nastavTvarPasu(m, x, pás, {tvar, zdvih?, sirka?, kusy?}).
 import {vyskaV} from '../model/pasy.js';
 import {typVModeli, fZ} from './druhy.js';
 
@@ -11,7 +11,7 @@ const TOL = 2, KUSY = 8, MAX_KUSOV = 24, na = (v, k) => Math.max(k, Math.round(v
 const obluk = (c, h) => { const R = (c * c + h * h) / (2 * h); return u => Math.sqrt(Math.max(0, R * R - u * u)) - (R - h); };
 
 function rozsah(x, pas) {
-  if (pas === 'dp') { const O = x.tvar.opory; if (O.length < 2) return null; const l = Math.min(...O.map(o => o.s1)), p = Math.max(...O.map(o => o.s0)); return p - l > 400 ? [l, p] : null; }
+  if (pas === 'dp') { const O = x.tvar.opory; if (O.length < 2 || x.tvar.Gz.length > 2) return null; const l = Math.min(...O.map(o => o.s1)), p = Math.max(...O.map(o => o.s0)); return p - l > 400 ? [l, p] : null; }
   const H = x.tvar.H; return [H[0][0], H[H.length - 1][0]];
 }
 // lomy tvaru: [miesto, d]; d = zdvih dolného pásu alebo o koľko je horný pod strechou

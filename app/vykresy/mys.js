@@ -13,7 +13,7 @@ import {rohyTextu, naUsecke} from '../model/vykresy/tvary.js';
 import {vnutri} from '../model/vykresy/zakryvanie.js';
 import {PAPIER} from '../model/vykresy/kresbaListu.js';
 
-const DOSAH = 6, UCHOP = 8, POHYB = 4, CHYT = 7, DVOJKLIK = 400, KRAJ = 5;      // px: zásah kresby, úchopu, začiatok ťahania, prichytenie; ms; najmenší výrez v mm papiera
+const DOSAH = 6, UCHOP = 8, POHYB = 4, CHYT = 7, KRAJ = 5;      // px: zásah kresby, úchopu, začiatok ťahania, prichytenie; najmenší výrez v mm papiera
 const mm = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK');
 const vRame = ([x, y], r, o = 0) => x >= r[0] - o && x <= r[2] + o && y >= r[1] - o && y <= r[3] + o;
 // kresba podľa vzdialenosti od čiar a textov, ostatné podľa obdĺžnika; navrchu pečiatka, tabuľky, kresba, potom najmenší pohľad pod kurzorom
@@ -41,7 +41,7 @@ export function mys(A, pisanie, CH) {
   }
   // úchop kresby: chytá sa na to isté ako pri kreslení; mení sa len kresba v tej istej rovine. Napísané číslo je dĺžka v rovine kresby, pri polohe kóty odstup v mm na papieri
   function tahajKresbu(u, px, py) {
-    const p = jediny(), id = p.id, q0 = aktualna(p), R = u.R, poloha = p.typ === 'kota' && u.k === 'v2', i = +u.k.slice(1), jednotka = poloha ? R.m : R === PAPIER ? PAPIER.m : 1;
+    const p = jediny(), id = p.id, q0 = aktualna(p), R = u.R, poloha = p.typ === 'kota' && u.k === 'v2', jednotka = poloha ? R.m : R === PAPIER ? PAPIER.m : 1;
     zacni(px, py, (d, P) => {
       const [x, y] = A.naPx(P), K0 = zPapiera(R, P), c = poloha ? CH.poloha(R, {...q0, body: [q0.body[0], q0.body[1], K0]}, x, y, rad(A.l().prvky, id)) : CH.bod(R, x, y, {a: u.pevny === u.bod ? null : u.pevny, bez: id}), dl = pisane ? parseFloat(pisane.replace(',', '.')) * jednotka || null : null; znak = c.znak && [c.znak, naPapier(R, c.q)]; vod = c.vod.map(V => V.map(q => naPapier(R, q)));
       return l => {

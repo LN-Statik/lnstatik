@@ -4,15 +4,15 @@
 //   Rám leží na osi steny a hrúbka steny = hĺbka stojky, takže rohy, líce, úchopy, strecha nad stenami aj podpery krovu platia rovno pre rám; vrstvy (skladby typu) sú po stranách a nič nenesú.
 // Vlastník: tento súbor; zvonka ramy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, znacka, von, dreva (kluc = kľúč kusu, rozmer), tvar, chyby, konce, raster [osi], smer (1 | −1, odkiaľ raster ide)}], znackaSteny(w, typy), ocislujSteny(prvky, typy, znova?), vonkajsia(w, steny) → 1 | −1, dosadRohy(prvky), platneSteny(m),
 //   zmenTyp(prvky, typy, w, tid), upravTyp(m, id, fn(typ)) (zmena skladby – platí pre všetky steny typu), novyTyp(m, vzor) → typ, deliaceMiesta(x) → [s], cislaKusov(V) → Map(drevo → číslo), hmotnost(x) → kg, stuzenie(x) → {useky: [[od, do, ráta sa]], dlzka}.
-import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, dlzka} from './rovina.js';
+import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik} from './rovina.js';
 import {telesaStien, koniecSteny, rozsahRamu, rohyDriev} from './steny.js';
 import {jeDrevena, typSteny, vsetkyTypy, PREDPONA_STENY} from './typSteny.js';
 import {ramSteny, osiRastra} from './ram.js';
-import {chybyOtvorov, platneOtvory, useky} from './otvory.js';
+import {platneOtvory, useky} from './otvory.js';
 import {zmenHrubku} from './upravy.js';
 import {pamat} from './pamat.js';
 
-const mm = v => Math.round(v).toLocaleString('sk-SK'), dl = w => dlzka(odcitaj(w.b, w.a)), smer = w => jednotkovy(odcitaj(w.b, w.a)), dva = n => String(n).padStart(2, '0');
+const mm = v => Math.round(v).toLocaleString('sk-SK'), smer = w => jednotkovy(odcitaj(w.b, w.a)), dva = n => String(n).padStart(2, '0');
 export const znackaSteny = (w, typy) => typSteny(typy, w.tid).pred + dva(w.c || 0);
 
 // čísla značiek: každá stena má svoje a drží si ho (zmazanie ani presun ich nepomenia); nová alebo skopírovaná dostane ďalšie voľné. znova = všetky odznova v poradí zľava dole okolo domu
