@@ -4,7 +4,7 @@
 import {plus} from '../model/rovina.js';
 import {useky, podlaPolohy, idOtvoru, chybyOtvorov} from '../model/otvory.js';
 import {druhSteny} from '../model/typSteny.js';
-import {textNaPloche} from './text3d.js';
+import {PISMO} from './popisy3d.js';
 import {dosky} from './doska.js';
 import {obrys} from '../model/obrys.js';
 import {vrstvySteny} from '../model/oplastenie.js';
@@ -13,7 +13,7 @@ import {poleOtvoru, znackaOtvoru} from '../model/znackaOtvoru.js';
 import {os, zber, plocha, murivo} from './murivo3d.js';
 import {tvar, klucDreva} from './tvary.js';
 
-const M = 0.001, E = 0.5, ZNACKA = {vp: 220, od: 70}, FARBA_ZNACKY = 0xD9C6A3;      // značka steny rovnaká ako značka väzby
+const M = 0.001, E = 0.5, ZNACKA = {vp: PISMO, od: 70};
 // pôdorys drevenej steny: obrys rámu prerušený otvormi a stojky, ktoré stoja na prahu (skrátené pri okne nie sú vidno – je tam značka okna)
 function podorysRamu(x) {
   const w = x.p, {bod} = os(w), [L0, L1] = x.tvar.S, h = w.t / 2, z = x.tvar.vrch, V = zber(), S = zber(), O = podlaPolohy(w);
@@ -48,7 +48,7 @@ export function kresliSteny(c) {
       if (opl) for (const q of vrstvySteny(x, c.V, c.skladby)) for (const T of c.daj('l' + JSON.stringify([kde(w), q, c.z(w)]), () => doskaVrstvy(w, q, c.z(w)).map(tvar))) c.pridaj(T, vyb ? MAT.vyberPom : MAT.opl, vyb ? HRANA.vyberDreva : c.nad(w.id) ? HRANA.nadDreva : HRANA.opl, w.id, w, 'opl'); continue; }
     const L = vrstvySteny(x, c.V, c.skladby), z = x.tvar.vrch; if (L.length) c.pridaj(c.daj('v' + JSON.stringify([kde(w), L, z]), () => tvar({ciary: L.flatMap(q => ciaryVrstvy(w, q, z + 1))})), null, vyb ? hrana : HRANA.vrstva, w.id, w, 'dstena');
     const [vypln, stojky] = c.daj('r' + klucDreva(x.dreva) + JSON.stringify([kde(w), x.tvar.S, z]), () => { const r = podorysRamu(x); return [tvar(r.vypln), tvar(r.stojky)]; }); c.pridaj(vypln, vyb ? MAT.vyberVyplne : MAT.vypln, hrana, w.id, w, 'dstena'); c.pridaj(stojky, drevo, hrana, w.id, w, 'dstena');
-    const q = znackaSteny(x, c.V, {...ZNACKA, siaha: zn => Math.max(w.t / 2, ...L.filter(l => l.zn === zn).map(l => l.d1))}); c.objekt(c.daj('z' + JSON.stringify([q, z]), () => { const o = textNaPloche(q, z + 100, FARBA_ZNACKY); o.userData.znacka = q.t; return o; })); }
+    const q = znackaSteny(x, c.V, {...ZNACKA, siaha: zn => Math.max(w.t / 2, ...L.filter(l => l.zn === zn).map(l => l.d1))}); c.popisy.push({q, z, pd: c.pd(w.pd)}); }
   for (const w of c.prvky) { if (w.typ !== 'stena' || !w.otvory || !c.viditelny(w, druhSteny(w)) || !c.viditelny(w, 'otvor')) continue; const x = ramy.get(w.id), zle = new Set((x ? x.chyby.filter(q => !q.info) : chybyOtvorov(w, ...c.rozsah(w), w.v)).map(q => q.o));
     for (const o of w.otvory) { const id = idOtvoru(w, o), vyb = c.vyber(id) || c.vyber(w.id), hrana = vyb ? HRANA.vyber : zle.has(o.id) ? HRANA.kolizia : c.nad(id) ? HRANA.nad : HRANA.otvor;
       const [T, symbol] = c.daj('n' + JSON.stringify([w.a, w.b, w.t, w.v, w.pom, o, c.z(w), pohlad]), () => { const r = tvarOtvoru(w, o, c.z(w), pohlad); return [tvar(r), r.symbol.length ? tvar({ciary: r.symbol}) : null]; });
