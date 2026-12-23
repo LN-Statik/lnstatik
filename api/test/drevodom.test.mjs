@@ -15,7 +15,7 @@ import {vrstvySteny, doskySteny, vykazVrstiev} from '../../app/model/oplastenie.
 import {posunPrvky} from '../../app/model/posun.js';
 import {kopirujPrvky, kopirovatelne} from '../../app/model/kopia.js';
 import {zmazVybrate} from '../../app/model/zmazanie.js';
-import {kvadre} from '../../app/model/otvory.js';
+import {kvadre, premenOtvor} from '../../app/model/otvory.js';
 import {podklady} from '../../app/model/podklad.js';
 import {novaStrecha, vyskaOdkvapu} from '../../app/model/odkvap.js';
 import {doplnModel} from '../../app/projekt/model.js';
@@ -117,6 +117,7 @@ const R0 = (P, typy = []) => ramy(P, typy, PD), najdi = (R, id) => R.find(x => x
   const P = dom({otvory: [otvor('o1', 'okno', 2000, 900, 900, 1200)]}), stred = (w, o) => { const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), s = o.s + o.w / 2; return [w.a[0] + (w.b[0] - w.a[0]) / L * s, w.a[1] + (w.b[1] - w.a[1]) / L * s].map(Math.round); }, kde = () => J(stred(P[0], P[0].otvory[0])), pred = kde();
   posunKoniec(P, P[0], 'a', [-1500, 0]); chk('predĺženie začiatku steny: okno ostane na mieste', kde() === pred && P[0].otvory[0].s === 3500); posunRovnobezne(P, P[1], -400); chk('posun susednej steny: okno ostane na mieste', kde() === pred);
   posunPrvky(P, ['s1'], [500, 200]); chk('posun steny: okno ide s ňou', P[0].otvory[0].s === 3500); posunPrvky(P, ['s1:o1'], [300, 50]); chk('posun samotného okna: po stene', P[0].otvory[0].s === 3800);
+  const D = [st('s1', [0, 0], [8000, 0], {otvory: [otvor('o1', 'dvere', 1000, 900, 0, 2100)]})], dv = f => { const Q = kopia(D); premenOtvor(Q, 's1:o1', f); const o = Q[0].otvory[0]; return [o.s, o.zav, o.str]; }; chk('zrkadlené a otočené dvere: pánty a strana otvárania', J([[4000, 90], [0, 0], [0, 45]].map(([x, a]) => dv(p => zrkT(a)([p[0] - x, p[1]]).map((v, i) => v + (i ? 0 : x))))) === J([[6100, 'b', 1], [1000, 'a', -1], [-450, 'a', 1]]) && J(dv(p => [8000 - p[0], -p[1]])) === J([6100, 'b', -1]), J([dv(zrkT(0)), dv(zrkT(45))]));
   const Q = dom({otvory: [otvor('o1', 'okno', 2000, 900, 900, 1200)]}); ocislujSteny(Q, []); const [n] = kopirujPrvky(Q, ['s1'], [0, 9000], []), k = Q.find(p => p.id === n); chk('kópia drevenej steny: nová značka aj s oknom', k.c === 5 && k.otvory.length === 1 && Q[0].c === 1); const nove = kopirujPrvky(Q, ['s2:o1'], [0, 1500], []); chk('kópia okna = ďalšie okno v tej istej stene', J(nove) === '["s2:o2"]' && Q[1].otvory[1].s === 3500 && kopirovatelne(Q, ['s2:o1']).length === 1);
   const M = M0(Q); zmazVybrate(M, ['s2:o1', 's3']); chk('zmazanie okna a steny', M.prvky.find(p => p.id === 's2').otvory.length === 1 && !M.prvky.some(p => p.id === 's3'));
 }
