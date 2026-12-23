@@ -5,7 +5,12 @@ import {prienikyVnutri} from '../../app/model/kolizie.js';
 import {dosadnutie, TYP_KROVU} from '../../app/model/krov.js';
 import {hore, spodok} from '../../app/model/vazba.js';
 import {vzorRadu, zadajRad, zalozPlnu} from '../../app/model/plneVazby.js';
-import {rozmerDreva} from '../../app/model/vykaz.js';
+import {rozmerDreva, vykazReziva} from '../../app/model/vykaz.js';
+import {platneRezivo} from '../../app/model/delenie.js';
+import {presahyVaznice, predlz} from '../../app/model/vaznica.js';
+import {NOSNIK, NOSNIK0, vyskyNosnika, zadajVysku, nastavVrch} from '../../app/model/nosnik.js';
+import {doSteny, nadStlpom, podKrovom} from '../../app/model/podopretie.js';
+import {osadStrechu} from '../../app/model/odkvap.js';
 import {navrhKrovu} from '../../app/zakazka/kreslenieKrovu.js';
 import {doplnModel} from '../../app/projekt/model.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
@@ -70,6 +75,23 @@ const cele = (n, m) => { const K = kol(m), L = kontrola(m), Z = chybne(m); chk(n
 }
 { // väznica: päta stĺpika na podpere, pásiky aj od stĺpikov plných väzieb
   const m = sedlo({tram: true, stl: true}); sTypom(m, 'P1', {stlpiky: true, nao: true, prvy: 1500, roz: 9000, pasiky: true}); const w = dreva(m).find(x => x.p.id === 'w1'), st = podla([w], 'stĺpik'); chk('väznica: stĺpik na väznom tráme, mimo neho v zadanej výške', st.length === 2 && blizko(min(...Zd(st[0])), 2800 + 250) && blizko(min(...Zd(st[1])), 2800), st.map(Zd)); chk('väznica: pásiky aj pri stĺpikoch plných väzieb', podla([w], 'pásik').length >= 4, podla([w], 'pásik').length);
+}
+{ // konce väznice: presah za líce štítov ako číslo, po okraj strechy tlačidlom
+  const m = dom(10000, 7000), w = vaznica('w1', [500, 2200], [9500, 2200]), x = presahyVaznice(m.prvky, m.podlazia, w); chk('väznica: presah za štít a po okraj strechy', x.steny.join() === '-650,-650' && x.strecha.join() === '-1150,-1150', x); predlz(w, -x.strecha[0], -x.strecha[1]); chk('väznica: po okraj strechy presahuje štít o presah strechy', presahyVaznice(m.prvky, m.podlazia, w).steny.join() === '500,500' && w.a[0] === -650 && w.b[0] === 10650, w);
+}
+const nosnik = (id, a, b, o = {}) => ({id, typ: 'nosnik', ...KAM, a, b, ...kopia(NOSNIK0), ...o});
+{ // nosník: výšky, uloženie v stene, kapsa, dosadnutie stĺpa a krovu
+  const m = dom(10000, 7000), pd = m.podlazia[0], n = nosnik('no1', [150, 3500], [9850, 3500]); chk('nosník: predvolene vrch v úrovni stien', vyskyNosnika(n, pd).join() === '2600,2800');
+  zadajVysku(n, pd, {ref: 'spodok'}); zadajVysku(n, pd, {od: 'podlaha'}); chk('nosník: iný spôsob merania ho neposunie', vyskyNosnika(n, pd).join() === '2600,2800' && n.z === 2600, n); nastavVrch(n, pd, 2900); chk('nosník: nastavenie vrchu', vyskyNosnika(n, pd).join() === '2700,2900'); nastavVrch(n, pd, 2800);
+  Object.assign(n, doSteny(m.prvky, n, pd)); chk('nosník: konce sa uložia o 200 do stien', n.a[0] === -50 && n.b[0] === 10050, [n.a, n.b]); m.prvky.push(n); chk('nosník: v kapse steny nie je kolízia', !kol(m).length, kol(m));
+  const h = kopia(m); h.prvky.at(-1).b = [10150, 3500]; chk('nosník: hlbšie ako uloženie je prienik s dôvodom', kol(h).some(k => k.preco === 'nosník zasahuje do steny'), kol(h)); const nad = nosnik('no2', [0, 2000], [10000, 2000], {ref: 'spodok', z: 0}); chk('nosník: na stene ostane, ako je nakreslený', JSON.stringify(doSteny(m.prvky, nad, pd)) === JSON.stringify({a: [0, 2000], b: [10000, 2000]}));
+  const sl = {id: 'sl1', typ: 'stlp', ...KAM, a: [5000, 3500], s: [140, 140], u: 0}, na = nadStlpom(dreva(m), sl, 0); chk('stĺp: nájde spodok nosníka nad sebou', na && blizko(na.z, 2600) && na.x.p.id === 'no1', na); m.prvky.push(sl); chk('stĺp vyšší ako nosník je v kolízii, po dosadnutí nie', kol(m).length === 1 && (sl.v = na.z, !kol(m).length), kol(m));
+  chk('nosník: oceľ sa neráta do reziva', vykazReziva(dreva({...m, prvky: [{...n, mat: 'ocel'}]}), platneRezivo()).length === 0 && vykazReziva(dreva({...m, prvky: [n]}), platneRezivo())[0].b === 200); chk('nosník: nezmysel v súbore neprejde, chýbajúce sa doplní', !NOSNIK.platny({a: [0, 0], b: [0, 0], s: [1, 1]}) && (() => { const q = {a: [0, 0], b: [5, 5], s: [100, 200], mat: 'zlato'}; return NOSNIK.platny(q) && q.mat === 'drevo' && q.ul === 200; })());
+  // terasa: strecha predĺžená nad nosník na stĺpoch – krokvy aj väzníky na ňom ležia
+  const t = dom(10000, 7000, 'stst', 25), r = t.prvky[4], no = nosnik('no1', [0, -2800], [10000, -2800]); r.body = [[-150, -2950], [10150, -2950], [10150, 7150], [-150, 7150]]; r.dz = 0; t.prvky.push(no); osadStrechu(t, r, 'krokva'); rad(t, {}, [500, -2950], [500, 7150], [9500, 3000]);
+  const zk = podKrovom(t, dreva(t), no); nastavVrch(no, pd, zk); const x = dreva(t).find(q => q.p.typ === 'krov'), o = x.tvar.opory[0]; chk('nosník: krokvy na ňom ležia so zárezom ako na pomúrnici', o.nosnik === 'no1' && blizko(o.z - min(...x.dreva[0].B.filter(q => q[0] > o.s0 + 5 && q[0] < o.s1 - 5).map(q => q[1]), 1e9), 0) || !kol(t).length && !kontrola(t).length, [zk, kol(t), kontrola(t)]); cele('krov nad terasou na nosníku', t);
+  const v = dom(10000, 7000, 'stst', 25), rv = v.prvky[4], nv = nosnik('no1', [0, -2800], [10000, -2800]); v.prvky.forEach(p => { if (p.pom) p.pom = {s: 145, v: 45}; }); rv.body = kopia(r.body); rv.dz = 0; v.prvky.push(nv); osadStrechu(v, rv, 'hp'); rad(v, {}, [500, -2950], [500, 7150], [9500, 3000], 'vaznik'); const zv = podKrovom(v, dreva(v), nv); nastavVrch(nv, pd, zv); const vz = dreva(v).find(q => q.p.typ === 'vaznik');
+  chk('nosník: väzník naň dosadne ako na stenu', blizko(zv, 2845) && vz.tvar.opory.some(q => q.nosnik) && !kol(v).length, [zv, kol(v)]); const nizky = kopia(v); nizky.prvky.find(p => p.id === 'no1').z = -900; chk('nosník nižšie ako steny väzník nenesie', !dreva(nizky).find(q => q.p.typ === 'vaznik').tvar.opory.some(q => q.nosnik));
 }
 { // kontrola: hotový krov bez viet; krokva bez podpery, nízka strecha, väznica pod krokvami a mimo nich; opravy naozaj opravia
   const m = dom(10000, 7000); m.prvky.push(krov('k1', [2000, -150], [2000, 7150]), krov('k2', [3000, -150], [3000, 7150]), vaznica('w1', [500, 2200], [9500, 2200])); m.prvky.at(-1).z = dosadnutie(m.prvky, m.typy, m.podlazia, m.prvky.at(-1));

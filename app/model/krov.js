@@ -6,7 +6,7 @@
 //     kl klieštiny, kls × klv (z oboch strán), klz (spodok nad vrchom stien), klm (svetlosť medzi klieštinami, 0 = krokva), tram, ts × tv, ham hambálok, hs × hv, hz, hd (dva z bokov), stl stĺpiky pod väznicami, sts × stv, stp, stx, vzp vzpery, vs × vv, vzk, vzh (castiVazby.js), rmax (najväčší rozostup, 0 = nestráži sa), pruty? (nakreslené v reze – pruty.js)}
 //   typ P1… {s × v väznica, stlpiky, ss × sv, prvy (os prvého a posledného stĺpika od konca), roz (najväčší rozostup), pata (nad vrchom stien), nao (päta na tom, čo je pod ňou), pasiky, ps × pv, pr (rameno), prz (rameno po stĺpiku, 0 = rovnaké)}
 // Vlastník: tento súbor (typy a zloženie; tvar: vazba.js, vaznica.js); zvonka TYP_KROVU, KROKVICKA, TYP_VAZNICE, typKrovu, typVaznice, platneTypyKrovu, krovy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, dreva, tvar | chyba}],
-//   osadenie(prvky, typ, podlazia, strecha) → výška odkvapu (dz), vyskaNaPomurnici(typ, sklon, zp, sp, zs, ss), dosadnutie(prvky, typy, podlazia, väznica) → z pod krokvami | null, hreben(prvky, podlazia, väznica) → vzdialenosť od hrebeňa | null.
+//   osadenie(prvky, typ, podlazia, strecha) → výška odkvapu (dz), vyskaNaPomurnici(typ, sklon, zp, sp, zs, ss), dosadnutie(prvky, typy, podlazia, väznica, šírka?) → z pod krokvami | null (aj nosník – so svojou šírkou), hreben(prvky, podlazia, väznica) → vzdialenosť od hrebeňa | null.
 import {odcitaj, jednotkovy, kolmy, plus} from './rovina.js';
 import {rozsah, usekyStrechy, podklady, EPS} from './podklad.js';
 import {platnePruty} from './pruty.js';
@@ -35,19 +35,19 @@ export function krovy(prvky, typy, podlazia) {
 
 // rezy strechou kolmo na väznicu v jej začiatku, strede a konci (väznica je v 0)
 const stredP = p => [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2];
-function rezyNad(p, typ, Pk) {
-  const {u, n, L} = osPrvku(p), k = typ.s / 2, D = 1e5, nad = Pk.strechaNad(p.pd, stredP(p), n, -k, k); if (!nad) return [];
+function rezyNad(p, sirka, Pk) {
+  const {u, n, L} = osPrvku(p), k = sirka / 2, D = 1e5, nad = Pk.strechaNad(p.pd, stredP(p), n, -k, k); if (!nad) return [];
   return [1, L / 2, L - 1].map(s => usekyStrechy(plus(p.a, u, s), n, -D, D, nad.plochy)).filter(U => U && U[0][0] < -k && U[U.length - 1][1] > k);
 }
 const vrchol = U => { let naj = U[0][0]; for (const x of U) if (hore(U, x[1]) > hore(U, naj) + EPS) naj = x[1]; return naj; };
 // výška väznice, pri ktorej na nej krokvy ležia so zárezom typu (platí najnižší z rezov); v hrebeni, kde krokvy končia na jej bokoch, je vrchom v streche; null = nie je nad ňou strecha
-export function dosadnutie(prvky, typy, podlazia, p) {
-  const Pk = podklady(prvky, podlazia), typ = typVaznice(typy, p.tid), K = typKrovu(typy), k = typ.s / 2, R = rezyNad(p, typ, Pk); if (!R.length) return null; const z0 = Pk.pd(p.pd).z + Pk.pd(p.pd).h;
+export function dosadnutie(prvky, typy, podlazia, p, sirka = typVaznice(typy, p.tid).s) {
+  const Pk = podklady(prvky, podlazia), K = typKrovu(typy), k = sirka / 2, R = rezyNad(p, sirka, Pk); if (!R.length) return null; const z0 = Pk.pd(p.pd).z + Pk.pd(p.pd).h;
   if (K.hrb === 'v' && R.every(U => Math.abs(vrchol(U)) < k)) return Math.floor(Math.min(...R.map(U => Math.min(hore(U, -k), hore(U, k)))) - z0);
   return Math.round(Math.min(...R.map(U => Math.min(spodok(U, -k, K.kv), spodok(U, k, K.kv)))) + K.zarez - z0);
 }
 // vodorovná vzdialenosť hrebeňa od väznice (so znamienkom, v smere jej kolmice)
-export function hreben(prvky, typy, podlazia, p) { const R = rezyNad(p, typVaznice(typy, p.tid), podklady(prvky, podlazia)), U = R[Math.floor(R.length / 2)]; return U ? Math.round(vrchol(U) * 10) / 10 : null; }
+export function hreben(prvky, typy, podlazia, p) { const R = rezyNad(p, typVaznice(typy, p.tid).s, podklady(prvky, podlazia)), U = R[Math.floor(R.length / 2)]; return U ? Math.round(vrchol(U) * 10) / 10 : null; }
 
 // výška strešnej roviny (v mieste 0), pri ktorej krokva sedí na pomúrnici (vrch zp, vonkajší okraj sp) so zárezom typu; do rohu steny (vrch zs, okraj ss) nesmie – zárez sa zmenší, najviac na nulu (22. 12. používateľ: „kolízia so stenou je tiež kolízia“)
 export function vyskaNaPomurnici(typ, k, zp, sp, zs, ss) { const h = typ.kv * Math.hypot(1, k), v = zp - typ.zarez + h - k * sp; return Math.max(v, Math.min(v + typ.zarez, zs + h - k * ss)); }

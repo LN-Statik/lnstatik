@@ -2,6 +2,7 @@
 //   {typ, nazov (nadpis panelu), panel(c, P (vybraté tohto druhu), zmiesane) → riadky (polia.js),
 //    nastroje?: {kľúč z nastroje.js: {moznosti (predvolené voľby), panel(c) → riadky, vyska?(c) → mm (výška, v ktorej sa kreslí; inak podlaha), bezCiary? (náhľad bez spojnice bodov),
 //      priestor?: true (kliknuté body aj K v navrh a enter sú [x, y, z]: výška chyteného bodu, bez chytenia výška, v ktorej sa kreslí),
+//      rad?: true (tretí bod = koniec radu rovnobežných kusov: číslo je kolmá vzdialenosť od čiary),
 //      navrh(c, body, K) → {prvky, typy?, ids (zvýrazniť), popis?, chyba?, hotovo (prvok je týmto bodom hotový), dalej? [body, od ktorých sa pokračuje]} | null (ešte treba ďalší bod),
 //      enter?(c, body, K) → to isté (Enter bez čísla)}},
 //    uchopy?(p, z, c) → [{id, k, bod, os, pevny, z}], navrhUchopu?(prvky, u, K, dĺžka) → nové prvky, popisUchopu?(u, novy) → text, vyskaUchopu?(p, podlažie) → mm (inak vrch stien),
@@ -9,7 +10,8 @@
 //   c: S, K, Z · m = model · pd, hl = aktívne podlažie a hladina · o = voľby nástroja · pohlad '2d' | '3d' · pod() = čo je pod kurzorom {id, bod: [x, y, z]} alebo null
 // Náhľad aj výsledok počíta tá istá funkcia navrh – čo vidno, to sa uloží. Vlastník: tento súbor (zoznam); zvonka UI (Map typ → popis), NASTROJE_PRVKOV {kľúč: nástroj}.
 import {STLP_UI} from './stlp.js';
+import {NOSNIK_UI} from './nosnik.js';
 
-const L = [STLP_UI];
+const L = [STLP_UI, NOSNIK_UI];
 export const UI = new Map(L.map(x => [x.typ, x]));
 export const NASTROJE_PRVKOV = Object.fromEntries(L.flatMap(x => Object.entries(x.nastroje || {})));

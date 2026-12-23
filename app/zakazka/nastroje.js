@@ -5,7 +5,7 @@ export const SLOTY = 7;
 export const REZIMY = [
   // skupiny = na ktorom mieste začína ďalšia skupina (oddelí ju čiarka): konštrukcia | doplnky, v Krove tvar | konštrukcia | doplnky (22. 12. používateľ)
   {k: 'stavba', n: 'Stavba', p: 'steny, stĺpy, otvory, komín', skupiny: [3], N: [
-    ['stena', 'stena', 'Stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí', true], ['stlp', 'stlp', 'Stĺp', 'klikni stred stĺpa; rozmer, otočenie a výška sú vpravo', true], ['nosnik', 'nosnik', 'Nosník', 'pripravujeme', false],
+    ['stena', 'stena', 'Stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí', true], ['stlp', 'stlp', 'Stĺp', 'klikni stred stĺpa; rozmer, otočenie a výška sú vpravo', true], ['nosnik', 'nosnik', 'Nosník', 'klikni začiatok a koniec; na stene sa uloží do nej; s rozostupom ťahaj rad; číslo + Enter = dĺžka', true],
     ['okno', 'okno', 'Okno', 'pripravujeme', false], ['dvere', 'dvere', 'Dvere', 'pripravujeme', false], ['komin', 'komin', 'Komín', 'pripravujeme', false], ['vylez', 'vylez', 'Stropný výlez', 'pripravujeme', false]]},
   {k: 'krov', n: 'Krov', p: 'strešná rovina, väzníky, krokvy, väznice, zavetrenie', skupiny: [1, 5], N: [
     ['strecha', 'strecha', 'Strešná rovina', 'klikaj vonkajší obrys stien; klik na prvý bod alebo Enter = hotovo', true],

@@ -8,7 +8,7 @@ export function rozmerDreva(d) {
 }
 export function vykazReziva(V, r) {
   const M = new Map(), pridaj = (a, b, L) => { const k = a + 'x' + b, x = M.get(k) || M.set(k, {a, b, dlzky: []}).get(k); x.dlzky.push(L); };
-  for (const x of V) { if (!x.dreva) continue; const D = x.p.typ === 'vaznik' ? deleniePasov(x, r) : [];
+  for (const x of V) { if (!x.dreva || x.mat && x.mat !== 'drevo') continue; const D = x.p.typ === 'vaznik' ? deleniePasov(x, r) : [];
     for (const d of x.dreva) { if (d.cast) continue; const {a, b, L} = rozmerDreva(d), q = (d.meno === 'hp' || d.meno === 'dp') && D.find(y => !y.ciapka && y.pas === d.meno && y.usek === d.kus); if (q) q.kusy.forEach(l => pridaj(a, b, l)); else pridaj(a, b, L); } }
   // koľko dosiek treba: kusy od najdlhšieho do prvej dosky, kam sa zmestia (rez berie len rezerva na konci dosky)
   const dosky = L => { const Z = [], m = r.dl - r.rez; for (const l of L.slice().sort((p, q) => q - p)) { const i = Z.findIndex(z => z >= l); if (i >= 0) Z[i] -= l; else Z.push(Math.max(0, m - l)); } return Z.length; };

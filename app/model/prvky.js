@@ -1,12 +1,13 @@
 // Ďalšie druhy prvkov stavby (stĺp, nosník, komín…): jeden druh = jeden súbor v app/model/ s rovnakým rozhraním, ostatné časti appky ich neriešia po jednom.
 //   {typ, pred (začiatok id prvku: 'sl' → sl1), meno (v kolíziách: 'stĺp'), druhy: [[kľúč, názov, skupina, ikona]…] (ľavý panel a čo sa ukazuje; prvý kľúč = typ),
 //    platny(p) → bool (doplní chýbajúce, nezmysel = false; volá sa pri otvorení projektu), body(p) → [[x, y]…] (body prvku priamo z neho – posun, otočenie a zrkadlenie ich menia na mieste),
-//    dreva?(prvky, typy, podlazia) → drevené prvky v tvare z dreva.js (kreslenie, výber, kolízie aj výkaz reziva fungujú samy),
+//    dreva?(prvky, typy, podlazia) → drevené prvky v tvare z dreva.js (kreslenie, výber, kolízie aj výkaz reziva fungujú samy; prvok s mat = iný materiál z materialy.js, do reziva sa neráta; drevo s kapsa = tak hlboko smie koncom do steny),
 //    telesa?(prvky, zPod) → [{w, id, druh, B, z0, z1, sam}] zvislé hranoly (kolizie.js; druh = materiál v materialy.js),
 //    typy?(T) → platné typy s vlastnou predponou (spoločné nastavenia viacerých kusov), otoc?(p, uhol °), zrkadli?(p, f(bod) → bod) (čo okrem bodov treba zmeniť),
 //    kontrola?(m, V, T) → [{ids, text, oprava?: {n, fn(model)}}] čo na prvku nesedí – krátka veta s dôvodom (m model, V drevaModelu, T telesaModelu – ako kontrolaKrovu.js)}, všetko okrem typ, pred, meno, druhy, platny a body je voliteľné
 // Vlastník: tento súbor (zoznam); zvonka PRVKY (Map typ → popis), VLASTNE (zoznam). Obrazovka (nástroj, panel, úchopy) je v app/prvky/.
 import {STLP} from './stlp.js';
+import {NOSNIK} from './nosnik.js';
 
-export const VLASTNE = [STLP];
+export const VLASTNE = [STLP, NOSNIK];
 export const PRVKY = new Map(VLASTNE.map(x => [x.typ, x]));

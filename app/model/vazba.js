@@ -36,7 +36,7 @@ export function zakladVazby(p, typ, Pk) {
   // úžľabná končí vo vnútornom rohu odkvapu zvislo na svoju os, ostatné po hranách odkvapu
   const okr = pred === 'UK' ? {od: U[0][0], po: U[U.length - 1][1], rezy: [[], []]} : koncePodlaObrysu(p.a, u, typ.ks, U[0][0], U[U.length - 1][1], nad.obrys || []); U[0][0] = okr.od; U[U.length - 1][1] = okr.po;
   const S0 = U[0][0], S1 = U[U.length - 1][1], stred = plus(p.a, u, (S0 + S1) / 2), ukosy = [0, 1].flatMap(i => smery[i] ? [rovinaRezu(i ? p.b : p.a, smery[i], stred)] : okr.rezy[i]);
-  const steny = Pk.opory(nad.pd).map(o => naCiare(p.a, u, S0, S1, o, siroko)).filter(Boolean).sort((a, b) => a.s0 - b.s0), kraje = steny.length > 1 ? [steny[0], steny[steny.length - 1]] : null, zS = Pk.pd(p.pd).z + Pk.pd(p.pd).h;
+  const steny = Pk.opory(nad.pd, true).map(o => naCiare(p.a, u, S0, S1, o, siroko)).filter(Boolean).sort((a, b) => a.s0 - b.s0), kraje = steny.length > 1 ? [steny[0], steny[steny.length - 1]] : null, zS = Pk.pd(p.pd).z + Pk.pd(p.pd).h;
   const useky = U.filter(x => Math.abs(x[2]) > ROVNO); if (!useky.length) return {...zaklad, chyba: 'V smere väzby strecha nestúpa – krokvy tu nevzniknú.'};
   // súvislé behy krokiev (dvojica v hrebeni je jeden) – cez ne ostatné krokvy neprejdú
   const behy = []; for (const x of useky) { const b = behy[behy.length - 1]; if (b && Math.abs(b[1] - x[0]) < EPS) b[1] = x[1]; else behy.push([x[0], x[1]]); }

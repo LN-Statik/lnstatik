@@ -12,7 +12,7 @@ const krokvy = x => x.dreva.filter(d => d.meno === 'krokva'), rozsahS = d => { c
 function medzera(d, o) { const Q = orez(orez(d.B, 1, 0, -o.s1 + 1), -1, 0, o.s0 + 1); return Q.length < 3 ? null : Math.min(...Q.map(q => q[1])) - o.z; }
 const krizuje = (x, y) => { const d = vektorovy(x.u, y.u); if (Math.abs(d) < 0.05) return false; const e = odcitaj(y.p.a, x.p.a), s = vektorovy(e, y.u) / d, t = vektorovy(e, x.u) / d; return s > -1 && s < dlzka(odcitaj(x.p.b, x.p.a)) + 1 && t > -1 && t < dlzka(odcitaj(y.p.b, y.p.a)) + 1; };
 
-const NA_COM = o => o.x ? 'väznici' : o.pom ? 'pomúrnici' : 'stene';
+const NA_COM = o => o.x ? 'väznici' : o.nosnik ? 'nosníku' : o.pom ? 'pomúrnici' : 'stene';
 // strecha nad väzbou sa dá osadiť, len keď to jej výšku naozaj zmení
 function osadenie(m, x) { const r = m.prvky.find(p => p.typ === 'strecha' && p.pd === x.p.pd); if (!r || Math.abs(dzUlozenia(m, {...r, uloz: 'krokva'}) - (r.dz || 0)) <= 1) return null;
   return {n: 'Osadiť strechu', fn: M => { osadStrechu(M, M.prvky.find(p => p.id === r.id), 'krokva'); }}; }
@@ -22,7 +22,7 @@ function krokvaNaPodperach(m, x, V) {
   const O = x.tvar.opory.concat(x.tvar.vaznice), {hs} = x.tvar.W.na;
   return krokvy(x).filter(d => !d.opreta && !d.cast).flatMap(d => { const [a, b] = rozsahS(d), D = O.filter(o => o.s1 > a + 1 && o.s0 < b - 1).map(o => ({o, g: medzera(d, o)})).filter(q => q.g != null);
     if (D.some(q => Math.abs(q.g) <= DOTYK)) return []; if (!D.length) return [{text: 'Krokva nemá podperu – pod ňou nie je pomúrnica, stena ani väznica.'}];
-    const {o, g} = D.sort((p, q) => Math.abs(p.g) - Math.abs(q.g))[0], oprava = o.x ? null : osadenie(m, x);
+    const {o, g} = D.sort((p, q) => Math.abs(p.g) - Math.abs(q.g))[0], oprava = o.x || o.nosnik ? null : osadenie(m, x);
     const text = g > 0 ? `Krokva neleží na ${NA_COM(o)} – medzera ${mm(g)}.` : `Zárez na ${NA_COM(o)} by mal ${mm(o.z - Math.min(hs(o.s0), hs(o.s1)))} – viac ako polovicu krokvy.`; return [{text, oprava}]; });
 }
 function vaznicaPodKrokvami(m, x, V) {

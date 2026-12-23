@@ -1,10 +1,11 @@
 // Riadky klasického krovu v pravom paneli aj v reze: typ väzby (K), krokvičky / námetkovej (KR), nárožnej (NK), úžľabnej (UK) a väznice (P); rad s plnými väzbami.
 //   Každá časť väzby má prepínač pri názve, zapnutá vedľa neho rozmer a pod ním svoje čísla. Tvar krokvy (hrebeň, koniec, dovolený zárez) je zriedkavý – v paneli až po rozbalení, v reze pri vybratej krokve hneď.
-// Vlastník: tento súbor; zvonka riadkyKlasiky(typ, {r, rozmer, zap, prepinac, daj, zmen}, jednaCast) → {názov časti: () => riadky}, radPlnych({S, K}, typ, rad) → riadky nástroja, plneVybrate(S, W) → riadky vybratého radu.
+// Vlastník: tento súbor; zvonka riadkyKlasiky(typ, {r, rozmer, zap, prepinac, daj, zmen}, jednaCast) → {názov časti: () => riadky}, radPlnych({S, K}, typ, rad) → riadky nástroja, plneVybrate(S, W) → riadky vybratého radu, konceVaznice(S, W) → [riadok Presah cez štít | null, tlačidlo Po okraj strechy | null] vybratých väzníc.
 import {s} from '../spolocne/ui.js';
 import {predpona} from '../model/druhy.js';
 import {typPlnej, zalozPlnu, vzorRadu, zadajRad} from '../model/plneVazby.js';
-import {pole, seg, dalsie} from './polia.js';
+import {presahyVaznice, predlz} from '../model/vaznica.js';
+import {pole, dvojica, seg, dalsie, tlacidlo, spolocne} from './polia.js';
 
 const ik = d => s('svg', {viewBox: '0 0 20 14', width: 20, height: 14, 'aria-hidden': 'true'}, s('path', {d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
 const HREBEN = [['z', ik('M1 11 10 3l9 8M1 14.5l9-8 9 8M10 3v3.5'), 'Zvislý rez – krokvy sa stretnú v hrebeni'], ['v', ik('M1 11 8 4.6M12 4.6 19 11M1 14.5l7-6.2M12 8.3l7 6.2M8 2.5h4v8H8z'), 'Na väznici – krokvy končia na bokoch hrebeňovej väznice'], ['p', ik('M1 11 12.2 1.2M19 11 7.8 1.2M1 14.5 14 3M19 14.5 6 3'), 'Preplátovanie – krokvy idú cez seba na polovicu hrúbky']];
@@ -36,4 +37,10 @@ export function radPlnych({S, K}, typ, rad) {
 export function plneVybrate(S, W) {
   const m = S.p.model, vzor = vzorRadu(W), ids = new Set(W.map(p => p.id)), typ = m.typy.find(t => t.id === (vzor ? vzor.prazdna : W[W.length > 1 ? 1 : 0].tid));
   return !typ ? [] : [pole('Plná väzba každá', vzor ? vzor.n : null, '', n => S.zmen(M => { const P = M.prvky.filter(p => ids.has(p.id)); if (!n) return P.forEach(p => { p.tid = typ.id; }); const plna = typPlnej(M.typy, vzor && vzor.plna, typ); zadajRad(P, Math.round(n), plna ? plna.id : zalozPlnu(M, typ), typ.id); }), {prazdne: true, min: 2, max: 99, placeholder: vzor || new Set(W.map(p => p.tid)).size < 2 ? 'všetky rovnaké' : 'rôzne'})];
+}
+// konce väzníc: presah za vonkajšie líce štítových stien (číslo) a dotiahnutie po okraj strechy (tlačidlo)
+export function konceVaznice(S, W) {
+  const m = S.p.model, X = W.map(p => presahyVaznice(m.prvky, m.podlazia, p)), zmen = fn => S.zmen(M => W.forEach((w, i) => fn(M.prvky.find(p => p.id === w.id), X[i]))), h = i => spolocne(X, x => x.steny[i]), daj = i => v => zmen((p, x) => { const d = v - x.steny[i]; predlz(p, i ? 0 : d, i ? d : 0); });
+  return [X.every(x => x.steny) ? dvojica('Presah cez štít', [['presah na začiatku', h(0), daj(0), {min: -1e5}], ['presah na konci', h(1), daj(1), {min: -1e5}]]) : null,
+    X.some(x => x.strecha && x.strecha.some(v => Math.abs(v) > 1)) ? tlacidlo('Po okraj strechy', 'data-po-okraj', () => zmen((p, x) => { if (x.strecha) predlz(p, -x.strecha[0], -x.strecha[1]); })) : null];
 }

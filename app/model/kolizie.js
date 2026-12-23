@@ -6,7 +6,7 @@
 import {odcitaj, vektorovy, dlzka, skalar, orez, plocha} from './rovina.js';
 import {telesaStien} from './steny.js';
 import {telesaPom} from './pomurnica.js';
-import {podorysDreva} from './dreva.js';
+import {podorysDreva, JE_KROV} from './dreva.js';
 import {vDreve} from './ukosy.js';
 import {predpona} from './druhy.js';
 import {VLASTNE} from './prvky.js';
@@ -68,10 +68,12 @@ const drevaCezSeba = (x, y, tol = TOL) => { if (daleko(x.o, y.o)) return false; 
   const smer = Math.sign(skalar(x.d.u, y.d.u)), o = skalar(odcitaj(y.d.P, x.d.P), x.d.u); return prekryvajuSa(x.d.B, y.d.B.map(p => [o + smer * p[0], p[1]])); };
 export function prienikyVnutri(x) { const D = x.dreva.filter(d => !d.ram).map(sObalom), out = []; D.forEach((a, i) => D.slice(i + 1).forEach((b, j) => { if (drevaCezSeba(a, b)) out.push([a.d.meno, b.d.meno, i, i + 1 + j]); })); return out; }      // drevá jedného prvku medzi sebou → [názov, názov, poradie, poradie] (rez, test)
 const MENO = {vaznik: 'väzník', krov: 'väzba', vaznica: 'pozdĺžna väzba', panel: 'panel', ...Object.fromEntries(VLASTNE.map(x => [x.typ, x.meno]))};
+// koniec nosníka v kapse steny: najviac o svoje uloženie (d.kapsa, mm) od konca
+const vKapse = (d, [a, b]) => { if (!d.kapsa) return false; const S = d.B.map(q => q[0]); return b <= Math.min(...S) + d.kapsa + TOL || a >= Math.max(...S) - d.kapsa - TOL; };
 function kolizieDriev(V, T) {
   const out = [], P = V.map(x => { const D = x.dreva.map(d => d.ram ? d.doska : d).filter(Boolean).map(sObalom), O = D.map(q => q.o), mm = (i, f) => f(...O.map(o => o[i])); return {x, D, o: [mm(0, Math.min), mm(1, Math.max), mm(2, Math.min), mm(3, Math.max), mm(4, Math.min), mm(5, Math.max)]}; }), TO = T.map(k => obal(k.B, k.z0, k.z1));
   P.forEach((x, i) => { const m = MENO[x.x.p.typ];
-    T.forEach((k, j) => { if (!daleko(x.o, TO[j]) && x.D.some(d => { if (daleko(d.o, TO[j])) return false; const r = pas(d.d, k.B); return r && cezSeba(vysky(d.d, r), [k.z0, k.z1]); })) out.push({a: x.x.p.id, b: k.id, preco: k.druh === 'pom' ? m + ' neleží na pomúrnici' : m + ' zasahuje do steny'}); });
+    T.forEach((k, j) => { if (!daleko(x.o, TO[j]) && x.D.some(d => { if (daleko(d.o, TO[j])) return false; const r = pas(d.d, k.B); return r && !(k.druh === 'stena' && vKapse(d.d, r)) && cezSeba(vysky(d.d, r), [k.z0, k.z1]); })) out.push({a: x.x.p.id, b: k.id, preco: k.druh !== 'pom' ? m + ' zasahuje do steny' : JE_KROV(x.x.p.typ) ? m + ' neleží na pomúrnici' : m + ' zasahuje do pomúrnice'}); });
     for (const y of P.slice(i + 1)) if (!daleko(x.o, y.o) && x.D.some(a => y.D.some(b => drevaCezSeba(a, b, vola(x.x, y.x))))) out.push({a: x.x.p.id, b: y.x.p.id, preco: 'idú cez seba – skráť alebo posuň jeden'}); });
   return out;
 }
