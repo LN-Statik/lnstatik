@@ -11,9 +11,10 @@ import {odcitaj, jednotkovy, plus, skalar, dlzka} from './rovina.js';
 
 export const PONUKA = {
   okno: [[600, 600, 1800], [900, 1200, 1200], [1200, 1200, 1200], [1200, 1500, 900], [1500, 1500, 900], [2100, 1500, 900], [2400, 2400, 0]],
-  dvere: [[700, 2100, 0], [800, 2100, 0], [900, 2100, 0], [1000, 2100, 0], [1600, 2100, 0]],
+  dvere: [[700, 2100, 0], [800, 2100, 0], [900, 2100, 0], [1000, 2100, 0], [1600, 2100, 0], [1100, 2400, 0], [1750, 2400, 0]],
 };
-export const OTVOR = {okno: {w: 1200, h: 1500, p: 900, kr: 1}, dvere: {w: 1000, h: 2100, p: 0, kr: 1}}, OTVOR_DNU = {okno: {w: 900, h: 1200, p: 900}, dvere: {w: 900, h: 2100, p: 0}};      // predvolené rozmery nástrojov: obvodová stena, vnútorná stena
+// predvolené rozmery nástrojov: v obvodovej stene sú okná aj dvere hore v jednej výške (tak ich majú všetky jeho výkresy), vnútorné dvere sú nižšie – DREVODOM.md
+export const OTVOR = {okno: {w: 1200, h: 1500, p: 900, kr: 1}, dvere: {w: 1100, h: 2400, p: 0, kr: 1}}, OTVOR_DNU = {okno: {w: 900, h: 1200, p: 900}, dvere: {w: 900, h: 2100, p: 0}};
 const ODDEL = ':o', KRIDLA = [0, 1, 2, 's'], NAJMENEJ = 100;      // mm: menší otvor nemá zmysel
 export const idOtvoru = (w, o) => w.id + ':' + o.id, jeOtvor = id => typeof id === 'string' && id.includes(ODDEL), rozlozOtvor = id => { const i = id.indexOf(':'); return {stena: id.slice(0, i), otvor: id.slice(i + 1)}; };
 export const idyOtvorov = w => (w.otvory || []).map(o => idOtvoru(w, o));

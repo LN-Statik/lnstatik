@@ -14,12 +14,12 @@ Všetky čísla nižšie sú predvolené hodnoty; v appke sú v pravom paneli (t
 
 ## Pravidlá rámu (vyčítané zo 41 výrobných výkresov dvoch domov)
 1. **Rohy na tupo:** jedna stena ide cez roh, druhá na ňu dosadá. Pri kreslení ide cez roh dlhšia; voľba sa zapíše a sama sa už nezmení, prehodí ju červená šípka v rohu. Murovaná stena prechádza vždy.
-2. **Konce:** v rohu a v styku panelov rohová stojka 140 × 140 (obvodová), inak bežná stojka.
+2. **Konce:** roh podľa typu, na výber je osem spôsobov (`DETAILY_STENY.md`). Predvolený je **roh z troch kusov** (23. 12. používateľ: „ten systém s troma reziva býva najčastejší u nás“): krajný stĺpik, druhý naležato pri vnútornom líci a krajný stĺpik dosadajúcej steny. Jeho výrobné výkresy majú hranol 140 × 140 v oboch stenách – to je voľba **Hranol**. Inak bežná stojka.
 3. **Raster 625** na osi stojky, od vonkajšieho rohu domu; stena, ktorá na roh len dosadá, ho začína až za hrúbkou prechádzajúcej. Dá sa zmeniť koniec aj posun. Od začiatku rastra sa skladá celý rám (aj delenie prahu a vrchu) – otočený alebo zrkadlený dom má preto presne otočený alebo zrkadlený rám.
 4. **Os rastra musí byť krytá drevom** (stýkajú sa tam dosky). Ak ju kryje iná stojka, ďalšia sa nepridá; ak stojke niečo prekáža, dosadne tesne vedľa.
-5. **Styk s vnútornou stenou:** dve stojky na jej osi; čo tam už stojí (koniec, stojka pri otvore), sa započíta a zvyšok sa pridá hneď vedľa.
-6. **Otvor:** priebežná a krátka stojka z každej strany, preklad leží na krátkych stojkách, parapet je medzi nimi, nad a pod otvorom skrátené stojky v rastri. Prah ide aj cez dvere (vyreže sa na stavbe); dá sa vypnúť.
-   **Nosník v stene** (23. 12.): pod nosníkom stojky po jeho šírke (najmenej jedna), z každej strany priebežná; čo mu stojí v ceste, sa pod ním skončí. Keď je nosník v rovine s vrchom steny, vrch sa na jeho šírku preruší; keď je pod ním, ostane celý. Počet stojok pod nosníkom je podľa šírky, nie podľa zaťaženia – **OVERIŤ** staticky.
+5. **Styk s vnútornou stenou:** predvolene dve stojky na jej osi; čo tam už stojí (koniec, stojka pri otvore), sa započíta a zvyšok sa pridá hneď vedľa. Ďalšie štyri spôsoby v `DETAILY_STENY.md`.
+6. **Otvor:** predvolené klasické orámovanie (ďalších sedem v `DETAILY_STENY.md`, dá sa zmeniť v type aj pri jednom okne či dverách) – priebežná a krátka stojka z každej strany, preklad leží na krátkych stojkách, parapet je medzi nimi, nad a pod otvorom skrátené stojky v rastri. Prah ide aj cez dvere (vyreže sa na stavbe); dá sa vypnúť.
+   **Nosník v stene** (23. 12.): pod nosníkom stojky po jeho šírke (najmenej jedna), z každej strany priebežná; čo mu stojí v ceste, sa pod ním skončí. Keď je nosník v rovine s vrchom steny, vrch sa na jeho šírku preruší; keď je pod ním, ostane celý. Pri rohu mu ustúpi stĺpik naležato aj odrezky, dosku tam chytia stojky pod nosníkom. Počet stojok pod nosníkom je podľa šírky, nie podľa zaťaženia – **OVERIŤ** staticky.
 7. **Prah a vrch** vcelku; dlhšie než najdlhší kus sa delia, styky dvoch kusov nad sebou sa vystriedajú.
 8. **Pohľad na stenu je zvnútra.** Kóty: hore všetky stojky, dole skrátené stojky, pod nimi otvory a celá dĺžka, vľavo prah–vrch, vpravo výšky otvorov. Rovnaké kusy (prierez, dĺžka, výrezy) majú jedno číslo v celom projekte.
 9. **Značky** AW01… obvodové, IW01… vnútorné. Číslo sa drží steny; nová dostane ďalšie voľné, prečíslovať sa dá tlačidlom.
@@ -32,7 +32,9 @@ Overenie: steny oboch domov prepočítané v appke, zhoda polohy a rozmeru kusa 
 | značka | AW | IW | IW |
 | stojka | 60 × 140 | 45 × 120 | 60 × 140 |
 | prah · vrch | 60 · 140 | 45 · 2 × 45 | 60 · 140 |
-| rohová stojka | 140 | 45 | 60 |
+| roh | z troch kusov | z troch kusov | z troch kusov |
+| hranol v rohu (keď je zvolený) | 140 | 45 | 60 |
+| nosná | áno | nie | áno |
 | preklad | 140, nad svetlosť 1 600 → 200 | 45 | 60 |
 | parapet | 60 | 45 | 60 |
 | najdlhší kus prahu a vrchu | 13 000 | 4 970 | 13 000 |
@@ -41,8 +43,8 @@ Spoločné: raster 625 · stojok pri styku 2 · krátkych stojok 1 · zapustenie
 
 | strop | hodnota | | otvor | ponuka |
 |---|---|---|---|---|
-| stropnica | 60 × 240, raster 625 od kraja | | okno | 600 × 600 … 2 400 × 2 400, predvolené 1 200 × 1 500, parapet 900 |
-| čelná stropnica | 60, vcelku po čele | | dvere | 700 – 1 000 × 2 100, dvojkrídlové 1 600 |
+| stropnica | 60 × 240, raster 625 od kraja | | okno | 600 × 600 … 2 400 × 2 400; obvodová stena 1 200 × 1 500, parapet 900, vnútorná 900 × 1 200 |
+| čelná stropnica | 60, vcelku po čele | | dvere | vnútorná stena 900 × 2 100 (700 – 1 000, dvojkrídlové 1 600), obvodová 1 100 × 2 400 – hore rovnako ako okná (dôvod: `DETAILY_STENY.md`) |
 | výmena | 1 kus z každej strany otvoru | | schodisko | 900 × 2 600 |
 | najmenšie uloženie | 40 | | komín | 500 × 500 |
 | záklop | 22 | | výlez | 700 × 1 200 |
@@ -67,7 +69,8 @@ Spoločné: raster 625 · stojok pri styku 2 · krátkych stojok 1 · zapustenie
 Stena: otvor mimo steny, v rohu alebo tesne pri konci · otvory cez seba alebo bez miesta na stojky · preklad vyššie ako vrch · otvor v mieste pripojenej steny · stojky ďalej ako raster · stena dlhšia ako panel (oprava: Rozdeliť na panely) · žiadny úsek medzi otvormi nemá štvrtinu výšky (len informácia pre stuženie) · nosník v mieste otvoru · vodorovný styk dosiek bez dreva (oprava: Pridať priečniky) · styk dvoch dosiek na stojke užšej ako 60 · stena vnútri domu s typom obvodovej a naopak (oprava: zmeniť typ). Strop: stropnica bez dvoch podpier (oprava: Natiahnuť po steny, keď je strop nakreslený po os alebo vnútorný líc) · otvor šikmo alebo na kraji stropu · výlez cez väzník. Prieniky driev rieši spoločná kontrola kolízií; vrstvy a záklop do nej nejdú.
 
 ## Diagonály, rozpery a voľné kusy (23. 12. používateľ: „drevené steny ako sketchup… zvyknú byť v stenách aj diagonály, zisti kedy, kde, za akých okolností“)
-Úprava steny po kusoch: v 3D dvojklik na stenu (alebo „Upraviť v 3D“) – ostatný model stmavne, každý kus sa dá vybrať, posunúť, zmazať a pridať; to isté je v pohľade na stenu. Ukladá sa len odchýlka (`stena.k`, `model/kusySteny.js`).
+Úprava steny po kusoch je v **pohľade na stenu** (dvojklik na stenu v 2D aj 3D); v 3D sa stena len kreslí a okno či dvere sa dajú nastaviť (23. 12. používateľ: „v 3D nech viem kresliť len stenu… nastavovať stenu robím v reze či v pohľade“). Každý kus sa dá vybrať, posunúť, zmazať a pridať, ukladá sa len odchýlka (`stena.k`, `model/kusySteny.js`).
+- **Nástroje:** Stĺpik (medzi vlastným prahom, prekladom alebo priečkou je krátky) · Prah (klik dole = dolný, hore = horný; po celej stene, cez dvere a preklad sa preruší, ďalší sa kladie na predošlý) · Preklad a Priečka (od stĺpika po stĺpik, číslo = cez koľko medzier; stĺpiky v ceste sa prerušia) · Rozpera · Diagonála · Výstuž poľa · Voľný kus · Okno · Dvere.
 - **Kedy treba diagonály:** keď stena nemá nosnú dosku. OSB alebo preglejka na ráme ju stužia samy (EN 1995-1-1, 9.2.4: úsek široký aspoň h/4); sadrokartón, mäkká drevovláknitá doska ani obklad sa za stuženie nerátajú. Obe výrobné sady stien používateľa (41 výkresov) diagonály nemajú – drží ich OSB. Dočasne sa dávajú aj pri preprave a montáži, kým stena nemá dosky.
 - **Kde:** pri oboch koncoch steny, v úseku bez okna a dverí, ďalšie najviac po 7,6 m; vždy v dvojiciach proti sebe (vzpera prenáša len tlak, páska len ťah). Od prahu po vrch, sklon 45 – 60° od vodorovnej.
 - **Druhy:** *doska* 25 × 120 zapustená do stĺpikov a oboch prahov pri líci (v USA „let-in brace“ 1×4, steny do 3 m) · *vzpera* na hrúbku rámu, stĺpiky sa okolo nej prerušia (hrazdenie) alebo ostanú celé a prerušená je vzpera · *oceľová páska* 40 × 2 na líci, vždy do kríža.

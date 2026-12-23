@@ -10,6 +10,10 @@ Jedno miesto v kóde: steny `app/model/nazvyDreva.js`, krov `app/model/druhy.js`
 | **dolný prah / horný prah** | prah / vrch, „vrchné drevo“ | [3] obr. 2.45 rozlišuje dolný a horný prah steny; „veniec“ v drevodome neplatí (ten je z betónu) |
 | **preklad** | preklad | nad oknom a dverami, [2] |
 | **parapetná priečka** | parapet | parapet je doska pod oknom, toto je drevo rámu pod ním, [3] obr. 2.45 |
+| **priečka nad otvorom** | – | vodorovné drevo nad oknom a dverami, keď je preklad vyššie alebo nie je; v hrazdení nadokenná priečka, [3] s. 54 – 57 |
+| **stĺpik naležato** | – | stĺpik otočený plochou k lícu steny (roh z troch kusov, styk), [3] obr. 2.103 |
+| **vložka v rohu** | – | odrezok medzi dvoma stĺpikmi v rohu, `DETAILY_STENY.md` |
+| **krátky stĺpik** (pod prekladom, nad prekladom, pod parapetom) | – | končí pri preklade alebo priečke, [2] s. 12 – 15 |
 | **rozpera** | priečnik | [1] s. 39: vodorovné drevo medzi stĺpikmi, ktoré ich drží od seba |
 | **vzpera** | vzpera | šikmý prút na tlak, [1] s. 42 |
 | **diagonála** | diagonála | zapustená doska pri líci – šikmá výstuž |

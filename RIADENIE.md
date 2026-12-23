@@ -97,3 +97,4 @@
 - 23. 12.: námetky mali divný tvar, lebo nový kus potichu prevzal ručne upravený tvar zo starších pokusov. Opatrenie: typ s vlastným tvarom sa novým kusom nepredvolí, keď ho nič v projekte nepoužíva; tvar sa dá vrátiť tlačidlom.
 - 23. 12.: bodky som overil na stenách, nie na všetkých druhoch prvkov (väzník, drevená stena, strecha). Opatrenie: `body.test.mjs` meria každý druh v 2D aj 3D.
 - 23. 12.: test appky a jadra sa púšťa z priečinka `api` – inak nenájde nastavenie skúšobnej databázy.
+- 23. 12.: úpravu kusov steny som postavil v 3D aj v pohľade na stenu a používateľ ju v 3D nechcel (zahodená časť dňa). Opatrenie: nový spôsob ovládania najprv jednou snímkou a vetou „kde to chceš mať“, až potom stavať celý.

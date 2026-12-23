@@ -27,7 +27,6 @@ app/
     popisy3d.js             značky a popisy prvkov v pôdoryse: písmo, farba, dve podlažia nad sebou nie cez seba
     presahy.js              presahy strán a sklony plôch strechy priamo na ploche: drobné čísla (klik, píš) a ťahanie okraja
     sklad.js                okno Sklad: kupovaná dĺžka, deliace body, prepravná výška, prierezy, výkaz na projekt (provizórne)
-    upravaSteny.js          drevená stena ako objekt v 3D: dvojklik do nej vojde, úprava po kusoch (čo s kusom ide, je v rez/stena.js)
     doska.js                drevo krovu ako teleso v scéne (aj so šikmými koncami a drevo panelu)
     pasStrechy.js           pás pri kurzore po uzavretí obrysu strechy: sklon, presah, odkvap
     obrazokOdkvapu.js       skutočný rez okrajom strechy v paneli (krokva, HP, SP)
@@ -47,7 +46,7 @@ app/
     pravyKrov.js            pravý panel krovu: rad, typ (spoločný pre všetky kusy), odpojenie, rozostup, osadenie strechy, dosadnutie väznice
     pravyKlasika.js         riadky klasického krovu: časti väzby, hrebeň a koniec krokvy, rad s plnými väzbami, konce väznice
     uchopyKrovu.js          úchopy krovu v pôdoryse: konce po čiare, stred kolmo
-    pravyStena.js           pravý panel drevenej steny: typ (skladba rámu, vrstvy) spoločný pre všetky jeho steny, raster, panely, značka
+    pravyStena.js           pravý panel drevenej steny: typ (skladba rámu, vrstvy) spoločný pre všetky jeho steny, raster, panely, značka · vzoryStien.js výber rohu, styku a orámovania obrázkom · pamatStien.js štýl steny a rozmery otvorov ako naposledy
     uchopyOtvorov.js        úchopy okna a dverí: posun po stene, šírka; kóty počas ťahania
     zasah.js                čo je pod kurzorom (kresba, teleso) a vo výberovom okne
     polia.js                spoločné riadky panelov (číslo, dvojica, prepínač, nadpis časti)
@@ -76,7 +75,7 @@ app/
     kontrolaOkno.js         okno kontroly modelu: kolízie a chyby po sekciách, oprava jedným klikom, hranice · chyby.js zber nálezov · strazca.js nová chyba hneď pri kreslení
   rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu, drevenú stenu)
     stena.js                pohľad na drevenú stenu: rám s kótami a číslami kusov, úpravy stĺpikov a otvorov · stenaBok.js jeho panel s výpisom
-    stenaKusy.js            kreslenie a úchopy rozpery, diagonály a voľného kusu (pohľad na stenu aj 3D) · stenaKusyBok.js ich panel
+    stenaKusy.js            kreslenie a úchopy prahu, prekladu, priečky, rozpery, diagonály a voľného kusu v pohľade na stenu · stenaKusyBok.js ich panel
     stenaVystuz.js          nástroj Výstuž poľa (jeden klik = celý tvar vzpier) a jeho panel
     osi.js                  osi reziva orezané na vlastné drevo
     tvarPasu.js             tvar celého pásu jedným klikom (rovný, špic, rovina, oblúk; horný aj oblúk)
@@ -92,10 +91,11 @@ app/
     kontrola.js             chyby pri kreslení po sekciách s opravou (medzery, krivé steny, obrys strechy, kóty) + kontrolaDrevodomu.js, kontrolaVaznikov.js, kontrolaKrovu.js
     ── drevodom (rozhodnutia, čísla a zdroje: DREVODOM.md) – KNOW-HOW, časom na server
     typSteny.js             typ drevenej steny (skladba rámu), predvolené typy a medze hodnôt
-    ram.js                  rám jednej steny z pravidiel typu: konce, otvory, styky, raster, prah a vrch, chyby
+    ram.js                  rám jednej steny z pravidiel typu: konce, otvory, styky, raster, prah a vrch, chyby · rohySteny.js druhy rohov a stykov · ramOtvoru.js druhy orámovania okna a dverí (dôvody a zdroje: DETAILY_STENY.md)
+    rolaSteny.js            obvodová / vnútorná a nosná / nenosná stena, drevená aj murovaná
     drevostena.js           drevené steny v modeli: rámy (s pamäťou), rohy, značky AW / IW, čísla kusov, panely, kontrola
     upravyRamu.js           ručné úpravy rámu (len odchýlky): stojka pridaná, posunutá, zrušená, vrátená
-    kusySteny.js            rozpery, diagonály (doska, vzpera, páska) a voľné kusy steny: tvar, zárezy, preplátovanie, prerušené stĺpiky – KNOW-HOW
+    kusySteny.js            vlastné prahy, preklady, priečky, rozpery, diagonály (doska, vzpera, páska) a voľné kusy steny: tvar, zárezy, preplátovanie, prerušené stĺpiky – KNOW-HOW
     vystuzPola.js           výstuž poľa steny: tvary (vzpera, dvojica, kríž, pásiky, kosoštvorec, mreža), ktoré pole a kam vzpery – KNOW-HOW
     nazvyDreva.js           názvy drevených častí steny (stĺpik, dolný a horný prah, rozpera…), zdroje NAZVOSLOVIE.md · kotySteny.js osové vzdialenosti, svetlé medzery a výšky na kóty steny
     stuzenieSteny.js        čo stenu drží proti zošikmeniu, návrh diagonál, rozpery pod styk dosiek – KNOW-HOW
@@ -219,7 +219,7 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/jadro.test.mjs       39 kontrol servera vrátane útokov (npm test)
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
   test/krov.test.mjs        klasický krov: výpočty, celé strechy bez kolízií, kreslenie v skúšobni (--vypocty = bez prehliadača) · krov-modely.mjs vymyslené domy
-  test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty`
+  test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty` · ramovanie.test.mjs druhy rohov, stykov a orámovania, nástroje prah, preklad, priečka · uprava-steny.test.mjs kusy steny v pohľade na ňu
   test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · murivo.test.mjs murovaný dom · stuzenie.test.mjs latky stuženia · kresby.test.mjs čiary, šrafy, texty · popisy.test.mjs označenie prvkov a miesto popisov · skladby.test.mjs skladby · uprava-steny.test.mjs priečniky, diagonály a úprava steny v 3D · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · ponuky.test.mjs rýchle kreslenie krovu (rad, valba, rovnaké miesta, aj v skúšobni) · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
   test/diagnostika.test.mjs náhodné, opakovateľné ovládanie celej appky ([krokov] [semeno] [behov]); akcie diagnostika-akcie.mjs, vymyslené domy domy.mjs
   test/skusobna.mjs         celá obrazovka zákazky bez prihlásenia a servera (pre testy a snímky) · server.mjs lokálny server jadra

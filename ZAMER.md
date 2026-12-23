@@ -183,7 +183,9 @@
 - 23. 12. CHYBY PRI KRESLENÍ má appka zachytiť hneď a po častiach (stavba, drevodom, strecha, väzníky, krov, kresba, kóty): krátka veta s dôvodom, oprava jedným klikom, nič sa neopraví samo.
 - 23. 12. RÝCHLOSŤ KRESLENIA: „aby tá rýchlosť ma tam neobmedzovala“ – kreslenie strechy sa meria klikmi a časom na skutočných strechách; čo sa opakuje (rohy, konce, rady), má ísť jedným potvrdením.
 - 23. 12. STRECHY: musí sa dať nakresliť hocijaký tvar, rôzne sklony aj výšky odkvapov, aj extrémne prípady. Keď diagnostika nájde problém, rovno ho vyriešiť.
-- 23. 12. DREVENÁ STENA AKO SKETCHUP: chce v 3D chytať a posúvať jednotlivé kusy, vidieť osové vzdialenosti a pridávať výstuž; v modeli len drevo a dosky (ostatné vrstvy sú zaťaženie). „Mi vyrábame drevo a aj to predávame.“
+- 23. 12. DREVENÁ STENA AKO SKETCHUP: chce chytať a posúvať jednotlivé kusy, vidieť osové vzdialenosti a pridávať výstuž; v modeli len drevo a dosky (ostatné vrstvy sú zaťaženie). „Mi vyrábame drevo a aj to predávame.“ Miesto na to je pohľad na stenu; v 3D sa stena len kreslí a nastavuje sa okno alebo dvere.
+- 23. 12. ŠTÝL STENY: chce si raz nastaviť, z čoho a ako sa stena skladá (roh, styk, orámovanie otvorov), a potom len kresliť – „nech mi to už rovno robí s elementmi, ktoré najčastejšie používam“. Predvolené má byť to, čo je bežné na Slovensku; ostatné spôsoby na výber obrázkom.
+- 23. 12. BODKY majú pomáhať, nie rušiť: drobné, výrazné až pod kurzorom.
 - 23. 12. JEHO DOKUMENTY O DREVE (normy, knihy) sú na čítanie: z nich sa berú fakty so stranou, dokumenty ostávajú u neho a do repa nejdú.
 - 23. 12. VÝKRESY označuje ST01, ST02… – označenie zadáva zvlášť a je predponou názvu. Slovenský okraj je 5 mm dookola.
 - 23. 12. ZOZNAMY (spoje): čo vidí v zozname, chce vedieť na modeli vyznačiť a zmazať.
