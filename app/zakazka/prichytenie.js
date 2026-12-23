@@ -4,7 +4,7 @@
 //   koncove – konce osí a rohy telies (steny dole aj hore, pomúrnica, strecha, kresba) · stredy – stredy hrán · stred – stred kruhu · kvadrant – 4 body kruhu
 //   priesecnik – priesečníky hrán · kolmo – päta kolmice z posledného bodu · dotycnica – dotyk ku kruhu z posledného bodu · hrany – bod na čiare
 //   predlzenie – na predĺžení hrany za chyteným koncom · rovnobezne – smer rovnobežný s hranou, cez ktorú prešiel kurzor
-// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez, hore}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, prienik(hrana, hrana) → bod | null.
+// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez, hore}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, odRohu(hrany, {obr, mx, my, px, vnutri?}, vzdialenosť?) → {E (bližší koniec hrany pod kurzorom), X (bod na nej), d (mm od E)} | null, prienik(hrana, hrana) → bod | null.
 import {telesaStien} from '../model/steny.js';
 import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
@@ -26,9 +26,9 @@ const stred = ([P, Q]) => [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
 // viditelny(prvok, druh), podlazie(id) → {z, h}; bez = id prvkov, ktorých hrany sa nechytajú (práve upravovaný); hore = hrany stien aj na korune (3D – v 2D by boli tie isté dvakrát)
 export function prichytenie(prvky, {viditelny, podlazie, bez = new Set(), hore = false}) {
   const body = [], hrany = [], horne = [], kruhy = [];
-  const pridaj = (B, z, zavrety = true, chytatHrany = true, id = null, stredHrany = stred) => {
+  const pridaj = (B, z, zavrety = true, chytatHrany = true, id = null, {vnutri = false, stredHrany = stred} = {}) => {
     for (const P of B) body.push([P[0], P[1], z, 'koncove']);
-    for (const H of hranyObrysu(B, zavrety)) { const S = stredHrany(H); body.push([S[0], S[1], z, 'stredy']); if (chytatHrany && !bez.has(id)) hrany.push([H[0], H[1], z]); }
+    for (const H of hranyObrysu(B, zavrety)) { const S = stredHrany(H); body.push([S[0], S[1], z, 'stredy']); if (chytatHrany && !bez.has(id)) hrany.push([H[0], H[1], z, vnutri]); }
   };
   const steny = prvky.filter(p => p.typ === 'stena' && viditelny(p, 'stena')), T = telesaStien(steny);
   for (const w of steny) {
@@ -38,13 +38,13 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set(), hore =
     if (hore && !bez.has(w.id)) for (const [P, Q] of [[w.a, w.b], ...hranyObrysu(t.stena)]) horne.push([P, Q, z1]);
     // pomúrnica (spodok a vrch): naviazaná presahuje v rohu len na jednej strane – jej stred je stred steny, inak by krokva medzi dvoma stenami stála šikmo (23. 12. diagnostika)
     const u = jednotkovy(odcitaj(w.b, w.a)), S = stred([w.a, w.b]), poStene = H => Math.abs(skalar(jednotkovy(odcitaj(H[1], H[0])), u)) > 0.9 ? plus(H[0], u, skalar(odcitaj(S, H[0]), u)) : stred(H);
-    for (const k of telesaPom(w, t.pom)) for (const z of [z1, z1 + k.v]) pridaj(k.B, z, true, false, null, k.kus ? stred : poStene);
+    for (const k of telesaPom(w, t.pom)) for (const z of [z1, z1 + k.v]) pridaj(k.B, z, true, false, null, {stredHrany: k.kus ? stred : poStene});
   }
   for (const r of prvky) {
     if (UI.has(r.typ) && UI.get(r.typ).ciele && viditelny(r, r.typ)) { const C = UI.get(r.typ).ciele(r, podlazie(r.pd)); body.push(...C.body); if (!bez.has(r.id)) hrany.push(...C.hrany); }
-    if (JE_KROV(r.typ) && viditelny(r, r.typ)) { const pd = podlazie(r.pd); pridaj([r.a, r.b], pd.z + pd.h, false, true, r.id); }      // os väzníka, väzby, väznice
+    if (JE_KROV(r.typ) && viditelny(r, r.typ)) { const pd = podlazie(r.pd); pridaj([r.a, r.b], pd.z + pd.h, false, true, r.id, {vnutri: true}); }      // os väzníka, väzby, väznice
     if (r.typ === 'strecha' && viditelny(r, 'strecha')) { const pd = podlazie(r.pd); const z = pd.z + pd.h + (r.dz || 0); pridaj(r.body, z, true, false);
-      for (const [P, Q] of hranyRovin(plochyStrechy(r, z).plochy || [])) { const zS = (P[2] + Q[2]) / 2, S = stred([P, Q]); body.push([P[0], P[1], P[2], 'koncove'], [Q[0], Q[1], Q[2], 'koncove'], [S[0], S[1], zS, 'stredy']); if (!bez.has(r.id)) hrany.push([P, Q, zS]); } }      // hrebeň, nárožia, úžľabia, odkvap
+      for (const [P, Q, medzi] of hranyRovin(plochyStrechy(r, z).plochy || [])) { const zS = (P[2] + Q[2]) / 2, S = stred([P, Q]); body.push([P[0], P[1], P[2], 'koncove'], [Q[0], Q[1], Q[2], 'koncove'], [S[0], S[1], zS, 'stredy']); if (!bez.has(r.id)) hrany.push([P, Q, zS, medzi]); } }      // hrebeň, nárožia, úžľabia, odkvap
     if (jeKresba(r) && viditelny(r, druhKresby(r))) {
       const z = podlazie(r.pd).z, bod = (q, d) => body.push([q[0], q[1], z, d]);
       if (r.typ === 'kruh') { kruhy.push([r.s, r.r, z]); bod(r.s, 'stred'); for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) bod([r.s[0] + dx * r.r, r.s[1] + dy * r.r], 'kvadrant'); continue; }
@@ -59,6 +59,11 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set(), hore =
   }
   if (hrany.length <= MAX_HRAN_PRIESECNIKY) for (let i = 0; i < hrany.length; i++) for (let j = i + 1; j < hrany.length; j++) { const X = prienik(hrany[i], hrany[j]); if (X) body.push([X[0], X[1], hrany[i][2], 'priesecnik']); }
   return {body, hrany: hrany.concat(horne), kruhy};
+}
+// miesto na hrane pod kurzorom merané od jej bližšieho konca (roh domu); so zadanou vzdialenosťou bod presne v nej; vnutri = aj osi väzníkov, hrebeň a nárožia (krov sa kladie len od stien a okrajov strechy)
+export function odRohu(hrany, {obr, mx, my, px, vnutri = true}, v = null) {
+  let N = null; for (const [P, Q, z, vn] of hrany) { if (vn && !vnutri) continue; const a = obr(P, P[2] == null ? z : P[2]), b = obr(Q, Q[2] == null ? z : Q[2]), e = [b[0] - a[0], b[1] - a[1]], L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = Math.max(0, Math.min(1, ((mx - a[0]) * e[0] + (my - a[1]) * e[1]) / L2)), d = Math.hypot(mx - a[0] - e[0] * t, my - a[1] - e[1] * t); if (d < px && (!N || d < N.d)) N = {d, t, P, Q}; }
+  if (!N) return null; const [E, F, t] = N.t <= 0.5 ? [N.P, N.Q, N.t] : [N.Q, N.P, 1 - N.t], e = odcitaj(F, E), L = Math.hypot(e[0], e[1]), d = v == null ? t * L : v; return L < 1 ? null : {E: [E[0], E[1]], X: [E[0] + e[0] / L * d, E[1] + e[1] / L * d], d};
 }
 // priesečník dvoch úsečiek vnútri oboch (nie v ich koncoch)
 export function prienik([P, Q], [R, S]) {

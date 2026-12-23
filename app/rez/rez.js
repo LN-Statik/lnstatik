@@ -35,8 +35,8 @@ const NIC = {druh: null, prut: null, usek: null, uchop: null, opora: null, kus: 
 export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZavri}) {
   let id = prveId, vsetky = [], x = null, C = null;      // vsetky = väzby tohto druhu, x = táto, C = ciele prichytenia (počítajú sa, až keď ich treba)
   const ciele = (diag = false) => { C = C || {}; const k = diag ? 'diag' : 'vsetko'; return C[k] || (C[k] = diag ? cieleDiagonaly(x) : cieleRezu(x)); };
-  // otvorená väzba je kópia s údajmi výplne (os, uzly, styk) a poradím kusov rovnakého mena – spoločné drevá modelu (pamat.js) sa nemenia
-  const doplnene = q => { const N = {}; return q.dreva.map((d, i) => { const v = q.tvar.pruty && q.tvar.pruty[i], e = v ? {...d, os: v.os, uz: v.uz, styk: v.styk} : {...d}; if (e.i == null && e.kus == null) e.kus = N[d.meno] = N[d.meno] == null ? 0 : N[d.meno] + 1; return e; }); };
+  // otvorená väzba je kópia s údajmi výplne (os, uzly, styk) a poradím kusov rovnakého mena (strojený väzník: len prvá vrstva) – spoločné drevá modelu (pamat.js) sa nemenia
+  const doplnene = q => { const N = {}; return q.dreva.filter(d => !d.vrstva).map((d, i) => { const v = q.tvar.pruty && q.tvar.pruty[i], e = v ? {...d, os: v.os, uz: v.uz, styk: v.styk} : {...d}; if (e.i == null && e.kus == null) e.kus = N[d.meno] = N[d.meno] == null ? 0 : N[d.meno] + 1; return e; }); };
   const vazby = m => { const V = drevaModelu(m.prvky, m.typy, m.podlazia), k = V.findIndex(q => q.p.id === id && q.tvar), n = k < 0 ? undefined : V[k] = {...V[k], dreva: doplnene(V[k])}; if (n) { if (n.p.typ === 'vaznik') n.delenie = deleniePasov(n, m.rezivo); n.ine = prierezy(V, n); } return [V, n]; };
   const nacitaj = (m = S.p.model) => { const [V, n] = vazby(m); if (!n) return false; vsetky = V.filter(q => q.p.typ === n.p.typ && q.tvar); x = n; C = null; return true; };
   if (!nacitaj()) return null;

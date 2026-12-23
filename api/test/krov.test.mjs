@@ -23,7 +23,7 @@ import {navrhKrovu} from '../../app/zakazka/kreslenieKrovu.js';
 import {doplnModel} from '../../app/projekt/model.js';
 import {plochyStrechy} from '../../app/model/strecha.js';
 import {rozostupPoStreche, dotiahni} from '../../app/model/nadvaznost.js';
-import {novyRozostup} from '../../app/model/vaznik.js';
+import {novyRozostup} from '../../app/model/rad.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d)); } };
 const blizko = (a, b, tol = 1) => a != null && Math.abs(a - b) <= tol, podla = (V, meno) => V.flatMap(x => x.dreva.filter(d => d.meno === meno)), Zd = d => d.B.map(q => q[1]), Sd = d => d.B.map(q => q[0]), min = Math.min, max = Math.max;

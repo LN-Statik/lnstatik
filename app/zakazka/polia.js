@@ -1,5 +1,5 @@
 // Riadky panelov (pravý panel, okno Rez): číslo, dvojica čísel, prepínač, nadpis časti – jeden vzhľad a jedno správanie všade.
-// Vlastník: tento súbor; zvonka mmT, pole, dvojica, seg, cast, nadpis, tlacidlo(text, data-atribút, onclick), hodnota(názov, hodnota), prepinac(názov, zapnuté, zmen), spolocne(L, f) → spoločná hodnota alebo null (rôzne), dalsie(kľúč, riadky) → zriedkavé riadky schované za odkaz „Ďalšie nastavenia“.
+// Vlastník: tento súbor; zvonka mmT, pole, poleTextu, dvojica, seg, cast, nadpis, tlacidlo(text, data-atribút, onclick), hodnota(názov, hodnota), prepinac(názov, zapnuté, zmen), spolocne(L, f) → spoločná hodnota alebo null (rôzne), dalsie(kľúč, riadky) → zriedkavé riadky schované za odkaz „Ďalšie nastavenia“.
 import {h} from '../spolocne/ui.js';
 
 export const mmT = v => v == null ? '' : String(Math.round(v));
@@ -9,6 +9,11 @@ export const pole = (popis, hodnota, jednotka, ulozit, {prazdne = false, min = 1
   i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { i.value = mmT(hodnota); i.blur(); } ev.stopPropagation(); });
   i.addEventListener('change', () => { const t = i.value.trim().replace(',', '.').replace(/\s/g, ''); if (!t && prazdne) return ulozit(null); const v = +t; if (Number.isFinite(v) && v >= min && v <= max) ulozit(v); else i.value = mmT(hodnota); });
   return h('label', {trieda: 'rp-r'}, h('span', {}, popis), jednotka && jednotka !== 'mm' ? h('div', {trieda: 'rp-dv'}, i, h('i', {}, jednotka)) : i);      // mm sa nepíše (jednotka appky), iné jednotky (°) v poli
+};
+// riadok s textom: ulozit(text) → false = nezmysel, pole sa vráti
+export const poleTextu = (popis, hodnota, ulozit) => {
+  const i = h('input', {value: hodnota, 'aria-label': popis, spellcheck: false, autocomplete: 'off'}); i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { i.value = hodnota; i.blur(); } ev.stopPropagation(); });
+  i.addEventListener('change', () => { if (!ulozit(i.value.trim())) i.value = hodnota; }); return h('label', {trieda: 'rp-r'}, h('span', {}, popis), i);
 };
 // dve čísla, ktoré patria k sebe, v jednom poli: popis | a × b (Tab skočí na druhé)
 export const dvojica = (popis, polia) => h('div', {trieda: 'rp-r'}, h('span', {}, popis), h('div', {trieda: 'rp-dv'}, ...polia.flatMap(([meno, hodnota, ulozit, {prazdne = false, min = 1, max = 1e6, placeholder = ''} = {}], j) => {

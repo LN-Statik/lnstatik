@@ -1,36 +1,39 @@
 // Pravý panel pre krov: nástroje Väzník, Priečna väzba, Pozdĺžna väzba a ich vybraté kusy. Typ (V1…, K1…, P1…) je spoločný – zmena rozmeru zmení všetky jeho kusy.
 // Vlastník: tento súbor; zvonka nastrojKrovu({S, K, Z}, druh) a vyberKrovu({S, K}, prvky jedného druhu, zmiesane) → riadky, castTypu(S, typ, druh?) → riadky (aj Rez), castPomurnic(S, podlažie, potom(M)), riadkyKusov(S, x, pás?) → delenie pásov na kusy reziva.
 import {h} from '../spolocne/ui.js';
-import {novyRozostup, rozostup} from '../model/vaznik.js';
+import {novyRozostup, rozostup, medzery, citajRozostup, pisRozostup} from '../model/rad.js';
 import {drzOdkvap} from '../model/odkvap.js';
 import {hreben, osadenie, dosadnutie, typKrovu} from '../model/krov.js';
 import {drevaModelu, typyDruhu, predvolenyTyp} from '../model/dreva.js';
-import {PODDRUHY, PO_HRANE, predpona} from '../model/druhy.js';
+import {PODDRUHY, PO_HRANE, predpona, vrstvy} from '../model/druhy.js';
 import {deleniePasov} from '../model/delenie.js';
 import {vyskaKusu, rezivaPod, pridajReziva} from '../model/ciapka.js';
 import {SCHOD} from '../model/schody.js';
-import {ukonceny, dotiahni, rozostupPoStreche} from '../model/nadvaznost.js';
+import {ukonceny, drzStyky, dotiahni, rozostupPoStreche} from '../model/nadvaznost.js';
 import {podklady} from '../model/podklad.js';
-import {typTu} from './kreslenieKrovu.js';
+import {typTu, rozTu} from './kreslenieKrovu.js';
+import {akoNaposledy} from './pamatKrovu.js';
 import {plus, odcitaj, jednotkovy, dlzka} from '../model/rovina.js';
 import {noveId, POMURNICE} from '../projekt/model.js';
-import {pole, dvojica, seg, cast, spolocne, tlacidlo, hodnota, prepinac} from './polia.js';
+import {pole, poleTextu, dvojica, seg, cast, spolocne, tlacidlo, hodnota, prepinac} from './polia.js';
 import {riadkyKlasiky, radPlnych, plneVybrate, konceVaznice} from './pravyKlasika.js';
 
 const NAZOV = {vaznik: ['Väzník', 'Väzníky'], krov: ['Priečna väzba', 'Priečne väzby'], vaznica: ['Pozdĺžna väzba', 'Pozdĺžne väzby'], panel: ['Zavetrenie a rebrík', 'Zavetrenie a rebríky']}, mm = v => Math.round(v).toLocaleString('sk-SK');
 const novyTyp = (m, druh, vzor) => { const t = Object.assign(JSON.parse(JSON.stringify(vzor || predvolenyTyp(druh))), {id: noveId(m.typy, vzor ? predpona(vzor.id) : PODDRUHY[druh][0][0])}); m.typy.push(t); return t; };
 
 let viac = false;      // rozbalené ďalšie nastavenia väzníka
+const VRSTVY = [[1, '1'], [2, '2×'], [3, '3×'], [4, '4×']];      // strojený väzník: rovnaké vrstvy tesne vedľa seba
 // riadky typu: bez druhu všetky, inak len jedna časť (rez: vybratý pás, krokva…)
 export function castTypu(S, typ, druh = null, bez = []) {
-  const zmen = fn => S.zmen(M => drzOdkvap(M, () => { let t = M.typy.find(x => x.id === typ.id); if (!t) M.typy.push(t = JSON.parse(JSON.stringify(typ))); fn(t); })), daj = k => v => zmen(t => { t[k] = v; });
+  const zmen = fn => S.zmen(M => drzOdkvap(M, () => drzStyky(M, () => { let t = M.typy.find(x => x.id === typ.id); if (!t) M.typy.push(t = JSON.parse(JSON.stringify(typ))); fn(t); }))), daj = k => v => zmen(t => { t[k] = v; });
   const r = (n, k, o) => pole(n, typ[k], 'mm', daj(k), o), rozmer = (n, a, b) => dvojica(n, [[n + ' – šírka', typ[a], daj(a)], [n + ' – výška', typ[b], daj(b)]]);
   const zap = (n, k, a, b) => { const R = prepinac(n, typ[k], daj(k)); if (!typ[k]) return R; const D = rozmer(n, a, b); D.firstChild.append(' ', R.querySelector('input')); D.classList.add('rp-zap'); return D; };      // časť krovu: prepínač pri názve, zapnutá má vedľa rozmer
   const sHrubkou = (n, k, popis) => dvojica(n, [['hrúbka dreva', typ.t, daj('t')], [popis, typ[k[0] + 'k'] ? null : typ[k], v => zmen(t => { t[k] = v; delete t[k[0] + 'k']; (t.pruty || []).forEach(p => { if (p.d === k) p.v = v; }); })]]), vypln = () => [typ.pruty ? null : r('Najväčšie pole', 'pole'), typ.uzly || typ.pruty ? tlacidlo('Výplň znova automaticky', 'data-uzly-auto', () => zmen(t => { delete t.uzly; delete t.pruty; delete t.od; })) : null];
   // čo má väzník navyše (vidno po rozbalení alebo keď je nastavené): pás pod krokvičkou a rebríkom, atika, delenie na čiapku
   const volba = (n, k, ph, zapni) => pole(n, typ[k] == null ? null : typ[k], 'mm', v => zmen(t => { if (v == null || v === 0 && k !== 'pod') delete t[k]; else t[k] = v; if (zapni) zapni(t, v); }), {prazdne: true, min: 0, placeholder: ph});
   const ciapka = () => [volba('Deliť vo výške', 'del', 'nedeliť', (t, v) => { if (v && t.pod == null) t.pod = 45; }), typ.del ? volba('Rezivo pod čiapkou', 'pod', 'bez') : null];
-  const navyse = () => { const M = [['kr', volba('Krokvička na páse', 'kr', 'bez')], ['reb', volba('Pás pod rebríkom', 'reb', 'nie')], ['atv', volba('Atika vľavo', 'atv', 'bez')], ['atp', volba('Atika vpravo', 'atp', 'bez')]], je = M.filter(([k]) => viac || typ[k] && k !== 'kr'); return [...je.map(x => x[1]), ...(viac ? castSchodu(S, typ, zmen, true) : []), ...(viac || typ.del ? ciapka() : []), h('button', {trieda: 'pk-odkaz rp-viac', type: 'button', 'data-viac': '', onclick: ev => { viac = !viac; const p = ev.target.closest('.rp'); if (p) p.dispatchEvent(new CustomEvent('obnov')); }}, viac ? 'Menej' : 'Ďalšie nastavenia')]; };
+  const pocetVrstiev = () => viac || typ.vr > 1 ? [seg('Vrstvy', vrstvy(typ), VRSTVY, v => zmen(t => { if (v > 1) t.vr = v; else delete t.vr; }), 'data-vrstvy-typu')] : [];
+  const navyse = () => { const M = [['kr', volba('Krokvička na páse', 'kr', 'bez')], ['reb', volba('Pás pod rebríkom', 'reb', 'nie')], ['atv', volba('Atika vľavo', 'atv', 'bez')], ['atp', volba('Atika vpravo', 'atp', 'bez')]], je = M.filter(([k]) => viac || typ[k] && k !== 'kr'); return [...pocetVrstiev(), ...je.map(x => x[1]), ...(viac || typ.zs ? [prepinac('Zvislica po strechu', !!typ.zs, v => zmen(t => { if (v) t.zs = 1; else delete t.zs; }))] : []), ...(viac ? castSchodu(typ, zmen, true) : []), ...(viac || typ.del ? ciapka() : []), h('button', {trieda: 'pk-odkaz rp-viac', type: 'button', 'data-viac': '', onclick: ev => { viac = !viac; const p = ev.target.closest('.rp'); if (p) p.dispatchEvent(new CustomEvent('obnov')); }}, viac ? 'Menej' : 'Ďalšie nastavenia')]; };
   const rod = {V: 'V', N: 'V', PN: 'V', P: 'P', K: 'K', KR: 'K', NK: 'K', UK: 'K', W: 'W', GL: 'GL'}[predpona(typ.id)];
   const C = {V: {hp: () => [sHrubkou(druh ? 'Hrúbka × výška' : 'Horný pás', 'hp', 'výška horného pásu')], dp: () => [druh ? sHrubkou('Hrúbka × výška', 'dp', 'výška dolného pásu') : pole('Dolný pás', typ.dk ? null : typ.dp, 'mm', v => zmen(t => { t.dp = v; delete t.dk; }))], ...(druh ? {} : {di: () => [r('Diagonály', 'di')]}), vypln, ...(druh && druh !== 'čiapka' ? {} : predpona(typ.id) === 'V' ? {[druh || 'navyse']: druh ? ciapka : navyse} : {za: () => [r('Pás za nosný väzník', 'za', {min: 0})]})},
     W: {w: () => [r('Hrúbka', 't'), r('Šírka pásov', 'v'), r('Diagonály', 'di'), prepinac('Rám pri stene', typ.zv, daj('zv'))]}, GL: {gl: () => [rozmer('Drevo', 't', 'v'), r('Rozostup priečok', 'roz')]},
@@ -38,11 +41,11 @@ export function castTypu(S, typ, druh = null, bez = []) {
   return (druh ? [druh] : Object.keys(C).filter(k => !bez.includes(k))).flatMap(k => C[k] ? C[k]() : []);
 }
 // steny rôznej výšky pod väzníkom (schody.js): dolný pás leží na oboch, alebo ostane rovný na vyššej
-function castSchodu(S, typ, zmen, cisla) {
+function castSchodu(typ, zmen, cisla) {
   const daj = k => v => zmen(t => { t[k] = v; }), c = (n, k, j) => pole(n, typ[k] == null ? SCHOD[k] : typ[k], j, daj(k), {min: k === 'schu' ? 5 : 0, max: k === 'schu' ? 85 : 1e4});
-  return [prepinac('Pás po stenách', !!typ.sch, v => zmen(t => { if (v) t.sch = 1; else delete t.sch; })), ...(cisla && typ.sch ? [c('Sklon schodu', 'schu', '°'), c('Vôľa pri stene', 'schv', 'mm'), c('Schod od rozdielu', 'scho', 'mm')] : [])];
+  return [prepinac('Pás po stenách', !!typ.sch, v => zmen(t => { if (v) t.sch = 1; else delete t.sch; })), ...(cisla && typ.sch ? [c('Sklon schodu', 'schu', '°'), c('Vôľa pri stene', 'schv', 'mm')] : [])];
 }
-const rozneSteny = x => { const O = x.tvar.opory; return O.length > 1 && Math.max(...O.map(o => o.z)) - Math.min(...O.map(o => o.z)) >= (x.typ.scho == null ? SCHOD.scho : x.typ.scho); };
+const rozneSteny = x => { const O = x.tvar.opory; return O.length > 1 && Math.max(...O.map(o => o.z)) - Math.min(...O.map(o => o.z)) > x.typ.dp; };
 function vyberTypu(typy, akt, vyber, novy) {
   const sel = h('select', {trieda: 'rp-sel', 'aria-label': 'typ', 'data-typ-krovu': '', onchange: () => sel.value === '+' ? novy() : vyber(sel.value)},
     ...(akt == null ? [h('option', {value: '', selected: true, disabled: true}, 'rôzne')] : []), ...typy.map(t => h('option', {value: t.id, selected: t.id === akt}, t.id)), h('option', {value: '+'}, '+ nový typ'));
@@ -90,15 +93,24 @@ function castStitu(S, x) {
   return [tlacidlo('Znížiť štítový väzník pod rebrík (−' + mm(x.typ.v) + ')', 'data-stit', () => S.zmen(M => { const t = novyTyp(M, 'vaznik', M.typy.find(q => q.id === V[0].typ.id) || V[0].typ); t.reb = x.typ.v; for (const v of V) M.prvky.find(p => p.id === v.p.id).tid = t.id; }))];
 }
 
+// rozostup radu: číslo, alebo zoznam polí „1000 5x840 1000“ (posledné sa opakuje)
+const ZVYSOK = [['koniec', 'Na konci', 'posledné pole kratšie'], ['stred', 'V strede', 'rovnaké polia od oboch krajov'], ['rovno', 'Rovno', 'rovnaké polia, najviac po rozostupe']];
+const poleRozostupu = (hodnota, uloz) => Object.assign(poleTextu('Rozostup', pisRozostup(hodnota), t => { const v = citajRozostup(t); return v != null && [].concat(v).every(x => x >= 50) ? (uloz(v), true) : false; }), {title: 'číslo, alebo polia za sebou: 1000 5x840 1000'});
+// valba: čísla, podľa ktorých appka ponúkne celý rad a valbové konce (ponukyKrovu.js)
+const jeValba = (m, pd) => m.prvky.some(p => p.typ === 'strecha' && p.pd === pd && p.hrany.filter(h => h.d === 'sklon').length > 2);
+const castValby = (o, pred, daj) => [cast('Valba'), pred === 'V' ? pole('Prvý od steny', o.odValby, 'mm', daj('odValby'), {min: 300}) : null, pole('Námetok od rohu', o.roh, 'mm', daj('roh'), {min: 300}), prepinac('Vejár v rohu', o.vejar, daj('vejar')), prepinac('Krokvičky', o.krokvicky, daj('krokvicky')), prepinac('Nárožná krokva', o.narozna, daj('narozna'))].filter(Boolean);
+
 export function nastrojKrovu({S, K, Z}, druh) {
   const m = S.p.model, o = K.moznosti[druh], n = fn => K.nastav(M => fn(M[druh])), daj = k => v => n(x => { x[k] = v; });
   const typ = typTu(m, druh, o, Z.podlazie().id), pred = predpona(typ.id), T = typyDruhu(m.typy, druh, pred), nema = !T.some(t => t.id === typ.id), typy = nema ? [...T, typ] : T, P = PODDRUHY[druh];
   const druhy = P.length > 1 ? seg('Druh', pred, P, v => n(x => { x.pred = v; x.tid = null; }), 'data-poddruh') : null, vyberT = () => vyberTypu(typy, typ.id, daj('tid'), () => { let id; S.zmen(M => { if (nema) M.typy.push(JSON.parse(JSON.stringify(typ))); id = novyTyp(M, druh, typ).id; }); n(x => { x.tid = id; }); });
+  const N = PO_HRANE.has(pred) ? null : akoNaposledy(m, K.moznosti, druh), naposledy = N ? [tlacidlo('Ako naposledy' + (N.text ? ' (' + N.text + ')' : ''), 'data-naposledy', () => { S.zmen(N.typy); K.nastav(N.nastav); })] : [];
   if (druh === 'panel') return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, cast('Typ ' + typ.id), vyberT(), ...castTypu(S, typ)];
   const plne = druh === 'krov' && pred === 'K' ? radPlnych({S, K}, typ, o) : {riadky: [], typ}, T1 = plne.typ, vyberPlnej = () => vyberTypu(T.filter(t => t.id !== typ.id), T1.id, v => n(x => { x.tidP = v; }), () => { let id; S.zmen(M => { id = novyTyp(M, druh, T1).id; }); n(x => { x.tidP = id; }); });
   if (PO_HRANE.has(pred) && typ.zarez > 0) return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, cast('Typ ' + typ.id), vyberT(), ...castTypu(S, typ)];      // krokva po nároží sa kreslí po jednej
-  return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, ...(pred === 'K' ? castOsadenia(S, typ, Z.podlazie().id) : []), cast('Rad'),
-    druh === 'vaznica' ? pole('Rozostup', o.roz, 'mm', daj('roz'), {prazdne: true, min: 50, placeholder: 'len 2 krajné'}) : pole('Rozostup', o.roz, 'mm', daj('roz'), {min: 50}), o.roz ? prepinac('Aj na konci radu', o.koniec, daj('koniec')) : null, ...plne.riadky,
+  return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, ...naposledy, ...(pred === 'K' ? castOsadenia(S, typ, Z.podlazie().id) : []), cast('Rad'),
+    druh === 'vaznica' ? pole('Rozostup', o.roz, 'mm', daj('roz'), {prazdne: true, min: 50, placeholder: 'len 2 krajné'}) : poleRozostupu(rozTu(o, pred), v => n(x => { x.rozy = {...x.rozy, [pred]: v}; })), o.zvysok && !Array.isArray(rozTu(o, pred)) ? seg('Zvyšok', o.zvysok, ZVYSOK, daj('zvysok'), 'data-zvysok') : null, o.roz && (!o.zvysok || o.zvysok === 'koniec' || Array.isArray(rozTu(o, pred))) ? prepinac('Aj na konci radu', o.koniec, daj('koniec')) : null, ...plne.riadky,
+    ...(druh === 'vaznik' && jeValba(m, Z.podlazie().id) ? castValby(o, pred, daj) : []),
     cast('Typ ' + T1.id), T1 === typ ? vyberT() : vyberPlnej(), ...castTypu(S, T1)];
 }
 
@@ -113,11 +125,12 @@ export function vyberKrovu({S, K}, W, zmiesane) {
   const pred = tid && predpona(tid), poddruh = (PODDRUHY[druh].find(x => x[0] === pred) || [])[1];
   const out = [cast(zmiesane ? n2 + ' (' + W.length + ')' : W.length > 1 || !poddruh ? n2 : poddruh)]; for (const c of new Set(V.map(x => x.chyba).filter(Boolean))) out.push(h('div', {trieda: 'rp-kol'}, c));
   if (jeden && druh === 'vaznik') out.push(hodnota('Značka', jeden.znacka + (jeden.tvar.ciapka ? 'a, ' + jeden.znacka + 'b' : '')));
+  if (druh === 'vaznik') { const T = p => m.typy.find(t => t.id === p.tid), v = spolocne(W, p => vrstvy(T(p), p)); if (viac || v !== 1) out.push(seg('Vrstvy', v, VRSTVY, n => S.zmen(M => drzStyky(M, () => { for (const p of M.prvky) if (ids.includes(p.id)) { if (n === vrstvy(M.typy.find(t => t.id === p.tid))) delete p.vr; else p.vr = n; } })), 'data-vrstvy')); }
   if (jeden) out.push(hodnota(druh === 'vaznica' ? 'Dĺžka' : 'Dĺžka × výška', mm(jeden.tvar.S[1] - jeden.tvar.S[0]) + (druh === 'vaznica' ? '' : ' × ' + mm((jeden.tvar.vrch || Math.max(...jeden.tvar.H.map(q => q[1]))) - (jeden.tvar.zU == null ? jeden.tvar.z0 : jeden.tvar.zU)))));
-  if (jeden && druh === 'vaznik') out.push(...castPrepravy(S, jeden)); if (jeden && pred === 'V' && !viac && rozneSteny(jeden)) out.push(...castSchodu(S, jeden.typ, fn => S.zmen(M => { const t = M.typy.find(q => q.id === jeden.typ.id); if (t) fn(t); }), false));
+  if (jeden && druh === 'vaznik') out.push(...castPrepravy(S, jeden)); if (jeden && pred === 'V' && !viac && rozneSteny(jeden)) out.push(...castSchodu(jeden.typ, fn => S.zmen(M => { const t = M.typy.find(q => q.id === jeden.typ.id); if (t) fn(t); }), false));
   // námetok a nárožný: horný pás za nosným väzníkom má každý kus vlastný (prázdne = podľa typu); čo na nosnom nekončí, dá sa naň ukončiť
-  if (druh === 'vaznik' && (pred === 'N' || pred === 'PN')) { out.push(pole('Horný pás za väzník', spolocne(W, p => p.za == null ? null : p.za), 'mm', v => kazdy(p => { if (v == null) delete p.za; else p.za = v; }), {prazdne: true, min: 0, placeholder: typ ? mm(typ.za || 0) : ''}));
-    if (W.some(p => ukonceny(m, p))) out.push(tlacidlo('Ukončiť na nosnom väzníku', 'data-ukoncit', () => kazdy((p, M) => { const r = ukonceny(M, p); if (r) { p.b = r.b; if (r.rb == null) delete p.rb; else p.rb = r.rb; } }))); }
+  if (druh === 'vaznik' && (pred === 'N' || pred === 'PN')) { out.push(pole('Horný pás za väzník', spolocne(W, p => p.za == null ? null : p.za), 'mm', v => kazdy(p => { if (v == null) delete p.za; else p.za = v; }), {prazdne: true, min: 0, placeholder: typ ? mm(typ.za || 0) : ''})); }
+  if (druh === 'vaznik' && W.some(p => ukonceny(m, p))) out.push(tlacidlo('Ukončiť na nosnom väzníku', 'data-ukoncit', () => kazdy((p, M) => { const r = ukonceny(M, p); if (r) for (const k of ['a', 'b', 'ra', 'rb']) if (r[k] == null) delete p[k]; else p[k] = r[k]; })));
   if (jeden && (druh === 'vaznik' || druh === 'krov') && (viac || jeden.p.ra != null || jeden.p.rb != null)) out.push(...castKoncov(jeden, uprav));
   if (jeden && pred === 'GL') out.push(...castStitu(S, jeden));
   if (druh === 'vaznica') {
@@ -131,7 +144,7 @@ export function vyberKrovu({S, K}, W, zmiesane) {
   // námetková krokva: po posune sa konce dajú znova dotiahnuť po nárožie, úžľabie alebo hrebeň
   const namet = pred === 'KR' && W.every(p => (m.typy.find(t => t.id === p.tid) || {}).zarez > 0); if (namet) { const N = plochyNad(m), D = W.map(p => { const F = N(p), q = F && dotiahni(F, p.a, p.b); return q && Math.max(dlzka(odcitaj(q.a, p.a)), dlzka(odcitaj(q.b, p.b))) > 1 ? q : null; }); if (D.some(Boolean)) out.push(tlacidlo('Dotiahnuť po hranu strechy', 'data-dotiahnut', () => uprav((M, P) => P.forEach(p => { const q = D[W.findIndex(w => w.id === p.id)]; if (q) { p.a = q.a; p.b = q.b; } })))); }
   if (pred === 'K' && V.some(x => x.tvar && x.tvar.zarez != null && Math.abs(x.tvar.zarez - x.typ.zarez) > 1)) out.push(...castOsadenia(S, typKrovu(m.typy, W[0].tid), W[0].pd));
-  if (roz !== undefined) out.push(pole('Rozostup', roz, 'mm', v => uprav((M, P) => namet ? rozostupPoStreche(plochyNad(M), P, () => novyRozostup(P, v)) : novyRozostup(P, v)), {min: 50}));
+  if (roz !== undefined) out.push(poleRozostupu(roz == null ? medzery(W) : roz, v => uprav((M, P) => namet ? rozostupPoStreche(plochyNad(M), P, () => novyRozostup(P, v)) : novyRozostup(P, v))));
   if (roz !== undefined && W.length > 2 && W.every(p => predpona(p.tid) === 'K')) out.push(...plneVybrate(S, W));
   out.push(cast(typ ? 'Typ ' + typ.id + ' · ' + kusov + ' ks' : 'Typ'), vyberTypu(typyDruhu(m.typy, druh, pred || null), tid, id => kazdy(p => { p.tid = id; }), odpoj)); if (typ) out.push(...castTypu(S, typ, null, ['za']));
   if (typ && kusov > W.length) out.push(tlacidlo('Vybrať všetky ' + typ.id, 'data-vsetky', () => K.vyber(m.prvky.filter(p => p.typ === druh && p.tid === tid).map(p => p.id))), tlacidlo('Odpojiť ako nový typ', 'data-odpoj', odpoj));

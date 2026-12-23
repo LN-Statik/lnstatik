@@ -24,12 +24,13 @@ const MAT = {
   opl: new THREE.MeshStandardMaterial(Object.assign({color: 0xAE9C7C, roughness: 0.95, metalness: 0}, odsad)),      // opláštenie a záklop
   kovanie: new THREE.MeshStandardMaterial({color: 0xA9B4C0, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide}), vyberKovania: new THREE.MeshStandardMaterial({color: 0xC8D2E1, emissive: 0x3A4A66, roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide}),      // spoje: uholníky, strmene, skrutky…
   zleKovanie: new THREE.MeshStandardMaterial({color: 0xE5484D, emissive: 0x3A0D10, roughness: 0.6, metalness: 0, side: THREE.DoubleSide}), bledeKovanie: new THREE.MeshStandardMaterial({color: 0xD3DBE4, transparent: true, opacity: 0.4, depthWrite: false, roughness: 0.6, metalness: 0, side: THREE.DoubleSide}),      // nesadne · návrh
+  ponuka: new THREE.MeshBasicMaterial(Object.assign({color: 0xD9C6A2, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false}, odsad)),      // bledý návrh krovu (ponuka.js) – v modeli ešte nie je
   vyberOtvoru: new THREE.MeshBasicMaterial({color: 0xE4ECF7, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
 };
 const HRANA = {
   stena: farbaCiary({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: farbaCiary({color: 0x6E675E}),
   strecha: farbaCiary({color: 0x737C87, transparent: true, opacity: 0.9, toneMapped: false}), drevo: farbaCiary({color: 0x9A8B75, toneMapped: false}), ocel: farbaCiary({color: 0x5E6F84, toneMapped: false}), beton: farbaCiary({color: 0x6E7173, toneMapped: false}), tehla: farbaCiary({color: 0x6B4236, toneMapped: false}), sklo: farbaCiary({color: 0x86B2E3, toneMapped: false}), vyberDreva: farbaCiary({color: 0x5A6472}), nadDreva: farbaCiary({color: 0xF0E2CA}), vyber: farbaCiary({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
-  nad: farbaCiary({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
+  nad: farbaCiary({color: 0xC7DCFF}), ponuka: farbaCiary({color: 0xD9C6A2, transparent: true, opacity: 0.55, toneMapped: false}),      // nad = prvok pod kurzorom
   opl: farbaCiary({color: 0x7D6F56, toneMapped: false}), vrstva: farbaCiary({color: 0x8F7E5E, transparent: true, opacity: 0.7, toneMapped: false}),      // hrany opláštenia; čiary vrstiev v pôdoryse
   otvor: farbaCiary({color: 0xB4C0CD, toneMapped: false}), symbol: farbaCiary({color: 0x7F8B99, toneMapped: false}),      // okno, dvere; symbol = oblúk otvárania (slabší)
   kolizia: farbaCiary({color: 0xE5484D, depthTest: false, toneMapped: false}),      // teleso zasahuje do iného (kolizie.js) – vidno aj cez iné
