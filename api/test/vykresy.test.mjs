@@ -18,6 +18,7 @@ import {em, sirka} from '../../app/model/vykresy/pismo.js';
 import {prekryv, rohyTextu} from '../../app/model/vykresy/tvary.js';
 import {odstup} from '../../app/model/koty.js';
 import {pdf} from '../../app/model/vykresy/pdf.js';
+import {MODELY} from './modely.mjs';
 
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d)); } };
 const blizko = (a, b, tol = 0.011) => Math.abs(a - b) <= tol, rovne = (a, b, tol) => a.length === b.length && a.every((v, i) => blizko(v, b[i], tol)), kopia = o => JSON.parse(JSON.stringify(o));
@@ -50,6 +51,12 @@ const pohladV = {typ: 'pohlad', m: 75, c: null, skry: ['pomocna'], styl: 'cb', n
   let spadlo = null; for (const x of [null, 5, {}, {listy: 'x'}, {listy: [null, 7, {id: 'l1'}, {id: 'l1', n: 3, prvky: [null, {id: 'v1', typ: 'pohlad', druh: 'podorys'}, {id: 'k1', typ: 'kota', pd: 'v9', body: [[0, 0], [1, 0], [0, 1]]}, {id: 'x1', typ: 'cosi'}]}]}]) try { platneVykresy(x); } catch (e) { spadlo = e.message; } chk('poškodené údaje nič nezhodia', !spadlo, spadlo || '');
   const zly = platneVykresy({logo: 'data:image/svg+xml;base64,AAAA', ciary: [1, 'a', 2], listy: [{...V.listy[0], prvky: [{...podorysV, m: 0}, {...V.listy[0].prvky[4], pd: 'v9'}, {...V.listy[0].prvky[5], body: 'nič'}]}]}); chk('nezmysly preč: logo len obrázok PNG, čiary predvolené, pohľad bez mierky a kóta bez pohľadu zahodené', zly.logo === null && rovne(zly.ciary, PREDVOLENE.ciary) && !zly.listy[0].prvky.length, zly);
   chk('starý projekt bez výkresov ostane bez nich', !('vykresy' in doplnModel({cislo: 'X', model: {prvky: []}}).model));
+}
+{ // každý skúšobný dom (murovaný, drevený so stropom, zložité strechy) sa na list nakreslí: pôdorysy každého podlažia, rezy pôdorysom, všetky jeho prvky, čiernobielo aj farebne
+  const zlych = [], cislaOk = o => typeof o === 'number' ? Number.isFinite(o) : !o || typeof o !== 'object' || Object.values(o).every(cislaOk); let n = 0;
+  MODELY.forEach((M, i) => { const m = doplnModel({cislo: 'X', model: {...novyProjekt({cislo: 'X'}).model, ...kopia(M())}}).model, Zm = zdroj(m), pohlady = [...m.podlazia.flatMap(d => [null, 1000].map(rez => ({druh: 'podorys', pd: d.id, rez, srafy: true}))), ...Zm.prvky().map(q => ({druh: 'prvok', prvok: q.id, koty: true}))];
+    for (const v of pohlady) for (const styl of ['cb', 'farba']) for (const mi of [50, 100]) { n++; try { const r = tvaryPohladu(Zm, novyVykres(), {...pohladV, ...v, id: 'v1', o: [0, 0], styl, m: mi}); if (r.T && !cislaOk(r.T)) zlych.push(`dom ${i} ${JSON.stringify(v)}: neplatné číslo`); } catch (e) { zlych.push(`dom ${i} ${JSON.stringify(v)}: ${e.message} ${(e.stack || '').split('\n')[1]}`); } } });
+  chk('každý skúšobný dom sa na list nakreslí', n > 100 && !zlych.length, n + ' pohľadov, zlých ' + zlych.length + ': ' + zlych.slice(0, 3).join(' | '));
 }
 { // späť / dopredu: výkresy a model zvlášť; zmena výkresu neprepočíta plochu
   const S = stav(dom()); let vsetko = 0, plocha = 0; S.naZmenu(() => vsetko++); S.plocha.naZmenu(() => plocha++); const m0 = S.p.model;
