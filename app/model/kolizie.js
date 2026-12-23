@@ -82,7 +82,7 @@ const vKapse = (d, [a, b]) => { if (!d.kapsa) return false; const S = d.B.map(q 
 const VO_VYMENE = new Set(['K', 'KR']);
 function preco([x, a], [y, b]) { const S = [x, y].map(q => q.p.typ === 'stena'); if (S[0] || S[1]) return S[0] && S[1] ? 'drevené steny idú cez seba – nie sú napojené' : MENO[(S[0] ? y : x).p.typ] + ' zasahuje do drevenej steny';
   if (x.p.typ === 'komin' || x.p.typ === 'stresneOkno') [x, a, y, b] = [y, b, x, a]; if (y.p.typ !== 'komin' && y.p.typ !== 'stresneOkno' || y.vymena) return 'idú cez seba – skráť alebo posuň jeden';
-  const cim = MENO[y.p.typ], krokva = x.p.typ === 'krov' && a.meno === 'krokva'; return (krokva ? 'krokva' : x.p.typ === 'krov' ? a.meno : MENO[x.p.typ]) + ' ide cez ' + cim + (krokva && VO_VYMENE.has(predpona(x.p.tid)) ? ' – vlož výmenu' : ' – posuň ' + (y.p.typ === 'komin' ? 'komín' : 'okno')); }
+  const cim = MENO[y.p.typ], krokva = x.p.typ === 'krov' && a.meno === 'krokva', strop = x.p.typ === 'strop' && y.p.typ === 'komin'; return (krokva ? 'krokva' : x.p.typ === 'krov' || strop ? a.meno : MENO[x.p.typ]) + ' ide cez ' + cim + (krokva && VO_VYMENE.has(predpona(x.p.tid)) ? ' – vlož výmenu' : strop ? ' – vlož otvor v strope' : ' – posuň ' + (y.p.typ === 'komin' ? 'komín' : 'okno')); }
 function kolizieDriev(V, T) {
   const out = [], P = V.map(x => ({x, ...sObalmi(x.dreva)}));
   P.forEach((x, i) => { const m = MENO[x.x.p.typ];
