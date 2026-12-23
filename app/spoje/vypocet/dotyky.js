@@ -4,7 +4,7 @@
 import {vrcholy, obal, vedla, odstup, skal, vekt, jedn, vnutri} from './priestor.js';
 
 export const DOTYK = 3, BLIZKO = 15, poradie = k => { const i = PORADIE.indexOf(k.skup); return i < 0 ? 10.5 : i; };      // mm: do DOTYK sa berie ako dotyk (zaokrúhlenie), do BLIZKO ako miesto s medzerou
-const PLOCHA = 12, HRANA = 30, PRIENIK = 15, VZOREC = 1500;      // mm: užší dotyk je len roh; dotyk hranou musí byť aspoň taký dlhý; hlbšie zasahujú do seba len pri chybe modelu; veľkosť políčka na hľadanie susedov
+const PLOCHA = 12, HRANA = 30, PRIENIK = 15, VZOREC = 1500, VELA = 2500;      // mm: užší dotyk je len roh; dotyk hranou musí byť aspoň taký dlhý; hlbšie zasahujú do seba len pri chybe modelu; veľkosť políčka na hľadanie susedov a koľko ich smie kus zabrať (väčší sa porovná so všetkými – omylom kilometrová stena výpočet nezastaví)
 // kto je na kom, keď ležia vedľa seba a nie je to vidno: skorší v poradí je ten, čo sa pripája (námetok na väzník, krokva na nárožnú krokvu)
 const PORADIE = ['GL', 'W', 'KR', 'K', 'N', 'NK', 'UK', 'PN', 'P', 'V', 'PR', 'VY', 'ST', 'DS', 'NO', 'SL', 'POM', 'STENA', 'ZAKLAD'];
 const odKonca = (k, c) => { if (k.zvisly) return Math.min(c[2] - k.o[2][0], k.o[2][1] - c[2]); const t = (c[0] - k.P[0]) * k.u[0] + (c[1] - k.P[1]) * k.u[1]; return Math.min(t - k.S[0], k.S[1] - t); };
@@ -35,7 +35,7 @@ const naHrane = (a, b, c, n, o) => Math.abs(n[2]) > 0.3 && [[a, b], [b, a]].some
 const smie = (a, b) => (a.id !== b.id || (a.vnutro && a.i !== b.i)) && !(a.skup === 'ZAKLAD' && !stojiNaZaklade(b)) && !(b.skup === 'ZAKLAD' && !stojiNaZaklade(a)), stojiNaZaklade = k => k.skup === 'DS' || k.skup === 'SL';
 export function dotyky(K) {
   const G = new Map(), out = [], bolo = new Set(), velke = [];
-  K.forEach((k, i) => { const [x, y] = k.o, X0 = Math.floor((x[0] - BLIZKO) / VZOREC), X1 = Math.floor((x[1] + BLIZKO) / VZOREC), Y0 = Math.floor((y[0] - BLIZKO) / VZOREC), Y1 = Math.floor((y[1] + BLIZKO) / VZOREC); if (k.skup === 'ZAKLAD') { velke.push(i); return; }
+  K.forEach((k, i) => { const [x, y] = k.o, X0 = Math.floor((x[0] - BLIZKO) / VZOREC), X1 = Math.floor((x[1] + BLIZKO) / VZOREC), Y0 = Math.floor((y[0] - BLIZKO) / VZOREC), Y1 = Math.floor((y[1] + BLIZKO) / VZOREC); if (k.skup === 'ZAKLAD' || (X1 - X0 + 1) * (Y1 - Y0 + 1) > VELA) { velke.push(i); return; }
     for (let p = X0; p <= X1; p++) for (let q = Y0; q <= Y1; q++) { const s = p + ',' + q; (G.get(s) || G.set(s, []).get(s)).push(i); } });
   const skus = (i, j) => { const a = K[i], b = K[j]; if (!smie(a, b) || vedla((a.nad || a).o, (b.nad || b).o, BLIZKO)) return; const s = i < j ? i * 1e5 + j : j * 1e5 + i; if (bolo.has(s)) return; bolo.add(s); const d = dotykMedzi(a, b); if (d) out.push(d); };
   for (const L of G.values()) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) skus(L[i], L[j]);

@@ -8,7 +8,7 @@ import {cislaKusov, hmotnost} from '../model/drevostena.js';
 import {POLIA, vyskaPrekladu} from '../model/typSteny.js';
 import {jeUpravena, daSaPosunut, rozsahKusu, posunStojku, sirkaStojky, vratKus, vratVsetko} from '../model/upravyRamu.js';
 import {susedneOsi} from '../model/kotySteny.js';
-import {nazovKusa} from '../model/nazvyDreva.js';
+import {nazovKusa, skupinaKusa, SKUPINY_KUSOV} from '../model/nazvyDreva.js';
 import {zmenOtvor} from '../model/otvory.js';
 import {pridajKus, zmenKus, druhKusu} from '../model/kusySteny.js';
 import {coDrzi, navrhDiagonal, priecnikyPodStyk} from '../model/stuzenieSteny.js';
@@ -34,10 +34,12 @@ export function panelSteny({S, x, vyber, vsetky, nastroj, moznosti, obnov, cely,
   if (jeUpravena(w)) out.push(tlacidlo('Vrátiť rám podľa pravidiel', 'data-vrat-ram', () => zmen(vratVsetko)));
   return out.concat([cast('Výpis kusov · ' + x.dreva.length)], vypis(), vrstvy(), [cast('Typ · ' + t.n)], castTypu(S, t), [odkazViac()], castSkladby(S, t)).filter(Boolean);
 
-  // rovnaké kusy (jedno číslo) na jednom riadku; klik ich v stene ukáže
+  // výpis po skupinách (prahy, stĺpiky, nad otvormi…), v nich rovnaké kusy (jedno číslo) na jednom riadku; klik na riadok alebo na názov skupiny ich v stene ukáže
   function vypis() {
-    const G = new Map(); for (const q of x.dreva) { const c = C.get(q); (G.get(c) || G.set(c, []).get(c)).push(q); }
-    return [h('div', {trieda: 'rz-vypis'}, [...G].sort((a, b) => a[0] - b[0]).map(([c, D]) => { const {a, b, L} = D[0].rozmer, mena = [...new Set(D.map(q => nazovKusa(q, x)))], on = vyber.cislo === c; return h('button', {type: 'button', trieda: on ? 'on' : '', 'data-cislo': c, title: mena.join(', '), onclick: () => zvol(on ? {} : {druh: druhKusu(D[0]), cislo: c})}, h('b', {}, String(c)), h('span', {}, D.length + ' ×'), h('span', {}, a + ' × ' + b), h('span', {}, mm(L))); }))];
+    const riadok = (skup, c, D, trieda, ...co) => { const on = vyber.skup === skup && (vyber.cislo || null) === c; return h('button', {type: 'button', trieda: trieda + (on ? ' on' : ''), 'data-skup': skup, ...(c ? {'data-cislo': c} : {}), title: [...new Set(D.map(q => nazovKusa(q, x)))].join(', '), onclick: () => zvol(on ? {} : {druh: druhKusu(D[0]), skup, cislo: c})}, ...co); };
+    return [h('div', {trieda: 'rz-vypis'}, SKUPINY_KUSOV.flatMap(([skup, nazov]) => {
+      const S = x.dreva.filter(q => skupinaKusa(q, x) === skup), G = new Map(); if (!S.length) return []; for (const q of S) { const c = C.get(q); (G.get(c) || G.set(c, []).get(c)).push(q); }
+      return [riadok(skup, null, S, 'rz-vypis-n', h('span', {}, nazov), h('span', {}, String(S.length))), ...[...G].sort((a, b) => a[0] - b[0]).map(([c, D]) => { const {a, b, L} = D[0].rozmer; return riadok(skup, c, D, '', h('b', {}, String(c)), h('span', {}, D.length + ' ×'), h('span', {}, a + ' × ' + b), h('span', {}, mm(L))); })]; }))];
   }
   function vrstvy() {
     const L = vrstvySteny(x, vsetky, m.zadanie.skladby).filter(q => vModeli(q.v.k)), str = s => s === 'von' ? 'Zvonka · ' : 'Zvnútra · '; if (!L.length) return [];

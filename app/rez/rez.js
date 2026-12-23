@@ -106,7 +106,7 @@ export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZav
   // ── zmeny modelu
   const zmenVyplne = fn => S.zmen(m => { const P = vyplnX(x); fn(P); const t = typVModeli(m, x); zapisVypln(t, P); });
   // Delete / tlačidlo v paneli: vybratý lom pásu, prút alebo celý vybratý druh
-  function zmaz() { if (D().zmaz) { const v = vyber; vyber = {...NIC, druh: filter}; if (v.druh) S.zmen(m => D().zmaz(m, x, v)); return kresliBok(); }
+  function zmaz() { if (D().zmaz) { const v = vyber; vyber = {...NIC, druh: filter}; if (v.druh) S.zmen(m => D().zmaz(m, x, v, vsetky)); return kresliBok(); }
     const i = vyber.prut, q = vyber.uchop && D().uchopy(x, vyber).find(u => u.kluc === vyber.uchop);
     if (q && q.vlastny) { vyber = {...vyber, uchop: null}; S.zmen(m => sOsou() ? zmazLomSumerne(m, x, q, znova) : D().zmazUchop(m, x, q)); } else if (i != null) { vyber = {...NIC, druh: filter}; zmenVyplne(P => { const j = sOsou() ? naprotivok(P, i) : -1; [i, j].filter(n => n >= 0).sort((a, b) => b - a).forEach(n => P.splice(n, 1)); }); }
     else if (vyber.druh && (vyber.usek == null || x.p.typ !== 'vaznik')) { const f = zmazDruh(x, vyber.druh); if (f) { filter = null; vyber = {...NIC}; S.zmen(f); } } }      // dvojklikom vybraté všetky (22. 12. používateľ)

@@ -43,7 +43,7 @@ export function upravaSteny(plocha, {SC, stav: S, m3, id: prveId, moznosti, naZn
   function kusPod(ev) { const L = vOsiach(ev); let naj = null; for (const d of x.dreva) { const t = zasahKusu(L, d); if (t != null && (!naj || t < naj.t)) naj = {t, druh: STENA.druhDreva(d), kus: d.kluc}; }
     for (const o of x.p.otvory || []) { const t = zasahKusu(L, {B: [[o.s, x.tvar.z0 + o.p], [o.s + o.w, x.tvar.z0 + o.p], [o.s + o.w, x.tvar.z0 + o.p + o.h], [o.s, x.tvar.z0 + o.p + o.h]], k0: -1, k1: 1}); if (t != null && (!naj || t < naj.t)) naj = {t, druh: 'otvor', kus: o.id}; } return naj; }
   function uchopPod(ev) { const r = plocha.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top; let naj = DOSAH_PX, out = null; for (const q of STENA.uchopy(x, vyber)) { const [a, b] = px([q.s, q.z]), d = Math.hypot(a - mx, b - my); if (d < naj) { naj = d; out = q; } } return out; }
-  const vybrate = () => new Set(!vyber.druh ? [] : x.dreva.filter(d => STENA.druhDreva(d) === vyber.druh && (!vyber.kus || d.kluc === vyber.kus) && (!vyber.cislo || STENA.cislo(d, steny) === vyber.cislo)).map(d => d.kluc)), stavKusov = () => { const V = vybrate(), n = nad; return d => V.has(d.kluc) ? 'vyber' : d.kluc === n ? 'nad' : null; };
+  const vybrate = () => new Set(x.dreva.filter(STENA.vybraty(x, vyber, steny)).map(d => d.kluc)), stavKusov = () => { const V = vybrate(), n = nad; return d => V.has(d.kluc) ? 'vyber' : d.kluc === n ? 'nad' : null; };
   const ukaz = (prvky = null) => m3.uprav({id, stav: stavKusov()}, prvky);
 
   // ── kresba navrchu: úchopy, značka prichytenia, kóty a popis pri kurzore
@@ -75,7 +75,7 @@ export function upravaSteny(plocha, {SC, stav: S, m3, id: prveId, moznosti, naZn
   function vloz(b, L) { const R = navrh(b, L); pisane = ''; if (R.chyba) { N = R; return navrchu(); } if (R.bod) { body = [...body, R.bod]; return nahladNastroja(); } body = []; let v = null; S.zmen(m => { v = R.zmen(m); }); vyber = {...NIC, ...v}; N = null; nad = null; vsetko(); }
   function zapni(k) { nastroj = k; body = []; pisane = ''; N = null; nad = null; tah = null; nacitaj(); if (k !== 'vyber') vyber = {...NIC}; vsetko(); }
   function naInu(n) { const stare = id; id = n; if (!nacitaj()) { id = stare; nacitaj(); return; } zapni('vyber'); }
-  function zmaz() { const v = vyber; vyber = {...NIC}; nad = null; if (v.druh) S.zmen(m => { if (v.kus) STENA.zmaz(m, x, v); else for (const k of [...new Set(x.dreva.filter(d => STENA.druhDreva(d) === v.druh && (!v.cislo || STENA.cislo(d, steny) === v.cislo)).map(d => d.kluc))]) STENA.zmaz(m, x, {druh: v.druh, kus: k}); }); }
+  function zmaz() { const v = vyber; vyber = {...NIC}; nad = null; if (v.druh) S.zmen(m => STENA.zmaz(m, x, v, steny)); }
 
   // ── bodka v ruke
   function vezmi(q) { vyber = {...(q.vyber ? {...NIC, ...q.vyber} : vyber), uchop: q.kluc}; tah = {q, x0: x, ciel: null, znak: null}; nadU = q.kluc; pisane = ''; navrchu(); }

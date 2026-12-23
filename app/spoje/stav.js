@@ -16,20 +16,22 @@ import {zmazVybrate} from '../model/zmazanie.js';
 import {rozostupZapnuty, zapniRozostup} from '../spolocne/skratky.js';
 
 export const VELKOST = 240;      // mm v modeli: taká veľká je značka – bližšie k sebe dve nie sú
+const POKOJ = 600;      // ms od poslednej zmeny modelu, kým sa spoje spočítajú v pozadí
 const sklon = (n, jeden, dva, vela) => n === 1 ? jeden : n > 1 && n < 5 ? dva : vela, rovnakych = n => 'aj na ' + n + ' ' + (n === 1 ? 'rovnakom' : 'rovnakých');
 const osadenie = ({diely = [], n = 1, s, body, preco = ''}) => ({diely, n, preco, ...(s ? {s} : {}), ...(body ? {body} : {})});
 
 export function stavSpojov({stav, zobrazenie: Z}) {
   const S = stav.plocha, posluchaci = [], SK = new Map(), st = {zapnute: false, navrhy: false, bez: false, rozostup: rozostupZapnuty(), miesto: null};
-  let V = null, sluzba = null, drzi = 0, stare = true, pyta = 0, prislo = 0, koniec = false, vlastna = false, chyba = '', pon = null, znacky = null, vsetky = null, cislo = 0; const vynechaneNavrhy = new Set();
+  let V = null, sluzba = null, drzi = 0, stare = true, pyta = 0, prislo = 0, koniec = false, vlastna = false, chyba = '', pon = null, znacky = null, vsetky = null, cislo = 0, casovac = 0; const vynechaneNavrhy = new Set();
   const m = () => S.p.model, D = kod => detail(m(), kod), kody = () => new Map(m().prvky.filter(p => p.typ === 'spoj').map(p => [p.id, p.kod])), miesto = id => V && V.miesta.find(g => g.id === id);
   const zabudni = () => { znacky = vsetky = null; cislo++; }, ozvi = () => { zabudni(); posluchaci.slice().forEach(f => f()); };
   const zmen = fn => { vlastna = true; try { stav.zmen(fn); } finally { vlastna = false; } };
 
-  // ── výpočet: beží, len keď je čo ukázať (režim Spoje, spoje v modeli alebo okno, ktoré ho potrebuje)
+  // ── výpočet: hneď, keď je čo ukázať (režim Spoje, spoje v modeli alebo okno, ktoré ho potrebuje); inak v pozadí po chvíli pokoja, aby boli značky pri prepnutí na Spoje pripravené (23. 12. používateľ: „zobrazili sa s menším oneskorením“)
   const treba = () => st.zapnute || drzi > 0 || m().prvky.some(p => p.typ === 'spoj');
-  function prepocitaj() {
-    stare = true; if (koniec || !treba()) return; stare = false; sluzba = sluzba || vytvorSluzbu(); const i = ++pyta;
+  function prepocitaj() { stare = true; clearTimeout(casovac); if (koniec) return; if (treba()) spocitaj(); else casovac = setTimeout(spocitaj, POKOJ); }
+  function spocitaj() {
+    stare = false; sluzba = sluzba || vytvorSluzbu(); const i = ++pyta;
     sluzba.prepocitaj(m(), zvyky()).then(v => { if (!v || koniec) return; prislo = i; for (const [id, r] of Object.entries(v.spoje)) if (!r.o && r.preco && V && V.spoje[id]) r.popis = V.spoje[id].popis; V = v; SK.clear(); chyba = ''; if (pon) { pon.polozky = pon.polozky.filter(x => x.spoj || miesto(x.miesto)); skusVsetky(pon); } if (st.miesto && !miesto(st.miesto)) st.miesto = null; ozvi(); }, () => { if (koniec) return; stare = true; chyba = 'Spoje sa nepodarilo spočítať.'; ozvi(); });
   }
   const odhlas = S.naZmenu(() => { if (!vlastna) pon = null; zabudni(); prepocitaj(); }); Z.naZmenu(zabudni);
@@ -103,6 +105,7 @@ export function stavSpojov({stav, zobrazenie: Z}) {
   // prvky, ktoré spoj drží: kus pomúrnice sám, z ostatných celý prvok (kus väzby ani stojka sa samé zvýrazniť nedajú)
   const dreva = q => { const k = Array.isArray(q) ? q : q.id ? (m().prvky.find(p => p.id === q.id) || {k: []}).k : (miesto(q.miesto) || {k: []}).k; return [...new Set(k.map(r => /:m\d+$/.test(r) ? r : r.split(':')[0]))]; };
 
+  prepocitaj();
   return {
     st, V: () => V, hotovo: () => !stare && prislo === pyta, dreva, detail: D, skus, skusDreva, velkosti, znacky: vsetkyZnacky, cislo: () => cislo, dielyZnacky, popis, poloz, polozNaDreva, vymen, uprav, zmaz, zmenVybrate, netreba, chyba: () => chyba, naZmenu(f) { posluchaci.push(f); return () => { const i = posluchaci.indexOf(f); if (i >= 0) posluchaci.splice(i, 1); }; },
     async najdiVelkost(ciel, d, poradie) { const L = typeof ciel === 'string' && sluzba ? await sluzba.velkosti(ciel, d).catch(() => []) : []; return poradie.find(id => L.some(x => x.d === id && !x.preco)) || poradie[0]; },
@@ -116,6 +119,6 @@ export function stavSpojov({stav, zobrazenie: Z}) {
     potvrd(lenVyslovna = false) { const p = lenVyslovna ? pon : ponuka(); if (!p) return false; const L = zostava(p); pon = null; if (L.length) { zmen(M => p.uloz(M, L)); if (p.po) p.po(L); } ozvi(); return true; },
     zahod() { if (!pon) return false; pon = null; ozvi(); return true; },
     zrus() { if (pon) pon = null; else if (st.bez) { st.bez = false; st.miesto = null; } else if (st.navrhy && st.zapnute) st.navrhy = false; else return false; ozvi(); return true; },
-    zavri() { koniec = true; odhlas(); if (sluzba) sluzba.zavri(); },
+    zavri() { koniec = true; clearTimeout(casovac); odhlas(); if (sluzba) sluzba.zavri(); },
   };
 }
