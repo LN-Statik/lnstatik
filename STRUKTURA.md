@@ -51,14 +51,14 @@ app/
     medze.js                rozumné medze pohľadu (model sa nedá odsunúť ani oddialiť preč) – scéna aj rez
     okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
     kolizieOkno.js          kolízie modelu: názvy prvkov do viet, zoznam v okne dolnej lišty
+  vykresy/                  VÝKRESY = tretí priestor vedľa 2D a 3D (listy papiera, PDF); rozhodnutia a zdroje: VYKRESY.md; načíta sa až pri otvorení
+    vykresy.js              list, pohľad na papier, výber, prekreslenie · platno.js papier ako SVG · mys.js výber a ťahanie · kresli.js nástroje · chytanie.js prichytenie · akcie.js zmeny listu
+    lista.js                dolná lišta a ponuky · listy.js čipy listov · bok.js pravý panel · riadky.js jeho riadky navyše · pisanie.js písanie priamo na liste · obraz3d.js 3D pohľad ako obrázok · uloz.js PDF do súboru, logo
   rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu)
     osi.js                  osi reziva orezané na vlastné drevo
     tvarPasu.js             tvar celého pásu jedným klikom (rovný, špic, rovina, oblúk; horný aj oblúk)
     sumernost.js            os súmernosti: každá zmena aj na druhej strane (väzník aj priečna väzba)
     rez.js                  pohľad, nástroje (prút, zrkadliť, meranie), výber · druhy.js úchopy a zmeny modelu · prichytenie.js · kresba.js · bok.js panel · pudorys.js malý pôdorys
-  vykresy/                  VÝKRESY = tretí priestor vedľa 2D a 3D (listy papiera, PDF); rozhodnutia a zdroje: VYKRESY.md; načíta sa až pri otvorení
-    vykresy.js              list, pohľad na papier, výber, prekreslenie · platno.js papier ako SVG · mys.js výber a ťahanie · kresli.js nástroje · chytanie.js prichytenie · akcie.js zmeny listu
-    lista.js                dolná lišta a ponuky · listy.js čipy listov · bok.js pravý panel · riadky.js jeho riadky navyše · pisanie.js písanie priamo na liste · obraz3d.js 3D pohľad ako obrázok · uloz.js PDF do súboru, logo
   model/                    ── MODEL (čisté výpočty v mm, bez kreslenia)
     rovina.js               rovinná geometria (priesečník, vypuklosť, orezanie polrovinou)
     steny.js                telesá stien a pomúrnic: roh L pokos, T, uzol (rovná dvojica prechádza, inak pokos medzi všetkými)
@@ -131,9 +131,9 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
     zariadenie.js           overenie podpisu zariadenia, odtlačok kľúča
   src/projekty.js           zoznam projektov (len čítanie databázy projektov „lnstatik“)
   migrations/               tabuľky jadra
+  test/vykresy.test.mjs     výkresy: údaje, mierky, kóty, zakrývanie, pečiatka, PDF a postup v prehliadači (len výpočty: … vypocty)
   test/jadro.test.mjs       39 kontrol servera vrátane útokov (npm test)
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
-  test/vykresy.test.mjs     výkresy: údaje, mierky, kóty, zakrývanie, pečiatka, PDF a postup v prehliadači (len výpočty: … vypocty)
 tools/
   kontrola.mjs              stráži hranice jadra a bezpečnosť (pred nasadením 0 chýb)
   vplyv.mjs                 čo zmena súboru ovplyvní
