@@ -41,7 +41,7 @@ export function model3d(SC, S, Z, SP = null) {
       pd: podlazie, z: w => podlazie(w.pd).z, rozsah: w => rozsahRamu(w, telesa.find(k => k.id === w.id).B), prieh, priesvitny, objekt: o => skupina.add(o),
       // tvar prvku p (druh = čo sa dá skryť alebo zamknúť): plocha, ktorá sa dá vybrať, a jej hrany; pod = v pôdoryse klik prepadne na to pod ním, strecha = plocha, na ktorú sa dá kresliť
       pridaj(T, mat, hrana, id, p, druh, {pod = false, strecha = false, cast = null} = {}) { const pr = prieh(p), vr = uprava && p.id === uprava.id ? 1 : 0; if (T.plochy) { const ms = new THREE.Mesh(T.plochy, priesvitny(mat, pr)); ms.layers.set(vr); Object.assign(ms.userData, {id, pod, strecha, druh, cast}); skupina.add(ms); if (Z.vybratelny(p, druh)) vybratelne.push(ms); }
-        if (T.ciary && hrana) { const o = useckyNaPloche(T.ciary, priesvitny(hrana, pr)); o.layers.set(vr); skupina.add(o); } }};
+        if (T.ciary) { const o = useckyNaPloche(T.ciary, priesvitny(hrana, pr)); o.layers.set(vr); skupina.add(o); } }};
     for (const kresli of [kresliMurivo, kresliBeton, kresliKrov, kresliSteny, kresliStropy, kresliOplastenie, kresliStrechy, kresliKresbu, kresliSpoje]) kresli(c); if (c.popisy.length) kresliPopisy(c, Z.podlazie());
     tvary.uprac(); obal.makeEmpty(); for (const o of skupina.children) if (!o.userData.nekonecna) obal.expandByObject(o);      // pomocná priamka (±500 m) nemení celý pohľad
     SC.kresli();

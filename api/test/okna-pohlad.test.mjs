@@ -1,4 +1,4 @@
-// Test okien a dverí na pohľade na stenu (23. 12. používateľ: „otvorom sprav niečo, z čoho bude hneď na prvý pohľad zrejmé, že je to otvor“ a „krídlo, dvere a okná tam nedávaj, aby to nemýlilo, či je to ešte drevo alebo nie“): podfarbené pole s názvom a rozmerom, žiadny rám ani krídlo; na výkrese, v okne steny aj v 3D.
+// Test okien a dverí na pohľade na stenu (23. 12. používateľ: „otvorom sprav niečo, z čoho bude hneď na prvý pohľad zrejmé, že je to otvor“ a „krídlo, dvere a okná tam nedávaj, aby to nemýlilo, či je to ešte drevo alebo nie“): na výkrese a v okne steny podfarbené pole s názvom a rozmerom, žiadny rám ani krídlo; v 3D tabuľa s krídlom ako doteraz, okno a dvere rôznej farby („v 3D nechaj tak, ako bolo… bol rozdiel v okne a v dverách“).
 // Bez prehliadača: node test/okna-pohlad.test.mjs vypocty
 import {nazovOtvoru} from '../../app/model/znackaOtvoru.js';
 import {zdroj} from '../../app/model/vykresy/zdroj.js';
@@ -20,7 +20,7 @@ if (process.argv[2] !== 'vypocty') {
   try {
     await S.vyber(['s1']); await pockaj(150); await p.click('[data-pohlad-steny]'); await pockaj(450); const R = await p.$$eval('.rz-otvor, .rz-otvor-n', E => E.map(e => e.tagName + (e.textContent || ''))); chk('okno steny: pri každom otvore pole a názov', J(R) === J(['rect', 'textOkno', 'rect', 'textDvere', 'rect', 'textOkno']), R);
     const cez = await p.evaluate(() => { const T = [...document.querySelectorAll('.rz-obr text')].map(e => ({t: e.textContent, n: e.classList.contains('rz-otvor-n'), r: e.getBoundingClientRect()})), out = []; for (const a of T.filter(q => q.n)) for (const b of T) if (b !== a && a.r.left < b.r.right - 1 && a.r.right > b.r.left + 1 && a.r.top < b.r.bottom - 3 && a.r.bottom > b.r.top + 3) out.push([a.t, b.t]); return out; }); chk('názov otvoru neleží na kóte ani na čísle kusu', !cez.length, cez);
-    await S.klaves('Escape'); await S.pohlad('3d'); await S.cely(); const ciary = await p.evaluate(() => { let n = 0; window.__P.SC.vrstva.traverse(o => { if (o.isMesh && o.userData.druh === 'otvor') n++; }); return n; }); chk('3D: otvor sa dá chytiť (tabuľa)', ciary >= 3, ciary); chk('žiadna chyba v konzole', !S.chyby.length, S.chyby);
+    await S.klaves('Escape'); await S.pohlad('3d'); await S.cely(); const farby = await p.evaluate(() => { const F = {}; window.__P.SC.vrstva.traverse(o => { if (o.isMesh && o.userData.druh === 'otvor') F[o.userData.id] = o.material.color.getHexString(); }); return F; }), {'s1:o1': okno, 's1:o2': dvere, 's1:o3': druhe} = farby; chk('3D: okno a dvere sa líšia farbou tabule', !!okno && okno === druhe && !!dvere && dvere !== okno, farby); chk('žiadna chyba v konzole', !S.chyby.length, S.chyby);
   } finally { await S.zavri(); }
 }
 console.log(`OKNÁ NA POHĽADE: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);
