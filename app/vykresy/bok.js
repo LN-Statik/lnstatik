@@ -15,6 +15,7 @@ import {CIARY, FORMATY, POLIA, rozmer} from '../model/vykresy/udaje.js';
 import {hrubka} from '../model/vykresy/kresbaListu.js';
 import {text, textRiadky, cisla, prepinac, cipy, tlacidlo, dalsie, vyberZo} from './riadky.js';
 import {vyberLogo} from './uloz.js';
+import {UPRAVY, jeUprava} from './upravyListu.js';
 
 const RYCHLE = [5, 10, 20, 25, 50, 75, 100, 200], REZ = 1000, FARBY = ['#000000', '#5F6670', '#C22F38', '#8A6D12', '#217A5C', '#2456B8', '#6A4FB3'];      // farby na biely papier
 const NAZOV = {kota: 'Kóta', vyska: 'Výšková kóta', text: 'Text', popis: 'Popis', ciara: 'Čiara', kruh: 'Kruh', srafa: 'Šrafa', detail: 'Detail'}, S_TEXTOM = new Set(['kota', 'text', 'popis', 'vyska']), mm = v => Math.round(v).toLocaleString('sk-SK');
@@ -26,7 +27,7 @@ export function bok(A) {
   // ── list
   function panelListu() {
     const {V, l} = A.polia(), zmen = fn => A.zmen(fn), sirka = l.s >= l.v, format = (f, na = sirka) => { const [a, b] = rozmer(f, na); A.akcie.format(f, a, b); }, POLE = k => { const p = A.poleP(k); return text(POLIA.find(q => q[0] === k)[1], p.rucne, p.auto, p.uloz, {'data-pole': k}); };
-    return [nadpis('List', (V.listy.indexOf(l) + 1) + ' / ' + V.listy.length), text('Názov', l.n, '', t => t && A.akcie.nazovListu(l.id, t), {'data-nazov-listu': ''}),
+    return [nadpis('List', (V.listy.indexOf(l) + 1) + ' / ' + V.listy.length), text('Označenie', l.oz, 'napr. ST01', t => A.akcie.oznacenieListu(l.id, t), {'data-oznacenie-listu': ''}), text('Názov', l.n, '', t => t && A.akcie.nazovListu(l.id, t), {'data-nazov-listu': ''}),
       h('div', {trieda: 'rp-seg rp-seg-cela', 'data-formaty': ''}, [...Object.keys(FORMATY), 'vlastny'].map(f => h('button', {type: 'button', trieda: l.f === f ? 'on' : '', 'data-format': f, onclick: () => f === 'vlastny' ? zmen(q => { q.f = 'vlastny'; }) : format(f)}, f === 'vlastny' ? 'Iný' : f))),
       cisla('Šírka × výška', [['šírka listu', l.s, v => A.akcie.format('vlastny', v, l.v), 50, 5000], ['výška listu', l.v, v => A.akcie.format('vlastny', l.s, v), 50, 5000]], '×'),
       h('div', {trieda: 'rp-r'}, h('span', {}, 'Otočenie'), h('div', {trieda: 'rp-seg vk-dva'}, [[true, 'M1.5 4h13v8h-13z', 'na šírku'], [false, 'M4 1.5h8v13H4z', 'na výšku']].map(([na, d, n]) => h('button', {type: 'button', trieda: na === sirka ? 'on' : '', title: n, 'aria-label': n, 'data-otoc': na ? 'sirka' : 'vyska', onclick: () => { if (na !== sirka) A.akcie.format(l.f, l.v, l.s); }}, ikona(d))))),
@@ -70,8 +71,12 @@ export function bok(A) {
   }
   const panelTabulky = p => [nadpis('Tabuľka'), vyberZo('Obsah', p.druh, TABULKY, v => A.akcie.uprav([p.id], q => { q.druh = v; }), {'data-tabulka': ''}), vyberZo('Podlažie', p.pd || '', [['', 'všetky'], ...A.Z().m.podlazia.map(q => [q.id, q.n])], v => A.akcie.uprav([p.id], q => { q.pd = v || null; }), {'data-podlazie-tabulky': ''})];
   // nastavenia nástroja: platia pre všetko, čo sa ním nakreslí ďalej
+  function panelUpravy(k) {
+    const O = A.volby.upravy, daj = fn => { fn(O); A.ozvi(); };
+    return [nadpis(UPRAVY.find(q => q[0] === k)[2]), ...(k === 'kopia' ? [pole('Počet kópií', O.n, '', v => daj(o => { o.n = Math.round(v); }), {max: 200}), O.n > 1 ? seg('Vzdialenosť', O.rozmer, [['krok', 'Medzi kusmi'], ['koniec', 'Po posledný']], v => daj(o => { o.rozmer = v; }), 'data-rozmer') : null] : k in O.nechat ? [prepinac('Nechať pôvodné', O.nechat[k], z => daj(o => { o.nechat[k] = z; }), {'data-nechat': ''})] : [])];
+  }
   function panelNastroja(k) {
-    const {V} = A.polia(), O = A.volby, nastav = o => fn => { fn(o); A.ozvi(); }, typ = k === 'obdlznik' ? 'ciara' : k; if (k === 'detail') return [nadpis('Detail'), seg('Tvar', O.detail, [['kruh', 'Kruh'], ['obdlznik', 'Obdĺžnik']], v => { O.detail = v; A.ozvi(); }, 'data-detail')];
+    if (jeUprava(k)) return panelUpravy(k); const {V} = A.polia(), O = A.volby, nastav = o => fn => { fn(o); A.ozvi(); }, typ = k === 'obdlznik' ? 'ciara' : k; if (k === 'detail') return [nadpis('Detail'), seg('Tvar', O.detail, [['kruh', 'Kruh'], ['obdlznik', 'Obdĺžnik']], v => { O.detail = v; A.ozvi(); }, 'data-detail')];
     return [nadpis(k === 'obdlznik' ? 'Obdĺžnik' : NAZOV[k]), ...ST.riadkyStylu({...O.styl, hrubka: hrubka({typ, hrubka: O.styl.hrubka}, V)}, nastav(O.styl), k === 'srafa'), S_TEXTOM.has(k) ? pismo(O.styl.vp == null ? V.pismo[0] : O.styl.vp, nastav(O.styl)) : null, ...(k === 'srafa' ? ST.castSrafy(O.srafa, nastav(O.srafa)) : []), ...(k === 'popis' ? [seg('Označenie', O.kratky ? 'kratke' : 'cele', [['cele', 'Celé'], ['kratke', 'Krátke']], v => { O.kratky = v === 'kratke'; A.ozvi(); }, 'data-oznacenie')] : [])];
   }
 
@@ -80,9 +85,9 @@ export function bok(A) {
     const n = A.nastroj(), ids = A.vybrate(), P = ids.map(i => A.prvok(i)).filter(Boolean); let O = n !== 'vyber' && panelNastroja(n);
     if (!O) { if (!P.length || n !== 'vyber') O = panelListu(); else { const pohlady = P.filter(p => p.typ === 'pohlad'), K = P.filter(jeKresba); O = pohlady.length === P.length ? panelPohladu(P) : K.length === P.length ? panelKresby(P) : P.length === 1 ? panelTabulky(P[0]) : [nadpis('Vybraté', String(P.length))];
       if (P.filter(p => !jeKresba(p)).length > 1) O.push(cast('Zarovnať'), h('div', {trieda: 'rp-seg rp-seg-cela vk-zar'}, ZAROVNAJ.map(([k, d, t]) => h('button', {type: 'button', title: t, 'aria-label': t, 'data-zarovnaj': k, onclick: () => A.akcie.zarovnaj(ids, k)}, ikona(...d)))));
-      const {V, l} = A.polia(); if (V.listy.length > 1 && P.some(p => !jeKresba(p) || !p.pd)) O.push(cast('List'), vyberZo('Na liste', l.id, V.listy.map((q, i) => [q.id, (i + 1) + ' – ' + q.n]), v => A.akcie.presun(ids, v), {'data-na-list': ''}));
+      const {V, l} = A.polia(); if (V.listy.length > 1 && P.some(p => !jeKresba(p) || !p.pd)) O.push(cast('List'), vyberZo('Na liste', l.id, V.listy.map((q, i) => [q.id, (q.oz || i + 1) + ' – ' + q.n]), v => A.akcie.presun(ids, v), {'data-na-list': ''}));
       if (P.length === 1 && P[0].typ === 'pohlad' && P[0].druh !== '3d') O.push(tlacidlo('Popísať prvky', () => A.akcie.popisatPohlad(P[0].id), {'data-popisat': '', title: 'každé označenie raz, vedľa pohľadu'}));
-      O.push(h('div', {trieda: 'rp-dvojica'}, tlacidlo('Kopírovať', () => A.akcie.kopiruj(ids), {'data-kopiruj': '', title: 'kopírovať (C)'}), tlacidlo('Zmazať', () => A.akcie.zmaz(ids), {'data-zmaz': '', title: 'zmazať (Delete)'}, true))); } }
+      O.push(h('div', {trieda: 'rp-dvojica'}, tlacidlo('Kopírovať', () => A.zapni('kopia'), {'data-kopiruj': '', title: 'kopírovať (C)'}), tlacidlo('Zmazať', () => A.akcie.zmaz(ids), {'data-zmaz': '', title: 'zmazať (Delete)'}, true))); } }
     const y = prvok.scrollTop; vymen(prvok, O); prvok.scrollTop = y;
   }
   prvok.addEventListener('obnov', kresli); A.naZmenu(kresli); kresli(); return {prvok};

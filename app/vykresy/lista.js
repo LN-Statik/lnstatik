@@ -1,11 +1,13 @@
-// Dolná lišta výkresov (rovnako veľká ako všade): Výber · vložiť z modelu (Pôdorys, Prvok, 3D, Detail, Tabuľka) | kresliť na list | PDF · celý list. Výber, čo vložiť, je v ponuke nad tlačidlom – jeden klik = vložené; keď je možnosť jediná, vloží sa hneď.
+// Dolná lišta výkresov (rovnako veľká ako všade): Výber · vložiť z modelu (Pôdorys, Prvok, 3D, Detail, Tabuľka) | kresliť na list · upraviť | PDF · pomôcky · celý list. Výber, čo vložiť, je v ponuke nad tlačidlom – jeden klik = vložené; keď je možnosť jediná, vloží sa hneď.
 // Vlastník: tento súbor; zvonka lista(A) → {prvok, zrus()}.
 import {h} from '../spolocne/ui.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
 import {SMERY} from '../model/vykresy/priestor.js';
 import {TABULKY} from '../model/vykresy/tabulka.js';
 import {roznePlochy, menoPlochy} from '../model/vykresy/doskyListu.js';
+import {pomockyLista} from '../zakazka/pomockyLista.js';
 import {NASTROJE} from './kresli.js';
+import {UPRAVY} from './upravyListu.js';
 import {ulozPdf} from './uloz.js';
 
 const REZ = 1000;      // mm nad podlahou: predvolená výška vodorovného rezu pôdorysu
@@ -34,7 +36,8 @@ export function lista(A) {
   const vloz = (k, ik, n, navod) => { const b = h('button', {type: 'button', trieda: 'rz-druh vk-v', title: n + ' – ' + navod, 'aria-label': n, 'aria-haspopup': 'true', 'data-vloz': k, onclick: () => { A.zapni('vyber'); PONUKY[k](b); }}, ikonaK(ik), h('small', {}, n)); return h('div', {trieda: 'zd-obal vk-obal'}, b); };
   const nastroj = (k, ik, n, navod, maly) => h('button', {type: 'button', trieda: maly ? 'rz-druh vk-v' : '', title: n + ' – ' + navod, 'aria-label': n, 'data-vk-nastroj': k, onclick: () => A.zapni(A.nastroj() === k ? 'vyber' : k)}, ikonaK(ik), maly ? h('small', {}, n) : null);
   const vlavo = h('div', {trieda: 'zd-g'}, nastroj('vyber', 'vyber', 'Výber', 'klik = pohľad, kóta, text…; ťahaním posunieš; dvojklik do pohľadu = posun obsahu; dvojklik na text = písať'), odd(), vloz('podorys', 'vkPodorys', 'Pôdorys', 'podlažie zhora alebo v reze'), vloz('prvok', 'vkPrvok', 'Prvok', 'väzník, väzba, väznica, stĺp… z boku'), vloz('d3', 'vk3d', '3D', 'rovnobežný pohľad na celý model'), nastroj('detail', 'vkDetail', 'Detail', 'klikni stred v pohľade a potom veľkosť; Tab = kruh / obdĺžnik', true), vloz('tabulka', 'vkTabulka', 'Tabuľka', 'výkaz reziva, zoznam prvkov alebo spoje'));
-  const stred = h('div', {trieda: 'zd-g'}, NASTROJE.map(([k, ik, n, navod]) => k === 'ciara' ? [odd(), nastroj(k, ik, n, navod)] : nastroj(k, ik, n, navod))), vpravo = h('div', {trieda: 'zd-g vk-vpravo'}, vloz('pdf', 'vkPdf', 'PDF', 'presná veľkosť papiera a mierka'), odd(), h('button', {type: 'button', title: 'celý list – aj dvojklik kolieskom', 'aria-label': 'celý list', 'data-vk-cely': '', onclick: () => A.cely()}, ikonaK('celyPohlad')));
-  const prvok = h('div', {trieda: 'zd vk-zd'}, h('div', {trieda: 'zd-panel'}, vlavo, stred, vpravo)), obnov = () => prvok.querySelectorAll('[data-vk-nastroj]').forEach(b => b.classList.toggle('on', b.dataset.vkNastroj === A.nastroj()));
-  A.naZmenu(obnov); obnov(); return {prvok, zrus: zavri};
+  const PO = pomockyLista(A.K, {krokVListe: false}), ZACIATKY = new Set(['ciara', 'posun']);      // pred nimi je oddeľovač skupiny
+  const stred = h('div', {trieda: 'zd-g vk-nastroje'}, [...NASTROJE, ...UPRAVY].map(([k, ik, n, navod, kl]) => { const b = nastroj(k, ik, n + (kl ? ' (' + kl + ')' : ''), navod); return ZACIATKY.has(k) ? [odd(), b] : b; })), vpravo = h('div', {trieda: 'zd-g vk-vpravo'}, vloz('pdf', 'vkPdf', 'PDF', 'presná veľkosť papiera a mierka'), odd(), PO.obal, h('button', {type: 'button', title: 'celý list – aj dvojklik kolieskom', 'aria-label': 'celý list', 'data-vk-cely': '', onclick: () => A.cely()}, ikonaK('celyPohlad')));
+  const prvok = h('div', {trieda: 'zd vk-zd'}, h('div', {trieda: 'zd-panel'}, vlavo, stred, vpravo)), obnov = () => { PO.obnov(); prvok.querySelectorAll('[data-vk-nastroj]').forEach(b => b.classList.toggle('on', b.dataset.vkNastroj === A.nastroj())); };
+  A.naZmenu(obnov); obnov(); return {prvok, zrus() { zavri(); PO.zrus(); }};
 }

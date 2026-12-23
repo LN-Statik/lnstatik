@@ -367,7 +367,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, p
     volny: () => !body.length && !uchop && !pise(), naPlochu, hlas: hlasenie, prerus: ukonci, spat: krokSpat,      // prerus = zahodí rozkreslené (nástroj ostane); spat = vráti posledný bod rozkresleného, false = nič sa nekreslí
     zmaz() { const ids = [...vybrane]; if (ids.length) { A.vyber([]); SP.zmaz(ids); } },      // vybraté preč; pri spojoch ponúkne aj rovnaké
     vyber(ids) { vybrane.clear(); ids.forEach(id => vybrane.add(id)); m3.vyber(ids); ozvi(); kresliNahlad(null); },
-    naZmenu(f) { posluchaci.push(f); },
+    naZmenu(f) { posluchaci.push(f); return () => { const i = posluchaci.indexOf(f); if (i >= 0) posluchaci.splice(i, 1); }; },      // vráti odhlásenie
     zrus() { zavriVstup(); NS.zavri(); PO.zrus(); bezUmiestnenia(); PR.zrus(); plocha.removeEventListener('dblclick', dvojklik); plocha.removeEventListener('wheel', priblizenie); okno.zrus(); document.removeEventListener('keydown', klavesy); document.removeEventListener('keyup', pustene); hlasenie(null); nahlad.children.forEach(o => o.geometry && o.geometry.dispose()); nahlad.removeFromParent(); },
   };
   return A;

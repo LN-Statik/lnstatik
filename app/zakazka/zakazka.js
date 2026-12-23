@@ -52,7 +52,7 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   function otvorVykresy() {
     if (!P) { chceVykresy = true; return; } if (VY) return; otvorPanel(null); zavriRez(); P.K.nastroj('vyber'); if (P.K.vybrane().length) P.K.vyber([]); P.D.krok('pohlad', {k: 'vykres'}); try { sessionStorage.setItem(PK, 'vykres'); } catch (e) { /* nič */ }
     const caka = VY = {zavri() {}}; L.pohlad('vykres');      // kým sa načíta, dá sa prepnúť inam
-    priestorVykresov().then(({vykresy}) => { if (VY === caka) VY = vykresy(plocha, {stav: P.S, spoje: P.SP, smer3d: SC.smerPohladu, naRez: id => P.naRez(id), subor: P.subor}); })
+    priestorVykresov().then(({vykresy}) => { if (VY === caka) VY = vykresy(plocha, {stav: P.S, spoje: P.SP, smer3d: SC.smerPohladu, naRez: id => P.naRez(id), subor: P.subor, kreslenie: P.K}); })
       .catch(() => { if (VY === caka) { VY = null; L.pohlad(pohlad); veta('Výkresy sa nepodarilo otvoriť – obnov stránku.'); } });
   }
   function nastav(k) { if (k === 'vykres') return otvorVykresy(); zavriRez(); pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) { P.Z.nastav(st => { st.pohlad = k; }); P.m3.pohlad(k); } }
@@ -78,8 +78,8 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     if (v === 'povolenie' && !vyzva) vyzva = veta('Ukladanie do súboru projektu treba povoliť.', h('button', {trieda: 'tl tl-hl', type: 'button', onclick: async () => { if (await povolUkladanie(P.subor)) { vyzva.remove(); vyzva = null; ulozTeraz(); } }}, 'Povoliť ukladanie'));
   }).catch(() => { veta('Projekt sa nepodarilo uložiť – skontroluj priečinok projektu.'); }); };
 
-  // krok späť: počas kreslenia vráti posledný bod, inak poslednú zmenu; dopredu rozkreslené zahodí
-  const spat = () => { if (P && !P.K.spat()) P.S.spat(); }, dopredu = () => { if (P) { P.K.prerus(); P.S.dopredu(); } };
+  // krok späť: počas kreslenia (na ploche aj na výkrese) vráti posledný bod, inak poslednú zmenu; dopredu rozkreslené zahodí
+  const priestor = () => VY && VY.spat ? VY : P.K, spat = () => { if (P && !priestor().spat()) P.S.spat(); }, dopredu = () => { if (P) { priestor().prerus(); P.S.dopredu(); } };
   const klavesy = ev => {      // Ctrl + Z / Ctrl + Y (aj Ctrl + Shift + Z)
     if (!P || !(ev.ctrlKey || ev.metaKey) || (ev.target.closest && ev.target.closest('input, select, textarea'))) return;
     const k = ev.key.toLowerCase(); if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); spat(); } else if (k === 'y' || (k === 'z' && ev.shiftKey)) { ev.preventDefault(); dopredu(); }

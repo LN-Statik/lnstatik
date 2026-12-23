@@ -1,6 +1,6 @@
 // Čo sa dá s výkresmi spraviť (okrem ťahania myšou a kreslenia): vložiť pohľad, detail a tabuľku, zmeniť pohľad, kopírovať, zmazať, zarovnať, listy pridať, premenovať, presunúť. Každá akcia = jeden krok späť.
 // Vlastník: tento súbor; zvonka akcie(A) → {…}; A = priestor výkresov (vykresy.js).
-import {novyList, kopiaListu, zmenFormat, noveId, JEDNOTKA, MIERKY, PREDVOLENE} from '../model/vykresy/udaje.js';
+import {novyList, kopiaListu, NAJ_OZNACENIE, zmenFormat, noveId, JEDNOTKA, MIERKY, PREDVOLENE} from '../model/vykresy/udaje.js';
 import {vyrezPohladu, zmenMierku, posunPohlad} from '../model/vykresy/pohlad.js';
 import {navrhMiesta, miestoTabulky, doRadov} from '../model/vykresy/miesto.js';
 import {roznePlochy} from '../model/vykresy/doskyListu.js';
@@ -56,6 +56,8 @@ export function akcie(A) {
         else if (jeKresba(p)) { if (p.pd && S.has(p.pd)) continue; const v = p.pd && l.prvky.find(q => q.id === p.pd), k = v ? v.m : JEDNOTKA, g = ([x, y]) => [Math.round(x + dx * k), Math.round(y + dy * k)];
           if (p.typ === 'kota') { if (!koty.has(p.id)) { rad(l.prvky, p.id).forEach(i => koty.add(i)); upravKotu(l.prvky, p.id, 2, g(p.body[2])); } continue; }      // kóta meria stále to isté, posunie sa len jej čiara (celá reťaz raz)
           if (p.s) p.s = g(p.s); if (p.body) p.body = p.body.map(g); if (p.diery) p.diery = p.diery.map(B => B.map(g)); delete p.kl; } } },
+    // kópie prvkov (aj s kresbou na nich) v liste l na tom istom mieste → id kópií v poradí ids; list je rozpracovaný (náhľad aj uloženie)
+    zdvoj(l, ids) { const nov = vlozDo(A.V(), l, sKresbou(l, ids), l.id); return ids.map(i => nov.get(i)).filter(Boolean); },
     kopiruj(ids) { let nov; A.zmen((l, V) => { nov = vlozDo(V, l, sKresbou(l, ids), l.id); B.posun(l, [...nov.values()], KOPIA); }); A.vyber(ids.map(i => nov.get(i)).filter(Boolean)); },
     // Ctrl + C odloží vybraté (aj s kresbou na pohľadoch), Ctrl + V vloží na otvorený list – na iný list presne na to isté miesto
     odloz(ids) { const l = A.l(), L = sKresbou(l, ids); if (!L.length) return false; schranka = {list: l.id, ids, L: JSON.stringify(L)}; return true; },
@@ -72,6 +74,7 @@ export function akcie(A) {
     kopiaListu(idL) { let id; A.zmenV(V => { const i = V.listy.findIndex(l => l.id === idL), k = kopiaListu(V, V.listy[i]); id = k.id; V.listy.splice(i + 1, 0, k); }); A.prepni(id); },
     zmazList(idL) { const L = A.V().listy, i = L.findIndex(l => l.id === idL), dalsi = L[i + 1] || L[i - 1]; A.zmenV(V => { V.listy = V.listy.filter(l => l.id !== idL); }); A.prepni(dalsi ? dalsi.id : null); },
     presunList(idL, kam) { A.zmenV(V => { const i = V.listy.findIndex(l => l.id === idL), [l] = V.listy.splice(i, 1); V.listy.splice(kam, 0, l); }); },
+    oznacenieListu(idL, t) { A.zmenV(V => { V.listy.find(l => l.id === idL).oz = t.trim().slice(0, NAJ_OZNACENIE); }); },
     nazovListu(idL, n) { A.zmenV(V => { V.listy.find(l => l.id === idL).n = n.slice(0, 80); }); },
     format(f, s, v) { const stredy = new Map(A.vrstvy().map(w => [w.id, [(w.ram[0] + w.ram[2]) / 2, (w.ram[1] + w.ram[3]) / 2]])); A.zmen(l => zmenFormat(l, s, v, f, stredy)); A.cely(); },
   };

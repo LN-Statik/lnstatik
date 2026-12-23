@@ -1,7 +1,7 @@
 // Rám listu a pečiatka (STN EN ISO 5457 a 7200). Mierka: všetky, keď sa zmestia celé, inak len hlavná – ostatné sú pri názvoch pohľadov (STN EN ISO 5455; 23. 12. používateľ: „mierka 1:100, 1:… nie je dobre riešené“). Polia sa vyplnia samy z projektu a z listu; čo používateľ prepíše, platí namiesto automatickej hodnoty, prázdne = znova automaticky.
 //   'plna' = tabuľka 180 mm so všetkými údajmi, 'mala' = drobná v rohu bez rámika. Nepovinné polia (kontroloval, stupeň, revízia) sa ukážu, len keď sú vyplnené.
 // Vlastník: tento súbor (čistý výpočet); zvonka hodnotyPolia({V, l, projekt, mierky}) → {pole: hodnota (ručná alebo automatická)}, ramListu(l) → [x0, y0, x1, y1], peciatka(V, l, H) → {T: [tvary], ram: [x0, y0, x1, y1], bunky: [{k (pole), r (obdĺžnik), v (výška písma)}]} | null, tvaryRamu(V, l), textMierok(mierky).
-import {POLIA} from './udaje.js';
+import {POLIA, menoListu} from './udaje.js';
 import {em, doSirky, sirka} from './pismo.js';
 import {cesta, text, obdlznik} from './tvary.js';
 
@@ -10,7 +10,7 @@ const datum = iso => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d
 export const textMierok = M => [...new Set(M)].map(m => '1:' + String(Math.round(m * 100) / 100).replace('.', ',')).join(', ');
 function autoPolia({V, l, projekt, mierky}) {
   const st = ((projekt.model || {}).zadanie || {}).stavba || {};
-  return {projekt: st.nazov || projekt.nazov || '', cislo: projekt.cislo || '', klient: projekt.klient || '', miesto: st.miesto || projekt.miesto || '', projektant: '', kontroloval: '', stupen: '', vykres: l.n, mierka: textMierok(mierky), datum: datum(projekt.upraveny), revizia: ''};
+  return {projekt: st.nazov || projekt.nazov || '', cislo: projekt.cislo || '', klient: projekt.klient || '', miesto: st.miesto || projekt.miesto || '', projektant: '', kontroloval: '', stupen: '', vykres: menoListu(l), mierka: textMierok(mierky), datum: datum(projekt.upraveny), revizia: ''};
 }
 export function hodnotyPolia(u) { const A = autoPolia(u), {V, l} = u; return {...Object.fromEntries(Object.keys(A).map(k => { const z = (SPOLOCNE.has(k) ? V.polia : l.polia)[k]; return [k, z || A[k]]; })), format: l.f === 'vlastny' ? Math.round(l.s) + ' × ' + Math.round(l.v) : l.f, list: Math.max(1, V.listy.findIndex(q => q.id === l.id) + 1) + ' / ' + Math.max(1, V.listy.length)}; }
 export const ramListu = l => l.ram ? [l.okraj[0], l.okraj[1], l.s - l.okraj[1], l.v - l.okraj[1]] : [0, 0, l.s, l.v];

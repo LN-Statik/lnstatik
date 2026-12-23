@@ -1,6 +1,6 @@
 // Úpravy na liste – tie isté kroky a klávesy ako na ploche (23. 12. používateľ: „posun, kópia a tieto veci nefungujú vo výkresovom priestore“): Posunúť (V) · Kopírovať (C) · Zrkadliť (Z) · Otočiť (O) · Predĺžiť / skrátiť · Odsadiť. Výpočty sú spoločné s plochou (model/premena.js, ciaraPrvku.js).
 //   Body sa chytajú v pohľadoch aj na papieri a pamätajú sa v mm papiera. Číslo je v mm modelu, keď sa upravuje kresba jedného pohľadu, inak v mm papiera; pri otočení sú to stupne. Pohľad a tabuľka sa dajú posunúť a kopírovať, zrkadliť a otáčať len kresba.
-// Vlastník: tento súbor; zvonka UPRAVY ([kľúč, ikona, názov, návod, skratka]), jeUprava(k), upravy(A, chytanie) → {prekazka(k) → veta | null, zapni(k), pohyb(ev), klik(ev), klaves(ev) → true (spracované), pustene(ev), ukonci() → true (niečo sa zrušilo), krokSpat() → true, znacky(), tip()}.
+// Vlastník: tento súbor; zvonka UPRAVY ([kľúč, ikona, názov, návod, skratka]), jeUprava(k), upravy(A, chytanie) → {prekazka(k) → veta | null, sVyberom(k) (pracuje s vybratými), zapni(k), pohyb(ev), klik(ev), klaves(ev) → true (spracované), pustene(ev), ukonci() → true (niečo sa zrušilo), krokSpat() → true, znacky(), tip()}.
 import {premen, otocT, zrkadloT, uholOtocenia} from '../model/premena.js';
 import {predlzPo, odsad, vzdialenost, maCiaru} from '../model/ciaraPrvku.js';
 import {jeKresba} from '../model/kresba.js';
@@ -18,8 +18,8 @@ export const jeUprava = k => UPRAVY.some(q => q[0] === k);
 const S_VYBEROM = new Set(['posun', 'kopia', 'zrkadlo', 'otoc']), LEN_KRESBA = new Set(['zrkadlo', 'otoc']), kopia = o => JSON.parse(JSON.stringify(o)), jednaDes = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK');
 
 export function upravy(A, CH) {
-  const ST = stopa(); let k = null, body = [], kurzor = null, znak = null, vod = [], pisane = '', posledny = null, zamok = null, RS = PAPIER, N = null;      // body a kurzor v mm papiera; RS = rovina, v ktorej sú zapamätané chytené body; N = návrh pod kurzorom
-  const O = A.volby.upravy, reset = () => { body = []; kurzor = null; znak = null; vod = []; pisane = ''; N = null; ST.zabudni(); };
+  const ST = stopa(); let k = null, body = [], kurzor = null, znak = null, vod = [], pisane = '', posledny = null, zamok = null, RS = PAPIER, N = null, kroky = [];      // body a kurzor v mm papiera; RS = rovina, v ktorej sú zapamätané chytené body; N = návrh pod kurzorom; kroky = na krok späť [{body pred klikom, ulozene}]
+  const O = A.volby.upravy, reset = () => { body = []; kroky = []; kurzor = null; znak = null; vod = []; pisane = ''; N = null; ST.zabudni(); };
   const ids = () => A.vybrate().filter(i => i !== 'peciatka' && A.prvok(i)), rovinaPrvku = p => p.pd ? A.prvok(p.pd) || PAPIER : PAPIER;
   // mierka čísla: kresba jedného pohľadu v mm modelu, inak mm papiera
   const mierka = () => { const P = ids().map(i => A.prvok(i)), pd = P.length && P.every(jeKresba) ? P[0].pd || null : null; return pd && P.every(p => p.pd === pd) ? A.prvok(pd).m : 1; }, dl = v => (mierka() === 1 ? jednaDes(v) : Math.round(v * mierka()).toLocaleString('sk-SK')) + ' mm', vRovine = (R, v) => (R === PAPIER ? jednaDes(v / PAPIER.m) : Math.round(v).toLocaleString('sk-SK')) + ' mm';
@@ -51,10 +51,11 @@ export function upravy(A, CH) {
   const bezZmeny = () => { if (N && N.zmena) A.nahlad(null); };
   function obnov(ev, v = null) { if (!k || !kurzor) return A.nahlad(null); N = NAVRH[k](kurzor, v, A.px(ev)); A.nahlad(N.zmena ? l => { N.zmena(l); } : null); }
   function potvrd() {
-    if (N.chyba) return A.hlas(N.chyba); if (N.caka) return; if (!N.zmena) { body.push(N.bod || kurzor); return obnov(posledny); }
-    const n = N, konci = n.skoncit; let J; N = null; A.zmen(l => { J = n.zmena(l); }); body = n.dalej || []; pisane = ''; if (konci) { A.zapni('vyber'); return A.vyber(J); } if (posledny) obnov(posledny);
+    if (N.chyba) return A.hlas(N.chyba); if (N.caka) return; const pred = body; if (!N.zmena) { body = body.concat([N.bod || kurzor]); kroky.push({body: pred}); return obnov(posledny); }
+    const n = N, konci = n.skoncit; let J; N = null; A.zmen(l => { J = n.zmena(l); }); body = n.dalej || []; if (body.length) kroky.push({body: pred, ulozene: true}); else kroky = []; pisane = ''; if (konci) { A.zapni('vyber'); return A.vyber(J); } if (posledny) obnov(posledny);
   }
   return {
+    sVyberom: n => S_VYBEROM.has(n),
     prekazka(n) { if (!S_VYBEROM.has(n)) return null; const [, , nazov, , kl] = UPRAVY.find(q => q[0] === n), P = ids().map(i => A.prvok(i)); return !P.length ? `Najprv vyber, čo chceš upraviť, potom ${nazov} (${kl}).` : LEN_KRESBA.has(n) && !P.some(jeKresba) ? `${nazov} sa dá len kresba – čiary, šrafy, texty a kóty.` : null; },
     zapni(n) { k = jeUprava(n) ? n : null; bezZmeny(); reset(); },
     pohyb(ev) { posledny = ev; kurzor = bod(ev); obnov(ev); }, klik(ev) { posledny = ev; kurzor = bod(ev); pisane = ''; obnov(ev); potvrd(); },
@@ -65,7 +66,7 @@ export function upravy(A, CH) {
       if (k === 'posun' || k === 'kopia') { const a = body[body.length - 1], d = odcitaj(kurzor, a), L = dlzka(d) || 1; if (v > 0) { kurzor = a.map((q, i) => q + d[i] / L * v / mierka()); obnov(posledny); potvrd(); } } else if (k === 'otoc' || (k === 'odsad' && v > 0)) { obnov(posledny, v); potvrd(); } return true;
     },
     pustene(ev) { if ((ev.key === 'Shift' || ev.key === 'Control') && zamok) { zamok = null; if (k && posledny) { kurzor = bod(posledny); obnov(posledny); } } },
-    krokSpat() { if (!k || !body.length) return false; body.pop(); pisane = ''; if (posledny) obnov(posledny); return true; },
+    krokSpat() { const q = k && kroky.pop(); if (!q) return false; if (q.ulozene) A.S.spat(); body = q.body; pisane = ''; if (posledny) obnov(posledny); return true; },      // posledný klik aj s tým, čo ním vzniklo
     ukonci() { if (!body.length) return false; reset(); if (posledny) { kurzor = bod(posledny); obnov(posledny); } return true; },
     znacky() {
       if (!k || !kurzor) return []; const q = P => A.naPx(P).map(v => v.toFixed(1)).join(' '), ciara = (P, Q, trieda) => s('path', {d: `M${q(P)}L${q(Q)}`, class: trieda}), S = S_VYBEROM.has(k), konce = !S ? [] : k === 'otoc' ? body.slice(1).concat([kurzor]).map(P => [body[0], P]) : body.length ? [[body[body.length - 1], kurzor]] : [];

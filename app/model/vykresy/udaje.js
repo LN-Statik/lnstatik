@@ -1,11 +1,11 @@
 // Údaje výkresov v projekte (model.vykresy) – listy a čo na nich je. Mení ich len obrazovka výkresov cez stav.zmen; pri otvorení súboru ich overí doplnModel.
 //   vykresy {v: verzia údajov, ciary: [tenká, stredná, hrubá] (mm), pismo: [popisy, názvy] (výška mm), polia: {spoločné polia pečiatky zapísané ručne}, logo: null (logo appky) | false (bez loga) | 'data:image/png…', listy: [list]}
-//   list    {id: 'l1', n (názov výkresu), f: 'A3' | 'vlastny', s, v (šírka, výška mm), ram, okraj: [vľavo, ostatné] (mm), pec: 'plna' | 'mala' | null, nadpis (názov veľkým hore), polia: {polia pečiatky len tohto listu}, prvky: […]} – súradnice v mm od ľavého dolného rohu
+//   list    {id: 'l1', oz (označenie, napr. ST01; '' = bez), n (názov výkresu), f: 'A3' | 'vlastny', s, v (šírka, výška mm), ram, okraj: [vľavo, ostatné] (mm), pec: 'plna' | 'mala' | null, nadpis (názov veľkým hore), polia: {polia pečiatky len tohto listu}, prvky: […]} – súradnice v mm od ľavého dolného rohu
 //   pohľad  {id: 'v1', typ: 'pohlad', druh: 'podorys' (pd, rez: mm nad podlahou (záporné = základy) | null = zhora, srafy? = šrafy materiálov) | 'prvok' (prvok: id) | '3d' (smer: [azimut, náklon] °), o: [x, y] (kde na papieri leží počiatok roviny pohľadu), m (mierka 1 : m), c: [x0, y0, x1, y1] (výrez v rovine pohľadu, mm modelu) | null = celý obsah,
 //            kruh? (okrúhly výrez), skry: [skryté druhy], styl: 'cb' | 'farba', n: null (názov sám) | text | false (bez názvu), rm? (rámik výrezu), nad? (aj obrysy nad rezom), koty? (kóty uzlov pri prvku), dosky? (rozloženie dosiek na strane prvku – plocha.strana v dosky.js), det?: {z: id pôvodného pohľadu, p: písmeno, l?: id jeho listu, keď je detail na inom}, posl?: [x0, y0, x1, y1] (kde na papieri naposledy bol – keď jeho prvok z modelu zmizne)}
 //   kresba  prvok ako v modeli (model/kresba.js – kota, text, popis, ciara, kruh, srafa, vyska…), pd = pohľad, na ktorý je viazaná (body v mm jeho roviny) alebo null = papier (body v stotinách mm); vp, roz a mierka typu čiary sú v mm na papieri; hrubka a vp null = podľa výkresu; kl = [kľúč bodu v modeli…] (body.js)
 //   tabuľka {id: 'b1', typ: 'tabulka', druh: 'rezivo' | 'prvky' | 'spoje' | 'kovanie' | 'dosky' | 'rezny' | 'skladby' | 'murivo' | 'stuzenie', pd: podlažie | null = všetky, x, y (ľavý horný roh)}
-// Vlastník: tento súbor; zvonka FORMATY, MIERKY, CIARY, PREDVOLENE, POLIA, novyVykres(), novyList(V, vzor?), kopiaListu(V, l), rozmer(format, naSirku), zmenFormat(l, s, v, f), platneVykresy(v), JEDNOTKA (stotiny mm papiera), noveId.
+// Vlastník: tento súbor; zvonka FORMATY, MIERKY, CIARY, PREDVOLENE, POLIA, novyVykres(), novyList(V, vzor?), kopiaListu(V, l), rozmer(format, naSirku), menoListu(l) → „ST01 - Názov“, zmenFormat(l, s, v, f), platneVykresy(v), JEDNOTKA (stotiny mm papiera), noveId.
 import {platnaKresba, jeKresba, STYL} from '../kresba.js';
 import {noveCislo} from '../druhy.js';
 
@@ -21,12 +21,18 @@ export {noveCislo as noveId};
 export const rozmer = (f, naSirku) => { const [a, b] = FORMATY[f]; return naSirku ? [b, a] : [a, b]; };
 const VERZIA = 2, OKRAJ_V1 = '20,10';      // listy z verzie 1 mali predvolený okraj 20 a 10 mm – prejdú na terajší
 export const novyVykres = () => ({v: VERZIA, ciary: PREDVOLENE.ciary.slice(), pismo: PREDVOLENE.pismo.slice(), polia: {}, logo: null, listy: []});
+// označenie výkresu ide pred jeho názov všade, kde sa píše (pečiatka, názov hore, súbor PDF, zoznam) – 23. 12. používateľ: „výkresom zvyknem dávať označenia, napr. ST01… nech to dá ako predponu pred názov“
+export const NAJ_OZNACENIE = 12, menoListu = l => l.oz ? l.oz + ' - ' + l.n : l.n;
+// ďalší list pokračuje v číslovaní: ST01 → ST02 (najbližšie voľné); bez čísla na konci ostane prázdne
+function dalsieOznacenie(V, oz) {
+  const m = /^(.*?)(\d+)$/.exec(oz || ''); if (!m) return ''; const je = new Set(V.listy.map(l => l.oz)); for (let n = +m[2] + 1; ; n++) { const t = m[1] + String(n).padStart(m[2].length, '0'); if (!je.has(t)) return t.slice(0, NAJ_OZNACENIE); }
+}
 // nový list prevezme formát, rám a pečiatku z posledného (alebo zadaného) listu
 export function novyList(V, vzor = V.listy[V.listy.length - 1]) {
   const [s, v] = rozmer(PREDVOLENE.format, true), z = vzor || {f: PREDVOLENE.format, s, v, ram: true, okraj: PREDVOLENE.okraj, pec: 'plna', nadpis: false}, id = noveCislo(V.listy, 'l');
-  return {id, n: 'Výkres ' + id.slice(1), f: z.f, s: z.s, v: z.v, ram: z.ram, okraj: z.okraj.slice(), pec: z.pec, nadpis: z.nadpis, polia: {}, prvky: []};
+  return {id, oz: dalsieOznacenie(V, z.oz), n: 'Výkres ' + id.slice(1), f: z.f, s: z.s, v: z.v, ram: z.ram, okraj: z.okraj.slice(), pec: z.pec, nadpis: z.nadpis, polia: {}, prvky: []};
 }
-export const kopiaListu = (V, l) => ({...JSON.parse(JSON.stringify(l)), id: noveCislo(V.listy, 'l'), n: (l.n + ' – kópia').slice(0, 80)});
+export const kopiaListu = (V, l) => ({...JSON.parse(JSON.stringify(l)), id: noveCislo(V.listy, 'l'), oz: dalsieOznacenie(V, l.oz), n: (l.n + ' – kópia').slice(0, 80)});
 // zmena formátu: rozloženie ostane rovnomerné – stredy vecí sa posunú pomerne k novej veľkosti, mierky sa nemenia (kresba na papieri ide so stredom listu, viazaná s pohľadom)
 export function zmenFormat(l, s, v, f, stredy) {
   const kx = s / l.s, ky = v / l.v, pos = ([x, y]) => [x * (kx - 1), y * (ky - 1)], r = q => Math.round(q * 100) / 100;
@@ -55,7 +61,7 @@ const DRUH = {pohlad: ['v', platnyPohlad], tabulka: ['b', p => Number.isFinite(p
 function platnyList(l, v1) {
   if (!l || !idOk(l.id, 'l')) return null; const s = cislo(l.s, 420, 50, 5000), v = cislo(l.v, 297, 50, 5000), f = FORMATY[l.f] ? l.f : 'vlastny', okraj = dvoje(l.okraj) && l.okraj.every(q => q >= 0 && q < 100) && !(v1 && l.okraj.join() === OKRAJ_V1) ? l.okraj.slice() : PREDVOLENE.okraj.slice(), videne = new Set();
   const prvky = (Array.isArray(l.prvky) ? l.prvky : []).slice(0, 5000).map(p => { if (!p || typeof p.id !== 'string' || videne.has(p.id)) return null; const q = DRUH[p.typ] ? idOk(p.id, DRUH[p.typ][0]) && DRUH[p.typ][1](p) : jeKresba(p) ? platnaListova(p) : null; if (q) videne.add(p.id); return q || null; }).filter(Boolean), pohlady = new Set(prvky.filter(p => p.typ === 'pohlad').map(p => p.id));
-  return {id: l.id, n: text(l.n, 'Výkres') || 'Výkres', f, s, v, ram: l.ram !== false, okraj, pec: l.pec === null || l.pec === 'mala' ? l.pec : 'plna', nadpis: l.nadpis === true, polia: polia(l.polia, false), prvky: prvky.filter(p => !jeKresba(p) || p.pd == null || pohlady.has(p.pd))};
+  return {id: l.id, oz: text(l.oz, '', NAJ_OZNACENIE), n: text(l.n, 'Výkres') || 'Výkres', f, s, v, ram: l.ram !== false, okraj, pec: l.pec === null || l.pec === 'mala' ? l.pec : 'plna', nadpis: l.nadpis === true, polia: polia(l.polia, false), prvky: prvky.filter(p => !jeKresba(p) || p.pd == null || pohlady.has(p.pd))};
 }
 export function platneVykresy(x) {
   const o = x && typeof x === 'object' ? x : {}, trojica = (q, z, n) => Array.isArray(q) && q.length === n && q.every(v => v > 0 && v < 100) ? q.slice() : z.slice(), videne = new Set();
