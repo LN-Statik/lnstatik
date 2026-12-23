@@ -15,15 +15,15 @@ Všetky čísla nižšie sú predvolené hodnoty; v appke sú v pravom paneli (t
 ## Pravidlá rámu (vyčítané zo 41 výrobných výkresov dvoch domov)
 1. **Rohy na tupo:** jedna stena ide cez roh, druhá na ňu dosadá. Pri kreslení ide cez roh dlhšia; voľba sa zapíše a sama sa už nezmení, prehodí ju červená šípka v rohu. Murovaná stena prechádza vždy.
 2. **Konce:** v rohu a v styku panelov rohová stojka 140 × 140 (obvodová), inak bežná stojka.
-3. **Raster 625** na osi stojky, od vonkajšieho rohu domu; stena, ktorá na roh len dosadá, ho začína až za hrúbkou prechádzajúcej. Dá sa zmeniť koniec aj posun.
+3. **Raster 625** na osi stojky, od vonkajšieho rohu domu; stena, ktorá na roh len dosadá, ho začína až za hrúbkou prechádzajúcej. Dá sa zmeniť koniec aj posun. Od začiatku rastra sa skladá celý rám (aj delenie prahu a vrchu) – otočený alebo zrkadlený dom má preto presne otočený alebo zrkadlený rám.
 4. **Os rastra musí byť krytá drevom** (stýkajú sa tam dosky). Ak ju kryje iná stojka, ďalšia sa nepridá; ak stojke niečo prekáža, dosadne tesne vedľa.
-5. **Styk s vnútornou stenou:** dve stojky na jej osi; čo tam už stojí (koniec, stojka pri otvore), sa započíta.
+5. **Styk s vnútornou stenou:** dve stojky na jej osi; čo tam už stojí (koniec, stojka pri otvore), sa započíta a zvyšok sa pridá hneď vedľa.
 6. **Otvor:** priebežná a krátka stojka z každej strany, preklad leží na krátkych stojkách, parapet je medzi nimi, nad a pod otvorom skrátené stojky v rastri. Prah ide aj cez dvere (vyreže sa na stavbe); dá sa vypnúť.
 7. **Prah a vrch** vcelku; dlhšie než najdlhší kus sa delia, styky dvoch kusov nad sebou sa vystriedajú.
 8. **Pohľad na stenu je zvnútra.** Kóty: hore všetky stojky, dole skrátené stojky, pod nimi otvory a celá dĺžka, vľavo prah–vrch, vpravo výšky otvorov. Rovnaké kusy (prierez, dĺžka, výrezy) majú jedno číslo v celom projekte.
 9. **Značky** AW01… obvodové, IW01… vnútorné. Číslo sa drží steny; nová dostane ďalšie voľné, prečíslovať sa dá tlačidlom.
 
-Overenie: steny oboch domov prepočítané v appke, zhoda polohy a rozmeru kusa 309 z 321 (do 2,5 mm) a 441 z 472 (do 6 mm); rozdiely sú ručne pridané alebo posunuté stojky, iné delenie prahu a raster posunutý o 4–8 mm. Šesť stien nakreslených nástrojmi appky (kliky a čísla) dalo rovnaký počet a dĺžky kusov ako výkres, okrem ručne pridaných stojok.
+Overenie: steny oboch domov prepočítané v appke, zhoda polohy a rozmeru kusa 309 z 321 (do 2,5 mm) a 441 z 472 (do 6 mm); rozdiely sú ručne pridané alebo posunuté stojky, iné delenie prahu a raster posunutý o 4–8 mm. Osem stien nakreslených nástrojmi appky (kliky a čísla): 249 z 260 kusov na svojom mieste do 2,5 mm, 4 chýbajú (ručne pridané stojky), 7 stojok je posunutých o 4 – 6 mm.
 
 ## Predvolené čísla
 | typ steny | Obvodová | Vnútorná | Vnútorná nosná |
@@ -50,11 +50,12 @@ Spoločné: raster 625 · stojok pri styku 2 · krátkych stojok 1 · zapustenie
 Stena: otvor mimo steny, v rohu alebo tesne pri konci · otvory cez seba alebo bez miesta na stojky · preklad vyššie ako vrch · otvor v mieste pripojenej steny · stojky ďalej ako raster · stena dlhšia ako panel (oprava: Rozdeliť na panely) · žiadny úsek medzi otvormi nemá štvrtinu výšky (len informácia pre stuženie). Strop: stropnica bez dvoch podpier · otvor šikmo alebo na kraji stropu · výlez cez väzník. Prieniky driev rieši spoločná kontrola kolízií; vrstvy a záklop do nej nejdú.
 
 ## Údaje viazané na smer steny (kto mení body a, b, musí ich prepočítať – `app/model/castiSteny.js`)
-Okná a dvere (`s`, `zav`), vlastné stojky (`s`, `z`), zrušené kusy (`bez`), `rohy` a koniec rastra (`rk`) sa merajú od bodu a.
+Okná a dvere (`s`, `zav`), vlastné stojky (`s`, `z`), zrušené kusy (`bez`), `rohy` a začiatok rastra (`rk`, `ro`) sa merajú od bodu a.
 - posun, otočenie, kópia celej steny: nič; kópia drevenej steny potrebuje novú značku (`delete c`, potom `ocislujSteny`)
 - zrkadlenie s výmenou koncov: `obratCasti(w)`; strana otvárania (`str`) a vonkajšia strana (`von`) ostávajú
-- rozdelenie: `daSaRozdelit(w, t)`, `rozdelCasti(p, q, t)`, potom `ocislujSteny` · spojenie: `spojCasti(p, q, kp, kq, Lp, Lq)` pred zmenou bodov
-- zmena dĺžky: `drzOtvory(prvky, fn)` · samostatne vybraté okno: `premenOtvor(prvky, id, f)`
+- rozdelenie: `daSaRozdelit(w, t)`, `rozdelCasti(p, q, t)`, potom `ocislujSteny` · spojenie: `spojCasti(p, q, kp, kq, Lp, Lq)` pred zmenou bodov; posun rastra a zrušené stojky ostanú časti, v ktorej raster začína
+- zmena dĺžky: `drzOtvory(prvky, fn)` · samostatne vybraté okno alebo dvere: `premenOtvor(prvky, id, f)` (pri zrkadlení vymení pánty)
+- strop: `otoc` a `zrkadli` v rozhraní prvkov; smer sa drží v 0 – 180° a `rk` (raster od druhého kraja) sa prepne tak, aby stropnice ostali na svojom mieste
 
 ## Zdroje
 - **Výkresy používateľa** – pravidlá 1–9, prierezy, kóty, číslovanie, hmotnosť.
