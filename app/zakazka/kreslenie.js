@@ -352,12 +352,17 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   });
   const bodNastroja = ev => { const p = bodKurzora(ev); return p && NP[nastroj] && NP[nastroj].priestor ? [...p, kurzorZ == null ? pracovnaZ() : kurzorZ] : p; };      // nástroj v priestore dostane aj výšku chyteného bodu
   SC.naPohyb(ev => { posledny = ev; if (vstup || pas) return; if (!kresli()) return nadPlochou(ev); kurzor = bodNastroja(ev); kresliNahlad(ev); });
+  // rýchle kreslenie (23. 12. používateľ: „diagnostika na rýchle kreslenie prvkov“): v pôdoryse platí bod už stlačením (rozpísané pole vpravo sa najprv uloží); úchop sa dá aj potiahnuť so stlačeným tlačidlom
+  SC.naStlacenie(ev => { if (vstup || pas) return null; if (kresli() && SC.aktualnyPohlad() === '2d') { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); return 'hned'; }
+    return nastroj === 'vyber' && !uchop && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && najdiUchop(ev) ? 'tahaj' : null; });
+  SC.naTahanie((st, ev) => { if (st === 'zaciatok') { const u = najdiUchop(ev); if (u) vezmiUchop(u, ev); } else if (uchop) { if (st === 'zrus') return ukonci(); const p = bodNastroja(ev); if (p) { kurzor = p; pridajBod(p); } } });
+  function vezmiUchop(u, ev) { uchop = u; sama = false; nadUchop = null; m3.nad(null); body = [u.pevny.slice()]; kurzor = u.bod.slice(); kresliNahlad(ev); }
   SC.naKlik(ev => {
     posledny = ev; if (vstup) return potvrdText(); if (pas) return ulozStrechu();
     // Shift + klik = len výber (odobrať), úchop sa nechytá
     if (nastroj === 'vyber' && !uchop && !ev.shiftKey && !najdiUchop(ev)) { const x = sipkaPod(ev); if (x) {      // úchop má prednosť pred šípkou
       const {r} = x; S.zmen(M => { const w = M.prvky.find(p => p.id === r.w.id), o = M.prvky.find(p => p.id === r.o.id); if (w && w.pom && o && o.pom) { w.pom.rohy = Object.assign({}, w.pom.rohy, {[r.k]: 'p'}); o.pom.rohy = Object.assign({}, o.pom.rohy, {[r.kO]: 's'}); } }); return; } }
-    if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = najdiUchop(ev); if (u) { uchop = u; sama = false; nadUchop = null; m3.nad(null); body = [u.pevny.slice()]; kurzor = u.bod.slice(); kresliNahlad(ev); return; } }
+    if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = najdiUchop(ev); if (u) return vezmiUchop(u, ev); }
     if (nastroj === 'vyber' && !uchop) { const id = zasahPrvku(ev); kliky = [kliky[1], id];
       // klik = len tento prvok, Shift + klik = pridať / odobrať (21. 12. používateľ)
       if (id) { if (ev.shiftKey && vybrane.has(id)) vybrane.delete(id); else { if (!ev.shiftKey) vybrane.clear(); vybrane.add(id); } } else if (!ev.shiftKey) vybrane.clear(); m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); return; }

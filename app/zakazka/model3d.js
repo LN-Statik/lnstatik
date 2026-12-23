@@ -99,7 +99,7 @@ export function model3d(SC, S, Z) {
     krov: () => (vypocet ? vypocet.V : []),      // väzníky, väzby a väznice tak, ako sú práve na ploche (aj náhľad)
     vyber(ids) { vybrane = new Set(ids); prestav(); },
     nad(id) { if (id === nadId) return; nadId = id || null; prestav(); },      // prvok pod kurzorom (svetlejší obrys)
-    docasne(prvky, ids = [], typy = null) { if (prvky || docasneP) vypocet = null; docasneP = prvky; docasneT = prvky && typy; zvyrazni = new Set(prvky ? ids : []); prestav(); },
+    docasne(prvky, ids = [], typy = null) { if (!prvky && !docasneP) return; vypocet = null; docasneP = prvky; docasneT = prvky && typy; zvyrazni = new Set(prvky ? ids : []); prestav(); },
     pohlad(k) { ({MAT, HRANA} = VZHLAD[k]); prestav(); },      // 2D a 3D majú iný vzhľad (ako v starej appke)
     obal: ids => { if (!ids) return obal.clone(); const o = new THREE.Box3(), je = new Set(ids); skupina.children.forEach(q => { if (q.isMesh && je.has(q.userData.id)) o.expandByObject(q); }); return o.isEmpty() ? obal.clone() : o; },
     zrus() { skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.removeFromParent(); },
