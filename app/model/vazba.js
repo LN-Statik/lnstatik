@@ -66,7 +66,7 @@ export function tvarVazby(z, vaznice, cleny, otvory) {
   const casti = [], pridaj = (meno, B, k0, k1, navyse = null) => { if (B.length >= 3 && Math.abs(plocha(B)) > 100) casti.push({meno, B, k0, k1, P: p.a, u, n, ...(meno === 'krokva' && ukosy.length ? {rezy: ukosy} : {}), ...navyse}); };
   let konce = [S0, S1];
   const K = useky.map((x, i) => { let [a, b, k, q] = x, opreta = false; const rezy = [], pred1 = useky[i - 1], za = useky[i + 1], spolu = [pred1 && Math.abs(pred1[1] - a) < EPS, za && Math.abs(za[0] - b) < EPS], kraj = [a === S0, b === S1];
-    for (const [j, s, von] of z.kratka && !z.siroko ? [] : [[0, a, -1], [1, b, 1]]) { if (spolu[j] || (kraj[j] && (z.naKraji[j] || z.smery[j]))) continue; const r = orezKonca(z, s, von, (a + b) / 2, cleny); if (!r) continue; if (r.prazdna) return null; if (j) b = r.s; else a = r.s; rezy.push(...r.rezy); if (kraj[j]) konce[j] = r.s; if ((k > 0) === !j) opreta = true; }
+    for (const [j, s, von] of z.kratka && !z.siroko ? [] : [[0, a, -1], [1, b, 1]]) { if (kraj[j] && z.smery[j]) continue; const rezim = spolu[j] ? 'hreben' : kraj[j] && z.naKraji[j] ? 'okraj' : null, r = orezKonca(z, s, von, (a + b) / 2, cleny, rezim); if (!r) continue; if (r.prazdna) return null; if (j) b = r.s; else a = r.s; rezy.push(...r.rezy); if (kraj[j]) konce[j] = r.s; if (!rezim && (k > 0) === !j) opreta = true; }
     return {a, b, k, q, rezy, spolu, i, opreta}; }).filter(Boolean);      // opretá = dolný koniec leží na inej krokve (úžľabnej)
   if (!K.length) return {chyba: 'Krokva tu nemá miesto – celá by bola v nárožnej alebo úžľabnej krokve.'};
   // hrebeň: krokvy z bokov väznice, ktorá v ňom leží, alebo preplátovanie
