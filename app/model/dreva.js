@@ -20,5 +20,5 @@ export const typyDruhu = (typy, druh, pred = null) => { const P = pred ? [pred] 
 export const predvolenyTyp = (druh, pred = PODDRUHY[druh][0][0]) => Object.assign({id: pred + '1'}, {vaznik: TYP_VAZNIKA, krov: TYP_KROVU, vaznica: TYP_VAZNICE, panel: pred === 'GL' ? TYP_GL : TYP_W}[druh], NAVYSE[pred], pred === 'KR' || pred === 'NK' ? KROKVICKA : null);
 
 const pas = (P, u, n, a, b, k0, k1) => { const B = s => plus(P, u, s); return [plus(B(a), n, k0), plus(B(b), n, k0), plus(B(b), n, k1), plus(B(a), n, k1)]; };
-export const podorys = x => { const [a, b] = x.tvar ? x.tvar.S : [0, dlzka(odcitaj(x.p.b, x.p.a))]; return pas(x.p.a, x.u, x.n, a, b, -x.sirka / 2, x.sirka / 2); };
+export const podorys = x => { if (x.obrys) return x.obrys; const [a, b] = x.tvar ? x.tvar.S : [0, dlzka(odcitaj(x.p.b, x.p.a))]; return pas(x.p.a, x.u, x.n, a, b, -x.sirka / 2, x.sirka / 2); };
 export const podorysDreva = d => { const S = d.B.map(q => q[0]); return orezRezmi(pas(d.P, d.u, d.n, Math.min(...S), Math.max(...S), d.k0, d.k1), d.rezy); };

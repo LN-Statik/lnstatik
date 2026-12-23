@@ -142,12 +142,12 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   }
   // bod podľa napísanej dĺžky (v smere kurzora od posledného bodu)
   // obdĺžnik: prvé číslo = šírka, Tab, druhé = výška (21. 12. používateľ: „zadám jednu, Tab, druhý smer, Enter“); smer podľa kurzora; nenapísaná výška podľa kurzora
-  let rozmer1 = null;
+  let rozmer1 = null; const volba = k => { const v = NP[nastroj] && NP[nastroj][k]; return typeof v === 'function' ? v(moznosti[nastroj]) : !!v; }, jeObdlznik = () => nastroj === 'obdlznik' || volba('obdlznik');      // volba = vlastnosť nástroja prvku (aj podľa jeho nastavenia)
   const cisloZ = t => parseFloat(String(t).replace(',', '.'));
   function bodZoCisla() {
     const a = body[body.length - 1]; if (!a || !kurzor) return null;
     if (JE_KROV(nastroj) && body.length === 2) { const L = cisloZ(pisane); return L > 0 ? bodRadu(body, kurzor, L) : null; }      // dĺžka radu
-    if (nastroj === 'obdlznik') { const dx = kurzor[0] - a[0], dy = kurzor[1] - a[1], w = rozmer1 != null ? rozmer1 : cisloZ(pisane), v = rozmer1 != null && pisane ? cisloZ(pisane) : Math.abs(dy);
+    if (jeObdlznik()) { const dx = kurzor[0] - a[0], dy = kurzor[1] - a[1], w = rozmer1 != null ? rozmer1 : cisloZ(pisane), v = rozmer1 != null && pisane ? cisloZ(pisane) : Math.abs(dy);
       return w > 0 && v > 0 ? [Math.round(a[0] + (dx < 0 ? -w : w)), Math.round(a[1] + (dy < 0 ? -v : v))] : null; }
     const L = cisloZ(pisane); if (!(L > 0)) return null; const dx = kurzor[0] - a[0], dy = kurzor[1] - a[1], l = Math.hypot(dx, dy) || 1; return [Math.round(a[0] + dx / l * L), Math.round(a[1] + dy / l * L)]; }
 
@@ -161,7 +161,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     if (P.length > 1 && !uchop && STENY.has(nastroj)) for (const zz of [z, z + stenaV()]) nahlad.add(lomena(P.map(b => v3(b, zz)), UCHOP.lic, 999));
     else if (!uchop && jeKota() && (retazKot.length || body.length === 2)) { /* celá kóta je v náhľade modelu (nižšie) */ }
     else if (!uchop && JE_KRESBA(nastroj)) { const t = vstup ? tvarKresby(nastroj, body.slice(0, -1), body[body.length - 1], vstup.value || 'Text') : tvarKresby(nastroj, body, K); if (t) objektyKresby(doplnKresbu(t), z, null, {vrch: naVrchu(t)}).forEach(o => nahlad.add(o)); }      // náhľad v skutočnom štýle
-    else if (P.length > 1 && !uchop && !UPRAVY.has(nastroj) && !JE_KROV(nastroj) && !(NP[nastroj] && NP[nastroj].bezCiary)) nahlad.add(lomena(P.map(b => v3(b, z)), ciary, 0, nastroj === 'strecha' && P.length > 2));
+    else if (P.length > 1 && !uchop && !UPRAVY.has(nastroj) && !JE_KROV(nastroj) && !(NP[nastroj] && volba('bezCiary'))) nahlad.add(lomena(P.map(b => v3(b, z)), ciary, 0, nastroj === 'strecha' && P.length > 2));
     let popis = null;
     if (uchop && K) { const N = napoj(navrhUchopu(kurzor, null), kurzor); m3.docasne(N, [uchop.id]); if (uchop.otvor) kresliKoty(kotyUchopu(S.p.model, uchop, N, kurzor), uchop.z); kresliLice(N, new Set([...vybrane, uchop.id])); popis = popisNavrhu(S.p.model.prvky, uchop, N); if (maSusednu(S.p.model.prvky, uchop)) popis += sama ? ' · samostatne (Tab)' : ' · so susednou (Tab)'; const zla = uchop.strecha && N.filter(x => x.id === uchop.id).map(x => plochyStrechy(x, 0).chyba).find(Boolean); if (zla) popis += ' · ' + zla; }
     else if (jeKota() && K && (retazKot.length || body.length === 2)) { const N = navrhKoty(K); m3.docasne(N && N.prvky);
@@ -343,7 +343,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     const Z0 = SC.zasahy(ev, m3.objekty()), v2d = SC.aktualnyPohlad() === '2d', r0 = plocha.getBoundingClientRect(), kus = Z0.find(x => !x.object.userData.strecha), vz = m3.krov().filter(x => x.tvar && Z.vybratelny(x.p, x.p.typ));
     if (kus && (jeOtvor(kus.object.userData.id) || vz.some(x => x.p.id === kus.object.userData.id))) return kus.object.userData.id;      // okno a dvere sú na stene navrchu
     if (v2d) { const id = drevoPod(vz, [ev.clientX - r0.left, ev.clientY - r0.top], (q, zz) => SC.naObrazovku(v3(q, zz))); if (id) return id; }
-    const z = (v2d && Z0.find(x => !x.object.userData.strecha && !jePom(x.object.userData.id))) || Z0[0]; if (!z) return null;
+    const z = (v2d && (Z0.find(x => !x.object.userData.strecha && !jePom(x.object.userData.id)) || Z0.find(x => x.object.userData.pod))) || Z0[0]; if (!z) return null;
     const pom = Z0.find(x => jePom(x.object.userData.id) && x.distance <= z.distance + 0.01);
     if (pom && (!v2d || (vybrane.size === 1 && vybrane.has(rozlozId(pom.object.userData.id).stena)))) return pom.object.userData.id;
     const id = z.object.userData.id; if (!jePlocha(id)) return id;
@@ -431,7 +431,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     if (nastroj === 'vyber' && !uchop) { if ((ev.key === 'Delete' || ev.key === 'Backspace') && vybrane.size) { ev.preventDefault(); const ids = new Set(vybrane); A.vyber([]); S.zmen(m => zmazVybrate(m, ids)); } return; }
     if (ev.key === 'Tab' && uchop) { ev.preventDefault(); if (maSusednu(S.p.model.prvky, uchop)) { sama = !sama; kresliNahlad(posledny); } return; }      // koniec steny: so susednou / samostatne
     if (ev.key === 'Tab' && polohaKoty(kurzor || [0, 0]) && !uchop) { ev.preventDefault(); const S3 = ['h', 'v', 'z']; smerRucne = S3[(S3.indexOf(polohaKoty(kurzor || [0, 0]).smer) + 1) % 3]; if (posledny) kurzor = bodKurzora(posledny); kresliNahlad(posledny); return; }      // kóta: Tab = ďalší smer
-    if (ev.key === 'Tab' && nastroj === 'obdlznik' && body.length) { ev.preventDefault(); if (pisane && cisloZ(pisane) > 0) { rozmer1 = cisloZ(pisane); pisane = ''; } kresliNahlad(posledny); return; }      // obdĺžnik: šírka → Tab → výška
+    if (ev.key === 'Tab' && jeObdlznik() && body.length) { ev.preventDefault(); if (pisane && cisloZ(pisane) > 0) { rozmer1 = cisloZ(pisane); pisane = ''; } kresliNahlad(posledny); return; }      // obdĺžnik: šírka → Tab → výška
     if (ev.key === 'Tab' && !uchop && NP[nastroj] && NP[nastroj].tab) { ev.preventDefault(); return A.nastav(M => NP[nastroj].tab(M[nastroj])); }
     if (/^[0-9]$/.test(ev.key) || ((ev.key === ',' || ev.key === '.') && !/[.,]/.test(pisane))) { if (body.length || (NP[nastroj] && NP[nastroj].cislo)) { pisane += ev.key; kresliNahlad(posledny); ev.preventDefault(); } return; }
     if (ev.key === 'Backspace' && pisane) { pisane = pisane.slice(0, -1); kresliNahlad(posledny); ev.preventDefault(); return; }

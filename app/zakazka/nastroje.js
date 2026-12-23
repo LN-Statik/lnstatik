@@ -9,7 +9,7 @@ export const REZIMY = [
   // skupiny = na ktorom mieste začína ďalšia skupina (oddelí ju čiarka): konštrukcia | doplnky, v Krove tvar | konštrukcia | doplnky (22. 12. používateľ)
   {k: 'stavba', n: 'Stavba', p: 'steny, stĺpy, otvory, komín', skupiny: [3], N: [
     ['stena', 'stena', 'Stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí', true], STLP, NOSNIK,
-    OKNO, DVERE, ['komin', 'komin', 'Komín', 'pripravujeme', false], ['vylez', 'vylez', 'Stropný výlez', 'pripravujeme', false]]},
+    OKNO, DVERE, ['komin', 'komin', 'Komín', 'pripravujeme', false], ['vylez', 'vylez', 'Stropný výlez', 'klikni do stropu alebo medzi väzníky; Tab = otočiť; rozmer je vpravo', true]]},
   {k: 'krov', n: 'Krov', p: 'strešná rovina, väzníky, krokvy, väznice, zavetrenie', skupiny: [1, 5], N: [
     ['strecha', 'strecha', 'Strešná rovina', 'klikaj vonkajší obrys stien; klik na prvý bod alebo Enter = hotovo', true],
     ['vaznik', 'vaznik', 'Väzník', 'čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden kus; číslo + Enter = dĺžka radu', true],
@@ -18,7 +18,7 @@ export const REZIMY = [
     ['panel', 'panel', 'Zavetrenie a rebrík', 'zavetrovací väzník: klikni medzi dva väzníky; rebrík: klikni na presah pri štíte; druh sa vyberá vpravo', true], ['prut', 'prut', 'Prút', 'pripravujeme', false], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'pripravujeme', false]]},
   {k: 'drevodom', n: 'Drevodom', p: 'drevené steny, okná, dvere, stropy', skupiny: [3, 5], N: [
     ['dstena', 'dstena', 'Drevená stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí; dvojklik na hotovú stenu = pohľad na jej rám', true], OKNO, DVERE,
-    ['strop', 'strop', 'Strop', 'pripravujeme', false], ['otvorStropu', 'otvorStropu', 'Otvor v strope', 'pripravujeme', false], STLP, NOSNIK]},
+    ['strop', 'strop', 'Strop', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer; obrys, smer a typ stropníc sú vpravo', true], ['otvorStropu', 'otvorStropu', 'Otvor v strope', 'klikni stred schodiska alebo komína; Tab = otočiť; rozmer je vpravo', true], STLP, NOSNIK]},
   {k: 'kresba', n: 'Kresba', p: 'čiary, tvary, šrafy', N: [
     ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter alebo Esc ukončí', true], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer', true],
     ['kruh', 'kruh', 'Kruh', 'stred a polomer; číslo + Enter = polomer', true], ['obluk', 'obluk', 'Oblúk', 'začiatok, bod na oblúku, koniec', true],

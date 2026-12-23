@@ -18,6 +18,7 @@ import {pomocneKot} from '../model/koty.js';
 import {farbaCiary, useckyNaPloche, lomena} from './ciary.js';
 import {objektyKresby} from './kresba3d.js';
 import {murivo, kresliSteny} from './stena3d.js';
+import {kresliStropy} from './strop3d.js';
 import {rozsahRamu} from '../model/steny.js';
 
 const M = 0.001;      // mm → m
@@ -73,12 +74,13 @@ export function model3d(SC, S, Z) {
     for (const G of skup.values()) { const O = obrys(G.map(k => k.B));
       G.forEach((k, i) => { const vyb = vyber(k.id), Ok = vyb ? obrys([k.B])[0] : O[i], {plochy, ciary} = k.casti ? murivo(k, Ok, Z.st.pohlad) : hranol(k.B, k.z0, k.z1, Ok);      // vybratá stena celá (aj šikmá hrana pokosu), inak spoločný obrys
         const pr = prieh(k.w), ms = pridaj(plochy, priesvitny(vyb ? (k.druh === 'pom' ? MAT.vyberPom : MAT.vyber) : MAT[k.druh], pr), priesvitny(vyb ? HRANA.vyber : kol.has(k.id) ? HRANA.kolizia : k.id === nadId ? HRANA.nad : HRANA[k.druh], pr), k.id, ciary); if (Z.vybratelny(k.w, k.druh)) vybratelne.push(ms); }); }
-    for (const x of V) { if (x.p.typ === 'stena' || !Z.viditelny(x.p, x.p.typ)) continue; const id = x.p.id, pr = prieh(x.p);
-      if (!x.tvar) { const P = pd(x.p.pd), z = (P.z + P.h) * M; skupina.add(lomena([x.p.a, x.p.b].map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998)); continue; }      // bez strechy nad sebou: červená čiara
+    for (const x of V) { if (x.p.typ === 'stena' || x.obrys || !Z.viditelny(x.p, x.p.typ)) continue; const id = x.p.id, pr = prieh(x.p);
+      if (!x.tvar) { if (!x.p.b) continue; const P = pd(x.p.pd), z = (P.z + P.h) * M; skupina.add(lomena([x.p.a, x.p.b].map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998)); continue; }      // bez strechy nad sebou: červená čiara
       const {plochy, ciary} = dosky(x, x.p.typ === 'vaznik' ? deleniePasov(x, m.rezivo).flatMap(q => q.spoje) : []), ms = pridaj(plochy, priesvitny(vyber(id) ? MAT.vyberPom : kol.has(id) && MAT.kolizia ? MAT.kolizia : MAT.drevo, pr), priesvitny(vyber(id) ? HRANA.vyberDreva : kol.has(id) ? HRANA.kolizia : id === nadId ? HRANA.nadDreva : HRANA.drevo, pr), id, ciary); if (Z.vybratelny(x.p, x.p.typ)) vybratelne.push(ms);
       if (Z.st.pohlad === '2d' && x.znacka) skupina.add(...znackaVazby(x, V)); }
-    kresliSteny({prvky, V, pohlad: Z.st.pohlad, viditelny: Z.viditelny, vyber, zle: id => kol.has(id), nad: nadId, MAT, HRANA, z: w => pd(w.pd).z, rozsah: w => rozsahRamu(w, vsetky.find(k => k.id === w.id).B), text: o => skupina.add(o),      // drevené steny, okná a dvere
-      pridaj(g, mat, hrana, id, ciary, w, druh) { const pr = prieh(w); if (!g) return skupina.add(useckyNaPloche(ciary, priesvitny(hrana, pr))); const ms = pridaj(g, priesvitny(mat, pr), priesvitny(hrana, pr), id, ciary); if (Z.vybratelny(w, druh)) vybratelne.push(ms); }});
+    const C = {prvky, V, pohlad: Z.st.pohlad, viditelny: Z.viditelny, vyber, zle: id => kol.has(id), nad: nadId, MAT, HRANA, z: w => pd(w.pd).z, rozsah: w => rozsahRamu(w, vsetky.find(k => k.id === w.id).B), text: o => skupina.add(o),
+      pridaj(g, mat, hrana, id, ciary, w, druh, pod = false) { const pr = prieh(w); if (!g) return skupina.add(useckyNaPloche(ciary, priesvitny(hrana, pr))); const ms = pridaj(g, priesvitny(mat, pr), priesvitny(hrana, pr), id, ciary, pod); ms.userData.pod = pod; if (Z.vybratelny(w, druh)) vybratelne.push(ms); }};
+    kresliSteny(C); kresliStropy(C);      // drevené steny, okná a dvere, stropy a ich otvory (pod = v pôdoryse klik prepadne na to pod ním)
     for (const s of prvky.filter(p => p.typ === 'strecha')) {
       if (!Z.viditelny(s, 'strecha')) continue; const P = pd(s.pd), R = plochyStrechy(s, P.z + P.h + (s.dz || 0));
       if (R.chyba) { const z = (P.z + P.h + (s.dz || 0)) * M; skupina.add(lomena(s.body.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998, true)); continue; }      // neplatný obrys (pri úprave): červený obrys namiesto zmiznutej strechy
