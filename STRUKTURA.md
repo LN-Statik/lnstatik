@@ -107,7 +107,7 @@ app/
     krov.js                 klasický krov (podklady a rozhodnutia: KROV.md): typy K, KR, NK, UK, P a zloženie; osadenie strechy, dosadnutie väznice
     vazba.js                tvar väzby a krokiev (zárez, koniec v presahu, hrebeň) · castiVazby.js hambálok, klieštiny, trám, stĺpiky, vzpery · vaznica.js väznica so stĺpikmi a pásikmi
     konceKrokiev.js         konce krokiev na nároží, v úžľabí a v hrebeni (kto ustúpi) · plneVazby.js plné a prázdne väzby v rade
-    otvorStrechy.js         otvor v strešnej rovine pre komín a strešné okno · vymena.js prerušenie krokiev a výmeny · odstup.js drevo pri komíne
+    otvorStrechy.js         otvor v strešnej rovine pre komín a strešné okno · vymena.js prerušenie krokiev a výmeny · odstup.js drevo pri komíne · podorysDreva.js pôdorys jedného dreva, prekryv a vzdialenosť
     podopretie.js           čo na čom leží: stĺp pod nosník, nosník pod krov, koniec nosníka v stene
     kontrolaKrovu.js        čo na krove nesedí a prečo: veta a tlačidlo s opravou (ukazuje ju okno kolízií)
     prierez.js              prierezy ostatných prvkov (komín, okno, výmena, stĺp, prút) v reze väzby

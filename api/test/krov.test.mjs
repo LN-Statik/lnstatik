@@ -14,7 +14,7 @@ import {osadStrechu} from '../../app/model/odkvap.js';
 import {KOMIN0, vyskaKomina} from '../../app/model/komin.js';
 import {OKNO0, oknoNaStreche, spodokOkna, naVysku, medziKrokvy, cezKrokvy} from '../../app/model/stresneOkno.js';
 import {drevaPri} from '../../app/model/odstup.js';
-import {vzdialenost} from '../../app/model/podorys.js';
+import {vzdialenost} from '../../app/model/podorysDreva.js';
 import {PRUT, PRUT0, osPruta} from '../../app/model/prut.js';
 import {PRUT_UI} from '../../app/prvky/prut.js';
 import {prierezy} from '../../app/model/prierez.js';
