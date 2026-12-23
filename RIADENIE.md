@@ -88,3 +88,6 @@
 - 21. 12.: štvrtýkrát poznámka doprostred riadku (zmazanie prestalo mazať). Opatrenie: kontrola bod 10 hľadá kód za poznámkou; poznámky vkladať VŽDY na samostatný riadok.
 - 21. 12.: Panel som spravil inak než schválenú ukážku (stĺpec „mm“, užšie hodnoty, iné popisy). Poučenie: kód presne podľa ukážky, potom snímka vedľa ukážky + test zarovnania (DIZAJN.md).
 - 21. 12. (znova): pred stavbou podľa ukážky prejsť ukážku bod po bode (riadok, hlavička, popisy, ikony) a porovnať snímku s ňou – nie len „podobne“.
+- 23. 12.: pri zlučovaní piatich vetiev ostal v kóde názov, ktorý nikto nevytvoril (kontrola syntaxe ho nevidí). Opatrenie: `tools/mena.mjs` (nedefinované a nepoužité mená) pred každým uložením spojenia.
+- 23. 12.: hotové výsledky v pamäti držali odkaz na body modelu – po posune a kroku späť mohol byť tvar zlý. Opatrenie: skúšobňa spoločné výsledky zmrazí a každý, kto ich mení, spadne v teste.
+- 23. 12.: celý test appky bežal nad súbormi, ktoré som práve menil. Opatrenie: dlhé testy len v oddelenej kópii (vlastný worktree).

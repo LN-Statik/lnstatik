@@ -4,7 +4,7 @@
 import {vazniky, platneTypyVaznikov, platnyVaznik, TYP_VAZNIKA, NAVYSE} from './vaznik.js';
 import {krovy, platneTypyKrovu, TYP_KROVU, TYP_VAZNICE, KROKVICKA} from './krov.js';
 import {PODDRUHY, predpona} from './druhy.js';
-import {pasPodorysu, podorysDosky} from './podorys.js';
+import {pasPodorysu, podorysDosky} from './podorysDreva.js';
 import {panely, platneTypyPanelov, platnyPanel, TYP_W, TYP_GL} from './panel.js';
 import {odcitaj, dlzka} from './rovina.js';
 import {VLASTNE} from './prvky.js';

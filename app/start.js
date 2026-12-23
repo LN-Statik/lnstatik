@@ -12,15 +12,16 @@ import {pripravZoznam} from './projekt/zakazky.js';
 
 const koren = document.getElementById('appka'); napoveda();
 let ja = null, ohlasenie = null, prva = true, uprac = null, spatZNastaveni = '#/', zoznam = null;      // zoznam projektov pripravený počas načítavania (pre Správcu)      // uprac = {zrus, ohlasenie?} aktuálnej obrazovky
-const pracovisko = () => import('./zakazka/zakazka.js');      // pracovné prostredie (s 3D knižnicou) – načíta sa až po prihlásení
+const pracovisko = () => import('./zakazka/zakazka.js');      // pracovné prostredie (s 3D knižnicou) – načíta sa, až keď je kto prihlásený
 
 async function spusti(N0) {
   if (!mamRelaciu()) return prihlasenie(koren, spusti);
   // obrazovka načítavania: overenie prihlásenia → pracovné prostredie → až potom sa ukáže
   const N = N0 || nacitanie(koren); N.krok(0.3, 'Overujem prihlásenie');      // po prihlásení pokračuje tá istá obrazovka (bez preblikutia)
+  const P = pracovisko().catch(() => {});      // súbory prostredia sa sťahujú, kým server overuje prihlásenie (chybu ukáže až otvorenie)
   try { ja = await volaj('/jadro/ja'); } catch (e) { zabudniRelaciu(); return prihlasenie(koren, spusti); }
   if (ja.zmenaHesla) return zmenaHesla(koren, spusti);
-  N.krok(0.4, 'Pripravujem pracovné prostredie'); try { await pracovisko(); } catch (e) { /* ukáže sa pri otvorení */ }
+  N.krok(0.4, 'Pripravujem pracovné prostredie'); await P;
   zoznam = CISLO.test(trasa()) || trasa() === '/nastavenia' ? null : await pripravZoznam((podiel, text) => N.krok(podiel, text));      // Správca sa otvorí hotový
   await N.koniec();
   prva = true; obsah = null; cesta();

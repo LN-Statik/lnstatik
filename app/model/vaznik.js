@@ -40,7 +40,7 @@ export function vazniky(prvky, typy, podlazia) {
 const tvarRaz = pamat(1000), naPriamke = ([x, y], [ux, uy], B) => { let od = Infinity, po = -Infinity; for (const q of B) { const d = ux * (q[1] - y) - uy * (q[0] - x); if (d < od) od = d; if (d > po) po = d; } return od <= 1 && po >= -1; };
 function hotovy(p, u, typ, nad, O) {
   const t = nad ? tvarVaznika(p.a, u, dlzka(odcitaj(p.b, p.a)), p.za >= 0 ? {...typ, za: p.za} : typ, nad, O, {ra: p.ra, rb: p.rb}) : {chyba: 'Nad väzníkom nie je strešná rovina.'}; if (t.chyba) return {chyba: t.chyba};
-  const doska = (m, o) => ({P: p.a, u, n: kolmy(u), B: m.B, k0: -typ.t / 2, k1: typ.t / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o});
+  const doska = (m, o) => ({P: p.a.slice(), u, n: kolmy(u), B: m.B, k0: -typ.t / 2, k1: typ.t / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o});
   return {tvar: t, dreva: [...t.pruty.map(m => doska(m, {meno: m.d, i: m.i, kus: m.u})), ...(t.ciapka && t.ciapka.pruty ? t.ciapka.pruty.map(m => doska(m, {meno: 'čiapka'})) : [])]};
 }
 

@@ -3,15 +3,15 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {dosky} from './doska.js';
 import {tvar, klucDreva} from './tvary.js';
-import {textNaPloche} from './text3d.js';
+import {PISMO} from './popisy3d.js';
 import {farbaCiary, lomena} from './ciary.js';
-import {znackyVazby} from '../model/znackyVazby.js';
+import {znackyVazby} from '../model/znackyPrvkov.js';
 import {deleniePasov} from '../model/delenie.js';
 
 const M = 0.001, BEZ_TVARU = 200;      // mm: polovica štvorca, ktorý ukazuje prvok bez tvaru (okno mimo strechy)
 export const NEPLATNA = farbaCiary({color: 0xE5484D, depthTest: false, transparent: true, toneMapped: false});      // čo sa nedá spraviť: väzba bez strechy, neplatný obrys strechy
-// značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): miesto a smer počíta model/znackyVazby.js
-const ZNACKA = {vp: 220, od: 60, okraj: 90}, FARBA_ZNACKY = 0xD9C6A3;
+// značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): miesto a smer počíta model/znackyPrvkov.js
+const ZNACKA = {vp: PISMO, od: 60, okraj: 90};
 const naKrove = x => x.p.typ !== 'stena' && !x.obrys;      // drevené steny a stropy majú vlastné kreslenie
 export const miestaZnaciek = V => new Map(V.filter(x => naKrove(x) && x.tvar && x.znacka).map(x => [x, znackyVazby(x, V, ZNACKA)]));
 
@@ -21,5 +21,5 @@ export function kresliKrov(c) {
     if (!x.tvar) { const P = c.pd(x.p.pd), z = (P.z + P.h) * M, B = x.p.b ? [x.p.a, x.p.b] : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x.p.a[0] + a * BEZ_TVARU, x.p.a[1] + b * BEZ_TVARU]); c.objekt(lomena(B.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z)), NEPLATNA, 998, !x.p.b)); continue; }      // bez strechy nad sebou: červená čiara, pri prvku na jednom bode štvorec
     const vaznik = x.p.typ === 'vaznik', T = c.daj(klucDreva(x.dreva) + (vaznik ? JSON.stringify([x.typ, c.rezivo]) : ''), () => tvar(dosky(x, vaznik ? deleniePasov(x, c.rezivo).flatMap(q => q.spoje) : [])));
     c.pridaj(T, vyb ? (x.mat === 'sklo' ? MAT.vyberSkla : MAT.vyberPom) : zly && MAT.kolizia ? MAT.kolizia : MAT[x.mat] || MAT.drevo, vyb ? HRANA.vyberDreva : zly ? HRANA.kolizia : c.nad(id) ? HRANA.nadDreva : HRANA[x.mat] || HRANA.drevo, id, x.p, x.p.typ);
-    if (c.pohlad === '2d') for (const q of c.znacky().get(x) || []) { const z = (x.tvar.vrch || Math.max(...x.tvar.H.map(h => h[1]))) + 100; c.objekt(c.daj('z' + JSON.stringify([q, z]), () => { const o = textNaPloche(q, z, FARBA_ZNACKY); o.userData.znacka = q.t; return o; })); } }
+    if (c.pohlad === '2d') for (const q of c.znacky().get(x) || []) c.popisy.push({q, z: x.tvar.vrch || Math.max(...x.tvar.H.map(h => h[1])), pd: c.pd(x.p.pd)}); }
 }

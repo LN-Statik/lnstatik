@@ -10,6 +10,7 @@
 //   koniecSteny(w, k, steny) → {druh: 'roh' | 'spoj' (pokračuje v priamke) | 'styk' (T) | 'volny', o: [steny], dlha? (ide cez roh)}, rozsahRamu(w, teleso) → [od, do] po stene, kam sa zmestí pravouhlý rám.
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, rovnake, dlzka, orez} from './rovina.js';
 import {jeDrevena} from './typSteny.js';
+import {pamat} from './pamat.js';
 
 // POKOS_MIN (21. 12. používateľ: „daj podľa teba najvhodnejšiu alternatívu“ → A): pri uhle medzi stenami ostrejšom ako POKOS_MIN° sa roh L nespraví pokosom –
 // staršia stena (skôr v zozname) skončí rovno za novšou a novšia skončí na jej líci (bez dlhej špičky).
@@ -21,7 +22,10 @@ const naLici = (w, o, cast) => cast === 'pom' && o.v > w.v + 1 ? 'stena' : cast;
 // líc časti (stena / pomúrnica) na strane zn (+1 ľavý, −1 pravý od smeru a→b): vzdialenosť od osi steny; pomúrnica môže byť posunutá od osi (pom.e, 22. 12. používateľ)
 const lic0 = (w, cast, zn) => cast === 'pom' && w.pom ? (w.pom.e || 0) + zn * w.pom.s / 2 : zn * w.t / 2;
 
-export function telesaStien(steny) {
+// telesá sa počítajú raz, kým sa niektorá stena nezmení (pýta sa na ne plocha, podpery väzieb, prichytenie aj kontroly); výsledok je spoločný – nemeniť
+const telesaRaz = pamat(60);
+export const telesaStien = steny => telesaRaz(JSON.stringify(steny), () => spocitajTelesa(steny));
+function spocitajTelesa(steny) {
   const out = new Map();
   for (const w of steny) {
     const u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), sA = styk(w, 'a', u, steny), sB = styk(w, 'b', u, steny);
@@ -121,7 +125,11 @@ export function koniecSteny(w, k, steny) {
     const r = kO || (rohVedla(w, k, von, o, uo, steny) || {}).kO; if (r) return {druh: 'roh', o: [o], kO: r, dlha: prechadza(w, k, o, r, steny)}; const druhy = w[k === 'a' ? 'b' : 'a']; if (!rovnake(o.a, druhy, TOL) && !rovnake(o.b, druhy, TOL) && dotyk(w, P, u, o, uo)) return {druh: 'styk', o: [o]}; }
   return {druh: 'volny', o: []};
 }
-export function rozsahRamu(w, B) { if (dl(w) < 1) return [0, 0]; const u = jednotkovy(odcitaj(w.b, w.a)), S = B.map(p => skalar(odcitaj(p, w.a), u)), m = dl(w) / 2; return [Math.max(...S.filter(s => s < m)), Math.min(...S.filter(s => s >= m))]; }
+// keď susedia odrežú krátku stenu celú na jednu stranu (ostrý roh), na druhej strane platí koniec jej osi
+export function rozsahRamu(w, B) {
+  const L = dl(w); if (L < 1) return [0, 0]; const u = jednotkovy(odcitaj(w.b, w.a)), S = B.map(p => skalar(odcitaj(p, w.a), u)), kraj = (naj, q, inak) => q.length ? naj(...q) : inak;
+  return [kraj(Math.max, S.filter(s => s < L / 2), 0), kraj(Math.min, S.filter(s => s >= L / 2), L)];
+}
 
 // steny s koncom v tom istom bode ako koniec k steny w (uzol = aspoň 3 steny spolu), inak null
 function vUzle(w, k, steny) {

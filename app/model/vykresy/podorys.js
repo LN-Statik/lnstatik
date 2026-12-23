@@ -5,6 +5,7 @@ import {hranyRovin} from '../hranyStrechy.js';
 import {podorysDreva} from '../dreva.js';
 import {jeKresba, druhKresby, ciaryKresby} from '../kresba.js';
 import {odcitaj, skalar, plus} from '../rovina.js';
+import {znackaOtvoru} from '../znackaOtvoru.js';
 import {casti, odSpodu, spolocnyBod, vnutri} from './zakryvanie.js';
 import {obalBodov} from './tvary.js';
 import {zberBodov, obvod, menaKusov} from './body.js';
@@ -43,7 +44,9 @@ export function podorys(Z, {pd: idPd, rez = null}) {
   const P = Z.pd(idPd), je = p => Z.pd(p.pd) === P, {hranoly, krov, strechy} = Z.telesa(), zR = rez == null ? null : P.z + rez + 0.01, H = hranoly.filter(k => je(k.w)), X = krov.filter(x => je(x.p) && x.tvar && x.dreva);
   const T = kusyTelies(H, zR), D = X.map(x => [x, kusyKrovu(x, zR)]), kusy = odSpodu([...T.pod, ...D.flatMap(([, k]) => k.pod)]).concat(T.rez, D.flatMap(([, k]) => k.rez), [...T.nad, ...D.flatMap(([, k]) => k.nad)].map(k => ({...k, nad: true})));
   for (const s of strechy.filter(s => je(s.p) && s.plochy.length)) kusy.push({druh: 'strecha', id: s.p.id, tr: 'strecha', vypln: null, hrany: hranyRovin(s.plochy).map(([a, b]) => [a.slice(0, 2), b.slice(0, 2)]), ...(zR == null ? {} : {nad: true})});
-  for (const [x, k] of D) if (x.znacka && (k.pod.length || k.rez.length)) kusy.push({druh: 'znacky', id: x.p.id, znacka: x});
+  // okná a dvere podlažia, cez ktoré rez ide: zaužívaná značka (zhora sú pod prekladom)
+  if (zR != null) for (const w of Z.m.prvky) { if (w.typ !== 'stena' || !w.otvory || !je(w) || !Z.tlaci(w)) continue; for (const o of w.otvory) if (o.p <= rez && o.p + o.h >= rez) { const {ciary, symbol} = znackaOtvoru(w, o); kusy.push({druh: 'otvor', id: w.id, tr: 'otvor', vypln: null, hrany: [...ciary, ...symbol]}); } }
+  for (const [x, k] of D) if ((x.znacka || x.popis) && (k.pod.length || k.rez.length)) kusy.push({druh: 'znacky', id: x.p.id, znacka: x});
   const K = Z.m.prvky.filter(p => jeKresba(p) && je(p) && Z.tlaci(p)); for (const p of K) kusy.push({druh: druhKresby(p), id: p.id, kresba: p});
   // body na kótovanie: rohy telies a driev, konce hrán strechy, body kresby
   const body = zberBodov(), {pridaj} = body;

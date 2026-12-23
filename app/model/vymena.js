@@ -6,7 +6,7 @@
 import {odcitaj, skalar, vektorovy, plus, orez, plocha, vObryse} from './rovina.js';
 import {bodRoviny, vOtvore, vyskaV} from './otvorStrechy.js';
 import {rovinaRezu} from './ukosy.js';
-import {prekryv, podorysDosky} from './podorys.js';
+import {prekryv, podorysDosky} from './podorysDreva.js';
 import {predpona, PO_HRANE} from './druhy.js';
 
 export function prerus(B, k, q, z, O) {

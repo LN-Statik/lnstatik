@@ -7,6 +7,8 @@ const TYP = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
 const STRANA = '<!doctype html><html lang="sk"><meta charset="utf-8"><link rel="stylesheet" href="/vendor/fonts/fonts.css"><link rel="stylesheet" href="/app/spolocne/styl.css"><div id="appka"></div></html>';
 const ULOZISKO = 'export const otvor = async () => ({projekt: window.__projekt, subor: null}); export const uloz = async () => "ok"; export const povolUkladanie = async () => true; export const vytvor = null, importuj = null;';
 // časti obrazovky sú vnútri zakazka.js – skúšobňa si ich odloží na window.__P
+// výsledky z pamäte (model/pamat.js) sú spoločné – v skúšobni sú zmrazené, aby spadol každý, kto by ich menil
+const zmrazeny = t => { const n = t.replace('r = spocitaj()', 'r = zmraz(spocitaj())'); if (n === t) throw new Error('skúšobňa: pamat.js sa zmenil'); return n + '\nfunction zmraz(o) { if (!o || typeof o !== "object" || Object.isFrozen(o)) return o; Object.freeze(o); (o instanceof Map ? [...o.values()] : Object.values(o)).forEach(zmraz); return o; }\n'; };
 const pristupny = t => { const n = t.replace('P = {S, Z, m3, K,', 'P = window.__P = {SC, S, Z, m3, K,'); if (n === t) throw new Error('skúšobňa: zakazka.js sa zmenila'); return n; };
 
 export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = '2d', cislo = 'SKUSKA'} = {}) {
@@ -15,7 +17,7 @@ export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = 
     if (u === '/') { s.writeHead(200, {'Content-Type': 'text/html'}); return s.end(STRANA); }
     if (u === '/app/projekt/ulozisko.js') { s.writeHead(200, {'Content-Type': typ}); return s.end(ULOZISKO); }
     const f = path.join(KOREN, u); if (!f.startsWith(KOREN) || !existsSync(f)) { s.writeHead(404); return s.end(); }
-    s.writeHead(200, {'Content-Type': typ}); s.end(u === '/app/zakazka/zakazka.js' ? pristupny(readFileSync(f, 'utf8')) : readFileSync(f)); });
+    s.writeHead(200, {'Content-Type': typ}); s.end(u === '/app/zakazka/zakazka.js' ? pristupny(readFileSync(f, 'utf8')) : u === '/app/model/pamat.js' ? zmrazeny(readFileSync(f, 'utf8')) : readFileSync(f)); });
   await new Promise(ok => web.listen(0, '127.0.0.1', ok));
   const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true});
   const p = await br.newPage(), chyby = []; await p.setViewport({width: sirka, height: vyska}); p.on('pageerror', e => chyby.push(String(e))); p.on('console', m => { if (m.type() === 'error') chyby.push(m.text()); });
