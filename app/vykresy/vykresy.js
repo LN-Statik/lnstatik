@@ -11,6 +11,7 @@ import {DRUHY as REZ} from '../rez/druhy.js';
 import {JE_KROV} from '../model/dreva.js';
 import {skladac, mierkyListu, nazovPohladu} from '../model/vykresy/list.js';
 import {novyVykres, novyList, PREDVOLENE} from '../model/vykresy/udaje.js';
+import {ramPohladu} from '../model/vykresy/pohlad.js';
 import {hodnotyPolia} from '../model/vykresy/peciatka.js';
 import {em} from '../model/vykresy/pismo.js';
 import {platno} from './platno.js';
@@ -31,6 +32,8 @@ export function vykresy(plocha, {stav: S, smer3d, naRez, subor}) {
   const SK = skladac({retaze}), O3 = obrazky3d({model: () => S.p.model, naHotovy: () => PL.obrazky()}), PL = platno({obrazok: k => k === 'logo' ? A.V().logo || null : O3.url(k)}), posluchaci = [], vybrane = [];
   const tip = h('div', {trieda: 'zp-tip', hidden: true}), koren = h('div', {trieda: 'vk'}, PL.prvok, tip), P = {k: 1, x: 0, y: 0, w: 1, h: 1}; let idL = poslednyList, nastroj = 'vyber', vrstvy = [], virtualny = null, docasna = null, verzia = 0, kCely = 1, hlasT = 0, hlas = null;
   const ozvi = () => posluchaci.forEach(f => f());
+  // kde na papieri pohľad je – keby jeho prvok z modelu zmizol, ostane na mieste s vetou
+  const pamataj = v => { if (v.typ !== 'pohlad') return; const G = SK.Z().geometria(v); if (!G.chyba) v.posl = ramPohladu(G, v).map(q => Math.round(q * 100) / 100); };
   // údaje v projekte; bez listov pracovný (neuložený) výkres s jedným prázdnym listom
   const V = () => { const v = S.p.model.vykresy; if (v && v.listy.length) { virtualny = null; return v; } if (!virtualny) { virtualny = {...novyVykres(), ...(v ? kopia(v) : {}), listy: []}; virtualny.listy.push(novyList(virtualny)); } return virtualny; };
   const l = () => V().listy.find(q => q.id === idL) || V().listy[0];
@@ -38,7 +41,7 @@ export function vykresy(plocha, {stav: S, smer3d, naRez, subor}) {
     S, V, l, smer3d, naRez, subor, volby: {detail: 'kruh', styl: {hrubka: null, vp: null, farba: '#000000', ciara: 'plna', mierka: PREDVOLENE.vzor}, srafa: {vzor: 'sikma', roz: PREDVOLENE.srafa, uhol: 0}}, verzia: () => verzia, Z: () => SK.Z(), G: v => SK.Z().geometria(v), vrstvy: () => vrstvy, vrstva: id => vrstvy.find(w => w.id === id), prvok: id => l().prvky.find(p => p.id === id), nazov: v => nazovPohladu(SK.Z(), v),
     polia: () => ({V: V(), l: l(), projekt: S.p, mierky: mierkyListu(l())}), druhy: v => SK.obsah(V(), v).druhy || new Set(),
     // zmena projektu: fn(list, výkres) – jeden krok späť; najprv sa uloží pracovný výkres
-    zmenV(fn) { S.zmen(m => { if (!m.vykresy || !m.vykresy.listy.length) m.vykresy = kopia(V()); fn(m.vykresy); }); },
+    zmenV(fn) { S.zmen(m => { if (!m.vykresy || !m.vykresy.listy.length) m.vykresy = kopia(V()); fn(m.vykresy); l().prvky.forEach(pamataj); }); },
     zmen(fn) { const id = l().id; A.zmenV(v => fn(v.listy.find(q => q.id === id), v)); },
     nahlad(fn) { if (!fn && !docasna) return A.znacky(); docasna = fn; prekresli(); },      // list so zmenou, kým sa neuloží
     vybrate: () => vybrane.slice(), vyber(ids) { vybrane.splice(0, 1e6, ...ids); ozvi(); A.znacky(); },

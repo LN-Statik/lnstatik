@@ -38,16 +38,16 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   dolna();
   SC.naDvojklikKolieska(() => SC.domov(P ? P.m3.obal() : null));      // dvojklik kolieskom = celý pohľad (ako tlačidlo v lište)
   let R = null;      // otvorený rez väzby (vlastný priestor cez plochu) – otvorí ho dvojklik, zavrie prepnutie na 2D / 3D
-  let VY = null, chceVykresy = sessionStorage.getItem(PK) === 'vykres', zVykresu = false;      // otvorené výkresy (tiež priestor cez plochu); otvoriť hneď po načítaní projektu; rez otvorený z výkresu sa zavretím vráti na výkres
+  let VY = null, chceVykresy = sessionStorage.getItem(PK) === 'vykres';      // otvorené výkresy (tiež priestor cez plochu); chceVykresy = otvoria sa hneď po načítaní projektu
   const zavriRez = () => {      // zavrie priestor cez plochu – rez alebo výkresy
     if (VY) { const x = VY; VY = null; x.zavri(); L.pohlad(pohlad); }
-    if (R) { const x = R; R = null; x.zavri(); L.pohlad(pohlad); if (zVykresu) otvorVykresy(); }
+    if (R) { const x = R; R = null; x.zavri(); L.pohlad(pohlad); }
   };
   function otvorVykresy() {
-    zVykresu = false; if (!P) { chceVykresy = true; return; } if (VY) return; otvorPanel(null); zavriRez(); P.K.nastroj('vyber'); P.K.vyber([]); P.D.krok('pohlad', {k: 'vykres'}); try { sessionStorage.setItem(PK, 'vykres'); } catch (e) { /* nič */ }
-    VY = vykresy(plocha, {stav: P.S, smer3d: SC.smerPohladu, naRez: id => { P.naRez(id); zVykresu = !!R; }, subor: P.subor}); L.pohlad('vykres');
+    if (!P) { chceVykresy = true; return; } if (VY) return; otvorPanel(null); zavriRez(); P.K.nastroj('vyber'); P.K.vyber([]); P.D.krok('pohlad', {k: 'vykres'}); try { sessionStorage.setItem(PK, 'vykres'); } catch (e) { /* nič */ }
+    VY = vykresy(plocha, {stav: P.S, smer3d: SC.smerPohladu, naRez: id => P.naRez(id), subor: P.subor}); L.pohlad('vykres');
   }
-  function nastav(k) { if (k === 'vykres') return otvorVykresy(); zVykresu = false; zavriRez(); pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) { P.Z.nastav(st => { st.pohlad = k; }); P.m3.pohlad(k); } }
+  function nastav(k) { if (k === 'vykres') return otvorVykresy(); zavriRez(); pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) { P.Z.nastav(st => { st.pohlad = k; }); P.m3.pohlad(k); } }
   nastav(pohlad); L.ohlasenie(caka);
   // jedno okno naraz (panel alebo Správca projektu); znova klik na ten istý panel ho zavrie
   let otvoreny = null;

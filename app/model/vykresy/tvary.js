@@ -3,9 +3,12 @@
 //   text          {t, p: [x, y] (na účiari), em (veľkosť písma mm), u (uhol v rad), zar: 'vlavo' | 'stred' | 'vpravo', rez: 400 | 600, f}
 //   obrázok       {obraz: kľúč, p: [x, y] (ľavý dolný roh), s, v (šírka a výška mm)}
 // Vlastník: tento súbor (čisté výpočty); zvonka cesta, text, zmensi(T, m) – rovina pohľadu v mm modelu → mm papiera, obal(T) → [x0, y0, x1, y1] | null, spoj(obaly…), rozsir(o, d), prekryv(a, b), obdlznik([x0, y0, x1, y1]) → body, kruznica(stred, r) → body, naPapier(farba, cb) – farba z tmavej plochy na biely papier.
+import {plocha} from '../rovina.js';
 import {sirka} from './pismo.js';
 
-export const cesta = (cesty, o = {}) => ({cesty, zav: false, w: 0, f: '#000000', v: null, vz: null, ...o});
+// viac mnohouholníkov s jednou výplňou má rovnaký smer – prekryté miesto sa nevymaže a v styku nevidno čiaru
+const rovnakySmer = L => L.length > 1 ? L.map(B => plocha(B) < 0 ? [...B].reverse() : B) : L;
+export const cesta = (cesty, o = {}) => ({cesty: o.v ? rovnakySmer(cesty) : cesty, zav: false, w: 0, f: '#000000', v: null, vz: null, ...o});
 export const text = (t, p, vel, o = {}) => ({t: String(t), p, em: vel, u: 0, zar: 'vlavo', rez: 400, f: '#000000', ...o});
 export const obdlznik = ([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]];
 export const kruznica = ([x, y], r, n = 96) => Array.from({length: n}, (_, i) => { const u = i / n * 2 * Math.PI; return [x + Math.cos(u) * r, y + Math.sin(u) * r]; });

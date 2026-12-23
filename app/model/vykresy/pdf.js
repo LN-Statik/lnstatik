@@ -13,7 +13,7 @@ const zlib = async b => new Uint8Array(await new Response(new Blob([b]).stream()
 // tvary → príkazy strany; stav sa zapisuje len pri zmene
 function obsahStrany(vrstvy, obrazok) {
   const out = [], S = {}, daj = (k, v, prikaz) => { if (S[k] !== v) { S[k] = v; out.push(prikaz); } }, zabudni = () => { for (const k of Object.keys(S)) delete S[k]; };
-  const B = (L, zav) => 'M' && bod(L[0]) + ' m ' + L.slice(1).map(q => bod(q) + ' l').join(' ') + (zav ? ' h' : '');
+  const B = (L, zav) => bod(L[0]) + ' m ' + L.slice(1).map(q => bod(q) + ' l').join(' ') + (zav ? ' h' : '');
   const tvar = q => {
     if (q.cesty) { const ciara = q.w > 0 && q.f, L = q.cesty.filter(b => b.length > 1); if (!L.length || (!ciara && !q.v)) return; if (ciara) { daj('w', q.w, c(q.w) + ' w'); daj('f', q.f, farba(q.f) + ' RG'); const vz = q.vz ? q.vz.map(c).join(' ') : ''; daj('vz', vz, '[' + vz + '] 0 d'); daj('J', !!q.rovne, (q.rovne ? 0 : 1) + ' J'); } if (q.v) daj('v', q.v, farba(q.v) + ' rg');
       out.push(L.map(b => B(b, q.zav)).join(' ') + (ciara && q.v ? ' B' : q.v ? ' f' : ' S')); }

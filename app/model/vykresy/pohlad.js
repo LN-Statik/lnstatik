@@ -33,7 +33,7 @@ function znackyDetailov(D, m, V) {
 // tvary vnútri výrezu; závisia od modelu, mierky a vzhľadu, nie od výrezu ani miesta na liste – pri ťahaní sa nič neprepočítava
 const DPI = 300, NAJ_PX = 4096;
 export function tvaryPohladu(Z, V, v) {
-  const G = Z.geometria(v); if (G.chyba) return {chyba: G.chyba}; const m = v.m, styl = v.styl === 'farba' ? 'farba' : 'cb', skry = new Set(v.skry), T = [], druhy = G.druhy || new Set(G.kusy.map(k => k.druh));
+  const G = Z.geometria(v); if (G.chyba) return {chyba: G.chyba}; const m = v.m, styl = v.styl === 'farba' ? 'farba' : 'cb', skry = new Set(v.skry), T = [], druhy = G.druhy || new Set(G.kusy.filter(k => !k.nad || v.nad).map(k => k.druh));
   if (v.druh === '3d') { const g = G.vyrez, cely = Math.max(g[2] - g[0], g[3] - g[1]) / m * DPI / 25.4 <= NAJ_PX, c = cely || !v.c ? g : v.c.map((q, i) => i < 2 ? Math.max(q, g[i]) : Math.min(q, g[i])); return {T: c[2] > c[0] && c[3] > c[1] ? [{obraz: JSON.stringify({smer: v.smer, skry: v.skry, styl, pd: v.pd || null, c, m}), p: [c[0] / m, c[1] / m], s: (c[2] - c[0]) / m, v: (c[3] - c[1]) / m}] : [], druhy, G}; }
   const vp = em(V.pismo[0]) * m, K = G.kusy.filter(k => vidno(k, v, skry)), koty = K.filter(k => k.kresba && k.kresba.typ === 'kota').map(k => zModelu(k.kresba, m, V, styl === 'cb')[0]), slabe = koty.length ? pomocneKot(koty) : new Map();
   for (const k of K) {

@@ -49,7 +49,7 @@ function platnaListova(p) {      // kresba: tvar a štýl overí kresba.js; prá
   Object.assign(q, podla); q.pd = typeof p.pd === 'string' ? p.pd : null; if (!Array.isArray(p.kl)) delete q.kl; else q.kl = p.kl.slice(0, 4).map(platnyKluc); return q;
 }
 // kľúč bodu (body.js)
-function platnyKluc(k) { const cele = (o, z) => o && typeof o.p === 'string' && z.every(q => Number.isInteger(o[q]) && o[q] >= 0); if (!cele(k, ['i', 'n'])) return null; const o = {p: k.p, i: k.i, n: k.n}; if (cele(k, ['j']) && Number.isFinite(k.t)) { o.j = k.j; o.t = k.t; if (cele(k.x, ['i', 'n', 'j'])) o.x = {p: k.x.p, i: k.x.i, n: k.x.n, j: k.x.j}; } return o; }
+function platnyKluc(k) { const cele = (o, z) => o && typeof o.p === 'string' && z.every(q => Number.isInteger(o[q]) && o[q] >= 0); if (!cele(k, ['i', 'n'])) return null; const zaklad = q => ({p: q.p, ...(typeof q.k === 'string' ? {k: q.k.slice(0, 40)} : {}), i: q.i, n: q.n}), o = zaklad(k); if (cele(k, ['j']) && Number.isFinite(k.t)) { o.j = k.j; o.t = k.t; if (cele(k.x, ['i', 'n', 'j'])) o.x = {...zaklad(k.x), j: k.x.j}; } return o; }
 const DRUH = {pohlad: ['v', platnyPohlad], tabulka: ['b', p => Number.isFinite(p.x) && Number.isFinite(p.y) && ['rezivo', 'prvky'].includes(p.druh) ? {id: p.id, typ: 'tabulka', druh: p.druh, pd: text(p.pd, null), x: p.x, y: p.y} : null]};
 function platnyList(l) {
   if (!l || !idOk(l.id, 'l')) return null; const s = cislo(l.s, 420, 50, 5000), v = cislo(l.v, 297, 50, 5000), f = FORMATY[l.f] ? l.f : 'vlastny', okraj = dvoje(l.okraj) && l.okraj.every(q => q >= 0 && q < 100) ? l.okraj.slice() : PREDVOLENE.okraj.slice(), videne = new Set();

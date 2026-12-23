@@ -1,7 +1,7 @@
 // Čo sa dá s výkresmi spraviť (okrem ťahania myšou a kreslenia): vložiť pohľad, detail a tabuľku, zmeniť pohľad, kopírovať, zmazať, zarovnať, listy pridať, premenovať, presunúť. Každá akcia = jeden krok späť.
 // Vlastník: tento súbor; zvonka akcie(A) → {…}; A = priestor výkresov (vykresy.js).
 import {novyList, kopiaListu, zmenFormat, noveId, JEDNOTKA, MIERKY} from '../model/vykresy/udaje.js';
-import {vyrezPohladu, zmenMierku, posunPohlad, naPapier} from '../model/vykresy/pohlad.js';
+import {vyrezPohladu, zmenMierku, posunPohlad} from '../model/vykresy/pohlad.js';
 import {navrhMiesta, miestoTabulky} from '../model/vykresy/miesto.js';
 import {tvaryTabulky} from '../model/vykresy/tabulka.js';
 import {jeKresba} from '../model/kresba.js';
@@ -14,8 +14,6 @@ export function akcie(A) {
   const pohlady = l => l.prvky.filter(p => p.typ === 'pohlad'), posledny = () => pohlady(A.l()).pop();
   // umiestni pohľad v so stredom výrezu na papieri v bode stred
   const naStred = (v, G, [x, y]) => { const c = vyrezPohladu(G, v); v.o = [r2(x - (c[0] + c[2]) / 2 / v.m), r2(y - (c[1] + c[3]) / 2 / v.m)]; };
-  // zapamätá si, kde na papieri pohľad je – keby jeho prvok z modelu zmizol, ostane na mieste s vetou
-  const pamataj = (v, G) => { if (G.chyba) return; const c = vyrezPohladu(G, v); v.posl = [...naPapier(v, [c[0], c[1]]), ...naPapier(v, [c[2], c[3]])].map(r2); };
   // vybraté prvky aj s kresbou, ktorá je na vybratých pohľadoch (kópie)
   const sKresbou = (l, ids) => { const S = new Set(ids); return JSON.parse(JSON.stringify(l.prvky.filter(p => S.has(p.id) || (jeKresba(p) && p.pd && S.has(p.pd))))); };
   const dalsiePismeno = V => { const je = new Set(V.listy.flatMap(pohlady).filter(p => p.det).map(p => p.det.p)); return [...PISMENA].find(x => !je.has(x)) || 'A' + (je.size + 1); };
@@ -26,7 +24,6 @@ export function akcie(A) {
     for (const p of L) { if (jeKresba(p) && nov.has(p.pd)) p.pd = nov.get(p.pd); if (p.det) { const spolu = nov.has(p.det.z) && !p.det.l; naList(p.det, spolu ? nov.get(p.det.z) : p.det.z, spolu ? l.id : p.det.l || odkial, l.id); if (!spolu && !presun) p.det.p = dalsiePismeno(V); } } return nov;
   }
   const B = {
-    pamataj,
     vlozPohlad(co, pevna = null) {
       const z = posledny(), v = {typ: 'pohlad', o: [0, 0], m: 50, c: null, skry: ['pomocna'], styl: z ? z.styl : 'cb', n: null, ...co}, G = A.G(v); if (G.chyba) { A.hlas(G.chyba); return null; }
       const c = vyrezPohladu(G, v), {m, stred} = navrhMiesta({l: A.l(), vrstvy: A.vrstvy(), s: c[2] - c[0], v: c[3] - c[1], pevna}); v.m = m; naStred(v, G, stred); let id = null; A.zmen(l => { id = noveId(l.prvky, 'v'); l.prvky.push({id, ...v}); }); A.vyber([id]); return id;
@@ -38,10 +35,10 @@ export function akcie(A) {
     },
     vlozTabulku(druh) { const t = {typ: 'tabulka', druh, pd: null}, {s, v} = tvaryTabulky(A.Z(), A.V(), t), [x, y] = miestoTabulky({l: A.l(), vrstvy: A.vrstvy(), s, v}); let id = null; A.zmen(l => { id = noveId(l.prvky, 'b'); l.prvky.push({id, ...t, x: r2(x), y: r2(y)}); }); A.vyber([id]); },
     // zmena vybratých prvkov (panel): fn(prvok, list, geometria pohľadu)
-    uprav(ids, fn) { const S = new Set(ids); A.zmen(l => l.prvky.filter(p => S.has(p.id)).forEach(p => { const G = p.typ === 'pohlad' ? A.G(p) : null; fn(p, l, G); if (G) pamataj(p, A.G(p)); })); },
+    uprav(ids, fn) { const S = new Set(ids); A.zmen(l => l.prvky.filter(p => S.has(p.id)).forEach(p => fn(p, l, p.typ === 'pohlad' ? A.G(p) : null))); },
     mierka(ids, m) { B.uprav(ids, (p, l, G) => zmenMierku(l, p, m, G)); },
     posun(l, ids, [dx, dy]) {      // posunie prvky listu o mm; kresba viazaná na posúvaný pohľad ide s ním
-      const S = new Set(ids), koty = new Set(); for (const p of l.prvky) { if (!S.has(p.id)) continue; if (p.typ === 'pohlad') { posunPohlad(p, [dx, dy]); if (p.posl) p.posl = p.posl.map((q, i) => r2(q + (i % 2 ? dy : dx))); } else if (p.typ === 'tabulka') { p.x = r2(p.x + dx); p.y = r2(p.y + dy); }
+      const S = new Set(ids), koty = new Set(); for (const p of l.prvky) { if (!S.has(p.id)) continue; if (p.typ === 'pohlad') { posunPohlad(p, [dx, dy]); if (p.posl) p.posl = p.posl.map((q, i) => q + (i % 2 ? dy : dx)); } else if (p.typ === 'tabulka') { p.x = r2(p.x + dx); p.y = r2(p.y + dy); }
         else if (jeKresba(p)) { if (p.pd && S.has(p.pd)) continue; const v = p.pd && l.prvky.find(q => q.id === p.pd), k = v ? v.m : JEDNOTKA, g = ([x, y]) => [Math.round(x + dx * k), Math.round(y + dy * k)];
           if (p.typ === 'kota') { if (!koty.has(p.id)) { rad(l.prvky, p.id).forEach(i => koty.add(i)); upravKotu(l.prvky, p.id, 2, g(p.body[2])); } continue; }      // kóta meria stále to isté, posunie sa len jej čiara (celá reťaz raz)
           if (p.s) p.s = g(p.s); if (p.body) p.body = p.body.map(g); delete p.kl; } } },
