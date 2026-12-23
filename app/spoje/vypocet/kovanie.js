@@ -1,5 +1,5 @@
 // Osadenie spoja: z miesta (ktoré drevá a kde sa dotýkajú) a detailu (čo tam príde) vypočíta polohu každého kusu kovania a povie, čo nesadne a prečo. Spoj po dĺžke a po výške rozloží na viac miest.
-//   osad(miesto, detail, C, spoj?) → {diely: [{d (diel), t, o, y, z?, l?}…], n (koľkokrát je detail – kotvy v rade, inak 1), s?: [mm…] (polohy po dĺžke), preco ('' = sedí)} – výsledok pre obrazovku aj výpis
+//   osad(miesto, detail, C, spoj?) → {diely: [{d (diel), t, o, y, z?, l?}…], n (koľkokrát je detail – kotvy v rade, inak 1), s?: [mm…] (polohy po dĺžke), body?: [[x, y, z]…] (tie isté v priestore), preco ('' = sedí)} – výsledok pre obrazovku aj výpis
 //   C = kontext(kusy, dotyky): {K, podla (odkaz → kusy), stred ([x, y] stavby), pri (odkaz → dotyky)}; spoj môže mať vlastnú stranu s a rozostup rad: po, od, bez, navyse
 //   Situácia S pre plechy.js a tyce.js: {a, b, A, B, K, vsetky, n, c, o, d, stred, strana, body?}
 // Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka osad, kontext, radSpoja(detail, miesto, spoj) → {po, od, bez, navyse}.
@@ -54,11 +54,11 @@ function bodNa(g, s) {
 }
 
 export function osad(g, det, C, spoj = {}) {
-  const dl = det.tvar === 'dlzka' && g.dl ? radom(g, det, C, spoj) : null, vysl = [], zle = []; const daj = (S, k, n) => { const x = diel(k.d), f = PLECHY[x.t] || TYCE[x.t] || (x.t === 'tyc' ? TYCE.kotva : null); if (!f || !n) return; const r = f(S, x, n, k.ako); vysl.push(...r.diely);
-    const doMuriva = MURIVO.has(S.b.skup) && PLECHY[x.t] && !(k.s || []).some(([q]) => ['kotva', 'hmozdinka', 'tyc'].includes(diel(q).t)) ? 'klince v murive nedržia' : ''; const m = r.preco || doMuriva || (S.d.medzera > 0 ? `medzi drevami je medzera ${S.d.medzera} mm` : S.d.medzera < 0 ? 'drevá idú cez seba' : ''); if (m) zle.push(m); };
-  if (dl) for (const s of dl) { const x = bodNa(g, s); if (x) for (const k of det.kov) daj(situacia(g, [x.d], C, spoj, x.q), k, k.n); }
+  const dl = det.tvar === 'dlzka' && g.dl ? radom(g, det, C, spoj) : null, vysl = [], zle = [], body = []; const daj = (S, k, n) => { const x = diel(k.d), f = PLECHY[x.t] || TYCE[x.t] || (x.t === 'tyc' ? TYCE.kotva : null); if (!f || !n) return; const r = f(S, x, n, k.ako); vysl.push(...r.diely);
+    const doMuriva = MURIVO.has(S.b.skup) && PLECHY[x.t] && !(k.s || []).some(([q]) => ['kotva', 'hmozdinka', 'tyc'].includes(diel(q).t)) ? 'klince v murive nedržia' : ''; const m = (S.d.medzera < 0 ? 'drevá idú cez seba' : '') || r.preco || doMuriva || (S.d.medzera > 0 ? `medzi drevami je medzera ${S.d.medzera} mm` : ''); if (m) zle.push(m); };
+  if (dl) for (const s of dl) { const x = bodNa(g, s); if (!x) continue; body.push(x.q.map(v => Math.round(v * 10) / 10)); for (const k of det.kov) daj(situacia(g, [x.d], C, spoj, x.q), k, k.n); }
   else for (const k of det.kov) { const P = dvojice(g), N = k.t === 'svornik' ? P.map((_, i) => i ? 0 : k.n) : deleno(k.n, P.length);
     P.forEach((p, i) => { const v = k.v || det.v || '', U = v === 'hd' ? ['d', 'h'].map(q => [q, uroven(p, q)]) : [[v, uroven(p, v)]], jedna = U.length > 1 && U[0][1] === U[1][1] ? [U[0]] : U, M = deleno(N[i], jedna.length);
       jedna.forEach(([q, D], j) => { if (!M[j]) return; if (!D.length) { zle.push((q === 'h' ? 'hore' : 'dole') + ' sa nedotýkajú'); return; } const S = situacia(p, D, C, spoj); if (det.tvar === 'vyska' && p.z) S.body = rovnomerne([p.z[0] + OD_KRAJA, p.z[1] - OD_KRAJA], M[j]).map(z => [S.c[0], S.c[1], z]); daj(S, k, M[j]); }); }); }
-  return {diely: vysl, n: dl ? dl.length : 1, ...(dl ? {s: dl.map(Math.round)} : {}), preco: dl && !dl.length ? 'na toto miesto sa kotva nezmestí' : zle[0] || ''};
+  return {diely: vysl, n: dl ? dl.length : 1, ...(dl ? {s: dl.map(Math.round), body} : {}), preco: dl && !dl.length ? 'na toto miesto sa kotva nezmestí' : zle[0] || ''};
 }

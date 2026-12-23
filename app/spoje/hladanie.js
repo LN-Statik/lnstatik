@@ -1,0 +1,21 @@
+// Hľadanie v spočítaných spojoch na hlavnom vlákne (rýchle, bez čakania): čo je pod myšou, čo je rovnaké, čo treba ukázať v stĺpci. Miesta a kľúč rovnakosti dodá sluzba.js.
+//   najdi(V, bod, {tol, kod?, pd?, pocet?}) → [miesto…] od najlepšieho (bod [x, y] v pôdoryse alebo [x, y, z] v priestore; ďalšie sú pre Tab) · rovnake(V, id, detail) → [id miest], kde ešte taký detail nie je · rovnakeSpoje(V, prvky, id) → [id spojov] s tým istým kódom na rovnakých miestach
+//   prehlad(V) → {bez: [id miesta] (nemajú spoj ani návrh), nesedi: [id spoja], navrhy: Map(kód → [id miesta])}
+// Vlastník: tento súbor (čisté výpočty); V = výsledok sluzba.prepocitaj.
+const doObalu = (q, [a, b]) => Math.max(a - q, 0, q - b);
+function vzdialenost(g, p) {
+  const z = p.length > 2 ? doObalu(p[2], g.o[2]) : 0; if (!g.dl) return Math.hypot(doObalu(p[0], g.o[0]), doObalu(p[1], g.o[1]), z);
+  const {P, u, S} = g.dl, e = [p[0] - P[0], p[1] - P[1]], s = e[0] * u[0] + e[1] * u[1], k = (g.c[0] - P[0]) * -u[1] + (g.c[1] - P[1]) * u[0]; return Math.hypot(doObalu(s, S), Math.max(0, Math.abs(e[1] * u[0] - e[0] * u[1] - k) - 70), z);      // spoj po dĺžke: pás okolo čiary dotyku
+}
+// skôr to, kam detail v ruke patrí, potom bližšie, potom menšie (uloženie väzníka pred kotvením celej pomúrnice)
+export function najdi(V, bod, {tol, kod = null, pd = null, pocet = 8}) {
+  const L = []; for (const g of V.miesta) { if (g.tiche && !g.spoje.length || (pd && g.pd !== pd)) continue; const d = vzdialenost(g, bod); if (d <= tol) L.push([kod && g.navrh.some(x => x.kod === kod) ? 0 : 1, d, g.dl ? 1 : 0, Math.hypot(g.c[0] - bod[0], g.c[1] - bod[1]), g]); }
+  return L.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).slice(0, pocet).map(x => x[4]);
+}
+const treba = (g, d) => g.chyba.includes('*') || (d.v === 'd' || d.v === 'h' ? g.chyba.includes(d.v) : g.chyba.length > 1);      // úroveň, ktorú detail obsadí, je voľná
+export function rovnake(V, id, detail) { const g = V.miesta.find(x => x.id === id); return g ? V.miesta.filter(x => x.id !== id && x.kl === g.kl && !x.netreba && treba(x, detail)).map(x => x.id) : []; }
+export function rovnakeSpoje(V, prvky, id) { const sp = prvky.find(p => p.id === id), a = V.spoje[id]; return sp && a && a.kl ? prvky.filter(p => p.typ === 'spoj' && p.id !== id && p.kod === sp.kod && V.spoje[p.id] && V.spoje[p.id].kl === a.kl).map(p => p.id) : []; }
+export function prehlad(V) {
+  const navrhy = new Map(), bez = []; for (const g of V.miesta) { for (const x of g.navrh) (navrhy.get(x.kod) || navrhy.set(x.kod, []).get(x.kod)).push(g.id); if (!g.tiche && !g.netreba && g.chyba.length && !g.navrh.length && !g.spoje.length) bez.push(g.id); }
+  return {bez, nesedi: Object.keys(V.spoje).filter(id => V.spoje[id].preco), navrhy};
+}

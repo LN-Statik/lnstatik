@@ -41,8 +41,8 @@ export function miestoZDotykov(D0, i = 0) {
   // po dĺžke: dotyk dlhší ako DLHY v pôdoryse; po výške: drevené steny a stĺpy vedľa seba
   const nosny = b.skup === 'ZAKLAD' ? a : a.skup === 'POM' || a.skup === 'DS' ? a : b, sD = rozsahPo(D.flatMap(d => rohyO(d.o)), nosny.P, nosny.u), dlhy = sD[1] - sD[0] > DLHY && D.some(d => Math.abs(d.n[2]) > 0.5 || a.skup === 'W' || a.skup === 'GL'), vz = o[2][1] - o[2][0], vysoky = !dlhy && vz > DLHY && (a.skup === 'DS' || b.skup === 'DS' || a.skup === 'SL');
   const tvar = dlhy ? 'dlzka' : vysoky ? 'vyska' : 'bod', cs = Math.abs(a.u[0] * b.u[0] + a.u[1] * b.u[1]), uhol = cs > 0.99 || b.skup === 'ZAKLAD' ? 'r' : cs < 0.09 ? 'k' : 's', druh = druhMiesta(a, b, tvar), k = a.jed === b.jed ? [a.ref, b.ref] : [a.jed, b.jed];
-  const styk = Math.abs(H.n[2]) > 0.7 ? 'hore' : Math.abs(skal(a.os, H.n)) > 0.6 ? 'celo' : 'bok', kl = [druh, (konci[0] ? '|' : '-') + (konci[1] ? '|' : '-'), vys || '-', uhol, styk, tvar].join(' ');
-  return {id: k.join('|') + (i ? '#' + i : ''), druh, popis: popisDvojice(a, b, tvar), kl, k, kusy: [a, b], D, c, o, u: a.u, konci, vys, uhol, styk, tvar, ...(dlhy ? {dl: {P: nosny.P, u: nosny.u, S: sD, nosny}} : {}), ...(vysoky ? {z: o[2].slice()} : {}), ...(TICHE.has(druh) || a.skup === 'POM' && b.skup === 'STENA' && a.meno !== b.meno ? {tiche: true} : {})};      // pomúrnica preložená cez roh leží aj na susednej stene
+  const styk = Math.abs(H.n[2]) > 0.95 ? 'hore' : Math.abs(skal(a.os, H.n)) > 0.5 ? 'celo' : Math.abs(H.n[2]) > 0.5 ? 'hore' : 'bok', kl = [druh, (konci[0] ? '|' : '-') + (konci[1] ? '|' : '-'), vys || '-', uhol, styk, tvar].join(' ');
+  return {id: k.join('|') + (i ? '#' + i : ''), druh, popis: popisDvojice(a, b, tvar), kl, k, kusy: [a, b], D, c, o, u: a.u, konci, vys, uhol, styk, tvar, ...(dlhy ? {dl: {P: nosny.P, u: nosny.u, S: sD, nosny}} : {}), ...(vysoky ? {z: o[2].slice()} : {}), ...(TICHE.has(druh) || (druh === 'väzný trám na pomúrnici' && styk === 'celo') || a.skup === 'POM' && b.skup === 'STENA' && a.meno !== b.meno ? {tiche: true} : {})};      // pomúrnica preložená cez roh leží aj na susednej stene
 }
 
 // dvojica: celé prvky, pri krove a strope ich kusy

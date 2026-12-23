@@ -2,7 +2,7 @@
 //   detail {kod, n (názov), v ('h' hore · 'd' dole · 'hd' dole aj hore · '' – výplň značky), tvar ('bod' | 'dlzka' | 'vyska'), naco: [[miesto (miesta.js: druh), výška dotyku, koniec?]…] (kam patrí; koniec true = len keď tam prvé drevo končí, false = len keď ide ďalej, 'celo' | 'bok' | 'hore' = len pri takom styku; pri viacerých detailoch platí prvý, ktorý tam sadne), kov: [časť…], rad? {po (najväčší rozostup), od (od konca)}, radNa? {miesto: rad} (iný rozostup na inom mieste), vl? (vlastný alebo zmenený v tejto zákazke)}
 //   časť {t (tvar – diely.js), d (diel), n (počet), v? (výška), ako? (skrutka: 'bok' šikmo z boku · 'zhora' · 'rovno' cez jedno drevo do druhého), s? [[diel, počet na jeden kus]…] (klince, podložky)}
 //   V projekte sú len zmenené a vlastné detaily (model.detaily) – ostatné sú tu.
-// Vlastník: tento súbor; zvonka STANDARD, SKUPINY, vsetky(m) → [detail], detail(m, kod), obsah(d) → [[diel, počet]…], popisObsahu(d), dalsieCislo(m, pismeno), rovnaky(m, d) → kód detailu s rovnakým obsahom, pridaj(m, d) → kód, zmen(m, kod, fn), platneDetaily(L).
+// Vlastník: tento súbor; zvonka STANDARD, SKUPINY, vsetky(m) → [detail], detail(m, kod), obsah(d) → [[diel, počet]…], popisObsahu(d), dalsieCislo(m, pismeno), kodPre(m, d), rovnaky(m, d) → kód detailu s rovnakým obsahom, pridaj(m, d) → kód, zmen(m, kod, fn), platneDetaily(L).
 import {DIELY, diel} from './diely.js';
 
 export const SKUPINY = [['A', 'Kotvenie'], ['B', 'Skrutky'], ['C', 'Pás'], ['D', 'Uholníky'], ['E', 'Krokvová spojka'], ['F', 'Zavetrenie'], ['G', 'Čiapka'], ['H', 'Strmeň a pätka'], ['I', 'Ostatné']];
@@ -16,10 +16,10 @@ export const STANDARD = [
   D('B01', '2 skrutky hore', 'h', na([...NAR, 'námetok na nárožnom väzníku', 'nárožný väzník na väzníku'], 'h'), sk('T6x100', 2, 'bok', 'h')),
   D('B02', '2 skrutky dole', 'd', na(['námetok na nárožnom väzníku', 'nárožný väzník na väzníku'], 'd'), sk('T6x100', 2, 'bok', 'd')),
   D('B03', '4 skrutky, dole aj hore', 'hd', na(['námetok na nárožnom väzníku', 'nárožný väzník na väzníku'], 'hd'), sk('T6x100', 4, 'bok', 'hd')),
-  D('B04', '2 skrutky Ø8 × 120', '', [...na([...SIK, ...NAR]), ...na(['hambálok na krokve'], '', 'celo')], sk('T8x120', 2, 'bok')),
+  D('B04', '2 skrutky Ø8 × 120', '', [...na([...SIK, ...NAR]), ...na(['hambálok na krokve'], '', 'celo'), ...na(['hambálok na krokve', 'krokva na hambálku'], '', 'hore')], sk('T8x120', 2, 'bok')),
   D('B05', '4 skrutky Ø6 × 120', 'hd', [], sk('T6x120', 4, 'bok', 'hd')),
   D('B06', 'Roh a styk stien', '', na(['roh a styk stien']), sk('T8x240', 5, 'rovno'), {tvar: 'vyska'}),
-  D('B07', '2 skrutky Ø8 × 160', '', [...na([...SIK, ...NAR, 'krokvy v hrebeni', ...krat(['stropnica'], POD)]), ...na(['hambálok na krokve'], '', 'celo')], sk('T8x160', 2, 'bok')),
+  D('B07', '2 skrutky Ø8 × 160', '', [...na([...SIK, ...NAR, 'krokvy v hrebeni', ...krat(['stropnica'], POD)]), ...na(['hambálok na krokve'], '', 'celo'), ...na(['hambálok na krokve', 'krokva na hambálku'], '', 'hore')], sk('T8x160', 2, 'bok')),
   D('B08', 'Skrutka po dĺžke steny', '', na(['stena nad stenou', 'drevená stena na stropnici', 'drevená stena na čelnej stropnici', 'drevená stena na výmene', 'čelná stropnica na drevenej stene']), sk('T8x300', 1, 'zhora'), {tvar: 'dlzka', rad: {po: 625, od: 150}}),
   D('B09', '2 skrutky cez čelo', '', na(['stropnica na čelnej stropnici']), sk('T8x160', 2, 'rovno')),
   D('C01', 'Pás z oboch strán', 'h', na(['nárožná krokva na nárožnom väzníku'], 'h'), [{t: 'pas', d: 'PAS300', n: 2, s: KL(8)}]),
@@ -53,13 +53,15 @@ export function vsetky(m) { const V = new Map(((m && m.detaily) || []).map(d => 
 export const detail = (m, kod) => ((m && m.detaily) || []).find(d => d.kod === kod) || STANDARD.find(d => d.kod === kod) || null;
 export function obsah(d) { const S = new Map(), pridaj = (id, n) => S.set(id, (S.get(id) || 0) + n); for (const k of d.kov || []) { pridaj(k.d, k.n); for (const [id, n] of k.s || []) pridaj(id, n * k.n); } return [...S].filter(q => q[1] > 0); }
 export const popisObsahu = d => obsah(d).map(([id, n]) => n + '× ' + diel(id).n).join(' · ');
-// podpis obsahu: rovnaké kovanie, počty, výška aj tvar = ten istý detail
-const podpis = d => JSON.stringify([d.tvar || 'bod', d.v || '', (d.kov || []).map(k => [k.t, k.d, k.n, k.v || '', k.ako || '', (k.s || []).map(q => q.join('×')).sort()]), d.tvar === 'bod' ? null : d.rad || null]);
+// podpis obsahu: rovnaké kovanie, počty, výška aj tvar = ten istý detail (rozostup kotiev si nesie spoj)
+const podpis = d => JSON.stringify([d.tvar || 'bod', d.v || '', (d.kov || []).map(k => [k.t, k.d, k.n, k.v || '', k.ako || '', (k.s || []).map(q => q.join('×')).sort()])]);
 export const rovnaky = (m, d) => { const x = vsetky(m).find(q => q.kod !== d.kod && podpis(q) === podpis(d)); return x ? x.kod : null; };
 export const dalsieCislo = (m, pismeno) => { const N = vsetky(m).filter(d => d.kod[0] === pismeno).map(d => +d.kod.slice(1)); return pismeno + String(Math.max(0, ...N) + 1).padStart(2, '0'); };
 // písmeno rodiny podľa toho, z čoho je
 const RODINA = {kotva: 'A', skrutka: 'B', pas: 'C', uholnik: 'D', spojka: 'E', strmen: 'H', patka: 'H', svornik: 'I'};
-export function pridaj(m, d) { const kod = dalsieCislo(m, d.kod ? d.kod[0] : RODINA[((d.kov || [])[0] || {}).t] || 'I'), n = {...kopia(d), kod}; delete n.vl; m.detaily = [...(m.detaily || []), n]; return kod; }
+// kód pre nový detail: svoj, keď je v zákazke voľný, inak ďalšie číslo v rodine
+export const kodPre = (m, d) => d.kod && !detail(m, d.kod) ? d.kod : dalsieCislo(m, d.kod ? d.kod[0] : RODINA[((d.kov || [])[0] || {}).t] || 'I');
+export function pridaj(m, d) { const kod = kodPre(m, d), n = {...kopia(d), kod}; delete n.vl; m.detaily = [...(m.detaily || []), n]; return kod; }
 export function zmen(m, kod, fn) { let d = (m.detaily || []).find(q => q.kod === kod); if (!d) { d = kopia(STANDARD.find(q => q.kod === kod)); m.detaily = [...(m.detaily || []), d]; } fn(d); const s = STANDARD.find(q => q.kod === kod); if (s && JSON.stringify(s) === JSON.stringify(d)) m.detaily = m.detaily.filter(q => q !== d); }
 
 const cele = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, TVARY = new Set(['uholnik', 'spojka', 'strmen', 'pas', 'patka', 'skrutka', 'kotva', 'svornik']);

@@ -7,7 +7,7 @@ import {chyba, dlzkaV, usek, vetaChyba} from './sedi.js';
 import {menoKusu} from './miesta.js';
 import {znak, opacna, posuny} from './plechy.js';
 
-const DRZI = 6, KOTVA = 5, KOLMO = 0.35, HROT = 3, UHLY = [45, 35, 25, 18, 12], MATICA = 25;      // × priemer: najmenej v druhom dreve, v murive; mm: o koľko smie trčať hrot; ° sklon skrutky z boku; mm: podložky s maticou
+const DRZI = 6, KOTVA = 5, KOLMO = 0.35, HROT = 3, UHLY = [45, 35, 25, 18, 12], MATICA = 20;      // × priemer: najmenej v druhom dreve, v murive; mm: o koľko smie trčať hrot; ° sklon skrutky z boku; mm: podložky s maticou
 const malo = (k, drzi) => { const x = DRZI * k.p - drzi; return x > 4 ? x : 0; };      // stojka 45 pri skrutke Ø8 ešte stačí
 const zaporne = v => [-v[0], -v[1], -v[2]], v = k => menoKusu(k, true);
 const jeMurivo = k => k.skup === 'STENA' || k.skup === 'ZAKLAD';
