@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {farbaCiary, useckyNaPloche, skupinaVzoru, SIRKA} from './ciary.js';
 import {kresbaPrvku, vzorka, jeKresba, druhKresby, jePopis} from '../model/kresba.js';
-import {pomocneKot} from '../model/koty.js';
+import {pomocneKot, sCislami} from '../model/koty.js';
 import {textNaPloche} from './text3d.js';
 
 const M = 0.001, PX_NA_MM = 4, SLABA = 0.25, BODKY = [0.02, 0.05], MAT = new Map(), FARBA_VYBER = '#C9D1DC', FARBA_NAD = '#FFFFFF';
@@ -31,9 +31,9 @@ export function objektyKresby(p, z, stav, {pomocne = null, vrch = false} = {}) {
   return out.filter(Boolean);
 }
 
-// kresba modelu na ploche: výber a zvýraznenie menia len farbu; slabé čiary kót nejdú cez iné kóty
+// kresba modelu na ploche: výber a zvýraznenie menia len farbu; slabé čiary kót nejdú cez iné kóty a čísla cez seba
 export function kresliKresbu(c) {
-  const K = c.prvky.filter(p => jeKresba(p) && c.viditelny(p, druhKresby(p))); if (!K.length) return; const slabe = new Map(c.podlazia.flatMap(x => [...pomocneKot(K.filter(p => p.typ === 'kota' && c.pd(p.pd) === x))]));
-  K.forEach((p, i) => { const stav = c.vyber(p.id) ? 'vyber' : c.nad(p.id) ? 'nad' : null, z = c.z(p), pr = c.prieh(p), o = {pomocne: slabe.get(p.id), vrch: c.pohlad === '2d' && jePopis(p)};
+  const K = c.prvky.filter(p => jeKresba(p) && c.viditelny(p, druhKresby(p))); if (!K.length) return; const koty = c.podlazia.map(x => sCislami(K.filter(p => p.typ === 'kota' && c.pd(p.pd) === x))), poId = new Map(koty.flat().map(p => [p.id, p])), slabe = new Map(koty.flatMap(L => [...pomocneKot(L)]));
+  K.map(p => poId.get(p.id) || p).forEach((p, i) => { const stav = c.vyber(p.id) ? 'vyber' : c.nad(p.id) ? 'nad' : null, z = c.z(p), pr = c.prieh(p), o = {pomocne: slabe.get(p.id), vrch: c.pohlad === '2d' && jePopis(p)};
     for (const q of c.daj('q' + JSON.stringify([p, stav, z, pr, o]), () => objektyKresby(p, z, stav, o).map(q => { Object.assign(q.userData, {id: p.id, nekonecna: p.typ === 'pomocna', poradie: q.renderOrder}); q.material = c.priesvitny(q.material, pr); return q; }))) { q.renderOrder = q.userData.poradie + i * 1e-4; c.objekt(q); } });      // čo je v modeli neskôr, je navrchu – aj keď sa jeho tvar práve vyrobil znova
 }

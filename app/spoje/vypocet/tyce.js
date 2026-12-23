@@ -39,7 +39,7 @@ function zhora(S, k, n) { const V = miesta(S, n, stredDotyku(S)).map(p => { cons
 function rovno(S, k, n) {
   const w = jedn(vekt([0, 0, 1], S.n)), sirka = S.body ? S.d.r[0] / 2 - 20 : 0, V = miesta(S, n, S.c).map(p0 => { let naj = null; for (const po of posuny(sirka)) { const x = jedna(plus3(p0, [w, po])); if (!naj || x.cena < naj.cena) naj = x; if (!naj.cena) break; } return naj; });      // pri stene aj vedľa stredu – stojka tam nemusí byť v strede
   return zhrn(V, k); function jedna(p) { const x = cez(S, p, k, S.A, S.B, zaporne(S.n), false), y = cez(S, p, k, S.B, S.A, S.n, S.a.skup === 'DS'), z = x.cena <= y.cena ? x : y, [prve, druhe] = z === x ? [S.a, S.b] : [S.b, S.a], prazdne = z.lam ? z.dnu ? null : druhe : prve;
-    return {...z, preco: prazdne ? (prazdne.skup === 'DS' ? `v ${prazdne.meno} tu nie je stojka` : vetaChyba(1e4, prazdne)) : z.trci > HROT ? trciVeta('skrutka', z.trci) : kratka('skrutka', druhe, z.drzi)}; }
+    return {...z, preco: prazdne ? (prazdne.skup === 'DS' ? `v ${prazdne.meno} tu nie je stĺpik` : vetaChyba(1e4, prazdne)) : z.trci > HROT ? trciVeta('skrutka', z.trci) : kratka('skrutka', druhe, z.drzi)}; }
 }
 const skrutka = (S, k, n, ako) => jeMurivo(S.b) ? {...(ako === 'bok' ? bok : zhora)(S, k, n), preco: 'skrutka v murive nedrží'} : (ako === 'zhora' ? zhora : ako === 'rovno' ? rovno : bok)(S, k, n);
 // kotva cez prvé drevo do muriva alebo základu; závitová tyč sa reže na mieru

@@ -1,10 +1,11 @@
 // Celý list ako vrstvy tvarov v poradí kreslenia – jediný zdroj pre obrazovku aj PDF. Pohľady sa počítajú len pri zmene toho, od čoho závisia (model, mierka, výrez, vzhľad); posun po liste nič neprepočíta.
 //   vrstva {id, typ: 'ram' | 'pohlad' | 'kresba' | 'tabulka' | 'peciatka', o: [x, y] (kam sa tvary posunú), T: [tvary], orezane? + orez? ({r: [x0, y0, x1, y1], kruh} – tvary vnútri výrezu), ram: [x0, y0, x1, y1] (na papieri; na výber a miesto), obsah? a vyrez? (pohľad: tvaryPohladu a výrez v rovine), chyba?, stratena?, bunky?}
-// Vlastník: tento súbor (čistý výpočet); zvonka skladac({retaze}) → {model(m, spoje?) – nastaví model a výsledok výpočtu spojov, Z() – zdroj, list({V, l, projekt}) → [vrstvy], obsah(V, v) → tvaryPohladu, novyList() – pred prepnutím na iný list}, nazovPohladu(Z, v) – automatický názov, mierkyListu(l).
+// Vlastník: tento súbor (čistý výpočet); zvonka skladac({retaze}) → {model(m, spoje?) – nastaví model a výsledok výpočtu spojov, Z() – zdroj, list({V, l, projekt}) → [vrstvy], obsah(V, v) → tvaryPohladu, okolieKot(V, v) → [vľavo, dole, vpravo, hore] (o koľko mm papiera vyčnievajú kóty pohľadu), novyList() – pred prepnutím na iný list}, nazovPohladu(Z, v) – automatický názov, mierkyListu(l) → [m…] (prvá = hlavná: tá, v ktorej je najviac pohľadov okrem detailov).
 import {jeKresba} from '../kresba.js';
 import {zdroj, klucModelu, menoPrvku} from './zdroj.js';
 import {tvaryPohladu, tvaryNavrchu, vyrezPohladu, orezava} from './pohlad.js';
 import {tvaryKresby, zListu, hrubka, PAPIER} from './kresbaListu.js';
+import {sCislami} from '../koty.js';
 import {podlaModelu} from './body.js';
 import {tvaryRamu, peciatka, nadpis, hodnotyPolia, textMierok} from './peciatka.js';
 import {tvaryTabulky} from './tabulka.js';
@@ -18,7 +19,7 @@ export function nazovPohladu(Z, v) {
   if (v.det) return 'Detail ' + v.det.p; if (v.druh === '3d') return '3D pohľad'; if (v.druh === 'prvok') { if (v.dosky) { const p = plochyListu(Z).find(q => q.id === v.prvok && q.strana === v.dosky); return p ? menoPlochy(p) + ' – ' + popisVrstvy(p.v) : 'Opláštenie'; } const x = Z.telesa().krov.find(q => q.p.id === v.prvok); return x ? menoPrvku(x) : 'Prvok'; }
   const P = Z.pd(v.pd), S = Z.podlazia(), jeho = S.find(q => q.pd === P); if (v.rez < 0) return 'Základy' + (S.filter(q => q.zaklady != null).length > 1 ? ' – ' + P.n : ''); if (v.rez == null && jeho && jeho.strop && !jeho.krov && !v.skry.includes('sdoska')) return 'Strop nad ' + P.n; return v.rez == null && jeho && jeho.krov && !['vaznik', 'krov', 'strecha'].every(k => v.skry.includes(k)) ? 'Pôdorys krovu' + (S.filter(q => q.krov).length > 1 ? ' – ' + P.n : '') : 'Pôdorys ' + P.n;
 }
-export const mierkyListu = l => l.prvky.filter(p => p.typ === 'pohlad' && p.druh !== '3d').map(p => p.m);
+export function mierkyListu(l) { const P = l.prvky.filter(p => p.typ === 'pohlad' && p.druh !== '3d'), hl = P.filter(p => !p.det).map(p => p.m), n = m => hl.filter(q => q === m).length, M = [...new Set((hl.length ? hl : P.map(p => p.m)))].sort((a, b) => n(b) - n(a)); return [...M.slice(0, 1), ...[...new Set(P.map(p => p.m))].filter(m => m !== M[0]).sort((a, b) => b - a)]; }
 const vMiestach = (o, [x, y]) => o && [o[0] + x, o[1] + y, o[2] + x, o[3] + y];
 
 export function skladac({retaze = null} = {}) {
@@ -36,10 +37,12 @@ export function skladac({retaze = null} = {}) {
   }
   return {
     model(m, spoje = null) { const k = klucModelu(m); if (k !== kluc) { kluc = k; Z = zdroj(m); pamat.clear(); } else Z.m = m; if (Z.spoje !== spoje) { Z.spoje = spoje; pamat.clear(); } return Z; },
-    Z: () => Z, obsah, novyList() { pamat.clear(); },      // iný list má pohľady s tými istými id
+    Z: () => Z, obsah, okolieKot(V, v) { if (!v.koty) return [0, 0, 0, 0]; const G = Z.geometria(v), c = vyrezPohladu(G, v), o = obal(tvaryNavrchu(G, V, v, c, {retaze})); return o ? [c[0] / v.m - o[0], c[1] / v.m - o[1], o[2] - c[2] / v.m, o[3] - c[3] / v.m].map(q => Math.max(0, q)) : [0, 0, 0, 0]; }, novyList() { pamat.clear(); },      // iný list má pohľady s tými istými id
     list({V, l, projekt}) {
       const pohlady = l.prvky.filter(p => p.typ === 'pohlad'), H = hodnotyPolia({V, l, projekt, mierky: mierkyListu(l)});
-      const K = l.prvky.filter(jeKresba).sort((a, b) => (b.typ === 'srafa') - (a.typ === 'srafa')).map(p0 => { const v = p0.pd && pohlady.find(q => q.id === p0.pd), G = v && Z.geometria(v), {p, stratena: bod} = v ? podlaModelu(G, p0) : {p: p0, stratena: false}, stratena = bod || !!p0.e && Z.oznac(p0.e) == null, r = v || PAPIER, f = stratena ? STRATENA : p.farba, T = zmensi(tvaryKresby(zListu(p, r.m, V), r.m, {w: hrubka(p, V), f, tenka: V.ciary[0]}), r.m);
+      const vsetky = l.prvky.filter(jeKresba).sort((a, b) => (b.typ === 'srafa') - (a.typ === 'srafa')).map(p0 => { const v = p0.pd && pohlady.find(q => q.id === p0.pd), G = v && Z.geometria(v), {p, stratena: bod} = v ? podlaModelu(G, p0) : {p: p0, stratena: false}, r = v || PAPIER; return {p, v, r, stratena: bod || !!p0.e && Z.oznac(p0.e) == null, q: zListu(p, r.m, V)}; });
+      const koty = [...new Set(vsetky.map(x => x.r))].flatMap(r => sCislami(vsetky.filter(x => x.r === r && x.p.typ === 'kota').map(x => x.q), sirka)), hore = new Map(koty.map(q => [q.id, q.hore]));      // čísla kót v jednom rade sa neprekrývajú
+      const K = vsetky.map(({p, v, r, stratena, q}) => { const f = stratena ? STRATENA : p.farba, T = zmensi(tvaryKresby(hore.get(p.id) ? {...q, hore: hore.get(p.id)} : q, r.m, {w: hrubka(p, V), f, tenka: V.ciary[0]}), r.m);
         if (stratena) T.filter(q => q.t != null).forEach(q => { q.t += ' ?'; }); return {id: p.id, typ: 'kresba', o: r.o, T, ram: vMiestach(obal(T), r.o), pohlad: v ? v.id : null, stratena, p}; });
       const P = pohlady.map(v => vrstvaPohladu(V, l, v, K)), B = l.prvky.filter(p => p.typ === 'tabulka').map(p => { const t = raz(p.id, JSON.stringify([p.druh, p.pd, V.ciary, V.pismo]), () => tvaryTabulky(Z, V, p)); return {id: p.id, typ: 'tabulka', o: [p.x, p.y], T: t.T, ram: [p.x, p.y - t.v, p.x + t.s, p.y]}; }), pec = peciatka(V, l, H);
       return [{id: 'ram', typ: 'ram', o: [0, 0], T: [...tvaryRamu(V, l), ...(l.nadpis ? nadpis(l, H) : [])], ram: [0, 0, l.s, l.v]}, ...P, ...K, ...B, ...(pec ? [{id: 'peciatka', typ: 'peciatka', o: [0, 0], T: pec.T, ram: pec.ram, bunky: pec.bunky}] : [])];

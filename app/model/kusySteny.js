@@ -8,7 +8,7 @@
 //   DRUHY_DIAGONAL, druhKusu(drevo), predvolene(d, dr, typ) → {v, t, str?}, uholOsi(a, b) → °, DOBRY_UHOL, MEDZNY_UHOL, platneKusy(K), pridajKus(w, kus) → id, zmenKus(w, id, fn), zmazVlastny(w, id), posunKusy(w, f), castiPasu(Q, pas) → [pod pásom, v ňom, nad ním], polia(x, z, v) → [[s0, s1]…] (medzery medzi stojkami vo výške z), obalKusu(B) → {s0, s1, z0, z1}. Kde diagonály dať, navrhne stuzenieSteny.js.
 import {orez, plocha, skalar, odcitaj, jednotkovy, dlzka, prienik} from './rovina.js';
 
-export const DRUHY_DIAGONAL = [['doska', 'Doska', 'zapustená do stojok pri líci steny'], ['vzpera', 'Vzpera', 'na hrúbku rámu, stojky sa okolo nej prerušia'], ['paska', 'Páska', 'oceľová na líci, drží len ťah – vždy do kríža']];
+export const DRUHY_DIAGONAL = [['doska', 'Doska', 'zapustená do stĺpikov pri líci steny'], ['vzpera', 'Vzpera', 'na hrúbku rámu, stĺpiky sa okolo nej prerušia'], ['paska', 'Páska', 'oceľová na líci, drží len ťah – vždy do kríža']];
 export const druhKusu = d => d.meno === 'doska' || d.meno === 'vzpera' || d.meno === 'paska' ? 'diagonala' : d.meno;      // druh kusu rámu na výber a filter
 export const DOBRY_UHOL = [45, 60];      // ° od vodorovnej – najlepšie drží
 export const MEDZNY_UHOL = [35, 65];      // ° mimo ktorých už diagonála nedrží dobre
@@ -54,7 +54,7 @@ export function pridajKusy(r, {k: K, typ, L0, L1, v, von, otvory = []}) {
   }
   function priecnik(k, sir, H) {
     const z = Math.max(zp + sir / 2, Math.min(zv - sir / 2, k.z)), pas = Q => orez(orez(Q, 0, 1, -(z + sir / 2)), 0, -1, z - sir / 2), V = D.filter(x => x.meno !== 'vzpera' && !x.ocel && x.meno !== 'doska' && jeV(x, H)).map(x => pas(x.B)).filter(velke).map(obalKusu); let {s} = k; const v0 = V.find(q => s > q.s0 - E && s < q.s1 + E); if (v0) s = v0.s1 + 1 < L1 ? v0.s1 + 1 : v0.s0 - 1;
-    const l = Math.max(L0, ...V.filter(q => q.s1 <= s).map(q => q.s1)), p = Math.min(L1, ...V.filter(q => q.s0 >= s).map(q => q.s0)); if (p - l < MIN_KUS) return zle(k, 'na priečnik nie je miesto'); let B = obd(l, z - sir / 2, p, z + sir / 2); if (cezOtvor(B)) return zle(k, 'priečnik je v okne alebo dverách');
+    const l = Math.max(L0, ...V.filter(q => q.s1 <= s).map(q => q.s1)), p = Math.min(L1, ...V.filter(q => q.s0 >= s).map(q => q.s0)); if (p - l < MIN_KUS) return zle(k, 'na rozperu nie je miesto'); let B = obd(l, z - sir / 2, p, z + sir / 2); if (cezOtvor(B)) return zle(k, 'rozpera je v okne alebo dverách');
     for (const q of pasy) if (cezSeba(q.H, H) && velke(q.P.v(B))) { const C = q.P.strana([s, z]) > 0 ? q.P.nad(B) : q.P.pod(B); if (velke(C)) B = C; } daj(k, 'priecnik', B, H, [1, 0], sir);
   }
 }

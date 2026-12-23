@@ -38,13 +38,14 @@ const ciarka = (b, u, n, vp) => { const d = jedn(pl(u, n)); return [pl(b, d, -vp
 export function osKoty(p) { const u = p.smer === 'v' ? [0, 1] : p.smer === 'z' ? p.os || jedn(od(p.body[1], p.body[0])) : [1, 0], n = kol(u); return {u, n, c: sk(p.body[2], n)}; }
 // stavebná kóta (22. 12. používateľ): čiara s číslom; na koncoch šikmá čiarka a krátka značka – za kótou kratšia, k bodu dlhšia (ukazuje smer);
 // od značky k bodu len slabá pomocná čiara. Dĺžky sú násobky výšky písma.
-const DO_BOKU = 0.25, ZA_KOTOU = 0.5, KU_BODU = 1.2, SIKMA = 0.25;      // presah do boku a šikmá čiarka menšie (22. 12. používateľ)
+const DO_BOKU = 0.25, ZA_KOTOU = 0.5, KU_BODU = 1.2, SIKMA = 0.25, NAD_CIAROU = 0.25;      // presah do boku a šikmá čiarka menšie (22. 12. používateľ)
+export const RAD_CISEL = 1.15;      // číslo, ktoré sa medzi čiarky nezmestí, je o toľko vyššie (p.hore = o koľko radov – koty.js) a k úseku ho viaže tenká čiara
 export function castiKoty(p, sirka = sirkaTextu) {
   const {u, n, c} = osKoty(p), vp = p.vp || 150, [a, b] = p.body, k = q => c - sk(q, n), A = pl(a, n, k(a)), B = pl(b, n, k(b)), sm = Math.sign(sk(od(B, A), u)) || 1, ut = citatelny(u), nt = kol(ut);
   const konce = [[a, A], [b, B]].map(([q, Q]) => ({q, Q, d: Math.abs(k(q)), s: Math.sign(Math.round(k(q))) || Math.sign(Math.round(k(a) + k(b))) || 1}));
-  const m = pl(pl(A, od(B, A), 0.5), nt, vp * 0.25), t = mm(Math.abs(sk(od(B, A), u))), w = sirka(t, vp) / 2;
+  const hore = p.hore || 0, vyska = vp * (NAD_CIAROU + RAD_CISEL * hore), stred = pl(A, od(B, A), 0.5), m = pl(stred, nt, vyska), t = mm(Math.abs(sk(od(B, A), u))), w = sirka(t, vp) / 2;
   return {konce: [A, B], hlavna: [pl(A, u, -vp * DO_BOKU * sm), pl(B, u, vp * DO_BOKU * sm)], ciarky: [ciarka(A, u, n, vp), ciarka(B, u, n, vp)],
-    znacky: konce.map(({Q, d, s}) => [pl(Q, n, -s * Math.min(d, vp * KU_BODU)), pl(Q, n, s * vp * ZA_KOTOU)]),
+    znacky: [...konce.map(({Q, d, s}) => [pl(Q, n, -s * Math.min(d, vp * KU_BODU)), pl(Q, n, s * vp * ZA_KOTOU)]), ...(hore ? [[stred, pl(stred, nt, vyska - vp * 0.12)]] : [])],
     pomocne: konce.filter(x => x.d > vp * KU_BODU + 1).map(({q, Q, s}) => [pl(Q, n, -s * vp * KU_BODU), q]),
     text: {p: m, t, vp, u: Math.atan2(ut[1], ut[0]), zar: 'stred'}, ramText: [[-w, 0], [w, 0], [w, vp], [-w, vp]].map(([x, y]) => pl(pl(m, ut, x), nt, y))};
 }

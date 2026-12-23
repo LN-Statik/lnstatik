@@ -20,7 +20,7 @@ export function ramSteny({smer = 1, ...x}) {
 }
 function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = [], otvory = [], st = [], bez = [], kapsy = []}) {
   const b = t.b, zp = vyskaPrahu(t), zv = v - vyskaVrchu(t), kusy = [], chyby = [], preco = new Set(bez), chyba = (o, text, info) => chyby.push({...(o ? {o: o.id} : {}), t: text, ...(info ? {info} : {})});
-  if (L1 - L0 < b || zv - zp < MIN_KUS) return {kusy, chyby: [{t: L1 - L0 < b ? 'stena je kratšia ako stojka' : 'stena je nižšia ako prah a vrch'}], zp, zv};
+  if (L1 - L0 < b || zv - zp < MIN_KUS) return {kusy, chyby: [{t: L1 - L0 < b ? 'stena je kratšia ako stĺpik' : 'stena je nižšia ako dolný a horný prah spolu'}], zp, zv};
   const plne = [], stojka = (k, s0, s1, z0 = zp, z1 = zv, navyse) => { const x = {k, meno: 'stojka', s0, s1, z0, z1, ...navyse}; if (!preco.has(k)) kusy.push(x); return x; }, plna = (k, s0, s1, navyse) => { const x = stojka(k, s0, s1, zp, zv, navyse); if (!preco.has(k)) plne.push(x); return x; };
 
   // 1. konce
@@ -29,14 +29,14 @@ function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = 
 
   // 2. otvory: len tie, ktoré sa do steny naozaj zmestia; Z = pole medzi priebežnými stojkami
   const O = []; for (const o of [...otvory].sort((p, q) => p.s - q.s)) { const x0 = o.s, x1 = o.s + o.w, dole = o.p, hore = o.p + o.h, k = t.trn * b, pred = O[O.length - 1];
-    if (x0 < L0 - E || x1 > L1 + E) { chyba(o, 'otvor je mimo steny'); continue; } if (x0 - k < kraj0 - E || x1 + k > kraj1 + E) { chyba(o, 'otvor je príliš blízko konca steny – nezmestí sa stojka'); continue; }
-    if (pred && x0 < pred.x1 - E) { chyba(o, 'otvory idú cez seba'); continue; } if (pred && x0 - k < pred.x1 + k - E) { chyba(o, 'otvory sú príliš blízko pri sebe – nezmestia sa stojky'); continue; }
+    if (x0 < L0 - E || x1 > L1 + E) { chyba(o, 'otvor je mimo steny'); continue; } if (x0 - k < kraj0 - E || x1 + k > kraj1 + E) { chyba(o, 'otvor je príliš blízko konca steny – nezmestí sa stĺpik'); continue; }
+    if (pred && x0 < pred.x1 - E) { chyba(o, 'otvory idú cez seba'); continue; } if (pred && x0 - k < pred.x1 + k - E) { chyba(o, 'otvory sú príliš blízko pri sebe – nezmestia sa stĺpiky'); continue; }
     if (hore > zv + E) { chyba(o, 'otvor je vyšší ako stena'); continue; } let pv = vyskaPrekladu(t, o); if (hore + pv > zv + E) { chyba(o, 'preklad je vyššie ako vrch steny (chýba ' + mm(hore + pv - zv) + ')'); pv = zv - hore; }
-    const pa = dole > zp + E ? Math.min(t.pa, dole - zp) : 0; if (pa && pa < t.pa - E) chyba(o, 'pod parapetom nie je miesto na prah'); O.push({o, x0, x1, dole, hore, za: x0 - k, zb: x1 + k, pv, pa, zvrch: hore + pv, zspod: dole - pa}); }
+    const pa = dole > zp + E ? Math.min(t.pa, dole - zp) : 0; if (pa && pa < t.pa - E) chyba(o, 'pod parapetom nie je miesto na dolný prah'); O.push({o, x0, x1, dole, hore, za: x0 - k, zb: x1 + k, pv, pa, zvrch: hore + pv, zspod: dole - pa}); }
   O.forEach((q, i) => { const vedla = O[i + 1], pred = O[i - 1], id = q.o.id;
     // priebežná stojka pri otvore; tesne pri konci steny ju nahradí koncová, medzi dvoma otvormi môže byť spoločná
     const vlavo = pred ? pred.zb : kraj0, vpravo = vedla ? vedla.za : kraj1; if (!pred || q.za - vlavo >= 2 * b - E) { if (q.za - vlavo >= b - E) plna(id + ':kl', q.za - b, q.za); }
-    if (q.zb + b <= vpravo + E) plna(id + ':kp', q.zb, q.zb + b); else if (vedla) chyba(q.o, 'medzi otvormi nie je miesto na priebežnú stojku', true);
+    if (q.zb + b <= vpravo + E) plna(id + ':kp', q.zb, q.zb + b); else if (vedla) chyba(q.o, 'medzi otvormi nie je miesto na priebežný stĺpik', true);
     for (let j = 0; j < t.trn; j++) { stojka(id + ':l' + j, q.x0 - (j + 1) * b, q.x0 - j * b, zp, q.hore); stojka(id + ':p' + j, q.x1 + j * b, q.x1 + (j + 1) * b, zp, q.hore); }
     if (q.pv > E) for (let j = 0; j < (t.prb ? t.prn : 1); j++) kusy.push({k: id + ':pr' + (j || ''), meno: 'preklad', s0: q.za, s1: q.zb, z0: q.hore, z1: q.zvrch, ...(t.prb && t.prb < t.h ? {sirka: t.prb, strana: j} : {})});
     if (q.pa) kusy.push({k: id + ':pa', meno: 'parapet', s0: q.x0, s1: q.x1, z0: q.zspod, z1: q.dole}); });
@@ -57,7 +57,7 @@ function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = 
 
   // 4. ručné stojky (kľúč = ich id): v poli otvoru sa rozdelia na kus pod parapetom a nad prekladom
   for (const x of st) { const q = O.find(p => cez(p.za, p.zb, x.s, x.s + x.b)); if (q) { for (const P of polia(q)) if ((!x.p || x.p === P[0]) && cez(P[1], P[2], x.s, x.s + x.b)) kratka(q, P, x.id, x.s, x.b, {rucna: x.id}); continue; }
-    if (x.s < L0 - E || x.s + x.b > L1 + E) { chyba(null, 'ručne pridaná stojka je mimo steny'); continue; } if (!volne(x.s, x.b)) chyba(null, 'ručne posunutá stojka ide cez inú (' + mm(x.s - L0) + ' od začiatku rastra)'); plna(x.id, x.s, x.s + x.b, {rucna: x.id}); }
+    if (x.s < L0 - E || x.s + x.b > L1 + E) { chyba(null, 'ručne pridaný stĺpik je mimo steny'); continue; } if (!volne(x.s, x.b)) chyba(null, 'ručne posunutý stĺpik ide cez iný (' + mm(x.s - L0) + ' od začiatku rastra)'); plna(x.id, x.s, x.s + x.b, {rucna: x.id}); }
 
   // 5. styk s vnútornou stenou: stojky na jej osi; čo už v jej šírke stojí (koniec, stojka pri otvore), sa započíta
   for (const w of [...T].sort((p, q) => p.s - q.s)) { const f0 = Math.max(L0, w.s - w.t / 2), f1 = Math.min(L1, w.s + w.t / 2), q = O.find(p => cez(p.x0, p.x1, f0, f1)); if (q) { chyba(q.o, 'vnútorná stena sa pripája v mieste otvoru'); continue; }
@@ -87,7 +87,7 @@ function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = 
   for (const x of H) x.B = sVyrezmi(x, vyrez.get(x), zap);
 
   // 9. kontrola rozostupu (chýbajúca stojka po ručnej úprave): pole medzi stojkami, v ktorom nie je otvor; stojka smie kryť os rastra aj krajom (uz)
-  const P = [...plne, ...Q.map(q => ({s0: q.q0, s1: q.q1}))].sort((p, q) => p.s0 - q.s0); P.slice(1).forEach((x, i) => { const y = P[i]; if (x.s0 - y.s1 > t.roz - 2 * Math.min(t.uz, b / 2) + E && !O.some(q => q.za >= y.s1 - E && q.zb <= x.s0 + E)) chyba(null, 'stojky sú od seba ' + mm((x.s0 + x.s1 - y.s0 - y.s1) / 2) + ' – viac ako raster ' + mm(t.roz)); });
+  const P = [...plne, ...Q.map(q => ({s0: q.q0, s1: q.q1}))].sort((p, q) => p.s0 - q.s0); P.slice(1).forEach((x, i) => { const y = P[i]; if (x.s0 - y.s1 > t.roz - 2 * Math.min(t.uz, b / 2) + E && !O.some(q => q.za >= y.s1 - E && q.zb <= x.s0 + E)) chyba(null, 'stĺpiky sú od seba ' + mm((x.s0 + x.s1 - y.s0 - y.s1) / 2) + ' – viac ako raster ' + mm(t.roz)); });
   return {kusy, chyby, zp, zv};
 }
 

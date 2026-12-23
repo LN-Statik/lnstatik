@@ -30,9 +30,9 @@ function bezStuzenia(m, V) {
 // styky dosiek: vodorovný bez dreva pod ním (oprava = priečniky) a zvislý na stojke, na ktorej nie je miesto pre dva rady sponiek – každá doska potrebuje 15 mm od svojho kraja a 15 mm od hrany dreva (DREVODOM.md); úzka stojka raz za typ
 function stykyDosiek(m, V) {
   const out = [], uzke = new Map(); for (const x of V) { if (x.p.typ !== 'stena' || !x.typ) continue; const P = plochyDosiek(m, V, x.p.id); if (!P.length) continue; const K = priecnikyPodStyk(x, P);
-    if (K.length) out.push({ids: [x.p.id], text: x.znacka + ': vodorovný styk dosiek nemá pod sebou drevo', oprava: {n: 'Pridať priečniky', fn: M => { const w = M.prvky.find(p => p.id === x.p.id); if (w) K.forEach(k => pridajKus(w, k)); }}});
+    if (K.length) out.push({ids: [x.p.id], text: x.znacka + ': vodorovný styk dosiek nemá pod sebou drevo', oprava: {n: 'Pridať rozpery', fn: M => { const w = M.prvky.find(p => p.id === x.p.id); if (w) K.forEach(k => pridajKus(w, k)); }}});
     if (x.typ.b < 4 * SPONKY.hrana && P.some(p => new Set(kusyPlochy(p).map(k => k.bunka[0])).size > 1)) (uzke.get(x.typ.id) || uzke.set(x.typ.id, {typ: x.typ, ids: []}).get(x.typ.id)).ids.push(x.p.id); }
-  return [...out, ...[...uzke.values()].map(({typ, ids}) => ({ids, text: typ.n + ': styk dvoch dosiek na stojke ' + typ.b + ' mm – na sponky treba ' + 4 * SPONKY.hrana + ' mm (15 mm od kraja dosky a 15 mm od hrany dreva z každej strany)'}))];
+  return [...out, ...[...uzke.values()].map(({typ, ids}) => ({ids, text: typ.n + ': styk dvoch dosiek na stĺpiku ' + typ.b + ' mm – na sponky treba ' + 4 * SPONKY.hrana + ' mm (15 mm od kraja dosky a 15 mm od hrany dreva z každej strany)'}))];
 }
 
 // čo je v stenách zle a prečo; oprava len tam, kde je jednoznačná. V = drevaModelu(…) (tretí údaj spoločného tvaru kontroly – telesá – tu netreba)

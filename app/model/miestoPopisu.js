@@ -2,6 +2,7 @@
 //   Kde je voľno, ostane popis presne tam, kam sa ukázalo; inak sa posunie na najbližšie voľné miesto. Jednotky sú tie, v ktorých je text (mm modelu alebo papiera).
 // Vlastník: tento súbor (čistý výpočet); zvonka ramPopisu(a, K, text, vp, sirka?) → [x0, y0, x1, y1] (celý text aj s čiarou pod prvým riadkom), prekazkyKresby(prvky kresby, sirka?) → {ramy, usecky} (texty a čiary kót a popisov), volneMiesto({a (šípka), K (kam sa ukázalo), t, vp, prekazky, medze? [x0, y0, x1, y1], cena?(ram) (nižšia = lepšie miesto), sirka?}) → bod kolena, cezSeba(ram, prekazky) → bool.
 import {kresbaPrvku} from './kresba.js';
+import {sCislami} from './koty.js';
 import {riadky, sirkaTextu} from './kresbaTvary.js';
 import {RIADOK} from '../spolocne/pismo.js';
 
@@ -11,7 +12,7 @@ export function ramPopisu(a, K, t, vp, sirka = sirkaTextu) { const L = riadky(t)
 // úsečka zasahuje do obdĺžnika (Liang–Barsky)
 function usecka([[x0, y0], [x1, y1]], [a, b, c, d]) { let t0 = 0, t1 = 1; const dx = x1 - x0, dy = y1 - y0; for (const [p, q] of [[-dx, x0 - a], [dx, c - x0], [-dy, y0 - b], [dy, d - y0]]) { if (Math.abs(p) < 1e-9) { if (q < 0) return false; continue; } const r = q / p; if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r); if (t0 > t1) return false; } return true; }
 export function prekazkyKresby(P, sirka = sirkaTextu) {
-  const ramy = [], usecky = []; for (const p of P) { if (!['kota', 'kotaU', 'kotaR', 'popis', 'text', 'vyska'].includes(p.typ)) continue; if (p.typ === 'popis') { ramy.push(ramPopisu(p.body[0], p.body[1], p.t, p.vp, sirka)); usecky.push([p.body[0], p.body[1]]); continue; }
+  const ramy = [], usecky = []; for (const p of [...P.filter(q => q.typ !== 'kota'), ...sCislami(P.filter(q => q.typ === 'kota'), sirka)]) { if (!['kota', 'kotaU', 'kotaR', 'popis', 'text', 'vyska'].includes(p.typ)) continue; if (p.typ === 'popis') { ramy.push(ramPopisu(p.body[0], p.body[1], p.t, p.vp, sirka)); usecky.push([p.body[0], p.body[1]]); continue; }
     const O = kresbaPrvku(p, sirka); for (const {p: q, t, u = 0, vp, zar} of O.texty) { const w = sirka(t, vp), x0 = zar === 'stred' ? -w / 2 : zar === 'vpravo' ? -w : 0, c = Math.cos(u), s = Math.sin(u), R = [[x0, -vp * 0.2], [x0 + w, -vp * 0.2], [x0 + w, vp], [x0, vp]].map(([x, y]) => [q[0] + x * c - y * s, q[1] + x * s + y * c]); ramy.push([Math.min(...R.map(r => r[0])), Math.min(...R.map(r => r[1])), Math.max(...R.map(r => r[0])), Math.max(...R.map(r => r[1]))]); }
     if (p.typ === 'kota') usecky.push(...O.useky); }
   return {ramy, usecky};

@@ -21,7 +21,7 @@ Priestor **Výkres** je tretí pohľad vedľa 2D a 3D: biele listy papiera, na k
 | čo | hodnota | odkiaľ |
 |---|---|---|
 | formát | A3 na šírku; A4–A0, vlastný | ISO 5457 [6]; jeho doterajšie výkresy |
-| rám | 20 mm vľavo, 10 mm inde, strediace značky (na A4 nie – rozhodnutie) | ISO 5457 [6] |
+| rám | 5 mm dookola (dá sa zmeniť v paneli listu), strediace značky (na A4 nie – rozhodnutie) | používateľ 23. 12.: „na Slovensku je štandard 5 mm okraj dookola“; ISO 5457 [6] má 20 a 10 mm |
 | pečiatka | plná 180 mm vpravo dole, alebo malá v rohu | ISO 7200 [7]; malá = podľa jeho výkresov |
 | čiary | jemné 0,13 / 0,25 / 0,5; stredné 0,18 / 0,35 / 0,7; hrubé 0,25 / 0,5 / 1 mm | pomer 1 : 2 : 4 ISO 128 [9]; jemné = ako na jeho výkresoch |
 | písmo | popisy 2,5 mm, názvy 3,5 mm (výška veľkých písmen) | rad ISO 3098, bežné použitie [10] |

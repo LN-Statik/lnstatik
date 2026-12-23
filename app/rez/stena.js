@@ -1,12 +1,13 @@
 // Pohľad na drevenú stenu – jeden z druhov okna Rez (rez.js: posun, priblíženie, výber, ťahanie, klávesy, malý pôdorys). Rám s číslami kusov a kótami ako na výrobnom výkrese, úpravy priamo v ňom.
-//   Pozerá sa zvnútra (stena sa v okne zrkadlí podľa vonkajšej strany). Kóty: hore všetky stojky, dole skrátené stojky, otvory a celá dĺžka, vľavo rám, vpravo výšky otvorov.
-//   Vybratá stojka má úchop na posun, okno a dvere úchopy na posun, šírku, výšku a parapet. Ručné zmeny rámu: model/upravyRamu.js (modrý obrys), otvory: model/otvory.js.
+//   Pozerá sa zvnútra (stena sa v okne zrkadlí podľa vonkajšej strany). Kóty (model/kotySteny.js): hore osové vzdialenosti stojok a pod nimi svetlé medzery, dole skrátené stojky, otvory a celá dĺžka, vľavo rám a osi priečnikov, vpravo výšky otvorov.
+//   Každý kus, ktorým sa dá hýbať, má bodku (23. 12. používateľ: „mohli by mať body, čím by som ich vedel posúvať“): chytiť, posunúť, pustiť; vybraté okno a dvere majú aj šírku, výšku a parapet. Ručné zmeny rámu: model/upravyRamu.js (modrý obrys), otvory: model/otvory.js.
 // Vlastník: tento súbor; zvonka NASTROJE_STENY (tlačidlá v lište rezu aj úpravy steny v 3D), STENA (rovnaké rozhranie ako ostatné druhy v druhy.js, navyše cislo(drevo, steny), zrkadlo, okraj, kresli, prichyt, popis, zmaz, nastroje, panel – opis v rez.js). Panel: stenaBok.js.
 import {s} from '../spolocne/ui.js';
 import {siet, kota, kotaZ, text, mm} from './kresba.js';
 import {cislaKusov} from '../model/drevostena.js';
 import {daSaPosunut, rozsahKusu, pridajStojku, posunStojku, zmazKus, poleOtvoru, miestoStojky} from '../model/upravyRamu.js';
 import {druhKusu} from '../model/kusySteny.js';
+import {kotySteny, susedneOsi} from '../model/kotySteny.js';
 import {podlaPolohy, zmenOtvor, zmazOtvory, idOtvoru} from '../model/otvory.js';
 import {miesto, potiahni} from '../model/miestoOtvoru.js';
 import {vyskaPrekladu} from '../model/typSteny.js';
@@ -14,7 +15,7 @@ import {vlozOtvor} from '../prvky/otvor.js';
 import {panelSteny, zvonka} from './stenaBok.js';
 import {NASTROJE_KUSOV, uchopyKusu, chytKus, zmenaKusu, popisKusu} from './stenaKusy.js';
 
-const RAD = 320, ZNAK = 6.4, KROK = 10, NAJMENEJ = 100;      // mm: rozostup radov kót; px na číslicu; krok výšok otvoru
+const RAD = 320, ZNAK = 6.4, KROK = 10, NAJMENEJ = 100, POD_CISLOM = 160;      // mm: rozostup radov kót; px na číslicu; krok výšok otvoru; bodka pod číslom krátkej stojky
 const zmesti = v => mm(v).length * ZNAK + 4, zrkadlo = x => zvonka() ? -x.von : x.von, stredna = d => { const [a, b] = rozsahKusu(d); return (a + b) / 2; };
 const druh = druhKusu, DIAGONALY = {has: m => druhKusu({meno: m}) === 'diagonala'};
 const otvor = (w, id) => (w.otvory || []).find(o => o.id === id), stena = (m, x) => m.prvky.find(p => p.id === x.p.id), kusSteny = (x, k) => x.dreva.find(d => d.kluc === k);
@@ -34,26 +35,31 @@ function kresli(x, V, D, {vyber, filter, vsetky, nastroj}) {
     const Z = d.B.map(q => q[1]), z = (Math.min(...Z) + Math.max(...Z)) / 2; popisy.push({t: String(C.get(d)), x: X(stredna(d)), y: Y(z), zvislo: d.meno === 'stojka', dl: d.rozmer.L * k, uhol: k === 'diagonala' || d.meno === 'kus' ? sklonNaObrazovke(d.B, X, Y) : 0}); }
   for (const d of x.dreva) if (hlbka(d) < -1 && DIAGONALY.has(d.meno)) out.push(s('polygon', {points: body(d.B), class: 'rz-skryte'}));
   // číslo kusu leží na ňom (zvisle pri stojke); pri hustých stojkách sa striedajú vo výške, aby sa neprekrývali
-  const pred = []; for (const p of popisy.sort((a, b) => a.x - b.x)) { if (p.dl < 16) continue; if (p.zvislo) { let i = 0; while (i < 4 && pred.some(q => Math.abs(q.x - p.x) < 12 && Math.abs(q.y - p.y - i * 20) < 18)) i++; if (i * 20 > p.dl / 2 - 8) i = 0; p.y += i * 20; pred.push(p); }
+  const pred = []; for (const p of popisy.sort((a, b) => a.x - b.x)) { if (p.dl < 16) continue; if (p.zvislo) { let i = 0; while (i < 4 && pred.some(q => Math.abs(q.x - p.x) < 12 && Math.abs(q.y - p.y + i * 20) < 18)) i++; if (i * 20 > p.dl / 2 - 8) i = 0; p.y -= i * 20; pred.push(p); }
     out.push(text(p.t, {x: p.x, y: p.y, class: 'rz-cislo', ...(p.zvislo || p.uhol ? {transform: `rotate(${p.zvislo ? -90 : p.uhol} ${p.x} ${p.y})`} : {})})); }
   // osi rastra: krátke značky pod prahom
   if (x.raster.length) out.push(s('path', {d: x.raster.map(a => `M${X(a)} ${Y(t.z0) + 3}v7`).join(''), class: 'rz-osa'}));
-  const retaz = (S, y) => { const U = [...new Set([L0, ...S.map(v => Math.round(Math.max(L0, Math.min(L1, v)))), L1])].sort((a, b) => a - b); return U.slice(1).map((v, i) => kota(V, U[i], v, y, zmesti(v - U[i]))); }, stojky = x.dreva.filter(d => d.meno === 'stojka').map(d => ({r: rozsahKusu(d), hore: Math.max(...d.B.map(q => q[1])) >= t.zv - 1, dole: Math.min(...d.B.map(q => q[1])) <= t.zp + 1}));
-  out.push(...retaz(stojky.filter(q => q.hore).flatMap(q => q.r), Y(t.vrch + RAD))); const kratke = stojky.filter(q => q.dole && !q.hore && !O.some(o => Math.abs(q.r[1] - o.s) < 200 && q.r[1] <= o.s + 1 || Math.abs(q.r[0] - o.s - o.w) < 200 && q.r[0] >= o.s + o.w - 1)); const vklada = nastroj in NASTROJE;      // pri vkladaní je na mieste spodných reťazí kóta náhľadu
-  if (kratke.length && !vklada) out.push(...retaz(kratke.flatMap(q => q.r), Y(t.z0 - RAD))); if (O.length && !vklada) out.push(...retaz(O.flatMap(o => [o.s, o.s + o.w]), Y(t.z0 - 2 * RAD))); out.push(kota(V, L0, L1, Y(t.z0 - 3 * RAD)));
+  const retaz = (S, y) => { const U = [L0, ...S, L1]; return U.slice(1).map((v, i) => kota(V, U[i], v, y, zmesti(v - U[i]))); }, R = kotySteny(x), vklada = nastroj in NASTROJE;      // pri vkladaní je na mieste spodných reťazí kóta náhľadu
+  out.push(s('path', {d: R.osi.map(a => `M${X(a)} ${Y(t.vrch)}V${Y(t.vrch + 2 * RAD) + 5}`).join(''), class: 'rz-osa'}), ...retaz(R.osi, Y(t.vrch + 2 * RAD)), ...retaz(R.lica, Y(t.vrch + RAD)));
+  if (R.kratke.length && !vklada) out.push(...retaz(R.kratke, Y(t.z0 - RAD))); if (R.otvory.length && !vklada) out.push(...retaz(R.otvory, Y(t.z0 - 2 * RAD))); out.push(kota(V, L0, L1, Y(t.z0 - 3 * RAD)));
   const lavy = Math.min(X(L0), X(L1)), pravy = Math.max(X(L0), X(L1)), vysky = (Z, px) => Z.slice(1).map((z, i) => z - Z[i] > 1 ? kotaZ(V, Z[i], z, px, zmesti(z - Z[i])) : null);
-  out.push(...vysky([t.z0, t.zv, t.vrch], lavy - RAD * k), ...vysky([t.z0, t.vrch], lavy - 2 * RAD * k)); [...new Set(O.map(o => o.p + '|' + (o.p + o.h)))].slice(0, 4).forEach((q, i) => { const [p, h] = q.split('|').map(Number); out.push(...vysky([t.z0, ...(p > 0 ? [t.z0 + p] : []), t.z0 + h, t.vrch], pravy + (i + 1) * RAD * k)); });
+  out.push(...vysky(R.vysky, lavy - RAD * k), ...vysky([t.z0, t.vrch], lavy - 2 * RAD * k), ...(R.rozpery.length ? vysky([t.z0, ...R.rozpery, t.vrch], lavy - 3 * RAD * k) : [])); [...new Set(O.map(o => o.p + '|' + (o.p + o.h)))].slice(0, 4).forEach((q, i) => { const [p, h] = q.split('|').map(Number); out.push(...vysky([t.z0, ...(p > 0 ? [t.z0 + p] : []), t.z0 + h, t.vrch], pravy + (i + 1) * RAD * k)); });
   for (const o of O) { const z = t.z0 + o.p, px = Math.min(X(o.s), X(o.s + o.w)); if (o.w * k > 46) out.push(kota(V, o.s, o.s + o.w, Y(z + Math.min(220, o.h / 4)), zmesti(o.w))); if (o.h * k > 60 && o.w * k > 46) out.push(kotaZ(V, z, z + o.h, px + Math.min(26, o.w * k / 4), zmesti(o.h), true)); }
-  if (!filter || vyber.druh) for (const q of D.uchopy(x, vyber)) out.push(s('circle', {cx: X(q.s), cy: Y(q.z), r: 3.2, class: 'rz-uzol obrys' + (vyber.uchop === q.kluc ? ' on' : ''), 'data-uzol': q.kluc}));
+  if (!vklada) for (const q of D.uchopy(x, vyber, filter)) out.push(s('circle', {cx: X(q.s), cy: Y(q.z), r: q.tichy ? 2.8 : 3.2, class: 'rz-uzol ' + (q.tichy ? 'stred' : 'obrys') + (vyber.uchop === q.kluc ? ' on' : ''), 'data-uzol': q.kluc}));
   return out.filter(Boolean);
 }
 
-// úchopy: posun stojky; okno a dvere – stred (po stene), kraje (šírka), hlava a parapet (výška)
-function uchopy(x, v) {
+// bodky: vybratý kus má všetky svoje, ostatné kusy tichú na posun (počas ťahania ju nevidno); bodka tichého kusu vie, čo sa má vybrať
+function uchopy(x, v, filter = null) {
+  const moje = uchopyVybrateho(x, v); if (v.uchop) return moje; const je = new Set(moje.map(q => q.kluc)), daj = (druh, kus) => { if (filter && filter !== druh) return; for (const q of uchopyVybrateho(x, {druh, kus})) if (!je.has(q.kluc) && (druh !== 'otvor' || q.co === 'stred')) { je.add(q.kluc); moje.push({...q, tichy: true, vyber: {druh, kus}}); } };
+  for (const d of x.dreva) if (d.vlastny || daSaPosunut(d)) daj(druh(d), d.vlastny || d.kluc); for (const o of x.p.otvory || []) daj('otvor', o.id); return moje;
+}
+// posun stojky; okno a dvere – stred (po stene), kraje (šírka), hlava a parapet (výška); čísla kusov sú v strede, bodka je pod nimi
+function uchopyVybrateho(x, v) {
   const moj = v.kus && x.dreva.find(q => q.vlastny === v.kus); if (moj) return uchopyKusu(x, moj);
   if (v.druh === 'otvor' && v.kus) { const o = otvor(x.p, v.kus); if (!o) return []; const z = x.tvar.z0 + o.p, sm = o.s + o.w / 2, u = (co, s0, z0, volny, nazov) => ({kluc: o.id + ':' + co, otvor: o.id, co, s: s0, z: z0, volny, nazov});
     return [u('stred', sm, z + o.h / 2, false, 'Posun'), u('l', o.s, z + o.h / 2, false, 'Šírka'), u('p', o.s + o.w, z + o.h / 2, false, 'Šírka'), u('hore', sm, z + o.h, true, 'Výška'), ...(o.d === 'okno' ? [u('dole', sm, z, true, 'Parapet')] : [])]; }
-  const d = v.druh === 'stojka' && v.kus && kusSteny(x, v.kus); if (!d || !daSaPosunut(d)) return []; const Z = d.B.map(q => q[1]); return [{kluc: 'S:' + d.kluc, stojka: d.kluc, s: stredna(d), z: (Math.min(...Z) + Math.max(...Z)) / 2, volny: false, nazov: 'Posun'}];
+  const d = v.druh === 'stojka' && v.kus && kusSteny(x, v.kus); if (!d || !daSaPosunut(d)) return []; const Z = d.B.map(q => q[1]), dole = Math.min(...Z), H = Math.max(...Z) - dole; return [{kluc: 'S:' + d.kluc, stojka: d.kluc, s: stredna(d), z: dole + H / 2 - Math.max(H * 0.1, Math.min(H * 0.35, POD_CISLOM)), volny: false, nazov: 'Posun'}];
 }
 // kam sa bod v ruke chytí: stojka na raster, k susedovi alebo do stredu poľa; výška otvoru na výšku susedných
 function prichyt(x, q, [a, b], dosah) {
@@ -74,15 +80,15 @@ function zmena(m, x, q, a, b, chytit) {
 function popis(x, q) {
   if (q.vlastny) return popisKusu(x, q);
   const [L0, L1] = x.tvar.S, od = (a, b) => mm(zrkadlo(x) > 0 ? a - L0 : L1 - b) + ' od kraja', o = q.otvor && otvor(x.p, q.otvor); if (o) return {stred: od(o.s, o.s + o.w), l: 'šírka ' + mm(o.w), p: 'šírka ' + mm(o.w), hore: 'výška ' + mm(o.h), dole: 'parapet ' + mm(o.p)}[q.co];
-  const w = q.stojka && x.dreva.find(d => d.kluc === q.stojka || d.rucna && !x.dreva.some(e => e.kluc === q.stojka) && d.kluc === 'x' + Math.max(...(x.p.st || []).map(e => +e.id.slice(1)))); return w ? od(...rozsahKusu(w)) : null;
+  const w = q.stojka && x.dreva.find(d => d.kluc === q.stojka || d.rucna && !x.dreva.some(e => e.kluc === q.stojka) && d.kluc === 'x' + Math.max(...(x.p.st || []).map(e => +e.id.slice(1)))); if (!w) return null; const {l, p} = susedneOsi(x, w); return '← ' + mm(zrkadlo(x) > 0 ? l : p) + ' · ' + mm(zrkadlo(x) > 0 ? p : l) + ' →';
 }
 function zmaz(m, x, v) { const w = stena(m, x); if (!w) return; if (v.druh === 'otvor') return zmazOtvory(m.prvky, v.kus ? [w.id + ':' + v.kus] : (w.otvory || []).map(o => idOtvoru(w, o))); if (v.kus) { const d = kusSteny(x, v.kus); if (d) zmazKus(w, d); } }
 
 // nástroje: navrh({m, x, o (voľby), V, dosah}, [s, z], napísané číslo) → {popis, chyba?, tvar: [s0, s1, z0, z1], koty: [[a, b]…], zmen(m) → kľúč nového kusu}
 const NASTROJ_STOJKA = {navrh({x, V, dosah}, [a, z], L) {
-  const b = x.typ.b, t = x.tvar, [L0, L1] = t.S, q = poleOtvoru(x, a, z); if (a < L0 - 200 || a > L1 + 200) return {chyba: 'Ukáž na stenu.'}; if (q && !q.p) return {chyba: 'V otvore stojka nemôže byť.'};
-  const M = L != null ? {s: V.zn > 0 ? L0 + L : L1 - L - b} : miestoStojky(x, a - b / 2, b, dosah), o = q && q.o, p = q ? q.p : null, z0 = p === 'h' ? t.z0 + o.p + o.h + vyskaPrekladu(x.typ, o) : t.zp, z1 = p === 'd' ? t.z0 + o.p - x.typ.pa : t.zv; if (M.s < L0 - 1 || M.s + b > L1 + 1) return {chyba: 'Stojka je mimo steny.'};
-  if (x.dreva.some(d => { if (d.meno !== 'stojka') return false; const [c, e] = rozsahKusu(d), Z = d.B.map(r => r[1]); return Math.min(e, M.s + b) - Math.max(c, M.s) > 1 && Math.min(Math.max(...Z), z1) - Math.max(Math.min(...Z), z0) > 1; })) return {chyba: 'Tu už stojka je.'};
+  const b = x.typ.b, t = x.tvar, [L0, L1] = t.S, q = poleOtvoru(x, a, z); if (a < L0 - 200 || a > L1 + 200) return {chyba: 'Ukáž na stenu.'}; if (q && !q.p) return {chyba: 'V otvore stĺpik nemôže byť.'};
+  const M = L != null ? {s: V.zn > 0 ? L0 + L : L1 - L - b} : miestoStojky(x, a - b / 2, b, dosah), o = q && q.o, p = q ? q.p : null, z0 = p === 'h' ? t.z0 + o.p + o.h + vyskaPrekladu(x.typ, o) : t.zp, z1 = p === 'd' ? t.z0 + o.p - x.typ.pa : t.zv; if (M.s < L0 - 1 || M.s + b > L1 + 1) return {chyba: 'Stĺpik je mimo steny.'};
+  if (x.dreva.some(d => { if (d.meno !== 'stojka') return false; const [c, e] = rozsahKusu(d), Z = d.B.map(r => r[1]); return Math.min(e, M.s + b) - Math.max(c, M.s) > 1 && Math.min(Math.max(...Z), z1) - Math.max(Math.min(...Z), z0) > 1; })) return {chyba: 'Tu už stĺpik je.'};
   const od = V.zn > 0 ? M.s - L0 : L1 - M.s - b; return {tvar: [M.s, M.s + b, z0, z1], kotyZ: t.z0 - RAD, koty: V.zn > 0 ? [[L0, M.s]] : [[M.s + b, L1]], popis: mm(od) + ' od kraja' + (M.popis ? ' · ' + M.popis : ''), zmen: m => ({druh: 'stojka', kus: pridajStojku(stena(m, x), M.s, b, p)})}; }};
 const nastrojOtvoru = d => ({navrh({m, x, o}, [a], L) { const N = vlozOtvor(m, x.p, {d, o, strana: 0, str: -x.von, s: a, L}); if (N.chyba) return N; const {s: s0, w, p, h} = N.o, z = x.tvar.z0 + p;
   return {tvar: [s0, s0 + w, z, z + h], kotyZ: x.tvar.z0 - RAD, koty: [[N.D.l.s, s0], [s0, s0 + w], [s0 + w, N.D.p.s]], popis: N.popis, zmen: M => { M.prvky = vlozOtvor(M, stena(M, x), {d, o, strana: 0, str: -x.von, s: s0 + w / 2, chytene: true}).prvky; return {druh: 'otvor', kus: N.o.id}; }}; }});
@@ -90,14 +96,14 @@ const NASTROJE = {...NASTROJE_KUSOV, stojka: NASTROJ_STOJKA, okno: nastrojOtvoru
 
 // nástroje steny v lište: [kľúč, ikona, návod, krátky názov]
 export const NASTROJE_STENY = [
-  ['stojka', 'rezStojka', 'Stojka – klikni miesto; chytá sa na raster a k susedným; číslo + Enter = vzdialenosť od kraja', 'Stojka'],
-  ['priecnik', 'rezPriecnik', 'Priečnik – klikni do poľa medzi stojkami; Tab = celý rad; číslo + Enter = výška', 'Prieč.'],
-  ['diagonala', 'rezDiagonala', 'Diagonála – klikni roh pri prahu a potom pri vrchu; Tab = do kríža; číslo + Enter = vodorovná dĺžka', 'Diag'],
+  ['stojka', 'rezStojka', 'Stĺpik – klikni miesto; chytá sa na raster a k susedným; číslo + Enter = vzdialenosť od kraja', 'Stĺpik'],
+  ['priecnik', 'rezPriecnik', 'Rozpera – klikni do poľa medzi stĺpikmi; Tab = celý rad; číslo + Enter = výška', 'Rozpera'],
+  ['diagonala', 'rezDiagonala', 'Diagonála – klikni roh pri dolnom prahu a potom pri hornom; Tab = do kríža; číslo + Enter = vodorovná dĺžka', 'Diag'],
   ['kus', 'rezKus', 'Voľný kus – klikni dva body; Shift vodorovne, Ctrl zvislo; číslo + Enter = dĺžka', 'Kus'],
   ['okno', 'okno', 'Okno – klikni miesto; číslo + Enter = vzdialenosť od bližšej strany', 'Okno'],
   ['dvere', 'dvere', 'Dvere – klikni miesto; číslo + Enter = vzdialenosť od bližšej strany', 'Dvere']];
 export const STENA = {
-  skupiny: [['stojka', 'Stojky'], ['preklad', 'Preklady'], ['parapet', 'Parapety'], ['priecnik', 'Priečniky'], ['diagonala', 'Diagonály'], ['kus', 'Voľné kusy'], ['prah', 'Prah'], ['vrch', 'Vrch'], ['otvor', 'Okná a dvere']], druhDreva: druh, spodok: x => x.tvar.z0, retaze: () => [[], []],
-  zrkadlo, okraj: {hore: RAD + 230, dole: 3 * RAD + 120, boky: 4 * RAD}, pocet: (x, k) => k === 'otvor' ? (x.p.otvory || []).length : new Set(x.dreva.filter(d => druh(d) === k).map(d => d.kluc)).size,
+  skupiny: [['stojka', 'Stĺpiky'], ['preklad', 'Preklady'], ['parapet', 'Parapetné priečky'], ['priecnik', 'Rozpery'], ['diagonala', 'Diagonály'], ['kus', 'Voľné kusy'], ['prah', 'Dolný prah'], ['vrch', 'Horný prah'], ['otvor', 'Okná a dvere']], druhDreva: druh, spodok: x => x.tvar.z0, retaze: () => [[], []],
+  zrkadlo, okraj: {hore: 2 * RAD + 230, dole: 3 * RAD + 120, boky: 4 * RAD}, pocet: (x, k) => k === 'otvor' ? (x.p.otvory || []).length : new Set(x.dreva.filter(d => druh(d) === k).map(d => d.kluc)).size,
   cislo: (d, V) => cislaPre(V).get(d), kresli, uchopy, prichyt, zmena, popis, zmaz, zmazUchop() {}, nastroje: NASTROJE, panel: panelSteny,
 };

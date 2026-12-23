@@ -39,7 +39,7 @@ export function vykresy(plocha, {stav: S, spoje: SP, smer3d, naRez, subor}) {
   const V = () => { const v = S.p.model.vykresy; if (v && v.listy.length) { virtualny = null; return v; } if (!virtualny) { virtualny = {...novyVykres(), ...(v ? kopia(v) : {}), listy: []}; virtualny.listy.push(novyList(virtualny)); } return virtualny; };
   const l = () => V().listy.find(q => q.id === idL) || V().listy[0];
   const A = {
-    S, V, l, smer3d, naRez, subor, volby: {detail: 'kruh', styl: {hrubka: null, vp: null, farba: '#000000', ciara: 'plna', mierka: PREDVOLENE.vzor}, srafa: {tvar: 'plocha', vzor: 'sikma', roz: PREDVOLENE.srafa, uhol: 0}}, verzia: () => verzia, Z: () => SK.Z(), G: v => SK.Z().geometria(v), vrstvy: () => vrstvy, vrstva: id => vrstvy.find(w => w.id === id), prvok: id => l().prvky.find(p => p.id === id), nazov: v => nazovPohladu(SK.Z(), v),
+    S, V, l, smer3d, naRez, subor, volby: {detail: 'kruh', styl: {hrubka: null, vp: null, farba: '#000000', ciara: 'plna', mierka: PREDVOLENE.vzor}, srafa: {tvar: 'plocha', vzor: 'sikma', roz: PREDVOLENE.srafa, uhol: 0}}, verzia: () => verzia, Z: () => SK.Z(), G: v => SK.Z().geometria(v), okolieKot: v => SK.okolieKot(V(), v), vrstvy: () => vrstvy, vrstva: id => vrstvy.find(w => w.id === id), prvok: id => l().prvky.find(p => p.id === id), nazov: v => nazovPohladu(SK.Z(), v),
     polia: () => ({V: V(), l: l(), projekt: S.p, mierky: mierkyListu(l())}), druhy: v => SK.obsah(V(), v).druhy || new Set(),
     // zmena projektu: fn(list, výkres) – jeden krok späť; najprv sa uloží pracovný výkres
     zmenV(fn) { S.zmen(m => { if (!m.vykresy || !m.vykresy.listy.length) m.vykresy = kopia(V()); fn(m.vykresy); l().prvky.forEach(pamataj); }); },

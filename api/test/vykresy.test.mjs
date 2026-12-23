@@ -37,7 +37,8 @@ const P = dom(), Z = zdroj(P.model), retaze = x => DRUHY[x.p.typ] && DRUHY[x.p.t
 const pohladV = {typ: 'pohlad', m: 75, c: null, skry: ['pomocna'], styl: 'cb', n: null}, podorysV = {id: 'v1', ...pohladV, druh: 'podorys', pd: 'p1', rez: null, o: [60, 120]}, prvokV = {id: 'v2', ...pohladV, druh: 'prvok', prvok: 'v1', o: [60, 10]}, bezNb = t => t.replace(/\s/g, ' ');
 
 { // údaje: nový list, prevzatie formátu a pečiatky, kópia
-  const V = novyVykres(), l = novyList(V); V.listy.push(l); chk('nový list je A3 na šírku s rámom podľa normy a plnou pečiatkou', l.f === 'A3' && l.s === 420 && l.v === 297 && rovne(l.okraj, [20, 10]) && l.pec === 'plna' && l.ram, l);
+  const V = novyVykres(), l = novyList(V); V.listy.push(l); chk('nový list je A3 na šírku, okraj 5 mm dookola a plná pečiatka', l.f === 'A3' && l.s === 420 && l.v === 297 && rovne(l.okraj, [5, 5]) && l.pec === 'plna' && l.ram, l);
+  { const okraj = (o, v) => platneVykresy({...(v ? {v} : {}), listy: [{id: 'l1', okraj: o}]}).listy[0].okraj; chk('list zo staršej verzie: pôvodný predvolený okraj 20 a 10 → 5 dookola, vlastný okraj ostane', rovne(okraj([20, 10]), [5, 5]) && rovne(okraj([15, 7]), [15, 7]) && rovne(okraj([20, 10], 2), [20, 10])); }
   Object.assign(l, {f: 'A2', s: 594, v: 420, pec: 'mala', nadpis: true, polia: {datum: '1. 1.'}, prvky: [podorysV]}); const n = novyList(V, l); chk('ďalší list prevezme formát a pečiatku, nie obsah', n.f === 'A2' && n.s === 594 && n.pec === 'mala' && n.nadpis && !n.prvky.length && !n.polia.datum && n.id === 'l2', n);
   const k = kopiaListu(V, l); chk('kópia listu má obsah a vlastné id', k.id === 'l2' && k.prvky.length === 1 && k.prvky[0] !== podorysV && k.n.includes('kópia'), k); chk('formáty strán podľa normy', rovne(rozmer('A0', true), [1189, 841]) && rovne(rozmer('A4', false), [210, 297]));
 }

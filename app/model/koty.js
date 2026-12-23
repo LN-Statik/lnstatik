@@ -1,11 +1,12 @@
 // Kóty spolu (22. 12. používateľ: „ako stavebná… čiary nejdú cez seba… 250 mm od seba… reťazovo… začať presne v tej výške“).
 //   pomocneKot(koty)  – slabé čiary k bodom tak, aby nešli cez iné kóty: spoločný bod má jednu čiaru, cez cudziu čiaru a číslo je medzera → Map(id → [[a, b]…])
+//   sCislami(koty)    – čísla, ktoré sa medzi čiarky svojej kóty nezmestia, idú vyššie, aby sa neprekrývali → tie isté kóty, posunuté majú hore = o koľko radov (kreslí castiKoty)
 //   uroven(…)         – výška novej kóty: na úrovni inej rovnobežnej kóty, o rozostup od nej, alebo násobok rozostupu od kótovaných bodov
 //   vlozBod(…)        – ďalší bod reťaze: mimo reťaze pribudne kóta od najbližšieho konca, vnútri sa kóta rozdelí
 //   vyrovnaj(p)       – bod polohy do stredu čiary kóty
 //   rad(…), odstup(p), upravKotu(…), zmenSmer(…) – úpravy hotovej kóty (22. 12. používateľ: „chcem ju vedieť aj upraviť dodatočne“): kóty v jednom rade držia spolu
 // Vlastník: tento súbor (čisté výpočty, mm); tvar jednej kóty je v kresbaTvary.js (castiKoty, osKoty).
-import {castiKoty, osKoty} from './kresbaTvary.js';
+import {castiKoty, osKoty, sirkaTextu} from './kresbaTvary.js';
 import {odcitaj, plus, skalar, vektorovy, dlzka, jednotkovy} from './rovina.js';
 
 const MEDZERA = 0.4;      // medzera v slabej čiare okolo cudzej kóty (× výška písma)
@@ -25,6 +26,13 @@ export function pomocneKot(koty) {
     out.get(d.id).push(...I.map(([a, b]) => [plus(P, v, a), plus(P, v, b)])); hotove.push([P, Q]);
   }
   return out;
+}
+// čísla v jednom rade (tá istá čiara a smer): kto sa zmestí, je pri čiare, ostatné v najbližšom voľnom rade nad ňou (23. 12. používateľ: „dávaj pozor, aby sa nezakrývali“)
+const PRI_CISLE = 0.35, NAJVIAC_RADOV = 4;      // × výška písma: voľné miesto okolo čísla
+export function sCislami(koty, sirka = sirkaTextu) {
+  const G = new Map(), out = new Map(); for (const p of koty) { const {u, c} = osKoty(p), zn = u[0] < -1e-9 || Math.abs(u[0]) < 1e-9 && u[1] < 0 ? -1 : 1, k = [Math.round(zn * u[0] * 1e4), Math.round(zn * u[1] * 1e4), Math.round(zn * c)].join('|'), T = [0, 1].map(i => zn * skalar(p.body[i], u)), vp = p.vp || 150, w = sirka(castiKoty(p, sirka).text.t, vp); (G.get(k) || G.set(k, []).get(k)).push({id: p.id, s: (T[0] + T[1]) / 2, w, vp, zmesti: w + vp * PRI_CISLE <= Math.abs(T[1] - T[0])}); }
+  for (const L of G.values()) { const rady = [[]], volne = (r, q) => !(rady[r] || []).some(o => Math.abs(o.s - q.s) < (o.w + q.w) / 2 + q.vp * PRI_CISLE); for (const q of L.filter(q => q.zmesti)) rady[0].push(q); for (const q of L.filter(q => !q.zmesti).sort((a, b) => a.s - b.s)) { let r = 1; while (r < NAJVIAC_RADOV && !volne(r, q)) r++; (rady[r] = rady[r] || []).push(q); out.set(q.id, r); } }
+  return out.size ? koty.map(p => out.has(p.id) ? {...p, hore: out.get(p.id)} : p) : koty;
 }
 // kde priamka P + t·v prechádza vypuklým mnohouholníkom R: [t0, t1] alebo null
 function priecka(R, P, v) {

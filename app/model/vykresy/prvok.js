@@ -1,6 +1,7 @@
 // Pohľad na jeden prvok z dreva (väzník, väzba, väznica, panel, drevená stena, stĺp…) kolmo na jeho rovinu ako výkres: drevá prvku, čo ho nesie (steny, pomúrnice, väznice – rezané rovinou prvku) a strešná rovina nad ním.
 //   Rovina pohľadu: vodorovne vzdialenosť po čiare prvku od bodu a, zvislo absolútna výška (mm); panel vo vlastnej rovine po svahu a naprieč. obrat = pohľad z druhej strany (zľava doprava naopak).
 // Vlastník: tento súbor (čistý výpočet); zvonka pohladPrvku(Z, {prvok, obrat}) → geometria pohľadu (zdroj.js) + x (väzba), vyrez.
+import {kotySteny} from '../kotySteny.js';
 import {stuzenieVPohlade} from './stuzenieListu.js';
 import {rozsah} from '../podklad.js';
 import {obrys} from '../obrys.js';
@@ -18,6 +19,8 @@ function prierez(d, P, u, n) {
   const R = [d.k0, d.k1].map(k => { const t = Math.max(a, Math.min(b, -(skalar(e, n) + k * skalar(d.n, n)) / c)), raz = Math.abs(skalar(e, n) + t * c + k * skalar(d.n, n)) < 1, z = zNa(d.B, t); return z && {s: skalar(e, u) + t * skalar(d.u, u) + k * skalar(d.n, u), z, raz}; });
   if (R.some(r => !r) || !R.some(r => r.raz) || Math.abs(R[0].s - R[1].s) < 0.5) return null; const [p, q] = R; return [[p.s, p.z[0]], [q.s, q.z[0]], [q.s, q.z[1]], [p.s, p.z[1]]];
 }
+// kóty drevenej steny v rovine pohľadu
+function retazeListu(x, zr) { const K = kotySteny(x), na = L => zr(L.map(s => [s, 0])).map(q => q[0]).sort((a, b) => a - b), t = x.tvar; return {S: na(t.S), V: [t.z0, t.vrch], hore: [na(K.lica), na(K.osi)], dole: [na(K.kratke), na(K.otvory)], bok: [...K.vysky.slice(1, -1), ...K.rozpery].sort((a, b) => a - b)}; }
 export function pohladPrvku(Z, {prvok, obrat = false}) {
   const {hranoly, krov, strechy} = Z.telesa(), x = krov.find(q => q.p.id === prvok); if (!x) return {chyba: 'Prvok v modeli už nie je.'}; if (!x.dreva || !x.dreva.length || !x.tvar) return {chyba: x.chyba || 'Prvok nemá tvar.'};
   const kusy = [], podpery = [], body = zberBodov(), podpera = V => podpery.push({o: obalBodov(V), z: V[2][1]});      // podpery = rezané cudzie telesá (na nich prvok leží) – podľa nich je výrez
@@ -42,5 +45,5 @@ export function pohladPrvku(Z, {prvok, obrat = false}) {
   }
   const vl = kusy.filter(k => k.vlastne || R).reduce((o, k) => spoj(o, k.o), null), jeho = podpery.filter(p => p.o[0] < vl[2] + 1 && p.o[2] > vl[0] - 1), pod = jeho.map(p => p.z), dole = Math.min(vl[1], ...pod) - (pod.length ? KUS_STENY : 0);
   const L = jeho.filter(p => p.o[3] > dole).reduce((o, p) => spoj(o, p.o), vl), vyrez = [Math.min(vl[0], L[0]) - OKRAJ, dole - (pod.length ? 0 : OKRAJ), Math.max(vl[2], L[2]) + OKRAJ, vl[3] + OKRAJ];
-  return {kusy, body: body.L, vyrez, x, krov, zr};
+  return {kusy, body: body.L, vyrez, x, krov, zr, ...(x.p.typ === 'stena' && !R ? {retaze: retazeListu(x, zr)} : {})};
 }

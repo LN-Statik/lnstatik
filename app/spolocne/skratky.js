@@ -10,7 +10,7 @@ export const SKRATKY = [
   ['ponuky', 'Ponuky pri kreslení krovu', 'Celý rad na krídlo strechy, valbové konce a to isté na rovnakých miestach sa ukáže bledo; Enter to uloží, Esc zahodí. Samo sa nič nenakreslí.'],
 ];
 // pevné klávesy (vždy zapnuté) – v nastaveniach sa len ukážu
-export const KLAVESY = [['písmeno', 'Začne príkaz – napr. st + Enter = Stena'], ['F8', 'Orto – zapnúť / vypnúť'], ['Shift / Ctrl (podržať)', 'Kreslenie v smere X / Y od posledného bodu, dĺžka podľa bodu pod kurzorom'], ['Esc', 'Zrušiť rozkreslené / ukončiť príkaz / zrušiť výber'], ['V', 'Posunúť vybraté'], ['C', 'Kopírovať vybraté'], ['Z', 'Zrkadliť vybraté'], ['O', 'Otočiť vybraté'], ['Delete', 'Zmazať vybraté'], ['Ctrl + Z / Ctrl + Y', 'Späť / dopredu']];
+export const KLAVESY = [['písmeno', 'Začne príkaz – napr. st + Enter = Stena'], ['F8', 'Orto – zapnúť / vypnúť'], ['Shift (podržať)', 'Rovno v smere, kam ukazuješ – vodorovne alebo zvislo'], ['Shift / Ctrl nad iným bodom', 'Naviaže sa naň: Shift vodorovne po jeho zvislicu, Ctrl zvislo po jeho úroveň'], ['Esc', 'Zrušiť rozkreslené / ukončiť príkaz / zrušiť výber'], ['V', 'Posunúť vybraté'], ['C', 'Kopírovať vybraté'], ['Z', 'Zrkadliť vybraté'], ['O', 'Otočiť vybraté'], ['Delete', 'Zmazať vybraté'], ['Ctrl + Z / Ctrl + Y', 'Späť / dopredu']];
 const citaj = () => { try { return JSON.parse(localStorage.getItem(KS) || '{}') || {}; } catch (e) { return {}; } };
 const zapis = o => { try { localStorage.setItem(KS, JSON.stringify(o)); } catch (e) { /* nezapamätá sa */ } };
 export function skratky() { const o = citaj(); return {pravyEnter: o.pravyEnter === true, pravyOpakuj: o.pravyOpakuj === true, ponuky: o.ponuky !== false}; }

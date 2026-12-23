@@ -2,7 +2,8 @@
 //   Mierka je pevná: mení ju len zmenMierku; výrez ani posun ju nezmenia. Pri zmene mierky ostane na mieste stred výrezu a kresba viazaná na pohľad ide s ním (kóty mimo obrysu si držia odstup na papieri).
 // Vlastník: tento súbor (čisté výpočty); zvonka naPapier(v, bod), zPapiera(v, bod), vyrezPohladu(G, v) → [x0, y0, x1, y1] (mm modelu), ramPohladu(G, v) → to isté na papieri, tvaryPohladu(Z, V, v) → {T (vnútri výrezu, okolo o), druhy, G} | {chyba}, tvaryNavrchu(G, V, v, výrez, {retaze, detaily}) → [tvary], orezava(v) (výrez sa oreže), vidno(kus, v, Set skrytých) (kus sa na pohľade kreslí),
 //   zmenMierku(l, v, m, G), posunPohlad(v, d), posunObsah(v, d, G), zmenVyrez(v, c) (d = mm papiera, c = mm modelu), najblizsiaMierka(potrebná) → mierka zo zoznamu.
-import {pomocneKot, vyrovnaj} from '../koty.js';
+import {pomocneKot, sCislami, vyrovnaj} from '../koty.js';
+import {RAD_CISEL} from '../kresbaTvary.js';
 import {osKoty} from '../kresbaTvary.js';
 import {textyPrvku} from '../znackyPrvkov.js';
 import {skalar} from '../rovina.js';
@@ -24,11 +25,13 @@ export function vyrezPohladu(G, v) {
 export const ramPohladu = (G, v) => { const c = vyrezPohladu(G, v); return [...naPapier(v, [c[0], c[1]]), ...naPapier(v, [c[2], c[3]])]; };
 export const najblizsiaMierka = m => MIERKY.find(x => x >= m - 1e-6) || Math.ceil(m / 500) * 500;
 
-// kóty uzlov prvku (reťaz hore, dole a celková dĺžka) – to isté, čo ukazuje rez; pri doskách styky a výšky radov (G.retaze)
+// kóty prvku (reťaze hore, dole a celková dĺžka) – to isté, čo ukazuje rez; pri doskách styky a výšky radov, pri drevenej stene osi, medzery a otvory (G.retaze: hore a dole po radoch od prvku von)
 function kotyUzlov(G, V, m, retaze, c) {
-  const {x} = G, R = G.retaze, [S0, S1] = R ? R.S : x.tvar.S, [hore, dole] = R ? [R.hore, R.dole] : retaze(x), vl = R ? [R.S[0], R.V[0], R.S[1], R.V[1]] : G.kusy.filter(k => k.vlastne).reduce((o, k) => spoj(o, k.o), null), roz = PREDVOLENE.rozKot * m, vp = em(V.pismo[0]) * m, spodok = Math.min(vl[1], c[1]);
-  const rad = (U, z) => [S0, ...[...new Set(U.map(Math.round))].sort((a, b) => a - b).filter(s => s > S0 + 1 && s < S1 - 1), S1].map((s, i, A) => i ? {typ: 'kota', smer: 'h', vp, body: (R ? V => V : G.zr)([[A[i - 1], z], [s, z], [s, z]])} : null).filter(Boolean), stlpec = (L, s) => [vl[1], ...L, vl[3]].map((z, i, A) => i ? {typ: 'kota', smer: 'v', vp, body: [[s, A[i - 1]], [s, z], [s, z]]} : null).filter(Boolean);
-  return [...(R ? [...(R.bok.length ? stlpec(R.bok, vl[0] - roz) : []), ...stlpec([], vl[0] - roz * (R.bok.length ? 2 : 1))] : []), ...(hore.length ? rad(hore, vl[3] + roz) : []), ...(dole.length ? rad(dole, spodok - roz) : []), ...rad([], spodok - roz * (dole.length ? 2 : 1))];
+  const {x} = G, R = G.retaze, [S0, S1] = R ? R.S : x.tvar.S, [hore, dole] = (R ? [R.hore, R.dole] : retaze(x).map(q => [q])).map(L => L.filter(q => q.length)), vl = R ? [R.S[0], R.V[0], R.S[1], R.V[1]] : G.kusy.filter(k => k.vlastne).reduce((o, k) => spoj(o, k.o), null), roz = PREDVOLENE.rozKot * m, vp = em(V.pismo[0]) * m, spodok = Math.min(vl[1], c[1]);
+  // rad na čiare 0 → posunutý na svoje miesto; čísla, ktoré sa medzi čiarky nezmestia, idú vyššie, preto ďalší rad môže byť ďalej než roz
+  const rad = (U, a, b, zvislo) => sCislami([a, ...[...new Set(U.map(Math.round))].sort((p, q) => p - q).filter(s => s > a + 1 && s < b - 1), b].map((s, i, A) => i ? {id: i, typ: 'kota', smer: zvislo ? 'v' : 'h', vp, body: [A[i - 1], s, s].map(t => zvislo ? [0, t] : [t, 0])} : null).filter(Boolean), sirka), vyska = L => vp * (0.75 + RAD_CISEL * Math.max(0, ...L.map(p => p.hore || 0)) + 1), krok = L => Math.max(roz, vyska(L)), na = (L, d) => L.map(p => ({...p, body: (R || p.smer === 'v' ? V => V : G.zr)(p.body.map(q => p.smer === 'v' ? [d, q[1]] : [q[0], d]))}));
+  const out = []; let z = vl[3] + roz; for (const U of hore) { const L = rad(U, S0, S1); out.push(...na(L, z)); z += krok(L); } z = spodok; for (const U of [...dole, []]) { const L = rad(U, S0, S1); z -= krok(L); out.push(...na(L, z)); }
+  if (R) { z = vl[0] - roz; for (const U of [...(R.bok.length ? [R.bok] : []), []]) { const L = rad(U, vl[1], vl[3], true); out.push(...na(L, z)); z -= krok(L); } } return out;
 }
 // značka detailu na pôvodnom pohľade: obrys výrezu detailu a jeho písmeno; d = {p: písmeno, c: výrez, kruh}
 function znackyDetailov(D, m, V) {
@@ -38,12 +41,12 @@ const DPI = 300, NAJ_PX = 4096;
 export function tvaryPohladu(Z, V, v) {
   const G = Z.geometria(v); if (G.chyba) return {chyba: G.chyba}; const m = v.m, styl = v.styl === 'farba' ? 'farba' : 'cb', skry = new Set(v.skry), T = [], druhy = G.druhy || new Set(G.kusy.filter(k => !k.nad || v.nad).map(k => k.druh));
   if (v.druh === '3d') { const g = G.vyrez, cely = Math.max(g[2] - g[0], g[3] - g[1]) / m * DPI / 25.4 <= NAJ_PX, c = cely || !v.c ? g : v.c.map((q, i) => i < 2 ? Math.max(q, g[i]) : Math.min(q, g[i])); return {T: c[2] > c[0] && c[3] > c[1] ? [{obraz: JSON.stringify({smer: v.smer, skry: v.skry, styl, pd: v.pd || null, c, m}), p: [c[0] / m, c[1] / m], s: (c[2] - c[0]) / m, v: (c[3] - c[1]) / m}] : [], druhy, G}; }
-  const vp = em(V.pismo[0]) * m, K = G.kusy.filter(k => vidno(k, v, skry)), koty = K.filter(k => k.kresba && k.kresba.typ === 'kota').map(k => zModelu(k.kresba, m, V, styl === 'cb')[0]), slabe = koty.length ? pomocneKot(koty) : new Map();
+  const vp = em(V.pismo[0]) * m, K = G.kusy.filter(k => vidno(k, v, skry)), koty = sCislami(K.filter(k => k.kresba && k.kresba.typ === 'kota').map(k => zModelu(k.kresba, m, V, styl === 'cb')[0]), sirka), hore = new Map(koty.map(q => [q.id, q.hore])), slabe = koty.length ? pomocneKot(koty) : new Map();
   const suSpoje = v.druh === 'podorys' && maSpoje(Z, v.pd), spoje = suSpoje && !skry.has('spoj') ? znackySpojov(Z, v) : undefined; if (suSpoje) druhy.add('spoj');
   for (const k of K) {
     if (k.znacka) for (const z of textyPrvku(k.znacka, G.krov, {vp, od: 0.8 * m, okraj: 1.2 * m, spoje})) T.push(...textNaPapieri(z, m, {rez: 600}));
     else if (k.popisok) continue;      // naraz na konci, keď sú na mieste ostatné texty
-    else if (k.kresba) { const [q, s] = zModelu(k.kresba, m, V, styl === 'cb'); T.push(...tvaryKresby(q, m, {...s, pomocne: slabe.get(q.id)})); }
+    else if (k.kresba) { const [q, s] = zModelu(k.kresba, m, V, styl === 'cb'); T.push(...tvaryKresby(hore.get(q.id) ? {...q, hore: hore.get(q.id)} : q, m, {...s, pomocne: slabe.get(q.id)})); }
     else if (k.napis) T.push(...napisKusa(k.napis, m, vp));
     else { const [prvy, ...dalsie] = vzhladKusu(k, m, styl, V.ciary); T.push(...(v.srafy && k.srafa ? sosrafou(k, m, V, styl, prvy) : [prvy]), ...dalsie); } }
   if (spoje) T.push(...tvarySpojov(Z, v, spoje, styl)); for (const z of popiskyCiar(K, T, m, vp, spoje)) T.push(...textNaPapieri(z, m, {rez: 600}));

@@ -7,6 +7,8 @@ import {panelNastroja, vyberOtvorov} from '../prvky/otvor.js';
 import {cislaKusov, hmotnost} from '../model/drevostena.js';
 import {POLIA, vyskaPrekladu} from '../model/typSteny.js';
 import {jeUpravena, daSaPosunut, rozsahKusu, posunStojku, sirkaStojky, vratKus, vratVsetko} from '../model/upravyRamu.js';
+import {susedneOsi} from '../model/kotySteny.js';
+import {nazovKusa} from '../model/nazvyDreva.js';
 import {zmenOtvor} from '../model/otvory.js';
 import {pridajKus, zmenKus, druhKusu} from '../model/kusySteny.js';
 import {coDrzi, navrhDiagonal, priecnikyPodStyk} from '../model/stuzenieSteny.js';
@@ -18,33 +20,32 @@ import {vModeli} from '../model/latky.js';
 import {mm} from './kresba.js';
 
 let odVonku = false; export const zvonka = () => odVonku;
-const NAZOV = {stojka: 'Stojka', prah: 'Prah', vrch: 'Vrchné drevo', preklad: 'Preklad', parapet: 'Parapet', priecnik: 'Priečnik', doska: 'Diagonála', vzpera: 'Diagonála', paska: 'Oceľová páska', kus: 'Voľný kus'};
 
 export function panelSteny({S, x, vyber, vsetky, nastroj, moznosti, obnov, cely, zvol, zmaz, v3d = false}) {
   const m = S.p.model, w = x.p, t = x.typ, [L0, L1] = x.tvar.S, vpravo = (odVonku ? -x.von : x.von) > 0, C = cislaKusov(vsetky), zmen = fn => { let kus = null; S.zmen(M => { kus = fn(M.prvky.find(p => p.id === w.id)); }); if (kus) zvol({druh: 'stojka', kus}); }, out = [nadpis('Drevená stena', x.znacka)];
-  if (nastroj === 'stojka') return out.concat([cast('Nová stojka'), hodnota('Rozmer', t.b + ' × ' + t.h)]); if (jeKusom(nastroj)) return out.concat(riadkyNastrojaKusu(nastroj, x, obnov)); if (nastroj === 'okno' || nastroj === 'dvere') return out.concat(panelNastroja(nastroj, moznosti[nastroj], fn => { fn(moznosti[nastroj]); obnov(); })).filter(Boolean);
+  if (nastroj === 'stojka') return out.concat([cast('Nový stĺpik'), hodnota('Rozmer', t.b + ' × ' + t.h)]); if (jeKusom(nastroj)) return out.concat(riadkyNastrojaKusu(nastroj, x, obnov)); if (nastroj === 'okno' || nastroj === 'dvere') return out.concat(panelNastroja(nastroj, moznosti[nastroj], fn => { fn(moznosti[nastroj]); obnov(); })).filter(Boolean);
   if (vyber.druh === 'otvor' && vyber.kus) return out.concat(vyberOtvorov({S, m, konce: vpravo ? ['Vľavo', 'Vpravo'] : ['Vpravo', 'Vľavo']}, [w.id + ':' + vyber.kus], false), [h('button', {trieda: 'rp-zmaz', type: 'button', 'data-zmaz-kus': '', onclick: zmaz}, 'Zmazať')]);
   const d = vyber.kus && x.dreva.find(q => q.kluc === vyber.kus); if (d) return out.concat(d.vlastny ? riadkyVlastneho({x, d, cislo: C.get(d), zmen: fn => S.zmen(M => zmenKus(M.prvky.find(p => p.id === w.id), d.vlastny, fn)), doKriza: () => S.zmen(M => { const {id, a, b, ...o} = w.k.find(q => q.id === d.vlastny); pridajKus(M.prvky.find(p => p.id === w.id), {...o, a: [b[0], a[1]], b: [a[0], b[1]]}); })}) : riadkyKusu(d), riadkyTlacidiel(d)).filter(Boolean);
   for (const c of x.chyby) if (!c.info) out.push(h('div', {trieda: 'rp-kol'}, c.t[0].toUpperCase() + c.t.slice(1) + '.'));
   out.push(cast('Stena'), hodnota('Dĺžka × výška', mm(L1 - L0) + ' × ' + mm(w.v)), hodnota('Uhlopriečka', mm(Math.hypot(L1 - L0, w.v))), hodnota('Hmotnosť', mm(hmotnost(x)) + ' kg'), v3d ? null : seg('Pohľad', odVonku ? 'von' : 'dnu', [['dnu', 'Zvnútra'], ['von', 'Zvonka']], v => { odVonku = v === 'von'; obnov(); cely(); }, 'data-pohlad-z'));
   const plochy = plochyDosiek(m, vsetky, w.id), drzi = coDrzi(x, plochy), pod = priecnikyPodStyk(x, plochy), pridaj = L => S.zmen(M => { const W = M.prvky.find(p => p.id === w.id); L.forEach(k => pridajKus(W, k)); });
-  out.push(cast('Stuženie'), hodnota('Drží ju', drzi.text), drzi.dosky.length || drzi.diagonaly ? null : tlacidlo('Navrhnúť diagonály', 'data-navrh-diag', () => { const D = navrhDiagonal(x, {dr: VOLBY.diagonala.dr}); if (D.length) pridaj(D); }), pod.length ? tlacidlo('Priečniky pod styk dosiek', 'data-pod-styk', () => pridaj(pod)) : null);
+  out.push(cast('Stuženie'), hodnota('Drží ju', drzi.text), drzi.dosky.length || drzi.diagonaly ? null : tlacidlo('Navrhnúť diagonály', 'data-navrh-diag', () => { const D = navrhDiagonal(x, {dr: VOLBY.diagonala.dr}); if (D.length) pridaj(D); }), pod.length ? tlacidlo('Rozpery pod styk dosiek', 'data-pod-styk', () => pridaj(pod)) : null);
   if (jeUpravena(w)) out.push(tlacidlo('Vrátiť rám podľa pravidiel', 'data-vrat-ram', () => zmen(vratVsetko)));
   return out.concat([cast('Výpis kusov · ' + x.dreva.length)], vypis(), vrstvy(), [cast('Typ · ' + t.n)], castTypu(S, t), [odkazViac()], castSkladby(S, t)).filter(Boolean);
 
   // rovnaké kusy (jedno číslo) na jednom riadku; klik ich v stene ukáže
   function vypis() {
     const G = new Map(); for (const q of x.dreva) { const c = C.get(q); (G.get(c) || G.set(c, []).get(c)).push(q); }
-    return [h('div', {trieda: 'rz-vypis'}, [...G].sort((a, b) => a[0] - b[0]).map(([c, D]) => { const {a, b, L} = D[0].rozmer, mena = [...new Set(D.map(q => q.meno))], on = vyber.cislo === c; return h('button', {type: 'button', trieda: on ? 'on' : '', 'data-cislo': c, title: mena.map(n => NAZOV[n]).join(', '), onclick: () => zvol(on ? {} : {druh: druhKusu(D[0]), cislo: c})}, h('b', {}, String(c)), h('span', {}, D.length + ' ×'), h('span', {}, a + ' × ' + b), h('span', {}, mm(L))); }))];
+    return [h('div', {trieda: 'rz-vypis'}, [...G].sort((a, b) => a[0] - b[0]).map(([c, D]) => { const {a, b, L} = D[0].rozmer, mena = [...new Set(D.map(q => nazovKusa(q, x)))], on = vyber.cislo === c; return h('button', {type: 'button', trieda: on ? 'on' : '', 'data-cislo': c, title: mena.join(', '), onclick: () => zvol(on ? {} : {druh: druhKusu(D[0]), cislo: c})}, h('b', {}, String(c)), h('span', {}, D.length + ' ×'), h('span', {}, a + ' × ' + b), h('span', {}, mm(L))); }))];
   }
   function vrstvy() {
     const L = vrstvySteny(x, vsetky, m.zadanie.skladby).filter(q => vModeli(q.v.k)), str = s => s === 'von' ? 'Zvonka · ' : 'Zvnútra · '; if (!L.length) return [];
     return [cast('Dosky a laty'), ...L.map(q => hodnota(str(q.strana) + q.v.m + ' ' + mm(q.t), q.plocha.toFixed(1).replace('.', ',') + ' m²')), ...plochyDosiek(m, vsetky, w.id).map(p => hodnota(str(p.strana) + 'kusov z ' + p.f.map(mm).join(' × '), String(kusyPlochy(p).length)))];
   }
   function riadkyKusu(q) {
-    const {a, b, L} = q.rozmer, [s0, s1] = rozsahKusu(q), posuvna = daSaPosunut(q), o = q.meno === 'preklad' && (w.otvory || []).find(y => q.kluc.startsWith(y.id + ':'));
-    return [cast(NAZOV[q.meno] + ' č. ' + C.get(q)), ...(posuvna ? [pole('Šírka', s1 - s0, 'mm', v => zmen(W => sirkaStojky(W, q, v)), {min: POLIA.b[0], max: 600}), pole('Od kraja', vpravo ? s0 - L0 : L1 - s1, 'mm', v => zmen(W => posunStojku(W, q, vpravo ? L0 + v : L1 - v - (s1 - s0))), {min: 0})] : [hodnota('Prierez', a + ' × ' + b)]),
+    const {a, b, L} = q.rozmer, [s0, s1] = rozsahKusu(q), posuvna = daSaPosunut(q), o = q.meno === 'preklad' && (w.otvory || []).find(y => q.kluc.startsWith(y.id + ':')), O = posuvna && susedneOsi(x, q), posunO = v => zmen(W => posunStojku(W, q, s0 + v));
+    return [cast(nazovKusa(q, x) + ' č. ' + C.get(q)), ...(posuvna ? [pole('Šírka', s1 - s0, 'mm', v => zmen(W => sirkaStojky(W, q, v)), {min: POLIA.b[0], max: 600}), pole('Od kraja', vpravo ? s0 - L0 : L1 - s1, 'mm', v => zmen(W => posunStojku(W, q, vpravo ? L0 + v : L1 - v - (s1 - s0))), {min: 0}), pole('Osovo vľavo', vpravo ? O.l : O.p, 'mm', v => posunO(vpravo ? v - O.l : O.p - v), {min: 0}), pole('Osovo vpravo', vpravo ? O.p : O.l, 'mm', v => posunO(vpravo ? O.p - v : v - O.l), {min: 0})] : [hodnota('Prierez', a + ' × ' + b)]),
       o ? pole('Výška', o.pr == null ? null : o.pr, 'mm', v => zmen(W => { zmenOtvor(W, o.id, y => { if (v) y.pr = v; else delete y.pr; }); }), {prazdne: true, min: 20, max: 1999, placeholder: mm(vyskaPrekladu(t, {...o, pr: null}))}) : null, hodnota('Dĺžka', mm(L)), hodnota('Hmotnosť', (a * b * L / 1e9 * t.hm).toFixed(1).replace('.', ',') + ' kg')];
   }
-  function riadkyTlacidiel(q) { return [q.rucna ? tlacidlo('Vrátiť podľa pravidiel', 'data-vrat-kus', () => { zvol({}); S.zmen(M => vratKus(M.prvky.find(p => p.id === w.id), q)); }) : null, q.meno === 'stojka' || q.vlastny ? h('button', {trieda: 'rp-zmaz', type: 'button', 'data-zmaz-kus': '', onclick: zmaz}, q.vlastny ? 'Zmazať' : 'Zmazať stojku') : null]; }
+  function riadkyTlacidiel(q) { return [q.rucna ? tlacidlo('Vrátiť podľa pravidiel', 'data-vrat-kus', () => { zvol({}); S.zmen(M => vratKus(M.prvky.find(p => p.id === w.id), q)); }) : null, q.meno === 'stojka' || q.vlastny ? h('button', {trieda: 'rp-zmaz', type: 'button', 'data-zmaz-kus': '', onclick: zmaz}, q.vlastny ? 'Zmazať' : 'Zmazať stĺpik') : null]; }
 }

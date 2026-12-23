@@ -7,12 +7,13 @@ import {h, s, vymen} from '../spolocne/ui.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
 import {drevaModelu} from '../model/dreva.js';
 import {odcitaj, skalar, plus, vObryse, jednotkovy} from '../model/rovina.js';
+import {kotySteny} from '../model/kotySteny.js';
 import {STENA, NASTROJE_STENY} from '../rez/stena.js';
 import {pudorys} from '../rez/pudorys.js';
 import {mm} from '../rez/kresba.js';
 import {UCHOP, ZNACKY} from './materialy.js';
 
-const M = 0.001, CHYT_PX = 10, DOSAH_PX = 9, DVOJKLIK_MS = 400, NIC = {druh: null, kus: null, cislo: null, uchop: null}, kopia = q => JSON.parse(JSON.stringify(q));
+const M = 0.001, NAD_STENOU = 250, CHYT_PX = 10, DOSAH_PX = 9, DVOJKLIK_MS = 400, NIC = {druh: null, kus: null, cislo: null, uchop: null}, kopia = q => JSON.parse(JSON.stringify(q));
 // kde lúč (v osiach steny: po stene, kolmo, hore) prvý raz vojde do dreva d – vzdialenosť po lúči alebo null
 export function zasahKusu({o, d: l}, {B, k0, k1}) {
   let naj = null; const daj = t => { if (t > 0 && (naj == null || t < naj)) naj = t; };
@@ -51,12 +52,13 @@ export function upravaSteny(plocha, {SC, stav: S, m3, id: prveId, moznosti, naZn
   let N = null;      // návrh nástroja pri kurzore
   const naBody = q => [q.s, q.z]; let strana = 0;      // strana = na ktorom líci bodky sú (pri otočení na druhú stranu sa prenesú)
   function navrchu() {
-    G.children.forEach(o => o.geometry.dispose()); G.clear(); strana = Math.sign(lic()); const U = nastroj === 'vyber' ? STENA.uchopy(x, vyber) : []; bodky(U.filter(q => q.kluc !== nadU).map(naBody), UCHOP.bod); bodky(U.filter(q => q.kluc === nadU).map(naBody), UCHOP.nad); bodky(body, UCHOP.bod);
+    G.children.forEach(o => o.geometry.dispose()); G.clear(); strana = Math.sign(lic()); const U = nastroj === 'vyber' ? STENA.uchopy(x, vyber) : []; bodky(U.filter(q => q.tichy && q.kluc !== nadU).map(naBody), UCHOP.stred); bodky(U.filter(q => !q.tichy && q.kluc !== nadU).map(naBody), UCHOP.bod); bodky(U.filter(q => q.kluc === nadU).map(naBody), UCHOP.nad); bodky(body, UCHOP.bod);
     const z = tah ? tah.znak : N && N.znak; if (z && z.druh && ZNACKY[z.druh]) bodky([z.p], ZNACKY[z.druh]); popisky(); SC.kresli();
   }
-  // kóty a popis pri kurzore – idú s obrazom po každom prekreslení
+  // osové kóty, kóty nástroja a popis pri kurzore – idú s obrazom po každom prekreslení
   function popisky() {
-    svg.replaceChildren(...(N && !N.chyba && !N.bod ? [...N.koty.map(([a, b]) => kota([a, N.kotyZ], [b, N.kotyZ])), N.zvislo ? kota([N.zvislo[2], N.zvislo[0]], [N.zvislo[2], N.zvislo[1]]) : null] : []).filter(Boolean));
+    const osi = nastroj === 'vyber' ? [x.tvar.S[0], ...kotySteny(x).osi, x.tvar.S[1]] : [], zOsi = x.tvar.vrch + NAD_STENOU;      // osové vzdialenosti nad stenou – menia sa aj počas ťahania
+    svg.replaceChildren(...osi.slice(1).map((v, i) => kota([osi[i], zOsi], [v, zOsi])).filter(Boolean), ...(N && !N.chyba && !N.bod ? [...N.koty.map(([a, b]) => kota([a, N.kotyZ], [b, N.kotyZ])), N.zvislo ? kota([N.zvislo[2], N.zvislo[0]], [N.zvislo[2], N.zvislo[1]]) : null] : []).filter(Boolean));
     const t = pisane ? pisane + ' mm' : tah ? tah.ciel && ((STENA.popis(x, tah.q) || '') + (tah.znak && tah.znak.popis ? ' · ' + tah.znak.popis : '')) : N && (N.chyba || N.popis); tip.hidden = !t || !posledny; if (tip.hidden) return; const r = plocha.getBoundingClientRect(); tip.textContent = t; tip.style.left = Math.min(posledny.clientX - r.left + 18, r.width - tip.offsetWidth - 8) + 'px'; tip.style.top = posledny.clientY - r.top + 16 + 'px';
   }
   function kresliBok() { tl.forEach(b => b.classList.toggle('on', b.dataset.usNastroj === nastroj)); if (bok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;
@@ -74,7 +76,7 @@ export function upravaSteny(plocha, {SC, stav: S, m3, id: prveId, moznosti, naZn
   function zmaz() { const v = vyber; vyber = {...NIC}; nad = null; if (v.druh) S.zmen(m => { if (v.kus) STENA.zmaz(m, x, v); else for (const k of [...new Set(x.dreva.filter(d => STENA.druhDreva(d) === v.druh && (!v.cislo || STENA.cislo(d, steny) === v.cislo)).map(d => d.kluc))]) STENA.zmaz(m, x, {druh: v.druh, kus: k}); }); }
 
   // ── bodka v ruke
-  function vezmi(q) { vyber = {...vyber, uchop: q.kluc}; tah = {q, x0: x, ciel: null, znak: null}; nadU = q.kluc; pisane = ''; navrchu(); }
+  function vezmi(q) { vyber = {...(q.vyber ? {...NIC, ...q.vyber} : vyber), uchop: q.kluc}; tah = {q, x0: x, ciel: null, znak: null}; nadU = q.kluc; pisane = ''; navrchu(); }
   function skus(a, b, chytit) { const m = kopia(S.p.model), v = STENA.zmena(m, tah.x0, tah.q, a, b, chytit); if (v === false) return false; const V = vybrate(); if (!nacitaj(m)) return false; tah.ciel = [a, b, chytit]; if (typeof v === 'string') V.add(v); m3.uprav({id, stav: d => V.has(d.kluc) ? 'vyber' : null}, m.prvky); return true; }
   function tahaj(ev) { const b = naRovine(ev); if (!b) return; if (ev.shiftKey) b[1] = tah.q.z; const C = STENA.prichyt(tah.x0, tah.q, b, dosah(b)); tah.znak = C; skus(C.p[0], C.p[1], 1); navrchu(); }
   function poloz() { const {q, x0, ciel} = tah; tah = null; pisane = ''; nadU = null; nacitaj(); if (!ciel) { ukaz(); return navrchu(); } const V0 = vyber; let v = null; S.zmen(m => { v = STENA.zmena(m, x0, q, ...ciel); }); if (typeof v === 'string') vyber = {...V0, kus: v, uchop: null}; vsetko(); }

@@ -27,8 +27,10 @@ export function akcie(A) {
   }
   const B = {
     vlozPohlad(co, pevna = null) {
-      const z = posledny(), v = {typ: 'pohlad', o: [0, 0], m: 50, c: null, skry: ['pomocna'], styl: z ? z.styl : 'cb', n: null, ...co}, G = A.G(v); if (G.chyba) { A.hlas(G.chyba); return null; }
-      const c = vyrezPohladu(G, v), {m, stred} = navrhMiesta({l: A.l(), vrstvy: A.vrstvy(), s: c[2] - c[0], v: c[3] - c[1], pevna}); v.m = m; naStred(v, G, stred); let id = null; A.zmen(l => { id = noveId(l.prvky, 'v'); l.prvky.push({id, ...v}); }); A.vyber([id]); return id;
+      const z = posledny(), v = {typ: 'pohlad', o: [0, 0], m: 50, c: null, skry: ['pomocna'], styl: z ? z.styl : 'cb', n: null, ...co}; let G = A.G(v); if (G.chyba) { A.hlas(G.chyba); return null; }
+      if (co.koty == null && G.x && G.x.p.typ === 'stena') { v.koty = true; if (G.x.von < 0) { v.obrat = true; G = A.G(v); } }      // drevená stena sa kótuje a vidno ju zvnútra ako na výrobnom výkrese
+      // kóty pohľadu zaberú na papieri miesto podľa mierky, preto sa miesto hľadá dvakrát
+      const c = vyrezPohladu(G, v), miesto = () => navrhMiesta({l: A.l(), vrstvy: A.vrstvy(), s: c[2] - c[0], v: c[3] - c[1], pevna, okolo: A.okolieKot(v)}); v.m = miesto().m; const {m, stred} = miesto(); v.m = m; naStred(v, G, stred); let id = null; A.zmen(l => { id = noveId(l.prvky, 'v'); l.prvky.push({id, ...v}); }); A.vyber([id]); return id;
     },
     // detail: tá istá rovina ako pôvodný pohľad, len výrez c a väčšia mierka; písmeno sa dá samo
     vlozDetail(v, c, kruh) {

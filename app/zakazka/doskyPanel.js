@@ -18,7 +18,7 @@ export function riadkyDosky(v, zmen, vyska = 0) {
 // keď sa doska reže alebo má vodorovný styk, vedľa je výška steny, pri ktorej ostane celá
 export function riadkyVysky(ram, v, nastav) {
   const f = formatDosky(v, ram), hr = v.vod ? f[0] : f[1], r = radyDosiek(ram, hr), rady = Array.from({length: r.rady}, (_, i) => mm(i < r.rady - 1 ? hr : r.zvysok)).join(' + '), cela = Math.abs(r.zvysok - hr) < 1, V = najblizsieVysky(ram, v.f || v.vod ? [1, 2, 3].map(n => n * hr) : undefined);
-  return [Object.assign(hodnota('Doska na výšku', cela ? rady + ' · presah ' + mm(r.dole) + ' / ' + mm(r.hore) : r.rady > 1 ? rady : mm(hr) + ' rezať na ' + mm(ram.H)), {title: `Doska na výšku – musí siahať aspoň ${PRESAH} mm na prah aj na vrch (sponka 15 mm od kraja dosky a 15 mm od hrany dreva); vodorovný styk potrebuje pod sebou priečnik`}),
+  return [Object.assign(hodnota('Doska na výšku', cela ? rady + ' · presah ' + mm(r.dole) + ' / ' + mm(r.hore) : r.rady > 1 ? rady : mm(hr) + ' rezať na ' + mm(ram.H)), {title: `Doska na výšku – musí siahať aspoň ${PRESAH} mm na dolný aj horný prah (sponka 15 mm od kraja dosky a 15 mm od hrany dreva); vodorovný styk potrebuje pod sebou rozperu`}),
     V.length ? h('div', {trieda: 'rp-r rp-segr rp-refr'}, h('span', {}, 'Celá pri výške'), h('div', {trieda: 'rp-seg'}, V.map(H => h('button', {type: 'button', 'data-vyska-na-dosku': H, title: 'výška steny ' + mm(H), onclick: () => nastav(H)}, mm(H))))) : null];
 }
 export function castOplastenia(strany, {skladba = false, zmen, vyska = 0, navyse = []}) {

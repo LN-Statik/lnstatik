@@ -1,10 +1,10 @@
 // Kam na list: najväčšie voľné miesto pre nový pohľad a najväčšia bežná mierka, ktorá sa doň zmestí; pri ťahaní prichytenie k okrajom, stredom a osiam iných pohľadov.
-// Vlastník: tento súbor (čistý výpočet); zvonka navrhMiesta({l, vrstvy, s, v (mm modelu), nazov, pevna? (daná mierka)}) → {m, stred: [x, y]}, miestoTabulky({l, vrstvy, s, v}) → [x, y] (ľavý horný roh), doRadov(l, pec, veci) → miesta po listoch, prichyt(ram, ciele, dosah) → {d: [dx, dy], ciary: [[A, B]…]}, cielePohladu(l, vrstvy, id) → ciele.
+// Vlastník: tento súbor (čistý výpočet); zvonka navrhMiesta({l, vrstvy, s, v (mm modelu), nazov, pevna? (daná mierka), okolo? ([vľavo, dole, vpravo, hore] mm papiera – kam siahajú kóty pohľadu)}) → {m, stred: [x, y]}, miestoTabulky({l, vrstvy, s, v}) → [x, y] (ľavý horný roh), doRadov(l, pec, veci) → miesta po listoch, prichyt(ram, ciele, dosah) → {d: [dx, dy], ciary: [[A, B]…]}, cielePohladu(l, vrstvy, id) → ciele.
 import {ramListu} from './peciatka.js';
 import {najblizsiaMierka} from './pohlad.js';
 import {rozsir, prekryv} from './tvary.js';
 
-const OKRAJ = 12, KRAJ = 20, NAZOV = 10, NADPIS = 14, NAJMENEJ = 40, DALSI = 60;      // mm: voľno okolo pohľadu (kóty), od kraja, keď je miesta dosť (dva rady kót), miesto na názov pod ním, pás názvu listu hore, menšie voľné miesto sa neberie; toľko musí vedľa ostať, aby sa tam zmestil ďalší pohľad
+const OKRAJ = 12, KRAJ = 20, NAZOV = 10, NADPIS = 14, NAJMENEJ = 40, DALSI = 60, PRI_KOTE = 4;      // mm: voľno okolo pohľadu (kóty), od kraja, keď je miesta dosť (dva rady kót), miesto na názov pod ním, pás názvu listu hore, menšie voľné miesto sa neberie; toľko musí vedľa ostať, aby sa tam zmestil ďalší pohľad; voľno za poslednou kótou
 // všetky najväčšie voľné obdĺžniky v ráme medzi prekážkami
 function volneMiesta([x0, y0, x1, y1], P) {
   const kraje = (a, b, L) => [...new Set([a, b, ...L.filter(v => v > a && v < b)])].sort((p, q) => p - q), X = kraje(x0, x1, P.flatMap(p => [p[0], p[2]])), Y = kraje(y0, y1, P.flatMap(p => [p[1], p[3]])), out = [];
@@ -13,12 +13,12 @@ function volneMiesta([x0, y0, x1, y1], P) {
 }
 const priestor = l => { const [a, b, c, d] = ramListu(l); return [a, b, c, l.nadpis ? d - NADPIS : d]; };      // miesto na pohľady – pod názvom hore
 const prekazky = vrstvy => vrstvy.filter(v => v.typ !== 'ram').map(v => rozsir(v.cely || v.ram, v.typ === 'pohlad' ? 4 : 2));
-export function navrhMiesta({l, vrstvy, s, v, nazov = true, pevna = null}) {
-  const cely = priestor(l), dole = nazov ? NAZOV : 0, treba = r => Math.max(s / Math.max(1, r[2] - r[0] - 2 * OKRAJ), v / Math.max(1, r[3] - r[1] - 2 * OKRAJ - dole)), P = prekazky(vrstvy), V = volneMiesta(cely, P).map(r => ({r, t: treba(r)})).sort((a, b) => a.t - b.t || b.r[3] - a.r[3] || a.r[0] - b.r[0]);
+export function navrhMiesta({l, vrstvy, s, v, nazov = true, pevna = null, okolo = [0, 0, 0, 0]}) {
+  const [ol, od, op, oh] = okolo.map(q => Math.max(OKRAJ, q + PRI_KOTE)), cely = priestor(l), dole = nazov ? NAZOV : 0, treba = r => Math.max(s / Math.max(1, r[2] - r[0] - ol - op), v / Math.max(1, r[3] - r[1] - od - oh - dole)), P = prekazky(vrstvy), V = volneMiesta(cely, P).map(r => ({r, t: treba(r)})).sort((a, b) => a.t - b.t || b.r[3] - a.r[3] || a.r[0] - b.r[0]);
   // bez iných pohľadov sa ráta celý rám nad pečiatkou; keď voľné miesto nestačí ani na mierku 1 : 500, pohľad ide do stredu listu v mierke podľa neho
   const naj = V[0] && V[0].t <= 500 ? V[0].r : cely, m = pevna || najblizsiaMierka(treba(naj)), [w, h] = [s / m, v / m];
   // keď vedľa ostane miesto na ďalší pohľad, ide k ľavému / hornému okraju voľného miesta, inak do jeho stredu
-  return {m, stred: [naj[2] - naj[0] - 2 * OKRAJ - w >= DALSI ? naj[0] + KRAJ + w / 2 : (naj[0] + naj[2]) / 2, naj[3] - naj[1] - 2 * OKRAJ - dole - h >= DALSI ? naj[3] - KRAJ - h / 2 : (naj[1] + dole + naj[3]) / 2]};
+  return {m, stred: [naj[2] - naj[0] - ol - op - w >= DALSI ? naj[0] + Math.max(KRAJ, ol) + w / 2 : (naj[0] + ol + naj[2] - op) / 2, naj[3] - naj[1] - od - oh - dole - h >= DALSI ? naj[3] - Math.max(KRAJ, oh) - h / 2 : (naj[1] + dole + od + naj[3] - oh) / 2]};
 }
 export function miestoTabulky({l, vrstvy, s, v}) {
   const cely = priestor(l), V = volneMiesta(cely, prekazky(vrstvy)).filter(r => r[2] - r[0] >= s + 10 && r[3] - r[1] >= v + 10).sort((a, b) => b[0] - a[0] || b[3] - a[3])[0]; return V ? [V[2] - s - 5, V[3] - 5] : [cely[0] + 10, cely[3] - 10];
