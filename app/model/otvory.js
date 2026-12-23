@@ -2,7 +2,7 @@
 //   stena.otvory [{id: 'o1', d: 'okno' | 'dvere', s (od bodu a steny po bližší okraj, mm po stene), w (šírka), h (výška), p (parapet – spodok nad spodkom steny), pr? (výška prekladu, inak podľa typu), ram? (orámovanie v drevenej stene, inak podľa typu – ramOtvoru.js), pk? (preklad v murovanej stene – preklady.js),
 //     kr (krídla: 1 | 2 | 0 = pevné okno / priechod bez dverí | 's' posuvné), zav ('a' | 'b' – pánty bližšie k začiatku / koncu steny), str (1 | −1 – otvára sa doľava / doprava od smeru a → b)}]
 //   Otvor má v appke vlastné id „stena:o1“ (dá sa vybrať sám). Rozmery sú svetlosť v stene (hrubý otvor); pri drevenej stene medzi krátkymi stojkami.
-// Vlastník: tento súbor; zvonka PONUKA {okno, dvere} → [[šírka, výška, parapet]…], idOtvoru, jeOtvor, rozlozOtvor, idyOtvorov, najdiOtvor(prvky, id) → {w, o} | null, platneOtvory(w), chybyOtvorov(w, od, po, vrch) → [{o, t}],
+// Vlastník: tento súbor; zvonka OTVOR, OTVOR_DNU, PONUKA {okno, dvere} → [[šírka, výška, parapet]…], idOtvoru, jeOtvor, rozlozOtvor, idyOtvorov, najdiOtvor(prvky, id) → {w, o} | null, platneOtvory(w), chybyOtvorov(w, od, po, vrch) → [{o, t}],
 //   medzeOtvoru(w, o, od, po) → [vľavo, vpravo] voľné miesto k susednému otvoru alebo ku koncu, zmenOtvor(w, id, fn), drzOtvory(prvky, fn) (stena sa predĺži alebo skráti a otvory ostanú na mieste),
 //   kvadre(w, od, po, vrch) → [{s0, s1, z0, z1}] hmota murovanej steny okolo otvorov, zmazOtvory, premenOtvor(prvky, id, f), kopirujOtvor(prvky, id, f) → id, useky(w, od, po) → plné časti steny medzi otvormi.
 import {posunKusy} from './kusySteny.js';
@@ -13,7 +13,7 @@ export const PONUKA = {
   okno: [[600, 600, 1800], [900, 1200, 1200], [1200, 1200, 1200], [1200, 1500, 900], [1500, 1500, 900], [2100, 1500, 900], [2400, 2400, 0]],
   dvere: [[700, 2100, 0], [800, 2100, 0], [900, 2100, 0], [1000, 2100, 0], [1600, 2100, 0]],
 };
-export const OTVOR = {okno: {w: 1200, h: 1500, p: 900, kr: 1}, dvere: {w: 900, h: 2100, p: 0, kr: 1}};      // predvolené rozmery nástrojov
+export const OTVOR = {okno: {w: 1200, h: 1500, p: 900, kr: 1}, dvere: {w: 1000, h: 2100, p: 0, kr: 1}}, OTVOR_DNU = {okno: {w: 900, h: 1200, p: 900}, dvere: {w: 900, h: 2100, p: 0}};      // predvolené rozmery nástrojov: obvodová stena, vnútorná stena
 const ODDEL = ':o', KRIDLA = [0, 1, 2, 's'], NAJMENEJ = 100;      // mm: menší otvor nemá zmysel
 export const idOtvoru = (w, o) => w.id + ':' + o.id, jeOtvor = id => typeof id === 'string' && id.includes(ODDEL), rozlozOtvor = id => { const i = id.indexOf(':'); return {stena: id.slice(0, i), otvor: id.slice(i + 1)}; };
 export const idyOtvorov = w => (w.otvory || []).map(o => idOtvoru(w, o));

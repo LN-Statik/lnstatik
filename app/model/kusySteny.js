@@ -7,7 +7,7 @@
 //   Koniec diagonály v stojke sa oprie o jej bližší bok (stojka sa mohla posunúť); koniec vzpery pri stojke, rozpere, parapete alebo preklade sa reže podľa nich, v spoločnom uzle dvoch vzpier na pokos (v polovici uhla), inde kolmo.
 //   Vodorovné kusy sa rátajú prvé. Vzpera sa ráta pred priečnikmi (priečnik ide od stojky po stojku a vzpera ho rozdelí), zapustená doska po nich (zárez majú aj ony).
 // Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka pridajKusy(r, {k, typ, L0, L1, v, von, otvory}) → rám r (ram.js) s kusmi navyše {vlastny: id, k0, k1, rozmer, zarezy?: [{B, k0, k1, pas}] (vybraté z líca), ocel?} a chybami {k: id, t, info?}, hlbkaKusu(x, typ, von) → [k0, k1],
-//   DRUHY_DIAGONAL, druhKusu(drevo), predvolene(d, dr, typ) → {v, t, str?}, uholOsi(a, b) → °, DOBRY_UHOL, MEDZNY_UHOL, platneKusy(K), pridajKus(w, kus) → id, zmenKus(w, id, fn), zmazVlastny(w, id), posunKusy(w, f), castiPasu(Q, pas) → [pod pásom, v ňom, nad ním], polia(x, z, v) → [[s0, s1]…] (medzery medzi stojkami vo výške z), obalKusu(B) → {s0, s1, z0, z1}. Kde diagonály dať, navrhne stuzenieSteny.js.
+//   DRUHY_DIAGONAL, druhKusu(drevo), predvolene(d, dr, typ) → {v, t, str?}, uholOsi(a, b) → °, DOBRY_UHOL, MEDZNY_UHOL, platneKusy(K), pridajKus(w, kus) → id, zmenKus(w, id, fn), zmazVlastny(w, id), posunKusy(w, f), castiPasu(Q, pas) → [pod pásom, v ňom, nad ním], polia(x, z, v) → [[s0, s1]…] (medzery medzi stojkami vo výške z), medziPrahmi(kusy, {zp, zv}, s) → [z0, z1] (voľná výška v mieste s aj po vlastných prahoch na sebe), obalKusu(B) → {s0, s1, z0, z1}. Kde diagonály dať, navrhne stuzenieSteny.js.
 import {orez, plocha, skalar, odcitaj, jednotkovy, dlzka, prienik} from './rovina.js';
 
 export const DRUHY_DIAGONAL = [['doska', 'Doska', 'zapustená do stĺpikov pri líci steny'], ['vzpera', 'Vzpera', 'na hrúbku rámu, stĺpiky sa okolo nej prerušia'], ['paska', 'Páska', 'oceľová na líci, drží len ťah – vždy do kríža']];
@@ -19,6 +19,11 @@ export const predvolene = (d, dr, typ) => d === 'vo' ? {v: {prah: typ.prah, vrch
 export const uholOsi = (a, b) => Math.atan2(Math.abs(b[1] - a[1]), Math.abs(b[0] - a[0])) * 180 / Math.PI;
 export const hlbkaKusu = (x, {h}, von) => x.k0 != null ? [x.k0, x.k1] : !x.sirka ? [-h / 2, h / 2] : x.strana === 2 ? [-x.sirka / 2, x.sirka / 2] : (x.strana === 0) === (von > 0) ? [h / 2 - x.sirka, h / 2] : [-h / 2, x.sirka - h / 2];
 
+// medzi dolnými a hornými prahmi v mieste s: vlastné prahy ležia na sebe, voľné miesto začína až nad posledným
+export function medziPrahmi(K, {zp, zv}, s) {
+  const P = K.filter(q => q.vlastny && (q.meno === 'prah' || q.meno === 'vrch')).map(q => ({meno: q.meno, ...obalKusu(q.B)})).filter(q => s >= q.s0 - E && s <= q.s1 + E), od = (meno, z, kraj, dalej) => { for (;;) { const q = P.find(x => x.meno === meno && Math.abs(x[kraj] - z) < 1); if (!q) return z; z = q[dalej]; } };
+  return [od('prah', zp, 'z0', 'z1'), od('vrch', zv, 'z1', 'z0')];
+}
 export const obalKusu = B => { const S = B.map(q => q[0]), Z = B.map(q => q[1]); return {s0: Math.min(...S), s1: Math.max(...S), z0: Math.min(...Z), z1: Math.max(...Z)}; };
 const obd = (s0, z0, s1, z1) => [[s0, z0], [s1, z0], [s1, z1], [s0, z1]], velke = B => B.length > 2 && Math.abs(plocha(B)) > MIN_PLOCHA, cezSeba = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > E;
 // pás šírky v okolo osi A → B: to, čo z mnohouholníka leží v ňom, pod ním a nad ním
@@ -32,7 +37,7 @@ export function pridajKusy(r, {k: K, typ, L0, L1, v, von, otvory = []}) {
   const hlbka = (t, str) => { if (!str || t >= h) return [-t / 2, t / 2]; return (str === 'von') === (von > 0) ? [h / 2 - t, h / 2] : [-h / 2, t - h / 2]; }, jeV = (x, H) => cezSeba(hlbkaKusu(x, typ, von), H), stojky = () => D.filter(x => x.meno === 'stojka');
   const daj = (k, meno, B, H, e, sirka, navyse = {}) => D.push({k: k.id, vlastny: k.id, meno, ...obalKusu(B), B, k0: H[0], k1: H[1], rozmer: rozmer(sirka, H[1] - H[0], poDlzke(B, e)), ...navyse}), cezOtvor = B => O.some(o => velke(prienik(B, o)));
   // koniec osi: na prahu, pod vrchom alebo v zadanej výške; vnútri stojky sa posunie na jej bok bližší druhému koncu
-  const koniec = (P, Q) => { const s = P[0], x = stojky().find(q => s > q.s0 + E && s < q.s1 - E); return [x ? (Q[0] > s ? x.s1 : x.s0) : s, P[1] === 'd' ? zp : P[1] === 'h' ? zv : P[1]]; };
+  const koniec = (P, Q) => { const s = P[0], x = stojky().find(q => s > q.s0 + E && s < q.s1 - E); return [x ? (Q[0] > s ? x.s1 : x.s0) : s, typeof P[1] === 'number' ? P[1] : medziPrahmi(D, r, s)[P[1] === 'd' ? 0 : 1]]; };
   const rovno = (k, A, B, e, a = true, b = true) => Q => { if (a && typeof k.a[1] === 'number') Q = orez(Q, -e[0], -e[1], skalar(e, A)); if (b && typeof k.b[1] === 'number') Q = orez(Q, e[0], e[1], -skalar(e, B)); return Q; };
   // miesta rozpier pred vzperami: vzpera sa o ne môže oprieť, hoci sa kreslia až po nej
   const rozpery = K.filter(q => q.d === 'pr').map(q => { const pol = (q.v || predvolene('pr', null, typ).v) / 2, [l, p, z] = medzera(q, pol, [-h / 2, h / 2]); return {s0: l, s1: p, z0: z - pol, z1: z + pol}; });
@@ -72,7 +77,7 @@ export function pridajKusy(r, {k: K, typ, L0, L1, v, von, otvory = []}) {
   function susedne(k, N, H) { return K.filter(q => q !== k && q.d === 'di' && q.dr === 'vzpera' && cezSeba(hlbka(q.t || h, q.str), H)).flatMap(q => { const A = koniec(q.a, q.b), B = koniec(q.b, q.a); return [[A, B], [B, A]].filter(([M]) => dlzka(odcitaj(M, N)) < DOTYK).map(q2 => q2[1]); }); }
   // svetlá medzera, v ktorej priečnik je: od stojky po stojku vo výške jeho pásu; miesto v stojke sa posunie vedľa nej
   function medzera(k, pol, H) {
-    const z = Math.max(zp + pol, Math.min(zv - pol, k.z)), V = D.filter(x => x.meno !== 'vzpera' && !x.ocel && x.meno !== 'doska' && jeV(x, H)).map(x => orez(orez(x.B, 0, 1, -(z + pol)), 0, -1, z - pol)).filter(velke).map(obalKusu); let {s} = k; const v0 = V.find(q => s > q.s0 - E && s < q.s1 + E); if (v0) s = v0.s1 + 1 < L1 ? v0.s1 + 1 : v0.s0 - 1;
+    const z = Math.max(zp + pol, Math.min(zv - pol, k.z)), V = D.filter(x => x.meno !== 'vzpera' && !x.ocel && x.meno !== 'doska' && jeV(x, H)).map(x => orez(orez(x.B, 0, 1, -(z + pol)), 0, -1, z - pol)).filter(velke).map(obalKusu); let {s} = k; for (let v0, zn = 1; (v0 = V.find(q => s > q.s0 - E && s < q.s1 + E)) && s > L0;) { if (zn > 0 && v0.s1 + 1 >= L1) zn = -1; s = zn > 0 ? v0.s1 + 1 : v0.s0 - 1; }      // viac stojok vedľa seba: až za poslednú z nich
     return [Math.max(L0, ...V.filter(q => q.s1 <= s).map(q => q.s1)), Math.min(L1, ...V.filter(q => q.s0 >= s).map(q => q.s0)), z];
   }
   function priecnik(k, sir, H) {

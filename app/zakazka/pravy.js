@@ -22,7 +22,8 @@ import {pridajBod} from './uchopyStrechy.js';
 import {jePlocha, rozlozPlochu, POLVALBA, presahHrany, nastavPresah} from '../model/strecha.js';
 import {jeKresba, dlzkaKresby, jeUzavreta, nazovCiary} from '../model/kresba.js';
 import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
-import {mmT, pole, dvojica, seg, cast, nadpis, spolocne} from './polia.js';
+import {mmT, pole, dvojica, prepinac, seg, cast, nadpis, spolocne} from './polia.js';
+import {rolaSteny} from '../model/rolaSteny.js';
 import {stylKresby} from './stylKresby.js';
 import {nastrojKrovu, vyberKrovu, castPomurnic} from './pravyKrov.js';
 import {nastrojDrevenej, vyberDrevenych, vyberTypuSteny} from './pravyStena.js';
@@ -112,9 +113,9 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
     const pocet = (n, jedno, viac) => vsetky > n ? viac + ' (' + n + ')' : jedno;      // nadpis časti: pri zmiešanom výbere s počtom
     if (W.length) {
       const jedna = (fn) => S.zmen(M => { const w = M.prvky.find(p => p.id === W[0].id); if (w) fn(M.prvky, w); });
-      const steny = fn => S.zmen(M => M.prvky.filter(p => jeW.has(p.id)).forEach(p => fn(M.prvky, p)));
+      const steny = fn => S.zmen(M => M.prvky.filter(p => jeW.has(p.id)).forEach(p => fn(M.prvky, p))), nosna = (w, L) => rolaSteny(w, L.filter(q => q.typ === 'stena'), S.p.model.typy).nosna;
       out.push(cast(pocet(W.length, 'Stena', 'Steny')), vyberTypuSteny(S.p.model, null, id => { if (id) S.zmen(M => { if (id === '+') id = novyTyp(M, typSteny(M.typy, 'DS1')).id; else if (!M.typy.some(t => t.id === id)) M.typy.push(JSON.parse(JSON.stringify(typSteny(M.typy, id)))); M.prvky.filter(p => W.some(w => w.id === p.id)).forEach(p => zmenTyp(M.prvky, M.typy, p, id)); }); }), seg('Kreslí sa', spolocne(W, w => w.ref || 'os'), REF, v => steny((L, p) => zmenLic(L, p, v))), ...riadkyMuriva({mat: spolocne(W, w => w.mat), t: spolocne(W, w => w.t), pk: spolocne(W, w => !!w.pk)}, {mat: v => steny((L, p) => { if (v) { if (!p.mat) p.pk = true; p.mat = v; } else { delete p.mat; delete p.pk; } }), t: v => steny((L, p) => zmenHrubku(L, p, v)), pk: v => steny((L, p) => { if (v) p.pk = true; else delete p.pk; })}),
-        dvojica('Hrúbka × výška', [['hrúbka', spolocne(W, w => w.t), v => steny((L, p) => zmenHrubku(L, p, v))], ['výška', spolocne(W, w => w.v), v => zmenSOdkvapom(p => { p.v = v; })]]), ...radyMuriva(W), ...pevnostMuriva(W, fn => steny((L, p) => fn(p))));
+        dvojica('Hrúbka × výška', [['hrúbka', spolocne(W, w => w.t), v => steny((L, p) => zmenHrubku(L, p, v))], ['výška', spolocne(W, w => w.v), v => zmenSOdkvapom(p => { p.v = v; })]]), ...radyMuriva(W), ...pevnostMuriva(W, fn => steny((L, p) => fn(p))), prepinac('Nosná', spolocne(W, w => nosna(w, S.p.model.prvky)), v => steny((L, p) => { delete p.nos; if (nosna(p, L) !== v) p.nos = v; })));
       if (W.length === 1) { const w = W[0]; out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => jedna((L, x) => posunKoniec(L, x, 'b', [x.a[0] + jednotkovy(odcitaj(x.b, x.a))[0] * v, x.a[1] + jednotkovy(odcitaj(x.b, x.a))[1] * v])))); }
       // posun steny rovnobežne (22. 12. používateľ: „nechcem šípky“): číslo so znamienkom + Enter, + k ľavému lícu, − k pravému (podľa smeru steny); napojené rohy idú so stenou
       if (W.length === 1) out.push(Object.assign(pole('Posunúť o', null, 'mm', v => { if (v) jedna((L, x) => posunRovnobezne(L, x, v)); }, {prazdne: true, min: -1e5, max: 1e5, placeholder: '±'}), {title: '+ k ľavému lícu, − k pravému (podľa smeru steny), Enter'}));

@@ -42,13 +42,13 @@ const zhodne = (A, B, f) => { const M = miesta(B), chyba = miesta(A).filter(a =>
 // kusy rámu sa neprekrývajú (obrys po výrezoch: porovná sa plocha spoločného prieniku obdĺžnikov so započítaným zapustením)
 const cezSeba = (R, zap = 0) => { const K = R.kusy, out = []; for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) { const a = K[i], b = K[j], s = Math.min(a.s1, b.s1) - Math.max(a.s0, b.s0), z = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0); if (s > 0.6 && z > 0.6 + ((a.meno === 'stojka') !== (b.meno === 'stojka') ? zap : 0)) out.push(a.k + '×' + b.k); } return out; };
 
-{ // plná stena 6 m: prah, vrch, rohové stojky, raster osí 625 od začiatku
-  const R = ram({konce: ['roh', 'roh']}), S = stojky(R).map(q => q.s0);
+{ // plná stena 6 m s hranolmi v rohoch (jeho výkresy): prah, vrch, rohové stojky, raster osí 625 od začiatku
+  const HR = {...AW, rohT: 'hranol'}, R = ram({typ: HR, konce: ['roh', 'roh']}), S = stojky(R).map(q => q.s0);
   chk('rám: rohové stojky 140 na koncoch', blizko(kus(R, 'ka').s1, 140) && blizko(kus(R, 'kb').s0, 5860));
   chk('rám: stojky v osiach rastra', S.filter(s => s > 0 && s < 5860).every(s => blizko((s + 30) % 625, 0) || blizko((s + 30) % 625, 625)) && stojky(R).length === 11, J(S));
   chk('rám: prah 60, vrch 140, stojka medzi nimi', kus(R, 'prah0.0.0').z1 === 60 && kus(R, 'vrch0.0').z0 === 2860 && kus(R, 'r1').z0 === 60 && kus(R, 'r1').z1 === 2860);
   chk('rám: bez chýb a bez prekrytia', !R.chyby.length && !cezSeba(R).length, J([R.chyby, cezSeba(R)]));
-  const Z = ram({konce: ['roh', 'roh'], typ: {...AW, zap: 5}}); chk('zapustenie: stojka dlhšia o 5 mm na oboch koncoch, prah má výrezy', blizko(kus(Z, 'r1').z0, 55) && blizko(kus(Z, 'r1').z1, 2865) && kus(Z, 'prah0.0.0').B.length > 40);
+  const Z = ram({konce: ['roh', 'roh'], typ: {...HR, zap: 5}}); chk('zapustenie: stojka dlhšia o 5 mm na oboch koncoch, prah má výrezy', blizko(kus(Z, 'r1').z0, 55) && blizko(kus(Z, 'r1').z1, 2865) && kus(Z, 'prah0.0.0').B.length > 40);
   const K = ram({smer: -1, r0: 6000}); chk('raster od konca steny', stojky(K).some(q => blizko(q.s0 + 30, 6000 - 625)));
 }
 { // okno: priebežná + krátka stojka, preklad na krátkych, parapet medzi nimi, skrátené stojky v rastri
@@ -69,7 +69,7 @@ const cezSeba = (R, zap = 0) => { const K = R.kusy, out = []; for (let i = 0; i 
   const U = ram({T: [{id: 's9', s: 3185, t: 120}]}); chk('raster: prekáža styk → stojka tesne vedľa kryje os 3125', blizko(kus(U, 'r5').s1, kus(U, 'ts9:0').s0) && kus(U, 'r5').s1 >= 3125 - 0.5, J([kus(U, 'r5'), kus(U, 'ts9:0')]));
   const V = ram({T: [{id: 's9', s: 3125, t: 120}]}); chk('raster: os krytá stykom → ďalšia stojka netreba', !kus(V, 'r5'));
   const W = ram({typ: IW, L1: 3000, T: [{id: 's9', s: 60, t: 120}]}); chk('styk pri konci steny: koncová stojka sa počíta, pridá sa jedna', kus(W, 'ts9:0') && !kus(W, 'ts9:1') && blizko(kus(W, 'ts9:0').s0, 45));
-  const X = ram({konce: ['roh', 'roh'], T: [{id: 's9', s: 70, t: 140}]}); chk('rohová stojka 140 stačí pre stenu, ktorá na roh dosadá', !X.kusy.some(q => q.k.startsWith('ts9')));
+  const X = ram({typ: {...AW, rohT: 'hranol'}, konce: ['roh', 'roh'], T: [{id: 's9', s: 70, t: 140}]}); chk('rohová stojka 140 stačí pre stenu, ktorá na roh dosadá', !X.kusy.some(q => q.k.startsWith('ts9')));
   const Y = ram({T: [{id: 's9', s: 2500, t: 120}], otvory: [otvor('o1', 'okno', 2000, 1500, 900, 1400)]}); chk('vnútorná stena v mieste okna = veta', Y.chyby.some(c => c.o === 'o1' && /vnútorná stena/.test(c.t)));
 }
 { // chyby otvorov
@@ -159,7 +159,7 @@ const R0 = (P, typy = []) => ramy(P, typy, PD), najdi = (R, id) => R.find(x => x
 }
 { // miesto okna: kóty k rohu domu zvonka, k priečnej stene zvnútra; nezmestí sa = null
   const P = [...dom(), vnut('s5', [4000, 0], [4000, 6000])], m = miesto(P, [], PD, P[0]), o = {id: 'o9', w: 1200, h: 1400, p: 900}; const von = odstupy(m, {...o, s: 1000}, -1), dnu = odstupy(m, {...o, s: 1000}, 1); chk('zvonka od rohu domu', von.l.d === 1070 && von.p.d === 9070 - 2200 && von.l.co === 'roh', J(von)); chk('zvnútra od líca steny po priečnu', dnu.l.d === 930 && dnu.p.d === 3940 - 2200 && dnu.p.co === 'stena', J(dnu));
-  chk('krok 10 od bližšej strany', (osad(m, o, 1003.7, {krok: 10, strana: -1}) + 70) % 10 === 0); chk('na kraji ostane miesto na stojky', osad(m, o, -500, {krok: 0}) === 130, String(osad(m, o, -500, {krok: 0}))); chk('okno nejde cez pripojenú priečnu stenu', [3300, 3700, 4100].every(s => { const q = osad(m, o, s, {krok: 0}); return q + 1200 <= 3880.5 || q >= 4119.5; }), J([3300, 3700, 4100].map(s => osad(m, o, s, {krok: 0})))); chk('okno širšie ako stena', osad(m, {...o, w: 9500}, 0, {}) === null); const p = potiahni(m, {...o, s: 1000}, 'p', 2500, {krok: 10}); chk('ťahanie kraja: druhý ostane', p.s === 1000 && p.w === 1500, J(p));
+  chk('krok 10 od bližšej strany', (osad(m, o, 1003.7, {krok: 10, strana: -1}) + 70) % 10 === 0); chk('na kraji ostane miesto na stojky', osad(m, o, -500, {krok: 0}) === 190, String(osad(m, o, -500, {krok: 0}))); chk('okno nejde cez pripojenú priečnu stenu', [3300, 3700, 4100].every(s => { const q = osad(m, o, s, {krok: 0}); return q + 1200 <= 3880.5 || q >= 4119.5; }), J([3300, 3700, 4100].map(s => osad(m, o, s, {krok: 0})))); chk('okno širšie ako stena', osad(m, {...o, w: 9500}, 0, {}) === null); const p = potiahni(m, {...o, s: 1000}, 'p', 2500, {krok: 10}); chk('ťahanie kraja: druhý ostane', p.s === 1000 && p.w === 1500, J(p));
   const X = stenaPod(P, {o: [2000, -5000, 5000], d: [0, 0.7, -0.5]}, () => 0); chk('stena pod kurzorom v 3D: najbližšia', X.w.id === 's1' && X.strana === -1, J([X.w.id, X.strana]));
 }
 { // murovaná stena s dverami a oknom: hmota okolo otvorov

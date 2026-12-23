@@ -26,20 +26,21 @@ function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = 
   const plne = [], stojka = (k, s0, s1, z0 = zp, z1 = zv, navyse) => { const x = {k, meno: 'stojka', s0, s1, z0, z1, ...navyse}; if (!preco.has(k)) kusy.push(x); return x; }, plna = (k, s0, s1, navyse) => { const x = stojka(k, s0, s1, zp, zv, navyse); if (!preco.has(k)) plne.push(x); return x; };
 
   // 1. konce: v rohu zostava podľa druhu rohu, inak jedna stojka; na krátkej stene, kde sa obe nezmestia, len krajné stojky
-  //   ploche = stojky naležato (len časť hrúbky, celú výšku), rebriky = miesta, za ktorými prídu rozpery
-  const ploche = [], rebriky = [], lezata = (k, s0, w, strana) => { if (!preco.has(k)) ploche.push([s0, s0 + w]); stojka(k, s0, s0 + w, zp, zv, {sirka: b, strana}); };
+  //   ploche = miesta, kam sa celá stojka nezmestí [s0, s1, kusy] (stojky naležato, odrezky v rohu), rebriky = miesta, za ktorými prídu rozpery
+  const ploche = [], rebriky = [], lezata = (k, s0, w, strana) => { const x = stojka(k, s0, s0 + w, zp, zv, {sirka: b, strana}); if (!preco.has(k)) ploche.push([s0, s0 + w, [x]]); };
   const zostava = k => { const q = typeof k === 'string' ? {druh: k, prva: true} : k; return q.druh === 'roh' ? zostavaRohu(q.typ || t.rohT || ROH0, {prva: q.prva, b, h: t.h, roh: t.roh, t2: q.t2 || t.h}) : [{od: 0, w: b}]; }, sirka = Z => Math.max(0, ...Z.map(q => q.od + q.w)), L = L1 - L0;
   let Z = konce.map(zostava); if (sirka(Z[0]) + sirka(Z[1]) > L) Z = L < 2 * b ? [[{od: 0, w: b}], []] : [[{od: 0, w: b}], [{od: 0, w: b}]];
   Z.forEach((C, i) => C.forEach((q, j) => { const s0 = i ? L1 - q.od - q.w : L0 + q.od, k = (i ? 'kb' : 'ka') + (j || ''); if (q.vlozky) return vlozky(k, s0, s0 + q.w); if (q.plocho) return lezata(k, s0, q.w, 1); plna(k, s0, s0 + q.w); if (q.rebrik) rebriky.push({k, od: i ? s0 - b : s0 + q.w, po: i ? s0 : s0 + q.w + b, strana: 1}); }));
   const kraj0 = L0 + sirka(Z[0]), kraj1 = L1 - sirka(Z[1]);
   // odrezky medzi dvoma stojkami: dole, v strede a hore
-  function vlozky(k, s0, s1) { const H = zv - zp, v = Math.min(VLOZKA, H / 3); [zp, zp + (H - v) / 2, zv - v].forEach((z, i) => kusy.push({k: k + ':' + i, meno: 'vlozka', s0, s1, z0: z, z1: z + v})); }
+  function vlozky(k, s0, s1) { const H = zv - zp, v = Math.min(VLOZKA, H / 3), Z = [zp, zp + (H - v) / 2, zv - v].map((z, i) => ({k: k + ':' + i, meno: 'vlozka', s0, s1, z0: z, z1: z + v})); kusy.push(...Z); if (Z.some(x => !preco.has(x.k))) ploche.push([s0, s1, Z]); }
 
   // 2. otvory: len tie, ktoré sa do steny naozaj zmestia; [za, zb] = pole medzi priebežnými stojkami, [h0, h1] = preklad, zvrch = nad čím stoja krátke stojky, zspod = pod čím stoja
-  const O = []; for (const o of [...otvory].sort((p, q) => p.s - q.s)) { const x0 = o.s, x1 = o.s + o.w, dole = o.p, hore = o.p + o.h, R = ramOtvoru(t, o), k = R.n * b, pred = O[O.length - 1];
+  const osi = osiRastra(t, L0, L1, r0, 1), O = []; for (const o of [...otvory].sort((p, q) => p.s - q.s)) { const x0 = o.s, x1 = o.s + o.w, dole = o.p, hore = o.p + o.h, R = ramOtvoru(t, o), k = R.n * b, pred = O[O.length - 1];
     if (x0 < L0 - E || x1 > L1 + E) { chyba(o, 'otvor je mimo steny'); continue; } if (x0 - k < kraj0 - E || x1 + k > kraj1 + E) { chyba(o, 'otvor je príliš blízko konca steny – nezmestí sa stĺpik'); continue; }
     if (pred && x0 < pred.x1 - E) { chyba(o, 'otvory idú cez seba'); continue; } if (pred && x0 - k < pred.zb - E) { chyba(o, 'otvory sú príliš blízko pri sebe – nezmestia sa stĺpiky'); continue; }
     if (hore > zv + E) { chyba(o, 'otvor je vyšší ako stena'); continue; } let pv = R.preklad ? vyskaPrekladu(t, o) : 0; if (hore + pv > zv + E) { chyba(o, 'preklad je vyššie ako vrch steny (chýba ' + mm(hore + pv - zv) + ')'); pv = zv - hore; }
+    if (!R.preklad && t.nos !== false && osi.some(([, a]) => a > x0 && a < x1)) chyba(o, 'v nosnej stene je otvor bez prekladu');
     const pa = dole > zp + E ? Math.min(R.pa * t.pa, dole - zp) : 0; if (pa && dole - zp < t.pa - E) chyba(o, 'pod parapetom nie je miesto na dolný prah');
     // priečky nad otvorom: pod prekladom len vtedy, keď sa tam aj s medzerou zmestia; pri preklade hore vyplnia miesto pod ním
     const volno = zv - hore - pv, medzera = R.preklad === 'otvor' ? R.m : 0, np = R.np && volno >= t.pa * R.np + medzera - E ? R.np * t.pa : 0, h0 = !pv ? null : R.preklad === 'vrch' ? zv - pv : hore + (np ? np + medzera : 0), nadPreklad = pv && R.preklad === 'otvor';
@@ -56,10 +57,10 @@ function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = 
     const [n0, n1] = q.pv ? [q.x0, q.x1] : [q.za, q.zb]; for (let j = 0; j * t.pa < q.np - E; j++) kusy.push({k: id + ':np' + (j || ''), meno: 'nadpriecka', s0: n0, s1: n1, z0: q.hore + j * t.pa, z1: q.hore + (j + 1) * t.pa});
     for (let j = 0; j * t.pa < q.pa - E; j++) kusy.push({k: id + ':pa' + (j || ''), meno: 'parapet', s0: q.x0, s1: q.x1, z0: Math.max(q.zspod, q.dole - (j + 1) * t.pa), z1: q.dole - j * t.pa}); });
 
-  // 2b. nosník v stene: pod ním stojky po jeho šírke (najmenej jedna), nad ním do vrchu steny tiež; priebežná stojka, ktorá mu stojí v ceste, sa pod ním skončí. Q = pole nosníka [q0, q1]
+  // 2b. nosník v stene: pod ním stojky po jeho šírke (najmenej jedna), nad ním do vrchu steny tiež; priebežná stojka, ktorá mu stojí v ceste, sa pod ním skončí, stojka naležato a odrezky v rohu mu ustúpia (dosku tam chytia stojky pod nosníkom). Q = pole nosníka [q0, q1]
   const Q = []; for (const x of kapsy) { if (x.z1 <= zp + E || x.z0 >= v - E || x.s1 <= L0 + E || x.s0 >= L1 - E) continue; const o = O.find(p => cez(p.za, p.zb, x.s0, x.s1)); if (o) { chyba(o.o, 'v mieste otvoru je nosník – má byť na preklade alebo vedľa'); continue; }
     const n = Math.max(1, Math.floor((x.s1 - x.s0 + E) / b)), od = Math.max(L0, Math.min(L1 - n * b, (x.s0 + x.s1 - n * b) / 2)), po = od + n * b, z = {...x, q0: Math.min(od, Math.max(L0, x.s0)), q1: Math.max(po, Math.min(L1, x.s1)), pod: [od, po]}; if (Q.some(p => cez(p.q0, p.q1, z.q0, z.q1))) continue;
-    const cesta = plne.filter(p => cez(p.s0, p.s1, z.q0, z.q1)); for (const p of cesta) { plne.splice(plne.indexOf(p), 1); p.z1 = Math.min(zv, x.z0); if (p.z1 - p.z0 < MIN_KUS) kusy.splice(kusy.indexOf(p), 1); } Q.push(z);
+    const cesta = plne.filter(p => cez(p.s0, p.s1, z.q0, z.q1)); for (const p of cesta) { plne.splice(plne.indexOf(p), 1); p.z1 = Math.min(zv, x.z0); if (p.z1 - p.z0 < MIN_KUS) kusy.splice(kusy.indexOf(p), 1); } for (const p of ploche.filter(p => cez(p[0], p[1], z.q0, z.q1))) { ploche.splice(ploche.indexOf(p), 1); p[2].forEach(y => { if (kusy.includes(y)) kusy.splice(kusy.indexOf(y), 1); }); } Q.push(z);
     for (let i = 0; i < n; i++) { const s = od + i * b, k = x.id + ':' + (x.zrk ? n - 1 - i : i); if (x.z0 - zp >= MIN_KUS && !cesta.some(p => cez(p.s0, p.s1, s, s + b))) stojka(k + 'd', s, s + b, zp, Math.min(zv, x.z0)); if (zv - x.z1 >= MIN_KUS) stojka(k + 'h', s, s + b, x.z1, zv); }
     for (const [k, s] of [[x.zrk ? 'kp' : 'kl', z.q0 - b], [x.zrk ? 'kl' : 'kp', z.q1]]) if (s >= L0 - E && s + b <= L1 + E && ![...plne.concat(cesta).map(p => [p.s0, p.s1]), ...O.map(p => [p.za, p.zb]), ...Q.filter(p => p !== z).map(p => [p.q0, p.q1])].some(([p, q]) => cez(p, q, s, s + b))) plna(x.id + ':' + k, s, s + b); }
 
@@ -68,7 +69,7 @@ function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = 
   const kratka = (q, [co, a, c, z0, z1], k, s, w, navyse) => { const s0 = Math.max(a, Math.min(c - w, s)); if (c - a < w - E || kratke.some(x => x.q === q && x.co === co && cez(x.s0, x.s1, s0, s0 + w))) return; if (!preco.has(k)) kratke.push({q, co, s0, s1: s0 + w}); stojka(k, s0, s0 + w, z0, z1, navyse); };
   const obsadene = () => [...plne.map(x => [x.s0, x.s1]), ...ploche, ...O.map(q => [q.za, q.zb]), ...Q.map(q => [q.q0, q.q1])], volne = (s, w) => s >= L0 - E && s + w <= L1 + E && !obsadene().some(([p, q]) => cez(p, q, s, s + w));
   // najbližšie voľné miesto pre drevo šírky w, ktoré malo začínať v s (tesne vedľa toho, čo prekáža)
-  const vedla = (s, w, najviac) => { if (volne(s, w)) return s; const K = obsadene().flatMap(([p, q]) => [p - w, q]).filter(x => Math.abs(x - s) <= najviac && volne(x, w)).sort((x, y) => Math.abs(x - s) - Math.abs(y - s)); return K.length ? K[0] : null; };
+  const vedla = (s, w, najviac) => { if (volne(s, w)) return s; const K = obsadene().flatMap(([p, q]) => [p - w, q]).filter(x => Math.abs(x - s) <= najviac + E && volne(x, w)).sort((x, y) => { const d = Math.abs(x - s) - Math.abs(y - s); return Math.abs(d) > E ? d : x - y; }); return K.length ? K[0] : null; };      // pri rovnosti bližšie k začiatku rastra
 
   for (const q of O) if (q.R.kr && q.x1 - q.x0 >= 2 * b) for (const P of polia(q)) if (P[0] === 'd') { kratka(q, P, q.o.id + ':dl', q.x0, b); kratka(q, P, q.o.id + ':dp', q.x1 - b, b); }      // krajné stojky pod parapetom
 
@@ -88,7 +89,7 @@ function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = 
 
   // 6. raster: zlúčené pásy dreva (dotýkajúce sa stojky) a či kryjú os
   const pasy = P => { const S = P.slice().sort((p, q) => p[0] - q[0]), out = []; for (const [p, q] of S) { const z = out[out.length - 1]; if (z && p <= z[1] + E) z[1] = Math.max(z[1], q); else out.push([p, q]); } return out; }, kryje = (P, a) => pasy(P).some(([p, q]) => a - p >= t.uz - E && q - a >= t.uz - E);
-  for (const [i, a] of osiRastra(t, L0, L1, r0, 1)) { const P = plne.map(x => [x.s0, x.s1]).concat(Q.map(x => x.pod)), q = O.find(p => a >= p.za - t.uz - E && a <= p.zb + t.uz + E);
+  for (const [i, a] of osi) { const P = plne.map(x => [x.s0, x.s1]).concat(Q.map(x => x.pod)), q = O.find(p => a >= p.za - t.uz - E && a <= p.zb + t.uz + E);
     if (!q) { if (kryje(P, a)) continue; const s = vedla(a - b / 2, b, b); if (s != null) plna('r' + i, s, s + b); continue; }
     for (const pole of polia(q)) { const [co, c0, c1] = pole, drevo = P.concat(co === 'd' || q.uzke ? [[q.za, q.x0], [q.x1, q.zb]] : [], kratke.filter(x => x.q === q && x.co === co).map(x => [x.s0, x.s1])); if (c1 - c0 >= b && !kryje(drevo, a)) kratka(q, pole, 'r' + i + co, a - b / 2, b); }
     // os tesne pri priebežnej stojke, ale mimo poľa otvoru: treba celú stojku z druhej strany

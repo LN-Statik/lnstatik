@@ -14,7 +14,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {noveId, PREDVOLENE} from '../projekt/model.js';
 import {plochyStrechy, nastavPresah, idyPloch} from '../model/strecha.js';
-import {typSteny} from '../model/typSteny.js';
+import {typSteny, vsetkyTypy} from '../model/typSteny.js';
+import {doplnNastroje, zapamatajNastroje} from './pamatStien.js';
 import {dosadRohy} from '../model/drevostena.js';
 import {jeOtvor, idyOtvorov, najdiOtvor} from '../model/otvory.js';
 import {navrhOtvoru, kotyUchopu} from './uchopyOtvorov.js';
@@ -65,7 +66,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, p
   const vybrane = new Set(), posluchaci = [], hlasenie = hlasenieNaPloche(plocha);
   const moznosti = {stena: {tvar: 'retaz', t: PREDVOLENE.stena.t, v: null, ref: posledneLice(), pom: true, ps: PREDVOLENE.stena.pom.s, pv: PREDVOLENE.stena.pom.v, mat: null, pk: true}, dstena: {tvar: 'retaz', tid: 'DS1', v: null, ref: posledneLice()}, strecha: {...PREDVOLENE.strecha, vyska: null}, vaznik: {tid: null, ...PREDVOLENE.vaznik}, krov: {tid: null, ...PREDVOLENE.krov}, vaznica: {...PREDVOLENE.vaznica}, panel: {...PREDVOLENE.panel}, kresba: Object.assign({}, STYL), srafa: {tvar: 'plocha', vzor: 'sikma', roz: 100, uhol: 0, hrubka: HRUBKY[0], farba: FARBY[1]}, ...JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(NP).map(([k, x]) => [k, x.moznosti || {}]))))};      // kresba = štýl čiar (aj kót a textov), srafa = ako sa kreslí (plocha = klik dovnútra, obrys = po bodoch), vzor šrafy, jej tenká čiara a farba
   const pomocky = Object.assign({prichytenie: true, orto: false, uhol: false, krok: 30}, volbyPomocok(Object.fromEntries(TYPY_PRICHYTENIA.map(([k, , zap]) => [k, zap]))));      // typy prichytenia a vodiace čiary si pamätá počítač
-  const ozvi = () => posluchaci.forEach(f => f()); S = S.plocha;      // zmena výkresov sa plochy netýka
+  doplnNastroje(moznosti, vsetkyTypy(S.p.model.typy)); const ozvi = () => posluchaci.forEach(f => f()); S = S.plocha;      // zmena výkresov sa plochy netýka
 
   // náhľad (rozpracovaný prvok, body, prichytenie)
   const nahlad = new THREE.Group(); SC.vrstva.add(nahlad);
@@ -360,7 +361,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, p
     nastroj(k) { if (k === nastroj) return; zavriVstup(); NS.zavri(); const veta = sVyberom(k) && NP[k].moze(ctxN(k)); if (veta) { hlasenie(veta); return; }
       koniecSteny(); nastroj = k; ST.zabudni(); vodiace = []; uchop = null; kroky = []; retaz = []; retazKot = []; smerRucne = null; zaciatok = null; UP.nad(null); m3.nad(null); if (k !== 'vyber' && k !== 'strecha' && !sVyberom(k)) poslednyPrikaz = k; else if (k === 'strecha') poslednyPrikaz = null; body = []; pisane = ''; kurzor = null; if (k !== 'vyber' && !sVyberom(k)) { vybrane.clear(); m3.vyber([]); } SC.kurzor(''); const U = NP[k] && NP[k].ukaz; if (U && U.some(d => Z.st.skryte.has(d))) Z.nastav(st => U.forEach(d => st.skryte.delete(d))); kresliNahlad(null); ozvi(); },
     aktivny: () => nastroj, moznosti, pomocky,
-    nastav(fn) { fn(moznosti, pomocky); zapamatajLice(stenaO().ref); ulozPomocky(pomocky);  kresliNahlad(posledny); ozvi(); },      // čiara steny: ďalšie kreslenie začne naposledy použitou
+    nastav(fn) { fn(moznosti, pomocky); zapamatajLice(stenaO().ref); zapamatajNastroje(moznosti); ulozPomocky(pomocky);  kresliNahlad(posledny); ozvi(); },      // čiara steny: ďalšie kreslenie začne naposledy použitou
     // ďalšie body do hotovej kóty / reťaze (tlačidlo v pravom paneli)
     pokracujKotu(id) { const p = S.p.model.prvky.find(x => x.id === id); if (!p) return; A.nastroj('kota'); retazKot = rad(S.p.model.prvky, id); body = [p.body[1].slice()]; kresliNahlad(null); },
     vybrane: () => [...vybrane],

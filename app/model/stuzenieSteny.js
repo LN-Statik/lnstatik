@@ -1,7 +1,7 @@
 // Stuženie drevenej steny vo vlastnej rovine: čo ju drží (doska OSB alebo preglejka, diagonály) a kam diagonály dať, keď dosku nemá. Rozhodnutia a zdroje: DREVODOM.md.
 // Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka navrhDiagonal(x, {dr, v, t}) → [kus steny…] (kusySteny.js), coDrzi(x, plochy) → {dosky: [strana…], diagonaly: počet, drzi, text} (plochy = plochyDosiek tejto steny), priecnikyPodStyk(x, plochy) → [kus steny…], stuzenie(x) → {useky: [[od, do, ráta sa]], dlzka}.
 import {useky} from './otvory.js';
-import {obalKusu, polia, predvolene, MEDZNY_UHOL, DOBRY_UHOL} from './kusySteny.js';
+import {obalKusu, medziPrahmi, polia, predvolene, MEDZNY_UHOL, DOBRY_UHOL} from './kusySteny.js';
 import {sponkyPlochy} from './dosky.js';
 
 const E = 0.3, TESNE = 40, NAJDALEJ = 7600, STRED = (DOBRY_UHOL[0] + DOBRY_UHOL[1]) / 2;      // mm; stojky tesne vedľa seba sú jeden blok; medzi stredmi susedných diagonál najviac 7,6 m; ° sklon, ku ktorému sa návrh blíži
@@ -22,7 +22,7 @@ export function priecnikyPodStyk(x, plochy) {
 
 // kde diagonály dať: pri oboch koncoch steny proti sebe (vo vrchu pri rohu, dole ďalej od neho), v dlhej stene aj medzi nimi, vždy v úseku bez otvoru a na stojkách; páska do kríža
 export function navrhDiagonal(x, {dr = 'doska', v = null, t = null} = {}) {
-  const {tvar: T, p: w} = x, H = T.zv - T.zp, [L0, L1] = T.S, S = x.dreva.filter(d => d.meno === 'stojka' && !d.vlastny).map(d => obalKusu(d.B)).filter(q => q.z1 - q.z0 > H * 0.9).sort((a, b) => a.s0 - b.s0).reduce((L, q) => { const p = L[L.length - 1]; if (p && q.s0 - p.s1 < TESNE) p.s1 = Math.max(p.s1, q.s1); else L.push({...q}); return L; }, []), ciel = H / Math.tan(STRED * Math.PI / 180), out = [], uhol = d => Math.atan2(H, d) * 180 / Math.PI, U = useky(w, L0, L1);
+  const {tvar: T, p: w} = x, [L0, L1] = T.S, [zd, zh] = medziPrahmi(x.dreva, T, (L0 + L1) / 2), H = zh - zd, S = x.dreva.filter(d => d.meno === 'stojka' && !d.vlastny).map(d => obalKusu(d.B)).filter(q => q.z1 - q.z0 > H * 0.9).sort((a, b) => a.s0 - b.s0).reduce((L, q) => { const p = L[L.length - 1]; if (p && q.s0 - p.s1 < TESNE) p.s1 = Math.max(p.s1, q.s1); else L.push({...q}); return L; }, []), ciel = H / Math.tan(STRED * Math.PI / 180), out = [], uhol = d => Math.atan2(H, d) * 180 / Math.PI, U = useky(w, L0, L1);
   const pridaj = (hore, dole) => { const o = {d: 'di', dr, ...(v ? {v} : {}), ...(t ? {t} : {})}; out.push({...o, a: [Math.round(dole), 'd'], b: [Math.round(hore), 'h']}); if (dr === 'paska') out.push({...o, a: [Math.round(hore), 'd'], b: [Math.round(dole), 'h']}); };
   // v úseku od začiatku (zn = 1) alebo od konca (−1): z rohu hore k stojke, pri ktorej je sklon najbližšie k stredu dobrého rozsahu
   const vUseku = ([a, b], zn) => { const V = S.filter(q => q.s0 >= a - E && q.s1 <= b + E); if (V.length < 2) return null; const od = zn > 0 ? V[0].s1 : V[V.length - 1].s0, K = V.map(q => zn > 0 ? q.s0 : q.s1).filter(s => zn * (s - od) > E && uhol(Math.abs(s - od)) >= MEDZNY_UHOL[0] && uhol(Math.abs(s - od)) <= MEDZNY_UHOL[1]).sort((p, q) => Math.abs(Math.abs(p - od) - ciel) - Math.abs(Math.abs(q - od) - ciel)); return K.length ? [od, K[0]] : null; };

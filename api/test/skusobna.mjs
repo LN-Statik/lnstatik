@@ -1,6 +1,6 @@
 // Skúšobňa: celá obrazovka zákazky v prehliadači nad zadaným modelom – bez prihlásenia a bez servera (rýchla skúška kreslenia a snímky).
 //   Súbor projektu nahradí model v pamäti, ostatné je skutočná appka (lišty, panely, 2D aj 3D). Žiadne skutočné dáta zákaziek do repa.
-// Zvonka: skusobna({model, sirka, vyska, pohlad}) → {p (stránka), chyby [chyby v konzole], model() , nastroj(k), pohlad('2d' | '3d'), px([x, y], z) → [x, y] na obrazovke, klik([x, y], z, volby), pohyb([x, y], z), klaves(k), pis(text), vyber(ids), vybrane(), cely(), snimka(cesta), pockaj(ms), zavri()}; body v mm, z = výška v mm.
+// Zvonka: skusobna({model, sirka, vyska, pohlad}) → {p (stránka), chyby [chyby v konzole], model() , nastroj(k), pohlad('2d' | '3d'), px([x, y], z) → [x, y] na obrazovke, klik([x, y], z, volby), pohyb([x, y], z), klaves(k), pis(text), vyber(ids), vybrane(), cely(), snimka(cesta), pockaj(ms), zavri(), pohladSteny(id) → {px(s, z), pohyb(s, z), klik(s, z), nastroj(k), text() (pravý panel)} – pohľad na drevenú stenu, s po stene od bodu a, z od jej spodku}; body v mm, z = výška v mm.
 import http from 'http'; import {readFileSync, existsSync} from 'fs'; import path from 'path'; import puppeteer from 'puppeteer-core';
 const KOREN = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const TYP = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml'};
@@ -30,6 +30,12 @@ export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = 
   const S = {p, chyby, px, pockaj, zavri, model: () => p.evaluate(() => window.__P.S.p.model), nastroj: k => p.evaluate(k => window.__P.K.nastroj(k), k), vyber: ids => p.evaluate(i => window.__P.K.vyber(i), ids), vybrane: () => p.evaluate(() => window.__P.K.vybrane()),
     async pohyb(b, z) { await p.mouse.move(...await px(b, z)); await pockaj(40); }, async klik(b, z, volby) { await S.pohyb(b, z); await p.mouse.click(...await px(b, z), volby); await pockaj(60); },
     klaves: k => p.keyboard.press(k), pis: t => p.keyboard.type(t), async pohlad(k) { await p.click(`button[title^="${k.toUpperCase()} –"]`); await pockaj(500); },
+    async pohladSteny(id) {
+      await S.vyber([id]); await pockaj(150); await p.click('[data-pohlad-steny]'); await pockaj(450);
+      // miesto na obrazovke podľa nakresleného dolného prahu (body mnohouholníka sú v poradí obrysu kusa)
+      const px = (s, z) => p.evaluate(async (id, s, z) => { const {drevaModelu} = await import('/app/model/dreva.js'), m = window.__P.S.p.model, x = drevaModelu(m.prvky, m.typy, m.podlazia).find(q => q.p.id === id), d = x.dreva.find(q => q.meno === 'prah'), {B} = d, P = document.querySelector(`.rz-prut[data-kus="${d.kluc}"]`).getAttribute('points').split(' ').map(t => t.split(',').map(Number)), r = document.querySelector('.rz-obr').getBoundingClientRect(), k = i => { const j = B.findIndex(b => b[i] !== B[0][i]); return (P[j][i] - P[0][i]) / (B[j][i] - B[0][i]); }; return [r.left + P[0][0] + (s - B[0][0]) * k(0), r.top + P[0][1] + (z + x.tvar.z0 - B[0][1]) * k(1)]; }, id, s, z), hyb = async (s, z) => { const q = await px(s, z); await p.mouse.move(q[0] - 3, q[1]); await p.mouse.move(...q); await pockaj(60); return q; }, klik = async (s, z, o) => { await p.mouse.click(...await hyb(s, z), o); await pockaj(140); };
+      return {px, pohyb: hyb, klik, async nastroj(k) { await p.click(`[data-rez-nastroj=${k}]`); await pockaj(80); }, text: () => p.$eval('.rz .rp', e => e.textContent)};
+    },
     async cely() { await p.click('[data-pohlad=cely]'); await pockaj(600); }, async snimka(cesta) { await p.screenshot({path: cesta}); return cesta; }};
   return S;
 }

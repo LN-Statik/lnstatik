@@ -19,6 +19,7 @@ import {vrstvySteny} from '../model/oplastenie.js';
 import {plochyDosiek, kusyPlochy} from '../model/dosky.js';
 import {vModeli} from '../model/latky.js';
 import {typSteny} from '../model/typSteny.js';
+import {zapamatajNastroje} from '../zakazka/pamatStien.js';
 import {riadokVzoru, mriezkaVzorov, nazovVzoru} from '../zakazka/vzoryStien.js';
 import {mm} from './kresba.js';
 
@@ -26,7 +27,7 @@ let odVonku = false; export const zvonka = () => odVonku;
 
 export function panelSteny({S, x, vyber, vsetky, nastroj, moznosti, obnov, cely, zvol, zmaz}) {
   const m = S.p.model, w = x.p, t = x.typ, [L0, L1] = x.tvar.S, vpravo = (odVonku ? -x.von : x.von) > 0, C = cislaKusov(vsetky), zmen = fn => { let kus = null; S.zmen(M => { kus = fn(M.prvky.find(p => p.id === w.id)); }); if (kus) zvol({druh: 'stojka', kus}); }, out = [nadpis('Drevená stena', x.znacka)];
-  if (nastroj === 'stojka') return out.concat([cast('Nový stĺpik'), hodnota('Rozmer', t.b + ' × ' + t.h)]); if (jeKusom(nastroj)) return out.concat(riadkyNastrojaKusu(nastroj, x, obnov)); if (nastroj === 'vystuz') return out.concat(riadkyVystuze(x, obnov)); if (nastroj === 'okno' || nastroj === 'dvere') return out.concat(panelNastroja(nastroj, moznosti[nastroj], fn => { fn(moznosti[nastroj]); obnov(); })).filter(Boolean);
+  if (nastroj === 'stojka') return out.concat([cast('Nový stĺpik'), hodnota('Rozmer', t.b + ' × ' + t.h)]); if (jeKusom(nastroj)) return out.concat(riadkyNastrojaKusu(nastroj, x, obnov)); if (nastroj === 'vystuz') return out.concat(riadkyVystuze(x, obnov)); if (nastroj === 'okno' || nastroj === 'dvere') return out.concat(panelNastroja(nastroj, moznosti[nastroj], fn => { fn(moznosti[nastroj]); zapamatajNastroje(moznosti); obnov(); }, t.pred === 'AW' ? 'von' : 'dnu'));
   if (vyber.druh === 'otvor' && vyber.kus) return out.concat(vyberOtvorov({S, m, konce: vpravo ? ['Vľavo', 'Vpravo'] : ['Vpravo', 'Vľavo']}, [w.id + ':' + vyber.kus], false), [h('button', {trieda: 'rp-zmaz', type: 'button', 'data-zmaz-kus': '', onclick: zmaz}, 'Zmazať')]);
   const d = vyber.kus && x.dreva.find(q => q.kluc === vyber.kus); if (d) return out.concat(d.vlastny ? riadkyVlastneho({x, d, cislo: C.get(d), zmen: fn => S.zmen(M => zmenKus(M.prvky.find(p => p.id === w.id), d.vlastny, fn)), doKriza: () => S.zmen(M => { const {id, a, b, ...o} = w.k.find(q => q.id === d.vlastny); pridajKus(M.prvky.find(p => p.id === w.id), {...o, a: [b[0], a[1]], b: [a[0], b[1]]}); })}) : riadkyKusu(d), riadkyTlacidiel(d), d.vlastny ? [] : vzorKusu(d)).filter(Boolean);
   for (const c of x.chyby) if (!c.info) out.push(h('div', {trieda: 'rp-kol'}, c.t[0].toUpperCase() + c.t.slice(1) + '.'));

@@ -4,9 +4,10 @@ import {ulozeny, pristup, projektyZPriecinka} from '../spolocne/priecinok.js';
 import {zbal, rozbal, PRIPONA} from './subor.js';
 import {novyProjekt, menoPriecinka, platneCislo, doplnModel} from './model.js';
 import {platneRezivo} from '../model/delenie.js';
-import {posledneRezivo} from '../spolocne/skratky.js';
+import {posledneRezivo, posledneSteny} from '../spolocne/skratky.js';
+import {platneTypyStien} from '../model/typSteny.js';
 
-const zoSkladu = p => { const r = posledneRezivo(); if (r) p.model.rezivo = platneRezivo(r); };      // nový projekt začne s naposledy nastaveným skladom reziva
+const zoSkladu = p => { const r = posledneRezivo(); if (r) p.model.rezivo = platneRezivo(r); p.model.typy.push(...platneTypyStien(Object.values(posledneSteny().typy || {}))); };      // nový projekt začne s naposledy nastaveným skladom reziva a typmi drevených stien
 
 const existuje = async (d, meno, druh) => { try { await (druh === 'file' ? d.getFileHandle(meno) : d.getDirectoryHandle(meno)); return true; } catch (e) { if (e && e.name === 'NotFoundError') return false; throw e; } };
 async function zapis(f, bajty) { const w = await f.createWritable(); try { await w.write(bajty); await w.close(); } catch (e) { await w.abort(); throw e; } }

@@ -313,7 +313,9 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-uzol.obrys{fill:#4468B4;stroke:#D9D5CC}
 .rz-uzol.spolocny{fill:#B8364B;stroke:#F3E4E2}
 .rz-uzol.stred{fill:#16181B;stroke:#7FA6F5}
+.rz-uzol.tichy{fill:#4468B4;stroke:none}
 .rz-uzol.nad,.rz-uzol.on{stroke:#fff;stroke-width:2.6}
+.rz-uzol.tichy.nad{r:3px;stroke-width:1.6}
 .rz-pom.on{fill:#C8D2E1;stroke:#5A6472}
 .rz-obr:not(.kresli) .rz-pom:not(.on):hover{fill:#B9B9B6}
 .mimo{opacity:.3;pointer-events:none}

@@ -26,7 +26,7 @@ function nastrojSteny({k, kluc, zaklad, ktore, zle, popis, riadky, hodnoty, ukaz
     moznosti: {v: kopia(zaklad), nosna: NOSNA}, bezCiary: true, volny: true, ukaz,
     panel(c) { const daj = fn => c.K.nastav(M => fn(M[kluc])); return [...riadky(hodnoty(f => f(c.o.v)), fn => daj(o => fn(o.v)), c.m), cast('Enter = všetky nosné'), pole('Vnútorné od hrúbky', c.o.nosna, 'mm', v => daj(o => { o.nosna = v; }))]; },
     navrh(c) { const X = podKurzorom(c, () => true); if (!X) return {chyba: 'Ukáž na stenu.'}; if (!ktore(X.w)) return {chyba: zle}; const zap = JSON.stringify(X.w[k]) !== JSON.stringify(c.o.v); return {prvky: uloz(c, [X.w], zap), ids: [], nad: X.w.id, hotovo: true, popis: popis(c, X.w) + (zap ? '' : ' – zrušiť')}; },
-    enter(c) { const W = nosneSteny(stenyPodlazia(c, () => true), c.o.nosna).filter(ktore); return W.length ? {prvky: uloz(c, W, true), ids: [], hotovo: true, popis: ''} : {chyba: 'Na podlaží nie je žiadna nosná stena.'}; },
+    enter(c) { const W = nosneSteny(stenyPodlazia(c, () => true), c.o.nosna, c.m.typy).filter(ktore); return W.length ? {prvky: uloz(c, W, true), ids: [], hotovo: true, popis: ''} : {chyba: 'Na podlaží nie je žiadna nosná stena.'}; },
   };
 }
 const veniec = nastrojSteny({k: 'ven', kluc: 'veniec', zaklad: VENIEC0, ktore: jeMurovana, zle: 'Veniec patrí na murovanú stenu.', ukaz: ['veniec'], riadky: (h0, daj) => [cast('Veniec'), ...riadkyVenca(h0, daj)], hodnoty: hodnotyVenca,

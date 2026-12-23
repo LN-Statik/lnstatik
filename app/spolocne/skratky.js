@@ -35,3 +35,5 @@ export const posledneRezivo = () => citaj().rezivo || null;      // rezivo (skla
 export function zapamatajRezivo(r) { const o = citaj(); o.rezivo = r; zapis(o); }
 export const posledneKrov = () => citaj().krov || null;      // rozmery a rozostupy, s ktorými sa naposledy kreslil krov (obsah určuje app/zakazka/pamatKrovu.js)
 export function ulozKrov(k) { const o = citaj(); o.krov = k; zapis(o); }
+export const posledneSteny = () => { const s = citaj().steny; return s && typeof s === 'object' ? s : {}; };      // typy drevených stien, naposledy kreslený typ a rozmery okien a dverí (obsah určuje app/zakazka/pamatStien.js)
+export function ulozSteny(s) { const o = citaj(); o.steny = s; zapis(o); }

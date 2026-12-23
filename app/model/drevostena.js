@@ -69,7 +69,7 @@ export function dosadRohy(prvky, len = null) { for (const {w, k, o, kO} of rohyD
 export function prehod(w, k, o, kO) { w.rohy = {...w.rohy, [k]: 'p'}; o.rohy = {...o.rohy, [kO]: 's'}; }
 
 // iný typ: hrúbka podľa neho (na mieste ostáva čiara, po ktorej sa kreslila), ručné úpravy rámu ostávajú; tid null = murovaná stena
-export function zmenTyp(prvky, typy, w, tid, t = null) { if (tid) { w.tid = tid; w.pom = null; } else for (const k of ['tid', 'c', 'rohy', 'rk', 'ro', 'st', 'bez', 'k', 'von', 'op']) delete w[k]; zmenHrubku(prvky, w, t || typSteny(typy, tid).h); ocislujSteny(prvky, typy); }
+export function zmenTyp(prvky, typy, w, tid, t = null) { if (tid) { w.tid = tid; w.pom = null; } else for (const k of ['tid', 'c', 'rohy', 'rt', 'rk', 'ro', 'st', 'bez', 'k', 'von', 'op']) delete w[k]; zmenHrubku(prvky, w, t || typSteny(typy, tid).h); ocislujSteny(prvky, typy); }
 
 export function upravTyp(m, id, fn) { let t = m.typy.find(x => x.id === id); if (!t) m.typy.push(t = JSON.parse(JSON.stringify(typSteny(m.typy, id)))); const h = t.h; fn(t); if (t.h !== h) for (const w of m.prvky.filter(p => p.tid === id && p.typ === 'stena')) zmenHrubku(m.prvky, w, t.h); ocislujSteny(m.prvky, m.typy); }
 export function novyTyp(m, vzor) { const n = Math.max(...vsetkyTypy(m.typy).map(t => +t.id.slice(2))) + 1, t = {...JSON.parse(JSON.stringify(vzor)), id: PREDPONA_STENY + n, n: (vzor.n.replace(/ \d+$/, '') + ' ' + n).slice(0, 40)}; m.typy.push(t); return t; }

@@ -1,6 +1,6 @@
 // Pohľad na drevenú stenu – jeden z druhov okna Rez (rez.js: posun, priblíženie, výber, ťahanie, klávesy, malý pôdorys). Rám s číslami kusov a kótami ako na výrobnom výkrese, úpravy priamo v ňom.
 //   Pozerá sa zvnútra (stena sa v okne zrkadlí podľa vonkajšej strany). Kóty (model/kotySteny.js): hore osové vzdialenosti stojok a pod nimi svetlé medzery, dole skrátené stojky, otvory a celá dĺžka, vľavo rám a osi priečnikov, vpravo výšky otvorov.
-//   Každý kus, ktorým sa dá hýbať, má bodku (23. 12. používateľ: „mohli by mať body, čím by som ich vedel posúvať“): chytiť, posunúť, pustiť; vybraté okno a dvere majú aj šírku, výšku a parapet. Ručné zmeny rámu: model/upravyRamu.js (modrý obrys), otvory: model/otvory.js.
+//   Každý kus, ktorým sa dá hýbať, má bodku (23. 12. používateľ: „mohli by mať body, čím by som ich vedel posúvať“, „daj ich menšie, nech to tam moc neruší“ – drobná, zväčší sa až pod kurzorom): chytiť, posunúť, pustiť; vybraté okno a dvere majú aj šírku, výšku a parapet. Ručné zmeny rámu: model/upravyRamu.js (modrý obrys), otvory: model/otvory.js.
 // Vlastník: tento súbor; zvonka NASTROJE_STENY (tlačidlá v lište rezu), STENA (rovnaké rozhranie ako ostatné druhy v druhy.js, navyše vybraty(x, výber, steny) → (drevo) → je vybraté?, zrkadlo, okraj, kresli, prichyt, popis, zmaz, nastroje, panel – opis v rez.js). Panel: stenaBok.js.
 import {s} from '../spolocne/ui.js';
 import {siet, kota, kotaZ, text, mm} from './kresba.js';
@@ -49,7 +49,7 @@ function kresli(x, V, D, {vyber, filter, vsetky, nastroj}) {
   const lavy = Math.min(X(L0), X(L1)), pravy = Math.max(X(L0), X(L1)), vysky = (Z, px) => Z.slice(1).map((z, i) => z - Z[i] > 1 ? kotaZ(V, Z[i], z, px, zmesti(z - Z[i])) : null);
   out.push(...vysky(R.vysky, lavy - RAD * k), ...vysky([t.z0, t.vrch], lavy - 2 * RAD * k), ...(R.rozpery.length ? vysky([t.z0, ...R.rozpery, t.vrch], lavy - 3 * RAD * k) : [])); [...new Set(O.map(o => o.p + '|' + (o.p + o.h)))].slice(0, 4).forEach((q, i) => { const [p, h] = q.split('|').map(Number); out.push(...vysky([t.z0, ...(p > 0 ? [t.z0 + p] : []), t.z0 + h, t.vrch], pravy + (i + 1) * RAD * k)); });
   for (const o of O) { const z = t.z0 + o.p, px = Math.min(X(o.s), X(o.s + o.w)); if (o.w * k > 46) out.push(kota(V, o.s, o.s + o.w, Y(z + Math.min(220, o.h / 4)), zmesti(o.w))); if (o.h * k > 60 && o.w * k > 46) out.push(kotaZ(V, z, z + o.h, px + Math.min(26, o.w * k / 4), zmesti(o.h), true)); }
-  if (!vklada) for (const q of D.uchopy(x, vyber, filter)) out.push(s('circle', {cx: X(q.s), cy: Y(q.z), r: q.tichy ? 2.8 : 3.2, class: 'rz-uzol ' + (q.tichy ? 'stred' : 'obrys') + (vyber.uchop === q.kluc ? ' on' : ''), 'data-uzol': q.kluc}));
+  if (!vklada) for (const q of D.uchopy(x, vyber, filter)) out.push(s('circle', {cx: X(q.s), cy: Y(q.z), r: q.tichy ? 1.4 : 3, class: 'rz-uzol ' + (q.tichy ? 'tichy' : 'obrys') + (vyber.uchop === q.kluc ? ' on' : ''), 'data-uzol': q.kluc}));
   return out.filter(Boolean);
 }
 
