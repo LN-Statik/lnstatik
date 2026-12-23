@@ -1,6 +1,6 @@
 // Model projektu na ploche (jedna scéna pre 2D aj 3D): steny, pomúrnice, strešné roviny. Model v mm, scéna v m.
 // Prestavia sa pri každej zmene modelu alebo zobrazenia (modely sú malé – jednoduché a bez chýb). Vzhľad (materiály, hrany) je v materialy.js.
-// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), nad(id), docasne(prvky, zvyrazni, typy?), pohlad(k), obal(ids?) (celý model alebo len tieto prvky), zrus()}.
+// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie) → {objekty() (dajú sa vybrať), vyber(ids), nad(id), docasne(prvky, zvyrazni, typy?), krov() (drevá na ploche aj s náhľadom), dreva() (drevá modelu bez náhľadu), pohlad(k), obal(ids?) (celý model alebo len tieto prvky), zrus()}.
 //   docasne = náhľad počas úpravy / kreslenia: plocha ukáže tieto prvky namiesto modelu (zvýraznené ako vybraté); null = späť na model.
 import * as THREE from '../vendor/three.module.min.js';
 import {obrys} from '../model/obrys.js';
@@ -64,13 +64,13 @@ export function model3d(SC, S, Z) {
     if (!c) { c = mat.clone(); c.transparent = true; c.opacity = (mat.opacity == null ? 1 : mat.opacity) * (1 - pr / 100); c.depthWrite = false; KOPIE.set(k, c); } return c; };
   // telesá, väzníky a prieniky sa počítajú len pri zmene modelu alebo náhľadu, nie pri každom pohybe kurzora
   let vypocet = null, docasneT = null, zaklad = null;      // zaklad = výpočet samotného modelu (návrat z náhľadu ho nepočíta znova)
-  const pocitaj = (prvky, m, zPod) => { if (vypocet) return vypocet; if (!docasneP && zaklad) return vypocet = zaklad; const vsetky = telesaModelu(prvky, zPod), V = drevaModelu(prvky, docasneT || m.typy, m.podlazia);
-    vypocet = {vsetky, V, kol: new Set(Z.st.kolizie ? kolizieTelies(vsetky, V).flatMap(k => [k.a, k.b]) : [])}; if (!docasneP) zaklad = vypocet; return vypocet; };
+  const spocitaj = (prvky, typy) => { const m = S.p.model, vsetky = telesaModelu(prvky, id => (m.podlazia.find(x => x.id === id) || m.podlazia[0]).z), V = drevaModelu(prvky, typy, m.podlazia); return {vsetky, V, kol: new Set(Z.st.kolizie ? kolizieTelies(vsetky, V).flatMap(k => [k.a, k.b]) : [])}; };
+  const vypocetModelu = () => zaklad || (zaklad = spocitaj(S.p.model.prvky, S.p.model.typy)), pocitaj = () => vypocet || (vypocet = docasneP ? spocitaj(docasneP, docasneT || S.p.model.typy) : vypocetModelu());
   function prestav() {
     skupina.children.forEach(o => o.geometry && o.geometry.dispose()); skupina.clear(); vybratelne = []; obal = new THREE.Box3();
     const m = S.p.model, pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], prvky = docasneP || m.prvky, vyber = id => vybrane.has(id) || zvyrazni.has(id);
     const prieh = p => { const x = m.hladiny.find(y => y.id === p.hl) || m.hladiny[0]; return (x && x.prieh) || 0; };
-    const {vsetky, V, kol} = pocitaj(prvky, m, id => pd(id).z), kusy = vsetky.filter(k => Z.viditelny(k.w, k.druh));      // kolízne telesá majú červené hrany
+    const {vsetky, V, kol} = pocitaj(), kusy = vsetky.filter(k => Z.viditelny(k.w, k.druh));      // kolízne telesá majú červené hrany
     // spoločný obrys len pri stenách (súvislé murivo); pomúrnica má každý kus s vlastným obrysom – v rohu vidno, ako je rozdelená (22. 12. používateľ)
     const skup = new Map(); for (const k of kusy) { const kl = k.sam || k.druh === 'pom' ? k.id : [k.druh, k.w.pd, k.z0, k.z1].join('|'); (skup.get(kl) || skup.set(kl, []).get(kl)).push(k); }
     for (const G of skup.values()) { const O = obrys(G.map(k => k.B));
@@ -104,6 +104,7 @@ export function model3d(SC, S, Z) {
   return {
     objekty: () => vybratelne,
     krov: () => (vypocet ? vypocet.V : []),      // väzníky, väzby a väznice tak, ako sú práve na ploche (aj náhľad)
+    dreva: () => vypocetModelu().V,      // drevá modelu bez náhľadu
     vyber(ids) { vybrane = new Set(ids); prestav(); },
     nad(id) { if (id === nadId) return; nadId = id || null; prestav(); },      // prvok pod kurzorom (svetlejší obrys)
     docasne(prvky, ids = [], typy = null) { if (!prvky && !docasneP) return; vypocet = null; docasneP = prvky; docasneT = prvky && typy; zvyrazni = new Set(prvky ? ids : []); prestav(); },

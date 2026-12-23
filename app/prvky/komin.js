@@ -21,7 +21,7 @@ export const KOMIN_UI = {
   nastroje: {komin: {
     moznosti: KOMIN0,
     panel: c => riadky(hodnoty(f => f(c.o)), fn => c.K.nastav(M => fn(M.komin)), null),
-    navrh(c, body, K) { const id = noveId(c.m.prvky, 'ko'), p = {id, typ: 'komin', pd: c.pd.id, hl: c.hl.id, a: K, ...JSON.parse(JSON.stringify(c.o))}, D = drevaPri(p, drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia)).some(q => q.krokva); return {prvky: c.m.prvky.concat([p]), ids: [id], hotovo: true, popis: mm(p.s[0]) + ' × ' + mm(p.s[1]) + (D ? ' · v ceste je krokva' : '')}; },
+    navrh(c, body, K) { const id = noveId(c.m.prvky, 'ko'), p = {id, typ: 'komin', pd: c.pd.id, hl: c.hl.id, a: K, ...JSON.parse(JSON.stringify(c.o))}, D = drevaPri(p, c.dreva()).some(q => q.krokva); return {prvky: c.m.prvky.concat([p]), ids: [id], hotovo: true, popis: mm(p.s[0]) + ' × ' + mm(p.s[1]) + (D ? ' · v ceste je krokva' : '')}; },
   }},
   panel(c, P) {
     const ids = new Set(P.map(p => p.id)), daj = fn => c.S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(fn)), Pk = podklady(c.m.prvky, c.m.podlazia), Z = P.map(p => vyskaKomina(p, pdOf(c.m, p), Pk)), nad = spolocne(Z, z => z.nad), celkom = spolocne(Z, z => Math.round(z.z1 - z.z0)), V = drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia);
