@@ -7,6 +7,7 @@
 //   plochy ako časti: idPlochy, jePlocha, rozlozPlochu, idyPloch, zmazPlochy; uprat(strecha, povodneBody?) = zbytočné body obrysu preč.
 import {odcitaj, jednotkovy, kolmy, plus, skalar, plocha, vektorovy, priesecnik} from './rovina.js';
 import {kostra} from './kostra.js';
+import {pamat} from './pamat.js';
 
 const EPS = 0.5;      // mm
 export const POLVALBA = 1000;      // predvolená výška polvalby nad odkvapom (mm)
@@ -32,7 +33,10 @@ function odkvapy(E, presahy) {
   E.push(...x.vsetky.slice(E.length)); return x;
 }
 
-export function plochyStrechy(s, z0) {
+// tvar strechy sa počíta raz, kým sa nezmení jej obrys, strany, presah alebo výška (pýtajú sa naň podklady väzieb, kresba, prichytenie aj kontroly); výsledok je spoločný – nemeniť
+const tvarRaz = pamat(300);
+export const plochyStrechy = (s, z0) => tvarRaz(JSON.stringify([s.body, s.hrany, s.presah, z0]), () => tvarStrechy(s, z0));
+function tvarStrechy(s, z0) {
   if (!s.body || s.body.length < 3) return {chyba: 'Strecha potrebuje aspoň 3 body obrysu.'};
   if (plocha(s.body) <= 0 || krizi(s.body)) return {chyba: 'Obrys strechy sa nesmie krížiť.'};
   const B = s.body, H = s.hrany, n = B.length;      // hrana i spája B[i] → B[i+1]; obrys je vždy proti smeru hodín (obrysStrechy)

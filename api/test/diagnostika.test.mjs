@@ -1,7 +1,7 @@
 // Diagnostika: náhodné, ale opakovateľné ovládanie celej appky (23. 12. používateľ: „daj si jeden diagnostický test pre appku… vychytať čo najviac chýb“, „aj pre zložitejšie tvary a prvky“).
 //   Kreslí každým nástrojom, vyberá, ťahá, prepisuje polia (aj nezmysly), maže, vracia späť, prepína 2D / 3D, otvára rez, výkresy a okná (akcie: diagnostika-akcie.mjs). Po každom kroku overí: žiadna chyba v konzole, model aj spočítané drevo sú samé platné čísla, uložený projekt sa otvorí rovnaký, lišty stoja na mieste, nič sa neposúva vodorovne, krok netrval pridlho.
 //   Na konci: späť až na začiatok = pôvodný model, dopredu = výsledok. Chybu vypíše so semenom a poslednými krokmi, dá sa zopakovať.
-// Spustenie: node test/diagnostika.test.mjs [krokov] [semeno] [behov]   (PODROBNE=1 = každý krok s časom)
+// Spustenie: node test/diagnostika.test.mjs [krokov] [semeno] [behov]   (PODROBNE=1 = každý krok s časom, ULOZ=súbor = model po poslednom kroku)
 import {skusobna} from './skusobna.mjs';
 import {akcie} from './diagnostika-akcie.mjs';
 import {nahoda, dom as domTvaru} from './domy.mjs';
@@ -35,6 +35,7 @@ async function beh(semeno) {
       await sk.pockaj(12); zoznam.push(`${i} ${meno}${co ? ' ' + co : ''}`); const cas = Date.now() - t0, V = await p.evaluate(overStranku, zaklad).catch(e => ({zle: ['kontrola spadla: ' + e.message]})), zle = [...V.zle, ...sk.chyby.splice(0)]; for (const d of V.druhy || []) videne.add(d); casy.push([cas, zoznam[zoznam.length - 1]]); if (PODROBNE) console.log(zoznam[zoznam.length - 1], '|', V.n, cas + ' ms');
       if (cas > DLHO) zle.push('krok trval ' + cas + ' ms'); const bez = z => z.replace(/\d+/g, '#').slice(0, 90), nove = zle.filter(z => !najdene.some(x => bez(x.z) === bez(z))); for (const z of nove) najdene.push({z, kde: zoznam.slice(-6)});
     }
+    if (process.env.ULOZ) (await import('fs')).writeFileSync(process.env.ULOZ, JSON.stringify(await sk.model()));
     // späť až na začiatok a dopredu
     await p.evaluate(() => { const b = document.querySelector('.zl-seg button'); if (b) b.click(); }); await p.evaluate(() => window.__P.K.prerus()); const K = await p.evaluate(() => { const S = window.__P.S, koniec = JSON.stringify(S.p.model); let n = 0; while (S.mozno().spat && n < 200) { S.spat(); n++; } const zac = JSON.stringify(S.p.model); for (let i = 0; i < n; i++) S.dopredu(); return {n, zac, rovnake: JSON.stringify(S.p.model) === koniec}; });
     if (K.n < 100 && K.zac !== pociatok) najdene.push({z: 'späť až na začiatok nedá pôvodný model', kde: []}); if (!K.rovnake) najdene.push({z: 'dopredu nedá výsledok', kde: []}); for (const z of sk.chyby.splice(0)) najdene.push({z, kde: ['späť / dopredu']});
