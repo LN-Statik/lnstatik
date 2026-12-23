@@ -1,8 +1,9 @@
 // Značky detailov: jeden zdroj tvaru pre ľavý stĺpec, pôdorys, výkres aj výpis. Tvar = čím sa spája, farba = skupina, výplň = výška (obrys hore · plná dole · spodná polovica dole aj hore).
 //   Kreslí sa v štvorci 20 × 20 (stred 10, 10; y dole); v pôdoryse sa hore značky otočí po smere svojho dreva. Dva použité detaily s rovnakou značkou rozlíši malé číslo.
-// Vlastník: tento súbor (čisté údaje a výpočty, bez stránky); zvonka znacka(detail) → {farba, plochy: [[bod…]…] (výplň), kryt (jej nepriehľadnosť), obrysy: [[bod…]…] (uzavreté), ciary: [[bod…]…], sirka}, cesty(z) → [{d, fill, kryt, stroke, w}] pre SVG, rozlis(detaily) → Map(kod → číslo | '').
+// Vlastník: tento súbor (čisté údaje a výpočty, bez stránky); zvonka CISLO_FARBA, CISLO_SIRKA, znacka(detail, číslo?) → {farba, plochy: [[bod…]…] (výplň), kryt (jej nepriehľadnosť), obrysy: [[bod…]…] (uzavreté), ciary: [[bod…]…], sirka, cislo?: [[bod…]…]}, cesty(z) → [{d, fill, kryt, stroke, w}] pre SVG, rozlis(detaily) → Map(kod → číslo | '').
 import {orez} from '../model/rovina.js';
 
+export const CISLO_FARBA = '#E8EEF5', CISLO_SIRKA = 1.2;
 const FARBY = {A: '#5BC88A', B: '#E5707E', C: '#5B9BF0', D: '#A98BF5', E: '#D78BE0', F: '#E9B949', G: '#3CC0B0', H: '#C9D1DC', I: '#9FB0BF'};
 const kruh = (r, n = 32, x = 10, y = 10) => Array.from({length: n}, (_, i) => [x + r * Math.cos(i * 2 * Math.PI / n), y + r * Math.sin(i * 2 * Math.PI / n)]), nuholnik = (r, n, od = -Math.PI / 2) => Array.from({length: n}, (_, i) => [10 + r * Math.cos(od + i * 2 * Math.PI / n), 10 + r * Math.sin(od + i * 2 * Math.PI / n)]);
 // tvar: o = obrysy (dajú sa vyplniť), c = čiary, w = hrúbka, b = vždy plné bodky
@@ -16,11 +17,16 @@ function tvar(d) {
   const k = (d.kov || [])[0] || {}, r = d.kod[0]; if (r === 'F') return 'zavetrenie'; if (r === 'G') return 'ciapka';
   if (k.t === 'skrutka') return k.n === 1 ? 'skrutka1' : k.n <= 2 ? 'skrutka2' : k.n <= 4 ? 'skrutka4' : 'skrutka5'; if (k.t === 'uholnik') return k.n === 1 ? 'uholnik1' : k.n <= 2 ? 'uholnik2' : 'uholnik4'; return TVARY[k.t] ? k.t : 'skrutka1';
 }
-export function znacka(d) {
+// číslice z čiarok v štvorci 1 × 1 (y dole): malé číslo vpravo dole, keď dva detaily vyzerajú rovnako
+const CISLICE = {0: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]], 1: [[[0.1, 0.25], [0.6, 0], [0.6, 1]]], 2: [[[0, 0], [1, 0], [1, 0.5], [0, 0.5], [0, 1], [1, 1]]], 3: [[[0, 0], [1, 0], [1, 1], [0, 1]], [[0.3, 0.5], [1, 0.5]]], 4: [[[0, 0], [0, 0.55], [1, 0.55]], [[1, 0], [1, 1]]], 5: [[[1, 0], [0, 0], [0, 0.5], [1, 0.5], [1, 1], [0, 1]]],
+  6: [[[1, 0], [0, 0], [0, 1], [1, 1], [1, 0.5], [0, 0.5]]], 7: [[[0, 0], [1, 0], [0.4, 1]]], 8: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], [[0, 0.5], [1, 0.5]]], 9: [[[1, 0.5], [0, 0.5], [0, 0], [1, 0], [1, 1], [0, 1]]]};
+const CISLO = {s: 3.2, v: 5.4, medzera: 1.5, x: 19.6, y: 14.2};      // šírka, výška, medzera; pravý okraj a vrch čísla
+const cislice = t => [...t].flatMap((c, i) => CISLICE[c].map(B => B.map(([x, y]) => [CISLO.x - (t.length - i) * CISLO.s - (t.length - 1 - i) * CISLO.medzera + x * CISLO.s, CISLO.y + y * CISLO.v])));
+export function znacka(d, cislo = '') {
   const t = TVARY[tvar(d)], v = d.v || '', plne = v === 'd' ? t.o : v === 'hd' ? t.o.map(B => orez(B, 0, -1, 10)).filter(B => B.length > 2) : [];
-  return {farba: FARBY[d.kod[0]] || FARBY.I, plochy: [...plne, ...(t.b || [])], kryt: d.kod[0] === 'D' ? 0.45 : 1, obrysy: t.o, ciary: t.c, sirka: t.w || (t.c.length ? 1.5 : 1.8)};
+  return {farba: FARBY[d.kod[0]] || FARBY.I, plochy: [...plne, ...(t.b || [])], kryt: d.kod[0] === 'D' ? 0.45 : 1, obrysy: t.o, ciary: t.c, sirka: t.w || (t.c.length ? 1.5 : 1.8), ...(cislo ? {cislo: cislice(cislo)} : {})};
 }
 const cesta = (B, z) => B.map((p, i) => (i ? 'L' : 'M') + p.map(v => +v.toFixed(2)).join(' ')).join('') + (z ? 'z' : '');
-export function cesty(z) { const out = []; if (z.plochy.length) out.push({d: z.plochy.map(B => cesta(B, true)).join(''), fill: z.farba, kryt: z.kryt, stroke: 'none', w: 0}); if (z.obrysy.length) out.push({d: z.obrysy.map(B => cesta(B, true)).join(''), fill: 'none', kryt: 1, stroke: z.farba, w: 1.8}); if (z.ciary.length) out.push({d: z.ciary.map(B => cesta(B, false)).join(''), fill: 'none', kryt: 1, stroke: z.farba, w: z.sirka}); return out; }
+export function cesty(z) { const out = []; if (z.plochy.length) out.push({d: z.plochy.map(B => cesta(B, true)).join(''), fill: z.farba, kryt: z.kryt, stroke: 'none', w: 0}); if (z.obrysy.length) out.push({d: z.obrysy.map(B => cesta(B, true)).join(''), fill: 'none', kryt: 1, stroke: z.farba, w: 1.8}); if (z.ciary.length) out.push({d: z.ciary.map(B => cesta(B, false)).join(''), fill: 'none', kryt: 1, stroke: z.farba, w: z.sirka}); if (z.cislo) out.push({d: z.cislo.map(B => cesta(B, false)).join(''), fill: 'none', kryt: 1, stroke: CISLO_FARBA, w: CISLO_SIRKA}); return out; }
 // použité detaily s rovnakým vzhľadom: prvý bez čísla, ďalšie s číslom svojho kódu
 export function rozlis(detaily) { const V = new Map(), out = new Map(); for (const d of detaily) { const k = JSON.stringify(znacka(d)), je = V.has(k); V.set(k, true); out.set(d.kod, je ? String(+d.kod.slice(1)) : ''); } return out; }

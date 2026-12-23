@@ -30,6 +30,6 @@ export function objektyKresby(p, z, stav, {pomocne = null, vrch = false} = {}) {
 // kresba modelu na ploche: výber a zvýraznenie menia len farbu; slabé čiary kót nejdú cez iné kóty
 export function kresliKresbu(c) {
   const K = c.prvky.filter(p => jeKresba(p) && c.viditelny(p, druhKresby(p))); if (!K.length) return; const slabe = new Map(c.podlazia.flatMap(x => [...pomocneKot(K.filter(p => p.typ === 'kota' && c.pd(p.pd) === x))]));
-  K.forEach((p, i) => { const stav = c.vyber(p.id) ? 'vyber' : p.id === c.nad ? 'nad' : null, z = c.z(p), pr = c.prieh(p), o = {pomocne: slabe.get(p.id), vrch: c.pohlad === '2d' && jePopis(p)};
+  K.forEach((p, i) => { const stav = c.vyber(p.id) ? 'vyber' : c.nad(p.id) ? 'nad' : null, z = c.z(p), pr = c.prieh(p), o = {pomocne: slabe.get(p.id), vrch: c.pohlad === '2d' && jePopis(p)};
     for (const q of c.daj('q' + JSON.stringify([p, stav, z, pr, o]), () => objektyKresby(p, z, stav, o).map(q => { Object.assign(q.userData, {id: p.id, nekonecna: p.typ === 'pomocna', poradie: q.renderOrder}); q.material = c.priesvitny(q.material, pr); return q; }))) { q.renderOrder = q.userData.poradie + i * 1e-4; c.objekt(q); } });      // čo je v modeli neskôr, je navrchu – aj keď sa jeho tvar práve vyrobil znova
 }

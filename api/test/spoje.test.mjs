@@ -1,5 +1,5 @@
 // Test spojov: miesta z dotykov driev, osadenie kovania s dôvodom, rady kotiev, návrh a učenie, prvok spoj (posun, kópia, zrkadlenie, zmazané drevo), značky, výpis a služba. Rozmery sú vymyslené (spoje-modely.mjs).
-// Drevené steny so stropom a klasický krov sa skúšajú, len keď ich časti v appke sú (moduly sa hľadajú za behu). Spustenie: node api/test/spoje.test.mjs (bez prehliadača: … vypocty)
+// Drevené steny so stropom a klasický krov sa skúšajú, len keď ich časti v appke sú (moduly sa hľadajú za behu). Spustenie: node api/test/spoje.test.mjs (bez prehliadača: … vypocty; snímky obrazovky: SNIMKY=priečinok)
 import {valba, sedlo, drevodom, zmes, steny, rad, kopia, KAM} from './spoje-modely.mjs';
 import {vytvorVypocet} from '../../app/spoje/vypocet/index.js';
 import {vypukle, rovinyHranola, vrcholy, obal, odstup, usecka, vystupuje} from '../../app/spoje/vypocet/priestor.js';
@@ -20,6 +20,7 @@ import {doplnModel} from '../../app/projekt/model.js';
 import {osadStrechu} from '../../app/model/odkvap.js';
 import {predvolenyTyp} from '../../app/model/dreva.js';
 import {TVARY, dom} from './domy.mjs';
+import {obrazovka} from './spoje-obrazovka.mjs';
 import http from 'http'; import path from 'path'; import {readFileSync, existsSync} from 'fs'; import puppeteer from 'puppeteer-core';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d).slice(0, 600)); } };
 const blizko = (a, b, t = 1) => Math.abs(a - b) <= t, najdiModul = p => import(p).then(x => x, e => { if (e.code === 'ERR_MODULE_NOT_FOUND') return null; throw e; });
@@ -175,4 +176,5 @@ if (!process.argv.includes('vypocty')) {
     const w = await p.evaluate(async () => { const {zapamataj, zvyky, vlastneDetaily, zabudni} = await import('/app/spoje/zvyky.js'), D = {kod: 'H04', n: 'Strmeň', v: 'd', tvar: 'bod', kov: [{t: 'strmen', d: 'ST50x135', n: 1, s: [['K4x40', 22]]}]}; zapamataj('a', 'd', D); zapamataj('a', 'h', {kod: 'E01', v: 'h', tvar: 'bod', kov: [{t: 'spojka', d: 'SPJ170', n: 1, v: 'h', s: [['K4x40', 8]]}]}); const dve = Object.keys(zvyky().a.u).join(); zapamataj('a', 'hd', D); const jedna = Object.keys(zvyky().a.u).join(); zapamataj('b', '', null); const A = {kod: 'A01', v: '', tvar: 'dlzka', kov: [{t: 'kotva', d: 'KO12x180', n: 1, s: [['PO12', 1]]}], rad: {po: 2000, od: 200}}; zapamataj('p', '*', A); const bezny = zvyky().p.u['*'].rad; zapamataj('p', '*', A, {po: 900}); const o = {bezny: bezny || null, vlastny: zvyky().p.u['*'].rad, dve, jedna, netreba: zvyky().b.netreba, vlastne: vlastneDetaily().map(d => d.kod).join()}; for (let i = 0; i < 320; i++) zapamataj('m' + i, '*', D); o.n = Object.keys(zvyky()).length; zabudni(); o.po = Object.keys(zvyky()).length; return o; }); chk('zvyky: úrovne, netreba, vlastné detaily a limit', w.dve === 'd,h' && w.jedna === 'hd' && w.netreba === true && w.vlastne === 'H04' && w.n === 300 && w.po === 0 && w.bezny === null && w.vlastny.po === 900 && w.vlastny.od === 200, w); chk('bez chýb v konzole', !chyby.length, chyby.join(' | '));
   } finally { await br.close(); web.close(); }
 }
+if (!process.argv.includes('vypocty')) await obrazovka(chk, {snimky: process.env.SNIMKY});
 console.log(`SPOJE: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);
