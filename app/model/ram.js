@@ -1,16 +1,24 @@
 // Rám jednej drevenej steny (čistý výpočet v rovine steny): s = vzdialenosť po stene od bodu a, z = výška od spodku steny (mm). Pravidlá podľa výrobných výkresov – DREVODOM.md.
 //   Poradie: konce (v rohu a v styku panelov rohová stojka) → otvory (priebežná stojka, krátka pod prekladom, preklad, parapet) → ručné stojky → styk s vnútornou stenou (typ.tn stojok na jej osi) → raster → skrátené stojky nad a pod otvorom.
 //   Raster je kvôli doskám: v každej osi musí byť pod stykom dosiek drevo. Ak ju už kryje iná stojka (aspoň typ.uz na obe strany), ďalšia sa nepridá; keď stojke niečo prekáža, dosadne tesne vedľa.
+//   Skladá sa vždy od začiatku rastra (aj delenie prahu a poradie pri styku); raster od konca = zrkadlený vstup aj výsledok, preto má zrkadlená stena presne zrkadlený rám.
 //   Každý kus má stály kľúč (r5 = 5. os rastra, o1:kl = priebežná stojka vľavo pri otvore o1…) – ručná úprava (bez = zrušené kusy, st = vlastné stojky) preto prežije zmenu dĺžky steny aj otvorov.
-// Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka osiRastra(typ, L0, L1, r0, smer) → [os], ramSteny(x) → {kusy: [{k, meno, s0, s1, z0, z1, B (obrys [s, z] – prah a vrch s výrezmi), sirka?, strana?}], chyby: [{o? (id otvoru), t (veta), info?}], zp, zv}, stykyKusov(L, M, min, od) → miesta stykov.
+// Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka osiRastra(typ, L0, L1, r0, smer) → [os], ramSteny(x) → {kusy: [{k, meno, s0, s1, z0, z1, B (obrys [s, z] – prah a vrch s výrezmi), sirka?, strana?}], chyby: [{o? (id otvoru), t (veta), info?}], zp, zv}, stykyKusov(L, M, min, od) → miesta stykov, obratKluc(kľúč) → kľúč toho istého kusu v zrkadlenej stene.
 //   x = {typ, L0, L1 (rozsah rámu po stene), v (výška), konce: ['roh' | 'styk' | 'volny', …], r0 (začiatok rastra), smer (1 | −1), T: [{id, s, t}] (vnútorné steny), otvory: [{id, d, s, w, p, h, pr?}], st: [{id, s, b, p?}] (upravyRamu.js), bez: [kľúč]}
 import {vyskaPrahu, vyskaVrchu, vyskaPrekladu} from './typSteny.js';
 
-const E = 0.5, MIN_KUS = 40;      // mm: rovnaká poloha; kratší kus nad / pod otvorom sa nerobí
+const E = 0.3, MIN_KUS = 40;      // mm: rovnaká poloha (menej ako pol milimetra, aby na hranici nerozhodlo zaokrúhlenie); kratší kus nad / pod otvorom sa nerobí
 const mm = v => Math.round(v).toLocaleString('sk-SK');
 const cez = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > E;
 
-export function ramSteny({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, smer = 1, T = [], otvory = [], st = [], bez = []}) {
+// koncové stojky a stojky pri otvore si v zrkadlenej stene vymenia strany; ostatné kľúče sa rátajú od začiatku rastra a nemenia sa
+export const obratKluc = k => ({ka: 'kb', kb: 'ka'}[k] || k.replace(/^(o\d+:k?)([lp])(\d*)$/, (_, z, s, i) => z + (s === 'l' ? 'p' : 'l') + i));
+export function ramSteny({smer = 1, ...x}) {
+  if (smer > 0) return poskladaj(x); const c = x.L0 + x.L1, {r0 = x.L1, konce = ['volny', 'volny'], T = [], otvory = [], st = [], bez = []} = x;
+  const R = poskladaj({...x, r0: c - r0, konce: [konce[1], konce[0]], T: T.map(w => ({...w, s: c - w.s})), otvory: otvory.map(o => ({...o, s: c - o.s - o.w})), st: st.map(q => ({...q, s: c - q.s - q.b})), bez: bez.map(obratKluc)});
+  return {...R, kusy: R.kusy.map(q => ({...q, k: obratKluc(q.k), s0: c - q.s1, s1: c - q.s0, B: q.B.map(([s, z]) => [c - s, z]).reverse()}))};
+}
+function poskladaj({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0, T = [], otvory = [], st = [], bez = []}) {
   const b = t.b, zp = vyskaPrahu(t), zv = v - vyskaVrchu(t), kusy = [], chyby = [], preco = new Set(bez), chyba = (o, text, info) => chyby.push({...(o ? {o: o.id} : {}), t: text, ...(info ? {info} : {})});
   if (L1 - L0 < b || zv - zp < MIN_KUS) return {kusy, chyby: [{t: L1 - L0 < b ? 'stena je kratšia ako stojka' : 'stena je nižšia ako prah a vrch'}], zp, zv};
   const plne = [], stojka = (k, s0, s1, z0 = zp, z1 = zv, navyse) => { const x = {k, meno: 'stojka', s0, s1, z0, z1, ...navyse}; if (!preco.has(k)) kusy.push(x); return x; }, plna = (k, s0, s1, navyse) => { const x = stojka(k, s0, s1, zp, zv, navyse); if (!preco.has(k)) plne.push(x); return x; };
@@ -42,17 +50,18 @@ export function ramSteny({typ: t, L0, L1, v, konce = ['volny', 'volny'], r0 = L0
 
   // 4. ručné stojky (kľúč = ich id): v poli otvoru sa rozdelia na kus pod parapetom a nad prekladom
   for (const x of st) { const q = O.find(p => cez(p.za, p.zb, x.s, x.s + x.b)); if (q) { for (const P of polia(q)) if ((!x.p || x.p === P[0]) && cez(P[1], P[2], x.s, x.s + x.b)) kratka(q, P, x.id, x.s, x.b, {rucna: x.id}); continue; }
-    if (x.s < L0 - E || x.s + x.b > L1 + E) { chyba(null, 'ručne pridaná stojka je mimo steny'); continue; } if (!volne(x.s, x.b)) chyba(null, 'ručne posunutá stojka ide cez inú (' + mm(x.s - L0) + ' od začiatku)'); plna(x.id, x.s, x.s + x.b, {rucna: x.id}); }
+    if (x.s < L0 - E || x.s + x.b > L1 + E) { chyba(null, 'ručne pridaná stojka je mimo steny'); continue; } if (!volne(x.s, x.b)) chyba(null, 'ručne posunutá stojka ide cez inú (' + mm(x.s - L0) + ' od začiatku rastra)'); plna(x.id, x.s, x.s + x.b, {rucna: x.id}); }
 
   // 5. styk s vnútornou stenou: stojky na jej osi; čo už v jej šírke stojí (koniec, stojka pri otvore), sa započíta
   for (const w of [...T].sort((p, q) => p.s - q.s)) { const f0 = Math.max(L0, w.s - w.t / 2), f1 = Math.min(L1, w.s + w.t / 2), q = O.find(p => cez(p.x0, p.x1, f0, f1)); if (q) { chyba(q.o, 'vnútorná stena sa pripája v mieste otvoru'); continue; }
     const tu = plne.filter(x => Math.min(x.s1, f1) - Math.max(x.s0, f0) >= Math.min(x.s1 - x.s0, f1 - f0) / 2 - E).sort((p, r) => p.s0 - r.s0), chyba0 = t.tn - tu.reduce((n, x) => n + Math.max(1, Math.floor((x.s1 - x.s0 + E) / b)), 0); if (chyba0 <= 0) continue;
-    const sirka = chyba0 * b, kde = !tu.length ? w.s - sirka / 2 : (tu[0].s0 + tu[tu.length - 1].s1) / 2 < w.s ? Math.max(...tu.map(x => x.s1)) : Math.min(...tu.map(x => x.s0)) - sirka, s = vedla(kde, sirka, w.t);
-    if (s != null) for (let i = 0; i < chyba0; i++) plna('t' + w.id + ':' + i, s + i * b, s + (i + 1) * b); else { const s1 = vedla(kde, b, w.t); if (s1 != null) plna('t' + w.id + ':0', s1, s1 + b); } }
+    // n stojok na osi steny, alebo hneď vedľa toho, čo tam stojí: na strane bližšie k osi (pri rovnosti k začiatku rastra), keď tam nie je miesto, na druhej
+    const daj = n => { const d = n * b, K = tu.length ? [Math.min(...tu.map(x => x.s0)) - d, Math.max(...tu.map(x => x.s1))] : [w.s - d / 2], [l, p] = K.map(x => Math.abs(x + d / 2 - w.s)); if (p < l - E) K.reverse();
+      const s = K.map(x => vedla(x, d, w.t)).find(x => x != null); if (s != null) for (let i = 0; i < n; i++) plna('t' + w.id + ':' + i, s + i * b, s + (i + 1) * b); return s != null; }; for (let n = chyba0; n > 0 && !daj(n);) n--; }
 
   // 6. raster: zlúčené pásy dreva (dotýkajúce sa stojky) a či kryjú os
   const pasy = P => { const S = P.slice().sort((p, q) => p[0] - q[0]), out = []; for (const [p, q] of S) { const z = out[out.length - 1]; if (z && p <= z[1] + E) z[1] = Math.max(z[1], q); else out.push([p, q]); } return out; }, kryje = (P, a) => pasy(P).some(([p, q]) => a - p >= t.uz - E && q - a >= t.uz - E);
-  for (const [i, a] of osiRastra(t, L0, L1, r0, smer)) { const P = plne.map(x => [x.s0, x.s1]), q = O.find(p => a >= p.za - t.uz && a <= p.zb + t.uz);
+  for (const [i, a] of osiRastra(t, L0, L1, r0, 1)) { const P = plne.map(x => [x.s0, x.s1]), q = O.find(p => a >= p.za - t.uz - E && a <= p.zb + t.uz + E);
     if (!q) { if (kryje(P, a)) continue; const s = vedla(a - b / 2, b, b); if (s != null) plna('r' + i, s, s + b); continue; }
     for (const pole of polia(q)) { const [co, c0, c1] = pole, drevo = P.concat(co === 'd' ? [[q.za, q.x0], [q.x1, q.zb]] : [], kratke.filter(x => x.q === q && x.co === co).map(x => [x.s0, x.s1])); if (c1 - c0 >= b && !kryje(drevo, a)) kratka(q, pole, 'r' + i + co, a - b / 2, b); }
     // os tesne pri priebežnej stojke, ale mimo poľa otvoru: treba celú stojku z druhej strany

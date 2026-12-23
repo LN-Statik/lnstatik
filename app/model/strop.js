@@ -1,10 +1,10 @@
 // Drevený strop a otvor v strope (schodisko, komín, výlez). Strop leží na vrchu stien podlažia; stropnice sa rozložia do obrysu v jednom smere, otvor v ňom dostane výmeny a jeho stropnice sa skrátia.
-//   strop {id: 'st1', typ: 'strop', pd, hl, body [[x, y]…] (vonkajší obrys nosnej časti), u (smer stropníc, ° v pôdoryse), tid (typ), od? (spodok nad vrchom stien, mm), ro? (posun rastra)}
+//   strop {id: 'st1', typ: 'strop', pd, hl, body [[x, y]…] (vonkajší obrys nosnej časti), u (smer stropníc, ° v pôdoryse), tid (typ), od? (spodok nad vrchom stien, mm), ro? (posun rastra), rk? (true = raster ide od druhého kraja)}
 //   otvor {id: 'so1', typ: 'otvorStropu', pd, hl, a [x, y] (stred), s [dĺžka po smere u, šírka], u (°), d ('schody' | 'komin' | 'vylez')} – patrí stropu, v ktorom má stred; mimo stropu je to výlez medzi väzníkmi (rám medzi dolnými pásmi)
 //   typ {id: 'ST1', n, b × h (stropnica), roz (raster osí od kraja), celo (hrúbka čelnej stropnice, 0 = bez nej), kraj (stropnica pri kraji), vym (výmen vedľa seba), uz (najmenšie uloženie dosky na stropnici), uloz (najmenšie uloženie stropnice na podpere), zaklop (hrúbka dosky, 0 = bez nej)}
 //   Poradie: čelá → krajné stropnice → stropnice pri otvoroch → raster (os musí byť podopretá, inak stropnica tesne vedľa) → výmeny a skrátenie. Bez statiky – len tvar a podpery. Predvolené čísla: DREVODOM.md.
-// Vlastník: tento súbor (KNOW-HOW, časom na server); rozhranie: prvky.js. Zvonka STROP, OTVOR_STROPU, TYP_STROPU, POLIA_STROPU, DRUHY_OTVOROV, typStropu(typy, id), vsetkyTypyStropov(typy), stropPod(prvky, pd, bod) → strop, lokalne(p) → {u, n, lok, bod}, rozmerOtvoru(p) → obrys, vrchStien(pd, p) → mm, navrhVysky(prvky, podlazia, pd, obrys) a smerStropnic(obrys) (návrh pri kreslení), rozlozStrop(p, typ, otvory).
-import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, plocha, dlzka} from './rovina.js';
+// Vlastník: tento súbor (KNOW-HOW, časom na server); rozhranie: prvky.js. Zvonka STROP, OTVOR_STROPU, TYP_STROPU, POLIA_STROPU, DRUHY_OTVOROV, typStropu(typy, id), vsetkyTypyStropov(typy), stropPod(prvky, pd, bod) → strop, lokalne(p) → {u, n, lok, bod}, rozmerOtvoru(p) → obrys, vyskaOtvoru(p, m) → mm (rovina otvoru), vrchStien(pd, p) → mm, navrhVysky(prvky, podlazia, pd, obrys) a smerStropnic(obrys) (návrh pri kreslení), rozlozStrop(p, typ, otvory).
+import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, plocha, dlzka, uholPo} from './rovina.js';
 import {vazniky} from './vaznik.js';
 import {rozsah, podklady} from './podklad.js';
 
@@ -41,8 +41,8 @@ export function rozlozStrop(p, t, otvory) {
   const vv = t.vym * b, O = otvory.map(o => { const S = rozmerOtvoru(o).map(lok), X = S.map(q => q[0]), K = S.map(q => q[1]); return {o, s0: Math.min(...X), s1: Math.max(...X), k0: Math.min(...K), k1: Math.max(...K), sikmy: Math.min(...[0, 90, 180].map(a => Math.abs(uhol(o.u - p.u) - a))) > 0.5}; });
   for (const o of O) { if (o.sikmy) { chyby.push({o: o.o.id, t: 'otvor nie je rovnobežný so stropnicami'}); continue; } for (const [k0, k1, z] of [[o.k0 - b, o.k0, 'l'], [o.k1, o.k1 + b, 'p']]) { const q = useky(dnu, k0, k1).find(([a, c]) => a <= o.s0 + E && c >= o.s1 - E); if (q && volne(k0, k1, ...q)) J.push({k0, k1, s0: q[0], s1: q[1], kluc: o.o.id + ':' + z, meno: 'stropnica'}); } }
   // raster osí od kraja; os, ktorú už kryje iná stropnica, sa preskočí, inak dosadne tesne vedľa
-  const kM = Math.min(...L.map(q => q[1])), kX = Math.max(...L.map(q => q[1])); for (let i = 1; i < 400; i++) { const a = kM + i * t.roz + (p.ro || 0); if (a >= kX) break; if (a <= kM) continue; const U = useky(dnu, a - b / 2, a + b / 2); (U.length ? U : useky(dnu, a - 1, a + 1)).forEach(([s0, s1], j) => {
-    const pri = J.filter(x => cez(x, a - b / 2, a + b / 2, s0, s1)); if (pri.some(x => a - x.k0 >= t.uz - E && x.k1 - a >= t.uz - E)) return; const k = [a - b / 2, ...pri.flatMap(x => [x.k1, x.k0 - b])].filter(q => Math.abs(q - a + b / 2) <= b + E).sort((x, y) => Math.abs(x - a + b / 2) - Math.abs(y - a + b / 2)).map(q => [q, useky(dnu, q, q + b).find(([c, d]) => Math.min(d, s1) - Math.max(c, s0) > KRATKY)]).find(([q, S]) => S && volne(q, q + b, ...S)); if (k) J.push({k0: k[0], k1: k[0] + b, s0: k[1][0], s1: k[1][1], kluc: 'r' + i + '.' + j, meno: 'stropnica'}); }); }
+  const kM = Math.min(...L.map(q => q[1])), kX = Math.max(...L.map(q => q[1])); for (let i = 1; i < 400; i++) { const d = i * t.roz + (p.ro || 0), a = p.rk ? kX - d : kM + d; if (d >= kX - kM) break; if (d <= 0) continue; const U = useky(dnu, a - b / 2, a + b / 2); (U.length ? U : useky(dnu, a - 1, a + 1)).forEach(([s0, s1], j) => {
+    const pri = J.filter(x => cez(x, a - b / 2, a + b / 2, s0, s1)); if (pri.some(x => a - x.k0 >= t.uz - E && x.k1 - a >= t.uz - E)) return; const k = [a - b / 2, ...pri.flatMap(x => p.rk ? [x.k0 - b, x.k1] : [x.k1, x.k0 - b])].filter(q => Math.abs(q - a + b / 2) <= b + E).sort((x, y) => Math.abs(x - a + b / 2) - Math.abs(y - a + b / 2)).map(q => [q, useky(dnu, q, q + b).find(([c, d]) => Math.min(d, s1) - Math.max(c, s0) > KRATKY)]).find(([q, S]) => S && volne(q, q + b, ...S)); if (k) J.push({k0: k[0], k1: k[0] + b, s0: k[1][0], s1: k[1][1], kluc: 'r' + i + '.' + j, meno: 'stropnica'}); }); }
   for (const o of O) { if (o.sikmy) continue; const cela = x => x.s0 <= o.s0 - vv + E && x.s1 >= o.s1 + vv - E, l = Math.max(...J.filter(x => x.k1 <= o.k0 + E && cela(x)).map(x => x.k1)), r = Math.min(...J.filter(x => x.k0 >= o.k1 - E && cela(x)).map(x => x.k0)); if (!Number.isFinite(l) || !Number.isFinite(r)) { chyby.push({o: o.o.id, t: 'otvor zasahuje na kraj stropu – výmena nemá na čom visieť'}); continue; }
     for (const x of J.slice()) { if (!cez(x, o.k0, o.k1, o.s0 - vv, o.s1 + vv)) continue; J.splice(J.indexOf(x), 1); if (o.s0 - vv - x.s0 >= KRATKY) J.push({...x, s1: o.s0 - vv, kluc: x.kluc + 'a', v1: true}); if (x.s1 - o.s1 - vv >= KRATKY) J.push({...x, s0: o.s1 + vv, kluc: x.kluc + 'b', v0: true}); }
     for (let j = 0; j < t.vym; j++) W.push({s0: o.s0 - (j + 1) * b, s1: o.s0 - j * b, k0: l, k1: r, kluc: o.o.id + ':v' + j}, {s0: o.s1 + j * b, s1: o.s1 + (j + 1) * b, k0: l, k1: r, kluc: o.o.id + ':w' + j}); }
@@ -59,9 +59,9 @@ function drevaStropu(p, prvky, typy, podlazia) {
   return {p, typ: t, u, n, sirka: t.b, obrys: p.body, priesvitne: true, dreva, otvory, chyby: R.chyby, popis: {p: stred, u, t: t.b + ' × ' + t.h + ' / ' + mm(t.roz)}, tvar: {S: [Math.min(...X), Math.max(...X)], H: [[Math.min(...X), z1], [Math.max(...X), z1]], z0, vrch: z1}};
 }
 // otvor: plocha bez dreva (dá sa vybrať); výlez mimo stropu má rám medzi dolnými pásmi susedných väzníkov
-function drevaOtvoru(p, prvky, typy, podlazia, V) {
+function drevaOtvoru(p, prvky, typy, podlazia) {
   const L = lokalne(p), {u, n, bod} = L, [l, w] = p.s, x = {p, u, n, sirka: w, obrys: rozmerOtvoru(p), dreva: [], chyby: []}, s = stropPod(prvky, p.pd, p.a); let z = pd(podlazia, p).z + pd(podlazia, p).h;
-  if (s) z = vrchStien(pd(podlazia, s), s) + typStropu(typy, s.tid).h; else { const R = vazniky2(V, L); if (!R.length) x.chyby.push({t: 'otvor nie je v strope ani medzi väzníkmi'}); else if (R.some(r => Math.abs(r.k) < w / 2 + r.t / 2 - E)) { x.chyby.push({t: 'otvor zasahuje do väzníka – posuň ho do poľa medzi nimi'}); z = R[0].z0 + R[0].h; }
+  if (s) z = vrchStien(pd(podlazia, s), s) + typStropu(typy, s.tid).h; else { const R = susedneVazniky(p, prvky, typy, podlazia); if (!R.length) x.chyby.push({t: 'otvor nie je v strope ani medzi väzníkmi'}); else if (R.some(r => Math.abs(r.k) < w / 2 + r.t / 2 - E)) { x.chyby.push({t: 'otvor zasahuje do väzníka – posuň ho do poľa medzi nimi'}); z = R[0].z0 + R[0].h; }
     else { const vl = R.filter(r => r.k < 0).pop(), vp = R.find(r => r.k > 0), q = vl || vp, k0 = vl && vl.k + vl.t / 2, k1 = vp && vp.k - vp.t / 2; z = q.z0 + q.h; if (!vl || !vp) x.chyby.push({t: 'výlez nie je medzi dvoma väzníkmi'}); else { const b = q.t, z0 = Math.max(vl.z0, vp.z0), z1 = Math.min(vl.z0 + vl.h, vp.z0 + vp.h), roz = d => ({a: Math.min(b, z1 - z0), b: Math.max(b, z1 - z0), L: Math.round(d)}), v = (a, c, kluc) => ({meno: 'výmena', kluc, P: bod(a, k0), u: n, n: [-u[0], -u[1]], B: obd(0, k1 - k0, z0, z1), k0: a - c, k1: 0, rozmer: roz(k1 - k0)}); x.dreva.push(v(-l / 2 - b, -l / 2, 'v0'), v(l / 2, l / 2 + b, 'v1'));
       for (const [a, c, kluc] of [[-w / 2 - b, -w / 2, 'l'], [w / 2, w / 2 + b, 'p']]) if (a >= k0 - E && c <= k1 + E) x.dreva.push({meno: 'bočnica výlezu', kluc, P: bod(0, a), u, n, B: obd(-l / 2, l / 2, z0, z1), k0: 0, k1: b, rozmer: roz(l)}); } } }
   return {...x, plocha: {B: x.obrys, z: z + 2}, tvar: {S: [-l / 2, l / 2], H: [[-l / 2, z], [l / 2, z]], z0: z}};
@@ -71,14 +71,20 @@ const lozisko = d => { const S = d.B.map(q => q[0]), a = Math.min(...S), b = Mat
 // návrh pri kreslení: spodok stropu na najvyššiu podperu pod obrysom (vrch steny alebo pomúrnice) – od vrchu stien podlažia; smer stropníc po kratšej strane obrysu (podľa jeho najdlhšej hrany)
 export function navrhVysky(prvky, podlazia, pd, body) { const Z = podklady(prvky, podlazia).opory(pd.id).filter(o => body.some(q => vnutri(o.B, q)) || o.B.some(q => vnutri(body, q))).map(o => o.z); return Z.length ? Math.round(Math.max(...Z) - pd.z - pd.h) : 0; }
 export function smerStropnic(body) { let naj = null; body.forEach((a, i) => { const e = odcitaj(body[(i + 1) % body.length], a), l = dlzka(e); if (!naj || l > naj.l + 1) naj = {l, a: Math.atan2(e[1], e[0]) / RAD}; }); const sirka = a => { const {lok} = lokalne({u: a}, body[0]), S = body.map(q => lok(q)[0]); return Math.max(...S) - Math.min(...S); }, a = uhol(Math.round(naj.a * 100) / 100); return sirka(a) <= sirka(a + 90) + 1 ? a : uhol(a + 90); }
-// väzníky rovnobežné s otvorom, ktoré idú popri ňom: k = vzdialenosť osi od stredu otvoru
-const vazniky2 = (V, {u, lok}) => V.filter(x => x.tvar && Math.abs(vektorovy(u, x.u)) < 0.02).map(x => { const [s, k] = lok(x.p.a), smer = Math.sign(skalar(u, x.u)) || 1, S = x.tvar.S.map(q => s + smer * q); return {k, t: x.sirka, z0: x.tvar.z0, h: x.typ.dp, od: Math.min(...S), po: Math.max(...S)}; }).filter(r => r.od < 0 && r.po > 0).sort((a, b) => a.k - b.k);
+export const vyskaOtvoru = (p, m) => drevaOtvoru(p, m.prvky, m.typy, m.podlazia).plocha.z;
+// najbližší väzník z každej strany otvoru, rovnobežný s ním (tvar sa ráta len im): k = vzdialenosť osi od stredu otvoru
+function susedneVazniky(p, prvky, typy, podlazia) {
+  const {lok} = lokalne(p), V = prvky.filter(q => q.typ === 'vaznik' && q.pd === p.pd).map(q => ({id: q.id, A: lok(q.a), B: lok(q.b)})).filter(({A, B}) => Math.abs(A[1] - B[1]) < 0.02 * Math.abs(A[0] - B[0]) && A[0] * B[0] < 0).sort((x, y) => x.A[1] - y.A[1]), K = new Map([V.filter(x => x.A[1] <= 0).pop(), V.find(x => x.A[1] > 0)].filter(Boolean).map(x => [x.id, x.A[1]]));
+  return K.size ? vazniky(prvky.filter(q => q.typ !== 'vaznik' || K.has(q.id)), typy, podlazia).filter(x => x.tvar).map(x => ({k: K.get(x.p.id), t: x.sirka, z0: x.tvar.z0, h: x.typ.dp})).sort((a, b) => a.k - b.k) : [];
+}
 
-const otocBody = (p, a) => { p.u = uhol(p.u + a); }, zrkadliBody = (p, f) => { const o = f([0, 0]), q = f([Math.cos(p.u * RAD), Math.sin(p.u * RAD)]); p.u = uhol(Math.atan2(q[1] - o[1], q[0] - o[0]) / RAD); };
+const otocOtvor = (p, a) => { p.u = uhol(p.u + a); }, zrkadliOtvor = (p, f) => { p.u = uhol(uholPo(p.u, f)); };
+// smer sa drží v 0–180°; keď sa tým alebo zrkadlením vymenia strany, raster ide od druhého kraja – v dome ostane na svojom mieste
+const smerStropu = (p, u, zrkadlo) => { p.u = uhol(u); if ((Math.round((u - p.u) / 180) % 2 !== 0) === zrkadlo) return; if (p.rk) delete p.rk; else p.rk = true; };
 export const STROP = {
   typ: 'strop', pred: 'st', meno: 'strop', druhy: [['strop', 'stropy', 'Stavba', 'strop']], typy: platneTypy,
-  platny(p) { if (!Array.isArray(p.body) || p.body.length < 3 || !p.body.every(bodOk) || Math.abs(plocha(p.body)) < NAJMENEJ * NAJMENEJ) return false; p.u = Number.isFinite(p.u) ? uhol(p.u) : 0; if (typeof p.tid !== 'string') p.tid = 'ST1'; for (const k of ['od', 'ro']) if (!Number.isFinite(p[k]) || !p[k]) delete p[k]; return true; },
-  body: p => p.body, otoc: otocBody, zrkadli: zrkadliBody,
+  platny(p) { if (!Array.isArray(p.body) || p.body.length < 3 || !p.body.every(bodOk) || Math.abs(plocha(p.body)) < NAJMENEJ * NAJMENEJ) return false; p.u = Number.isFinite(p.u) ? uhol(p.u) : 0; if (typeof p.tid !== 'string') p.tid = 'ST1'; for (const k of ['od', 'ro']) if (!Number.isFinite(p[k]) || !p[k]) delete p[k]; if (p.rk !== true) delete p.rk; return true; },
+  body: p => p.body, otoc: (p, a) => smerStropu(p, p.u + a, false), zrkadli: (p, f) => smerStropu(p, uholPo(p.u, f), true),
   dreva: (prvky, typy, podlazia) => prvky.filter(p => p.typ === 'strop').map(p => drevaStropu(p, prvky, typy, podlazia)),
   // na čom stropnice ležia: vrch stien, pomúrnic a dreva v rovnakej výške; koniec na výmene je podopretý
   kontrola(m, V, T) { return V.filter(x => x.p.typ === 'strop').flatMap(x => { const z = x.tvar.z0, zac = 'Strop ' + x.p.id.toUpperCase() + ': ', podpery = [...T.filter(k => Math.abs(k.z1 - z) <= 2).map(k => k.B), ...V.filter(y => y.p.typ !== 'strop' && y.p.typ !== 'otvorStropu' && y.dreva).flatMap(y => y.dreva.filter(d => !d.ram && Math.abs(Math.max(...d.B.map(q => q[1])) - z) <= 2).map(lozisko))];
@@ -88,7 +94,7 @@ export const STROP = {
 export const OTVOR_STROPU = {
   typ: 'otvorStropu', pred: 'so', meno: 'rám otvoru v strope', druhy: [['otvorStropu', 'otvory v strope', 'Stavba', 'otvorStropu']],
   platny(p) { if (!bodOk(p.a) || !bodOk(p.s) || p.s.some(v => v < NAJMENEJ || v > 2e4)) return false; p.u = Number.isFinite(p.u) ? uhol(p.u) : 0; if (!DRUHY_OTVOROV.some(d => d[0] === p.d)) p.d = 'schody'; return true; },
-  body: p => [p.a], otoc: otocBody, zrkadli: zrkadliBody,
-  dreva(prvky, typy, podlazia) { const O = prvky.filter(p => p.typ === 'otvorStropu'), V = O.some(p => !stropPod(prvky, p.pd, p.a)) ? vazniky(prvky, typy, podlazia) : []; return O.map(p => drevaOtvoru(p, prvky, typy, podlazia, V)); },
+  body: p => [p.a], otoc: otocOtvor, zrkadli: zrkadliOtvor,
+  dreva: (prvky, typy, podlazia) => prvky.filter(p => p.typ === 'otvorStropu').map(p => drevaOtvoru(p, prvky, typy, podlazia)),
   kontrola: (m, V) => V.filter(x => x.p.typ === 'otvorStropu').flatMap(x => x.chyby.map(c => ({ids: [x.p.id], text: 'Otvor v strope ' + x.p.id.toUpperCase() + ': ' + c.t}))),
 };

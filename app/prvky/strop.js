@@ -3,7 +3,7 @@
 import {h} from '../spolocne/ui.js';
 import {noveId} from '../projekt/model.js';
 import {cast, dvojica, pole, seg, spolocne, tlacidlo, hodnota, prepinac} from '../zakazka/polia.js';
-import {POLIA_STROPU, DRUHY_OTVOROV, typStropu, vsetkyTypyStropov, stropPod, lokalne, rozmerOtvoru, vrchStien, navrhVysky, smerStropnic, STROP} from '../model/strop.js';
+import {POLIA_STROPU, DRUHY_OTVOROV, typStropu, vsetkyTypyStropov, stropPod, lokalne, rozmerOtvoru, vyskaOtvoru, vrchStien, navrhVysky, smerStropnic, STROP} from '../model/strop.js';
 import {vazniky} from '../model/vaznik.js';
 import {drevaModelu} from '../model/dreva.js';
 import {telesaModelu} from '../model/kolizie.js';
@@ -41,7 +41,7 @@ export const STROP_UI = {
     if (P.length === 1) for (const k of STROP.kontrola(m, drevaModelu(m.prvky, m.typy, m.podlazia), T).filter(q => q.ids.includes(P[0].id) || q.ids.some(i => i.startsWith('so')))) out.push(h('div', {trieda: 'rp-kol'}, (t => t[0].toUpperCase() + t.slice(1))(k.text.split(': ').slice(1).join(': ')) + '.'));
     out.push(seg('Smer stropníc', u === 0 || u === 90 ? String(u) : null, SMER.slice(1), v => daj(p => { p.u = +v; }), 'data-smer-stropu'), pole('Spodok nad stenou', sp(p => p.od || 0), 'mm', v => daj(p => { if (v) p.od = v; else delete p.od; }), {min: -1e4}), hodnota('Plocha', (P.reduce((s, p) => s + Math.abs(plocha(p.body)), 0) / 1e6).toFixed(1).replace('.', ',') + ' m²'));
     if (P.length === 1) out.push(...podlazieNadStropom(c, P[0], typ)); out.push(cast('Typ'), vyberTypu(m, tid, id => c.S.zmen(M => { if (id === '+') id = novyTyp(M, typ || typStropu(M.typy, P[0].tid)); M.prvky.filter(p => ids.has(p.id)).forEach(p => { p.tid = id; }); }))); if (typ) out.push(...castTypu(c.S, typ));
-    if (viac) out.push(pole('Uhol stropníc', u, '°', v => daj(p => { p.u = ((v % 180) + 180) % 180; }), {min: -360, max: 360}), pole('Posun rastra', sp(p => p.ro || 0) || null, 'mm', v => daj(p => { if (v) p.ro = v; else delete p.ro; }), {prazdne: true, min: -5000, max: 5000, placeholder: '0'})); out.push(odkaz()); return out;
+    if (viac) out.push(pole('Uhol stropníc', u, '°', v => daj(p => { p.u = ((v % 180) + 180) % 180; }), {min: -360, max: 360}), pole('Posun rastra', sp(p => p.ro || 0) || null, 'mm', v => daj(p => { if (v) p.ro = v; else delete p.ro; }), {prazdne: true, min: -5000, max: 5000, placeholder: '0'}), prepinac('Raster od druhého kraja', sp(p => !!p.rk), v => daj(p => { if (v) p.rk = true; else delete p.rk; }))); out.push(odkaz()); return out;
   },
   uchopy: (p, z) => p.body.flatMap((q, i) => { const w = p.body[(i + 1) % p.body.length]; return [{id: p.id, k: 'r' + i, bod: q.slice(), os: q, pevny: p.body[(i + p.body.length - 1) % p.body.length].slice(), z}, {id: p.id, k: 'h' + i, bod: stred(q, w), os: stred(q, w), pevny: stred(q, w), z}]; }),
   vyskaUchopu: (p, pd) => vrchStien(pd, p),
@@ -70,7 +70,7 @@ export const OTVOR_STROPU_UI = {
   panel(c, P) { const ids = new Set(P.map(p => p.id)), daj = fn => c.S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(fn)), sp = f => spolocne(P, f), X = drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia).filter(x => ids.has(x.p.id));
     return [cast('Rozmer'), ...[...new Set(X.flatMap(x => x.chyby.map(q => q.t)))].map(t => h('div', {trieda: 'rp-kol'}, t[0].toUpperCase() + t.slice(1) + '.')), ...riadkyOtvoru(sp(p => p.d), [sp(p => p.s[0]), sp(p => p.s[1])], daj), tlacidlo('Otočiť o 90°', 'data-otocit', () => daj(p => { p.u = (p.u + 90) % 180; }))]; },
   uchopy: (p, z) => { const {u, n} = lokalne(p), [l, w] = p.s, b = (s, k) => plus(plus(p.a, u, s), n, k); return [['stred', p.a, p.a], ['s1', b(l / 2, 0), b(-l / 2, 0)], ['s0', b(-l / 2, 0), b(l / 2, 0)], ['k1', b(0, w / 2), b(0, -w / 2)], ['k0', b(0, -w / 2), b(0, w / 2)]].map(([k, bod, pevny]) => ({id: p.id, k, bod: bod.slice(), os: bod, pevny: pevny.slice(), z})); },
-  vyskaUchopu: (p, pd) => vrchStien(pd, p),
+  vyskaUchopu: (p, pd, m) => vyskaOtvoru(p, m),
   navrhUchopu(prvky, u, K, L) { const P = kopia(prvky), p = P.find(x => x.id === u.id); if (!p || !K) return P; if (u.k === 'stred') { p.a = r(L != null ? plus(u.pevny, jednotkovy(odcitaj(K, u.pevny)), L) : K); return P; }
     const v = jednotkovy(odcitaj(u.bod, u.pevny)), d = Math.max(200, Math.round(L != null ? L : skalar(odcitaj(K, u.pevny), v))); p.s[u.k[0] === 's' ? 0 : 1] = d; p.a = r(plus(u.pevny, v, d / 2)); return P; },
   popisUchopu(u, novy) { const p = novy.find(x => x.id === u.id); return !p ? '' : u.k === 'stred' ? 'posun ' + mm(dlzka(odcitaj(p.a, u.pevny))) + ' mm' : mm(p.s[1]) + ' × ' + mm(p.s[0]); },

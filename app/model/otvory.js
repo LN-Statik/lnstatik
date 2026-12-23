@@ -42,8 +42,8 @@ export function kvadre(w, od, po, vrch) {
 export const zmenOtvor = (w, id, fn) => { const o = (w.otvory || []).find(x => x.id === id); if (o) { fn(o); o.w = Math.max(NAJMENEJ, Math.round(o.w)); o.h = Math.max(NAJMENEJ, Math.round(o.h)); o.p = Math.max(0, Math.round(o.p)); o.s = Math.round(o.s); } return o; };
 export const pridajOtvor = (w, o) => { w.otvory = (w.otvory || []).concat([{...o, id: noveId(w.otvory || [])}]); return w.otvory[w.otvory.length - 1]; };
 export function zmazOtvory(prvky, ids) { for (const id of ids) { if (!jeOtvor(id)) continue; const {stena, otvor} = rozlozOtvor(id), w = prvky.find(p => p.id === stena); if (w && w.otvory) { w.otvory = w.otvory.filter(o => o.id !== otvor); if (!w.otvory.length) delete w.otvory; } } }
-// premena samostatne vybratého otvoru (posun, otočenie, zrkadlenie: f(bod) → bod): jeho stred sa premení a priemetom ostane na svojej stene
-export function premenOtvor(prvky, id, f) { const N = najdiOtvor(prvky, id); if (!N) return; const {w, o} = N, u = smer(w); o.s = Math.round(skalar(odcitaj(f(plus(w.a, u, o.s + o.w / 2)), w.a), u) - o.w / 2); }
+// premena samostatne vybratého otvoru (posun, otočenie, zrkadlenie: f(bod) → bod): jeho stred sa premení a priemetom ostane na svojej stene; pánty a strana otvárania sa pri zrkadlení vymenia
+export function premenOtvor(prvky, id, f) { const N = najdiOtvor(prvky, id); if (!N) return; const {w, o} = N, u = smer(w), M = plus(w.a, u, o.s + o.w / 2), opacne = v => skalar(odcitaj(f(plus(M, v, 1000)), f(M)), v) < -1; if (opacne(u)) o.zav = o.zav === 'a' ? 'b' : 'a'; if (opacne([-u[1], u[0]])) o.str = -o.str; o.s = Math.round(skalar(odcitaj(f(M), w.a), u) - o.w / 2); }
 export function kopirujOtvor(prvky, id, f) { const N = najdiOtvor(prvky, id); if (!N) return null; const o = pridajOtvor(N.w, {...N.o}); premenOtvor(prvky, idOtvoru(N.w, o), f); return idOtvoru(N.w, o); }
 
 // Zmena, ktorá steny predlžuje, skracuje alebo natáča (ťahanie konca, posun susednej steny, dĺžka, iný líc): poloha sa ukladá od bodu a, preto sa po jeho pohnutí prepočíta tak, aby otvor ostal v dome na tom istom mieste.
