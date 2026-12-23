@@ -2,7 +2,7 @@
 //   Nič sa neopravuje samo: každý nález je krátka veta a tam, kde je riešenie jednoznačné, tlačidlo. Prieniky telies má kolizie.js, tu sú ostatné chyby.
 //   Stavba: koniec steny kúsok od inej steny, stena skoro rovná, tá istá stena dvakrát, kríženie, drobný kúsok · Strecha: obrys mimo líca stien, dve strechy cez seba · Kresba: to isté dvakrát, skoro uzavretý obrys · Kóty: bod kóty kúsok od modelu.
 // Vlastník: tento súbor (čisté výpočty); zvonka SEKCIE [[kľúč, názov]…], kontrola(m, {medzera (mm), uhol (°), body: [[x, y]…], hrany: [[P, Q]…]}, V, T) → [{sekcia, ids, text, oprava?: {n, fn(model)}}], opravVsetko(m, sekcia, najdi(m)) → počet opráv.
-//   medzera, uhol = hranice, ktoré nastavuje používateľ; body a hrany = kam sa dá v modeli chytiť (prichytenie.js) – pre kóty. Vlastné druhy prvkov majú svoju kontrolu v rozhraní (prvky.js).
+//   medzera, uhol = hranice, ktoré nastavuje používateľ; body a hrany = kam sa dá v modeli chytiť (prichytenie.js) – pre kóty. Drevodom, väzníky a krov majú svoje súbory (kontrolaDrevodomu.js, kontrolaVaznikov.js, kontrolaKrovu.js), vlastné druhy prvkov kontrolu v rozhraní (prvky.js).
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, dlzka, rovnake} from './rovina.js';
 import {koniecSteny} from './steny.js';
 import {posunKoniec} from './upravy.js';
@@ -13,8 +13,11 @@ import {jeKresba, druhKresby} from './kresba.js';
 import {VLASTNE} from './prvky.js';
 import {rozdielSteny, osadStranu} from './odkvap.js';
 import {plochyStrechy} from './strecha.js';
+import {kontrolaDrevodomu} from './kontrolaDrevodomu.js';
+import {kontrolaVaznikov} from './kontrolaVaznikov.js';
+import {kontrolaKrovu} from './kontrolaKrovu.js';
 
-export const SEKCIE = [['stavba', 'Stavba'], ['strecha', 'Strecha'], ['krov', 'Krov'], ['kresba', 'Kresba'], ['koty', 'Kóty']];
+export const SEKCIE = [['stavba', 'Stavba'], ['drevodom', 'Drevodom'], ['strecha', 'Strecha'], ['vazniky', 'Väzníky'], ['krov', 'Krov'], ['kresba', 'Kresba'], ['koty', 'Kóty']];
 const DROBNA = 50, KRIVA = 2, PRICHYT = 300;      // mm: kratšia stena je omyl; menšie vychýlenie konca je len zaokrúhlenie; najďalej sa bod kóty ponúkne prichytiť
 const mm = v => Math.round(v).toLocaleString('sk-SK') + '\u00a0mm', Z = id => id.toUpperCase(), najdi = (m, id) => m.prvky.find(p => p.id === id), smer = w => jednotkovy(odcitaj(w.b, w.a)), uholSmeru = v => Math.atan2(v[1], v[0]) * 180 / Math.PI;
 const nalez = (sekcia, ids, text, n, fn) => ({sekcia, ids, text, ...(n ? {oprava: {n, fn}} : {})}), zmaz = (...ids) => m => zmazVybrate(m, ids);
@@ -85,10 +88,12 @@ function koty(K, H) {      // bod kóty kúsok od modelu: stena sa po okótovan�
     if (!N.some(Boolean)) return []; return [nalez('koty', [p.id], `Kóta ${Z(p.id)} je ${mm(Math.max(...N.map(x => x ? x.d : 0)))} vedľa bodu modelu`, 'Prichytiť', m => { const x = najdi(m, p.id); if (x) N.forEach((v, i) => { if (v) x.body[i] = v.b.map(Math.round); }); })]; });
 }
 
+// kontroly jednotlivých častí konštrukcie – každá má svoj súbor
+const CASTI = [['drevodom', kontrolaDrevodomu], ['vazniky', kontrolaVaznikov], ['krov', kontrolaKrovu], ...VLASTNE.filter(d => d.kontrola).map(d => ['stavba', d.kontrola])];
 export function kontrola(m, H, V = [], T = []) {
   const pd = p => (m.podlazia.find(x => x.id === p.pd) || m.podlazia[0]).id;
   return m.podlazia.flatMap(x => { const P = m.prvky.filter(p => pd(p) === x.id), W = P.filter(p => p.typ === 'stena'), K = P.filter(jeKresba); return [...steny(W, H), ...strechy(P.filter(p => p.typ === 'strecha'), W, m), ...kresba(K, H), ...koty(K, H)]; })
-    .concat(VLASTNE.flatMap(d => d.kontrola ? d.kontrola(m, V, T).map(k => ({sekcia: 'stavba', ...k})) : []));
+    .concat(CASTI.flatMap(([sekcia, f]) => f(m, V, T).map(k => ({sekcia, ...k}))));
 }
 // opraví všetko, čo má v sekcii jednoznačné riešenie; po každej oprave sa hľadá znova (oprava jednej steny mení susedné)
 export function opravVsetko(m, sekcia, najdiVsetky) {

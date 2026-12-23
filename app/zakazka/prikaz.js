@@ -26,8 +26,8 @@ export function prikazovePole({plocha, kreslenie: K}) {
     else if (ev.key === 'Escape') { vstup.value = ''; zoz.hidden = true; vstup.blur(); } });
   vstup.addEventListener('blur', () => { zoz.hidden = true; });
   ['pointerdown', 'wheel'].forEach(t => pole.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
-  const pismeno = ev => { if (ev.ctrlKey || ev.metaKey || ev.altKey || !/^\p{L}$/u.test(ev.key) || (ev.target.closest && ev.target.closest('input, select, textarea')) || !K.volny() || pole.offsetWidth === 0 || document.querySelector('.ok, .zpn, .rz')) return;
-    if (K.aktivny() === 'vyber' && vsetkyNastroje().some(n => n.hotovy && n.skratka === ev.key.toUpperCase())) return; ev.preventDefault(); vstup.focus(); vstup.value = ev.key; i = 0; kresli(); };
+  const pismeno = ev => { if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || !/^\p{L}$/u.test(ev.key) || !K.naPlochu(ev) || !K.volny() || pole.offsetWidth === 0) return;      // spracovaná klávesa = skratka nástroja
+    ev.preventDefault(); vstup.focus(); vstup.value = ev.key; i = 0; kresli(); };
   document.addEventListener('keydown', pismeno); plocha.append(pole);
   return {zrus() { document.removeEventListener('keydown', pismeno); pole.remove(); }};
 }

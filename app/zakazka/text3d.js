@@ -6,7 +6,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {pismo, sirkaPisma} from '../spolocne/pismo.js';
 
-const M = 0.001, OKRAJ = 0.12, MIN_PX = 12, MAX_PX = 1024, MAX_SIRKA = 4096, MAX_BODOV = 3e7, TEX = new Map(), geo = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0);
+const M = 0.001, OKRAJ = 0.12, MIN_PX = 12, MAX_PX = 1024, MAX_SIRKA = 4096, MAX_BODOV = 3e7, TEX = new Map(), geo = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0); geo.userData.spolocna = true;      // jedna plocha pre všetky texty
 let bodov = 0;
 const stupen = px => Math.round(MIN_PX * 2 ** (Math.ceil(2 * Math.log2(Math.max(MIN_PX, Math.min(MAX_PX, px)) / MIN_PX) - 0.02) / 2));
 function textura(t, px) {
@@ -29,7 +29,7 @@ export function textNaPloche({p, t, vp, u, zar}, z, farba) {
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({map: textura(t, stupen(24)), color: farba, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false}));
   m.scale.set(W * M, H * M, 1); m.rotation.z = u;
   const dx = zar === 'stred' ? -W / 2 : 0, dy = -vp * OKRAJ, c = Math.cos(u), s = Math.sin(u);
-  m.position.set((p[0] + dx * c - dy * s) * M, (p[1] + dx * s + dy * c) * M, z * M + 0.0005); m.renderOrder = 4;
+  m.position.set((p[0] + dx * c - dy * s) * M, (p[1] + dx * s + dy * c) * M, z * M + 0.0005); m.renderOrder = 4; m.userData.vlastny = true;      // materiál má každý text svoj
   m.onBeforeRender = (r, sc, kamera) => { m.material.map = textura(t, stupen(Math.min(naObraze(vp * M, r, kamera, m), MAX_SIRKA / Math.max(1, pomer)))); };
   return m;
 }

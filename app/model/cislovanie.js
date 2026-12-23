@@ -14,9 +14,10 @@ function podpis(x, uk) {
   const strana = (f, naopak) => B.map(([s, z]) => r(f(s)) + ':' + (z == null ? '' : r(z - t.z0))).sort().join() + '|' + R.map(([m, b, v]) => m + (b !== naopak ? '>' : '<') + v).sort().join();
   return [strana(s => s - t.S[0], false), strana(s => t.S[1] - s, true)].sort()[0];
 }
+const PODPISY = new WeakMap(), podpisy = x => PODPISY.get(x.tvar) || PODPISY.set(x.tvar, [podpis(x, Math.abs), podpis(x, v => v)]).get(x.tvar);      // hotový tvar má podpis raz (bez strán, so stranami)
 export function ocisluj(X, typy) {
   const cislo = id => +/\d+$/.exec(id)[0], obsadene = new Set([...typy, ...X.map(x => x.typ)].map(t => t.id)), tvary = new Map();
-  for (const x of X) { x.znacka = x.typ.id; if (!x.tvar) continue; const k = x.typ.id + '|' + podpis(x, Math.abs), T = tvary.get(k) || tvary.set(k, {typ: x.typ.id, P: new Map()}).get(k), s = podpis(x, v => v); (T.P.get(s) || T.P.set(s, []).get(s)).push(x); }
+  for (const x of X) { x.znacka = x.typ.id; if (!x.tvar) continue; const [bez, s] = podpisy(x), k = x.typ.id + '|' + bez, T = tvary.get(k) || tvary.set(k, {typ: x.typ.id, P: new Map()}).get(k); (T.P.get(s) || T.P.set(s, []).get(s)).push(x); }
   const prve = new Set();
   for (const T of tvary.values()) { let z = T.typ; if (prve.has(T.typ)) { const pred = predpona(T.typ); let n = cislo(T.typ) + 1; while (obsadene.has(pred + n)) n++; z = pred + n; obsadene.add(z); } prve.add(T.typ);
     [...T.P.values()].forEach((L, i) => L.forEach(x => { x.znacka = z + (T.P.size > 1 ? '.' + (i + 1) : ''); })); }

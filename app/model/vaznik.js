@@ -11,6 +11,7 @@ import {platneSpoje} from './delenie.js';
 import {tvarVaznika} from './tvarVaznika.js';
 import {predpona} from './druhy.js';
 import {ocisluj} from './cislovanie.js';
+import {pamat} from './pamat.js';
 
 export const TYP_VAZNIKA = {t: 45, hp: 120, dp: 120, di: 80, pole: 2500};      // predvolený typ – všetko sa dá zmeniť v paneli
 export const NAVYSE = {V: {kr: 120}, N: {za: 240}, PN: {za: 1500}};      // čo má navyše nový typ podľa druhu (druhy.js): kr = krokvička na páse pod valbou, za = presah horného pásu za nosný väzník
@@ -31,12 +32,16 @@ export const platnyVaznik = p => bodOk(p.a) && bodOk(p.b) && dlzka(odcitaj(p.b, 
 export function vazniky(prvky, typy, podlazia) {
   const V = prvky.filter(p => p.typ === 'vaznik'); if (!V.length) return [];
   const {strechaNad, opory} = podklady(prvky, podlazia);
-  const out = V.map(p => { const u = jednotkovy(odcitaj(p.b, p.a)), L = dlzka(odcitaj(p.b, p.a)), typ = typVaznika(typy, p.tid);
-    const nad = strechaNad(p.pd, p.a, u, 0, L);
-    const t = nad ? tvarVaznika(p.a, u, L, p.za >= 0 ? {...typ, za: p.za} : typ, nad, opory(nad.pd), {ra: p.ra, rb: p.rb}) : {chyba: 'Nad väzníkom nie je strešná rovina.'};
-    const doska = (m, o) => ({P: p.a, u, n: kolmy(u), B: m.B, k0: -typ.t / 2, k1: typ.t / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o});
-    return Object.assign({p, typ, u, n: kolmy(u), sirka: typ.t}, t.chyba ? {chyba: t.chyba} : {tvar: t, dreva: [...t.pruty.map(m => doska(m, {meno: m.d, i: m.i, kus: m.u})), ...(t.ciapka && t.ciapka.pruty ? t.ciapka.pruty.map(m => doska(m, {meno: 'čiapka'}))  : [])]}); });
+  const out = V.map(p => { const u = jednotkovy(odcitaj(p.b, p.a)), typ = typVaznika(typy, p.tid), nad = strechaNad(p.pd, p.a, u, 0, dlzka(odcitaj(p.b, p.a))), O = nad ? opory(nad.pd).filter(o => naPriamke(p.a, u, o.B)) : [];
+    return {p, typ, u, n: kolmy(u), sirka: typ.t, ...tvarRaz(JSON.stringify([p.a, p.b, p.za, p.ra, p.rb, typ, nad && [nad.z, nad.r], O]), () => hotovy(p, u, typ, nad, O))}; });
   ocisluj(out, typy); return out;
+}
+// tvar závisí len od čiary, typu, strechy nad ňou a podpôr na nej – pri kreslení iného prvku ostane hotový
+const tvarRaz = pamat(1000), naPriamke = ([x, y], [ux, uy], B) => { let od = Infinity, po = -Infinity; for (const q of B) { const d = ux * (q[1] - y) - uy * (q[0] - x); if (d < od) od = d; if (d > po) po = d; } return od <= 1 && po >= -1; };
+function hotovy(p, u, typ, nad, O) {
+  const t = nad ? tvarVaznika(p.a, u, dlzka(odcitaj(p.b, p.a)), p.za >= 0 ? {...typ, za: p.za} : typ, nad, O, {ra: p.ra, rb: p.rb}) : {chyba: 'Nad väzníkom nie je strešná rovina.'}; if (t.chyba) return {chyba: t.chyba};
+  const doska = (m, o) => ({P: p.a, u, n: kolmy(u), B: m.B, k0: -typ.t / 2, k1: typ.t / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o});
+  return {tvar: t, dreva: [...t.pruty.map(m => doska(m, {meno: m.d, i: m.i, kus: m.u})), ...(t.ciapka && t.ciapka.pruty ? t.ciapka.pruty.map(m => doska(m, {meno: 'čiapka'})) : [])]};
 }
 
 // ── rad väzníkov: rovnobežné čiary od prvej po bod K; roz = rozostup (null = len prvá a posledná), koniec = posledný presne pri K
