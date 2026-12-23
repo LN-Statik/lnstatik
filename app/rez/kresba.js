@@ -1,5 +1,5 @@
 // Kresba rezu: steny, drevo, strešná rovina, úchopy, výšky od vrchu steny a reťaze kót. Len z tvaru väzby a pohľadu – nič nemení.
-// Vlastník: tento súbor; zvonka kresliRez(x, V, D, {vyber, os (s osi súmernosti alebo null), filter (len tento druh sa dá vybrať, ostatné sú stlmené), model}) → [svg prvky], znackaRezu(druh, [x, y]) → svg, siet(V, s, z) → svg, kota(V, a, b, y, min?) a kotaZ(V, a, b, x, min?, vpravo?) → svg (vodorovná a zvislá kóta; y, x = miesto na obrazovke, vpravo = číslo vpravo od čiary), text(t, vlastnosti), mm(v), KOTY.
+// Vlastník: tento súbor; zvonka mm(číslo), cisloTextom(nástroj, text), kresliRez(x, V, D, {vyber, os (s osi súmernosti alebo null), filter (len tento druh sa dá vybrať, ostatné sú stlmené), model}) → [svg prvky], znackaRezu(druh, [x, y]) → svg, siet(V, s, z) → svg, kota(V, a, b, y, min?) a kotaZ(V, a, b, x, min?, vpravo?) → svg (vodorovná a zvislá kóta; y, x = miesto na obrazovke, vpravo = číslo vpravo od čiary), text(t, vlastnosti), mm(v), KOTY.
 //   V = pohľad: X a Y prevedú mm na obrazovku, k = px na mm, w × h = veľkosť plochy
 import {s} from '../spolocne/ui.js';
 import {osiDreva} from './osi.js';
@@ -7,7 +7,7 @@ import {predpona, POLOVICNE} from '../model/druhy.js';
 import {prienikyVnutri} from '../model/kolizie.js';
 
 export const KOTY = {hore: 450, dole: 550, celkova: 900};      // vzdialenosť kót od väzby (mm)
-export const mm = v => Math.round(v).toLocaleString('sk-SK');
+export const mm = v => Math.round(v).toLocaleString('sk-SK'), cisloTextom = (nastroj, t) => nastroj && nastroj.cislo ? nastroj.cislo(t) : t + ' mm';      // cisloTextom = napísané číslo pri kurzore (nástroj môže mať vlastný význam)
 export const text = (t, a) => { const e = s('text', a); e.textContent = t; return e; };
 
 export function znackaRezu(druh, [x, y]) {

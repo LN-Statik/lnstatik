@@ -15,6 +15,7 @@ import {pohladOtvoru} from '../model/znackaOtvoru.js';
 import {vlozOtvor} from '../prvky/otvor.js';
 import {panelSteny, zvonka} from './stenaBok.js';
 import {NASTROJE_KUSOV, uchopyKusu, chytKus, zmenaKusu, popisKusu} from './stenaKusy.js';
+import {NASTROJ_VYSTUZ} from './stenaVystuz.js';
 
 const RAD = 320, ZNAK = 6.4, KROK = 10, NAJMENEJ = 100, POD_CISLOM = 160;      // mm: rozostup radov kót; px na číslicu; krok výšok otvoru; bodka pod číslom krátkej stojky
 const zmesti = v => mm(v).length * ZNAK + 4, zrkadlo = x => zvonka() ? -x.von : x.von, stredna = d => { const [a, b] = rozsahKusu(d); return (a + b) / 2; };
@@ -95,13 +96,14 @@ const NASTROJ_STOJKA = {navrh({x, V, dosah}, [a, z], L) {
   const od = V.zn > 0 ? M.s - L0 : L1 - M.s - b; return {tvar: [M.s, M.s + b, z0, z1], kotyZ: t.z0 - RAD, koty: V.zn > 0 ? [[L0, M.s]] : [[M.s + b, L1]], popis: mm(od) + ' od kraja' + (M.popis ? ' · ' + M.popis : ''), zmen: m => ({druh: 'stojka', kus: pridajStojku(stena(m, x), M.s, b, p)})}; }};
 const nastrojOtvoru = d => ({navrh({m, x, o}, [a], L) { const N = vlozOtvor(m, x.p, {d, o, strana: 0, str: -x.von, s: a, L}); if (N.chyba) return N; const {s: s0, w, p, h} = N.o, z = x.tvar.z0 + p;
   return {tvar: [s0, s0 + w, z, z + h], kotyZ: x.tvar.z0 - RAD, koty: [[N.D.l.s, s0], [s0, s0 + w], [s0 + w, N.D.p.s]], popis: N.popis, zmen: M => { M.prvky = vlozOtvor(M, stena(M, x), {d, o, strana: 0, str: -x.von, s: s0 + w / 2, chytene: true}).prvky; return {druh: 'otvor', kus: N.o.id}; }}; }});
-const NASTROJE = {...NASTROJE_KUSOV, stojka: NASTROJ_STOJKA, okno: nastrojOtvoru('okno'), dvere: nastrojOtvoru('dvere')};
+const NASTROJE = {...NASTROJE_KUSOV, vystuz: NASTROJ_VYSTUZ, stojka: NASTROJ_STOJKA, okno: nastrojOtvoru('okno'), dvere: nastrojOtvoru('dvere')};
 
 // nástroje steny v lište: [kľúč, ikona, návod, krátky názov]
 export const NASTROJE_STENY = [
   ['stojka', 'rezStojka', 'Stĺpik – klikni miesto; chytá sa na raster a k susedným; číslo + Enter = vzdialenosť od kraja', 'Stĺpik'],
   ['priecnik', 'rezPriecnik', 'Rozpera – klikni do poľa medzi stĺpikmi; Tab = celý rad; číslo + Enter = výška', 'Rozpera'],
   ['diagonala', 'rezDiagonala', 'Diagonála – klikni roh pri dolnom prahu a potom pri hornom; Tab = do kríža; číslo + Enter = vodorovná dĺžka', 'Diag'],
+  ['vystuz', 'rezVystuz', 'Výstuž poľa – klikni do poľa medzi stĺpikmi; Tab = ďalší tvar; druhý klik ju zmaže; číslo + Enter = cez koľko medzier', 'Výstuž'],
   ['kus', 'rezKus', 'Voľný kus – klikni dva body; Shift = rovno; číslo + Enter = dĺžka', 'Kus'],
   ['okno', 'okno', 'Okno – klikni miesto; číslo + Enter = vzdialenosť od bližšej strany', 'Okno'],
   ['dvere', 'dvere', 'Dvere – klikni miesto; číslo + Enter = vzdialenosť od bližšej strany', 'Dvere']];

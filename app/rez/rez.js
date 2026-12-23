@@ -3,7 +3,7 @@
 //   Koliesko približuje k bodu, stredné / pravé tlačidlo posúva, dvojklik kolieskom = celý pohľad. Prút: bod → bod, ide za sebou; číslo + Enter = dĺžka; Shift alebo Ctrl = rovno v smere kurzora; Esc ukončí.
 //   Klik na drevo alebo pomúrnicu ho vyberie a panel ukáže jeho nastavenia, Delete zmaže prút alebo lom; vybratý pás má konce, lomy a stredy úsekov (stred = nový lom); uzol alebo väznica: klik zoberie, ďalší klik položí (číslo + Enter = posun, Esc vráti). Zmena patrí typu – platí pre všetky jeho kusy. Dvojklik na väznicu otvorí jej rez.
 // Drevená stena (pohľad na stenu, stena.js) používa to isté okno: jej druh má navyše zrkadlo(x) → 1 | −1 (kam ide os s), okraj {hore, dole, boky} (miesto na kóty, mm), kresli(x, V, D, voľby) → svg, prichyt(x, úchop, [s, z], dosah) → {p, druh, vod, popis}, popis(x, úchop),
-//   zmaz(m, x, výber), panel(…) → riadky, nastroje {kľúč: {navrh({m, x, o, V, dosah, body, zamok}, [s, z], číslo) → {chyba} | {bod (klikne sa ďalší), znak, popis} | {tvar | skutocne (náhľad = čo v stene pribudne), koty, kotyZ (výška čiary), zvislo? [od, po, s], popis, zmen(m) → výber}, tab?()}} (číslo + Enter = vzdialenosť od kraja, výška alebo dĺžka).
+//   zmaz(m, x, výber), panel(…) → riadky, nastroje {kľúč: {navrh({m, x, o, V, dosah, body, zamok}, [s, z], číslo) → {chyba} | {bod (klikne sa ďalší), znak, popis} | {tvar | skutocne (náhľad = čo v stene pribudne), koty, kotyZ (výška čiary), zvislo? [od, po, s], popis, zmen(m) → výber}, tab?(), cislo?(text) → čo napísané číslo znamená (inak mm)}} (číslo + Enter = vzdialenosť od kraja, výška alebo dĺžka).
 // Vlastník: tento súbor (pohľad, nástroj, výber); kresba.js kreslí, druhy.js mení model, bok.js je panel, pudorys.js malý pôdorys. Zvonka rez(plocha, {stav, id, moznosti (voľby nástrojov okno, dvere), naZnacku(značka), naZavri}) → {zavri()} | null (väzba nemá tvar).
 import {h, s, vymen} from '../spolocne/ui.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
@@ -18,7 +18,7 @@ import {vyskaV} from '../model/pasy.js';
 import {prierezy} from '../model/prierez.js';
 import {DRUHY, typVModeli, vyplnX, zapisVypln, jeNaVazbe, nastavStyk, zmazDruh} from './druhy.js';
 import {cieleRezu, cieleDiagonaly, bodRezu, uzolNaPase, lomPasu} from './prichytenie.js';
-import {kresliRez, znackaRezu, kota, kotaZ, mm, KOTY} from './kresba.js';
+import {kresliRez, znackaRezu, kota, kotaZ, mm, cisloTextom, KOTY} from './kresba.js';
 import {osZapnuta, zapniOs, rozmerRezu, ulozRozmerRezu} from '../spolocne/skratky.js';
 import {osX, zmenaSumerne, zmazLomSumerne, zrkadlo, naprotivok, stykSumerne} from './sumernost.js';
 import {riadkyRezu} from './bok.js';
@@ -75,7 +75,7 @@ export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZav
   //   skutocne = zmena sa dotkne aj okolia (diagonála preruší stojky): ukážu sa kusy, ktoré v stene pribudnú
   const pribudne = N => { const m = kopia(S.p.model); N.zmen(m); const n = vazby(m)[1], je = new Set((x.p.k || []).map(k => k.id)); return n ? n.dreva.filter(d => d.vlastny && !je.has(d.vlastny)).map(d => s('path', {d: 'M' + d.B.map(obr).join('L') + 'Z', class: 'rz-navrh'})) : []; };
   function nahladNavrhu() { const N = kurzor && navrh(kurzor.p), T = N && N.tvar; nahlad.replaceChildren(...(N && N.skutocne ? pribudne(N) : []), ...(N && N.zvislo ? [kotaZ(V, N.zvislo[0], N.zvislo[1], V.X(N.zvislo[2]), 24)] : []), ...body.map(b => s('circle', {cx: obr(b)[0], cy: obr(b)[1], r: 3, class: 'rz-bod'})), ...(N && N.skutocne ? N.koty.map(([a, b]) => kota(V, a, b, V.Y(N.kotyZ), 24)) : []), ...(N && N.znak && N.znak.druh ? [znackaRezu(N.znak.druh, obr(N.znak.p))] : []), ...(T ? [s('path', {d: `M${obr([T[0], T[2]])}L${obr([T[1], T[2]])}L${obr([T[1], T[3]])}L${obr([T[0], T[3]])}Z`, class: 'rz-navrh'}), ...N.koty.filter(([a, b]) => b - a > 1).map(([a, b]) => kota(V, a, b, V.Y(N.kotyZ), 24))] : []));
-    tip.hidden = !N; if (!N) return; tip.textContent = pisane ? pisane + ' mm' : N.chyba || N.popis; const [X, Y] = obr(kurzor.p); tip.style.left = Math.min(X + 18, V.w - tip.offsetWidth - 8) + 'px'; tip.style.top = Y + 16 + 'px'; }
+    tip.hidden = !N; if (!N) return; tip.textContent = pisane ? cisloTextom(vlastny(), pisane) : N.chyba || N.popis; const [X, Y] = obr(kurzor.p); tip.style.left = Math.min(X + 18, V.w - tip.offsetWidth - 8) + 'px'; tip.style.top = Y + 16 + 'px'; }
   function vlozNavrh(P, L) { const N = navrh(P, L); if (N.chyba) { pisane = ''; tip.textContent = N.chyba; tip.hidden = false; return; } if (N.bod) { body = [...body, N.bod]; pisane = ''; return kresliNahlad(); } body = []; let v = null; S.zmen(m => { v = N.zmen(m); }); pisane = ''; vyber = {...NIC, ...v}; kresliBok(); kresli(); }
   function kresliNahlad() { if (vlastny()) return nahladNavrhu();
     const N = [], K = kurzor, a = body[body.length - 1], c = (P, Q, trieda) => { const [p, q] = [obr(P), obr(Q)]; return s('path', {d: `M${p}L${q}`, class: trieda}); };

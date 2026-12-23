@@ -35,6 +35,7 @@ import {ukonceny} from '../../app/model/nadvaznost.js'; import {navrhKrovu, navr
 import {dosky} from '../../app/zakazka/doska.js';
 import {novyProjekt, noveId} from '../../app/projekt/model.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
+const BEZ_TELIES = {drevo: () => null, teleso: () => null, plochy: () => []};      // úchopy bez vypočítaných telies: ostanú na čiare prvku
 const blizko = (a, b) => Math.abs(a - b) < 0.01, bod = (p, x, y) => blizko(p[0], x) && blizko(p[1], y);
 const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 2800, pom: {s: 145, v: 145}});
 
@@ -190,10 +191,10 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   }
   { // úchopy strechy: posun hrany (oba rohy), roh, zlúčenie s susedným rohom, pridanie bodu
     const R = {id: 'r1', typ: 'strecha', body: [[0, 0], [6000, 0], [6000, 4000], [0, 4000]], hrany: Array(4).fill(0).map(() => ({d: 'sklon', u: 35}))};
-    const U = uchopyStrechy(R, 0), h0 = U.find(u => u.k === 'h0'); chk('úchopy strechy: 4 rohy + 4 hrany', U.length === 8);
+    const U = uchopyStrechy(R, 0, plochyStrechy(R, 0).plochy), h0 = U.find(u => u.k === 'h0'); chk('úchopy strechy: 4 rohy + 4 hrany', U.length === 8);
     let N = navrhStrechy([R], h0, [3000, -900], 500); chk('úchop hrany + 500: oba rohy o 500 von', bod(N[0].body[0], 0, -500) && bod(N[0].body[1], 6000, -500) && popisStrechy(h0, N) === 'posun 500 mm', JSON.stringify(N[0].body));
     const R5 = JSON.parse(JSON.stringify(R)); pridajBod(R5, 0); chk('pridanie bodu do stredu hrany', R5.body.length === 5 && bod(R5.body[1], 3000, 0) && R5.hrany.length === 5);
-    N = navrhStrechy([R5], uchopyStrechy(R5, 0).find(u => u.k === 'r1'), [0, 0], null); chk('roh na susednom rohu sa zlúči', N[0].body.length === 4 && N[0].hrany.length === 4, JSON.stringify(N[0].body));
+    N = navrhStrechy([R5], uchopyStrechy(R5, 0, plochyStrechy(R5, 0).plochy).find(u => u.k === 'r1'), [0, 0], null); chk('roh na susednom rohu sa zlúči', N[0].body.length === 4 && N[0].hrany.length === 4, JSON.stringify(N[0].body));
   }
   chk('obrys v smere hodín sa otočí', obrysStrechy([[0, 0], [0, 10], [10, 10], [10, 0]])[1][0] === 10);
 }
@@ -224,7 +225,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   zmenLic(W, W[0], 'p'); chk('líc ľavý → pravý: čiara y = 0 ostane, os na y = 150', W[0].ref === 'p' && bod(W[0].a, 0, 150) && bod(W[1].a, 6000, 150), JSON.stringify(W[0]));
   zmenLic(W, W[0], 'os'); chk('líc pravý → os: späť na pôvodné miesto', bod(W[0].a, 0, 0) && bod(W[0].b, 6000, 0));
   { // úchopy na čiare steny: všetky steny ľavým lícom (dnu) → rohy vnútorného líca; číslo = dĺžka líca
-    const V = obd(); V.forEach(w => { w.ref = 'l'; }); const U = zoznamUchopov(V, new Set(['s1']), () => true, () => 0), b = U.find(u => u.k === 'b'), s = U.find(u => u.k === 'stred');
+    const V = obd(); V.forEach(w => { w.ref = 'l'; }); const U = zoznamUchopov(V, new Set(['s1']), () => true, () => 0, BEZ_TELIES), b = U.find(u => u.k === 'b'), s = U.find(u => u.k === 'stred');
     chk('úchopy na líci: roh vnútorného líca a stred líca', bod(b.bod, 5850, 150) && bod(U.find(u => u.k === 'a').bod, 150, 150) && bod(s.bod, 3000, 150), JSON.stringify(U.map(u => u.bod)));
     const N = navrh(V, b, [9000, 150], 5000), w1 = N.find(w => w.id === 's1');
     chk('úchop na líci + 5000: líc má presne 5000 (napojená stena sa otočí), os aj roh idú s ním', bod(w1.b, 5275, 0) && bod(N.find(w => w.id === 's2').a, 5275, 0) && popisNavrhu(V, b, N) === (5000).toLocaleString('sk-SK') + ' mm', JSON.stringify(w1));
@@ -279,7 +280,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   const Z = W.slice(0, 3); novyRozostup(Z, 800); chk('rozostup: prvý ostáva, ďalšie po 800', Z.map(p => p.a[0]).join() === '1500,2300,3100' && rozostup(Z) === 800, Z.map(p => p.a[0]).join());
   premen(Z, ['v1'], posunT([100, 0])); chk('posun väzníka', Z[0].a[0] === 1600 && Z[0].b[0] === 1600 && rozostup(Z) === null);
   chk('typy zo súboru: nezmysly sa nahradia', JSON.stringify(platneTypy([{id: 'V2', t: -5, hp: 145, uzly: {n: 1, h: [[3, 2]], d: []}}, {id: 'zle'}])) === JSON.stringify([{id: 'V2', t: 45, hp: 145, dp: 120, di: 80, pole: 2500}]));
-  const N = navrh([V('v1', [0, 0], [0, 5000])], zoznamUchopov([V('v1', [0, 0], [0, 5000])], new Set(['v1']), () => true, () => 0).find(z => z.k === 'b'), [300, 6000], null); chk('úchop väzníka: koniec ide po jeho čiare', JSON.stringify(N[0].b) === '[0,6000]', JSON.stringify(N[0]));
+  const N = navrh([V('v1', [0, 0], [0, 5000])], zoznamUchopov([V('v1', [0, 0], [0, 5000])], new Set(['v1']), () => true, () => 0, BEZ_TELIES).find(z => z.k === 'b'), [300, 6000], null); chk('úchop väzníka: koniec ide po jeho čiare', JSON.stringify(N[0].b) === '[0,6000]', JSON.stringify(N[0]));
 }
 { // klasický krov: osadenie strechy, zárez na pomúrnici aj väznici, žiadne drevo v dreve ani v stene, nič nad strechou; nič sa nespája samo
   const pd = [{id: 'p1', z: 0, h: 2800}], k = 'sklon', q = 'stit', T = {id: 'K1', ...TYP_KROVU}, P0 = {id: 'P1', ...TYP_VAZNICE}, zle = []; let n = 0;
@@ -302,7 +303,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   chk('krov: krokva siaha po okraj strechy (presah 500)', D[1].tvar.S[0] === -500 && D[1].tvar.S[1] === 9500, JSON.stringify(D[1].tvar.S));
   chk('väznica: vzdialenosť od hrebeňa', Math.abs(hreben(P, [T, P0], pd, w1)) === 2000, String(hreben(P, [T, P0], pd, w1)));
   chk('typy krovu zo súboru: nezmysly sa nahradia', JSON.stringify(platneTypy([{id: 'K1', ks: -1, kl: 'x', klz: 0}, {id: 'P2', roz: 0, stlpiky: true}])) === JSON.stringify([{id: 'K1', ...TYP_KROVU, klz: 0}, {id: 'P2', ...TYP_VAZNICE, stlpiky: true}]));
-  const S = [st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [8000, 3000])], U = zoznamUchopov(S, new Set(['s1']), () => true, () => 0).find(x => x.k === 'b'), A = navrh(S, U, [6000, 0], null, true), B = navrh(S, U, [6000, 0], null);
+  const S = [st('s1', [0, 0], [5000, 0]), st('s2', [5000, 0], [8000, 3000])], U = zoznamUchopov(S, new Set(['s1']), () => true, () => 0, BEZ_TELIES).find(x => x.k === 'b'), A = navrh(S, U, [6000, 0], null, true), B = navrh(S, U, [6000, 0], null);
   chk('stena samostatne (Tab): predĺži sa sama, susedná ostane a napojí sa na jej bok', JSON.stringify(A[0].b) === '[6000,0]' && JSON.stringify(A[1].a) === '[5000,0]' && JSON.stringify(B[1].a) === '[6000,0]' && kolizie(A, () => 0).length === 0, JSON.stringify([A, B].map(x => x.map(w => [w.a, w.b]))));
 }
 { // výška odkvapu od vrchu steny: krokva, HP, SP; väzník presahuje podľa uloženia; zadaná výška ostane pri zmene sklonu a presahu

@@ -22,6 +22,7 @@ const D = {
   rezStojka: [["path",{"d":"M2.5 4.5h15M2.5 16h15M4 4.5V16M16 4.5V16","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M10 5.5V15","stroke":"#D9B57E","stroke-width":"2.5"}]],
   rezPriecnik: [["path",{"d":"M2.5 4.5h15M2.5 16h15M5 4.5V16M15 4.5V16","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M6 10.2h8","stroke":"#D9B57E","stroke-width":"2.5"}]],
   rezDiagonala: [["path",{"d":"M2.5 4.5h15M2.5 16h15M4 4.5V16M10 4.5V16M16 4.5V16","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M4.8 15 15.2 5.5","stroke":"#D9B57E","stroke-width":"2.4"}]],
+  rezVystuz: [["path",{"d":"M2.5 4.5h15M2.5 16h15M4 4.5V16M16 4.5V16","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M4.8 15 15.2 5.5M4.8 5.5 15.2 15","stroke":"#D9B57E","stroke-width":"2.1"}]],
   rezKus: [["path",{"d":"M2.5 4.5h15M2.5 16h15","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M6.5 13 13 7.8","stroke":"#D9B57E","stroke-width":"2.5"}],["circle",{"cx":"6.5","cy":"13","r":"1.6","fill":"#16181B"}],["circle",{"cx":"13","cy":"7.8","r":"1.6","fill":"#16181B"}]],
   // stuženie: dva väzníky za sebou a latka medzi nimi vo farbe svojho druhu
   stuzDp: [["path",{"d":"M1.5 11.5 7 4l5.5 7.5zM7 4v7.5M7.5 16.5 13 9l5.5 7.5zM13 9v7.5","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M4 11.5 10 16.5","stroke":"#5F8FCB","stroke-width":"2.6"}]],

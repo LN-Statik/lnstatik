@@ -10,7 +10,7 @@ import {odcitaj, skalar, plus, vObryse, jednotkovy} from '../model/rovina.js';
 import {kotySteny} from '../model/kotySteny.js';
 import {STENA, NASTROJE_STENY} from '../rez/stena.js';
 import {pudorys} from '../rez/pudorys.js';
-import {mm} from '../rez/kresba.js';
+import {mm, cisloTextom} from '../rez/kresba.js';
 import {UCHOP, ZNACKY} from './materialy.js';
 import {zamokKlaves, smerZamku} from './vodiace.js';
 
@@ -60,7 +60,7 @@ export function upravaSteny(plocha, {SC, stav: S, m3, id: prveId, moznosti, naZn
   function popisky() {
     const osi = nastroj === 'vyber' ? [x.tvar.S[0], ...kotySteny(x).osi, x.tvar.S[1]] : [], zOsi = x.tvar.vrch + NAD_STENOU;      // osové vzdialenosti nad stenou – menia sa aj počas ťahania
     svg.replaceChildren(...osi.slice(1).map((v, i) => kota([osi[i], zOsi], [v, zOsi])).filter(Boolean), ...(N && !N.chyba && !N.bod ? [...N.koty.map(([a, b]) => kota([a, N.kotyZ], [b, N.kotyZ])), N.zvislo ? kota([N.zvislo[2], N.zvislo[0]], [N.zvislo[2], N.zvislo[1]]) : null] : []).filter(Boolean));
-    const t = pisane ? pisane + ' mm' : tah ? tah.ciel && ((STENA.popis(x, tah.q) || '') + (tah.znak && tah.znak.popis ? ' · ' + tah.znak.popis : '')) : N && (N.chyba || N.popis); tip.hidden = !t || !posledny; if (tip.hidden) return; const r = plocha.getBoundingClientRect(); tip.textContent = t; tip.style.left = Math.min(posledny.clientX - r.left + 18, r.width - tip.offsetWidth - 8) + 'px'; tip.style.top = posledny.clientY - r.top + 16 + 'px';
+    const t = pisane ? cisloTextom(!tah && STENA.nastroje[nastroj], pisane) : tah ? tah.ciel && ((STENA.popis(x, tah.q) || '') + (tah.znak && tah.znak.popis ? ' · ' + tah.znak.popis : '')) : N && (N.chyba || N.popis); tip.hidden = !t || !posledny; if (tip.hidden) return; const r = plocha.getBoundingClientRect(); tip.textContent = t; tip.style.left = Math.min(posledny.clientX - r.left + 18, r.width - tip.offsetWidth - 8) + 'px'; tip.style.top = posledny.clientY - r.top + 16 + 'px';
   }
   function kresliBok() { tl.forEach(b => b.classList.toggle('on', b.dataset.usNastroj === nastroj)); if (bok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;
     vymen(bok, STENA.panel({S, x, vyber, vsetky: steny, nastroj, moznosti, v3d: true, obnov: () => { kresliBok(); nahladNastroja(); }, cely, zmaz, zvol: v => { vyber = {...NIC, ...v}; vsetko(); }})); }
@@ -70,7 +70,8 @@ export function upravaSteny(plocha, {SC, stav: S, m3, id: prveId, moznosti, naZn
 
   // ── nástroje: náhľad = stena po zmene
   const navrh = (b, L = null) => STENA.nastroje[nastroj].navrh({m: S.p.model, x, o: moznosti[nastroj], V: {zn: lic() > 0 ? -1 : 1}, dosah: dosah(b), body, zamok}, b, L), cislo = () => { const L = parseFloat(pisane.replace(',', '.')); return L >= 0 ? L : null; };
-  function nahladNastroja() { if (nastroj === 'vyber') return; const b = posledny && naRovine(posledny); N = b ? navrh(b) : null; if (N && N.zmen) { const m = kopia(S.p.model), v = N.zmen(m); nad = v && v.kus; m3.uprav({id, stav: d => d.kluc === nad ? 'vyber' : null}, m.prvky); } else { nad = null; ukaz(); } navrchu(); }
+  function nahladNastroja() { if (nastroj === 'vyber') return; const b = posledny && naRovine(posledny); N = b ? navrh(b) : null; if (N && N.zmen) { const m = kopia(S.p.model), v = N.zmen(m), bolo = new Set((x.p.k || []).map(k => k.id)); nad = v && v.kus; m3.uprav({id, stav: d => d.kluc === nad || d.vlastny && !bolo.has(d.vlastny) ? 'vyber' : null}, m.prvky); }      // zvýraznené je všetko, čo pribudne
+    else { nad = null; ukaz(); } navrchu(); }
   function vloz(b, L) { const R = navrh(b, L); pisane = ''; if (R.chyba) { N = R; return navrchu(); } if (R.bod) { body = [...body, R.bod]; return nahladNastroja(); } body = []; let v = null; S.zmen(m => { v = R.zmen(m); }); vyber = {...NIC, ...v}; N = null; nad = null; vsetko(); }
   function zapni(k) { nastroj = k; body = []; pisane = ''; N = null; nad = null; tah = null; nacitaj(); if (k !== 'vyber') vyber = {...NIC}; vsetko(); }
   function naInu(n) { const stare = id; id = n; if (!nacitaj()) { id = stare; nacitaj(); return; } zapni('vyber'); }
