@@ -8,6 +8,7 @@ import {novyProjekt, doplnModel, PREDVOLENE} from '../../app/projekt/model.js';
 import {navrhKrovu, navrhKlikom} from '../../app/zakazka/kreslenieKrovu.js';
 import {kridloTu, ponukaRadu, ponukaValby, ponukaRovnakych} from '../../app/zakazka/ponukyKrovu.js';
 import {odRohu} from '../../app/zakazka/prichytenie.js';
+import {akoNaposledy, zapamatajKrov} from '../../app/zakazka/pamatKrovu.js';
 import {TVARY, nahoda, steny, ccw} from './domy.mjs';
 import {skusobna} from './skusobna.mjs';
 
@@ -44,6 +45,11 @@ const druhy = (m, ids) => { const c = {}; m.prvky.filter(p => ids ? ids.includes
   const P = ponukaRovnakych(m, kresli('PN', [0, 0], [2600, 2600])); chk('rovnaké: nárožný na troch ďalších rohoch', P && P.ids.length === 3 && P.text === 'Aj na 3 rovnakých miestach', P && P.text); prijmi(m, P); chk('rovnaké: nedokončený námetok nie', ponukaRovnakych(m, kresli('N', [0, 4000], [1500, 4000])) === null); m.prvky.pop();
   const Q = prijmi(m, ponukaRovnakych(m, kresli('N', [0, 4000], [2600, 4000]))); chk('rovnaké: námetok aj zrkadlovo a na druhom konci', Q && Q.ids.length === 3 && druhy(m).N === 4 && zlych(m) === '0/0', [Q && Q.text, zlych(m)]);
   const s = dom(obd(12000, 8000), [30, 'stit', 30, 'stit']); prijmi(s, rad(s, [5000, 2000])); const N = navrhKlikom(s, 'panel', [700, 2000], {pred: 'W'}, KAM); s.prvky = N.prvky; s.typy = N.typy; const W = ponukaRovnakych(s, [N.id]); chk('rovnaké: zavetrenie pri oboch štítoch a na oboch plochách', W && W.ids.length === 3, W && W.text);
+}
+{ // pamäť na tomto počítači: rozmery a rozostupy ako naposledy – len ako tlačidlo, kým v projekte nie je žiadny väzník
+  const sklad = {}; globalThis.localStorage = {getItem: k => sklad[k] || null, setItem: (k, v) => { sklad[k] = v; }}; const m = dom(obd(13000, 9600), [25, 25, 25, 25]), M = {vaznik: V({odValby: 2010, rozy: {V: 950}}), krov: {...PREDVOLENE.krov}}; chk('pamäť: na začiatku nič', akoNaposledy(m, M, 'vaznik') === null); prijmi(m, rad(m, [4200, 3300], M.vaznik)); m.typy[0].di = 70; zapamatajKrov(m, M);
+  const n = dom(obd(9000, 7000), [30, 30, 30, 30]), M2 = {vaznik: {...PREDVOLENE.vaznik}, krov: {...PREDVOLENE.krov}}, N = akoNaposledy(n, M2, 'vaznik'); chk('pamäť: nový projekt ponúkne posledné čísla', N && N.text === '120 / 120 / 70 · po 950' && !n.typy.length, N && N.text); N.typy(n); N.nastav(M2); chk('pamäť: po kliku platia rozmery aj rozostup', n.typy[0].id === 'V1' && n.typy[0].di === 70 && M2.vaznik.odValby === 2010 && M2.vaznik.rozy.V === 950 && akoNaposledy(n, M2, 'vaznik') === null, [n.typy, M2.vaznik]);
+  chk('pamäť: v projekte s väzníkmi sa neponúka', akoNaposledy(m, M2, 'vaznik') === null && akoNaposledy(n, M2, 'krov') === null); delete globalThis.localStorage;
 }
 { // náhodné domy: nič nespadne, žiadny kus nie je chybný a kusy nejdú cez seba
   const zoznam = []; let domov = 0, ks = 0, najdlhsie = 0; for (const t of ['obdlznik', 'L', 'T', 'U', 'Z', 'kriz', 'otocenyL']) for (let s = 1; s <= 12; s++) { const r = nahoda(s * 7919), B = ccw(TVARY[t](r)), u = 18 + Math.floor(r() * 24), m = dom(B, B.map(() => u), 500), o = V({odValby: 1500 + Math.round(r() * 100) * 10, roh: 1000 + Math.round(r() * 40) * 10, zvysok: ['koniec', 'stred', 'rovno'][s % 3]}), X = B.map(p => p[0]), Y = B.map(p => p[1]); domov++;

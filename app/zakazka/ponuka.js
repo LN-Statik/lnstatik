@@ -5,13 +5,14 @@
 import {h, vymen} from '../spolocne/ui.js';
 import {podklady} from '../model/podklad.js';
 import {skratky} from '../spolocne/skratky.js';
+import {zapamatajKrov} from './pamatKrovu.js';
 import {kridloTu, ponukaRadu, ponukaValby, ponukaRovnakych} from './ponukyKrovu.js';
 
 const NAJMENEJ = 300;      // mm: menšie číslo je ešte len rozpísané
 export function ponukaKrovu({plocha, S, moznosti, kam, nastav, potom}) {
   const text = h('span'), prvok = h('div', {trieda: 'spj-ponuka', role: 'status', hidden: true, 'data-ponuka-krovu': ''}, text, h('button', {type: 'button', 'data-ponuka-enter': '', onclick: () => { if (potvrd()) potom(); }}, 'Enter')); plocha.append(prvok); ['pointerdown', 'pointerup', 'wheel', 'dblclick'].forEach(t => prvok.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
   let Pk = null, pamat = new Map(), posledne = null, akt = null; const odmietnute = new Set();      // pamat = hotové ponuky tejto verzie modelu, posledne = práve nakreslené kusy
-  const odhlas = S.naZmenu(() => { Pk = null; pamat = new Map(); }), raz = (k, f) => { if (!pamat.has(k)) pamat.set(k, f()); return pamat.get(k); };
+  const odhlas = S.naZmenu(() => { Pk = null; pamat = new Map(); zapamatajKrov(S.p.model, moznosti); }), raz = (k, f) => { if (!pamat.has(k)) pamat.set(k, f()); return pamat.get(k); };
   function najdi(druh, K, cislo) {
     const m = S.p.model, o0 = moznosti[druh], pred = o0.pred || (druh === 'vaznik' ? 'V' : druh === 'krov' ? 'K' : ''), sCislom = k => cislo >= NAJMENEJ ? {...o0, [k]: cislo} : o0, k0 = JSON.stringify([druh, pred, kam()]);
     if (K && (pred === 'V' || pred === 'K')) { Pk = Pk || podklady(m.prvky, m.podlazia); const T = kridloTu(Pk, K, kam().pd), o = sCislom('odValby'), P = T && raz('rad' + k0 + T.kluc + JSON.stringify(o), () => ponukaRadu(m, druh, T, o, kam())); if (P) return {P, pole: 'odValby', hodnota: o.odValby}; }

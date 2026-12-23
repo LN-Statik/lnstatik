@@ -2,7 +2,7 @@
 // Pravé tlačidlo predvolene vypnuté, ponuky zapnuté (nič nespravia bez Enter). Pamätá si ich tento počítač (trvalé úložisko prehliadača, kľúč KS – nič citlivé, len voľby ovládania).
 // Aj naposledy použitá čiara steny pri kreslení (21. 12. používateľ: „nech si appka pamätá líce, ktoré bolo naposledy použité… vždy nech začne kresliť tou“).
 // Vlastník: tento súbor; zvonka SKRATKY (zoznam volieb), KLAVESY (pevné klávesy), skratky() → {pravyEnter, pravyOpakuj, ponuky}, nastavSkratku(k, on), posledneLice(), zapamatajLice(r),
-//   volbyPomocok() / ulozPomocky({typy, vodiace, kotaRoz}) – druhy prichytenia, vodiace čiary a rozostup kót (mm). osZapnuta() / zapniOs(on) – os súmernosti v reze, rozostupZapnuty() / zapniRozostup(on) – značky spojov nie sú cez seba, kolizieZapnute() / zapniKolizie(on) – červené kolízie v modeli, volbyKontroly() / ulozKontrolu({medzera, uhol, hned}) – hranice kontroly modelu, posledneRezivo() / zapamatajRezivo(r) – sklad pre nový projekt, rozmerRezu(k) / ulozRozmerRezu(k, {s?, v}) – štandardný rozmer každého druhu dreva.
+//   volbyPomocok() / ulozPomocky({typy, vodiace, kotaRoz}) – druhy prichytenia, vodiace čiary a rozostup kót (mm). osZapnuta() / zapniOs(on) – os súmernosti v reze, rozostupZapnuty() / zapniRozostup(on) – značky spojov nie sú cez seba, kolizieZapnute() / zapniKolizie(on) – červené kolízie v modeli, volbyKontroly() / ulozKontrolu({medzera, uhol, hned}) – hranice kontroly modelu, posledneRezivo() / zapamatajRezivo(r) – sklad pre nový projekt, posledneKrov() / ulozKrov(k) – rozmery a rozostupy krovu, rozmerRezu(k) / ulozRozmerRezu(k, {s?, v}) – štandardný rozmer každého druhu dreva.
 const KS = 'lns_skratky';
 export const SKRATKY = [
   ['pravyEnter', 'Pravé tlačidlo myši = Enter', 'Pravé tlačidlo aj klávesa Enter počas príkazu potvrdí a príkaz ukončí – aj keď práve ťaháš stenu (rozkreslený úsek sa zahodí); strecha s aspoň 3 bodmi sa dokončí.'],
@@ -33,3 +33,5 @@ export function ulozRozmerRezu(k, r) { const o = citaj(); o.rez = {...o.rez, [k]
 export function ulozPomocky({typy, vodiace, kotaRoz}) { const o = citaj(), n = {typy: Object.assign({}, typy), vodiace: !!vodiace, kotaRoz}; if (JSON.stringify(o.pom) !== JSON.stringify(n)) { o.pom = n; zapis(o); } }
 export const posledneRezivo = () => citaj().rezivo || null;      // rezivo (sklad) naposledy nastavené v projekte – z neho začne nový projekt
 export function zapamatajRezivo(r) { const o = citaj(); o.rezivo = r; zapis(o); }
+export const posledneKrov = () => citaj().krov || null;      // rozmery a rozostupy, s ktorými sa naposledy kreslil krov (obsah určuje app/zakazka/pamatKrovu.js)
+export function ulozKrov(k) { const o = citaj(); o.krov = k; zapis(o); }

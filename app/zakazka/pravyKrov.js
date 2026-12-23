@@ -12,6 +12,7 @@ import {SCHOD} from '../model/schody.js';
 import {ukonceny, drzStyky, dotiahni, rozostupPoStreche} from '../model/nadvaznost.js';
 import {podklady} from '../model/podklad.js';
 import {typTu, rozTu} from './kreslenieKrovu.js';
+import {akoNaposledy} from './pamatKrovu.js';
 import {plus, odcitaj, jednotkovy, dlzka} from '../model/rovina.js';
 import {noveId, POMURNICE} from '../projekt/model.js';
 import {pole, poleTextu, dvojica, seg, cast, spolocne, tlacidlo, hodnota, prepinac} from './polia.js';
@@ -103,10 +104,11 @@ export function nastrojKrovu({S, K, Z}, druh) {
   const m = S.p.model, o = K.moznosti[druh], n = fn => K.nastav(M => fn(M[druh])), daj = k => v => n(x => { x[k] = v; });
   const typ = typTu(m, druh, o, Z.podlazie().id), pred = predpona(typ.id), T = typyDruhu(m.typy, druh, pred), nema = !T.some(t => t.id === typ.id), typy = nema ? [...T, typ] : T, P = PODDRUHY[druh];
   const druhy = P.length > 1 ? seg('Druh', pred, P, v => n(x => { x.pred = v; x.tid = null; }), 'data-poddruh') : null, vyberT = () => vyberTypu(typy, typ.id, daj('tid'), () => { let id; S.zmen(M => { if (nema) M.typy.push(JSON.parse(JSON.stringify(typ))); id = novyTyp(M, druh, typ).id; }); n(x => { x.tid = id; }); });
+  const N = PO_HRANE.has(pred) ? null : akoNaposledy(m, K.moznosti, druh), naposledy = N ? [tlacidlo('Ako naposledy' + (N.text ? ' (' + N.text + ')' : ''), 'data-naposledy', () => { S.zmen(N.typy); K.nastav(N.nastav); })] : [];
   if (druh === 'panel') return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, cast('Typ ' + typ.id), vyberT(), ...castTypu(S, typ)];
   const plne = druh === 'krov' && pred === 'K' ? radPlnych({S, K}, typ, o) : {riadky: [], typ}, T1 = plne.typ, vyberPlnej = () => vyberTypu(T.filter(t => t.id !== typ.id), T1.id, v => n(x => { x.tidP = v; }), () => { let id; S.zmen(M => { id = novyTyp(M, druh, T1).id; }); n(x => { x.tidP = id; }); });
   if (PO_HRANE.has(pred) && typ.zarez > 0) return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, cast('Typ ' + typ.id), vyberT(), ...castTypu(S, typ)];      // krokva po nároží sa kreslí po jednej
-  return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, ...(pred === 'K' ? castOsadenia(S, typ, Z.podlazie().id) : []), cast('Rad'),
+  return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, ...naposledy, ...(pred === 'K' ? castOsadenia(S, typ, Z.podlazie().id) : []), cast('Rad'),
     druh === 'vaznica' ? pole('Rozostup', o.roz, 'mm', daj('roz'), {prazdne: true, min: 50, placeholder: 'len 2 krajné'}) : poleRozostupu(rozTu(o, pred), v => n(x => { x.rozy = {...x.rozy, [pred]: v}; })), o.zvysok && !Array.isArray(rozTu(o, pred)) ? seg('Zvyšok', o.zvysok, ZVYSOK, daj('zvysok'), 'data-zvysok') : null, o.roz && (!o.zvysok || o.zvysok === 'koniec' || Array.isArray(rozTu(o, pred))) ? prepinac('Aj na konci radu', o.koniec, daj('koniec')) : null, ...plne.riadky,
     ...(druh === 'vaznik' && jeValba(m, Z.podlazie().id) ? castValby(o, pred, daj) : []),
     cast('Typ ' + T1.id), T1 === typ ? vyberT() : vyberPlnej(), ...castTypu(S, T1)];
