@@ -254,6 +254,9 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-prut.rucna{stroke:#4468B4;stroke-width:1.6}      /* ručne pridaný alebo posunutý kus */
 .rz-otvor{fill:rgba(156,196,228,.12);stroke:#B4C0CD}
 .rz-otvor.dvere{fill:rgba(174,184,196,.1)}
+.rz-znak{fill:none;stroke:#8FA6BB;stroke-width:.8;opacity:.55;pointer-events:none}
+.rz-znak.ram{stroke:#B4C0CD;opacity:.8}
+.rz-znak.mimo{opacity:.2}
 .rz-obr:not(.kresli) .rz-otvor:not(.on):hover{fill:rgba(156,196,228,.24)}
 .rz-otvor.on{fill:rgba(228,236,247,.24);stroke:#fff}
 .rz-otvor.zly{stroke:#E5484D;stroke-width:1.6}

@@ -9,8 +9,10 @@ import {deleniePasov} from '../delenie.js';
 import {odcitaj, skalar, vektorovy, plus} from '../rovina.js';
 import {obalBodov, spoj} from './tvary.js';
 import {zberBodov, menaKusov} from './body.js';
+import {podlaPolohy, idOtvoru} from '../otvory.js';
+import {pohladOtvoru, nazovOtvoru} from '../znackaOtvoru.js';
 
-const DALEKO = 1e5, OKOLO = 1000, KUS_STENY = 500, OKRAJ = 100;      // mm: steny a podpery sa hľadajú do 1 m za koncom prvku; pod uložením sa ukáže 0,5 m steny; voľný okraj výrezu
+const NAD_KLUCKOU = 1200, DALEKO = 1e5, OKOLO = 1000, KUS_STENY = 500, OKRAJ = 100;      // mm: steny a podpery sa hľadajú do 1 m za koncom prvku; pod uložením sa ukáže 0,5 m steny; voľný okraj výrezu
 const zNa = (B, s) => { const Z = []; B.forEach((P, i) => { const Q = B[(i + 1) % B.length]; if ((P[0] - s) * (Q[0] - s) <= 0) { if (Math.abs(Q[0] - P[0]) < 1e-9) Z.push(P[1], Q[1]); else Z.push(P[1] + (Q[1] - P[1]) * (s - P[0]) / (Q[0] - P[0])); } }); return Z.length ? [Math.min(...Z), Math.max(...Z)] : null; };
 
 // rez cudzej dosky rovinou (P, u): prierez dreva [[s, z]…] alebo null
@@ -21,6 +23,13 @@ function prierez(d, P, u, n) {
 }
 // kóty drevenej steny v rovine pohľadu
 function retazeListu(x, zr) { const K = kotySteny(x), na = L => zr(L.map(s => [s, 0])).map(q => q[0]).sort((a, b) => a - b), t = x.tvar; return {S: na(t.S), V: [t.z0, t.vrch], hore: [na(K.lica), na(K.osi)], dole: [na(K.kratke), na(K.otvory)], bok: [...K.vysky.slice(1, -1), ...K.rozpery].sort((a, b) => a - b)}; }
+// okná a dvere drevenej steny: za rámom sklo s rámom a smerom otvárania, navrchu názov s rozmerom
+function otvorySteny(x, zr) {
+  const vzadu = [], navrchu = []; for (const o of podlaPolohy(x.p)) { const na = B => zr(B.map(([s, z]) => [o.s + s, x.tvar.z0 + o.p + z])), q = pohladOtvoru(o), k = (tr, vypln, hrany = null) => vzadu.push({druh: 'otvor', id: x.p.id, cast: idOtvoru(x.p, o), tr, vypln, hrany, o: null, vzadu: true});
+    k('otvorPole', [na(q.pole)]); if (q.ram.length) k('otvorRam', q.ram.map(na)); if (q.sklo.length) k('otvorSklo', q.sklo.map(na)); if (q.symbol.length) k('otvorZnak', null, q.symbol.map(na)); if (q.klucka.length) k('otvor', null, q.klucka.map(na));
+    const [t, pod] = nazovOtvoru(o); navrchu.push({druh: 'otvor', id: x.p.id, cast: idOtvoru(x.p, o), napis: {t, pod, casti: [na(o.d === 'okno' || o.h < 1700 ? q.pole : q.pole.map(([s, z]) => [s, z || NAD_KLUCKOU]))], uzsie: [...t.split(/ (?=\d)/).slice(0, 1), t.slice(t.indexOf(' ') + 1), ...(pod ? [pod] : [])]}, o: null}); }
+  return {vzadu, navrchu};
+}
 export function pohladPrvku(Z, {prvok, obrat = false}) {
   const {hranoly, krov, strechy} = Z.telesa(), x = krov.find(q => q.p.id === prvok); if (!x) return {chyba: 'Prvok v modeli už nie je.'}; if (!x.dreva || !x.dreva.length || !x.tvar) return {chyba: x.chyba || 'Prvok nemá tvar.'};
   const kusy = [], podpery = [], body = zberBodov(), podpera = V => podpery.push({o: obalBodov(V), z: V[2][1]});      // podpery = rezané cudzie telesá (na nich prvok leží) – podľa nich je výrez
@@ -37,7 +46,7 @@ export function pohladPrvku(Z, {prvok, obrat = false}) {
     for (const y of krov) { if (!y.dreva || y.p.typ === 'stuz' || Z.pd(y.p.pd) !== Z.pd(x.p.pd)) continue; const N = menaKusov(y.dreva); for (const [i, d0] of y.dreva.entries()) { const d = d0.ram ? d0.doska : d0; if (!d) continue; const e = odcitaj(d.P, P);
       if (y === x && Math.abs(vektorovy(d.u, u)) < 1e-3) { const zn = Math.sign(skalar(d.u, u)), o = skalar(e, u), h = skalar(e, n) + zn * (d.k0 + d.k1) / 2; kus(x.druh, x.p.id, 'drevoHl', zr(d.B.map(([s, z]) => [o + zn * s, z])), {hl: h, vlastne: true, kus: N[i]}); }
       else if (y !== x || !d0.ram) { const V = prierez(d, P, u, n); if (V && V[0][0] > od && V[1][0] < po) { kus(y.druh, y.p.id, 'drevoRez', zr(V), {hl: 0, kriz: true, kus: N[i]}); if (y !== x) podpera(zr(V)); } } } }
-    kusy.sort((a, b) => !!b.vzadu - !!a.vzadu || (obrat ? a.hl - b.hl : b.hl - a.hl));
+    kusy.sort((a, b) => !!b.vzadu - !!a.vzadu || (obrat ? a.hl - b.hl : b.hl - a.hl)); if (x.p.typ === 'stena') { const O = otvorySteny(x, zr); kusy.unshift(...O.vzadu); kusy.push(...O.navrchu); }
     kusy.push(...stuzenieVPohlade(x, krov.filter(y => y.p.typ === 'stuz' && y.dreva.length && Z.pd(y.p.pd) === Z.pd(x.p.pd)), zr)); if (x.p.typ === 'vaznik') { const H = deleniePasov(x, Z.m.rezivo).flatMap(q => q.spoje).map(q => zr([q.A, q.B])); if (H.length) kusy.push({druh: x.druh, id: x.p.id, tr: 'spoj', vypln: null, hrany: H, o: null}); }
     for (const s of strechy.filter(s => Z.pd(s.p.pd) === Z.pd(x.p.pd))) { const H = s.plochy.map(f => { const r = rozsah(P, u, -DALEKO, DALEKO, f.body), z = t => { const q = plus(P, u, t); return f.rov[0] * q[0] + f.rov[1] * q[1] + f.rov[2]; }; return r && r[1] - r[0] > 1 && r[0] < po && r[1] > od ? zr([[r[0], z(r[0])], [r[1], z(r[1])]]) : null; }).filter(Boolean);
       if (H.length) { kusy.push({druh: 'strecha', id: s.p.id, tr: 'strecha', vypln: null, hrany: H, o: null}); body.pridaj('strecha', s.p.id, H.flat(), {H: H.map((_, i) => [2 * i, 2 * i + 1])}); } }

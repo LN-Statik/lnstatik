@@ -60,9 +60,11 @@ export function tvaryPohladu(Z, V, v) {
 function sosrafou(k, m, V, styl, prvy) {
   const S = k.vypln.flatMap(B => { const [q, s] = zModelu({typ: 'srafa', body: B, vzor: k.srafa, roz: 100, uhol: 0, hrubka: null, farba: '#E6E8EB', ciara: 'plna'}, m, V, styl === 'cb'); return tvaryKresby(q, m, {...s, w: V.ciary[0]}); }); return [prvy, ...S, ...(prvy.w ? [{...prvy, v: null}] : [])];
 }
-// číslo kusa a pod ním jeho rozmer – vodorovne alebo zvislo, kde sa do kusa zmestí; na malom kuse len číslo
-function napisKusa({t, pod, casti}, m, vp) {
-  const s = sirka(pod, vp / m) * m + m, v = 2.7 * vp; for (const u of [0, Math.PI / 2]) { const P = miestoVKuse(casti, u ? v : s, u ? s : v); if (!P) continue; const bod = d => u ? [P[0] + vp * 0.36 - d, P[1]] : [P[0], P[1] - vp * 0.36 + d]; return [...textNaPapieri({t, p: bod(vp * 0.7), vp, u}, m, {rez: 600}), ...textNaPapieri({t: pod, p: bod(-vp * 0.7), vp, u}, m)]; }
+// nápis do plochy kusa: hlavný riadok (číslo dosky, názov otvoru) a pod ním ďalšie – vodorovne, užšie po viacerých riadkoch, alebo zvislo, kde sa zmestí; na malom kuse len hlavný
+const RIADOK_NAPISU = 1.4;      // rozostup riadkov (násobok písma)
+function napisKusa({t, pod, casti, uzsie = null}, m, vp) {
+  const zaklad = pod ? [t, pod] : [t]; for (const [R, u] of [[zaklad, 0], [uzsie, 0], [zaklad, Math.PI / 2], [uzsie, Math.PI / 2]]) { if (!R) continue; const s = Math.max(...R.map((q, i) => sirka(q, vp / m, i ? 400 : 600))) * m + (uzsie ? 2 * vp : m), v = (RIADOK_NAPISU * R.length - 0.1) * vp, P = miestoVKuse(casti, u ? v : s, u ? s : v); if (!P) continue;
+    const bod = d => u ? [P[0] + vp * 0.36 - d, P[1]] : [P[0], P[1] - vp * 0.36 + d]; return R.flatMap((q, i) => textNaPapieri({t: q, p: bod(vp * RIADOK_NAPISU * ((R.length - 1) / 2 - i)), vp, u}, m, i ? {} : {rez: 600})); }
   const P = miestoVKuse(casti, sirka(t, vp / m, 600) * m, vp); return P ? textNaPapieri({t, p: [P[0], P[1] - vp * 0.36], vp}, m, {rez: 600}) : [];
 }
 // tvary navrchu (nad výrezom): kóty uzlov, značky detailov, rámik výrezu
