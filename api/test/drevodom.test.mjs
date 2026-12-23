@@ -89,6 +89,8 @@ const cezSeba = (R, zap = 0) => { const K = R.kusy, out = []; for (let i = 0; i 
   chk('900 náhodných stien: kusy cez seba nejdú a majú kladné rozmery', zlych === 0, zlych + ' z ' + n + ' – ' + prve);
 }
 { // delenie prahu a vrchu na kusy
+  // krátka stena medzi dvoma dlhými v ostrom rohu (našla diagnostika 23. 12.): rám nesmie mať nekonečnú dĺžku
+  { const S = [st('s14', [-2000, 5000], [13010, -1251], {rohy: {a: 'p'}}), st('s15', [13010, -1251], [12670, -1008], {ref: 'l', rohy: {b: 's'}}), st('s16', [12670, -1008], [16652, 11334], {rohy: {a: 'p'}})], X = ramy(S, [], PD); chk('krátka stena v ostrom rohu: rám má konečnú dĺžku', X.length === 3 && X.every(x => x.tvar.S.every(Number.isFinite) && x.tvar.S[1] >= x.tvar.S[0]), J(X.map(x => x.tvar.S))); }
   chk('styky: 5 932 → 4 970 + 962, vrch opačne', J(stykyKusov(5932, 4970, 625)) === '[4970]' && J(stykyKusov(5932, 4970, 625, 1000)) === '[962]');
   let zleS = 0; for (let L = 1000; L < 26000; L += 137) { const A = stykyKusov(L, 4970, 625), B = stykyKusov(L, 4970, 625, 1000), kusy = S => [0, ...S, L].slice(1).map((x, i) => x - [0, ...S][i]); if ([A, B].some(S => kusy(S).some(d => d > 4970.6 || d < Math.min(L, 624.4))) || (A.length && Math.min(...A.flatMap(a => B.map(b => Math.abs(a - b)))) < 990)) zleS++; }
   chk('styky na každej dĺžke: kus najviac 4 970, najmenej raster, vystriedané aspoň o 1 000', zleS === 0, String(zleS));

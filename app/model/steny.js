@@ -125,7 +125,11 @@ export function koniecSteny(w, k, steny) {
     const r = kO || (rohVedla(w, k, von, o, uo, steny) || {}).kO; if (r) return {druh: 'roh', o: [o], kO: r, dlha: prechadza(w, k, o, r, steny)}; const druhy = w[k === 'a' ? 'b' : 'a']; if (!rovnake(o.a, druhy, TOL) && !rovnake(o.b, druhy, TOL) && dotyk(w, P, u, o, uo)) return {druh: 'styk', o: [o]}; }
   return {druh: 'volny', o: []};
 }
-export function rozsahRamu(w, B) { if (dl(w) < 1) return [0, 0]; const u = jednotkovy(odcitaj(w.b, w.a)), S = B.map(p => skalar(odcitaj(p, w.a), u)), m = dl(w) / 2; return [Math.max(...S.filter(s => s < m)), Math.min(...S.filter(s => s >= m))]; }
+// keď susedia odrežú krátku stenu celú na jednu stranu (ostrý roh), na druhej strane platí koniec jej osi
+export function rozsahRamu(w, B) {
+  const L = dl(w); if (L < 1) return [0, 0]; const u = jednotkovy(odcitaj(w.b, w.a)), S = B.map(p => skalar(odcitaj(p, w.a), u)), kraj = (naj, q, inak) => q.length ? naj(...q) : inak;
+  return [kraj(Math.max, S.filter(s => s < L / 2), 0), kraj(Math.min, S.filter(s => s >= L / 2), L)];
+}
 
 // steny s koncom v tom istom bode ako koniec k steny w (uzol = aspoň 3 steny spolu), inak null
 function vUzle(w, k, steny) {

@@ -37,8 +37,8 @@ async function beh(semeno) {
     }
     if (process.env.ULOZ) (await import('fs')).writeFileSync(process.env.ULOZ, JSON.stringify(await sk.model()));
     // späť až na začiatok a dopredu
-    await p.evaluate(() => { const b = document.querySelector('.zl-seg button'); if (b) b.click(); }); await p.evaluate(() => window.__P.K.prerus()); const K = await p.evaluate(() => { const S = window.__P.S, koniec = JSON.stringify(S.p.model); let n = 0; while (S.mozno().spat && n < 200) { S.spat(); n++; } const zac = JSON.stringify(S.p.model); for (let i = 0; i < n; i++) S.dopredu(); return {n, zac, rovnake: JSON.stringify(S.p.model) === koniec}; });
-    if (K.n < 100 && K.zac !== pociatok) najdene.push({z: 'späť až na začiatok nedá pôvodný model', kde: []}); if (!K.rovnake) najdene.push({z: 'dopredu nedá výsledok', kde: []}); for (const z of sk.chyby.splice(0)) najdene.push({z, kde: ['späť / dopredu']});
+    await p.evaluate(() => { const b = document.querySelector('.zl-seg button'); if (b) b.click(); }); await p.evaluate(() => window.__P.K.prerus()); const K = await p.evaluate(() => { const S = window.__P.S, koniec = JSON.stringify(S.p.model); let n = 0, d = 0; try { while (S.mozno().spat && n < 200) { S.spat(); n++; } const zac = JSON.stringify(S.p.model); for (; d < n; d++) S.dopredu(); return {n, zac, rovnake: JSON.stringify(S.p.model) === koniec}; } catch (e) { return {n, pad: (d ? 'dopredu ' + d : 'späť ' + n) + ' spadlo: ' + e.stack}; } });
+    if (K.pad) najdene.push({z: K.pad, kde: zoznam.slice(-3)}); else if (K.n < 100 && K.zac !== pociatok) najdene.push({z: 'späť až na začiatok nedá pôvodný model', kde: []}); if (!K.pad && !K.rovnake) najdene.push({z: 'dopredu nedá výsledok', kde: []}); for (const z of sk.chyby.splice(0)) najdene.push({z, kde: ['späť / dopredu']});
   } finally { await sk.zavri(); }
   return {najdene, videne, casy};
 }
