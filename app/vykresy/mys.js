@@ -82,7 +82,7 @@ export function mys(A, pisanie, CH) {
       if (w.typ === 'peciatka') { const b = w.bunky.find(q => vRame(P, q.r)); if (b) A.pisPole(b); return; } if (p.typ === 'text' || p.typ === 'popis') return A.pisText(p);
       if (w.typ === 'pohlad' && !w.chyba) { if (!vRame(P, w.ram)) return A.pisNazov(p, w); obsahId = p.id; A.vyber([p.id]); A.svetlo(p.id); }
     },
-    koniecObsahu() { if (!obsahId) return false; obsahId = null; A.svetlo(null); return true; },
+    koniecObsahu() { nad = null; if (!obsahId) return false; obsahId = null; A.svetlo(null); return true; },
     zrus() { if (tah) { tah = null; vod = []; znak = null; pisane = ''; A.svetlo(obsahId); A.nahlad(null); return true; } if (okno) { okno = null; A.znacky(); return true; } if (this.koniecObsahu()) return true; if (A.vybrate().length) { A.vyber([]); return true; } return false; },
     // číslo počas ťahania úchopu kresby = presná hodnota (dĺžka, odstup, polomer)
     klaves(ev) { if (!tah || !tah.cislo || !tah.P) return false; if (/^[0-9]$/.test(ev.key) || (/^[.,]$/.test(ev.key) && !/[.,]/.test(pisane))) pisane += ev.key; else if (ev.key === 'Backspace') pisane = pisane.slice(0, -1); else if (ev.key === 'Enter') { poloz(); return true; } else return false; prepocitaj(); return true; },

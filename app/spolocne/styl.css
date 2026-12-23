@@ -654,6 +654,7 @@ i.zpn-x{display:block}
 .vk-nahlad > .rz-znacka{stroke:#C07A00;stroke-width:1.8}
 .vk .lp,.vk .rp{background:#121417}
 .vk .zd-okno,.vk .rp-zoz-plav{background:#16181B}
+.vk .lp,.vk .rp,.vk .zd-okno,.vk .rp-zoz-plav{-webkit-backdrop-filter:none;backdrop-filter:none}
 .vk .zd-panel{background:linear-gradient(180deg,#24272B,#121315)}
 .vk-zd{z-index:5}      /* ponuka nad lištou je aj na úzkej obrazovke nad pravým panelom */
 .vk-lp .lp-cipy{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:8px}
