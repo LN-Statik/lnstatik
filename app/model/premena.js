@@ -1,13 +1,15 @@
 // Premena vybratých prvkov v pôdoryse: posun, otočenie a zrkadlenie – jedna cesta pre všetky druhy prvkov (21. 12. používateľ: „vytvor mi funkciu posun… nech sa viem chytiť hociakého bodu“, 23. 12.: „dokončiť úpravy“).
 //   T = {f: bod → bod, uhol: o koľko sa otočia smery (°), os?: smer osi zrkadlenia (°)} – vyrobia ho posunT([dx, dy]), otocT(stred, uhol), zrkadloT(A, B)
-// Stena ide celá so svojou pomúrnicou (aj s vlastnými kusmi); samostatne vybratý kus pomúrnice ide sám (naviazaná ide len so stenou); plocha strechy = celá strecha; susedné prvky sa nenaťahujú.
-// Zrkadlená stena má vymenené konce, preto ľavý líc ostane ľavým lícom (aj posun pomúrnice). Texty ostanú čitateľné.
+// Stena ide celá so svojou pomúrnicou (aj s vlastnými kusmi); samostatne vybratý kus pomúrnice ide sám (naviazaná ide len so stenou); okno a dvere bez steny idú po svojej stene; plocha strechy = celá strecha; susedné prvky sa nenaťahujú.
+// Zrkadlená stena má vymenené konce, preto ľavý líc ostane ľavým lícom (aj posun pomúrnice, okná, stojky a raster – castiSteny.js). Texty ostanú čitateľné.
 // Vlastník: tento súbor; zvonka posunT, otocT, zrkadloT, premen(prvky, ids, T) – mení prvky na mieste (volá sa vnútri stav.zmen alebo na kópii pre náhľad).
 import {jePom, rozlozId} from './pomurnica.js';
 import {JE_KROV} from './dreva.js';
 import {jePlocha, rozlozPlochu} from './strecha.js';
 import {sirkaTextu} from './kresbaTvary.js';
 import {PRVKY} from './prvky.js';
+import {obratCasti} from './castiSteny.js';
+import {jeOtvor, rozlozOtvor, premenOtvor} from './otvory.js';
 
 const RAD = Math.PI / 180, r = v => Math.round(v * 1000) / 1000 + 0;      // tisícina mm – otočené prvky ostanú presne napojené
 export const posunT = ([dx, dy]) => ({uhol: 0, f: p => [r(p[0] + dx), r(p[1] + dy)]});
@@ -21,7 +23,7 @@ const kusT = (k, T) => { bodT(k.a, T); bodT(k.b, T); for (const x of ['ka', 'kb'
 
 function stena(p, T) {
   bodT(p.a, T); bodT(p.b, T); if (p.pom && p.pom.kusy) p.pom.kusy.forEach(k => kusT(k, T));
-  if (T.os != null) { [p.a, p.b] = [p.b, p.a]; if (p.pom && p.pom.rohy) p.pom.rohy = Object.fromEntries(Object.entries(p.pom.rohy).map(([k, v]) => [k === 'a' ? 'b' : 'a', v])); }
+  if (T.os != null) { [p.a, p.b] = [p.b, p.a]; obratCasti(p); if (p.pom && p.pom.rohy) p.pom.rohy = Object.fromEntries(Object.entries(p.pom.rohy).map(([k, v]) => [k === 'a' ? 'b' : 'a', v])); }
 }
 // zrkadlený obrys strechy ide opačným smerom – poradie bodov aj hrán sa otočí (hrana i leží medzi bodmi i a i + 1)
 function strecha(p, T) { p.body.forEach(B => bodT(B, T)); if (T.os != null) { p.body.reverse(); p.hrany.reverse(); p.hrany.push(p.hrany.shift()); } }
@@ -48,5 +50,6 @@ export function premen(prvky, ids, T) {
     else if (JE_KROV(p.typ)) { bodT(p.a, T); bodT(p.b, T); for (const k of ['ra', 'rb']) if (p[k] != null) p[k] = r(poluhol(uholT(T, p[k]))); }      // úkosy koncov
     else kresba(p, T);
   }
+  for (const id of ids) if (jeOtvor(id) && !cele.has(rozlozOtvor(id).stena)) premenOtvor(prvky, id, T.f);
   for (const {stena: id, i} of kusy) { const w = prvky.find(p => p.id === id), k = w && w.pom && w.pom.kusy && w.pom.kusy[i]; if (k) kusT(k, T); }
 }

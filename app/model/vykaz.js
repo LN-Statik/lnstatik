@@ -3,6 +3,7 @@
 import {deleniePasov} from './delenie.js';
 
 export function rozmerDreva(d) {
+  if (d.rozmer) return d.rozmer;      // kus rámu drevenej steny pozná svoj prierez aj dĺžku (skrátená stojka môže byť kratšia ako širšia)
   let naj = null; d.B.forEach((P, i) => { const Q = d.B[(i + 1) % d.B.length], e = [Q[0] - P[0], Q[1] - P[1]], l = Math.hypot(...e); if (!naj || l > naj.l) naj = {l, u: [e[0] / l, e[1] / l]}; });
   const roz = f => { const S = d.B.map(f); return Math.max(...S) - Math.min(...S); }, L = roz(q => q[0] * naj.u[0] + q[1] * naj.u[1]), v = roz(q => -q[0] * naj.u[1] + q[1] * naj.u[0]), t = d.k1 - d.k0; return {a: Math.round(Math.min(t, v)), b: Math.round(Math.max(t, v)), L: Math.round(L)};
 }

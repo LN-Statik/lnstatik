@@ -15,8 +15,8 @@ function hranica(c, K) {
 }
 const posunSteny = (c, p, d) => c.o.mera === 'svetlost' && p.typ === 'stena' ? Math.sign(d || 1) * Math.max(0, Math.abs(d) - p.t / 2) : d;      // čo ukazuje číslo: medzera medzi stenami, alebo vzdialenosť osí
 const naOs = (c, p, v) => c.o.mera === 'svetlost' && p.typ === 'stena' ? Math.sign(v || 1) * (Math.abs(v) + p.t) : v;
-function odsadeny(c, p, v) { const P = kopia(c.m.prvky), R = odsad(P, p.id, naOs(c, p, v)); return R.chyba ? {chyba: R.chyba} : {prvky: P, ids: [R.id], popis: (c.o.mera === 'svetlost' && p.typ === 'stena' ? 'medzera ' : '') + mm(Math.abs(v)), hotovo: true, dalej: []}; }
-function rozdeleny(c, p, kde) { const P = kopia(c.m.prvky), R = rozdel(P, p.id, kde); return R.chyba ? {chyba: R.chyba} : {prvky: P, ids: R.ids.slice(-1), popis: R.L2 ? Math.round(R.L1).toLocaleString('sk-SK') + ' | ' + mm(R.L2) : 'obrys sa tu otvorí', hotovo: true, dalej: []}; }
+function odsadeny(c, p, v) { const P = kopia(c.m.prvky), R = odsad(P, p.id, naOs(c, p, v), c.m.typy); return R.chyba ? {chyba: R.chyba} : {prvky: P, ids: [R.id], popis: (c.o.mera === 'svetlost' && p.typ === 'stena' ? 'medzera ' : '') + mm(Math.abs(v)), hotovo: true, dalej: []}; }
+function rozdeleny(c, p, kde) { const P = kopia(c.m.prvky), R = rozdel(P, p.id, kde, c.m.typy); return R.chyba ? {chyba: R.chyba} : {prvky: P, ids: R.ids.slice(-1), popis: R.L2 ? Math.round(R.L1).toLocaleString('sk-SK') + ' | ' + mm(R.L2) : 'obrys sa tu otvorí', hotovo: true, dalej: []}; }
 
 export const PO_CIARE = {nastroje: {
   predlz: {bezCiary: true, navrh(c, body, K) {

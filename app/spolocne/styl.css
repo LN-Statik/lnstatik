@@ -134,6 +134,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zd-sk{margin:0 -3px 0 -2px}      /* čiarka medzi skupinami nástrojov – nezaberá miesto */
 .zd-rez button[data-rezim-l]{width:55px;font-size:12.5px;font-weight:600;color:#7C8792}
 .zd-rez button[data-rezim-l].on{color:#F2F4F6}
+.zd-rez button[data-rezim-l=drevodom]{width:73px}
 .zd-rez button[data-rezim-l]::before{content:"";position:absolute;left:0;top:19px;width:1px;height:14px;background:rgba(255,255,255,.09)}      /* jemný oddeľovač názvov (22. 12. používateľ) */
 .zd-slot{width:38px;height:52px;flex:none}
 .zd-stav{justify-content:flex-end}
@@ -247,6 +248,20 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-pom{fill:#A1A19F;stroke:#6A6862}
 .rz-prut{fill:#CDB28A;stroke:#5C4527;stroke-width:1}
 .rz-hlbka{fill:#8C6A42}
+.rz-prut.rucna{stroke:#4468B4;stroke-width:1.6}      /* ručne pridaný alebo posunutý kus */
+.rz-otvor{fill:rgba(156,196,228,.12);stroke:#B4C0CD}
+.rz-otvor.dvere{fill:rgba(174,184,196,.1)}
+.rz-obr:not(.kresli) .rz-otvor:not(.on):hover{fill:rgba(156,196,228,.24)}
+.rz-otvor.on{fill:rgba(228,236,247,.24);stroke:#fff}
+.rz-otvor.zly{stroke:#E5484D;stroke-width:1.6}
+.rz-cislo{fill:#2B2014;font-size:10px;font-weight:700;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#CDB28A;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.rz-navrh{fill:rgba(200,210,225,.28);stroke:#F2F4F6;stroke-width:1.2}
+.rz-vypis{display:grid;gap:2px}
+.rz-vypis button{display:grid;grid-template-columns:34px 44px 1fr 54px;align-items:center;height:24px;padding:0 8px;border:0;border-radius:6px;background:none;color:#C9D1DC;font-family:inherit;font-size:12px;text-align:left;cursor:pointer}
+.rz-vypis button:hover{background:rgba(255,255,255,.05)}
+.rz-vypis button.on{background:rgba(255,255,255,.1);color:#fff}
+.rz-vypis b{color:#D9C6A3;font-weight:700}
+.rz-vypis span:last-child{text-align:right}
 .rz-vpredu{fill:#DCC29B}
 .rz-obr.taha{cursor:none}
 .rz-obr:not(.kresli) .rz-vyber:not(.on):hover{fill:#DCC49E}      /* vybraté ostane vybraté aj pod kurzorom (22. 12. používateľ) */

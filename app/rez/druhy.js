@@ -1,5 +1,5 @@
 // Čo sa dá v reze vybrať, chytiť a zmeniť pri jednotlivých druhoch väzby. Všetko sa zapisuje do modelu (typ, väznica) – 2D, 3D aj ostatné kusy typu sa prepočítajú z neho.
-//   Väzník: vždy obrys a uzly výplne; vybratý pás pridá stredy úsekov (stred = nový lom); vybratý prút má v uzloch vlastné konce. Priečna väzba: väznice, uzly prútov na krokve a konce prúta. Pozdĺžna väzba: len výber.
+//   Drevená stena: stena.js. Väzník: vždy obrys a uzly výplne; vybratý pás pridá stredy úsekov (stred = nový lom); vybratý prút má v uzloch vlastné konce. Priečna väzba: väznice, uzly prútov na krokve a konce prúta. Pozdĺžna väzba: len výber.
 // Vlastník: tento súbor; zvonka typVModeli(model, x), vyplnX(x) → [prúty], zapisVypln(typ, prúty), DRUHY[typ] = {skupiny: [[druh, názov]…], druhDreva(drevo), uchopy(x, vyber) → [{kluc, s, z, nazov, volny? (aj výška), presah?, lom?, vrch?}],
 //   retaze(x, vyber) → [hore, dole], spodok(x), zmena(model, x, úchop, s, z, chytit) → true, ak sa dá, zmazUchop(model, x, úchop)}; vyber = {druh, prut, usek}; vyskaKusu(x, druh, usek) a zmenVyskuKusu(m, x, druh, usek, v) (jeden kus pásu), zmazDruh(x, druh) → zmena(m) | null, nastavStyk(prúty, x, i, koniec, co, v), jeNaVazbe(x, druh) → počet kusov druhu.
 import {zoznamPrutov} from '../model/tvarVaznika.js';
@@ -8,6 +8,7 @@ import {presunUzol, koniecZBodu, koncePrutu, bodKonca} from '../model/pruty.js';
 import {dosadnutie} from '../model/krov.js';
 import {plus, skalar} from '../model/rovina.js';
 import {dovolene} from '../model/delenie.js';
+import {STENA} from './stena.js';
 
 // typ v modeli (predvolený typ sa doň zapíše pri prvej zmene)
 export function typVModeli(m, x) { let t = m.typy.find(q => q.id === x.typ.id); if (!t) m.typy.push(t = JSON.parse(JSON.stringify(x.typ))); return t; }
@@ -98,6 +99,7 @@ export const DRUHY = {
       const d = (s - o.s) * c, r = b => plus(b, o.x.n, d).map(Math.round); w.a = r(w.a); w.b = r(w.b); w.z = Math.round(q.vrch + z - q.z);
       if (chytit) { const zd = dosadnutie(m.prvky, m.typy, m.podlazia, w); if (zd != null && Math.abs(zd - w.z) <= chytit) w.z = zd; } return true; }},
   vaznica: {skupiny: [['väznica', 'Väznica'], ['stĺpik', 'Stĺpiky'], ['pásik', 'Pásiky']], druhDreva: d => d.meno, uchopy: () => [], retaze: x => [[], x.tvar.stlpiky], spodok: x => x.tvar.z0, zmena: () => false, zmazUchop() {}},
+  stena: STENA,      // drevená stena má vlastnú kresbu, nástroje aj panel (stena.js)
 };
 // koľko kusov druhu na väzbe naozaj je (ponuka prvkov ukáže len tie)
-export const jeNaVazbe = (x, k) => k === 'pom' ? x.tvar.opory.filter(o => o.pom).length : k === 'vaz' ? x.tvar.vaznice.length : x.dreva.filter(d => DRUHY[x.p.typ].druhDreva(d) === k).length;
+export const jeNaVazbe = (x, k) => DRUHY[x.p.typ].pocet ? DRUHY[x.p.typ].pocet(x, k) : k === 'pom' ? x.tvar.opory.filter(o => o.pom).length : k === 'vaz' ? x.tvar.vaznice.length : x.dreva.filter(d => DRUHY[x.p.typ].druhDreva(d) === k).length;

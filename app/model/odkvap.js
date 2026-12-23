@@ -11,6 +11,7 @@ import {typyDruhu, predvolenyTyp} from './dreva.js';
 import {PODDRUHY, predpona} from './druhy.js';
 import {osadenie, vyskaNaPomurnici} from './krov.js';
 import {odcitaj, jednotkovy, kolmy, plus} from './rovina.js';
+import {jeDrevena} from './typSteny.js';
 
 export const ULOZENIA = [['krokva', 'Krokva', 'krokva na pomúrnici'], ['hp', 'HP', 'väzník – presah horným pásom'], ['sp', 'SP', 'väzník – presah dolným pásom']];
 // šikmé strany, ktoré určujú spoločnú výšku strechy; strana s vlastnou výškou (hrana.z) sa meria zvlášť od svojej steny
@@ -22,10 +23,10 @@ export function typPod(m, r, druh) { const p = m.prvky.find(x => x.typ === druh 
 // čo je pod odkvapom: {zs vrch steny nad výškou podlažia, v výška pomúrnice, od vzdialenosť pomúrnice od obrysu, s jej šírka} – najvyššia stena pod šikmými stranami; bez obrysu ktorákoľvek stena podlažia; bez stien null
 export function oporaPod(m, r) {
   const Pk = podklady(m.prvky, m.podlazia), pd = Pk.pd(r.pd), z0 = pd.z + pd.h, O = Pk.opory(pd.id), N = [];
-  const pridaj = (o, od, s) => N.push({zs: o.zs - z0, v: o.z - o.zs, od, s});
+  const pridaj = (o, od, s) => N.push({zs: o.zs - z0, v: o.z - o.zs, od, s, drevena: !!o.drevena});
   if (r.body && r.body.length > 2) sikme(r).forEach(([, i]) => { const A = r.body[i], B = r.body[(i + 1) % r.body.length], dnu = kolmy(jednotkovy(odcitaj(B, A)));
     for (const f of [0.3, 0.5, 0.7]) { const P = plus(A, odcitaj(B, A), f), x = O.map(o => [rozsah(P, dnu, -600, 1500, o.B), o]).filter(q => q[0] && q[0][1] - q[0][0] > 1).sort((a, b) => a[0][0] - b[0][0])[0]; if (x) pridaj(x[1], x[0][0], x[0][1] - x[0][0]); } });
-  else for (const w of m.prvky.filter(p => p.typ === 'stena' && Pk.pd(p.pd).id === pd.id)) { const v = w.pom && !w.pom.kusy ? w.pom : null; pridaj({zs: pd.z + w.v, z: pd.z + w.v + (v ? v.v : 0)}, v ? (w.t - v.s) / 2 : 0, v ? v.s : w.t); }
+  else for (const w of m.prvky.filter(p => p.typ === 'stena' && Pk.pd(p.pd).id === pd.id)) { const v = w.pom && !w.pom.kusy ? w.pom : null; pridaj({zs: pd.z + w.v, z: pd.z + w.v + (v ? v.v : 0), drevena: jeDrevena(w)}, v ? (w.t - v.s) / 2 : 0, v ? v.s : w.t); }
   return N.sort((a, b) => b.zs + b.v - a.zs - a.v)[0] || null;
 }
 // od čoho sa odkvap meria: pri SP vrch pomúrnice (22. 12. používateľ: „pri spodnom páse… meraj od hornej hrany pomúrnice“), inak vrch steny
@@ -36,7 +37,7 @@ export const nazovOdkvapu = r => odPomurnice(r) ? 'Odkvap nad pomúrnicou' : 'Od
 // výška roviny nad obrysom stien, pri ktorej strecha sadne na uloženie
 export function dzUlozenia(m, r) {
   const o = oporaPod(m, r) || {zs: 0, v: 0, od: 0}, H = sikme(r), naj = Math.max(1, ...H.map(([x]) => Math.hypot(1, tg(x.u))));
-  if (r.uloz === 'krokva') { const K = typPod(m, r, 'krov'), dz = r.body && r.body.length > 2 ? osadenie(m.prvky, K, m.podlazia, r) : null; return dz != null ? dz : Math.round(Math.max(0, ...H.map(([x]) => vyskaNaPomurnici(K, tg(x.u), o.zs + o.v, o.od, o.zs, 0)))); }
+  if (r.uloz === 'krokva') { const K = typPod(m, r, 'krov'), dz = r.body && r.body.length > 2 ? osadenie(m.prvky, K, m.podlazia, r) : null; return dz != null ? dz : Math.round(Math.max(0, ...H.map(([x]) => vyskaNaPomurnici(K, tg(x.u), o.zs + o.v, o.od, o.drevena ? -Infinity : o.zs, 0)))); }
   const V = typPod(m, r, 'vaznik'), z = o.zs + o.v + V.dp; return Math.round(r.uloz === 'sp' ? z + pokles(r) : z + V.hp * naj);
 }
 export const vyskaOdkvapu = (m, r) => Math.round((r.dz || 0) - pokles(r) - zaklad(m, r));

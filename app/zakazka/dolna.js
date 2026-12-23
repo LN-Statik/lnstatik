@@ -1,6 +1,6 @@
 // Dolná lišta zákazky (22. 12. používateľ: „V2 – jedna svetelná línia, červené menej žiarivé“): jeden panel v strede, pevná šírka aj výška, bez rámčekov;
 //   aktívny režim a nástroj majú pod sebou bordovú čiaru, zapnutá pomôcka malú sivú, vypnutá je stlmená.
-//   vľavo: Výber · režimy Stavba · Krov · Kresba · Kóty · Úpravy | v strede: nástroje režimu (vždy SLOTY miest) | vpravo: Pomôcky (vyskakovacia lišta nad ikonou: prichytenie · orto · uhol · mriežka) · krok uhla ° · len toto podlažie · kontrola modelu · celý pohľad (22. 12. používateľ: „na tie ostatné sprav jednu spoločnú ikonku“)
+//   vľavo: Výber · režimy Stavba · Krov · Drevodom · Kresba · Kóty · Úpravy | v strede: nástroje režimu (vždy SLOTY miest) | vpravo: Pomôcky (vyskakovacia lišta nad ikonou: prichytenie · orto · uhol · mriežka) · krok uhla ° · len toto podlažie · kontrola modelu · celý pohľad (22. 12. používateľ: „na tie ostatné sprav jednu spoločnú ikonku“)
 //   Časti spoločnej ikony svietia podľa toho, čo je zapnuté (štvorček prichytenie, roh orto, oblúk uhol). Pravé tlačidlo na nej, na prichytení, orte a uhle = nastavenia.
 // Režim sa prepne aj sám, keď sa zapne nástroj iného režimu (napr. z príkazového poľa). Bez súboru projektu (.lns) sa kresliť nedá – nástroje sú vypnuté.
 // Vlastník: tento súbor; zvonka dolnaLista({naMriezku, naCelyPohlad, naUkaz(ids), kreslenie, stav, zobrazenie}) → {prvok, mriezka(on), zrus()}.
@@ -52,7 +52,7 @@ export function dolnaLista({naMriezku, naCelyPohlad, naUkaz, kreslenie: K, stav:
     len.classList.toggle('on', Z.st.lenPodlazie);
   }
   // nástroj iného režimu (príkazové pole, skratka) → prepne režim
-  const sledujNastroj = () => { const r = K && rezimNastroja(K.aktivny()); if (r && r !== rezim) { rezim = r; try { sessionStorage.setItem(RK, rezim); } catch (e) { /* nič */ } } obnov(); };
+  const sledujNastroj = () => { const r = K && rezimNastroja(K.aktivny(), rezim); if (r && r !== rezim) { rezim = r; try { sessionStorage.setItem(RK, rezim); } catch (e) { /* nič */ } } obnov(); };
   if (K) { K.naZmenu(sledujNastroj); S.naZmenu(obnov); Z.naZmenu(obnov); }
   obnov();
   return {prvok, mriezka(on) { bM.classList.toggle('on', !!on); }, zrus() { otvorP(false); if (okno && okno.otvorene()) okno.zavri(); if (okK && okK.otvorene()) okK.zavri(); }};

@@ -2,17 +2,17 @@
 //   Posunúť: odkiaľ → kam. Kopírovať: odkiaľ → kam (aj celý rad kópií), ďalší klik = ďalšia. Zrkadliť: dva body osi. Otočiť: stred, bod, ktorý sa má otočiť, a kam (alebo stred a uhol v °, + proti smeru hodín).
 import {premen, posunT, otocT, zrkadloT} from '../model/premena.js';
 import {kopirovatelne, kopirujPrvky} from '../model/kopia.js';
-import {pole, seg, zapnute} from '../zakazka/polia.js';
+import {pole, seg, prepinac} from '../zakazka/polia.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK') + ' mm', st = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK') + '°', dl = (A, B) => Math.hypot(B[0] - A[0], B[1] - A[1]);
 const uhol = (S, A, B) => { let u = (Math.atan2(B[1] - S[1], B[0] - S[0]) - Math.atan2(A[1] - S[1], A[0] - S[0])) * 180 / Math.PI; u = ((u % 360) + 360) % 360; return Math.round((u > 180 ? u - 360 : u) * 1000) / 1000; };
 // vybrané prvky podľa premeny T: samy, alebo (nechat) ich kópie
-const sprav = (c, T, nechat, popis) => { const P = JSON.parse(JSON.stringify(c.m.prvky)), ids = nechat ? kopirujPrvky(P, c.vybrane, T) : (premen(P, c.vybrane, T), c.vybrane); return {prvky: P, ids, popis, hotovo: true, skoncit: true, vyber: ids}; };
+const sprav = (c, T, nechat, popis) => { const P = JSON.parse(JSON.stringify(c.m.prvky)), ids = nechat ? kopirujPrvky(P, c.vybrane, T, c.m.typy) : (premen(P, c.vybrane, T), c.vybrane); return {prvky: P, ids, popis, hotovo: true, skoncit: true, vyber: ids}; };
 const celePrvky = (co, kl) => c => !c.vybrane.length ? `Najprv vyber prvky, potom ${co} (${kl}).` : kopirovatelne(c.m.prvky, c.vybrane).length ? null : 'Vyber celý prvok – stenu, nie len jej pomúrnicu.';
 const posun = (A, K, k = 1) => posunT([(K[0] - A[0]) * k, (K[1] - A[1]) * k]);
 // rad kópií: vzdialenosť je medzi kusmi, alebo po posledný kus
 const rad = (o, A, K) => Array.from({length: o.n}, (_, i) => posun(A, K, o.rozmer === 'koniec' ? (i + 1) / o.n : i + 1));
-const riadokNechat = (c, k) => zapnute('Nechať pôvodné', c.o.nechat, v => c.K.nastav(M => { M[k].nechat = v; }));
+const riadokNechat = (c, k) => prepinac('Nechať pôvodné', c.o.nechat, v => c.K.nastav(M => { M[k].nechat = v; }));
 
 export const PREMENY = {nastroje: {
   posun: {vod: true, moze: c => c.vybrane.length ? null : 'Najprv vyber prvky, potom Posunúť (V).', navrh: (c, body, K) => body.length ? sprav(c, posun(body[0], K), false, mm(dl(body[0], K))) : null},

@@ -4,7 +4,7 @@
 // Vlastník: tento súbor (čisté výpočty); zvonka SEKCIE [[kľúč, názov]…], kontrola(m, {medzera (mm), uhol (°), body: [[x, y]…], hrany: [[P, Q]…]}, V, T) → [{sekcia, ids, text, oprava?: {n, fn(model)}}], opravVsetko(m, sekcia, najdi(m)) → počet opráv.
 //   medzera, uhol = hranice, ktoré nastavuje používateľ; body a hrany = kam sa dá v modeli chytiť (prichytenie.js) – pre kóty. Vlastné druhy prvkov majú svoju kontrolu v rozhraní (prvky.js).
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, dlzka, rovnake} from './rovina.js';
-import {napojeny} from './steny.js';
+import {koniecSteny} from './steny.js';
 import {posunKoniec} from './upravy.js';
 import {rozdel} from './ciaraPrvku.js';
 import {zmazVybrate} from './zmazanie.js';
@@ -20,6 +20,7 @@ const mm = v => Math.round(v).toLocaleString('sk-SK') + '\u00a0mm', Z = id => id
 const nalez = (sekcia, ids, text, n, fn) => ({sekcia, ids, text, ...(n ? {oprava: {n, fn}} : {})}), zmaz = (...ids) => m => zmazVybrate(m, ids);
 
 // ── Stavba: steny jedného podlažia
+const napojeny = (w, k, W) => koniecSteny(w, k, W).druh !== 'volny';
 function medzery(W, H) {
   const out = [], hotove = new Set();
   for (const w of W) for (const k of ['a', 'b']) { const E = w[k], u = smer(w), von = k === 'b' ? u : [-u[0], -u[1]]; if (hotove.has(w.id + k) || napojeny(w, k, W)) continue; let naj = null;
