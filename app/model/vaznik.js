@@ -1,5 +1,5 @@
 // Väzník ako väzba (22. 12. používateľ: „áno väzba… áno A má byť hlavné kreslenie“): zvislý rez krovom postavený na čiare a→b v pôdoryse.
-//   prvok {id, typ:'vaznik', pd, hl, a, b, tid, ra?, rb? (úkos konca v pôdoryse, ° – ukosy.js), za? (len tento kus: o koľko horný pás presahuje za nosný väzník; inak podľa typu)} · typ (model.typy) {id:'V1', t (hrúbka), hp, dp, di (výšky: horný pás, dolný pás, diagonály), pole (najväčšie pole horného pásu), uzly?}
+//   prvok {id, typ:'vaznik', pd, hl, a, b, tid, ra?, rb? (úkos konca v pôdoryse, ° – ukosy.js), za? (len tento kus: o koľko horný pás presahuje za nosný väzník; inak podľa typu), vr? (len tento kus: počet vrstiev)} · typ (model.typy) {id:'V1', t (hrúbka), hp, dp, di (výšky: horný pás, dolný pás, diagonály), pole (najväčšie pole horného pásu), vr? (počet vrstiev hrubých t vedľa seba), uzly?}
 // Tvar sa neukladá – počíta sa zo strechy a stien (tvarVaznika.js); pri zmene sklonu alebo stien sa prepočíta sám.
 // Vlastník: tento súbor (typ, rad); zvonka vazniky(prvky, typy, podlazia) → [{p, typ, znacka, u, n, tvar | chyba}], typVaznika, platneTypyVaznikov, platnyVaznik, radVazieb, rozostup, novyRozostup (rad platí aj pre väzby krovu).
 //   dreva = prúty ako dosky v priestore (spoločný tvar dreva – dreva.js)
@@ -9,14 +9,13 @@ import {podklady} from './podklad.js';
 import {platnePruty} from './pruty.js';
 import {platneSpoje} from './delenie.js';
 import {tvarVaznika} from './tvarVaznika.js';
-import {predpona} from './druhy.js';
+import {predpona, vrstvy, hrubkaVaznika} from './druhy.js';
 import {ocisluj} from './cislovanie.js';
-import {nosnyPriKonci} from './nadvaznost.js';
+import {nosnyPriKonci, NA_BOKU} from './nadvaznost.js';
 
 export const TYP_VAZNIKA = {t: 45, hp: 120, dp: 120, di: 80, pole: 2500};      // predvolený typ – všetko sa dá zmeniť v paneli
 export const NAVYSE = {V: {kr: 120, sch: 1}, N: {za: 240}, PN: {za: 1500}};      // čo má navyše nový typ podľa druhu (druhy.js): kr = krokvička na páse pod valbou, sch = dolný pás po stenách rôznej výšky (schody.js), za = presah horného pásu za nosný väzník
-const VOLITELNE = {V: ['kr', 'reb', 'del', 'pod', 'atv', 'atp', 'sch', 'schu', 'schv', 'zs'], N: ['za'], PN: ['za']};
-const NA_BOKU = 2;      // mm: tak presne musí koniec ležať na boku iného väzníka, aby bol na ňom uložený
+const VOLITELNE = {V: ['kr', 'reb', 'del', 'pod', 'atv', 'atp', 'sch', 'schu', 'schv', 'zs', 'vr'], N: ['za', 'vr'], PN: ['za', 'vr']};
 export const typVaznika = (typy, id) => (typy || []).find(t => t.id === id) || Object.assign({id: id || 'V1'}, TYP_VAZNIKA);
 
 // ── kontrola pri otvorení súboru
@@ -37,10 +36,11 @@ export function vazniky(prvky, typy, podlazia) {
   const naBoku = (p, k) => { if (predpona(p.tid) !== 'V') return null; const n = nosnyPriKonci(V, typy, p, k); return n && Math.abs(n.d) <= NA_BOKU ? n.id : null; };
   const tvar = (p, hlbka = 0) => { if (hotove.has(p.id)) return hotove.get(p.id); const u = jednotkovy(odcitaj(p.b, p.a)), L = dlzka(odcitaj(p.b, p.a)), typ = typVaznika(typy, p.tid), nad = strechaNad(p.pd, p.a, u, 0, L), na = [naBoku(p, 'a'), naBoku(p, 'b')];
     const vyskaNosnych = () => { const Z = hlbka > 8 ? [] : na.filter(Boolean).map(id => tvar(V.find(q => q.id === id), hlbka + 1).t.z0).filter(Number.isFinite); return Z.length ? Math.max(...Z) : null; };
-    const t = nad ? tvarVaznika(p.a, u, L, p.za >= 0 ? {...typ, za: p.za} : typ, nad, opory(nad.pd), {ra: p.ra, rb: p.rb, nosne: na, vyskaNosnych}) : {chyba: 'Nad väzníkom nie je strešná rovina.'}, x = {p, u, typ, t}; hotove.set(p.id, x); return x; };
+    const t = nad ? tvarVaznika(p.a, u, L, {...typ, t: hrubkaVaznika(typ, p), ...(p.za >= 0 ? {za: p.za} : {})}, nad, opory(nad.pd), {ra: p.ra, rb: p.rb, nosne: na, vyskaNosnych}) : {chyba: 'Nad väzníkom nie je strešná rovina.'}, x = {p, u, typ, t}; hotove.set(p.id, x); return x; };
   const out = V.map(p => { const {u, typ, t} = tvar(p);
-    const doska = (m, o) => ({P: p.a, u, n: kolmy(u), B: m.B, k0: -typ.t / 2, k1: typ.t / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o});
-    return Object.assign({p, typ, u, n: kolmy(u), sirka: typ.t}, t.chyba ? {chyba: t.chyba} : {tvar: t, dreva: [...t.pruty.map(m => doska(m, {meno: m.d, i: m.i, kus: m.u})), ...(t.ciapka && t.ciapka.pruty ? t.ciapka.pruty.map(m => doska(m, {meno: 'čiapka'}))  : [])]}); });
+    const n = vrstvy(typ, p), T = hrubkaVaznika(typ, p), doska = (m, o, i) => ({P: p.a, u, n: kolmy(u), B: m.B, k0: i * typ.t - T / 2, k1: (i + 1) * typ.t - T / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o, ...(i ? {vrstva: i} : {})});
+    const vrstva = i => [...t.pruty.map(m => doska(m, {meno: m.d, i: m.i, kus: m.u}, i)), ...(t.ciapka && t.ciapka.pruty ? t.ciapka.pruty.map(m => doska(m, {meno: 'čiapka'}, i)) : [])];      // strojený väzník = rovnaké vrstvy vedľa seba (prvá je na začiatku zoznamu – s ňou pracuje rez)
+    return Object.assign({p, typ, u, n: kolmy(u), sirka: T, vrstiev: n}, t.chyba ? {chyba: t.chyba} : {tvar: t, dreva: Array.from({length: n}, (_, i) => vrstva(i)).flat()}); });
   ocisluj(out, typy); return out;
 }
 

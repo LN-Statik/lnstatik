@@ -6,7 +6,9 @@ import {platneRezivo, deleniePasov} from '../../app/model/delenie.js';
 import {navrhKrovu} from '../../app/zakazka/kreslenieKrovu.js';
 import {kontrolaVaznikov} from '../../app/model/kontrolaVaznikov.js';
 import {plochyStrechy} from '../../app/model/strecha.js';
-import {rovinaNad} from '../../app/model/nadvaznost.js';
+import {rovinaNad, drzStyky} from '../../app/model/nadvaznost.js';
+import {vrstvy} from '../../app/model/druhy.js';
+import {vykazReziva} from '../../app/model/vykaz.js';
 import {vyskaV} from '../../app/model/pasy.js';
 import {plocha} from '../../app/model/rovina.js';
 
@@ -71,6 +73,14 @@ const TL = (X, Y, x, y) => [[0, 0], [X, 0], [X, y], [x, y], [x, Y], [0, Y]], TT 
   // celý na iných väzníkoch (bez steny pod ním) leží tak vysoko ako nosné; pri ručnom posune veta s opravou
   const m3 = dom(obd(12000, 8000), [sk(30), sk(30), sk(30), sk(30)], {v: [2600, 2600, 2600, 2600]}); kresli(m3, 'V', [4000, 0], [4000, 8000]); kresli(m3, 'V', [8000, 0], [8000, 8000]); const [v] = kresli(m3, 'V', [4000, 4000], [8000, 4000]), y = tvar(m3, v); chk('výmena medzi dvoma väzníkmi: skrátená z oboch strán a vo výške nosných', y.tvar && y.tvar.z0 === tvary(m3)[0].tvar.z0 && Math.abs(y.p.a[0] - 4022.5) < 0.2 && Math.abs(y.p.b[0] - 7977.5) < 0.2 && !prieniky(m3).length, [y.p, y.chyba, y.tvar && y.tvar.z0]);
   m3.prvky.find(p => p.id === v).b = [8000, 4000]; const K = kontrolaVaznikov(m3, tvary(m3), telesa(m3)); chk('väzník v dreve nosného: veta a oprava', K.some(q => /nekončí na boku nosného väzníka\.$/.test(q.text)), K.map(q => q.text)); K.find(q => /nekončí/.test(q.text)).oprava.fn(m3); chk('väzník v dreve nosného: opravené', !kontrolaVaznikov(m3, tvary(m3), telesa(m3)).length && Math.abs(m3.prvky.find(p => p.id === v).b[0] - 7977.5) < 0.2);
+}
+{ // strojený väzník: 2 a viac vrstiev vedľa seba, ako vlastnosť typu aj jedného kusu
+  const m = dom(obd(16000, 9000), vsade(obd(16000, 9000), 30), {presah: 500}), [v] = kresli(m, 'V', [2600, 0], [2600, 9000]), [n] = kresli(m, 'N', [0, 4500], [2600, 4500]), objem = () => vykazReziva(tvary(m), m.rezivo).reduce((s, q) => s + q.a * q.b * q.bm, 0), p = i => m.prvky.find(q => q.id === i), pred = objem(), kV = () => tvar(m, v).dreva.length;
+  const d1 = kV(), nove = () => tvar(m, v); drzStyky(m, () => { p(v).vr = 2; }); chk('dve vrstvy: šírka, značka a dvojnásobok dreva tesne vedľa seba', nove().sirka === 90 && nove().znacka === '2×V1' && kV() === 2 * d1 && Math.min(...nove().dreva.map(d => d.k0)) === -45 && Math.max(...nove().dreva.map(d => d.k1)) === 45, [nove().sirka, nove().znacka, kV()]);
+  chk('dve vrstvy: námetok, ktorý na ňom končil, sa posunie na nový bok', Math.abs(p(n).b[0] - 2555) < 0.2 && !prieniky(m).length, [p(n).b, prieniky(m)]); chk('dve vrstvy: výkaz má rezivo oboch', objem() > pred * 1.5 && objem() < pred * 2, [pred, objem()]);
+  const [n2] = kresli(m, 'N', [0, 3000], [2600, 3000]); chk('dve vrstvy: nový námetok končí na boku strojeného', Math.abs(p(n2).b[0] - 2555) < 0.2, p(n2).b); chk('dve vrstvy: tvar vnútri bez prekrytia, nie nad strechou', !porusenia(strechaM(m), nove()).length, porusenia(strechaM(m), nove()));
+  drzStyky(m, () => { delete p(v).vr; m.typy.find(t => t.id === 'V1').vr = 3; }); chk('tri vrstvy ako vlastnosť typu', nove().sirka === 135 && nove().znacka === '3×V1' && Math.abs(p(n).b[0] - 2532.5) < 0.2 && platneTypy(m.typy).find(t => t.id === 'V1').vr === 3, [nove().sirka, p(n).b]);
+  chk('nezmyselný počet vrstiev sa ohraničí', vrstvy({vr: 99}) === 6 && vrstvy({vr: 0}) === 1 && vrstvy({vr: 2}, {vr: 1}) === 1);
 }
 { // koniec väzníka vnútri strechy: zvislica po strechu, horný pás ďalej za podperou
   const TV = TL(16000, 15000, 8000, 7000), koniec = typ => { const m = dom(TV, vsade(TV, 30), {presah: 600}); m.typy = [{...predvolenyTyp('vaznik'), id: 'V1'}, {...predvolenyTyp('vaznik'), id: 'V2', ...typ}]; kresli(m, 'V', [8000, 0], [8000, 7000], null, {tid: 'V1'}); const [i] = kresli(m, 'V', [0, 2300], [8000, 2300], null, {tid: 'V2'}); return {m, x: tvar(m, i)}; }, pasH = x => Math.max(...x.dreva.filter(d => d.meno === 'hp').map(d => rozpatie(d.B)[1])), zvislica = x => x.dreva.filter(d => d.meno === 'zv').map(d => d.B).find(B => rozpatie(B)[1] > 7900);

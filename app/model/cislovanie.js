@@ -1,5 +1,6 @@
 // Značky prvkov krovu ako na výrobných výkresoch (22. 12. používateľ: „V1.1… je to vlastne ten istý väzník, ale úkosy sú opačne“ – overené na výkresoch a dátach pre pílu):
 //   rovnaký tvar = rovnaká značka (aj otočený naopak); ten istý tvar s úkosmi na opačnú stranu = .1 a .2; iný tvar = vlastné číslo. Písmená a / b má delený väzník (spodná časť a čiapka).
+//   Strojený väzník (2 a viac vrstiev) má pred značkou ich počet: 2×V8.
 //   Prvý tvar typu má číslo typu, ďalšie tvary toho istého typu najbližšie voľné číslo, ktoré nepatrí inému typu.
 // Vlastník: tento súbor (čistý výpočet); zvonka ocisluj(X, typy) – doplní x.znacka prvkom X s tvarom (väzníky, námetky, nárožné, krokvičky).
 import {predpona} from './druhy.js';
@@ -19,5 +20,5 @@ export function ocisluj(X, typy) {
   for (const x of X) { x.znacka = x.typ.id; if (!x.tvar) continue; const k = x.typ.id + '|' + podpis(x, Math.abs), T = tvary.get(k) || tvary.set(k, {typ: x.typ.id, P: new Map()}).get(k), s = podpis(x, v => v); (T.P.get(s) || T.P.set(s, []).get(s)).push(x); }
   const prve = new Set();
   for (const T of tvary.values()) { let z = T.typ; if (prve.has(T.typ)) { const pred = predpona(T.typ); let n = cislo(T.typ) + 1; while (obsadene.has(pred + n)) n++; z = pred + n; obsadene.add(z); } prve.add(T.typ);
-    [...T.P.values()].forEach((L, i) => L.forEach(x => { x.znacka = z + (T.P.size > 1 ? '.' + (i + 1) : ''); })); }
+    [...T.P.values()].forEach((L, i) => L.forEach(x => { x.znacka = (x.vrstiev > 1 ? x.vrstiev + '×' : '') + z + (T.P.size > 1 ? '.' + (i + 1) : ''); })); }
 }

@@ -6,7 +6,7 @@ import {radVazieb} from '../model/vaznik.js';
 import {hreben, dosadnutie} from '../model/krov.js';
 import {drevaModelu, typyDruhu, predvolenyTyp} from '../model/dreva.js';
 import {odcitaj, jednotkovy, kolmy, plus, vektorovy, dlzka} from '../model/rovina.js';
-import {PODDRUHY, RADI_SA, predpona, noveCislo} from '../model/druhy.js';
+import {PODDRUHY, RADI_SA, predpona, hrubkaVaznika, noveCislo} from '../model/druhy.js';
 import {podklady} from '../model/podklad.js';
 import {skrat, ukonciNa, naNosne, nosnyPriKonci, naNarozie, rovinaNad} from '../model/nadvaznost.js';
 import {navrhPanelu} from '../model/panel.js';
@@ -23,7 +23,7 @@ export const typNastroja = (typy, druh, o) => { const pred = o.pred || PODDRUHY[
 function polovicny(m, typy, typ, a, b, pd) {
   const pred = predpona(typ.id); if (!RADI_SA.has(pred)) return {a, b}; const u = jednotkovy(odcitaj(b, a)), Pk = podklady(m.prvky, m.podlazia), nad = Pk.strechaNad(pd, a, u, 0, dlzka(odcitaj(b, a))); if (!nad) return {a, b};
   const S = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], r = rovinaNad(nad.plochy, S); if (r && r[0] * u[0] + r[1] * u[1] < -1e-6) [a, b] = [b, a]; if (pred === 'PN' || pred === 'NK') [a, b] = naNarozie(nad.plochy, a, b);
-  const {nosny, ...k} = skrat({prvky: m.prvky, typy, nad, pd}, a, b, typ.t || typ.ks, pred);
+  const {nosny, ...k} = skrat({prvky: m.prvky, typy, nad, pd}, a, b, typ.t ? hrubkaVaznika(typ) : typ.ks, pred);
   return nosny && pred === 'N' ? {...k, za: Math.round(dlzka(odcitaj(b, a)) - dlzka(odcitaj(k.b, a)))} : k;
 }
 // panel v rovine strechy (zavetrovací väzník, rebrík): stačí jeden klik, miesto si nájde medzi väzníkmi
@@ -34,7 +34,7 @@ export function navrhPanel(m, K, o, {pd, hl}) {
 
 export function navrhKrovu(druh, m, body, K, o, {pd, hl}) {
   const typ = typNastroja(m.typy, druh, o), typy = m.typy.some(t => t.id === typ.id) ? m.typy : m.typy.concat([typ]);
-  const a = body[0], b = body[1] || K, prvky = m.prvky.slice(), ids = [], hrubka = typ.t || typ.ks || typ.s;
+  const a = body[0], b = body[1] || K, prvky = m.prvky.slice(), ids = [], hrubka = typ.t ? hrubkaVaznika(typ) : typ.ks || typ.s;
   let za = null;      // klik ďalej za nosným väzníkom = pokiaľ má ísť horný pás námetku; celý rad ho má podľa prvého kusu
   if (dlzka(odcitaj(b, a)) >= 1) for (const [A, B] of body[1] ? radVazieb(a, b, K, o.roz, o.koniec, hrubka) : [[a, b]]) { const id = noveId(prvky, PREDPONA[druh]), p = {id, typ: druh, pd, hl, ...polovicny(m, typy, typ, A, B, pd), tid: typ.id}; if (dlzka(odcitaj(p.b, p.a)) < 1) continue; if (druh === 'vaznik' && predpona(typ.id) === 'V') Object.assign(p, naNosne(m.prvky, typy, p));      // koniec na inom väzníku skončí na jeho boku
     if (druh === 'vaznica') { const z = dosadnutie(m.prvky, typy, m.podlazia, p); p.z = z == null ? typ.v : z; }      // návrh výšky pri kreslení (pod krokvy, bez strechy na stenu); ďalej ju mení len používateľ

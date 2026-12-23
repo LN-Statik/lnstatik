@@ -66,7 +66,7 @@ const drevaCezSeba = (x, y, tol = TOL) => { if (daleko(x.o, y.o)) return false; 
   if (Math.abs(vektorovy(x.d.u, y.d.u)) > 1e-6) return true;
   // drevá v rovnobežných rovinách sa môžu dotýkať šikmou hranou alebo krížiť kdekoľvek – porovnajú sa celé obrysy
   const smer = Math.sign(skalar(x.d.u, y.d.u)), o = skalar(odcitaj(y.d.P, x.d.P), x.d.u); return prekryvajuSa(x.d.B, y.d.B.map(p => [o + smer * p[0], p[1]])); };
-export function prienikyVnutri(x) { const D = x.dreva.filter(d => !d.ram).map(sObalom), out = []; D.forEach((a, i) => D.slice(i + 1).forEach((b, j) => { if (drevaCezSeba(a, b)) out.push([a.d.meno, b.d.meno, i, i + 1 + j]); })); return out; }      // drevá jedného prvku medzi sebou → [názov, názov, poradie, poradie] (rez, test)
+export function prienikyVnutri(x) { const D = x.dreva.filter(d => !d.ram && !d.vrstva).map(sObalom), out = []; D.forEach((a, i) => D.slice(i + 1).forEach((b, j) => { if (drevaCezSeba(a, b)) out.push([a.d.meno, b.d.meno, i, i + 1 + j]); })); return out; }      // drevá jedného prvku medzi sebou → [názov, názov, poradie, poradie] (rez, test)
 const MENO = {vaznik: 'väzník', krov: 'väzba', vaznica: 'pozdĺžna väzba', panel: 'panel', ...Object.fromEntries(VLASTNE.map(x => [x.typ, x.meno]))};
 function kolizieDriev(V, T) {
   const out = [], P = V.map(x => { const D = x.dreva.map(d => d.ram ? d.doska : d).filter(Boolean).map(sObalom), O = D.map(q => q.o), mm = (i, f) => f(...O.map(o => o[i])); return {x, D, o: [mm(0, Math.min), mm(1, Math.max), mm(2, Math.min), mm(3, Math.max), mm(4, Math.min), mm(5, Math.max)]}; }), TO = T.map(k => obal(k.B, k.z0, k.z1));
