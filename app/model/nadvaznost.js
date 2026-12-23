@@ -1,7 +1,7 @@
 // Ako strecha nadväzuje na čiaru väzby: kde sa láme (nárožie, úžľabie, hrebeň), o koľko musí byť hrubé drevo nižšie, aby bokom nepretŕčalo, a pokiaľ siaha námetok či krokvička.
 //   Drevo šikmo pod rovinou alebo na nároží leží nižšie o pokles roviny na jeho boku (nárožný väzník na skutočných zákazkách má pätu nižšiu presne o toto).
 // Vlastník: tento súbor (čistý výpočet); zvonka SKOK, rovinaNad(plochy, bod) → [a, b, c] | null, pokles(P, u, s, t, plochy) → mm, zlom(P, u, s, plochy) → smer hrany v pôdoryse | null,
-//   prvyZlom(P, u, po, plochy) → {s, smer} | null, skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?, nosny?} (koniec na boku nosného prvku alebo nárožia; nosny = id prvku),
+//   prvyZlom(P, u, po, plochy) → {s, smer} | null, hrebeneVrcholu(P, u, s, plochy) → [smer…], skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?, nosny?} (koniec na boku nosného prvku alebo nárožia; nosny = id prvku),
 //   ukonciNa(prvky, typy, nosne) → [nové prvky] (námetky a nárožné, ktoré idú cez práve nakreslené nosné, skončia na ich boku), ukonceny({prvky, typy, podlazia}, p) → {a, b, rb?, nosny} | null (kam by mal siahať prvok, ktorý na nosnom nekončí), naNarozie(plochy, a, b) → [a, b].
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
 import {usekyStrechy, podklady} from './podklad.js';
@@ -19,6 +19,12 @@ export function pokles(P, u, s, t, plochy) { const n = kolmy(u), S = plus(P, u, 
 // strecha pod dielom čiary stúpa len naprieč (väzník pod valbou)
 export const podValbou = (P, u, s, plochy) => { const r = rovinaNad(plochy, plus(P, u, s)); return !!r && Math.abs(r[0] * u[0] + r[1] * u[1]) < 1e-6 && Math.hypot(r[0], r[1]) > 0.05 ? Math.hypot(r[0], r[1]) : 0; };
 export function zlom(P, u, s, plochy) { const a = rovinaNad(plochy, plus(P, u, s - KROK)), b = rovinaNad(plochy, plus(P, u, s + KROK)); if (!a || !b) return null; const g = [a[0] - b[0], a[1] - b[1]]; return Math.hypot(...g) < 1e-6 ? null : kolmy(jednotkovy(g)); }
+// smery hrebeňov (vodorovných zlomov) vo vrchole, kde nárožie končí: valba jeden, stanová strecha dva
+export function hrebeneVrcholu(P, u, s, plochy) {
+  const n = kolmy(u), F = d => [-1, 1].map(k => rovinaNad(plochy, plus(plus(P, u, s + d * 4 * KROK), n, k * KROK))), out = [];
+  for (const a of F(-1)) for (const b of F(1)) { if (!a || !b) continue; const g = [a[0] - b[0], a[1] - b[1]]; if (Math.hypot(...g) < 1e-3) continue; const v = kolmy(jednotkovy(g)); if (Math.abs(a[0] * v[0] + a[1] * v[1]) < 1e-3 && Math.abs(vektorovy(u, v)) > 0.2 && !out.some(w => Math.abs(vektorovy(w, v)) < 0.02)) out.push(v); }
+  return out;
+}
 export function prvyZlom(P, u, po, plochy) { const U = usekyStrechy(P, u, 0, po, plochy), s = U && U[0][1]; return U && s < po - 1 ? {s, smer: zlom(P, u, s, plochy)} : null; }
 
 // koniec b sa skráti po bok prvého nosného väzníka alebo po bok nárožného prvku (nárožie / úžľabie strechy) – čo je na čiare skôr; šikmý styk dostane úkos rb (° v pôdoryse)
