@@ -11,6 +11,8 @@ import {zmazVybrate} from './zmazanie.js';
 import {prekryvajuSa} from './kolizie.js';
 import {jeKresba, druhKresby} from './kresba.js';
 import {VLASTNE} from './prvky.js';
+import {rozdielSteny, osadStranu} from './odkvap.js';
+import {plochyStrechy} from './strecha.js';
 
 export const SEKCIE = [['stavba', 'Stavba'], ['strecha', 'Strecha'], ['krov', 'Krov'], ['kresba', 'Kresba'], ['koty', 'Kóty']];
 const DROBNA = 50, KRIVA = 2, PRICHYT = 300;      // mm: kratšia stena je omyl; menšie vychýlenie konca je len zaokrúhlenie; najďalej sa bod kóty ponúkne prichytiť
@@ -60,8 +62,10 @@ function obrysMimoStien(r, W) {
   if (!D.some(d => Math.abs(d) > 1)) return null;
   const C = r.body.map((P, i) => { const u = jednotkovy(odcitaj(r.body[(i + 1) % n], P)); return {P: plus(P, kolmy(u).map(v => -v * ccw), D[i]), u}; }), body = C.map((c, i) => priesecnik(C[(i - 1 + n) % n].P, C[(i - 1 + n) % n].u, c.P, c.u)); return body.every(Boolean) ? {D, body: body.map(q => q.map(Math.round))} : null;
 }
-function strechy(R, W) {
+function strechy(R, W, m) {
   const out = []; R.forEach((r, i) => { const o = obrysMimoStien(r, W); if (o) out.push(nalez('strecha', [r.id], `Obrys ${Z(r.id)} nie je na líci stien (${[...new Set(o.D.filter(d => Math.abs(d) > 1).map(d => mm(Math.abs(d))))].slice(0, 2).join(', ')})`, 'Zarovnať na steny', m => { const x = najdi(m, r.id); if (x) x.body = o.body; }));
+    if (r.uloz) r.hrany.forEach((h, k) => { if (h.d === 'stit' || h.z) return; const d = rozdielSteny(m, r, k); if (d != null && Math.abs(d) > 1) out.push(nalez('strecha', [r.id + ':p' + k], `Strecha ${Z(r.id)} je na jednej strane ${mm(Math.abs(d))} ${d < 0 ? 'nad' : 'pod'} svojou stenou`, 'Osadiť na stenu', M => { const x = najdi(M, r.id); if (x) osadStranu(M, x, k); })); });
+    if (plochyStrechy(r, 0).skratene) out.push(nalez('strecha', [r.id], `Presahy ${Z(r.id)} sa v úzkej medzere stretli – sú tam kratšie`));
     for (const s of R.slice(i + 1)) if (prekryvajuSa(r.body, s.body)) out.push(nalez('strecha', [r.id, s.id], `Strechy ${Z(r.id)} a ${Z(s.id)} idú cez seba`)); });
   return out;
 }
@@ -82,7 +86,7 @@ function koty(K, H) {      // bod kóty kúsok od modelu: stena sa po okótovan�
 
 export function kontrola(m, H, V = [], T = []) {
   const pd = p => (m.podlazia.find(x => x.id === p.pd) || m.podlazia[0]).id;
-  return m.podlazia.flatMap(x => { const P = m.prvky.filter(p => pd(p) === x.id), W = P.filter(p => p.typ === 'stena'), K = P.filter(jeKresba); return [...steny(W, H), ...strechy(P.filter(p => p.typ === 'strecha'), W), ...kresba(K, H), ...koty(K, H)]; })
+  return m.podlazia.flatMap(x => { const P = m.prvky.filter(p => pd(p) === x.id), W = P.filter(p => p.typ === 'stena'), K = P.filter(jeKresba); return [...steny(W, H), ...strechy(P.filter(p => p.typ === 'strecha'), W, m), ...kresba(K, H), ...koty(K, H)]; })
     .concat(VLASTNE.flatMap(d => d.kontrola ? d.kontrola(m, V, T).map(k => ({sekcia: 'stavba', ...k})) : []));
 }
 // opraví všetko, čo má v sekcii jednoznačné riešenie; po každej oprave sa hľadá znova (oprava jednej steny mení susedné)

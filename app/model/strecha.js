@@ -1,54 +1,53 @@
 // Strešné roviny zo strechy (mm). Strecha = obrys (vonkajší líc stien), aj tvar L / T (21. 12. používateľ) + pri každej hrane sklon alebo štít.
 // Rovina hrany i stúpa od hrany dovnútra: z = z0 + vzdialenosť dovnútra · tg(uhol). Presah: obrys sa posunie von o presah, roviny pokračujú.
-// Vypuklá strecha = najnižšia z rovín (valba, sedlo, pult vzniknú samy). Nevypuklá sa rozloží na krídla: pri každom vnútornom rohu sa
-// predĺžia jeho hrany cez obrys (krídlo = časť na vnútornej strane predĺženej hrany); strecha = najvyššie z krídel (úžľabia vzniknú samy).
-// Plochy sú vypuklé kúsky (jedna rovina môže mať viac kúskov – spoločný obrys ich spojí); každý nesie svoju rovinu rov = [a, b, c] (z = a·x + b·y + c).
+// Tvar strechy z rovín skladá kostra.js: hrebene, nárožia a úžľabia vzniknú samy pri akomkoľvek obryse. Plochy sú vypuklé kusy (jedna rovina môže mať viac kusov – spoločný obrys ich spojí); každý nesie svoju rovinu rov = [a, b, c] (z = a·x + b·y + c).
+// Výška strany hrana.z (mm, nepovinná) = o koľko je jej rovina nad ostatnými (iná výška odkvapu); prístavok zo samých štítov je pod pokračujúcou rovinou susednej strany.
 // Hrana: d = 'sklon' | 'stit' | 'polvalba' (rovina len po výšku pv nad odkvapom, vyššie štít); predvolene valba (všetky hrany sklon).
-// Vlastník: tento súbor; zvonka obrysStrechy(body) (poradie proti smeru hodín), plochyStrechy(strecha, z0) → {plochy:[{hrana, body:[[x,y,z]…], rov}], obrys} alebo {chyba};
+// Vlastník: tento súbor; zvonka obrysStrechy(body) (poradie proti smeru hodín), plochyStrechy(strecha, z0) → {plochy:[{hrana, body:[[x,y,z]…], rov}], obrys, skratene?} alebo {chyba};
 //   plochy ako časti: idPlochy, jePlocha, rozlozPlochu, idyPloch, zmazPlochy; uprat(strecha, povodneBody?) = zbytočné body obrysu preč.
-import {odcitaj, jednotkovy, kolmy, plus, skalar, plocha, vektorovy, priesecnik, orez} from './rovina.js';
+import {odcitaj, jednotkovy, kolmy, plus, skalar, plocha, vektorovy, priesecnik} from './rovina.js';
+import {kostra} from './kostra.js';
 
-const EPS = 0.5, ROVNO = 1e-3, MAX_KRIDEL = 32;      // ROVNO: rozdiel výšok, pod ktorým sú dve roviny „rovnako vysoko“ (malý, inak vzniknú prúžky cez hrany)
+const EPS = 0.5;      // mm
 export const POLVALBA = 1000;      // predvolená výška polvalby nad odkvapom (mm)
 
 // presah strany i: vlastný (hrana.p), inak spoločný (strecha.presah) – 22. 12. používateľ: „presahy rôzne na každej strane, aj kde je štít“
 export const presahHrany = (s, i) => s.hrany[i] && Number.isFinite(s.hrany[i].p) ? s.hrany[i].p : s.presah;
 export const nastavPresah = (s, v, i = null) => { if (i == null) { s.presah = v; s.hrany.forEach(h => { delete h.p; }); } else if (s.hrany[i]) s.hrany[i].p = v; };      // i = null: všetky strany rovnako
 
+// obrys s presahom: strany v poradí; dve strany na jednej priamke s rôznym presahom oddelí kolmý schodík (pomocná strana bez sklonu, index od n; pridá sa do E). O[j] = začiatok strany poradie[j]
+function obrysPresahu(E, presahy) {
+  const n = E.length, pres = presahy.slice(), vsetky = E.slice(), poradie = []; for (let i = 0; i < n; i++) { const e = E[i], f = E[(i + 1) % n], v = pres[(i + 1) % n] - pres[i]; poradie.push(i);
+    if (Math.abs(vektorovy(e.u, f.u)) < 1e-6 && Math.abs(v) > EPS) { const u = v > 0 ? [-e.dnu[0], -e.dnu[1]] : e.dnu.slice(); poradie.push(vsetky.length); pres.push(0); vsetky.push({P: f.P, u, dnu: kolmy(u)}); } }
+  const posun = i => plus(vsetky[i].P, vsetky[i].dnu, -pres[i]), O = poradie.map((i, j) => { const h = poradie[(j - 1 + poradie.length) % poradie.length]; return priesecnik(posun(h), vsetky[h].u, posun(i), vsetky[i].u) || posun(i); });
+  return {pres, poradie, O, vsetky, platny: !krizi(O) && poradie.every((i, j) => skalar(odcitaj(O[(j + 1) % O.length], O[j]), vsetky[i].u) > -EPS)};
+}
+// presahy proti sebe v úzkej medzere (nika, štrbina medzi krídlami) sa stretnú v jej strede – inak by obrys strechy išiel cez seba
+function odkvapy(E, presahy) {
+  const p = presahy.slice(), koniec = i => E[(i + 1) % E.length].P; let skratene = false;
+  E.forEach((e, i) => E.forEach((f, j) => { if (j <= i || skalar(e.dnu, f.dnu) > -0.9) return; const g = -skalar(odcitaj(f.P, e.P), e.dnu), [a, b] = [f.P, koniec(j)].map(q => skalar(odcitaj(q, e.P), e.u)).sort((m, n) => m - n), L = skalar(odcitaj(koniec(i), e.P), e.u);
+    if (g <= 0 || b <= 0 || a >= L || g >= p[i] + p[j]) return; const k = Math.max(0, g / 2 - 1); p[i] = Math.min(p[i], k); p[j] = Math.min(p[j], k); skratene = true; }));
+  let x = obrysPresahu(E, p); for (let i = 1; i < 9 && !x.platny; i++) { x = obrysPresahu(E, p.map(v => v / 2 ** i)); skratene = true; }
+  x.skratene = skratene;
+  E.push(...x.vsetky.slice(E.length)); return x;
+}
+
 export function plochyStrechy(s, z0) {
   if (!s.body || s.body.length < 3) return {chyba: 'Strecha potrebuje aspoň 3 body obrysu.'};
   if (plocha(s.body) <= 0 || krizi(s.body)) return {chyba: 'Obrys strechy sa nesmie krížiť.'};
   const B = s.body, H = s.hrany, n = B.length;      // hrana i spája B[i] → B[i+1]; obrys je vždy proti smeru hodín (obrysStrechy)
   const E = B.map((P, i) => { const u = jednotkovy(odcitaj(B[(i + 1) % n], P)); return {P, u, dnu: kolmy(u)}; });      // pri CCW smeruje kolmica dovnútra
-  // hrany obrysu s presahom v poradí; dve strany na jednej priamke s rôznym presahom oddelí kolmý schodík (pomocná hrana bez sklonu, index od n)
-  const pres = E.map((_, i) => presahHrany(s, i)), poradie = []; for (let i = 0; i < n; i++) { const e = E[i], f = E[(i + 1) % n], v = pres[(i + 1) % n] - pres[i]; poradie.push(i);
-    if (Math.abs(vektorovy(e.u, f.u)) < 1e-6 && Math.abs(v) > EPS) { const u = v > 0 ? [-e.dnu[0], -e.dnu[1]] : e.dnu.slice(); poradie.push(E.length); pres.push(0); E.push({P: f.P, u, dnu: kolmy(u)}); } }
-  const posun = i => plus(E[i].P, E[i].dnu, -pres[i]), O = poradie.map((i, j) => { const h = poradie[(j - 1 + poradie.length) % poradie.length]; return priesecnik(posun(h), E[h].u, posun(i), E[i].u) || posun(i); });      // O[j] = začiatok hrany poradie[j]
+  const {pres, poradie, O, skratene} = odkvapy(E, E.map((_, i) => presahHrany(s, i)));
   const sklon = i => H[i] && (H[i].d === 'sklon' || H[i].d === 'polvalba') && H[i].u > 0 && H[i].u < 90;
-  const zPol = E.map((_, i) => sklon(i) && H[i].d === 'polvalba' ? z0 + (H[i].pv > 0 ? H[i].pv : POLVALBA) : Infinity);      // polvalba: rovina len po túto výšku, vyššie štít
   if (!E.some((_, i) => sklon(i))) return {chyba: 'Aspoň jedna hrana strechy musí mať sklon.'};
-  // výška roviny i v bode: z0 + skalar(p − P_i, dnu_i) · tg_i = a·x + b·y + c
-  const rov = E.map((e, i) => { const t = Math.tan((H[i] || {}).u * Math.PI / 180); return [e.dnu[0] * t, e.dnu[1] * t, z0 - skalar(e.P, e.dnu) * t]; });
-  const vyska = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2];
-  // hrany na jednej čiare s rovnakým sklonom = jedna rovina (inak by sa plochy zdvojili)
-  const rovnaka = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9 && Math.abs(a[2] - b[2]) < EPS, kan = rov.map((r, i) => sklon(i) ? rov.findIndex((q, j) => sklon(j) && rovnaka(q, r)) : i);
-  const kridla = rozloz(O, poradie, E, pres).map(K => Object.assign(K, {roviny: [...new Set(K.ids.map(i => kan[i]))]}));
-  // plochy krídla: kde je rovina hrany najnižšia z rovín krídla
-  // (rovina polvalby platí len pod svojou výškou – nad ňou ju ostatné roviny nevidia)
-  const ok = P => P.length >= 3 && plocha(P) > 1, pod = (r, Q, c) => orez(Q, r[0], r[1], r[2] - c);      // časť Q, kde r ≤ c
-  const plochyKridla = K => K.roviny.filter(sklon).flatMap(i => { let kusy = zPol[i] < Infinity ? [pod(rov[i], K.B, zPol[i])] : [K.B];
-    for (const j of K.roviny) { if (j === i || !sklon(j)) continue; const d = [rov[i][0] - rov[j][0], rov[i][1] - rov[j][1], rov[i][2] - rov[j][2]];
-      kusy = kusy.filter(ok).flatMap(Q => { const nizsia = orez(Q, d[0], d[1], d[2]);
-        return zPol[j] < Infinity ? [nizsia, orez(orez(Q, -d[0], -d[1], -d[2]), -rov[j][0], -rov[j][1], zPol[j] - rov[j][2])] : [nizsia]; }); }      // j nad polvalbou sa neráta
-    return kusy.filter(ok).map(P => ({hrana: i, P})); });
-  const F = kridla.map(plochyKridla), plochy = [];
-  // strecha = najvyššie krídlo: z plochy sa odrežú miesta, kde je iné krídlo vyššie (pri rovnosti vyhrá skoršie krídlo)
-  F.forEach((Fi, i) => Fi.forEach(f => { let kusy = [f.P];
-    F.forEach((Fk, k) => { if (k === i) return; for (const g of Fk) { if (g.hrana === f.hrana && k < i) { kusy = rozdiel(kusy, g.P); continue; }
-      const d = [rov[g.hrana][0] - rov[f.hrana][0], rov[g.hrana][1] - rov[f.hrana][1], rov[g.hrana][2] - rov[f.hrana][2]], R = orez(g.P, -d[0], -d[1], -d[2] + (k < i ? -ROVNO : ROVNO));      // tam, kde je g vyššie (skoršie krídlo aj pri rovnosti)
-      if (R.length >= 3 && plocha(R) > 1) kusy = rozdiel(kusy, R); } });
-    for (const P of kusy.map(zjednodus).filter(hrube)) plochy.push({hrana: f.hrana, rov: rov[f.hrana], body: P.map(p => [p[0], p[1], vyska(rov[f.hrana], p)])}); }));
-  return {plochy, obrys: O.slice(1).concat([O[0]])};      // obrys[i] = koniec hrany i
+  // výška roviny i v bode: z0 + výška strany + skalar(p − P_i, dnu_i) · tg_i = a·x + b·y + c
+  const zS = i => z0 + ((H[i] || {}).z || 0), tg = i => Math.tan(H[i].u * Math.PI / 180), rov = E.map((e, i) => { if (!sklon(i)) return null; const t = tg(i); return [e.dnu[0] * t, e.dnu[1] * t, zS(i) - skalar(e.P, e.dnu) * t]; });
+  const vyska = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2], kon = i => H[i] && H[i].d === 'polvalba' ? zS(i) + (H[i].pv > 0 ? H[i].pv : POLVALBA) : Infinity;      // polvalba: rovina len po túto výšku, vyššie štít
+  // strany na jednej čiare s rovnakým sklonom = jedna rovina
+  const rovnaka = (i, j) => sklon(j) && kon(i) === kon(j) && rov[i].every((v, k) => Math.abs(v - rov[j][k]) < (k < 2 ? 1e-9 : EPS)), kan = i => rov.findIndex((_, j) => rovnaka(i, j));
+  const plochy = kostra(poradie.map((i, j) => { const e = E[i], s = sklon(i); return {id: s ? kan(i) : null, P: O[j], u: e.u, n: e.dnu, t: s ? tg(i) : null, z: s ? zS(i) - pres[i] * tg(i) : -Infinity, k: s ? kon(i) : -Infinity}; }))
+    .filter(k => hrube(k.B)).map(({id, B}) => ({hrana: id, rov: rov[id], body: B.map(p => [p[0], p[1], vyska(rov[id], p)])}));
+  return {plochy, obrys: O.slice(1).concat([O[0]]), ...(skratene ? {skratene} : {})};      // obrys[i] = koniec hrany i; skratene = presahy sa stretli v úzkej medzere
 }
 
 // plocha strechy ako samostatne vyberateľná časť (21. 12. používateľ: „kliknem na plochu a bude tam výber“): id = strecha:p<hrana>
@@ -72,50 +71,13 @@ function krizi(B) {
   for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; if (x(B[i], B[(i + 1) % n], B[j], B[(j + 1) % n])) return true; }
   return false;
 }
-// orezanie polrovinou (ľavá strana čiary hrany c = dnu) so zachovaním, na ktorej hrane obrysu leží každý úsek; ids[t] = hrana úseku P[t] → P[t+1]
-function orezHranou(P, ids, A, u, c) {
-  const f = p => -vektorovy(u, odcitaj(p, A)), out = [], oi = [];
-  for (let t = 0; t < P.length; t++) { const a = P[t], b = P[(t + 1) % P.length], fa = f(a), fb = f(b);
-    const X = () => { const k = fa / (fa - fb); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
-    if (fa <= EPS) { if (fb <= EPS) { out.push(a); oi.push(ids[t]); } else if (fa >= -EPS) { out.push(a); oi.push(c); }      // bod na rezovej čiare – ďalej po nej
-      else { out.push(a, X()); oi.push(ids[t], c); } }      // von z polroviny – ďalej po rezovej čiare
-    else if (fb < -EPS) { out.push(X()); oi.push(ids[t]); } }
-  return {P: out, ids: oi};
-}
-// rozloženie na vypuklé krídla (predĺžením hrán pri vnútorných rohoch); každé krídlo {B, ids} s hranami na čiarach hrán obrysu
-function rozloz(P, ids, E, pres) {
-  const out = [], videne = new Set(), kluc = Q => Q.map(p => Math.round(p[0]) + ',' + Math.round(p[1])).sort().join(';');
-  const rob = (P, ids, hlbka) => {
-    const k = kluc(P); if (videne.has(k) || out.length >= MAX_KRIDEL) return; videne.add(k);
-    const n = P.length, R = P.map((p, t) => vektorovy(odcitaj(p, P[(t - 1 + n) % n]), odcitaj(P[(t + 1) % n], p)) < -1e-6 ? t : -1).filter(t => t >= 0);      // vnútorné rohy
-    if (!R.length || hlbka > 6) { if (plocha(P) > 1 && !out.some(K => obsahuje(K.B, P))) { for (let q = out.length - 1; q >= 0; q--) if (obsahuje(P, out[q].B)) out.splice(q, 1); out.push({B: P, ids}); } return; }
-    for (const r of R) for (const c of [ids[(r - 1 + n) % n], ids[r]]) { const e = E[c], A = plus(e.P, e.dnu, -pres[c]), Q = orezHranou(P, ids, A, e.u, c);      // každý vnútorný roh, obe jeho hrany
-      if (Q.P.length >= 3 && plocha(Q.P) > 1 && plocha(Q.P) < plocha(P) - 1) rob(Q.P, Q.ids, hlbka + 1); }
-  };
-  rob(P, ids, 0);
-  return out;
-}
-// bez bodov v priamke (menej ako EPS od spojnice susedov) a bez prúžkov tenších ako 1 mm (zvyšky orezávania – inak by schovali hranu)
-function zjednodus(P) { let Q = P, zmena = true;
-  while (zmena && Q.length > 3) { zmena = false; for (let i = 0; i < Q.length; i++) { const a = Q[(i - 1 + Q.length) % Q.length], b = Q[i], c = Q[(i + 1) % Q.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]);
-      if (L < EPS || Math.abs(vektorovy(odcitaj(c, a), odcitaj(b, a))) / L < EPS) { Q = Q.filter((_, k) => k !== i); zmena = true; break; } } }
-  return Q; }
+// kus tenší ako 1 mm je len zvyšok po zaokrúhlení obrysu
 const hrube = P => P.length >= 3 && 2 * Math.abs(plocha(P)) / Math.max(...P.map((p, i) => Math.hypot(P[(i + 1) % P.length][0] - p[0], P[(i + 1) % P.length][1] - p[1]))) >= 1;
-const vnutriVyp = (B, p) => B.every((a, i) => vektorovy(odcitaj(B[(i + 1) % B.length], a), odcitaj(p, a)) >= -EPS);
-const obsahuje = (A, B) => B.every(p => vnutriVyp(A, p));
-// rozdiel: vypuklé kúsky mínus vypuklé R → vypuklé kúsky
-function rozdiel(kusy, R) {
-  const out = [];
-  for (let P of kusy) { for (let i = 0; i < R.length && P.length >= 3; i++) { const a = R[i], b = R[(i + 1) % R.length], u = odcitaj(b, a), c = -vektorovy(u, a);
-      const von = orez(P, -u[1], u[0], c), nP = orez(P, u[1], -u[0], -c);      // von = vpravo od hrany R (mimo R), nP = vnútri
-      if (von.length >= 3 && plocha(von) > 1) out.push(von); P = nP; } }
-  return out;
-}
 // zbytočné body obrysu: pri nakreslení, otvorení projektu aj po každej úprave (22. 12. používateľ: „tie body by mali zmiznúť, lebo je to v jednej línii“ – pri kreslení cez rohy viacerých stien ostávali)
 const NA_PRIAMKE = 2;      // mm od spojnice susedov
 // bod, ktorý leží na priamke medzi susedmi (alebo na susednom bode) a obe jeho hrany majú rovnaké nastavenie, odpadne
 // (21. 12. používateľ: „posunul som ju a teraz mám navyše body, ktoré by nemuseli byť“)
-const rovnakaHrana = (x, y) => x.d === y.d && (x.d === 'stit' || x.u === y.u) && (x.d !== 'polvalba' || (x.pv || 0) === (y.pv || 0)) && x.p === y.p;
+const rovnakaHrana = (x, y) => x.d === y.d && (x.d === 'stit' || x.u === y.u) && (x.d !== 'polvalba' || (x.pv || 0) === (y.pv || 0)) && x.p === y.p && (x.z || 0) === (y.z || 0);
 // (len body pri tom, čo sa práve posunulo – ručne pridaný bod na rovnej hrane inde ostane)
 export function uprat(s, povodne = null) {
   const pohnuty = B => !povodne || !povodne.some(Q => Q[0] === B[0] && Q[1] === B[1]);

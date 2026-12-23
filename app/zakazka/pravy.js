@@ -25,7 +25,7 @@ import {VZORY_SRAFY, tvar} from '../model/kresbaTvary.js';
 import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
 import {mmT, pole, dvojica, seg, cast, nadpis, spolocne} from './polia.js';
 import {nastrojKrovu, vyberKrovu, castPomurnic} from './pravyKrov.js';
-import {ULOZENIA, vyskaOdkvapu, nazovOdkvapu, nastavVysku, jeAutomaticka, upravStrechu, drzOdkvap, osadStrechu, novaStrecha} from '../model/odkvap.js';
+import {ULOZENIA, vyskaOdkvapu, nazovOdkvapu, nastavVysku, jeAutomaticka, upravStrechu, drzOdkvap, osadStrechu, novaStrecha, vyskaStrany, nastavVyskuStrany, osadStranu, stranaOsadena} from '../model/odkvap.js';
 import {obrazokOdkvapu} from './obrazokOdkvapu.js';
 import {vsetkyNastroje} from './nastroje.js';
 const ikonaHrany = d => s('svg', {viewBox: '0 0 16 12', width: 16, height: 12, 'aria-hidden': 'true'}, s('path', {d: {sklon: 'M1 11 8 2l7 9', stit: 'M3 11V2h10v9', polvalba: 'M1 11l3-5h8l3 5M4 6V2h8v4'}[d], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round'}));
@@ -181,6 +181,10 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     if (druh !== 'stit') out.push(pole('Sklon', spolocne(H, x => x.u), '°', v => uprav(x => { x.u = v; }), {max: 89}));
     if (ids.length) { const P = ids.map(id => { const {strecha, i} = rozlozPlochu(id), r = S.p.model.prvky.find(p => p.id === strecha); return r ? presahHrany(r, i) : null; });
       out.push(pole('Presah', spolocne(P, x => x), 'mm', v => S.zmen(M => ids.forEach(id => { const {strecha, i} = rozlozPlochu(id), r = M.prvky.find(p => p.id === strecha); if (r) upravStrechu(M, r, q => nastavPresah(q, v, i)); })), {min: 0})); }
+    // vlastná výška odkvapu strany (23. 12. používateľ: „strechy s rôznymi výškami“); tlačidlá len keď majú čo zmeniť
+    const Q = ids.map(id => { const {strecha, i} = rozlozPlochu(id), r = S.p.model.prvky.find(p => p.id === strecha); return r && r.uloz && r.hrany[i] ? {r, i} : null; }), strany = fn => S.zmen(M => Q.forEach(({r, i}) => { const x = M.prvky.find(p => p.id === r.id); if (x && x.hrany[i].d !== 'stit') fn(M, x, i); })), akcia = (n, data, fn) => out.push(h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', ...data, onclick: () => strany(fn)}, n));
+    if (druh !== 'stit' && Q.length && Q.every(Boolean)) { out.push(pole(nazovOdkvapu(Q[0].r), spolocne(Q, q => vyskaStrany(S.p.model, q.r, q.i)), 'mm', v => strany((M, x, i) => nastavVyskuStrany(M, x, i, v)), {min: -1e5}));
+      if (Q.some(q => !stranaOsadena(S.p.model, q.r, q.i))) akcia('Osadiť na jej stenu', {'data-osad-stranu': ''}, osadStranu); if (Q.some(q => q.r.hrany[q.i].z)) akcia('Ako ostatné strany', {'data-ako-ostatne': ''}, (M, x, i) => { delete x.hrany[i].z; }); }
     if (druh === 'polvalba') out.push(pole('Výška polvalby', spolocne(H, x => x.pv || POLVALBA), 'mm', v => uprav(x => { x.pv = v; })));
     if (ids.length === 1) { const {strecha, i} = rozlozPlochu(ids[0]);      // bod do stredu hrany tejto plochy
       out.push(h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-pridaj-bod': i, onclick: () => S.zmen(M => { const r = M.prvky.find(p => p.id === strecha); if (r) pridajBod(r, i); })}, '+ Bod do stredu hrany')); }
