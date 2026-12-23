@@ -1,5 +1,5 @@
 // Spoje na výkrese: značky v pôdoryse a riadky tabuliek (spoje, spojovací materiál). Tvar značky, poloha aj počty sú tie isté ako na ploche (app/spoje/); výsledok výpočtu dodá obrazovka výkresov (Z.spoje).
-//   Na papieri má značka stranu STRANA v mierke pohľadu, vždy medzi NAJMENSIA a NAJVACSIA mm; pod ňou je biely krúžok, aby ju čiary krovu neprekrývali. Čiernobielo je čierna, farebne vo svojej farbe.
+//   Na papieri má značka stranu STRANA v mierke pohľadu, vždy medzi NAJMENSIA a NAJVACSIA mm; pod ňou je biely krúžok, aby ju čiary krovu neprekrývali. Čiernobielo je čierna, farebne vo svojej farbe; číslo pri nej je vždy vodorovne.
 // Vlastník: tento súbor (čistý výpočet); zvonka maSpoje(Z, pd) , tvaryZnacky(detail, číslo, stred, strana, {uhol °, styl, m}) → [tvary], tvarySpojov(Z, pohľad, styl) → [tvary] (rovina pohľadu, mm modelu), riadkySpojov(Z, pd) → [{d, cislo, n, zlozenie, ks}], riadkyMaterialu(Z, pd) → [{n, ks}].
 import {polohy} from '../../spoje/polohy.js';
 import {znacka, rozlis, CISLO_SIRKA} from '../../spoje/znacky.js';
@@ -14,8 +14,8 @@ const svetlejsia = f => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseIn
 
 // m = koľko mm roviny je mm papiera (hrúbka čiar je vždy na papieri)
 export function tvaryZnacky(d, cislo, [x, y], strana, {uhol = 0, styl = 'cb', m = 1} = {}) {
-  const z = znacka(d, cislo), u = uhol * Math.PI / 180, c = Math.cos(u), s = Math.sin(u), k = strana / 20, bod = ([a, b]) => { const p = (a - 10) * k, q = (10 - b) * k; return [x + p * c - q * s, y + p * s + q * c]; }, w = v => v * k / m, f = styl === 'farba' ? naPapier(z.farba) : '#000000';
-  return [cesta([kruznica([x, y], strana * POD_NOU, 32)], {zav: true, v: '#FFFFFF'}), ...(z.plochy.length ? [cesta(z.plochy.map(B => B.map(bod)), {zav: true, v: z.kryt < 1 ? (styl === 'farba' ? svetlejsia(f) : SEDA) : f})] : []), ...(z.obrysy.length ? [cesta(z.obrysy.map(B => B.map(bod)), {zav: true, w: w(1.8), f})] : []), ...(z.ciary.length ? [cesta(z.ciary.map(B => B.map(bod)), {w: w(z.sirka), f})] : []), ...(z.cislo ? [cesta(z.cislo.map(B => B.map(bod)), {w: w(CISLO_SIRKA), f: '#000000'})] : [])];
+  const z = znacka(d, cislo), u = uhol * Math.PI / 180, c = Math.cos(u), s = Math.sin(u), k = strana / 20, rovno = ([a, b]) => [x + (a - 10) * k, y + (10 - b) * k], bod = B => { const [p, q] = rovno(B); return [x + (p - x) * c - (q - y) * s, y + (p - x) * s + (q - y) * c]; }, w = v => v * k / m, f = styl === 'farba' ? naPapier(z.farba) : '#000000';
+  return [cesta([kruznica([x, y], strana * POD_NOU, 32)], {zav: true, v: '#FFFFFF'}), ...(z.plochy.length ? [cesta(z.plochy.map(B => B.map(bod)), {zav: true, v: z.kryt < 1 ? (styl === 'farba' ? svetlejsia(f) : SEDA) : f})] : []), ...(z.obrysy.length ? [cesta(z.obrysy.map(B => B.map(bod)), {zav: true, w: w(1.8), f})] : []), ...(z.ciary.length ? [cesta(z.ciary.map(B => B.map(bod)), {w: w(z.sirka), f})] : []), ...(z.cislo ? [cesta(z.cislo.map(B => B.map(rovno)), {w: w(CISLO_SIRKA), f: '#000000'})] : [])];
 }
 const cislaKodov = (Z, P) => rozlis([...new Set(P.map(p => p.kod))].sort().map(k => detail(Z.m, k)).filter(Boolean));
 export function tvarySpojov(Z, v, styl) {

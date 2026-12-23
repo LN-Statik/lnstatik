@@ -30,7 +30,7 @@ import {jeDrevena, typSteny} from '../model/typSteny.js';
 import {znackaSteny, zmenTyp, novyTyp} from '../model/drevostena.js';
 import {jeOtvor, najdiOtvor, rozlozOtvor} from '../model/otvory.js';
 import {vyberOtvorov, nazovOtvoru} from '../prvky/otvor.js';
-import {panelMiesta} from '../prvky/spoj.js';
+import {panelMiesta} from '../spoje/panel.js';
 import {ULOZENIA, vyskaOdkvapu, nazovOdkvapu, nastavVysku, jeAutomaticka, upravStrechu, drzOdkvap, osadStrechu, novaStrecha, vyskaStrany, nastavVyskuStrany, osadStranu, stranaOsadena} from '../model/odkvap.js';
 import {obrazokOdkvapu} from './obrazokOdkvapu.js';
 import {vsetkyNastroje} from './nastroje.js';
@@ -185,7 +185,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
 
   function kresli() {
     if (prvok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;      // nerušiť písanie
-    const n = K.aktivny(), ids = K.vybrane(), miesto = SP.st.miesto && SP.V().miesta.find(g => g.id === SP.st.miesto), obsah = n === 'stena' ? nastrojStena() : n === 'dstena' ? nastrojDrevenej({S, K, Z, REF}) : n === 'strecha' ? nastrojStrecha() : JE_KROV(n) ? nastrojKrovu({S, K, Z}, n) : NASTROJE_PRVKOV[n] && NASTROJE_PRVKOV[n].panel ? [nadpis((vsetkyNastroje().find(x => x.k === n) || NASTROJE_PRVKOV[n]).n), ...NASTROJE_PRVKOV[n].panel({...ctx(), o: K.moznosti[n]})] : NAZOV_KRESBY[n] ? nastrojKresba(n) : ids.length ? vyber(ids) : miesto ? [nadpis('Miesto'), ...panelMiesta(ctx(), miesto)] : null;
+    const n = K.aktivny(), ids = K.vybrane(), miesto = SP.st.miesto && SP.V().miesta.find(g => g.id === SP.st.miesto), obsah = n === 'stena' ? nastrojStena() : n === 'dstena' ? nastrojDrevenej({S, K, Z, REF}) : n === 'strecha' ? nastrojStrecha() : JE_KROV(n) ? nastrojKrovu({S, K, Z}, n) : NASTROJE_PRVKOV[n] && NASTROJE_PRVKOV[n].panel ? [NASTROJE_PRVKOV[n].nadpis ? nadpis(...NASTROJE_PRVKOV[n].nadpis(K.moznosti[n], S.p.model)) : nadpis(vsetkyNastroje().find(x => x.k === n).n), ...NASTROJE_PRVKOV[n].panel({...ctx(), o: K.moznosti[n]})] : NAZOV_KRESBY[n] ? nastrojKresba(n) : ids.length ? vyber(ids) : miesto ? [nadpis('Miesto'), ...panelMiesta(ctx(), miesto)] : null;
     prvok.hidden = !obsah; if (obsah) prvok.replaceChildren(...obsah.filter(Boolean));
   }
   prvok.addEventListener('obnov', kresli); K.naZmenu(kresli); S.naZmenu(kresli); Z.naZmenu(kresli); SP.naZmenu(kresli); kresli();

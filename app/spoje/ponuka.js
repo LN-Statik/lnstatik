@@ -11,8 +11,8 @@ export function ponukaSpojov({plocha, stav: S, kreslenie: K, spoje: SP}) {
     vymen(prvok, d ? ikonaZnacky(d, 18) : null, h('span', {}, p.text), zle ? h('span', {trieda: 'spj-nesadne'}, p.n === 1 ? p.zle[0][0] : zle + (zle === 1 ? ' nesadne' : zle < 5 ? ' nesadnú' : ' nesadne') + ': ' + p.zle.slice(0, 2).map(x => x[0]).join(', ')) : null, h('button', {type: 'button', 'data-ponuka-enter': '', onclick: () => SP.potvrd()}, 'Enter'));
   }
   // zmena nástroja, výberu alebo značky v ruke = iná práca, výslovná ponuka zmizne
-  const podpis = () => JSON.stringify([K.aktivny(), K.vybrane(), K.moznosti.spoj.kod]); let pri = podpis();
-  K.naZmenu(() => { const p = podpis(); if (p !== pri) { pri = p; SP.zahod(); } kresli(); }); SP.naZmenu(kresli); const odhlas = S.plocha.naZmenu(kresli);
+  const podpis = () => JSON.stringify([K.aktivny(), K.vybrane()]); let pri = podpis();
+  K.naZmenu(() => { const p = podpis(), o = SP.ponuka(), ina = K.aktivny() === 'spoj' && o && !o.stala && o.kod !== K.moznosti.spoj.kod; if (p !== pri || ina) { pri = p; SP.zahod(); } kresli(); }); SP.naZmenu(kresli); const odhlas = S.plocha.naZmenu(kresli);
   const klaves = ev => { if (!K.naPlochu(ev) || ev.ctrlKey || ev.metaKey || ev.altKey) return; const ano = ev.key === 'Enter' ? platna() && SP.potvrd() : ev.key === 'Escape' ? (K.aktivny() === 'vyber' ? K.volny() && SP.zrus() : SP.zahod()) : false; if (ano) { ev.preventDefault(); ev.stopImmediatePropagation(); } };
   document.addEventListener('keydown', klaves, true); kresli();
   return {zrus() { document.removeEventListener('keydown', klaves, true); odhlas(); prvok.remove(); }};

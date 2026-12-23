@@ -1,14 +1,15 @@
 // Spoje na obrazovke: posledný výsledok výpočtu a ponuka – bledé značky, ktoré Enter položí, vymení, zmení alebo zmaže. Model mení len cez stav.zmen; jedna akcia = jeden krok späť, aj Enter na 23 miestach.
 //   Starý výsledok ostane, kým nie je nový (nič nebliká); čo používateľ práve položil, je vo výsledku hneď. Návrhy (A) nič nemažú, len doplnia bledo, čo chýba; hocičo iné ako Enter ponuku zahodí.
 //   ponuka {druh: 'rovnake' | 'navrhy' | 'vymena' | 'uprava' | 'zmaz', text(n), kod?, polozky: [{kl, miesto | spoj, kod}…], vynechane: Set kl} · značka na ploche {kl, id (spoja) | miesto, kod | null (miesto bez spoja), cislo, pd, i, x, y, z, uhol, stav: 'plny' | 'bledy' | 'nie' (vynechaná) | 'bez', zle}
-// Vlastník: tento súbor; zvonka VELKOST (mm), stavSpojov({stav, zobrazenie}) → {st (zapnute, navrhy, bez, rozostup, miesto), nastav(zmena), V(), hotovo() (výsledok patrí k terajšiemu modelu), detail(kód), skus(id, detail), drz() → pusti (okno, ktoré výsledok potrebuje), pripravene() → sľub, že je spočítané, znacky(), cislo() (mení sa s nimi), dielyZnacky(značka), dreva(značka | odkazy) → [id prvku…] (na zvýraznenie), popis(kl), ponuka() → {text, kod, n, zle: [[dôvod, počet]…], stala (návrhy A – platia, len keď nie je značka v ruke)} | null, prepni(kl), potvrd(lenVyslovna?), zahod() (výslovnú ponuku), zrus() (Esc: ponuka, krúžky, návrhy),
-//   poloz(miesto, kód, {s, rad, novy}), polozNaDreva(odkazy, bod, kód), navrhy(kód), vymen(ids, kód), uprav(ids, fn, bezPonuky?), zmenKod(kód, fn), zmenVybrate(ids, fn), zmaz(ids), netreba(miesto | id spoja), naZmenu(f) → odhlásenie, chyba(), zavri()}.
+// Vlastník: tento súbor; zvonka VELKOST (mm), stavSpojov({stav, zobrazenie}) → {st (zapnute, navrhy, bez, rozostup, miesto), nastav(zmena), V(), hotovo() (výsledok patrí k terajšiemu modelu), detail(kód), skus(id miesta alebo spoja, detail) → osadenie | null (kým príde), skusDreva({k, b}, detail) → {miesto, …osadenie} | null, velkosti(id, detail) → [{d, preco}] | null, najdiVelkost(id | {k, b}, detail, poradie) → sľub prvej, ktorá sadne, drz() → pusti (okno, ktoré výsledok potrebuje), pripravene() → sľub, že je spočítané, znacky(), cislo() (mení sa s nimi), dielyZnacky(značka), dreva(značka | odkazy) → [id prvku…] (na zvýraznenie), popis(kl), ponuka() → {text, kod, n, zle: [[dôvod, počet]…], stala (návrhy A – platia, len keď nie je značka v ruke)} | null, prepni(kl), potvrd(lenVyslovna?), zahod() (výslovnú ponuku), zrus() (Esc: ponuka, krúžky, návrhy),
+//   poloz(miesto, kód, {s, rad, novy}), polozNaDreva(odkazy, bod, kód, {s, rad, novy}), navrhy(kód), vymen(ids, kód), uprav(ids, fn, bezPonuky?), zmenKod(kód, fn), zmenVybrate(ids, fn), zmaz(ids), netreba(miesto | id spoja), naZmenu(f) → odhlásenie, chyba(), zavri()}.
 import {vytvorSluzbu} from './sluzba.js';
 import {zvyky, zapamataj} from './zvyky.js';
 import {polohy, navrhy} from './polohy.js';
 import {rovnake, rovnakeSpoje, naUrovni, uroven} from './hladanie.js';
 import {detail, pridaj, zmen as zmenDetail, variant} from './detaily.js';
 import {rozlis} from './znacky.js';
+import {sMenom} from './novy.js';
 import {novySpoj} from '../model/spoj.js';
 import {noveId} from '../projekt/model.js';
 import {zmazVybrate} from '../model/zmazanie.js';
@@ -37,7 +38,11 @@ export function stavSpojov({stav, zobrazenie: Z}) {
     const k = typeof d === 'string' ? d : JSON.stringify(d), M = SK.get(k) || SK.set(k, new Map()).get(k), N = ids.filter(id => !M.has(id)); if (!N.length || !sluzba) return M; N.forEach(id => M.set(id, null));
     sluzba.skus(N, d).then(L => { if (koniec || SK.get(k) !== M) return; L.forEach(r => M.set(r.id, osadenie(r))); ozvi(); }, () => {}); return M;
   }
-  const skus = (id, d) => skusaj([id], d).get(id) || null, zmena = (x, d) => d && x.rad ? {...d, rad: {...d.rad, ...x.rad}} : x.kod;
+  const skus = (id, d) => skusaj([id], d).get(id) || null;
+  // odpoveď výpočtu na otázku, ktorá sa pýta pri každom prekreslení (veľkosti dielu, drevá ukázané ručne): pýta sa raz, kým sa model nezmení
+  const raz = (co, kluc, f) => { const k = co + JSON.stringify(kluc); if (!SK.has(k)) { SK.set(k, null); if (sluzba) f().then(r => { if (koniec || !SK.has(k)) return; SK.set(k, r); ozvi(); }, () => {}); } return SK.get(k); };
+  const velkosti = (ciel, d) => typeof ciel === 'string' ? raz('v', [ciel, d.v, d.tvar, d.kov], () => sluzba.velkosti(ciel, d)) : null, skusDreva = ({k, b}, d) => raz('d', [k, b, d], () => sluzba.miesto({k, b, detail: d}));
+  const zmena = (x, d) => d && x.rad ? {...d, rad: {...d.rad, ...x.rad}} : x.kod;
   const osad = x => x.diely ? x : x.kod ? skus(x.spoj || x.miesto, zmena(x, D(x.kod))) : null, skusVsetky = p => { const G = new Map(); for (const x of p.polozky) if (!x.diely && x.kod && p.druh !== 'zmaz' && p.druh !== 'uprava') { const d = zmena(x, D(x.kod)), k = JSON.stringify(d); (G.get(k) || G.set(k, {d, ids: []}).get(k)).ids.push(x.spoj || x.miesto); } G.forEach(({d, ids}) => skusaj(ids, d)); };
 
   // ── zápis do modelu: nový spoj je hneď aj vo výsledku, výpočet ho o chvíľu potvrdí
@@ -66,9 +71,9 @@ export function stavSpojov({stav, zobrazenie: Z}) {
     if (!L.length) { nauc(); return ozvi(); } ponukni({druh: 'rovnake', kod, polozky: L.map(id => ({kl: 'm:' + id + ':' + kod, miesto: id, kod, rad, s0: s})), text: rovnakych, uloz: prijmi, po: nauc});
   }
   // drevá ukázané dvoma klikmi: miesto dopočíta výpočet; keď sa nedotýkajú, spoj ostane tam, kam klikol, a povie prečo nesedí
-  async function polozNaDreva(k, bod, kod, {s, rad} = {}) {
-    if (!sluzba) return; const r = await sluzba.miesto({k, b: bod, detail: kod, s}).catch(() => null); if (koniec) return; const g = r && r.miesto, doma = g && miesto(g.id); if (doma) return poloz(doma, kod, {s, rad});
-    pon = null; zmen(M => vloz(M, {g: g || {id: null, c: bod, popis: ''}, k, kod, s, rad, r: r || {}})); ozvi();
+  async function polozNaDreva(k, bod, kod, {s, rad, novy} = {}) {
+    if (!sluzba) return; const r = await sluzba.miesto({k, b: bod, detail: novy || kod, s}).catch(() => null); if (koniec) return; const g = r && r.miesto, doma = g && miesto(g.id); if (doma) return poloz(doma, kod, {s, rad, novy});
+    pon = null; zmen(M => { if (novy) kod = pridaj(M, novy); vloz(M, {g: g || {id: null, c: bod, popis: ''}, k, kod, s, rad, r: r || {}}); }); ozvi();
   }
   function vymen(ids, kod) {
     const L = naSpoje(ids, kod).filter(x => kody().get(x.spoj) !== kod); if (!L.length) return false; const stary = [...new Set(L.map(x => kody().get(x.spoj)))], zvysok = dalsie(L.map(x => x.spoj)), bod = D(kod).tvar !== 'dlzka';
@@ -78,7 +83,7 @@ export function stavSpojov({stav, zobrazenie: Z}) {
   // zmena vybratých hneď, na rovnaké po Entri
   function uprav(ids, fn, bezPonuky = false) { const L = bezPonuky ? [] : dalsie(ids); pon = null; zmen(M => zmenSpoje(M, ids, fn)); ponukni({druh: 'uprava', polozky: naSpoje(L), text: rovnakych, uloz: (M, X) => zmenSpoje(M, X.map(x => x.spoj), fn)}); }
   function zmaz(ids) { const spoje = kody(), L = ids.every(id => spoje.has(id)) ? dalsie(ids) : []; pon = null; zmen(M => zmazVybrate(M, new Set(ids))); ponukni({druh: 'zmaz', polozky: naSpoje(L), text: n => 'zmazať aj ' + n + ' ' + sklon(n, 'rovnaký', 'rovnaké', 'rovnakých'), uloz: (M, X) => zmazVybrate(M, new Set(X.map(x => x.spoj)))}); }
-  function zmenVybrate(ids, fn) { const kod = kody().get(ids[0]), L = dalsie(ids); let novy = kod; pon = null; zmen(M => { novy = variant(M, kod, fn); zmenSpoje(M, ids, p => { p.kod = novy; }); }); if (novy !== kod) ponukni({druh: 'vymena', kod: novy, polozky: naSpoje(L, novy), text: rovnakych, uloz: (M, X) => zmenSpoje(M, X.map(x => x.spoj), p => { p.kod = novy; })}); return novy; }
+  function zmenVybrate(ids, fn) { const kod = kody().get(ids[0]), L = dalsie(ids); let novy = kod; pon = null; zmen(M => { novy = variant(M, kod, sMenom(fn)); zmenSpoje(M, ids, p => { p.kod = novy; }); }); if (novy !== kod) ponukni({druh: 'vymena', kod: novy, polozky: naSpoje(L, novy), text: rovnakych, uloz: (M, X) => zmenSpoje(M, X.map(x => x.spoj), p => { p.kod = novy; })}); return novy; }
   // miesto, kde spoj netreba: jeho spoje preč a appka sa naň (ani na rovnaké) nepýta
   function netreba(id) { const g = miesto(id) || miesto((V && V.spoje[id] || {}).m); if (!g) return; pon = null; const I = new Set(g.spoje); zmen(M => { zmazVybrate(M, I); M.netreba = [...(M.netreba || []), g.k.slice()]; }); g.netreba = true; g.spoje = []; g.navrh = []; zapamataj(g.kl, null, null); st.miesto = null; ozvi(); }
 
@@ -99,11 +104,12 @@ export function stavSpojov({stav, zobrazenie: Z}) {
   const dreva = q => { const k = Array.isArray(q) ? q : q.id ? (m().prvky.find(p => p.id === q.id) || {k: []}).k : (miesto(q.miesto) || {k: []}).k; return [...new Set(k.map(r => /:m\d+$/.test(r) ? r : r.split(':')[0]))]; };
 
   return {
-    st, V: () => V, hotovo: () => !stare && prislo === pyta, dreva, detail: D, skus, znacky: vsetkyZnacky, cislo: () => cislo, dielyZnacky, popis, poloz, polozNaDreva, vymen, uprav, zmaz, zmenVybrate, netreba, chyba: () => chyba, naZmenu(f) { posluchaci.push(f); return () => { const i = posluchaci.indexOf(f); if (i >= 0) posluchaci.splice(i, 1); }; },
+    st, V: () => V, hotovo: () => !stare && prislo === pyta, dreva, detail: D, skus, skusDreva, velkosti, znacky: vsetkyZnacky, cislo: () => cislo, dielyZnacky, popis, poloz, polozNaDreva, vymen, uprav, zmaz, zmenVybrate, netreba, chyba: () => chyba, naZmenu(f) { posluchaci.push(f); return () => { const i = posluchaci.indexOf(f); if (i >= 0) posluchaci.splice(i, 1); }; },
+    async najdiVelkost(ciel, d, poradie) { const L = typeof ciel === 'string' && sluzba ? await sluzba.velkosti(ciel, d).catch(() => []) : []; return poradie.find(id => L.some(x => x.d === id && !x.preco)) || poradie[0]; },
     nastav(x) { if (x.rozostup != null) zapniRozostup(x.rozostup); if (x.navrhy) { vynechaneNavrhy.clear(); pon = null; } if (x.bez || x.zapnute === false) pon = null; Object.assign(st, x); if (stare) prepocitaj(); ozvi(); },
     pripravene: () => !treba() || (!stare && prislo === pyta) ? Promise.resolve() : new Promise(ok => { const f = () => { if (chyba || (!stare && prislo === pyta)) { posluchaci.splice(posluchaci.indexOf(f), 1); ok(); } }; posluchaci.push(f); }),
     drz() { drzi++; if (stare) prepocitaj(); let raz = true; return () => { if (raz) { raz = false; drzi--; } }; },
-    zmenKod(kod, fn) { pon = null; zmen(M => zmenDetail(M, kod, fn)); ozvi(); },
+    zmenKod(kod, fn) { pon = null; zmen(M => zmenDetail(M, kod, sMenom(fn))); ozvi(); },
     ponuka() { const p = ponuka(); if (!p) return null; const L = zostava(p), Z1 = new Map(); for (const x of L) { const r = p.druh === 'zmaz' || p.druh === 'uprava' ? null : osad(x); if (r && r.preco) Z1.set(r.preco, (Z1.get(r.preco) || 0) + 1); } return {text: p.text(L.length), kod: p.kod || null, n: L.length, zle: [...Z1].sort((a, b) => b[1] - a[1]), stala: !!p.stala}; },
     navrhy(kod) { ponukni({druh: 'navrhy', kod, polozky: tuNavrhy(kod), text: n => kod + ' na ' + n + ' ' + (n === 1 ? 'mieste' : 'miestach'), uloz: prijmi}); },
     prepni(kl) { const p = ponuka(); if (!p || !p.polozky.some(x => x.kl === kl)) return false; if (!p.vynechane.delete(kl)) p.vynechane.add(kl); ozvi(); return true; },
