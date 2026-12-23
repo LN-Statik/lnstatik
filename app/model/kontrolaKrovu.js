@@ -2,7 +2,7 @@
 // Rovnaká veta pri viacerých prvkoch je jeden riadok so všetkými ich id (rad krokiev nezaplní zoznam).
 // Vlastník: tento súbor (čistý výpočet); zvonka kontrolaKrovu(m, V, T) → [{ids: [id prvkov], text, oprava?: {n: názov tlačidla, fn(model)}}]; m = model, V = drevaModelu(…), T = telesaModelu(…). Zoznam ukazuje okno kolízií.
 import {orez, odcitaj, plus, skalar, vektorovy, dlzka, vObryse} from './rovina.js';
-import {dosadnutie} from './krov.js';
+import {dosadnutie, poNarozia} from './krov.js';
 import {osadStrechu, dzUlozenia} from './odkvap.js';
 import {podorysDreva} from './dreva.js';
 import {predpona, PO_HRANE} from './druhy.js';
@@ -39,8 +39,10 @@ function vaznicaPodKrokvami(m, x, V) {
   const K = V.filter(y => y.p.typ === 'krov' && y.tvar && y.p.pd === x.p.pd); if (!K.length) return [];
   const D = K.flatMap(y => y.tvar.vaznice.filter(o => o.x.p.id === x.p.id).flatMap(o => krokvy(y).map(d => medzera(d, o)).filter(g => g != null)));
   if (!D.length) return [{text: 'Väznica nie je pod žiadnou krokvou.'}]; if (D.some(g => Math.abs(g) <= DOTYK)) return [];
-  const g = D.sort((p, q) => Math.abs(p) - Math.abs(q))[0], z = dosadnutie(m.prvky, m.typy, m.podlazia, x.p);
-  return [{text: g > 0 ? `Krokvy na väznici neležia – medzera ${mm(g)}.` : 'Väznica je vysoko – zárez by bol hlbší ako polovica krokvy.', oprava: z == null ? null : {n: 'Dosadnúť pod krokvy', fn: M => { const p = M.prvky.find(q => q.id === x.p.id), v = p && dosadnutie(M.prvky, M.typy, M.podlazia, p); if (v != null) p.z = v; }}}];
+  const g = D.sort((p, q) => Math.abs(p) - Math.abs(q))[0], spoj = f => M => { const p = M.prvky.find(q => q.id === x.p.id), v = p && f(M, p); if (v) Object.assign(p, v); };
+  const nova = (M, p) => { const z = dosadnutie(M.prvky, M.typy, M.podlazia, p); return z != null && Math.abs(z - p.z) > 1 ? {z} : null; }, uzsia = (M, p) => poNarozia(M.prvky, M.typy, M.podlazia, p);
+  if (g > 0 && uzsia(m, x.p)) return [{text: 'Väznica ide až pod valbu – krokvy na nej neležia.', oprava: {n: 'Skrátiť po nárožia', fn: spoj(uzsia)}}];
+  return [{text: g > 0 ? `Krokvy na väznici neležia – medzera ${mm(g)}.` : 'Väznica je vysoko – zárez by bol hlbší ako polovica krokvy.', oprava: nova(m, x.p) && {n: 'Dosadnúť pod krokvy', fn: spoj(nova)}}];
 }
 
 // časti väzby, ktoré sa podľa čísel typu nedali postaviť (castiVazby.js), a stĺpiky bez väznice

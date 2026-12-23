@@ -9,8 +9,9 @@ import {odcitaj, jednotkovy, kolmy, plus, skalar, plocha, dlzka, uholPo, vObryse
 import {rozlozStropnice, miestoNapisu} from './stropnice.js';
 import {vazniky} from './vaznik.js';
 import {rozsah, podklady} from './podklad.js';
+import {obrysyDomu, domPod} from './obrysDomu.js';
 
-const RAD = Math.PI / 180, E = 0.5, NAJMENEJ = 200;      // mm: rovnaká poloha; menší strop alebo otvor nemá zmysel
+const RAD = Math.PI / 180, E = 0.5, NAJMENEJ = 200, KUSOK = 700;      // mm: rovnaká poloha; menší strop alebo otvor nemá zmysel; roh stropu bližšie k rohu domu je nakreslený po os alebo vnútorný líc steny
 export const TYP_STROPU = {id: 'ST1', n: 'Strop', b: 60, h: 240, roz: 625, celo: 60, kraj: true, vym: 1, uz: 20, uloz: 40, zaklop: 22};
 export const POLIA_STROPU = {b: [20, 400], h: [60, 800], roz: [200, 2500], celo: [0, 400], vym: [1, 3], uz: [0, 60], uloz: [0, 300], zaklop: [0, 100]};
 export const DRUHY_OTVOROV = [['schody', 'Schodisko', [2600, 900]], ['komin', 'Komín', [500, 500]], ['vylez', 'Výlez', [1200, 700]]];
@@ -100,6 +101,11 @@ function podopreta(d, P, uloz) {
   const [a, b] = medze(os(d.B, 0)), M = [...(d.visi[0] ? [a] : []), ...(d.visi[1] ? [b] : []), ...P.map(B => rozsah(plus(d.P, d.n, d.k1 / 2), d.u, a, b, B)).filter(r => r && r[1] - r[0] >= uloz - 1).flat()];
   return M.length > 0 && Math.max(...M) - Math.min(...M) >= (b - a) / 2;
 }
+// strop nakreslený po os alebo vnútorný líc stien: obrys domu, ku ktorému patrí (všetky rohy sú pri rohoch domu), inak null
+function poSteny(m, p) {
+  const X = p.body.reduce((s, q) => plus(s, q, 1 / p.body.length), [0, 0]), B = domPod(obrysyDomu(m.prvky.filter(w => w.typ === 'stena' && w.pd === p.pd)), X); if (!B || B.length !== p.body.length) return null;
+  const pri = (q, L) => L.some(r => dlzka(odcitaj(q, r)) <= KUSOK); return p.body.every(q => pri(q, B)) && B.every(q => pri(q, p.body)) ? B : null;
+}
 export const STROP = {
   typ: 'strop', pred: 'st', meno: 'strop', druhy: [['strop', 'stropy', 'Stavba', 'strop']], typy: platneTypy,
   platny(p) {
@@ -110,7 +116,8 @@ export const STROP = {
   dreva: (prvky, typy, podlazia) => prvky.filter(p => p.typ === 'strop').map(p => drevaStropu(p, prvky, typy, podlazia)),
   kontrola: (m, V, T) => V.filter(x => x.p.typ === 'strop').flatMap(x => {
     const zac = 'Strop ' + x.p.id.toUpperCase() + ': ', P = podpery(x.tvar.z0, V, T), zle = x.dreva.filter(d => d.meno === 'stropnica' && !podopreta(d, P, x.typ.uloz)).length;
-    return [...x.chyby.map(c => ({ids: [c.o || x.p.id], text: zac + c.t})), ...(zle ? [{ids: [x.p.id], text: zac + (zle === 1 ? 'stropnica nemá' : zle + ' stropníc nemá') + ' na čom ležať (treba dve podpery)'}] : [])]; }),
+    const B = zle && poSteny(m, x.p), oprava = B ? {oprava: {n: 'Natiahnuť po steny', fn: M => { M.prvky.find(q => q.id === x.p.id).body = B; }}} : {};
+    return [...x.chyby.map(c => ({ids: [c.o || x.p.id], text: zac + c.t})), ...(zle ? [{ids: [x.p.id], text: zac + (zle === 1 ? 'stropnica nemá' : zle + ' stropníc nemá') + ' na čom ležať (treba dve podpery)', ...oprava}] : [])]; }),
 };
 export const OTVOR_STROPU = {
   typ: 'otvorStropu', pred: 'so', meno: 'rám otvoru v strope', druhy: [['otvorStropu', 'otvory v strope', 'Stavba', 'otvorStropu']],

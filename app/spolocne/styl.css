@@ -495,9 +495,11 @@ input::placeholder{color:#6E737B;font-weight:400}
 .spj-nazov{flex:1;min-width:0;height:28px;padding:0 8px;border:0;border-radius:9px;background:rgba(255,255,255,.06);color:#F2F4F6;font-family:inherit;font-size:12px;font-weight:600;outline:0}
 .spj-co{min-height:26px;display:flex;align-items:center;color:#F2F4F6;font-size:12.5px;font-weight:600}
 .spj-zle{width:100%;min-height:26px;padding:4px 0;border:0;background:none;color:#E88A8E;font-family:inherit;font-size:12px;text-align:left;cursor:pointer}
-.spj-diel{display:grid;grid-template-columns:1fr 52px;gap:6px;align-items:center;margin:2px 0}
+.spj-diel{display:grid;grid-template-columns:1fr 60px;gap:6px;align-items:center;margin:2px 0}
 .spj-diel .rp-sel{width:100%;min-width:0;grid-column:1}
-.spj-diel.tri{grid-template-columns:1fr 52px 20px}
+.spj-diel.tri{grid-template-columns:1fr 60px 20px}
+.spj-pocet-pole{position:relative;display:block}
+.spj-pocet-pole i{position:absolute;right:8px;top:0;width:20px;line-height:28px;font-style:normal;font-size:11px;color:#6E7885;pointer-events:none}
 .spj-diel+.rp-viac{margin-top:4px}
 .spj-diel button{height:28px;padding:0;border:0;background:none;color:#6E7885;font-size:15px;cursor:pointer}
 .spj-diel button:hover{color:#E8A0AC}
@@ -508,7 +510,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .spj-poloz:hover{background:#9F3149}
 div.spj-kod{cursor:default}
 div.spj-kod:hover{background:none}
-.spj-diel input{width:100%;height:28px;padding:0 10px;box-sizing:border-box;border:0;border-radius:9px;background:rgba(255,255,255,.06);color:#F2F4F6;font-family:inherit;font-size:12px;text-align:right;outline:0}
+.spj-diel input{width:100%;height:28px;padding:0 31px 0 8px;box-sizing:border-box;border:0;border-radius:9px;background:rgba(255,255,255,.06);color:#F2F4F6;font-family:inherit;font-size:12px;text-align:right;outline:0}
 .spj-kod{width:100%;height:32px;display:flex;align-items:center;gap:10px;padding:0 8px;border:0;border-radius:8px;background:none;color:#E4E6E9;font-family:inherit;font-size:12px;text-align:left;cursor:pointer}
 .spj-kod:hover{background:rgba(255,255,255,.05)}
 .spj-kod span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

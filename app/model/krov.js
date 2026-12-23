@@ -6,7 +6,7 @@
 //     kl klieštiny, kls × klv (z oboch strán), klz (spodok nad vrchom stien), klm (svetlosť medzi klieštinami, 0 = krokva), tram, ts × tv, ham hambálok, hs × hv, hz, hd (dva z bokov), stl stĺpiky pod väznicami, sts × stv, stp, stx, vzp vzpery, vs × vv, vzk, vzh (castiVazby.js), rmax (najväčší rozostup, 0 = nestráži sa), pruty? (nakreslené v reze – pruty.js)}
 //   typ P1… {s × v väznica, stlpiky, ss × sv, prvy (os prvého a posledného stĺpika od konca), roz (najväčší rozostup), pata (nad vrchom stien), nao (päta na tom, čo je pod ňou), pasiky, ps × pv, pr (rameno), prz (rameno po stĺpiku, 0 = rovnaké)}
 // Vlastník: tento súbor (typy a zloženie; tvar: vazba.js, vaznica.js); zvonka TYP_KROVU, KROKVICKA, TYP_VAZNICE, typKrovu, typVaznice, platneTypyKrovu, krovy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, dreva, tvar | chyba}], krokvaVedla(prvky, typy, podlazia, x, d, posun) → [drevo],
-//   osadenie(prvky, typ, podlazia, strecha) → výška odkvapu (dz), vyskaNaPomurnici(typ, sklon, zp, sp, zs, ss), dosadnutie(prvky, typy, podlazia, väznica, šírka?) → z pod krokvami | null (aj nosník – so svojou šírkou), hreben(prvky, podlazia, väznica) → vzdialenosť od hrebeňa | null.
+//   osadenie(prvky, typ, podlazia, strecha) → výška odkvapu (dz), vyskaNaPomurnici(typ, sklon, zp, sp, zs, ss), dosadnutie(prvky, typy, podlazia, väznica, šírka?) → z pod krokvami | null (aj nosník – so svojou šírkou), hreben(prvky, podlazia, väznica) → vzdialenosť od hrebeňa | null, poNarozia(prvky, typy, podlazia, väznica) → {a, b, z} | null.
 import {odcitaj, jednotkovy, kolmy, plus} from './rovina.js';
 import {rozsah, usekyStrechy, podklady, EPS} from './podklad.js';
 import {platnePruty} from './pruty.js';
@@ -41,6 +41,7 @@ export function krokvaVedla(prvky, typy, podlazia, x, d, posun) {
 }
 
 // rezy strechou kolmo na väznicu v jej začiatku, strede a konci (väznica je v 0)
+const KRAJ = 200;      // mm: o menej sa väznica neskracuje a kratší úsek nemá zmysel
 const stredP = p => [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2];
 function rezyNad(p, sirka, Pk) {
   const {u, n, L} = osPrvku(p), k = sirka / 2, D = 1e5, nad = Pk.strechaNad(p.pd, stredP(p), n, -k, k); if (!nad) return [];
@@ -52,6 +53,12 @@ export function dosadnutie(prvky, typy, podlazia, p, sirka = typVaznice(typy, p.
   const Pk = podklady(prvky, podlazia), K = typKrovu(typy), k = sirka / 2, R = rezyNad(p, sirka, Pk); if (!R.length) return null; const z0 = Pk.pd(p.pd).z + Pk.pd(p.pd).h;
   if (K.hrb === 'v' && R.every(U => Math.abs(vrchol(U)) < k)) return Math.floor(Math.min(...R.map(U => Math.min(hore(U, -k), hore(U, k)))) - z0);
   return Math.round(Math.min(...R.map(U => Math.min(spodok(U, -k, K.kv), spodok(U, k, K.kv)))) + K.zarez - z0);
+}
+// väznica nakreslená aj popod valbu: úsek, kde je strecha nad ňou stále rovnako vysoko (medzi nárožiami), s výškou pod krokvy; null = je v ňom celá alebo tam taký úsek nie je
+export function poNarozia(prvky, typy, podlazia, p) {
+  const {u, n, L} = osPrvku(p), nad = podklady(prvky, podlazia).strechaNad(p.pd, stredP(p), n, -1, 1), U = nad && usekyStrechy(p.a, u, 0, L, nad.plochy); if (!U) return null;
+  const [x] = U.filter(q => Math.abs(q[2]) < 1e-3).sort((a, b) => b[1] - b[0] - a[1] + a[0]); if (!x || x[1] - x[0] > L - KRAJ || x[1] - x[0] < KRAJ) return null;
+  const q = {...p, a: plus(p.a, u, x[0]).map(Math.round), b: plus(p.a, u, x[1]).map(Math.round)}, z = dosadnutie(prvky, typy, podlazia, q); return z == null ? null : {a: q.a, b: q.b, z};
 }
 // vodorovná vzdialenosť hrebeňa od väznice (so znamienkom, v smere jej kolmice)
 export function hreben(prvky, typy, podlazia, p) { const R = rezyNad(p, typVaznice(typy, p.tid).s, podklady(prvky, podlazia)), U = R[Math.floor(R.length / 2)]; return U ? Math.round(vrchol(U) * 10) / 10 : null; }

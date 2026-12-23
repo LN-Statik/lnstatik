@@ -18,7 +18,7 @@ export const REZIMY = [
     ['panel', 'panel', 'Zavetrenie a rebrík', 'zavetrovací väzník: klikni medzi dva väzníky; rebrík: klikni na presah pri štíte; druh sa vyberá vpravo', true], ['prut', 'prut', 'Prút', 'klikni dva body v priestore; výšku dá chytený bod alebo číslo vpravo; konce sa dajú orezať po drevo', true], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'klikni na plochu strechy; s prichytením sadne medzi krokvy; rozmer a výška spodku sú vpravo', true]]},
   {k: 'drevodom', n: 'Drevodom', p: 'drevené steny, okná, dvere, stropy', skupiny: [3, 5], N: [
     ['dstena', 'dstena', 'Drevená stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí; dvojklik na hotovú stenu = pohľad na jej rám', true], OKNO, DVERE,
-    ['strop', 'strop', 'Strop', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer; obrys, smer a typ stropníc sú vpravo', true], ['otvorStropu', 'otvorStropu', 'Otvor v strope', 'klikni stred schodiska alebo komína; Tab = otočiť; rozmer je vpravo', true], STLP, NOSNIK]},
+    ['strop', 'strop', 'Strop', 'klikni dovnútra domu = celý strop; alebo dva protiľahlé rohy; šírka, Tab, výška = presný rozmer; smer a typ stropníc sú vpravo', true], ['otvorStropu', 'otvorStropu', 'Otvor v strope', 'klikni stred schodiska alebo komína; Tab = otočiť; rozmer je vpravo', true], STLP, NOSNIK]},
   {k: 'kresba', n: 'Kresba', p: 'čiary, tvary, šrafy', N: [
     ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter alebo Esc ukončí', true], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer', true],
     ['kruh', 'kruh', 'Kruh', 'stred a polomer; číslo + Enter = polomer', true], ['obluk', 'obluk', 'Oblúk', 'začiatok, bod na oblúku, koniec', true],

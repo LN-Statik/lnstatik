@@ -1,5 +1,5 @@
 // Miesto značky väzby v pôdoryse (22. 12. používateľ: „nech to nie je nad stenou, či proste na takom mieste, kde sa môže zhoršiť čitateľnosť názvu“): na čiare väzby čo najbližšie k jej začiatku, mimo stien, lomov strechy, krížení s inými prvkami a miest, kde väzba nemá drevo.
-// Vlastník: tento súbor (čistý výpočet); zvonka miestoZnacky(x, V, h) → s na čiare x (V = všetky prvky krovu, h = polovica dĺžky značky v mm, cast = len úsek [od, do]), stranaZnacky(x, V, n) → 1 | −1.
+// Vlastník: tento súbor (čistý výpočet); zvonka miestoZnacky(x, V, h, cast?, obsadene?) → s na čiare x (V = všetky prvky krovu, h = polovica dĺžky značky v mm, cast = len úsek [od, do], obsadene = [[s, polovica]…] – kde pri čiare už niečo je napísané), stranaZnacky(x, V, n) → 1 | −1.
 import {odcitaj, vektorovy} from './rovina.js';
 import {predpona} from './druhy.js';
 
@@ -8,9 +8,9 @@ const SIKME = new Set(['PN', 'NK']);      // pri stene ich obchádzajú značky 
 // strana, na ktorej pri väzníku neleží zavetrovací panel (1 = vľavo od čítaného textu, −1 = vpravo); n = kolmica textu
 export function stranaZnacky(x, V, n) { return V.some(y => { if (y.p.typ !== 'panel' || y.p.pd !== x.p.pd || Math.abs(vektorovy(x.u, y.u)) > 0.05) return false; const d = (y.p.a[0] - x.p.a[0]) * n[0] + (y.p.a[1] - x.p.a[1]) * n[1]; return d > 0 && d < y.p.w / 2 + 300; }) ? -1 : 1; }
 
-export function miestoZnacky(x, V, h, cast = null) {
+export function miestoZnacky(x, V, h, cast = null, obsadene = []) {
   const [a, b] = cast || x.tvar.S, zle = [], pridaj = (s, r) => zle.push([s - r - h, s + r + h]);
-  for (const o of x.tvar.opory || []) pridaj((o.w0 + o.w1) / 2, Math.max(o.w1 - o.w0, o.s1 - o.s0) / 2);
+  for (const [s, r] of obsadene) pridaj(s, r); for (const o of x.tvar.opory || []) pridaj((o.w0 + o.w1) / 2, Math.max(o.w1 - o.w0, o.s1 - o.s0) / 2);
   for (const q of (x.tvar.R || []).slice(1, -1)) pridaj(q[0], 40);
   for (const [od, po] of x.tvar.medzery || []) pridaj((od + po) / 2, (po - od) / 2);      // značka patrí ku krokve, nie do prázdneho miesta medzi nimi
   for (const y of V) { if (y === x || !y.tvar || !y.p.a || y.p.pd !== x.p.pd) continue; const d = vektorovy(x.u, y.u);      // strop a otvor v ňom čiaru nemajú
