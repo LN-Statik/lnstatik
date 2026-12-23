@@ -98,7 +98,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
   function vyber(ids) {
     const P = S.p.model.prvky.filter(p => ids.includes(p.id)), W = P.filter(p => p.typ === 'stena' && !jeDrevena(p)), DS = P.filter(jeDrevena), O0 = ids.filter(id => jeOtvor(id) && !ids.includes(rozlozOtvor(id).stena) && najdiOtvor(S.p.model.prvky, id)), R = P.filter(p => p.typ === 'strecha'), M0 = ids.filter(jePom);
     const zmenVsetky = (typ, fn) => S.zmen(M => M.prvky.forEach(p => { if (ids.includes(p.id) && p.typ === typ) fn(p, M); }));
-    const zmenSOdkvapom = fn => S.zmen(M => drzOdkvap(M, () => M.prvky.forEach(p => { if (ids.includes(p.id) && p.typ === 'stena') fn(p); })));      // výška steny a pomúrnice: strecha drží svoj odkvap
+    const jeW = new Set(W.map(w => w.id)), zmenSOdkvapom = fn => S.zmen(M => drzOdkvap(M, () => M.prvky.forEach(p => { if (jeW.has(p.id)) fn(p); })));      // jeW = murované (drevené majú svoju časť panelu); výška steny a pomúrnice: strecha drží svoj odkvap
     const F0 = ids.filter(jePlocha), vsetky = P.length + M0.length + F0.length + O0.length, znacka = w => jeDrevena(w) ? znackaSteny(w, S.p.model.typy) : (UI.get(w.typ) || {}).znacka ? UI.get(w.typ).znacka(w) : w.id.toUpperCase();
     const out = [vsetky > 1 ? nadpis('Vybraté', String(vsetky)) : M0.length ? nadpis('Pomúrnica', rozlozId(M0[0]).stena.toUpperCase()) : F0.length ? nadpis('Plocha strechy', rozlozPlochu(F0[0]).strecha.toUpperCase()) : O0.length ? (N => nadpis(nazovOtvoru(N.o), znacka(N.w)))(najdiOtvor(S.p.model.prvky, O0[0]))
       : nadpis(P[0].typ === 'ciara' ? (P[0].zavreta && P[0].body.length === 4 ? 'Obdĺžnik' : 'Čiara') : ({stena: jeDrevena(P[0]) ? 'Drevená stena' : 'Stena', strecha: 'Strecha', vaznik: 'Väzník', krov: 'Priečna väzba', vaznica: 'Pozdĺžna väzba', panel: 'Zavetrenie a rebrík'}[P[0].typ] || (UI.get(P[0].typ) || {}).nazov || NAZOV_KRESBY[P[0].typ] || ''), JE_KROV(P[0].typ) ? null : znacka(P[0]))];
@@ -110,7 +110,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
     const pocet = (n, jedno, viac) => vsetky > n ? viac + ' (' + n + ')' : jedno;      // nadpis časti: pri zmiešanom výbere s počtom
     if (W.length) {
       const jedna = (fn) => S.zmen(M => { const w = M.prvky.find(p => p.id === W[0].id); if (w) fn(M.prvky, w); });
-      const steny = fn => S.zmen(M => M.prvky.filter(p => ids.includes(p.id) && p.typ === 'stena').forEach(p => fn(M.prvky, p)));
+      const steny = fn => S.zmen(M => M.prvky.filter(p => jeW.has(p.id)).forEach(p => fn(M.prvky, p)));
       out.push(cast(pocet(W.length, 'Stena', 'Steny')), vyberSkladby(S.p.model, null, id => { if (id) S.zmen(M => { if (id === '+') id = novyTyp(M, typSteny(M.typy, 'DS1')).id; else if (!M.typy.some(t => t.id === id)) M.typy.push(JSON.parse(JSON.stringify(typSteny(M.typy, id)))); M.prvky.filter(p => W.some(w => w.id === p.id)).forEach(p => zmenTyp(M.prvky, M.typy, p, id)); }); }), seg('Kreslí sa', spolocne(W, w => w.ref || 'os'), REF, v => steny((L, p) => zmenLic(L, p, v))),
         dvojica('Hrúbka × výška', [['hrúbka', spolocne(W, w => w.t), v => steny((L, p) => zmenHrubku(L, p, v))], ['výška', spolocne(W, w => w.v), v => zmenSOdkvapom(p => { p.v = v; })]]));
       if (W.length === 1) { const w = W[0]; out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => jedna((L, x) => posunKoniec(L, x, 'b', [x.a[0] + jednotkovy(odcitaj(x.b, x.a))[0] * v, x.a[1] + jednotkovy(odcitaj(x.b, x.a))[1] * v])))); }

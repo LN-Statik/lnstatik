@@ -486,10 +486,10 @@ input::placeholder{color:#6E737B;font-weight:400}
 .spj-stav b{font-size:12px;font-weight:650;color:#E5707E;font-variant-numeric:tabular-nums}
 .spj-stav.nic{color:#8A96A3;cursor:default}
 .spj-stav.nic b{color:#6E7885}
-.spj-ponuka{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:5;max-width:min(760px,calc(100% - 160px));height:40px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.08);background:rgba(20,22,25,.94);box-shadow:0 8px 24px rgba(0,0,0,.4);color:#F2F4F6;font-size:13px;font-weight:600;white-space:nowrap}
-.spj-ponuka[hidden]{display:none}
-.spj-ponuka button{height:28px;padding:0 14px;border:0;border-radius:14px;background:#8E2A40;color:#fff;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer}
-.spj-ponuka button:hover{background:#9F3149}
+.zp-ponuka{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:5;max-width:min(760px,calc(100% - 160px));height:40px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 6px 0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.08);background:rgba(20,22,25,.94);box-shadow:0 8px 24px rgba(0,0,0,.4);color:#F2F4F6;font-size:13px;font-weight:600;white-space:nowrap}
+.zp-ponuka[hidden]{display:none}
+.zp-ponuka button{height:28px;padding:0 14px;border:0;border-radius:14px;background:#8E2A40;color:#fff;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.zp-ponuka button:hover{background:#9F3149}
 .spj-nesadne{min-width:0;overflow:hidden;text-overflow:ellipsis;color:#E88A8E;font-weight:500}
 .spj-h{height:40px;display:flex;align-items:center;gap:10px}
 .spj-nazov{flex:1;min-width:0;height:28px;padding:0 8px;border:0;border-radius:9px;background:rgba(255,255,255,.06);color:#F2F4F6;font-family:inherit;font-size:12px;font-weight:600;outline:0}

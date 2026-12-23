@@ -58,7 +58,7 @@ const STENY = new Set(['stena', 'dstena']), OD_ROHU = new Set([...STENY, 'nosnik
 const M = 0.001, PRICHYT_PX = 10, VODIACE_PX = 8, ZISKANE = 5;      // px na obrazovke; vodiace čiary idú z posledných ZISKANE chytených bodov
 const cisloMm = n => Math.round(n).toLocaleString('sk-SK');
 
-export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, naRez, spoje: SP}) {
+export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, pas, naRez, spoje: SP}) {
   let nastroj = 'vyber', uchop = null, sama = false, retaz = [], zaciatok = null, body = [], kurzor = null, prichytene = false, pisane = '', posledny = null, poslednyPrikaz = null, zamok = null, vodidlo = null;      // zamok 'x' | 'y' (Shift / Ctrl), vodidlo = záchytný bod pri zámku
   const vybrane = new Set(), posluchaci = [], hlasenie = hlasenieNaPloche(plocha);
   const moznosti = {stena: {tvar: 'retaz', t: PREDVOLENE.stena.t, v: null, ref: posledneLice(), pom: true, ps: PREDVOLENE.stena.pom.s, pv: PREDVOLENE.stena.pom.v}, dstena: {tvar: 'retaz', tid: 'DS1', v: null, ref: posledneLice()}, strecha: {...PREDVOLENE.strecha, vyska: null}, vaznik: {tid: null, ...PREDVOLENE.vaznik}, krov: {tid: null, ...PREDVOLENE.krov}, vaznica: {...PREDVOLENE.vaznica}, panel: {...PREDVOLENE.panel}, kresba: Object.assign({}, STYL), srafa: {vzor: 'sikma', roz: 100, uhol: 0}, ...JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(NP).map(([k, x]) => [k, x.moznosti || {}]))))};      // kresba = štýl čiar (aj kót a textov), srafa = vzor šrafy
@@ -256,7 +256,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   const novyKrov = K => navrhKrovu(nastroj, S.p.model, body, K, moznosti[nastroj], {pd: pd().id, hl: Z.hladina().id});
   function ulozKrov(K) { const N = novyKrov(K); S.zmen(m => { m.typy = N.typy; m.prvky = N.platne(); }); PO.nakreslene(N.ids); ukonci(); }
   // bledá ponuka, kým nie je položený prvý bod: kurzor nad strechou (nie na jej okraji ani na stene – tam sa začína rukou) = celý rad
-  const PO = ponukaKrovu({plocha, S, moznosti, kam: () => ({pd: pd().id, hl: Z.hladina().id}), nastav: fn => A.nastav(fn), potom: () => { pisane = ''; kresliNahlad(posledny); }}), ponuka = K => PO.teraz(!body.length && !uchop && JE_KROV(nastroj) ? nastroj : null, K && !naHrane() ? bodNaStreche(K).slice(0, 2) : null, pisane && !naHrane() ? cisloZ(pisane) : null);
+  const PO = ponukaKrovu({pas, S, moznosti, kam: () => ({pd: pd().id, hl: Z.hladina().id}), nastav: fn => A.nastav(fn), potom: () => { pisane = ''; kresliNahlad(posledny); }}), ponuka = K => PO.teraz(!body.length && !uchop && JE_KROV(nastroj) ? nastroj : null, K && !naHrane() ? bodNaStreche(K).slice(0, 2) : null, pisane && !naHrane() ? cisloZ(pisane) : null);
   const prijmi = () => { if (body.length || uchop || !PO.potvrd()) return false; pisane = ''; kresliNahlad(posledny); return true; };
   // čiara (aspoň 2 body; zavreta = klik na prvý bod), šrafa (aspoň 3 body), ostatné z bodov a posledného bodu K – štýl z nastavení kresby
   const doplnKresbu = t => Object.assign(t, moznosti.kresba, t.typ === 'srafa' ? moznosti.srafa : {}, t.typ === 'vyska' ? {v: pd().z} : {}, SC.aktualnyPohlad() === '3d' ? {v3d: true} : {});      // výšková kóta = úroveň podlažia
@@ -314,10 +314,11 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   SC.naTahanie((st, ev) => { if (st === 'zaciatok') { const u = UP.pod(ev); if (u) vezmiUchop(u, ev); } else if (uchop) { if (st === 'zrus') return ukonci(); const p = bodKurzora(ev); if (p) { kurzor = p; pridajBod(p); } } });
   function vezmiUchop(u, ev) { uchop = u; sama = false; UP.nad(null); m3.nad(null); body = [u.pevny.slice()]; kurzor = u.bod.slice(); kresliNahlad(ev); }
   SC.naKlik(ev => {
-    posledny = ev; if (PT.otvorene()) return PT.potvrd(); if (NS.otvorene()) return NS.uloz();
+    posledny = ev; const pred = kliky; kliky = [null, null];      // dvojklik platí, len keď oba kliky patrili výberu (nie značke spoja, šípke ani práve skončenému nástroju)
+    if (PT.otvorene()) return PT.potvrd(); if (NS.otvorene()) return NS.uloz();
     // Shift + klik = len výber (odobrať), úchop sa nechytá
-    if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = UP.pod(ev); if (u) return vezmiUchop(u, ev); const r = SR.pod(ev); if (r) return S.zmen(M => prehodRoh(M.prvky, r)); }      // úchop má prednosť pred šípkou
-    if (nastroj === 'vyber' && !uchop) { const q = spojPod(ev); if (q && SP.prepni(q.kl)) return; if (q && !q.kod) { A.vyber([]); return SP.nastav({miesto: q.miesto}); } if (SP.st.miesto) SP.nastav({miesto: null}); const id = q ? q.id : prvokPod(ev); kliky = [kliky[1], id];      // bledá značka = vynechať, krúžok = miesto bez spoja
+    if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = UP.pod(ev); if (u) { kliky = pred; return vezmiUchop(u, ev); } const r = SR.pod(ev); if (r) return S.zmen(M => prehodRoh(M.prvky, r)); }      // úchop má prednosť pred šípkou
+    if (nastroj === 'vyber' && !uchop) { const q = spojPod(ev); if (q && SP.prepni(q.kl)) return; if (q && !q.kod) { A.vyber([]); return SP.nastav({miesto: q.miesto}); } if (SP.st.miesto) SP.nastav({miesto: null}); const id = q ? q.id : prvokPod(ev); kliky = [pred[1], id];      // bledá značka = vynechať, krúžok = miesto bez spoja
       // klik = len tento prvok, Shift + klik = pridať / odobrať (21. 12. používateľ)
       if (id) { if (ev.shiftKey && vybrane.has(id)) vybrane.delete(id); else { if (!ev.shiftKey) vybrane.clear(); vybrane.add(id); } } else if (!ev.shiftKey) vybrane.clear(); m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); return; }
     const p = bodKurzora(ev); if (p) { kurzor = p; pridajBod(p); }

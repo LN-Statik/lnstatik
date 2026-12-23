@@ -8,6 +8,8 @@ Základ je systém používateľa: značky v pôdoryse, kódy detailov, knižnic
 - Nikdy neodmietne. Čo nesadne, je v „nesedí“ s krátkou vetou („chýba 12 mm pomúrnice“, „prekáža N5“, „skrutka trčí 7 mm“, „kotva je krátka – na stene S1 drží len 41 mm“, „hore sa nedotýkajú“, „drevá sa nedotýkajú“, „jedno z driev už nie je“).
 - Zmazané drevo: spoj ostane červený. Keď na to isté miesto príde rovnaké drevo (znova nakreslený väzník, rozdelená stena), chytí sa ho sám. Kópia dreva bez opory = nové miesto bledo; kópia celku = spoje idú s ním. Zrkadlenie otočí aj stranu.
 - „Netreba“ na jednom mieste platí pre všetky rovnaké.
+- Tiché (nehlási sa ako bez spoja, spoj sa tam dá dať ručne): stena na stene, pomúrnica na pomúrnici, zavetrenie a rebrík na pomúrnici či stene, krokvička vedľa konca námetku.
+- Keď bežný detail nesadne, návrh skúsi náhradný (kratšia skrutka, jeden uholník namiesto dvoch). Overené na 13 skutočných strechách: 1 483 miest, 8 bez návrhu.
 
 ## Kódy, ktoré pribudli
 | kód | čo | kam |
@@ -17,6 +19,10 @@ Základ je systém používateľa: značky v pôdoryse, kódy detailov, knižnic
 | B07 | 2× THT 8 × 160 šikmo z boku | hrebeň krokiev, stropnica na stene / pomúrnici / nosníku |
 | B08 | THT 8 × 300 zhora, do 625, od konca 150 | stena nad stenou, stena na strope, čelná stropnica na stene |
 | B09 | 2× THT 8 × 160 cez čelo | stropnica na čelnej stropnici |
+| B10 | THT 6 × 80 rovno cez drevá vedľa seba, do 600, od konca 150 | dva väzníky tesne vedľa seba |
+| B11 | 4× THT 6 × 80 šikmo z boku, dole aj hore | vejár pri nároží, kde Ø6 × 100 prejde cez drevo von |
+| B12 | 2× THT 6 × 80 šikmo z boku, hore | to isté pri krokvičkách a krátkych väzníkoch na nároží |
+| F09 | THT 6 × 80 po rebríku, do 900, od konca 150 | rebrík vedľa väzníka |
 | D07 | 2× stredný uholník s kotvou M10 | drevo priamo na murive alebo venci |
 | H02 | strmeň 60 × 120, 16 klincov | stropnica na výmene, výmena na stropnici |
 | H03 | pätka stĺpa 140, 4 kotvy M10 | stĺp na základe |

@@ -55,7 +55,7 @@ export function akcie(sk, R) {
   const ponuka = async () => {
     const k = vyber(['vaznik', 'vaznik', 'vaznik', 'krov', 'panel']), [x, y, X, Y] = dom(await M()), co = []; await sk.nastroj(k); if (R() < 0.3) await pouzi('.rp .rp-seg button', stlac);
     for (let i = cele(1, 4); i > 0; i--) { const s = await sk.px([x + (X - x) * R(), y + (Y - y) * R()], 2800); if (!naMape(s)) break; await p.mouse.move(...s); await sk.pockaj(20); if (R() < 0.35) await p.keyboard.type(vyber(['1500', '2100', '1000', '40', '99999', '12,5']));
-      const t = await p.evaluate(() => { const e = document.querySelector('[data-ponuka-krovu]'); return e && !e.hidden ? e.textContent.slice(0, 12) : ''; }), r = R(); if (r < 0.6) await klavesa('Enter'); else if (r < 0.72) await p.evaluate(() => { const e = document.querySelector('[data-ponuka-krovu]'); if (e && !e.hidden) e.querySelector('button').click(); }); else if (r < 0.85) await klavesa('Escape'); else await p.mouse.click(...s); co.push(t || 'nič'); await sk.pockaj(20); }
+      const t = await p.evaluate(() => { const e = document.querySelector('.zp-ponuka'); return e && !e.hidden ? e.textContent.slice(0, 12) : ''; }), r = R(); if (r < 0.6) await klavesa('Enter'); else if (r < 0.72) await p.evaluate(() => { const e = document.querySelector('.zp-ponuka'); if (e && !e.hidden) e.querySelector('button').click(); }); else if (r < 0.85) await klavesa('Escape'); else await p.mouse.click(...s); co.push(t || 'nič'); await sk.pockaj(20); }
     await koniec(); return k + ' ' + co.join(' → '); };
   naPloche.push([8, 'ponuka', ponuka]);
   const vRohu = () => [cele(200, 1050), cele(120, 760)], von = async () => { const k = R() < 0.5 ? '2D' : '3D'; await p.click(`button[title^="${k} –"]`); return k; };

@@ -7,9 +7,9 @@ import {PONUKA, OTVOR, idOtvoru, pridajOtvor, najdiOtvor, zmenOtvor} from '../mo
 import {stenaPod, miesto, osad, odstupy, kotyOtvoru, smery} from '../model/miestoOtvoru.js';
 import {vonkajsia} from '../model/drevostena.js';
 import {jeDrevena, typSteny, vyskaPrekladu} from '../model/typSteny.js';
-import {odcitaj, jednotkovy, skalar} from '../model/rovina.js';
+import {odcitaj, plus, jednotkovy, skalar} from '../model/rovina.js';
 
-const mm = v => Math.round(v).toLocaleString('sk-SK'), DOSAH = 400;      // mm: v pôdoryse sa stena chytí aj kúsok vedľa
+const mm = v => Math.round(v).toLocaleString('sk-SK'), DOSAH = 400, PRI_PX = 14;      // mm: v pôdoryse sa stena chytí aj kúsok vedľa; px: chytený bod je pri kurzore
 export const nazovOtvoru = o => o.d === 'okno' ? 'Okno' : 'Dvere';
 const KRIDLA = {okno: [['1', '1'], ['2', '2'], ['0', 'Pevné']], dvere: [['1', '1'], ['2', '2'], ['s', 'Posuvné'], ['0', 'Otvor', 'len otvor bez dverí']]}, zKr = v => v === 's' ? 's' : +v;
 // ľavé dvere = pánty vľavo pri pohľade zo strany, kam sa otvárajú
@@ -37,7 +37,8 @@ const nastroj = d => ({
 // otvor v stene pod kurzorom; L = napísaná vzdialenosť od bližšej strany (inak podľa kurzora)
 function poloz(c, d, K, L) {
   const m = c.m, pd = w => m.podlazia.find(x => x.id === w.pd) || m.podlazia[0], steny = m.prvky.filter(p => p.typ === 'stena' && c.Z.viditelny(p, 'stena') && (c.pohlad === '3d' || pd(p) === c.pd)), luc = c.luc(), X = luc && stenaPod(steny, luc, w => pd(w).z, DOSAH); if (!X) return {chyba: 'Ukáž na stenu.'};
-  const {w, strana} = X; return vlozOtvor(m, w, {d, o: c.o, strana, s: c.chytene ? skalar(odcitaj(K, w.a), jednotkovy(odcitaj(w.b, w.a))) : X.s, L, chytene: c.chytene});
+  // chytený bod platí, len keď je na stene pri kurzore – v 3D sa cez priesvitnú stenu chytá aj hrana pri podlahe za ňou a okno by skočilo o metre
+  const {w, strana} = X, u = jednotkovy(odcitaj(w.b, w.a)), s = skalar(odcitaj(K, w.a), u), chytene = c.chytene && Math.abs(s - X.s) <= c.naMm(PRI_PX, [...plus(w.a, u, X.s), pd(w).z]); return vlozOtvor(m, w, {d, o: c.o, strana, s: chytene ? s : X.s, L, chytene});
 }
 // nový otvor so stredom v s: {prvky, ids, o, D (odstupy), koty, popis, hotovo} | {chyba} – pôdorys, 3D aj pohľad na stenu
 //   strana = na ktorej strane steny sa meria (miestoOtvoru.js), str = kam sa otvára
