@@ -14,7 +14,7 @@ import {MIERKY, PREDVOLENE} from './udaje.js';
 
 const r2 = v => Math.round(v * 1000) / 1000;
 export const naPapier = (v, [x, y]) => [v.o[0] + x / v.m, v.o[1] + y / v.m], zPapiera = (v, [x, y]) => [(x - v.o[0]) * v.m, (y - v.o[1]) * v.m];
-const vidno = (k, v, skry) => !skry.has(k.druh) && (!k.nad || !!v.nad);
+const vidno = (k, v, skry) => !skry.has(k.druh) && !(k.znacka && skry.has(k.znacka.druh)) && (!k.nad || !!v.nad);      // značka zmizne aj s prvkom, ktorému patrí
 export function vyrezPohladu(G, v) {
   if (v.c) return v.c; if (G.vyrez) return G.vyrez; const skry = new Set(v.skry); return G.kusy.reduce((o, k) => k.o && vidno(k, v, skry) ? spoj(o, k.o) : o, null) || [0, 0, 1000, 1000];
 }
