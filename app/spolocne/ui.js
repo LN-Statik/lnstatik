@@ -9,6 +9,7 @@ export function h(tag, vlastnosti, ...deti) {
     else if (k === 'text') e.textContent = v;
     else e.setAttribute(k, v === true ? '' : String(v));
   }
+  if (tag === 'button') e.addEventListener('click', ev => { if (ev.detail) e.blur(); });      // po kliku myšou patria klávesy znova ploche a okolo tlačidla neostane rámček (pri klávesnici áno)
   pridaj(e, deti); return e;
 }
 function pridaj(e, deti) { for (const d of deti.flat(Infinity)) { if (d == null || d === false) continue; e.append(d instanceof Node ? d : document.createTextNode(String(d))); } }

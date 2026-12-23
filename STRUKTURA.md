@@ -18,8 +18,9 @@ app/
     zakazka.js              spája časti; otvorí súbor projektu, späť / dopredu (Ctrl+Z / Y), ukladanie po zmene (0,4 s)
     zobrazenie.js           čo plocha ukazuje a čo sa dá vybrať: druhy (skryť, zamknúť, len tento), len podlažie, aktívne podlažie a hladina
     materialy.js            vzhľad prvkov ako v starej appke: priesvitná sivá stena, plná sivohnedá pomúrnica, priesvitná strecha, ostré hrany
-    model3d.js              model na ploche: steny, pomúrnice, strešné roviny (prestavia sa pri zmene), vybrané modro
-    kreslenie.js            nástroje Výber · Stena · Strešná rovina: body, číslo + Enter, prichytenie, orto, uhol, výber, Delete
+    model3d.js              skladá scénu z modelu: čo a v akej farbe sa ukáže (výber, zvýraznenie, kolízie, náhľad); kreslia murivo3d.js steny a pomúrnice · krov3d.js drevo krovu a značky · stena3d.js drevené steny, okná, dvere · strop3d.js · strecha3d.js strešné roviny · kresba3d.js
+    tvary.js                sklad hotových tvarov: čo sa nezmenilo, ostane v grafickej karte (rýchle prekreslenie)
+    kreslenie.js            nástroje na ploche: body, číslo + Enter, prichytenie, orto, uhol, výber, úchopy, krok späť počas príkazu · kreslenieStien.js reťaz a obdĺžnik stien · uchopy.js úchopy stien a pomúrnic · hlasenie.js veta hore na ploche (aj s tlačidlom)
     presahy.js              presahy strán a sklony plôch strechy priamo na ploche: drobné čísla (klik, píš) a ťahanie okraja
     sklad.js                okno Sklad: kupovaná dĺžka, deliace body, prepravná výška, prierezy, výkaz na projekt (provizórne)
     doska.js                drevo krovu ako teleso v scéne (aj so šikmými koncami a drevo panelu)
@@ -35,15 +36,12 @@ app/
     pravyKlasika.js         riadky klasického krovu: časti väzby, hrebeň a koniec krokvy, rad s plnými väzbami, konce väznice
     uchopyKrovu.js          úchopy krovu v pôdoryse: konce po čiare, stred kolmo
     pravyStena.js           pravý panel drevenej steny: typ (skladba rámu, vrstvy) spoločný pre všetky jeho steny, raster, panely, značka
-    stena3d.js              murivo s otvormi, drevená stena (pôdorys, 3D, vrstvy), značky okna a dverí, značka steny AW01
-    strop3d.js              strop a otvor v strope na ploche (v pôdoryse priesvitné), záklop
     uchopyOtvorov.js        úchopy okna a dverí: posun po stene, šírka; kóty počas ťahania
     zasah.js                čo je pod kurzorom (kresba) a vo výberovom okne
     polia.js                spoločné riadky panelov (číslo, dvojica, prepínač, nadpis časti)
     stylKresby.js           riadky vzhľadu kresby v paneli (typ čiary, hrúbka, farba, šrafa) – plocha aj výkresy
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
     ciary.js                všetky čiary na ploche (hrúbka v px, hladké) – materiál a objekty
-    kresba3d.js             kresba na ploche (hrubé čiary, typy čiar, vyplnené šípky, texty) – rovnako 2D aj 3D
     text3d.js               text na ploche (textúra z plátna ostrá pri každom priblížení); písmo v app/spolocne/pismo.js
     lavy.js                 ľavá lišta: režimy Model / Spoje, čipy podlaží alebo symboly spojov; karta Prvky · Hladiny (aktívne podlažie; oko · len tento · zámok)
     pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
@@ -58,18 +56,21 @@ app/
     scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
     medze.js                rozumné medze pohľadu (model sa nedá odsunúť ani oddialiť preč) – scéna aj rez
     okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
-    kolizieOkno.js          kolízie modelu: názvy prvkov do viet, zoznam v okne dolnej lišty
-  prvky/                    obrazovka ďalších druhov prvkov (nástroj, panel, úchopy; zoznam prvky.js): stlp.js · otvor.js okno a dvere · strop.js strop, otvor v strope, výlez
+    kontrolaOkno.js         okno kontroly modelu: kolízie a chyby po sekciách, oprava jedným klikom, hranice · chyby.js zber nálezov · strazca.js nová chyba hneď pri kreslení
   rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu, drevenú stenu)
     stena.js                pohľad na drevenú stenu: rám s kótami a číslami kusov, úpravy stojok a otvorov · stenaBok.js jeho panel s výpisom
     osi.js                  osi reziva orezané na vlastné drevo
     tvarPasu.js             tvar celého pásu jedným klikom (rovný, špic, rovina, oblúk; horný aj oblúk)
     sumernost.js            os súmernosti: každá zmena aj na druhej strane (väzník aj priečna väzba)
     rez.js                  pohľad, nástroje (prút, zrkadliť, meranie), výber · druhy.js úchopy a zmeny modelu · prichytenie.js · kresba.js · bok.js panel · pudorys.js malý pôdorys
-  prvky/                    obrazovka ďalších druhov prvkov (rozhranie v prvky.js): stlp.js · nosnik.js · komin.js · stresneOkno.js · prut.js; vymena.js = riadky výmeny v paneli komína a okna
+  prvky/                    obrazovka ďalších druhov prvkov a úprav (rozhranie v prvky.js): stlp.js · nosnik.js · komin.js · stresneOkno.js · prut.js · otvor.js okno a dvere · strop.js strop, otvor v strope, výlez; vymena.js = riadky výmeny v paneli komína a okna; premeny.js Posunúť, Kopírovať, Zrkadliť, Otočiť · poCiare.js Predĺžiť, Odsadiť, Rozdeliť · meranie.js
   model/                    ── MODEL (čisté výpočty v mm, bez kreslenia)
     rovina.js               rovinná geometria (priesečník, vypuklosť, orezanie polrovinou)
     steny.js                telesá stien a pomúrnic: roh L pokos, T, uzol (rovná dvojica prechádza, inak pokos medzi všetkými)
+    pamat.js                pamäť výsledkov: rovnaké vstupy = hotový výsledok (tvar väzníka, rám steny, tvar strechy, telesá stien) – spoločný, nemeniť
+    kostra.js               strecha z rovín pre ľubovoľný obrys, rôzne sklony a výšky odkvapu (stúpajúca hladina) · obrysDomu.js obrys domu zo stien (strecha jedným klikom)
+    premena.js              posun, otočenie, zrkadlenie všetkých druhov prvkov · ciaraPrvku.js čiara prvku: predĺžiť, odsadiť, rozdeliť, spojiť
+    kontrola.js             chyby pri kreslení po sekciách s opravou (medzery, krivé steny, obrys strechy, kóty) + kontrolaDrevodomu.js, kontrolaVaznikov.js, kontrolaKrovu.js
     ── drevodom (rozhodnutia, čísla a zdroje: DREVODOM.md) – KNOW-HOW, časom na server
     typSteny.js             typ drevenej steny (skladba rámu), predvolené typy a medze hodnôt
     ram.js                  rám jednej steny z pravidiel typu: konce, otvory, styky, raster, prah a vrch, chyby
@@ -81,7 +82,6 @@ app/
     oplastenie.js           vrstvy steny a záklop stropu: kam siahajú, m², dosky
     strop.js                strop a otvor v strope ako prvky: typ, drevá, podpery, návrh pri kreslení; výlez medzi väzníkmi
     stropnice.js            rozloženie stropníc do obrysu: čelá, krajné, pri otvoroch, raster, výmeny
-    prvky.js                rozhranie ďalších druhov prvkov (stĺp, strop…)
     obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
     podklad.js              čo je na čiare väzby nad ňou (strecha) a pod ňou (steny, pomúrnice)
@@ -90,6 +90,7 @@ app/
     tvarVaznika.js          tvar väzníka: pásy (lomy, presahy), uzly, výplň – automatická aj upravená v reze
     druhy.js                čo prvok krovu je podľa predpony typu: V · N · PN · K · KR · NK · P · W · GL
     podValbou.js            horný pás pod valbou: nižší vodorovný, šikmé ponad neho
+    podStrechou.js          horný pás orezaný po všetkých rovinách nad sebou · schody.js dolný pás na stenách rôznej výšky
     nadvaznost.js           pokles pod rovinou, zlomy strechy, skrátenie námetku / nárožného prvku po nosný väzník alebo nárožie
     ukosy.js                zvislé šikmé rezy koncov (nárožie, roh strechy)
     ciapka.js               delenie podľa prepravnej výšky: rezivá pod čiapkou
@@ -142,6 +143,7 @@ app/
     nacitanie.js            obrazovka načítavania po prihlásení (logo, pás priebehu, krok) – projekty sa ukážu až hotové
     roh.js                  spoločné časti lišty: logo s menu (Odhlásiť sa), pravý roh (obnoviť, celá obrazovka, koliesko s ohlásením)
     ui.js                   h() – stavanie obrazovky len cez text (nikdy HTML z reťazca), ikony, QR ako SVG
+    plynule.js              plynulé približovanie a posun pohľadu (plocha, rez, výkresy)
     styl.css                jeden štýl pre všetko
   spolocne/idb.js           trvalé úložisko v počítači (IndexedDB): priečinky, knižnica skladieb
   vendor/qrcode.js          qrcode-generator 1.4.4 (MIT) – QR pre overovaciu appku
@@ -163,8 +165,12 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
   test/krov.test.mjs        klasický krov: výpočty, celé strechy bez kolízií, kreslenie v skúšobni (--vypocty = bez prehliadača) · krov-modely.mjs vymyslené domy
   test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty`
+  test/model.test.mjs       výpočty modelu · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · spoje.test.mjs spoje (spoje-modely.mjs)
+  test/diagnostika.test.mjs náhodné, opakovateľné ovládanie celej appky ([krokov] [semeno] [behov]); akcie diagnostika-akcie.mjs, vymyslené domy domy.mjs
+  test/skusobna.mjs         celá obrazovka zákazky bez prihlásenia a servera (pre testy a snímky) · server.mjs lokálny server jadra
 tools/
   kontrola.mjs              stráži hranice jadra a bezpečnosť (pred nasadením 0 chýb)
+  mena.mjs                  nedefinované a nepoužité mená, importy, ktoré v cieli nie sú (0 chýb)
   vplyv.mjs                 čo zmena súboru ovplyvní
   zmeny.mjs                 denník zmien ZMENY.md
 test/                       STARÁ appka zmrazená (app.lnstatik.sk/test) – kópia z vetvy stara-appka, s novou sa nemieša
