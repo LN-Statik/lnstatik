@@ -19,7 +19,7 @@ Základ je systém používateľa: značky v pôdoryse, kódy detailov, knižnic
 | B07 | 2× THT 8 × 160 šikmo z boku | hrebeň krokiev, stropnica na stene / pomúrnici / nosníku |
 | B08 | THT 8 × 300 zhora, do 625, od konca 150 | stena nad stenou, stena na strope, čelná stropnica na stene |
 | B09 | 2× THT 8 × 160 cez čelo | stropnica na čelnej stropnici |
-| B10 | THT 6 × 80 rovno cez drevá vedľa seba, do 600, od konca 150 | dva väzníky tesne vedľa seba |
+| B10 | THT 6 × 80 rovno cez drevá vedľa seba, do 600, od konca 150 | dva väzníky alebo krokvy tesne vedľa seba |
 | B11 | 4× THT 6 × 80 šikmo z boku, dole aj hore | vejár pri nároží, kde Ø6 × 100 prejde cez drevo von |
 | B12 | 2× THT 6 × 80 šikmo z boku, hore | to isté pri krokvičkách a krátkych väzníkoch na nároží |
 | F09 | THT 6 × 80 po rebríku, do 900, od konca 150 | rebrík vedľa väzníka |
