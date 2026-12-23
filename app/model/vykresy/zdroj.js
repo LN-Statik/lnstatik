@@ -8,6 +8,7 @@ import {drevaModelu, JE_KROV} from '../dreva.js';
 import {plochyStrechy} from '../strecha.js';
 import {PODDRUHY, predpona} from '../druhy.js';
 import {PRVKY} from '../prvky.js';
+import {druhSteny} from '../typSteny.js';
 import {podorys} from './podorys.js';
 import {pohladPrvku} from './prvok.js';
 import {geometria3d} from './priestor.js';
@@ -23,7 +24,7 @@ export function zdroj(m) {
   const pd = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], hladina = p => m.hladiny.find(x => x.id === p.hl) || m.hladiny[0], tlaci = p => { const h = hladina(p); return h.vid !== false && h.tlac !== false; };
   let T = null; const pamat = new Map(), prvky = new Map();
   const Z = {m, pd, tlaci,
-    telesa() { return T || (T = {hranoly: telesaModelu(m.prvky, id => pd(id).z).filter(k => tlaci(k.w)), krov: drevaModelu(m.prvky, m.typy, m.podlazia).filter(x => tlaci(x.p)).map(x => ({...x, druh: x.p.typ})),      // druh = čím sa prvok na pohľade zapína (rovnaký kľúč ako v ľavom paneli)
+    telesa() { return T || (T = {hranoly: telesaModelu(m.prvky, id => pd(id).z).filter(k => tlaci(k.w)), krov: drevaModelu(m.prvky, m.typy, m.podlazia).filter(x => tlaci(x.p)).map(x => ({...x, druh: x.p.typ === 'stena' ? druhSteny(x.p) : x.p.typ})),      // druh = čím sa prvok na pohľade zapína (rovnaký kľúč ako v ľavom paneli)
       strechy: m.prvky.filter(p => p.typ === 'strecha' && tlaci(p)).map(p => { const P = pd(p.pd); return {p, plochy: plochyStrechy(p, P.z + P.h + (p.dz || 0)).plochy || []}; })}); },
     geometria(v) { const k = v.druh + '|' + (v.druh === 'podorys' ? pd(v.pd).id + '|' + v.rez : v.druh === 'prvok' ? v.prvok + '|' + !!v.obrat : v.smer.join() + '|' + (v.pd || '') + '|' + v.skry.join());
       if (!pamat.has(k)) pamat.set(k, v.druh === 'podorys' ? podorys(Z, v) : v.druh === 'prvok' ? pohladPrvku(Z, v) : geometria3d(Z, v)); return pamat.get(k); },
