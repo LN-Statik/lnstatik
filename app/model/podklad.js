@@ -1,5 +1,5 @@
 // Podklad väzby (väzníka aj klasického krovu): čo je na čiare v pôdoryse nad ňou (strecha) a pod ňou (steny, pomúrnice).
-// Vlastník: tento súbor; zvonka rozsah, usekyStrechy, naCiare, poOkraj, podklady(prvky, podlazia) → {strechaNad(pdId, P, u, od, po) → {pd, z, r, plochy} | undefined, opory(pdId) → [{B, z (vrch), zs (vrch steny), pom}], pd(id)}.
+// Vlastník: tento súbor; zvonka rozsah, obrysNaCiare, usekyStrechy, naCiare, poOkraj, podklady(prvky, podlazia) → {strechaNad(pdId, P, u, od, po) → {pd, z, r, plochy} | undefined, opory(pdId) → [{B, z (vrch), zs (vrch steny), pom}], pd(id)}.
 import {odcitaj, kolmy, skalar} from './rovina.js';
 import {plochyStrechy, presahHrany} from './strecha.js';
 import {telesaStien} from './steny.js';
@@ -12,6 +12,12 @@ export function rozsah(P, u, od0, po0, B) {
   for (let i = 0; i < B.length; i++) { const a = odcitaj(B[i], P), b = odcitaj(B[(i + 1) % B.length], P), ya = skalar(a, n), yb = skalar(b, n), xa = skalar(a, u), xb = skalar(b, u);
     if (Math.abs(ya) <= EPS) S.push(xa); if (ya * yb < 0) S.push(xa + (xb - xa) * ya / (ya - yb)); }
   if (!S.length) return null; const od = Math.max(od0 - EPS, Math.min(...S)), po = Math.min(po0 + EPS, Math.max(...S)); return po >= od ? [od, po] : null;
+}
+// obrys strechy na čiare väzby 0…L (najviac od…po): pri nevypuklom obryse (L, T, U) len krídla, nad ktorými väzba je → [od, po] | null
+export function obrysNaCiare(P, u, L, od, po, B) {
+  const n = kolmy(u), H = B.map((b, i) => [odcitaj(b, P), odcitaj(B[(i + 1) % B.length], P)].map(q => [skalar(q, u), skalar(q, n)])), S = H.flatMap(([a, b]) => [...(Math.abs(a[1]) <= EPS ? [a[0]] : []), ...(a[1] * b[1] < 0 ? [a[0] + (b[0] - a[0]) * a[1] / (a[1] - b[1])] : [])]).sort((a, b) => a - b);
+  const na = m => H.some(([a, b]) => Math.max(Math.abs(a[1]), Math.abs(b[1])) <= EPS && (a[0] - m) * (b[0] - m) <= 0), dnu = m => na(m) || H.filter(([a, b]) => a[1] > EPS / 4 !== b[1] > EPS / 4 && a[0] + (b[0] - a[0]) * (EPS / 4 - a[1]) / (b[1] - a[1]) > m).length % 2 === 1;
+  const K = S.slice(1).map((b, i) => [S[i], b]).filter(([a, b]) => b - a > EPS && dnu((a + b) / 2) && Math.min(b, L) - Math.max(a, 0) > EPS); return K.length ? [Math.max(od - EPS, K[0][0]), Math.min(po + EPS, K[K.length - 1][1])] : null;
 }
 // strecha nad čiarou: úseky [s0, s1, sklon k, posun q] (z = k·s + q), spojité, bez zbytočných lomov; pri medzere najdlhší súvislý kus
 export function usekyStrechy(P, u, od0, po0, plochy) {

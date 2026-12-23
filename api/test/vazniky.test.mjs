@@ -1,10 +1,13 @@
 // Test väzníkov: každá opravená chyba kreslenia, zmenšené strojové prehľadanie striech, nové vlastnosti a skúška v prehliadači (skusobna.mjs). Rozmery sú vymyslené.
 import {drevaModelu, predvolenyTyp, platneTypy} from '../../app/model/dreva.js';
-import {telesaModelu, kolizie} from '../../app/model/kolizie.js';
+import {telesaModelu, kolizie, prienikyVnutri} from '../../app/model/kolizie.js';
 import {osadStrechu} from '../../app/model/odkvap.js';
 import {platneRezivo} from '../../app/model/delenie.js';
 import {navrhKrovu} from '../../app/zakazka/kreslenieKrovu.js';
 import {kontrolaVaznikov} from '../../app/model/kontrolaVaznikov.js';
+import {plochyStrechy} from '../../app/model/strecha.js';
+import {rovinaNad} from '../../app/model/nadvaznost.js';
+import {plocha} from '../../app/model/rovina.js';
 
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d)); } };
 const kopia = q => JSON.parse(JSON.stringify(q)), nula = () => 0, sk = u => ({d: 'sklon', u}), ST = {d: 'stit', u: 35}, obd = (X, Y) => [[0, 0], [X, 0], [X, Y], [0, Y]];
@@ -18,6 +21,41 @@ const tvary = m => drevaModelu(m.prvky, m.typy, m.podlazia), telesa = m => teles
 function kresli(m, pred, a, b, K = null, o = {}) { const N = navrhKrovu('vaznik', m, K ? [a, b] : [a], K || b, {pred, koniec: false, ...o}, {pd: 'p1', hl: 'h1'}); m.typy = N.typy; m.prvky = N.platne(); return N.ids.filter(i => m.prvky.some(p => p.id === i)); }
 const tvar = (m, id) => tvary(m).find(x => x.p.id === id);
 
+// ── tvar väzníka: čo musí platiť pre každý (zoznam porušení)
+const vyska = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2], strechaM = m => { const r = m.prvky.find(p => p.typ === 'strecha'); return plochyStrechy(r, 2800 + r.dz).plochy; };
+function nadStrechou(plochy, x) { let naj = 0; for (const d of x.dreva) for (const [s, z] of d.B) for (const k of [d.k0, 0, d.k1]) { const na = k => [d.P[0] + d.u[0] * s + d.n[0] * k, d.P[1] + d.u[1] * s + d.n[1] * k], p = na(k), o = na(0); if ((d.rezy || []).some(r => r.n[0] * p[0] + r.n[1] * p[1] > r.d + 0.5)) continue; const r = rovinaNad(plochy, p), q = rovinaNad(plochy, o); if (r && !(q && vyska(q, o) - vyska(r, p) > 2 * (d.k1 - d.k0))) naj = Math.max(naj, z - vyska(r, p)); } return naj; }      // o koľko drevo pretŕča nad strechu (aj na bokoch); zvislý skok strechy v rovine väzníka sa neráta
+const usecka = (P, a, b) => { const e = [b[0] - a[0], b[1] - a[1]], q = Math.max(0, Math.min(1, ((P[0] - a[0]) * e[0] + (P[1] - a[1]) * e[1]) / (e[0] ** 2 + e[1] ** 2 || 1))); return Math.hypot(P[0] - a[0] - e[0] * q, P[1] - a[1] - e[1] * q); }, medzera = (B, C) => Math.min(...B.flatMap((p, i) => C.flatMap((q, j) => [usecka(p, q, C[(j + 1) % C.length]), usecka(q, p, B[(i + 1) % B.length])])));
+const rozpatie = B => [Math.min(...B.map(p => p[0])), Math.max(...B.map(p => p[0]))], sklonPruta = p => Math.atan2(Math.abs(p.os[1][1] - p.os[0][1]), Math.abs(p.os[1][0] - p.os[0][0])) * 180 / Math.PI;
+function porusenia(plochy, x) {
+  const t = x.tvar, B = m => x.dreva.filter(d => d.meno === m).map(d => d.B), hp = B('hp'), dp = B('dp'), zle = [], n = nadStrechou(plochy, x), W = t.W; if (n > 1) zle.push('nad strechou ' + n.toFixed(1)); if (!hp.length || !dp.length) return [...zle, 'chýba pás'];
+  const H = hp.map(rozpatie).sort((a, b) => a[0] - b[0]); H.slice(1).forEach((q, i) => { if (q[0] - Math.max(...H.slice(0, i + 1).map(r => r[1])) > 2) zle.push('horný pás je prerušený'); }); if (hp.some(b => Math.abs(plocha(b)) > 1.3 * x.typ.hp * Math.max(...b.flatMap(p => b.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])))))) zle.push('kus pásu hrubší, ako má byť');
+  const V = prienikyVnutri(x); if (V.length) zle.push('drevá cez seba ' + V[0].slice(0, 2)); for (const d of B('di')) if (Math.min(...hp.map(b => medzera(d, b))) > 3 || Math.min(...dp.map(b => medzera(d, b))) > 3) zle.push('prút nedosadá na pás');
+  for (const o of t.opory) { const c = (o.s0 + o.s1) / 2; if (c > W.S0 + 1 && c < W.S1 - 1 && W.na.hs(c) - W.na.dv(c) > 200 && !t.uzly.d.some(q => Math.abs(q.s - c) < 1) && !t.uzly.h.some(q => q.konec && Math.abs(q.s - c) < 250)) zle.push('podpora bez prúta'); }
+  const h = t.uzly.h.map(q => q.s); if (h.some((s, i) => i && s - h[i - 1] < 249)) zle.push('dva horné uzly tesne pri sebe'); if (t.pruty.some(p => p.os && sklonPruta(p) < 4)) zle.push('prút skoro vodorovný'); return zle; }
+const jeden = (m, a, b, typ = {}) => { m.typy = [{...predvolenyTyp('vaznik'), id: 'V1', ...typ}]; return drevaModelu([...m.prvky, {id: 'v1', typ: 'vaznik', pd: 'p1', hl: 'h1', a, b, tid: 'V1'}], m.typy, m.podlazia).find(x => x.p.id === 'v1'); };
+const TL = (X, Y, x, y) => [[0, 0], [X, 0], [X, y], [x, y], [x, Y], [0, Y]], TT = (X, Y, a, b, y) => [[0, 0], [X, 0], [X, y], [b, y], [b, Y], [a, Y], [a, y], [0, y]], TU = (X, Y, a, b, y) => [[0, 0], [X, 0], [X, Y], [b, Y], [b, y], [a, y], [a, Y], [0, Y]], vsade = (B, u) => B.map(() => sk(u));
+
+{ // opravené chyby tvaru (každá so svojím miestom)
+  const over = (n, m, a, b, typ, dalsie = () => true) => { const x = jeden(m, a, b, typ), z = x.tvar ? porusenia(strechaM(m), x) : [x.chyba]; chk(n, !z.length && dalsie(x), z.length ? z : x.tvar.H.map(p => p.map(Math.round))); return x; };
+  const v18 = dom(obd(18000, 12000), vsade(obd(18000, 12000), 35)); over('šikmý väzník na valbe nemá obrovský kus pásu', v18, [3000, 0], [6600, 12000]);
+  over('väzník presne na vrchole valby nepretŕča bokom', v18, [6000, 0], [6000, 12000]); over('strmá valba, vrchol', dom(obd(14000, 8000), vsade(obd(14000, 8000), 60)), [4000, 0], [4000, 8000]);
+  over('podpora pri päte má prút', dom(obd(12000, 10000), [sk(22), ST, sk(22), ST], {presah: 700}), [3000, 0], [3000, 10000], {}, x => x.tvar.uzly.d.filter(q => q.pom).length === 2); over('strmá strecha: zvislica nad podporou', dom(obd(12000, 4000), [sk(60), ST, sk(60), ST], {presah: 0, uloz: 'hp'}), [3000, 0], [3000, 4000]);
+  const L = dom(TL(16000, 14000, 7000, 7000), vsade(TL(16000, 14000, 7000, 7000), 30)); over('L strecha: vodorovný pás pri úžľabí nechýba', L, [0, 5500], [16000, 5500]); over('L strecha: pás medzi úžľabím a valbou sa neprekrýva', L, [5200, 0], [5200, 14000]);
+  const pv = dom(obd(12000, 9000), [sk(35), {d: 'polvalba', u: 35, pv: 1000}, sk(35), ST]), stit = 12000 - 1000 / Math.tan(35 * Math.PI / 180), vys = [60, 20, 10, 1].map(d => Math.max(...jeden(pv, [stit - d, 0], [stit - d, 9000]).tvar.H.map(p => p[1]))); chk('tesne pred zvislým štítom nad polvalbou väzník neskočí nižšie', Math.max(...vys) - Math.min(...vys) < 20, vys);
+  over('väzník tesne pri vrchole valby nemá dva uzly vedľa seba', v18, [5940, 0], [5940, 12000], {kr: 0}); const st = dom(obd(18000, 12000), vsade(obd(18000, 12000), 10), {presah: 0}), rs = st.prvky.find(p => p.typ === 'strecha'); delete rs.uloz; rs.dz = 200; over('zlom strechy tesne pri konci (strecha bez uloženia): prúty nejdú cez seba', st, [0, 0], [6000, 6000], {di: 80}); over('nízky väzník pod valbou nemá ploché prúty', dom(obd(18000, 12000), vsade(obd(18000, 12000), 22)), [500, 0], [500, 12000], {}, x => x.tvar.pruty.filter(p => p.os).every(p => sklonPruta(p) > 11));
+  const U = dom(TU(22000, 14000, 7000, 15000, 6500), vsade(TU(22000, 14000, 7000, 15000, 6500), 30), {uloz: 'hp', presah: 400}); over('U strecha: dolný pás končí na oboch obrysoch stien krídla', U, [0, 10000], [7000, 10000], {}, x => Math.abs(x.tvar.G[0][0]) < 1 && Math.abs(x.tvar.G[1][0] - 7000) < 1);
+  over('dve časti cez nízke úžľabie: prút nejde cez pás', U, [0, 6400], [22000, 6400]); const T = dom(TT(20000, 14000, 6000, 12000, 8000), vsade(TT(20000, 14000, 6000, 12000, 8000), 25), {presah: 0}); over('T strecha tesne nad odkvapom: väzník končí pod vyššou časťou', T, [0, 7900], [20000, 7900], {hp: 170, dp: 145}, x => x.tvar.S[0] > 5000 && x.tvar.S[1] < 13000);
+  over('krátky kraj pri štíte: zvislica nepretŕča cez strechu', dom(obd(18000, 10000), vsade(obd(18000, 10000), 45), {presah: 300}), [0, 200], [18000, 200], {t: 90});
+}
+{ // zmenšené strojové prehľadanie: tvary striech × sklony × presahy × uloženia × polohy; ten istý väzník kreslený opačne musí byť rovnaký
+  const zoznam = new Map(), zapis = (co, kde) => { const k = co.replace(/[\d.]+/g, '#'); zoznam.set(k, [...(zoznam.get(k) || []), co + ' ⟵ ' + kde]); }; let n = 0, tv = 0; const od = Date.now(), pv = u => ({d: 'polvalba', u, pv: 1000});
+  const TVARY = {valba: u => [obd(14000, 8000), [sk(u), sk(u), sk(u), sk(u)]], rozne: u => [obd(16000, 9000), [sk(u), sk(u + 10), sk(u - 5), sk(u)]], sedlo: u => [obd(12000, 8000), [sk(u), ST, sk(u), ST]], pult: u => [obd(9000, 5000), [sk(u), ST, ST, ST]], polvalba: u => [obd(14000, 9000), [sk(u), pv(u), sk(u), pv(u)]], L: u => [TL(16000, 15000, 7000, 7500), vsade(TL(16000, 15000, 7000, 7500), u)], T: u => [TT(20000, 14000, 6000, 12500, 8000), vsade(TT(20000, 14000, 6000, 12500, 8000), u)], U: u => [TU(22000, 14000, 7000, 15000, 6500), vsade(TU(22000, 14000, 7000, 15000, 6500), u)]};
+  for (const [meno, f] of Object.entries(TVARY)) for (const u of [15, 30, 45]) for (const presah of [0, 700]) for (const uloz of ['sp', 'hp']) { if (meno === 'pult' && u > 30) continue; const [B, H] = f(u), m = dom(B, H, {presah, uloz}), plochy = strechaM(m), X = Math.max(...B.map(p => p[0])), Y = Math.max(...B.map(p => p[1])), x1 = meno === 'L' || meno === 'U' ? 7000 : X;
+    const C = [[[X / 2, 0], [X / 2, meno === 'L' ? 7500 : meno === 'U' ? 6500 : Y]], [[1500, 0], [1500, Y]], [[3200, 0], [3200, Y]], [[4000, 0], [4000, meno === 'T' ? 8000 : Y]], [[4013, 0], [4013, meno === 'T' ? 8000 : Y]], [[0, Y - 2100], [x1, Y - 2100]], [[0, Math.min(5200, Y * 0.6)], [X, Math.min(5200, Y * 0.6)]], [[2000, 0], [4400, meno === 'T' ? 8000 : Y]]];
+    C.forEach(([a, b], i) => { const kde = [meno, u, presah, uloz, i].join(' '), t = i % 2 ? {t: 90, hp: 145} : {}, x = jeden(m, a, b, t); n++; if (!x.tvar) { if (!/miesto/.test(x.chyba) || u > 15) zapis('nenakreslí sa: ' + x.chyba, kde); return; } tv++; porusenia(plochy, x).forEach(z => zapis(z, kde));
+      const y = jeden(m, b, a, t), L = Math.hypot(b[0] - a[0], b[1] - a[1]), P = q => q.tvar.H.map(p => p.map(Math.round)), H1 = P(x), H2 = y.tvar ? P(y).map(([s, z]) => [Math.round(L - s), z]).reverse() : []; if (H1.length !== H2.length || H1.some((p, j) => Math.abs(p[0] - H2[j][0]) > 2 || Math.abs(p[1] - H2[j][1]) > 1) || x.dreva.length !== y.dreva.length) zapis('opačným smerom vyjde iný', kde); }); }
+  chk(`prehľadanie: ${tv} väzníkov z ${n} bez chyby`, !zoznam.size && tv > 600, [...zoznam].map(([k, q]) => k + ' ' + q.length + '× ' + q.slice(0, 2).join(' | '))); chk('prehľadanie do 20 s', Date.now() - od < 20000, Date.now() - od);
+}
 { // kontrola väzníkov: vety s dôvodom a jednoznačné opravy
   const kontrola = m => kontrolaVaznikov(m, tvary(m), telesa(m)), vety = m => kontrola(m).map(q => q.text), oprav = (m, re) => { const q = kontrola(m).find(k => re.test(k.text)); q.oprava.fn(m); };
   const m = dom(obd(12000, 8000), [sk(30), sk(30), sk(30), sk(30)]), rad = kresli(m, 'V', [2300, 0], [2300, 8000], [9300, 0], {roz: 1000}); chk('kontrola: osadený rad väzníkov je bez pripomienok', !vety(m).length, vety(m));
