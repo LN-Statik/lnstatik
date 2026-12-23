@@ -20,7 +20,7 @@ export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = 
     s.writeHead(200, {'Content-Type': typ}); s.end(u === '/app/zakazka/zakazka.js' ? pristupny(readFileSync(f, 'utf8')) : u === '/app/model/pamat.js' ? zmrazeny(readFileSync(f, 'utf8')) : readFileSync(f)); });
   await new Promise(ok => web.listen(0, '127.0.0.1', ok));
   const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true});
-  const p = await br.newPage(), chyby = []; await p.setViewport({width: sirka, height: vyska}); p.on('pageerror', e => chyby.push(String(e))); p.on('console', m => { if (m.type() === 'error') chyby.push(m.text()); });
+  const p = await br.newPage(), chyby = []; await p.setViewport({width: sirka, height: vyska}); p.on('pageerror', e => chyby.push(String(e.stack || e).split('\n').slice(0, 5).map(r => r.replace(/https?:\/\/[^/]+/, '').trim()).join(' ← '))); p.on('console', m => { if (m.type() === 'error') chyby.push(m.text()); });
   const pockaj = ms => new Promise(r => setTimeout(r, ms)), zavri = async () => { await br.close(); web.close(); };
   await p.goto(`http://127.0.0.1:${web.address().port}/`);
   await p.evaluate(async (m, cislo, pohlad) => { sessionStorage.setItem('lns_pohlad', pohlad); const {novyProjekt, doplnModel} = await import('/app/projekt/model.js'), {zakazka} = await import('/app/zakazka/zakazka.js');
