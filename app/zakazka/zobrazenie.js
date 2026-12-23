@@ -10,7 +10,7 @@ import {VLASTNE} from '../model/prvky.js';
 
 export const DRUHY = [['stena', 'murované steny', 'Stavba'], ['pom', 'pomúrnica', 'Stavba'], ['dstena', 'drevené steny', 'Stavba'], ['otvor', 'okná a dvere', 'Stavba'], ['opl', 'opláštenie', 'Stavba'], ['veniec', 'vence', 'Stavba'], ['preklad', 'preklady', 'Stavba'], ['zaklad', 'základové pásy', 'Základy'], ...VLASTNE.flatMap(x => x.druhy), ['strecha', 'strešné roviny', 'Strecha'], ['laty', 'laty a rošty', 'Strecha'], ['vaznik', 'väzníky', 'Krov'], ['krov', 'priečne väzby', 'Krov'], ['vaznica', 'pozdĺžne väzby', 'Krov'], ['panel', 'zavetrenie, rebríky', 'Krov'], ['ciara', 'čiary', 'Kresba'], ['kruh', 'kruhy', 'Kresba'], ['obluk', 'oblúky', 'Kresba'], ['srafa', 'šrafy', 'Kresba'], ['pomocna', 'pomocné čiary', 'Kresba'],
   ['kota', 'kóty', 'Popisy'], ['vyska', 'výškové kóty', 'Popisy'], ['text', 'texty a popisy', 'Popisy']];      // druh kresby = druhKresby(p) (kresba.js)
-export const SKRYTE = ['opl'];      // v 3D je najprv vidno rám
+export const SKRYTE = ['opl', 'stuz'];      // v 3D je najprv vidno rám; stuženie je pri otvorení vypnuté (11. 12. používateľ), nástroj ho ukáže sám
 export const druhPrvku = p => jeKresba(p) ? druhKresby(p) : p.typ === 'stena' ? druhSteny(p) : p.typ;
 
 export function zobrazenie(S) {

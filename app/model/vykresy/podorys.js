@@ -11,6 +11,7 @@ import {casti, odSpodu, spolocnyBod, vnutri} from './zakryvanie.js';
 import {obalBodov} from './tvary.js';
 import {zberBodov, obvod, menaKusov} from './body.js';
 import {kusyMuriva, srafaSteny, BETONOVE} from './murivoListu.js';
+import {kusyStuzenia} from './stuzenieListu.js';
 import {kruh} from '../profily.js';
 
 const SPOLOCNY_OBRYS = k => !k.sam && k.druh === 'stena';      // murivo nemá v styku čiaru; ostatné telesá majú vlastný obvod
@@ -45,9 +46,9 @@ function kusyTelies(H, zR) {      // zvislé hranoly: steny z jedného materiál
 }
 
 export function podorys(Z, {pd: idPd, rez = null}) {
-  const P = Z.pd(idPd), je = p => Z.pd(p.pd) === P, {hranoly, krov, strechy} = Z.telesa(), zR = rez == null ? null : P.z + rez + 0.01, H = hranoly.filter(k => je(k.w) && !BETONOVE.has(k.druh)), B = kusyMuriva(Z, P, zR), X = krov.filter(x => je(x.p) && x.tvar && x.dreva);
+  const P = Z.pd(idPd), je = p => Z.pd(p.pd) === P, {hranoly, krov, strechy} = Z.telesa(), zR = rez == null ? null : P.z + rez + 0.01, H = hranoly.filter(k => je(k.w) && !BETONOVE.has(k.druh)), B = kusyMuriva(Z, P, zR), X0 = krov.filter(x => je(x.p) && x.tvar && x.dreva), X = X0.filter(x => x.p.typ !== 'stuz'), stuzenie = kusyStuzenia(X0.filter(x => x.p.typ === 'stuz'), zR != null);
   const T = kusyTelies(H, zR), D = X.map(x => [x, kusyKrovu(x, zR)]), kusy = odSpodu([...B.pod, ...T.pod, ...D.flatMap(([, k]) => k.pod)]).concat(B.rez, T.rez, D.flatMap(([, k]) => k.rez), B.navrchu, [...T.nad, ...B.nad, ...D.flatMap(([, k]) => k.nad)].map(k => ({...k, nad: true})));
-  for (const s of strechy.filter(s => je(s.p) && s.plochy.length)) kusy.push({druh: 'strecha', id: s.p.id, tr: 'strecha', vypln: null, hrany: hranyRovin(s.plochy).map(([a, b]) => [a.slice(0, 2), b.slice(0, 2)]), ...(zR == null ? {} : {nad: true})});
+  kusy.push(...stuzenie); for (const s of strechy.filter(s => je(s.p) && s.plochy.length)) kusy.push({druh: 'strecha', id: s.p.id, tr: 'strecha', vypln: null, hrany: hranyRovin(s.plochy).map(([a, b]) => [a.slice(0, 2), b.slice(0, 2)]), ...(zR == null ? {} : {nad: true})});
   // okná a dvere podlažia, cez ktoré rez ide: zaužívaná značka (zhora sú pod prekladom)
   if (zR != null) for (const w of Z.m.prvky) { if (w.typ !== 'stena' || !w.otvory || !je(w) || !Z.tlaci(w)) continue; for (const o of w.otvory) if (o.p <= rez && o.p + o.h >= rez) { const {ciary, symbol} = znackaOtvoru(w, o), u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), roh = (s, k) => plus(plus(w.a, u, s), n, k * w.t / 2); kusy.push({druh: 'otvor', id: w.id, cast: idOtvoru(w, o), oblast: [[roh(o.s, -1), roh(o.s + o.w, -1), roh(o.s + o.w, 1), roh(o.s, 1)]], tr: 'otvor', vypln: null, hrany: [...ciary, ...symbol]}); } }
   for (const [x, k] of D) if ((x.znacka || x.popis) && (k.pod.length || k.rez.length)) kusy.push({druh: 'znacky', id: x.p.id, znacka: x});

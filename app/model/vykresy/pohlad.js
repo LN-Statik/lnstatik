@@ -11,11 +11,12 @@ import {cesta, zmensi, spoj, kruznica, obdlznik, miestoVKuse} from './tvary.js';
 import {vzhladKusu} from './styl.js';
 import {tvaryKresby, textNaPapieri, zModelu} from './kresbaListu.js';
 import {maSpoje, znackySpojov, tvarySpojov} from './spoje.js';
+import {popiskyCiar} from './popiskyCiar.js';
 import {MIERKY, PREDVOLENE} from './udaje.js';
 
 const r2 = v => Math.round(v * 1000) / 1000, OKOLO_STIEN = 4;      // mm na papieri: značky obvodových stien sú zvonka, patria do pohľadu
 export const naPapier = (v, [x, y]) => [v.o[0] + x / v.m, v.o[1] + y / v.m], zPapiera = (v, [x, y]) => [(x - v.o[0]) * v.m, (y - v.o[1]) * v.m];
-export const vidno = (k, v, skry) => !skry.has(k.druh) && !(k.znacka && skry.has(k.znacka.druh)) && (!k.nad || !!v.nad);      // značka zmizne aj s prvkom, ktorému patrí
+export const vidno = (k, v, skry) => !skry.has(k.druh) && !(k.znacka && skry.has(k.znacka.druh)) && !(k.patri && skry.has(k.patri)) && (!k.nad || !!v.nad);      // značka zmizne aj s prvkom, ktorému patrí
 export function vyrezPohladu(G, v) {
   if (v.c) return v.c; if (G.vyrez) return G.vyrez; const skry = new Set(v.skry), K = G.kusy.filter(k => vidno(k, v, skry)), o = K.reduce((o, k) => k.o ? spoj(o, k.o) : o, null) || [0, 0, 1000, 1000];
   const e = K.some(k => k.znacka && k.znacka.p.typ === 'stena') ? OKOLO_STIEN * v.m : 0; return [o[0] - e, o[1] - e, o[2] + e, o[3] + e];
@@ -41,10 +42,11 @@ export function tvaryPohladu(Z, V, v) {
   const suSpoje = v.druh === 'podorys' && maSpoje(Z, v.pd), spoje = suSpoje && !skry.has('spoj') ? znackySpojov(Z, v) : undefined; if (suSpoje) druhy.add('spoj');
   for (const k of K) {
     if (k.znacka) for (const z of textyPrvku(k.znacka, G.krov, {vp, od: 0.8 * m, okraj: 1.2 * m, spoje})) T.push(...textNaPapieri(z, m, {rez: 600}));
+    else if (k.popisok) continue;      // naraz na konci, keď sú na mieste ostatné texty
     else if (k.kresba) { const [q, s] = zModelu(k.kresba, m, V, styl === 'cb'); T.push(...tvaryKresby(q, m, {...s, pomocne: slabe.get(q.id)})); }
     else if (k.napis) T.push(...napisKusa(k.napis, m, vp));
     else { const [prvy, ...dalsie] = vzhladKusu(k, m, styl, V.ciary); T.push(...(v.srafy && k.srafa ? sosrafou(k, m, V, styl, prvy) : [prvy]), ...dalsie); } }
-  if (spoje) T.push(...tvarySpojov(Z, v, spoje, styl));
+  if (spoje) T.push(...tvarySpojov(Z, v, spoje, styl)); for (const z of popiskyCiar(K, T, m, vp, spoje)) T.push(...textNaPapieri(z, m, {rez: 600}));
   return {T: zmensi(T, m), druhy, G};
 }
 // rezaná hmota so šrafou materiálu: výplň, šrafa, obrys navrchu

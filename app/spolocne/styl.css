@@ -545,6 +545,9 @@ div.spj-kod:hover{background:none}
 .sk-tab.sk-tabm{grid-template-columns:2.2fr .9fr .9fr .9fr}
 .sk-tab.sk-tabm>*{text-align:right;font-weight:400}
 .sk-tab.sk-tabm>:nth-child(4n+1){text-align:left;font-weight:600}
+.sk-tab.sk-tabs{grid-template-columns:1.2fr 2fr .7fr}
+.sk-tab.sk-tabs>*{text-align:right;font-weight:400}
+.sk-tab.sk-tabs>:nth-child(3n+1){text-align:left;font-weight:600}
 .sk-tab.dva{grid-template-columns:1fr 90px}
 .sk-tab.dva>*{text-align:right}
 .sk-tab.dva>:nth-child(2n+1){text-align:left;font-weight:600}

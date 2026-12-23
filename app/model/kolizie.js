@@ -12,6 +12,7 @@ import {predpona} from './druhy.js';
 import {VLASTNE, PRVKY} from './prvky.js';
 import {jeDrevena} from './typSteny.js';
 import {kvadre} from './otvory.js';
+import {kolizieLatiek} from './kolizieLatiek.js';
 
 const TOL = 1;      // mm – menšie presahy sú zaokrúhlenie, nie chyba
 
@@ -52,7 +53,7 @@ export function kolizieTelies(T0, V = []) {
   for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j]; if (a.id === b.id || daleko(a.o, b.o)) continue;
     if (Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) <= TOL || !prekryvajuSa(a.B, b.B)) continue;
     out.push({a: a.id, b: b.id, preco: PRECO[[a.druh, b.druh].sort().join('|')] || 'prvky sa prenikajú'}); }
-  return out.concat(kolizieDriev(V.filter(x => x.tvar), T));
+  return out.concat(kolizieDriev(V.filter(x => x.tvar), T), kolizieLatiek(V, T, t => MENO[t] || 'iný prvok', d => PRVKY.has(d) ? PRVKY.get(d).coho : d === 'pom' ? 'pomúrnice' : 'steny'));
 }
 // úsek po čiare dreva d, kde jeho hrúbka pretína pôdorys B (mm), alebo null
 function pas(d, B) {

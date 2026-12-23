@@ -11,7 +11,7 @@ import {naPapier, zPapiera, vidno, vyrezPohladu, ramPohladu} from './pohlad.js';
 
 const kUsecke = ([P, Q], q) => { const e = odcitaj(Q, P), g = odcitaj(q, P), t = Math.max(0, Math.min(1, skalar(g, e) / (skalar(e, e) || 1))); return Math.hypot(g[0] - e[0] * t, g[1] - e[1] * t); };
 export function prvkyPod(G, v, q, tol) {
-  const skry = new Set(v.skry), out = []; for (let i = G.kusy.length - 1; i >= 0; i--) { const k = G.kusy[i]; if (k.znacka || k.kresba || k.napis || !vidno(k, v, skry)) continue; const V = k.oblast || k.vypln; let j = -1;
+  const skry = new Set(v.skry), out = []; for (let i = G.kusy.length - 1; i >= 0; i--) { const k = G.kusy[i]; if (k.znacka || k.kresba || k.napis || k.popisok || !vidno(k, v, skry)) continue; const V = k.oblast || k.vypln; let j = -1;
     if (V) { j = V.findIndex((B, n) => !(k.diery && n) && vObryse(B, q)); if (j < 0 || k.diery && V.slice(1).some(B => vObryse(B, q))) continue; } else if (!k.hrany.some(e => kUsecke(e, q) <= tol)) continue; out.push({id: k.idy && j >= 0 ? k.idy[j] : k.id, druh: k.druh, ...(k.cast ? {cast: k.cast} : {})}); }
   return out;
 }
@@ -44,7 +44,7 @@ function bezKrizenia(S, x, vysky) { for (let krok = 0; krok < 300; krok++) { con
 const MEDZERA = 6;      // mm papiera: stĺpec popisov od pohľadu a jeho kót
 export function popisPohladu({Z, V, l, vrstvy, v, mierka = 1}) {
   const G = Z.geometria(v), vp = pismo(V), M = new Map(), skry = new Set(v.skry); if (G.chyba) return []; const c = vyrezPohladu(G, v), hotove = new Set(l.prvky.filter(p => p.typ === 'popis' && p.pd === v.id).map(p => p.t));
-  for (const k of G.kusy) { if (k.znacka || k.kresba || k.napis || !vidno(k, v, skry) || !k.vypln && !(k.hrany && k.hrany.length)) continue;
+  for (const k of G.kusy) { if (k.znacka || k.kresba || k.napis || k.popisok || !vidno(k, v, skry) || !k.vypln && !(k.hrany && k.hrany.length)) continue;
     for (const x of k.idy ? k.idy.map((id, j) => ({...k, id, vypln: [k.vypln[j]]})) : [k]) { const a = stredKusa(x); if (a[0] < c[0] || a[0] > c[2] || a[1] < c[1] || a[1] > c[3]) continue; const id = x.cast || idPrvku(x.id), [cast] = castiPrvku(Z.m, id, x.druh), e = cast && {id, c: cast}, t = e && Z.oznac(e); if (!t || hotove.has(t)) continue; const S = x.vypln ? Math.abs(plocha(x.vypln[0])) : 1, je = M.get(t); if (!je || S > je.S) M.set(t, {e, t, a, S}); } }
   // stĺpec vľavo a vpravo od pohľadu aj jeho kót; kam sa popis na šírku nezmestí, ide na druhú stranu
   const r = ramPohladu(G, v), prek = prekazkyListu(vrstvy), medze = medzeListu(l), okolo = vrstvy.filter(w => w.typ === 'kresba' && w.pohlad === v.id || w.id === v.id).flatMap(w => prekazkyListu([w]).ramy), kraj = [Math.min(r[0], ...okolo.map(o => o[0])) - MEDZERA, Math.max(r[2], ...okolo.map(o => o[2])) + MEDZERA], stred = (r[0] + r[2]) / 2, out = [];

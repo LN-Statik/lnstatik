@@ -16,8 +16,9 @@ import {STROP, OTVOR_STROPU} from './strop.js';
 import {STRESNE_OKNO} from './stresneOkno.js';
 import {PRUT} from './prut.js';
 import {SPOJ} from './spoj.js';
+import {STUZ} from './stuzenie.js';
 import {PATKA, ZDOSKA} from './zaklady.js';
 import {SDOSKA} from './stropDoska.js';
 
-export const VLASTNE = [STLP, NOSNIK, KOMIN, STROP, SDOSKA, OTVOR_STROPU, STRESNE_OKNO, PRUT, PATKA, ZDOSKA, SPOJ];
+export const VLASTNE = [STLP, NOSNIK, KOMIN, STROP, SDOSKA, OTVOR_STROPU, STRESNE_OKNO, PRUT, STUZ, PATKA, ZDOSKA, SPOJ];
 export const PRVKY = new Map(VLASTNE.map(x => [x.typ, x]));

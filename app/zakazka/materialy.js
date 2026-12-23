@@ -29,7 +29,11 @@ const MAT = {
   nenapadna: new THREE.MeshBasicMaterial(Object.assign({color: 0x9AA6B2, transparent: true, opacity: 0.05, depthWrite: false, toneMapped: false}, odsad)),      // pôdorys: doska alebo základ, ktorý sa dá vybrať, ale nezakryje nič pod sebou
   vyberOtvoru: new THREE.MeshBasicMaterial({color: 0xE4ECF7, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
 };
+// stuženie: každý druh svoju farbu ako na výkrese krovu (model/stuzenie.js), stlmenú
+const STUZENIE = {stuzDp: [0x5F8FCB, 0x35608F], stuzDd: [0xC46A5E, 0x8E3B32], stuzPd: [0xD29A4C, 0x9A6A22], stuzHp: [0x6FA878, 0x3F7248]};
+for (const [k, [f]] of Object.entries(STUZENIE)) MAT[k] = new THREE.MeshStandardMaterial(Object.assign({color: f, roughness: 0.85, metalness: 0}, odsad));
 const HRANA = {
+  ...Object.fromEntries(Object.entries(STUZENIE).map(([k, [, f]]) => [k, farbaCiary({color: f, toneMapped: false})])),
   stena: farbaCiary({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: farbaCiary({color: 0x6E675E}),
   strecha: farbaCiary({color: 0x737C87, transparent: true, opacity: 0.9, toneMapped: false}), drevo: farbaCiary({color: 0x9A8B75, toneMapped: false}), ocel: farbaCiary({color: 0x5E6F84, toneMapped: false}), beton: farbaCiary({color: 0x6E7173, toneMapped: false}), tehla: farbaCiary({color: 0x6B4236, toneMapped: false}), sklo: farbaCiary({color: 0x86B2E3, toneMapped: false}), vyberDreva: farbaCiary({color: 0x5A6472}), nadDreva: farbaCiary({color: 0xF0E2CA}), vyber: farbaCiary({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
   nad: farbaCiary({color: 0xC7DCFF}), ponuka: farbaCiary({color: 0xD9C6A2, transparent: true, opacity: 0.55, toneMapped: false}),      // nad = prvok pod kurzorom
@@ -49,6 +53,7 @@ const MAT2 = Object.assign({}, MAT, {
   tehla: new THREE.MeshBasicMaterial(Object.assign({color: 0xA96C58}, odsad, bez)), sklo: new THREE.MeshBasicMaterial(Object.assign({color: 0x5F93CC, transparent: true, opacity: 0.45, depthWrite: false}, odsad, bez)),
   kolizia: new THREE.MeshBasicMaterial(Object.assign({color: 0xC9584F}, odsad, bez)),      // len pôdorys: drevo v kolízii celé červené (22. 12. používateľ: „trošku to vyznač viac“)
 });
+for (const [k, [f]] of Object.entries(STUZENIE)) MAT2[k] = new THREE.MeshBasicMaterial(Object.assign({color: f}, odsad, bez));
 const HRANA2 = Object.assign({}, HRANA, {vyber: farbaCiary({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: farbaCiary(Object.assign({color: 0x667480}, bez)), pom: farbaCiary(Object.assign({color: 0x6A6862}, bez)),
   drevo: farbaCiary(Object.assign({color: 0xB08F5A}, bez))});      // teplý obrys dreva: sivý splýval so sivou pomúrnicou a väzník sa nad ňou zdal užší (22. 12. používateľ: „ako keby bola pomúrnica vtlačená do väzníka“)
       // obrys pomúrnice tmavší – v rohu vidno rozdelenie (22. 12.)

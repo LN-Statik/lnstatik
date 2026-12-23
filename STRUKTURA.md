@@ -58,12 +58,14 @@ app/
     text3d.js               text na ploche (textúra z plátna ostrá pri každom priblížení); písmo v app/spolocne/pismo.js
     lavy.js                 ľavá lišta: režimy Model / Spoje, čipy podlaží alebo použité značky spojov; karta Prvky · Hladiny (aktívne podlažie; oko · len tento · zámok)
     pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
+    pravyMurivo.js          panel murovanej steny: materiál, rady, veniec, preklady, základ
+    beton3d.js              betón, preklady, základy a murované stropy na ploche · oblastKurzora.js uzavretá plocha pod kurzorom (šrafa)
     lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)
     panel.js                okno nad plochou (panely aj Správca projektu): stmavenie, okno v strede, hlavička, ×, Esc, klik mimo
     spravca.js              Správca projektu: Projekt (údaje + nový projekt) · Otvoriť · Import · Umiestnenia · Licencie (len správca); bez projektu sa nedá zavrieť; verzia
     otvorit.js              karty Otvoriť (projekty .lns), Import (zákazka → .lns) a Umiestnenia (priečinky v PC)
     dolna.js                dolná lišta V2 (jeden panel, pevná šírka): Výber · režimy · nástroje režimu · pomôcky a pohľad
-    nastroje.js             zoznam nástrojov po režimoch (Stavba · Krov · Drevodom · Kresba · Kóty · Úpravy) – pre dolnú lištu aj príkazové pole
+    nastroje.js             zoznam nástrojov po režimoch (Stavba · Murivo · Krov · Drevodom · Stuženie · Kresba · Kóty · Úpravy) – pre dolnú lištu aj príkazové pole
     prikaz.js               príkazové pole hore na ploche (napíš nástroj, Enter)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     scena.js                pracovná plocha – jedna scéna (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
@@ -108,6 +110,16 @@ app/
     latovanie.js            laty, kontralaty a rošt zo skladby ako telesá v modeli
     strop.js                strop a otvor v strope ako prvky: typ, drevá, podpery, návrh pri kreslení; výlez medzi väzníkmi
     stropnice.js            rozloženie stropníc do obrysu: čelá, krajné, pri otvoroch, raster, výmeny
+    ── murovaný dom (rozhodnutia, čísla a zdroje: MUROVANY.md) – KNOW-HOW, časom na server
+    murivo.js               murovaná stena: materiál, veniec, preklady a základ ako časti steny, nosné steny, ich telesá · tvarnice.js materiály, hrúbky, moduly · veniec.js betón, výstuž, hmotnosť
+    preklady.js             preklad nad otvorom podľa materiálu, hrúbky steny a svetlosti (druh, kusy, dĺžka, uloženie, izolácia)
+    zaklady.js              základový pás pod stenou, pätka, základová doska; základová škára a nezámrzná hĺbka
+    stropDoska.js           murovaný strop: železobetónová doska alebo keramické nosníky s vložkami, veniec v hrúbke stropu
+    profily.js              oceľové profily a materiál nosníkov a stĺpov · otoceny.js obdĺžnik prvku otočený v pôdoryse (pätka, stĺp, otvor)
+    kontrolaMuriva.js       čo na murovanej stavbe nesedí a prečo · vykazMuriva.js výkaz muriva, prekladov, betónu a výstuže
+    ── stuženie väzníkov (druhy, čísla a zdroje: STUZENIA.md) – KNOW-HOW, časom na server
+    stuzenie.js             štyri druhy latiek (PZDP, DZDiag, PZDiag, PZHP) po väzníkoch, cez ktoré idú: miesto, dĺžky, nadviazanie, výpis, čo nesedí
+    kolizieLatiek.js        latky stuženia v priestore: prienik so stenou, iným drevom a medzi sebou
     obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
     podklad.js              čo je na čiare väzby nad ňou (strecha) a pod ňou (steny, pomúrnice)
@@ -151,11 +163,15 @@ app/
     kresbaTvary.js          oblúk, šrafa, pomocná, kóty (dĺžková, uhlová, polomer), popis, text, výšková kóta – čo sa z bodov kreslí
     typyCiar.js             typy čiar: vzory, značky, tvary (základné, stavba, terén, siete)
     srafy.js                šrafy materiálov podľa noriem (betón, murivo, drevo, izolácie, zemina, povrchy)
+    oblast.js               najmenšia uzavretá plocha okolo bodu (šrafa klikom dovnútra)
+    ── popisy prvkov (zvyklosti a zdroje: KRESBY.md)
+    oznacenie.js            aké označenie patrí prvku a jeho častiam (veniec, preklad, základ, stena, drevo, oceľ, stuženie)
+    kotvaPopisu.js          popis drží prvok: text sa prepíše po zmene modelu · miestoPopisu.js miesto bez prekrytia textov, kót a čiar
     pomurnica.js            pomúrnica ako samostatný prvok: naviazaná na stenu, po ručnej úprave vlastné kusy (posun, konce, rozdelenie, naviazanie späť)
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)
     zmazanie.js             zmazanie vybratých prvkov (steny, strechy, kusy pomúrnice) – jeden vlastník pre Delete aj tlačidlo
     vykresy/                výkresy – čisté výpočty: udaje.js (čo je v projekte, formáty, mierky, čiary) · zdroj.js → podorys.js, prvok.js, priestor.js (geometria pohľadu; zakryvanie.js poradie, body.js body na kótovanie)
-                            → pohlad.js, kresbaListu.js, tabulka.js (skladbyListu.js = skladby, doskyListu.js = nákres a výkaz dosiek, rezný plán), peciatka.js (tvary v mm papiera; styl.js vzhľad, pismo.js šírky textu, tvary.js) → list.js (vrstvy listu; miesto.js kam ich dať) → obrazovka alebo pdf.js
+                            → pohlad.js, kresbaListu.js, tabulka.js (skladbyListu.js = skladby, doskyListu.js = nákres a výkaz dosiek, rezný plán, murivoListu.js = vence, preklady, základy a šrafy stien, stuzenieListu.js = čiary, rezy a výpis stuženia, popiskyCiar.js = značky pozdĺž čiar bez prekrytia, popisyListu.js = popisy prvkov na liste, oblastListu.js = hranice šrafy klikom), peciatka.js (tvary v mm papiera; styl.js vzhľad, pismo.js šírky textu, tvary.js) → list.js (vrstvy listu; miesto.js kam ich dať) → obrazovka alebo pdf.js
   projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
     zadanie.js              zadanie projektu (údaje karty Projekt) – kontrola hodnôt, súčet tiaže skladby; bez hodnôt z noriem
     subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný
@@ -166,6 +182,7 @@ app/
     nastavenia.js           koliesko (len správca): Vitajte · Zariadenia (schváliť / zamietnuť / odobrať) · Skratky
   spolocne/
     okno.js                 vyskakovacie okno s formulárom (Zrušiť, Esc, klik mimo, chyba ako veta) – jediné pre celú appku
+    pisanka.js              políčko na písanie textu priamo v kresbe (plocha aj výkres)
     priecinok.js            priečinky v PC: Projekty a Projekty LNStatik (.lns) (pamätá IndexedDB), zákazky do hĺbky 3 + súbor .lns v nich
     ikonyK.js               farebné ikony kreslenia (sada zo starej appky, ako dáta)
     ikonyNastrojov.js       ikony nástrojov Stavba a Krov (dáta z 3D modelov, 24 × 24)
@@ -196,7 +213,7 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
   test/krov.test.mjs        klasický krov: výpočty, celé strechy bez kolízií, kreslenie v skúšobni (--vypocty = bez prehliadača) · krov-modely.mjs vymyslené domy
   test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty`
-  test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · uprava-steny.test.mjs priečniky, diagonály a úprava steny v 3D · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · ponuky.test.mjs rýchle kreslenie krovu (rad, valba, rovnaké miesta, aj v skúšobni) · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
+  test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · murivo.test.mjs murovaný dom · stuzenie.test.mjs latky stuženia · kresby.test.mjs čiary, šrafy, texty · popisy.test.mjs označenie prvkov a miesto popisov · skladby.test.mjs skladby · uprava-steny.test.mjs priečniky, diagonály a úprava steny v 3D · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · ponuky.test.mjs rýchle kreslenie krovu (rad, valba, rovnaké miesta, aj v skúšobni) · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
   test/diagnostika.test.mjs náhodné, opakovateľné ovládanie celej appky ([krokov] [semeno] [behov]); akcie diagnostika-akcie.mjs, vymyslené domy domy.mjs
   test/skusobna.mjs         celá obrazovka zákazky bez prihlásenia a servera (pre testy a snímky) · server.mjs lokálny server jadra
 tools/
@@ -215,7 +232,8 @@ server/                     STARÝ server (frozen) – drží databázu projekto
 
 ## Spoje (`SPOJE.md`)
 ```
-app/prvky/spoj.js          nástroj Spoj a jeho panel (rozhranie prvky.js) · oplastenie.js nástroj Opláštenie (klik na stenu alebo väzník)
+app/prvky/spoj.js          nástroj Spoj a jeho panel (rozhranie prvky.js) · oplastenie.js nástroj Opláštenie (klik na stenu alebo väzník) · stuzenie.js štyri nástroje stuženia
+app/prvky/material.js      materiál, profil a betón – riadky panela · murivo.js nástroje Veniec, Preklad, Základ · stropDoska.js murovaný strop · zaklady.js pätka a základová doska · plocha.js obrys kreslený bodmi · popis.js popis prvku
 app/model/spoj.js          prvok spoj: kód + drevá, ktoré spája (ide s nimi pri posune, kópii aj zrkadlení)
 app/spoje/
   sluzba.js                JEDINÝ vchod k výpočtu (Promise, samostatné vlákno, záloha na hlavnom)

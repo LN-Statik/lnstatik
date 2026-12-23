@@ -27,7 +27,11 @@ export const REZIMY = [
   {k: 'drevodom', n: 'Drevodom', p: 'drevené steny, okná, dvere, stropy', skupiny: [3, 5], N: [
     ['dstena', 'dstena', 'Drevená stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí; dvojklik na hotovú stenu = pohľad na jej rám', true], OKNO, DVERE,
     ['strop', 'strop', 'Strop', 'klikni dovnútra domu = celý strop; alebo dva protiľahlé rohy; šírka, Tab, výška = presný rozmer; smer a typ stropníc sú vpravo', true], OTVOR_STROPU, STLP, NOSNIK]},
-  {k: 'stuzenie', n: 'Stuženie', p: 'opláštenie doskami, stuženie väzníkov a stien', N: [
+  {k: 'stuzenie', n: 'Stuženie', p: 'stuženie väzníkov latkami, opláštenie doskami', skupiny: [4], N: [
+    ['stuzDp', 'stuzDp', 'Dolný pás', 'PZDP – ukáž na dolný pás väzníka a Enter = celý rad; alebo klikni prvý a posledný väzník; latka vpravo', true],
+    ['stuzDd', 'stuzDd', 'Kríže na diagonálach', 'DZDiag – ukáž na diagonálu a Enter = kríže medzi všetkými väzníkmi radu; alebo klikni prvý a posledný väzník', true],
+    ['stuzPd', 'stuzPd', 'Pozdĺžne diagonál', 'PZDiag – ukáž na diagonálu a Enter = celý rad; alebo klikni prvý a posledný väzník; Tab = latka zvrchu alebo zospodu', true],
+    ['stuzHp', 'stuzHp', 'Horný pás', 'PZHP – ukáž na horný pás a Enter = celý rad; alebo klikni prvý a posledný väzník; latka ide zospodu pásu', true],
     ['oplast', 'oplast', 'Opláštenie', 'klikni na stenu alebo väzník = dosky z tej strany; znova klik = zrušiť; Tab = obe strany; hrúbka, formát a sponky sú vpravo', true]]},
   {k: 'kresba', n: 'Kresba', p: 'čiary, tvary, šrafy', N: [
     ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter alebo Esc ukončí', true], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer', true],
