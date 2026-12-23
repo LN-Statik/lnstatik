@@ -12,11 +12,13 @@ import {noveId, PREDVOLENE} from '../model/vykresy/udaje.js';
 import {PAPIER} from '../model/vykresy/kresbaListu.js';
 import {klucBodu} from '../model/vykresy/body.js';
 import {zPapiera} from '../model/vykresy/pohlad.js';
+import {oblasti} from '../model/oblast.js';
+import {hraniceListu} from '../model/vykresy/oblastListu.js';
 import {DETAIL} from './akcie.js';
 
 const KROKY = {obdlznik: 2, kruh: 2, popis: 2, text: 1, vyska: 1, detail: 2}, mm = v => Math.round(v).toLocaleString('sk-SK');
 export const NASTROJE = [['kota', 'kota', 'Kóta', 'dva body v pohľade a poloha; ďalšie body = reťaz; Tab = smer; Esc ukončí'], ['vyska', 'vyska', 'Výšková kóta', 'klikni na bod v pohľade'], ['text', 'text', 'Text', 'bod, napíš text a Enter'], ['popis', 'popis', 'Popis', 'šípka, koleno, napíš text a Enter'],
-  ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter ukončí; číslo + Enter = dĺžka'], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy'], ['kruh', 'kruh', 'Kruh', 'stred a bod na obvode; číslo + Enter = polomer'], ['srafa', 'srafa', 'Šrafa', 'klikaj obrys; klik na prvý bod alebo Enter = hotovo']];
+  ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter ukončí; číslo + Enter = dĺžka'], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy'], ['kruh', 'kruh', 'Kruh', 'stred a bod na obvode; číslo + Enter = polomer'], ['srafa', 'srafa', 'Šrafa', 'klikni dovnútra uzavretej plochy = celá aj s otvormi; inde (alebo po zapnutí obrysu vpravo) klikaj obrys, klik na prvý bod alebo Enter = hotovo']];
 
 export function kresli(A, pisanie, CH) {
   let k = 'vyber', body = [], R = null, kurzor = null, znak = null, vod = [], pisane = '', posledny = null, retaz = [], smerRucne = null, zamok = null;      // R = pohľad alebo papier, na ktorom sa kreslí; retaz = id kót práve kreslenej reťaze
@@ -37,12 +39,20 @@ export function kresli(A, pisanie, CH) {
   // prvok z bodov a kurzora (náhľad aj výsledok)
   function prvok(B, K, t = 'Text') {
     if (k === 'vyska') { const v = R.druh === 'prvok' ? K[1] : A.Z().pd(R.pd).z; return styl({typ: 'vyska', body: [K], v: Math.round(v)}); }
-    const p = tvarKresby(k, B, K, t); if (!p) return null; if (p.typ === 'srafa') Object.assign(p, A.volby.srafa); if (p.typ === 'text') p.u = 0; return styl(p);
+    const p = tvarKresby(k, B, K, t); if (!p) return null; if (p.typ === 'srafa') srafou(p); if (p.typ === 'text') p.u = 0; return styl(p);
+  }
+  const srafou = p => { Object.assign(p, A.volby.srafa); delete p.tvar; return p; };
+  // šrafa klikom dovnútra: uzavretá plocha pod kurzorom (skutočná poloha, nie chytený bod); inde sa kreslí obrys. Hranice raz po zmene listu
+  let hranice = null;
+  function plnaSrafa() {
+    if (k !== 'srafa' || body.length || !R || !posledny || A.volby.srafa.tvar !== 'plocha') return null; const v = naPohlade() ? R : null, kl = (v ? v.id : '') + '|' + A.verzia();
+    if (!hranice || hranice.kl !== kl) hranice = {kl, O: oblasti(hraniceListu(v && A.G(v), v, A.l().prvky.filter(p => (p.pd || null) === (v ? v.id : null)).map(p => (A.vrstva(p.id) || {}).p || p), v && v.druh === 'podorys' ? A.Z().m.prvky.filter(p => p.typ === 'stena' && p.otvory && A.Z().pd(p.pd) === A.Z().pd(v.pd)) : []))};
+    const O = hranice.O.najdi(zPapiera(R, A.zPx(...A.px(posledny)))); return O && styl(srafou({typ: 'srafa', body: O.body, ...(O.diery.length ? {diery: O.diery} : {})}));
   }
   const ulozPrvok = p => { const q = {...p, pd: pd()}, g = G(); if (g && (p.typ === 'popis' || p.typ === 'vyska' || p.typ === 'text')) q.kl = [klucBodu(g, q.body[0])]; let id; A.zmen(l => { id = noveId(l.prvky, 'k'); l.prvky.push({id, ...q}); }); return id; };
   function hotovo(p) { if (p) ulozPrvok(p); const kk = k; reset(); k = kk; obnov(); }
   function daj(K) {
-    pisane = '';
+    pisane = ''; const plna = plnaSrafa(); if (plna) return hotovo(plna);
     if (k === 'kota') { if (retaz.length || body.length === 2) { let id = null; const dalej = retaz.length ? K : body[1]; A.zmen(l => { id = pridajKotu(l, K); }); if (id) { retaz.push(id); smerRucne = null; body = [dalej]; } return obnov(); } if (body.length && dlzka(odcitaj(K, body[0])) < 1) return; body.push(K); return obnov(); }
     if (k === 'detail') { if (!body.length) { body = [K]; return obnov(); } const v = R, o = A.volby.detail, a = body[0], r = o === 'kruh' ? dlzka(odcitaj(K, a)) : 0, c = o === 'kruh' ? [a[0] - r, a[1] - r, a[0] + r, a[1] + r] : [Math.min(a[0], K[0]), Math.min(a[1], K[1]), Math.max(a[0], K[0]), Math.max(a[1], K[1])]; if (Math.min(c[2] - c[0], c[3] - c[1]) / v.m < DETAIL.najmensi) return; reset(); A.zapni('vyber'); return A.akcie.vlozDetail(v, c, o === 'kruh'); }
     if (body.length && dlzka(odcitaj(K, body[body.length - 1])) < 1) return;
@@ -56,12 +66,12 @@ export function kresli(A, pisanie, CH) {
     if (k === 'vyber' || !R || !kurzor || pisanie.otvorene()) { if (!pisanie.otvorene()) A.nahlad(null); return; }
     if (k === 'kota') { if (!retaz.length && body.length < 2) return A.nahlad(body.length ? l => l.prvky.push(styl({id: 'k0', typ: 'ciara', body: [body[0], kurzor], zavreta: false, pd: R.id, hrubka: null})) : null); return A.nahlad(l => { pridajKotu(l, kurzor); }); }
     if (k === 'detail') { if (!body.length) return A.nahlad(null); const a = body[0]; return A.nahlad(l => l.prvky.push({...styl(A.volby.detail === 'kruh' ? {typ: 'kruh', s: a, r: Math.max(1, dlzka(odcitaj(kurzor, a)))} : tvarKresby('obdlznik', [a], kurzor)), id: 'k0', pd: R.id})); }
-    const p = prvok(body, kurzor); A.nahlad(p && (p.typ !== 'kruh' || p.r >= 1) ? l => l.prvky.push({...p, id: 'k0', pd: pd()}) : null);
+    const p = plnaSrafa() || prvok(body, kurzor); A.nahlad(p && (p.typ !== 'kruh' || p.r >= 1) ? l => l.prvky.push({...p, id: 'k0', pd: pd()}) : null);
   }
   return {
     zapni(n) { pisanie.zavri(); k = n; reset(); obnov(); }, pokracuj(p) { k = 'kota'; reset(); R = A.prvok(p.pd); retaz = rad(A.l().prvky, p.id); body = [p.body[1].slice()]; obnov(); },
     pohyb(ev) { posledny = ev; if (pisanie.otvorene()) return; if (retaz.length && !A.l().prvky.some(p => retaz.includes(p.id))) reset(); if (!body.length && !retaz.length) R = rovina(...A.px(ev)); kurzor = R ? bod(ev) : null; obnov(); },
-    klik(ev) { if (pisanie.otvorene()) return pisanie.potvrd(); if (!body.length && !retaz.length) R = rovina(...A.px(ev)); if (!R) return; kurzor = bod(ev); daj(kurzor); },
+    klik(ev) { posledny = ev; if (pisanie.otvorene()) return pisanie.potvrd(); if (!body.length && !retaz.length) R = rovina(...A.px(ev)); if (!R) return; kurzor = bod(ev); daj(kurzor); },
     klaves(ev) {
       if (k === 'vyber') return false; if ((ev.key === 'Shift' || ev.key === 'Control') && posledny) { zamok = ev.key === 'Shift' ? 'x' : 'y'; if (R) { kurzor = bod(posledny); obnov(); } return true; }
       if (ev.key === 'Tab' && k === 'kota' && body.length === 2 && kurzor) { const T = ['h', 'v', 'z'], p = polohaKoty(kurzor); smerRucne = T[(T.indexOf(p.smer) + 1) % 3]; if (posledny) kurzor = bod(posledny); obnov(); return true; }
@@ -72,7 +82,7 @@ export function kresli(A, pisanie, CH) {
     },
     pustene(ev) { if ((ev.key === 'Shift' || ev.key === 'Control') && zamok) { zamok = null; if (posledny && R && k !== 'vyber') { kurzor = bod(posledny); obnov(); } } },
     ukonci() { if (pisanie.otvorene()) { pisanie.zavri(); reset(); obnov(); return true; } if (ukonciTah()) return true; if (body.length || retaz.length) { const kk = k; reset(); k = kk; obnov(); return true; } return false; },
-    znacky() { if (!R || !kurzor || k === 'vyber') return []; const q = b => obr(b).map(v => v.toFixed(1)).join(' '); return [...vod.map(([a, b]) => s('path', {d: `M${q(a)}L${q(b)}`, class: 'vk-vod'})), ...(retaz.length ? [] : body.map(b => s('circle', {cx: obr(b)[0], cy: obr(b)[1], r: 3, class: 'vk-bod'}))), znak ? znackaRezu(znak, obr(kurzor)) : null].filter(Boolean); },
+    znacky() { if (!R || !kurzor || k === 'vyber') return []; const q = b => obr(b).map(v => v.toFixed(1)).join(' '); return [...vod.map(([a, b]) => s('path', {d: `M${q(a)}L${q(b)}`, class: 'vk-vod'})), ...(retaz.length ? [] : body.map(b => s('circle', {cx: obr(b)[0], cy: obr(b)[1], r: 3, class: 'vk-bod'}))), znak && !plnaSrafa() ? znackaRezu(znak, obr(kurzor)) : null].filter(Boolean); },
     tip() { if (k === 'vyber' || pisanie.otvorene()) return ''; if (!R) return potrebujePohlad() ? 'klikni do pohľadu' : ''; if (!kurzor || !body.length) return ''; if (pisane) return pisane + ' mm'; const a = body[body.length - 1], j = R === PAPIER ? 1 / PAPIER.m : 1;
       if (k === 'kota' && body.length === 2 && !retaz.length) return mm(odstup(polohaKoty(kurzor)) / R.m) + ' mm od obrysu'; if (k === 'detail' || k === 'text') return ''; const L = dlzka(odcitaj(kurzor, a)) * j; return (j === 1 ? mm(L) : (Math.round(L * 10) / 10).toLocaleString('sk-SK')) + ' mm'; },
   };

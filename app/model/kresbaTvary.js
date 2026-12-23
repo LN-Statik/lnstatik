@@ -8,13 +8,13 @@
 //   pomocna {body: [a, b]} – nekonečná priamka            kota {body: [a, b, poloha], smer: 'h' | 'v' | 'z' (vodorovná, zvislá, zarovnaná), os? (pevný smer zarovnanej reťaze)}
 //   kotaU {body: [vrchol, rameno 1, rameno 2, poloha]}    kotaR {body: [stred, bod na obvode]}
 //   popis {body: [šípka, koleno], t} (prvý riadok nad čiarou, ďalšie pod ňou)   text {body: [bod], t, u (°)}   (\n v texte = nový riadok)   vyska {body: [bod], v (mm)}
-// Vlastník: tento súbor; zvonka TVARY (typ → počet bodov; 0 = ľubovoľne), RIADOK (výška riadka × písmo), riadky(t), tvar(p, sirka?), osKoty(p), castiKoty(p, sirka?), kruhZ3(a, m, e), textVysky(v), sirkaTextu(t, vp); sirka = šírka textu iným písmom (výkresy).
-import {sirkaPisma} from '../spolocne/pismo.js';
+// Vlastník: tento súbor; zvonka TVARY (typ → počet bodov; 0 = ľubovoľne), riadky(t), tvar(p, sirka?), osKoty(p), castiKoty(p, sirka?), kruhZ3(a, m, e), textVysky(v), sirkaTextu(t, vp); sirka = šírka textu iným písmom (výkresy).
+import {sirkaPisma, RIADOK} from '../spolocne/pismo.js';
 import {ciarySrafy, hustotaSrafy} from './srafy.js';
 
 const D = Math.PI / 180, POMOCNA_L = 500000;      // pomocná priamka: ±500 m (na obrazovke „nekonečná“)
 export const TVARY = {obluk: 3, srafa: 0, pomocna: 2, kota: 3, kotaU: 4, kotaR: 2, popis: 2, text: 1, vyska: 1};
-export const RIADOK = 1.35, riadky = t => String(t == null ? '' : t).split('\n');
+export const riadky = t => String(t == null ? '' : t).split('\n');
 const pl = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], od = (a, b) => [a[0] - b[0], a[1] - b[1]], sk = (a, b) => a[0] * b[0] + a[1] * b[1];
 const jedn = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; }, kol = v => [-v[1], v[0]];
 const mm = v => Math.round(v).toLocaleString('sk-SK');

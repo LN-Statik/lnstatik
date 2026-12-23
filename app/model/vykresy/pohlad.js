@@ -1,6 +1,6 @@
 // Pohľad na liste: geometria roviny (zdroj.js) v mierke 1 : m ako tvary v mm papiera okolo bodu o (kde na papieri leží počiatok roviny) a operácie s pohľadom – mierka, posun, výrez, obsah pod výrezom.
 //   Mierka je pevná: mení ju len zmenMierku; výrez ani posun ju nezmenia. Pri zmene mierky ostane na mieste stred výrezu a kresba viazaná na pohľad ide s ním (kóty mimo obrysu si držia odstup na papieri).
-// Vlastník: tento súbor (čisté výpočty); zvonka naPapier(v, bod), zPapiera(v, bod), vyrezPohladu(G, v) → [x0, y0, x1, y1] (mm modelu), ramPohladu(G, v) → to isté na papieri, tvaryPohladu(Z, V, v) → {T (vnútri výrezu, okolo o), druhy, G} | {chyba}, tvaryNavrchu(G, V, v, výrez, {retaze, detaily}) → [tvary], orezava(v) (výrez sa oreže),
+// Vlastník: tento súbor (čisté výpočty); zvonka naPapier(v, bod), zPapiera(v, bod), vyrezPohladu(G, v) → [x0, y0, x1, y1] (mm modelu), ramPohladu(G, v) → to isté na papieri, tvaryPohladu(Z, V, v) → {T (vnútri výrezu, okolo o), druhy, G} | {chyba}, tvaryNavrchu(G, V, v, výrez, {retaze, detaily}) → [tvary], orezava(v) (výrez sa oreže), vidno(kus, v, Set skrytých) (kus sa na pohľade kreslí),
 //   zmenMierku(l, v, m, G), posunPohlad(v, d), posunObsah(v, d, G), zmenVyrez(v, c) (d = mm papiera, c = mm modelu), najblizsiaMierka(potrebná) → mierka zo zoznamu.
 import {pomocneKot, vyrovnaj} from '../koty.js';
 import {osKoty} from '../kresbaTvary.js';
@@ -15,7 +15,7 @@ import {MIERKY, PREDVOLENE} from './udaje.js';
 
 const r2 = v => Math.round(v * 1000) / 1000, OKOLO_STIEN = 4;      // mm na papieri: značky obvodových stien sú zvonka, patria do pohľadu
 export const naPapier = (v, [x, y]) => [v.o[0] + x / v.m, v.o[1] + y / v.m], zPapiera = (v, [x, y]) => [(x - v.o[0]) * v.m, (y - v.o[1]) * v.m];
-const vidno = (k, v, skry) => !skry.has(k.druh) && !(k.znacka && skry.has(k.znacka.druh)) && (!k.nad || !!v.nad);      // značka zmizne aj s prvkom, ktorému patrí
+export const vidno = (k, v, skry) => !skry.has(k.druh) && !(k.znacka && skry.has(k.znacka.druh)) && (!k.nad || !!v.nad);      // značka zmizne aj s prvkom, ktorému patrí
 export function vyrezPohladu(G, v) {
   if (v.c) return v.c; if (G.vyrez) return G.vyrez; const skry = new Set(v.skry), K = G.kusy.filter(k => vidno(k, v, skry)), o = K.reduce((o, k) => k.o ? spoj(o, k.o) : o, null) || [0, 0, 1000, 1000];
   const e = K.some(k => k.znacka && k.znacka.p.typ === 'stena') ? OKOLO_STIEN * v.m : 0; return [o[0] - e, o[1] - e, o[2] + e, o[3] + e];

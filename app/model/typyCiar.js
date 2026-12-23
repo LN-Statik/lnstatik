@@ -79,14 +79,16 @@ function useky({B, zav}) {
   return rohy.map((r, i) => { const e = rohy[(i + 1) % rohy.length] + (i + 1 === rohy.length ? n : 0); return {P: Array.from({length: e - r + 1}, (_, j) => P[(r + j) % n]), zav: false}; });
 }
 // miesto na ceste: s po nej, k doľava; čiara cez zlomy oblúka dostane aj jeho body
-function naCeste({P, zav}) {
+function naCeste({P, zav}, okolo) {      // okolo = ako blízko zlomu sa smer plynule mení (značka pri posune neskočí na smer vedľajšieho úseku)
   const D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = D[D.length - 1], N = P.slice(1).map((q, i) => { const e = odcitaj(q, P[i]), l = D[i + 1] - D[i] || 1; return [e[0] / l, e[1] / l]; });
   const usek = s => { let a = 0, b = N.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (D[m] <= s) a = m; else b = m - 1; } return a; }, vrchol = i => { const u = N[Math.max(0, i - 1)], v = N[Math.min(N.length - 1, i)], x = -(u[1] + v[1]), y = u[0] + v[0], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
-  const bod = ([s, k]) => { const i = usek(Math.max(0, Math.min(L, s))), u = N[i], d = s - D[i]; return [P[i][0] + u[0] * d - u[1] * k, P[i][1] + u[1] * d + u[0] * k]; };
-  return {L, zav, bod, smer: s => N[usek(s)], ciara(Q) { const out = [bod(Q[0])]; for (let i = 1; i < Q.length; i++) { const [a, b] = [Q[i - 1], Q[i]]; if (b[0] > a[0]) for (let j = usek(a[0]) + 1; j < P.length - 1 && D[j] < b[0] - 1e-9; j++) if (D[j] > a[0] + 1e-9) { const k = a[1] + (b[1] - a[1]) * (D[j] - a[0]) / (b[0] - a[0]), n = vrchol(j); out.push([P[j][0] + n[0] * k, P[j][1] + n[1] * k]); } out.push(bod(b)); } return out; }};
+  const naUseku = i => N[zav ? (i + N.length) % N.length : i], priZlome = (u, v, t) => { const x = (u[0] + v[0]) / 2 * (1 - t) + u[0] * t, y = (u[1] + v[1]) / 2 * (1 - t) + u[1] * t, l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+  const smer = s => { const i = usek(Math.max(0, Math.min(L, s))), u = N[i], l = D[i + 1] - D[i], h = Math.min(okolo, l / 2), a = s - D[i], b = D[i + 1] - s, pred = naUseku(i - 1), za = naUseku(i + 1); return pred && a < h ? priZlome(u, pred, Math.max(0, a / h)) : za && b < h ? priZlome(u, za, Math.max(0, b / h)) : u; };
+  const bod = ([s, k]) => { const i = usek(Math.max(0, Math.min(L, s))), u = N[i], d = s - D[i], v = k ? smer(s) : u; return [P[i][0] + u[0] * d - v[1] * k, P[i][1] + u[1] * d + v[0] * k]; };
+  return {L, zav, bod, smer, ciara(Q) { const out = [bod(Q[0])]; for (let i = 1; i < Q.length; i++) { const [a, b] = [Q[i - 1], Q[i]]; if (b[0] > a[0]) for (let j = usek(a[0]) + 1; j < P.length - 1 && D[j] < b[0] - 1e-9; j++) if (D[j] > a[0] + 1e-9) { const k = a[1] + (b[1] - a[1]) * (D[j] - a[0]) / (b[0] - a[0]), n = vrchol(j); out.push([P[j][0] + n[0] * k, P[j][1] + n[1] * k]); } out.push(bod(b)); } return out; }};
 }
 export function ciaryTypu(k, cesty, mierka, najviac = 20000) {
-  const C = cesty.flatMap(c => useky(c).map(u => ({...naCeste(u), von: c.zav && plocha(c.B) < 0 ? -1 : 1}))), per = opakovanie(k) * mierka, V = typCiary(k)[3], casti = Array.isArray(V) ? V.length : {slucky: 20, ruka: 12, oblacik: 8, retiazka: 14}[V.tvar] || 4; if (per && C.reduce((s, c) => s + c.L, 0) / per * casti > najviac) return null;
+  const C = cesty.flatMap(c => useky(c).map(u => ({...naCeste(u, 2 * mierka), von: c.zav && plocha(c.B) < 0 ? -1 : 1}))), per = opakovanie(k) * mierka, V = typCiary(k)[3], casti = Array.isArray(V) ? V.length : {slucky: 20, ruka: 12, oblacik: 8, retiazka: 14}[V.tvar] || 4; if (per && C.reduce((s, c) => s + c.L, 0) / per * casti > najviac) return null;
   const out = {ciary: [], plochy: []}, m = q => q.map(([s, y]) => [s * mierka, y * mierka]);
   for (const c of C) { if (c.L < 1e-6) continue; const T = tvarCiary(k, c.L / mierka, c.zav), zn = V.tvar === 'oblacik' ? c.von : 1, o = zn < 0 ? q => q.map(([s, y]) => [s, -y]) : q => q; for (const q of T.L) out.ciary.push(c.ciara(o(m(q)))); for (const q of T.P || []) out.plochy.push(c.ciara([...m(q), m(q)[0]]).slice(0, -1));
     // značky: písmená vždy čitateľné zľava doprava, čiarky terénu vždy nadol; ostatné v smere kreslenia (vpravo od neho)

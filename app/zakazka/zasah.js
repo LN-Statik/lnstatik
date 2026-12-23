@@ -1,8 +1,9 @@
-// Čo je na obrazovke pod kurzorom a vo výberovom okne (px) – kresba podľa vzdialenosti od čiary, okno podľa obrysov prvkov (v 3D podľa ich telies).
-// Vlastník: tento súbor; zvonka zasah({SC, S, Z, m3, plocha, vybrane}) → {prvokPod(ev) → id | null (kresba, potom telesá), telesoPod(ev) → id | null, prvkyVOkne([x0, y0, x1, y1], dotyk) → [id…]}.
+// Čo je na obrazovke pod kurzorom a vo výberovom okne (px) – kresba podľa vzdialenosti od čiary, šrafa v celej svojej ploche (stena alebo stĺp pod ňou má prednosť, ďalší klik na to isté vyberie šrafu; nad strechou a stropom vyhráva šrafa), okno podľa obrysov prvkov (v 3D podľa ich telies).
+// Vlastník: tento súbor; zvonka zasah({SC, S, Z, m3, plocha, vybrane}) → {prvokPod(ev) → id | null (kresba, telesá, šrafa), telesoPod(ev) → id | null, prvkyVOkne([x0, y0, x1, y1], dotyk) → [id…]}.
 import * as THREE from '../vendor/three.module.min.js';
 import {jeKresba, druhKresby, ciaryKresby} from '../model/kresba.js';
 import {telesaStien} from '../model/steny.js';
+import {vObryse, plocha as plochaB} from '../model/rovina.js';
 import {plochyStrechy, jePlocha, rozlozPlochu} from '../model/strecha.js';
 import {jePom, rozlozId} from '../model/pomurnica.js';
 import {jeOtvor} from '../model/otvory.js';
@@ -17,12 +18,18 @@ export function zasah({SC, S, Z, m3, plocha, vybrane}) {
   // kresba pod kurzorom: najbližšia čiara do PRICHYT_PX na obrazovke
   function kresbaPod(ev) {
     const r = plocha.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top; let naj = PRICHYT_PX, id = null;
-    for (const p of S.p.model.prvky) { if (!jeKresba(p) || !Z.vybratelny(p, druhKresby(p))) continue; const z = pdId(p.pd).z;
+    for (const p of S.p.model.prvky) { if (!jeKresba(p) || p.typ === 'srafa' || !Z.vybratelny(p, druhKresby(p))) continue; const z = pdId(p.pd).z;
       for (const [B, zav] of ciaryKresby(p, true)) { const O = B.map(b => SC.naObrazovku(v3(b, z)));
       for (let i = 0; i < O.length - (zav ? 0 : 1); i++) { const a = O[i], b = O[(i + 1) % O.length], e = [b[0] - a[0], b[1] - a[1]], L2 = e[0] * e[0] + e[1] * e[1] || 1, t = Math.max(0, Math.min(1, ((mx - a[0]) * e[0] + (my - a[1]) * e[1]) / L2)), d = Math.hypot(mx - a[0] - e[0] * t, my - a[1] - e[1] * t);
         if (d < naj) { naj = d; id = p.id; } } } }
     return id;
   }
+  // šrafa, v ktorej ploche kurzor je (najmenšia); v dierach nie
+  function srafaPod(ev) {
+    let naj = null; for (const p of S.p.model.prvky) { if (p.typ !== 'srafa' || !Z.vybratelny(p, 'srafa')) continue; const b = SC.bodNaRovine(ev, pdId(p.pd).z * M); if (!b) continue; const q = [b.x / M, b.y / M]; if (!vObryse(p.body, q) || (p.diery || []).some(D => vObryse(D, q))) continue; const m2 = Math.abs(plochaB(p.body)); if (!naj || m2 < naj.m2) naj = {id: p.id, m2}; } return naj && naj.id;
+  }
+  const NAD_SRAFOU = new Set(['strecha', 'strop']);      // v pôdoryse priesvitné, šrafa pod nimi má prednosť
+  function podSrafou(ev) { const id = telesoPod(ev), p = id && S.p.model.prvky.find(x => x.id === (jePlocha(id) ? rozlozPlochu(id).strecha : id)); const navrchu = id && (SC.aktualnyPohlad() === '3d' || !p || !NAD_SRAFOU.has(p.typ)); return navrchu && !(vybrane.size === 1 && vybrane.has(id)) ? id : srafaPod(ev) || id; }
   // v 2D má stena prednosť pred priesvitnou strechou nad ňou. Pomúrnica (vo vrchu steny): v 3D má prednosť pred stenou;
   // v 2D leží v strede steny – klik vyberie stenu, ďalší klik na tú istú (jedinú vybratú) stenu vyberie jej pomúrnicu
   // drevo krovu je v pôdoryse úzke – chytí sa aj kúsok vedľa; v 3D má drevo prednosť pred strešnou rovinou nad ním
@@ -66,5 +73,5 @@ export function zasah({SC, S, Z, m3, plocha, vybrane}) {
     const RB = [[R[0], R[1]], [R[2], R[1]], [R[2], R[3]], [R[0], R[3]]], osi = [[1, 0], [0, 1]].concat(B.map((p, i) => { const q = B[(i + 1) % B.length]; return [q[1] - p[1], p[0] - q[0]]; }));
     return osi.every(([ax, ay]) => { const pr = P => P.map(([x, y]) => x * ax + y * ay), a = pr(B), b = pr(RB); return Math.max(...a) >= Math.min(...b) && Math.max(...b) >= Math.min(...a); });
   }
-  return {prvokPod: ev => kresbaPod(ev) || telesoPod(ev), telesoPod, prvkyVOkne};
+  return {prvokPod: ev => kresbaPod(ev) || podSrafou(ev), telesoPod, prvkyVOkne};
 }

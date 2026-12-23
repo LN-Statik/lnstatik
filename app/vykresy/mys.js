@@ -12,14 +12,16 @@ import {cielePohladu, prichyt} from '../model/vykresy/miesto.js';
 import {rohyTextu, naUsecke} from '../model/vykresy/tvary.js';
 import {vnutri} from '../model/vykresy/zakryvanie.js';
 import {PAPIER} from '../model/vykresy/kresbaListu.js';
+import {vObryse} from '../model/rovina.js';
 
 const DOSAH = 6, UCHOP = 8, POHYB = 4, CHYT = 7, KRAJ = 5;      // px: zásah kresby, úchopu, začiatok ťahania, prichytenie; najmenší výrez v mm papiera
 const mm = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK');
 const vRame = ([x, y], r, o = 0) => x >= r[0] - o && x <= r[2] + o && y >= r[1] - o && y <= r[3] + o;
-// kresba podľa vzdialenosti od čiar a textov, ostatné podľa obdĺžnika; navrchu pečiatka, tabuľky, kresba, potom najmenší pohľad pod kurzorom
+// kresba podľa vzdialenosti od čiar a textov, ostatné podľa obdĺžnika; navrchu pečiatka, tabuľky, kresba, potom šrafa v celej svojej ploche a najmenší pohľad pod kurzorom
 export function vZasahu(A, px, py) {
-  const P = A.zPx(px, py), o = DOSAH / A.k(), L = [...A.vrstvy()].reverse(); for (const w of L) { if (w.typ === 'ram' || w.typ === 'pohlad' || !vRame(P, w.ram, o)) continue; if (w.typ !== 'kresba') return w; const q = [P[0] - w.o[0], P[1] - w.o[1]];
+  const P = A.zPx(px, py), o = DOSAH / A.k(), L = [...A.vrstvy()].reverse(); for (const w of L) { if (w.typ === 'ram' || w.typ === 'pohlad' || !vRame(P, w.ram, o)) continue; if (w.typ !== 'kresba') return w; if (w.p && w.p.typ === 'srafa') continue; const q = [P[0] - w.o[0], P[1] - w.o[1]];
     if (w.T.some(t => t.t != null ? vnutri([rohyTextu(t)], q, 0) : t.w > 0 && t.cesty.some(B => B.some((a, i) => i ? naUsecke(B[i - 1], a, q)[1] <= o : t.zav && naUsecke(B[B.length - 1], a, q)[1] <= o)))) return w; }
+  for (const w of L) if (w.typ === 'kresba' && w.p && w.p.typ === 'srafa' && vRame(P, w.ram, o)) { const q = zPapiera(w.p.pd ? A.prvok(w.p.pd) || PAPIER : PAPIER, P); if (vObryse(w.p.body, q) && !(w.p.diery || []).some(D => vObryse(D, q))) return w; }
   const plocha = w => (w.ram[2] - w.ram[0]) * (w.ram[3] - w.ram[1]); return L.filter(w => w.typ === 'pohlad' && (vRame(P, w.ram, o) || (w.nazov && w.nazov.some(t => vnutri([rohyTextu(t)], [P[0] - w.o[0], P[1] - w.o[1]], 0))))).sort((a, b) => plocha(a) - plocha(b))[0] || null;
 }
 

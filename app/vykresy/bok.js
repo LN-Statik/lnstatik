@@ -12,7 +12,7 @@ import {TABULKY} from '../model/vykresy/tabulka.js';
 import {plochyListu, menoPlochy} from '../model/vykresy/doskyListu.js';
 import {CIARY, FORMATY, POLIA, rozmer} from '../model/vykresy/udaje.js';
 import {hrubka} from '../model/vykresy/kresbaListu.js';
-import {text, cisla, prepinac, cipy, tlacidlo, dalsie, vyberZo} from './riadky.js';
+import {text, textRiadky, cisla, prepinac, cipy, tlacidlo, dalsie, vyberZo} from './riadky.js';
 import {vyberLogo} from './uloz.js';
 
 const RYCHLE = [5, 10, 20, 25, 50, 75, 100, 200], REZ = 1000, FARBY = ['#000000', '#5F6670', '#C22F38', '#8A6D12', '#217A5C', '#2456B8', '#6A4FB3'];      // farby na biely papier
@@ -59,7 +59,7 @@ export function bok(A) {
   const pismo = (vp, zmen) => cisla('Výška písma', [['výška písma', vp, v => zmen(q => { q.vp = v; }), 0.5, 100]]);
   function panelKresby(P) {
     const ids = P.map(p => p.id), {V} = A.polia(), sp = f => spolocne(P, f), zmen = fn => A.zmen(l => l.prvky.filter(q => ids.includes(q.id)).forEach(q => fn(q, l))), p = P[0], jeden = P.length === 1, srafy = P.every(q => q.typ === 'srafa'), out = [jeden ? nadpis(NAZOV[p.typ] || 'Kresba') : nadpis('Vybraté', String(P.length))];
-    if (jeden && (p.typ === 'text' || p.typ === 'popis')) out.push(text('Text', p.t, '', t => t && zmen(q => { q.t = t; }), {'data-text': ''})); if (jeden && A.vrstva(p.id) && A.vrstva(p.id).stratena) out.push(h('p', {trieda: 'rp-kol'}, 'Bod, ktorý kóta merala, v modeli už nie je.'));
+    if (jeden && (p.typ === 'text' || p.typ === 'popis')) out.push(textRiadky('Text', p.t, t => t && zmen(q => { q.t = t; }), {'data-text': ''})); if (jeden && A.vrstva(p.id) && A.vrstva(p.id).stratena) out.push(h('p', {trieda: 'rp-kol'}, 'Bod, ktorý kóta merala, v modeli už nie je.'));
     out.push(...ST.riadkyStylu({hrubka: sp(q => hrubka(q, V)), farba: sp(q => q.farba), ciara: sp(q => q.ciara), mierka: sp(q => q.mierka)}, zmen, srafy)); if (P.every(q => S_TEXTOM.has(q.typ))) out.push(pismo(sp(q => q.vp == null ? V.pismo[0] : q.vp), zmen));
     if (srafy) out.push(...ST.castSrafy({vzor: sp(q => q.vzor), roz: sp(q => q.roz), uhol: sp(q => q.uhol)}, zmen)); if (P.some(q => q.hrubka != null || (q.vp != null && S_TEXTOM.has(q.typ)))) out.push(tlacidlo('Podľa výkresu', () => zmen(q => { q.hrubka = null; q.vp = null; }), {'data-podla-vykresu': ''}));
     out.push(ST.druhaStrana(P, zmen)); if (!jeden) return out; const R = p.pd ? A.prvok(p.pd) : null, w = A.vrstva(p.id), q = (w && w.p) || p;
