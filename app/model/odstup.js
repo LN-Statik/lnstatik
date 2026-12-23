@@ -1,7 +1,7 @@
 // Čo je pri komíne: ktoré drevá sú bližšie ako jeho odstup alebo idú cezeň – v pôdoryse, v rozsahu výšok komína.
 // Vlastník: tento súbor (čistý výpočet); zvonka drevaPri(komín, V, najviac = odstup) → [{x (prvok), d (drevo), v (vzdialenosť), krokva (krokva alebo námetková, ktorú preruší výmena)}], V = drevaModelu(…); komín, ktorý v ňom ešte nie je (práve sa kreslí), sa berie na celú výšku.
 import {odcitaj, skalar, orez} from './rovina.js';
-import {podorysDosky, vzdialenost} from './podorys.js';
+import {podorysDosky, vzdialenost} from './podorysDreva.js';
 import {obrysKomina} from './otvorStrechy.js';
 import {predpona} from './druhy.js';
 
