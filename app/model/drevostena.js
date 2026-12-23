@@ -29,6 +29,8 @@ export function vonkajsia(w, steny) {
 }
 
 let pamat = [];      // posledné výsledky (rovnaké steny sa pri pohybe kurzora pýtajú viackrát: plocha, kolízie, panel)
+// rám jednej steny: pri ťahaní sa mení len tá, s ktorou sa hýbe – ostatné si nechajú svoje drevá (aj hotový tvar na ploche)
+const RAMY = new Map(), NAJVIAC = 400; function spomen(kluc, spocitaj) { let r = RAMY.get(kluc); if (r) RAMY.delete(kluc); else r = spocitaj(); RAMY.set(kluc, r); if (RAMY.size > NAJVIAC) RAMY.delete(RAMY.keys().next().value); return r; }
 export function ramy(prvky, typy, podlazia) {
   const steny = prvky.filter(p => p.typ === 'stena'); if (!steny.some(jeDrevena)) return [];
   const kluc = JSON.stringify([steny, (typy || []).filter(t => /^DS/.test(t.id)), podlazia]), je = pamat.find(x => x.kluc === kluc); if (je) return je.R.map((x, i) => ({...x, p: steny[je.I[i]]}));
@@ -45,11 +47,11 @@ function ram(w, {T, K, D, steny, typy, podlazia}) {
   const styky = D.filter(q => q !== w && q.pd === w.pd).flatMap(q => ['a', 'b'].map(k => { const e = K.get(q)[k]; return e.o.includes(w) && (e.druh === 'styk' || e.druh === 'roh' && e.kO && !e.dlha) ? naStene(q, k, w) : null; })).filter(Boolean);
   // raster od vonkajšieho rohu domu: stena, ktorá na roh len dosadá, ho začína až za hrúbkou prechádzajúcej (dosky zvonka idú cez jej čelo)
   const odKonca = w.rk === 'b', e = E[odKonca ? 'b' : 'a'], o = e.druh === 'roh' && !e.dlha && e.kO ? e.o[0] : null, zaRohom = o ? o.t / Math.max(0.2, Math.abs(vektorovy(u, smer(o)))) : 0, r0 = odKonca ? L1 + zaRohom - (w.ro || 0) : L0 - zaRohom + (w.ro || 0);
-  const r = ramSteny({typ, L0, L1, v: w.v, konce, r0, smer: odKonca ? -1 : 1, T: styky, otvory: w.otvory, st: w.st, bez: w.bez}), z0 = pd.z, h = typ.h / 2;
-  const dreva = r.kusy.map(x => { const s = x.sirka, k = !s ? [-h, h] : x.strana === 2 ? [-s / 2, s / 2] : (x.strana === 0) === (von > 0) ? [h - s, h] : [-h, s - h], [a, b, L] = x.meno === 'stojka' ? [x.s1 - x.s0, typ.h, x.z1 - x.z0] : [x.z1 - x.z0, s || typ.h, x.s1 - x.s0];
+  const vstup = {typ, L0, L1, v: w.v, konce, r0, smer: odKonca ? -1 : 1, T: styky, otvory: w.otvory, st: w.st, bez: w.bez}, z0 = pd.z, h = typ.h / 2, {dreva, chyby, zp, zv} = spomen(JSON.stringify([vstup, w.a, u, z0, von]), () => hotovy(ramSteny(vstup)));
+  return {p: w, typ, u, n, sirka: w.t, znacka: znackaSteny(w, typy), von, dreva, chyby, konce: E, tvar: {S: [L0, L1], H: [[L0, z0 + w.v], [L1, z0 + w.v]], z0, vrch: z0 + w.v, zp: z0 + zp, zv: z0 + zv, osi: [], opory: []}};
+  function hotovy(r) { const dreva = r.kusy.map(x => { const s = x.sirka, k = !s ? [-h, h] : x.strana === 2 ? [-s / 2, s / 2] : (x.strana === 0) === (von > 0) ? [h - s, h] : [-h, s - h], [a, b, L] = x.meno === 'stojka' ? [x.s1 - x.s0, typ.h, x.z1 - x.z0] : [x.z1 - x.z0, s || typ.h, x.s1 - x.s0];
     return {meno: x.meno, kluc: x.k, P: w.a, u, n, B: x.B.map(([p, z]) => [p, z + z0]), k0: k[0], k1: k[1], rozmer: {a: Math.round(Math.min(a, b)), b: Math.round(Math.max(a, b)), L: Math.round(L)}, ...(x.rucna ? {rucna: x.rucna} : {})}; });
-  const chyby = r.chyby.slice(); if (L1 - L0 > typ.pan + 1) chyby.push({t: 'stena ' + mm(L1 - L0) + ' je dlhšia ako panel ' + mm(typ.pan), dlha: true});
-  return {p: w, typ, u, n, sirka: w.t, znacka: znackaSteny(w, typy), von, dreva, chyby, konce: E, tvar: {S: [L0, L1], H: [[L0, z0 + w.v], [L1, z0 + w.v]], z0, vrch: z0 + w.v, zp: z0 + r.zp, zv: z0 + r.zv, osi: [], opory: []}};
+    const chyby = r.chyby.slice(); if (L1 - L0 > typ.pan + 1) chyby.push({t: 'stena ' + mm(L1 - L0) + ' je dlhšia ako panel ' + mm(typ.pan), dlha: true}); return {dreva, chyby, zp: r.zp, zv: r.zv}; }
 }
 
 // výslovná voľba do rohov, ktoré ju nemajú (pri kreslení a ťahaní) – kto ide cez roh, sa potom neprehodí len preto, že sa zmenila dĺžka

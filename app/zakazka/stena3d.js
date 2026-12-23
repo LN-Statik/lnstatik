@@ -71,15 +71,16 @@ function miestoZnacky(x, V, vp) {
   return {p: bod((a + b) / 2, strana * (w.t / 2 + 70 + (zn > 0 ? 0 : vp))), u: f};
 }
 
-// rám v 3D: rovnaká stena sa medzi prekresleniami nemení – tvar sa počíta raz
-const RAMY = new WeakMap(), ram3 = x => { let r = RAMY.get(x.dreva); if (!r) { const {plochy, ciary} = dosky(x); RAMY.set(x.dreva, r = {plochy, ciary: new Float32Array(ciary)}); } return r; };
+// rovnaký rám (tie isté drevá – drevostena.js) sa medzi prekresleniami nemení – jeho tvar sa počíta raz, zvlášť pre 2D a 3D
+const TVAR3 = new WeakMap(), TVAR2 = new WeakMap(), raz = (M, x, f) => { let r = M.get(x.dreva); if (!r) M.set(x.dreva, r = f(x)); return r; };
+const ram3 = x => raz(TVAR3, x, y => { const {plochy, ciary} = dosky(y); return {plochy, ciary: new Float32Array(ciary)}; });
 
 // c – údaje od model3d.js: prvky, V = drevá modelu, pohlad, viditelny a vyber (otázky na prvok), zle = v kolízii, nad = id pod kurzorom, MAT, HRANA, z = podlaha steny (mm), rozsah = začiatok a koniec murovanej steny, pridaj = plocha s čiarami, text = hotový nápis
 export function kresliSteny(c) {
   const {MAT, HRANA, pohlad} = c, v2d = pohlad === '2d', ramy = new Map();
   for (const x of c.V) { const w = x.p; if (w.typ !== 'stena') continue; ramy.set(w.id, x); if (!c.viditelny(w, 'dstena')) continue; const vyb = c.vyber(w.id), zla = c.zle(w.id), hrana = vyb ? HRANA.vyberDreva : zla ? HRANA.kolizia : c.nad === w.id ? HRANA.nadDreva : HRANA.drevo, drevo = vyb ? MAT.vyberPom : zla && MAT.kolizia ? MAT.kolizia : MAT.drevo;
     if (!v2d) { const {plochy, ciary} = ram3(x); c.pridaj(plochy, drevo, hrana, w.id, ciary, w, 'dstena'); continue; }
-    const {vypln, stojky} = podorysRamu(x); c.pridaj(vypln.plochy, vyb ? MAT.vyberVyplne : MAT.vypln, hrana, w.id, vypln.ciary, w, 'dstena'); c.pridaj(stojky.plochy, drevo, hrana, w.id, stojky.ciary, w, 'dstena');
+    const {vypln, stojky} = raz(TVAR2, x, podorysRamu); c.pridaj(vypln.plochy, vyb ? MAT.vyberVyplne : MAT.vypln, hrana, w.id, vypln.ciary, w, 'dstena'); c.pridaj(stojky.plochy, drevo, hrana, w.id, stojky.ciary, w, 'dstena');
     const {p, u} = miestoZnacky(x, c.V, ZNACKA.vp), t = textNaPloche({p, t: x.znacka, vp: ZNACKA.vp, u, zar: 'stred'}, x.tvar.vrch + 100, ZNACKA.farba); t.userData.znacka = x.znacka; c.text(t); }
   for (const w of c.prvky) { if (w.typ !== 'stena' || !w.otvory || !c.viditelny(w, druhSteny(w)) || !c.viditelny(w, 'otvor')) continue; const x = ramy.get(w.id), zle = new Set((x ? x.chyby.filter(q => !q.info) : chybyOtvorov(w, ...c.rozsah(w), w.v)).map(q => q.o));
     for (const o of w.otvory) { const id = idOtvoru(w, o), vyb = c.vyber(id) || c.vyber(w.id), {plochy, ciary, symbol} = tvarOtvoru(w, o, c.z(w), pohlad), hrana = vyb ? HRANA.vyber : zle.has(o.id) ? HRANA.kolizia : c.nad === id ? HRANA.nad : HRANA.otvor;
