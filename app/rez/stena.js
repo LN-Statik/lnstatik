@@ -11,13 +11,12 @@ import {kotySteny, susedneOsi} from '../model/kotySteny.js';
 import {podlaPolohy, zmenOtvor, zmazOtvory, idOtvoru} from '../model/otvory.js';
 import {miesto, potiahni} from '../model/miestoOtvoru.js';
 import {vyskaPrekladu} from '../model/typSteny.js';
-import {pohladOtvoru} from '../model/znackaOtvoru.js';
 import {vlozOtvor} from '../prvky/otvor.js';
 import {panelSteny, zvonka} from './stenaBok.js';
 import {NASTROJE_KUSOV, uchopyKusu, chytKus, zmenaKusu, popisKusu} from './stenaKusy.js';
 import {NASTROJ_VYSTUZ} from './stenaVystuz.js';
 
-const RAD = 320, ZNAK = 6.4, KROK = 10, NAJMENEJ = 100, POD_CISLOM = 160;      // mm: rozostup radov kót; px na číslicu; krok výšok otvoru; bodka pod číslom krátkej stojky
+const RAD = 320, ZNAK = 6.4, KROK = 10, NAJMENEJ = 100, POD_CISLOM = 160, POD_VRCHOM = 13;      // mm: rozostup radov kót; px na číslicu; krok výšok otvoru; bodka pod číslom krátkej stojky; px: názov otvoru od jeho horného okraja
 const zmesti = v => mm(v).length * ZNAK + 4, zrkadlo = x => zvonka() ? -x.von : x.von, stredna = d => { const [a, b] = rozsahKusu(d); return (a + b) / 2; };
 const druh = druhKusu, DIAGONALY = {has: m => druhKusu({meno: m}) === 'diagonala'};
 const otvor = (w, id) => (w.otvory || []).find(o => o.id === id), stena = (m, x) => m.prvky.find(p => p.id === x.p.id), kusSteny = (x, k) => x.dreva.find(d => d.kluc === k);
@@ -27,12 +26,10 @@ const sklonNaObrazovke = (B, X, Y) => { let naj = null; B.forEach((p, i) => { co
 // čísla kusov sú spoločné pre celý projekt; počítajú sa raz pre ten istý model
 let cisla = {V: null, C: null}; const cislaPre = V => { if (cisla.V !== V) cisla = {V, C: cislaKusov(V)}; return cisla.C; };
 
-// rám, krídla a smer otvárania – aby bolo na prvý pohľad jasné, že je to okno alebo dvere (rovnaké ako na výkrese)
-function znakOtvoru(o, bod, mimo) { const q = pohladOtvoru(o), ciara = B => 'M' + B.map(([a, b]) => bod(a, b)).join('L'); return [s('path', {d: [...q.ram, ...q.sklo].map(B => ciara(B) + 'Z').join(''), class: 'rz-znak ram' + mimo}), s('path', {d: [...q.symbol, ...q.klucka].map(ciara).join(''), class: 'rz-znak' + mimo})]; }
 function kresli(x, V, D, {vyber, filter, vsetky, nastroj}) {
   const {X, Y, k, zn} = V, t = x.tvar, [L0, L1] = t.S, w = x.p, out = [siet(V, zn > 0 ? L0 : L1, t.z0)], C = cislaPre(vsetky), mimo = d => filter && filter !== d ? ' mimo' : '', on = (d, kus, c) => vyber.druh === d && (vyber.cislo ? vyber.cislo === c : !vyber.kus || vyber.kus === kus) ? ' on' : '', O = podlaPolohy(w);
   const obd = (s0, s1, z0, z1, a) => s('rect', {x: Math.min(X(s0), X(s1)), y: Y(z1), width: Math.abs(s1 - s0) * k, height: Math.max(0, z1 - z0) * k, ...a}), zle = new Set(x.chyby.filter(c => c.o && !c.info).map(c => c.o));
-  for (const o of O) out.push(obd(o.s, o.s + o.w, t.z0 + o.p, t.z0 + o.p + o.h, {class: 'rz-otvor ' + o.d + on('otvor', o.id) + (zle.has(o.id) ? ' zly' : '') + mimo('otvor'), 'data-druh': 'otvor', 'data-kus': o.id}), ...znakOtvoru(o, (a, b) => X(o.s + a).toFixed(1) + ' ' + Y(t.z0 + o.p + b).toFixed(1), mimo('otvor')));
+  for (const o of O) out.push(obd(o.s, o.s + o.w, t.z0 + o.p, t.z0 + o.p + o.h, {class: 'rz-otvor ' + o.d + on('otvor', o.id) + (zle.has(o.id) ? ' zly' : '') + mimo('otvor'), 'data-druh': 'otvor', 'data-kus': o.id}), ...(o.h * k > 44 && o.w * k > 34 ? [text(o.d === 'okno' ? 'Okno' : o.kr === 0 ? 'Otvor' : 'Dvere', {x: X(o.s + o.w / 2), y: Y(t.z0 + o.p + o.h) + POD_VRCHOM, class: 'rz-otvor-n' + mimo('otvor')})] : []));      // názov pod horným okrajom, aby neležal na kótach
   // čo je pri druhom líci, je za stojkami (len čiarkovane cez ne); poradie podľa hĺbky
   const PORADIE = {prah: 0, vrch: 0, parapet: 1, preklad: 1, stojka: 2, priecnik: 3, vzpera: 3, kus: 4}, kNam = (zvonka() ? 1 : -1) * x.von, hlbka = d => Math.round((d.k0 + d.k1) / 2 * kNam), popisy = [], zleKusy = new Set(x.chyby.filter(c => c.k && !c.info).map(c => c.k)), body = B => B.map(q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join(' ');
   for (const d of x.dreva.slice().sort((a, b) => hlbka(a) - hlbka(b) || PORADIE[a.meno] - PORADIE[b.meno])) { const k = druh(d); out.push(s('polygon', {points: body(d.B), class: 'rz-prut rz-vyber' + (d.rucna || d.vlastny ? ' rucna' : '') + (d.ocel ? ' ocel' : '') + (zleKusy.has(d.vlastny) ? ' zly' : '') + on(k, d.kluc, C.get(d)) + mimo(k), 'data-druh': k, 'data-kus': d.kluc}));

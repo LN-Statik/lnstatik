@@ -252,12 +252,10 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-prut{fill:#CDB28A;stroke:#5C4527;stroke-width:1}
 .rz-hlbka{fill:#8C6A42}
 .rz-prut.rucna{stroke:#4468B4;stroke-width:1.6}      /* ručne pridaný alebo posunutý kus */
-.rz-otvor{fill:rgba(156,196,228,.12);stroke:#B4C0CD}
-.rz-otvor.dvere{fill:rgba(174,184,196,.1)}
-.rz-znak{fill:none;stroke:#8FA6BB;stroke-width:.8;opacity:.55;pointer-events:none}
-.rz-znak.ram{stroke:#B4C0CD;opacity:.8}
-.rz-znak.mimo{opacity:.2}
-.rz-obr:not(.kresli) .rz-otvor:not(.on):hover{fill:rgba(156,196,228,.24)}
+.rz-otvor{fill:rgba(140,190,232,.2)}      /* otvor = podfarbená plocha bez čiar, aby sa nedal pomýliť s drevom (23. 12. používateľ) */
+.rz-otvor-n{fill:#A9C7E2;font-size:12px;font-weight:600;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.rz-otvor-n.mimo{opacity:.3}
+.rz-obr:not(.kresli) .rz-otvor:not(.on):hover{fill:rgba(140,190,232,.32)}
 .rz-otvor.on{fill:rgba(228,236,247,.24);stroke:#fff}
 .rz-otvor.zly{stroke:#E5484D;stroke-width:1.6}
 .rz-cislo{fill:#2B2014;font-size:10px;font-weight:700;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#CDB28A;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
@@ -840,6 +838,7 @@ i.zpn-x{display:block}
 .vk-stred.nad{stroke:#C75A6E;stroke-width:2.6}
 .vk-nahlad > .vk-okno{fill:rgba(91,155,255,.12);stroke:#5B9BFF}
 .vk-nahlad > .vk-okno.dotyk{fill:rgba(95,197,143,.12);stroke:#5FC58F}
+.vk-nahlad > .vk-hranica{stroke:#B03A48;stroke-width:2.4;opacity:.75}      /* hranica pri predĺžení */
 .vk-nahlad > .vk-bod{fill:#fff;stroke:#15181C}
 .vk-nahlad > .rz-znacka{stroke:#C07A00;stroke-width:1.8}
 .vk .lp,.vk .rp{background:#121417}

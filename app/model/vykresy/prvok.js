@@ -10,9 +10,9 @@ import {odcitaj, skalar, vektorovy, plus} from '../rovina.js';
 import {obalBodov, spoj} from './tvary.js';
 import {zberBodov, menaKusov} from './body.js';
 import {podlaPolohy, idOtvoru} from '../otvory.js';
-import {pohladOtvoru, nazovOtvoru} from '../znackaOtvoru.js';
+import {nazovOtvoru} from '../znackaOtvoru.js';
 
-const NAD_KLUCKOU = 1200, DALEKO = 1e5, OKOLO = 1000, KUS_STENY = 500, OKRAJ = 100;      // mm: steny a podpery sa hľadajú do 1 m za koncom prvku; pod uložením sa ukáže 0,5 m steny; voľný okraj výrezu
+const DALEKO = 1e5, OKOLO = 1000, KUS_STENY = 500, OKRAJ = 100;      // mm: steny a podpery sa hľadajú do 1 m za koncom prvku; pod uložením sa ukáže 0,5 m steny; voľný okraj výrezu
 const zNa = (B, s) => { const Z = []; B.forEach((P, i) => { const Q = B[(i + 1) % B.length]; if ((P[0] - s) * (Q[0] - s) <= 0) { if (Math.abs(Q[0] - P[0]) < 1e-9) Z.push(P[1], Q[1]); else Z.push(P[1] + (Q[1] - P[1]) * (s - P[0]) / (Q[0] - P[0])); } }); return Z.length ? [Math.min(...Z), Math.max(...Z)] : null; };
 
 // rez cudzej dosky rovinou (P, u): prierez dreva [[s, z]…] alebo null
@@ -23,11 +23,11 @@ function prierez(d, P, u, n) {
 }
 // kóty drevenej steny v rovine pohľadu
 function retazeListu(x, zr) { const K = kotySteny(x), na = L => zr(L.map(s => [s, 0])).map(q => q[0]).sort((a, b) => a - b), t = x.tvar; return {S: na(t.S), V: [t.z0, t.vrch], hore: [na(K.lica), na(K.osi)], dole: [na(K.kratke), na(K.otvory)], bok: [...K.vysky.slice(1, -1), ...K.rozpery].sort((a, b) => a - b)}; }
-// okná a dvere drevenej steny: za rámom sklo s rámom a smerom otvárania, navrchu názov s rozmerom
+// okná a dvere drevenej steny: za rámom podfarbené pole (nič, čo by sa dalo pomýliť s drevom), navrchu názov s rozmerom
 function otvorySteny(x, zr) {
-  const vzadu = [], navrchu = []; for (const o of podlaPolohy(x.p)) { const na = B => zr(B.map(([s, z]) => [o.s + s, x.tvar.z0 + o.p + z])), q = pohladOtvoru(o), k = (tr, vypln, hrany = null) => vzadu.push({druh: 'otvor', id: x.p.id, cast: idOtvoru(x.p, o), tr, vypln, hrany, o: null, vzadu: true});
-    k('otvorPole', [na(q.pole)]); if (q.ram.length) k('otvorRam', q.ram.map(na)); if (q.sklo.length) k('otvorSklo', q.sklo.map(na)); if (q.symbol.length) k('otvorZnak', null, q.symbol.map(na)); if (q.klucka.length) k('otvor', null, q.klucka.map(na));
-    const [t, pod] = nazovOtvoru(o), [meno, rozmer] = [t.slice(0, t.indexOf(' ')), t.slice(t.indexOf(' ') + 1)], [sirka, vyska] = rozmer.split(/ × /), P = pod ? [pod] : []; navrchu.push({druh: 'otvor', id: x.p.id, cast: idOtvoru(x.p, o), napis: {t, pod, casti: [na(o.d === 'okno' || o.h < 1700 ? q.pole : q.pole.map(([s, z]) => [s, z || NAD_KLUCKOU]))], uzsie: [[meno, rozmer, ...P], [meno, sirka + ' ×', vyska, ...P], [meno, sirka + ' ×', vyska]]}, o: null}); }
+  const vzadu = [], navrchu = []; for (const o of podlaPolohy(x.p)) {
+    const z0 = x.tvar.z0 + o.p, pole = zr([[o.s, z0], [o.s + o.w, z0], [o.s + o.w, z0 + o.h], [o.s, z0 + o.h]]), spolu = {druh: 'otvor', id: x.p.id, cast: idOtvoru(x.p, o), o: null}, [t, pod] = nazovOtvoru(o), medzera = t.indexOf(' '), meno = t.slice(0, medzera), rozmer = t.slice(medzera + 1), [sirka, vyska] = rozmer.split(/ × /), P = pod ? [pod] : [];
+    vzadu.push({...spolu, tr: 'otvorPole', vypln: [pole], hrany: null, vzadu: true}); navrchu.push({...spolu, napis: {t, pod, casti: [pole], uzsie: [[meno, rozmer, ...P], [meno, sirka + ' ×', vyska, ...P], [meno, sirka + ' ×', vyska]]}}); }
   return {vzadu, navrchu};
 }
 export function pohladPrvku(Z, {prvok, obrat = false}) {

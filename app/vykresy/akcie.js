@@ -58,7 +58,6 @@ export function akcie(A) {
           if (p.s) p.s = g(p.s); if (p.body) p.body = p.body.map(g); if (p.diery) p.diery = p.diery.map(B => B.map(g)); delete p.kl; } } },
     // kópie prvkov (aj s kresbou na nich) v liste l na tom istom mieste → id kópií v poradí ids; list je rozpracovaný (náhľad aj uloženie)
     zdvoj(l, ids) { const nov = vlozDo(A.V(), l, sKresbou(l, ids), l.id); return ids.map(i => nov.get(i)).filter(Boolean); },
-    kopiruj(ids) { let nov; A.zmen((l, V) => { nov = vlozDo(V, l, sKresbou(l, ids), l.id); B.posun(l, [...nov.values()], KOPIA); }); A.vyber(ids.map(i => nov.get(i)).filter(Boolean)); },
     // Ctrl + C odloží vybraté (aj s kresbou na pohľadoch), Ctrl + V vloží na otvorený list – na iný list presne na to isté miesto
     odloz(ids) { const l = A.l(), L = sKresbou(l, ids); if (!L.length) return false; schranka = {list: l.id, ids, L: JSON.stringify(L)}; return true; },
     vloz() { if (!schranka) return false; let nov; const {list, ids, L} = schranka; A.zmen((l, V) => { nov = vlozDo(V, l, JSON.parse(L), list); if (l.id === list) B.posun(l, [...nov.values()], KOPIA); }); A.vyber(ids.map(i => nov.get(i)).filter(Boolean)); return true; },

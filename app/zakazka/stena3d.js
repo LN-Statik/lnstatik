@@ -1,9 +1,9 @@
-// Drevené steny, okná a dvere na ploche (mm → m): drevená stena (v 3D rám, v pôdoryse obrys a stojky), okno a dvere (v pôdoryse zaužívaná značka, v 3D tabuľa a krídlo), značka steny AW01.
+// Drevené steny, okná a dvere na ploche (mm → m): drevená stena (v 3D rám, v pôdoryse obrys a stojky), okno a dvere (v pôdoryse zaužívaná značka, v 3D tabuľa; v drevenej stene bez rámu a krídla, aby sa nedali pomýliť s drevom – 23. 12. používateľ), značka steny AW01.
 // Drevo zo skladby steny (ostatné vrstvy sa nekreslia): dosky v pôdoryse ako jemné čiary; v 3D dosky a laty kreslí oplastenie3d.js.
 // Vlastník: tento súbor; zvonka doskaVrstvy(stena, vrstva, z) → [teleso…] (celá vrstva s otvormi), kresliSteny(c) (drevené steny a otvory všetkých stien aj murovaných; c dáva model3d.js: čo je vidno, vybraté, v kolízii, materiály a pridaj()).
 import {plus} from '../model/rovina.js';
 import {useky, podlaPolohy, idOtvoru, chybyOtvorov} from '../model/otvory.js';
-import {druhSteny} from '../model/typSteny.js';
+import {druhSteny, jeDrevena} from '../model/typSteny.js';
 import {PISMO} from './popisy3d.js';
 import {dosky} from './doska.js';
 import {obrys} from '../model/obrys.js';
@@ -31,7 +31,8 @@ function tvarOtvoru(w, o, z0, pohlad) {
   if (pohlad === '2d') { const z = z0 + w.v + vyskaPom(w) + 2, {ciary, symbol} = znackaOtvoru(w, o), daj = X => ([p, q]) => X.ciara([...p, z], [...q, z]); plocha(Z, poleOtvoru(w, o), z, true); ciary.forEach(daj(Z)); symbol.forEach(daj(Y)); return {...Z.hotovo(), symbol: Y.C}; }      // nad pomúrnicou – značka okna je v pôdoryse vždy vidno
   const d = z0 + o.p, v = z0 + o.p + o.h, r = okno ? 60 : 0, ram = (p, q, a, b, k) => { const B = [[p, a], [q, a], [q, b], [p, b]]; B.forEach((x, i) => { const y = B[(i + 1) % 4]; Z.ciara([...bod(x[0], k), x[1]], [...bod(y[0], k), y[1]]); }); };
   Z.stvorec([...bod(s0, 0), d], [...bod(s1, 0), d], [...bod(s1, 0), v], [...bod(s0, 0), v]);
-  if (okno) { ram(s0, s1, d, v, 0); for (const [p, q] of kridla) ram(p + r, q - r, d + r, v - r, 0); }
+  if (jeDrevena(w)) ram(s0, s1, d, v, 0);      // len obrys na zvýraznenie, inak ho nevidno
+  else if (okno) { ram(s0, s1, d, v, 0); for (const [p, q] of kridla) ram(p + r, q - r, d + r, v - r, 0); }
   else if (o.kr !== 0) for (const [p, q, zav] of kridla) { ram(p, q, d, v, 0); const k = zav === 'a' ? q - 90 : p + 90; Z.ciara([...bod(k, 0), d + 1000], [...bod(k, 0), d + 1120]); }
   return {...Z.hotovo(), symbol: Y.C};
 }
@@ -55,7 +56,7 @@ export function kresliSteny(c) {
     const [vypln, stojky] = c.daj('r' + klucDreva(x.dreva) + JSON.stringify([kde(w), x.tvar.S, z]), () => { const r = podorysRamu(x); return [tvar(r.vypln), tvar(r.stojky)]; }); c.pridaj(vypln, vyb ? MAT.vyberVyplne : MAT.vypln, hrana, w.id, w, 'dstena'); c.pridaj(stojky, drevo, hrana, w.id, w, 'dstena');
     const q = znackaSteny(x, c.V, {...ZNACKA, spoje: c.spojeNa, siaha: zn => Math.max(w.t / 2, ...D.filter(l => l.zn === zn).map(l => l.d1))}); c.popisy.push({q, z, pd: c.pd(w.pd)}); }
   for (const w of c.prvky) { if (w.typ !== 'stena' || !w.otvory || !c.viditelny(w, druhSteny(w)) || !c.viditelny(w, 'otvor')) continue; const x = ramy.get(w.id), zle = new Set((x ? x.chyby.filter(q => !q.info) : chybyOtvorov(w, ...c.rozsah(w), w.v)).map(q => q.o));
-    for (const o of w.otvory) { const id = idOtvoru(w, o), vyb = c.vyber(id) || c.vyber(w.id), hrana = vyb ? HRANA.vyber : zle.has(o.id) ? HRANA.kolizia : c.nad(id) ? HRANA.nad : HRANA.otvor;
+    for (const o of w.otvory) { const id = idOtvoru(w, o), vyb = c.vyber(id) || c.vyber(w.id), hrana = vyb ? HRANA.vyber : zle.has(o.id) ? HRANA.kolizia : c.nad(id) ? HRANA.nad : !v2d && jeDrevena(w) ? null : HRANA.otvor;
       const [T, symbol] = c.daj('n' + JSON.stringify([w.a, w.b, w.t, w.v, w.pom, o, c.z(w), pohlad]), () => { const r = tvarOtvoru(w, o, c.z(w), pohlad); return [tvar(r), r.symbol.length ? tvar({ciary: r.symbol}) : null]; });
       c.pridaj(T, vyb ? MAT.vyberOtvoru : MAT[o.d], hrana, id, w, 'otvor'); if (symbol) c.pridaj(symbol, null, vyb || hrana !== HRANA.otvor ? hrana : HRANA.symbol, id, w, 'otvor'); } }
 }

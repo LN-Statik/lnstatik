@@ -50,6 +50,7 @@ Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chc
 - SHIFT A CTRL VŠADE ROVNAKO (23. 12. používateľ): podržaný Shift alebo Ctrl = rovno v smere, kam ukazujem (vodorovne alebo zvislo). Rozdiel medzi nimi je len pri naviazaní na iný bod: Shift po jeho zvislicu, Ctrl po jeho úroveň. Vlastník `app/zakazka/vodiace.js`, stráži `rovno.test.mjs`.
 - VÝKRES = PLOCHA (23. 12. používateľ: „tie pomocné veci, aby sa dalo rýchlo kresliť… posun, kópia a tieto veci nefungujú vo výkresovom priestore“): kreslenie, prichytenie, pomôcky, úpravy a klávesy sú na výkrese tie isté ako na ploche; nový nástroj kresby pridať do oboch.
 - NÁPISY NEZAKRÝVAJÚ PRVKY (23. 12. používateľ: „nápisy zakrývajú prvky… ten roh je už mishung“): značky a názvy sa samy odsunú na voľné miesto pri svojom prvku; v tesnom rohu radšej ďalej s čiarkou než cez drevo.
+- DREVO SA NESMIE DAŤ POMÝLIŤ (23. 12. používateľ: „krídlo, dvere a okná tam nedávaj, aby to nemýlilo, či je to ešte drevo alebo nie“): v drevenej stene (3D, pohľad, výkres) je z čiar a telies len to, čo je naozaj drevo alebo doska; otvor je podfarbené pole s nápisom.
 - NÁZVY PODĽA NORIEM A ZVYKLOSTÍ (23. 12. používateľ): odborné názvy len z `NAZVOSLOVIE.md` so zdrojom; nič si nevymýšľať.
 - NIČ OD BRUCHA (23. 12. používateľ: „nerobme s drevom nič len tak od brucha, na všetko musí byť racionálne vysvetlenie“): každé číslo a pravidlo o dreve má dôvod (norma, výrobca, jeho výkres, výpočet) zapísaný so zdrojom, inak je označené OVERIŤ alebo v appke nie je.
 

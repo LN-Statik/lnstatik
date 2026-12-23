@@ -17,7 +17,7 @@ Priestor **Výkres** je tretí pohľad vedľa 2D a 3D: biele listy papiera, na k
 - **Kóta patrí k pohľadu**, ukazuje skutočné mm modelu a ide za prvkom, ktorý meria. Keď bod v modeli zmizne, sčervenie a má otáznik. Zmiznutý prvok nechá na liste rámik s vetou.
 - **Čo vidno, to sa vytlačí:** obrazovka aj PDF sa kreslia z jedného zoznamu tvarov v mm papiera, tým istým písmom.
 - **Zoznam listov je pri každom otvorení rozbalený** (23. 12. používateľ), zbalí sa šípkou.
-- **Okno a dvere na pohľade steny** majú rám, sklo a čiary otvárania od pántov ku kľučke, v nich názov s rozmerom (23. 12. používateľ: „hneď na prvý pohľad zrejmé, že je to otvor“).
+- **Okno a dvere na pohľade drevenej steny** sú len podfarbené pole s názvom a rozmerom – bez rámu, krídel a kľučky (23. 12. používateľ: „hneď na prvý pohľad zrejmé, že je to otvor“ a „krídlo, dvere a okná tam nedávaj, aby to nemýlilo, či je to ešte drevo alebo nie“). Rovnako v okne steny a v 3D.
 - Prvý list vznikne až prvou zmenou; starý projekt bez výkresov sa neotvorí inak.
 
 ## Predvolené hodnoty (`app/model/vykresy/udaje.js`, všetky sa dajú zmeniť v paneli)
