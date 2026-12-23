@@ -36,15 +36,15 @@ const nastroj = d => ({
 });
 // otvor v stene pod kurzorom; L = napísaná vzdialenosť od bližšej strany (inak podľa kurzora)
 function poloz(c, d, K, L) {
-  const m = c.m, pd = w => m.podlazia.find(x => x.id === w.pd) || m.podlazia[0], steny = m.prvky.filter(p => p.typ === 'stena' && c.Z.viditelny(p, 'stena') && (c.pohlad === '3d' || pd(p) === c.pd)), luc = c.luc(), X = luc && stenaPod(steny, luc, w => pd(w).z, DOSAH); if (!X) return {chyba: 'ukáž na stenu'};
+  const m = c.m, pd = w => m.podlazia.find(x => x.id === w.pd) || m.podlazia[0], steny = m.prvky.filter(p => p.typ === 'stena' && c.Z.viditelny(p, 'stena') && (c.pohlad === '3d' || pd(p) === c.pd)), luc = c.luc(), X = luc && stenaPod(steny, luc, w => pd(w).z, DOSAH); if (!X) return {chyba: 'Ukáž na stenu.'};
   const {w, strana} = X; return vlozOtvor(m, w, {d, o: c.o, strana, s: c.chytene ? skalar(odcitaj(K, w.a), jednotkovy(odcitaj(w.b, w.a))) : X.s, L, chytene: c.chytene});
 }
 // nový otvor so stredom v s: {prvky, ids, o, D (odstupy), koty, popis, hotovo} | {chyba} – pôdorys, 3D aj pohľad na stenu
 //   strana = na ktorej strane steny sa meria (miestoOtvoru.js), str = kam sa otvára
 export function vlozOtvor(m, w, {d, o: volby, strana, str = strana, s: kde, L = null, chytene = false}) {
   const M = miesto(m.prvky, m.typy, m.podlazia, w), {ruka: r, krok, ...rozmer} = volby, nova = {...w}, o = pridajOtvor(nova, {d, s: 0, ...rozmer, zav: zavPodla(r, str), str});
-  let s = osad(M, o, kde - o.w / 2, {krok: chytene ? 1 : krok, strana, stred: !chytene}); if (s == null) return {chyba: nazovOtvoru(o) + ' ' + mm(o.w) + ' sa sem nezmestí'};
-  if (L != null) { const D = odstupy(M, {...o, s}, strana), chce = D.l.d <= D.p.d ? D.l.s + L : D.p.s - L - o.w; s = osad(M, o, chce, {krok: 0, stred: false}); if (Math.abs(s - chce) > 1) return {chyba: 'vo vzdialenosti ' + mm(L) + ' sa ' + nazovOtvoru(o).toLowerCase() + ' nezmestí'}; }
+  let s = osad(M, o, kde - o.w / 2, {krok: chytene ? 1 : krok, strana, stred: !chytene}); if (s == null) return {chyba: nazovOtvoru(o) + ' ' + mm(o.w) + ' sa sem nezmestí.'};
+  if (L != null) { const D = odstupy(M, {...o, s}, strana), chce = D.l.d <= D.p.d ? D.l.s + L : D.p.s - L - o.w; s = osad(M, o, chce, {krok: 0, stred: false}); if (Math.abs(s - chce) > 1) return {chyba: 'Vo vzdialenosti ' + mm(L) + ' sa ' + nazovOtvoru(o).toLowerCase() + ' nezmestí.'}; }
   o.s = s; const D = odstupy(M, o, strana), blizsie = D.l.d <= D.p.d ? D.l : D.p, OD = {roh: 'od rohu', stena: 'od steny', otvor: 'od otvoru'};
   return {prvky: m.prvky.map(p => p === w ? nova : p), ids: [idOtvoru(w, o)], hotovo: true, o, D, koty: kotyOtvoru(M, o, strana), popis: mm(o.w) + ' × ' + mm(o.h) + ' · ' + mm(blizsie.d) + ' ' + OD[blizsie.co]};
 }
