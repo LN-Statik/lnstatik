@@ -3,7 +3,7 @@
 // Vlastník: tento súbor (čistý výpočet); zvonka SKOK, rovinaNad(plochy, bod) → [a, b, c] | null, pokles(P, u, s, t, plochy) → mm, zlom(P, u, s, plochy) → smer hrany v pôdoryse | null,
 //   prvyZlom(P, u, po, plochy, kde?) → {s, smer} | null (kde = miesto, ktorého kus strechy sa berie – podklad.js), hrebeneVrcholu(P, u, s, plochy) → [smer…], skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?, nosny?} (koniec na boku nosného prvku alebo nárožia; nosny = id prvku),
 //   NA_BOKU, nosnyPriKonci(prvky, typy, p, 'a' | 'b') → {d, smer, id} | null, drzStyky(m, fn) (zmena hrúbky nosného neodtrhne to, čo na ňom končí), naNosne(prvky, typy, p, nosne?) → prvok s koncami na bokoch nosných väzníkov | null, ukonciNa(prvky, typy, nosne) → [nové prvky] (námetky a nárožné, ktoré idú cez práve nakreslené nosné, a väzníky, ktoré v nich končia, skončia na ich boku), ukonceny({prvky, typy, podlazia}, p) → prvok | null (kam by mal siahať prvok, ktorý na nosnom nekončí), naNarozie(plochy, a, b) → [a, b], bokyNarozia(plochy, P, u) → [rovina, rovina] po oboch stranách hrany strechy, hranyStrechy(plochy) → [{A, B: [x, y, z] (A dolu), narozie: true | false (úžľabie)}] celé šikmé hrany medzi rovinami;
-//   námetková krokva klasického krovu: poSpade(plochy, a, b) → b, poRovine(plochy, a, b, zlom?) → {a, b, zlom}, dotiahni(plochy, a, b) → {a, b, na}, rozostupPoStreche(plochyNad(p), prvky, posun).
+//   námetková krokva klasického krovu: poSpade(plochy, a, b) → b, poRovine(plochy, a, b, zlom?) → {a, b, zlom}, dotiahni(plochy, a, b) → {a, b, na}.
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
 import {usekyStrechy, podklady, VODOROVNE} from './podklad.js';
 import {uholSmeru} from './ukosy.js';
@@ -102,5 +102,3 @@ export function poRovine(plochy, a, b, zlom = null) {
 export function dotiahni(plochy, a, b) {
   const S = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], u = jednotkovy(odcitaj(b, a)), [A, B] = [[a, -1], [b, 1]].map(([K, zn]) => { const v = [u[0] * zn, u[1] * zn], d = dlzka(odcitaj(K, S)), z = prvyZlom(S, v, d + DOTIAHNI, plochy, 0); return z && z.smer && Math.abs(z.s - d) < DOTIAHNI ? {P: plus(S, v, z.s).map(desatina), na: Math.abs(z.s - d) < JE_NA} : {P: K, na: false}; }); return {a: A.P, b: B.P, na: [A.na, B.na]};
 }
-// nový rozostup radu námetkových: posunú sa a konce, ktoré ležali na zlome strechy, si ho nájdu znova; mení prvky na mieste (posun = funkcia, ktorá ich posunie)
-export function rozostupPoStreche(plochyNad, P, posun) { const na = P.map(p => { const F = plochyNad(p); return F && dotiahni(F, p.a, p.b).na; }); posun(); P.forEach((p, i) => { const F = plochyNad(p); if (!F || !na[i] || !na[i].some(Boolean)) return; const q = poRovine(F, p.a, p.b, na[i]); p.a = q.a; p.b = q.b; }); }

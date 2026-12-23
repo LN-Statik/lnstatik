@@ -10,11 +10,11 @@ import {deleniePasov} from '../model/delenie.js';
 import {vyskaKusu, rezivaPod, pridajReziva} from '../model/ciapka.js';
 import {kratkePomurnice, predlzPom} from '../model/predlzPom.js';
 import {SCHOD} from '../model/schody.js';
-import {ukonceny, drzStyky, dotiahni, rozostupPoStreche} from '../model/nadvaznost.js';
-import {podklady} from '../model/podklad.js';
+import {ukonceny, drzStyky, dotiahni} from '../model/nadvaznost.js';
+import {posunKusy, plochyNad} from './posunKrovu.js';
 import {typTu, rozTu} from './kreslenieKrovu.js';
 import {akoNaposledy} from './pamatKrovu.js';
-import {plus, odcitaj, jednotkovy, dlzka} from '../model/rovina.js';
+import {plus, odcitaj, dlzka} from '../model/rovina.js';
 import {noveId, POMURNICE} from '../projekt/model.js';
 import {pole, poleTextu, dvojica, seg, cast, spolocne, tlacidlo, hodnota, prepinac} from './polia.js';
 import {castOplastenia} from './doskyPanel.js';
@@ -117,9 +117,6 @@ export function nastrojKrovu({S, K, Z}, druh) {
     cast('Typ ' + T1.id), T1 === typ ? vyberT() : vyberPlnej(), ...castTypu(S, T1)];
 }
 
-// plochy strechy nad prvkom
-const plochyNad = M => { const Pk = podklady(M.prvky, M.podlazia); return p => (Pk.strechaNad(p.pd, p.a, jednotkovy(odcitaj(p.b, p.a)), 0, dlzka(odcitaj(p.b, p.a))) || {}).plochy; };
-
 // dosky OSB na boku väzníka (štít): strany podľa pôdorysu
 function castOplasteniaVaznika(W, jeden, kazdy) {
   const rovnobezne = W.every(p => Math.abs((p.b[0] - p.a[0]) * (W[0].b[1] - W[0].a[1]) - (p.b[1] - p.a[1]) * (W[0].b[0] - W[0].a[0])) < 1 && (p.b[0] - p.a[0]) * (W[0].b[0] - W[0].a[0]) + (p.b[1] - p.a[1]) * (W[0].b[1] - W[0].a[1]) > 0), n = [-(W[0].b[1] - W[0].a[1]), W[0].b[0] - W[0].a[0]], [l, p] = !rovnobezne ? ['Ľavá strana', 'Pravá strana'] : Math.abs(n[0]) > Math.abs(n[1]) ? (n[0] < 0 ? ['Vľavo', 'Vpravo'] : ['Vpravo', 'Vľavo']) : n[1] > 0 ? ['Hore', 'Dole'] : ['Dole', 'Hore'];
@@ -153,7 +150,7 @@ export function vyberKrovu({S, K}, W, zmiesane) {
   // námetková krokva: po posune sa konce dajú znova dotiahnuť po nárožie, úžľabie alebo hrebeň
   const namet = pred === 'KR' && W.every(p => (m.typy.find(t => t.id === p.tid) || {}).zarez > 0); if (namet) { const N = plochyNad(m), D = W.map(p => { const F = N(p), q = F && dotiahni(F, p.a, p.b); return q && Math.max(dlzka(odcitaj(q.a, p.a)), dlzka(odcitaj(q.b, p.b))) > 1 ? q : null; }); if (D.some(Boolean)) out.push(tlacidlo('Dotiahnuť po hranu strechy', 'data-dotiahnut', () => uprav((M, P) => P.forEach(p => { const q = D[W.findIndex(w => w.id === p.id)]; if (q) { p.a = q.a; p.b = q.b; } })))); }
   if (pred === 'K' && V.some(x => x.tvar && x.tvar.zarez != null && Math.abs(x.tvar.zarez - x.typ.zarez) > 1)) out.push(...castOsadenia(S, typKrovu(m.typy, W[0].tid), W[0].pd));
-  if (roz !== undefined) out.push(poleRozostupu(roz == null ? medzery(W) : roz, v => uprav((M, P) => namet ? rozostupPoStreche(plochyNad(M), P, () => novyRozostup(P, v)) : novyRozostup(P, v))));
+  if (roz !== undefined) out.push(poleRozostupu(roz == null ? medzery(W) : roz, v => uprav((M, P) => posunKusy(M, P, () => novyRozostup(P, v)))));
   if (roz !== undefined && W.length > 2 && W.every(p => predpona(p.tid) === 'K')) out.push(...plneVybrate(S, W));
   if (druh === 'vaznik') out.push(...castOplasteniaVaznika(W, jeden, kazdy));
   out.push(cast(typ ? 'Typ ' + typ.id + ' · ' + kusov + ' ks' : 'Typ'), vyberTypu(typyDruhu(m.typy, druh, pred || null), tid, id => kazdy(p => { p.tid = id; }), odpoj)); if (typ) out.push(...castTypu(S, typ, null, ['za']));
