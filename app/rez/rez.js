@@ -15,6 +15,7 @@ import {koniecZBodu, koncePrutu, rovnaky} from '../model/pruty.js';
 import {odcitaj, dlzka, jednotkovy, plus} from '../model/rovina.js';
 import {deleniePasov} from '../model/delenie.js';
 import {vyskaV} from '../model/pasy.js';
+import {prierezy} from '../model/prierez.js';
 import {DRUHY, typVModeli, vyplnX, zapisVypln, jeNaVazbe, nastavStyk, zmazDruh} from './druhy.js';
 import {cieleRezu, cieleDiagonaly, bodRezu, uzolNaPase, lomPasu} from './prichytenie.js';
 import {kresliRez, znackaRezu, kota, mm, KOTY} from './kresba.js';
@@ -34,7 +35,7 @@ const NIC = {druh: null, prut: null, usek: null, uchop: null, opora: null, kus: 
 export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZavri}) {
   let id = prveId, vsetky = [], x = null, C = null;      // vsetky = väzby tohto druhu, x = táto, C = ciele prichytenia (počítajú sa, až keď ich treba)
   const ciele = (diag = false) => { C = C || {}; const k = diag ? 'diag' : 'vsetko'; return C[k] || (C[k] = diag ? cieleDiagonaly(x) : cieleRezu(x)); };
-  const vazby = m => { const V = drevaModelu(m.prvky, m.typy, m.podlazia).map(q => { if (q.dreva && q.tvar && q.tvar.pruty) { q.dreva.forEach((d, i) => { if (!q.tvar.pruty[i]) return; const {os, uz, styk} = q.tvar.pruty[i]; Object.assign(d, {os, uz, styk}); }); if (q.p.typ === 'vaznik') q.delenie = deleniePasov(q, m.rezivo); } const N = {}; (q.dreva || []).forEach(d => { if (d.i == null && d.kus == null) { N[d.meno] = (N[d.meno] || 0) + 1; d.kus = N[d.meno] - 1; } }); return q; }); return [V, V.find(q => q.p.id === id && q.tvar)]; };
+  const vazby = m => { const V = drevaModelu(m.prvky, m.typy, m.podlazia).map(q => { if (q.dreva && q.tvar && q.tvar.pruty) { q.dreva.forEach((d, i) => { if (!q.tvar.pruty[i]) return; const {os, uz, styk} = q.tvar.pruty[i]; Object.assign(d, {os, uz, styk}); }); if (q.p.typ === 'vaznik') q.delenie = deleniePasov(q, m.rezivo); } const N = {}; (q.dreva || []).forEach(d => { if (d.i == null && d.kus == null) { N[d.meno] = (N[d.meno] || 0) + 1; d.kus = N[d.meno] - 1; } }); return q; }), n = V.find(q => q.p.id === id && q.tvar); if (n) n.ine = prierezy(V, n); return [V, n]; };
   const nacitaj = (m = S.p.model) => { const [V, n] = vazby(m); if (!n) return false; vsetky = V.filter(q => q.p.typ === n.p.typ && q.tvar); x = n; C = null; return true; };
   if (!nacitaj()) return null;
   const D = () => DRUHY[x.p.typ];
@@ -133,16 +134,17 @@ export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZav
     if (D().prichyt) return daj(D().prichyt(x0, q, [s, z], chytit), chytit);
     if (q.vaznica) return daj({...uzolNaPase({body: [], zvisle: C0.zvisle}, () => z, s, chytit, []), popis: null}, chytit);
     if (q.spoj) return daj({p: [s, q.z]});
+    if (q.vlastnost) { const n = q.smer[1] && q.na.filter(v => Math.abs(v[0] - z) <= chytit).sort((a, b) => Math.abs(a[0] - z) - Math.abs(b[0] - z))[0]; return daj(n ? {p: [q.s, n[0]], druh: 'vodiace', vod: [], popis: n[1]} : {p: q.smer[0] ? [s, q.z] : [q.s, z]}); }
     if (q.uzol) return daj(uzolNaPase(C0, x0.tvar.W.na[q.uzol], s, chytit, tah.oproti));
     if (q.prut) { const v = bodRezu(C0, {p: [s, z], a: tah.oproti[0] || null, obr, mx: X, my: Y, zamok: null}); return daj(v); }
     if (q.kon != null) return daj({...uzolNaPase({body: [], zvisle: C0.zvisle.concat(hrany(x0))}, () => q.z, s, chytit, [])}, chytit);
     const hp = q.pas === 'hp', K = x0.tvar[hp ? 'H' : 'G'], bod = m => K.find(p => Math.abs(p[0] - m) < 1e-6), U = K.slice(1, -1).filter(p => Math.abs(p[0] - q.s) > 1), [a, b] = x0.tvar.W.N;
     daj(lomPasu(C0, {A: bod(q.od), B: bod(q.po), zaklad: hp ? m => vyskaV(x0.tvar.Rh, m) : () => x0.tvar.z0, menoZ: hp ? 'na streche' : 'na uložení', zvisle: [...hrany(x0), ...U.map(u => [a + b - u[0], null, 'súmerne'])]}, s, z, chytit, U)); }
-  const hrany = y => y.tvar.opory.flatMap(o => [...(o.z > o.zs ? [[o.s0, o.z, 'kraj pomúrnice'], [o.s1, o.z, 'kraj pomúrnice']] : []), [o.w0 == null ? o.s0 : o.w0, o.zs, 'kraj steny'], [o.w1 == null ? o.s1 : o.w1, o.zs, 'kraj steny']]);
+  const hrany = y => y.tvar.opory.flatMap(o => o.nosnik ? [[o.s0, o.z, 'kraj nosníka'], [o.s1, o.z, 'kraj nosníka']] : [...(o.z > o.zs ? [[o.s0, o.z, 'kraj pomúrnice'], [o.s1, o.z, 'kraj pomúrnice']] : []), [o.w0 == null ? o.s0 : o.w0, o.zs, 'kraj steny'], [o.w1 == null ? o.s1 : o.w1, o.zs, 'kraj steny']]);
   function poloz() { obraz.classList.remove('taha'); const {q, x0, ciel} = tah; tah = null; pisane = ''; nacitaj(); if (!ciel) return kresli(); let kus = null; S.zmen(m => { kus = uprav(m, x0, q, ...ciel); }); if (typeof kus === 'string') { vyber = {...vyber, kus, uchop: null}; kresliBok(); return kresli(); }
     if (q.pas && vyber.usek != null) { const C = x.tvar[q.pas === 'hp' ? 'H' : 'G'], i = C.findIndex((p, j) => j && ciel[0] <= p[0] + 2) - 1; vyber.usek = Math.max(0, i); }      // vybratý ostane kus pri položenom lome
    
-    const n = D().uchopy(x, vyber).filter(u => !u.stred && u.pas === q.pas && u.uzol === q.uzol && u.kon === q.kon && u.k === q.k).sort((u, w) => Math.abs(u.s - ciel[0]) - Math.abs(w.s - ciel[0]))[0]; vyber.uchop = n ? n.kluc : null; kresliBok(); kresli(); }      // nový lom ostane vybratý
+    const n = D().uchopy(x, vyber).filter(u => !u.stred && u.pas === q.pas && u.uzol === q.uzol && u.kon === q.kon && u.k === q.k && u.vlastnost === q.vlastnost).sort((u, w) => Math.abs(u.s - ciel[0]) - Math.abs(w.s - ciel[0]))[0]; vyber.uchop = n ? n.kluc : null; kresliBok(); kresli(); }      // nový lom ostane vybratý
   function zrusTah() { obraz.classList.remove('taha'); tah = null; pisane = ''; nacitaj(); kresli(); }
 
   // ── myš

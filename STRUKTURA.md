@@ -29,6 +29,7 @@ app/
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     kreslenieKrovu.js       väzník, priečna väzba, väznica: čiara + rad po kurzor (náhľad aj výsledok), chytenie úzkeho dreva v pôdoryse
     pravyKrov.js            pravý panel krovu: rad, typ (spoločný pre všetky kusy), odpojenie, rozostup, osadenie strechy, dosadnutie väznice
+    pravyKlasika.js         riadky klasického krovu: časti väzby, hrebeň a koniec krokvy, rad s plnými väzbami, konce väznice
     uchopyKrovu.js          úchopy krovu v pôdoryse: konce po čiare, stred kolmo
     zasah.js                čo je pod kurzorom (kresba) a vo výberovom okne
     polia.js                spoločné riadky panelov (číslo, dvojica, prepínač, nadpis časti)
@@ -55,6 +56,7 @@ app/
     tvarPasu.js             tvar celého pásu jedným klikom (rovný, špic, rovina, oblúk; horný aj oblúk)
     sumernost.js            os súmernosti: každá zmena aj na druhej strane (väzník aj priečna väzba)
     rez.js                  pohľad, nástroje (prút, zrkadliť, meranie), výber · druhy.js úchopy a zmeny modelu · prichytenie.js · kresba.js · bok.js panel · pudorys.js malý pôdorys
+  prvky/                    obrazovka ďalších druhov prvkov (rozhranie v prvky.js): stlp.js · nosnik.js · komin.js · stresneOkno.js · prut.js; vymena.js = riadky výmeny v paneli komína a okna
   model/                    ── MODEL (čisté výpočty v mm, bez kreslenia)
     rovina.js               rovinná geometria (priesečník, vypuklosť, orezanie polrovinou)
     steny.js                telesá stien a pomúrnic: roh L pokos, T, uzol (rovná dvojica prechádza, inak pokos medzi všetkými)
@@ -78,7 +80,14 @@ app/
     odkvap.js               výška odkvapu od vrchu steny: krokva / HP / SP ↔ výška roviny (dz)
     kopia.js                kópie prvkov (C)
     pruty.js                prúty nakreslené v reze: konce na pásoch, orezanie v uzloch
-    krov.js                 klasický krov: priečna väzba (krokvy, klieštiny, väzný trám) a väznica = pozdĺžna väzba (stĺpiky, pásiky)
+    krov.js                 klasický krov (podklady a rozhodnutia: KROV.md): typy K, KR, NK, UK, P a zloženie; osadenie strechy, dosadnutie väznice
+    vazba.js                tvar väzby a krokiev (zárez, koniec v presahu, hrebeň) · castiVazby.js hambálok, klieštiny, trám, stĺpiky, vzpery · vaznica.js väznica so stĺpikmi a pásikmi
+    konceKrokiev.js         konce krokiev na nároží, v úžľabí a v hrebeni (kto ustúpi) · plneVazby.js plné a prázdne väzby v rade
+    otvorStrechy.js         otvor v strešnej rovine pre komín a strešné okno · vymena.js prerušenie krokiev a výmeny · odstup.js drevo pri komíne
+    podopretie.js           čo na čom leží: stĺp pod nosník, nosník pod krov, koniec nosníka v stene
+    kontrolaKrovu.js        čo na krove nesedí a prečo: veta a tlačidlo s opravou (ukazuje ju okno kolízií)
+    prierez.js              prierezy ostatných prvkov (komín, okno, výmena, stĺp, prút) v reze väzby
+    prvky.js                ďalšie druhy prvkov a ich spoločné rozhranie: stlp.js · nosnik.js · komin.js · stresneOkno.js · prut.js
     dreva.js                všetky drevá krovu v jednom tvare (kreslenie, výber, kontrola prienikov, rez), typy V / K / P
     stav.js                 jediné miesto, ktoré mení model; späť / dopredu (najviac 100 krokov)
     upravy.js               úpravy stien: posun konca (úchop), posun líca, hrúbka s lícom na mieste, os z líca, napojenie na roh líca inej steny – rohy ostávajú spojené
@@ -124,6 +133,7 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   migrations/               tabuľky jadra
   test/jadro.test.mjs       39 kontrol servera vrátane útokov (npm test)
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
+  test/krov.test.mjs        klasický krov: výpočty, celé strechy bez kolízií, kreslenie v skúšobni (--vypocty = bez prehliadača) · krov-modely.mjs vymyslené domy
 tools/
   kontrola.mjs              stráži hranice jadra a bezpečnosť (pred nasadením 0 chýb)
   vplyv.mjs                 čo zmena súboru ovplyvní

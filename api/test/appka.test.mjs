@@ -102,7 +102,7 @@ try {
     // nástroj je v režime dolnej lišty (Model · Kresba · Kóty) – prepne režim, potom klikne na nástroj
     const nastrojK = async k => { const r = await A.evaluate(async x => (await import('/app/zakazka/nastroje.js')).rezimNastroja(x), k); if (r) { await A.click('[data-rezim-l=' + r + ']'); await W(100); } await A.click('[data-nastroj=' + k + ']'); await W(120); };
     await A.click('[data-rezim-l=stavba]'); await W(100);
-    chk('dolná lišta: Stavba a Krov so skupinami, nehotové nástroje stlmené, ikona pri každom', await A.evaluate(() => { const B = [...document.querySelectorAll('.zd-g[data-sloty] [data-nastroj]')]; return B.map(b => b.dataset.nastroj + (b.disabled ? '-' : '')).join() === 'stena,stlp,nosnik-,okno,dvere,komin-,vylez' && B.every(b => b.querySelectorAll('.ik-n path').length > 2) && document.querySelectorAll('.zd-sk').length === 1; }));
+    chk('dolná lišta: Stavba a Krov so skupinami, nehotové nástroje stlmené, ikona pri každom', await A.evaluate(() => { const B = [...document.querySelectorAll('.zd-g[data-sloty] [data-nastroj]')]; return B.map(b => b.dataset.nastroj + (b.disabled ? '-' : '')).join() === 'stena,stlp,nosnik,okno,dvere,komin,vylez' && B.every(b => b.querySelectorAll('.ik-n path').length > 2) && document.querySelectorAll('.zd-sk').length === 1; }));
     chk('dolná lišta: nástroje zapnuté v projekte', await A.$eval('[data-nastroj=stena]', b => !b.disabled));
     { const poloha = () => A.$$eval('.zd-panel, .zd-g', O => O.map(e => Math.round(e.getBoundingClientRect().left)).join()), pred = await poloha();
       await A.click('.lp-hore .lp-hl'); await W(200); const zbal = await poloha(); await A.click('.lp-hore .lp-hl'); await W(200);

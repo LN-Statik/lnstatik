@@ -262,6 +262,8 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-vypis button.on{background:rgba(255,255,255,.1);color:#fff}
 .rz-vypis b{color:#D9C6A3;font-weight:700}
 .rz-vypis span:last-child{text-align:right}
+.rz-nosnik,.rz-ine{fill:#8C6A42;stroke:#5C4526}.rz-nosnik.ocel,.rz-ine.ocel{fill:#5E6F84;stroke:#3D4A5A}.rz-nosnik.beton,.rz-ine.beton{fill:#6E7173;stroke:#4A4D4F}
+.rz-ine{pointer-events:none}.rz-ine.tehla{fill:rgba(154,99,81,.45);stroke:#9A6351}.rz-ine.sklo{fill:rgba(95,147,204,.45);stroke:#86B2E3}.rz-ine.vedla{fill:none;stroke:#5C4527}
 .rz-vpredu{fill:#DCC29B}
 .rz-obr.taha{cursor:none}
 .rz-obr:not(.kresli) .rz-vyber:not(.on):hover{fill:#DCC49E}      /* vybraté ostane vybraté aj pod kurzorom (22. 12. používateľ) */

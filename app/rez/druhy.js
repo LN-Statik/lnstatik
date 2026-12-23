@@ -15,7 +15,7 @@ export function typVModeli(m, x) { let t = m.typy.find(q => q.id === x.typ.id); 
 export const vyplnX = x => x.p.typ === 'vaznik' ? zoznamPrutov(x.typ, x.tvar) : (x.typ.pruty || []).map(p => ({...p}));
 export function zapisVypln(t, P) { t.pruty = P; if (/^(V|N|PN)\d/.test(t.id)) { t.od = 'obrys'; delete t.uzly; } }
 
-const POM = ['pom', 'Pomúrnice'];
+const POM = ['pom', 'Pomúrnice'], NAZOV_TAHADLA = {hz: 'Výška hambálka', klz: 'Výška klieštin', stx: 'Päta stĺpika', vzh: 'Uchytenie vzpery'};
 // miesto s ako poloha 0…1 medzi obrysmi stien
 export const fZ = (x, s) => (s - x.tvar.W.N[0]) / (x.tvar.W.N[1] - x.tvar.W.N[0]);
 // konce vybratého prúta sú v uzloch (os môže byť posunutá – styk.js)
@@ -71,9 +71,9 @@ export function nastavStyk(P, x, i, kon, co, v) {
   delete P[i]['p' + kon]; for (const s of S.susedia) delete P[s.i]['p' + s.kon]; const c = v ? {i, kon} : v === false ? S.susedia[0] : null; if (c) P[c.i]['p' + c.kon] = 1;
 }
 // zmazanie celého vybratého druhu: nakreslené prúty preč, voliteľná časť typu sa vypne; čo väzba musí mať (pásy, krokvy, väznica), sa zmazať nedá → null
-const VOLITELNE = {'klieština': ['kl', 'kl'], 'väzný trám': ['tram'], 'stĺpik': ['stlpiky'], 'pásik': ['pasiky']};
+const VOLITELNE = {krov: {'klieština': ['kl', 'kl'], 'hambálok': ['ham'], 'väzný trám': ['tram'], 'stĺpik': ['stl'], 'vzpera': ['vzp']}, vaznica: {'stĺpik': ['stlpiky'], 'pásik': ['pasiky']}};
 export function zmazDruh(x, druh) {
-  const zn = druh === 'di' || druh === 'prút' ? null : (VOLITELNE[druh] || [])[1], V = VOLITELNE[druh]; if (!V && druh !== 'di' && druh !== 'prút') return null;
+  const V = (VOLITELNE[x.p.typ] || {})[druh], zn = druh === 'di' || druh === 'prút' ? null : (V || [])[1]; if (!V && druh !== 'di' && druh !== 'prút') return null;
   return m => { const t = typVModeli(m, x); if (V) t[V[0]] = false; if (x.tvar.W && zn !== undefined) zapisVypln(t, vyplnX(x).filter(p => (p.d || null) !== zn)); };
 }
 export const vyskaKusu = (x, p, u) => x.tvar.vysky[p][u];
@@ -90,11 +90,11 @@ export const DRUHY = {
     retaze: (x, v) => [v.druh === 'hp' ? x.tvar.H.map(p => p[0]) : x.tvar.uzly.h.map(q => q.s), v.druh === 'dp' ? x.tvar.G.map(p => p[0]) : x.tvar.uzly.d.map(q => q.s)], spodok: x => Math.min(x.tvar.z0, ...x.tvar.G.map(p => p[1])),
     zmena(m, x, q, s, z, chytit) { if (q.prut) return zmenKoniec(m, x, q, s, z); if (q.spoj) return zmenSpoj(m, x, q, s); if (q.pas) return zmenPas(m, x, q, s, z, chytit); return zmenUzol(m, x, q, s); },
     zmazUchop(m, x, q) { const D = q.lom && PASY[q.pas], i = D ? vlastnyLom(x, q.pas, q.s) : -1; if (i < 0) return; const t = typVModeli(m, x); t[D.lomy] = t[D.lomy].filter((_, j) => j !== i); if (!t[D.lomy].length) delete t[D.lomy]; }},
-  // väznice sa posúvajú do strán aj na výšku; tesne pri krokve sa chytia na dosadnutie
-  krov: {skupiny: [['krokva', 'Krokvy'], ['klieština', 'Klieštiny'], ['väzný trám', 'Trám'], ['prút', 'Prúty'], ['vaz', 'Väznice'], POM], druhDreva: d => d.meno,
-    uchopy: (x, v) => sKoncami(x, v, [...uzly(x, 'h', 'krokve'), ...x.tvar.vaznice.map(w => ({kluc: w.x.p.id, vaznica: true, s: w.s, z: w.z - w.x.typ.v / 2, volny: true, vrch: w.x.p.z, nazov: 'Väznica ' + w.x.znacka}))]),
+  // väznice sa posúvajú do strán aj na výšku; tesne pri krokve sa chytia na dosadnutie. Vybratá časť plnej väzby (hambálok, klieštiny, stĺpik, vzpera) má ťahadlo – mení číslo typu
+  krov: {skupiny: [['krokva', 'Krokvy'], ['hambálok', 'Hambálok'], ['klieština', 'Klieštiny'], ['väzný trám', 'Trám'], ['stĺpik', 'Stĺpiky'], ['vzpera', 'Vzpery'], ['prút', 'Prúty'], ['vaz', 'Väznice'], POM], druhDreva: d => d.meno,
+    uchopy: (x, v) => sKoncami(x, v, [...uzly(x, 'h', 'krokve'), ...x.tvar.vaznice.map(w => ({kluc: w.x.p.id, vaznica: true, s: w.s, z: w.z - w.x.typ.v / 2, volny: true, vrch: w.x.p.z, nazov: 'Väznica ' + w.x.znacka})), ...x.tvar.tahadla.filter(t => t.meno === v.druh).map((t, i) => ({kluc: 't' + t.k + i, vlastnost: t.k, s: t.s, z: t.z, smer: t.smer, na: t.na, volny: true, nazov: NAZOV_TAHADLA[t.k]}))]),
     retaze: x => [x.tvar.uzly.h.map(q => q.s), x.tvar.vaznice.map(v => v.s)], spodok: x => Math.min(x.tvar.zU, ...x.tvar.opory.map(o => o.zs)), zmazUchop() {},
-    zmena(m, x, q, s, z, chytit) { if (q.prut) return zmenKoniec(m, x, q, s, z); if (q.uzol) return zmenUzol(m, x, q, s);
+    zmena(m, x, q, s, z, chytit) { if (q.prut) return zmenKoniec(m, x, q, s, z); if (q.uzol) return zmenUzol(m, x, q, s); if (q.vlastnost) { typVModeli(m, x)[q.vlastnost] = Math.max(0, Math.round(x.typ[q.vlastnost] + q.smer[0] * (s - q.s) + q.smer[1] * (z - q.z))); return true; }
       const w = m.prvky.find(p => p.id === q.kluc), o = x.tvar.vaznice.find(v => v.x.p.id === q.kluc), c = o ? skalar(x.u, o.x.n) : 0; if (!w || !(s > x.tvar.S[0] && s < x.tvar.S[1]) || Math.abs(c) < 0.1) return false;
       const d = (s - o.s) * c, r = b => plus(b, o.x.n, d).map(Math.round); w.a = r(w.a); w.b = r(w.b); w.z = Math.round(q.vrch + z - q.z);
       if (chytit) { const zd = dosadnutie(m.prvky, m.typy, m.podlazia, w); if (zd != null && Math.abs(zd - w.z) <= chytit) w.z = zd; } return true; }},
@@ -102,4 +102,4 @@ export const DRUHY = {
   stena: STENA,      // drevená stena má vlastnú kresbu, nástroje aj panel (stena.js)
 };
 // koľko kusov druhu na väzbe naozaj je (ponuka prvkov ukáže len tie)
-export const jeNaVazbe = (x, k) => DRUHY[x.p.typ].pocet ? DRUHY[x.p.typ].pocet(x, k) : k === 'pom' ? x.tvar.opory.filter(o => o.pom).length : k === 'vaz' ? x.tvar.vaznice.length : x.dreva.filter(d => DRUHY[x.p.typ].druhDreva(d) === k).length;
+export const jeNaVazbe = (x, k) => DRUHY[x.p.typ].pocet ? DRUHY[x.p.typ].pocet(x, k) : k === 'pom' ? x.tvar.opory.filter(o => o.pom).length : k === 'vaz' ? x.tvar.vaznice.length : x.dreva.filter(d => DRUHY[x.p.typ].druhDreva(d) === k && !d.cast).length;

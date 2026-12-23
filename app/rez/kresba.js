@@ -25,12 +25,16 @@ export const kotaZ = (V, a, b, x, min = 34) => s('g', {class: 'rz-kota'}, s('pat
 
 export function kresliRez(x, V, D, {vyber, filter, os, model: m}) {
   const t = x.tvar, {X, Y, k} = V, [S0, S1] = t.S, bod = q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1), vrch = t.vrch || Math.max(...t.H.map(p => p[1])), pd = m.podlazia.find(p => p.id === x.p.pd) || m.podlazia[0], out = [];
-  const sp = t.uloz === 'sp' && t.opory.some(o => o.z > o.zs), zS = sp ? t.z0 : t.opory.length ? Math.max(...t.opory.map(o => o.zs)) : pd.z + pd.h; out.push(siet(V, S0, zS));
+  const sp = t.uloz === 'sp' && t.opory.some(o => o.z > o.zs), steny = t.opory.filter(o => !o.nosnik), zS = sp ? t.z0 : steny.length ? Math.max(...steny.map(o => o.zs)) : pd.z + pd.h; out.push(siet(V, S0, zS));
   const mimo = k => filter && filter !== k ? ' mimo' : '', zle = new Set(prienikyVnutri(x).flatMap(p => [p[2], p[3]]));
-  for (const o of t.opory) { const zd = pd.z, od = X(o.w0 == null ? o.s0 : o.w0), po = X(o.w1 == null ? o.s1 : o.w1); if (o.zs > zd) out.push(s('rect', {x: od, y: Y(o.zs), width: Math.max(1, po - od), height: (o.zs - zd) * k, class: 'rz-stena'})); if (o.z > o.zs) out.push(s('rect', {x: X(o.s0), y: Y(o.z), width: (o.s1 - o.s0) * k, height: (o.z - o.zs) * k, class: 'rz-pom' + (vyber.druh === 'pom' && (!vyber.opora || vyber.opora === o.id) ? ' on' : '') + mimo('pom'), 'data-druh': 'pom', 'data-opora': o.id})); }
+  for (const o of t.opory) if (o.nosnik) out.push(s('rect', {x: X(o.s0), y: Y(o.z), width: (o.s1 - o.s0) * k, height: (o.z - o.zd) * k, class: 'rz-nosnik ' + o.mat}));
+  for (const o of steny) { const zd = pd.z, od = X(o.w0 == null ? o.s0 : o.w0), po = X(o.w1 == null ? o.s1 : o.w1); if (o.zs > zd) out.push(s('rect', {x: od, y: Y(o.zs), width: Math.max(1, po - od), height: (o.zs - zd) * k, class: 'rz-stena'})); if (o.z > o.zs) out.push(s('rect', {x: X(o.s0), y: Y(o.z), width: (o.s1 - o.s0) * k, height: (o.z - o.zs) * k, class: 'rz-pom' + (vyber.druh === 'pom' && (!vyber.opora || vyber.opora === o.id) ? ' on' : '') + mimo('pom'), 'data-druh': 'pom', 'data-opora': o.id})); }
+  // čo ide rovinou väzby ešte: komín, okno, výmeny, stĺp, prút; čo sa jej len dotýka z boku (výmena na celej krokve), je obrysom navrchu
+  const ine = vedla => (x.ine || []).filter(q => q.vedla === vedla).forEach(q => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-ine ' + q.mat + (vedla ? ' vedla' : '')}))); ine(false);
   for (const v of t.vaznice || []) out.push(s('rect', {x: X(v.s0), y: Y(v.z), width: (v.s1 - v.s0) * k, height: (v.z - v.z0) * k, class: 'rz-prut rz-hlbka rz-vyber' + (vyber.druh === 'vaz' && (!vyber.opora || vyber.opora === v.x.p.id) ? ' on' : '') + mimo('vaz'), 'data-druh': 'vaz', 'data-vaznica': v.x.p.id}));
-  x.dreva.map((q, i) => [q, i]).sort(([a], [b]) => Math.abs(a.k0 + a.k1) - Math.abs(b.k0 + b.k1))      // klieštiny (pred krokvou) navrchu
-    .forEach(([q, i]) => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-prut rz-vyber' + (q.meno === 'klieština' ? ' rz-vpredu' : '') + (vyber.druh === D.druhDreva(q) && (vyber.prut == null || vyber.prut === q.i) && (vyber.usek == null || vyber.usek === q.kus) ? ' on' : '') + (zle.has(i) ? ' zly' : '') + mimo(D.druhDreva(q)), 'data-druh': D.druhDreva(q), 'data-prut': q.i, 'data-usek': q.kus})));
+  x.dreva.map((q, i) => [q, i]).sort(([a], [b]) => Math.abs(a.k0 + a.k1) - Math.abs(b.k0 + b.k1))      // klieštiny a hambálok z bokov (pred krokvou) navrchu
+    .forEach(([q, i]) => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-prut rz-vyber' + (Math.abs(q.k0 + q.k1) > 1 ? ' rz-vpredu' : '') + (vyber.druh === D.druhDreva(q) && (vyber.prut == null || vyber.prut === q.i) && (vyber.usek == null || vyber.usek === q.kus) ? ' on' : '') + (zle.has(i) ? ' zly' : '') + mimo(D.druhDreva(q)), 'data-druh': D.druhDreva(q), 'data-prut': q.i, 'data-usek': q.kus})));
+  ine(true);
   // delenie pásov na kusy (styčníkový plech)
   for (const q of x.delenie || []) for (const {A, B} of q.spoje) out.push(s('path', {d: `M${bod(A)}L${bod(B)}`, class: 'rz-spoj'}));
   // osi reziva – len jemne (22. 12. používateľ: „extrémne jemne v reze pridaj aj osi“)

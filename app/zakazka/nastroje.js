@@ -3,19 +3,19 @@
 // Nástroj smie byť vo viacerých režimoch (okno, dvere, stĺp… v Stavbe aj v Drevodome) – popis má len raz.
 // Vlastník: tento súbor; zvonka SLOTY, REZIMY, rezimNastroja(k, aktívny režim) → režim (aktívny ostane, ak nástroj má), vsetkyNastroje() (každý raz).
 export const SLOTY = 7;
-const STLP = ['stlp', 'stlp', 'Stĺp', 'klikni stred stĺpa; rozmer, otočenie a výška sú vpravo', true], NOSNIK = ['nosnik', 'nosnik', 'Nosník', 'pripravujeme', false],
+const STLP = ['stlp', 'stlp', 'Stĺp', 'klikni stred stĺpa; rozmer, otočenie a výška sú vpravo', true], NOSNIK = ['nosnik', 'nosnik', 'Nosník', 'klikni začiatok a koniec; na stene sa uloží do nej; s rozostupom ťahaj rad; číslo + Enter = dĺžka', true],
   OKNO = ['okno', 'okno', 'Okno', 'ukáž na stenu a klikni; číslo + Enter = vzdialenosť od bližšej strany; rozmer je vpravo', true], DVERE = ['dvere', 'dvere', 'Dvere', 'ukáž na stenu a klikni; číslo + Enter = vzdialenosť od bližšej strany; Tab = pánty na druhú stranu', true];
 export const REZIMY = [
   // skupiny = na ktorom mieste začína ďalšia skupina (oddelí ju čiarka): konštrukcia | doplnky, v Krove tvar | konštrukcia | doplnky (22. 12. používateľ)
   {k: 'stavba', n: 'Stavba', p: 'steny, stĺpy, otvory, komín', skupiny: [3], N: [
     ['stena', 'stena', 'Stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí', true], STLP, NOSNIK,
-    OKNO, DVERE, ['komin', 'komin', 'Komín', 'pripravujeme', false], ['vylez', 'vylez', 'Stropný výlez', 'klikni do stropu alebo medzi väzníky; Tab = otočiť; rozmer je vpravo', true]]},
+    OKNO, DVERE, ['komin', 'komin', 'Komín', 'klikni stred komína; výška nad strechou, odstup od dreva a výmena sú vpravo', true], ['vylez', 'vylez', 'Stropný výlez', 'klikni do stropu alebo medzi väzníky; Tab = otočiť; rozmer je vpravo', true]]},
   {k: 'krov', n: 'Krov', p: 'strešná rovina, väzníky, krokvy, väznice, zavetrenie', skupiny: [1, 5], N: [
     ['strecha', 'strecha', 'Strešná rovina', 'klikni dovnútra domu = celý obrys; alebo klikaj vonkajší obrys stien, klik na prvý bod alebo Enter = hotovo', true],
     ['vaznik', 'vaznik', 'Väzník', 'čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden kus; číslo + Enter = dĺžka radu', true],
     ['krov', 'krov', 'Priečna väzba', 'krokvy: čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden kus; číslo + Enter = dĺžka radu', true],
     ['vaznica', 'vaznica', 'Pozdĺžna väzba', 'väznica a stĺpiky: čiara pozdĺž strechy, potom ťahaj druhú; Enter = len jeden kus; číslo + Enter = vzdialenosť', true],
-    ['panel', 'panel', 'Zavetrenie a rebrík', 'zavetrovací väzník: klikni medzi dva väzníky; rebrík: klikni na presah pri štíte; druh sa vyberá vpravo', true], ['prut', 'prut', 'Prút', 'pripravujeme', false], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'pripravujeme', false]]},
+    ['panel', 'panel', 'Zavetrenie a rebrík', 'zavetrovací väzník: klikni medzi dva väzníky; rebrík: klikni na presah pri štíte; druh sa vyberá vpravo', true], ['prut', 'prut', 'Prút', 'klikni dva body v priestore; výšku dá chytený bod alebo číslo vpravo; konce sa dajú orezať po drevo', true], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'klikni na plochu strechy; s prichytením sadne medzi krokvy; rozmer a výška spodku sú vpravo', true]]},
   {k: 'drevodom', n: 'Drevodom', p: 'drevené steny, okná, dvere, stropy', skupiny: [3, 5], N: [
     ['dstena', 'dstena', 'Drevená stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí; dvojklik na hotovú stenu = pohľad na jej rám', true], OKNO, DVERE,
     ['strop', 'strop', 'Strop', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer; obrys, smer a typ stropníc sú vpravo', true], ['otvorStropu', 'otvorStropu', 'Otvor v strope', 'klikni stred schodiska alebo komína; Tab = otočiť; rozmer je vpravo', true], STLP, NOSNIK]},
