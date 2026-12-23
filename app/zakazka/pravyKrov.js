@@ -8,6 +8,7 @@ import {drevaModelu, typyDruhu, predvolenyTyp} from '../model/dreva.js';
 import {PODDRUHY, PO_HRANE, predpona, vrstvy} from '../model/druhy.js';
 import {deleniePasov} from '../model/delenie.js';
 import {vyskaKusu, rezivaPod, pridajReziva} from '../model/ciapka.js';
+import {kratkePomurnice, predlzPom} from '../model/predlzPom.js';
 import {SCHOD} from '../model/schody.js';
 import {ukonceny, drzStyky, dotiahni, rozostupPoStreche} from '../model/nadvaznost.js';
 import {podklady} from '../model/podklad.js';
@@ -131,6 +132,7 @@ export function vyberKrovu({S, K}, W, zmiesane) {
   // námetok a nárožný: horný pás za nosným väzníkom má každý kus vlastný (prázdne = podľa typu); čo na nosnom nekončí, dá sa naň ukončiť
   if (druh === 'vaznik' && (pred === 'N' || pred === 'PN')) { out.push(pole('Horný pás za väzník', spolocne(W, p => p.za == null ? null : p.za), 'mm', v => kazdy(p => { if (v == null) delete p.za; else p.za = v; }), {prazdne: true, min: 0, placeholder: typ ? mm(typ.za || 0) : ''})); }
   if (druh === 'vaznik' && W.some(p => ukonceny(m, p))) out.push(tlacidlo('Ukončiť na nosnom väzníku', 'data-ukoncit', () => kazdy((p, M) => { const r = ukonceny(M, p); if (r) for (const k of ['a', 'b', 'ra', 'rb']) if (r[k] == null) delete p[k]; else p[k] = r[k]; })));
+  if (pred === 'V') { const KP = V.flatMap(x => kratkePomurnice(m, x)); if (KP.length) out.push(tlacidlo('Predĺžiť pomúrnice po väzník', 'data-predlz-pom', () => S.zmen(M => predlzPom(M, KP)))); }
   if (jeden && (druh === 'vaznik' || druh === 'krov') && (viac || jeden.p.ra != null || jeden.p.rb != null)) out.push(...castKoncov(jeden, uprav));
   if (jeden && pred === 'GL') out.push(...castStitu(S, jeden));
   if (druh === 'vaznica') {
