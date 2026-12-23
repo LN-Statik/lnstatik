@@ -1,6 +1,6 @@
 // 3D pohľad výkresu ako obrázok: ten istý model na ploche (zakazka/model3d.js) nakreslený mimo obrazovky na biely papier rovnobežným premietaním, 300 bodov na palec. Grafická plocha sa po každom obrázku uvoľní.
-//   Kľúč obrázka (model/vykresy/pohlad.js) = JSON {smer, skry, styl, pd, c: [x0, y0, x1, y1] (rovina pohľadu, mm modelu), m}. Obrázky sa kreslia po jednom, hotové ostávajú v pamäti, kým sa model nezmení.
-// Vlastník: tento súbor; zvonka obrazky3d({model() → model, naHotovy()}) → {url(kľúč) → data:… | null (ešte sa kreslí), pixely(kľúč) → {s, v, rgb}, zabudni(), zrus()}.
+//   Kľúč obrázka (model/vykresy/pohlad.js) = JSON {smer, skry, styl, pd, c: [x0, y0, x1, y1] (rovina pohľadu, mm modelu), m}. Obrázky sa kreslia po jednom, hotové ostávajú v pamäti; po zmene modelu sa kreslia znova a kým nový nie je hotový, platí starý.
+// Vlastník: tento súbor; zvonka obrazky3d({model() → model}) → {url(kľúč) → data:… | null (ešte sa kreslí), pixely(kľúč) → {s, v, rgb}, naHotovy(f | null), zabudni() (model sa zmenil), zastav() (výkres sa zavrel; hotové ostanú)}.
 import * as THREE from '../vendor/three.module.min.js';
 import {model3d} from '../zakazka/model3d.js';
 import {PX_NA_PAPIERI} from '../zakazka/materialy.js';
@@ -21,13 +21,13 @@ function nakresli(model, {smer, skry, styl, pd, c, m}) {
   } finally { m3.zrus(); r.dispose(); r.forceContextLoss(); }
 }
 
-export function obrazky3d({model, naHotovy}) {
-  const hotove = new Map(), rad = []; let casovac = 0;
-  function dalsi() { casovac = 0; const k = rad.shift(); if (!k) return; if (!hotove.has(k)) { hotove.set(k, nakresli(model(), JSON.parse(k)).toDataURL('image/png')); if (hotove.size > V_PAMATI) hotove.delete(hotove.keys().next().value); naHotovy(k); } if (rad.length) casovac = setTimeout(dalsi, 0); }
+export function obrazky3d({model}) {
+  let hotove = new Map(), stare = new Map(), casovac = 0, naHotovy = null; const rad = [];
+  function dalsi() { casovac = 0; const k = rad.shift(); if (!k) return; if (!hotove.has(k)) { hotove.set(k, nakresli(model(), JSON.parse(k)).toDataURL('image/png')); if (hotove.size > V_PAMATI) hotove.delete(hotove.keys().next().value); stare.delete(k); if (naHotovy) naHotovy(k); } if (rad.length) casovac = setTimeout(dalsi, 0); }
   return {
-    url(k) { if (hotove.has(k)) return hotove.get(k); if (!rad.includes(k)) rad.push(k); if (!casovac) casovac = setTimeout(dalsi, 30); return null; },
+    url(k) { if (hotove.has(k)) return hotove.get(k); if (!rad.includes(k)) rad.push(k); if (!casovac) casovac = setTimeout(dalsi, 30); return stare.get(k) || null; },
     // do PDF v plnom rozlíšení; takmer biele pozadie = čistý papier
     pixely(k) { const c = nakresli(model(), JSON.parse(k)), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, rgb = new Uint8Array(c.width * c.height * 3); for (let i = 0, j = 0; i < d.length; i += 4) { const biela = d[i] + d[i + 1] + d[i + 2] > 758; for (let q = 0; q < 3; q++) rgb[j++] = biela ? 255 : d[i + q]; } return {s: c.width, v: c.height, rgb}; },
-    zabudni() { hotove.clear(); rad.length = 0; }, zrus() { clearTimeout(casovac); rad.length = 0; hotove.clear(); },
+    naHotovy(f) { naHotovy = f; }, zabudni() { stare = new Map([...stare, ...hotove].slice(-V_PAMATI)); hotove = new Map(); rad.length = 0; }, zastav() { clearTimeout(casovac); casovac = 0; rad.length = 0; },
   };
 }
