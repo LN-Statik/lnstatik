@@ -46,15 +46,19 @@ function bezZbytocnych(x, pas, L, vysky, novy) {
     if (naZaklade ? d : !a || !b || Math.abs(a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]) - B[j][1]) > 1 || vys((f + (a[0] - N[0]) / (N[1] - N[0])) / 2) !== vys((f + (b[0] - N[0]) / (N[1] - N[0])) / 2)) continue; L.splice(i, 1); i = -1; }
   return L;
 }
+// koniec horného pásu vnútri strechy má v type vlastné číslo (hzv, hzp) – presah na odkvape toho istého typu (hpv, hpp) platí len na odkvape
+const ZA = ['hzv', 'hzp'], vnutri = (x, pas, i) => pas === 'hp' && x.tvar.vnutorny[i];
+export const presahKonca = (x, pas, i) => { const z = vnutri(x, pas, i) ? x.typ[ZA[i]] : null; return z != null ? z : x.typ[PASY[pas].kon[i]]; };
 // koniec pásu (presah od obrysu stien, null = podľa strechy). Hýbe sa len ten pás: dolný, ktorý šiel doteraz s horným, ostane, kde je; keď je horný znova pri okraji strechy a dolný tiež, idú zasa spolu
 export function nastavPresah(t, x, pas, i, v) {
+  if (vnutri(x, pas, i)) { const bol = t[ZA[i]] != null; delete t[ZA[i]]; if (v > 0) t[ZA[i]] = v; if (v > 0 || v == null && bol) return; }
   const k = PASY[pas].kon[i], kd = PASY.dp.kon[i], d = x.tvar.presah.d[i], okraj = i ? x.tvar.R[x.tvar.R.length - 1][0] - x.tvar.W.N[1] : x.tvar.W.N[0] - x.tvar.R[0][0];
   if (v == null) delete t[k]; else t[k] = v; if (pas !== 'hp') return;
   if (v != null && t[kd] == null) t[kd] = Math.round(d); else if (v == null && x.tvar.uloz === 'sp' && t[kd] != null && Math.abs(t[kd] - okraj) <= 1) delete t[kd];
 }
 function zmenPas(m, x, q, s, z, chytit) {
   const D = PASY[q.pas], t = typVModeli(m, x), {N} = x.tvar.W;
-  if (q.kon != null) { if (!x.tvar.presah) return false; const okraj = q.kon ? x.tvar.R[x.tvar.R.length - 1][0] : x.tvar.R[0][0]; nastavPresah(t, x, q.pas, q.kon, Math.abs(s - okraj) <= chytit && (q.pas === 'hp' || (m.prvky.find(p => p.typ === 'strecha' && p.pd === x.p.pd) || {}).uloz === 'sp') ? null : Math.round(q.kon ? s - N[1] : N[0] - s)); return true; }
+  if (q.kon != null) { if (!x.tvar.presah) return false; const okraj = vnutri(x, q.pas, q.kon) ? N[q.kon] : q.kon ? x.tvar.R[x.tvar.R.length - 1][0] : x.tvar.R[0][0]; nastavPresah(t, x, q.pas, q.kon, Math.abs(s - okraj) <= chytit && (q.pas === 'hp' || (m.prvky.find(p => p.typ === 'strecha' && p.pd === x.p.pd) || {}).uloz === 'sp') ? null : Math.round(q.kon ? s - N[1] : N[0] - s)); return true; }
   s = Math.max(q.od + 50, Math.min(q.po - 50, s)); if (!(s > q.od && s < q.po)) return false;
   let d = q.pas === 'hp' ? vyskaV(x.tvar.Rh, s) - (vyskaV(x.tvar.H, q.s) + z - q.z) : vyskaV(x.tvar.G, q.s) + z - q.z - vyskaV(x.tvar.Gz, s); if (Math.abs(d) <= chytit) d = 0; d = Math.round(q.pas === 'hp' ? Math.max(0, d) : d);
   const L = (x.typ[D.lomy] || []).slice(), i = q.lom ? vlastnyLom(x, q.pas, q.s) : -1; if (i >= 0) L.splice(i, 1); const je = vlastnyLom({...x, typ: {[D.lomy]: L}}, q.pas, s); if (je >= 0) L.splice(je, 1); L.push([fZ(x, s), d]);

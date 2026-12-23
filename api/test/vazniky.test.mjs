@@ -11,6 +11,7 @@ import {vrstvy} from '../../app/model/druhy.js';
 import {vykazReziva} from '../../app/model/vykaz.js';
 import {vyskaV} from '../../app/model/pasy.js';
 import {plocha} from '../../app/model/rovina.js';
+import {DRUHY} from '../../app/rez/druhy.js';
 
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d)); } };
 const kopia = q => JSON.parse(JSON.stringify(q)), nula = () => 0, sk = u => ({d: 'sklon', u}), ST = {d: 'stit', u: 35}, obd = (X, Y) => [[0, 0], [X, 0], [X, Y], [0, Y]];
@@ -84,9 +85,12 @@ const TL = (X, Y, x, y) => [[0, 0], [X, 0], [X, y], [x, y], [x, Y], [0, Y]], TT 
 }
 { // koniec väzníka vnútri strechy: zvislica po strechu, horný pás ďalej za podperou
   const TV = TL(16000, 15000, 8000, 7000), koniec = typ => { const m = dom(TV, vsade(TV, 30), {presah: 600}); m.typy = [{...predvolenyTyp('vaznik'), id: 'V1'}, {...predvolenyTyp('vaznik'), id: 'V2', ...typ}]; kresli(m, 'V', [8000, 0], [8000, 7000], null, {tid: 'V1'}); const [i] = kresli(m, 'V', [0, 2300], [8000, 2300], null, {tid: 'V2'}); return {m, x: tvar(m, i)}; }, pasH = x => Math.max(...x.dreva.filter(d => d.meno === 'hp').map(d => rozpatie(d.B)[1])), zvislica = x => x.dreva.filter(d => d.meno === 'zv').map(d => d.B).find(B => rozpatie(B)[1] > 7900);
-  const a = koniec({}), b = koniec({zs: 1}), c = koniec({hpp: 800}), vrch = x => Math.max(...zvislica(x).map(p => p[1])), strecha = b.x.tvar.R[b.x.tvar.R.length - 1][1];
+  const a = koniec({}), b = koniec({zs: 1}), c = koniec({hzp: 800}), vrch = x => Math.max(...zvislica(x).map(p => p[1])), strecha = b.x.tvar.R[b.x.tvar.R.length - 1][1];
   chk('zvislica po strechu: ide až po strešnú rovinu, horný pás končí pri nej; bez voľby ostáva pod pásom', vrch(a.x) < strecha - 200 && strecha - vrch(b.x) > 5 && strecha - vrch(b.x) < 20 && Math.abs(pasH(b.x) - 7897.5) < 1 && !porusenia(strechaM(b.m), b.x).length && !prieniky(b.m).length, [vrch(a.x), vrch(b.x), strecha, pasH(b.x)]);
   chk('presah horného pásu za vnútorným koncom: pás ide ďalej ponad nosný, dolný ostane', Math.abs(pasH(c.x) - 8777.5) < 1 && Math.abs(c.x.tvar.G[1][0] - 7977.5) < 1 && !porusenia(strechaM(c.m), c.x).length && !prieniky(c.m).length, [pasH(c.x), c.x.tvar.G, prieniky(c.m)]);
+  const tela = x => JSON.stringify(x.dreva.map(d => d.B)); chk('presah zadaný pre odkvap (staré projekty) sa na vnútornom konci neprejaví', tela(koniec({hpp: 800}).x) === tela(a.x));
+  const D = DRUHY.vaznik, chyt = (q, s) => { const e = D.uchopy(q.x, {}).find(u => u.pas === 'hp' && u.kon === 1); D.zmena(q.m, q.x, e, s, e.z, 5); q.x = tvar(q.m, q.x.p.id); return q.m.typy[1]; }, t1 = {...chyt(a, 8300)}, t2 = {...chyt(a, 8310)}, p2 = pasH(a.x), t3 = {...chyt(a, 7979)};
+  chk('rez: koniec horného pásu sa dá vytiahnuť za podperu, posúvať a vrátiť', Math.abs(t1.hzp - 322.5) <= 1 && Math.abs(t2.hzp - 332.5) <= 1 && Math.abs(p2 - 8310) < 1.5 && t3.hzp == null && t3.hpp == null && Math.abs(pasH(a.x) - 7977.5) < 1, [t1.hzp, t2.hzp, p2, t3.hzp, pasH(a.x)]);
 }
 { // valbový koniec: nárožné a námetky
   const tg = u => Math.tan(u * Math.PI / 180), koniec = (X, Y, H, o = {}, t = [45, 45, 45], xc = 2600) => { const m = dom(obd(X, Y), H.map(sk), o); m.typy = [{...predvolenyTyp('vaznik'), id: 'V1', t: t[0]}, {...predvolenyTyp('vaznik', 'N'), id: 'N1', t: t[1]}, {...predvolenyTyp('vaznik', 'PN'), id: 'PN1', t: t[2]}]; const y0 = Math.round(xc * tg(H[3]) / tg(H[0])), y1 = Math.round(Y - xc * tg(H[3]) / tg(H[2]));
