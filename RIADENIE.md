@@ -92,3 +92,4 @@
 - 23. 12.: hotové výsledky v pamäti držali odkaz na body modelu – po posune a kroku späť mohol byť tvar zlý. Opatrenie: skúšobňa spoločné výsledky zmrazí a každý, kto ich mení, spadne v teste.
 - 23. 12.: celý test appky bežal nad súbormi, ktoré som práve menil. Opatrenie: dlhé testy len v oddelenej kópii (vlastný worktree).
 - 23. 12.: zmena skladania scény (model3d.js) pokazila 3D obrázok na výkrese, lebo som pustil len test drevodomu. Opatrenie: po zmene spoločného súboru najprv `node tools/vplyv.mjs`, potom testy všetkých častí, ktoré ho používajú.
+- 23. 12.: pády nájde náhodné klikanie, ale nesprávne výsledky až skúšky „to isté inak“: rýchlo = pomaly = 3D (`rychle.test.mjs`) a hromadné kreslenie vymyslených domov cez ponuky (`ponuky.test.mjs`, `spoje.test.mjs`). Nový nástroj pridať do všetkých troch.
