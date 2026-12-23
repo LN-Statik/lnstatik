@@ -4,7 +4,7 @@
 //   touchpad (2D aj 3D): dva prsty posúvajú · roztiahnutie / stiahnutie prstov približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
 // Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box) → {pohlad, mriezka, domov, zrus,
-//   vrstva (skupina pre model, m), kresli(), naKreslenie(f), naKlik(f), naStlacenie(f), naTahanie(f), naShiftKoliesko(f), naPravyKlik(f), naDvojklikKolieska(f), naPohyb(f), naOkno(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), luc(ev) → {o, d} (lúč pod kurzorom v mm), naObrazovku(v), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
+//   vrstva (skupina pre model, m), kresli(), naKreslenie(f), naKlik(f), naStlacenie(f), naTahanie(f), naShiftKoliesko(f), naPravyKlik(f), naDvojklikKolieska(f), naPohyb(f), naOkno(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), luc(ev) → {o, d} (lúč pod kurzorom v mm), naObrazovku(v), premietac() (to isté pre veľa bodov), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
 import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from './materialy.js';
 import {farbaCiary, useckyNaPloche} from './ciary.js';
@@ -166,6 +166,8 @@ export function scena(box) {
     naKlik(f) { klik = f; }, naShiftKoliesko(f) { shiftKoliesko = f; },      // f(0) → true = Shift + koliesko patrí kresleniu, f(±1) = krok
     naPravyKlik(f) { pravyKlik = f; }, naDvojklikKolieska(f) { dvojklikKolieska = f; }, naPohyb(f) { pohyb = f; }, naOkno(f) { okno = f; },      // okno(stav 'pohyb' | 'koniec' | 'zrus', [x0, y0, x1, y1] px v plátne, ev)
     naObrazovku(v) { nastavKameru(); const p = v.clone().project(pohlad === '3d' ? k3 : k2); return [(p.x + 1) / 2 * sirka, (1 - p.y) / 2 * vyska]; },      // px v plátne
+    premietac() { nastavKameru(); const k = pohlad === '3d' ? k3 : k2, e = new THREE.Matrix4().multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse).elements;      // f(x, y, z v mm) → [px, px, hĺbka v m] – na veľa bodov naraz
+      return (x, y, z) => { x *= 0.001; y *= 0.001; z *= 0.001; const w = e[3] * x + e[7] * y + e[11] * z + e[15]; return [((e[0] * x + e[4] * y + e[8] * z + e[12]) / w + 1) / 2 * sirka, (1 - (e[1] * x + e[5] * y + e[9] * z + e[13]) / w) / 2 * vyska, w]; }; },
     zasahy(ev, objekty) { return lucZ(ev).intersectObjects(objekty, false); },      // všetko pod kurzorom, najbližšie prvé
     aktualnyPohlad: () => pohlad,
     smerPohladu: () => { const c = Math.cos(elev); return [Math.atan2(c * Math.sin(azim), c * Math.cos(azim)), Math.asin(Math.sin(elev))].map(v => v * 180 / Math.PI); },      // odkiaľ sa v 3D pozerá: [azimut, náklon] ° (pohľad na výkres)

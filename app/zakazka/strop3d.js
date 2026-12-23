@@ -19,7 +19,7 @@ function doska(B, D, z0, z1) {
 const ciara = (a, b, z) => [a[0] * M, a[1] * M, z * M, b[0] * M, b[1] * M, z * M];
 
 export function kresliStropy(c) {
-  const {MAT, HRANA} = c, v2d = c.pohlad === '2d'; for (const x of c.V) { if (!x.obrys || !c.viditelny(x.p, x.p.typ)) continue; const id = x.p.id, druh = x.p.typ, vyb = c.vyber(id), zly = c.zle(id) || x.chyby.length > 0, nad = c.nad === id, vrch = x.tvar.vrch;
+  const {MAT, HRANA} = c, v2d = c.pohlad === '2d'; for (const x of c.V) { if (!x.obrys || !c.viditelny(x.p, x.p.typ)) continue; const id = x.p.id, druh = x.p.typ, vyb = c.vyber(id), zly = c.zle(id) || x.chyby.length > 0, nad = c.nad(id), vrch = x.tvar.vrch;
     if (x.dreva.length) { const T = c.daj(klucDreva(x.dreva), () => tvar(dosky(x))), hrana = vyb ? HRANA.vyberDreva : c.zle(id) ? HRANA.kolizia : nad ? HRANA.nadDreva : HRANA.drevo; if (v2d) c.pridaj(T, vyb ? MAT.vyberVyplne : MAT.vypln, vyb ? HRANA.vyber : hrana, id, x.p, druh, {pod: true}); else c.pridaj(T, vyb ? MAT.vyberPom : MAT.drevo, hrana, id, x.p, druh); }
     if (!v2d && x.otvory && x.typ.zaklop && c.viditelny(x.p, 'opl')) { const D = [x.p.body, x.otvory.map(rozmerOtvoru), vrch, vrch + x.typ.zaklop]; c.pridaj(c.daj('k' + JSON.stringify(D), () => tvar(doska(...D))), vyb ? MAT.vyberPom : MAT.opl, vyb ? HRANA.vyberDreva : HRANA.opl, id, x.p, druh); }
     if (x.plocha) { const {B, z} = x.plocha, [T, kriz] = c.daj('p' + JSON.stringify([B, z]), () => [tvar({plochy: rovina(B, z), ciary: B.flatMap((a, i) => ciara(a, B[(i + 1) % B.length], z))}), tvar({ciary: [...ciara(B[0], B[2], z), ...ciara(B[1], B[3], z)]})]);
