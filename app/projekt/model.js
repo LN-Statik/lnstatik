@@ -19,7 +19,7 @@ import {platneSteny} from '../model/drevostena.js';
 export const VERZIA_MODELU = 1;
 // pomúrnica podľa druhu strechy (21. 12. používateľ: „145 × 45 pre väzníky, 140 × 140 pre klasiku“)
 export const POMURNICE = [['vazniky', 'Väzníky', {s: 145, v: 45}], ['klasika', 'Klasika', {s: 140, v: 140}]];
-export const PREDVOLENE = {podlazie: {n: '1.NP', z: 0, h: 2800}, stena: {t: 300, pom: POMURNICE[0][2]}, strecha: {u: 35, presah: 500, uloz: 'sp'}, vaznik: {roz: 1000, koniec: true, zvysok: 'koniec', odValby: 2000, roh: 1200, vejar: true, krokvicky: true, narozna: true}, krov: {roz: 1000, koniec: true, zvysok: 'koniec', odValby: 2000}, vaznica: {roz: null, koniec: true}, panel: {}};      // roz null = len prvá a posledná; vaznik: rozostup radu, väzník aj presne na konci radu, kam so zvyškom dĺžky (rad.js), valba (valba.js): prvý väzník od jej steny, prvý námetok od rohu, vejár v rohu, krokvičky, nárožná krokva
+export const PREDVOLENE = {podlazie: {n: '1.NP', z: 0, h: 2800}, stena: {t: 300, pom: POMURNICE[0][2]}, strecha: {u: 35, presah: 500, uloz: 'sp'}, vaznik: {roz: 1000, koniec: true, zvysok: 'koniec', odValby: 2000, roh: 1200, vejar: true, krokvicky: true, narozna: true}, krov: {roz: 1000, koniec: true, zvysok: 'koniec', odValby: 1000}, vaznica: {roz: null, koniec: true}, panel: {}};      // roz null = len prvá a posledná; vaznik: rozostup radu, väzník aj presne na konci radu, kam so zvyškom dĺžky (rad.js), valba (valba.js): prvý väzník od jej steny, prvý námetok od rohu, vejár v rohu, krokvičky, nárožná krokva
 
 export function novyProjekt({cislo, nazov = '', klient = '', miesto = '', zdroj = 'novy'}) {
   const teraz = new Date().toISOString();

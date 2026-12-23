@@ -4,7 +4,7 @@
 //   koncove – konce osí a rohy telies (steny dole aj hore, pomúrnica, strecha, kresba) · stredy – stredy hrán · stred – stred kruhu · kvadrant – 4 body kruhu
 //   priesecnik – priesečníky hrán · kolmo – päta kolmice z posledného bodu · dotycnica – dotyk ku kruhu z posledného bodu · hrany – bod na čiare
 //   predlzenie – na predĺžení hrany za chyteným koncom · rovnobezne – smer rovnobežný s hranou, cez ktorú prešiel kurzor
-// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez, hore}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, odRohu(hrany, {obr, mx, my, px, vnutri?}, vzdialenosť?) → {E (bližší koniec hrany pod kurzorom), X (bod na nej), d (mm od E)} | null, prienik(hrana, hrana) → bod | null.
+// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez, hore}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, odRohu(hrany, {obr, mx, my, px, vnutri?}, vzdialenosť?) → {E (bližší koniec hrany pod kurzorom), X (bod na nej), d (mm od E)} | null, kolmicaOdHrany(hrany, a, p, blizko, px) → smer | null, prienik(hrana, hrana) → bod | null.
 import {telesaStien} from '../model/steny.js';
 import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
@@ -18,7 +18,7 @@ import {UI} from '../prvky/prvky.js';
 // [kľúč, názov, predvolene zapnuté]
 export const TYPY_PRICHYTENIA = [['koncove', 'Koncové body a rohy', true], ['stredy', 'Stredy hrán', true], ['stred', 'Stred kruhu', true], ['kvadrant', 'Kvadranty kruhu', false],
   ['priesecnik', 'Priesečníky', true], ['kolmo', 'Kolmo', true], ['dotycnica', 'Dotyčnica ku kruhu', false], ['hrany', 'Na čiaru', true], ['predlzenie', 'Predĺženie', false], ['rovnobezne', 'Rovnobežne', false]];
-const MAX_HRAN_PRIESECNIKY = 800, ROVNOBEZNE_STUPNE = 3;      // priesečníky pri veľmi veľkých modeloch vynechá (rýchlosť); odchýlka smeru pre rovnobežnosť
+const NA_HRANE = 2, MAX_HRAN_PRIESECNIKY = 800, ROVNOBEZNE_STUPNE = 3;      // mm: bod na hrane (body sú na celé mm); priesečníky pri veľmi veľkých modeloch vynechá (rýchlosť); odchýlka smeru pre rovnobežnosť
 
 const hranyObrysu = (B, zavrety = true) => B.slice(0, zavrety ? B.length : B.length - 1).map((P, i) => [P, B[(i + 1) % B.length]]);
 const stred = ([P, Q]) => [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
@@ -59,6 +59,12 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set(), hore =
   }
   if (hrany.length <= MAX_HRAN_PRIESECNIKY) for (let i = 0; i < hrany.length; i++) for (let j = i + 1; j < hrany.length; j++) { const X = prienik(hrany[i], hrany[j]); if (X) body.push([X[0], X[1], hrany[i][2], 'priesecnik']); }
   return {body, hrany: hrany.concat(horne), kruhy};
+}
+// kolmica na hranu, na ktorej leží bod a, keď je k nej kurzor blízko (blizko(X) v px < px) → jednotkový smer | null: kus krovu od steny, odkvapu alebo nosného ide rovno, aj keď sa druhý bod neklikne presne
+export function kolmicaOdHrany(hrany, a, p, blizko, px) {
+  let naj = null; for (const [P, Q] of hrany) { const e = odcitaj(Q, P), L = Math.hypot(e[0], e[1]); if (L < 1) continue; const u = [e[0] / L, e[1] / L], w = odcitaj(a, P), t = w[0] * u[0] + w[1] * u[1]; if (Math.abs(u[0] * w[1] - u[1] * w[0]) > NA_HRANE || t < -NA_HRANE || t > L + NA_HRANE) continue;
+    const n = [-u[1], u[0]], v = odcitaj(p, a), s = v[0] * n[0] + v[1] * n[1]; if (Math.abs(s) < 1) continue; const d = blizko([a[0] + n[0] * s, a[1] + n[1] * s]); if (d < px && (!naj || d < naj.d)) naj = {d, n: s > 0 ? n : [-n[0], -n[1]]}; }
+  return naj && naj.n;
 }
 // miesto na hrane pod kurzorom merané od jej bližšieho konca (roh domu); so zadanou vzdialenosťou bod presne v nej; vnutri = aj osi väzníkov, hrebeň a nárožia (krov sa kladie len od stien a okrajov strechy)
 export function odRohu(hrany, {obr, mx, my, px, vnutri = true}, v = null) {
