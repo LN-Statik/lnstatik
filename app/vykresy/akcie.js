@@ -1,5 +1,5 @@
 // Čo sa dá s výkresmi spraviť (okrem ťahania myšou a kreslenia): vložiť pohľad, detail a tabuľku, zmeniť pohľad, kopírovať, zmazať, zarovnať, listy pridať, premenovať, presunúť. Každá akcia = jeden krok späť.
-// Vlastník: tento súbor; zvonka akcie(A) → {…}; A = priestor výkresov (vykresy.js).
+// Vlastník: tento súbor; zvonka akcie(A) → {…}; A = priestor výkresov (vykresy.js); dalsiePismeno(V) → voľné písmeno detailu.
 import {novyList, kopiaListu, NAJ_OZNACENIE, zmenFormat, noveId, JEDNOTKA, MIERKY, PREDVOLENE} from '../model/vykresy/udaje.js';
 import {vyrezPohladu, zmenMierku, posunPohlad} from '../model/vykresy/pohlad.js';
 import {navrhMiesta, miestoTabulky, doRadov} from '../model/vykresy/miesto.js';
@@ -12,13 +12,15 @@ import {upravKotu, rad} from '../model/koty.js';
 const r2 = v => Math.round(v * 100) / 100, PISMENA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', DETAIL_MM = 70, KOPIA = [10, -10], MIERKA_DOSIEK = 50;      // mm: ako veľký je nový detail na papieri; o koľko sa odsunie kópia na tom istom liste; nákres dosiek 1 : 50
 export const DETAIL = {najmensi: 5};
 let schranka = null;      // odložené prvky (Ctrl + C) – platí aj po prepnutí listu
+// písmeno ďalšieho detailu: prvé voľné z A, B … Z, A1, B1 …
+export function dalsiePismeno(V) { const je = new Set(V.listy.flatMap(l => l.prvky).filter(p => p.det).map(p => p.det.p)); for (let i = 0; ; i++) { const x = [...PISMENA].map(z => z + (i || '')).find(z => !je.has(z)); if (x) return x; } }
+
 export function akcie(A) {
   const pohlady = l => l.prvky.filter(p => p.typ === 'pohlad'), posledny = () => pohlady(A.l()).pop();
   // umiestni pohľad v so stredom výrezu na papieri v bode stred
   const naStred = (v, G, [x, y]) => { const c = vyrezPohladu(G, v); v.o = [r2(x - (c[0] + c[2]) / 2 / v.m), r2(y - (c[1] + c[3]) / 2 / v.m)]; };
   // vybraté prvky aj s kresbou, ktorá je na vybratých pohľadoch (kópie)
   const sKresbou = (l, ids) => { const S = new Set(ids); return JSON.parse(JSON.stringify(l.prvky.filter(p => S.has(p.id) || (jeKresba(p) && p.pd && S.has(p.pd))))); };
-  const dalsiePismeno = V => { const je = new Set(V.listy.flatMap(pohlady).filter(p => p.det).map(p => p.det.p)); return [...PISMENA].find(x => !je.has(x)) || 'A' + (je.size + 1); };
   const naList = (det, z, list, vlastny) => { det.z = z; if (list === vlastny) delete det.l; else det.l = list; };
   // pridá prvky L z listu odkial do listu l pod novými id → Map(staré id → nové); kresba bez svojho pohľadu sa nevloží, detail si pamätá list pôvodného pohľadu a kópia detailu dostane ďalšie písmeno
   function vlozDo(V, l, L, odkial, presun = false) {

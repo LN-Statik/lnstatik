@@ -19,6 +19,7 @@ import {prekryv, rohyTextu} from '../../app/model/vykresy/tvary.js';
 import {odstup} from '../../app/model/koty.js';
 import {pdf} from '../../app/model/vykresy/pdf.js';
 import {MODELY} from './modely.mjs';
+import {dalsiePismeno} from '../../app/vykresy/akcie.js';
 
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d)); } };
 const blizko = (a, b, tol = 0.011) => Math.abs(a - b) <= tol, rovne = (a, b, tol) => a.length === b.length && a.every((v, i) => blizko(v, b[i], tol)), kopia = o => JSON.parse(JSON.stringify(o));
@@ -52,6 +53,9 @@ const pohladV = {typ: 'pohlad', m: 75, c: null, skry: ['pomocna'], styl: 'cb', n
   const zly = platneVykresy({logo: 'data:image/svg+xml;base64,AAAA', ciary: [1, 'a', 2], listy: [{...V.listy[0], prvky: [{...podorysV, m: 0}, {...V.listy[0].prvky[4], pd: 'v9'}, {...V.listy[0].prvky[5], body: 'nič'}]}]}); chk('nezmysly preč: logo len obrázok PNG, čiary predvolené, pohľad bez mierky a kóta bez pohľadu zahodené', zly.logo === null && rovne(zly.ciary, PREDVOLENE.ciary) && !zly.listy[0].prvky.length, zly);
   chk('starý projekt bez výkresov ostane bez nich', !('vykresy' in doplnModel({cislo: 'X', model: {prvky: []}}).model));
 }
+{ // písmená detailov: každý iné aj pri stovkách detailov a po otvorení súboru rovnaké
+  const V = novyVykres(), l = novyList(V); V.listy.push(l); for (let i = 0; i < 300; i++) l.prvky.push({...podorysV, id: 'v' + (i + 1), c: [0, 0, 100, 100], det: {z: 'v1', p: dalsiePismeno(V)}}); l.prvky.splice(40, 3); l.prvky.push({...podorysV, id: 'v400', c: [0, 0, 100, 100], det: {z: 'v1', p: dalsiePismeno(V)}});
+  const P = L => L.map(p => p.det.p), a = P(l.prvky), b = P(platneVykresy(kopia(V)).listy[0].prvky); chk('300 detailov má rôzne písmená a po otvorení tie isté', new Set(a).size === a.length && a.slice(0, 28).join('') === 'ABCDEFGHIJKLMNOPQRSTUVWXYZA1B1' && a.join() === b.join(), a.slice(0, 30).join() + ' ' + a.length + ' ' + new Set(a).size); }
 { // každý skúšobný dom (murovaný, drevený so stropom, zložité strechy) sa na list nakreslí: pôdorysy každého podlažia, rezy pôdorysom, všetky jeho prvky, čiernobielo aj farebne
   const zlych = [], cislaOk = o => typeof o === 'number' ? Number.isFinite(o) : !o || typeof o !== 'object' || Object.values(o).every(cislaOk); let n = 0;
   MODELY.forEach((M, i) => { const m = doplnModel({cislo: 'X', model: {...novyProjekt({cislo: 'X'}).model, ...kopia(M())}}).model, Zm = zdroj(m), pohlady = [...m.podlazia.flatMap(d => [null, 1000].map(rez => ({druh: 'podorys', pd: d.id, rez, srafy: true}))), ...Zm.prvky().map(q => ({druh: 'prvok', prvok: q.id, koty: true}))];
