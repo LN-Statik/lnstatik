@@ -9,7 +9,7 @@ import {telesaStien} from '../model/steny.js';
 import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
 import {kruhZ3} from '../model/kresbaTvary.js';
-import {odcitaj, priesecnik} from '../model/rovina.js';
+import {odcitaj, priesecnik, jednotkovy, plus, skalar} from '../model/rovina.js';
 import {plochyStrechy} from '../model/strecha.js';
 import {hranyRovin} from '../model/hranyStrechy.js';
 import {JE_KROV} from '../model/dreva.js';
@@ -26,16 +26,18 @@ const stred = ([P, Q]) => [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
 // viditelny(prvok, druh), podlazie(id) → {z, h}; bez = id prvkov, ktorých hrany sa nechytajú (práve upravovaný)
 export function prichytenie(prvky, {viditelny, podlazie, bez = new Set()}) {
   const body = [], hrany = [], kruhy = [];
-  const pridaj = (B, z, zavrety = true, chytatHrany = true, id = null) => {
+  const pridaj = (B, z, zavrety = true, chytatHrany = true, id = null, stredHrany = stred) => {
     for (const P of B) body.push([P[0], P[1], z, 'koncove']);
-    for (const H of hranyObrysu(B, zavrety)) { const S = stred(H); body.push([S[0], S[1], z, 'stredy']); if (chytatHrany && !bez.has(id)) hrany.push([H[0], H[1], z]); }
+    for (const H of hranyObrysu(B, zavrety)) { const S = stredHrany(H); body.push([S[0], S[1], z, 'stredy']); if (chytatHrany && !bez.has(id)) hrany.push([H[0], H[1], z]); }
   };
   const steny = prvky.filter(p => p.typ === 'stena' && viditelny(p, 'stena')), T = telesaStien(steny);
   for (const w of steny) {
     const z0 = podlazie(w.pd).z, z1 = z0 + w.v, t = T.get(w.id);
-    pridaj([w.a, w.b], z0, false, true, w.id);      // os
+    pridaj([w.a, w.b], z0, false, true, w.id); pridaj([w.a, w.b], z1, false, false);      // os dole a na korune (tam sa v 3D kreslí krov)
     pridaj(t.stena, z0, true, true, w.id); pridaj(t.stena, z1, true, false);      // telo dole (s hranami) a koruna
-    for (const k of telesaPom(w, t.pom)) { pridaj(k.B, z1, true, false); pridaj(k.B, z1 + k.v, true, false); }      // pomúrnica (spodok a vrch)
+    // pomúrnica (spodok a vrch): naviazaná presahuje v rohu len na jednej strane – jej stred je stred steny, inak by krokva medzi dvoma stenami stála šikmo (23. 12. diagnostika)
+    const u = jednotkovy(odcitaj(w.b, w.a)), S = stred([w.a, w.b]), poStene = H => Math.abs(skalar(jednotkovy(odcitaj(H[1], H[0])), u)) > 0.9 ? plus(H[0], u, skalar(odcitaj(S, H[0]), u)) : stred(H);
+    for (const k of telesaPom(w, t.pom)) for (const z of [z1, z1 + k.v]) pridaj(k.B, z, true, false, null, k.kus ? stred : poStene);
   }
   for (const r of prvky) {
     if (UI.has(r.typ) && UI.get(r.typ).ciele && viditelny(r, r.typ)) { const C = UI.get(r.typ).ciele(r, podlazie(r.pd)); body.push(...C.body); if (!bez.has(r.id)) hrany.push(...C.hrany); }

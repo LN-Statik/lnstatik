@@ -94,6 +94,8 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   { // prichytenie: rohy a stredy stien, pomúrnice (vo svojej výške), hrany bez upravovaného prvku
     const w = st('s1', [0, 0], [6000, 0]), C = prichytenie([w], {viditelny: () => true, podlazie: () => ({z: 0, h: 2800})}), B = C.body.map(b => b.join());
     chk('prichytenie: roh a stred pomúrnice na vrchu steny, stred líca, koniec osi', B.includes('6000,72.5,2800,koncove') && B.includes('3000,-72.5,2945,stredy') && B.includes('3000,150,0,stredy') && B.includes('0,0,0,koncove'), B.slice(0, 12).join(' | '));
+    const D = [st('s1', [0, 0], [6000, 0]), st('s2', [6000, 0], [6000, 4000]), st('s3', [6000, 4000], [0, 4000]), st('s4', [0, 4000], [0, 0])], S = prichytenie(D, {viditelny: () => true, podlazie: () => ({z: 0, h: 2800})}).body.filter(b => b[3] === 'stredy' && Math.abs(b[0] - 3000) < 400);
+    chk('prichytenie: stred steny a jej pomúrnice je na jednej čiare (krokva od stredu po stred stojí rovno)', S.length > 8 && S.every(b => Math.abs(b[0] - 3000) < 0.01), S.map(b => b.join()).join(' | '));
     chk('prichytenie: hrany upravovanej steny sa nechytajú', C.hrany.length > 0 && prichytenie([w], {viditelny: () => true, podlazie: () => ({z: 0, h: 2800}), bez: new Set(['s1'])}).hrany.length === 0);
   }
   { // ostrý uhol (pod 45°): bez pokosu – staršia stena končí rovno, novšia na jej líci, bez prieniku; pri 70° pokos ako doteraz
