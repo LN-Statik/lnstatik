@@ -14,6 +14,7 @@ export const STANDARD = [
   D('A03', 'Závitová tyč s chémiou', '', [{t: 'kotva', d: 'TY16', n: 1, s: [['CHEM', 1], ['PO16', 1], ['MA16', 1]]}], rad(2000, 200)),
   D('B01', '2 skrutky hore', 'h', sk('T6x100', 2, 'bok')), D('B02', '2 skrutky dole', 'd', sk('T6x100', 2, 'bok')), D('B03', '4 skrutky, dole aj hore', 'hd', sk('T6x100', 4, 'bok')), D('B04', '2 skrutky Ø8 × 120', '', sk('T8x120', 2, 'bok')), D('B05', '4 skrutky Ø6 × 120', 'hd', sk('T6x120', 4, 'bok')),
   D('B06', 'Roh a styk stien', '', sk('T8x240', 5, 'rovno'), VYSKA), D('B07', '2 skrutky Ø8 × 160', '', sk('T8x160', 2, 'bok')), D('B08', 'Skrutka po dĺžke steny', '', sk('T8x300', 1, 'zhora'), rad(625, 150)), D('B09', '2 skrutky cez čelo', '', sk('T8x160', 2, 'rovno')),
+  D('B10', '2 skrutky cez drevá vedľa seba', '', sk('T6x80', 2, 'rovno')), D('B11', '4 kratšie skrutky, dole aj hore', 'hd', sk('T6x80', 4, 'bok')), D('B12', '2 kratšie skrutky hore', 'h', sk('T6x80', 2, 'bok')),
   D('C01', 'Pás z oboch strán', 'h', [{t: 'pas', d: 'PAS300', n: 2, s: KL(8)}]), D('C02', 'Pás z jednej strany', 'h', [{t: 'pas', d: 'PAS300', n: 1, s: KL(8)}]),
   D('D01', '2 uholníky hore', 'h', uh(2)), D('D02', '2 uholníky dole', 'd', uh(2)), D('D03', '4 uholníky', 'd', uh(4)), D('D04', 'Uholník hore', 'h', uh(1)), D('D05', 'Uholník dole', 'd', uh(1)), D('D06', '2 uholníky', 'hd', uh(2)),
   D('D07', '2 uholníky na murivo', '', [{t: 'uholnik', d: 'UH90', n: 2, s: [['K4x40', 4], ['KO10x120', 1]]}]),

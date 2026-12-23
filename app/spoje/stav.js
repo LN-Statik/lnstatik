@@ -51,7 +51,7 @@ export function stavSpojov({stav, zobrazenie: Z}) {
     const d = D(kod), q = miesto(g.id), ur = g.kl ? uroven(g, d) : null; V.spoje[id] = {m: q ? g.id : null, popis: g.popis, kl: g.kl || null, ur, c: g.c, o: g.o || null, u: g.u || null, tvar: g.tvar || 'bod', ...osadenie(r || {})};
     if (q) { q.spoje.push(id); q.chyba = ur === 'd' || ur === 'h' ? q.chyba.filter(x => x !== ur) : []; q.navrh = q.navrh.filter(x => { const y = D(x.kod); return y && q.chyba.includes(uroven(q, y)); }); }
   }
-  function prijmi(M, L) { const nove = new Map(); for (const x of L) { const g = miesto(x.miesto); if (!g) continue; if (x.novy && !nove.has(x.kod)) nove.set(x.kod, pridaj(M, x.novy)); vloz(M, {g, kod: nove.get(x.kod) || x.kod, s: x.s0, rad: x.rad, r: osad(x)}); } }
+  function prijmi(M, L) { const nove = new Map(); for (const x of L) { const g = miesto(x.miesto); if (!g) continue; const k = x.novy && JSON.stringify(x.novy); if (k && !nove.has(k)) nove.set(k, pridaj(M, x.novy)); vloz(M, {g, kod: k ? nove.get(k) : x.kod, s: x.s0, rad: x.rad, r: osad(x)}); } }
   const zmenSpoje = (M, ids, fn) => { const I = new Set(ids); M.prvky.forEach(p => { if (p.typ === 'spoj' && I.has(p.id)) fn(p); }); };
 
   // ── ponuka

@@ -58,7 +58,7 @@ const STENY = new Set(['stena', 'dstena']), OD_ROHU = new Set([...STENY, 'nosnik
 const M = 0.001, PRICHYT_PX = 10, VODIACE_PX = 8, ZISKANE = 5;      // px na obrazovke; vodiace čiary idú z posledných ZISKANE chytených bodov
 const cisloMm = n => Math.round(n).toLocaleString('sk-SK');
 
-export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, naRez, spoje: SP}) {
+export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, pas, naRez, spoje: SP}) {
   let nastroj = 'vyber', uchop = null, sama = false, retaz = [], zaciatok = null, body = [], kurzor = null, prichytene = false, pisane = '', posledny = null, poslednyPrikaz = null, zamok = null, vodidlo = null;      // zamok 'x' | 'y' (Shift / Ctrl), vodidlo = záchytný bod pri zámku
   const vybrane = new Set(), posluchaci = [], hlasenie = hlasenieNaPloche(plocha);
   const moznosti = {stena: {tvar: 'retaz', t: PREDVOLENE.stena.t, v: null, ref: posledneLice(), pom: true, ps: PREDVOLENE.stena.pom.s, pv: PREDVOLENE.stena.pom.v}, dstena: {tvar: 'retaz', tid: 'DS1', v: null, ref: posledneLice()}, strecha: {...PREDVOLENE.strecha, vyska: null}, vaznik: {tid: null, ...PREDVOLENE.vaznik}, krov: {tid: null, ...PREDVOLENE.krov}, vaznica: {...PREDVOLENE.vaznica}, panel: {...PREDVOLENE.panel}, kresba: Object.assign({}, STYL), srafa: {vzor: 'sikma', roz: 100, uhol: 0}, ...JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(NP).map(([k, x]) => [k, x.moznosti || {}]))))};      // kresba = štýl čiar (aj kót a textov), srafa = vzor šrafy
@@ -256,7 +256,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   const novyKrov = K => navrhKrovu(nastroj, S.p.model, body, K, moznosti[nastroj], {pd: pd().id, hl: Z.hladina().id});
   function ulozKrov(K) { const N = novyKrov(K); S.zmen(m => { m.typy = N.typy; m.prvky = N.platne(); }); PO.nakreslene(N.ids); ukonci(); }
   // bledá ponuka, kým nie je položený prvý bod: kurzor nad strechou (nie na jej okraji ani na stene – tam sa začína rukou) = celý rad
-  const PO = ponukaKrovu({plocha, S, moznosti, kam: () => ({pd: pd().id, hl: Z.hladina().id}), nastav: fn => A.nastav(fn), potom: () => { pisane = ''; kresliNahlad(posledny); }}), ponuka = K => PO.teraz(!body.length && !uchop && JE_KROV(nastroj) ? nastroj : null, K && !naHrane() ? bodNaStreche(K).slice(0, 2) : null, pisane && !naHrane() ? cisloZ(pisane) : null);
+  const PO = ponukaKrovu({pas, S, moznosti, kam: () => ({pd: pd().id, hl: Z.hladina().id}), nastav: fn => A.nastav(fn), potom: () => { pisane = ''; kresliNahlad(posledny); }}), ponuka = K => PO.teraz(!body.length && !uchop && JE_KROV(nastroj) ? nastroj : null, K && !naHrane() ? bodNaStreche(K).slice(0, 2) : null, pisane && !naHrane() ? cisloZ(pisane) : null);
   const prijmi = () => { if (body.length || uchop || !PO.potvrd()) return false; pisane = ''; kresliNahlad(posledny); return true; };
   // čiara (aspoň 2 body; zavreta = klik na prvý bod), šrafa (aspoň 3 body), ostatné z bodov a posledného bodu K – štýl z nastavení kresby
   const doplnKresbu = t => Object.assign(t, moznosti.kresba, t.typ === 'srafa' ? moznosti.srafa : {}, t.typ === 'vyska' ? {v: pd().z} : {}, SC.aktualnyPohlad() === '3d' ? {v3d: true} : {});      // výšková kóta = úroveň podlažia
