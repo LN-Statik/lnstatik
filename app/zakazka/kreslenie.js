@@ -407,7 +407,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     if ((nastroj !== 'vyber' || uchop) && V.pravyEnter) enterUkonci();      // aj počas úpravy úchopom (2D aj 3D)
     else if (nastroj === 'vyber' && !uchop && V.pravyOpakuj && poslednyPrikaz) A.nastroj(poslednyPrikaz); });
   const klavesy = ev => {
-    if (ev.target.closest && ev.target.closest('input, select, textarea') || document.querySelector('.ok, .zpn, .rz')) return;
+    if (ev.target.closest && ev.target.closest('input, select, textarea') || document.querySelector('.ok, .zpn, .rz, .vk')) return;
     if (pas) { if (ev.key === 'Enter') { ev.preventDefault(); ulozStrechu(); } else if (ev.key === 'Escape') ukonci(); return; }
     if ((ev.key === 'Shift' || ev.key === 'Control') && kresli() && body.length) { zamok = ev.key === 'Shift' ? 'x' : 'y'; if (posledny) { kurzor = bodKurzora(posledny); kresliNahlad(posledny); } return; }
     if ((ev.key === 'v' || ev.key === 'V') && !ev.ctrlKey && !ev.metaKey && !ev.altKey && nastroj === 'vyber' && !uchop) { ev.preventDefault(); return A.nastroj('posun'); }      // V = Posunúť vybraté

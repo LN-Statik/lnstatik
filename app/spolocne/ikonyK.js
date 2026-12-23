@@ -43,6 +43,13 @@ const D = {
   otoc: [["path",{"d":"M16 10a6 6 0 1 1-2-4.5"}],["path",{"d":"M14.5 2v4h-4"}],["circle",{"cx":"10","cy":"10","r":"1.8","fill":"#7FA8F2","stroke":"none"}]],
   dalej: [["path",{"d":"M8 5.5l4.5 4.5L8 14.5"}]],
   plus: [["path",{"d":"M10 4v12M4 10h12"}]],
+  // výkresy: pôdorys strechy, prvok z boku, priestor, detail, tabuľka, PDF
+  vkPodorys: [["path",{"d":"M2.5 4.5h15v11h-15z"}],["path",{"d":"M2.5 4.5 7.5 10l-5 5.5M17.5 4.5l-5 5.5 5 5.5M7.5 10h5","stroke":"#D9B57E"}]],
+  vkPrvok: [["path",{"d":"M6 10l2 5L10 5l2 10 2-5","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M2.5 15 10 5l7.5 10z","stroke":"#D9B57E","stroke-width":"2"}]],
+  vk3d: [["path",{"d":"M10 2.5 16.5 6v8L10 17.5 3.5 14V6z"}],["path",{"d":"M3.5 6 10 9.5 16.5 6 10 2.5z","fill":"#5B9BF0","fill-opacity":".35","stroke":"#5B9BF0"}],["path",{"d":"M10 9.5v8"}]],
+  vkDetail: [["circle",{"cx":"4.8","cy":"15.2","r":"2.3"}],["path",{"d":"M3.2 13.5 7.4 5.6M6.9 16.3l7.7-3"}],["circle",{"cx":"12.4","cy":"7.6","r":"5.4","stroke":"#E0B040","fill":"#E0B040","fill-opacity":".18"}]],
+  vkTabulka: [["path",{"d":"M3 4h14v3.7H3z","fill":"#3CC0B0","fill-opacity":".35","stroke":"#3CC0B0"}],["path",{"d":"M3 7.7V16h14V7.7M3 11.9h14M8.2 7.7V16"}]],
+  vkPdf: [["path",{"d":"M4.5 2.5h7l4 4v11h-11zM11.5 2.5v4h4"}],["path",{"d":"M10 9v5.2M7.7 12.2 10 14.5l2.3-2.3","stroke":"#D8546E"}]],
   uhol: [['path',{'d':'M3.5 16.5h13M3.5 16.5 14 6'}],['path',{'d':'M9.5 16.5a6 6 0 0 0-1.8-4.3','stroke':'#E0B040'}]],
 };
 const prvok = ([z, a, deti = []]) => s(z, a, ...deti.map(prvok));

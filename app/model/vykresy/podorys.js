@@ -1,0 +1,55 @@
+// Pôdorys podlažia ako výkres: pohľad zhora (všetko, čo na podlaží je – nižšie zakryté vyšším), alebo vodorovný rez vo výške rez (mm nad podlahou): rezané kusy hrubo, nižšie tenko, vyššie len obrys čiarkovane (pohľad to zapína zvlášť).
+// Vlastník: tento súbor (čistý výpočet); zvonka podorys(Z, {pd, rez}) → geometria pohľadu (zdroj.js).
+import {obrys} from '../obrys.js';
+import {hranyRovin} from '../strecha.js';
+import {podorysDreva} from '../dreva.js';
+import {jeKresba, druhKresby, ciaryKresby} from '../kresba.js';
+import {odcitaj, skalar, plus} from '../rovina.js';
+import {casti, odSpodu, spolocnyBod, vnutri} from './zakryvanie.js';
+import {obalBodov} from './tvary.js';
+import {zberBodov, obvod} from './body.js';
+
+const SPOLOCNY_OBRYS = k => !k.sam && k.druh === 'stena';      // murivo nemá v styku čiaru; ostatné telesá majú vlastný obvod
+const priS = (B, s) => { let a = Infinity, b = -Infinity; B.forEach((P, i) => { const Q = B[(i + 1) % B.length]; if ((P[0] - s) * (Q[0] - s) > 0) return; for (const z of Math.abs(Q[0] - P[0]) < 1e-9 ? [P[1], Q[1]] : [P[1] + (Q[1] - P[1]) * (s - P[0]) / (Q[0] - P[0])]) { a = Math.min(a, z); b = Math.max(b, z); } }); return b >= a ? [a, b] : null; };
+const priZ = (B, z) => { const S = []; B.forEach((P, i) => { const Q = B[(i + 1) % B.length]; if ((P[1] < z) !== (Q[1] < z)) S.push(P[0] + (Q[0] - P[0]) * (z - P[1]) / (Q[1] - P[1])); }); return S.sort((a, b) => a - b); };      // miesta, kde obrys prechádza výškou z (vždy párny počet)
+const rozsahZ = d => { const Z = d.ram ? rohyRamu(d).map(q => q[2]) : d.B.map(q => q[1]); return [Math.min(...Z), Math.max(...Z)]; };
+// drevo panelu leží vo vlastnej rovine: rohy v priestore, pôdorys = ich vypuklý obal, výška vrchu z roviny
+function rohyRamu({ram: {P, U, V, N}, B, k0, k1}) { return [k0, k1].flatMap(k => B.map(([s, t]) => [0, 1, 2].map(i => P[i] + U[i] * s + V[i] * t + N[i] * k))); }
+function vypukly(B) { const P = B.map(q => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), pol = L => { const o = []; for (const p of L) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 1e-6) o.pop(); o.push(p); } return o.slice(0, -1); }; return [...pol(P), ...pol([...P].reverse())]; }
+
+// drevo ako kus výkresu: pôdorys a výška vrchu v bode
+function kusDreva(x, d, B = null) {
+  const zaklad = {druh: x.p.typ, id: x.p.id, tr: 'drevo', hrany: null}; if (d.ram) { const R = rohyRamu(d), V = vypukly(R), {P, N} = d.ram, zR = Math.max(...R.map(q => q[2])), hore = q => Math.abs(N[2]) < 0.1 ? zR : Math.min(zR, P[2] + (d.k1 - N[0] * (q[0] - P[0]) - N[1] * (q[1] - P[1])) / N[2]); return V.length > 2 ? {...zaklad, vypln: [V], casti: casti(V), hore, z: zR} : null; }
+  const V = podorysDreva(B ? {...d, B} : d); if (V.length < 3) return null; const S = (B || d.B).map(q => q[0]), a = Math.min(...S), b = Math.max(...S), hore = q => { const r = priS(B || d.B, Math.max(a + 0.01, Math.min(b - 0.01, skalar(odcitaj(q, d.P), d.u)))); return r ? r[1] : -Infinity; };
+  return {...zaklad, vypln: [V], casti: casti(V), hore, z: Math.max(...(B || d.B).map(q => q[1]))};
+}
+// kus väzby celý pod iným kusom tej istej väzby (dolný pás a výplň pod horným pásom) sa nekreslí
+const bezZakrytych = K => K.filter((k, i) => !K.some((o, j) => { if (i === j || !k.vypln[0].every(q => vnutri(o.casti, q))) return false; const q = spolocnyBod(k.casti, o.casti); if (!q) return false; const a = k.hore(q), b = o.hore(q); return b > a + 0.2 || (Math.abs(a - b) <= 0.2 && j < i); }));
+const orezNad = (B, z) => { const out = []; B.forEach((P, i) => { const Q = B[(i + 1) % B.length]; if (P[1] <= z) out.push(P); if ((P[1] < z && Q[1] > z) || (P[1] > z && Q[1] < z)) out.push([P[0] + (Q[0] - P[0]) * (z - P[1]) / (Q[1] - P[1]), z]); }); return out; };
+
+function kusyKrovu(x, zR) {      // zR = výška rezu alebo null → {pod: [], rez: [], nad: []}
+  const out = {pod: [], rez: [], nad: []}; for (const d of x.dreva) { if (zR == null) { out.pod.push(kusDreva(x, d)); continue; } const [a, b] = rozsahZ(d); if (a >= zR) { out.nad.push(kusDreva(x, d)); continue; } if (b <= zR || d.ram) { out.pod.push(kusDreva(x, d)); continue; }
+    const dole = orezNad(d.B, zR); if (dole.length > 2) out.pod.push(kusDreva(x, d, dole)); const S = priZ(d.B, zR); for (let i = 0; i + 1 < S.length; i += 2) { const V = podorysDreva({...d, B: [[S[i], zR], [S[i + 1], zR]]}); if (V.length > 2 && S[i + 1] - S[i] > 0.5) out.rez.push({druh: x.p.typ, id: x.p.id, tr: 'drevoRez', vypln: [V], hrany: null, kriz: true}); } }
+  for (const k of ['pod', 'nad']) out[k] = bezZakrytych(out[k].filter(Boolean)); return out;
+}
+function kusyTelies(H, zR) {      // zvislé hranoly: steny po skupinách so spoločným obrysom, murovaná stena s otvormi má pri reze časti okolo nich
+  const G = new Map(), out = {pod: [], rez: [], nad: []}, L = zR == null ? H : H.flatMap(k => k.casti ? k.casti.map(c => ({...k, ...c})) : [k]);
+  for (const k of L) { const kde = zR == null || k.z1 <= zR ? 'pod' : k.z0 >= zR ? 'nad' : 'rez', kl = kde + '|' + (SPOLOCNY_OBRYS(k) ? [k.druh, kde === 'rez' ? '' : k.z1].join('|') : k.id + '|' + k.z1); (G.get(kl) || G.set(kl, {kde, L: []}).get(kl)).L.push(k); }
+  for (const {kde, L: K} of G.values()) { const O = obrys(K.map(k => k.B)), znama = K[0].druh === 'stena' || K[0].druh === 'pom' ? K[0].druh : 'teleso'; out[kde].push({druh: K[0].druh, id: K[0].w.id, tr: znama + (kde === 'rez' ? 'Rez' : ''), vypln: K.map(k => k.B), hrany: O.flatMap(o => o.hrany), casti: K.flatMap(k => casti(k.B)), hore: () => K[0].z1, z: K[0].z1}); }
+  return out;
+}
+
+export function podorys(Z, {pd: idPd, rez = null}) {
+  const P = Z.pd(idPd), je = p => Z.pd(p.pd) === P, {hranoly, krov, strechy} = Z.telesa(), zR = rez == null ? null : P.z + rez + 0.01, H = hranoly.filter(k => je(k.w)), X = krov.filter(x => je(x.p) && x.tvar && x.dreva);
+  const T = kusyTelies(H, zR), D = X.map(x => [x, kusyKrovu(x, zR)]), kusy = odSpodu([...T.pod, ...D.flatMap(([, k]) => k.pod)]).concat(T.rez, D.flatMap(([, k]) => k.rez), [...T.nad, ...D.flatMap(([, k]) => k.nad)].map(k => ({...k, nad: true})));
+  for (const s of strechy.filter(s => je(s.p) && s.plochy.length)) kusy.push({druh: 'strecha', id: s.p.id, tr: 'strecha', vypln: null, hrany: hranyRovin(s.plochy).map(([a, b]) => [a.slice(0, 2), b.slice(0, 2)]), ...(zR == null ? {} : {nad: true})});
+  for (const [x, k] of D) if (x.znacka && (k.pod.length || k.rez.length)) kusy.push({druh: 'znacky', id: x.p.id, znacka: x});
+  const K = Z.m.prvky.filter(p => jeKresba(p) && je(p) && Z.tlaci(p)); for (const p of K) kusy.push({druh: druhKresby(p), id: p.id, kresba: p});
+  // body na kótovanie: rohy telies a driev, konce hrán strechy, body kresby
+  const body = zberBodov(), {pridaj} = body;
+  for (const k of H) pridaj(k.druh, k.id, k.B); for (const [x, k] of D) for (const q of [...k.pod, ...k.rez]) pridaj(x.p.typ, x.p.id, q.vypln[0]);
+  for (const k of kusy) if (k.druh === 'strecha') pridaj(k.druh, k.id, k.hrany.flat(), k.hrany.map((_, i) => [2 * i, 2 * i + 1]));
+  for (const p of K) if (p.typ === 'ciara' || p.typ === 'srafa') pridaj(druhKresby(p), p.id, p.body, obvod(p.body).slice(0, p.zavreta || p.typ === 'srafa' ? undefined : -1)); else if (p.typ === 'kruh') pridaj('kruh', p.id, [p.s, plus(p.s, [p.r, 0]), plus(p.s, [0, p.r]), plus(p.s, [-p.r, 0]), plus(p.s, [0, -p.r])], []);
+  for (const k of kusy) k.o = k.druh === 'pomocna' ? null : k.vypln ? obalBodov(k.vypln.flat()) : k.hrany ? obalBodov(k.hrany.flat()) : k.kresba ? obalBodov(ciaryKresby(k.kresba).flatMap(c => c[0])) : null;
+  return kusy.length ? {kusy, body: body.L, krov} : {chyba: 'Na podlaží ' + P.n + ' nič nie je.'};
+}

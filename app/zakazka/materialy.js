@@ -1,7 +1,7 @@
 // Vzhľad prvkov v 3D a 2D – hodnoty zmerané v starej appke (21. 12. používateľ: „nie takto vyzerali steny a pomúrnice… nemalo to textúru“):
 //   stena = sivá priesvitná (#6B737D, 0,32) so svetlými hranami (#A9B0B8), pomúrnica = plná sivohnedá (#9C948A), strecha len naznačená, väzníky plné drevo.
 // 2D (pôdorys) bez svetla, presné farby starého pôdorysu: stena = svetlá priesvitná výplň s obrysom #667480, pomúrnica = svetlosivá #A1A19F.
-// Hrany prvkov vždy ostré (plochy bez zdieľaných bodov, čiary hrán nad plochou). Vlastník: tento súbor; zvonka VZHLAD['3d' | '2d'] = {MAT, HRANA}.
+// Hrany prvkov vždy ostré (plochy bez zdieľaných bodov, čiary hrán nad plochou). Vlastník: tento súbor; zvonka VZHLAD['3d' | '2d' | 'papier' | 'papierFarba'] = {MAT, HRANA}, PX_NA_PAPIERI.
 import * as THREE from '../vendor/three.module.min.js';
 import {farbaCiary} from './ciary.js';
 
@@ -33,7 +33,12 @@ const MAT2 = Object.assign({}, MAT, {
 const HRANA2 = Object.assign({}, HRANA, {vyber: farbaCiary({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: farbaCiary(Object.assign({color: 0x667480}, bez)), pom: farbaCiary(Object.assign({color: 0x6A6862}, bez)),
   drevo: farbaCiary(Object.assign({color: 0xB08F5A}, bez))});      // teplý obrys dreva: sivý splýval so sivou pomúrnicou a väzník sa nad ňou zdal užší (22. 12. používateľ: „ako keby bola pomúrnica vtlačená do väzníka“)
       // obrys pomúrnice tmavší – v rohu vidno rozdelenie (22. 12.)
-export const VZHLAD = {'3d': {MAT, HRANA}, '2d': {MAT: MAT2, HRANA: HRANA2}};
+// 3D pohľad na výkrese (biely papier): každý druh materiálu – aj nový – dostane svoju papierovú verziu sám: 'papier' = biele plochy s jemným tieňom, 'papierFarba' = vlastná svetlejšia farba; hrany tmavé, hrubé v mm papiera (PX_NA_PAPIERI)
+export const PX_NA_PAPIERI = 300 / 25.4;      // bodov obrázka na 1 mm papiera (300 dpi)
+const papier = farebny => { const plocha = m => { const c = new THREE.Color(0xFFFFFF), t = m.color.getHSL({}, THREE.SRGBColorSpace); if (farebny) c.setHSL(t.h, Math.min(0.62, t.s * 2.1), 0.86, THREE.SRGBColorSpace); return new THREE.MeshLambertMaterial(Object.assign({color: c, side: m.side}, odsad)); };      // ten istý odtieň, sýtejší a svetlý
+  const P = Object.fromEntries(Object.entries(MAT).map(([k, m]) => [k, plocha(m)])); P.strecha = new THREE.MeshBasicMaterial({color: farebny ? 0x7F9CC4 : 0x9A9A9A, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false});
+  const ciara = (color, mm) => farbaCiary({color, px: mm * PX_NA_PAPIERI, toneMapped: false}), tmava = ciara(farebny ? 0x3A3128 : 0x1A1A1A, 0.13); return {MAT: P, HRANA: Object.assign(Object.fromEntries(Object.keys(HRANA).map(k => [k, tmava])), {strecha: ciara(farebny ? 0x6F86A6 : 0x5E5E5E, 0.13)})}; };
+export const VZHLAD = {'3d': {MAT, HRANA}, '2d': {MAT: MAT2, HRANA: HRANA2}, papier: papier(false), papierFarba: papier(true)};
 
 // Úchopy (21. 12. používateľ: variant 2 – malý dutý krúžok, tenký obrys (21. 12. o kúsok menší); pod kurzorom väčší s bielym obrysom; farba „Sivé jemné“) a čiara líca vybratej steny (bordová)
 export const POMER = Math.min(devicePixelRatio || 1, 2);      // hustota pixelov plátna (scena.js) aj bodov

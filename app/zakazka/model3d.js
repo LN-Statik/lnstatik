@@ -45,7 +45,7 @@ function znackaVazby(x, V) { const z = x.tvar.vrch || Math.max(...x.tvar.H.map(q
 
 export function model3d(SC, S, Z) {
   const skupina = new THREE.Group(); SC.vrstva.add(skupina);
-  let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD['3d'], docasneP = null, zvyrazni = new Set(), nadId = null;
+  let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD[Z.st.vzhlad || '3d'], docasneP = null, zvyrazni = new Set(), nadId = null;
   const pridaj = (g, material, hrana, id, ciary, strecha = false) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = strecha; skupina.add(ms); if (ciary.length) skupina.add(useckyNaPloche(ciary, hrana)); return ms; };
   // priehľadnosť hladiny (vlastnosť hladiny v ľavej lište): materiál sa skopíruje s menšou nepriehľadnosťou (kópie sa opakovane používajú)
   const KOPIE = new Map();

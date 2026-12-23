@@ -1,0 +1,28 @@
+// Kresba na výkrese: čiary, šrafy, kóty, popisy a texty – tie, čo sú v modeli (v pôdoryse), aj tie, čo sa kreslia priamo na list. Tvar počíta model/kresba.js a kresbaTvary.js, tu sa len prevedú mm papiera (výška písma, rozstup šrafy, vzor čiar) do roviny pohľadu.
+//   Kresba na papieri má body v stotinách mm (JEDNOTKA) – je to rovina s „mierkou“ 1 : 100, preto pre ňu platia tie isté výpočty.
+// Vlastník: tento súbor (čisté výpočty); zvonka tvaryKresby(p, m, {w, f, tenka, pomocne}) → [tvary] v rovine (p má už vp, roz a mierka v mm roviny), textNaPapieri({t, p, vp, u, zar}, m, {f, rez, podklad}), zModelu(p, m, pismo) → prvok modelu pre výkres, zListu(p, m, V) → prvok listu pre výpočet tvaru, hrubka(p, V), PAPIER (rovina papiera).
+import {useky, obsahKresby, vzorka, STYL} from '../kresba.js';
+import {em, sirka, cisty} from './pismo.js';
+import {cesta, text, naPapier} from './tvary.js';
+import {SLABA} from './styl.js';
+import {JEDNOTKA} from './udaje.js';
+
+const NAJDROBNEJSI = 1.2, BEZ_TYPU = new Set(['kota', 'kotaU', 'kotaR', 'popis', 'text', 'vyska']), MEDZERA = 0.25;      // mm papiera: kratší vzor čiar sa zväčší; voľné miesto okolo textu
+export const PAPIER = {o: [0, 0], m: JEDNOTKA};
+
+// text s bielym podkladom – číslo ani značka sa nestratí v čiarach pod nimi
+export function textNaPapieri({t, p, vp, u = 0, zar = 'stred'}, m, {f = '#000000', rez = 400, podklad = true} = {}) {
+  t = cisty(t); const vel = vp / m, s = sirka(t, vel, rez) * m, x0 = zar === 'stred' ? -s / 2 : 0, g = MEDZERA * m, c = Math.cos(u), n = Math.sin(u), r = ([x, y]) => [p[0] + x * c - y * n, p[1] + x * n + y * c];
+  return [...(podklad && t.trim() ? [cesta([[[x0 - g, -g * 0.6], [x0 + s + g, -g * 0.6], [x0 + s + g, vp * 0.74 + g], [x0 - g, vp * 0.74 + g]].map(r)], {zav: true, v: '#FFFFFF'})] : []), text(t, p, vel, {u, zar, f, rez})];
+}
+export function tvaryKresby(p, m, {w, f, tenka, pomocne = null}) {
+  const q = p.t != null ? {...p, t: cisty(p.t)} : p, O = obsahKresby(q, sirka), U = useky(q, sirka), S = pomocne || O.pomocne;
+  return [...(S.length ? [cesta(S, {w: tenka, f: SLABA})] : []), ...(O.plochy.length ? [cesta(O.plochy, {zav: true, v: f})] : []), ...(U.length ? [cesta(U, {w, f})] : []), ...O.texty.flatMap(t => textNaPapieri(t, m, {f}))];
+}
+// prvok kresby z modelu: výška písma podľa výkresu (väčšie písmo v modeli ostane pomerne väčšie), farba na biely papier, príliš drobný vzor čiar sa zväčší
+export function zModelu(p, m, V, cb) {
+  const q = {...p, vp: (p.vp || STYL.vp) / STYL.vp * em(V.pismo[0]) * m}, z = vzorka(q); if (z && z.perioda / m < NAJDROBNEJSI * 2) q.mierka *= NAJDROBNEJSI * 2 * m / z.perioda;
+  return [q, {w: BEZ_TYPU.has(p.typ) ? V.ciary[0] : p.hrubka, f: naPapier(p.farba, cb), tenka: V.ciary[0]}];
+}
+export const hrubka = (p, V) => p.hrubka == null ? V.ciary[BEZ_TYPU.has(p.typ) || p.typ === 'srafa' ? 0 : 1] : p.hrubka;
+export const zListu = (p, m, V) => ({...p, vp: em(p.vp == null ? V.pismo[0] : p.vp) * m, ...(p.roz ? {roz: p.roz * m} : {}), mierka: p.mierka * m});
