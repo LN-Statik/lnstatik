@@ -12,7 +12,7 @@ export const REZIMY = [
     ['vaznik', 'vaznik', 'Väzník', 'čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden kus; číslo + Enter = dĺžka radu', true],
     ['krov', 'krov', 'Priečna väzba', 'krokvy: čiara zo steny na stenu, potom ťahaj rad; Enter = len jeden kus; číslo + Enter = dĺžka radu', true],
     ['vaznica', 'vaznica', 'Pozdĺžna väzba', 'väznica a stĺpiky: čiara pozdĺž strechy, potom ťahaj druhú; Enter = len jeden kus; číslo + Enter = vzdialenosť', true],
-    ['panel', 'panel', 'Zavetrenie a rebrík', 'zavetrovací väzník: klikni medzi dva väzníky; rebrík: klikni na presah pri štíte; druh sa vyberá vpravo', true], ['prut', 'prut', 'Prút', 'pripravujeme', false], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'klikni na plochu strechy; s prichytením sadne medzi krokvy; rozmer a výška spodku sú vpravo', true]]},
+    ['panel', 'panel', 'Zavetrenie a rebrík', 'zavetrovací väzník: klikni medzi dva väzníky; rebrík: klikni na presah pri štíte; druh sa vyberá vpravo', true], ['prut', 'prut', 'Prút', 'klikni dva body v priestore; výšku dá chytený bod alebo číslo vpravo; konce sa dajú orezať po drevo', true], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'klikni na plochu strechy; s prichytením sadne medzi krokvy; rozmer a výška spodku sú vpravo', true]]},
   {k: 'kresba', n: 'Kresba', p: 'čiary, tvary, šrafy', N: [
     ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter alebo Esc ukončí', true], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer', true],
     ['kruh', 'kruh', 'Kruh', 'stred a polomer; číslo + Enter = polomer', true], ['obluk', 'obluk', 'Oblúk', 'začiatok, bod na oblúku, koniec', true],

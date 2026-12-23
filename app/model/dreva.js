@@ -10,7 +10,7 @@ import {odcitaj, dlzka, plus} from './rovina.js';
 import {VLASTNE} from './prvky.js';
 
 export const JE_KROV = typ => typ === 'vaznik' || typ === 'krov' || typ === 'vaznica' || typ === 'panel';
-export function drevaModelu(prvky, typy, podlazia) { const V = vazniky(prvky, typy, podlazia).concat(krovy(prvky, typy, podlazia), panely(prvky, typy, podlazia)); return V.concat(...VLASTNE.map(x => x.dreva ? x.dreva(prvky, typy, podlazia, V) : [])); }
+export function drevaModelu(prvky, typy, podlazia) { const V = vazniky(prvky, typy, podlazia).concat(krovy(prvky, typy, podlazia), panely(prvky, typy, podlazia)); return VLASTNE.reduce((A, x) => x.dreva ? A.concat(x.dreva(prvky, typy, podlazia, A)) : A, V); }
 export const platneTypy = T => { const Z = Array.isArray(T) ? T.filter(t => t && typeof t.id === 'string') : []; return platneTypyVaznikov(Z).concat(platneTypyKrovu(Z), platneTypyPanelov(Z), ...VLASTNE.map(x => x.typy ? x.typy(Z) : [])); };
 export const platnyKrov = p => platnyVaznik(p) && (p.typ !== 'vaznica' || Number.isFinite(p.z)) && (p.typ !== 'panel' || platnyPanel(p));
 // typy druhu (vaznik, krov, vaznica); s predponou len ten poddruh (druhy.js: V, N, PN, K, KR, NK, P)
