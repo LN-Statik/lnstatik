@@ -156,6 +156,14 @@ const R0 = (P, typy = []) => ramy(P, typy, PD), najdi = (R, id) => R.find(x => x
   const w = st('s1', [0, 0], [6000, 0], {tid: null, otvory: [otvor('o1', 'okno', 1000, 1200, 900, 1400), otvor('o2', 'dvere', 4000, 900, 0, 2100)]}), K = kvadre(w, 0, 6000, 3000), S = K.reduce((s, k) => s + (k.s1 - k.s0) * (k.z1 - k.z0), 0); chk('murivo: plocha = stena bez otvorov', S === 6000 * 3000 - 1200 * 1400 - 900 * 2100, String(S)); const T = telesaModelu([w], () => 0)[0]; chk('murivo: teleso má časti okolo otvorov', T.casti.length === K.length);
   const prut = {id: 'sl1', typ: 'stlp', pd: 'p1', hl: 'h1', a: [1600, 0], s: [100, 100], u: 0, od: 1000, v: 1000}; chk('stĺp v okne sa so stenou neprenikne, v stene áno', !KOL([w, prut]).length && KOL([w, {...prut, a: [3000, 0]}]).length === 1, J(KOL([w, prut])));
 }
+{ // stena rozdelená a znova spojená (z oboch strán) má pôvodný rám – otvory, ručné a zrušené stojky, posun aj začiatok rastra
+  let nahoda = 5, zlych = 0, prve = '', n = 0; const r = (a, b, k = 5) => { nahoda = (nahoda * 1103515245 + 12345) % 2147483648; return Math.round((a + nahoda / 2147483648 * (b - a)) / k) * k; }, ano = p => r(0, 100, 1) < p, tvar = P => J(ramy(P, [], PD)[0].dreva.map(d => d.B.map(q => q.map(Math.round))).map(J).sort());
+  for (let i = 0; i < 80; i++) {
+    const L = r(7000, 12000), w = st('s1', [0, 0], [L, 0], {otvory: [otvor('o1', 'okno', r(700, L / 2 - 1500), r(600, 1500), 900, 1400), otvor('o2', 'dvere', r(L / 2 + 300, L - 1700), 900, 0, 2100)], ...(ano(50) ? {st: [{id: 'x1', s: r(400, L - 600), b: 60, z: 'o1:kl'}]} : {}), ...(ano(40) ? {rk: 'b'} : {}), ...(ano(50) ? {ro: r(-200, 200)} : {})}), pred0 = ramy([w], [], PD)[0].dreva.filter(d => d.meno === 'stojka' && !d.rucna);
+    if (ano(60)) w.bez = [pred0[r(0, pred0.length - 1, 1)].kluc]; const pred = tvar([w]), t = r(500, L - 500), zPrava = ano(50), M = {prvky: [w], typy: []}, q = rozdelStenu(M, w, t); if (!q) continue; n++;
+    if (zPrava) { spojCasti(q, w, 'a', 'b', L - t, t); q.a = w.a; } else { spojCasti(w, q, 'b', 'a', t, L - t); w.b = q.b; } if (tvar([zPrava ? q : w]) !== pred) { zlych++; prve = prve || i + ' ' + J(zPrava ? q : w); } }
+  chk('rozdelená a spojená stena má pôvodný rám', n > 50 && !zlych, n + ' · ' + zlych + ' · ' + prve);
+}
 { // celý dom otočený alebo zrkadlený: rám každej steny je presne otočený / zrkadlený – rohy, styky, otvory, ručné a zrušené stojky, delenie prahu a vrchu, rôzne typy
   let nahoda = 11, zlych = 0, prve = ''; const r = (a, b, k = 5) => { nahoda = (nahoda * 1103515245 + 12345) % 2147483648; return Math.round((a + nahoda / 2147483648 * (b - a)) / k) * k; }, ano = p => r(0, 100, 1) < p, T = [[otocT(90)], [otocT(33)], [zrkT(0), true], [zrkT(90), true], [zrkT(17), true]];
   for (let i = 0; i < 60; i++) {
