@@ -16,7 +16,7 @@ import {obrys} from '../../app/model/obrys.js';
 import {zoznamUchopov, navrh, popisNavrhu} from '../../app/zakazka/uchopy.js';
 import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic, osZLica, napojNaRoh} from '../../app/model/upravy.js';
 import {zoznamPrutov} from '../../app/model/tvarVaznika.js';
-import {vazniky, radVazieb, novyRozostup, rozostup, TYP_VAZNIKA} from '../../app/model/vaznik.js';
+import {vazniky, TYP_VAZNIKA} from '../../app/model/vaznik.js'; import {radVazieb, novyRozostup, rozostup} from '../../app/model/rad.js';
 import {drevaModelu, platneTypy, predvolenyTyp} from '../../app/model/dreva.js';
 import {novaStrecha, vyskaOdkvapu, nastavVysku, upravStrechu, jeAutomaticka, osadStrechu} from '../../app/model/odkvap.js';
 import {kopirujPrvky} from '../../app/model/kopia.js';

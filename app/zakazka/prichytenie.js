@@ -4,7 +4,7 @@
 //   koncove – konce osí a rohy telies (steny dole aj hore, pomúrnica, strecha, kresba) · stredy – stredy hrán · stred – stred kruhu · kvadrant – 4 body kruhu
 //   priesecnik – priesečníky hrán · kolmo – päta kolmice z posledného bodu · dotycnica – dotyk ku kruhu z posledného bodu · hrany – bod na čiare
 //   predlzenie – na predĺžení hrany za chyteným koncom · rovnobezne – smer rovnobežný s hranou, cez ktorú prešiel kurzor
-// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, prienik(hrana, hrana) → bod | null.
+// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, odRohu(hrany, {obr, mx, my, px}, vzdialenosť?) → {E (bližší koniec hrany pod kurzorom), X (bod na nej), d (mm od E)} | null, prienik(hrana, hrana) → bod | null.
 import {telesaStien} from '../model/steny.js';
 import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
@@ -56,6 +56,11 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set()}) {
   }
   if (hrany.length <= MAX_HRAN_PRIESECNIKY) for (let i = 0; i < hrany.length; i++) for (let j = i + 1; j < hrany.length; j++) { const X = prienik(hrany[i], hrany[j]); if (X) body.push([X[0], X[1], hrany[i][2], 'priesecnik']); }
   return {body, hrany, kruhy};
+}
+// miesto na hrane pod kurzorom merané od jej bližšieho konca (roh domu); so zadanou vzdialenosťou bod presne v nej
+export function odRohu(hrany, {obr, mx, my, px}, v = null) {
+  let N = null; for (const [P, Q, z] of hrany) { const a = obr(P, P[2] == null ? z : P[2]), b = obr(Q, Q[2] == null ? z : Q[2]), e = [b[0] - a[0], b[1] - a[1]], L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = Math.max(0, Math.min(1, ((mx - a[0]) * e[0] + (my - a[1]) * e[1]) / L2)), d = Math.hypot(mx - a[0] - e[0] * t, my - a[1] - e[1] * t); if (d < px && (!N || d < N.d)) N = {d, t, P, Q}; }
+  if (!N) return null; const [E, F, t] = N.t <= 0.5 ? [N.P, N.Q, N.t] : [N.Q, N.P, 1 - N.t], e = odcitaj(F, E), L = Math.hypot(e[0], e[1]), d = v == null ? t * L : v; return L < 1 ? null : {E: [E[0], E[1]], X: [E[0] + e[0] / L * d, E[1] + e[1] / L * d], d};
 }
 // priesečník dvoch úsečiek vnútri oboch (nie v ich koncoch)
 export function prienik([P, Q], [R, S]) {

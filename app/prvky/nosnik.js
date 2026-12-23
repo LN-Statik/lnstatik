@@ -3,7 +3,7 @@ import {noveId} from '../projekt/model.js';
 import {NOSNIK0, MATERIALY, vyskyNosnika, zadajVysku, nastavVrch} from '../model/nosnik.js';
 import {doSteny, podKrovom} from '../model/podopretie.js';
 import {drevaModelu} from '../model/dreva.js';
-import {radVazieb} from '../model/vaznik.js';
+import {radVazieb} from '../model/rad.js';
 import {odcitaj, jednotkovy, plus, dlzka, vektorovy} from '../model/rovina.js';
 import {cast, dvojica, pole, seg, spolocne, tlacidlo, hodnota} from '../zakazka/polia.js';
 import {uchopyKrovu, navrhPrvkuKrovu, popisPrvkuKrovu} from '../zakazka/uchopyKrovu.js';
