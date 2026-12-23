@@ -21,7 +21,7 @@ function stredDotyku(S) { let c = S.c; const kolmo = plus3(c, [S.n, -5]); for (c
 // najprv z boku prvého dreva, keď to nejde, z boku druhého (hore končí väzník na nárožnom, dole nárožný na väzníku)
 function bok(S, k, n) { const x = zBoku(S, k, n); if (!x.preco) return x; const y = zBoku(opacna(S), k, n); return y.preco ? x : y; }
 function zBoku(S, k, n) {
-  const {a, c} = S, L = []; for (const r of a.R) { const s = [r[0], r[1], r[2]], q = -(skal(s, c) + r[3]), e = skal(s, S.n); if (Math.abs(skal(s, a.os)) > KOLMO || Math.abs(s[2]) > KOLMO || q < 0 || q > 260 || e < -KOLMO) continue; if (S.strana && znak(s, a) !== S.strana) continue; L.push({s, q, e}); }
+  const {a, c} = S, L = []; for (const r of a.R) { const s = [r[0], r[1], r[2]], q = -(skal(s, c) + r[3]), e = skal(s, S.n); if (Math.abs(skal(s, a.os)) > KOLMO || Math.abs(s[2]) > KOLMO || q < 0 || q > 260 || e < -KOLMO || e > 0.95) continue; if (S.strana && znak(s, a) !== S.strana) continue; L.push({s, q, e}); }
   const sikme = L.filter(x => x.e > KOLMO), P = (sikme.length ? sikme : L).slice(0, 2), vysl = []; if (!P.length) return {diely: [], preco: 'skrutka sa nedá zaviesť z boku'};
   for (let i = 0; i < n; i++) { const {s, q, e} = P[i % P.length], t = jedn(vekt(S.n, s)), w = jedn(plus3(s, [S.n, -e])), sw = skal(s, w),      /* w = po líci druhého dreva k boku prvého */ r = spolocne(S, t), h = r[0] + (r[1] - r[0]) * podiel(n, i); let naj = null;
     for (const uhol of e > KOLMO ? [0] : UHLY) { const f = uhol * Math.PI / 180, dir = jedn(plus3([0, 0, 0], [S.n, -Math.cos(f)], [s, -Math.sin(f)])), ks = -skal(dir, s);

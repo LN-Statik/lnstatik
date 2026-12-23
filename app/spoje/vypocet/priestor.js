@@ -28,7 +28,7 @@ export function rovinyDosky(d, B) {
 }
 export const rovinyHranola = (B, z0, z1) => B.map((a, i) => { const b = B[(i + 1) % B.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0]; return [...n, -skal(n, [a[0], a[1], 0])]; }).concat([[0, 0, 1, -z1], [0, 0, -1, z0]]);
 
-const DALEKO = 6e4;      // mm – štvorec, z ktorého sa vyreže stena telesa
+const DALEKO = 1e7;      // mm – štvorec, z ktorého sa vyreže stena telesa (dom môže byť nakreslený ďaleko od nuly)
 // vrcholy telesa zväčšeného o e (každá stena zvlášť, vrcholy sa opakujú); prázdne = teleso neexistuje
 export function vrcholy(R, e = 0) {
   const out = [];
