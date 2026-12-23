@@ -10,6 +10,7 @@ import {jeDrevena, typSteny, vsetkyTypy, PREDPONA_STENY} from './typSteny.js';
 import {ramSteny, osiRastra} from './ram.js';
 import {chybyOtvorov, platneOtvory, useky} from './otvory.js';
 import {zmenHrubku} from './upravy.js';
+import {daSaRozdelit, rozdelCasti} from './castiSteny.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), dl = w => dlzka(odcitaj(w.b, w.a)), smer = w => jednotkovy(odcitaj(w.b, w.a)), dva = n => String(n).padStart(2, '0');
 export const znackaSteny = (w, typy) => typSteny(typy, w.tid).pred + dva(w.c || 0);
@@ -67,10 +68,8 @@ export function novyTyp(m, vzor) { const n = Math.max(...vsetkyTypy(m.typy).map(
 
 // rozdelenie steny na dve v mieste s (od bodu a): panely majú každý svoju značku, otvory aj vlastné stojky idú do svojej časti
 export function rozdelStenu(m, w, s) {
-  const L = dl(w); if (!(s > 200 && s < L - 200) || (w.otvory || []).some(o => o.s < s && o.s + o.w > s)) return null;
-  const X = plus(w.a, smer(w), s).map(Math.round), id = 's' + (1 + m.prvky.reduce((n, p) => { const q = /^s(\d+)$/.exec(p.id); return q ? Math.max(n, +q[1]) : n; }, 0)), q = JSON.parse(JSON.stringify(w)), cast = (x, od, po) => { for (const k of ['otvory', 'st']) if (x[k]) { x[k] = x[k].filter(o => o.s >= od && o.s < po).map(o => ({...o, s: Math.round(o.s - od)})); if (!x[k].length) delete x[k]; } };
-  q.id = id; q.a = X; cast(q, s, L + 1e4); delete q.c; delete q.bez; delete q.ro; if (q.rohy) { delete q.rohy.a; if (!q.rohy.b) delete q.rohy; }
-  w.b = X.slice(); cast(w, -1e4, s); if (w.rohy) { delete w.rohy.b; if (!w.rohy.a) delete w.rohy; } if (w.pom && w.pom.rohy) delete w.pom.rohy.b; if (q.pom && q.pom.rohy) delete q.pom.rohy.a;
+  const L = dl(w); if (!(s > 200 && s < L - 200) || !daSaRozdelit(w, s)) return null; const X = plus(w.a, smer(w), s).map(Math.round), id = 's' + (1 + m.prvky.reduce((n, p) => { const q = /^s(\d+)$/.exec(p.id); return q ? Math.max(n, +q[1]) : n; }, 0)), q = JSON.parse(JSON.stringify(w));
+  q.id = id; q.a = X; w.b = X.slice(); rozdelCasti(w, q, s); if (w.pom && w.pom.rohy) delete w.pom.rohy.b; if (q.pom && q.pom.rohy) delete q.pom.rohy.a;
   m.prvky.splice(m.prvky.indexOf(w) + 1, 0, q); ocislujSteny(m.prvky, m.typy); return q;
 }
 // kde rozdeliť stenu dlhšiu ako panel: rovnaké časti posunuté na os pripojenej steny (do 1,5 m), inak na raster mimo otvorov

@@ -4,7 +4,7 @@
 //   Otvor má v appke vlastné id „stena:o1“ (dá sa vybrať sám). Rozmery sú svetlosť v stene (hrubý otvor); pri drevenej stene medzi krátkymi stojkami.
 // Vlastník: tento súbor; zvonka PONUKA {okno, dvere} → [[šírka, výška, parapet]…], idOtvoru, jeOtvor, rozlozOtvor, idyOtvorov, najdiOtvor(prvky, id) → {w, o} | null, platneOtvory(w), chybyOtvorov(w, od, po, vrch) → [{o, t}],
 //   medzeOtvoru(w, o, od, po) → [vľavo, vpravo] voľné miesto k susednému otvoru alebo ku koncu, zmenOtvor(w, id, fn), drzOtvory(prvky, fn) (stena sa predĺži alebo skráti a otvory ostanú na mieste),
-//   kvadre(w, od, po, vrch) → [{s0, s1, z0, z1}] hmota murovanej steny okolo otvorov, zmazOtvory, posunOtvor(prvky, id, d), kopirujOtvor(prvky, id, d) → id, useky(w, od, po) → plné časti steny medzi otvormi.
+//   kvadre(w, od, po, vrch) → [{s0, s1, z0, z1}] hmota murovanej steny okolo otvorov, zmazOtvory, premenOtvor(prvky, id, f), posunOtvor(prvky, id, d), kopirujOtvor(prvky, id, d) → id, useky(w, od, po) → plné časti steny medzi otvormi.
 import {odcitaj, jednotkovy, plus, skalar, dlzka} from './rovina.js';
 
 export const PONUKA = {
@@ -42,8 +42,9 @@ export function kvadre(w, od, po, vrch) {
 export const zmenOtvor = (w, id, fn) => { const o = (w.otvory || []).find(x => x.id === id); if (o) { fn(o); o.w = Math.max(NAJMENEJ, Math.round(o.w)); o.h = Math.max(NAJMENEJ, Math.round(o.h)); o.p = Math.max(0, Math.round(o.p)); o.s = Math.round(o.s); } return o; };
 export const pridajOtvor = (w, o) => { w.otvory = (w.otvory || []).concat([{...o, id: noveId(w.otvory || [])}]); return w.otvory[w.otvory.length - 1]; };
 export function zmazOtvory(prvky, ids) { for (const id of ids) { if (!jeOtvor(id)) continue; const {stena, otvor} = rozlozOtvor(id), w = prvky.find(p => p.id === stena); if (w && w.otvory) { w.otvory = w.otvory.filter(o => o.id !== otvor); if (!w.otvory.length) delete w.otvory; } } }
-// posun otvoru o vektor = po jeho stene
-export function posunOtvor(prvky, id, d) { const N = najdiOtvor(prvky, id); if (N) N.o.s = Math.round(N.o.s + skalar(d, smer(N.w))); }
+// premena samostatne vybratého otvoru (posun, otočenie, zrkadlenie: f(bod) → bod): jeho stred sa premení a priemetom ostane na svojej stene
+export function premenOtvor(prvky, id, f) { const N = najdiOtvor(prvky, id); if (!N) return; const {w, o} = N, u = smer(w); o.s = Math.round(skalar(odcitaj(f(plus(w.a, u, o.s + o.w / 2)), w.a), u) - o.w / 2); }
+export const posunOtvor = (prvky, id, d) => premenOtvor(prvky, id, p => plus(p, d));
 export function kopirujOtvor(prvky, id, d) { const N = najdiOtvor(prvky, id); if (!N) return null; const o = pridajOtvor(N.w, {...N.o}); posunOtvor(prvky, idOtvoru(N.w, o), d); return idOtvoru(N.w, o); }
 
 // Zmena, ktorá steny predlžuje, skracuje alebo natáča (ťahanie konca, posun susednej steny, dĺžka, iný líc): poloha sa ukladá od bodu a, preto sa po jeho pohnutí prepočíta tak, aby otvor ostal v dome na tom istom mieste.
