@@ -12,6 +12,7 @@
 import {h, s} from '../spolocne/ui.js';
 import {POMURNICE} from '../projekt/model.js';
 import {odcitaj, jednotkovy, kolmy, dlzka, skalar} from '../model/rovina.js';
+import {spojSteny} from '../model/ciaraPrvku.js';
 import {posunKoniec, posunRovnobezne, zmenHrubku, zmenLic} from '../model/upravy.js';
 import {telesaStien} from '../model/steny.js';
 import {UI, NASTROJE_PRVKOV} from '../prvky/prvky.js';
@@ -29,6 +30,9 @@ import {ULOZENIA, vyskaOdkvapu, nazovOdkvapu, nastavVysku, jeAutomaticka, upravS
 import {obrazokOdkvapu} from './obrazokOdkvapu.js';
 import {vsetkyNastroje} from './nastroje.js';
 const ikonaHrany = d => s('svg', {viewBox: '0 0 16 12', width: 16, height: 12, 'aria-hidden': 'true'}, s('path', {d: {sklon: 'M1 11 8 2l7 9', stit: 'M3 11V2h10v9', polvalba: 'M1 11l3-5h8l3 5M4 6V2h8v4'}[d], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round'}));
+// ako sa kreslia steny: po bodoch za sebou, alebo celý obdĺžnik dvoma rohmi (23. 12. používateľ: „rýchle kreslenie prvkov“)
+const ikonaTvaru = d => s('svg', {viewBox: '0 0 16 12', width: 16, height: 12, 'aria-hidden': 'true'}, s('path', {d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round'}));
+const TVARY_STIEN = [['retaz', ikonaTvaru('M1 10 6 3h9'), 'Po bodoch'], ['obdlznik', ikonaTvaru('M2 2h12v8H2z'), 'Obdĺžnik – dva protiľahlé rohy; šírka, Tab, výška']];
 const DRUHY_HRAN = [['sklon', ikonaHrany('sklon'), 'Sklon'], ['stit', ikonaHrany('stit'), 'Štít'], ['polvalba', ikonaHrany('polvalba'), 'Polvalba']];
 
 export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
@@ -50,7 +54,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
     return out;
   }
   function nastrojStena() { const o = K.moznosti.stena, n = fn => K.nastav(M => fn(M.stena));
-    return [nadpis('Murovaná stena'), cast('Stena'), seg('Kreslí sa', o.ref, REF, v => n(x => { x.ref = v; })),
+    return [nadpis('Murovaná stena'), cast('Stena'), seg('Tvar', o.tvar, TVARY_STIEN, v => { K.prerus(); n(x => { x.tvar = v; }); }, 'data-tvar'), seg('Kreslí sa', o.ref, REF, v => n(x => { x.ref = v; })),
       dvojica('Hrúbka × výška', [['hrúbka', o.t, v => n(x => { x.t = v; })], ['výška', o.v, v => n(x => { x.v = v; }), {prazdne: true, placeholder: String(Z.podlazie().h)}]]),
       ...castPom(o.pom, {s: o.ps, v: o.pv}, z => n(x => { x.pom = z; }), (sv, vv) => n(x => { if (sv) x.ps = sv; if (vv) x.pv = vv; }))]; }
   function nastrojStrecha() { const o = K.moznosti.strecha, n = fn => K.nastav(M => fn(M.strecha));
@@ -152,6 +156,8 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}) {
       if (W.length === 1) { const w = W[0]; out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => jedna((L, x) => posunKoniec(L, x, 'b', [x.a[0] + jednotkovy(odcitaj(x.b, x.a))[0] * v, x.a[1] + jednotkovy(odcitaj(x.b, x.a))[1] * v])))); }
       // posun steny rovnobežne (22. 12. používateľ: „nechcem šípky“): číslo so znamienkom + Enter, + k ľavému lícu, − k pravému (podľa smeru steny); napojené rohy idú so stenou
       if (W.length === 1) out.push(Object.assign(pole('Posunúť o', null, 'mm', v => { if (v) jedna((L, x) => posunRovnobezne(L, x, v)); }, {prazdne: true, min: -1e5, max: 1e5, placeholder: '±'}), {title: '+ k ľavému lícu, − k pravému (podľa smeru steny), Enter'}));
+      // dve steny za sebou v jednej priamke → jedna (opak Rozdeliť)
+      const [w1, w2] = W; if (W.length === 2 && spojSteny(JSON.parse(JSON.stringify(S.p.model.prvky)), w1.id, w2.id)) out.push(h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-spoj-steny': '', onclick: () => { S.zmen(M => spojSteny(M.prvky, w1.id, w2.id)); K.vyber([w1.id]); }}, 'Spojiť do jednej steny'));
       const S0 = K.moznosti.stena, zap = spolocne(W, w => !!w.pom);
       out.push(...castPom(zap, {s: spolocne(W, w => w.pom ? w.pom.s : null), v: spolocne(W, w => w.pom ? w.pom.v : null)},
         z => zmenSOdkvapom(p => { p.pom = z ? (p.pom || {s: S0.ps, v: S0.pv}) : null; }),

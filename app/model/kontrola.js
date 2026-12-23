@@ -57,7 +57,7 @@ function steny(W, H) {
 function obrysMimoStien(r, W) {
   const n = r.body.length, ccw = Math.sign(r.body.reduce((s, p, i) => s + vektorovy(p, r.body[(i + 1) % n]), 0)) || 1;
   const D = r.body.map((P, i) => { const Q = r.body[(i + 1) % n], u = jednotkovy(odcitaj(Q, P)), von = kolmy(u).map(v => -v * ccw), L = dlzka(odcitaj(Q, P)); let naj = null;
-    for (const w of W) { if (Math.abs(vektorovy(u, smer(w))) > 0.01) continue; const S = [w.a, w.b].map(q => skalar(odcitaj(q, P), u)), spolu = Math.min(L, Math.max(...S)) - Math.max(0, Math.min(...S)); if (spolu < L / 3) continue; const d = skalar(odcitaj(w.a, P), von) + w.t / 2; if (Math.abs(d) <= w.t + 1 && (naj == null || d > naj)) naj = d; }      // d = o koľko treba hranu posunúť von
+    for (const w of W) { if (Math.abs(vektorovy(u, smer(w))) > 0.01) continue; const S = [w.a, w.b].map(q => skalar(odcitaj(q, P), u)), spolu = Math.min(L, Math.max(...S)) - Math.max(0, Math.min(...S)); if (spolu < L / 3) continue; const d = skalar(odcitaj(w.a, P), von) + w.t / 2; if (r.hrany[i].d === 'stit' && Math.abs(d - w.t) <= 1) return 0; if (Math.abs(d) <= w.t + 1 && (naj == null || d > naj)) naj = d; }      // d = o koľko treba hranu posunúť von; štít môže končiť aj na bližšom líci (nižšia strecha pri vyššej stene)
     return naj == null ? 0 : naj; });
   if (!D.some(d => Math.abs(d) > 1)) return null;
   const C = r.body.map((P, i) => { const u = jednotkovy(odcitaj(r.body[(i + 1) % n], P)); return {P: plus(P, kolmy(u).map(v => -v * ccw), D[i]), u}; }), body = C.map((c, i) => priesecnik(C[(i - 1 + n) % n].P, C[(i - 1 + n) % n].u, c.P, c.u)); return body.every(Boolean) ? {D, body: body.map(q => q.map(Math.round))} : null;
