@@ -3,7 +3,7 @@
 //   k = na čom koniec leží: 'h' os horného pásu / krokvy, 'hs' jeho spodná a 'hv' vrchná hrana · 'd' os dolného pásu, 'dv' jeho vrchná a 'ds' spodná hrana · 'z' voľný bod vo výške z (mm nad základom)
 // Prúty sa neprekrývajú: na vnútornej hrane pásu platí styk.js; na osi pásu (krokve) a vo voľnom bode ich delí zvislica, bok zvislého prútu alebo os uhla; koniec na inom prúte sa oreže po jeho líce.
 // Vlastník: tento súbor (čistý výpočet); zvonka platnePruty(P), bodKonca(k, W), telesaPrutov(P, W) → [{i, os:[A, B], uz:[uzly], styk:{a?, b?} (styk.js), v, B}], naVnutornu(P), koncePrutu(A, B, W) → {a, b}, koniecZBodu([s, z], W), presunUzol(P, k, f0, f1), rovnaky(p, q), rovnakyKoniec(k, l), uzlyPrutov(P, W) → {h, d} spoločné uzly na pásoch [{s, z, k}].
-//   W: S0 a S1 = rozsah dolného pásu, zh = výška osi horného pásu v mieste s, zd = výška osi dolného pásu v mieste s alebo null, na = {h, hs, hv, d, dv, ds} výšky osí a hrán pásov v mieste s, F = základné body uložených polôh, N = nových polôh, z0 = základ, orez(B, prút) = oreže teleso po pásy
+//   W: S0 a S1 = rozsah dolného pásu, zh = výška osi horného pásu v mieste s, zd = výška osi dolného pásu v mieste s alebo null, na = {h, hs, hv, d, dv, ds} výšky osí a hrán pásov v mieste s, F = základné body uložených polôh, N = nových polôh, z0 = základ, orez(B, prút, poloha jeho stredu) = oreže teleso po pásy
 import {styky} from './styk.js';
 import {odcitaj, jednotkovy, kolmy, plus, skalar, dlzka, orez, plocha} from './rovina.js';
 
@@ -53,7 +53,7 @@ export function telesaPrutov(P, W) {
     }
     const C = plus(o.A, o.u, -vA), E = plus(o.B, o.u, vB); let B = [plus(C, n, -k), plus(E, n, -k), plus(E, n, k), plus(C, n, k)];
     for (const [N, m, d] of rezy) if (B.length >= 3) B = drz(B, N, m, d);
-    if (B.length >= 3) B = W.orez(B, o.p);
+    if (B.length >= 3) B = W.orez(B, o.p, (o.A[0] + o.B[0]) / 2);
     return {i: o.i, os: [o.A, o.B], uz: o.uz, styk: S, v: o.p.v, s: o.p.s, B};
   }).filter(x => x.B.length >= 3 && Math.abs(plocha(x.B)) > 100);
 }

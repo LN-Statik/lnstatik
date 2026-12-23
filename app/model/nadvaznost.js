@@ -1,6 +1,6 @@
 // Ako strecha nadväzuje na čiaru väzby: kde sa láme (nárožie, úžľabie, hrebeň), o koľko musí byť hrubé drevo nižšie, aby bokom nepretŕčalo, a pokiaľ siaha námetok či krokvička.
 //   Drevo šikmo pod rovinou alebo na nároží leží nižšie o pokles roviny na jeho boku (nárožný väzník na skutočných zákazkách má pätu nižšiu presne o toto).
-// Vlastník: tento súbor (čistý výpočet); zvonka rovinaNad(plochy, bod) → [a, b, c] | null, pokles(P, u, s, t, plochy) → mm, zlom(P, u, s, plochy) → smer hrany v pôdoryse | null,
+// Vlastník: tento súbor (čistý výpočet); zvonka SKOK, rovinaNad(plochy, bod) → [a, b, c] | null, pokles(P, u, s, t, plochy) → mm, zlom(P, u, s, plochy) → smer hrany v pôdoryse | null,
 //   prvyZlom(P, u, po, plochy) → {s, smer} | null, skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?, nosny?} (koniec na boku nosného prvku alebo nárožia; nosny = id prvku),
 //   ukonciNa(prvky, typy, nosne) → [nové prvky] (námetky a nárožné, ktoré idú cez práve nakreslené nosné, skončia na ich boku), ukonceny({prvky, typy, podlazia}, p) → {a, b, rb?, nosny} | null (kam by mal siahať prvok, ktorý na nosnom nekončí), naNarozie(plochy, a, b) → [a, b].
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
@@ -9,12 +9,13 @@ import {uholSmeru} from './ukosy.js';
 import {predpona, NOSNE} from './druhy.js';
 
 const EPS = 0.5, KROK = 3, NAJKRATSI = 300, ZARADENIE = 60, BLIZKO = 60;      // mm
+export const SKOK = 2;      // zvislý skok strechy (štít nad polvalbou) vyšší ako 2 × hrúbka dreva nie je pokles do boku, ale iná strecha
 const vnutri = (B, p) => B.every((a, i) => { const b = B[(i + 1) % B.length], e = odcitaj(b, a); return vektorovy(e, odcitaj(p, a)) / (dlzka(e) || 1) >= -EPS; });      // plochy strechy sú vypuklé, proti smeru hodín
 const desatina = v => Math.round(v * 10) / 10 + 0;      // koniec na boku iného prvku na 0,1 mm (celé mm by ho posunuli z nárožia)
 const vyska = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2];
 export function rovinaNad(plochy, p) { let naj = null; for (const f of plochy) if (vnutri(f.body, p) && (!naj || vyska(f.rov, p) > vyska(naj, p))) naj = f.rov; return naj; }
 export function pokles(P, u, s, t, plochy) { const n = kolmy(u), S = plus(P, u, s), r = rovinaNad(plochy, S); if (!r) return 0;
-  const d = [-1, 1].map(z => { const q = plus(S, n, z * t / 2), b = rovinaNad(plochy, q); return b ? vyska(r, S) - vyska(b, q) : 0; }), m = Math.max(0, ...d); return m < 1 ? 0 : m; }
+  const d = [-1, 1].map(z => { const q = plus(S, n, z * t / 2), b = rovinaNad(plochy, q), v = b ? vyska(r, S) - vyska(b, q) : 0; return v > SKOK * t ? 0 : v; }), m = Math.max(0, ...d); return m < 1 ? 0 : m; }
 // strecha pod dielom čiary stúpa len naprieč (väzník pod valbou)
 export const podValbou = (P, u, s, plochy) => { const r = rovinaNad(plochy, plus(P, u, s)); return !!r && Math.abs(r[0] * u[0] + r[1] * u[1]) < 1e-6 && Math.hypot(r[0], r[1]) > 0.05 ? Math.hypot(r[0], r[1]) : 0; };
 export function zlom(P, u, s, plochy) { const a = rovinaNad(plochy, plus(P, u, s - KROK)), b = rovinaNad(plochy, plus(P, u, s + KROK)); if (!a || !b) return null; const g = [a[0] - b[0], a[1] - b[1]]; return Math.hypot(...g) < 1e-6 ? null : kolmy(jednotkovy(g)); }

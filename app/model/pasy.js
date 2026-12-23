@@ -1,5 +1,5 @@
 // Pásy ako lomené čiary: hrana posunutá o výšku dreva (rohy po osi uhla) a orezanie dreva medzi dve lomené čiary.
-// Vlastník: tento súbor (čistá geometria, body [s, z], s rastie); zvonka vyskaV(C, s), posunuta(C, h) → úseky, ciara(úseky), medzi(B, dole, hore) → obrys | [].
+// Vlastník: tento súbor (čistá geometria, body [s, z], s rastie); zvonka vyskaV(C, s), posunuta(C, h) → úseky, ciara(úseky), medzi(B, dole, hore, pri?) → obrys | [], bezKratkych(C, najmenej, na konci, hore) → čiara bez krátkych úsekov, vyssie(B, C) → o koľko obrys B prevyšuje čiaru C (mm).
 import {plocha} from './rovina.js';
 
 const E = 1e-6;
@@ -15,8 +15,19 @@ export function posunuta(C, h) {
   return U;
 }
 export const ciara = U => U.flat().filter((p, i, A) => !i || Math.hypot(p[0] - A[i - 1][0], p[1] - A[i - 1][1]) > 0.01);      // úseky ako jedna lomená čiara
-// časť vypuklého obrysu B nad čiarou dole a pod čiarou hore (null = bez hranice; čiara platí len vo svojom rozsahu s). Pri viacerých kusoch najväčší.
-export function medzi(B, dole, hore) {
+// krátky úsek (z neho by bol kúsok dreva a dva uzly tesne pri sebe) sa vynechá: susedné čiary sa predĺžia do priesečníka, na konci pokračuje sused; ostane len tam, kde by sa čiara predĺžením zdvihla o viac ako hore
+export function bezKratkych(C, min, naKonci, hore) {
+  for (let N = C; N; ) { C = N; N = null; const n = C.length - 1, na = (A, B, s) => [s, priamka(A, B)[0] * s + priamka(A, B)[1]], K = C.slice(1).map((p, i) => [i + 1, p[0] - C[i][0]]).filter(([i, d]) => n > 1 && d < (i === 1 || i === n ? naKonci : min)).sort((x, y) => x[1] - y[1]);      // od najkratšieho – nezáleží na smere kreslenia
+    for (const [i] of K) { let kde; if (i === 1) kde = na(C[1], C[2], C[0][0]); else if (i === n) kde = na(C[n - 2], C[n - 1], C[n][0]);
+      else { const [k, q] = priamka(C[i - 2], C[i - 1]), [l, r] = priamka(C[i], C[i + 1]), s = Math.abs(k - l) < 1e-9 ? NaN : (r - q) / (k - l), dnu = s > C[i - 2][0] + 1 && s < C[i + 1][0] - 1; kde = dnu ? [s, k * s + q] : C[i - 1][1] < C[i][1] ? C[i - 1] : C[i]; }
+      if (kde[1] - vyskaV(C, kde[0]) <= hore) { N = C.slice(); N.splice(i - 1, 2, kde); break; } } }
+  return C;
+}
+export function vyssie(B, C) { const [a, b] = [Math.max(C[0][0], Math.min(...B.map(p => p[0]))), Math.min(C[C.length - 1][0], Math.max(...B.map(p => p[0])))]; if (b <= a) return 0;
+  const vrch = s => Math.max(...B.map((p, i) => { const q = B[(i + 1) % B.length], [c, d] = p[0] <= q[0] ? [p, q] : [q, p]; return s < c[0] - E || s > d[0] + E ? -Infinity : d[0] - c[0] < E ? Math.max(c[1], d[1]) : c[1] + (d[1] - c[1]) * (s - c[0]) / (d[0] - c[0]); }));
+  return Math.max(...[a, b, ...B.map(p => p[0]), ...C.map(p => p[0])].filter(s => s >= a && s <= b).map(s => vrch(s) - vyskaV(C, s))); }
+// časť vypuklého obrysu B nad čiarou dole a pod čiarou hore (null = bez hranice; čiara platí len vo svojom rozsahu s). Pri viacerých kusoch ten, v ktorom je poloha pri, inak najväčší.
+export function medzi(B, dole, hore, pri = NaN) {
   if (B.length < 3) return [];
   const H = B.map((P, i) => [P, B[(i + 1) % B.length]]).filter(([P, Q]) => Math.abs(P[0] - Q[0]) > E).map(([P, Q]) => P[0] < Q[0] ? [P, Q] : [Q, P]), od = Math.min(...B.map(p => p[0])), po = Math.max(...B.map(p => p[0]));
   const ciary = [dole, hore].filter(Boolean).flatMap(C => C.slice(1).map((Q, i) => [C[i], Q])).filter(([P, Q]) => Q[0] - P[0] > E), X = new Set([od, po]), daj = s => { if (s > od + E && s < po - E) X.add(s); };
@@ -29,5 +40,6 @@ export function medzi(B, dole, hore) {
     let d = L[0], h = L[L.length - 1]; const g = v(dole, m), f = v(hore, m); if (g && na(g, m) > na(d, m)) d = g; if (f && na(f, m) < na(h, m)) h = f;
     if (na(h, m) - na(d, m) < E) { K = null; continue; } if (!K) kusy.push(K = {D: [], H: []}); K.D.push([a, na(d, a)], [b, na(d, b)]); K.H.push([a, na(h, a)], [b, na(h, b)]); }
   const cisty = P => { const R = P.filter((p, i) => { const q = P[(i + 1) % P.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.01; }); return R.filter((p, i) => { const a = R[(i - 1 + R.length) % R.length], b = R[(i + 1) % R.length]; return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-3 * Math.hypot(b[0] - a[0], b[1] - a[1]); }); };
-  return kusy.map(k => cisty([...k.D, ...k.H.reverse()])).filter(P => P.length >= 3).sort((a, b) => Math.abs(plocha(b)) - Math.abs(plocha(a)))[0] || [];
+  const tam = P => pri >= Math.min(...P.map(p => p[0])) && pri <= Math.max(...P.map(p => p[0]));
+  return kusy.map(k => cisty([...k.D, ...k.H.reverse()])).filter(P => P.length >= 3).sort((a, b) => tam(b) - tam(a) || Math.abs(plocha(b)) - Math.abs(plocha(a)))[0] || [];
 }
