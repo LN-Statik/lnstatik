@@ -27,9 +27,9 @@ function situacia(g, D, C, spoj, bod) {
   const rovnake = T.filter(d => skal(d.n, H.n) > 0.95 && Math.abs(skal(n, [d.c[0] - H.c[0], d.c[1] - H.c[1], d.c[2] - H.c[2]])) < 5), o = rovnake.map(d => d.o).reduce(spolu), {c} = lico(H.b, H.n, bod || stredO(o));
   const K = okolo(C.K, c.map(v => [v - DOSAH, v + DOSAH]), 0), z = R => K.filter(k => R.some(r => patri(k, r))); return {a: H.a, b: H.b, A: z([prve]), B: z(g.k.filter(r => r !== prve)), vsetky: z(g.k), K, n, c, o, d: H, stred: C.stred, strana: spoj && Math.abs(spoj.s) === 1 ? spoj.s : 0};
 }
-// dotyky v žiadanej výške; keď o výške nemá zmysel hovoriť (krokva, stena, nosník), platia všetky
+// dotyky v žiadanej výške; keď o výške nemá zmysel hovoriť (krokvy medzi sebou, stena, nosník, stĺp), platia všetky
 function uroven(g, v) {
-  const [a, b] = g.kusy; if (!v || PODPERY.has(b.skup) || !(VAZNIKY.has(a.skup) || VAZNIKY.has(b.skup))) return g.D;
+  if (!v || g.kusy.some(k => !vyskaKusu(k)) || !g.kusy.some(k => VAZNIKY.has(k.skup))) return g.D;
   const ma = d => [vyskaKusu(d.a), vyskaKusu(d.b)], obe = g.D.filter(d => ma(d).includes(v) && ma(d).every(q => q === v || !q)); return obe.length ? obe : g.D.filter(d => ma(d).includes(v));
 }
 // tri a viac driev: kovanie sa rozdelí na dvojice, ktoré sa dotýkajú; oporu z viacerých kusov (roh pomúrnic) a dvojicu klieština–krokva–klieština drží ako jeden celok

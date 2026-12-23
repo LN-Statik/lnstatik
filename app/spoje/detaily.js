@@ -1,12 +1,12 @@
 // Knižnica detailov: kód, na čo je a z čoho sa skladá. Kód má v zákazke jeden obsah – kto chce iné klince alebo iný rozmer, zmení všetky značky kódu, alebo vybraté dostanú ďalšie číslo.
-//   detail {kod, n (názov), v ('h' hore · 'd' dole · 'hd' dole aj hore · '' – výplň značky), tvar ('bod' | 'dlzka' | 'vyska'), naco: [[miesto (miesta.js: druh), výška dotyku, koniec?]…] (kam patrí; koniec true = len keď tam prvé drevo končí, false = len keď ide ďalej, 'celo' | 'bok' | 'hore' = len pri takom styku; pri viacerých detailoch platí prvý, ktorý tam sadne), kov: [časť…], rad? {po (najväčší rozostup), od (od konca)}, radNa? {miesto: rad} (iný rozostup na inom mieste), vl? (vlastný alebo zmenený v tejto zákazke)}
+//   detail {kod, n (názov), v ('h' hore · 'd' dole · 'hd' dole aj hore · '' – výplň značky), tvar ('bod' | 'dlzka' | 'vyska'), naco: [[miesto (miesta.js: druh), výška dotyku, koniec?, poradie?]…] (kam patrí; koniec true = len keď tam prvé drevo končí, false = len keď ide ďalej, 'celo' | 'bok' | 'hore' = len pri takom styku; pri viacerých detailoch platí prvý, ktorý tam sadne; poradie 2 = až keď bežný nesadne), kov: [časť…], rad? {po (najväčší rozostup), od (od konca)}, radNa? {miesto: rad} (iný rozostup na inom mieste), vl? (vlastný alebo zmenený v tejto zákazke)}
 //   časť {t (tvar – diely.js), d (diel), n (počet), v? (výška), ako? (skrutka: 'bok' šikmo z boku · 'zhora' · 'rovno' cez jedno drevo do druhého), s? [[diel, počet na jeden kus]…] (klince, podložky)}
 //   V projekte sú len zmenené a vlastné detaily (model.detaily) – ostatné sú tu.
 // Vlastník: tento súbor; zvonka STANDARD, SKUPINY, vsetky(m) → [detail], detail(m, kod), obsah(d) → [[diel, počet]…], popisObsahu(d), dalsieCislo(m, pismeno), kodPre(m, d), rovnaky(m, d) → kód detailu s rovnakým obsahom, pridaj(m, d) → kód, zmen(m, kod, fn), platneDetaily(L).
 import {DIELY, diel} from './diely.js';
 
 export const SKUPINY = [['A', 'Kotvenie'], ['B', 'Skrutky'], ['C', 'Pás'], ['D', 'Uholníky'], ['E', 'Krokvová spojka'], ['F', 'Zavetrenie'], ['G', 'Čiapka'], ['H', 'Strmeň a pätka'], ['I', 'Ostatné']];
-const KL = n => [['K4x40', n]], uh = (n, v) => [{t: 'uholnik', d: 'UH70', n, ...(v ? {v} : {}), s: KL(8)}], sk = (d, n, ako, v) => [{t: 'skrutka', d, n, ...(v ? {v} : {}), ako}], na = (L, v, k) => L.map(q => [q, v || '', ...(k == null ? [] : [k])]);
+const KL = n => [['K4x40', n]], uh = (n, v) => [{t: 'uholnik', d: 'UH70', n, ...(v ? {v} : {}), s: KL(8)}], sk = (d, n, ako, v) => [{t: 'skrutka', d, n, ...(v ? {v} : {}), ako}], na = (L, v, k, poradie) => L.map(q => [q, v || '', ...(k == null && !poradie ? [] : [k == null ? null : k]), ...(poradie ? [poradie] : [])]);
 const VAZ = ['väzník', 'námetok', 'nárožný väzník'], KRO = ['krokva', 'nárožná krokva'], POD = ['pomúrnici', 'drevenej stene', 'nosníku'], NAR = ['krokva na nárožnej krokve', 'krokva na úžľabnej krokve', 'krokva na nárožnom väzníku', 'nárožná krokva na krokve', 'nárožná krokva na väzníku', 'úžľabná krokva na väzníku', 'úžľabná krokva na krokve', 'nárožné krokvy vo vrchole', 'námetok na nárožnej krokve', 'väzník na nárožnej krokve', 'väzník na nárožnom väzníku'];
 const SIK = ['vzpera na stĺpiku', 'vzpera na krokve', 'vzpera na väznom tráme', 'krokva na vzpere', 'pásik na stĺpiku', 'pásik na väznici', 'krokva na väznom tráme', 'väzný trám na krokve'], ZVI = ['klieština na krokve', 'klieština na stĺpiku', 'klieština na väznici'], D = (kod, n, v, naco, kov, x) => ({kod, n, v, tvar: 'bod', naco, kov, ...x}), krat = (A, B) => A.flatMap(a => B.map(b => a + ' na ' + b)), svor = d => [{t: 'svornik', d, n: 1, s: [['PO12', 2], ['MA12', 1]]}];
 export const STANDARD = [
@@ -25,7 +25,7 @@ export const STANDARD = [
   D('C01', 'Pás z oboch strán', 'h', na(['nárožná krokva na nárožnom väzníku'], 'h'), [{t: 'pas', d: 'PAS300', n: 2, s: KL(8)}]),
   D('C02', 'Pás z jednej strany', 'h', [], [{t: 'pas', d: 'PAS300', n: 1, s: KL(8)}]),
   D('D01', '2 uholníky hore', 'h', [], uh(2, 'h')),
-  D('D02', '2 uholníky dole', 'd', na(krat(VAZ, POD), 'd'), uh(2, 'd')),
+  D('D02', '2 uholníky dole', 'd', [...na(krat(VAZ, POD), 'd'), ...na(krat(KRO, POD), '', null, 2)], uh(2, 'd')),
   D('D03', '4 uholníky', 'd', [], uh(4, 'd')),
   D('D04', 'Uholník hore', 'h', na(['krokva na väzníku'], 'h', true), uh(1, 'h')),
   D('D05', 'Uholník dole', 'd', na(['námetok na väzníku'], 'd'), uh(1, 'd')),
@@ -61,7 +61,7 @@ export const dalsieCislo = (m, pismeno) => { const N = vsetky(m).filter(d => d.k
 const RODINA = {kotva: 'A', skrutka: 'B', pas: 'C', uholnik: 'D', spojka: 'E', strmen: 'H', patka: 'H', svornik: 'I'};
 // kód pre nový detail: svoj, keď je v zákazke voľný, inak ďalšie číslo v rodine
 export const kodPre = (m, d) => d.kod && !detail(m, d.kod) ? d.kod : dalsieCislo(m, d.kod ? d.kod[0] : RODINA[((d.kov || [])[0] || {}).t] || 'I');
-export function pridaj(m, d) { const kod = kodPre(m, d), n = {...kopia(d), kod}; delete n.vl; m.detaily = [...(m.detaily || []), n]; return kod; }
+export function pridaj(m, d) { const kod = kodPre(m, d); m.detaily = [...(m.detaily || []), ...platneDetaily([{...kopia(d), kod}])]; return kod; }
 export function zmen(m, kod, fn) { let d = (m.detaily || []).find(q => q.kod === kod); if (!d) { d = kopia(STANDARD.find(q => q.kod === kod)); m.detaily = [...(m.detaily || []), d]; } fn(d); const s = STANDARD.find(q => q.kod === kod); if (s && JSON.stringify(s) === JSON.stringify(d)) m.detaily = m.detaily.filter(q => q !== d); }
 
 const cele = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, TVARY = new Set(['uholnik', 'spojka', 'strmen', 'pas', 'patka', 'skrutka', 'kotva', 'svornik']);
@@ -70,6 +70,6 @@ const rad = r => ({po: r && r.po >= 100 && r.po <= 2e4 ? r.po : 1000, od: r && r
 // kontrola pri otvorení projektu: nezmyselný detail sa zahodí, chýbajúce sa doplní
 export function platneDetaily(L) {
   const je = new Set(); return (Array.isArray(L) ? L : []).map(d => { if (!d || !/^[A-Z]\d{2,3}$/.test(d.kod) || je.has(d.kod)) return null; const kov = (Array.isArray(d.kov) ? d.kov : []).map(cast).filter(Boolean); if (!kov.length) return null; je.add(d.kod);
-    const o = {kod: d.kod, n: typeof d.n === 'string' ? d.n.slice(0, 60) : d.kod, v: ['h', 'd', 'hd'].includes(d.v) ? d.v : '', tvar: ['dlzka', 'vyska'].includes(d.tvar) ? d.tvar : 'bod', naco: (Array.isArray(d.naco) ? d.naco : []).filter(q => Array.isArray(q) && typeof q[0] === 'string').map(q => q.slice(0, 3)), kov};
+    const o = {kod: d.kod, n: typeof d.n === 'string' ? d.n.slice(0, 60) : d.kod, v: ['h', 'd', 'hd'].includes(d.v) ? d.v : '', tvar: ['dlzka', 'vyska'].includes(d.tvar) ? d.tvar : 'bod', naco: (Array.isArray(d.naco) ? d.naco : []).filter(q => Array.isArray(q) && typeof q[0] === 'string').map(q => q.slice(0, 4)), kov};
     if (o.tvar === 'dlzka') { o.rad = rad(d.rad); const R = Object.entries(d.radNa && typeof d.radNa === 'object' ? d.radNa : {}); if (R.length) o.radNa = Object.fromEntries(R.map(([k, r]) => [k, rad(r)])); } return o; }).filter(Boolean);
 }

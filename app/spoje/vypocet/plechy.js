@@ -15,21 +15,26 @@ export const znak = (s, k) => { const l = k.u[0] * s[1] - k.u[1] * s[0]; return 
 // líca prvého dreva kolmé na dotyk, ku ktorým sa dá priložiť plech: s kolmica von, q vzdialenosť od stredu dotyku; najprv zvislé boky, potom čelá, nakoniec vrch a spodok
 export function strany({a, A, n, c}) {
   const L = []; for (const r of a.R) { const s = [r[0], r[1], r[2]], q = -(skal(s, c) + r[3]); if (Math.abs(skal(s, n)) > KOLMO || q < 0 || q > DALEKO || chyba(A, plus3(c, [s, q + 3], [n, 15])) === 0) continue; L.push({s, q, r: (zvisle(s) ? 0 : 2) + (Math.abs(skal(s, a.os)) < KOLMO ? 0 : 1)}); }
-  return L.sort((x, y) => x.r - y.r || x.q - y.q);
+  return L.sort((x, y) => x.r - y.r || Math.round(x.q - y.q) || znak(y.s, a) - znak(x.s, a));
 }
-// ako rozdeliť n kusov na dve strany: najprv oproti sebe, potom všetky na jednej strane vedľa seba
+// ako rozdeliť n kusov na dve strany: riadne (oproti sebe, jediný kus na vnútornú stranu), náhradne všetky na jednej strane vedľa seba
 function rozlozenia(n, [p, d], w, S) {
   const rad = k => Array.from({length: k}, (_, i) => (i - (k - 1) / 2) * (w + MEDZI)), na = (x, k) => rad(k).map(po => [x, po]), dnu = d && skal(d.s, [S.stred[0] - S.c[0], S.stred[1] - S.c[1], 0]) > skal(p.s, [S.stred[0] - S.c[0], S.stred[1] - S.c[1], 0]) + 1 ? [d, p] : [p, d];
-  if (S.strana) { const x = [p, d].find(q => q && znak(q.s, S.a) === S.strana); return x ? [na(x, n)] : []; }
-  if (n === 1 || !d) return dnu.filter(Boolean).map(x => na(x, n)); return [[...na(dnu[0], Math.ceil(n / 2)), ...na(dnu[1], Math.floor(n / 2))], na(dnu[0], n), na(dnu[1], n)];
+  if (S.strana) { const x = [p, d].find(q => q && znak(q.s, S.a) === S.strana); return {riadne: x ? [na(x, n)] : [], nahradne: []}; }
+  if (n === 1 || !d) return {riadne: dnu.filter(Boolean).map(x => na(x, n)), nahradne: []}; return {riadne: [[...na(dnu[0], Math.ceil(n / 2)), ...na(dnu[1], Math.floor(n / 2))]], nahradne: dnu.map(x => na(x, n))};
 }
 const dvojice = L => { const out = [], P = L.slice(); while (P.length) { const p = P.shift(), i = P.findIndex(q => skal(q.s, p.s) < -0.9); out.push([p, i < 0 ? null : P.splice(i, 1)[0]]); } return out; };
 const rozmer = (o, t) => Math.abs(t[0]) * (o[0][1] - o[0][0]) + Math.abs(t[1]) * (o[1][1] - o[1][0]) + Math.abs(t[2]) * (o[2][1] - o[2][0]);
 const najblizsi = (K, p) => K.reduce((x, k) => { const v = vystupuje(k.R, p); return v < x[1] ? [k, v] : x; }, [K[0], Infinity])[0];
-// najlacnejšie rozloženie: 0 = sedí celé; inak to, kde chýba najmenej dreva
+// najlepšie rozloženie: riadne, keď sadne celé; inak náhradné, keď sadne celé; inak riadne tam, kde chýba najmenej, aj s dôvodom
+function najlepsie(R, poloz, max, hranica = Infinity) {
+  let naj = null; for (const po of posuny(max)) { let zle = 0; const V = []; for (const [st, po1] of R) { const x = poloz(st, po + po1); V.push(x); zle += x.cena; if (zle >= Math.min(hranica, naj ? naj.cena : Infinity)) break; } if (V.length < R.length || zle >= Math.min(hranica, naj ? naj.cena : Infinity)) continue; naj = {cena: zle, V}; if (!zle) break; }
+  return naj;
+}
 function vyber(S, L, n, w, poloz, max) {
-  let naj = null; dvojice(L).forEach((par, i) => rozlozenia(n, par, w, S).forEach((R, j) => { if (naj && naj.cena === 0) return;
-    for (const po of posuny(max)) { let cena = i * 3 + j, zle = 0; const V = []; for (const [st, po1] of R) { const x = poloz(st, po + po1); V.push(x); zle += x.cena; if (naj && cena + zle >= naj.vaha) break; } if (V.length < R.length || (naj && cena + zle >= naj.vaha)) continue; naj = {vaha: zle ? cena + zle : 0, cena: zle, V}; if (!zle) break; } }));
+  const P = dvojice(L).map(par => rozlozenia(n, par, w, S)); let naj = null;
+  for (const {riadne} of P) for (const R of riadne) { const x = najlepsie(R, poloz, max); if (x && (!naj || x.cena < naj.cena)) naj = x; if (naj && !naj.cena) break; }
+  if (naj && naj.cena) for (const {nahradne} of P) for (const R of nahradne) { const x = naj.cena && najlepsie(R, poloz, max, 0.01); if (x) naj = x; }
   if (!naj) return {diely: [], preco: KRIVO}; const zle = naj.V.reduce((p, x) => x.cena > p.cena ? x : p); return {diely: naj.V.flatMap(x => x.diely), preco: zle.cena ? zle.preco : ''};
 }
 const veta = (r1, a, r2, b) => { const p = r1.prekaza || r2.prekaza; return p ? vetaPrekaza(p) : r1.mm >= r2.mm ? vetaChyba(r1.mm, a) : vetaChyba(r2.mm, b); }, CENA_PREKAZKY = 500, cenaR = (r1, r2) => r1.mm + r2.mm + (r1.prekaza || r2.prekaza ? CENA_PREKAZKY : 0);

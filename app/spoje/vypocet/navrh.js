@@ -17,13 +17,14 @@ export function zvykZProjektu(P, bez) {
   const naj = U => [...U.values()].reduce((a, b) => b.n >= a.n ? b : a), sRadom = ({d, rad}) => rad && (rad.po || rad.od != null) ? {...d, rad: {...d.rad, ...(rad.po ? {po: rad.po} : {}), ...(rad.od != null ? {od: rad.od} : {})}, radNa: undefined} : d;
   return new Map([...Z].map(([kl, x]) => [kl, {...(x.bez > x.spojov ? {netreba: true} : {}), u: Object.fromEntries([...x.u].map(([k, U]) => [k, sRadom(naj(U))]))}]));
 }
-// detaily knižnice, ktoré na také miesto patria
-const patri = (d, g, v) => (d.naco || []).some(([m, vys, k]) => m === g.druh && (v === '*' ? !vys || vys === g.vys : v === 'hd' ? !vys || vys === 'hd' : vys === v) && (k == null || (typeof k === 'string' ? k === g.styk : k === g.konci[0])));
+// detaily knižnice, ktoré na také miesto patria, v poradí: bežné, potom náhradné (štvrtý údaj v naco)
+const zaradenie = (d, g, v) => (d.naco || []).find(([m, vys, k]) => m === g.druh && (v === '*' ? !vys || vys === g.vys : v === 'hd' ? !vys || vys === 'hd' : vys === v) && (k == null || (typeof k === 'string' ? k === g.styk : k === g.konci[0])));
+const vhodne = (D, g, v) => D.map(d => [d, zaradenie(d, g, v)]).filter(x => x[1]).sort((a, b) => (a[1][3] || 1) - (b[1][3] || 1)).map(x => x[0]);
 export function navrhni(g, chyba, {projekt, zvyky = {}, detaily, skus, m}) {
   const Z = [['projekt', projekt.get(g.kl)], ['zvyk', zvyky[g.kl]]].filter(q => q[1]); if (Z.length && Z[0][1].netreba) return {navrh: [], ticho: true};
   const naucene = u => { for (const [od, z] of Z) { const d = z.u && z.u[u]; if (!d) continue; const kod = od === 'projekt' ? d.kod : rovnaky(m, {...d, kod: ''}), x = kod ? detaily.find(q => q.kod === kod) : d, bezny = radSpoja(x, g, {}), rad = d.tvar === 'dlzka' && d.rad && !(d.radNa && d.radNa[g.druh]) && (d.rad.po !== bezny.po || d.rad.od !== bezny.od) ? {po: d.rad.po, od: d.rad.od} : null;
     return {kod: kod || kodPre(m, d), ...(kod ? {} : {novy: d}), ...(rad ? {rad} : {}), od, ...skus(g, x, rad ? {rad} : {})}; } return null; };
-  const zKniznice = u => { let prvy = null; for (const d of detaily) { if (!patri(d, g, u)) continue; const x = {kod: d.kod, od: 'kniznica', ...skus(g, d, {})}; if (!x.preco) return x; prvy = prvy || x; } return prvy; };
+  const zKniznice = u => { let prvy = null; for (const d of vhodne(detaily, g, u)) { const x = {kod: d.kod, od: 'kniznica', ...skus(g, d, {})}; if (!x.preco) return x; prvy = prvy || x; } return prvy; };
   const vsetko = chyba.length === urovne(g).length, dve = chyba.length > 1, L = []; if (dve && vsetko) { const x = naucene('hd'); if (x) return {navrh: [x], ticho: false}; }
   const N = chyba.map(naucene); if (dve && vsetko && !N.some(Boolean)) { const x = zKniznice('hd'); if (x) return {navrh: [x], ticho: false}; }
   chyba.forEach((u, i) => { const x = N[i] || zKniznice(u); if (x && !L.some(y => y.kod === x.kod)) L.push(x); }); return {navrh: L, ticho: false};

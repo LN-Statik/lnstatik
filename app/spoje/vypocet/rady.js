@@ -7,7 +7,7 @@ export function zjednot(U, m = 5) { const out = []; for (const [a, b] of U.slice
 // polia úseku medzi prekážkami: [od, do, je pri konci celého radu?]
 function polia([a, b], P, S) { const out = []; let od = a; for (const [x, y] of P) { if (y <= od || x >= b) continue; if (x > od) out.push([od, x, od <= S[0]]); od = Math.max(od, y); } if (od < b) out.push([od, b, b >= S[1] || od <= S[0]]); return out; }
 // z možných miest čo najmenej tak, aby medzi susednými nebolo viac ako po; prvé a posledné vždy
-function redsie(V, po) { if (!V.length) return []; const L = [V[0]]; let i = 0; while (i < V.length - 1) { let j = i + 1; while (j + 1 < V.length && V[j + 1] - V[i] <= po) j++; L.push(V[j]); i = j; } return L; }
+function redsie(V, po) { if (!V.length) return []; const L = [V[0]]; let i = 0; while (i < V.length - 1) { let j = i + 1; while (j + 1 < V.length && V[j + 1] - V[i] <= po + 1) j++; L.push(V[j]); i = j; } return L; }
 export function polohy({useky, prekazky = [], rad, bez = [], navyse = []}) {
   const U = zjednot(useky), P = zjednot(prekazky, 0), S = [U[0][0], U[U.length - 1][1]], kratke = [], L = [];
   for (const [a, b] of U) { const F = polia([a, b], P, S); if (b - a < KRATKY && U.length > 1) { const f = F.filter(q => q[1] - q[0] >= UZKE).sort((x, y) => y[1] - y[0] - x[1] + x[0])[0]; if (f) kratke.push((f[0] + f[1]) / 2); continue; }

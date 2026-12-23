@@ -2,9 +2,9 @@
 //   najdi(V, bod, {tol, kod?, pd?, pocet?}) → [miesto…] od najlepšieho (bod [x, y] v pôdoryse alebo [x, y, z] v priestore; ďalšie sú pre Tab) · rovnake(V, id, detail) → [id miest], kde ešte taký detail nie je · rovnakeSpoje(V, prvky, id) → [id spojov] s tým istým kódom na rovnakých miestach
 //   prehlad(V) → {bez: [id miesta] (nemajú spoj ani návrh), nesedi: [id spoja], navrhy: Map(kód → [id miesta])}
 // Vlastník: tento súbor (čisté výpočty); V = výsledok sluzba.prepocitaj.
-const doObalu = (q, [a, b]) => Math.max(a - q, 0, q - b);
+const doObalu = (q, [a, b]) => Math.max(a - q, 0, q - b), NAD = 100;      // mm: v priestore sa klikne na povrch dreva, nie na styk pod ním
 function vzdialenost(g, p) {
-  const z = p.length > 2 ? doObalu(p[2], g.o[2]) : 0; if (!g.dl) return Math.hypot(doObalu(p[0], g.o[0]), doObalu(p[1], g.o[1]), z);
+  const z = p.length > 2 ? Math.max(0, doObalu(p[2], g.o[2]) - NAD) : 0; if (!g.dl) return Math.hypot(doObalu(p[0], g.o[0]), doObalu(p[1], g.o[1]), z);
   const {P, u, S} = g.dl, e = [p[0] - P[0], p[1] - P[1]], s = e[0] * u[0] + e[1] * u[1], k = (g.c[0] - P[0]) * -u[1] + (g.c[1] - P[1]) * u[0]; return Math.hypot(doObalu(s, S), Math.max(0, Math.abs(e[1] * u[0] - e[0] * u[1] - k) - 70), z);      // spoj po dĺžke: pás okolo čiary dotyku
 }
 // skôr to, kam detail v ruke patrí, potom bližšie, potom menšie (uloženie väzníka pred kotvením celej pomúrnice)

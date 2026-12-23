@@ -1,5 +1,5 @@
 // Kde sa kusy modelu naozaj dotýkajú: dvojica telies s plochou dotyku (alebo hranou, keď drevo leží šikmo na druhom). Medzera do BLIZKO sa ráta tiež, ale vie sa o nej.
-//   dotyk {a, b (kusy; a leží na b alebo na ňom končí), n (kolmica dotyku od b k a), c (stred), o (obal), r: [v pôdoryse, druhý rozmer] (veľkosť dotyku, mm), medzera (mm, 0 = dotýkajú sa, záporná = idú cez seba)}
+//   dotyk {a, b (kusy; a leží na b alebo na ňom končí), n (kolmica dotyku od b k a), c (stred), o (obal), r: [v pôdoryse, druhý rozmer] (veľkosť dotyku, mm), medzera (mm, 0 = dotýkajú sa, záporná = idú cez seba), d (presná vzdialenosť, mm)}
 // Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka dotyky(kusy) → [dotyk], dotykMedzi(a, b) → dotyk | null, poradie(kus), konci(kus, bod), DOTYK, BLIZKO, KONIEC (mm).
 import {vrcholy, obal, vedla, odstup, skal, vekt, jedn, vnutri} from './priestor.js';
 
@@ -23,12 +23,12 @@ export function dotykMedzi(a, b) {
   const {d, n} = odstup(a.R, a.v, b.R, b.v); if (d > BLIZKO || !n) return null;
   const e = Math.max(DOTYK / 2, d / 2 + 0.75), P = vrcholy(a.R.concat(b.R), e); if (P.length < 4) return null;
   const o = obal(P), t = Math.abs(n[2]) > 0.95 ? [a.u[0], a.u[1], 0] : jedn(vekt([0, 0, 1], n)), w = jedn(vekt(n, t)), roz = v => { let x = Infinity, y = -Infinity; for (const p of P) { const q = skal(p, v); if (q < x) x = q; if (q > y) y = q; } return y - x; };
-  const r = [roz(t), roz(w)], c = o.map(q => (q[0] + q[1]) / 2), uzky = Math.min(...r); if (Math.max(...r) < HRANA) return null; if (uzky < PLOCHA + e && !naHrane(a, b, c, n)) return null;
+  const r = [roz(t), roz(w)], c = o.map(q => (q[0] + q[1]) / 2), uzky = Math.min(...r); if (Math.max(...r) < HRANA) return null; if (uzky < PLOCHA + e && !naHrane(a, b, c, n, 8 + Math.max(0, d))) return null;
   const otoc = opacne(a, b, n);
-  return {...(otoc ? {a: b, b: a, n: [-n[0], -n[1], -n[2]]} : {a, b, n}), c, o, r, medzera: d > DOTYK || d < -PRIENIK ? Math.round(d) : 0};
+  return {...(otoc ? {a: b, b: a, n: [-n[0], -n[1], -n[2]]} : {a, b, n}), c, o, r, medzera: d > DOTYK || d < -PRIENIK ? Math.round(d) : 0, d: Math.max(0, d)};
 }
 // šikmé drevo na hrane druhého (krokva na rovnom páse alebo na pomúrnici): dotyk je len čiara – platí, keď je jedno naozaj nad druhým
-const naHrane = (a, b, c, n) => Math.abs(n[2]) > 0.3 && [[a, b], [b, a]].some(([h, s]) => vnutri(h.R, [c[0], c[1], c[2] + 8], 1) && vnutri(s.R, [c[0], c[1], c[2] - 8], 1));
+const naHrane = (a, b, c, n, o) => Math.abs(n[2]) > 0.3 && [[a, b], [b, a]].some(([h, s]) => vnutri(h.R, [c[0], c[1], c[2] + o], 1) && vnutri(s.R, [c[0], c[1], c[2] - o], 1));
 
 const smie = (a, b) => (a.id !== b.id || (a.vnutro && a.i !== b.i)) && !(a.skup === 'ZAKLAD' && !stojiNaZaklade(b)) && !(b.skup === 'ZAKLAD' && !stojiNaZaklade(a)), stojiNaZaklade = k => k.skup === 'DS' || k.skup === 'SL';
 export function dotyky(K) {

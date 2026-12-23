@@ -13,7 +13,7 @@ import {miestaModelu, miestoZDotykov, menoKusu} from './miesta.js';
 import {osad, kontext} from './kovanie.js';
 import {chybajuce, uroven, zvykZProjektu, navrhni} from './navrh.js';
 
-const PRI = 600, TU = 300;      // mm: dotyky ručne vybratých driev okolo miesta spoja; drevo sa rozdelilo alebo prečíslovalo – to isté miesto najďalej takto
+const PRI = 600, TU = 60;      // mm: dotyky ručne vybratých driev okolo miesta spoja; rozdelená stena alebo znova nakreslený väzník – to isté miesto najďalej takto
 const kluc = R => [...R].sort().join('|'), daleko = (g, b) => b ? Math.hypot(g.c[0] - b[0], g.c[1] - b[1], (g.c[2] - b[2]) / 4) : 0, najblizsie = (L, b) => L.reduce((p, g) => daleko(g, b) < daleko(p, b) ? g : p);
 // ako ďaleko ide hlavné drevo od miesta na obe strany (po ňom sa smie posunúť značka)
 const poDreve = ({kusy: [a], c}) => { const s = (c[0] - a.P[0]) * a.u[0] + (c[1] - a.P[1]) * a.u[1]; return [Math.round(a.S[0] - s), Math.round(a.S[1] - s)]; };
@@ -21,11 +21,11 @@ const lahke = g => { const {id, druh, popis, kl, k, c, o, u, konci, vys, uhol, s
 
 export function vytvorVypocet() {
   let X = null;      // posledný spočítaný model: {m, C, M (miesta), podla (kľúč dvojice → miesta), id (id → miesto), spoje (id → {sp, g})}
-  // miesto spoja: presne tie drevá → dotyk ručne vybratých driev → to isté drevo na tom istom mieste (rozdelená stena) → nič
+  // miesto spoja: presne tie drevá → dotyk ručne vybratých driev → rovnaký druh miesta presne tam, kde bol (rozdelená stena, znova nakreslený väzník) → nič
   function kde(sp) {
     const R = sp.k, chybaju = R.filter(r => !X.C.podla.has(r)), presne = X.podla.get(kluc(R)) || X.M.filter(g => g.k.length > R.length && R.every(r => g.k.includes(r))); if (presne.length) return {g: najblizsie(presne, sp.b)};
-    if (!chybaju.length) { const D = rucne(R, sp.b); return D.length ? {g: {...miestoZDotykov(D), k: R, id: R.join('|')}} : {preco: 'drevá sa nedotýkajú'}; }
-    const L = sp.b ? X.M.filter(g => R.includes(g.k[0]) && !g.tiche && daleko(g, sp.b) < TU) : []; return L.length ? {g: najblizsie(L, sp.b)} : {preco: chybaju.length < R.length ? 'jedno z driev už nie je' : 'drevá už nie sú'};
+    const D = chybaju.length ? [] : rucne(R, sp.b); if (D.length) return {g: {...miestoZDotykov(D), k: R, id: R.join('|')}};
+    const L = sp.b ? X.M.filter(g => R.some(r => g.k.includes(r)) && (sp.n ? g.druh === sp.n : R.includes(g.k[0])) && !g.tiche && !g.dl && daleko(g, sp.b) < TU) : []; return L.length ? {g: najblizsie(L, sp.b)} : {preco: !chybaju.length ? 'drevá sa nedotýkajú' : chybaju.length < R.length ? 'jedno z driev už nie je' : 'drevá už nie sú'};
   }
   const ma = (k, r) => k.jed === r || k.id === r || k.ref === r;
   function rucne(R, b) {
