@@ -27,7 +27,8 @@ const patri = (k, r) => k.jed === r || k.id === r || k.ref === r, otoceny = d =>
 function situacia(g, D, C, spoj, bod) {
   const prve = g.k.find(r => patri(g.kusy[0], r)), T = D.map(d => patri(d.a, prve) ? d : otoceny(d)), H = T.reduce((p, d) => d.r[0] * d.r[1] > p.r[0] * p.r[1] ? d : p), {n} = lico(H.b, H.n, H.c);
   const rovnake = T.filter(d => skal(d.n, H.n) > 0.95 && Math.abs(skal(n, [d.c[0] - H.c[0], d.c[1] - H.c[1], d.c[2] - H.c[2]])) < 5), o = rovnake.map(d => d.o).reduce(spolu), {c} = lico(H.b, H.n, bod || stredO(o));
-  const K = okolo(C.K, c.map(v => [v - DOSAH, v + DOSAH]), 0), z = R => K.filter(k => R.some(r => patri(k, r))); return {a: H.a, b: H.b, A: z([prve]), B: z(g.k.filter(r => r !== prve)).map(k => H.b.zvyseny && k.nad || k), vsetky: z(g.k), K, n, c, o, d: H, stred: C.stred, strana: spoj && Math.abs(spoj.s) === 1 ? spoj.s : 0};
+  const K = okolo(C.K, c.map(v => [v - DOSAH, v + DOSAH]), 0), z = R => K.filter(k => R.some(r => patri(k, r))), alebo = (L, k) => L.length ? L : [k];      // drevá cez seba (kolízia): líce môže byť ďaleko od dotyku – vtedy platí len samotné drevo
+  return {a: H.a, b: H.b, A: alebo(z([prve]), H.a), B: alebo(z(g.k.filter(r => r !== prve)), H.b).map(k => H.b.zvyseny && k.nad || k), vsetky: z(g.k), K, n, c, o, d: H, stred: C.stred, strana: spoj && Math.abs(spoj.s) === 1 ? spoj.s : 0};
 }
 // dotyky v žiadanej výške; keď o výške nemá zmysel hovoriť (krokvy medzi sebou, stena, nosník, stĺp), platia všetky
 function uroven(g, v) {

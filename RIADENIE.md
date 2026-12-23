@@ -91,3 +91,4 @@
 - 23. 12.: pri zlučovaní piatich vetiev ostal v kóde názov, ktorý nikto nevytvoril (kontrola syntaxe ho nevidí). Opatrenie: `tools/mena.mjs` (nedefinované a nepoužité mená) pred každým uložením spojenia.
 - 23. 12.: hotové výsledky v pamäti držali odkaz na body modelu – po posune a kroku späť mohol byť tvar zlý. Opatrenie: skúšobňa spoločné výsledky zmrazí a každý, kto ich mení, spadne v teste.
 - 23. 12.: celý test appky bežal nad súbormi, ktoré som práve menil. Opatrenie: dlhé testy len v oddelenej kópii (vlastný worktree).
+- 23. 12.: zmena skladania scény (model3d.js) pokazila 3D obrázok na výkrese, lebo som pustil len test drevodomu. Opatrenie: po zmene spoločného súboru najprv `node tools/vplyv.mjs`, potom testy všetkých častí, ktoré ho používajú.

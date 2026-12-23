@@ -21,6 +21,9 @@ app/
     model3d.js              skladá scénu z modelu: čo a v akej farbe sa ukáže (výber, zvýraznenie, kolízie, náhľad); kreslia murivo3d.js steny a pomúrnice · krov3d.js drevo krovu a značky · stena3d.js drevené steny, okná, dvere · strop3d.js · strecha3d.js strešné roviny · kresba3d.js
     tvary.js                sklad hotových tvarov: čo sa nezmenilo, ostane v grafickej karte (rýchle prekreslenie)
     kreslenie.js            nástroje na ploche: body, číslo + Enter, prichytenie, orto, uhol, výber, úchopy, krok späť počas príkazu · kreslenieStien.js reťaz a obdĺžnik stien · uchopy.js úchopy stien a pomúrnic · hlasenie.js veta hore na ploche (aj s tlačidlom)
+    ── časti kreslenia (každá má svoj súbor): uchopyNaPloche.js kde úchopy sú a ktorý je pod kurzorom · sipkyRohov.js šípky v rohoch stien · pisanieTextu.js políčko textu na ploche · kreslenieStrechy.js návrh strechy s pásom pri kurzore · celyDom.js strecha a strop
+                            jedným klikom dovnútra domu · vyberoveOkno.js okno výberu · rovnakePrvky.js dvojklik = všetky rovnaké
+    popisy3d.js             značky a popisy prvkov v pôdoryse: písmo, farba, dve podlažia nad sebou nie cez seba
     presahy.js              presahy strán a sklony plôch strechy priamo na ploche: drobné čísla (klik, píš) a ťahanie okraja
     sklad.js                okno Sklad: kupovaná dĺžka, deliace body, prepravná výška, prierezy, výkaz na projekt (provizórne)
     doska.js                drevo krovu ako teleso v scéne (aj so šikmými koncami a drevo panelu)
@@ -37,7 +40,7 @@ app/
     uchopyKrovu.js          úchopy krovu v pôdoryse: konce po čiare, stred kolmo
     pravyStena.js           pravý panel drevenej steny: typ (skladba rámu, vrstvy) spoločný pre všetky jeho steny, raster, panely, značka
     uchopyOtvorov.js        úchopy okna a dverí: posun po stene, šírka; kóty počas ťahania
-    zasah.js                čo je pod kurzorom (kresba) a vo výberovom okne
+    zasah.js                čo je pod kurzorom (kresba, teleso) a vo výberovom okne
     polia.js                spoločné riadky panelov (číslo, dvojica, prepínač, nadpis časti)
     stylKresby.js           riadky vzhľadu kresby v paneli (typ čiary, hrúbka, farba, šrafa) – plocha aj výkresy
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
@@ -53,7 +56,7 @@ app/
     nastroje.js             zoznam nástrojov po režimoch (Stavba · Krov · Drevodom · Kresba · Kóty · Úpravy) – pre dolnú lištu aj príkazové pole
     prikaz.js               príkazové pole hore na ploche (napíš nástroj, Enter)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
-    scena.js                pracovná plocha – jedna scéna three.js (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
+    scena.js                pracovná plocha – jedna scéna (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
     medze.js                rozumné medze pohľadu (model sa nedá odsunúť ani oddialiť preč) – scéna aj rez
     okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
     kontrolaOkno.js         okno kontroly modelu: kolízie a chyby po sekciách, oprava jedným klikom, hranice · chyby.js zber nálezov · strazca.js nová chyba hneď pri kreslení
@@ -116,7 +119,6 @@ app/
     dreva.js                všetky drevá krovu v jednom tvare (kreslenie, výber, kontrola prienikov, rez), typy V / K / P
     stav.js                 jediné miesto, ktoré mení model; späť / dopredu (najviac 100 krokov)
     upravy.js               úpravy stien: posun konca (úchop), posun líca, hrúbka s lícom na mieste, os z líca, napojenie na roh líca inej steny – rohy ostávajú spojené
-    posun.js                posun vybratých prvkov o vektor (stena s pomúrnicou, strecha, kus pomúrnice, kresba)
     kresba.js               kresba: čiara, obdĺžnik, kruh; štýl (hrúbka, farba, typ čiary s popisom, mierka typu), čiarky podľa vzoru
     koty.js                 kóty spolu: slabé čiary bez kríženia, úrovne a rozostup, reťaz
     kresbaTvary.js          oblúk, šrafa, pomocná, kóty (dĺžková, uhlová, polomer), popis, text, výšková kóta – čo sa z bodov kreslí
@@ -147,9 +149,9 @@ app/
     styl.css                jeden štýl pre všetko
   spolocne/idb.js           trvalé úložisko v počítači (IndexedDB): priečinky, knižnica skladieb
   vendor/qrcode.js          qrcode-generator 1.4.4 (MIT) – QR pre overovaciu appku
-  vendor/three.module.min.js three.js r170 (MIT) – 3D / 2D plocha zákazky
-  vendor/ciary/              hrubé čiary zo three.js r170 (MIT) – kresba
-  vendor/RoomEnvironment.js  okolité svetlo zo three.js r170 (MIT) – vzhľad prvkov v 3D
+  vendor/three.module.min.js knižnica three r170 (MIT) – 3D / 2D plocha zákazky
+  vendor/ciary/              hrubé čiary z knižnice three r170 (MIT) – kresba
+  vendor/RoomEnvironment.js  okolité svetlo z knižnice three r170 (MIT) – vzhľad prvkov v 3D
   vendor/pismo/              písmo Geist do PDF (OFL): súbory písma a šírky znakov; vyrobené z vendor/fonts
 api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro“)
   src/index.js              prijme požiadavku: povolený pôvod, veľkosť, JSON; pošle ju jadru alebo projektom; bezpečné hlavičky
@@ -184,13 +186,18 @@ server/                     STARÝ server (frozen) – drží databázu projekto
 
 ## Spoje (`SPOJE.md`)
 ```
+app/prvky/spoj.js          nástroj Spoj a jeho panel (rozhranie prvky.js)
 app/model/spoj.js          prvok spoj: kód + drevá, ktoré spája (ide s nimi pri posune, kópii aj zrkadlení)
 app/spoje/
   sluzba.js                JEDINÝ vchod k výpočtu (Promise, samostatné vlákno, záloha na hlavnom)
   detaily.js               knižnica detailov: kód, názov, obsah; zmena kódu, ďalšie číslo, „taký už máš“
   diely.js                 prostriedky (uholníky, strmene, skrutky, kotvy…): názov a rozmery
   znacky.js                tvary značiek – jeden zdroj pre stĺpec, plochu aj výkres
-  symboly.js               značka ako obrázok pre ľavý stĺpec
+  stav.js                  spoje na obrazovke: výsledok výpočtu, ponuka (bledé značky, Enter), položiť, vymeniť, zmeniť, zmazať
+  stlpec.js                ľavý stĺpec: knižnica, legenda, počty a kontrola v jednom · ikona.js značka ako obrázok
+  panel.js                 pravý panel spoja, značky v ruke, miesta bez spoja a nového detailu · novy.js skladanie nového detailu
+  plocha.js                značky v pôdoryse a kovanie v 3D · tvaryKovania.js tvary kusov · ponuka.js pás „aj na rovnakých – Enter“
+  okno.js                  okno Spoje (montáž): výpis, miesta bez spoja a čo nesedí
   hladanie.js              čo je pod myšou, čo je rovnaké, čo chýba a nesedí (hlavné vlákno, do 1 ms)
   polohy.js                kde sa značky nakreslia: po svojom dreve, bez prekrytia
   zvyky.js                 čo dáva používateľ na aké miesto (tento počítač)

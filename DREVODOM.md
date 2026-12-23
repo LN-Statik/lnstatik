@@ -19,6 +19,7 @@ Všetky čísla nižšie sú predvolené hodnoty; v appke sú v pravom paneli (t
 4. **Os rastra musí byť krytá drevom** (stýkajú sa tam dosky). Ak ju kryje iná stojka, ďalšia sa nepridá; ak stojke niečo prekáža, dosadne tesne vedľa.
 5. **Styk s vnútornou stenou:** dve stojky na jej osi; čo tam už stojí (koniec, stojka pri otvore), sa započíta a zvyšok sa pridá hneď vedľa.
 6. **Otvor:** priebežná a krátka stojka z každej strany, preklad leží na krátkych stojkách, parapet je medzi nimi, nad a pod otvorom skrátené stojky v rastri. Prah ide aj cez dvere (vyreže sa na stavbe); dá sa vypnúť.
+   **Nosník v stene** (23. 12.): pod nosníkom stojky po jeho šírke (najmenej jedna), z každej strany priebežná; čo mu stojí v ceste, sa pod ním skončí. Keď je nosník v rovine s vrchom steny, vrch sa na jeho šírku preruší; keď je pod ním, ostane celý. Počet stojok pod nosníkom je podľa šírky, nie podľa zaťaženia – **OVERIŤ** staticky.
 7. **Prah a vrch** vcelku; dlhšie než najdlhší kus sa delia, styky dvoch kusov nad sebou sa vystriedajú.
 8. **Pohľad na stenu je zvnútra.** Kóty: hore všetky stojky, dole skrátené stojky, pod nimi otvory a celá dĺžka, vľavo prah–vrch, vpravo výšky otvorov. Rovnaké kusy (prierez, dĺžka, výrezy) majú jedno číslo v celom projekte.
 9. **Značky** AW01… obvodové, IW01… vnútorné. Číslo sa drží steny; nová dostane ďalšie voľné, prečíslovať sa dá tlačidlom.
@@ -47,7 +48,7 @@ Spoločné: raster 625 · stojok pri styku 2 · krátkych stojok 1 · zapustenie
 | záklop | 22 | | výlez | 700 × 1 200 |
 
 ## Čo appka kontroluje (veta v paneli, červený obrys, funkcia `kontrola`)
-Stena: otvor mimo steny, v rohu alebo tesne pri konci · otvory cez seba alebo bez miesta na stojky · preklad vyššie ako vrch · otvor v mieste pripojenej steny · stojky ďalej ako raster · stena dlhšia ako panel (oprava: Rozdeliť na panely) · žiadny úsek medzi otvormi nemá štvrtinu výšky (len informácia pre stuženie). Strop: stropnica bez dvoch podpier · otvor šikmo alebo na kraji stropu · výlez cez väzník. Prieniky driev rieši spoločná kontrola kolízií; vrstvy a záklop do nej nejdú.
+Stena: otvor mimo steny, v rohu alebo tesne pri konci · otvory cez seba alebo bez miesta na stojky · preklad vyššie ako vrch · otvor v mieste pripojenej steny · stojky ďalej ako raster · stena dlhšia ako panel (oprava: Rozdeliť na panely) · žiadny úsek medzi otvormi nemá štvrtinu výšky (len informácia pre stuženie) · nosník v mieste otvoru · stena vnútri domu s typom obvodovej a naopak (oprava: zmeniť typ). Strop: stropnica bez dvoch podpier (oprava: Natiahnuť po steny, keď je strop nakreslený po os alebo vnútorný líc) · otvor šikmo alebo na kraji stropu · výlez cez väzník. Prieniky driev rieši spoločná kontrola kolízií; vrstvy a záklop do nej nejdú.
 
 ## Údaje viazané na smer steny (kto mení body a, b, musí ich prepočítať – `app/model/castiSteny.js`)
 Okná a dvere (`s`, `zav`), vlastné stojky (`s`, `z`), zrušené kusy (`bez`), `rohy` a začiatok rastra (`rk`, `ro`) sa merajú od bodu a.
