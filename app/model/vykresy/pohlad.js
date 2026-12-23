@@ -42,7 +42,8 @@ function znackyDetailov(D, m, V) {
 const DPI = 300, NAJ_PX = 4096;
 export function tvaryPohladu(Z, V, v) {
   const G = Z.geometria(v); if (G.chyba) return {chyba: G.chyba}; const m = v.m, styl = v.styl === 'farba' ? 'farba' : 'cb', skry = new Set(v.skry), T = [], druhy = G.druhy || new Set(G.kusy.filter(k => !k.nad || v.nad).map(k => k.druh));
-  if (v.druh === '3d') { const g = G.vyrez, cely = Math.max(g[2] - g[0], g[3] - g[1]) / m * DPI / 25.4 <= NAJ_PX, c = cely || !v.c ? g : v.c.map((q, i) => i < 2 ? Math.max(q, g[i]) : Math.min(q, g[i])); return {T: c[2] > c[0] && c[3] > c[1] ? [{obraz: JSON.stringify({smer: v.smer, skry: v.skry, styl, pd: v.pd || null, c, m}), p: [c[0] / m, c[1] / m], s: (c[2] - c[0]) / m, v: (c[3] - c[1]) / m}] : [], druhy, G}; }
+  if (v.druh === '3d') { const g = G.vyrez, bod = m * 25.4 / DPI, cely = Math.max(g[2] - g[0], g[3] - g[1]) / bod <= NAJ_PX - 2, c = (cely || !v.c ? g : v.c.map((q, i) => i < 2 ? Math.max(q, g[i]) : Math.min(q, g[i]))).map((q, i) => cely ? (i < 2 ? Math.floor : Math.ceil)(q / bod) * bod : q);      // body obrázka vždy v tej istej mriežke – čo sa nemení, je bod po bode rovnaké
+    return {T: c[2] > c[0] && c[3] > c[1] ? [{obraz: JSON.stringify({smer: v.smer, skry: [...skry].sort(), styl, pd: v.pd || null, c, m}), m, p: [c[0] / m, c[1] / m], s: (c[2] - c[0]) / m, v: (c[3] - c[1]) / m}] : [], druhy, G}; }
   const vp = em(V.pismo[0]) * m, K = G.kusy.filter(k => vidno(k, v, skry)), koty = sCislami(K.filter(k => k.kresba && k.kresba.typ === 'kota').map(k => zModelu(k.kresba, m, V, styl === 'cb')[0]), sirka), hore = new Map(koty.map(q => [q.id, q.hore])), slabe = koty.length ? pomocneKot(koty) : new Map();
   const suSpoje = v.druh === 'podorys' && maSpoje(Z, v.pd), spoje = suSpoje && !skry.has('spoj') ? znackySpojov(Z, v) : undefined; if (suSpoje) druhy.add('spoj');
   // značky prvkov: pod žiadnou nesmie ležať cudzie drevo, iná značka, spoj ani kóta (miestaZnaciek.js)
