@@ -19,7 +19,7 @@ function vypukly(B) { const P = B.map(q => [q[0], q[1]]).sort((a, b) => a[0] - b
 
 // drevo ako kus výkresu: pôdorys a výška vrchu v bode
 function kusDreva(x, d, B = null) {
-  const zaklad = {druh: x.p.typ, id: x.p.id, tr: 'drevo', hrany: null}; if (d.ram) { const R = rohyRamu(d), V = vypukly(R), {P, N} = d.ram, zR = Math.max(...R.map(q => q[2])), hore = q => Math.abs(N[2]) < 0.1 ? zR : Math.min(zR, P[2] + (d.k1 - N[0] * (q[0] - P[0]) - N[1] * (q[1] - P[1])) / N[2]); return V.length > 2 ? {...zaklad, vypln: [V], casti: casti(V), hore, z: zR} : null; }
+  const zaklad = {druh: x.druh, id: x.p.id, tr: 'drevo', hrany: null}; if (d.ram) { const R = rohyRamu(d), V = vypukly(R), {P, N} = d.ram, zR = Math.max(...R.map(q => q[2])), hore = q => Math.abs(N[2]) < 0.1 ? zR : Math.min(zR, P[2] + (d.k1 - N[0] * (q[0] - P[0]) - N[1] * (q[1] - P[1])) / N[2]); return V.length > 2 ? {...zaklad, vypln: [V], casti: casti(V), hore, z: zR} : null; }
   const V = podorysDreva(B ? {...d, B} : d); if (V.length < 3) return null; const S = (B || d.B).map(q => q[0]), a = Math.min(...S), b = Math.max(...S), hore = q => { const r = priS(B || d.B, Math.max(a + 0.01, Math.min(b - 0.01, skalar(odcitaj(q, d.P), d.u)))); return r ? r[1] : -Infinity; };
   return {...zaklad, vypln: [V], casti: casti(V), hore, z: Math.max(...(B || d.B).map(q => q[1]))};
 }
@@ -29,7 +29,7 @@ const orezNad = (B, z) => { const out = []; B.forEach((P, i) => { const Q = B[(i
 
 function kusyKrovu(x, zR) {      // zR = výška rezu alebo null → {pod: [], rez: [], nad: []}
   const out = {pod: [], rez: [], nad: [], skryte: []}, N = menaKusov(x.dreva); for (const [i, d] of x.dreva.entries()) { const kus = N[i], daj = (kam, B) => { const k = kusDreva(x, d, B); if (k) out[kam].push({...k, kus}); }; if (zR == null) { daj('pod'); continue; } const [a, b] = rozsahZ(d); if (a >= zR) { daj('nad'); continue; } if (b <= zR || d.ram) { daj('pod'); continue; }
-    const dole = orezNad(d.B, zR); if (dole.length > 2) daj('pod', dole); const S = priZ(d.B, zR); for (let i = 0; i + 1 < S.length; i += 2) { const V = podorysDreva({...d, B: [[S[i], zR], [S[i + 1], zR]]}); if (V.length > 2 && S[i + 1] - S[i] > 0.5) out.rez.push({druh: x.p.typ, id: x.p.id, tr: 'drevoRez', vypln: [V], hrany: null, kriz: true, kus: kus + 'r' + i}); } }
+    const dole = orezNad(d.B, zR); if (dole.length > 2) daj('pod', dole); const S = priZ(d.B, zR); for (let i = 0; i + 1 < S.length; i += 2) { const V = podorysDreva({...d, B: [[S[i], zR], [S[i + 1], zR]]}); if (V.length > 2 && S[i + 1] - S[i] > 0.5) out.rez.push({druh: x.druh, id: x.p.id, tr: 'drevoRez', vypln: [V], hrany: null, kriz: true, kus: kus + 'r' + i}); } }
   for (const k of ['pod', 'nad']) { const V = bezZakrytych(out[k]); if (k === 'pod') out.skryte = out[k].filter(q => !V.includes(q)); out[k] = V; } return out;
 }
 function kusyTelies(H, zR) {      // zvislé hranoly: steny po skupinách so spoločným obrysom, murovaná stena s otvormi má pri reze časti okolo nich
@@ -47,9 +47,9 @@ export function podorys(Z, {pd: idPd, rez = null}) {
   const K = Z.m.prvky.filter(p => jeKresba(p) && je(p) && Z.tlaci(p)); for (const p of K) kusy.push({druh: druhKresby(p), id: p.id, kresba: p});
   // body na kótovanie: rohy telies a driev, konce hrán strechy, body kresby
   const body = zberBodov(), {pridaj} = body;
-  for (const k of H) pridaj(k.druh, k.id, k.B); for (const [x, k] of D) for (const q of [...k.pod, ...k.rez, ...k.skryte]) pridaj(x.p.typ, x.p.id, q.vypln[0], {kus: q.kus, skryty: k.skryte.includes(q)});
+  for (const k of H) pridaj(k.druh, k.id, k.B); for (const [x, k] of D) for (const q of [...k.pod, ...k.rez, ...k.skryte]) pridaj(x.druh, x.p.id, q.vypln[0], {kus: q.kus, skryty: k.skryte.includes(q)});
   for (const k of kusy) if (k.druh === 'strecha') pridaj(k.druh, k.id, k.hrany.flat(), {H: k.hrany.map((_, i) => [2 * i, 2 * i + 1])});
   for (const p of K) if (p.typ === 'ciara' || p.typ === 'srafa') pridaj(druhKresby(p), p.id, p.body, {H: obvod(p.body).slice(0, p.zavreta || p.typ === 'srafa' ? undefined : -1)}); else if (p.typ === 'kruh') pridaj('kruh', p.id, [p.s, plus(p.s, [p.r, 0]), plus(p.s, [0, p.r]), plus(p.s, [-p.r, 0]), plus(p.s, [0, -p.r])], {H: []});
   for (const k of kusy) k.o = k.druh === 'pomocna' ? null : k.vypln ? obalBodov(k.vypln.flat()) : k.hrany ? obalBodov(k.hrany.flat()) : k.kresba ? obalBodov(ciaryKresby(k.kresba).flatMap(c => c[0])) : null;
-  return kusy.length ? {kusy, body: body.L, krov} : {chyba: 'Na podlaží ' + P.n + ' nič nie je.'};
+  return kusy.length ? {kusy, body: body.L, krov: krov.filter(x => x.p.a)} : {chyba: 'Na podlaží ' + P.n + ' nič nie je.'};
 }

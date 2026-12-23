@@ -1,6 +1,6 @@
 // Dolná lišta výkresov (rovnako veľká ako všade): Výber · vložiť z modelu (Pôdorys, Prvok, 3D, Detail, Tabuľka) | kresliť na list | PDF · celý list. Výber, čo vložiť, je v ponuke nad tlačidlom – jeden klik = vložené; keď je možnosť jediná, vloží sa hneď.
 // Vlastník: tento súbor; zvonka lista(A) → {prvok, zrus()}.
-import {h, vymen} from '../spolocne/ui.js';
+import {h} from '../spolocne/ui.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
 import {SMERY} from '../model/vykresy/priestor.js';
 import {TABULKY} from '../model/vykresy/tabulka.js';

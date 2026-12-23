@@ -1,11 +1,12 @@
 // Kam na list: najväčšie voľné miesto pre nový pohľad a najväčšia bežná mierka, ktorá sa doň zmestí; pri ťahaní prichytenie k okrajom, stredom a osiam iných pohľadov.
-// Vlastník: tento súbor (čistý výpočet); zvonka volneMiesta(ram, prekazky) → [obdĺžniky], navrhMiesta({l, vrstvy, s, v (mm modelu), nazov, mierky?}) → {m, stred: [x, y]}, miestoTabulky({l, vrstvy, s, v}) → [x, y] (ľavý horný roh), prichyt(ram, ciele, dosah) → {d: [dx, dy], ciary: [[A, B]…]}, cielePohladu(l, vrstvy, id) → ciele.
+// Vlastník: tento súbor (čistý výpočet); zvonka navrhMiesta({l, vrstvy, s, v (mm modelu), nazov, pevna? (daná mierka)}) → {m, stred: [x, y]}, miestoTabulky({l, vrstvy, s, v}) → [x, y] (ľavý horný roh), prichyt(ram, ciele, dosah) → {d: [dx, dy], ciary: [[A, B]…]}, cielePohladu(l, vrstvy, id) → ciele.
 import {ramListu} from './peciatka.js';
 import {najblizsiaMierka} from './pohlad.js';
 import {rozsir, prekryv} from './tvary.js';
 
 const OKRAJ = 12, KRAJ = 20, NAZOV = 10, NADPIS = 14, NAJMENEJ = 40, DALSI = 60;      // mm: voľno okolo pohľadu (kóty), od kraja, keď je miesta dosť (dva rady kót), miesto na názov pod ním, pás názvu listu hore, menšie voľné miesto sa neberie; toľko musí vedľa ostať, aby sa tam zmestil ďalší pohľad
-export function volneMiesta([x0, y0, x1, y1], P) {
+// všetky najväčšie voľné obdĺžniky v ráme medzi prekážkami
+function volneMiesta([x0, y0, x1, y1], P) {
   const kraje = (a, b, L) => [...new Set([a, b, ...L.filter(v => v > a && v < b)])].sort((p, q) => p - q), X = kraje(x0, x1, P.flatMap(p => [p[0], p[2]])), Y = kraje(y0, y1, P.flatMap(p => [p[1], p[3]])), out = [];
   for (let i = 0; i < X.length; i++) for (let j = X.length - 1; j > i; j--) { if (X[j] - X[i] < NAJMENEJ) break; for (let k = 0; k < Y.length; k++) for (let h = Y.length - 1; h > k; h--) { if (Y[h] - Y[k] < NAJMENEJ) break; const r = [X[i], Y[k], X[j], Y[h]]; if (P.some(p => prekryv(r, p, 0.01))) continue; if (!out.some(o => o[0] <= r[0] && o[1] <= r[1] && o[2] >= r[2] && o[3] >= r[3])) out.push(r); break; } }
   return out;

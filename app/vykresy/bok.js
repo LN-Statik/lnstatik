@@ -9,7 +9,7 @@ import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
 import {zmenVyrez} from '../model/vykresy/pohlad.js';
 import {SMERY} from '../model/vykresy/priestor.js';
 import {TABULKY} from '../model/vykresy/tabulka.js';
-import {CIARY, FORMATY, POLIA, PREDVOLENE, rozmer} from '../model/vykresy/udaje.js';
+import {CIARY, FORMATY, POLIA, rozmer} from '../model/vykresy/udaje.js';
 import {hrubka} from '../model/vykresy/kresbaListu.js';
 import {text, cisla, prepinac, cipy, tlacidlo, dalsie, vyberZo} from './riadky.js';
 import {vyberLogo} from './uloz.js';

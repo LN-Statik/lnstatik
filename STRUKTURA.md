@@ -11,6 +11,9 @@ app/
     api.js                  spojenie so serverom, token relácie (len v tejto karte), volaj() pre ostatných
     zariadenie.js           kľúč zariadenia (ECDSA P-256, nevytiahnuteľný, v IndexedDB), podpis výzvy
     obrazovka.js            prihlasovacie kroky: meno+heslo → overovacia appka / kód / čakanie na schválenie; zmena hesla
+  vykresy/                  VÝKRESY = tretí priestor vedľa 2D a 3D (listy papiera, PDF); rozhodnutia a zdroje: VYKRESY.md; načíta sa až pri otvorení
+    vykresy.js              list, pohľad na papier, výber, prekreslenie · platno.js papier ako SVG · mys.js výber a ťahanie · kresli.js nástroje · chytanie.js prichytenie · akcie.js zmeny listu
+    lista.js                dolná lišta a ponuky · listy.js čipy listov · bok.js pravý panel · riadky.js jeho riadky navyše · pisanie.js písanie priamo na liste · obraz3d.js 3D pohľad ako obrázok · uloz.js PDF do súboru, logo
   zakazka/                  obrazovka zákazky (#/zakazka/<číslo>)
     zakazka.js              spája časti; otvorí súbor projektu, späť / dopredu (Ctrl+Z / Y), ukladanie po zmene (0,4 s)
     zobrazenie.js           čo plocha ukazuje a čo sa dá vybrať: druhy (skryť, zamknúť, len tento), len podlažie, aktívne podlažie a hladina
@@ -37,6 +40,7 @@ app/
     uchopyOtvorov.js        úchopy okna a dverí: posun po stene, šírka; kóty počas ťahania
     zasah.js                čo je pod kurzorom (kresba) a vo výberovom okne
     polia.js                spoločné riadky panelov (číslo, dvojica, prepínač, nadpis časti)
+    stylKresby.js           riadky vzhľadu kresby v paneli (typ čiary, hrúbka, farba, šrafa) – plocha aj výkresy
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
     ciary.js                všetky čiary na ploche (hrúbka v px, hladké) – materiál a objekty
     kresba3d.js             kresba na ploche (hrubé čiary, typy čiar, vyplnené šípky, texty) – rovnako 2D aj 3D
@@ -92,6 +96,8 @@ app/
     vykaz.js                výkaz reziva z modelu
     cislovanie.js           značky ako na výkresoch: rovnaký tvar = jedna značka, opačné úkosy .1 / .2, iný tvar = ďalšie číslo
     znacky.js               miesto značky väzby v pôdoryse (mimo stien a krížení)
+    znackyVazby.js          texty značiek väzby (V1, V1a / V1b) – plocha aj výkresy
+    hranyStrechy.js         hrany strešných rovín s výškou (prichytenie, pôdorys na výkrese)
     panel.js                panely v rovine strechy: zavetrovací väzník W, rebrík GL
     pasy.js                 lomené čiary pásov a orezanie dreva medzi ne
     odkvap.js               výška odkvapu od vrchu steny: krokva / HP / SP ↔ výška roviny (dz)
@@ -115,6 +121,8 @@ app/
     pomurnica.js            pomúrnica ako samostatný prvok: naviazaná na stenu, po ručnej úprave vlastné kusy (posun, konce, rozdelenie, naviazanie späť)
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)
     zmazanie.js             zmazanie vybratých prvkov (steny, strechy, kusy pomúrnice) – jeden vlastník pre Delete aj tlačidlo
+    vykresy/                výkresy – čisté výpočty: udaje.js (čo je v projekte, formáty, mierky, čiary) · zdroj.js → podorys.js, prvok.js, priestor.js (geometria pohľadu; zakryvanie.js poradie, body.js body na kótovanie)
+                            → pohlad.js, kresbaListu.js, tabulka.js, peciatka.js (tvary v mm papiera; styl.js vzhľad, pismo.js šírky textu, tvary.js) → list.js (vrstvy listu; miesto.js kam ich dať) → obrazovka alebo pdf.js
   projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
     zadanie.js              zadanie projektu (údaje karty Projekt) – kontrola hodnôt, súčet tiaže skladby; bez hodnôt z noriem
     subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný
@@ -139,6 +147,7 @@ app/
   vendor/three.module.min.js three.js r170 (MIT) – 3D / 2D plocha zákazky
   vendor/ciary/              hrubé čiary zo three.js r170 (MIT) – kresba
   vendor/RoomEnvironment.js  okolité svetlo zo three.js r170 (MIT) – vzhľad prvkov v 3D
+  vendor/pismo/              písmo Geist do PDF (OFL): súbory písma a šírky znakov; vyrobené z vendor/fonts
 api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro“)
   src/index.js              prijme požiadavku: povolený pôvod, veľkosť, JSON; pošle ju jadru alebo projektom; bezpečné hlavičky
   src/jadro/                ── JADRO PRIHLÁSENIA (server) – jediné s databázou lnstatik-jadro
@@ -148,6 +157,7 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
     zariadenie.js           overenie podpisu zariadenia, odtlačok kľúča
   src/projekty.js           zoznam projektov (len čítanie databázy projektov „lnstatik“)
   migrations/               tabuľky jadra
+  test/vykresy.test.mjs     výkresy: údaje, mierky, kóty, zakrývanie, pečiatka, PDF a postup v prehliadači (len výpočty: … vypocty)
   test/jadro.test.mjs       39 kontrol servera vrátane útokov (npm test)
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
   test/krov.test.mjs        klasický krov: výpočty, celé strechy bez kolízií, kreslenie v skúšobni (--vypocty = bez prehliadača) · krov-modely.mjs vymyslené domy

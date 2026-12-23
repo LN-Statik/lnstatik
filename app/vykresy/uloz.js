@@ -1,5 +1,5 @@
 // PDF jedným kliknutím: miesto súboru si používateľ vyberie (začne sa v priečinku projektu), inak sa stiahne. Strany majú presnú veľkosť listov, nič sa nenastavuje. A malé logo z obrázka v počítači.
-// Vlastník: tento súbor; zvonka ulozPdf(A, [listy]), pdfListov(A, [listy]) → Uint8Array, vyberLogo() → data:image/png… | null.
+// Vlastník: tento súbor; zvonka ulozPdf(A, [listy]), vyberLogo() → data:image/png… | null.
 import {h} from '../spolocne/ui.js';
 import {pdf} from '../model/vykresy/pdf.js';
 
@@ -7,7 +7,7 @@ const NAJ_LOGO = [600, 300], bezpecne = t => t.replace(/[\\/:*?"<>|\u0000-\u001f
 async function pixelyObrazka(url) { const o = await new Promise((ok, zle) => { const i = new Image(); i.onload = () => ok(i); i.onerror = zle; i.src = url; }), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = o.naturalWidth; c.height = o.naturalHeight; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(o, 0, 0); return bezPriehladnosti(g.getImageData(0, 0, c.width, c.height)); }
 const bezPriehladnosti = ({data, width, height}) => { const rgb = new Uint8Array(width * height * 3); for (let i = 0, j = 0; i < data.length; i += 4) { rgb[j++] = data[i]; rgb[j++] = data[i + 1]; rgb[j++] = data[i + 2]; } return {s: width, v: height, rgb}; };
 
-export async function pdfListov(A, L) {
+async function pdfListov(A, L) {
   const obrazky = new Map(), strany = A.vrstvyListov(L).map(({l, vrstvy}) => ({s: l.s, v: l.v, nazov: l.n, vrstvy, mierky: vrstvy.filter(w => w.typ === 'pohlad' && w.obsah).map(w => ({r: w.ram, m: l.prvky.find(p => p.id === w.id)})).filter(q => q.m.druh !== '3d').map(q => ({r: q.r, m: q.m.m}))}));
   for (const st of strany) for (const w of st.vrstvy) for (const q of [...w.T, ...(w.orezane || [])]) if (q.obraz && !obrazky.has(q.obraz)) { await dalsiSnimok(); obrazky.set(q.obraz, q.obraz === 'logo' ? await pixelyObrazka(A.V().logo) : A.pixely3d(q.obraz)); }
   return pdf({strany, obrazky, nazov: [A.S.p.cislo, L.length === 1 ? L[0].n : 'Výkresy'].filter(Boolean).join(' ')});

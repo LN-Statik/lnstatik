@@ -9,19 +9,18 @@ import {znackaRezu} from '../rez/kresba.js';
 import {klucBodu} from '../model/vykresy/body.js';
 import {naPapier, zPapiera, vyrezPohladu, posunObsah, zmenVyrez} from '../model/vykresy/pohlad.js';
 import {cielePohladu, prichyt} from '../model/vykresy/miesto.js';
-import {rohyTextu} from '../model/vykresy/tvary.js';
+import {rohyTextu, naUsecke} from '../model/vykresy/tvary.js';
+import {vnutri} from '../model/vykresy/zakryvanie.js';
 import {PAPIER} from '../model/vykresy/kresbaListu.js';
 
 const DOSAH = 6, UCHOP = 8, POHYB = 4, CHYT = 7, DVOJKLIK = 400, KRAJ = 5;      // px: zásah kresby, úchopu, začiatok ťahania, prichytenie; ms; najmenší výrez v mm papiera
-const kUsecke = (p, a, b) => { const e = [b[0] - a[0], b[1] - a[1]], L2 = e[0] * e[0] + e[1] * e[1] || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / L2)); return Math.hypot(p[0] - a[0] - e[0] * t, p[1] - a[1] - e[1] * t); };
 const mm = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK');
 const vRame = ([x, y], r, o = 0) => x >= r[0] - o && x <= r[2] + o && y >= r[1] - o && y <= r[3] + o;
-const vMnoho = (p, B) => { let d = false; B.forEach((a, i) => { const b = B[(i + B.length - 1) % B.length]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) d = !d; }); return d; };
 // kresba podľa vzdialenosti od čiar a textov, ostatné podľa obdĺžnika; navrchu pečiatka, tabuľky, kresba, potom najmenší pohľad pod kurzorom
 export function vZasahu(A, px, py) {
   const P = A.zPx(px, py), o = DOSAH / A.k(), L = [...A.vrstvy()].reverse(); for (const w of L) { if (w.typ === 'ram' || w.typ === 'pohlad' || !vRame(P, w.ram, o)) continue; if (w.typ !== 'kresba') return w; const q = [P[0] - w.o[0], P[1] - w.o[1]];
-    if (w.T.some(t => t.t != null ? vMnoho(q, rohyTextu(t)) : t.w > 0 && t.cesty.some(B => B.some((a, i) => i ? kUsecke(q, B[i - 1], a) <= o : t.zav && kUsecke(q, B[B.length - 1], a) <= o)))) return w; }
-  const plocha = w => (w.ram[2] - w.ram[0]) * (w.ram[3] - w.ram[1]); return L.filter(w => w.typ === 'pohlad' && (vRame(P, w.ram, o) || (w.nazov && w.nazov.some(t => vMnoho([P[0] - w.o[0], P[1] - w.o[1]], rohyTextu(t)))))).sort((a, b) => plocha(a) - plocha(b))[0] || null;
+    if (w.T.some(t => t.t != null ? vnutri([rohyTextu(t)], q, 0) : t.w > 0 && t.cesty.some(B => B.some((a, i) => i ? naUsecke(B[i - 1], a, q)[1] <= o : t.zav && naUsecke(B[B.length - 1], a, q)[1] <= o)))) return w; }
+  const plocha = w => (w.ram[2] - w.ram[0]) * (w.ram[3] - w.ram[1]); return L.filter(w => w.typ === 'pohlad' && (vRame(P, w.ram, o) || (w.nazov && w.nazov.some(t => vnutri([rohyTextu(t)], [P[0] - w.o[0], P[1] - w.o[1]], 0))))).sort((a, b) => plocha(a) - plocha(b))[0] || null;
 }
 
 export function mys(A, pisanie, CH) {
@@ -82,7 +81,7 @@ export function mys(A, pisanie, CH) {
       if (w.typ === 'peciatka') { const b = w.bunky.find(q => vRame(P, q.r)); if (b) A.pisPole(b); return; } if (p.typ === 'text' || p.typ === 'popis') return A.pisText(p);
       if (w.typ === 'pohlad' && !w.chyba) { if (!vRame(P, w.ram)) return A.pisNazov(p, w); obsahId = p.id; A.vyber([p.id]); A.svetlo(p.id); }
     },
-    koniecObsahu() { if (!obsahId) return false; obsahId = null; A.svetlo(null); return true; },
+    koniecObsahu() { nad = null; if (!obsahId) return false; obsahId = null; A.svetlo(null); return true; },
     zrus() { if (tah) { tah = null; vod = []; znak = null; pisane = ''; A.svetlo(obsahId); A.nahlad(null); return true; } if (okno) { okno = null; A.znacky(); return true; } if (this.koniecObsahu()) return true; if (A.vybrate().length) { A.vyber([]); return true; } return false; },
     // číslo počas ťahania úchopu kresby = presná hodnota (dĺžka, odstup, polomer)
     klaves(ev) { if (!tah || !tah.cislo || !tah.P) return false; if (/^[0-9]$/.test(ev.key) || (/^[.,]$/.test(ev.key) && !/[.,]/.test(pisane))) pisane += ev.key; else if (ev.key === 'Backspace') pisane = pisane.slice(0, -1); else if (ev.key === 'Enter') { poloz(); return true; } else return false; prepocitaj(); return true; },
