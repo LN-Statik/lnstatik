@@ -3,7 +3,7 @@
 //   Model = čipy podlaží (klik = aktívne, dvojklik = úprava, + = nové); Spoje = čip aktívneho podlažia (klik = výber podlažia) a použité značky; jeho kartu (knižnica, počty, kontrola) kreslí spoje/stlpec.js.
 // Karta sa zatvára len svojou ikonou – klik do plochy ani Esc ju nezavrie; prepnutie na druhý režim jeho kartu hneď otvorí (22. 12. používateľ).
 // Ikona Model vysunie kartu Prvky · Hladiny – ukazuje len to, čo je na aktívnom podlaží; riadok = prepínač zobrazenia, šípka = presnejšie nastavenia.
-// Vlastník: tento súbor; zvonka lavyPanel({stav, zobrazenie, kreslenie, spoje}) → {prvok}.
+// Vlastník: tento súbor; zvonka lavyPanel({stav, zobrazenie, kreslenie, spoje}) → {prvok, spoje() (prepne na režim Spoje)}.
 import {h, vymen} from '../spolocne/ui.js';
 import {dlzkaKresby} from '../model/kresba.js';
 import {textVysky} from '../model/kresbaTvary.js';
@@ -143,5 +143,5 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP}) {
     vymen(telo, karta === 'podlazia' ? podlazia() : [h('div', {trieda: 'lp-ctx'}, 'podlažie ', h('b', {}, Z.podlazie().n)), karta === 'prvky' ? prvky() : hladiny()]);
   }
   S.naZmenu(kresli); Z.naZmenu(kresli); K.naZmenu(kresli); SP.naZmenu(kresli); kresli();
-  return {prvok};
+  return {prvok, spoje() { if (rezim !== 'spoje') prepni('spoje'); }};
 }

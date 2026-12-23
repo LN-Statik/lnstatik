@@ -2,7 +2,7 @@
 //   Starý výsledok ostane, kým nie je nový (nič nebliká); čo používateľ práve položil, je vo výsledku hneď. Návrhy (A) nič nemažú, len doplnia bledo, čo chýba; hocičo iné ako Enter ponuku zahodí.
 //   ponuka {druh: 'rovnake' | 'navrhy' | 'vymena' | 'uprava' | 'zmaz', text(n), kod?, polozky: [{kl, miesto | spoj, kod}…], vynechane: Set kl} · značka na ploche {kl, id (spoja) | miesto, kod | null (miesto bez spoja), cislo, pd, i, x, y, z, uhol, stav: 'plny' | 'bledy' | 'nie' (vynechaná) | 'bez', zle}
 // Vlastník: tento súbor; zvonka VELKOST (mm), stavSpojov({stav, zobrazenie}) → {st (zapnute, navrhy, bez, rozostup, miesto), nastav(zmena), V(), hotovo() (výsledok patrí k terajšiemu modelu), detail(kód), skus(id, detail), drz() → pusti, znacky(), cislo() (mení sa s nimi), dielyZnacky(značka), dreva(značka | odkazy) → [id prvku…] (na zvýraznenie), popis(kl), ponuka() → {text, kod, n, zle: [[dôvod, počet]…], stala (návrhy A – platia, len keď nie je značka v ruke)} | null, prepni(kl), potvrd(lenVyslovna?), zahod() (výslovnú ponuku), zrus() (Esc: ponuka, krúžky, návrhy),
-//   poloz(miesto, kód, {s, rad, novy}), polozNaDreva(odkazy, bod, kód), navrhy(kód), vymen(ids, kód), uprav(ids, fn, bezPonuky?), zmenKod(kód, fn), zmenVybrate(ids, fn), zmaz(ids), netreba(miesto | id spoja), naZmenu(f), chyba(), zavri()}.
+//   poloz(miesto, kód, {s, rad, novy}), polozNaDreva(odkazy, bod, kód), navrhy(kód), vymen(ids, kód), uprav(ids, fn, bezPonuky?), zmenKod(kód, fn), zmenVybrate(ids, fn), zmaz(ids), netreba(miesto | id spoja), naZmenu(f) → odhlásenie, chyba(), zavri()}.
 import {vytvorSluzbu} from './sluzba.js';
 import {zvyky, zapamataj} from './zvyky.js';
 import {polohy, navrhy} from './polohy.js';
@@ -99,7 +99,7 @@ export function stavSpojov({stav, zobrazenie: Z}) {
   const dreva = q => { const k = Array.isArray(q) ? q : q.id ? (m().prvky.find(p => p.id === q.id) || {k: []}).k : (miesto(q.miesto) || {k: []}).k; return [...new Set(k.map(r => /:m\d+$/.test(r) ? r : r.split(':')[0]))]; };
 
   return {
-    st, V: () => V, hotovo: () => !stare && prislo === pyta, dreva, detail: D, skus, znacky: vsetkyZnacky, cislo: () => cislo, dielyZnacky, popis, poloz, polozNaDreva, vymen, uprav, zmaz, zmenVybrate, netreba, chyba: () => chyba, naZmenu(f) { posluchaci.push(f); },
+    st, V: () => V, hotovo: () => !stare && prislo === pyta, dreva, detail: D, skus, znacky: vsetkyZnacky, cislo: () => cislo, dielyZnacky, popis, poloz, polozNaDreva, vymen, uprav, zmaz, zmenVybrate, netreba, chyba: () => chyba, naZmenu(f) { posluchaci.push(f); return () => { const i = posluchaci.indexOf(f); if (i >= 0) posluchaci.splice(i, 1); }; },
     nastav(x) { if (x.rozostup != null) zapniRozostup(x.rozostup); if (x.navrhy) { vynechaneNavrhy.clear(); pon = null; } if (x.bez || x.zapnute === false) pon = null; Object.assign(st, x); if (stare) prepocitaj(); ozvi(); },
     drz() { drzi++; if (stare) prepocitaj(); let raz = true; return () => { if (raz) { raz = false; drzi--; } }; },
     zmenKod(kod, fn) { pon = null; zmen(M => zmenDetail(M, kod, fn)); ozvi(); },
