@@ -1,7 +1,7 @@
 // Celý výpočet spojov nad modelom: miesta, kovanie, čo nesedí a návrh na prázdne miesta. Beží mimo hlavného vlákna (worker.js); obrazovka ho volá len cez sluzba.js.
 //   vstup {m: {prvky, typy, podlazia, detaily, netreba}, zvyky}; výsledok sú len čísla a texty (dajú sa poslať medzi vláknami aj zo servera):
 //   {miesta: [{id, druh, popis, kl, k, pd, c, o, u, konci, vys, uhol, styk, tvar, po: [od, do] (hlavné drevo od miesta, mm), dl?: {P, u, S}, z?, tiche?, spoje: [id…], chyba: [úroveň…] (kde ešte nič nie je), netreba?, navrh: [{kod, novy?, od, diely, n, preco}]}],
-//    spoje: {j1: {m: id miesta | null, popis, kl, ur (úroveň, ktorú obsadil – pre zvyky.js), c, o, u, tvar, diely, n, s?, body?, preco ('' = sedí)}}, naco: {kód: [druh miesta…]} (na čo je detail – do panelu), ms}
+//    spoje: {j1: {m: id miesta | null, popis, kl, ur (úroveň, ktorú obsadil – pre zvyky.js), c, o, u, tvar, diely, n, s?, body?, preco ('' = sedí)}}, naco: {kód: [druh miesta…]} (na čo je detail – do panelu), chyb (koľkokrát sa kovanie nedalo spočítať – má byť 0), ms}
 // Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka vytvorVypocet() → {prepocitaj(vstup, telesá?), skus({ciele, detail}) → [{id, preco, diely, n}], miesto({k, b, detail?, s?}) → {miesto, diely?, preco}, velkosti({ciel, detail}) → [{d, preco}]}.
 import {drevaModelu} from '../../model/dreva.js';
 import {telesaModelu} from '../../model/kolizie.js';
@@ -33,10 +33,11 @@ export function vytvorVypocet() {
     const L = R.map(r => X.C.podla.get(r)), out = []; L.forEach((A, i) => L.slice(i + 1).forEach(B => { for (const x of A) for (const y of B) { if (x === y || (x.ref === y.ref)) continue; const d = dotykMedzi(x, y); if (d) out.push(d); } }));
     if (!b || out.length < 2) return out; const min = Math.min(...out.map(d => daleko(d, b))), T = out.filter(d => daleko(d, b) <= min + PRI); return T.some(d => ma(d.a, R[0]) || ma(d.b, R[0])) ? T : out;
   }
-  const osadenie = (g, d, sp) => osad(g, d, X.C, sp);
+  // jedno nečakané miesto nezhodí výpočet celej zákazky; koľko ich bolo, stráži diagnostika
+  let chyb = 0; const osadenie = (g, d, sp) => { try { return osad(g, d, X.C, sp); } catch { chyb++; return {diely: [], n: 1, preco: 'kovanie sa tu nedá spočítať'}; } };
 
   function prepocitaj({m, zvyky}, telesa) {
-    const t0 = performance.now(), pod = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], V = telesa ? telesa.V : drevaModelu(m.prvky, m.typy, m.podlazia), T = telesa ? telesa.T : telesaModelu(m.prvky, id => pod(id).z), K = kusyModelu(V, T, m.podlazia), D = dotyky(K), M = miestaModelu(D);
+    chyb = 0; const t0 = performance.now(), pod = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], V = telesa ? telesa.V : drevaModelu(m.prvky, m.typy, m.podlazia), T = telesa ? telesa.T : telesaModelu(m.prvky, id => pod(id).z), K = kusyModelu(V, T, m.podlazia), D = dotyky(K), M = miestaModelu(D);
     X = {m, C: kontext(K, D), M, podla: new Map(), id: new Map(M.map(g => [g.id, g])), spoje: new Map()}; for (const g of M) { const q = kluc(g.k); (X.podla.get(q) || X.podla.set(q, []).get(q)).push(g); }
     const detaily = vsetky(m), spoje = {}, na = new Map(), dvojice = [], bez = [];
     for (const sp of m.prvky) { if (sp.typ !== 'spoj') continue; const d = detaily.find(q => q.kod === sp.kod), {g, preco} = kde(sp); X.spoje.set(sp.id, {sp, g}); const L = g ? na.get(g.id) || na.set(g.id, []).get(g.id) : [];
@@ -46,7 +47,7 @@ export function vytvorVypocet() {
     for (const {sp, g} of X.spoje.values()) if (g && sp.k.length > 2 && !X.id.has(g.id)) for (const q of M) if (q.k.every(r => sp.k.includes(r)) && daleko(q, g.c) < PRI) (na.get(q.id) || na.set(q.id, []).get(q.id)).push(sp);
     const nic = new Set((m.netreba || []).map(kluc)), jeNic = g => nic.has(kluc(g.k)); for (const g of M) if (jeNic(g)) bez.push(g); const projekt = zvykZProjektu(dvojice, bez), skusaj = (g, d, sp) => osadenie(g, d, sp);
     const miesta = M.map(g => { const S = na.get(g.id) || [], chyba = chybajuce(g, S.map(sp => detaily.find(q => q.kod === sp.kod)).filter(Boolean)), n = jeNic(g), N = !chyba.length || g.tiche || n ? {navrh: []} : navrhni(g, chyba, {projekt, zvyky, detaily, skus: skusaj, m}); return {...lahke(g), spoje: S.map(sp => sp.id), chyba, ...(n || N.ticho ? {netreba: true} : {}), navrh: N.navrh}; });
-    return {miesta, spoje, naco: Object.fromEntries(detaily.map(d => [d.kod, nacoJe(d.kod)]).filter(x => x[1].length)), ms: performance.now() - t0};
+    return {miesta, spoje, naco: Object.fromEntries(detaily.map(d => [d.kod, nacoJe(d.kod)]).filter(x => x[1].length)), chyb, ms: performance.now() - t0};
   }
   // cieľ = id miesta alebo spoja (spoj si nesie stranu a rozostup)
   const ciel = id => { const s = X.spoje.get(id); return s ? s : {g: X.id.get(id), sp: {}}; };
