@@ -13,15 +13,16 @@ import {predpona, vrstvy, hrubkaVaznika} from './druhy.js';
 import {ocisluj} from './cislovanie.js';
 import {nosnyPriKonci, NA_BOKU} from './nadvaznost.js';
 import {pamat} from './pamat.js';
+import {VYROBNE_POLE} from './vyplnNametku.js';
 
 export const TYP_VAZNIKA = {t: 45, hp: 120, dp: 120, di: 80, pole: 2500};      // predvolený typ – všetko sa dá zmeniť v paneli
-export const NAVYSE = {V: {kr: 120, sch: 1}, N: {za: 240}, PN: {za: 1500}};      // čo má navyše nový typ podľa druhu (druhy.js): kr = krokvička na páse pod valbou, sch = dolný pás po stenách rôznej výšky (schody.js), za = presah horného pásu za nosný väzník
+export const NAVYSE = {V: {kr: 120, sch: 1}, N: {za: 240, pole: VYROBNE_POLE}, PN: {za: 1500, pole: VYROBNE_POLE}};      // čo má navyše nový typ podľa druhu (druhy.js): kr = krokvička na páse pod valbou, sch = dolný pás po stenách rôznej výšky (schody.js), za = presah horného pásu za nosný väzník
 const VOLITELNE = {V: ['kr', 'reb', 'del', 'pod', 'atv', 'atp', 'sch', 'schu', 'schv', 'zs', 'hzv', 'hzp', 'vr'], N: ['za', 'vr'], PN: ['za', 'vr']};
 export const typVaznika = (typy, id) => (typy || []).find(t => t.id === id) || Object.assign({id: id || 'V1'}, TYP_VAZNIKA);
 
 // ── kontrola pri otvorení súboru
 const kladne = (v, z) => Number.isFinite(v) && v > 0 ? v : z, podiel = x => Number.isFinite(x) && x > 0 && x < 1;
-export const platneTypyVaznikov = T => T.filter(t => t && /^(V|N|PN)\d+$/.test(t.id)).map(t => { const o = {id: t.id}; for (const k of Object.keys(TYP_VAZNIKA)) o[k] = kladne(t[k], TYP_VAZNIKA[k]);
+export const platneTypyVaznikov = T => T.filter(t => t && /^(V|N|PN)\d+$/.test(t.id)).map(t => { const o = {id: t.id}; for (const [k, z] of Object.entries({...TYP_VAZNIKA, ...(NAVYSE[predpona(t.id)].pole ? {pole: VYROBNE_POLE} : {})})) o[k] = kladne(t[k], z);
   const U = t.uzly; if (U && U.n > 0 && Array.isArray(U.h) && Array.isArray(U.d) && U.h.every(x => Array.isArray(x) && x[0] >= 0 && x[0] < U.n && podiel(x[1])) && U.d.every(podiel)) o.uzly = {n: U.n, h: U.h, d: U.d}; if (Array.isArray(t.pruty)) o.pruty = platnePruty(t.pruty);
   if (t.od === 'obrys') o.od = 'obrys'; for (const k of ['hl', 'dl']) if (Array.isArray(t[k])) { const L = t[k].filter(x => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite) && Math.abs(x[0]) <= 3 && Math.abs(x[1]) < 2e4).slice(0, 50); if (L.length) o[k] = L; }
   for (const k of ['hk', 'dk']) if (Array.isArray(t[k])) { const L = t[k].filter(x => Array.isArray(x) && x.length === 3 && x.every(Number.isFinite) && x[0] < x[1] && x[2] > 0).slice(0, 50); if (L.length) o[k] = L; }

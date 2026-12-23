@@ -45,7 +45,7 @@ export function ponukaRadu(m, druh, {k, nad, K, nosne}, o, kam) {
 // valbové konce: nárožné, námetky, vejár a krokvičky k hotovým väzníkom; koniec, na ktorom už námetky sú, sa neponúka
 export function ponukaValby(m, o, kam) {
   const Pk = podklady(m.prvky, m.podlazia), V = m.prvky.filter(p => p.typ === 'vaznik' && p.pd === kam.pd && predpona(p.tid) === 'V').map(p => { const t = typVaznika(m.typy, p.tid); return {a: p.a, b: p.b, t: hrubkaVaznika(t, p), kr: t.kr || 0}; }); if (!V.length) return null;
-  const typ = {}, jeKrov = pred => pred === 'KR' || pred === 'NK'; let typy = m.typy; for (const pred of ['PN', 'N', 'KR', 'NK']) typ[pred] = typNastroja(m.typy, jeKrov(pred) ? 'krov' : 'vaznik', {pred});
+  const typ = {}, jeKrov = pred => pred === 'KR' || pred === 'NK'; let typy = m.typy; for (const pred of ['PN', 'N', 'KR', 'NK']) typ[pred] = typNastroja(m.typy, jeKrov(pred) ? 'krov' : 'vaznik', {pred}, false, m.prvky);
   const nast = {roh: o.roh, roz: rozTu(o, 'N'), vejar: o.vejar, krokvicky: o.krokvicky, nk: o.narozna, t: {N: hrubkaVaznika(typ.N), PN: hrubkaVaznika(typ.PN), KR: typ.KR.ks}, zaN: typ.N.za || 0, zaPN: typ.PN.za || 0}, roz = Math.min(...[].concat(nast.roz)), konce = [];
   for (const r of m.prvky.filter(p => p.typ === 'strecha' && p.pd === kam.pd)) { const nad = Pk.strechaNad(kam.pd, r.body[0], jednotkovy(odcitaj(r.body[1], r.body[0])), 0, 1); if (nad && nad.r.id === r.id) konce.push(...valboveKonce(nad, V, nast).filter(e => !e.L.some(l => l.pred === 'N' && uzJe(m.prvky, 'N', l, roz / 2))).map(e => ({...e, r: r.id}))); }
   // kusy konca E k prvkom P0; kratky = nárožný väzník končí na nosnom a krokvy za ním nie sú

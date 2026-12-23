@@ -24,13 +24,14 @@ const NAZOV = {vaznik: ['Väzník', 'Väzníky'], krov: ['Priečna väzba', 'Pri
 const novyTyp = (m, druh, vzor) => { const t = Object.assign(JSON.parse(JSON.stringify(vzor || predvolenyTyp(druh))), {id: noveId(m.typy, vzor ? predpona(vzor.id) : PODDRUHY[druh][0][0])}); m.typy.push(t); return t; };
 
 let viac = false;      // rozbalené ďalšie nastavenia väzníka
+const TVAR_PASOV = ['hl', 'dl', 'hk', 'dk', 'hpv', 'hpp', 'dpv', 'dpp', 'hzv', 'hzp'];      // tvar pásov upravený v reze (vaznik.js)
 const VRSTVY = [[1, '1'], [2, '2×'], [3, '3×'], [4, '4×']];      // strojený väzník: rovnaké vrstvy tesne vedľa seba
 // riadky typu: bez druhu všetky, inak len jedna časť (rez: vybratý pás, krokva…)
 export function castTypu(S, typ, druh = null, bez = []) {
   const zmen = fn => S.zmen(M => drzOdkvap(M, () => drzStyky(M, () => { let t = M.typy.find(x => x.id === typ.id); if (!t) M.typy.push(t = JSON.parse(JSON.stringify(typ))); fn(t); }))), daj = k => v => zmen(t => { t[k] = v; });
   const r = (n, k, o) => pole(n, typ[k], 'mm', daj(k), o), rozmer = (n, a, b) => dvojica(n, [[n + ' – šírka', typ[a], daj(a)], [n + ' – výška', typ[b], daj(b)]]);
   const zap = (n, k, a, b) => { const R = prepinac(n, typ[k], daj(k)); if (!typ[k]) return R; const D = rozmer(n, a, b); D.firstChild.append(' ', R.querySelector('input')); D.classList.add('rp-zap'); return D; };      // časť krovu: prepínač pri názve, zapnutá má vedľa rozmer
-  const sHrubkou = (n, k, popis) => dvojica(n, [['hrúbka dreva', typ.t, daj('t')], [popis, typ[k[0] + 'k'] ? null : typ[k], v => zmen(t => { t[k] = v; delete t[k[0] + 'k']; (t.pruty || []).forEach(p => { if (p.d === k) p.v = v; }); })]]), vypln = () => [typ.pruty ? null : r('Najväčšie pole', 'pole'), typ.uzly || typ.pruty ? tlacidlo('Výplň znova automaticky', 'data-uzly-auto', () => zmen(t => { delete t.uzly; delete t.pruty; delete t.od; })) : null];
+  const sHrubkou = (n, k, popis) => dvojica(n, [['hrúbka dreva', typ.t, daj('t')], [popis, typ[k[0] + 'k'] ? null : typ[k], v => zmen(t => { t[k] = v; delete t[k[0] + 'k']; (t.pruty || []).forEach(p => { if (p.d === k) p.v = v; }); })]]), vypln = () => [typ.pruty ? null : r('Najväčšie pole', 'pole'), typ.uzly || typ.pruty ? tlacidlo('Výplň znova automaticky', 'data-uzly-auto', () => zmen(t => { delete t.uzly; delete t.pruty; delete t.od; })) : null, !druh && TVAR_PASOV.some(k => typ[k] != null) ? tlacidlo('Pásy znova podľa strechy', 'data-pasy-auto', () => zmen(t => { TVAR_PASOV.forEach(k => { delete t[k]; }); })) : null];
   // čo má väzník navyše (vidno po rozbalení alebo keď je nastavené): pás pod krokvičkou a rebríkom, atika, delenie na čiapku
   const volba = (n, k, ph, zapni) => pole(n, typ[k] == null ? null : typ[k], 'mm', v => zmen(t => { if (v == null || v === 0 && k !== 'pod') delete t[k]; else t[k] = v; if (zapni) zapni(t, v); }), {prazdne: true, min: 0, placeholder: ph});
   const ciapka = () => [volba('Deliť vo výške', 'del', 'nedeliť', (t, v) => { if (v && t.pod == null) t.pod = 45; }), typ.del ? volba('Rezivo pod čiapkou', 'pod', 'bez') : null];

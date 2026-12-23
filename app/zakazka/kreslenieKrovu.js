@@ -1,13 +1,13 @@
 // Kreslenie krovu (22. 12. používateľ: „A má byť hlavné kreslenie“): väzník, priečna väzba aj väznica (pozdĺžna väzba) = čiara (2 body) a rad po kurzor.
 // Náhľad aj výsledok počíta tá istá funkcia. Vlastník: tento súbor; model mení až kreslenie.js.
-// Zvonka typNastroja(typy, druh, moznosti, klasika?) → typ, typTu(model, druh, moznosti, podlažie) → typ podľa strechy na podlaží, jednymKlikom(model, druh, moznosti, podlažie) → bool (panel, nárožná a úžľabná krokva klasického krovu: stačí ukázať miesto),
+// Zvonka typNastroja(typy, druh, moznosti, klasika?, prvky?) → typ, typTu(model, druh, moznosti, podlažie) → typ podľa strechy na podlaží, jednymKlikom(model, druh, moznosti, podlažie) → bool (panel, nárožná a úžľabná krokva klasického krovu: stačí ukázať miesto),
 //   navrhKlikom(model, druh, K, moznosti, {pd, hl}) a navrhPanel(model, K, moznosti, {pd, hl}) → {id, prvky, typy, popis} | {chyba}, navrhKrovu(druh, model, body, K, moznosti, {pd, hl}) → {prvky, ids, typy, b (koniec čiary – námetková sa narovná po spáde), popis(krov), chyba(), platne()}, bodRadu(body, K, L) → bod v kolmej vzdialenosti L na strane K,
 //   drevoPod(krov, [x, y], obr) → id prvku najviac DOSAH px od kurzora (v pôdoryse je drevo úzke), rozTu(moznosti, predpona) → rozostup radu (každý poddruh má svoj), polovicny(…) → konce kusu po nosný (pre ponuky – ponukyKrovu.js), PREDPONA id prvkov.
 import {radVazieb, polohy} from '../model/rad.js';
 import {hreben, dosadnutie} from '../model/krov.js';
 import {drevaModelu, typyDruhu, predvolenyTyp} from '../model/dreva.js';
 import {odcitaj, jednotkovy, kolmy, plus, vektorovy, dlzka} from '../model/rovina.js';
-import {PODDRUHY, RADI_SA, PO_HRANE, predpona, hrubkaVaznika, noveCislo} from '../model/druhy.js';
+import {PODDRUHY, POLOVICNE, RADI_SA, PO_HRANE, predpona, hrubkaVaznika, noveCislo} from '../model/druhy.js';
 import {podklady} from '../model/podklad.js';
 import {skrat, ukonciNa, naNosne, nosnyPriKonci, naNarozie, rovinaNad, hranyStrechy, poSpade, poRovine} from '../model/nadvaznost.js';
 import {typKrovu} from '../model/krov.js';
@@ -20,12 +20,13 @@ const DOSAH = 6, BLIZKO = 300, mm = n => Math.round(n).toLocaleString('sk-SK') +
 
 // poddruh podľa vybratého typu alebo predpony v nastaveniach nástroja (o.pred); typ, ktorý ešte nie je v modeli, sa pridá
 //   bez výberu sa berie posledný typ s pásmi podľa strechy; pás zlomený v reze sa na nový väzník sám neprenesie (22. 12. používateľ: „nakreslilo to väzník nie s rovným pásom, neviem prečo“)
-const rovny = t => !(t.dl || t.hl || t.hk || t.dk), ZAKLAD = ['t', 'hp', 'dp', 'di', 'pole', 'kr', 'za'];
+//   ani vlastná výplň a posunuté konce pásov z typu, ktorý už na výkrese nikto nemá; na námetky a nárožné nikdy – každý má inú dĺžku (23. 12. používateľ: „námetky sa vygenerovali prečo takto divne?“ – zostal im tvar zo staršieho skúšania)
+const rovny = t => !(t.dl || t.hl || t.hk || t.dk), vlastnyTvar = t => !!(t.pruty || t.uzly) || ['hpv', 'hpp', 'dpv', 'dpp', 'hzv', 'hzp'].some(k => t[k] != null), naNove = (t, prvky) => rovny(t) && !(/^(V|N|PN)\d/.test(t.id) && vlastnyTvar(t) && (POLOVICNE.has(predpona(t.id)) || !(prvky || []).some(p => p.tid === t.id))), ZAKLAD = ['t', 'hp', 'dp', 'di', 'pole', 'kr', 'za'];
 // klasický krov = strechu na podlaží nesú krokvy (odkvap.js): nová námetková má rozmer krokvy väzby, nárožná a úžľabná sú o NAROZNA väčšie, aby námetkové dosadli celou plochou; zarezávajú sa na podperách
 const NAROZNA = 40, jeKlasika = (m, pd) => { const R = m.prvky.filter(p => p.typ === 'strecha' && p.pd === pd); return R.length ? R.some(r => r.uloz === 'krokva') : m.prvky.some(p => p.typ === 'krov' && predpona(p.tid) === 'K'); };
 const rozmerKlasiky = (typy, pred) => { const {ks, kv} = typKrovu(typy), v = PO_HRANE.has(pred) ? NAROZNA : 0; return {ks: ks + v, kv: kv + v, zarez: 30}; };
-export const typTu = (m, druh, o, pd) => typNastroja(m.typy, druh, o, jeKlasika(m, pd));
-export const typNastroja = (typy, druh, o, klas = false) => { const pred = o.pred || PODDRUHY[druh][0][0], klasika = klas && druh === 'krov' && pred !== 'K', L = typyDruhu(typy, druh, pred).filter(t => !klasika || t.zarez > 0); const vyb = L.find(t => t.id === o.tid) || L.filter(rovny).pop(); if (vyb) return vyb;
+export const typTu = (m, druh, o, pd) => typNastroja(m.typy, druh, o, jeKlasika(m, pd), m.prvky);
+export const typNastroja = (typy, druh, o, klas = false, prvky = null) => { const pred = o.pred || PODDRUHY[druh][0][0], klasika = klas && druh === 'krov' && pred !== 'K', L = typyDruhu(typy, druh, pred).filter(t => !klasika || t.zarez > 0); const vyb = L.find(t => t.id === o.tid) || L.filter(t => naNove(t, prvky)).pop(); if (vyb) return vyb;
   const P = predvolenyTyp(druh, pred), z = L[L.length - 1]; if (klasika) return {...P, ...rozmerKlasiky(typy, pred), id: noveCislo(typy, pred)}; return z ? {...P, ...Object.fromEntries(ZAKLAD.filter(k => z[k] != null).map(k => [k, z[k]])), id: noveCislo(typy, pred)} : P; };
 // námetok, nárožný väzník a krokvička: a je vždy dolu, nárožný prvok leží presne na nároží a koniec b sa skráti po nosný prvok alebo nárožie (nadvaznost.js)
 export function polovicny(m, typy, typ, a, b, pd, zlom, Pk = podklady(m.prvky, m.podlazia)) {

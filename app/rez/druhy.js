@@ -6,12 +6,19 @@ import {zoznamPrutov} from '../model/tvarVaznika.js';
 import {vyskaV} from '../model/pasy.js';
 import {presunUzol, koniecZBodu, koncePrutu, bodKonca} from '../model/pruty.js';
 import {dosadnutie} from '../model/krov.js';
-import {plus, skalar} from '../model/rovina.js';
+import {plus, skalar, odcitaj, dlzka} from '../model/rovina.js';
+import {POLOVICNE, predpona, noveCislo} from '../model/druhy.js';
 import {dovolene} from '../model/delenie.js';
 import {STENA} from './stena.js';
 
 // typ v modeli (predvolený typ sa doň zapíše pri prvej zmene)
-export function typVModeli(m, x) { let t = m.typy.find(q => q.id === x.typ.id); if (!t) m.typy.push(t = JSON.parse(JSON.stringify(x.typ))); return t; }
+//   Námetky a nárožné jedného typu majú rôzne dĺžky: čo sa v reze upraví na jednom, platí pre kusy rovnaké ako on (dostanú vlastný typ), ostatné si nechajú svoj tvar (23. 12.)
+const dlzkaKusu = p => dlzka(odcitaj(p.b, p.a)), rovnakyKus = (p, q) => q.typ === p.typ && q.tid === p.tid && Math.abs(dlzkaKusu(q) - dlzkaKusu(p)) < 1 && (q.za == null ? -1 : q.za) === (p.za == null ? -1 : p.za);
+export function typVModeli(m, x) {
+  const p = m.prvky.find(q => q.id === x.p.id), tid = p && p.tid || x.typ.id; let t = m.typy.find(q => q.id === tid); if (!t) m.typy.push(t = JSON.parse(JSON.stringify(x.typ)));
+  if (!p || !POLOVICNE.has(predpona(tid))) return t; const tieto = m.prvky.filter(q => q.a && rovnakyKus(p, q)); if (tieto.length === m.prvky.filter(q => q.typ === p.typ && q.tid === tid).length) return t;
+  m.typy.push(t = {...JSON.parse(JSON.stringify(t)), id: noveCislo(m.typy, predpona(tid))}); tieto.forEach(q => { q.tid = t.id; }); return t;
+}
 export const vyplnX = x => x.p.typ === 'vaznik' ? zoznamPrutov(x.typ, x.tvar) : (x.typ.pruty || []).map(p => ({...p}));
 export function zapisVypln(t, P) { t.pruty = P; if (/^(V|N|PN)\d/.test(t.id)) { t.od = 'obrys'; delete t.uzly; } }
 

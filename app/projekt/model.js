@@ -19,7 +19,7 @@ import {platneTypy, platnyKrov, JE_KROV} from '../model/dreva.js';
 import {PRVKY} from '../model/prvky.js';
 import {platneSteny} from '../model/drevostena.js';
 import {platneMurivo} from '../model/murivo.js';
-export const VERZIA_MODELU = 1;
+export const VERZIA_MODELU = 2;      // 2 = námetky a nárožné väzníky majú vlastné najväčšie pole horného pásu (vyplnNametku.js)
 // pomúrnica podľa druhu strechy (21. 12. používateľ: „145 × 45 pre väzníky, 140 × 140 pre klasiku“)
 export const POMURNICE = [['vazniky', 'Väzníky', {s: 145, v: 45}], ['klasika', 'Klasika', {s: 140, v: 140}]];
 export const PREDVOLENE = {podlazie: {n: '1.NP', z: 0, h: 2800}, stena: {t: 300, pom: POMURNICE[0][2]}, strecha: {u: 35, presah: 500, uloz: 'sp'}, vaznik: {roz: 1000, koniec: true, zvysok: 'koniec', odValby: 2000, roh: 1200, vejar: true, krokvicky: true, narozna: true}, krov: {roz: 1000, koniec: true, zvysok: 'koniec', odValby: 1000}, vaznica: {roz: null, koniec: true}, panel: {}};      // roz null = len prvá a posledná; vaznik: rozostup radu, väzník aj presne na konci radu, kam so zvyškom dĺžky (rad.js), valba (valba.js): prvý väzník od jej steny, prvý námetok od rohu, vejár v rohu, krokvičky, nárožná krokva
@@ -29,6 +29,8 @@ export function novyProjekt({cislo, nazov = '', klient = '', miesto = '', zdroj 
   return doplnModel({typ: 'lnstatik-projekt', verzia: VERZIA_MODELU, cislo, nazov, klient, miesto, zdroj, vytvoreny: teraz, upraveny: teraz, model: {prvky: []}});
 }
 
+// typy námetkov z verzie 1 dostali pole celého väzníka (2 500), hoci ho nikto nezadal
+const zoStarsej = (p, m) => { if (!(p.verzia >= 2) && Array.isArray(m.typy)) for (const t of m.typy) if (t && /^P?N\d/.test(t.id) && t.pole === 2500) delete t.pole; p.verzia = VERZIA_MODELU; };
 // doplní chýbajúce časti modelu (aj v projektoch vytvorených skôr) – nič existujúce neprepíše
 export function doplnModel(p) {
   const m = p.model = p.model || {};
@@ -36,7 +38,7 @@ export function doplnModel(p) {
   if (!Array.isArray(m.podlazia) || !m.podlazia.length) m.podlazia = [Object.assign({id: 'p1'}, PREDVOLENE.podlazie)];
   m.prvky.filter(x => x && x.typ === 'stena').forEach(platnaPom); m.prvky.filter(x => x && x.typ === 'strecha' && Array.isArray(x.body) && Array.isArray(x.hrany)).forEach(x => uprat(x));
   m.prvky = m.prvky.filter(x => !jeKresba(x) || platnaKresba(x));      // kresba s nezmyselným tvarom sa zahodí, štýl sa doplní
-  premenVrstvy(m); m.typy = platneTypy(m.typy); platneSteny(m); m.prvky.forEach(platneMurivo); m.prvky = m.prvky.filter(x => !JE_KROV(x.typ) || platnyKrov(x)).filter(x => !PRVKY.has(x.typ) || PRVKY.get(x.typ).platny(x));
+  zoStarsej(p, m); premenVrstvy(m); m.typy = platneTypy(m.typy); platneSteny(m); m.prvky.forEach(platneMurivo); m.prvky = m.prvky.filter(x => !JE_KROV(x.typ) || platnyKrov(x)).filter(x => !PRVKY.has(x.typ) || PRVKY.get(x.typ).platny(x));
   m.rezivo = platneRezivo(m.rezivo);      // sklad reziva a prepravná výška (provizórne v projekte)
   m.zadanie = platneZadanie(m.zadanie);      // údaje karty Projekt (stavba, sneh, vietor, zaťaženia, skladby)
   m.prvky.forEach(platneOplastenie); for (const x of [...m.typy, ...m.prvky]) if (x.skl !== undefined && !m.zadanie.skladby.some(s => s.id === x.skl)) delete x.skl;
