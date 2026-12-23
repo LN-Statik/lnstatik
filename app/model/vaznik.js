@@ -11,10 +11,12 @@ import {platneSpoje} from './delenie.js';
 import {tvarVaznika} from './tvarVaznika.js';
 import {predpona} from './druhy.js';
 import {ocisluj} from './cislovanie.js';
+import {nosnyPriKonci} from './nadvaznost.js';
 
 export const TYP_VAZNIKA = {t: 45, hp: 120, dp: 120, di: 80, pole: 2500};      // predvolený typ – všetko sa dá zmeniť v paneli
 export const NAVYSE = {V: {kr: 120, sch: 1}, N: {za: 240}, PN: {za: 1500}};      // čo má navyše nový typ podľa druhu (druhy.js): kr = krokvička na páse pod valbou, sch = dolný pás po stenách rôznej výšky (schody.js), za = presah horného pásu za nosný väzník
 const VOLITELNE = {V: ['kr', 'reb', 'del', 'pod', 'atv', 'atp', 'sch', 'schu', 'schv'], N: ['za'], PN: ['za']};
+const NA_BOKU = 2;      // mm: tak presne musí koniec ležať na boku iného väzníka, aby bol na ňom uložený
 export const typVaznika = (typy, id) => (typy || []).find(t => t.id === id) || Object.assign({id: id || 'V1'}, TYP_VAZNIKA);
 
 // ── kontrola pri otvorení súboru
@@ -30,10 +32,13 @@ export const platnyVaznik = p => bodOk(p.a) && bodOk(p.b) && dlzka(odcitaj(p.b, 
 
 export function vazniky(prvky, typy, podlazia) {
   const V = prvky.filter(p => p.typ === 'vaznik'); if (!V.length) return [];
-  const {strechaNad, opory} = podklady(prvky, podlazia);
-  const out = V.map(p => { const u = jednotkovy(odcitaj(p.b, p.a)), L = dlzka(odcitaj(p.b, p.a)), typ = typVaznika(typy, p.tid);
-    const nad = strechaNad(p.pd, p.a, u, 0, L);
-    const t = nad ? tvarVaznika(p.a, u, L, p.za >= 0 ? {...typ, za: p.za} : typ, nad, opory(nad.pd), {ra: p.ra, rb: p.rb}) : {chyba: 'Nad väzníkom nie je strešná rovina.'};
+  const {strechaNad, opory} = podklady(prvky, podlazia), hotove = new Map();
+  // väzník uložený na inom: koniec na boku nosného je vnútorný (nepredlžuje sa po okraj strechy); bez steny leží tak vysoko ako nosný
+  const naBoku = (p, k) => { if (predpona(p.tid) !== 'V') return null; const n = nosnyPriKonci(V, typy, p, k); return n && Math.abs(n.d) <= NA_BOKU ? n.id : null; };
+  const tvar = (p, hlbka = 0) => { if (hotove.has(p.id)) return hotove.get(p.id); const u = jednotkovy(odcitaj(p.b, p.a)), L = dlzka(odcitaj(p.b, p.a)), typ = typVaznika(typy, p.tid), nad = strechaNad(p.pd, p.a, u, 0, L), na = [naBoku(p, 'a'), naBoku(p, 'b')];
+    const vyskaNosnych = () => { const Z = hlbka > 8 ? [] : na.filter(Boolean).map(id => tvar(V.find(q => q.id === id), hlbka + 1).t.z0).filter(Number.isFinite); return Z.length ? Math.max(...Z) : null; };
+    const t = nad ? tvarVaznika(p.a, u, L, p.za >= 0 ? {...typ, za: p.za} : typ, nad, opory(nad.pd), {ra: p.ra, rb: p.rb, nosne: na, vyskaNosnych}) : {chyba: 'Nad väzníkom nie je strešná rovina.'}, x = {p, u, typ, t}; hotove.set(p.id, x); return x; };
+  const out = V.map(p => { const {u, typ, t} = tvar(p);
     const doska = (m, o) => ({P: p.a, u, n: kolmy(u), B: m.B, k0: -typ.t / 2, k1: typ.t / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o});
     return Object.assign({p, typ, u, n: kolmy(u), sirka: typ.t}, t.chyba ? {chyba: t.chyba} : {tvar: t, dreva: [...t.pruty.map(m => doska(m, {meno: m.d, i: m.i, kus: m.u})), ...(t.ciapka && t.ciapka.pruty ? t.ciapka.pruty.map(m => doska(m, {meno: 'čiapka'}))  : [])]}); });
   ocisluj(out, typy); return out;

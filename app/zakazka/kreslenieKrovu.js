@@ -8,7 +8,7 @@ import {drevaModelu, typyDruhu, predvolenyTyp} from '../model/dreva.js';
 import {odcitaj, jednotkovy, kolmy, plus, vektorovy, dlzka} from '../model/rovina.js';
 import {PODDRUHY, RADI_SA, predpona, noveCislo} from '../model/druhy.js';
 import {podklady} from '../model/podklad.js';
-import {skrat, ukonciNa, naNarozie, rovinaNad} from '../model/nadvaznost.js';
+import {skrat, ukonciNa, naNosne, nosnyPriKonci, naNarozie, rovinaNad} from '../model/nadvaznost.js';
 import {navrhPanelu} from '../model/panel.js';
 import {noveId} from '../projekt/model.js';
 
@@ -36,7 +36,7 @@ export function navrhKrovu(druh, m, body, K, o, {pd, hl}) {
   const typ = typNastroja(m.typy, druh, o), typy = m.typy.some(t => t.id === typ.id) ? m.typy : m.typy.concat([typ]);
   const a = body[0], b = body[1] || K, prvky = m.prvky.slice(), ids = [], hrubka = typ.t || typ.ks || typ.s;
   let za = null;      // klik ďalej za nosným väzníkom = pokiaľ má ísť horný pás námetku; celý rad ho má podľa prvého kusu
-  if (dlzka(odcitaj(b, a)) >= 1) for (const [A, B] of body[1] ? radVazieb(a, b, K, o.roz, o.koniec, hrubka) : [[a, b]]) { const id = noveId(prvky, PREDPONA[druh]), p = {id, typ: druh, pd, hl, ...polovicny(m, typy, typ, A, B, pd), tid: typ.id}; if (dlzka(odcitaj(p.b, p.a)) < 1) continue;
+  if (dlzka(odcitaj(b, a)) >= 1) for (const [A, B] of body[1] ? radVazieb(a, b, K, o.roz, o.koniec, hrubka) : [[a, b]]) { const id = noveId(prvky, PREDPONA[druh]), p = {id, typ: druh, pd, hl, ...polovicny(m, typy, typ, A, B, pd), tid: typ.id}; if (dlzka(odcitaj(p.b, p.a)) < 1) continue; if (druh === 'vaznik' && predpona(typ.id) === 'V') Object.assign(p, naNosne(m.prvky, typy, p));      // koniec na inom väzníku skončí na jeho boku
     if (druh === 'vaznica') { const z = dosadnutie(m.prvky, typy, m.podlazia, p); p.z = z == null ? typ.v : z; }      // návrh výšky pri kreslení (pod krokvy, bez strechy na stenu); ďalej ju mení len používateľ
     if (za == null) za = p.rb == null && p.za || 0; delete p.za; if (p.rb == null && za > (typ.za || 0)) p.za = za;
     ids.push(id); prvky.push(p); }
@@ -45,7 +45,7 @@ export function navrhKrovu(druh, m, body, K, o, {pd, hl}) {
   return {prvky, ids, typy, chyba: () => (spocitaj()[0] || {}).chyba || null,
     platne() { const zle = new Set(spocitaj().filter(x => x.chyba).map(x => x.p.id)); return prvky.filter(p => !zle.has(p.id)); },      // miesta radu mimo strechy sa vynechajú
     popis(V) { const N = nove(V); if (!N.length) return ''; if (N[0].chyba && !body[1]) return N[0].chyba;
-      const sk = ukoncene ? ' · ukončí na sebe ' + ukoncene + ' ks' : '', za = ids.length === 1 && prvky.find(p => p.id === ids[0]).za; if (!body[1]) { const h = druh === 'vaznica' ? hreben(m.prvky, typy, m.podlazia, N[0].p) : null; return mm(dlzka(odcitaj(b, a))) + (h != null ? ' · od hrebeňa ' + mm(Math.abs(h)) : '') + (za ? ' · horný pás ' + mm(za) + ' za väzník' : '') + sk; }
+      const nosne = druh === 'vaznik' && predpona(typ.id) === 'V' ? [...new Set(['a', 'b'].map(k => nosnyPriKonci(m.prvky, typy, N[0].p, k)).filter(Boolean).map(q => (V.find(x => x.p.id === q.id) || {}).znacka))].filter(Boolean) : [], sk = (nosne.length ? ' · na ' + nosne.join(', ') : '') + (ukoncene ? ' · ukončí na sebe ' + ukoncene + ' ks' : ''), za = ids.length === 1 && prvky.find(p => p.id === ids[0]).za; if (!body[1]) { const h = druh === 'vaznica' ? hreben(m.prvky, typy, m.podlazia, N[0].p) : null; return mm(dlzka(odcitaj(b, a))) + (h != null ? ' · od hrebeňa ' + mm(Math.abs(h)) : '') + (za ? ' · horný pás ' + mm(za) + ' za väzník' : '') + sk; }
       const d = Math.abs(vektorovy(jednotkovy(odcitaj(b, a)), odcitaj(K, a))), zv = o.roz ? Math.round(d % o.roz) : 0;
       return N.filter(x => x.tvar).length + ' ks · ' + mm(d) + (o.koniec && zv >= hrubka && d > o.roz ? ' · posledné pole ' + mm(zv).slice(0, -3) : '') + sk; }};
 }

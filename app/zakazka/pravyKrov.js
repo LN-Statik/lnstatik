@@ -113,8 +113,8 @@ export function vyberKrovu({S, K}, W, zmiesane) {
   if (jeden) out.push(hodnota(druh === 'vaznica' ? 'Dĺžka' : 'Dĺžka × výška', mm(jeden.tvar.S[1] - jeden.tvar.S[0]) + (druh === 'vaznica' ? '' : ' × ' + mm((jeden.tvar.vrch || Math.max(...jeden.tvar.H.map(q => q[1]))) - (jeden.tvar.zU == null ? jeden.tvar.z0 : jeden.tvar.zU)))));
   if (jeden && druh === 'vaznik') out.push(...castPrepravy(S, jeden)); if (jeden && pred === 'V' && !viac && rozneSteny(jeden)) out.push(...castSchodu(S, jeden.typ, fn => S.zmen(M => { const t = M.typy.find(q => q.id === jeden.typ.id); if (t) fn(t); }), false));
   // námetok a nárožný: horný pás za nosným väzníkom má každý kus vlastný (prázdne = podľa typu); čo na nosnom nekončí, dá sa naň ukončiť
-  if (druh === 'vaznik' && (pred === 'N' || pred === 'PN')) { out.push(pole('Horný pás za väzník', spolocne(W, p => p.za == null ? null : p.za), 'mm', v => kazdy(p => { if (v == null) delete p.za; else p.za = v; }), {prazdne: true, min: 0, placeholder: typ ? mm(typ.za || 0) : ''}));
-    if (W.some(p => ukonceny(m, p))) out.push(tlacidlo('Ukončiť na nosnom väzníku', 'data-ukoncit', () => kazdy((p, M) => { const r = ukonceny(M, p); if (r) { p.b = r.b; if (r.rb == null) delete p.rb; else p.rb = r.rb; } }))); }
+  if (druh === 'vaznik' && (pred === 'N' || pred === 'PN')) { out.push(pole('Horný pás za väzník', spolocne(W, p => p.za == null ? null : p.za), 'mm', v => kazdy(p => { if (v == null) delete p.za; else p.za = v; }), {prazdne: true, min: 0, placeholder: typ ? mm(typ.za || 0) : ''})); }
+  if (druh === 'vaznik' && W.some(p => ukonceny(m, p))) out.push(tlacidlo('Ukončiť na nosnom väzníku', 'data-ukoncit', () => kazdy((p, M) => { const r = ukonceny(M, p); if (r) for (const k of ['a', 'b', 'ra', 'rb']) if (r[k] == null) delete p[k]; else p[k] = r[k]; })));
   if (jeden && (druh === 'vaznik' || druh === 'krov') && (viac || jeden.p.ra != null || jeden.p.rb != null)) out.push(...castKoncov(jeden, uprav));
   if (jeden && pred === 'GL') out.push(...castStitu(S, jeden));
   if (druh === 'vaznica') {
