@@ -13,7 +13,8 @@ export function zalozPlnu(m, prazdna) {
   if (V.length) t.klz = Math.round(Math.min(...V)); m.typy.push(t); return t.id;
 }
 export const tidVRade = (i, n, plna, prazdna) => n && i % n === 0 ? plna : prazdna;
-const zoradene = W => { const n = kolmy(jednotkovy(odcitaj(W[0].b, W[0].a))); return W.map(p => [skalar(odcitaj(p.a, W[0].a), n), p]).sort((x, y) => x[0] - y[0]).map(x => x[1]); };
+// rad od väzby, ktorá bola nakreslená prvá (v modeli je skôr), na druhý koniec
+const zoradene = W => { const n = kolmy(jednotkovy(odcitaj(W[0].b, W[0].a))), Z = W.map(p => [skalar(odcitaj(p.a, W[0].a), n), p]).sort((x, y) => x[0] - y[0]).map(x => x[1]); return Z.indexOf(W[0]) > (Z.length - 1) / 2 ? Z.reverse() : Z; };
 export function vzorRadu(W) {
   const T = zoradene(W).map(p => p.tid), rozne = [...new Set(T)]; if (rozne.length !== 2 || T[0] === T[1]) return null; const [plna, prazdna] = [T[0], T[1]], n = T.indexOf(plna, 1) < 0 ? T.length : T.indexOf(plna, 1);
   return T.every((t, i) => t === tidVRade(i, n, plna, prazdna)) ? {n, plna, prazdna} : null;

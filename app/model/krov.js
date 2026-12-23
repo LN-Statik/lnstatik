@@ -18,7 +18,7 @@ import {cleny} from './konceKrokiev.js';
 import {otvory} from './otvorStrechy.js';
 
 export const TYP_KROVU = {ks: 100, kv: 160, zarez: 30, kl: false, kls: 60, klv: 180, klz: 2000, klm: 0, tram: false, ts: 200, tv: 250, zmax: 0, kon: 'z', konv: 100, hrb: 'z', skos: false,
-  ham: false, hs: 100, hv: 160, hz: 2200, hd: false, stl: false, sts: 140, stv: 140, stp: 0, stx: 0, vzp: false, vs: 100, vv: 140, vzk: 's', vzh: 0, rmax: 0};
+  ham: false, hs: 100, hv: 160, hz: 2200, hd: false, stl: false, sts: 140, stv: 140, stp: 0, stx: 0, vzp: false, vs: 100, vv: 140, vzk: 's', vzh: 200, rmax: 0};
 export const KROKVICKA = {ks: 45, kv: 120, zarez: 0};      // nový typ krokvičky (KR, NK, UK) na väzníkoch
 export const TYP_VAZNICE = {s: 155, v: 185, stlpiky: false, ss: 160, sv: 160, prvy: 500, roz: 3500, pata: 0, nao: false, pasiky: false, ps: 100, pv: 130, pr: 700, prz: 0};
 const NULA = new Set(['klz', 'klm', 'zarez', 'prvy', 'pata', 'zmax', 'hz', 'stp', 'stx', 'vzh', 'rmax', 'prz']);      // hodnoty, ktoré smú byť 0
