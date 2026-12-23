@@ -79,11 +79,11 @@ export function prienik([P, Q], [R, S]) {
 }
 
 // chytenie pri kurzore: p = bod pod kurzorom, a = posledný bod (alebo null), typy = zapnuté druhy, obr(bod, z) → [x, y] px, mx, my = kurzor, px = dosah,
-// smer = smer kreslenia z bodu a pri orte / uhle (alebo null), ziskane = chytené body (pre predĺženie), smery = smery chytených hrán (pre rovnobežnosť), kolmoPrv = kolmica má prednosť pred rohom a stredom (väzník, krokva, väznica – roh kúsok vedľa by ich nakrivil)
-export function chyt(C, {p, a, typy, obr, mx, my, px, smer = null, ziskane = [], smery = [], kolmoPrv = false}) {
+// smer = smer kreslenia z bodu a pri orte / uhle (alebo null), ziskane = chytené body (pre predĺženie), smery = smery chytených hrán (pre rovnobežnosť), kolmoPrv = kolmica má prednosť pred rohom a stredom (väzník, krokva, väznica – roh kúsok vedľa by ich nakrivil), lenVSmere = smer je kolmica od hrany (kolmicaOdHrany): bod vedľa nej sa nechytá
+export function chyt(C, {p, a, typy, obr, mx, my, px, smer = null, ziskane = [], smery = [], kolmoPrv = false, lenVSmere = false}) {
   const vyskaH = (P, Q, z, t) => P[2] == null || Q[2] == null ? z : P[2] + (Q[2] - P[2]) * t;      // výška v mieste t hrany alebo jej predĺženia (šikmá hrana strechy)
-  const blizko = (X, z) => { const [sx, sy] = obr(X, z); return Math.hypot(sx - mx, sy - my); };
-  let naj = px, out = null; const kandidat = (X, z, druh, vod = []) => { const d = blizko(X, z); if (d < naj) { naj = d; out = {p: X, druh, vod, z}; } };
+  const blizko = (X, z) => { const [sx, sy] = obr(X, z); return Math.hypot(sx - mx, sy - my); }, mimoSmeru = X => lenVSmere && Math.abs((X[0] - a[0]) * smer[1] - (X[1] - a[1]) * smer[0]) > NA_HRANE;
+  let naj = px, out = null; const kandidat = (X, z, druh, vod = []) => { if (mimoSmeru(X)) return; const d = blizko(X, z); if (d < naj) { naj = d; out = {p: X, druh, vod, z}; } };
   const kolmo = () => { if (a && typy.kolmo) for (const [P, Q, z] of C.hrany) { const e = odcitaj(Q, P), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = ((a[0] - P[0]) * e[0] + (a[1] - P[1]) * e[1]) / L2;
     const K = t < 0 ? P : t > 1 ? Q : null, vonku = K && ziskane.some(g => Math.hypot(g[0] - K[0], g[1] - K[1]) < 1);      // mimo hrany len na predĺženie z chyteného konca
     if (t >= 0 && t <= 1 || vonku) { const X = [P[0] + e[0] * t, P[1] + e[1] * t]; if (Math.hypot(X[0] - a[0], X[1] - a[1]) >= 1) kandidat(X, vyskaH(P, Q, z, t), 'kolmo', vonku ? [[K, X]] : []); } } };
@@ -95,7 +95,7 @@ export function chyt(C, {p, a, typy, obr, mx, my, px, smer = null, ziskane = [],
     const f = Math.atan2(a[1] - s[1], a[0] - s[0]), al = Math.acos(r / d); for (const zn of [1, -1]) kandidat([s[0] + r * Math.cos(f + zn * al), s[1] + r * Math.sin(f + zn * al)], z, 'dotycnica'); }
   if (out) return out;
   if (typy.hrany) { let H = null, nh = px;
-    for (const [P, Q, z] of C.hrany) { const e = odcitaj(Q, P), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = Math.max(0, Math.min(1, ((p[0] - P[0]) * e[0] + (p[1] - P[1]) * e[1]) / L2)), X = [P[0] + e[0] * t, P[1] + e[1] * t], zX = vyskaH(P, Q, z, t), d = blizko(X, zX); if (d < nh) { nh = d; H = {P, Q, e, X, z, zX}; } }
+    for (const [P, Q, z] of C.hrany) { const e = odcitaj(Q, P), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = Math.max(0, Math.min(1, ((p[0] - P[0]) * e[0] + (p[1] - P[1]) * e[1]) / L2)), X = [P[0] + e[0] * t, P[1] + e[1] * t], zX = vyskaH(P, Q, z, t), d = blizko(X, zX); if (lenVSmere) { const Y = priesecnik(a, smer, P, e); if (!Y || blizko(Y, zX) >= px) continue; } if (d < nh) { nh = d; H = {P, Q, e, X, z, zX}; } }      // rovnobežná hrana kolmicu nepretne
     if (H) { const Y = a && smer ? priesecnik(a, smer, H.P, H.e) : null, tY = Y ? ((Y[0] - H.P[0]) * H.e[0] + (Y[1] - H.P[1]) * H.e[1]) / (H.e[0] * H.e[0] + H.e[1] * H.e[1]) : 0; return {p: Y || H.X, druh: 'hrany', vod: [], hrana: H.e, z: Y ? vyskaH(H.P, H.Q, H.z, tY) : H.zX}; } }
   if (typy.predlzenie && ziskane.length) for (const [P, Q, z] of C.hrany) for (const [K, D] of [[Q, P], [P, Q]]) {      // za koncom K (chytený), smerom od D
     if (!ziskane.some(g => Math.hypot(g[0] - K[0], g[1] - K[1]) < 1)) continue;
