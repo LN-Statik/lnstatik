@@ -2,11 +2,12 @@
 //   podlazia [{id, n, z (podlaha), h (vrch pomúrnice od podlahy)}] · hladiny [{id, n, vid, zam}] · prvky [stena | strecha]
 //   stena   {id, typ:'stena', pd, hl, a:[x,y], b:[x,y], t (hrúbka), v (vrch pomúrnice od podlahy), pom:{s, v} (šírka, výška pomúrnice), otvory (okná a dvere – model/otvory.js)}; s typom tid = drevená stena (model/typSteny.js, model/drevostena.js)
 //   strecha {id, typ:'strecha', pd, hl, body:[[x,y]…] (obrys = vonkajší líc stien), hrany:[{d:'sklon'|'stit', u (°), p? (vlastný presah strany)}], presah (spoločný), dz (výška roviny nad obrysom stien), uloz ('sp' | 'hp' | 'krokva' – čo na stene leží, model/odkvap.js)}
-//   typy [{id:'V1', t, hp, dp, di, pole, uzly?, pruty?}] – typy väzníkov (model/vaznik.js), {id:'K1'…}, {id:'P1'…} – priečne a pozdĺžne väzby krovu (model/krov.js) · vaznik {id, typ:'vaznik', pd, hl, a:[x,y], b:[x,y], tid} – tvar sa počíta zo strechy; väzba {typ:'krov', …}, väznica {typ:'vaznica', …, z (vrch nad vrchom stien)}, panel {typ:'panel', …, w} (zavetrovací väzník W, rebrík GL – model/panel.js) · ostatné druhy (stĺp…) model/prvky.js · rezivo {dl, rez, krok, uzol, vyska, prierezy} (model/delenie.js)
+//   typy [{id:'V1', t, hp, dp, di, pole, uzly?, pruty?}] – typy väzníkov (model/vaznik.js), {id:'K1'…}, {id:'P1'…} – priečne a pozdĺžne väzby krovu (model/krov.js) · vaznik {id, typ:'vaznik', pd, hl, a:[x,y], b:[x,y], tid} – tvar sa počíta zo strechy; väzba {typ:'krov', …}, väznica {typ:'vaznica', …, z (vrch nad vrchom stien)}, panel {typ:'panel', …, w} (zavetrovací väzník W, rebrík GL – model/panel.js) · ostatné druhy (stĺp…) model/prvky.js · rezivo {dl, rez, krok, uzol, vyska, prierezy} (model/delenie.js) · detaily? [zmenené a vlastné detaily spojov] (spoje/detaily.js), netreba? [[odkaz, odkaz]…] (miesta, kde spoj nemá byť) · vykresy {listy…} (model/vykresy/udaje.js) – len keď nejaké sú
 // Predvolené hodnoty sú tu na jednom mieste a v appke sa dajú zmeniť (pravý panel pri nástroji).
 // Vlastník: tento súbor; zvonka novyProjekt, doplnModel, PREDVOLENE, POMURNICE, noveId, platneCislo, menoPriecinka.
 import {platneZadanie} from './zadanie.js';
 import {platneVykresy} from '../model/vykresy/udaje.js';
+import {platneDetaily} from '../spoje/detaily.js';
 import {platnaPom} from '../model/pomurnica.js';
 import {uprat} from '../model/strecha.js';
 import {jeKresba, platnaKresba} from '../model/kresba.js';
@@ -35,6 +36,7 @@ export function doplnModel(p) {
   m.typy = platneTypy(m.typy); platneSteny(m); m.prvky = m.prvky.filter(x => !JE_KROV(x.typ) || platnyKrov(x)).filter(x => !PRVKY.has(x.typ) || PRVKY.get(x.typ).platny(x));
   m.rezivo = platneRezivo(m.rezivo);      // sklad reziva a prepravná výška (provizórne v projekte)
   m.zadanie = platneZadanie(m.zadanie);      // údaje karty Projekt (stavba, sneh, vietor, zaťaženia, skladby)
+  if (m.detaily) m.detaily = platneDetaily(m.detaily); if (m.netreba) m.netreba = (Array.isArray(m.netreba) ? m.netreba : []).filter(k => Array.isArray(k) && k.length > 1 && k.every(r => typeof r === 'string'));      // spoje: zmenené a vlastné detaily, miesta bez spoja
   if (m.vykresy) m.vykresy = platneVykresy(m.vykresy);
   if (!Array.isArray(m.hladiny) || !m.hladiny.length) m.hladiny = [{id: 'h1', n: 'Hladina 1', vid: true, zam: false}];
   m.hladiny.forEach(x => { x.tlac = x.tlac !== false; x.prieh = Number.isFinite(x.prieh) ? Math.max(0, Math.min(90, Math.round(x.prieh))) : 0; });      // vlastnosti hladiny: tlač, priehľadnosť (%)

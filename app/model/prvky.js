@@ -15,6 +15,7 @@ import {KOMIN} from './komin.js';
 import {STROP, OTVOR_STROPU} from './strop.js';
 import {STRESNE_OKNO} from './stresneOkno.js';
 import {PRUT} from './prut.js';
+import {SPOJ} from './spoj.js';
 
-export const VLASTNE = [STLP, NOSNIK, KOMIN, STROP, OTVOR_STROPU, STRESNE_OKNO, PRUT];
+export const VLASTNE = [STLP, NOSNIK, KOMIN, STROP, OTVOR_STROPU, STRESNE_OKNO, PRUT, SPOJ];
 export const PRVKY = new Map(VLASTNE.map(x => [x.typ, x]));

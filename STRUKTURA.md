@@ -175,4 +175,19 @@ server/                     STARÝ server (frozen) – drží databázu projekto
 - **Relácia:** token len v pamäti karty (sessionStorage), na serveri len odtlačok; 12 h najviac, 2 h nečinnosť; zamietnutie zariadenia ju ukončí.
 - **Projekty:** obrazovka → volaj('/projekty') → server overí reláciu v jadre → projekty.js číta databázu projektov.
 
-app/spoje/symboly.js   symboly spojov pre ľavú lištu (zatiaľ kostra – zloženie a pravidlá prídu zo servera)
+## Spoje (`SPOJE.md`)
+```
+app/model/spoj.js          prvok spoj: kód + drevá, ktoré spája (ide s nimi pri posune, kópii aj zrkadlení)
+app/spoje/
+  sluzba.js                JEDINÝ vchod k výpočtu (Promise, samostatné vlákno, záloha na hlavnom)
+  detaily.js               knižnica detailov: kód, názov, obsah; zmena kódu, ďalšie číslo, „taký už máš“
+  diely.js                 prostriedky (uholníky, strmene, skrutky, kotvy…): názov a rozmery
+  znacky.js                tvary značiek – jeden zdroj pre stĺpec, plochu aj výkres
+  symboly.js               značka ako obrázok pre ľavý stĺpec
+  hladanie.js              čo je pod myšou, čo je rovnaké, čo chýba a nesedí (hlavné vlákno, do 1 ms)
+  polohy.js                kde sa značky nakreslia: po svojom dreve, bez prekrytia
+  zvyky.js                 čo dáva používateľ na aké miesto (tento počítač)
+  vypis.js                 počty detailov a materiálu
+  vypocet/                 ── KNOW-HOW (neskôr server): index · worker · kusy · dotyky · miesta · kovanie · plechy · tyce · rady · sedi · navrh · naco · priestor
+api/test/spoje.test.mjs    test spojov (vymyslené modely: spoje-modely.mjs)
+```

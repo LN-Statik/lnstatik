@@ -10,6 +10,7 @@ import {sirkaTextu} from './kresbaTvary.js';
 import {PRVKY} from './prvky.js';
 import {obratCasti} from './castiSteny.js';
 import {jeOtvor, rozlozOtvor, premenOtvor} from './otvory.js';
+import {spojeDriev} from './spoj.js';
 
 const RAD = Math.PI / 180, r = v => Math.round(v * 1000) / 1000 + 0;      // tisícina mm – otočené prvky ostanú presne napojené
 export const posunT = ([dx, dy]) => ({uhol: 0, f: p => [r(p[0] + dx), r(p[1] + dy)]});
@@ -41,7 +42,7 @@ function text(p, T) {
   p.body[0] = T.f(roh(...zac)); p.u = r(u);
 }
 export function premen(prvky, ids, T) {
-  const cele = new Set(ids.map(id => jePlocha(id) ? rozlozPlochu(id).strecha : id)), kusy = ids.filter(jePom).map(rozlozId).filter(k => !cele.has(k.stena));
+  const cele = new Set(ids.map(id => jePlocha(id) ? rozlozPlochu(id).strecha : id)), kusy = ids.filter(jePom).map(rozlozId).filter(k => !cele.has(k.stena)); spojeDriev(prvky, cele).forEach(id => cele.add(id));      // spoj ide so svojimi drevami
   for (const p of prvky) {
     if (!cele.has(p.id)) continue; const V = PRVKY.get(p.typ);
     if (p.typ === 'stena') stena(p, T);
