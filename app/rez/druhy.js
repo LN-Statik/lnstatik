@@ -36,10 +36,10 @@ function uchopyPasu(x, p, usek = null) {      // usek = len úchopy jedného kus
   if (usek == null) return out; const [a, b] = [C[usek], C[usek + 1]].map(q => q ? q[0] : null); return a == null || b == null ? out : out.filter(q => q.s >= a - 1 && q.s <= b + 1);
 }
 // výška lomu: horný pás = o koľko nižšie ako strecha, dolný = o koľko vyššie ako uloženie
-export const lomuV = (x, q) => { const C = x.tvar[PASY[q.pas].C]; return q.pas === 'hp' ? vyskaV(x.tvar.Rh, q.s) - vyskaV(C, q.s) : vyskaV(C, q.s) - x.tvar.z0; };
+export const lomuV = (x, q) => { const C = x.tvar[PASY[q.pas].C]; return q.pas === 'hp' ? vyskaV(x.tvar.Rh, q.s) - vyskaV(C, q.s) : vyskaV(C, q.s) - vyskaV(x.tvar.Gz, q.s); };
 // lom, ktorý po úprave leží na priamke a z oboch strán je rovnako vysoké drevo, zmizne – kusy sú zasa jedno rezivo (22. 12. používateľ); nový, práve vložený lom ostane
 function bezZbytocnych(x, pas, L, vysky, novy) {
-  const {Rh: R, z0, W: {N}} = x.tvar, C = x.tvar[PASY[pas].C], sF = f => N[0] + f * (N[1] - N[0]), z = (s, d) => pas === 'hp' ? vyskaV(R, s) - Math.max(0, d) : z0 + d, zaklad = [C[0][0], ...(pas === 'hp' ? R.map(p => p[0]).filter(s => s > C[0][0] + 1 && s < C[C.length - 1][0] - 1) : []), C[C.length - 1][0]];
+  const {W: {N}} = x.tvar, R = x.tvar[pas === 'hp' ? 'Rh' : 'Gz'], C = x.tvar[PASY[pas].C], sF = f => N[0] + f * (N[1] - N[0]), z = (s, d) => vyskaV(R, s) + (pas === 'hp' ? -Math.max(0, d) : d), zaklad = [C[0][0], ...R.map(p => p[0]).filter(s => s > C[0][0] + 1 && s < C[C.length - 1][0] - 1), C[C.length - 1][0]];
   const vys = f => { const q = (vysky || []).filter(k => f > k[0] && f < k[1]).pop(); return q ? q[2] : x.typ[pas]; };
   for (let i = 0; i < L.length; i++) { const [f, d] = L[i], s = sF(f); if (novy != null && Math.abs(f - novy) < 1e-9) continue; const naZaklade = zaklad.some(q => Math.abs(q - s) <= 1), B = [...zaklad.filter(q => !L.some(k => Math.abs(sF(k[0]) - q) <= 1)).map(q => [q, z(q, 0)]), ...L.map(([g, e]) => [sF(g), z(sF(g), e)])].sort((a, b) => a[0] - b[0]), j = B.findIndex(p => Math.abs(p[0] - s) < 1e-6), a = B[j - 1], b = B[j + 1];
     if (naZaklade ? d : !a || !b || Math.abs(a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0]) - B[j][1]) > 1 || vys((f + (a[0] - N[0]) / (N[1] - N[0])) / 2) !== vys((f + (b[0] - N[0]) / (N[1] - N[0])) / 2)) continue; L.splice(i, 1); i = -1; }
@@ -55,7 +55,7 @@ function zmenPas(m, x, q, s, z, chytit) {
   const D = PASY[q.pas], t = typVModeli(m, x), {N} = x.tvar.W;
   if (q.kon != null) { if (!x.tvar.presah) return false; const okraj = q.kon ? x.tvar.R[x.tvar.R.length - 1][0] : x.tvar.R[0][0]; nastavPresah(t, x, q.pas, q.kon, Math.abs(s - okraj) <= chytit && (q.pas === 'hp' || (m.prvky.find(p => p.typ === 'strecha' && p.pd === x.p.pd) || {}).uloz === 'sp') ? null : Math.round(q.kon ? s - N[1] : N[0] - s)); return true; }
   s = Math.max(q.od + 50, Math.min(q.po - 50, s)); if (!(s > q.od && s < q.po)) return false;
-  let d = q.pas === 'hp' ? vyskaV(x.tvar.Rh, s) - (vyskaV(x.tvar.H, q.s) + z - q.z) : vyskaV(x.tvar.G, q.s) + z - q.z - x.tvar.z0; if (Math.abs(d) <= chytit) d = 0; d = Math.round(q.pas === 'hp' ? Math.max(0, d) : d);
+  let d = q.pas === 'hp' ? vyskaV(x.tvar.Rh, s) - (vyskaV(x.tvar.H, q.s) + z - q.z) : vyskaV(x.tvar.G, q.s) + z - q.z - vyskaV(x.tvar.Gz, s); if (Math.abs(d) <= chytit) d = 0; d = Math.round(q.pas === 'hp' ? Math.max(0, d) : d);
   const L = (x.typ[D.lomy] || []).slice(), i = q.lom ? vlastnyLom(x, q.pas, q.s) : -1; if (i >= 0) L.splice(i, 1); const je = vlastnyLom({...x, typ: {[D.lomy]: L}}, q.pas, s); if (je >= 0) L.splice(je, 1); L.push([fZ(x, s), d]);
   // prvé zdvihnutie dolného pásu: na krajných stenách ostane ležať (lom na vnútornom okraji pomúrnice), dvíha sa až medzi nimi
   if (q.pas === 'dp' && d && !(x.typ.dl || []).length && x.tvar.opory.length > 1) { const O = x.tvar.opory, l = Math.min(...O.map(o => o.s1)), p = Math.max(...O.map(o => o.s0)); if (s > l + 50 && s < p - 50) L.push([fZ(x, l), 0], [fZ(x, p), 0]); }
