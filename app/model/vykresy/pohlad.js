@@ -10,6 +10,7 @@ import {em} from './pismo.js';
 import {cesta, zmensi, spoj, kruznica, obdlznik} from './tvary.js';
 import {vzhladKusu} from './styl.js';
 import {tvaryKresby, textNaPapieri, zModelu} from './kresbaListu.js';
+import {maSpoje, tvarySpojov} from './spoje.js';
 import {MIERKY, PREDVOLENE} from './udaje.js';
 
 const r2 = v => Math.round(v * 1000) / 1000;
@@ -40,6 +41,7 @@ export function tvaryPohladu(Z, V, v) {
     if (k.znacka) for (const z of znackyVazby(k.znacka, G.krov, {vp, od: 0.8 * m, okraj: 1.2 * m})) T.push(...textNaPapieri(z, m, {rez: 600}));
     else if (k.kresba) { const [q, s] = zModelu(k.kresba, m, V, styl === 'cb'); T.push(...tvaryKresby(q, m, {...s, pomocne: slabe.get(q.id)})); }
     else T.push(...vzhladKusu(k, m, styl, V.ciary)); }
+  if (v.druh === 'podorys' && maSpoje(Z, v.pd)) { druhy.add('spoj'); if (!skry.has('spoj')) T.push(...tvarySpojov(Z, v, styl)); }
   return {T: zmensi(T, m), druhy, G};
 }
 // tvary navrchu (nad výrezom): kóty uzlov, značky detailov, rámik výrezu
