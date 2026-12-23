@@ -41,7 +41,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP}) {
   const ikSp = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'spoje', title: 'Spoje – vezmi značku zo stĺpca; ukáž drevá a klikni; Enter = aj na rovnakých miestach; Tab = iná dvojica pri myši; Shift + klik = ešte ďalšie drevo', onclick: () => prepni('spoje')}, ikonaK('spoje', 17));
   const ikRoz = h('button', {trieda: 'lp-hl lp-sir', type: 'button', 'data-siroka': '', onclick: () => { siroka = !siroka; kresli(); }}, ikonaK('dalej', 12));
   const vysuv = h('div', {trieda: 'lp-vys', hidden: true}, karty, telo), stlpec = stlpecSpojov({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP});
-  function prepni(k) { otvorena = rezim !== k || !otvorena; const iny = rezim !== k; rezim = k; if (!iny) return kresli(); if (k === 'model' && K.aktivny() === 'spoj') K.nastroj('vyber'); SP.nastav({zapnute: k === 'spoje'}); }      // zmena režimu lištu prekreslí sama (ozve sa stav spojov)
+  function prepni(k) { otvorena = rezim !== k || !otvorena; const iny = rezim !== k; rezim = k; if (!iny) return kresli(); if (k === 'model' && K.aktivny() === 'spoj') K.nastroj('vyber'); SP.nastav({zapnute: k === 'spoje'}); if (k !== 'spoje') kresli(); }
   const prvok = h('aside', {trieda: 'lp'}, h('div', {trieda: 'lp-hore'}, ikHl, ikSp, ikRoz), h('i', {trieda: 'lp-odd'}), cipy, vysuv, stlpec.prvok);
   ['pointerdown', 'wheel'].forEach(t => prvok.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
   const m = () => S.p.model;
@@ -144,6 +144,6 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP}) {
     // pod záložkami podlažie, pre ktoré karta platí (ako na schválenej ukážke)
     vymen(telo, karta === 'podlazia' ? podlazia() : [h('div', {trieda: 'lp-ctx'}, 'podlažie ', h('b', {}, Z.podlazie().n)), karta === 'prvky' ? prvky() : hladiny()]);
   }
-  S.naZmenu(kresli); Z.naZmenu(kresli); K.naZmenu(kresli); SP.naZmenu(kresli); kresli();
+  S.naZmenu(kresli); Z.naZmenu(kresli); K.naZmenu(kresli); SP.naZmenu(() => { if (rezim === 'spoje') kresli(); }); kresli();      // spoje spočítané v pozadí lištu modelu neprekresľujú
   return {prvok, spoje() { if (rezim !== 'spoje') prepni('spoje'); }};
 }

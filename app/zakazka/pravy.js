@@ -187,11 +187,12 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
     return out;
   }
 
+  let oSpojoch = false;      // panel ukazuje spoje; inak sa po ich výpočte v pozadí neprekresľuje – tlačidlo by sa vymenilo pod kurzorom a klik by sa stratil
   function kresli() {
     if (prvok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;      // nerušiť písanie
     const n = K.aktivny(), ids = K.vybrane(), miesto = SP.st.miesto && SP.V().miesta.find(g => g.id === SP.st.miesto), obsah = n === 'stena' ? nastrojStena() : n === 'dstena' ? nastrojDrevenej({S, K, Z, REF, naSkladbu}) : n === 'strecha' ? nastrojStrecha() : JE_KROV(n) ? nastrojKrovu({S, K, Z}, n) : NAZOV_KRESBY[n] ? nastrojKresba(n) : NASTROJE_PRVKOV[n] && NASTROJE_PRVKOV[n].panel ? [NASTROJE_PRVKOV[n].nadpis ? nadpis(...NASTROJE_PRVKOV[n].nadpis(K.moznosti[n], S.p.model)) : nadpis(vsetkyNastroje().find(x => x.k === n).n), ...NASTROJE_PRVKOV[n].panel({...ctx(), o: K.moznosti[n]})] : ids.length ? vyber(ids) : miesto ? [nadpis('Miesto'), ...panelMiesta(ctx(), miesto)] : null;
-    prvok.hidden = !obsah; if (obsah) prvok.replaceChildren(...obsah.filter(Boolean));
+    oSpojoch = n === 'spoj' || !!miesto || ids.some(id => (S.p.model.prvky.find(p => p.id === id) || {}).typ === 'spoj'); prvok.hidden = !obsah; if (obsah) prvok.replaceChildren(...obsah.filter(Boolean));
   }
-  prvok.addEventListener('obnov', kresli); K.naZmenu(kresli); S.naZmenu(kresli); Z.naZmenu(kresli); SP.naZmenu(kresli); kresli();
+  prvok.addEventListener('obnov', kresli); K.naZmenu(kresli); S.naZmenu(kresli); Z.naZmenu(kresli); SP.naZmenu(() => { if (oSpojoch || SP.st.miesto) kresli(); }); kresli();
   return {prvok};
 }

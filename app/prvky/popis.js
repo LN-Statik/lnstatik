@@ -21,7 +21,8 @@ function poslednaPrva(L) { if (L[0].c === 'otvor' && posledna !== 'preklad') ret
 function navrh(c, body, K) {
   if (!body.length) { const L = kandidati(c), kluc = L.map(x => x.id + x.c).join(); if (!K0 || K0.kluc !== kluc) K0 = {kluc, L: c.pohlad === '2d' ? poslednaPrva(L) : L, i: 0}; const e = K0.L[K0.i], t = e.id && oznacovac(c.m)(e), h = c.pohlad === '3d' && e.id && c.zasahy()[0]; return {ids: [], nad: e.id, bod: (h ? h.bod : K).slice(0, 2).map(Math.round), popis: (t ? t.split('\n')[0] : 'vlastný text') + (L.length > 1 ? ' · Tab' : '')}; }
   const a = body[0], e = K0 ? K0.L[K0.i] : VLASTNY; if (!e.id) return {pisat: true, popis: 'vlastný text'};
-  const o = {...c.K.moznosti.kresba}, t = oznacovac(c.m)({...e, k: c.o.kratky}), P = c.m.prvky.filter(p => jeKresba(p) && p.pd === c.pd.id && c.Z.viditelny(p, 'text')), mm = c.naMm(ZAROVNAJ), X = K.slice(0, 2);
+  const o = {...c.K.moznosti.kresba}; delete o.vypln;      // výplň majú len uzavreté tvary
+  const t = oznacovac(c.m)({...e, k: c.o.kratky}), P = c.m.prvky.filter(p => jeKresba(p) && p.pd === c.pd.id && c.Z.viditelny(p, 'text')), mm = c.naMm(ZAROVNAJ), X = K.slice(0, 2);
   for (const i of [0, 1]) { const q = P.filter(p => p.typ === 'popis').map(p => p.body[1][i]).filter(v => Math.abs(v - X[i]) < mm).sort((p, q) => Math.abs(p - X[i]) - Math.abs(q - X[i]))[0]; if (q != null) X[i] = q; }
   const k = volneMiesto({a, K: X, t, vp: o.vp, prekazky: prekazkyKresby(P)}).map(Math.round), id = noveId(c.m.prvky, 't');
   return {prvky: c.m.prvky.concat([{id, typ: 'popis', pd: c.pd.id, hl: c.hl.id, ...o, body: [a, k], t, e: {id: e.id, c: e.c, ...(c.o.kratky ? {k: true} : {})}, ...(c.pohlad === '3d' ? {v3d: true} : {})}]), ids: [], nad: e.id, hotovo: true, popis: CASTI[e.c] + (K0.L.length > 1 ? ' · Tab' : '')};
