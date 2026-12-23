@@ -7,7 +7,7 @@ import {osadStrechu} from '../../app/model/odkvap.js';
 import {novyProjekt, doplnModel, PREDVOLENE} from '../../app/projekt/model.js';
 import {navrhKrovu, navrhKlikom} from '../../app/zakazka/kreslenieKrovu.js';
 import {kridloTu, nosneKridel, ponukaRadu, ponukaValby, ponukaRovnakych} from '../../app/zakazka/ponukyKrovu.js';
-import {odRohu, kolmicaOdHrany} from '../../app/zakazka/prichytenie.js';
+import {odRohu, kolmicaOdHrany, chyt} from '../../app/zakazka/prichytenie.js';
 import {akoNaposledy, zapamatajKrov} from '../../app/zakazka/pamatKrovu.js';
 import {TVARY, nahoda, steny, ccw} from './domy.mjs';
 import {kontrolaVaznikov} from '../../app/model/kontrolaVaznikov.js';
@@ -31,6 +31,8 @@ const druhy = (m, ids) => { const c = {}; m.prvky.filter(p => ids ? ids.includes
 }
 { // kolmica od hrany, na ktorej kus začal: kurzor blízko nej = presný smer, inak nič
   const H = [[[0, 0], [10000, 0], 0], [[0, 0], [0, 8000], 0]], px = X => Math.hypot(X[0] - K[0], X[1] - K[1]) / 20; let K = [2090, 3000]; chk('kolmica: blízko kolmice', kolmicaOdHrany(H, [2000, 0], K, px, 12).join() === '0,1' || kolmicaOdHrany(H, [2000, 0], K, px, 12).map(Math.abs).join() === '0,1'); K = [2900, 3000]; chk('kolmica: šikmý kus ostane šikmý', kolmicaOdHrany(H, [2000, 0], K, px, 12) === null); K = [3000, 40]; chk('kolmica: v rohu platí hrana, ku ktorej je kurzor bližšie', kolmicaOdHrany(H, [0, 0], K, px, 12)[0] === 1); chk('kolmica: bod mimo hrán', kolmicaOdHrany(H, [2000, 500], [2000, 3000], px, 12) === null);
+  // stred cudzej hrany 5 px vedľa kolmice kus nenakriví (tak vznikli námetky krivé o 4,3°); bod presne na kolmici sa chytí a bez kolmice platí chytanie ako doteraz
+  const obr = q => [q[0] / 20, q[1] / 20], C = {body: [[2100, 3000, 0, 'stredy'], [2000, 3100, 0, 'koncove']], hrany: [], kruhy: []}, o = {a: [2000, 0], typy: {stredy: true, koncove: true}, obr, mx: 100, my: 150, px: 12, p: [2000, 3000]}; chk('kolmica: bod vedľa nej kus nenakriví', chyt({...C, body: [C.body[0]]}, {...o, smer: [0, 1], lenVSmere: true}) === null); chk('kolmica: bod na nej sa chytí', (chyt(C, {...o, smer: [0, 1], lenVSmere: true}) || {p: []}).p.join() === '2000,3100'); const N45 = {body: [], hrany: [[[2045, 0], [2045, 5000], 0]], kruhy: []}, PNh = {body: [], hrany: [[[0, 1000], [4000, 5000], 0]], kruhy: []}, oh = {...o, typy: {hrany: true}, mx: 101.5, smer: [0, 1], lenVSmere: true, p: [2030, 3000]}, rn = chyt(N45, oh), rp = chyt(PNh, oh); chk('kolmica: krokvička tesne vedľa námetku sa naň nenakriví', rn === null || Math.abs(rn.p[0] - 2000) < 1, rn); chk('kolmica: na šikmej hrane skončí v jej priesečníku', rp && rp.p.map(Math.round).join() === '2000,3000', rp); chk('kolmica: bez nej sa chytá ako doteraz', (chyt(C, o) || {p: []}).p.join() === '2100,3000' || (chyt(C, o) || {p: []}).p.join() === '2000,3100');
 }
 { // celý rad: valba od steny, štít zarovno s okrajom presahu, L po kút, nič dvakrát
   const m = dom(obd(13000, 9600), [25, 25, 25, 25]), P = rad(m, [4200, 3300], V({odValby: 2010})), X = P.prvky.filter(p => P.ids.includes(p.id)).map(p => p.a[0]); chk('rad: valba od steny na oboch koncoch', X[0] === 2010 && X[X.length - 1] === 10990 && X.length === 10, X); chk('rad: text ponuky', P.text.replace(/\u00a0/g, ' ') === 'Celý rad: 10 väzníkov po 1 000 · prvý 2 010 od steny', P.text); chk('rad: ponuka model nemení', !m.prvky.some(p => p.tid) && !m.typy.length);
