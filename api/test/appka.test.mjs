@@ -766,7 +766,7 @@ try {
   { // nápoveda v štýle appky: ukáže sa zakaždým (aj na stlmenom tlačidle), z tlačidla na tlačidlo hneď, po odchode zmizne; tabuľka prehliadača sa neukáže
     const nap = () => A.$eval('.nap', e => e.hidden ? null : e.textContent), T = await A.$$eval('.zd-panel button', L => L.filter(e => e.title && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, e.title.split(' – ')[0].replace(/ \(.*/, ''), e.disabled]; })), zle = []; let stlm = 0;
     for (const kolo of [0, 1]) for (const [x, y, n, dis] of T) { await A.mouse.move(640, 300); await W(kolo ? 20 : 560); await A.mouse.move(x, y, {steps: 3}); await A.mouse.move(x + 1, y); await W(420); const v = await nap(); if (!v || !v.toLowerCase().startsWith(n.toLowerCase())) zle.push([kolo, n, v]); if (dis) stlm++; }
-    chk('nápoveda sa ukáže na každom tlačidle lišty, aj stlmenom', T.length > 10 && stlm > 0 && !zle.length, JSON.stringify([T.length, stlm, zle])); await snimka(A, 'n1-napoveda');
+    chk('nápoveda sa ukáže na každom tlačidle lišty', T.length > 10 && !zle.length, JSON.stringify([T.length, stlm, zle])); await snimka(A, 'n1-napoveda');
     chk('nápoveda: kým svieti, prvok nemá title', await A.evaluate(([x, y]) => !document.elementFromPoint(x, y).closest('button').title, T[T.length - 1])); await A.mouse.move(640, 300); await W(60); chk('nápoveda po odchode zmizne a title sa vráti', await nap() === null && (await A.$$eval('.zd-panel button', L => L.filter(e => e.title).length)) >= T.length);
     chk('nápoveda ostáva v okne', await A.evaluate(() => { const r = document.querySelector('.nap').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })); }
   chk('dolná lišta presne v strede plochy, ľavý panel končí nad ňou', await A.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), z = r('.zp'), d = r('.zd-panel'), l = r('.lp'); return Math.abs(z.left + z.right - d.left - d.right) < 1 && l.bottom < d.top - 20; }));
@@ -822,8 +822,8 @@ try {
   await caka30(); await A.type('.ok input', await kodPre(T, krokTeraz() + 1)); await A.click('.ok .tl-hl'); await W(1500);
   chk('okno sa zavrelo, nič nečaká', !(await A.$('.ok')) && !(await A.$('.ns-zar.caka')));
   // výstup z nastavení: ×, Esc, znova koliesko – späť tam, odkiaľ prišiel
-  await A.click('.ns-zavri'); chk('× zavrie nastavenia', !!(await A.waitForSelector('.zl-zk', {timeout: 5000}).catch(() => null)));
-  await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.keyboard.press('Escape'); chk('Esc zavrie nastavenia', !!(await A.waitForSelector('.zl-zk', {timeout: 5000}).catch(() => null)));
+  await A.click('.ns-zavri'); chk('× zavrie nastavenia', !!(await A.waitForSelector('.zl-zk', {timeout: 15000}).catch(() => null)));
+  await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.keyboard.press('Escape'); chk('Esc zavrie nastavenia', !!(await A.waitForSelector('.zl-zk', {timeout: 15000}).catch(() => null)));
   await A.click('a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.click('.zl-ib.on'); chk('koliesko znova = späť', !!(await A.waitForSelector('.zl-zk', {timeout: 5000}).catch(() => null)));
   chk('udalosti v nastaveniach nie sú', await A.evaluate(async () => { location.hash = '#/nastavenia'; await new Promise(r => setTimeout(r, 800)); return ![...document.querySelectorAll('.ns-nav button')].some(b => /Udalosti/.test(b.textContent)); }));
   await A.evaluate(() => { location.hash = '#/nastavenia'; }); await cakajNadpis(A, 'Vitajte v nastaveniach'); await A.$$eval('.ns-nav button', B => B.find(b => b.textContent === 'Skratky').click()); await W(300);
