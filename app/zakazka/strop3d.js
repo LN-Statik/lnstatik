@@ -5,6 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {dosky} from './doska.js';
 import {textNaPloche} from './text3d.js';
 import {rozmerOtvoru} from '../model/strop.js';
+import {popisStropu} from '../model/znackyPrvkov.js';
 import {tvar, klucDreva} from './tvary.js';
 
 const M = 0.001, NAPIS = {vp: 220, farba: 0xD9C6A3, nad: 100};
@@ -24,5 +25,5 @@ export function kresliStropy(c) {
     if (!v2d && x.otvory && x.typ.zaklop && c.viditelny(x.p, 'opl')) { const D = [x.p.body, x.otvory.map(rozmerOtvoru), vrch, vrch + x.typ.zaklop]; c.pridaj(c.daj('k' + JSON.stringify(D), () => tvar(doska(...D))), vyb ? MAT.vyberPom : MAT.opl, vyb ? HRANA.vyberDreva : HRANA.opl, id, x.p, druh); }
     if (x.plocha) { const {B, z} = x.plocha, [T, kriz] = c.daj('p' + JSON.stringify([B, z]), () => [tvar({plochy: rovina(B, z), ciary: B.flatMap((a, i) => ciara(a, B[(i + 1) % B.length], z))}), tvar({ciary: [...ciara(B[0], B[2], z), ...ciara(B[1], B[3], z)]})]);
       c.pridaj(T, vyb ? MAT.vyberOtvoru : MAT.dvere, vyb ? HRANA.vyber : zly ? HRANA.kolizia : nad ? HRANA.nad : HRANA.otvor, id, x.p, druh); c.pridaj(kriz, null, vyb ? HRANA.vyber : HRANA.symbol, id, x.p, druh); }
-    if (v2d && x.popis) { let f = Math.atan2(x.popis.u[1], x.popis.u[0]); if (f > Math.PI / 2 + 1e-6) f -= Math.PI; else if (f <= -Math.PI / 2 + 1e-6) f += Math.PI; const q = {p: [x.popis.p[0] + Math.sin(f) * NAPIS.vp / 2, x.popis.p[1] - Math.cos(f) * NAPIS.vp / 2], t: x.popis.t, vp: NAPIS.vp, u: f, zar: 'stred'}; c.objekt(c.daj('z' + JSON.stringify([q, vrch]), () => textNaPloche(q, vrch + NAPIS.nad, NAPIS.farba))); } }
+    const q = v2d && popisStropu(x, NAPIS); if (q) c.objekt(c.daj('z' + JSON.stringify([q, vrch]), () => textNaPloche(q, vrch + NAPIS.nad, NAPIS.farba))); }
 }

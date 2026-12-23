@@ -8,9 +8,9 @@ const CIARKY = [1.6, 0.8];      // mm: vzor čiarkovanej
 const KRIZ_OD = 1.2;      // mm na papieri: menší prierez dreva sa neprekrižuje (splynul by)
 const TRIEDY = {      // trieda: [výplň | null, farba čiary, hrúbka 0 | 1 | 2]
   cb: {stena: ['#FFFFFF', '#000000', 1], stenaRez: ['#D9D9D9', '#000000', 1], pom: ['#E3E3E3', '#000000', 0], pomRez: ['#FFFFFF', '#000000', 1], teleso: ['#FFFFFF', '#000000', 0], telesoRez: ['#D9D9D9', '#000000', 1],
-    drevo: ['#FFFFFF', '#000000', 0], drevoHl: ['#FFFFFF', '#000000', 1], drevoRez: ['#FFFFFF', '#000000', 1], spoj: [null, '#000000', 0], strecha: [null, '#000000', 0]},
+    drevo: ['#FFFFFF', '#000000', 0], drevoHl: ['#FFFFFF', '#000000', 1], drevoRez: ['#FFFFFF', '#000000', 1], spoj: [null, '#000000', 0], strecha: [null, '#000000', 0], otvor: [null, '#000000', 0]},
   farba: {stena: ['#F0F2F5', '#4B5663', 1], stenaRez: ['#D5DAE1', '#2F3742', 1], pom: ['#CFC8BE', '#6A6257', 0], pomRez: ['#CFC8BE', '#4E473D', 1], teleso: ['#EEF0F2', '#4B5663', 0], telesoRez: ['#D5DAE1', '#2F3742', 1],
-    drevo: ['#F1DDB8', '#6B4F2A', 0], drevoHl: ['#F6E7CC', '#5B4426', 1], drevoRez: ['#E7C894', '#5B4426', 1], spoj: [null, '#5B4426', 0], strecha: [null, '#7488A3', 0]},
+    drevo: ['#F1DDB8', '#6B4F2A', 0], drevoHl: ['#F6E7CC', '#5B4426', 1], drevoRez: ['#E7C894', '#5B4426', 1], spoj: [null, '#5B4426', 0], strecha: [null, '#7488A3', 0], otvor: [null, '#2F3742', 0]},
 };
 
 export function vzhladKusu(k, m, styl, ciary) {

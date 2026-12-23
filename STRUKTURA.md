@@ -98,7 +98,7 @@ app/
     vykaz.js                výkaz reziva z modelu
     cislovanie.js           značky ako na výkresoch: rovnaký tvar = jedna značka, opačné úkosy .1 / .2, iný tvar = ďalšie číslo
     znacky.js               miesto značky väzby v pôdoryse (mimo stien a krížení)
-    znackyVazby.js          texty značiek väzby (V1, V1a / V1b) – plocha aj výkresy
+    znackyPrvkov.js         texty v pôdoryse: značka väzby (V1, V1a / V1b), steny (AW01), popis stropu – plocha aj výkresy · znackaOtvoru.js značka okna a dverí
     hranyStrechy.js         hrany strešných rovín s výškou (prichytenie, pôdorys na výkrese)
     panel.js                panely v rovine strechy: zavetrovací väzník W, rebrík GL
     pasy.js                 lomené čiary pásov a orezanie dreva medzi ne

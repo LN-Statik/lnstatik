@@ -5,12 +5,12 @@ import {dosky} from './doska.js';
 import {tvar, klucDreva} from './tvary.js';
 import {textNaPloche} from './text3d.js';
 import {farbaCiary, lomena} from './ciary.js';
-import {znackyVazby} from '../model/znackyVazby.js';
+import {znackyVazby} from '../model/znackyPrvkov.js';
 import {deleniePasov} from '../model/delenie.js';
 
 const M = 0.001, BEZ_TVARU = 200;      // mm: polovica štvorca, ktorý ukazuje prvok bez tvaru (okno mimo strechy)
 export const NEPLATNA = farbaCiary({color: 0xE5484D, depthTest: false, transparent: true, toneMapped: false});      // čo sa nedá spraviť: väzba bez strechy, neplatný obrys strechy
-// značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): miesto a smer počíta model/znackyVazby.js
+// značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): miesto a smer počíta model/znackyPrvkov.js
 const ZNACKA = {vp: 220, od: 60, okraj: 90}, FARBA_ZNACKY = 0xD9C6A3;
 const naKrove = x => x.p.typ !== 'stena' && !x.obrys;      // drevené steny a stropy majú vlastné kreslenie
 export const miestaZnaciek = V => new Map(V.filter(x => naKrove(x) && x.tvar && x.znacka).map(x => [x, znackyVazby(x, V, ZNACKA)]));
