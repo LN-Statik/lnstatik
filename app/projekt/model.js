@@ -1,8 +1,8 @@
-// Obsah projektu (čo je v súbore .lns). Model v mm, os Z hore.
+// Obsah projektu (čo je v súbore .lns). Model v mm, os Z hore. Výkresy (vykresy, len keď nejaké sú) popisuje model/vykresy/udaje.js.
 //   podlazia [{id, n, z (podlaha), h (vrch pomúrnice od podlahy)}] · hladiny [{id, n, vid, zam}] · prvky [stena | strecha]
 //   stena   {id, typ:'stena', pd, hl, a:[x,y], b:[x,y], t (hrúbka), v (vrch pomúrnice od podlahy), pom:{s, v} (šírka, výška pomúrnice)}
 //   strecha {id, typ:'strecha', pd, hl, body:[[x,y]…] (obrys = vonkajší líc stien), hrany:[{d:'sklon'|'stit', u (°), p? (vlastný presah strany)}], presah (spoločný), dz (výška roviny nad obrysom stien), uloz ('sp' | 'hp' | 'krokva' – čo na stene leží, model/odkvap.js)}
-//   typy [{id:'V1', t, hp, dp, di, pole, uzly?, pruty?}] – typy väzníkov (model/vaznik.js), {id:'K1'…}, {id:'P1'…} – priečne a pozdĺžne väzby krovu (model/krov.js) · vaznik {id, typ:'vaznik', pd, hl, a:[x,y], b:[x,y], tid} – tvar sa počíta zo strechy; väzba {typ:'krov', …}, väznica {typ:'vaznica', …, z (vrch nad vrchom stien)}, panel {typ:'panel', …, w} (zavetrovací väzník W, rebrík GL – model/panel.js) · ostatné druhy (stĺp…) model/prvky.js · rezivo {dl, rez, krok, uzol, vyska, prierezy} (model/delenie.js) · vykresy {listy…} (model/vykresy/udaje.js) – len keď nejaké sú
+//   typy [{id:'V1', t, hp, dp, di, pole, uzly?, pruty?}] – typy väzníkov (model/vaznik.js), {id:'K1'…}, {id:'P1'…} – priečne a pozdĺžne väzby krovu (model/krov.js) · vaznik {id, typ:'vaznik', pd, hl, a:[x,y], b:[x,y], tid} – tvar sa počíta zo strechy; väzba {typ:'krov', …}, väznica {typ:'vaznica', …, z (vrch nad vrchom stien)}, panel {typ:'panel', …, w} (zavetrovací väzník W, rebrík GL – model/panel.js) · ostatné druhy (stĺp…) model/prvky.js · rezivo {dl, rez, krok, uzol, vyska, prierezy} (model/delenie.js)
 // Predvolené hodnoty sú tu na jednom mieste a v appke sa dajú zmeniť (pravý panel pri nástroji).
 // Vlastník: tento súbor; zvonka novyProjekt, doplnModel, PREDVOLENE, POMURNICE, noveId, platneCislo, menoPriecinka.
 import {platneZadanie} from './zadanie.js';
