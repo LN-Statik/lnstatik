@@ -125,7 +125,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zp canvas{display:block;cursor:url(kriz.svg) 12 12,crosshair}
 .zd{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:12px;pointer-events:none}      /* pevná poloha: presne stred plochy (22. 12. používateľ) – nepohne sa pri vysunutí karty ani po načítaní projektu */
 /* dolná lišta V2 – jedna svetelná línia (schválená ukážka 22. 12.) */
-.zd-panel{width:1120px;height:52px;box-sizing:border-box;flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 14px;border-radius:26px;background:linear-gradient(180deg,rgba(32,35,39,.8),rgba(12,13,15,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 0 1px rgba(255,255,255,.04),0 14px 34px rgba(0,0,0,.5);pointer-events:auto}
+.zd-panel{width:1120px;height:52px;box-sizing:border-box;flex:none;display:grid;grid-template-columns:auto 1fr auto;align-items:center;padding:0 14px;border-radius:26px;background:linear-gradient(180deg,rgba(32,35,39,.8),rgba(12,13,15,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 0 1px rgba(255,255,255,.04),0 14px 34px rgba(0,0,0,.5);pointer-events:auto}
 .zd-g{position:relative;display:flex;align-items:center;gap:4px}
 .zd-g button{position:relative;width:38px;height:52px;padding:0;display:grid;place-items:center;flex:none;border:0;background:none;color:#BAC3CD;font-family:inherit;cursor:pointer}
 .zd-g button:hover:not(:disabled){color:#fff}
@@ -136,9 +136,11 @@ input::placeholder{color:#6E737B;font-weight:400}
 .zd-rez button[data-rezim-l]{width:55px;font-size:12.5px;font-weight:600;color:#7C8792}
 .zd-rez button[data-rezim-l].on{color:#F2F4F6}
 .zd-rez button[data-rezim-l=drevodom]{width:73px}
+.zd-rez button[data-rezim-l=stuzenie]{width:66px}
 .zd-rez button[data-rezim-l]::before{content:"";position:absolute;left:0;top:19px;width:1px;height:14px;background:rgba(255,255,255,.09)}      /* jemný oddeľovač názvov (22. 12. používateľ) */
 .zd-slot{width:38px;height:52px;flex:none}
 .zd-stav{justify-content:flex-end}
+.zd-panel>.zd-g:nth-child(2){justify-self:center}
 .zd-stav button:not(.on):not(:hover):not(.zd-okno *){opacity:.5}
 .zd-stav button.on::after{left:15px;right:15px;background:#8A96A3;box-shadow:none}
 .zd-vyber:not(.on):not(:hover){opacity:.5}
@@ -529,6 +531,9 @@ div.spj-kod:hover{background:none}
 .spj-riadok:hover{background:rgba(255,255,255,.04)}
 .spj-riadok b{font-size:13px;font-variant-numeric:tabular-nums;color:#F2F4F6}
 .spj-zlozenie{color:#8A96A3}
+.sk-tab.sk-tab5{grid-template-columns:2.2fr .8fr 1fr .8fr .9fr}
+.sk-tab.sk-tab5>*{text-align:right;font-weight:400}
+.sk-tab.sk-tab5>:nth-child(5n+1){text-align:left;font-weight:600}
 .sk-tab.dva{grid-template-columns:1fr 90px}
 .sk-tab.dva>*{text-align:right}
 .sk-tab.dva>:nth-child(2n+1){text-align:left;font-weight:600}

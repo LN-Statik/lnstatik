@@ -1,6 +1,6 @@
 // Drevené steny, okná a dvere na ploche (mm → m): drevená stena (v 3D rám, v pôdoryse obrys a stojky), okno a dvere (v pôdoryse zaužívaná značka, v 3D tabuľa a krídlo), značka steny AW01.
-// Drevo zo skladby steny (model/latovanie.js; ostatné vrstvy sa nekreslia): dosky v pôdoryse ako jemné čiary, v 3D s otvormi, keď je opláštenie zapnuté v ľavom paneli; laty roštu v 3D.
-// Vlastník: tento súbor; zvonka kresliSteny(c) (drevené steny a otvory všetkých stien aj murovaných; c dáva model3d.js: čo je vidno, vybraté, v kolízii, materiály a pridaj()).
+// Drevo zo skladby steny (ostatné vrstvy sa nekreslia): dosky v pôdoryse ako jemné čiary; v 3D dosky a laty kreslí oplastenie3d.js.
+// Vlastník: tento súbor; zvonka doskaVrstvy(stena, vrstva, z) → [teleso…] (celá vrstva s otvormi), kresliSteny(c) (drevené steny a otvory všetkých stien aj murovaných; c dáva model3d.js: čo je vidno, vybraté, v kolízii, materiály a pridaj()).
 import {plus} from '../model/rovina.js';
 import {useky, podlaPolohy, idOtvoru, chybyOtvorov} from '../model/otvory.js';
 import {druhSteny} from '../model/typSteny.js';
@@ -8,7 +8,6 @@ import {PISMO} from './popisy3d.js';
 import {dosky} from './doska.js';
 import {obrys} from '../model/obrys.js';
 import {vrstvySteny} from '../model/oplastenie.js';
-import {latySteny} from '../model/latovanie.js';
 import {vModeli} from '../model/latky.js';
 import {znackaSteny} from '../model/znackyPrvkov.js';
 import {poleOtvoru, znackaOtvoru} from '../model/znackaOtvoru.js';
@@ -40,15 +39,14 @@ function tvarOtvoru(w, o, z0, pohlad) {
 // vrstva v pôdoryse: jej vonkajší líc prerušený otvormi a rámom pripojenej steny; v 3D doska rovnakého tvaru s dierami
 const castiVrstvy = q => q.medzery.reduce((U, [p, r]) => U.flatMap(([a, b]) => r <= a || p >= b ? [[a, b]] : [[a, p], [r, b]].filter(([c, d]) => d - c > E)), [q.S]);
 function ciaryVrstvy(w, q, z) { const {bod} = os(w), C = []; for (const [a, b] of castiVrstvy(q)) for (const [p, r] of useky(w, a, b)) C.push(...bod(p, q.zn * q.d1).map(v => v * M), z * M, ...bod(r, q.zn * q.d1).map(v => v * M), z * M); return C; }
-function doskaVrstvy(w, q, z0) { const {n, bod} = os(w), d = (q.d0 + q.d1) / 2 * q.zn, W = {...w, a: plus(w.a, n, d), b: plus(w.b, n, d), t: q.t}, h = q.t / 2; return castiVrstvy(q).map(([a, b]) => { const B = [bod(a, d - h), bod(b, d - h), bod(b, d + h), bod(a, d + h)]; return murivo({w: W, B, z0, z1: z0 + w.v}, obrys([B])[0], '3d'); }); }
+export function doskaVrstvy(w, q, z0) { const {n, bod} = os(w), d = (q.d0 + q.d1) / 2 * q.zn, W = {...w, a: plus(w.a, n, d), b: plus(w.b, n, d), t: q.t}, h = q.t / 2; return castiVrstvy(q).map(([a, b]) => { const B = [bod(a, d - h), bod(b, d - h), bod(b, d + h), bod(a, d + h)]; return murivo({w: W, B, z0, z1: z0 + w.v}, obrys([B])[0], '3d'); }); }
 
 // c – údaje od model3d.js: prvky, V = drevá modelu, pohlad, viditelny a vyber (otázky na prvok), zle = v kolízii, nad = id pod kurzorom, MAT, HRANA, z = podlaha steny (mm), rozsah = začiatok a koniec murovanej steny, daj = hotový tvar zo skladu, pridaj = plocha s čiarami, objekt = hotový nápis
 export function kresliSteny(c) {
   const {MAT, HRANA, pohlad} = c, v2d = pohlad === '2d', ramy = new Map(), kde = w => [w.a, w.b, w.t, w.v, w.otvory];
-  for (const x of c.V) { const w = x.p; if (w.typ !== 'stena') continue; ramy.set(w.id, x); const ram = c.viditelny(w, 'dstena'), opl = !v2d && c.viditelny(w, 'opl'), laty = !v2d && c.viditelny(w, 'laty'); if (!ram && !opl && !laty) continue; const L = vrstvySteny(x, c.V, c.skladby).filter(q => vModeli(q.v.k)), vyb = c.vyber(w.id), zla = c.zle(w.id), hrana = vyb ? HRANA.vyberDreva : zla ? HRANA.kolizia : c.nad(w.id) ? HRANA.nadDreva : HRANA.drevo, drevo = vyb ? MAT.vyberPom : zla && MAT.kolizia ? MAT.kolizia : MAT.drevo;
-    if (!v2d) { if (ram) c.pridaj(c.daj(klucDreva(x.dreva), () => tvar(dosky(x))), drevo, hrana, w.id, w, 'dstena');
-      for (const q of L) { const k = JSON.stringify([kde(w), q, c.z(w)]), ciara = vyb ? HRANA.vyberDreva : c.nad(w.id) ? HRANA.nadDreva : q.v.b ? HRANA.drevo : HRANA.opl; if (q.v.b) { if (laty) c.pridaj(c.daj('j' + k + x.raster, () => tvar(dosky({dreva: latySteny(x, q)}))), vyb ? MAT.vyberPom : MAT.drevo, ciara, w.id, w, 'laty'); } else if (opl) for (const T of c.daj('l' + k, () => doskaVrstvy(w, q, c.z(w)).map(tvar))) c.pridaj(T, vyb ? MAT.vyberPom : MAT.opl, ciara, w.id, w, 'opl'); } continue; }
-    const z = x.tvar.vrch, D = L.filter(q => !q.v.b); if (D.length) c.pridaj(c.daj('v' + JSON.stringify([kde(w), D, z]), () => tvar({ciary: D.flatMap(q => ciaryVrstvy(w, q, z + 1))})), null, vyb ? hrana : HRANA.vrstva, w.id, w, 'dstena');
+  for (const x of c.V) { const w = x.p; if (w.typ !== 'stena') continue; ramy.set(w.id, x); if (!c.viditelny(w, 'dstena')) continue; const vyb = c.vyber(w.id), zla = c.zle(w.id), hrana = vyb ? HRANA.vyberDreva : zla ? HRANA.kolizia : c.nad(w.id) ? HRANA.nadDreva : HRANA.drevo, drevo = vyb ? MAT.vyberPom : zla && MAT.kolizia ? MAT.kolizia : MAT.drevo;
+    if (!v2d) { c.pridaj(c.daj(klucDreva(x.dreva), () => tvar(dosky(x))), drevo, hrana, w.id, w, 'dstena'); continue; }
+    const z = x.tvar.vrch, D = vrstvySteny(x, c.V, c.skladby).filter(q => vModeli(q.v.k) && !q.v.b); if (D.length) c.pridaj(c.daj('v' + JSON.stringify([kde(w), D, z]), () => tvar({ciary: D.flatMap(q => ciaryVrstvy(w, q, z + 1))})), null, vyb ? hrana : HRANA.vrstva, w.id, w, 'dstena');
     const [vypln, stojky] = c.daj('r' + klucDreva(x.dreva) + JSON.stringify([kde(w), x.tvar.S, z]), () => { const r = podorysRamu(x); return [tvar(r.vypln), tvar(r.stojky)]; }); c.pridaj(vypln, vyb ? MAT.vyberVyplne : MAT.vypln, hrana, w.id, w, 'dstena'); c.pridaj(stojky, drevo, hrana, w.id, w, 'dstena');
     const q = znackaSteny(x, c.V, {...ZNACKA, spoje: c.spojeNa, siaha: zn => Math.max(w.t / 2, ...D.filter(l => l.zn === zn).map(l => l.d1))}); c.popisy.push({q, z, pd: c.pd(w.pd)}); }
   for (const w of c.prvky) { if (w.typ !== 'stena' || !w.otvory || !c.viditelny(w, druhSteny(w)) || !c.viditelny(w, 'otvor')) continue; const x = ramy.get(w.id), zle = new Set((x ? x.chyby.filter(q => !q.info) : chybyOtvorov(w, ...c.rozsah(w), w.v)).map(q => q.o));

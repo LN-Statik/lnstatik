@@ -17,6 +17,7 @@ import {akoNaposledy} from './pamatKrovu.js';
 import {plus, odcitaj, jednotkovy, dlzka} from '../model/rovina.js';
 import {noveId, POMURNICE} from '../projekt/model.js';
 import {pole, poleTextu, dvojica, seg, cast, spolocne, tlacidlo, hodnota, prepinac} from './polia.js';
+import {castOplastenia} from './doskyPanel.js';
 import {riadkyKlasiky, radPlnych, plneVybrate, konceVaznice} from './pravyKlasika.js';
 
 const NAZOV = {vaznik: ['Väzník', 'Väzníky'], krov: ['Priečna väzba', 'Priečne väzby'], vaznica: ['Pozdĺžna väzba', 'Pozdĺžne väzby'], panel: ['Zavetrenie a rebrík', 'Zavetrenie a rebríky']}, mm = v => Math.round(v).toLocaleString('sk-SK');
@@ -118,6 +119,11 @@ export function nastrojKrovu({S, K, Z}, druh) {
 // plochy strechy nad prvkom
 const plochyNad = M => { const Pk = podklady(M.prvky, M.podlazia); return p => (Pk.strechaNad(p.pd, p.a, jednotkovy(odcitaj(p.b, p.a)), 0, dlzka(odcitaj(p.b, p.a))) || {}).plochy; };
 
+// dosky OSB na boku väzníka (štít): strany podľa pôdorysu
+function castOplasteniaVaznika(W, jeden, kazdy) {
+  const rovnobezne = W.every(p => Math.abs((p.b[0] - p.a[0]) * (W[0].b[1] - W[0].a[1]) - (p.b[1] - p.a[1]) * (W[0].b[0] - W[0].a[0])) < 1 && (p.b[0] - p.a[0]) * (W[0].b[0] - W[0].a[0]) + (p.b[1] - p.a[1]) * (W[0].b[1] - W[0].a[1]) > 0), n = [-(W[0].b[1] - W[0].a[1]), W[0].b[0] - W[0].a[0]], [l, p] = !rovnobezne ? ['Ľavá strana', 'Pravá strana'] : Math.abs(n[0]) > Math.abs(n[1]) ? (n[0] < 0 ? ['Vľavo', 'Vpravo'] : ['Vpravo', 'Vľavo']) : n[1] > 0 ? ['Hore', 'Dole'] : ['Dole', 'Hore'];
+  const op = k => { const v = spolocne(W, q => JSON.stringify(q.op && q.op[k] || null)); return v === null ? 'rozne' : JSON.parse(v); }; return castOplastenia([['l', l, op('l')], ['p', p, op('p')]], {vyska: jeden ? Math.max(...jeden.tvar.H.map(q => q[1])) - jeden.tvar.z0 : 0, zmen: (k, v) => kazdy(q => { const o = {...q.op}; if (v) o[k] = v; else delete o[k]; if (Object.keys(o).length) q.op = o; else delete q.op; })});
+}
 export function vyberKrovu({S, K}, W, zmiesane) {
   const m = S.p.model, druh = W[0].typ, ids = W.map(p => p.id), V = drevaModelu(m.prvky, m.typy, m.podlazia).filter(x => ids.includes(x.p.id)), jeden = V.length === 1 && V[0].tvar ? V[0] : null;
   const uprav = fn => S.zmen(M => fn(M, M.prvky.filter(p => ids.includes(p.id)))), kazdy = fn => uprav((M, P) => P.forEach(p => fn(p, M))), [, n2] = NAZOV[druh], roz = rozostup(W);
@@ -148,6 +154,7 @@ export function vyberKrovu({S, K}, W, zmiesane) {
   if (pred === 'K' && V.some(x => x.tvar && x.tvar.zarez != null && Math.abs(x.tvar.zarez - x.typ.zarez) > 1)) out.push(...castOsadenia(S, typKrovu(m.typy, W[0].tid), W[0].pd));
   if (roz !== undefined) out.push(poleRozostupu(roz == null ? medzery(W) : roz, v => uprav((M, P) => namet ? rozostupPoStreche(plochyNad(M), P, () => novyRozostup(P, v)) : novyRozostup(P, v))));
   if (roz !== undefined && W.length > 2 && W.every(p => predpona(p.tid) === 'K')) out.push(...plneVybrate(S, W));
+  if (druh === 'vaznik') out.push(...castOplasteniaVaznika(W, jeden, kazdy));
   out.push(cast(typ ? 'Typ ' + typ.id + ' · ' + kusov + ' ks' : 'Typ'), vyberTypu(typyDruhu(m.typy, druh, pred || null), tid, id => kazdy(p => { p.tid = id; }), odpoj)); if (typ) out.push(...castTypu(S, typ, null, ['za']));
   if (typ && kusov > W.length) out.push(tlacidlo('Vybrať všetky ' + typ.id, 'data-vsetky', () => K.vyber(m.prvky.filter(p => p.typ === druh && p.tid === tid).map(p => p.id))), tlacidlo('Odpojiť ako nový typ', 'data-odpoj', odpoj));
   return out;

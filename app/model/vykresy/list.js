@@ -8,12 +8,14 @@ import {tvaryKresby, zListu, hrubka, PAPIER} from './kresbaListu.js';
 import {podlaModelu} from './body.js';
 import {tvaryRamu, peciatka, nadpis, hodnotyPolia, textMierok} from './peciatka.js';
 import {tvaryTabulky} from './tabulka.js';
+import {plochyListu, menoPlochy} from './doskyListu.js';
+import {popisVrstvy} from '../skladba.js';
 import {em, sirka} from './pismo.js';
 import {zmensi, obal, text, cesta, spoj, obdlznik} from './tvary.js';
 
 const POD = 3.5, STRATENA = '#D22F27';      // mm: medzera medzi pohľadom (a jeho kótami) a názvom; farba kóty, ktorej bod v modeli už nie je
 export function nazovPohladu(Z, v) {
-  if (v.det) return 'Detail ' + v.det.p; if (v.druh === '3d') return '3D pohľad'; if (v.druh === 'prvok') { const x = Z.telesa().krov.find(q => q.p.id === v.prvok); return x ? menoPrvku(x) : 'Prvok'; }
+  if (v.det) return 'Detail ' + v.det.p; if (v.druh === '3d') return '3D pohľad'; if (v.druh === 'prvok') { if (v.dosky) { const p = plochyListu(Z).find(q => q.id === v.prvok && q.strana === v.dosky); return p ? menoPlochy(p) + ' – ' + popisVrstvy(p.v) : 'Opláštenie'; } const x = Z.telesa().krov.find(q => q.p.id === v.prvok); return x ? menoPrvku(x) : 'Prvok'; }
   const P = Z.pd(v.pd), S = Z.podlazia(), jeho = S.find(q => q.pd === P); return v.rez == null && jeho && jeho.krov && !['vaznik', 'krov', 'strecha'].every(k => v.skry.includes(k)) ? 'Pôdorys krovu' + (S.filter(q => q.krov).length > 1 ? ' – ' + P.n : '') : 'Pôdorys ' + P.n;
 }
 export const mierkyListu = l => l.prvky.filter(p => p.typ === 'pohlad' && p.druh !== '3d').map(p => p.m);

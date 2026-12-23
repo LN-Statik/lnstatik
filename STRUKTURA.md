@@ -36,6 +36,8 @@ app/
     skladbyKarta.js         skladby na karte Projekt: zoznam, úprava vrstiev, poradie ťahaním
     ponukaSkladieb.js       ponuka skladieb s obrázkami (projekt, pripravené, uložené v počítači), tlačidlo so skladbou v paneli prvku
     obrazokSkladby.js       obrázok rezu skladbou
+    oplastenie3d.js         dosky po kusoch, debnenie, obklad, laty a rošty na ploche
+    doskyPanel.js           riadky panela pre dosky: strany, formát, kladenie, sponky (stena, väzník, nástroj, vrstva skladby)
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     kreslenieKrovu.js       väzník, priečna väzba, väznica: čiara + rad po kurzor (náhľad aj výsledok), chytenie úzkeho dreva v pôdoryse
     pasPonuky.js            pás ponuky nad dolnou lištou (jeden pre krov aj spoje)
@@ -89,12 +91,16 @@ app/
     castiSteny.js           čo sa meria po čiare steny (otvory, vlastné stojky, rohy): obrátenie, rozdelenie, spojenie
     otvory.js               okná a dvere ako časť steny (murovanej aj drevenej); držia miesto pri zmene dĺžky
     miestoOtvoru.js         kam sa otvor zmestí a od čoho sa meria (roh, priečna stena, iný otvor)
-    oplastenie.js           vrstvy steny podľa skladby: kam siahajú, m², dosky; výkaz dosiek a lát celého projektu
+    oplastenie.js           vrstvy steny podľa skladby alebo vlastného opláštenia: kam siahajú, m²
+    dosky.js                OSB a preglejka v modeli: kde sú (stena, väzník, strop, strecha), kusy s číslami, sponky, súhrn
+    kladenie.js             rozloženie dosiek na ploche (škáry, prvý styk, otvory, šikmé kraje) a sponky na dreve – KNOW-HOW
+    rezanie.js              rezný plán: z koľkých dosiek sa kusy narežú, šikmé proti sebe, odrezky a výrezy – KNOW-HOW
+    vykazDosiek.js          výkaz dosiek a lát celého projektu (Sklad)
     latky.js                látky do skladieb: šrafa, hrúbka, objemová tiaž; čo z nich sa kreslí v modeli (drevo, OSB, preglejka)
     skladba.js              skladba konštrukcie po vrstvách, pripravené skladby, tiaž a popis (čísla: SKLADBY.md)
     skladbyProjektu.js      komu skladba v projekte patrí (typ steny, stropu, strecha), pridanie, zmena, zmazanie, premena starších
     tvarSkladby.js          rez skladbou so šrafami – obrázok v paneli, na karte aj na výkrese
-    latovanie.js            laty, kontralaty, rošt a dosky zo skladby ako telesá v modeli
+    latovanie.js            laty, kontralaty a rošt zo skladby ako telesá v modeli
     strop.js                strop a otvor v strope ako prvky: typ, drevá, podpery, návrh pri kreslení; výlez medzi väzníkmi
     stropnice.js            rozloženie stropníc do obrysu: čelá, krajné, pri otvoroch, raster, výmeny
     obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše
@@ -144,7 +150,7 @@ app/
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)
     zmazanie.js             zmazanie vybratých prvkov (steny, strechy, kusy pomúrnice) – jeden vlastník pre Delete aj tlačidlo
     vykresy/                výkresy – čisté výpočty: udaje.js (čo je v projekte, formáty, mierky, čiary) · zdroj.js → podorys.js, prvok.js, priestor.js (geometria pohľadu; zakryvanie.js poradie, body.js body na kótovanie)
-                            → pohlad.js, kresbaListu.js, tabulka.js (skladbyListu.js = skladby), peciatka.js (tvary v mm papiera; styl.js vzhľad, pismo.js šírky textu, tvary.js) → list.js (vrstvy listu; miesto.js kam ich dať) → obrazovka alebo pdf.js
+                            → pohlad.js, kresbaListu.js, tabulka.js (skladbyListu.js = skladby, doskyListu.js = nákres a výkaz dosiek, rezný plán), peciatka.js (tvary v mm papiera; styl.js vzhľad, pismo.js šírky textu, tvary.js) → list.js (vrstvy listu; miesto.js kam ich dať) → obrazovka alebo pdf.js
   projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
     zadanie.js              zadanie projektu (údaje karty Projekt) – kontrola hodnôt, súčet tiaže skladby; bez hodnôt z noriem
     subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný
@@ -185,7 +191,7 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
   test/krov.test.mjs        klasický krov: výpočty, celé strechy bez kolízií, kreslenie v skúšobni (--vypocty = bez prehliadača) · krov-modely.mjs vymyslené domy
   test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty`
-  test/model.test.mjs       výpočty modelu · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · ponuky.test.mjs rýchle kreslenie krovu (rad, valba, rovnaké miesta, aj v skúšobni) · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
+  test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · ponuky.test.mjs rýchle kreslenie krovu (rad, valba, rovnaké miesta, aj v skúšobni) · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
   test/diagnostika.test.mjs náhodné, opakovateľné ovládanie celej appky ([krokov] [semeno] [behov]); akcie diagnostika-akcie.mjs, vymyslené domy domy.mjs
   test/skusobna.mjs         celá obrazovka zákazky bez prihlásenia a servera (pre testy a snímky) · server.mjs lokálny server jadra
 tools/
@@ -204,7 +210,7 @@ server/                     STARÝ server (frozen) – drží databázu projekto
 
 ## Spoje (`SPOJE.md`)
 ```
-app/prvky/spoj.js          nástroj Spoj a jeho panel (rozhranie prvky.js)
+app/prvky/spoj.js          nástroj Spoj a jeho panel (rozhranie prvky.js) · oplastenie.js nástroj Opláštenie (klik na stenu alebo väzník)
 app/model/spoj.js          prvok spoj: kód + drevá, ktoré spája (ide s nimi pri posune, kópii aj zrkadlení)
 app/spoje/
   sluzba.js                JEDINÝ vchod k výpočtu (Promise, samostatné vlákno, záloha na hlavnom)

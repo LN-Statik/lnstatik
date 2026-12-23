@@ -1,4 +1,4 @@
-// Model projektu na ploche (jedna scéna pre 2D aj 3D): čo a v akej farbe sa ukáže. Model v mm, scéna v m. Jednotlivé druhy kreslia murivo3d, krov3d, stena3d, strop3d, strecha3d, kresba3d a spoje/plocha, popisy prvkov popisy3d; vzhľad (materiály, hrany) je v materialy.js.
+// Model projektu na ploche (jedna scéna pre 2D aj 3D): čo a v akej farbe sa ukáže. Model v mm, scéna v m. Jednotlivé druhy kreslia murivo3d, krov3d, stena3d, strop3d, oplastenie3d, strecha3d, kresba3d a spoje/plocha, popisy prvkov popisy3d; vzhľad (materiály, hrany) je v materialy.js.
 // Po každej zmene modelu, výberu alebo zobrazenia sa scéna poskladá znova; hotové tvary, ktoré sa nezmenili, sa berú zo skladu (tvary.js).
 // Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie, spoje?) → {objekty() (dajú sa vybrať), vyber(ids), nad(id | [id…], náhľad spoja?), docasne(prvky, zvyrazni, typy?, bledo?), krov() (drevá na ploche aj s náhľadom), dreva() (drevá modelu bez náhľadu), pohlad(k), obal(ids?) (celý model alebo len tieto prvky), zrus()}.
 //   docasne = náhľad počas úpravy / kreslenia: plocha ukáže tieto prvky namiesto modelu (zvýraznené ako vybraté, alebo bledo = ponuka, ktorá v modeli ešte nie je); null = späť na model.
@@ -14,6 +14,7 @@ import {kresliKrov, miestaZnaciek} from './krov3d.js';
 import {kresliSteny} from './stena3d.js';
 import {kresliStropy} from './strop3d.js';
 import {kresliStrechy} from './strecha3d.js';
+import {kresliOplastenie} from './oplastenie3d.js';
 import {kresliKresbu} from './kresba3d.js';
 import {kresliPopisy} from './popisy3d.js';
 import {kresliSpoje, znackyNaPloche, POLOMER} from '../spoje/plocha.js';
@@ -39,7 +40,7 @@ export function model3d(SC, S, Z, SP = null) {
       // tvar prvku p (druh = čo sa dá skryť alebo zamknúť): plocha, ktorá sa dá vybrať, a jej hrany; pod = v pôdoryse klik prepadne na to pod ním, strecha = plocha, na ktorú sa dá kresliť
       pridaj(T, mat, hrana, id, p, druh, {pod = false, strecha = false} = {}) { const pr = prieh(p); if (T.plochy) { const ms = new THREE.Mesh(T.plochy, priesvitny(mat, pr)); Object.assign(ms.userData, {id, pod, strecha}); skupina.add(ms); if (Z.vybratelny(p, druh)) vybratelne.push(ms); }
         if (T.ciary) skupina.add(useckyNaPloche(T.ciary, priesvitny(hrana, pr))); }};
-    for (const kresli of [kresliMurivo, kresliKrov, kresliSteny, kresliStropy, kresliStrechy, kresliKresbu, kresliSpoje]) kresli(c); if (c.popisy.length) kresliPopisy(c, Z.podlazie());
+    for (const kresli of [kresliMurivo, kresliKrov, kresliSteny, kresliStropy, kresliOplastenie, kresliStrechy, kresliKresbu, kresliSpoje]) kresli(c); if (c.popisy.length) kresliPopisy(c, Z.podlazie());
     tvary.uprac(); obal.makeEmpty(); for (const o of skupina.children) if (!o.userData.nekonecna) obal.expandByObject(o);      // pomocná priamka (±500 m) nemení celý pohľad
     SC.kresli();
   }

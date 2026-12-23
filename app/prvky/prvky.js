@@ -5,7 +5,7 @@
 //        ciary? [[[x, y, z?]…]] (navyše v náhľade), nad? (id prvku, ktorý sa má zvýrazniť), bod? (čo sa zapíše namiesto K), caka? (klik tu nič nerobí)} | null (ešte treba ďalší bod),
 //      enter?(c, body, K) → to isté (Enter bez čísla; true = vybavil si ho sám), cislo?(c, body, K, v) → to isté (napísané číslo neznamená vzdialenosť kurzora), jednotka? ('°'), cisloHned? (číslo aj pred prvým bodom), tab?(o) (Tab zmení voľbu nástroja),
 //      zaklad?(body) → bod, od ktorého sa meria orto a uhol (inak posledný), moze?(c) → null | veta (nástroj pracuje s výberom; veta = prečo sa nedá spustiť), priestor? (kliknuté body aj K sú [x, y, z]: výška chyteného bodu, inak tá, v ktorej sa kreslí; úchop s priestor: true dostane v 3D K tiež s výškou),
-//      naStreche? (v 3D je bod na strešnej rovine pod kurzorom; body prvkov sa nechytajú – miesto si nájde navrh; to isté vie úchop s naStreche: true), rad? (tretí bod = koniec radu rovnobežných kusov: číslo je kolmá vzdialenosť od čiary),
+//      naStreche? (v 3D je bod na strešnej rovine pod kurzorom; body prvkov sa nechytajú – miesto si nájde navrh; to isté vie úchop s naStreche: true), rad? (tretí bod = koniec radu rovnobežných kusov: číslo je kolmá vzdialenosť od čiary), ukaz? [druh…] (skryté druhy, ktoré sa so zapnutím nástroja ukážu),
 //      volny? (body prvkov sa nechytajú, orto ani vodiace čiary neplatia – miesto si nájde navrh; ten smie vrátiť aj nahlad = značka spoja, ktorá by sa položila), klik?(c, body, K) → body (nástroj si klik aj zápis rieši sám – výsledok čaká na výpočet), nadpis?(o, m) → [názov, značka] (inak názov z nastroje.js)}},
 //    znacka?(p) (do nadpisu panela; inak id), bezPodlazia? (podlažie sa mu nedá meniť – patrí svojim drevám), uchopy?(p, z, c) → [{id, k, bod, os, pevny, z}], navrhUchopu?(prvky, u, K, dĺžka) → nové prvky, popisUchopu?(u, novy) → text, vyskaUchopu?(p, podlažie, m) → mm (inak vrch stien),
 //    ciele?(p, podlažie) → {body: [[x, y, z, druh]], hrany: [[P, Q, z]]} (prichytenie), dvojklik?(c, p)}
@@ -19,10 +19,11 @@ import {STROP_UI, OTVOR_STROPU_UI} from './strop.js';
 import {STRESNE_OKNO_UI} from './stresneOkno.js';
 import {PRUT_UI} from './prut.js';
 import {SPOJ_UI} from './spoj.js';
+import {OPLASTENIE_UI} from './oplastenie.js';
 import {PREMENY} from './premeny.js';
 import {PO_CIARE} from './poCiare.js';
 import {MERANIE} from './meranie.js';
 
 const L = [STLP_UI, NOSNIK_UI, KOMIN_UI, OTVOR_UI, STROP_UI, OTVOR_STROPU_UI, STRESNE_OKNO_UI, PRUT_UI, SPOJ_UI];
 export const UI = new Map(L.map(x => [x.typ, x]));
-export const NASTROJE_PRVKOV = Object.fromEntries([...L, PREMENY, PO_CIARE, MERANIE].flatMap(x => Object.entries(x.nastroje || {})));
+export const NASTROJE_PRVKOV = Object.fromEntries([...L, OPLASTENIE_UI, PREMENY, PO_CIARE, MERANIE].flatMap(x => Object.entries(x.nastroje || {})));

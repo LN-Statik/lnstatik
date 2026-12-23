@@ -13,7 +13,9 @@ import {obratCasti, daSaRozdelit, spojCasti} from '../../app/model/castiSteny.js
 import {jeUpravena, rozsahKusu, pridajStojku, posunStojku, sirkaStojky, zmazKus, vratKus, vratVsetko, poleOtvoru, miestoStojky} from '../../app/model/upravyRamu.js';
 import {miesto, osad, odstupy, potiahni, stenaPod} from '../../app/model/miestoOtvoru.js';
 import {STROP, TYP_STROPU, rozlozStrop, smerStropnic, navrhVysky, vyskaOtvoru, vrchStien, rozmerOtvoru} from '../../app/model/strop.js';
-import {vrstvySteny, doskySteny, vykazVrstiev} from '../../app/model/oplastenie.js';
+import {vrstvySteny} from '../../app/model/oplastenie.js';
+import {vykazDosiek} from '../../app/model/vykazDosiek.js';
+import {plochyDosiek, kusyPlochy} from '../../app/model/dosky.js';
 import {premen, posunT} from '../../app/model/premena.js';
 import {kopirujPrvky, kopirovatelne} from '../../app/model/kopia.js';
 import {zmazVybrate} from '../../app/model/zmazanie.js';
@@ -213,7 +215,7 @@ const R0 = (P, typy = []) => ramy(P, typy, PD), najdi = (R, id) => R.find(x => x
 { // vrstvy zo skladby: rohy, priečna stena, dosky (skladby a výkaz: skladby.test.mjs)
   const v0 = (k, t) => ({k, m: k || 'vrstva', t, g: 1}), ram = {k: null, m: '', t: 140, g: null, jadro: true, v: null}, SK = [{id: 's1', n: 'Obvodová', d: 'stena', vrstvy: [v0('eps', 100), v0('osb', 15), ram, v0('osb', 15)]}, {id: 's2', n: 'Vnútorná', d: 'stena', vrstvy: [v0('osb', 15), ram, v0('osb', 15)]}], T = [{...AW, skl: 's1'}, {...IW, skl: 's2'}], P = [...dom(), vnut('s5', [4000, 0], [4000, 6000])], V = V0(P, T), x = najdi(V, 's1'), L = vrstvySteny(x, V, SK), v = (s, i) => L.find(q => q.strana === s && q.i === i);
   chk('vrstvy obídu roh po rovnakú vrstvu suseda', J(v('von', 0).S) === '[-85,9085]' && J(v('von', 1).S) === '[-185,9185]' && J(v('dnu', 0).S) === '[85,8915]', J(L.map(q => q.S))); chk('zvnútra medzera na rám priečnej steny', J(v('dnu', 0).medzery) === '[[3940,4060]]' && !v('von', 0).medzery.length); chk('m² bez medzery', blizko(v('dnu', 0).plocha, (8830 - 120) * 3 / 1000, 0.01), String(v('dnu', 0).plocha)); const y = vrstvySteny(najdi(V, 's5'), V, SK); chk('vnútorná stena: vrstva po vrstvu obvodovej', J(y[0].S) === '[85,5915]', J(y[0].S));
-  chk('dosky: 9 170 × 3 000 po 1 250 = 8, od rastra', doskySteny(x, [-85, 9085]) === 9 || doskySteny(x, [-85, 9085]) === 8, String(doskySteny(x, [-85, 9085]))); const C = vykazVrstiev({prvky: P, podlazia: PD, zadanie: {skladby: SK}}, V); chk('výkaz: OSB v m² a doskách, izolácia v ňom nie je', C.length === 1 && C[0].n === 'osb' && C[0].dosiek > 0 && C[0].plocha > 100, J(C)); chk('bez skladby nič', !vrstvySteny(R0(dom())[0], R0(dom()), SK).length);
+  const PL = plochyDosiek({prvky: P, podlazia: PD, zadanie: {skladby: SK}}, V).filter(q => q.id === 's1'), KU = PL.map(kusyPlochy); chk('dosky steny: zvonka aj zvnútra, 9 170 mm = 8 dosiek stojato so stykmi na stojkách', PL.map(q => q.strana).join() === 'von,dnu' && KU[0].length === 8 && KU[0].every(k => k.r[3] - k.r[1] > 2990), J(KU.map(q => q.length))); const C = vykazDosiek({prvky: P, podlazia: PD, zadanie: {skladby: SK}}, V); chk('výkaz: OSB v m² a doskách, izolácia v ňom nie je', C.length === 1 && C[0].n === 'osb' && C[0].dosiek > 0 && C[0].plocha > 100, J(C)); chk('bez skladby nič', !vrstvySteny(R0(dom())[0], R0(dom()), SK).length);
 }
 
 // ── skutočná obrazovka v prehliadači (skusobna.mjs): kreslenie v 2D aj 3D, úchopy, panel, pohľad na stenu, späť a dopredu

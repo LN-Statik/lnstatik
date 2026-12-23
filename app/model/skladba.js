@@ -1,8 +1,8 @@
 // Skladby konštrukcií po vrstvách (23. 12. používateľ: „pre drevené domy skús spraviť aj skladby“): stena zvonka dnu, strop, strecha a podlaha zhora nadol.
 //   skladba {id: 's1', n (názov), d: 'stena' | 'strop' | 'strecha' | 'podlaha' | null, vrstvy: [vrstva…]}   (v zadaní projektu – model.zadanie.skladby)
-//   vrstva  {k (látka – latky.js | null = vlastná), m (názov), t (hrúbka mm | null), g (objemová tiaž kN/m³ | null), b?, roz? (rošt: šírka a rozstup lát), v? (látka výplne medzi latami alebo v nosnej vrstve), jadro?: true (nosná vrstva: rám steny, stropnice, krokvy, s látkou k murivo alebo železobetón – jej rozmer dáva prvok), tv? (hrúbka výplne nosnej vrstvy, keď je nižšia ako drevo)}
+//   vrstva  {k (látka – latky.js | null = vlastná), m (názov), t (hrúbka mm | null), g (objemová tiaž kN/m³ | null), b?, roz? (rošt: šírka a rozstup lát), v? (látka výplne medzi latami alebo v nosnej vrstve), jadro?: true (nosná vrstva: rám steny, stropnice, krokvy, s látkou k murivo alebo železobetón – jej rozmer dáva prvok), tv? (hrúbka výplne nosnej vrstvy, keď je nižšia ako drevo), OSB a preglejka aj f?, vod?, sp?, skara? (kladenie dosiek – dosky.js)}
 //   Skladba má najviac jednu nosnú vrstvu; vrstvy pred ňou sú zvonka (hore), za ňou zvnútra (dole). Predvolené skladby sú obvyklé príklady (SKLADBY.md), nie posúdenie.
-// Vlastník: tento súbor (čistý výpočet); zvonka DRUHY_SKLADIEB, PREDVOLENE, NOSNE (názvy nosnej vrstvy), vrstvaZ(kľúč, zmeny?) → vrstva, platneSkladby(L), idSkladby(v) → id | null, strany(s) → {von, jadro, dnu} (vrstvy od nosnej vrstvy smerom von a dnu), hrubka(s, jadro?) → mm, tiaz(s, jadro?) → kN/m², tiazVrstvy(v, jadro?), popisVrstvy(v, jadro?) → text do výkresu, sJadrom(s, jadro?) → vrstvy s doplneným rozmerom nosnej vrstvy.
+// Vlastník: tento súbor (čistý výpočet); zvonka DRUHY_SKLADIEB, PREDVOLENE, NOSNE (názvy nosnej vrstvy), vrstvaZ(kľúč, zmeny?) → vrstva, platneSkladby(L), platnaVrstva(v), idSkladby(v) → id | null, strany(s) → {von, jadro, dnu} (vrstvy od nosnej vrstvy smerom von a dnu), hrubka(s, jadro?) → mm, tiaz(s, jadro?) → kN/m², tiazVrstvy(v, jadro?), popisVrstvy(v, jadro?) → text do výkresu, sJadrom(s, jadro?) → vrstvy s doplneným rozmerom nosnej vrstvy.
 //   jadro = rozmer nosnej vrstvy z prvku: {t (hĺbka), b (šírka dreva), roz (rozstup)} | null.
 import {latka} from './latky.js';
 
@@ -39,8 +39,9 @@ export const PREDVOLENE = [
 ];
 
 const text = (v, max = 80) => typeof v === 'string' ? v.slice(0, max) : '', cislo = (v, min, max) => Number.isFinite(v) && v >= min && v <= max ? v : null;
-function platnaVrstva(w) {
-  const x = w && latka(w.k), v = {k: x ? x.k : null, m: text(w && w.m), t: cislo(w && w.t, 0, 5000), g: cislo(w && w.g, 0, 200)}; if (w && w.jadro === true) { v.jadro = true; if (x) return v; v.v = latka(w.v) ? w.v : null; const tv = cislo(w.tv, 1, 5000); if (tv) v.tv = tv; } else if (x && x.rost || w && w.b > 0 && w.roz > 0) { v.b = cislo(w.b, 5, 1000) || 60; v.roz = cislo(w.roz, 20, 5000) || 625; v.v = latka(w.v) ? w.v : null; } return v;
+export function platnaVrstva(w) {
+  const x = w && latka(w.k), dvoje = (q, min, max) => Array.isArray(q) && q.length === 2 && q.every(c => Number.isFinite(c) && c >= min && c <= max), v = {k: x ? x.k : null, m: text(w && w.m), t: cislo(w && w.t, 0, 5000), g: cislo(w && w.g, 0, 200)}; if (w && w.jadro === true) { v.jadro = true; if (x) return v; v.v = latka(w.v) ? w.v : null; const tv = cislo(w.tv, 1, 5000); if (tv) v.tv = tv; } else if (x && x.rost || w && w.b > 0 && w.roz > 0) { v.b = cislo(w.b, 5, 1000) || 60; v.roz = cislo(w.roz, 20, 5000) || 625; v.v = latka(w.v) ? w.v : null; }
+  if (x && x.kl) { if (dvoje(w.f, 300, 7000)) v.f = w.f.slice(); if (typeof w.vod === 'boolean') v.vod = w.vod; if (Number.isFinite(w.zac) && w.zac >= 0 && w.zac <= 7000) v.zac = w.zac; if (dvoje(w.sp, 20, 1000)) v.sp = w.sp.slice(); if (Number.isFinite(w.skara) && w.skara >= 0 && w.skara <= 20) v.skara = w.skara; } return v;
 }
 export const idSkladby = v => typeof v === 'string' && /^s\d{1,6}$/.test(v) ? v : null;
 export const platneSkladby = L => (Array.isArray(L) ? L : []).slice(0, 200).map(r => { let mam = false; return {id: idSkladby(r && r.id), n: text(r && r.n), d: r && DRUHY_SKLADIEB.some(q => q[0] === r.d) ? r.d : null, vrstvy: (r && Array.isArray(r.vrstvy) ? r.vrstvy : []).slice(0, 40).map(platnaVrstva).filter(v => !v.jadro || !mam && (mam = true))}; }).filter(s => s.id);

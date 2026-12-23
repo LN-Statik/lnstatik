@@ -3,7 +3,8 @@
 import {h} from '../spolocne/ui.js';
 import {noveId} from '../projekt/model.js';
 import {DRUHY_SKLADIEB, NOSNE, vrstvaZ, sJadrom, hrubka} from '../model/skladba.js';
-import {SKUPINY_LATOK, latka} from '../model/latky.js';
+import {SKUPINY_LATOK, latka, jeKladena} from '../model/latky.js';
+import {formatDosky, sponkyVrstvy} from '../model/dosky.js';
 import {upravSkladbu, odoberSkladbu, pridajSkladbu, pouzitie, tiazVProjekte} from '../model/skladbyProjektu.js';
 import {obrazokSkladby} from './obrazokSkladby.js';
 import {obsahPonuky, doKniznice} from './ponukaSkladieb.js';
@@ -25,6 +26,7 @@ export function skladbyKarta({S, kocky: {text, cislo}, prekresli, otvorena = nul
     const riadok = h('div', {trieda: 'sk-r', 'data-riadok': i, onpointerenter: zvyrazni(true), onpointerleave: zvyrazni(false)}, h('span', {trieda: 'sk-uchop', title: 'potiahnuť na iné miesto', 'data-tahaj': '', onpointerdown: ev => tahaj(ev, s, i)}, String(i + 1)),
       ram ? h('i', {trieda: 'sk-latka sk-ram'}) : vyberLatky(latka(v.k), 'látka', k => u((o, sk) => { const n = vrstvaZ(k); sk.vrstvy[i] = v.jadro ? {k: n.k, m: n.m, t: n.t, g: n.g, jadro: true} : n; })), text('názov vrstvy', v.m, t => u(o => { o.m = t; }), ram ? NOSNE[s.d] || NOSNE.podlaha : 'vrstva'),
       v.jadro && J ? h('b', {title: 'podľa prvku'}, des(J.t, 1)) : cislo('hrúbka', v.t, '', t => u(o => { o.t = t; }), {max: 5000, d: 1}), ram ? h('span') : cislo('objemová tiaž', v.g, '', g => u(o => { o.g = g; }), {max: 200}), h('button', {trieda: 'pk-x', type: 'button', title: 'odobrať vrstvu', 'aria-label': 'odobrať vrstvu', onclick: () => zmen(s.id, o => { o.vrstvy.splice(i, 1); })}, '×'));
+    if (v.k && jeKladena(v.k)) { const [w, d] = formatDosky(v), S0 = sponkyVrstvy(v), f = (j, x) => x && u(o => { const a = [w, d]; a[j] = x; o.f = a; }), sp = (j, x) => x && u(o => { const a = [S0.okraj, S0.pole]; a[j] = x; o.sp = a; }); return [riadok, h('div', {trieda: 'sk-dopln', 'data-doplnok': i}, h('span', {}, 'formát'), cislo('šírka dosky', w, '', x => f(0, x), {min: 300, max: 7000, d: 0}), h('span', {}, '×'), cislo('dĺžka dosky', d, '', x => f(1, x), {min: 300, max: 7000, d: 0}), h('span', {title: 'rozostup na okraji a v poli dosky'}, 'sponky'), cislo('sponky na okraji', S0.okraj, '', x => sp(0, x), {min: 20, max: 1000, d: 0}), cislo('sponky v poli', S0.pole, '', x => sp(1, x), {min: 20, max: 1000, d: 0}))]; }
     if (!ram && !rost) return [riadok]; const vypln = vyberLatky(latka(v.v), 'výplň', k => u(o => { o.v = k; }), SO_ZIADNOU);
     return [riadok, h('div', {trieda: 'sk-dopln', 'data-doplnok': i}, ...(rost ? [h('span', {}, 'šírka'), cislo('šírka laty', v.b, '', b => u(o => { if (b) o.b = b; }), {min: 5, max: 1000, d: 0}), h('span', {}, 'po'), cislo('rozstup lát', v.roz, '', r => u(o => { if (r) o.roz = r; }), {min: 20, max: 5000, d: 0})] : []), h('span', {}, 'výplň'), vypln, ram && v.v ? cislo('hrúbka výplne', v.tv, '', t => u(o => { if (t) o.tv = t; else delete o.tv; }), {min: 1, max: 5000, d: 0}) : null)];
   }

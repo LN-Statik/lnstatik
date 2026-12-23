@@ -1,23 +1,25 @@
-// Tabuľky na liste: výkaz reziva, zoznam prvkov, spoje (legenda značiek so zložením a počtom), spojovací materiál a skladby (skladbyListu.js) – počítajú sa z modelu, stĺpce sú široké podľa obsahu.
+// Tabuľky na liste: výkaz reziva, zoznam prvkov, spoje (legenda značiek so zložením a počtom), spojovací materiál, dosky a rezný plán (doskyListu.js) a skladby (skladbyListu.js) – počítajú sa z modelu, stĺpce sú široké podľa obsahu.
 // Vlastník: tento súbor (čistý výpočet); zvonka TABULKY ([druh, názov]), tvaryTabulky(Z, V, t) → {T: [tvary] (ľavý horný roh = 0, 0; nadol záporne), s, v} (mm papiera).
 import {vykazReziva} from '../vykaz.js';
 import {em, sirka} from './pismo.js';
 import {cesta, text, obdlznik} from './tvary.js';
 import {tvaryZnacky, riadkySpojov, riadkyMaterialu} from './spoje.js';
 import {tvarySkladieb} from './skladbyListu.js';
+import {riadkyDosiek, tvaryRezu} from './doskyListu.js';
 
-export const TABULKY = [['rezivo', 'Výkaz reziva'], ['prvky', 'Zoznam prvkov'], ['spoje', 'Spoje'], ['kovanie', 'Spojovací materiál'], ['skladby', 'Skladby']];
+export const TABULKY = [['rezivo', 'Výkaz reziva'], ['prvky', 'Zoznam prvkov'], ['spoje', 'Spoje'], ['kovanie', 'Spojovací materiál'], ['dosky', 'Dosky OSB'], ['rezny', 'Rezný plán dosiek'], ['skladby', 'Skladby']];
 const cislo = (v, d = 0) => v.toLocaleString('sk-SK', {minimumFractionDigits: d, maximumFractionDigits: d}), PO_STRANACH = 2, RIADOK = 2.2, ZNACKA = 2;      // mm; výška riadku a značka spoja = násobok výšky písma
 
 function udaje(Z, t) {      // {hlava, riadky (bunka = text alebo značka spoja {d, cislo}), sucet?, zar: 'l' | 'p' po stĺpcoch}
   if (t.druh === 'spoje') return {hlava: ['', 'Kód', 'Spoj', 'Zloženie jedného', 'Kusov'], zar: 'llllp', riadky: riadkySpojov(Z, t.pd).map(q => [q, q.d.kod, q.n, q.zlozenie, cislo(q.ks)])};
   if (t.druh === 'kovanie') return {hlava: ['Materiál', 'Kusov'], zar: 'lp', riadky: riadkyMaterialu(Z, t.pd).map(q => [q.n, cislo(q.ks)])};
+  if (t.druh === 'dosky') return {hlava: ['Číslo', 'Doska', 'Rozmer', 'Kusov', 'm²', 'Kde'], zar: 'plppp' + 'l', riadky: riadkyDosiek(Z, t.pd).map(q => [q.spolu ? '' : cislo(q.cislo), q.n, q.rozmer, cislo(q.pocet), cislo(q.m2, 1), q.kde])};
   if (t.druh === 'prvky') return {hlava: ['Značka', 'Prvok', 'Kusov', 'Dĺžka × výška × hrúbka'], zar: 'llpp', riadky: Z.prvky(t.pd).map(p => [p.znacka || '–', p.nazov, cislo(p.pocet), p.rozmer.map(v => cislo(v)).join(' × ')])};
   const X = Z.telesa().krov.filter(x => t.pd == null || Z.pd(x.p.pd) === Z.pd(t.pd)), R = vykazReziva(X, Z.m.rezivo), m3 = r => r.a * r.b * r.bm / 1e6, spolu = f => R.reduce((s, r) => s + f(r), 0);
   return {hlava: ['Prierez', 'Kusov', 'Dĺžka spolu (m)', 'Objem (m³)'], zar: 'lppp', riadky: R.map(r => [cislo(r.a) + ' × ' + cislo(r.b), cislo(r.kusov), cislo(r.bm, 1), cislo(m3(r), 2)]), sucet: R.length > 1 ? ['Spolu', cislo(spolu(r => r.kusov)), cislo(spolu(r => r.bm), 1), cislo(spolu(m3), 2)] : null};
 }
 export function tvaryTabulky(Z, V, t) {
-  if (t.druh === 'skladby') return tvarySkladieb(Z, V);
+  if (t.druh === 'skladby') return tvarySkladieb(Z, V); if (t.druh === 'rezny') return tvaryRezu(Z, V, t.pd);
   const {hlava, riadky, sucet, zar} = udaje(Z, t), h = V.pismo[0], vel = em(h), r = h * RIADOK, [w0, w1] = V.ciary, nazov = TABULKY.find(q => q[0] === t.druh)[1], vysNazvu = V.pismo[1] * 2;
   const vsetky = [[hlava, 600], ...(riadky.length ? riadky : [hlava.map((_, i) => i ? '' : '–')]).map(q => [q, 400]), ...(sucet ? [[sucet, 600]] : [])], S = hlava.map((_, i) => Math.max(...vsetky.map(([q, rez]) => q[i].d ? h * ZNACKA : sirka(q[i], vel, rez))) + 2 * PO_STRANACH), s = S.reduce((a, b) => a + b, 0), T = [];
   T.push(text(nazov, [0, -V.pismo[1] * 1.2], em(V.pismo[1]), {rez: 600})); let y = -vysNazvu; const vrch = y, spodok = y - r * vsetky.length; T.push(cesta([obdlznik([0, spodok, s, vrch])], {zav: true, v: '#FFFFFF'}));

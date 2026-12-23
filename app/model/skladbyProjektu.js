@@ -28,5 +28,5 @@ export const tiazVProjekte = (m, s) => tiaz(s, (pouzitie(m, s.id)[0] || {}).jadr
 
 export function premenVrstvy(m) {
   const L = m.zadanie && Array.isArray(m.zadanie.skladby) ? m.zadanie.skladby : [], V = id => { const s = L.find(q => q && q.id === id); return s && Array.isArray(s.vrstvy) ? kopia(s.vrstvy) : []; };
-  for (const t of Array.isArray(m.typy) ? m.typy : []) { if (!t || t.skl || !(t.von || t.dnu)) continue; const id = noveCislo(L, 's'); L.push({id, n: t.n || 'Stena', d: 'stena', vrstvy: [...V(t.von).reverse(), {jadro: true, t: t.h}, ...V(t.dnu)]}); t.skl = id; }
+  for (const t of Array.isArray(m.typy) ? m.typy : []) { if (!t || t.skl || !(t.von || t.dnu)) continue; const id = noveCislo(L, 's'); L.push({id, n: t.n || 'Stena', d: 'stena', vrstvy: [...V(t.von).reverse(), {jadro: true, t: t.h}, ...V(t.dnu)].map(v => /^osb/i.test(v.m) ? {k: 'osb', ...v, ...(t.dw > 0 && t.dh > 0 ? {f: [t.dw, t.dh]} : {})} : v)}); t.skl = id; }
 }

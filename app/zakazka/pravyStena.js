@@ -11,6 +11,7 @@ import {smery} from '../model/miestoOtvoru.js';
 import {odcitaj, jednotkovy, dlzka, plus} from '../model/rovina.js';
 import {jadroTypu} from '../model/skladbyProjektu.js';
 import {riadokSkladby} from './ponukaSkladieb.js';
+import {castOplastenia} from './doskyPanel.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK');
 let viac = false;      // rozbalené ďalšie nastavenia
@@ -30,7 +31,7 @@ export function castTypu(S, typ) {
   const meno = h('input', {value: typ.n, spellcheck: 'false', 'aria-label': 'názov typu', 'data-nazov-typu': '', maxlength: 40}); meno.addEventListener('keydown', ev => { if (ev.key === 'Enter') meno.blur(); ev.stopPropagation(); }); meno.addEventListener('change', () => { const t = meno.value.trim(); if (t) zmen(x => { x.n = t; }); });
   return [...zakladne, r('Rohová stojka', 'roh'), r('Stojok pri styku', 'tn', ''), r('Preklad', 'pr'), pole('Nad svetlosť', typ.prs || null, 'mm', v => zmen(t => { t.prs = v || 0; }), {prazdne: true, min: 0, max: POLIA.prs[1], placeholder: 'rovnaký'}), typ.prs ? r('Preklad nad ňou', 'prv') : null,
     pole('Šírka prekladu', typ.prb || null, 'mm', v => zmen(t => { t.prb = v || 0; }), {prazdne: true, min: 0, max: POLIA.prb[1], placeholder: 'celá stena'}), typ.prb ? r('Vedľa seba', 'prn', '') : null, r('Krátkych stojok', 'trn', ''), r('Parapet', 'pa'), prepinac('Prah aj cez dvere', typ.prahDvere, daj('prahDvere')),
-    r('Zapustenie stojok', 'zap'), r('Okraj dosky', 'uz'), r('Najdlhší kus', 'kus'), r('Rozstup stykov', 'sty'), r('Najdlhší panel', 'pan'), po('Formát dosky', 'dw', 'dh', 'šírka dosky', 'výška dosky'), r('Doska do hrúbky', 'dt'), r('Hmotnosť', 'hm', 'kg/m³'),
+    r('Zapustenie stojok', 'zap'), r('Okraj dosky', 'uz'), r('Najdlhší kus', 'kus'), r('Rozstup stykov', 'sty'), r('Najdlhší panel', 'pan'), r('Hmotnosť', 'hm', 'kg/m³'),
     h('label', {trieda: 'rp-r'}, h('span', {}, 'Názov'), meno), seg('Druh', typ.pred, [['AW', 'Obvodová', 'značka AW01, AW02…'], ['IW', 'Vnútorná', 'značka IW01, IW02…']], daj('pred'), 'data-pred')];
 }
 
@@ -52,6 +53,7 @@ export function vyberDrevenych({S, K, REF, naRez, naSkladbu}, W, zmiesane) {
   out.push(cast(typ ? 'Typ · ' + kusov + ' ks' : 'Typ'), vyberTypuSteny(m, tid || undefined, zmen)); if (typ) out.push(...castTypu(S, typ)); out.push(odkazViac());
   if (typ && kusov > W.length) out.push(tlacidlo('Vybrať všetky – ' + typ.n, 'data-vsetky', () => K.vyber(m.prvky.filter(p => p.typ === 'stena' && p.tid === tid).map(p => p.id))));
   if (viac) out.push(...riadkyRastra(m, W, w, x, {kazda, jedna, K}), tlacidlo('Prečíslovať všetky steny', 'data-precislovat', () => S.zmen(M => ocislujSteny(M.prvky, M.typy, true))));
+  const op = k => { const v = spolocne(W, q => JSON.stringify(q.op && q.op[k] !== undefined ? q.op[k] : 0)); return v === null ? 'rozne' : v === '0' ? undefined : JSON.parse(v); }; out.push(...castOplastenia([['von', 'Zvonka', op('von')], ['dnu', 'Zvnútra', op('dnu')]], {skladba: true, vyska: W[0].v, zmen: (k, v) => kazda(p => { const o = {...p.op}; if (v === undefined) delete o[k]; else o[k] = v; if (Object.keys(o).length) p.op = o; else delete p.op; })}));
   if (typ) out.push(...castSkladby(S, typ, naSkladbu)); return out.filter(Boolean);
 }
 // raster (od ktorého konca a o koľko posunutý), vonkajšia strana (značka a kóty sú zvonka, pohľad je zvnútra), rozdelenie na panely

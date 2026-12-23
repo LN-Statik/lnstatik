@@ -1,5 +1,5 @@
 // Kam na list: najväčšie voľné miesto pre nový pohľad a najväčšia bežná mierka, ktorá sa doň zmestí; pri ťahaní prichytenie k okrajom, stredom a osiam iných pohľadov.
-// Vlastník: tento súbor (čistý výpočet); zvonka navrhMiesta({l, vrstvy, s, v (mm modelu), nazov, pevna? (daná mierka)}) → {m, stred: [x, y]}, miestoTabulky({l, vrstvy, s, v}) → [x, y] (ľavý horný roh), prichyt(ram, ciele, dosah) → {d: [dx, dy], ciary: [[A, B]…]}, cielePohladu(l, vrstvy, id) → ciele.
+// Vlastník: tento súbor (čistý výpočet); zvonka navrhMiesta({l, vrstvy, s, v (mm modelu), nazov, pevna? (daná mierka)}) → {m, stred: [x, y]}, miestoTabulky({l, vrstvy, s, v}) → [x, y] (ľavý horný roh), doRadov(l, pec, veci) → miesta po listoch, prichyt(ram, ciele, dosah) → {d: [dx, dy], ciary: [[A, B]…]}, cielePohladu(l, vrstvy, id) → ciele.
 import {ramListu} from './peciatka.js';
 import {najblizsiaMierka} from './pohlad.js';
 import {rozsir, prekryv} from './tvary.js';
@@ -22,6 +22,13 @@ export function navrhMiesta({l, vrstvy, s, v, nazov = true, pevna = null}) {
 }
 export function miestoTabulky({l, vrstvy, s, v}) {
   const cely = priestor(l), V = volneMiesta(cely, prekazky(vrstvy)).filter(r => r[2] - r[0] >= s + 10 && r[3] - r[1] >= v + 10).sort((a, b) => b[0] - a[0] || b[3] - a[3])[0]; return V ? [V[2] - s - 5, V[3] - 5] : [cely[0] + 10, cely[3] - 10];
+}
+// veci {s, v} do radov zhora zľava na čo najmenej listov: do radu ide vždy prvá, ktorá sa zmestí; pec = rám pečiatky, ktorú nič neprekryje → [[{i, x, y} (ľavý dolný roh)…]…] po listoch
+export function doRadov(l, pec, veci) {
+  const M = 5, MEDZI = 6, [x0, y0, x1, y1] = priestor(l), listy = []; let zvysok = veci.map((_, i) => i);
+  while (zvysok.length) { const L = []; let y = y1 - M; listy.push(L);
+    while (zvysok.length) { let x = x0 + M, vyska = 0; const zmesti = i => { const {s, v} = veci[i]; return y - v >= y0 + M && x + s <= (pec && y - v < pec[3] + M ? pec[0] : x1) - M; }; for (;;) { const i = zvysok.find(zmesti) ?? (L.length ? undefined : zvysok[0]); if (i === undefined) break; L.push({i, x, y: y - veci[i].v}); x += veci[i].s + MEDZI; vyska = Math.max(vyska, veci[i].v); zvysok = zvysok.filter(q => q !== i); } if (!vyska) break; y -= vyska + MEDZI; } }
+  return listy;
 }
 // prichytenie ťahaného rámu: ciele {x: [[hodnota, bod]…], y: […]}; porovná sa ľavý okraj, stred a pravý okraj (dole, stred, hore) a pri rovnakej mierke aj spoločný počiatok (os) roviny
 export function cielePohladu(l, vrstvy, id) {

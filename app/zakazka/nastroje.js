@@ -19,6 +19,8 @@ export const REZIMY = [
   {k: 'drevodom', n: 'Drevodom', p: 'drevené steny, okná, dvere, stropy', skupiny: [3, 5], N: [
     ['dstena', 'dstena', 'Drevená stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí; dvojklik na hotovú stenu = pohľad na jej rám', true], OKNO, DVERE,
     ['strop', 'strop', 'Strop', 'klikni dovnútra domu = celý strop; alebo dva protiľahlé rohy; šírka, Tab, výška = presný rozmer; smer a typ stropníc sú vpravo', true], ['otvorStropu', 'otvorStropu', 'Otvor v strope', 'klikni stred schodiska alebo komína; Tab = otočiť; rozmer je vpravo', true], STLP, NOSNIK]},
+  {k: 'stuzenie', n: 'Stuženie', p: 'opláštenie doskami, stuženie väzníkov a stien', N: [
+    ['oplast', 'oplast', 'Opláštenie', 'klikni na stenu alebo väzník = dosky z tej strany; znova klik = zrušiť; Tab = obe strany; hrúbka, formát a sponky sú vpravo', true]]},
   {k: 'kresba', n: 'Kresba', p: 'čiary, tvary, šrafy', N: [
     ['ciara', 'ciara', 'Čiara', 'klikaj body; Enter alebo Esc ukončí', true], ['obdlznik', 'obdlznik', 'Obdĺžnik', 'dva protiľahlé rohy; šírka, Tab, výška = presný rozmer', true],
     ['kruh', 'kruh', 'Kruh', 'stred a polomer; číslo + Enter = polomer', true], ['obluk', 'obluk', 'Oblúk', 'začiatok, bod na oblúku, koniec', true],

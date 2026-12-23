@@ -1,6 +1,6 @@
 // Model projektu pripravený na výkresy: telesá, drevá a strešné plochy raz pre všetky pohľady, geometria každého pohľadu sa počíta až keď ju treba a ostane v pamäti (kým sa model nezmení).
 //   Kreslí sa len zo spoločných tvarov (telesaModelu, drevaModelu, VLASTNE) – nový druh prvku sa na výkresoch objaví sám. Hladina s vypnutou tlačou alebo skrytá sa nekreslí.
-//   Geometria pohľadu je v rovine pohľadu (mm modelu): {kusy: [{druh (prepínač), id, tr (trieda vzhľadu – styl.js), vypln: [mnohouholníky] | null, hrany: [[P, Q]…] | null (null = obvod výplne), kriz? (rezané drevo), nad? (nad rovinou rezu) | kresba: prvok | znacka: väzba; v poradí kreslenia,
+//   Geometria pohľadu je v rovine pohľadu (mm modelu): {kusy: [{druh (prepínač), id, tr (trieda vzhľadu – styl.js), vypln: [mnohouholníky] | null, hrany: [[P, Q]…] | null (null = obvod výplne), kriz? (rezané drevo), nad? (nad rovinou rezu) | kresba: prvok | znacka: väzba | napis: {t, pod, casti} (číslo a rozmer kusa z vypuklých častí); v poradí kreslenia,
 //     o: obal kusu | null (neráta sa do veľkosti)}…], body: [{druh, id, V: [body], H: [[i, j] hrany]}] na kótovanie, vyrez?: [x0, y0, x1, y1] (rozumný výrez – pohľad na prvok), krov (všetky prvky na čiare – ich značky si nezavadzajú)} alebo {chyba: veta}
 // Vlastník: tento súbor; zvonka zdroj(model) → {m, pd(id), tlaci(p), telesa() → {hranoly, krov, strechy}, geometria(pohľad) → geometria roviny, prvky(podlažie?) → [{id, znacka | null, nazov, pocet, typ, rozmer}] (výber pohľadu na prvok, zoznam prvkov), podlazia() → [{pd, krov, steny}], spoje: výsledok výpočtu spojov | null (dodá list.js)}, klucModelu(model).
 import {telesaModelu} from '../kolizie.js';
@@ -11,6 +11,7 @@ import {PRVKY} from '../prvky.js';
 import {druhSteny} from '../typSteny.js';
 import {podorys} from './podorys.js';
 import {pohladPrvku} from './prvok.js';
+import {pohladDosiek} from './doskyListu.js';
 import {geometria3d} from './priestor.js';
 
 const NAZVY = Object.fromEntries(Object.values(PODDRUHY).flat().map(([k, n]) => [k, n])), velke = t => t[0].toUpperCase() + t.slice(1);
@@ -26,8 +27,8 @@ export function zdroj(m) {
   const Z = {m, pd, tlaci, spoje: null,
     telesa() { return T || (T = {hranoly: telesaModelu(m.prvky, id => pd(id).z).filter(k => tlaci(k.w)), krov: drevaModelu(m.prvky, m.typy, m.podlazia).filter(x => tlaci(x.p)).map(x => ({...x, druh: x.p.typ === 'stena' ? druhSteny(x.p) : x.p.typ})),      // druh = čím sa prvok na pohľade zapína (rovnaký kľúč ako v ľavom paneli)
       strechy: m.prvky.filter(p => p.typ === 'strecha' && tlaci(p)).map(p => { const P = pd(p.pd); return {p, plochy: plochyStrechy(p, P.z + P.h + (p.dz || 0)).plochy || []}; })}); },
-    geometria(v) { const k = v.druh + '|' + (v.druh === 'podorys' ? pd(v.pd).id + '|' + v.rez : v.druh === 'prvok' ? v.prvok + '|' + !!v.obrat : v.smer.join() + '|' + (v.pd || '') + '|' + v.skry.join());
-      if (!pamat.has(k)) pamat.set(k, v.druh === 'podorys' ? podorys(Z, v) : v.druh === 'prvok' ? pohladPrvku(Z, v) : geometria3d(Z, v)); return pamat.get(k); },
+    geometria(v) { const k = v.druh + '|' + (v.druh === 'podorys' ? pd(v.pd).id + '|' + v.rez : v.druh === 'prvok' ? v.prvok + '|' + !!v.obrat + '|' + (v.dosky || '') : v.smer.join() + '|' + (v.pd || '') + '|' + v.skry.join());
+      if (!pamat.has(k)) pamat.set(k, v.druh === 'podorys' ? podorys(Z, v) : v.druh === 'prvok' ? (v.dosky ? pohladDosiek : pohladPrvku)(Z, v) : geometria3d(Z, v)); return pamat.get(k); },
     // rovnaké kusy (tá istá značka, bez značky ten istý rozmer) raz s počtom; rozmer = [dĺžka, výška, hrúbka] mm
     prvky(idPd = null) { if (prvky.has(idPd)) return prvky.get(idPd); const G = new Map(), jeho = idPd == null ? () => true : x => pd(x.p.pd) === pd(idPd);
       for (const x of Z.telesa().krov) { if (!jeho(x) || !x.tvar || !x.dreva || !x.dreva.length) continue; const r = rozmerPrvku(x), k = x.znacka || x.p.typ + r.join(); if (G.has(k)) G.get(k).pocet++; else G.set(k, {id: x.p.id, znacka: x.znacka || null, nazov: nazovPrvku(x), typ: x.p.typ, pocet: 1, rozmer: r}); }

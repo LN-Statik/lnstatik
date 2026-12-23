@@ -2,7 +2,7 @@
 //   čiara, plocha {cesty: [[[x, y]…]…], zav (uzavreté), w (hrúbka mm, 0 = bez čiary), f (farba čiary), v (farba výplne | null), vz (vzor čiarok v mm | null), rovne? (rovné konce čiar, inak zaoblené), diery? (prvá cesta obrys, ďalšie diery v ňom)}
 //   text          {t, p: [x, y] (na účiari), em (veľkosť písma mm), u (uhol v rad), zar: 'vlavo' | 'stred' | 'vpravo', rez: 400 | 600, f}
 //   obrázok       {obraz: kľúč, p: [x, y] (ľavý dolný roh), s, v (šírka a výška mm)}
-// Vlastník: tento súbor (čisté výpočty); zvonka cesta, text, zmensi(T, m) – rovina pohľadu v mm modelu → mm papiera, obal(T) → [x0, y0, x1, y1] | null, spoj(obaly…), rozsir(o, d), prekryv(a, b), obdlznik([x0, y0, x1, y1]) → body, kruznica(stred, r) → body, naUsecke(P, Q, bod) → [poloha, vzdialenosť], naPapier(farba, cb) – farba z tmavej plochy na biely papier.
+// Vlastník: tento súbor (čisté výpočty); zvonka cesta, text, zmensi(T, m) – rovina pohľadu v mm modelu → mm papiera, obal(T) → [x0, y0, x1, y1] | null, spoj(obaly…), rozsir(o, d), prekryv(a, b), obdlznik([x0, y0, x1, y1]) → body, kruznica(stred, r) → body, naUsecke(P, Q, bod) → [poloha, vzdialenosť], miestoVKuse(časti, s, v) → stred nápisu | null, naPapier(farba, cb) – farba z tmavej plochy na biely papier.
 import {odcitaj, plocha, skalar} from '../rovina.js';
 import {sirka} from './pismo.js';
 
@@ -23,6 +23,13 @@ export const rozsir = (o, d) => o && [o[0] - d, o[1] - d, o[2] + d, o[3] + d];
 export const prekryv = (a, b, tol = 0) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > tol && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > tol;
 export const obalBodov = B => B.length ? B.reduce((o, [x, y]) => [Math.min(o[0], x), Math.min(o[1], y), Math.max(o[2], x), Math.max(o[3], y)], [Infinity, Infinity, -Infinity, -Infinity]) : null;
 export const rohyTextu = q => { const s = sirka(q.t, q.em, q.rez), x0 = q.zar === 'stred' ? -s / 2 : q.zar === 'vpravo' ? -s : 0, c = Math.cos(q.u), n = Math.sin(q.u); return [[x0, -q.em * 0.2], [x0 + s, -q.em * 0.2], [x0 + s, q.em * 0.75], [x0, q.em * 0.75]].map(([x, y]) => [q.p[0] + x * c - y * n, q.p[1] + x * n + y * c]); };
+// miesto pre nápis s × v v ploche z vypuklých častí: celý obdĺžnik vnútri, čo najbližšie k ťažisku; null = nezmestí sa
+export function miestoVKuse(casti, s, v) {
+  const r = obalBodov(casti.flat()), A = casti.map(B => Math.abs(plocha(B))), N = A.reduce((a, b) => a + b, 0) || 1, T = casti.reduce((t, B, i) => { const [x, y] = taziskoB(B); return [t[0] + x * A[i] / N, t[1] + y * A[i] / N]; }, [0, 0]), je = (x, y) => casti.some(B => vnutri(B, x, y)), cely = ([x, y]) => [-1, 0, 1].every(i => [-1, 0, 1].every(j => je(x + i * s / 2, y + j * v / 2))); if (cely(T)) return T;
+  let naj = null; for (let i = 1; i < MRIEZKA; i++) for (let j = 1; j < MRIEZKA; j++) { const q = [r[0] + (r[2] - r[0]) * i / MRIEZKA, r[1] + (r[3] - r[1]) * j / MRIEZKA], l = Math.hypot(q[0] - T[0], q[1] - T[1]); if ((!naj || l < naj.l) && cely(q)) naj = {l, q}; } return naj && naj.q;
+}
+const MRIEZKA = 24, taziskoB = B => { let a = 0, x = 0, y = 0; B.forEach((P, i) => { const Q = B[(i + 1) % B.length], c = P[0] * Q[1] - Q[0] * P[1]; a += c; x += (P[0] + Q[0]) * c; y += (P[1] + Q[1]) * c; }); return a ? [x / 3 / a, y / 3 / a] : B[0]; };
+const vnutri = (B, x, y) => { const zn = plocha(B) > 0 ? 1 : -1; return B.every((P, i) => { const Q = B[(i + 1) % B.length]; return zn * ((Q[0] - P[0]) * (y - P[1]) - (Q[1] - P[1]) * (x - P[0])) >= -1e-9 * zn * zn; }); };
 export const obal = T => T.reduce((o, q) => spoj(o, q.cesty ? obalBodov(q.cesty.flat()) : q.t != null ? obalBodov(rohyTextu(q)) : [q.p[0], q.p[1], q.p[0] + q.s, q.p[1] + q.v]), null);
 
 // kresba je na ploche appky svetlá (tmavé pozadie), na papieri musí byť tmavá: biela a sivé → čierna a tmavosivá, svetlé farby sa stmavia; cb = všetko čierne

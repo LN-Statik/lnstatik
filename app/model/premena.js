@@ -49,7 +49,7 @@ export function premen(prvky, ids, T) {
     if (p.typ === 'stena') stena(p, T);
     else if (p.typ === 'strecha') strecha(p, T);
     else if (V) { V.body(p).forEach(B => bodT(B, T)); if (T.os != null) V.zrkadli && V.zrkadli(p, T.f); else if (T.uhol) V.otoc && V.otoc(p, T.uhol); }
-    else if (JE_KROV(p.typ)) { bodT(p.a, T); bodT(p.b, T); for (const k of ['ra', 'rb']) if (p[k] != null) p[k] = r(poluhol(uholT(T, p[k]))); }      // úkosy koncov
+    else if (JE_KROV(p.typ)) { bodT(p.a, T); bodT(p.b, T); for (const k of ['ra', 'rb']) if (p[k] != null) p[k] = r(poluhol(uholT(T, p[k]))); if (T.os != null && p.op) p.op = {...(p.op.p ? {l: p.op.p} : {}), ...(p.op.l ? {p: p.op.l} : {})}; }      // úkosy koncov; dosky na väzníku ostanú na zrkadlovej strane
     else kresba(p, T);
   }
   for (const id of ids) if (jeOtvor(id) && !cele.has(rozlozOtvor(id).stena)) premenOtvor(prvky, id, T.f);

@@ -6,6 +6,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {farbaCiary} from './ciary.js';
 
 const odsad = {polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1};      // plochy kúsok dozadu – čiary hrán sa nebijú s plochou
+const odsadTenke = {...odsad, polygonOffsetFactor: 0.5};      // doska je hrubá len 15 mm: s väčším odsadením by cez ňu presvitali hrany dreva za ňou
 const MAT = {
   stena: new THREE.MeshStandardMaterial(Object.assign({color: 0x6B737D, transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.9, metalness: 0}, odsad)),
   pom: new THREE.MeshStandardMaterial(Object.assign({color: 0x9C948A, roughness: 0.8, metalness: 0}, odsad)),
@@ -21,7 +22,7 @@ const MAT = {
   // okno = sklo, dvere = krídlo; vybraté majú len inú farbu
   okno: new THREE.MeshBasicMaterial({color: 0x9CC4E4, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
   dvere: new THREE.MeshBasicMaterial({color: 0xAEB8C4, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
-  opl: new THREE.MeshStandardMaterial(Object.assign({color: 0xAE9C7C, roughness: 0.95, metalness: 0}, odsad)),      // opláštenie a záklop
+  opl: new THREE.MeshStandardMaterial(Object.assign({color: 0xAE9C7C, roughness: 0.95, metalness: 0}, odsadTenke)), vyberOpl: new THREE.MeshStandardMaterial(Object.assign({color: 0xC8D2E1, emissive: 0x1A2230, roughness: 0.8, metalness: 0}, odsadTenke)),      // opláštenie a záklop
   kovanie: new THREE.MeshStandardMaterial({color: 0xA9B4C0, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide}), vyberKovania: new THREE.MeshStandardMaterial({color: 0xC8D2E1, emissive: 0x3A4A66, roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide}),      // spoje: uholníky, strmene, skrutky…
   zleKovanie: new THREE.MeshStandardMaterial({color: 0xE5484D, emissive: 0x3A0D10, roughness: 0.6, metalness: 0, side: THREE.DoubleSide}), bledeKovanie: new THREE.MeshStandardMaterial({color: 0xD3DBE4, transparent: true, opacity: 0.4, depthWrite: false, roughness: 0.6, metalness: 0, side: THREE.DoubleSide}),      // nesadne · návrh
   ponuka: new THREE.MeshBasicMaterial(Object.assign({color: 0xD9C6A2, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false}, odsad)),      // bledý návrh krovu (ponuka.js) – v modeli ešte nie je
