@@ -96,7 +96,7 @@ try {
   chk('súbor a priečinok na disku', await A.evaluate(async () => { const k = await window.showDirectoryPicker(), d = await k.getDirectoryHandle('26ZK168 Dom skúška 1'), f = await (await d.getFileHandle('26ZK168.lns')).getFile(), b = new Uint8Array(await f.arrayBuffer()); return b[0] === 0x4C && b[3] === 0x1A && !new TextDecoder('latin1').decode(b).includes('Dom'); }));
   { // kreslenie v novom projekte: steny 10 × 6 m (orto + napísané dĺžky), strecha po rohoch (prichytenie), výber, úprava, zmazanie, späť, uloženie
     const subor = () => A.evaluate(async () => { const k = await window.showDirectoryPicker(), d = await k.getDirectoryHandle('26ZK168 Dom skúška 1'), f = await (await d.getFileHandle('26ZK168.lns')).getFile();
-      return (await import('/app/projekt/subor.js')).rozbal(await f.arrayBuffer()); });
+      return (await import('/app/projekt/subor.js')).rozbal(await f.arrayBuffer()); }), suborKde = async fn => { let p = null; for (let i = 0; i < 15 && !(p && fn(p)); i++) { if (i) await W(200); p = await subor(); } return p; };      // zápis na disk môže na vyťaženom počítači meškať
     const R = await A.$eval('.zp', e => { const b = e.getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 2}; });
     await A.click('.zl-seg button'); await W(300);      // 2D: stred plochy = počiatok
     // nástroj je v režime dolnej lišty (Model · Kresba · Kóty) – prepne režim, potom klikne na nástroj
@@ -701,7 +701,7 @@ try {
       chk('zo Spojov na Model: jeho karta sa hneď otvorí, značka z ruky preč', !(await A.$eval('.lp-vys', e => e.hidden)) && await A.$eval('.lp-vys.spj', e => e.hidden) && (await A.$$('.lp-sym')).length === 0); await A.click('[data-rezim=model]'); await W(200); chk('ďalší klik na ikonu ju zavrie', await A.$eval('.lp-vys', e => e.hidden)); }
     await kartaLavy('hladiny'); await A.click('.lp-plus'); await W(600); p = await subor(); chk('nová hladina', p.model.hladiny.length === 2);
     await A.$eval('.lp-telo [data-vlastnosti=h1]', b => b.click()); await W(300); await A.$eval('.lp-telo [data-prieh=h1]', i => { i.value = '50'; i.dispatchEvent(new Event('change', {bubbles: true})); }); await W(600);
-    await A.$eval('.lp-telo [data-tlac=h1]', i => i.click()); await W(600); await snimka(A, 'k4h-hladina-vlastnosti'); p = await subor();
+    await A.$eval('.lp-telo [data-tlac=h1]', i => i.click()); await W(600); await snimka(A, 'k4h-hladina-vlastnosti'); p = await suborKde(p => p.model.hladiny[0].tlac === false);
     chk('hladina: vlastnosti – priehľadnosť 50 %, netlačiť, počet prvkov v rozbalení', p.model.hladiny[0].prieh === 50 && p.model.hladiny[0].tlac === false && /\d+ prvk/.test(await A.$eval('.lp-telo', e => e.textContent)), JSON.stringify(p.model.hladiny[0]));
     await A.$eval('.lp-telo [data-prieh=h1]', i => { i.value = '0'; i.dispatchEvent(new Event('change', {bubbles: true})); }); await W(400); await A.$eval('.lp-telo [data-tlac=h1]', i => i.click()); await W(400);
     await A.keyboard.press('Escape'); await W(200);
