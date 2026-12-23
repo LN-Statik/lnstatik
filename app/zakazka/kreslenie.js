@@ -50,10 +50,10 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   const vybrane = new Set(), posluchaci = [];
   const moznosti = {stena: {t: PREDVOLENE.stena.t, v: null, ref: posledneLice(), pom: true, ps: PREDVOLENE.stena.pom.s, pv: PREDVOLENE.stena.pom.v}, strecha: {...PREDVOLENE.strecha, vyska: null}, vaznik: {tid: null, ...PREDVOLENE.vaznik}, krov: {tid: null, ...PREDVOLENE.krov}, vaznica: {...PREDVOLENE.vaznica}, panel: {...PREDVOLENE.panel}, kresba: Object.assign({}, STYL), srafa: {vzor: 'sikma', roz: 100, uhol: 0}, ...JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(NP).map(([k, x]) => [k, x.moznosti || {}]))))};      // kresba = štýl čiar (aj kót a textov), srafa = vzor šrafy
   const pomocky = Object.assign({prichytenie: true, orto: false, uhol: false, krok: 30}, volbyPomocok(Object.fromEntries(TYPY_PRICHYTENIA.map(([k, , zap]) => [k, zap]))));      // typy prichytenia a vodiace čiary si pamätá počítač
-  const ozvi = () => posluchaci.forEach(f => f());
+  const ozvi = () => posluchaci.forEach(f => f()); S = S.plocha;      // zmena výkresov sa plochy netýka
 
   // náhľad (rozpracovaný prvok, body, prichytenie)
-  const nahlad = new THREE.Group(); SC.vrstva.add(nahlad); S = S.plocha;      // zmena výkresov sa plochy netýka
+  const nahlad = new THREE.Group(); SC.vrstva.add(nahlad);
   const ciary = farbaCiary({color: 0xE6E8EB});
   const vodM = farbaCiary({color: 0xAFB8C2, vzor: [0.12, 0.12], transparent: true, opacity: 0.45});      // vodiace čiary: jemné, nerušivé
   const bodyM = UCHOP.bod, zdrojM = UCHOP.bod;      // body kreslenia a zdroje vodiacich čiar = bodka ako úchop (21. 12. používateľ: „daj všade bodku“)
