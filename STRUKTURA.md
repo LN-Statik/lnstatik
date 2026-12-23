@@ -94,6 +94,7 @@ app/
     rad.js                  rad rovnobežných kusov: rozostup ako číslo alebo zoznam polí (1000 5×840 1000), zvyšok na konci / v strede / rovnomerne
     kridlo.js               krídlo strechy pod kurzorom a poloha celého radu (štít zarovno s presahom, valba od steny, kút L a T) · valba.js valbový koniec: nárožné, námetky, vejár, krokvičky · rovnake.js rovnaké rohy strechy (otočené aj zrkadlené)
     kontrolaVaznikov.js     čo na väzníkoch nesedí a prečo: veta a tlačidlo s opravou
+    ciste.js                čo z navrhnutých kusov ide položiť bez prieniku a bez visiaceho kusu – ostatné ponuka vynechá · predlzPom.js pomúrnice vytiahnuté pod krajný väzník v presahu štítu
     styk.js                 styk diagonál na hrane pásu (kto ide celý, kto sa zareže, čo ide uzlom) – zmerané na skutočných väzníkoch
     tvarVaznika.js          tvar väzníka: pásy (lomy, presahy), uzly, výplň – automatická aj upravená v reze
     druhy.js                čo prvok krovu je podľa predpony typu: V · N · PN · K · KR · NK · P · W · GL
