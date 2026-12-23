@@ -5,7 +5,7 @@ import {h} from '../spolocne/ui.js';
 import {cast, pole, hodnota, tlacidlo, seg, spolocne, dalsie} from '../zakazka/polia.js';
 import {ikonaZnacky} from './ikona.js';
 import {VYBER, diel, kratko} from './diely.js';
-import {rovnaky} from './detaily.js';
+import {rovnaky, najviacKusov} from './detaily.js';
 import {KUSY, novyKus, pridajKus, zmenDiel, poradieVelkosti, menoDetailu, kodNoveho} from './novy.js';
 
 const RODINA = {uholnik: 'D', spojka: 'E', strmen: 'H', patka: 'H', pas: 'C', skrutka: 'B', svornik: 'I', kotva: 'A'}, KDE = [['d', 'Dole'], ['h', 'Hore'], ['hd', 'Oboje']], AKO = [['bok', 'Z boku'], ['zhora', 'Zhora'], ['rovno', 'Cez čelo']];
@@ -18,7 +18,7 @@ const co = t => h('div', {trieda: 'spj-co', 'data-spaja': ''}, t);
 
 // kovanie detailu: každý diel veľkosť a počet, k nemu klince na jeden kus; odober = dá sa z neho aj ubrať
 function kovanie(d, uprav, {SP, ciel = null, odober = false}) {
-  return d.kov.flatMap((k, i) => [h('div', {trieda: 'spj-diel' + (odober ? ' tri' : '')}, vyber(k.d, VYBER[diel(k.d).t] || [], v => uprav(x => { x.kov[i] = zmenDiel(x.kov[i], v); }), ciel && SP.velkosti(ciel, {...d, kov: [k]})), cislo(k.n, 'kusov na spoj', 99, v => uprav(x => { x.kov[i].n = v; }), {'data-pocet': i}), odober ? h('button', {type: 'button', title: 'odobrať', 'aria-label': 'odobrať diel', 'data-odober': i, onclick: () => uprav(x => { x.kov.splice(i, 1); })}, '×') : null),
+  return d.kov.flatMap((k, i) => [h('div', {trieda: 'spj-diel' + (odober ? ' tri' : '')}, vyber(k.d, VYBER[diel(k.d).t] || [], v => uprav(x => { x.kov[i] = zmenDiel(x.kov[i], v); }), ciel && SP.velkosti(ciel, {...d, kov: [k]})), cislo(k.n, 'kusov na spoj', najviacKusov(k.t), v => uprav(x => { x.kov[i].n = v; }), {'data-pocet': i}), odober ? h('button', {type: 'button', title: 'odobrať', 'aria-label': 'odobrať diel', 'data-odober': i, onclick: () => uprav(x => { x.kov.splice(i, 1); })}, '×') : null),
     ...(k.s || []).map(([id, n], j) => diel(id).t === 'klinec' ? h('div', {trieda: 'spj-diel' + (odober ? ' tri' : '')}, vyber(id, VYBER.klinec, v => uprav(x => { x.kov[i].s[j][0] = v; })), cislo(n, 'klincov na jeden kus', 200, v => uprav(x => { x.kov[i].s[j][1] = v; }), {'data-klince': i}, '/ks')) : null)]).filter(Boolean);
 }
 // ďalší diel do detailu: veľkosť, ktorá na mieste sadne (najprv tie, ktoré sú v knižnici)

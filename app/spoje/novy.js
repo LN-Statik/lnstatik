@@ -1,6 +1,6 @@
 // Nový detail skladaný na mieste: z akých kusov sa dá vybrať, čo k nim patrí (klince, podložky), ktorá veľkosť sa ponúkne ako prvá a ako sa detail volá, kým mu používateľ nedá svoje meno.
 // Vlastník: tento súbor (čisté údaje a výpočty); zvonka KUSY [[tvar, názov]…], prazdnyDetail(miesto) → detail bez kusov, kodNoveho(m, detail) → jeho kód (keď taký už je, ten istý), pridajKus(detail, tvar, diel) (ten istý diel druhýkrát = viac kusov), novyKus(tvar, diel, tvar miesta) → časť detailu, zmenDiel(časť, diel) → časť, poradieVelkosti(tvar) → [diel…] (najprv, čo je v knižnici), menoDetailu(detail) → '2 uholníky 90 × 90 dole', sMenom(fn(detail)) → fn, ktorá udrží aj meno.
-import {STANDARD, rovnaky, kodPre} from './detaily.js';
+import {STANDARD, rovnaky, kodPre, najviacKusov} from './detaily.js';
 import {VYBER, diel} from './diely.js';
 
 export const KUSY = [['uholnik', 'Uholník'], ['spojka', 'Spojka'], ['strmen', 'Strmeň'], ['pas', 'Pás'], ['skrutka', 'Skrutka'], ['svornik', 'Svorník'], ['kotva', 'Kotva'], ['patka', 'Pätka']];
@@ -11,7 +11,7 @@ export function novyKus(t, d, tvar = 'bod') { const s = KLINCOV[t] ? klince(KLIN
 // iná veľkosť dielu; podložky a matice idú s priemerom, kým ich používateľ nezmenil
 export function zmenDiel(k, id) { const vlastne = prislusenstvo(k.t, diel(k.d).p), s = vlastne && JSON.stringify(vlastne) === JSON.stringify(k.s) ? prislusenstvo(k.t, diel(id).p) : k.s; return {...k, d: id, ...(s ? {s} : {})}; }
 export const poradieVelkosti = t => [...new Set([...STANDARD.flatMap(x => x.kov).filter(k => k.t === t && diel(k.d).t === t).map(k => k.d), ...VYBER[t]])];
-export function pridajKus(d, t, id) { const k = novyKus(t, id, d.tvar), je = d.kov.find(x => x.d === id); if (je) je.n += k.n; else d.kov.push(k); if (d.tvar === 'dlzka' && d.kov.length === 1 && !je) d.rad = {...RAD[t === 'kotva' ? 'kotva' : 'ine']}; }
+export function pridajKus(d, t, id) { const k = novyKus(t, id, d.tvar), je = d.kov.find(x => x.d === id); if (je) je.n = Math.min(je.n + k.n, najviacKusov(t)); else d.kov.push(k); if (d.tvar === 'dlzka' && d.kov.length === 1 && !je) d.rad = {...RAD[t === 'kotva' ? 'kotva' : 'ine']}; }
 const RAD = {kotva: {po: 2000, od: 200}, ine: {po: 625, od: 150}};
 // výška podľa miesta: kde sa drevá dotýkajú (pri dotyku dole aj hore najprv dole)
 export const prazdnyDetail = g => ({kod: '', n: '', v: (g.tvar || 'bod') !== 'bod' ? '' : g.vys === 'hd' ? 'd' : g.vys || '', tvar: g.tvar || 'bod', kov: [], ...(g.tvar === 'dlzka' ? {rad: {...RAD.ine}} : {})});

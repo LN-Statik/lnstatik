@@ -2,7 +2,7 @@
 //   detail {kod, n (názov), v ('h' hore · 'd' dole · 'hd' dole aj hore · '' – výplň značky), tvar ('bod' | 'dlzka' | 'vyska'), kov: [časť…], rad? {po (najväčší rozostup), od (od konca)} (tvar po dĺžke), vl? (vlastný alebo zmenený v tejto zákazke)}
 //   časť {t (tvar – diely.js), d (diel), n (počet), ako? (skrutka: 'bok' šikmo z boku · 'zhora' · 'rovno' cez jedno drevo do druhého), s? [[diel, počet na jeden kus]…] (klince, podložky)}
 //   V projekte sú len zmenené a vlastné detaily (model.detaily) – ostatné sú tu.
-// Vlastník: tento súbor; zvonka STANDARD, SKUPINY, vsetky(m) → [detail], detail(m, kod), obsah(d) → [[diel, počet]…], popisObsahu(d), dalsieCislo(m, pismeno), kodPre(m, d), rovnaky(m, d) → kód detailu s rovnakým obsahom, pridaj(m, d) → kód, zmen(m, kod, fn) (obsah kódu v celej zákazke), variant(m, kod, fn) → kód (len pre vybraté spoje), platneDetaily(L).
+// Vlastník: tento súbor; zvonka STANDARD, SKUPINY, vsetky(m) → [detail], detail(m, kod), obsah(d) → [[diel, počet]…], popisObsahu(d), dalsieCislo(m, pismeno), kodPre(m, d), rovnaky(m, d) → kód detailu s rovnakým obsahom, pridaj(m, d) → kód, zmen(m, kod, fn) (obsah kódu v celej zákazke), variant(m, kod, fn) → kód (len pre vybraté spoje), platneDetaily(L), najviacKusov(tvar).
 import {DIELY, diel} from './diely.js';
 
 export const SKUPINY = [['A', 'Kotvenie'], ['B', 'Skrutky'], ['C', 'Pás'], ['D', 'Uholníky'], ['E', 'Krokvová spojka'], ['F', 'Zavetrenie'], ['G', 'Čiapka'], ['H', 'Strmeň a pätka'], ['I', 'Ostatné']];
@@ -42,7 +42,9 @@ export function pridaj(m, d) { const kod = kodPre(m, d); m.detaily = [...(m.deta
 export function zmen(m, kod, fn) { let d = (m.detaily || []).find(q => q.kod === kod); if (!d) { d = kopia(STANDARD.find(q => q.kod === kod)); m.detaily = [...(m.detaily || []), d]; } fn(d); const s = STANDARD.find(q => q.kod === kod); if (s && JSON.stringify(s) === JSON.stringify(d)) m.detaily = m.detaily.filter(q => q !== d); }
 
 const cele = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, TVARY = new Set(['uholnik', 'spojka', 'strmen', 'pas', 'patka', 'skrutka', 'kotva', 'svornik']);
-const cast = k => k && TVARY.has(k.t) && DIELY.has(k.d) && cele(k.n, 1, 99) ? {t: k.t, d: k.d, n: k.n, ...(['bok', 'zhora', 'rovno'].includes(k.ako) ? {ako: k.ako} : {}), ...(Array.isArray(k.s) ? {s: k.s.filter(q => Array.isArray(q) && DIELY.has(q[0]) && cele(q[1], 0, 200)).map(q => [q[0], q[1]])} : {})} : null;
+// najviac kusov jedného dielu na spoj (viac sa nikam nezmestí, je to preklep)
+export const najviacKusov = t => t === 'skrutka' || t === 'kotva' ? 40 : 12;
+const cast = k => k && TVARY.has(k.t) && DIELY.has(k.d) && cele(k.n, 1, 999) ? {t: k.t, d: k.d, n: Math.min(k.n, najviacKusov(k.t)), ...(['bok', 'zhora', 'rovno'].includes(k.ako) ? {ako: k.ako} : {}), ...(Array.isArray(k.s) ? {s: k.s.filter(q => Array.isArray(q) && DIELY.has(q[0]) && cele(q[1], 0, 200)).map(q => [q[0], q[1]])} : {})} : null;
 // vybraté spoje dostanú iný obsah: keď taký detail už je, jeho kód, inak ďalšie číslo v rodine
 export function variant(m, kod, fn) { const d = kopia(detail(m, kod)); delete d.vl; fn(d); const uz = rovnaky(m, {...d, kod: ''}); return uz || pridaj(m, d); }
 
