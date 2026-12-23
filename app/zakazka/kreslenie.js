@@ -76,7 +76,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, p
 
   const pd = () => Z.podlazie(), stenaO = () => moznosti[STENY.has(nastroj) ? nastroj : 'stena'], stenaV = () => stenaO().v || pd().h, kresli = () => nastroj !== 'vyber' || !!uchop;      // kreslí sa (aj ťahanie úchopu)
   const pdId = id => S.p.model.podlazia.find(x => x.id === id) || S.p.model.podlazia[0];
-  const {prvkyVOkne, telesoPod, prvokPod} = zasah({SC, S, Z, m3, plocha, vybrane}), UP = uchopyNaPloche({SC, S, Z, plocha, vybrane}), SR = sipkyRohov({SC, plocha}), domPod = celyDom({S, Z}), oblastPod = oblastKurzora({S, Z, m3}), spojPod = ev => znackaPod(znackyNaPloche(SP, Z), {SP, SC, ev, plocha, telesa: m3.objekty()});      // značka spoja pod kurzorom (spoje/plocha.js)
+  const {prvkyVOkne, telesoPod, prvokPod} = zasah({SC, S, Z, m3, plocha, vybrane}), UP = uchopyNaPloche({SC, S, Z, m3, plocha, vybrane}), SR = sipkyRohov({SC, plocha}), domPod = celyDom({S, Z}), oblastPod = oblastKurzora({S, Z, m3}), spojPod = ev => znackaPod(znackyNaPloche(SP, Z), {SP, SC, ev, plocha, telesa: m3.objekty()});      // značka spoja pod kurzorom (spoje/plocha.js)
   // dom pod kurzorom: v 3D platí aj podlaha, ktorú medzi stenami vidno (bod na korune stien je pred ňou)
   const domKurzora = k => { if (!kurzor || prichytene) return null; const v = posledny && SC.aktualnyPohlad() === '3d' && SC.bodNaRovine(posledny, pd().z * M); return domPod(kurzor, k) || (v ? domPod([v.x / M, v.y / M], k) : null); };
   // nástroje ďalších druhov prvkov a úprav (app/prvky/): náhľad aj výsledok dá navrh(c, body, K)
@@ -181,7 +181,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, p
     if (uchop) dosadRohy(N);      // nový roh drevených stien: kto ide cez roh, ostane tak aj pri ďalšej zmene dĺžky
     return N;
   }
-  const navrhUchopu = (K, L) => uchop.otvor ? navrhOtvoru(S.p.model, uchop, K, L, moznosti[najdiOtvor(S.p.model.prvky, uchop.id).o.d].krok) : uchop.strecha && uchop.k[0] === 'p' ? navrhPresahu(S.p.model, uchop, K, L) : navrh(S.p.model.prvky, uchop, K, L, sama);
+  const navrhUchopu = (K, L) => uchop.otvor ? navrhOtvoru(S.p.model, uchop, K, L, moznosti[najdiOtvor(S.p.model.prvky, uchop.id).o.d].krok) : uchop.strecha && uchop.k[0] === 'p' ? navrhPresahu(S.p.model, uchop, K, L) : navrh(S.p.model.prvky, uchop, K, L, sama, S.p.model);
   // krok späť počas príkazu (Ctrl + Z): vráti posledný bod; bol ním uložený prvok (stena reťaze, kóta), vráti aj ten a kreslí sa ďalej z predošlého bodu
   let kroky = [], zmien = 0; S.naZmenu(() => { zmien++; });
   function pridajBod(p) { const pred = {body: body.slice(), retaz: retaz.slice(), retazKot: retazKot.slice(), zaciatok}, n = zmien; polozBod(p); if (!body.length) kroky = []; else if (zmien > n || body.length !== pred.body.length) kroky.push({...pred, ulozene: zmien - n}); }

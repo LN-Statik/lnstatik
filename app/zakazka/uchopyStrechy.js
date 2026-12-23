@@ -1,16 +1,18 @@
 // Úchopy strešnej roviny (21. 12. používateľ: „úchopy rohov a hrán“): roh ('r<i>') sa posúva voľne, hrana ('h<i>') sa posúva kolmo
 // (oba jej rohy), okraj ('p<i>') mení presah strany (návrh v presahy.js); roh pustený na susedný roh sa s ním zlúči (bod sa uberie). Bod sa pridá tlačidlom pri hrane v pravom paneli (pridajBod).
-// Vlastník: tento súbor; zvonka uchopyStrechy(strecha, z) → [{id, k, bod, os, pevny, z, strecha}], navrhStrechy(prvky, u, K, dlzka), popisStrechy(u, novy), pridajBod(strecha, i).
+//   Body sú na streche vo výške, v akej v tom mieste naozaj je (strana s vlastnou výškou, štít).
+// Vlastník: tento súbor; zvonka uchopyStrechy(strecha, z, plochy) → [{id, k, bod, os, pevny, z, strecha}], navrhStrechy(prvky, u, K, dlzka), popisStrechy(u, novy), pridajBod(strecha, i).
 import {odcitaj, jednotkovy, kolmy, skalar, plus, rovnake, dlzka} from '../model/rovina.js';
 import {presahHrany, uprat} from '../model/strecha.js';
+import {rovinaNad} from '../model/nadvaznost.js';
 import {bodPresahu} from './presahy.js';
 
 const stred = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-export function uchopyStrechy(s, z) {
-  const B = s.body, n = B.length;
+export function uchopyStrechy(s, z0, plochy) {
+  const B = s.body, n = B.length, vyska = p => { const r = rovinaNad(plochy, p); return r ? r[0] * p[0] + r[1] * p[1] + r[2] : z0; };
   return B.flatMap((p, i) => { const q = B[(i + 1) % n];
-    return [{id: s.id, k: 'r' + i, bod: p, os: p, pevny: B[(i - 1 + n) % n], z, strecha: true}, {id: s.id, k: 'h' + i, bod: stred(p, q), os: stred(p, q), pevny: stred(p, q), z, strecha: true},
-      ...(presahHrany(s, i) > 0 ? [bodPresahu(s, i, z)].map(b => ({id: s.id, k: 'p' + i, bod: [b[0], b[1]], os: [b[0], b[1]], pevny: stred(p, q), z: b[2], strecha: true})) : [])]; });      // presah 0 = okraj je na hrane, zadá sa číslom
+    return [{id: s.id, k: 'r' + i, bod: p, os: p, pevny: B[(i - 1 + n) % n], z: vyska(p), strecha: true}, {id: s.id, k: 'h' + i, bod: stred(p, q), os: stred(p, q), pevny: stred(p, q), z: vyska(stred(p, q)), strecha: true},
+      ...(presahHrany(s, i) > 0 ? [bodPresahu(s, i, z0)].map(b => ({id: s.id, k: 'p' + i, bod: [b[0], b[1]], os: [b[0], b[1]], pevny: stred(p, q), z: b[2], strecha: true})) : [])]; });      // presah 0 = okraj je na hrane, zadá sa číslom
 }
 export function navrhStrechy(prvky, u, K, dl) {
   const P = JSON.parse(JSON.stringify(prvky)), s = P.find(x => x.id === u.id); if (!s || !K) return P;

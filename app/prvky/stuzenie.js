@@ -5,6 +5,7 @@ import {noveId} from '../projekt/model.js';
 import {STUZ0, DRUHY_STUZENIA, druhStuzenia, uzolPod, radVaznikov, volneMiestoLatky, vypisStuzenia} from '../model/stuzenie.js';
 import {poleVaznika} from '../model/dosky.js';
 import {drevaModelu} from '../model/dreva.js';
+import {miestaDreva} from '../model/miestaDreva.js';
 import {odcitaj, jednotkovy, plus, skalar, dlzka, vektorovy, vObryse} from '../model/rovina.js';
 import {cast, dvojica, pole, seg, hodnota, spolocne, dalsie} from '../zakazka/polia.js';
 import {h} from '../spolocne/ui.js';
@@ -40,7 +41,7 @@ export const STUZ_UI = {
       cast('Výpis'), hodnota('Väzníkov', String(V.reduce((s, x) => s + (x.vaznikov || 0), 0))), ...Q.map(q => h('div', {trieda: 'rp-r rp-vypis'}, h('span', {}, q.znacka), h('b', {trieda: 'rp-hodn'}, q.kusy.map(([L, n]) => n + ' × ' + mm(L)).join(', '))))].filter(Boolean);
   },
   // konce idú po rade (sadnú na najbližší väzník), stred po dĺžke väzníkov
-  uchopy: (p, z) => { const S = [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2]; return [['a', p.a, p.b], ['b', p.b, p.a], ['s', S, S]].map(([k, bod, pevny]) => ({id: p.id, k, bod: bod.slice(), os: bod.slice(), pevny: pevny.slice(), z})); },
+  uchopy: (p, z, x) => { const M = miestaDreva(x), S = [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2]; return [['a', p.a, p.b, 'a'], ['b', p.b, p.a, 'b'], ['s', S, S, 'stred']].map(([k, bod, pevny, m]) => ({id: p.id, k, bod: bod.slice(), ...(M ? {vid: M[m].slice(0, 2)} : {}), os: bod.slice(), pevny: pevny.slice(), z: M ? M[m][2] : z})); },
   vyskaUchopu: (p, pd) => pd.z + (p.h || 0),
   navrhUchopu(prvky, u, K, L) {
     const P = kopia(prvky), p = P.find(x => x.id === u.id); if (!p || !K) return P; const e = jednotkovy(odcitaj(p.b, p.a)), n = [-e[1], e[0]]; if (u.k === 's') { const d0 = skalar(odcitaj(K, u.bod), n), v = L != null ? (Math.sign(d0) || 1) * L : d0; p.a = plus(p.a, n, v).map(Math.round); p.b = plus(p.b, n, v).map(Math.round); return P; }

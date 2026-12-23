@@ -94,8 +94,8 @@ export function scena(box) {
   function ukotvi() { if (pohlad !== '3d') return; const [, , z] = osi3(), H = medze().rohy.map(q => k3.position.clone().sub(q).dot(z)), h = Math.min(Math.max(vzd, 0.3, Math.min(...H)), Math.max(0.3, ...H)); ciel.addScaledVector(z, vzd - h); vzd = h; }
   // posun obrazu o dx, dy pixelov (ťahanie myšou aj dva prsty na touchpade) – bod pod kurzorom ide s ním
   // 3D: rýchlosť podľa hĺbky miesta, za ktoré sa ťahá (22. 12. používateľ: „občas sa to posúva dosť rýchlo“ – počítalo sa so stredom otáčania, ktorý môže byť ďaleko za modelom)
-  const hlbkaPod = ev => { if (pohlad !== '3d' || ev.button === 0) return null; const L = lucZ(ev), smer = k3.getWorldDirection(new THREE.Vector3()), hl = p => p.clone().sub(k3.position).dot(smer);
-    const z = L.intersectObject(vrstva, true).find(x => x.object.isMesh); if (z) return hl(z.point); const zem = podKurzorom(ev); return zem ? Math.min(vzd, hl(zem)) : vzd; };
+  //   kurzor v prázdne = to isté miesto ako pri približovaní: čo je najbližšie pri kurzore, inak stred modelu (23. 12. používateľ: „keď je kurzor na objekte, vtedy je fajn… v priestore je to pomalšie“)
+  const hlbkaPod = ev => { if (pohlad !== '3d' || ev.button === 0) return null; const z = lucZ(ev).intersectObject(vrstva, true).find(x => x.object.isMesh && !x.object.userData.strecha), p = z ? z.point : bodPriblizenia(ev); return p ? Math.max(0.3, p.clone().sub(k3.position).dot(k3.getWorldDirection(new THREE.Vector3()))) : vzd; };
   function posun(dx, dy, hlbka = vzd) {
     if (pohlad === '3d') { const m = 2 * hlbka * Math.tan(FOV * Math.PI / 360) / vyska, [p, h, z] = osi3(), {stred, rohy} = medze(), v = k3.position.clone().sub(stred), hl = v.dot(z), pol = hl * Math.tan(FOV * Math.PI / 360) * OKRAJ;
       for (const [o, d, w] of [[p, -dx * m, pol * sirka / vyska], [h, dy * m, pol]]) { const t = v.dot(o), k = Math.max(...rohy.map(q => Math.abs(q.clone().sub(stred).dot(o)))) + w; ciel.addScaledVector(o, hl > 0.3 ? drz(t, t + d, -k, k) - t : d); } }

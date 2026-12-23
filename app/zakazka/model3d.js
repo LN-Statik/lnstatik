@@ -1,6 +1,6 @@
 // Model projektu na ploche (jedna scéna pre 2D aj 3D): čo a v akej farbe sa ukáže. Model v mm, scéna v m. Jednotlivé druhy kreslia murivo3d, beton3d, krov3d, stena3d, strop3d, oplastenie3d, strecha3d, kresba3d a spoje/plocha, popisy prvkov popisy3d; vzhľad (materiály, hrany) je v materialy.js.
 // Po každej zmene modelu, výberu alebo zobrazenia sa scéna poskladá znova; hotové tvary, ktoré sa nezmenili, sa berú zo skladu (tvary.js).
-// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie, spoje?) → {objekty() (dajú sa vybrať), vyber(ids), nad(id | [id…], náhľad spoja?), docasne(prvky, zvyrazni, typy?, bledo?), krov() (drevá na ploche aj s náhľadom), dreva() (drevá modelu bez náhľadu), uprav(úprava steny | null, prvky?), pohlad(k), obal(ids?) (celý model alebo len tieto prvky), zrus()}.
+// Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie, spoje?) → {objekty() (dajú sa vybrať), vyber(ids), nad(id | [id…], náhľad spoja?), docasne(prvky, zvyrazni, typy?, bledo?), krov() (drevá na ploche aj s náhľadom), dreva() (drevá modelu bez náhľadu), telesa() (telesá stien modelu), uprav(úprava steny | null, prvky?), pohlad(k), obal(ids?) (celý model alebo len tieto prvky), zrus()}.
 //   docasne = náhľad počas úpravy / kreslenia: plocha ukáže tieto prvky namiesto modelu (zvýraznené ako vybraté, alebo bledo = ponuka, ktorá v modeli ešte nie je); null = späť na model.
 import * as THREE from '../vendor/three.module.min.js';
 import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
@@ -50,7 +50,7 @@ export function model3d(SC, S, Z, SP = null) {
   return {
     objekty: () => vybratelne,
     krov: () => (vypocet ? vypocet.V : []),      // väzníky, väzby a väznice tak, ako sú práve na ploche (aj náhľad)
-    dreva: () => vypocetModelu().V,      // drevá modelu bez náhľadu
+    dreva: () => vypocetModelu().V, telesa: () => vypocetModelu().telesa,      // drevá a telesá stien modelu bez náhľadu
     vyber(ids) { vybrane = new Set(ids); prestav(); },
     nad(id, spoj = null) { const L = id == null ? [] : [].concat(id), k = JSON.stringify([L, spoj]); if (k === klucNad) return; klucNad = k; nad = new Set(L); nahlad = spoj; prestav(); },      // prvky pod kurzorom (svetlejší obrys); spoj = značka, ktorá by sa položila
     docasne(prvky, ids = [], typy = null, ponuka = false) { if (!prvky && !docasneP || ponuka && bledo && prvky === docasneP) return; vypocet = null; docasneP = prvky; bledo = ponuka; docasneT = prvky && typy; zvyrazni = new Set(prvky ? ids : []); prestav(); },
