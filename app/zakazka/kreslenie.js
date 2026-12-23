@@ -293,7 +293,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   function zavriPas() { if (pas) { const x = pas; pas = null; x.zrus(); } }
   // úchopy vybratých stien (malé duté krúžky na čiare steny) a čiara líca (bordová) – vzhľad v materialy.js
   let nadUchop = null;
-  const uchopy = () => zoznamUchopov(S.p.model.prvky, vybrane, (p, druh) => Z.vybratelny(p, druh), p => UI.has(p.typ) && UI.get(p.typ).vyskaUchopu ? UI.get(p.typ).vyskaUchopu(p, pdId(p.pd)) : UI.has(p.typ) ? pdId(p.pd).z + pdId(p.pd).h : p.typ === 'strecha' ? pdId(p.pd).z + pdId(p.pd).h + (p.dz || 0) : JE_KROV(p.typ) ? pdId(p.pd).z + pdId(p.pd).h : jeKresba(p) ? pdId(p.pd).z : pdId(p.pd).z + p.v);      // stena: vrch, strecha: odkvap, kresba: podlaha
+  const uchopy = () => zoznamUchopov(S.p.model.prvky, vybrane, (p, druh) => Z.vybratelny(p, druh), p => UI.has(p.typ) && UI.get(p.typ).vyskaUchopu ? UI.get(p.typ).vyskaUchopu(p, pdId(p.pd), S.p.model) : UI.has(p.typ) ? pdId(p.pd).z + pdId(p.pd).h : p.typ === 'strecha' ? pdId(p.pd).z + pdId(p.pd).h + (p.dz || 0) : JE_KROV(p.typ) ? pdId(p.pd).z + pdId(p.pd).h : jeKresba(p) ? pdId(p.pd).z : pdId(p.pd).z + p.v);      // stena: vrch, strecha: odkvap, kresba: podlaha
   // čiara steny (os / líc) vybratých a upravovaných stien – dole aj hore (v 2D splynie); rovnaká pri výbere aj pri ťahaní
   function kresliLice(prvky, ids) {
     for (const w of prvky.filter(p => p.typ === 'stena' && ids.has(p.id) && Z.vybratelny(p, 'stena'))) {

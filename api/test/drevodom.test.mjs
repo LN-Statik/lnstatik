@@ -10,7 +10,7 @@ import {posunKoniec, posunRovnobezne} from '../../app/model/upravy.js';
 import {obratCasti, daSaRozdelit, spojCasti} from '../../app/model/castiSteny.js';
 import {jeUpravena, rozsahKusu, pridajStojku, posunStojku, sirkaStojky, zmazKus, vratKus, vratVsetko, poleOtvoru, miestoStojky} from '../../app/model/upravyRamu.js';
 import {miesto, osad, odstupy, potiahni, stenaPod} from '../../app/model/miestoOtvoru.js';
-import {STROP, TYP_STROPU, rozlozStrop, smerStropnic, navrhVysky} from '../../app/model/strop.js';
+import {STROP, TYP_STROPU, rozlozStrop, smerStropnic, navrhVysky, vyskaOtvoru, vrchStien} from '../../app/model/strop.js';
 import {vrstvySteny, doskySteny, vykazVrstiev} from '../../app/model/oplastenie.js';
 import {posunPrvky} from '../../app/model/posun.js';
 import {kopirujPrvky, kopirovatelne} from '../../app/model/kopia.js';
@@ -19,6 +19,7 @@ import {kvadre} from '../../app/model/otvory.js';
 import {podklady} from '../../app/model/podklad.js';
 import {novaStrecha, vyskaOdkvapu} from '../../app/model/odkvap.js';
 import {doplnModel} from '../../app/projekt/model.js';
+import {plus, odcitaj, dlzka} from '../../app/model/rovina.js';
 import {vykazReziva} from '../../app/model/vykaz.js';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, d); } };
 const blizko = (a, b, t = 0.6) => Math.abs(a - b) <= t, J = JSON.stringify, kopia = x => JSON.parse(J(x));
@@ -158,8 +159,14 @@ const R0 = (P, typy = []) => ramy(P, typy, PD), najdi = (R, id) => R.find(x => x
   let zlych = 0, prvy = ''; for (let i = 0; i < 160; i++) { const w = 3000 + i * 37, h = 2500 + i * 23, B = i % 3 === 0 ? [[0, 0], [w, 0], [w, h / 2], [w / 2, h / 2], [w / 2, h], [0, h]] : i % 3 === 1 ? [[0, 0], [w, 0], [w - 600, h], [0, h]] : [[0, 0], [w, 0], [w, h], [0, h]], p = {...S, body: B, u: i % 2 ? 0 : 90, ro: i % 5 * 90}, o = {...O, a: [w / 4, h / 4], s: [Math.min(w, h) / 4, 500 + i], u: p.u}, x = V0([p, o]).find(y => y.p.id === 'st1'), Z = prienikyVnutri(x); if (Z.length || x.dreva.some(d => !(d.rozmer.L > 1))) { zlych++; prvy = prvy || i + ' ' + J(Z[0]); } } chk('160 stropov rôznych tvarov: drevá sa neprekrývajú', !zlych, zlych + ': ' + prvy);
   chk('otočený otvor = veta', V0([S, {...O, u: 40}]).find(x => x.p.id === 'st1').chyby.some(c => /rovnobežný/.test(c.t))); chk('smer po kratšej strane, výška na pomúrnicu', smerStropnic(S.body) === 90 && navrhVysky(dom({tid: null}), PD, PD[0], S.body) === 45);
   const st1 = {...S}; STROP.otoc(st1, 90); chk('otočenie stropu otočí smer stropníc', st1.u === 0); STROP.zrkadli(Object.assign(st1, {u: 30}), ([x, y]) => [-x, y]); chk('zrkadlenie stropu obráti smer', blizko(st1.u, 150)); chk('platný strop: nezmysel sa neotvorí', !STROP.platny({body: [[0, 0], [1, 1]]}) && STROP.platny({body: S.body.slice()}));
+  // otočený a zrkadlený strop má drevá v dome na tých istých miestach (raster nepreskočí na druhý kraj); premena zaokrúhľuje body na tisícinu mm ako v appke
+  const tis = f => p => f(p).map(v => Math.round(v * 1000) / 1000), miesta = p => V0([p]).find(x => x.p.id === 'st1').dreva.map(d => { const X = d.B.map(q => q[0]); return [plus(plus(d.P, d.u, (Math.min(...X) + Math.max(...X)) / 2), d.n, (d.k0 + d.k1) / 2), d.rozmer.L]; }), zhodne = (A, B) => A.length === B.length && A.every(([q, L]) => B.some(([r, M]) => dlzka(odcitaj(q, r)) < 1 && Math.abs(L - M) <= 1));
+  const otoc = a => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return tis(([x, y]) => [x * c - y * s, x * s + y * c]); }, zrk = a => { const c = Math.cos(a * Math.PI / 90), s = Math.sin(a * Math.PI / 90); return tis(([x, y]) => [x * c + y * s, x * s - y * c]); }, L0 = {...S, body: [[0, 0], [9100, 0], [9100, 3300], [5000, 3300], [5000, 6200], [0, 6200]]};
+  const tvary = [{}, {ro: 100}, {rk: true}, {u: 0}, {u: 0, rk: true, ro: -90}].map(o => ({...L0, ...o})), nove = (p, f, uprav) => { const q = {...p, body: p.body.map(f)}; uprav(q); return zhodne(miesta(p).map(([m, L]) => [f(m), L]), miesta(q)) && q.u >= 0 && q.u < 180; };
+  chk('otočený strop drží raster na svojom kraji', tvary.every(p => [90, 180, 270, -90, 33, 200].every(a => nove(p, otoc(a), q => STROP.otoc(q, a))))); chk('zrkadlený strop drží raster na svojom kraji', tvary.every(p => [0, 90, 45, 17, 128].every(a => nove(p, zrk(a), q => STROP.zrkadli(q, zrk(a))))));
+  const sm = {...S, u: 30}; STROP.zrkadli(sm, zrk(17)); chk('zrkadlenie cez šikmú os smer nezaokrúhli', blizko(sm.u, 4, 1e-5), String(sm.u));
   const vaz = [1000, 2000].map((x, i) => ({id: 'v' + i, typ: 'vaznik', pd: 'p1', hl: 'h1', a: [x, -150], b: [x, 6150], tid: 'V1'})), strecha = {id: 'r1', typ: 'strecha', pd: 'p1', hl: 'h1', body: [[-150, -150], [9150, -150], [9150, 6150], [-150, 6150]], hrany: [{d: 'sklon', u: 30}, {d: 'stit', u: 30}, {d: 'sklon', u: 30}, {d: 'stit', u: 30}], presah: 500, dz: 45, uloz: 'sp'}, H = {...O, id: 'so2', a: [1500, 3000], s: [1200, 700], d: 'vylez'}, PV = [...dom({tid: null}), strecha, ...vaz], y = V0([...PV, H]).find(q => q.p.id === 'so2');
-  chk('výlez medzi väzníkmi: rám medzi dolnými pásmi bez prieniku', y.dreva.length === 4 && !y.chyby.length && !KOL([...PV, H]).length, J([y.dreva.length, y.chyby, KOL([...PV, H])[0]])); chk('výlez cez väzník = veta', V0([...PV, {...H, a: [1900, 3000]}]).find(q => q.p.id === 'so2').chyby.some(c => /do väzníka/.test(c.t)));
+  chk('výlez medzi väzníkmi: rám medzi dolnými pásmi bez prieniku', y.dreva.length === 4 && !y.chyby.length && !KOL([...PV, H]).length, J([y.dreva.length, y.chyby, KOL([...PV, H])[0]])); chk('výlez cez väzník = veta', V0([...PV, {...H, a: [1900, 3000]}]).find(q => q.p.id === 'so2').chyby.some(c => /do väzníka/.test(c.t))); chk('výlez mimo väzníkov = veta', V0([...PV, {...H, a: [600, 3000]}, {...H, id: 'so3', a: [5000, 3000]}]).filter(q => q.p.typ === 'otvorStropu').every(q => q.chyby.some(c => /medzi/.test(c.t)))); chk('úchopy otvoru ležia v jeho rovine', vyskaOtvoru(O, {prvky: P, typy: [], podlazia: PD}) === vrchStien(PD[0], S) + 242 && vyskaOtvoru(H, {prvky: [...PV, H], typy: [], podlazia: PD}) === y.plocha.z);
 }
 { // vrstvy a dosky
   const SK = [{id: 's1', n: 'Von', vrstvy: [{m: 'OSB', t: 15}, {m: 'Izolácia', t: 100}]}, {id: 's2', n: 'Dnu', vrstvy: [{m: 'OSB', t: 15}]}], T = [{...AW, von: 's1', dnu: 's2'}, {...IW, von: 's2', dnu: 's2'}], P = [...dom(), vnut('s5', [4000, 0], [4000, 6000])], V = V0(P, T), x = najdi(V, 's1'), L = vrstvySteny(x, V, SK), v = (s, i) => L.find(q => q.strana === s && q.i === i);
