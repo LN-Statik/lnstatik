@@ -4,17 +4,20 @@ Priestor **Výkres** je tretí pohľad vedľa 2D a 3D: biele listy papiera, na k
 
 ## Ako sa s tým robí
 1. **Pôdorys / Prvok / 3D** v dolnej lište → pohľad je na liste v najväčšej bežnej mierke, ktorá sa zmestí. Ťahaním sa posunie, chytá sa okrajov, stredov a osí iných pohľadov.
-2. Kóta, text, popis, čiara, obdĺžnik, kruh, šrafa; **Detail** = stred a veľkosť v pohľade; **Tabuľka** = výkaz reziva alebo zoznam prvkov.
-3. Vpravo mierka, čo ukázať, čiernobielo / farebne, názov, výrez. Bez výberu list: formát, rám, pečiatka.
+2. Kóta, text, popis, čiara, obdĺžnik, kruh, šrafa; **Detail** = stred a veľkosť v pohľade; **Tabuľka** = výkaz reziva alebo zoznam prvkov. Kreslí sa ako na ploche: prichytenie, orto (F8), uhol, Shift = rovno v smere kurzora, číslo + Enter, klik na prvý bod čiaru uzavrie, Ctrl + Z vráti posledný bod.
+   **Posunúť (V), Kopírovať (C), Zrkadliť (Z), Otočiť (O), Predĺžiť, Odsadiť** – aj pohľad či tabuľka sa dá posunúť a kopírovať presne. Uzavretý tvar môže mať **výplň** (farba alebo šrafa).
+3. Vpravo **označenie výkresu** (ST01 – ide pred názov v pečiatke, v zozname aj v mene PDF; ďalší list pokračuje ST02), mierka, čo ukázať, čiernobielo / farebne, názov, výrez. Bez výberu list: formát, rám, pečiatka.
 4. **PDF** – tento list alebo všetky.
 
 ## Rozhodnutia (čo má byť rozumnejšie než inde)
 - **Mierku mení len pole mierky.** Koliesko približuje papier, ťahanie okraja mení výrez, dvojklik do pohľadu posúva obsah – mierka ostane vždy. Inde sa výrezy musia zamykať [1] alebo sa mierka pri zmene okna stratí [2].
 - **Pri ťahaní okraja vidno aj zvyšok pohľadu** (slabo), aby bolo jasné, čo sa dá ukázať; „Celý obsah“ vráti všetko v tej istej mierke [3].
 - **Hrúbky čiar, výška písma, rozstup kót a vzor čiar sú v mm na papieri** – rovnaké v každej mierke, na jednom mieste pre celý výkres. Žiadne mierky popisov, tabuľky pier ani okno tlače [4].
-- **Pečiatka sa vyplní sama** z projektu a z listu (mierky, dátum, číslo listu). Prepísané pole platí, prázdne = znova samo. Pri viacerých mierkach sa vypíšu všetky, každý pohľad má svoju pri názve [5][8].
+- **Pečiatka sa vyplní sama** z projektu a z listu (mierky, dátum, číslo listu). Prepísané pole platí, prázdne = znova samo. Pri viacerých mierkach sa vypíšu všetky, keď sa zmestia celé, inak len hlavná (23. 12. používateľ: „1:… nie je dobre riešené“); každý pohľad má svoju pri názve [5][8].
 - **Kóta patrí k pohľadu**, ukazuje skutočné mm modelu a ide za prvkom, ktorý meria. Keď bod v modeli zmizne, sčervenie a má otáznik. Zmiznutý prvok nechá na liste rámik s vetou.
 - **Čo vidno, to sa vytlačí:** obrazovka aj PDF sa kreslia z jedného zoznamu tvarov v mm papiera, tým istým písmom.
+- **Zoznam listov je pri každom otvorení rozbalený** (23. 12. používateľ), zbalí sa šípkou.
+- **Okno a dvere na pohľade steny** majú rám, sklo a čiary otvárania od pántov ku kľučke, v nich názov s rozmerom (23. 12. používateľ: „hneď na prvý pohľad zrejmé, že je to otvor“).
 - Prvý list vznikne až prvou zmenou; starý projekt bez výkresov sa neotvorí inak.
 
 ## Predvolené hodnoty (`app/model/vykresy/udaje.js`, všetky sa dajú zmeniť v paneli)
@@ -40,11 +43,10 @@ Priestor **Výkres** je tretí pohľad vedľa 2D a 3D: biele listy papiera, na k
 - PDF píše vlastný malý zapisovač: vložené písmo (Geist, licencia OFL v `app/vendor/pismo`), text sa dá hľadať a kopírovať, mierka 1 : 1 voči papieru, záložky listov, pri pohľadoch mierka na meranie. 3D pohľad je obrázok, 300 bodov na palec.
 
 ## Zmerané (vymyslený dom 11 × 8,5 m a radový dom 39 × 10 m, 30 stien, 40 väzníkov)
-- PDF prekreslené pri 600 bodoch na palec: odkvap 12 500 mm v mierke 1 : 75 → 12 500,0 mm; strana 420 × 297 mm; rám 20 a 410 mm.
+- PDF prekreslené pri 600 bodoch na palec: odkvap 12 500 mm v mierke 1 : 75 → 12 500,0 mm; strana 420 × 297 mm; rám 5 a 415 mm.
 - Veľký dom: otvorenie priestoru 160 ms prvý raz, potom do 70 ms; výpočet jednej snímky pri ťahaní pohľadu 1–3 ms, pri kótovaní 2–3 ms (najviac 10); uloženie zmeny 6–23 ms.
 
 ## Zatiaľ nie je
-- Okná a dvere v pôdoryse sú len prerušenie steny – značka krídla sa pridá, keď bude jej tvar v `app/model/`.
 - Pečiatka: projektant sa vypĺňa v každom projekte raz (z iného projektu sa nepreberá).
 - Meranie priamo v prehliadači PDF je v súbore pripravené, ale v žiadnom prehliadači neoverené.
 

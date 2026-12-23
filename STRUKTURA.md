@@ -13,6 +13,7 @@ app/
     obrazovka.js            prihlasovacie kroky: meno+heslo → overovacia appka / kód / čakanie na schválenie; zmena hesla
   vykresy/                  VÝKRESY = tretí priestor vedľa 2D a 3D (listy papiera, PDF); rozhodnutia a zdroje: VYKRESY.md; načíta sa až pri otvorení
     vykresy.js              list, pohľad na papier, výber, prekreslenie · platno.js papier ako SVG · mys.js výber a ťahanie · kresli.js nástroje · chytanie.js prichytenie · akcie.js zmeny listu
+    upravyListu.js          úpravy na liste (posun, kópia, zrkadlenie, otočenie, predĺženie, odsadenie) – výpočty spoločné s plochou
     lista.js                dolná lišta a ponuky · listy.js čipy listov · bok.js pravý panel · riadky.js jeho riadky navyše · pisanie.js písanie priamo na liste · obraz3d.js 3D pohľad ako obrázok · uloz.js PDF do súboru, logo
   zakazka/                  obrazovka zákazky (#/zakazka/<číslo>)
     zakazka.js              spája časti; otvorí súbor projektu, späť / dopredu (Ctrl+Z / Y), ukladanie po zmene (0,4 s)
@@ -65,6 +66,7 @@ app/
     spravca.js              Správca projektu: Projekt (údaje + nový projekt) · Otvoriť · Import · Umiestnenia · Licencie (len správca); bez projektu sa nedá zavrieť; verzia
     otvorit.js              karty Otvoriť (projekty .lns), Import (zákazka → .lns) a Umiestnenia (priečinky v PC)
     dolna.js                dolná lišta V2 (jeden panel, pevná šírka): Výber · režimy · nástroje režimu · pomôcky a pohľad
+    vodiace.js              bod pri kurzore pri kreslení a ťahaní: prichytenie, orto, uhol, Shift a Ctrl, vodiace čiary – plocha, výkres aj rez · pomockyLista.js tlačidlo pomôcok v lište
     nastroje.js             zoznam nástrojov po režimoch (Stavba · Murivo · Krov · Drevodom · Stuženie · Kresba · Kóty · Úpravy) – pre dolnú lištu aj príkazové pole
     prikaz.js               príkazové pole hore na ploche (napíš nástroj, Enter)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
@@ -73,8 +75,9 @@ app/
     okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
     kontrolaOkno.js         okno kontroly modelu: kolízie a chyby po sekciách, oprava jedným klikom, hranice · chyby.js zber nálezov · strazca.js nová chyba hneď pri kreslení
   rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu, drevenú stenu)
-    stena.js                pohľad na drevenú stenu: rám s kótami a číslami kusov, úpravy stojok a otvorov · stenaBok.js jeho panel s výpisom
-    stenaKusy.js            kreslenie a úchopy priečnika, diagonály a voľného kusu (pohľad na stenu aj 3D) · stenaKusyBok.js ich panel
+    stena.js                pohľad na drevenú stenu: rám s kótami a číslami kusov, úpravy stĺpikov a otvorov · stenaBok.js jeho panel s výpisom
+    stenaKusy.js            kreslenie a úchopy rozpery, diagonály a voľného kusu (pohľad na stenu aj 3D) · stenaKusyBok.js ich panel
+    stenaVystuz.js          nástroj Výstuž poľa (jeden klik = celý tvar vzpier) a jeho panel
     osi.js                  osi reziva orezané na vlastné drevo
     tvarPasu.js             tvar celého pásu jedným klikom (rovný, špic, rovina, oblúk; horný aj oblúk)
     sumernost.js            os súmernosti: každá zmena aj na druhej strane (väzník aj priečna väzba)
@@ -92,8 +95,10 @@ app/
     ram.js                  rám jednej steny z pravidiel typu: konce, otvory, styky, raster, prah a vrch, chyby
     drevostena.js           drevené steny v modeli: rámy (s pamäťou), rohy, značky AW / IW, čísla kusov, panely, kontrola
     upravyRamu.js           ručné úpravy rámu (len odchýlky): stojka pridaná, posunutá, zrušená, vrátená
-    kusySteny.js            priečniky, diagonály (doska, vzpera, páska) a voľné kusy steny: tvar, zárezy, prerušené stojky – KNOW-HOW
-    stuzenieSteny.js        čo stenu drží proti zošikmeniu, návrh diagonál, priečniky pod styk dosiek – KNOW-HOW
+    kusySteny.js            rozpery, diagonály (doska, vzpera, páska) a voľné kusy steny: tvar, zárezy, preplátovanie, prerušené stĺpiky – KNOW-HOW
+    vystuzPola.js           výstuž poľa steny: tvary (vzpera, dvojica, kríž, pásiky, kosoštvorec, mreža), ktoré pole a kam vzpery – KNOW-HOW
+    nazvyDreva.js           názvy drevených častí steny (stĺpik, dolný a horný prah, rozpera…), zdroje NAZVOSLOVIE.md · kotySteny.js osové vzdialenosti, svetlé medzery a výšky na kóty steny
+    stuzenieSteny.js        čo stenu drží proti zošikmeniu, návrh diagonál, rozpery pod styk dosiek – KNOW-HOW
     castiSteny.js           čo sa meria po čiare steny (otvory, vlastné stojky, rohy): obrátenie, rozdelenie, spojenie
     otvory.js               okná a dvere ako časť steny (murovanej aj drevenej); držia miesto pri zmene dĺžky
     miestoOtvoru.js         kam sa otvor zmestí a od čoho sa meria (roh, priečna stena, iný otvor)
@@ -132,6 +137,7 @@ app/
     tvarVaznika.js          tvar väzníka: pásy (lomy, presahy), uzly, výplň – automatická aj upravená v reze
     druhy.js                čo prvok krovu je podľa predpony typu: V · N · PN · K · KR · NK · P · W · GL
     podValbou.js            horný pás pod valbou: nižší vodorovný, šikmé ponad neho
+    vyplnNametku.js         výplň námetku a nárožného väzníka podľa dĺžky (zmerané na výrobných dátach: VAZNIKY.md)
     podStrechou.js          horný pás orezaný po všetkých rovinách nad sebou · schody.js dolný pás na stenách rôznej výšky
     nadvaznost.js           pokles pod rovinou, zlomy strechy, skrátenie námetku / nárožného prvku po nosný väzník alebo nárožie
     ukosy.js                zvislé šikmé rezy koncov (nárožie, roh strechy)
@@ -140,6 +146,7 @@ app/
     vykaz.js                výkaz reziva z modelu
     cislovanie.js           značky ako na výkresoch: rovnaký tvar = jedna značka, opačné úkosy .1 / .2, iný tvar = ďalšie číslo
     znacky.js               miesto značky väzby v pôdoryse (mimo stien a krížení)
+    miestaDreva.js          kde má prvok bodky: konce a stred na jeho viditeľnom dreve · miestaZnaciek.js rozmiestnenie značiek tak, aby neležali na iných prvkoch ani na sebe (plocha aj výkres)
     znackyPrvkov.js         texty v pôdoryse: značka väzby (V1, V1a / V1b), steny (AW01), popis stropu – plocha aj výkresy · znackaOtvoru.js značka okna a dverí
     hranyStrechy.js         hrany strešných rovín s výškou (prichytenie, pôdorys na výkrese)
     panel.js                panely v rovine strechy: zavetrovací väzník W, rebrík GL

@@ -93,3 +93,7 @@
 - 23. 12.: celý test appky bežal nad súbormi, ktoré som práve menil. Opatrenie: dlhé testy len v oddelenej kópii (vlastný worktree).
 - 23. 12.: zmena skladania scény (model3d.js) pokazila 3D obrázok na výkrese, lebo som pustil len test drevodomu. Opatrenie: po zmene spoločného súboru najprv `node tools/vplyv.mjs`, potom testy všetkých častí, ktoré ho používajú.
 - 23. 12.: pády nájde náhodné klikanie, ale nesprávne výsledky až skúšky „to isté inak“: rýchlo = pomaly = 3D (`rychle.test.mjs`) a hromadné kreslenie vymyslených domov cez ponuky (`ponuky.test.mjs`, `spoje.test.mjs`). Nový nástroj pridať do všetkých troch.
+- 23. 12.: výkres dostal vlastné kreslenie bez pomôcok, úprav a chytania na rozkreslené body – používateľ ich musel pýtať štyrikrát. Opatrenie: spoločný základ (`vodiace.js`, `premena.js`) pre plochu aj výkres a pravidlo „Výkres = plocha“.
+- 23. 12.: námetky mali divný tvar, lebo nový kus potichu prevzal ručne upravený tvar zo starších pokusov. Opatrenie: typ s vlastným tvarom sa novým kusom nepredvolí, keď ho nič v projekte nepoužíva; tvar sa dá vrátiť tlačidlom.
+- 23. 12.: bodky som overil na stenách, nie na všetkých druhoch prvkov (väzník, drevená stena, strecha). Opatrenie: `body.test.mjs` meria každý druh v 2D aj 3D.
+- 23. 12.: test appky a jadra sa púšťa z priečinka `api` – inak nenájde nastavenie skúšobnej databázy.
