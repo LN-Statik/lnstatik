@@ -36,6 +36,11 @@ function tvarOtvoru(w, o, z0, pohlad) {
   return {...Z.hotovo(), symbol: Y.C};
 }
 
+// drevá steny v 3D po materiáloch; pri úprave steny aj vybraté kusy a kus pod kurzorom zvlášť → [[drevá, materiál, hrana]…]
+function skupinyDriev(x, uprava, bezne, vyb, {MAT, HRANA}) {
+  if (!uprava && !x.dreva.some(d => d.ocel)) return [[x.dreva, ...bezne]]; const G = new Map(); for (const d of x.dreva) { const k = (uprava && uprava.stav(d) || '') + (d.ocel ? '+' : ''); (G.get(k) || G.set(k, []).get(k)).push(d); }
+  return [...G].map(([k, D]) => { const ocel = k.endsWith('+'), st = k.replace('+', ''); return [D, st === 'vyber' || vyb ? MAT.vyberPom : ocel ? MAT.ocel : bezne[0], st === 'vyber' ? HRANA.vyberDreva : st === 'nad' ? HRANA.nadDreva : ocel && !vyb ? HRANA.ocel : bezne[1]]; });
+}
 // vrstva v pôdoryse: jej vonkajší líc prerušený otvormi a rámom pripojenej steny; v 3D doska rovnakého tvaru s dierami
 const castiVrstvy = q => q.medzery.reduce((U, [p, r]) => U.flatMap(([a, b]) => r <= a || p >= b ? [[a, b]] : [[a, p], [r, b]].filter(([c, d]) => d - c > E)), [q.S]);
 function ciaryVrstvy(w, q, z) { const {bod} = os(w), C = []; for (const [a, b] of castiVrstvy(q)) for (const [p, r] of useky(w, a, b)) C.push(...bod(p, q.zn * q.d1).map(v => v * M), z * M, ...bod(r, q.zn * q.d1).map(v => v * M), z * M); return C; }
@@ -45,7 +50,7 @@ export function doskaVrstvy(w, q, z0) { const {n, bod} = os(w), d = (q.d0 + q.d1
 export function kresliSteny(c) {
   const {MAT, HRANA, pohlad} = c, v2d = pohlad === '2d', ramy = new Map(), kde = w => [w.a, w.b, w.t, w.v, w.otvory];
   for (const x of c.V) { const w = x.p; if (w.typ !== 'stena') continue; ramy.set(w.id, x); if (!c.viditelny(w, 'dstena')) continue; const vyb = c.vyber(w.id), zla = c.zle(w.id), hrana = vyb ? HRANA.vyberDreva : zla ? HRANA.kolizia : c.nad(w.id) ? HRANA.nadDreva : HRANA.drevo, drevo = vyb ? MAT.vyberPom : zla && MAT.kolizia ? MAT.kolizia : MAT.drevo;
-    if (!v2d) { c.pridaj(c.daj(klucDreva(x.dreva), () => tvar(dosky(x))), drevo, hrana, w.id, w, 'dstena'); continue; }
+    if (!v2d) { for (const [D, mat, ciara] of skupinyDriev(x, c.uprava && c.uprava.id === w.id ? c.uprava : null, [drevo, hrana], vyb, c)) c.pridaj(c.daj(klucDreva(D), () => tvar(dosky({dreva: D}))), mat, ciara, w.id, w, 'dstena'); continue; }
     const z = x.tvar.vrch, D = vrstvySteny(x, c.V, c.skladby).filter(q => vModeli(q.v.k) && !q.v.b); if (D.length) c.pridaj(c.daj('v' + JSON.stringify([kde(w), D, z]), () => tvar({ciary: D.flatMap(q => ciaryVrstvy(w, q, z + 1))})), null, vyb ? hrana : HRANA.vrstva, w.id, w, 'dstena');
     const [vypln, stojky] = c.daj('r' + klucDreva(x.dreva) + JSON.stringify([kde(w), x.tvar.S, z]), () => { const r = podorysRamu(x); return [tvar(r.vypln), tvar(r.stojky)]; }); c.pridaj(vypln, vyb ? MAT.vyberVyplne : MAT.vypln, hrana, w.id, w, 'dstena'); c.pridaj(stojky, drevo, hrana, w.id, w, 'dstena');
     const q = znackaSteny(x, c.V, {...ZNACKA, spoje: c.spojeNa, siaha: zn => Math.max(w.t / 2, ...D.filter(l => l.zn === zn).map(l => l.d1))}); c.popisy.push({q, z, pd: c.pd(w.pd)}); }

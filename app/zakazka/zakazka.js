@@ -24,6 +24,7 @@ import {ponukaSpojov} from '../spoje/ponuka.js';
 import {pasPonuky} from './pasPonuky.js';
 import {spojeKarta} from '../spoje/okno.js';
 import {rez} from '../rez/rez.js';
+import {upravaSteny} from './upravaSteny.js';
 import {diagnostika} from './diagnostika.js';
 
 const priestorVykresov = () => import('../vykresy/vykresy.js');      // načíta sa až pri prvom otvorení výkresov
@@ -42,7 +43,7 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   function mriezka(on) { try { sessionStorage.setItem(MK, on ? '1' : '0'); } catch (e) { /* nič */ } D.mriezka(on); SC.mriezka(on); }
   dolna();
   SC.naDvojklikKolieska(() => SC.domov(P ? P.m3.obal() : null));      // dvojklik kolieskom = celý pohľad (ako tlačidlo v lište)
-  let R = null;      // otvorený rez väzby (vlastný priestor cez plochu) – otvorí ho dvojklik, zavrie prepnutie na 2D / 3D
+  let R = null;      // otvorený rez väzby (vlastný priestor cez plochu) alebo úprava steny v 3D – otvorí ich dvojklik, zavrie prepnutie na 2D / 3D
   let VY = null, chceVykresy = sessionStorage.getItem(PK) === 'vykres';      // otvorené výkresy (tiež priestor cez plochu); chceVykresy = otvoria sa hneď po načítaní projektu
   const zavriRez = () => {      // zavrie priestor cez plochu – rez alebo výkresy
     if (VY) { const x = VY; VY = null; x.zavri(); L.pohlad(pohlad); }
@@ -94,11 +95,12 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     const S = stav(o.projekt), Z = zobrazenie(S), SP = stavSpojov({stav: S, zobrazenie: Z}); Z.st.pohlad = pohlad;      // stav spojov pred plochou: po zmene modelu má byť hotový skôr, než sa plocha prekreslí
     const m3 = model3d(SC, S, Z, SP), tip = h('div', {trieda: 'zp-tip', hidden: true});
     const naRez = id => { otvorPanel(null); zavriRez(); K.vyber([]); R = rez(plocha, {stav: S, id, moznosti: K.moznosti, naZnacku: z => L.rez(z), naZavri: zavriRez}); if (R) { P.D.krok('rez', {id}); L.pohlad(null); } };
-    const pas = pasPonuky(plocha), K = kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, pas, naRez, spoje: SP});
+    const naUpravu = id => { otvorPanel(null); zavriRez(); if (pohlad !== '3d') nastav('3d'); K.nastroj('vyber'); K.vyber([]); R = upravaSteny(plocha, {SC, stav: S, m3, id, moznosti: K.moznosti, naZnacku: z => L.rez(z), naZavri: zavriRez}); if (R) P.D.krok('uprava', {id}); };
+    const pas = pasPonuky(plocha), K = kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, pas, naRez, naUpravu, spoje: SP});
     P = {S, Z, m3, K, SP, subor: o.subor, D: diagnostika({cislo: o.projekt.cislo, stav: S, kreslenie: K, zobrazenie: Z, pohlad: () => VY ? 'vykres' : pohlad})}; m3.pohlad(pohlad);
     P.naRez = naRez;
     P.LP = lavyPanel({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP});
-    plocha.append(tip, P.LP.prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naRez, naSkladbu: id => otvorPanel('projekt', id)}).prvok);
+    plocha.append(tip, P.LP.prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naRez, naUpravu, naSkladbu: id => otvorPanel('projekt', id)}).prvok);
     dolna({kreslenie: K, stav: S, zobrazenie: Z}); P.PR = prikazovePole({plocha, kreslenie: K}); P.SK = strazca({S, K}); P.pas = pas; P.PS = ponukaSpojov({pas, stav: S, kreslenie: K, spoje: SP});
     S.naZmenu(() => { L.historia(S.mozno()); clearTimeout(casovac); casovac = setTimeout(ulozTeraz, ULOZ_PO); });
     L.projekt(o.projekt); document.title = o.projekt.cislo + ' – LNStatik';

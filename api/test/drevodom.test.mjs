@@ -2,7 +2,7 @@
 // Rozmery sú vymyslené. Spustenie: cd api && node test/drevodom.test.mjs (len výpočty: node test/drevodom.test.mjs vypocty)
 import {TYPY_STIEN, platneTypyStien, typSteny, vyskaPrahu, vyskaVrchu} from '../../app/model/typSteny.js';
 import {ramSteny, stykyKusov} from '../../app/model/ram.js';
-import {ramy, ocislujSteny, dosadRohy, prehod, zmenTyp, deliaceMiesta, cislaKusov, hmotnost, stuzenie, znackaSteny} from '../../app/model/drevostena.js';
+import {ramy, ocislujSteny, dosadRohy, prehod, zmenTyp, deliaceMiesta, cislaKusov, hmotnost, znackaSteny} from '../../app/model/drevostena.js';
 import {kontrolaDrevodomu} from '../../app/model/kontrolaDrevodomu.js'; import {rozdel} from '../../app/model/ciaraPrvku.js';
 const rozdelStenu = (M, w, s) => { const R = rozdel(M.prvky, w.id, s, M.typy); return R.ids ? M.prvky.find(p => p.id === R.ids[1]) : null; };
 import {rohyDriev, rohyPomurnic} from '../../app/model/steny.js';
@@ -13,6 +13,7 @@ import {obratCasti, daSaRozdelit, spojCasti} from '../../app/model/castiSteny.js
 import {jeUpravena, rozsahKusu, pridajStojku, posunStojku, sirkaStojky, zmazKus, vratKus, vratVsetko, poleOtvoru, miestoStojky} from '../../app/model/upravyRamu.js';
 import {miesto, osad, odstupy, potiahni, stenaPod} from '../../app/model/miestoOtvoru.js';
 import {STROP, TYP_STROPU, rozlozStrop, smerStropnic, navrhVysky, vyskaOtvoru, vrchStien, rozmerOtvoru} from '../../app/model/strop.js';
+import {stuzenie} from '../../app/model/stuzenieSteny.js';
 import {vrstvySteny} from '../../app/model/oplastenie.js';
 import {vykazDosiek} from '../../app/model/vykazDosiek.js';
 import {plochyDosiek, kusyPlochy} from '../../app/model/dosky.js';

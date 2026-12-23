@@ -272,6 +272,8 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-obr:not(.kresli) .rz-vyber:not(.on):hover{fill:#DCC49E}      /* vybraté ostane vybraté aj pod kurzorom (22. 12. používateľ) */
 .rz-prut.on{fill:#C8D2E1;stroke:#5A6472}
 .rz-prut.zly{stroke:#E5484D;stroke-width:1.6}
+.rz-prut.ocel{fill:#7C8FA6;stroke:#3D4A5A}
+.rz-skryte{fill:none;stroke:#8C6A42;stroke-width:1;stroke-dasharray:5 3;pointer-events:none}
 .rz-strecha{fill:none;stroke:#737C87;stroke-width:1.4;pointer-events:none}
 .rz-kota,.rz-uroven,.rz-siet{pointer-events:none}
 .rz-kota path,.rz-uroven path{fill:none;stroke:#7C8792;stroke-width:1}
@@ -379,6 +381,11 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-mini .ciara{stroke:#CDB28A;stroke-opacity:.55;stroke-width:1.2}
 .rz-mini .vazba:hover .ciara{stroke-opacity:1}
 .rz-mini .on .ciara{stroke:#C75A6E;stroke-opacity:1;stroke-width:2.6}
+.zp.v-uprave > :not(canvas):not(.us):not(.zpn):not(.zpn-tlm):not(.zp-chyba){display:none}      /* úprava steny v 3D: vlastná lišta a panel (app/zakazka/upravaSteny.js) */
+.us{position:absolute;inset:0;z-index:20;pointer-events:none;user-select:none;-webkit-user-select:none}
+.us > .rp,.us > .rz-dole,.us .zd-panel{pointer-events:auto}
+.us-kresba{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.zd-g .us-hotovo{width:auto;padding:0 14px;font-size:12.5px;font-weight:600;color:#F2F4F6}
 .zp.v-reze > :not(canvas):not(.rz):not(.vk):not(.zpn):not(.zpn-tlm):not(.zp-chyba){display:none}      /* lišty a pomôcky pôdorysu sa v reze neukazujú (22. 12. používateľ) */
 .zl-seg.ziadny::before{display:none}
 .zl-rez{align-self:center;margin-left:8px;color:#F2F4F6;font-size:13px;font-weight:650;white-space:nowrap}
@@ -851,7 +858,7 @@ i.zpn-x{display:block}
 .rp-r.vk-tr input::placeholder{color:#9AA4B0;font-weight:500}
 .vk-mierka i{padding-left:10px}
 .vk-dva button,.vk-zar button{flex:1;display:grid;place-items:center;padding:0}
-.vk-dvojica{display:flex;gap:8px;margin-top:14px}
-.vk-dvojica .rp-zmaz{flex:1;margin:0}
-.vk-bok .rp-naviaz:not(.vk-dvojica > *){margin-top:6px}
+.rp-dvojica{display:flex;gap:8px;margin-top:14px}
+.rp-dvojica .rp-zmaz{flex:1;margin:0}
+.vk-bok .rp-naviaz:not(.rp-dvojica > *){margin-top:6px}
 .vk-oznam{border-color:rgba(255,255,255,.14)}

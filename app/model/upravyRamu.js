@@ -1,10 +1,11 @@
 // Ručné úpravy rámu drevenej steny: pridať, posunúť, rozšíriť alebo zrušiť stojku a vrátiť ju podľa pravidiel. Ukladá sa len odchýlka od pravidiel, preto úprava prežije zmenu dĺžky steny aj posun otvorov.
-//   stena.bez [kľúč] = zrušené kusy (ram.js), stena.st [{id, s, b, p?, z?}] = vlastné stojky: s bližší okraj od bodu a, b šírka, p ('d' | 'h') len kus pod parapetom / nad prekladom, z kľúč kusu, ktorý nahradila.
+//   stena.bez [kľúč] = zrušené kusy (ram.js), stena.st [{id, s, b, p?, z?}] = vlastné stojky: s bližší okraj od bodu a, b šírka, p ('d' | 'h') len kus pod parapetom / nad prekladom, z kľúč kusu, ktorý nahradila. Priečniky, diagonály a voľné kusy (stena.k) má kusySteny.js.
 // Vlastník: tento súbor (mení stenu na mieste – vnútri stav.zmen alebo na kópii); zvonka jeUpravena(w), daSaPosunut(d), rozsahKusu(d) → [s0, s1], pridajStojku(w, s, b, p?) → kľúč, posunStojku(w, d, s) → kľúč, sirkaStojky(w, d, b) → kľúč, zmazKus(w, d), vratKus(w, d), vratVsetko(w),
 //   poleOtvoru(x, s, z) → {o, p: 'd' | 'h' | null} | null (v poli ktorého otvoru bod leží), miestoStojky(x, s, b, dosah, bez?) → {s, popis} (chytí sa na raster, tesne k susedovi alebo do stredu poľa).
 import {vyskaPrekladu} from './typSteny.js';
+import {zmazVlastny} from './kusySteny.js';
 
-export const jeUpravena = w => !!((w.st && w.st.length) || (w.bez && w.bez.length));
+export const jeUpravena = w => !!((w.st && w.st.length) || (w.bez && w.bez.length) || (w.k && w.k.length));
 export const daSaPosunut = d => d.meno === 'stojka' && !/^o\d+:[lp]\d/.test(d.kluc);      // krátke stojky pod prekladom držia otvor
 export const rozsahKusu = d => { const S = d.B.map(q => q[0]); return [Math.min(...S), Math.max(...S)]; };
 const cislo = w => 1 + (w.st || []).reduce((n, x) => Math.max(n, +x.id.slice(1) || 0), 0), pole = d => (/^r\d+([dh])$/.exec(d.kluc) || [])[1], bez = (w, k) => { if (!(w.bez || []).includes(k)) w.bez = (w.bez || []).concat([k]); };
@@ -16,9 +17,9 @@ function vlastna(w, d, fn) { const [s0, s1] = rozsahKusu(d); let x = d.rucna && 
 export const posunStojku = (w, d, s) => vlastna(w, d, x => { x.s = s; });
 // šírka: koncová stojka ostane pri konci steny, ostatné okolo svojej osi
 export const sirkaStojky = (w, d, b) => vlastna(w, d, x => { const z = x.z || d.kluc; x.s += z === 'ka' ? 0 : z === 'kb' ? x.b - b : (x.b - b) / 2; x.b = b; });
-export function zmazKus(w, d) { if (d.rucna) w.st = (w.st || []).filter(q => q.id !== d.rucna); else bez(w, d.kluc); uprac(w); }
+export function zmazKus(w, d) { if (d.vlastny) return zmazVlastny(w, d.vlastny); if (d.rucna) w.st = (w.st || []).filter(q => q.id !== d.rucna); else bez(w, d.kluc); uprac(w); }
 export function vratKus(w, d) { const x = d.rucna && (w.st || []).find(q => q.id === d.rucna); if (!x) return; w.st = w.st.filter(q => q !== x); if (x.z) w.bez = (w.bez || []).filter(k => k !== x.z); uprac(w); }
-export function vratVsetko(w) { delete w.st; delete w.bez; }
+export function vratVsetko(w) { delete w.st; delete w.bez; delete w.k; }
 
 // pole otvoru = medzi priebežnými stojkami; p: pod parapetom, nad prekladom alebo v samotnom otvore (null)
 export function poleOtvoru(x, s, z) {

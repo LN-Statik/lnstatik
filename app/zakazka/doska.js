@@ -1,7 +1,9 @@
-// Drevo krovu ako teleso v scéne (mm → m): doska s obrysom v rovine väzby a hrúbkou k0…k1; úkosy (ukosy.js) skosia jej konce, roviny skos (vazba.js) jej hornú hranu, drevo panelu (panel.js) má vlastnú rovinu ram.
+// Drevo krovu ako teleso v scéne (mm → m): doska s obrysom v rovine väzby a hrúbkou k0…k1; úkosy (ukosy.js) skosia jej konce, roviny skos (vazba.js) jej hornú hranu, drevo panelu (panel.js) má vlastnú rovinu ram, zárezy v líci (kusySteny.js) ho miestami stenčia.
 // Vlastník: tento súbor; zvonka dosky(prvok, spoje?) → {plochy: geometria, ciary: súradnice hrán} (jedno teleso na prvok, plochy lícom von; spoje = čiary styku kusov [[A, B] v rovine väzby]).
 import * as THREE from '../vendor/three.module.min.js';
-import {plus, orez} from '../model/rovina.js';
+import {plus, orez, plocha} from '../model/rovina.js';
+import {lichobezniky} from '../model/kladenie.js';
+import {castiPasu} from '../model/kusySteny.js';
 import {vDreve} from '../model/ukosy.js';
 
 const M = 0.001, E = 1e-6;
@@ -39,7 +41,16 @@ function pridajRovnu(d, P, C) {
   for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(V, [])) { tri(bod(B[i], t0), bod(B[j], t0), bod(B[k], t0)); tri(bod(B[i], t), bod(B[k], t), bod(B[j], t)); }
   B.forEach((a, i) => { const b = B[(i + 1) % B.length]; tri(bod(a, t0), bod(b, t), bod(b, t0)); tri(bod(a, t0), bod(a, t), bod(b, t)); C.push(...bod(a, t0), ...bod(b, t0), ...bod(a, t), ...bod(b, t), ...bod(a, t0), ...bod(a, t)); });
 }
-const pridaj = (d, P, C) => (d.rezy && d.rezy.length ? pridajSkosenu : pridajRovnu)(d, P, C);
+// kus so zárezmi v líci (zapustená diagonála steny): rozdelí sa po ich hranách na hranoly rôznej hrúbky; steny a čiary len tam, kde sa hrúbka mení alebo kus končí
+function pridajZarezanu(d, P, C) {
+  const bod = miesto(d), tri = (a, b, c) => d.ram ? P.push(...a, ...c, ...b) : P.push(...a, ...b, ...c), blizko = (p, q) => Math.abs(p[0] - q[0]) < 0.1 && Math.abs(p[1] - q[1]) < 0.1, roh = p => d.B.some(q => blizko(p, q)); let T = (d.B.length > 4 ? lichobezniky(d.B) : [d.B]).map(B => ({B, k0: d.k0, k1: d.k1}));
+  for (const z of d.zarezy) T = T.flatMap(q => { const [pod, v, nad] = castiPasu(q.B, z.pas); return [{...q, B: pod}, {...q, B: v, ...(Math.abs(z.k1 - d.k1) < 0.5 ? {k1: Math.min(q.k1, z.k0)} : {k0: Math.max(q.k0, z.k1)})}, {...q, B: nad}]; }).filter(q => q.B.length > 2 && Math.abs(plocha(q.B)) > 1);
+  T = T.map(q => ({...q, V: protiHod(q.B)})).map(q => ({...q, B: q.V.map(v => [v.x, v.y])}));
+  T.forEach((q, i) => { for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(q.V, [])) { tri(bod(q.B[a], q.k0), bod(q.B[b], q.k0), bod(q.B[c], q.k0)); tri(bod(q.B[a], q.k1), bod(q.B[c], q.k1), bod(q.B[b], q.k1)); }
+    q.B.forEach((a, j) => { const b = q.B[(j + 1) % q.B.length], s = T.find((o, k) => k !== i && o.B.some((c, l) => blizko(c, b) && blizko(o.B[(l + 1) % o.B.length], a)));
+      for (const [c, e] of (s ? [[q.k0, Math.min(q.k1, s.k0)], [Math.max(q.k0, s.k1), q.k1]] : [[q.k0, q.k1]]).filter(([c, e]) => e - c > 0.1)) { tri(bod(a, c), bod(b, e), bod(b, c)); tri(bod(a, c), bod(a, e), bod(b, e)); C.push(...bod(a, c), ...bod(b, c), ...bod(a, e), ...bod(b, e)); for (const p of s ? [a, b] : roh(a) ? [a] : []) C.push(...bod(p, c), ...bod(p, e)); } }); });
+}
+const pridaj = (d, P, C) => (d.zarezy ? pridajZarezanu : d.rezy && d.rezy.length ? pridajSkosenu : pridajRovnu)(d, P, C);
 // nárožná krokva skosená po oboch rovinách strechy (d.skos): dve polovice po osi, čo je nad rovinou, klesne na ňu; čiary na osi ostanú len na vrchole
 function pridajZrezanu(d, P, C) {
   const vrch = (x, y) => Math.min(...d.skos.map(r => (r[0] * x + r[1] * y) + r[2] * M)), naOsi = (x, y) => Math.abs((x / M - d.P[0]) * d.n[0] + (y / M - d.P[1]) * d.n[1]) < 0.5, dolu = ([x, y, z]) => [x, y, Math.min(z, vrch(x, y))];

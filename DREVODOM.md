@@ -50,8 +50,17 @@ Spoločné: raster 625 · stojok pri styku 2 · krátkych stojok 1 · zapustenie
 ## Čo appka kontroluje (veta v paneli, červený obrys, funkcia `kontrola`)
 Stena: otvor mimo steny, v rohu alebo tesne pri konci · otvory cez seba alebo bez miesta na stojky · preklad vyššie ako vrch · otvor v mieste pripojenej steny · stojky ďalej ako raster · stena dlhšia ako panel (oprava: Rozdeliť na panely) · žiadny úsek medzi otvormi nemá štvrtinu výšky (len informácia pre stuženie) · nosník v mieste otvoru · stena vnútri domu s typom obvodovej a naopak (oprava: zmeniť typ). Strop: stropnica bez dvoch podpier (oprava: Natiahnuť po steny, keď je strop nakreslený po os alebo vnútorný líc) · otvor šikmo alebo na kraji stropu · výlez cez väzník. Prieniky driev rieši spoločná kontrola kolízií; vrstvy a záklop do nej nejdú.
 
+## Diagonály, priečniky a voľné kusy (23. 12. používateľ: „drevené steny ako sketchup… zvyknú byť v stenách aj diagonály, zisti kedy, kde, za akých okolností“)
+Úprava steny po kusoch: v 3D dvojklik na stenu (alebo „Upraviť v 3D“) – ostatný model stmavne, každý kus sa dá vybrať, posunúť, zmazať a pridať; to isté je v pohľade na stenu. Ukladá sa len odchýlka (`stena.k`, `model/kusySteny.js`).
+- **Kedy treba diagonály:** keď stena nemá nosnú dosku. OSB alebo preglejka na ráme ju stužia samy (EN 1995-1-1, 9.2.4: úsek široký aspoň h/4); sadrokartón, mäkká drevovláknitá doska ani obklad sa za stuženie nerátajú. Obe výrobné sady stien používateľa (41 výkresov) diagonály nemajú – drží ich OSB. Dočasne sa dávajú aj pri preprave a montáži, kým stena nemá dosky.
+- **Kde:** pri oboch koncoch steny, v úseku bez okna a dverí, ďalšie najviac po 7,6 m; vždy v dvojiciach proti sebe (vzpera prenáša len tlak, páska len ťah). Od prahu po vrch, sklon 45 – 60° od vodorovnej.
+- **Druhy:** *doska* 25 × 120 zapustená do stojok, prahu aj vrchu pri líci (v USA „let-in brace“ 1×4, steny do 3 m) · *vzpera* na hrúbku rámu, stojky sa okolo nej prerušia (hrazdenie) alebo ostanú celé a prerušená je vzpera · *oceľová páska* 40 × 2 na líci, vždy do kríža.
+- **Návrh** (tlačidlo „Navrhnúť diagonály“): z rohu hore k stojke, pri ktorej je sklon najbližšie k 52°; dlhá stena dostane aj strednú. **Priečniky pod styk dosiek** sa ponúknu, keď má vysoká stena vodorovný styk OSB bez dreva.
+- **Kontrola:** diagonála cez okno alebo dvere, voľný kus v inom dreve, sklon mimo 35 – 65° (poznámka), a keď je niektorá stena stužená, tak obvodové steny, ktoré stužené nie sú.
+- Zdroje: [IRC 2018, R602.10 – LIB, zhrnutie APA](https://www.apawood.org) · [JLC – Bracing Walls](https://www.jlconline.com) · [NACHI – let-in bracing](https://www.nachi.org) · [Baunetz Wissen – Strebe, Fachwerk](https://www.baunetzwissen.de) · [TU Zvolen, KDS – stenové panely](https://kds.tuzvo.sk). Rozmery 25 × 120 a 40 × 2 sú bežné v praxi, únosnosť **OVERIŤ** staticky.
+
 ## Údaje viazané na smer steny (kto mení body a, b, musí ich prepočítať – `app/model/castiSteny.js`)
-Okná a dvere (`s`, `zav`), vlastné stojky (`s`, `z`), zrušené kusy (`bez`), `rohy` a začiatok rastra (`rk`, `ro`) sa merajú od bodu a.
+Okná a dvere (`s`, `zav`), vlastné stojky (`s`, `z`), priečniky, diagonály a voľné kusy (`k`), zrušené kusy (`bez`), `rohy` a začiatok rastra (`rk`, `ro`) sa merajú od bodu a.
 - posun, otočenie, kópia celej steny: nič; kópia drevenej steny potrebuje novú značku (`delete c`, potom `ocislujSteny`)
 - zrkadlenie s výmenou koncov: `obratCasti(w)`; strana otvárania (`str`) a vonkajšia strana (`von`) ostávajú
 - rozdelenie: `daSaRozdelit(w, t)`, `rozdelCasti(p, q, t)`, potom `ocislujSteny` · spojenie: `spojCasti(p, q, kp, kq, Lp, Lq)` pred zmenou bodov; posun rastra a zrušené stojky ostanú časti, v ktorej raster začína
