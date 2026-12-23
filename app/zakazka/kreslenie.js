@@ -60,7 +60,7 @@ const STENY = new Set(['stena', 'dstena']), OD_ROHU = new Set([...STENY, 'nosnik
 const M = 0.001;
 const cisloMm = n => Math.round(n).toLocaleString('sk-SK'), cisloM2 = ({body, diery = []}) => (diery.reduce((a, B) => a - Math.abs(plocha2(B)), Math.abs(plocha2(body))) / 1e6).toLocaleString('sk-SK', {maximumFractionDigits: 2}) + ' m²';
 
-export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, pas, naRez, naUpravu, spoje: SP}) {
+export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, pas, naRez, spoje: SP}) {
   let nastroj = 'vyber', uchop = null, sama = false, retaz = [], zaciatok = null, body = [], kurzor = null, prichytene = false, pisane = '', posledny = null, poslednyPrikaz = null, zamok = null;      // zamok 'x' | 'y' = podržaný Shift | Ctrl (vodiace.js)
   const vybrane = new Set(), posluchaci = [], hlasenie = hlasenieNaPloche(plocha);
   const moznosti = {stena: {tvar: 'retaz', t: PREDVOLENE.stena.t, v: null, ref: posledneLice(), pom: true, ps: PREDVOLENE.stena.pom.s, pv: PREDVOLENE.stena.pom.v, mat: null, pk: true}, dstena: {tvar: 'retaz', tid: 'DS1', v: null, ref: posledneLice()}, strecha: {...PREDVOLENE.strecha, vyska: null}, vaznik: {tid: null, ...PREDVOLENE.vaznik}, krov: {tid: null, ...PREDVOLENE.krov}, vaznica: {...PREDVOLENE.vaznica}, panel: {...PREDVOLENE.panel}, kresba: Object.assign({}, STYL), srafa: {tvar: 'plocha', vzor: 'sikma', roz: 100, uhol: 0, hrubka: HRUBKY[0], farba: FARBY[1]}, ...JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(NP).map(([k, x]) => [k, x.moznosti || {}]))))};      // kresba = štýl čiar (aj kót a textov), srafa = ako sa kreslí (plocha = klik dovnútra, obrys = po bodoch), vzor šrafy, jej tenká čiara a farba
@@ -308,7 +308,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, p
   let kliky = [null, null];
   const dvojklik = ev => { if (ev.button !== 0 || ev.shiftKey || nastroj !== 'vyber') return; const id = uchop ? kliky[1] : kliky[0]; if (!id) return;
     if (uchop) ukonci(); const T = S.p.model.prvky.find(p => p.id === id); if (T && (T.typ === 'text' || T.typ === 'popis')) { kliky = [null, null]; upravovany = id; return PT.otvor(T.t); }
-    if (T && (JE_KROV(T.typ) && T.typ !== 'panel' || druhPrvku(T) === 'dstena')) { kliky = [null, null]; return druhPrvku(T) === 'dstena' && SC.aktualnyPohlad() === '3d' ? naUpravu(id) : naRez(id); }      // väzník, väzba, väznica aj drevená stena: dvojklik = rez, drevená stena v 3D = úprava po kusoch; text a popis: dvojklik = písať
+    if (T && (JE_KROV(T.typ) && T.typ !== 'panel' || druhPrvku(T) === 'dstena')) { kliky = [null, null]; return naRez(id); }      // väzník, väzba, väznica aj drevená stena: dvojklik = rez (pohľad na stenu); text a popis: dvojklik = písať
     if (T && UI.has(T.typ) && UI.get(T.typ).dvojklik) { kliky = [null, null]; return UI.get(T.typ).dvojklik({...ctxN(), K: A, naRez}, T); }
     vybrane.clear(); rovnakePrvky(S.p.model.prvky, id, Z.vybratelny).forEach(x => vybrane.add(x)); kliky = [null, null]; m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); };
   plocha.addEventListener('dblclick', dvojklik);

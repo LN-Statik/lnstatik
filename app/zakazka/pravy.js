@@ -8,7 +8,7 @@
 //   Drevená stena: pravyStena.js, okno a dvere: app/prvky/otvor.js. Krov (väzník, väzba, väznica): pravyKrov.js. Ďalšie druhy (stĺp…): app/prvky/.
 //   Strešná rovina: sklon, presah, odkvap: čo na stene leží (krokva, HP, SP), skutočný rez okrajom a výška; presahy strán sú na ploche – presahy.js (hrany nie – tie cez plochu). Plocha strechy: druh (ikony), sklon, výška polvalby, bod do stredu jej hrany.
 // Hodnoty sa zapisujú po Enter alebo odchode z poľa; pri viacerých prvkoch s rôznou hodnotou je pole prázdne („rôzne“).
-// Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie, spoje, naRez(id), naUpravu(id) (drevená stena po kusoch v 3D), naSkladbu(id) (skladba na karte Projekt)}) → {prvok}.
+// Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie, spoje, naRez(id), naSkladbu(id) (skladba na karte Projekt)}) → {prvok}.
 import {h, s} from '../spolocne/ui.js';
 import {POMURNICE} from '../projekt/model.js';
 import {odcitaj, jednotkovy, kolmy, dlzka, skalar} from '../model/rovina.js';
@@ -42,7 +42,7 @@ const ikonaTvaru = d => s('svg', {viewBox: '0 0 16 12', width: 16, height: 12, '
 const TVARY_STIEN = [['retaz', ikonaTvaru('M1 10 6 3h9'), 'Po bodoch'], ['obdlznik', ikonaTvaru('M2 2h12v8H2z'), 'Obdĺžnik – dva protiľahlé rohy; šírka, Tab, výška']];
 const DRUHY_HRAN = [['sklon', ikonaHrany('sklon'), 'Sklon'], ['stit', ikonaHrany('stit'), 'Štít'], ['polvalba', ikonaHrany('polvalba'), 'Polvalba']];
 
-export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naRez, naUpravu, naSkladbu}) {
+export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naRez, naSkladbu}) {
   const prvok = h('aside', {trieda: 'rp', hidden: true});
   ['pointerdown', 'wheel'].forEach(t => prvok.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
 
@@ -125,7 +125,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
         z => zmenSOdkvapom(p => { p.pom = z ? (p.pom || {s: S0.ps, v: S0.pv}) : null; }),
         (sv, vv) => zmenSOdkvapom(p => { if (!p.pom) return; if (sv) p.pom.s = sv; if (vv) p.pom.v = vv; })), ...castVenca(S, W), ...castZakladu(S, W));
     }
-    if (DS.length) out.push(...vyberDrevenych({S, K, Z, REF, naRez, naUpravu, naSkladbu}, DS, vsetky > DS.length));
+    if (DS.length) out.push(...vyberDrevenych({S, K, Z, REF, naRez, naSkladbu}, DS, vsetky > DS.length));
     if (O0.length) out.push(...vyberOtvorov(ctx(), O0, vsetky > O0.length));
     if (R.length) {
       out.push(cast(pocet(R.length, 'Strecha', 'Strechy')), pole('Sklon', spolocne(R, r => spolocne(r.hrany.filter(x => x.d === 'sklon'), x => x.u)), '°', v => zmenVsetky('strecha', (p, M) => upravStrechu(M, p, q => q.hrany.forEach(x => { x.u = v; }))), {max: 89}),

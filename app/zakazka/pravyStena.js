@@ -1,5 +1,5 @@
 // Pravý panel drevenej steny: nástroj Drevená stena a vybraté drevené steny. Typ (skladba rámu) je spoločný – zmena rozmeru zmení všetky jeho steny; zriedkavé hodnoty sú po rozbalení.
-// Vlastník: tento súbor; zvonka nastrojDrevenej({S, K, Z, REF, naSkladbu}), vyberDrevenych({S, K, Z, REF, naRez, naUpravu, naSkladbu}, steny, zmiesane) → riadky, vyberTypuSteny(m, tid | null, vyber(tid | null)) → riadok výberu typu (aj Murovaná), castTypu(S, typ) → riadky typu, odkazViac(), castSkladby(S, typ, naSkladbu?) (aj pohľad na stenu); naSkladbu(id) = otvorí skladbu na karte Projekt.
+// Vlastník: tento súbor; zvonka nastrojDrevenej({S, K, Z, REF, naSkladbu}), vyberDrevenych({S, K, Z, REF, naRez, naSkladbu}, steny, zmiesane) → riadky, vyberTypuSteny(m, tid | null, vyber(tid | null)) → riadok výberu typu (aj Murovaná), castTypu(S, typ) → riadky typu, odkazViac(), castSkladby(S, typ, naSkladbu?) (aj pohľad na stenu); naSkladbu(id) = otvorí skladbu na karte Projekt.
 import {h} from '../spolocne/ui.js';
 import {pole, dvojica, seg, cast, spolocne, tlacidlo, hodnota, prepinac} from './polia.js';
 import {vsetkyTypy, typSteny, POLIA} from '../model/typSteny.js';
@@ -42,14 +42,14 @@ export function nastrojDrevenej({S, K, Z, REF, naSkladbu}) {
     cast('Typ'), vyberTypuSteny(S.p.model, typ.id, id => { if (!id) return K.nastroj('stena'); if (id === '+') S.zmen(M => { id = novyTyp(M, typ).id; }); n(x => { x.tid = id; }); }), ...castTypu(S, typ), odkazViac(), ...castSkladby(S, typ, naSkladbu)];
 }
 
-export function vyberDrevenych({S, K, REF, naRez, naUpravu, naSkladbu}, W, zmiesane) {
+export function vyberDrevenych({S, K, REF, naRez, naSkladbu}, W, zmiesane) {
   const m = S.p.model, ids = new Set(W.map(w => w.id)), kazda = fn => S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(p => fn(p, M))), jedna = fn => S.zmen(M => fn(M.prvky, M.prvky.find(p => p.id === W[0].id), M)), sVyskou = v => S.zmen(M => drzOdkvap(M, () => M.prvky.filter(p => ids.has(p.id)).forEach(p => { p.v = v; })));
   const tid = spolocne(W, w => w.tid), typ = tid && typSteny(m.typy, tid), kusov = m.prvky.filter(p => p.typ === 'stena' && p.tid === tid).length, R = ramy(m.prvky, m.typy, m.podlazia), X = R.filter(x => ids.has(x.p.id)), w = W.length === 1 ? W[0] : null, x = w && X[0], out = [cast(zmiesane || !w ? 'Drevené steny (' + W.length + ')' : 'Stena')];
   for (const c of new Set(X.flatMap(q => q.chyby.filter(c => !c.info).map(c => (w ? '' : q.znacka + ': ') + c.t)))) out.push(h('div', {trieda: 'rp-kol'}, c[0].toUpperCase() + c.slice(1) + '.'));
   out.push(seg('Kreslí sa', spolocne(W, q => q.ref || 'os'), REF, v => kazda((p, M) => zmenLic(M.prvky, p, v))), pole('Výška', spolocne(W, q => q.v), 'mm', sVyskou));
   if (w) { const u = jednotkovy(odcitaj(w.b, w.a)), D = x ? deliaceMiesta(x) : [];
     out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => jedna((L, p) => posunKoniec(L, p, 'b', plus(p.a, u, v)))), Object.assign(pole('Posunúť o', null, 'mm', v => { if (v) jedna((L, p) => posunRovnobezne(L, p, v)); }, {prazdne: true, min: -1e5, max: 1e5, placeholder: '±'}), {title: '+ k ľavému lícu, − k pravému (podľa smeru steny), Enter'}));
-    out.push(h('div', {trieda: 'rp-dvojica'}, tlacidlo('Pohľad', 'data-pohlad-steny', () => naRez(w.id)), tlacidlo('Upraviť v 3D', 'data-uprav-stenu', () => naUpravu(w.id))), D.length ? tlacidlo('Rozdeliť na panely (' + (D.length + 1) + ')', 'data-panely', () => jedna((L, p, M) => { for (const s of D.slice().reverse()) rozdel(L, p.id, s, M.typy); })) : null); }
+    out.push(tlacidlo('Pohľad na stenu', 'data-pohlad-steny', () => naRez(w.id)), D.length ? tlacidlo('Rozdeliť na panely (' + (D.length + 1) + ')', 'data-panely', () => jedna((L, p, M) => { for (const s of D.slice().reverse()) rozdel(L, p.id, s, M.typy); })) : null); }
   const zmen = id => { S.zmen(M => { if (id === '+') id = novyTyp(M, typ || typSteny(M.typy, W[0].tid)).id; for (const p of M.prvky.filter(q => ids.has(q.id))) zmenTyp(M.prvky, M.typy, p, id, id ? null : K.moznosti.stena.t); if (id && !M.typy.some(t => t.id === id)) M.typy.push(JSON.parse(JSON.stringify(typSteny(M.typy, id)))); }); };
   out.push(cast(typ ? 'Typ · ' + kusov + ' ks' : 'Typ'), vyberTypuSteny(m, tid || undefined, zmen)); if (typ) out.push(...castTypu(S, typ)); out.push(odkazViac());
   if (typ && kusov > W.length) out.push(tlacidlo('Vybrať všetky – ' + typ.n, 'data-vsetky', () => K.vyber(m.prvky.filter(p => p.typ === 'stena' && p.tid === tid).map(p => p.id))));

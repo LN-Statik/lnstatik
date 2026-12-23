@@ -1,4 +1,4 @@
-// Priečniky, diagonály a voľné kusy drevenej steny pri kreslení a úprave (pohľad na stenu aj úprava steny v 3D): kam sa body chytia, úchopy vybratého kusu a popis pri kurzore. Tvar a pravidlá má model/kusySteny.js.
+// Priečniky, diagonály a voľné kusy drevenej steny pri kreslení a úprave: kam sa body chytia, úchopy vybratého kusu a popis pri kurzore. Tvar a pravidlá má model/kusySteny.js.
 //   Súradnice: s po stene od bodu a, z absolútna výška (mm); do modelu ide výška od spodku steny, pri prahu 'd', pod vrchom 'h'.
 // Vlastník: tento súbor; zvonka VOLBY (nastavenia nástrojov, platia do zatvorenia appky), NASTROJE_KUSOV {priecnik, diagonala, kus} (rozhranie nástrojov v rez.js; bod = ďalší bod, skutocne = náhľad je stena po zmene), uchopyKusu(x, d), chytKus(x, q, [s, z], dosah), zmenaKusu(m, w, x, q, s, z), popisKusu(x, q), osKusu(x, k) → [A, B] (v súradniciach steny).
 import {pridajKus, zmenKus, predvolene, uholOsi, polia, obalKusu, MEDZNY_UHOL} from '../model/kusySteny.js';

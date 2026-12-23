@@ -1,5 +1,5 @@
 // Pravý panel pohľadu na drevenú stenu: bez výberu rozmery, výpis kusov a skladba, pri vybratom kuse alebo otvore len jeho nastavenia.
-// Vlastník: tento súbor; zvonka panelSteny({S, x, vyber, vsetky, nastroj, moznosti, obnov(), cely(), zvol(výber), zmaz(), v3d? (úprava v 3D – bez voľby strany pohľadu)}) → riadky, zvonka() → pozerá sa zvonka (inak zvnútra).
+// Vlastník: tento súbor; zvonka panelSteny({S, x, vyber, vsetky, nastroj, moznosti, obnov(), cely(), zvol(výber), zmaz()}) → riadky, zvonka() → pozerá sa zvonka (inak zvnútra).
 import {h} from '../spolocne/ui.js';
 import {pole, cast, nadpis, seg, hodnota, tlacidlo} from '../zakazka/polia.js';
 import {castTypu, odkazViac, castSkladby} from '../zakazka/pravyStena.js';
@@ -22,13 +22,13 @@ import {mm} from './kresba.js';
 
 let odVonku = false; export const zvonka = () => odVonku;
 
-export function panelSteny({S, x, vyber, vsetky, nastroj, moznosti, obnov, cely, zvol, zmaz, v3d = false}) {
+export function panelSteny({S, x, vyber, vsetky, nastroj, moznosti, obnov, cely, zvol, zmaz}) {
   const m = S.p.model, w = x.p, t = x.typ, [L0, L1] = x.tvar.S, vpravo = (odVonku ? -x.von : x.von) > 0, C = cislaKusov(vsetky), zmen = fn => { let kus = null; S.zmen(M => { kus = fn(M.prvky.find(p => p.id === w.id)); }); if (kus) zvol({druh: 'stojka', kus}); }, out = [nadpis('Drevená stena', x.znacka)];
   if (nastroj === 'stojka') return out.concat([cast('Nový stĺpik'), hodnota('Rozmer', t.b + ' × ' + t.h)]); if (jeKusom(nastroj)) return out.concat(riadkyNastrojaKusu(nastroj, x, obnov)); if (nastroj === 'vystuz') return out.concat(riadkyVystuze(x, obnov)); if (nastroj === 'okno' || nastroj === 'dvere') return out.concat(panelNastroja(nastroj, moznosti[nastroj], fn => { fn(moznosti[nastroj]); obnov(); })).filter(Boolean);
   if (vyber.druh === 'otvor' && vyber.kus) return out.concat(vyberOtvorov({S, m, konce: vpravo ? ['Vľavo', 'Vpravo'] : ['Vpravo', 'Vľavo']}, [w.id + ':' + vyber.kus], false), [h('button', {trieda: 'rp-zmaz', type: 'button', 'data-zmaz-kus': '', onclick: zmaz}, 'Zmazať')]);
   const d = vyber.kus && x.dreva.find(q => q.kluc === vyber.kus); if (d) return out.concat(d.vlastny ? riadkyVlastneho({x, d, cislo: C.get(d), zmen: fn => S.zmen(M => zmenKus(M.prvky.find(p => p.id === w.id), d.vlastny, fn)), doKriza: () => S.zmen(M => { const {id, a, b, ...o} = w.k.find(q => q.id === d.vlastny); pridajKus(M.prvky.find(p => p.id === w.id), {...o, a: [b[0], a[1]], b: [a[0], b[1]]}); })}) : riadkyKusu(d), riadkyTlacidiel(d)).filter(Boolean);
   for (const c of x.chyby) if (!c.info) out.push(h('div', {trieda: 'rp-kol'}, c.t[0].toUpperCase() + c.t.slice(1) + '.'));
-  out.push(cast('Stena'), hodnota('Dĺžka × výška', mm(L1 - L0) + ' × ' + mm(w.v)), hodnota('Uhlopriečka', mm(Math.hypot(L1 - L0, w.v))), hodnota('Hmotnosť', mm(hmotnost(x)) + ' kg'), v3d ? null : seg('Pohľad', odVonku ? 'von' : 'dnu', [['dnu', 'Zvnútra'], ['von', 'Zvonka']], v => { odVonku = v === 'von'; obnov(); cely(); }, 'data-pohlad-z'));
+  out.push(cast('Stena'), hodnota('Dĺžka × výška', mm(L1 - L0) + ' × ' + mm(w.v)), hodnota('Uhlopriečka', mm(Math.hypot(L1 - L0, w.v))), hodnota('Hmotnosť', mm(hmotnost(x)) + ' kg'), seg('Pohľad', odVonku ? 'von' : 'dnu', [['dnu', 'Zvnútra'], ['von', 'Zvonka']], v => { odVonku = v === 'von'; obnov(); cely(); }, 'data-pohlad-z'));
   const plochy = plochyDosiek(m, vsetky, w.id), drzi = coDrzi(x, plochy), pod = priecnikyPodStyk(x, plochy), pridaj = L => S.zmen(M => { const W = M.prvky.find(p => p.id === w.id); L.forEach(k => pridajKus(W, k)); });
   out.push(cast('Stuženie'), hodnota('Drží ju', drzi.text), drzi.dosky.length || drzi.diagonaly ? null : tlacidlo('Navrhnúť diagonály', 'data-navrh-diag', () => { const D = navrhDiagonal(x, {dr: VOLBY.diagonala.dr}); if (D.length) pridaj(D); }), pod.length ? tlacidlo('Rozpery pod styk dosiek', 'data-pod-styk', () => pridaj(pod)) : null);
   if (jeUpravena(w)) out.push(tlacidlo('Vrátiť rám podľa pravidiel', 'data-vrat-ram', () => zmen(vratVsetko)));

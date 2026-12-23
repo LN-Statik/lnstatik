@@ -1,4 +1,4 @@
-// Riadky panela pre rozperu (kľúč priecnik), diagonálu a voľný kus steny: nastavenia nástroja a vybratého kusu (rovnaké v pohľade na stenu aj pri úprave steny v 3D).
+// Riadky panela pre rozperu (kľúč priecnik), diagonálu a voľný kus steny: nastavenia nástroja a vybratého kusu (rovnaké v pohľade na stenu).
 // Vlastník: tento súbor; zvonka jeKusom(nástroj), riadkyNastrojaKusu(k, x, obnov) → riadky, riadkyVlastneho({x, d, zmen(fn(kus)), doKriza()}) → riadky (d = drevo steny s vlastny).
 import {pole, dvojica, seg, cast, hodnota, prepinac, tlacidlo} from '../zakazka/polia.js';
 import {DRUHY_DIAGONAL, predvolene, uholOsi, DOBRY_UHOL} from '../model/kusySteny.js';

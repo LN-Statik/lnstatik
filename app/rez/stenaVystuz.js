@@ -1,4 +1,4 @@
-// Nástroj Výstuž poľa v pohľade na stenu aj pri úprave steny v 3D: ukáž do poľa a klikni – vzpery sa vložia naraz; ten istý tvar druhý raz = preč, iný tvar ho vymení. Tab = ďalší tvar, číslo + Enter = cez koľko medzier medzi stĺpikmi. Každá vzpera je potom obyčajný kus steny s bodkami na koncoch.
+// Nástroj Výstuž poľa v pohľade na stenu: ukáž do poľa a klikni – vzpery sa vložia naraz; ten istý tvar druhý raz = preč, iný tvar ho vymení. Tab = ďalší tvar, číslo + Enter = cez koľko medzier medzi stĺpikmi. Každá vzpera je potom obyčajný kus steny s bodkami na koncoch.
 // Vlastník: tento súbor; zvonka NASTROJ_VYSTUZ (rozhranie nástrojov v rez.js), riadkyVystuze(x, obnov) → riadky panela. Tvary, pole a miesta vzpier počíta model/vystuzPola.js.
 import {h, s} from '../spolocne/ui.js';
 import {pole, cast, dvojica, hodnota} from '../zakazka/polia.js';

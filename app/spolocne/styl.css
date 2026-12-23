@@ -390,11 +390,6 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-mini .ciara{stroke:#CDB28A;stroke-opacity:.55;stroke-width:1.2}
 .rz-mini .vazba:hover .ciara{stroke-opacity:1}
 .rz-mini .on .ciara{stroke:#C75A6E;stroke-opacity:1;stroke-width:2.6}
-.zp.v-uprave > :not(canvas):not(.us):not(.zpn):not(.zpn-tlm):not(.zp-chyba){display:none}      /* úprava steny v 3D: vlastná lišta a panel (app/zakazka/upravaSteny.js) */
-.us{position:absolute;inset:0;z-index:20;pointer-events:none;user-select:none;-webkit-user-select:none}
-.us > .rp,.us > .rz-dole,.us .zd-panel{pointer-events:auto}
-.us-kresba{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.zd-g .us-hotovo{width:auto;padding:0 14px;font-size:12.5px;font-weight:600;color:#F2F4F6}
 .zp.v-reze > :not(canvas):not(.rz):not(.vk):not(.zpn):not(.zpn-tlm):not(.zp-chyba){display:none}      /* lišty a pomôcky pôdorysu sa v reze neukazujú (22. 12. používateľ) */
 .zl-seg.ziadny::before{display:none}
 .zl-rez{align-self:center;margin-left:8px;color:#F2F4F6;font-size:13px;font-weight:650;white-space:nowrap}

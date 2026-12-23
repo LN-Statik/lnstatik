@@ -1,7 +1,7 @@
 // Pohľad na drevenú stenu – jeden z druhov okna Rez (rez.js: posun, priblíženie, výber, ťahanie, klávesy, malý pôdorys). Rám s číslami kusov a kótami ako na výrobnom výkrese, úpravy priamo v ňom.
 //   Pozerá sa zvnútra (stena sa v okne zrkadlí podľa vonkajšej strany). Kóty (model/kotySteny.js): hore osové vzdialenosti stojok a pod nimi svetlé medzery, dole skrátené stojky, otvory a celá dĺžka, vľavo rám a osi priečnikov, vpravo výšky otvorov.
 //   Každý kus, ktorým sa dá hýbať, má bodku (23. 12. používateľ: „mohli by mať body, čím by som ich vedel posúvať“): chytiť, posunúť, pustiť; vybraté okno a dvere majú aj šírku, výšku a parapet. Ručné zmeny rámu: model/upravyRamu.js (modrý obrys), otvory: model/otvory.js.
-// Vlastník: tento súbor; zvonka NASTROJE_STENY (tlačidlá v lište rezu aj úpravy steny v 3D), STENA (rovnaké rozhranie ako ostatné druhy v druhy.js, navyše vybraty(x, výber, steny) → (drevo) → je vybraté?, zrkadlo, okraj, kresli, prichyt, popis, zmaz, nastroje, panel – opis v rez.js). Panel: stenaBok.js.
+// Vlastník: tento súbor; zvonka NASTROJE_STENY (tlačidlá v lište rezu), STENA (rovnaké rozhranie ako ostatné druhy v druhy.js, navyše vybraty(x, výber, steny) → (drevo) → je vybraté?, zrkadlo, okraj, kresli, prichyt, popis, zmaz, nastroje, panel – opis v rez.js). Panel: stenaBok.js.
 import {s} from '../spolocne/ui.js';
 import {siet, kota, kotaZ, text, mm} from './kresba.js';
 import {cislaKusov} from '../model/drevostena.js';
@@ -27,7 +27,7 @@ const sklonNaObrazovke = (B, X, Y) => { let naj = null; B.forEach((p, i) => { co
 // čísla kusov sú spoločné pre celý projekt; počítajú sa raz pre ten istý model
 let cisla = {V: null, C: null}; const cislaPre = V => { if (cisla.V !== V) cisla = {V, C: cislaKusov(V)}; return cisla.C; };
 
-// ktoré kusy sú vybraté: jeden, všetky toho druhu alebo skupina z výpisu (celá či len jedno jej číslo) – rovnako v pohľade na stenu aj v 3D
+// ktoré kusy sú vybraté: jeden, všetky toho druhu alebo skupina z výpisu (celá či len jedno jej číslo) 
 const vybraty = (x, v, V) => { const C = v.cislo ? cislaPre(V) : null; return d => !!v.druh && (v.skup ? skupinaKusa(d, x) === v.skup : druh(d) === v.druh) && (!v.kus || d.kluc === v.kus) && (!v.cislo || C.get(d) === v.cislo); };
 
 function kresli(x, V, D, {vyber, filter, vsetky, nastroj}) {
