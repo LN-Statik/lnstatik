@@ -4,6 +4,8 @@ import {h} from '../spolocne/ui.js';
 import {noveId} from '../projekt/model.js';
 import {cast, dvojica, pole, seg, spolocne, tlacidlo, hodnota, prepinac} from '../zakazka/polia.js';
 import {POLIA_STROPU, DRUHY_OTVOROV, typStropu, vsetkyTypyStropov, stropPod, lokalne, rozmerOtvoru, vyskaOtvoru, vrchStien, navrhVysky, smerStropnic, STROP} from '../model/strop.js';
+import {jadroTypu, zosuladStropy} from '../model/skladbyProjektu.js';
+import {riadokSkladby} from '../zakazka/ponukaSkladieb.js';
 import {vazniky} from '../model/vaznik.js';
 import {drevaModelu} from '../model/dreva.js';
 import {telesaModelu} from '../model/kolizie.js';
@@ -19,9 +21,11 @@ const odkaz = () => h('button', {trieda: 'pk-odkaz rp-viac', type: 'button', 'da
 function castTypu(S, typ) {
   const daj = k => v => S.zmen(M => { let t = M.typy.find(q => q.id === typ.id); if (!t) M.typy.push(t = kopia(typ)); t[k] = v; }), medze = k => ({min: POLIA_STROPU[k][0], max: POLIA_STROPU[k][1]});
   const cislo = (n, k, jednotka = 'mm') => pole(n, typ[k], jednotka, daj(k), medze(k)), nula = (n, k) => pole(n, typ[k] || null, 'mm', v => daj(k)(v || 0), {prazdne: true, ...medze(k), placeholder: 'bez'});
-  return [dvojica('Stropnica', [['šírka stropnice', typ.b, daj('b'), medze('b')], ['výška stropnice', typ.h, daj('h'), medze('h')]]), cislo('Raster', 'roz'), nula('Čelná stropnica', 'celo'), nula('Záklop', 'zaklop'),
+  return [dvojica('Stropnica', [['šírka stropnice', typ.b, daj('b'), medze('b')], ['výška stropnice', typ.h, daj('h'), medze('h')]]), cislo('Raster', 'roz'), nula('Čelná stropnica', 'celo'), typ.skl ? null : nula('Záklop', 'zaklop'),
     ...(viac ? [prepinac('Krajná stropnica', typ.kraj, daj('kraj')), cislo('Výmen vedľa seba', 'vym', ''), cislo('Okraj dosky', 'uz'), cislo('Najmenšie uloženie', 'uloz')] : [])];
 }
+// skladba stropu (platí pre typ); záklop je jej vrstva hneď na stropniciach
+const castSkladby = (S, typ, naSkladbu) => [cast('Skladba'), ...riadokSkladby({S, druh: 'strop', id: typ.skl || null, jadro: jadroTypu(typ), uprav: naSkladbu, vyber: (M, id) => { let t = M.typy.find(q => q.id === typ.id); if (!t) M.typy.push(t = kopia(typ)); if (id) t.skl = id; else delete t.skl; zosuladStropy(M); }})];
 function vyberTypu(m, tid, vyber) {
   const typy = vsetkyTypyStropov(m.typy).map(t => h('option', {value: t.id, selected: t.id === tid}, t.id + ' · ' + t.b + ' × ' + t.h)), rozne = tid == null ? [h('option', {value: '', selected: true, disabled: true}, 'rôzne')] : [];
   const sel = h('select', {trieda: 'rp-sel', 'aria-label': 'typ stropu', 'data-typ-stropu': '', onchange: () => vyber(sel.value)}, ...rozne, ...typy, h('option', {value: '+'}, '+ nový typ')); return h('div', {trieda: 'rp-r'}, h('span', {}, 'Typ'), sel);
@@ -38,7 +42,7 @@ function navrhStropu({m, o, pd, hl}, B, hotovo) {
 function panelNastroja(c) {
   const daj = k => v => c.K.nastav(M => { M.strop[k] = v; }), typ = typStropu(c.m.typy, c.o.tid);
   return [cast('Strop'), seg('Kreslí sa', c.o.sposob, [['obdl', 'Dva rohy'], ['obrys', 'Obrys']], daj('sposob'), 'data-sposob'), seg('Smer stropníc', c.o.smer, SMER, daj('smer'), 'data-smer-stropu'),
-    cast('Typ'), vyberTypu(c.m, typ.id, id => { if (id === '+') c.S.zmen(M => { id = novyTyp(M, typ); }); daj('tid')(id); }), ...castTypu(c.S, typ), odkaz()];
+    cast('Typ'), vyberTypu(c.m, typ.id, id => { if (id === '+') c.S.zmen(M => { id = novyTyp(M, typ); }); daj('tid')(id); }), ...castTypu(c.S, typ), odkaz(), ...castSkladby(c.S, typ, c.naSkladbu)].filter(Boolean);
 }
 // čo je s týmto stropom a jeho otvormi zle (hlásenia bez začiatku Strop ST1)
 function hlasenia(m, p) {
@@ -56,7 +60,7 @@ function panelStropu(c, P, zmiesane) {
   return [cast(zmiesane || !jeden ? 'Stropy (' + P.length + ')' : 'Strop'), ...(jeden ? hlasenia(m, jeden) : []),
     seg('Smer stropníc', u === 0 || u === 90 ? String(u) : null, SMER.slice(1), v => daj(p => { p.u = +v; }), 'data-smer-stropu'), pole('Spodok nad stenou', sp(p => p.od || 0), 'mm', nepovinne('od'), {min: -1e4}), hodnota('Plocha', m2.toFixed(1).replace('.', ',') + ' m²'), ...(jeden && typ ? podlazieNadStropom(c, jeden, typ) : []),
     cast('Typ'), vyberTypu(m, tid, id => c.S.zmen(M => { if (id === '+') id = novyTyp(M, typ || typStropu(M.typy, P[0].tid)); vsetky(M, p => { p.tid = id; }); })), ...(typ ? castTypu(c.S, typ) : []),
-    ...(viac ? [pole('Uhol stropníc', u, '°', v => daj(p => { p.u = poluhol(v); }), {min: -360, max: 360}), pole('Posun rastra', sp(p => p.ro || 0) || null, 'mm', nepovinne('ro'), {prazdne: true, min: -5000, max: 5000, placeholder: '0'}), prepinac('Raster od druhého kraja', sp(p => !!p.rk), nepovinne('rk'))] : []), odkaz()];
+    ...(viac ? [pole('Uhol stropníc', u, '°', v => daj(p => { p.u = poluhol(v); }), {min: -360, max: 360}), pole('Posun rastra', sp(p => p.ro || 0) || null, 'mm', nepovinne('ro'), {prazdne: true, min: -5000, max: 5000, placeholder: '0'}), prepinac('Raster od druhého kraja', sp(p => !!p.rk), nepovinne('rk'))] : []), odkaz(), ...(typ ? castSkladby(c.S, typ, c.naSkladbu) : [])].filter(Boolean);
 }
 export const STROP_UI = {
   typ: 'strop', nazov: 'Strop', panel: panelStropu,

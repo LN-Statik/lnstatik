@@ -1,7 +1,7 @@
 // Drevený strop a otvor v strope (schodisko, komín, výlez). Strop leží na vrchu stien podlažia; stropnice sa rozložia do obrysu v jednom smere (stropnice.js), otvor v ňom dostane výmeny.
 //   strop {id: 'st1', typ: 'strop', pd, hl, body [[x, y]…] (vonkajší obrys nosnej časti), u (smer stropníc, ° v pôdoryse), tid (typ), od? (spodok nad vrchom stien, mm), ro? (posun rastra), rk? (true = raster ide od druhého kraja)}
 //   otvor {id: 'so1', typ: 'otvorStropu', pd, hl, a [x, y] (stred), s [dĺžka po smere u, šírka], u (°), d ('schody' | 'komin' | 'vylez')} – patrí stropu, v ktorom má stred; mimo stropu je to výlez medzi väzníkmi (rám medzi dolnými pásmi)
-//   typ {id: 'ST1', n, b × h (stropnica), roz (raster osí od kraja), celo (hrúbka čelnej stropnice, 0 = bez nej), kraj (stropnica pri kraji), vym (výmen vedľa seba), uz (najmenšie uloženie dosky na stropnici), uloz (najmenšie uloženie stropnice na podpere), zaklop (hrúbka dosky, 0 = bez nej)}
+//   typ {id: 'ST1', n, b × h (stropnica), roz (raster osí od kraja), celo (hrúbka čelnej stropnice, 0 = bez nej), kraj (stropnica pri kraji), vym (výmen vedľa seba), uz (najmenšie uloženie dosky na stropnici), uloz (najmenšie uloženie stropnice na podpere), zaklop (hrúbka dosky, 0 = bez nej), skl? (skladba stropu – skladbyProjektu.js)}
 // Bez statiky – len tvar a podpery. Predvolené čísla: DREVODOM.md.
 // Vlastník: tento súbor (KNOW-HOW, časom na server); rozhranie: prvky.js. Zvonka STROP, OTVOR_STROPU, TYP_STROPU, POLIA_STROPU, DRUHY_OTVOROV, typStropu(typy, id), vsetkyTypyStropov(typy), stropPod(prvky, pd, bod) → strop, lokalne(p) → {u, n, lok, bod}, rozmerOtvoru(p) → obrys,
 //   vyskaOtvoru(p, m) → mm (rovina otvoru), vrchStien(pd, p) → mm, navrhVysky(prvky, podlazia, pd, obrys) a smerStropnic(obrys) (návrh pri kreslení), rozlozStrop(p, typ, otvory).
@@ -10,6 +10,7 @@ import {rozlozStropnice, miestoNapisu} from './stropnice.js';
 import {vazniky} from './vaznik.js';
 import {rozsah, podklady} from './podklad.js';
 import {obrysyDomu, domPod} from './obrysDomu.js';
+import {idSkladby} from './skladba.js';
 
 const RAD = Math.PI / 180, E = 0.5, NAJMENEJ = 200, KUSOK = 700;      // mm: rovnaká poloha; menší strop alebo otvor nemá zmysel; roh stropu bližšie k rohu domu je nakreslený po os alebo vnútorný líc steny
 export const TYP_STROPU = {id: 'ST1', n: 'Strop', b: 60, h: 240, roz: 625, celo: 60, kraj: true, vym: 1, uz: 20, uloz: 40, zaklop: 22};
@@ -20,7 +21,7 @@ export const typStropu = (typy, id) => { const T = vsetkyTypyStropov(typy); retu
 const platneTypy = T => T.filter(t => /^ST\d+$/.test(t.id)).map(t => {
   const o = {...TYP_STROPU, id: t.id, n: typeof t.n === 'string' && t.n.trim() ? t.n.slice(0, 40) : 'Strop'};
   for (const [k, [min, max]] of Object.entries(POLIA_STROPU)) if (Number.isFinite(t[k]) && t[k] >= min && t[k] <= max) o[k] = t[k];
-  if (typeof t.kraj === 'boolean') o.kraj = t.kraj; return o; });
+  if (typeof t.kraj === 'boolean') o.kraj = t.kraj; const skl = idSkladby(t.skl); if (skl) o.skl = skl; return o; });
 
 const bodOk = b => Array.isArray(b) && b.length === 2 && b.every(Number.isFinite), mm = v => Math.round(v).toLocaleString('sk-SK');
 const medze = L => [Math.min(...L), Math.max(...L)], os = (B, i) => B.map(q => q[i]), stred = ([a, b]) => (a + b) / 2;

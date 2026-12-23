@@ -32,7 +32,7 @@ function strecha(p, T) { p.body.forEach(B => bodT(B, T)); if (T.os != null) { p.
 function kresba(p, T) {
   if (p.typ === 'kruh') return bodT(p.s, T);
   if (p.typ === 'text') return text(p, T);
-  p.body.forEach(B => bodT(B, T));
+  p.body.forEach(B => bodT(B, T)); (p.diery || []).flat().forEach(B => bodT(B, T));
   if (p.typ === 'srafa') p.uhol = r(poluhol(uholT(T, p.uhol || 0)));
   if (p.typ === 'kota' && (p.smer !== 'z' || p.os)) { const v = smerT(T, p.os || (p.smer === 'v' ? [0, 1] : [1, 0])); delete p.os; if (Math.abs(v[1]) < 1e-6) p.smer = 'h'; else if (Math.abs(v[0]) < 1e-6) p.smer = 'v'; else { p.smer = 'z'; p.os = v; } }      // kóta drží svoj smer aj po otočení
 }

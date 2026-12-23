@@ -14,7 +14,7 @@ import {pohladPrvku} from './prvok.js';
 import {geometria3d} from './priestor.js';
 
 const NAZVY = Object.fromEntries(Object.values(PODDRUHY).flat().map(([k, n]) => [k, n])), velke = t => t[0].toUpperCase() + t.slice(1);
-export const klucModelu = m => JSON.stringify([m.prvky, m.typy, m.podlazia, m.hladiny, m.rezivo, m.detaily]);
+export const klucModelu = m => JSON.stringify([m.prvky, m.typy, m.podlazia, m.hladiny, m.rezivo, m.detaily, (m.zadanie || {}).skladby]);
 const nazovPrvku = x => NAZVY[predpona(x.znacka || '')] || velke((PRVKY.get(x.p.typ) || {}).meno || (x.p.typ === 'stena' ? 'stena' : 'prvok'));
 export const menoPrvku = x => nazovPrvku(x) + ' ' + (x.znacka || x.p.id.toUpperCase());
 

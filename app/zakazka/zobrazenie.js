@@ -1,14 +1,14 @@
 // Čo plocha ukazuje a čo sa dá vybrať (nie je v súbore projektu – platí pre túto kartu prehliadača):
 //   druhy prvkov (stena, pom, strecha…): skryť · zamknúť · len tento druh; len táto hladina; len aktívne podlažie; aktívne podlažie a hladina pre nové prvky; kolízie červenou (22. 12. používateľ: „chcem vedieť aj vypnúť zobrazenie kolízie“ – pamätá si to počítač).
 // Viditeľnosť a zámok hladín sú v modeli (hladina.vid / hladina.zam), lebo patria k výkresu.
-// Drevená stena má vlastný druh (dstena) – kto sa pýta na stenu, dostane odpoveď pre ten jej. Okná a dvere (otvor) a opláštenie (opl) sú časti steny.
+// Drevená stena má vlastný druh (dstena) – kto sa pýta na stenu, dostane odpoveď pre ten jej. Okná a dvere (otvor) sú časti steny; opláštenie (opl) a laty sú drevo zo skladby steny, stropu a strechy (model/latovanie.js).
 // Vlastník: tento súbor; zvonka DRUHY, SKRYTE (na začiatku), druhPrvku(p), zobrazenie(stav) → {st, nastav(fn), naZmenu(f), viditelny(prvok, druh), vybratelny(prvok, druh), podlazie(), hladina()}.
 import {jeKresba, druhKresby} from '../model/kresba.js';
 import {druhSteny} from '../model/typSteny.js';
 import {kolizieZapnute} from '../spolocne/skratky.js';
 import {VLASTNE} from '../model/prvky.js';
 
-export const DRUHY = [['stena', 'murované steny', 'Stavba'], ['pom', 'pomúrnica', 'Stavba'], ['dstena', 'drevené steny', 'Stavba'], ['otvor', 'okná a dvere', 'Stavba'], ['opl', 'opláštenie', 'Stavba'], ...VLASTNE.flatMap(x => x.druhy), ['strecha', 'strešné roviny', 'Strecha'], ['vaznik', 'väzníky', 'Krov'], ['krov', 'priečne väzby', 'Krov'], ['vaznica', 'pozdĺžne väzby', 'Krov'], ['panel', 'zavetrenie, rebríky', 'Krov'], ['ciara', 'čiary', 'Kresba'], ['kruh', 'kruhy', 'Kresba'], ['obluk', 'oblúky', 'Kresba'], ['srafa', 'šrafy', 'Kresba'], ['pomocna', 'pomocné čiary', 'Kresba'],
+export const DRUHY = [['stena', 'murované steny', 'Stavba'], ['pom', 'pomúrnica', 'Stavba'], ['dstena', 'drevené steny', 'Stavba'], ['otvor', 'okná a dvere', 'Stavba'], ['opl', 'opláštenie', 'Stavba'], ...VLASTNE.flatMap(x => x.druhy), ['strecha', 'strešné roviny', 'Strecha'], ['laty', 'laty a rošty', 'Strecha'], ['vaznik', 'väzníky', 'Krov'], ['krov', 'priečne väzby', 'Krov'], ['vaznica', 'pozdĺžne väzby', 'Krov'], ['panel', 'zavetrenie, rebríky', 'Krov'], ['ciara', 'čiary', 'Kresba'], ['kruh', 'kruhy', 'Kresba'], ['obluk', 'oblúky', 'Kresba'], ['srafa', 'šrafy', 'Kresba'], ['pomocna', 'pomocné čiary', 'Kresba'],
   ['kota', 'kóty', 'Popisy'], ['vyska', 'výškové kóty', 'Popisy'], ['text', 'texty a popisy', 'Popisy']];      // druh kresby = druhKresby(p) (kresba.js)
 export const SKRYTE = ['opl'];      // v 3D je najprv vidno rám
 export const druhPrvku = p => jeKresba(p) ? druhKresby(p) : p.typ === 'stena' ? druhSteny(p) : p.typ;

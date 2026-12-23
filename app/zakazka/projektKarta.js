@@ -1,18 +1,18 @@
 // Karta Projekt (21. 12. používateľ: „základné informácie o stavbe, zaťaženie snehom, vetrom, stále a premenné zaťaženia, skladby uložiť a neskôr použiť“).
 // Karty vľavo (ako Správca): Stavba · Sneh · Vietor · Stále zaťaženia · Premenné zaťaženia · Skladby. Riadky podľa DIZAJN.md (popis vľavo, hodnota vpravo).
-// Len zadanie (údaje projektu, krok späť ako každá zmena modelu); výpočty zaťažení budú na serveri. Skladby sa dajú uložiť do knižnice
-// tohto počítača a použiť v inom projekte. Vlastník: tento súbor; zvonka projektKarta({stav}) → {prvok, zrus}.
+// Len zadanie (údaje projektu, krok späť ako každá zmena modelu); výpočty zaťažení budú na serveri. Skladby: skladbyKarta.js.
+// Vlastník: tento súbor; zvonka projektKarta({stav, skladba? (otvorí ju na úpravu)}) → {prvok, zrus}.
 import {h} from '../spolocne/ui.js';
-import {idb} from '../spolocne/idb.js';
-import {VOLBY, platneZadanie, tiazSkladby} from '../projekt/zadanie.js';
+import {VOLBY, platneZadanie} from '../projekt/zadanie.js';
+import {najdiSkladbu, tiazVProjekte} from '../model/skladbyProjektu.js';
+import {skladbyKarta} from './skladbyKarta.js';
 import {noveId} from '../projekt/model.js';
 
 const KARTY = [['stavba', 'Stavba'], ['sneh', 'Sneh'], ['vietor', 'Vietor'], ['stale', 'Stále zaťaženia'], ['premenne', 'Premenné zaťaženia'], ['skladby', 'Skladby']];
-const kniznica = idb('skladby');
 const des = (v, d = 2) => v == null ? '' : String(+v.toFixed(d)).replace('.', ',');
 
-export function projektKarta({stav: S}) {
-  let karta = 'stavba', kniz = [];
+export function projektKarta({stav: S, skladba = null}) {
+  let karta = skladba ? 'skladby' : 'stavba';
   const taby = h('div', {trieda: 'sp-karty'}), obsah = h('div', {trieda: 'pk'}), nadpis = h('h1', {});
   const prvok = h('div', {trieda: 'sp'}, h('nav', {trieda: 'ns-nav sp-nav'}, taby), h('div', {trieda: 'sp-telo'}, nadpis, obsah));
   const Z = () => platneZadanie(S.p.model.zadanie);
@@ -56,35 +56,19 @@ export function projektKarta({stav: S}) {
     const out = L.map(r => h('div', {trieda: 'pk-karta', 'data-zataz': r.id},
       h('div', {trieda: 'pk-hl'}, text('názov', r.n, v => zmenR(r.id, o => { o.n = v; }), druh === 'stale' ? 'napr. krytina' : 'napr. úžitkové'), x('odobrať', () => zmen(q => { q[druh] = q[druh].filter(y => y.id !== r.id); }))),
       druh === 'stale' ? riadok('Skladba', vyber('skladba', r.skladba, skl, v => zmenR(r.id, o => { o.skladba = v; }))) : null,
-      druh === 'stale' && r.skladba ? riadok('Tiaž gk', h('b', {trieda: 'rp-hodn'}, des((z.skladby.find(s => s.id === r.skladba) ? tiazSkladby(z.skladby.find(s => s.id === r.skladba)) : 0), 3) + ' kN/m²'))
+      druh === 'stale' && r.skladba ? riadok('Tiaž gk', h('b', {trieda: 'rp-hodn'}, des(najdiSkladbu(S.p.model, r.skladba) ? tiazVProjekte(S.p.model, najdiSkladbu(S.p.model, r.skladba)) : 0, 3) + ' kN/m²'))
         : riadok(druh === 'stale' ? 'Tiaž gk' : 'Zaťaženie qk', cislo('hodnota', druh === 'stale' ? r.gk : r.qk, 'kN/m²', v => zmenR(r.id, o => { o[druh === 'stale' ? 'gk' : 'qk'] = v; }), {max: 1000, d: 3})),
       riadok('Pôsobí na', vyber('pôsobí na', r.kde, VOLBY.kde, v => zmenR(r.id, o => { o.kde = v; })))));
     return [...out, plus(druh === 'stale' ? 'Stále zaťaženie' : 'Premenné zaťaženie', () => zmen(q => { q[druh].push({id: noveId(q[druh], druh === 'stale' ? 'g' : 'q'), n: '', kde: 'strecha'}); }), 'data-pridaj-zataz')];
   }
 
-  // skladby: vrstvy (materiál, hrúbka mm, objemová tiaž kN/m³), súčet; uložiť do knižnice / pridať z knižnice
-  function skladby(z) {
-    const zmenS = (id, f) => zmen(q => { const s = q.skladby.find(y => y.id === id); if (s) f(s); });
-    const out = z.skladby.map(s => h('div', {trieda: 'pk-karta', 'data-skladba': s.id},
-      h('div', {trieda: 'pk-hl'}, text('názov skladby', s.n, v => zmenS(s.id, o => { o.n = v; }), 'napr. strecha – škridla'), h('b', {trieda: 'pk-sucet'}, des(tiazSkladby(s), 3) + ' kN/m²'), x('zmazať skladbu', () => zmen(q => { q.skladby = q.skladby.filter(y => y.id !== s.id); }))),
-      h('div', {trieda: 'pk-vrstvy'}, h('span', {}, 'Materiál'), h('span', {}, 'Hrúbka'), h('span', {}, 'γ kN/m³'), h('span', {}),
-        ...s.vrstvy.flatMap((w, i) => [text('materiál', w.m, v => zmenS(s.id, o => { o.vrstvy[i].m = v; })), cislo('hrúbka', w.t, '', v => zmenS(s.id, o => { o.vrstvy[i].t = v; }), {max: 5000, d: 0}),
-          cislo('objemová tiaž', w.g, '', v => zmenS(s.id, o => { o.vrstvy[i].g = v; }), {max: 200}), x('odobrať vrstvu', () => zmenS(s.id, o => { o.vrstvy.splice(i, 1); }))])),
-      h('div', {trieda: 'pk-akcie'}, h('button', {trieda: 'pk-odkaz', type: 'button', 'data-vrstva': '', onclick: () => zmenS(s.id, o => { o.vrstvy.push({m: '', t: null, g: null}); })}, '+ vrstva'),
-        h('button', {trieda: 'pk-odkaz', type: 'button', 'data-do-kniznice': s.id, onclick: async () => { await kniznica.put(s.id + '-' + Date.now().toString(36), {n: s.n, vrstvy: s.vrstvy}).catch(() => null); nacitajKniznicu(); }}, 'Uložiť do knižnice'))));
-    out.push(plus('Nová skladba', () => zmen(q => { q.skladby.push({id: noveId(q.skladby, 's'), n: '', vrstvy: [{m: '', t: null, g: null}]}); }), 'data-nova-skladba'));
-    if (kniz.length) out.push(cast('Knižnica tohto počítača'), ...kniz.map(k => h('div', {trieda: 'rp-r pk-r'}, h('span', {}, k.n || 'bez názvu'),
-      h('button', {trieda: 'pk-odkaz', type: 'button', 'data-z-kniznice': '', onclick: () => zmen(q => { q.skladby.push({id: noveId(q.skladby, 's'), n: k.n, vrstvy: JSON.parse(JSON.stringify(k.vrstvy))}); })}, 'Použiť'))));
-    return out;
-  }
-  const nacitajKniznicu = () => kniznica.vsetky().then(L => { kniz = (L || []).filter(k => k && Array.isArray(k.vrstvy)).slice(0, 200); if (karta === 'skladby') kresli(); }).catch(() => {});
-
+  const skladby = skladbyKarta({S, kocky: {text, cislo}, prekresli: () => kresli(), otvorena: skladba});
   function kresli() {
     if (obsah.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;      // nerušiť písanie
     const z = Z(); nadpis.textContent = KARTY.find(k => k[0] === karta)[1];
     taby.replaceChildren(...KARTY.map(([k, n]) => h('button', {type: 'button', trieda: k === karta ? 'on' : '', 'data-karta-pk': k, onclick: () => { karta = k; kresli(); }}, n)));
-    obsah.replaceChildren(...[karta === 'stavba' ? stavba(z) : karta === 'sneh' ? sneh(z) : karta === 'vietor' ? vietor(z) : karta === 'skladby' ? skladby(z) : zatazenia(z, karta)].flat().filter(Boolean));
+    obsah.classList.toggle('pk-skladby', karta === 'skladby'); obsah.replaceChildren(...[karta === 'stavba' ? stavba(z) : karta === 'sneh' ? sneh(z) : karta === 'vietor' ? vietor(z) : karta === 'skladby' ? skladby.riadky() : zatazenia(z, karta)].flat().filter(Boolean));
   }
-  const odhlas = S.naZmenu(kresli); nacitajKniznicu(); kresli();
+  const odhlas = S.naZmenu(kresli); kresli();
   return {prvok, zrus: odhlas};
 }

@@ -1,8 +1,10 @@
 // Zadanie projektu (21. 12. používateľ: „základné informácie o stavbe… zaťaženie snehom, vetrom… stále a premenné… skladby uložiť a neskôr použiť“).
 // Len údaje, ktoré zadá používateľ – žiadne výpočty ani hodnoty z noriem (know-how patrí na server, CLAUDE.md „ROZDELENIE“).
 //   model.zadanie = {stavba: {nazov, miesto, nadmorska, druh, trieda, zivotnost}, sneh: {oblast, sk, expozicia, ct}, vietor: {vb0, teren, vyska},
-//                    stale: [{id, n, skladba, gk, kde}], premenne: [{id, n, qk, kde}], skladby: [{id, n, vrstvy: [{m, t, g}]}]}  (t mm, g kN/m³)
-// Vlastník: tento súbor; zvonka VOLBY (možnosti výberov), platneZadanie(z) → opravené zadanie, tiazSkladby(s) → kN/m² (súčet vrstiev).
+//                    stale: [{id, n, skladba, gk, kde}], premenne: [{id, n, qk, kde}], skladby (model/skladba.js)}
+// Vlastník: tento súbor; zvonka VOLBY (možnosti výberov), platneZadanie(z) → opravené zadanie.
+import {platneSkladby} from '../model/skladba.js';
+
 export const VOLBY = {
   druh: ['Rodinný dom', 'Bytový dom', 'Občianska stavba', 'Priemyselná hala', 'Poľnohospodárska stavba', 'Garáž / prístrešok', 'Iná stavba'],
   trieda: ['CC1', 'CC2', 'CC3'], zivotnost: ['25', '50', '100'], oblast: ['1', '2', '3', '4', '5'],
@@ -24,8 +26,6 @@ export function platneZadanie(x) {
     vietor: {vb0: cislo(v.vb0, 0, 100), teren: z(v.teren, VOLBY.teren), vyska: cislo(v.vyska, 0, 500)},
     stale: zoznam(o.stale, r => ({id: id(r && r.id), n: text(r.n), skladba: id(r.skladba), gk: cislo(r.gk, 0, 1000), kde: z(r.kde, kde)})),
     premenne: zoznam(o.premenne, r => ({id: id(r && r.id), n: text(r.n), qk: cislo(r.qk, 0, 1000), kde: z(r.kde, kde)})),
-    skladby: zoznam(o.skladby, r => ({id: id(r && r.id), n: text(r.n), vrstvy: Array.isArray(r.vrstvy) ? r.vrstvy.slice(0, 40).map(w => ({m: text(w && w.m), t: cislo(w && w.t, 0, 5000), g: cislo(w && w.g, 0, 200)})) : []})),
+    skladby: platneSkladby(o.skladby),
   };
 }
-// plošná tiaž skladby (kN/m²) = súčet hrúbka (m) × objemová tiaž (kN/m³) vrstiev s oboma hodnotami
-export const tiazSkladby = s => s.vrstvy.reduce((a, w) => a + (w.t != null && w.g != null ? w.t / 1000 * w.g : 0), 0);

@@ -1,5 +1,5 @@
 // Okno Sklad – provizórny sklad reziva (22. 12. používateľ: „vytvor provizórne aj sklad s rezivami“): vľavo kupovaná dĺžka, deliace body, preprava a prierezy na sklade, vpravo čo z neho treba na tento projekt.
-//   Pod rezivom vrstvy stien a spojovací materiál (spoje/okno.js).
+//   Pod rezivom dosky a laty zo skladieb a spojovací materiál (spoje/okno.js).
 // Údaje sú v projekte (rezivo – model/delenie.js), počítač si ich pamätá pre ďalší nový projekt. Vlastník: tento súbor; zvonka skladKarta({stav, spoje}) → {prvok, zrus}.
 import {h} from '../spolocne/ui.js';
 import {pole, cast} from './polia.js';
@@ -19,14 +19,14 @@ export function skladKarta({stav: S, spoje: SP}) {
     for (const i of [a, b]) i.addEventListener('keydown', ev => { if (ev.key === 'Enter') pridaj(); ev.stopPropagation(); }); return h('div', {trieda: 'rp-r sk-novy'}, h('button', {type: 'button', trieda: 'pk-odkaz', 'data-sklad-pridaj': '', onclick: pridaj}, '+ Pridať prierez'), h('div', {trieda: 'rp-dv'}, a, h('i', {}, '×'), b)); }
   function kresli() {
     if (prvok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
-    const m = S.p.model, r = m.rezivo, daj = k => v => zmen(x => { x[k] = v; }), V = drevaModelu(m.prvky, m.typy, m.podlazia), L = vykazReziva(V, r), O = vykazVrstiev(V, m.zadanie.skladby), K = tabulkaMaterialu(m, SP.V());
+    const m = S.p.model, r = m.rezivo, daj = k => v => zmen(x => { x[k] = v; }), V = drevaModelu(m.prvky, m.typy, m.podlazia), L = vykazReziva(V, r), O = vykazVrstiev(m, V), K = tabulkaMaterialu(m, SP.V());
     lavo.replaceChildren(cast('Rezivo'), pole('Kupovaná dĺžka', r.dl, 'mm', daj('dl'), {min: 1000}), pole('Rezerva na rez', r.rez, 'mm', daj('rez'), {min: 0}), pole('Deliace body po', r.krok, 'mm', daj('krok'), {min: 50}), pole('Plech od uzla aspoň', r.uzol, 'mm', daj('uzol'), {min: 0}),
       h('p', {trieda: 'sk-body', 'data-sklad-body': ''}, Array.from({length: 40}, (_, i) => r.dl - r.rez - i * r.krok).filter(v => v > 0).reverse().map(cislo).join(' · ')),
       cast('Preprava'), pole('Najväčšia výška', r.vyska, 'mm', daj('vyska'), {prazdne: true, min: 500, placeholder: PREPRAVA.join(' / ')}),
       cast('Prierezy na sklade'), h('div', {trieda: 'sk-prierezy'}, r.prierezy.map(([a, b]) => h('span', {'data-prierez': a + 'x' + b}, a + ' × ' + b, h('button', {type: 'button', title: 'odobrať', 'aria-label': 'odobrať ' + a + ' × ' + b, onclick: () => zmen(x => { x.prierezy = x.prierezy.filter(q => q[0] !== a || q[1] !== b); })}, '×')))), novy());
     pravo.replaceChildren(cast('Treba na projekt'), h('div', {trieda: 'sk-tab'}, ...['Prierez', 'Kusov', 'Bežné m', 'Dosiek'].map(t => h('b', {}, t)), ...L.flatMap(x => [h('span', {trieda: x.naSklade ? '' : 'zle', title: x.naSklade ? null : 'prierez nie je na sklade'}, x.a + ' × ' + x.b), ...[x.kusov, x.bm, x.dosiek].map(v => h('span', {}, cislo(v)))])),
       L.some(x => !x.naSklade) ? h('p', {trieda: 'sk-zle'}, 'Červený prierez nie je na sklade') : '',
-      ...(O.length ? [cast('Vrstvy a dosky'), h('div', {trieda: 'sk-tab', 'data-vrstvy': ''}, ...['Vrstva', 'Hrúbka', 'm²', 'Dosiek'].map(t => h('b', {}, t)), ...O.flatMap(q => [h('span', {}, q.m), ...[q.t, q.plocha, q.dosiek || '–'].map(v => h('span', {}, typeof v === 'number' ? cislo(v) : v))]))] : []), ...(K.length ? [cast('Spojovací materiál'), ...K] : []));
+      ...(O.length ? [cast('Dosky a laty'), h('div', {trieda: 'sk-tab', 'data-vrstvy': ''}, ...['Vrstva', 'Hrúbka', 'Spolu', 'Dosiek'].map(t => h('b', {}, t)), ...O.flatMap(q => [h('span', {}, q.n), ...[cislo(q.t), q.bm ? cislo(q.bm) + ' m' : cislo(q.plocha) + ' m²', q.dosiek ? cislo(q.dosiek) : '–'].map(v => h('span', {}, v))]))] : []), ...(K.length ? [cast('Spojovací materiál'), ...K] : []));
   }
   kresli(); const odhlas = [S.naZmenu(kresli), SP.naZmenu(kresli)]; return {prvok, zrus() { odhlas.forEach(f => f()); pusti(); }};
 }

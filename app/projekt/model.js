@@ -13,6 +13,7 @@ import {uprat} from '../model/strecha.js';
 import {jeKresba, platnaKresba} from '../model/kresba.js';
 import {noveCislo} from '../model/druhy.js';
 import {platneRezivo} from '../model/delenie.js';
+import {premenVrstvy} from '../model/skladbyProjektu.js';
 import {platneTypy, platnyKrov, JE_KROV} from '../model/dreva.js';
 import {PRVKY} from '../model/prvky.js';
 import {platneSteny} from '../model/drevostena.js';
@@ -33,9 +34,10 @@ export function doplnModel(p) {
   if (!Array.isArray(m.podlazia) || !m.podlazia.length) m.podlazia = [Object.assign({id: 'p1'}, PREDVOLENE.podlazie)];
   m.prvky.filter(x => x && x.typ === 'stena').forEach(platnaPom); m.prvky.filter(x => x && x.typ === 'strecha' && Array.isArray(x.body) && Array.isArray(x.hrany)).forEach(x => uprat(x));
   m.prvky = m.prvky.filter(x => !jeKresba(x) || platnaKresba(x));      // kresba s nezmyselným tvarom sa zahodí, štýl sa doplní
-  m.typy = platneTypy(m.typy); platneSteny(m); m.prvky = m.prvky.filter(x => !JE_KROV(x.typ) || platnyKrov(x)).filter(x => !PRVKY.has(x.typ) || PRVKY.get(x.typ).platny(x));
+  premenVrstvy(m); m.typy = platneTypy(m.typy); platneSteny(m); m.prvky = m.prvky.filter(x => !JE_KROV(x.typ) || platnyKrov(x)).filter(x => !PRVKY.has(x.typ) || PRVKY.get(x.typ).platny(x));
   m.rezivo = platneRezivo(m.rezivo);      // sklad reziva a prepravná výška (provizórne v projekte)
   m.zadanie = platneZadanie(m.zadanie);      // údaje karty Projekt (stavba, sneh, vietor, zaťaženia, skladby)
+  for (const x of [...m.typy, ...m.prvky]) if (x.skl !== undefined && !m.zadanie.skladby.some(s => s.id === x.skl)) delete x.skl;
   if (m.detaily) m.detaily = platneDetaily(m.detaily); if (m.netreba) m.netreba = (Array.isArray(m.netreba) ? m.netreba : []).filter(k => Array.isArray(k) && k.length > 1 && k.every(r => typeof r === 'string'));      // spoje: zmenené a vlastné detaily, miesta bez spoja
   if (m.vykresy) m.vykresy = platneVykresy(m.vykresy);
   if (!Array.isArray(m.hladiny) || !m.hladiny.length) m.hladiny = [{id: 'h1', n: 'Hladina 1', vid: true, zam: false}];

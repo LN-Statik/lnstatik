@@ -1,11 +1,13 @@
 // Typ drevenej steny (skladba rámu): z čoho je rám a podľa akých pravidiel sa skladá. Drevená stena je obyčajná stena s typom (stena.tid = 'DS1') – hrúbka steny je hrúbka rámu, vrstvy (skladby z karty Projekt) sú po jeho stranách.
 //   typ {id:'DS1', n (názov), pred ('AW' obvodová | 'IW' vnútorná – začiatok značky), b × h (stojka: šírka v stene × hĺbka = hrúbka rámu), roz (raster osí), roh (šírka stojky v rohu a v styku panelov), tn (stojok v mieste, kde sa pripája vnútorná stena),
 //     prah × prahn, vrch × vrchn (výška kusu × počet na sebe), pr (výška prekladu), prs (nad touto svetlosťou platí prv; 0 = neplatí), prv, prb (šírka prekladu; 0 = celá hrúbka steny), prn (počet prekladov vedľa seba), trn (krátke stojky pod prekladom na každej strane), pa (výška parapetu),
-//     prahDvere (prah ide aj cez dvere – vyreže sa po osadení), zap (zapustenie stojok do prahu a vrchu), uz (najmenšie uloženie okraja dosky na stojke), kus (najdlhší kus prahu a vrchu), sty (o koľko sú vystriedané styky dvoch kusov na sebe), pan (najdlhší panel), hm (kg/m³), dw × dh (formát dosky), dt (vrstva do tejto hrúbky sú dosky – ráta sa ich počet), von, dnu (skladba zvonka / zvnútra – id zo zadania, model.zadanie.skladby)}
+//     prahDvere (prah ide aj cez dvere – vyreže sa po osadení), zap (zapustenie stojok do prahu a vrchu), uz (najmenšie uloženie okraja dosky na stojke), kus (najdlhší kus prahu a vrchu), sty (o koľko sú vystriedané styky dvoch kusov na sebe), pan (najdlhší panel), hm (kg/m³), dw × dh (formát dosky), dt (vrstva do tejto hrúbky sú dosky – ráta sa ich počet), skl? (skladba celej steny – skladbyProjektu.js)}
 // Predvolené typy a čísla: DREVODOM.md. Vlastník: tento súbor (čisté údaje); zvonka TYPY_STIEN, POLIA (čo je v type a v akých medziach), jeDrevena(w), druhSteny(w) → 'stena' | 'dstena', typSteny(typy, id), vsetkyTypy(typy) → typy projektu aj predvolené, platneTypyStien(T),
 //   vyskaPrahu(t), vyskaVrchu(t), vyskaPrekladu(t, otvor).
+import {idSkladby} from './skladba.js';
+
 export const PREDPONA_STENY = 'DS';
-const SPOLOCNE = {roz: 625, prahn: 1, tn: 2, prb: 0, prn: 1, trn: 1, prahDvere: true, zap: 0, uz: 20, sty: 1000, pan: 12500, hm: 470, dw: 1250, dh: 3000, dt: 40, von: null, dnu: null};
+const SPOLOCNE = {roz: 625, prahn: 1, tn: 2, prb: 0, prn: 1, trn: 1, prahDvere: true, zap: 0, uz: 20, sty: 1000, pan: 12500, hm: 470, dw: 1250, dh: 3000, dt: 40};
 export const TYPY_STIEN = [
   {id: 'DS1', n: 'Obvodová', pred: 'AW', ...SPOLOCNE, b: 60, h: 140, roh: 140, prah: 60, vrch: 140, vrchn: 1, pr: 140, prs: 1600, prv: 200, pa: 60, kus: 13000},
   {id: 'DS2', n: 'Vnútorná', pred: 'IW', ...SPOLOCNE, b: 45, h: 120, uz: 14, roh: 45, prah: 45, vrch: 45, vrchn: 2, pr: 45, prs: 0, prv: 90, pa: 45, kus: 4970},
@@ -27,5 +29,5 @@ export const typSteny = (typy, id) => { const T = vsetkyTypy(typy); return T.fin
 export const platneTypyStien = T => T.filter(t => t && /^DS\d+$/.test(t.id)).map(t => {
   const z = TYPY_STIEN.find(p => p.id === t.id) || TYPY_STIEN[t.pred === 'IW' ? 1 : 0], o = {...z, id: t.id, n: typeof t.n === 'string' && t.n.trim() ? t.n.slice(0, 40) : z.n, pred: t.pred === 'IW' || t.pred === 'AW' ? t.pred : z.pred};
   for (const [k, [min, max]] of Object.entries(POLIA)) if (Number.isFinite(t[k]) && t[k] >= min && t[k] <= max) o[k] = t[k];
-  if (typeof t.prahDvere === 'boolean') o.prahDvere = t.prahDvere; for (const k of ['von', 'dnu']) o[k] = typeof t[k] === 'string' && /^[a-z]\d{1,6}$/.test(t[k]) ? t[k] : null;
+  if (typeof t.prahDvere === 'boolean') o.prahDvere = t.prahDvere; const skl = idSkladby(t.skl); if (skl) o.skl = skl;
   return o; });

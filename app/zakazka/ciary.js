@@ -15,10 +15,10 @@ export const farbaCiary = ({px = SIRKA, vzor = null, ...o}) => { const m = new L
   if (vzor) { m.dashed = true; [m.dashSize, m.gapSize] = vzor; m.userData.vzor = vzor; } return m; };
 const pxNaMeter = (k, o) => velkost.y / (k.isOrthographicCamera ? k.top - k.bottom : 2 * Math.tan(k.fov * Math.PI / 360) * Math.max(0.01, k.position.distanceTo(o.geometry.boundingSphere.center)));
 export const vzorViditelny = (perioda, naMeter) => perioda * naMeter >= PRAH;
-// čiarky (úseky) a plná náhrada toho istého prvku: podľa priblíženia sa kreslí jedno z nich; perioda = opakovanie vzoru (m)
+// čiarky (úseky) a náhrada toho istého prvku (plná čiara, pri šrafe podfarbená plocha): podľa priblíženia sa kreslí jedno z nich; perioda = opakovanie vzoru (m)
 export function skupinaVzoru(ciarky, plne, perioda) {
-  for (const [o, prevzorok] of [[ciarky, true], [plne, false]]) { const pred = o.onBeforeRender, n = o.geometry.instanceCount;
-    o.onBeforeRender = (r, sc, kamera) => { pred(r, sc, kamera); o.geometry.instanceCount = vzorViditelny(perioda, pxNaMeter(kamera, o)) === prevzorok ? n : 0; }; }
+  for (const [o, prevzorok] of [[ciarky, true], [plne, false]]) { const pred = o.onBeforeRender, g = o.geometry, n = g.instanceCount; if (!g.boundingSphere) g.computeBoundingSphere();
+    o.onBeforeRender = (r, sc, kamera) => { pred(r, sc, kamera); const je = vzorViditelny(perioda, pxNaMeter(kamera, o)) === prevzorok; if (n == null) g.setDrawRange(0, je ? Infinity : 0); else g.instanceCount = je ? n : 0; }; }
   return [ciarky, plne];
 }
 export const tvarCiar = pole => { const g = new LineSegmentsGeometry(); g.setPositions(pole); return g; };

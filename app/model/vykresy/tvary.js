@@ -1,14 +1,14 @@
 // Spoločný zoznam tvarov listu: kreslí sa z neho obrazovka (SVG) aj PDF, preto čo vidno, to sa vytlačí. Súradnice v mm papiera, os Y hore (ako v modeli aj v PDF).
-//   čiara, plocha {cesty: [[[x, y]…]…], zav (uzavreté), w (hrúbka mm, 0 = bez čiary), f (farba čiary), v (farba výplne | null), vz (vzor čiarok v mm | null), rovne? (rovné konce čiar, inak zaoblené)}
+//   čiara, plocha {cesty: [[[x, y]…]…], zav (uzavreté), w (hrúbka mm, 0 = bez čiary), f (farba čiary), v (farba výplne | null), vz (vzor čiarok v mm | null), rovne? (rovné konce čiar, inak zaoblené), diery? (prvá cesta obrys, ďalšie diery v ňom)}
 //   text          {t, p: [x, y] (na účiari), em (veľkosť písma mm), u (uhol v rad), zar: 'vlavo' | 'stred' | 'vpravo', rez: 400 | 600, f}
 //   obrázok       {obraz: kľúč, p: [x, y] (ľavý dolný roh), s, v (šírka a výška mm)}
 // Vlastník: tento súbor (čisté výpočty); zvonka cesta, text, zmensi(T, m) – rovina pohľadu v mm modelu → mm papiera, obal(T) → [x0, y0, x1, y1] | null, spoj(obaly…), rozsir(o, d), prekryv(a, b), obdlznik([x0, y0, x1, y1]) → body, kruznica(stred, r) → body, naUsecke(P, Q, bod) → [poloha, vzdialenosť], naPapier(farba, cb) – farba z tmavej plochy na biely papier.
 import {odcitaj, plocha, skalar} from '../rovina.js';
 import {sirka} from './pismo.js';
 
-// viac mnohouholníkov s jednou výplňou má rovnaký smer – prekryté miesto sa nevymaže a v styku nevidno čiaru
-const rovnakySmer = L => L.length > 1 ? L.map(B => plocha(B) < 0 ? [...B].reverse() : B) : L;
-export const cesta = (cesty, o = {}) => ({cesty: o.v ? rovnakySmer(cesty) : cesty, zav: false, w: 0, f: '#000000', v: null, vz: null, ...o});
+// viac mnohouholníkov s jednou výplňou má rovnaký smer – prekryté miesto sa nevymaže a v styku nevidno čiaru; diera ide opačne
+const smer = (B, kladny) => (plocha(B) < 0) === kladny ? [...B].reverse() : B, smery = (L, diery) => L.length > 1 ? L.map((B, i) => smer(B, !(diery && i))) : L;
+export const cesta = (cesty, o = {}) => ({cesty: o.v ? smery(cesty, o.diery) : cesty, zav: false, w: 0, f: '#000000', v: null, vz: null, ...o});
 export const text = (t, p, vel, o = {}) => ({t: String(t), p, em: vel, u: 0, zar: 'vlavo', rez: 400, f: '#000000', ...o});
 export const obdlznik = ([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]];
 // najbližšie miesto úsečky P–Q k bodu q → [poloha 0…1, vzdialenosť]

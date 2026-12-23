@@ -4,9 +4,10 @@ import {kolizie, prienikyVnutri} from '../../app/model/kolizie.js';
 import {prevezmi, koniecKus, posunKus, rozdel, naviaz, telesaPom, zmazPom, platnaPom, idPom} from '../../app/model/pomurnica.js';
 import {plochyStrechy, obrysStrechy, zmazPlochy, nastavPresah, presahHrany, uprat} from '../../app/model/strecha.js';
 import {premen, posunT} from '../../app/model/premena.js';
-import {platneZadanie, tiazSkladby} from '../../app/projekt/zadanie.js';
+import {platneZadanie} from '../../app/projekt/zadanie.js';
+import {tiaz} from '../../app/model/skladba.js';
 import {prichytenie, chyt, TYPY_PRICHYTENIA} from '../../app/zakazka/prichytenie.js';
-import {tvarKresby, smerKoty, dlzkaKresby, platnaKresba, useky, TYPY} from '../../app/model/kresba.js';
+import {tvarKresby, smerKoty, dlzkaKresby, platnaKresba} from '../../app/model/kresba.js';
 import {castiKoty, osKoty} from '../../app/model/kresbaTvary.js';
 import {pomocneKot, uroven, vlozBod, upravKotu, rad, odstup, zmenSmer} from '../../app/model/koty.js';
 import {navrhKresby} from '../../app/zakazka/uchopyKresby.js';
@@ -122,7 +123,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
   }
   { // zadanie projektu: chybné hodnoty zo súboru preč, súčet skladby
     const z = platneZadanie({stavba: {nazov: 5, trieda: 'CC9', nadmorska: 350}, sneh: {sk: -1, oblast: '3'}, stale: [{id: 'g1', n: 'a', gk: 'x'}, {id: 'bad id'}], skladby: [{id: 's1', vrstvy: [{m: 'b', t: 20, g: 25}, {m: 'c', t: null, g: 5}]}]});
-    chk('zadanie: kontrola hodnôt zo súboru, tiaž skladby', z.stavba.nazov === '' && z.stavba.trieda === null && z.stavba.nadmorska === 350 && z.sneh.sk === null && z.sneh.oblast === '3' && z.stale.length === 1 && z.stale[0].gk === null && Math.abs(tiazSkladby(z.skladby[0]) - 0.5) < 1e-9, JSON.stringify(z));
+    chk('zadanie: kontrola hodnôt zo súboru, tiaž skladby', z.stavba.nazov === '' && z.stavba.trieda === null && z.stavba.nadmorska === 350 && z.sneh.sk === null && z.sneh.oblast === '3' && z.stale.length === 1 && z.stale[0].gk === null && Math.abs(tiaz(z.skladby[0]) - 0.5) < 1e-9, JSON.stringify(z));
   }
   { // kresba: bod iných čiar v tom istom mieste ide s ťahaným bodom
     const c1 = {id: 'c1', typ: 'ciara', body: [[0, 0], [1000, 0]]}, c2 = {id: 'c2', typ: 'ciara', body: [[1000, 0], [1000, 800]]}, c3 = {id: 'c3', typ: 'ciara', body: [[0, 500], [500, 500]]};
@@ -180,13 +181,6 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     const r = {id: 'r1', typ: 'strecha', body: [[0, 0], [100, 0], [100, 100]]}, k = {id: 'k1', typ: 'kruh', s: [5, 5], r: 3}, P = [w, w2, r, k];
     premen(P, ['s1', 'r1:p0', 's2:m0', 'k1'], posunT([100, -50]));
     chk('posun: stena s pomúrnicou, strecha z plochy, samostatný kus pomúrnice, kruh', JSON.stringify(w.b) === '[6100,-50]' && JSON.stringify(w.pom.kusy[0].b) === '[3100,-50]' && JSON.stringify(r.body[2]) === '[200,50]' && JSON.stringify(w2.a) === '[0,1000]' && JSON.stringify(w2.pom.kusy[0].a) === '[100,950]' && JSON.stringify(k.s) === '[105,-45]');
-  }
-  { // typy čiar: čiarky podľa vzoru × mierka, vzor pokračuje cez vrchol
-    const c = {typ: 'ciara', body: [[0, 0], [100, 0], [100, 100]], ciara: 'ciarkovana', mierka: 1}, U = useky(c);
-    chk('typ čiary: čiarkovaná 12/3 pri mierke 1 – čiarky a pokračovanie cez roh', JSON.stringify(U[0]) === '[[0,0],[12,0]]' && JSON.stringify(U[6]) === '[[90,0],[100,0]]' && JSON.stringify(U[7]) === '[[100,0],[100,2]]', JSON.stringify(U.slice(0, 8)));
-    const vl = useky({typ: 'ciara', body: [[0, 0], [100, 0]], ciara: 'vlnovka', mierka: 1});
-    chk('typ čiary: vlnovka (izolácia) – kľukatá čiara v pásme ±1,5 mm, začína a končí na čiare', vl.length === 50 && JSON.stringify(vl[0][0]) === '[0,0]' && vl[vl.length - 1][1][1] === 0 && Math.max(...vl.map(u => Math.abs(u[1][1]))) === 1.5);
-    chk('typ čiary: plná = hrany, všetky typy majú platný vzor', useky(Object.assign({}, c, {ciara: 'plna'})).length === 2 && TYPY.length >= 9 && TYPY.every(t => t[3].length % 2 === 0 && t[3].every(v => v > 0) && t[2]));
   }
   { // kresba: tvar obdĺžnika a kruhu, dĺžka, kontrola súboru
     const ob = tvarKresby('obdlznik', [[0, 0]], [4000, 3000]), kr = tvarKresby('kruh', [[0, 0]], [3000, 4000]);

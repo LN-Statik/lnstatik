@@ -58,11 +58,11 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   nastav(pohlad); L.ohlasenie(caka);
   // jedno okno naraz (panel alebo Správca projektu); znova klik na ten istý panel ho zavrie
   let otvoreny = null;
-  function otvorPanel(k) {
+  function otvorPanel(k, skladba = null) {      // skladba = karta Projekt hneď na úprave tejto skladby
     if (otvoreny && otvoreny.k === 'spravca' && !P && k !== 'spravca') return;      // bez projektu ostáva Správca otvorený
     if (otvoreny) { otvoreny.p.zavri(); otvoreny = null; }
     if (k === 'spravca') { otvoreny = {k, p: spravcaOkno(plocha, {projekt: P && {S: P.S, subor: P.subor}, jeSpravca: spravca, pripravene: zoznam, naZavri: () => otvorPanel(null)})}; zoznam = null; }      // pripravený zoznam len pri prvom otvorení
-    else if (k) { const karta = !P ? null : k === 'projekt' ? projektKarta({stav: P.S}) : k === 'sklad' ? skladKarta({stav: P.S, spoje: P.SP}) : k === 'spoje' ? spojeKarta({stav: P.S, spoje: P.SP, naUkaz: ukazSpoje, naBez: () => { P.LP.spoje(); P.SP.nastav({bez: true}); otvorPanel(null); }}) : null, p = panel(plocha, {kluc: k, nazov: PANELY.flat().find(x => x[0] === k)[1], hlava: !karta, telo: karta && karta.prvok, naZavri: () => otvorPanel(null)});
+    else if (k) { const karta = !P ? null : k === 'projekt' ? projektKarta({stav: P.S, skladba}) : k === 'sklad' ? skladKarta({stav: P.S, spoje: P.SP}) : k === 'spoje' ? spojeKarta({stav: P.S, spoje: P.SP, naUkaz: ukazSpoje, naBez: () => { P.LP.spoje(); P.SP.nastav({bez: true}); otvorPanel(null); }}) : null, p = panel(plocha, {kluc: k, nazov: PANELY.flat().find(x => x[0] === k)[1], hlava: !karta, telo: karta && karta.prvok, naZavri: () => otvorPanel(null)});
       otvoreny = {k, p: {zavri() { if (karta) karta.zrus(); p.zavri(); }}}; }
     L.panel(k); L.spravca(k === 'spravca');
   }
@@ -98,7 +98,7 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     P = {S, Z, m3, K, SP, subor: o.subor, D: diagnostika({cislo: o.projekt.cislo, stav: S, kreslenie: K, zobrazenie: Z, pohlad: () => VY ? 'vykres' : pohlad})}; m3.pohlad(pohlad);
     P.naRez = naRez;
     P.LP = lavyPanel({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP});
-    plocha.append(tip, P.LP.prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naRez}).prvok);
+    plocha.append(tip, P.LP.prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naRez, naSkladbu: id => otvorPanel('projekt', id)}).prvok);
     dolna({kreslenie: K, stav: S, zobrazenie: Z}); P.PR = prikazovePole({plocha, kreslenie: K}); P.SK = strazca({S, K}); P.pas = pas; P.PS = ponukaSpojov({pas, stav: S, kreslenie: K, spoje: SP});
     S.naZmenu(() => { L.historia(S.mozno()); clearTimeout(casovac); casovac = setTimeout(ulozTeraz, ULOZ_PO); });
     L.projekt(o.projekt); document.title = o.projekt.cislo + ' – LNStatik';

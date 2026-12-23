@@ -32,7 +32,10 @@ app/
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
     prichytenie.js          body a hrany na prichytenie (rohy, stredy, na čiaru) všetkých viditeľných prvkov vo svojej výške, aj pomúrnica
     nastaveniaPomocok.js    okno nastavení pomôcok (pravé tlačidlo na prichytení / orte / uhle): druhy prichytenia, vodiace čiary
-    projektKarta.js         karta Projekt: Stavba · Sneh · Vietor · Stále / Premenné zaťaženia · Skladby (zadanie, knižnica skladieb v počítači)
+    projektKarta.js         karta Projekt: Stavba · Sneh · Vietor · Stále / Premenné zaťaženia · Skladby
+    skladbyKarta.js         skladby na karte Projekt: zoznam, úprava vrstiev, poradie ťahaním
+    ponukaSkladieb.js       ponuka skladieb s obrázkami (projekt, pripravené, uložené v počítači), tlačidlo so skladbou v paneli prvku
+    obrazokSkladby.js       obrázok rezu skladbou
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     kreslenieKrovu.js       väzník, priečna väzba, väznica: čiara + rad po kurzor (náhľad aj výsledok), chytenie úzkeho dreva v pôdoryse
     pasPonuky.js            pás ponuky nad dolnou lištou (jeden pre krov aj spoje)
@@ -45,6 +48,8 @@ app/
     zasah.js                čo je pod kurzorom (kresba, teleso) a vo výberovom okne
     polia.js                spoločné riadky panelov (číslo, dvojica, prepínač, nadpis časti)
     stylKresby.js           riadky vzhľadu kresby v paneli (typ čiary, hrúbka, farba, šrafa) – plocha aj výkresy
+    vzorkovnik.js           okno so skupinami typov čiar a šráf, ukážky vzorov
+    oknoVedla.js            okno otvorené tlačidlom vedľa panela alebo pod tlačidlom (vzorkovník, látky, skladby)
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
     ciary.js                všetky čiary na ploche (hrúbka v px, hladké) – materiál a objekty
     text3d.js               text na ploche (textúra z plátna ostrá pri každom priblížení); písmo v app/spolocne/pismo.js
@@ -84,7 +89,12 @@ app/
     castiSteny.js           čo sa meria po čiare steny (otvory, vlastné stojky, rohy): obrátenie, rozdelenie, spojenie
     otvory.js               okná a dvere ako časť steny (murovanej aj drevenej); držia miesto pri zmene dĺžky
     miestoOtvoru.js         kam sa otvor zmestí a od čoho sa meria (roh, priečna stena, iný otvor)
-    oplastenie.js           vrstvy steny a záklop stropu: kam siahajú, m², dosky
+    oplastenie.js           vrstvy steny podľa skladby: kam siahajú, m², dosky; výkaz dosiek a lát celého projektu
+    latky.js                látky do skladieb: šrafa, hrúbka, objemová tiaž; čo z nich sa kreslí v modeli (drevo, OSB, preglejka)
+    skladba.js              skladba konštrukcie po vrstvách, pripravené skladby, tiaž a popis (čísla: SKLADBY.md)
+    skladbyProjektu.js      komu skladba v projekte patrí (typ steny, stropu, strecha), pridanie, zmena, zmazanie, premena starších
+    tvarSkladby.js          rez skladbou so šrafami – obrázok v paneli, na karte aj na výkrese
+    latovanie.js            laty, kontralaty, rošt a dosky zo skladby ako telesá v modeli
     strop.js                strop a otvor v strope ako prvky: typ, drevá, podpery, návrh pri kreslení; výlez medzi väzníkmi
     stropnice.js            rozloženie stropníc do obrysu: čelá, krajné, pri otvoroch, raster, výmeny
     obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše
@@ -128,11 +138,13 @@ app/
     kresba.js               kresba: čiara, obdĺžnik, kruh; štýl (hrúbka, farba, typ čiary s popisom, mierka typu), čiarky podľa vzoru
     koty.js                 kóty spolu: slabé čiary bez kríženia, úrovne a rozostup, reťaz
     kresbaTvary.js          oblúk, šrafa, pomocná, kóty (dĺžková, uhlová, polomer), popis, text, výšková kóta – čo sa z bodov kreslí
+    typyCiar.js             typy čiar: vzory, značky, tvary (základné, stavba, terén, siete)
+    srafy.js                šrafy materiálov podľa noriem (betón, murivo, drevo, izolácie, zemina, povrchy)
     pomurnica.js            pomúrnica ako samostatný prvok: naviazaná na stenu, po ručnej úprave vlastné kusy (posun, konce, rozdelenie, naviazanie späť)
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)
     zmazanie.js             zmazanie vybratých prvkov (steny, strechy, kusy pomúrnice) – jeden vlastník pre Delete aj tlačidlo
     vykresy/                výkresy – čisté výpočty: udaje.js (čo je v projekte, formáty, mierky, čiary) · zdroj.js → podorys.js, prvok.js, priestor.js (geometria pohľadu; zakryvanie.js poradie, body.js body na kótovanie)
-                            → pohlad.js, kresbaListu.js, tabulka.js, peciatka.js (tvary v mm papiera; styl.js vzhľad, pismo.js šírky textu, tvary.js) → list.js (vrstvy listu; miesto.js kam ich dať) → obrazovka alebo pdf.js
+                            → pohlad.js, kresbaListu.js, tabulka.js (skladbyListu.js = skladby), peciatka.js (tvary v mm papiera; styl.js vzhľad, pismo.js šírky textu, tvary.js) → list.js (vrstvy listu; miesto.js kam ich dať) → obrazovka alebo pdf.js
   projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
     zadanie.js              zadanie projektu (údaje karty Projekt) – kontrola hodnôt, súčet tiaže skladby; bez hodnôt z noriem
     subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný

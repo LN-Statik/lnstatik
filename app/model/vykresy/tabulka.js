@@ -1,11 +1,12 @@
-// Tabuľky na liste: výkaz reziva, zoznam prvkov, spoje (legenda značiek so zložením a počtom) a spojovací materiál – počítajú sa z modelu, stĺpce sú široké podľa obsahu.
+// Tabuľky na liste: výkaz reziva, zoznam prvkov, spoje (legenda značiek so zložením a počtom), spojovací materiál a skladby (skladbyListu.js) – počítajú sa z modelu, stĺpce sú široké podľa obsahu.
 // Vlastník: tento súbor (čistý výpočet); zvonka TABULKY ([druh, názov]), tvaryTabulky(Z, V, t) → {T: [tvary] (ľavý horný roh = 0, 0; nadol záporne), s, v} (mm papiera).
 import {vykazReziva} from '../vykaz.js';
 import {em, sirka} from './pismo.js';
 import {cesta, text, obdlznik} from './tvary.js';
 import {tvaryZnacky, riadkySpojov, riadkyMaterialu} from './spoje.js';
+import {tvarySkladieb} from './skladbyListu.js';
 
-export const TABULKY = [['rezivo', 'Výkaz reziva'], ['prvky', 'Zoznam prvkov'], ['spoje', 'Spoje'], ['kovanie', 'Spojovací materiál']];
+export const TABULKY = [['rezivo', 'Výkaz reziva'], ['prvky', 'Zoznam prvkov'], ['spoje', 'Spoje'], ['kovanie', 'Spojovací materiál'], ['skladby', 'Skladby']];
 const cislo = (v, d = 0) => v.toLocaleString('sk-SK', {minimumFractionDigits: d, maximumFractionDigits: d}), PO_STRANACH = 2, RIADOK = 2.2, ZNACKA = 2;      // mm; výška riadku a značka spoja = násobok výšky písma
 
 function udaje(Z, t) {      // {hlava, riadky (bunka = text alebo značka spoja {d, cislo}), sucet?, zar: 'l' | 'p' po stĺpcoch}
@@ -16,6 +17,7 @@ function udaje(Z, t) {      // {hlava, riadky (bunka = text alebo značka spoja 
   return {hlava: ['Prierez', 'Kusov', 'Dĺžka spolu (m)', 'Objem (m³)'], zar: 'lppp', riadky: R.map(r => [cislo(r.a) + ' × ' + cislo(r.b), cislo(r.kusov), cislo(r.bm, 1), cislo(m3(r), 2)]), sucet: R.length > 1 ? ['Spolu', cislo(spolu(r => r.kusov)), cislo(spolu(r => r.bm), 1), cislo(spolu(m3), 2)] : null};
 }
 export function tvaryTabulky(Z, V, t) {
+  if (t.druh === 'skladby') return tvarySkladieb(Z, V);
   const {hlava, riadky, sucet, zar} = udaje(Z, t), h = V.pismo[0], vel = em(h), r = h * RIADOK, [w0, w1] = V.ciary, nazov = TABULKY.find(q => q[0] === t.druh)[1], vysNazvu = V.pismo[1] * 2;
   const vsetky = [[hlava, 600], ...(riadky.length ? riadky : [hlava.map((_, i) => i ? '' : '–')]).map(q => [q, 400]), ...(sucet ? [[sucet, 600]] : [])], S = hlava.map((_, i) => Math.max(...vsetky.map(([q, rez]) => q[i].d ? h * ZNACKA : sirka(q[i], vel, rez))) + 2 * PO_STRANACH), s = S.reduce((a, b) => a + b, 0), T = [];
   T.push(text(nazov, [0, -V.pismo[1] * 1.2], em(V.pismo[1]), {rez: 600})); let y = -vysNazvu; const vrch = y, spodok = y - r * vsetky.length; T.push(cesta([obdlznik([0, spodok, s, vrch])], {zav: true, v: '#FFFFFF'}));

@@ -15,10 +15,12 @@ import {stlpecSpojov} from '../spoje/stlpec.js';
 import {VLASTNE} from '../model/prvky.js';
 import {jeDrevena, typSteny} from '../model/typSteny.js';
 import {znackaSteny} from '../model/drevostena.js';
+import {maDosky, maLaty} from '../model/latovanie.js';
+import {skladbaPrvku} from '../model/skladbyProjektu.js';
 import {idOtvoru} from '../model/otvory.js';
 
 const NAZVY = {pomocna: 'pomocná čiara', kota: 'kóta', kotaU: 'uhlová kóta', kotaR: 'kóta polomeru'};
-const IKONA_DRUHU = {stena: 'stena', pom: 'pom', dstena: 'dstena', otvor: 'okno', opl: 'opl', strecha: 'strecha', vaznik: 'vaznik', krov: 'krov', vaznica: 'vaznica', panel: 'panel', ciara: 'ciara', kruh: 'kruh', obluk: 'obluk', srafa: 'srafa', pomocna: 'pomocna', kota: 'kota', vyska: 'vyska', text: 'text', ...Object.fromEntries(VLASTNE.flatMap(x => x.druhy.map(([k, , , ik]) => [k, ik])))};
+const IKONA_DRUHU = {stena: 'stena', pom: 'pom', dstena: 'dstena', otvor: 'okno', opl: 'opl', laty: 'laty', strecha: 'strecha', vaznik: 'vaznik', krov: 'krov', vaznica: 'vaznica', panel: 'panel', ciara: 'ciara', kruh: 'kruh', obluk: 'obluk', srafa: 'srafa', pomocna: 'pomocna', kota: 'kota', vyska: 'vyska', text: 'text', ...Object.fromEntries(VLASTNE.flatMap(x => x.druhy.map(([k, , , ik]) => [k, ik])))};
 const m3 = mm => (mm >= 0 ? '+' : '−') + (Math.abs(mm) / 1000).toFixed(3).replace('.', ',');
 const mmT = mm => Math.round(mm).toLocaleString('sk-SK');
 const prepinac = (zap, menit, nazov, data = {}) => h('input', Object.assign({type: 'checkbox', trieda: 'rp-prep', role: 'switch', 'aria-label': nazov, checked: zap, onclick: ev => ev.stopPropagation(), onchange: ev => menit(ev.target.checked)}, data));
@@ -70,7 +72,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP}) {
     const st = Z.st, skup = {};
     DRUHY.forEach(([k, n, sk]) => { (skup[sk] = skup[sk] || []).push([k, n]); });
     const pd = Z.podlazie().id, tuna = m().prvky.filter(p => naPd(p) === pd);      // len aktívne podlažie (21. 12. používateľ)
-    const zoznam = k => k === 'pom' ? tuna.filter(p => p.typ === 'stena' && p.pom) : k === 'otvor' ? tuna.flatMap(w => (w.otvory || []).map(o => ({typ: 'otvor', id: idOtvoru(w, o), w, o}))) : k === 'opl' ? tuna.filter(p => jeDrevena(p) && maVrstvy(p)) : tuna.filter(p => druhPrvku(p) === k);
+    const zoznam = k => k === 'pom' ? tuna.filter(p => p.typ === 'stena' && p.pom) : k === 'otvor' ? tuna.flatMap(w => (w.otvory || []).map(o => ({typ: 'otvor', id: idOtvoru(w, o), w, o}))) : k === 'opl' ? tuna.filter(p => maDosky(skladbaPrvku(m(), p))) : k === 'laty' ? tuna.filter(p => maLaty(skladbaPrvku(m(), p))) : tuna.filter(p => druhPrvku(p) === k);
     // druhy, ktoré na podlaží ešte nie sú, sú zbalené dole (22. 12. používateľ: „nech sú zbalené a nech tam zbytočne nevyrušujú“); skrytý alebo zamknutý druh ostáva navrchu
     const tu = k => zoznam(k).length > 0 || st.skryte.has(k) && !SKRYTE.includes(k) || st.zamknute.has(k) || st.lenDruh === k, vsetky = rozbalene.has('ostatne'), casti = f => Object.entries(skup).map(([sk, D]) => [sk, D.filter(([k]) => f(k))]).filter(([, D]) => D.length), zvysok = DRUHY.filter(([k]) => !tu(k)).length;
     return [skupinyDruhov(casti(tu)), zvysok ? h('button', {trieda: 'lp-ostatne' + (vsetky ? ' otv' : ''), type: 'button', 'data-ostatne': '', onclick: () => { vsetky ? rozbalene.delete('ostatne') : rozbalene.add('ostatne'); kresli(); }}, ikonaK('dalej', 12), h('span', {}, 'Ostatné')) : null, vsetky ? skupinyDruhov(casti(k => !tu(k))) : null];
@@ -94,7 +96,6 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP}) {
       return [...G].map(([k, P]) => ({popis: P.length > 1 ? k : popis(P[0]), ids: P.map(p => p.id)})); }
     const G = new Map(), ids = new Set(L.map(p => p.id)); for (const x of drevaModelu(m().prvky, m().typy, m().podlazia)) { if (!ids.has(x.p.id)) continue; const t = (x.znacka || x.p.tid) + ' · ' + (x.tvar ? mmT(x.tvar.S[1] - x.tvar.S[0]) + ' mm' : 'bez strechy'); (G.get(t) || G.set(t, []).get(t)).push(x.p.id); }
     return [...G].map(([t, I]) => ({popis: t, ids: I})).sort((a, b) => a.popis.localeCompare(b.popis, 'sk', {numeric: true})); }
-  const maVrstvy = w => { const t = typSteny(m().typy, w.tid); return !!(t.von || t.dnu); };
   const popis = p => `${p.typ === 'otvor' ? popis(p.w).split(' · ')[0] : jeDrevena(p) ? znackaSteny(p, m().typy) : (p.tid || p.id).toUpperCase()} · ` + (p.typ === 'otvor' ? (p.o.d === 'okno' ? 'okno ' : 'dvere ') + mmT(p.o.w) + ' × ' + mmT(p.o.h) : p.typ === 'stena' || JE_KROV(p.typ) ? `${mmT(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]))} mm` : p.typ === 'kruh' ? `r ${mmT(p.r)} mm` : p.typ === 'ciara' || p.typ === 'obluk' ? `${mmT(dlzkaKresby(p))} mm` : p.typ === 'text' || p.typ === 'popis' ? p.t : p.typ === 'vyska' ? textVysky(p.v) : p.typ === 'strecha' || p.typ === 'srafa' ? `${p.body.length} hrany` : NAZVY[p.typ] || p.typ);
 
   function hladiny() {

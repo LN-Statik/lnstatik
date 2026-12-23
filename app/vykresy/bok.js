@@ -20,7 +20,7 @@ const ikona = (...d) => s('svg', {viewBox: '0 0 16 16', width: 16, height: 16, '
 const ZAROVNAJ = [['l', ['M2 2v12', 'M4.5 4h9v3h-9zM4.5 9.5h6v3h-6z'], 'zarovnať ľavé okraje'], ['sx', ['M8 1.5v13', 'M3.5 4h9v3h-9zM5 9.5h6v3H5z'], 'zarovnať stredy zvislo'], ['p', ['M14 2v12', 'M2.5 4h9v3h-9zM5.5 9.5h6v3h-6z'], 'zarovnať pravé okraje'], ['h', ['M2 2h12', 'M4 4.5h3v9H4zM9.5 4.5h3v6h-3z'], 'zarovnať horné okraje'], ['sy', ['M1.5 8h13', 'M4 3.5h3v9H4zM9.5 5h3v6h-3z'], 'zarovnať stredy vodorovne'], ['d', ['M2 14h12', 'M4 2.5h3v9H4zM9.5 5.5h3v6h-3z'], 'zarovnať dolné okraje']];
 
 export function bok(A) {
-  const prvok = h('aside', {trieda: 'rp vk-bok'}), ST = stylKresby(prvok, FARBY);
+  const prvok = h('aside', {trieda: 'rp vk-bok'}), ST = stylKresby(FARBY);
   // ── list
   function panelListu() {
     const {V, l} = A.polia(), zmen = fn => A.zmen(fn), sirka = l.s >= l.v, format = (f, na = sirka) => { const [a, b] = rozmer(f, na); A.akcie.format(f, a, b); }, POLE = k => { const p = A.poleP(k); return text(POLIA.find(q => q[0] === k)[1], p.rucne, p.auto, p.uloz, {'data-pole': k}); };
@@ -56,7 +56,7 @@ export function bok(A) {
     if (jeden && (p.typ === 'text' || p.typ === 'popis')) out.push(text('Text', p.t, '', t => t && zmen(q => { q.t = t; }), {'data-text': ''})); if (jeden && A.vrstva(p.id) && A.vrstva(p.id).stratena) out.push(h('p', {trieda: 'rp-kol'}, 'Bod, ktorý kóta merala, v modeli už nie je.'));
     out.push(...ST.riadkyStylu({hrubka: sp(q => hrubka(q, V)), farba: sp(q => q.farba), ciara: sp(q => q.ciara), mierka: sp(q => q.mierka)}, zmen, srafy)); if (P.every(q => S_TEXTOM.has(q.typ))) out.push(pismo(sp(q => q.vp == null ? V.pismo[0] : q.vp), zmen));
     if (srafy) out.push(...ST.castSrafy({vzor: sp(q => q.vzor), roz: sp(q => q.roz), uhol: sp(q => q.uhol)}, zmen)); if (P.some(q => q.hrubka != null || (q.vp != null && S_TEXTOM.has(q.typ)))) out.push(tlacidlo('Podľa výkresu', () => zmen(q => { q.hrubka = null; q.vp = null; }), {'data-podla-vykresu': ''}));
-    if (!jeden) return out; const R = p.pd ? A.prvok(p.pd) : null, w = A.vrstva(p.id), q = (w && w.p) || p;
+    out.push(ST.druhaStrana(P, zmen)); if (!jeden) return out; const R = p.pd ? A.prvok(p.pd) : null, w = A.vrstva(p.id), q = (w && w.p) || p;
     if (p.typ === 'text') out.push(pole('Uhol', p.u || 0, '°', v => zmen(x => { x.u = v; }), {min: -360, max: 360})); else if (p.typ === 'vyska') out.push(pole('Výška', p.v, 'mm', v => zmen(x => { x.v = v; }), {min: -1e6}));
     else if (p.typ === 'kota' && R) out.push(cast('Kóta'), seg('Smer', p.smer, [['h', 'vodorovná', 'vodorovná'], ['v', 'zvislá', 'zvislá'], ['z', 'zarovnaná', 'zarovnaná']], v => zmen(x => zmenSmer(x, v)), 'data-smer'), cisla('Odstup na papieri', [['odstup', odstup(q) / R.m, v => zmen((x, l) => upravKotu(l.prvky, x.id, 2, x.body[2], v * R.m)), 0, 1000]]), tlacidlo('Pridať ďalšie body', () => A.pokracujKotu(p), {'data-kota-dalej': ''}));
     else if (p.typ === 'ciara' && R) out.push(h('div', {trieda: 'rp-r'}, h('span', {}, 'Dĺžka'), h('b', {trieda: 'rp-hodn'}, mm(dlzkaKresby(p)) + ' mm'))); else if (p.typ === 'kruh' && R) out.push(pole('Polomer', p.r, 'mm', v => zmen(x => { x.r = v; }))); return out;

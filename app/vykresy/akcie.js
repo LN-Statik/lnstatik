@@ -41,7 +41,7 @@ export function akcie(A) {
       const S = new Set(ids), koty = new Set(); for (const p of l.prvky) { if (!S.has(p.id)) continue; if (p.typ === 'pohlad') { posunPohlad(p, [dx, dy]); if (p.posl) p.posl = p.posl.map((q, i) => q + (i % 2 ? dy : dx)); } else if (p.typ === 'tabulka') { p.x = r2(p.x + dx); p.y = r2(p.y + dy); }
         else if (jeKresba(p)) { if (p.pd && S.has(p.pd)) continue; const v = p.pd && l.prvky.find(q => q.id === p.pd), k = v ? v.m : JEDNOTKA, g = ([x, y]) => [Math.round(x + dx * k), Math.round(y + dy * k)];
           if (p.typ === 'kota') { if (!koty.has(p.id)) { rad(l.prvky, p.id).forEach(i => koty.add(i)); upravKotu(l.prvky, p.id, 2, g(p.body[2])); } continue; }      // kóta meria stále to isté, posunie sa len jej čiara (celá reťaz raz)
-          if (p.s) p.s = g(p.s); if (p.body) p.body = p.body.map(g); delete p.kl; } } },
+          if (p.s) p.s = g(p.s); if (p.body) p.body = p.body.map(g); if (p.diery) p.diery = p.diery.map(B => B.map(g)); delete p.kl; } } },
     kopiruj(ids) { let nov; A.zmen((l, V) => { nov = vlozDo(V, l, sKresbou(l, ids), l.id); B.posun(l, [...nov.values()], KOPIA); }); A.vyber(ids.map(i => nov.get(i)).filter(Boolean)); },
     // Ctrl + C odloží vybraté (aj s kresbou na pohľadoch), Ctrl + V vloží na otvorený list – na iný list presne na to isté miesto
     odloz(ids) { const l = A.l(), L = sKresbou(l, ids); if (!L.length) return false; schranka = {list: l.id, ids, L: JSON.stringify(L)}; return true; },
