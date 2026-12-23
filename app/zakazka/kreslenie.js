@@ -31,6 +31,8 @@ import {presahy, navrhPresahu} from './presahy.js';
 import {idyPom} from '../model/pomurnica.js';
 import {skratky, posledneLice, zapamatajLice, volbyPomocok, ulozPomocky} from '../spolocne/skratky.js';
 import {prichytenie, odRohu, kolmicaOdHrany, TYPY_PRICHYTENIA} from './prichytenie.js';
+import {cieleKrovu} from './prichytenieKrovu.js';
+import {miestaDreva} from '../model/miestaDreva.js';
 import {DOSAH, stopa, krokUhla, zamokKlaves, bodPriKurzore} from './vodiace.js';
 import {STYL, HRUBKY, FARBY, tvarKresby, smerKoty, jePopis, jeUzavreta} from '../model/kresba.js';
 import {osKoty} from '../model/kresbaTvary.js';
@@ -96,14 +98,15 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, p
     nastroj === 'strecha' ? pd().z + pd().h : JE_KROV(nastroj) ? pd().z + pd().h : pd().z;
 
   // body a hrany na prichytenie (prichytenie.js) podľa zapnutých druhov; rozpracované body reťaze v pracovnej výške; hrany bez práve upravovaného prvku
-  let pamatCielov = null;      // počíta sa raz po zmene modelu / zobrazenia, nie pri každom pohybe myši
-  S.naZmenu(() => { pamatCielov = null; }); Z.naZmenu(() => { pamatCielov = null; });
+  const pamatCielov = new Map(); let konce = null;      // počíta sa raz po zmene modelu / zobrazenia, nie pri každom pohybe myši; konce = viditeľné konce krovu
+  S.naZmenu(() => { pamatCielov.clear(); konce = null; }); Z.naZmenu(() => { pamatCielov.clear(); });
+  const naKrove = () => uchop ? !!uchop.krov : JE_KROV(nastroj), koniecDreva = id => { if (!konce) konce = new Map(m3.dreva().map(x => { const M = JE_KROV(x.p.typ) && miestaDreva(x); return [x.p.id, M && [M.a.slice(0, 2), M.b.slice(0, 2)]]; })); return konce.get(id) || null; };
   function ciele() {
-    const bez = [uchop && uchop.id, retaz[retaz.length - 1]], hore = SC.aktualnyPohlad() === '3d', kluc = bez.join() + hore;
-    if (!pamatCielov || pamatCielov.kluc !== kluc) pamatCielov = {kluc, C: prichytenie(S.p.model.prvky, {viditelny: (p, d) => Z.viditelny(p, d), podlazie: pdId, bez: new Set(bez), hore})};
-    const C = pamatCielov.C;
+    const krov = naKrove(), zaciatok = !uchop && !body.length, podl = uchop ? (S.p.model.prvky.find(x => x.id === uchop.id.split(':')[0]) || pd()).pd || pd().id : pd().id, bez = [uchop && uchop.id, retaz[retaz.length - 1]], hore = SC.aktualnyPohlad() === '3d', kluc = [...bez, hore, krov && podl + zaciatok].join(), o = {viditelny: (p, d) => Z.viditelny(p, d), podlazie: pdId, bez: new Set(bez), konce: koniecDreva};
+    if (!pamatCielov.has(kluc)) pamatCielov.set(kluc, krov ? cieleKrovu(S.p.model.prvky, {...o, pd: pdId(podl).id, zaciatok}) : prichytenie(S.p.model.prvky, {...o, hore})); const C = pamatCielov.get(kluc);
     return {body: C.body.concat(body.map(b => [b[0], b[1], b[2] == null ? pracovnaZ() : b[2], 'koncove'])), hrany: C.hrany, kruhy: C.kruhy};
   }
+  const samSmer = () => !uchop && JE_KROV(nastroj) && ['PN', 'NK', 'UK'].includes(moznosti[nastroj].pred);      // nárožie a úžľabie: smer dáva strecha, nie orto ani kolmica
   let kurzorZ = null, vodiace = [], druh = null; const ST = stopa();      // ukázané vodiace čiary [zdroj, bod], druh = značka pri kurzore, ST = chytené body a smery (vodiace.js)
   function bodKurzora(ev) {
     const z = pracovnaZ(), v = SC.bodNaRovine(ev, z * M); if (volba('volny')) { kurzorZ = null; prichytene = false; vodiace = []; druh = null; return v ? [Math.round(v.x / M), Math.round(v.y / M)] : [0, 0]; } if (!v) return null;      // volny = nástroj si miesto nájde sám (spoj), body prvkov sa nechytajú
@@ -111,8 +114,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, p
     const r = plocha.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, obr = (q, zz = z) => SC.naObrazovku(v3(q, zz));
     const kp = polohaKoty(p); if (kp && pomocky.prichytenie) { const {n, c} = osKoty(kp), X = q => plus(p, n, q - c), blizko = q => { const [x, y] = obr(X(q)); return Math.hypot(x - mx, y - my); };
       const U = uroven(kotyTu(kp.id), kp, pomocky.kotaRoz, blizko, DOSAH); if (U) { p = X(U.c); prichytene = true; if (U.zdroj) { vodiace = [[U.zdroj, p]]; druh = 'vodiace'; } return p; } }
-    const a = jeRad() ? null : body.length && NP[nastroj] && NP[nastroj].zaklad ? NP[nastroj].zaklad(body) : body[body.length - 1] || null, chytat = pomocky.prichytenie && !naStreche(), krok = jeKota() ? 0 : krokUhla(pomocky), kolmy = a && !krok && !uchop && JE_KROV(nastroj) && chytat && pomocky.typy.kolmo ? kolmicaOdHrany(ciele().hrany, a, p, q => { const [x, y] = obr(q); return Math.hypot(x - mx, y - my); }, DOSAH) : null;
-    const N = bodPriKurzore(ciele(), {p, a, pomocky, stopa: ST, zdroje: jeRad() ? body.slice(0, -1) : body, krok, kolmy, zamok: zamok || zamokKlaves(ev), chytat, kolmoPrv: !uchop && (JE_KROV(nastroj) || nastroj === 'nosnik'), obr, mx, my}); p = N.p; druh = N.druh; vodiace = N.vod; prichytene = N.chytene; if (N.z != null) kurzorZ = N.z;
+    const a = jeRad() ? null : body.length && NP[nastroj] && NP[nastroj].zaklad ? NP[nastroj].zaklad(body) : body[body.length - 1] || null, chytat = pomocky.prichytenie && !naStreche(), krok = jeKota() || samSmer() ? 0 : krokUhla(pomocky), kolmy = a && !krok && !uchop && JE_KROV(nastroj) && !samSmer() && chytat && pomocky.typy.kolmo ? kolmicaOdHrany(ciele().hrany, a, p, q => { const [x, y] = obr(q); return Math.hypot(x - mx, y - my); }, DOSAH) : null;
+    const N = bodPriKurzore(ciele(), {p, a, pomocky, stopa: ST, zdroje: jeRad() ? body.slice(0, -1) : body, krok, kolmy, os: uchop && uchop.smer, zamok: zamok || zamokKlaves(ev), chytat, kolmoPrv: !uchop && (JE_KROV(nastroj) || nastroj === 'nosnik'), obr, mx, my}); p = N.p; druh = N.druh; vodiace = N.vod; prichytene = N.chytene; if (N.z != null) kurzorZ = N.z;
     return [Math.round(p[0]), Math.round(p[1])];      // na celé mm
   }
   // kótovanie (22. 12. používateľ): 2 body → poloha → každý ďalší bod predĺži reťaz na tej istej úrovni; Esc reťaz ukončí. Výpočty v model/koty.js

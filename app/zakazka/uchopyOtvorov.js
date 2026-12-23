@@ -7,7 +7,7 @@ import {vonkajsia} from '../model/drevostena.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), smer = w => jednotkovy(odcitaj(w.b, w.a));
 export const uchopyOtvorov = (prvky, vybrane, zPrvku) => [...vybrane].filter(jeOtvor).flatMap(id => { const N = najdiOtvor(prvky, id); if (!N) return []; const {w, o} = N, na = s => plus(w.a, smer(w), s), z = zPrvku(w) - w.v + o.p + o.h / 2, s0 = o.s, s1 = o.s + o.w, m = (s0 + s1) / 2;
-  return [['l', s0, s1], ['stred', m, m], ['p', s1, s0]].map(([k, s, pevny]) => ({id, k, bod: na(s), os: na(s), pevny: na(pevny), z, otvor: true})); });
+  return [['l', s0, s1], ['stred', m, m], ['p', s1, s0]].map(([k, s, pevny]) => ({id, k, bod: na(s), os: na(s), pevny: na(pevny), z, smer: smer(w), otvor: true})); });
 
 // strana steny, na ktorej sa meria: kde je kurzor, tesne pri osi zvonka
 const strana = (prvky, w, K) => { const k = skalar(odcitaj(K, w.a), kolmy(smer(w))); return Math.abs(k) > w.t / 2 ? Math.sign(k) : vonkajsia(w, prvky.filter(p => p.typ === 'stena')); };

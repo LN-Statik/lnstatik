@@ -10,7 +10,7 @@ const mm = v => Math.round(Math.abs(v)).toLocaleString('sk-SK') + ' mm', stred =
 // z = výška, keď prvok ešte nemá tvar; x = jeho drevo (dreva.js)
 export function uchopyKrovu(p, z, x = null) {
   const M = miestaDreva(x) || {a: [...p.a, z], stred: [...stred(p), z], b: [...p.b, z]};
-  return [['a', M.a, M.b], ['stred', M.stred, M.stred], ['b', M.b, M.a]].map(([k, B, pevny]) => ({id: p.id, k, bod: B.slice(0, 2), os: B.slice(0, 2), pevny: pevny.slice(0, 2), z: B[2], krov: true}));
+  const u = jednotkovy(odcitaj(p.b, p.a)); return [['a', M.a, M.b, u], ['stred', M.stred, M.stred, kolmy(u)], ['b', M.b, M.a, u]].map(([k, B, pevny, smer]) => ({id: p.id, k, bod: B.slice(0, 2), os: B.slice(0, 2), pevny: pevny.slice(0, 2), z: B[2], smer, krov: true}));
 }
 // m = model (typy, podlažia) – pre námetok a nárožný väzník
 export function navrhPrvkuKrovu(prvky, u, K, L, m = null) {

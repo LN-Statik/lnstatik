@@ -1,17 +1,20 @@
 // Bod pri kurzore pri kreslení a ťahaní – rovnako na ploche aj na výkrese (23. 12. používateľ: „vo výkresovom priestore nefungujú tie pomocné veci, aby sa dalo rýchlo kresliť“): prichytenie, orto a uhol, Shift a Ctrl, vodiace čiary.
-//   Vodiace čiary (21. 12. používateľ: „pomocné nerušivé vodiace čiary… pomôcka s kolmicami“): vodorovne a zvislo z posledného bodu, z ostatných bodov reťaze a z bodov, ktorých sa kurzor chytil. Kurzor blízko čiary sa na ňu prichytí, pri dvoch na ich priesečník; pri danom smere na priesečník s ním.
+//   Vodiace čiary (21. 12. používateľ: „pomocné nerušivé vodiace čiary… pomôcka s kolmicami“): vodorovne a zvislo z posledného bodu, z ostatných bodov reťaze a z bodov, pri ktorých kurzor postál (cez ktoré len preletel, tie nie – inak by to isté miesto raz chytalo a raz nie). Kurzor blízko čiary sa na ňu prichytí, pri dvoch na ich priesečník; pri danom smere na priesečník s ním.
+//   Pevný smer (orto, uhol, kolmica od hrany, úchop, ktorý ide len po svojej osi) platí vždy: bod leží presne na ňom a chytený bod vedľa určí len dĺžku (23. 12. používateľ: „orto nie vždy fungovali“ – prichytenie k bodu ho kedysi zrušilo).
 //   Podržaný Shift alebo Ctrl = rovno v smere, kam ukazujem – vodorovne alebo zvislo, čo je bližšie. Rozdiel medzi nimi je, len keď je pod kurzorom iný bod: Shift ide vodorovne po jeho zvislicu, Ctrl zvislo po jeho úroveň (23. 12. používateľ: „nech funguje, len ak sa chcem naviazať na nejaký iný bod… a to všade“).
-// Vlastník: tento súbor (čistý výpočet); zvonka DOSAH (px, na ktoré sa chytá bod), stopa() → {body, smery, chytene({p, druh, hrana}), zabudni()} (posledné chytené body a smery hrán), krokUhla(pomocky) → ° (0 = ľubovoľne), zamokKlaves(ev) → 'x' (Shift) | 'y' (Ctrl) | null, smerZamku(zamok, dx, dy) → 'x' (ide sa vodorovne) | 'y' (zvislo) | null, zamkni(zamok, a, kurzor, bod, pri(X) → je tesne pri a) → {os: 'x' (vodorovne) | 'y', p},
-//   bodPriKurzore(C, {p, a, pomocky, stopa, zdroje, krok, kolmy, zamok, chytat, kolmoPrv, obr, mx, my}) → {p, druh (značka) | null, vod: [[zdroj, bod]…], chytene, z?} (C = ciele z prichytenie.js, a = predošlý bod, zdroje = body reťaze, kolmy = pevný smer od hrany, obr = bod → [x, y] px).
+// Vlastník: tento súbor (čistý výpočet); zvonka DOSAH (px, na ktoré sa chytá bod), stopa() → {body, smery, chytene({p, druh, hrana} | null, teraz?), zabudni()} (posledné body a smery hrán, pri ktorých kurzor postál; volá sa pri každom pohybe), krokUhla(pomocky) → ° (0 = ľubovoľne), zamokKlaves(ev) → 'x' (Shift) | 'y' (Ctrl) | null, smerZamku(zamok, dx, dy) → 'x' (ide sa vodorovne) | 'y' (zvislo) | null, zamkni(zamok, a, kurzor, bod, pri(X) → je tesne pri a) → {os: 'x' (vodorovne) | 'y', p},
+//   bodPriKurzore(C, {p, a, pomocky, stopa, zdroje, krok, kolmy, os, zamok, chytat, kolmoPrv, obr, mx, my}) → {p, druh (značka) | null, vod: [[zdroj, bod]…], chytene, z?} (C = ciele z prichytenie.js, a = predošlý bod, zdroje = body reťaze, kolmy = pevný smer od hrany, os = pevný smer úchopu (oboma stranami, Shift ani orto ho nemenia), obr = bod → [x, y] px).
 import {priesecnik} from '../model/rovina.js';
 import {chyt} from './prichytenie.js';
 
 export const DOSAH = 10;
-const BLIZKO = 8, BODOV = 5, SMEROV = 3, BODOVE = new Set(['koncove', 'stredy', 'stred', 'kvadrant', 'priesecnik']), RAD = Math.PI / 180;      // px k vodiacej čiare; koľko posledných chytených bodov a smerov sa pamätá
+const BLIZKO = 8, BODOV = 5, SMEROV = 3, POSTAL = 150, DALEKO = 60, NA_SMERE = 2, BODOVE = new Set(['koncove', 'stredy', 'stred', 'kvadrant', 'priesecnik']), RAD = Math.PI / 180;      // px k vodiacej čiare; koľko posledných bodov a smerov sa pamätá; ms, kým kurzor pri bode postál; px od kurzora po miesto, kde smer pretne čiaru pod ním; mm
 const zhodne = (a, b) => a[0] === b[0] && a[1] === b[1], rovnobezne = (a, b) => Math.abs(a[0] * b[1] - a[1] * b[0]) < 1e-6 * Math.hypot(...a) * Math.hypot(...b);
 export function stopa() {
-  const S = {body: [], smery: [], zabudni() { S.body = []; S.smery = []; },
-    chytene({p, druh, hrana}) { if (BODOVE.has(druh) && !S.body.some(q => zhodne(q, p))) S.body = S.body.concat([p.slice()]).slice(-BODOV); if (hrana && !S.smery.some(e => rovnobezne(e, hrana))) S.smery = S.smery.concat([hrana]).slice(-SMEROV); }};
+  let pri = null;      // {ch, od}: čoho sa kurzor drží a odkedy
+  const pridaj = ({p, druh, hrana}) => { if (BODOVE.has(druh) && !S.body.some(q => zhodne(q, p))) S.body = S.body.concat([p.slice()]).slice(-BODOV); if (hrana && !S.smery.some(e => rovnobezne(e, hrana))) S.smery = S.smery.concat([hrana]).slice(-SMEROV); }, toIste = (a, b) => a.hrana && b.hrana ? rovnobezne(a.hrana, b.hrana) : a.druh === b.druh && zhodne(a.p, b.p);
+  const S = {body: [], smery: [], zabudni() { S.body = []; S.smery = []; pri = null; },
+    chytene(ch, teraz = performance.now()) { if (pri && teraz - pri.od >= POSTAL) pridaj(pri.ch); if (!ch) pri = null; else if (!pri || !toIste(pri.ch, ch)) pri = {ch, od: teraz}; }};
   return S;
 }
 export const krokUhla = P => P.orto ? 90 : P.uhol ? P.krok : 0;
@@ -36,18 +39,28 @@ function vodiaca(p, {a, smer, zdroje, kolmo, obr, mx, my}) {
   const b = [naj.x, naj.y].filter(Boolean).sort((m, n) => m.d - n.d)[0]; return b ? {p: b.X, vod: [[b.q, b.X]], druh: 'vodiace'} : null;
 }
 
-export function bodPriKurzore(C, {p, a = null, pomocky: P, stopa: S, zdroje = [], krok = krokUhla(P), kolmy = null, zamok = null, chytat = P.prichytenie, kolmoPrv = false, obr, mx, my}) {
-  const smer = kolmy || (a && krok > 0 ? smerKroku(a, p, krok) : null), ch = chytat ? chyt(C, {p, a, typy: P.typy, obr, mx, my, px: DOSAH, smer, ziskane: S.body, smery: S.smery, kolmoPrv, lenVSmere: !!kolmy}) : null; if (ch) S.chytene(ch);
+export function bodPriKurzore(C, {p, a = null, pomocky: P, stopa: S, zdroje = [], krok = krokUhla(P), kolmy = null, os = null, zamok = null, chytat = P.prichytenie, kolmoPrv = false, obr, mx, my}) {
+  const naObraze = (A, B) => { const [x, y] = obr(A), [u, v] = obr(B); return Math.hypot(x - u, y - v); }, hladaj = (q, X, Y, smer = null, lenVSmere = false) => chytat ? chyt(C, {p: q, a, typy: P.typy, obr, mx: X, my: Y, px: DOSAH, smer, ziskane: S.body, smery: S.smery, kolmoPrv, lenVSmere}) : null;
+  const smer = a && (os || !zamok && (kolmy || (krok > 0 ? smerKroku(a, p, krok) : null))); if (smer) return poSmere(smer, kolmy && !os ? 'kolmo' : null);
+  const ch = hladaj(p, mx, my); S.chytene(ch);
   if (a && zamok) return podlaZamku(ch && BODOVE.has(ch.druh) ? ch.p : null);
   if (ch) return {p: ch.p, druh: ch.druh, vod: ch.vod, chytene: true, z: ch.z};
-  if (smer) { const L = Math.hypot(p[0] - a[0], p[1] - a[1]); p = [a[0] + smer[0] * L, a[1] + smer[1] * L]; }
-  const w = P.vodiace ? vodiaca(p, {a: smer ? a : zdroje[zdroje.length - 1] || null, smer, zdroje: S.body.concat(zdroje), kolmo: P.typy.kolmo, obr, mx, my}) : null, druh = kolmy ? 'kolmo' : null;
-  return w ? {p: w.p, druh: druh || w.druh, vod: w.vod, chytene: false} : {p, druh, vod: [], chytene: false};
+  const w = P.vodiace ? vodiaca(p, {a: zdroje[zdroje.length - 1] || null, smer: null, zdroje: S.body.concat(zdroje), kolmo: P.typy.kolmo, obr, mx, my}) : null;
+  return w ? {p: w.p, druh: w.druh, vod: w.vod, chytene: false} : {p, druh: null, vod: [], chytene: false};
+
+  // po pevnom smere: bod alebo čiara na ňom (pri priemete kurzora aj priamo pod kurzorom – v 3D je hrebeň inde ako pracovná rovina), inak úroveň bodu pod kurzorom, vodiaca čiara alebo voľne
+  function poSmere(smer, znacka) {
+    const na = X => { const t = (X[0] - a[0]) * smer[0] + (X[1] - a[1]) * smer[1]; return [a[0] + smer[0] * t, a[1] + smer[1] * t]; }, q = na(p), [X, Y] = obr(q), leziNa = r => Math.hypot(r.p[0] - na(r.p)[0], r.p[1] - na(r.p)[1]) <= NA_SMERE, daleko = r => { const [x, y] = obr(r.p, r.z); return Math.hypot(x - mx, y - my) > DALEKO; };
+    let ch = hladaj(q, X, Y, smer, true), bod = null; if (!ch) { const r = hladaj(p, mx, my, smer); if (r && leziNa(r) && !daleko(r)) ch = r; else if (r && BODOVE.has(r.druh)) bod = r; } S.chytene(ch || bod);
+    if (ch) return {p: ch.p, druh: ch.druh === 'hrany' && znacka || ch.druh, vod: ch.vod, chytene: true, z: ch.z};
+    if (bod) { const B = na(bod.p); if (naObraze(B, a) >= DOSAH) return {p: B, druh: 'vodiace', vod: [[bod.p, B]], chytene: false}; }
+    const g = P.vodiace ? vodiaca(q, {a, smer, zdroje: S.body.concat(zdroje), kolmo: false, obr, mx: X, my: Y}) : null; return {p: g ? g.p : q, druh: znacka || (g ? g.druh : null), vod: g ? g.vod : [], chytene: false};
+  }
 
   // Shift / Ctrl: naviazané na chytený bod, inak rovno v smere kurzora – tam sa zastaví na čiare alebo vodiacej čiare, ktorú pretne pri kurzore
   function podlaZamku(bod) {
-    const px = (A, B) => { const [x, y] = obr(A), [u, v] = obr(B); return Math.hypot(x - u, y - v); }, {os, p: q} = zamkni(zamok, a, p, bod, X => px(X, a) < DOSAH); if (bod) return {p: q, druh: 'vodiace', vod: [[bod, q]], chytene: false};
-    const e = os === 'x' ? [1, 0] : [0, 1], [X, Y] = obr(q), h = chytat && P.typy.hrany ? chyt(C, {p: q, a, typy: {hrany: true}, obr, mx: X, my: Y, px: DOSAH, smer: e}) : null, naOsi = h && Math.abs(os === 'x' ? h.p[1] - a[1] : h.p[0] - a[0]) < 1e-6 && px(h.p, q) < DOSAH; if (naOsi) return {p: h.p, druh: 'hrany', vod: [], chytene: false};
+    const {os, p: q} = zamkni(zamok, a, p, bod, X => naObraze(X, a) < DOSAH); if (bod) return {p: q, druh: 'vodiace', vod: [[bod, q]], chytene: false};
+    const e = os === 'x' ? [1, 0] : [0, 1], [X, Y] = obr(q), h = chytat && P.typy.hrany ? chyt(C, {p: q, a, typy: {hrany: true}, obr, mx: X, my: Y, px: DOSAH, smer: e}) : null, naOsi = h && Math.abs(os === 'x' ? h.p[1] - a[1] : h.p[0] - a[0]) < 1e-6 && naObraze(h.p, q) < DOSAH; if (naOsi) return {p: h.p, druh: 'hrany', vod: [], chytene: false};
     const g = P.vodiace ? vodiaca(q, {a, smer: e, zdroje: S.body.concat(zdroje), kolmo: false, obr, mx: X, my: Y}) : null; return g ? {p: g.p, druh: g.druh, vod: g.vod, chytene: false} : {p: q, druh: null, vod: [], chytene: false};
   }
 }
