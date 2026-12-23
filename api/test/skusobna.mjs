@@ -3,7 +3,7 @@
 // Zvonka: skusobna({model, sirka, vyska, pohlad}) → {p (stránka), chyby [chyby v konzole], model() , nastroj(k), pohlad('2d' | '3d'), px([x, y], z) → [x, y] na obrazovke, klik([x, y], z, volby), pohyb([x, y], z), klaves(k), pis(text), vyber(ids), vybrane(), cely(), snimka(cesta), pockaj(ms), zavri(), pohladSteny(id) → {px(s, z), pohyb(s, z), klik(s, z), nastroj(k), text() (pravý panel – nastavenie), udaje() (ľavý panel)} – pohľad na drevenú stenu, s po stene od bodu a, z od jej spodku}; body v mm, z = výška v mm.
 import http from 'http'; import {readFileSync, existsSync} from 'fs'; import path from 'path'; import puppeteer from 'puppeteer-core';
 const KOREN = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-const TYP = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml'};
+const TYP = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml'};
 const STRANA = '<!doctype html><html lang="sk"><meta charset="utf-8"><link rel="stylesheet" href="/vendor/fonts/fonts.css"><link rel="stylesheet" href="/app/spolocne/styl.css"><div id="appka"></div></html>';
 const ULOZISKO = 'export const otvor = async () => ({projekt: window.__projekt, subor: null}); export const uloz = async () => "ok"; export const povolUkladanie = async () => true; export const vytvor = null, importuj = null;';
 // časti obrazovky sú vnútri zakazka.js – skúšobňa si ich odloží na window.__P
