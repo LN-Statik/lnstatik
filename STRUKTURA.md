@@ -65,7 +65,7 @@ app/
     spravca.js              Správca projektu: Projekt (údaje + nový projekt) · Otvoriť · Import · Umiestnenia · Licencie (len správca); bez projektu sa nedá zavrieť; verzia
     otvorit.js              karty Otvoriť (projekty .lns), Import (zákazka → .lns) a Umiestnenia (priečinky v PC)
     dolna.js                dolná lišta V2 (jeden panel, pevná šírka): Výber · režimy · nástroje režimu · pomôcky a pohľad
-    vodiace.js              bod pri kurzore pri kreslení a ťahaní: prichytenie, orto, uhol, Shift a Ctrl, vodiace čiary – plocha, výkres aj rez · pomockyLista.js tlačidlo pomôcok v lište
+    vodiace.js              bod pri kurzore pri kreslení a ťahaní: prichytenie, pevný smer (orto, uhol, kolmica, os úchopu), Shift a Ctrl, vodiace čiary – plocha, výkres aj rez · prichytenieKrovu.js záchytné body krovu (obrys domu, strecha, nakreslený krov) s poradím dôležitosti · pomockyLista.js tlačidlo pomôcok v lište
     nastroje.js             zoznam nástrojov po režimoch (Stavba · Murivo · Krov · Drevodom · Stuženie · Kresba · Kóty · Úpravy) – pre dolnú lištu aj príkazové pole
     prikaz.js               príkazové pole hore na ploche (napíš nástroj, Enter)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
@@ -221,6 +221,7 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
   test/krov.test.mjs        klasický krov: výpočty, celé strechy bez kolízií, kreslenie v skúšobni (--vypocty = bez prehliadača) · krov-modely.mjs vymyslené domy
   test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty` · ramovanie.test.mjs druhy rohov, stykov a orámovania, nástroje prah, preklad, priečka · uprava-steny.test.mjs kusy steny v pohľade na ňu · panely-rezu.test.mjs údaje vľavo, nastavenia vpravo
+  test/kreslenie-krovu.test.mjs orto vždy rovno, stále záchytné body, úchopy po svojej osi, body v reze
   test/telesa.test.mjs      každé drevo je uzavreté teleso s presným objemom (kontrola-telies.mjs – aj po každom kroku diagnostiky) · vykres-prepnutie.test.mjs výkres bez čakania, 3D pohľad sa nepohne · prekrytie-listu.mjs čo sa na liste prekrýva
   test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · murivo.test.mjs murovaný dom · stuzenie.test.mjs latky stuženia · kresby.test.mjs čiary, šrafy, texty · popisy.test.mjs označenie prvkov a miesto popisov · skladby.test.mjs skladby · uprava-steny.test.mjs priečniky, diagonály a úprava steny v 3D · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · ponuky.test.mjs rýchle kreslenie krovu (rad, valba, rovnaké miesta, aj v skúšobni) · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
   test/diagnostika.test.mjs náhodné, opakovateľné ovládanie celej appky ([krokov] [semeno] [behov]); akcie diagnostika-akcie.mjs, vymyslené domy domy.mjs

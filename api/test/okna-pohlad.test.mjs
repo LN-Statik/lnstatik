@@ -16,7 +16,7 @@ const O = [{id: 'o1', d: 'okno', s: 2500, w: 1500, p: 900, h: 1300, kr: 2, zav: 
   const G = zdroj(P.model).geometria({druh: 'prvok', prvok: 's1', skry: []}), k = G.kusy.filter(q => q.druh === 'otvor'); chk('každý otvor je jedno podfarbené pole za drevom rámu, bez čiar', k.filter(q => q.vypln).length === 3 && k.every(q => q.napis || q.tr === 'otvorPole' && !q.hrany && q.vzadu), k.map(q => q.tr));
 }
 if (process.argv[2] !== 'vypocty') {
-  const {skusobna} = await import('./skusobna.mjs'), S = await skusobna({model: {typy: [{id: 'DS1'}], prvky: model().model.prvky}, sirka: 1400, vyska: 800}), {p, pockaj} = S;
+  const {skusobna} = await import('./skusobna.mjs'), S = await skusobna({model: {typy: [{id: 'DS1'}], prvky: model().model.prvky}, sirka: 1700, vyska: 900}), {p, pockaj} = S;
   try {
     await S.vyber(['s1']); await pockaj(150); await p.click('[data-pohlad-steny]'); await pockaj(450); const R = await p.$$eval('.rz-otvor, .rz-otvor-n', E => E.map(e => e.tagName + (e.textContent || ''))); chk('okno steny: pri každom otvore pole a názov', J(R) === J(['rect', 'textOkno', 'rect', 'textDvere', 'rect', 'textOkno']), R);
     const cez = await p.evaluate(() => { const T = [...document.querySelectorAll('.rz-obr text')].map(e => ({t: e.textContent, n: e.classList.contains('rz-otvor-n'), r: e.getBoundingClientRect()})), out = []; for (const a of T.filter(q => q.n)) for (const b of T) if (b !== a && a.r.left < b.r.right - 1 && a.r.right > b.r.left + 1 && a.r.top < b.r.bottom - 3 && a.r.bottom > b.r.top + 3) out.push([a.t, b.t]); return out; }); chk('názov otvoru neleží na kóte ani na čísle kusu', !cez.length, cez);

@@ -3,7 +3,7 @@
 //   Pevný smer (orto, uhol, kolmica od hrany, úchop, ktorý ide len po svojej osi) platí vždy: bod leží presne na ňom a chytený bod vedľa určí len dĺžku (23. 12. používateľ: „orto nie vždy fungovali“ – prichytenie k bodu ho kedysi zrušilo).
 //   Podržaný Shift alebo Ctrl = rovno v smere, kam ukazujem – vodorovne alebo zvislo, čo je bližšie. Rozdiel medzi nimi je, len keď je pod kurzorom iný bod: Shift ide vodorovne po jeho zvislicu, Ctrl zvislo po jeho úroveň (23. 12. používateľ: „nech funguje, len ak sa chcem naviazať na nejaký iný bod… a to všade“).
 // Vlastník: tento súbor (čistý výpočet); zvonka DOSAH (px, na ktoré sa chytá bod), stopa() → {body, smery, chytene({p, druh, hrana} | null, teraz?), zabudni()} (posledné body a smery hrán, pri ktorých kurzor postál; volá sa pri každom pohybe), krokUhla(pomocky) → ° (0 = ľubovoľne), zamokKlaves(ev) → 'x' (Shift) | 'y' (Ctrl) | null, smerZamku(zamok, dx, dy) → 'x' (ide sa vodorovne) | 'y' (zvislo) | null, zamkni(zamok, a, kurzor, bod, pri(X) → je tesne pri a) → {os: 'x' (vodorovne) | 'y', p},
-//   bodPriKurzore(C, {p, a, pomocky, stopa, zdroje, krok, kolmy, os, zamok, chytat, kolmoPrv, obr, mx, my}) → {p, druh (značka) | null, vod: [[zdroj, bod]…], chytene, z?} (C = ciele z prichytenie.js, a = predošlý bod, zdroje = body reťaze, kolmy = pevný smer od hrany, os = pevný smer úchopu (oboma stranami, Shift ani orto ho nemenia), obr = bod → [x, y] px).
+//   bodPriKurzore(C, {p, a, pomocky, stopa, zdroje, krok, kolmy, os, zamok, chytat, kolmoPrv, obr, mx, my}) → {p, druh (značka) | null, vod: [[zdroj, bod]…], chytene, z?} (C = ciele z prichytenie.js, a = predošlý bod, zdroje = body reťaze, kolmoPrv = krov a nosník: kolmica má prednosť a smer je presný na milimeter, kolmy = pevný smer od hrany, os = pevný smer úchopu (oboma stranami, Shift ani orto ho nemenia), obr = bod → [x, y] px).
 import {priesecnik} from '../model/rovina.js';
 import {chyt} from './prichytenie.js';
 
@@ -52,7 +52,7 @@ export function bodPriKurzore(C, {p, a = null, pomocky: P, stopa: S, zdroje = []
   function poSmere(smer, znacka) {
     const na = X => { const t = (X[0] - a[0]) * smer[0] + (X[1] - a[1]) * smer[1]; return [a[0] + smer[0] * t, a[1] + smer[1] * t]; }, q = na(p), [X, Y] = obr(q), leziNa = r => Math.hypot(r.p[0] - na(r.p)[0], r.p[1] - na(r.p)[1]) <= NA_SMERE, daleko = r => { const [x, y] = obr(r.p, r.z); return Math.hypot(x - mx, y - my) > DALEKO; };
     let ch = hladaj(q, X, Y, smer, true), bod = null; if (!ch) { const r = hladaj(p, mx, my, smer); if (r && leziNa(r) && !daleko(r)) ch = r; else if (r && BODOVE.has(r.druh)) bod = r; } S.chytene(ch || bod);
-    if (ch) return {p: ch.p, druh: ch.druh === 'hrany' && znacka || ch.druh, vod: ch.vod, chytene: true, z: ch.z};
+    if (ch) return {p: kolmoPrv ? na(ch.p) : ch.p, druh: ch.druh === 'hrany' && znacka || ch.druh, vod: ch.vod, chytene: true, z: ch.z};
     if (bod) { const B = na(bod.p); if (naObraze(B, a) >= DOSAH) return {p: B, druh: 'vodiace', vod: [[bod.p, B]], chytene: false}; }
     const g = P.vodiace ? vodiaca(q, {a, smer, zdroje: S.body.concat(zdroje), kolmo: false, obr, mx: X, my: Y}) : null; return {p: g ? g.p : q, druh: znacka || (g ? g.druh : null), vod: g ? g.vod : [], chytene: false};
   }
