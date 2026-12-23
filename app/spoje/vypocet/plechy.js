@@ -35,17 +35,17 @@ function vyber(S, L, n, w, poloz, max) {
   const P = dvojice(L).map(par => rozlozenia(n, par, w, S)); let naj = null;
   for (const {riadne} of P) for (const R of riadne) { const x = najlepsie(R, poloz, max); if (x && (!naj || x.cena < naj.cena)) naj = x; if (naj && !naj.cena) break; }
   if (naj && naj.cena) for (const {nahradne} of P) for (const R of nahradne) { const x = naj.cena && najlepsie(R, poloz, max, 0.01); if (x) naj = x; }
-  if (!naj) return {diely: [], preco: KRIVO}; const zle = naj.V.reduce((p, x) => x.cena > p.cena ? x : p); return {diely: naj.V.flatMap(x => x.diely), preco: zle.cena ? zle.preco : ''};
+  if (!naj) return {diely: [], preco: KRIVO, cena: Infinity}; const zle = naj.V.reduce((p, x) => x.cena > p.cena ? x : p); return {diely: naj.V.flatMap(x => x.diely), preco: zle.cena ? zle.preco : '', cena: naj.cena};
 }
-const veta = (r1, a, r2, b) => { const p = r1.prekaza || r2.prekaza; return p ? vetaPrekaza(p) : r1.mm >= r2.mm ? vetaChyba(r1.mm, a) : vetaChyba(r2.mm, b); }, CENA_PREKAZKY = 500, cenaR = (r1, r2) => r1.mm + r2.mm + (r1.prekaza || r2.prekaza ? CENA_PREKAZKY : 0);
+const veta = (r1, a, r2, b) => { const p = r1.prekaza || r2.prekaza; return p ? vetaPrekaza(p) : r1.mm >= r2.mm ? vetaChyba(r1.mm, a) : vetaChyba(r2.mm, b); }, CENA_PREKAZKY = 50, cenaR = (r1, r2) => r1.mm + r2.mm + (r1.prekaza || r2.prekaza ? CENA_PREKAZKY : 0);
 
 // kút je medzi bokom prvého a lícom druhého dreva; keď tam plech nesadne, skúsi sa opačný (väznica na stĺpiku: bok stĺpika a spodok väznice)
 export const opacna = S => { const n = opak(S.n), r = S.a.R.reduce((p, q) => skal(q, n) > skal(p, n) ? q : p), m = [r[0], r[1], r[2]]; return {...S, a: S.b, b: S.a, A: S.B, B: S.A, n: m, c: plus3(S.c, [m, -(skal(r, S.c) + r[3])])}; };
-function uholnik(S, k, n) { const x = doKuta(S, k, n); if (!x.preco) return x; const y = doKuta(opacna(S), k, n); return y.preco ? x : y; }
+function uholnik(S, k, n) { const x = doKuta(S, k, n); if (!x.preco) return x; const y = doKuta(opacna(S), k, n); return y.cena < x.cena ? y : x; }
 function doKuta(S, k, n) {
   const w = k.w / 2 - VOLA, poloz = ({s, q}, po) => { const t = jedn(vekt(S.n, s)), z = jedn(plus3(s, [S.n, -skal(s, S.n)])), O = plus3(S.c, [s, q], [t, po]), r1 = rameno(S.A, S.K, O, t, S.n, s, [-w, w], [OD_OHYBU, k.a - VOLA]), r2 = rameno(S.B, S.K, O, t, z, S.n, [-w, w], [OD_OHYBU, k.b - VOLA]);
     return {cena: cenaR(r1, r2), preco: veta(r1, S.a, r2, najblizsi(S.B, plus3(O, [z, k.b / 2]))), diely: [{d: k.id, t: 'uholnik', o: O, y: S.n, z: s}]}; };
-  const L = strany(S); return L.length ? vyber(S, L, n, k.w, poloz, rozmer(S.o, jedn(vekt(S.n, L[0].s))) / 2 + k.w / 2) : {diely: [], preco: KRIVO};
+  const L = strany(S); return L.length ? vyber(S, L, n, k.w, poloz, rozmer(S.o, jedn(vekt(S.n, L[0].s))) / 2 + k.w / 2) : {diely: [], preco: KRIVO, cena: Infinity};
 }
 // zvislé líca druhého dreva, na ktoré príde spodná polovica spojky
 function lica2(S) { if (zvisle(S.n)) return [{m: S.n, q: 0}]; return S.b.R.map(r => ({m: [r[0], r[1], r[2]], q: -(skal(r, S.c) + r[3])})).filter(x => zvisle(x.m) && Math.abs(skal(x.m, S.b.os)) < KOLMO && x.q >= 0 && x.q < DALEKO); }

@@ -25,7 +25,7 @@ const patri = (k, r) => k.jed === r || k.id === r || k.ref === r, otoceny = d =>
 function situacia(g, D, C, spoj, bod) {
   const prve = g.k.find(r => patri(g.kusy[0], r)), T = D.map(d => patri(d.a, prve) ? d : otoceny(d)), H = T.reduce((p, d) => d.r[0] * d.r[1] > p.r[0] * p.r[1] ? d : p), {n} = lico(H.b, H.n, H.c);
   const rovnake = T.filter(d => skal(d.n, H.n) > 0.95 && Math.abs(skal(n, [d.c[0] - H.c[0], d.c[1] - H.c[1], d.c[2] - H.c[2]])) < 5), o = rovnake.map(d => d.o).reduce(spolu), {c} = lico(H.b, H.n, bod || stredO(o));
-  const K = okolo(C.K, c.map(v => [v - DOSAH, v + DOSAH]), 0), z = R => K.filter(k => R.some(r => patri(k, r))); return {a: H.a, b: H.b, A: z([prve]), B: z(g.k.filter(r => r !== prve)), vsetky: z(g.k), K, n, c, o, d: H, stred: C.stred, strana: spoj && Math.abs(spoj.s) === 1 ? spoj.s : 0};
+  const K = okolo(C.K, c.map(v => [v - DOSAH, v + DOSAH]), 0), z = R => K.filter(k => R.some(r => patri(k, r))); return {a: H.a, b: H.b, A: z([prve]), B: z(g.k.filter(r => r !== prve)).map(k => H.b.zvyseny && k.nad || k), vsetky: z(g.k), K, n, c, o, d: H, stred: C.stred, strana: spoj && Math.abs(spoj.s) === 1 ? spoj.s : 0};
 }
 // dotyky v žiadanej výške; keď o výške nemá zmysel hovoriť (krokvy medzi sebou, stena, nosník, stĺp), platia všetky
 function uroven(g, v) {
@@ -42,9 +42,11 @@ export const radSpoja = (det, g, spoj) => { const r = (spoj && spoj.rad) || {}, 
 
 // rozsah obalu po osi dl
 const poOsi = (o, {P, u}) => { const T = [0, 1].flatMap(i => [0, 1].map(j => (o[0][i] - P[0]) * u[0] + (o[1][j] - P[1]) * u[1])); return [Math.min(...T), Math.max(...T)]; };
+// prah pod dverami sa vyreže – kotva tam nesmie prísť
+const bezDveri = (U, dvere) => dvere.reduce((L, [a, b]) => L.flatMap(([c, d]) => [[c, Math.min(d, a)], [Math.max(c, b), d]].filter(([x, y]) => y - x > 1)), U);
 function radom(g, det, C, spoj) {
   const {nosny} = g.dl, r = radSpoja(det, g, spoj), z = g.o[2][1], pom = nosny.skup === 'POM', L = nosny.skup === 'DS' && nosny.jed === g.k[0] ? (C.podla.get(nosny.id) || []).filter(k => k.zvisly && k.o[2][0] < z + 150 && k.o[2][1] > z + 150).map(k => k.o) : pom ? (C.pri.get(nosny.id) || []).filter(d => d.b.id === nosny.id && d.a.skup !== 'POM').map(d => d.o) : [];
-  return polohy({useky: g.D.map(d => poOsi(d.o, g.dl)), prekazky: L.map(o => poOsi(o, g.dl)), rad: r, bez: r.bez, navyse: r.navyse});
+  return polohy({useky: bezDveri(g.D.map(d => poOsi(d.o, g.dl)), nosny.dvere || []), prekazky: L.map(o => poOsi(o, g.dl)), rad: r, bez: r.bez, navyse: r.navyse});
 }
 // bod dotyku vo vzdialenosti s po dĺžke: v strede styku naprieč, pri zvislom styku v strede spoločnej výšky
 function bodNa(g, s) {

@@ -19,7 +19,7 @@ export const STANDARD = [
   D('B04', '2 skrutky Ø8 × 120', '', [...na([...SIK, ...NAR]), ...na(['hambálok na krokve'], '', 'celo'), ...na(['hambálok na krokve', 'krokva na hambálku'], '', 'hore')], sk('T8x120', 2, 'bok')),
   D('B05', '4 skrutky Ø6 × 120', 'hd', [], sk('T6x120', 4, 'bok', 'hd')),
   D('B06', 'Roh a styk stien', '', na(['roh a styk stien']), sk('T8x240', 5, 'rovno'), {tvar: 'vyska'}),
-  D('B07', '2 skrutky Ø8 × 160', '', [...na([...SIK, ...NAR, 'krokvy v hrebeni', ...krat(['stropnica'], POD)]), ...na(['hambálok na krokve'], '', 'celo'), ...na(['hambálok na krokve', 'krokva na hambálku'], '', 'hore')], sk('T8x160', 2, 'bok')),
+  D('B07', '2 skrutky Ø8 × 160', '', [...na([...SIK, ...NAR, 'krokvy v hrebeni', ...krat(['stropnica'], POD)]), ...na(['drevená stena na stropnici'], '', null, 2), ...na(['hambálok na krokve'], '', 'celo'), ...na(['hambálok na krokve', 'krokva na hambálku'], '', 'hore')], sk('T8x160', 2, 'bok')),
   D('B08', 'Skrutka po dĺžke steny', '', na(['stena nad stenou', 'drevená stena na stropnici', 'drevená stena na čelnej stropnici', 'drevená stena na výmene', 'čelná stropnica na drevenej stene']), sk('T8x300', 1, 'zhora'), {tvar: 'dlzka', rad: {po: 625, od: 150}}),
   D('B09', '2 skrutky cez čelo', '', na(['stropnica na čelnej stropnici']), sk('T8x160', 2, 'rovno')),
   D('C01', 'Pás z oboch strán', 'h', na(['nárožná krokva na nárožnom väzníku'], 'h'), [{t: 'pas', d: 'PAS300', n: 2, s: KL(8)}]),

@@ -51,7 +51,7 @@ export function miestaModelu(D) {
   const G = new Map(); for (const d of D) { const q = dvojica(d), L = G.get(q) || G.set(q, []).get(q), naj = L.filter(g => blizko(g, d)); if (!naj.length) { L.push({D: [d], o: d.o, c: d.c}); continue; }
     const g = naj[0]; g.D.push(d); g.o = spolu(g.o, d.o); for (const x of naj.slice(1)) { g.D.push(...x.D); g.o = spolu(g.o, x.o); L.splice(L.indexOf(x), 1); } g.c = stredO(g.o); }
   const M = []; for (const L of G.values()) { L.sort((p, q) => p.c[0] - q.c[0] || p.c[1] - q.c[1]).forEach((g, i) => M.push(miestoZDotykov(g.D, i))); }
-  const Z = zluc(M); poloha(Z); return Z;
+  const Z = zluc(M); poloha(Z); podlozene(Z); return Z;
 }
 // drevo na rohu dvoch pomúrnic (nárožný väzník) = jedno uloženie; dvojica klieštin z oboch strán krokvy = jedno miesto (svorník ide cez všetky tri)
 function zluc(M) {
@@ -66,3 +66,5 @@ function poloha(M) {
   const G = new Map(); for (const g of M) if (g.tvar === 'bod' && ['POM', 'STENA', 'DS'].includes(g.kusy[1].skup) && g.kusy[0].skup !== 'ST') { const L = G.get(g.k[0]) || G.set(g.k[0], []).get(g.k[0]); L.push(g); }
   for (const L of G.values()) { const {P, u} = L[0].kusy[0], s = g => (g.c[0] - P[0]) * u[0] + (g.c[1] - P[1]) * u[1], X = L.map(s), a = Math.min(...X), b = Math.max(...X); L.forEach((g, i) => { if (X[i] - a > SPOLU && b - X[i] > SPOLU) { g.kl += ' stred'; g.popis += ' (stredná)'; } }); }
 }
+// stena, ktorá stojí po celej dĺžke na čele alebo na stropnici, nepotrebuje spoj aj do každej priečnej stropnice
+function podlozene(M) { const S = new Set(M.filter(g => g.tvar === 'dlzka' && g.kusy[0].skup === 'DS' && g.kusy[1].skup === 'ST').map(g => g.k[0])); for (const g of M) if (g.tvar === 'bod' && S.has(g.k[0]) && g.kusy[1].skup === 'ST') g.tiche = true; }

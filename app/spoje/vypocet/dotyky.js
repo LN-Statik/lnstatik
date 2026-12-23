@@ -12,6 +12,7 @@ export const KONIEC = 150;      // mm: dotyk tak blízko konca kusa = kus tam ko
 export const konci = (k, c) => odKonca(k, c) < KONIEC;
 
 // treba vymeniť poradie? Vrchný leží na spodnom (šikmé drevo, ktoré zospodu končí čelom, je na ňom – pásik na väznici); inak ten, čo tam čelom končí, je na tom, čo ide ďalej; potom podľa poradia skupín
+const naDoske = (k, x) => k.nad && x.skup === 'DS' && x.o[2][0] > k.o[2][1] - 1 && x.o[2][0] < k.nad.o[2][1] + BLIZKO ? k.nad : k;      // stena stojí na záklope
 const celo = (k, n) => { const m = Math.hypot(k.os[0], k.os[1]); return Math.abs(n[2]) > 0.5 || m < 0.2 ? Math.abs(skal(k.os, n)) : Math.abs(k.os[0] * n[0] + k.os[1] * n[1]) / m; };      // pri zvislom styku v pôdoryse, aby nezáležalo na sklone strechy
 function opacne(a, b, n) {
   const ca = celo(a, n), cb = celo(b, n), sikmo = v => v > 0.25 && v < 0.95, hore = n[2] > 0;      // n ide od b k a
@@ -19,7 +20,8 @@ function opacne(a, b, n) {
   if (Math.max(ca, cb) > 0.6 && Math.min(ca, cb) < 0.4) return cb > ca; if (Math.abs(n[2]) > 0.5) return !hore;
   if (poradie(a) !== poradie(b)) return poradie(a) > poradie(b); if (Math.abs(ca - cb) > 0.05) return cb > ca; return a.ref > b.ref || (a.ref === b.ref && a.i > b.i);
 }
-export function dotykMedzi(a, b) {
+export function dotykMedzi(a0, b0) {
+  const a = naDoske(a0, b0), b = naDoske(b0, a0);
   const {d, n} = odstup(a.R, a.v, b.R, b.v); if (d > BLIZKO || !n) return null;
   const e = Math.max(DOTYK / 2, d / 2 + 0.75), P = vrcholy(a.R.concat(b.R), e); if (P.length < 4) return null;
   const o = obal(P), t = Math.abs(n[2]) > 0.95 ? [a.u[0], a.u[1], 0] : jedn(vekt([0, 0, 1], n)), w = jedn(vekt(n, t)), roz = v => { let x = Infinity, y = -Infinity; for (const p of P) { const q = skal(p, v); if (q < x) x = q; if (q > y) y = q; } return y - x; };
@@ -35,7 +37,7 @@ export function dotyky(K) {
   const G = new Map(), out = [], bolo = new Set(), velke = [];
   K.forEach((k, i) => { const [x, y] = k.o, X0 = Math.floor((x[0] - BLIZKO) / VZOREC), X1 = Math.floor((x[1] + BLIZKO) / VZOREC), Y0 = Math.floor((y[0] - BLIZKO) / VZOREC), Y1 = Math.floor((y[1] + BLIZKO) / VZOREC); if (k.skup === 'ZAKLAD') { velke.push(i); return; }
     for (let p = X0; p <= X1; p++) for (let q = Y0; q <= Y1; q++) { const s = p + ',' + q; (G.get(s) || G.set(s, []).get(s)).push(i); } });
-  const skus = (i, j) => { const a = K[i], b = K[j]; if (!smie(a, b) || vedla(a.o, b.o, BLIZKO)) return; const s = i < j ? i * 1e5 + j : j * 1e5 + i; if (bolo.has(s)) return; bolo.add(s); const d = dotykMedzi(a, b); if (d) out.push(d); };
+  const skus = (i, j) => { const a = K[i], b = K[j]; if (!smie(a, b) || vedla((a.nad || a).o, (b.nad || b).o, BLIZKO)) return; const s = i < j ? i * 1e5 + j : j * 1e5 + i; if (bolo.has(s)) return; bolo.add(s); const d = dotykMedzi(a, b); if (d) out.push(d); };
   for (const L of G.values()) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) skus(L[i], L[j]);
   for (const z of velke) K.forEach((_, i) => { if (i !== z) skus(i, z); });
   return out;
