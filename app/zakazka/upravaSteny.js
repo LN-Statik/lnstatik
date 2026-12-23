@@ -12,6 +12,7 @@ import {STENA, NASTROJE_STENY} from '../rez/stena.js';
 import {pudorys} from '../rez/pudorys.js';
 import {mm} from '../rez/kresba.js';
 import {UCHOP, ZNACKY} from './materialy.js';
+import {zamokKlaves, smerZamku} from './vodiace.js';
 
 const M = 0.001, NAD_STENOU = 250, CHYT_PX = 10, DOSAH_PX = 9, DVOJKLIK_MS = 400, NIC = {druh: null, kus: null, cislo: null, uchop: null}, kopia = q => JSON.parse(JSON.stringify(q));
 // kde lúč (v osiach steny: po stene, kolmo, hore) prvý raz vojde do dreva d – vzdialenosť po lúči alebo null
@@ -78,7 +79,7 @@ export function upravaSteny(plocha, {SC, stav: S, m3, id: prveId, moznosti, naZn
   // ── bodka v ruke
   function vezmi(q) { vyber = {...(q.vyber ? {...NIC, ...q.vyber} : vyber), uchop: q.kluc}; tah = {q, x0: x, ciel: null, znak: null}; nadU = q.kluc; pisane = ''; navrchu(); }
   function skus(a, b, chytit) { const m = kopia(S.p.model), v = STENA.zmena(m, tah.x0, tah.q, a, b, chytit); if (v === false) return false; const V = vybrate(); if (!nacitaj(m)) return false; tah.ciel = [a, b, chytit]; if (typeof v === 'string') V.add(v); m3.uprav({id, stav: d => V.has(d.kluc) ? 'vyber' : null}, m.prvky); return true; }
-  function tahaj(ev) { const b = naRovine(ev); if (!b) return; if (ev.shiftKey) b[1] = tah.q.z; const C = STENA.prichyt(tah.x0, tah.q, b, dosah(b)); tah.znak = C; skus(C.p[0], C.p[1], 1); navrchu(); }
+  function tahaj(ev) { const b = naRovine(ev); if (!b) return; const os = smerZamku(zamokKlaves(ev), b[0] - tah.q.s, tah.q.volny ? b[1] - tah.q.z : 0); if (os === 'x') b[1] = tah.q.z; else if (os) b[0] = tah.q.s; const C = STENA.prichyt(tah.x0, tah.q, b, dosah(b)); tah.znak = C; skus(C.p[0], C.p[1], 1); navrchu(); }
   function poloz() { const {q, x0, ciel} = tah; tah = null; pisane = ''; nadU = null; nacitaj(); if (!ciel) { ukaz(); return navrchu(); } const V0 = vyber; let v = null; S.zmen(m => { v = STENA.zmena(m, x0, q, ...ciel); }); if (typeof v === 'string') vyber = {...V0, kus: v, uchop: null}; vsetko(); }
   function zrusTah() { tah = null; pisane = ''; nadU = null; nacitaj(); ukaz(); navrchu(); }
 
@@ -95,12 +96,13 @@ export function upravaSteny(plocha, {SC, stav: S, m3, id: prveId, moznosti, naZn
 
   // ── klávesy
   function ukonci(mys = false) { if (tah) return zrusTah(); if (body.length || pisane) { body = []; pisane = ''; return nahladNastroja(); } if (nastroj !== 'vyber') return zapni('vyber'); if (vyber.druh) { vyber = {...NIC}; return vsetko(); } if (!mys) naZavri(); }      // Esc: rozkreslené → nástroj → výber → von
+  const naZamok = () => { if (tah && posledny) tahaj({clientX: posledny.clientX, clientY: posledny.clientY, shiftKey: zamok === 'x', ctrlKey: zamok === 'y'}); else if (nastroj !== 'vyber') nahladNastroja(); };      // Shift / Ctrl, keď myš stojí
   const klavesy = ev => { if ((ev.target.closest && ev.target.closest('input, select, textarea')) || document.querySelector('.ok, .zpn') || ev.metaKey || (ev.ctrlKey && ev.key !== 'Control')) return;
-    if (ev.key === 'Escape') { ev.preventDefault(); return ukonci(); } if (ev.key === 'Shift' || ev.key === 'Control') { zamok = ev.key === 'Shift' ? 'x' : 'y'; if (nastroj !== 'vyber') nahladNastroja(); return; }
+    if (ev.key === 'Escape') { ev.preventDefault(); return ukonci(); } if (ev.key === 'Shift' || ev.key === 'Control') { zamok = ev.key === 'Shift' ? 'x' : 'y'; naZamok(); return; }
     if (!tah && nastroj === 'vyber') { if ((ev.key === 'Delete' || ev.key === 'Backspace') && vyber.druh) { ev.preventDefault(); zmaz(); } return; }
     if (ev.key === 'Tab' && !tah && STENA.nastroje[nastroj].tab) { ev.preventDefault(); STENA.nastroje[nastroj].tab(); kresliBok(); return nahladNastroja(); } if (/^[0-9]$/.test(ev.key) || (/^[.,]$/.test(ev.key) && !/[.,]/.test(pisane))) { ev.preventDefault(); pisane += ev.key; return navrchu(); } if (ev.key === 'Backspace') { ev.preventDefault(); pisane = pisane.slice(0, -1); return navrchu(); }
     if (ev.key === 'Enter') { ev.preventDefault(); const L = cislo(); if (tah) { const c = tah.ciel || [tah.q.s + 1, tah.q.z], e = jednotkovy([c[0] - tah.q.s, c[1] - tah.q.z]); if (!(L > 0) || skus(tah.q.s + e[0] * L, tah.q.z + e[1] * L, 0)) poloz(); return; } const b = posledny && naRovine(posledny); if (b && pisane) vloz(b, L); else ukonci(); } };
-  const pustene = ev => { if (ev.key === 'Shift' || ev.key === 'Control') { zamok = null; if (nastroj !== 'vyber') nahladNastroja(); } }; document.addEventListener('keydown', klavesy); document.addEventListener('keyup', pustene);
+  const pustene = ev => { if (ev.key === 'Shift' || ev.key === 'Control') { zamok = null; naZamok(); } }; document.addEventListener('keydown', klavesy); document.addEventListener('keyup', pustene);
   const odhlas = S.naZmenu(() => { tah = null; if (!nacitaj()) return naZavri(); if (vyber.kus && vyber.druh !== 'otvor' && !x.dreva.some(d => d.kluc === vyber.kus) || vyber.druh === 'otvor' && vyber.kus && !(x.p.otvory || []).some(o => o.id === vyber.kus)) vyber = {...NIC}; vsetko(); }), odhlasP = SC.naKreslenie(() => { if (Math.sign(lic()) !== strana) navrchu(); else popisky(); });
   plocha.append(koren); plocha.classList.add('v-uprave'); SC.sustred(true); vsetko();
   return {zavri() { odhlas(); odhlasP(); vrat(); document.removeEventListener('keydown', klavesy); document.removeEventListener('keyup', pustene); G.children.forEach(o => o.geometry.dispose()); G.removeFromParent(); m3.uprav(null); SC.sustred(false); plocha.classList.remove('v-uprave'); koren.remove(); naZnacku(null); }};

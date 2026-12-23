@@ -1,6 +1,6 @@
 // Rez väzby = vlastný priestor cez celú plochu (22. 12. používateľ: „v starej appke sa mi otvoril zvlášť priestor pre rez… časom tam chcem vedieť kresliť presne a pozrieť aj statiku“).
 // Otvorí ho len dvojklik na väzbu; hore svieti jej značka a prepnutím na 2D / 3D zmizne. Lišty a pomôcky pôdorysu sa v ňom neukazujú, má svoje: Výber · tri druhy dreva (väzník SP · HP · Diag, krov Krokva · Klieština · Prút) · Zrkadliť · Meranie · Os súmernosti · Filter prvkov · Celý pohľad – šírka lišty sa nemení.
-//   Koliesko približuje k bodu, stredné / pravé tlačidlo posúva, dvojklik kolieskom = celý pohľad. Prút: bod → bod, ide za sebou; číslo + Enter = dĺžka; Shift vodorovne, Ctrl zvislo; Esc ukončí.
+//   Koliesko približuje k bodu, stredné / pravé tlačidlo posúva, dvojklik kolieskom = celý pohľad. Prút: bod → bod, ide za sebou; číslo + Enter = dĺžka; Shift alebo Ctrl = rovno v smere kurzora; Esc ukončí.
 //   Klik na drevo alebo pomúrnicu ho vyberie a panel ukáže jeho nastavenia, Delete zmaže prút alebo lom; vybratý pás má konce, lomy a stredy úsekov (stred = nový lom); uzol alebo väznica: klik zoberie, ďalší klik položí (číslo + Enter = posun, Esc vráti). Zmena patrí typu – platí pre všetky jeho kusy. Dvojklik na väznicu otvorí jej rez.
 // Drevená stena (pohľad na stenu, stena.js) používa to isté okno: jej druh má navyše zrkadlo(x) → 1 | −1 (kam ide os s), okraj {hore, dole, boky} (miesto na kóty, mm), kresli(x, V, D, voľby) → svg, prichyt(x, úchop, [s, z], dosah) → {p, druh, vod, popis}, popis(x, úchop),
 //   zmaz(m, x, výber), panel(…) → riadky, nastroje {kľúč: {navrh({m, x, o, V, dosah, body, zamok}, [s, z], číslo) → {chyba} | {bod (klikne sa ďalší), znak, popis} | {tvar | skutocne (náhľad = čo v stene pribudne), koty, kotyZ (výška čiary), zvislo? [od, po, s], popis, zmen(m) → výber}, tab?()}} (číslo + Enter = vzdialenosť od kraja, výška alebo dĺžka).
@@ -23,11 +23,12 @@ import {osZapnuta, zapniOs, rozmerRezu, ulozRozmerRezu} from '../spolocne/skratk
 import {osX, zmenaSumerne, zmazLomSumerne, zrkadlo, naprotivok, stykSumerne} from './sumernost.js';
 import {riadkyRezu} from './bok.js';
 import {NASTROJE_STENY} from './stena.js';
+import {zamokKlaves, smerZamku} from '../zakazka/vodiace.js';
 import {pudorys} from './pudorys.js';
 
 const CHYT_PX = 10, DOSAH_PX = 9, DVOJKLIK_MS = 400, OKRAJ = {l: 70, p: 380, h: 60, d: 90}, K_MAX = 4;      // okraje celého pohľadu (výšky vľavo, panel vpravo, lišta dole; miesto na kóty sa ráta zvlášť); px na mm
 // kreslenie dreva: vo väzníku tri druhy (22. 12. používateľ: „to jedno rezivo rozdeľ na 3 časti – SP / HP / Diag“), v priečnej väzbe tiež tri; miesto v lište je vždy rovnaké (v pozdĺžnej väzbe sa nekreslí – stlmené)
-const KRESLI = ' – klikni dva body; číslo + Enter = dĺžka; Shift vodorovne, Ctrl zvislo; rozmer nastavíš vpravo', KRESLIACE = {vaznik: ['dp', 'hp', 'di'], krov: ['kr', 'kl', 'prut'], vaznica: [], stena: NASTROJE_STENY.map(q => q[0])}, jeKresliaci = k => Object.values(KRESLIACE).some(L => L.includes(k)), jePrut = k => ['dp', 'hp', 'di', 'kr', 'kl', 'prut'].includes(k);
+const KRESLI = ' – klikni dva body; číslo + Enter = dĺžka; Shift = rovno; rozmer nastavíš vpravo', KRESLIACE = {vaznik: ['dp', 'hp', 'di'], krov: ['kr', 'kl', 'prut'], vaznica: [], stena: NASTROJE_STENY.map(q => q[0])}, jeKresliaci = k => Object.values(KRESLIACE).some(L => L.includes(k)), jePrut = k => ['dp', 'hp', 'di', 'kr', 'kl', 'prut'].includes(k);
 const STANDARD = {dp: t => ({v: t.dp}), hp: t => ({v: t.hp}), di: t => ({v: t.di}), kr: t => ({s: t.ks, v: t.kv}), kl: t => ({s: t.kls, v: t.klv}), prut: t => ({s: t.ks, v: t.kv})};      // kým si používateľ nezadá vlastný štandard, platí rozmer z typu
 const NASTROJE = [['vyber', 'vyber', 'Výber – klik = jeden kus; dvojklik = všetky rovnaké; bodku chyť klikom, polož ďalším klikom'], ['dp', 'rezSP', 'Spodný pás' + KRESLI, 'SP'], ['hp', 'rezHP', 'Horný pás' + KRESLI, 'HP'], ['di', 'rezDiag', 'Diagonála' + KRESLI, 'Diag'], ['kr', 'rezKrokva', 'Krokva' + KRESLI, 'Krokva'], ['kl', 'rezKliestina', 'Klieština 2 ×' + KRESLI, 'Klieš.'], ['prut', 'rezPrut', 'Prút' + KRESLI, 'Prút'], ...NASTROJE_STENY, ['zrkadlo', 'zrkadlo', 'Zrkadliť – vybratý prút na druhú stranu'], ['meranie', 'meranie', 'Meranie – klikni dva body']];
 
@@ -126,8 +127,8 @@ export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZav
     else if (!a) body = [P]; else if (dlzka(odcitaj(P, a)) >= 1) { pridajPrut(a, P); body = [P]; }
     kresli();
   }
-  const bodPodla = ev => { const r = obraz.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top; if (vlastny()) return {p: zPx(mx, my), vod: [], druh: null, zamok: ev.shiftKey ? 'x' : ev.ctrlKey ? 'y' : null}; const W = x.tvar.W, a = nastroj === 'meranie' && body.length === 2 ? null : body[body.length - 1];
-    const v = bodRezu(ciele(nastroj === 'di' || nastroj === 'prut'), {p: zPx(mx, my), a, obr, mx, my, zamok: ev.shiftKey ? 'x' : ev.ctrlKey ? 'y' : null}); if (!v.druh) v.p = v.p.map(Math.round); if (jePrut(nastroj) && W) v.p = [Math.max(W.S0, Math.min(W.S1, v.p[0])), v.p[1]]; return v; };
+  const bodPodla = ev => { const r = obraz.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top; if (vlastny()) return {p: zPx(mx, my), vod: [], druh: null, zamok: zamokKlaves(ev)}; const W = x.tvar.W, a = nastroj === 'meranie' && body.length === 2 ? null : body[body.length - 1];
+    const v = bodRezu(ciele(nastroj === 'di' || nastroj === 'prut'), {p: zPx(mx, my), a, obr, mx, my, zamok: zamokKlaves(ev)}); if (!v.druh) v.p = v.p.map(Math.round); if (jePrut(nastroj) && W) v.p = [Math.max(W.S0, Math.min(W.S1, v.p[0])), v.p[1]]; return v; };
 
   // ── uzol alebo väznica v ruke (22. 12. používateľ: „kliknem na bodku a ťahám, pokým nepotvrdím nové miesto“)
   // druhé konce prútov, ktoré idú do chyteného uzla (alebo druhý koniec chyteného prúta)
@@ -135,7 +136,7 @@ export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZav
   function skus(ds, dz, chytit) { const {q, x0} = tah, ciel = [q.s + ds, q.z + dz, chytit], m = kopia(S.p.model); if (uprav(m, x0, q, ...ciel) && nacitaj(m)) { tah.ciel = ciel; tah.posun = [ds, q.volny ? dz : 0]; kresli(); return true; } nacitaj(); return false; }
   // bod v ruke je presne pod kurzorom a kurzor pri ťahu nevidno – pred očami ostane jeden bod (22. 12. používateľ: „nech mi myška ostane na tom bode… behajú mi 2 body“); chytí sa len na to, čo má pre daný bod zmysel, a popis povie na čo
   function tahaj(ev) { const {q, x0, C0, sx, sy} = tah, chytit = CHYT_PX / V.k; if (!tah.ciel && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 3) return; obraz.classList.add('taha');
-    const r = obraz.getBoundingClientRect(), X = ev.ctrlKey && q.volny ? V.X(q.s) : ev.clientX - r.left, Y = ev.shiftKey ? V.Y(q.z) : ev.clientY - r.top, [s, z] = zPx(X, Y), daj = (v, ch = 0) => { tah.znak = v.druh ? v : null; return skus(v.p[0] - q.s, v.p[1] - q.z, ch); };
+    const r = obraz.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, os = smerZamku(zamokKlaves(ev), mx - V.X(q.s), q.volny ? my - V.Y(q.z) : 0), X = os === 'y' ? V.X(q.s) : mx, Y = os === 'x' ? V.Y(q.z) : my, [s, z] = zPx(X, Y), daj = (v, ch = 0) => { tah.znak = v.druh ? v : null; return skus(v.p[0] - q.s, v.p[1] - q.z, ch); };
     if (D().prichyt) return daj(D().prichyt(x0, q, [s, z], chytit), chytit);
     if (q.vaznica) return daj({...uzolNaPase({body: [], zvisle: C0.zvisle}, () => z, s, chytit, []), popis: null}, chytit);
     if (q.spoj) return daj({p: [s, q.z]});
@@ -180,10 +181,12 @@ export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZav
 
   // ── klávesy
   function ukonci() { if (tah) return zrusTah(); if (body.length) { body = []; pisane = ''; kresli(); } else if (nastroj !== 'vyber') zapni('vyber'); else if (vyber.druh || vyber.uchop || filter) { const casti = vyber.prut != null || vyber.usek != null || vyber.opora || vyber.uchop || vyber.kus || vyber.cislo || vyber.druh !== filter; if (!casti) filter = null; vyber = {...NIC, druh: filter}; kresliFiltre(); kresliBok(); kresli(); } }      // Esc: najprv vybratý kus, potom filter
+  // Shift / Ctrl stlačený alebo pustený, keď myš stojí
+  const zamkni = ev => { if (ev.key !== 'Shift' && ev.key !== 'Control') return false; if (posledny && (tah || nastroj !== 'vyber')) { const dole = ev.type === 'keydown', e = {clientX: posledny.clientX, clientY: posledny.clientY, shiftKey: dole && ev.key === 'Shift', ctrlKey: dole && ev.key === 'Control'}; if (tah) tahaj(e); else { kurzor = bodPodla(e); kresliNahlad(); } } return true; };
   const klavesy = ev => { if ((ev.target.closest && ev.target.closest('input, select, textarea')) || document.querySelector('.ok, .zpn') || ev.metaKey || (ev.ctrlKey && ev.key !== 'Control')) return;
     if (ev.key === 'Escape') return zoz.hidden ? ukonci() : otvorF(false);
     if (!tah && ev.key === 'Delete' || !tah && (ev.key === 'Backspace' && nastroj === 'vyber')) { ev.preventDefault(); return zmaz(); }
-    if ((ev.key === 'Shift' || ev.key === 'Control') && nastroj !== 'vyber' && posledny) { kurzor = bodPodla({clientX: posledny.clientX, clientY: posledny.clientY, shiftKey: ev.key === 'Shift', ctrlKey: ev.key === 'Control'}); return kresliNahlad(); }
+    if (zamkni(ev)) return;
     if (ev.key === 'Tab' && vlastny() && vlastny().tab) { ev.preventDefault(); vlastny().tab(); kresliBok(); return kresliNahlad(); }
     const a = body[body.length - 1]; if (!tah && !vlastny() && (!jePrut(nastroj) || !a)) return;
     if (/^[0-9]$/.test(ev.key) || (/^[.,]$/.test(ev.key) && !/[.,]/.test(pisane))) { ev.preventDefault(); pisane += ev.key; return kresliNahlad(); }
@@ -192,10 +195,10 @@ export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZav
       if (tah) { const [ds, dz] = tah.posun || [1, 0], u = jednotkovy([ds, dz]); if (!(L > 0) || skus(u[0] * L, u[1] * L, 0)) poloz(); return; }      // číslo = posun v smere ťahu
       if (vlastny()) return kurzor && pisane ? vlozNavrh(kurzor.p, cisloZ()) : ukonci();
       if (L > 0 && kurzor) daj(plus(a, jednotkovy(odcitaj(kurzor.p, a)), L)); else ukonci(); } };
-  document.addEventListener('keydown', klavesy);
+  document.addEventListener('keydown', klavesy); document.addEventListener('keyup', zamkni);
 
   const odhlas = S.naZmenu(() => { obraz.classList.remove('taha'); tah = null; if (!nacitaj()) return naZavri(); if (!(vyber.prut < vyplnX(x).length)) vyber.prut = null; if (vyber.usek != null && !x.dreva.some(d => D().druhDreva(d) === vyber.druh && d.kus === vyber.usek)) vyber.usek = null; vsetko(); });
   const velkost = new ResizeObserver(() => { const r = obraz.getBoundingClientRect(), prvy = V.w <= 1; V.w = r.width; V.h = r.height; if (prvy) cely(); else kresli(); });
   plocha.append(koren); plocha.classList.add('v-reze'); velkost.observe(obraz); vsetko();
-  return {zavri() { otvorF(false); odhlas(); velkost.disconnect(); PL.zastav(); cancelAnimationFrame(raf); document.removeEventListener('keydown', klavesy); plocha.classList.remove('v-reze'); koren.remove(); naZnacku(null); }};
+  return {zavri() { otvorF(false); odhlas(); velkost.disconnect(); PL.zastav(); cancelAnimationFrame(raf); document.removeEventListener('keydown', klavesy); document.removeEventListener('keyup', zamkni); plocha.classList.remove('v-reze'); koren.remove(); naZnacku(null); }};
 }

@@ -6,7 +6,7 @@ import {uchopyKresby, navrhKresby, popisKresby} from '../zakazka/uchopyKresby.js
 import {upravKotu, rad, odstup} from '../model/koty.js';
 import {jeKresba, vnutroKresby} from '../model/kresba.js';
 import {znackaRezu} from '../rez/kresba.js';
-import {stopa, zamokKlaves} from '../zakazka/vodiace.js';
+import {stopa, zamokKlaves, smerZamku} from '../zakazka/vodiace.js';
 import {klucBodu} from '../model/vykresy/body.js';
 import {naPapier, zPapiera, vyrezPohladu, posunObsah, zmenVyrez} from '../model/vykresy/pohlad.js';
 import {cielePohladu, prichyt} from '../model/vykresy/miesto.js';
@@ -56,7 +56,7 @@ export function mys(A, pisanie, CH) {
   function tahajVybrane(px, py) {
     const ids = A.vybrate(), W = ids.map(i => A.vrstva(i)).filter(w => w && w.typ !== 'peciatka'); if (!W.length) return; const p = jediny(); if (p && p.typ === 'kota') { const R = rovina(p); return zacni(px, py, (d, P) => l => upravKotu(l.prvky, p.id, 2, zPapiera(R, P))); }
     const hlavna = W.filter(w => w.typ !== 'kresba'), ram = hlavna.length ? hlavna.reduce((o, w) => [Math.min(o[0], w.ram[0]), Math.min(o[1], w.ram[1]), Math.max(o[2], w.ram[2]), Math.max(o[3], w.ram[3])], [1e9, 1e9, -1e9, -1e9]) : null, C = ram && hlavna.length === 1 ? cielePohladu(A.l(), A.vrstvy(), hlavna[0].id) : null, o0 = hlavna.length === 1 && hlavna[0].typ === 'pohlad' ? hlavna[0].o : null;
-    zacni(px, py, D => { const d = !zamok ? D : Math.abs(D[0]) >= Math.abs(D[1]) ? [D[0], 0] : [0, D[1]]; let e = d; vod = []; if (C && !zamok) { const n = prichyt(ram.map((q, i) => q + d[i % 2]), o0 && [o0[0] + d[0], o0[1] + d[1]], C, CHYT / A.k()); e = [d[0] + n.d[0], d[1] + n.d[1]]; vod = n.ciary; } return l => A.akcie.posun(l, ids, e); }); }
+    zacni(px, py, D => { const os = smerZamku(zamok, ...D), d = [os === 'y' ? 0 : D[0], os === 'x' ? 0 : D[1]]; let e = d; vod = []; if (C && !zamok) { const n = prichyt(ram.map((q, i) => q + d[i % 2]), o0 && [o0[0] + d[0], o0[1] + d[1]], C, CHYT / A.k()); e = [d[0] + n.d[0], d[1] + n.d[1]]; vod = n.ciary; } return l => A.akcie.posun(l, ids, e); }); }
 
   const prepocitaj = () => { const {P, P0} = tah; tah.zmena = tah.uprav([P[0] - P0[0], P[1] - P0[1]], P); A.nahlad(tah.zmena); };
   const poloz = () => { const t = tah; tah = null; zamok = null; vod = []; znak = null; pisane = ''; popis = ''; A.svetlo(null); A.nahlad(null); if (t && t.zmena) A.zmen(t.zmena, true); };

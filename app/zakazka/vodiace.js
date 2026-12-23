@@ -1,7 +1,7 @@
 // Bod pri kurzore pri kreslení a ťahaní – rovnako na ploche aj na výkrese (23. 12. používateľ: „vo výkresovom priestore nefungujú tie pomocné veci, aby sa dalo rýchlo kresliť“): prichytenie, orto a uhol, Shift a Ctrl, vodiace čiary.
 //   Vodiace čiary (21. 12. používateľ: „pomocné nerušivé vodiace čiary… pomôcka s kolmicami“): vodorovne a zvislo z posledného bodu, z ostatných bodov reťaze a z bodov, ktorých sa kurzor chytil. Kurzor blízko čiary sa na ňu prichytí, pri dvoch na ich priesečník; pri danom smere na priesečník s ním.
 //   Podržaný Shift alebo Ctrl = rovno v smere, kam ukazujem – vodorovne alebo zvislo, čo je bližšie. Rozdiel medzi nimi je, len keď je pod kurzorom iný bod: Shift ide vodorovne po jeho zvislicu, Ctrl zvislo po jeho úroveň (23. 12. používateľ: „nech funguje, len ak sa chcem naviazať na nejaký iný bod… a to všade“).
-// Vlastník: tento súbor (čistý výpočet); zvonka DOSAH (px, na ktoré sa chytá bod), stopa() → {body, smery, chytene({p, druh, hrana}), zabudni()} (posledné chytené body a smery hrán), krokUhla(pomocky) → ° (0 = ľubovoľne), zamokKlaves(ev) → 'x' (Shift) | 'y' (Ctrl) | null, zamkni(zamok, a, kurzor, bod, pri(X) → je tesne pri a) → {os: 'x' (vodorovne) | 'y', p},
+// Vlastník: tento súbor (čistý výpočet); zvonka DOSAH (px, na ktoré sa chytá bod), stopa() → {body, smery, chytene({p, druh, hrana}), zabudni()} (posledné chytené body a smery hrán), krokUhla(pomocky) → ° (0 = ľubovoľne), zamokKlaves(ev) → 'x' (Shift) | 'y' (Ctrl) | null, smerZamku(zamok, dx, dy) → 'x' (ide sa vodorovne) | 'y' (zvislo) | null, zamkni(zamok, a, kurzor, bod, pri(X) → je tesne pri a) → {os: 'x' (vodorovne) | 'y', p},
 //   bodPriKurzore(C, {p, a, pomocky, stopa, zdroje, krok, kolmy, zamok, chytat, kolmoPrv, obr, mx, my}) → {p, druh (značka) | null, vod: [[zdroj, bod]…], chytene, z?} (C = ciele z prichytenie.js, a = predošlý bod, zdroje = body reťaze, kolmy = pevný smer od hrany, obr = bod → [x, y] px).
 import {priesecnik} from '../model/rovina.js';
 import {chyt} from './prichytenie.js';
@@ -17,10 +17,10 @@ export function stopa() {
 export const krokUhla = P => P.orto ? 90 : P.uhol ? P.krok : 0;
 function smerKroku(a, p, krok) { const u = Math.round(Math.atan2(p[1] - a[1], p[0] - a[0]) / (krok * RAD)) * krok * RAD, c = Math.cos(u), s = Math.sin(u); return [Math.abs(c) < 1e-12 ? 0 : c, Math.abs(s) < 1e-12 ? 0 : s]; }
 
-export const zamokKlaves = ev => ev.shiftKey ? 'x' : ev.ctrlKey ? 'y' : null;
+export const zamokKlaves = ev => ev.shiftKey ? 'x' : ev.ctrlKey ? 'y' : null, smerZamku = (zamok, dx, dy) => !zamok ? null : Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
 // keby po naviazaní na bod nič neostalo (bod leží v tom istom smere), platí druhý smer
 export function zamkni(zamok, a, kurzor, bod, pri) {
-  const na = (os, q) => os === 'x' ? [q[0], a[1]] : [a[0], q[1]], os = bod ? pri(na(zamok, bod)) ? zamok === 'x' ? 'y' : 'x' : zamok : Math.abs(kurzor[0] - a[0]) >= Math.abs(kurzor[1] - a[1]) ? 'x' : 'y';
+  const na = (os, q) => os === 'x' ? [q[0], a[1]] : [a[0], q[1]], os = bod ? pri(na(zamok, bod)) ? zamok === 'x' ? 'y' : 'x' : zamok : smerZamku(zamok, kurzor[0] - a[0], kurzor[1] - a[1]);
   return {os, p: na(os, bod || kurzor)};
 }
 

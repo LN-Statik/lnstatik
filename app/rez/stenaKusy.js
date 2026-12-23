@@ -3,6 +3,7 @@
 // Vlastník: tento súbor; zvonka VOLBY (nastavenia nástrojov, platia do zatvorenia appky), NASTROJE_KUSOV {priecnik, diagonala, kus} (rozhranie nástrojov v rez.js; bod = ďalší bod, skutocne = náhľad je stena po zmene), uchopyKusu(x, d), chytKus(x, q, [s, z], dosah), zmenaKusu(m, w, x, q, s, z), popisKusu(x, q), osKusu(x, k) → [A, B] (v súradniciach steny).
 import {pridajKus, zmenKus, predvolene, uholOsi, polia, obalKusu, MEDZNY_UHOL} from '../model/kusySteny.js';
 import {mm} from './kresba.js';
+import {smerZamku} from '../zakazka/vodiace.js';
 
 export const VOLBY = {priecnik: {rad: false, v: null, t: null, str: null}, diagonala: {dr: 'doska', kriz: false, v: null, t: null, str: 'von', cez: null}, kus: {v: null, t: null, str: null}};
 const VEDLA_CISLA = 0.3, PRI_KRAJI = 160, ROH = 2.5;      // mm: kto klikne bližšie k prahu alebo vrchu, myslí ich; k rohu sa chytá z väčšej diaľky (násobok dosahu)
@@ -12,11 +13,11 @@ const naVysku = (x, z) => z === 'd' ? x.tvar.zp : z === 'h' ? x.tvar.zv : x.tvar
 export const osKusu = (x, k) => [k.a, k.b].map(([s, z]) => [s, naVysku(x, z)]);
 const popisOsi = (A, B) => mm(Math.hypot(B[0] - A[0], B[1] - A[1])) + ' · ' + uholOsi(A, B).toFixed(0) + '°';
 
-// bod diagonály a voľného kusu: pri prahu a vrchu roh so stojkou, inde bok stojky a výška; zamok 'x' | 'y' = vodorovne / zvislo od bodu od
+// bod diagonály a voľného kusu: pri prahu a vrchu roh so stojkou, inde bok stojky a výška; zamok (Shift / Ctrl) = rovno od bodu od – vodorovne alebo zvislo, čo je bližšie
 function chytBod(x, [s, z], dosah, {od = null, zamok = null} = {}) {
-  const t = x.tvar, kraj = z < t.zp + PRI_KRAJI ? t.zp : z > t.zv - PRI_KRAJI ? t.zv : null; if (od && zamok) { if (zamok === 'x') z = od[1]; else s = od[0]; }
-  const S = [[t.S[0], 'koniec steny'], [t.S[1], 'koniec steny'], ...stojky(x).flatMap(q => [[q.s0, 'bok stĺpika'], [q.s1, 'bok stĺpika']])], n = zamok === 'y' ? null : najblizsie(S, s, kraj == null ? dosah : dosah * ROH);
-  return {p: [n ? Math.round(n[0]) : Math.round(s), zamok === 'x' ? z : kraj == null ? Math.round(z) : kraj], druh: n ? kraj == null ? 'hrany' : 'koncove' : kraj == null ? null : 'vodiace', vod: [], popis: n ? kraj == null ? n[1] : 'roh' : kraj == null ? null : kraj === t.zp ? 'na dolnom prahu' : 'pod horným prahom'};
+  const t = x.tvar, kraj = z < t.zp + PRI_KRAJI ? t.zp : z > t.zv - PRI_KRAJI ? t.zv : null, os = od && smerZamku(zamok, s - od[0], z - od[1]); if (os === 'x') z = od[1]; else if (os) s = od[0];
+  const S = [[t.S[0], 'koniec steny'], [t.S[1], 'koniec steny'], ...stojky(x).flatMap(q => [[q.s0, 'bok stĺpika'], [q.s1, 'bok stĺpika']])], n = os === 'y' ? null : najblizsie(S, s, kraj == null ? dosah : dosah * ROH);
+  return {p: [n ? Math.round(n[0]) : Math.round(s), os === 'x' ? z : kraj == null ? Math.round(z) : kraj], druh: n ? kraj == null ? 'hrany' : 'koncove' : kraj == null ? null : 'vodiace', vod: [], popis: n ? kraj == null ? n[1] : 'roh' : kraj == null ? null : kraj === t.zp ? 'na dolnom prahu' : 'pod horným prahom'};
 }
 // výška priečnika: ako susedné priečniky, parapet, preklad, styk dosiek alebo stred steny
 function chytVysku(x, z, dosah, okrem = null) {
@@ -36,7 +37,7 @@ export const NASTROJE_KUSOV = {
     if (!naStene(x, P[0])) return MIMO; const o = VOLBY.diagonala, C = chytBod(x, P, dosah), a = body[0]; if (!a) return {bod: C.p, znak: C, popis: C.popis || 'klikni roh pri dolnom alebo hornom prahu'};
     const B = L != null ? [a[0] + (P[0] < a[0] ? -L : L), zVysky(x, a[1]) === 'd' ? x.tvar.zv : zVysky(x, a[1]) === 'h' ? x.tvar.zp : C.p[1]] : C.p; if (Math.abs(B[1] - a[1]) < 200 || Math.abs(B[0] - a[0]) < 100) return {chyba: 'Druhý bod daj k ' + (zVysky(x, a[1]) === 'h' ? 'dolnému prahu.' : 'hornému prahu.')}; const u = uholOsi(a, B), kus = {d: 'di', dr: o.dr, ...rozmery(o), ...(o.dr === 'vzpera' && o.cez ? {cez: o.cez} : {})}; if (o.dr === 'vzpera') delete kus.str; const [p, q] = [a, B].map(([s, z]) => [Math.round(s), zVysky(x, z)]);
     return {skutocne: true, znak: C, popis: popisOsi(a, B) + (u < MEDZNY_UHOL[0] || u > MEDZNY_UHOL[1] ? ' – najlepšie 45 až 60°' : ''), koty: [[Math.min(a[0], B[0]), Math.max(a[0], B[0])]], kotyZ: x.tvar.z0 - 320, zmen: m => { const w = stena(m, x), id = pridajKus(w, {...kus, a: p, b: q}); if (o.kriz || o.dr === 'paska') pridajKus(w, {...kus, a: [q[0], p[1]], b: [p[0], q[1]]}); return {druh: 'diagonala', kus: id}; }}; }, tab() { VOLBY.diagonala.kriz = !VOLBY.diagonala.kriz; }},
-  // dva body osi; Shift vodorovne, Ctrl zvislo; číslo + Enter = dĺžka
+  // dva body osi; Shift = rovno; číslo + Enter = dĺžka
   kus: {navrh({x, dosah, body, zamok}, P, L) {
     if (!naStene(x, P[0])) return MIMO; const a = body[0], C = chytBod(x, P, dosah, {od: a, zamok}); if (!a) return {bod: C.p, znak: C, popis: C.popis || 'začiatok kusu'}; const d = Math.hypot(C.p[0] - a[0], C.p[1] - a[1]) || 1, B = L != null ? [a[0] + (C.p[0] - a[0]) / d * L, a[1] + (C.p[1] - a[1]) / d * L] : C.p; if (Math.hypot(B[0] - a[0], B[1] - a[1]) < 80) return {chyba: 'Druhý bod daj ďalej.'};
     return {skutocne: true, znak: C, popis: popisOsi(a, B), koty: [], kotyZ: 0, zmen: m => ({druh: 'kus', kus: pridajKus(stena(m, x), {d: 'ku', ...rozmery(VOLBY.kus), a: [Math.round(a[0]), zVysky(x, a[1])], b: [Math.round(B[0]), zVysky(x, B[1])]})})}; }},

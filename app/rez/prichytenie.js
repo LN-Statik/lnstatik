@@ -1,8 +1,9 @@
 // Prichytenie v reze: rohy, hrany a osi všetkého reziva, stredy, priesečníky osí s hranami, pomúrnice a steny; zvislice / vodorovné z uzlov (22. 12. používateľ: „k hranám reziva, k osi alebo k hocijakým referenčným bodom“). V reze je stále zapnuté – bez nastavení (22. 12. používateľ: „v reze nechcem vidieť tie pomôcky“).
-// Značky a poradie druhov sú rovnaké ako v pôdoryse (zakazka/prichytenie.js – chyt). Shift = vodorovne, Ctrl = zvislo od posledného bodu.
+// Značky a poradie druhov sú rovnaké ako v pôdoryse (zakazka/prichytenie.js – chyt). Shift alebo Ctrl = rovno od posledného bodu, rovnako ako všade (zakazka/vodiace.js).
 // Vlastník: tento súbor; zvonka cieleRezu(x) → C (všetko), cieleDiagonaly(x) → C (len dôležité body), bodRezu(C, {p, a, obr, mx, my, zamok}) → {p, druh, vod, popis?},
 //   uzolNaPase(C, f, s, dosah, oproti) → to isté pre uzol, ktorý ide len po páse f(s) (oproti = druhé konce jeho prútov), lomPasu(C, l, s, z, dosah, U) → to isté pre lom pásu.
 import {chyt, prienik} from '../zakazka/prichytenie.js';
+import {bodPriKurzore, stopa, smerZamku} from '../zakazka/vodiace.js';
 import {osiDreva} from './osi.js';
 
 const PX = 10, VOD_PX = 8, VSETKO = {koncove: true, stredy: true, priesecnik: true, kolmo: true, hrany: true};
@@ -39,8 +40,9 @@ const BODY = new Set(['koncove', 'stredy', 'priesecnik', 'kolmo']);
 export function bodRezu(C, {p, a, obr, mx, my, zamok}) {
   if (C.dnu) { p = C.dnu(p); [mx, my] = obr(p); }      // kurzor v páse = na jeho hrane
   const px = P => { const [X, Y] = obr(P); return Math.hypot(X - mx, Y - my); };
-  let v = chyt(C, {p, a, typy: VSETKO, obr, mx, my, px: PX}) || {p, druh: null, vod: []};
-  if (a && zamok) { const Z = v.druh ? v.p : null; return {p: zamok === 'x' ? [v.p[0], a[1]] : [a[0], v.p[1]], druh: Z ? 'vodiace' : null, vod: Z ? [[Z, zamok === 'x' ? [Z[0], a[1]] : [a[0], Z[1]]]] : []}; }
+  if (a && zamok && C.naPasoch && smerZamku(zamok, p[0] - a[0], p[1] - a[1]) === 'y') { const X = C.naPasoch(a[0]).filter(q => Math.abs(q[1] - a[1]) > 1).sort((q, r) => Math.abs(q[1] - p[1]) - Math.abs(r[1] - p[1]))[0]; if (X) return zvislo(X, a); }      // prút výplne: zvislo až na pás
+  if (a && zamok) return bodPriKurzore(C, {p, a, pomocky: {prichytenie: true, typy: VSETKO}, stopa: stopa(), zamok, obr, mx, my});
+  const v = chyt(C, {p, a, typy: VSETKO, obr, mx, my, px: PX}) || {p, druh: null, vod: []};
   // zvislo nad / pod druhým koncom, na hrane pásu
   if (a && C.naPasoch) { const X = C.naPasoch(a[0]).filter(q => Math.abs(q[1] - a[1]) > 1).sort((q, r) => px(q) - px(r))[0]; if (X && px(X) < PX && !(BODY.has(v.druh) && px(v.p) < px(X))) return zvislo(X, a); }
   if (BODY.has(v.druh)) return v;

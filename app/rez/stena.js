@@ -102,7 +102,7 @@ export const NASTROJE_STENY = [
   ['stojka', 'rezStojka', 'Stĺpik – klikni miesto; chytá sa na raster a k susedným; číslo + Enter = vzdialenosť od kraja', 'Stĺpik'],
   ['priecnik', 'rezPriecnik', 'Rozpera – klikni do poľa medzi stĺpikmi; Tab = celý rad; číslo + Enter = výška', 'Rozpera'],
   ['diagonala', 'rezDiagonala', 'Diagonála – klikni roh pri dolnom prahu a potom pri hornom; Tab = do kríža; číslo + Enter = vodorovná dĺžka', 'Diag'],
-  ['kus', 'rezKus', 'Voľný kus – klikni dva body; Shift vodorovne, Ctrl zvislo; číslo + Enter = dĺžka', 'Kus'],
+  ['kus', 'rezKus', 'Voľný kus – klikni dva body; Shift = rovno; číslo + Enter = dĺžka', 'Kus'],
   ['okno', 'okno', 'Okno – klikni miesto; číslo + Enter = vzdialenosť od bližšej strany', 'Okno'],
   ['dvere', 'dvere', 'Dvere – klikni miesto; číslo + Enter = vzdialenosť od bližšej strany', 'Dvere']];
 export const STENA = {
