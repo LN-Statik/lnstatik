@@ -8,7 +8,7 @@
 //   pomocna {body: [a, b]} – nekonečná priamka            kota {body: [a, b, poloha], smer: 'h' | 'v' | 'z' (vodorovná, zvislá, zarovnaná), os? (pevný smer zarovnanej reťaze)}
 //   kotaU {body: [vrchol, rameno 1, rameno 2, poloha]}    kotaR {body: [stred, bod na obvode]}
 //   popis {body: [šípka, koleno], t}   text {body: [bod], t, u (°)}   vyska {body: [bod], v (mm)}
-// Vlastník: tento súbor; zvonka TVARY (typ → počet bodov; 0 = ľubovoľne), VZORY_SRAFY, tvar(p), osKoty(p), castiKoty(p), kruhZ3(a, m, e), textVysky(v), sirkaTextu(t, vp).
+// Vlastník: tento súbor; zvonka TVARY (typ → počet bodov; 0 = ľubovoľne), VZORY_SRAFY, tvar(p, sirka?), osKoty(p), castiKoty(p, sirka?), kruhZ3(a, m, e), textVysky(v), sirkaTextu(t, vp); sirka = šírka textu iným písmom (výkresy).
 import {sirkaPisma} from '../spolocne/pismo.js';
 
 const D = Math.PI / 180, POMOCNA_L = 500000, MAX_CIAR = 4000;      // pomocná priamka: ±500 m (na obrazovke „nekonečná“)
@@ -44,24 +44,24 @@ export function osKoty(p) { const u = p.smer === 'v' ? [0, 1] : p.smer === 'z' ?
 // stavebná kóta (22. 12. používateľ): čiara s číslom; na koncoch šikmá čiarka a krátka značka – za kótou kratšia, k bodu dlhšia (ukazuje smer);
 // od značky k bodu len slabá pomocná čiara. Dĺžky sú násobky výšky písma.
 const DO_BOKU = 0.25, ZA_KOTOU = 0.5, KU_BODU = 1.2, SIKMA = 0.25;      // presah do boku a šikmá čiarka menšie (22. 12. používateľ)
-export function castiKoty(p) {
+export function castiKoty(p, sirka = sirkaTextu) {
   const {u, n, c} = osKoty(p), vp = p.vp || 150, [a, b] = p.body, k = q => c - sk(q, n), A = pl(a, n, k(a)), B = pl(b, n, k(b)), sm = Math.sign(sk(od(B, A), u)) || 1, ut = citatelny(u), nt = kol(ut);
   const konce = [[a, A], [b, B]].map(([q, Q]) => ({q, Q, d: Math.abs(k(q)), s: Math.sign(Math.round(k(q))) || Math.sign(Math.round(k(a) + k(b))) || 1}));
-  const m = pl(pl(A, od(B, A), 0.5), nt, vp * 0.25), t = mm(Math.abs(sk(od(B, A), u))), w = sirkaTextu(t, vp) / 2;
+  const m = pl(pl(A, od(B, A), 0.5), nt, vp * 0.25), t = mm(Math.abs(sk(od(B, A), u))), w = sirka(t, vp) / 2;
   return {konce: [A, B], hlavna: [pl(A, u, -vp * DO_BOKU * sm), pl(B, u, vp * DO_BOKU * sm)], ciarky: [ciarka(A, u, n, vp), ciarka(B, u, n, vp)],
     znacky: konce.map(({Q, d, s}) => [pl(Q, n, -s * Math.min(d, vp * KU_BODU)), pl(Q, n, s * vp * ZA_KOTOU)]),
     pomocne: konce.filter(x => x.d > vp * KU_BODU + 1).map(({q, Q, s}) => [pl(Q, n, -s * vp * KU_BODU), q]),
     text: {p: m, t, vp, u: Math.atan2(ut[1], ut[0]), zar: 'stred'}, ramText: [[-w, 0], [w, 0], [w, vp], [-w, vp]].map(([x, y]) => pl(pl(m, ut, x), nt, y))};
 }
 
-export function tvar(p) {
+export function tvar(p, sirka = sirkaTextu) {
   const B = p.body, vp = p.vp || 150, out = {ciary: [], plochy: [], texty: [], pomocne: []}, C = (b, zav = false, vzor = true) => out.ciary.push({B: b, zav, vzor});
   const T = (q, t, u = 0, zar = 'stred') => out.texty.push({p: q, t, vp, u, zar});
   if (p.typ === 'obluk') { const k = kruhZ3(...B); C(k ? oblukBody(k.s, k.r, k.a0, k.sw) : [B[0], B[2]]); }
   else if (p.typ === 'pomocna') { const u = jedn(od(B[1], B[0])); C([pl(B[0], u, -POMOCNA_L), pl(B[0], u, POMOCNA_L)]); }
   else if (p.typ === 'srafa') srafa(p, out);
   else if (p.typ === 'kota') {
-    const K = castiKoty(p); K.znacky.concat([K.hlavna], K.ciarky).forEach(b => C(b, false, false)); out.pomocne.push(...K.pomocne); out.texty.push(K.text);
+    const K = castiKoty(p, sirka); K.znacky.concat([K.hlavna], K.ciarky).forEach(b => C(b, false, false)); out.pomocne.push(...K.pomocne); out.texty.push(K.text);
   } else if (p.typ === 'kotaU') {
     const [s, a, b, c] = B, r = Math.hypot(...od(c, s)) || 1, ua = Math.atan2(a[1] - s[1], a[0] - s[0]), ub = Math.atan2(b[1] - s[1], b[0] - s[0]), uc = Math.atan2(c[1] - s[1], c[0] - s[0]);
     const N = x => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), dab = N(ub - ua), dac = N(uc - ua), [a0, sw] = dac <= dab ? [ua, dab] : [ub, 2 * Math.PI - dab];      // oblúk na strane polohy
@@ -75,12 +75,12 @@ export function tvar(p) {
     C([s, o], false, false); out.plochy.push(sipka(o, u, vp));
     T(pl(pl(s, u, r / 2), kol(ut), vp * 0.25), 'R ' + mm(r), Math.atan2(ut[1], ut[0]));
   } else if (p.typ === 'popis') {
-    const [a, b] = B, w = sirkaTextu(p.t, vp) + vp * 0.4, d = b[0] >= a[0] ? 1 : -1, e = [b[0] + d * w, b[1]];
+    const [a, b] = B, w = sirka(p.t, vp) + vp * 0.4, d = b[0] >= a[0] ? 1 : -1, e = [b[0] + d * w, b[1]];
     C([a, b, e], false, false); out.plochy.push(sipka(a, od(a, b), vp));
     T([Math.min(b[0], e[0]) + vp * 0.2, b[1] + vp * 0.2], p.t, 0, 'vlavo');
   } else if (p.typ === 'text') T(B[0], p.t, (p.u || 0) * D, 'vlavo');
   else if (p.typ === 'vyska') {
-    const q = B[0], h = vp * 0.9, t = textVysky(p.v || 0), w = sirkaTextu(t, vp) + vp * 0.3;
+    const q = B[0], h = vp * 0.9, t = textVysky(p.v || 0), w = sirka(t, vp) + vp * 0.3;
     out.plochy.push([q, [q[0] + h * 0.6, q[1] + h], [q[0], q[1] + h]]); C([q, [q[0] - h * 0.6, q[1] + h], [q[0] + w, q[1] + h]], false, false);      // polovica trojuholníka vyplnená
     T([q[0], q[1] + h + vp * 0.2], t, 0, 'vlavo');
   }

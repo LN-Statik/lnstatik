@@ -8,10 +8,9 @@ import {textNaPloche} from './text3d.js';
 import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
 import {plochyStrechy, idPlochy} from '../model/strecha.js';
 import {drevaModelu} from '../model/dreva.js';
-import {plus} from '../model/rovina.js';
 import {VZHLAD} from './materialy.js';
 import {dosky} from './doska.js';
-import {miestoZnacky, stranaZnacky} from '../model/znacky.js';
+import {znackyVazby} from '../model/znackyVazby.js';
 import {deleniePasov} from '../model/delenie.js';
 import {jeKresba, druhKresby, jePopis} from '../model/kresba.js';
 import {pomocneKot} from '../model/koty.js';
@@ -44,19 +43,14 @@ function plosa(B) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 
-// značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): pri dreve, pozdĺž neho, čitateľná zdola alebo sprava; miesto bez stien a krížení hľadá model/znacky.js. Delený väzník má dve: a = spodná časť, b = čiapka
-const ZNACKA = {vp: 220, od: 60, okraj: 90, farba: 0xD9C6A3}, POD_DREVO = 60;      // mm; v pôdoryse je hrana strechy kúsok pod vrchom dreva, inak by naň kreslila čiaru
-function znackaVazby(x, V) {
-  let f = Math.atan2(x.u[1], x.u[0]); if (f > Math.PI / 2 + 1e-6 || f <= -Math.PI / 2 + 1e-6) f += f > 0 ? -Math.PI : Math.PI;
-  const d = x.sirka / 2 + ZNACKA.od, z = x.tvar.vrch || Math.max(...x.tvar.H.map(q => q[1])), C = x.tvar.ciapka && x.tvar.ciapka.H;
-  const strana = stranaZnacky(x, V, [-Math.sin(f), Math.cos(f)]), text = (t, s) => { const p = plus(x.p.a, x.u, s), k = x.p.typ === 'panel' ? -ZNACKA.vp / 2 : strana > 0 ? d : -d - ZNACKA.vp, o = textNaPloche({p: [p[0] - Math.sin(f) * k, p[1] + Math.cos(f) * k], t, vp: ZNACKA.vp, u: f, zar: 'stred'}, z + 100, ZNACKA.farba); o.userData.znacka = t; return o; };
-  const v = t => ZNACKA.vp * 0.33 * t.length + ZNACKA.okraj, prve = C ? x.znacka + 'a' : x.znacka, s = miestoZnacky(x, V, v(prve)); if (!C) return [text(prve, s)];
-  return [text(prve, s), text(x.znacka + 'b', miestoZnacky(x, V, v(prve), [Math.max(C[0][0], s + 2 * v(prve)), C[C.length - 1][0]]))];
-}
+// značka väzby v pôdoryse (22. 12. používateľ: „označenie väzníkov mi chýba v pôdoryse“): miesto a smer počíta model/znackyVazby.js
+const ZNACKA = {vp: 220, od: 60, okraj: 90}, FARBA_ZNACKY = 0xD9C6A3, POD_DREVO = 60;      // mm; v pôdoryse je hrana strechy kúsok pod vrchom dreva, inak by naň kreslila čiaru
+function znackaVazby(x, V) { const z = x.tvar.vrch || Math.max(...x.tvar.H.map(q => q[1])); return znackyVazby(x, V, ZNACKA).map(q => { const o = textNaPloche(q, z + 100, FARBA_ZNACKY); o.userData.znacka = q.t; return o; }); }
 
 export function model3d(SC, S, Z) {
+  S = S.plocha || S;      // zmena výkresov sa plochy netýka
   const skupina = new THREE.Group(); SC.vrstva.add(skupina);
-  let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD['3d'], docasneP = null, zvyrazni = new Set(), nadId = null;
+  let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), {MAT, HRANA} = VZHLAD[Z.st.vzhlad || '3d'], docasneP = null, zvyrazni = new Set(), nadId = null;
   const pridaj = (g, material, hrana, id, ciary, strecha = false) => { const ms = new THREE.Mesh(g, material); ms.userData.id = id; ms.userData.strecha = strecha; skupina.add(ms); if (ciary.length) skupina.add(useckyNaPloche(ciary, hrana)); return ms; };
   // priehľadnosť hladiny (vlastnosť hladiny v ľavej lište): materiál sa skopíruje s menšou nepriehľadnosťou (kópie sa opakovane používajú)
   const KOPIE = new Map();

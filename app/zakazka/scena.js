@@ -168,6 +168,7 @@ export function scena(box) {
     naObrazovku(v) { nastavKameru(); const p = v.clone().project(pohlad === '3d' ? k3 : k2); return [(p.x + 1) / 2 * sirka, (1 - p.y) / 2 * vyska]; },      // px v plátne
     zasahy(ev, objekty) { return lucZ(ev).intersectObjects(objekty, false); },      // všetko pod kurzorom, najbližšie prvé
     aktualnyPohlad: () => pohlad,
+    smerPohladu: () => { const c = Math.cos(elev); return [Math.atan2(c * Math.sin(azim), c * Math.cos(azim)), Math.asin(Math.sin(elev))].map(v => v * 180 / Math.PI); },      // odkiaľ sa v 3D pozerá: [azimut, náklon] ° (pohľad na výkres)
     kurzor(css) { el.style.cursor = css || ''; },
     zrus() { ro.disconnect(); cancelAnimationFrame(ziadost); if (sc.environment) sc.environment.dispose(); PL.zastav(); r.dispose(); r.domElement.remove(); },
   };

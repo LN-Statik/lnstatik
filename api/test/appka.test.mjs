@@ -355,7 +355,7 @@ try {
       await nastrojK('kruh'); await klik(...px(3000, 2000)); await A.mouse.move(...px(3800, 2000), {steps: 2}); await A.keyboard.type('1000'); await A.keyboard.press('Enter'); await W(700);
       k = await kr(); chk('kruh: stred a polomer napísaný číslom', k.length === 3 && k[2].typ === 'kruh' && k[2].r === 1000 && JSON.stringify(k[2].s) === '[3000,2000]', JSON.stringify(k[2]));
       await snimka(A, 'k9b-kresba');
-      await A.click('.zl-seg button:last-child'); await W(700); await snimka(A, 'k9c-kresba-3d');
+      await A.click('.zl-seg button:nth-child(2)'); await W(700); await snimka(A, 'k9c-kresba-3d');
       await A.click('[data-nastroj=vyber]'); await A.keyboard.press('Escape'); await W(150);
       const hlavicka = () => A.$eval('.rp .rp-h', e => e.textContent).catch(() => '');
       // kresba z pôdorysu sa v 3D neukazuje ani nevyberá (22. 12.); čo sa nakreslí v 3D, vidno a dá sa vybrať
@@ -418,7 +418,7 @@ try {
         await A.keyboard.type('Zmena'); await W(200); await snimka(A, 'k12j-text-uprava'); await A.keyboard.press('Enter'); await W(500);
         chk('text: zmena dvojklikom na ploche', (await nove('text'))[0].t === 'Zmena'); await A.keyboard.press('Escape'); await W(150);
         const zoom = async d => { await A.mouse.move(540, 317); for (let i = 0; i < 12; i++) { await A.mouse.wheel({deltaY: d}); await W(100); } await W(700); }; await zoom(-100); await snimka(A, 'k12i-text-zblizka'); await zoom(100);
-        await A.click('.zl-seg button:last-child'); await W(800); await snimka(A, 'k12c-kresba-nove-3d'); await A.click('.zl-seg button:first-child'); await W(700);
+        await A.click('.zl-seg button:nth-child(2)'); await W(800); await snimka(A, 'k12c-kresba-nove-3d'); await A.click('.zl-seg button:first-child'); await W(700);
       }
       const vsetkaKresba = async () => (await subor()).model.prvky.filter(x => x.typ !== 'stena' && x.typ !== 'strecha');
       for (let i = 0; i < 30 && (await vsetkaKresba()).length; i++) await zpat(); chk('kresba: späť až po začiatok', (await vsetkaKresba()).length === 0, JSON.stringify(await vsetkaKresba()));
@@ -592,7 +592,7 @@ try {
       await A.keyboard.press('Escape');
       await A.keyboard.press('Escape'); await W(200); await A.keyboard.down('Control'); await A.keyboard.press('z'); await A.keyboard.up('Control'); await W(700);
       await A.evaluate(() => localStorage.removeItem('lns_skratky')); }
-    await A.click('.zl-seg button:last-child'); await W(400); await A.click('[data-pohlad=cely]'); await W(700); await snimka(A, 'k2-3d');
+    await A.click('.zl-seg button:nth-child(2)'); await W(400); await A.click('[data-pohlad=cely]'); await W(700); await snimka(A, 'k2-3d');
     await kartaLavy('prvky'); await A.$$eval('.lp-r', R => { const r = R.find(x => /strešné roviny/i.test(x.textContent)); r.querySelector('[data-vid]').click(); }); await W(500); await snimka(A, 'k2c-3d-rohy');
     { // 3D (strecha skrytá): klik na pomúrnicu vyberie len ju; vybratá ostáva plná – snímka
       let naj = null; for (let y = 440; y <= 500; y += 2) { await A.mouse.click(685, y); await W(300); const t = await A.$eval('.rp .rp-h', e => e.textContent).catch(() => ''); if (/Pomúrnica S1/.test(t)) { naj = t; break; } }
@@ -790,11 +790,11 @@ try {
     await W(300); await koliesko({deltaX: -37, deltaY: -23}); const spat = await obraz();
     chk('touchpad: dva prsty posunú 2D', !po.equals(pred)); chk('touchpad: posun späť = ten istý obraz', spat.equals(pred));
     await W(300); await koliesko({deltaY: -12, ctrlKey: true}); chk('touchpad: roztiahnutie prstov približuje', !(await obraz()).equals(spat));
-    await A.click('.zl-seg button:last-child'); await W(300); const p3 = await obraz(); await koliesko({deltaX: 25, deltaY: 15}); chk('touchpad: dva prsty posunú 3D', !(await obraz()).equals(p3));
+    await A.click('.zl-seg button:nth-child(2)'); await W(300); const p3 = await obraz(); await koliesko({deltaX: 25, deltaY: 15}); chk('touchpad: dva prsty posunú 3D', !(await obraz()).equals(p3));
     await A.click('.zl-seg button'); await W(300); }
   await A.mouse.move(700, 450); await A.mouse.wheel({deltaY: -400}); await A.mouse.down({button: 'right'}); await A.mouse.move(760, 480); await A.mouse.up({button: 'right'}); await W(400);
   chk('2D tlačidlo ostalo na mieste', (await A.$eval('.zl-seg button', b => b.getBoundingClientRect().x)) === sx);
-  await A.click('.zl-seg button:last-child'); await W(400); await A.mouse.move(700, 450); await A.mouse.down(); await A.mouse.move(780, 420); await A.mouse.up(); await W(400); await snimka(A, 'z3-3d-otocene');
+  await A.click('.zl-seg button:nth-child(2)'); await W(400); await A.mouse.move(700, 450); await A.mouse.down(); await A.mouse.move(780, 420); await A.mouse.up(); await W(400); await snimka(A, 'z3-3d-otocene');
   chk('otočené = iný pohľad', !(await obraz()).equals(zac));
   await A.click('[data-pohlad=cely]'); await W(500); chk('celý pohľad = späť na začiatok', (await obraz()).equals(zac)); await snimka(A, 'z4-cely-pohlad');
   await A.mouse.move(700, 450); await A.mouse.down(); await A.mouse.move(760, 430); await A.mouse.up(); await W(300); await A.mouse.wheel({deltaY: -300}); await W(400);
