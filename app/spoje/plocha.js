@@ -1,11 +1,12 @@
 // Spoje na ploche: v pôdoryse značky natočené po svojom dreve, v 3D kovanie na drevách a pri ňom malé značky (čo je za drevom, nevidno). Kreslia sa naraz, jeden tvar pre všetky rovnaké.
-//   Veľkosť značky je pevná v modeli (STRANA mm); pri oddialení sa nezmenší pod NAJMENEJ px, v 3D má stále PX3 px. Bledá = ponuka, na červenom kruhu = nesedí, biely krúžok = vybratá, sivý = pod kurzorom, prázdny červený krúžok = miesto bez spoja.
-// Vlastník: tento súbor; zvonka kresliSpoje(c) (c dáva model3d.js; c.spoje = {SP, L (značky na ploche), nahlad?: {g (miesto), kod, r (osadenie)}}), znackyNaPloche(SP, Z) → značky, ktoré teraz vidno, znackaPod(L, {SC, ev, plocha, telesa}) → značka pod kurzorom | null, znackyVOkne(L, SC, [x0, y0, x1, y1]) → značky.
+//   Veľkosť značky je pevná v modeli (STRANA mm); pri oddialení sa nezmenší pod NAJMENEJ px, v 3D má stále PX3 px. Bledá = ponuka, na červenom kruhu = nesedí, biely krúžok = vybratá, sivý = pod kurzorom, prázdny červený krúžok = miesto bez spoja (značky sú vtedy tlmené).
+// Vlastník: tento súbor; zvonka kresliSpoje(c) (c dáva model3d.js; c.spoje = {SP, L (značky na ploche), nahlad?: {g (miesto), kod, r (osadenie)}}), znackyNaPloche(SP, Z) → značky, ktoré teraz vidno, znackaPod(L, {SP, SC, ev, plocha, telesa}) → značka pod kurzorom | null (v 3D aj klik na jej kovanie), znackyVOkne(L, SC, [x0, y0, x1, y1]) → značky.
 import * as THREE from '../vendor/three.module.min.js';
 import {znacka, CISLO_FARBA, CISLO_SIRKA} from './znacky.js';
 import {tvarKovania, kusyKovania} from './tvaryKovania.js';
+import {diel} from './diely.js';
 
-const STRANA = 340, NAJMENEJ = 17, PX3 = 20, KLIK = 0.46, KLIK_PX = 8, PRED = 0.25;      // mm, px, px; polomer kliku: podiel strany značky, najmenej px; m: o koľko je značka v 3D pred svojím miestom
+const STRANA = 340, NAJMENEJ = 17, PX3 = 20, KLIK = 0.46, KLIK_PX = 8, KOV_PX = 3, PRED = 0.25;      // mm, px, px; polomer kliku: podiel strany značky, najmenej px, pri kovaní px okolo neho; m: o koľko je značka v 3D pred svojím miestom
 const PODKLAD = '#16181B', CERVENA = '#C8373D', BIELA = '#F2F4F6', NAD = '#AEBBCB', CHYBA = '#E5707E';
 // ── tvar značky: vyplnené plochy a čiary so šírkou ako trojuholníky v štvorci 1 × 1; jas = koľko z farby (výplň uholníkov je tlmená), biela = číslo
 const jed = ([x, y]) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
@@ -38,12 +39,12 @@ function naraz(zaklad, polia, n, mat, poradie) {
 }
 const ZIADNA = [0, 0, 0, 0], SILA = {plny: 1, bledy: 0.42, nie: 0.14, bez: 0};
 // vzhľad značky podľa stavu: farba, sila (bledosť), kruh pod ňou a krúžok okolo
-const vzhlad = (q, f, vyb, nad) => ({farba: q.zle && q.stav !== 'nie' ? farba(BIELA) : farba(f), sila: q.zle && q.stav === 'bledy' ? 0.7 : SILA[q.stav], vypln: q.zle && q.stav !== 'nie' ? [...farba(CERVENA), q.stav === 'bledy' ? 0.55 : 1] : [...farba(PODKLAD), q.kod ? (q.stav === 'nie' ? 0.45 : 0.86) : 0.35],
+const vzhlad = (q, f, vyb, nad, tlmene) => ({farba: q.zle && q.stav !== 'nie' ? farba(BIELA) : farba(f), sila: (q.zle && q.stav === 'bledy' ? 0.7 : SILA[q.stav]) * (tlmene ? 0.35 : 1), vypln: q.zle && q.stav !== 'nie' ? [...farba(CERVENA), q.stav === 'bledy' ? 0.55 : 1] : [...farba(PODKLAD), q.kod ? (q.stav === 'nie' ? 0.45 : 0.86) : 0.35],
   kruzok: vyb ? [...farba(BIELA), 1] : nad ? [...farba(NAD), 1] : q.stav === 'bez' ? [...farba(CHYBA), 1] : q.kod ? ZIADNA : [...farba(NAD), 0.35]});
 const smer = u => [Math.cos(u * Math.PI / 180), Math.sin(u * Math.PI / 180)];
 function kresliZnacky(c, L) {
   const D3 = c.pohlad !== '2d', mat = MAT[D3 ? '3d' : '2d'], G = new Map(), kruhy = {miesto: [], smer: [], vypln: [], kruzok: []};
-  for (const q of L) { const t = tvarZnacky(q.kod && c.spoje.SP.detail(q.kod), q.cislo), x = vzhlad(q, t.farba, q.id && c.vyber(q.id), q.nad || c.nad(q.kl)), m = [q.x * 0.001, q.y * 0.001, q.z * 0.001], s = D3 ? [1, 0] : smer(q.uhol); kruhy.miesto.push(...m); kruhy.smer.push(...s); kruhy.vypln.push(...x.vypln); kruhy.kruzok.push(...x.kruzok);
+  for (const q of L) { const t = tvarZnacky(q.kod && c.spoje.SP.detail(q.kod), q.cislo), x = vzhlad(q, t.farba, q.id && c.vyber(q.id), q.nad || c.nad(q.kl), c.spoje.SP.st.bez && q.kod && !q.nad), m = [q.x * 0.001, q.y * 0.001, q.z * 0.001], s = D3 ? [1, 0] : smer(q.uhol); kruhy.miesto.push(...m); kruhy.smer.push(...s); kruhy.vypln.push(...x.vypln); kruhy.kruzok.push(...x.kruzok);
     if (!q.kod) continue; const g = G.get(t) || G.set(t, {n: 0, miesto: [], smer: [], farba: [], sila: []}).get(t); g.n++; g.miesto.push(...m); g.smer.push(...s); g.farba.push(...x.farba); g.sila.push(x.sila); }
   if (!L.length) return []; return [naraz({position: STVOREC}, {miesto: [kruhy.miesto, 3], smer: [kruhy.smer, 2], vypln: [kruhy.vypln, 4], kruzok: [kruhy.kruzok, 4]}, L.length, mat.kruh, 20), ...[...G].map(([t, g]) => naraz(t, {miesto: [g.miesto, 3], smer: [g.smer, 2], farba: [g.farba, 3], sila: [g.sila, 1]}, g.n, mat.znak, 21))];
 }
@@ -54,7 +55,7 @@ function kresliKovanie(c, L) {
 }
 export function kresliSpoje(c) {
   if (!c.spoje) return; const {SP, L, nahlad} = c.spoje, N = nahlad ? [{kl: 'nahlad', kod: nahlad.kod, cislo: '', x: nahlad.g.c[0], y: nahlad.g.c[1], z: nahlad.g.c[2], uhol: nahlad.uhol, stav: 'plny', zle: !!(nahlad.r && nahlad.r.preco), nad: true}] : [];
-  const Z = L.concat(N), klucZ = c.pohlad + JSON.stringify(Z.map(q => [q.kod, q.cislo, q.x, q.y, q.z, q.uhol, q.stav, q.zle, !!(q.id && c.vyber(q.id)), !!(q.nad || c.nad(q.kl))])); for (const o of c.daj('zn' + klucZ, () => kresliZnacky(c, Z))) c.objekt(o); if (c.pohlad === '2d') return;
+  const Z = L.concat(N), klucZ = c.pohlad + SP.st.bez + JSON.stringify(Z.map(q => [q.kod, q.cislo, q.x, q.y, q.z, q.uhol, q.stav, q.zle, !!(q.id && c.vyber(q.id)), !!(q.nad || c.nad(q.kl))])); for (const o of c.daj('zn' + klucZ, () => kresliZnacky(c, Z))) c.objekt(o); if (c.pohlad === '2d') return;
   const raz = new Set(), K = L.filter(q => q.kod && q.stav !== 'nie' && !raz.has(q.kl) && raz.add(q.kl)), stav = q => q.stav === 'bledy' ? 'bledeKovanie' : c.vyber(q.id) ? 'vyberKovania' : q.zle ? 'zleKovanie' : 'kovanie';
   const kluc = 'kov' + SP.cislo() + JSON.stringify(K.map(q => [q.kl, stav(q)])); for (const o of c.daj(kluc, () => kresliKovanie(c, K.map(q => [SP.dielyZnacky(q), stav(q)])))) c.objekt(o);
   if (nahlad && nahlad.r) for (const o of c.daj('kovn' + JSON.stringify(nahlad.r), () => kresliKovanie(c, [[nahlad.r.diely, nahlad.r.preco ? 'zleKovanie' : 'kovanie']]))) c.objekt(o);
@@ -63,9 +64,15 @@ export function kresliSpoje(c) {
 //   v pôdoryse len spoje aktívneho podlažia (značky dvoch podlaží by boli cez seba); v režime Spoje sú značky vidno vždy
 export const znackyNaPloche = (SP, Z) => SP.znacky().filter(q => (Z.st.pohlad !== '2d' || q.pd === Z.podlazie().id) && (SP.st.zapnute ? !Z.st.lenPodlazie || q.pd === Z.podlazie().id : Z.viditelny(q, 'spoj')));
 const polomer = (f, d3) => { const p = d3 ? PX3 : Math.max(NAJMENEJ, STRANA * Math.abs(f(0, 1000, 0)[1] - f(0, 0, 0)[1]) / 1000); return Math.max(KLIK_PX, p * KLIK); };
-export function znackaPod(L, {SC, ev, plocha, telesa}) {
-  if (!L.length) return null; const r = plocha.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, d3 = SC.aktualnyPohlad() === '3d', f = SC.premietac(), P = polomer(f, d3); let naj = P, out = null, hl = null;
-  for (const q of L) { const [x, y, w] = f(q.x, q.y, q.z), d = Math.hypot(x - mx, y - my); if (d >= naj || (d3 && w < 0.05)) continue; if (d3) { if (hl == null) { const z = SC.zasahy(ev, telesa).find(k => !k.object.material.transparent); hl = z ? f(z.point.x * 1000, z.point.y * 1000, z.point.z * 1000)[2] : Infinity; } if (w - PRED > hl) continue; } naj = d; out = q; }
+export function znackaPod(L, {SP, SC, ev, plocha, telesa}) {
+  if (!L.length) return null; const r = plocha.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, d3 = SC.aktualnyPohlad() === '3d', f = SC.premietac(); let naj = polomer(f, d3), out = null, hl = null;
+  // v 3D: čo je za drevom, sa nechytí (priesvitný múr a strecha nezakrývajú)
+  const vidno = w => { if (!d3) return true; if (w < 0.05) return false; if (hl == null) { const z = SC.zasahy(ev, telesa).find(k => !k.object.material.transparent); hl = z ? f(z.point.x * 1000, z.point.y * 1000, z.point.z * 1000)[2] : Infinity; } return w - PRED <= hl; };
+  for (const q of L) { const [x, y, w] = f(q.x, q.y, q.z), d = Math.hypot(x - mx, y - my); if (d < naj && vidno(w)) { naj = d; out = q; } }
+  if (out || !d3) return out; naj = KOV_PX; const raz = new Set(), naMm = (a, A) => Math.max(...[[100, 0, 0], [0, 100, 0], [0, 0, 100]].map(e => { const B = f(a[0] + e[0], a[1] + e[1], a[2] + e[2]); return Math.hypot(B[0] - A[0], B[1] - A[1]); })) / 100;      // kovanie: hlava skrutky alebo ramená plechu
+  for (const q of L) { if (!q.kod || raz.has(q.kl)) continue; raz.add(q.kl); for (const x of SP.dielyZnacky(q)) for (const [a, b, sirka] of ramena(x)) { const A = f(...a), B = f(...b), e = [B[0] - A[0], B[1] - A[1]], t = Math.max(0, Math.min(1, ((mx - A[0]) * e[0] + (my - A[1]) * e[1]) / (e[0] * e[0] + e[1] * e[1] || 1))), d = Math.hypot(mx - A[0] - e[0] * t, my - A[1] - e[1] * t) - sirka * naMm(a, A); if (d < naj && vidno(A[2])) { naj = d; out = q; } } }
   return out;
 }
+// časti dielu, na ktoré sa dá kliknúť: [od, do, polovica šírky v mm]
+function ramena(x) { const po = (v, l) => x.o.map((c, i) => c + v[i] * l), k = diel(x.d); return x.t === 'uholnik' ? [[x.o, po(x.y, k.a), k.w / 2], [x.o, po(x.z, k.b), k.w / 2]] : x.t === 'spojka' ? [[x.o, po(x.y, k.l / 2), k.w], [x.o, po(x.y, -k.l / 2), k.w]] : x.t === 'pas' ? [[po(x.y, -k.l / 2), po(x.y, k.l / 2), k.w / 2]] : x.t === 'strmen' || x.t === 'patka' ? [[x.o, po(x.y, k.h), k.w / 2]] : [[x.o, x.o, (k.p || 8) * 1.5]]; }
 export function znackyVOkne(L, SC, [x0, y0, x1, y1]) { const f = SC.premietac(); return L.filter(q => { const [x, y] = f(q.x, q.y, q.z); return x >= x0 && x <= x1 && y >= y0 && y <= y1; }); }

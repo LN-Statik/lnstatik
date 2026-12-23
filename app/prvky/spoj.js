@@ -66,7 +66,7 @@ function panel(c, P) {
     ...(kod ? panelKodu(c, kod, P) : kody.map(k => h('button', {type: 'button', trieda: 'spj-kod', onclick: () => vyber(P.filter(p => p.kod === k).map(p => p.id))}, ikonaZnacky(SP.detail(k), 20), h('span', {}, (SP.detail(k) || {n: k}).n), h('b', {}, P.filter(p => p.kod === k).length + '×')))),
     jednostranny || poRade ? cast('Umiestnenie') : null, jednostranny ? tlacidlo('Na druhú stranu', 'data-strana', () => { const S = new Map(R.map(({p, r}) => [p.id, r.s || 1])); SP.uprav(ids, p => { p.s = -(p.s || S.get(p.id) || 1); }); }) : null,
     ...(poRade ? [pole('Rozostup', spolocne(P, p => (p.rad || {}).po || null) || (P.some(p => (p.rad || {}).po) ? null : d.rad.po), 'mm', rad('po'), {min: 100, max: 20000, prazdne: true}), pole('Od konca', P.every(p => (p.rad || {}).od == null) ? d.rad.od : spolocne(P, p => (p.rad || {}).od), 'mm', rad('od'), {min: 0, max: 5000, prazdne: true}), hodnota('Kusov', String(R.reduce((a, x) => a + x.r.n, 0))),
-      rucne ? tlacidlo('Vrátiť vynechané (' + rucne + ')', 'data-rad-vratit', () => SP.uprav(ids, p => { if (p.rad) { delete p.rad.bez; delete p.rad.navyse; if (!Object.keys(p.rad).length) delete p.rad; } })) : null] : []),
+      rucne ? tlacidlo('Zrušiť ručné zmeny (' + rucne + ')', 'data-rad-vratit', () => SP.uprav(ids, p => { if (p.rad) { delete p.rad.bez; delete p.rad.navyse; if (!Object.keys(p.rad).length) delete p.rad; } })) : null] : []),
     P.length === 1 && R.length && R[0].r.m ? tlacidlo('Tu spoj netreba', 'data-netreba', () => { c.K.vyber([]); SP.netreba(ids[0]); }) : null].filter(Boolean);
 }
 // miesto bez spoja (krúžok na ploche): čo sa tu stretáva, návrh a „netreba“

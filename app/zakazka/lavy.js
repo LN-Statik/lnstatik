@@ -35,7 +35,7 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP}) {
   const telo = h('div', {trieda: 'lp-telo'}), karty = h('div', {trieda: 'lp-karty'}), cipy = h('div', {trieda: 'lp-cipy'});
   const otvor = k => { karta = k; otvorena = true; kresli(); };
   const ikHl = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'model', title: 'Model – prvky a hladiny', onclick: () => { if (karta === 'podlazia') karta = 'prvky'; prepni('model'); }}, ikonaK('hladiny', 17));
-  const ikSp = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'spoje', title: 'Spoje – značky, počty a kontrola', onclick: () => prepni('spoje')}, ikonaK('spoje', 17));
+  const ikSp = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'spoje', title: 'Spoje – vezmi značku zo stĺpca; ukáž drevá a klikni; Enter = aj na rovnakých miestach; Tab = iná dvojica pri myši; Shift + klik = ešte ďalšie drevo', onclick: () => prepni('spoje')}, ikonaK('spoje', 17));
   const ikRoz = h('button', {trieda: 'lp-hl lp-sir', type: 'button', 'data-siroka': '', onclick: () => { siroka = !siroka; kresli(); }}, ikonaK('dalej', 12));
   const vysuv = h('div', {trieda: 'lp-vys', hidden: true}, karty, telo), stlpec = stlpecSpojov({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP});
   function prepni(k) { otvorena = rezim !== k || !otvorena; const iny = rezim !== k; rezim = k; if (!iny) return kresli(); if (k === 'model' && K.aktivny() === 'spoj') K.nastroj('vyber'); SP.nastav({zapnute: k === 'spoje'}); }      // zmena režimu lištu prekreslí sama (ozve sa stav spojov)

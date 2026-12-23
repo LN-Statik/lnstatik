@@ -29,7 +29,7 @@ export function stavSpojov({stav, zobrazenie: Z}) {
   const treba = () => st.zapnute || drzi > 0 || m().prvky.some(p => p.typ === 'spoj');
   function prepocitaj() {
     stare = true; if (koniec || !treba()) return; stare = false; sluzba = sluzba || vytvorSluzbu(); const i = ++pyta;
-    sluzba.prepocitaj(m(), zvyky()).then(v => { if (!v || koniec) return; prislo = i; V = v; SK.clear(); chyba = ''; if (pon) { pon.polozky = pon.polozky.filter(x => x.spoj || miesto(x.miesto)); skusVsetky(pon); } if (st.miesto && !miesto(st.miesto)) st.miesto = null; ozvi(); }, () => { if (koniec) return; stare = true; chyba = 'Spoje sa nepodarilo spočítať.'; ozvi(); });
+    sluzba.prepocitaj(m(), zvyky()).then(v => { if (!v || koniec) return; prislo = i; for (const [id, r] of Object.entries(v.spoje)) if (!r.o && r.preco && V && V.spoje[id]) r.popis = V.spoje[id].popis; V = v; SK.clear(); chyba = ''; if (pon) { pon.polozky = pon.polozky.filter(x => x.spoj || miesto(x.miesto)); skusVsetky(pon); } if (st.miesto && !miesto(st.miesto)) st.miesto = null; ozvi(); }, () => { if (koniec) return; stare = true; chyba = 'Spoje sa nepodarilo spočítať.'; ozvi(); });
   }
   const odhlas = S.naZmenu(() => { if (!vlastna) pon = null; zabudni(); prepocitaj(); }); Z.naZmenu(zabudni);
   // ako by detail na mieste (alebo na mieste spoja) sadol; kým odpoveď nepríde, null – po nej sa ozve
