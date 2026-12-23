@@ -47,4 +47,7 @@ if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vl
     for (const m of readFileSync(f, 'utf8').matchAll(ODKAZ)) { const c = path.posix.normalize(path.posix.join(path.posix.dirname(r), m[1]));
       if (c.startsWith(V) && !vnutri && r !== 'app/spoje/sluzba.js') zle(f, 'výpočet spojov sa volá len cez app/spoje/sluzba.js: ' + m[1]);
       if (vnutri && !c.startsWith(V) && !c.startsWith('app/model/') && c !== 'app/spoje/detaily.js' && c !== 'app/spoje/diely.js') zle(f, 'výpočet spojov siaha mimo modelu a knižnice: ' + m[1]); } } }
+// 12. mapa kódu sedí: každý súbor appky je v STRUKTURA.md a nič, čo už neexistuje, v nej neostalo
+{ const vsetko = d => readdirSync(d).flatMap(n => { const p = path.join(d, n); return n === 'node_modules' ? [] : statSync(p).isDirectory() ? vsetko(p) : [n]; }), su = new Set(['app', 'api', 'tools'].flatMap(d => vsetko(path.join(ROOT, d)))), cesta = path.join(ROOT, 'STRUKTURA.md'), mapa = readFileSync(cesta, 'utf8'), slova = new Set(mapa.match(/[\w-]+/g));
+  for (const f of F) if (!slova.has(path.basename(f).replace(/\.m?js$/, ''))) zle(f, 'chýba v mape STRUKTURA.md'); for (const n of new Set(mapa.match(/[\w-]+(\.[\w-]+)*\.m?js\b/g))) if (!su.has(n)) zle(cesta, 'v mape je súbor, ktorý už nie je: ' + n); }
 console.log(`KONTROLA: ${chyb} chýb (${F.length} súborov)`); process.exit(chyb ? 1 : 0);
