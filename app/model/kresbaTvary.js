@@ -2,7 +2,7 @@
 // Každý prvok kresby má body (body[]) a z nich sa tu vypočíta, čo sa kreslí – rovnako pre 2D aj 3D:
 //   ciary: [{B, zav, vzor}] (vzor = platí typ čiary; pomocné čiary kót sú vždy plné), plochy: [B] (vyplnené – šípky, trojuholník), vypln: {S: [slučky], k} | null (podfarbenie šrafy, k = podiel 0…1),
 //   pomocne: [[a, b]] (slabé čiary kót k bodom),
-//   texty: [{p, t, vp, u, zar}] (p = kotviaci bod, u = uhol textu v rad, zar = 'stred' | 'vlavo' – ukotvený dole).
+//   texty: [{p, t, vp, u, zar}] (p = kotviaci bod, u = uhol textu v rad, zar = 'stred' | 'vlavo' – ukotvený dole, usek? = [a, b] čiara kóty, nad ktorej stredom číslo je).
 // Prvky (okrem čiary a kruhu, tie sú v kresba.js):
 //   obluk {body: [začiatok, bod na oblúku, koniec]}       srafa {body: obrys, diery? [obrysy], vzor (srafy.js), roz (mierka vzoru mm), uhol (°)}
 //   pomocna {body: [a, b]} – nekonečná priamka            kota {body: [a, b, poloha], smer: 'h' | 'v' | 'z' (vodorovná, zvislá, zarovnaná), os? (pevný smer zarovnanej reťaze)}
@@ -57,7 +57,7 @@ export function tvar(p, sirka = sirkaTextu) {
   else if (p.typ === 'pomocna') { const u = jedn(od(B[1], B[0])); C([pl(B[0], u, -POMOCNA_L), pl(B[0], u, POMOCNA_L)]); }
   else if (p.typ === 'srafa') { const S = [B, ...(p.diery || [])], L = p.vzor === 'plna' ? null : ciarySrafy(p, S); if (L) L.forEach(U => C(U, false, false)); else out.vypln = {S, k: p.vzor === 'plna' ? 1 : hustotaSrafy(p.vzor)[1]}; }      // priveľa čiar = len podfarbená plocha
   else if (p.typ === 'kota') {
-    const K = castiKoty(p, sirka); K.znacky.concat([K.hlavna], K.ciarky).forEach(b => C(b, false, false)); out.pomocne.push(...K.pomocne); out.texty.push(K.text);
+    const K = castiKoty(p, sirka); K.znacky.concat([K.hlavna], K.ciarky).forEach(b => C(b, false, false)); out.pomocne.push(...K.pomocne); out.texty.push(p.hore ? K.text : {...K.text, usek: K.konce});
   } else if (p.typ === 'kotaU') {
     const [s, a, b, c] = B, r = Math.hypot(...od(c, s)) || 1, ua = Math.atan2(a[1] - s[1], a[0] - s[0]), ub = Math.atan2(b[1] - s[1], b[0] - s[0]), uc = Math.atan2(c[1] - s[1], c[0] - s[0]);
     const N = x => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), dab = N(ub - ua), dac = N(uc - ua), [a0, sw] = dac <= dab ? [ua, dab] : [ub, 2 * Math.PI - dab];      // oblúk na strane polohy
