@@ -101,3 +101,5 @@
 - 23. 12.: úchopy koncov väzníka som overil, či ležia na dreve, ale nie, či sa po ťahu drevo naozaj zmení – ťahal sa skrytý koniec čiary. Opatrenie: test prejde každým úchopom celú dráhu a meria to, čo vidno (`kreslenie-krovu.test.mjs`).
 - 23. 12.: biele podfarbenie som odstránil na výkrese a to isté tmavé na ploche si musel používateľ pýtať zvlášť. Opatrenie: keď niečo odmietne na jednom mieste, hneď prejsť všetky miesta, kde to je.
 - 23. 12.: duté konce reziva v rohu valby neodhalil žiadny test, lebo merali len obrysy. Opatrenie: každé teleso sa kontroluje ako uzavreté (`kontrola-telies.mjs`) v testoch aj po každom kroku diagnostiky.
+- 23. 12.: chybný tvar námetkov v jeho projekte som poznal, ale appka ho nehlásila a používateľ sa naň musel pýtať druhýkrát. Opatrenie: čo nájdem v jeho projekte, tomu hneď pridať nález do kontroly s opravou a povedať mu to.
+- 23. 12.: posuvník cez krížik sa v testoch nedal vidieť, lebo skúšobný prehliadač posuvníky nekreslí. Opatrenie: test ich ráta z rozmerov (`okna.test.mjs`).
