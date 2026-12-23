@@ -7,7 +7,7 @@ import {predpona, POLOVICNE} from '../model/druhy.js';
 import {prienikyVnutri} from '../model/kolizie.js';
 
 export const KOTY = {hore: 450, dole: 550, celkova: 900};      // vzdialenosť kót od väzby (mm)
-export const mm = v => Math.round(v).toLocaleString('sk-SK'), cisloTextom = (nastroj, t) => nastroj && nastroj.cislo ? nastroj.cislo(t) : t + ' mm';      // cisloTextom = napísané číslo pri kurzore (nástroj môže mať vlastný význam)
+export const mm = v => (Math.round(v) || 0).toLocaleString('sk-SK'), cisloTextom = (nastroj, t) => nastroj && nastroj.cislo ? nastroj.cislo(t) : t + ' mm';      // cisloTextom = napísané číslo pri kurzore (nástroj môže mať vlastný význam)
 export const text = (t, a) => { const e = s('text', a); e.textContent = t; return e; };
 
 export function znackaRezu(druh, [x, y]) {
@@ -33,7 +33,7 @@ export function kresliRez(x, V, D, {vyber, filter, os, model: m}) {
   const ine = vedla => (x.ine || []).filter(q => q.vedla === vedla).forEach(q => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-ine ' + q.mat + (vedla ? ' vedla' : '')}))); ine(false);
   for (const v of t.vaznice || []) out.push(s('rect', {x: X(v.s0), y: Y(v.z), width: (v.s1 - v.s0) * k, height: (v.z - v.z0) * k, class: 'rz-prut rz-hlbka rz-vyber' + (vyber.druh === 'vaz' && (!vyber.opora || vyber.opora === v.x.p.id) ? ' on' : '') + mimo('vaz'), 'data-druh': 'vaz', 'data-vaznica': v.x.p.id}));
   x.dreva.map((q, i) => [q, i]).sort(([a], [b]) => Math.abs(a.k0 + a.k1) - Math.abs(b.k0 + b.k1))      // klieštiny a hambálok z bokov (pred krokvou) navrchu
-    .forEach(([q, i]) => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-prut rz-vyber' + (Math.abs(q.k0 + q.k1) > 1 ? ' rz-vpredu' : '') + (vyber.druh === D.druhDreva(q) && (vyber.prut == null || vyber.prut === q.i) && (vyber.usek == null || vyber.usek === q.kus) ? ' on' : '') + (zle.has(i) ? ' zly' : '') + mimo(D.druhDreva(q)), 'data-druh': D.druhDreva(q), 'data-prut': q.i, 'data-usek': q.kus})));
+    .forEach(([q, i]) => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-prut rz-vyber' + (Math.abs(q.k0 + q.k1) > 1 ? ' rz-vpredu' : '') + (vyber.druh === D.druhDreva(q) && (vyber.prut == null || vyber.prut === q.i) && (!vyber.iste || vyber.iste.includes(q.i)) && (vyber.usek == null || vyber.usek === q.kus) ? ' on' : '') + (zle.has(i) ? ' zly' : '') + mimo(D.druhDreva(q)), 'data-druh': D.druhDreva(q), 'data-prut': q.i, 'data-usek': q.kus})));
   ine(true);
   // delenie pásov na kusy (styčníkový plech)
   for (const q of x.delenie || []) for (const {A, B} of q.spoje) out.push(s('path', {d: `M${bod(A)}L${bod(B)}`, class: 'rz-spoj'}));

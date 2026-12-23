@@ -189,3 +189,4 @@
 - 23. 12. JEHO DOKUMENTY O DREVE (normy, knihy) sú na čítanie: z nich sa berú fakty so stranou, dokumenty ostávajú u neho a do repa nejdú.
 - 23. 12. VÝKRESY označuje ST01, ST02… – označenie zadáva zvlášť a je predponou názvu. Slovenský okraj je 5 mm dookola.
 - 23. 12. ZOZNAMY (spoje): čo vidí v zozname, chce vedieť na modeli vyznačiť a zmazať.
+- 23. 12. EDITORY (stena, krov): chce na prvý pohľad vidieť, čo sa dá nastaviť a čo je len údaj – preto údaje vľavo a nastavenia vpravo.

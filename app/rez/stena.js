@@ -1,7 +1,7 @@
 // Pohľad na drevenú stenu – jeden z druhov okna Rez (rez.js: posun, priblíženie, výber, ťahanie, klávesy, malý pôdorys). Rám s číslami kusov a kótami ako na výrobnom výkrese, úpravy priamo v ňom.
 //   Pozerá sa zvnútra (stena sa v okne zrkadlí podľa vonkajšej strany). Kóty (model/kotySteny.js): hore osové vzdialenosti stojok a pod nimi svetlé medzery, dole skrátené stojky, otvory a celá dĺžka, vľavo rám a osi priečnikov, vpravo výšky otvorov.
 //   Každý kus, ktorým sa dá hýbať, má bodku (23. 12. používateľ: „mohli by mať body, čím by som ich vedel posúvať“, „daj ich menšie, nech to tam moc neruší“ – drobná, zväčší sa až pod kurzorom): chytiť, posunúť, pustiť; vybraté okno a dvere majú aj šírku, výšku a parapet. Ručné zmeny rámu: model/upravyRamu.js (modrý obrys), otvory: model/otvory.js.
-// Vlastník: tento súbor; zvonka NASTROJE_STENY (tlačidlá v lište rezu), STENA (rovnaké rozhranie ako ostatné druhy v druhy.js, navyše vybraty(x, výber, steny) → (drevo) → je vybraté?, zrkadlo, okraj, kresli, prichyt, popis, zmaz, nastroje, panel – opis v rez.js). Panel: stenaBok.js.
+// Vlastník: tento súbor; zvonka NASTROJE_STENY (tlačidlá v lište rezu), STENA (rovnaké rozhranie ako ostatné druhy v druhy.js, navyše vybraty(x, výber, steny) → (drevo) → je vybraté?, zrkadlo, okraj, kresli, prichyt, popis, zmaz, nastroje, panel, info – opis v rez.js). Panely: vpravo nastavenia stenaBok.js, vľavo údaje info.js.
 import {s} from '../spolocne/ui.js';
 import {siet, kota, kotaZ, text, mm} from './kresba.js';
 import {cislaKusov} from '../model/drevostena.js';
@@ -13,6 +13,7 @@ import {podlaPolohy, zmenOtvor, zmazOtvory, idOtvoru} from '../model/otvory.js';
 import {miesto, potiahni} from '../model/miestoOtvoru.js';
 import {vlozOtvor} from '../prvky/otvor.js';
 import {panelSteny, zvonka} from './stenaBok.js';
+import {infoSteny} from './info.js';
 import {NASTROJE_KUSOV, uchopyKusu, chytKus, zmenaKusu, popisKusu} from './stenaKusy.js';
 import {NASTROJ_VYSTUZ} from './stenaVystuz.js';
 
@@ -117,5 +118,5 @@ export const NASTROJE_STENY = [
 export const STENA = {
   skupiny: [['stojka', 'Stĺpiky'], ['preklad', 'Preklady'], ['nadpriecka', 'Priečky nad otvorom'], ['parapet', 'Parapetné priečky'], ['priecnik', 'Rozpery'], ['vlozka', 'Vložky'], ['diagonala', 'Diagonály'], ['kus', 'Voľné kusy'], ['prah', 'Dolný prah'], ['vrch', 'Horný prah'], ['otvor', 'Okná a dvere']], druhDreva: druh, spodok: x => x.tvar.z0, retaze: () => [[], []],
   zrkadlo, okraj: {hore: 2 * RAD + 230, dole: 3 * RAD + 120, boky: 4 * RAD}, pocet: (x, k) => k === 'otvor' ? (x.p.otvory || []).length : new Set(x.dreva.filter(d => druh(d) === k).map(d => d.kluc)).size,
-  vybraty, kresli, uchopy, prichyt, zmena, popis, zmaz, zmazUchop() {}, nastroje: NASTROJE, panel: panelSteny,
+  vybraty, kresli, uchopy, prichyt, zmena, popis, zmaz, zmazUchop() {}, nastroje: NASTROJE, panel: panelSteny, info: o => infoSteny({...o, vybrate: o.x.dreva.filter(vybraty(o.x, o.vyber, o.vsetky))}),
 };

@@ -74,13 +74,14 @@ app/
     okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
     kontrolaOkno.js         okno kontroly modelu: kolízie a chyby po sekciách, oprava jedným klikom, hranice · chyby.js zber nálezov · strazca.js nová chyba hneď pri kreslení
   rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu, drevenú stenu)
-    stena.js                pohľad na drevenú stenu: rám s kótami a číslami kusov, úpravy stĺpikov a otvorov · stenaBok.js jeho panel s výpisom
+    stena.js                pohľad na drevenú stenu: rám s kótami a číslami kusov, úpravy stĺpikov a otvorov · stenaBok.js jeho nastavenia vpravo
     stenaKusy.js            kreslenie a úchopy prahu, prekladu, priečky, rozpery, diagonály a voľného kusu v pohľade na stenu · stenaKusyBok.js ich panel
     stenaVystuz.js          nástroj Výstuž poľa (jeden klik = celý tvar vzpier) a jeho panel
     osi.js                  osi reziva orezané na vlastné drevo
     tvarPasu.js             tvar celého pásu jedným klikom (rovný, špic, rovina, oblúk; horný aj oblúk)
     sumernost.js            os súmernosti: každá zmena aj na druhej strane (väzník aj priečna väzba)
-    rez.js                  pohľad, nástroje (prút, zrkadliť, meranie), výber · druhy.js úchopy a zmeny modelu · prichytenie.js · kresba.js · bok.js panel · pudorys.js malý pôdorys
+    rez.js                  pohľad, nástroje (prút, zrkadliť, meranie), výber · druhy.js úchopy a zmeny modelu · prichytenie.js · kresba.js · pudorys.js malý pôdorys
+    info.js                 ľavý panel rezu aj steny: len údaje a výpis kusov (klik ich vyberie) · bok.js pravý panel krovu: len nastavenia
   prvky/                    obrazovka ďalších druhov prvkov a úprav (rozhranie v prvky.js): stlp.js · nosnik.js · komin.js · stresneOkno.js · prut.js · otvor.js okno a dvere · strop.js strop, otvor v strope, výlez; vymena.js = riadky výmeny v paneli komína a okna; premeny.js Posunúť, Kopírovať, Zrkadliť, Otočiť · poCiare.js Predĺžiť, Odsadiť, Rozdeliť · meranie.js
   model/                    ── MODEL (čisté výpočty v mm, bez kreslenia)
     rovina.js               rovinná geometria (priesečník, vypuklosť, orezanie polrovinou)
@@ -219,7 +220,7 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/jadro.test.mjs       39 kontrol servera vrátane útokov (npm test)
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
   test/krov.test.mjs        klasický krov: výpočty, celé strechy bez kolízií, kreslenie v skúšobni (--vypocty = bez prehliadača) · krov-modely.mjs vymyslené domy
-  test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty` · ramovanie.test.mjs druhy rohov, stykov a orámovania, nástroje prah, preklad, priečka · uprava-steny.test.mjs kusy steny v pohľade na ňu
+  test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty` · ramovanie.test.mjs druhy rohov, stykov a orámovania, nástroje prah, preklad, priečka · uprava-steny.test.mjs kusy steny v pohľade na ňu · panely-rezu.test.mjs údaje vľavo, nastavenia vpravo
   test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · murivo.test.mjs murovaný dom · stuzenie.test.mjs latky stuženia · kresby.test.mjs čiary, šrafy, texty · popisy.test.mjs označenie prvkov a miesto popisov · skladby.test.mjs skladby · uprava-steny.test.mjs priečniky, diagonály a úprava steny v 3D · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · ponuky.test.mjs rýchle kreslenie krovu (rad, valba, rovnaké miesta, aj v skúšobni) · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
   test/diagnostika.test.mjs náhodné, opakovateľné ovládanie celej appky ([krokov] [semeno] [behov]); akcie diagnostika-akcie.mjs, vymyslené domy domy.mjs
   test/skusobna.mjs         celá obrazovka zákazky bez prihlásenia a servera (pre testy a snímky) · server.mjs lokálny server jadra

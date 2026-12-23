@@ -279,7 +279,8 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-vypis button.on{background:rgba(255,255,255,.1);color:#fff}
 .rz-vypis b{color:#D9C6A3;font-weight:700}
 .rz-vypis span:last-child{text-align:right}
-.rz-vypis .rz-vypis-n{grid-template-columns:1fr auto;margin-top:6px;color:#8F99A6;font-weight:600}
+.rz-vypis.bez button{grid-template-columns:44px 1fr 54px}
+.rz-vypis .rz-vypis-n,.rz-vypis.bez .rz-vypis-n{grid-template-columns:1fr auto;margin-top:6px;color:#8F99A6;font-weight:600}
 .rz-vypis .rz-vypis-n:first-child{margin-top:0}
 .rz-nosnik,.rz-ine{fill:#8C6A42;stroke:#5C4526}.rz-nosnik.ocel,.rz-ine.ocel{fill:#5E6F84;stroke:#3D4A5A}.rz-nosnik.beton,.rz-ine.beton{fill:#6E7173;stroke:#4A4D4F}
 .rz-ine{pointer-events:none}.rz-ine.tehla{fill:rgba(154,99,81,.45);stroke:#9A6351}.rz-ine.sklo{fill:rgba(95,147,204,.45);stroke:#86B2E3}.rz-ine.vedla{fill:none;stroke:#5C4527}
@@ -384,6 +385,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-lista .zd-panel{width:auto;display:flex}
 .rz-lista .zd-odd{margin:0 6px}
 .rz-bok{max-height:calc(100% - 226px)!important}
+.rz-info{left:12px;right:auto;max-height:calc(100% - 100px)}
 .rz-dole{position:absolute;right:12px;bottom:12px;width:280px;box-sizing:border-box;padding:10px 16px 12px;border:1px solid rgba(255,255,255,.05);border-radius:14px;background:rgba(10,11,13,.62)}
 .rz-mini header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;color:#E8EEF5;font-size:12px;font-weight:600}
 .rz-mini b{color:#8A96A3;font-weight:600}

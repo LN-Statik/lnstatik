@@ -70,11 +70,11 @@ function castOsadenia(S, typ, pdId) {
 
 // kusy pásov podľa kupovaného reziva; bez zadania sa vyberú samy, dolný pás môže mať celý kus v strede (pri úložnom priestore)
 const sucet = L => L.map(mm).join(' + '), MENO_PASU = {hp: 'Horný pás', dp: 'Dolný pás'};
-export function riadkyKusov(S, x, lenPas = null) {
+export function riadkyKusov(S, x, lenPas = null, sUdajmi = true) {
   const m = S.p.model, D = (x.delenie || deleniePasov(x, m.rezivo)).filter(q => !q.ciapka && (!lenPas || q.pas === lenPas)); if (!D.length) return []; const rozne = [...new Map(D.map(q => [q.pas + [...q.kusy].sort().join(), q])).values()];
   const zmen = (k, v) => S.zmen(M => { let t = M.typy.find(q => q.id === x.typ.id); if (!t) M.typy.push(t = JSON.parse(JSON.stringify(x.typ))); if (v) t[k] = v; else delete t[k]; });
-  return [cast('Kusy reziva'), ...rozne.map(q => hodnota(MENO_PASU[q.pas], sucet(q.kusy))), ...(D.some(q => q.pas === 'dp') ? [seg('Dolný pás', x.typ.sd === 'stred' ? 'stred' : Array.isArray(x.typ.sd) ? 'vlastne' : 'auto', [['auto', 'Od kraja'], ['stred', 'Stred celý', 'celý kus v strede pásu – bez plechu v strede rozpätia']], v => zmen('sd', v === 'stred' ? 'stred' : null), 'data-kusy')] : []),
-    ...['hp', 'dp'].filter(p => Array.isArray(x.typ[p === 'hp' ? 'sh' : 'sd']) && D.some(q => q.pas === p)).map(p => tlacidlo(MENO_PASU[p] + ' – delenie automaticky', 'data-kusy-auto', () => zmen(p === 'hp' ? 'sh' : 'sd', null)))];
+  const R = [...(sUdajmi ? rozne.map(q => hodnota(MENO_PASU[q.pas], sucet(q.kusy))) : []), ...(D.some(q => q.pas === 'dp') ? [seg('Dolný pás', x.typ.sd === 'stred' ? 'stred' : Array.isArray(x.typ.sd) ? 'vlastne' : 'auto', [['auto', 'Od kraja'], ['stred', 'Stred celý', 'celý kus v strede pásu – bez plechu v strede rozpätia']], v => zmen('sd', v === 'stred' ? 'stred' : null), 'data-kusy')] : []),
+    ...['hp', 'dp'].filter(p => Array.isArray(x.typ[p === 'hp' ? 'sh' : 'sd']) && D.some(q => q.pas === p)).map(p => tlacidlo(MENO_PASU[p] + ' – delenie automaticky', 'data-kusy-auto', () => zmen(p === 'hp' ? 'sh' : 'sd', null)))]; return R.length ? [cast('Kusy reziva'), ...R] : [];
 }
 // prepravná výška (nastavuje sa v okne Sklad): vyšší väzník appka ponúkne rozdeliť (sama nič nedelí); pod čiapku ponúkne rezivá
 function castPrepravy(S, x) {
