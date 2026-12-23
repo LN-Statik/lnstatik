@@ -6,8 +6,12 @@ export const rovnomerne = ([a, b], n) => Array.from({length: n}, (_, i) => n ===
 export function zjednot(U, m = 5) { const out = []; for (const [a, b] of U.slice().sort((x, y) => x[0] - y[0])) { const z = out[out.length - 1]; if (z && a <= z[1] + m) z[1] = Math.max(z[1], b); else out.push([a, b]); } return out; }
 // polia úseku medzi prekážkami: [od, do, je pri konci celého radu?]
 function polia([a, b], P, S) { const out = []; let od = a; for (const [x, y] of P) { if (y <= od || x >= b) continue; if (x > od) out.push([od, x, od <= S[0]]); od = Math.max(od, y); } if (od < b) out.push([od, b, b >= S[1] || od <= S[0]]); return out; }
-// z možných miest čo najmenej tak, aby medzi susednými nebolo viac ako po; prvé a posledné vždy
-function redsie(V, po) { if (!V.length) return []; const L = [V[0]]; let i = 0; while (i < V.length - 1) { let j = i + 1; while (j + 1 < V.length && V[j + 1] - V[i] <= po + 1) j++; L.push(V[j]); i = j; } return L; }
+// z možných miest čo najmenej tak, aby medzi susednými nebolo viac ako po (prvé a posledné vždy); z rovnako dobrých to najrovnomernejšie, väčšia medzera radšej v strede – zrkadlený dom má preto zrkadlené aj kotvy
+function redsie(V, po) {
+  const n = V.length; if (n < 3) return V.slice(); const stred = (V[0] + V[n - 1]) / 2, pol = (V[n - 1] - V[0]) / 2, C = [0], z = [-1];
+  for (let i = 1; i < n; i++) { C[i] = Infinity; for (let j = i - 1; j >= 0; j--) { const d = V[i] - V[j]; if (d > po + 1 && j < i - 1) break; const c = C[j] + 1e12 + d * d * (1 + 0.1 * Math.abs((V[i] + V[j]) / 2 - stred) / pol); if (c < C[i]) { C[i] = c; z[i] = j; } } }
+  const L = []; for (let i = n - 1; i >= 0; i = z[i]) L.unshift(V[i]); return L;
+}
 export function polohy({useky, prekazky = [], rad, bez = [], navyse = []}) {
   const U = zjednot(useky), P = zjednot(prekazky, 0), S = [U[0][0], U[U.length - 1][1]], kratke = [], L = [];
   for (const [a, b] of U) { const F = polia([a, b], P, S); if (b - a < KRATKY && U.length > 1) { const f = F.filter(q => q[1] - q[0] >= UZKE).sort((x, y) => y[1] - y[0] - x[1] + x[0])[0]; if (f) kratke.push((f[0] + f[1]) / 2); continue; }

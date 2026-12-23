@@ -2,7 +2,7 @@
 //   detail {kod, n (názov), v ('h' hore · 'd' dole · 'hd' dole aj hore · '' – výplň značky), tvar ('bod' | 'dlzka' | 'vyska'), naco: [[miesto (miesta.js: druh), výška dotyku, koniec?, poradie?]…] (kam patrí; koniec true = len keď tam prvé drevo končí, false = len keď ide ďalej, 'celo' | 'bok' | 'hore' = len pri takom styku; pri viacerých detailoch platí prvý, ktorý tam sadne; poradie 2 = až keď bežný nesadne), kov: [časť…], rad? {po (najväčší rozostup), od (od konca)}, radNa? {miesto: rad} (iný rozostup na inom mieste), vl? (vlastný alebo zmenený v tejto zákazke)}
 //   časť {t (tvar – diely.js), d (diel), n (počet), v? (výška), ako? (skrutka: 'bok' šikmo z boku · 'zhora' · 'rovno' cez jedno drevo do druhého), s? [[diel, počet na jeden kus]…] (klince, podložky)}
 //   V projekte sú len zmenené a vlastné detaily (model.detaily) – ostatné sú tu.
-// Vlastník: tento súbor; zvonka STANDARD, SKUPINY, vsetky(m) → [detail], detail(m, kod), obsah(d) → [[diel, počet]…], popisObsahu(d), dalsieCislo(m, pismeno), kodPre(m, d), rovnaky(m, d) → kód detailu s rovnakým obsahom, pridaj(m, d) → kód, zmen(m, kod, fn), platneDetaily(L).
+// Vlastník: tento súbor; zvonka STANDARD, SKUPINY, vsetky(m) → [detail], detail(m, kod), obsah(d) → [[diel, počet]…], popisObsahu(d), dalsieCislo(m, pismeno), kodPre(m, d), rovnaky(m, d) → kód detailu s rovnakým obsahom, pridaj(m, d) → kód, zmen(m, kod, fn) (obsah kódu v celej zákazke), variant(m, kod, fn) → kód (len pre vybraté spoje), platneDetaily(L).
 import {DIELY, diel} from './diely.js';
 
 export const SKUPINY = [['A', 'Kotvenie'], ['B', 'Skrutky'], ['C', 'Pás'], ['D', 'Uholníky'], ['E', 'Krokvová spojka'], ['F', 'Zavetrenie'], ['G', 'Čiapka'], ['H', 'Strmeň a pätka'], ['I', 'Ostatné']];
@@ -66,6 +66,9 @@ export function zmen(m, kod, fn) { let d = (m.detaily || []).find(q => q.kod ===
 
 const cele = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, TVARY = new Set(['uholnik', 'spojka', 'strmen', 'pas', 'patka', 'skrutka', 'kotva', 'svornik']);
 const cast = k => k && TVARY.has(k.t) && DIELY.has(k.d) && cele(k.n, 1, 99) ? {t: k.t, d: k.d, n: k.n, ...(['h', 'd', 'hd'].includes(k.v) ? {v: k.v} : {}), ...(['bok', 'zhora', 'rovno'].includes(k.ako) ? {ako: k.ako} : {}), ...(Array.isArray(k.s) ? {s: k.s.filter(q => Array.isArray(q) && DIELY.has(q[0]) && cele(q[1], 0, 200)).map(q => [q[0], q[1]])} : {})} : null;
+// vybraté spoje dostanú iný obsah: keď taký detail už je, jeho kód, inak ďalšie číslo v rodine
+export function variant(m, kod, fn) { const d = kopia(detail(m, kod)); delete d.vl; fn(d); const uz = rovnaky(m, {...d, kod: ''}); return uz || pridaj(m, d); }
+
 const rad = r => ({po: r && r.po >= 100 && r.po <= 2e4 ? r.po : 1000, od: r && r.od >= 0 && r.od <= 5000 ? r.od : 200});
 // kontrola pri otvorení projektu: nezmyselný detail sa zahodí, chýbajúce sa doplní
 export function platneDetaily(L) {

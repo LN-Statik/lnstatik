@@ -22,10 +22,10 @@ const lahke = g => { const {id, druh, popis, kl, k, c, o, u, konci, vys, uhol, s
 export function vytvorVypocet() {
   let X = null;      // posledný spočítaný model: {m, C, M (miesta), podla (kľúč dvojice → miesta), id (id → miesto), spoje (id → {sp, g})}
   // miesto spoja: presne tie drevá → dotyk ručne vybratých driev → rovnaký druh miesta presne tam, kde bol (rozdelená stena, znova nakreslený väzník) → nič
-  function kde(sp) {
+  function kde(sp, inde = true) {
     const R = sp.k, chybaju = R.filter(r => !X.C.podla.has(r)), presne = X.podla.get(kluc(R)) || X.M.filter(g => g.k.length > R.length && R.every(r => g.k.includes(r))); if (presne.length) return {g: najblizsie(presne, sp.b)};
     const D = chybaju.length ? [] : rucne(R, sp.b); if (D.length) return {g: {...miestoZDotykov(D), k: R, id: R.join('|')}};
-    const L = sp.b ? X.M.filter(g => R.some(r => g.k.includes(r)) && (sp.n ? g.druh === sp.n : R.includes(g.k[0])) && !g.tiche && !g.dl && daleko(g, sp.b) < TU) : []; return L.length ? {g: najblizsie(L, sp.b)} : {preco: !chybaju.length ? 'drevá sa nedotýkajú' : chybaju.length < R.length ? 'jedno z driev už nie je' : 'drevá už nie sú'};
+    const ostali = R.filter(r => !chybaju.includes(r)), L = inde && sp.b ? X.M.filter(g => g.k.length === R.length && !g.tiche && !g.dl && (!sp.n || g.druh === sp.n) && (chybaju.length ? ostali.length && ostali.every(r => g.k.includes(r)) : R.some(r => g.k.includes(r))) && daleko(g, sp.b) < TU) : []; return L.length ? {g: najblizsie(L, sp.b)} : {preco: !chybaju.length ? 'drevá sa nedotýkajú' : chybaju.length < R.length ? 'jedno z driev už nie je' : 'drevá už nie sú'};
   }
   const ma = (k, r) => k.jed === r || k.id === r || k.ref === r;
   function rucne(R, b) {
@@ -48,7 +48,7 @@ export function vytvorVypocet() {
   // cieľ = id miesta alebo spoja (spoj si nesie stranu a rozostup)
   const ciel = id => { const s = X.spoje.get(id); return s ? s : {g: X.id.get(id), sp: {}}; };
   const skus = ({ciele, detail}) => ciele.map(id => { const {g, sp} = ciel(id), d = typeof detail === 'string' ? najdiDetail(X.m, detail) : detail; return {id, ...(g && d ? osadenie(g, d, sp) : {diely: [], n: 1, preco: d ? 'drevá sa nedotýkajú' : 'detail nepoznám'})}; });
-  function miesto({k, b, detail, s}) { const {g, preco} = kde({k, b}); if (!g) return {miesto: null, preco}; const d = typeof detail === 'string' ? najdiDetail(X.m, detail) : detail; return {miesto: lahke(g), ...(d ? osadenie(g, d, {s}) : {preco: ''})}; }
+  function miesto({k, b, detail, s}) { const {g, preco} = kde({k, b}, false); if (!g) return {miesto: null, preco}; const d = typeof detail === 'string' ? najdiDetail(X.m, detail) : detail; return {miesto: lahke(g), ...(d ? osadenie(g, d, {s}) : {preco: ''})}; }
   function velkosti({ciel: id, detail}) { const {g, sp} = ciel(id); if (!g) return []; const [k, ...ine] = detail.kov; return (VYBER[diel(k.d).t] || []).map(d => ({d, preco: osadenie(g, {...detail, kov: [{...k, d}, ...ine]}, sp).preco})); }
   return {prepocitaj, skus, miesto, velkosti, meno: menoKusu};
 }

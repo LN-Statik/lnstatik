@@ -45,8 +45,8 @@ const poOsi = (o, {P, u}) => { const T = [0, 1].flatMap(i => [0, 1].map(j => (o[
 // prah pod dverami sa vyreže – kotva tam nesmie prísť
 const bezDveri = (U, dvere) => dvere.reduce((L, [a, b]) => L.flatMap(([c, d]) => [[c, Math.min(d, a)], [Math.max(c, b), d]].filter(([x, y]) => y - x > 1)), U);
 function radom(g, det, C, spoj) {
-  const {nosny} = g.dl, r = radSpoja(det, g, spoj), z = g.o[2][1], pom = nosny.skup === 'POM', L = nosny.skup === 'DS' && nosny.jed === g.k[0] ? (C.podla.get(nosny.id) || []).filter(k => k.zvisly && k.o[2][0] < z + 150 && k.o[2][1] > z + 150).map(k => k.o) : pom ? (C.pri.get(nosny.id) || []).filter(d => d.b.id === nosny.id && d.a.skup !== 'POM').map(d => d.o) : [];
-  return polohy({useky: bezDveri(g.D.map(d => poOsi(d.o, g.dl)), nosny.dvere || []), prekazky: L.map(o => poOsi(o, g.dl)), rad: r, bez: r.bez, navyse: r.navyse});
+  const {nosny, P, u} = g.dl, naOs = q => (q[0] - P[0]) * u[0] + (q[1] - P[1]) * u[1], r = radSpoja(det, g, spoj), z = g.o[2][1], pom = nosny.skup === 'POM', L = nosny.skup === 'DS' && nosny.jed === g.k[0] ? (C.podla.get(nosny.id) || []).filter(k => k.zvisly && k.o[2][0] < z + 150 && k.o[2][1] > z + 150).map(k => k.o) : pom ? (C.pri.get(nosny.id) || []).filter(d => d.b.id === nosny.id && d.a.skup !== 'POM').map(d => d.o) : [];
+  return polohy({useky: bezDveri(g.D.map(d => poOsi(d.o, g.dl)), nosny.dvere || []), prekazky: L.map(o => poOsi(o, g.dl)), rad: r, bez: r.bez.map(naOs), navyse: r.navyse.map(naOs)});
 }
 // bod dotyku vo vzdialenosti s po dĺžke: v strede styku naprieč, pri zvislom styku v strede spoločnej výšky
 function bodNa(g, s) {
@@ -61,6 +61,6 @@ export function osad(g, det, C, spoj = {}) {
   if (dl) for (const s of dl) { const x = bodNa(g, s); if (!x) continue; body.push(x.q.map(v => Math.round(v * 10) / 10)); for (const k of det.kov) daj(situacia(g, [x.d], C, spoj, x.q), k, k.n); }
   else for (const k of det.kov) { const P = dvojice(g), N = k.t === 'svornik' ? P.map((_, i) => i ? 0 : k.n) : deleno(k.n, P.length);
     P.forEach((p, i) => { const v = k.v || det.v || '', U = v === 'hd' ? ['d', 'h'].map(q => [q, uroven(p, q)]) : [[v, uroven(p, v)]], jedna = U.length > 1 && U[0][1] === U[1][1] ? [U[0]] : U, M = deleno(N[i], jedna.length);
-      jedna.forEach(([q, D], j) => { if (!M[j]) return; if (!D.length) { zle.push((q === 'h' ? 'hore' : 'dole') + ' sa nedotýkajú'); return; } const S = situacia(p, D, C, spoj); if (det.tvar === 'vyska' && p.z) S.body = rovnomerne([p.z[0] + OD_KRAJA, p.z[1] - OD_KRAJA], M[j]).map(z => [S.c[0], S.c[1], z]); daj(S, k, M[j]); }); }); }
+      jedna.forEach(([q, D], j) => { if (!M[j]) return; if (!D.length) { zle.push((q === 'h' ? 'hore' : 'dole') + ' sa nedotýkajú'); return; } const S = situacia(p, D, C, spoj); if (p !== g) S.vsetky = S.K.filter(x => g.k.some(r => patri(x, r))); if (det.tvar === 'vyska' && p.z) S.body = rovnomerne([p.z[0] + OD_KRAJA, p.z[1] - OD_KRAJA], M[j]).map(z => [S.c[0], S.c[1], z]); daj(S, k, M[j]); }); }); }
   return {diely: vysl, n: dl ? dl.length : 1, ...(dl ? {s: dl.map(Math.round), body} : {}), preco: dl && !dl.length ? 'na toto miesto sa kotva nezmestí' : zle[0] || ''};
 }
