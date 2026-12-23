@@ -22,7 +22,8 @@ export function stlpecSpojov({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP}) 
   function vezmi(kod) { const ids = vybrateSpoje(); if (ids.length && SP.vymen(ids, kod)) return; if (vRuke() === kod) return K.nastroj('vyber'); K.nastav(M => Object.assign(M.spoj, {kod, novy: null, s: null, rad: null, pri: null})); K.nastroj('spoj'); }
   // vyznačiť všetky spoje druhu na podlaží; pridat = k už vyznačeným (druhý raz ich odoberie)
   function vyznac(ids, pridat) { const V = vybrateSpoje(), je = ids.every(id => V.includes(id)); K.nastroj('vyber'); K.vyber(pridat ? je ? V.filter(id => !ids.includes(id)) : [...new Set([...V, ...ids])] : je && V.length === ids.length ? [] : ids); }
-  function zmazVsetky(d, p) { K.nastroj('vyber'); K.vyber([]); SP.zmaz(p.ids); K.hlas('Zmazané: ' + p.n + ' × ' + d.n + '.', {n: 'Vrátiť', fn: () => S.spat()}); }
+  let mazane = 0;      // ďalší druh sa po zmazaní posunie pod myš – dvojklik na kôš preto nezmaže aj ten
+  function zmazVsetky(d, p) { const t = performance.now(); if (t - mazane < 600) return; mazane = t; K.nastroj('vyber'); K.vyber([]); SP.zmaz(p.ids); K.hlas('Zmazané: ' + p.n + ' × ' + d.n + '.', {n: 'Vrátiť', fn: () => S.spat()}); }
   function riadok(d, p, cislo, vyb) {      // vyb = kódy vybratých spojov; vezme ho klik kdekoľvek v riadku (okrem počtov a koša)
     const ids = p ? p.ids : [];
     return h('div', {trieda: 'spj-r' + (vRuke() === d.kod || vyb.has(d.kod) && vyb.size === 1 ? ' on' : vyb.has(d.kod) ? ' vyb' : ''), 'data-kod': d.kod, onclick: ev => { if (ev.target.closest('.spj-pocet,.spj-plus,.spj-kos')) return; if ((ev.ctrlKey || ev.metaKey) && ids.length) vyznac(ids, true); else vezmi(d.kod); }},
