@@ -10,7 +10,8 @@ import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
 import {kruhZ3} from '../model/kresbaTvary.js';
 import {odcitaj, priesecnik} from '../model/rovina.js';
-import {plochyStrechy, hranyRovin} from '../model/strecha.js';
+import {plochyStrechy} from '../model/strecha.js';
+import {hranyRovin} from '../model/hranyStrechy.js';
 import {JE_KROV} from '../model/dreva.js';
 import {UI} from '../prvky/prvky.js';
 

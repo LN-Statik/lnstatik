@@ -1,7 +1,7 @@
 // Pôdorys podlažia ako výkres: pohľad zhora (všetko, čo na podlaží je – nižšie zakryté vyšším), alebo vodorovný rez vo výške rez (mm nad podlahou): rezané kusy hrubo, nižšie tenko, vyššie len obrys čiarkovane (pohľad to zapína zvlášť).
 // Vlastník: tento súbor (čistý výpočet); zvonka podorys(Z, {pd, rez}) → geometria pohľadu (zdroj.js).
 import {obrys} from '../obrys.js';
-import {hranyRovin} from '../strecha.js';
+import {hranyRovin} from '../hranyStrechy.js';
 import {podorysDreva} from '../dreva.js';
 import {jeKresba, druhKresby, ciaryKresby} from '../kresba.js';
 import {odcitaj, skalar, plus} from '../rovina.js';

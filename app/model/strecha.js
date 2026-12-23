@@ -5,9 +5,8 @@
 // Plochy sú vypuklé kúsky (jedna rovina môže mať viac kúskov – spoločný obrys ich spojí); každý nesie svoju rovinu rov = [a, b, c] (z = a·x + b·y + c).
 // Hrana: d = 'sklon' | 'stit' | 'polvalba' (rovina len po výšku pv nad odkvapom, vyššie štít); predvolene valba (všetky hrany sklon).
 // Vlastník: tento súbor; zvonka obrysStrechy(body) (poradie proti smeru hodín), plochyStrechy(strecha, z0) → {plochy:[{hrana, body:[[x,y,z]…], rov}], obrys} alebo {chyba};
-//   plochy ako časti: idPlochy, jePlocha, rozlozPlochu, idyPloch, zmazPlochy; uprat(strecha, povodneBody?) = zbytočné body obrysu preč; hranyRovin(plochy) → [[[x, y, z], [x, y, z]]…] (odkvap, hrebeň, nárožia, úžľabia).
+//   plochy ako časti: idPlochy, jePlocha, rozlozPlochu, idyPloch, zmazPlochy; uprat(strecha, povodneBody?) = zbytočné body obrysu preč.
 import {odcitaj, jednotkovy, kolmy, plus, skalar, plocha, vektorovy, priesecnik, orez} from './rovina.js';
-import {obrys} from './obrys.js';
 
 const EPS = 0.5, ROVNO = 1e-3, MAX_KRIDEL = 32;      // ROVNO: rozdiel výšok, pod ktorým sú dve roviny „rovnako vysoko“ (malý, inak vzniknú prúžky cez hrany)
 export const POLVALBA = 1000;      // predvolená výška polvalby nad odkvapom (mm)
@@ -50,13 +49,6 @@ export function plochyStrechy(s, z0) {
       if (R.length >= 3 && plocha(R) > 1) kusy = rozdiel(kusy, R); } });
     for (const P of kusy.map(zjednodus).filter(hrube)) plochy.push({hrana: f.hrana, rov: rov[f.hrana], body: P.map(p => [p[0], p[1], vyska(rov[f.hrana], p)])}); }));
   return {plochy, obrys: O.slice(1).concat([O[0]])};      // obrys[i] = koniec hrany i
-}
-
-// hrany strešných rovín (kúsky jednej roviny spolu, každá hrana raz) s výškou v koncoch
-export function hranyRovin(plochy) {
-  const G = new Map(), out = new Map(); for (const f of plochy) (G.get(f.hrana) || G.set(f.hrana, []).get(f.hrana)).push(f);
-  for (const F of G.values()) obrys(F.map(f => f.body.map(p => [p[0], p[1]]))).forEach((o, i) => o.hrany.forEach(H => { const [a, b, c] = F[i].rov, V = H.map(q => [Math.round(q[0]), Math.round(q[1]), a * q[0] + b * q[1] + c]); out.set(V.map(q => q[0] + ',' + q[1]).sort().join(), V); }));
-  return [...out.values()];
 }
 
 // plocha strechy ako samostatne vyberateľná časť (21. 12. používateľ: „kliknem na plochu a bude tam výber“): id = strecha:p<hrana>
