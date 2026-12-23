@@ -59,8 +59,9 @@ export function hreben(prvky, typy, podlazia, p) { const R = rezyNad(p, typVazni
 // výška strešnej roviny (v mieste 0), pri ktorej krokva sedí na pomúrnici (vrch zp, vonkajší okraj sp) so zárezom typu; do rohu steny (vrch zs, okraj ss) nesmie – zárez sa zmenší, najviac na nulu (22. 12. používateľ: „kolízia so stenou je tiež kolízia“)
 export function vyskaNaPomurnici(typ, k, zp, sp, zs, ss) { const h = typ.kv * Math.hypot(1, k), v = zp - typ.zarez + h - k * sp; return Math.max(v, Math.min(v + typ.zarez, zs + h - k * ss)); }
 // výška odkvapu nad stenou (dz), pri ktorej majú krokvy na pomúrnici práve zárez typu; najvyššia zo všetkých šikmých hrán, null = pod strechou nie je stena
-export function osadenie(prvky, typ, podlazia, r) {
-  const Pk = podklady(prvky, podlazia), O = Pk.opory(Pk.pd(r.pd).id), z0 = Pk.pd(r.pd).z + Pk.pd(r.pd).h; let dz = null;
+const spolocne = r => r.hrany.some(x => x.d !== 'stit' && !x.z) ? {...r, hrany: r.hrany.map(x => x.z ? {...x, d: 'stit'} : x)} : r;      // strana s vlastnou výškou (hrana.z) sa osádza zvlášť od svojej steny, spoločnú výšku určujú ostatné
+export function osadenie(prvky, typ, podlazia, strecha) {
+  const r = spolocne(strecha), Pk = podklady(prvky, podlazia), O = Pk.opory(Pk.pd(r.pd).id), z0 = Pk.pd(r.pd).z + Pk.pd(r.pd).h; let dz = null;
   r.body.forEach((A, i) => { const B = r.body[(i + 1) % r.body.length], x = r.hrany[i]; if (!x || x.d === 'stit') return; const k = Math.tan(x.u * Math.PI / 180), dnu = kolmy(jednotkovy(odcitaj(B, A)));
     for (const f of [0.3, 0.5, 0.7]) { const P = plus(A, odcitaj(B, A), f), R = O.map(o => [rozsah(P, dnu, -600, 1500, o.B), o.z, rozsah(P, dnu, -600, 1500, o.stena), o.drevena ? -Infinity : o.zs]).filter(q => q[0] && q[0][1] - q[0][0] > 1).sort((a, b) => a[0][0] - b[0][0])[0]; if (!R) continue;
       const v = vyskaNaPomurnici(typ, k, R[1], R[0][0], R[3], R[2] ? R[2][0] : R[0][0]) - z0;

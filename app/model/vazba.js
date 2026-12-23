@@ -17,7 +17,7 @@ import {orezKonca} from './konceKrokiev.js';
 import {castiVazby, tramVazby} from './castiVazby.js';
 import {prerus} from './vymena.js';
 
-const BEZ_STRECHY = {chyba: 'Nad väzbou nie je strešná rovina.'}, ROVNO = 1e-6;
+const BEZ_STRECHY = {chyba: 'Nad väzbou nie je strešná rovina.'}, ROVNO = 1e-6, KUSOK = 200, NAJKRATSIA = 100;      // mm: kratší kus za hrebeňom neunesie nárožnú ani úžľabnú; kratší zvyšok po orezaní nie je krokva
 export const osPrvku = p => { const u = jednotkovy(odcitaj(p.b, p.a)); return {u, n: kolmy(u), L: dlzka(odcitaj(p.b, p.a))}; };
 export const obdlznik = (P, u, n, od, po, k) => [plus(plus(P, u, od), n, -k), plus(plus(P, u, po), n, -k), plus(plus(P, u, po), n, k), plus(plus(P, u, od), n, k)];
 // výška strechy (horná hrana) a spodok krokvy v bode s; úseky U = [od, do, sklon, posun]
@@ -38,9 +38,10 @@ export function zakladVazby(p, typ, Pk) {
   const S0 = U[0][0], S1 = U[U.length - 1][1], stred = plus(p.a, u, (S0 + S1) / 2), ukosy = [0, 1].flatMap(i => smery[i] ? [rovinaRezu(i ? p.b : p.a, smery[i], stred)] : okr.rezy[i]);
   const steny = Pk.opory(nad.pd, true).map(o => naCiare(p.a, u, S0, S1, o, siroko)).filter(Boolean).sort((a, b) => a.s0 - b.s0), kraje = steny.length > 1 ? [steny[0], steny[steny.length - 1]] : null, zS = Pk.pd(p.pd).z + Pk.pd(p.pd).h;
   const useky = U.filter(x => Math.abs(x[2]) > ROVNO); if (!useky.length) return {...zaklad, chyba: 'V smere väzby strecha nestúpa – krokvy tu nevzniknú.'};
-  // súvislé behy krokiev (dvojica v hrebeni je jeden) – cez ne ostatné krokvy neprejdú
-  const behy = []; for (const x of useky) { const b = behy[behy.length - 1]; if (b && Math.abs(b[1] - x[0]) < EPS) b[1] = x[1]; else behy.push([x[0], x[1]]); }
-  const z = {...zaklad, nad, U, S0, S1, smery, ukosy, kratka, siroko, steny, kraje, zS, useky, behy, naKraji: [S0, S1].map(s => naObryse(plus(p.a, u, s), nad.obrys))}; z.tram = tramVazby(z); return z;
+  // súvislé behy krokiev (dvojica v hrebeni je jeden) – cez ne ostatné krokvy neprejdú. Tesne vedľa vrcholu strechy (hrebeň, nárožie a úžľabie v jednom bode) ostane za hrebeňom len kúsok: krokva tam akoby končila a nárožná s úžľabnou idú celé
+  const dotyk = useky.map((x, i) => i > 0 && x[0] - useky[i - 1][1] < EPS).concat(false), kusok = useky.map((x, i) => x[1] - x[0] < KUSOK && !(dotyk[i] && dotyk[i + 1])), spolu = dotyk.map((d, i) => d && !kusok[i - 1] && !kusok[i]);
+  const behy = []; useky.forEach((x, i) => { if (spolu[i]) behy[behy.length - 1][1] = x[1]; else behy.push([x[0], x[1]]); });
+  const z = {...zaklad, nad, U, S0, S1, smery, ukosy, kratka, siroko, steny, kraje, zS, useky, dotyk, spolu, behy, naKraji: [S0, S1].map(s => naObryse(plus(p.a, u, s), nad.obrys))}; z.tram = tramVazby(z); return z;
 }
 
 // krokva v úseku [a, b] strechy z = k·s + q: spodná hrana je v miestach podpôr zdvihnutá (zárez)
@@ -65,9 +66,9 @@ export function tvarVazby(z, vaznice, cleny, otvory) {
   const nadStenou = z.siroko ? steny.filter(o => o.pom).map(o => ({...o, s0: o.w0, s1: o.w1, z: o.zs})) : [], opory = steny.concat(V, nadStenou).filter(o => zarez(o) <= najviac(o));
   const casti = [], pridaj = (meno, B, k0, k1, navyse = null) => { if (B.length >= 3 && Math.abs(plocha(B)) > 100) casti.push({meno, B, k0, k1, P: p.a, u, n, ...(meno === 'krokva' && ukosy.length ? {rezy: ukosy} : {}), ...navyse}); };
   let konce = [S0, S1];
-  const K = useky.map((x, i) => { let [a, b, k, q] = x, opreta = false; const rezy = [], pred1 = useky[i - 1], za = useky[i + 1], spolu = [pred1 && Math.abs(pred1[1] - a) < EPS, za && Math.abs(za[0] - b) < EPS], kraj = [a === S0, b === S1];
-    for (const [j, s, von] of z.kratka && !z.siroko ? [] : [[0, a, -1], [1, b, 1]]) { if (kraj[j] && z.smery[j]) continue; const rezim = spolu[j] ? 'hreben' : kraj[j] && z.naKraji[j] ? 'okraj' : null, r = orezKonca(z, s, von, (a + b) / 2, cleny, rezim); if (!r) continue; if (r.prazdna) return null; if (j) b = r.s; else a = r.s; rezy.push(...r.rezy); if (kraj[j]) konce[j] = r.s; if (!rezim && (k > 0) === !j) opreta = true; }
-    return {a, b, k, q, rezy, spolu, i, opreta}; }).filter(Boolean);      // opretá = dolný koniec leží na inej krokve (úžľabnej)
+  const K = useky.map((x, i) => { let [a, b, k, q] = x, opreta = false; const rezy = [], spolu = [z.spolu[i], z.spolu[i + 1]], kraj = [a === S0, b === S1];
+    for (const [j, s, von] of z.kratka && !z.siroko ? [] : [[0, a, -1], [1, b, 1]]) { if (kraj[j] && z.smery[j]) continue; const rezim = spolu[j] ? 'hreben' : z.dotyk[i + j] || kraj[j] && z.naKraji[j] ? 'okraj' : null, r = orezKonca(z, s, von, (a + b) / 2, cleny, rezim); if (!r) continue; if (r.prazdna) return null; if (j) b = r.s; else a = r.s; rezy.push(...r.rezy); if (kraj[j]) konce[j] = r.s; if (!rezim && (k > 0) === !j) opreta = true; }
+    return rezy.length && b - a < NAJKRATSIA ? null : {a, b, k, q, rezy, spolu, i, opreta}; }).filter(Boolean);      // opretá = dolný koniec leží na inej krokve (úžľabnej)
   if (!K.length) return {chyba: 'Krokva tu nemá miesto – celá by bola v nárožnej alebo úžľabnej krokve.'};
   // hrebeň: krokvy z bokov väznice, ktorá v ňom leží, alebo preplátovanie
   const vHrebeni = s => V.find(v => v.s0 <= s + EPS && v.s1 >= s - EPS), susedia = K.slice(1).map((x, i) => [K[i], x]).filter(([l, r]) => l.spolu[1] && l.i + 1 === r.i && l.k > 0 && r.k < 0);

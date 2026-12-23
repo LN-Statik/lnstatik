@@ -2,7 +2,7 @@
 import {dom, domPodla, krov, vaznica, kopia, dreva, kol, kontrola, rad, hrana, vsetkyHrany, KAM, STARE, odtlacok} from './krov-modely.mjs';
 import {platneTypy, drevaModelu} from '../../app/model/dreva.js';
 import {prienikyVnutri} from '../../app/model/kolizie.js';
-import {dosadnutie, TYP_KROVU} from '../../app/model/krov.js';
+import {dosadnutie, osadenie, TYP_KROVU} from '../../app/model/krov.js';
 import {hore, spodok} from '../../app/model/vazba.js';
 import {vzorRadu, zadajRad, zalozPlnu} from '../../app/model/plneVazby.js';
 import {rozmerDreva, vykazReziva} from '../../app/model/vykaz.js';
@@ -86,6 +86,9 @@ const cele = (n, m) => { const K = kol(m), L = kontrola(m), Z = chybne(m); chk(n
   for (let o = 0; o < 900; o += 75) { const [W, H, a, b] = o % 150 ? [12000, 14000, 7000, 8000] : [11000, 13000, 7000, 7000], L = domPodla([[0, 0], [W, 0], [W, b], [a, b], [a, H], [0, H]], 38); vsetkyHrany(L); rad(L, {roz: 900}, [450 + o, 0], [450 + o, b], [W - 400, 3000]); rad(L, {roz: 900}, [0, H - 400 - o], [a, H - 400 - o], [3000, 450]); rad(L, KR, [W, 450], [W - 400, 450], [1000, b - 400]); rad(L, KR, [450, H], [450, H - 400], [a - 400, 3000]); skus('L ' + o, L);
     const [V, S] = o % 150 ? [11700, 7700] : [8000, 7950], q = dom(V, S, 'ssss', 38); vsetkyHrany(q); for (const y of [0, S]) rad(q, KR, [100 + o, y], [100 + o, y ? y - 400 : 400], [V - 100, 3000]); for (const x of [0, V]) rad(q, KR, [x, 100 + o], [x ? x - 400 : 400, 100 + o], [3000, S - 100]); skus('valba ' + o, q); }
   chk('L a valba pri dvanástich posunoch radu: vždy bez kolízie a bez viet', !zle.length, zle.slice(0, 3));
+  zle.length = 0; const L7 = (w, x, os = 0) => { const L = domPodla([[0, 0], [11000, 0], [11000, 7000], [w, 7000], [w, 13000], [0, 13000]], 38); vsetkyHrany(L); L.prvky.push(krov('kx', ...[0, os ? 11000 : 7000].map(v => os ? [v, x] : [x, v]))); return L; }, dlzkaKr = d => max(...Sd(d)) - min(...Sd(d));
+  for (const x of [3500, 3501, 3505, 3510, 3511, 3530, 3560, 3600, 3640, 3700, 3710]) { const L = L7(7000, x), V = dreva(L), k = V.find(q => q.p.id === 'kx').dreva, U = V.find(q => q.p.tid === 'UK1').dreva; skus('vrchol ' + x, L); if (k.some(d => dlzkaKr(d) < 100) || x < 3700 && !U.some(d => blizko(max(...Sd(d)), 4949.7, 75))) zle.push([x, k.map(dlzkaKr), U.map(Sd)]); }
+  skus('vrchol, ramená o 10 mm rôzne', L7(7010, 3523)); skus('vrchol, ramená o 10 mm rôzne, naprieč', L7(7010, 3510, 1)); chk('L: krokva po milimetroch vedľa vrcholu – nárožná s úžľabnou idú celé, krokva skončí na ich boku a neostane z nej kúsok', !zle.length, zle.slice(0, 3));
 }
 { // námetkové: jeden ťah = rad s vlastnými dĺžkami, narovnaný po spáde; druhá nárožná na tom istom mieste nevznikne
   const m = dom(11700, 7700, 'ssss', 38); for (const K of [[1500, 1500], [10000, 1500]]) hrana(m, 'NK', K); const ids = rad(m, {pred: 'KR'}, [1000, -150], [950, 950], [10700, 900]), V = dreva(m).filter(x => ids.includes(x.p.id)), L = V.map(x => Math.round(x.tvar.S[1] - x.tvar.S[0]));
@@ -98,6 +101,10 @@ const cele = (n, m) => { const K = kol(m), L = kontrola(m), Z = chybne(m); chk(n
 }
 { // konce väznice: presah za líce štítov ako číslo, po okraj strechy tlačidlom
   const m = dom(10000, 7000), w = vaznica('w1', [500, 2200], [9500, 2200]), x = presahyVaznice(m.prvky, m.podlazia, w); chk('väznica: presah za štít a po okraj strechy', x.steny.join() === '-650,-650' && x.strecha.join() === '-1150,-1150', x); predlz(w, -x.strecha[0], -x.strecha[1]); chk('väznica: po okraj strechy presahuje štít o presah strechy', presahyVaznice(m.prvky, m.podlazia, w).steny.join() === '500,500' && w.a[0] === -650 && w.b[0] === 10650, w);
+}
+{ // strana s vlastnou výškou odkvapu (vyššia stena) nezdvihne celú strechu; sama sa osadí od svojej steny
+  const m = dom(10000, 8000), r = m.prvky.find(p => p.typ === 'strecha'), osad = R => osadenie(m.prvky, m.typy[0], m.podlazia, R), dz = osad(r); m.prvky.find(p => p.id === 's3').v += 400;
+  chk('osadenie: vyššia stena zdvihne strechu, ktorá má jednu výšku', osad(r) === dz + 400, [dz, osad(r)]); r.hrany[2].z = 400; chk('osadenie: strana s vlastnou výškou spoločnú výšku nemení', osad(r) === dz, [dz, osad(r)]); r.hrany[0].z = 1; chk('osadenie: keď majú vlastnú výšku všetky strany, rozhodne najvyššia', osad(r) === dz + 400, osad(r));
 }
 const nosnik = (id, a, b, o = {}) => ({id, typ: 'nosnik', ...KAM, a, b, ...kopia(NOSNIK0), ...o});
 { // nosník: výšky, uloženie v stene, kapsa, dosadnutie stĺpa a krovu
