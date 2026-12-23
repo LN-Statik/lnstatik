@@ -11,7 +11,7 @@ import {navrhPanelu} from '../model/panel.js';
 import {drevaModelu} from '../model/dreva.js';
 import {lenCiste} from '../model/ciste.js';
 import {typVaznika} from '../model/vaznik.js';
-import {pisRozostup} from '../model/rad.js';
+import {medzery, pisRozostup} from '../model/rad.js';
 import {predpona, hrubkaVaznika} from '../model/druhy.js';
 import {noveId} from '../projekt/model.js';
 import {navrhKrovu, typTu, typNastroja, polovicny, rozTu, PREDPONA} from './kreslenieKrovu.js';
@@ -62,12 +62,14 @@ const naCom = (m, p) => { const n = p.typ === 'vaznik' && nosnyPriKonci(m.prvky,
 const PREDLZ = 600, INAK = 700;      // mm: nosný môže byť o toľko ďalej; o toľko sa smie obraz líšiť dĺžkou
 export function ponukaRovnakych(m, ids) {
   const P = m.prvky.filter(p => ids.includes(p.id)); if (!P.length || !PREDPONA[P[0].typ]) return null; const Pk = podklady(m.prvky, m.podlazia), nad = Pk.strechaNad(P[0].pd, P[0].a, smer(P[0]), 0, dlzka(odcitaj(P[0].b, P[0].a))); if (!nad) return null;
-  const naHrane = q => hranyStrechy(nad.plochy).some(h => { const e = odcitaj(h.B, h.A), t = Math.max(0, Math.min(1, skalar(odcitaj(q, h.A), e) / skalar(e, e))); return dlzka(odcitaj(q, plus(h.A, e, t))) < VEDLA; }); if (P.some(p => ['N', 'PN'].includes(predpona(p.tid)) && !naCom(m, p) && !naHrane(p.b))) return null;      // koniec vo vzduchu = kus ešte nie je hotový
-  const prvky = m.prvky.slice(), nove = [], miesta = rovnakeMiesta(nad.r, P); let miest = 0;
-  for (const M of miesta) { const pred = nove.length; M.forEach((l, i) => { if (!l) return; const p = P[i], pr = predpona(p.tid), id = noveId(prvky, PREDPONA[p.typ]), t = m.typy.find(x => x.id === p.tid); if (!t) return; let q = {...JSON.parse(JSON.stringify(p)), id};
+  const H = hranyStrechy(nad.plochy), naHrane = q => H.some(h => { const e = odcitaj(h.B, h.A), t = Math.max(0, Math.min(1, skalar(odcitaj(q, h.A), e) / skalar(e, e))); return dlzka(odcitaj(q, plus(h.A, e, t))) < VEDLA; }); if (P.some(p => ['N', 'PN'].includes(predpona(p.tid)) && !naCom(m, p) && !naHrane(p.b))) return null;      // koniec vo vzduchu = kus ešte nie je hotový
+  // medzi hotové kusy sa nič nevkladá (ani námetky medzi väzníky a krokvičky medzi väzby) a krokva, ktorá končila na nároží, nesmie končiť vo vzduchu; miesto, kam sa z radu nezmestí ani polovica, nie je rovnaké
+  const vedla = P.length > 1 && P[0].typ !== 'panel' ? Math.max(VEDLA, 0.6 * Math.max(...medzery(P))) : VEDLA, stoji = (L, pr, q, w) => [pr, {KR: 'K', N: 'V'}[pr]].some(x => x && uzJe(L, x, q, w)), visi = (p, q) => p.typ === 'krov' && naHrane(p.b) && !naHrane(q.b);
+  const prvky = m.prvky.slice(), nove = [], kde = new Map();
+  for (const M of rovnakeMiesta(nad.r, P)) { const pred = nove.length; M.forEach((l, i) => { if (!l) return; const p = P[i], pr = predpona(p.tid), id = noveId(prvky, PREDPONA[p.typ]), t = m.typy.find(x => x.id === p.tid); if (!t) return; let q = {...JSON.parse(JSON.stringify(p)), id};
       if (p.typ === 'panel') { const N = navrhPanelu({prvky: m.prvky, podlazia: m.podlazia, V: drevaModelu(m.prvky, m.typy, m.podlazia)}, [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2], p.pd, pr); if (N.chyba || Math.abs(N.w - p.w) > PREDLZ) return; Object.assign(q, N); }
       else { delete q.ra; delete q.rb; const n = nosnyPriKonci(m.prvky, m.typy, p, 'b'), dalej = n && (pr === 'N' || pr === 'PN') ? PREDLZ : 0, k = polovicny({prvky, podlazia: m.podlazia}, m.typy, t, l.a, plus(l.b, jednotkovy(odcitaj(l.b, l.a)), dalej), p.pd, null, Pk); if (dalej && k.za == null) return; Object.assign(q, {a: k.a, b: k.b}, k.rb != null ? {rb: k.rb} : {}); if (pr === 'V') Object.assign(q, naNosne(m.prvky, m.typy, q)); }
-      if (naCom(m, P[i]) !== naCom({prvky, typy: m.typy}, q) || Math.abs(dlzka(odcitaj(q.b, q.a)) - dlzka(odcitaj(p.b, p.a))) > INAK || uzJe(prvky, pr, q, p.typ === 'panel' ? p.w / 2 : VEDLA)) return; prvky.push(q); nove.push(id); }); if (nove.length > pred) miest++; }
-  if (!nove.length) return null; const {prvky: P2, ids: dobre} = lenCiste({...m, prvky}, nove); if (!dobre.length) return null;
+      if (naCom(m, P[i]) !== naCom({prvky, typy: m.typy}, q) || Math.abs(dlzka(odcitaj(q.b, q.a)) - dlzka(odcitaj(p.b, p.a))) > INAK || visi(p, q) || stoji(prvky, pr, q, p.typ === 'panel' ? p.w / 2 : vedla)) return; prvky.push(q); nove.push(id); kde.set(id, M); }); const n = nove.length - pred; if (n < P.length / 2) { prvky.length -= n; nove.length = pred; } }
+  if (!nove.length) return null; const {prvky: P2, ids: dobre} = lenCiste({...m, prvky}, nove); if (!dobre.length) return null; const miest = new Set(dobre.map(id => kde.get(id))).size;
   return {prvky: P2, typy: m.typy, ids: dobre, text: 'Aj na ' + miest + (miest === 1 ? ' rovnakom mieste' : ' rovnakých miestach') + (P.length > 1 ? ' (' + dobre.length + ' ks)' : '')};
 }
