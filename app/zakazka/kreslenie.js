@@ -63,10 +63,10 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   const pdId = id => S.p.model.podlazia.find(x => x.id === id) || S.p.model.podlazia[0];
   const {kresbaPod, prvkyVOkne} = zasah({SC, S, Z, m3, plocha});
   // nástroje ďalších druhov prvkov (app/prvky/): náhľad aj výsledok dá navrh(c, body, K)
-  const ctxN = () => ({S, Z, m: S.p.model, pd: pd(), hl: Z.hladina(), o: moznosti[nastroj], pohlad: SC.aktualnyPohlad(), pod: () => { const x = posledny && SC.zasahy(posledny, m3.objekty())[0]; return x ? {id: x.object.userData.id, bod: [x.point.x, x.point.y, x.point.z].map(v => v / M)} : null; }});
+  const ctxN = () => ({S, Z, m: S.p.model, pd: pd(), hl: Z.hladina(), o: moznosti[nastroj], pohlad: SC.aktualnyPohlad(), prichyt: pomocky.prichytenie, pod: () => { const x = posledny && SC.zasahy(posledny, m3.objekty())[0]; return x ? {id: x.object.userData.id, bod: [x.point.x, x.point.y, x.point.z].map(v => v / M)} : null; }});
   // nástroj v priestore (prút, meranie): bod nesie aj výšku – chyteného bodu, inak pracovnú (napísaná dĺžka sa nechytá)
   const jeRad = () => body.length === 2 && (JE_KROV(nastroj) || !!(NP[nastroj] && NP[nastroj].rad));      // ťahá sa rad po bod pod kurzorom
-  const doPriestoru = p => p && NP[nastroj] && NP[nastroj].priestor ? [p[0], p[1], p === kurzor && kurzorZ != null ? kurzorZ : pracovnaZ()] : p;
+  const doPriestoru = p => p && NP[nastroj] && NP[nastroj].priestor ? [p[0], p[1], p === kurzor && kurzorZ != null ? kurzorZ : pracovnaZ()] : p && naStreche() ? bodNaStreche(p) : p, naStreche = () => !!(uchop ? uchop.naStreche : NP[nastroj] && NP[nastroj].naStreche);
   function ulozPrvok(N) { if (!N) return false; if (N.chyba) { hlasenie(N.chyba); return true; } if (!N.hotovo) return false;
     S.zmen(m => { if (N.typy) m.typy = N.typy; m.prvky = N.prvky; }); body = N.dalej || []; pisane = ''; kresliNahlad(posledny); return true; }
   const pracovnaZ = () => uchop ? uchop.z : NP[nastroj] ? (NP[nastroj].vyska ? NP[nastroj].vyska(ctxN()) : pd().z) :      // úchop sa ťahá vo svojej výške (v 3D na korune steny)
@@ -90,7 +90,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     const kp = polohaKoty(p); if (kp && pomocky.prichytenie) { const {n, c} = osKoty(kp), X = q => plus(p, n, q - c), blizko = q => { const [x, y] = obr(X(q)); return Math.hypot(x - mx, y - my); };
       const U = uroven(kotyTu(kp.id), kp, pomocky.kotaRoz, blizko, PRICHYT_PX); if (U) { p = X(U.c); prichytene = true; if (U.zdroj) { vodiace = [[U.zdroj, p]]; druh = 'vodiace'; } return p; } }
     const a = jeRad() ? null : body[body.length - 1], krok = jeKota() ? 0 : pomocky.orto ? 90 : pomocky.uhol ? pomocky.krok : 0, smer = q => { const u = Math.round(Math.atan2(p[1] - q[1], p[0] - q[0]) / (krok * Math.PI / 180)) * krok * Math.PI / 180; return [Math.cos(u), Math.sin(u)]; };
-    const ch = pomocky.prichytenie ? chyt(ciele(), {p, a, typy: pomocky.typy, obr, mx, my, px: PRICHYT_PX, smer: a && krok > 0 ? smer(a) : null, ziskane, smery}) : null;
+    const ch = pomocky.prichytenie && !naStreche() ? chyt(ciele(), {p, a, typy: pomocky.typy, obr, mx, my, px: PRICHYT_PX, smer: a && krok > 0 ? smer(a) : null, ziskane, smery}) : null;
     if (ch) { p = ch.p; prichytene = true; kurzorZ = ch.z == null ? null : ch.z; druh = ch.druh; vodiace = ch.vod;
       if (BODOVE.has(druh) && !ziskane.some(q => q[0] === p[0] && q[1] === p[1])) ziskane = ziskane.concat([p.slice()]).slice(-ZISKANE);      // chytený bod = zdroj vodiacich čiar a predĺženia
       if (ch.hrana && !smery.some(e => Math.abs(e[0] * ch.hrana[1] - e[1] * ch.hrana[0]) < 1e-6 * Math.hypot(...e) * Math.hypot(...ch.hrana))) smery = smery.concat([ch.hrana]).slice(-3); }      // chytená hrana = smer pre rovnobežnosť
@@ -157,7 +157,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     else if (!uchop && JE_KRESBA(nastroj)) { const t = vstup ? tvarKresby(nastroj, body.slice(0, -1), body[body.length - 1], vstup.value || 'Text') : tvarKresby(nastroj, body, K); if (t) objektyKresby(doplnKresbu(t), z, null, {vrch: naVrchu(t)}).forEach(o => nahlad.add(o)); }      // náhľad v skutočnom štýle
     else if (P.length > 1 && !uchop && !UPRAVY.has(nastroj) && !JE_KROV(nastroj) && !(NP[nastroj] && NP[nastroj].bezCiary)) nahlad.add(lomena(P.map(b => v3(b, vz(b))), ciary, 0, nastroj === 'strecha' && P.length > 2));
     let popis = null;
-    if (uchop && K) { const N = napoj(navrhUchopu(kurzor, null), kurzor); m3.docasne(N, [uchop.id]); kresliLice(N, new Set([...vybrane, uchop.id])); popis = popisNavrhu(S.p.model.prvky, uchop, N); if (maSusednu(S.p.model.prvky, uchop)) popis += sama ? ' · samostatne (Tab)' : ' · so susednou (Tab)'; const zla = uchop.strecha && N.filter(x => x.id === uchop.id).map(x => plochyStrechy(x, 0).chyba).find(Boolean); if (zla) popis += ' · ' + zla; }
+    if (uchop && K) { const N = napoj(navrhUchopu(uchop.naStreche ? K : kurzor, null), kurzor); m3.docasne(N, [uchop.id]); kresliLice(N, new Set([...vybrane, uchop.id])); popis = popisNavrhu(S.p.model.prvky, uchop, N); if (maSusednu(S.p.model.prvky, uchop)) popis += sama ? ' · samostatne (Tab)' : ' · so susednou (Tab)'; const zla = uchop.strecha && N.filter(x => x.id === uchop.id).map(x => plochyStrechy(x, 0).chyba).find(Boolean); if (zla) popis += ' · ' + zla; }
     else if (jeKota() && K && (retazKot.length || body.length === 2)) { const N = navrhKoty(K); m3.docasne(N && N.prvky);
       if (N) { const p = N.prvky.find(x => x.id === N.id), {u} = osKoty(p), [a, b] = p.body; popis = cisloMm(retazKot.length ? Math.abs(skalar(odcitaj(b, a), u)) : odstup(p)) + ' mm'; } }      // pri polohe odstup čiary od bodu, v reťazi hodnota kóty
     else if (nastroj === 'stena' && body.length && K) { const N = navrhSteny(K, false, true); m3.docasne(N.prvky, N.ids); }
@@ -184,7 +184,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   const navrhUchopu = (K, L) => uchop.strecha && uchop.k[0] === 'p' ? navrhPresahu(S.p.model, uchop, K, L) : navrh(S.p.model.prvky, uchop, K, L, sama);
   function pridajBod(p) {
     if (uchop) {      // napísané číslo: dĺžka steny / veľkosť posunu
-      const L = pisane ? parseFloat(pisane.replace(',', '.')) || null : null, N = napoj(navrhUchopu(L ? kurzor : p, L), L ? null : p);
+      const L = pisane ? parseFloat(pisane.replace(',', '.')) || null : null, N = napoj(navrhUchopu(doPriestoru(L ? kurzor : p), L), L ? null : p);
       const zla = uchop.strecha && N.filter(x => x.id === uchop.id).map(x => plochyStrechy(x, 0).chyba).find(Boolean);      // neplatná strecha (obrys cez seba) sa neuloží
       if (zla) { hlasenie(zla); return ukonci(); }
       S.zmen(m => { m.prvky = N; }); return ukonci(); }
@@ -288,7 +288,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   function zavriPas() { if (pas) { const x = pas; pas = null; x.zrus(); } }
   // úchopy vybratých stien (malé duté krúžky na čiare steny) a čiara líca (bordová) – vzhľad v materialy.js
   let nadUchop = null;
-  const uchopy = () => zoznamUchopov(S.p.model.prvky, vybrane, (p, druh) => Z.vybratelny(p, druh), p => UI.has(p.typ) && UI.get(p.typ).vyskaUchopu ? UI.get(p.typ).vyskaUchopu(p, pdId(p.pd)) : UI.has(p.typ) ? pdId(p.pd).z + pdId(p.pd).h : p.typ === 'strecha' ? pdId(p.pd).z + pdId(p.pd).h + (p.dz || 0) : JE_KROV(p.typ) ? pdId(p.pd).z + pdId(p.pd).h : jeKresba(p) ? pdId(p.pd).z : pdId(p.pd).z + p.v);      // stena: vrch, strecha: odkvap, kresba: podlaha
+  const uchopy = () => zoznamUchopov(S.p.model.prvky, vybrane, (p, druh) => Z.vybratelny(p, druh), p => UI.has(p.typ) && UI.get(p.typ).vyskaUchopu ? UI.get(p.typ).vyskaUchopu(p, pdId(p.pd), S.p.model) : UI.has(p.typ) ? pdId(p.pd).z + pdId(p.pd).h : p.typ === 'strecha' ? pdId(p.pd).z + pdId(p.pd).h + (p.dz || 0) : JE_KROV(p.typ) ? pdId(p.pd).z + pdId(p.pd).h : jeKresba(p) ? pdId(p.pd).z : pdId(p.pd).z + p.v);      // stena: vrch, strecha: odkvap, kresba: podlaha
   // čiara steny (os / líc) vybratých a upravovaných stien – dole aj hore (v 2D splynie); rovnaká pri výbere aj pri ťahaní
   function kresliLice(prvky, ids) {
     for (const w of prvky.filter(p => p.typ === 'stena' && ids.has(p.id) && Z.vybratelny(p, 'stena'))) {

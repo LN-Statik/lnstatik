@@ -13,13 +13,15 @@ const MAT = {
   strecha: new THREE.MeshBasicMaterial({color: 0x9FB2CC, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
   drevo: new THREE.MeshStandardMaterial(Object.assign({color: 0xCBBBA2, roughness: 0.8, metalness: 0}, odsad)),
   ocel: new THREE.MeshStandardMaterial(Object.assign({color: 0x7C8FA6, roughness: 0.55, metalness: 0.1}, odsad)), beton: new THREE.MeshStandardMaterial(Object.assign({color: 0x8F9294, roughness: 0.9, metalness: 0}, odsad)),      // nosník z iného materiálu
+  tehla: new THREE.MeshStandardMaterial(Object.assign({color: 0x9A6351, roughness: 0.9, metalness: 0}, odsad)), sklo: new THREE.MeshStandardMaterial(Object.assign({color: 0x5F93CC, transparent: true, opacity: 0.55, depthWrite: false, roughness: 0.4, metalness: 0}, odsad)),      // komín · strešné okno
+  vyberSkla: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false}, odsad)),      // priesvitné ostane priesvitné aj vybraté
   vyber: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1, transparent: true, opacity: 0.10, depthWrite: false, toneMapped: false}, odsad)),      // vybraté / upravované: jemná sivá výplň, tenká sivá hrana (21. 12. používateľ: „Sivé jemné“)
   vyberPom: new THREE.MeshStandardMaterial(Object.assign({color: 0xC8D2E1, emissive: 0x1A2230, roughness: 0.8, metalness: 0}, odsad)),      // vybratá pomúrnica aj väzník ostáva PLNÝ (výber mení farbu, nie podstatu prvku – 21. 12.)
   vyberStrechy: new THREE.MeshBasicMaterial({color: 0xC8D2E1, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
 };
 const HRANA = {
   stena: farbaCiary({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: farbaCiary({color: 0x6E675E}),
-  strecha: farbaCiary({color: 0x737C87, transparent: true, opacity: 0.9, toneMapped: false}), drevo: farbaCiary({color: 0x9A8B75, toneMapped: false}), ocel: farbaCiary({color: 0x5E6F84, toneMapped: false}), beton: farbaCiary({color: 0x6E7173, toneMapped: false}), vyberDreva: farbaCiary({color: 0x5A6472}), nadDreva: farbaCiary({color: 0xF0E2CA}), vyber: farbaCiary({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
+  strecha: farbaCiary({color: 0x737C87, transparent: true, opacity: 0.9, toneMapped: false}), drevo: farbaCiary({color: 0x9A8B75, toneMapped: false}), ocel: farbaCiary({color: 0x5E6F84, toneMapped: false}), beton: farbaCiary({color: 0x6E7173, toneMapped: false}), tehla: farbaCiary({color: 0x6B4236, toneMapped: false}), sklo: farbaCiary({color: 0x86B2E3, toneMapped: false}), vyberDreva: farbaCiary({color: 0x5A6472}), nadDreva: farbaCiary({color: 0xF0E2CA}), vyber: farbaCiary({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
   nad: farbaCiary({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
   kolizia: farbaCiary({color: 0xE5484D, depthTest: false, toneMapped: false}),      // teleso zasahuje do iného (kolizie.js) – vidno aj cez iné
 };
@@ -29,6 +31,7 @@ const MAT2 = Object.assign({}, MAT, {
   pom: new THREE.MeshBasicMaterial(Object.assign({color: 0xA1A19F}, odsad, bez)),
   vyberPom: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1}, odsad, bez)),
   drevo: new THREE.MeshBasicMaterial(Object.assign({color: 0xCDB28A}, odsad, bez)), ocel: new THREE.MeshBasicMaterial(Object.assign({color: 0x7F93AB}, odsad, bez)), beton: new THREE.MeshBasicMaterial(Object.assign({color: 0x95989A}, odsad, bez)),
+  tehla: new THREE.MeshBasicMaterial(Object.assign({color: 0xA96C58}, odsad, bez)), sklo: new THREE.MeshBasicMaterial(Object.assign({color: 0x5F93CC, transparent: true, opacity: 0.45, depthWrite: false}, odsad, bez)),
   kolizia: new THREE.MeshBasicMaterial(Object.assign({color: 0xC9584F}, odsad, bez)),      // len pôdorys: drevo v kolízii celé červené (22. 12. používateľ: „trošku to vyznač viac“)
 });
 const HRANA2 = Object.assign({}, HRANA, {vyber: farbaCiary({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: farbaCiary(Object.assign({color: 0x667480}, bez)), pom: farbaCiary(Object.assign({color: 0x6A6862}, bez)),

@@ -1,5 +1,5 @@
 // Riadky panelov (pravý panel, okno Rez): číslo, dvojica čísel, prepínač, nadpis časti – jeden vzhľad a jedno správanie všade.
-// Vlastník: tento súbor; zvonka mmT, pole, dvojica, seg, cast, nadpis, tlacidlo(text, data-atribút, onclick), hodnota(názov, hodnota), spolocne(L, f) → spoločná hodnota alebo null (rôzne), dalsie(kľúč, riadky) → zriedkavé riadky schované za odkaz „Ďalšie nastavenia“.
+// Vlastník: tento súbor; zvonka mmT, pole, dvojica, seg, cast, nadpis, tlacidlo(text, data-atribút, onclick), hodnota(názov, hodnota), prepinac(názov, zapnuté, zmen), spolocne(L, f) → spoločná hodnota alebo null (rôzne), dalsie(kľúč, riadky) → zriedkavé riadky schované za odkaz „Ďalšie nastavenia“.
 import {h} from '../spolocne/ui.js';
 
 export const mmT = v => v == null ? '' : String(Math.round(v));
@@ -24,6 +24,7 @@ export const cast = (nazov, prepinac = null) => {
   return h('div', {trieda: 'rp-sk'}, h('span', {}, nazov), p);
 };
 export const tlacidlo = (t, data, onclick) => h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', [data]: '', onclick}, t), hodnota = (n, v) => h('div', {trieda: 'rp-r'}, h('span', {}, n), h('b', {trieda: 'rp-hodn'}, v));      // tlačidlo cez celú šírku · údaj len na čítanie
+export const prepinac = (n, zap, zmen) => h('label', {trieda: 'rp-r'}, h('span', {}, n), h('input', {type: 'checkbox', trieda: 'rp-prep rp-prep-r', role: 'switch', 'aria-label': n, checked: zap, onchange: ev => zmen(ev.target.checked)}));      // áno / nie na konci riadku
 export const nadpis = (t, znacka) => h('div', {trieda: 'rp-h'}, h('b', {}, t), znacka ? ' ' : null, znacka ? h('span', {trieda: 'rp-zn'}, znacka) : null);
 // zriedkavé voľby: odkaz ich rozbalí; stav platí pre všetky panely s tým istým kľúčom, kým je appka otvorená. Panel sa po kliknutí nakreslí znova (udalosť obnov)
 const rozbalene = new Set();

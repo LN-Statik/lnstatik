@@ -12,10 +12,12 @@ const miesto = d => d.ram ? (([P, U, V, N]) => ([s, z], k) => [0, 1, 2].map(i =>
 function hranice(d) { const R = d.rezy.map(r => vDreve(r, d.P, d.u, d.n)).filter(r => Math.abs(r[0]) > E), od = R.filter(r => r[0] < 0), po = R.filter(r => r[0] > 0), na = (r, k) => (r[2] - r[1] * k) / r[0];
   const g = k => Math.max(-Infinity, ...od.map(r => na(r, k))), f = k => Math.min(Infinity, ...po.map(r => na(r, k))), K = [d.k0, d.k1];
   for (const L of [od, po]) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], m = b[1] / b[0] - a[1] / a[0]; if (Math.abs(m) > E) { const k = (b[2] / b[0] - a[2] / a[0]) / m; if (k > d.k0 + 0.01 && k < d.k1 - 0.01) K.push(k); } }
-  return {g, f, K: K.sort((a, b) => a - b)}; }
+  // rez, ktorý prejde len časťou hrúbky (výmena šikmo na nárožnej): plášť sa láme aj tam, kde rez minie roh obrysu
+  const zlom = new Set(K); for (const r of R) for (const [s] of d.B) { const k = Math.abs(r[1]) > E ? (r[2] - r[0] * s) / r[1] : d.k0; if (k > d.k0 + 0.01 && k < d.k1 - 0.01 && !K.some(q => Math.abs(q - k) < 0.01)) K.push(k); }
+  return {g, f, K: K.sort((a, b) => a - b), zlom}; }
 
 function pridajSkosenu(d, P, C) {
-  const V = protiHod(d.B), B = V.map(v => [v.x, v.y]), {g, f, K} = hranice(d), bod = miesto(d), tri = (a, b, c) => P.push(...bod(a.slice(0, 2), a[2]), ...bod(b.slice(0, 2), b[2]), ...bod(c.slice(0, 2), c[2])), hrana = (a, b) => C.push(...bod(a.slice(0, 2), a[2]), ...bod(b.slice(0, 2), b[2]));
+  const V = protiHod(d.B), B = V.map(v => [v.x, v.y]), {g, f, K, zlom} = hranice(d), bod = miesto(d), tri = (a, b, c) => P.push(...bod(a.slice(0, 2), a[2]), ...bod(b.slice(0, 2), b[2]), ...bod(c.slice(0, 2), c[2])), hrana = (a, b) => C.push(...bod(a.slice(0, 2), a[2]), ...bod(b.slice(0, 2), b[2]));
   const rez = k => orez(orez(B, 1, 0, -Math.min(f(k), 1e9)), -1, 0, Math.max(g(k), -1e9));
   for (const [k, zn] of [[d.k0, 1], [d.k1, -1]]) { const Q = rez(k); if (Q.length < 3) continue; const W = protiHod(Q); for (const [i, j, l] of THREE.ShapeUtils.triangulateShape(W, [])) { const T = [W[i], W[j], W[l]].map(v => [v.x, v.y, k]); tri(...(zn > 0 ? T : [T[0], T[2], T[1]])); } Q.forEach((a, i) => hrana([...a, k], [...Q[(i + 1) % Q.length], k])); }
   for (let m = 1; m < K.length; m++) { const ka = K[m - 1], kb = K[m];
@@ -28,8 +30,9 @@ function pridajSkosenu(d, P, C) {
     for (const [h, zn] of [[g, -1], [f, 1]]) { if (!Number.isFinite(h(ka)) || !Number.isFinite(h(kb))) continue; const vys = s => { const Z = []; B.forEach((a, i) => { const b = B[(i + 1) % B.length]; if ((a[0] - s) * (b[0] - s) > 0 || Math.abs(a[0] - b[0]) < E) return; Z.push(a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0])); }); return Z.length > 1 ? [Math.min(...Z), Math.max(...Z)] : null; };
       const D = [ka, kb, ...B.map(q => (q[0] - h(ka)) / ((h(kb) - h(ka)) || 1) * (kb - ka) + ka).filter(k => k > ka + 0.01 && k < kb - 0.01)].sort((a, b) => a - b).map(k => [h(k), k, vys(h(k))]).filter(q => q[2]);
       for (let i = 1; i < D.length; i++) { const [sa, a, A] = D[i - 1], [sb, b, Bz] = D[i], T = [[sa, A[0], a], [sa, A[1], a], [sb, Bz[1], b], [sb, Bz[0], b]]; if (zn > 0) T.reverse(); tri(T[0], T[1], T[2]); tri(T[0], T[2], T[3]); }
-      if (D.length) { hrana([D[0][0], D[0][2][0], D[0][1]], [D[D.length - 1][0], D[D.length - 1][2][0], D[D.length - 1][1]]); hrana([D[0][0], D[0][2][1], D[0][1]], [D[D.length - 1][0], D[D.length - 1][2][1], D[D.length - 1][1]]); if (m > 1) hrana([D[0][0], D[0][2][0], D[0][1]], [D[0][0], D[0][2][1], D[0][1]]); } } }
-  B.forEach(b => { if (b[0] > Math.max(g(d.k0), g(d.k1)) + 0.01 && b[0] < Math.min(f(d.k0), f(d.k1)) - 0.01) hrana([...b, d.k0], [...b, d.k1]); });
+      if (D.length) { hrana([D[0][0], D[0][2][0], D[0][1]], [D[D.length - 1][0], D[D.length - 1][2][0], D[D.length - 1][1]]); hrana([D[0][0], D[0][2][1], D[0][1]], [D[D.length - 1][0], D[D.length - 1][2][1], D[D.length - 1][1]]); if (m > 1 && zlom.has(ka)) hrana([D[0][0], D[0][2][0], D[0][1]], [D[0][0], D[0][2][1], D[0][1]]); } } }
+  if (d.rozmer) B.forEach(b => { for (let m = 1; m < K.length; m++) { const k = (K[m - 1] + K[m]) / 2; if (b[0] > g(k) - 0.01 && b[0] < f(k) + 0.01) hrana([...b, K[m - 1]], [...b, K[m]]); } });      // drevo dlhé v smere hrúbky (výmena): pozdĺžne hrany až po šikmý rez
+  else B.forEach(b => { if (b[0] > Math.max(g(d.k0), g(d.k1)) + 0.01 && b[0] < Math.min(f(d.k0), f(d.k1)) - 0.01) hrana([...b, d.k0], [...b, d.k1]); });
 }
 function pridajRovnu(d, P, C) {
   const t0 = d.k0, t = d.k1, bod = miesto(d), V = protiHod(d.B), B = V.map(v => [v.x, v.y]), opacne = !!d.ram, tri = (a, b, c) => opacne ? P.push(...a, ...c, ...b) : P.push(...a, ...b, ...c);      // vlastná rovina: N = U × V, vo väzbe je n opačne

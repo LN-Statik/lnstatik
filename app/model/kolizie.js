@@ -70,10 +70,14 @@ export function prienikyVnutri(x) { const D = x.dreva.filter(d => !d.ram).map(sO
 const MENO = {vaznik: 'väzník', krov: 'väzba', vaznica: 'pozdĺžna väzba', panel: 'panel', ...Object.fromEntries(VLASTNE.map(x => [x.typ, x.meno]))};
 // koniec nosníka v kapse steny: najviac o svoje uloženie (d.kapsa, mm) od konca
 const vKapse = (d, [a, b]) => { if (!d.kapsa) return false; const S = d.B.map(q => q[0]); return b <= Math.min(...S) + d.kapsa + TOL || a >= Math.max(...S) - d.kapsa - TOL; };
+// dôvod prieniku dvoch prvkov podľa toho, ktoré ich drevá idú cez seba: krokvu v mieste komína alebo strešného okna preruší výmena, ostatné sa musí posunúť
+const VO_VYMENE = new Set(['K', 'KR']);
+function preco([x, a], [y, b]) { if (x.p.typ === 'komin' || x.p.typ === 'stresneOkno') [x, a, y, b] = [y, b, x, a]; if (y.p.typ !== 'komin' && y.p.typ !== 'stresneOkno' || y.vymena) return 'idú cez seba – skráť alebo posuň jeden';
+  const cim = MENO[y.p.typ], krokva = x.p.typ === 'krov' && a.meno === 'krokva'; return (krokva ? 'krokva' : x.p.typ === 'krov' ? a.meno : MENO[x.p.typ]) + ' ide cez ' + cim + (krokva && VO_VYMENE.has(predpona(x.p.tid)) ? ' – vlož výmenu' : ' – posuň ' + (y.p.typ === 'komin' ? 'komín' : 'okno')); }
 function kolizieDriev(V, T) {
   const out = [], P = V.map(x => { const D = x.dreva.map(d => d.ram ? d.doska : d).filter(Boolean).map(sObalom), O = D.map(q => q.o), mm = (i, f) => f(...O.map(o => o[i])); return {x, D, o: [mm(0, Math.min), mm(1, Math.max), mm(2, Math.min), mm(3, Math.max), mm(4, Math.min), mm(5, Math.max)]}; }), TO = T.map(k => obal(k.B, k.z0, k.z1));
   P.forEach((x, i) => { const m = MENO[x.x.p.typ];
     T.forEach((k, j) => { if (!daleko(x.o, TO[j]) && x.D.some(d => { if (daleko(d.o, TO[j])) return false; const r = pas(d.d, k.B); return r && !(k.druh === 'stena' && vKapse(d.d, r)) && cezSeba(vysky(d.d, r), [k.z0, k.z1]); })) out.push({a: x.x.p.id, b: k.id, preco: k.druh !== 'pom' ? m + ' zasahuje do steny' : JE_KROV(x.x.p.typ) ? m + ' neleží na pomúrnici' : m + ' zasahuje do pomúrnice'}); });
-    for (const y of P.slice(i + 1)) if (!daleko(x.o, y.o) && x.D.some(a => y.D.some(b => drevaCezSeba(a, b, vola(x.x, y.x))))) out.push({a: x.x.p.id, b: y.x.p.id, preco: 'idú cez seba – skráť alebo posuň jeden'}); });
+    for (const y of P.slice(i + 1)) if (!daleko(x.o, y.o)) { let par = null; x.D.some(a => y.D.some(b => drevaCezSeba(a, b, vola(x.x, y.x)) && (par = [a.d, b.d]))); if (par) out.push({a: x.x.p.id, b: y.x.p.id, preco: preco([x.x, par[0]], [y.x, par[1]])}); } });
   return out;
 }

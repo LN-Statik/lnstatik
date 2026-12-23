@@ -78,7 +78,7 @@ export function tvarVazby(z, vaznice, cleny, otvory) {
     if (dole ? b === S1 && z.naKraji[1] : a === S0 && z.naKraji[0]) B = koniecVPresahu(B, dole ? b : a, k, q, typ);
     const navyse = {...(x.opreta ? {opreta: true} : {}), ...(rezy.length ? {rezy: [...ukosy, ...rezy]} : {}), ...(typ.skos && pred === 'NK' ? {skos: bokyNarozia(z.nad.plochy, plus(p.a, u, (a + b) / 2), u)} : {})};
     const kusy = !plat ? [[B, -ks / 2, ks / 2, navyse]] : (() => { const cela = orez(B, -plat.k, 1, -plat.q), hlavna = orez(B, -plat.k, 1, plat.h - plat.q), jazyk = orez(cela, plat.k, -1, plat.q - plat.h); return [[hlavna, -ks / 2, ks / 2, {...navyse, dl: dlzkaPoOsi(cela, k)}], [jazyk, plat.k0, plat.k1, {...navyse, cast: true}]]; })();
-    for (const [Q, k0, k1, nav] of kusy) for (const cast of prerus(Q, k, q, z, otvory)) pridaj('krokva', cast, k0, k1, nav); }
+    for (const [Q, k0, k1, nav] of kusy) for (const [cast, hore] of prerus(Q, k, q, z, otvory)) pridaj('krokva', cast, k0, k1, hore ? {...nav, opreta: true} : nav); }
   const podStrechou = B => { for (const [, , k, q] of U) if (Math.abs(k) > ROVNO) B = orez(B, -k, 1, -q); return B; }, podKrokvou = B => { for (const [, , k, q] of useky) B = orez(B, -k, 1, kv * Math.hypot(1, k) - q); return B; };
   const C = castiVazby(z, V, {pridaj, podStrechou, podKrokvou});
   // prúty nakreslené v reze: od osi krokvy alebo voľne, pod krokvou

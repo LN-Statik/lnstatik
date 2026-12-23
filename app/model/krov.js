@@ -15,6 +15,7 @@ import {ocisluj} from './cislovanie.js';
 import {osPrvku, hore, spodok, zakladVazby, tvarVazby} from './vazba.js';
 import {tvarVaznice} from './vaznica.js';
 import {cleny} from './konceKrokiev.js';
+import {otvory} from './otvorStrechy.js';
 
 export const TYP_KROVU = {ks: 100, kv: 160, zarez: 30, kl: false, kls: 60, klv: 180, klz: 2000, klm: 0, tram: false, ts: 200, tv: 250, zmax: 0, kon: 'z', konv: 100, hrb: 'z', skos: false,
   ham: false, hs: 100, hv: 160, hz: 2200, hd: false, stl: false, sts: 140, stv: 140, stp: 0, stx: 0, vzp: false, vs: 100, vv: 140, vzk: 's', vzh: 0, rmax: 0};
@@ -29,8 +30,8 @@ export const platneTypyKrovu = T => T.filter(t => t && /^(K|KR|NK|UK|P)\d+$/.tes
 
 export function krovy(prvky, typy, podlazia) {
   const K = prvky.filter(p => p.typ === 'krov'), W = prvky.filter(p => p.typ === 'vaznica'); if (!K.length && !W.length) return [];
-  const Pk = podklady(prvky, podlazia), Z = K.map(p => zakladVazby(p, typKrovu(typy, p.tid), Pk)), V = W.map(p => tvarVaznice(p, typVaznice(typy, p.tid), Pk, Z)), C = cleny(Z);
-  const out = Z.map(z => Object.assign({p: z.p, typ: z.typ, u: z.u, n: z.n, sirka: z.typ.ks, znacka: z.typ.id}, tvarVazby(z, V, C, []))); ocisluj(out.filter(x => KRATKE.has(predpona(x.typ.id))), typy); return V.concat(out);
+  const Pk = podklady(prvky, podlazia), Z = K.map(p => zakladVazby(p, typKrovu(typy, p.tid), Pk)), V = W.map(p => tvarVaznice(p, typVaznice(typy, p.tid), Pk, Z)), C = cleny(Z), O = otvory(prvky, typKrovu(typy), Pk);
+  const out = Z.map(z => Object.assign({p: z.p, typ: z.typ, u: z.u, n: z.n, sirka: z.typ.ks, znacka: z.typ.id}, tvarVazby(z, V, C, O))); ocisluj(out.filter(x => KRATKE.has(predpona(x.typ.id))), typy); return V.concat(out);
 }
 
 // rezy strechou kolmo na väznicu v jej začiatku, strede a konci (väznica je v 0)
