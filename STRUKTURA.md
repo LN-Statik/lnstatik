@@ -79,7 +79,8 @@ app/
     otvory.js               okná a dvere ako časť steny (murovanej aj drevenej); držia miesto pri zmene dĺžky
     miestoOtvoru.js         kam sa otvor zmestí a od čoho sa meria (roh, priečna stena, iný otvor)
     oplastenie.js           vrstvy steny a záklop stropu: kam siahajú, m², dosky
-    strop.js                strop: stropnice, čelá, výmeny pri otvore; výlez medzi väzníkmi; podpery
+    strop.js                strop a otvor v strope ako prvky: typ, drevá, podpery, návrh pri kreslení; výlez medzi väzníkmi
+    stropnice.js            rozloženie stropníc do obrysu: čelá, krajné, pri otvoroch, raster, výmeny
     prvky.js                rozhranie ďalších druhov prvkov (stĺp, strop…)
     obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti

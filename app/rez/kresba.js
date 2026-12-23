@@ -1,5 +1,5 @@
 // Kresba rezu: steny, drevo, strešná rovina, úchopy, výšky od vrchu steny a reťaze kót. Len z tvaru väzby a pohľadu – nič nemení.
-// Vlastník: tento súbor; zvonka kresliRez(x, V, D, {vyber, os (s osi súmernosti alebo null), filter (len tento druh sa dá vybrať, ostatné sú stlmené), model}) → [svg prvky], znackaRezu(druh, [x, y]) → svg, siet(V, s, z) → svg, kota(V, a, b, y, min?) a kotaZ(V, a, b, x) → svg (vodorovná a zvislá kóta; y, x = miesto na obrazovke), text(t, vlastnosti), mm(v), KOTY.
+// Vlastník: tento súbor; zvonka kresliRez(x, V, D, {vyber, os (s osi súmernosti alebo null), filter (len tento druh sa dá vybrať, ostatné sú stlmené), model}) → [svg prvky], znackaRezu(druh, [x, y]) → svg, siet(V, s, z) → svg, kota(V, a, b, y, min?) a kotaZ(V, a, b, x, min?, vpravo?) → svg (vodorovná a zvislá kóta; y, x = miesto na obrazovke, vpravo = číslo vpravo od čiary), text(t, vlastnosti), mm(v), KOTY.
 //   V = pohľad: X a Y prevedú mm na obrazovku, k = px na mm, w × h = veľkosť plochy
 import {s} from '../spolocne/ui.js';
 import {osiDreva} from './osi.js';
@@ -21,7 +21,7 @@ export function znackaRezu(druh, [x, y]) {
 export function siet(V, s0, z0) { const G = 1000 * V.k; if (G < 8) return null; let d = ''; for (let a = (V.X(s0) % G + G) % G; a < V.w; a += G) d += `M${a.toFixed(1)} 0V${V.h}`; for (let b = (V.Y(z0) % G + G) % G; b < V.h; b += G) d += `M0 ${b.toFixed(1)}H${V.w}`; return s('path', {d, class: 'rz-siet'}); }
 // kóta s číslom, ak sa naň zmestí (min px)
 export const kota = (V, a, b, y, min = 34) => s('g', {class: 'rz-kota'}, s('path', {d: `M${V.X(a)} ${y}H${V.X(b)}M${V.X(a) - 3} ${y + 3}l6 -6M${V.X(b) - 3} ${y + 3}l6 -6M${V.X(a)} ${y - 5}v10M${V.X(b)} ${y - 5}v10`}), Math.abs(b - a) * V.k > min ? text(mm(Math.abs(b - a)), {x: (V.X(a) + V.X(b)) / 2, y: y - 6}) : null);
-export const kotaZ = (V, a, b, x, min = 34) => s('g', {class: 'rz-kota'}, s('path', {d: `M${x} ${V.Y(a)}V${V.Y(b)}M${x - 3} ${V.Y(a) + 3}l6 -6M${x - 3} ${V.Y(b) + 3}l6 -6M${x - 5} ${V.Y(a)}h10M${x - 5} ${V.Y(b)}h10`}), Math.abs(b - a) * V.k > min ? text(mm(Math.abs(b - a)), {x: x - 6, y: (V.Y(a) + V.Y(b)) / 2, transform: `rotate(-90 ${x - 6} ${(V.Y(a) + V.Y(b)) / 2})`}) : null);
+export const kotaZ = (V, a, b, x, min = 34, vpravo = false) => { const xt = x + (vpravo ? 15 : -6), yt = (V.Y(a) + V.Y(b)) / 2; return s('g', {class: 'rz-kota'}, s('path', {d: `M${x} ${V.Y(a)}V${V.Y(b)}M${x - 3} ${V.Y(a) + 3}l6 -6M${x - 3} ${V.Y(b) + 3}l6 -6M${x - 5} ${V.Y(a)}h10M${x - 5} ${V.Y(b)}h10`}), Math.abs(b - a) * V.k > min ? text(mm(Math.abs(b - a)), {x: xt, y: yt, transform: `rotate(-90 ${xt} ${yt})`}) : null); };
 
 export function kresliRez(x, V, D, {vyber, filter, os, model: m}) {
   const t = x.tvar, {X, Y, k} = V, [S0, S1] = t.S, bod = q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1), vrch = t.vrch || Math.max(...t.H.map(p => p[1])), pd = m.podlazia.find(p => p.id === x.p.pd) || m.podlazia[0], out = [];
