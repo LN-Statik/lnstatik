@@ -99,7 +99,7 @@ const ZVYSOK = [['koniec', 'Na konci', 'posledné pole kratšie'], ['stred', 'V 
 const poleRozostupu = (hodnota, uloz) => Object.assign(poleTextu('Rozostup', pisRozostup(hodnota), t => { const v = citajRozostup(t); return v != null && [].concat(v).every(x => x >= 50) ? (uloz(v), true) : false; }), {title: 'číslo, alebo polia za sebou: 1000 5x840 1000'});
 // valba: čísla, podľa ktorých appka ponúkne celý rad a valbové konce (ponukyKrovu.js)
 const jeValba = (m, pd) => m.prvky.some(p => p.typ === 'strecha' && p.pd === pd && p.hrany.filter(h => h.d === 'sklon').length > 2);
-const castValby = (o, pred, daj) => [cast('Valba'), pred === 'V' ? pole('Prvý od steny', o.odValby, 'mm', daj('odValby'), {min: 300}) : null, pole('Námetok od rohu', o.roh, 'mm', daj('roh'), {min: 300}), prepinac('Vejár v rohu', o.vejar, daj('vejar')), prepinac('Krokvičky', o.krokvicky, daj('krokvicky')), prepinac('Nárožná krokva', o.narozna, daj('narozna'))].filter(Boolean);
+const odSteny = (o, daj) => pole('Prvý od steny', o.odValby, 'mm', daj('odValby'), {min: 300}), castValby = (o, pred, daj) => pred === 'K' ? [cast('Valba'), odSteny(o, daj)] : [cast('Valba'), pred === 'V' ? odSteny(o, daj) : null, pole('Námetok od rohu', o.roh, 'mm', daj('roh'), {min: 300}), prepinac('Vejár v rohu', o.vejar, daj('vejar')), prepinac('Krokvičky', o.krokvicky, daj('krokvicky')), prepinac('Nárožná krokva', o.narozna, daj('narozna'))].filter(Boolean);
 
 export function nastrojKrovu({S, K, Z}, druh) {
   const m = S.p.model, o = K.moznosti[druh], n = fn => K.nastav(M => fn(M[druh])), daj = k => v => n(x => { x[k] = v; });
@@ -111,7 +111,7 @@ export function nastrojKrovu({S, K, Z}, druh) {
   if (PO_HRANE.has(pred) && typ.zarez > 0) return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, cast('Typ ' + typ.id), vyberT(), ...castTypu(S, typ)];      // krokva po nároží sa kreslí po jednej
   return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, ...naposledy, ...(pred === 'K' ? castOsadenia(S, typ, Z.podlazie().id) : []), cast('Rad'),
     druh === 'vaznica' ? pole('Rozostup', o.roz, 'mm', daj('roz'), {prazdne: true, min: 50, placeholder: 'len 2 krajné'}) : poleRozostupu(rozTu(o, pred), v => n(x => { x.rozy = {...x.rozy, [pred]: v}; })), o.zvysok && !Array.isArray(rozTu(o, pred)) ? seg('Zvyšok', o.zvysok, ZVYSOK, daj('zvysok'), 'data-zvysok') : null, o.roz && (!o.zvysok || o.zvysok === 'koniec' || Array.isArray(rozTu(o, pred))) ? prepinac('Aj na konci radu', o.koniec, daj('koniec')) : null, ...plne.riadky,
-    ...(druh === 'vaznik' && jeValba(m, Z.podlazie().id) ? castValby(o, pred, daj) : []),
+    ...((druh === 'vaznik' || pred === 'K') && jeValba(m, Z.podlazie().id) ? castValby(o, pred, daj) : []),
     cast('Typ ' + T1.id), T1 === typ ? vyberT() : vyberPlnej(), ...castTypu(S, T1)];
 }
 
