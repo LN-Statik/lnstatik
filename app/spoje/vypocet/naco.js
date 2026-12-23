@@ -8,7 +8,7 @@ const SIK = ['vzpera na stĺpiku', 'vzpera na krokve', 'vzpera na väznom tráme
 const NACO = {
   A01: KOTVY, A02: KOTVY,
   B01: [...na([...NAR, 'námetok na nárožnom väzníku', 'nárožný väzník na väzníku'], 'h'), ...na(['krokva na väzníku'], 'h', null, 4), ...na(['nárožná krokva na nárožnom väzníku'], 'h', null, 3)], B02: na(['námetok na nárožnom väzníku', 'nárožný väzník na väzníku'], 'd'), B03: na(['námetok na nárožnom väzníku', 'nárožný väzník na väzníku'], 'hd'),
-  B04: [...na([...SIK, ...NAR]), ...HAMB], B06: na(['roh a styk stien']), B07: [...na([...SIK, ...NAR, 'krokvy v hrebeni', ...krat(['stropnica'], POD)]), ...na(['drevená stena na stropnici'], '', null, 2), ...HAMB],
+  B04: [...na([...SIK, ...NAR]), ...HAMB], B05: na(['námetok na nárožnom väzníku', 'nárožný väzník na väzníku'], 'hd', null, 3), B06: na(['roh a styk stien']), B07: [...na([...SIK, ...NAR, 'krokvy v hrebeni', ...krat(['stropnica'], POD)]), ...na(['drevená stena na stropnici'], '', null, 2), ...HAMB],
   B08: na(['stena nad stenou', 'drevená stena na stropnici', 'drevená stena na čelnej stropnici', 'drevená stena na výmene', 'čelná stropnica na drevenej stene']), B09: na(['stropnica na čelnej stropnici', 'bočnica výlezu na výmene']),
   B10: na(['väzník na väzníku'], '', 'bok'), B11: na(['námetok na nárožnom väzníku', 'nárožný väzník na väzníku'], 'hd', null, 2),
   B12: na([...NAR, 'námetok na nárožnom väzníku', 'nárožný väzník na väzníku'], 'h', null, 2),
