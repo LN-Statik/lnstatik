@@ -6,7 +6,7 @@ Zadanie používateľa: nakresliť 20 rôznych striech, nájsť, kde kreslenie z
 1. Steny číslami, nástroj Strecha, klik do domu, Enter. Sklony, štíty a presahy v paneli.
 2. Nástroj Väzník (alebo Väzba). Kým v projekte žiadny nie je, v paneli je „Ako naposledy“ – rozmery a rozostupy z posledného kreslenia na tomto počítači.
 3. Kurzor nad krídlo strechy → bledý celý rad → Enter. Číslo pred Enter = prvý väzník od steny valby. Pri L a T to isté nad ďalším krídlom, rad pokračuje od susedného.
-4. K hotovým väzníkom sa ponúknu valbové konce naraz (nárožné, námetky, vejár, krokvičky) → Enter. Číslo = prvý námetok od rohu.
+4. K hotovým väzníkom sa ponúknu valbové konce naraz (nárožné, námetky, vejár, krokvy) → Enter. Číslo = prvý námetok od rohu.
 5. Čo ponuka nepozná, nakresli raz v jednom rohu → „Aj na 3 rovnakých miestach“ → Enter.
 6. Bez pomocných čiar: kurzor na stenu, číslo a Enter = začiatok tak ďaleko od bližšieho rohu; druhý klik stačí približne oproti, kus ide presne kolmo.
 
@@ -34,7 +34,7 @@ Zadanie používateľa: nakresliť 20 rôznych striech, nájsť, kde kreslenie z
 | sedlo dvoch šírok, čiapky | 65 → 48 | 1,2× |
 | L so štítmi a valbovým rohom | 100 → 56 | 1,6× |
 | valba malá | 50 → 10 | 3,5× |
-| valba s krokvičkami | 75 → 7 | 5,4× |
+| valba s krokvami | 75 → 7 | 5,4× |
 | valba s čiapkami | 88 → 35 | 2,1× |
 | valba veľká, 2× nosné | 124 → 27 | 3,4× |
 | valba s prístreškom | 83 → 18 | 3,1× |
@@ -49,4 +49,4 @@ Zadanie používateľa: nakresliť 20 rôznych striech, nájsť, kde kreslenie z
 | klasika: L s úžľabím | 35 → 14 | 1,9× |
 | **spolu 20 striech** | **1653 → 703** | **1,9×** |
 
-Najviac času zaberali presné začiatky a pomocné čiary, rady s rôznymi rozostupmi a valbové konce (nárožné, námetky, krokvičky v každom rohu zvlášť). Pomalé ostávajú zložité obrysy a strmé T, kde sa časť kusov kladie po jednom.
+Najviac času zaberali presné začiatky a pomocné čiary, rady s rôznymi rozostupmi a valbové konce (nárožné, námetky, krokvy v každom rohu zvlášť). Pomalé ostávajú zložité obrysy a strmé T, kde sa časť kusov kladie po jednom.

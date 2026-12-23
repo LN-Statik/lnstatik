@@ -5,7 +5,7 @@
 //   hl, dl = lomy horného a dolného pásu [[f, d]…]: horný o d (mm) nižšie ako strecha, dolný o d vyššie ako uloženie · hpv, hpp, dpv, dpp = presah pásu vľavo / vpravo od obrysu stien (chýba = podľa uloženia) · hzv, hzp = o koľko ide horný pás ďalej za koncom, ktorý je vnútri strechy (na stene alebo na inom väzníku)
 //   hk, dk = iná výška jedného kusu pásu [[od, do, výška]…] (platí pre úsek, ktorého stred je medzi od a do)
 //   pruty = vlastná výplň (pruty.js). f = poloha 0…1 medzi obrysmi stien (typ.od === 'obrys'), aby zmena presahu nič neposunula; výplň bez tejto značky (staršie projekty) sa meria od koncov dolného pásu.
-//   kr = krokvička na páse: pod valbou je vodorovný pás nižšie o jej výšku (a o pokles roviny na boku), šikmé pásy idú cezeň až po bok nárožia · za = o koľko námetok (N) / nárožný väzník (PN) horným pásom presahuje za nosný väzník · reb = o koľko je celý horný pás pod strechou (štítový väzník pod rebríkom) · atv, atp = atika vľavo / vpravo: koncová zvislica až do tejto výšky od spodku · zs = koncová zvislica po strechu nad zníženým pásom · del, pod = delenie na čiapku (ciapka.js)
+//   kr = krokva na páse: pod valbou je vodorovný pás nižšie o jej výšku (a o pokles roviny na boku), šikmé pásy idú cezeň až po bok nárožia · za = o koľko námetok (N) / nárožný väzník (PN) horným pásom presahuje za nosný väzník · reb = o koľko je celý horný pás pod strechou (štítový väzník pod rebríkom) · atv, atp = atika vľavo / vpravo: koncová zvislica až do tejto výšky od spodku · zs = koncová zvislica po strechu nad zníženým pásom · del, pod = delenie na čiapku (ciapka.js)
 // Kon = konce prvku: {ra, rb} úkosy v pôdoryse (°, ukosy.js), nosne = [začiatok, koniec] leží na boku iného väzníka (nejde ďalej po okraj strechy), vyskaNosnych = výška uloženia bez stien | null, {ciapka: {zc, pod}} = počíta sa vrchná časť nad výškou zc.
 // Automatická výplň: uzly = lomy horného pásu + delenie úsekov najviac po typ.pole; uzol dolného pásu v strede medzi nimi, nad každou pomúrnicou v jej strede; cik-cak, jediný uzol = zvislica, vysoký koniec = koncová zvislica.
 // Vlastník: tento súbor (čistý výpočet, bez statiky); zvonka tvarVaznika(P, u, L, typ, nad, opory) → tvar | {chyba}, zoznamPrutov(typ, tvar) → vlastná výplň, zaklad(tvar) → [s0, s1] pre f.
@@ -48,7 +48,7 @@ export function tvarVaznika(P, u, L, typ, nad, opory, kon = {}) {
   // konce: kde dolný pás končí na obryse stien, presahuje len horný
   const horny = (x, b, von, smer) => presahuje && obrys && Math.abs(b - von) > EPS && !(uloz === 'sp' && x[2] * smer > 1e-6) && zS(b) >= (smer > 0 ? zA : zB) + dp - 1;
   let p0 = horny(U[0], obrys && obrys[0], U[0][0], 1), p1 = horny(U[U.length - 1], obrys && obrys[1], U[U.length - 1][1], -1);
-  // o koľko je horný pás v úseku nižšie ako strecha: pokles roviny na boku dreva a pod valbou miesto na krokvičku
+  // o koľko je horný pás v úseku nižšie ako strecha: pokles roviny na boku dreva a pod valbou miesto na krokvu
   U = U.map(x => { const m = (x[0] + x[1]) / 2, v = typ.kr > 0 && Math.abs(x[2]) < 0.1 ? podValbou(P, u, m, nad.plochy) : 0; return [...x, pokles(P, u, m, hr, nad.plochy) + (v ? typ.kr * Math.hypot(1, v) : 0) + (typ.reb || 0) * Math.hypot(1, x[2])]; });
   // len časť, kde je strecha nad uložením (tam sa väzník končí špicou)
   const celaStrecha = U[U.length - 1][1] - U[0][0];
@@ -150,7 +150,7 @@ function zaNosnym(P, u, L, typ, plochy, uk, smer) {
   if (Z[0] && Z[1] && Math.abs(vektorovy(Z[0].smer, Z[1].smer)) > 0.02) { const R = Z.map(q => rovinaRezu(plus(q.E, u, q.s - typ.t / 2 / Math.abs(vektorovy(u, q.smer))), q.smer, P)).filter(r => skalar(r.n, plus(P, u, Lx)) + typ.t / 2 * Math.abs(skalar(r.n, n)) > r.d + 0.5); return {Lh: Math.min(Lx, ...R.map(r => (r.d - skalar(r.n, P)) / skalar(r.n, u))), rezH: R.length ? R : null}; }
   const sin = Math.abs(vektorovy(u, z.smer)), kNarozi = (z.s - L) * sin, naPN = smer && Math.abs(vektorovy(smer, z.smer)) < 0.02 && kNarozi > 0 && kNarozi < NA_NAROZI && Math.abs(kNarozi - typ.t / 2) > 1, bok = naPN ? L : z.s - typ.t / 2 / sin, e = dlzkaUkosu(typ.t, u, z.smer); return bok - e >= Lx ? {Lh: Lx, rezH: null} : {Lh: Math.min(naPN ? Infinity : Lx, bok + e), rezH: [rovinaRezu(plus(P, u, bok), z.smer, P)]};      // naPN = končí na boku nárožného väzníka inej hrúbky: horný pás tam, kde dolný
 }
-// horný pás nárožného väzníka končí kolmo na svoju os – nárožná krokvička naň nadväzuje v jednej priamke
+// horný pás nárožného väzníka končí kolmo na svoju os – nárožná krokva naň nadväzuje v jednej priamke
 function kolmyKoniec(B, A, C, s) { const v = jednotkovy(odcitaj(C, A)), z = Math.min(...B.filter(p => p[0] > s - 1).map(p => p[1])); return Number.isFinite(z) ? orez(B, v[0], v[1], -(v[0] * s + v[1] * z)) : B; }
 
 // výplň typu ako zoznam prútov s polohami medzi obrysmi stien (pri prvej úprave v reze sa z automatickej stane vlastná); prút, ktorý sa nedá ukázať, ostane v zozname

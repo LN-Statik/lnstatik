@@ -10,7 +10,7 @@
 | vešadlo, vzperadlo | väzba K: stĺpiky + vzpery „K stene“; sú len v rovine väzby |
 | plná / prázdna väzba | dva typy K v jednom rade („Plná väzba každá n-tá“), dá sa zmeniť aj na hotovom rade |
 | nárožná, úžľabná krokva | Druh Nárožná (NK), Úžľabná (UK): jeden klik na hranu strechy |
-| námetková krokva | Druh Krokvička (KR) so zárezom: jeden ťah = celý rad po nárožie alebo od úžľabia |
+| námetková krokva | Druh Krokva (KR) so zárezom: jeden ťah = celý rad po nárožie alebo od úžľabia |
 | polvalba | v appke dolná valba len po zadanú výšku, nad ňou štít (strecha.js); zložiť sa dá celá |
 | výmena | tlačidlo „Vložiť výmenu“ na komíne alebo strešnom okne |
 | nosník, prievlak | Nosník: drevo, oceľ, betón; nesie krokvy aj väzníky |
@@ -45,7 +45,7 @@ Rozpätia sústav na porovnanie: https://www.fa.cvut.cz/fakulta/lide/15123-ustav
 ## Rozhodnutia
 1. **Nič sa nespája samo.** Výšky väznice, klieštin, hambálka aj nosníka sú čísla. Dosadnutie, osadenie strechy, výmena, „Po okraj strechy“ a „Na stred medzi krokvy“ sú tlačidlá; návrh pri kreslení je vidno v náhľade. Čo nesedí, povie kolízia alebo veta z `kontrolaKrovu.js`.
 2. **Nové vlastnosti typov sú vypnuté**, staré projekty majú drevo presne rovnaké (test porovnáva odtlačky s pôvodným kódom).
-3. **Krokvička, alebo námetková?** Rozhoduje zárez typu: bez zárezu je to krokvička na väzníkoch a ostane, ako je nakreslená; so zárezom patrí ku klasickému krovu – má zárez na celú šírku (cez roh ide šikmo) a konce sa jej orežú po ostatných krokvách. Nový typ sa zarezáva, keď strechu na podlaží nesú krokvy.
+3. **Krokva na väzníkoch, alebo námetková?** Rozhoduje zárez typu: bez zárezu je to krokva na väzníkoch a ostane, ako je nakreslená; so zárezom patrí ku klasickému krovu – má zárez na celú šírku (cez roh ide šikmo) a konce sa jej orežú po ostatných krokvách. Nový typ sa zarezáva, keď strechu na podlaží nesú krokvy.
 4. **Kto ustúpi v spoločnom konci:** čo cez miesto prechádza ďalej, ide celé; potom nárožná a úžľabná; krokva väzby a námetková skončia na ich boku; dve nárožné sa stretnú v osi uhla. Krokva tesne vedľa vrcholu strechy (za hrebeňom jej ostane menej ako 200 mm) cez vrchol neprechádza – nárožná s úžľabnou idú celé; zvyšok kratší ako 100 mm sa nerobí.
 5. **Znížená nárožná** leží o pokles roviny na svojom boku nižšie; **skosená** má hranu v nároží a hore je zrezaná po oboch rovinách (rozmer v rezive ostáva celý).
 6. **Zárez hlbší ako dovolený sa neurobí** – krokva ostane celá a ukáže sa prienik s dôvodom.

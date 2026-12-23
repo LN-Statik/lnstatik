@@ -1,6 +1,6 @@
 // Druhy väzieb podľa predpony typu (22. 12. používateľ: „nárožný väzník atď. tieto pojmy ešte chýbajú“). Prvok má typ kreslenia (vaznik, krov, vaznica), predpona jeho typu hovorí, čo to je.
 //   V väzník · N námetok (polovičný väzník od steny po nosný väzník) · PN nárožný väzník (polovičný, na nároží) · K väzba krokiev · KR krokva (jedna, medzi dvoma bodmi: na väzníkoch pri nároží, v klasickom krove námetková) · NK nárožná a UK úžľabná krokva · P väznica · W zavetrovací väzník · GL rebrík (panel.js)
-//   Názvy podľa jeho zoznamu predpôn zo starej appky (K krokva, NK nárožná krokva, N námetok, GL rebrík, W zavetrovací väzník); 23. 12. používateľ: „krokvička pozor… krokva… over si to“
+//   Názvy podľa jeho zoznamu predpôn zo starej appky (K krokva, NK nárožná krokva, N námetok, GL rebrík, W zavetrovací väzník); 23. 12. používateľ na „krokvička“: „pozor… krokva… over si to“
 // Vlastník: tento súbor; zvonka PODDRUHY[typ prvku] = [[predpona, krátky názov na tlačidlo, návod]…], nazovDruhu(predpona) → celý názov (nadpisy, výpisy, popisy), predpona(idTypu), POLOVICNE, KRATKE (nejdú sami po okraj strechy), PO_HRANE (ležia na nároží alebo v úžľabí), NOSNE (na čom končí), RADI_SA (predpony, ktorým sa koniec sám skráti), vrstvy(typ, prvok) → počet, hrubkaVaznika(typ, prvok) → mm, noveCislo(zoznam, predpona) → ďalšie id.
 export const PODDRUHY = {
   vaznik: [['V', 'Väzník', 'zo steny na stenu'], ['N', 'Námetok', 'od steny po nosný väzník; na nároží sa skráti sám'], ['PN', 'Nárožný', 'z rohu stien po nároží k nosnému väzníku']],

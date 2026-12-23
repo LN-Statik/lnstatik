@@ -66,13 +66,15 @@ Spoločné: raster 625 · stojok pri styku 2 · krátkych stojok 1 · zapustenie
 ## Čo appka kontroluje (veta v paneli, červený obrys, funkcia `kontrola`)
 Stena: otvor mimo steny, v rohu alebo tesne pri konci · otvory cez seba alebo bez miesta na stojky · preklad vyššie ako vrch · otvor v mieste pripojenej steny · stojky ďalej ako raster · stena dlhšia ako panel (oprava: Rozdeliť na panely) · žiadny úsek medzi otvormi nemá štvrtinu výšky (len informácia pre stuženie) · nosník v mieste otvoru · vodorovný styk dosiek bez dreva (oprava: Pridať priečniky) · styk dvoch dosiek na stojke užšej ako 60 · stena vnútri domu s typom obvodovej a naopak (oprava: zmeniť typ). Strop: stropnica bez dvoch podpier (oprava: Natiahnuť po steny, keď je strop nakreslený po os alebo vnútorný líc) · otvor šikmo alebo na kraji stropu · výlez cez väzník. Prieniky driev rieši spoločná kontrola kolízií; vrstvy a záklop do nej nejdú.
 
-## Diagonály, priečniky a voľné kusy (23. 12. používateľ: „drevené steny ako sketchup… zvyknú byť v stenách aj diagonály, zisti kedy, kde, za akých okolností“)
+## Diagonály, rozpery a voľné kusy (23. 12. používateľ: „drevené steny ako sketchup… zvyknú byť v stenách aj diagonály, zisti kedy, kde, za akých okolností“)
 Úprava steny po kusoch: v 3D dvojklik na stenu (alebo „Upraviť v 3D“) – ostatný model stmavne, každý kus sa dá vybrať, posunúť, zmazať a pridať; to isté je v pohľade na stenu. Ukladá sa len odchýlka (`stena.k`, `model/kusySteny.js`).
 - **Kedy treba diagonály:** keď stena nemá nosnú dosku. OSB alebo preglejka na ráme ju stužia samy (EN 1995-1-1, 9.2.4: úsek široký aspoň h/4); sadrokartón, mäkká drevovláknitá doska ani obklad sa za stuženie nerátajú. Obe výrobné sady stien používateľa (41 výkresov) diagonály nemajú – drží ich OSB. Dočasne sa dávajú aj pri preprave a montáži, kým stena nemá dosky.
 - **Kde:** pri oboch koncoch steny, v úseku bez okna a dverí, ďalšie najviac po 7,6 m; vždy v dvojiciach proti sebe (vzpera prenáša len tlak, páska len ťah). Od prahu po vrch, sklon 45 – 60° od vodorovnej.
-- **Druhy:** *doska* 25 × 120 zapustená do stojok, prahu aj vrchu pri líci (v USA „let-in brace“ 1×4, steny do 3 m) · *vzpera* na hrúbku rámu, stojky sa okolo nej prerušia (hrazdenie) alebo ostanú celé a prerušená je vzpera · *oceľová páska* 40 × 2 na líci, vždy do kríža.
-- **Návrh** (tlačidlo „Navrhnúť diagonály“): z rohu hore k stojke, pri ktorej je sklon najbližšie k 52°; dlhá stena dostane aj strednú. **Priečniky pod styk dosiek** sa ponúknu, keď má vysoká stena vodorovný styk OSB bez dreva.
-- **Kontrola:** diagonála cez okno alebo dvere, voľný kus v inom dreve, sklon mimo 35 – 65° (poznámka), a keď je niektorá stena stužená, tak obvodové steny, ktoré stužené nie sú.
+- **Druhy:** *doska* 25 × 120 zapustená do stĺpikov a oboch prahov pri líci (v USA „let-in brace“ 1×4, steny do 3 m) · *vzpera* na hrúbku rámu, stĺpiky sa okolo nej prerušia (hrazdenie) alebo ostanú celé a prerušená je vzpera · *oceľová páska* 40 × 2 na líci, vždy do kríža.
+- **Výstuž poľa** (23. 12. používateľ poslal obrázok stužujúcich prvkov hrazdenej steny): jedným klikom vzpera, dvojica proti sebe, ondrejský kríž, pásiky v rohoch, kosoštvorec, kosoštvorec a kríž, mreža (Kolb [K], obr. 2.45, 2.48, 2.49, 2.175, 2.178). Pole = medzery medzi stĺpikmi od prahu po prah, alebo po rozperu, parapet či preklad; cez okno sa nerozšíri. Koľko medzier naraz: toľko, aby pole malo aspoň 800 mm (hrazdené stĺpiky sú 800 – 1 200 od seba, Kolb s. 56) a vzpera nebola strmšia ako 65°; číslo + Enter = vlastný počet.
+- **Ako sa vzpery stretnú:** v spoločnom uzle na pokos v polovici uhla, pri stĺpiku a ležatom dreve podľa jeho líca; v krížení sú preplátované na polovicu hrúbky (Kolb obr. 2.48), na želanie sa druhá o prvú preruší. Rozpera ide od stĺpika po stĺpik, vzpera ju rozdelí a ostane po oboch stranách.
+- **Návrh** (tlačidlo „Navrhnúť diagonály“): z rohu hore k stĺpiku, pri ktorom je sklon najbližšie k 52°; dlhá stena dostane aj strednú. **Rozpery pod styk dosiek** sa ponúknu, keď má vysoká stena vodorovný styk OSB bez dreva.
+- **Kontrola:** diagonála cez okno alebo dvere, voľný kus v inom dreve, sklon mimo 35 – 65° pri diagonále cez celú výšku steny (poznámka), a keď je niektorá stena stužená, tak obvodové steny, ktoré stužené nie sú.
 - Zdroje: [IRC 2018, R602.10 – LIB, zhrnutie APA](https://www.apawood.org) · [JLC – Bracing Walls](https://www.jlconline.com) · [NACHI – let-in bracing](https://www.nachi.org) · [Baunetz Wissen – Strebe, Fachwerk](https://www.baunetzwissen.de) · [TU Zvolen, KDS – stenové panely](https://kds.tuzvo.sk). Rozmery 25 × 120 a 40 × 2 sú bežné v praxi, únosnosť **OVERIŤ** staticky.
 
 ## Údaje viazané na smer steny (kto mení body a, b, musí ich prepočítať – `app/model/castiSteny.js`)
@@ -82,6 +84,16 @@ Okná a dvere (`s`, `zav`), vlastné stojky (`s`, `z`), priečniky, diagonály a
 - rozdelenie: `daSaRozdelit(w, t)`, `rozdelCasti(p, q, t)`, potom `ocislujSteny` · spojenie: `spojCasti(p, q, kp, kq, Lp, Lq)` pred zmenou bodov; posun rastra a zrušené stojky ostanú časti, v ktorej raster začína
 - zmena dĺžky: `drzOtvory(prvky, fn)` · samostatne vybraté okno alebo dvere: `premenOtvor(prvky, id, f)` (pri zrkadlení vymení pánty)
 - strop: `otoc` a `zrkadli` v rozhraní prvkov; smer sa drží v 0 – 180° a `rk` (raster od druhého kraja) sa prepne tak, aby stropnice ostali na svojom mieste
+
+## Z kníh a noriem používateľa (23. 12. „tu mám všetky dokumenty, čo mám k drevu, prejdi si ich a aplikuj z nich veci“)
+[K] = Kolb: Dřevostavby, Grada 2008. Len fakty so stranou; dokumenty ostávajú u neho.
+- **Rámová stena:** raster 400 – 700, prednostne 625; stĺpik 60 / 120 pre 1 – 2 podlažia; C24, vlhkosť 12 ± 2 % ([K] s. 64 – 65). Stĺpik 60 × 120 do výšky 2 750 pri rozstupe 650 ([K] s. 79). Appka: predvolený raster 625, stĺpik 60.
+- **Inštalačný rošt** aspoň 30, lepšie 50 mm ([K] s. 68 – 69) – skladby steny.
+- **Hrazdená stena:** vzpery len na tlak a v dvojiciach proti sebe, stĺpiky 800 – 1 200, prah naležato, rozpera v strede výšky ([K] s. 54 – 57) – nástroj Výstuž poľa.
+- **Strop:** stropnice po 500 – 700 (625), do 5 m; štíhle (výška nad 2,5-násobok šírky) treba zaistiť proti preklopeniu ([K] s. 78). Rozpery alebo krížové vzpery medzi stropnicami appka zatiaľ nekreslí.
+- **Dom drží**, keď má aspoň tri stužené steny, ktoré sa nestretnú v jednom bode, a tuhý strop ([K] s. 106). Appka zatiaľ kontroluje len steny jednotlivo.
+- **Prah na základe:** malta 20 – 30 mm, rovinnosť ± 2 mm ([K] s. 82 – 83) – len poznámka, nekreslí sa.
+- **Klince dosky** najviac 150 mm na okraji a 300 inde (STN EN 1995-1-1, 10.8.1) – spony v appke sú hustejšie.
 
 ## Zdroje
 - **Výkresy používateľa** – pravidlá 1–9, prierezy, kóty, číslovanie, hmotnosť.

@@ -28,7 +28,7 @@ const rozmerKlasiky = (typy, pred) => { const {ks, kv} = typKrovu(typy), v = PO_
 export const typTu = (m, druh, o, pd) => typNastroja(m.typy, druh, o, jeKlasika(m, pd), m.prvky);
 export const typNastroja = (typy, druh, o, klas = false, prvky = null) => { const pred = o.pred || PODDRUHY[druh][0][0], klasika = klas && druh === 'krov' && pred !== 'K', L = typyDruhu(typy, druh, pred).filter(t => !klasika || t.zarez > 0); const vyb = L.find(t => t.id === o.tid) || L.filter(t => naNove(t, prvky)).pop(); if (vyb) return vyb;
   const P = predvolenyTyp(druh, pred), z = L[L.length - 1]; if (klasika) return {...P, ...rozmerKlasiky(typy, pred), id: noveCislo(typy, pred)}; return z ? {...P, ...Object.fromEntries(ZAKLAD.filter(k => z[k] != null).map(k => [k, z[k]])), id: noveCislo(typy, pred)} : P; };
-// námetok, nárožný väzník a krokvička: a je vždy dolu, nárožný prvok leží presne na nároží a koniec b sa skráti po nosný prvok alebo nárožie (nadvaznost.js)
+// námetok, nárožný väzník a krokva: a je vždy dolu, nárožný prvok leží presne na nároží a koniec b sa skráti po nosný prvok alebo nárožie (nadvaznost.js)
 export function polovicny(m, typy, typ, a, b, pd, zlom, Pk = podklady(m.prvky, m.podlazia)) {
   const pred = predpona(typ.id); if (!RADI_SA.has(pred)) return {a, b}; const u = jednotkovy(odcitaj(b, a)), nad = Pk.strechaNad(pd, a, u, 0, dlzka(odcitaj(b, a))); if (!nad) return {a, b}; if (pred === 'KR' && typ.zarez > 0) return poRovine(nad.plochy, a, b, zlom);
   const S = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], r = rovinaNad(nad.plochy, S); if (r && r[0] * u[0] + r[1] * u[1] < -1e-6) [a, b] = [b, a]; if (pred === 'PN' || PO_HRANE.has(pred)) [a, b] = naNarozie(nad.plochy, a, b);

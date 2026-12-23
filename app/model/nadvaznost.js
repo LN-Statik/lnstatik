@@ -1,4 +1,4 @@
-// Ako strecha nadväzuje na čiaru väzby: kde sa láme (nárožie, úžľabie, hrebeň), o koľko musí byť hrubé drevo nižšie, aby bokom nepretŕčalo, a pokiaľ siaha námetok či krokvička.
+// Ako strecha nadväzuje na čiaru väzby: kde sa láme (nárožie, úžľabie, hrebeň), o koľko musí byť hrubé drevo nižšie, aby bokom nepretŕčalo, a pokiaľ siaha námetok či krokva.
 //   Drevo šikmo pod rovinou alebo na nároží leží nižšie o pokles roviny na jeho boku (nárožný väzník na skutočných zákazkách má pätu nižšiu presne o toto).
 // Vlastník: tento súbor (čistý výpočet); zvonka SKOK, rovinaNad(plochy, bod) → [a, b, c] | null, pokles(P, u, s, t, plochy) → mm, zlom(P, u, s, plochy) → smer hrany v pôdoryse | null,
 //   prvyZlom(P, u, po, plochy, kde?) → {s, smer} | null (kde = miesto, ktorého kus strechy sa berie – podklad.js), hrebeneVrcholu(P, u, s, plochy) → [smer…], skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?, nosny?} (koniec na boku nosného prvku alebo nárožia; nosny = id prvku),

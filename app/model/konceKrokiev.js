@@ -1,6 +1,6 @@
 // Konce krokiev na nároží, v úžľabí, v hrebeni a pri inej krokve: kde krokva narazí na bok inej, tam sa oreže – zvislý rez v pôdoryse (ukosy.js).
-//   Kto ustúpi: čo cez miesto prechádza ďalej, ide celé; v spoločnom konci ide nárožná a úžľabná, krokva väzby aj krokvička skončí na ich bokoch; dve rovnako silné sa stretnú v osi uhla (dve nárožné v hrebeni).
-//   Koniec so zadaným úkosom (ra, rb) sa neorezáva – ten má svoj rez; koniec na odkvape oreže len nárožná a úžľabná, ktorá pri ňom končí; krokvičky na väzníkoch (typ bez zárezu) sa neorezávajú ani ostatné neorežú.
+//   Kto ustúpi: čo cez miesto prechádza ďalej, ide celé; v spoločnom konci ide nárožná a úžľabná, krokva väzby aj samostatná krokva skončí na ich bokoch; dve rovnako silné sa stretnú v osi uhla (dve nárožné v hrebeni).
+//   Koniec so zadaným úkosom (ra, rb) sa neorezáva – ten má svoj rez; koniec na odkvape oreže len nárožná a úžľabná, ktorá pri ňom končí; krokvy na väzníkoch (typ bez zárezu) sa neorezávajú ani ostatné neorežú.
 // Vlastník: tento súbor (čistá geometria v pôdoryse); zvonka cleny(Z) → [člen] (Z = základy väzieb, vazba.js), orezKonca(z, s, von, dnu, C, režim) → {s (kam siaha dlhší bok), rezy} | null (nič tam nie je) | {prazdna} (celá krokva je v inej)
 //   (s je koniec na osi, von smer von po osi 1 alebo −1, dnu miesto na osi vnútri krokvy; režim 'hreben' = koniec sa stretne s druhou krokvou tej istej väzby, 'okraj' = koniec na odkvape alebo vo vrchole strechy: ďalej nejde a oreže ho len nárožná alebo úžľabná, ktorá je na tom mieste).
 import {odcitaj, kolmy, skalar, vektorovy, plus, plocha, orez} from './rovina.js';

@@ -1,6 +1,6 @@
-// Priečna väzba a jednotlivé krokvy (krokvička / námetková KR, nárožná NK, úžľabná UK): tvar zo strechy nad čiarou, stien a väzníc pod ňou a z typu (krov.js).
+// Priečna väzba a jednotlivé krokvy (krokva KR – na väzníkoch alebo námetková, nárožná NK, úžľabná UK): tvar zo strechy nad čiarou, stien a väzníc pod ňou a z typu (krov.js).
 //   Krokva: horná hrana na strešnej rovine, až po okraj strechy (presah); kde leží na pomúrnici alebo väznici, má zárez – najviac po typ.zmax (0 = polovica výšky), hlbšia podpora krokvu nezareže a ukáže sa ako prienik. Len na úsekoch, ktoré v smere väzby stúpajú.
-//   Nárožná, úžľabná a námetková so zárezom (typ.zarez > 0) má zárez na celú šírku (cez roh ide šikmo) a jej konce sa orežú po ostatných krokvách; bez neho je to krokvička na väzníkoch – ostane, ako je nakreslená.
+//   Nárožná, úžľabná a námetková so zárezom (typ.zarez > 0) má zárez na celú šírku (cez roh ide šikmo) a jej konce sa orežú po ostatných krokvách; bez neho je to krokva na väzníkoch – ostane, ako je nakreslená.
 //   Koniec v presahu (typ.kon): zvislý · kolmý na krokvu · vodorovne podrezaný s čelom výšky konv. Hrebeň (typ.hrb): zvislý rez · krokvy z bokov väznice, ktorá je v hrebeni · preplátovanie na polovicu hrúbky.
 //   Nárožná leží o pokles roviny na boku nižšie, alebo (typ.skos) je hore skosená po oboch rovinách. Konce na nároží, v úžľabí a pri inej krokve: konceKrokiev.js, výmeny: vymena.js, ostatné časti väzby: castiVazby.js.
 // Postup: najprv základ každej väzby (čo je nad ňou a pod ňou), potom väznice, až potom celý tvar – krokva musí poznať ostatné krokvy aj väznice.
@@ -28,7 +28,7 @@ const naObryse = (P, obrys) => (obrys || []).some((A, i) => { const B = obrys[(i
 
 export function zakladVazby(p, typ, Pk) {
   const {u, n, L} = osPrvku(p), pred = predpona(typ.id), zaklad = {p, typ, pred, u, n, L}, nad = Pk.strechaNad(p.pd, p.a, u, 0, L); if (!nad) return {...zaklad, ...BEZ_STRECHY};
-  // krokvička (KR, NK, UK) ide len medzi svojimi bodmi; po okraj strechy len tam, kde strecha hneď za bodom končí
+  // samostatná krokva (KR, NK, UK) ide len medzi svojimi bodmi; po okraj strechy len tam, kde strecha hneď za bodom končí
   const kratka = KRATKE.has(pred), siroko = kratka && typ.zarez > 0 ? typ.ks / 2 : 0, smery = [p.ra, p.rb].map(f => f == null ? null : smerUhla(f)), uk = smery.map(v => v ? dlzkaUkosu(typ.ks, u, v) : 0);
   let U = poOkraj(p.a, u, L, nad, siroko ? L / 2 : null); if (!U || !U.length) return {...zaklad, ...BEZ_STRECHY}; const okraj = Math.max(...nad.r.hrany.map((_, i) => presahHrany(nad.r, i))) * 1.5 + 50;
   if (siroko && U.length > 1) U = U.filter(x => x[1] > 2 && x[0] < L - 2);      // za zlomom strechy pri svojom bode nepokračuje
@@ -75,7 +75,7 @@ export function tvarVazby(z, vaznice, cleny, otvory) {
   if (typ.hrb === 'v') for (const [l, r] of susedia) { const v = vHrebeni(l.b); if (v) { l.b = v.s0; r.a = v.s1; } }
   if (typ.hrb === 'p') for (const [l, r] of susedia) { const h1 = kv * Math.hypot(1, l.k), h2 = kv * Math.hypot(1, r.k); l.plat = {k: r.k, q: r.q, h: h2, k0: -ks / 2, k1: 0}; r.plat = {k: l.k, q: l.q, h: h1, k0: 0, k1: ks / 2}; const s = l.b; l.b = s + h1 / (l.k - r.k) + 1; r.a = s - h2 / (l.k - r.k) - 1; }
   for (const x of K) { const {a, b, k, q, rezy, plat} = x, dole = k > 0 ? 0 : 1;
-    let B = obrysKrokvy([a, b, k, q], kv, opory); if (pred === 'NK' && a === S0 && a > -1 && k > 0) B[B.length - 1] = [a - kv * k / Math.hypot(1, k), k * (a - kv * k / Math.hypot(1, k)) + q];      // nárožná krokvička začína kolmo na os – v priamke za nárožným väzníkom
+    let B = obrysKrokvy([a, b, k, q], kv, opory); if (pred === 'NK' && a === S0 && a > -1 && k > 0) B[B.length - 1] = [a - kv * k / Math.hypot(1, k), k * (a - kv * k / Math.hypot(1, k)) + q];      // nárožná krokva začína kolmo na os – v priamke za nárožným väzníkom
     if (dole ? b === S1 && z.naKraji[1] : a === S0 && z.naKraji[0]) B = koniecVPresahu(B, dole ? b : a, k, q, typ);
     const navyse = {...(x.opreta ? {opreta: true} : {}), ...(rezy.length ? {rezy: [...ukosy, ...rezy]} : {}), ...(typ.skos && pred === 'NK' ? {skos: bokyNarozia(z.nad.plochy, plus(p.a, u, (a + b) / 2), u)} : {})};
     const kusy = !plat ? [[B, -ks / 2, ks / 2, navyse]] : (() => { const cela = orez(B, -plat.k, 1, -plat.q), hlavna = orez(B, -plat.k, 1, plat.h - plat.q), jazyk = orez(cela, plat.k, -1, plat.q - plat.h); return [[hlavna, -ks / 2, ks / 2, {...navyse, dl: dlzkaPoOsi(cela, k)}], [jazyk, plat.k0, plat.k1, {...navyse, cast: true}]]; })();

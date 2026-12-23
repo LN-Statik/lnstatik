@@ -1,4 +1,4 @@
-// Horný pás väzníka pod valbou: vodorovný pás leží nižšie o krokvičku, ktorá cezeň prejde, a šikmé pásy idú ponad jeho kraje až po nárožie (zmerané na výrobných výkresoch).
+// Horný pás väzníka pod valbou: vodorovný pás leží nižšie o krokvu, ktorá cezeň prejde, a šikmé pásy idú ponad jeho kraje až po nárožie (zmerané na výrobných výkresoch).
 // Vlastník: tento súbor (čistá geometria v reze); zvonka znizena(U) → {C: lomená čiara hornej hrany, spicky: [{s, z (kde by sa stretli strechy), uzol: [s, z], vlavo (šikmý pás je vľavo), k, q}]} (U = [od, do, sklon, posun, o koľko nižšie]; špička = šikmý pás stúpa k vodorovnému pod valbou),
 //   orezVyskou(C, z) (tá istá čiara, ak je celá nižšie), dlhsiPas(B, špička, výška pásu, vpravo, P, u, t, smer nárožia) → {B, rez}, obdlznikPasu(B, vlavo, vpravo) (vodorovný pás na koncoch so špičkou bez pokosu) a kratsiPas(B, špička, výška šikmého pásu).
 import {plus, orez, vektorovy} from './rovina.js';

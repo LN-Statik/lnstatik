@@ -1,4 +1,4 @@
-// Riadky klasického krovu v pravom paneli aj v reze: typ väzby (K), krokvičky / námetkovej (KR), nárožnej (NK), úžľabnej (UK) a väznice (P); rad s plnými väzbami.
+// Riadky klasického krovu v pravom paneli aj v reze: typ väzby (K), krokvy / námetkovej (KR), nárožnej (NK), úžľabnej (UK) a väznice (P); rad s plnými väzbami.
 //   Každá časť väzby má prepínač pri názve, zapnutá vedľa neho rozmer a pod ním svoje čísla. Tvar krokvy (hrebeň, koniec, dovolený zárez) je zriedkavý – v paneli až po rozbalení, v reze pri vybratej krokve hneď.
 // Vlastník: tento súbor; zvonka riadkyKlasiky(typ, {r, rozmer, zap, prepinac, daj, zmen}, jednaCast) → {názov časti: () => riadky}, radPlnych({S, K}, typ, rad) → riadky nástroja, plneVybrate(S, W) → riadky vybratého radu, konceVaznice(S, W) → [riadok Presah cez štít | null, tlačidlo Po okraj strechy | null] vybratých väzníc.
 import {s} from '../spolocne/ui.js';

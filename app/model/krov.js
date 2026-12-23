@@ -2,7 +2,7 @@
 // NIČ SA NESPÁJA SAMO (22. 12. používateľ: „strechu si potrebujem vedieť poskladať tak, ako chcem, a chcem vedieť, čo pritom robím“): v type je presne to, čo na väzbe je; výšky sú čísla používateľa,
 //   väznica sa po zmene strechy ani krokiev neposunie. Čo nesedí, ukáže kontrola prienikov (červené hrany + veta) a kontrolaKrovu.js; osadenie strechy a dosadnutie väznice sú tlačidlá.
 //   väzba   {id, typ:'krov', pd, hl, a, b, tid} · väznica {id, typ:'vaznica', pd, hl, a, b, tid, z (vrch nad vrchom stien podlažia)}
-//   typ K1… (aj KR krokvička / námetková, NK nárožná, UK úžľabná – tie majú len krokvu) {ks × kv krokva, zarez (na osadenie), zmax (najhlbší dovolený zárez, 0 = polovica krokvy), kon koniec v presahu ('z' zvislý, 'k' kolmý, 'v' vodorovne podrezaný s čelom konv), hrb hrebeň ('z' zvislý rez, 'v' z bokov väznice, 'p' preplátovanie), skos (nárožná skosená zhora namiesto zníženia),
+//   typ K1… (aj KR krokva na väzníkoch / námetková, NK nárožná, UK úžľabná – tie majú len krokvu) {ks × kv krokva, zarez (na osadenie), zmax (najhlbší dovolený zárez, 0 = polovica krokvy), kon koniec v presahu ('z' zvislý, 'k' kolmý, 'v' vodorovne podrezaný s čelom konv), hrb hrebeň ('z' zvislý rez, 'v' z bokov väznice, 'p' preplátovanie), skos (nárožná skosená zhora namiesto zníženia),
 //     kl klieštiny, kls × klv (z oboch strán), klz (spodok nad vrchom stien), klm (svetlosť medzi klieštinami, 0 = krokva), tram, ts × tv, ham hambálok, hs × hv, hz, hd (dva z bokov), stl stĺpiky pod väznicami, sts × stv, stp, stx, vzp vzpery, vs × vv, vzk, vzh (castiVazby.js), rmax (najväčší rozostup, 0 = nestráži sa), pruty? (nakreslené v reze – pruty.js)}
 //   typ P1… {s × v väznica, stlpiky, ss × sv, prvy (os prvého a posledného stĺpika od konca), roz (najväčší rozostup), pata (nad vrchom stien), nao (päta na tom, čo je pod ňou), pasiky, ps × pv, pr (rameno), prz (rameno po stĺpiku, 0 = rovnaké)}
 // Vlastník: tento súbor (typy a zloženie; tvar: vazba.js, vaznica.js); zvonka TYP_KROVU, KROKVICKA, TYP_VAZNICE, typKrovu, typVaznice, platneTypyKrovu, krovy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, dreva, tvar | chyba}], krokvaVedla(prvky, typy, podlazia, x, d, posun) → [drevo],
@@ -19,7 +19,7 @@ import {otvory} from './otvorStrechy.js';
 
 export const TYP_KROVU = {ks: 100, kv: 160, zarez: 30, kl: false, kls: 60, klv: 180, klz: 2000, klm: 0, tram: false, ts: 200, tv: 250, zmax: 0, kon: 'z', konv: 100, hrb: 'z', skos: false,
   ham: false, hs: 100, hv: 160, hz: 2200, hd: false, stl: false, sts: 140, stv: 140, stp: 0, stx: 0, vzp: false, vs: 100, vv: 140, vzk: 's', vzh: 200, rmax: 0};
-export const KROKVICKA = {ks: 45, kv: 120, zarez: 0};      // nový typ krokvičky (KR, NK, UK) na väzníkoch
+export const KROKVICKA = {ks: 45, kv: 120, zarez: 0};      // nový typ krokvy (KR, NK, UK) na väzníkoch
 export const TYP_VAZNICE = {s: 155, v: 185, stlpiky: false, ss: 160, sv: 160, prvy: 500, roz: 3500, pata: 0, nao: false, pasiky: false, ps: 100, pv: 130, pr: 700, prz: 0};
 const NULA = new Set(['klz', 'klm', 'zarez', 'prvy', 'pata', 'zmax', 'hz', 'stp', 'stx', 'vzh', 'rmax', 'prz']);      // hodnoty, ktoré smú byť 0
 const VOLBY = {kon: ['z', 'k', 'v'], hrb: ['z', 'v', 'p'], vzk: ['s', 'k']};

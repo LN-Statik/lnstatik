@@ -10,7 +10,7 @@ import {telesaPrutov} from './pruty.js';
 import {predpona} from './druhy.js';
 
 export const TYP_W = {t: 45, v: 120, di: 80, zv: true}, TYP_GL = {t: 45, v: 120, roz: 900};
-const STLPIK = 70, NAJNIZSI_RAM = 300, PRI_HREBENI = 70;      // mm: koncová priečka W; nižší rám pri stene je plná doska; medzera od hrebeňa a nárožia (nárožná krokvička)
+const STLPIK = 70, NAJNIZSI_RAM = 300, PRI_HREBENI = 70;      // mm: koncová priečka W; nižší rám pri stene je plná doska; medzera od hrebeňa a nárožia (nárožná krokva)
 export const platneTypyPanelov = T => T.filter(t => t && /^(W|GL)\d+$/.test(t.id)).map(t => { const o = {id: t.id}; for (const [k, z] of Object.entries(predpona(t.id) === 'W' ? TYP_W : TYP_GL)) o[k] = typeof z === 'boolean' ? (typeof t[k] === 'boolean' ? t[k] : z) : Number.isFinite(t[k]) && t[k] > 0 ? t[k] : z; return o; });
 export const platnyPanel = p => Number.isFinite(p.w) && p.w > 0;
 

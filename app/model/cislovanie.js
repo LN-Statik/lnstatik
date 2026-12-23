@@ -2,7 +2,7 @@
 //   rovnaký tvar = rovnaká značka (aj otočený naopak); ten istý tvar s úkosmi na opačnú stranu = .1 a .2; iný tvar = vlastné číslo. Písmená a / b má delený väzník (spodná časť a čiapka).
 //   Strojený väzník (2 a viac vrstiev) má pred značkou ich počet: 2×V8.
 //   Prvý tvar typu má číslo typu, ďalšie tvary toho istého typu najbližšie voľné číslo, ktoré nepatrí inému typu.
-// Vlastník: tento súbor (čistý výpočet); zvonka ocisluj(X, typy) – doplní x.znacka prvkom X s tvarom (väzníky, námetky, nárožné, krokvičky).
+// Vlastník: tento súbor (čistý výpočet); zvonka ocisluj(X, typy) – doplní x.znacka prvkom X s tvarom (väzníky, námetky, nárožné, krokvy).
 import {predpona} from './druhy.js';
 import {skalar} from './rovina.js';
 

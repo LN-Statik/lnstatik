@@ -19,7 +19,7 @@ const tg = u => Math.tan(u * Math.PI / 180), sikme = r => { const L = r.hrany.ma
 const pokles = r => Math.max(0, ...sikme(r).map(([x, i]) => presahHrany(r, i) * tg(x.u)));
 
 // typ väzníka / väzby, podľa ktorého sa počíta: ten, čo už pod strechou je, inak posledný typ, inak predvolený
-export function typPod(m, r, druh) { const p = m.prvky.find(x => x.typ === druh && x.pd === r.pd && predpona(x.tid) === PODDRUHY[druh][0][0]), T = typyDruhu(m.typy, druh, PODDRUHY[druh][0][0]); return (p && T.find(t => t.id === p.tid)) || T[T.length - 1] || predvolenyTyp(druh); }      // len celé väzníky a väzby (nie námetky, krokvičky)
+export function typPod(m, r, druh) { const p = m.prvky.find(x => x.typ === druh && x.pd === r.pd && predpona(x.tid) === PODDRUHY[druh][0][0]), T = typyDruhu(m.typy, druh, PODDRUHY[druh][0][0]); return (p && T.find(t => t.id === p.tid)) || T[T.length - 1] || predvolenyTyp(druh); }      // len celé väzníky a väzby (nie námetky, krokvy)
 // čo je pod odkvapom: {zs vrch steny nad výškou podlažia, v výška pomúrnice, od vzdialenosť pomúrnice od obrysu, s jej šírka} – najvyššia stena pod šikmými stranami; bez obrysu ktorákoľvek stena podlažia; bez stien null
 export function oporaPod(m, r) {
   const Pk = podklady(m.prvky, m.podlazia), pd = Pk.pd(r.pd), z0 = pd.z + pd.h, O = Pk.opory(pd.id), N = [];

@@ -1,16 +1,16 @@
-// Valbové konce strechy: kde má byť nárožný väzník, námetky (rad na konci, pri rohu, vejár v rohu), krokvičky a nárožné krokvy – len čiary, ako by ich človek nakreslil; skrátenie po nosný robí kreslenie (nadvaznost.js).
+// Valbové konce strechy: kde má byť nárožný väzník, námetky (rad na konci, pri rohu, vejár v rohu), krokvy a nárožné krokvy – len čiary, ako by ich človek nakreslil; skrátenie po nosný robí kreslenie (nadvaznost.js).
 //   Koniec = strana so sklonom, pred ktorou stojí s ňou rovnobežný väzník (nosný) skôr, než sa valba skončí. Námetky delia miesto od rohu (roh) rovnomerne, najviac po rozostupe; pri kúte L a T idú po prvý kolmý väzník.
 //   Kút nosný × nárožný: námetok doň nepríde (nemal by kde sedieť) – posunie sa tesne zaň; na bočnej strane tesne pred nosným námetok nie je, jeho miesto drží nosný.
 //   Vejár: v rohu je na odkvape medzi námetkom a nárožím dvojnásobná medzera – šikmý námetok ju rozpolí (tak to má každá skutočná valba s väčším presahom).
 // Vlastník: tento súbor (čistý výpočet); zvonka valboveKonce({r, plochy}, V, o) → [{hrana, prvy (skutočný prvý námetok od rohu), L: [{pred: 'PN' | 'N' | 'NK' | 'KR', a, b, presne? (kus končí presne v b – pred väzníkom vo vrchole)}…] (v poradí kreslenia)}…].
-//   V = nakreslené väzníky [{a, b, t (hrúbka), kr (miesto na krokvičku)}] · o = {roh (prvý námetok od rohu), roz (najväčší rozostup námetkov, alebo zoznam polí od prvého), vejar, krokvicky, nk (nárožné krokvy; inak nárožný väzník až po vrchol), t: {N, PN, KR} (hrúbky), zaN, zaPN (horný pás za nosným)}
+//   V = nakreslené väzníky [{a, b, t (hrúbka), kr (miesto na krokvu)}] · o = {roh (prvý námetok od rohu), roz (najväčší rozostup námetkov, alebo zoznam polí od prvého), vejar, krokvicky, nk (nárožné krokvy; inak nárožný väzník až po vrchol), t: {N, PN, KR} (hrúbky), zaN, zaPN (horný pás za nosným)}
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
 import {presahHrany} from './strecha.js';
 import {hranyStrechy} from './nadvaznost.js';
 import {plochaNad} from './kridlo.js';
 import {polohy} from './rad.js';
 
-const NA_HRANE = 30, NAJKRATSIA = 500, NAJMENEJ = 600, UZOL = 120, ZA_KUTOM = 150, OSTRY = 0.25;      // mm: koniec väzníka na strane; kratšia krokvička sa nerobí; užšie pole na odkvape vejár nepotrebuje; os námetku od kúta nosný × nárožný najmenej a keď sa zaň posúva (skutočné strechy 120 – 400); sin uhla: vejár skoro rovnobežný s nárožím nemá zmysel
+const NA_HRANE = 30, NAJKRATSIA = 500, NAJMENEJ = 600, UZOL = 120, ZA_KUTOM = 150, OSTRY = 0.25;      // mm: koniec väzníka na strane; kratšia krokva sa nerobí; užšie pole na odkvape vejár nepotrebuje; os námetku od kúta nosný × nárožný najmenej a keď sa zaň posúva (skutočné strechy 120 – 400); sin uhla: vejár skoro rovnobežný s nárožím nemá zmysel
 const smer = (P, Q) => jednotkovy(odcitaj(Q, P)), rovnobezne = (u, v) => Math.abs(vektorovy(u, v)) < 0.02;
 
 // polohy námetkov na strane medzi [od, po] rovnomerne najviac po roz: krajné, ktoré sú pri rohu, sa kladú (z, k). Keď by niektorý prišiel do kúta (uzly), ide tesne za kút a zvyšok sa rozdelí medzi takto posunuté; až keď to nevyjde, je rad o kus hustejší
@@ -55,7 +55,7 @@ export function valboveKonce({r, plochy}, V, o) {
         const pred = kNosnemu ? x.v.t / 2 / vn + t / 2 / sb + t : t / 2 / sa + t / 2 / sb + t + t / 2 * (cot(sb) - cot(sa)), T = hore(d0 - pred), v = smer(E, T); daj('N', plus(E, v, g.p / Math.max(0.1, skalar(v, g.n))), plus(T, v, 60)); }
     }
     for (const s of rad) { const x = nosny(s); if (!x) continue; daj('N', bod(s, 0), bod(s, x.h));
-      // krokvička: vedľa námetku od nosného po nárožie, kde je za nosným ešte valba
+      // krokva: vedľa námetku od nosného po nárožie, kde je za nosným ešte valba
       if (o.krokvicky && x.v.kr > 0) { const s2 = s + (s > vrchol[0] + 1 ? -1 : 1) * (o.t.N + o.t.KR) / 2, F = plochaNad(plochy, bod(s2, x.h + x.v.t / 2 + NAJKRATSIA)); if (F && F.hrana === e.i) daj('KR', bod(s2, x.h - x.v.t / 2 - o.zaN), bod(s2, hlbka)); } }
     out.push({hrana: e.i, prvy: Math.min(...rohy.map(q => q.c)), L: [...L.PN, ...L.N, ...L.NK, ...L.KR]});
   }

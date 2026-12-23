@@ -27,7 +27,7 @@ function osadenie(m, x) { const r = m.prvky.find(p => p.typ === 'strecha' && p.p
   return {n: 'Osadiť strechu', fn: M => { osadStrechu(M, M.prvky.find(p => p.id === r.id), 'krokva'); }}; }
 
 function krokvaNaPodperach(m, x, V) {
-  if (V.some(y => y.p.typ === 'vaznik' && y.tvar && y.p.pd === x.p.pd && krizuje(x, y))) return [];      // krokvička leží na väzníkoch
+  if (V.some(y => y.p.typ === 'vaznik' && y.tvar && y.p.pd === x.p.pd && krizuje(x, y))) return [];      // krokva leží na väzníkoch
   const O = x.tvar.opory.concat(x.tvar.vaznice), {hs} = x.tvar.W.na;
   return krokvy(x).filter(d => !d.opreta && !d.cast).flatMap(d => { const [a, b] = rozsahS(d), D = O.filter(o => o.s1 > a + 1 && o.s0 < b - 1).map(o => ({o, g: medzera(d, o)})).filter(q => q.g != null);
     if (D.some(q => Math.abs(q.g) <= DOTYK)) return []; if (!D.length) return [{text: 'Krokva nemá podperu – pod ňou nie je pomúrnica, stena ani väznica.'}];
