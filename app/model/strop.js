@@ -56,7 +56,7 @@ function drevaStropu(p, prvky, typy, podlazia) {
     ...R.W.map(x => ({meno: 'výmena', kluc: x.kluc, P: bod(x.s0, x.k0), u: n, n: [-u[0], -u[1]], B: obd(0, x.k1 - x.k0, z0, z1), k0: x.s0 - x.s1, k1: 0, rozmer: roz(t.b, x.k1 - x.k0)})),
     ...R.C.map(x => { const e = plus([u[0] * x.e[0], u[1] * x.e[0]], n, x.e[1]), P = bod(...x.a); return {meno: 'čelná stropnica', kluc: x.kluc, P, u: e, n: kolmy(e), B: obd(x.od, x.po, z0, z1), k0: x.zn > 0 ? 0 : -t.celo, k1: x.zn > 0 ? t.celo : 0, rozmer: roz(t.celo, x.po - x.od)}; })];
   const S = p.body.map(lokalne(p, p.body[0]).lok), X = S.map(q => q[0]), K = S.map(q => q[1]), stred = bod((Math.min(...X) + Math.max(...X)) / 2, (Math.min(...K) + Math.max(...K)) / 2);
-  return {p, typ: t, u, n, sirka: t.b, obrys: p.body, priesvitne: true, dreva, chyby: R.chyby, popis: {p: stred, u, t: t.b + ' × ' + t.h + ' / ' + mm(t.roz)}, tvar: {S: [Math.min(...X), Math.max(...X)], H: [[Math.min(...X), z1], [Math.max(...X), z1]], z0, vrch: z1}};
+  return {p, typ: t, u, n, sirka: t.b, obrys: p.body, priesvitne: true, dreva, otvory, chyby: R.chyby, popis: {p: stred, u, t: t.b + ' × ' + t.h + ' / ' + mm(t.roz)}, tvar: {S: [Math.min(...X), Math.max(...X)], H: [[Math.min(...X), z1], [Math.max(...X), z1]], z0, vrch: z1}};
 }
 // otvor: plocha bez dreva (dá sa vybrať); výlez mimo stropu má rám medzi dolnými pásmi susedných väzníkov
 function drevaOtvoru(p, prvky, typy, podlazia, V) {

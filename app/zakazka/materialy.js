@@ -18,12 +18,14 @@ const MAT = {
   // okno = sklo, dvere = krídlo; vybraté majú len inú farbu
   okno: new THREE.MeshBasicMaterial({color: 0x9CC4E4, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
   dvere: new THREE.MeshBasicMaterial({color: 0xAEB8C4, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
+  opl: new THREE.MeshStandardMaterial(Object.assign({color: 0xAE9C7C, roughness: 0.95, metalness: 0}, odsad)),      // opláštenie a záklop
   vyberOtvoru: new THREE.MeshBasicMaterial({color: 0xE4ECF7, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
 };
 const HRANA = {
   stena: farbaCiary({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: farbaCiary({color: 0x6E675E}),
   strecha: farbaCiary({color: 0x737C87, transparent: true, opacity: 0.9, toneMapped: false}), drevo: farbaCiary({color: 0x9A8B75, toneMapped: false}), vyberDreva: farbaCiary({color: 0x5A6472}), nadDreva: farbaCiary({color: 0xF0E2CA}), vyber: farbaCiary({color: 0xC9D1DC, depthTest: false, toneMapped: false}),      // v 3D svetlejšia než bežné hrany (inak by výber zanikol)
   nad: farbaCiary({color: 0xC7DCFF}),      // nad = prvok pod kurzorom
+  opl: farbaCiary({color: 0x7D6F56, toneMapped: false}), vrstva: farbaCiary({color: 0x8F7E5E, transparent: true, opacity: 0.7, toneMapped: false}),      // hrany opláštenia; čiary vrstiev v pôdoryse
   otvor: farbaCiary({color: 0xB4C0CD, toneMapped: false}), symbol: farbaCiary({color: 0x7F8B99, toneMapped: false}),      // okno, dvere; symbol = oblúk otvárania (slabší)
   kolizia: farbaCiary({color: 0xE5484D, depthTest: false, toneMapped: false}),      // teleso zasahuje do iného (kolizie.js) – vidno aj cez iné
 };

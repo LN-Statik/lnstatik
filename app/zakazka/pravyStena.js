@@ -8,6 +8,7 @@ import {posunKoniec, posunRovnobezne, zmenLic} from '../model/upravy.js';
 import {drzOdkvap} from '../model/odkvap.js';
 import {smery} from '../model/miestoOtvoru.js';
 import {odcitaj, jednotkovy, dlzka, plus} from '../model/rovina.js';
+import {noveId} from '../projekt/model.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK');
 let viac = false;      // rozbalené ďalšie nastavenia
@@ -19,13 +20,20 @@ export function vyberSkladby(m, tid, vyber) {
   return h('div', {trieda: 'rp-r'}, h('span', {}, 'Typ'), sel);
 }
 
+// vrstvy na jednej strane = skladba z karty Projekt; nová dostane jednu vrstvu OSB, ďalej sa upravuje tam
+const NOVA = {n: 'Opláštenie OSB', vrstvy: [{m: 'OSB', t: 15, g: 7}]};
+function vyberVrstiev(S, typ, strana, nazov) {
+  const L = S.p.model.zadanie.skladby, sel = h('select', {trieda: 'rp-sel', 'aria-label': 'vrstvy ' + nazov.toLowerCase(), ['data-vrstvy-' + strana]: '', onchange: () => S.zmen(M => { let id = sel.value || null; if (id === '+') { id = noveId(M.zadanie.skladby, 's'); M.zadanie.skladby.push({id, ...JSON.parse(JSON.stringify(NOVA))}); } upravTyp(M, typ.id, t => { t[strana] = id; }); })},
+    h('option', {value: '', selected: !L.some(s => s.id === typ[strana])}, 'bez vrstiev'), ...L.map(s => h('option', {value: s.id, selected: s.id === typ[strana]}, s.n || s.id.toUpperCase())), h('option', {value: '+'}, '+ nová skladba'));
+  return h('div', {trieda: 'rp-r'}, h('span', {}, nazov), sel);
+}
 export function castTypu(S, typ) {
   const zmen = fn => S.zmen(M => upravTyp(M, typ.id, fn)), daj = k => v => zmen(t => { t[k] = v; }), M = k => ({min: POLIA[k][0], max: POLIA[k][1]}), r = (n, k, jedn = 'mm') => pole(n, typ[k], jedn, daj(k), M(k)), po = (n, a, b, na, nb) => dvojica(n, [[na, typ[a], daj(a), M(a)], [nb, typ[b], daj(b), M(b)]]);
-  const zakladne = [po('Stojka', 'b', 'h', 'šírka stojky', 'hĺbka stojky – hrúbka rámu'), r('Raster', 'roz'), po('Prah – výška, počet', 'prah', 'prahn', 'výška prahu', 'počet prahov'), po('Vrch – výška, počet', 'vrch', 'vrchn', 'výška vrchného dreva', 'počet na sebe')]; if (!viac) return zakladne;
+  const zakladne = [po('Stojka', 'b', 'h', 'šírka stojky', 'hĺbka stojky – hrúbka rámu'), r('Raster', 'roz'), po('Prah – výška, počet', 'prah', 'prahn', 'výška prahu', 'počet prahov'), po('Vrch – výška, počet', 'vrch', 'vrchn', 'výška vrchného dreva', 'počet na sebe'), vyberVrstiev(S, typ, 'von', 'Vrstvy zvonka'), vyberVrstiev(S, typ, 'dnu', 'Vrstvy zvnútra')]; if (!viac) return zakladne;
   const meno = h('input', {value: typ.n, spellcheck: 'false', 'aria-label': 'názov typu', 'data-nazov-typu': '', maxlength: 40}); meno.addEventListener('keydown', ev => { if (ev.key === 'Enter') meno.blur(); ev.stopPropagation(); }); meno.addEventListener('change', () => { const t = meno.value.trim(); if (t) zmen(x => { x.n = t; }); });
   return [...zakladne, r('Rohová stojka', 'roh'), r('Stojok pri styku', 'tn', ''), r('Preklad', 'pr'), pole('Nad svetlosť', typ.prs || null, 'mm', v => zmen(t => { t.prs = v || 0; }), {prazdne: true, min: 0, max: POLIA.prs[1], placeholder: 'rovnaký'}), typ.prs ? r('Preklad nad ňou', 'prv') : null,
     pole('Šírka prekladu', typ.prb || null, 'mm', v => zmen(t => { t.prb = v || 0; }), {prazdne: true, min: 0, max: POLIA.prb[1], placeholder: 'celá stena'}), typ.prb ? r('Vedľa seba', 'prn', '') : null, r('Krátkych stojok', 'trn', ''), r('Parapet', 'pa'), prepinac('Prah aj cez dvere', typ.prahDvere, daj('prahDvere')),
-    r('Zapustenie stojok', 'zap'), r('Okraj dosky', 'uz'), r('Najdlhší kus', 'kus'), r('Rozstup stykov', 'sty'), r('Najdlhší panel', 'pan'), r('Hmotnosť', 'hm', 'kg/m³'),
+    r('Zapustenie stojok', 'zap'), r('Okraj dosky', 'uz'), r('Najdlhší kus', 'kus'), r('Rozstup stykov', 'sty'), r('Najdlhší panel', 'pan'), po('Formát dosky', 'dw', 'dh', 'šírka dosky', 'výška dosky'), r('Doska do hrúbky', 'dt'), r('Hmotnosť', 'hm', 'kg/m³'),
     h('label', {trieda: 'rp-r'}, h('span', {}, 'Názov'), meno), seg('Druh', typ.pred, [['AW', 'Obvodová', 'značka AW01, AW02…'], ['IW', 'Vnútorná', 'značka IW01, IW02…']], daj('pred'), 'data-pred')];
 }
 

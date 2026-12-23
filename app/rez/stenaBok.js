@@ -8,6 +8,7 @@ import {cislaKusov, hmotnost} from '../model/drevostena.js';
 import {POLIA, vyskaPrekladu} from '../model/typSteny.js';
 import {jeUpravena, daSaPosunut, rozsahKusu, posunStojku, sirkaStojky, vratKus, vratVsetko} from '../model/upravyRamu.js';
 import {zmenOtvor} from '../model/otvory.js';
+import {vrstvySteny, doskySteny} from '../model/oplastenie.js';
 import {mm} from './kresba.js';
 
 let odVonku = false; export const zvonka = () => odVonku;
@@ -21,12 +22,16 @@ export function panelSteny({S, x, vyber, vsetky, nastroj, moznosti, obnov, cely,
   for (const c of x.chyby) if (!c.info) out.push(h('div', {trieda: 'rp-kol'}, c.t[0].toUpperCase() + c.t.slice(1) + '.'));
   out.push(cast('Stena'), hodnota('Dĺžka × výška', mm(L1 - L0) + ' × ' + mm(w.v)), hodnota('Uhlopriečka', mm(Math.hypot(L1 - L0, w.v))), hodnota('Hmotnosť', mm(hmotnost(x)) + ' kg'), seg('Pohľad', odVonku ? 'von' : 'dnu', [['dnu', 'Zvnútra'], ['von', 'Zvonka']], v => { odVonku = v === 'von'; obnov(); cely(); }, 'data-pohlad-z'));
   if (jeUpravena(w)) out.push(tlacidlo('Vrátiť rám podľa pravidiel', 'data-vrat-ram', () => zmen(vratVsetko)));
-  return out.concat([cast('Výpis kusov · ' + x.dreva.length)], vypis(), [cast('Skladba · ' + t.n)], castTypu(S, t), [odkazViac()]).filter(Boolean);
+  return out.concat([cast('Výpis kusov · ' + x.dreva.length)], vypis(), vrstvy(), [cast('Skladba · ' + t.n)], castTypu(S, t), [odkazViac()]).filter(Boolean);
 
   // rovnaké kusy (jedno číslo) na jednom riadku; klik ich v stene ukáže
   function vypis() {
     const G = new Map(); for (const q of x.dreva) { const c = C.get(q); (G.get(c) || G.set(c, []).get(c)).push(q); }
     return [h('div', {trieda: 'rz-vypis'}, [...G].sort((a, b) => a[0] - b[0]).map(([c, D]) => { const {a, b, L} = D[0].rozmer, mena = [...new Set(D.map(q => q.meno))], on = vyber.cislo === c; return h('button', {type: 'button', trieda: on ? 'on' : '', 'data-cislo': c, title: mena.map(n => NAZOV[n]).join(', '), onclick: () => zvol(on ? {} : {druh: D[0].meno, cislo: c})}, h('b', {}, String(c)), h('span', {}, D.length + ' ×'), h('span', {}, a + ' × ' + b), h('span', {}, mm(L))); }))];
+  }
+  function vrstvy() {
+    const L = vrstvySteny(x, vsetky, m.zadanie.skladby); if (!L.length) return []; const ks = ['von', 'dnu'].map(s => L.filter(q => q.strana === s && q.t <= t.dt)).filter(Q => Q.length).map(Q => (Q[0].strana === 'von' ? 'zvonka ' : 'zvnútra ') + doskySteny(x, Q[0].S)).join(' · ');
+    return [cast('Vrstvy'), ...L.map(q => hodnota((q.strana === 'von' ? 'Zvonka · ' : 'Zvnútra · ') + q.m + ' ' + mm(q.t), q.plocha.toFixed(1).replace('.', ',') + ' m²')), ks ? hodnota('Dosiek ' + mm(t.dw) + ' × ' + mm(t.dh), ks) : null];
   }
   function riadkyKusu(q) {
     const {a, b, L} = q.rozmer, [s0, s1] = rozsahKusu(q), posuvna = daSaPosunut(q), o = q.meno === 'preklad' && (w.otvory || []).find(y => q.kluc.startsWith(y.id + ':'));
