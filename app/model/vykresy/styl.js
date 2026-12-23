@@ -1,11 +1,12 @@
 // Vzhľad na papieri: každá trieda kusu má výplň, farbu čiary a hrúbku z troch hrúbok výkresu (tenká, stredná, hrubá – udaje.js). Dva štýly: čiernobielo a farebne. Hrúbky a výška písma sú v mm na papieri, preto sú rovnaké v každej mierke.
 //   rezané rovinou (stenaRez, drevoRez…) výraznejšie, viditeľné tenko, nad rovinou rezu čiarkovane a bez výplne
-// Vlastník: tento súbor; zvonka TRIEDY[styl][trieda] = [výplň | null, farba čiary, 0 | 1 | 2], vzhladKusu(kus, m, styl, ciary) → [tvary] (rovina pohľadu, mm modelu), CIARKY (vzor čiarkovanej, mm), SLABA (farba pomocných čiar kót).
+// Vlastník: tento súbor; zvonka vzhladKusu(kus, m, styl, ciary) → [tvary] (rovina pohľadu, mm modelu), SLABA (farba pomocných čiar kót).
 import {cesta} from './tvary.js';
 
-export const CIARKY = [1.6, 0.8], SLABA = '#8F8F8F';
+export const SLABA = '#8F8F8F';
+const CIARKY = [1.6, 0.8];      // mm: vzor čiarkovanej
 const KRIZ_OD = 1.2;      // mm na papieri: menší prierez dreva sa neprekrižuje (splynul by)
-export const TRIEDY = {
+const TRIEDY = {      // trieda: [výplň | null, farba čiary, hrúbka 0 | 1 | 2]
   cb: {stena: ['#FFFFFF', '#000000', 1], stenaRez: ['#D9D9D9', '#000000', 1], pom: ['#E3E3E3', '#000000', 0], pomRez: ['#FFFFFF', '#000000', 1], teleso: ['#FFFFFF', '#000000', 0], telesoRez: ['#D9D9D9', '#000000', 1],
     drevo: ['#FFFFFF', '#000000', 0], drevoHl: ['#FFFFFF', '#000000', 1], drevoRez: ['#FFFFFF', '#000000', 1], spoj: [null, '#000000', 0], strecha: [null, '#000000', 0]},
   farba: {stena: ['#F0F2F5', '#4B5663', 1], stenaRez: ['#D5DAE1', '#2F3742', 1], pom: ['#CFC8BE', '#6A6257', 0], pomRez: ['#CFC8BE', '#4E473D', 1], teleso: ['#EEF0F2', '#4B5663', 0], telesoRez: ['#D5DAE1', '#2F3742', 1],

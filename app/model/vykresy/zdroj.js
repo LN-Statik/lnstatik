@@ -14,7 +14,7 @@ import {geometria3d} from './priestor.js';
 
 const NAZVY = Object.fromEntries(Object.values(PODDRUHY).flat().map(([k, n]) => [k, n])), velke = t => t[0].toUpperCase() + t.slice(1);
 export const klucModelu = m => JSON.stringify([m.prvky, m.typy, m.podlazia, m.hladiny, m.rezivo]);
-export const nazovPrvku = x => NAZVY[predpona(x.znacka || '')] || velke((PRVKY.get(x.p.typ) || {}).meno || (x.p.typ === 'stena' ? 'stena' : 'prvok'));
+const nazovPrvku = x => NAZVY[predpona(x.znacka || '')] || velke((PRVKY.get(x.p.typ) || {}).meno || (x.p.typ === 'stena' ? 'stena' : 'prvok'));
 export const menoPrvku = x => nazovPrvku(x) + ' ' + (x.znacka || x.p.id.toUpperCase());
 
 const rozmerPrvku = x => { const Z = x.dreva.flatMap(d => (d.ram ? d.doska || {B: []} : d).B.map(q => q[1])), S = x.dreva[0].ram ? [0, x.tvar.L] : x.tvar.S; return [S[1] - S[0], Math.max(...Z) - Math.min(...Z), x.sirka].map(Math.round); };

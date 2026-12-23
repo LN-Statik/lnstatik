@@ -1,6 +1,6 @@
 // Rám listu a pečiatka (STN EN ISO 5457 a 7200). Polia sa vyplnia samy z projektu a z listu; čo používateľ prepíše, platí namiesto automatickej hodnoty, prázdne = znova automaticky.
 //   'plna' = tabuľka 180 mm so všetkými údajmi, 'mala' = drobná v rohu bez rámika. Nepovinné polia (kontroloval, stupeň, revízia) sa ukážu, len keď sú vyplnené.
-// Vlastník: tento súbor (čistý výpočet); zvonka autoPolia({V, l, projekt, mierky}) → {pole: automatická hodnota}, hodnotyPolia(…) → {pole: hodnota}, ramListu(l) → [x0, y0, x1, y1], peciatka(V, l, H) → {T: [tvary], ram: [x0, y0, x1, y1], bunky: [{k (pole), r (obdĺžnik), v (výška písma)}]} | null, tvaryRamu(V, l), rozmerPng(dataUrl) → [šírka, výška], textMierok(mierky).
+// Vlastník: tento súbor (čistý výpočet); zvonka hodnotyPolia({V, l, projekt, mierky}) → {pole: hodnota (ručná alebo automatická)}, ramListu(l) → [x0, y0, x1, y1], peciatka(V, l, H) → {T: [tvary], ram: [x0, y0, x1, y1], bunky: [{k (pole), r (obdĺžnik), v (výška písma)}]} | null, tvaryRamu(V, l), textMierok(mierky).
 import {POLIA} from './udaje.js';
 import {em, doSirky} from './pismo.js';
 import {cesta, text, obdlznik} from './tvary.js';
@@ -8,7 +8,7 @@ import {cesta, text, obdlznik} from './tvary.js';
 const SPOLOCNE = new Set(POLIA.filter(p => p[2]).map(p => p[0])), POPIS = Object.fromEntries(POLIA.map(([k, n]) => [k, n])), SIVA = '#5F6670';
 const datum = iso => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear(); };
 export const textMierok = M => [...new Set(M)].sort((a, b) => b - a).map(m => '1:' + String(Math.round(m * 100) / 100).replace('.', ',')).join(', ');
-export function autoPolia({V, l, projekt, mierky}) {
+function autoPolia({V, l, projekt, mierky}) {
   const st = ((projekt.model || {}).zadanie || {}).stavba || {};
   return {projekt: st.nazov || projekt.nazov || '', cislo: projekt.cislo || '', klient: projekt.klient || '', miesto: st.miesto || projekt.miesto || '', projektant: '', kontroloval: '', stupen: '', vykres: l.n, mierka: textMierok(mierky), datum: datum(projekt.upraveny), revizia: ''};
 }
@@ -27,7 +27,7 @@ const L_TVAR = [[15.7, 0], [23.7, 0], [23.7, 28], ...kriv([23.7, 28], [23.7, 32]
 const N_CIARA = [[35.5, 28], [35.5, 11], ...kriv([35.5, 11], [35.5, 4], [42, 4]), ...kriv([42, 4], [45, 4], [47, 7]), [64.5, 32.5], ...kriv([64.5, 32.5], [67, 36], [70, 36]), ...kriv([70, 36], [71.5, 36], [71.5, 33]), [71.5, 0]];
 const logoLN = ([x, y], vyska) => { const k = vyska / 40, r = B => B.map(([a, b]) => [x + (a - 15.7) * k, y + (40 - b) * k]); return [cesta([r(L_TVAR)], {zav: true, v: '#5E646B'}), cesta([r(N_CIARA)], {w: 8 * k, f: '#AA4256', rovne: true})]; };
 const POMER_LN = 59.8 / 40;
-export function rozmerPng(u) { const b = atob(u.slice(u.indexOf(',') + 1, u.indexOf(',') + 45)), n = i => (b.charCodeAt(i) << 24 | b.charCodeAt(i + 1) << 16 | b.charCodeAt(i + 2) << 8 | b.charCodeAt(i + 3)) >>> 0; return [n(16) || 1, n(20) || 1]; }
+function rozmerPng(u) { const b = atob(u.slice(u.indexOf(',') + 1, u.indexOf(',') + 45)), n = i => (b.charCodeAt(i) << 24 | b.charCodeAt(i + 1) << 16 | b.charCodeAt(i + 2) << 8 | b.charCodeAt(i + 3)) >>> 0; return [n(16) || 1, n(20) || 1]; }
 // logo do obdĺžnika r, na stred (vodorovne) alebo vľavo
 function logo(V, [x0, y0, x1, y1], stred = true) {
   if (V.logo === false) return []; const [a, b] = V.logo ? rozmerPng(V.logo) : [POMER_LN, 1], k = Math.min((x1 - x0) / a, (y1 - y0) / b), s = a * k, v = b * k, x = stred ? (x0 + x1 - s) / 2 : x0, y = (y0 + y1 - v) / 2;

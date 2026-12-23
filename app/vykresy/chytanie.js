@@ -3,14 +3,14 @@
 // Vlastník: tento súbor; zvonka chytanie(A) → {bod(R, px, py, {a, zamok, bez}) → {q, znak, vod}, poloha(R, kota, px, py, bez) → {q, znak, vod}, naPx(R, q)}; a = predošlý bod (kolmica, zámok 'x' | 'y'), bez = id ťahaného prvku (pri polohe kóty zoznam id jej reťaze), q = bod roviny R, znak a vod = značka a vodiace čiary [[bod, bod]…] pri kurzore.
 import {osKoty} from '../model/kresbaTvary.js';
 import {uroven} from '../model/koty.js';
-import {odcitaj, plus} from '../model/rovina.js';
+import {odcitaj, plus, priesecnik} from '../model/rovina.js';
 import {chyt} from '../zakazka/prichytenie.js';
 import {PREDVOLENE} from '../model/vykresy/udaje.js';
 import {PAPIER} from '../model/vykresy/kresbaListu.js';
 import {cieleBodov, kVrcholu} from '../model/vykresy/body.js';
 import {naPapier, zPapiera} from '../model/vykresy/pohlad.js';
 import {ramListu} from '../model/vykresy/peciatka.js';
-import {obdlznik} from '../model/vykresy/tvary.js';
+import {obdlznik, naUsecke} from '../model/vykresy/tvary.js';
 
 const PX = 10, NAJVIAC = 40, VSETKO = {koncove: true, stredy: true, priesecnik: true, kolmo: true, hrany: true};      // px dosah; najviac hrán pri kurzore, ktorých priesečníky sa hľadajú
 export function chytanie(A) {
@@ -24,8 +24,8 @@ export function chytanie(A) {
   }
   // priesečníky hrán pri kurzore (počítajú sa len tie, ktoré sú na dosah)
   function priesecniky(R, C, mx, my) {
-    const out = [], N = C.hrany.filter(([P, Q]) => { const a = naPx(R, P), b = naPx(R, Q), e = odcitaj(b, a), L2 = e[0] * e[0] + e[1] * e[1] || 1, t = Math.max(0, Math.min(1, ((mx - a[0]) * e[0] + (my - a[1]) * e[1]) / L2)); return Math.hypot(mx - a[0] - e[0] * t, my - a[1] - e[1] * t) < PX; }).slice(0, NAJVIAC);
-    N.forEach(([P, Q], i) => N.slice(i + 1).forEach(([S, T]) => { const e = odcitaj(Q, P), f = odcitaj(T, S), g = odcitaj(S, P), d = e[0] * f[1] - e[1] * f[0]; if (Math.abs(d) < 1e-6) return; const t = (g[0] * f[1] - g[1] * f[0]) / d, u = (g[0] * e[1] - g[1] * e[0]) / d; if (t > 0.001 && t < 0.999 && u > 0.001 && u < 0.999) out.push([P[0] + e[0] * t, P[1] + e[1] * t, 0, 'priesecnik']); })); return out;
+    const out = [], N = C.hrany.filter(([P, Q]) => naUsecke(naPx(R, P), naPx(R, Q), [mx, my])[1] < PX).slice(0, NAJVIAC), dnu = (P, Q, X) => { const [t] = naUsecke(P, Q, X); return t > 0.001 && t < 0.999; };
+    N.forEach(([P, Q], i) => N.slice(i + 1).forEach(([S, T]) => { const X = priesecnik(P, odcitaj(Q, P), S, odcitaj(T, S)); if (X && dnu(P, Q, X) && dnu(S, T, X)) out.push([...X, 0, 'priesecnik']); })); return out;
   }
   return {
     naPx,
