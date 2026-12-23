@@ -2,8 +2,8 @@
 //   Poradie: čelá → krajné stropnice → stropnice pri bokoch otvorov → raster → výmeny a skrátenie stropníc, ktoré otvor pretína. Bez statiky – len tvar.
 //   Os rastra musí byť podopretá (stýkajú sa na nej dosky): keď ju kryje iná stropnica, ďalšia sa nepridá; keď jej niečo prekáža, dosadne tesne vedľa.
 // Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka rozlozStropnice({L (obrys [[s, k]…]), typ (strop.js), otvory [{id, s0, s1, k0, k1, sikmy}], ro (posun rastra), rk (raster od druhého kraja)})
-//   → {J: [stropnice {k0, k1, s0, s1, kluc, v0?, v1? (koniec visí na výmene)}], W: [výmeny {s0, s1, k0, k1, kluc}], C: [čelá {a (roh), e (smer hrany), od, po, zn (strana dovnútra), kluc}], chyby: [{o (id otvoru), t}]}
-import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, plocha, dlzka} from './rovina.js';
+//   → {J: [stropnice {k0, k1, s0, s1, kluc, v0?, v1? (koniec visí na výmene)}], W: [výmeny {s0, s1, k0, k1, kluc}], C: [čelá {a (roh), e (smer hrany), od, po, zn (strana dovnútra), kluc}], chyby: [{o (id otvoru), t}]}, miestoNapisu(J, prekazky [obrys…], stred [s, k]) → [s, k]
+import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, plocha, dlzka, orez} from './rovina.js';
 
 const E = 0.5, KRATKY = 100, ROVNO = 0.035;      // mm: rovnaká poloha; kratší zvyšok stropnice sa nerobí; hrana odklonená od stropníc najviac o 2° (sínus) je s nimi rovnobežná
 const spolu = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]);      // dĺžka spoločnej časti dvoch úsekov
@@ -68,4 +68,16 @@ export function rozlozStropnice({L, typ, otvory, ro = 0, rk = false}) {
     for (let j = 0; j < typ.vym; j++) W.push({s0: o.s0 - (j + 1) * b, s1: o.s0 - j * b, k0: l, k1: p, kluc: o.id + ':v' + j}, {s0: o.s1 + j * b, s1: o.s1 + (j + 1) * b, k0: l, k1: p, kluc: o.id + ':w' + j});
   }
   return {J, W, C, chyby};
+}
+
+// kam dať nápis: do poľa medzi dvoma susednými stropnicami, kde nezavadzia otvor ani stena, čo najbližšie k stredu stropu
+const NAPIS = {dlzka: 2500, vyska: 300};      // mm: väčšie voľné miesto už nápisu nepomôže
+export function miestoNapisu(J, prekazky, stred) {
+  const rady = [...new Set(J.map(x => x.k0))].sort((a, b) => a - b).map(k => { const R = J.filter(x => x.k0 === k); return {k0: k, k1: R[0].k1, s0: Math.min(...R.map(x => x.s0)), s1: Math.max(...R.map(x => x.s1))}; });
+  const volne = rady.slice(1).flatMap((p, i) => {
+    const l = rady[i]; let U = [[Math.max(l.s0, p.s0), Math.min(l.s1, p.s1)]];
+    for (const B of prekazky) { const S = orez(orez(B, 0, 1, -p.k0), 0, -1, l.k1).map(q => q[0]); if (S.length) U = U.flatMap(([a, b]) => [[a, Math.min(b, ...S)], [Math.max(a, ...S), b]]).filter(([a, b]) => b > a); }
+    return U.map(([a, b]) => { const kraj = Math.min(NAPIS.dlzka, b - a) / 2, bod = [Math.max(a + kraj, Math.min(b - kraj, stred[0])), (l.k1 + p.k0) / 2]; return {bod, miesta: Math.min(1, (b - a) / NAPIS.dlzka) * Math.min(1, (p.k0 - l.k1) / NAPIS.vyska), d: dlzka(odcitaj(bod, stred))}; });
+  });
+  return volne.length ? volne.reduce((m, x) => x.miesta > m.miesta + 0.01 || (x.miesta > m.miesta - 0.01 && x.d < m.d) ? x : m).bod : stred;
 }

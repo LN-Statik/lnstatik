@@ -5,8 +5,8 @@
 // Bez statiky – len tvar a podpery. Predvolené čísla: DREVODOM.md.
 // Vlastník: tento súbor (KNOW-HOW, časom na server); rozhranie: prvky.js. Zvonka STROP, OTVOR_STROPU, TYP_STROPU, POLIA_STROPU, DRUHY_OTVOROV, typStropu(typy, id), vsetkyTypyStropov(typy), stropPod(prvky, pd, bod) → strop, lokalne(p) → {u, n, lok, bod}, rozmerOtvoru(p) → obrys,
 //   vyskaOtvoru(p, m) → mm (rovina otvoru), vrchStien(pd, p) → mm, navrhVysky(prvky, podlazia, pd, obrys) a smerStropnic(obrys) (návrh pri kreslení), rozlozStrop(p, typ, otvory).
-import {odcitaj, kolmy, plus, skalar, plocha, dlzka, uholPo, vObryse} from './rovina.js';
-import {rozlozStropnice} from './stropnice.js';
+import {odcitaj, jednotkovy, kolmy, plus, skalar, plocha, dlzka, uholPo, vObryse} from './rovina.js';
+import {rozlozStropnice, miestoNapisu} from './stropnice.js';
 import {vazniky} from './vaznik.js';
 import {rozsah, podklady} from './podklad.js';
 
@@ -42,14 +42,15 @@ export function rozlozStrop(p, typ, otvory) {
 // drevo stropu: doska od z0 po z1, po dĺžke a…b v smere u od bodu P, hrubá k0…k1 v smere n
 const drevo = (meno, kluc, P, u, n, [a, b], [k0, k1], [z0, z1]) => { const hr = k1 - k0, v = z1 - z0; return {meno, kluc, P, u, n, B: [[a, z0], [b, z0], [b, z1], [a, z1]], k0, k1, rozmer: {a: Math.min(hr, v), b: Math.max(hr, v), L: Math.round(b - a)}}; };
 const opacny = u => [-u[0], -u[1]];
+const okolieSteny = w => { const n = kolmy(jednotkovy(odcitaj(w.b, w.a))), h = w.t / 2 + 350; return [plus(w.a, n, h), plus(w.b, n, h), plus(w.b, n, -h), plus(w.a, n, -h)]; };      // stena aj s miestom na jej značku
 function drevaStropu(p, prvky, typy, podlazia) {
   const t = typStropu(typy, p.tid), {u, n, lok, bod} = lokalne(p), z0 = vrchStien(pdOf(podlazia, p), p), Z = [z0, z0 + t.h], otvory = prvky.filter(o => o.typ === 'otvorStropu' && o.pd === p.pd && vObryse(p.body, o.a)), R = rozlozStrop(p, t, otvory);
   const dreva = [
     ...R.J.map(x => ({...drevo('stropnica', x.kluc, bod(0, x.k0), u, n, [x.s0, x.s1], [0, t.b], Z), visi: [!!x.v0, !!x.v1]})),
     ...R.W.map(x => drevo('výmena', x.kluc, bod(x.s0, x.k0), n, opacny(u), [0, x.k1 - x.k0], [-t.b, 0], Z)),
     ...R.C.map(x => { const e = odcitaj(bod(...x.e), bod(0, 0)); return drevo('čelná stropnica', x.kluc, bod(...x.a), e, kolmy(e), [x.od, x.po], x.zn > 0 ? [0, t.celo] : [-t.celo, 0], Z); })];
-  const L = p.body.map(lok), S = medze(os(L, 0)), K = medze(os(L, 1));
-  return {p, typ: t, u, n, sirka: t.b, obrys: p.body, priesvitne: true, dreva, otvory, chyby: R.chyby, popis: {p: bod(stred(S), stred(K)), u, t: t.b + ' × ' + t.h + ' / ' + mm(t.roz)}, tvar: {S, H: S.map(s => [s, Z[1]]), z0, vrch: Z[1]}};
+  const L = p.body.map(lok), S = medze(os(L, 0)), K = medze(os(L, 1)), prekazky = [...otvory.map(rozmerOtvoru), ...prvky.filter(w => w.typ === 'stena' && w.pd === p.pd).map(okolieSteny)].map(B => B.map(lok));
+  return {p, typ: t, u, n, sirka: t.b, obrys: p.body, priesvitne: true, dreva, otvory, chyby: R.chyby, popis: {p: bod(...miestoNapisu(R.J, prekazky, [stred(S), stred(K)])), u, t: t.b + ' × ' + t.h + ' / ' + mm(t.roz)}, tvar: {S, H: S.map(s => [s, Z[1]]), z0, vrch: Z[1]}};
 }
 
 // otvor: plocha bez dreva (dá sa vybrať); výlez mimo stropu má rám medzi dolnými pásmi susedných väzníkov
