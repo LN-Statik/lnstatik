@@ -1,5 +1,5 @@
 // Test spojov: miesta z dotykov driev, osadenie kovania s dôvodom, rady kotiev, návrh a učenie, prvok spoj (posun, kópia, zrkadlenie, zmazané drevo), značky, výpis a služba. Rozmery sú vymyslené (spoje-modely.mjs).
-// Drevené steny so stropom a klasický krov sa skúšajú, len keď ich časti v appke sú (moduly sa hľadajú za behu). Spustenie: node api/test/spoje.test.mjs (bez prehliadača: … vypocty)
+// Drevené steny so stropom a klasický krov sa skúšajú, len keď ich časti v appke sú (moduly sa hľadajú za behu). Spustenie: node api/test/spoje.test.mjs (bez prehliadača: … vypocty; snímky obrazovky: SNIMKY=priečinok)
 import {valba, sedlo, drevodom, zmes, steny, rad, kopia, KAM} from './spoje-modely.mjs';
 import {vytvorVypocet} from '../../app/spoje/vypocet/index.js';
 import {vypukle, rovinyHranola, vrcholy, obal, odstup, usecka, vystupuje} from '../../app/spoje/vypocet/priestor.js';
@@ -20,6 +20,7 @@ import {doplnModel} from '../../app/projekt/model.js';
 import {osadStrechu} from '../../app/model/odkvap.js';
 import {predvolenyTyp} from '../../app/model/dreva.js';
 import {TVARY, dom} from './domy.mjs';
+import {obrazovka} from './spoje-obrazovka.mjs';
 import http from 'http'; import path from 'path'; import {readFileSync, existsSync} from 'fs'; import puppeteer from 'puppeteer-core';
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d).slice(0, 600)); } };
 const blizko = (a, b, t = 1) => Math.abs(a - b) <= t, najdiModul = p => import(p).then(x => x, e => { if (e.code === 'ERR_MODULE_NOT_FOUND') return null; throw e; });
@@ -61,7 +62,7 @@ const M = valba(), R0 = spocitaj(M);
 }
 { // skrutky: hlava je na povrchu prvého dreva, dĺžka sedí s knižnicou, druhé drevo drží
   const g = prve(R0, 'námetok na nárožnom väzníku'), D = g.navrh[0].diely; chk('4 skrutky, dve dole a dve hore', D.length === 4 && D.every(d => d.l === 100) && D.filter(d => d.o[2] < 3000).length === 2, D.map(d => d.o.map(Math.round)));
-  const t = {...detail(null, 'B01'), kov: [{t: 'skrutka', d: 'T6x80', n: 2, ako: 'bok', v: 'h'}]}, dlha = {...t, kov: [{...t.kov[0], d: 'T6x180'}]}; chk('krátka stačí, dlhá trčí', /trčí/.test(V.skus({ciele: [g.id], detail: dlha})[0].preco), V.skus({ciele: [g.id], detail: dlha})[0].preco);
+  const t = {...detail(null, 'B01'), kov: [{t: 'skrutka', d: 'T6x80', n: 2, ako: 'bok'}]}, dlha = {...t, kov: [{...t.kov[0], d: 'T6x180'}]}; chk('krátka stačí, dlhá trčí', /trčí/.test(V.skus({ciele: [g.id], detail: dlha})[0].preco), V.skus({ciele: [g.id], detail: dlha})[0].preco);
 }
 { // kotvy v rade: v strede poľa medzi väzníkmi, najviac 2 m od seba, od konca aspoň 200
   const g = R0.miesta.find(x => x.druh === 'pomúrnica na stene' && x.tvar === 'dlzka' && x.k[0] === 's1:m0'), r = g.navrh[0], X = r.body.map(b => b[0]); chk('rozostup kotiev najviac 2 000', X.every((x, i) => !i || x - X[i - 1] <= 2000.5) && r.n === X.length && X[0] >= 200, X);
@@ -110,7 +111,7 @@ const M = valba(), R0 = spocitaj(M);
   const bez = {...m, prvky: m.prvky.map(p => p.typ === 'stena' ? {...kopia(p), pom: null} : kopia(p))}; osadStrechu(bez, bez.prvky.find(p => p.typ === 'strecha'), 'krokva'); const Rb = spocitaj(bez), g = Rb.miesta.find(x => x.druh === 'krokva na stene'); chk('na murive bez pomúrnice: uholník s kotvou, nie klince', g && g.navrh[0].kod === 'D07' && V.skus({ciele: [g.id], detail: 'D02'})[0].preco.includes('murive') || (g && /chýba|murive/.test(V.skus({ciele: [g.id], detail: 'D02'})[0].preco)), g && [g.navrh.map(x => x.kod + x.preco), V.skus({ciele: [g.id], detail: 'D02'})[0].preco]);
 }
 { // knižnica: kódy sú jedinečné, obsah sa nezdvojuje, zmena obsahu a vlastný detail
-  chk('každý kód raz a každý iný obsah', new Set(STANDARD.map(d => d.kod)).size === STANDARD.length && !STANDARD.some(d => rovnaky(null, d)), STANDARD.filter(d => rovnaky(null, d)).map(d => d.kod)); chk('každý detail má skupinu, značku a diely z knižnice', STANDARD.every(d => SKUPINY.some(([p]) => p === d.kod[0]) && cesty(znacka(d)).length && obsah(d).every(([id]) => DIELY.has(id)))); chk('knižnica prejde kontrolou bez zmeny', JSON.stringify(platneDetaily(STANDARD)) === JSON.stringify(STANDARD));
+  const dvakrat = STANDARD.filter(d => (rovnaky(null, d) || '')[0] === d.kod[0]); chk('každý kód raz a v rodine každý iný obsah', new Set(STANDARD.map(d => d.kod)).size === STANDARD.length && !dvakrat.length, dvakrat.map(d => d.kod)); chk('každý detail má skupinu, značku a diely z knižnice', STANDARD.every(d => SKUPINY.some(([p]) => p === d.kod[0]) && cesty(znacka(d)).length && obsah(d).every(([id]) => DIELY.has(id)))); chk('knižnica prejde kontrolou bez zmeny', JSON.stringify(platneDetaily(STANDARD)) === JSON.stringify(STANDARD));
   const m = {}; zmen(m, 'D02', d => { d.kov[0].s = [['K4x40', 10]]; }); chk('zmenený obsah kódu platí v zákazke', m.detaily.length === 1 && obsah(detail(m, 'D02')).find(q => q[0] === 'K4x40')[1] === 20 && vsetky(m).find(d => d.kod === 'D02').vl && popisObsahu(detail(m, 'D02')).startsWith('2× Malý uholník')); zmen(m, 'D02', d => { d.kov[0].s = [['K4x40', 8]]; }); chk('vrátený obsah: v projekte neostane kópia', m.detaily.length === 0);
   const k = pridaj(m, {n: 'Strmeň s 22 klincami', v: 'd', tvar: 'bod', kov: [{t: 'strmen', d: 'ST50x135', n: 1, s: [['K4x40', 22]]}]}); chk('nový detail dostane ďalšie číslo v rodine', k === 'H04' && dalsieCislo(m, 'H') === 'H05' && detail(m, k).kov[0].s[0][1] === 22); chk('taký už máš', rovnaky(m, {kod: '', v: 'd', tvar: 'bod', kov: [{t: 'strmen', d: 'ST50x135', n: 1, s: [['K4x40', 22]]}]}) === 'H04');
   { const x = {}, k1 = variant(x, 'D05', d => { d.kov[0].s = [['K4x40', 12]]; }), k2 = variant(x, 'D05', d => { d.kov[0].s = [['K4x40', 12]]; }), k3 = variant(x, 'D05', d => { d.kov[0].n = 2; }); chk('iný počet klincov len pre vybraté: ďalšie číslo, druhýkrát to isté, známy obsah = jeho kód', k1 === 'D08' && k2 === 'D08' && k3 === 'D02' && x.detaily.length === 1 && detail(x, 'D05').kov[0].s[0][1] === 8, [k1, k2, k3]); }
@@ -175,4 +176,5 @@ if (!process.argv.includes('vypocty')) {
     const w = await p.evaluate(async () => { const {zapamataj, zvyky, vlastneDetaily, zabudni} = await import('/app/spoje/zvyky.js'), D = {kod: 'H04', n: 'Strmeň', v: 'd', tvar: 'bod', kov: [{t: 'strmen', d: 'ST50x135', n: 1, s: [['K4x40', 22]]}]}; zapamataj('a', 'd', D); zapamataj('a', 'h', {kod: 'E01', v: 'h', tvar: 'bod', kov: [{t: 'spojka', d: 'SPJ170', n: 1, v: 'h', s: [['K4x40', 8]]}]}); const dve = Object.keys(zvyky().a.u).join(); zapamataj('a', 'hd', D); const jedna = Object.keys(zvyky().a.u).join(); zapamataj('b', '', null); const A = {kod: 'A01', v: '', tvar: 'dlzka', kov: [{t: 'kotva', d: 'KO12x180', n: 1, s: [['PO12', 1]]}], rad: {po: 2000, od: 200}}; zapamataj('p', '*', A); const bezny = zvyky().p.u['*'].rad; zapamataj('p', '*', A, {po: 900}); const o = {bezny: bezny || null, vlastny: zvyky().p.u['*'].rad, dve, jedna, netreba: zvyky().b.netreba, vlastne: vlastneDetaily().map(d => d.kod).join()}; for (let i = 0; i < 320; i++) zapamataj('m' + i, '*', D); o.n = Object.keys(zvyky()).length; zabudni(); o.po = Object.keys(zvyky()).length; return o; }); chk('zvyky: úrovne, netreba, vlastné detaily a limit', w.dve === 'd,h' && w.jedna === 'hd' && w.netreba === true && w.vlastne === 'H04' && w.n === 300 && w.po === 0 && w.bezny === null && w.vlastny.po === 900 && w.vlastny.od === 200, w); chk('bez chýb v konzole', !chyby.length, chyby.join(' | '));
   } finally { await br.close(); web.close(); }
 }
+if (!process.argv.includes('vypocty')) await obrazovka(chk, {snimky: process.env.SNIMKY});
 console.log(`SPOJE: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);

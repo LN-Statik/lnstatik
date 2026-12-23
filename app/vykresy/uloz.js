@@ -8,6 +8,7 @@ async function pixelyObrazka(url) { const o = await new Promise((ok, zle) => { c
 const bezPriehladnosti = ({data, width, height}) => { const rgb = new Uint8Array(width * height * 3); for (let i = 0, j = 0; i < data.length; i += 4) { rgb[j++] = data[i]; rgb[j++] = data[i + 1]; rgb[j++] = data[i + 2]; } return {s: width, v: height, rgb}; };
 
 async function pdfListov(A, L) {
+  await A.pripravene();
   const obrazky = new Map(), strany = A.vrstvyListov(L).map(({l, vrstvy}) => ({s: l.s, v: l.v, nazov: l.n, vrstvy, mierky: vrstvy.filter(w => w.typ === 'pohlad' && w.obsah).map(w => ({r: w.ram, m: l.prvky.find(p => p.id === w.id)})).filter(q => q.m.druh !== '3d').map(q => ({r: q.r, m: q.m.m}))}));
   for (const st of strany) for (const w of st.vrstvy) for (const q of [...w.T, ...(w.orezane || [])]) if (q.obraz && !obrazky.has(q.obraz)) { await dalsiSnimok(); obrazky.set(q.obraz, q.obraz === 'logo' ? await pixelyObrazka(A.V().logo) : A.pixely3d(q.obraz)); }
   return pdf({strany, obrazky, nazov: [A.S.p.cislo, L.length === 1 ? L[0].n : 'Výkresy'].filter(Boolean).join(' ')});

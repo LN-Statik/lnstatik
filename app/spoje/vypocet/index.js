@@ -25,10 +25,10 @@ export function vytvorVypocet() {
   // miesto spoja: presne tie drevá → dotyk ručne vybratých driev → rovnaký druh miesta presne tam, kde bol (rozdelená stena, znova nakreslený väzník) → nič
   function kde(sp, inde = true) {
     const R = sp.k, chybaju = R.filter(r => !X.C.podla.has(r)), presne = X.podla.get(kluc(R)) || X.M.filter(g => g.k.length > R.length && R.every(r => g.k.includes(r))); if (presne.length) return {g: najblizsie(presne, sp.b)};
-    const D = chybaju.length ? [] : rucne(R, sp.b); if (D.length) return {g: {...miestoZDotykov(D), k: R, id: R.join('|')}};
+    const D = chybaju.length ? [] : rucne(R, sp.b); if (D.length) { const g = miestoZDotykov(D); return {g: {...g, k: R, id: R.join('|'), ...(R.length > 2 ? {popis: R.map(meno).join(' + ')} : {})}}; }
     const ostali = R.filter(r => !chybaju.includes(r)), L = inde && sp.b ? X.M.filter(g => g.k.length === R.length && !g.tiche && !g.dl && (!sp.n || g.druh === sp.n) && (chybaju.length ? ostali.length && ostali.every(r => g.k.includes(r)) : R.some(r => g.k.includes(r))) && daleko(g, sp.b) < TU) : []; return L.length ? {g: najblizsie(L, sp.b)} : {preco: !chybaju.length ? 'drevá sa nedotýkajú' : chybaju.length < R.length ? 'jedno z driev už nie je' : 'drevá už nie sú'};
   }
-  const ma = (k, r) => k.jed === r || k.id === r || k.ref === r;
+  const meno = r => { const L = X.C.podla.get(r); return L ? menoKusu(L[0]) : r.toUpperCase(); }, ma = (k, r) => k.jed === r || k.id === r || k.ref === r;
   function rucne(R, b) {
     const L = R.map(r => X.C.podla.get(r)), out = []; L.forEach((A, i) => L.slice(i + 1).forEach(B => { for (const x of A) for (const y of B) { if (x === y || (x.ref === y.ref)) continue; const d = dotykMedzi(x, y); if (d) out.push(d); } }));
     if (!b || out.length < 2) return out; const min = Math.min(...out.map(d => daleko(d, b))), T = out.filter(d => daleko(d, b) <= min + PRI); return T.some(d => ma(d.a, R[0]) || ma(d.b, R[0])) ? T : out;
@@ -41,7 +41,9 @@ export function vytvorVypocet() {
     const detaily = vsetky(m), spoje = {}, na = new Map(), dvojice = [], bez = [];
     for (const sp of m.prvky) { if (sp.typ !== 'spoj') continue; const d = detaily.find(q => q.kod === sp.kod), {g, preco} = kde(sp); X.spoje.set(sp.id, {sp, g}); const L = g ? na.get(g.id) || na.set(g.id, []).get(g.id) : [];
       const r = !d ? {diely: [], n: 1, preco: 'detail ' + sp.kod + ' nepoznám'} : g ? osadenie(g, d, sp) : {diely: [], n: 1, preco}; if (L.some(q => q.kod === sp.kod)) r.preco = 'je tu dvakrát'; L.push(sp); if (g && d) dvojice.push([g, d, sp]);
-      spoje[sp.id] = {m: g && X.id.has(g.id) ? g.id : null, popis: g ? g.popis : sp.k.join(' · ').toUpperCase(), kl: g ? g.kl : null, ur: g && d ? uroven(d, g) : null, c: g ? g.c : sp.b, o: g ? g.o : null, u: g ? g.u : null, tvar: g ? g.tvar : 'bod', ...r}; }
+      spoje[sp.id] = {m: g && X.id.has(g.id) ? g.id : null, popis: g ? g.popis : sp.k.map(meno).join(' + '), kl: g ? g.kl : null, ur: g && d ? uroven(d, g) : null, c: g ? g.c : sp.b, o: g ? g.o : null, u: g ? g.u : null, tvar: g ? g.tvar : 'bod', ...r}; }
+    // spoj troch a viac driev drží aj ich dvojice, ktoré sú pri ňom
+    for (const {sp, g} of X.spoje.values()) if (g && sp.k.length > 2 && !X.id.has(g.id)) for (const q of M) if (q.k.every(r => sp.k.includes(r)) && daleko(q, g.c) < PRI) (na.get(q.id) || na.set(q.id, []).get(q.id)).push(sp);
     const nic = new Set((m.netreba || []).map(kluc)), jeNic = g => nic.has(kluc(g.k)); for (const g of M) if (jeNic(g)) bez.push(g); const projekt = zvykZProjektu(dvojice, bez), skusaj = (g, d, sp) => osadenie(g, d, sp);
     const miesta = M.map(g => { const S = na.get(g.id) || [], chyba = chybajuce(g, S.map(sp => detaily.find(q => q.kod === sp.kod)).filter(Boolean)), n = jeNic(g), N = !chyba.length || g.tiche || n ? {navrh: []} : navrhni(g, chyba, {projekt, zvyky, detaily, skus: skusaj, m}); return {...lahke(g), spoje: S.map(sp => sp.id), chyba, ...(n || N.ticho ? {netreba: true} : {}), navrh: N.navrh}; });
     return {miesta, spoje, naco: Object.fromEntries(detaily.map(d => [d.kod, nacoJe(d.kod)]).filter(x => x[1].length)), ms: performance.now() - t0};

@@ -64,7 +64,7 @@ export function osad(g, det, C, spoj = {}) {
     const doMuriva = MURIVO.has(S.b.skup) && PLECHY[x.t] && !(k.s || []).some(([q]) => ['kotva', 'hmozdinka', 'tyc'].includes(diel(q).t)) ? 'klince v murive nedržia' : ''; const m = (S.d.medzera < 0 ? 'drevá idú cez seba' : '') || r.preco || doMuriva || (S.d.medzera > 0 ? `medzi drevami je medzera ${S.d.medzera} mm` : ''); if (m) zle.push(m); };
   if (dl) for (const s of dl) { const x = bodNa(g, s); if (!x) continue; body.push(x.q.map(v => Math.round(v * 10) / 10)); for (const k of det.kov) daj(situacia(g, [x.d], C, spoj, x.q), k, k.n); }
   else for (const k of det.kov) { const P = dvojice(g), N = k.t === 'svornik' ? P.map((_, i) => i ? 0 : k.n) : deleno(k.n, P.length);
-    P.forEach((p, i) => { const v = k.v || det.v || '', U = v === 'hd' ? ['d', 'h'].map(q => [q, uroven(p, q)]) : [[v, uroven(p, v)]], jedna = U.length > 1 && U[0][1] === U[1][1] ? [U[0]] : U, M = deleno(N[i], jedna.length);
+    P.forEach((p, i) => { const v = det.v || '', U = v === 'hd' ? ['d', 'h'].map(q => [q, uroven(p, q)]) : [[v, uroven(p, v)]], jedna = U.length > 1 && U[0][1] === U[1][1] ? [U[0]] : U, M = deleno(N[i], jedna.length);
       jedna.forEach(([q, D], j) => { if (!M[j]) return; if (!D.length) { zle.push((q === 'h' ? 'hore' : 'dole') + ' sa nedotýkajú'); return; } const S = situacia(p, D, C, spoj); if (p !== g) S.vsetky = S.K.filter(x => g.k.some(r => patri(x, r))); if (det.tvar === 'vyska' && p.z) S.body = rovnomerne([p.z[0] + OD_KRAJA, p.z[1] - OD_KRAJA], M[j]).map(z => [S.c[0], S.c[1], z]); daj(S, k, M[j]); }); }); }
   return {diely: vysl, n: dl ? dl.length : 1, ...(dl ? {s: dl.map(Math.round), body} : {}), preco: dl && !dl.length ? 'na toto miesto sa kotva nezmestí' : zle[0] || ''};
 }

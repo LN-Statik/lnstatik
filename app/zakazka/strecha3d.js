@@ -24,5 +24,5 @@ export function kresliStrechy(c) {
   for (const s of c.prvky) { if (s.typ !== 'strecha' || !c.viditelny(s, 'strecha')) continue; const P = c.pd(s.pd), z = P.z + P.h + (s.dz || 0), L = c.daj('s' + JSON.stringify([s, z, dole]), () => casti(s, z, dole));
     if (!L) { c.objekt(lomena(s.body.map(b => new THREE.Vector3(b[0] * M, b[1] * M, z * M)), NEPLATNA, 998, true)); continue; }      // neplatný obrys (pri úprave): červený obrys namiesto zmiznutej strechy
     const cela = c.vyber(s.id); L.forEach(T => { const id = idPlochy(s, T.hrana), vyb = cela || c.vyber(id);      // plocha je samostatne vyberateľná časť strechy
-      c.pridaj(T, vyb ? MAT.vyberStrechy : MAT.strecha, vyb ? HRANA.vyber : s.id === c.nad || id === c.nad ? HRANA.nad : HRANA.strecha, id, s, 'strecha', {strecha: true}); }); }
+      c.pridaj(T, vyb ? MAT.vyberStrechy : MAT.strecha, vyb ? HRANA.vyber : c.nad(s.id) || c.nad(id) ? HRANA.nad : HRANA.strecha, id, s, 'strecha', {strecha: true}); }); }
 }

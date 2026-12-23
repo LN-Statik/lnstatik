@@ -5,7 +5,7 @@
 import {skusobna} from './skusobna.mjs';
 import {akcie} from './diagnostika-akcie.mjs';
 import {nahoda, dom as domTvaru} from './domy.mjs';
-const KROKOV = +process.argv[2] || 150, SEMENO = +process.argv[3] || 1, BEHOV = +process.argv[4] || 3, PODROBNE = process.env.PODROBNE, DLHO = 4000;
+const KROKOV = +process.argv[2] || 150, SEMENO = +process.argv[3] || 1, BEHOV = +process.argv[4] || 3, PODROBNE = process.env.PODROBNE, DLHO = 4000, VELA = 300;      // ms: dlhší krok je chyba (okrem modelu s viac ako VELA prvkami – stovky kópií cez seba)
 
 const st = (id, a, b, x = {}) => ({id, typ: 'stena', pd: 'p1', hl: 'h1', a, b, t: 300, v: 2755, ref: 'os', pom: {s: 145, v: 45}, ...x}), OBVOD = [[[150, 150], [9850, 150]], [[9850, 150], [9850, 7850]], [[9850, 7850], [150, 7850]], [[150, 7850], [150, 150]]], DOM = [...OBVOD.map(([a, b], i) => st('s' + (i + 1), a, b)), st('s5', [5000, 150], [5000, 7850], {t: 150})];
 const strecha = (d = ['sklon', 'stit', 'sklon', 'stit']) => ({id: 'r1', typ: 'strecha', pd: 'p1', hl: 'h1', body: [[0, 0], [10000, 0], [10000, 8000], [0, 8000]], hrany: d.map(x => ({d: x, u: 30})), presah: 500, uloz: 'sp', dz: 0});
@@ -33,12 +33,12 @@ async function beh(semeno) {
     for (let i = 0; i < KROKOV; i++) {
       const kde = await p.evaluate(() => document.querySelector('.rz') ? 'rez' : document.querySelector('.vk') ? 'vykres' : 'plocha'), [, meno, fn] = zvol(kde === 'rez' ? vReze : kde === 'vykres' ? naVykrese : naPloche); let co; const t0 = Date.now(); try { co = await fn(); } catch (e) { co = 'nedalo sa: ' + String(e.message).slice(0, 80); }
       await sk.pockaj(12); zoznam.push(`${i} ${meno}${co ? ' ' + co : ''}`); const cas = Date.now() - t0, V = await p.evaluate(overStranku, zaklad).catch(e => ({zle: ['kontrola spadla: ' + e.message]})), zle = [...V.zle, ...sk.chyby.splice(0)]; for (const d of V.druhy || []) videne.add(d); casy.push([cas, zoznam[zoznam.length - 1]]); if (PODROBNE) console.log(zoznam[zoznam.length - 1], '|', V.n, cas + ' ms');
-      if (cas > DLHO) zle.push('krok trval ' + cas + ' ms'); const bez = z => z.replace(/\d+/g, '#').slice(0, 90), nove = zle.filter(z => !najdene.some(x => bez(x.z) === bez(z))); for (const z of nove) najdene.push({z, kde: zoznam.slice(-6)});
+      if (cas > DLHO && V.n <= VELA) zle.push('krok trval ' + cas + ' ms'); const bez = z => z.replace(/\d+/g, '#').slice(0, 90), nove = zle.filter(z => !najdene.some(x => bez(x.z) === bez(z))); for (const z of nove) najdene.push({z, kde: zoznam.slice(-6)});
     }
     if (process.env.ULOZ) (await import('fs')).writeFileSync(process.env.ULOZ, JSON.stringify(await sk.model()));
     // späť až na začiatok a dopredu
-    await p.evaluate(() => { const b = document.querySelector('.zl-seg button'); if (b) b.click(); }); await p.evaluate(() => window.__P.K.prerus()); const K = await p.evaluate(() => { const S = window.__P.S, koniec = JSON.stringify(S.p.model); let n = 0; while (S.mozno().spat && n < 200) { S.spat(); n++; } const zac = JSON.stringify(S.p.model); for (let i = 0; i < n; i++) S.dopredu(); return {n, zac, rovnake: JSON.stringify(S.p.model) === koniec}; });
-    if (K.n < 100 && K.zac !== pociatok) najdene.push({z: 'späť až na začiatok nedá pôvodný model', kde: []}); if (!K.rovnake) najdene.push({z: 'dopredu nedá výsledok', kde: []}); for (const z of sk.chyby.splice(0)) najdene.push({z, kde: ['späť / dopredu']});
+    await p.evaluate(() => { const b = document.querySelector('.zl-seg button'); if (b) b.click(); }); await p.evaluate(() => window.__P.K.prerus()); const K = await p.evaluate(() => { const S = window.__P.S, koniec = JSON.stringify(S.p.model); let n = 0, d = 0; try { while (S.mozno().spat && n < 200) { S.spat(); n++; } const zac = JSON.stringify(S.p.model); for (; d < n; d++) S.dopredu(); return {n, zac, rovnake: JSON.stringify(S.p.model) === koniec}; } catch (e) { return {n, pad: (d ? 'dopredu ' + d : 'späť ' + n) + ' spadlo: ' + e.stack}; } });
+    if (K.pad) najdene.push({z: K.pad, kde: zoznam.slice(-3)}); else if (K.n < 100 && K.zac !== pociatok) najdene.push({z: 'späť až na začiatok nedá pôvodný model', kde: []}); if (!K.pad && !K.rovnake) najdene.push({z: 'dopredu nedá výsledok', kde: []}); for (const z of sk.chyby.splice(0)) najdene.push({z, kde: ['späť / dopredu']});
   } finally { await sk.zavri(); }
   return {najdene, videne, casy};
 }

@@ -1,9 +1,9 @@
 // Ľavá lišta (21. 12. používateľ: „A – lišta pri okraji + vysúvacia karta“, potom „J4 – stĺpec podľa režimu“): jeden stĺpec.
 // Hore režimy Model · Spoje a šípka (rozbalí stĺpec na názvy) – vždy na rovnakom mieste. Pod nimi podľa režimu:
-//   Model = čipy podlaží (klik = aktívne, dvojklik = úprava, + = nové); Spoje = čip aktívneho podlažia (klik = výber podlažia) a symboly spojov.
-// Karta sa zatvára len svojou ikonou – klik do plochy ani Esc ju nezavrie; prepnutie zo Spojov na Model ju hneď otvorí (22. 12. používateľ).
+//   Model = čipy podlaží (klik = aktívne, dvojklik = úprava, + = nové); Spoje = čip aktívneho podlažia (klik = výber podlažia) a použité značky; jeho kartu (knižnica, počty, kontrola) kreslí spoje/stlpec.js.
+// Karta sa zatvára len svojou ikonou – klik do plochy ani Esc ju nezavrie; prepnutie na druhý režim jeho kartu hneď otvorí (22. 12. používateľ).
 // Ikona Model vysunie kartu Prvky · Hladiny – ukazuje len to, čo je na aktívnom podlaží; riadok = prepínač zobrazenia, šípka = presnejšie nastavenia.
-// Vlastník: tento súbor; zvonka lavyPanel({stav, zobrazenie, kreslenie}) → {prvok}.
+// Vlastník: tento súbor; zvonka lavyPanel({stav, zobrazenie, kreslenie, spoje}) → {prvok, spoje() (prepne na režim Spoje)}.
 import {h, vymen} from '../spolocne/ui.js';
 import {dlzkaKresby} from '../model/kresba.js';
 import {textVysky} from '../model/kresbaTvary.js';
@@ -11,7 +11,7 @@ import {ikonaK} from '../spolocne/ikonyK.js';
 import {noveId} from '../projekt/model.js';
 import {DRUHY, SKRYTE, druhPrvku} from './zobrazenie.js';
 import {JE_KROV, drevaModelu} from '../model/dreva.js';
-import {SKUPINY_SPOJOV, symbolSpoja} from '../spoje/symboly.js';
+import {stlpecSpojov} from '../spoje/stlpec.js';
 import {VLASTNE} from '../model/prvky.js';
 import {jeDrevena, typSteny} from '../model/typSteny.js';
 import {znackaSteny} from '../model/drevostena.js';
@@ -29,16 +29,17 @@ const ovladac = (id, [vid, len, zam], [menVid, menLen, menZam]) => h('span', {tr
   h('button', {type: 'button', 'data-zamok': id, trieda: zam ? 'on' : '', title: zam ? 'odomknúť' : 'zamknúť – nedá sa vybrať', 'aria-pressed': String(zam), onclick: ev => { ev.stopPropagation(); menZam(!zam); }}, ikonaK('zamok', 14)));
 const volba = (nazov, zap, menit, data) => h('label', {}, nazov, prepinac(zap, menit, nazov, data));
 
-export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
+export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP}) {
   // siroka = stĺpec rozbalený na názvy (podlažia s úrovňou, symboly s popisom); karta 'podlazia' = úprava podlaží (bez záložiek)
-  let rozbaleneP = false, rezim = 'model', karta = 'prvky', otvorena = false, siroka = false, symbol = null; const rozbalene = new Set();
+  let rozbaleneP = false, rezim = 'model', karta = 'prvky', otvorena = false, siroka = false; const rozbalene = new Set();
   const telo = h('div', {trieda: 'lp-telo'}), karty = h('div', {trieda: 'lp-karty'}), cipy = h('div', {trieda: 'lp-cipy'});
   const otvor = k => { karta = k; otvorena = true; kresli(); };
-  const ikHl = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'model', title: 'Model – prvky a hladiny', onclick: () => { otvorena = rezim !== 'model' || !otvorena; rezim = 'model'; if (karta === 'podlazia') karta = 'prvky'; kresli(); }}, ikonaK('hladiny', 17));
-  const ikSp = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'spoje', title: 'Spoje', onclick: () => { rezim = 'spoje'; otvorena = false; kresli(); }}, ikonaK('spoje', 17));
+  const ikHl = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'model', title: 'Model – prvky a hladiny', onclick: () => { if (karta === 'podlazia') karta = 'prvky'; prepni('model'); }}, ikonaK('hladiny', 17));
+  const ikSp = h('button', {trieda: 'lp-hl', type: 'button', 'data-rezim': 'spoje', title: 'Spoje – vezmi značku zo stĺpca; ukáž drevá a klikni; Enter = aj na rovnakých miestach; Tab = iná dvojica pri myši; Shift + klik = ešte ďalšie drevo', onclick: () => prepni('spoje')}, ikonaK('spoje', 17));
   const ikRoz = h('button', {trieda: 'lp-hl lp-sir', type: 'button', 'data-siroka': '', onclick: () => { siroka = !siroka; kresli(); }}, ikonaK('dalej', 12));
-  const vysuv = h('div', {trieda: 'lp-vys', hidden: true}, karty, telo);
-  const prvok = h('aside', {trieda: 'lp'}, h('div', {trieda: 'lp-hore'}, ikHl, ikSp, ikRoz), h('i', {trieda: 'lp-odd'}), cipy, vysuv);
+  const vysuv = h('div', {trieda: 'lp-vys', hidden: true}, karty, telo), stlpec = stlpecSpojov({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP});
+  function prepni(k) { otvorena = rezim !== k || !otvorena; const iny = rezim !== k; rezim = k; if (!iny) return kresli(); if (k === 'model' && K.aktivny() === 'spoj') K.nastroj('vyber'); SP.nastav({zapnute: k === 'spoje'}); }      // zmena režimu lištu prekreslí sama (ozve sa stav spojov)
+  const prvok = h('aside', {trieda: 'lp'}, h('div', {trieda: 'lp-hore'}, ikHl, ikSp, ikRoz), h('i', {trieda: 'lp-odd'}), cipy, vysuv, stlpec.prvok);
   ['pointerdown', 'wheel'].forEach(t => prvok.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
   const m = () => S.p.model;
   const naPd = p => (m().podlazia.find(x => x.id === p.pd) || m().podlazia[0]).id;      // podlažie prvku ako ho kreslí plocha (neznáme = prvé)
@@ -81,10 +82,10 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
         h('span', {trieda: 'lp-ikd'}, ikonaK(IKONA_DRUHU[k], ['Stavba', 'Strecha', 'Krov'].includes(sk) ? 20 : 16)), h('span', {trieda: 'lp-meno'}, n[0].toUpperCase() + n.slice(1)),
         ovladac(k, [!skr, st.lenDruh === k, st.zamknute.has(k)], [zap => Z.nastav(s => { zap ? s.skryte.delete(k) : s.skryte.add(k); }), zap => Z.nastav(s => { s.lenDruh = zap ? k : null; }), zap => Z.nastav(s => { zap ? s.zamknute.add(k) : s.zamknute.delete(k); })]));
       if (!otv) return r;
-      const vyb = new Set(K ? K.vybrane() : []);
+      const vyb = new Set(K.vybrane());
       return [r, h('div', {trieda: 'lp-uprava lp-vl'},
         h('span', {trieda: 'lp-pocet'}, L.length + ' ' + (L.length === 1 ? 'prvok' : L.length > 1 && L.length < 5 ? 'prvky' : 'prvkov')),
-        skupiny(L, k === 'pom').map(G => h('button', {trieda: 'lp-pr' + (G.ids.some(id => vyb.has(id)) ? ' on' : ''), type: 'button', disabled: !K, onclick: () => { K.nastroj('vyber'); K.vyber(G.ids); }}, h('span', {}, G.popis), G.ids.length > 1 ? h('b', {}, G.ids.length + ' ×') : null)))];
+        skupiny(L, k === 'pom').map(G => h('button', {trieda: 'lp-pr' + (G.ids.some(id => vyb.has(id)) ? ' on' : ''), type: 'button', onclick: () => { K.nastroj('vyber'); K.vyber(G.ids); }}, h('span', {}, G.popis), G.ids.length > 1 ? h('b', {}, G.ids.length + ' ×') : null)))];
     }))); }
   }
   // rovnaké kusy krovu (značka a dĺžka) sú jeden riadok s počtom; klik vyberie všetky (22. 12. používateľ: „mám 3 rovnaké väzníky… nech je to zoskupené“)
@@ -127,22 +128,20 @@ export function lavyPanel({stav: S, zobrazenie: Z, kreslenie: K}) {
     const akt = Z.podlazie().id, P = [...m().podlazia].sort((a, b) => b.z - a.z), vyber = id => Z.nastav(st => { st.podlazie = id; });
     prvok.classList.toggle('siroka', siroka); ikRoz.title = siroka ? 'zúžiť' : 'rozbaliť'; ikRoz.setAttribute('aria-label', ikRoz.title);
     if (rezim === 'model') { cipy.replaceChildren(...P.map(p => cip(p, akt, () => vyber(p.id))), h('button', {trieda: 'lp-cip lp-cip-plus', type: 'button', title: 'pridať podlažie (nad najvyšším)', onclick: () => pridajPodlazie()}, '+')); return; }
-    // spoje: čip aktívneho podlažia sa rozbalí na všetky podlažia (22. 12. používateľ); výber ho zbalí. Symboly pod ním; klik = zvolený
+    // spoje: čip aktívneho podlažia sa rozbalí na všetky podlažia (22. 12. používateľ); výber ho zbalí. Použité značky pod ním; klik = do ruky
     const podl = rozbaleneP ? P.map(p => cip(p, akt, () => { rozbaleneP = false; p.id === akt ? kresliCipy() : vyber(p.id); })) : [cip(P.find(p => p.id === akt), akt, () => { rozbaleneP = true; kresliCipy(); })];
-    vymen(cipy, podl, h('i', {trieda: 'lp-odd'}),
-      SKUPINY_SPOJOV.map(([sk, L], i) => [i ? h('i', {trieda: 'lp-odd'}) : null, L.map(([kod, popis]) => h('button', {trieda: 'lp-sym' + (symbol === kod ? ' on' : ''), type: 'button', 'data-symbol': kod, title: kod + ' · ' + popis + ' · ' + sk,
-        onclick: () => { symbol = symbol === kod ? null : kod; kresliCipy(); }}, symbolSpoja(kod, 20), siroka ? [h('b', {}, popis), h('small', {}, kod)] : null))]));
+    vymen(cipy, podl, h('i', {trieda: 'lp-odd'}), stlpec.symboly(siroka));
   }
   const pridajPodlazie = () => zmen(M => { const vrch = M.podlazia.reduce((a, b) => (b.z > a.z ? b : a)), id = noveId(M.podlazia, 'p'); M.podlazia.push({id, n: (M.podlazia.length + 1) + '.NP', z: vrch.z + vrch.h, h: vrch.h}); });
   function kresli() {
-    kresliCipy(); vysuv.hidden = !otvorena; ikHl.classList.toggle('on', rezim === 'model'); ikSp.classList.toggle('on', rezim === 'spoje');
-    if (!otvorena) return;
+    kresliCipy(); vysuv.hidden = !otvorena || rezim !== 'model'; stlpec.prvok.hidden = !otvorena || rezim !== 'spoje'; stlpec.kresli(); ikHl.classList.toggle('on', rezim === 'model'); ikSp.classList.toggle('on', rezim === 'spoje');
+    if (vysuv.hidden) return;
     if (!karty.children.length) karty.append(...[['prvky', 'Prvky'], ['hladiny', 'Hladiny']].map(([k, n]) => h('button', {type: 'button', 'data-karta': k, onclick: () => { karta = k; kresli(); }}, n)));
     karty.hidden = karta === 'podlazia'; karty.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.karta === karta));
     if (telo.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;      // nerušiť písanie
     // pod záložkami podlažie, pre ktoré karta platí (ako na schválenej ukážke)
     vymen(telo, karta === 'podlazia' ? podlazia() : [h('div', {trieda: 'lp-ctx'}, 'podlažie ', h('b', {}, Z.podlazie().n)), karta === 'prvky' ? prvky() : hladiny()]);
   }
-  S.naZmenu(kresli); Z.naZmenu(kresli); if (K) K.naZmenu(kresli); kresli();
-  return {prvok};
+  S.naZmenu(kresli); Z.naZmenu(kresli); K.naZmenu(kresli); SP.naZmenu(kresli); kresli();
+  return {prvok, spoje() { if (rezim !== 'spoje') prepni('spoje'); }};
 }

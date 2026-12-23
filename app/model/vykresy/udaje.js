@@ -4,7 +4,7 @@
 //   pohľad  {id: 'v1', typ: 'pohlad', druh: 'podorys' (pd, rez: mm nad podlahou | null = zhora) | 'prvok' (prvok: id) | '3d' (smer: [azimut, náklon] °), o: [x, y] (kde na papieri leží počiatok roviny pohľadu), m (mierka 1 : m), c: [x0, y0, x1, y1] (výrez v rovine pohľadu, mm modelu) | null = celý obsah,
 //            kruh? (okrúhly výrez), skry: [skryté druhy], styl: 'cb' | 'farba', n: null (názov sám) | text | false (bez názvu), rm? (rámik výrezu), nad? (aj obrysy nad rezom), koty? (kóty uzlov pri prvku), det?: {z: id pôvodného pohľadu, p: písmeno, l?: id jeho listu, keď je detail na inom}, posl?: [x0, y0, x1, y1] (kde na papieri naposledy bol – keď jeho prvok z modelu zmizne)}
 //   kresba  prvok ako v modeli (model/kresba.js – kota, text, popis, ciara, kruh, srafa, vyska…), pd = pohľad, na ktorý je viazaná (body v mm jeho roviny) alebo null = papier (body v stotinách mm); vp, roz a mierka typu čiary sú v mm na papieri; hrubka a vp null = podľa výkresu; kl = [kľúč bodu v modeli…] (body.js)
-//   tabuľka {id: 'b1', typ: 'tabulka', druh: 'rezivo' | 'prvky', pd: podlažie | null = všetky, x, y (ľavý horný roh)}
+//   tabuľka {id: 'b1', typ: 'tabulka', druh: 'rezivo' | 'prvky' | 'spoje' | 'kovanie', pd: podlažie | null = všetky, x, y (ľavý horný roh)}
 // Vlastník: tento súbor; zvonka FORMATY, MIERKY, CIARY, PREDVOLENE, POLIA, novyVykres(), novyList(V, vzor?), kopiaListu(V, l), rozmer(format, naSirku), zmenFormat(l, s, v, f), platneVykresy(v), JEDNOTKA (stotiny mm papiera), noveId.
 import {platnaKresba, jeKresba, STYL} from '../kresba.js';
 import {noveCislo} from '../druhy.js';
@@ -50,7 +50,7 @@ function platnaListova(p) {      // kresba: tvar a štýl overí kresba.js; prá
 }
 // kľúč bodu (body.js)
 function platnyKluc(k) { const cele = (o, z) => o && typeof o.p === 'string' && z.every(q => Number.isInteger(o[q]) && o[q] >= 0); if (!cele(k, ['i', 'n'])) return null; const zaklad = q => ({p: q.p, ...(typeof q.k === 'string' ? {k: q.k.slice(0, 40)} : {}), i: q.i, n: q.n}), o = zaklad(k); if (cele(k, ['j']) && Number.isFinite(k.t)) { o.j = k.j; o.t = k.t; if (cele(k.x, ['i', 'n', 'j'])) o.x = {...zaklad(k.x), j: k.x.j}; } return o; }
-const DRUH = {pohlad: ['v', platnyPohlad], tabulka: ['b', p => Number.isFinite(p.x) && Number.isFinite(p.y) && ['rezivo', 'prvky'].includes(p.druh) ? {id: p.id, typ: 'tabulka', druh: p.druh, pd: text(p.pd, null), x: p.x, y: p.y} : null]};
+const DRUH = {pohlad: ['v', platnyPohlad], tabulka: ['b', p => Number.isFinite(p.x) && Number.isFinite(p.y) && ['rezivo', 'prvky', 'spoje', 'kovanie'].includes(p.druh) ? {id: p.id, typ: 'tabulka', druh: p.druh, pd: text(p.pd, null), x: p.x, y: p.y} : null]};
 function platnyList(l) {
   if (!l || !idOk(l.id, 'l')) return null; const s = cislo(l.s, 420, 50, 5000), v = cislo(l.v, 297, 50, 5000), f = FORMATY[l.f] ? l.f : 'vlastny', okraj = dvoje(l.okraj) && l.okraj.every(q => q >= 0 && q < 100) ? l.okraj.slice() : PREDVOLENE.okraj.slice(), videne = new Set();
   const prvky = (Array.isArray(l.prvky) ? l.prvky : []).slice(0, 5000).map(p => { if (!p || typeof p.id !== 'string' || videne.has(p.id)) return null; const q = DRUH[p.typ] ? idOk(p.id, DRUH[p.typ][0]) && DRUH[p.typ][1](p) : jeKresba(p) ? platnaListova(p) : null; if (q) videne.add(p.id); return q || null; }).filter(Boolean), pohlady = new Set(prvky.filter(p => p.typ === 'pohlad').map(p => p.id));

@@ -1,6 +1,6 @@
 // Celý list ako vrstvy tvarov v poradí kreslenia – jediný zdroj pre obrazovku aj PDF. Pohľady sa počítajú len pri zmene toho, od čoho závisia (model, mierka, výrez, vzhľad); posun po liste nič neprepočíta.
 //   vrstva {id, typ: 'ram' | 'pohlad' | 'kresba' | 'tabulka' | 'peciatka', o: [x, y] (kam sa tvary posunú), T: [tvary], orezane? + orez? ({r: [x0, y0, x1, y1], kruh} – tvary vnútri výrezu), ram: [x0, y0, x1, y1] (na papieri; na výber a miesto), obsah? a vyrez? (pohľad: tvaryPohladu a výrez v rovine), chyba?, stratena?, bunky?}
-// Vlastník: tento súbor (čistý výpočet); zvonka skladac({retaze}) → {model(m) – nastaví model, Z() – zdroj, list({V, l, projekt}) → [vrstvy], obsah(V, v) → tvaryPohladu, novyList() – pred prepnutím na iný list}, nazovPohladu(Z, v) – automatický názov, mierkyListu(l).
+// Vlastník: tento súbor (čistý výpočet); zvonka skladac({retaze}) → {model(m, spoje?) – nastaví model a výsledok výpočtu spojov, Z() – zdroj, list({V, l, projekt}) → [vrstvy], obsah(V, v) → tvaryPohladu, novyList() – pred prepnutím na iný list}, nazovPohladu(Z, v) – automatický názov, mierkyListu(l).
 import {jeKresba} from '../kresba.js';
 import {zdroj, klucModelu, menoPrvku} from './zdroj.js';
 import {tvaryPohladu, tvaryNavrchu, vyrezPohladu, orezava} from './pohlad.js';
@@ -33,7 +33,7 @@ export function skladac({retaze = null} = {}) {
     vrstva.cely = vMiestach(spoj(c, obal(T)), v.o); return vrstva;
   }
   return {
-    model(m) { const k = klucModelu(m); if (k !== kluc) { kluc = k; Z = zdroj(m); pamat.clear(); } else Z.m = m; return Z; },
+    model(m, spoje = null) { const k = klucModelu(m); if (k !== kluc) { kluc = k; Z = zdroj(m); pamat.clear(); } else Z.m = m; if (Z.spoje !== spoje) { Z.spoje = spoje; pamat.clear(); } return Z; },
     Z: () => Z, obsah, novyList() { pamat.clear(); },      // iný list má pohľady s tými istými id
     list({V, l, projekt}) {
       const pohlady = l.prvky.filter(p => p.typ === 'pohlad'), H = hodnotyPolia({V, l, projekt, mierky: mierkyListu(l)});

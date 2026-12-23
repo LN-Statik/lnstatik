@@ -177,3 +177,9 @@
 - 22. 12. ZNAČKY: .1 / .2 = ten istý prvok s úkosmi na opačnú stranu (v ľavom a pravom rohu); iný tvar má vlastné číslo; a / b = spodná časť a čiapka.
 - 22. 12. ŤAHANIE V REZE: pred očami len jeden bod (kurzor sa pri ťahu skryje, bod je presne pod ním aj po točení kolieskom); chytá sa len na to, čo má pre daný bod zmysel, a popis povie na čo (zvislo, rovný pás, kraj steny, na uložení).
 - 22. 12. Nosný väzník nakreslený neskôr ukončí nárožné a námetky na sebe (vidno v náhľade); námetok má horný pás tak ďaleko, kam klikne.
+- 23. 12. SPOJE – VLASTNÝ SYSTÉM: „nechcem byť závislý na bodoch… program má byť závislý na mne“. Spoj patrí drevám, ktoré ukáže, nie bodu, ktorý nájde program; appka len ponúka (bledo) a Enter = aj na rovnakých miestach. Spoj musí byť jasne definovaný (značka = jeden obsah), aby ho pochopil každý; výpočty patria na server. Chce vychádzať zo svojho osvedčeného systému zo starej appky, len čo najlepšie vylepšeného.
+- 23. 12. DREVODOM je ďalšia celá časť appky (steny, otvory, stropy podľa jeho výkresov a noriem), kreslí sa rovnako ako ostatné.
+- 23. 12. VÝKRESY: voľný priestor, kde si z nakresleného poskladá výkres sám (ako v CAD-e, len rozumnejšie); automatické výrobné výkresy zatiaľ nie.
+- 23. 12. CHYBY PRI KRESLENÍ má appka zachytiť hneď a po častiach (stavba, drevodom, strecha, väzníky, krov, kresba, kóty): krátka veta s dôvodom, oprava jedným klikom, nič sa neopraví samo.
+- 23. 12. RÝCHLOSŤ KRESLENIA: „aby tá rýchlosť ma tam neobmedzovala“ – kreslenie strechy sa meria klikmi a časom na skutočných strechách; čo sa opakuje (rohy, konce, rady), má ísť jedným potvrdením.
+- 23. 12. STRECHY: musí sa dať nakresliť hocijaký tvar, rôzne sklony aj výšky odkvapov, aj extrémne prípady. Keď diagnostika nájde problém, rovno ho vyriešiť.

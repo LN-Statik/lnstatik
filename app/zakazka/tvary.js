@@ -9,7 +9,7 @@ export const tvar = ({plochy = null, ciary = []}) => ({plochy, ciary: ciary.leng
 const geometria = g => { if (g && !g.userData.spolocna) g.dispose(); };
 function uvolni(v) {
   if (!v) return; if (Array.isArray(v)) return v.forEach(uvolni);
-  if (v.isObject3D) { geometria(v.geometry); if (v.userData.vlastny) v.material.dispose(); } else { geometria(v.plochy); geometria(v.ciary); }
+  if (v.isObject3D) { geometria(v.geometry); if (v.userData.vlastny) v.material.dispose(); if (v.isInstancedMesh) v.dispose(); } else { geometria(v.plochy); geometria(v.ciary); }
 }
 export function sklad() {
   let teraz = new Map(), pred = new Map();

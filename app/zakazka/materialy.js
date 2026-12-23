@@ -22,6 +22,8 @@ const MAT = {
   okno: new THREE.MeshBasicMaterial({color: 0x9CC4E4, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
   dvere: new THREE.MeshBasicMaterial({color: 0xAEB8C4, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
   opl: new THREE.MeshStandardMaterial(Object.assign({color: 0xAE9C7C, roughness: 0.95, metalness: 0}, odsad)),      // opláštenie a záklop
+  kovanie: new THREE.MeshStandardMaterial({color: 0xA9B4C0, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide}), vyberKovania: new THREE.MeshStandardMaterial({color: 0xC8D2E1, emissive: 0x3A4A66, roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide}),      // spoje: uholníky, strmene, skrutky…
+  zleKovanie: new THREE.MeshStandardMaterial({color: 0xE5484D, emissive: 0x3A0D10, roughness: 0.6, metalness: 0, side: THREE.DoubleSide}), bledeKovanie: new THREE.MeshStandardMaterial({color: 0xD3DBE4, transparent: true, opacity: 0.4, depthWrite: false, roughness: 0.6, metalness: 0, side: THREE.DoubleSide}),      // nesadne · návrh
   vyberOtvoru: new THREE.MeshBasicMaterial({color: 0xE4ECF7, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
 };
 const HRANA = {

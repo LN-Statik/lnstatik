@@ -10,7 +10,7 @@ export const spojeDriev = (prvky, S) => prvky.filter(p => p.typ === 'spoj' && dr
 export const premenujDreva = (k, M) => k.map(r => { const [a, ...z] = r.split(':'); return [M.get(a) || a, ...z].join(':'); });
 
 export const SPOJ = {
-  typ: 'spoj', pred: 'j', meno: 'spoj', druhy: [],
+  typ: 'spoj', pred: 'j', meno: 'spoj', druhy: [['spoj', 'spoje', 'Krov', 'spoje']],
   platny(p) {
     if (typeof p.kod !== 'string' || !/^[A-Z]\d{2,3}$/.test(p.kod) || !Array.isArray(p.k) || !Array.isArray(p.b) || p.b.length < 2 || !p.b.every(cislo)) return false;
     p.k = [...new Set(p.k.filter(r => typeof r === 'string' && r))]; if (p.k.length < 2) return false; if (p.b.length < 3) p.b.push(0);
