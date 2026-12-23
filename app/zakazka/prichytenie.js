@@ -4,12 +4,12 @@
 //   koncove – konce osí a rohy telies (steny dole aj hore, pomúrnica, strecha, kresba) · stredy – stredy hrán · stred – stred kruhu · kvadrant – 4 body kruhu
 //   priesecnik – priesečníky hrán · kolmo – päta kolmice z posledného bodu · dotycnica – dotyk ku kruhu z posledného bodu · hrany – bod na čiare
 //   predlzenie – na predĺžení hrany za chyteným koncom · rovnobezne – smer rovnobežný s hranou, cez ktorú prešiel kurzor
-// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, odRohu(hrany, {obr, mx, my, px, vnutri?}, vzdialenosť?) → {E (bližší koniec hrany pod kurzorom), X (bod na nej), d (mm od E)} | null, prienik(hrana, hrana) → bod | null.
+// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez, hore}) → {body, hrany, kruhy}, chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, odRohu(hrany, {obr, mx, my, px, vnutri?}, vzdialenosť?) → {E (bližší koniec hrany pod kurzorom), X (bod na nej), d (mm od E)} | null, prienik(hrana, hrana) → bod | null.
 import {telesaStien} from '../model/steny.js';
 import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
 import {kruhZ3} from '../model/kresbaTvary.js';
-import {odcitaj, priesecnik} from '../model/rovina.js';
+import {odcitaj, priesecnik, jednotkovy, plus, skalar} from '../model/rovina.js';
 import {plochyStrechy} from '../model/strecha.js';
 import {hranyRovin} from '../model/hranyStrechy.js';
 import {JE_KROV} from '../model/dreva.js';
@@ -23,23 +23,26 @@ const MAX_HRAN_PRIESECNIKY = 800, ROVNOBEZNE_STUPNE = 3;      // priesečníky p
 const hranyObrysu = (B, zavrety = true) => B.slice(0, zavrety ? B.length : B.length - 1).map((P, i) => [P, B[(i + 1) % B.length]]);
 const stred = ([P, Q]) => [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
 
-// viditelny(prvok, druh), podlazie(id) → {z, h}; bez = id prvkov, ktorých hrany sa nechytajú (práve upravovaný)
-export function prichytenie(prvky, {viditelny, podlazie, bez = new Set()}) {
-  const body = [], hrany = [], kruhy = [];
-  const pridaj = (B, z, zavrety = true, chytatHrany = true, id = null, vnutri = false) => {
+// viditelny(prvok, druh), podlazie(id) → {z, h}; bez = id prvkov, ktorých hrany sa nechytajú (práve upravovaný); hore = hrany stien aj na korune (3D – v 2D by boli tie isté dvakrát)
+export function prichytenie(prvky, {viditelny, podlazie, bez = new Set(), hore = false}) {
+  const body = [], hrany = [], horne = [], kruhy = [];
+  const pridaj = (B, z, zavrety = true, chytatHrany = true, id = null, {vnutri = false, stredHrany = stred} = {}) => {
     for (const P of B) body.push([P[0], P[1], z, 'koncove']);
-    for (const H of hranyObrysu(B, zavrety)) { const S = stred(H); body.push([S[0], S[1], z, 'stredy']); if (chytatHrany && !bez.has(id)) hrany.push([H[0], H[1], z, vnutri]); }
+    for (const H of hranyObrysu(B, zavrety)) { const S = stredHrany(H); body.push([S[0], S[1], z, 'stredy']); if (chytatHrany && !bez.has(id)) hrany.push([H[0], H[1], z, vnutri]); }
   };
   const steny = prvky.filter(p => p.typ === 'stena' && viditelny(p, 'stena')), T = telesaStien(steny);
   for (const w of steny) {
     const z0 = podlazie(w.pd).z, z1 = z0 + w.v, t = T.get(w.id);
-    pridaj([w.a, w.b], z0, false, true, w.id);      // os
+    pridaj([w.a, w.b], z0, false, true, w.id); pridaj([w.a, w.b], z1, false, false);      // os dole a na korune (tam sa v 3D kreslí krov)
     pridaj(t.stena, z0, true, true, w.id); pridaj(t.stena, z1, true, false);      // telo dole (s hranami) a koruna
-    for (const k of telesaPom(w, t.pom)) { pridaj(k.B, z1, true, false); pridaj(k.B, z1 + k.v, true, false); }      // pomúrnica (spodok a vrch)
+    if (hore && !bez.has(w.id)) for (const [P, Q] of [[w.a, w.b], ...hranyObrysu(t.stena)]) horne.push([P, Q, z1]);
+    // pomúrnica (spodok a vrch): naviazaná presahuje v rohu len na jednej strane – jej stred je stred steny, inak by krokva medzi dvoma stenami stála šikmo (23. 12. diagnostika)
+    const u = jednotkovy(odcitaj(w.b, w.a)), S = stred([w.a, w.b]), poStene = H => Math.abs(skalar(jednotkovy(odcitaj(H[1], H[0])), u)) > 0.9 ? plus(H[0], u, skalar(odcitaj(S, H[0]), u)) : stred(H);
+    for (const k of telesaPom(w, t.pom)) for (const z of [z1, z1 + k.v]) pridaj(k.B, z, true, false, null, {stredHrany: k.kus ? stred : poStene});
   }
   for (const r of prvky) {
     if (UI.has(r.typ) && UI.get(r.typ).ciele && viditelny(r, r.typ)) { const C = UI.get(r.typ).ciele(r, podlazie(r.pd)); body.push(...C.body); if (!bez.has(r.id)) hrany.push(...C.hrany); }
-    if (JE_KROV(r.typ) && viditelny(r, r.typ)) { const pd = podlazie(r.pd); pridaj([r.a, r.b], pd.z + pd.h, false, true, r.id, true); }      // os väzníka, väzby, väznice
+    if (JE_KROV(r.typ) && viditelny(r, r.typ)) { const pd = podlazie(r.pd); pridaj([r.a, r.b], pd.z + pd.h, false, true, r.id, {vnutri: true}); }      // os väzníka, väzby, väznice
     if (r.typ === 'strecha' && viditelny(r, 'strecha')) { const pd = podlazie(r.pd); const z = pd.z + pd.h + (r.dz || 0); pridaj(r.body, z, true, false);
       for (const [P, Q, medzi] of hranyRovin(plochyStrechy(r, z).plochy || [])) { const zS = (P[2] + Q[2]) / 2, S = stred([P, Q]); body.push([P[0], P[1], P[2], 'koncove'], [Q[0], Q[1], Q[2], 'koncove'], [S[0], S[1], zS, 'stredy']); if (!bez.has(r.id)) hrany.push([P, Q, zS, medzi]); } }      // hrebeň, nárožia, úžľabia, odkvap
     if (jeKresba(r) && viditelny(r, druhKresby(r))) {
@@ -55,7 +58,7 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set()}) {
     }
   }
   if (hrany.length <= MAX_HRAN_PRIESECNIKY) for (let i = 0; i < hrany.length; i++) for (let j = i + 1; j < hrany.length; j++) { const X = prienik(hrany[i], hrany[j]); if (X) body.push([X[0], X[1], hrany[i][2], 'priesecnik']); }
-  return {body, hrany, kruhy};
+  return {body, hrany: hrany.concat(horne), kruhy};
 }
 // miesto na hrane pod kurzorom merané od jej bližšieho konca (roh domu); so zadanou vzdialenosťou bod presne v nej; vnutri = aj osi väzníkov, hrebeň a nárožia (krov sa kladie len od stien a okrajov strechy)
 export function odRohu(hrany, {obr, mx, my, px, vnutri = true}, v = null) {
@@ -70,16 +73,18 @@ export function prienik([P, Q], [R, S]) {
 }
 
 // chytenie pri kurzore: p = bod pod kurzorom, a = posledný bod (alebo null), typy = zapnuté druhy, obr(bod, z) → [x, y] px, mx, my = kurzor, px = dosah,
-// smer = smer kreslenia z bodu a pri orte / uhle (alebo null), ziskane = chytené body (pre predĺženie), smery = smery chytených hrán (pre rovnobežnosť)
-export function chyt(C, {p, a, typy, obr, mx, my, px, smer = null, ziskane = [], smery = []}) {
+// smer = smer kreslenia z bodu a pri orte / uhle (alebo null), ziskane = chytené body (pre predĺženie), smery = smery chytených hrán (pre rovnobežnosť), kolmoPrv = kolmica má prednosť pred rohom a stredom (väzník, krokva, väznica – roh kúsok vedľa by ich nakrivil)
+export function chyt(C, {p, a, typy, obr, mx, my, px, smer = null, ziskane = [], smery = [], kolmoPrv = false}) {
   const vyskaH = (P, Q, z, t) => P[2] == null || Q[2] == null ? z : P[2] + (Q[2] - P[2]) * t;      // výška v mieste t hrany alebo jej predĺženia (šikmá hrana strechy)
   const blizko = (X, z) => { const [sx, sy] = obr(X, z); return Math.hypot(sx - mx, sy - my); };
   let naj = px, out = null; const kandidat = (X, z, druh, vod = []) => { const d = blizko(X, z); if (d < naj) { naj = d; out = {p: X, druh, vod, z}; } };
+  const kolmo = () => { if (a && typy.kolmo) for (const [P, Q, z] of C.hrany) { const e = odcitaj(Q, P), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = ((a[0] - P[0]) * e[0] + (a[1] - P[1]) * e[1]) / L2;
+    const K = t < 0 ? P : t > 1 ? Q : null, vonku = K && ziskane.some(g => Math.hypot(g[0] - K[0], g[1] - K[1]) < 1);      // mimo hrany len na predĺženie z chyteného konca
+    if (t >= 0 && t <= 1 || vonku) { const X = [P[0] + e[0] * t, P[1] + e[1] * t]; if (Math.hypot(X[0] - a[0], X[1] - a[1]) >= 1) kandidat(X, vyskaH(P, Q, z, t), 'kolmo', vonku ? [[K, X]] : []); } } };
+  if (kolmoPrv) kolmo(); if (out) return out;
   for (const q of C.body) if (typy[q[3]]) kandidat([q[0], q[1]], q[2], q[3]);
   if (out) return out;
-  if (a && typy.kolmo) for (const [P, Q, z] of C.hrany) { const e = odcitaj(Q, P), L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) continue; const t = ((a[0] - P[0]) * e[0] + (a[1] - P[1]) * e[1]) / L2;
-    const K = t < 0 ? P : t > 1 ? Q : null, vonku = K && ziskane.some(g => Math.hypot(g[0] - K[0], g[1] - K[1]) < 1);      // mimo hrany len na predĺženie z chyteného konca
-    if (t >= 0 && t <= 1 || vonku) { const X = [P[0] + e[0] * t, P[1] + e[1] * t]; if (Math.hypot(X[0] - a[0], X[1] - a[1]) >= 1) kandidat(X, vyskaH(P, Q, z, t), 'kolmo', vonku ? [[K, X]] : []); } }
+  kolmo();
   if (a && typy.dotycnica) for (const [s, r, z] of C.kruhy) { const d = Math.hypot(a[0] - s[0], a[1] - s[1]); if (d <= r) continue;
     const f = Math.atan2(a[1] - s[1], a[0] - s[0]), al = Math.acos(r / d); for (const zn of [1, -1]) kandidat([s[0] + r * Math.cos(f + zn * al), s[1] + r * Math.sin(f + zn * al)], z, 'dotycnica'); }
   if (out) return out;
