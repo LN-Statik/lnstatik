@@ -1,6 +1,6 @@
 // Zadanie projektu (21. 12. používateľ: „základné informácie o stavbe… zaťaženie snehom, vetrom… stále a premenné… skladby uložiť a neskôr použiť“).
 // Len údaje, ktoré zadá používateľ – žiadne výpočty ani hodnoty z noriem (know-how patrí na server, CLAUDE.md „ROZDELENIE“).
-//   model.zadanie = {stavba: {nazov, miesto, nadmorska, druh, trieda, zivotnost}, sneh: {oblast, sk, expozicia, ct}, vietor: {vb0, teren, vyska},
+//   model.zadanie = {stavba: {nazov, miesto, nadmorska, druh, trieda, zivotnost, teren (terén pod podlahou 1.NP, mm), mraz (nezámrzná hĺbka, mm)}, sneh: {oblast, sk, expozicia, ct}, vietor: {vb0, teren, vyska},
 //                    stale: [{id, n, skladba, gk, kde}], premenne: [{id, n, qk, kde}], skladby (model/skladba.js)}
 // Vlastník: tento súbor; zvonka VOLBY (možnosti výberov), platneZadanie(z) → opravené zadanie.
 import {platneSkladby} from '../model/skladba.js';
@@ -21,7 +21,7 @@ const zoznam = (L, f, max = 200) => Array.isArray(L) ? L.slice(0, max).map(f).fi
 export function platneZadanie(x) {
   const o = x && typeof x === 'object' ? x : {}, s = o.stavba || {}, sn = o.sneh || {}, v = o.vietor || {}, kde = VOLBY.kde.map(k => k[0]);
   return {
-    stavba: {nazov: text(s.nazov), miesto: text(s.miesto), nadmorska: cislo(s.nadmorska, -500, 9000), druh: z(s.druh, VOLBY.druh), trieda: z(s.trieda, VOLBY.trieda), zivotnost: z(s.zivotnost, VOLBY.zivotnost)},
+    stavba: {nazov: text(s.nazov), miesto: text(s.miesto), nadmorska: cislo(s.nadmorska, -500, 9000), druh: z(s.druh, VOLBY.druh), trieda: z(s.trieda, VOLBY.trieda), zivotnost: z(s.zivotnost, VOLBY.zivotnost), teren: cislo(s.teren, -5000, 5000), mraz: cislo(s.mraz, 0, 5000)},
     sneh: {oblast: z(sn.oblast, VOLBY.oblast), sk: cislo(sn.sk, 0, 50), expozicia: z(sn.expozicia, VOLBY.expozicia.map(k => k[0])), ct: cislo(sn.ct, 0, 5)},
     vietor: {vb0: cislo(v.vb0, 0, 100), teren: z(v.teren, VOLBY.teren), vyska: cislo(v.vyska, 0, 500)},
     stale: zoznam(o.stale, r => ({id: id(r && r.id), n: text(r.n), skladba: id(r.skladba), gk: cislo(r.gk, 0, 1000), kde: z(r.kde, kde)})),

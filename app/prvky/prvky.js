@@ -20,10 +20,13 @@ import {STRESNE_OKNO_UI} from './stresneOkno.js';
 import {PRUT_UI} from './prut.js';
 import {SPOJ_UI} from './spoj.js';
 import {OPLASTENIE_UI} from './oplastenie.js';
+import {MURIVO_UI} from './murivo.js';
+import {SDOSKA_UI} from './stropDoska.js';
+import {PATKA_UI, ZDOSKA_UI} from './zaklady.js';
 import {PREMENY} from './premeny.js';
 import {PO_CIARE} from './poCiare.js';
 import {MERANIE} from './meranie.js';
 
-const L = [STLP_UI, NOSNIK_UI, KOMIN_UI, OTVOR_UI, STROP_UI, OTVOR_STROPU_UI, STRESNE_OKNO_UI, PRUT_UI, SPOJ_UI];
+const L = [STLP_UI, NOSNIK_UI, KOMIN_UI, OTVOR_UI, STROP_UI, SDOSKA_UI, OTVOR_STROPU_UI, STRESNE_OKNO_UI, PRUT_UI, PATKA_UI, ZDOSKA_UI, SPOJ_UI];
 export const UI = new Map(L.map(x => [x.typ, x]));
-export const NASTROJE_PRVKOV = Object.fromEntries([...L, OPLASTENIE_UI, PREMENY, PO_CIARE, MERANIE].flatMap(x => Object.entries(x.nastroje || {})));
+export const NASTROJE_PRVKOV = Object.fromEntries([...L, OPLASTENIE_UI, MURIVO_UI, PREMENY, PO_CIARE, MERANIE].flatMap(x => Object.entries(x.nastroje || {})));

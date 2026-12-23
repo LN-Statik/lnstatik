@@ -5,6 +5,7 @@ import {plus, orez, plocha} from '../model/rovina.js';
 import {lichobezniky} from '../model/kladenie.js';
 import {castiPasu} from '../model/kusySteny.js';
 import {vDreve} from '../model/ukosy.js';
+import {kruh} from '../model/profily.js';
 
 const M = 0.001, E = 1e-6;
 const protiHod = B => { const V = B.map(q => new THREE.Vector2(...q)); if (THREE.ShapeUtils.area(V) < 0) V.reverse(); return V; };
@@ -50,7 +51,12 @@ function pridajZarezanu(d, P, C) {
     q.B.forEach((a, j) => { const b = q.B[(j + 1) % q.B.length], s = T.find((o, k) => k !== i && o.B.some((c, l) => blizko(c, b) && blizko(o.B[(l + 1) % o.B.length], a)));
       for (const [c, e] of (s ? [[q.k0, Math.min(q.k1, s.k0)], [Math.max(q.k0, s.k1), q.k1]] : [[q.k0, q.k1]]).filter(([c, e]) => e - c > 0.1)) { tri(bod(a, c), bod(b, e), bod(b, c)); tri(bod(a, c), bod(a, e), bod(b, e)); C.push(...bod(a, c), ...bod(b, c), ...bod(a, e), ...bod(b, e)); for (const p of s ? [a, b] : roh(a) ? [a] : []) C.push(...bod(p, c), ...bod(p, e)); } }); });
 }
-const pridaj = (d, P, C) => (d.zarezy ? pridajZarezanu : d.rezy && d.rezy.length ? pridajSkosenu : pridajRovnu)(d, P, C);
+// okrúhly stĺp: zvislý valec, čiary len na podstavách
+function pridajValec(d, P, C) {
+  const Z = d.B.map(q => q[1]), z0 = Math.min(...Z), z1 = Math.max(...Z), bod = ([x, y], z) => { const q = plus(plus(d.P, d.u, x), d.n, y); return [q[0] * M, q[1] * M, z * M]; }, K = kruh(d.kruh), S = [0, 0];
+  K.forEach((a, i) => { const b = K[(i + 1) % K.length]; P.push(...bod(a, z0), ...bod(b, z0), ...bod(b, z1), ...bod(a, z0), ...bod(b, z1), ...bod(a, z1), ...bod(S, z1), ...bod(a, z1), ...bod(b, z1), ...bod(S, z0), ...bod(b, z0), ...bod(a, z0)); C.push(...bod(a, z0), ...bod(b, z0), ...bod(a, z1), ...bod(b, z1)); });
+}
+const pridaj = (d, P, C) => (d.kruh ? pridajValec : d.zarezy ? pridajZarezanu : d.rezy && d.rezy.length ? pridajSkosenu : pridajRovnu)(d, P, C);
 // nárožná krokva skosená po oboch rovinách strechy (d.skos): dve polovice po osi, čo je nad rovinou, klesne na ňu; čiary na osi ostanú len na vrchole
 function pridajZrezanu(d, P, C) {
   const vrch = (x, y) => Math.min(...d.skos.map(r => (r[0] * x + r[1] * y) + r[2] * M)), naOsi = (x, y) => Math.abs((x / M - d.P[0]) * d.n[0] + (y / M - d.P[1]) * d.n[1]) < 0.5, dolu = ([x, y, z]) => [x, y, Math.min(z, vrch(x, y))];

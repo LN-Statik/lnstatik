@@ -1,7 +1,7 @@
 // Pravý panel: nastavenia práve používaného nástroja alebo vybratých prvkov. Bez nástroja a výberu je skrytý.
 // Rozdelený na časti (21. 12. používateľ: „nie je to kategorizované… pomiešané nastavenie pomúrnice s nastavením steny“; voľby čo najkratšie):
 //   nadpis (názov + značka), časti s malým nadpisom (Stena / Pomúrnica, Vzhľad / Tvar…), rozmery, ktoré patria k sebe, v jednom poli (300 × 2800).
-//   Stena (nástroj): kreslí sa os / ľavý / pravý líc, hrúbka, výška (prázdne = podľa podlažia), pomúrnica.
+//   Stena (nástroj): kreslí sa os / ľavý / pravý líc, hrúbka, výška (prázdne = podľa podlažia), pomúrnica; materiál, preklady, veniec, základ: pravyMurivo.js.
 //   Stena (vybratá): čo ostane na mieste pri zmene hrúbky (os / ľavý / pravý líc), hrúbka, výška, pomúrnica; pri jednej stene dĺžka a posun líca o vzdialenosť (rohy idú s ňou).
 //   Pomúrnica (vybratá samostatne): šírka, výška; pri jednom kuse posun, predĺženie začiatku / konca, rozdelenie, naviazanie späť na stenu.
 //   Kresba (čiara, obdĺžnik, kruh, oblúk, šrafa, kóty, texty…): hrúbka, farba, typ čiary, mierka typu; výška písma, vzor šrafy; pri jednej dĺžka / polomer / text / smer kóty / výška.
@@ -26,6 +26,7 @@ import {mmT, pole, dvojica, seg, cast, nadpis, spolocne} from './polia.js';
 import {stylKresby} from './stylKresby.js';
 import {nastrojKrovu, vyberKrovu, castPomurnic} from './pravyKrov.js';
 import {nastrojDrevenej, vyberDrevenych, vyberTypuSteny} from './pravyStena.js';
+import {riadkyMuriva, radyMuriva, castVenca, castZakladu} from './pravyMurivo.js';
 import {riadokSkladby} from './ponukaSkladieb.js';
 import {jeDrevena, typSteny} from '../model/typSteny.js';
 import {znackaSteny, zmenTyp, novyTyp} from '../model/drevostena.js';
@@ -60,7 +61,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
     return out;
   }
   function nastrojStena() { const o = K.moznosti.stena, n = fn => K.nastav(M => fn(M.stena));
-    return [nadpis('Murovaná stena'), cast('Stena'), seg('Tvar', o.tvar, TVARY_STIEN, v => { K.prerus(); n(x => { x.tvar = v; }); }, 'data-tvar'), seg('Kreslí sa', o.ref, REF, v => n(x => { x.ref = v; })),
+    return [nadpis('Murovaná stena'), cast('Stena'), seg('Tvar', o.tvar, TVARY_STIEN, v => { K.prerus(); n(x => { x.tvar = v; }); }, 'data-tvar'), seg('Kreslí sa', o.ref, REF, v => n(x => { x.ref = v; })), ...riadkyMuriva(o, {mat: v => n(x => { x.mat = v; }), t: v => n(x => { x.t = v; }), pk: v => n(x => { x.pk = v; })}),
       dvojica('Hrúbka × výška', [['hrúbka', o.t, v => n(x => { x.t = v; })], ['výška', o.v, v => n(x => { x.v = v; }), {prazdne: true, placeholder: String(Z.podlazie().h)}]]),
       ...castPom(o.pom, {s: o.ps, v: o.pv}, z => n(x => { x.pom = z; }), (sv, vv) => n(x => { if (sv) x.ps = sv; if (vv) x.pv = vv; }))]; }
   function nastrojStrecha() { const o = K.moznosti.strecha, n = fn => K.nastav(M => fn(M.strecha));
@@ -112,8 +113,8 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
     if (W.length) {
       const jedna = (fn) => S.zmen(M => { const w = M.prvky.find(p => p.id === W[0].id); if (w) fn(M.prvky, w); });
       const steny = fn => S.zmen(M => M.prvky.filter(p => jeW.has(p.id)).forEach(p => fn(M.prvky, p)));
-      out.push(cast(pocet(W.length, 'Stena', 'Steny')), vyberTypuSteny(S.p.model, null, id => { if (id) S.zmen(M => { if (id === '+') id = novyTyp(M, typSteny(M.typy, 'DS1')).id; else if (!M.typy.some(t => t.id === id)) M.typy.push(JSON.parse(JSON.stringify(typSteny(M.typy, id)))); M.prvky.filter(p => W.some(w => w.id === p.id)).forEach(p => zmenTyp(M.prvky, M.typy, p, id)); }); }), seg('Kreslí sa', spolocne(W, w => w.ref || 'os'), REF, v => steny((L, p) => zmenLic(L, p, v))),
-        dvojica('Hrúbka × výška', [['hrúbka', spolocne(W, w => w.t), v => steny((L, p) => zmenHrubku(L, p, v))], ['výška', spolocne(W, w => w.v), v => zmenSOdkvapom(p => { p.v = v; })]]));
+      out.push(cast(pocet(W.length, 'Stena', 'Steny')), vyberTypuSteny(S.p.model, null, id => { if (id) S.zmen(M => { if (id === '+') id = novyTyp(M, typSteny(M.typy, 'DS1')).id; else if (!M.typy.some(t => t.id === id)) M.typy.push(JSON.parse(JSON.stringify(typSteny(M.typy, id)))); M.prvky.filter(p => W.some(w => w.id === p.id)).forEach(p => zmenTyp(M.prvky, M.typy, p, id)); }); }), seg('Kreslí sa', spolocne(W, w => w.ref || 'os'), REF, v => steny((L, p) => zmenLic(L, p, v))), ...riadkyMuriva({mat: spolocne(W, w => w.mat), t: spolocne(W, w => w.t), pk: spolocne(W, w => !!w.pk)}, {mat: v => steny((L, p) => { if (v) { if (!p.mat) p.pk = true; p.mat = v; } else { delete p.mat; delete p.pk; } }), t: v => steny((L, p) => zmenHrubku(L, p, v)), pk: v => steny((L, p) => { if (v) p.pk = true; else delete p.pk; })}),
+        dvojica('Hrúbka × výška', [['hrúbka', spolocne(W, w => w.t), v => steny((L, p) => zmenHrubku(L, p, v))], ['výška', spolocne(W, w => w.v), v => zmenSOdkvapom(p => { p.v = v; })]]), ...radyMuriva(W));
       if (W.length === 1) { const w = W[0]; out.push(pole('Dĺžka', dlzka(odcitaj(w.b, w.a)), 'mm', v => jedna((L, x) => posunKoniec(L, x, 'b', [x.a[0] + jednotkovy(odcitaj(x.b, x.a))[0] * v, x.a[1] + jednotkovy(odcitaj(x.b, x.a))[1] * v])))); }
       // posun steny rovnobežne (22. 12. používateľ: „nechcem šípky“): číslo so znamienkom + Enter, + k ľavému lícu, − k pravému (podľa smeru steny); napojené rohy idú so stenou
       if (W.length === 1) out.push(Object.assign(pole('Posunúť o', null, 'mm', v => { if (v) jedna((L, x) => posunRovnobezne(L, x, v)); }, {prazdne: true, min: -1e5, max: 1e5, placeholder: '±'}), {title: '+ k ľavému lícu, − k pravému (podľa smeru steny), Enter'}));
@@ -122,7 +123,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
       const S0 = K.moznosti.stena, zap = spolocne(W, w => !!w.pom);
       out.push(...castPom(zap, {s: spolocne(W, w => w.pom ? w.pom.s : null), v: spolocne(W, w => w.pom ? w.pom.v : null)},
         z => zmenSOdkvapom(p => { p.pom = z ? (p.pom || {s: S0.ps, v: S0.pv}) : null; }),
-        (sv, vv) => zmenSOdkvapom(p => { if (!p.pom) return; if (sv) p.pom.s = sv; if (vv) p.pom.v = vv; })));
+        (sv, vv) => zmenSOdkvapom(p => { if (!p.pom) return; if (sv) p.pom.s = sv; if (vv) p.pom.v = vv; })), ...castVenca(S, W), ...castZakladu(S, W));
     }
     if (DS.length) out.push(...vyberDrevenych({S, K, Z, REF, naRez, naUpravu, naSkladbu}, DS, vsetky > DS.length));
     if (O0.length) out.push(...vyberOtvorov(ctx(), O0, vsetky > O0.length));

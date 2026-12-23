@@ -1,4 +1,4 @@
-// Model projektu na ploche (jedna scéna pre 2D aj 3D): čo a v akej farbe sa ukáže. Model v mm, scéna v m. Jednotlivé druhy kreslia murivo3d, krov3d, stena3d, strop3d, oplastenie3d, strecha3d, kresba3d a spoje/plocha, popisy prvkov popisy3d; vzhľad (materiály, hrany) je v materialy.js.
+// Model projektu na ploche (jedna scéna pre 2D aj 3D): čo a v akej farbe sa ukáže. Model v mm, scéna v m. Jednotlivé druhy kreslia murivo3d, beton3d, krov3d, stena3d, strop3d, oplastenie3d, strecha3d, kresba3d a spoje/plocha, popisy prvkov popisy3d; vzhľad (materiály, hrany) je v materialy.js.
 // Po každej zmene modelu, výberu alebo zobrazenia sa scéna poskladá znova; hotové tvary, ktoré sa nezmenili, sa berú zo skladu (tvary.js).
 // Vlastník: tento súbor; zvonka model3d(scena, stav, zobrazenie, spoje?) → {objekty() (dajú sa vybrať), vyber(ids), nad(id | [id…], náhľad spoja?), docasne(prvky, zvyrazni, typy?, bledo?), krov() (drevá na ploche aj s náhľadom), dreva() (drevá modelu bez náhľadu), uprav(úprava steny | null, prvky?), pohlad(k), obal(ids?) (celý model alebo len tieto prvky), zrus()}.
 //   docasne = náhľad počas úpravy / kreslenia: plocha ukáže tieto prvky namiesto modelu (zvýraznené ako vybraté, alebo bledo = ponuka, ktorá v modeli ešte nie je); null = späť na model.
@@ -9,7 +9,9 @@ import {rozsahRamu} from '../model/steny.js';
 import {VZHLAD} from './materialy.js';
 import {useckyNaPloche} from './ciary.js';
 import {sklad} from './tvary.js';
+import {telesaMuriva} from '../model/murivo.js';
 import {kresliMurivo} from './murivo3d.js';
+import {kresliBeton} from './beton3d.js';
 import {kresliKrov, miestaZnaciek} from './krov3d.js';
 import {kresliSteny} from './stena3d.js';
 import {kresliStropy} from './strop3d.js';
@@ -30,17 +32,17 @@ export function model3d(SC, S, Z, SP = null) {
     if (!c) { c = mat.clone(); c.transparent = true; c.opacity = (mat.opacity == null ? 1 : mat.opacity) * (1 - pr / 100); c.depthWrite = false; KOPIE.set(k, c); } return c; };
   // telesá, drevá, prieniky a miesta značiek sa počítajú len pri zmene modelu alebo náhľadu, nie pri každom pohybe kurzora
   let vypocet = null, zaklad = null;      // zaklad = výpočet samotného modelu (návrat z náhľadu ho nepočíta znova)
-  const spocitaj = (prvky, typy) => { const telesa = telesaModelu(prvky, id => podlazie(id).z), V = drevaModelu(prvky, typy, S.p.model.podlazia); let znacky = null, kluc = ''; return {telesa, V, kol: new Set(Z.st.kolizie && !uprava ? kolizieTelies(telesa, V).flatMap(k => [k.a, k.b]) : []), znacky: spoje => { const k = spoje.body.join(); if (!znacky || k !== kluc) { kluc = k; znacky = miestaZnaciek(V, spoje); } return znacky; }}; };
+  const spocitaj = (prvky, typy) => { const zPod = id => podlazie(id).z, telesa = telesaModelu(prvky, zPod), murivo = telesaMuriva(prvky, zPod), V = drevaModelu(prvky, typy, S.p.model.podlazia); let znacky = null, kluc = ''; return {telesa, murivo, V, kol: new Set(Z.st.kolizie && !uprava ? kolizieTelies(telesa, V).flatMap(k => [k.a, k.b]) : []), znacky: spoje => { const k = spoje.body.join(); if (!znacky || k !== kluc) { kluc = k; znacky = miestaZnaciek(V, spoje); } return znacky; }}; };
   const vypocetModelu = () => zaklad || (zaklad = spocitaj(S.p.model.prvky, S.p.model.typy)), pocitaj = () => vypocet || (vypocet = docasneP ? spocitaj(docasneP, docasneT || S.p.model.typy) : vypocetModelu());
   function prestav() {
-    skupina.clear(); vybratelne = []; tvary.zacni(); const m = S.p.model, {telesa, V, kol, znacky} = pocitaj(), prieh = p => (m.hladiny.find(y => y.id === p.hl) || m.hladiny[0] || {}).prieh || 0;
+    skupina.clear(); vybratelne = []; tvary.zacni(); const m = S.p.model, {telesa, murivo, V, kol, znacky} = pocitaj(), prieh = p => (m.hladiny.find(y => y.id === p.hl) || m.hladiny[0] || {}).prieh || 0;
     const L = SP ? znackyNaPloche(SP, Z) : [], spojeNa = {body: L.filter(q => q.id && q.stav !== 'bledy').map(q => [q.x, q.y]), r: POLOMER};      // položené značky spojov (cez ne sa popisy nepíšu)
-    const c = {prvky: docasneP || m.prvky, V, telesa, spojeNa, znacky: () => znacky(spojeNa), podlazia: m.podlazia, rezivo: m.rezivo, skladby: m.zadanie && m.zadanie.skladby, pohlad: Z.st.pohlad, viditelny: Z.viditelny, vyber: id => vybrane.has(id) || !bledo && zvyrazni.has(id), bledy: id => bledo && zvyrazni.has(id), zle: id => kol.has(id), nad: id => nad.has(id), uprava, spoje: SP && {SP, L, nahlad}, MAT, HRANA, daj: tvary.daj, popisy: [],
+    const c = {prvky: docasneP || m.prvky, V, telesa, murivo, spojeNa, znacky: () => znacky(spojeNa), podlazia: m.podlazia, rezivo: m.rezivo, skladby: m.zadanie && m.zadanie.skladby, pohlad: Z.st.pohlad, viditelny: Z.viditelny, vyber: id => vybrane.has(id) || !bledo && zvyrazni.has(id), bledy: id => bledo && zvyrazni.has(id), zle: id => kol.has(id), nad: id => nad.has(id), uprava, spoje: SP && {SP, L, nahlad}, MAT, HRANA, daj: tvary.daj, popisy: [],
       pd: podlazie, z: w => podlazie(w.pd).z, rozsah: w => rozsahRamu(w, telesa.find(k => k.id === w.id).B), prieh, priesvitny, objekt: o => skupina.add(o),
       // tvar prvku p (druh = čo sa dá skryť alebo zamknúť): plocha, ktorá sa dá vybrať, a jej hrany; pod = v pôdoryse klik prepadne na to pod ním, strecha = plocha, na ktorú sa dá kresliť
-      pridaj(T, mat, hrana, id, p, druh, {pod = false, strecha = false} = {}) { const pr = prieh(p), vr = uprava && p.id === uprava.id ? 1 : 0; if (T.plochy) { const ms = new THREE.Mesh(T.plochy, priesvitny(mat, pr)); ms.layers.set(vr); Object.assign(ms.userData, {id, pod, strecha}); skupina.add(ms); if (Z.vybratelny(p, druh)) vybratelne.push(ms); }
+      pridaj(T, mat, hrana, id, p, druh, {pod = false, strecha = false} = {}) { const pr = prieh(p), vr = uprava && p.id === uprava.id ? 1 : 0; if (T.plochy) { const ms = new THREE.Mesh(T.plochy, priesvitny(mat, pr)); ms.layers.set(vr); Object.assign(ms.userData, {id, pod, strecha, druh}); skupina.add(ms); if (Z.vybratelny(p, druh)) vybratelne.push(ms); }
         if (T.ciary) { const o = useckyNaPloche(T.ciary, priesvitny(hrana, pr)); o.layers.set(vr); skupina.add(o); } }};
-    for (const kresli of [kresliMurivo, kresliKrov, kresliSteny, kresliStropy, kresliOplastenie, kresliStrechy, kresliKresbu, kresliSpoje]) kresli(c); if (c.popisy.length) kresliPopisy(c, Z.podlazie());
+    for (const kresli of [kresliMurivo, kresliBeton, kresliKrov, kresliSteny, kresliStropy, kresliOplastenie, kresliStrechy, kresliKresbu, kresliSpoje]) kresli(c); if (c.popisy.length) kresliPopisy(c, Z.podlazie());
     tvary.uprac(); obal.makeEmpty(); for (const o of skupina.children) if (!o.userData.nekonecna) obal.expandByObject(o);      // pomocná priamka (±500 m) nemení celý pohľad
     SC.kresli();
   }

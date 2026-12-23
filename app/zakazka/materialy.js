@@ -26,6 +26,7 @@ const MAT = {
   kovanie: new THREE.MeshStandardMaterial({color: 0xA9B4C0, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide}), vyberKovania: new THREE.MeshStandardMaterial({color: 0xC8D2E1, emissive: 0x3A4A66, roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide}),      // spoje: uholníky, strmene, skrutky…
   zleKovanie: new THREE.MeshStandardMaterial({color: 0xE5484D, emissive: 0x3A0D10, roughness: 0.6, metalness: 0, side: THREE.DoubleSide}), bledeKovanie: new THREE.MeshStandardMaterial({color: 0xD3DBE4, transparent: true, opacity: 0.4, depthWrite: false, roughness: 0.6, metalness: 0, side: THREE.DoubleSide}),      // nesadne · návrh
   ponuka: new THREE.MeshBasicMaterial(Object.assign({color: 0xD9C6A2, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false}, odsad)),      // bledý návrh krovu (ponuka.js) – v modeli ešte nie je
+  nenapadna: new THREE.MeshBasicMaterial(Object.assign({color: 0x9AA6B2, transparent: true, opacity: 0.05, depthWrite: false, toneMapped: false}, odsad)),      // pôdorys: doska alebo základ, ktorý sa dá vybrať, ale nezakryje nič pod sebou
   vyberOtvoru: new THREE.MeshBasicMaterial({color: 0xE4ECF7, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
 };
 const HRANA = {
@@ -34,6 +35,7 @@ const HRANA = {
   nad: farbaCiary({color: 0xC7DCFF}), ponuka: farbaCiary({color: 0xD9C6A2, transparent: true, opacity: 0.55, toneMapped: false}),      // nad = prvok pod kurzorom
   opl: farbaCiary({color: 0x7D6F56, toneMapped: false}), vrstva: farbaCiary({color: 0x8F7E5E, transparent: true, opacity: 0.7, toneMapped: false}),      // hrany opláštenia; čiary vrstiev v pôdoryse
   otvor: farbaCiary({color: 0xB4C0CD, toneMapped: false}), symbol: farbaCiary({color: 0x7F8B99, toneMapped: false}),      // okno, dvere; symbol = oblúk otvárania (slabší)
+  zaRezom: farbaCiary({color: 0x7F8B99, vzor: [0.16, 0.1], transparent: true, toneMapped: false}),      // pôdorys: nad rezom alebo pod podlahou (veniec, preklad, základ, strop) čiarkovane
   kolizia: farbaCiary({color: 0xE5484D, depthTest: false, toneMapped: false}),      // teleso zasahuje do iného (kolizie.js) – vidno aj cez iné
 };
 const bez = {toneMapped: false};      // 2D: farby presne, bez úpravy tónov

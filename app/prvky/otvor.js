@@ -6,6 +6,7 @@ import {cast, dvojica, pole, seg, spolocne} from '../zakazka/polia.js';
 import {PONUKA, OTVOR, idOtvoru, pridajOtvor, najdiOtvor, zmenOtvor} from '../model/otvory.js';
 import {stenaPod, miesto, osad, odstupy, kotyOtvoru, smery} from '../model/miestoOtvoru.js';
 import {vonkajsia} from '../model/drevostena.js';
+import {castPrekladu} from './murivo.js';
 import {jeDrevena, typSteny, vyskaPrekladu} from '../model/typSteny.js';
 import {odcitaj, plus, jednotkovy, skalar} from '../model/rovina.js';
 
@@ -65,5 +66,5 @@ export function vyberOtvorov(c, ids, zmiesane) {
   if (N.length === 1) { const {w, o} = N[0], M = miesto(m.prvky, m.typy, m.podlazia, w), zn = c.konce ? 0 : stranaMerania(m, w), D = odstupy(M, o, zn), [a, b] = c.konce || smery(w), P = [[a, D.l, v => D.l.s + v], [b, D.p, v => D.p.s - v - o.w]]; if (a === 'Vpravo' || a === 'Hore') P.reverse();
     out.push(cast('Poloha'), c.konce ? null : seg('Merané', zvonka ? 'von' : 'dnu', [['von', 'Zvonka'], ['dnu', 'Zvnútra']], v => { zvonka = v === 'von'; c.K.vyber(ids); }, 'data-merane'), ...P.map(([n, q, naS]) => pole(n, q.d, 'mm', v => daj(x => { x.s = naS(v); }), {min: -1e5}))); }
   const V = N.filter(({w}) => jeDrevena(w)); if (V.length === N.length) out.push(cast('Preklad'), pole('Výška prekladu', sp(({o}) => o.pr == null ? undefined : o.pr), 'mm', v => daj(o => { if (v) o.pr = v; else delete o.pr; }), {prazdne: true, min: 20, max: 1999, placeholder: mm(vyskaPrekladu(typSteny(m.typy, V[0].w.tid), {...V[0].o, pr: null}))}));
-  return out.filter(Boolean);
+  if (!V.length && N.length) out.push(...castPrekladu(c, N)); return out.filter(Boolean);
 }

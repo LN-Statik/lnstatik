@@ -52,7 +52,7 @@ export function murivo(k, O, pohlad) {
 
 // spoločný obrys len pri stenách (súvislé murivo); pomúrnica má každý kus s vlastným obrysom – v rohu vidno, ako je rozdelená (22. 12. používateľ)
 export function kresliMurivo(c) {
-  const {MAT, HRANA} = c, G = new Map(); for (const k of c.telesa) { if (!c.viditelny(k.w, k.druh)) continue; const kl = k.sam || k.druh === 'pom' ? k.id : [k.druh, k.w.pd, k.z0, k.z1].join('|'); (G.get(kl) || G.set(kl, []).get(kl)).push(k); }
+  const {MAT, HRANA} = c, G = new Map(); for (const k of c.telesa) { if (k.druh !== 'stena' && k.druh !== 'pom' || !c.viditelny(k.w, k.druh)) continue; const kl = k.sam || k.druh === 'pom' ? k.id : [k.druh, k.w.pd, k.z0, k.z1].join('|'); (G.get(kl) || G.set(kl, []).get(kl)).push(k); }
   for (const K of G.values()) { const B = K.map(k => k.B), O = c.daj('o' + JSON.stringify(B), () => ({O: obrys(B)})).O;
     K.forEach((k, i) => { const vyb = c.vyber(k.id), pom = k.druh === 'pom', o = vyb ? obrys([k.B])[0] : O[i];      // vybratá stena celá (aj šikmá hrana pokosu), inak spoločný obrys
       const T = c.daj('m' + JSON.stringify([k.B, k.z0, k.z1, o, k.casti ? [k.w, c.pohlad] : 0]), () => tvar(k.casti ? murivo(k, o, c.pohlad) : hranol(k.B, k.z0, k.z1, o)));

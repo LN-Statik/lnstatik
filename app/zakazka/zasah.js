@@ -28,16 +28,16 @@ export function zasah({SC, S, Z, m3, plocha, vybrane}) {
   function srafaPod(ev) {
     let naj = null; for (const p of S.p.model.prvky) { if (p.typ !== 'srafa' || !Z.vybratelny(p, 'srafa')) continue; const b = SC.bodNaRovine(ev, pdId(p.pd).z * M); if (!b) continue; const q = [b.x / M, b.y / M]; if (!vObryse(p.body, q) || (p.diery || []).some(D => vObryse(D, q))) continue; const m2 = Math.abs(plochaB(p.body)); if (!naj || m2 < naj.m2) naj = {id: p.id, m2}; } return naj && naj.id;
   }
-  const NAD_SRAFOU = new Set(['strecha', 'strop']);      // v pôdoryse priesvitné, šrafa pod nimi má prednosť
+  const NAD_SRAFOU = new Set(['strecha', 'strop', 'sdoska', 'zdoska']);      // v pôdoryse priesvitné, šrafa pod nimi má prednosť
   function podSrafou(ev) { const id = telesoPod(ev), p = id && S.p.model.prvky.find(x => x.id === (jePlocha(id) ? rozlozPlochu(id).strecha : id)); const navrchu = id && (SC.aktualnyPohlad() === '3d' || !p || !NAD_SRAFOU.has(p.typ)); return navrchu && !(vybrane.size === 1 && vybrane.has(id)) ? id : srafaPod(ev) || id; }
-  // v 2D má stena prednosť pred priesvitnou strechou nad ňou. Pomúrnica (vo vrchu steny): v 3D má prednosť pred stenou;
+  // v 2D má stena prednosť pred priesvitnou strechou nad ňou a pred stropom alebo doskou nad ňou či pod ňou (pod). Pomúrnica (vo vrchu steny): v 3D má prednosť pred stenou;
   // v 2D leží v strede steny – klik vyberie stenu, ďalší klik na tú istú (jedinú vybratú) stenu vyberie jej pomúrnicu
   // drevo krovu je v pôdoryse úzke – chytí sa aj kúsok vedľa; v 3D má drevo prednosť pred strešnou rovinou nad ním
   function telesoPod(ev) {
-    const L = SC.zasahy(ev, m3.objekty()).map(x => ({...x.object.userData, d: x.distance})), v2d = SC.aktualnyPohlad() === '2d', r = plocha.getBoundingClientRect(), kus = L.find(x => !x.strecha), dreva = m3.krov().filter(x => x.tvar && Z.vybratelny(x.p, x.p.typ)), jediny = vybrane.size === 1 ? [...vybrane][0] : null;
+    const L = SC.zasahy(ev, m3.objekty()).map(x => ({...x.object.userData, d: x.distance})), v2d = SC.aktualnyPohlad() === '2d', r = plocha.getBoundingClientRect(), kus = L.find(x => !x.strecha && !x.pod), dreva = m3.krov().filter(x => x.tvar && Z.vybratelny(x.p, x.p.typ)), jediny = vybrane.size === 1 ? [...vybrane][0] : null;
     if (kus && (jeOtvor(kus.id) || dreva.some(x => x.p.id === kus.id))) return kus.id;      // okno a dvere sú na stene navrchu
     if (v2d) { const id = drevoPod(dreva, [ev.clientX - r.left, ev.clientY - r.top], (q, z) => SC.naObrazovku(v3(q, z))); if (id) return id; }
-    const x = v2d && (L.find(q => !q.strecha && !jePom(q.id)) || L.find(q => q.pod)) || L[0]; if (!x) return null;
+    const x = v2d && (L.find(q => !q.strecha && !q.pod && !jePom(q.id)) || L.find(q => q.pod)) || L[0]; if (!x) return null;
     const pom = L.find(q => jePom(q.id) && q.d <= x.d + 0.01); if (pom && (!v2d || jediny === rozlozId(pom.id).stena)) return pom.id; if (!jePlocha(x.id)) return x.id;
     // plocha strechy: prvý klik vyberie strechu, ďalší klik na tú istú (jedinú vybratú) strechu alebo jej plochu vyberie plochu (21. 12. používateľ)
     const s = rozlozPlochu(x.id).strecha; return jediny && (jediny === s || jePlocha(jediny) && rozlozPlochu(jediny).strecha === s) ? x.id : s;

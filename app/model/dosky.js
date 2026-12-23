@@ -11,7 +11,7 @@ import {DLZKY, dlzkaDosky, radyDosiek} from './vyskaDosky.js';
 import {vyskaPrahu, vyskaVrchu} from './typSteny.js';
 import {rezPlan} from './rezanie.js';
 import {vrstvySteny} from './oplastenie.js';
-import {rozmerOtvoru, lokalne} from './strop.js';
+import {obdlznikPrvku, lokalne} from './otoceny.js';
 import {plochyStrechy} from './strecha.js';
 import {najdiSkladbu} from './skladbyProjektu.js';
 import {pamat} from './pamat.js';
@@ -46,7 +46,7 @@ function vaznikyDosiek(x) {
 }
 function stropyDosiek(m, x) {
   const s = x.typ.skl && najdiSkladbu(m, x.typ.skl), v = s ? strany(s).von[0] : x.typ.zaklop ? DOSKA('osb', x.typ.zaklop) : null; if (!v || !jeKladena(v.k) || !(v.t > 0)) return [];
-  const {u, n, lok} = lokalne(x.p), B = x.p.body.map(lok), O = x.otvory.map(o => rozmerOtvoru(o).map(lok)).map(q => [Math.min(...q.map(c => c[0])), Math.min(...q.map(c => c[1])), Math.max(...q.map(c => c[0])), Math.max(...q.map(c => c[1]))]), z = x.tvar.vrch, P0 = x.p.body[0];
+  const {u, n, lok} = lokalne(x.p), B = x.p.body.map(lok), O = x.otvory.map(o => obdlznikPrvku(o).map(lok)).map(q => [Math.min(...q.map(c => c[0])), Math.min(...q.map(c => c[1])), Math.max(...q.map(c => c[0])), Math.max(...q.map(c => c[1]))]), z = x.tvar.vrch, P0 = x.p.body[0];
   // dosky idú dĺžkou naprieč stropnicami, rady vystriedané
   const drevo = x.dreva.map(d => { const A = lok(d.P), du = [skalar(d.u, u), skalar(d.u, n)], dn = [skalar(d.n, u), skalar(d.n, n)], S = d.B.map(q => q[0]), bod = (a, k) => [A[0] + du[0] * a + dn[0] * k, A[1] + du[1] * a + dn[1] * k], [a, b] = [Math.min(...S), Math.max(...S)]; return {B: [bod(a, d.k0), bod(b, d.k0), bod(b, d.k1), bod(a, d.k1)]}; }), Y = B.map(q => q[1]), X = B.map(q => q[0]);
   return [zacni({id: x.p.id, strana: 'hore', druh: 'strop', v, nazov: x.p.id.toUpperCase(), ram: {P: [...P0, z], U: [n[0], n[1], 0], V: [-u[0], -u[1], 0], N: [0, 0, 1]}, k0: 0, k1: v.t, ...otocene({obrysy: lichobezniky(B), diery: O, od: [Math.min(...X), Math.min(...Y) + (x.p.ro || 0)], drevo}), f: formatDosky(v), vod: v.vod !== undefined ? v.vod : true})];

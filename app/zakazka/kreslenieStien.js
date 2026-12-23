@@ -1,7 +1,7 @@
 // Návrh stien pri kreslení (náhľad aj výsledok): reťaz po bodoch alebo obdĺžnik z dvoch rohov, murované aj drevené (typ).
 //   Reťaz: rohy sa prepočítajú (os z líca, na ktorom sa kreslí), pribudne nová stena; začiatok a koniec na rohu líca inej steny sa napoja (roh L).
 // Vlastník: tento súbor (čisté výpočty nad modelom); zvonka spatPoRetazi(body, K), navrhSteny({m, o, typ, v, pd, hl, body, retaz, zaciatok}, K, {zavri?, nahlad?}) → {prvky, typy | null, novy, ids, zac}, navrhObdlznika(tie isté, K) → {prvky, typy | null, ids} | null.
-//   o = voľby nástroja {ref, t?, pom?, ps, pv}, typ = typ drevenej steny alebo null, v = výška steny, retaz = id už nakreslených stien reťaze, zaciatok = [id, koniec] steny, na ktorú je reťaz napojená.
+//   o = voľby nástroja {ref, t?, pom?, ps, pv, mat?, pk?}, typ = typ drevenej steny alebo null, v = výška steny, retaz = id už nakreslených stien reťaze, zaciatok = [id, koniec] steny, na ktorú je reťaz napojená.
 import {odcitaj, skalar} from '../model/rovina.js';
 import {napojNaRoh, osZLica} from '../model/upravy.js';
 import {noveCislo} from '../model/druhy.js';
@@ -14,7 +14,7 @@ export function spatPoRetazi(body, K) { const n = body.length; if (n < 2) return
   const u = odcitaj(K, body[n - 1]), v = odcitaj(body[n - 2], body[n - 1]), L = Math.hypot(...u) * Math.hypot(...v); return L > 0 && skalar(u, v) / L > SPAT_COS; }
 
 const hrubka = c => c.typ ? c.typ.h : c.o.t;
-function pridaj(c, P, a, b) { const id = noveCislo(P, 's'), pom = !c.typ && c.o.pom; P.push({id, typ: 'stena', pd: c.pd, hl: c.hl, a, b, t: hrubka(c), v: c.v, ref: c.o.ref, pom: pom ? {s: c.o.ps, v: c.o.pv} : null, ...(c.typ ? {tid: c.typ.id} : {})}); return id; }
+function pridaj(c, P, a, b) { const id = noveCislo(P, 's'), pom = !c.typ && c.o.pom; P.push({id, typ: 'stena', pd: c.pd, hl: c.hl, a, b, t: hrubka(c), v: c.v, ref: c.o.ref, pom: pom ? {s: c.o.ps, v: c.o.pv} : null, ...(c.typ ? {tid: c.typ.id} : c.o.mat ? {mat: c.o.mat, ...(c.o.pk ? {pk: true} : {})} : {})}); return id; }
 // drevené steny: nový typ do projektu, značky a rohy; vráti typy, keď sa zmenili
 function drevene(c, P, ids) { if (!c.typ) return null; const T = c.m.typy, typy = T.some(t => t.id === c.typ.id) ? null : T.concat([kopia(c.typ)]); ocislujSteny(P, typy || T); dosadRohy(P, ids); return typy; }
 

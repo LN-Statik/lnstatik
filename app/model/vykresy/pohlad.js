@@ -43,9 +43,13 @@ export function tvaryPohladu(Z, V, v) {
     if (k.znacka) for (const z of textyPrvku(k.znacka, G.krov, {vp, od: 0.8 * m, okraj: 1.2 * m, spoje})) T.push(...textNaPapieri(z, m, {rez: 600}));
     else if (k.kresba) { const [q, s] = zModelu(k.kresba, m, V, styl === 'cb'); T.push(...tvaryKresby(q, m, {...s, pomocne: slabe.get(q.id)})); }
     else if (k.napis) T.push(...napisKusa(k.napis, m, vp));
-    else T.push(...vzhladKusu(k, m, styl, V.ciary)); }
+    else { const [prvy, ...dalsie] = vzhladKusu(k, m, styl, V.ciary); T.push(...(v.srafy && k.srafa ? sosrafou(k, m, V, styl, prvy) : [prvy]), ...dalsie); } }
   if (spoje) T.push(...tvarySpojov(Z, v, spoje, styl));
   return {T: zmensi(T, m), druhy, G};
+}
+// rezaná hmota so šrafou materiálu: výplň, šrafa, obrys navrchu
+function sosrafou(k, m, V, styl, prvy) {
+  const S = k.vypln.flatMap(B => { const [q, s] = zModelu({typ: 'srafa', body: B, vzor: k.srafa, roz: 100, uhol: 0, hrubka: null, farba: '#E6E8EB', ciara: 'plna'}, m, V, styl === 'cb'); return tvaryKresby(q, m, {...s, w: V.ciary[0]}); }); return [prvy, ...S, ...(prvy.w ? [{...prvy, v: null}] : [])];
 }
 // číslo kusa a pod ním jeho rozmer – vodorovne alebo zvislo, kde sa do kusa zmestí; na malom kuse len číslo
 function napisKusa({t, pod, casti}, m, vp) {

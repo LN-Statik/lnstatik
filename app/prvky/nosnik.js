@@ -1,19 +1,20 @@
 // Nosník na obrazovke: čiara (2 body); s rozostupom aj tretí bod = rad. Koniec na stene sa hneď v náhľade dotiahne o uloženie do nej. Model: app/model/nosnik.js, čo na čom leží: app/model/podopretie.js.
 import {noveId} from '../projekt/model.js';
-import {NOSNIK0, MATERIALY, vyskyNosnika, zadajVysku, nastavVrch} from '../model/nosnik.js';
+import {NOSNIK0, vyskyNosnika, zadajVysku, nastavVrch} from '../model/nosnik.js';
+import {riadkyMaterialu} from './material.js';
 import {doSteny, podKrovom} from '../model/podopretie.js';
 import {drevaModelu} from '../model/dreva.js';
 import {radVazieb} from '../model/rad.js';
 import {odcitaj, jednotkovy, plus, dlzka, vektorovy} from '../model/rovina.js';
-import {cast, dvojica, pole, seg, spolocne, tlacidlo, hodnota} from '../zakazka/polia.js';
+import {cast, pole, seg, spolocne, tlacidlo, hodnota} from '../zakazka/polia.js';
 import {uchopyKrovu, navrhPrvkuKrovu, popisPrvkuKrovu} from '../zakazka/uchopyKrovu.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), dl = p => dlzka(odcitaj(p.b, p.a));
 // riadky spoločné pre nástroj aj vybraté nosníky: h = hodnoty (null = rôzne), daj(fn) zapíše zmenu
-const riadky = (h, daj) => [cast('Nosník'), dvojica('Šírka × výška', [['šírka', h.s0, v => daj(p => { p.s = [v, p.s[1]]; })], ['výška', h.s1, v => daj(p => { p.s = [p.s[0], v]; })]]), seg('Materiál', h.mat, MATERIALY, v => daj(p => { p.mat = v; }), 'data-material'),
+const riadky = (h, daj) => [cast('Nosník'), ...riadkyMaterialu(h, daj, true),
   cast('Poloha'), seg('Zadáva sa', h.ref, [['vrch', 'Vrch'], ['spodok', 'Spodok']], v => daj((p, pd) => zadajVysku(p, pd, {ref: v})), 'data-hrana'), seg('Meria sa od', h.od, [['steny', 'Vrchu stien'], ['podlaha', 'Podlahy']], v => daj((p, pd) => zadajVysku(p, pd, {od: v})), 'data-od'),
   pole('Výška', h.z, 'mm', v => daj(p => { p.z = v; }), {min: -1e5})];
-const hodnoty = f => ({s0: f(p => p.s[0]), s1: f(p => p.s[1]), mat: f(p => p.mat), ref: f(p => p.ref), od: f(p => p.od), z: f(p => p.z)});
+const hodnoty = f => ({s0: f(p => p.s[0]), s1: f(p => p.s[1]), mat: f(p => p.mat), pf: f(p => p.pf), c: f(p => p.c), ref: f(p => p.ref), od: f(p => p.od), z: f(p => p.z)});
 
 function postav(c, ciary) {
   const prvky = c.m.prvky.slice(), ids = []; for (const [a, b] of ciary) { const {roz, ...o} = JSON.parse(JSON.stringify(c.o)), id = noveId(prvky, 'no'), p = {id, typ: 'nosnik', pd: c.pd.id, hl: c.hl.id, a, b, ...o}; Object.assign(p, doSteny(c.m.prvky, p, c.pd)); if (dl(p) < 1) continue; ids.push(id); prvky.push(p); }

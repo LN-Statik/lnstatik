@@ -1,0 +1,37 @@
+// Výkaz murovanej stavby z modelu: murivo, preklady, vence, stropy, základy, betónové a oceľové prvky.
+//   Murivo je bez otvorov, vencov a prekladov, bez prerezu; výstuž vencov bez presahov a kotvenia; výstuž dosiek a základov určuje statika – neráta sa.
+// Vlastník: tento súbor (čistý výpočet); zvonka vykazMuriva(m, podlažie?) → [{n (skupina), L: [{n (položka), rozmer?, objem? (m³), pocet?}]}] (rozmer a pocet = [číslo, jednotka]; prázdne skupiny vynechá).
+import {plocha, dlzka, odcitaj} from './rovina.js';
+import {telesaStien, rozsahRamu} from './steny.js';
+import {telesaMuriva, jeMurovana} from './murivo.js';
+import {MURIVO, tvarnic} from './tvarnice.js';
+import {DRUHY_PREKLADU, prekladySteny} from './preklady.js';
+import {vahaVenca} from './veniec.js';
+import {profil} from './profily.js';
+import {vyskaStlpa} from './stlp.js';
+import {SDOSKA, poleNosnikov} from './stropDoska.js';
+
+const mm = v => Math.round(v).toLocaleString('sk-SK'), zaokr = (v, d) => Math.round(v * 10 ** d) / 10 ** d, MENO_PREKLADU = Object.fromEntries(DRUHY_PREKLADU);
+// sčítanie rovnakých položiek: rozmer v mm alebo mm², objem v mm³
+function skupina(n) { const M = new Map(); return {n, pridaj(nazov, {bm = 0, m2 = 0, m3 = 0, ks = 0, kg = 0}) { const x = M.get(nazov) || M.set(nazov, {bm: 0, m2: 0, m3: 0, ks: 0, kg: 0}).get(nazov); x.bm += bm; x.m2 += m2; x.m3 += m3; x.ks += ks; x.kg += kg; },
+  hotovo: () => ({n, L: [...M].sort((a, b) => a[0].localeCompare(b[0], 'sk', {numeric: true})).map(([n, x]) => ({n, ...(x.bm ? {rozmer: [zaokr(x.bm / 1e3, 1), 'm']} : x.m2 ? {rozmer: [zaokr(x.m2 / 1e6, 1), 'm²']} : {}), ...(x.m3 ? {objem: zaokr(x.m3 / 1e9, 2)} : {}), ...(x.kg ? {pocet: [Math.round(x.kg), 'kg']} : x.ks ? {pocet: [x.ks, 'ks']} : {})}))})}; }
+
+export function vykazMuriva(m, pd = null) {
+  const pod = id => m.podlazia.find(x => x.id === id) || m.podlazia[0], je = p => pd == null || pod(p.pd) === pod(pd), K = telesaMuriva(m.prvky, id => pod(id).z).filter(k => je(k.w)), steny = m.prvky.filter(p => p.typ === 'stena' && je(p)), T = steny.length ? telesaStien(steny) : new Map(), S = Object.fromEntries(['Murivo', 'Preklady', 'Vence', 'Stropy', 'Základy', 'Betón a oceľ'].map(n => [n, skupina(n)]));
+  // murivo: plocha steny bez otvorov, venca a prekladov; z nej kusy
+  const M = new Map(); for (const w of steny) { if (!jeMurovana(w) || !w.mat) continue; const [od, po] = rozsahRamu(w, T.get(w.id).stena), L = Math.abs(plocha(T.get(w.id).stena)) / w.t, vrch = w.v - (w.ven ? w.ven.v : 0);
+    const O = (w.otvory || []).reduce((s, o) => s + Math.max(0, Math.min(po, o.s + o.w) - Math.max(od, o.s)) * Math.max(0, Math.min(vrch, o.p + o.h) - o.p), 0), P = prekladySteny(w).filter(p => p.d !== 'ven').reduce((s, p) => s + (p.S[1] - p.S[0]) * Math.max(0, Math.min(vrch, p.z1) - p.z), 0), kl = w.mat + '|' + w.t; M.set(kl, (M.get(kl) || 0) + Math.max(0, L * vrch - O - P)); }
+  for (const [kl, a] of M) { const [mat, t] = kl.split('|'); S.Murivo.pridaj(MURIVO[mat].n + ' ' + t, {m2: a, m3: a * +t, ks: tvarnic(mat, a) || 0}); }
+  const hotove = new Set(); for (const k of K) { const a = Math.abs(plocha(k.B)), v = k.z1 - k.z0;
+    if (k.druh === 'preklad') { const p = k.pr; if (hotove.has(p)) continue; hotove.add(p); if (p.d === 'ven') continue; if (p.d === 'zb') S.Preklady.pridaj('Železobetónový ' + mm(p.b) + ' × ' + mm(p.h), {bm: p.L, m3: p.L * p.b * p.h}); else S.Preklady.pridaj(MENO_PREKLADU[p.d] + ' ' + (p.d === 'kp' ? '' : mm(p.b) + ' × ') + mm(p.h) + ', dĺžka ' + mm(p.L), {ks: p.n}); }
+    else if (k.druh === 'veniec') { const x = k.w.ven, iz = k.stena.t - a / dlzka(odcitaj(k.stena.b, k.stena.a)) > x.iz / 2 ? x.iz : 0, b = k.stena.t - iz, L = a / b; S.Vence.pridaj(mm(b) + ' × ' + mm(v) + ', ' + (x.c || k.w.c), {bm: L, m3: a * v, kg: vahaVenca(x, L, b, v).kg}); }
+    else if (k.druh === 'zaklad') S.Základy.pridaj('Pás ' + mm(k.w.zak.s) + ' × ' + mm(v) + ', ' + k.w.zak.c, {bm: a / k.w.zak.s, m3: a * v}); else S.Základy.pridaj('Debniace tvárnice ' + mm(k.w.zak.dt[0]), {m2: a / k.w.zak.dt[0] * v, ks: tvarnic('dt', a / k.w.zak.dt[0] * v)}); }
+  for (const p of m.prvky.filter(je)) {
+    if (p.typ === 'patka') S.Základy.pridaj('Pätka ' + p.s.map(mm).join(' × ') + ' × ' + mm(p.v) + ', ' + p.c, {m3: p.s[0] * p.s[1] * p.v, ks: 1});
+    else if (p.typ === 'zdoska') { const a = Math.abs(plocha(p.body)); S.Základy.pridaj('Doska ' + mm(p.v) + ', ' + p.c, {m2: a, m3: a * p.v}); }
+    else if (p.typ === 'sdoska') { const [k] = SDOSKA.telesa(m.prvky.filter(q => q === p || q.typ === 'stena' || q.typ === 'otvorStropu'), () => 0), a = Math.abs(plocha(p.body)) - k.diery.reduce((s, B) => s + Math.abs(plocha(B)), 0), N = poleNosnikov(p, m.prvky);
+      if (p.d === 'zb') S.Stropy.pridaj('Železobetónová doska ' + mm(p.v) + ', ' + p.c, {m2: a, m3: a * p.v}); else { S.Stropy.pridaj('Keramický strop ' + mm(p.v), {m2: a}); N.nosniky.forEach(n => S.Stropy.pridaj('Nosník, dĺžka ' + mm(n.L), {ks: 1})); if (N.vlozky) S.Stropy.pridaj('Vložky', {ks: N.vlozky}); } }
+    else if ((p.typ === 'nosnik' || p.typ === 'stlp') && p.mat && p.mat !== 'drevo') { const L = p.typ === 'nosnik' ? dlzka(odcitaj(p.b, p.a)) : vyskaStlpa(p, pod(p.pd)), x = p.mat === 'ocel' && profil(p.pf), n = p.typ === 'nosnik' ? 'nosník ' : 'stĺp '; if (x) S['Betón a oceľ'].pridaj('Oceľ ' + x.n, {bm: L, kg: L / 1000 * x.kg}); else S['Betón a oceľ'].pridaj((p.mat === 'ocel' ? 'Oceľový ' : 'Železobetónový ') + n + mm(p.s[0]) + ' × ' + mm(p.s[1]), {bm: L, ...(p.mat === 'beton' ? {m3: L * p.s[0] * p.s[1]} : {ks: 1})}); }
+  }
+  return Object.values(S).map(x => x.hotovo()).filter(x => x.L.length);
+}

@@ -9,7 +9,7 @@ import {telesaPom} from './pomurnica.js';
 import {podorysDreva, JE_KROV} from './dreva.js';
 import {vDreve} from './ukosy.js';
 import {predpona} from './druhy.js';
-import {VLASTNE} from './prvky.js';
+import {VLASTNE, PRVKY} from './prvky.js';
 import {jeDrevena} from './typSteny.js';
 import {kvadre} from './otvory.js';
 
@@ -88,7 +88,7 @@ function preco([x, a], [y, b]) { const S = [x, y].map(q => q.p.typ === 'stena');
 function kolizieDriev(V, T) {
   const out = [], P = V.map(x => ({x, ...sObalmi(x.dreva)}));
   P.forEach((x, i) => { const m = MENO[x.x.p.typ];
-    T.forEach(k => { if (!daleko(x.o, k.o) && x.D.some(d => { if (daleko(d.o, k.o)) return false; const r = pas(d.d, k.B); return r && !(k.druh === 'stena' && vKapse(d.d, r)) && cezSeba(vysky(d.d, r), [k.z0, k.z1]); })) out.push({a: x.x.p.id, b: k.id, preco: k.druh !== 'pom' ? m + ' zasahuje do steny' : JE_KROV(x.x.p.typ) ? m + ' neleží na pomúrnici' : m + ' zasahuje do pomúrnice'}); });
+    T.forEach(k => { if (!daleko(x.o, k.o) && x.D.some(d => { if (daleko(d.o, k.o)) return false; const r = pas(d.d, k.B); return r && !(k.druh === 'stena' && vKapse(d.d, r)) && cezSeba(vysky(d.d, r), [k.z0, k.z1]); })) out.push({a: x.x.p.id, b: k.id, preco: PRVKY.has(k.druh) ? m + ' zasahuje do ' + PRVKY.get(k.druh).coho + (x.x.p.typ === 'komin' && k.druh === 'sdoska' ? ' – vlož otvor v strope' : '') : k.druh !== 'pom' ? m + ' zasahuje do steny' : JE_KROV(x.x.p.typ) ? m + ' neleží na pomúrnici' : m + ' zasahuje do pomúrnice'}); });
     for (const y of P.slice(i + 1)) if (!daleko(x.o, y.o)) { let par = null; x.D.some(a => y.D.some(b => drevaCezSeba(a, b, vola(x.x, y.x)) && (par = [a.d, b.d]))); if (par) out.push({a: x.x.p.id, b: y.x.p.id, preco: preco([x.x, par[0]], [y.x, par[1]])}); } });
   return out;
 }

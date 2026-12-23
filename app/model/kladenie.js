@@ -2,7 +2,7 @@
 //   plocha = {obrysy: [vypuklý obrys…] (spolu jedna plocha – aj lichobezniky(obrys)), diery: [[x0, y0, x1, y1]…], od: [x, y] (kde je styk dosiek)}, format = {f: [šírka, dĺžka] (doska stojí), vod (leží, rady sú vystriedané o polovicu), skara} – rozmery v mm
 //   kus = {casti: [vypuklý obrys…], hrany: [[P, Q]…], r: [x0, y0, x1, y1], m2, cela (celá doska bez rezu), bunka: [stĺpec, rad], roh: [x, y] (kde by doska začínala)}; škára je len medzi doskami, na kraji plochy nie je; pás užší ako NAJUZSI sa nekladie (hrúbka dosky v rohu)
 //   drevo = [{B: [[x, y]…]}] (kusy dreva pod plochou), sponky {okraj, pole (rozostupy), hrana (od okraja dosky)}: po okraji dosky na dreve hustejšie, na dreve uprostred dosky redšie; styk na spoločnom dreve má rad sponiek na každej doske.
-// Vlastník: tento súbor (KNOW-HOW, časom na server); z koľkých dosiek sa kusy narežú, počíta rezanie.js; zvonka lichobezniky(B), rozloz(plocha, format) → [kus…], zaciatok(plocha, format, krok rastra) → od, sponky(kus, drevo, sp) → {body: [[x, y, na okraji?]…], bez: [[P, Q]…] (okraj dosky, pod ktorým nie je drevo)}, tvarKusa(kus, {f, vod, skara}) → kľúč rovnakého kusa, rozmerKusa(kus, {f, vod, skara}) → [šírka, výška] (strana, ktorá sa nereže, má celý rozmer dosky), SPONKY (predvolené).
+// Vlastník: tento súbor (KNOW-HOW, časom na server); z koľkých dosiek sa kusy narežú, počíta rezanie.js; zvonka lichobezniky(obvod, diery?), rozloz(plocha, format) → [kus…], zaciatok(plocha, format, krok rastra) → od, sponky(kus, drevo, sp) → {body: [[x, y, na okraji?]…], bez: [[P, Q]…] (okraj dosky, pod ktorým nie je drevo)}, tvarKusa(kus, {f, vod, skara}) → kľúč rovnakého kusa, rozmerKusa(kus, {f, vod, skara}) → [šírka, výška] (strana, ktorá sa nereže, má celý rozmer dosky), SPONKY (predvolené).
 import {orez, plocha, odcitaj, jednotkovy, vektorovy, skalar, dlzka} from './rovina.js';
 import {obrys} from './obrys.js';
 
@@ -11,10 +11,10 @@ const E = 0.5, NAJUZSI = 60, KROK = 20, OD_ROHU = 25, SKORO = 6;      // mm: rov
 const PAS = 300, NOZICKA = 100;      // mm: užší pás na kraji steny a tenšia časť dosky vedľa otvoru sú nevýhodné
 const medze = B => { const X = B.map(q => q[0]), Y = B.map(q => q[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; };
 
-// jednoduchý mnohouholník na zvislé lichobežníky (vypuklé časti)
-export function lichobezniky(B) {
-  const X = [...new Set(B.map(q => q[0]))].sort((a, b) => a - b), out = [];
-  for (let i = 1; i < X.length; i++) { const [a, b] = [X[i - 1], X[i]]; if (b - a < E) continue; const H = B.flatMap((P, j) => { const Q = B[(j + 1) % B.length], [L, R] = P[0] < Q[0] ? [P, Q] : [Q, P]; if (L[0] > a + 1e-6 || R[0] < b - 1e-6 || R[0] - L[0] < 1e-6) return []; const y = x => L[1] + (R[1] - L[1]) * (x - L[0]) / (R[0] - L[0]); return [[y(a), y(b)]]; }).sort((p, q) => p[0] + p[1] - q[0] - q[1]);
+// jednoduchý mnohouholník (aj s dierami) na zvislé lichobežníky (vypuklé časti)
+export function lichobezniky(obvod, diery = []) {
+  const S = [obvod, ...diery], X = [...new Set(S.flat().map(q => q[0]))].sort((a, b) => a - b), out = [];
+  for (let i = 1; i < X.length; i++) { const [a, b] = [X[i - 1], X[i]]; if (b - a < E) continue; const H = S.flatMap(B => B.map((P, j) => [P, B[(j + 1) % B.length]])).flatMap(([P, Q]) => { const [L, R] = P[0] < Q[0] ? [P, Q] : [Q, P]; if (L[0] > a + 1e-6 || R[0] < b - 1e-6 || R[0] - L[0] < 1e-6) return []; const y = x => L[1] + (R[1] - L[1]) * (x - L[0]) / (R[0] - L[0]); return [[y(a), y(b)]]; }).sort((p, q) => p[0] + p[1] - q[0] - q[1]);
     for (let j = 1; j < H.length; j += 2) { const [d, h] = [H[j - 1], H[j]], T = [[a, d[0]], [b, d[1]], [b, h[1]], [a, h[0]]].filter((q, k, L) => dlzka(odcitaj(q, L[(k + 1) % L.length])) > 1e-6); if (T.length > 2 && Math.abs(plocha(T)) > 1) out.push(T); } }
   return out;
 }

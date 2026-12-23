@@ -2,7 +2,7 @@
 //   Nič sa neopravuje samo: každý nález je krátka veta a tam, kde je riešenie jednoznačné, tlačidlo. Prieniky telies má kolizie.js, tu sú ostatné chyby.
 //   Stavba: koniec steny kúsok od inej steny, stena skoro rovná, tá istá stena dvakrát, kríženie, drobný kúsok · Strecha: obrys mimo líca stien, dve strechy cez seba · Kresba: to isté dvakrát, skoro uzavretý obrys · Kóty: bod kóty kúsok od modelu.
 // Vlastník: tento súbor (čisté výpočty); zvonka SEKCIE [[kľúč, názov]…], kontrola(m, {medzera (mm), uhol (°), body: [[x, y]…], hrany: [[P, Q]…]}, V, T) → [{sekcia, ids, text, oprava?: {n, fn(model)}}], opravVsetko(m, sekcia, najdi(m)) → počet opráv.
-//   medzera, uhol = hranice, ktoré nastavuje používateľ; body a hrany = kam sa dá v modeli chytiť (prichytenie.js) – pre kóty. Drevodom, väzníky a krov majú svoje súbory (kontrolaDrevodomu.js, kontrolaVaznikov.js, kontrolaKrovu.js), vlastné druhy prvkov kontrolu v rozhraní (prvky.js).
+//   medzera, uhol = hranice, ktoré nastavuje používateľ; body a hrany = kam sa dá v modeli chytiť (prichytenie.js) – pre kóty. Murivo, drevodom, väzníky a krov majú svoje súbory (kontrolaMuriva.js, kontrolaDrevodomu.js, kontrolaVaznikov.js, kontrolaKrovu.js), vlastné druhy prvkov kontrolu v rozhraní (prvky.js).
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik, dlzka, rovnake} from './rovina.js';
 import {koniecSteny} from './steny.js';
 import {posunKoniec} from './upravy.js';
@@ -16,6 +16,7 @@ import {plochyStrechy} from './strecha.js';
 import {kontrolaDrevodomu} from './kontrolaDrevodomu.js';
 import {kontrolaVaznikov} from './kontrolaVaznikov.js';
 import {kontrolaKrovu} from './kontrolaKrovu.js';
+import {kontrolaMuriva} from './kontrolaMuriva.js';
 
 export const SEKCIE = [['stavba', 'Stavba'], ['drevodom', 'Drevodom'], ['strecha', 'Strecha'], ['vazniky', 'Väzníky'], ['krov', 'Krov'], ['kresba', 'Kresba'], ['koty', 'Kóty']];
 const DROBNA = 50, KRIVA = 2, PRICHYT = 300;      // mm: kratšia stena je omyl; menšie vychýlenie konca je len zaokrúhlenie; najďalej sa bod kóty ponúkne prichytiť
@@ -101,7 +102,7 @@ function koty(K, H) {      // bod kóty kúsok od modelu: stena sa po okótovan�
 }
 
 // kontroly jednotlivých častí konštrukcie – každá má svoj súbor
-const CASTI = [['drevodom', kontrolaDrevodomu], ['vazniky', kontrolaVaznikov], ['krov', kontrolaKrovu], ...VLASTNE.filter(d => d.kontrola).map(d => ['stavba', d.kontrola])];
+const CASTI = [['stavba', kontrolaMuriva], ['drevodom', kontrolaDrevodomu], ['vazniky', kontrolaVaznikov], ['krov', kontrolaKrovu], ...VLASTNE.filter(d => d.kontrola).map(d => ['stavba', d.kontrola])];
 export function kontrola(m, H, V = [], T = []) {
   const pd = p => (m.podlazia.find(x => x.id === p.pd) || m.podlazia[0]).id;
   return m.podlazia.flatMap(x => { const P = m.prvky.filter(p => pd(p) === x.id), W = P.filter(p => p.typ === 'stena'), K = P.filter(jeKresba); return [...steny(W, H), ...strechy(P.filter(p => p.typ === 'strecha'), W, m), ...krivyKrov(P, W, H, V), ...kresba(K, H), ...koty(K, H)]; })

@@ -22,8 +22,8 @@ export function projektKarta({stav: S, skladba = null}) {
   const kluc = el => { el.addEventListener('keydown', ev => { if (ev.key === 'Enter') el.blur(); ev.stopPropagation(); }); return el; };
   const riadok = (popis, hodnota) => h('div', {trieda: 'rp-r pk-r'}, h('span', {}, popis), hodnota);
   const text = (meno, hodnota, ulozit, ph = '') => kluc(h('input', {trieda: 'pk-text', value: hodnota || '', placeholder: ph, 'aria-label': meno, onchange: ev => ulozit(ev.target.value.trim())}));
-  const cislo = (meno, hodnota, jednotka, ulozit, {min = 0, max = 1e6, d = 2} = {}) => {
-    const i = kluc(h('input', {value: des(hodnota, d), inputmode: 'decimal', placeholder: '–', 'aria-label': meno, onchange: () => { const t = i.value.trim().replace(',', '.').replace(/\s/g, ''), v = +t; if (!t) return ulozit(null); if (Number.isFinite(v) && v >= min && v <= max) ulozit(v); else i.value = des(hodnota, d); }}));
+  const cislo = (meno, hodnota, jednotka, ulozit, {min = 0, max = 1e6, d = 2, ph = '–'} = {}) => {
+    const i = kluc(h('input', {value: des(hodnota, d), inputmode: 'decimal', placeholder: ph, 'aria-label': meno, onchange: () => { const t = i.value.trim().replace(',', '.').replace(/\s/g, ''), v = +t; if (!t) return ulozit(null); if (Number.isFinite(v) && v >= min && v <= max) ulozit(v); else i.value = des(hodnota, d); }}));
     return jednotka ? h('div', {trieda: 'rp-dv'}, i, h('i', {}, jednotka)) : i;
   };
   const vyber = (meno, hodnota, moz, ulozit) => h('select', {trieda: 'rp-sel', 'aria-label': meno, onchange: ev => ulozit(ev.target.value || null)},
@@ -39,7 +39,8 @@ export function projektKarta({stav: S, skladba = null}) {
       riadok('Nadmorská výška', cislo('nadmorská výška', s.nadmorska, 'm n. m.', v => n(o => { o.nadmorska = v; }), {min: -500, max: 9000, d: 0})),
       riadok('Druh stavby', vyber('druh stavby', s.druh, dvojice(VOLBY.druh), v => n(o => { o.druh = v; }))),
       cast('Spoľahlivosť'), riadok('Trieda následkov', seg(dvojice(VOLBY.trieda), s.trieda, v => n(o => { o.trieda = v; }), 'data-trieda')),
-      riadok('Návrhová životnosť', seg(VOLBY.zivotnost.map(k => [k, k + ' r.']), s.zivotnost, v => n(o => { o.zivotnost = v; }), 'data-zivotnost'))]; }
+      riadok('Návrhová životnosť', seg(VOLBY.zivotnost.map(k => [k, k + ' r.']), s.zivotnost, v => n(o => { o.zivotnost = v; }), 'data-zivotnost')),
+      cast('Založenie'), riadok('Terén pod podlahou', cislo('terén pod podlahou', s.teren, 'mm', v => n(o => { o.teren = v; }), {min: -5000, max: 5000, d: 0, ph: '300'})), riadok('Nezámrzná hĺbka', cislo('nezámrzná hĺbka', s.mraz, 'mm', v => n(o => { o.mraz = v; }), {max: 5000, d: 0, ph: '800'}))]; }
   function sneh(z) { const s = z.sneh, n = f => zmen(q => f(q.sneh));
     return [riadok('Snehová oblasť', seg(dvojice(VOLBY.oblast), s.oblast, v => n(o => { o.oblast = v; }), 'data-oblast')),
       riadok('Zaťaženie snehom sk', cislo('zaťaženie snehom sk', s.sk, 'kN/m²', v => n(o => { o.sk = v; }), {max: 50})),

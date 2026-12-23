@@ -4,12 +4,20 @@
 // Vlastník: tento súbor; zvonka SLOTY, REZIMY, rezimNastroja(k, aktívny režim) → režim (aktívny ostane, ak nástroj má), vsetkyNastroje() (každý raz).
 export const SLOTY = 7;
 const STLP = ['stlp', 'stlp', 'Stĺp', 'klikni stred stĺpa; rozmer, otočenie a výška sú vpravo', true], NOSNIK = ['nosnik', 'nosnik', 'Nosník', 'klikni začiatok a koniec; na stene sa uloží do nej; s rozostupom ťahaj rad; číslo + Enter = dĺžka', true],
-  OKNO = ['okno', 'okno', 'Okno', 'ukáž na stenu a klikni; číslo + Enter = vzdialenosť od bližšej strany; rozmer je vpravo', true], DVERE = ['dvere', 'dvere', 'Dvere', 'ukáž na stenu a klikni; číslo + Enter = vzdialenosť od bližšej strany; Tab = pánty na druhú stranu', true];
+  OKNO = ['okno', 'okno', 'Okno', 'ukáž na stenu a klikni; číslo + Enter = vzdialenosť od bližšej strany; rozmer je vpravo', true], DVERE = ['dvere', 'dvere', 'Dvere', 'ukáž na stenu a klikni; číslo + Enter = vzdialenosť od bližšej strany; Tab = pánty na druhú stranu', true],
+  OTVOR_STROPU = ['otvorStropu', 'otvorStropu', 'Otvor v strope', 'klikni stred schodiska alebo komína; Tab = otočiť; rozmer je vpravo', true];
 export const REZIMY = [
   // skupiny = na ktorom mieste začína ďalšia skupina (oddelí ju čiarka): konštrukcia | doplnky, v Krove tvar | konštrukcia | doplnky (22. 12. používateľ)
   {k: 'stavba', n: 'Stavba', p: 'steny, stĺpy, otvory, komín', skupiny: [3], N: [
     ['stena', 'stena', 'Stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí', true], STLP, NOSNIK,
     OKNO, DVERE, ['komin', 'komin', 'Komín', 'klikni stred komína; výška nad strechou, odstup od dreva a výmena sú vpravo', true], ['vylez', 'vylez', 'Stropný výlez', 'klikni do stropu alebo medzi väzníky; Tab = otočiť; rozmer je vpravo', true]]},
+  {k: 'murivo', n: 'Murivo', p: 'vence, preklady, murované stropy, základy', skupiny: [2, 4], N: [
+    ['veniec', 'veniec', 'Veniec', 'klikni na murovanú stenu; znova klik = zrušiť; Enter = všetky nosné steny podlažia; rozmer a výstuž sú vpravo', true],
+    ['preklad', 'preklad', 'Preklad', 'klikni na okno alebo dvere; znova klik = zrušiť; Enter = všetky otvory podlažia; druh sa určí podľa steny alebo vpravo', true],
+    ['sdoska', 'sdoska', 'Murovaný strop', 'klikni dovnútra domu = celý strop; alebo dva protiľahlé rohy; šírka, Tab, výška = presný rozmer; železobetón alebo keramický sa vyberá vpravo', true], OTVOR_STROPU,
+    ['zaklad', 'zaklad', 'Základový pás', 'klikni na stenu; znova klik = zrušiť; Enter = všetky nosné steny podlažia; rozmery sú vpravo', true],
+    ['patka', 'patka', 'Základová pätka', 'klikni stred; na stĺpe si sadne na jeho os; Enter = pod všetky stĺpy podlažia; rozmer je vpravo', true],
+    ['zdoska', 'zdoska', 'Základová doska', 'klikni dovnútra domu = celá doska; alebo dva protiľahlé rohy; šírka, Tab, výška = presný rozmer', true]]},
   {k: 'krov', n: 'Krov', p: 'strešná rovina, väzníky, krokvy, väznice, zavetrenie', skupiny: [1, 5], N: [
     ['strecha', 'strecha', 'Strešná rovina', 'klikni dovnútra domu = celý obrys; alebo klikaj vonkajší obrys stien, klik na prvý bod alebo Enter = hotovo', true],
     ['vaznik', 'vaznik', 'Väzník', 'ukáž na strechu a Enter = celý rad; alebo čiara zo steny na stenu a ťahaj rad (Enter = len jeden kus, číslo + Enter = dĺžka radu)', true],
@@ -18,7 +26,7 @@ export const REZIMY = [
     ['panel', 'panel', 'Zavetrenie a rebrík', 'zavetrovací väzník: klikni medzi dva väzníky; rebrík: klikni na presah pri štíte; druh sa vyberá vpravo', true], ['prut', 'prut', 'Prút', 'klikni dva body v priestore; výšku dá chytený bod alebo číslo vpravo; konce sa dajú orezať po drevo', true], ['stresneOkno', 'stresneOkno', 'Strešné okno', 'klikni na plochu strechy; s prichytením sadne medzi krokvy; rozmer a výška spodku sú vpravo', true]]},
   {k: 'drevodom', n: 'Drevodom', p: 'drevené steny, okná, dvere, stropy', skupiny: [3, 5], N: [
     ['dstena', 'dstena', 'Drevená stena', 'klikaj body steny; číslo + Enter = dĺžka; Esc ukončí; dvojklik na hotovú stenu = pohľad na jej rám', true], OKNO, DVERE,
-    ['strop', 'strop', 'Strop', 'klikni dovnútra domu = celý strop; alebo dva protiľahlé rohy; šírka, Tab, výška = presný rozmer; smer a typ stropníc sú vpravo', true], ['otvorStropu', 'otvorStropu', 'Otvor v strope', 'klikni stred schodiska alebo komína; Tab = otočiť; rozmer je vpravo', true], STLP, NOSNIK]},
+    ['strop', 'strop', 'Strop', 'klikni dovnútra domu = celý strop; alebo dva protiľahlé rohy; šírka, Tab, výška = presný rozmer; smer a typ stropníc sú vpravo', true], OTVOR_STROPU, STLP, NOSNIK]},
   {k: 'stuzenie', n: 'Stuženie', p: 'opláštenie doskami, stuženie väzníkov a stien', N: [
     ['oplast', 'oplast', 'Opláštenie', 'klikni na stenu alebo väzník = dosky z tej strany; znova klik = zrušiť; Tab = obe strany; hrúbka, formát a sponky sú vpravo', true]]},
   {k: 'kresba', n: 'Kresba', p: 'čiary, tvary, šrafy', N: [
