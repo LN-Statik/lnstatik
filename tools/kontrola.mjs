@@ -41,4 +41,10 @@ if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vl
 { for (const f of F) { const r = rel(f); if (!/\.(m?js)$/.test(r) || r.startsWith('app/vendor/') || r.startsWith('test/')) continue;
     readFileSync(f, 'utf8').split('\n').forEach((l, i) => { const m = l.match(/(?<![:"'\\/])\/\/(.*)$/); if (!m) return; const t = m[1];
       if (/[;{}]\s*$/.test(t) && /\w\(.*\)/.test(t) && /(=|return|\.\w)/.test(t)) zle(f, 'riadok ' + (i + 1) + ': za poznámkou je kód (nevykoná sa): ' + t.trim().slice(0, 60)); }); } }
+// 11. výpočet spojov je know-how, ktoré raz pôjde na server: volá ho len app/spoje/sluzba.js a sám nevie nič o obrazovke
+{ const ODKAZ = /(?:from\s*|import\s*\(\s*|import\s+|new URL\(\s*)['"](\.[^'"]+)['"]/g, V = 'app/spoje/vypocet/';
+  for (const f of F) { const r = rel(f); if (!r.startsWith('app/')) continue; const vnutri = r.startsWith(V);
+    for (const m of readFileSync(f, 'utf8').matchAll(ODKAZ)) { const c = path.posix.normalize(path.posix.join(path.posix.dirname(r), m[1]));
+      if (c.startsWith(V) && !vnutri && r !== 'app/spoje/sluzba.js') zle(f, 'výpočet spojov sa volá len cez app/spoje/sluzba.js: ' + m[1]);
+      if (vnutri && !c.startsWith(V) && !c.startsWith('app/model/') && c !== 'app/spoje/detaily.js' && c !== 'app/spoje/diely.js') zle(f, 'výpočet spojov siaha mimo modelu a knižnice: ' + m[1]); } } }
 console.log(`KONTROLA: ${chyb} chýb (${F.length} súborov)`); process.exit(chyb ? 1 : 0);

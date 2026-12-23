@@ -1,6 +1,6 @@
 // Vypuklé telesá v priestore (mm) na hľadanie dotykov a osadenie kovania. Teleso = zoznam rovín [nx, ny, nz, d]: bod p je vnútri, keď n·p + d ≤ 0 pre všetky.
 // Vlastník: tento súbor (čistá geometria); zvonka skal, vekt, plus3, jedn, vypukle(obrys) → vypuklé časti, rovinyDosky(drevo z dreva.js, obrys), rovinyHranola(obrys, z0, z1),
-//   vrcholy(roviny, zväčšenie) → body, obal(body) → [[od, do] × 3], vedla(obal, obal, medzera), vnutri(roviny, bod, tolerancia), vystupuje(roviny, bod) → o koľko mm je bod von (záporné = vnútri), odstup(a, b) → {d (mm, záporné = zasahujú do seba), n (od b k a)}.
+//   vrcholy(roviny, zväčšenie) → body, obal(body) → [[od, do] × 3], vedla(obal, obal, medzera), vnutri(roviny, bod, tolerancia), vystupuje(roviny, bod) → o koľko mm je bod von (záporné = vnútri), usecka(roviny, bod, smer) → [od, do] | null (časť priamky v telese), odstup(a, b) → {d (mm, záporné = zasahujú do seba), n (od b k a)}.
 export const skal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], vekt = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const jedn = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 // bod + súčet násobkov vektorov: plus3(p, [v, k], [w, m]…)
@@ -46,6 +46,8 @@ export const obal = P => { const o = [[Infinity, -Infinity], [Infinity, -Infinit
 export const vedla = (a, b, m = 0) => a[0][0] > b[0][1] + m || b[0][0] > a[0][1] + m || a[1][0] > b[1][1] + m || b[1][0] > a[1][1] + m || a[2][0] > b[2][1] + m || b[2][0] > a[2][1] + m;
 export const vystupuje = (R, p) => { let m = -Infinity; for (const r of R) { const x = r[0] * p[0] + r[1] * p[1] + r[2] * p[2] + r[3]; if (x > m) m = x; } return m; };
 export const vnutri = (R, p, tol = 0) => vystupuje(R, p) <= tol;
+// časť priamky p + v·t vnútri telesa: [od, do] alebo null
+export function usecka(R, p, v) { let a = -Infinity, b = Infinity; for (const r of R) { const k = r[0] * v[0] + r[1] * v[1] + r[2] * v[2], x = -(r[0] * p[0] + r[1] * p[1] + r[2] * p[2] + r[3]); if (Math.abs(k) < 1e-9) { if (x < 0) return null; } else if (k > 0) b = Math.min(b, x / k); else a = Math.max(a, x / k); } return b > a ? [a, b] : null; }
 // najväčšia medzera medzi telesami podľa ich stien; body = ich vrcholy
 export function odstup(Ra, Pa, Rb, Pb) {
   let d = -Infinity, n = null; const skus = (R, P, zn) => { for (const r of R) { let m = Infinity; for (const p of P) { const x = r[0] * p[0] + r[1] * p[1] + r[2] * p[2] + r[3]; if (x < m) { m = x; if (m <= d) break; } } if (m > d) { d = m; n = [r[0] * zn, r[1] * zn, r[2] * zn]; } } };

@@ -6,6 +6,7 @@
 //    typy?(T) → platné typy s vlastnou predponou (spoločné nastavenia viacerých kusov), otoc?(p, uhol °), zrkadli?(p, f(bod) → bod) (čo okrem bodov treba zmeniť)}
 // Vlastník: tento súbor (zoznam); zvonka PRVKY (Map typ → popis), VLASTNE (zoznam). Obrazovka (nástroj, panel, úchopy) je v app/prvky/.
 import {STLP} from './stlp.js';
+import {SPOJ} from './spoj.js';
 
-export const VLASTNE = [STLP];
+export const VLASTNE = [STLP, SPOJ];
 export const PRVKY = new Map(VLASTNE.map(x => [x.typ, x]));
