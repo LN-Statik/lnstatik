@@ -5,7 +5,7 @@ const RAD = Math.PI / 180, kladne = v => Number.isFinite(v) && v > 0;
 export const vyskaStlpa = (p, pd) => p.v || pd.h - (p.od || 0);
 
 export const STLP = {
-  typ: 'stlp', pred: 'sl', meno: 'stĺp', druhy: [['stlp', 'stĺpy', 'Stavba', 'stlp']],
+  typ: 'stlp', vReze: true, pred: 'sl', meno: 'stĺp', druhy: [['stlp', 'stĺpy', 'Stavba', 'stlp']],
   platny(p) {
     if (!Array.isArray(p.a) || !p.a.every(Number.isFinite) || !Array.isArray(p.s) || p.s.length !== 2 || !p.s.every(kladne)) return false;
     if (!Number.isFinite(p.u)) p.u = 0; if (!kladne(p.v)) delete p.v; if (!Number.isFinite(p.od) || !p.od) delete p.od; return true;

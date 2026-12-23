@@ -18,7 +18,7 @@ export function vyskaKomina(p, pd, Pk) {
 }
 
 export const KOMIN = {
-  typ: 'komin', pred: 'ko', meno: 'komín', druhy: [['komin', 'komíny', 'Stavba', 'komin']],
+  typ: 'komin', vReze: true, pred: 'ko', meno: 'komín', druhy: [['komin', 'komíny', 'Stavba', 'komin']],
   platny(p) {
     if (!Array.isArray(p.a) || !p.a.every(Number.isFinite) || !Array.isArray(p.s) || p.s.length !== 2 || !p.s.every(kladne)) return false;
     if (!Number.isFinite(p.u)) p.u = 0; if (!Number.isFinite(p.od) || !p.od) delete p.od; if (p.nad !== 'h' && p.nad !== 's') delete p.nad; if (!Number.isFinite(p.v)) delete p.v; if (!Number.isFinite(p.odstup) || p.odstup < 0) p.odstup = KOMIN0.odstup; platnaVymena(p); return true;

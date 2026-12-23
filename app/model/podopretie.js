@@ -1,5 +1,5 @@
 // Čo na čom leží: kam má siahať stĺp (spodok dreva nad ním), ako vysoko má byť nosník pod krovom a pokiaľ ide koniec nosníka do steny. Len návrh – použije ho kreslenie alebo tlačidlo, samo sa nič neposunie.
-// Vlastník: tento súbor (čistý výpočet); zvonka doSteny(prvky, nosník, podlažie, konce) → {a, b}, nadStlpom(V, stĺp, spodok) → {z, x} | null (najnižšie vodorovné drevo nad ním), podKrovom(m, V, nosník) → výška vrchu nosníka (absolútna) | null; V = drevaModelu(…).
+// Vlastník: tento súbor (čistý výpočet); zvonka doSteny(prvky, nosník, podlažie, konce) → {a, b}, nadStlpom(V, stĺp, spodok) → {z, x} | null (najnižšie vodorovné drevo nad ním), podKrovom(m, V, nosník) → výška vrchu nosníka (absolútna) | null; V = drevaModelu(…); BLIZKO.
 import {odcitaj, jednotkovy, plus, dlzka, orez, vObryse, vektorovy} from './rovina.js';
 import {rozsah} from './podklad.js';
 import {telesaStien} from './steny.js';
@@ -7,6 +7,7 @@ import {podorysDreva} from './dreva.js';
 import {vyskyNosnika} from './nosnik.js';
 import {dosadnutie} from './krov.js';
 
+export const BLIZKO = 200;      // mm: do takejto medzery majú prvky zrejme ležať na sebe (väčšia nie je chyba)
 const PRI = 2, NAJMENEJ = 300, ROVNO = 2;      // mm: koniec pri líci steny je na nej; stĺp nižší ako NAJMENEJ sa nenavrhne; rozdiel výšky spodku dreva, ktorý je ešte vodorovný
 // konce v stenách: od líca, cez ktoré nosník do steny vchádza, o ul ďalej (najviac po jej druhé líce); nosník nad stenou ostane, ako je nakreslený
 export function doSteny(prvky, p, pd, konce = ['a', 'b']) {

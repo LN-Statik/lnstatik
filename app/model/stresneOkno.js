@@ -22,7 +22,7 @@ export function medziKrokvy(o, V, sirka) {
 export const cezKrokvy = (o, V) => { const S = new Set(); for (let i = 0; i <= 8; i++) for (const q of krokvyPri(o, V, o.dole + (o.vrch - o.dole) * i / 8)) if (q.c1 > o.r0 + 1 && q.c0 < o.r1 - 1) S.add(q.x); return [...S]; };
 
 export const STRESNE_OKNO = {
-  typ: 'stresneOkno', pred: 'so', meno: 'strešné okno', druhy: [['stresneOkno', 'strešné okná', 'Krov', 'stresneOkno']],
+  typ: 'stresneOkno', vReze: true, pred: 'so', meno: 'strešné okno', druhy: [['stresneOkno', 'strešné okná', 'Krov', 'stresneOkno']],
   platny(p) { if (!Array.isArray(p.a) || !p.a.every(Number.isFinite) || !Array.isArray(p.s) || p.s.length !== 2 || !p.s.every(kladne)) return false; if (!Number.isFinite(p.m) || p.m < 0) p.m = OKNO0.m; platnaVymena(p); return true; },
   body: p => [p.a],
   dreva: (prvky, typy, podlazia, V) => { const O = prvky.filter(p => p.typ === 'stresneOkno'); if (!O.length) return []; const Pk = podklady(prvky, podlazia), K = typKrovu(typy);

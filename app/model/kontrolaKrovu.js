@@ -9,11 +9,11 @@ import {predpona, PO_HRANE} from './druhy.js';
 import {plochyStrechy} from './strecha.js';
 import {hranyStrechy} from './nadvaznost.js';
 import {vyskyNosnika, nastavVrch} from './nosnik.js';
-import {nadStlpom, podKrovom} from './podopretie.js';
+import {nadStlpom, podKrovom, BLIZKO} from './podopretie.js';
 import {drevaPri} from './odstup.js';
 import {oknoNaStreche, cezKrokvy} from './stresneOkno.js';
 
-const DOTYK = 2, BLIZKO = 200, DALEKO = 500, SPOLU = 500;      // mm: menšia medzera alebo zásah je zaokrúhlenie; do BLIZKO majú prvky zrejme ležať na sebe; najväčší posun nárožnej tlačidlom; dĺžka, na ktorej idú susedné krokvy vedľa seba
+const DOTYK = 2, DALEKO = 500, SPOLU = 500;      // mm: menšia medzera alebo zásah je zaokrúhlenie; najväčší posun nárožnej tlačidlom; dĺžka, na ktorej idú susedné krokvy vedľa seba
 const mm = v => Math.round(Math.abs(v)).toLocaleString('sk-SK');
 const krokvy = x => x.dreva.filter(d => d.meno === 'krokva'), rozsahS = d => { const S = d.B.map(q => q[0]); return [Math.min(...S), Math.max(...S)]; };
 // medzera medzi drevom a podperou o (záporná = zásah); null = drevo nad ňou nejde

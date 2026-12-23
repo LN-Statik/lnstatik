@@ -16,6 +16,7 @@ import {OKNO0, oknoNaStreche, spodokOkna, naVysku, medziKrokvy, cezKrokvy} from 
 import {drevaPri, vzdialenost} from '../../app/model/odstup.js';
 import {PRUT, PRUT0, osPruta} from '../../app/model/prut.js';
 import {PRUT_UI} from '../../app/prvky/prut.js';
+import {prierezy} from '../../app/model/prierez.js';
 import {podklady} from '../../app/model/podklad.js';
 import {navrhKrovu} from '../../app/zakazka/kreslenieKrovu.js';
 import {doplnModel} from '../../app/projekt/model.js';
@@ -127,6 +128,11 @@ const sRadom = (u = 38) => { const m = dom(10000, 8000, 'stst', u); rad(m, {roz:
   chk('prút: natočenie o 90° vymení strany', (() => { const x = d({ka: 'k', kb: 'k', u: 90}); return blizko(x.k1 - x.k0, 140) && rozmerDreva(x).a === 100; })()); chk('prút: iné natočenie má vlastnú rovinu a po drevo je bez prieniku', (() => { const x = d({ka: 'd', kb: 'd', u: 30}); return !!x.ram && cisto(); })(), kol(m)); chk('prút: na bok šikmo – úkos', d({u: 0, b: [5600, 4000], zb: 1800}).rezy.length === 1 && cisto(), kol(m));
   chk('prút: zvislý má výšku medzi podlahou a nosníkom', (() => { const x = d({a: [3000, 3500], b: [3000, 3500], za: 0, zb: 2700, ka: 'k', kb: 'd'}); return blizko(min(...Zd(x)), 0) && blizko(max(...Zd(x)), 2600) && cisto(); })()); chk('prút: nezmysel v súbore neprejde, neznámy koniec je kolmý', !PRUT.platny({a: [0, 0], b: [0, 0], za: 5, zb: 5, s: [1, 1]}) && (() => { const p = {a: [0, 0], b: [500, 0], za: 5, zb: 5, s: [100, 100], ka: 'x'}; return PRUT.platny(p) && p.ka === 'k' && p.kb === 'k' && p.u === 0; })());
   d({a: [5000, 3500], b: [5800, 3500], za: 1800, zb: 2600}); const U = PRUT_UI.uchopy(T(), 0), b = PRUT_UI.navrhUchopu(m.prvky, U[2], [6000, 3500, 2500], null).at(-1), s2 = PRUT_UI.navrhUchopu(m.prvky, U[1], [5400, 3700], null).at(-1), b2 = PRUT_UI.navrhUchopu(m.prvky, U[2], [6000, 3500], null).at(-1); chk('prút: koniec ide na chytený bod aj s výškou, v 2D výška ostane, stred posúva celý', b.b[0] === 6000 && b.zb === 2500 && b2.zb === 2600 && s2.a[1] === 3700 && s2.b[1] === 3700 && s2.za === 1800, [b, b2, s2]);
+}
+{ // rez: prierezy ostatných prvkov rovinou väzby
+  const m = sRadom(); m.prvky.push(komin('ko1', [3200, 2500], {vym: {}}), okno('so1', [3200, 6000], {vym: {}}), {id: 'sl1', typ: 'stlp', ...KAM, a: [3200, 4000], s: [140, 200], u: 0, v: 2000}, nosnik('no1', [-50, 5000], [10050, 5000], {z: -300})); const V = dreva(m), R = id => prierezy(V, V.find(x => x.p.id === id)), r = R('k4'), kolko = (L, id, v) => L.filter(q => q.id === id && q.vedla === v).length;
+  chk('rez: komín, okno, výmeny a stĺp v rovine väzby, nosník len raz (ako podpera)', kolko(r, 'ko1', false) === 3 && kolko(r, 'so1', false) === 5 && kolko(r, 'sl1', false) === 1 && !r.some(q => q.id === 'no1') && V.find(x => x.p.id === 'k4').tvar.opory.some(o => o.nosnik === 'no1'), r.map(q => [q.id, q.mat, q.vedla])); const ko = r.find(q => q.mat === 'tehla'), S = ko.B.map(q => q[0]); chk('rez: komín je na svojom mieste od podlahy', blizko(min(...S), 2300) && blizko(max(...S), 2700) && blizko(min(...ko.B.map(q => q[1])), 0), ko.B);
+  chk('rez: susedná celá krokva ukáže výmeny z boku', kolko(R('k3'), 'ko1', true) === 2 && !R('k3').some(q => !q.vedla) && !R('k1').length, R('k3'));
 }
 { // kontrola: hotový krov bez viet; krokva bez podpery, nízka strecha, väznica pod krokvami a mimo nich; opravy naozaj opravia
   const m = dom(10000, 7000); m.prvky.push(krov('k1', [2000, -150], [2000, 7150]), krov('k2', [3000, -150], [3000, 7150]), vaznica('w1', [500, 2200], [9500, 2200])); m.prvky.at(-1).z = dosadnutie(m.prvky, m.typy, m.podlazia, m.prvky.at(-1));

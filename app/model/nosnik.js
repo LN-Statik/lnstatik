@@ -16,7 +16,7 @@ export function zadajVysku(p, pd, zmena) { const [z0, z1] = vyskyNosnika(p, pd);
 export const nastavVrch = (p, pd, z1) => { p.z = Math.round(z1 - zaklad(p, pd) - (p.ref === 'spodok' ? p.s[1] : 0)); };
 
 export const NOSNIK = {
-  typ: 'nosnik', pred: 'no', meno: 'nosník', druhy: [['nosnik', 'nosníky', 'Stavba', 'nosnik']],
+  typ: 'nosnik', vReze: true, pred: 'no', meno: 'nosník', druhy: [['nosnik', 'nosníky', 'Stavba', 'nosnik']],
   platny(p) {
     if (!bod(p.a) || !bod(p.b) || dlzka(odcitaj(p.b, p.a)) < 1 || !Array.isArray(p.s) || p.s.length !== 2 || !p.s.every(kladne)) return false;
     p.mat = jedna(p.mat, MATERIALY.map(x => x[0]), NOSNIK0.mat); p.ref = jedna(p.ref, ['vrch', 'spodok'], NOSNIK0.ref); p.od = jedna(p.od, ['steny', 'podlaha'], NOSNIK0.od); if (!Number.isFinite(p.z)) p.z = NOSNIK0.z; if (!Number.isFinite(p.ul) || p.ul < 0) p.ul = NOSNIK0.ul; return true;

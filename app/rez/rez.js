@@ -13,6 +13,7 @@ import {koniecZBodu, koncePrutu, rovnaky} from '../model/pruty.js';
 import {odcitaj, dlzka, jednotkovy, plus} from '../model/rovina.js';
 import {deleniePasov} from '../model/delenie.js';
 import {vyskaV} from '../model/pasy.js';
+import {prierezy} from '../model/prierez.js';
 import {DRUHY, typVModeli, vyplnX, zapisVypln, jeNaVazbe, nastavStyk, zmazDruh} from './druhy.js';
 import {cieleRezu, cieleDiagonaly, bodRezu, uzolNaPase, lomPasu} from './prichytenie.js';
 import {kresliRez, znackaRezu, mm, KOTY} from './kresba.js';
@@ -32,7 +33,7 @@ const NIC = {druh: null, prut: null, usek: null, uchop: null, opora: null};     
 export function rez(plocha, {stav: S, id: prveId, naZnacku, naZavri}) {
   let id = prveId, vsetky = [], x = null, C = null;      // vsetky = väzby tohto druhu, x = táto, C = ciele prichytenia (počítajú sa, až keď ich treba)
   const ciele = (diag = false) => { C = C || {}; const k = diag ? 'diag' : 'vsetko'; return C[k] || (C[k] = diag ? cieleDiagonaly(x) : cieleRezu(x)); };
-  const vazby = m => { const V = drevaModelu(m.prvky, m.typy, m.podlazia).map(q => { if (q.dreva && q.tvar && q.tvar.pruty) { q.dreva.forEach((d, i) => { if (!q.tvar.pruty[i]) return; const {os, uz, styk} = q.tvar.pruty[i]; Object.assign(d, {os, uz, styk}); }); if (q.p.typ === 'vaznik') q.delenie = deleniePasov(q, m.rezivo); } const N = {}; (q.dreva || []).forEach(d => { if (d.i == null && d.kus == null) { N[d.meno] = (N[d.meno] || 0) + 1; d.kus = N[d.meno] - 1; } }); return q; }); return [V, V.find(q => q.p.id === id && q.tvar)]; };
+  const vazby = m => { const V = drevaModelu(m.prvky, m.typy, m.podlazia).map(q => { if (q.dreva && q.tvar && q.tvar.pruty) { q.dreva.forEach((d, i) => { if (!q.tvar.pruty[i]) return; const {os, uz, styk} = q.tvar.pruty[i]; Object.assign(d, {os, uz, styk}); }); if (q.p.typ === 'vaznik') q.delenie = deleniePasov(q, m.rezivo); } const N = {}; (q.dreva || []).forEach(d => { if (d.i == null && d.kus == null) { N[d.meno] = (N[d.meno] || 0) + 1; d.kus = N[d.meno] - 1; } }); return q; }), n = V.find(q => q.p.id === id && q.tvar); if (n) n.ine = prierezy(V, n); return [V, n]; };
   const nacitaj = (m = S.p.model) => { const [V, n] = vazby(m); if (!n) return false; vsetky = V.filter(q => q.p.typ === n.p.typ && q.tvar); x = n; C = null; return true; };
   if (!nacitaj()) return null;
   const D = () => DRUHY[x.p.typ];

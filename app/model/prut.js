@@ -36,7 +36,7 @@ function drevoPruta(p, pd, V) {
 }
 
 export const PRUT = {
-  typ: 'prut', pred: 'pr', meno: 'prút', druhy: [['prut', 'prúty', 'Krov', 'prut']],
+  typ: 'prut', vReze: true, pred: 'pr', meno: 'prút', druhy: [['prut', 'prúty', 'Krov', 'prut']],
   platny(p) { if (!bod(p.a) || !bod(p.b) || ![p.za, p.zb].every(Number.isFinite) || Math.hypot(...odcitaj(p.b, p.a), p.zb - p.za) < 1 || !Array.isArray(p.s) || p.s.length !== 2 || !p.s.every(kladne)) return false; if (!Number.isFinite(p.u)) p.u = 0; p.ka = kon(p.ka); p.kb = kon(p.kb); return true; },
   body: p => [p.a, p.b],
   otoc(p, uhol) { if (Math.hypot(...odcitaj(p.b, p.a)) < 1) p.u = ((p.u + uhol) % 180 + 180) % 180; }, zrkadli(p) { p.u = -p.u + 0; },
