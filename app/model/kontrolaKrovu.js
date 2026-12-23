@@ -11,6 +11,7 @@ import {hranyStrechy} from './nadvaznost.js';
 import {vyskyNosnika, nastavVrch} from './nosnik.js';
 import {nadStlpom, podKrovom, BLIZKO} from './podopretie.js';
 import {drevaPri} from './odstup.js';
+import {vlozOtvor} from './kominVStrope.js';
 import {oknoNaStreche, cezKrokvy} from './stresneOkno.js';
 
 const DOTYK = 2, DALEKO = 500, SPOLU = 500;      // mm: menšia medzera alebo zásah je zaokrúhlenie; najväčší posun nárožnej tlačidlom; dĺžka, na ktorej idú susedné krokvy vedľa seba
@@ -67,10 +68,11 @@ const vrchV = (d, P) => { const s = skalar(odcitaj(P, d.P), d.u), Z = orez(orez(
 function nosnikPodKrovom(m, x, V) { const z = podKrovom(m, V, x.p), pd = m.podlazia.find(q => q.id === x.p.pd) || m.podlazia[0], v = z == null ? 0 : z - vyskyNosnika(x.p, pd)[1]; if (v <= DOTYK || v > BLIZKO || x.tvar.H[0][1] < pd.z + pd.h - 1) return []; return [{text: `Krov na nosníku neleží – medzera ${mm(v)}.`, oprava: {n: 'Dosadnúť pod krov', fn: M => nastavVrch(M.prvky.find(p => p.id === x.p.id), pd, z)}}]; }
 function stlpPodNosnikom(m, x, V) { const n = nadStlpom(V, x.p, x.tvar.z0), v = n ? n.z - x.tvar.H[0][1] : 0, na = n && n.x.p.typ === 'nosnik' ? 'nosník' : n && n.x.p.typ === 'vaznica' ? 'väznicu' : 'drevo'; if (Math.abs(v) <= DOTYK || Math.abs(v) > BLIZKO) return []; return [{text: v > 0 ? `Stĺp nesiaha po ${na} – medzera ${mm(v)}.` : `Stĺp zasahuje do dreva nad ním o ${mm(v)}.`, oprava: {n: 'Dosadnúť pod ' + na, fn: M => { M.prvky.find(p => p.id === x.p.id).v = Math.round(n.z - x.tvar.z0); }}}]; }
 // komín a strešné okno: krokva v ceste (výmena), drevo bližšie ako odstup, výmena bez krokvy, okno mimo strechy
-const VLOZ = p => ({n: 'Vložiť výmenu', fn: M => { const q = M.prvky.find(y => y.id === p.id); if (!q.vym) q.vym = {}; }});
+const VLOZ = p => ({n: 'Vložiť výmenu', fn: M => { const q = M.prvky.find(y => y.id === p.id); if (!q.vym) q.vym = {}; }}), V_STROPE = (p, strop) => ({n: 'Vložiť otvor', fn: M => vlozOtvor(M, ...[p.id, strop.id].map(id => M.prvky.find(y => y.id === id)))});
 function priKomine(m, x, V) {
-  const D = drevaPri(x.p, V), out = [], ids = L => [x.p.id, ...new Set(L.map(q => q.x.p.id).filter(id => id !== x.p.id))], cez = D.filter(q => q.krokva && !x.p.vym), nar = D.filter(q => !q.krokva && q.d.meno === 'krokva'), ine = D.filter(q => !q.krokva && q.d.meno !== 'krokva' || q.krokva && x.p.vym);
+  const D = drevaPri(x.p, V), out = [], ids = L => [x.p.id, ...new Set(L.map(q => q.x.p.id).filter(id => id !== x.p.id))], cez = D.filter(q => q.krokva && !x.p.vym), nar = D.filter(q => !q.krokva && q.d.meno === 'krokva'), strop = D.filter(q => q.x.p.typ === 'strop'), ine = D.filter(q => (!q.krokva && q.d.meno !== 'krokva' || q.krokva && x.p.vym) && !strop.includes(q));
   if (cez.length) out.push({ids: ids(cez), text: cez.some(q => q.v < 1) ? 'Krokva ide cez komín.' : `Krokva je ku komínu bližšie ako ${mm(x.p.odstup)}.`, oprava: VLOZ(x.p)}); if (nar.length) out.push({ids: ids(nar), text: 'Nárožná krokva je pri komíne – výmenou sa neprerušuje, posuň komín.'});
+  for (const y of new Set(strop.map(q => q.x))) { const L = strop.filter(q => q.x === y); out.push({ids: ids(L), text: L.some(q => q.v < 1) ? 'Stropnica ide cez komín.' : `Stropnica je ku komínu bližšie ako ${mm(x.p.odstup)}.`, oprava: V_STROPE(x.p, y.p)}); }
   if (ine.length) out.push({ids: ids(ine), text: `Drevo je ku komínu bližšie ako ${mm(x.p.odstup)}.`}); return out;
 }
 function priOkne(m, x, V) {

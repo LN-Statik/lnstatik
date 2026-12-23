@@ -45,7 +45,7 @@ export function vazniky(prvky, typy, podlazia) {
 const tvarRaz = pamat(1000), naPriamke = ([x, y], [ux, uy], B) => { let od = Infinity, po = -Infinity; for (const q of B) { const d = ux * (q[1] - y) - uy * (q[0] - x); if (d < od) od = d; if (d > po) po = d; } return od <= 1 && po >= -1; };
 function hotovy(p, u, L, typ, n, nad, O, kon) {
   const T = typ.t * n, t = nad ? tvarVaznika(p.a, u, L, {...typ, t: T, ...(p.za >= 0 ? {za: p.za} : {})}, nad, O, kon) : {chyba: 'Nad väzníkom nie je strešná rovina.'}; if (t.chyba) return {chyba: t.chyba};
-  const doska = (m, o, i) => ({P: p.a, u, n: kolmy(u), B: m.B, k0: i * typ.t - T / 2, k1: (i + 1) * typ.t - T / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o, ...(i ? {vrstva: i} : {})});
+  const doska = (m, o, i) => ({P: p.a.slice(), u, n: kolmy(u), B: m.B, k0: i * typ.t - T / 2, k1: (i + 1) * typ.t - T / 2, ...(m.rezy ? {rezy: m.rezy} : {}), ...o, ...(i ? {vrstva: i} : {})});
   const vrstva = i => [...t.pruty.map(m => doska(m, {meno: m.d, i: m.i, kus: m.u}, i)), ...(t.ciapka && t.ciapka.pruty ? t.ciapka.pruty.map(m => doska(m, {meno: 'čiapka'}, i)) : [])];      // strojený väzník = rovnaké vrstvy vedľa seba (prvá je na začiatku zoznamu – s ňou pracuje rez)
   return {tvar: t, dreva: Array.from({length: n}, (_, i) => vrstva(i)).flat()};
 }

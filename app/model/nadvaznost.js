@@ -16,8 +16,10 @@ const vnutri = (B, p) => B.every((a, i) => { const b = B[(i + 1) % B.length], e 
 const desatina = v => Math.round(v * 10) / 10 + 0;      // koniec na boku iného prvku na 0,1 mm (celé mm by ho posunuli z nárožia)
 const vyska = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2];
 export function rovinaNad(plochy, p) { let naj = null; for (const f of plochy) if (vnutri(f.body, p) && (!naj || vyska(f.rov, p) > vyska(naj, p))) naj = f.rov; return naj; }
-export function pokles(P, u, s, t, plochy) { const n = kolmy(u), S = plus(P, u, s), r = rovinaNad(plochy, S); if (!r) return 0;
-  const d = [-1, 1].map(z => { const q = plus(S, n, z * t / 2), b = rovinaNad(plochy, q), v = b ? vyska(r, S) - vyska(b, q) : 0; return v > SKOK * t ? 0 : v; }), m = Math.max(0, ...d); return m < 1 ? 0 : m; }
+// strecha ide od bodu S (výška zS) smerom v do vzdialenosti d (výška zd) bez zvislého schodu
+const bezSchodu = (S, v, d, zS, zd, plochy) => { const U = usekyStrechy(S, v, 0, d, plochy, 0), x = U && U[U.length - 1]; return !!U && Math.abs(U[0][3] - zS) < 2 && Math.abs(x[2] * d + x[3] - zd) < 2; };
+export function pokles(P, u, s, t, plochy) { const n = kolmy(u), S = plus(P, u, s), r = rovinaNad(plochy, S); if (!r) return 0; const z = vyska(r, S);
+  return Math.max(0, ...[-1, 1].map(zn => { const v = [n[0] * zn, n[1] * zn], q = plus(S, v, t / 2), b = rovinaNad(plochy, q), p = b ? z - vyska(b, q) : 0; return p >= 1 && bezSchodu(S, v, t / 2, z, z - p, plochy) ? p : 0; })); }      // za zvislým skokom (štít nad polvalbou) je iná strecha, nie pokles
 export const bokyNarozia = (plochy, P, u) => [1, -1].map(z => rovinaNad(plochy, plus(P, kolmy(u), z * 20))).filter(Boolean);
 // strecha pod dielom čiary stúpa len naprieč (väzník pod valbou)
 export const podValbou = (P, u, s, plochy) => { const r = rovinaNad(plochy, plus(P, u, s)); return !!r && Math.abs(r[0] * u[0] + r[1] * u[1]) < 1e-6 && Math.hypot(r[0], r[1]) > 0.05 ? Math.hypot(r[0], r[1]) : 0; };
