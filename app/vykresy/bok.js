@@ -49,11 +49,12 @@ export function bok(A) {
     out.push(cast('Výrez'), p.det ? null : prepinac('Rámik', P.every(q => q.rm), z => uprav(q => { q.rm = z || undefined; }), {'data-ramik': ''}), P.some(q => q.c) && !p.det ? tlacidlo('Celý obsah', () => uprav(q => { zmenVyrez(q, null); delete q.kruh; }), {'data-cely-obsah': ''}) : null);
     return out;
   }
-  // ── kresba na liste
+  // ── kresba na liste (výška písma v mm na papieri; prázdne = podľa výkresu)
+  const pismo = (vp, zmen) => cisla('Výška písma', [['výška písma', vp, v => zmen(q => { q.vp = v; }), 0.5, 100]]);
   function panelKresby(P) {
     const ids = P.map(p => p.id), {V} = A.polia(), sp = f => spolocne(P, f), zmen = fn => A.zmen(l => l.prvky.filter(q => ids.includes(q.id)).forEach(q => fn(q, l))), p = P[0], jeden = P.length === 1, srafy = P.every(q => q.typ === 'srafa'), out = [jeden ? nadpis(NAZOV[p.typ] || 'Kresba') : nadpis('Vybraté', String(P.length))];
     if (jeden && (p.typ === 'text' || p.typ === 'popis')) out.push(text('Text', p.t, '', t => t && zmen(q => { q.t = t; }), {'data-text': ''})); if (jeden && A.vrstva(p.id) && A.vrstva(p.id).stratena) out.push(h('p', {trieda: 'rp-kol'}, 'Bod, ktorý kóta merala, v modeli už nie je.'));
-    out.push(...ST.riadkyStylu({hrubka: sp(q => hrubka(q, V)), farba: sp(q => q.farba), ciara: sp(q => q.ciara), mierka: sp(q => q.mierka)}, zmen, srafy)); if (P.every(q => S_TEXTOM.has(q.typ))) out.push(cisla('Výška písma', [['výška písma', sp(q => q.vp == null ? V.pismo[0] : q.vp), v => zmen(q => { q.vp = v; }), 0.5, 100]]));
+    out.push(...ST.riadkyStylu({hrubka: sp(q => hrubka(q, V)), farba: sp(q => q.farba), ciara: sp(q => q.ciara), mierka: sp(q => q.mierka)}, zmen, srafy)); if (P.every(q => S_TEXTOM.has(q.typ))) out.push(pismo(sp(q => q.vp == null ? V.pismo[0] : q.vp), zmen));
     if (srafy) out.push(...ST.castSrafy({vzor: sp(q => q.vzor), roz: sp(q => q.roz), uhol: sp(q => q.uhol)}, zmen)); if (P.some(q => q.hrubka != null || (q.vp != null && S_TEXTOM.has(q.typ)))) out.push(tlacidlo('Podľa výkresu', () => zmen(q => { q.hrubka = null; q.vp = null; }), {'data-podla-vykresu': ''}));
     if (!jeden) return out; const R = p.pd ? A.prvok(p.pd) : null, w = A.vrstva(p.id), q = (w && w.p) || p;
     if (p.typ === 'text') out.push(pole('Uhol', p.u || 0, '°', v => zmen(x => { x.u = v; }), {min: -360, max: 360})); else if (p.typ === 'vyska') out.push(pole('Výška', p.v, 'mm', v => zmen(x => { x.v = v; }), {min: -1e6}));
@@ -61,7 +62,11 @@ export function bok(A) {
     else if (p.typ === 'ciara' && R) out.push(h('div', {trieda: 'rp-r'}, h('span', {}, 'Dĺžka'), h('b', {trieda: 'rp-hodn'}, mm(dlzkaKresby(p)) + ' mm'))); else if (p.typ === 'kruh' && R) out.push(pole('Polomer', p.r, 'mm', v => zmen(x => { x.r = v; }))); return out;
   }
   const panelTabulky = p => [nadpis('Tabuľka'), h('div', {trieda: 'rp-seg rp-seg-cela'}, TABULKY.map(([k, n]) => h('button', {type: 'button', trieda: p.druh === k ? 'on' : '', 'data-tabulka': k, onclick: () => A.akcie.uprav([p.id], q => { q.druh = k; })}, n))), vyberZo('Podlažie', p.pd || '', [['', 'všetky'], ...A.Z().m.podlazia.map(q => [q.id, q.n])], v => A.akcie.uprav([p.id], q => { q.pd = v || null; }), {'data-podlazie-tabulky': ''})];
-  const panelNastroja = k => k === 'detail' ? [nadpis('Detail'), seg('Tvar', A.volby.detail, [['kruh', 'Kruh'], ['obdlznik', 'Obdĺžnik']], v => { A.volby.detail = v; A.ozvi(); }, 'data-detail')] : null;
+  // nastavenia nástroja: platia pre všetko, čo sa ním nakreslí ďalej
+  function panelNastroja(k) {
+    const {V} = A.polia(), O = A.volby, nastav = o => fn => { fn(o); A.ozvi(); }, typ = k === 'obdlznik' ? 'ciara' : k; if (k === 'detail') return [nadpis('Detail'), seg('Tvar', O.detail, [['kruh', 'Kruh'], ['obdlznik', 'Obdĺžnik']], v => { O.detail = v; A.ozvi(); }, 'data-detail')];
+    return [nadpis(k === 'obdlznik' ? 'Obdĺžnik' : NAZOV[k]), ...ST.riadkyStylu({...O.styl, hrubka: hrubka({typ, hrubka: O.styl.hrubka}, V)}, nastav(O.styl), k === 'srafa'), S_TEXTOM.has(k) ? pismo(O.styl.vp == null ? V.pismo[0] : O.styl.vp, nastav(O.styl)) : null, ...(k === 'srafa' ? ST.castSrafy(O.srafa, nastav(O.srafa)) : [])];
+  }
 
   function kresli() {
     if (prvok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;      // nerušiť písanie

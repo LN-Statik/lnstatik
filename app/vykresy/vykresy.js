@@ -10,7 +10,7 @@ import {druhKolieska} from '../zakazka/koliesko.js';
 import {DRUHY as REZ} from '../rez/druhy.js';
 import {JE_KROV} from '../model/dreva.js';
 import {skladac, mierkyListu, nazovPohladu} from '../model/vykresy/list.js';
-import {novyVykres, novyList} from '../model/vykresy/udaje.js';
+import {novyVykres, novyList, PREDVOLENE} from '../model/vykresy/udaje.js';
 import {hodnotyPolia} from '../model/vykresy/peciatka.js';
 import {platno} from './platno.js';
 import {obrazky3d} from './obraz3d.js';
@@ -34,7 +34,7 @@ export function vykresy(plocha, {stav: S, smer3d, naRez, subor}) {
   const V = () => { const v = S.p.model.vykresy; if (v && v.listy.length) { virtualny = null; return v; } if (!virtualny) { virtualny = {...novyVykres(), ...(v ? kopia(v) : {}), listy: []}; virtualny.listy.push(novyList(virtualny)); } return virtualny; };
   const l = () => V().listy.find(q => q.id === idL) || V().listy[0];
   const A = {
-    S, V, l, smer3d, naRez, subor, volby: {detail: 'kruh'}, verzia: () => verzia, Z: () => SK.Z(), G: v => SK.Z().geometria(v), vrstvy: () => vrstvy, vrstva: id => vrstvy.find(w => w.id === id), prvok: id => l().prvky.find(p => p.id === id), nazov: v => nazovPohladu(SK.Z(), v),
+    S, V, l, smer3d, naRez, subor, volby: {detail: 'kruh', styl: {hrubka: null, vp: null, farba: '#000000', ciara: 'plna', mierka: PREDVOLENE.vzor}, srafa: {vzor: 'sikma', roz: PREDVOLENE.srafa, uhol: 0}}, verzia: () => verzia, Z: () => SK.Z(), G: v => SK.Z().geometria(v), vrstvy: () => vrstvy, vrstva: id => vrstvy.find(w => w.id === id), prvok: id => l().prvky.find(p => p.id === id), nazov: v => nazovPohladu(SK.Z(), v),
     polia: () => ({V: V(), l: l(), projekt: S.p, mierky: mierkyListu(l())}), druhy: v => SK.obsah(V(), v).druhy || new Set(),
     // zmena projektu: fn(list, výkres) – jeden krok späť; najprv sa uloží pracovný výkres
     zmenV(fn) { S.zmen(m => { if (!m.vykresy || !m.vykresy.listy.length) m.vykresy = kopia(V()); fn(m.vykresy); }); },
@@ -42,7 +42,7 @@ export function vykresy(plocha, {stav: S, smer3d, naRez, subor}) {
     nahlad(fn) { if (!fn && !docasna) return A.znacky(); docasna = fn; prekresli(); },      // list so zmenou, kým sa neuloží
     vybrate: () => vybrane.slice(), vyber(ids) { vybrane.splice(0, 1e6, ...ids); ozvi(); A.znacky(); },
     nastroj: () => nastroj, zapni(k) { nastroj = k; if (k !== 'vyber') vybrane.length = 0; M.koniecObsahu(); KR.zapni(k); koren.classList.toggle('kresli', k !== 'vyber'); ozvi(); A.znacky(); }, pokracujKotu(p) { A.zapni('kota'); KR.pokracuj(p); },
-    prepni(id) { idL = poslednyList = id; vybrane.length = 0; M.zabudni(); SK.novyList(); PL.vycisti(); PL.svetlo(null); docasna = null; prekresliHned(); ozvi(); A.cely(); }, cely, svetlo: id => PL.svetlo(id), styl: () => ({}),
+    prepni(id) { idL = poslednyList = id; vybrane.length = 0; M.zabudni(); SK.novyList(); PL.vycisti(); PL.svetlo(null); docasna = null; prekresliHned(); ozvi(); A.cely(); }, cely, svetlo: id => PL.svetlo(id),
     px(ev) { const r = koren.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }, k: () => P.k, naPx: ([x, y]) => [P.x + x * P.k, P.y + (l().v - y) * P.k], zPx: (px, py) => [(px - P.x) / P.k, l().v - (py - P.y) / P.k],
     pohladPod(px, py) { const w = vZasahu({...A, vrstvy: () => vrstvy.filter(q => q.typ === 'pohlad' && !q.chyba)}, px, py); return w && A.prvok(w.id); },
     pisText(p) { const R = p.pd ? A.prvok(p.pd) : null, w = A.vrstva(p.id); PI.otvor(t => ({...w.p, t}), R || {o: [0, 0], m: 100}, p.t, t => { if (t && t !== p.t) A.zmen(L => { L.prvky.find(q => q.id === p.id).t = t; }); }); },
@@ -76,7 +76,7 @@ export function vykresy(plocha, {stav: S, smer3d, naRez, subor}) {
 
   // ── myš a klávesy
   let posun = null, stredne = 0, posledny = null; const O = PL.prvok;
-  O.addEventListener('contextmenu', ev => ev.preventDefault()); O.addEventListener('mousedown', ev => { if (ev.button === 1) ev.preventDefault(); });
+  O.addEventListener('contextmenu', ev => ev.preventDefault()); O.addEventListener('mousedown', ev => ev.preventDefault());      // stredné tlačidlo neposúva stránku a políčku textu, ktoré klik otvorí, prehliadač nevezme písanie
   O.addEventListener('pointerdown', ev => { posledny = ev; if (document.activeElement && document.activeElement !== document.body && koren.contains(document.activeElement)) document.activeElement.blur(); O.setPointerCapture(ev.pointerId);
     if (ev.button) { const t = performance.now(); if (ev.button === 1) { if (t - stredne < DVOJKLIK_MS) { stredne = 0; return cely(); } stredne = t; } posun = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, tl: ev.button}; return; }
     if (PI.otvorene()) return PI.potvrd(); if (nastroj !== 'vyber') return KR.klik(ev); M.dolu(ev); znacky(); });

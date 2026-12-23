@@ -53,7 +53,7 @@ export const orezava = v => !!v.c || v.druh === 'prvok';
 export const posunPohlad = (v, [dx, dy]) => { v.o = [r2(v.o[0] + dx), r2(v.o[1] + dy)]; };
 export const zmenVyrez = (v, c) => { v.c = c && c.map(Math.round); };
 // obsah sa posunie pod výrezom, rám výrezu na papieri ostane
-export function posunObsah(v, [dx, dy], G) { const c = vyrezPohladu(G, v); v.c = [c[0] - dx * v.m, c[1] - dy * v.m, c[2] - dx * v.m, c[3] - dy * v.m]; posunPohlad(v, [dx, dy]); }
+export function posunObsah(v, [dx, dy], G) { const c = vyrezPohladu(G, v), x = Math.round(dx * v.m), y = Math.round(dy * v.m); v.c = [c[0] - x, c[1] - y, c[2] - x, c[3] - y].map(Math.round); posunPohlad(v, [x / v.m, y / v.m]); }
 export function zmenMierku(l, v, m, G) {
   const c = G.chyba ? v.c || [0, 0, 0, 0] : vyrezPohladu(G, v), k = m / v.m, s = [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2], P = naPapier(v, s), rohy = obdlznik(c); v.m = m; v.o = [r2(P[0] - s[0] / m), r2(P[1] - s[1] / m)];
   for (const p of l.prvky) { if (p.pd !== v.id || !p.body) continue;

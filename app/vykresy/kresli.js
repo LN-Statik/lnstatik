@@ -29,12 +29,14 @@ export function kresli(A, pisanie) {
     for (const p of A.l().prvky) if (p.body && (p.pd || null) === (naPohlade() ? R.id : null) && (p.typ === 'ciara' || p.typ === 'srafa')) p.body.forEach((q, i) => { C.body.push([...q, 0, 'koncove']); if (i) C.hrany.push([p.body[i - 1], q, 0]); });
     ciele = {R, v: A.verzia(), C}; return C;
   }
+  // voľný bod: v pohľade na celé mm modelu, na papieri na desatiny mm; chytený bod ostáva presný
+  const naCele = q => { const d = naPohlade() ? 1 : PAPIER.m / 10; return q.map(v => Math.round(v / d) * d); };
   const obr = q => A.naPx(naPapier(R, q)), potrebujePohlad = () => k === 'kota' || k === 'detail' || k === 'vyska';
   function rovina(px, py) { const v = A.pohladPod(px, py); return v && v.druh !== '3d' ? v : potrebujePohlad() ? null : PAPIER; }
   function bod(ev) {      // bod v rovine R pod kurzorom s prichytením
     const [mx, my] = A.px(ev), p = zPapiera(R, A.zPx(mx, my)), a = body[body.length - 1] || null; znak = null; vod = [];
     const kp = polohaKoty(p); if (kp) { const {n, c} = osKoty(kp), X = q => plus(p, n, q - c), U = uroven(A.l().prvky.filter(q => q.typ === 'kota' && q.pd === R.id), kp, PREDVOLENE.rozKot * R.m, q => { const [x, y] = obr(X(q)); return Math.hypot(x - mx, y - my); }, PX); if (U) { znak = U.zdroj ? 'vodiace' : null; const Y = X(U.c); if (U.zdroj) vod = [[U.zdroj, Y]]; return Y; } return p; }
-    const C = cieleRoviny(), blizke = blizkeHrany(C, mx, my), ch = chyt({...C, body: C.body.concat(blizke)}, {p, a, typy: VSETKO, obr, mx, my, px: PX}); let q = ch ? ch.p : p; if (ch) { znak = ch.druh; vod = ch.vod; }
+    const C = cieleRoviny(), blizke = blizkeHrany(C, mx, my), ch = chyt({...C, body: C.body.concat(blizke)}, {p, a, typy: VSETKO, obr, mx, my, px: PX}); let q = ch ? ch.p : naCele(p); if (ch) { znak = ch.druh; vod = ch.vod; }
     const z = zamok || (ev.shiftKey ? 'x' : ev.ctrlKey ? 'y' : null); if (a && z && k !== 'kota') { const Z = ch ? q : null; q = z === 'x' ? [q[0], a[1]] : [a[0], q[1]]; znak = Z ? 'vodiace' : null; vod = Z ? [[Z, q]] : []; } return q;
   }
   // priesečníky hrán pri kurzore (počítajú sa len tie, ktoré sú na dosah)
@@ -43,17 +45,17 @@ export function kresli(A, pisanie) {
 
   // ── kóta: 2 body → poloha → ďalšie body predlžujú reťaz (výpočty model/koty.js)
   function polohaKoty(K) { if (k !== 'kota' || retaz.length || body.length !== 2) return null; const p = tvarKresby('kota', body, K); p.smer = smerRucne || smerKoty(body[0], body[1], K, PREDVOLENE.rozKot * R.m); return p; }
-  const styl = t => Object.assign(t, {hrubka: null, vp: null, farba: '#000000', ciara: 'plna', mierka: PREDVOLENE.vzor, ...A.styl(t.typ)});
+  const styl = t => Object.assign(t, A.volby.styl);
   const kluce = (p, g) => { p.kl = [klucBodu(g, p.body[0]), klucBodu(g, p.body[1]), null]; };
   function pridajKotu(l, K) { const id = noveId(l.prvky, 'k'), nova = polohaKoty(K); if (nova) { l.prvky.push(vyrovnaj(Object.assign({id, pd: R.id}, styl(nova)))); } else if (!vlozBod(l.prvky, retaz, K, id)) return null; const g = G(); for (const p of l.prvky) if (p.id === id || retaz.includes(p.id)) kluce(p, g); return id; }
 
-  const zaokruhli = q => q.map(v => Math.round(v * 100) / 100), pd = () => naPohlade() ? R.id : null;
+  const pd = () => naPohlade() ? R.id : null;
   // prvok z bodov a kurzora (náhľad aj výsledok)
   function prvok(B, K, t = 'Text') {
     if (k === 'vyska') { const v = R.druh === 'prvok' ? K[1] : A.Z().pd(R.pd).z; return styl({typ: 'vyska', body: [K], v: Math.round(v)}); }
-    const p = tvarKresby(k, B, K, t); if (!p) return null; if (p.typ === 'srafa') Object.assign(p, {vzor: 'sikma', roz: PREDVOLENE.srafa, uhol: 0}); if (p.typ === 'text') p.u = 0; return styl(p);
+    const p = tvarKresby(k, B, K, t); if (!p) return null; if (p.typ === 'srafa') Object.assign(p, A.volby.srafa); if (p.typ === 'text') p.u = 0; return styl(p);
   }
-  const ulozPrvok = p => { const q = {...p, pd: pd()}, g = G(); if (q.body) q.body = q.body.map(zaokruhli); if (g && (p.typ === 'popis' || p.typ === 'vyska' || p.typ === 'text')) q.kl = [klucBodu(g, q.body[0])]; let id; A.zmen(l => { id = noveId(l.prvky, 'k'); l.prvky.push({id, ...q}); }); return id; };
+  const ulozPrvok = p => { const q = {...p, pd: pd()}, g = G(); if (g && (p.typ === 'popis' || p.typ === 'vyska' || p.typ === 'text')) q.kl = [klucBodu(g, q.body[0])]; let id; A.zmen(l => { id = noveId(l.prvky, 'k'); l.prvky.push({id, ...q}); }); return id; };
   function hotovo(p) { if (p) ulozPrvok(p); const kk = k; reset(); k = kk; obnov(); }
   function daj(K) {
     pisane = '';

@@ -26,7 +26,8 @@ export function obrazky3d({model, naHotovy}) {
   function dalsi() { casovac = 0; const k = rad.shift(); if (!k) return; if (!hotove.has(k)) { hotove.set(k, nakresli(model(), JSON.parse(k)).toDataURL('image/png')); if (hotove.size > V_PAMATI) hotove.delete(hotove.keys().next().value); naHotovy(k); } if (rad.length) casovac = setTimeout(dalsi, 0); }
   return {
     url(k) { if (hotove.has(k)) return hotove.get(k); if (!rad.includes(k)) rad.push(k); if (!casovac) casovac = setTimeout(dalsi, 30); return null; },
-    pixely(k) { const c = nakresli(model(), JSON.parse(k)), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, rgb = new Uint8Array(c.width * c.height * 3); for (let i = 0, j = 0; i < d.length; i += 4) { rgb[j++] = d[i]; rgb[j++] = d[i + 1]; rgb[j++] = d[i + 2]; } return {s: c.width, v: c.height, rgb}; },
+    // do PDF v plnom rozlíšení; takmer biele pozadie = čistý papier
+    pixely(k) { const c = nakresli(model(), JSON.parse(k)), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, rgb = new Uint8Array(c.width * c.height * 3); for (let i = 0, j = 0; i < d.length; i += 4) { const biela = d[i] + d[i + 1] + d[i + 2] > 758; for (let q = 0; q < 3; q++) rgb[j++] = biela ? 255 : d[i + q]; } return {s: c.width, v: c.height, rgb}; },
     zabudni() { hotove.clear(); rad.length = 0; }, zrus() { clearTimeout(casovac); rad.length = 0; hotove.clear(); },
   };
 }

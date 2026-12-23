@@ -38,11 +38,16 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   dolna();
   SC.naDvojklikKolieska(() => SC.domov(P ? P.m3.obal() : null));      // dvojklik kolieskom = celý pohľad (ako tlačidlo v lište)
   let R = null;      // otvorený rez väzby (vlastný priestor cez plochu) – otvorí ho dvojklik, zavrie prepnutie na 2D / 3D
-  const zavriRez = () => { if (R) { const x = R; R = null; x.zavri(); L.pohlad(pohlad); } };
-  let VY = null, chceVykresy = sessionStorage.getItem(PK) === 'vykres';      // otvorené výkresy (tiež priestor cez plochu); chceVykresy = otvoria sa hneď po načítaní projektu
-  const zavriVykresy = () => { if (VY) { const x = VY; VY = null; x.zavri(); } };
-  function otvorVykresy() { if (!P) { chceVykresy = true; return; } if (VY) return; otvorPanel(null); zavriRez(); P.K.nastroj('vyber'); P.K.vyber([]); P.D.krok('pohlad', {k: 'vykres'}); try { sessionStorage.setItem(PK, 'vykres'); } catch (e) { /* nič */ } VY = vykresy(plocha, {stav: P.S, smer3d: SC.smerPohladu, naRez: id => P.naRez(id, true), subor: P.subor}); L.pohlad('vykres'); }
-  function nastav(k) { if (k === 'vykres') return otvorVykresy(); zavriVykresy(); zavriRez(); pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) { P.Z.nastav(st => { st.pohlad = k; }); P.m3.pohlad(k); } }
+  let VY = null, chceVykresy = sessionStorage.getItem(PK) === 'vykres', zVykresu = false;      // otvorené výkresy (tiež priestor cez plochu); otvoriť hneď po načítaní projektu; rez otvorený z výkresu sa zavretím vráti na výkres
+  const zavriRez = () => {      // zavrie priestor cez plochu – rez alebo výkresy
+    if (VY) { const x = VY; VY = null; x.zavri(); L.pohlad(pohlad); }
+    if (R) { const x = R; R = null; x.zavri(); L.pohlad(pohlad); if (zVykresu) otvorVykresy(); }
+  };
+  function otvorVykresy() {
+    zVykresu = false; if (!P) { chceVykresy = true; return; } if (VY) return; otvorPanel(null); zavriRez(); P.K.nastroj('vyber'); P.K.vyber([]); P.D.krok('pohlad', {k: 'vykres'}); try { sessionStorage.setItem(PK, 'vykres'); } catch (e) { /* nič */ }
+    VY = vykresy(plocha, {stav: P.S, smer3d: SC.smerPohladu, naRez: id => { P.naRez(id); zVykresu = !!R; }, subor: P.subor}); L.pohlad('vykres');
+  }
+  function nastav(k) { if (k === 'vykres') return otvorVykresy(); zVykresu = false; zavriRez(); pohlad = k; if (P) P.D.krok('pohlad', {k}); try { sessionStorage.setItem(PK, k); } catch (e) { /* nič */ } L.pohlad(k); SC.pohlad(k); if (P) { P.Z.nastav(st => { st.pohlad = k; }); P.m3.pohlad(k); } }
   nastav(pohlad); L.ohlasenie(caka);
   // jedno okno naraz (panel alebo Správca projektu); znova klik na ten istý panel ho zavrie
   let otvoreny = null;
@@ -76,17 +81,19 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     if (!plocha.isConnected) return;
     if (!o) return otvorPanel('spravca');      // bez projektu (alebo zákazka bez súboru .lns) – vybrať alebo vytvoriť projekt
     const S = stav(o.projekt), Z = zobrazenie(S); Z.st.pohlad = pohlad;
-    const m3 = model3d(SC, S, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
-    const naRez = (id, zVykresov = false) => { otvorPanel(null); zavriVykresy(); zavriRez(); K.vyber([]); R = rez(plocha, {stav: S, id, naZnacku: z => L.rez(z), naZavri: () => { zavriRez(); if (zVykresov) otvorVykresy(); }}); if (R) { P.D.krok('rez', {id}); L.pohlad(null); } };      // rez otvorený z výkresu sa zavretím vráti na výkres
-    const K = kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, naRez});
-    P = {S, Z, m3, K, subor: o.subor, D: diagnostika({cislo: o.projekt.cislo, stav: S, kreslenie: K, zobrazenie: Z, pohlad: () => VY ? 'vykres' : pohlad})}; P.naRez = naRez; m3.pohlad(pohlad);
+    const m3 = model3d(SC, S.plocha, Z), tip = h('div', {trieda: 'zp-tip', hidden: true});
+    const naRez = id => { otvorPanel(null); zavriRez(); K.vyber([]); R = rez(plocha, {stav: S, id, naZnacku: z => L.rez(z), naZavri: zavriRez}); if (R) { P.D.krok('rez', {id}); L.pohlad(null); } };
+    const K = kreslenie({scena: SC, stav: S.plocha, zobrazenie: Z, m3, tip, plocha, naRez});
+    P = {S, Z, m3, K, subor: o.subor, D: diagnostika({cislo: o.projekt.cislo, stav: S, kreslenie: K, zobrazenie: Z, pohlad: () => VY ? 'vykres' : pohlad})}; m3.pohlad(pohlad);
+    P.naRez = naRez;
     P.LP = lavyPanel({stav: S, zobrazenie: Z, kreslenie: K});
     plocha.append(tip, P.LP.prvok, pravyPanel({stav: S, kreslenie: K, zobrazenie: Z}).prvok);
     dolna({kreslenie: K, stav: S, zobrazenie: Z}); P.PR = prikazovePole({plocha, kreslenie: K});
     S.naZmenu(() => { L.historia(S.mozno()); clearTimeout(casovac); casovac = setTimeout(ulozTeraz, ULOZ_PO); });
     L.projekt(o.projekt); document.title = o.projekt.cislo + ' – LNStatik';
-    if (o.projekt.model.prvky.length) SC.domov(m3.obal()); if (chceVykresy) otvorVykresy();
+    if (o.projekt.model.prvky.length) SC.domov(m3.obal());
+    if (chceVykresy) otvorVykresy();
   }).catch(e => { if (plocha.isConnected) { veta(e.message || 'Súbor projektu sa nedá otvoriť.'); otvorPanel('spravca'); } });
 
-  return {zrus() { if (casovac) ulozTeraz(); if (D) D.zrus(); document.removeEventListener('keydown', klavesy); document.removeEventListener('visibilitychange', skryta); otvorPanel(null); zavriVykresy(); zavriRez(); if (P) { P.D.zrus(); P.PR.zrus(); P.K.zrus(); P.m3.zrus(); } L.zrus(); SC.zrus(); document.title = 'LNStatik'; }, ohlasenie: L.ohlasenie};      // upratanie pri odchode; neuložená zmena sa uloží hneď
+  return {zrus() { if (casovac) ulozTeraz(); if (D) D.zrus(); document.removeEventListener('keydown', klavesy); document.removeEventListener('visibilitychange', skryta); otvorPanel(null); zavriRez(); if (P) { P.D.zrus(); P.PR.zrus(); P.K.zrus(); P.m3.zrus(); } L.zrus(); SC.zrus(); document.title = 'LNStatik'; }, ohlasenie: L.ohlasenie};      // upratanie pri odchode; neuložená zmena sa uloží hneď
 }
