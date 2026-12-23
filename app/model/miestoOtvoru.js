@@ -1,7 +1,7 @@
 // Kam sa okno alebo dvere na stenu zmestia a od čoho sa merajú: od rohu líca, od priečnej steny alebo od susedného otvoru – na tej strane steny, kde je kurzor.
 //   Tá istá funkcia (osad) dáva miesto pri vkladaní aj pri ťahaní – čo vidno v náhľade, to sa uloží.
-// Vlastník: tento súbor; zvonka stenaPod(steny, {o, d} lúč v mm, zPod(w), dosah) → {w, s (po stene od bodu a), strana (1 vľavo | −1 vpravo od smeru a → b)} | null,
-//   miesto(prvky, typy, podlazia, w) → M (rozsah steny, okraje pre stojky a líca – pre ďalšie funkcie), osad(M, o, s, {krok, strana, stred}) → s | null (nezmestí sa), odstupy(M, o, strana) → {l, p} po {s (odkiaľ), d (vzdialenosť), co: 'roh' | 'stena' | 'otvor'}, kotyOtvoru(M, o, strana) → [[a, b, poloha čiary]…], smery(w) → ['Vľavo', 'Vpravo'] | ['Dole', 'Hore'] (konce steny v pôdoryse).
+// Vlastník: tento súbor; zvonka stenaPod(steny, {o, d} lúč v mm, zPod(w), dosah) → {w, s (po stene od bodu a), strana (1 vľavo | −1 vpravo od smeru a → b; pri meraní 0 = po ráme steny)} | null,
+//   miesto(prvky, typy, podlazia, w) → M (rozsah steny, okraje pre stojky a líca – pre ďalšie funkcie), osad(M, o, s, {krok, strana, stred}) → s | null (nezmestí sa), odstupy(M, o, strana) → {l, p} po {s (odkiaľ), d (vzdialenosť), co: 'roh' | 'stena' | 'otvor'}, potiahni(M, o, k, s, voľby) → {s, w} (ťahanie: k = 'stred' posun | 'l' | 'p' kraj bližšie k začiatku / koncu steny, s = kam príde), kotyOtvoru(M, o, strana) → [[a, b, poloha čiary]…], smery(w) → ['Vľavo', 'Vpravo'] | ['Dole', 'Hore'] (konce steny v pôdoryse).
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka, orez} from './rovina.js';
 import {telesaStien, rozsahRamu} from './steny.js';
 import {ramy} from './drevostena.js';
@@ -23,7 +23,7 @@ export function miesto(prvky, typy, podlazia, w) {
   const steny = prvky.filter(p => p.typ === 'stena' && p.pd === w.pd), T = telesaStien(steny), u = smer(w), n = kolmy(u), x = jeDrevena(w) ? ramy(prvky, typy, podlazia).find(q => q.p.id === w.id) : null, [od, po] = rozsahRamu(w, T.get(w.id).stena);
   // drevená stena: pri konci ostane koncová stojka, medzi otvormi aspoň jedna priebežná a krátke stojky oboch
   const k = x ? x.typ.trn * x.typ.b : 0, kus = kl => { const q = x && x.dreva.find(y => y.kluc === kl); return q ? q.B.map(p => p[0]) : null; }, A = kus('ka'), B = kus('kb');
-  const M = {w, u, n, od: A ? Math.max(...A) + k : od, po: B ? Math.min(...B) - k : po, medzi: x ? 2 * k + x.typ.b : 0, drevena: !!x}; M.lic = {1: lic(M, 1, steny, T), '-1': lic(M, -1, steny, T)}; return M;
+  const M = {w, u, n, od: A ? Math.max(...A) + k : od, po: B ? Math.min(...B) - k : po, medzi: x ? 2 * k + x.typ.b : 0, drevena: !!x}; const [s0, s1] = x ? x.tvar.S : [od, po]; M.lic = {1: lic(M, 1, steny, T), '-1': lic(M, -1, steny, T), 0: {od: s0, po: s1, U: [[s0, s1]]}}; return M;
 }
 // voľné časti líca na strane zn: roh je tam, kde sa končí líce domu (pri styku na tupo aj cez hrúbku druhej steny), priečna steny ho prerušia
 function lic({w, u, n}, zn, steny, T) {
@@ -47,6 +47,12 @@ export function osad(M, o, s, {krok = 1, strana = 1, stred = true} = {}) {
   const {l, p} = odstupy(M, {...o, s: r}, strana); if (stred && Math.abs(l.d - p.d) <= 2 * V_STREDE) return Math.round(do_(r + (p.d - l.d) / 2));
   return Math.round(do_(l.d <= p.d ? l.s + Math.round(l.d / krok) * krok : p.s - Math.round(p.d / krok) * krok - o.w));
 }
+// kraj: druhý ostane na mieste, šírka ide po kroku a najviac po voľné miesto; presne = napísané číslo (bez kroku a chytania)
+export function potiahni(M, o, k, s, {krok = 1, strana = 1, presne = false} = {}) {
+  if (k === 'stred') { const n = osad(M, o, s - o.w / 2, {krok: presne ? 0 : krok, strana, stred: !presne}); return {s: n == null ? o.s : n, w: o.w}; }
+  const v = k === 'p' ? 1 : -1, pevny = v > 0 ? o.s : o.s + o.w, chce = (s - pevny) * v, w = Math.max(100, Math.min(najsirsi(M, o, v), presne ? Math.round(chce) : Math.round(chce / krok) * krok)); return {s: v > 0 ? pevny : pevny - w, w};
+}
+function najsirsi(M, o, v) { let a = 0, b = 2e4; for (let i = 0; i < 20; i++) { const w = (a + b) / 2, s = v > 0 ? o.s : o.s + o.w - w, n = osad(M, {...o, w, s}, s, {krok: 0, stred: false}); if (n != null && Math.abs(n - s) <= 1) a = w; else b = w; } return Math.max(Math.floor(a), o.w); }
 export function kotyOtvoru(M, o, strana) {
   const {l, p} = odstupy(M, o, strana), k = strana * M.w.t / 2, bod = (s, q) => plus(plus(M.w.a, M.u, s), M.n, q), c = bod(o.s, k + strana * KOTA); return [[l.s, o.s], [o.s, o.s + o.w], [o.s + o.w, p.s]].filter(([a, b]) => b - a > 1).map(([a, b]) => [bod(a, k), bod(b, k), c]);
 }

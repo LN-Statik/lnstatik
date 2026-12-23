@@ -19,6 +19,7 @@ const D = {
   rezKrokva: [["path",{"d":"M5.5 10.5h9","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M2.5 15 10 4.5 17.5 15","stroke":"#D9B57E","stroke-width":"2.3"}]],
   rezKliestina: [["path",{"d":"M2.5 15 10 4.5 17.5 15","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M4.5 10.5h11","stroke":"#D9B57E","stroke-width":"2.3"}]],
   rezPrut: [["path",{"d":"M2.5 15 10 4.5 17.5 15M10 4.5V15","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M10 14 14 10.2","stroke":"#D9B57E","stroke-width":"2.3"}]],
+  rezStojka: [["path",{"d":"M2.5 4.5h15M2.5 16h15M4 4.5V16M16 4.5V16","stroke":"#8A96A3","stroke-width":"1.1"}],["path",{"d":"M10 5.5V15","stroke":"#D9B57E","stroke-width":"2.5"}]],
   sumernost: [["path",{"d":"M10 2.5v15","stroke-dasharray":"3 1.6 .8 1.6"}],["path",{"d":"M7.5 10H2.5M5 7.5 2.5 10 5 12.5M12.5 10h5M15 7.5l2.5 2.5-2.5 2.5","stroke":"#A99BE8"}]],
   kolizia: [["rect",{"x":"3","y":"3","width":"9","height":"9","rx":"1"}],["rect",{"x":"8","y":"8","width":"9","height":"9","rx":"1"}],["rect",{"x":"8","y":"8","width":"4","height":"4","fill":"#E5484D","stroke":"#E5484D"}]],
   celyPohlad: [["path",{"d":"M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"}],["rect",{"x":7,"y":7,"width":6,"height":6,"rx":1,"class":"modry"}]],

@@ -1,5 +1,5 @@
 // Pravý panel drevenej steny: nástroj Drevená stena a vybraté drevené steny. Typ (skladba rámu) je spoločný – zmena rozmeru zmení všetky jeho steny; zriedkavé hodnoty sú po rozbalení.
-// Vlastník: tento súbor; zvonka nastrojDrevenej({S, K, Z, REF}), vyberDrevenych({S, K, Z, REF, naRez}, steny, zmiesane) → riadky, vyberSkladby(m, tid | null, vyber(tid | null)) → riadok výberu typu (aj Murovaná), castTypu(S, typ) → riadky typu (aj pohľad na stenu).
+// Vlastník: tento súbor; zvonka nastrojDrevenej({S, K, Z, REF}), vyberDrevenych({S, K, Z, REF, naRez}, steny, zmiesane) → riadky, vyberSkladby(m, tid | null, vyber(tid | null)) → riadok výberu typu (aj Murovaná), castTypu(S, typ) → riadky typu a odkazViac() (aj pohľad na stenu).
 import {h} from '../spolocne/ui.js';
 import {pole, dvojica, seg, cast, spolocne, tlacidlo, hodnota, prepinac} from './polia.js';
 import {vsetkyTypy, typSteny, POLIA} from '../model/typSteny.js';
@@ -11,7 +11,7 @@ import {odcitaj, jednotkovy, dlzka, plus} from '../model/rovina.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK');
 let viac = false;      // rozbalené ďalšie nastavenia
-const odkazViac = () => h('button', {trieda: 'pk-odkaz rp-viac', type: 'button', 'data-viac': '', onclick: ev => { viac = !viac; const p = ev.target.closest('.rp'); if (p) p.dispatchEvent(new CustomEvent('obnov')); }}, viac ? 'Menej' : 'Ďalšie nastavenia');
+export const odkazViac = () => h('button', {trieda: 'pk-odkaz rp-viac', type: 'button', 'data-viac': '', onclick: ev => { viac = !viac; const p = ev.target.closest('.rp'); if (p) p.dispatchEvent(new CustomEvent('obnov')); }}, viac ? 'Menej' : 'Ďalšie nastavenia');
 
 export function vyberSkladby(m, tid, vyber) {
   const T = vsetkyTypy(m.typy), sel = h('select', {trieda: 'rp-sel', 'aria-label': 'typ steny', 'data-typ-steny': '', onchange: () => vyber(sel.value === 'm' ? null : sel.value)},
