@@ -5,7 +5,6 @@ import {odcitaj, plus, skalar, dlzka} from './rovina.js';
 import {predpona, POLOVICNE} from './druhy.js';
 import {rozsah} from './podklad.js';
 import {vyskaV} from './pasy.js';
-import {SCHOD} from './schody.js';
 import {podorys} from './dreva.js';
 import {ukonceny} from './nadvaznost.js';
 import {vyskaKusu, rezivaPod, pridajReziva} from './ciapka.js';
@@ -41,7 +40,7 @@ export function kontrolaVaznikov(m, V, T) {
   for (const x of X) {
     const kto = x.znacka || x.p.tid, id = x.p.id; if (!x.tvar) { daj([id], kto + ': ' + x.chyba); continue; }
     if (ukonceny(m, x.p)) { const ids = []; daj(ids, kto + ' prechádza cez nosný väzník.', {n: 'Ukončiť na nosnom', fn: M2 => { M2.prvky = M2.prvky.map(p => ids.includes(p.id) && ukonceny(M2, p) || p); }}); daj([id], kto + ' prechádza cez nosný väzník.'); }
-    const g = medzeraPriStene(x), pole = velkePole(x), bez = !g && !ukonceny(m, x.p) && bezPodpery(x, V, T); if (bez) daj([id], kto + ' ' + bez); if (g) daj([id], kto + ' neleží na krajnej stene – medzera ' + mm(g) + '.', predpona(x.typ.id) === 'V' && !x.typ.sch && g >= SCHOD.scho ? {n: 'Dolný pás po stenách', fn: typX(x, t => { t.sch = 1; })} : null); if (pole) daj([id], kto + ' ' + pole);
+    const g = medzeraPriStene(x), pole = velkePole(x), bez = !g && !ukonceny(m, x.p) && bezPodpery(x, V, T); if (bez) daj([id], kto + ' ' + bez); if (g) daj([id], kto + ' neleží na krajnej stene – medzera ' + mm(g) + '.', predpona(x.typ.id) === 'V' && !x.typ.sch && g > x.typ.dp ? {n: 'Dolný pás po stenách', fn: typX(x, t => { t.sch = 1; })} : null); if (pole) daj([id], kto + ' ' + pole);
     const v = vyskaKusu(x), del = predpona(x.typ.id) === 'V' && !x.typ.del; if (lim && v > lim) daj([id], kto + ' je vysoký ' + mm(v) + ', preprava najviac ' + mm(lim) + '.', del ? {n: 'Rozdeliť na čiapku', fn: typX(x, t => { t.del = lim; if (t.pod == null) t.pod = 45; })} : null);
     const R = x.tvar.ciapka && x.tvar.ciapka.pod > 0 ? rezivaPod(m, X, x) : []; if (R.length && !m.prvky.some(p => p.typ === 'vaznica' && p.pd === x.p.pd && Math.abs(p.z - R[0].z) < TOL)) daj([id], 'Pod čiapkami vo výške ' + mm(x.typ.del) + ' nie sú rezivá.', {n: 'Pridať rezivá', fn: M2 => { pridajReziva(M2, X, x); }});
   }

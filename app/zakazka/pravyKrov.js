@@ -42,9 +42,9 @@ export function castTypu(S, typ, druh = null, bez = []) {
 // steny rôznej výšky pod väzníkom (schody.js): dolný pás leží na oboch, alebo ostane rovný na vyššej
 function castSchodu(S, typ, zmen, cisla) {
   const daj = k => v => zmen(t => { t[k] = v; }), c = (n, k, j) => pole(n, typ[k] == null ? SCHOD[k] : typ[k], j, daj(k), {min: k === 'schu' ? 5 : 0, max: k === 'schu' ? 85 : 1e4});
-  return [zapnute('Pás po stenách', !!typ.sch, v => zmen(t => { if (v) t.sch = 1; else delete t.sch; })), ...(cisla && typ.sch ? [c('Sklon schodu', 'schu', '°'), c('Vôľa pri stene', 'schv', 'mm'), c('Schod od rozdielu', 'scho', 'mm')] : [])];
+  return [zapnute('Pás po stenách', !!typ.sch, v => zmen(t => { if (v) t.sch = 1; else delete t.sch; })), ...(cisla && typ.sch ? [c('Sklon schodu', 'schu', '°'), c('Vôľa pri stene', 'schv', 'mm')] : [])];
 }
-const rozneSteny = x => { const O = x.tvar.opory; return O.length > 1 && Math.max(...O.map(o => o.z)) - Math.min(...O.map(o => o.z)) >= (x.typ.scho == null ? SCHOD.scho : x.typ.scho); };
+const rozneSteny = x => { const O = x.tvar.opory; return O.length > 1 && Math.max(...O.map(o => o.z)) - Math.min(...O.map(o => o.z)) > x.typ.dp; };
 function vyberTypu(typy, akt, vyber, novy) {
   const sel = h('select', {trieda: 'rp-sel', 'aria-label': 'typ', 'data-typ-krovu': '', onchange: () => sel.value === '+' ? novy() : vyber(sel.value)},
     ...(akt == null ? [h('option', {value: '', selected: true, disabled: true}, 'rôzne')] : []), ...typy.map(t => h('option', {value: t.id, selected: t.id === akt}, t.id)), h('option', {value: '+'}, '+ nový typ'));

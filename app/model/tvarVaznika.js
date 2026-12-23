@@ -38,7 +38,7 @@ export function tvarVaznika(P, u, L, typ, nad, opory, kon = {}) {
   const okr = koncePodlaObrysu(P, u, hr, U[0][0], U[U.length - 1][1], nad.obrys || []); U[0][0] = okr.od; U[U.length - 1][1] = okr.po;
   // uloženie: vrch krajných stien (pomúrnic) pod čiarou – vyšší z nich
   const zS = s => { const k = U.find(x => s <= x[1]) || U[U.length - 1]; return k[2] * s + k[3]; };
-  const K0 = Math.min(0, U[0][0]), K1 = vnutri ? L : Math.max(L, U[U.length - 1][1]), O = opory.map(o => naCiare(P, u, K0, K1, o)).filter(Boolean), L0 = O.length && O.reduce((a, b) => b.s0 < a.s0 ? b : a), P0 = O.length && O.reduce((a, b) => b.s1 > a.s1 ? b : a);
+  const K0 = U[0][0], K1 = vnutri ? L : U[U.length - 1][1], O = opory.map(o => naCiare(P, u, K0, K1, o)).filter(Boolean), L0 = O.length && O.reduce((a, b) => b.s0 < a.s0 ? b : a), P0 = O.length && O.reduce((a, b) => b.s1 > a.s1 ? b : a);
   const stredy = O.slice().sort((a, b) => a.s0 - b.s0).reduce((K, o) => { const k = K[K.length - 1]; if (k && o.s0 - k[1] < DOTYK) k[1] = Math.max(k[1], o.s1); else K.push([o.s0, o.s1]); return K; }, []).map(k => (k[0] + k[1]) / 2);      // stredy podpier; pomúrnice dvoch stien v rohu sa dotýkajú = jedna podpora
   const sch = cia ? null : schody(O, typ), z0 = cia ? cia.zc + cia.pod : sch ? sch.z0 : O.length ? Math.max(L0.z, P0.z) : nad.z, [zA, zB] = sch ? [sch.zA, sch.zB] : [z0, z0], naKonci = vlavo => cia ? cia.zc : vlavo ? zA : zB, obrys = cia ? null : obrysNaCiare(P, u, L, K0, K1, nad.r.body); if (obrys && vnutri) obrys[1] = Math.min(obrys[1], L);
   // konce: kde dolný pás končí na obryse stien, presahuje len horný
@@ -47,6 +47,7 @@ export function tvarVaznika(P, u, L, typ, nad, opory, kon = {}) {
   // o koľko je horný pás v úseku nižšie ako strecha: pokles roviny na boku dreva a pod valbou miesto na krokvičku
   U = U.map(x => { const m = (x[0] + x[1]) / 2, v = typ.kr > 0 && Math.abs(x[2]) < 0.1 ? podValbou(P, u, m, nad.plochy) : 0; return [...x, pokles(P, u, m, hr, nad.plochy) + (v ? typ.kr * Math.hypot(1, v) : 0) + (typ.reb || 0) * Math.hypot(1, x[2])]; });
   // len časť, kde je strecha nad uložením (tam sa väzník končí špicou)
+  const celaStrecha = U[U.length - 1][1] - U[0][0];
   U = U.map(([a, b, k, q, o]) => { const q1 = q - o; if (Math.abs(k) > 1e-9) { const x = (naKonci(k > 0) - q1) / k; if (k > 0) { if (!p0) a = Math.max(a, x); } else if (!p1) b = Math.min(b, x); } else if (q1 <= naKonci(a + b < U[0][0] + U[U.length - 1][1])) b = a; return [a, b, k, q, o]; });
   { let naj = [], K = []; for (const x of U.concat([[0, 0]])) { if (x[1] - x[0] > EPS) { if (K.length && x[0] - K[K.length - 1][1] > EPS) K = []; K.push(x); if (!naj.length || K[K.length - 1][1] - K[0][0] > naj[naj.length - 1][1] - naj[0][0]) naj = K; } else K = []; } U = naj.slice(); }
   // vodorovný okraj, pod ktorý sa oba pásy nezmestia: väzník sa končí špicou až pod šikmou časťou vedľa neho
@@ -54,6 +55,7 @@ export function tvarVaznika(P, u, L, typ, nad, opory, kon = {}) {
   if (!cia) { const i = U.findIndex(miesta(true)), od = U.length && U[0][0]; if (i > 0 && vodorovny(U[i - 1]) && U[i][2] > 1e-6) { U = U.slice(i); U[0] = [Math.max(od, Math.min(U[0][0], pata(U[0]))), ...U[0].slice(1)]; p0 = false; } }
   if (!cia) { const i = U.findLastIndex(miesta(false)), po = U.length && U[U.length - 1][1]; if (i >= 0 && i < U.length - 1 && vodorovny(U[i + 1]) && U[i][2] < -1e-6) { U = U.slice(0, i + 1); U[i] = [U[i][0], Math.min(po, Math.max(U[i][1], pata(U[i]))), ...U[i].slice(2)]; p1 = false; } }
   if (!U.length) return {chyba: 'Strecha je nižšie ako uloženie väzníka.'};
+  if (!cia && !pol && U[U.length - 1][1] - U[0][0] < celaStrecha / 4) return {chyba: 'Medzi stenou a strechou nie je miesto na väzník.'};      // ostal by len kúsok pri jednej stene
   const okraj = [U[0][0], U[U.length - 1][1]], stred = (okraj[0] + okraj[1]) / 2, R = [[okraj[0], U[0][2] * okraj[0] + U[0][3]], ...U.map(x => [x[1], x[2] * x[1] + x[3]])], N = obrys || okraj;      // R = strešná rovina, N = základ polôh
   // rozsah pásov: podľa uloženia alebo zadaný presah od obrysu stien; dolný bez vlastného čísla nejde za horný, s číslom je samostatný (22. 12. používateľ: „čím viem ťahať len horný pás?“)
   const ma = Number.isFinite, dnu = s => Math.max(okraj[0], Math.min(okraj[1], s)), pas = (zv, zp, a, b) => { const K = [dnu(ma(zv) ? N[0] - zv : a), dnu(ma(zp) ? N[1] + zp : b)]; return K[1] - K[0] >= NAJKRATSI ? K : [dnu(a), dnu(b)]; };
