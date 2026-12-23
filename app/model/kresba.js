@@ -1,10 +1,12 @@
 // Kresba (21. 12. používateľ: „funkcia kreslenia čiary… hrúbky, farby, typy čiar, mierka typu čiary… aj pre kruh či obdĺžnik“).
 //   čiara / obdĺžnik: {typ: 'ciara', body: [[x, y]…], zavreta}  – obdĺžnik je uzavretá čiara so 4 bodmi
 //   kruh:             {typ: 'kruh', s: [x, y], r}
+//   uzavretá čiara a kruh môžu mať výplň: vypln {vzor ('plna' = farba, inak šrafa), roz, uhol, farba (null = ako čiara)} (23. 12. používateľ: „ak si vytvorím uzavretý objekt, chcem tomu vedieť dať filling alebo šrafu“) – ide s ňou pri každej úprave, kreslí sa pod čiarou
 //   štýl (každý prvok): hrubka (mm na výkrese), farba (#RRGGBB), ciara (kľúč typu – typyCiar.js), mierka (typu čiary)
 //   ďalšie (oblúk, šrafa, pomocná, kóty, popis, text, výšková kóta – 22. 12.): body + vlastnosti, tvar v kresbaTvary.js; text a kóty majú výšku písma vp (mm)
 // Vlastník: tento súbor; zvonka STYL (predvolený), HRUBKY, FARBY, tvarKresby(nastroj, body, K), jeKresba(p), druhKresby(p), ciaryKresby(p) → [[[bod…], zavreta]…] (obrysy na výber a prichytenie; šrafa = jej obrys),
-//   obsahKresby(p, sirka?) → tvar pred rozložením typu čiary, kresbaPrvku(p, sirka?) → {useky: [[a, b]…], plochy: [[bod…]…], vypln, texty, pomocne} – všetko, čo sa kreslí (typ čiary aj šrafa sú rozložené; sirka = šírka textu iným písmom – výkresy), vzorka(p) (kedy je vzor príliš drobný), dlzkaKresby(p), platnaKresba(p).
+//   obsahKresby(p, sirka?) → tvar pred rozložením typu čiary, kresbaPrvku(p, sirka?) → {useky: [[a, b]…], plochy: [[bod…]…], vypln, texty, pomocne} – všetko, čo sa kreslí (typ čiary aj šrafa sú rozložené; sirka = šírka textu iným písmom – výkresy), vzorka(p) (kedy je vzor príliš drobný), dlzkaKresby(p), platnaKresba(p),
+//   jeUzavreta(p) (dá sa vyplniť), vyplnKresby(p) → šrafa pod čiarou | null, vnutroKresby(p) → [obrys, ...diery] | null (klik dovnútra prvok vyberie), odSpodku(p, q) (poradie kreslenia: šrafy, vyplnené, ostatné), nazovCiary(p).
 import {TVARY, tvar, sirkaTextu} from './kresbaTvary.js';
 import {VZORY_SRAFY, hustotaSrafy} from './srafy.js';
 import {TYPY, ciaryTypu, opakovanie, podielCiary} from './typyCiar.js';
@@ -12,12 +14,13 @@ import {TYPY, ciaryTypu, opakovanie, podielCiary} from './typyCiar.js';
 export const HRUBKY = [0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2];      // mm (rad hrúbok čiar na výkresoch)
 export const FARBY = ['#E6E9EE', '#9AA4AE', '#E5484D', '#F2D46B', '#5DCAA5', '#4A8CFF', '#AFA9EC'];      // bez oranžovej (zásady UI)
 export const STYL = {hrubka: 0.25, farba: FARBY[0], ciara: 'plna', mierka: 20, vp: 150};
-const KRUH_USEKY = 96;
+const KRUH_USEKY = 96, HRUBKA_VYPLNE = 0.13;
 
 // druh = riadok v ľavom paneli
 const DRUH = {kotaU: 'kota', kotaR: 'kota', popis: 'text'};
 export const jeKresba = p => !!p && (p.typ === 'ciara' || p.typ === 'kruh' || Object.hasOwn(TVARY, p.typ));
 export const druhKresby = p => DRUH[p.typ] || p.typ;
+export const nazovCiary = p => p.zavreta && p.body.length === 4 ? 'Obdĺžnik' : 'Čiara';
 export const jePopis = p => ['kota', 'vyska', 'text'].includes(druhKresby(p));      // kóty, texty a popisy – v pôdoryse vždy navrchu
 // tvar počas kreslenia: obdĺžnik z dvoch protiľahlých rohov, kruh zo stredu a bodu na obvode, čiara z bodov a kurzora;
 // ostatné z kliknutých bodov a kurzora (kým nie sú všetky body, chýbajúce = kurzor)
@@ -49,6 +52,11 @@ function ciaryJednej(p) {
   if (p.typ === 'kruh') return [Array.from({length: KRUH_USEKY}, (_, i) => { const u = i / KRUH_USEKY * 2 * Math.PI; return [p.s[0] + Math.cos(u) * p.r, p.s[1] + Math.sin(u) * p.r]; }), true];
   return [p.body, !!p.zavreta];
 }
+export const jeUzavreta = p => p.typ === 'kruh' || (p.typ === 'ciara' && !!p.zavreta && p.body.length > 2);
+export const vyplnKresby = p => p.vypln && jeUzavreta(p) ? {typ: 'srafa', body: ciaryJednej(p)[0], ...p.vypln, farba: p.vypln.farba || p.farba, hrubka: HRUBKA_VYPLNE, ciara: 'plna', mierka: 1} : null;
+export const vnutroKresby = p => p.typ === 'srafa' ? [p.body, ...(p.diery || [])] : vyplnKresby(p) ? [ciaryJednej(p)[0]] : null;
+const spodok = p => p.typ === 'srafa' ? 2 : p.vypln ? 1 : 0;
+export const odSpodku = (p, q) => spodok(q) - spodok(p);
 export function ciaryKresby(p, sTextom = false) {
   if (p.typ === 'srafa') return [p.body, ...(p.diery || [])].map(B => [B, true]); const O = obsahKresby(p), L = O.ciary.map(c => [c.B, c.zav]).concat(O.plochy.map(B => [B, true]));
   if (sTextom) for (const t of O.texty) { const w = sirkaTextu(t.t, t.vp), c = Math.cos(t.u), s = Math.sin(t.u), x0 = t.zar === 'stred' ? -w / 2 : 0, r = ([x, y]) => [t.p[0] + x * c - y * s, t.p[1] + x * s + y * c];
@@ -74,6 +82,8 @@ export function dlzkaKresby(p) {
 }
 // popis viazaný na prvok: {id, c (časť – oznacenie.js), k? (krátky), m, p (miesto šípky – kotvaPopisu.js)}
 const platnyOdkaz = e => { const bod = q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite); return e && typeof e.id === 'string' && /^[a-z]+$/.test(e.c || '') ? {id: e.id, c: e.c, ...(e.k === true ? {k: true} : {}), ...(bod(e.m) && bod(e.p) ? {m: e.m, p: e.p} : {})} : null; };
+const FARBA = /^#[0-9A-Fa-f]{6}$/;
+const platnaVypln = v => v && VZORY_SRAFY.some(([k]) => k === v.vzor) ? {vzor: v.vzor, roz: v.roz > 0 ? v.roz : 100, uhol: Number.isFinite(v.uhol) ? v.uhol : 0, farba: FARBA.test(v.farba || '') ? v.farba : null} : null;
 // kontrola pri načítaní súboru: chybné hodnoty štýlu sa nahradia predvolenými, nezmyselný tvar = prvok sa zahodí (false)
 export function platnaKresba(p) {
   const bod = q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite);
@@ -84,11 +94,12 @@ export function platnaKresba(p) {
   if (p.typ === 'kota' && !['h', 'v', 'z'].includes(p.smer)) p.smer = 'z';
   if ('os' in p && !(bod(p.os) && Math.abs(Math.hypot(...p.os) - 1) < 1e-3)) delete p.os;
   if (p.typ === 'srafa') { if (!VZORY_SRAFY.some(([k]) => k === p.vzor)) p.vzor = 'sikma'; if (!(p.roz > 0)) p.roz = 100; if (!Number.isFinite(p.uhol)) p.uhol = 0; if (p.diery && !(Array.isArray(p.diery) && p.diery.every(B => Array.isArray(B) && B.length > 2 && B.every(bod)))) delete p.diery; }
+  if ('vypln' in p) { const v = jeUzavreta(p) && platnaVypln(p.vypln); if (v) p.vypln = v; else delete p.vypln; }
   if (p.typ === 'vyska' && !Number.isFinite(p.v)) p.v = 0;
   if (p.typ === 'text' && !Number.isFinite(p.u)) p.u = 0;
   if (!(p.vp > 0)) p.vp = STYL.vp;
   if (!HRUBKY.includes(p.hrubka)) p.hrubka = STYL.hrubka;
-  if (!/^#[0-9A-Fa-f]{6}$/.test(p.farba || '')) p.farba = STYL.farba;
+  if (!FARBA.test(p.farba || '')) p.farba = STYL.farba;
   if (!TYPY.some(([k]) => k === p.ciara)) p.ciara = STYL.ciara;
   if (!(p.mierka > 0)) p.mierka = STYL.mierka;
   return true;

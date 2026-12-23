@@ -8,7 +8,7 @@ const J = 10, CIARA_PX = 0.8, c = v => +(v * J).toFixed(2);
 const cestaD = (L, zav) => L.map(B => B.map(([x, y], i) => (i ? 'L' : 'M') + c(x) + ' ' + c(-y)).join('') + (zav ? 'Z' : '')).join('');
 // jeden tvar ako prvok SVG (os Y sa otočí)
 function tvarSvg(q, obrazok) {
-  if (q.cesty) { const ciara = q.w > 0 && q.f, e = s('path', {d: cestaD(q.cesty, q.zav), fill: q.v || 'none', stroke: ciara ? q.f : null, class: ciara ? 'vk-c' + (q.rovne ? ' rovne' : '') : null, 'stroke-dasharray': ciara && q.vz ? q.vz.map(c).join(' ') : null}); if (ciara) e.style.setProperty('--w', c(q.w)); return e; }
+  if (q.cesty) { const ciara = q.w > 0 && q.f, e = s('path', {d: cestaD(q.cesty, q.zav), fill: q.v || 'none', stroke: ciara ? q.f : null, class: ciara || q.spodok ? (ciara ? 'vk-c' : '') + (q.rovne ? ' rovne' : '') + (q.spodok ? ' vk-spodok' : '') : null, 'stroke-dasharray': ciara && q.vz ? q.vz.map(c).join(' ') : null}); if (ciara) e.style.setProperty('--w', c(q.w)); return e; }
   if (q.t != null) { const e = s('text', {x: c(q.p[0]), y: c(-q.p[1]), 'font-size': c(q.em), 'font-weight': q.rez, fill: q.f, 'text-anchor': q.zar === 'stred' ? 'middle' : q.zar === 'vpravo' ? 'end' : null, transform: q.u ? `rotate(${(-q.u * 180 / Math.PI).toFixed(3)} ${c(q.p[0])} ${c(-q.p[1])})` : null}); e.textContent = q.t; return e; }
   const url = obrazok(q.obraz), e = s('image', {x: c(q.p[0]), y: c(-q.p[1] - q.v), width: c(q.s), height: c(q.v), preserveAspectRatio: 'none', href: url || null, 'data-obraz': q.obraz}); return e;
 }

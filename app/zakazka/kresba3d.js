@@ -3,7 +3,7 @@
 // Vlastník: tento súbor; zvonka kresliKresbu(c) (kresba modelu – c dáva model3d.js), objektyKresby(p, z, stav, {pomocne, vrch}) → [THREE.Object3D] (stav: 'vyber' | 'nad' | null; pomocne = slabé čiary upravené podľa okolitých kót, inak vlastné; vrch = kresliť cez ostatné prvky).
 import * as THREE from '../vendor/three.module.min.js';
 import {farbaCiary, useckyNaPloche, skupinaVzoru, SIRKA} from './ciary.js';
-import {kresbaPrvku, vzorka, jeKresba, druhKresby, jePopis} from '../model/kresba.js';
+import {kresbaPrvku, vzorka, jeKresba, druhKresby, jePopis, vyplnKresby} from '../model/kresba.js';
 import {pomocneKot, sCislami} from '../model/koty.js';
 import {textNaPloche} from './text3d.js';
 
@@ -18,7 +18,7 @@ function vypln(L, z, material) {
 }
 export function objektyKresby(p, z, stav, {pomocne = null, vrch = false} = {}) {
   const PORADIE = vrch ? 500 : p.typ === 'srafa' ? 2.5 : 3, hlbka = vrch ? {depthTest: false, transparent: true} : {};      // navrchu (22. 12. používateľ: „popis má byť na vrchu“): cez steny, pod úchopmi; šrafa pod čiarami
-  const farba = stav === 'vyber' ? FARBA_VYBER : stav === 'nad' ? FARBA_NAD : p.farba, out = [], O = kresbaPrvku(p);
+  const farba = stav === 'vyber' ? FARBA_VYBER : stav === 'nad' ? FARBA_NAD : p.farba, out = [], O = kresbaPrvku(p), spodok = vyplnKresby(p); if (spodok) out.push(...objektyKresby(spodok, z, null));      // výplň uzavretej čiary; výber mení len jej obrys
   const ciary = (L, px, slaba, kryt = 1) => { const P = L.flatMap(([a, b]) => [a[0] * M, a[1] * M, z * M, b[0] * M, b[1] * M, z * M]), k = [farba, px, slaba, vrch, kryt].join('|');
     const m = MAT.get(k) || MAT.set(k, farbaCiary({color: farba, px, toneMapped: false, transparent: slaba || kryt < 1, opacity: slaba ? SLABA : kryt, vzor: slaba ? BODKY : null, ...hlbka})).get(k);      // materiály sa opakovane používajú; slabá = bodkovaná pomocná čiara kóty (22. 12. používateľ)
     return useckyNaPloche(P, m, PORADIE); };

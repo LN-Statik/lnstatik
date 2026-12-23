@@ -1,7 +1,7 @@
 // Kresba na výkrese: čiary, šrafy, kóty, popisy a texty – tie, čo sú v modeli (v pôdoryse), aj tie, čo sa kreslia priamo na list. Tvar počíta model/kresba.js a kresbaTvary.js, tu sa len prevedú mm papiera (výška písma, rozstup šrafy, vzor čiar) do roviny pohľadu.
 //   Kresba na papieri má body v stotinách mm (JEDNOTKA) – je to rovina s „mierkou“ 1 : 100, preto pre ňu platia tie isté výpočty.
 // Vlastník: tento súbor (čisté výpočty); zvonka tvaryKresby(p, m, {w, f, tenka, pomocne}) → [tvary] v rovine (p má už vp, roz a mierka v mm roviny), textNaPapieri({t, p, vp, u, zar}, m, {f, rez, podklad}), zModelu(p, m, pismo) → prvok modelu pre výkres, zListu(p, m, V) → prvok listu pre výpočet tvaru, hrubka(p, V), PAPIER (rovina papiera).
-import {kresbaPrvku, vzorka, STYL} from '../kresba.js';
+import {kresbaPrvku, vzorka, vyplnKresby, STYL} from '../kresba.js';
 import {em, sirka, cisty} from './pismo.js';
 import {cesta, text, naPapier} from './tvary.js';
 import {SLABA} from './styl.js';
@@ -16,13 +16,14 @@ export function textNaPapieri({t, p, vp, u = 0, zar = 'stred'}, m, {f = '#000000
   return [...(podklad && t.trim() ? [cesta([[[x0 - g, -g * 0.6], [x0 + s + g, -g * 0.6], [x0 + s + g, vp * 0.74 + g], [x0 - g, vp * 0.74 + g]].map(r)], {zav: true, v: '#FFFFFF'})] : []), text(t, p, vel, {u, zar, f, rez})];
 }
 export function tvaryKresby(p, m, {w, f, tenka, pomocne = null}) {
-  const q = p.t != null ? {...p, t: p.t.split('\n').map(cisty).join('\n')} : p, O = kresbaPrvku(q, sirka), U = O.useky, S = pomocne || O.pomocne;
-  return [...(O.vypln ? [cesta(O.vypln.S, {zav: true, v: O.vypln.k < 1 ? RIEDKA : f, diery: true})] : []), ...(S.length ? [cesta(S, {w: tenka, f: SLABA})] : []), ...(O.plochy.length ? [cesta(O.plochy, {zav: true, v: f})] : []), ...(U.length ? [cesta(U, {w, f})] : []), ...O.texty.flatMap(t => textNaPapieri(t, m, {f}))];
+  const q = p.t != null ? {...p, t: p.t.split('\n').map(cisty).join('\n')} : p, O = kresbaPrvku(q, sirka), U = O.useky, S = pomocne || O.pomocne, spodok = vyplnKresby(p);
+  return [...(spodok ? tvaryKresby(spodok, m, {w: tenka, f: p.vypln.farba || f, tenka}).map(t => ({...t, spodok: true})) : []), ...(O.vypln ? [cesta(O.vypln.S, {zav: true, v: O.vypln.k < 1 ? RIEDKA : f, diery: true})] : []), ...(S.length ? [cesta(S, {w: tenka, f: SLABA})] : []), ...(O.plochy.length ? [cesta(O.plochy, {zav: true, v: f})] : []), ...(U.length ? [cesta(U, {w, f})] : []), ...O.texty.flatMap(t => textNaPapieri(t, m, {f}))];
 }
+const riedsia = (z, m) => z ? 2 ** Math.max(0, Math.ceil(Math.log2(NAJHUSTEJSIA * m / z.perioda))) : 1;      // koľkokrát riedšia musí byť šrafa, aby sa na papieri nezliala
 // prvok kresby z modelu: výška písma podľa výkresu (väčšie písmo v modeli ostane pomerne väčšie), farba na biely papier, príliš drobný vzor čiar sa zväčší
 export function zModelu(p, m, V, cb) {
-  const q = {...p, vp: (p.vp || STYL.vp) / STYL.vp * em(V.pismo[0]) * m}, z = vzorka(q); if (z && p.typ === 'srafa') q.roz *= 2 ** Math.max(0, Math.ceil(Math.log2(NAJHUSTEJSIA * m / z.perioda))); else if (z && z.perioda / m < NAJDROBNEJSI * 2) q.mierka *= NAJDROBNEJSI * 2 * m / z.perioda;
+  const q = {...p, vp: (p.vp || STYL.vp) / STYL.vp * em(V.pismo[0]) * m}, z = vzorka(q), v = vyplnKresby(p); if (v) q.vypln = {...q.vypln, roz: v.roz * riedsia(vzorka(v), m), farba: cb && v.vzor === 'plna' ? RIEDKA : naPapier(v.farba, cb)}; if (z && p.typ === 'srafa') q.roz *= riedsia(z, m); else if (z && z.perioda / m < NAJDROBNEJSI * 2) q.mierka *= NAJDROBNEJSI * 2 * m / z.perioda;
   return [q, {w: BEZ_TYPU.has(p.typ) ? V.ciary[0] : p.hrubka, f: naPapier(p.farba, cb), tenka: V.ciary[0]}];
 }
 export const hrubka = (p, V) => p.hrubka == null ? V.ciary[BEZ_TYPU.has(p.typ) || p.typ === 'srafa' ? 0 : 1] : p.hrubka;
-export const zListu = (p, m, V) => ({...p, vp: em(p.vp == null ? V.pismo[0] : p.vp) * m, ...(p.roz ? {roz: p.roz * m} : {}), mierka: p.mierka * m});
+export const zListu = (p, m, V) => ({...p, vp: em(p.vp == null ? V.pismo[0] : p.vp) * m, ...(p.roz ? {roz: p.roz * m} : {}), ...(p.vypln ? {vypln: {...p.vypln, roz: p.vypln.roz * m}} : {}), mierka: p.mierka * m});

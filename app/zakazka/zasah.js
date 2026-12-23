@@ -1,7 +1,7 @@
 // Čo je na obrazovke pod kurzorom a vo výberovom okne (px) – kresba podľa vzdialenosti od čiary, šrafa v celej svojej ploche (stena alebo stĺp pod ňou má prednosť, ďalší klik na to isté vyberie šrafu; nad strechou a stropom vyhráva šrafa), okno podľa obrysov prvkov (v 3D podľa ich telies).
 // Vlastník: tento súbor; zvonka zasah({SC, S, Z, m3, plocha, vybrane}) → {prvokPod(ev) → id | null (kresba, telesá, šrafa), telesoPod(ev) → id | null, prvkyVOkne([x0, y0, x1, y1], dotyk) → [id…]}.
 import * as THREE from '../vendor/three.module.min.js';
-import {jeKresba, druhKresby, ciaryKresby} from '../model/kresba.js';
+import {jeKresba, druhKresby, ciaryKresby, vnutroKresby} from '../model/kresba.js';
 import {telesaStien} from '../model/steny.js';
 import {vObryse, plocha as plochaB} from '../model/rovina.js';
 import {plochyStrechy, jePlocha, rozlozPlochu} from '../model/strecha.js';
@@ -24,9 +24,9 @@ export function zasah({SC, S, Z, m3, plocha, vybrane}) {
         if (d < naj) { naj = d; id = p.id; } } } }
     return id;
   }
-  // šrafa, v ktorej ploche kurzor je (najmenšia); v dierach nie
+  // šrafa alebo vyplnená kresba, v ktorej ploche kurzor je (najmenšia); v dierach nie
   function srafaPod(ev) {
-    let naj = null; for (const p of S.p.model.prvky) { if (p.typ !== 'srafa' || !Z.vybratelny(p, 'srafa')) continue; const b = SC.bodNaRovine(ev, pdId(p.pd).z * M); if (!b) continue; const q = [b.x / M, b.y / M]; if (!vObryse(p.body, q) || (p.diery || []).some(D => vObryse(D, q))) continue; const m2 = Math.abs(plochaB(p.body)); if (!naj || m2 < naj.m2) naj = {id: p.id, m2}; } return naj && naj.id;
+    let naj = null; for (const p of S.p.model.prvky) { const O = jeKresba(p) && vnutroKresby(p); if (!O || !Z.vybratelny(p, druhKresby(p))) continue; const b = SC.bodNaRovine(ev, pdId(p.pd).z * M); if (!b) continue; const q = [b.x / M, b.y / M]; if (!vObryse(O[0], q) || O.slice(1).some(D => vObryse(D, q))) continue; const m2 = Math.abs(plochaB(O[0])); if (!naj || m2 < naj.m2) naj = {id: p.id, m2}; } return naj && naj.id;
   }
   const NAD_SRAFOU = new Set(['strecha', 'strop', 'sdoska', 'zdoska']);      // v pôdoryse priesvitné, šrafa pod nimi má prednosť
   function podSrafou(ev) { const id = telesoPod(ev), p = id && S.p.model.prvky.find(x => x.id === (jePlocha(id) ? rozlozPlochu(id).strecha : id)); const navrchu = id && (SC.aktualnyPohlad() === '3d' || !p || !NAD_SRAFOU.has(p.typ)); return navrchu && !(vybrane.size === 1 && vybrane.has(id)) ? id : srafaPod(ev) || id; }

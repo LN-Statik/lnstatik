@@ -2,7 +2,7 @@
 //   Prvý bod v pohľade = prvok patrí k pohľadu (chytá sa na jeho body, meria mm modelu, ide s ním pri posune aj zmene mierky); mimo pohľadov = kresba na papieri. Kóta a detail sú len na pohľade (nie na 3D).
 //   Číslo + Enter = presná dĺžka (obdĺžnik: šírka, Tab, výška), Shift = rovno v smere kurzora, Tab smer kóty, klik na prvý bod čiaru uzavrie, Enter alebo Esc ju ukončí, Ctrl + Z vráti posledný bod.
 // Vlastník: tento súbor; zvonka NASTROJE ([kľúč, ikona, názov, návod]), kresli(A, pisanie, chytanie) → {zapni(k), pohyb(ev), klik(ev), klaves(ev) → true (spracované), ukonci() → true (niečo sa zrušilo), krokSpat() → true (vrátil sa bod), znacky() → prvky náhľadu, tip() → text pri kurzore, bodka()}.
-import {tvarKresby, smerKoty} from '../model/kresba.js';
+import {tvarKresby, smerKoty, jeUzavreta} from '../model/kresba.js';
 import {osKoty} from '../model/kresbaTvary.js';
 import {vlozBod, vyrovnaj, rad, odstup} from '../model/koty.js';
 import {odcitaj, plus, skalar, jednotkovy, dlzka} from '../model/rovina.js';
@@ -34,7 +34,7 @@ export function kresli(A, pisanie, CH) {
 
   // ── kóta: 2 body → poloha → ďalšie body predlžujú reťaz (výpočty model/koty.js)
   function polohaKoty(K) { if (k !== 'kota' || retaz.length || body.length !== 2) return null; const p = tvarKresby('kota', body, K); p.smer = smerRucne || smerKoty(body[0], body[1], K, PREDVOLENE.rozKot * R.m); return p; }
-  const styl = t => Object.assign(t, A.volby.styl);
+  const styl = t => { Object.assign(t, A.volby.styl); if (t.vypln && !jeUzavreta(t)) delete t.vypln; return t; };
   const kluce = (p, g) => { p.kl = [klucBodu(g, p.body[0]), klucBodu(g, p.body[1]), null]; };
   function pridajKotu(l, K) { const id = noveId(l.prvky, 'k'), nova = polohaKoty(K); if (nova) { l.prvky.push(vyrovnaj(Object.assign({id, pd: R.id}, styl(nova)))); } else if (!vlozBod(l.prvky, retaz, K, id)) return null; const g = G(); for (const p of l.prvky) if (p.id === id || retaz.includes(p.id)) kluce(p, g); return id; }
 

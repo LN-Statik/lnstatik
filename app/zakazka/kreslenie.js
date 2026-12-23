@@ -31,7 +31,7 @@ import {idyPom} from '../model/pomurnica.js';
 import {skratky, posledneLice, zapamatajLice, volbyPomocok, ulozPomocky} from '../spolocne/skratky.js';
 import {prichytenie, odRohu, kolmicaOdHrany, TYPY_PRICHYTENIA} from './prichytenie.js';
 import {DOSAH, stopa, krokUhla, zamokKlaves, bodPriKurzore} from './vodiace.js';
-import {STYL, HRUBKY, FARBY, tvarKresby, smerKoty, jePopis} from '../model/kresba.js';
+import {STYL, HRUBKY, FARBY, tvarKresby, smerKoty, jePopis, jeUzavreta} from '../model/kresba.js';
 import {osKoty} from '../model/kresbaTvary.js';
 import {uroven, vlozBod, vyrovnaj, rad, odstup} from '../model/koty.js';
 import {objektyKresby} from './kresba3d.js';
@@ -236,7 +236,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, p
   const PO = ponukaKrovu({pas, S, moznosti, kam: () => ({pd: pd().id, hl: Z.hladina().id}), nastav: fn => A.nastav(fn), potom: () => { pisane = ''; kresliNahlad(posledny); }}), ponuka = K => PO.teraz(!body.length && !uchop && JE_KROV(nastroj) ? nastroj : null, K && !naHrane() ? bodNaStreche(K).slice(0, 2) : null, pisane && !naHrane() ? cisloZ(pisane) : null);
   const prijmi = () => { if (body.length || uchop || !PO.potvrd()) return false; pisane = ''; kresliNahlad(posledny); return true; };
   // čiara (aspoň 2 body; zavreta = klik na prvý bod), šrafa (aspoň 3 body), ostatné z bodov a posledného bodu K – štýl z nastavení kresby
-  const doplnKresbu = t => { Object.assign(t, moznosti.kresba, t.typ === 'srafa' ? moznosti.srafa : {}, t.typ === 'vyska' ? {v: pd().z} : {}, SC.aktualnyPohlad() === '3d' ? {v3d: true} : {}); delete t.tvar; return t; };      // výšková kóta = úroveň podlažia
+  const doplnKresbu = t => { Object.assign(t, moznosti.kresba, t.typ === 'srafa' ? moznosti.srafa : {}, t.typ === 'vyska' ? {v: pd().z} : {}, SC.aktualnyPohlad() === '3d' ? {v3d: true} : {}); delete t.tvar; if (t.vypln && !jeUzavreta(t)) delete t.vypln; return t; };      // výšková kóta = úroveň podlažia
   // šrafa klikom dovnútra uzavretej plochy (platí skutočná poloha kurzora, nie chytený bod); mimo uzavretých plôch sa kreslí obrys
   const srafaPodKurzorom = () => { if (nastroj !== 'srafa' || uchop || body.length || !kurzor || !posledny || moznosti.srafa.tvar !== 'plocha') return null; const v = SC.bodNaRovine(posledny, pd().z * M), O = v && oblastPod([v.x / M, v.y / M]); return O && {typ: 'srafa', body: O.body, ...(O.diery.length ? {diery: O.diery} : {})}; };
   const ulozKresbu = t => S.zmen(m => { m.prvky.push(Object.assign({id: noveId(m.prvky, ID_KRESBY[t.typ] || 'c'), pd: pd().id, hl: Z.hladina().id}, doplnKresbu(t))); });

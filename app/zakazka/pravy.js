@@ -20,7 +20,7 @@ import {jePom, rozlozId, idPom, prevezmi, posunKus, koniecKus, rozdel, naviaz, r
 import {JE_KROV} from '../model/dreva.js';
 import {pridajBod} from './uchopyStrechy.js';
 import {jePlocha, rozlozPlochu, POLVALBA, presahHrany, nastavPresah} from '../model/strecha.js';
-import {jeKresba, dlzkaKresby} from '../model/kresba.js';
+import {jeKresba, dlzkaKresby, jeUzavreta, nazovCiary} from '../model/kresba.js';
 import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
 import {mmT, pole, dvojica, seg, cast, nadpis, spolocne} from './polia.js';
 import {stylKresby} from './stylKresby.js';
@@ -73,16 +73,16 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
       r.uloz ? obrazokOdkvapu(m, r, {sirka: 248, vyska: 150, kota: true}) : null, pole(nazovOdkvapu(r), v, 'mm', vyska, {min: -1e5}),
       r.uloz && !auto ? h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-odkvap-auto': '', onclick: () => uloz(r.uloz)}, 'Podľa uloženia') : null]; }
 
-  const {riadkyStylu, castSrafy, vyskaPisma, druhaStrana, oznacenie} = stylKresby();      // vzhľad kresby (stylKresby.js)
+  const {riadkyStylu, castSrafy, castVyplne, vyskaPisma, druhaStrana, oznacenie} = stylKresby();      // vzhľad kresby (stylKresby.js)
   const NAZOV_KRESBY = {ciara: 'Čiara', obdlznik: 'Obdĺžnik', kruh: 'Kruh', obluk: 'Oblúk', srafa: 'Šrafa', pomocna: 'Pomocná čiara', kota: 'Kóta', kotaU: 'Uhlová kóta', kotaR: 'Kóta polomeru', popis: 'Popis', text: 'Text', vyska: 'Výšková kóta'};
-  const S_TEXTOM = new Set(['kota', 'kotaU', 'kotaR', 'popis', 'text', 'vyska']);      // nástroje a prvky s výškou písma
+  const S_TEXTOM = new Set(['kota', 'kotaU', 'kotaR', 'popis', 'text', 'vyska']), S_VYPLNOU = new Set(['ciara', 'obdlznik', 'kruh']);      // nástroje a prvky s výškou písma; nástroje, z ktorých môže byť uzavretý tvar
   function nastrojKresba(n) { const kde = n === 'srafa' ? 'srafa' : 'kresba', o = K.moznosti[kde], nast = fn => K.nastav(M => fn(M[kde]));      // šrafa má vlastnú hrúbku a farbu
-    return [nadpis(NAZOV_KRESBY[n]), ...riadkyStylu(o, nast, n === 'srafa'), S_TEXTOM.has(n) ? vyskaPisma(o.vp, nast) : null, n === 'kota' ? pole('Rozostup kót', K.pomocky.kotaRoz, 'mm', v => K.nastav((_, P) => { P.kotaRoz = v; })) : null, ...(n === 'srafa' ? castSrafy(o, nast) : []), ...(NASTROJE_PRVKOV[n] ? NASTROJE_PRVKOV[n].panel({...ctx(), o: K.moznosti[n]}) : [])]; }
+    return [nadpis(NAZOV_KRESBY[n]), ...riadkyStylu(o, nast, n === 'srafa'), ...(S_VYPLNOU.has(n) ? castVyplne([o], nast) : []), S_TEXTOM.has(n) ? vyskaPisma(o.vp, nast) : null, n === 'kota' ? pole('Rozostup kót', K.pomocky.kotaRoz, 'mm', v => K.nastav((_, P) => { P.kotaRoz = v; })) : null, ...(n === 'srafa' ? castSrafy(o, nast) : []), ...(NASTROJE_PRVKOV[n] ? NASTROJE_PRVKOV[n].panel({...ctx(), o: K.moznosti[n]}) : [])]; }
   function vyberKresby(P) {
     const spol = k => spolocne(P, p => p[k]), o = {hrubka: spol('hrubka'), farba: spol('farba'), ciara: spol('ciara'), mierka: spol('mierka')};
     const zmen = fn => S.zmen(M => M.prvky.forEach(p => { if (P.some(q => q.id === p.id)) fn(p); })), p = P[0], jedna = fn => S.zmen(M => fn(M.prvky.find(x => x.id === p.id)));
     const out = [...oznacenie(P, zmen), ...riadkyStylu(o, zmen, P.every(q => q.typ === 'srafa'))];
-    if (P.every(q => S_TEXTOM.has(q.typ))) out.push(vyskaPisma(spol('vp'), zmen));
+    if (P.every(jeUzavreta)) out.push(...castVyplne(P, zmen)); if (P.every(q => S_TEXTOM.has(q.typ))) out.push(vyskaPisma(spol('vp'), zmen));
     if (P.every(q => q.typ === 'srafa')) out.push(...castSrafy({vzor: spol('vzor'), roz: spol('roz'), uhol: spol('uhol')}, zmen));
     out.push(druhaStrana(P, zmen)); if (P.length !== 1) return out;
     if (p.typ === 'text') out.push(cast('Text'), pole('Uhol', p.u || 0, '°', v => jedna(x => { x.u = v; }), {min: -360, max: 360}));
@@ -103,7 +103,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
     const jeW = new Set(W.map(w => w.id)), zmenSOdkvapom = fn => S.zmen(M => drzOdkvap(M, () => M.prvky.forEach(p => { if (jeW.has(p.id)) fn(p); })));      // jeW = murované (drevené majú svoju časť panelu); výška steny a pomúrnice: strecha drží svoj odkvap
     const F0 = ids.filter(jePlocha), vsetky = P.length + M0.length + F0.length + O0.length, znacka = w => jeDrevena(w) ? znackaSteny(w, S.p.model.typy) : (UI.get(w.typ) || {}).znacka ? UI.get(w.typ).znacka(w) : w.id.toUpperCase();
     const out = [vsetky > 1 ? nadpis('Vybraté', String(vsetky)) : M0.length ? nadpis('Pomúrnica', rozlozId(M0[0]).stena.toUpperCase()) : F0.length ? nadpis('Plocha strechy', rozlozPlochu(F0[0]).strecha.toUpperCase()) : O0.length ? (N => nadpis(nazovOtvoru(N.o), znacka(N.w)))(najdiOtvor(S.p.model.prvky, O0[0]))
-      : nadpis(P[0].typ === 'ciara' ? (P[0].zavreta && P[0].body.length === 4 ? 'Obdĺžnik' : 'Čiara') : ({stena: jeDrevena(P[0]) ? 'Drevená stena' : 'Stena', strecha: 'Strecha', vaznik: 'Väzník', krov: 'Priečna väzba', vaznica: 'Pozdĺžna väzba', panel: 'Zavetrenie a rebrík'}[P[0].typ] || (UI.get(P[0].typ) || {}).nazov || NAZOV_KRESBY[P[0].typ] || ''), JE_KROV(P[0].typ) ? null : znacka(P[0]))];
+      : nadpis(P[0].typ === 'ciara' ? nazovCiary(P[0]) : ({stena: jeDrevena(P[0]) ? 'Drevená stena' : 'Stena', strecha: 'Strecha', vaznik: 'Väzník', krov: 'Priečna väzba', vaznica: 'Pozdĺžna väzba', panel: 'Zavetrenie a rebrík'}[P[0].typ] || (UI.get(P[0].typ) || {}).nazov || NAZOV_KRESBY[P[0].typ] || ''), JE_KROV(P[0].typ) ? null : znacka(P[0]))];
     // podlažie vybratých prvkov – dá sa zmeniť (22. 12. používateľ); pomúrnica a plocha strechy patria k svojej stene / streche
     const hlavne = [...new Set(ids.map(id => jePom(id) ? rozlozId(id).stena : jeOtvor(id) ? rozlozOtvor(id).stena : jePlocha(id) ? rozlozPlochu(id).strecha : id))].map(id => S.p.model.prvky.find(p => p.id === id)).filter(p => p && !(UI.get(p.typ) || {}).bezPodlazia);
     if (hlavne.length) { const akt = spolocne(hlavne, p => p.pd), sel = h('select', {trieda: 'rp-sel', 'aria-label': 'podlažie', 'data-podlazie-prvku': '', onchange: () => S.zmen(M => M.prvky.forEach(p => { if (hlavne.some(q => q.id === p.id)) p.pd = sel.value; }))},

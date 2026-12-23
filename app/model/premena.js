@@ -31,6 +31,7 @@ function stena(p, T) {
 // zrkadlený obrys strechy ide opačným smerom – poradie bodov aj hrán sa otočí (hrana i leží medzi bodmi i a i + 1)
 function strecha(p, T) { p.body.forEach(B => bodT(B, T)); if (T.os != null) { p.body.reverse(); p.hrany.reverse(); p.hrany.push(p.hrany.shift()); } }
 function kresba(p, T) {
+  if (p.vypln) p.vypln = {...p.vypln, uhol: r(poluhol(uholT(T, p.vypln.uhol)))};
   if (p.typ === 'kruh') return bodT(p.s, T);
   if (p.typ === 'text') return text(p, T);
   p.body.forEach(B => bodT(B, T)); (p.diery || []).flat().forEach(B => bodT(B, T));

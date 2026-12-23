@@ -4,26 +4,26 @@ import {h, s, vymen} from '../spolocne/ui.js';
 import {cast, nadpis, pole, seg, spolocne} from '../zakazka/polia.js';
 import {stylKresby} from '../zakazka/stylKresby.js';
 import {DRUHY} from '../zakazka/zobrazenie.js';
-import {jeKresba, dlzkaKresby} from '../model/kresba.js';
+import {jeKresba, dlzkaKresby, jeUzavreta, nazovCiary} from '../model/kresba.js';
 import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
 import {zmenVyrez} from '../model/vykresy/pohlad.js';
 import {SMERY} from '../model/vykresy/priestor.js';
 import {TABULKY} from '../model/vykresy/tabulka.js';
 import {prekryte} from '../model/vykresy/popisyListu.js';
 import {plochyListu, menoPlochy} from '../model/vykresy/doskyListu.js';
-import {CIARY, FORMATY, POLIA, rozmer} from '../model/vykresy/udaje.js';
+import {CIARY, FORMATY, POLIA, PREDVOLENE, rozmer} from '../model/vykresy/udaje.js';
 import {hrubka} from '../model/vykresy/kresbaListu.js';
 import {text, textRiadky, cisla, prepinac, cipy, tlacidlo, dalsie, vyberZo} from './riadky.js';
 import {vyberLogo} from './uloz.js';
 import {UPRAVY, jeUprava} from './upravyListu.js';
 
-const RYCHLE = [5, 10, 20, 25, 50, 75, 100, 200], REZ = 1000, FARBY = ['#000000', '#5F6670', '#C22F38', '#8A6D12', '#217A5C', '#2456B8', '#6A4FB3'];      // farby na biely papier
+const RYCHLE = [5, 10, 20, 25, 50, 75, 100, 200], REZ = 1000, FARBY = ['#000000', '#5F6670', '#C22F38', '#8A6D12', '#217A5C', '#2456B8', '#6A4FB3'], VYPLNE = ['#D9DDE2', '#B9C0C9', '#F0DDBB', '#CFE0F5', '#D3EAD8', '#F5D3D3', '#FFF0B3'], S_VYPLNOU = new Set(['ciara', 'obdlznik', 'kruh']);      // farby čiar a výplní na biely papier; nástroje, z ktorých môže byť uzavretý tvar
 const NAZOV = {kota: 'Kóta', vyska: 'Výšková kóta', text: 'Text', popis: 'Popis', ciara: 'Čiara', kruh: 'Kruh', srafa: 'Šrafa', detail: 'Detail'}, S_TEXTOM = new Set(['kota', 'text', 'popis', 'vyska']), mm = v => Math.round(v).toLocaleString('sk-SK');
 const ikona = (...d) => s('svg', {viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': 'true'}, ...d.map(x => s('path', {d: x, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4})));
 const ZAROVNAJ = [['l', ['M2 2v12', 'M4.5 4h9v3h-9zM4.5 9.5h6v3h-6z'], 'zarovnať ľavé okraje'], ['sx', ['M8 1.5v13', 'M3.5 4h9v3h-9zM5 9.5h6v3H5z'], 'zarovnať stredy zvislo'], ['p', ['M14 2v12', 'M2.5 4h9v3h-9zM5.5 9.5h6v3h-6z'], 'zarovnať pravé okraje'], ['h', ['M2 2h12', 'M4 4.5h3v9H4zM9.5 4.5h3v6h-3z'], 'zarovnať horné okraje'], ['sy', ['M1.5 8h13', 'M4 3.5h3v9H4zM9.5 5h3v6h-3z'], 'zarovnať stredy vodorovne'], ['d', ['M2 14h12', 'M4 2.5h3v9H4zM9.5 5.5h3v6h-3z'], 'zarovnať dolné okraje']];
 
 export function bok(A) {
-  const prvok = h('aside', {trieda: 'rp vk-bok'}), ST = stylKresby(FARBY);
+  const prvok = h('aside', {trieda: 'rp vk-bok'}), ST = stylKresby({farby: FARBY, vyplne: VYPLNE, roz: PREDVOLENE.srafa});
   // ── list
   function panelListu() {
     const {V, l} = A.polia(), zmen = fn => A.zmen(fn), sirka = l.s >= l.v, format = (f, na = sirka) => { const [a, b] = rozmer(f, na); A.akcie.format(f, a, b); }, POLE = k => { const p = A.poleP(k); return text(POLIA.find(q => q[0] === k)[1], p.rucne, p.auto, p.uloz, {'data-pole': k}); };
@@ -60,9 +60,9 @@ export function bok(A) {
   // ── kresba na liste (výška písma v mm na papieri; prázdne = podľa výkresu)
   const pismo = (vp, zmen) => cisla('Výška písma', [['výška písma', vp, v => zmen(q => { q.vp = v; }), 0.5, 100]]);
   function panelKresby(P) {
-    const ids = P.map(p => p.id), {V} = A.polia(), sp = f => spolocne(P, f), zmen = fn => A.zmen(l => l.prvky.filter(q => ids.includes(q.id)).forEach(q => fn(q, l))), p = P[0], jeden = P.length === 1, srafy = P.every(q => q.typ === 'srafa'), out = [jeden ? nadpis(NAZOV[p.typ] || 'Kresba') : nadpis('Vybraté', String(P.length))];
+    const ids = P.map(p => p.id), {V} = A.polia(), sp = f => spolocne(P, f), zmen = fn => A.zmen(l => l.prvky.filter(q => ids.includes(q.id)).forEach(q => fn(q, l))), p = P[0], jeden = P.length === 1, srafy = P.every(q => q.typ === 'srafa'), out = [jeden ? nadpis(p.typ === 'ciara' ? nazovCiary(p) : NAZOV[p.typ] || 'Kresba') : nadpis('Vybraté', String(P.length))];
     if (jeden && (p.typ === 'text' || p.typ === 'popis')) out.push(textRiadky('Text', p.t, t => t && t !== p.t && zmen(q => { q.t = t; delete q.e; }), {'data-text': ''})); if (jeden && A.vrstva(p.id) && A.vrstva(p.id).stratena) out.push(h('p', {trieda: 'rp-kol'}, p.e ? 'Prvok, ktorý popis označuje, v modeli už nie je.' : 'Bod, ktorý kóta merala, v modeli už nie je.'));
-    out.push(...ST.oznacenie(P, zmen), ...ST.riadkyStylu({hrubka: sp(q => hrubka(q, V)), farba: sp(q => q.farba), ciara: sp(q => q.ciara), mierka: sp(q => q.mierka)}, zmen, srafy)); if (P.every(q => S_TEXTOM.has(q.typ))) out.push(pismo(sp(q => q.vp == null ? V.pismo[0] : q.vp), zmen));
+    out.push(...ST.oznacenie(P, zmen), ...ST.riadkyStylu({hrubka: sp(q => hrubka(q, V)), farba: sp(q => q.farba), ciara: sp(q => q.ciara), mierka: sp(q => q.mierka)}, zmen, srafy)); if (P.every(jeUzavreta)) out.push(...ST.castVyplne(P, zmen)); if (P.every(q => S_TEXTOM.has(q.typ))) out.push(pismo(sp(q => q.vp == null ? V.pismo[0] : q.vp), zmen));
     if (srafy) out.push(...ST.castSrafy({vzor: sp(q => q.vzor), roz: sp(q => q.roz), uhol: sp(q => q.uhol)}, zmen)); if (P.some(q => q.hrubka != null || (q.vp != null && S_TEXTOM.has(q.typ)))) out.push(tlacidlo('Podľa výkresu', () => zmen(q => { q.hrubka = null; q.vp = null; }), {'data-podla-vykresu': ''}));
     out.push(ST.druhaStrana(P, zmen)); if (!jeden) return out; const R = p.pd ? A.prvok(p.pd) : null, w = A.vrstva(p.id), q = (w && w.p) || p;
     if (p.typ === 'text') out.push(pole('Uhol', p.u || 0, '°', v => zmen(x => { x.u = v; }), {min: -360, max: 360})); else if (p.typ === 'vyska') out.push(pole('Výška', p.v, 'mm', v => zmen(x => { x.v = v; }), {min: -1e6}));
@@ -77,7 +77,7 @@ export function bok(A) {
   }
   function panelNastroja(k) {
     if (jeUprava(k)) return panelUpravy(k); const {V} = A.polia(), O = A.volby, nastav = o => fn => { fn(o); A.ozvi(); }, typ = k === 'obdlznik' ? 'ciara' : k; if (k === 'detail') return [nadpis('Detail'), seg('Tvar', O.detail, [['kruh', 'Kruh'], ['obdlznik', 'Obdĺžnik']], v => { O.detail = v; A.ozvi(); }, 'data-detail')];
-    return [nadpis(k === 'obdlznik' ? 'Obdĺžnik' : NAZOV[k]), ...ST.riadkyStylu({...O.styl, hrubka: hrubka({typ, hrubka: O.styl.hrubka}, V)}, nastav(O.styl), k === 'srafa'), S_TEXTOM.has(k) ? pismo(O.styl.vp == null ? V.pismo[0] : O.styl.vp, nastav(O.styl)) : null, ...(k === 'srafa' ? ST.castSrafy(O.srafa, nastav(O.srafa)) : []), ...(k === 'popis' ? [seg('Označenie', O.kratky ? 'kratke' : 'cele', [['cele', 'Celé'], ['kratke', 'Krátke']], v => { O.kratky = v === 'kratke'; A.ozvi(); }, 'data-oznacenie')] : [])];
+    return [nadpis(k === 'obdlznik' ? 'Obdĺžnik' : NAZOV[k]), ...ST.riadkyStylu({...O.styl, hrubka: hrubka({typ, hrubka: O.styl.hrubka}, V)}, nastav(O.styl), k === 'srafa'), ...(S_VYPLNOU.has(k) ? ST.castVyplne([O.styl], nastav(O.styl)) : []), S_TEXTOM.has(k) ? pismo(O.styl.vp == null ? V.pismo[0] : O.styl.vp, nastav(O.styl)) : null, ...(k === 'srafa' ? ST.castSrafy(O.srafa, nastav(O.srafa)) : []), ...(k === 'popis' ? [seg('Označenie', O.kratky ? 'kratke' : 'cele', [['cele', 'Celé'], ['kratke', 'Krátke']], v => { O.kratky = v === 'kratke'; A.ozvi(); }, 'data-oznacenie')] : [])];
   }
 
   function kresli() {
