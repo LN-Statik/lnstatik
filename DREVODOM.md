@@ -10,7 +10,7 @@ Všetky čísla nižšie sú predvolené hodnoty; v appke sú v pravom paneli (t
 - **Okno a dvere sú časť steny** (`stena.otvory`), aj murovanej. Rozmer = svetlosť hrubého otvoru.
 - **Panel = samostatná stena** s vlastnou značkou; „Rozdeliť na panely“ dlhú stenu rozdelí.
 - **Strop** je vlastný druh prvku; otvor v ňom je samostatný prvok, ktorý patrí stropu, v ktorom má stred. Mimo stropu je to výlez medzi väzníkmi.
-- Výpočty: `app/model/` typSteny, ram, drevostena, otvory, miestoOtvoru, upravyRamu, castiSteny, oplastenie, strop. Obrazovka: `app/prvky/otvor.js`, `strop.js`, `app/zakazka/pravyStena.js`, `stena3d.js`, `strop3d.js`, `app/rez/stena.js`, `stenaBok.js`.
+- Výpočty: `app/model/` typSteny, ram, drevostena, otvory, miestoOtvoru, upravyRamu, castiSteny, oplastenie, strop, stropnice. Obrazovka: `app/prvky/otvor.js`, `strop.js`, `app/zakazka/pravyStena.js`, `stena3d.js`, `strop3d.js`, `app/rez/stena.js`, `stenaBok.js`.
 
 ## Pravidlá rámu (vyčítané zo 41 výrobných výkresov dvoch domov)
 1. **Rohy na tupo:** jedna stena ide cez roh, druhá na ňu dosadá. Pri kreslení ide cez roh dlhšia; voľba sa zapíše a sama sa už nezmení, prehodí ju červená šípka v rohu. Murovaná stena prechádza vždy.
