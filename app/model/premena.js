@@ -3,6 +3,7 @@
 // Stena ide celá so svojou pomúrnicou (aj s vlastnými kusmi); samostatne vybratý kus pomúrnice ide sám (naviazaná ide len so stenou); okno a dvere bez steny idú po svojej stene; plocha strechy = celá strecha; susedné prvky sa nenaťahujú.
 // Zrkadlená stena má vymenené konce, preto ľavý líc ostane ľavým lícom (aj posun pomúrnice, okná, stojky a raster – castiSteny.js). Texty ostanú čitateľné.
 // Vlastník: tento súbor; zvonka posunT, otocT, zrkadloT, premen(prvky, ids, T) – mení prvky na mieste (volá sa vnútri stav.zmen alebo na kópii pre náhľad).
+import {poluhol} from './rovina.js';
 import {jePom, rozlozId} from './pomurnica.js';
 import {JE_KROV} from './dreva.js';
 import {jePlocha, rozlozPlochu} from './strecha.js';
@@ -17,7 +18,7 @@ export const posunT = ([dx, dy]) => ({uhol: 0, f: p => [r(p[0] + dx), r(p[1] + d
 export const otocT = ([x, y], uhol) => { const c = Math.cos(uhol * RAD), s = Math.sin(uhol * RAD); return {uhol, f: p => [r(x + (p[0] - x) * c - (p[1] - y) * s), r(y + (p[0] - x) * s + (p[1] - y) * c)]}; };
 export const zrkadloT = (A, B) => { const e = [B[0] - A[0], B[1] - A[1]], L2 = e[0] * e[0] + e[1] * e[1]; return {uhol: 0, os: Math.atan2(e[1], e[0]) / RAD, f: p => { const t = ((p[0] - A[0]) * e[0] + (p[1] - A[1]) * e[1]) / L2; return [r(2 * (A[0] + e[0] * t) - p[0]), r(2 * (A[1] + e[1] * t) - p[1])]; }}; };
 
-const poluhol = u => ((u % 180) + 180) % 180, uholT = (T, u) => T.os == null ? u + T.uhol : 2 * T.os - u;      // nový uhol smeru, ktorý mal uhol u (°)
+const uholT = (T, u) => T.os == null ? u + T.uhol : 2 * T.os - u;      // nový uhol smeru, ktorý mal uhol u (°)
 const smerT = (T, v) => { const u = uholT(T, Math.atan2(v[1], v[0]) / RAD) * RAD, c = Math.cos(u), s = Math.sin(u); return [Math.abs(c) < 1e-12 ? 0 : c, Math.abs(s) < 1e-12 ? 0 : s]; };
 const bodT = (P, T) => { const q = T.f(P); P[0] = q[0]; P[1] = q[1]; };
 const kusT = (k, T) => { bodT(k.a, T); bodT(k.b, T); for (const x of ['ka', 'kb']) if (k[x]) k[x] = smerT(T, k[x]); };

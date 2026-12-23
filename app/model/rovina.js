@@ -22,5 +22,7 @@ export function orez(B, a, b, c) {
     if (fp <= 1e-9) out.push(P); if ((fp < -1e-9 && fq > 1e-9) || (fp > 1e-9 && fq < -1e-9)) { const t = fp / (fp - fq); out.push([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]); } }
   return out;
 }
+// smer priamky v ° v rozsahu 0–180; zaokrúhlený, aby sa opakovaným otáčaním ani uložením nemenil
+export const poluhol = u => Math.round((((u % 180) + 180) % 180) * 1e6) / 1e6 % 180;
 // uhol smeru (°), ktorý mal pred premenou f(bod) → bod uhol u; meria sa na dlhej úsečke, lebo premena body zaokrúhľuje
 export function uholPo(u, f) { const a = u * Math.PI / 180, e = odcitaj(f([Math.cos(a) * 1e6, Math.sin(a) * 1e6]), f([0, 0])); return Math.round(Math.atan2(e[1], e[0]) * 180e6 / Math.PI) / 1e6; }

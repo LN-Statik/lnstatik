@@ -2,7 +2,7 @@
 //   prvok {id: 'pr1', typ: 'prut', pd, hl, a, b (konce osi v pôdoryse), za, zb (výšky koncov nad podlahou podlažia), s: [šírka, výška], u (natočenie okolo osi, °; pri zvislom otočenie v pôdoryse), ka, kb (koniec: 'k' kolmý, 'z' zvislý, 'v' vodorovný, 'd' po drevo, ktoré mu stojí v ceste)}
 //   Koniec 'd' sa oreže po ploche prvého dreva, na ktoré os (alebo hrana) pri konci narazí (od PRED mm pred koncom po ZA mm za ním, aj predĺži); keď tam nič nie je, je kolmý.
 // Vlastník: tento súbor (čistý výpočet); rozhranie: prvky.js. Zvonka PRUT, PRUT0 (predvolené hodnoty), KONCE [[kľúč, názov]…], osPruta(p, podlažie) → {A, B: [x, y, z], L (dĺžka), sklon (°)}.
-import {orez, kolmy, odcitaj, vObryse} from './rovina.js';
+import {orez, kolmy, odcitaj, vObryse, poluhol} from './rovina.js';
 import {rovinaRezu} from './ukosy.js';
 
 export const PRUT0 = {s: [100, 140], u: 0, ka: 'k', kb: 'k'}, KONCE = [['k', 'Kolmý'], ['z', 'Zvislý'], ['v', 'Vodorovný'], ['d', 'Po drevo']];
@@ -39,7 +39,7 @@ export const PRUT = {
   typ: 'prut', vReze: true, pred: 'pr', meno: 'prút', druhy: [['prut', 'prúty', 'Krov', 'prut']],
   platny(p) { if (!bod(p.a) || !bod(p.b) || ![p.za, p.zb].every(Number.isFinite) || Math.hypot(...odcitaj(p.b, p.a), p.zb - p.za) < 1 || !Array.isArray(p.s) || p.s.length !== 2 || !p.s.every(kladne)) return false; if (!Number.isFinite(p.u)) p.u = 0; p.ka = kon(p.ka); p.kb = kon(p.kb); return true; },
   body: p => [p.a, p.b],
-  otoc(p, uhol) { if (Math.hypot(...odcitaj(p.b, p.a)) < 1) p.u = ((p.u + uhol) % 180 + 180) % 180; }, zrkadli(p) { p.u = -p.u + 0; },
+  otoc(p, uhol) { if (Math.hypot(...odcitaj(p.b, p.a)) < 1) p.u = poluhol(p.u + uhol); }, zrkadli(p) { p.u = -p.u + 0; },
   dreva: (prvky, typy, podlazia, V) => { const hotove = V.slice(); return prvky.filter(p => p.typ === 'prut').map(p => { const pd = podlazia.find(x => x.id === p.pd) || podlazia[0], {A, B} = osPruta(p, pd), D = drevoPruta(p, pd, hotove), zaklad = {p, u: [1, 0], n: [0, 1], sirka: p.s[0]}; if (!D) return {...zaklad, chyba: 'Na prút medzi drevami nie je miesto.', dreva: []};
     const Lp = Math.hypot(B[0] - A[0], B[1] - A[1]), x = {...zaklad, u: D.u, n: D.n, tvar: {S: Lp < 1 ? [-p.s[0] / 2, p.s[0] / 2] : [0, Lp], H: [[0, A[2]], [Lp, B[2]]], z0: Math.min(A[2], B[2])}, dreva: [D.d]}; hotove.push(x); return x; }); },
 };

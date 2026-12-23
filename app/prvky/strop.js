@@ -8,7 +8,7 @@ import {vazniky} from '../model/vaznik.js';
 import {drevaModelu} from '../model/dreva.js';
 import {telesaModelu} from '../model/kolizie.js';
 import {rozsah} from '../model/podklad.js';
-import {plus, odcitaj, jednotkovy, kolmy, skalar, vektorovy, dlzka, plocha} from '../model/rovina.js';
+import {plus, odcitaj, jednotkovy, kolmy, skalar, vektorovy, dlzka, plocha, poluhol} from '../model/rovina.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), r = q => q.map(Math.round), kopia = q => JSON.parse(JSON.stringify(q)), stred = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], veta = t => t[0].toUpperCase() + t.slice(1) + '.';
 const obal = B => [0, 1].map(i => { const X = B.map(q => q[i]); return Math.max(...X) - Math.min(...X); }), rozmery = B => { const [w, v] = obal(B); return mm(w) + ' × ' + mm(v); };
@@ -56,7 +56,7 @@ function panelStropu(c, P, zmiesane) {
   return [cast(zmiesane || !jeden ? 'Stropy (' + P.length + ')' : 'Strop'), ...(jeden ? hlasenia(m, jeden) : []),
     seg('Smer stropníc', u === 0 || u === 90 ? String(u) : null, SMER.slice(1), v => daj(p => { p.u = +v; }), 'data-smer-stropu'), pole('Spodok nad stenou', sp(p => p.od || 0), 'mm', nepovinne('od'), {min: -1e4}), hodnota('Plocha', m2.toFixed(1).replace('.', ',') + ' m²'), ...(jeden && typ ? podlazieNadStropom(c, jeden, typ) : []),
     cast('Typ'), vyberTypu(m, tid, id => c.S.zmen(M => { if (id === '+') id = novyTyp(M, typ || typStropu(M.typy, P[0].tid)); vsetky(M, p => { p.tid = id; }); })), ...(typ ? castTypu(c.S, typ) : []),
-    ...(viac ? [pole('Uhol stropníc', u, '°', v => daj(p => { p.u = ((v % 180) + 180) % 180; }), {min: -360, max: 360}), pole('Posun rastra', sp(p => p.ro || 0) || null, 'mm', nepovinne('ro'), {prazdne: true, min: -5000, max: 5000, placeholder: '0'}), prepinac('Raster od druhého kraja', sp(p => !!p.rk), nepovinne('rk'))] : []), odkaz()];
+    ...(viac ? [pole('Uhol stropníc', u, '°', v => daj(p => { p.u = poluhol(v); }), {min: -360, max: 360}), pole('Posun rastra', sp(p => p.ro || 0) || null, 'mm', nepovinne('ro'), {prazdne: true, min: -5000, max: 5000, placeholder: '0'}), prepinac('Raster od druhého kraja', sp(p => !!p.rk), nepovinne('rk'))] : []), odkaz()];
 }
 export const STROP_UI = {
   typ: 'strop', nazov: 'Strop', panel: panelStropu,
@@ -90,7 +90,7 @@ function kotyKuKraju(p, S) {
 function doPola(p, K, m) {
   const V = vazniky(m.prvky, m.typy, m.podlazia).filter(x => x.tvar && x.p.pd === p.pd), kolmo = (x, n) => skalar(odcitaj(x.p.a, K), n); if (!V.length) return null;
   const {n, u} = V.reduce((a, b) => Math.abs(kolmo(b, b.n)) < Math.abs(kolmo(a, a.n)) ? b : a), R = V.filter(x => Math.abs(vektorovy(x.u, u)) < 0.02).map(x => kolmo(x, n)), l = Math.max(...R.filter(k => k <= 0)), q = Math.min(...R.filter(k => k > 0));
-  p.u = ((Math.atan2(u[1], u[0]) * 180 / Math.PI) % 180 + 180) % 180; if (Number.isFinite(l) && Number.isFinite(q)) p.a = r(plus(K, n, (l + q) / 2)); return ' · medzi väzníkmi';
+  p.u = poluhol(Math.atan2(u[1], u[0]) * 180 / Math.PI); if (Number.isFinite(l) && Number.isFinite(q)) p.a = r(plus(K, n, (l + q) / 2)); return ' · medzi väzníkmi';
 }
 function navrhOtvoru({m, o, pd, hl}, K) {
   const S = stropPod(m.prvky, pd.id, K), id = noveId(m.prvky, 'so'), p = {id, typ: 'otvorStropu', pd: pd.id, hl: hl.id, a: r(K), s: o.s.slice(), u: S ? (S.u + (o.otoc ? 90 : 0)) % 180 : 0, d: o.d}, kde = S ? '' : doPola(p, K, m);
