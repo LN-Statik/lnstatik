@@ -1,0 +1,28 @@
+// Okná s krížikom vpravo hore (Nastavenia, Správca projektu, Projekt, Prvky … Tlač): pod krížikom nie je posuvník ani text, krížik je v každom okne na tom istom mieste a obsah sa dá posunúť až na koniec – aj na nízkej obrazovke.
+//   23. 12. používateľ: „v nastaveniach X je v posuníku… to je chyba“. Spustenie: node test/okna.test.mjs
+import {skusobna} from './skusobna.mjs';
+import {valba} from './spoje-modely.mjs';
+let ok = 0; const zle = [], chk = (n, d, info) => { if (d) ok++; else { zle.push(n); console.log('ZLE · ' + n + ' → ' + JSON.stringify(info).slice(0, 900)); } };
+const S = await skusobna({model: valba(), sirka: 1400, vyska: 900}), {p, pockaj} = S;
+// v okne s krížikom: posuvníky (8 px pri pravom okraji posúvanej časti – skúšobný prehliadač ich nekreslí), texty pod krížikom, poloha krížika v okne, obsah za spodným okrajom
+const zmeraj = koren => p.evaluate(koren => { const O = document.querySelector(koren), x = O && O.querySelector('[aria-label="zavrieť"]'); if (!x) return null; const r = x.getBoundingClientRect(), okno = O.getBoundingClientRect(), cez = b => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top, posuvniky = [], texty = [];
+  for (const e of O.querySelectorAll('*')) { if (x.contains(e) || !e.offsetParent) continue; const c = getComputedStyle(e), b = e.getBoundingClientRect(); if (/auto|scroll/.test(c.overflowY) && e.scrollHeight > e.clientHeight + 1 && cez({left: b.right - 8, right: b.right, top: b.top, bottom: b.bottom})) posuvniky.push(e.className); for (const t of e.childNodes) if (t.nodeType === 3 && t.data.trim()) { const R = document.createRange(); R.selectNodeContents(t); if ([...R.getClientRects()].some(cez)) texty.push(t.data.trim().slice(0, 30)); } }
+  return {posuvniky, texty, kde: [Math.round(okno.right - r.right), Math.round(r.top - okno.top)].join(), vonku: okno.bottom > innerHeight + 1 || okno.right > innerWidth + 1 || okno.top < -1, sirsie: O.scrollWidth > O.clientWidth + 1}; }, koren);
+const kde = new Map(), okna = []; const over = async (meno, koren) => { const r = await zmeraj(koren); if (!r) return chk(meno + ': okno má krížik', false, koren); okna.push(meno); kde.set(meno, r.kde); chk(meno + ': pod krížikom nie je posuvník ani text', !r.posuvniky.length && !r.texty.length, r); chk(meno + ': okno sa zmestí na obrazovku', !r.vonku && !r.sirsie, r); };
+try {
+  for (const vyska of [900, 560]) { await p.setViewport({width: 1400, height: vyska}); await pockaj(200); const n = t => t + ' (' + vyska + ')';
+    // Nastavenia sú samostatná obrazovka; Zariadenia bez servera ukážu vetu, preto sa zoznam doplní
+    await p.evaluate(async () => { const {nastavenia} = await import('/app/obrazovky/nastavenia.js'), k = document.createElement('div'); k.id = 'skuska-ns'; k.style.cssText = 'position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#000'; document.body.append(k); window.__ns = nastavenia(k, {ja: {meno: 'Skúška'}, priZmene() {}, naZavri() {}}); });
+    for (const o of ['Vitajte', 'Zariadenia', 'Skratky']) { await p.$$eval('#skuska-ns .ns-nav button', (B, o) => B.find(b => b.textContent === o).click(), o); await pockaj(150); if (o === 'Zariadenia') await p.evaluate(() => { const T = document.querySelector('#skuska-ns .ns-obsah'); for (let i = 0; i < 14; i++) { const d = document.createElement('div'); d.className = 'ns-zar'; d.textContent = 'Zariadenie ' + i; T.append(d); } }); await over(n('Nastavenia – ' + o), '#skuska-ns .ns'); }
+    const posun = await p.evaluate(() => { const T = document.querySelector('#skuska-ns .ns-obsah'), H = document.querySelector('#skuska-ns h1'), y0 = H.getBoundingClientRect().top; T.scrollTop = 1e5; const L = T.lastElementChild.getBoundingClientRect(), b = T.getBoundingClientRect(); return {nadpis: H.getBoundingClientRect().top - y0, koniec: L.bottom - b.bottom, da: T.scrollHeight - T.clientHeight}; }); chk(n('Nastavenia – Skratky: nadpis stojí, zoznam sa posunie až na koniec'), posun.nadpis === 0 && posun.koniec <= 1 && (vyska > 600 || posun.da > 0), posun);
+    await p.evaluate(() => { window.__ns.zrus(); document.getElementById('skuska-ns').remove(); });
+    // okná z hornej lišty
+    for (const k of await p.$$eval('.zl [data-panel]', B => B.map(b => b.dataset.panel))) { await p.$eval(`.zl [data-panel="${k}"]`, b => b.click()); await pockaj(250); if (await p.$('.zpn')) { await over(n('okno ' + k), '.zpn'); await p.keyboard.press('Escape'); await pockaj(80); } if (await p.$('.zpn')) { await p.$eval('.zpn [aria-label="zavrieť"]', b => b.click()); await pockaj(80); } }
+    // Správca projektu: každá karta
+    await p.evaluate(async () => { const {spravca} = await import('/app/zakazka/spravca.js'), d = document.querySelector('.zp').parentElement; window.__sp = spravca(d, {projekt: {S: window.__P.S, subor: {name: 'Skúška.lns'}}, jeSpravca: true, naZavri() {}}); });
+    for (const k of await p.$$eval('[data-karta-sp]', B => B.map(b => b.dataset.kartaSp))) { await p.$eval(`[data-karta-sp="${k}"]`, b => b.click()); await pockaj(120); await over(n('Správca – ' + k), '.zpn-spravca'); }
+    await p.evaluate(() => window.__sp.zavri()); }
+  chk('prešli sa všetky okná', okna.length >= 24, okna); const K = [...kde.values()]; chk('krížik je v každom okne na tom istom mieste', K.every(k => k.split(',').every((v, i) => Math.abs(v - K[0].split(',')[i]) <= 2)), [...kde]);
+  chk('žiadna chyba v konzole', !S.chyby.filter(c => !/Failed to load|net::|404/.test(c)).length, S.chyby);
+} catch (e) { chk('postup dobehol', false, e.stack); } finally { await S.zavri(); }
+console.log(`OKNÁ: OK ${ok} · ZLE ${zle.length}`); process.exit(zle.length ? 1 : 0);

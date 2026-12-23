@@ -193,7 +193,6 @@ input::placeholder{color:#6E737B;font-weight:400}
 
 /* nastavenia (koliesko) */
 .ns{box-sizing:border-box;width:min(980px,100%);height:min(640px,calc(100vh - 150px));padding:30px;background:var(--karta2);color:var(--tx2);display:grid;grid-template-columns:190px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:28px}      /* pevná veľkosť pre všetky oddiely – nemení sa podľa obsahu */
-.ns-telo{min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:6px}
 .ns h1,.sp h1{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-.3px;color:var(--nad)}
 .ns h2{margin:22px 0 10px;font-size:13px;font-weight:600;color:#90979F}
 .ns-zavri{position:absolute;top:14px;right:14px;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:#8A9098;cursor:pointer}
@@ -209,8 +208,8 @@ input::placeholder{color:#6E737B;font-weight:400}
 .ns-prep i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#C9CED6;transition:transform .15s,background .15s}
 .ns-prep.on{background:var(--vino)}
 .ns-prep.on i{transform:translateX(18px);background:#fff}
-.ns-klaves{display:flex;align-items:center;gap:14px;min-height:34px;color:var(--tx2);font-size:13px}
-.ns-klaves kbd{min-width:132px;font-family:inherit;font-size:12px;font-weight:650;color:#ECEEF0}
+.ns-klaves{display:grid;grid-template-columns:180px minmax(0,1fr);align-items:center;gap:14px;min-height:34px;color:var(--tx2);font-size:13px}
+.ns-klaves kbd{font-family:inherit;font-size:12px;font-weight:650;color:#ECEEF0}
 .ns-text{margin:0 0 6px;color:var(--tx2)}
 .ns-tlmene{color:var(--tx4)}
 .ns-zar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'a c' 'b c';gap:2px 16px;align-items:center;padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(0,0,0,.25);margin-bottom:8px}
@@ -708,8 +707,11 @@ i.zpn-x{display:block}
 .sp{position:relative;height:100%;display:grid;grid-template-columns:190px minmax(0,1fr);gap:28px;padding:30px;box-sizing:border-box;color:var(--tx2)}
 .sp-nav{min-height:0}
 .sp-karty{display:flex;flex-direction:column;gap:2px;flex:1}
-.sp-telo{min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:6px}
+/* nadpis stojí, posúva sa len obsah pod ním: posuvník nejde popod krížik (23. 12. používateľ) – Nastavenia aj Správca */
+.sp-telo{min-height:0;display:flex;flex-direction:column}
+.sp-obsah,.ns-obsah{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:6px}
 .sp-obsah{display:flex;flex-direction:column}
+.sp-obsah > *{flex:none}
 .sp h3{margin:14px 0 8px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8A96A3}
 .sp-tab{border:1px solid rgba(255,255,255,.06);border-radius:12px;background:rgba(255,255,255,.02);overflow:hidden}
 .sp-r{display:grid;grid-template-columns:180px minmax(0,1fr);align-items:center;gap:16px;min-height:42px;padding:0 16px;border-top:1px solid rgba(255,255,255,.05)}
