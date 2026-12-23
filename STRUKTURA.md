@@ -97,6 +97,7 @@ app/
     miestoOtvoru.js         kam sa otvor zmestí a od čoho sa meria (roh, priečna stena, iný otvor)
     oplastenie.js           vrstvy steny podľa skladby alebo vlastného opláštenia: kam siahajú, m²
     dosky.js                OSB a preglejka v modeli: kde sú (stena, väzník, strop, strecha), kusy s číslami, sponky, súhrn
+    vyskaDosky.js           ako doska sadne na výšku steny: celá, skrátená alebo so stykom; výšky, pri ktorých ostane celá – KNOW-HOW
     kladenie.js             rozloženie dosiek na ploche (škáry, prvý styk, otvory, šikmé kraje) a sponky na dreve – KNOW-HOW
     rezanie.js              rezný plán: z koľkých dosiek sa kusy narežú, šikmé proti sebe, odrezky a výrezy – KNOW-HOW
     vykazDosiek.js          výkaz dosiek a lát celého projektu (Sklad)

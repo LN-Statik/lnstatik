@@ -11,7 +11,8 @@ import {smery} from '../model/miestoOtvoru.js';
 import {odcitaj, jednotkovy, dlzka, plus} from '../model/rovina.js';
 import {jadroTypu} from '../model/skladbyProjektu.js';
 import {riadokSkladby} from './ponukaSkladieb.js';
-import {castOplastenia} from './doskyPanel.js';
+import {castOplastenia, riadkyVysky} from './doskyPanel.js';
+import {plochyDosiek, ramDosky} from '../model/dosky.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK');
 let viac = false;      // rozbalené ďalšie nastavenia
@@ -43,7 +44,7 @@ export function nastrojDrevenej({S, K, Z, REF, naSkladbu}) {
 
 export function vyberDrevenych({S, K, REF, naRez, naUpravu, naSkladbu}, W, zmiesane) {
   const m = S.p.model, ids = new Set(W.map(w => w.id)), kazda = fn => S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(p => fn(p, M))), jedna = fn => S.zmen(M => fn(M.prvky, M.prvky.find(p => p.id === W[0].id), M)), sVyskou = v => S.zmen(M => drzOdkvap(M, () => M.prvky.filter(p => ids.has(p.id)).forEach(p => { p.v = v; })));
-  const tid = spolocne(W, w => w.tid), typ = tid && typSteny(m.typy, tid), kusov = m.prvky.filter(p => p.typ === 'stena' && p.tid === tid).length, X = ramy(m.prvky, m.typy, m.podlazia).filter(x => ids.has(x.p.id)), w = W.length === 1 ? W[0] : null, x = w && X[0], out = [cast(zmiesane || !w ? 'Drevené steny (' + W.length + ')' : 'Stena')];
+  const tid = spolocne(W, w => w.tid), typ = tid && typSteny(m.typy, tid), kusov = m.prvky.filter(p => p.typ === 'stena' && p.tid === tid).length, R = ramy(m.prvky, m.typy, m.podlazia), X = R.filter(x => ids.has(x.p.id)), w = W.length === 1 ? W[0] : null, x = w && X[0], out = [cast(zmiesane || !w ? 'Drevené steny (' + W.length + ')' : 'Stena')];
   for (const c of new Set(X.flatMap(q => q.chyby.filter(c => !c.info).map(c => (w ? '' : q.znacka + ': ') + c.t)))) out.push(h('div', {trieda: 'rp-kol'}, c[0].toUpperCase() + c.slice(1) + '.'));
   out.push(seg('Kreslí sa', spolocne(W, q => q.ref || 'os'), REF, v => kazda((p, M) => zmenLic(M.prvky, p, v))), pole('Výška', spolocne(W, q => q.v), 'mm', sVyskou));
   if (w) { const u = jednotkovy(odcitaj(w.b, w.a)), D = x ? deliaceMiesta(x) : [];
@@ -53,7 +54,8 @@ export function vyberDrevenych({S, K, REF, naRez, naUpravu, naSkladbu}, W, zmies
   out.push(cast(typ ? 'Typ · ' + kusov + ' ks' : 'Typ'), vyberTypuSteny(m, tid || undefined, zmen)); if (typ) out.push(...castTypu(S, typ)); out.push(odkazViac());
   if (typ && kusov > W.length) out.push(tlacidlo('Vybrať všetky – ' + typ.n, 'data-vsetky', () => K.vyber(m.prvky.filter(p => p.typ === 'stena' && p.tid === tid).map(p => p.id))));
   if (viac) out.push(...riadkyRastra(m, W, w, x, {kazda, jedna, K}), tlacidlo('Prečíslovať všetky steny', 'data-precislovat', () => S.zmen(M => ocislujSteny(M.prvky, M.typy, true))));
-  const op = k => { const v = spolocne(W, q => JSON.stringify(q.op && q.op[k] !== undefined ? q.op[k] : 0)); return v === null ? 'rozne' : v === '0' ? undefined : JSON.parse(v); }; out.push(...castOplastenia([['von', 'Zvonka', op('von')], ['dnu', 'Zvnútra', op('dnu')]], {skladba: true, vyska: W[0].v, zmen: (k, v) => kazda(p => { const o = {...p.op}; if (v === undefined) delete o[k]; else o[k] = v; if (Object.keys(o).length) p.op = o; else delete p.op; })}));
+  const D = typ && spolocne(W, q => q.v) != null ? X.flatMap(q => plochyDosiek(m, R, q.p.id)).map(q => q.v) : [], navyse = D.length && D.every(v => JSON.stringify([v.f, v.vod]) === JSON.stringify([D[0].f, D[0].vod])) ? riadkyVysky(ramDosky(W[0], typ), D[0], sVyskou) : [];      // ako dosky sadnú na výšku steny
+  const op = k => { const v = spolocne(W, q => JSON.stringify(q.op && q.op[k] !== undefined ? q.op[k] : 0)); return v === null ? 'rozne' : v === '0' ? undefined : JSON.parse(v); }; out.push(...castOplastenia([['von', 'Zvonka', op('von')], ['dnu', 'Zvnútra', op('dnu')]], {skladba: true, navyse, vyska: typ ? ramDosky(W[0], typ) : W[0].v, zmen: (k, v) => kazda(p => { const o = {...p.op}; if (v === undefined) delete o[k]; else o[k] = v; if (Object.keys(o).length) p.op = o; else delete p.op; })}));
   if (typ) out.push(...castSkladby(S, typ, naSkladbu)); return out.filter(Boolean);
 }
 // raster (od ktorého konca a o koľko posunutý), vonkajšia strana (značka a kóty sú zvonka, pohľad je zvnútra), rozdelenie na panely

@@ -1,8 +1,8 @@
 // Rozloženie dosiek (OSB, preglejka) na ploche s drevom pod ňou a ich prichytenie sponkami – rovnaké pre stenu, väzník, strop aj strechu. Počíta sa v rovine plochy (x vodorovne, y hore, mm).
 //   plocha = {obrysy: [vypuklý obrys…] (spolu jedna plocha – aj lichobezniky(obrys)), diery: [[x0, y0, x1, y1]…], od: [x, y] (kde je styk dosiek)}, format = {f: [šírka, dĺžka] (doska stojí), vod (leží, rady sú vystriedané o polovicu), skara} – rozmery v mm
-//   kus = {casti: [vypuklý obrys…], hrany: [[P, Q]…], r: [x0, y0, x1, y1], m2, cela (celá doska bez rezu), bunka: [stĺpec, rad]}; pás užší ako NAJUZSI sa nekladie (hrúbka dosky v rohu)
+//   kus = {casti: [vypuklý obrys…], hrany: [[P, Q]…], r: [x0, y0, x1, y1], m2, cela (celá doska bez rezu), bunka: [stĺpec, rad], roh: [x, y] (kde by doska začínala)}; škára je len medzi doskami, na kraji plochy nie je; pás užší ako NAJUZSI sa nekladie (hrúbka dosky v rohu)
 //   drevo = [{B: [[x, y]…]}] (kusy dreva pod plochou), sponky {okraj, pole (rozostupy), hrana (od okraja dosky)}: po okraji dosky na dreve hustejšie, na dreve uprostred dosky redšie; styk na spoločnom dreve má rad sponiek na každej doske.
-// Vlastník: tento súbor (KNOW-HOW, časom na server); z koľkých dosiek sa kusy narežú, počíta rezanie.js; zvonka lichobezniky(B), rozloz(plocha, format) → [kus…], zaciatok(plocha, format, krok rastra) → od, sponky(kus, drevo, sp) → {body: [[x, y, na okraji?]…], bez: [[P, Q]…] (okraj dosky, pod ktorým nie je drevo)}, tvarKusa(kus) → kľúč rovnakého kusa, SPONKY (predvolené).
+// Vlastník: tento súbor (KNOW-HOW, časom na server); z koľkých dosiek sa kusy narežú, počíta rezanie.js; zvonka lichobezniky(B), rozloz(plocha, format) → [kus…], zaciatok(plocha, format, krok rastra) → od, sponky(kus, drevo, sp) → {body: [[x, y, na okraji?]…], bez: [[P, Q]…] (okraj dosky, pod ktorým nie je drevo)}, tvarKusa(kus, {f, vod, skara}) → kľúč rovnakého kusa, rozmerKusa(kus, {f, vod, skara}) → [šírka, výška] (strana, ktorá sa nereže, má celý rozmer dosky), SPONKY (predvolené).
 import {orez, plocha, odcitaj, jednotkovy, vektorovy, skalar, dlzka} from './rovina.js';
 import {obrys} from './obrys.js';
 
@@ -37,8 +37,8 @@ function suvisle(C) { const out = []; let zvysok = C.slice(); while (zvysok.leng
 export function rozloz({obrysy, diery = [], od = [0, 0]}, {f, vod = false, skara = SKARA}) {
   const [w, h] = vod ? [f[1], f[0]] : f, g = skara / 2, M = obrysy.map(medze), [x0, y0, x1, y1] = [Math.min(...M.map(q => q[0])), Math.min(...M.map(q => q[1])), Math.max(...M.map(q => q[2])), Math.max(...M.map(q => q[3]))], out = [];
   for (let j = Math.floor((y0 - od[1] + E) / h); od[1] + j * h < y1 - E; j++) { const p = vod && Math.abs(j) % 2 ? w / 2 : 0;
-    for (let i = Math.floor((x0 - od[0] - p + E) / w); od[0] + p + i * w < x1 - E; i++) { const R = [od[0] + p + i * w + g, od[1] + j * h + g, od[0] + p + (i + 1) * w - g, od[1] + (j + 1) * h - g], C = obrysy.flatMap((B, k) => M[k][0] < R[2] && M[k][2] > R[0] && M[k][1] < R[3] && M[k][3] > R[1] ? [vPravouholniku(B, R)] : []).filter(B => B.length > 2 && Math.abs(plocha(B)) > 1).flatMap(B => bezDier(B, diery));
-      for (const G of suvisle(C)) { const r = medze(G.flat()), s = r[2] - r[0], v = r[3] - r[1]; if (Math.min(s, v) < NAJUZSI) continue; const m2 = G.reduce((a, B) => a + Math.abs(plocha(B)), 0) / 1e6; out.push({casti: G, hrany: obrys(G).flatMap(q => q.hrany), r, m2, cela: m2 * 1e6 > (w - skara) * (h - skara) - 100, bunka: [i, j]}); } } }
+    for (let i = Math.floor((x0 - od[0] - p + E) / w); od[0] + p + i * w < x1 - E; i++) { const X = od[0] + p + i * w, Y = od[1] + j * h, kraj = (v, o, zn) => Math.abs(v - o) < E ? v : v + zn * g, R = [kraj(X, x0, 1), kraj(Y, y0, 1), kraj(X + w, x1, -1), kraj(Y + h, y1, -1)], C = obrysy.flatMap((B, k) => M[k][0] < R[2] && M[k][2] > R[0] && M[k][1] < R[3] && M[k][3] > R[1] ? [vPravouholniku(B, R)] : []).filter(B => B.length > 2 && Math.abs(plocha(B)) > 1).flatMap(B => bezDier(B, diery));
+      for (const G of suvisle(C)) { const r = medze(G.flat()), s = r[2] - r[0], v = r[3] - r[1]; if (Math.min(s, v) < NAJUZSI) continue; const m2 = G.reduce((a, B) => a + Math.abs(plocha(B)), 0) / 1e6; out.push({casti: G, hrany: obrys(G).flatMap(q => q.hrany), r, m2, cela: m2 * 1e6 > (w - skara) * (h - skara) - 100, bunka: [i, j], roh: [X, Y]}); } } }
   return out;
 }
 
@@ -73,5 +73,11 @@ function nepodlozene(kus, O) {
   return out;
 }
 
+// rozmer na výkres a do výkazu: čo sa nereže, je celý rozmer dosky (škára je medzi doskami, nie odrezaná)
+export function rozmerKusa({r}, {f, vod = false, skara = SKARA}) { const cely = (v, d) => v > d - skara - 1 ? d : v, [w, h] = vod ? [f[1], f[0]] : f; return [cely(r[2] - r[0], w), cely(r[3] - r[1], h)]; }
 // rovnaké kusy: rozmer a tvar od ľavého dolného rohu
-export const tvarKusa = k => k.casti.length === 1 && k.casti[0].length === 4 && Math.abs(k.m2 * 1e6 - (k.r[2] - k.r[0]) * (k.r[3] - k.r[1])) < 100 ? Math.round(k.r[2] - k.r[0]) + '×' + Math.round(k.r[3] - k.r[1]) : JSON.stringify(k.hrany.map(h => h.map(q => [Math.round(q[0] - k.r[0]), Math.round(q[1] - k.r[1])]).sort((a, b) => a[0] - b[0] || a[1] - b[1])).sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || a[1][0] - b[1][0] || a[1][1] - b[1][1]));
+export function tvarKusa(k, F) {
+  const D = F.vod ? [F.f[1], F.f[0]] : F.f, R = rozmerKusa(k, F).map(Math.round); if (k.casti.length === 1 && k.casti[0].length === 4 && Math.abs(k.m2 * 1e6 - (k.r[2] - k.r[0]) * (k.r[3] - k.r[1])) < 100) return R.join('×');
+  const od = i => { const a = k.r[i], b = k.r[i + 2]; return R[i] === D[i] ? v => v - a < E ? 0 : b - v < E ? D[i] : Math.round(v - k.roh[i]) : v => Math.round(v - a); }, x = od(0), y = od(1);      // strana, ktorá sa nereže, od kraja dosky
+  return JSON.stringify(k.hrany.map(h => h.map(q => [x(q[0]), y(q[1])]).sort((a, b) => a[0] - b[0] || a[1] - b[1])).sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || a[1][0] - b[1][0] || a[1][1] - b[1][1]));
+}

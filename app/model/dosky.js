@@ -1,12 +1,14 @@
 // Opláštenie doskami (OSB, preglejka) v modeli: kde dosky sú, ako sa na plochu rozložia, čím sa prichytia a z koľkých sa narežú (23. 12. používateľ: „výkaz s nákresom, ktorá stena bude pokrytá OSB, koľko OSB, ako na to OSB, sponkovanie“, „kreslenie OSB chcem vedieť robiť aj na väzníky“).
 //   Odkiaľ sú: vrstva skladby steny, stropu a strechy (skladba.js), záklop typu stropu, alebo vlastné na jednej strane prvku: stena.op {von, dnu}, vaznik.op {l, p} (vľavo / vpravo od smeru a → b) = vrstva dosky | null (bez dosiek, aj keď ich skladba má).
-//   vrstva dosky = vrstva skladby {k: 'osb' | 'preglejka', m, t, g} a navyše f? [šírka, dĺžka] (chýba = 1 250 a najbližšia bežná dĺžka podľa výšky), vod? (dosky ležia), zac? (mm: prvý styk od kraja; chýba = sám), sp? [rozostup sponiek na okraji, v poli], skara?
+//   vrstva dosky = vrstva skladby {k: 'osb' | 'preglejka', m, t, g} a navyše f? [šírka, dĺžka] (chýba = 1 250 a bežná dĺžka podľa výšky; na stene podľa rámu – vyskaDosky.js), vod? (dosky ležia), zac? (mm: prvý styk od kraja; chýba = sám), sp? [rozostup sponiek na okraji, v poli], skara?
 //   plocha = {id (prvok), strana, druh: 'stena' | 'vaznik' | 'strop' | 'strecha', v (vrstva), nazov, ram {P, U, V, N} (rovina v priestore), k0, k1 (hrúbka po N), obrysy, diery, od, drevo [{B}] (v rovine), f, vod}
-// Vlastník: tento súbor (čistý výpočet); zvonka DOSKA(látka?, hrúbka?) → nová vrstva, platneOplastenie(prvok) (pri otvorení súboru), formatDosky(v, výška), poleVaznika(x) → obrys poľa väzníka, plochyDosiek(m, V, prvok?) → [plocha…], kusyPlochy(p) → [kus] (kladenie.js), sponkyPlochy(p) → [{body, bez}] po kusoch, sponkyVrstvy(v) → {okraj, pole, hrana}, suhrnDosiek(plochy) → [{k, t, n, f, dosiek, m2, sponiek, sp ([rozostup na okraji, v poli] | null = rôzne), kusy: [{cislo, s, v, m2, tvar: 'sikmy' | 'vyrez' | null, pocet, kde}], plan (rezanie.js), narez (kusy plánu) a cisla (ich čísla)}], cislaDosiek(plochy) → Map a cisloKusa(Map, p, kus) → číslo (rovnaké kusy majú rovnaké).
+// Vlastník: tento súbor (čistý výpočet); zvonka DOSKA(látka?, hrúbka?) → nová vrstva, platneOplastenie(prvok) (pri otvorení súboru), formatDosky(v, výška | rám steny), ramDosky(stena, typ) → rám pre vyskaDosky.js, poleVaznika(x) → obrys poľa väzníka, plochyDosiek(m, V, prvok?) → [plocha…], kusyPlochy(p) → [kus] (kladenie.js), sponkyPlochy(p) → [{body, bez}] po kusoch, sponkyVrstvy(v) → {okraj, pole, hrana}, suhrnDosiek(plochy) → [{k, t, n, f, dosiek, m2, sponiek, sp ([rozostup na okraji, v poli] | null = rôzne), kusy: [{cislo, s, v, m2, tvar: 'sikmy' | 'vyrez' | null, pocet, kde}], plan (rezanie.js), narez (kusy plánu) a cisla (ich čísla)}], cislaDosiek(plochy) → Map a cisloKusa(Map, p, kus) → číslo (rovnaké kusy majú rovnaké), rozmerDosky(p, kus) → [šírka, výška] na výkres, tvarDosky(p, kus) → kľúč rovnakého kusa.
 import {odcitaj, jednotkovy, skalar, vektorovy, plocha as plochaB, orez} from './rovina.js';
 import {vrstvaZ, strany, platnaVrstva} from './skladba.js';
 import {latka, jeKladena} from './latky.js';
-import {rozloz, zaciatok, sponky, lichobezniky, tvarKusa, SPONKY, SKARA} from './kladenie.js';
+import {rozloz, zaciatok, sponky, lichobezniky, tvarKusa, rozmerKusa, SPONKY, SKARA} from './kladenie.js';
+import {DLZKY, dlzkaDosky, radyDosiek} from './vyskaDosky.js';
+import {vyskaPrahu, vyskaVrchu} from './typSteny.js';
 import {rezPlan} from './rezanie.js';
 import {vrstvySteny} from './oplastenie.js';
 import {rozmerOtvoru, lokalne} from './strop.js';
@@ -15,8 +17,8 @@ import {najdiSkladbu} from './skladbyProjektu.js';
 import {pamat} from './pamat.js';
 
 export const DOSKA = (k = 'osb', t = 15) => ({...vrstvaZ(k), t});
-const DLZKY = [2500, 2800, 3000];      // bežné dĺžky dosiek so šírkou 1 250
-export const formatDosky = (v, vyska = 0) => v.f || [1250, DLZKY.find(d => d >= vyska - 1) || DLZKY[0]];
+export const formatDosky = (v, vyska = 0) => v.f || [1250, typeof vyska === 'object' ? dlzkaDosky(vyska) : DLZKY.find(d => d >= vyska - 1) || DLZKY[0]], ramDosky = (w, typ) => ({H: w.v, prah: vyskaPrahu(typ), vrch: vyskaVrchu(typ)});
+const skaraDosky = v => v.skara == null ? SKARA : v.skara;
 export const sponkyVrstvy = v => ({...SPONKY, ...(v.sp ? {okraj: v.sp[0], pole: v.sp[1]} : {})});
 const RAM_ZVISLY = (P, u, zn) => ({P, U: [u[0], u[1], 0], V: [0, 0, 1], N: [-u[1] * zn, u[0] * zn, 0]});
 
@@ -26,12 +28,12 @@ export function platneOplastenie(p) {
   if (Object.keys(o).length) p.op = o; else delete p.op;
 }
 // kde je prvý styk: zadaný od kraja plochy, inak najvýhodnejší na rastri dreva
-const zacni = (p, krok = 0) => { const x0 = Math.min(...p.obrysy.flat().map(q => q[0])); p.od = p.v.zac != null ? [x0 + p.v.zac, p.od[1]] : razZ(JSON.stringify([p.obrysy, p.diery, p.od, p.f, p.vod, krok]), () => zaciatok(p, {f: p.f, vod: p.vod, skara: p.v.skara == null ? SKARA : p.v.skara}, krok)); return p; };
+const zacni = (p, krok = 0) => { const x0 = Math.min(...p.obrysy.flat().map(q => q[0])); p.od = p.v.zac != null ? [x0 + p.v.zac, p.od[1]] : razZ(JSON.stringify([p.obrysy, p.diery, p.od, p.f, p.vod, krok]), () => zaciatok(p, {f: p.f, vod: p.vod, skara: skaraDosky(p.v)}, krok)); return p; };
 // v rohu dosky prekryjú aj koniec susednej steny – jej krajná stojka je drevo, na ktoré sa prichytia
 function stenyDosiek(m, V, x) {
   const w = x.p, u = jednotkovy(odcitaj(w.b, w.a)), {z0} = x.tvar, r0 = x.raster.length ? x.raster[0] - x.smer * x.typ.roz : x.tvar.S[0], drevo = x.dreva.map(d => ({B: d.B.map(([s, z]) => [s, z - z0])}));
-  return vrstvySteny(x, V, (m.zadanie || {}).skladby).filter(q => jeKladena(q.v.k)).map(q => { const [a, b] = [Math.min(...q.Sd), Math.max(...q.Sd)], roh = [[a, x.tvar.S[0]], [x.tvar.S[1], b]].filter(([c, d]) => d - c > 1).map(([c, d]) => ({B: [[c, 0], [d, 0], [d, w.v], [c, w.v]]})), useky = q.medzery.reduce((U, [p, r]) => U.flatMap(([c, d]) => r <= c || p >= d ? [[c, d]] : [[c, p], [r, d]]), [[a, b]]).filter(([c, d]) => d - c > 1);
-    return zacni({id: w.id, strana: q.strana, druh: 'stena', v: q.v, nazov: x.znacka, ram: RAM_ZVISLY([...w.a, z0], u, q.zn), k0: q.d0, k1: q.d1, obrysy: useky.map(([c, d]) => [[c, 0], [d, 0], [d, w.v], [c, w.v]]), diery: (w.otvory || []).map(o => [o.s, o.p, o.s + o.w, o.p + o.h]), od: [r0, 0], drevo: [...drevo, ...roh], f: formatDosky(q.v, w.v), vod: !!q.v.vod}, x.typ.roz); });
+  return vrstvySteny(x, V, (m.zadanie || {}).skladby).filter(q => jeKladena(q.v.k)).map(q => { const [a, b] = [Math.min(...q.Sd), Math.max(...q.Sd)], roh = [[a, x.tvar.S[0]], [x.tvar.S[1], b]].filter(([c, d]) => d - c > 1).map(([c, d]) => ({B: [[c, 0], [d, 0], [d, w.v], [c, w.v]]})), useky = q.medzery.reduce((U, [p, r]) => U.flatMap(([c, d]) => r <= c || p >= d ? [[c, d]] : [[c, p], [r, d]]), [[a, b]]).filter(([c, d]) => d - c > 1), ram = ramDosky(w, x.typ), f = formatDosky(q.v, ram), R = radyDosiek(ram, q.v.vod ? f[0] : f[1]);      // dosky siahajú od R.od po R.po
+    return zacni({id: w.id, strana: q.strana, druh: 'stena', v: q.v, nazov: x.znacka, ram: RAM_ZVISLY([...w.a, z0], u, q.zn), k0: q.d0, k1: q.d1, obrysy: useky.map(([c, d]) => [[c, R.od], [d, R.od], [d, R.po], [c, R.po]]), diery: (w.otvory || []).map(o => [o.s, o.p, o.s + o.w, o.p + o.h]), od: [r0, R.od], drevo: [...drevo, ...roh], f, vod: !!q.v.vod}, x.typ.roz); });
 }
 // pole väzníka (po čiare, nad spodkom): medzi vrchom horného a spodkom dolného pásu tam, kde sú oba
 export function poleVaznika({tvar: t}) {
@@ -65,16 +67,18 @@ export function plochyDosiek(m, V, prvok = null) {
 
 // výsledok závisí len od plochy a dosky – pri kreslení inde sa nepočíta znova
 const razK = pamat(600), razS = pamat(600), razZ = pamat(600), vstup = p => JSON.stringify([p.obrysy, p.diery, p.od, p.f, p.vod, p.v.skara]);
-export const kusyPlochy = p => razK(vstup(p), () => rozloz(p, {f: p.f, vod: p.vod, skara: p.v.skara == null ? SKARA : p.v.skara}));
+export const kusyPlochy = p => razK(vstup(p), () => rozloz(p, {f: p.f, vod: p.vod, skara: skaraDosky(p.v)}));
 export const sponkyPlochy = p => razS(vstup(p) + JSON.stringify([p.drevo, p.v.sp]), () => kusyPlochy(p).map(k => sponky(k, p.drevo, sponkyVrstvy(p.v))));
 
-const klucLatky = p => [p.v.k, p.v.t, p.f.join('×')].join('|'), klucKusa = (p, k) => klucLatky(p) + '|' + (p.vod ? 'v' : '') + tvarKusa(k);
+export const rozmerDosky = (p, k) => rozmerKusa(k, {f: p.f, vod: p.vod, skara: skaraDosky(p.v)});
+export const tvarDosky = (p, k) => tvarKusa(k, {f: p.f, vod: p.vod, skara: skaraDosky(p.v)});      // kľúč rovnakého kusa
+const klucLatky = p => [p.v.k, p.v.t, p.f.join('×')].join('|'), klucKusa = (p, k) => klucLatky(p) + '|' + (p.vod ? 'v' : '') + tvarDosky(p, k);
 export function cislaDosiek(plochy) { const M = new Map(); for (const p of plochy) for (const k of kusyPlochy(p)) { const kl = klucKusa(p, k); if (!M.has(kl)) M.set(kl, M.size + 1); } return M; }
 export const cisloKusa = (C, p, k) => C.get(klucKusa(p, k));
 // spolu za projekt po druhoch dosky: koľko celých dosiek treba (z plánu rezania), kusy s číslami, sponky
 export function suhrnDosiek(plochy) {
   const naopak = ([x, y]) => [y, x];
-  const G = new Map(), C = cislaDosiek(plochy); for (const p of plochy) { const kl = klucLatky(p), q = G.get(kl) || G.set(kl, {k: p.v.k, n: p.v.m || latka(p.v.k).n, t: p.v.t, f: p.f, m2: 0, sponiek: 0, sp: new Set(), L: [], C: [], kusy: new Map()}).get(kl), {okraj, pole} = sponkyVrstvy(p.v); q.sp.add(okraj + '|' + pole); q.m2 += plochaPlochy(p); kusyPlochy(p).forEach((k, i) => { q.sponiek += sponkyPlochy(p)[i].body.length; q.L.push({k, vod: p.vod}); const c = cisloKusa(C, p, k); q.C.push(c); const z = q.kusy.get(c) || q.kusy.set(c, {cislo: c, s: k.r[2] - k.r[0], v: k.r[3] - k.r[1], m2: k.m2, tvar: k.hrany.some(([a, b]) => Math.abs(a[0] - b[0]) > 1 && Math.abs(a[1] - b[1]) > 1) ? 'sikmy' : tvarKusa(k).startsWith('[') ? 'vyrez' : null, pocet: 0, kde: new Set()}).get(c); z.pocet++; z.kde.add(p.nazov); }); }
+  const G = new Map(), C = cislaDosiek(plochy); for (const p of plochy) { const kl = klucLatky(p), q = G.get(kl) || G.set(kl, {k: p.v.k, n: p.v.m || latka(p.v.k).n, t: p.v.t, f: p.f, m2: 0, sponiek: 0, sp: new Set(), L: [], C: [], kusy: new Map()}).get(kl), {okraj, pole} = sponkyVrstvy(p.v); q.sp.add(okraj + '|' + pole); q.m2 += plochaPlochy(p); kusyPlochy(p).forEach((k, i) => { q.sponiek += sponkyPlochy(p)[i].body.length; q.L.push({k, vod: p.vod}); const c = cisloKusa(C, p, k), rozmer = rozmerDosky(p, k); q.C.push(c); const z = q.kusy.get(c) || q.kusy.set(c, {cislo: c, s: rozmer[0], v: rozmer[1], m2: k.m2, tvar: k.hrany.some(([a, b]) => Math.abs(a[0] - b[0]) > 1 && Math.abs(a[1] - b[1]) > 1) ? 'sikmy' : tvarDosky(p, k).startsWith('[') ? 'vyrez' : null, pocet: 0, kde: new Set()}).get(c); z.pocet++; z.kde.add(p.nazov); }); }
   return [...G.values()].map(q => { const zvislo = q.L.map(({k, vod}) => vod ? {...k, r: [k.r[1], k.r[0], k.r[3], k.r[2]], casti: k.casti.map(B => B.map(naopak)), hrany: k.hrany.map(h => h.map(naopak))} : k), plan = rezPlan(zvislo, q.f); return {k: q.k, n: q.n, t: q.t, f: q.f, m2: q.m2, sponiek: q.sponiek, sp: q.sp.size === 1 ? [...q.sp][0].split('|').map(Number) : null, dosiek: plan.length, plan, narez: zvislo, cisla: q.C, kusy: [...q.kusy.values()].map(z => ({...z, kde: [...z.kde]}))}; });
 }
 // m² plochy bez otvorov (škáry medzi doskami sa neodrátajú)
