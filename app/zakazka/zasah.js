@@ -1,15 +1,18 @@
 // Čo je na obrazovke pod kurzorom a vo výberovom okne (px) – kresba podľa vzdialenosti od čiary, okno podľa obrysov prvkov (v 3D podľa ich telies).
-// Vlastník: tento súbor; zvonka zasah({SC, S, Z, m3, plocha}) → {kresbaPod(ev) → id | null, prvkyVOkne([x0, y0, x1, y1], dotyk) → [id…]}.
+// Vlastník: tento súbor; zvonka zasah({SC, S, Z, m3, plocha, vybrane}) → {prvokPod(ev) → id | null (kresba, potom telesá), telesoPod(ev) → id | null, prvkyVOkne([x0, y0, x1, y1], dotyk) → [id…]}.
 import * as THREE from '../vendor/three.module.min.js';
 import {jeKresba, druhKresby, ciaryKresby} from '../model/kresba.js';
 import {telesaStien} from '../model/steny.js';
-import {plochyStrechy} from '../model/strecha.js';
+import {plochyStrechy, jePlocha, rozlozPlochu} from '../model/strecha.js';
+import {jePom, rozlozId} from '../model/pomurnica.js';
+import {jeOtvor} from '../model/otvory.js';
+import {drevoPod} from './kreslenieKrovu.js';
 import {podorys, JE_KROV} from '../model/dreva.js';
 import {PRVKY} from '../model/prvky.js';
 
 const M = 0.001, PRICHYT_PX = 10;
 
-export function zasah({SC, S, Z, m3, plocha}) {
+export function zasah({SC, S, Z, m3, plocha, vybrane}) {
   const v3 = ([x, y], z) => new THREE.Vector3(x * M, y * M, z * M), pdId = id => S.p.model.podlazia.find(x => x.id === id) || S.p.model.podlazia[0];
   // kresba pod kurzorom: najbližšia čiara do PRICHYT_PX na obrazovke
   function kresbaPod(ev) {
@@ -19,6 +22,18 @@ export function zasah({SC, S, Z, m3, plocha}) {
       for (let i = 0; i < O.length - (zav ? 0 : 1); i++) { const a = O[i], b = O[(i + 1) % O.length], e = [b[0] - a[0], b[1] - a[1]], L2 = e[0] * e[0] + e[1] * e[1] || 1, t = Math.max(0, Math.min(1, ((mx - a[0]) * e[0] + (my - a[1]) * e[1]) / L2)), d = Math.hypot(mx - a[0] - e[0] * t, my - a[1] - e[1] * t);
         if (d < naj) { naj = d; id = p.id; } } } }
     return id;
+  }
+  // v 2D má stena prednosť pred priesvitnou strechou nad ňou. Pomúrnica (vo vrchu steny): v 3D má prednosť pred stenou;
+  // v 2D leží v strede steny – klik vyberie stenu, ďalší klik na tú istú (jedinú vybratú) stenu vyberie jej pomúrnicu
+  // drevo krovu je v pôdoryse úzke – chytí sa aj kúsok vedľa; v 3D má drevo prednosť pred strešnou rovinou nad ním
+  function telesoPod(ev) {
+    const L = SC.zasahy(ev, m3.objekty()).map(x => ({...x.object.userData, d: x.distance})), v2d = SC.aktualnyPohlad() === '2d', r = plocha.getBoundingClientRect(), kus = L.find(x => !x.strecha), dreva = m3.krov().filter(x => x.tvar && Z.vybratelny(x.p, x.p.typ)), jediny = vybrane.size === 1 ? [...vybrane][0] : null;
+    if (kus && (jeOtvor(kus.id) || dreva.some(x => x.p.id === kus.id))) return kus.id;      // okno a dvere sú na stene navrchu
+    if (v2d) { const id = drevoPod(dreva, [ev.clientX - r.left, ev.clientY - r.top], (q, z) => SC.naObrazovku(v3(q, z))); if (id) return id; }
+    const x = v2d && (L.find(q => !q.strecha && !jePom(q.id)) || L.find(q => q.pod)) || L[0]; if (!x) return null;
+    const pom = L.find(q => jePom(q.id) && q.d <= x.d + 0.01); if (pom && (!v2d || jediny === rozlozId(pom.id).stena)) return pom.id; if (!jePlocha(x.id)) return x.id;
+    // plocha strechy: prvý klik vyberie strechu, ďalší klik na tú istú (jedinú vybratú) strechu alebo jej plochu vyberie plochu (21. 12. používateľ)
+    const s = rozlozPlochu(x.id).strecha; return jediny && (jediny === s || jePlocha(jediny) && rozlozPlochu(jediny).strecha === s) ? x.id : s;
   }
   // obrysy prvkov na obrazovke (px) – len tie, ktoré sa dajú vybrať
   function prvkyVOkne(R, dotyk) {
@@ -51,5 +66,5 @@ export function zasah({SC, S, Z, m3, plocha}) {
     const RB = [[R[0], R[1]], [R[2], R[1]], [R[2], R[3]], [R[0], R[3]]], osi = [[1, 0], [0, 1]].concat(B.map((p, i) => { const q = B[(i + 1) % B.length]; return [q[1] - p[1], p[0] - q[0]]; }));
     return osi.every(([ax, ay]) => { const pr = P => P.map(([x, y]) => x * ax + y * ay), a = pr(B), b = pr(RB); return Math.max(...a) >= Math.min(...b) && Math.max(...b) >= Math.min(...a); });
   }
-  return {kresbaPod, prvkyVOkne};
+  return {prvokPod: ev => kresbaPod(ev) || telesoPod(ev), telesoPod, prvkyVOkne};
 }

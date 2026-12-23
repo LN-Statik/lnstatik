@@ -86,4 +86,5 @@ export const ZNACKY = {
 };
 export const UCHOP = {bod: kruh(2.5, '#16181B', '#C9D1DC'), stred: kruh(2, '#16181B', 'rgba(201,209,220,0.55)'),      // stred hrany: o kúsok menší a tlmenejší ako roh (21. 12. používateľ: „jemne rozlíšiť bodky v rohoch“)
   nad: kruh(4, 'rgba(201,209,220,0.45)', '#FFFFFF'),
-  lic: farbaCiary({color: 0xB03A48, transparent: true, depthTest: false, depthWrite: false, toneMapped: false})};
+  lic: farbaCiary({color: 0xB03A48, transparent: true, depthTest: false, depthWrite: false, toneMapped: false}),
+  sipka: new THREE.MeshBasicMaterial({color: 0xE5484D, transparent: true, opacity: 0.9, depthTest: false, toneMapped: false, side: THREE.DoubleSide})};      // plná šípka v rohu stien (22. 12. používateľ: „krajšie“)

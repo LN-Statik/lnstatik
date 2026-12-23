@@ -1,4 +1,4 @@
-// Strop a otvor v strope na obrazovke. Strop: dva protiľahlé rohy (šírka, Tab, výška = presný rozmer) alebo klikaný obrys; smer stropníc je najprv kratšia strana. Otvor: jeden klik = stred (Tab ho otočí o 90°); mimo stropu je to výlez, ktorý si sadne do poľa medzi väzníky.
+// Strop a otvor v strope na obrazovke. Strop: klik dovnútra domu (celý dom), dva protiľahlé rohy (šírka, Tab, výška = presný rozmer) alebo klikaný obrys; smer stropníc je najprv kratšia strana. Otvor: jeden klik = stred (Tab ho otočí o 90°); mimo stropu je to výlez, ktorý si sadne do poľa medzi väzníky.
 // Vlastník: tento súbor; model: app/model/strop.js. Zvonka STROP_UI, OTVOR_STROPU_UI.
 import {h} from '../spolocne/ui.js';
 import {noveId} from '../projekt/model.js';
@@ -63,7 +63,7 @@ export const STROP_UI = {
   nastroje: {strop: {
     moznosti: {tid: 'ST1', sposob: 'obdl', smer: 'kratsia'}, bezCiary: o => o.sposob === 'obdl', obdlznik: o => o.sposob === 'obdl', vyska: c => c.pd.z + c.pd.h, panel: panelNastroja,
     navrh(c, body, K) {
-      if (c.o.sposob === 'obdl') { const a = body[0]; return a ? navrhStropu(c, [a, [K[0], a[1]], K, [a[0], K[1]]], true) : null; }
+      if (c.o.sposob === 'obdl') { const a = body[0], dom = !a && c.dom(); return a ? navrhStropu(c, [a, [K[0], a[1]], K, [a[0], K[1]]], true) : dom ? navrhStropu(c, dom, true) : null; }
       const konci = body.length > 2 && dlzka(odcitaj(K, body[0])) < 1, B = konci ? body : body.concat([K]); return B.length < 3 ? null : navrhStropu(c, B, konci);
     },
     enter: (c, body) => c.o.sposob === 'obrys' && body.length > 2 ? navrhStropu(c, body, true) : null,
