@@ -19,7 +19,7 @@ import {kresliStrechy} from './strecha3d.js';
 import {kresliOplastenie} from './oplastenie3d.js';
 import {kresliKresbu} from './kresba3d.js';
 import {kresliPopisy} from './popisy3d.js';
-import {kresliSpoje, znackyNaPloche, POLOMER} from '../spoje/plocha.js';
+import {kresliSpoje, znackyNaPloche, rozmiestniCisla, miestoZnaciek} from '../spoje/plocha.js';
 
 export function model3d(SC, S, Z, SP = null) {
   S = S.plocha || S;      // zmena výkresov sa plochy netýka
@@ -32,11 +32,11 @@ export function model3d(SC, S, Z, SP = null) {
     if (!c) { c = mat.clone(); c.transparent = true; c.opacity = (mat.opacity == null ? 1 : mat.opacity) * (1 - pr / 100); c.depthWrite = false; KOPIE.set(k, c); } return c; };
   // telesá, drevá, prieniky a miesta značiek sa počítajú len pri zmene modelu alebo náhľadu, nie pri každom pohybe kurzora
   let vypocet = null, zaklad = null;      // zaklad = výpočet samotného modelu (návrat z náhľadu ho nepočíta znova)
-  const spocitaj = (prvky, typy) => { const zPod = id => podlazie(id).z, telesa = telesaModelu(prvky, zPod), murivo = telesaMuriva(prvky, zPod), V = drevaModelu(prvky, typy, S.p.model.podlazia); let znacky = null, kluc = ''; return {telesa, murivo, V, kol: new Set(Z.st.kolizie ? kolizieTelies(telesa, V).flatMap(k => [k.a, k.b]) : []), znacky: spoje => { const k = spoje.body.join(); if (!znacky || k !== kluc) { kluc = k; znacky = miestaZnaciek(V, spoje); } return znacky; }}; };
+  const spocitaj = (prvky, typy) => { const zPod = id => podlazie(id).z, telesa = telesaModelu(prvky, zPod), murivo = telesaMuriva(prvky, zPod), V = drevaModelu(prvky, typy, S.p.model.podlazia); let znacky = null, kluc = ''; return {telesa, murivo, V, kol: new Set(Z.st.kolizie ? kolizieTelies(telesa, V).flatMap(k => [k.a, k.b]) : []), znacky: spoje => { const k = JSON.stringify([spoje.body, spoje.cisla]); if (!znacky || k !== kluc) { kluc = k; znacky = miestaZnaciek(V, spoje); } return znacky; }}; };
   const vypocetModelu = () => zaklad || (zaklad = spocitaj(S.p.model.prvky, S.p.model.typy)), pocitaj = () => vypocet || (vypocet = docasneP ? spocitaj(docasneP, docasneT || S.p.model.typy) : vypocetModelu());
   function prestav() {
     skupina.clear(); vybratelne = []; tvary.zacni(); const m = S.p.model, {telesa, murivo, V, kol, znacky} = pocitaj(), prieh = p => (m.hladiny.find(y => y.id === p.hl) || m.hladiny[0] || {}).prieh || 0;
-    const L = SP ? znackyNaPloche(SP, Z) : [], spojeNa = {body: L.filter(q => q.id && q.stav !== 'bledy').map(q => [q.x, q.y]), r: POLOMER};      // položené značky spojov (cez ne sa popisy nepíšu)
+    const L = SP ? znackyNaPloche(SP, Z) : []; if (Z.st.pohlad === '2d') rozmiestniCisla(SP, L, V); const spojeNa = miestoZnaciek(L.filter(q => q.id && q.stav !== 'bledy'));      // položené značky spojov (cez ne sa popisy nepíšu)
     const c = {prvky: docasneP || m.prvky, V, telesa, murivo, spojeNa, znacky: () => znacky(spojeNa), podlazia: m.podlazia, rezivo: m.rezivo, skladby: m.zadanie && m.zadanie.skladby, pohlad: Z.st.pohlad, viditelny: Z.viditelny, vyber: id => vybrane.has(id) || !bledo && zvyrazni.has(id), bledy: id => bledo && zvyrazni.has(id), zle: id => kol.has(id), nad: id => nad.has(id), spoje: SP && {SP, L, nahlad}, MAT, HRANA, daj: tvary.daj, popisy: [],
       pd: podlazie, z: w => podlazie(w.pd).z, rozsah: w => rozsahRamu(w, telesa.find(k => k.id === w.id).B), prieh, priesvitny, objekt: o => skupina.add(o),
       // tvar prvku p (druh = čo sa dá skryť alebo zamknúť): plocha, ktorá sa dá vybrať, a jej hrany; pod = v pôdoryse klik prepadne na to pod ním, strecha = plocha, na ktorú sa dá kresliť

@@ -1,6 +1,6 @@
 // Značky detailov: jeden zdroj tvaru pre ľavý stĺpec, pôdorys, výkres aj výpis. Tvar = čím sa spája, farba = skupina, výplň = výška (obrys hore · plná dole · spodná polovica dole aj hore).
-//   Kreslí sa v štvorci 20 × 20 (stred 10, 10; y dole); v pôdoryse sa hore značky otočí po smere svojho dreva. Dva použité detaily s rovnakou značkou rozlíši malé číslo.
-// Vlastník: tento súbor (čisté údaje a výpočty, bez stránky); zvonka CISLO_FARBA, CISLO_SIRKA, znacka(detail, číslo?) → {farba, plochy: [[bod…]…] (výplň), kryt (jej nepriehľadnosť), obrysy: [[bod…]…] (uzavreté), ciary: [[bod…]…], sirka, cislo?: [[bod…]…]}, cesty(z) → [{d, fill, kryt, stroke, w}] pre SVG, rozlis(detaily) → Map(kod → číslo | '').
+//   Kreslí sa v štvorci 20 × 20 (stred 10, 10; y dole); v pôdoryse sa hore značky otočí po smere svojho dreva. Dva použité detaily s rovnakou značkou rozlíši malé číslo: na ikone v jej rohu, v pôdoryse vedľa nej na jednom z miest okolo (ktoré je voľné, nájde polohy.js).
+// Vlastník: tento súbor (čisté údaje a výpočty, bez stránky); zvonka CISLO_FARBA, CISLO_SIRKA, znacka(detail, číslo?, miesto čísla okolo?) → {farba, plochy: [[bod…]…] (výplň), kryt (jej nepriehľadnosť), obrysy: [[bod…]…] (uzavreté), ciary: [[bod…]…], sirka, cislo?: [[bod…]…]}, cesty(z) → [{d, fill, kryt, stroke, w}] pre SVG, rozlis(detaily) → Map(kod → číslo | ''), dosahZnacky(detail) → polomer značky od stredu, rozmerCisla(číslo) → [šírka, výška], MIEST a stredCisla(miesto, [w, h], polomer) → stred čísla od stredu značky (y hore) – všetko v tej istej miere.
 import {orez} from '../model/rovina.js';
 
 export const CISLO_FARBA = '#E8EEF5', CISLO_SIRKA = 1.2;
@@ -21,11 +21,19 @@ function tvar(d) {
 const CISLICE = {0: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]], 1: [[[0.1, 0.25], [0.6, 0], [0.6, 1]]], 2: [[[0, 0], [1, 0], [1, 0.5], [0, 0.5], [0, 1], [1, 1]]], 3: [[[0, 0], [1, 0], [1, 1], [0, 1]], [[0.3, 0.5], [1, 0.5]]], 4: [[[0, 0], [0, 0.55], [1, 0.55]], [[1, 0], [1, 1]]], 5: [[[1, 0], [0, 0], [0, 0.5], [1, 0.5], [1, 1], [0, 1]]],
   6: [[[1, 0], [0, 0], [0, 1], [1, 1], [1, 0.5], [0, 0.5]]], 7: [[[0, 0], [1, 0], [0.4, 1]]], 8: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], [[0, 0.5], [1, 0.5]]], 9: [[[1, 0.5], [0, 0.5], [0, 0], [1, 0], [1, 1], [0, 1]]]};
 const CISLO = {s: 3.2, v: 5.4, medzera: 1.5, x: 19.6, y: 14.2};      // šírka, výška, medzera; pravý okraj a vrch čísla
-const cislice = t => [...t].flatMap((c, i) => CISLICE[c].map(B => B.map(([x, y]) => [CISLO.x - (t.length - i) * CISLO.s - (t.length - 1 - i) * CISLO.medzera + x * CISLO.s, CISLO.y + y * CISLO.v])));
-export function znacka(d, cislo = '') {
-  const t = TVARY[tvar(d)], v = d.v || '', plne = v === 'd' ? t.o : v === 'hd' ? t.o.map(B => orez(B, 0, -1, 10)).filter(B => B.length > 2) : [];
-  return {farba: FARBY[d.kod[0]] || FARBY.I, plochy: [...plne, ...(t.b || [])], kryt: d.kod[0] === 'D' ? 0.45 : 1, obrysy: t.o, ciary: t.c, sirka: t.w || (t.c.length ? 1.5 : 1.8), ...(cislo ? {cislo: cislice(cislo)} : {})};
+export const rozmerCisla = t => [t.length * CISLO.s + (t.length - 1) * CISLO.medzera, CISLO.v];
+const cislice = (t, [x0, y0]) => [...t].flatMap((c, i) => CISLICE[c].map(B => B.map(([x, y]) => [x0 + i * (CISLO.s + CISLO.medzera) + x * CISLO.s, y0 + y * CISLO.v])));
+// miesta čísla okolo značky (°): najprv vpravo dole, potom ostatné rohy, strany a medzi nimi; číslo sa značky dotýka
+const OKOLO = [-45, 45, -135, 135, 0, 180, -90, 90, -22.5, 22.5, -157.5, 157.5, -67.5, 67.5, -112.5, 112.5]; export const MIEST = OKOLO.length;
+export function stredCisla(kam, [w, h], r) {
+  const f = OKOLO[kam] * Math.PI / 180, c = Math.cos(f), s = Math.sin(f); let od = 0, po = r + w + h; for (let i = 0; i < 24; i++) { const t = (od + po) / 2; if (Math.hypot(Math.max(0, Math.abs(t * c) - w / 2), Math.max(0, Math.abs(t * s) - h / 2)) < r) od = t; else po = t; } return [po * c, po * s];
 }
+export function dosahZnacky(d) { const t = TVARY[tvar(d)]; return Math.max(...[...t.o, ...t.c, ...(t.b || [])].flat().map(([x, y]) => Math.hypot(x - 10, y - 10))) + (t.w || 1.8) / 2; }
+export function znacka(d, cislo = '', kam = null) {
+  const t = TVARY[tvar(d)], v = d.v || '', plne = v === 'd' ? t.o : v === 'hd' ? t.o.map(B => orez(B, 0, -1, 10)).filter(B => B.length > 2) : [];
+  return {farba: FARBY[d.kod[0]] || FARBY.I, plochy: [...plne, ...(t.b || [])], kryt: d.kod[0] === 'D' ? 0.45 : 1, obrysy: t.o, ciary: t.c, sirka: t.w || (t.c.length ? 1.5 : 1.8), ...(cislo ? {cislo: cislice(cislo, rohCisla(d, cislo, kam))} : {})};
+}
+function rohCisla(d, cislo, kam) { const [w, h] = rozmerCisla(cislo); if (kam == null) return [CISLO.x - w, CISLO.y]; const [x, y] = stredCisla(kam, [w, h], dosahZnacky(d)); return [10 + x - w / 2, 10 - y - h / 2]; }      // ľavý horný roh čísla (y dole)
 const cesta = (B, z) => B.map((p, i) => (i ? 'L' : 'M') + p.map(v => +v.toFixed(2)).join(' ')).join('') + (z ? 'z' : '');
 export function cesty(z) { const out = []; if (z.plochy.length) out.push({d: z.plochy.map(B => cesta(B, true)).join(''), fill: z.farba, kryt: z.kryt, stroke: 'none', w: 0}); if (z.obrysy.length) out.push({d: z.obrysy.map(B => cesta(B, true)).join(''), fill: 'none', kryt: 1, stroke: z.farba, w: 1.8}); if (z.ciary.length) out.push({d: z.ciary.map(B => cesta(B, false)).join(''), fill: 'none', kryt: 1, stroke: z.farba, w: z.sirka}); if (z.cislo) out.push({d: z.cislo.map(B => cesta(B, false)).join(''), fill: 'none', kryt: 1, stroke: CISLO_FARBA, w: CISLO_SIRKA}); return out; }
 // použité detaily s rovnakým vzhľadom: prvý bez čísla, ďalšie s číslom svojho kódu

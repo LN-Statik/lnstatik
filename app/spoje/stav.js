@@ -1,11 +1,11 @@
 // Spoje na obrazovke: posledný výsledok výpočtu a ponuka – bledé značky, ktoré Enter položí, vymení, zmení alebo zmaže. Model mení len cez stav.zmen; jedna akcia = jeden krok späť, aj Enter na 23 miestach.
 //   Starý výsledok ostane, kým nie je nový (nič nebliká); čo používateľ práve položil, je vo výsledku hneď. Návrhy (A) nič nemažú, len doplnia bledo, čo chýba; hocičo iné ako Enter ponuku zahodí.
 //   ponuka {druh: 'rovnake' | 'navrhy' | 'vymena' | 'uprava' | 'zmaz', text(n), kod?, polozky: [{kl, miesto | spoj, kod}…], vynechane: Set kl} · značka na ploche {kl, id (spoja) | miesto, kod | null (miesto bez spoja), cislo, pd, i, x, y, z, uhol, stav: 'plny' | 'bledy' | 'nie' (vynechaná) | 'bez', zle}
-// Vlastník: tento súbor; zvonka VELKOST (mm), stavSpojov({stav, zobrazenie}) → {st (zapnute, navrhy, bez, rozostup, miesto), nastav(zmena), V(), hotovo() (výsledok patrí k terajšiemu modelu), detail(kód), skus(id miesta alebo spoja, detail) → osadenie | null (kým príde), skusDreva({k, b}, detail) → {miesto, …osadenie} | null, velkosti(id, detail) → [{d, preco}] | null, najdiVelkost(id | {k, b}, detail, poradie) → sľub prvej, ktorá sadne, drz() → pusti (okno, ktoré výsledok potrebuje), pripravene() → sľub, že je spočítané, znacky(), cislo() (mení sa s nimi), dielyZnacky(značka), dreva(značka | odkazy) → [id prvku…] (na zvýraznenie), popis(kl), ponuka() → {text, kod, n, zle: [[dôvod, počet]…], stala (návrhy A – platia, len keď nie je značka v ruke)} | null, prepni(kl), potvrd(lenVyslovna?), zahod() (výslovnú ponuku), zrus() (Esc: ponuka, krúžky, návrhy),
+// Vlastník: tento súbor; zvonka stavSpojov({stav, zobrazenie}) → {st (zapnute, navrhy, bez, rozostup, miesto), nastav(zmena), V(), hotovo() (výsledok patrí k terajšiemu modelu), detail(kód), skus(id miesta alebo spoja, detail) → osadenie | null (kým príde), skusDreva({k, b}, detail) → {miesto, …osadenie} | null, velkosti(id, detail) → [{d, preco}] | null, najdiVelkost(id | {k, b}, detail, poradie) → sľub prvej, ktorá sadne, drz() → pusti (okno, ktoré výsledok potrebuje), pripravene() → sľub, že je spočítané, znacky(), cislo() (mení sa s nimi), dielyZnacky(značka), dreva(značka | odkazy) → [id prvku…] (na zvýraznenie), popis(kl), ponuka() → {text, kod, n, zle: [[dôvod, počet]…], stala (návrhy A – platia, len keď nie je značka v ruke)} | null, prepni(kl), potvrd(lenVyslovna?), zahod() (výslovnú ponuku), zrus() (Esc: ponuka, krúžky, návrhy),
 //   poloz(miesto, kód, {s, rad, novy}), polozNaDreva(odkazy, bod, kód, {s, rad, novy}), navrhy(kód), vymen(ids, kód), uprav(ids, fn, bezPonuky?), zmenKod(kód, fn), zmenVybrate(ids, fn), zmaz(ids), netreba(miesto | id spoja), naZmenu(f) → odhlásenie, chyba(), zavri()}.
 import {vytvorSluzbu} from './sluzba.js';
 import {zvyky, zapamataj} from './zvyky.js';
-import {polohy, navrhy} from './polohy.js';
+import {polohy, navrhy, VELKOST} from './polohy.js';
 import {rovnake, rovnakeSpoje, naUrovni, uroven} from './hladanie.js';
 import {detail, pridaj, zmen as zmenDetail, variant} from './detaily.js';
 import {rozlis} from './znacky.js';
@@ -15,7 +15,6 @@ import {noveId} from '../projekt/model.js';
 import {zmazVybrate} from '../model/zmazanie.js';
 import {rozostupZapnuty, zapniRozostup} from '../spolocne/skratky.js';
 
-export const VELKOST = 240;      // mm v modeli: taká veľká je značka – bližšie k sebe dve nie sú
 const POKOJ = 600;      // ms od poslednej zmeny modelu, kým sa spoje spočítajú v pozadí
 const sklon = (n, jeden, dva, vela) => n === 1 ? jeden : n > 1 && n < 5 ? dva : vela, rovnakych = n => 'aj na ' + n + ' ' + (n === 1 ? 'rovnakom' : 'rovnakých');
 const osadenie = ({diely = [], n = 1, s, body, preco = ''}) => ({diely, n, preco, ...(s ? {s} : {}), ...(body ? {body} : {})});

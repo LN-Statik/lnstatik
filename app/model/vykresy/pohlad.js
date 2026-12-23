@@ -53,7 +53,7 @@ export function tvaryPohladu(Z, V, v) {
     else if (k.kresba) { const [q, s] = zModelu(k.kresba, m, V, styl === 'cb'); T.push(...tvaryKresby(hore.get(q.id) ? {...q, hore: hore.get(q.id)} : q, m, {...s, pomocne: slabe.get(q.id)})); }
     else if (k.napis) T.push(...napisKusa(k.napis, m, vp));
     else { const [prvy, ...dalsie] = vzhladKusu(k, m, styl, V.ciary); T.push(...(v.srafy && k.srafa ? sosrafou(k, m, V, styl, prvy) : [prvy]), ...dalsie); } }
-  if (spoje) T.push(...tvarySpojov(Z, v, spoje, styl)); for (const z of popiskyCiar(K, T, m, vp, spoje)) T.push(...textNaPapieri(z, m, {rez: 600}));
+  if (spoje) T.push(...tvarySpojov(v, spoje, styl)); for (const z of popiskyCiar(K, T, m, vp, spoje)) T.push(...textNaPapieri(z, m, {rez: 600}));
   return {T: zmensi(T, m), druhy, G};
 }
 // rezaná hmota so šrafou materiálu: výplň, šrafa, obrys navrchu
