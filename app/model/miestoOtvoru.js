@@ -6,6 +6,7 @@ import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka, orez} from '
 import {telesaStien, rozsahRamu} from './steny.js';
 import {ramy} from './drevostena.js';
 import {jeDrevena} from './typSteny.js';
+import {ramOtvoru} from './ramOtvoru.js';
 import {podlaPolohy} from './otvory.js';
 
 const E = 0.5, KOTA = 620, V_STREDE = 60;      // mm: kóty od líca; bližšie k stredu voľného miesta sa otvor chytí presne naň
@@ -22,8 +23,8 @@ export function stenaPod(steny, {o, d}, zPod, dosah = 0) {
 export function miesto(prvky, typy, podlazia, w) {
   const steny = prvky.filter(p => p.typ === 'stena' && p.pd === w.pd), T = telesaStien(steny), u = smer(w), n = kolmy(u), x = jeDrevena(w) ? ramy(prvky, typy, podlazia).find(q => q.p.id === w.id) : null, [od, po] = rozsahRamu(w, T.get(w.id).stena);
   // drevená stena: pri konci ostane koncová stojka, medzi otvormi aspoň jedna priebežná a krátke stojky oboch
-  const k = x ? x.typ.trn * x.typ.b : 0, kus = kl => { const q = x && x.dreva.find(y => y.kluc === kl); return q ? q.B.map(p => p[0]) : null; }, A = kus('ka'), B = kus('kb');
-  const M = {w, u, n, od: A ? Math.max(...A) + k : od, po: B ? Math.min(...B) - k : po, medzi: x ? 2 * k + x.typ.b : 0, k, drevena: !!x}, vlavo = lic(M, 1, steny, T), vpravo = lic(M, -1, steny, T); M.priecne = [...vlavo.priecne, ...vpravo.priecne]; const [s0, s1] = x ? x.tvar.S : [od, po]; M.lic = {1: vlavo, '-1': vpravo, 0: {od: s0, po: s1, U: [[s0, s1]]}}; return M;
+  const roh = r => x ? x.dreva.filter(y => r.test(y.kluc)).flatMap(y => y.B.map(p => p[0])) : [], A = roh(/^ka(\d*)$/), B = roh(/^kb(\d*)$/);      // celá zostava rohu
+  const M = {w, u, n, od: A.length ? Math.max(...A) : od, po: B.length ? Math.min(...B) : po, typ: x && x.typ, drevena: !!x}, vlavo = lic(M, 1, steny, T), vpravo = lic(M, -1, steny, T); M.priecne = [...vlavo.priecne, ...vpravo.priecne]; const [s0, s1] = x ? x.tvar.S : [od, po]; M.lic = {1: vlavo, '-1': vpravo, 0: {od: s0, po: s1, U: [[s0, s1]]}}; return M;
 }
 // voľné časti líca na strane zn: roh je tam, kde sa končí líce domu (pri styku na tupo aj cez hrúbku druhej steny), priečna steny ho prerušia
 function lic({w, u, n}, zn, steny, T) {
@@ -35,6 +36,8 @@ function lic({w, u, n}, zn, steny, T) {
 // úseky U bez časti [p, q]
 const bez = (U, [p, q]) => U.flatMap(([a, b]) => q <= a || p >= b ? [[a, b]] : [[a, p], [q, b]].filter(([c, d]) => d - c > 1));
 
+// koľko miesta zaberú krátke stojky z jednej strany otvoru
+const okolo = (M, o) => M.typ ? ramOtvoru(M.typ, o).n * M.typ.b : 0;
 // susedia otvoru: v drevenej stene každý, v murovanej len tí, ktorí sú v rovnakej výške
 const susedia = (M, o) => podlaPolohy(M.w).filter(q => q.id !== o.id && (M.drevena || (q.p < o.p + o.h && o.p < q.p + q.h)));
 export function odstupy(M, o, strana) {
@@ -44,7 +47,7 @@ export function odstupy(M, o, strana) {
 }
 export function osad(M, o, s, {krok = 1, strana = 1, stred = true} = {}) {
   // voľné miesta: mimo iných otvorov a mimo pripojenej priečnej steny (v drevenej aj s krátkymi stojkami)
-  const P = [...susedia(M, o).map(q => [q.s - M.medzi, q.s + q.w + M.medzi]), ...M.priecne.map(([a, b]) => [a - M.k, b + M.k])].reduce(bez, [[M.od, M.po]]).filter(([a, b]) => b - a >= o.w - E).map(([a, b]) => [a, Math.max(a, b - o.w)]); if (!P.length) return null;
+  const k = okolo(M, o), P = [...susedia(M, o).map(q => { const m = M.typ ? okolo(M, q) + k + M.typ.b : 0; return [q.s - m, q.s + q.w + m]; }), ...M.priecne.map(([a, b]) => [a - k, b + k])].reduce(bez, [[M.od + k, M.po - k]]).filter(([a, b]) => b - a >= o.w - E).map(([a, b]) => [a, Math.max(a, b - o.w)]); if (!P.length) return null;
   const do_ = q => P.map(([a, b]) => Math.max(a, Math.min(b, q))).reduce((a, b) => Math.abs(b - q) < Math.abs(a - q) ? b : a), r = do_(s); if (!(krok > 0)) return Math.round(r);
   const {l, p} = odstupy(M, {...o, s: r}, strana); if (stred && Math.abs(l.d - p.d) <= 2 * V_STREDE) return Math.round(do_(r + (p.d - l.d) / 2));
   return Math.round(do_(l.d <= p.d ? l.s + Math.round(l.d / krok) * krok : p.s - Math.round(p.d / krok) * krok - o.w));

@@ -2,7 +2,9 @@
 //   Otvor je časť steny (model/otvory.js), preto nemá vlastný prvok – vybratý má id „stena:o1“ a jeho panel dáva vyberOtvorov(). Úchopy: zakazka/uchopyOtvorov.js.
 // Vlastník: tento súbor; zvonka OTVOR_UI (nástroje okno, dvere), vyberOtvorov(c, ids, zmiesane) → riadky panelu (c.konce = názvy začiatku a konca steny v pohľade na stenu, meria sa po ráme), panelNastroja(d, voľby, daj) → riadky nástroja, vlozOtvor(model, stena, {…}) → návrh nového otvoru, nazovOtvoru(o), kotyVybrateho(m, id) → kóty jedného vybratého otvoru.
 import {h} from '../spolocne/ui.js';
-import {cast, dvojica, pole, seg, spolocne} from '../zakazka/polia.js';
+import {cast, dvojica, hodnota, pole, prepinac, seg, spolocne, dalsie} from '../zakazka/polia.js';
+import {mriezkaVzorov, nazovVzoru} from '../zakazka/vzoryStien.js';
+import {ramOtvoru, zmenRam} from '../model/ramOtvoru.js';
 import {PONUKA, OTVOR, idOtvoru, pridajOtvor, najdiOtvor, zmenOtvor} from '../model/otvory.js';
 import {stenaPod, miesto, osad, odstupy, kotyOtvoru, smery} from '../model/miestoOtvoru.js';
 import {vonkajsia} from '../model/drevostena.js';
@@ -65,6 +67,14 @@ export function vyberOtvorov(c, ids, zmiesane) {
     out.push(seg('Otvárajú sa', sp(({w, o}) => o.str === von(w) ? 'von' : 'dnu'), [['dnu', 'Dnu'], ['von', 'Von']], v => daj((o, W) => { const r = ruka(o); o.str = von(W) * (v === 'von' ? 1 : -1); o.zav = zavPodla(r, o.str); }), 'data-otvara')); }
   if (N.length === 1) { const {w, o} = N[0], M = miesto(m.prvky, m.typy, m.podlazia, w), zn = c.konce ? 0 : stranaMerania(m, w), D = odstupy(M, o, zn), [a, b] = c.konce || smery(w), P = [[a, D.l, v => D.l.s + v], [b, D.p, v => D.p.s - v - o.w]]; if (a === 'Vpravo' || a === 'Hore') P.reverse();
     out.push(cast('Poloha'), c.konce ? null : seg('Merané', zvonka ? 'von' : 'dnu', [['von', 'Zvonka'], ['dnu', 'Zvnútra']], v => { zvonka = v === 'von'; c.K.vyber(ids); }, 'data-merane'), ...P.map(([n, q, naS]) => pole(n, q.d, 'mm', v => daj(x => { x.s = naS(v); }), {min: -1e5}))); }
-  const V = N.filter(({w}) => jeDrevena(w)); if (V.length === N.length) out.push(cast('Preklad'), pole('Výška prekladu', sp(({o}) => o.pr == null ? undefined : o.pr), 'mm', v => daj(o => { if (v) o.pr = v; else delete o.pr; }), {prazdne: true, min: 20, max: 1999, placeholder: mm(vyskaPrekladu(typSteny(m.typy, V[0].w.tid), {...V[0].o, pr: null}))}));
+  const V = N.filter(({w}) => jeDrevena(w)); if (N.length && V.length === N.length) out.push(...castRamu(m, N, d, sp, daj));
   if (!V.length && N.length) out.push(...castPrekladu(c, N)); return out.filter(Boolean);
+}
+// orámovanie v drevenej stene: spôsob obrázkom, výška prekladu a koľko stĺpikov ho nesie; zriedkavé voľby po rozbalení
+function castRamu(m, N, d, sp, daj) {
+  const typ = w => typSteny(m.typy, w.tid), R = f => sp(({w, o}) => f(ramOtvoru(typ(w), o))), zmen = (k, v) => daj((o, W) => zmenRam(o, typ(W), k, v)), pocet = (n, k, moz) => seg(n, String(R(r => r[k])), moz.map(v => [String(v), String(v)]), v => zmen(k, +v), 'data-ram-' + k), {w, o} = N[0], ma = R(r => r.preklad !== null), uloz = R(r => r.uloz);
+  return [cast('Orámovanie'), mriezkaVzorov({druh: d || 'okno', typ: typ(w), hodnota: R(r => r.v), zmen: k => zmen('v', k)}), hodnota('Spôsob', nazovVzoru('okno', R(r => r.v))),
+    ma ? pole('Výška prekladu', sp(({o}) => o.pr == null ? undefined : o.pr), 'mm', v => daj(o => { if (v) o.pr = v; else delete o.pr; }), {prazdne: true, min: 20, max: 1999, placeholder: mm(vyskaPrekladu(typ(w), {...o, pr: null}))}) : null, uloz === 'stlp' ? pocet('Pod prekladom', 'n', [0, 1, 2, 3]) : null,
+    ...dalsie('ram', [pocet('Priebežných stĺpikov', 'k', [1, 2]), uloz === 'zarez' ? pole('Zapustenie', R(r => r.z), 'mm', v => zmen('z', v), {min: 5, max: 60}) : null, R(r => r.np > 0 && r.preklad === 'otvor') ? pole('Medzera pod prekladom', R(r => r.m), 'mm', v => zmen('m', v), {min: 0, max: 100}) : null,
+      d === 'okno' ? pocet('Parapetných priečok', 'pa', [1, 2]) : null, d === 'okno' ? prepinac('Krajné pod parapetom', R(r => r.kr), v => zmen('kr', v)) : null, d === 'dvere' ? prepinac('Prah aj cez dvere', R(r => r.prah), v => zmen('prah', v)) : null].filter(Boolean))].filter(Boolean);
 }

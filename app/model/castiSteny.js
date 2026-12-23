@@ -8,19 +8,19 @@ import {posunKusy, pridajKus} from './kusySteny.js';
 
 const iny = k => k === 'a' ? 'b' : 'a', dl = w => dlzka(odcitaj(w.b, w.a));
 const vymen = o => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [iny(k), v]));
-const uprac = w => { for (const k of ['otvory', 'st', 'bez', 'k']) if (w[k] && !w[k].length) delete w[k]; if (w.rohy && !Object.keys(w.rohy).length) delete w.rohy; };
+const uprac = w => { for (const k of ['otvory', 'st', 'bez', 'k']) if (w[k] && !w[k].length) delete w[k]; for (const k of ['rohy', 'rt']) if (w[k] && !Object.keys(w[k]).length) delete w[k]; };
 
 export function obratCasti(w, L = dl(w)) {
   for (const o of w.otvory || []) { o.s = Math.round(L - o.s - o.w); o.zav = iny(o.zav); } for (const x of w.st || []) { x.s = Math.round(L - x.s - x.b); if (x.z) x.z = obratKluc(x.z); } posunKusy(w, s => L - s);
-  if (w.bez) w.bez = w.bez.map(obratKluc); if (w.rohy) w.rohy = vymen(w.rohy); if (w.tid) { if (w.rk === 'b') delete w.rk; else w.rk = 'b'; }
+  if (w.bez) w.bez = w.bez.map(obratKluc); for (const k of ['rohy', 'rt']) if (w[k]) w[k] = vymen(w[k]); if (w.tid) { if (w.rk === 'b') delete w.rk; else w.rk = 'b'; }
 }
 export const daSaRozdelit = (w, t) => !(w.otvory || []).some(o => o.s < t && o.s + o.w > t);
 const zacRastra = w => w.rk === 'b' ? 'b' : 'a';
 // posun rastra a zrušené stojky rastra ostanú časti, v ktorej raster začína; druhá ho začína odznova. Druhá časť dostane novú značku
 export function rozdelCasti(p, q, t) {
   const cast = (w, od, po) => { for (const k of ['otvory', 'st']) if (w[k]) w[k] = w[k].filter(o => o.s >= od && o.s < po).map(o => ({...o, s: Math.round(o.s - (od > 0 ? od : 0))})); if (w.k) w.k = w.k.filter(x => [].concat(x.d === 'pr' ? x.s : [x.a[0], x.b[0]]).every(s => s >= od && s < po)); if (od > 0) posunKusy(w, s => s - od); }, prva = zacRastra(p) === 'a' ? p : q;
-  cast(p, -Infinity, t); cast(q, t, Infinity); for (const [w, kon] of [[p, 'ka'], [q, 'kb']]) { if (w.bez) w.bez = w.bez.filter(k => k === kon || /^t/.test(k) || (w === prva && /^r/.test(k)) || (w.otvory || []).some(o => k.startsWith(o.id + ':'))); if (w !== prva) delete w.ro; }
-  if (p.rohy) delete p.rohy.b; if (q.rohy) delete q.rohy.a; delete q.c; uprac(p); uprac(q);
+  cast(p, -Infinity, t); cast(q, t, Infinity); for (const [w, kon] of [[p, 'ka'], [q, 'kb']]) { if (w.bez) w.bez = w.bez.filter(k => k.startsWith(kon) || /^t/.test(k) || (w === prva && /^r/.test(k)) || (w.otvory || []).some(o => k.startsWith(o.id + ':'))); if (w !== prva) delete w.ro; }
+  for (const k of ['rohy', 'rt']) { if (p[k]) delete p[k].b; if (q[k]) delete q[k].a; } delete q.c; uprac(p); uprac(q);
 }
 export function spojCasti(p, q, kp, kq, Lp, Lq) {
   q = JSON.parse(JSON.stringify(q)); if (kp === kq) obratCasti(q, Lq);      // idú proti sebe – druhá sa najprv obráti
@@ -29,6 +29,6 @@ export function spojCasti(p, q, kp, kq, Lp, Lq) {
   posunKusy(q, s => s + posun); for (const {id, ...x} of q.k || []) pridajKus(p, x);
   // raster začína na konci, ktorý priniesla stena q: berie sa aj s jej posunom a zrušenými stojkami (keď tam naozaj začínal)
   const zQ = kp === zacRastra(p), jeho = zQ && zacRastra(q) === kp; if (zQ) { if (jeho && q.ro) p.ro = q.ro; else delete p.ro; }
-  p.bez = (p.bez || []).filter(k => k !== 'k' + kp && !(zQ && /^r/.test(k))).concat((q.bez || []).filter(k => k === 'k' + kp || /^[ot]/.test(k) || (jeho && /^r/.test(k))).map(novyKluc));
-  const r = {...p.rohy, [kp]: (q.rohy || {})[kp]}; if (!r[kp]) delete r[kp]; if (Object.keys(r).length) p.rohy = r; else delete p.rohy; uprac(p);
+  p.bez = (p.bez || []).filter(k => !k.startsWith('k' + kp) && !(zQ && /^r/.test(k))).concat((q.bez || []).filter(k => k.startsWith('k' + kp) || /^[ot]/.test(k) || (jeho && /^r/.test(k))).map(novyKluc));
+  for (const k of ['rohy', 'rt']) { const r = {...p[k], [kp]: (q[k] || {})[kp]}; if (!r[kp]) delete r[kp]; if (Object.keys(r).length) p[k] = r; else delete p[k]; } uprac(p);
 }

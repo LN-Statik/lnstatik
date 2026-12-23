@@ -1,11 +1,12 @@
 // Okná a dvere = časti steny (murovanej aj drevenej): posun, kópia, zmazanie aj zrkadlenie steny ich nesie so sebou.
-//   stena.otvory [{id: 'o1', d: 'okno' | 'dvere', s (od bodu a steny po bližší okraj, mm po stene), w (šírka), h (výška), p (parapet – spodok nad spodkom steny), pr? (výška prekladu, inak podľa typu), pk? (preklad v murovanej stene – preklady.js),
+//   stena.otvory [{id: 'o1', d: 'okno' | 'dvere', s (od bodu a steny po bližší okraj, mm po stene), w (šírka), h (výška), p (parapet – spodok nad spodkom steny), pr? (výška prekladu, inak podľa typu), ram? (orámovanie v drevenej stene, inak podľa typu – ramOtvoru.js), pk? (preklad v murovanej stene – preklady.js),
 //     kr (krídla: 1 | 2 | 0 = pevné okno / priechod bez dverí | 's' posuvné), zav ('a' | 'b' – pánty bližšie k začiatku / koncu steny), str (1 | −1 – otvára sa doľava / doprava od smeru a → b)}]
 //   Otvor má v appke vlastné id „stena:o1“ (dá sa vybrať sám). Rozmery sú svetlosť v stene (hrubý otvor); pri drevenej stene medzi krátkymi stojkami.
 // Vlastník: tento súbor; zvonka PONUKA {okno, dvere} → [[šírka, výška, parapet]…], idOtvoru, jeOtvor, rozlozOtvor, idyOtvorov, najdiOtvor(prvky, id) → {w, o} | null, platneOtvory(w), chybyOtvorov(w, od, po, vrch) → [{o, t}],
 //   medzeOtvoru(w, o, od, po) → [vľavo, vpravo] voľné miesto k susednému otvoru alebo ku koncu, zmenOtvor(w, id, fn), drzOtvory(prvky, fn) (stena sa predĺži alebo skráti a otvory ostanú na mieste),
 //   kvadre(w, od, po, vrch) → [{s0, s1, z0, z1}] hmota murovanej steny okolo otvorov, zmazOtvory, premenOtvor(prvky, id, f), kopirujOtvor(prvky, id, f) → id, useky(w, od, po) → plné časti steny medzi otvormi.
 import {posunKusy} from './kusySteny.js';
+import {platnyRam} from './ramOtvoru.js';
 import {odcitaj, jednotkovy, plus, skalar, dlzka} from './rovina.js';
 
 export const PONUKA = {
@@ -22,7 +23,7 @@ const noveId = L => 'o' + (1 + L.reduce((n, x) => Math.max(n, +x.id.slice(1) || 
 // kontrola pri otvorení súboru: nezmyselné otvory preč, chýbajúce vlastnosti doplní
 export function platneOtvory(w) {
   if (!Array.isArray(w.otvory)) { delete w.otvory; return; } const kladne = v => Number.isFinite(v) && v >= NAJMENEJ && v < 1e5, videne = new Set();
-  w.otvory = w.otvory.filter(o => o && /^o\d+$/.test(o.id) && !videne.has(o.id) && videne.add(o.id) && (o.d === 'okno' || o.d === 'dvere') && Number.isFinite(o.s) && kladne(o.w) && kladne(o.h)).map(o => ({id: o.id, d: o.d, s: o.s, w: o.w, h: o.h, p: Number.isFinite(o.p) && o.p >= 0 ? o.p : 0, kr: KRIDLA.includes(o.kr) ? o.kr : 1, zav: o.zav === 'b' ? 'b' : 'a', str: o.str === -1 ? -1 : 1, ...(o.pr > 0 && o.pr < 2000 ? {pr: o.pr} : {}), ...(o.pk && typeof o.pk === 'object' ? {pk: o.pk} : {})}));
+  w.otvory = w.otvory.filter(o => o && /^o\d+$/.test(o.id) && !videne.has(o.id) && videne.add(o.id) && (o.d === 'okno' || o.d === 'dvere') && Number.isFinite(o.s) && kladne(o.w) && kladne(o.h)).map(o => ({id: o.id, d: o.d, s: o.s, w: o.w, h: o.h, p: Number.isFinite(o.p) && o.p >= 0 ? o.p : 0, kr: KRIDLA.includes(o.kr) ? o.kr : 1, zav: o.zav === 'b' ? 'b' : 'a', str: o.str === -1 ? -1 : 1, ...(o.pr > 0 && o.pr < 2000 ? {pr: o.pr} : {}), ...(o.pk && typeof o.pk === 'object' ? {pk: o.pk} : {}), ...(platnyRam(o.ram) ? {ram: platnyRam(o.ram)} : {})}));
   if (!w.otvory.length) delete w.otvory;
 }
 export const podlaPolohy = w => (w.otvory || []).slice().sort((p, q) => p.s - q.s);

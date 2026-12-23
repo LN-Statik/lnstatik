@@ -3,6 +3,8 @@
 import {h} from '../spolocne/ui.js';
 import {pole, dvojica, seg, cast, spolocne, tlacidlo, hodnota, prepinac} from './polia.js';
 import {vsetkyTypy, typSteny, POLIA} from '../model/typSteny.js';
+import {ramOtvoru, zmenRamTypu} from '../model/ramOtvoru.js';
+import {riadokVzoru} from './vzoryStien.js';
 import {rozdel} from '../model/ciaraPrvku.js';
 import {ramy, ocislujSteny, zmenTyp, upravTyp, novyTyp, deliaceMiesta, vonkajsia, hmotnost} from '../model/drevostena.js';
 import {posunKoniec, posunRovnobezne, zmenLic} from '../model/upravy.js';
@@ -28,12 +30,13 @@ export function vyberTypuSteny(m, tid, vyber) {
 export const castSkladby = (S, typ, naSkladbu = null) => [cast('Skladba'), ...riadokSkladby({S, druh: 'stena', id: typ.skl || null, jadro: jadroTypu(typ), uprav: naSkladbu, vyber: (M, id) => upravTyp(M, typ.id, t => { if (id) t.skl = id; else delete t.skl; })})];
 export function castTypu(S, typ) {
   const zmen = fn => S.zmen(M => upravTyp(M, typ.id, fn)), daj = k => v => zmen(t => { t[k] = v; }), M = k => ({min: POLIA[k][0], max: POLIA[k][1]}), r = (n, k, jedn = 'mm') => pole(n, typ[k], jedn, daj(k), M(k)), po = (n, a, b, na, nb) => dvojica(n, [[na, typ[a], daj(a), M(a)], [nb, typ[b], daj(b), M(b)]]);
-  const zakladne = [po('Stĺpik', 'b', 'h', 'šírka stĺpika', 'hĺbka stĺpika – hrúbka rámu'), r('Raster', 'roz'), po('Dolný prah, počet', 'prah', 'prahn', 'výška dolného prahu', 'počet dolných prahov na sebe'), po('Horný prah, počet', 'vrch', 'vrchn', 'výška horného prahu', 'počet horných prahov na sebe')]; if (!viac) return zakladne;
+  const ram = (n, d) => riadokVzoru(n, {druh: d, typ, hodnota: ramOtvoru(typ, {d}).v, zmen: v => zmen(t => zmenRamTypu(t, d, 'v', v))});
+  const zakladne = [seg('Stena', typ.pred, [['AW', 'Obvodová', 'značka AW01, AW02…'], ['IW', 'Vnútorná', 'značka IW01, IW02…']], daj('pred'), 'data-pred'), prepinac('Nosná', typ.nos, daj('nos')), po('Stĺpik', 'b', 'h', 'šírka stĺpika', 'hĺbka stĺpika – hrúbka rámu'), r('Raster', 'roz'), po('Dolný prah, počet', 'prah', 'prahn', 'výška dolného prahu', 'počet dolných prahov na sebe'), po('Horný prah, počet', 'vrch', 'vrchn', 'výška horného prahu', 'počet horných prahov na sebe'), ...riadokVzoru('Rohy', {druh: 'roh', typ, hodnota: typ.rohT, zmen: daj('rohT')}), ...riadokVzoru('Styk so stenou', {druh: 'styk', typ, hodnota: typ.stT, zmen: daj('stT')}), ...ram('Okolo okien', 'okno'), ...ram('Okolo dverí', 'dvere')]; if (!viac) return zakladne;
   const meno = h('input', {value: typ.n, spellcheck: 'false', 'aria-label': 'názov typu', 'data-nazov-typu': '', maxlength: 40}); meno.addEventListener('keydown', ev => { if (ev.key === 'Enter') meno.blur(); ev.stopPropagation(); }); meno.addEventListener('change', () => { const t = meno.value.trim(); if (t) zmen(x => { x.n = t; }); });
-  return [...zakladne, r('Rohový stĺpik', 'roh'), r('Stĺpikov pri styku', 'tn', ''), r('Preklad', 'pr'), pole('Nad svetlosť', typ.prs || null, 'mm', v => zmen(t => { t.prs = v || 0; }), {prazdne: true, min: 0, max: POLIA.prs[1], placeholder: 'rovnaký'}), typ.prs ? r('Preklad nad ňou', 'prv') : null,
+  return [...zakladne, r('Hranol v rohu', 'roh'), r('Stĺpikov na osi styku', 'tn', ''), r('Rozpery po', 'rb'), r('Preklad', 'pr'), pole('Nad svetlosť', typ.prs || null, 'mm', v => zmen(t => { t.prs = v || 0; }), {prazdne: true, min: 0, max: POLIA.prs[1], placeholder: 'rovnaký'}), typ.prs ? r('Preklad nad ňou', 'prv') : null,
     pole('Šírka prekladu', typ.prb || null, 'mm', v => zmen(t => { t.prb = v || 0; }), {prazdne: true, min: 0, max: POLIA.prb[1], placeholder: 'celá stena'}), typ.prb ? r('Vedľa seba', 'prn', '') : null, r('Pod prekladom', 'trn', ''), r('Parapetná priečka', 'pa'), prepinac('Prah aj cez dvere', typ.prahDvere, daj('prahDvere')),
     r('Zapustenie stĺpikov', 'zap'), r('Okraj dosky', 'uz'), r('Najdlhší kus', 'kus'), r('Rozstup stykov', 'sty'), r('Najdlhší panel', 'pan'), r('Hmotnosť', 'hm', 'kg/m³'),
-    h('label', {trieda: 'rp-r'}, h('span', {}, 'Názov'), meno), seg('Druh', typ.pred, [['AW', 'Obvodová', 'značka AW01, AW02…'], ['IW', 'Vnútorná', 'značka IW01, IW02…']], daj('pred'), 'data-pred')];
+    h('label', {trieda: 'rp-r'}, h('span', {}, 'Názov'), meno)];
 }
 
 export function nastrojDrevenej({S, K, Z, REF, naSkladbu}) {

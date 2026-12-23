@@ -1,13 +1,15 @@
 // Drevené steny v modeli: z polohy stien v pôdoryse (rohy, styky, otvory) spočíta rám každej z nich ako drevený prvok v tvare z dreva.js – kreslenie, výber, kontrola prienikov aj výkaz reziva fungujú samy.
-//   stena navyše: tid (typ – typSteny.js), c (číslo značky AW01…, drží sa steny), rohy {a, b: 'p' ide cez roh | 's' dosadá}, von (1 | −1 = vonkajšia strana vľavo / vpravo od smeru a → b; bez voľby sa nájde podľa ostatných stien), rk ('b' = raster od konca), ro (posun rastra, mm),
+//   stena navyše: tid (typ – typSteny.js), c (číslo značky AW01…, drží sa steny), rohy {a, b: 'p' ide cez roh | 's' dosadá}, rt {a, b: druh rohu alebo styku na tomto konci} (inak podľa typu – rohySteny.js; pri rohu platí voľba steny, ktorá ide cez roh), von (1 | −1 = vonkajšia strana vľavo / vpravo od smeru a → b; bez voľby sa nájde podľa ostatných stien), rk ('b' = raster od konca), ro (posun rastra, mm),
 //     otvory (otvory.js), st a bez = ručné úpravy rámu (upravyRamu.js), k = vlastné kusy (kusySteny.js)
 //   Rám leží na osi steny a hrúbka steny = hĺbka stojky, takže rohy, líce, úchopy, strecha nad stenami aj podpery krovu platia rovno pre rám; vrstvy (skladby typu) sú po stranách a nič nenesú.
-// Vlastník: tento súbor; zvonka ramy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, znacka, von, dreva (kluc = kľúč kusu, rozmer), tvar, chyby, konce, raster [osi], smer (1 | −1, odkiaľ raster ide)}], znackaSteny(w, typy), ocislujSteny(prvky, typy, znova?), vonkajsia(w, steny) → 1 | −1, dosadRohy(prvky), platneSteny(m),
+// Vlastník: tento súbor; zvonka ramy(prvky, typy, podlazia) → [{p, typ, u, n, sirka, znacka, von, dreva (kluc = kľúč kusu, rozmer), tvar, chyby, konce, rohy [a, b: je v rohu?], druhy {a, b: {co: 'roh' | 'styk', k (druh), w, kon (stena a koniec, kde je voľba zapísaná)}}, styky [{id (stena, ktorá dosadá), kon, k (druh styku)}], polia (miesto na krátke stojky pod a nad otvorom, absolútne výšky), raster [osi], smer (1 | −1, odkiaľ raster ide)}], znackaSteny(w, typy), ocislujSteny(prvky, typy, znova?), vonkajsia(w, steny) → 1 | −1, dosadRohy(prvky), platneSteny(m),
 //   zmenTyp(prvky, typy, w, tid), upravTyp(m, id, fn(typ)) (zmena skladby – platí pre všetky steny typu), novyTyp(m, vzor) → typ, deliaceMiesta(x) → [s], cislaKusov(V) → Map(drevo → číslo), hmotnost(x) → kg.
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, priesecnik} from './rovina.js';
 import {telesaStien, koniecSteny, rozsahRamu, rohyDriev} from './steny.js';
 import {jeDrevena, typSteny, vsetkyTypy, PREDPONA_STENY} from './typSteny.js';
 import {ramSteny, osiRastra} from './ram.js';
+import {ROHY, STYKY, ROH0, STYK0} from './rohySteny.js';
+import {ramOtvoru} from './ramOtvoru.js';
 import {pridajKusy, hlbkaKusu, platneKusy} from './kusySteny.js';
 import {platneOtvory} from './otvory.js';
 import {zmenHrubku} from './upravy.js';
@@ -38,7 +40,7 @@ export function ramy(prvky, typy, podlazia) {
   const T = telesaStien(steny), K = new Map(steny.map(w => [w, {a: koniecSteny(w, 'a', steny), b: koniecSteny(w, 'b', steny)}])), D = steny.filter(jeDrevena), nosniky = prvky.filter(p => p.typ === 'nosnik'); return D.map(w => ram(w, {T, K, D, steny, typy, podlazia, nosniky}));
 }
 // os steny q na stene o: {s (po o), t (šírka záberu)}
-const naStene = (q, k, o) => { const uq = smer(q), uo = smer(o), X = priesecnik(q[k], uq, o.a, uo); return X ? {id: q.id, s: skalar(odcitaj(X, o.a), uo), t: q.t / Math.max(0.2, Math.abs(vektorovy(uq, uo)))} : null; };
+const naStene = (q, k, o) => { const uq = smer(q), uo = smer(o), X = priesecnik(q[k], uq, o.a, uo); return X ? {id: q.id, s: skalar(odcitaj(X, o.a), uo), t: q.t / Math.max(0.2, Math.abs(vektorovy(uq, uo))), str: vektorovy(uo, odcitaj(k === 'a' ? q.b : q.a, o.a)) > 0 ? 1 : -1} : null; };
 
 // nosníky, ktoré do steny vchádzajú (aj cez ňu prechádzajú) v jej výške: [{id, s0, s1 (po stene, pri šikmom širšie), z0, z1 (od spodku steny)}]
 function kapsy(w, u, nosniky, podlazia, z) {
@@ -47,16 +49,18 @@ function kapsy(w, u, nosniky, podlazia, z) {
 }
 function ram(w, {T, K, D, steny, typy, podlazia, nosniky}) {
   const typ = typSteny(typy, w.tid), u = smer(w), n = kolmy(u), pd = podlazia.find(x => x.id === w.pd) || podlazia[0], [L0, L1] = rozsahRamu(w, T.get(w.id).stena), E = K.get(w), von = vonkajsia(w, steny);
-  const konce = ['a', 'b'].map(k => (E[k].druh === 'roh' || E[k].druh === 'spoj') && E[k].o.some(jeDrevena) ? 'roh' : E[k].druh === 'styk' ? 'styk' : 'volny');
-  // vnútorné steny, ktoré na túto dosadajú bokom (aj skrátená stena v rohu)
-  const styky = D.filter(q => q !== w && q.pd === w.pd).flatMap(q => ['a', 'b'].map(k => { const e = K.get(q)[k]; return e.o.includes(w) && (e.druh === 'styk' || e.druh === 'roh' && e.kO && !e.dlha) ? naStene(q, k, w) : null; })).filter(Boolean);
+  // roh: platí voľba steny, ktorá ide cez roh; styk dvoch panelov v jednej priamke má len hranol, keď ho typ v rohoch chce
+  const sin = o => Math.max(0.2, Math.abs(vektorovy(u, smer(o)))), druhKonca = k => { const e = E[k], o = e.o.find(jeDrevena); if (!o || e.druh !== 'roh' && e.druh !== 'spoj') return null; const prva = e.druh === 'roh' && !!e.dlha, [q, kon] = prva || !e.kO ? [w, k] : [o, e.kO], typRohu = (q.rt || {})[kon] || typSteny(typy, q.tid).rohT || ROH0; return e.druh === 'spoj' ? {co: 'spoj', k: typRohu === 'hranol' ? 'hranol' : 'jeden', prva: false, t2: o.t} : {co: 'roh', k: typRohu, prva, t2: o.t / sin(o), w: q.id, kon, s: o.id}; };
+  const druhy = {a: druhKonca('a'), b: druhKonca('b')}, konce = ['a', 'b'].map(k => druhy[k] ? {druh: 'roh', typ: druhy[k].k, prva: druhy[k].prva, t2: Math.round(druhy[k].t2)} : {druh: E[k].druh === 'styk' ? 'styk' : 'volny'});
+  // steny, ktoré na túto dosadajú bokom (str: 0 = z vonkajšej strany, 1 = zvnútra); stenu, ktorá dosadá v rohu, nesie zostava rohu – len pri hranole sa k nemu pridajú stojky ako pri styku
+  const styky = D.filter(q => q !== w && q.pd === w.pd).flatMap(q => ['a', 'b'].flatMap(k => { const e = K.get(q)[k], vRohu = e.druh === 'roh' && e.kO && !e.dlha && (druhy[e.kO] || {}).k === 'hranol'; if (!e.o.includes(w) || e.druh !== 'styk' && !vRohu) return []; const X = naStene(q, k, w), typ = e.druh === 'styk' && (q.rt || {})[k]; return X ? [{...X, kon: k, vRohu, str: X.str === von ? 0 : 1, ...(typ ? {typ} : vRohu ? {typ: 'os'} : {})}] : []; }));
   // raster od vonkajšieho rohu domu: stena, ktorá na roh len dosadá, ho začína až za hrúbkou prechádzajúcej (dosky zvonka idú cez jej čelo)
   const odKonca = w.rk === 'b', e = E[odKonca ? 'b' : 'a'], o = e.druh === 'roh' && !e.dlha && e.kO ? e.o[0] : null, zaRohom = o ? o.t / Math.max(0.2, Math.abs(vektorovy(u, smer(o)))) : 0, r0 = odKonca ? L1 + zaRohom - (w.ro || 0) : L0 - zaRohom + (w.ro || 0);
-  const vstup = {typ, L0, L1, v: w.v, konce, r0, smer: odKonca ? -1 : 1, T: styky, otvory: w.otvory, st: w.st, bez: w.bez, k: w.k}, kap = nosniky.length ? kapsy(w, u, nosniky, podlazia, pd.z) : []; if (kap.length) vstup.kapsy = kap; const z0 = pd.z, {dreva, chyby, zp, zv} = ramRaz(JSON.stringify([vstup, w.a, u, z0, von]), () => hotovy(pridajKusy(ramSteny(vstup), {...vstup, von})));
-  return {p: w, typ, u, n, sirka: w.t, znacka: znackaSteny(w, typy), von, dreva, chyby, konce: E, rohy: konce.map(k => k === 'roh'), raster: osiRastra(typ, L0, L1, r0, vstup.smer).map(q => q[1]), smer: vstup.smer, tvar: {S: [L0, L1], H: [[L0, z0 + w.v], [L1, z0 + w.v]], z0, vrch: z0 + w.v, zp: z0 + zp, zv: z0 + zv, osi: [], opory: []}};
-  function hotovy(r) { const hore = B => B.map(([p, z]) => [p, z + z0]), dreva = r.kusy.map(x => { const s = x.sirka, k = hlbkaKusu(x, typ, von), [a, b, L] = x.meno === 'stojka' ? [x.s1 - x.s0, typ.h, x.z1 - x.z0] : [x.z1 - x.z0, s || typ.h, x.s1 - x.s0];
-    return {meno: x.meno, kluc: x.k, P: w.a.slice(), u, n, B: hore(x.B), k0: k[0], k1: k[1], rozmer: x.rozmer || {a: Math.round(Math.min(a, b)), b: Math.round(Math.max(a, b)), L: Math.round(L)}, ...(x.rucna ? {rucna: x.rucna} : {}), ...(x.vlastny ? {vlastny: x.vlastny} : {}), ...(x.ocel ? {ocel: true} : {}), ...(x.zarezy ? {zarezy: x.zarezy.map(q => ({...q, B: hore(q.B), pas: {m: q.pas.m, od: q.pas.od + q.pas.m[1] * z0, po: q.pas.po + q.pas.m[1] * z0}}))} : {})}; });
-    const chyby = r.chyby.slice(); if (L1 - L0 > typ.pan + 1) chyby.push({t: 'stena ' + mm(L1 - L0) + ' je dlhšia ako panel ' + mm(typ.pan), dlha: true}); return {dreva, chyby, zp: r.zp, zv: r.zv}; }
+  const vstup = {typ, L0, L1, v: w.v, konce, r0, smer: odKonca ? -1 : 1, T: styky.map(({kon, vRohu, ...q}) => q), otvory: w.otvory, st: w.st, bez: w.bez, k: w.k}, kap = nosniky.length ? kapsy(w, u, nosniky, podlazia, pd.z) : []; if (kap.length) vstup.kapsy = kap; const z0 = pd.z, {dreva, chyby, zp, zv, polia} = ramRaz(JSON.stringify([vstup, w.a, u, z0, von]), () => hotovy(pridajKusy(ramSteny(vstup), {...vstup, von})));
+  return {p: w, typ, u, n, sirka: w.t, znacka: znackaSteny(w, typy), von, dreva, chyby, konce: E, rohy: ['a', 'b'].map(k => !!druhy[k] && druhy[k].co === 'roh'), druhy: Object.fromEntries(['a', 'b'].map(k => [k, druhy[k] && druhy[k].w ? druhy[k] : E[k].druh === 'styk' && E[k].o.some(jeDrevena) ? {co: 'styk', k: (w.rt || {})[k] || typSteny(typy, E[k].o.find(jeDrevena).tid).stT || STYK0, w: w.id, kon: k, s: E[k].o.find(jeDrevena).id} : null])), styky: styky.filter(q => !q.vRohu).map(q => ({id: q.id, kon: q.kon, k: q.typ || typ.stT || STYK0})), polia: polia.map(q => ({...q, z0: q.z0 + z0, z1: q.z1 + z0})), raster: osiRastra(typ, L0, L1, r0, vstup.smer).map(q => q[1]), smer: vstup.smer, tvar: {S: [L0, L1], H: [[L0, z0 + w.v], [L1, z0 + w.v]], z0, vrch: z0 + w.v, zp: z0 + zp, zv: z0 + zv, osi: [], opory: []}};
+  function hotovy(r) { const hore = B => B.map(([p, z]) => [p, z + z0]), dreva = r.kusy.map(x => { const s = x.sirka, k = hlbkaKusu(x, typ, von), [a, b, L] = x.meno === 'stojka' || x.meno === 'vlozka' ? [x.s1 - x.s0, s || typ.h, x.z1 - x.z0] : [x.z1 - x.z0, s || typ.h, x.s1 - x.s0];
+    return {meno: x.meno, kluc: x.k, P: w.a.slice(), u, n, B: hore(x.B), k0: k[0], k1: k[1], rozmer: x.rozmer || {a: Math.round(Math.min(a, b)), b: Math.round(Math.max(a, b)), L: Math.round(L)}, ...(x.meno === 'stojka' && s ? {lezi: true} : {}), ...(x.rucna ? {rucna: x.rucna} : {}), ...(x.vlastny ? {vlastny: x.vlastny} : {}), ...(x.ocel ? {ocel: true} : {}), ...(x.zarezy ? {zarezy: x.zarezy.map(q => ({...q, B: hore(q.B), pas: {m: q.pas.m, od: q.pas.od + q.pas.m[1] * z0, po: q.pas.po + q.pas.m[1] * z0}}))} : {})}; });
+    const chyby = r.chyby.slice(); if (L1 - L0 > typ.pan + 1) chyby.push({t: 'stena ' + mm(L1 - L0) + ' je dlhšia ako panel ' + mm(typ.pan), dlha: true}); return {dreva, chyby, zp: r.zp, zv: r.zv, polia: r.polia}; }
 }
 
 // výslovná voľba do rohov, ktoré ju nemajú (pri kreslení a ťahaní) – kto ide cez roh, sa potom neprehodí len preto, že sa zmenila dĺžka
@@ -72,7 +76,7 @@ export function novyTyp(m, vzor) { const n = Math.max(...vsetkyTypy(m.typy).map(
 
 // kde rozdeliť stenu dlhšiu ako panel: rovnaké časti posunuté na os pripojenej steny (do 1,5 m), inak na raster mimo otvorov
 export function deliaceMiesta(x) {
-  const {typ, p: w} = x, [L0, L1] = x.tvar.S, k = Math.ceil((L1 - L0) / typ.pan); if (k < 2) return []; const k0 = typ.trn * typ.b + typ.roh, volne = s => !(w.otvory || []).some(o => s > o.s - k0 && s < o.s + o.w + k0);
+  const {typ, p: w} = x, [L0, L1] = x.tvar.S, k = Math.ceil((L1 - L0) / typ.pan); if (k < 2) return []; const k0 = o => ramOtvoru(typ, o).n * typ.b + typ.roh, volne = s => !(w.otvory || []).some(o => s > o.s - k0(o) && s < o.s + o.w + k0(o));
   const osi = [...new Set(x.dreva.filter(d => /^t/.test(d.kluc)).map(d => d.kluc.split(':')[0]))].map(t => { const B = x.dreva.filter(d => d.kluc.startsWith(t + ':')).flatMap(d => d.B.map(q => q[0])); return (Math.min(...B) + Math.max(...B)) / 2; }), raster = x.dreva.filter(d => /^r\d+$/.test(d.kluc)).map(d => (d.B[0][0] + d.B[1][0]) / 2);
   return Array.from({length: k - 1}, (_, i) => { const s = L0 + (L1 - L0) * (i + 1) / k, naj = (L, d) => L.filter(q => Math.abs(q - s) <= d && volne(q)).sort((p, q) => Math.abs(p - s) - Math.abs(q - s))[0]; return Math.round(naj(osi, 1500) ?? naj(raster, 3000) ?? s); });
 }
@@ -94,7 +98,7 @@ export const hmotnost = x => x.dreva.reduce((s, d) => s + d.rozmer.a * d.rozmer.
 
 // kontrola pri otvorení projektu (typy už musia byť skontrolované)
 export function platneSteny(m) {
-  for (const w of m.prvky) { if (!w || w.typ !== 'stena') continue; platneOtvory(w); if (w.tid != null && !m.typy.some(t => t.id === w.tid && /^DS/.test(t.id))) { if (/^DS\d+$/.test(w.tid)) m.typy.push(JSON.parse(JSON.stringify({...typSteny(m.typy, w.tid), id: w.tid}))); else delete w.tid; } if (!jeDrevena(w)) continue;
+  for (const w of m.prvky) { if (!w || w.typ !== 'stena') continue; platneOtvory(w); if (w.tid != null && !m.typy.some(t => t.id === w.tid && /^DS/.test(t.id))) { if (/^DS\d+$/.test(w.tid)) m.typy.push(JSON.parse(JSON.stringify({...typSteny(m.typy, w.tid), id: w.tid}))); else delete w.tid; } if (!jeDrevena(w)) { delete w.rt; continue; } if (w.rt) { w.rt = Object.fromEntries(['a', 'b'].filter(k => [...ROHY, ...STYKY].some(r => r[0] === w.rt[k])).map(k => [k, w.rt[k]])); if (!Object.keys(w.rt).length) delete w.rt; }
     w.t = typSteny(m.typy, w.tid).h; w.pom = null; if (w.von !== 1 && w.von !== -1) delete w.von; if (w.rk !== 'b') delete w.rk; if (!Number.isFinite(w.ro) || !w.ro) delete w.ro;
     if (w.rohy) { w.rohy = Object.fromEntries(['a', 'b'].filter(k => w.rohy[k] === 'p' || w.rohy[k] === 's').map(k => [k, w.rohy[k]])); if (!Object.keys(w.rohy).length) delete w.rohy; }
     if (w.st) { w.st = Array.isArray(w.st) ? w.st.filter(x => x && /^x\d+$/.test(x.id) && Number.isFinite(x.s) && x.b >= 20 && x.b <= 600).map(x => ({id: x.id, s: x.s, b: x.b, ...(x.p === 'd' || x.p === 'h' ? {p: x.p} : {}), ...(typeof x.z === 'string' ? {z: x.z.slice(0, 40)} : {})})) : []; if (!w.st.length) delete w.st; } if (w.bez) { w.bez = Array.isArray(w.bez) ? w.bez.filter(k => typeof k === 'string').slice(0, 500) : []; if (!w.bez.length) delete w.bez; } if (w.k !== undefined) { w.k = platneKusy(w.k); if (!w.k.length) delete w.k; } }

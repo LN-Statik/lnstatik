@@ -10,7 +10,7 @@ export const VZORY = [
   ['vzpera', 'Vzpera', [[0, 0, 1, 1]]], ['dvojica', 'Dvojica proti sebe', [[0, 0, 0.5, 1], [1, 0, 0.5, 1]]], ['kriz', 'Ondrejský kríž', [[0, 0, 1, 1], [1, 0, 0, 1]]], ['pasiky', 'Pásiky v rohoch', [[0, 0.7, 0.3, 1], [1, 0.7, 0.7, 1]]],
   ['stvorec', 'Kosoštvorec', [[0, 0.5, 0.5, 1], [0.5, 1, 1, 0.5], [1, 0.5, 0.5, 0], [0.5, 0, 0, 0.5]]], ['krizStvorec', 'Kosoštvorec a kríž', [[0, 0, 1, 1], [1, 0, 0, 1], [0, 0.5, 0.5, 1], [0.5, 1, 1, 0.5], [1, 0.5, 0.5, 0], [0.5, 0, 0, 0.5]]],
   ['mreza', 'Mreža', [[0, TRETINA, 2 * TRETINA, 1], [TRETINA, 0, 1, 2 * TRETINA], [0, 2 * TRETINA, 2 * TRETINA, 0], [TRETINA, 1, 1, TRETINA]]]];
-const LEZATE = new Set(['priecnik', 'parapet', 'preklad']);
+const LEZATE = new Set(['priecnik', 'parapet', 'preklad', 'nadpriecka', 'prah', 'vrch']);
 
 // kusy s tým istým kľúčom (stĺpik prerušený vzperou) sú jeden stĺpik
 function stlpiky(x) { const G = new Map(); for (const d of x.dreva) if (d.meno === 'stojka') { const q = obalKusu(d.B), g = G.get(d.kluc); G.set(d.kluc, g ? {s0: Math.min(g.s0, q.s0), s1: Math.max(g.s1, q.s1), z0: Math.min(g.z0, q.z0), z1: Math.max(g.z1, q.z1)} : q); } return [...G.values()]; }

@@ -4,6 +4,7 @@ import {h, s} from '../spolocne/ui.js';
 import {pole, cast, dvojica, hodnota} from '../zakazka/polia.js';
 import {VZORY, navrhVystuz} from '../model/vystuzPola.js';
 import {pridajKus, zmazVlastny, predvolene} from '../model/kusySteny.js';
+import {cezMedzery} from './stenaKusy.js';
 import {mm} from './kresba.js';
 
 const O = {vzor: 'kriz', poli: 0, v: null, t: null}, meno = k => VZORY.find(q => q[0] === k)[1];      // platí do zatvorenia appky
@@ -13,7 +14,7 @@ export const NASTROJ_VYSTUZ = {
     return {skutocne: true, popis: N.rovnaka ? meno(O.vzor) + ' tu je – klik ho zmaže' : meno(O.vzor) + ' · ' + mm(F.s1 - F.s0) + ' × ' + mm(F.z1 - F.z0) + (N.info ? ' · ' + N.info : ''), koty: [[F.s0, F.s1]], kotyZ: x.tvar.z0 - 320,
       zmen: m => { const w = m.prvky.find(p => p.id === x.p.id); N.stare.forEach(id => zmazVlastny(w, id)); if (N.rovnaka) return {}; const I = N.kusy.map(k => pridajKus(w, k)); return {druh: 'diagonala', kus: I[0]}; }};
   },
-  cislo: t => 'cez ' + t + (t === '1' ? ' medzeru' : +t < 5 ? ' medzery' : ' medzier'),
+  cislo: cezMedzery,
   tab() { O.vzor = VZORY[(VZORY.findIndex(q => q[0] === O.vzor) + 1) % VZORY.length][0]; },
 };
 
