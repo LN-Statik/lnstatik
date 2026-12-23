@@ -314,10 +314,11 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, p
   SC.naTahanie((st, ev) => { if (st === 'zaciatok') { const u = UP.pod(ev); if (u) vezmiUchop(u, ev); } else if (uchop) { if (st === 'zrus') return ukonci(); const p = bodKurzora(ev); if (p) { kurzor = p; pridajBod(p); } } });
   function vezmiUchop(u, ev) { uchop = u; sama = false; UP.nad(null); m3.nad(null); body = [u.pevny.slice()]; kurzor = u.bod.slice(); kresliNahlad(ev); }
   SC.naKlik(ev => {
-    posledny = ev; if (PT.otvorene()) return PT.potvrd(); if (NS.otvorene()) return NS.uloz();
+    posledny = ev; const pred = kliky; kliky = [null, null];      // dvojklik platí, len keď oba kliky patrili výberu (nie značke spoja, šípke ani práve skončenému nástroju)
+    if (PT.otvorene()) return PT.potvrd(); if (NS.otvorene()) return NS.uloz();
     // Shift + klik = len výber (odobrať), úchop sa nechytá
-    if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = UP.pod(ev); if (u) return vezmiUchop(u, ev); const r = SR.pod(ev); if (r) return S.zmen(M => prehodRoh(M.prvky, r)); }      // úchop má prednosť pred šípkou
-    if (nastroj === 'vyber' && !uchop) { const q = spojPod(ev); if (q && SP.prepni(q.kl)) return; if (q && !q.kod) { A.vyber([]); return SP.nastav({miesto: q.miesto}); } if (SP.st.miesto) SP.nastav({miesto: null}); const id = q ? q.id : prvokPod(ev); kliky = [kliky[1], id];      // bledá značka = vynechať, krúžok = miesto bez spoja
+    if (nastroj === 'vyber' && !uchop && !ev.shiftKey) { const u = UP.pod(ev); if (u) { kliky = pred; return vezmiUchop(u, ev); } const r = SR.pod(ev); if (r) return S.zmen(M => prehodRoh(M.prvky, r)); }      // úchop má prednosť pred šípkou
+    if (nastroj === 'vyber' && !uchop) { const q = spojPod(ev); if (q && SP.prepni(q.kl)) return; if (q && !q.kod) { A.vyber([]); return SP.nastav({miesto: q.miesto}); } if (SP.st.miesto) SP.nastav({miesto: null}); const id = q ? q.id : prvokPod(ev); kliky = [pred[1], id];      // bledá značka = vynechať, krúžok = miesto bez spoja
       // klik = len tento prvok, Shift + klik = pridať / odobrať (21. 12. používateľ)
       if (id) { if (ev.shiftKey && vybrane.has(id)) vybrane.delete(id); else { if (!ev.shiftKey) vybrane.clear(); vybrane.add(id); } } else if (!ev.shiftKey) vybrane.clear(); m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); return; }
     const p = bodKurzora(ev); if (p) { kurzor = p; pridajBod(p); }
