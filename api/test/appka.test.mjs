@@ -688,16 +688,16 @@ try {
     chk('ľavá lišta: čipy podlaží (najvyššie hore), aktívne zvýraznené', (await A.$$eval('.lp-cip[data-podlazie]', B => B.map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join())) === '2,1*');
     await A.click('.lp-cip[data-podlazie=p2]'); await W(300); chk('klik na čip = aktívne podlažie', await A.$eval('.lp-cip.on[data-podlazie]', b => b.dataset.podlazie) === 'p2');
     await kartaLavy('prvky'); t = await pocty(); chk('prvky: len aktívne podlažie (2.NP prázdne)', !/[1-9] prvk/.test(t) && (await A.$$('.lp-telo .lp-r.prazdny')).length === (await A.$$('.lp-telo .lp-r[data-druh]')).length, t);
-    { // J4 (21. 12. používateľ): režim Spoje = čip aktívneho podlažia + symboly; šípka ostáva na mieste
+    { // J4 (21. 12. používateľ): režim Spoje = čip aktívneho podlažia + použité značky, vedľa karta s knižnicou; šípka ostáva na mieste (samotné spoje skúša spoje.test.mjs)
       const sip = () => A.$eval('[data-siroka]', b => Math.round(b.getBoundingClientRect().top)), s0 = await sip();
-      await A.click('[data-rezim=spoje]'); await W(200);
-      chk('spoje: jeden čip podlažia (aktívne) a symboly', (await A.$$eval('.lp-cip[data-podlazie]', B => B.map(b => b.dataset.podlazie).join())) === 'p2' && (await A.$$('.lp-sym')).length === 9 && await A.$eval('.lp-vys', e => e.hidden));
-      await A.click('.lp-sym[data-symbol=B01]'); await W(150); chk('spoje: klik na symbol ho zvolí', await A.$eval('.lp-sym[data-symbol=B01]', b => b.classList.contains('on')));
-      await A.click('[data-siroka]'); await W(200); await snimka(A, 'k0c-spoje-siroka'); chk('spoje: rozbalené – symbol s popisom', /2× THT/.test(await A.$eval('.lp-cipy', e => e.textContent))); await A.click('[data-siroka]'); await W(150);
+      await A.click('[data-rezim=spoje]'); await W(300);
+      chk('spoje: jeden čip podlažia (aktívne) a karta s knižnicou', (await A.$$eval('.lp-cip[data-podlazie]', B => B.map(b => b.dataset.podlazie).join())) === 'p2' && await A.$eval('.lp-vys', e => e.hidden) && await A.$eval('.lp-vys.spj', e => !e.hidden && e.querySelectorAll('.spj-r').length > 35));
+      await A.$eval('.spj-r[data-kod=B01] .spj-vezmi', b => b.click()); await W(200); chk('spoje: klik na riadok = značka v ruke (aj v úzkej lište)', await A.$eval('.lp-sym[data-symbol=B01]', b => b.classList.contains('on')));
+      await A.click('[data-siroka]'); await W(200); await snimka(A, 'k0c-spoje-siroka'); chk('spoje: rozbalené – značka s názvom', /2 skrutky hore/.test(await A.$eval('.lp-cipy', e => e.textContent))); await A.click('[data-siroka]'); await W(150);
       await A.click('.lp-cip[data-podlazie=p2]'); await W(200); chk('spoje: čip podlažia sa rozbalí na všetky', (await A.$$eval('.lp-cip[data-podlazie]', B => B.map(b => b.dataset.podlazie).join())) === 'p2,p1'); await snimka(A, 'k0e-spoje-podlazia'); await A.click('.lp-cip[data-podlazie=p1]'); await W(300);
       chk('spoje: výber podlažia ho zbalí', (await A.$$('.lp-cip[data-podlazie]')).length === 1 && await A.$eval('.lp-cip[data-podlazie]', b => b.dataset.podlazie) === 'p1'); await snimka(A, 'k0d-spoje');
       chk('šípka na rovnakom mieste v oboch režimoch', (await sip()) === s0); await A.click('[data-rezim=model]'); await W(200);
-      chk('zo Spojov na Model: karta sa hneď otvorí', !(await A.$eval('.lp-vys', e => e.hidden)) && (await A.$$('.lp-sym')).length === 0); await A.click('[data-rezim=model]'); await W(200); chk('ďalší klik na ikonu ju zavrie', await A.$eval('.lp-vys', e => e.hidden)); }
+      chk('zo Spojov na Model: jeho karta sa hneď otvorí, značka z ruky preč', !(await A.$eval('.lp-vys', e => e.hidden)) && await A.$eval('.lp-vys.spj', e => e.hidden) && (await A.$$('.lp-sym')).length === 0); await A.click('[data-rezim=model]'); await W(200); chk('ďalší klik na ikonu ju zavrie', await A.$eval('.lp-vys', e => e.hidden)); }
     await kartaLavy('hladiny'); await A.click('.lp-plus'); await W(600); p = await subor(); chk('nová hladina', p.model.hladiny.length === 2);
     await A.$eval('.lp-telo [data-vlastnosti=h1]', b => b.click()); await W(300); await A.$eval('.lp-telo [data-prieh=h1]', i => { i.value = '50'; i.dispatchEvent(new Event('change', {bubbles: true})); }); await W(600);
     await A.$eval('.lp-telo [data-tlac=h1]', i => i.click()); await W(600); await snimka(A, 'k4h-hladina-vlastnosti'); p = await subor();

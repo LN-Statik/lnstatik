@@ -51,7 +51,7 @@ export function miestaModelu(D) {
   const G = new Map(); for (const d of D) { const q = dvojica(d), L = G.get(q) || G.set(q, []).get(q), naj = L.filter(g => blizko(g, d)); if (!naj.length) { L.push({D: [d], o: d.o, c: d.c}); continue; }
     const g = naj[0]; g.D.push(d); g.o = spolu(g.o, d.o); for (const x of naj.slice(1)) { g.D.push(...x.D); g.o = spolu(g.o, x.o); L.splice(L.indexOf(x), 1); } g.c = stredO(g.o); }
   const M = []; for (const L of G.values()) { L.sort((p, q) => p.c[0] - q.c[0] || p.c[1] - q.c[1]).forEach((g, i) => M.push(miestoZDotykov(g.D, i))); }
-  const Z = zluc(M); poloha(Z); podlozene(Z); return Z;
+  const Z = zluc(M); poloha(Z); podlozene(Z); hranou(Z); return Z;
 }
 // drevo na rohu dvoch pomúrnic (nárožný väzník) = jedno uloženie; dvojica klieštin z oboch strán krokvy = jedno miesto (svorník ide cez všetky tri)
 function zluc(M) {
@@ -65,6 +65,12 @@ const PAR = 260, skal2 = (a, b) => a[0] * b[0] + a[1] * b[1];      // mm: tak ď
 function poloha(M) {
   const G = new Map(); for (const g of M) if (g.tvar === 'bod' && ['POM', 'STENA', 'DS'].includes(g.kusy[1].skup) && g.kusy[0].skup !== 'ST') { const L = G.get(g.k[0]) || G.set(g.k[0], []).get(g.k[0]); L.push(g); }
   for (const L of G.values()) { const {P, u} = L[0].kusy[0], s = g => (g.c[0] - P[0]) * u[0] + (g.c[1] - P[1]) * u[1], X = L.map(s), a = Math.min(...X), b = Math.max(...X); L.forEach((g, i) => { if (X[i] - a > SPOLU && b - X[i] > SPOLU) { g.kl += ' stred'; g.popis += ' (stredná)'; } }); }
+}
+// kus väzby sa hranou dotkne aj susedného kusu, hoci hneď vedľa poriadne sedí inde (päta vzpery na väznom tráme a špička krokvy) – to nie je ďalší spoj
+const UZKY = 30, OVELA = 6;
+function hranou(M) {
+  const V = M.filter(g => g.tvar === 'bod' && g.kusy[0].id === g.kusy[1].id), plocha = g => Math.max(...g.D.map(d => d.r[0] * d.r[1])), tenky = g => g.D.every(d => Math.min(d.r[0], d.r[1]) < UZKY);
+  for (const g of V) if (tenky(g) && V.some(h => h !== g && !tenky(h) && h.k.some(r => g.k.includes(r)) && Math.hypot(h.c[0] - g.c[0], h.c[1] - g.c[1]) < SPOLU && Math.abs(h.c[2] - g.c[2]) < SPOLU && plocha(h) > OVELA * plocha(g))) g.tiche = true;
 }
 // stena, ktorá stojí po celej dĺžke na čele alebo na stropnici, nepotrebuje spoj aj do každej priečnej stropnice
 function podlozene(M) { const S = new Set(M.filter(g => g.tvar === 'dlzka' && g.kusy[0].skup === 'DS' && g.kusy[1].skup === 'ST').map(g => g.k[0])); for (const g of M) if (g.tvar === 'bod' && S.has(g.k[0]) && g.kusy[1].skup === 'ST') g.tiche = true; }

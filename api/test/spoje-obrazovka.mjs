@@ -8,7 +8,7 @@ const cakaj = async s => { await s.p.waitForFunction(() => window.__P.SP.hotovo(
 // miesto podľa popisu: bod na ploche, kde ho používateľ ukáže (v 3D priblížené miesto na dreve)
 const miesto = (s, druh, i = 0) => s.p.evaluate((druh, i) => { const g = window.__P.SP.V().miesta.filter(x => x.druh === druh)[i]; return g && {id: g.id, c: g.c, popis: g.popis, k: g.k}; }, druh, i), kde = (s, id) => s.p.evaluate(id => window.__P.SP.V().miesta.find(x => x.id === id), id);
 async function otvor(model, pohlad, sirka = 1500, vyska = 900) { const s = await skusobna({model, pohlad, sirka, vyska}); await s.cely(); await s.p.click('[data-rezim=spoje]'); await cakaj(s); return s; }
-const vezmi = async (s, kod) => { if (!await s.p.$(`.spj-r[data-kod=${kod}]`)) await s.p.click('[data-ostatne]'); await s.p.$eval(`.spj-r[data-kod=${kod}] .spj-vezmi`, b => b.click()); await s.pockaj(150); };
+const vezmi = async (s, kod) => { if (!await s.p.$(`.spj-r[data-kod=${kod}]`)) await s.p.click('[data-spj-ostatne]'); await s.p.$eval(`.spj-r[data-kod=${kod}] .spj-vezmi`, b => b.click()); await s.pockaj(150); };
 const klik = async (s, c, volby) => { await s.pohyb(c, c[2]); await s.pockaj(80); await s.klik(c, c[2], volby); await s.pockaj(150); };
 
 export async function obrazovka(chk, {snimky = null} = {}) {

@@ -1,6 +1,6 @@
 // Ľavý stĺpec režimu Spoje – knižnica, legenda, počty a kontrola v jednom (na aktívnom podlaží). Riadok: značka · čo to je · počet (+ bledé návrhy) · kód; klik ho vezme do ruky, pri vybratých spojoch ich naň vymení; klik na počet spoje ukáže, klik na + počet ponúkne len tieto návrhy.
 //   Hore hľadanie, A (navrhnúť, čo chýba) a + (nový detail); dole miesta bez spoja, spoje, ktoré nesedia, a rozostúpenie značiek. Čo sa ešte nepoužilo, je pod „Ostatné“.
-// Vlastník: tento súbor; zvonka stlpecSpojov({stav, zobrazenie, kreslenie, spoje, naZmenu (prekresliť lištu)}) → {prvok (karta), symboly(siroka) → tlačidlá použitých značiek do úzkej lišty, kresli()}.
+// Vlastník: tento súbor; zvonka stlpecSpojov({stav, zobrazenie, kreslenie, spoje}) → {prvok (karta), symboly(siroka) → tlačidlá použitých značiek do úzkej lišty, kresli()}.
 import {h, vymen, ikona} from '../spolocne/ui.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
 import {SKUPINY, vsetky, popisObsahu} from './detaily.js';
@@ -30,7 +30,7 @@ export function stlpecSpojov({stav: S, zobrazenie: Z, kreslenie: K, spoje: SP}) 
   function kresli() {
     if (prvok.hidden) return; const {P, D, pouzite, cisla} = roztriedene(), q = bezDlznov(hladane), sedi = d => !q || bezDlznov(d.kod + ' ' + d.n + ' ' + popisObsahu(d)).includes(q), vyb = new Set(vybrateSpoje().map(id => S.p.model.prvky.find(x => x.id === id).kod)), r = d => riadok(d, P.get(d.kod), cisla.get(d.kod) || '', vyb), zvysok = D.filter(d => !P.has(d.kod) && sedi(d)), otv = !!q || (ostatne == null ? !pouzite.length : ostatne);
     const skupiny = SKUPINY.map(([k, n]) => [n, zvysok.filter(d => d.kod[0] === k)]).filter(x => x[1].length); bA.classList.toggle('on', SP.st.navrhy);
-    vymen(zoznam, pouzite.filter(sedi).map(r), q ? null : h('button', {trieda: 'lp-ostatne' + (otv ? ' otv' : ''), type: 'button', 'data-ostatne': '', onclick: () => { ostatne = !otv; kresli(); }}, ikonaK('dalej', 12), h('span', {}, 'Ostatné')), otv ? skupiny.map(([n, L]) => h('div', {trieda: 'lp-sk'}, h('div', {trieda: 'lp-skh'}, h('span', {}, n)), L.map(r))) : null);
+    vymen(zoznam, pouzite.filter(sedi).map(r), q ? null : h('button', {trieda: 'lp-ostatne' + (otv ? ' otv' : ''), type: 'button', 'data-spj-ostatne': '', onclick: () => { ostatne = !otv; kresli(); }}, ikonaK('dalej', 12), h('span', {}, 'Ostatné')), otv ? skupiny.map(([n, L]) => h('div', {trieda: 'lp-sk'}, h('div', {trieda: 'lp-skh'}, h('span', {}, n)), L.map(r))) : null);
     const pd = Z.podlazie().id, V = SP.V(), bez = V ? V.miesta.filter(g => g.pd === pd && !g.tiche && !g.netreba && !g.spoje.length).length : 0, zle = V ? S.p.model.prvky.filter(p => p.typ === 'spoj' && naPd(p) === pd && V.spoje[p.id] && V.spoje[p.id].preco).map(p => p.id) : [];
     const stav = (n, pocet, data, on, title, klik) => h('button', {type: 'button', trieda: 'spj-stav' + (on ? ' on' : '') + (pocet ? '' : ' nic'), [data]: '', title, disabled: !pocet, onclick: klik}, h('span', {}, n), h('b', {}, V ? String(pocet) : '…'));
     vymen(pata, stav('Bez spoja', bez, 'data-bez', SP.st.bez, 'miesta bez spoja – ukázať krúžkom', () => { K.nastroj('vyber'); K.vyber([]); SP.nastav({bez: !SP.st.bez, miesto: null}); }), stav('Nesedí', zle.length, 'data-nesedi', false, 'spoje, ktoré nesedia – ukázať; dôvod je vpravo', () => { K.nastroj('vyber'); K.vyber(zle); }),

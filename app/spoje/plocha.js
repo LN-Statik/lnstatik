@@ -6,7 +6,7 @@ import {znacka, CISLO_FARBA, CISLO_SIRKA} from './znacky.js';
 import {tvarKovania, kusyKovania} from './tvaryKovania.js';
 import {diel} from './diely.js';
 
-const STRANA = 340, NAJMENEJ = 17, PX3 = 20, KLIK = 0.46, KLIK_PX = 8, KOV_PX = 3, PRED = 0.25;      // mm, px, px; polomer kliku: podiel strany značky, najmenej px, pri kovaní px okolo neho; m: o koľko je značka v 3D pred svojím miestom
+const STRANA = 340, NAJMENEJ = 17, PX3 = 20, KLIK = 0.46, KLIK_PX = 8, KOV_PX = 3, CISLO_OD = 24, PRED = 0.25;      // mm, px, px; polomer kliku: podiel strany značky, najmenej px, pri kovaní px okolo neho; px, od ktorých je číslo pri značke čitateľné; m: o koľko je značka v 3D pred svojím miestom
 const PODKLAD = '#16181B', CERVENA = '#C8373D', BIELA = '#F2F4F6', NAD = '#AEBBCB', CHYBA = '#E5707E';
 // ── tvar značky: vyplnené plochy a čiary so šírkou ako trojuholníky v štvorci 1 × 1; jas = koľko z farby (výplň uholníkov je tlmená), biela = číslo
 const jed = ([x, y]) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
@@ -28,7 +28,7 @@ const POLOHA = `attribute vec3 miesto; attribute vec2 smer; uniform float strana
     if (pred > 0.) { vec4 h = projectionMatrix * (s + vec4(0., 0., pred, 0.)); k.z = h.z / h.w * k.w; } return k; }`;
 const farba = f => { const c = new THREE.Color(); c.setStyle(f, THREE.LinearSRGBColorSpace); return [c.r, c.g, c.b]; };      // hodnoty tak, ako sú napísané
 const material = (d3, vertexShader, fragmentShader) => new THREE.ShaderMaterial({uniforms: {strana: {value: STRANA * 0.001}, najmenej: {value: NAJMENEJ}, pevne: {value: d3 ? PX3 : 0}, pred: {value: d3 ? PRED : 0}, platno: {value: new THREE.Vector2(1, 1)}}, vertexShader, fragmentShader, transparent: true, depthWrite: false, depthTest: d3, toneMapped: false, side: THREE.DoubleSide});
-const ZNAK = d3 => material(d3, POLOHA + `attribute float jas, biela, sila; attribute vec3 farba; varying vec3 f; void main() { f = mix(${'vec3(' + farba(PODKLAD).join() + ')'}, mix(farba, ${'vec3(' + farba(CISLO_FARBA).join() + ')'}, biela), jas * sila); gl_Position = na(position.xy); }`, 'varying vec3 f; void main() { gl_FragColor = vec4(f, 1.); }');
+const ZNAK = d3 => material(d3, POLOHA + `attribute float jas, biela, sila; attribute vec3 farba; varying vec3 f; void main() { f = mix(${'vec3(' + farba(PODKLAD).join() + ')'}, mix(farba, ${'vec3(' + farba(CISLO_FARBA).join() + ')'}, biela), jas * sila); gl_Position = na(position.xy); if (biela > .5 && px < ${CISLO_OD}.) gl_Position = vec4(2., 2., 2., 1.); }`, 'varying vec3 f; void main() { gl_FragColor = vec4(f, 1.); }');
 const KRUH = d3 => material(d3, POLOHA + 'attribute vec4 vypln, kruzok; varying vec4 v, r; varying vec2 q; void main() { v = vypln; r = kruzok; q = position.xy; gl_Position = na(position.xy * .62); }',
   'varying vec4 v, r; varying vec2 q; varying float px; void main() { float d = length(q) * .62 * px, w = .7, a = v.a * (1. - smoothstep(px * .43 - w, px * .43 + w, d)), o = r.a * (1. - smoothstep(.2, 1.3, abs(d - px * .5 - .4))); if (max(a, o) < .01) discard; gl_FragColor = vec4(mix(v.rgb, r.rgb, o), max(a, o)); }');
 const MAT = {'2d': {znak: ZNAK(false), kruh: KRUH(false)}, '3d': {znak: ZNAK(true), kruh: KRUH(true)}};
