@@ -11,7 +11,7 @@ import {VLASTNE} from './prvky.js';
 
 export const JE_KROV = typ => typ === 'vaznik' || typ === 'krov' || typ === 'vaznica' || typ === 'panel';
 export const drevaModelu = (prvky, typy, podlazia) => vazniky(prvky, typy, podlazia).concat(krovy(prvky, typy, podlazia), panely(prvky, typy, podlazia), ...VLASTNE.map(x => x.dreva ? x.dreva(prvky, typy, podlazia) : []));
-export const platneTypy = T => { const Z = Array.isArray(T) ? T.filter(t => t && typeof t.id === 'string') : []; return platneTypyVaznikov(Z).concat(platneTypyKrovu(Z), platneTypyPanelov(Z), ...VLASTNE.map(x => x.typy ? x.typy(Z) : [])); };
+export const platneTypy = T => { const Z = Array.isArray(T) ? T.filter(t => t && typeof t.id === 'string') : []; const poradie = new Map(Z.map((t, i) => [t.id, i])); return platneTypyVaznikov(Z).concat(platneTypyKrovu(Z), platneTypyPanelov(Z), ...VLASTNE.map(x => x.typy ? x.typy(Z) : [])).sort((a, b) => poradie.get(a.id) - poradie.get(b.id)); };      // poradie typov ostáva, ako vznikli
 export const platnyKrov = p => platnyVaznik(p) && (p.typ !== 'vaznica' || Number.isFinite(p.z)) && (p.typ !== 'panel' || platnyPanel(p));
 // typy druhu (vaznik, krov, vaznica); s predponou len ten poddruh (druhy.js: V, N, PN, K, KR, NK, P)
 export const typyDruhu = (typy, druh, pred = null) => { const P = pred ? [pred] : PODDRUHY[druh].map(x => x[0]); return typy.filter(t => P.includes(predpona(t.id))); };

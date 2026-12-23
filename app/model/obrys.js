@@ -29,8 +29,9 @@ function rezy(P, Q, B) {
 }
 
 export function obrys(telesa) {
+  const O = telesa.map(B => { const X = B.map(p => p[0]), Y = B.map(p => p[1]); return [Math.min(...X) - 2, Math.max(...X) + 2, Math.min(...Y) - 2, Math.max(...Y) + 2]; }), blizko = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
   return telesa.map((B, j) => {
-    const ine = telesa.filter((_, k) => k !== j), zn = plocha(B) > 0 ? 1 : -1, hrany = [];
+    const vedla = telesa.map((_, k) => k).filter(k => k !== j && blizko(O[j], O[k])), ine = vedla.map(k => telesa[k]), tu = [B, ...ine], zn = plocha(B) > 0 ? 1 : -1, hrany = [];
     for (let i = 0; i < B.length; i++) {
       const P = B[i], Q = B[(i + 1) % B.length], von = kolmy(jednotkovy(odcitaj(Q, P))).map(x => -x * zn);      // normála von z telesa
       const T = [0, 1, ...ine.flatMap(o => rezy(P, Q, o))].sort((a, b) => a - b);
@@ -44,8 +45,8 @@ export function obrys(telesa) {
       }
     }
     // zvislé hrany: vrcholy telesa, kde je roh spoločného obrysu (okolie bodu nie je rovne rozdelené na plné a prázdne)
-    const rohy = B.filter(V => !telesa.slice(0, j).some(o => o.some(W => Math.hypot(W[0] - V[0], W[1] - V[1]) < 0.5)) && (() => {      // spoločný vrchol (pokos) kreslí len prvé teleso – nie dvakrát cez seba
-      const N = 16, plne = Array.from({length: N}, (_, i) => { const u = (i + 0.5) * 2 * Math.PI / N, p = [V[0] + Math.cos(u) * 2, V[1] + Math.sin(u) * 2]; return telesa.some(o => vnutri(o, p)); });
+    const rohy = B.filter(V => !vedla.some(k => k < j && telesa[k].some(W => Math.hypot(W[0] - V[0], W[1] - V[1]) < 0.5)) && (() => {      // spoločný vrchol (pokos) kreslí len prvé teleso – nie dvakrát cez seba
+      const N = 16, plne = Array.from({length: N}, (_, i) => { const u = (i + 0.5) * 2 * Math.PI / N, p = [V[0] + Math.cos(u) * 2, V[1] + Math.sin(u) * 2]; return tu.some(o => vnutri(o, p)); });
       const pocet = plne.filter(Boolean).length, prechody = plne.filter((f, i) => f !== plne[(i + 1) % N]).length;
       return pocet > 0 && pocet < N && !(prechody === 2 && pocet === N / 2);
     })());

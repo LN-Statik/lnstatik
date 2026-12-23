@@ -43,7 +43,7 @@ export function tvarKresby(nastroj, body, K, t = 'Text') {
   if (n === undefined) return {typ: 'ciara', body: B, zavreta: false};
   if (typ === 'srafa') return B.length >= 3 ? {typ, body: B, vzor: 'sikma', roz: 100, uhol: 0} : {typ: 'ciara', body: B, zavreta: false};
   while (B.length < n) B.push(K.slice());
-  const p = {typ, body: B.slice(0, n), t};
+  const p = {typ, body: B.slice(0, n), t, ...(typ === 'text' ? {u: 0} : {})};
   if (typ === 'kota') { if (body.length < 2) return {typ: 'ciara', body: [a, K], zavreta: false}; p.smer = smerKoty(B[0], B[1], B[2]); }
   if ((typ === 'kotaU' && body.length < 3) || (typ === 'obluk' && body.length < 2)) return {typ: 'ciara', body: body.concat([K]), zavreta: false};
   return p;
