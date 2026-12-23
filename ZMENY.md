@@ -1,6 +1,16 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-23 07:13 – Veľká dávka 23. 12.: spoje (značka na drevá, Enter = aj na rovnakých, návrh, výmena, nový detail, výpis), drevodom, klasický krov, väzníky a rýchle kreslenie (celý rad, valbové konce, rovnaké miesta na Enter), strechy ľubovoľného tvaru a výšok, úpravy a kontrola s opravou, výkresy s PDF
+- `app/spoje/` (nové) → tlačidlo spojov v ľavej lište, okno Spoje, Sklad, výkresy
+- `app/prvky/` (nové) → stĺp, nosník, okno, dvere, komín, strop, strešné okno, prút, úpravy; rozhranie `prvky.js`
+- `app/vykresy/`, `app/model/vykresy/` (nové) → priestor výkresov, PDF
+- `app/model/drevostena.js, ram.js, strop.js, oplastenie.js` (nové) → drevené steny a stropy, kontrola, výkaz
+- `app/model/kostra.js, strecha.js, odkvap.js` → všetky strechy; `krov.js, vaznik.js, tvarVaznika.js, valba.js, kridlo.js, rad.js, rovnake.js` → väzníky a krokvy
+- `app/zakazka/kreslenie.js` rozdelené na menšie súbory; `ponuka.js, ponukyKrovu.js, pasPonuky.js` → Enter pri kreslení krovu
+- `app/model/kontrola*.js`, `app/zakazka/strazca.js` → okno kontroly a hlásenie hneď pri kreslení
+- podrobne: `git log ad0d770..`
+
 ## 2026-12-22 21:19 – Značky ako na výkresoch (.1/.2 = opačné úkosy); ťahanie v reze: jeden bod pod kurzorom aj pri koliesku, zvislo, rovný pás, kraj steny; nosný ukončí nárožné a námetky; horný pás námetku podľa kliku; ľavé otáča; dolná lišta s pomôckami
 - `app/model/cislovanie.js`
 - `app/model/krov.js`
@@ -604,10 +614,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/styl.css`
 - `app/zakazka/dolna.js`
 - `app/zakazka/kreslenie.js`
-
-## 2026-12-21 08:17 – Nastavenia → Skratky: pravé tlačidlo = Enter / posledný príkaz (predvolene vypnuté); koliesko plynulé (dobeh) a v 3D sa približuje k prvku pod kurzorom (stena), nie k zemi za ním
-- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/okno.js, app/spolocne/styl.css
-- `app/spolocne/skratky.js`
-- `app/spolocne/styl.css`
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/scena.js`
