@@ -72,12 +72,15 @@ export function dlzkaKresby(p) {
   const B = p.body, n = B.length; let L = 0; for (let i = 0; i < n - (p.zavreta ? 0 : 1); i++) { const a = B[i], b = B[(i + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); }
   return L;
 }
+// popis viazaný na prvok: {id, c (časť – oznacenie.js), k? (krátky), m, p (miesto šípky – kotvaPopisu.js)}
+const platnyOdkaz = e => { const bod = q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite); return e && typeof e.id === 'string' && /^[a-z]+$/.test(e.c || '') ? {id: e.id, c: e.c, ...(e.k === true ? {k: true} : {}), ...(bod(e.m) && bod(e.p) ? {m: e.m, p: e.p} : {})} : null; };
 // kontrola pri načítaní súboru: chybné hodnoty štýlu sa nahradia predvolenými, nezmyselný tvar = prvok sa zahodí (false)
 export function platnaKresba(p) {
   const bod = q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite);
   const n = TVARY[p.typ], tvarOk = p.typ === 'kruh' ? bod(p.s) && p.r > 0 : Array.isArray(p.body) && p.body.every(bod) && (n ? p.body.length === n : p.body.length >= (p.typ === 'srafa' ? 3 : 2));
   if (!tvarOk) return false;
   if ((p.typ === 'text' || p.typ === 'popis') && !(typeof p.t === 'string' && p.t.trim())) return false;
+  if ('e' in p) { const e = p.typ === 'popis' && platnyOdkaz(p.e); if (e) p.e = e; else delete p.e; }      // popis viazaný na prvok
   if (p.typ === 'kota' && !['h', 'v', 'z'].includes(p.smer)) p.smer = 'z';
   if ('os' in p && !(bod(p.os) && Math.abs(Math.hypot(...p.os) - 1) < 1e-3)) delete p.os;
   if (p.typ === 'srafa') { if (!VZORY_SRAFY.some(([k]) => k === p.vzor)) p.vzor = 'sikma'; if (!(p.roz > 0)) p.roz = 100; if (!Number.isFinite(p.uhol)) p.uhol = 0; if (p.diery && !(Array.isArray(p.diery) && p.diery.every(B => Array.isArray(B) && B.length > 2 && B.every(bod)))) delete p.diery; }

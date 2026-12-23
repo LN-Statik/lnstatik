@@ -4,7 +4,8 @@ import {obrys} from '../obrys.js';
 import {hranyRovin} from '../hranyStrechy.js';
 import {podorysDreva} from '../dreva.js';
 import {jeKresba, druhKresby, ciaryKresby} from '../kresba.js';
-import {odcitaj, skalar, plus} from '../rovina.js';
+import {odcitaj, skalar, plus, jednotkovy, kolmy} from '../rovina.js';
+import {idOtvoru} from '../otvory.js';
 import {znackaOtvoru} from '../znackaOtvoru.js';
 import {casti, odSpodu, spolocnyBod, vnutri} from './zakryvanie.js';
 import {obalBodov} from './tvary.js';
@@ -39,7 +40,7 @@ function kusyKrovu(x, zR) {      // zR = výška rezu alebo null → {pod: [], r
 function kusyTelies(H, zR) {      // zvislé hranoly: steny z jedného materiálu so spoločným obrysom, murovaná stena s otvormi má pri reze časti okolo nich
   const G = new Map(), out = {pod: [], rez: [], nad: []}, L = zR == null ? H : H.flatMap(k => k.casti ? k.casti.map(c => ({...k, ...c})) : [k]);
   for (const k of L) { const kde = zR == null || k.z1 <= zR ? 'pod' : k.z0 >= zR ? 'nad' : 'rez', kl = kde + '|' + (SPOLOCNY_OBRYS(k) ? [k.druh, kde === 'rez' ? srafaSteny(k.w) || '' : k.z1].join('|') : k.id + '|' + k.z1); (G.get(kl) || G.set(kl, {kde, L: []}).get(kl)).L.push(k); }
-  for (const {kde, L: K} of G.values()) { const O = obrys(K.map(k => k.B)), znama = K[0].druh === 'stena' || K[0].druh === 'pom' ? K[0].druh : 'teleso'; out[kde].push({druh: K[0].druh, id: K[0].w.id, tr: znama + (kde === 'rez' ? 'Rez' : ''), vypln: K.map(k => k.B), hrany: O.flatMap(o => o.hrany), casti: K.flatMap(k => casti(k.B)), hore: () => K[0].z1, z: K[0].z1, ...(kde === 'rez' && K[0].druh === 'stena' && srafaSteny(K[0].w) ? {srafa: srafaSteny(K[0].w)} : {})}); }
+  for (const {kde, L: K} of G.values()) { const O = obrys(K.map(k => k.B)), znama = K[0].druh === 'stena' || K[0].druh === 'pom' ? K[0].druh : 'teleso'; out[kde].push({druh: K[0].druh, id: K[0].w.id, idy: K.map(k => k.w.id), tr: znama + (kde === 'rez' ? 'Rez' : ''), vypln: K.map(k => k.B), hrany: O.flatMap(o => o.hrany), casti: K.flatMap(k => casti(k.B)), hore: () => K[0].z1, z: K[0].z1, ...(kde === 'rez' && K[0].druh === 'stena' && srafaSteny(K[0].w) ? {srafa: srafaSteny(K[0].w)} : {})}); }
   return out;
 }
 
@@ -48,7 +49,7 @@ export function podorys(Z, {pd: idPd, rez = null}) {
   const T = kusyTelies(H, zR), D = X.map(x => [x, kusyKrovu(x, zR)]), kusy = odSpodu([...B.pod, ...T.pod, ...D.flatMap(([, k]) => k.pod)]).concat(B.rez, T.rez, D.flatMap(([, k]) => k.rez), B.navrchu, [...T.nad, ...B.nad, ...D.flatMap(([, k]) => k.nad)].map(k => ({...k, nad: true})));
   for (const s of strechy.filter(s => je(s.p) && s.plochy.length)) kusy.push({druh: 'strecha', id: s.p.id, tr: 'strecha', vypln: null, hrany: hranyRovin(s.plochy).map(([a, b]) => [a.slice(0, 2), b.slice(0, 2)]), ...(zR == null ? {} : {nad: true})});
   // okná a dvere podlažia, cez ktoré rez ide: zaužívaná značka (zhora sú pod prekladom)
-  if (zR != null) for (const w of Z.m.prvky) { if (w.typ !== 'stena' || !w.otvory || !je(w) || !Z.tlaci(w)) continue; for (const o of w.otvory) if (o.p <= rez && o.p + o.h >= rez) { const {ciary, symbol} = znackaOtvoru(w, o); kusy.push({druh: 'otvor', id: w.id, tr: 'otvor', vypln: null, hrany: [...ciary, ...symbol]}); } }
+  if (zR != null) for (const w of Z.m.prvky) { if (w.typ !== 'stena' || !w.otvory || !je(w) || !Z.tlaci(w)) continue; for (const o of w.otvory) if (o.p <= rez && o.p + o.h >= rez) { const {ciary, symbol} = znackaOtvoru(w, o), u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), roh = (s, k) => plus(plus(w.a, u, s), n, k * w.t / 2); kusy.push({druh: 'otvor', id: w.id, cast: idOtvoru(w, o), oblast: [[roh(o.s, -1), roh(o.s + o.w, -1), roh(o.s + o.w, 1), roh(o.s, 1)]], tr: 'otvor', vypln: null, hrany: [...ciary, ...symbol]}); } }
   for (const [x, k] of D) if ((x.znacka || x.popis) && (k.pod.length || k.rez.length)) kusy.push({druh: 'znacky', id: x.p.id, znacka: x});
   const K = Z.m.prvky.filter(p => jeKresba(p) && je(p) && Z.tlaci(p)).sort((a, b) => (b.typ === 'srafa') - (a.typ === 'srafa')); for (const p of K)      // šrafa pod čiarami
     kusy.push({druh: druhKresby(p), id: p.id, kresba: p});

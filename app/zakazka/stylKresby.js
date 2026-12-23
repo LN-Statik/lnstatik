@@ -1,5 +1,5 @@
 // Vzhľad kresby v pravom paneli (plocha aj výkresy): typ čiary, hrúbka, mierka typu, farba, druh šrafy a výška písma.
-// Vlastník: tento súbor; zvonka stylKresby(farby?) → {riadkyStylu(hodnoty, nastav(fn), srafa?), castSrafy(hodnoty, nastav) (pri nástroji aj ako sa kreslí – hodnoty.tvar), vyskaPisma(vp, nastav), druhaStrana(prvky, nastav) (čiara so značkami len na jednej strane)} – riadky panela; null = rôzne hodnoty vybratých.
+// Vlastník: tento súbor; zvonka stylKresby(farby?) → {riadkyStylu(hodnoty, nastav(fn), srafa?), castSrafy(hodnoty, nastav) (pri nástroji aj ako sa kreslí – hodnoty.tvar), vyskaPisma(vp, nastav), druhaStrana(prvky, nastav) (čiara so značkami len na jednej strane), oznacenie(prvky, nastav) (popis viazaný na prvok)} – riadky panela; null = rôzne hodnoty vybratých.
 import {h, s} from '../spolocne/ui.js';
 import {HRUBKY, FARBY as FARBY_PLOCHY} from '../model/kresba.js';
 import {jednostranna} from '../model/typyCiar.js';
@@ -30,5 +30,7 @@ export function stylKresby(FARBY = FARBY_PLOCHY) {      // na papieri iné farby
     pole('Mierka', o.roz, 'mm', v => nastav(x => { x.roz = v; })), pole('Uhol', o.uhol, '°', v => nastav(x => { x.uhol = v; }), {min: -360, max: 360})];
   const vyskaPisma = (vp, nastav) => pole('Výška písma', vp, 'mm', v => nastav(x => { x.vp = v; }), {max: 1e4});
   const druhaStrana = (P, nastav) => P.every(p => p.typ === 'ciara' && jednostranna(p.ciara)) ? tlacidlo('Značky na druhú stranu', 'data-druha-strana', () => nastav(x => { x.body.reverse(); })) : null;
-  return {riadkyStylu, castSrafy, vyskaPisma, druhaStrana};
+  // popis viazaný na prvok: celé alebo krátke označenie; Vlastné = text ostane a ďalej sa mení len rukou
+  const oznacenie = (P, nastav) => P.every(p => p.typ === 'popis' && p.e) ? [seg('Označenie', P.every(p => p.e.k) ? 'kratke' : P.some(p => p.e.k) ? null : 'cele', [['cele', 'Celé'], ['kratke', 'Krátke'], ['vlastne', 'Vlastné']], v => nastav(p => { if (v === 'vlastne') delete p.e; else if (v === 'kratke') p.e.k = true; else delete p.e.k; }), 'data-oznacenie')] : [];
+  return {riadkyStylu, castSrafy, vyskaPisma, druhaStrana, oznacenie};
 }

@@ -1,8 +1,8 @@
 // Pravý panel – murovaná stavba: materiál steny, preklady, veniec a základ. Tie isté riadky má vybratá stena aj nástroj, ktorý ich vkladá (app/prvky/veniec.js, zaklad.js).
-// Vlastník: tento súbor; zvonka riadkyMuriva({mat, t, pk}, {mat(v), t(v), pk(v)}) (materiál, vyrábaná hrúbka, preklady), castVenca, castZakladu (S, vybraté steny) → riadky s prepínačom, riadkyVenca(h, daj), izolaciaVenca(h, daj), riadkyVystuze(h, daj), riadkyPasu(h, daj, m) – h = hodnoty (null = rôzne), daj(fn) zapíše zmenu; radyMuriva(steny) → riadok s počtom radov.
+// Vlastník: tento súbor; zvonka riadkyMuriva({mat, t, pk}, {mat(v), t(v), pk(v)}) (materiál, vyrábaná hrúbka, preklady), castVenca, castZakladu (S, vybraté steny) → riadky s prepínačom, riadkyVenca(h, daj), izolaciaVenca(h, daj), riadkyVystuze(h, daj), riadkyPasu(h, daj, m) – h = hodnoty (null = rôzne), daj(fn) zapíše zmenu; radyMuriva(steny) → riadok s počtom radov, pevnostMuriva(steny, daj).
 import {h} from '../spolocne/ui.js';
 import {cast, dvojica, pole, prepinac, hodnota, spolocne, dalsie} from './polia.js';
-import {MURIVO, rady} from '../model/tvarnice.js';
+import {MURIVO, MALTY, rady} from '../model/tvarnice.js';
 import {VENIEC0, PRUTY} from '../model/veniec.js';
 import {ZAKLAD0, skara, zalozenie} from '../model/zaklady.js';
 import {vyberBetonu} from '../prvky/material.js';
@@ -16,6 +16,10 @@ export function riadkyMuriva({mat, t, pk}, zmen) {
 }
 // koľko celých radov tvárnic je pod vencom; zvyšok treba dorezať
 export function radyMuriva(W) { const R = spolocne(W, w => { const r = rady(w.mat, w.v - (w.ven ? w.ven.v : 0)); return r ? r.n + (r.zvysok ? ' + dorezať ' + mm(r.zvysok) : '') : ''; }); return R ? [hodnota('Radov', R)] : []; }
+
+// pevnosť a malta len do označenia na výkrese
+export const pevnostMuriva = (W, daj) => W.every(w => w.mat && w.mat !== 'zb') ? dalsie('murivo', [pole('Pevnosť tvárnic', spolocne(W, w => w.fb || 0) || null, 'N/mm²', v => daj(w => { if (v) w.fb = v; else delete w.fb; }), {prazdne: true, max: 100, placeholder: W.some(w => w.fb) ? 'rôzne' : '–'}),
+  vyber('Malta', 'data-malta', [volba('', '–', spolocne(W, w => w.malta || '') || ''), ...MALTY.map(k => volba(k, k, spolocne(W, w => w.malta || '')))], v => daj(w => { if (v) w.malta = v; else delete w.malta; }))]) : [];
 
 const pruty = (nazov, L, daj) => h('div', {trieda: 'rp-r'}, h('span', {}, nazov), h('div', {trieda: 'rp-dv'}, ...L.flatMap((x, i) => i ? [h('i', {}, x[3]), x] : [x]).map(x => Array.isArray(x) ? (([meno, v, uloz]) => { const i = h('input', {value: v == null ? '' : String(v), inputmode: 'numeric', 'aria-label': meno, placeholder: v == null ? '–' : ''}); i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); ev.stopPropagation(); }); i.addEventListener('change', () => { const c = +i.value.replace(',', '.'); if (c > 0) daj(q => uloz(q, c)); else i.value = v == null ? '' : String(v); }); return i; })(x) : x)));
 export const izolaciaVenca = (o, daj) => pole('Izolácia zvonka', o.iz, 'mm', v => daj(q => { q.iz = v || 0; }), {min: 0, max: 400});

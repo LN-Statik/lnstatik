@@ -50,7 +50,7 @@ export function vykresy(plocha, {stav: S, spoje: SP, smer3d, naRez, subor}) {
     prepni(id) { idL = poslednyList = id; vybrane.length = 0; M.zabudni(); SK.novyList(); PL.vycisti(); PL.svetlo(null); docasna = null; prekresliHned(); ozvi(); A.cely(); }, cely, svetlo: id => PL.svetlo(id),
     px(ev) { const r = koren.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }, k: () => P.k, naPx: ([x, y]) => [P.x + x * P.k, P.y + (l().v - y) * P.k], zPx: (px, py) => [(px - P.x) / P.k, l().v - (py - P.y) / P.k],
     pohladPod(px, py) { const w = vZasahu({...A, vrstvy: () => vrstvy.filter(q => q.typ === 'pohlad' && !q.chyba)}, px, py); return w && A.prvok(w.id); },
-    pisText(p) { const R = p.pd ? A.prvok(p.pd) : null, w = A.vrstva(p.id); PI.otvor(t => ({...w.p, t}), R || {o: [0, 0], m: 100}, p.t, t => { if (t && t !== p.t) A.zmen(L => { L.prvky.find(q => q.id === p.id).t = t; }); }); },
+    pisText(p) { const R = p.pd ? A.prvok(p.pd) : null, w = A.vrstva(p.id); PI.otvor(t => ({...w.p, t}), R || {o: [0, 0], m: 100}, p.t, t => { if (t && t !== p.t) A.zmen(L => { const q = L.prvky.find(q => q.id === p.id); q.t = t; delete q.e; }); }); },
     pisNazov(v, w) { const q = w.nazov[0]; PI.vPoli({p: [w.o[0] + q.p[0], w.o[1] + q.p[1]], em: q.em}, v.n || '', t => { if (t !== null) A.akcie.uprav([v.id], p => { p.n = t || null; }); }, A.nazov(v)); },
     pisPole({k, r, v}) { const pole = A.poleP(k); if (!pole) return; PI.vPoli({p: [r[0] + 1.5, r[1] + 1.7], em: em(v), s: r[2] - r[0] - 2.5}, pole.rucne || '', t => { if (t !== null) pole.uloz(t); }, pole.auto); },
     // pole pečiatky: ručná a automatická hodnota, zápis (prázdne = automaticky); názov výkresu je názov listu

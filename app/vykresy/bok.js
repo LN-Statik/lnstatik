@@ -9,6 +9,7 @@ import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
 import {zmenVyrez} from '../model/vykresy/pohlad.js';
 import {SMERY} from '../model/vykresy/priestor.js';
 import {TABULKY} from '../model/vykresy/tabulka.js';
+import {prekryte} from '../model/vykresy/popisyListu.js';
 import {plochyListu, menoPlochy} from '../model/vykresy/doskyListu.js';
 import {CIARY, FORMATY, POLIA, rozmer} from '../model/vykresy/udaje.js';
 import {hrubka} from '../model/vykresy/kresbaListu.js';
@@ -33,7 +34,7 @@ export function bok(A) {
       cast('Pečiatka', {zap: !!l.pec, zmen: z => zmen(q => { q.pec = z ? 'plna' : null; })}), ...(l.pec ? [h('div', {trieda: 'rp-seg rp-seg-cela'}, [['plna', 'Plná'], ['mala', 'Malá']].map(([k, n]) => h('button', {type: 'button', trieda: l.pec === k ? 'on' : '', 'data-peciatka': k, onclick: () => zmen(q => { q.pec = k; })}, n))), ...['projekt', 'cislo', 'klient', 'miesto', 'projektant', 'mierka', 'datum'].map(POLE), logo(V)] : []),
       ...dalsie('list', kresli, () => [...(l.pec === 'plna' ? ['kontroloval', 'stupen', 'revizia'].map(POLE) : []), cast('Čiary a písmo'), h('div', {trieda: 'rp-seg rp-seg-cela'}, CIARY.map(([k, n, c]) => h('button', {type: 'button', trieda: c.every((q, i) => q === V.ciary[i]) ? 'on' : '', 'data-ciary': k, onclick: () => A.zmenV(q => { q.ciary = c.slice(); })}, n))),
         cisla('Hrúbky', ['tenká', 'stredná', 'hrubá'].map((n, i) => [n, V.ciary[i], v => A.zmenV(q => { q.ciary[i] = v; }), 0.01, 10])), cisla('Popisy · názvy', [['popisy', V.pismo[0], v => A.zmenV(q => { q.pismo[0] = v; }), 0.5, 50], ['názvy', V.pismo[1], v => A.zmenV(q => { q.pismo[1] = v; }), 0.5, 50]])]),
-      h('div', {trieda: 'rp-dvojica'}, tlacidlo('Kopírovať list', () => A.akcie.kopiaListu(l.id), {'data-kopia-listu': ''}), V.listy.length > 1 ? tlacidlo('Zmazať list', () => A.akcie.zmazList(l.id), {'data-zmaz-list': ''}, true) : null)];
+      ...(n => n ? [tlacidlo('Rozostúpiť popisy (' + n + ')', () => A.akcie.rozostupPopisy(), {'data-rozostup': '', title: 'popisy, ktoré sú cez iný text, posunie na najbližšie voľné miesto'})] : [])(prekryte(A.vrstvy()).length), h('div', {trieda: 'rp-dvojica'}, tlacidlo('Kopírovať list', () => A.akcie.kopiaListu(l.id), {'data-kopia-listu': ''}), V.listy.length > 1 ? tlacidlo('Zmazať list', () => A.akcie.zmazList(l.id), {'data-zmaz-list': ''}, true) : null)];
   }
   const logo = V => h('div', {trieda: 'rp-r rp-segr'}, h('span', {}, 'Logo'), h('div', {trieda: 'rp-seg'}, [['ln', 'LN', V.logo === null, () => A.zmenV(q => { q.logo = null; })], ['vlastne', 'Vlastné…', typeof V.logo === 'string', async () => { const u = await vyberLogo(); if (u) A.zmenV(q => { q.logo = u; }); else if (u === undefined) A.hlas('Tento obrázok sa nedá použiť – skús PNG alebo JPG.'); }], ['bez', 'Bez', V.logo === false, () => A.zmenV(q => { q.logo = false; })]].map(([k, n, on, f]) => h('button', {type: 'button', trieda: on ? 'on' : '', 'data-logo': k, onclick: f}, n))));
 
@@ -59,8 +60,8 @@ export function bok(A) {
   const pismo = (vp, zmen) => cisla('Výška písma', [['výška písma', vp, v => zmen(q => { q.vp = v; }), 0.5, 100]]);
   function panelKresby(P) {
     const ids = P.map(p => p.id), {V} = A.polia(), sp = f => spolocne(P, f), zmen = fn => A.zmen(l => l.prvky.filter(q => ids.includes(q.id)).forEach(q => fn(q, l))), p = P[0], jeden = P.length === 1, srafy = P.every(q => q.typ === 'srafa'), out = [jeden ? nadpis(NAZOV[p.typ] || 'Kresba') : nadpis('Vybraté', String(P.length))];
-    if (jeden && (p.typ === 'text' || p.typ === 'popis')) out.push(textRiadky('Text', p.t, t => t && zmen(q => { q.t = t; }), {'data-text': ''})); if (jeden && A.vrstva(p.id) && A.vrstva(p.id).stratena) out.push(h('p', {trieda: 'rp-kol'}, 'Bod, ktorý kóta merala, v modeli už nie je.'));
-    out.push(...ST.riadkyStylu({hrubka: sp(q => hrubka(q, V)), farba: sp(q => q.farba), ciara: sp(q => q.ciara), mierka: sp(q => q.mierka)}, zmen, srafy)); if (P.every(q => S_TEXTOM.has(q.typ))) out.push(pismo(sp(q => q.vp == null ? V.pismo[0] : q.vp), zmen));
+    if (jeden && (p.typ === 'text' || p.typ === 'popis')) out.push(textRiadky('Text', p.t, t => t && t !== p.t && zmen(q => { q.t = t; delete q.e; }), {'data-text': ''})); if (jeden && A.vrstva(p.id) && A.vrstva(p.id).stratena) out.push(h('p', {trieda: 'rp-kol'}, p.e ? 'Prvok, ktorý popis označuje, v modeli už nie je.' : 'Bod, ktorý kóta merala, v modeli už nie je.'));
+    out.push(...ST.oznacenie(P, zmen), ...ST.riadkyStylu({hrubka: sp(q => hrubka(q, V)), farba: sp(q => q.farba), ciara: sp(q => q.ciara), mierka: sp(q => q.mierka)}, zmen, srafy)); if (P.every(q => S_TEXTOM.has(q.typ))) out.push(pismo(sp(q => q.vp == null ? V.pismo[0] : q.vp), zmen));
     if (srafy) out.push(...ST.castSrafy({vzor: sp(q => q.vzor), roz: sp(q => q.roz), uhol: sp(q => q.uhol)}, zmen)); if (P.some(q => q.hrubka != null || (q.vp != null && S_TEXTOM.has(q.typ)))) out.push(tlacidlo('Podľa výkresu', () => zmen(q => { q.hrubka = null; q.vp = null; }), {'data-podla-vykresu': ''}));
     out.push(ST.druhaStrana(P, zmen)); if (!jeden) return out; const R = p.pd ? A.prvok(p.pd) : null, w = A.vrstva(p.id), q = (w && w.p) || p;
     if (p.typ === 'text') out.push(pole('Uhol', p.u || 0, '°', v => zmen(x => { x.u = v; }), {min: -360, max: 360})); else if (p.typ === 'vyska') out.push(pole('Výška', p.v, 'mm', v => zmen(x => { x.v = v; }), {min: -1e6}));
@@ -71,7 +72,7 @@ export function bok(A) {
   // nastavenia nástroja: platia pre všetko, čo sa ním nakreslí ďalej
   function panelNastroja(k) {
     const {V} = A.polia(), O = A.volby, nastav = o => fn => { fn(o); A.ozvi(); }, typ = k === 'obdlznik' ? 'ciara' : k; if (k === 'detail') return [nadpis('Detail'), seg('Tvar', O.detail, [['kruh', 'Kruh'], ['obdlznik', 'Obdĺžnik']], v => { O.detail = v; A.ozvi(); }, 'data-detail')];
-    return [nadpis(k === 'obdlznik' ? 'Obdĺžnik' : NAZOV[k]), ...ST.riadkyStylu({...O.styl, hrubka: hrubka({typ, hrubka: O.styl.hrubka}, V)}, nastav(O.styl), k === 'srafa'), S_TEXTOM.has(k) ? pismo(O.styl.vp == null ? V.pismo[0] : O.styl.vp, nastav(O.styl)) : null, ...(k === 'srafa' ? ST.castSrafy(O.srafa, nastav(O.srafa)) : [])];
+    return [nadpis(k === 'obdlznik' ? 'Obdĺžnik' : NAZOV[k]), ...ST.riadkyStylu({...O.styl, hrubka: hrubka({typ, hrubka: O.styl.hrubka}, V)}, nastav(O.styl), k === 'srafa'), S_TEXTOM.has(k) ? pismo(O.styl.vp == null ? V.pismo[0] : O.styl.vp, nastav(O.styl)) : null, ...(k === 'srafa' ? ST.castSrafy(O.srafa, nastav(O.srafa)) : []), ...(k === 'popis' ? [seg('Označenie', O.kratky ? 'kratke' : 'cele', [['cele', 'Celé'], ['kratke', 'Krátke']], v => { O.kratky = v === 'kratke'; A.ozvi(); }, 'data-oznacenie')] : [])];
   }
 
   function kresli() {
@@ -80,6 +81,7 @@ export function bok(A) {
     if (!O) { if (!P.length || n !== 'vyber') O = panelListu(); else { const pohlady = P.filter(p => p.typ === 'pohlad'), K = P.filter(jeKresba); O = pohlady.length === P.length ? panelPohladu(P) : K.length === P.length ? panelKresby(P) : P.length === 1 ? panelTabulky(P[0]) : [nadpis('Vybraté', String(P.length))];
       if (P.filter(p => !jeKresba(p)).length > 1) O.push(cast('Zarovnať'), h('div', {trieda: 'rp-seg rp-seg-cela vk-zar'}, ZAROVNAJ.map(([k, d, t]) => h('button', {type: 'button', title: t, 'aria-label': t, 'data-zarovnaj': k, onclick: () => A.akcie.zarovnaj(ids, k)}, ikona(...d)))));
       const {V, l} = A.polia(); if (V.listy.length > 1 && P.some(p => !jeKresba(p) || !p.pd)) O.push(cast('List'), vyberZo('Na liste', l.id, V.listy.map((q, i) => [q.id, (i + 1) + ' – ' + q.n]), v => A.akcie.presun(ids, v), {'data-na-list': ''}));
+      if (P.length === 1 && P[0].typ === 'pohlad' && P[0].druh !== '3d') O.push(tlacidlo('Popísať prvky', () => A.akcie.popisatPohlad(P[0].id), {'data-popisat': '', title: 'každé označenie raz, vedľa pohľadu'}));
       O.push(h('div', {trieda: 'rp-dvojica'}, tlacidlo('Kopírovať', () => A.akcie.kopiruj(ids), {'data-kopiruj': '', title: 'kopírovať (C)'}), tlacidlo('Zmazať', () => A.akcie.zmaz(ids), {'data-zmaz': '', title: 'zmazať (Delete)'}, true))); } }
     const y = prvok.scrollTop; vymen(prvok, O); prvok.scrollTop = y;
   }

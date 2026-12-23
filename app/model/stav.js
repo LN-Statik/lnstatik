@@ -1,6 +1,8 @@
 // Stav otvoreného projektu: jediné miesto, ktoré mení model. Každá zmena = jeden krok späť (najviac 100 krokov).
 //   Snímka má dve časti – model stavby a výkresy (model.vykresy): zmena na výkrese nenúti plochu prepočítať celý dom.
-// Vlastník: tento súbor; zvonka stav(projekt) → {p, zmen(fn), udaje(fn), spat(), dopredu(), mozno(), naZmenu(cb) → odhlásenie, plocha}; fn dostane model a upraví ho; plocha = ten istý stav, ktorý sa ozve len pri zmene stavby alebo údajov projektu (nie výkresov).
+// Vlastník: tento súbor; zvonka stav(projekt) → {p, zmen(fn), udaje(fn), spat(), dopredu(), mozno(), naZmenu(cb) → odhlásenie, plocha}; fn dostane model a upraví ho (popisy viazané na prvky sa potom prepíšu samy – kotvaPopisu.js); plocha = ten istý stav, ktorý sa ozve len pri zmene stavby alebo údajov projektu (nie výkresov).
+import {obnovPopisy} from './kotvaPopisu.js';
+
 const LIMIT = 100;
 
 export function stav(projekt) {
@@ -11,7 +13,7 @@ export function stav(projekt) {
   const prihlas = lenStavba => f => { const x = {f, lenStavba}; posluchaci.push(x); return () => { const i = posluchaci.indexOf(x); if (i >= 0) posluchaci.splice(i, 1); }; };      // vráti odhlásenie (okná, ktoré sa zatvoria)
   const S = {
     p: projekt,
-    zmen(fn) { const pred = snimka(); fn(projekt.model); const po = snimka(); if (po.m === pred.m && po.v === pred.v) return; spat.push(pred); if (spat.length > LIMIT) spat.shift(); dopredu.length = 0; projekt.upraveny = new Date().toISOString(); ozvi(po.m !== pred.m); },
+    zmen(fn) { const pred = snimka(); fn(projekt.model); obnovPopisy(projekt.model); const po = snimka(); if (po.m === pred.m && po.v === pred.v) return; spat.push(pred); if (spat.length > LIMIT) spat.shift(); dopredu.length = 0; projekt.upraveny = new Date().toISOString(); ozvi(po.m !== pred.m); },
     spat() { if (!spat.length) return; const teraz = snimka(); dopredu.push(teraz); vrat(spat.pop(), teraz); },
     dopredu() { if (!dopredu.length) return; const teraz = snimka(); spat.push(teraz); vrat(dopredu.pop(), teraz); },
     udaje(fn) { fn(projekt); projekt.upraveny = new Date().toISOString(); ozvi(); },      // názov, klient, miesto (nie je krok späť)

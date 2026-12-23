@@ -1,5 +1,6 @@
 // Murovaná stena: z čoho je, hlavový veniec, preklady (preklady.js) a základ (zaklady.js) – všetko sú časti steny, idú s ňou pri posune, kópii aj zmene dĺžky. Dôvody a zdroje čísel: MUROVANY.md.
 //   stena.mat  kľúč z MURIVO (tvarnice.js); chýba = neurčené (staršie projekty – bez prekladov a šrafy)
+//   stena.fb   pevnosť murovacích prvkov (N/mm²), stena.malta (MALTY) – len do označenia na výkrese, nepovinné
 //   stena.ven  veniec (veniec.js) – v hornej časti steny, vrch venca = vrch steny
 //   stena.pk   true = preklady nad otvormi podľa materiálu; otvor.pk = vlastný preklad (preklady.js)
 // Vlastník: tento súbor (čistý výpočet); zvonka NOSNA (mm), platneMurivo(w) (pri otvorení súboru), jeMurovana(w), stranaVonku(w, domy) → 1 | −1 | 0 (na ktorej strane osi je vonkajšok; 0 = vnútorná), nosneSteny(steny podlažia, od hrúbky) → [stena…] (obvodové a hrubé vnútorné),
@@ -9,7 +10,7 @@ import {telesaStien} from './steny.js';
 import {obrysyDomu, domPod} from './obrysDomu.js';
 import {jeDrevena} from './typSteny.js';
 import {prekladySteny, DRUHY_PREKLADU} from './preklady.js';
-import {MURIVO} from './tvarnice.js';
+import {MURIVO, MALTY} from './tvarnice.js';
 import {platnyVeniec, spodokVenca} from './veniec.js';
 import {telesaZakladov, platnyZaklad} from './zaklady.js';
 import {vyskyDosky} from './stropDoska.js';
@@ -18,8 +19,8 @@ export const NOSNA = 200;      // NOSNA: od tejto hrúbky sa vnútorná stena po
 const VEDLA = 60, DRUHY = DRUHY_PREKLADU.map(d => d[0]);      // mm od líca steny: na ktorej jej strane je dom
 export const jeMurovana = w => !!w && w.typ === 'stena' && !jeDrevena(w);
 export function platneMurivo(w) {
-  if (!w || w.typ !== 'stena') return; platnyZaklad(w); if (jeDrevena(w)) { delete w.mat; delete w.ven; delete w.pk; return; }
-  if (!Object.hasOwn(MURIVO, w.mat || '')) delete w.mat; if (w.pk !== true) delete w.pk; for (const o of w.otvory || []) if (o.pk && !(typeof o.pk === 'object' && (!o.pk.d || DRUHY.includes(o.pk.d)))) delete o.pk;
+  if (!w || w.typ !== 'stena') return; platnyZaklad(w); if (jeDrevena(w)) { for (const k of ['mat', 'ven', 'pk', 'fb', 'malta']) delete w[k]; return; }
+  if (!Object.hasOwn(MURIVO, w.mat || '')) delete w.mat; if (w.pk !== true) delete w.pk; if (!(Number.isFinite(w.fb) && w.fb > 0 && w.fb <= 100)) delete w.fb; if (!MALTY.includes(w.malta)) delete w.malta; for (const o of w.otvory || []) if (o.pk && !(typeof o.pk === 'object' && (!o.pk.d || DRUHY.includes(o.pk.d)))) delete o.pk;
   if (w.ven) w.ven = platnyVeniec(w.ven); else delete w.ven;
 }
 export function stranaVonku(w, domy) { const u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), S = plus(w.a, odcitaj(w.b, w.a), 0.5), [l, p] = [1, -1].map(k => !!domPod(domy, plus(S, n, k * (w.t / 2 + VEDLA)))); return l === p ? 0 : l ? -1 : 1; }

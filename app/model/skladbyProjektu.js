@@ -1,7 +1,7 @@
 // Skladby v projekte: komu patria a ako sa menia. Skladbu (skladba.js) má typ drevenej steny a typ stropu (platí pre všetky ich steny a stropy), murovaná stena a strecha každá svoju – všade pole skl = id skladby.
 //   Záklop stropu je vrstva hneď na stropniciach – jeho hrúbku (typ.zaklop, ráta s ňou poloha podlahy a spoje) drží skladba, keď ju typ má.
 // Vlastník: tento súbor (mení model na mieste – vnútri stav.zmen); zvonka pridajSkladbu(M, vzor) → id (rovnaká sa nepridá druhý raz), upravSkladbu(M, id, fn(skladba)), odoberSkladbu(M, id), zosuladStropy(M) (po zmene skladby typu stropu),
-//   jadroTypu(typ) → rozmer nosnej vrstvy, pouzitie(m, id) → [{n (kto), jadro}], tiazVProjekte(m, skladba) → kN/m², najdiSkladbu(m, id) → skladba | null, skladbaPrvku(m, p) (cez typ alebo vlastná) → skladba | null, premenVrstvy(m) (typy zo starších projektov: vrstvy zvonka a zvnútra → jedna skladba).
+//   jadroTypu(typ), jadroPrvku(m, p) → rozmer nosnej vrstvy | null, pouzitie(m, id) → [{n (kto), jadro}], tiazVProjekte(m, skladba) → kN/m², najdiSkladbu(m, id) → skladba | null, skladbaPrvku(m, p) (cez typ alebo vlastná) → skladba | null, premenVrstvy(m) (typy zo starších projektov: vrstvy zvonka a zvnútra → jedna skladba).
 import {platneSkladby, strany, tiaz} from './skladba.js';
 import {jeDoska} from './latky.js';
 import {vsetkyTypy, typSteny} from './typSteny.js';
@@ -11,7 +11,7 @@ import {noveCislo} from './druhy.js';
 const kopia = x => JSON.parse(JSON.stringify(x)), zoznam = m => (m.zadanie || {}).skladby || [];
 export const najdiSkladbu = (m, id) => zoznam(m).find(s => s.id === id) || null;
 export const skladbaPrvku = (m, p) => najdiSkladbu(m, p.typ === 'strop' ? typStropu(m.typy, p.tid).skl : p.typ === 'stena' && p.tid ? typSteny(m.typy, p.tid).skl : p.skl);
-export const jadroTypu = t => ({t: t.h, b: t.b, roz: t.roz});
+export const jadroTypu = t => ({t: t.h, b: t.b, roz: t.roz}), jadroPrvku = (m, p) => p.typ === 'strop' ? jadroTypu(typStropu(m.typy, p.tid)) : p.typ === 'stena' && p.tid ? jadroTypu(typSteny(m.typy, p.tid)) : null;
 
 export function pridajSkladbu(M, vzor) {
   const L = zoznam(M), [n] = platneSkladby([{...kopia(vzor), id: noveCislo(L, 's')}]), je = L.find(s => s.n === n.n && s.d === n.d && JSON.stringify(s.vrstvy) === JSON.stringify(n.vrstvy)); if (je) return je.id; L.push(n); return n.id;

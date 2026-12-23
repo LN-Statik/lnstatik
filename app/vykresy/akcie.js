@@ -5,6 +5,7 @@ import {vyrezPohladu, zmenMierku, posunPohlad} from '../model/vykresy/pohlad.js'
 import {navrhMiesta, miestoTabulky, doRadov} from '../model/vykresy/miesto.js';
 import {roznePlochy} from '../model/vykresy/doskyListu.js';
 import {tvaryTabulky} from '../model/vykresy/tabulka.js';
+import {popisPohladu, rozostup} from '../model/vykresy/popisyListu.js';
 import {jeKresba} from '../model/kresba.js';
 import {upravKotu, rad} from '../model/koty.js';
 
@@ -34,6 +35,9 @@ export function akcie(A) {
       const p = dalsiePismeno(A.V()), naj = Math.max(c[2] - c[0], c[3] - c[1]) / DETAIL_MM, m = MIERKY.filter(x => x >= naj - 1e-6 && x < v.m)[0] || Math.max(1, Math.round(v.m / 2));
       const {id, o, posl, det, koty, ...zdroj} = JSON.parse(JSON.stringify(v)); return B.vlozPohlad({...zdroj, c: c.map(Math.round), kruh: kruh || undefined, n: null, det: {z: v.id, p}}, m);
     },
+    // každé rôzne označenie prvku na pohľade raz, vedľa pohľadu a bez prekrytia
+    popisatPohlad(id) { const v = A.prvok(id), P = v ? popisPohladu({Z: A.Z(), V: A.V(), l: A.l(), vrstvy: A.vrstvy(), v, mierka: A.volby.styl.mierka}) : []; if (!P.length) return A.hlas('Na pohľade nie je čo popísať – všetko už popis má.'); const ids = []; A.zmen(l => P.forEach(p => { const n = noveId(l.prvky, 'k'); l.prvky.push({id: n, ...p}); ids.push(n); })); A.vyber(ids); },
+    rozostupPopisy() { A.zmen(l => { rozostup({V: A.V(), l, vrstvy: A.vrstvy()}); }); },
     // celé opláštenie na nové listy (jeden krok späť): každá plocha raz s kótami a sponkami, výkaz a rezný plán
     vlozOplastenie() {
       const Z = A.Z(), P = roznePlochy(Z), pec = A.vrstvy().find(w => w.typ === 'peciatka'), m = MIERKA_DOSIEK, k = PREDVOLENE.rozKot, dole = k * 2 + 8; if (!P.length) return A.hlas('V modeli zatiaľ nie sú žiadne dosky.'); let prvy = null;

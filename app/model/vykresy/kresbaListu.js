@@ -16,7 +16,7 @@ export function textNaPapieri({t, p, vp, u = 0, zar = 'stred'}, m, {f = '#000000
   return [...(podklad && t.trim() ? [cesta([[[x0 - g, -g * 0.6], [x0 + s + g, -g * 0.6], [x0 + s + g, vp * 0.74 + g], [x0 - g, vp * 0.74 + g]].map(r)], {zav: true, v: '#FFFFFF'})] : []), text(t, p, vel, {u, zar, f, rez})];
 }
 export function tvaryKresby(p, m, {w, f, tenka, pomocne = null}) {
-  const q = p.t != null ? {...p, t: cisty(p.t)} : p, O = kresbaPrvku(q, sirka), U = O.useky, S = pomocne || O.pomocne;
+  const q = p.t != null ? {...p, t: p.t.split('\n').map(cisty).join('\n')} : p, O = kresbaPrvku(q, sirka), U = O.useky, S = pomocne || O.pomocne;
   return [...(O.vypln ? [cesta(O.vypln.S, {zav: true, v: O.vypln.k < 1 ? RIEDKA : f, diery: true})] : []), ...(S.length ? [cesta(S, {w: tenka, f: SLABA})] : []), ...(O.plochy.length ? [cesta(O.plochy, {zav: true, v: f})] : []), ...(U.length ? [cesta(U, {w, f})] : []), ...O.texty.flatMap(t => textNaPapieri(t, m, {f}))];
 }
 // prvok kresby z modelu: výška písma podľa výkresu (väčšie písmo v modeli ostane pomerne väčšie), farba na biely papier, príliš drobný vzor čiar sa zväčší
