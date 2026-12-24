@@ -15,7 +15,7 @@ const MAT = {
   // strešná rovina len naznačená, všetky plochy rovnaké (22. 12. používateľ: „až moc výrazná… na drevené prvky pod strechou som omnoho viac zvedavý“) – bez svetla, to by každú plochu zafarbilo inak
   strecha: new THREE.MeshBasicMaterial({color: 0x9FB2CC, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
   drevo: new THREE.MeshStandardMaterial(Object.assign({color: 0xDCC8A4, roughness: 0.8, metalness: 0}, odsad)), dreveny: new THREE.MeshStandardMaterial(Object.assign({color: 0xE0C899, roughness: 0.75, metalness: 0}, odsad)),      // dreveny = nosník a stĺp z dreva (s textúrou)
-  ocel: new THREE.MeshStandardMaterial(Object.assign({color: 0x7C8FA6, roughness: 0.55, metalness: 0.1}, odsad)), beton: new THREE.MeshStandardMaterial(Object.assign({color: 0x8F9294, roughness: 0.9, metalness: 0}, odsad)),      // nosník z iného materiálu
+  ocel: new THREE.MeshStandardMaterial(Object.assign({color: 0xB4C0CC, roughness: 0.42, metalness: 0.6}, odsad)), beton: new THREE.MeshStandardMaterial(Object.assign({color: 0x8F9294, roughness: 0.9, metalness: 0}, odsad)),      // nosník z iného materiálu
   // základy (23. 12. používateľ: „doska veľmi splýva so základmi, nevidno, kde sa to delí“): doska svetlá, múrik z debniacich tvárnic stredný, pás a pätka tmavé; hrany tmavé
   doska: beton3(0xA9ADB0), murik: beton3(0x8D8F90), zaklad: beton3(0x676B6F),
   keram: beton3(0xBE7A5E), porob: beton3(0xD8D0B8), izolacia: beton3(0xC9BE82),      // preklady: keramický, pórobetónový; izolácia pred vencom a prekladom – svetložltá, aby sa nemýlila s betónom ani s výberom
@@ -40,6 +40,9 @@ for (const [k, [f]] of Object.entries(STUZENIE)) MAT[k] = new THREE.MeshStandard
 // stena s určeným materiálom má jeho nádych, všeobecná ostáva sivá (23. 12. používateľ: „podľa typu materiálov daj aj stene nejaké farby, nech sa dá rozlíšiť“): keramika tehlová, pórobetón pieskový, vápennopiesková biela, debniaca a betón chladne sivé, plná tehla tmavočervená, kameň hnedý
 export const FARBA_MURIVA = {ker: 0xC4653F, por: 0xD9CDA2, vap: 0xE8ECEF, dt: 0x5C7F93, teh: 0x9E3326, kam: 0x8A7355, zb: 0x7E8FA6};
 for (const [k, color] of Object.entries(FARBA_MURIVA)) MAT['stena-' + k] = Object.assign(MAT.stena.clone(), {color: new THREE.Color(color)});
+// vybratá priesvitná stena a strop ostávajú vo svojej farbe, len o kúsok plnšie; zvýrazní ich obrys (24. 12. používateľ: „keď označím stenu, tak už nevidím, že by bola oranžová“)
+const vybrate = (M, plnsie) => { for (const k of ['stena', ...Object.keys(FARBA_MURIVA).map(k => 'stena-' + k)]) { const v = M['vyber-' + k] = M[k].clone(); v.opacity += plnsie; } };
+vybrate(MAT, 0.2);
 const HRANA = {
   ...Object.fromEntries(Object.entries(STUZENIE).map(([k, [, f]]) => [k, farbaCiary({color: f, toneMapped: false})])),
   stena: farbaCiary({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: farbaCiary({color: 0x6E675E}),
@@ -64,6 +67,7 @@ const MAT2 = Object.assign({}, MAT, {
   kolizia: new THREE.MeshBasicMaterial(Object.assign({color: 0xC9584F}, odsad, bez)),      // len pôdorys: drevo v kolízii celé červené (22. 12. používateľ: „trošku to vyznač viac“)
 });
 for (const [k, color] of Object.entries(FARBA_MURIVA)) MAT2['stena-' + k] = Object.assign(MAT2.stena.clone(), {color: new THREE.Color(color), opacity: 0.2});
+vybrate(MAT2, 0.16);
 for (const [k, [f]] of Object.entries(STUZENIE)) MAT2[k] = new THREE.MeshBasicMaterial(Object.assign({color: f}, odsad, bez));
 const HRANA2 = Object.assign({}, HRANA, {vyber: farbaCiary({color: 0x8A94A3, depthTest: false, toneMapped: false}), stena: farbaCiary(Object.assign({color: 0x667480}, bez)), pom: farbaCiary(Object.assign({color: 0x6A6862}, bez)),
   drevo: farbaCiary(Object.assign({color: 0xB08F5A}, bez)), doska: farbaCiary(Object.assign({color: 0x7C8794}, bez)), murik: farbaCiary(Object.assign({color: 0xC3C8CD}, bez)), zaklad: farbaCiary(Object.assign({color: 0xA9B1B9}, bez))});      // teplý obrys dreva: sivý splýval so sivou pomúrnicou a väzník sa nad ňou zdal užší (22. 12. používateľ: „ako keby bola pomúrnica vtlačená do väzníka“)
@@ -82,9 +86,9 @@ export const VZHLAD = VSETKO;
 // Úchopy (21. 12. používateľ: variant 2 – malý dutý krúžok, tenký obrys (21. 12. o kúsok menší); pod kurzorom väčší s bielym obrysom; farba „Sivé jemné“) a čiara líca vybratej steny (bordová)
 export const POMER = Math.min(devicePixelRatio || 1, 2);      // hustota pixelov plátna (scena.js) aj bodov
 const BOD = 14;      // bod úchopu v px obrazovky
-function kruh(r, vypln, obrys) {
+function kruh(r, vypln, obrys, plus = false) {
   const n = BOD * POMER * 4, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), k = n / BOD;
-  g.beginPath(); g.arc(n / 2, n / 2, r * k, 0, 2 * Math.PI); g.fillStyle = vypln; g.fill(); g.lineWidth = k; g.strokeStyle = obrys; g.stroke();
+  g.beginPath(); g.arc(n / 2, n / 2, r * k, 0, 2 * Math.PI); g.fillStyle = vypln; g.fill(); g.lineWidth = k; g.strokeStyle = obrys; g.stroke(); if (plus) { const s = n / 2, d = r * k * 0.55; g.beginPath(); g.moveTo(s - d, s); g.lineTo(s + d, s); g.moveTo(s, s - d); g.lineTo(s, s + d); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return new THREE.PointsMaterial({map: t, size: BOD * POMER, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, toneMapped: false});
 }
@@ -109,6 +113,6 @@ export const ZNACKY = {
   rovnobezne: znacka((g, s, r) => { g.moveTo(s - r, s + r * 0.6); g.lineTo(s + r * 0.2, s - r); g.moveTo(s - r * 0.2, s + r); g.lineTo(s + r, s - r * 0.6); }),      // rovnobežne = //
 };
 export const UCHOP = {bod: kruh(2.5, '#16181B', '#C9D1DC'), stred: kruh(2, '#16181B', 'rgba(201,209,220,0.55)'),      // stred hrany: o kúsok menší a tlmenejší ako roh (21. 12. používateľ: „jemne rozlíšiť bodky v rohoch“)
-  nad: kruh(4, 'rgba(201,209,220,0.45)', '#FFFFFF'),
+  nad: kruh(4, 'rgba(201,209,220,0.45)', '#FFFFFF'), novy: kruh(5, '#16181B', '#FFFFFF', true),      // novy = tu sa dá pridať roh
   lic: farbaCiary({color: 0xB03A48, transparent: true, depthTest: false, depthWrite: false, toneMapped: false}),
   sipka: new THREE.MeshBasicMaterial({color: 0xE5484D, transparent: true, opacity: 0.9, depthTest: false, toneMapped: false, side: THREE.DoubleSide})};      // plná šípka v rohu stien (22. 12. používateľ: „krajšie“)

@@ -7,7 +7,7 @@ import {prienikyVnutri} from '../../app/model/kolizie.js';
 import {zmazKusy, vratZmazane} from '../../app/model/zmazaneKusy.js';
 import {pasyZnova} from '../../app/model/tvarTypu.js';
 import {DRUHY, vyplnX, zapisVypln, typVModeli} from '../../app/rez/druhy.js';
-import {zmenaSumerne} from '../../app/rez/sumernost.js';
+import {zmenaSumerne, osX} from '../../app/rez/sumernost.js';
 import {nastavTvarPasu} from '../../app/rez/tvarPasu.js';
 import {udajeBodu, dajUdaj, drzUdaje, PRESNE} from '../../app/rez/presne.js';
 import {MODELY} from './modely.mjs';
@@ -44,6 +44,10 @@ let r = 7; const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7ff
   const stred = U.find(q => q.stred && q.pas === 'dp'), nove = H.find(q => q.stred && q.pas === 'hp'), kon = U.find(q => q.kon === 0 && q.pas === 'hp'), uzol = U.find(q => q.uzol === 'dv');
   for (const [n, q, k, v, drz] of [['zlom: vľavo', stred, 'l', 2345], ['zlom: vpravo', stred, 'p', 3100], ['zlom: zdvih', stred, 'd', 417], ['zlom: sklon vľavo', stred, 'ul', 6.5], ['zlom: sklon vpravo', stred, 'up', 4], ['zlom: sklony na obe strany', stred, 'up', 9, ['ul', 5]], ['zlom: zdvih a sklon', stred, 'ul', 7, ['d', 350]], ['horný pás: pod strechou', nove, 'd', 180], ['horný pás: sklon', nove, 'ul', 25], ['koniec pásu: presah', kon, 'pr', 260], ['koniec pásu: dĺžka kusa', kon, 'dl', 4400], ['uzol: vľavo', uzol, 'l', 2750]]) chk('presne – ' + n, sedi(q, k, v, drz) === '', sedi(q, k, v, drz));
   for (const q of DRUHY.vaznik.uchopy(x0, {druh: 'di', prut: 1}).filter(q => q.prut)) for (const [k, v] of [['dl', q.k === 'a' ? 1900 : 2600], ['u', 60]]) chk('presne – prút ' + q.k + ': ' + k, sedi(q, k, v) === '', sedi(q, k, v));
+  { // so zapnutou osou súmernosti (24. 12.: „ak dám Enter, tak to skočí mimo“): každé číslo z tabuľky dá presne to, čo povie, náprotivok ide s bodom a úsek medzi nimi sklon nemá
+    const m0 = kop(M0); if (!T(m0)) m0.typy.push(kop(X(M0).typ)); T(m0).dl = [[0.0278, 0], [0.29, 520], [0.42, 640], [0.58, 640], [0.71, 520], [0.9722, 0]]; const y0 = X(m0), o = osX(y0), W = DRUHY.vaznik.uchopy(y0, {druh: 'dp'}).filter(q => q.pas === 'dp' && q.kon == null && !q.stred);
+    for (const q of W) for (const u of udajeBodu({x: y0, x0: y0, q, kde: [q.s, q.z], os: o})) for (const v of u.j ? [u.v + 3, 6] : [u.v + 120, u.v - 90]) { let y = null; const B = dajUdaj({x: y0, x0: y0, q, kde: [q.s, q.z], os: o}, u.k, v, (s, z) => { const m = kop(m0); return zmenaSumerne(m, y0, q, s, z, PRESNE, X) ? y = X(m) : null; }), je = y && B && udajeBodu({x: y, x0: y0, q, kde: B, os: o}).find(w => w.k === u.k); chk(`presne so súmernosťou – ${q.uzol || q.nazov || 'zlom'} ${Math.round(q.s)}: ${u.n} ${v.toFixed(1)}`, !!je && Math.abs(je.v - v) < (u.j ? 0.05 : 1) && y.tvar.G.every((p, i, L) => Math.abs(p[0] + L[L.length - 1 - i][0] - 2 * o) < 3 && Math.abs(p[1] - L[L.length - 1 - i][1]) < 3), [je && je.v, y && y.tvar.G.map(p => p.map(Math.round))]); }
+    chk('súmerne: úsek medzi náprotivkami sklon neponúkne', W.filter(q => Math.abs(q.s - o) < 800).every(q => udajeBodu({x: y0, x0: y0, q, kde: [q.s, q.z], os: o}).filter(u => u.j).length === 1), W.map(q => [q.s, q.nazov])); }
   const G = {x: x0, x0, q: stred, kde: [stred.s, stred.z]}; chk('zafixovaná vzdialenosť: myš mení už len výšku', J(drzUdaje(G, [1234, stred.z + 300], new Map([['l', 2000]])).map(Math.round)) === J([Math.round(x0.tvar.G[0][0] + 2000), Math.round(stred.z + 300)]), drzUdaje(G, [1234, stred.z + 300], new Map([['l', 2000]])));
 }
 { // zmazané kusy: prežijú súbor, ostatné sa nepohnú, dajú sa vrátiť; zmazaný kus pásu nemá spoje

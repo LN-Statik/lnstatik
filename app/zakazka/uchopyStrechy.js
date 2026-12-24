@@ -1,7 +1,7 @@
 // Úchopy strešnej roviny (21. 12. používateľ: „úchopy rohov a hrán“): roh ('r<i>') sa posúva voľne, hrana ('h<i>') sa posúva kolmo
-// (oba jej rohy), okraj ('p<i>') mení presah strany (návrh v presahy.js); roh pustený na susedný roh sa s ním zlúči (bod sa uberie). Bod sa pridá tlačidlom pri hrane v pravom paneli (pridajBod).
+// (oba jej rohy), okraj ('p<i>') mení presah strany (návrh v presahy.js); roh pustený na susedný roh sa s ním zlúči (bod sa uberie). Nový roh: potiahnuť hranu (uchopyNaPloche.js) alebo tlačidlo v pravom paneli.
 //   Body sú na streche vo výške, v akej v tom mieste naozaj je (strana s vlastnou výškou, štít).
-// Vlastník: tento súbor; zvonka uchopyStrechy(strecha, z, plochy) → [{id, k, bod, os, pevny, z, strecha}], navrhStrechy(prvky, u, K, dlzka), popisStrechy(u, novy), pridajBod(strecha, i).
+// Vlastník: tento súbor; zvonka uchopyStrechy(strecha, z, plochy) → [{id, k, bod, os, pevny, z, strecha}], navrhStrechy(prvky, u, K, dlzka), popisStrechy(u, novy).
 import {odcitaj, jednotkovy, kolmy, skalar, plus, rovnake, dlzka} from '../model/rovina.js';
 import {presahHrany, uprat} from '../model/strecha.js';
 import {rovinaNad} from '../model/nadvaznost.js';
@@ -34,9 +34,4 @@ export function popisStrechy(u, novy) {
   if (u.k[0] === 'p') return 'presah ' + mm(presahHrany(s, i));
   if (u.k[0] === 'r') return s.body[i] ? mm(dlzka(odcitaj(s.body[i], u.pevny))) : '';
   const n = s.body.length, a = s.body[i], b = s.body[(i + 1) % n]; return 'posun ' + mm(Math.abs(skalar(odcitaj(stred(a, b), u.bod), kolmy(jednotkovy(odcitaj(b, a))))));
-}
-// nový bod v strede hrany i (hrana sa rozdelí, obe časti majú jej sklon / štít)
-export function pridajBod(s, i) {
-  const n = s.body.length, a = s.body[i], b = s.body[(i + 1) % n];
-  s.body.splice(i + 1, 0, stred(a, b).map(Math.round)); s.hrany.splice(i + 1, 0, Object.assign({}, s.hrany[i]));
 }

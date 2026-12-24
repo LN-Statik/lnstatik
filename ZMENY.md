@@ -1,6 +1,14 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-24 01:15 – rýchlejšie otvorenie projektu (model hneď, vzhľad potom), vybratá stena vo svojej farbe, úprava rohov dosky, kreslenie po kraji a chytanie na betón, prierezy v rýchlom výbere, nová oceľ, jemné tiene, presné čísla v reze so súmernosťou
+- `app/predcitanie.js` (nové, píše `tools/predcitanie.mjs`), `index.html`, `start.js` → súbory prostredia naraz až po prihlásení
+- `app/zakazka/scena.js, model3d.js, textury.js, tiene.js, povrchy.js, materialy.js`, `app/textury/*.webp` (nové, kreslí `tools/textury.mjs`) → model hneď, textúry a tiene potom; jemné tiene; nová oceľ; vybratá stena vo svojej farbe
+- `app/model/rohObrysu.js` (nové), `app/zakazka/uchopyNaPloche.js, kreslenie.js, uchopyStrechy.js`, `app/prvky/plocha.js` → rohy dosky, stropu a strechy: pridať, posunúť, zmazať; kreslenie obrysu len čiarami
+- `app/prvky/poKraji.js` (nové), `nosnik.js, murivo.js`, `app/zakazka/prichytenie.js, druhyNastrojov.js, polia.js`, `app/model/podopretie.js` → voľný základ, veniec a nosník po osi alebo po kraji, chytanie na betón
+- `app/spolocne/ikonyTelesa.js, ikonyStavby.js` → prierezy v rýchlom výbere
+- `app/rez/presne.js, rez.js, bok.js` → číslo pri zapnutej súmernosti ostane, kde ho používateľ dal
+
 ## 2026-12-23 23:30 – Dávka 23. 12. večer: nová lišta (úrovne Základy / podlažie / Strecha, bežné druhy s hviezdičkou, Ctrl a Shift + koliesko), textúry, tiene a izolácia venca v 3D, rez väzníka (presné čísla Tab a klikom na kótu, uzol spolu, zárez dolného pásu, modrý bod na rohu, značky úkosov, krajná diagonála, Rovnomerne, symetria a Shift + klik), Delete všade, vzdialenosti a kópie väzníkov, stred medzi dvoma prvkami, základy a vence po častiach, výkres = 3D (silná kontrola), delenie väzníka podľa výrobných výkresov
 - `app/zakazka/dolna.js, nastroje.js, druhyNastrojov.js, rychleVolby.js, koliesko.js, kolieskoVolieb.js` (časť nová), `app/spolocne/ikonyK.js, ikonyStavby.js, ikonyTelesa.js` → dolná lišta: tri slová, nástroje podľa úrovne, bežné druhy, koliesko
 - `app/model/urovne.js, podlazia.js`, `app/zakazka/urovneKarta.js, zoznamPrvkov.js, zobrazenie.js, lavy.js` → úrovne Základy / podlažia / Strecha, zoznam prvkov po druhoch
@@ -631,8 +639,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/materialy.js`
 - `app/zakazka/model3d.js`
 - `app/zakazka/scena.js`
-
-## 2026-12-21 08:31 – Pravidlo: žiadne názvy iných programov v texte appky (texty opravené, strážca v kontrole bod 9); pravidlo pevnej polohy líšt do CLAUDE.md
-- `app/jadro/obrazovka.js`
-- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/okno.js, app/spolocne/styl.css
-- `app/obrazovky/projekty.js`

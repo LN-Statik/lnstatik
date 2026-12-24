@@ -50,3 +50,10 @@ Zadanie používateľa: nakresliť 20 rôznych striech, nájsť, kde kreslenie z
 | **spolu 20 striech** | **1653 → 703** | **1,9×** |
 
 Najviac času zaberali presné začiatky a pomocné čiary, rady s rôznymi rozostupmi a valbové konce (nárožné, námetky, krokvy v každom rohu zvlášť). Pomalé ostávajú zložité obrysy a strmé T, kde sa časť kusov kladie po jednom.
+
+## Otvorenie projektu (24. 12.)
+Používateľ: „pozri sa mi na to, že teraz po tvojich úpravách sa oneskorene objavujú či načítavajú prvky“. Namerané na jeho počítači pred opravou: textúry sa kreslili 1,5 s, karta pripravovala povrchy ďalších 1,2 s a súbory appky chodili v 27 kolách po sebe.
+- **Model hneď, bohatý vzhľad potom:** projekt sa ukáže v jednoduchých farbách; textúry a tiene sa pripravia na pozadí a doplnia naraz (`textury.js`, `scena.js` odev). Stránka na ne nikdy nečaká.
+- **Textúry sú hotové obrázky** (`app/textury/`, kreslí ich `tools/textury.mjs`), v prehliadači sa už nepočítajú.
+- **Súbory naraz:** po prihlásení si prehliadač vypýta všetky súbory prostredia naraz (`app/predcitanie.js`); na prihlasovacej strane len jej vlastné. Zoznam stráži kontrola.
+- **Pri kreslení a ťahaní sa tiene nepočítajú** – kus v ruke je čistý, tieň sa doplní po položení.

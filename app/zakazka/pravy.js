@@ -18,11 +18,11 @@ import {telesaStien} from '../model/steny.js';
 import {UI, NASTROJE_PRVKOV} from '../prvky/prvky.js';
 import {jePom, rozlozId, idPom, prevezmi, posunKus, koniecKus, rozdel, naviaz, rozmerPom} from '../model/pomurnica.js';
 import {JE_KROV} from '../model/dreva.js';
-import {pridajBod} from './uchopyStrechy.js';
+import {vlozRoh} from '../model/rohObrysu.js';
 import {jePlocha, rozlozPlochu, POLVALBA, presahHrany, nastavPresah} from '../model/strecha.js';
 import {jeKresba, dlzkaKresby, jeUzavreta, nazovCiary} from '../model/kresba.js';
 import {odstup, upravKotu, zmenSmer} from '../model/koty.js';
-import {mmT, pole, dvojica, prepinac, seg, cast, nadpis, spolocne, rozdelenie} from './polia.js';
+import {mmT, pole, dvojica, prepinac, seg, lica, cast, nadpis, spolocne, rozdelenie} from './polia.js';
 import {rolaSteny} from '../model/rolaSteny.js';
 import {stylKresby} from './stylKresby.js';
 import {nastrojKrovu, vyberKrovu, castPomurnic} from './pravyKrov.js';
@@ -49,9 +49,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
   ['pointerdown', 'wheel'].forEach(t => prvok.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
 
   // prepínač s ikonami (čiara steny, druh hrany) je v stĺpci hodnôt; s textom cez celú šírku
-  // čiara steny: tri malé ikony (os / ľavý líc / pravý líc), názov v bubline
-  const ikonaRef = r => s('svg', {viewBox: '0 0 18 12', width: 18, height: 12, 'aria-hidden': 'true'}, s('rect', {x: 1, y: 2, width: 16, height: 8, fill: 'none', stroke: 'currentColor', 'stroke-opacity': 0.45}), s('line', {x1: 1, x2: 17, y1: {os: 6, l: 2, p: 10}[r], y2: {os: 6, l: 2, p: 10}[r], stroke: 'currentColor', 'stroke-width': 1.8}));
-  const REF = [['os', ikonaRef('os'), 'Os'], ['l', ikonaRef('l'), 'Ľavý líc'], ['p', ikonaRef('p'), 'Pravý líc']];
+  const REF = lica();
 
   // pomúrnica: predvoľby (Väzníky, Klasika) alebo vlastná, rozmer šírka × výška
   function castPom(zap, rozmer, zapni, nastav) {
@@ -161,7 +159,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
       if (Q.some(q => !stranaOsadena(S.p.model, q.r, q.i))) akcia('Osadiť na jej stenu', {'data-osad-stranu': ''}, osadStranu); if (Q.some(q => q.r.hrany[q.i].z)) akcia('Ako ostatné strany', {'data-ako-ostatne': ''}, (M, x, i) => { delete x.hrany[i].z; }); }
     if (druh === 'polvalba') out.push(pole('Výška polvalby', spolocne(H, x => x.pv || POLVALBA), 'mm', v => uprav(x => { x.pv = v; })));
     if (ids.length === 1) { const {strecha, i} = rozlozPlochu(ids[0]);      // bod do stredu hrany tejto plochy
-      out.push(h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-pridaj-bod': i, onclick: () => S.zmen(M => { const r = M.prvky.find(p => p.id === strecha); if (r) pridajBod(r, i); })}, '+ Bod do stredu hrany')); }
+      out.push(h('button', {trieda: 'rp-zmaz rp-naviaz', type: 'button', 'data-pridaj-bod': i, onclick: () => S.zmen(M => { const {body: B} = M.prvky.find(p => p.id === strecha) || {}; if (B) M.prvky = vlozRoh(M.prvky, strecha, i, [0, 1].map(j => (B[i][j] + B[(i + 1) % B.length][j]) / 2)); })}, '+ Bod do stredu hrany')); }
     return out;
   }
 

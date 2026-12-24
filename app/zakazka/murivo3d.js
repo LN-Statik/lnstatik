@@ -60,5 +60,5 @@ export function kresliMurivo(c) {
   for (const K of G.values()) { const B = K.map(k => k.B), O = c.daj('o' + JSON.stringify(B), () => ({O: obrys(B)})).O;
     K.forEach((k, i) => { const vyb = c.vyber(k.id), pom = k.druh === 'pom', o = vyb ? obrys([k.B])[0] : O[i];      // vybratá stena celá (aj šikmá hrana pokosu), inak spoločný obrys
       const T = c.daj('m' + JSON.stringify([k.B, k.z0, k.z1, o, k.casti ? [k.w, c.pohlad] : 0]), () => { const t = tvar(k.casti ? murivo(k, o, c.pohlad) : hranol(k.B, k.z0, k.z1, o)); if (k.druh === 'pom') drevoHranola(t.plochy, k.B, k.z0, k.z1); return t; });
-      c.pridaj(T, vyb ? (pom ? MAT.vyberPom : MAT.vyber) : pom ? MAT.pom : MAT['stena-' + k.w.mat] || MAT.stena, vyb ? (pom && c.pohlad !== '2d' ? HRANA.vyberDreva : HRANA.vyber) : c.zle(k.id) ? HRANA.kolizia : c.nad(k.id) ? HRANA.nad : HRANA[k.druh], k.id, k.w, k.druh); }); }      // plná pomúrnica má v 3D len viditeľné hrany
+      c.pridaj(T, pom ? (vyb ? MAT.vyberPom : MAT.pom) : MAT[(vyb ? 'vyber-' : '') + 'stena-' + k.w.mat] || MAT[(vyb ? 'vyber-' : '') + 'stena'], vyb ? (pom && c.pohlad !== '2d' ? HRANA.vyberDreva : HRANA.vyber) : c.zle(k.id) ? HRANA.kolizia : c.nad(k.id) ? HRANA.nad : HRANA[k.druh], k.id, k.w, k.druh); }); }      // plná pomúrnica má v 3D len viditeľné hrany
 }

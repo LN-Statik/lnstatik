@@ -2,7 +2,7 @@
 import {skusobna} from './skusobna.mjs';
 import {MODELY, strecha, st} from './modely.mjs';
 import {STARE} from './krov-modely.mjs';
-import {zmazRoh} from '../../app/model/zmazanie.js';
+import {zmazRoh} from '../../app/model/rohObrysu.js';
 
 let ok = 0, zle = 0; const J = JSON.stringify, kop = q => JSON.parse(J(q)), chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d.slice(0, 400) : J(d).slice(0, 600)); } };
 const obnov = (S, j) => S.p.evaluate(j => window.__P.S.zmen(m => { const n = JSON.parse(j); Object.keys(m).forEach(k => delete m[k]); Object.assign(m, n); }), j);

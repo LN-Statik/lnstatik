@@ -38,7 +38,7 @@ export function riadkyRezu({S, x, D, uprav, styk, sumerne, vyber, zmenVyplne, zm
   if ((druh === 'dp' || druh === 'hp') && !d) { const T = tvarPasu(x, druh), daj = z => S.zmen(M => nastavTvarPasu(M, x, druh, z)); if (T) { out.push(cast('Tvar pásu'), seg('Tvar', T.tvar, TVARY[druh], v => daj({tvar: v}), 'data-tvar-pasu'));
     if (T.tvar && T.tvar !== 'rovny') out.push(pole('Zdvih', T.zdvih, 'mm', v => daj({zdvih: v}), {min: 1})); if (T.tvar === 'rovina') out.push(pole('Šírka roviny', T.sirka, 'mm', v => daj({sirka: v}), {min: 100})); if (T.tvar === 'obluk') out.push(pole('Počet kusov', T.kusy, '', v => daj({kusy: v}), {min: 4, max: 24})); } }
   if ((druh === 'dp' || druh === 'hp') && !d) out.push(...riadkyKusov(S, x, druh, false));
-  const presne = q ? udajeBodu({x, x0: x, q, kde: [q.s, q.z]}).map(u => pole(u.n, u.v, u.j, v => naUdaj(q, u.k, v), {min: u.min, des: u.j ? 1 : 0})) : [];      // tie isté čísla ako pri bode v ruke
+  const presne = q ? udajeBodu({x, x0: x, q, kde: [q.s, q.z], os: sumerne ? osX(x) : null}).map(u => pole(u.n, u.v, u.j, v => naUdaj(q, u.k, v), {min: u.min, des: u.j ? 1 : 0})) : [];      // tie isté čísla ako pri bode v ruke
   if (q && q.spoj) return out.concat([cast(q.nazov), ...presne]).filter(Boolean);
   // konce pásov (presah od obrysu stien; prázdne = podľa uloženia strechy)
   if ((druh === 'hp' || druh === 'dp') && !d && x.tvar.presah) { const k = druh[0]; out.push(...[['v', 'Presah vľavo', 0], ['p', 'Presah vpravo', 1]].map(([s, n, i]) => { const vl = presahKonca(x, druh, i); return pole(n, vl == null ? null : vl, 'mm', v => S.zmen(M => { for (const j of sumerne ? [0, 1] : [i]) nastavPresah(M, x, druh, j, v); }), {prazdne: true, min: -1e5, placeholder: mm(x.tvar.presah[k][i])}); })); }

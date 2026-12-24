@@ -13,7 +13,7 @@ import {novyVykres, novyList, PREDVOLENE} from '../model/vykresy/udaje.js';
 import {ramPohladu} from '../model/vykresy/pohlad.js';
 import {hodnotyPolia} from '../model/vykresy/peciatka.js';
 import {em} from '../model/vykresy/pismo.js';
-import {zmazRoh} from '../model/zmazanie.js';
+import {zmazRoh} from '../model/rohObrysu.js';
 import {platno} from './platno.js';
 import {pripravene, sModelom, novySkladac, priprav} from './pripravene.js';
 import {akcie} from './akcie.js';

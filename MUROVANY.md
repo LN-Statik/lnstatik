@@ -42,6 +42,7 @@ Appka kreslí, meria, vypisuje a stráži nadväznosti. **Únosnosť neposudzuje
 23. 12. používateľ: „základy môžu byť aj stupňovité… tak isto veniec môže mať niekde inú výšku aj inú šírku… pozdĺž jednej steny“ · „neviem, ako chytiť ten veniec“ · „podlažia sú dôležité… aj strecha by mala mať svoju úroveň“.
 - Úrovne zdola: **Základy · podlažia · Strecha** (`urovne.js`). Lišta ukazuje len nástroje otvorenej úrovne; prvok patrí tam, kde sa stavia.
 - **Veniec aj základový pás** patria stene, ale dajú sa vybrať samostatne; pozdĺž steny sa delia na časti s vlastným rozmerom a výškou (`castiPoStene.js`, `liatyBeton.js`). Oba môžu byť aj voľné, bez steny, a pás sa napojí na pätku.
+- **Voľný pás, voľný veniec a nosník sa kreslia po osi alebo po kraji** (24. 12. používateľ: „neviem mu povedať, že to chcem ťahať po kraji, nie v strede“, „body ako aj pri líci steny.. chcem vedieť vymieňať pomocou Shift“): prepína panel, lišta aj Shift + koliesko (`prvky/poKraji.js`). Chytajú sa aj na betón venca a základu – roh, hranu a os, nielen na líce steny; pri venci s izoláciou je betón inde ako stena.
 - Základ sa drží **spodku dosky nad ním** – do dosky nikdy nezasahuje.
 - Betón liaty naraz (pás, pätka, veniec v rohu) je jeden kus: v styku nie je hrana ani prienik.
 - **Farba steny podľa materiálu**, stena bez materiálu je sivá. Povrchy v 3D (drevo, betón, OSB, tvárnice, oceľ) sú počítané, bez obrázkov z internetu; tiene sa na pomalom počítači samy vypnú.

@@ -9,17 +9,18 @@ import {napoveda} from './spolocne/napoveda.js';
 import {nacitanie} from './spolocne/nacitanie.js';
 import {nastavenia} from './obrazovky/nastavenia.js';
 import {pripravZoznam} from './projekt/zakazky.js';
+import {predcitaj} from './predcitanie.js';
 
 const koren = document.getElementById('appka'); napoveda();
 let ja = null, ohlasenie = null, prva = true, uprac = null, spatZNastaveni = '#/', zoznam = null;      // zoznam projektov pripravený počas načítavania (pre Správcu)      // uprac = {zrus, ohlasenie?} aktuálnej obrazovky
-const pracovisko = () => import('./zakazka/zakazka.js');      // pracovné prostredie (s 3D knižnicou) – načíta sa, až keď je kto prihlásený
+const pracovisko = () => { predcitaj(); return import('./zakazka/zakazka.js'); };      // pracovné prostredie (s 3D knižnicou) – načíta sa, až keď je kto prihlásený; jeho súbory si prehliadač vypýta všetky naraz
 
 async function spusti(N0) {
   if (!mamRelaciu()) return prihlasenie(koren, spusti);
   // obrazovka načítavania: overenie prihlásenia → pracovné prostredie → až potom sa ukáže
   const N = N0 || nacitanie(koren); N.krok(0.3, 'Overujem prihlásenie');      // po prihlásení pokračuje tá istá obrazovka (bez preblikutia)
-  const P = pracovisko().catch(() => {});      // súbory prostredia sa sťahujú, kým server overuje prihlásenie (chybu ukáže až otvorenie)
-  try { ja = await volaj('/jadro/ja'); } catch (e) { zabudniRelaciu(); return prihlasenie(koren, spusti); }
+  const overenie = volaj('/jadro/ja'), P = pracovisko().catch(() => {});      // súbory prostredia sa sťahujú, kým server overuje prihlásenie (chybu ukáže až otvorenie)
+  try { ja = await overenie; } catch (e) { zabudniRelaciu(); return prihlasenie(koren, spusti); }
   if (ja.zmenaHesla) return zmenaHesla(koren, spusti);
   N.krok(0.4, 'Pripravujem pracovné prostredie'); await P;
   zoznam = CISLO.test(trasa()) || trasa() === '/nastavenia' ? null : await pripravZoznam((podiel, text) => N.krok(podiel, text));      // Správca sa otvorí hotový

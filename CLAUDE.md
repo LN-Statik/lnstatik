@@ -58,6 +58,9 @@ Pred každým návrhom (UI, spoje, statika) si prečítaj `ZAMER.md` – čo chc
 - SÚMERNOSŤ VIDNO (23. 12. používateľ: „ak je zapnutá symetria a vyberiem prvok, tak nech sa vyberie aj prvok na druhej strane“): čo sa zmení spolu, to sa aj spolu vyznačí. Shift + klik = viac kusov naraz.
 - TVAR VÄZNÍKA sa riadi `VAZNIKY.md` (diagonála v každom zlome, pätka z jedného kusa, zárez pod valbou, uzol ide vždy celý, krajný prút na hrane) – všetko zmerané na jeho výrobných súboroch.
 - BEŽNÉ PO RUKE, OSTATNÉ SKRYTÉ (23. 12. používateľ: „bežne používané prvky budú vonku ako ikonky a ostatné, ak rozbalím… nech si viem navoliť“): najviac päť bežných druhov vonku, vyberá si ich sám; nástroje podľa otvorenej úrovne v poradí, ako sa stavia.
+- RÝCHLY VÝBER = PRIEREZY (24. 12. používateľ: „hlavná ikona nech ostane v tvare 3D.. ale pri rýchlom výbere chcem vidieť prierezy“): druhy vedľa nástroja sú rezy, nie telesá.
+- KRESLENIE PO OSI ALEBO PO KRAJI (24. 12. používateľ: „neviem mu povedať, že to chcem ťahať po kraji“, „chcem vedieť vymieňať pomocou Shift“): každý prvok od bodu k bodu sa dá kresliť po osi aj po oboch krajoch, prepína Shift + koliesko; chytá sa na všetko, na čom môže ležať. Hotovému prvku sa dá bod pridať, posunúť aj zmazať.
+- PRVKY HNEĎ (24. 12. používateľ: „oneskorene sa objavujú či načítavajú prvky“): model sa po otvorení ukáže hneď, ozdoby (textúry, tiene) sa doplnia na pozadí a nikdy ho nezdržia.
 - NÁZVY PODĽA NORIEM A ZVYKLOSTÍ (23. 12. používateľ): odborné názvy len z `NAZVOSLOVIE.md` so zdrojom; nič si nevymýšľať.
 - NIČ OD BRUCHA (23. 12. používateľ: „nerobme s drevom nič len tak od brucha, na všetko musí byť racionálne vysvetlenie“): každé číslo a pravidlo o dreve má dôvod (norma, výrobca, jeho výkres, výpočet) zapísaný so zdrojom, inak je označené OVERIŤ alebo v appke nie je.
 

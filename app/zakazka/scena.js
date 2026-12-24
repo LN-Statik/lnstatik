@@ -24,7 +24,7 @@ export function scena(box) {
   // svetlo ako v starej appke (zmerané 21. 12.): tóny ako na fotke, nebo / zem, slnko zboku (strany prvkov majú rôzny jas), jemné okolie
   r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
   sc.add(new THREE.HemisphereLight(0xD9E4F5, 0xA7B0BE, 0.8));
-  const slnko = new THREE.DirectionalLight(0xFFF1E0, 2.3); slnko.position.copy(SMER_SLNKA).multiplyScalar(100); sc.add(slnko); const TI = tiene(r);
+  const slnko = new THREE.DirectionalLight(0xFFF1E0, 2.3); slnko.position.copy(SMER_SLNKA).multiplyScalar(100); sc.add(slnko); let obliekanie = () => {}; const TI = tiene(r, () => obliekanie(null));
   { const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.45; pm.dispose(); }
 
   // sieť 1 m a osi v počiatku
@@ -55,6 +55,11 @@ export function scena(box) {
   const kresli = () => { if (ziadost) return; ziadost = requestAnimationFrame(() => { ziadost = 0; nastavKameru(); r.render(sc, pohlad === '3d' ? k3 : k2); poKresleni.forEach(f => f()); }); };
   // tiene sa prepočítajú, keď sa tvary modelu prestanú meniť (pri ťahaní prvku nie na každý pohyb myši)
   let casTienov = 0, maTiene = false; const obnovTiene = () => { if (pohlad === '3d' && TI.obnov({children: vrstva.children.flatMap(g => g.children)}, () => { nastavKameru(); r.render(sc, k3); })) { maTiene = true; kresli(); } }, poTiene = () => { clearTimeout(casTienov); if (maTiene) casTienov = setTimeout(obnovTiene, 90); else obnovTiene(); };
+  // bohatý vzhľad sa chystá popri práci: karta si preloží jeho programy vedľa, model medzitým stojí v jednoduchých materiáloch a stránka na nič nečaká
+  async function odev(slub, daj) {
+    obliekanie = daj; if (!TI.moze) return; const M = await slub, g = new THREE.BoxGeometry(), vzorky = new THREE.Group(); for (const m of Object.values(M)) if (m.isMeshStandardMaterial) vzorky.add(new THREE.Mesh(g, m));
+    await r.compileAsync(vzorky, k3, sc); g.dispose(); if (!r.domElement.isConnected) return; TI.zapni(); daj(M);
+  }
   // plátno má presne toľko bodov, koľko ich má na monitore (pri mierke 125 % by inak zaokrúhlenie čiary rozmazalo)
   const rozmer = Z => { const b = box.getBoundingClientRect(), d = POMER === devicePixelRatio && Z && Z[0].devicePixelContentBoxSize && Z[0].devicePixelContentBoxSize[0]; sirka = Math.max(1, b.width); vyska = Math.max(1, b.height);
     if (d && Math.abs(d.inlineSize - sirka * POMER) < 2) r.setSize((d.inlineSize + 0.01) / POMER, (d.blockSize + 0.01) / POMER, false); else r.setSize(sirka, vyska, false); r.domElement.style.width = '100%'; r.domElement.style.height = '100%'; kresli(); };
@@ -158,7 +163,7 @@ export function scena(box) {
       ukotvi(); if (k === '2d') { mpp = vzd * m; ciel.z = 0; } else vzd = Math.min(800, Math.max(0.5, mpp / m));
       pohlad = k; kresli();
     },
-    hranice(o) { hranice = o; poTiene(); },
+    hranice(o, pokoj = true) { hranice = o; if (pokoj) poTiene(); }, odev,
     mriezka(on) { siet.visible = !!on; kresli(); },      // sieť 1 m (osi ostávajú)
     // celý pohľad: na celý model (obal v m), inak začiatok
     // (dobiehajúce priblíženie kolieskom sa zastaví)

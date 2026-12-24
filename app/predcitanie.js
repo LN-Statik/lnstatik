@@ -1,0 +1,21 @@
+// Súbory pracovného prostredia: po prihlásení si ich prehliadač vypýta všetky naraz. Tento súbor píše tools/predcitanie.mjs – ručne nemeniť.
+// Vlastník: tools/predcitanie.mjs; zvonka predcitaj().
+const SUBORY = {
+  'model': 'bodVlozenia castiPoStene castiSteny castiVazby ciapka ciaraPrvku cislovanie ciste delenie dosky dreva drevostena druhy hranyStrechy kladenie kolizie kolizieLatiek komin kominVStrope konceKrokiev kontrola kontrolaDrevodomu kontrolaKrovu kontrolaMuriva kontrolaPomurnic kontrolaVaznikov kopia kostra kotvaPopisu koty kotySteny kresba kresbaTvary krov kusySteny latky latovanie liatyBeton miestaDreva miestaZnaciek miestoOtvoru miestoPopisu murivo nadvaznost nazvyDreva nosnik oblast obrys obrysDomu odkvap odlozene odstup oplastenie otoceny otvorStrechy otvory oznacenie pamat panel pasy patka plneVazby podStrechou podValbou podklad podlazia podopretie podorysDreva pomurnica predlzPom preklady prekrytie premena prierez profily prut pruty prvky rad ram ramOtvoru ramy rezanie rohObrysu rohySteny rolaSteny rovina rovnake rovnomerne schody skladba skladbyProjektu spoj srafy stav steny stlp strecha stresneOkno strop stropDoska stropnice stuzenie stuzenieSteny styk susedia telesoDreva tvarSkladby tvarTypu tvarVaznika tvarnice typSteny typyCiar ukosy upravy upravyRamu urovne valba vazba vaznica vaznik veniec vykaz vykazDosiek vykazMuriva vymena vyplnNametku vyplnZlomov vyskaDosky vystuzPola zaklady zarez zmazaneKusy zmazanie znackaOtvoru znacky znackyPrvkov znackyUkosov',
+  'model/vykresy': 'udaje zakryvanie',
+  'projekt': 'model ulozisko zadanie',
+  'prvky': 'komin material meranie murivo nosnik oplastenie otvor plocha poCiare poKraji popis premeny prut prvky spoj stlp stresneOkno strop stropDoska stuzenie usecka veniec vymena zaklady',
+  'rez': 'bok druhy info kotaPis kresba mazanie osi presne prichytenie pudorys rez stena stenaBok stenaKusy stenaKusyBok stenaVystuz sumernost tvarPasu',
+  'spoje': 'detaily diely hladanie ikona novy okno panel plocha polohy ponuka sluzba stav stlpec tvaryKovania vypis znacky zvyky',
+  'spolocne': 'ikonyK ikonyStavby ikonyTelesa pisanka pismo plynule',
+  'vendor': 'RoomEnvironment three.module.min',
+  'vendor/ciary': 'LineMaterial LineSegments2 LineSegmentsGeometry',
+  '.': 'verzia',
+  'zakazka': 'beton3d celyDom chyby ciary diagnostika dolna doska doskyPanel druhyNastrojov hlasenie koliesko kolieskoVolieb kontrolaOkno kopieVedla kresba3d kreslenie kreslenieKrovu kreslenieStien kreslenieStrechy krov3d lavy lista materialy medze model3d murivo3d nastaveniaPomocok nastroje oblastKurzora obrazokOdkvapu obrazokSkladby oknoVedla okolie oplastenie3d otvorit ovladacRiadku pamatKrovu pamatStien panel pasPonuky pasStrechy pisanieTextu polia pomockyLista ponuka ponukaSkladieb ponukyKrovu popisy3d posunKrovu povrchy pravy pravyKlasika pravyKrov pravyMurivo pravyStena presahy prichytenie prichytenieKrovu prikaz projektKarta rovnakePrvky rychleVolby scena sipkyRohov sklad skladbyKarta spravca stena3d strazca strecha3d stredMedzi strop3d stylKresby susedia text3d textury tiene tvary uchopy uchopyCasti uchopyKresby uchopyKrovu uchopyNaPloche uchopyOtvorov uchopyStrechy urovneKarta vodiace vyberoveOkno vzorkovnik vzoryStien zakazka zasah zobrazenie zoznamPrvkov',
+};
+let raz = false;
+export function predcitaj() {
+  if (raz) return; raz = true; const f = document.createDocumentFragment();
+  for (const [k, L] of Object.entries(SUBORY)) for (const m of L.split(' ')) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(`./${k}/${m}.js`, import.meta.url).href; f.append(l); }
+  document.head.append(f);
+}

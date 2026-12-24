@@ -54,7 +54,7 @@ export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZav
   if (!nacitaj()) return null;
   const D = () => DRUHY[x.p.typ];
   // os súmernosti (sumernost.js): zmeny úchopov idú cez uprav – zapnutá ich urobí aj zrkadlovo
-  let os = osZapnuta(); const sOsou = (y = x) => os && osX(y) != null, znova = m => vazby(m)[1], uprav = (m, y, q, s, z, chytit) => sOsou(y) ? zmenaSumerne(m, y, q, s, z, chytit, znova) : DRUHY[y.p.typ].zmena(m, y, q, s, z, chytit);
+  let os = osZapnuta(); const sOsou = (y = x) => os && osX(y) != null, osTeraz = y => sOsou(y) ? osX(y) : null, znova = m => vazby(m)[1], uprav = (m, y, q, s, z, chytit) => sOsou(y) ? zmenaSumerne(m, y, q, s, z, chytit, znova) : DRUHY[y.p.typ].zmena(m, y, q, s, z, chytit);
   const bOs = h('button', {type: 'button', trieda: 'rz-pomocka', 'data-rez-os': '', onclick: () => { os = !os; zapniOs(os); kresliBok(); kresli(); }}, ikonaK('sumernost'));
   let nastroj = 'vyber', body = [], kurzor = null, pisane = '', vyber = {...NIC}, filter = null, posun = null, stredne = 0, rozmer = null, posledny = null, dvoj = NEKLIKOL, nadUchop = null;
   const V = {k: 0.1, s: 0, z: 0, w: 1, h: 1, get zn() { return D().zrkadlo ? D().zrkadlo(x) : 1; }, X: v => V.w / 2 + (v - V.s) * V.k * V.zn, Y: v => V.h / 2 - (v - V.z) * V.k};
@@ -107,11 +107,11 @@ export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZav
   function tabulka() { const {q, ciel} = tah, [X, Y] = obr(ciel || [q.s, q.z]), popis = tah.znak && tah.znak.popis; vymen(tip, [...tabulkaPresne(udaje(), {akt: tah.udaj, pisane, zamok: tah.zamok, posun: tah.posun ? Math.hypot(...tah.posun) : 0}), popis ? h('i', {}, popis) : null].filter(Boolean)); tip.hidden = false; const w = tip.offsetWidth, v = tip.offsetHeight, hore = q.pas === 'hp' || q.uzol && q.uzol[0] === 'h';
     tip.style.left = Math.max(8, Math.min(X + 20, V.w - w - 8)) + 'px'; tip.style.top = Math.max(8, Math.min(hore ? Y - v - 14 : Y + 16, V.h - v - 8)) + 'px'; }
   // napísané číslo pri vybratom bode (pravý panel, kóta): kam má bod ísť, sa vyskúša na kópii modelu, zmena je potom jeden krok
-  function naUdaj(q, k, v) { const B = dajUdaj({x, x0: x, q, kde: [q.s, q.z]}, k, v, (s, z) => { const n = kopia(S.p.model); return uprav(n, x, q, s, z, PRESNE) ? znova(n) : null; }); if (!B) return false; const x0 = x; S.zmen(m => { uprav(m, x0, q, ...B, PRESNE); }); return true; }
+  function naUdaj(q, k, v) { const B = dajUdaj({x, x0: x, q, kde: [q.s, q.z], os: osTeraz(x)}, k, v, (s, z) => { const n = kopia(S.p.model); return uprav(n, x, q, s, z, PRESNE) ? znova(n) : null; }); if (!B) return false; const x0 = x; S.zmen(m => { uprav(m, x0, q, ...B, PRESNE); }); return true; }
   // klik na číslo kóty alebo sklonu v kresbe
   function pisKotu(e) { const o = sOsou() ? osX(x) : null, ulozit = (q, ...B) => { const x0 = x; S.zmen(m => { uprav(m, x0, q, ...B, PRESNE); }); };
     if (e.dataset.sklon != null) { const {q, k} = uchopSklonu(x, D(), vyber, +e.dataset.sklon); return pisCislo({plocha: koren, kde: e, text: e.textContent.replace('°', ''), uloz: v => naUdaj(q, k, v), hotovo: kresli}); }
-    const {q, od, zn} = uchopKoty(x, D(), vyber, e.dataset.kota, +e.dataset.i), U = udajeBodu({x, x0: x, q, kde: [q.s, q.z]}), l = U.find(u => u.k === 'l'), naOsi = o != null && Math.abs(q.s + od - 2 * o) <= 2; pisCislo({plocha: koren, kde: e, text: String(Math.round(Math.abs(q.s - od))), hotovo: kresli, uloz: v => { if (!(v > 0)) return false; const B = l.bod(l.v + (naOsi ? o + zn * v / 2 : od + zn * v) - q.s); ulozit(q, ...B); return true; }}); }
+    const {q, od, zn} = uchopKoty(x, D(), vyber, e.dataset.kota, +e.dataset.i), U = udajeBodu({x, x0: x, q, kde: [q.s, q.z], os: osTeraz(x)}), l = U.find(u => u.kam), naOsi = o != null && Math.abs(q.s + od - 2 * o) <= 2; pisCislo({plocha: koren, kde: e, text: String(Math.round(Math.abs(q.s - od))), hotovo: kresli, uloz: v => { if (!(v > 0)) return false; ulozit(q, ...l.kam(naOsi ? o + zn * v / 2 : od + zn * v)); return true; }}); }
   function kresliBok() {
     tl.forEach(b => { const k = b.dataset.rezNastroj; b.classList.toggle('on', k === nastroj); if (jeKresliaci(k)) { b.disabled = !KRESLIACE[x.p.typ].length; b.hidden = !KRESLIACE[b.disabled ? 'krov' : x.p.typ].includes(k); } if (k === 'zrkadlo') b.disabled = vyber.prut == null; if (k === 'rovnomerne') b.disabled = x.p.typ !== 'vaznik'; });
     const o = osX(x); bOs.disabled = o == null; bOs.classList.toggle('on', os && o != null); bOs.title = o == null ? 'os súmernosti – strecha nad väzbou nie je súmerná' : 'os súmernosti – čo spravíš vľavo, spraví sa aj vpravo; znova klik = vypnúť'; bOs.setAttribute('aria-label', 'os súmernosti');
@@ -169,7 +169,7 @@ export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZav
   function skus(ds, dz, chytit) { const {q, x0} = tah, ciel = [q.s + ds, q.z + dz, chytit], m = kopia(S.p.model); if (uprav(m, x0, q, ...ciel) && nacitaj(m)) { tah.ciel = ciel; tah.posun = [q.naLome == null ? ds : 0, q.volny ? dz : 0]; kresli(); return true; } nacitaj(); return false; }
   // bod v ruke je presne pod kurzorom a kurzor pri ťahu nevidno – pred očami ostane jeden bod (22. 12. používateľ: „nech mi myška ostane na tom bode… behajú mi 2 body“); chytí sa len na to, čo má pre daný bod zmysel, a popis povie na čo
   // presné čísla (presne.js): Tab prepína riadok tabuľky pri bode, napísané číslo patrí aktívnemu; čo je potvrdené Tabom, ostane zafixované a myš mení už len zvyšok
-  const G = () => ({x, x0: tah.x0, q: tah.q, kde: tah.ciel || [tah.q.s, tah.q.z]}), udaje = () => D().prichyt ? [] : udajeBodu(G());
+  const G = () => ({x, x0: tah.x0, q: tah.q, kde: tah.ciel || [tah.q.s, tah.q.z], os: osTeraz(tah.x0)}), udaje = () => D().prichyt ? [] : udajeBodu(G());
   function napis() { const v = parseFloat(pisane.replace(',', '.')), u = udaje()[tah.udaj - 1], Z = tah.zamok; pisane = ''; if (!Number.isFinite(v)) return true;
     if (!u) { if (!(v > 0)) return true; const w = jednotkovy(tah.posun || [1, 0]); Z.clear(); return tah.stoji = skus(w[0] * v, w[1] * v, 0); }      // posun v smere ťahu
     const U = udaje(), pevne = k => (U.find(q => q.k === k) || {}).os, ine = [...Z].filter(([k]) => k !== u.k), rovnake = ine.filter(([k]) => pevne(k) === u.os), drz = u.os === 'z' && tah.q.pas && !ine.some(([k]) => pevne(k) === 's') ? rovnake.pop() : null;

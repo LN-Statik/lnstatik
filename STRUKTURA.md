@@ -5,6 +5,7 @@ Adresa: https://app.lnstatik.sk (GitHub Pages) · server: https://lnstatik-jadro
 ```
 index.html                  vstup; prísna CSP (len vlastné súbory, server jadra)
 app/
+  predcitanie.js            súbory pracovného prostredia, ktoré si prehliadač po prihlásení vypýta naraz (píše tools/predcitanie.mjs)
   start.js                  rám appky: bez relácie → prihlásenie; potom načítavanie (prostredie + zoznam projektov) a rovno pracovné prostredie; #/nastavenia
   verzia.js                 verzia programu (zapisuje ju tools/zmeny.mjs pri nasadení; ukazuje ju Správca projektu)
   jadro/                    ── JADRO PRIHLÁSENIA (prehliadač) – nič mimo neho nepozná token ani kľúč zariadenia
@@ -20,7 +21,7 @@ app/
     zakazka.js              spája časti; otvorí súbor projektu, späť / dopredu (Ctrl+Z / Y), ukladanie po zmene (0,4 s)
     zobrazenie.js           čo plocha ukazuje a čo sa dá vybrať: druhy (skryť, zamknúť, len tento), len podlažie, aktívne podlažie a hladina
     materialy.js            vzhľad prvkov ako v starej appke: priesvitná sivá stena, plná sivohnedá pomúrnica, priesvitná strecha, ostré hrany
-    povrchy.js              povrch dreva, betónu a OSB počítaný v grafickej karte · textury.js murivo, tehla, oceľ · tiene.js mäkké tiene oblohy a slnka (pomalý počítač ich sám vypne)
+    povrchy.js              povrch dreva, betónu, OSB, peny a ocele počítaný v grafickej karte · textury.js bohatý vzhľad materiálov (druhá sada, chystá sa popri práci; obrázky v app/textury/ kreslí tools/textury.mjs) · tiene.js mäkké tiene oblohy a slnka (pomalý počítač ich sám vypne)
     model3d.js              skladá scénu z modelu: čo a v akej farbe sa ukáže (výber, zvýraznenie, kolízie, náhľad); kreslia murivo3d.js steny a pomúrnice · krov3d.js drevo krovu a značky · stena3d.js drevené steny, okná, dvere · strop3d.js · strecha3d.js strešné roviny · kresba3d.js
     tvary.js                sklad hotových tvarov: čo sa nezmenilo, ostane v grafickej karte (rýchle prekreslenie)
     kreslenie.js            nástroje na ploche: body, číslo + Enter, prichytenie, orto, uhol, výber, úchopy, krok späť počas príkazu · kreslenieStien.js reťaz a obdĺžnik stien · uchopy.js úchopy stien a pomúrnic · hlasenie.js veta hore na ploche (aj s tlačidlom)
@@ -91,7 +92,7 @@ app/
     rez.js                  pohľad, nástroje (prút, zrkadliť, rovnomerne, meranie), výber aj viacerých kusov · druhy.js úchopy a zmeny modelu · prichytenie.js · kresba.js · pudorys.js malý pôdorys
     presne.js               presné čísla pri bode v ruke (Tab) · kotaPis.js prepísanie kóty a sklonu klikom · mazanie.js Delete v reze
     info.js                 ľavý panel rezu aj steny: len údaje a výpis kusov (klik ich vyberie) · bok.js pravý panel krovu: len nastavenia
-  prvky/                    obrazovka ďalších druhov prvkov a úprav (rozhranie v prvky.js): stlp.js · nosnik.js · komin.js · stresneOkno.js · prut.js · otvor.js okno a dvere · strop.js strop · usecka.js prvok medzi dvoma bodmi (voľný pás a veniec), otvor v strope, výlez; vymena.js = riadky výmeny v paneli komína a okna; premeny.js Posunúť, Kopírovať, Zrkadliť, Otočiť · poCiare.js Predĺžiť, Odsadiť, Rozdeliť · meranie.js
+  prvky/                    obrazovka ďalších druhov prvkov a úprav (rozhranie v prvky.js): stlp.js · nosnik.js · komin.js · stresneOkno.js · prut.js · otvor.js okno a dvere · strop.js strop · usecka.js prvok medzi dvoma bodmi (voľný pás a veniec) · poKraji.js kreslenie po osi alebo po kraji, otvor v strope, výlez; vymena.js = riadky výmeny v paneli komína a okna; premeny.js Posunúť, Kopírovať, Zrkadliť, Otočiť · poCiare.js Predĺžiť, Odsadiť, Rozdeliť · meranie.js
   model/                    ── MODEL (čisté výpočty v mm, bez kreslenia)
     rovina.js               rovinná geometria (priesečník, vypuklosť, orezanie polrovinou)
     steny.js                telesá stien a pomúrnic: roh L pokos, T, uzol (rovná dvojica prechádza, inak pokos medzi všetkými)
@@ -192,7 +193,7 @@ app/
     kotvaPopisu.js          popis drží prvok: text sa prepíše po zmene modelu · miestoPopisu.js miesto bez prekrytia textov, kót a čiar
     pomurnica.js            pomúrnica ako samostatný prvok: naviazaná na stenu, po ručnej úprave vlastné kusy (posun, konce, rozdelenie, naviazanie späť)
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)
-    zmazanie.js             zmazanie vybratých prvkov (steny, strechy, kusy pomúrnice, roh v ruke) – jeden vlastník pre Delete aj tlačidlo · zmazaneKusy.js kusy väzby zmazané v reze
+    zmazanie.js             zmazanie vybratých prvkov (steny, strechy, kusy pomúrnice) – jeden vlastník pre Delete aj tlačidlo · rohObrysu.js pridanie a zmazanie rohu obrysu, či sa nekríži · zmazaneKusy.js kusy väzby zmazané v reze
     vykresy/                výkresy – čisté výpočty: udaje.js (čo je v projekte, formáty, mierky, čiary) · zdroj.js → podorys.js, prvok.js, priestor.js (geometria pohľadu; zakryvanie.js poradie, body.js body na kótovanie)
                             → pohlad.js, kresbaListu.js, tabulka.js (skladbyListu.js = skladby, doskyListu.js = nákres a výkaz dosiek, rezný plán, murivoListu.js = vence, preklady, základy a šrafy stien, stuzenieListu.js = čiary, rezy a výpis stuženia, popiskyCiar.js = značky pozdĺž čiar bez prekrytia, popisyListu.js = popisy prvkov na liste, oblastListu.js = hranice šrafy klikom), peciatka.js (tvary v mm papiera; styl.js vzhľad, pismo.js šírky textu, tvary.js) → list.js (vrstvy listu; miesto.js kam ich dať) → obrazovka alebo pdf.js
   projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
@@ -247,6 +248,7 @@ tools/
   kontrola.mjs              stráži hranice jadra a bezpečnosť (pred nasadením 0 chýb)
   mena.mjs                  nedefinované a nepoužité mená, importy, ktoré v cieli nie sú (0 chýb)
   vplyv.mjs                 čo zmena súboru ovplyvní
+  predcitanie.mjs           zoznamy súborov, ktoré si prehliadač vypýta naraz: prihlásenie v index.html, prostredie v app/predcitanie.js (po pridaní súboru spustiť znova) · textury.mjs nakreslí obrázky textúr
   zmeny.mjs                 denník zmien ZMENY.md
 test/                       STARÁ appka zmrazená (app.lnstatik.sk/test) – kópia z vetvy stara-appka, s novou sa nemieša
 server/                     STARÝ server (frozen) – drží databázu projektov a dennú zálohu; nová appka ho nevolá

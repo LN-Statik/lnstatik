@@ -4,7 +4,8 @@
 //   koncove – konce osí a rohy telies (steny dole aj hore, pomúrnica, strecha, kresba) · stredy – stredy hrán · stred – stred kruhu · kvadrant – 4 body kruhu
 //   priesecnik – priesečníky hrán · kolmo – päta kolmice z posledného bodu · dotycnica – dotyk ku kruhu z posledného bodu · hrany – bod na čiare
 //   predlzenie – na predĺžení hrany za chyteným koncom · rovnobezne – smer rovnobežný s hranou, cez ktorú prešiel kurzor
-// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, prichytenie(prvky, {viditelny, podlazie, bez, hore, konce(id) → [A, B] viditeľného dreva | null, priesecniky}) → {body: [[x, y, z, druh, poradie?]…], hrany: [[P, Q, z, vnutri?, poradie?, meranie?]…], kruhy} (pri krove prichytenieKrovu.js), chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, odRohu(hrany, {obr, mx, my, px, vnutri?}, vzdialenosť?) → {E (bližší koniec hrany pod kurzorom), X (bod na nej), d (mm od E)} | null, kolmicaOdHrany(hrany, a, p, blizko, px) → smer | null, prienik(hrana, hrana) → bod | null.
+//   Liaty betón (veniec, pás, múrik) sa chytá zvlášť od steny: rohy, hrany a os samotného betónu – vedľa neho je izolácia a iné líce steny (24. 12. používateľ: „voľný základ som nevedel zachytiť o stred základu“, „vo venci mám aj TI, takže sú rôzne miesta pre možnosti začatia kreslenia“).
+// Vlastník: tento súbor; zvonka TYPY_PRICHYTENIA, K_BETONU {nástroj alebo druh prvku: [druhy telies betónu, na ktoré sa kreslí]}, prichytenie(prvky, {viditelny, podlazie, bez, hore, konce(id) → [A, B] viditeľného dreva | null, betony (telesá murivo.js), priesecniky}) → {body: [[x, y, z, druh, poradie?]…], hrany: [[P, Q, z, vnutri?, poradie?, meranie?]…], kruhy} (pri krove prichytenieKrovu.js), chyt(C, o) → {p, druh, vod, hrana, z (výška chyteného bodu v mm; rovnobežne ju nemá)} | null, odRohu(hrany, {obr, mx, my, px, vnutri?}, vzdialenosť?) → {E (bližší koniec hrany pod kurzorom), X (bod na nej), d (mm od E)} | null, kolmicaOdHrany(hrany, a, p, blizko, px) → smer | null, prienik(hrana, hrana) → bod | null.
 import {telesaStien} from '../model/steny.js';
 import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
@@ -14,17 +15,19 @@ import {plochyStrechy} from '../model/strecha.js';
 import {hranyRovin} from '../model/hranyStrechy.js';
 import {JE_KROV} from '../model/dreva.js';
 import {UI} from '../prvky/prvky.js';
+import {osKusa} from '../model/veniec.js';
 
 // [kľúč, názov, predvolene zapnuté]
 export const TYPY_PRICHYTENIA = [['koncove', 'Koncové body a rohy', true], ['stredy', 'Stredy hrán', true], ['stred', 'Stred kruhu', true], ['kvadrant', 'Kvadranty kruhu', false],
   ['priesecnik', 'Priesečníky', true], ['kolmo', 'Kolmo', true], ['dotycnica', 'Dotyčnica ku kruhu', false], ['hrany', 'Na čiaru', true], ['predlzenie', 'Predĺženie', false], ['rovnobezne', 'Rovnobežne', false]];
+export const K_BETONU = {nosnik: ['veniec'], veniec: ['veniec'], zven: ['veniec'], zaklad: ['zaklad', 'dt'], zpas: ['zaklad', 'dt'], patka: ['zaklad', 'dt'], zdoska: ['zaklad', 'dt']};
 const NA_HRANE = 2, MAX_HRAN_PRIESECNIKY = 800, ROVNOBEZNE_STUPNE = 3;      // mm: bod na hrane (body sú na celé mm); priesečníky pri veľmi veľkých modeloch vynechá (rýchlosť); odchýlka smeru pre rovnobežnosť
 
 const hranyObrysu = (B, zavrety = true) => B.slice(0, zavrety ? B.length : B.length - 1).map((P, i) => [P, B[(i + 1) % B.length]]);
 const stred = ([P, Q]) => [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
 
 // viditelny(prvok, druh), podlazie(id) → {z, h}; bez = id prvkov, ktorých hrany sa nechytajú (práve upravovaný); hore = hrany stien aj na korune (3D – v 2D by boli tie isté dvakrát)
-export function prichytenie(prvky, {viditelny, podlazie, bez = new Set(), hore = false, konce = () => null, priesecniky = true}) {
+export function prichytenie(prvky, {viditelny, podlazie, bez = new Set(), hore = false, konce = () => null, betony = [], priesecniky = true}) {
   const body = [], hrany = [], horne = [], kruhy = [];
   const pridaj = (B, z, zavrety = true, chytatHrany = true, id = null, {vnutri = false, stredHrany = stred} = {}) => {
     for (const P of B) body.push([P[0], P[1], z, 'koncove']);
@@ -40,6 +43,8 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set(), hore =
     const u = jednotkovy(odcitaj(w.b, w.a)), S = stred([w.a, w.b]), poStene = H => Math.abs(skalar(jednotkovy(odcitaj(H[1], H[0])), u)) > 0.9 ? plus(H[0], u, skalar(odcitaj(S, H[0]), u)) : stred(H);
     for (const k of telesaPom(w, t.pom)) for (const z of [z1, z1 + k.v]) pridaj(k.B, z, true, false, null, {stredHrany: k.kus ? stred : poStene});
   }
+  for (const t of betony) { if (bez.has(t.w.id)) continue; const {a, b} = osKusa(t.B, jednotkovy(odcitaj(t.w.b, t.w.a)));
+    for (const z of hore ? [t.z0, t.z1] : [t.z1]) { pridaj(t.B, z, true, z === t.z1); pridaj([a, b], z, false, z === t.z1); } }
   for (const r of prvky) {
     if (UI.has(r.typ) && UI.get(r.typ).ciele && viditelny(r, r.typ)) { const C = UI.get(r.typ).ciele(r, podlazie(r.pd), prvky); body.push(...C.body); if (!bez.has(r.id)) hrany.push(...C.hrany); }
     if (JE_KROV(r.typ) && viditelny(r, r.typ)) { const pd = podlazie(r.pd); pridaj(konce(r.id) || [r.a, r.b], pd.z + pd.h, false, true, r.id, {vnutri: true}); }      // os väzníka, väzby, väznice – po koniec dreva, ktoré vidno

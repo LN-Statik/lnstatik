@@ -11,7 +11,8 @@ import {tvarKresby, smerKoty, dlzkaKresby, platnaKresba} from '../../app/model/k
 import {castiKoty, osKoty} from '../../app/model/kresbaTvary.js';
 import {pomocneKot, uroven, vlozBod, upravKotu, rad, odstup, zmenSmer} from '../../app/model/koty.js';
 import {navrhKresby} from '../../app/zakazka/uchopyKresby.js';
-import {uchopyStrechy, navrhStrechy, popisStrechy, pridajBod} from '../../app/zakazka/uchopyStrechy.js';
+import {uchopyStrechy, navrhStrechy, popisStrechy} from '../../app/zakazka/uchopyStrechy.js';
+import {vlozRoh} from '../../app/model/rohObrysu.js';
 import {stav} from '../../app/model/stav.js';
 import {obrys} from '../../app/model/obrys.js';
 import {zoznamUchopov, navrh, popisNavrhu} from '../../app/zakazka/uchopy.js';
@@ -193,7 +194,7 @@ const st = (id, a, b, pd = 'p1') => ({id, typ: 'stena', pd, a, b, t: 300, v: 280
     const R = {id: 'r1', typ: 'strecha', body: [[0, 0], [6000, 0], [6000, 4000], [0, 4000]], hrany: Array(4).fill(0).map(() => ({d: 'sklon', u: 35}))};
     const U = uchopyStrechy(R, 0, plochyStrechy(R, 0).plochy), h0 = U.find(u => u.k === 'h0'); chk('úchopy strechy: 4 rohy + 4 hrany', U.length === 8);
     let N = navrhStrechy([R], h0, [3000, -900], 500); chk('úchop hrany + 500: oba rohy o 500 von', bod(N[0].body[0], 0, -500) && bod(N[0].body[1], 6000, -500) && popisStrechy(h0, N) === 'posun 500 mm', JSON.stringify(N[0].body));
-    const R5 = JSON.parse(JSON.stringify(R)); pridajBod(R5, 0); chk('pridanie bodu do stredu hrany', R5.body.length === 5 && bod(R5.body[1], 3000, 0) && R5.hrany.length === 5);
+    const [R5] = vlozRoh([R], R.id, 0, [3000, 0]); chk('pridanie rohu na hranu', R5.body.length === 5 && bod(R5.body[1], 3000, 0) && R5.hrany.length === 5);
     N = navrhStrechy([R5], uchopyStrechy(R5, 0, plochyStrechy(R5, 0).plochy).find(u => u.k === 'r1'), [0, 0], null); chk('roh na susednom rohu sa zlúči', N[0].body.length === 4 && N[0].hrany.length === 4, JSON.stringify(N[0].body));
   }
   chk('obrys v smere hodín sa otočí', obrysStrechy([[0, 0], [0, 10], [10, 10], [10, 0]])[1][0] === 10);

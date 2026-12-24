@@ -1,5 +1,5 @@
 // Čo na čom leží: kam má siahať stĺp (spodok dreva nad ním), ako vysoko má byť nosník pod krovom a pokiaľ ide koniec nosníka do steny. Len návrh – použije ho kreslenie alebo tlačidlo, samo sa nič neposunie.
-// Vlastník: tento súbor (čistý výpočet); zvonka doSteny(prvky, nosník, podlažie, konce) → {a, b}, nadStlpom(V, stĺp, spodok) → {z, x} | null (najnižšie vodorovné drevo nad ním), podKrovom(m, V, nosník) → výška vrchu nosníka (absolútna) | null; V = drevaModelu(…); BLIZKO.
+// Vlastník: tento súbor (čistý výpočet); zvonka doSteny(prvky, nosník, podlažie, konce, telesá murivo.js) → {a, b}, nadStlpom(V, stĺp, spodok) → {z, x} | null (najnižšie vodorovné drevo nad ním), podKrovom(m, V, nosník) → výška vrchu nosníka (absolútna) | null; V = drevaModelu(…); BLIZKO.
 import {odcitaj, jednotkovy, plus, dlzka, orez, vObryse, vektorovy} from './rovina.js';
 import {rozsah} from './podklad.js';
 import {telesaStien} from './steny.js';
@@ -9,10 +9,11 @@ import {dosadnutie} from './krov.js';
 
 export const BLIZKO = 200;      // mm: do takejto medzery majú prvky zrejme ležať na sebe (väčšia nie je chyba)
 const PRI = 2, NAJMENEJ = 300, ROVNO = 2;      // mm: koniec pri líci steny je na nej; stĺp nižší ako NAJMENEJ sa nenavrhne; rozdiel výšky spodku dreva, ktorý je ešte vodorovný
-// konce v stenách: od líca, cez ktoré nosník do steny vchádza, o ul ďalej (najviac po jej druhé líce); nosník nad stenou ostane, ako je nakreslený
-export function doSteny(prvky, p, pd, konce = ['a', 'b']) {
+// konce v stenách: od líca, cez ktoré nosník do steny vchádza, o ul ďalej (najviac po jej druhé líce); nosník nad stenou ostane, ako je nakreslený. Koniec položený na betón venca za izoláciou platí presne tam (24. 12. používateľ: „vo venci mám aj TI, takže sú rôzne miesta“)
+const odKraja = (B, q) => Math.min(...B.map((a, i) => { const e = odcitaj(B[(i + 1) % B.length], a), t = Math.max(0, Math.min(1, ((q[0] - a[0]) * e[0] + (q[1] - a[1]) * e[1]) / (e[0] * e[0] + e[1] * e[1] || 1))); return dlzka(odcitaj(q, plus(a, e, t))); })), vnutri = (w, q) => Math.abs(vektorovy(jednotkovy(odcitaj(w.b, w.a)), odcitaj(q, w.a))) < w.t / 2 - PRI;      // vnutri = medzi lícami steny
+export function doSteny(prvky, p, pd, konce = ['a', 'b'], betony = []) {
   const out = {a: p.a, b: p.b}, [z0, z1] = vyskyNosnika(p, pd), steny = prvky.filter(w => w.typ === 'stena' && w.pd === p.pd && pd.z + w.v > z0 + 1 && pd.z < z1 - 1); if (!steny.length || !p.ul) return out; const T = telesaStien(steny);
-  for (const k of konce) { const K = p[k], O = p[k === 'a' ? 'b' : 'a'], L = dlzka(odcitaj(K, O)); if (L < 1) continue; const u = jednotkovy(odcitaj(K, O));
+  for (const k of konce) { const K = p[k]; if (betony.some(t => t.druh === 'veniec' && T.has(t.w.id) && odKraja(t.B, K) < 1.5 && vnutri(t.w, K))) continue; const O = p[k === 'a' ? 'b' : 'a'], L = dlzka(odcitaj(K, O)); if (L < 1) continue; const u = jednotkovy(odcitaj(K, O));
     const R = steny.map(w => rozsah(O, u, -1, L + PRI, T.get(w.id).stena)).filter(r => r && r[1] - r[0] >= 0 && r[1] >= L - PRI && r[0] > 1).sort((a, b) => a[0] - b[0])[0]; if (!R) continue;
     const cele = steny.map(w => rozsah(O, u, 0, L + 2000, T.get(w.id).stena)).filter(r => r && Math.abs(r[0] - R[0]) < PRI).map(r => r[1]), s = Math.min(R[0] + p.ul, ...cele); out[k] = plus(O, u, s).map(Math.round); }
   return out;

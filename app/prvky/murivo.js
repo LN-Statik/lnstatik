@@ -16,6 +16,7 @@ import {obrysyDomu} from '../model/obrysDomu.js';
 import {stenaPod} from '../model/miestoOtvoru.js';
 import {jeOtvor, najdiOtvor} from '../model/otvory.js';
 import {odcitaj, dlzka, vObryse} from '../model/rovina.js';
+import {riadokKraja, naOs, nadviaz} from './poKraji.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), kopia = q => JSON.parse(JSON.stringify(q)), DOSAH = 400, MENO_PREKLADU = Object.fromEntries(DRUHY_PREKLADU);      // mm: v pôdoryse sa stena chytí aj kúsok vedľa
 const stenyPodlazia = (c, ktore) => c.m.prvky.filter(w => w.typ === 'stena' && (c.m.podlazia.find(x => x.id === w.pd) || c.m.podlazia[0]) === c.pd && ktore(w));
@@ -37,19 +38,20 @@ const vStene = nastrojSteny({k: 'ven', kluc: 'veniec', zaklad: VENIEC0, ktore: j
 const podStenou = nastrojSteny({k: 'zak', kluc: 'zaklad', zaklad: ZAKLAD0, ktore: () => true, zle: '', ukaz: ['zaklad'], riadky: (h0, daj, m) => [cast('Základový pás'), ...riadkyPasu(h0, daj, m)], hodnoty: hodnotyPasu,
   popis: c => 'základ ' + mm(c.o.v.s) + ' × ' + mm(c.o.v.v)});
 // ten istý nástroj aj bez steny: od bodu k bodu; na inom venci, páse alebo pätke sa kreslenie skončí, inak ide ďalej z posledného bodu (23. 12. používateľ: „mám pätku a pás.. ako ich prepojím?“, „musím vedieť kresliť prvky aj ručne“)
-//   udaje(c) → vlastný prvok bez bodov · riadky(c) → panel · vyska(c) → mm · konci(c, p) → kreslenie na bode b končí
-function ajVolny(kluc, N, naStene, {volby = {}, udaje, riadky, vyska, konci}) {
+//   udaje(c) → vlastný prvok bez bodov · sirka(p) → pás medzi krajmi, po ktorých sa dá kresliť · riadky(c) → panel · vyska(c) → mm · konci(c, p) → kreslenie na bode b končí
+function ajVolny(kluc, N, naStene, {volby = {}, udaje, sirka, riadky, vyska, konci}) {
   const volny = o => o.sposob === 'volny', sposob = c => seg('Kreslí sa', c.o.sposob, [['stena', naStene], ['volny', 'Voľný']], v => { c.K.prerus(); c.K.nastav(M => { M[kluc].sposob = v; }); }, 'data-sposob');
   return {...N, moznosti: {...N.moznosti, sposob: 'stena', ...volby}, volny: o => !volny(o), vyska: c => volny(c.o) ? vyska(c) : c.pd.z,
-    panel(c) { const R = volny(c.o) ? [N.panel(c)[0], ...riadky(c)] : N.panel(c); return [R[0], sposob(c), ...R.slice(1)]; },
-    navrh(c, body, K) { if (!volny(c.o)) return N.navrh(c, body, K); const a = body[0]; if (!a || dlzka(odcitaj(K, a)) < 10) return null; const p = {...udaje(c), pd: c.pd.id, hl: c.hl.id, a: a.slice(0, 2).map(Math.round), b: K.slice(0, 2).map(Math.round)}; return {prvky: c.m.prvky.concat([p]), ids: [p.id], hotovo: true, popis: mm(dlzka(odcitaj(p.b, p.a))) + ' mm', dalej: konci(c, p) ? [] : [p.b]}; },
+    panel(c) { const R = volny(c.o) ? [N.panel(c)[0], riadokKraja(c.o.kraj, fn => c.K.nastav(M => fn(M[kluc]))), ...riadky(c)] : N.panel(c); return [R[0], sposob(c), ...R.slice(1)]; },
+    navrh(c, body, K) { if (!volny(c.o)) return N.navrh(c, body, K); const a = body[0]; if (!a || dlzka(odcitaj(K, a)) < 10) return null; const u = udaje(c), A = a.slice(0, 2), B = K.slice(0, 2).map(Math.round), [oa, ob] = naOs([A, B], sirka(u), c.o.kraj), p = {...u, pd: c.pd.id, hl: c.hl.id, a: oa.map(Math.round), b: ob.map(Math.round)}, prvky = c.m.prvky.map(q => q.id === a.po ? {...q} : q), pred = prvky.find(q => q.id === a.po);
+      if (pred && c.o.kraj) nadviaz(pred, p, sirka(u)); return {prvky: prvky.concat([p]), ids: [p.id], hotovo: true, popis: mm(dlzka(odcitaj(B, A))) + ' mm', dalej: konci(c, {...p, b: B}) ? [] : [Object.assign(B.slice(), {po: p.id})]}; },
     enter: (c, body, K) => volny(c.o) ? null : N.enter(c, body, K)};
 }
 const naTelese = (T, q) => T.some(t => vObryse(t.B, q));
-const zaklad = ajVolny('zaklad', podStenou, 'Pod stenu', {udaje: c => ({id: noveId(c.m.prvky, 'zp'), typ: 'zpas', ...kopia(c.o.v)}), riadky: c => riadkyPasu(hodnotyPasu(f => f(c.o.v)), fn => c.K.nastav(M => fn(M.zaklad.v)), c.m), vyska: c => c.pd.z - vrchVybratych(c.o.v.z, c.m, null),
+const zaklad = ajVolny('zaklad', podStenou, 'Pod stenu', {sirka: p => p.dt ? p.dt[0] : p.s, udaje: c => ({id: noveId(c.m.prvky, 'zp'), typ: 'zpas', ...kopia(c.o.v)}), riadky: c => riadkyPasu(hodnotyPasu(f => f(c.o.v)), fn => c.K.nastav(M => fn(M.zaklad.v)), c.m), vyska: c => c.pd.z - vrchVybratych(c.o.v.z, c.m, null),
   konci: (c, p) => c.m.prvky.some(x => x.typ === 'patka' && vObryse(obdlznikPrvku(x), p.b)) || naTelese(telesaZakladov(c.m.prvky, () => 0), p.b)});
 const {iz, ...VOLNY0} = VENIEC0, vrchStien = c => c.o.volny.z == null ? c.pd.h : c.o.volny.z;
-const veniec = ajVolny('veniec', vStene, 'V stene', {volby: {volny: {s: PREDVOLENE.stena.t, z: null, ...VOLNY0}}, udaje: c => ({id: noveId(c.m.prvky, 've'), typ: 'zven', ...kopia(c.o.volny), z: vrchStien(c)}), riadky: c => riadkyVolneho(c.o.volny, fn => c.K.nastav(M => fn(M.veniec.volny)), c.pd.h), vyska: c => c.pd.z + vrchStien(c),
+const veniec = ajVolny('veniec', vStene, 'V stene', {sirka: p => p.s, volby: {volny: {s: PREDVOLENE.stena.t, z: null, ...VOLNY0}}, udaje: c => ({id: noveId(c.m.prvky, 've'), typ: 'zven', ...kopia(c.o.volny), z: vrchStien(c)}), riadky: c => riadkyVolneho(c.o.volny, fn => c.K.nastav(M => fn(M.veniec.volny)), c.pd.h), vyska: c => c.pd.z + vrchStien(c),
   konci: (c, p) => naTelese(telesaMuriva(c.m.prvky, () => 0).filter(t => t.druh === 'veniec' && t.w.pd === p.pd && t.z1 === p.z), p.b)});
 
 // ── preklad

@@ -8,6 +8,7 @@ import {radVazieb} from '../model/rad.js';
 import {odcitaj, jednotkovy, plus, dlzka, vektorovy} from '../model/rovina.js';
 import {cast, pole, seg, spolocne, tlacidlo, hodnota} from '../zakazka/polia.js';
 import {uchopyKrovu, navrhPrvkuKrovu, popisPrvkuKrovu} from '../zakazka/uchopyKrovu.js';
+import {riadokKraja, naOs} from './poKraji.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), dl = p => dlzka(odcitaj(p.b, p.a));
 // riadky spoločné pre nástroj aj vybraté nosníky: h = hodnoty (null = rôzne), daj(fn) zapíše zmenu
@@ -17,7 +18,7 @@ const riadky = (h, daj) => [cast('Nosník'), ...riadkyMaterialu(h, daj, true),
 const hodnoty = f => ({s0: f(p => p.s[0]), s1: f(p => p.s[1]), mat: f(p => p.mat), pf: f(p => p.pf), c: f(p => p.c), ref: f(p => p.ref), od: f(p => p.od), z: f(p => p.z)});
 
 function postav(c, ciary) {
-  const prvky = c.m.prvky.slice(), ids = []; for (const [a, b] of ciary) { const {roz, ...o} = JSON.parse(JSON.stringify(c.o)), id = noveId(prvky, 'no'), p = {id, typ: 'nosnik', pd: c.pd.id, hl: c.hl.id, a, b, ...o}; Object.assign(p, doSteny(c.m.prvky, p, c.pd)); if (dl(p) < 1) continue; ids.push(id); prvky.push(p); }
+  const prvky = c.m.prvky.slice(), ids = []; for (const C of ciary) { const {roz, kraj, ...o} = JSON.parse(JSON.stringify(c.o)), [a, b] = naOs(C, o.s[0], kraj), id = noveId(prvky, 'no'), p = {id, typ: 'nosnik', pd: c.pd.id, hl: c.hl.id, a, b, ...o}; Object.assign(p, doSteny(c.m.prvky, p, c.pd, ['a', 'b'], c.betony())); if (dl(p) < 1) continue; ids.push(id); prvky.push(p); }
   return {prvky, ids, popis: ids.length ? mm(dl(prvky.find(p => p.id === ids[0]))) + ' mm' : ''};
 }
 
@@ -25,7 +26,7 @@ export const NOSNIK_UI = {
   typ: 'nosnik', nazov: 'Nosník',
   nastroje: {nosnik: {
     moznosti: {...NOSNIK0, roz: null}, rad: true, bezCiary: true, vyska: c => vyskyNosnika(c.o, c.pd)[1],
-    panel(c) { const daj = fn => c.K.nastav(M => fn(M.nosnik, c.pd)); return [...riadky(hodnoty(f => f(c.o)), daj), pole('Uloženie v stene', c.o.ul, 'mm', v => daj(p => { p.ul = v; }), {min: 0}), pole('Rozostup radu', c.o.roz, 'mm', v => daj(p => { p.roz = v; }), {prazdne: true, min: 50, placeholder: 'jeden'})]; },
+    panel(c) { const daj = fn => c.K.nastav(M => fn(M.nosnik, c.pd)); const R = riadky(hodnoty(f => f(c.o)), daj); return [R[0], riadokKraja(c.o.kraj, daj), ...R.slice(1), pole('Uloženie v stene', c.o.ul, 'mm', v => daj(p => { p.ul = v; }), {min: 0}), pole('Rozostup radu', c.o.roz, 'mm', v => daj(p => { p.roz = v; }), {prazdne: true, min: 50, placeholder: 'jeden'})]; },
     navrh(c, body, K) { if (!body.length || dlzka(odcitaj(body[1] || K, body[0])) < 1) return null; const [a, b] = [body[0], body[1] || K]; if (!body[1]) return {...postav(c, [[a, b]]), hotovo: !c.o.roz};
       const N = postav(c, radVazieb(a, b, K, c.o.roz, true, c.o.s[0])); return {...N, popis: N.ids.length + ' ks · ' + mm(Math.abs(vektorovy(jednotkovy(odcitaj(b, a)), odcitaj(K, a)))) + ' mm', hotovo: true}; },
     enter: (c, body) => body.length === 2 ? {...postav(c, [body]), hotovo: true} : null,

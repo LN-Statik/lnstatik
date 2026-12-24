@@ -1,5 +1,5 @@
 // Riadky panelov (pravý panel, okno Rez): číslo, dvojica čísel, prepínač, nadpis časti – jeden vzhľad a jedno správanie všade.
-// Vlastník: tento súbor; zvonka mmT, pole, poleTextu, dvojica, seg, cast, nadpis, tlacidlo(text, data-atribút, onclick), mriezkaBodu(akt, vyber(bod)) a riadokBodu(voľby, daj(fn)) (bod vloženia stĺpa a pätky), rozdelenie(rozdel(mm od začiatku | null = v strede)) → riadok „Rozdeliť v“, hodnota(názov, hodnota), prepinac(názov, zapnuté, zmen), spolocne(L, f) → spoločná hodnota alebo null (rôzne), dalsie(kľúč, riadky) → zriedkavé riadky schované za odkaz „Ďalšie nastavenia“.
+// Vlastník: tento súbor; zvonka mmT, pole, poleTextu, dvojica, seg, lica(meno?) (voľby os / ľavý / pravý s ikonami), cast, nadpis, tlacidlo(text, data-atribút, onclick), mriezkaBodu(akt, vyber(bod)) a riadokBodu(voľby, daj(fn)) (bod vloženia stĺpa a pätky), rozdelenie(rozdel(mm od začiatku | null = v strede)) → riadok „Rozdeliť v“, hodnota(názov, hodnota), prepinac(názov, zapnuté, zmen), spolocne(L, f) → spoločná hodnota alebo null (rôzne), dalsie(kľúč, riadky) → zriedkavé riadky schované za odkaz „Ďalšie nastavenia“.
 import {h, s} from '../spolocne/ui.js';
 import {BODY, STRED} from '../model/bodVlozenia.js';
 
@@ -29,6 +29,8 @@ export function rozdelenie(rozdel) {
   return h('div', {trieda: 'rp-r rp-posun'}, h('span', {}, 'Rozdeliť v'), i, h('div', {trieda: 'rp-seg'}, h('button', {type: 'button', 'data-rozdel': '', title: 'rozdeliť', 'aria-label': 'rozdeliť', onclick: potvrd}, s('svg', {viewBox: '0 0 16 16', width: 14, height: 14, class: 'ik', 'aria-hidden': 'true'}, s('path', {d: 'M1.5 5.5h5v5h-5zM9.5 5.5h5v5h-5z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round'})))));
 }
 // časť panelu: malý nadpis, voliteľne prepínač (zapnuté / vypnuté) vpravo
+// po čom sa kreslí: tri malé ikony (os / ľavý / pravý líc alebo kraj), názov v bubline → voľby pre seg()
+export const lica = (meno = 'líc') => [['os', 6, 'Os'], ['l', 2, 'Ľavý ' + meno], ['p', 10, 'Pravý ' + meno]].map(([k, y, n]) => [k, s('svg', {viewBox: '0 0 18 12', width: 18, height: 12, 'aria-hidden': 'true'}, s('rect', {x: 1, y: 2, width: 16, height: 8, fill: 'none', stroke: 'currentColor', 'stroke-opacity': 0.45}), s('line', {x1: 1, x2: 17, y1: y, y2: y, stroke: 'currentColor', 'stroke-width': 1.8})), n]);
 export const cast = (nazov, prepinac = null) => {
   const p = prepinac && h('input', {type: 'checkbox', trieda: 'rp-prep', role: 'switch', 'aria-label': nazov, checked: prepinac.zap === true, 'data-prepinac': nazov, onchange: ev => prepinac.zmen(ev.target.checked)});
   if (p) p.indeterminate = prepinac.zap == null;      // pri výbere viacerých: niektoré áno, niektoré nie

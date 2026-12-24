@@ -81,9 +81,10 @@ const ROZMER = {
 };
 export const rozmery = (d, o, m) => d && ROZMER[d.nastroj] ? ROZMER[d.nastroj](d, o, m) : null;
 
-// ── poloha: kde na prvku je kurzor
+// ── poloha: kde na prvku je kurzor (Shift + koliesko)
 const LICE = [['os', 'os'], ['l', 'ľavé líce'], ['p', 'pravé líce']], lice = o => ({typ: 'lice', akt: o.ref || 'os', L: LICE, daj: (q, v) => { q.ref = v; }}), bod = o => ({typ: 'bod', akt: o.bod == null ? STRED : o.bod, L: BODY, daj: (q, v) => { if (v === STRED) delete q.bod; else q.bod = v; }});
-const PARAPETY = [0, 600, 900, 1200, 1500], parapet = o => { const p = sada(o).p; return {typ: 'parapet', akt: p, L: (PARAPETY.includes(p) ? PARAPETY : [...PARAPETY, p].sort((a, b) => a - b)).map(v => [v, 'parapet ' + mm(v)]), daj: (q, v) => { sada(q).p = v; }}; }, POLOHA = {stena: lice, dstena: lice, stlp: bod, patka: bod, okno: parapet};
+const PARAPETY = [0, 600, 900, 1200, 1500], parapet = o => { const p = sada(o).p; return {typ: 'parapet', akt: p, L: (PARAPETY.includes(p) ? PARAPETY : [...PARAPETY, p].sort((a, b) => a - b)).map(v => [v, 'parapet ' + mm(v)]), daj: (q, v) => { sada(q).p = v; }}; }, KRAJE = [['os', 'os'], ['l', 'ľavý kraj'], ['p', 'pravý kraj']], kraj = o => o.sposob === 'stena' ? null : {typ: 'lice', akt: o.kraj || 'os', L: KRAJE, daj: (q, v) => { if (v === 'os') delete q.kraj; else q.kraj = v; }};      // kraj = voľný pás, voľný veniec, nosník
+const POLOHA = {stena: lice, dstena: lice, stlp: bod, patka: bod, okno: parapet, nosnik: kraj, zaklad: kraj, veniec: kraj};
 export const poloha = (d, o) => d && POLOHA[d.nastroj] ? POLOHA[d.nastroj](o) : null;
 
 // ── koliesko na ploche: Ctrl = ďalší rozmer, Shift = ďalšia poloha (0 = len či sa dá)

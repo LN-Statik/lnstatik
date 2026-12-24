@@ -1,6 +1,6 @@
 // Kontrola pred každým nasadením: node tools/kontrola.mjs  (musí skončiť „KONTROLA: 0 chýb“)
 // Stráži hranice jadra prihlásenia a bezpečnostné zásady – aby nový kód nemohol potichu siahnuť tam, kam nemá.
-import {readFileSync, readdirSync, statSync} from 'fs'; import path from 'path'; import {execFileSync} from 'child_process';
+import {readFileSync, readdirSync, statSync} from 'fs'; import path from 'path'; import {execFileSync} from 'child_process'; import {sediPredcitanie} from './predcitanie.mjs';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const walk = d => readdirSync(d).flatMap(n => { const p = path.join(d, n); return statSync(p).isDirectory() ? (n === 'node_modules' || n === 'vendor' ? [] : walk(p)) : /\.m?js$/.test(n) ? [p] : []; });
 const F = [...walk(path.join(ROOT, 'app')), ...walk(path.join(ROOT, 'api/src'))], rel = f => path.relative(ROOT, f);
@@ -50,4 +50,6 @@ if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vl
 // 12. mapa kódu sedí: každý súbor appky je v STRUKTURA.md a nič, čo už neexistuje, v nej neostalo
 { const vsetko = d => readdirSync(d).flatMap(n => { const p = path.join(d, n); return n === 'node_modules' ? [] : statSync(p).isDirectory() ? vsetko(p) : [n]; }), su = new Set(['app', 'api', 'tools'].flatMap(d => vsetko(path.join(ROOT, d)))), cesta = path.join(ROOT, 'STRUKTURA.md'), mapa = readFileSync(cesta, 'utf8'), slova = new Set(mapa.match(/[\w-]+/g));
   for (const f of F) if (!slova.has(path.basename(f).replace(/\.m?js$/, ''))) zle(f, 'chýba v mape STRUKTURA.md'); for (const n of new Set(mapa.match(/[\w-]+(\.[\w-]+)*\.m?js\b/g))) if (!su.has(n)) zle(cesta, 'v mape je súbor, ktorý už nie je: ' + n); }
+// 13. prehliadač si pýta súbory prostredia všetky naraz (rýchle otvorenie)
+{ const s = sediPredcitanie(); if (s !== true) { chyb++; console.log('✗', s); } }
 console.log(`KONTROLA: ${chyb} chýb (${F.length} súborov)`); process.exit(chyb ? 1 : 0);

@@ -7,7 +7,7 @@ import {telesaModelu, kolizieTelies} from '../model/kolizie.js';
 import {drevaModelu} from '../model/dreva.js';
 import {rozsahRamu} from '../model/steny.js';
 import {VZHLAD} from './materialy.js';
-import {oblec} from './textury.js';
+import {bohate} from './textury.js';
 import {useckyNaPloche} from './ciary.js';
 import {sklad} from './tvary.js';
 import {telesaMuriva} from '../model/murivo.js';
@@ -23,11 +23,10 @@ import {kresliPopisy} from './popisy3d.js';
 import {kresliSpoje, znackyNaPloche, rozmiestniCisla, miestoZnaciek} from '../spoje/plocha.js';
 
 const PODKLAD = 65;      // %: o koľko je bledšie to, na čom úroveň stojí (steny pod strechou…)
-const vzhlad = k => { const V = VZHLAD[k]; if (k === '3d') oblec(V.MAT); return V; };      // textúry sa vyrobia, až keď ich treba
 export function model3d(SC, S, Z, SP = null) {
   S = S.plocha || S;      // zmena výkresov sa plochy netýka
   const skupina = new THREE.Group(), tvary = sklad(); SC.vrstva.add(skupina);
-  let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), MAT, HRANA, teraz = null, docasneP = null, docasneT = null, bledo = false, zvyrazni = new Set(), nad = new Set(), nahlad = null, klucNad = '[[],null]';
+  let vybrane = new Set(), vybratelne = [], obal = new THREE.Box3(), MAT, HRANA, teraz = null, oblecene = null, docasneP = null, docasneT = null, bledo = false, zvyrazni = new Set(), nad = new Set(), nahlad = null, klucNad = '[[],null]';
   const podlazie = id => S.p.model.podlazia.find(x => x.id === id) || S.p.model.podlazia[0];
   // priehľadnosť hladiny (vlastnosť hladiny v ľavej lište): materiál sa skopíruje s menšou nepriehľadnosťou (kópie sa opakovane používajú)
   const KOPIE = new Map();
@@ -38,7 +37,7 @@ export function model3d(SC, S, Z, SP = null) {
   const spocitaj = (prvky, typy) => { const zPod = id => podlazie(id).z, telesa = telesaModelu(prvky, zPod), murivo = telesaMuriva(prvky, zPod), V = drevaModelu(prvky, typy, S.p.model.podlazia); let znacky = null, kluc = ''; return {telesa, murivo, V, kol: new Set(Z.st.kolizie ? kolizieTelies(telesa, V).flatMap(k => [k.a, k.b]) : []), znacky: spoje => { const k = JSON.stringify([spoje.body, spoje.cisla]); if (!znacky || k !== kluc) { kluc = k; znacky = miestaZnaciek(V, spoje); } return znacky; }}; };
   const vypocetModelu = () => zaklad || (zaklad = spocitaj(S.p.model.prvky, S.p.model.typy)), pocitaj = () => vypocet || (vypocet = docasneP ? spocitaj(docasneP, docasneT || S.p.model.typy) : vypocetModelu());
   // 2D a 3D majú iný vzhľad (ako v starej appke); vyberá sa tu, aby pohľad a materiály vždy sedeli spolu
-  const obleciem = () => { const k = Z.st.vzhlad || Z.st.pohlad; if (k !== teraz) { teraz = k; ({MAT, HRANA} = vzhlad(k)); } };
+  const obleciem = () => { const k = Z.st.vzhlad || Z.st.pohlad; if (k !== teraz) { teraz = k; ({MAT, HRANA} = VZHLAD[k]); if (k === '3d' && oblecene) MAT = oblecene; } };
   function prestav() {
     obleciem(); skupina.clear(); vybratelne = []; tvary.zacni(); const m = S.p.model, {telesa, murivo, V, kol, znacky} = pocitaj(), prieh = (p, druh) => Math.max((m.hladiny.find(y => y.id === p.hl) || m.hladiny[0] || {}).prieh || 0, Z.podklad && Z.podklad(p, druh) ? PODKLAD : 0);      // podklad úrovne je len bledo (urovne.js)
     const L = SP ? znackyNaPloche(SP, Z) : []; if (Z.st.pohlad === '2d') rozmiestniCisla(SP, L, V); const spojeNa = miestoZnaciek(L.filter(q => q.id && q.stav !== 'bledy'));      // položené značky spojov (cez ne sa popisy nepíšu)
@@ -49,9 +48,10 @@ export function model3d(SC, S, Z, SP = null) {
         if (T.ciary) skupina.add(useckyNaPloche(T.ciary, priesvitny(hrana, pr))); }};
     for (const kresli of [kresliMurivo, kresliBeton, kresliKrov, kresliSteny, kresliStropy, kresliOplastenie, kresliStrechy, kresliKresbu, kresliSpoje]) kresli(c); if (c.popisy.length) kresliPopisy(c, Z.podlazie());
     tvary.uprac(); obal.makeEmpty(); for (const o of skupina.children) if (!o.userData.nekonecna) obal.expandByObject(o);      // pomocná priamka (±500 m) nemení celý pohľad
-    if (SC.hranice) SC.hranice(obal.clone()); SC.kresli();
+    if (SC.hranice) SC.hranice(obal.clone(), !docasneP); SC.kresli();      // tiene počkajú, kým sa kreslený alebo ťahaný prvok položí
   }
   S.naZmenu(() => { vypocet = zaklad = null; prestav(); }); let ukKol = Z.st.kolizie; Z.naZmenu(() => { if (ukKol !== Z.st.kolizie) { ukKol = Z.st.kolizie; vypocet = zaklad = null; } prestav(); }); if (SP) SP.naZmenu(prestav); prestav();
+  if (SC.odev) SC.odev(bohate(VZHLAD['3d'].MAT), M => { oblecene = M; teraz = null; prestav(); });      // null = slabá karta, ostáva jednoduchý vzhľad
   return {
     objekty: () => vybratelne,
     krov: () => (vypocet ? vypocet.V : []),      // väzníky, väzby a väznice tak, ako sú práve na ploche (aj náhľad)
